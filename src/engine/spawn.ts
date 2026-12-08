@@ -21,7 +21,7 @@ export function spawnUnit(
     hp: stats.maxHp, shield: stats.maxShield ?? 0, cooldown: 0,
     targetUid: null, targetPointId: null, order, spawnedAt: s.time,
     hitFlash: 0, muzzleFlash: 0, recoil: 0, slowUntil: 0, slowFactor: 1,
-    stats, siegeMul, buffs: [], retargetAt: 0, waveId,
+    stats, siegeMul, buffs: [], retargetAt: 0, lastAttacker: null, waveId,
   };
   s.units.push(u);
   return u;

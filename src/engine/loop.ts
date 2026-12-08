@@ -88,6 +88,13 @@ export class GameLoop {
     for (const fn of this.listeners) fn();
   }
 
+  /** 시험용: 게임 시간을 seconds 초만큼 바로 진행 (화면 갱신 없이) */
+  debugAdvance(seconds: number): void {
+    const n = Math.round(seconds / STEP);
+    for (let i = 0; i < n && this.state.outcome === 'running'; i++) step(this.state, this.ctx);
+    this.emit();
+  }
+
   private tick(realDt: number): void {
     this.realTime += realDt;
     this.acc += realDt * this.speed;

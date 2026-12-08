@@ -31,7 +31,7 @@ const mission: MissionDef = {
       ],
     },
     points: [
-      { id: 'playerBase', kind: 'playerBase', pos: { x: 1200, y: 700 }, radius: 95, label: '전진 기지', hp: 4000 },
+      { id: 'playerBase', kind: 'playerBase', pos: { x: 1200, y: 700 }, radius: 95, label: '전진 기지', hp: 4000, turret: { damage: 22, cooldown: 0.9, range: 230 } },
       { id: 'etherW', kind: 'etherNode', pos: { x: 640, y: 700 }, radius: 60, label: '에테르 노드 서', captureTime: 6, etherPerSecond: 1 },
       { id: 'etherE', kind: 'etherNode', pos: { x: 1760, y: 700 }, radius: 60, label: '에테르 노드 동', captureTime: 6, etherPerSecond: 1 },
       { id: 'spN', kind: 'spawn', pos: { x: 1200, y: 50 }, radius: 50, direction: 'north' },

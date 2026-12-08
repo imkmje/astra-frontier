@@ -1,0 +1,215 @@
+/**
+ * 미션 진행: 지점 점령, 순차 목표, 승패, 전투 중 업그레이드.
+ *
+ * 점령 규칙 (중계탑·에테르 노드)
+ * - 반경 안에 아군만 있으면 아군 쪽으로, 적만 있으면 적 쪽으로 게이지가 움직인다. 둘 다 있으면 멈춘다(교전 중).
+ * - 게이지 -1(적 소유) ~ +1(아군 소유). 반대편 끝에 닿아야 소유가 넘어가고, 0 을 지나면 중립이 된다.
+ * - 아군이 가진 에테르 노드는 초당 에테르를 준다.
+ *
+ * 목표는 데이터에 적힌 순서대로 하나씩 진행한다. 마지막 목표를 끝내면 승리.
+ */
+import { battleUpgrades, commanderById, unitById } from '../data/registry';
+import type { BattleCtx } from './combat';
+import { emit } from './fx';
+import { refreshUnitStats, resolveGlobal } from './stats';
+import type { BattleState, BattleUpgradeDef, Id, ObjectiveDef, ResourceCost } from './types';
+
+const CAPTURABLE = new Set(['relay', 'etherNode']);
+/** 아무도 없을 때 게이지가 소유 상태로 되돌아가는 속도(초당) */
+const DRIFT = 0.05;
+
+export function updateCapture(s: BattleState, ctx: BattleCtx, dt: number): void {
+  for (const p of ctx.mission.map.points) {
+    if (!CAPTURABLE.has(p.kind)) continue;
+    const st = s.points[p.id];
+    if (!st) continue;
+    let ally = 0;
+    let enemy = 0;
+    for (const u of s.units) {
+      if (u.hp <= 0) continue;
+      const r = p.radius + u.radius;
+      const dx = u.pos.x - p.pos.x;
+      const dy = u.pos.y - p.pos.y;
+      if (dx * dx + dy * dy > r * r) continue;
+      if (u.side === 'player') ally++; else enemy++;
+    }
+    const rate = dt / (p.captureTime ?? 8);
+    const before = st.captureProgress;
+    if (ally > 0 && enemy === 0) {
+      // 많이 모일수록 빠르게, 단 최대 2배
+      st.captureProgress = Math.min(1, before + rate * Math.min(2, 1 + (ally - 1) * 0.25));
+    } else if (enemy > 0 && ally === 0) {
+      st.captureProgress = Math.max(-1, before - rate * Math.min(2, 1 + (enemy - 1) * 0.25));
+    } else if (ally === 0 && enemy === 0) {
+      const rest = st.owner === 'player' ? 1 : st.owner === 'enemy' ? -1 : 0;
+      st.captureProgress += Math.sign(rest - before) * Math.min(Math.abs(rest - before), DRIFT * dt);
+    }
+    const prog = st.captureProgress;
+    if (prog >= 1 && st.owner !== 'player') {
+      st.owner = 'player';
+      emit(s, 'ring', p.pos, ctx.theme.player, { life: 0.9, size: p.radius * 2.4 });
+    } else if (prog <= -1 && st.owner !== 'enemy') {
+      st.owner = 'enemy';
+      emit(s, 'ring', p.pos, ctx.theme.enemy, { life: 0.9, size: p.radius * 2.4 });
+    } else if ((st.owner === 'player' && prog < 0) || (st.owner === 'enemy' && prog > 0)) {
+      st.owner = null; // 상대가 절반을 넘기면 중립
+    }
+  }
+}
+
+/** 아군 소유 에테르 노드의 초당 수급 합 */
+export function nodeEtherPerSecond(s: BattleState, ctx: BattleCtx): number {
+  let sum = 0;
+  for (const p of ctx.mission.map.points) {
+    if (p.kind === 'etherNode' && s.points[p.id]?.owner === 'player') sum += p.etherPerSecond ?? 0;
+  }
+  return sum * resolveGlobal('etherIncome', 1, s.modifiers.player);
+}
+
+/* ───────────── 목표 ───────────── */
+
+function interceptCleared(s: BattleState, ob: Extract<ObjectiveDef, { type: 'intercept' }>): boolean {
+  return ob.waveIds.every((id) => s.waveClearedAt[id] !== undefined);
+}
+
+function objectiveDone(s: BattleState, ob: ObjectiveDef): boolean {
+  switch (ob.type) {
+    case 'capture': return s.points[ob.pointId]?.owner === 'player';
+    case 'holdOut': return s.time - s.objectiveStartedAt >= ob.duration;
+    case 'destroy': return (s.points[ob.pointId]?.hp ?? 1) <= 0;
+    case 'intercept': return interceptCleared(s, ob);
+    case 'protect': return false;
+  }
+}
+
+export function updateObjectives(s: BattleState, ctx: BattleCtx): void {
+  const obs = ctx.mission.objectives;
+  if (!obs.length || s.outcome !== 'running') return;
+
+  // 요격 목표: 허용 횟수를 넘겨 통과하면 즉시 패배 (지금 목표가 아니어도)
+  for (const ob of obs) {
+    if (ob.type === 'intercept' && (s.leaks[ob.id] ?? 0) > ob.maxLeaks) {
+      s.outcome = 'defeat';
+      s.endReason = `너무 많이 통과시켰습니다 (${ob.label})`;
+      return;
+    }
+  }
+
+  // 한 틱에 여러 목표가 이미 끝나 있으면 연달아 넘긴다 (예: 순서보다 먼저 점령해 둔 중계탑)
+  while (s.objectiveIndex < obs.length && objectiveDone(s, obs[s.objectiveIndex])) {
+    const ob = obs[s.objectiveIndex];
+    s.objectiveCompletedAt[ob.id] = s.time;
+    s.objectiveIndex++;
+    s.objectiveStartedAt = s.time;
+    s.flash = Math.max(s.flash, 0.25);
+  }
+  if (s.objectiveIndex >= obs.length) s.outcome = 'victory';
+}
+
+export interface ObjectiveStatus {
+  index: number;            // 0부터
+  total: number;
+  label: string;
+  /** 0~1 진행도 (모르면 null) */
+  progress: number | null;
+  /** 보조 설명 (예: "통과 1/3", "남은 42초") */
+  detail: string | null;
+  /** 지도 위에 표시할 지점 */
+  pointId: Id | null;
+}
+
+export function objectiveStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus | null {
+  const obs = ctx.mission.objectives;
+  if (!obs.length) return null;
+  const i = Math.min(s.objectiveIndex, obs.length - 1);
+  const ob = obs[i];
+  const base = { index: i, total: obs.length, label: ob.label };
+  switch (ob.type) {
+    case 'capture': {
+      const st = s.points[ob.pointId];
+      const prog = st ? (st.captureProgress + 1) / 2 : 0;
+      const contested = st && st.owner !== 'player' && prog > 0.5 ? '점령 중' : st?.owner === 'enemy' ? '적이 점거 중' : '병력을 보내 점령';
+      return { ...base, progress: prog, detail: contested, pointId: ob.pointId };
+    }
+    case 'holdOut': {
+      const left = Math.max(0, ob.duration - (s.time - s.objectiveStartedAt));
+      return { ...base, progress: 1 - left / ob.duration, detail: `남은 ${Math.ceil(left)}초`, pointId: null };
+    }
+    case 'destroy': {
+      const st = s.points[ob.pointId];
+      const max = ctx.pointDefs.get(ob.pointId)?.hp ?? 1;
+      const hp = Math.max(0, st?.hp ?? 0);
+      return { ...base, progress: 1 - hp / max, detail: `남은 내구도 ${Math.ceil(hp)}`, pointId: ob.pointId };
+    }
+    case 'intercept': {
+      const cleared = ob.waveIds.filter((id) => s.waveClearedAt[id] !== undefined).length;
+      return {
+        ...base, progress: cleared / ob.waveIds.length,
+        detail: `요격 ${cleared}/${ob.waveIds.length} · 통과 ${s.leaks[ob.id] ?? 0}/${ob.maxLeaks}`, pointId: null,
+      };
+    }
+    case 'protect':
+      return { ...base, progress: null, detail: null, pointId: ob.pointId };
+  }
+}
+
+/* ───────────── 전투 업그레이드 ───────────── */
+
+/** 이 전투에서 살 수 있는 업그레이드: 공용 + 주력 사령관 전용 */
+export function availableUpgrades(s: BattleState): BattleUpgradeDef[] {
+  return battleUpgrades.filter((u) => !u.commanderId || u.commanderId === s.loadout.mainCommanderId);
+}
+
+export function upgradeCost(s: BattleState, def: BattleUpgradeDef): ResourceCost | null {
+  const rank = s.battleUpgrades[def.id] ?? 0;
+  return rank >= def.maxRank ? null : def.costPerRank[rank] ?? null;
+}
+
+export type UpgradeResult = { ok: true } | { ok: false; reason: 'busy' | 'max' | 'alloy' | 'ether' };
+
+export function commandUpgrade(s: BattleState, upgradeId: Id): UpgradeResult {
+  const def = battleUpgrades.find((u) => u.id === upgradeId);
+  if (!def) return { ok: false, reason: 'max' };
+  if (s.upgradeResearch) return { ok: false, reason: 'busy' };
+  const cost = upgradeCost(s, def);
+  if (!cost) return { ok: false, reason: 'max' };
+  if (s.resources.alloy < cost.alloy) return { ok: false, reason: 'alloy' };
+  if (s.resources.ether < cost.ether) return { ok: false, reason: 'ether' };
+  s.resources.alloy -= cost.alloy;
+  s.resources.ether -= cost.ether;
+  s.upgradeResearch = { upgradeId, timeLeft: def.researchTime, total: def.researchTime };
+  return { ok: true };
+}
+
+/** 진행 중인 업그레이드 취소: 전액 환불 */
+export function cancelUpgrade(s: BattleState): void {
+  const r = s.upgradeResearch;
+  if (!r) return;
+  const def = battleUpgrades.find((u) => u.id === r.upgradeId);
+  const cost = def && upgradeCost(s, def);
+  if (cost) { s.resources.alloy += cost.alloy; s.resources.ether += cost.ether; }
+  s.upgradeResearch = null;
+}
+
+export function updateUpgrades(s: BattleState, ctx: BattleCtx, dt: number): void {
+  const r = s.upgradeResearch;
+  if (!r) return;
+  r.timeLeft -= dt;
+  if (r.timeLeft > 0) return;
+  s.upgradeResearch = null;
+  const def = battleUpgrades.find((u) => u.id === r.upgradeId);
+  if (!def) return;
+  s.battleUpgrades[def.id] = (s.battleUpgrades[def.id] ?? 0) + 1;
+  // 랭크마다 같은 수정자를 한 벌 더 얹는다 → 이후 생산되는 유닛과 지금 유닛 모두 반영
+  s.modifiers.player = [...s.modifiers.player, ...def.modifiersPerRank];
+  for (const u of s.units) {
+    if (u.controller !== 'player') continue;
+    const ud = unitById.get(u.defId);
+    if (ud) refreshUnitStats(u, ud, s.modifiers.player, s.time);
+  }
+  const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
+  if (base) emit(s, 'ring', base.pos, ctx.theme.player, { life: 0.8, size: base.radius * 3 });
+}
+
+/** 주력 사령관 이름 (UI 용) */
+export const mainCommanderName = (s: BattleState): string => commanderById.get(s.loadout.mainCommanderId)?.name ?? '';

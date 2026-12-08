@@ -10,9 +10,11 @@ export interface BattleSummary {
   wavesCleared: number;
   reward: { commanderExp: number; frontierData: number };
   noReward: boolean;
+  /** 패배 이유 */
+  reason?: string | null;
 }
 
-const TITLE = { victory: '작전 성공', defeat: '기지 함락', retreat: '작전 종료' } as const;
+const TITLE = { victory: '작전 성공', defeat: '작전 실패', retreat: '작전 종료' } as const;
 
 export function ConfirmExit({ summary, onConfirm, onCancel }: { summary: BattleSummary; onConfirm: () => void; onCancel: () => void }) {
   return (
@@ -39,6 +41,8 @@ export function ResultScreen({ summary, levelUps, onDone }: {
   return (
     <Shell>
       <h2 style={{ ...S.h2, fontSize: 32, color }}>{TITLE[summary.outcome]}</h2>
+      {summary.reason && <p style={{ ...S.p, color: 'var(--threat)' }}>{summary.reason}</p>}
+      {summary.outcome === 'defeat' && !summary.endless && !summary.noReward && <p style={S.p}>실패해도 보상의 30%를 받습니다.</p>}
       <Stats summary={summary} />
       {levelUps.map((l) => (
         <p key={l.name} style={{ ...S.p, color: 'var(--accent)', fontWeight: 600 }}>{l.name} 레벨 {l.from} → {l.to}</p>

@@ -67,6 +67,11 @@ export function resolveGlobal(stat: StatKey, base: number, mods: readonly StatMo
   return Math.max(0, (base + add) * mul);
 }
 
+/** 특정 병종에 대한 전역 성격 스탯(생산 시간·비용 등): 수정자의 병종 필터를 지킨다 */
+export function resolveForUnit(stat: StatKey, base: number, mods: readonly StatModifier[], def: UnitDef): number {
+  return resolveGlobal(stat, base, mods.filter((m) => m.stat !== stat || matchesFilter(def, m.filter)));
+}
+
 /** 상시 수정자 + 버프로 유닛 스탯 재계산. 최대 체력이 바뀌면 체력 비율 유지 */
 export function refreshUnitStats(u: UnitState, def: UnitDef, base: readonly StatModifier[], now: number): void {
   const mods = u.buffs.length ? [...base, ...u.buffs.flatMap((b) => b.modifiers)] : base;

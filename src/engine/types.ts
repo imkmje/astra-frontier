@@ -257,6 +257,10 @@ export interface MapPointDef {
   etherPerSecond?: number;
   /** 파괴 목표(core 등)의 체력 */
   hp?: number;
+  /** 시작할 때 이 지점을 지키고 있는 적 수비대 (점거된 중계탑·코어) */
+  garrison?: Array<{ unitId: Id; count: number }>;
+  /** 지점 자체 방어포 (예: 아군 기지). 소유 진영의 적을 자동 사격 */
+  turret?: { damage: number; cooldown: number; range: number };
 }
 
 /** 열차/수송 궤도 등 정해진 경로 */
@@ -302,6 +306,8 @@ export interface WaveDef {
    * 'restart' = 통과 1회 집계 후 남은 체력 그대로 경로 처음에서 재진입 (보스 열차)
    */
   onPathEnd?: 'despawn' | 'restart';
+  /** 경로 이동 속도 배율 (예: 0.55 = 궤도 위 호송대는 평소보다 느리게 달린다). 기본 1 */
+  pathSpeedMul?: number;
   /** HUD 경고를 몇 초 전부터 띄울지 */
   warningLead: number;
 }
@@ -493,6 +499,8 @@ export interface UnitState {
   buffs: Array<{ modifiers: StatModifier[]; until: number }>;
   /** 다음 대상 탐색 시각 (매 틱 탐색하지 않기 위함) */
   retargetAt: number;
+  /** 마지막으로 나를 때린 유닛 (제자리 대기 중 사거리 밖에서 맞으면 반격하러 간다) */
+  lastAttacker: number | null;
   /** 웨이브로 등장한 유닛이면 그 웨이브 id (통과 집계용) */
   waveId: Id | null;
 }
@@ -553,6 +561,8 @@ export interface PointState {
   captureProgress: number;   // -1(적) ~ +1(아군)
   hp: number | null;         // 파괴 가능한 지점만
   hitFlash: number;
+  /** 방어포 재사격까지 남은 시간 */
+  cooldown: number;
 }
 
 export interface SkillSlotState {
@@ -566,6 +576,8 @@ export interface BattleState {
   loadout: Loadout;
   time: number;              // 경과 시간(초, 게임 시간)
   outcome: 'running' | 'victory' | 'defeat';
+  /** 패배 이유 (결과 화면 표시용) */
+  endReason: string | null;
   resources: ResourceCost;
   units: UnitState[];
   projectiles: ProjectileState[];
@@ -574,6 +586,10 @@ export interface BattleState {
   points: Record<Id, PointState>;
   objectiveIndex: number;
   objectiveCompletedAt: Record<Id, number>;
+  /** 현재 목표가 시작된 시각 (버티기 목표의 기준) */
+  objectiveStartedAt: number;
+  /** 진행 중인 전투 업그레이드 (한 번에 하나) */
+  upgradeResearch: { upgradeId: Id; timeLeft: number; total: number } | null;
   /** 무한 모드가 만들어 낸 웨이브 (데이터 웨이브와 같은 방식으로 처리) */
   dynamicWaves: WaveDef[];
   /** 무한 모드: 다음에 만들 웨이브 번호(1부터) */

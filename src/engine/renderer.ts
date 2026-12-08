@@ -323,6 +323,31 @@ function drawCaptureArc(ctx: CanvasRenderingContext2D, r: number, st: PointState
   ctx.stroke();
 }
 
+/** 지금 목표 지점: 네 귀퉁이 꺾쇠가 천천히 숨쉬듯 커졌다 작아진다 */
+function drawObjectiveMarker(ctx: CanvasRenderingContext2D, mission: MissionDef, state: BattleState, t: number): void {
+  if (state.outcome !== 'running') return;
+  const ob = mission.objectives[state.objectiveIndex];
+  if (!ob || (ob.type !== 'capture' && ob.type !== 'destroy')) return;
+  const p = mission.map.points.find((q) => q.id === ob.pointId);
+  if (!p) return;
+  const r = p.radius + 26 + Math.sin(t * 3) * 6;
+  const k = Math.max(14, r * 0.35);
+  ctx.save();
+  ctx.translate(p.pos.x, p.pos.y);
+  ctx.strokeStyle = '#f0b45a';
+  ctx.lineWidth = px(3);
+  ctx.lineCap = 'square';
+  for (let i = 0; i < 4; i++) {
+    ctx.rotate(Math.PI / 2);
+    ctx.beginPath();
+    ctx.moveTo(-r, -r + k);
+    ctx.lineTo(-r, -r);
+    ctx.lineTo(-r + k, -r);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawPoint(ctx: CanvasRenderingContext2D, p: MapPointDef, st: PointState | undefined, mission: MissionDef): void {
   const x = p.pos.x, y = p.pos.y;
   if (!visible(x, y, p.radius + 60)) return;
@@ -935,6 +960,7 @@ export function renderBattle(
   // 지점
   ctx.lineJoin = 'round';
   for (const p of mission.map.points) drawPoint(ctx, p, state.points[p.id], mission);
+  drawObjectiveMarker(ctx, mission, state, realTime);
 
   // 지상 효과
   for (const e of state.effects) if (!e.done) drawGroundEffect(ctx, e);

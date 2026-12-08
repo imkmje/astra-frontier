@@ -5,13 +5,14 @@
  */
 import { commanderById, deputyById, skillById, unitById } from '../data/registry';
 import {
-  type BattleCtx, dist2, findEnemyStructure, findNearestEnemy, rotateToward, updateProjectiles, updateWeapons,
+  type BattleCtx, dist2, findEnemyStructure, findNearestEnemy, rotateToward, updatePointTurrets, updateProjectiles, updateWeapons,
 } from './combat';
 import { makeBarrierAbsorber, startEffect, updateEffects } from './effects';
 import { emit, updateParticles } from './fx';
 import { randRange } from './rng';
 import { spawnUnit } from './spawn';
-import { refreshUnitStats, resolveGlobal } from './stats';
+import { nodeEtherPerSecond, updateCapture, updateObjectives, updateUpgrades } from './objectives';
+import { refreshUnitStats, resolveForUnit, resolveGlobal } from './stats';
 import type {
   BattleState, Controller, Id, Loadout, MapPointDef, MissionDef, PointState, Side, StatModifier,
   UnitState, Vec2, WaveDef, WaveForecast,
@@ -45,10 +46,12 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
   for (const p of mission.map.points) {
     points[p.id] = {
       id: p.id,
-      owner: p.kind === 'playerBase' ? 'player' : p.kind === 'core' ? 'enemy' : null,
-      captureProgress: 0,
+      // 중계탑은 적이 점거한 상태로 시작 (탈환 미션), 에테르 노드는 중립
+      owner: p.kind === 'playerBase' ? 'player' : p.kind === 'core' || p.kind === 'relay' ? 'enemy' : null,
+      captureProgress: p.kind === 'relay' ? -1 : 0,
       hp: p.hp ?? null,
       hitFlash: 0,
+      cooldown: 0,
     };
   }
 
@@ -57,6 +60,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     loadout,
     time: 0,
     outcome: 'running',
+    endReason: null,
     resources: {
       alloy: mission.startResources.alloy + resolveGlobal('startAlloy', 0, playerMods),
       ether: mission.startResources.ether + resolveGlobal('startEther', 0, playerMods),
@@ -65,6 +69,8 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     points,
     objectiveIndex: 0,
     objectiveCompletedAt: {},
+    objectiveStartedAt: 0,
+    upgradeResearch: null,
     waveStartedAt: {},
     waveSpawned: {},
     leaks: {},
@@ -94,6 +100,16 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     pointDefs: new Map(mission.map.points.map((p) => [p.id, p])),
     theme: setup.theme,
   };
+
+  // 적 수비대: 지점 둘레에 고르게 배치, 제자리 방어
+  for (const p of mission.map.points) {
+    const list = (p.garrison ?? []).flatMap((g) => Array.from({ length: g.count }, () => g.unitId));
+    list.forEach((unitId, i) => {
+      const a = (i / list.length) * Math.PI * 2;
+      const r = p.radius * 0.7;
+      spawnUnit(state, unitId, 'enemy', 'enemyAI', { x: p.pos.x + Math.cos(a) * r, y: p.pos.y + Math.sin(a) * r });
+    });
+  }
 
   // 시작 병력: 기지 앞 격자 대형
   const base = mission.map.points.find((p) => p.kind === 'playerBase')!;
@@ -342,7 +358,7 @@ export const MAX_QUEUE = 5;
 export function unitCostOf(s: BattleState, unitId: Id): { alloy: number; ether: number } {
   const def = unitById.get(unitId);
   if (!def) return { alloy: 0, ether: 0 };
-  const mul = resolveGlobal('unitCost', 1, s.modifiers.player);
+  const mul = resolveForUnit('unitCost', 1, s.modifiers.player, def);
   return { alloy: Math.round(def.cost.alloy * mul), ether: Math.round(def.cost.ether * mul) };
 }
 
@@ -357,7 +373,7 @@ export function commandProduce(s: BattleState, unitId: Id): ProduceResult {
   if (s.resources.ether < cost.ether) return { ok: false, reason: 'ether' };
   s.resources.alloy -= cost.alloy;
   s.resources.ether -= cost.ether;
-  s.productionQueue.push({ unitId, timeLeft: def.buildTime * resolveGlobal('buildTime', 1, s.modifiers.player) });
+  s.productionQueue.push({ unitId, timeLeft: def.buildTime * resolveForUnit('buildTime', 1, s.modifiers.player, def) });
   return { ok: true };
 }
 
@@ -463,13 +479,26 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
     case 'idle':
       // 제자리 방어: 사거리 조금 바깥까지만 반응 (멀리 끌려가지 않도록)
       acquire(s, ctx, u, u.stats.attackRange + 30, true);
-      if (!engage()) { u.vel.x = 0; u.vel.y = 0; }
+      if (!engage()) {
+        u.vel.x = 0; u.vel.y = 0;
+        // 사거리 밖에서 맞고 있으면 (포격 등) 가만히 당하지 않고 쏜 적에게 달려간다
+        const atk = u.lastAttacker !== null ? units.get(u.lastAttacker) : undefined;
+        if (atk && atk.hp > 0) u.order = { type: 'attack', targetUid: atk.uid };
+      }
+      u.lastAttacker = null;
       break;
     case 'advance': {
       acquire(s, ctx, u, sightOf(u), true);
       if (engage()) break;
       const pt = ctx.pointDefs.get(o.pointId);
-      if (pt) moveToward(u, pt.pos, speed, dt);
+      if (!pt) break;
+      // 목표 지점을 이미 자기 편이 갖고 있고 그 위에 도착했으면, 다음은 상대 기지로 진격
+      const owner = s.points[pt.id]?.owner;
+      if (pt.kind !== 'playerBase' && owner === u.side && dist2(u.pos, pt.pos) <= pt.radius * pt.radius) {
+        const next = ctx.mission.map.points.find((q) => q.kind === (u.side === 'enemy' ? 'playerBase' : 'core'));
+        if (next) { u.order = { type: 'advance', pointId: next.id }; break; }
+      }
+      moveToward(u, pt.pos, speed, dt);
       break;
     }
     case 'followPath': {
@@ -478,7 +507,8 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
       const path = ctx.mission.map.paths.find((p) => p.id === o.pathId);
       const next = path && ctx.pointDefs.get(path.points[o.index]);
       if (!path || !next) break;
-      if (moveToward(u, next.pos, speed, dt)) {
+      const wave = u.waveId ? ctx.mission.waves.find((w) => w.id === u.waveId) : undefined;
+      if (moveToward(u, next.pos, speed * (wave?.pathSpeedMul ?? 1), dt)) {
         if (o.index + 1 < path.points.length) u.order = { ...o, index: o.index + 1 };
         else onPathEnd(s, ctx, u, path.points[0]);
       }
@@ -627,8 +657,10 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   }
 
   s.resources.alloy += ctx.mission.baseAlloyPerSecond * resolveGlobal('alloyIncome', 1, s.modifiers.player) * dt;
-  s.resources.ether += (ctx.mission.baseEtherPerSecond ?? 0) * resolveGlobal('etherIncome', 1, s.modifiers.player) * dt;
+  s.resources.ether += ((ctx.mission.baseEtherPerSecond ?? 0) * resolveGlobal('etherIncome', 1, s.modifiers.player)
+    + nodeEtherPerSecond(s, ctx)) * dt;
   updateProduction(s, ctx);
+  updateUpgrades(s, ctx, dt);
   for (const sk of s.skills) sk.cooldownLeft = Math.max(0, sk.cooldownLeft - dt);
   for (const p of Object.values(s.points)) p.hitFlash = Math.max(0, p.hitFlash - dt);
 
@@ -641,17 +673,21 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   separate(s);
   resolveTerrain(s, ctx);
   updateWeapons(s, ctx, units, dt);
+  updatePointTurrets(s, ctx, dt);
   updateProjectiles(s, ctx, units, dt, makeBarrierAbsorber(s));
   updateEffects(s, ctx, dt, controllerOfSide);
   updateParticles(s, dt);
 
   if (s.units.some((u) => u.hp <= 0)) s.units = s.units.filter((u) => u.hp > 0);
   updateWaveClears(s, ctx);
+  updateCapture(s, ctx, dt);
+  updateObjectives(s, ctx);
 
   // 패배: 보호 대상(기지) 파괴
   for (const fc of ctx.mission.failConditions) {
     if (fc.type === 'protect' && (s.points[fc.pointId]?.hp ?? 1) <= 0) {
       s.outcome = 'defeat';
+      s.endReason = `${ctx.pointDefs.get(fc.pointId)?.label ?? '기지'}가 파괴되었습니다`;
       const p = ctx.pointDefs.get(fc.pointId);
       if (p) { explosionFxBig(s, p.pos, p.radius); }
     }

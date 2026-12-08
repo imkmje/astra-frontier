@@ -4,6 +4,7 @@
  * 강조색은 주력 사령관 색(--accent)을 따른다.
  */
 import type { CSSProperties, ReactNode } from 'react';
+import { Num } from './Num';
 import { skillById } from '../data/registry';
 import type { GameSpeed, ResourceCost, SkillSlotState, WaveForecast } from '../engine/types';
 
@@ -79,7 +80,7 @@ function Meter({ glyph, label, value, color }: { glyph: ReactNode; label: string
       {glyph}
       <div style={{ display: 'grid', lineHeight: 1.1 }}>
         <span style={S.small}>{label}</span>
-        <span className="tnum" style={{ fontSize: 18, fontWeight: 700, color }}>{value}</span>
+        <Num style={{ fontSize: 18, fontWeight: 700, color }}>{value}</Num>
       </div>
     </div>
   );
@@ -119,10 +120,10 @@ function ThreatDial({ forecast }: { forecast: WaveForecast[] }) {
       <div style={{ display: 'grid', lineHeight: 1.2, minWidth: 0, overflow: 'hidden' }}>
         <span style={{ ...S.small, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>다음 {next.label}</span>
         <span style={{ fontSize: 17, fontWeight: 700, color: tone, whiteSpace: 'nowrap' }}>{dir?.label ?? '방향 미상'}에서</span>
-        {after && <span style={{ ...S.small, whiteSpace: 'nowrap' }}>그다음 {after.direction ? DIR[after.direction]?.label : ''} {fmtTime(after.secondsUntil)}</span>}
+        {after && <span style={{ ...S.small, whiteSpace: 'nowrap' }}>그다음 {after.direction ? DIR[after.direction]?.label : ''} <Num>{fmtTime(after.secondsUntil)}</Num></span>}
       </div>
       <strong className="tnum" style={{ fontSize: 24, marginLeft: 'auto', paddingLeft: 10, color: urgent ? 'var(--threat)' : 'var(--ink)' }}>
-        {fmtTime(next.secondsUntil)}
+        <Num>{fmtTime(next.secondsUntil)}</Num>
       </strong>
     </div>
   );
@@ -147,7 +148,7 @@ function SkillButton({ slot, cost, ether, aiming, onPress }: {
       <span style={{ fontSize: 22, position: 'relative', color: ready ? 'var(--accent)' : 'var(--ink-dim)' }}>{sk.glyph}</span>
       <span style={{ fontSize: 12, position: 'relative', textAlign: 'center', lineHeight: 1.15, wordBreak: 'keep-all' }}>{sk.name}</span>
       <span className="tnum" style={{ fontSize: 13, position: 'relative', color: cd > 0 ? 'var(--ink)' : noEther ? 'var(--threat)' : 'var(--ether)' }}>
-        {cd > 0 ? `${Math.ceil(cd)}초` : `에테르 ${cost}`}
+        <Num>{cd > 0 ? `${Math.ceil(cd)}초` : `에테르 ${cost}`}</Num>
       </span>
     </button>
   );

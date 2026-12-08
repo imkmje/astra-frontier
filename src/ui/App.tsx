@@ -194,6 +194,7 @@ export default function App() {
                   ? `무한 웨이브 · 최고 기록 ${save.missions[m.id]?.bestWaves ?? 0}웨이브 · 막은 웨이브만큼 보상`
                   : `권장 Lv.${m.recommendedLevel} · 웨이브 ${m.waves.length} · 클리어 ${save.missions[m.id]?.clears ?? 0}회`}
               </span>
+              {m.id === missionId && <span style={{ ...S.small, whiteSpace: 'normal' }}>{m.briefing}</span>}
             </button>
           ))}
           <label style={{ ...S.toggle, borderColor: unlockAll ? '#f0c03c' : '#33475e' }}>
