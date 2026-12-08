@@ -4,6 +4,7 @@
  *  한 손가락 끌기 : 범위 선택
  *  두 손가락      : 화면 이동 + 확대·축소
  *  조준 모드      : 누르는 동안 범위 미리보기, 손을 떼면 발동
+ *  지점 고르기    : (집결지 지정 등) 탭한 월드 좌표를 onPick 으로 넘긴다
  * 호버는 쓰지 않는다. 마우스도 같은 Pointer Events 로 동작(PC 테스트용, 휠 = 확대·축소).
  */
 import { useEffect, useRef } from 'react';
@@ -22,16 +23,19 @@ interface Props {
   aimingSlot: number | null;
   onAimDone: (result: 'cast' | 'fail' | 'cancel') => void;
   onSelectionChange: () => void;
+  /** 켜져 있으면 다음 탭 위치를 넘긴다 (선택·명령 대신) */
+  picking?: boolean;
+  onPick?: (world: Vec2) => void;
 }
 
 interface Ptr { id: number; start: Vec2; cur: Vec2; startedAt: number }
 
-export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChange }: Props) {
+export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChange, picking = false, onPick }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const aimRef = useRef(aimingSlot);
   aimRef.current = aimingSlot;
-  const cbRef = useRef({ onAimDone, onSelectionChange });
-  cbRef.current = { onAimDone, onSelectionChange };
+  const cbRef = useRef({ onAimDone, onSelectionChange, onPick, picking });
+  cbRef.current = { onAimDone, onSelectionChange, onPick, picking };
 
   // 조준 모드 해제 시 미리보기 제거
   useEffect(() => { if (aimingSlot === null) loop.overlay.aim = null; }, [aimingSlot, loop]);
@@ -139,6 +143,7 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
       }
       if (gestureCancelled) return;
       if (aimRef.current !== null) { updateAim(ptr.cur, ptr.start); return; }
+      if (cbRef.current.picking) return;
       if (dist2(ptr.cur, ptr.start) > TAP_SLOP * TAP_SLOP) {
         loop.overlay.dragBox = { x0: ptr.start.x, y0: ptr.start.y, x1: ptr.cur.x, y1: ptr.cur.y };
       }
@@ -154,6 +159,14 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         return;
       }
       const sel = loop.overlay.selected as Set<number>;
+
+      // 지점 고르기
+      if (cbRef.current.picking) {
+        const w = toWorld(ptr.cur);
+        const m = loop.ctx.mission.map;
+        cbRef.current.onPick?.({ x: Math.max(0, Math.min(m.width, w.x)), y: Math.max(0, Math.min(m.height, w.y)) });
+        return;
+      }
 
       // 조준 → 발동
       if (aimRef.current !== null) {

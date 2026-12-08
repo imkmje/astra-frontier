@@ -72,6 +72,10 @@ const mission: MissionDef = {
     milestoneEvery: 10,
     milestoneBonus: { commanderExp: 60, frontierData: 8 },
   },
+  bonusObjectives: [
+    { id: 'bEndlessNodes', type: 'holdPoints', pointIds: ['etherW', 'etherE'], label: '에테르 노드 2곳 동시 확보', reward: { commanderExp: 30, frontierData: 5 } },
+    { id: 'bEndlessKills', type: 'kills', count: 100, label: '적 100기 처치', reward: { commanderExp: 40, frontierData: 8 } },
+  ],
   rewards: { commanderExp: 0, frontierData: 0 },
 };
 

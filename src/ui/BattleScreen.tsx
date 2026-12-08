@@ -1,21 +1,24 @@
-/** 전투 화면: 캔버스 + 상단 HUD + 부대 지휘 버튼. 엔진 루프를 소유한다 */
+/** 전투 화면: 캔버스 + 상단 HUD + 왼쪽 지휘 패드·미니맵 + 오른쪽 생산 독. 엔진 루프를 소유한다 */
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { commanderById, skillById, unitById } from '../data/registry';
 import { GameLoop } from '../engine/loop';
 import {
-  canCast, cancelProduction, castSkill, commandProduce, countClearedWaves, createBattle, endlessReward,
-  forecastWaves, skillEtherCost,
+  canCast, cancelProduction, castSkill, commandProduce, commandRetreat, countClearedWaves, createBattle, endlessReward,
+  forecastWaves, setRally, skillEtherCost,
 } from '../engine/simulation';
-import type { GameSpeed, Loadout, MissionDef } from '../engine/types';
+import type { Difficulty, GameSpeed, Loadout, MissionDef } from '../engine/types';
+import { difficultyOf } from '../engine/difficulty';
 import { BattlefieldCanvas } from './BattlefieldCanvas';
 import { CommandDock } from './CommandDock';
 import { UpgradePanel } from './UpgradePanel';
-import { cancelUpgrade, commandUpgrade, objectiveStatus } from '../engine/objectives';
+import { bonusReward, cancelUpgrade, commandUpgrade, objectiveStatus } from '../engine/objectives';
 import { Num } from './Num';
 import { sfx } from '../audio/sfx';
-import { loadAutoPrefs, saveAutoPrefs } from './autoPrefs';
+import { loadAutoPrefs, saveAutoPrefs, toggleIn } from './autoPrefs';
 import { type BattleSummary, ConfirmExit, ResultScreen } from './ResultModal';
 import { fmtTime, TopBar } from './TopBar';
+import { Minimap } from './Minimap';
+import { type Group, groupUnits, ObjectiveTracker, SquadPad, WaveEdgeMarks } from './BattleHud';
 
 const ENEMY_COLOR = '#ff5c5c';
 
@@ -27,36 +30,41 @@ export interface FinishResult {
 interface Props {
   mission: MissionDef;
   loadout: Loadout;
+  difficulty: Difficulty;
   defaultSpeed: 1 | 2;
   commanderLevel: number;
   unlockAll: boolean;
   /** 결과 확정(보상 반영). 반환값 = 실제 지급된 보상 + 레벨업 목록 */
   onFinish: (summary: BattleSummary) => FinishResult;
+  onRetry: () => void;
   onExit: () => void;
 }
 
-export function BattleScreen({ mission, loadout, defaultSpeed, commanderLevel, unlockAll, onFinish, onExit }: Props) {
+type Toast = { text: string; ms: number };
+
+export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, onFinish, onRetry, onExit }: Props) {
   const themeColor = commanderById.get(loadout.mainCommanderId)?.themeColor ?? '#4fd1e8';
   const loop = useMemo(() => {
     const { state, ctx } = createBattle({
-      mission, loadout, theme: { player: themeColor, enemy: ENEMY_COLOR }, commanderLevel, unlockAll,
+      mission, loadout, theme: { player: themeColor, enemy: ENEMY_COLOR }, commanderLevel, unlockAll, difficulty,
     });
     const l = new GameLoop(state, ctx);
     l.speed = defaultSpeed;
     const pref = loadAutoPrefs();
-    state.auto.skills = pref.skills;
-    state.auto.produce = pref.produce;
     state.auto.produceSet = pref.produceSet.filter((id) => state.buildable.includes(id));
-    if (!state.auto.produceSet.length && state.buildable[0]) state.auto.produceSet = [state.buildable[0]];
+    state.auto.skillSet = pref.skillSet.filter((id) => state.skills.some((k) => k.skillId === id));
     return l;
-  }, [mission, loadout, themeColor, defaultSpeed, commanderLevel, unlockAll]);
+  }, [mission, loadout, themeColor, defaultSpeed, commanderLevel, unlockAll, difficulty]);
   const [confirming, setConfirming] = useState(false);
   const [result, setResult] = useState<{ summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }> } | null>(null);
   const endless = mission.mode === 'endless';
+  const diff = difficultyOf(difficulty);
 
   const [, rerender] = useReducer((x: number) => x + 1, 0);
   const [aimingSlot, setAimingSlot] = useState<number | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const [rallyMode, setRallyMode] = useState(false);
+  const [toast, setToastState] = useState<Toast | null>(null);
+  const setToast = (text: string, ms = 1600) => setToastState({ text, ms });
   const [showUpgrades, setShowUpgrades] = useState(false);
 
   useEffect(() => loop.subscribe(rerender), [loop]);
@@ -82,6 +90,11 @@ export function BattleScreen({ mission, loadout, defaultSpeed, commanderLevel, u
   useEffect(() => {
     if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __loop: loop, __sfx: sfx, __produce: (id: string) => commandProduce(loop.state, id) });
   }, [loop]);
+  // 첫 안내: 자동을 하나도 안 켰다면 길게 누르는 법을 알려 준다
+  useEffect(() => {
+    const a = loop.state.auto;
+    if (!a.produceSet.length && !a.skillSet.length) setToast('병종 카드·스킬 버튼을 길게 누르면 자동 생산·자동 사용을 켤 수 있습니다', 4200);
+  }, [loop]);
 
   // 앱이 백그라운드로 가면 자동 일시정지 (태블릿 알림·홈 버튼 대비)
   useEffect(() => {
@@ -92,7 +105,7 @@ export function BattleScreen({ mission, loadout, defaultSpeed, commanderLevel, u
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 1600);
+    const t = setTimeout(() => setToastState(null), toast.ms);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -107,12 +120,20 @@ export function BattleScreen({ mission, loadout, defaultSpeed, commanderLevel, u
   };
   const makeSummary = (outcome: BattleSummary['outcome']): BattleSummary => {
     const waves = endless ? countClearedWaves(s) : 0;
+    const bonus = bonusReward(s, loop.ctx);
+    const base = endless ? endlessReward(mission, waves) : { commanderExp: 0, frontierData: 0 };
     return {
       outcome, endless, time: s.time, kills: s.kills, wavesCleared: waves,
-      reward: endless ? endlessReward(mission, waves) : { commanderExp: 0, frontierData: 0 },
+      // 무한 모드: 막은 웨이브 보상 × 난이도 + 보너스 목표 (일반 미션 보상은 App 이 세이브에 반영하며 계산)
+      reward: endless
+        ? { commanderExp: Math.round(base.commanderExp * diff.rewardMul) + bonus.commanderExp, frontierData: Math.round(base.frontierData * diff.rewardMul) + bonus.frontierData }
+        : base,
       noReward: unlockAll,
       reason: outcome === 'defeat' ? s.endReason : null,
       progress: endless ? undefined : missionProgress(),
+      difficulty,
+      bonus: (mission.bonusObjectives ?? []).map((b) => ({ label: b.label, status: s.bonus[b.id] ?? 'active', reward: b.reward })),
+      bonusReward: bonus,
     };
   };
   const finish = (outcome: BattleSummary['outcome']) => {
@@ -134,9 +155,10 @@ export function BattleScreen({ mission, loadout, defaultSpeed, commanderLevel, u
   const sel = loop.overlay.selected as Set<number>;
   // 죽은 유닛은 선택에서 제외
   for (const uid of sel) if (!s.units.some((u) => u.uid === uid)) sel.delete(uid);
-  const playerUnits = s.units.filter((u) => u.controller === 'player');
+  const playerUnits = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
 
   const onSkill = (slot: number) => {
+    setRallyMode(false);
     if (aimingSlot === slot) { setAimingSlot(null); return; }
     const r = canCast(s, slot);
     if (!r.ok) {
@@ -153,29 +175,49 @@ export function BattleScreen({ mission, loadout, defaultSpeed, commanderLevel, u
     setAimingSlot(slot);
   };
 
-  const saveAuto = () => saveAutoPrefs({ produce: s.auto.produce, skills: s.auto.skills, produceSet: s.auto.produceSet });
-  const toggleAutoSkills = () => {
-    s.auto.skills = !s.auto.skills;
-    if (s.auto.skills) { setAimingSlot(null); setToast('자동 스킬: 상황에 맞춰 스킬을 알아서 씁니다'); }
+  const saveAuto = () => saveAutoPrefs({ produceSet: s.auto.produceSet, skillSet: s.auto.skillSet });
+  const toggleAutoSkill = (slot: number) => {
+    const id = s.skills[slot]?.skillId;
+    if (!id) return;
+    s.auto.skillSet = toggleIn(s.auto.skillSet, id);
+    const on = s.auto.skillSet.includes(id);
+    if (on && aimingSlot === slot) setAimingSlot(null);
+    setToast(`${skillById.get(id)?.name}: 자동 사용 ${on ? '켬 — 상황을 보고 알아서 씁니다' : '끔'}`);
     saveAuto(); rerender();
   };
-  const toggleAutoProduce = () => {
-    s.auto.produce = !s.auto.produce;
-    if (s.auto.produce) setToast('자동 생산: 카드를 눌러 생산할 병종을 고르세요 (여러 개 가능)');
+  const toggleAutoProduce = (id: string) => {
+    s.auto.produceSet = toggleIn(s.auto.produceSet, id);
+    const on = s.auto.produceSet.includes(id);
+    setToast(`${unitById.get(id)?.name}: 자동 생산 ${on ? '켬' : '끔'}${on && s.auto.produceSet.length > 1 ? ` (${s.auto.produceSet.length}종 번갈아)` : ''}`);
     saveAuto(); rerender();
   };
 
-  const selectAll = () => {
+  const onGroup = (g: Group) => {
+    const list = groupUnits(playerUnits, g);
+    const already = list.length === sel.size && list.every((u) => sel.has(u.uid));
+    if (already && list.length) {
+      // 같은 버튼을 한 번 더 누르면 그 부대로 화면 이동
+      const cx = list.reduce((a, u) => a + u.pos.x, 0) / list.length;
+      const cy = list.reduce((a, u) => a + u.pos.y, 0) / list.length;
+      loop.setCamera({ ...loop.camera, x: cx, y: cy });
+    }
     sel.clear();
-    playerUnits.forEach((u) => sel.add(u.uid));
+    list.forEach((u) => sel.add(u.uid));
     rerender();
+  };
+  const onRetreat = () => {
+    const n = commandRetreat(s, loop.ctx, sel);
+    if (n) setToast(`${n}기 후퇴 — ${s.rally ? '집결지' : '기지 앞'}로 이동합니다 (싸우지 않음)`);
+    rerender();
+  };
+  const onRally = () => {
+    setAimingSlot(null);
+    setRallyMode((v) => !v);
   };
 
   const aimingSkill = aimingSlot !== null ? skillById.get(s.skills[aimingSlot]?.skillId ?? '') : undefined;
-
-  // 선택 요약: 병종별 수
-  const summary = new Map<string, number>();
-  for (const u of playerUnits) if (sel.has(u.uid)) summary.set(u.defId, (summary.get(u.defId) ?? 0) + 1);
+  const forecast = forecastWaves(s, loop.ctx, 3);
+  const objective = objectiveStatus(s, loop.ctx);
 
   return (
     <div style={{ ...S.root, ['--accent' as string]: themeColor }}>
@@ -187,71 +229,76 @@ export function BattleScreen({ mission, loadout, defaultSpeed, commanderLevel, u
           if (r === 'fail') setToast('그 지점에는 사용할 수 없습니다');
         }}
         onSelectionChange={rerender}
+        picking={rallyMode}
+        onPick={(pos) => {
+          setRally(s, pos);
+          setRallyMode(false);
+          setToast('집결지 지정 — 새로 나온 병력이 이곳으로 모입니다');
+        }}
       />
+
+      <WaveEdgeMarks loop={loop} forecast={forecast}
+        safe={{ left: 24, right: 24, top: 120, bottom: 150, leftColumn: { width: 290, height: 270 } }} />
 
       <TopBar
         time={s.time}
         resources={s.resources}
-        forecast={forecastWaves(s, loop.ctx)}
+        forecast={forecast}
         skills={s.skills}
         skillCost={(i) => skillEtherCost(s, i)}
         aimingSlot={aimingSlot}
         speed={loop.speed}
         onSkill={onSkill}
-        autoSkills={s.auto.skills}
-        onAutoSkills={toggleAutoSkills}
+        autoSkills={s.auto.skillSet}
+        onAutoSkill={toggleAutoSkill}
         onSpeed={(sp: GameSpeed) => loop.setSpeed(sp)}
         onExit={() => { loop.setSpeed(0); setConfirming(true); }}
       />
 
       <div style={S.leftStack}>
-        <BaseStatus loop={loop} endless={endless} wavesCleared={endless ? countClearedWaves(s) : 0} />
-        <ObjectivePanel loop={loop} />
+        <BaseStatus loop={loop} endless={endless} wavesCleared={endless ? countClearedWaves(s) : 0} difficulty={diff.label} />
+        <ObjectiveTracker loop={loop} />
       </div>
 
-      {loop.speed === 0 && <div className="cut" style={S.paused}>전술 일시정지 중에도 명령과 스킬 조준을 할 수 있습니다</div>}
-
-      {aimingSkill && (
+      {(aimingSkill || rallyMode) ? (
         <div className="cut" style={S.aimBar}>
-          <span style={{ color: 'var(--accent)', fontSize: 22 }}>{aimingSkill.glyph}</span>
-          <span>
-            <b>{aimingSkill.name}</b>
-            <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>
-              {aimingSkill.targeting.type === 'line' ? '시작점을 누르고 방향으로 끈 뒤 손을 떼면 발사합니다' : '지도를 누른 채 위치를 맞추고 손을 떼면 발동합니다'}
-            </span>
-          </span>
-          <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => setAimingSlot(null)}>조준 취소</button>
+          {aimingSkill ? (
+            <>
+              <span style={{ color: 'var(--accent)', fontSize: 22 }}>{aimingSkill.glyph}</span>
+              <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <b>{aimingSkill.name}</b>
+                <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>
+                  {aimingSkill.targeting.type === 'line' ? '시작점을 누르고 방향으로 끈 뒤 손을 떼면 발사' : '지도를 누른 채 위치를 맞추고 손을 떼면 발동'}
+                </span>
+              </span>
+              <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => setAimingSlot(null)}>조준 취소</button>
+            </>
+          ) : (
+            <>
+              <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <b>집결지</b>
+                <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>지도를 누르면 새 병력이 그곳으로 모입니다</span>
+              </span>
+              {s.rally && <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => { setRally(s, null); setRallyMode(false); setToast('집결지 해제 — 새 병력은 기지 앞에 대기합니다'); }}>기지 앞으로</button>}
+              <button className="cbtn cut" style={{ minWidth: 72 }} onClick={() => setRallyMode(false)}>취소</button>
+            </>
+          )}
         </div>
+      ) : loop.speed === 0 && !result && !confirming && (
+        <div className="cut" style={S.paused}>전술 일시정지 — 정지한 채로 명령·스킬 사용 가능</div>
       )}
 
       <div style={S.dock}>
-        <button className="cbtn cut" style={S.dockBtn} onClick={selectAll}>
-          전군 선택 <span className="tnum" style={{ color: 'var(--ink-dim)', marginLeft: 6 }}>{playerUnits.length}</span>
-        </button>
-        <button className="cbtn cut" style={S.dockBtn} disabled={!sel.size} onClick={() => { sel.clear(); rerender(); }}>선택 해제</button>
-        <button className="cbtn cut" style={{ ...S.dockBtn, position: 'relative', overflow: 'hidden' }} aria-pressed={showUpgrades}
-          onClick={() => setShowUpgrades((v) => !v)}>
-          업그레이드
-          {s.upgradeResearch && <span style={{ position: 'absolute', left: 0, bottom: 0, height: 4, background: 'var(--accent)', width: `${(1 - s.upgradeResearch.timeLeft / s.upgradeResearch.total) * 100}%` }} />}
-        </button>
-        <div className="cut sel-info" style={S.selInfo}>
-          {sel.size === 0 ? <span style={{ color: 'var(--ink-dim)' }}>아군을 누르거나 끌어서 선택</span>
-            : [...summary].map(([id, n]) => (
-              <span key={id} style={{ whiteSpace: 'nowrap' }}>{unitById.get(id)?.name} <b className="tnum" style={{ color: 'var(--accent)' }}>{n}</b></span>
-            ))}
+        <div style={S.leftCol}>
+          <Minimap loop={loop} forecast={forecast} objectivePointId={objective?.pointId ?? null} />
+          <SquadPad units={playerUnits} selected={sel} rallyMode={rallyMode} rallySet={!!s.rally}
+            upgradesOpen={showUpgrades} research={s.upgradeResearch ? 1 - s.upgradeResearch.timeLeft / s.upgradeResearch.total : null}
+            onGroup={onGroup} onRetreat={onRetreat} onRally={onRally} onUpgrades={() => setShowUpgrades((v) => !v)} />
         </div>
         <CommandDock
           state={s}
           onToggleAuto={toggleAutoProduce}
           onProduce={(id) => {
-            if (s.auto.produce) {
-              // 자동 생산 중에는 카드가 "자동 목록에 넣기/빼기" 스위치
-              const set = s.auto.produceSet;
-              if (set.includes(id)) { if (set.length > 1) s.auto.produceSet = set.filter((x) => x !== id); else setToast('최소 한 병종은 골라야 합니다'); }
-              else s.auto.produceSet = [...set, id];
-              saveAuto(); rerender();
-              return;
-            }
             const r = commandProduce(s, id);
             if (!r.ok) setToast({ alloy: '합금이 부족합니다', ether: '에테르가 부족합니다', queue: '생산 대기열이 가득 찼습니다', locked: '아직 해금되지 않은 병종입니다' }[r.reason]);
             rerender();
@@ -277,15 +324,15 @@ export function BattleScreen({ mission, loadout, defaultSpeed, commanderLevel, u
             finish('retreat'); // 일반 미션도 진행한 만큼 보상
           }} />
       )}
-      {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} onDone={onExit} />}
+      {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} onRetry={onRetry} onDone={onExit} />}
 
-      {toast && <div className="cut" style={S.toast} role="alert">{toast}</div>}
+      {toast && <div className="cut" style={S.toast} role="alert">{toast.text}</div>}
     </div>
   );
 }
 
 /** 기지 내구도 + (무한 모드) 막은 웨이브 */
-function BaseStatus({ loop, endless, wavesCleared }: { loop: GameLoop; endless: boolean; wavesCleared: number }) {
+function BaseStatus({ loop, endless, wavesCleared, difficulty }: { loop: GameLoop; endless: boolean; wavesCleared: number; difficulty: string }) {
   const base = loop.ctx.mission.map.points.find((p) => p.kind === 'playerBase');
   const hp = base ? loop.state.points[base.id]?.hp ?? 0 : 0;
   const max = base?.hp ?? 1;
@@ -303,6 +350,10 @@ function BaseStatus({ loop, endless, wavesCleared }: { loop: GameLoop; endless: 
         <span style={{ fontSize: 13, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>작전 시간</span>
         <b style={{ fontSize: 20 }}><Num>{fmtTime(loop.state.time)}</Num></b>
       </div>
+      <div style={{ display: 'grid', lineHeight: 1.1, paddingLeft: 12, borderLeft: '1px solid var(--line)' }}>
+        <span style={{ fontSize: 13, color: 'var(--ink-dim)' }}>난이도</span>
+        <b style={{ fontSize: 16 }}>{difficulty}</b>
+      </div>
       {endless && (
         <div style={{ display: 'grid', lineHeight: 1.1, paddingLeft: 12, borderLeft: '1px solid var(--line)' }}>
           <span style={{ fontSize: 13, color: 'var(--ink-dim)' }}>막은 웨이브</span>
@@ -313,36 +364,13 @@ function BaseStatus({ loop, endless, wavesCleared }: { loop: GameLoop; endless: 
   );
 }
 
-/** 지금 목표: 순서 · 이름 · 진행 막대 · 보조 설명 */
-function ObjectivePanel({ loop }: { loop: GameLoop }) {
-  const st = objectiveStatus(loop.state, loop.ctx);
-  if (!st) return null;
-  const done = loop.state.objectiveIndex >= st.total;
-  return (
-    <div className="cut" style={S.objective} role="status" aria-label={`목표 ${st.index + 1}/${st.total} ${st.label}`}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-        <span style={{ fontSize: 13, color: '#f0b45a', whiteSpace: 'nowrap' }}>목표 {st.index + 1}/{st.total}</span>
-        <b style={{ fontSize: 16 }}>{done ? '모든 목표 달성' : st.label}</b>
-      </div>
-      {st.progress !== null && (
-        <span style={{ height: 6, background: 'var(--bg)' }}>
-          <span style={{ display: 'block', height: '100%', width: `${Math.max(0, Math.min(1, st.progress)) * 100}%`, background: '#f0b45a' }} />
-        </span>
-      )}
-      {st.detail && <span style={{ fontSize: 13, color: 'var(--ink-dim)' }}>{st.detail}</span>}
-    </div>
-  );
-}
-
 const S = {
   leftStack: { position: 'absolute', top: 92, left: 8, display: 'grid', gap: 6, justifyItems: 'start', pointerEvents: 'none' },
-  objective: { display: 'grid', gap: 5, padding: '8px 14px', minWidth: 260, maxWidth: 340, background: 'rgba(19,29,40,0.9)', boxShadow: 'inset 0 0 0 1px #6b5524' },
   base: { display: 'flex', alignItems: 'center', gap: 12, padding: '8px 14px', background: 'rgba(19,29,40,0.9)', pointerEvents: 'none' },
   root: { position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: 'var(--bg)' },
   paused: { position: 'absolute', top: 92, left: '50%', transform: 'translateX(-50%)', padding: '8px 18px', background: 'rgba(42,36,22,0.92)', boxShadow: 'inset 0 0 0 1px #6b5524', fontSize: 15, pointerEvents: 'none', whiteSpace: 'nowrap' },
-  aimBar: { position: 'absolute', bottom: 92, left: '50%', transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 14, padding: '6px 6px 6px 16px', background: 'rgba(19,29,40,0.95)', boxShadow: 'inset 0 0 0 1px var(--accent)', fontSize: 15, whiteSpace: 'nowrap' },
-  dock: { position: 'absolute', left: 8, bottom: 8, right: 8, display: 'flex', alignItems: 'stretch', gap: 8, pointerEvents: 'none' },
-  dockBtn: { flex: 'none', pointerEvents: 'auto', minHeight: 60, minWidth: 112 },
-  selInfo: { display: 'flex', alignItems: 'center', gap: 12, padding: '0 14px', background: 'rgba(13,20,28,0.85)', fontSize: 14, flex: '0 1 260px', minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap' },
-  toast: { position: 'absolute', top: '40%', left: '50%', transform: 'translate(-50%,-50%)', padding: '12px 24px', background: 'rgba(6,10,15,0.9)', boxShadow: 'inset 0 0 0 1px var(--threat)', fontSize: 17, pointerEvents: 'none' },
+  aimBar: { position: 'absolute', top: 92, left: '50%', transform: 'translateX(-50%)', maxWidth: 'calc(100% - 2 * clamp(250px, 25vw, 330px))', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 6px 6px 16px', background: 'rgba(19,29,40,0.95)', boxShadow: 'inset 0 0 0 1px var(--accent)', fontSize: 15, whiteSpace: 'nowrap', zIndex: 4 },
+  dock: { position: 'absolute', left: 8, bottom: 8, right: 8, display: 'flex', alignItems: 'flex-end', gap: 8, pointerEvents: 'none' },
+  leftCol: { display: 'grid', gap: 6, justifyItems: 'start', pointerEvents: 'none' },
+  toast: { position: 'absolute', top: '40%', left: '50%', transform: 'translate(-50%,-50%)', maxWidth: '70%', textAlign: 'center', padding: '12px 24px', background: 'rgba(6,10,15,0.9)', boxShadow: 'inset 0 0 0 1px var(--threat)', fontSize: 17, pointerEvents: 'none' },
 } satisfies Record<string, CSSProperties>;

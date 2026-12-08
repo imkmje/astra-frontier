@@ -5,6 +5,7 @@
  */
 import type { CSSProperties, ReactNode } from 'react';
 import { Num } from './Num';
+import { HoldButton } from './HoldButton';
 import { skillById } from '../data/registry';
 import type { GameSpeed, ResourceCost, SkillSlotState, WaveForecast } from '../engine/types';
 
@@ -33,8 +34,9 @@ interface Props {
   aimingSlot: number | null;
   speed: GameSpeed;
   onSkill: (slot: number) => void;
-  autoSkills: boolean;
-  onAutoSkills: () => void;
+  /** 자동으로 쓰도록 지정한 스킬 id */
+  autoSkills: string[];
+  onAutoSkill: (slot: number) => void;
   onSpeed: (s: GameSpeed) => void;
   onExit: () => void;
 }
@@ -45,17 +47,10 @@ export function TopBar(p: Props) {
       <Resources resources={p.resources} />
       <ThreatDial forecast={p.forecast} />
       <div style={S.skills}>
-        {p.skills.length > 0 && (
-          <button className="cbtn cut" style={{ ...S.auto, boxShadow: p.autoSkills ? 'inset 0 0 0 2px var(--accent)' : 'inset 0 0 0 1px var(--line)' }}
-            aria-pressed={p.autoSkills} onClick={p.onAutoSkills} aria-label="자동 스킬">
-            <span style={{ fontSize: 13, color: p.autoSkills ? 'var(--accent)' : 'var(--ink-dim)' }}>자동</span>
-            <span style={{ fontSize: 13 }}>스킬</span>
-            <span style={{ fontSize: 12, fontWeight: 700, color: p.autoSkills ? 'var(--accent)' : 'var(--ink-dim)' }}>{p.autoSkills ? '켜짐' : '꺼짐'}</span>
-          </button>
-        )}
         {p.skills.map((slot, i) => (
           <SkillButton key={slot.skillId} slot={slot} cost={p.skillCost(i)} ether={p.resources.ether}
-            aiming={p.aimingSlot === i} onPress={() => p.onSkill(i)} />
+            aiming={p.aimingSlot === i} auto={p.autoSkills.includes(slot.skillId)}
+            onPress={() => p.onSkill(i)} onHold={() => p.onAutoSkill(i)} />
         ))}
       </div>
       <div className="cut" style={S.speedGroup} role="group" aria-label="게임 속도">
@@ -141,8 +136,8 @@ function ThreatDial({ forecast }: { forecast: WaveForecast[] }) {
 
 /* ───────────── 스킬 버튼 ───────────── */
 
-function SkillButton({ slot, cost, ether, aiming, onPress }: {
-  slot: SkillSlotState; cost: number; ether: number; aiming: boolean; onPress: () => void;
+function SkillButton({ slot, cost, ether, aiming, auto, onPress, onHold }: {
+  slot: SkillSlotState; cost: number; ether: number; aiming: boolean; auto: boolean; onPress: () => void; onHold: () => void;
 }) {
   const sk = skillById.get(slot.skillId);
   if (!sk) return null;
@@ -151,8 +146,10 @@ function SkillButton({ slot, cost, ether, aiming, onPress }: {
   const noEther = ether < cost;
   const ready = cd <= 0 && !noEther;
   return (
-    <button className="cbtn cut" aria-pressed={aiming} onClick={onPress} aria-label={`${sk.name} 스킬`}
+    <HoldButton className="cbtn cut" ariaPressed={aiming} onTap={onPress} onHold={onHold}
+      ariaLabel={`${sk.name} 스킬${auto ? ', 자동 사용 중' : ''}. 길게 누르면 자동 사용 ${auto ? '끄기' : '켜기'}`}
       style={{ ...S.skill, boxShadow: aiming ? 'inset 0 0 0 2px #fff' : ready ? 'inset 0 0 0 2px var(--accent)' : 'inset 0 0 0 1px var(--line)' }}>
+      {auto && <span style={S.autoTag}>자동</span>}
       {/* 쿨타임: 시계 방향으로 걷히는 부채꼴 덮개 */}
       {frac > 0 && <span style={{ ...S.sweep, background: `conic-gradient(rgba(6,10,15,0.72) ${frac * 360}deg, transparent 0)` }} />}
       <span style={{ fontSize: 22, position: 'relative', color: ready ? 'var(--accent)' : 'var(--ink-dim)' }}>{sk.glyph}</span>
@@ -160,7 +157,7 @@ function SkillButton({ slot, cost, ether, aiming, onPress }: {
       <span className="tnum" style={{ fontSize: 13, position: 'relative', color: cd > 0 ? 'var(--ink)' : noEther ? 'var(--threat)' : 'var(--ether)' }}>
         <Num>{cd > 0 ? `${Math.ceil(cd)}초` : `에테르 ${cost}`}</Num>
       </span>
-    </button>
+    </HoldButton>
   );
 }
 
@@ -176,7 +173,7 @@ const S = {
   skills: { flex: 'none', display: 'flex', gap: 8, pointerEvents: 'auto' },
   skill: { flex: 'none', position: 'relative', overflow: 'hidden', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 1, width: 'clamp(72px, 7.2vw, 86px)', minHeight: 68, padding: '4px 4px' },
   sweep: { position: 'absolute', inset: 0 },
-  auto: { flex: 'none', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 0, width: 'clamp(48px, 5vw, 56px)', minHeight: 68, padding: 0, lineHeight: 1.2 },
+  autoTag: { position: 'absolute', top: 2, right: 4, zIndex: 1, fontSize: 11, fontWeight: 700, color: 'var(--accent)' },
   speedGroup: { flex: 'none', display: 'flex', background: 'var(--panel)', pointerEvents: 'auto' },
   speedBtn: { flex: 'none', width: 'clamp(46px, 4.6vw, 52px)', minWidth: 46, padding: 0, fontSize: 17, display: 'grid', placeItems: 'center' },
   exit: { flex: 'none', width: 'clamp(46px, 4.6vw, 52px)', minWidth: 46, padding: 0, fontSize: 18, pointerEvents: 'auto' },

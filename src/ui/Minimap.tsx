@@ -1,0 +1,127 @@
+/**
+ * 미니맵: 전장 전체를 작게 보여 주고, 누르거나 끌면 그 지점으로 화면을 옮긴다.
+ * 아군 = 사령관 색 점, 적 = 붉은 점, 지금 목표 = 금색 고리, 곧 올 공세 = 깜빡이는 삼각형, 흰 테두리 = 지금 보이는 화면.
+ * HUD 갱신(초당 10회)마다 다시 그린다 — 전장 캔버스와 따로 놀아도 충분히 부드럽다.
+ */
+import { useEffect, useRef, type PointerEvent } from 'react';
+import type { GameLoop } from '../engine/loop';
+import type { WaveForecast } from '../engine/types';
+import { unitById } from '../data/registry';
+
+const MAX_W = 200;
+const MAX_H = 124;
+const URGENT = 15;
+
+export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; forecast: WaveForecast[]; objectivePointId: string | null }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const m = loop.ctx.mission.map;
+  const k = Math.min(MAX_W / m.width, MAX_H / m.height);
+  const W = Math.round(m.width * k);
+  const H = Math.round(m.height * k);
+
+  useEffect(() => {
+    const c = ref.current;
+    if (!c) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (c.width !== W * dpr) { c.width = W * dpr; c.height = H * dpr; }
+    const g = c.getContext('2d');
+    if (!g) return;
+    const s = loop.state;
+    const t = performance.now() / 1000;
+    const P = (x: number, y: number) => [x * k, y * k] as const;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.fillStyle = '#0b121a';
+    g.fillRect(0, 0, W, H);
+
+    // 선로
+    g.strokeStyle = '#3a4b5e'; g.lineWidth = 2;
+    for (const path of m.paths) {
+      g.beginPath();
+      path.points.forEach((id, i) => {
+        const p = m.points.find((q) => q.id === id);
+        if (!p) return;
+        const [x, y] = P(p.pos.x, p.pos.y);
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      });
+      g.stroke();
+    }
+
+    // 지점
+    const accent = loop.ctx.theme.player;
+    for (const p of m.points) {
+      if (p.kind === 'waypoint' || p.kind === 'spawn') continue;
+      const [x, y] = P(p.pos.x, p.pos.y);
+      const owner = s.points[p.id]?.owner;
+      const col = owner === 'player' ? accent : owner === 'enemy' ? '#ff5c5c' : '#8592a1';
+      g.fillStyle = col; g.strokeStyle = col; g.lineWidth = 1.5;
+      if (p.kind === 'playerBase') { g.fillRect(x - 5, y - 5, 10, 10); continue; }
+      if (p.kind === 'core') { g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 6, y); g.lineTo(x, y + 6); g.lineTo(x - 6, y); g.closePath(); g.fill(); continue; }
+      g.beginPath(); g.arc(x, y, Math.max(3, p.radius * k), 0, Math.PI * 2);
+      if (owner) { g.globalAlpha = 0.35; g.fill(); g.globalAlpha = 1; }
+      g.stroke();
+    }
+
+    // 지금 목표 지점
+    if (objectivePointId) {
+      const p = m.points.find((q) => q.id === objectivePointId);
+      if (p) {
+        const [x, y] = P(p.pos.x, p.pos.y);
+        g.strokeStyle = '#f0b45a'; g.lineWidth = 2;
+        g.beginPath(); g.arc(x, y, 8 + Math.sin(t * 4) * 2, 0, Math.PI * 2); g.stroke();
+      }
+    }
+
+    // 유닛
+    for (const u of s.units) {
+      if (u.hp <= 0) continue;
+      const [x, y] = P(u.pos.x, u.pos.y);
+      const big = unitById.get(u.defId)?.tags.includes('boss');
+      g.fillStyle = u.side === 'enemy' ? '#ff5c5c' : u.controller === 'player' ? accent : '#9fe8c0';
+      const r = big ? 4 : 1.6;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+
+    // 곧 올 공세 (등장 지점)
+    for (const f of forecast) {
+      if (!f.pos) continue;
+      const [x, y] = P(f.pos.x, f.pos.y);
+      const urgent = f.secondsUntil <= URGENT;
+      g.globalAlpha = urgent ? 0.55 + 0.45 * Math.sin(t * 8) : 0.9;
+      g.fillStyle = urgent ? '#ff5c5c' : '#f0b45a';
+      g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 6, y + 5); g.lineTo(x - 6, y + 5); g.closePath(); g.fill();
+      g.globalAlpha = 1;
+    }
+
+    // 집결지
+    if (s.rally) {
+      const [x, y] = P(s.rally.x, s.rally.y);
+      g.strokeStyle = '#d8e2ec'; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 9); g.stroke();
+      g.fillStyle = accent; g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x + 6, y - 7); g.lineTo(x, y - 5); g.fill();
+    }
+
+    // 지금 보이는 화면
+    const cam = loop.camera, vp = loop.viewport;
+    const hw = vp.width / 2 / cam.zoom, hh = vp.height / 2 / cam.zoom;
+    g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1;
+    g.strokeRect((cam.x - hw) * k + 0.5, (cam.y - hh) * k + 0.5, hw * 2 * k, hh * 2 * k);
+    g.strokeStyle = '#2a3a4c';
+    g.strokeRect(0.5, 0.5, W - 1, H - 1);
+  });
+
+  const moveTo = (e: PointerEvent<HTMLCanvasElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * m.width;
+    const y = ((e.clientY - r.top) / r.height) * m.height;
+    loop.setCamera({ ...loop.camera, x, y });
+  };
+
+  return (
+    <canvas ref={ref} className="cut" aria-label="미니맵: 누르거나 끌어서 화면 이동"
+      style={{ width: W, height: H, display: 'block', touchAction: 'none', pointerEvents: 'auto', background: '#0b121a' }}
+      onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); moveTo(e); }}
+      onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) moveTo(e); }}
+      onContextMenu={(e) => e.preventDefault()}
+    />
+  );
+}

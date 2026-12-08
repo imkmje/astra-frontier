@@ -123,7 +123,14 @@ export interface UnitDef {
   visual: VectorVisual;
   /** 처치 시 플레이어에게 주는 에테르 (주로 적 유닛) */
   bounty?: Partial<ResourceCost>;
+  /**
+   * 부대 역할: 전열(앞줄에서 버팀) / 후열(뒤에서 사격·지원). 하단 [전열]/[후열] 버튼과 이동 진형에 쓰인다.
+   * 생략 시 사거리로 정한다: 200 이상이면 후열. (roleOf 참고)
+   */
+  role?: UnitRole;
 }
+
+export type UnitRole = 'front' | 'back';
 
 /* ────────────────────────────── 효과 ────────────────────────────── */
 
@@ -369,7 +376,34 @@ export interface MissionDef {
   failConditions: ObjectiveDef[];
   waves: WaveDef[];
   rewards: MissionRewardDef;
+  /** 선택 목표: 이루면 추가 보상. 승패와 무관하게 이룬 만큼 받는다 */
+  bonusObjectives?: BonusObjectiveDef[];
 }
+
+/**
+ * 보너스 목표 종류
+ * - holdPoints  : 나열한 지점을 동시에 모두 아군이 가진 순간 달성
+ * - kills       : 적 처치 수
+ * - finishWithin: 이 시간 안에 승리 (승리 순간 판정)
+ * - baseHpAbove : 기지 내구도가 비율 아래로 한 번도 안 떨어진 채 승리 (떨어지는 순간 실패)
+ * - noLeaks     : 해당 요격 목표에서 한 대도 통과시키지 않고 그 목표 완료 (통과 순간 실패)
+ */
+export type BonusObjectiveDef = {
+  id: Id;
+  label: string;
+  reward: { commanderExp: number; frontierData: number };
+} & (
+  | { type: 'holdPoints'; pointIds: Id[] }
+  | { type: 'kills'; count: number }
+  | { type: 'finishWithin'; seconds: number }
+  | { type: 'baseHpAbove'; ratio: number }
+  | { type: 'noLeaks'; objectiveId: Id }
+);
+
+export type BonusStatus = 'active' | 'done' | 'failed';
+
+/** 난이도: 적 체력·공격력과 보상 배율 (engine/difficulty.ts) */
+export type Difficulty = 'easy' | 'normal' | 'hard';
 
 /* ──────────────────────── 업그레이드 · 연구 ──────────────────────── */
 
@@ -597,15 +631,19 @@ export interface BattleState {
   objectiveStartedAt: number;
   /** 진행 중인 전투 업그레이드 (한 번에 하나) */
   upgradeResearch: { upgradeId: Id; timeLeft: number; total: number } | null;
-  /** 자동 생산·자동 스킬 (autoplay.ts) */
+  /** 자동 생산·자동 스킬 (autoplay.ts). 목록이 비어 있으면 꺼진 것 */
   auto: {
-    produce: boolean;
-    /** 자동으로 돌아가며 살 병종 */
+    /** 자동으로 돌아가며 살 병종 (카드를 길게 눌러 넣고 뺀다) */
     produceSet: Id[];
     produceNext: number;
-    skills: boolean;
+    /** 알아서 쓸 스킬 (스킬 버튼을 길게 눌러 넣고 뺀다) */
+    skillSet: Id[];
     skillTimer: number;
   };
+  /** 집결지: 새로 나온 병력이 여기로 합류. 후퇴 목적지이기도 하다. null = 기지 앞 */
+  rally: Vec2 | null;
+  difficulty: Difficulty;
+  bonus: Record<Id, BonusStatus>;
   /** 무한 모드가 만들어 낸 웨이브 (데이터 웨이브와 같은 방식으로 처리) */
   dynamicWaves: WaveDef[];
   /** 무한 모드: 다음에 만들 웨이브 번호(1부터) */
@@ -642,6 +680,8 @@ export interface WaveForecast {
   label: string;
   direction: MapPointDef['direction'];
   secondsUntil: number;
+  /** 등장 지점 월드 좌표 (화면 가장자리 표시·미니맵용) */
+  pos: Vec2 | null;
 }
 
 /* ──────────────────────── 렌더링 계약 (renderer ↔ UI) ──────────────────────── */

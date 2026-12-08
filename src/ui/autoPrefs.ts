@@ -1,17 +1,28 @@
-/** 자동 생산·자동 스킬 켜짐 여부를 기기에 기억 (다음 전투에도 그대로) */
+/**
+ * 자동 생산할 병종 · 자동으로 쓸 스킬 목록을 기기에 기억 (다음 전투에도 그대로).
+ * 목록이 비어 있으면 자동이 꺼진 것. 카드·스킬 버튼을 길게 눌러 넣고 뺀다.
+ */
 const KEY = 'astra-frontier.auto';
 
-export interface AutoPrefs { produce: boolean; skills: boolean; produceSet: string[] }
+export interface AutoPrefs { produceSet: string[]; skillSet: string[] }
+
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
 
 export function loadAutoPrefs(): AutoPrefs {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    return { produce: !!v.produce, skills: !!v.skills, produceSet: Array.isArray(v.produceSet) ? v.produceSet.filter((x: unknown) => typeof x === 'string') : [] };
+    // 0.5~0.6 형식: produce 스위치가 꺼져 있었다면 목록도 쓰지 않는다
+    const produceSet = v.produce === false ? [] : strings(v.produceSet);
+    return { produceSet, skillSet: strings(v.skillSet) };
   } catch {
-    return { produce: false, skills: false, produceSet: [] };
+    return { produceSet: [], skillSet: [] };
   }
 }
 
 export function saveAutoPrefs(p: AutoPrefs): void {
   try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* 저장 공간 없음: 무시 */ }
 }
+
+/** 목록에 있으면 빼고 없으면 넣는다 */
+export const toggleIn = (list: string[], id: string): string[] =>
+  list.includes(id) ? list.filter((x) => x !== id) : [...list, id];

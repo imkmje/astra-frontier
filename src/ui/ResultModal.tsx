@@ -1,6 +1,8 @@
 /** 작전 종료 확인 · 결과 화면 */
 import type { CSSProperties, ReactNode } from 'react';
 import { partialRewardRatio } from '../store/saveManager';
+import { difficultyOf } from '../engine/difficulty';
+import type { BonusStatus, Difficulty } from '../engine/types';
 import { fmtTime } from './TopBar';
 
 export interface BattleSummary {
@@ -15,6 +17,11 @@ export interface BattleSummary {
   reason?: string | null;
   /** 일반 미션 진행도 0~1 (목표 몇 개를 끝냈는지 + 지금 목표 진행 정도) */
   progress?: number;
+  difficulty?: Difficulty;
+  /** 보너스 목표 결과 */
+  bonus?: Array<{ label: string; status: BonusStatus; reward: { commanderExp: number; frontierData: number } }>;
+  /** 달성한 보너스 목표 보상 합 (이미 reward 에 포함) */
+  bonusReward?: { commanderExp: number; frontierData: number };
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -41,23 +48,40 @@ export function ConfirmExit({ summary, onConfirm, onCancel }: { summary: BattleS
   );
 }
 
-export function ResultScreen({ summary, levelUps, onDone }: {
-  summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; onDone: () => void;
+export function ResultScreen({ summary, levelUps, onRetry, onDone }: {
+  summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; onRetry: () => void; onDone: () => void;
 }) {
+  const diff = difficultyOf(summary.difficulty);
   const color = summary.outcome === 'victory' ? 'var(--accent)' : summary.outcome === 'defeat' ? 'var(--threat)' : 'var(--ink)';
   return (
     <Shell>
-      <h2 style={{ ...S.h2, fontSize: 32, color }}>{TITLE[summary.outcome]}</h2>
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
+        <h2 style={{ ...S.h2, fontSize: 32, color }}>{TITLE[summary.outcome]}</h2>
+        <span style={{ color: 'var(--ink-dim)' }}>난이도 {diff.label}{diff.rewardMul !== 1 ? ` · 보상 ${pct(diff.rewardMul)}` : ''}</span>
+      </div>
       {summary.reason && <p style={{ ...S.p, color: 'var(--threat)' }}>{summary.reason}</p>}
       {summary.outcome !== 'victory' && !summary.endless && !summary.noReward && (
         <p style={S.p}>진행도 {pct(summary.progress ?? 0)} → 보상의 {pct(partialRewardRatio(summary.outcome === 'defeat' ? 'defeat' : 'retreat', summary.progress ?? 0))}를 받았습니다.</p>
       )}
       <Stats summary={summary} />
+      {summary.bonus && summary.bonus.length > 0 && (
+        <div style={S.bonus}>
+          <span style={{ color: 'var(--ink-dim)', fontSize: 14 }}>보너스 목표 (달성하면 승패와 상관없이 보상 전액)</span>
+          {summary.bonus.map((b) => (
+            <div key={b.label} style={{ display: 'flex', gap: 10, fontSize: 15, color: b.status === 'done' ? 'var(--accent)' : 'var(--ink-dim)' }}>
+              <span aria-hidden style={{ width: 14 }}>{b.status === 'done' ? '✓' : '✕'}</span>
+              <span style={{ flex: 1 }}>{b.label}</span>
+              <span className="tnum">경험치 {b.reward.commanderExp} · 데이터 {b.reward.frontierData}</span>
+            </div>
+          ))}
+        </div>
+      )}
       {levelUps.map((l) => (
         <p key={l.name} style={{ ...S.p, color: 'var(--accent)', fontWeight: 600 }}>{l.name} 레벨 {l.from} → {l.to}</p>
       ))}
       <div style={S.row}>
-        <button className="cbtn cut" style={{ ...S.btn, boxShadow: 'inset 0 0 0 2px var(--accent)' }} onClick={onDone}>기지로 돌아가기</button>
+        <button className="cbtn cut" style={S.btn} onClick={onRetry}>같은 편성으로 재도전</button>
+        <button className="cbtn cut" style={{ ...S.btn, boxShadow: 'inset 0 0 0 2px var(--accent)' }} onClick={onDone}>정비로 돌아가기</button>
       </div>
     </Shell>
   );
@@ -99,6 +123,7 @@ const S = {
   p: { margin: 0, fontSize: 16, lineHeight: 1.5, color: 'var(--ink)' },
   stats: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 },
   stat: { display: 'grid', gap: 2, padding: '10px 12px', background: 'var(--bg)' },
+  bonus: { display: 'grid', gap: 4, padding: '10px 12px', background: 'var(--bg)' },
   row: { display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 },
   btn: { minHeight: 60, minWidth: 140, fontSize: 17 },
 } satisfies Record<string, CSSProperties>;

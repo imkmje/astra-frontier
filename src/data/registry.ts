@@ -127,6 +127,10 @@ export function validateRegistry(): ValidationIssue[] {
   // 4) 미션: 지점·경로·웨이브·목표 참조
   for (const m of missions) {
     const w = `mission:${m.id}`;
+    for (const b of m.bonusObjectives ?? []) {
+      if (b.type === 'holdPoints') b.pointIds.forEach((id) => { if (!m.map.points.some((p) => p.id === id)) err(w, `보너스 '${b.id}': 지점 '${id}' 없음`); });
+      if (b.type === 'noLeaks' && !m.objectives.some((o) => o.id === b.objectiveId && o.type === 'intercept')) err(w, `보너스 '${b.id}': 요격 목표 '${b.objectiveId}' 없음`);
+    }
     // 레벨 1 사령관이 시작하자마자 첫 스킬을 쓸 수 있어야 한다 (스킬이 죽은 버튼이 되는 것 방지)
     for (const c of commanders) {
       const cheapest = Math.min(...c.skills.filter((sk) => sk.unlockLevel <= 1).map((sk) => sk.etherCost));

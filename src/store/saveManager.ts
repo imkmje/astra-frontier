@@ -449,6 +449,10 @@ export interface MissionResultInput {
   victory: boolean;
   /** 승리가 아닐 때의 보상 비율 (partialRewardRatio). 없으면 패배 30% */
   ratio?: number;
+  /** 난이도 보상 배율 (기본 1). 보너스 목표 보상에는 곱하지 않는다 */
+  rewardMul?: number;
+  /** 달성한 보너스 목표 보상 (승패·비율과 무관하게 전액) */
+  bonus?: { commanderExp: number; frontierData: number };
   progression: ProgressionDef;
   now?: Date;
 }
@@ -479,12 +483,13 @@ export function applyMissionResult(save: SaveData, input: MissionResultInput): M
 
   const baseExp = rewards.commanderExp + (firstClear ? rewards.firstClearBonus?.commanderExp ?? 0 : 0);
   const baseData = rewards.frontierData + (firstClear ? rewards.firstClearBonus?.frontierData ?? 0 : 0);
-  const gainedFrontierData = Math.round(baseData * ratio);
+  const mul = input.rewardMul ?? 1;
+  const gainedFrontierData = Math.round(baseData * ratio * mul) + (input.bonus?.frontierData ?? 0);
 
   const commanders = { ...save.commanders };
   const levelUps: MissionResultOutput['levelUps'] = [];
   input.commanderIds.forEach((id, i) => {
-    const gain = Math.round(baseExp * ratio * (i === 0 ? 1 : DEPUTY_RATIO));
+    const gain = Math.round((baseExp * ratio * mul + (input.bonus?.commanderExp ?? 0)) * (i === 0 ? 1 : DEPUTY_RATIO));
     const cur = commanders[id] ?? { level: 1, exp: 0 };
     const exp = cur.exp + gain;
     const level = Math.max(cur.level, levelFromExp(exp, progression));

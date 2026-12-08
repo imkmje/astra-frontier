@@ -78,6 +78,11 @@ const mission: MissionDef = {
     { id: 'w13', label: '코어 수비대 출격', trigger: { type: 'afterObjective', objectiveId: 'hold', delay: 10 }, spawnPointId: 'spE', targetPointId: 'playerBase', warningLead: 20,
       groups: [{ unitId: 'en_crusher', count: 3, spawnInterval: 3 }, { unitId: 'en_artillery', count: 2, spawnInterval: 3 }, { unitId: 'en_infantry', count: 6, spawnInterval: 0.8 }] },
   ],
+  bonusObjectives: [
+    { id: 'bRelayNodes', type: 'holdPoints', pointIds: ['ether1', 'ether2'], label: '에테르 노드 2곳 동시 확보', reward: { commanderExp: 60, frontierData: 10 } },
+    { id: 'bRelayBase', type: 'baseHpAbove', ratio: 0.7, label: '기지 내구도 70% 이상 지키며 승리', reward: { commanderExp: 60, frontierData: 10 } },
+    { id: 'bRelayFast', type: 'finishWithin', seconds: 720, label: '12분 안에 승리', reward: { commanderExp: 80, frontierData: 15 } },
+  ],
   rewards: {
     commanderExp: 300,
     frontierData: 40,

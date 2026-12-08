@@ -24,8 +24,8 @@ const ENGAGE_DIST = 260;
 
 export function updateAutoplay(s: BattleState, ctx: BattleCtx, dt: number): void {
   const a = s.auto;
-  if (a.produce && a.produceSet.length) autoProduce(s);
-  if (a.skills) {
+  if (a.produceSet.length) autoProduce(s);
+  if (a.skillSet.length) {
     a.skillTimer -= dt;
     if (a.skillTimer <= 0) {
       a.skillTimer = THINK_EVERY;
@@ -62,6 +62,7 @@ function autoCast(s: BattleState, ctx: BattleCtx): void {
   const anchors: Vec2[] = [base, ...mine.map((u) => u.pos)];
 
   for (let i = 0; i < s.skills.length; i++) {
+    if (!s.auto.skillSet.includes(s.skills[i].skillId)) continue; // 자동으로 지정한 스킬만
     if (!canCast(s, i).ok) continue;
     const sk = skillById.get(s.skills[i].skillId);
     if (!sk) continue;

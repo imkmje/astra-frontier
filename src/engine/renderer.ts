@@ -8,7 +8,7 @@
  */
 import type {
   ActiveEffectState, BattleState, Camera, HullShape, MapPointDef, MissionDef, ParticleState,
-  PointState, ProjectileState, RenderOverlay, RenderTheme, UnitDef, UnitState, Viewport, VectorVisual,
+  PointState, ProjectileState, RenderOverlay, RenderTheme, UnitDef, UnitState, Vec2, Viewport, VectorVisual,
 } from './types';
 import { unitById } from '../data/registry';
 
@@ -928,6 +928,25 @@ function drawVignette(ctx: CanvasRenderingContext2D, w: number, h: number): void
   ctx.fillRect(0, 0, w, h);
 }
 
+/** 집결지 깃발: 새로 나온 병력이 모이는 곳 */
+function drawRally(ctx: CanvasRenderingContext2D, p: Vec2, t: number): void {
+  const k = px(1);
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.globalAlpha = 0.35 + 0.15 * Math.sin(t * 3);
+  ctx.strokeStyle = F.player; ctx.lineWidth = px(1.5);
+  ctx.setLineDash([px(5), px(5)]);
+  ctx.beginPath(); ctx.arc(0, 0, 34, 0, TAU); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = '#d8e2ec'; ctx.lineWidth = px(2);
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -30 * k); ctx.stroke();
+  ctx.fillStyle = F.player;
+  const wave = Math.sin(t * 5) * 2 * k;
+  ctx.beginPath(); ctx.moveTo(0, -30 * k); ctx.lineTo(18 * k, -25 * k + wave); ctx.lineTo(0, -19 * k); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
 /* ───────────────────────── 진입점 ───────────────────────── */
 
 export function renderBattle(
@@ -1012,6 +1031,7 @@ export function renderBattle(
   for (const e of state.effects) if (!e.done) drawAirEffect(ctx, e);
 
   // 명령 표시 · 조준
+  if (state.rally) drawRally(ctx, state.rally, realTime);
   drawMarkers(ctx, overlay);
   if (overlay.aim) drawAim(ctx, overlay.aim);
 

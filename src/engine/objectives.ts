@@ -12,7 +12,7 @@ import { battleUpgrades, commanderById, unitById } from '../data/registry';
 import type { BattleCtx } from './combat';
 import { emit, sound } from './fx';
 import { refreshUnitStats, resolveGlobal } from './stats';
-import type { BattleState, BattleUpgradeDef, Id, ObjectiveDef, ResourceCost } from './types';
+import type { BattleState, BattleUpgradeDef, BonusObjectiveDef, Id, ObjectiveDef, ResourceCost } from './types';
 
 const CAPTURABLE = new Set(['relay', 'etherNode']);
 /** 아무도 없을 때 게이지가 소유 상태로 되돌아가는 속도(초당) */
@@ -152,6 +152,74 @@ export function objectiveStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus
     }
     case 'protect':
       return { ...base, progress: null, detail: null, pointId: ob.pointId };
+  }
+}
+
+/* ───────────── 보너스 목표 ───────────── */
+
+/** 매 틱: 진행 중인 보너스 목표의 달성·실패 판정. 승패가 정해지는 순간 남은 것을 마무리 */
+export function updateBonus(s: BattleState, ctx: BattleCtx): void {
+  const list = ctx.mission.bonusObjectives;
+  if (!list?.length) return;
+  const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
+  const baseRatio = base?.hp ? (s.points[base.id]?.hp ?? 0) / base.hp : 1;
+  for (const b of list) {
+    if (s.bonus[b.id] !== 'active') continue;
+    switch (b.type) {
+      case 'holdPoints':
+        if (b.pointIds.every((id) => s.points[id]?.owner === 'player')) finish(s, b, 'done');
+        break;
+      case 'kills':
+        if (s.kills >= b.count) finish(s, b, 'done');
+        break;
+      case 'finishWithin':
+        if (s.time > b.seconds) finish(s, b, 'failed');
+        break;
+      case 'baseHpAbove':
+        if (baseRatio < b.ratio) finish(s, b, 'failed');
+        break;
+      case 'noLeaks':
+        if ((s.leaks[b.objectiveId] ?? 0) > 0) finish(s, b, 'failed');
+        else if (s.objectiveCompletedAt[b.objectiveId] !== undefined) finish(s, b, 'done');
+        break;
+    }
+  }
+  if (s.outcome === 'running') return;
+  // 전투 종료: 승리면 "끝까지 지키기"류는 달성, 나머지는 실패
+  for (const b of list) {
+    if (s.bonus[b.id] !== 'active') continue;
+    const keepUntilEnd = b.type === 'finishWithin' || b.type === 'baseHpAbove';
+    finish(s, b, s.outcome === 'victory' && keepUntilEnd ? 'done' : 'failed');
+  }
+}
+
+function finish(s: BattleState, b: BonusObjectiveDef, st: 'done' | 'failed'): void {
+  s.bonus[b.id] = st;
+  if (st === 'done') { sound(s, 'upgrade'); s.flash = Math.max(s.flash, 0.15); }
+}
+
+/** 달성한 보너스 목표 보상 합 */
+export function bonusReward(s: BattleState, ctx: BattleCtx): { commanderExp: number; frontierData: number } {
+  let commanderExp = 0, frontierData = 0;
+  for (const b of ctx.mission.bonusObjectives ?? []) {
+    if (s.bonus[b.id] !== 'done') continue;
+    commanderExp += b.reward.commanderExp;
+    frontierData += b.reward.frontierData;
+  }
+  return { commanderExp, frontierData };
+}
+
+/** 보너스 목표 진행 문구 (예: "처치 12/40") */
+export function bonusProgress(s: BattleState, b: BonusObjectiveDef): string | null {
+  switch (b.type) {
+    case 'holdPoints': return `${b.pointIds.filter((id) => s.points[id]?.owner === 'player').length}/${b.pointIds.length}`;
+    case 'kills': return `${Math.min(s.kills, b.count)}/${b.count}`;
+    case 'finishWithin': {
+      const left = Math.max(0, b.seconds - s.time);
+      return `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
+    }
+    case 'baseHpAbove': return null;
+    case 'noLeaks': return `통과 ${s.leaks[b.objectiveId] ?? 0}`;
   }
 }
 

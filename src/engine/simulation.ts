@@ -12,9 +12,11 @@ import { emit, sound, updateParticles } from './fx';
 import { randRange } from './rng';
 import { spawnUnit } from './spawn';
 import { updateAutoplay } from './autoplay';
+import { enemyDifficultyMods, roleOf } from './difficulty';
+import { updateBonus } from './objectives';
 import { nodeEtherPerSecond, updateCapture, updateObjectives, updateUpgrades } from './objectives';
 import { refreshUnitStats, resolveForUnit, resolveGlobal } from './stats';
-import type {
+import type { Difficulty,
   BattleState, Controller, Id, Loadout, MapPointDef, MissionDef, PointState, Side, StatModifier,
   UnitState, Vec2, WaveDef, WaveForecast,
 } from './types';
@@ -33,6 +35,7 @@ export interface BattleSetup {
   commanderLevel?: number;
   /** 테스트용: 레벨과 무관하게 모든 병종·스킬 해금 */
   unlockAll?: boolean;
+  difficulty?: Difficulty;
 }
 
 export function createBattle(setup: BattleSetup): { state: BattleState; ctx: BattleCtx } {
@@ -88,9 +91,12 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     kills: 0,
     buildable: main.units.filter((u) => setup.unlockAll || u.unlockLevel <= level).map((u) => u.id),
     productionQueue: [],
-    auto: { produce: false, produceSet: [], produceNext: 0, skills: false, skillTimer: 0 },
+    auto: { produceSet: [], produceNext: 0, skillSet: [], skillTimer: 0 },
+    rally: null,
+    difficulty: setup.difficulty ?? 'normal',
+    bonus: Object.fromEntries((mission.bonusObjectives ?? []).map((b) => [b.id, 'active' as const])),
     battleUpgrades: {},
-    modifiers: { player: playerMods, allyAI: [], enemyAI: [] },
+    modifiers: { player: playerMods, allyAI: [], enemyAI: enemyDifficultyMods(setup.difficulty ?? 'normal') },
     rngState: setup.seed ?? 20261208,
     shake: 0,
     flash: 0,
@@ -143,15 +149,69 @@ export function commandMove(s: BattleState, uids: Iterable<number>, pos: Vec2, a
   const set = new Set(uids);
   const units = s.units.filter((u) => set.has(u.uid) && u.controller === 'player');
   if (!units.length) return;
-  // 목표에서 먼 유닛부터 먼 슬롯을 받도록 정렬 → 대형이 덜 꼬인다
-  const slots = formationSlots(pos, units);
-  units.sort((a, b) => a.pos.y - b.pos.y);
-  slots.sort((a, b) => a.y - b.y);
-  units.forEach((u, i) => {
-    u.order = attackMove ? { type: 'attackMove', pos: slots[i] } : { type: 'move', pos: slots[i] };
+  for (const [u, slot] of roleFormation(units, pos)) {
+    u.order = attackMove ? { type: 'attackMove', pos: slot } : { type: 'move', pos: slot };
     u.targetUid = null;
     u.targetPointId = null;
-  });
+  }
+}
+
+/**
+ * 역할별 진형: 이동 방향 기준으로 전열은 앞, 후열은 뒤에 선다.
+ * 한쪽 역할만 있으면 목표 지점에 그대로 격자 배치.
+ */
+export function roleFormation(units: UnitState[], pos: Vec2): Array<[UnitState, Vec2]> {
+  const cx = units.reduce((a, u) => a + u.pos.x, 0) / units.length;
+  const cy = units.reduce((a, u) => a + u.pos.y, 0) / units.length;
+  let dx = pos.x - cx, dy = pos.y - cy;
+  const len = Math.hypot(dx, dy);
+  if (len < 1) { dx = 1; dy = 0; } else { dx /= len; dy /= len; }
+  const front = units.filter((u) => roleOf(unitById.get(u.defId)) === 'front');
+  const back = units.filter((u) => roleOf(unitById.get(u.defId)) === 'back');
+  const out: Array<[UnitState, Vec2]> = [];
+  const place = (group: UnitState[], center: Vec2) => {
+    if (!group.length) return;
+    // 목표에서 먼 유닛부터 먼 슬롯을 받도록 정렬 → 대형이 덜 꼬인다
+    const slots = formationSlots(center, group);
+    const g = [...group].sort((a, b) => a.pos.y - b.pos.y);
+    slots.sort((a, b) => a.y - b.y);
+    g.forEach((u, i) => out.push([u, slots[i]]));
+  };
+  const both = front.length > 0 && back.length > 0;
+  const depth = both ? Math.max(40, Math.sqrt(front.length) * 14) : 0;
+  place(front, { x: pos.x + dx * depth * 0.6, y: pos.y + dy * depth * 0.6 });
+  place(back, { x: pos.x - dx * depth, y: pos.y - dy * depth });
+  return out;
+}
+
+/** 집결지 지정 (null = 해제, 기지 앞) */
+export function setRally(s: BattleState, pos: Vec2 | null): void {
+  s.rally = pos ? { x: pos.x, y: pos.y } : null;
+}
+
+/** 집결지(없으면 기지 앞) 좌표 */
+export function rallyPoint(s: BattleState, ctx: BattleCtx): Vec2 {
+  if (s.rally) return s.rally;
+  const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
+  if (!base) return { x: 0, y: 0 };
+  const { width, height } = ctx.mission.map;
+  const dx = width / 2 - base.pos.x, dy = height / 2 - base.pos.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const d = base.radius + 70;
+  return { x: base.pos.x + (dx / len) * d, y: base.pos.y + (dy / len) * d };
+}
+
+/** 후퇴: 싸우지 않고 집결지(없으면 기지 앞)로 이동. uids 가 비면 전군 */
+export function commandRetreat(s: BattleState, ctx: BattleCtx, uids: Iterable<number>): number {
+  const set = new Set(uids);
+  const units = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && (set.size === 0 || set.has(u.uid)));
+  if (!units.length) return 0;
+  for (const [u, slot] of roleFormation(units, rallyPoint(s, ctx))) {
+    u.order = { type: 'move', pos: slot };
+    u.targetUid = null;
+    u.targetPointId = null;
+  }
+  return units.length;
 }
 
 export function commandAttack(s: BattleState, uids: Iterable<number>, targetUid: number): void {
@@ -264,6 +324,7 @@ export function forecastWaves(s: BattleState, ctx: BattleCtx, limit = 2): WaveFo
       waveId: w.id, label: w.label,
       direction: ctx.pointDefs.get(w.spawnPointId)?.direction,
       secondsUntil: Math.max(0, at - s.time),
+      pos: ctx.pointDefs.get(w.spawnPointId)?.pos ?? null,
     });
   }
   return out.sort((a, b) => a.secondsUntil - b.secondsUntil).slice(0, limit);
@@ -411,7 +472,12 @@ function updateProduction(s: BattleState, ctx: BattleCtx): void {
   const dist = base.radius + 30;
   const u = spawnUnit(s, head.unitId, 'player', 'player',
     { x: base.pos.x + Math.cos(ang) * dist, y: base.pos.y + Math.sin(ang) * dist });
-  if (u) { emit(s, 'ring', u.pos, ctx.theme.player, { life: 0.5, size: 30 }); sound(s, 'ready'); }
+  if (u) {
+    emit(s, 'ring', u.pos, ctx.theme.player, { life: 0.5, size: 30 });
+    sound(s, 'ready');
+    // 집결지가 있으면 그리로 합류 (가는 길에 만난 적과는 싸운다)
+    if (s.rally) u.order = { type: 'attackMove', pos: { x: s.rally.x + randRange(s, -30, 30), y: s.rally.y + randRange(s, -30, 30) } };
+  }
 }
 
 /* ───────────── 이동 · AI ───────────── */
@@ -702,6 +768,8 @@ export function step(s: BattleState, ctx: BattleCtx): void {
       if (p) { explosionFxBig(s, p.pos, p.radius); }
     }
   }
+  // 승패가 정해진 틱에도 한 번 더 돌아 남은 보너스 목표를 마무리한다
+  updateBonus(s, ctx);
 }
 
 function explosionFxBig(s: BattleState, pos: Vec2, r: number): void {

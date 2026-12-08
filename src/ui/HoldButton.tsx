@@ -1,0 +1,74 @@
+/**
+ * 짧게 누르면 onTap, 0.4초 길게 누르면 onHold.
+ * 누르는 동안 아래쪽 막대가 차올라 "길게 누르는 중"임을 보여 준다.
+ * (손가락이 12px 이상 움직이면 취소 — 독 위를 쓸고 지나가는 터치를 무시)
+ */
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+
+export const HOLD_MS = 400;
+const SLOP = 12;
+
+interface Props {
+  onTap: () => void;
+  onHold: () => void;
+  style?: CSSProperties;
+  className?: string;
+  ariaLabel?: string;
+  ariaPressed?: boolean;
+  children: ReactNode;
+}
+
+export function HoldButton({ onTap, onHold, style, className, ariaLabel, ariaPressed, children }: Props) {
+  const [holding, setHolding] = useState(false);
+  const st = useRef<{ timer: number; x: number; y: number; fired: boolean; id: number } | null>(null);
+
+  const clear = () => {
+    if (st.current) clearTimeout(st.current.timer);
+    st.current = null;
+    setHolding(false);
+  };
+
+  return (
+    <button
+      className={className}
+      style={{ ...style, position: 'relative', overflow: 'hidden' }}
+      aria-label={ariaLabel}
+      aria-pressed={ariaPressed}
+      onContextMenu={(e) => e.preventDefault()}
+      onPointerDown={(e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        clear();
+        const timer = window.setTimeout(() => {
+          if (!st.current) return;
+          st.current.fired = true;
+          setHolding(false);
+          navigator.vibrate?.(15);
+          onHold();
+        }, HOLD_MS);
+        st.current = { timer, x: e.clientX, y: e.clientY, fired: false, id: e.pointerId };
+        setHolding(true);
+      }}
+      onPointerMove={(e) => {
+        const c = st.current;
+        if (c && c.id === e.pointerId && Math.hypot(e.clientX - c.x, e.clientY - c.y) > SLOP) clear();
+      }}
+      onPointerUp={(e) => {
+        const c = st.current;
+        if (!c || c.id !== e.pointerId) return;
+        const fired = c.fired;
+        clear();
+        if (!fired) onTap();
+      }}
+      onPointerCancel={clear}
+      onPointerLeave={(e) => { if (e.pointerType === 'mouse') clear(); }}
+      // 키보드(Enter/Space)로 누른 경우만 click 으로 처리 (포인터는 위에서 처리)
+      onClick={(e) => { if (e.detail === 0) onTap(); }}
+    >
+      {children}
+      <span aria-hidden style={{
+        position: 'absolute', left: 0, bottom: 0, height: 4, background: '#fff', opacity: 0.85, pointerEvents: 'none',
+        width: holding ? '100%' : '0%', transition: holding ? `width ${HOLD_MS}ms linear` : 'none',
+      }} />
+    </button>
+  );
+}

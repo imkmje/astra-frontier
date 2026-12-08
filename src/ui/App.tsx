@@ -13,7 +13,9 @@ import {
   levelFromExp, applyEndlessResult, applyMissionResult, type LoadResult, type MissionResultOutput,
   partialRewardRatio,
 } from '../store/saveManager';
-import type { Loadout, MissionDef, SaveData } from '../engine/types';
+import type { Difficulty, Loadout, MissionDef, SaveData } from '../engine/types';
+import { difficultyOf } from '../engine/difficulty';
+import { BriefingScreen, loadDifficulty, saveDifficulty } from './BriefingScreen';
 import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
 import { SoundPanel } from './SoundPanel';
 import { ChangelogModal } from './ChangelogModal';
@@ -38,7 +40,9 @@ export default function App() {
   const [showLog, setShowLog] = useState(false);
   const [missionId, setMissionId] = useState(missions[0]?.id ?? '');
   // 출격 시점의 편성을 고정한다: 전투 중에 기기 연동으로 세이브가 바뀌어도 전투가 다시 시작되지 않게
-  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2 } | null>(null);
+  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number } | null>(null);
+  const [briefing, setBriefing] = useState(false);
+  const [difficulty, setDifficulty] = useState<Difficulty>(loadDifficulty);
   // 테스트 옵션: 레벨과 무관하게 모든 병종·스킬 해금. 켜면 보상 없음 (세이브에 저장하지 않음)
   const [unlockAll, setUnlockAll] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -113,6 +117,8 @@ export default function App() {
         missionId: mission.id, commanderIds: ids, rewards: mission.rewards, clearTimeSec: summary.time,
         victory: summary.outcome === 'victory', progression,
         ratio: summary.outcome === 'victory' ? 1 : partialRewardRatio(summary.outcome, summary.progress ?? 0),
+        rewardMul: difficultyOf(battle.difficulty).rewardMul,
+        bonus: summary.bonusReward,
       });
       reward = { commanderExp: (out.save.commanders[ids[0]]?.exp ?? 0) - before, frontierData: out.gainedFrontierData };
     }
@@ -123,10 +129,27 @@ export default function App() {
     };
   };
 
+  const launch = () => {
+    if (!mission || errors.length) return;
+    setBriefing(false);
+    setBattle({ mission, loadout: save.loadout, level: mainLevel, unlockAll, speed: save.settings.defaultSpeed, difficulty, run: 0 });
+  };
+
   if (battle) {
-    return <BattleScreen mission={battle.mission} loadout={battle.loadout} defaultSpeed={battle.speed}
+    return <BattleScreen key={battle.run} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
       commanderLevel={battle.level} unlockAll={battle.unlockAll} onFinish={onFinish}
+      onRetry={() => {
+        // 같은 편성·난이도로 다시. 레벨은 방금 오른 것을 반영
+        const lv = levelFromExp(saveRef.current.commanders[battle.loadout.mainCommanderId]?.exp ?? 0, progression);
+        setBattle({ ...battle, level: lv, run: battle.run + 1 });
+      }}
       onExit={() => setBattle(null)} />;
+  }
+
+  if (briefing && mission) {
+    return <BriefingScreen mission={mission} save={save} difficulty={difficulty} unlockAll={unlockAll}
+      onPick={pick} onDifficulty={(d) => { setDifficulty(d); saveDifficulty(d); }}
+      onBack={() => setBriefing(false)} onLaunch={launch} />;
   }
 
   return (
@@ -211,8 +234,8 @@ export default function App() {
             </span>
           </label>
           <button style={{ ...S.btn, minHeight: 64, fontSize: 19, fontWeight: 700, background: '#1f4a3a', borderColor: '#3fa37a', opacity: errors.length ? 0.5 : 1 }}
-            disabled={errors.length > 0 || !mission} onClick={() => mission && setBattle({ mission, loadout: save.loadout, level: mainLevel, unlockAll, speed: save.settings.defaultSpeed })}>
-            출격 ▶
+            disabled={errors.length > 0 || !mission} onClick={() => setBriefing(true)}>
+            작전 브리핑 ▶
           </button>
         </section>
 

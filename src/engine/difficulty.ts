@@ -1,0 +1,33 @@
+/** 난이도: 적의 체력·공격력과 보상 배율. 브리핑 화면에서 고른다 */
+import type { Difficulty, StatModifier, UnitDef, UnitRole } from './types';
+
+export interface DifficultyDef {
+  id: Difficulty;
+  label: string;
+  description: string;
+  enemyHp: number;      // mul (0.3 = +30%)
+  enemyDamage: number;  // mul
+  rewardMul: number;
+}
+
+export const DIFFICULTIES: DifficultyDef[] = [
+  { id: 'easy', label: '쉬움', description: '적 체력 -25%, 공격력 -20%. 보상 75%', enemyHp: -0.25, enemyDamage: -0.2, rewardMul: 0.75 },
+  { id: 'normal', label: '보통', description: '기본 난이도. 보상 100%', enemyHp: 0, enemyDamage: 0, rewardMul: 1 },
+  { id: 'hard', label: '어려움', description: '적 체력 +30%, 공격력 +20%. 보상 140%', enemyHp: 0.3, enemyDamage: 0.2, rewardMul: 1.4 },
+];
+
+export const difficultyOf = (id: Difficulty | undefined): DifficultyDef =>
+  DIFFICULTIES.find((d) => d.id === id) ?? DIFFICULTIES[1];
+
+/** 적 진영에 거는 수정자 */
+export function enemyDifficultyMods(id: Difficulty): StatModifier[] {
+  const d = difficultyOf(id);
+  const out: StatModifier[] = [];
+  if (d.enemyHp) out.push({ stat: 'maxHp', op: 'mul', value: d.enemyHp });
+  if (d.enemyDamage) out.push({ stat: 'attackDamage', op: 'mul', value: d.enemyDamage });
+  return out;
+}
+
+/** 부대 역할: 데이터에 적혀 있으면 그대로, 아니면 사거리 200 이상 = 후열 */
+export const roleOf = (def: UnitDef | undefined): UnitRole =>
+  def?.role ?? ((def?.stats.attackRange ?? 0) >= 200 || def?.tags.includes('support') ? 'back' : 'front');

@@ -1,0 +1,176 @@
+/**
+ * 출격 브리핑: 작전 개요 · 주 목표 · 보너스 목표 · 보상을 보여 주고,
+ * 그 자리에서 주력 사령관 · 부관 · 난이도를 고른 뒤 출격한다.
+ * 왼쪽 = 무엇을 할지(작전), 오른쪽 = 누구로 어떻게(편성). 출격 버튼은 오른쪽 아래 고정.
+ */
+import type { CSSProperties } from 'react';
+import { commanders, deputyOptions, progression } from '../data/registry';
+import { DIFFICULTIES, difficultyOf } from '../engine/difficulty';
+import type { Difficulty, MissionDef, SaveData } from '../engine/types';
+import { levelFromExp } from '../store/saveManager';
+import { fmtTime } from './TopBar';
+
+const DIFF_KEY = 'astra-frontier.difficulty';
+
+export function loadDifficulty(): Difficulty {
+  try {
+    const v = localStorage.getItem(DIFF_KEY);
+    return v === 'easy' || v === 'hard' ? v : 'normal';
+  } catch { return 'normal'; }
+}
+export function saveDifficulty(d: Difficulty): void {
+  try { localStorage.setItem(DIFF_KEY, d); } catch { /* 무시 */ }
+}
+
+interface Props {
+  mission: MissionDef;
+  save: SaveData;
+  difficulty: Difficulty;
+  unlockAll: boolean;
+  onPick: (role: 'main' | 'deputy', id: string) => void;
+  onDifficulty: (d: Difficulty) => void;
+  onBack: () => void;
+  onLaunch: () => void;
+}
+
+export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick, onDifficulty, onBack, onLaunch }: Props) {
+  const diff = difficultyOf(difficulty);
+  const endless = m.mode === 'endless';
+  const rec = save.missions[m.id];
+  const lo = save.loadout;
+  const main = commanders.find((c) => c.id === lo.mainCommanderId);
+  const accent = main?.themeColor ?? '#4fd1e8';
+  const mul = (n: number) => Math.round(n * diff.rewardMul);
+  return (
+    <div style={{ ...S.root, ['--accent' as string]: accent }}>
+      <header style={S.head}>
+        <button className="cbtn cut" style={{ minWidth: 112 }} onClick={onBack}>← 정비로</button>
+        <div style={{ display: 'grid', lineHeight: 1.2, minWidth: 0 }}>
+          <span style={S.dim}>{endless ? '연습' : `작전 ${m.order}`} · 권장 Lv.{m.recommendedLevel}</span>
+          <strong style={{ fontSize: 24 }}>{m.name}</strong>
+        </div>
+        <span style={{ ...S.dim, marginLeft: 'auto', whiteSpace: 'nowrap' }}>
+          {endless ? `최고 기록 ${rec?.bestWaves ?? 0}웨이브` : `클리어 ${rec?.clears ?? 0}회${rec?.bestTimeSec ? ` · 최단 ${fmtTime(rec.bestTimeSec)}` : ''}`}
+        </span>
+      </header>
+
+      <main style={S.main}>
+        <section className="cut" style={S.panel}>
+          <h3 style={S.h3}>작전 개요</h3>
+          <p style={S.p}>{m.briefing}</p>
+
+          {!endless && m.objectives.length > 0 && (
+            <>
+              <h3 style={S.h3}>주 목표 <small style={S.dim}>순서대로 진행</small></h3>
+              <ol style={S.list}>
+                {m.objectives.map((o) => <li key={o.id} style={S.li}>{o.label}</li>)}
+              </ol>
+            </>
+          )}
+          {endless && (
+            <>
+              <h3 style={S.h3}>규칙</h3>
+              <p style={S.p}>공세가 끝없이 옵니다. 기지가 무너지거나 직접 작전을 끝낼 때까지 막은 웨이브 수만큼 보상을 받습니다.</p>
+            </>
+          )}
+
+          {(m.bonusObjectives?.length ?? 0) > 0 && (
+            <>
+              <h3 style={S.h3}>보너스 목표 <small style={S.dim}>달성하면 승패와 상관없이 추가 보상</small></h3>
+              <div style={{ display: 'grid', gap: 6 }}>
+                {m.bonusObjectives!.map((b) => (
+                  <div key={b.id} style={S.bonusRow}>
+                    <span style={{ flex: 1 }}>◇ {b.label}</span>
+                    <span className="tnum" style={S.dim}>경험치 {b.reward.commanderExp} · 데이터 {b.reward.frontierData}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {!endless && (
+            <>
+              <h3 style={S.h3}>성공 보상 <small style={S.dim}>난이도 {diff.label} 기준</small></h3>
+              <p style={S.p} className="tnum">
+                사령관 경험치 {mul(m.rewards.commanderExp)} · 개척 데이터 {mul(m.rewards.frontierData)}
+                {!rec?.clears && m.rewards.firstClearBonus && (
+                  <span style={S.dim}> + 첫 성공 추가 경험치 {m.rewards.firstClearBonus.commanderExp ?? 0} · 데이터 {m.rewards.firstClearBonus.frontierData ?? 0}</span>
+                )}
+              </p>
+            </>
+          )}
+          {unlockAll && <p style={{ ...S.p, color: 'var(--threat)' }}>테스트 옵션(전체 해금)이 켜져 있어 이번 출격은 보상이 없습니다.</p>}
+        </section>
+
+        <section style={S.side}>
+          <div className="cut" style={S.panel}>
+            <h3 style={S.h3}>주력 사령관</h3>
+            <div style={S.chips}>
+              {commanders.map((c) => {
+                const on = lo.mainCommanderId === c.id;
+                const lv = levelFromExp(save.commanders[c.id]?.exp ?? 0, progression);
+                return (
+                  <button key={c.id} className="cbtn cut" aria-pressed={on} onClick={() => onPick('main', c.id)}
+                    style={{ ...S.chip, boxShadow: on ? `inset 0 0 0 2px ${c.themeColor}` : undefined }}>
+                    <b style={{ color: c.themeColor }}>{c.name}</b>
+                    <span style={S.dim}>Lv.{lv} · {c.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {main && <p style={{ ...S.p, fontSize: 14, color: 'var(--ink-dim)' }}>패시브 {main.passive.name} — {main.passive.description}</p>}
+
+            <h3 style={S.h3}>지원 부관</h3>
+            <div style={S.chips}>
+              {deputyOptions.map((d) => {
+                const on = lo.deputyId === d.id;
+                const blocked = lo.mainCommanderId === d.id;
+                return (
+                  <button key={d.id} className="cbtn cut" aria-pressed={on} disabled={blocked} onClick={() => onPick('deputy', d.id)}
+                    style={{ ...S.chip, opacity: blocked ? 0.4 : 1, boxShadow: on ? `inset 0 0 0 2px ${d.themeColor}` : undefined }}>
+                    <b style={{ color: d.themeColor }}>{d.name}</b>
+                    <span style={S.dim}>{blocked ? '주력으로 편성됨' : d.skill.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <h3 style={S.h3}>난이도</h3>
+            <div style={{ ...S.chips, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }} role="radiogroup" aria-label="난이도">
+              {DIFFICULTIES.map((d) => {
+                const on = d.id === difficulty;
+                return (
+                  <button key={d.id} className="cbtn cut" role="radio" aria-checked={on} onClick={() => onDifficulty(d.id)}
+                    style={{ ...S.chip, justifyItems: 'center', boxShadow: on ? 'inset 0 0 0 2px var(--accent)' : undefined }}>
+                    <b>{d.label}</b>
+                    <span className="tnum" style={S.dim}>보상 {Math.round(d.rewardMul * 100)}%</span>
+                  </button>
+                );
+              })}
+            </div>
+            <p style={{ ...S.p, fontSize: 14, color: 'var(--ink-dim)' }}>{diff.description}</p>
+          </div>
+
+          <button className="cbtn cut" style={S.launch} onClick={onLaunch}>출격</button>
+        </section>
+      </main>
+    </div>
+  );
+}
+
+const S = {
+  root: { height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--bg)' },
+  head: { display: 'flex', alignItems: 'center', gap: 16, padding: '10px 18px', background: 'var(--panel)', borderBottom: '1px solid var(--line)' },
+  main: { flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 1fr)', gap: 16, padding: 16 },
+  panel: { display: 'grid', alignContent: 'start', gap: 10, padding: '16px 20px', background: 'var(--panel)', overflowY: 'auto', touchAction: 'pan-y', minHeight: 0 },
+  side: { display: 'grid', gridTemplateRows: 'minmax(0, 1fr) auto', gap: 12, minHeight: 0 },
+  h3: { margin: '6px 0 0', fontSize: 17 },
+  p: { margin: 0, fontSize: 15, lineHeight: 1.6 },
+  dim: { color: 'var(--ink-dim)', fontSize: 13, fontWeight: 400 },
+  list: { margin: 0, paddingLeft: 22, display: 'grid', gap: 4 },
+  li: { fontSize: 15, lineHeight: 1.5 },
+  bonusRow: { display: 'flex', gap: 10, alignItems: 'baseline', padding: '8px 12px', background: 'var(--bg)', fontSize: 15 },
+  chips: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8 },
+  chip: { display: 'grid', justifyItems: 'start', alignContent: 'center', gap: 2, minHeight: 60, padding: '6px 12px', textAlign: 'left' },
+  launch: { minHeight: 72, fontSize: 22, fontWeight: 700, background: 'color-mix(in srgb, var(--accent) 22%, var(--panel))', boxShadow: 'inset 0 0 0 2px var(--accent)' },
+} satisfies Record<string, CSSProperties>;
