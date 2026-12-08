@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '2.0.2',
+    date: '2026-12-08',
+    kind: 'patch',
+    title: '밸런스 2차: 어려움 난이도 점검',
+    changes: [
+      { category: '밸런스', text: '발키리-07 — 충격 소총병 체력 150→170, 점프 강습병 체력 190→200·장갑 2→3. 어려움에서 너무 쉽게 무너지던 것을 조금 덜었습니다.' },
+      { category: '밸런스', text: '로건 — 방벽 수호병 장갑 5→4. 어려움에서도 거의 지지 않아 아주 조금 낮췄습니다.' },
+    ],
+  },
+  {
     version: '2.0.1',
     date: '2026-12-08',
     kind: 'patch',

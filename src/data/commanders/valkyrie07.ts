@@ -47,7 +47,7 @@ const commander: CommanderDef = {
       unlockLevel: 1,
       deployMode: 'dropPod',
       stats: {
-        maxHp: 150, armor: 3, moveSpeed: 62, attackDamage: 11, attackCooldown: 0.6, attackRange: 140, sightRange: 200,
+        maxHp: 170, armor: 3, moveSpeed: 62, attackDamage: 11, attackCooldown: 0.6, attackRange: 140, sightRange: 200,
       },
       projectile: { style: 'bullet', speed: 520, color: '#9be9f5', trailLength: 10, splashRadius: 0 },
       visual: { hull: 'circle', size: 9, locomotion: 'foot' },
@@ -79,7 +79,7 @@ const commander: CommanderDef = {
       unlockLevel: 3,
       deployMode: 'factory',
       stats: {
-        maxHp: 190, armor: 2, moveSpeed: 95, attackDamage: 26, attackCooldown: 0.9, attackRange: 70, sightRange: 180,
+        maxHp: 200, armor: 3, moveSpeed: 95, attackDamage: 26, attackCooldown: 0.9, attackRange: 70, sightRange: 180,
       },
       projectile: { style: 'bullet', speed: 450, color: '#ffd37a', trailLength: 6, splashRadius: 0 },
       visual: { hull: 'chevron', size: 10, locomotion: 'hover' },
