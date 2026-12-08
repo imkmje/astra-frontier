@@ -147,7 +147,7 @@ function SkillButton({ slot, cost, ether, aiming, auto, onPress, onHold }: {
   const sk = skillById.get(slot.skillId);
   if (!sk) return null;
   const cd = slot.cooldownLeft;
-  const frac = cd > 0 ? cd / sk.cooldown : 0;
+  const frac = cd > 0 ? Math.min(1, cd / (slot.cooldownTotal ?? sk.cooldown)) : 0;
   const noEther = ether < cost;
   const ready = cd <= 0 && !noEther;
   return (

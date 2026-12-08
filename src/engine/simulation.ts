@@ -4,7 +4,7 @@
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
 import { grantWaveClear, updateAlloyIncome, updateFloatTexts, updateSalvage } from './economy';
-import { commanderById, deputyById, skillById, unitById } from '../data/registry';
+import { commanderById, deputyById, researchNodes, skillById, unitById } from '../data/registry';
 import {
   type BattleCtx, dist2, findEnemyStructure, findNearestEnemy, rotateToward, updatePointTurrets, updateProjectiles, updateWeapons,
 } from './combat';
@@ -35,8 +35,10 @@ export interface BattleSetup {
   seed?: number;
   /** 주력 사령관 레벨 (병종·스킬 해금 판정). 기본 1 */
   commanderLevel?: number;
-  /** 테스트용: 레벨과 무관하게 모든 병종·스킬 해금 */
+  /** 테스트용: 레벨과 무관하게 모든 병종·스킬 해금 (레벨 보상도 전부) */
   unlockAll?: boolean;
+  /** 계정 연구 (nodeId → 랭크). 랭크마다 수정자를 한 벌씩 얹는다 */
+  research?: Record<Id, number>;
   difficulty?: Difficulty;
 }
 
@@ -46,8 +48,23 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
   const deputy = deputyById.get(loadout.deputyId);
   if (!main) throw new Error(`주력 사령관 '${loadout.mainCommanderId}' 를 찾을 수 없습니다`);
 
-  const playerMods: StatModifier[] = [...main.passive.modifiers, ...(deputy?.passive.modifiers ?? [])];
-  const level = setup.commanderLevel ?? 1;
+  const level = setup.unlockAll ? 99 : setup.commanderLevel ?? 1;
+  // 레벨 보상: 도달한 레벨까지의 수치 보상과 스킬 조정
+  const perks = main.levels.filter((l) => l.level <= level).flatMap((l) => l.perks);
+  const tweak = (id: Id) => {
+    let cooldownMul = 1, effectScale = 1;
+    for (const p of perks) if (p.type === 'skillTweak' && p.skillId === id) { cooldownMul *= p.cooldownMul ?? 1; effectScale *= p.effectScale ?? 1; }
+    return { cooldownMul, effectScale };
+  };
+  const researchMods = researchNodes.flatMap((n) => {
+    const rank = Math.min(n.maxRank, setup.research?.[n.id] ?? 0);
+    return Array.from({ length: rank }, () => n.modifiersPerRank).flat();
+  });
+  const playerMods: StatModifier[] = [
+    ...main.passive.modifiers, ...(deputy?.passive.modifiers ?? []),
+    ...perks.flatMap((p) => (p.type === 'modifier' ? [p.modifier] : [])),
+    ...researchMods,
+  ];
   const points: Record<Id, PointState> = {};
   for (const p of mission.map.points) {
     points[p.id] = {
@@ -87,7 +104,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     // 주력 스킬(해금된 것) + 부관 보조 스킬 1개
     skills: [
       ...main.skills.filter((sk) => setup.unlockAll || sk.unlockLevel <= level).map((sk) => ({
-        skillId: sk.id, source: 'main' as const, cooldownLeft: sk.initialCooldown ?? 0,
+        skillId: sk.id, source: 'main' as const, cooldownLeft: sk.initialCooldown ?? 0, ...tweak(sk.id),
       })),
       ...(deputy ? [{ skillId: deputy.skill.id, source: 'deputy' as const, cooldownLeft: deputy.skill.initialCooldown ?? 0 }] : []),
     ],
@@ -265,8 +282,9 @@ export function castSkill(s: BattleState, ctx: BattleCtx, slotIndex: number, pos
   }
   const at = skill.targeting.type === 'global' ? basePos(ctx) : pos;
   s.resources.ether -= skillEtherCost(s, slotIndex);
-  slot.cooldownLeft = skill.cooldown * resolveGlobal('skillCooldown', 1, s.modifiers.player);
-  for (const e of skill.effects) startEffect(s, e, 'player', at, dir, 1, skill.id);
+  slot.cooldownLeft = skill.cooldown * (slot.cooldownMul ?? 1) * resolveGlobal('skillCooldown', 1, s.modifiers.player);
+  slot.cooldownTotal = slot.cooldownLeft;
+  for (const e of skill.effects) startEffect(s, e, 'player', at, dir, slot.effectScale ?? 1, skill.id);
   sound(s, 'skill');
   if (skill.fx?.shake) s.shake = Math.min(1, s.shake + skill.fx.shake);
   if (skill.fx?.flash) s.flash = Math.max(s.flash, 0.4);

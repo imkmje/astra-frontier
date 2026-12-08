@@ -671,6 +671,11 @@ export interface SkillSlotState {
   skillId: Id;
   source: 'main' | 'deputy';
   cooldownLeft: number;
+  /** 마지막 사용 때 정해진 전체 재사용 시간 (쿨타임 표시용) */
+  cooldownTotal?: number;
+  /** 레벨 보상(skillTweak)으로 정해진 재사용 배율·효과 배율. 생략 시 1 */
+  cooldownMul?: number;
+  effectScale?: number;
 }
 
 export interface BattleState {

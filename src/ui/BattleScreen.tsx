@@ -6,7 +6,8 @@ import {
   canCast, cancelProduction, unitCostOf, castSkill, commandProduce, commandRetreat, countClearedWaves, createBattle, endlessReward,
   forecastWaves, setRally, skillEtherCost,
 } from '../engine/simulation';
-import type { Difficulty, GameSpeed, Loadout, MissionDef } from '../engine/types';
+import type { BattleState, Difficulty, GameSpeed, Loadout, MissionDef } from '../engine/types';
+import { writeBattleSnapshot } from '../store/battleSnapshot';
 import { difficultyOf } from '../engine/difficulty';
 import { BattlefieldCanvas } from './BattlefieldCanvas';
 import { CommandDock } from './CommandDock';
@@ -38,6 +39,9 @@ interface Props {
   defaultSpeed: 1 | 2;
   commanderLevel: number;
   unlockAll: boolean;
+  research: Record<string, number>;
+  /** 이어 하기: 저장해 둔 전투 상태에서 시작 */
+  resume?: BattleState;
   /** 결과 확정(보상 반영). 반환값 = 실제 지급된 보상 + 레벨업 목록 */
   onFinish: (summary: BattleSummary) => FinishResult;
   onRetry: () => void;
@@ -46,20 +50,28 @@ interface Props {
 
 type Toast = { text: string; ms: number };
 
-export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, onFinish, onRetry, onExit }: Props) {
+export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, resume, onFinish, onRetry, onExit }: Props) {
   const themeColor = commanderById.get(loadout.mainCommanderId)?.themeColor ?? '#4fd1e8';
   const loop = useMemo(() => {
     const { state, ctx } = createBattle({
-      mission, loadout, theme: { player: themeColor, enemy: ENEMY_COLOR }, commanderLevel, unlockAll, difficulty,
+      mission, loadout, theme: { player: themeColor, enemy: ENEMY_COLOR }, commanderLevel, unlockAll, difficulty, research,
     });
+    if (resume) {
+      // 이어 하기: 일시정지 상태로 열어 숨 고를 틈을 준다
+      const l = new GameLoop(resume, ctx);
+      l.speed = 0;
+      return l;
+    }
     const l = new GameLoop(state, ctx);
     l.speed = defaultSpeed;
     const pref = loadAutoPrefs();
     state.auto.produceSet = pref.produceSet.filter((id) => state.buildable.includes(id));
     state.auto.skillSet = pref.skillSet.filter((id) => state.skills.some((k) => k.skillId === id));
     return l;
-  }, [mission, loadout, themeColor, defaultSpeed, commanderLevel, unlockAll, difficulty]);
+  }, [mission, loadout, themeColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, resume]);
   const [confirming, setConfirming] = useState(false);
+  /** 결과가 확정되면 이어 하기 저장을 멈춘다 (보상 두 번 받기 방지) */
+  const ended = useRef(false);
   const [result, setResult] = useState<{ summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }> } | null>(null);
   const endless = mission.mode === 'endless';
   const diff = difficultyOf(difficulty);
@@ -102,12 +114,25 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     if (!a.produceSet.length && !a.skillSet.length) setToast('버튼을 길게 누르면 설명이 나옵니다. 병종·스킬은 설명 창에서 자동 생산·자동 사용을 켤 수 있습니다', 4600);
   }, [loop]);
 
-  // 앱이 백그라운드로 가면 자동 일시정지 (태블릿 알림·홈 버튼 대비)
+  // 이어 하기용 자동 저장: 5초마다, 그리고 앱이 백그라운드로 갈 때
   useEffect(() => {
-    const onVis = () => { if (document.hidden) loop.setSpeed(0); };
+    const setup = { missionId: mission.id, loadout, level: commanderLevel, unlockAll, speed: defaultSpeed, difficulty, research };
+    const snap = () => { if (!ended.current) writeBattleSnapshot(setup, loop.state); };
+    const t = setInterval(snap, 5000);
+    window.addEventListener('pagehide', snap);
+    return () => { clearInterval(t); window.removeEventListener('pagehide', snap); };
+  }, [loop, mission.id, loadout, commanderLevel, unlockAll, defaultSpeed, difficulty, research]);
+
+  // 앱이 백그라운드로 가면 자동 일시정지 (태블릿 알림·홈 버튼 대비) + 그 자리 저장
+  useEffect(() => {
+    const onVis = () => {
+      if (!document.hidden) return;
+      loop.setSpeed(0);
+      if (!ended.current) writeBattleSnapshot({ missionId: mission.id, loadout, level: commanderLevel, unlockAll, speed: defaultSpeed, difficulty, research }, loop.state);
+    };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
-  }, [loop]);
+  }, [loop, mission.id, loadout, commanderLevel, unlockAll, defaultSpeed, difficulty, research]);
 
   useEffect(() => {
     if (!toast) return;
@@ -144,6 +169,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   };
   const finish = (outcome: BattleSummary['outcome']) => {
     if (result) return; // 보상은 한 번만
+    ended.current = true;
     loop.setSpeed(0);
     const summary = makeSummary(outcome);
     const r = onFinish(summary);

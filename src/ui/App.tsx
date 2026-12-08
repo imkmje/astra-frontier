@@ -13,13 +13,15 @@ import {
   levelFromExp, applyEndlessResult, applyMissionResult, type LoadResult, type MissionResultOutput,
   partialRewardRatio,
 } from '../store/saveManager';
-import type { Difficulty, Loadout, MissionDef, SaveData } from '../engine/types';
+import type { BattleState, Difficulty, Loadout, MissionDef, SaveData } from '../engine/types';
 import { difficultyOf } from '../engine/difficulty';
 import { BriefingScreen, loadDifficulty, saveDifficulty } from './BriefingScreen';
 import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
 import { SoundPanel } from './SoundPanel';
 import { ChangelogModal } from './ChangelogModal';
 import { BattleScreen, type FinishResult } from './BattleScreen';
+import { GrowthScreen } from './GrowthScreen';
+import { clearBattleSnapshot, loadBattleSnapshot, type BattleSnapshot } from '../store/battleSnapshot';
 import { UpdateBanner, useLatestVersion } from './UpdateBanner';
 import type { BattleSummary } from './ResultModal';
 
@@ -40,8 +42,10 @@ export default function App() {
   const [showLog, setShowLog] = useState(false);
   const [missionId, setMissionId] = useState(missions[0]?.id ?? '');
   // 출격 시점의 편성을 고정한다: 전투 중에 기기 연동으로 세이브가 바뀌어도 전투가 다시 시작되지 않게
-  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number } | null>(null);
+  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; resume?: BattleState } | null>(null);
+  const [snapshot, setSnapshot] = useState<BattleSnapshot | null>(loadBattleSnapshot);
   const [briefing, setBriefing] = useState(false);
+  const [growth, setGrowth] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>(loadDifficulty);
   // 테스트 옵션: 레벨과 무관하게 모든 병종·스킬 해금. 켜면 보상 없음 (세이브에 저장하지 않음)
   const [unlockAll, setUnlockAll] = useState(false);
@@ -129,21 +133,34 @@ export default function App() {
     };
   };
 
+  const resumeBattle = () => {
+    const snap = snapshot;
+    const m = snap && missions.find((x) => x.id === snap.setup.missionId);
+    setSnapshot(null);
+    if (!snap || !m) { clearBattleSnapshot(); return; }
+    const st = snap.setup;
+    setBattle({ mission: m, loadout: st.loadout, level: st.level, unlockAll: st.unlockAll, speed: st.speed, difficulty: st.difficulty, run: 0, research: st.research, resume: snap.state });
+  };
+  const discardSnapshot = () => { clearBattleSnapshot(); setSnapshot(null); };
+
   const launch = () => {
     if (!mission || errors.length) return;
+    discardSnapshot();
     setBriefing(false);
-    setBattle({ mission, loadout: save.loadout, level: mainLevel, unlockAll, speed: save.settings.defaultSpeed, difficulty, run: 0 });
+    setBattle({ mission, loadout: save.loadout, level: mainLevel, unlockAll, speed: save.settings.defaultSpeed, difficulty, run: 0, research: save.account.research });
   };
 
   if (battle) {
     return <BattleScreen key={battle.run} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
-      commanderLevel={battle.level} unlockAll={battle.unlockAll} onFinish={onFinish}
+      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} resume={battle.resume}
+      onFinish={(sum) => { clearBattleSnapshot(); return onFinish(sum); }}
       onRetry={() => {
         // 같은 편성·난이도로 다시. 레벨은 방금 오른 것을 반영
         const lv = levelFromExp(saveRef.current.commanders[battle.loadout.mainCommanderId]?.exp ?? 0, progression);
-        setBattle({ ...battle, level: lv, run: battle.run + 1 });
+        clearBattleSnapshot();
+        setBattle({ ...battle, level: lv, run: battle.run + 1, research: saveRef.current.account.research, resume: undefined });
       }}
-      onExit={() => setBattle(null)} />;
+      onExit={() => { clearBattleSnapshot(); setBattle(null); }} />;
   }
 
   if (briefing && mission) {
@@ -152,12 +169,27 @@ export default function App() {
       onBack={() => setBriefing(false)} onLaunch={launch} />;
   }
 
+  if (growth) {
+    return <GrowthScreen save={save} initialCommanderId={save.loadout.mainCommanderId} onCommit={(n) => commit(n)} onBack={() => setGrowth(false)} />;
+  }
+
+  // 지금 살 수 있는 연구가 있으면 성장 버튼에 점 표시
+  const canResearch = researchNodes.some((n) => {
+    const r = save.account.research[n.id] ?? 0;
+    return r < n.maxRank && (n.costPerRank[r] ?? Infinity) <= save.account.frontierData
+      && (n.requires ?? []).every((q) => (save.account.research[q.nodeId] ?? 0) >= q.rank);
+  });
+
   return (
     <div style={S.root}>
 
       <header style={S.top}>
         <strong style={{ fontSize: 22, letterSpacing: 1 }}>아스트라 개척 전선</strong>
         <span style={S.dim}>개척 데이터 {save.account.frontierData}</span>
+        <button style={{ ...S.btn, position: 'relative', borderColor: '#3fa3c0' }} onClick={() => setGrowth(true)}>
+          성장 · 연구
+          {canResearch && <span style={S.dot} aria-label="연구 가능" />}
+        </button>
         <button style={{ ...S.btn, marginLeft: 'auto', position: 'relative' }} onClick={openLog}>
           v{APP_VERSION} · 업데이트 기록
           {hasNewUpdate && <span style={S.dot} aria-label="새 업데이트" />}
@@ -165,6 +197,23 @@ export default function App() {
       </header>
 
       {latest && <UpdateBanner latest={latest} />}
+
+      {snapshot && (() => {
+        const m = missions.find((x) => x.id === snapshot.setup.missionId);
+        const cmd = commanders.find((c) => c.id === snapshot.setup.loadout.mainCommanderId);
+        const t = Math.floor(snapshot.state.time);
+        return (
+          <div style={{ ...S.notice, background: '#16283a', borderColor: '#3fa3c0' }} role="status">
+            <span>
+              <b>끝내지 못한 작전이 있습니다.</b> {m?.name ?? '알 수 없는 작전'} · {cmd?.name ?? ''} · 진행 {Math.floor(t / 60)}분 {t % 60}초
+            </span>
+            <span style={{ display: 'flex', gap: 8 }}>
+              <button style={{ ...S.btnSm, background: '#1f4a3a' }} onClick={resumeBattle}>이어 하기</button>
+              <button style={S.btnSm} onClick={discardSnapshot}>버리기</button>
+            </span>
+          </div>
+        );
+      })()}
 
       {notice && (
         <div style={S.notice}>
@@ -321,5 +370,5 @@ const S = {
   dot: { position: 'absolute', top: 6, right: 6, width: 10, height: 10, borderRadius: 5, background: '#ff6b6b' },
   notice: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '10px 18px 0', padding: '6px 6px 6px 14px', background: '#2a2416', border: '1px solid #5c4b22', borderRadius: 10 },
   mission: { display: 'grid', gap: 2, padding: '10px 14px', background: '#141d28', border: '1px solid #26354a', borderRadius: 10 },
-  issues: { display: 'grid', gap: 4, padding: 12, background: '#101820', borderRadius: 10, maxHeight: 260, overflowY: 'auto' },
+  issues: { display: 'grid', gap: 4, padding: 12, background: '#101820', borderRadius: 10, maxHeight: 260, overflowY: 'auto', flexShrink: 0 },
 } satisfies Record<string, CSSProperties>;
