@@ -1,6 +1,6 @@
 /** 교전: 대상 탐색 · 포탑 회전 · 사격 · 투사체 · 피해 계산 */
 import { unitById } from '../data/registry';
-import { deathFx, emit, explosionFx, hitFx } from './fx';
+import { deathFx, emit, explosionFx, hitFx, sound } from './fx';
 import type { BattleState, Id, MapPointDef, MissionDef, ProjectileDef, ProjectileState, Side, UnitState, Vec2 } from './types';
 
 /** 시뮬레이션 실행 중 바뀌지 않는 참조 정보 */
@@ -65,6 +65,7 @@ export function damagePoint(s: BattleState, pointId: Id, raw: number): void {
   if (!p || p.hp === null || p.hp <= 0) return;
   p.hp = Math.max(0, p.hp - raw);
   p.hitFlash = 0.12;
+  if (pointId === 'playerBase') sound(s, 'baseHit');
 }
 
 /** 범위 피해. 구조물(hp 있는 지점)에는 siegeMul 적용 */
@@ -192,6 +193,11 @@ function leadAim(u: UnitState, t: UnitState, speed: number): Vec2 {
   return { x: ax, y: ay };
 }
 
+const SHOT_SOUND = {
+  bullet: 'shotLight', tracer: 'shotLight', shell: 'shotHeavy', grenade: 'shotHeavy',
+  rail: 'shotRail', beam: 'shotBeam', missile: 'shotMissile',
+} as const;
+
 function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec2): void {
   const def = unitById.get(u.defId)!;
   u.cooldown = u.stats.attackCooldown;
@@ -219,6 +225,7 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
   // 빔은 즉발 처리 (레일은 매우 빠른 탄으로 비행)
   if (def.projectile.style === 'beam' || def.projectile.speed <= 0) proj.progress = 1;
   s.projectiles.push(proj);
+  sound(s, SHOT_SOUND[def.projectile.style], from);
   if (def.tags.includes('heavy') || def.tags.includes('siege')) {
     emit(s, 'smoke', from, '#5a6570', { count: 2, speed: 40, life: 0.6, size: 6, dir: u.turretAngle, spread: 0.8 });
   }

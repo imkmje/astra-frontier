@@ -587,6 +587,8 @@ export interface BattleState {
   units: UnitState[];
   projectiles: ProjectileState[];
   particles: ParticleState[];
+  /** 이번 프레임에 날 소리들. 화면 쪽(audio/sfx.ts)이 매 프레임 꺼내 가며 비운다 */
+  sounds: SoundEvent[];
   effects: ActiveEffectState[];
   points: Record<Id, PointState>;
   objectiveIndex: number;
@@ -662,3 +664,13 @@ export interface RenderOverlay {
 }
 
 export interface RenderTheme { player: string; enemy: string }
+
+/* ────────────────────────────── 소리 ────────────────────────────── */
+
+export type SoundKind =
+  | 'shotLight' | 'shotHeavy' | 'shotRail' | 'shotBeam' | 'shotMissile'
+  | 'boomSmall' | 'boomBig' | 'deathSmall' | 'deathBig' | 'baseHit'
+  | 'skill' | 'warn' | 'wave' | 'ready' | 'captureWin' | 'captureLose' | 'upgrade';
+
+/** pos 가 없으면 화면 전체에 들리는 알림음 */
+export interface SoundEvent { kind: SoundKind; pos?: Vec2 }

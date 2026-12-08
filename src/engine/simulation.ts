@@ -8,7 +8,7 @@ import {
   type BattleCtx, dist2, findEnemyStructure, findNearestEnemy, rotateToward, updatePointTurrets, updateProjectiles, updateWeapons,
 } from './combat';
 import { makeBarrierAbsorber, startEffect, updateEffects } from './effects';
-import { emit, updateParticles } from './fx';
+import { emit, sound, updateParticles } from './fx';
 import { randRange } from './rng';
 import { spawnUnit } from './spawn';
 import { updateAutoplay } from './autoplay';
@@ -66,7 +66,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
       alloy: mission.startResources.alloy + resolveGlobal('startAlloy', 0, playerMods),
       ether: mission.startResources.ether + resolveGlobal('startEther', 0, playerMods),
     },
-    units: [], projectiles: [], particles: [], effects: [],
+    units: [], projectiles: [], particles: [], sounds: [], effects: [],
     points,
     objectiveIndex: 0,
     objectiveCompletedAt: {},
@@ -193,6 +193,7 @@ export function castSkill(s: BattleState, ctx: BattleCtx, slotIndex: number, pos
   s.resources.ether -= skillEtherCost(s, slotIndex);
   slot.cooldownLeft = skill.cooldown * resolveGlobal('skillCooldown', 1, s.modifiers.player);
   for (const e of skill.effects) startEffect(s, e, 'player', at, dir, 1, skill.id);
+  sound(s, 'skill');
   if (skill.fx?.shake) s.shake = Math.min(1, s.shake + skill.fx.shake);
   if (skill.fx?.flash) s.flash = Math.max(s.flash, 0.4);
   return { ok: true };
@@ -229,8 +230,11 @@ function updateWaves(s: BattleState, ctx: BattleCtx): void {
   for (const w of allWaves(s, ctx)) {
     if (s.waveStartedAt[w.id] === undefined) {
       const at = waveStartTime(s, w);
+      // 예고 시각을 막 지난 순간 경보 (HUD 경고가 뜨는 때)
+      if (at !== null && s.time >= at - w.warningLead && s.time - STEP < at - w.warningLead) sound(s, 'warn');
       if (at === null || s.time < at) continue;
       s.waveStartedAt[w.id] = s.time;
+      sound(s, 'wave');
       s.waveSpawned[w.id] = 0;
     }
     const sched = waveSchedule(w);
@@ -407,7 +411,7 @@ function updateProduction(s: BattleState, ctx: BattleCtx): void {
   const dist = base.radius + 30;
   const u = spawnUnit(s, head.unitId, 'player', 'player',
     { x: base.pos.x + Math.cos(ang) * dist, y: base.pos.y + Math.sin(ang) * dist });
-  if (u) emit(s, 'ring', u.pos, ctx.theme.player, { life: 0.5, size: 30 });
+  if (u) { emit(s, 'ring', u.pos, ctx.theme.player, { life: 0.5, size: 30 }); sound(s, 'ready'); }
 }
 
 /* ───────────── 이동 · AI ───────────── */

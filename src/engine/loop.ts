@@ -16,6 +16,8 @@ export class GameLoop {
   viewport: Viewport = { width: 1, height: 1, dpr: 1 };
   overlay: RenderOverlay = { selected: new Set(), dragBox: null, aim: null, markers: [] };
   speed: GameSpeed = 1;
+  /** 매 프레임(시뮬레이션 진행 직후) 호출. 소리 재생용 */
+  onFrame: ((loop: GameLoop) => void) | null = null;
 
   private raf = 0;
   private last = 0;
@@ -105,6 +107,7 @@ export class GameLoop {
       n++;
     }
     if (n === MAX_STEPS_PER_FRAME) this.acc = 0;
+    this.onFrame?.(this);
     // 일시정지 중에도 연출 표시물(마커)은 실제 시간으로 흐른다
     for (const mk of this.overlay.markers) mk.age += realDt;
     this.overlay.markers = this.overlay.markers.filter((mk) => mk.age < 0.8);

@@ -10,7 +10,7 @@
  */
 import { battleUpgrades, commanderById, unitById } from '../data/registry';
 import type { BattleCtx } from './combat';
-import { emit } from './fx';
+import { emit, sound } from './fx';
 import { refreshUnitStats, resolveGlobal } from './stats';
 import type { BattleState, BattleUpgradeDef, Id, ObjectiveDef, ResourceCost } from './types';
 
@@ -47,9 +47,11 @@ export function updateCapture(s: BattleState, ctx: BattleCtx, dt: number): void 
     const prog = st.captureProgress;
     if (prog >= 1 && st.owner !== 'player') {
       st.owner = 'player';
+      sound(s, 'captureWin');
       emit(s, 'ring', p.pos, ctx.theme.player, { life: 0.9, size: p.radius * 2.4 });
     } else if (prog <= -1 && st.owner !== 'enemy') {
       st.owner = 'enemy';
+      sound(s, 'captureLose');
       emit(s, 'ring', p.pos, ctx.theme.enemy, { life: 0.9, size: p.radius * 2.4 });
     } else if ((st.owner === 'player' && prog < 0) || (st.owner === 'enemy' && prog > 0)) {
       st.owner = null; // 상대가 절반을 넘기면 중립
@@ -209,6 +211,7 @@ export function updateUpgrades(s: BattleState, ctx: BattleCtx, dt: number): void
   }
   const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
   if (base) emit(s, 'ring', base.pos, ctx.theme.player, { life: 0.8, size: base.radius * 3 });
+  sound(s, 'upgrade');
 }
 
 /** 주력 사령관 이름 (UI 용) */

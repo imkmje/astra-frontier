@@ -1,8 +1,15 @@
 /** 연출용 파티클·흔들림. 시뮬레이션 상태에 쌓이므로 일시정지하면 함께 멈춘다 */
 import { rand } from './rng';
-import type { BattleState, ParticleKind, Vec2 } from './types';
+import type { BattleState, ParticleKind, SoundKind, Vec2 } from './types';
 
 const MAX_PARTICLES = 700;
+
+const MAX_SOUNDS = 48;
+/** 소리 요청. 아무도 안 꺼내 가면(시험 실행 등) 오래된 것부터 버린다 */
+export function sound(s: BattleState, kind: SoundKind, pos?: Vec2): void {
+  if (s.sounds.length >= MAX_SOUNDS) s.sounds.shift();
+  s.sounds.push(pos ? { kind, pos: { x: pos.x, y: pos.y } } : { kind });
+}
 
 export function emit(
   s: BattleState, kind: ParticleKind, pos: Vec2, color: string,
@@ -30,6 +37,7 @@ export function hitFx(s: BattleState, pos: Vec2, color: string, heavy: boolean):
 
 /** 폭발 (스플래시·스킬) */
 export function explosionFx(s: BattleState, pos: Vec2, radius: number, color: string): void {
+  sound(s, radius >= 90 ? 'boomBig' : 'boomSmall', pos);
   emit(s, 'flash', pos, '#ffffff', { life: 0.18, size: radius * 1.2 });
   emit(s, 'ring', pos, color, { life: 0.45, size: radius });
   emit(s, 'spark', pos, color, { count: 10, speed: 320, life: 0.35, size: 2 });
@@ -40,6 +48,7 @@ export function explosionFx(s: BattleState, pos: Vec2, radius: number, color: st
 
 /** 유닛 파괴 */
 export function deathFx(s: BattleState, pos: Vec2, size: number, color: string): void {
+  sound(s, size >= 14 ? 'deathBig' : 'deathSmall', pos);
   emit(s, 'flash', pos, '#ffffff', { life: 0.15, size: size * 3 });
   emit(s, 'debris', pos, color, { count: Math.min(10, 3 + Math.round(size / 3)), speed: 140, life: 0.8, size: 3 });
   emit(s, 'smoke', pos, '#4a545e', { count: 3, speed: 20, life: 1.4, size: size, drag: 1 });
