@@ -2,6 +2,7 @@
  * 밸런스 측정 (평소 점검에서는 건너뜀): BALANCE=1 npx vitest run tests/balance.test.ts
  * 결과는 표로 찍는다. 판정 없이 숫자만 본다.
  */
+import { writeFileSync } from 'node:fs';
 import { describe, it } from 'vitest';
 import { commanders, missions } from '../src/data/registry';
 import { createBattle } from '../src/engine/simulation';
@@ -10,6 +11,8 @@ import type { Difficulty } from '../src/engine/types';
 import { runBot } from './bot';
 
 const on = !!process.env.BALANCE;
+/** 결과 표를 파일로도 남긴다 (BALANCE_OUT=경로) */
+const dump = (name: string, rows: object[]) => { console.table(rows); if (process.env.BALANCE_OUT) writeFileSync(`${process.env.BALANCE_OUT}/${name}.json`, JSON.stringify(rows, null, 1)); };
 
 export function run(o: { mission: string; main: string; ally?: string; level: number; difficulty?: Difficulty; seconds: number; seed?: number }) {
   const mission = missions.find((m) => m.id === o.mission)!;
@@ -29,13 +32,27 @@ export function run(o: { mission: string; main: string; ally?: string; level: nu
   };
 }
 
-describe.skipIf(!on)('밸런스 측정', () => {
+describe.skipIf(!on || !!process.env.ONLY_MISSIONS)('밸런스 측정', () => {
   it('AI 아군 효과 (무한 8분)', { timeout: 600_000 }, () => {
     const endless = missions.find((m) => m.mode === 'endless')!;
     const rows = [];
     for (const c of commanders) for (const ally of [undefined, ...commanders.filter((x) => x.id !== c.id).map((x) => x.id)]) {
       rows.push({ main: c.id, ally: ally ?? '-', ...run({ mission: endless.id, main: c.id, ally, level: 5, seconds: 480 }) });
     }
-    console.table(rows);
+    dump('ally', rows);
+  });
+});
+
+describe.skipIf(!on)('미션 난이도', () => {
+  it('사령관 × 미션 (권장 레벨, 보통, 최대 20분)', { timeout: 900_000 }, () => {
+    const rows = [];
+    for (const m of missions.filter((x) => x.mode !== 'endless')) {
+      for (const c of commanders) {
+        for (const seed of [1, 2]) {
+          rows.push({ m: m.id, c: c.id, seed, ...run({ mission: m.id, main: c.id, level: m.recommendedLevel, seconds: 1200, seed }) });
+        }
+      }
+    }
+    dump('missions', rows);
   });
 });

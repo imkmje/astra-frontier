@@ -21,6 +21,7 @@ import { SoundPanel } from './SoundPanel';
 import { ChangelogModal } from './ChangelogModal';
 import { BattleScreen, type FinishResult } from './BattleScreen';
 import { GrowthScreen } from './GrowthScreen';
+import { setTutorialDone, tutorialDone } from './TutorialCoach';
 import { clearBattleSnapshot, loadBattleSnapshot, type BattleSnapshot } from '../store/battleSnapshot';
 import { decodeBugReport } from '../store/bugReport';
 import { UpdateBanner, useLatestVersion } from './UpdateBanner';
@@ -322,6 +323,9 @@ export default function App() {
             ))}
           </div>
 
+          <button style={{ ...S.btn, flexShrink: 0 }} onClick={() => { setTutorialDone(!tutorialDone()); setNotice(tutorialDone() ? '첫 미션 안내를 껐습니다.' : '다음에 작전 1을 시작하면 첫 미션 안내가 나옵니다.'); }}>
+            첫 미션 안내 {tutorialDone() ? '다시 켜기' : '끄기'}
+          </button>
           <SoundPanel />
           <SyncPanel sync={sync} />
           <BackupCode save={save} onRestore={(text) => {

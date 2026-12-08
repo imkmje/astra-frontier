@@ -22,6 +22,7 @@ import { sfx } from '../audio/sfx';
 import { loadAutoPrefs, saveAutoPrefs, toggleIn } from './autoPrefs';
 import { MechanicButton } from './MechanicButton';
 import { AllyButton } from './AllyButton';
+import { TutorialCoach, tutorialDone } from './TutorialCoach';
 import { MECHANIC_SLOT, clearBeacon, mechanicOf, toggleSiege } from '../engine/mechanics';
 import { type BattleSummary, ConfirmExit, ResultScreen } from './ResultModal';
 import { fmtTime, TopBar } from './TopBar';
@@ -78,6 +79,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   /** 결과가 확정되면 이어 하기 저장을 멈춘다 (보상 두 번 받기 방지) */
   const ended = useRef(false);
   const [reporting, setReporting] = useState(false);
+  // 첫 미션 안내: 작전 1번, 처음 하는 사람, 이어 하기가 아닐 때
+  const [coach, setCoach] = useState(() => mission.order === 1 && !resume && !tutorialDone());
   /** 문제 신고용: 15초마다 찍어 둔 지난 상태 (최근 3개, [0] 이 약 30~45초 전) */
   const history = useRef<BattleState[]>([]);
   const [result, setResult] = useState<{ summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }> } | null>(null);
@@ -119,7 +122,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   // 첫 안내: 자동을 하나도 안 켰다면 길게 누르는 법을 알려 준다
   useEffect(() => {
     const a = loop.state.auto;
-    if (!a.produceSet.length && !a.skillSet.length) setToast('버튼을 길게 누르면 설명이 나옵니다. 병종·스킬은 설명 창에서 자동 생산·자동 사용을 켤 수 있습니다', 4600);
+    if (!coach && !a.produceSet.length && !a.skillSet.length) setToast('버튼을 길게 누르면 설명이 나옵니다. 병종·스킬은 설명 창에서 자동 생산·자동 사용을 켤 수 있습니다', 4600);
   }, [loop]);
 
   // 이어 하기용 자동 저장: 5초마다, 그리고 앱이 백그라운드로 갈 때
@@ -433,6 +436,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       )}
       {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} onRetry={onRetry} onDone={onExit} />}
 
+      {coach && !result && <TutorialCoach loop={loop} onClose={() => setCoach(false)} />}
       {toast && <div className="cut" style={S.toast} role="alert">{toast.text}</div>}
     </div>
   );
