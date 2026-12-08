@@ -4,6 +4,7 @@
  *  - WaveEdgeMarks : 화면 밖에서 곧 올 공세를 화면 가장자리 화살표 + 남은 시간으로
  *  - ObjectiveTracker : 왼쪽 위 주 목표 + 보너스 목표
  */
+import { ARMY_CAP } from '../engine/simulation';
 import type { CSSProperties, ReactNode } from 'react';
 import { skillById, unitById } from '../data/registry';
 import { HoldButton } from './HoldButton';
@@ -63,7 +64,9 @@ export function SquadPad(p: PadProps) {
             ariaPressed={on} onTap={() => list.length && p.onGroup(g)} onHold={() => p.onInfo(g)}
             ariaLabel={`${GROUP_LABEL[g]} 선택, ${list.length}기`}>
             <span>{GROUP_LABEL[g]}</span>
-            <b className="tnum" style={{ color: on ? '#7dffb0' : 'var(--ink-dim)', fontSize: 14 }}>{list.length}</b>
+            <b className="tnum" style={{ color: g === 'all' && list.length >= ARMY_CAP - 5 ? '#f0c03c' : on ? '#7dffb0' : 'var(--ink-dim)', fontSize: 14 }}>
+              {g === 'all' && list.length >= ARMY_CAP - 10 ? `${list.length}/${ARMY_CAP}` : list.length}
+            </b>
           </HoldButton>
         );
       })}

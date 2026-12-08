@@ -6,6 +6,7 @@ import {
   canCast, cancelProduction, unitCostOf, castSkill, commandProduce, commandRetreat, countClearedWaves, createBattle, endlessReward,
   forecastWaves, setRally, skillEtherCost,
   timelineSample,
+  ARMY_CAP,
 } from '../engine/simulation';
 import type { BattleState, Difficulty, GameSpeed, Loadout, MissionDef } from '../engine/types';
 import { writeBattleSnapshot } from '../store/battleSnapshot';
@@ -419,7 +420,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           onInfo={(id) => setInfo({ kind: 'unit', id })}
           onProduce={(id) => {
             const r = commandProduce(s, id);
-            if (!r.ok) setToast({ alloy: '합금이 부족합니다', ether: '에테르가 부족합니다', queue: '생산 대기열이 가득 찼습니다', locked: '아직 해금되지 않은 병종입니다', limit: '이 병기는 전장에 하나만 둘 수 있습니다' }[r.reason]);
+            if (!r.ok) setToast({ alloy: '합금이 부족합니다', ether: '에테르가 부족합니다', queue: '생산 대기열이 가득 찼습니다', locked: '아직 해금되지 않은 병종입니다', limit: '이 병기는 전장에 하나만 둘 수 있습니다', cap: `병력이 가득 찼습니다 (최대 ${ARMY_CAP}기)` }[r.reason]);
             rerender();
           }}
           onCancel={(i) => { cancelProduction(s, i); rerender(); }}

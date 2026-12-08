@@ -58,7 +58,7 @@ const mission: MissionDef = {
     { id: 'g05', label: '협곡 범람: 동쪽', trigger: { type: 'afterObjective', objectiveId: 'capB', delay: 12 }, spawnPointId: 'spE', targetPointId: 'sigB', warningLead: 20,
       groups: [{ unitId: 'en_carapace', count: 3, spawnInterval: 2 }, { unitId: 'en_spitter', count: 4, spawnInterval: 0.8 }, { unitId: 'en_mite', count: 14, spawnInterval: 0.3 }] },
     { id: 'g06', label: '협곡 범람: 북동 하늘', trigger: { type: 'afterObjective', objectiveId: 'capB', delay: 35 }, spawnPointId: 'spNE', targetPointId: 'sigB', warningLead: 20,
-      groups: [{ unitId: 'en_wraith', count: 8, spawnInterval: 0.5 }] },
+      groups: [{ unitId: 'en_wraith', count: 10, spawnInterval: 0.5 }, { unitId: 'en_spitter', count: 3, spawnInterval: 1 }] },
     { id: 'g07', label: '협곡 범람: 남동', trigger: { type: 'afterObjective', objectiveId: 'capB', delay: 60 }, spawnPointId: 'spSE', targetPointId: 'sigB', warningLead: 20,
       groups: [{ unitId: 'en_carapace', count: 2, spawnInterval: 2 }, { unitId: 'en_mite', count: 16, spawnInterval: 0.3 }, { unitId: 'en_wraith', count: 3, spawnInterval: 0.7 }] },
   ],

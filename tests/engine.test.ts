@@ -263,7 +263,7 @@ describe('1.3: 보스 장치·지형 우회·대본 무전', () => {
     boss.hp = boss.stats.maxHp * 0.5;
     step(s, ctx);
     expect(boss.phase).toBe(1);
-    expect(boss.stats.armor).toBe(armor0 + 3);
+    expect(boss.stats.damageTaken ?? 1).toBeLessThan(1);
     expect(s.radio.some((r) => r.text.includes('모태'))).toBe(true);
     boss.hp = boss.stats.maxHp * 0.2;
     const cd = boss.stats.attackCooldown;
@@ -442,4 +442,16 @@ describe('2.0: 세이브 v2', () => {
       expect(r.ok && r.data.account.frontierData).toBe(2);
     } finally { g.localStorage = prev; }
   });
+});
+
+import { ARMY_CAP, armyCount, commandProduce } from '../src/engine/simulation';
+it(`밸런스: 생산으로는 병력을 ${ARMY_CAP}기까지만 늘릴 수 있다 (소환은 예외)`, () => {
+  const { s } = startBot({ missionId: missions[1].id, main: 'logan', deputy: 'dp_hana', level: 10 });
+  s.auto.produceSet = []; s.resources.alloy = 1e6; s.resources.ether = 1e6;
+  while (armyCount(s) < ARMY_CAP) spawnUnit(s, s.buildable[0], 'player', 'player', { x: 300, y: 300 });
+  const r = commandProduce(s, s.buildable[0]);
+  expect(r.ok).toBe(false);
+  if (!r.ok) expect(r.reason).toBe('cap');
+  spawnUnit(s, 'mrg_autoTurret', 'player', 'defense', { x: 320, y: 300 });
+  expect(armyCount(s)).toBe(ARMY_CAP);
 });

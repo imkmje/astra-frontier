@@ -30,7 +30,7 @@ const mission: MissionDef = {
       { id: 'alloyN', kind: 'alloyNode', pos: { x: 600, y: 330 }, radius: 60, label: '북쪽 광맥', captureTime: 6, alloyPerSecond: 2 },
       { id: 'etherS', kind: 'etherNode', pos: { x: 600, y: 1170 }, radius: 60, label: '남쪽 결정', captureTime: 6, etherPerSecond: 1.2 },
       { id: 'etherE', kind: 'etherNode', pos: { x: 1950, y: 300 }, radius: 60, label: '동쪽 결정', captureTime: 8, etherPerSecond: 1.6 },
-      { id: 'nest', kind: 'core', pos: { x: 2320, y: 750 }, radius: 105, label: '산란 둥지', hp: 6000,
+      { id: 'nest', kind: 'core', pos: { x: 2320, y: 750 }, radius: 105, label: '산란 둥지', hp: 8000,
         garrison: [{ unitId: 'en_carapace', count: 2 }, { unitId: 'en_spitter', count: 3 }, { unitId: 'en_mite', count: 10 }] },
       { id: 'spN', kind: 'spawn', pos: { x: 1300, y: 40 }, radius: 50, direction: 'north' },
       { id: 'spE', kind: 'spawn', pos: { x: 2560, y: 750 }, radius: 50, direction: 'east' },

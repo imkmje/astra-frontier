@@ -518,7 +518,19 @@ export function unitCostOf(s: BattleState, unitId: Id): { alloy: number; ether: 
   return { alloy: Math.round(def.cost.alloy * mul), ether: Math.round(def.cost.ether * mul) };
 }
 
-export type ProduceResult = { ok: true } | { ok: false; reason: 'locked' | 'queue' | 'alloy' | 'ether' | 'limit' };
+export type ProduceResult = { ok: true } | { ok: false; reason: 'locked' | 'queue' | 'alloy' | 'ether' | 'limit' | 'cap' };
+
+/**
+ * 병력 상한 (밸런스 단계): 생산으로 늘릴 수 있는 내 병력 수 (대기열 포함).
+ * 스킬로 불러낸 병력·방어 시설은 세지 않고, 상한에 막히지도 않는다.
+ * 이유: 상한이 없으면 오래 버틸수록 100기 넘게 쌓여 "많이 뽑기"만 남고 기기도 버거워진다.
+ */
+export const ARMY_CAP = 60;
+export function armyCount(s: BattleState): number {
+  let n = 0;
+  for (const u of s.units) if (u.controller === 'player' && u.hp > 0 && !unitById.get(u.defId)?.lifetime) n++;
+  return n;
+}
 
 /** 전장 + 생산 대기열에 있는 이 병종의 수 (maxActive 판정용) */
 export function activeCount(s: BattleState, unitId: Id): number {
@@ -532,6 +544,7 @@ export function commandProduce(s: BattleState, unitId: Id): ProduceResult {
   if (!def || !s.buildable.includes(unitId)) return { ok: false, reason: 'locked' };
   if (s.productionQueue.length >= MAX_QUEUE) return { ok: false, reason: 'queue' };
   if (def.maxActive !== undefined && activeCount(s, unitId) >= def.maxActive) return { ok: false, reason: 'limit' };
+  if (armyCount(s) + s.productionQueue.length >= ARMY_CAP) return { ok: false, reason: 'cap' };
   const cost = unitCostOf(s, unitId);
   if (s.resources.alloy < cost.alloy) return { ok: false, reason: 'alloy' };
   if (s.resources.ether < cost.ether) return { ok: false, reason: 'ether' };
