@@ -75,6 +75,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     objectiveCompletedAt: {},
     objectiveStartedAt: 0,
     upgradeResearch: null,
+    upgradeQueue: [],
     waveStartedAt: {},
     waveSpawned: {},
     leaks: {},

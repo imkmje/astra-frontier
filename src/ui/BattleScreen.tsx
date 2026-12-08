@@ -329,10 +329,11 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       )}
 
       {showUpgrades && (
-        <UpgradePanel state={s} onClose={() => setShowUpgrades(false)} onCancel={() => { cancelUpgrade(s); rerender(); }}
+        <UpgradePanel state={s} onClose={() => setShowUpgrades(false)} onCancel={(i) => { cancelUpgrade(s, i); rerender(); }}
           onBuy={(id) => {
             const r = commandUpgrade(s, id);
-            if (!r.ok) setToast({ busy: '다른 업그레이드를 연구 중입니다', max: '이미 최대 단계입니다', alloy: '합금이 부족합니다', ether: '에테르가 부족합니다' }[r.reason]);
+            if (!r.ok) setToast({ busy: '예약이 가득 찼습니다 (최대 3개)', max: '최대 단계까지 이미 연구·예약했습니다', alloy: '합금이 부족합니다', ether: '에테르가 부족합니다' }[r.reason]);
+            else if (r.queued) setToast('예약했습니다 — 지금 연구가 끝나면 이어서 시작합니다');
             rerender();
           }} />
       )}

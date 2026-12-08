@@ -230,35 +230,75 @@ export function availableUpgrades(s: BattleState): BattleUpgradeDef[] {
   return battleUpgrades.filter((u) => !u.commanderId || u.commanderId === s.loadout.mainCommanderId);
 }
 
+/** 연구 1 + 예약 3 */
+export const MAX_UPGRADE_QUEUE = 3;
+
+/** 이미 끝난 단계 + 연구 중·예약된 단계 수 (다음에 예약할 단계 계산용) */
+export function pendingRank(s: BattleState, id: Id): number {
+  return (s.battleUpgrades[id] ?? 0)
+    + (s.upgradeResearch?.upgradeId === id ? 1 : 0)
+    + s.upgradeQueue.filter((q) => q.upgradeId === id).length;
+}
+
+/** 다음으로 예약(또는 연구)할 단계의 비용. 최대 단계까지 다 잡혀 있으면 null */
 export function upgradeCost(s: BattleState, def: BattleUpgradeDef): ResourceCost | null {
-  const rank = s.battleUpgrades[def.id] ?? 0;
+  const rank = pendingRank(s, def.id);
   return rank >= def.maxRank ? null : def.costPerRank[rank] ?? null;
 }
 
-export type UpgradeResult = { ok: true } | { ok: false; reason: 'busy' | 'max' | 'alloy' | 'ether' };
+export type UpgradeResult = { ok: true; queued: boolean } | { ok: false; reason: 'busy' | 'max' | 'alloy' | 'ether' };
 
+/** 업그레이드 구매: 연구 중이 아니면 바로 시작, 연구 중이면 예약 (비용은 지금 냄) */
 export function commandUpgrade(s: BattleState, upgradeId: Id): UpgradeResult {
   const def = battleUpgrades.find((u) => u.id === upgradeId);
   if (!def) return { ok: false, reason: 'max' };
-  if (s.upgradeResearch) return { ok: false, reason: 'busy' };
+  if (s.upgradeResearch && s.upgradeQueue.length >= MAX_UPGRADE_QUEUE) return { ok: false, reason: 'busy' };
   const cost = upgradeCost(s, def);
   if (!cost) return { ok: false, reason: 'max' };
   if (s.resources.alloy < cost.alloy) return { ok: false, reason: 'alloy' };
   if (s.resources.ether < cost.ether) return { ok: false, reason: 'ether' };
   s.resources.alloy -= cost.alloy;
   s.resources.ether -= cost.ether;
-  s.upgradeResearch = { upgradeId, timeLeft: def.researchTime, total: def.researchTime };
-  return { ok: true };
+  const paid = { alloy: cost.alloy, ether: cost.ether };
+  if (!s.upgradeResearch) {
+    s.upgradeResearch = { upgradeId, timeLeft: def.researchTime, total: def.researchTime, paid };
+    return { ok: true, queued: false };
+  }
+  s.upgradeQueue.push({ upgradeId, paid });
+  return { ok: true, queued: true };
 }
 
-/** 진행 중인 업그레이드 취소: 전액 환불 */
-export function cancelUpgrade(s: BattleState): void {
-  const r = s.upgradeResearch;
-  if (!r) return;
-  const def = battleUpgrades.find((u) => u.id === r.upgradeId);
-  const cost = def && upgradeCost(s, def);
-  if (cost) { s.resources.alloy += cost.alloy; s.resources.ether += cost.ether; }
-  s.upgradeResearch = null;
+/**
+ * 취소: index 0 = 연구 중인 것, 1~ = 예약. 전액 환불.
+ * 같은 업그레이드의 더 높은 단계가 뒤에 예약돼 있으면 함께 취소한다 (단계 순서가 꼬이지 않도록).
+ */
+export function cancelUpgrade(s: BattleState, index = 0): void {
+  const list = [...(s.upgradeResearch ? [s.upgradeResearch] : []), ...s.upgradeQueue];
+  const target = list[index];
+  if (!target) return;
+  const drop = new Set<number>([index]);
+  list.forEach((q, i) => { if (i > index && q.upgradeId === target.upgradeId) drop.add(i); });
+  for (const i of drop) {
+    s.resources.alloy += list[i].paid.alloy;
+    s.resources.ether += list[i].paid.ether;
+  }
+  const keep = list.filter((_, i) => !drop.has(i)).map((q) => ({ upgradeId: q.upgradeId, paid: q.paid }));
+  const wasResearching = !!s.upgradeResearch && !drop.has(0);
+  if (wasResearching) {
+    s.upgradeQueue = keep.slice(1);
+  } else {
+    s.upgradeResearch = null;
+    s.upgradeQueue = keep;
+    startNext(s);
+  }
+}
+
+function startNext(s: BattleState): void {
+  const next = s.upgradeQueue.shift();
+  if (!next) return;
+  const def = battleUpgrades.find((u) => u.id === next.upgradeId);
+  if (!def) { startNext(s); return; }
+  s.upgradeResearch = { upgradeId: next.upgradeId, timeLeft: def.researchTime, total: def.researchTime, paid: next.paid };
 }
 
 export function updateUpgrades(s: BattleState, ctx: BattleCtx, dt: number): void {
@@ -267,6 +307,7 @@ export function updateUpgrades(s: BattleState, ctx: BattleCtx, dt: number): void
   r.timeLeft -= dt;
   if (r.timeLeft > 0) return;
   s.upgradeResearch = null;
+  startNext(s);
   const def = battleUpgrades.find((u) => u.id === r.upgradeId);
   if (!def) return;
   s.battleUpgrades[def.id] = (s.battleUpgrades[def.id] ?? 0) + 1;

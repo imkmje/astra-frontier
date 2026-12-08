@@ -630,7 +630,9 @@ export interface BattleState {
   /** 현재 목표가 시작된 시각 (버티기 목표의 기준) */
   objectiveStartedAt: number;
   /** 진행 중인 전투 업그레이드 (한 번에 하나) */
-  upgradeResearch: { upgradeId: Id; timeLeft: number; total: number } | null;
+  upgradeResearch: { upgradeId: Id; timeLeft: number; total: number; paid: ResourceCost } | null;
+  /** 예약된 업그레이드 (비용은 예약할 때 미리 냄, 취소하면 전액 환불) */
+  upgradeQueue: Array<{ upgradeId: Id; paid: ResourceCost }>;
   /** 자동 생산·자동 스킬 (autoplay.ts). 목록이 비어 있으면 꺼진 것 */
   auto: {
     /** 자동으로 돌아가며 살 병종 (카드를 길게 눌러 넣고 뺀다) */

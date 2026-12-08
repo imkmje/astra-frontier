@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.7.3',
+    date: '2026-12-08',
+    kind: 'patch',
+    title: '업그레이드 예약',
+    changes: [
+      { category: '신규', text: '업그레이드 예약: 연구 중에 다른 카드를 누르면 3개까지 예약되고, 앞의 연구가 끝나면 차례로 이어서 연구합니다' },
+      { category: '신규', text: '같은 업그레이드를 여러 번 누르면 다음 단계들이 줄줄이 예약됩니다 (단계 칸이 옅게 채워짐)' },
+      { category: '변경', text: '예약 비용은 예약할 때 냅니다. 연구 순서 줄에서 아무 칸이나 눌러 취소하면 전액 환불되며, 같은 업그레이드의 뒷단계 예약도 함께 취소됩니다' },
+      { category: '변경', text: '업그레이드 창이 지휘 패드를 가리지 않도록 조금 위로 올렸습니다' },
+    ],
+  },
+  {
     version: '0.7.2',
     date: '2026-12-08',
     kind: 'patch',
