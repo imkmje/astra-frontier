@@ -22,6 +22,7 @@ import { ChangelogModal } from './ChangelogModal';
 import { BattleScreen, type FinishResult } from './BattleScreen';
 import { GrowthScreen } from './GrowthScreen';
 import { clearBattleSnapshot, loadBattleSnapshot, type BattleSnapshot } from '../store/battleSnapshot';
+import { decodeBugReport } from '../store/bugReport';
 import { UpdateBanner, useLatestVersion } from './UpdateBanner';
 import type { BattleSummary } from './ResultModal';
 
@@ -44,6 +45,20 @@ export default function App() {
   // 출격 시점의 편성을 고정한다: 전투 중에 기기 연동으로 세이브가 바뀌어도 전투가 다시 시작되지 않게
   const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; resume?: BattleState } | null>(null);
   const [snapshot, setSnapshot] = useState<BattleSnapshot | null>(loadBattleSnapshot);
+  // 개발용(?debug): 문제 신고 코드로 그 순간의 전투를 '이어 하기' 칸에 넣는다. which='earlier' 면 약 30초 전부터
+  useEffect(() => {
+    if (!new URLSearchParams(location.search).has('debug')) return;
+    Object.assign(window, {
+      __loadBug: async (code: string, which: 'state' | 'earlier' = 'state') => {
+        const r = await decodeBugReport(code);
+        const st = which === 'earlier' && r.earlier ? r.earlier : r.state;
+        const snap: BattleSnapshot = { gameVersion: APP_VERSION, savedAt: r.createdAt, setup: r.setup, state: st };
+        localStorage.setItem('astra-frontier.battle', JSON.stringify(snap));
+        setSnapshot(snap);
+        return { note: r.note, version: r.gameVersion, device: r.device, time: st.time };
+      },
+    });
+  }, []);
   const [briefing, setBriefing] = useState(false);
   const [growth, setGrowth] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>(loadDifficulty);

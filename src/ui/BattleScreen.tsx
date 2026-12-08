@@ -8,6 +8,8 @@ import {
 } from '../engine/simulation';
 import type { BattleState, Difficulty, GameSpeed, Loadout, MissionDef } from '../engine/types';
 import { writeBattleSnapshot } from '../store/battleSnapshot';
+import { makeBugReport } from '../store/bugReport';
+import { BugReportModal } from './BugReportModal';
 import { difficultyOf } from '../engine/difficulty';
 import { BattlefieldCanvas } from './BattlefieldCanvas';
 import { CommandDock } from './CommandDock';
@@ -72,6 +74,9 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const [confirming, setConfirming] = useState(false);
   /** 결과가 확정되면 이어 하기 저장을 멈춘다 (보상 두 번 받기 방지) */
   const ended = useRef(false);
+  const [reporting, setReporting] = useState(false);
+  /** 문제 신고용: 15초마다 찍어 둔 지난 상태 (최근 3개, [0] 이 약 30~45초 전) */
+  const history = useRef<BattleState[]>([]);
   const [result, setResult] = useState<{ summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }> } | null>(null);
   const endless = mission.mode === 'endless';
   const diff = difficultyOf(difficulty);
@@ -119,8 +124,12 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     const setup = { missionId: mission.id, loadout, level: commanderLevel, unlockAll, speed: defaultSpeed, difficulty, research };
     const snap = () => { if (!ended.current) writeBattleSnapshot(setup, loop.state); };
     const t = setInterval(snap, 5000);
+    const h = setInterval(() => {
+      if (loop.state.outcome !== 'running') return;
+      history.current = [...history.current.slice(-2), structuredClone({ ...loop.state, particles: [], sounds: [], floatTexts: [] })];
+    }, 15000);
     window.addEventListener('pagehide', snap);
-    return () => { clearInterval(t); window.removeEventListener('pagehide', snap); };
+    return () => { clearInterval(t); clearInterval(h); window.removeEventListener('pagehide', snap); };
   }, [loop, mission.id, loadout, commanderLevel, unlockAll, defaultSpeed, difficulty, research]);
 
   // 앱이 백그라운드로 가면 자동 일시정지 (태블릿 알림·홈 버튼 대비) + 그 자리 저장
@@ -406,7 +415,15 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           onConfirm={() => {
             setConfirming(false);
             finish('retreat'); // 일반 미션도 진행한 만큼 보상
-          }} />
+          }}
+          onReport={() => setReporting(true)} />
+      )}
+      {reporting && (
+        <BugReportModal onClose={() => setReporting(false)}
+          make={(note) => makeBugReport(
+            { missionId: mission.id, loadout, level: commanderLevel, unlockAll, speed: defaultSpeed, difficulty, research },
+            loop.state, history.current[0] ?? null, note,
+          )} />
       )}
       {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} onRetry={onRetry} onDone={onExit} />}
 

@@ -28,7 +28,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 const TITLE = { victory: '작전 성공', defeat: '작전 실패', retreat: '작전 종료' } as const;
 
-export function ConfirmExit({ summary, onConfirm, onCancel }: { summary: BattleSummary; onConfirm: () => void; onCancel: () => void }) {
+export function ConfirmExit({ summary, onConfirm, onCancel, onReport }: { summary: BattleSummary; onConfirm: () => void; onCancel: () => void; onReport?: () => void }) {
   return (
     <Shell>
       <h2 style={S.h2}>작전을 종료할까요?</h2>
@@ -44,6 +44,11 @@ export function ConfirmExit({ summary, onConfirm, onCancel }: { summary: BattleS
         <button className="cbtn cut" style={S.btn} onClick={onCancel}>계속 싸우기</button>
         <button className="cbtn cut" style={{ ...S.btn, boxShadow: 'inset 0 0 0 2px var(--threat)' }} onClick={onConfirm}>작전 종료</button>
       </div>
+      {onReport && (
+        <button className="cbtn" style={{ minHeight: 48, background: 'transparent', boxShadow: 'none', color: 'var(--ink-dim)', textDecoration: 'underline' }} onClick={onReport}>
+          문제가 있었나요? 문제 신고 코드 만들기
+        </button>
+      )}
     </Shell>
   );
 }
