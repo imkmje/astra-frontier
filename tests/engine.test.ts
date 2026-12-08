@@ -347,7 +347,7 @@ describe('1.5: 기록·도전 과제', () => {
     expect(a.save.records).toMatchObject({ battles: 1, wins: 0 });
     expect(a.unlocked.length).toBe(0);
     const t = applyBattleRecords(base(), facts({ noReward: true }));
-    expect(t.save.records).toBeUndefined();
+    expect(t.save.records).toEqual({ battles: 0, wins: 0, kills: 0, playSeconds: 0, winsBy: {} });
   });
 
   it('어려움·무손상·교리 조건을 알아본다', () => {
@@ -369,4 +369,77 @@ import { UNIT_COLORS } from '../src/data/cosmetics';
 import { ACHIEVEMENTS } from '../src/data/achievements';
 it('부대 색이 가리키는 도전 과제가 모두 있다', () => {
   for (const c of UNIT_COLORS) if (c.achievement) expect(ACHIEVEMENTS.some((a) => a.id === c.achievement)).toBe(true);
+});
+
+import { migrateSave, pushRestorePoint, listRestorePoints, readRestorePoint } from '../src/store/saveManager';
+import { mergeSaves } from '../src/store/mergeSave';
+
+describe('2.0: 세이브 v2', () => {
+  const v1 = () => {
+    const s = createDefaultSave({ commanderIds: commanders.map((c) => c.id), mainCommanderId: 'logan', deputyId: 'dp_hana' }) as unknown as Record<string, unknown>;
+    s.saveVersion = 1;
+    delete s.records; delete s.achievements;
+    return s;
+  };
+
+  it('v1(기록 없음) → v2: 빈 기록과 빈 도전 과제가 생긴다', () => {
+    const r = migrateSave(v1());
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.migratedFrom).toBe(1);
+    expect(r.data.saveVersion).toBe(2);
+    expect(r.data.records.battles).toBe(0);
+    expect(r.data.achievements).toEqual({});
+  });
+
+  it('1.5 에서 쌓인 기록·도전 과제·교리는 v2 로 그대로 옮겨진다', () => {
+    const s = v1();
+    s.records = { battles: 7, wins: 5, kills: 333, playSeconds: 4000, winsBy: { logan: 5 } };
+    s.achievements = { ach_firstWin: '2026-12-01T00:00:00.000Z' };
+    (s.commanders as Record<string, { doctrine?: string }>).logan.doctrine = 'lg_docCounter';
+    const r = migrateSave(s);
+    if (!r.ok) throw new Error(r.error);
+    expect(r.data.records.kills).toBe(333);
+    expect(r.data.achievements.ach_firstWin).toBeDefined();
+    expect(r.data.commanders.logan.doctrine).toBe('lg_docCounter');
+  });
+
+  it('v3 처럼 더 새 세이브는 거부해 덮어쓰지 않는다', () => {
+    const r = migrateSave({ ...v1(), saveVersion: 3 });
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.newerVersion).toBe(true);
+  });
+
+  it('두 기기 합치기: 교리는 나중 쪽, 기록은 큰 쪽, 도전 과제는 양쪽 모두', () => {
+    const mk = () => createDefaultSave({ commanderIds: commanders.map((c) => c.id), mainCommanderId: 'logan', deputyId: 'dp_hana' });
+    const a = mk(); const b = mk();
+    a.updatedAt = '2026-12-01T00:00:00.000Z'; b.updatedAt = '2026-12-02T00:00:00.000Z';
+    a.commanders.logan = { level: 10, exp: 9000, doctrine: 'lg_docUnbroken' };
+    b.commanders.logan = { level: 8, exp: 5000, doctrine: 'lg_docCounter' };
+    a.records = { battles: 10, wins: 4, kills: 500, playSeconds: 100, winsBy: { logan: 4 } };
+    b.records = { battles: 3, wins: 3, kills: 900, playSeconds: 50, winsBy: { seraph: 3 } };
+    a.achievements = { ach_firstWin: '2026-11-01T00:00:00.000Z' };
+    b.achievements = { ach_firstWin: '2026-11-05T00:00:00.000Z', ach_hard: '2026-11-06T00:00:00.000Z' };
+    const m = mergeSaves(a, b, researchNodes);
+    expect(m.commanders.logan).toEqual({ level: 10, exp: 9000, doctrine: 'lg_docCounter' });
+    expect(m.records).toEqual({ battles: 10, wins: 4, kills: 900, playSeconds: 100, winsBy: { logan: 4, seraph: 3 } });
+    expect(m.achievements).toEqual({ ach_firstWin: '2026-11-01T00:00:00.000Z', ach_hard: '2026-11-06T00:00:00.000Z' });
+  });
+
+  it('되돌리기 지점은 최근 5개까지 남고, 읽으면 세이브로 돌아온다', () => {
+    const mem = new Map<string, string>();
+    const fake = { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) };
+    const g = globalThis as unknown as { localStorage?: unknown };
+    const prev = g.localStorage;
+    g.localStorage = fake;
+    try {
+      const s = createDefaultSave({ commanderIds: commanders.map((c) => c.id), mainCommanderId: 'logan', deputyId: 'dp_hana' });
+      for (let i = 0; i < 7; i++) { s.account.frontierData = i; pushRestorePoint(s, `지점 ${i}`); }
+      const list = listRestorePoints();
+      expect(list.length).toBe(5);
+      expect(list[0].label).toBe('지점 6');
+      const r = readRestorePoint(4);
+      expect(r.ok && r.data.account.frontierData).toBe(2);
+    } finally { g.localStorage = prev; }
+  });
 });

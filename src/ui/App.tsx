@@ -16,7 +16,7 @@ import { APP_VERSION, compareSemver } from '../engine/version';
 import {
   loadSave, writeSave, downloadSaveFile, importSaveJson, reconcileSave, markChangelogSeen,
   levelFromExp, applyEndlessResult, applyMissionResult, type LoadResult, type MissionResultOutput,
-  partialRewardRatio,
+  partialRewardRatio, pushRestorePoint, listRestorePoints, readRestorePoint,
 } from '../store/saveManager';
 import type { BattleState, Difficulty, Loadout, MissionDef, SaveData } from '../engine/types';
 import { difficultyOf } from '../engine/difficulty';
@@ -211,6 +211,7 @@ export default function App() {
 
   const launch = () => {
     if (!mission || errors.length) return;
+    pushRestorePoint(save, `${mission.name} 출격 직전`);
     discardSnapshot();
     setBriefing(false);
     setBattle({ mission, loadout: { ...save.loadout, doctrineId: save.commanders[save.loadout.mainCommanderId]?.doctrine }, level: mainLevel, unlockAll, speed: save.settings.defaultSpeed, difficulty, run: 0, research: save.account.research,
@@ -436,10 +437,38 @@ export default function App() {
             <input ref={fileRef} type="file" accept="application/json,.json" hidden
               onChange={(e) => { const f = e.target.files?.[0]; if (f) void onImport(f); e.target.value = ''; }} />
           </div>
+          <RestorePoints onRestore={(i) => {
+            const r = readRestorePoint(i, { maxLevel: progression.maxCommanderLevel });
+            if (!r.ok) { setNotice(r.error); return; }
+            pushRestorePoint(save, '되돌리기 직전');
+            commit(reconcileSave(r.data, ctx));
+            setNotice('선택한 지점으로 진행을 되돌렸습니다. 되돌리기 직전 상태도 지점으로 남겨 두었습니다.');
+          }} />
         </section>
       </main>
 
       {showLog && <ChangelogModal lastSeenVersion={save.lastSeenGameVersion} onClose={closeLog} />}
+    </div>
+  );
+}
+
+/** (2.0) 되돌리기 지점: 출격 직전 세이브 최근 5개. 잘못 누르지 않게 두 번 눌러야 되돌린다 */
+function RestorePoints({ onRestore }: { onRestore: (i: number) => void }) {
+  const [armed, setArmed] = useState<number | null>(null);
+  const list = listRestorePoints();
+  if (list.length === 0) return null;
+  return (
+    <div style={{ display: 'grid', gap: 6 }}>
+      <span style={S.dim}>되돌리기 지점 — 출격할 때마다 직전 상태를 5개까지 남깁니다</span>
+      {list.map((p, i) => (
+        <div key={p.at + i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span style={{ flex: 1, fontSize: 14 }}>{p.label}<br /><span style={S.dim}>{new Date(p.at).toLocaleString('ko-KR')}</span></span>
+          <button style={{ ...S.btn, minHeight: 48, borderColor: armed === i ? '#f0c03c' : '#33475e' }}
+            onClick={() => { if (armed === i) { setArmed(null); onRestore(i); } else setArmed(i); }}>
+            {armed === i ? '한 번 더 눌러 되돌리기' : '되돌리기'}
+          </button>
+        </div>
+      ))}
     </div>
   );
 }

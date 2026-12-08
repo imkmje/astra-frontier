@@ -199,11 +199,11 @@ export function BackupCode({ save, onRestore }: { save: SaveData; onRestore: (js
 }
 
 const S = {
-  box: { display: 'grid', gap: 8, padding: 12, background: '#101820', borderRadius: 10, flexShrink: 0 },
+  box: { display: 'grid', gap: 8, padding: 12, background: '#101820', borderRadius: 10, flexShrink: 0, minWidth: 0 },
   h3: { margin: 0, fontSize: 17 },
   p: { margin: 0, fontSize: 14, lineHeight: 1.5, color: '#aab6c3' },
   ol: { margin: 0, paddingLeft: 20, fontSize: 14, lineHeight: 1.5, color: '#aab6c3', display: 'grid', gap: 4 },
   row: { display: 'flex', gap: 8, flexWrap: 'wrap' },
   btn: { minHeight: 52, padding: '0 16px', fontSize: 16, background: '#1d2b3b', color: '#d8e2ec', border: '1px solid #33475e', borderRadius: 10, font: 'inherit' },
-  input: { minHeight: 52, padding: '0 12px', fontSize: 16, background: '#0b1219', color: '#d8e2ec', border: '1px solid #33475e', borderRadius: 10, font: 'inherit', userSelect: 'text', WebkitUserSelect: 'text', touchAction: 'manipulation' },
+  input: { width: '100%', minWidth: 0, boxSizing: 'border-box', minHeight: 52, padding: '0 12px', fontSize: 16, background: '#0b1219', color: '#d8e2ec', border: '1px solid #33475e', borderRadius: 10, font: 'inherit', userSelect: 'text', WebkitUserSelect: 'text', touchAction: 'manipulation' },
 } satisfies Record<string, CSSProperties>;

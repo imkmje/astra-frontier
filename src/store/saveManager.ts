@@ -52,6 +52,8 @@ export function createDefaultSave(opts: DefaultSaveOpts): SaveData {
     loadout: { mainCommanderId: opts.mainCommanderId, deputyId: opts.deputyId },
     missions: {},
     settings: { ...DEFAULT_SETTINGS },
+    records: { battles: 0, wins: 0, kills: 0, playSeconds: 0, winsBy: {} },
+    achievements: {},
   };
 }
 
@@ -89,6 +91,13 @@ export const migrations: Record<number, (old: any) => any> = {
       settings: isRecord(old.settings) ? old.settings : {},
     };
   },
+  /** v1 → v2 (2.0.0): 기록·도전 과제를 정식 항목으로. 1.5 에서 쌓인 값은 그대로 옮긴다 */
+  1: (old) => ({
+    ...old,
+    saveVersion: 2,
+    records: isRecord(old.records) ? old.records : { battles: 0, wins: 0, kills: 0, playSeconds: 0, winsBy: {} },
+    achievements: isRecord(old.achievements) ? old.achievements : {},
+  }),
 };
 
 export type MigrateResult =
@@ -216,9 +225,9 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
   const rec = isRecord(o.records) ? o.records : null;
   const winsBy: Record<Id, number> = {};
   if (rec && isRecord(rec.winsBy)) for (const [k, v] of Object.entries(rec.winsBy)) { const n = nonNegInt(v); if (n > 0) winsBy[k] = n; }
-  const records: SaveRecords | undefined = rec
+  const records: SaveRecords = rec
     ? { battles: nonNegInt(rec.battles), wins: nonNegInt(rec.wins), kills: nonNegInt(rec.kills), playSeconds: nonNegInt(rec.playSeconds), winsBy }
-    : undefined;
+    : { battles: 0, wins: 0, kills: 0, playSeconds: 0, winsBy };
   const achievements: Record<Id, string> = {};
   if (isRecord(o.achievements)) for (const [k, v] of Object.entries(o.achievements)) if (typeof v === 'string') achievements[k] = v;
 
@@ -232,8 +241,8 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
     loadout,
     missions,
     settings,
-    ...(records ? { records } : {}),
-    ...(Object.keys(achievements).length ? { achievements } : {}),
+    records,
+    achievements,
   };
 }
 
@@ -398,6 +407,36 @@ export function resetSave(): boolean {
   } catch {
     return false;
   }
+}
+
+/* ───────────────────────────── 되돌리기 지점 (2.0) ─────────────────────────────
+ * 출격할 때마다 그 직전 세이브를 최근 5개까지 따로 적어 둔다.
+ * 기기 연동·파일 불러오기로 진행이 꼬였을 때 정비 화면에서 되돌릴 수 있다.
+ */
+export const RESTORE_KEY = 'astra-frontier.restorePoints';
+const RESTORE_KEEP = 5;
+export interface RestorePoint { at: string; label: string; json: string }
+
+export function listRestorePoints(): RestorePoint[] {
+  const storage = getStorage();
+  try {
+    const v = JSON.parse(storage?.getItem(RESTORE_KEY) ?? '[]');
+    return Array.isArray(v) ? v.filter((p) => isRecord(p) && typeof p.json === 'string' && typeof p.at === 'string') as RestorePoint[] : [];
+  } catch { return []; }
+}
+
+export function pushRestorePoint(save: SaveData, label: string, now = new Date()): void {
+  const storage = getStorage();
+  if (!storage || writeBlocked) return;
+  const list = [{ at: now.toISOString(), label, json: JSON.stringify(save) }, ...listRestorePoints()].slice(0, RESTORE_KEEP);
+  try { storage.setItem(RESTORE_KEY, JSON.stringify(list)); } catch { /* 용량이 모자라면 건너뛴다 */ }
+}
+
+/** 되돌리기 지점을 세이브로 (변환·정리 포함). 호출 측에서 reconcileSave 후 저장 */
+export function readRestorePoint(i: number, opts?: { maxLevel?: number }): MigrateResult {
+  const p = listRestorePoints()[i];
+  if (!p) return { ok: false, error: '되돌리기 지점을 찾을 수 없습니다.' };
+  try { return migrateSave(JSON.parse(p.json), opts); } catch { return { ok: false, error: '되돌리기 지점이 손상되었습니다.' }; }
 }
 
 /* ───────────────────────────── 내보내기 / 가져오기 ───────────────────────────── */

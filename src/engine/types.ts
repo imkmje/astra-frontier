@@ -545,7 +545,7 @@ export interface AllyState {
 
 /* ──────────────────────── 세이브 (영구 상태) ──────────────────────── */
 
-export const CURRENT_SAVE_VERSION = 1 as const;
+export const CURRENT_SAVE_VERSION = 2 as const;
 
 export interface CommanderProgress { level: number; exp: number; /** (1.4) 고른 교리 */ doctrine?: Id }
 export interface MissionRecord {
@@ -598,8 +598,18 @@ export interface SaveDataV1 {
   achievements?: Record<Id, string>;
 }
 
+/**
+ * (2.0) v2: 1.4~1.5 에서 선택 항목으로 붙였던 기록·도전 과제를 정식 항목으로.
+ * 사령관별 교리(CommanderProgress.doctrine)와 부대 색(settings.unitColor)도 v2 의 일부.
+ */
+export interface SaveDataV2 extends Omit<SaveDataV1, 'saveVersion' | 'records' | 'achievements'> {
+  saveVersion: 2;
+  records: SaveRecords;
+  achievements: Record<Id, string>;
+}
+
 /** 최신 세이브 타입 별칭. 버전이 오르면 이 줄만 바꾼다 */
-export type SaveData = SaveDataV1;
+export type SaveData = SaveDataV2;
 
 /* ──────────────────────── 전투 실행 상태 (엔진 전용) ──────────────────────── */
 
