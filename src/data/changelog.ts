@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '2.0.3',
+    date: '2026-12-08',
+    kind: 'patch',
+    title: '3.0 그래픽 개편 시안 공개',
+    changes: [
+      { category: '신규', text: '3D 전장과 새 화면 디자인 시안을 따로 열어 볼 수 있습니다. 게임 주소 끝의 index.html 자리에 mockup.html 을 넣으면 됩니다.' },
+      { category: '신규', text: '시안 전장: 높낮이 있는 지형, 해와 그림자, 레일건 전차·부양 장갑차·보행기갑·동력 갑옷 보병, 군체 생물과 둥지, 에너지 방어막 기지, 연기·불·파편 효과' },
+      { category: '신규', text: '시안 화면: 전투 HUD, 사령부(첫 화면), 브리핑 세 장. 화면 가운데 아래의 "시안" 단추로 바꿔 봅니다.' },
+      { category: '기술', text: 'Poly Haven 의 무료(CC0) 지형 재질·하늘 빛·바위 모델을 들였습니다. 출처는 CREDITS 에 적었습니다. 지금의 게임 화면은 바뀌지 않았습니다.' },
+    ],
+  },
+  {
     version: '2.0.2',
     date: '2026-12-08',
     kind: 'patch',

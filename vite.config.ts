@@ -17,6 +17,8 @@ export default defineConfig({
     },
   ],
   base: './',
+  // 3.0 시안 페이지(mockup.html)를 게임과 함께 배포한다
+  build: { rollupOptions: { input: { main: 'index.html', mockup: 'mockup.html' } } },
   define: {
     // 게임 버전(N.N.N). src/data/changelog.ts 최상단 항목과 반드시 일치해야 한다(registry 검증).
     __APP_VERSION__: JSON.stringify(pkg.version),

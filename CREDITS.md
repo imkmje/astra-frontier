@@ -9,6 +9,8 @@
 | PixiJS 8 | 전장 빛 층(0.13.0~) | MIT | https://pixijs.com · npm `pixi.js` |
 | Vite | 빌드 | MIT | https://vite.dev |
 | Vitest | 자동 점검 | MIT | https://vitest.dev |
+| three.js | 3.0 시안 3D 전장 | MIT | https://threejs.org · npm `three` |
+| Pretendard | 3.0 시안 글꼴 | SIL Open Font License 1.1 | https://github.com/orioncactus/pretendard · npm `pretendard` |
 
 ## 그림·소리
 - 0.13.0 기준 외부 그림·소리 파일은 **없다**. 유닛·지형·빛 번짐·그을음은 모두 게임 코드가 직접 그린다.
@@ -17,4 +19,9 @@
 
 | 파일 | 만든 이 | 사용 허가 | 주소 |
 |---|---|---|---|
-| (아직 없음) | | | |
+| tex/dry_ground_rocks, aerial_rocks_02, gravelly_sand, burned_ground_01 (지형 재질) | Poly Haven | CC0 | https://polyhaven.com/textures |
+| hdri/dry_cracked_lake_1k.hdr (하늘 빛) | Poly Haven | CC0 | https://polyhaven.com/a/dry_cracked_lake |
+| models/namaqualand_boulder_02, rock_09, concrete_road_barrier, old_military_crate, dead_tree_trunk | Poly Haven | CC0 | https://polyhaven.com/models |
+
+- 3.0 시안부터 `public/assets3d/` 에 위 파일을 둔다. 재질 사진은 용량을 줄이려고 1024·512 크기로 다시 저장했다.
+- 유닛·건물·생물·효과는 여전히 코드로 만든다.
