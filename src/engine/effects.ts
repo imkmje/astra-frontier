@@ -34,6 +34,27 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
   const e = fx.effect;
   const color = colorOf(ctx, fx.side);
   switch (e.kind) {
+    case 'siegeVolley': {
+      // 공성 중인 아군이 각자 한 발씩: 사거리(×rangeMul) 안에 지점이 있어야 쏠 수 있다
+      for (const u of s.units) {
+        if (u.side !== fx.side || u.hp <= 0 || u.siegeState !== 'sieged') continue;
+        const reach = u.stats.attackRange * e.rangeMul;
+        if (dist2(u.pos, fx.pos) > reach * reach) continue;
+        const def = unitById.get(u.defId);
+        if (!def) continue;
+        const dist = Math.sqrt(dist2(u.pos, fx.pos)) || 1;
+        const target = { x: fx.pos.x + randRange(s, -40, 40), y: fx.pos.y + randRange(s, -40, 40) };
+        s.projectiles.push({
+          id: s.nextId++, ownerUid: u.uid, side: fx.side, from: { ...u.pos }, pos: { ...u.pos }, target,
+          targetUid: null, targetPointId: null, damage: u.stats.attackDamage * e.damageMul * fx.scale, siegeMultiplier: u.siegeMul,
+          def: { ...def.projectile, style: 'shell', arc: true, speed: Math.max(300, dist / 1.4), splashRadius: e.splashRadius, volley: undefined },
+          progress: 0, trail: [], impacted: false, fade: 0,
+        });
+        u.recoil = 1; u.muzzleFlash = 0.08;
+      }
+      fx.done = true;
+      return;
+    }
     case 'damageArea': {
       if (fx.elapsed < (e.delay ?? 0)) return;
       damageArea(s, ctx, fx.side, fx.pos, e.radius, e.damage * fx.scale, e.siegeMultiplier ?? 1);
@@ -126,7 +147,8 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
         if (e.radius !== undefined && dist2(u.pos, fx.pos) > e.radius ** 2) continue;
         const def = unitById.get(u.defId);
         if (!def || !e.modifiers.some((m) => matchesFilter(def, m.filter))) continue;
-        u.buffs.push({ modifiers: e.modifiers, until });
+        // 레벨 보상의 효과 배율(effectScale)은 버프 수치에도 곱한다 (예: 공격 속도 -30% → -39%)
+        u.buffs.push({ modifiers: fx.scale === 1 ? e.modifiers : e.modifiers.map((m) => ({ ...m, value: m.value * fx.scale })), until });
         refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
         emit(s, 'ring', u.pos, color, { life: 0.4, size: u.radius * 2 });
       }

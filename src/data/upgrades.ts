@@ -1,7 +1,7 @@
 import type { BattleUpgradeDef, ResearchNodeDef, ProgressionDef } from '../engine/types';
 
 /** 전투 중 구매하는 업그레이드 (미션 종료 시 초기화) */
-export const battleUpgrades: BattleUpgradeDef[] = [
+export const commonBattleUpgrades: BattleUpgradeDef[] = [
   {
     id: 'bu_miningExpansion',
     name: '채굴기 증설',
@@ -45,28 +45,8 @@ export const battleUpgrades: BattleUpgradeDef[] = [
     modifiersPerRank: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: { side: 'player' } }],
     glyph: '✦',
   },
-  {
-    id: 'bu_dropAcceleration',
-    name: '강하 부대 생산 가속',
-    description: '강하 부대의 생산 시간이 랭크마다 15% 단축된다. (발키리-07 전용)',
-    commanderId: 'valkyrie07',
-    maxRank: 2,
-    costPerRank: [{ alloy: 130, ether: 5 }, { alloy: 230, ether: 15 }],
-    researchTime: 8,
-    modifiersPerRank: [{ stat: 'buildTime', op: 'mul', value: -0.15, filter: { side: 'player', tagsAny: ['dropTroop'] } }],
-    glyph: '⇩',
-  },
-  {
-    id: 'bu_siegeWarhead',
-    name: '공성 탄두',
-    description: '공성 유닛의 구조물 대상 피해가 랭크마다 +25% 증가한다. (아이언클레드 전용)',
-    commanderId: 'ironclad',
-    maxRank: 2,
-    costPerRank: [{ alloy: 160, ether: 10 }, { alloy: 280, ether: 25 }],
-    researchTime: 12,
-    modifiersPerRank: [{ stat: 'siegeDamage', op: 'mul', value: 0.25, filter: { side: 'player', tagsAny: ['siege'] } }],
-    glyph: '☄',
-  },
+
+
 ];
 
 /** 계정 공용 궤도 연구 (개척 데이터 소모, 영구) */

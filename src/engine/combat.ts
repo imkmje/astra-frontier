@@ -1,6 +1,7 @@
 /** 교전: 대상 탐색 · 포탑 회전 · 사격 · 투사체 · 피해 계산 */
 import { dropSalvage, salvageValue } from './economy';
 import { unitById } from '../data/registry';
+import { randRange } from './rng';
 import { deathFx, emit, explosionFx, hitFx, sound } from './fx';
 import type { BattleState, Id, MapPointDef, MissionDef, ProjectileDef, ProjectileState, Side, UnitState, Vec2 } from './types';
 
@@ -38,7 +39,8 @@ export function unitColor(ctx: BattleCtx, u: UnitState): string {
 export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: number, attackerUid: number | null = null): void {
   if (attackerUid !== null && attackerUid >= 0) u.lastAttacker = attackerUid;
   if (u.hp <= 0 || raw <= 0) return;
-  let dmg = raw;
+  // 받는 피해 배율 (로건 진형·엄폐 기갑병 오라 등). 방어막·장갑보다 먼저 적용
+  let dmg = raw * (u.stats.damageTaken ?? 1);
   if (u.shield > 0) {
     const absorbed = Math.min(u.shield, dmg);
     u.shield -= absorbed;
@@ -235,6 +237,16 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
   // 빔은 즉발 처리 (레일은 매우 빠른 탄으로 비행)
   if (def.projectile.style === 'beam' || def.projectile.speed <= 0) proj.progress = 1;
   s.projectiles.push(proj);
+  // 다중 포신: 나머지 발은 목표 주변에 흩뿌린다 (범위 피해 무기 전제. 순서대로 조금씩 늦게 출발하는 효과는 생략)
+  const volley = def.projectile.volley ?? 1;
+  for (let i = 1; i < volley; i++) {
+    const ang = randRange(s, 0, Math.PI * 2);
+    const r = randRange(s, 14, 34);
+    s.projectiles.push({
+      ...proj, id: s.nextId++, pos: { ...from }, trail: [], targetUid: null, targetPointId: null,
+      target: { x: aimAt.x + Math.cos(ang) * r, y: aimAt.y + Math.sin(ang) * r },
+    });
+  }
   sound(s, SHOT_SOUND[def.projectile.style], from);
   if (def.tags.includes('heavy') || def.tags.includes('siege')) {
     emit(s, 'smoke', from, '#5a6570', { count: 2, speed: 40, life: 0.6, size: 6, dir: u.turretAngle, spread: 0.8 });

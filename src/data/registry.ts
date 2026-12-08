@@ -7,9 +7,9 @@
  *   엔진은 검증을 통과한 레지스트리만 읽는다.
  */
 import type {
-  CommanderDef, DeputyDef, Id, MissionDef, SkillDef, UnitDef, PassiveDef, Effect, StatModifier,
+  BattleUpgradeDef, CommanderDef, DeputyDef, Id, MissionDef, SkillDef, UnitDef, PassiveDef, Effect, StatModifier,
 } from '../engine/types';
-import { battleUpgrades, researchNodes, progression } from './upgrades';
+import { commonBattleUpgrades, researchNodes, progression } from './upgrades';
 import { changelog } from './changelog';
 import { APP_VERSION, parseSemver, releaseKind } from '../engine/version';
 
@@ -28,7 +28,12 @@ export const commanders: CommanderDef[] = defaults(commanderModules).sort((a, b)
 export const missions: MissionDef[] = defaults(missionModules).sort((a, b) => a.order - b.order);
 export const enemyUnits: UnitDef[] = defaults(enemyModules).flat();
 export const deputyOnly: DeputyDef[] = defaults(deputyModules);
-export { battleUpgrades, researchNodes, progression, changelog };
+/** 전투 업그레이드 = 공용 + 각 사령관 파일에 적힌 전용 (commanderId 자동 기입) */
+export const battleUpgrades: BattleUpgradeDef[] = [
+  ...commonBattleUpgrades,
+  ...commanders.flatMap((c) => (c.battleUpgrades ?? []).map((u) => ({ ...u, commanderId: c.id }))),
+];
+export { researchNodes, progression, changelog };
 
 /* ───────────── 색인 (id → 정의) ───────────── */
 
@@ -75,6 +80,7 @@ export function validateRegistry(): ValidationIssue[] {
     claim(c.deputy.passive.id, `${c.id}.deputy.passive`);
   }
   enemyUnits.forEach((u) => claim(u.id, 'enemies'));
+  battleUpgrades.forEach((u) => claim(u.id, `upgrade:${u.id}`));
   missions.forEach((m) => claim(m.id, `mission:${m.id}`));
 
   // 2) 효과·수정자 안의 참조
@@ -95,6 +101,13 @@ export function validateRegistry(): ValidationIssue[] {
     checkModifiers(c.deputy.passive.modifiers, `${w}.deputy.passive`);
     [...c.skills, c.deputy.skill].forEach((s) => checkEffects(s.effects, `${w}.skill:${s.id}`));
     if (c.skills.length === 0) err(w, '메인 스킬이 없음');
+    c.passive.auras?.forEach((a) => checkModifiers(a.modifiers, `${w}.passive.aura:${a.id}`));
+    c.units.forEach((u) => { if (u.aura) checkModifiers(u.aura.modifiers, `${w}.unit:${u.id}.aura`); });
+    // 고유 장치가 쓸 병종이 실제로 있는지
+    const mech = c.mechanic;
+    if (mech?.type === 'titanCannon' && !c.units.some((u) => u.id === mech.unitId)) err(w, `고유 장치의 병기 '${mech.unitId}' 가 자기 병종에 없음`);
+    if (mech?.type === 'siegeMode' && !c.units.some((u) => u.siege)) err(w, '공성 모드 장치인데 siege 를 가진 병종이 없음');
+    if (mech?.type === 'dropBeacon' && !c.units.some((u) => u.deployMode === 'dropPod')) warn(w, '강하 신호기 장치인데 dropPod 병종이 없음');
     if (c.units.length === 0) err(w, '병종이 없음');
     c.startingSquad.forEach((g) => { if (!c.units.some((u) => u.id === g.unitId)) err(w, `시작 병력 '${g.unitId}' 는 자기 병종이 아님`); });
 

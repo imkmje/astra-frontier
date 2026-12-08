@@ -15,10 +15,11 @@ import { spawnUnit } from './spawn';
 import { updateAutoplay } from './autoplay';
 import { enemyDifficultyMods, roleOf } from './difficulty';
 import { updateBonus } from './objectives';
+import { updateFormation } from './auras';
+import { deferIfSieged, tryDropProduced, updateMechanics } from './mechanics';
 import { nodeEtherPerSecond, updateCapture, updateObjectives, updateUpgrades } from './objectives';
 import { refreshUnitStats, resolveForUnit, resolveGlobal } from './stats';
-import type { Difficulty,
-  BattleState, Controller, Id, Loadout, MapPointDef, MissionDef, PointState, Side, StatModifier,
+import type { Difficulty, UnitOrder,  BattleState, Controller, Id, Loadout, MapPointDef, MissionDef, PointState, Side, StatModifier,
   UnitState, Vec2, WaveDef, WaveForecast,
 } from './types';
 
@@ -100,6 +101,8 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     rally: null,
     difficulty: setup.difficulty ?? 'normal',
     bonus: Object.fromEntries((mission.bonusObjectives ?? []).map((b) => [b.id, 'active' as const])),
+    mechanic: { beacon: null, charge: 0 },
+    drops: [],
     battleUpgrades: {},
     modifiers: { player: playerMods, allyAI: [], enemyAI: enemyDifficultyMods(setup.difficulty ?? 'normal') },
     rngState: setup.seed ?? 20261208,
@@ -155,9 +158,11 @@ export function commandMove(s: BattleState, uids: Iterable<number>, pos: Vec2, a
   const units = s.units.filter((u) => set.has(u.uid) && u.controller === 'player');
   if (!units.length) return;
   for (const [u, slot] of roleFormation(units, pos)) {
-    u.order = attackMove ? { type: 'attackMove', pos: slot } : { type: 'move', pos: slot };
+    const order: UnitOrder = attackMove ? { type: 'attackMove', pos: slot } : { type: 'move', pos: slot };
     u.targetUid = null;
     u.targetPointId = null;
+    if (deferIfSieged(s, u, order)) continue; // 공성 중이면 해제 후 이동
+    u.order = order;
   }
 }
 
@@ -212,9 +217,11 @@ export function commandRetreat(s: BattleState, ctx: BattleCtx, uids: Iterable<nu
   const units = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && (set.size === 0 || set.has(u.uid)));
   if (!units.length) return 0;
   for (const [u, slot] of roleFormation(units, rallyPoint(s, ctx))) {
-    u.order = { type: 'move', pos: slot };
+    const order: UnitOrder = { type: 'move', pos: slot };
     u.targetUid = null;
     u.targetPointId = null;
+    if (deferIfSieged(s, u, order)) continue;
+    u.order = order;
   }
   return units.length;
 }
@@ -223,6 +230,8 @@ export function commandAttack(s: BattleState, uids: Iterable<number>, targetUid:
   const set = new Set(uids);
   for (const u of s.units) {
     if (!set.has(u.uid) || u.controller !== 'player') continue;
+    // 공성 중이면 자리를 지킨 채 그 적을 우선 노린다 (사거리 밖이면 못 쏨)
+    if (u.siegeState !== 'mobile') { u.targetUid = targetUid; continue; }
     u.order = { type: 'attack', targetUid };
     u.targetUid = targetUid;
     u.targetPointId = null;
@@ -436,12 +445,20 @@ export function unitCostOf(s: BattleState, unitId: Id): { alloy: number; ether: 
   return { alloy: Math.round(def.cost.alloy * mul), ether: Math.round(def.cost.ether * mul) };
 }
 
-export type ProduceResult = { ok: true } | { ok: false; reason: 'locked' | 'queue' | 'alloy' | 'ether' };
+export type ProduceResult = { ok: true } | { ok: false; reason: 'locked' | 'queue' | 'alloy' | 'ether' | 'limit' };
+
+/** 전장 + 생산 대기열에 있는 이 병종의 수 (maxActive 판정용) */
+export function activeCount(s: BattleState, unitId: Id): number {
+  return s.units.filter((u) => u.defId === unitId && u.controller === 'player' && u.hp > 0).length
+    + s.productionQueue.filter((q) => q.unitId === unitId).length
+    + s.drops.filter((d) => d.unitId === unitId).length;
+}
 
 export function commandProduce(s: BattleState, unitId: Id): ProduceResult {
   const def = unitById.get(unitId);
   if (!def || !s.buildable.includes(unitId)) return { ok: false, reason: 'locked' };
   if (s.productionQueue.length >= MAX_QUEUE) return { ok: false, reason: 'queue' };
+  if (def.maxActive !== undefined && activeCount(s, unitId) >= def.maxActive) return { ok: false, reason: 'limit' };
   const cost = unitCostOf(s, unitId);
   if (s.resources.alloy < cost.alloy) return { ok: false, reason: 'alloy' };
   if (s.resources.ether < cost.ether) return { ok: false, reason: 'ether' };
@@ -468,6 +485,8 @@ function updateProduction(s: BattleState, ctx: BattleCtx): void {
   head.timeLeft -= STEP;
   if (head.timeLeft > 0) return;
   s.productionQueue.shift();
+  // 발키리 강하 신호기가 있으면 기지 대신 신호기 위로 낙하
+  if (tryDropProduced(s, head.unitId)) { sound(s, 'ready'); return; }
   const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
   if (!base) return;
   const { width, height } = ctx.mission.map;
@@ -561,7 +580,7 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
       if (!engage()) {
         u.vel.x = 0; u.vel.y = 0;
         // 사거리 밖에서 맞고 있으면 (포격 등) 가만히 당하지 않고 쏜 적에게 달려간다
-        const atk = u.lastAttacker !== null ? units.get(u.lastAttacker) : undefined;
+        const atk = u.lastAttacker !== null && u.siegeState === 'mobile' ? units.get(u.lastAttacker) : undefined;
         if (atk && atk.hp > 0) u.order = { type: 'attack', targetUid: atk.uid };
       }
       u.lastAttacker = null;
@@ -756,6 +775,8 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   for (const u of s.units) if (u.hp > 0) updateUnitAI(s, ctx, u, units, dt);
   separate(s);
   resolveTerrain(s, ctx);
+  updateFormation(s, ctx, dt);
+  updateMechanics(s, ctx, dt);
   updateWeapons(s, ctx, units, dt);
   updatePointTurrets(s, ctx, dt);
   updateProjectiles(s, ctx, units, dt, makeBarrierAbsorber(s));

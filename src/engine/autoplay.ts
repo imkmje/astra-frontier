@@ -53,7 +53,7 @@ function autoProduce(s: BattleState): void {
 
 /* ───────────── 자동 스킬 ───────────── */
 
-const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits']);
+const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley']);
 
 function autoCast(s: BattleState, ctx: BattleCtx): void {
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
@@ -87,7 +87,11 @@ function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], anchors: 
 
   if ([...kinds].some((k) => OFFENSIVE.has(k))) {
     const radius = t.type === 'point' ? t.previewRadius : t.width * 1.2;
-    const near = foes.filter((f) => anchors.some((a) => d2(a, f.pos) <= NEAR_FRIENDLY * NEAR_FRIENDLY));
+    // 일제 포격은 공성 중인 아군의 사거리 안 적만 대상
+    const volley = sk.effects.find((e) => e.kind === 'siegeVolley');
+    const near = volley && volley.kind === 'siegeVolley'
+      ? foes.filter((f) => mine.some((m) => m.siegeState === 'sieged' && d2(m.pos, f.pos) <= (m.stats.attackRange * volley.rangeMul) ** 2))
+      : foes.filter((f) => anchors.some((a) => d2(a, f.pos) <= NEAR_FRIENDLY * NEAR_FRIENDLY));
     const c = densest(near, radius);
     const need = kinds.has('spawnUnits') ? 3 : 4;
     if (!c || c.score < need) return null;

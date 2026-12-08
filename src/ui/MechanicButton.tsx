@@ -1,0 +1,83 @@
+/**
+ * 하단 독의 사령관 고유 장치 버튼. 사령관마다 생김새와 동작이 다르다.
+ *  발키리-07   : 강하 지점 — 누르고 지도를 찍으면 신호기 설치
+ *  아이언클레드: 공성 전개/해제 — 선택한 공성 병종을 고정 포대로
+ *  로건        : 성채 주포 — 충전 막대, 다 차면 조준 사격
+ */
+import type { CSSProperties } from 'react';
+import { unitById } from '../data/registry';
+import { mechanicOf, siegeSummary } from '../engine/mechanics';
+import type { BattleState } from '../engine/types';
+
+interface Props {
+  state: BattleState;
+  selected: ReadonlySet<number>;
+  aiming: boolean;
+  onAim: () => void;
+  onToggleSiege: () => void;
+  onToast: (msg: string) => void;
+}
+
+export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSiege, onToast }: Props) {
+  const m = mechanicOf(s);
+  if (!m) return null;
+
+  let title = m.name;
+  let sub = '';
+  let ready = true;
+  let fill: number | null = null;
+  let onClick = onAim;
+
+  if (m.type === 'dropBeacon') {
+    title = '강하 지점';
+    sub = s.mechanic.beacon ? '신호기 설치됨' : '기지 (기본)';
+  } else if (m.type === 'siegeMode') {
+    const sum = siegeSummary(s, selected);
+    const allSieged = sum.capable > 0 && sum.sieged === sum.capable;
+    title = allSieged ? '공성 해제' : '공성 전개';
+    sub = sum.capable ? `선택 ${sum.capable}기` : '공성 병종 선택';
+    ready = sum.capable > 0;
+    onClick = () => {
+      if (!ready) {
+        const names = s.buildable.map((id) => unitById.get(id)).filter((d) => d?.siege).map((d) => d!.name);
+        onToast(names.length ? `${names.join('·')}를 먼저 선택하세요` : '아직 공성 병종이 없습니다');
+        return;
+      }
+      onToggleSiege();
+    };
+  } else if (m.type === 'titanCannon') {
+    const titan = s.units.some((u) => u.defId === m.unitId && u.controller === 'player' && u.hp > 0);
+    const name = unitById.get(m.unitId)?.name ?? '거대 병기';
+    title = '성채 주포';
+    fill = s.mechanic.charge;
+    ready = titan && s.mechanic.charge >= 1;
+    sub = !titan ? `${name} 없음` : ready ? '발사 준비 완료' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
+    onClick = () => {
+      if (!titan) { onToast(`${name}을(를) 생산해야 주포를 쓸 수 있습니다`); return; }
+      if (!ready) { onToast('주포가 아직 충전 중입니다'); return; }
+      onAim();
+    };
+  }
+
+  return (
+    <button className="cbtn cut" aria-pressed={aiming} onClick={onClick} aria-label={`${m.name}: ${title}`}
+      style={{
+        ...S.btn,
+        boxShadow: aiming ? 'inset 0 0 0 2px #fff' : ready && fill !== null ? 'inset 0 0 0 2px var(--accent)' : 'inset 0 0 0 1px var(--accent)',
+        opacity: ready ? 1 : 0.7,
+      }}>
+      <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{title}</span>
+      <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
+      {fill !== null && <span style={{ ...S.bar, width: `${fill * 100}%` }} />}
+    </button>
+  );
+}
+
+const S = {
+  btn: {
+    flex: 'none', pointerEvents: 'auto', position: 'relative', overflow: 'hidden', display: 'grid', alignContent: 'center', justifyItems: 'center',
+    gap: 2, minHeight: 60, minWidth: 'clamp(96px, 10vw, 124px)', padding: '0 10px',
+    background: 'color-mix(in srgb, var(--accent) 14%, rgba(13,20,28,0.92))',
+  },
+  bar: { position: 'absolute', left: 0, bottom: 0, height: 5, background: 'var(--accent)' },
+} satisfies Record<string, CSSProperties>;

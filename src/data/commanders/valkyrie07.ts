@@ -9,6 +9,15 @@ const commander: CommanderDef = {
   themeColor: '#4fd1e8',
   order: 1,
   startingSquad: [{ unitId: 'v07_shockRifleman', count: 6 }],
+  mechanic: {
+    type: 'dropBeacon',
+    name: '강하 신호기',
+    description: '지도에 강하 지점을 찍어 둔다 (아군 근처 650 안). 그 뒤 생산되는 드랍포드 병종은 기지 대신 신호기에 떨어지고, 착지할 때 주변 적에게 충격 피해 30을 준다. 조준 중 [기지로 되돌리기]로 해제.',
+    maxDistance: 650,
+    dropDelay: 1.6,
+    impactDamage: 30,
+    impactRadius: 50,
+  },
   passive: {
     id: 'v07_orbitalAssault',
     name: '강하 돌입',
@@ -151,6 +160,18 @@ const commander: CommanderDef = {
       glyph: '▣',
     },
   },
+  battleUpgrades: [
+    {
+      id: 'bu_dropAcceleration',
+      name: '강하 가속',
+      description: '강하 병종의 생산 시간이 랭크마다 15% 줄어든다. (발키리-07 전용)',
+      maxRank: 2,
+      costPerRank: [{ alloy: 130, ether: 5 }, { alloy: 230, ether: 15 }],
+      researchTime: 8,
+      modifiersPerRank: [{ stat: 'buildTime', op: 'mul', value: -0.15, filter: { side: 'player', tagsAny: ['dropTroop'] } }],
+      glyph: '⇩',
+    },
+  ],
   levels: [
     {
       level: 1,

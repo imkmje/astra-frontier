@@ -5,7 +5,7 @@
 import type { CSSProperties } from 'react';
 import { HoldButton } from './HoldButton';
 import { unitById } from '../data/registry';
-import { MAX_QUEUE, unitCostOf } from '../engine/simulation';
+import { MAX_QUEUE, activeCount, unitCostOf } from '../engine/simulation';
 import type { BattleState, HullShape } from '../engine/types';
 
 interface Props {
@@ -43,7 +43,8 @@ export function CommandDock({ state: s, onProduce, onCancel, onInfo }: Props) {
         const lackEther = s.resources.ether < cost.ether;
         const queued = s.productionQueue.filter((q) => q.unitId === id).length;
         const full = s.productionQueue.length >= MAX_QUEUE;
-        const ok = !lackAlloy && !lackEther && !full;
+        const limited = def.maxActive !== undefined && activeCount(s, id) >= def.maxActive;
+        const ok = !lackAlloy && !lackEther && !full && !limited;
         const picked = s.auto.produceSet.includes(id);
         return (
           <HoldButton key={id} className="cbtn cut"
@@ -60,6 +61,11 @@ export function CommandDock({ state: s, onProduce, onCancel, onInfo }: Props) {
             </span>
             {queued > 0 && <span className="tnum" style={S.badge}>{queued}</span>}
             {picked && <span style={S.autoTag}>자동</span>}
+            {def.maxActive !== undefined && (
+              <span className="tnum" style={{ ...S.autoTag, top: 'auto', bottom: 3, color: limited ? 'var(--threat)' : 'var(--ink-dim)' }}>
+                {activeCount(s, id)}/{def.maxActive}
+              </span>
+            )}
           </HoldButton>
         );
       })}

@@ -119,6 +119,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
               })}
             </div>
             {main && <p style={{ ...S.p, fontSize: 14, color: 'var(--ink-dim)' }}>패시브 {main.passive.name} — {main.passive.description}</p>}
+            {main?.mechanic && <p style={{ ...S.p, fontSize: 14, color: 'var(--ink-dim)' }}>고유 장치 <b style={{ color: main.themeColor }}>{main.mechanic.name}</b> — {main.mechanic.description}</p>}
 
             <h3 style={S.h3}>지원 부관</h3>
             <div style={S.chips}>

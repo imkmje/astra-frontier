@@ -17,6 +17,8 @@ import { resolveGlobal } from '../engine/stats';
 import { Num } from './Num';
 import { sfx } from '../audio/sfx';
 import { loadAutoPrefs, saveAutoPrefs, toggleIn } from './autoPrefs';
+import { MechanicButton } from './MechanicButton';
+import { MECHANIC_SLOT, clearBeacon, mechanicOf, toggleSiege } from '../engine/mechanics';
 import { type BattleSummary, ConfirmExit, ResultScreen } from './ResultModal';
 import { fmtTime, TopBar } from './TopBar';
 import { Minimap } from './Minimap';
@@ -92,7 +94,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   }, [loop.state.outcome]);
   // 시험용: 주소에 ?debug 가 있을 때만 전투 상태를 밖에서 볼 수 있게 한다
   useEffect(() => {
-    if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __loop: loop, __sfx: sfx, __produce: (id: string) => commandProduce(loop.state, id) });
+    if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __loop: loop, __sfx: sfx, __produce: (id: string) => commandProduce(loop.state, id), __cast: (slot: number, x: number, y: number) => castSkill(loop.state, loop.ctx, slot, { x, y }, 0) });
   }, [loop]);
   // 첫 안내: 자동을 하나도 안 켰다면 길게 누르는 법을 알려 준다
   useEffect(() => {
@@ -227,7 +229,9 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     setRallyMode((v) => !v);
   };
 
-  const aimingSkill = aimingSlot !== null ? skillById.get(s.skills[aimingSlot]?.skillId ?? '') : undefined;
+  const aimingSkill = aimingSlot !== null && aimingSlot >= 0 ? skillById.get(s.skills[aimingSlot]?.skillId ?? '') : undefined;
+  const mech = mechanicOf(s);
+  const aimingMechanic = aimingSlot === MECHANIC_SLOT && mech;
   const forecast = forecastWaves(s, loop.ctx, 3);
   const objective = objectiveStatus(s, loop.ctx);
 
@@ -237,8 +241,12 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         loop={loop}
         aimingSlot={aimingSlot}
         onAimDone={(r) => {
+          const wasMechanic = aimingSlot === MECHANIC_SLOT;
           setAimingSlot(null);
-          if (r === 'fail') setToast('그 지점에는 사용할 수 없습니다');
+          if (r !== 'fail') return;
+          setToast(!wasMechanic ? '그 지점에는 사용할 수 없습니다'
+            : mech?.type === 'dropBeacon' ? '신호기는 아군 병력이나 아군 지점 근처에만 놓을 수 있습니다'
+            : '거대 병기의 사거리 안을 골라야 합니다');
         }}
         onSelectionChange={rerender}
         picking={rallyMode}
@@ -274,7 +282,20 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         <ObjectiveTracker loop={loop} />
       </div>
 
-      {(aimingSkill || rallyMode) ? (
+      {aimingMechanic ? (
+        <div className="cut" style={S.aimBar}>
+          <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <b style={{ color: 'var(--accent)' }}>{mech.name}</b>
+            <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>
+              {mech.type === 'dropBeacon' ? '강하 부대가 떨어질 곳을 누르세요 (아군 근처만)' : '포탄을 떨어뜨릴 곳을 누르세요 (사거리 안만)'}
+            </span>
+          </span>
+          {mech.type === 'dropBeacon' && s.mechanic.beacon && (
+            <button className="cbtn cut" style={{ minWidth: 120 }} onClick={() => { clearBeacon(s); setAimingSlot(null); setToast('강하 부대가 다시 기지에서 나옵니다'); }}>기지로 되돌리기</button>
+          )}
+          <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => setAimingSlot(null)}>조준 취소</button>
+        </div>
+      ) : (aimingSkill || rallyMode) ? (
         <div className="cut" style={S.aimBar}>
           {aimingSkill ? (
             <>
@@ -310,12 +331,16 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             onGroup={onGroup} onRetreat={onRetreat} onRally={onRally} onUpgrades={() => setShowUpgrades((v) => !v)}
             onInfo={(key) => setInfo({ kind: 'pad', key })} />
         </div>
+        <MechanicButton state={s} selected={sel} aiming={aimingSlot === MECHANIC_SLOT}
+          onAim={() => { setRallyMode(false); setAimingSlot((cur) => (cur === MECHANIC_SLOT ? null : MECHANIC_SLOT)); }}
+          onToggleSiege={() => { toggleSiege(s, sel); rerender(); }}
+          onToast={setToast} />
         <CommandDock
           state={s}
           onInfo={(id) => setInfo({ kind: 'unit', id })}
           onProduce={(id) => {
             const r = commandProduce(s, id);
-            if (!r.ok) setToast({ alloy: '합금이 부족합니다', ether: '에테르가 부족합니다', queue: '생산 대기열이 가득 찼습니다', locked: '아직 해금되지 않은 병종입니다' }[r.reason]);
+            if (!r.ok) setToast({ alloy: '합금이 부족합니다', ether: '에테르가 부족합니다', queue: '생산 대기열이 가득 찼습니다', locked: '아직 해금되지 않은 병종입니다', limit: '이 병기는 전장에 하나만 둘 수 있습니다' }[r.reason]);
             rerender();
           }}
           onCancel={(i) => { cancelProduction(s, i); rerender(); }}

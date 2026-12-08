@@ -13,6 +13,7 @@ import { screenToWorld } from '../engine/camera';
 import { dist2 } from '../engine/combat';
 import type { GameLoop } from '../engine/loop';
 import { castSkill, commandAttack, commandMove } from '../engine/simulation';
+import { MECHANIC_SLOT, mechanicAimRadius, mechanicTargetValid, useMechanicAt } from '../engine/mechanics';
 import type { Vec2 } from '../engine/types';
 
 const TAP_SLOP = 12;          // 이만큼(px) 움직이면 탭이 아니라 끌기
@@ -62,6 +63,15 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
 
     const updateAim = (screen: Vec2, start: Vec2) => {
       const slot = aimRef.current;
+      if (slot === MECHANIC_SLOT) {
+        // 고유 장치 조준: 반경 미리보기 + 놓을 수 있는 곳인지 색으로
+        const w = toWorld(screen);
+        loop.overlay.aim = {
+          pos: w, dir: 0, targeting: { type: 'point', previewRadius: mechanicAimRadius(loop.state) ?? 60 },
+          color: loop.ctx.theme.player, valid: mechanicTargetValid(loop.state, loop.ctx, w),
+        };
+        return;
+      }
       const sk = slot !== null ? skillById.get(loop.state.skills[slot]?.skillId ?? '') : undefined;
       if (!sk) return;
       const w = toWorld(screen);
@@ -172,6 +182,11 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
       if (aimRef.current !== null) {
         const aim = loop.overlay.aim;
         if (!aim || !aim.valid) { cbRef.current.onAimDone('fail'); return; }
+        if (aimRef.current === MECHANIC_SLOT) {
+          const r = useMechanicAt(loop.state, loop.ctx, aim.pos);
+          cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');
+          return;
+        }
         const r = castSkill(loop.state, loop.ctx, aimRef.current, aim.pos, aim.dir);
         cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');
         return;

@@ -34,6 +34,7 @@ export type StatKey =
   | 'maxHp' | 'armor' | 'maxShield' | 'shieldRegen'
   | 'moveSpeed' | 'attackDamage' | 'attackCooldown' | 'attackRange'
   | 'siegeDamage'          // structure 태그 대상 피해 배율
+  | 'damageTaken'          // 받는 피해 배율 (mul -0.15 = 받는 피해 15% 감소). 최소 0.25배
   | 'healPerSecond'
   | 'buildTime' | 'unitCost'
   | 'skillCooldown' | 'skillEtherCost'
@@ -60,6 +61,26 @@ export interface StatModifier {
   filter?: UnitFilter;
   /** 유닛이 전장에 등장한 뒤 N초 동안만 유효(예: 강하 직후 보너스). 생략 시 영구 */
   durationAfterSpawn?: number;
+  /** true 면 유닛이 "진형 유지" 중일 때만 유효: 제자리에 HOLD_SECONDS 이상 멈춰 있을 때 */
+  whenHolding?: boolean;
+}
+
+/**
+ * 오라: 내뿜는 유닛 주변 반경 안의 같은 편 유닛에게 수정자를 건다 (겹쳐 쌓이지 않음, 같은 id 는 하나만).
+ * - 병종(UnitDef.aura): 그 병종이 내뿜는다.
+ * - 패시브(PassiveDef.auras): sourceFilter 에 맞는 자기 편 유닛 모두가 내뿜는다.
+ * modifiers 의 filter 는 "받는 쪽" 조건이다.
+ */
+export interface AuraDef {
+  id: Id;
+  radius: number;
+  modifiers: StatModifier[];
+  /** 내뿜는 쪽 조건 (패시브 오라용). 생략 시 모든 자기 편 유닛 */
+  sourceFilter?: UnitFilter;
+  /** 내뿜는 유닛이 진형 유지 중일 때만 */
+  sourceHolding?: boolean;
+  /** 내뿜는 유닛 자신도 받는지. 기본 false */
+  includeSelf?: boolean;
 }
 
 /* ────────────────────────── 시각 표현 (벡터) ────────────────────────── */
@@ -86,6 +107,8 @@ export interface ProjectileDef {
   trailLength?: number;   // 궤적 잔상 길이
   splashRadius?: number;  // 0 이면 단일 대상
   arc?: boolean;          // 포물선 (포탄/수류탄)
+  /** 한 번 공격에 쏘는 발 수 (다중 포신). 목표 주변에 조금씩 흩어져 떨어진다. 기본 1 */
+  volley?: number;
 }
 
 /* ────────────────────────────── 유닛 ────────────────────────────── */
@@ -104,6 +127,8 @@ export interface UnitStats {
   healPerSecond?: number; // 수리 드론 등
   healRange?: number;
   sightRange?: number;
+  /** 받는 피해 배율. 데이터에 적지 않는다: 'damageTaken' 수정자로만 바뀐다 (기본 1) */
+  damageTaken?: number;
 }
 
 export interface UnitDef {
@@ -128,6 +153,12 @@ export interface UnitDef {
    * 생략 시 사거리로 정한다: 200 이상이면 후열. (roleOf 참고)
    */
   role?: UnitRole;
+  /** 주변 아군에게 거는 오라 (예: 엄폐 기갑병의 피해 경감) */
+  aura?: AuraDef;
+  /** 전장에 동시에 둘 수 있는 최대 수 (생산 대기 포함). 대형 병기용. 생략 시 제한 없음 */
+  maxActive?: number;
+  /** 공성 모드 (아이언클레드 고유 장치): 제자리에 고정하는 대신 수정자를 얻는다. 이동 속도는 0 이 된다 */
+  siege?: { deployTime: number; modifiers: StatModifier[] };
 }
 
 export type UnitRole = 'front' | 'back';
@@ -138,7 +169,7 @@ export type UnitRole = 'front' | 'back';
  * 스킬·이벤트가 일으키는 효과. 엔진의 effectRunner 가 kind 별로 실행.
  * 대상 규칙(기본값): damageArea/bombardment/beam/zone → 시전자의 적 진영만 피해.
  *                    buff/heal → 시전자 아군(filter 로 좁힘). barrier → 적 투사체·이동 차단.
- * skillTweak.effectScale 은 피해량·체력·회복량·소환 수(반올림)에 곱해진다. 반경·시간은 그대로.
+ * skillTweak.effectScale 은 피해량·체력·회복량·소환 수(반올림)·버프 수치에 곱해진다. 반경·시간은 그대로.
  */
 export type Effect =
   | { kind: 'damageArea'; radius: number; damage: number; delay?: number; siegeMultiplier?: number }
@@ -149,7 +180,9 @@ export type Effect =
   | { kind: 'barrier'; radius: number; hp: number; duration: number }
   | { kind: 'buff'; modifiers: StatModifier[]; duration: number; radius?: number /* 생략 시 전역 */ }
   | { kind: 'heal'; amount: number; radius?: number; filter?: UnitFilter }
-  | { kind: 'grantResource'; resource: Partial<ResourceCost> };
+  | { kind: 'grantResource'; resource: Partial<ResourceCost> }
+  /** 공성 모드로 고정된 아군 중 사거리(×rangeMul) 안에 지점이 있는 유닛 모두가 그 지점에 한 발씩 쏜다 */
+  | { kind: 'siegeVolley'; damageMul: number; splashRadius: number; rangeMul: number };
 
 /** 피드백 연출 힌트 — 렌더러가 해석 */
 export interface FxCue {
@@ -188,6 +221,8 @@ export interface PassiveDef {
   name: string;
   description: string;
   modifiers: StatModifier[];
+  /** 조건부 주변 효과 (예: 진형을 지키는 아군 곁의 중장갑 강화) */
+  auras?: AuraDef[];
 }
 
 /* ────────────────────────────── 사령관 ────────────────────────────── */
@@ -229,7 +264,23 @@ export interface CommanderDef {
   /** 부관으로 편성될 때의 프로필 */
   deputy: DeputyProfile;
   levels: CommanderLevelDef[];
+  /** 주력일 때만 쓰는 고유 조작 장치 (하단 독에 전용 버튼이 생긴다) */
+  mechanic?: CommanderMechanic;
+  /** 이 사령관이 주력일 때만 살 수 있는 전투 업그레이드. commanderId 는 레지스트리가 채운다 */
+  battleUpgrades?: Array<Omit<BattleUpgradeDef, 'commanderId'>>;
 }
+
+/**
+ * 사령관 고유 조작 장치. 사령관마다 하나, 주력일 때만 쓴다.
+ * - dropBeacon : 강하 지점을 지도에 찍어 두면 dropPod 병종이 기지 대신 그곳에 떨어진다 (착지 충격 피해)
+ * - siegeMode  : 선택한 유닛 중 siege 정의가 있는 병종을 고정 포대로 전개/해제
+ * - titanCannon: 거대 병기(unitId)가 살아 있는 동안 주포가 충전되고, 다 차면 그 병기 사거리 안 아무 곳이나 포격
+ */
+export type CommanderMechanic = { name: string; description: string } & (
+  | { type: 'dropBeacon'; maxDistance: number; dropDelay: number; impactDamage: number; impactRadius: number }
+  | { type: 'siegeMode' }
+  | { type: 'titanCannon'; unitId: Id; chargeTime: number; range: number; damage: number; radius: number; flightTime: number }
+);
 
 /** 부관 전용 인물을 나중에 추가할 수 있도록 별도 타입도 열어 둔다 */
 export interface DeputyDef extends DeputyProfile {
@@ -537,7 +588,17 @@ export interface UnitState {
   /** 구조물 대상 피해 배율 (siegeDamage 스탯 결과) */
   siegeMul: number;
   /** 일시 버프 (스킬 등) */
-  buffs: Array<{ modifiers: StatModifier[]; until: number }>;
+  /** key 가 있으면 같은 key 버프는 하나만 유지(오라) */
+  buffs: Array<{ modifiers: StatModifier[]; until: number; key?: string }>;
+  /** 제자리에 멈춰 있은 시간(초) */
+  stillFor: number;
+  /** 진형 유지 중 (stillFor ≥ HOLD_SECONDS) */
+  holding: boolean;
+  /** 공성 모드 상태와 전환 남은 시간 */
+  siegeState: 'mobile' | 'deploying' | 'sieged' | 'packing';
+  siegeTimer: number;
+  /** 공성 해제가 끝나면 실행할 명령 (공성 중에 이동 명령을 받은 경우) */
+  pendingOrder: UnitOrder | null;
   /** 다음 대상 탐색 시각 (매 틱 탐색하지 않기 위함) */
   retargetAt: number;
   /** 마지막으로 나를 때린 유닛 (제자리 대기 중 사거리 밖에서 맞으면 반격하러 간다) */
@@ -641,6 +702,10 @@ export interface BattleState {
   earned: { base: number; nodes: number; salvage: number; waves: number };
   /** 떠오르는 숫자 (+12, 공세 격퇴 보급 등) */
   floatTexts: Array<{ pos: Vec2; text: string; age: number; big: boolean }>;
+  /** 고유 조작 장치 상태: 강하 신호기 위치 / 주포 충전량(0~1) */
+  mechanic: { beacon: Vec2 | null; charge: number };
+  /** 낙하 중인 강하 포드 */
+  drops: Array<{ unitId: Id; pos: Vec2; at: number; total: number }>;
   /** 자동 생산·자동 스킬 (autoplay.ts). 목록이 비어 있으면 꺼진 것 */
   auto: {
     /** 자동으로 돌아가며 살 병종 (카드를 길게 눌러 넣고 뺀다) */

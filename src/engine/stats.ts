@@ -22,12 +22,13 @@ interface Acc { add: number; mul: number }
 
 /** 유닛 하나의 최종 스탯. age = 등장 후 경과 시간(초) */
 export function resolveUnitStats(
-  def: UnitDef, mods: readonly StatModifier[], age: number,
+  def: UnitDef, mods: readonly StatModifier[], age: number, holding = false,
 ): { stats: UnitStats; siegeMul: number } {
   const acc = new Map<StatKey, Acc>();
   for (const m of mods) {
     if (GLOBAL_STATS.has(m.stat)) continue;
     if (m.durationAfterSpawn !== undefined && age >= m.durationAfterSpawn) continue;
+    if (m.whenHolding && !holding) continue;
     if (!matchesFilter(def, m.filter)) continue;
     const a = acc.get(m.stat) ?? { add: 0, mul: 1 };
     if (m.op === 'add') a.add += m.value; else a.mul *= 1 + m.value;
@@ -52,6 +53,8 @@ export function resolveUnitStats(
     attackCooldown: Math.max(0.15, apply('attackCooldown', b.attackCooldown)!),
     attackRange: apply('attackRange', b.attackRange)!,
     healPerSecond: apply('healPerSecond', b.healPerSecond),
+    // 피해 감소가 겹쳐도 무적이 되지 않게 하한 0.25배
+    damageTaken: Math.max(0.25, apply('damageTaken', 1)!),
   };
   return { stats, siegeMul: apply('siegeDamage', 1)! };
 }
@@ -75,7 +78,7 @@ export function resolveForUnit(stat: StatKey, base: number, mods: readonly StatM
 /** 상시 수정자 + 버프로 유닛 스탯 재계산. 최대 체력이 바뀌면 체력 비율 유지 */
 export function refreshUnitStats(u: UnitState, def: UnitDef, base: readonly StatModifier[], now: number): void {
   const mods = u.buffs.length ? [...base, ...u.buffs.flatMap((b) => b.modifiers)] : base;
-  const { stats, siegeMul } = resolveUnitStats(def, mods, now - u.spawnedAt);
+  const { stats, siegeMul } = resolveUnitStats(def, mods, now - u.spawnedAt, u.holding);
   if (stats.maxHp !== u.stats.maxHp && u.stats.maxHp > 0) u.hp = (u.hp / u.stats.maxHp) * stats.maxHp;
   u.shield = Math.min(u.shield, stats.maxShield ?? 0);
   u.stats = stats;

@@ -1,0 +1,224 @@
+/**
+ * 사령관 고유 조작 장치 (주력 사령관만).
+ *
+ * 발키리-07 · 강하 신호기 (dropBeacon)
+ *   지도에 신호기를 찍어 두면 dropPod 병종이 기지 대신 그 자리로 낙하한다. 착지할 때 주변 적에게 충격 피해.
+ *   신호기는 아군 유닛·아군 지점 근처(maxDistance)에만 놓을 수 있다. 낙하 순간 근처에 아군이 없으면 기지로 대신 내린다.
+ *
+ * 아이언클레드 · 공성 모드 (siegeMode)
+ *   siege 정의가 있는 병종을 전개하면 움직이지 못하는 대신 사거리·화력이 오른다. 전개·해제에 시간이 걸린다.
+ *   공성 중에 이동 명령을 받으면 먼저 해제한 뒤 이동한다.
+ *
+ * 로건 · 성채 주포 (titanCannon)
+ *   거대 병기가 살아 있는 동안 주포가 충전된다. 다 차면 그 병기 사거리 안 어디든 초대형 포탄을 날린다.
+ */
+import { commanderById, unitById } from '../data/registry';
+import { type BattleCtx, damageArea, dist2 } from './combat';
+import { emit, explosionFx, sound } from './fx';
+import { randRange } from './rng';
+import { spawnUnit } from './spawn';
+import { refreshUnitStats } from './stats';
+import type { BattleState, CommanderMechanic, Id, UnitOrder, UnitState, Vec2 } from './types';
+
+/** 조준 모드에서 "스킬 칸 번호" 대신 쓰는 값: 고유 장치 조준 중 */
+export const MECHANIC_SLOT = -1;
+const SIEGE_KEY = 'siege';
+
+export const mechanicOf = (s: BattleState): CommanderMechanic | undefined =>
+  commanderById.get(s.loadout.mainCommanderId)?.mechanic;
+
+export type MechanicResult = { ok: true } | { ok: false; reason: 'none' | 'range' | 'charge' | 'noTitan' };
+
+/** 조준 미리보기 반경 (조준이 필요 없는 장치면 null) */
+export function mechanicAimRadius(s: BattleState): number | null {
+  const m = mechanicOf(s);
+  if (m?.type === 'dropBeacon') return m.impactRadius;
+  if (m?.type === 'titanCannon') return m.radius;
+  return null;
+}
+
+/** 이 지점에 장치를 쓸 수 있는가 (조준 중 초록/빨강 표시) */
+export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2): boolean {
+  const m = mechanicOf(s);
+  const { width, height } = ctx.mission.map;
+  if (pos.x < 0 || pos.y < 0 || pos.x > width || pos.y > height) return false;
+  if (m?.type === 'dropBeacon') return nearFriendly(s, ctx, pos, m.maxDistance);
+  if (m?.type === 'titanCannon') return s.mechanic.charge >= 1 && titanInRange(s, m.unitId, m.range, pos) !== null;
+  return false;
+}
+
+/** 조준을 끝냈을 때: 신호기 설치 / 주포 발사 */
+export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2): MechanicResult {
+  const m = mechanicOf(s);
+  if (!m) return { ok: false, reason: 'none' };
+  if (m.type === 'dropBeacon') {
+    if (!mechanicTargetValid(s, ctx, pos)) return { ok: false, reason: 'range' };
+    s.mechanic.beacon = { x: pos.x, y: pos.y };
+    emit(s, 'ring', pos, ctx.theme.player, { life: 0.7, size: 70 });
+    sound(s, 'ready');
+    return { ok: true };
+  }
+  if (m.type === 'titanCannon') {
+    if (s.mechanic.charge < 1) return { ok: false, reason: 'charge' };
+    const titan = titanInRange(s, m.unitId, m.range, pos);
+    if (!titan) return { ok: false, reason: livingTitans(s, m.unitId).length ? 'range' : 'noTitan' };
+    const dist = Math.sqrt(dist2(titan.pos, pos)) || 1;
+    s.projectiles.push({
+      id: s.nextId++, ownerUid: titan.uid, side: 'player',
+      from: { ...titan.pos }, pos: { ...titan.pos }, target: { ...pos }, targetUid: null, targetPointId: null,
+      damage: m.damage, siegeMultiplier: 1.5,
+      def: { style: 'shell', speed: dist / m.flightTime, color: '#fff2c0', trailLength: 40, splashRadius: m.radius, arc: true },
+      progress: 0, trail: [], impacted: false, fade: 0,
+    });
+    s.mechanic.charge = 0;
+    titan.recoil = 1;
+    titan.muzzleFlash = 0.12;
+    emit(s, 'flash', titan.pos, '#ffffff', { life: 0.2, size: 80 });
+    emit(s, 'smoke', titan.pos, '#6a7580', { count: 6, speed: 70, life: 1.2, size: 14, drag: 1 });
+    s.shake = Math.min(1, s.shake + 0.35);
+    sound(s, 'shotHeavy');
+    return { ok: true };
+  }
+  return { ok: false, reason: 'none' };
+}
+
+export function clearBeacon(s: BattleState): void { s.mechanic.beacon = null; }
+
+/* ───────────── 강하 ───────────── */
+
+/** 생산 완료 시 호출. 강하로 처리했으면 true (기지 앞 배치 생략) */
+export function tryDropProduced(s: BattleState, unitId: Id): boolean {
+  const m = mechanicOf(s);
+  const def = unitById.get(unitId);
+  if (m?.type !== 'dropBeacon' || def?.deployMode !== 'dropPod' || !s.mechanic.beacon) return false;
+  const b = s.mechanic.beacon;
+  const pos = { x: b.x + randRange(s, -40, 40), y: b.y + randRange(s, -40, 40) };
+  s.drops.push({ unitId, pos, at: s.time + m.dropDelay, total: m.dropDelay });
+  return true;
+}
+
+function landDrops(s: BattleState, ctx: BattleCtx): void {
+  const m = mechanicOf(s);
+  if (m?.type !== 'dropBeacon' || !s.drops.length) return;
+  const keep: typeof s.drops = [];
+  for (const d of s.drops) {
+    if (d.at > s.time) { keep.push(d); continue; }
+    // 착지 순간 근처에 아군이 없으면(전선이 무너짐) 기지 앞으로
+    let pos = d.pos;
+    if (!nearFriendly(s, ctx, pos, m.maxDistance)) {
+      const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
+      if (base) pos = { x: base.pos.x + randRange(s, -40, 40), y: base.pos.y + base.radius + 30 };
+    }
+    const u = spawnUnit(s, d.unitId, 'player', 'player', pos);
+    if (!u) continue;
+    damageArea(s, ctx, 'player', pos, m.impactRadius, m.impactDamage, 1, u.uid);
+    explosionFx(s, pos, m.impactRadius, ctx.theme.player);
+  }
+  s.drops = keep;
+}
+
+/* ───────────── 공성 모드 ───────────── */
+
+/** 선택한 유닛 중 공성 가능한 수 / 이미 공성 중인 수 (버튼 표시용) */
+export function siegeSummary(s: BattleState, uids: Iterable<number>): { capable: number; sieged: number } {
+  const set = new Set(uids);
+  let capable = 0, sieged = 0;
+  for (const u of s.units) {
+    if (!set.has(u.uid) || u.controller !== 'player' || !unitById.get(u.defId)?.siege) continue;
+    capable++;
+    if (u.siegeState === 'sieged' || u.siegeState === 'deploying') sieged++;
+  }
+  return { capable, sieged };
+}
+
+/** 선택한 공성 가능 유닛을 전개 또는 해제. 하나라도 이동 상태면 모두 전개, 전부 공성 중이면 모두 해제 */
+export function toggleSiege(s: BattleState, uids: Iterable<number>): number {
+  const set = new Set(uids);
+  const units = s.units.filter((u) => set.has(u.uid) && u.controller === 'player' && unitById.get(u.defId)?.siege);
+  if (!units.length) return 0;
+  const deploy = units.some((u) => u.siegeState === 'mobile' || u.siegeState === 'packing');
+  for (const u of units) {
+    const t = unitById.get(u.defId)!.siege!.deployTime;
+    if (deploy && (u.siegeState === 'mobile' || u.siegeState === 'packing')) {
+      u.siegeState = 'deploying'; u.siegeTimer = t; u.order = { type: 'idle' }; u.pendingOrder = null;
+    } else if (!deploy && (u.siegeState === 'sieged' || u.siegeState === 'deploying')) {
+      startPacking(s, u, t, null);
+    }
+  }
+  return units.length;
+}
+
+/** 공성 중인 유닛이 이동·공격 명령을 받으면: 해제 후 실행. 처리했으면 true */
+export function deferIfSieged(s: BattleState, u: UnitState, order: UnitOrder): boolean {
+  if (u.siegeState === 'mobile') return false;
+  const t = unitById.get(u.defId)?.siege?.deployTime ?? 1;
+  if (u.siegeState === 'packing') u.pendingOrder = order;
+  else startPacking(s, u, t, order);
+  return true;
+}
+
+function startPacking(s: BattleState, u: UnitState, t: number, after: UnitOrder | null): void {
+  const wasSieged = u.siegeState === 'sieged';
+  u.siegeState = 'packing';
+  u.siegeTimer = wasSieged ? t : Math.min(t, t - u.siegeTimer); // 전개 도중 취소면 진행한 만큼만 되돌림
+  u.pendingOrder = after;
+  // 해제를 시작하는 순간 공성 보너스는 사라진다
+  u.buffs = u.buffs.filter((b) => b.key !== SIEGE_KEY);
+  const def = unitById.get(u.defId);
+  if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+}
+
+function updateSiege(s: BattleState, ctx: BattleCtx, dt: number): void {
+  for (const u of s.units) {
+    if (u.siegeState === 'mobile' || u.siegeState === 'sieged') continue;
+    u.vel.x = 0; u.vel.y = 0;
+    u.cooldown = Math.max(u.cooldown, 0.1); // 전환 중에는 쏘지 못함
+    u.siegeTimer -= dt;
+    if (u.siegeTimer > 0) continue;
+    const def = unitById.get(u.defId);
+    if (!def?.siege) { u.siegeState = 'mobile'; continue; }
+    if (u.siegeState === 'deploying') {
+      u.siegeState = 'sieged';
+      u.buffs.push({ key: SIEGE_KEY, until: Infinity, modifiers: [...def.siege.modifiers, { stat: 'moveSpeed', op: 'mul', value: -1 }] });
+      emit(s, 'ring', u.pos, ctx.theme.player, { life: 0.5, size: u.radius * 2.6 });
+      sound(s, 'baseHit', u.pos);
+    } else {
+      u.siegeState = 'mobile';
+      if (u.pendingOrder) { u.order = u.pendingOrder; u.pendingOrder = null; }
+    }
+    refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+  }
+}
+
+/* ───────────── 매 틱 ───────────── */
+
+export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): void {
+  const m = mechanicOf(s);
+  updateSiege(s, ctx, dt); // 공성 상태는 장치가 없어도(부관 등) 안전하게 진행
+  if (!m) return;
+  if (m.type === 'dropBeacon') landDrops(s, ctx);
+  if (m.type === 'titanCannon' && livingTitans(s, m.unitId).length) {
+    s.mechanic.charge = Math.min(1, s.mechanic.charge + dt / m.chargeTime);
+  }
+}
+
+/* ───────────── 도우미 ───────────── */
+
+function nearFriendly(s: BattleState, ctx: BattleCtx, pos: Vec2, maxDist: number): boolean {
+  const r2 = maxDist * maxDist;
+  if (s.units.some((u) => u.controller === 'player' && u.hp > 0 && dist2(u.pos, pos) <= r2)) return true;
+  return ctx.mission.map.points.some((p) => s.points[p.id]?.owner === 'player' && dist2(p.pos, pos) <= r2);
+}
+
+const livingTitans = (s: BattleState, unitId: Id) =>
+  s.units.filter((u) => u.defId === unitId && u.controller === 'player' && u.hp > 0);
+
+function titanInRange(s: BattleState, unitId: Id, range: number, pos: Vec2): UnitState | null {
+  let best: UnitState | null = null;
+  let bestD = range * range;
+  for (const t of livingTitans(s, unitId)) {
+    const d = dist2(t.pos, pos);
+    if (d <= bestD) { bestD = d; best = t; }
+  }
+  return best;
+}

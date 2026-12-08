@@ -882,6 +882,87 @@ function drawAirEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): voi
 
 /* ───────────────────────── 오버레이 ───────────────────────── */
 
+/* ───────────── 사령관 고유 장치 표시 ───────────── */
+
+/** 발키리 강하 신호기 + 떨어지는 포드 */
+function drawBeaconAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, t: number): void {
+  const b = s.mechanic.beacon;
+  const col = F.player;
+  if (b) {
+    const pulse = 0.5 + 0.5 * Math.sin(t * 4);
+    ctx.strokeStyle = col; ctx.lineWidth = px(1.6);
+    ctx.globalAlpha = 0.55; dashedCircle(ctx, b.x, b.y, 46, 8, t * 20);
+    ctx.globalAlpha = 0.9;
+    // 아래를 가리키는 겹화살표 = "여기로 떨어진다"
+    for (const dy of [-22 - pulse * 6, -10 - pulse * 6]) {
+      ctx.beginPath(); ctx.moveTo(b.x - 9, b.y + dy); ctx.lineTo(b.x, b.y + dy + 9); ctx.lineTo(b.x + 9, b.y + dy); ctx.stroke();
+    }
+    ctx.globalCompositeOperation = 'lighter';
+    drawGlow(ctx, b.x, b.y, 22, col, 0.35 + 0.25 * pulse);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+  }
+  for (const d of s.drops) {
+    const p = Math.max(0, Math.min(1, 1 - (d.at - s.time) / d.total)); // 0 = 막 출발, 1 = 착지
+    const h = (1 - p) * 320;
+    // 그림자: 가까워질수록 진하고 작아진다
+    ctx.globalAlpha = 0.15 + 0.35 * p; ctx.fillStyle = '#000';
+    ctx.beginPath(); ctx.ellipse(d.pos.x, d.pos.y, 10 + (1 - p) * 18, 5 + (1 - p) * 9, 0, 0, TAU); ctx.fill();
+    // 불꽃 꼬리 + 포드
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter';
+    ctx.strokeStyle = col; ctx.lineWidth = px(3); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(d.pos.x, d.pos.y - h - 60); ctx.lineTo(d.pos.x, d.pos.y - h); ctx.stroke();
+    drawGlow(ctx, d.pos.x, d.pos.y - h, 14, col, 0.8);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#d8e2ec';
+    ctx.beginPath(); ctx.moveTo(d.pos.x, d.pos.y - h + 9); ctx.lineTo(d.pos.x + 6, d.pos.y - h - 6); ctx.lineTo(d.pos.x - 6, d.pos.y - h - 6); ctx.closePath(); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** 유닛 아래 바닥 표시 */
+function drawUnitDecals(ctx: CanvasRenderingContext2D, s: BattleState, sel: ReadonlySet<number>): void {
+  const showHolding = s.modifiers.player.some((m) => m.whenHolding);
+  for (const u of s.units) {
+    if (u.controller !== 'player' || !visible(u.pos.x, u.pos.y, 260)) continue;
+    const r = u.radius;
+    // 공성: 네 방향 지지대 (전개 중엔 펼쳐지는 중)
+    if (u.siegeState !== 'mobile') {
+      const def = unitById.get(u.defId);
+      const T = def?.siege?.deployTime ?? 1;
+      const k = u.siegeState === 'sieged' ? 1 : u.siegeState === 'deploying' ? 1 - u.siegeTimer / T : u.siegeTimer / T;
+      ctx.strokeStyle = F.player; ctx.lineWidth = px(3); ctx.globalAlpha = 0.85;
+      for (let i = 0; i < 4; i++) {
+        const a = u.facing + Math.PI / 4 + (i * Math.PI) / 2;
+        const len = r * (0.9 + 0.8 * k);
+        ctx.beginPath(); ctx.moveTo(u.pos.x + Math.cos(a) * r * 0.6, u.pos.y + Math.sin(a) * r * 0.6);
+        ctx.lineTo(u.pos.x + Math.cos(a) * len, u.pos.y + Math.sin(a) * len); ctx.stroke();
+      }
+      if (u.siegeState === 'sieged' && sel.has(u.uid)) {
+        ctx.globalAlpha = 0.3; ctx.lineWidth = px(1.2);
+        dashedCircle(ctx, u.pos.x, u.pos.y, u.stats.attackRange, 10, 0);
+      }
+      ctx.globalAlpha = 1;
+    }
+    // 진형 유지: 육각 방패판 (로건 패시브가 걸린 전투에서만)
+    if (showHolding && u.holding) {
+      ctx.save(); ctx.translate(u.pos.x, u.pos.y);
+      ctx.globalAlpha = 0.22; ctx.fillStyle = F.player; hexPath(ctx, r + 7, Math.PI / 6); ctx.fill();
+      ctx.globalAlpha = 0.6; ctx.strokeStyle = F.player; ctx.lineWidth = px(1.2); ctx.stroke();
+      ctx.restore(); ctx.globalAlpha = 1;
+    }
+    // 오라 범위: 아주 옅게
+    const aura = unitById.get(u.defId)?.aura;
+    if (aura) {
+      ctx.globalAlpha = 0.07; ctx.fillStyle = F.player;
+      ctx.beginPath(); ctx.arc(u.pos.x, u.pos.y, aura.radius, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.25; ctx.strokeStyle = F.player; ctx.lineWidth = px(1);
+      ctx.beginPath(); ctx.arc(u.pos.x, u.pos.y, aura.radius, 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+  }
+}
+
 function drawMarkers(ctx: CanvasRenderingContext2D, overlay: RenderOverlay): void {
   for (const m of overlay.markers) {
     if (m.age >= 0.8) continue;
@@ -1027,6 +1108,7 @@ export function renderBattle(
   ctx.lineJoin = 'round';
   for (const p of mission.map.points) drawPoint(ctx, p, state.points[p.id], mission);
   drawObjectiveMarker(ctx, mission, state, realTime);
+  drawBeaconAndDrops(ctx, state, realTime);
 
   // 지상 효과
   for (const e of state.effects) if (!e.done) drawGroundEffect(ctx, e);
@@ -1043,6 +1125,9 @@ export function renderBattle(
     }
     ctx.globalAlpha = 1;
   }
+
+  // 유닛 아래 표시: 공성 지지대 · 진형 유지 판 · 오라 범위
+  drawUnitDecals(ctx, state, sel);
 
   // 유닛 (y 정렬 없이 배열 순서 — 비용 절감)
   for (const u of state.units) {
