@@ -18,7 +18,7 @@ import { emit, explosionFx, sound } from './fx';
 import { randRange } from './rng';
 import { spawnUnit } from './spawn';
 import { refreshUnitStats } from './stats';
-import type { BattleState, CommanderMechanic, Id, UnitOrder, UnitState, Vec2 } from './types';
+import type { BattleState, CommanderMechanic, Id, UnitOrder, UnitState, Vec2, Controller } from './types';
 
 /** 조준 모드에서 "스킬 칸 번호" 대신 쓰는 값: 고유 장치 조준 중 */
 export const MECHANIC_SLOT = -1;
@@ -132,9 +132,9 @@ export function siegeSummary(s: BattleState, uids: Iterable<number>): { capable:
 }
 
 /** 선택한 공성 가능 유닛을 전개 또는 해제. 하나라도 이동 상태면 모두 전개, 전부 공성 중이면 모두 해제 */
-export function toggleSiege(s: BattleState, uids: Iterable<number>): number {
+export function toggleSiege(s: BattleState, uids: Iterable<number>, controller: Controller = 'player'): number {
   const set = new Set(uids);
-  const units = s.units.filter((u) => set.has(u.uid) && u.controller === 'player' && unitById.get(u.defId)?.siege);
+  const units = s.units.filter((u) => set.has(u.uid) && u.controller === controller && unitById.get(u.defId)?.siege);
   if (!units.length) return 0;
   const deploy = units.some((u) => u.siegeState === 'mobile' || u.siegeState === 'packing');
   for (const u of units) {

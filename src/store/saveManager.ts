@@ -182,6 +182,7 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
   const loadout: Loadout = {
     mainCommanderId: typeof lo.mainCommanderId === 'string' ? lo.mainCommanderId : '',
     deputyId: typeof lo.deputyId === 'string' ? lo.deputyId : '',
+    ...(typeof lo.allyId === 'string' && lo.allyId ? { allyId: lo.allyId } : {}),
   };
 
   const missions: Record<Id, MissionRecord> = {};
@@ -249,7 +250,9 @@ export function reconcileSave(save: SaveData, ctx: ReconcileCtx): SaveData {
     deputy = deputyPool.find((id) => id !== main) ?? deputy;
   }
 
-  return { ...save, account: { ...save.account, research }, commanders, loadout: { mainCommanderId: main, deputyId: deputy } };
+  // AI 아군: 있는 사령관이고 주력과 달라야 한다
+  const ally = save.loadout.allyId && ctx.commanderIds.includes(save.loadout.allyId) && save.loadout.allyId !== main ? save.loadout.allyId : undefined;
+  return { ...save, account: { ...save.account, research }, commanders, loadout: { mainCommanderId: main, deputyId: deputy, ...(ally ? { allyId: ally } : {}) } };
 }
 
 /* ───────────────────────────── localStorage 레이어 ───────────────────────────── */

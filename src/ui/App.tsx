@@ -43,7 +43,7 @@ export default function App() {
   const [showLog, setShowLog] = useState(false);
   const [missionId, setMissionId] = useState(missions[0]?.id ?? '');
   // 출격 시점의 편성을 고정한다: 전투 중에 기기 연동으로 세이브가 바뀌어도 전투가 다시 시작되지 않게
-  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; resume?: BattleState } | null>(null);
+  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState } | null>(null);
   const [snapshot, setSnapshot] = useState<BattleSnapshot | null>(loadBattleSnapshot);
   // 개발용(?debug): 문제 신고 코드로 그 순간의 전투를 '이어 하기' 칸에 넣는다. which='earlier' 면 약 30초 전부터
   useEffect(() => {
@@ -83,11 +83,14 @@ export default function App() {
     if (!fromSync) sync.schedule();
   }
 
-  const pick = (role: 'main' | 'deputy', id: string) => {
+  const pick = (role: 'main' | 'deputy' | 'ally', id: string) => {
     const lo = { ...save.loadout };
     if (role === 'main') {
       lo.mainCommanderId = id;
       if (lo.deputyId === id) lo.deputyId = deputyOptions.find((d) => d.id !== id)?.id ?? '';
+      if (lo.allyId === id) delete lo.allyId;
+    } else if (role === 'ally') {
+      if (id === '' || id === lo.mainCommanderId) delete lo.allyId; else lo.allyId = id;
     } else if (id !== lo.mainCommanderId) {
       lo.deputyId = id;
     }
@@ -154,7 +157,7 @@ export default function App() {
     setSnapshot(null);
     if (!snap || !m) { clearBattleSnapshot(); return; }
     const st = snap.setup;
-    setBattle({ mission: m, loadout: st.loadout, level: st.level, unlockAll: st.unlockAll, speed: st.speed, difficulty: st.difficulty, run: 0, research: st.research, resume: snap.state });
+    setBattle({ mission: m, loadout: st.loadout, level: st.level, unlockAll: st.unlockAll, speed: st.speed, difficulty: st.difficulty, run: 0, research: st.research, allyLevel: st.allyLevel ?? 1, resume: snap.state });
   };
   const discardSnapshot = () => { clearBattleSnapshot(); setSnapshot(null); };
 
@@ -162,12 +165,13 @@ export default function App() {
     if (!mission || errors.length) return;
     discardSnapshot();
     setBriefing(false);
-    setBattle({ mission, loadout: save.loadout, level: mainLevel, unlockAll, speed: save.settings.defaultSpeed, difficulty, run: 0, research: save.account.research });
+    setBattle({ mission, loadout: save.loadout, level: mainLevel, unlockAll, speed: save.settings.defaultSpeed, difficulty, run: 0, research: save.account.research,
+      allyLevel: levelFromExp(save.commanders[save.loadout.allyId ?? '']?.exp ?? 0, progression) });
   };
 
   if (battle) {
     return <BattleScreen key={battle.run} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
-      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} resume={battle.resume}
+      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume}
       onFinish={(sum) => { clearBattleSnapshot(); return onFinish(sum); }}
       onRetry={() => {
         // 같은 편성·난이도로 다시. 레벨은 방금 오른 것을 반영

@@ -74,7 +74,7 @@ function autoCast(s: BattleState, ctx: BattleCtx): void {
 
 interface Plan { pos: Vec2; dir: number }
 
-function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], anchors: Vec2[]): Plan | null {
+export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], anchors: Vec2[]): Plan | null {
   const kinds = new Set(sk.effects.map((e) => e.kind));
   const t = sk.targeting;
 

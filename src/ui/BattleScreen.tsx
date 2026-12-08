@@ -21,6 +21,7 @@ import { Num } from './Num';
 import { sfx } from '../audio/sfx';
 import { loadAutoPrefs, saveAutoPrefs, toggleIn } from './autoPrefs';
 import { MechanicButton } from './MechanicButton';
+import { AllyButton } from './AllyButton';
 import { MECHANIC_SLOT, clearBeacon, mechanicOf, toggleSiege } from '../engine/mechanics';
 import { type BattleSummary, ConfirmExit, ResultScreen } from './ResultModal';
 import { fmtTime, TopBar } from './TopBar';
@@ -42,6 +43,8 @@ interface Props {
   commanderLevel: number;
   unlockAll: boolean;
   research: Record<string, number>;
+  /** AI 아군 사령관 레벨 (loadout.allyId 가 있을 때) */
+  allyLevel: number;
   /** 이어 하기: 저장해 둔 전투 상태에서 시작 */
   resume?: BattleState;
   /** 결과 확정(보상 반영). 반환값 = 실제 지급된 보상 + 레벨업 목록 */
@@ -52,11 +55,11 @@ interface Props {
 
 type Toast = { text: string; ms: number };
 
-export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, resume, onFinish, onRetry, onExit }: Props) {
+export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, onFinish, onRetry, onExit }: Props) {
   const themeColor = commanderById.get(loadout.mainCommanderId)?.themeColor ?? '#4fd1e8';
   const loop = useMemo(() => {
     const { state, ctx } = createBattle({
-      mission, loadout, theme: { player: themeColor, enemy: ENEMY_COLOR }, commanderLevel, unlockAll, difficulty, research,
+      mission, loadout, theme: { player: themeColor, enemy: ENEMY_COLOR }, commanderLevel, unlockAll, difficulty, research, allyLevel,
     });
     if (resume) {
       // 이어 하기: 일시정지 상태로 열어 숨 고를 틈을 준다
@@ -70,7 +73,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     state.auto.produceSet = pref.produceSet.filter((id) => state.buildable.includes(id));
     state.auto.skillSet = pref.skillSet.filter((id) => state.skills.some((k) => k.skillId === id));
     return l;
-  }, [mission, loadout, themeColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, resume]);
+  }, [mission, loadout, themeColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, allyLevel, resume]);
   const [confirming, setConfirming] = useState(false);
   /** 결과가 확정되면 이어 하기 저장을 멈춘다 (보상 두 번 받기 방지) */
   const ended = useRef(false);
@@ -121,7 +124,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
 
   // 이어 하기용 자동 저장: 5초마다, 그리고 앱이 백그라운드로 갈 때
   useEffect(() => {
-    const setup = { missionId: mission.id, loadout, level: commanderLevel, unlockAll, speed: defaultSpeed, difficulty, research };
+    const setup = { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research };
     const snap = () => { if (!ended.current) writeBattleSnapshot(setup, loop.state); };
     const t = setInterval(snap, 5000);
     const h = setInterval(() => {
@@ -130,18 +133,18 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     }, 15000);
     window.addEventListener('pagehide', snap);
     return () => { clearInterval(t); clearInterval(h); window.removeEventListener('pagehide', snap); };
-  }, [loop, mission.id, loadout, commanderLevel, unlockAll, defaultSpeed, difficulty, research]);
+  }, [loop, mission.id, loadout, commanderLevel, allyLevel, unlockAll, defaultSpeed, difficulty, research]);
 
   // 앱이 백그라운드로 가면 자동 일시정지 (태블릿 알림·홈 버튼 대비) + 그 자리 저장
   useEffect(() => {
     const onVis = () => {
       if (!document.hidden) return;
       loop.setSpeed(0);
-      if (!ended.current) writeBattleSnapshot({ missionId: mission.id, loadout, level: commanderLevel, unlockAll, speed: defaultSpeed, difficulty, research }, loop.state);
+      if (!ended.current) writeBattleSnapshot({ missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research }, loop.state);
     };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
-  }, [loop, mission.id, loadout, commanderLevel, unlockAll, defaultSpeed, difficulty, research]);
+  }, [loop, mission.id, loadout, commanderLevel, allyLevel, unlockAll, defaultSpeed, difficulty, research]);
 
   useEffect(() => {
     if (!toast) return;
@@ -366,10 +369,13 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             onGroup={onGroup} onRetreat={onRetreat} onRally={onRally} onUpgrades={() => setShowUpgrades((v) => !v)}
             onInfo={(key) => setInfo({ kind: 'pad', key })} />
         </div>
-        <MechanicButton state={s} selected={sel} aiming={aimingSlot === MECHANIC_SLOT}
-          onAim={() => { setRallyMode(false); setAimingSlot((cur) => (cur === MECHANIC_SLOT ? null : MECHANIC_SLOT)); }}
-          onToggleSiege={() => { toggleSiege(s, sel); rerender(); }}
-          onToast={setToast} />
+        <div style={{ display: 'grid', gap: 6, pointerEvents: 'none' }}>
+          <AllyButton state={s} onToast={setToast} onChanged={rerender} />
+          <MechanicButton state={s} selected={sel} aiming={aimingSlot === MECHANIC_SLOT}
+            onAim={() => { setRallyMode(false); setAimingSlot((cur) => (cur === MECHANIC_SLOT ? null : MECHANIC_SLOT)); }}
+            onToggleSiege={() => { toggleSiege(s, sel); rerender(); }}
+            onToast={setToast} />
+        </div>
         <CommandDock
           state={s}
           onInfo={(id) => setInfo({ kind: 'unit', id })}
@@ -421,7 +427,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       {reporting && (
         <BugReportModal onClose={() => setReporting(false)}
           make={(note) => makeBugReport(
-            { missionId: mission.id, loadout, level: commanderLevel, unlockAll, speed: defaultSpeed, difficulty, research },
+            { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research },
             loop.state, history.current[0] ?? null, note,
           )} />
       )}

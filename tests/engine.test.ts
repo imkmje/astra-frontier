@@ -91,3 +91,32 @@ describe('경제', () => {
     expect(fight).toBeLessThan(e.base * 1.2);
   });
 });
+
+describe('AI 아군 (0.10)', () => {
+  for (const m of missions) {
+    it(`${m.name}: 아군이 병력을 뽑아 싸우고 오류가 없다`, () => {
+      const [a, b] = commanders;
+      const r = startBotWithAlly(m.id, a.id, b.id, commanders[2]?.id ?? b.id);
+      runBot(r.s, r.ctx, 240);
+      expect(findBroken(r.s)).toBeNull();
+      expect(r.s.ally).not.toBeNull();
+      expect(r.s.units.some((u) => u.controller === 'allyAI')).toBe(true);
+    });
+  }
+  it('아군은 주력과 같은 사령관이면 생기지 않는다', () => {
+    const r = startBotWithAlly(missions[0].id, commanders[0].id, commanders[1].id, commanders[0].id);
+    expect(r.s.ally).toBeNull();
+  });
+});
+
+import { createBattle } from '../src/engine/simulation';
+function startBotWithAlly(missionId: string, main: string, deputy: string, ally: string) {
+  const mission = missions.find((m) => m.id === missionId)!;
+  const { state: s, ctx } = createBattle({
+    mission, loadout: { mainCommanderId: main, deputyId: deputy, allyId: ally }, theme: { player: '#4fd1e8', enemy: '#ff5c5c' },
+    commanderLevel: 5, allyLevel: 5,
+  });
+  s.auto.produceSet = [...s.buildable];
+  s.auto.skillSet = s.skills.map((k) => k.skillId);
+  return { s, ctx };
+}

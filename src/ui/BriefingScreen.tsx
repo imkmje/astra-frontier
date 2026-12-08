@@ -27,7 +27,7 @@ interface Props {
   save: SaveData;
   difficulty: Difficulty;
   unlockAll: boolean;
-  onPick: (role: 'main' | 'deputy', id: string) => void;
+  onPick: (role: 'main' | 'deputy' | 'ally', id: string) => void;
   onDifficulty: (d: Difficulty) => void;
   onBack: () => void;
   onLaunch: () => void;
@@ -131,6 +131,26 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                     style={{ ...S.chip, opacity: blocked ? 0.4 : 1, boxShadow: on ? `inset 0 0 0 2px ${d.themeColor}` : undefined }}>
                     <b style={{ color: d.themeColor }}>{d.name}</b>
                     <span style={S.dim}>{blocked ? '주력으로 편성됨' : d.skill.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <h3 style={S.h3}>AI 아군 사령관 <small style={S.dim}>함께 싸우는 동료. 자기 자원으로 병력을 뽑는다</small></h3>
+            <div style={S.chips}>
+              <button className="cbtn cut" aria-pressed={!lo.allyId} onClick={() => onPick('ally', '')}
+                style={{ ...S.chip, boxShadow: !lo.allyId ? 'inset 0 0 0 2px var(--accent)' : undefined }}>
+                <b>단독 출격</b>
+                <span style={S.dim}>아군 없음</span>
+              </button>
+              {commanders.filter((c) => c.id !== lo.mainCommanderId).map((c) => {
+                const on = lo.allyId === c.id;
+                const lv = levelFromExp(save.commanders[c.id]?.exp ?? 0, progression);
+                return (
+                  <button key={c.id} className="cbtn cut" aria-pressed={on} onClick={() => onPick('ally', c.id)}
+                    style={{ ...S.chip, boxShadow: on ? `inset 0 0 0 2px ${c.themeColor}` : undefined }}>
+                    <b style={{ color: c.themeColor }}>{c.name}</b>
+                    <span style={S.dim}>Lv.{lv} · {c.title}</span>
                   </button>
                 );
               })}

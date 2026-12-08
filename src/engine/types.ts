@@ -498,6 +498,26 @@ export interface Loadout {
   mainCommanderId: Id;
   /** 다른 사령관의 deputy 프로필 또는 DeputyDef id */
   deputyId: Id;
+  /** AI 아군 사령관 (주력과 다른 사령관). 생략 = 단독 출격 */
+  allyId?: Id;
+}
+
+/** AI 아군의 행동 방식: 자율 / 기지 방어 / 내 부대 합류 */
+export type AllyMode = 'auto' | 'defend' | 'join';
+
+/** AI 아군 사령관 (협동전). 자기 자원으로 병력을 뽑고 스킬을 쓴다 */
+export interface AllyState {
+  commanderId: Id;
+  level: number;
+  alloy: number;
+  ether: number;
+  buildable: Id[];
+  produceNext: number;
+  producing: { unitId: Id; left: number } | null;
+  skills: SkillSlotState[];
+  mode: AllyMode;
+  thinkTimer: number;
+  skillTimer: number;
 }
 
 /* ──────────────────────── 세이브 (영구 상태) ──────────────────────── */
@@ -743,6 +763,8 @@ export interface BattleState {
   skills: SkillSlotState[];
   productionQueue: Array<{ unitId: Id; timeLeft: number }>;
   battleUpgrades: Record<Id, number>;
+  /** AI 아군 사령관 (없으면 null) */
+  ally: AllyState | null;
   /** 조종 주체별 상시 수정자 (패시브·연구·레벨 보상·전투 업그레이드를 미리 합친 것) */
   modifiers: Record<Controller, StatModifier[]>;
   /** 결정적 난수 상태 (같은 시드 = 같은 전투) */

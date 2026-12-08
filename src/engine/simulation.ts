@@ -4,7 +4,9 @@
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
 import { grantWaveClear, updateAlloyIncome, updateFloatTexts, updateSalvage } from './economy';
-import { commanderById, deputyById, researchNodes, skillById, unitById } from '../data/registry';
+import { commanderById, deputyById, skillById, unitById } from '../data/registry';
+import { perkModifiers, researchModifiers, skillTweakOf } from './perks';
+import { createAlly, updateAlly } from './allyAI';
 import {
   type BattleCtx, dist2, findEnemyStructure, findNearestEnemy, rotateToward, updatePointTurrets, updateProjectiles, updateWeapons,
 } from './combat';
@@ -39,6 +41,8 @@ export interface BattleSetup {
   unlockAll?: boolean;
   /** 계정 연구 (nodeId → 랭크). 랭크마다 수정자를 한 벌씩 얹는다 */
   research?: Record<Id, number>;
+  /** AI 아군 사령관의 레벨 (loadout.allyId 가 있을 때). 테스트 해금이면 최대 */
+  allyLevel?: number;
   difficulty?: Difficulty;
 }
 
@@ -49,22 +53,16 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
   if (!main) throw new Error(`주력 사령관 '${loadout.mainCommanderId}' 를 찾을 수 없습니다`);
 
   const level = setup.unlockAll ? 99 : setup.commanderLevel ?? 1;
-  // 레벨 보상: 도달한 레벨까지의 수치 보상과 스킬 조정
-  const perks = main.levels.filter((l) => l.level <= level).flatMap((l) => l.perks);
-  const tweak = (id: Id) => {
-    let cooldownMul = 1, effectScale = 1;
-    for (const p of perks) if (p.type === 'skillTweak' && p.skillId === id) { cooldownMul *= p.cooldownMul ?? 1; effectScale *= p.effectScale ?? 1; }
-    return { cooldownMul, effectScale };
-  };
-  const researchMods = researchNodes.flatMap((n) => {
-    const rank = Math.min(n.maxRank, setup.research?.[n.id] ?? 0);
-    return Array.from({ length: rank }, () => n.modifiersPerRank).flat();
-  });
+  // 레벨 보상(수치·스킬 조정)과 계정 연구
+  const tweak = (id: Id) => skillTweakOf(main, level, id);
+  const research = researchModifiers(setup.research);
   const playerMods: StatModifier[] = [
     ...main.passive.modifiers, ...(deputy?.passive.modifiers ?? []),
-    ...perks.flatMap((p) => (p.type === 'modifier' ? [p.modifier] : [])),
-    ...researchMods,
+    ...perkModifiers(main, level), ...research,
   ];
+  const ally = !loadout.allyId || loadout.allyId === main.id ? null : commanderById.get(loadout.allyId) ?? null;
+  const allyLevel = setup.unlockAll ? 99 : setup.allyLevel ?? 1;
+  const allyMods: StatModifier[] = ally ? [...ally.passive.modifiers, ...perkModifiers(ally, allyLevel), ...research] : [];
   const points: Record<Id, PointState> = {};
   for (const p of mission.map.points) {
     points[p.id] = {
@@ -121,7 +119,8 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     mechanic: { beacon: null, charge: 0 },
     drops: [],
     battleUpgrades: {},
-    modifiers: { player: playerMods, allyAI: [], enemyAI: enemyDifficultyMods(setup.difficulty ?? 'normal') },
+    ally: ally ? createAlly(ally, allyLevel, mission) : null,
+    modifiers: { player: playerMods, allyAI: allyMods, enemyAI: enemyDifficultyMods(setup.difficulty ?? 'normal') },
     rngState: setup.seed ?? 20261208,
     shake: 0,
     flash: 0,
@@ -782,6 +781,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateProduction(s, ctx);
   updateUpgrades(s, ctx, dt);
   updateAutoplay(s, ctx, dt);
+  updateAlly(s, ctx, dt);
   for (const sk of s.skills) sk.cooldownLeft = Math.max(0, sk.cooldownLeft - dt);
   for (const p of Object.values(s.points)) p.hitFlash = Math.max(0, p.hitFlash - dt);
 

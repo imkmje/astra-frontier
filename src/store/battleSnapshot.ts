@@ -18,6 +18,7 @@ export interface BattleSnapshot {
     missionId: string;
     loadout: Loadout;
     level: number;
+    allyLevel?: number;
     unlockAll: boolean;
     speed: 1 | 2;
     difficulty: Difficulty;
