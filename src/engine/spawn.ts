@@ -1,0 +1,28 @@
+/** 유닛 생성 (생산·소환·웨이브 공용) */
+import { unitById } from '../data/registry';
+import { resolveUnitStats } from './stats';
+import type { BattleState, Controller, Id, Side, UnitOrder, UnitState, Vec2 } from './types';
+
+export function spawnUnit(
+  s: BattleState, unitId: Id, side: Side, controller: Controller, pos: Vec2,
+  order: UnitOrder = { type: 'idle' }, waveId: Id | null = null,
+): UnitState | null {
+  const def = unitById.get(unitId);
+  if (!def) {
+    console.warn(`[spawn] 알 수 없는 유닛 '${unitId}'`);
+    return null;
+  }
+  const { stats, siegeMul } = resolveUnitStats(def, s.modifiers[controller], 0);
+  const facing = side === 'player' ? 0 : Math.PI;
+  const u: UnitState = {
+    uid: s.nextId++, defId: unitId, side, controller,
+    pos: { x: pos.x, y: pos.y }, vel: { x: 0, y: 0 }, radius: def.visual.size,
+    facing, turretAngle: facing,
+    hp: stats.maxHp, shield: stats.maxShield ?? 0, cooldown: 0,
+    targetUid: null, targetPointId: null, order, spawnedAt: s.time,
+    hitFlash: 0, muzzleFlash: 0, recoil: 0, slowUntil: 0, slowFactor: 1,
+    stats, siegeMul, buffs: [], retargetAt: 0, waveId,
+  };
+  s.units.push(u);
+  return u;
+}

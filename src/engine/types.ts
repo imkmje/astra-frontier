@@ -213,6 +213,10 @@ export interface CommanderDef {
   passive: PassiveDef;
   /** 이 사령관이 생산하는 병종 (사령관 파일 안에 함께 정의) */
   units: UnitDef[];
+  /** 미션 시작 시 기지 앞에 배치되는 병력 (해금 레벨과 무관하게 지급) */
+  startingSquad: Array<{ unitId: Id; count: number }>;
+  /** 선택 화면 정렬 순서 (파일 이름 순서에 의존하지 않기 위함) */
+  order: number;
   /** 상단 패널 메인 스킬 (v1.0 은 3개) */
   skills: SkillDef[];
   /** 부관으로 편성될 때의 프로필 */
@@ -273,6 +277,7 @@ export type ObjectiveDef =
   | { id: Id; type: 'capture'; pointId: Id; label: string }
   | { id: Id; type: 'holdOut'; duration: number; label: string }
   | { id: Id; type: 'destroy'; pointId: Id; label: string }
+  /** maxLeaks 회까지 통과 허용, 초과 시 패배. 모든 대상 웨이브 유닛이 처치되면 달성 */
   | { id: Id; type: 'intercept'; waveIds: Id[]; maxLeaks: number; label: string }
   | { id: Id; type: 'protect'; pointId: Id; label: string /* 실패 조건: 지점 파괴 */ };
 
@@ -292,6 +297,11 @@ export interface WaveDef {
   /** 진격 목표 지점 (pathId 없을 때) */
   targetPointId?: Id;
   groups: WaveGroupDef[];
+  /**
+   * 경로 끝 도달 시 처리. 'despawn'(기본) = 통과 1회 집계 후 소멸,
+   * 'restart' = 통과 1회 집계 후 남은 체력 그대로 경로 처음에서 재진입 (보스 열차)
+   */
+  onPathEnd?: 'despawn' | 'restart';
   /** HUD 경고를 몇 초 전부터 띄울지 */
   warningLead: number;
 }
@@ -402,26 +412,54 @@ export type SaveData = SaveDataV1;
 
 export type GameSpeed = 0 | 1 | 2;   // 0 = 전술 일시정지
 
+/** 유닛 조종 주체: 플레이어 / AI 아군 사령관 / 적 AI */
+export type Controller = 'player' | 'allyAI' | 'enemyAI';
+
+/** 유닛이 현재 수행 중인 명령 */
+export type UnitOrder =
+  | { type: 'idle' }
+  | { type: 'move'; pos: Vec2 }                     // 이동만 (도중 교전 안 함)
+  | { type: 'attackMove'; pos: Vec2 }               // 이동하며 마주친 적과 교전
+  | { type: 'attack'; targetUid: number }           // 특정 대상 집중 공격
+  | { type: 'advance'; pointId: Id }                // (적 AI) 목표 지점으로 진격
+  | { type: 'followPath'; pathId: Id; index: number };
+
 export interface UnitState {
   uid: number;
   defId: Id;
   side: Side;
+  /** 조종 주체. 같은 player 진영이라도 AI 아군 사령관 병력은 'allyAI' (협동전) */
+  controller: Controller;
   pos: Vec2;
   vel: Vec2;
+  radius: number;        // 충돌 반경 (= visual.size)
   facing: number;        // 차체 방향(rad)
   turretAngle: number;   // 포탑 방향(rad) — 차체와 독립 회전
   hp: number;
   shield: number;
-  cooldown: number;
+  cooldown: number;      // 다음 사격까지 남은 시간
   targetUid: number | null;
-  /** 이동 명령 지점 */
-  orderPos: Vec2 | null;
-  pathId?: Id;
-  pathIndex?: number;
+  /** 구조물(기지·코어) 공격 중이면 그 지점 id */
+  targetPointId: Id | null;
+  order: UnitOrder;
   spawnedAt: number;
-  hitFlash: number;      // 피격 화이트 플래시 남은 시간
-  /** 계산 완료된 최종 스탯 (modifier 적용 후). 버프 변화 시 재계산 */
+  /** 연출용 타이머 (초, 0 으로 감쇠) */
+  hitFlash: number;
+  muzzleFlash: number;
+  recoil: number;
+  /** 감속 장판 등: 이 시각까지 이동속도 × slowFactor */
+  slowUntil: number;
+  slowFactor: number;
+  /** 계산 완료된 최종 스탯 (modifier 적용 후) */
   stats: UnitStats;
+  /** 구조물 대상 피해 배율 (siegeDamage 스탯 결과) */
+  siegeMul: number;
+  /** 일시 버프 (스킬 등) */
+  buffs: Array<{ modifiers: StatModifier[]; until: number }>;
+  /** 다음 대상 탐색 시각 (매 틱 탐색하지 않기 위함) */
+  retargetAt: number;
+  /** 웨이브로 등장한 유닛이면 그 웨이브 id (통과 집계용) */
+  waveId: Id | null;
 }
 
 export interface ProjectileState {
@@ -430,26 +468,47 @@ export interface ProjectileState {
   side: Side;
   from: Vec2;
   pos: Vec2;
-  target: Vec2;
+  target: Vec2;          // 발사 시점의 목표 좌표 (유도하지 않음 → 회피 가능)
   targetUid: number | null;
+  targetPointId: Id | null;
   damage: number;
+  siegeMultiplier: number;
   def: ProjectileDef;
   progress: number;      // 0~1
   trail: Vec2[];
+  /** 착탄 처리 완료 여부. 빔·레일은 착탄 후 fade 초 동안 잔상으로 남는다 */
+  impacted: boolean;
+  fade: number;
 }
+
+export type ParticleKind = 'spark' | 'smoke' | 'debris' | 'ember' | 'ring' | 'flash';
 
 export interface ParticleState {
-  pos: Vec2; vel: Vec2;
-  life: number; maxLife: number;
-  size: number; color: string;
+  kind: ParticleKind;
+  pos: Vec2;
+  vel: Vec2;
+  life: number;
+  maxLife: number;
+  size: number;          // ring 은 최종 반경
+  color: string;
+  drag: number;          // 초당 속도 감쇠 비율(0~1)
 }
 
+/** 시간을 두고 진행되는 효과 (지연 폭발·포격·장판·방벽·빔·강하 예고 등) */
 export interface ActiveEffectState {
   id: number;
   effect: Effect;
+  side: Side;            // 시전 진영
   pos: Vec2;
-  dir?: number;
+  dir: number;           // line 조준 방향(rad)
   elapsed: number;
+  /** kind 별 진행 카운터 (발사한 포탄 수, 경과한 틱 수 등) */
+  ticks: number;
+  /** barrier 의 남은 내구도 */
+  hp: number;
+  /** skillTweak.effectScale */
+  scale: number;
+  done: boolean;
   sourceSkillId?: Id;
 }
 
@@ -457,7 +516,8 @@ export interface PointState {
   id: Id;
   owner: Side | null;
   captureProgress: number;   // -1(적) ~ +1(아군)
-  hp?: number;
+  hp: number | null;         // 파괴 가능한 지점만
+  hitFlash: number;
 }
 
 export interface SkillSlotState {
@@ -470,7 +530,6 @@ export interface BattleState {
   missionId: Id;
   loadout: Loadout;
   time: number;              // 경과 시간(초, 게임 시간)
-  speed: GameSpeed;
   outcome: 'running' | 'victory' | 'defeat';
   resources: ResourceCost;
   units: UnitState[];
@@ -480,14 +539,24 @@ export interface BattleState {
   points: Record<Id, PointState>;
   objectiveIndex: number;
   objectiveCompletedAt: Record<Id, number>;
-  spawnedWaveIds: Id[];
-  leaks: number;
+  /** 이미 스폰을 시작한 웨이브와 그 시작 시각 */
+  waveStartedAt: Record<Id, number>;
+  /** 웨이브별 이미 소환한 유닛 수 (그룹 순서대로 누적) */
+  waveSpawned: Record<Id, number>;
+  /** 목표(intercept) id 별 통과 허용 초과 집계 */
+  leaks: Record<Id, number>;
   skills: SkillSlotState[];
   productionQueue: Array<{ unitId: Id; timeLeft: number }>;
   battleUpgrades: Record<Id, number>;
-  /** 화면 흔들림 강도 (렌더러가 감쇠) */
+  /** 조종 주체별 상시 수정자 (패시브·연구·레벨 보상·전투 업그레이드를 미리 합친 것) */
+  modifiers: Record<Controller, StatModifier[]>;
+  /** 결정적 난수 상태 (같은 시드 = 같은 전투) */
+  rngState: number;
+  /** 화면 흔들림 강도 0~1 (렌더러가 사용, 시뮬레이션이 감쇠) */
   shake: number;
-  nextUid: number;
+  /** 화면 전체 화이트 플래시 0~1 */
+  flash: number;
+  nextId: number;
 }
 
 /** HUD 상단 "다음 적 공세" 표시용 계산 결과 */
@@ -497,3 +566,24 @@ export interface WaveForecast {
   direction: MapPointDef['direction'];
   secondsUntil: number;
 }
+
+/* ──────────────────────── 렌더링 계약 (renderer ↔ UI) ──────────────────────── */
+
+/** 카메라: 화면 중앙에 보이는 월드 좌표와 배율(1 = 월드 1px 가 CSS 1px) */
+export interface Camera { x: number; y: number; zoom: number }
+
+/** 캔버스 크기 (CSS px) 와 기기 픽셀 비율 */
+export interface Viewport { width: number; height: number; dpr: number }
+
+/** 시뮬레이션 상태가 아닌, 조작 중에만 보이는 표시물 */
+export interface RenderOverlay {
+  selected: ReadonlySet<number>;
+  /** 범위 선택 상자 (화면 CSS px) */
+  dragBox: { x0: number; y0: number; x1: number; y1: number } | null;
+  /** 스킬 조준 미리보기 (월드 좌표) */
+  aim: { pos: Vec2; dir: number; targeting: SkillTargeting; color: string; valid: boolean } | null;
+  /** 이동/공격 명령 지점 표시 (age: 생성 후 경과 실제 시간 초) */
+  markers: Array<{ pos: Vec2; age: number; kind: 'move' | 'attack' }>;
+}
+
+export interface RenderTheme { player: string; enemy: string }

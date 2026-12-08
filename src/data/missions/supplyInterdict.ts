@@ -7,7 +7,7 @@ const mission: MissionDef = {
     '잔해 군단의 보급 호송대가 동쪽에서 서쪽 출구를 향해 궤도를 따라 질주한다. 호송대를 요격해 보급선을 끊고, 마지막에 도착하는 철갑 군단열차를 파괴하라. 한편 측면 공세로부터 기지를 지켜야 한다.',
   order: 2,
   recommendedLevel: 3,
-  startResources: { alloy: 150, ether: 25 },
+  startResources: { alloy: 150, ether: 50 },
   baseAlloyPerSecond: 5,
   map: {
     width: 2400,
@@ -49,7 +49,7 @@ const mission: MissionDef = {
    */
   objectives: [
     { id: 'convoys', type: 'intercept', waveIds: ['c1', 'c2', 'c3', 'c4', 'c5'], maxLeaks: 3, label: '보급 호송대 요격 (누출 3회까지)' },
-    { id: 'bossTrain', type: 'intercept', waveIds: ['bossTrainWave'], maxLeaks: 0, label: '철갑 군단열차 파괴' },
+    { id: 'bossTrain', type: 'intercept', waveIds: ['bossTrainWave'], maxLeaks: 2, label: '철갑 군단열차 파괴 (통과 2회까지)' },
   ],
   failConditions: [
     { id: 'protectBase', type: 'protect', pointId: 'playerBase', label: '아군 기지를 사수하라' },
@@ -84,8 +84,13 @@ const mission: MissionDef = {
     { id: 'a8', label: '열차 호응 남측 공세', trigger: { type: 'afterObjective', objectiveId: 'convoys', delay: 75 }, spawnPointId: 'spS', targetPointId: 'playerBase', warningLead: 20,
       groups: [{ unitId: 'en_swarmDrone', count: 10, spawnInterval: 0.5 }, { unitId: 'en_raider', count: 3, spawnInterval: 1.2 }, { unitId: 'en_artillery', count: 2, spawnInterval: 3 }] },
     // 보스
+    // 호위 객차는 보스 통과 횟수에 집계되지 않도록 별도 웨이브로 분리
+    { id: 'bossEscort', label: '군단열차 호위 객차', trigger: { type: 'afterObjective', objectiveId: 'convoys', delay: 52 }, spawnPointId: 'railStart', pathId: 'railMain', warningLead: 20,
+      groups: [{ unitId: 'en_escortCar', count: 2, spawnInterval: 4 }] },
+    // 보스는 선로 끝에 닿으면 통과 1회 집계 후 남은 체력 그대로 재진입 → 3번째 통과 시 패배
     { id: 'bossTrainWave', label: '철갑 군단열차 「유령 급행」', trigger: { type: 'afterObjective', objectiveId: 'convoys', delay: 60 }, spawnPointId: 'railStart', pathId: 'railMain', warningLead: 20,
-      groups: [{ unitId: 'en_escortCar', count: 2, spawnInterval: 4 }, { unitId: 'en_bossTrain', count: 1 }] },
+      onPathEnd: 'restart',
+      groups: [{ unitId: 'en_bossTrain', count: 1 }] },
   ],
   rewards: {
     commanderExp: 360,

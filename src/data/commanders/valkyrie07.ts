@@ -7,6 +7,8 @@ const commander: CommanderDef = {
   description:
     '궤도 위에서 정예 보병을 전장 어디로든 투하하는 기동전 전문가. 강하 직후의 폭발적인 속도와 화력으로 적의 측면과 후방을 무너뜨린다.',
   themeColor: '#4fd1e8',
+  order: 1,
+  startingSquad: [{ unitId: 'v07_shockRifleman', count: 6 }],
   passive: {
     id: 'v07_orbitalAssault',
     name: '강하 돌입',

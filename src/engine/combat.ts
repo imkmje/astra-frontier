@@ -1,0 +1,260 @@
+/** 교전: 대상 탐색 · 포탑 회전 · 사격 · 투사체 · 피해 계산 */
+import { unitById } from '../data/registry';
+import { deathFx, emit, explosionFx, hitFx } from './fx';
+import type { BattleState, Id, MapPointDef, MissionDef, ProjectileState, Side, UnitState, Vec2 } from './types';
+
+/** 시뮬레이션 실행 중 바뀌지 않는 참조 정보 */
+export interface BattleCtx {
+  mission: MissionDef;
+  pointDefs: Map<Id, MapPointDef>;
+  theme: { player: string; enemy: string };
+}
+
+export const dist2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+export const enemyOf = (side: Side): Side => (side === 'player' ? 'enemy' : 'player');
+const TURN_RATE = 7;        // 포탑 회전 속도 rad/s
+const AIM_TOLERANCE = 0.25; // 이 각도 이내면 사격
+
+export function angleDiff(a: number, b: number): number {
+  let d = (b - a) % (Math.PI * 2);
+  if (d > Math.PI) d -= Math.PI * 2;
+  if (d < -Math.PI) d += Math.PI * 2;
+  return d;
+}
+
+export function rotateToward(cur: number, target: number, maxStep: number): number {
+  const d = angleDiff(cur, target);
+  return Math.abs(d) <= maxStep ? target : cur + Math.sign(d) * maxStep;
+}
+
+export function unitColor(ctx: BattleCtx, u: UnitState): string {
+  return unitById.get(u.defId)?.visual.color ?? (u.side === 'player' ? ctx.theme.player : ctx.theme.enemy);
+}
+
+/* ───────────── 피해 ───────────── */
+
+/** 방어막 → 장갑 순으로 피해 적용. 장갑은 피해를 최소 20% 까지만 깎는다(무적 방지) */
+export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: number): void {
+  if (u.hp <= 0 || raw <= 0) return;
+  let dmg = raw;
+  if (u.shield > 0) {
+    const absorbed = Math.min(u.shield, dmg);
+    u.shield -= absorbed;
+    dmg -= absorbed;
+    if (dmg <= 0) { u.hitFlash = 0.08; return; }
+  }
+  dmg = Math.max(dmg - u.stats.armor, dmg * 0.2);
+  u.hp -= dmg;
+  u.hitFlash = 0.12;
+  if (u.hp <= 0) onUnitKilled(s, ctx, u);
+}
+
+function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
+  const def = unitById.get(u.defId);
+  deathFx(s, u.pos, u.radius, unitColor(ctx, u));
+  if (def?.bounty && u.side === 'enemy') {
+    s.resources.alloy += def.bounty.alloy ?? 0;
+    s.resources.ether += def.bounty.ether ?? 0;
+  }
+}
+
+export function damagePoint(s: BattleState, pointId: Id, raw: number): void {
+  const p = s.points[pointId];
+  if (!p || p.hp === null || p.hp <= 0) return;
+  p.hp = Math.max(0, p.hp - raw);
+  p.hitFlash = 0.12;
+}
+
+/** 범위 피해. 구조물(hp 있는 지점)에는 siegeMul 적용 */
+export function damageArea(
+  s: BattleState, ctx: BattleCtx, side: Side, pos: Vec2, radius: number, damage: number, siegeMul: number,
+): void {
+  const r2 = radius * radius;
+  for (const u of s.units) {
+    if (u.side === side || u.hp <= 0) continue;
+    if (dist2(u.pos, pos) <= (radius + u.radius) ** 2) damageUnit(s, ctx, u, damage);
+  }
+  for (const p of ctx.mission.map.points) {
+    const st = s.points[p.id];
+    if (!st || st.hp === null || st.owner === side || st.owner === null) continue;
+    if (dist2(p.pos, pos) <= r2 + p.radius * p.radius) damagePoint(s, p.id, damage * siegeMul);
+  }
+}
+
+/* ───────────── 대상 탐색 ───────────── */
+
+/** 사거리(또는 시야) 안 가장 가까운 적 유닛. 없으면 null */
+export function findNearestEnemy(s: BattleState, u: UnitState, range: number): UnitState | null {
+  let best: UnitState | null = null;
+  let bestD = range * range;
+  for (const o of s.units) {
+    if (o.side === u.side || o.hp <= 0) continue;
+    const d = dist2(o.pos, u.pos) - o.radius * o.radius;
+    if (d < bestD) { bestD = d; best = o; }
+  }
+  return best;
+}
+
+/** 사거리 안의 공격 가능한 적 구조물 */
+export function findEnemyStructure(s: BattleState, ctx: BattleCtx, u: UnitState, range: number): MapPointDef | null {
+  for (const p of ctx.mission.map.points) {
+    const st = s.points[p.id];
+    if (!st || st.hp === null || st.hp <= 0 || st.owner === null || st.owner === u.side) continue;
+    if (dist2(p.pos, u.pos) <= (range + p.radius) ** 2) return p;
+  }
+  return null;
+}
+
+/* ───────────── 사격 ───────────── */
+
+export function updateWeapons(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, dt: number): void {
+  for (const u of s.units) {
+    if (u.hp <= 0) continue;
+    u.cooldown = Math.max(0, u.cooldown - dt);
+    u.hitFlash = Math.max(0, u.hitFlash - dt);
+    u.muzzleFlash = Math.max(0, u.muzzleFlash - dt);
+    u.recoil = Math.max(0, u.recoil - dt * 4);
+
+    const def = unitById.get(u.defId);
+    if (!def) continue;
+    // 방어막 재생
+    if (u.stats.maxShield && u.stats.shieldRegen) u.shield = Math.min(u.stats.maxShield, u.shield + u.stats.shieldRegen * dt);
+
+    // 수리 드론: 가장 많이 다친 아군 수리
+    if (u.stats.healPerSecond) {
+      healNearby(s, u, dt);
+      continue;
+    }
+    if (u.stats.attackDamage <= 0) continue;
+
+    const target = u.targetUid !== null ? units.get(u.targetUid) : undefined;
+    let aimAt: Vec2 | null = null;
+    if (target && target.hp > 0) aimAt = target.pos;
+    else if (u.targetPointId) aimAt = ctx.pointDefs.get(u.targetPointId)?.pos ?? null;
+    if (!aimAt) {
+      // 대상이 없으면 포탑을 차체 방향으로 천천히 복귀
+      u.turretAngle = rotateToward(u.turretAngle, u.facing, TURN_RATE * 0.4 * dt);
+      continue;
+    }
+    const want = Math.atan2(aimAt.y - u.pos.y, aimAt.x - u.pos.x);
+    u.turretAngle = rotateToward(u.turretAngle, want, TURN_RATE * dt);
+
+    const range = u.stats.attackRange + (target ? target.radius : ctx.pointDefs.get(u.targetPointId!)?.radius ?? 0);
+    if (dist2(aimAt, u.pos) > range * range) continue;
+    if (Math.abs(angleDiff(u.turretAngle, want)) > AIM_TOLERANCE || u.cooldown > 0) continue;
+
+    fire(s, u, target && target.hp > 0 ? target : null, aimAt);
+  }
+}
+
+function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec2): void {
+  const def = unitById.get(u.defId)!;
+  u.cooldown = u.stats.attackCooldown;
+  u.muzzleFlash = 0.06;
+  u.recoil = 1;
+  const barrel = (def.visual.turret?.length ?? def.visual.size) + 2;
+  const from = { x: u.pos.x + Math.cos(u.turretAngle) * barrel, y: u.pos.y + Math.sin(u.turretAngle) * barrel };
+  const proj: ProjectileState = {
+    id: s.nextId++,
+    ownerUid: u.uid,
+    side: u.side,
+    from,
+    pos: { ...from },
+    target: { x: aimAt.x, y: aimAt.y },
+    targetUid: target?.uid ?? null,
+    targetPointId: target ? null : u.targetPointId,
+    damage: u.stats.attackDamage,
+    siegeMultiplier: u.siegeMul,
+    def: def.projectile,
+    progress: 0,
+    trail: [],
+    impacted: false,
+    fade: 0,
+  };
+  // 빔은 즉발 처리 (레일은 매우 빠른 탄으로 비행)
+  if (def.projectile.style === 'beam' || def.projectile.speed <= 0) proj.progress = 1;
+  s.projectiles.push(proj);
+  if (def.tags.includes('heavy') || def.tags.includes('siege')) {
+    emit(s, 'smoke', from, '#5a6570', { count: 2, speed: 40, life: 0.6, size: 6, dir: u.turretAngle, spread: 0.8 });
+  }
+}
+
+function healNearby(s: BattleState, u: UnitState, dt: number): void {
+  const range = u.stats.healRange ?? 120;
+  let best: UnitState | null = null;
+  let worst = 0.999;
+  for (const o of s.units) {
+    if (o.side !== u.side || o.uid === u.uid || o.hp <= 0) continue;
+    const ratio = o.hp / o.stats.maxHp;
+    if (ratio < worst && dist2(o.pos, u.pos) <= range * range) { worst = ratio; best = o; }
+  }
+  u.targetUid = best?.uid ?? null;
+  if (!best) return;
+  best.hp = Math.min(best.stats.maxHp, best.hp + (u.stats.healPerSecond ?? 0) * dt);
+  u.turretAngle = Math.atan2(best.pos.y - u.pos.y, best.pos.x - u.pos.x);
+  if (s.time % 0.3 < dt) emit(s, 'ember', best.pos, '#7dffb0', { count: 1, speed: 30, life: 0.5, size: 2 });
+}
+
+/* ───────────── 투사체 ───────────── */
+
+const TRAIL_MAX = 8;
+
+export function updateProjectiles(
+  s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, dt: number,
+  absorbByBarrier: (p: ProjectileState) => boolean,
+): void {
+  let w = 0;
+  for (let i = 0; i < s.projectiles.length; i++) {
+    const p = s.projectiles[i];
+    if (p.impacted) {
+      // 빔·레일 잔상
+      p.fade -= dt;
+      if (p.fade > 0) s.projectiles[w++] = p;
+      continue;
+    }
+    if (p.progress < 1) {
+      const total = Math.sqrt(dist2(p.from, p.target)) || 1;
+      p.progress = Math.min(1, p.progress + (p.def.speed * dt) / total);
+      p.trail.push({ x: p.pos.x, y: p.pos.y });
+      if (p.trail.length > (p.def.trailLength ?? TRAIL_MAX)) p.trail.shift();
+      p.pos.x = p.from.x + (p.target.x - p.from.x) * p.progress;
+      p.pos.y = p.from.y + (p.target.y - p.from.y) * p.progress;
+      // 포물선 탄은 방벽 위로 넘어간다
+      if (!p.def.arc && absorbByBarrier(p)) continue;
+      if (p.progress < 1) { s.projectiles[w++] = p; continue; }
+    } else {
+      p.pos.x = p.target.x;
+      p.pos.y = p.target.y;
+    }
+    impact(s, ctx, units, p);
+    p.impacted = true;
+    if (p.def.style === 'beam' || p.def.style === 'rail') {
+      p.fade = 0.14;
+      s.projectiles[w++] = p;
+    }
+  }
+  s.projectiles.length = w;
+}
+
+function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p: ProjectileState): void {
+  const color = p.def.color ?? (p.side === 'player' ? ctx.theme.player : ctx.theme.enemy);
+  const splash = p.def.splashRadius ?? 0;
+  if (splash > 0) {
+    damageArea(s, ctx, p.side, p.target, splash, p.damage, p.siegeMultiplier);
+    explosionFx(s, p.target, splash, color);
+    return;
+  }
+  if (p.targetPointId) {
+    damagePoint(s, p.targetPointId, p.damage * p.siegeMultiplier);
+    hitFx(s, p.target, color, false);
+    return;
+  }
+  const t = p.targetUid !== null ? units.get(p.targetUid) : undefined;
+  // 유도하지 않는 탄: 착탄 지점에 대상이 아직 있어야 명중 (빠른 유닛은 회피 가능)
+  if (t && t.hp > 0 && dist2(t.pos, p.target) <= (t.radius + 10) ** 2) {
+    damageUnit(s, ctx, t, p.damage);
+    hitFx(s, t.pos, color, p.damage >= 40);
+  } else {
+    emit(s, 'spark', p.target, '#8a96a3', { count: 2, speed: 80, life: 0.2, size: 1.5 });
+  }
+}

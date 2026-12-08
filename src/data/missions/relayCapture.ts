@@ -7,7 +7,7 @@ const mission: MissionDef = {
     '잔해 군단이 개척지 일대의 궤도 중계탑 세 곳을 점거했다. 좌측 기지에서 출발해 중계탑을 차례로 탈환하고, 반격 공세를 막아낸 뒤 우측의 적 중추 코어를 파괴하라.',
   order: 1,
   recommendedLevel: 1,
-  startResources: { alloy: 150, ether: 25 },
+  startResources: { alloy: 150, ether: 50 },
   baseAlloyPerSecond: 5,
   map: {
     width: 2400,

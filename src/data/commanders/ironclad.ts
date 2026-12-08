@@ -7,6 +7,8 @@ const commander: CommanderDef = {
   description:
     '두터운 장갑과 장거리 화력으로 전선을 요새화하는 공성 전문가. 방벽과 포격으로 적의 진격을 가로막고 천천히 압살한다.',
   themeColor: '#f0a03c',
+  order: 2,
+  startingSquad: [{ unitId: 'icl_scoutCar', count: 4 }],
   passive: {
     id: 'icl_siegeDoctrine',
     name: '공성 교리',

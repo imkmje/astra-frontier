@@ -1,0 +1,182 @@
+/**
+ * 효과 실행기 — 스킬 데이터의 Effect 를 kind 별로 처리한다.
+ * 새 사령관 스킬은 기존 kind 조합으로 만들고, 정말 새로운 동작이 필요할 때만 여기에 kind 를 추가한다.
+ */
+import { unitById } from '../data/registry';
+import { type BattleCtx, damageArea, damageUnit, dist2 } from './combat';
+import { addShake, emit, explosionFx } from './fx';
+import { randRange } from './rng';
+import { spawnUnit } from './spawn';
+import { matchesFilter, refreshUnitStats } from './stats';
+import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, Vec2 } from './types';
+
+export function startEffect(
+  s: BattleState, effect: Effect, side: Side, pos: Vec2, dir: number, scale: number, sourceSkillId?: string,
+): void {
+  s.effects.push({
+    id: s.nextId++, effect, side, pos: { ...pos }, dir, elapsed: 0, ticks: 0,
+    hp: effect.kind === 'barrier' ? effect.hp * scale : 0, scale, done: false, sourceSkillId,
+  });
+}
+
+const colorOf = (ctx: BattleCtx, side: Side) => (side === 'player' ? ctx.theme.player : ctx.theme.enemy);
+
+export function updateEffects(s: BattleState, ctx: BattleCtx, dt: number, controllerOfSide: (side: Side) => Controller): void {
+  for (const fx of s.effects) {
+    if (fx.done) continue;
+    fx.elapsed += dt;
+    run(s, ctx, fx, dt, controllerOfSide);
+  }
+  if (s.effects.some((e) => e.done)) s.effects = s.effects.filter((e) => !e.done);
+}
+
+function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, controllerOfSide: (side: Side) => Controller): void {
+  const e = fx.effect;
+  const color = colorOf(ctx, fx.side);
+  switch (e.kind) {
+    case 'damageArea': {
+      if (fx.elapsed < (e.delay ?? 0)) return;
+      damageArea(s, ctx, fx.side, fx.pos, e.radius, e.damage * fx.scale, e.siegeMultiplier ?? 1);
+      explosionFx(s, fx.pos, e.radius, color);
+      s.flash = Math.max(s.flash, 0.25);
+      fx.done = true;
+      return;
+    }
+    case 'bombardment': {
+      // interval 마다 spread 범위 안 무작위 지점에 0.6초 예고 후 착탄하는 포탄 1발
+      while (fx.ticks < e.shells && fx.elapsed >= fx.ticks * e.interval) {
+        const a = randRange(s, 0, Math.PI * 2);
+        const r = Math.sqrt(randRange(s, 0, 1)) * e.spread;
+        startEffect(s, { kind: 'damageArea', radius: e.shellRadius, damage: e.damagePerShell, delay: 0.6 },
+          fx.side, { x: fx.pos.x + Math.cos(a) * r, y: fx.pos.y + Math.sin(a) * r }, 0, fx.scale);
+        fx.ticks++;
+      }
+      if (fx.ticks >= e.shells) fx.done = true;
+      return;
+    }
+    case 'zone': {
+      while (fx.elapsed >= (fx.ticks + 1) * e.tickInterval && fx.ticks * e.tickInterval < e.duration) {
+        fx.ticks++;
+        for (const u of s.units) {
+          if (u.side === fx.side || u.hp <= 0) continue;
+          if (dist2(u.pos, fx.pos) > (e.radius + u.radius) ** 2) continue;
+          damageUnit(s, ctx, u, e.damagePerTick * fx.scale);
+          if (e.slow) { u.slowFactor = 1 - e.slow; u.slowUntil = s.time + e.tickInterval + 0.05; }
+        }
+        emit(s, 'spark', fx.pos, color, { count: 4, speed: e.radius * 2, life: 0.3, size: 2 });
+      }
+      if (fx.elapsed >= e.duration) fx.done = true;
+      return;
+    }
+    case 'beam': {
+      const ex = fx.pos.x + Math.cos(fx.dir) * e.length;
+      const ey = fx.pos.y + Math.sin(fx.dir) * e.length;
+      const half = e.width / 2;
+      for (const u of s.units) {
+        if (u.side === fx.side || u.hp <= 0) continue;
+        if (distToSegment(u.pos, fx.pos.x, fx.pos.y, ex, ey) <= half + u.radius) {
+          damageUnit(s, ctx, u, e.damagePerSecond * fx.scale * dt);
+        }
+      }
+      // 빔이 훑는 선을 따라 불꽃
+      const t = randRange(s, 0, 1);
+      emit(s, 'ember', { x: fx.pos.x + (ex - fx.pos.x) * t, y: fx.pos.y + (ey - fx.pos.y) * t }, '#ffe9a8',
+        { count: 2, speed: 90, life: 0.4, size: 2.5 });
+      s.shake = Math.max(s.shake, 0.15);
+      if (fx.elapsed >= e.duration) fx.done = true;
+      return;
+    }
+    case 'spawnUnits': {
+      if (fx.elapsed < (e.delay ?? 0)) return;
+      const n = Math.max(1, Math.round(e.count * fx.scale));
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2 + randRange(s, -0.3, 0.3);
+        const r = randRange(s, 0.3, 1) * e.scatter;
+        spawnUnit(s, e.unitId, fx.side, controllerOfSide(fx.side),
+          { x: fx.pos.x + Math.cos(a) * r, y: fx.pos.y + Math.sin(a) * r });
+      }
+      emit(s, 'ring', fx.pos, color, { life: 0.5, size: e.scatter * 1.6 });
+      emit(s, 'smoke', fx.pos, '#5a6570', { count: 8, speed: 90, life: 1, size: 12, drag: 2.5 });
+      addShake(s, 0.35);
+      fx.done = true;
+      return;
+    }
+    case 'barrier': {
+      // 적 지상 유닛을 방벽 밖으로 밀어낸다 (투사체 흡수는 absorbByBarrier)
+      for (const u of s.units) {
+        if (u.side === fx.side) continue;
+        const d2 = dist2(u.pos, fx.pos);
+        const r = e.radius + u.radius;
+        if (d2 < r * r && d2 > 0.01) {
+          const d = Math.sqrt(d2);
+          u.pos.x = fx.pos.x + ((u.pos.x - fx.pos.x) / d) * r;
+          u.pos.y = fx.pos.y + ((u.pos.y - fx.pos.y) / d) * r;
+        }
+      }
+      if (fx.elapsed >= e.duration || fx.hp <= 0) {
+        emit(s, 'ring', fx.pos, '#7fe8ff', { life: 0.4, size: e.radius * 1.1 });
+        fx.done = true;
+      }
+      return;
+    }
+    case 'buff': {
+      const until = s.time + e.duration;
+      for (const u of s.units) {
+        if (u.side !== fx.side || u.hp <= 0) continue;
+        if (e.radius !== undefined && dist2(u.pos, fx.pos) > e.radius ** 2) continue;
+        const def = unitById.get(u.defId);
+        if (!def || !e.modifiers.some((m) => matchesFilter(def, m.filter))) continue;
+        u.buffs.push({ modifiers: e.modifiers, until });
+        refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+        emit(s, 'ring', u.pos, color, { life: 0.4, size: u.radius * 2 });
+      }
+      fx.done = true;
+      return;
+    }
+    case 'heal': {
+      for (const u of s.units) {
+        if (u.side !== fx.side || u.hp <= 0) continue;
+        if (e.radius !== undefined && dist2(u.pos, fx.pos) > e.radius ** 2) continue;
+        const def = unitById.get(u.defId);
+        if (e.filter && (!def || !matchesFilter(def, e.filter))) continue;
+        u.hp = Math.min(u.stats.maxHp, u.hp + e.amount * fx.scale);
+        emit(s, 'ember', u.pos, '#7dffb0', { count: 3, speed: 40, life: 0.6, size: 2.5 });
+      }
+      fx.done = true;
+      return;
+    }
+    case 'grantResource': {
+      if (fx.side === 'player') {
+        s.resources.alloy += (e.resource.alloy ?? 0) * fx.scale;
+        s.resources.ether += (e.resource.ether ?? 0) * fx.scale;
+      }
+      emit(s, 'ring', fx.pos, '#ffd86b', { life: 0.6, size: 80 });
+      fx.done = true;
+      return;
+    }
+  }
+}
+
+/** 방벽 안으로 들어오는 적 직사 투사체를 흡수 (흡수하면 true) */
+export function makeBarrierAbsorber(s: BattleState) {
+  return (p: ProjectileState): boolean => {
+    for (const fx of s.effects) {
+      if (fx.done || fx.effect.kind !== 'barrier' || fx.side === p.side) continue;
+      const r = fx.effect.radius;
+      if (dist2(p.pos, fx.pos) <= r * r && dist2(p.from, fx.pos) > r * r) {
+        fx.hp -= p.damage;
+        emit(s, 'spark', p.pos, '#7fe8ff', { count: 3, speed: 120, life: 0.2, size: 2 });
+        return true;
+      }
+    }
+    return false;
+  };
+}
+
+function distToSegment(p: Vec2, ax: number, ay: number, bx: number, by: number): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((p.x - ax) * dx + (p.y - ay) * dy) / len2));
+  return Math.hypot(p.x - (ax + dx * t), p.y - (ay + dy * t));
+}

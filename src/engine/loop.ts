@@ -1,0 +1,111 @@
+/**
+ * 게임 루프: 실제 시간 → 고정 간격 시뮬레이션 + 매 프레임 렌더링.
+ * React 바깥에서 돈다. HUD 는 subscribe 로 초당 10회 스냅샷만 받는다.
+ */
+import { clampCamera, fitZoom } from './camera';
+import type { BattleCtx } from './combat';
+import { renderBattle } from './renderer';
+import { STEP, step } from './simulation';
+import type { BattleState, Camera, GameSpeed, RenderOverlay, Viewport } from './types';
+
+const MAX_STEPS_PER_FRAME = 8; // 느린 기기에서 따라잡기 폭주 방지
+const HUD_INTERVAL = 0.1;
+
+export class GameLoop {
+  camera: Camera;
+  viewport: Viewport = { width: 1, height: 1, dpr: 1 };
+  overlay: RenderOverlay = { selected: new Set(), dragBox: null, aim: null, markers: [] };
+  speed: GameSpeed = 1;
+
+  private raf = 0;
+  private last = 0;
+  private acc = 0;
+  private hudAcc = 0;
+  private realTime = 0;
+  private canvas: HTMLCanvasElement | null = null;
+  private g: CanvasRenderingContext2D | null = null;
+  private listeners = new Set<() => void>();
+  private fitted = false;
+
+  constructor(public state: BattleState, public ctx: BattleCtx) {
+    const m = ctx.mission.map;
+    this.camera = { x: m.width / 2, y: m.height / 2, zoom: 0.5 };
+  }
+
+  attach(canvas: HTMLCanvasElement): void {
+    this.canvas = canvas;
+    this.g = canvas.getContext('2d', { alpha: false });
+    this.last = performance.now();
+    const frame = (now: number) => {
+      this.raf = requestAnimationFrame(frame);
+      this.tick(Math.min(0.1, (now - this.last) / 1000));
+      this.last = now;
+    };
+    this.raf = requestAnimationFrame(frame);
+  }
+
+  detach(): void {
+    cancelAnimationFrame(this.raf);
+    this.canvas = null;
+    this.g = null;
+  }
+
+  /** 캔버스 CSS 크기·DPR 변경 시 호출. DPR 은 2 로 제한(태블릿 발열·성능) */
+  resize(width: number, height: number, dpr: number): void {
+    const d = Math.min(2, dpr || 1);
+    this.viewport = { width, height, dpr: d };
+    if (this.canvas) {
+      this.canvas.width = Math.round(width * d);
+      this.canvas.height = Math.round(height * d);
+    }
+    const m = this.ctx.mission.map;
+    if (!this.fitted) {
+      // 맵 전체를 맞추면 유닛이 손가락보다 작아진다 → 최소 0.8배로 기지 쪽을 보여 준다
+      const zoom = Math.max(fitZoom(m.width, m.height, this.viewport), 0.8);
+      const base = this.ctx.mission.map.points.find((p) => p.kind === 'playerBase')?.pos ?? { x: m.width / 2, y: m.height / 2 };
+      this.camera = { x: base.x + width / 2 / zoom - 120 / zoom, y: base.y, zoom };
+      this.fitted = true;
+    }
+    this.camera = clampCamera(this.camera, m.width, m.height, this.viewport);
+  }
+
+  setCamera(c: Camera): void {
+    const m = this.ctx.mission.map;
+    this.camera = clampCamera(c, m.width, m.height, this.viewport);
+  }
+
+  setSpeed(sp: GameSpeed): void {
+    this.speed = sp;
+    this.emit();
+  }
+
+  subscribe(fn: () => void): () => void {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  }
+
+  emit(): void {
+    for (const fn of this.listeners) fn();
+  }
+
+  private tick(realDt: number): void {
+    this.realTime += realDt;
+    this.acc += realDt * this.speed;
+    let n = 0;
+    while (this.acc >= STEP && n < MAX_STEPS_PER_FRAME) {
+      step(this.state, this.ctx);
+      this.acc -= STEP;
+      n++;
+    }
+    if (n === MAX_STEPS_PER_FRAME) this.acc = 0;
+    // 일시정지 중에도 연출 표시물(마커)은 실제 시간으로 흐른다
+    for (const mk of this.overlay.markers) mk.age += realDt;
+    this.overlay.markers = this.overlay.markers.filter((mk) => mk.age < 0.8);
+
+    if (this.g) {
+      renderBattle(this.g, this.state, this.ctx.mission, this.camera, this.viewport, this.overlay, this.ctx.theme, this.realTime);
+    }
+    this.hudAcc += realDt;
+    if (this.hudAcc >= HUD_INTERVAL) { this.hudAcc = 0; this.emit(); }
+  }
+}

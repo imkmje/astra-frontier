@@ -14,6 +14,7 @@ import {
 } from '../store/saveManager';
 import type { SaveData } from '../engine/types';
 import { ChangelogModal } from './ChangelogModal';
+import { BattleScreen } from './BattleScreen';
 
 const commanderIds = commanders.map((c) => c.id);
 const ctx = {
@@ -30,6 +31,8 @@ export default function App() {
   const [save, setSave] = useState<SaveData>(initial.save);
   const [notice, setNotice] = useState<string | undefined>(initial.message);
   const [showLog, setShowLog] = useState(false);
+  const [missionId, setMissionId] = useState(missions[0]?.id ?? '');
+  const [inBattle, setInBattle] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const issues = useMemo(() => validateRegistry(), []);
 
@@ -69,6 +72,12 @@ export default function App() {
   };
 
   const errors = issues.filter((i) => i.level === 'error');
+  const mission = missions.find((m) => m.id === missionId);
+
+  if (inBattle && mission) {
+    return <BattleScreen mission={mission} loadout={save.loadout} defaultSpeed={save.settings.defaultSpeed}
+      onExit={() => setInBattle(false)} />;
+  }
 
   return (
     <div style={S.root}>
@@ -130,12 +139,15 @@ export default function App() {
 
           <h3 style={S.h3}>미션</h3>
           {missions.map((m) => (
-            <div key={m.id} style={S.mission}>
+            <button key={m.id} style={card(m.id === missionId, '#7fc8ff')} onClick={() => setMissionId(m.id)}>
               <strong>{m.order}. {m.name}</strong>
               <span style={S.dim}>권장 Lv.{m.recommendedLevel} · 웨이브 {m.waves.length} · 클리어 {save.missions[m.id]?.clears ?? 0}회</span>
-            </div>
+            </button>
           ))}
-          <button style={{ ...S.btn, opacity: 0.5 }} disabled>출격 (1단계 전투 루프에서 연결)</button>
+          <button style={{ ...S.btn, minHeight: 64, fontSize: 19, fontWeight: 700, background: '#1f4a3a', borderColor: '#3fa37a', opacity: errors.length ? 0.5 : 1 }}
+            disabled={errors.length > 0 || !mission} onClick={() => setInBattle(true)}>
+            출격 ▶
+          </button>
         </section>
 
         <section style={S.col}>

@@ -1,0 +1,488 @@
+/**
+ * 전투 시뮬레이션 본체.
+ * - 고정 시간 간격(STEP)으로만 진행한다. 배속은 호출 횟수로 처리(GameLoop).
+ * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
+ */
+import { commanderById, deputyById, skillById, unitById } from '../data/registry';
+import {
+  type BattleCtx, dist2, findEnemyStructure, findNearestEnemy, rotateToward, updateProjectiles, updateWeapons,
+} from './combat';
+import { makeBarrierAbsorber, startEffect, updateEffects } from './effects';
+import { emit, updateParticles } from './fx';
+import { randRange } from './rng';
+import { spawnUnit } from './spawn';
+import { refreshUnitStats, resolveGlobal } from './stats';
+import type {
+  BattleState, Controller, Id, Loadout, MapPointDef, MissionDef, PointState, Side, StatModifier,
+  UnitState, Vec2, WaveDef, WaveForecast,
+} from './types';
+
+export const STEP = 1 / 30;
+const STAT_REFRESH = 0.5;
+
+/* ───────────── 생성 ───────────── */
+
+export interface BattleSetup {
+  mission: MissionDef;
+  loadout: Loadout;
+  theme: { player: string; enemy: string };
+  seed?: number;
+}
+
+export function createBattle(setup: BattleSetup): { state: BattleState; ctx: BattleCtx } {
+  const { mission, loadout } = setup;
+  const main = commanderById.get(loadout.mainCommanderId);
+  const deputy = deputyById.get(loadout.deputyId);
+  if (!main) throw new Error(`주력 사령관 '${loadout.mainCommanderId}' 를 찾을 수 없습니다`);
+
+  const playerMods: StatModifier[] = [...main.passive.modifiers, ...(deputy?.passive.modifiers ?? [])];
+  const points: Record<Id, PointState> = {};
+  for (const p of mission.map.points) {
+    points[p.id] = {
+      id: p.id,
+      owner: p.kind === 'playerBase' ? 'player' : p.kind === 'core' ? 'enemy' : null,
+      captureProgress: 0,
+      hp: p.hp ?? null,
+      hitFlash: 0,
+    };
+  }
+
+  const state: BattleState = {
+    missionId: mission.id,
+    loadout,
+    time: 0,
+    outcome: 'running',
+    resources: {
+      alloy: mission.startResources.alloy + resolveGlobal('startAlloy', 0, playerMods),
+      ether: mission.startResources.ether + resolveGlobal('startEther', 0, playerMods),
+    },
+    units: [], projectiles: [], particles: [], effects: [],
+    points,
+    objectiveIndex: 0,
+    objectiveCompletedAt: {},
+    waveStartedAt: {},
+    waveSpawned: {},
+    leaks: {},
+    // v0.1: 주력 사령관의 레벨 1 스킬만 (레벨 해금은 v0.3)
+    skills: main.skills.filter((sk) => sk.unlockLevel <= 1).map((sk) => ({
+      skillId: sk.id, source: 'main' as const, cooldownLeft: sk.initialCooldown ?? 0,
+    })),
+    productionQueue: [],
+    battleUpgrades: {},
+    modifiers: { player: playerMods, allyAI: [], enemyAI: [] },
+    rngState: setup.seed ?? 20261208,
+    shake: 0,
+    flash: 0,
+    nextId: 1,
+  };
+
+  const ctx: BattleCtx = {
+    mission,
+    pointDefs: new Map(mission.map.points.map((p) => [p.id, p])),
+    theme: setup.theme,
+  };
+
+  // 시작 병력: 기지 앞 격자 대형
+  const base = mission.map.points.find((p) => p.kind === 'playerBase')!;
+  const squad = main.startingSquad.flatMap((g) => Array.from({ length: g.count }, () => g.unitId));
+  squad.forEach((unitId, i) => {
+    const col = Math.floor(i / 3);
+    const row = (i % 3) - 1;
+    spawnUnit(state, unitId, 'player', 'player', { x: base.pos.x + base.radius + 40 + col * 34, y: base.pos.y + row * 34 });
+  });
+  return { state, ctx };
+}
+
+/* ───────────── 명령 (UI → 엔진) ───────────── */
+
+/** 여러 유닛을 한 지점으로 보낼 때 겹치지 않도록 격자 대형으로 흩어 배치 */
+export function formationSlots(center: Vec2, units: UnitState[]): Vec2[] {
+  const n = units.length;
+  const cols = Math.ceil(Math.sqrt(n));
+  const spacing = Math.max(...units.map((u) => u.radius), 8) * 2 + 8;
+  return units.map((_, i) => {
+    const c = i % cols;
+    const r = Math.floor(i / cols);
+    const rows = Math.ceil(n / cols);
+    return { x: center.x + (c - (cols - 1) / 2) * spacing, y: center.y + (r - (rows - 1) / 2) * spacing };
+  });
+}
+
+export function commandMove(s: BattleState, uids: Iterable<number>, pos: Vec2, attackMove: boolean): void {
+  const set = new Set(uids);
+  const units = s.units.filter((u) => set.has(u.uid) && u.controller === 'player');
+  if (!units.length) return;
+  // 목표에서 먼 유닛부터 먼 슬롯을 받도록 정렬 → 대형이 덜 꼬인다
+  const slots = formationSlots(pos, units);
+  units.sort((a, b) => a.pos.y - b.pos.y);
+  slots.sort((a, b) => a.y - b.y);
+  units.forEach((u, i) => {
+    u.order = attackMove ? { type: 'attackMove', pos: slots[i] } : { type: 'move', pos: slots[i] };
+    u.targetUid = null;
+    u.targetPointId = null;
+  });
+}
+
+export function commandAttack(s: BattleState, uids: Iterable<number>, targetUid: number): void {
+  const set = new Set(uids);
+  for (const u of s.units) {
+    if (!set.has(u.uid) || u.controller !== 'player') continue;
+    u.order = { type: 'attack', targetUid };
+    u.targetUid = targetUid;
+    u.targetPointId = null;
+  }
+}
+
+export type CastResult = { ok: true } | { ok: false; reason: 'cooldown' | 'ether' | 'range' | 'unknown' };
+
+export function canCast(s: BattleState, slotIndex: number): CastResult {
+  const slot = s.skills[slotIndex];
+  const skill = slot && skillById.get(slot.skillId);
+  if (!skill) return { ok: false, reason: 'unknown' };
+  if (slot.cooldownLeft > 0) return { ok: false, reason: 'cooldown' };
+  if (s.resources.ether < skillEtherCost(s, slotIndex)) return { ok: false, reason: 'ether' };
+  return { ok: true };
+}
+
+export function skillEtherCost(s: BattleState, slotIndex: number): number {
+  const skill = skillById.get(s.skills[slotIndex]?.skillId ?? '');
+  return skill ? Math.round(resolveGlobal('skillEtherCost', skill.etherCost, s.modifiers.player)) : 0;
+}
+
+export function castSkill(s: BattleState, ctx: BattleCtx, slotIndex: number, pos: Vec2, dir: number): CastResult {
+  const check = canCast(s, slotIndex);
+  if (!check.ok) return check;
+  const slot = s.skills[slotIndex];
+  const skill = skillById.get(slot.skillId)!;
+  const { width, height } = ctx.mission.map;
+  if (skill.targeting.type !== 'global' && (pos.x < 0 || pos.y < 0 || pos.x > width || pos.y > height)) {
+    return { ok: false, reason: 'range' };
+  }
+  const at = skill.targeting.type === 'global' ? basePos(ctx) : pos;
+  s.resources.ether -= skillEtherCost(s, slotIndex);
+  slot.cooldownLeft = skill.cooldown * resolveGlobal('skillCooldown', 1, s.modifiers.player);
+  for (const e of skill.effects) startEffect(s, e, 'player', at, dir, 1, skill.id);
+  if (skill.fx?.shake) s.shake = Math.min(1, s.shake + skill.fx.shake);
+  if (skill.fx?.flash) s.flash = Math.max(s.flash, 0.4);
+  return { ok: true };
+}
+
+const basePos = (ctx: BattleCtx): Vec2 =>
+  ctx.mission.map.points.find((p) => p.kind === 'playerBase')?.pos ?? { x: 0, y: 0 };
+
+/* ───────────── 웨이브 ───────────── */
+
+/** 웨이브의 시작 시각을 계산 (아직 알 수 없으면 null) */
+export function waveStartTime(s: BattleState, w: WaveDef): number | null {
+  if (w.trigger.type === 'time') return w.trigger.at;
+  const done = s.objectiveCompletedAt[w.trigger.objectiveId];
+  return done === undefined ? null : done + w.trigger.delay;
+}
+
+/** 웨이브 내 n 번째 유닛의 등장 시각(웨이브 시작 기준)과 유닛 id */
+function waveSchedule(w: WaveDef): Array<{ unitId: Id; at: number }> {
+  const out: Array<{ unitId: Id; at: number }> = [];
+  let t = 0;
+  for (const g of w.groups) {
+    const iv = g.spawnInterval ?? 0.6;
+    for (let i = 0; i < g.count; i++) { out.push({ unitId: g.unitId, at: t }); t += iv; }
+  }
+  return out;
+}
+
+function updateWaves(s: BattleState, ctx: BattleCtx): void {
+  for (const w of ctx.mission.waves) {
+    if (s.waveStartedAt[w.id] === undefined) {
+      const at = waveStartTime(s, w);
+      if (at === null || s.time < at) continue;
+      s.waveStartedAt[w.id] = s.time;
+      s.waveSpawned[w.id] = 0;
+    }
+    const sched = waveSchedule(w);
+    const elapsed = s.time - s.waveStartedAt[w.id];
+    const spawnPt = ctx.pointDefs.get(w.spawnPointId);
+    if (!spawnPt) continue;
+    while (s.waveSpawned[w.id] < sched.length && sched[s.waveSpawned[w.id]].at <= elapsed) {
+      const { unitId } = sched[s.waveSpawned[w.id]++];
+      const pos = { x: spawnPt.pos.x + randRange(s, -20, 20), y: spawnPt.pos.y + randRange(s, -20, 20) };
+      const order = w.pathId
+        ? { type: 'followPath' as const, pathId: w.pathId, index: 1 }
+        : { type: 'advance' as const, pointId: w.targetPointId ?? 'playerBase' };
+      spawnUnit(s, unitId, 'enemy', 'enemyAI', pos, order, w.id);
+    }
+  }
+}
+
+/** HUD 예고: 아직 시작하지 않았고 시작 시각을 알 수 있는 웨이브를 빠른 순으로 */
+export function forecastWaves(s: BattleState, ctx: BattleCtx, limit = 2): WaveForecast[] {
+  const out: WaveForecast[] = [];
+  for (const w of ctx.mission.waves) {
+    if (s.waveStartedAt[w.id] !== undefined) continue;
+    const at = waveStartTime(s, w);
+    if (at === null) continue;
+    out.push({
+      waveId: w.id, label: w.label,
+      direction: ctx.pointDefs.get(w.spawnPointId)?.direction,
+      secondsUntil: Math.max(0, at - s.time),
+    });
+  }
+  return out.sort((a, b) => a.secondsUntil - b.secondsUntil).slice(0, limit);
+}
+
+/* ───────────── 이동 · AI ───────────── */
+
+const ARRIVE = 6;
+
+function moveToward(u: UnitState, goal: Vec2, speed: number, dt: number): boolean {
+  const dx = goal.x - u.pos.x;
+  const dy = goal.y - u.pos.y;
+  const d = Math.hypot(dx, dy);
+  if (d <= ARRIVE) { u.vel.x = 0; u.vel.y = 0; return true; }
+  const step = Math.min(d, speed * dt);
+  u.vel.x = (dx / d) * speed;
+  u.vel.y = (dy / d) * speed;
+  u.pos.x += (dx / d) * step;
+  u.pos.y += (dy / d) * step;
+  return false;
+}
+
+function sightOf(u: UnitState): number {
+  return Math.max(u.stats.sightRange ?? 0, u.stats.attackRange + 60);
+}
+
+/** 대상 갱신(0.25초마다) — 매 틱 전수 탐색하지 않아 비용을 1/8 로 */
+function acquire(s: BattleState, ctx: BattleCtx, u: UnitState, range: number, structures: boolean): void {
+  if (s.time < u.retargetAt) return;
+  u.retargetAt = s.time + 0.25;
+  const e = findNearestEnemy(s, u, range);
+  u.targetUid = e?.uid ?? null;
+  u.targetPointId = null;
+  if (!e && structures) {
+    const canHit = unitById.get(u.defId)?.stats.targets?.includes('structure') ?? true;
+    if (canHit) u.targetPointId = findEnemyStructure(s, ctx, u, u.stats.attackRange)?.id ?? null;
+  }
+}
+
+function inRange(u: UnitState, p: Vec2, extra: number): boolean {
+  return dist2(u.pos, p) <= (u.stats.attackRange + extra) ** 2;
+}
+
+function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<number, UnitState>, dt: number): void {
+  const speed = u.stats.moveSpeed * (s.time < u.slowUntil ? u.slowFactor : 1);
+  const o = u.order;
+  const engage = (): boolean => {
+    // 현재 대상이 사거리 밖이면 접근, 안이면 정지 후 사격. 대상이 있으면 true
+    const t = u.targetUid !== null ? units.get(u.targetUid) : undefined;
+    if (t && t.hp > 0) {
+      if (!inRange(u, t.pos, t.radius)) moveToward(u, t.pos, speed, dt);
+      else { u.vel.x = 0; u.vel.y = 0; }
+      return true;
+    }
+    if (u.targetPointId) { u.vel.x = 0; u.vel.y = 0; return true; }
+    return false;
+  };
+
+  switch (o.type) {
+    case 'move':
+      u.targetUid = null; u.targetPointId = null;
+      if (moveToward(u, o.pos, speed, dt)) u.order = { type: 'idle' };
+      break;
+    case 'attackMove':
+      acquire(s, ctx, u, sightOf(u), true);
+      if (!engage() && moveToward(u, o.pos, speed, dt)) u.order = { type: 'idle' };
+      break;
+    case 'attack': {
+      const t = units.get(o.targetUid);
+      if (!t || t.hp <= 0) { u.order = { type: 'idle' }; u.targetUid = null; break; }
+      u.targetUid = t.uid;
+      engage();
+      break;
+    }
+    case 'idle':
+      // 제자리 방어: 사거리 조금 바깥까지만 반응 (멀리 끌려가지 않도록)
+      acquire(s, ctx, u, u.stats.attackRange + 30, true);
+      if (!engage()) { u.vel.x = 0; u.vel.y = 0; }
+      break;
+    case 'advance': {
+      acquire(s, ctx, u, sightOf(u), true);
+      if (engage()) break;
+      const pt = ctx.pointDefs.get(o.pointId);
+      if (pt) moveToward(u, pt.pos, speed, dt);
+      break;
+    }
+    case 'followPath': {
+      // 경로 유닛(열차·수송대)은 멈추지 않고 달리며 사격
+      acquire(s, ctx, u, u.stats.attackRange, false);
+      const path = ctx.mission.map.paths.find((p) => p.id === o.pathId);
+      const next = path && ctx.pointDefs.get(path.points[o.index]);
+      if (!path || !next) break;
+      if (moveToward(u, next.pos, speed, dt)) {
+        if (o.index + 1 < path.points.length) u.order = { ...o, index: o.index + 1 };
+        else onPathEnd(s, ctx, u, path.points[0]);
+      }
+      break;
+    }
+  }
+  // 차체는 이동 방향을 향해 회전
+  if (u.vel.x !== 0 || u.vel.y !== 0) {
+    u.facing = rotateToward(u.facing, Math.atan2(u.vel.y, u.vel.x), 6 * dt);
+  }
+}
+
+/** 경로 끝 도달: 해당 웨이브를 감시하는 요격 목표의 통과 횟수 +1, 재진입 또는 소멸 */
+function onPathEnd(s: BattleState, ctx: BattleCtx, u: UnitState, firstPointId: Id): void {
+  const wave = ctx.mission.waves.find((w) => w.id === u.waveId);
+  for (const ob of ctx.mission.objectives) {
+    if (ob.type === 'intercept' && u.waveId && ob.waveIds.includes(u.waveId)) {
+      s.leaks[ob.id] = (s.leaks[ob.id] ?? 0) + 1;
+    }
+  }
+  if (wave?.onPathEnd === 'restart') {
+    const start = ctx.pointDefs.get(firstPointId);
+    if (start) { u.pos.x = start.pos.x; u.pos.y = start.pos.y; }
+    if (u.order.type === 'followPath') u.order = { ...u.order, index: 1 };
+    emit(s, 'ring', u.pos, '#ff6b6b', { life: 0.8, size: 120 });
+  } else {
+    u.hp = 0; // 조용히 제거 (처치 보상 없음)
+  }
+}
+
+/* ───────────── 충돌 · 지형 ───────────── */
+
+function separate(s: BattleState): void {
+  const us = s.units;
+  for (let i = 0; i < us.length; i++) {
+    const a = us[i];
+    if (a.hp <= 0) continue;
+    for (let j = i + 1; j < us.length; j++) {
+      const b = us[j];
+      if (b.hp <= 0) continue;
+      const dx = b.pos.x - a.pos.x;
+      const dy = b.pos.y - a.pos.y;
+      const min = (a.radius + b.radius) * 0.85;
+      const d2 = dx * dx + dy * dy;
+      if (d2 >= min * min || d2 === 0) continue;
+      const d = Math.sqrt(d2);
+      const push = (min - d) / 2;
+      // 정지한 쪽은 덜 밀린다 → 이동 중인 유닛이 비집고 지나감
+      const wa = a.vel.x === 0 && a.vel.y === 0 ? 0.3 : 1;
+      const wb = b.vel.x === 0 && b.vel.y === 0 ? 0.3 : 1;
+      const k = push / (wa + wb) * 2;
+      a.pos.x -= (dx / d) * k * wa; a.pos.y -= (dy / d) * k * wa;
+      b.pos.x += (dx / d) * k * wb; b.pos.y += (dy / d) * k * wb;
+    }
+  }
+}
+
+function pointInPolygon(p: Vec2, poly: Vec2[]): boolean {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i];
+    const b = poly[j];
+    if ((a.y > p.y) !== (b.y > p.y) && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
+  }
+  return inside;
+}
+
+function closestOnPolygonEdge(p: Vec2, poly: Vec2[]): Vec2 {
+  let best = poly[0];
+  let bestD = Infinity;
+  for (let i = 0; i < poly.length; i++) {
+    const a = poly[i];
+    const b = poly[(i + 1) % poly.length];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+    const q = { x: a.x + dx * t, y: a.y + dy * t };
+    const d = dist2(p, q);
+    if (d < bestD) { bestD = d; best = q; }
+  }
+  return best;
+}
+
+function centroid(poly: Vec2[]): Vec2 {
+  let x = 0;
+  let y = 0;
+  for (const p of poly) { x += p.x; y += p.y; }
+  return { x: x / poly.length, y: y / poly.length };
+}
+
+/** 통행 불가 지형 밖으로 밀어내기 + 맵 경계 (경로 유닛은 선로를 따르므로 제외) */
+function resolveTerrain(s: BattleState, ctx: BattleCtx): void {
+  const { width, height, terrain } = ctx.mission.map;
+  for (const u of s.units) {
+    if (u.hp <= 0 || u.order.type === 'followPath') continue;
+    for (const poly of terrain.blockers) {
+      const near = closestOnPolygonEdge(u.pos, poly);
+      const inside = pointInPolygon(u.pos, poly);
+      const d = Math.sqrt(dist2(u.pos, near));
+      if (!inside && d >= u.radius) continue;
+      // 바깥 방향 단위벡터
+      let nx = (u.pos.x - near.x) / (d || 1);
+      let ny = (u.pos.y - near.y) / (d || 1);
+      if (inside) { nx = -nx; ny = -ny; }
+      u.pos.x = near.x + nx * u.radius;
+      u.pos.y = near.y + ny * u.radius;
+      // 정면으로 막히면 밀려나기만 하고 멈춘다 → 진행 방향 쪽 모서리를 따라 미끄러지기
+      const sp = Math.hypot(u.vel.x, u.vel.y);
+      if (sp > 0) {
+        let tx = -ny;
+        let ty = nx;
+        const along = (tx * u.vel.x + ty * u.vel.y) / sp;
+        if (Math.abs(along) < 0.5) {
+          // 거의 수직 충돌: 다각형 중심 기준으로 목표가 있는 쪽으로 돌아간다
+          const c = centroid(poly);
+          const cross = (u.pos.x - c.x) * u.vel.y - (u.pos.y - c.y) * u.vel.x;
+          if (cross > 0) { tx = -tx; ty = -ty; }
+          u.pos.x += tx * sp * STEP;
+          u.pos.y += ty * sp * STEP;
+        }
+      }
+    }
+    u.pos.x = Math.min(width - u.radius, Math.max(u.radius, u.pos.x));
+    u.pos.y = Math.min(height - u.radius, Math.max(u.radius, u.pos.y));
+  }
+}
+
+/* ───────────── 한 틱 ───────────── */
+
+const controllerOfSide = (side: Side): Controller => (side === 'player' ? 'player' : 'enemyAI');
+
+export function step(s: BattleState, ctx: BattleCtx): void {
+  if (s.outcome !== 'running') { updateParticles(s, STEP); return; }
+  const dt = STEP;
+  const prevTime = s.time;
+  s.time += dt;
+
+  // 주기적 스탯 재계산: 버프 만료·강하 직후 보너스 종료 반영
+  if (Math.floor(s.time / STAT_REFRESH) !== Math.floor(prevTime / STAT_REFRESH)) {
+    for (const u of s.units) {
+      const before = u.buffs.length;
+      u.buffs = u.buffs.filter((b) => b.until > s.time);
+      const def = unitById.get(u.defId);
+      if (def && (before !== u.buffs.length || s.time - u.spawnedAt < 30)) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+    }
+  }
+
+  s.resources.alloy += ctx.mission.baseAlloyPerSecond * resolveGlobal('alloyIncome', 1, s.modifiers.player) * dt;
+  for (const sk of s.skills) sk.cooldownLeft = Math.max(0, sk.cooldownLeft - dt);
+  for (const p of Object.values(s.points)) p.hitFlash = Math.max(0, p.hitFlash - dt);
+
+  updateWaves(s, ctx);
+
+  const units = new Map<number, UnitState>();
+  for (const u of s.units) units.set(u.uid, u);
+
+  for (const u of s.units) if (u.hp > 0) updateUnitAI(s, ctx, u, units, dt);
+  separate(s);
+  resolveTerrain(s, ctx);
+  updateWeapons(s, ctx, units, dt);
+  updateProjectiles(s, ctx, units, dt, makeBarrierAbsorber(s));
+  updateEffects(s, ctx, dt, controllerOfSide);
+  updateParticles(s, dt);
+
+  if (s.units.some((u) => u.hp <= 0)) s.units = s.units.filter((u) => u.hp > 0);
+}
+
+/** 디버그·테스트용: 지점 정의 찾기 */
+export const pointDef = (ctx: BattleCtx, id: Id): MapPointDef | undefined => ctx.pointDefs.get(id);

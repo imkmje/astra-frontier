@@ -24,7 +24,7 @@ const deputyModules = import.meta.glob<Module<DeputyDef>>('./deputies/*.ts', { e
 const defaults = <T>(mods: Record<string, Module<T>>): T[] =>
   Object.keys(mods).sort().map((k) => mods[k].default);
 
-export const commanders: CommanderDef[] = defaults(commanderModules);
+export const commanders: CommanderDef[] = defaults(commanderModules).sort((a, b) => a.order - b.order);
 export const missions: MissionDef[] = defaults(missionModules).sort((a, b) => a.order - b.order);
 export const enemyUnits: UnitDef[] = defaults(enemyModules).flat();
 export const deputyOnly: DeputyDef[] = defaults(deputyModules);
@@ -96,6 +96,7 @@ export function validateRegistry(): ValidationIssue[] {
     [...c.skills, c.deputy.skill].forEach((s) => checkEffects(s.effects, `${w}.skill:${s.id}`));
     if (c.skills.length === 0) err(w, '메인 스킬이 없음');
     if (c.units.length === 0) err(w, '병종이 없음');
+    c.startingSquad.forEach((g) => { if (!c.units.some((u) => u.id === g.unitId)) err(w, `시작 병력 '${g.unitId}' 는 자기 병종이 아님`); });
 
     const levelsSeen = new Set(c.levels.map((l) => l.level));
     for (let lv = 1; lv <= progression.maxCommanderLevel; lv++) {
@@ -126,6 +127,13 @@ export function validateRegistry(): ValidationIssue[] {
   // 4) 미션: 지점·경로·웨이브·목표 참조
   for (const m of missions) {
     const w = `mission:${m.id}`;
+    // 레벨 1 사령관이 시작하자마자 첫 스킬을 쓸 수 있어야 한다 (스킬이 죽은 버튼이 되는 것 방지)
+    for (const c of commanders) {
+      const cheapest = Math.min(...c.skills.filter((sk) => sk.unlockLevel <= 1).map((sk) => sk.etherCost));
+      if (Number.isFinite(cheapest) && cheapest > m.startResources.ether) {
+        warn(w, `시작 에테르(${m.startResources.ether}) < ${c.name} 레벨1 스킬 비용(${cheapest})`);
+      }
+    }
     const pts = new Set(m.map.points.map((p) => p.id));
     const paths = new Set(m.map.paths.map((p) => p.id));
     const waves = new Set(m.waves.map((x) => x.id));
