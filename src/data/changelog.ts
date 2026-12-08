@@ -21,6 +21,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.13.0',
+    date: '2026-12-08',
+    kind: 'minor',
+    title: '전장 그래픽 1단계: GPU 빛 효과',
+    changes: [
+      { category: '신규', text: '빛 번짐·불꽃·섬광·총구 화염을 그래픽 처리 장치(GPU, PixiJS)로 그립니다. 폭발이 많아져도 덜 버벅이고, 품질 [높음]에서는 빛이 더 넓고 부드럽게 번집니다.' },
+      { category: '신규', text: '큰 폭발이 난 자리에 그을음 자국이 남습니다. 전투가 길어질수록 격전지가 눈에 보입니다.' },
+      { category: '신규', text: '유닛에 그림자와 윗면 판을 넣어 바닥에서 떠 보이던 느낌을 줄였습니다.' },
+      { category: '신규', text: '정비 화면에 [그래픽 품질] 높음 · 보통 · 절전. 기기가 뜨거워지면 절전으로 바꾸세요 (예전 방식으로 그리고 해상도를 낮춥니다).' },
+      { category: '기술', text: 'PixiJS 는 전투에 들어갈 때만 따로 불러와 첫 화면 로딩은 그대로입니다. GPU 를 못 쓰는 기기에서는 자동으로 예전 방식으로 그립니다.' },
+    ],
+  },
+  {
     version: '0.12.0',
     date: '2026-12-08',
     kind: 'minor',

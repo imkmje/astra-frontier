@@ -4,7 +4,7 @@
  */
 import { clampCamera, fitZoom } from './camera';
 import type { BattleCtx } from './combat';
-import { renderBattle } from './renderer';
+import { lightCount, lightQueue, renderBattle, type LightItem } from './renderer';
 import { STEP, step } from './simulation';
 import type { BattleState, Camera, GameSpeed, RenderOverlay, Viewport } from './types';
 
@@ -18,6 +18,10 @@ export class GameLoop {
   speed: GameSpeed = 1;
   /** 매 프레임(시뮬레이션 진행 직후) 호출. 소리 재생용 */
   onFrame: ((loop: GameLoop) => void) | null = null;
+  /** GPU 빛 층 (없으면 Canvas 2D 가 빛까지 그린다) */
+  lights: { render(items: LightItem[], count: number): void } | null = null;
+  /** 화면 해상도 상한 (절전이면 낮춘다) */
+  maxDpr = 2;
 
   private raf = 0;
   private last = 0;
@@ -54,7 +58,7 @@ export class GameLoop {
 
   /** 캔버스 CSS 크기·DPR 변경 시 호출. DPR 은 2 로 제한(태블릿 발열·성능) */
   resize(width: number, height: number, dpr: number): void {
-    const d = Math.min(2, dpr || 1);
+    const d = Math.min(this.maxDpr, dpr || 1);
     this.viewport = { width, height, dpr: d };
     if (this.canvas) {
       this.canvas.width = Math.round(width * d);
@@ -114,6 +118,7 @@ export class GameLoop {
 
     if (this.g) {
       renderBattle(this.g, this.state, this.ctx.mission, this.camera, this.viewport, this.overlay, this.ctx.theme, this.realTime);
+      this.lights?.render(lightQueue, lightCount);
     }
     this.hudAcc += realDt;
     if (this.hudAcc >= HUD_INTERVAL) { this.hudAcc = 0; this.emit(); }

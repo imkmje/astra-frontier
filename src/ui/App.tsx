@@ -22,6 +22,7 @@ const DAILY_KEY = 'astra-frontier.dailyDone';
 const readDailyDone = () => { try { return localStorage.getItem(DAILY_KEY) ?? ''; } catch { return ''; } };
 import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
 import { SoundPanel } from './SoundPanel';
+import { GFX_LABEL, loadGfx, saveGfx, type GfxQuality } from '../store/gfx';
 import { ChangelogModal } from './ChangelogModal';
 import { BattleScreen, type FinishResult } from './BattleScreen';
 import { GrowthScreen } from './GrowthScreen';
@@ -67,6 +68,7 @@ export default function App() {
   const [briefing, setBriefing] = useState(false);
   const [dailyMode, setDailyMode] = useState(false);
   const [armDiscard, setArmDiscard] = useState(false);
+  const [gfx, setGfx] = useState<GfxQuality>(loadGfx);
   const [dailyDone, setDailyDone] = useState(readDailyDone);
   const [growth, setGrowth] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>(loadDifficulty);
@@ -356,6 +358,17 @@ export default function App() {
           <button style={{ ...S.btn, flexShrink: 0 }} onClick={() => { setTutorialDone(!tutorialDone()); setNotice(tutorialDone() ? '첫 미션 안내를 껐습니다.' : '다음에 작전 1을 시작하면 첫 미션 안내가 나옵니다.'); }}>
             첫 미션 안내 {tutorialDone() ? '다시 켜기' : '끄기'}
           </button>
+          <div style={{ display: 'grid', gap: 6, flexShrink: 0 }}>
+            <span style={{ fontWeight: 700 }}>그래픽 품질 <small style={S.dim}>— 이 기기에만 저장, 다음 전투부터</small></span>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }} role="radiogroup" aria-label="그래픽 품질">
+              {(['high', 'normal', 'saver'] as GfxQuality[]).map((q) => (
+                <button key={q} role="radio" aria-checked={gfx === q}
+                  style={{ ...S.btn, minHeight: 48, padding: '0 6px', borderColor: gfx === q ? '#4fd1e8' : '#33475e', background: gfx === q ? '#16344a' : undefined }}
+                  onClick={() => { setGfx(q); saveGfx(q); }}>{GFX_LABEL[q]}</button>
+              ))}
+            </div>
+            <span style={S.dim}>{{ high: '빛 번짐을 가장 곱게. 기기가 뜨거워지면 낮추세요.', normal: '빛 효과는 그래픽 처리 장치로, 해상도는 적당히. 권장.', saver: '빛 효과·그을음·그림자를 줄이고 해상도를 낮춰 발열과 배터리를 아낍니다.' }[gfx]}</span>
+          </div>
           <SoundPanel />
           <SyncPanel sync={sync} />
           <BackupCode save={save} onRestore={(text) => {

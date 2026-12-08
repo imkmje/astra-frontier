@@ -67,7 +67,50 @@ function glow(color: string): HTMLCanvasElement {
   return cv;
 }
 
+/* ───────────── 그래픽 품질 · GPU 빛 층 (0.13.0) ───────────── */
+
+/**
+ * gpu: 빛 번짐·불꽃을 여기서 그리지 않고 lightQueue 에 화면 좌표로 모아 둔다 → PixiJS 빛 층(render/lightLayer.ts)이 그린다.
+ * scorch: 큰 폭발 자리에 그을음 자국을 남긴다. shadows: 유닛 그림자.
+ */
+export const renderOpts = { gpu: false, scorch: true, shadows: true };
+
+export interface LightItem { kind: 0 | 1; x: number; y: number; r: number; x2: number; y2: number; color: string; alpha: number }
+export const lightQueue: LightItem[] = [];
+export let lightCount = 0;
+
+function nextLight(): LightItem {
+  let it = lightQueue[lightCount];
+  if (!it) { it = { kind: 0, x: 0, y: 0, r: 0, x2: 0, y2: 0, color: '', alpha: 0 }; lightQueue[lightCount] = it; }
+  lightCount++;
+  return it;
+}
+
+/** 지금 그리기 좌표계(이동·회전·확대 포함) 기준의 점을 화면 CSS px 로 */
+function queueGlow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: number): void {
+  if (alpha <= 0.01 || lightCount > 1500) return;
+  const m = ctx.getTransform();
+  const d = F.dpr;
+  const it = nextLight();
+  it.kind = 0; it.color = color; it.alpha = alpha;
+  it.x = (m.a * x + m.c * y + m.e) / d;
+  it.y = (m.b * x + m.d * y + m.f) / d;
+  it.r = r * Math.hypot(m.a, m.b) / d;
+}
+
+function queueStreak(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, w: number, color: string, alpha: number): void {
+  if (alpha <= 0.01 || lightCount > 1500) return;
+  const m = ctx.getTransform();
+  const d = F.dpr;
+  const it = nextLight();
+  it.kind = 1; it.color = color; it.alpha = alpha;
+  it.x = (m.a * x1 + m.c * y1 + m.e) / d; it.y = (m.b * x1 + m.d * y1 + m.f) / d;
+  it.x2 = (m.a * x2 + m.c * y2 + m.e) / d; it.y2 = (m.b * x2 + m.d * y2 + m.f) / d;
+  it.r = w * Math.hypot(m.a, m.b) / d;
+}
+
 function drawGlow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: number): void {
+  if (renderOpts.gpu) { queueGlow(ctx, x, y, r, color, alpha); return; }
   ctx.globalAlpha = alpha;
   ctx.drawImage(glow(color), x - r, y - r, r * 2, r * 2);
 }
@@ -220,7 +263,7 @@ function getCache(mission: MissionDef): MissionCache {
 /* ───────────────────────── 프레임 컨텍스트 ───────────────────────── */
 
 /** 프레임 동안 공유되는 값 (모듈 단일 인스턴스 재사용 → 할당 없음) */
-const F = { zoom: 1, t: 0, minX: 0, minY: 0, maxX: 0, maxY: 0, player: '#4fd1e8', ally: '#6fbfb0', enemy: '#ff6a4d' };
+const F = { zoom: 1, dpr: 1, t: 0, minX: 0, minY: 0, maxX: 0, maxY: 0, player: '#4fd1e8', ally: '#6fbfb0', enemy: '#ff6a4d' };
 
 /** 화면 px 를 월드 길이로 */
 const px = (n: number): number => n / F.zoom;
@@ -551,9 +594,22 @@ function drawUnit(ctx: CanvasRenderingContext2D, u: UnitState, def: UnitDef | un
     drawGlow(ctx, 0, 0, r * 2.6, base, 0.45);
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
+  if (renderOpts.shadows) {
+    // 그림자: 빛은 화면 왼쪽 위에서 → 오른쪽 아래로 (회전된 좌표계라 오프셋을 되돌려 계산)
+    const ox = 3, oy = 4, c0 = Math.cos(-u.facing), s0 = Math.sin(-u.facing);
+    ctx.save(); ctx.translate(ox * c0 - oy * s0, ox * s0 + oy * c0);
+    hullPath(ctx, v.hull, r * 1.02);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
+    ctx.restore();
+  }
   drawLocomotion(ctx, u, v, cs.light);
   hullPath(ctx, v.hull, r);
   ctx.fillStyle = cs.dark; ctx.fill();
+  if (renderOpts.shadows) {
+    // 윗면 판: 차체에 두께감
+    hullPath(ctx, v.hull, r * 0.62);
+    ctx.globalAlpha = 0.28; ctx.fillStyle = cs.light; ctx.fill(); ctx.globalAlpha = 1;
+  }
   ctx.strokeStyle = base; ctx.lineWidth = px(boss ? 2.6 : 1.8); ctx.lineJoin = 'round'; ctx.stroke();
   // 진영 식별 점: 차체 중심의 작은 진영색 원
   ctx.fillStyle = u.controller === 'allyAI' ? F.ally : sideColor(u.side); ctx.globalAlpha = 0.9;
@@ -741,6 +797,7 @@ function drawParticleAdditive(ctx: CanvasRenderingContext2D, q: ParticleState, a
   const x = q.pos.x, y = q.pos.y;
   switch (q.kind) {
     case 'spark': {
+      if (renderOpts.gpu) { queueStreak(ctx, x - q.vel.x * 0.045, y - q.vel.y * 0.045, x, y, px(2.4) * (0.5 + q.size * 0.1), q.color, a); break; }
       ctx.globalAlpha = a; ctx.strokeStyle = q.color; ctx.lineWidth = px(1.6) * (0.5 + q.size * 0.1);
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - q.vel.x * 0.045, y - q.vel.y * 0.045); ctx.stroke();
       break;
@@ -1101,6 +1158,46 @@ function drawRally(ctx: CanvasRenderingContext2D, p: Vec2, t: number): void {
   ctx.restore();
 }
 
+/* ───────────── 폭발 그을음 자국 (0.13.0) ───────────── */
+
+const SCORCH_SCALE = 0.5;
+const scorchCache = new WeakMap<BattleState, { cv: HTMLCanvasElement; g: CanvasRenderingContext2D; seen: WeakSet<object>; n: number }>();
+
+/** 막 생긴 큰 섬광(폭발) 자리에 그을음을 찍어 두고, 바닥 위에 깐다. 전투마다 새 판 */
+function drawScorch(ctx: CanvasRenderingContext2D, state: BattleState, mission: MissionDef): void {
+  let sc = scorchCache.get(state);
+  if (!sc) {
+    const cv = document.createElement('canvas');
+    cv.width = Math.ceil(mission.map.width * SCORCH_SCALE); cv.height = Math.ceil(mission.map.height * SCORCH_SCALE);
+    sc = { cv, g: cv.getContext('2d')!, seen: new WeakSet(), n: 0 };
+    scorchCache.set(state, sc);
+  }
+  for (const q of state.particles) {
+    if (q.kind !== 'flash' || q.size < 26 || q.maxLife - q.life > 0.08 || sc.seen.has(q)) continue;
+    sc.seen.add(q);
+    const g = sc.g, k = SCORCH_SCALE;
+    const r = Math.min(90, q.size * 0.55) * k;
+    const x = q.pos.x * k, y = q.pos.y * k;
+    const grad = g.createRadialGradient(x, y, 0, x, y, r);
+    grad.addColorStop(0, 'rgba(6,8,10,0.55)');
+    grad.addColorStop(0.6, 'rgba(18,16,14,0.3)');
+    grad.addColorStop(1, 'rgba(18,16,14,0)');
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
+    // 바깥으로 튄 파편 자국
+    g.strokeStyle = 'rgba(8,10,12,0.35)'; g.lineWidth = 1;
+    g.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * TAU + (q.pos.x % 7);
+      g.moveTo(x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.5);
+      g.lineTo(x + Math.cos(a) * r * 1.25, y + Math.sin(a) * r * 1.25);
+    }
+    g.stroke();
+    sc.n++;
+  }
+  if (sc.n) ctx.drawImage(sc.cv, 0, 0, mission.map.width, mission.map.height);
+}
+
 /* ───────────────────────── 진입점 ───────────────────────── */
 
 export function renderBattle(
@@ -1114,7 +1211,8 @@ export function renderBattle(
 
   // 프레임 값 갱신
   const z = camera.zoom;
-  F.zoom = z; F.t = realTime; F.player = theme.player; F.ally = allyTint(theme.player); F.enemy = theme.enemy;
+  lightCount = 0;
+  F.zoom = z; F.dpr = vp.dpr; F.t = realTime; F.player = theme.player; F.ally = allyTint(theme.player); F.enemy = theme.enemy;
   F.minX = camera.x - vp.width / 2 / z; F.maxX = camera.x + vp.width / 2 / z;
   F.minY = camera.y - vp.height / 2 / z; F.maxY = camera.y + vp.height / 2 / z;
 
@@ -1128,6 +1226,7 @@ export function renderBattle(
 
   const mc = getCache(mission);
   drawBackground(ctx, mc, mission);
+  if (renderOpts.scorch) drawScorch(ctx, state, mission);
   if (mission.map.paths.length > 0) drawRails(ctx, mc);
 
   // 지점

@@ -9,6 +9,9 @@
  */
 import { useEffect, useRef } from 'react';
 import { skillById, unitById } from '../data/registry';
+import { renderOpts } from '../engine/renderer';
+import type { LightLayer } from '../render/lightLayer';
+import { loadGfx } from '../store/gfx';
 import { screenToWorld } from '../engine/camera';
 import { dist2 } from '../engine/combat';
 import type { GameLoop } from '../engine/loop';
@@ -44,11 +47,33 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
 
   useEffect(() => {
     const canvas = ref.current!;
+    // 그래픽 품질: 절전이 아니면 GPU 빛 층을 겹친다. 준비되기 전·실패하면 Canvas 2D 가 빛까지 그린다
+    const gfx = loadGfx();
+    renderOpts.gpu = false;
+    renderOpts.scorch = gfx !== 'saver';
+    renderOpts.shadows = gfx !== 'saver';
+    loop.maxDpr = gfx === 'saver' ? 1.5 : 2;
+    let lights: LightLayer | null = null;
+    let alive = true;
+    if (gfx !== 'saver') {
+      // PixiJS 는 크기가 커서 전투에 들어올 때만 따로 불러온다
+      void import('../render/lightLayer').then(async ({ LightLayer }) => {
+        if (!alive) return;
+        const layer = new LightLayer();
+        lights = layer;
+        const r0 = canvas.getBoundingClientRect();
+        const ok = await layer.init(canvas, Math.max(1, r0.width), Math.max(1, r0.height), gfx);
+        if (!ok || !alive || lights !== layer) return;
+        loop.lights = layer;
+        renderOpts.gpu = true;
+      }).catch(() => { /* 빛 층 없이 계속 */ });
+    }
     loop.attach(canvas);
 
     const ro = new ResizeObserver(() => {
       const r = canvas.getBoundingClientRect();
       loop.resize(r.width, r.height, window.devicePixelRatio);
+      lights?.resize(r.width, r.height);
     });
     ro.observe(canvas);
 
@@ -271,6 +296,11 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
     return () => {
       ro.disconnect();
       loop.detach();
+      alive = false;
+      loop.lights = null;
+      renderOpts.gpu = false;
+      lights?.destroy();
+      lights = null;
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
