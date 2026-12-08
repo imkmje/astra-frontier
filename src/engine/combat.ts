@@ -88,15 +88,23 @@ export function damageArea(
 /* ───────────── 대상 탐색 ───────────── */
 
 /** 사거리(또는 시야) 안 가장 가까운 적 유닛. 없으면 null */
+/**
+ * 사거리 안 가장 가까운 적. 단, 공격하지 않는 유닛(수리 드론 등)은 최후순위:
+ * 사거리 안에 싸우는 유닛이 하나도 없을 때만 노린다. (범위 피해에는 그대로 맞는다)
+ */
 export function findNearestEnemy(s: BattleState, u: UnitState, range: number): UnitState | null {
   let best: UnitState | null = null;
   let bestD = range * range;
+  let passive: UnitState | null = null;
+  let passiveD = range * range;
   for (const o of s.units) {
     if (o.side === u.side || o.hp <= 0) continue;
     const d = dist2(o.pos, u.pos) - o.radius * o.radius;
-    if (d < bestD) { bestD = d; best = o; }
+    if (o.stats.attackDamage <= 0) {
+      if (d < passiveD) { passiveD = d; passive = o; }
+    } else if (d < bestD) { bestD = d; best = o; }
   }
-  return best;
+  return best ?? passive;
 }
 
 /** 지점 방어포(기지 등): 사거리 안 가장 가까운 적에게 즉발 사격 */

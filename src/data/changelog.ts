@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.7.2',
+    date: '2026-12-08',
+    kind: 'patch',
+    title: '설명 창 다듬기 · 비전투 유닛 보호',
+    changes: [
+      { category: '변경', text: '설명 창의 자동 사용·자동 생산 스위치를 누르면 창이 바로 닫히고, 바뀐 결과를 짧게 알려 줍니다' },
+      { category: '변경', text: '설명 창이 열린 채로 다른 스킬·병종 카드를 길게 누르면 창 내용만 그것으로 바뀝니다 (여러 개를 연달아 설정할 때)' },
+      { category: '밸런스', text: '적은 수리 드론처럼 공격하지 않는 유닛을 마지막에 노립니다. 사거리 안에 싸우는 아군이 하나도 없을 때만 공격합니다 (범위 피해에는 그대로 맞습니다)' },
+    ],
+  },
+  {
     version: '0.7.1',
     date: '2026-12-08',
     kind: 'patch',

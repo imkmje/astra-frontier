@@ -1,6 +1,6 @@
 /** 전투 화면: 캔버스 + 상단 HUD + 왼쪽 지휘 패드·미니맵 + 오른쪽 생산 독. 엔진 루프를 소유한다 */
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
-import { commanderById, skillById } from '../data/registry';
+import { commanderById, skillById, unitById } from '../data/registry';
 import { GameLoop } from '../engine/loop';
 import {
   canCast, cancelProduction, unitCostOf, castSkill, commandProduce, commandRetreat, countClearedWaves, createBattle, endlessReward,
@@ -314,8 +314,17 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       {infoTarget && (
         <InfoCard target={infoTarget} skillIdAt={(i) => s.skills[i]?.skillId} onClose={() => setInfo(null)}
           onToggleAuto={() => {
-            if (infoTarget.kind === 'skill') toggleAutoSkill(infoTarget.slot);
-            else if (infoTarget.kind === 'unit') toggleAutoProduce(infoTarget.id);
+            // 스위치를 누르면 바로 닫고, 바뀐 결과는 짧은 안내로 알려 준다
+            if (infoTarget.kind === 'skill') {
+              toggleAutoSkill(infoTarget.slot);
+              const id = s.skills[infoTarget.slot]?.skillId ?? '';
+              setToast(`${skillById.get(id)?.name}: 자동 사용 ${s.auto.skillSet.includes(id) ? '켬' : '끔'}`);
+            } else if (infoTarget.kind === 'unit') {
+              toggleAutoProduce(infoTarget.id);
+              const n = s.auto.produceSet.length;
+              setToast(`${unitById.get(infoTarget.id)?.name}: 자동 생산 ${s.auto.produceSet.includes(infoTarget.id) ? `켬${n > 1 ? ` (${n}종 번갈아)` : ''}` : '끔'}`);
+            }
+            setInfo(null);
           }} />
       )}
 
