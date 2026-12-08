@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.7.1',
+    date: '2026-12-08',
+    kind: 'patch',
+    title: '길게 눌러 설명 보기',
+    changes: [
+      { category: '변경', text: '스킬 버튼을 길게(0.4초) 누르면 설명 창이 뜹니다: 효과, 에테르, 재사용 시간, 조준 방식' },
+      { category: '변경', text: '병종 카드를 길게 누르면 설명 창: 역할(전열/후열), 체력·방어·공격·사거리·생산 시간' },
+      { category: '변경', text: '자동 사용·자동 생산은 이제 설명 창 안의 스위치로 켜고 끕니다 (길게 누르다 실수로 켜지는 일이 없도록)' },
+      { category: '변경', text: '왼쪽 아래 지휘 패드(전체·전열·후열·후퇴·집결지·업그레이드)도 길게 누르면 무슨 버튼인지 설명이 나옵니다' },
+    ],
+  },
+  {
     version: '0.7.0',
     date: '2026-12-08',
     kind: 'minor',

@@ -4,13 +4,14 @@
  *  - WaveEdgeMarks : 화면 밖에서 곧 올 공세를 화면 가장자리 화살표 + 남은 시간으로
  *  - ObjectiveTracker : 왼쪽 위 주 목표 + 보너스 목표
  */
-import type { CSSProperties } from 'react';
-import { unitById } from '../data/registry';
+import type { CSSProperties, ReactNode } from 'react';
+import { skillById, unitById } from '../data/registry';
+import { HoldButton } from './HoldButton';
 import { worldToScreen } from '../engine/camera';
 import { roleOf } from '../engine/difficulty';
 import type { GameLoop } from '../engine/loop';
 import { bonusProgress, objectiveStatus } from '../engine/objectives';
-import type { UnitState, WaveForecast } from '../engine/types';
+import type { SkillDef, UnitDef, UnitState, WaveForecast } from '../engine/types';
 import { fmtTime } from './TopBar';
 
 /* ───────────── 지휘 패드 ───────────── */
@@ -33,7 +34,20 @@ interface PadProps {
   onRetreat: () => void;
   onRally: () => void;
   onUpgrades: () => void;
+  /** 길게 눌렀을 때: 설명 */
+  onInfo: (key: PadKey) => void;
 }
+
+export type PadKey = Group | 'retreat' | 'rally' | 'upgrade';
+
+export const PAD_HELP: Record<PadKey, { title: string; text: string }> = {
+  all: { title: '전체 선택', text: '내 병력을 모두 선택합니다. 한 번 더 누르면 그 부대가 있는 곳으로 화면이 이동합니다.' },
+  front: { title: '전열 선택', text: '앞줄에서 버티는 근접·방어 병종(사거리 200 미만)만 선택합니다. 이동 명령을 내리면 전열은 앞에 섭니다.' },
+  back: { title: '후열 선택', text: '뒤에서 쏘는 사격·지원 병종(사거리 200 이상)만 선택합니다. 이동 명령을 내리면 후열은 뒤에 섭니다.' },
+  retreat: { title: '후퇴', text: '싸우지 않고 집결지(없으면 기지 앞)로 물러납니다. 선택한 부대가 있으면 그 부대만, 없으면 전군이 물러납니다.' },
+  rally: { title: '집결지', text: '누른 뒤 지도를 누르면 깃발을 꽂습니다. 새로 나온 병력은 그곳으로 가며, 가는 길에 만난 적과는 싸웁니다. 다시 눌러 [기지 앞으로]를 고르면 해제됩니다.' },
+  upgrade: { title: '업그레이드', text: '합금·에테르로 이번 전투에서만 유지되는 강화를 연구합니다. 한 번에 하나씩 연구하며, 진행 막대가 버튼 아래에 보입니다.' },
+};
 
 const GROUP_LABEL: Record<Group, string> = { all: '전체', front: '전열', back: '후열' };
 
@@ -45,28 +59,29 @@ export function SquadPad(p: PadProps) {
         const list = groupUnits(p.units, g);
         const on = same(list);
         return (
-          <button key={g} className="cbtn cut" style={{ ...S.padBtn, boxShadow: on ? 'inset 0 0 0 2px #7dffb0' : undefined }}
-            aria-pressed={on} disabled={!list.length} onClick={() => p.onGroup(g)}
-            aria-label={`${GROUP_LABEL[g]} 선택, ${list.length}기`}>
+          <HoldButton key={g} className="cbtn cut" style={{ ...S.padBtn, boxShadow: on ? 'inset 0 0 0 2px #7dffb0' : undefined, opacity: list.length ? 1 : 0.45 }}
+            ariaPressed={on} onTap={() => list.length && p.onGroup(g)} onHold={() => p.onInfo(g)}
+            ariaLabel={`${GROUP_LABEL[g]} 선택, ${list.length}기`}>
             <span>{GROUP_LABEL[g]}</span>
             <b className="tnum" style={{ color: on ? '#7dffb0' : 'var(--ink-dim)', fontSize: 14 }}>{list.length}</b>
-          </button>
+          </HoldButton>
         );
       })}
-      <button className="cbtn cut" style={{ ...S.padBtn, boxShadow: 'inset 0 0 0 1px #6b5524' }} disabled={!p.units.length} onClick={p.onRetreat}
-        aria-label={p.selected.size ? '선택한 부대 후퇴' : '전군 후퇴'}>
+      <HoldButton className="cbtn cut" style={{ ...S.padBtn, boxShadow: 'inset 0 0 0 1px #6b5524', opacity: p.units.length ? 1 : 0.45 }}
+        onTap={() => p.units.length && p.onRetreat()} onHold={() => p.onInfo('retreat')}
+        ariaLabel={p.selected.size ? '선택한 부대 후퇴' : '전군 후퇴'}>
         <span>후퇴</span>
         <span style={S.sub}>{p.selected.size ? '선택' : '전군'}</span>
-      </button>
-      <button className="cbtn cut" style={{ ...S.padBtn, boxShadow: p.rallyMode ? 'inset 0 0 0 2px #fff' : p.rallySet ? 'inset 0 0 0 2px var(--accent)' : undefined }}
-        aria-pressed={p.rallyMode} onClick={p.onRally} aria-label="집결지 지정">
+      </HoldButton>
+      <HoldButton className="cbtn cut" style={{ ...S.padBtn, boxShadow: p.rallyMode ? 'inset 0 0 0 2px #fff' : p.rallySet ? 'inset 0 0 0 2px var(--accent)' : undefined }}
+        ariaPressed={p.rallyMode} onTap={p.onRally} onHold={() => p.onInfo('rally')} ariaLabel="집결지 지정">
         <span>집결지</span>
         <span style={S.sub}>{p.rallySet ? '지정됨' : '기지 앞'}</span>
-      </button>
-      <button className="cbtn cut" style={{ ...S.padBtn, position: 'relative', overflow: 'hidden' }} aria-pressed={p.upgradesOpen} onClick={p.onUpgrades}>
+      </HoldButton>
+      <HoldButton className="cbtn cut" style={S.padBtn} ariaPressed={p.upgradesOpen} onTap={p.onUpgrades} onHold={() => p.onInfo('upgrade')} ariaLabel="업그레이드">
         <span>업그레이드</span>
         {p.research !== null && <span style={{ position: 'absolute', left: 0, bottom: 0, height: 4, background: 'var(--accent)', width: `${p.research * 100}%` }} />}
-      </button>
+      </HoldButton>
     </div>
   );
 }
@@ -170,6 +185,86 @@ export function ObjectiveTracker({ loop }: { loop: GameLoop }) {
   );
 }
 
+/* ───────────── 설명 카드 (길게 누르기) ───────────── */
+
+const TARGET_TEXT = { point: '지도의 한 지점', line: '직선 방향', global: '전장 전체 (조준 없음)' } as const;
+
+export type InfoTarget =
+  | { kind: 'skill'; slot: number; cost: number; auto: boolean }
+  | { kind: 'unit'; id: string; cost: { alloy: number; ether: number }; auto: boolean }
+  | { kind: 'pad'; key: PadKey };
+
+/** 위치: 스킬 = 오른쪽 위, 병종 = 오른쪽 아래, 지휘 패드 = 왼쪽 아래 */
+export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
+  target: InfoTarget; skillIdAt: (slot: number) => string | undefined; onToggleAuto: () => void; onClose: () => void;
+}) {
+  let title = '', body: ReactNode = null, facts: Array<[string, string]> = [], autoLabel: string | null = null, auto = false;
+  let pos: CSSProperties = {};
+  if (target.kind === 'skill') {
+    const sk: SkillDef | undefined = skillById.get(skillIdAt(target.slot) ?? '');
+    if (!sk) return null;
+    title = `${sk.glyph} ${sk.name}`;
+    body = sk.description;
+    facts = [['에테르', `${target.cost}`], ['재사용', `${sk.cooldown}초`], ['조준', TARGET_TEXT[sk.targeting.type]]];
+    autoLabel = '자동 사용'; auto = target.auto;
+    pos = { top: 92, right: 8 };
+  } else if (target.kind === 'unit') {
+    const u: UnitDef | undefined = unitById.get(target.id);
+    if (!u) return null;
+    const st = u.stats;
+    title = u.name;
+    body = u.description;
+    facts = [
+      ['비용', `합금 ${target.cost.alloy}${target.cost.ether ? ` · 에테르 ${target.cost.ether}` : ''}`],
+      ['역할', roleOf(u) === 'front' ? '전열' : '후열'],
+      ['체력', `${st.maxHp}${st.maxShield ? ` + 보호막 ${st.maxShield}` : ''}`],
+      ['방어', `${st.armor}`],
+      [st.healPerSecond ? '회복' : '공격', st.healPerSecond ? `초당 ${st.healPerSecond}` : `${st.attackDamage} / ${st.attackCooldown}초`],
+      ['사거리', `${st.attackRange}`],
+      ['생산', `${u.buildTime}초`],
+    ];
+    autoLabel = '자동 생산'; auto = target.auto;
+    pos = { bottom: 160, right: 8 };
+  } else {
+    const h = PAD_HELP[target.key];
+    title = h.title; body = h.text;
+    pos = { bottom: 128, left: 'clamp(256px, 23vw, 292px)' };
+  }
+  return (
+    <div className="cut" style={{ ...S.info, ...pos }} role="dialog" aria-label={`${title} 설명`}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <b style={{ fontSize: 18, flex: 1 }}>{title}</b>
+        <button className="cbtn" style={{ minWidth: 48, minHeight: 48, padding: 0 }} onClick={onClose} aria-label="설명 닫기">✕</button>
+      </div>
+      <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55 }}>{body}</p>
+      {facts.length > 0 && (
+        <div style={S.facts}>
+          {facts.map(([k, v]) => (
+            <div key={k} style={{ display: 'grid', lineHeight: 1.25, gridColumn: k === '비용' ? '1 / -1' : undefined }}>
+              <span style={{ fontSize: 12, color: 'var(--ink-dim)' }}>{k}</span>
+              <span className="tnum" style={{ fontSize: 14 }}>{v}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {autoLabel && (
+        <button className="cbtn cut" aria-pressed={auto} onClick={onToggleAuto}
+          style={{ minHeight: 56, display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 16px', boxShadow: auto ? 'inset 0 0 0 2px var(--accent)' : 'inset 0 0 0 1px var(--line)' }}>
+          <span>{autoLabel}</span>
+          <b style={{ color: auto ? 'var(--accent)' : 'var(--ink-dim)' }}>{auto ? '켜짐' : '꺼짐'}</b>
+        </button>
+      )}
+      {autoLabel && (
+        <span style={{ fontSize: 13, color: 'var(--ink-dim)', lineHeight: 1.45 }}>
+          {target.kind === 'skill'
+            ? '켜 두면 상황을 보고 알아서 씁니다 (적이 몰렸을 때 공격, 아군이 다쳤을 때 회복 등).'
+            : '켜 둔 병종들을 번갈아 생산해 대기열을 2칸으로 유지합니다. 스킬용 에테르 30은 남겨 둡니다.'}
+        </span>
+      )}
+    </div>
+  );
+}
+
 const S = {
   pad: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, width: 'clamp(240px, 22vw, 276px)', pointerEvents: 'auto' },
   padBtn: { minHeight: 52, minWidth: 0, padding: '0 4px', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 0, lineHeight: 1.2, fontSize: 15 },
@@ -178,5 +273,7 @@ const S = {
     position: 'absolute', transform: 'translate(-50%, -50%)', display: 'flex', alignItems: 'center', gap: 4,
     minHeight: 44, minWidth: 0, padding: '0 10px', background: 'rgba(13,20,28,0.88)', zIndex: 3,
   },
+  info: { position: 'absolute', zIndex: 8, width: 'min(360px, 40vw)', display: 'grid', gap: 10, padding: '12px 14px', background: 'rgba(19,29,40,0.97)', boxShadow: 'inset 0 0 0 1px var(--accent)', pointerEvents: 'auto' },
+  facts: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: '6px 10px', padding: '8px 10px', background: 'var(--bg)' },
   obj: { display: 'grid', gap: 5, padding: '8px 14px', width: 'clamp(240px, 24vw, 320px)', background: 'rgba(19,29,40,0.9)', boxShadow: 'inset 0 0 0 1px #6b5524', pointerEvents: 'none' },
 } satisfies Record<string, CSSProperties>;

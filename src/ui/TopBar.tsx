@@ -36,7 +36,8 @@ interface Props {
   onSkill: (slot: number) => void;
   /** 자동으로 쓰도록 지정한 스킬 id */
   autoSkills: string[];
-  onAutoSkill: (slot: number) => void;
+  /** 길게 눌렀을 때: 설명 카드 */
+  onSkillInfo: (slot: number) => void;
   onSpeed: (s: GameSpeed) => void;
   onExit: () => void;
 }
@@ -50,7 +51,7 @@ export function TopBar(p: Props) {
         {p.skills.map((slot, i) => (
           <SkillButton key={slot.skillId} slot={slot} cost={p.skillCost(i)} ether={p.resources.ether}
             aiming={p.aimingSlot === i} auto={p.autoSkills.includes(slot.skillId)}
-            onPress={() => p.onSkill(i)} onHold={() => p.onAutoSkill(i)} />
+            onPress={() => p.onSkill(i)} onHold={() => p.onSkillInfo(i)} />
         ))}
       </div>
       <div className="cut" style={S.speedGroup} role="group" aria-label="게임 속도">
@@ -147,7 +148,7 @@ function SkillButton({ slot, cost, ether, aiming, auto, onPress, onHold }: {
   const ready = cd <= 0 && !noEther;
   return (
     <HoldButton className="cbtn cut" ariaPressed={aiming} onTap={onPress} onHold={onHold}
-      ariaLabel={`${sk.name} 스킬${auto ? ', 자동 사용 중' : ''}. 길게 누르면 자동 사용 ${auto ? '끄기' : '켜기'}`}
+      ariaLabel={`${sk.name} 스킬${auto ? ', 자동 사용 중' : ''}. 길게 누르면 설명`}
       style={{ ...S.skill, boxShadow: aiming ? 'inset 0 0 0 2px #fff' : ready ? 'inset 0 0 0 2px var(--accent)' : 'inset 0 0 0 1px var(--line)' }}>
       {auto && <span style={S.autoTag}>자동</span>}
       {/* 쿨타임: 시계 방향으로 걷히는 부채꼴 덮개 */}

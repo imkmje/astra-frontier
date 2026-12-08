@@ -1,5 +1,5 @@
 /**
- * 하단 생산 독: 병종 카드를 짧게 누르면 생산, 길게 누르면 자동 생산 목록에 넣기/빼기.
+ * 하단 생산 독: 병종 카드를 짧게 누르면 생산, 길게 누르면 설명 카드(자동 생산 켜기/끄기 포함).
  * 대기열 칩을 누르면 취소(전액 환불).
  */
 import type { CSSProperties } from 'react';
@@ -12,10 +12,10 @@ interface Props {
   state: BattleState;
   onProduce: (unitId: string) => void;
   onCancel: (index: number) => void;
-  onToggleAuto: (unitId: string) => void;
+  onInfo: (unitId: string) => void;
 }
 
-export function CommandDock({ state: s, onProduce, onCancel, onToggleAuto }: Props) {
+export function CommandDock({ state: s, onProduce, onCancel, onInfo }: Props) {
   const head = s.productionQueue[0];
   const headDef = head && unitById.get(head.unitId);
   return (
@@ -48,8 +48,8 @@ export function CommandDock({ state: s, onProduce, onCancel, onToggleAuto }: Pro
         return (
           <HoldButton key={id} className="cbtn cut"
             style={{ ...S.card, opacity: ok || picked ? 1 : 0.55, boxShadow: picked ? 'inset 0 0 0 2px var(--accent)' : undefined }}
-            onTap={() => onProduce(id)} onHold={() => onToggleAuto(id)}
-            ariaLabel={`${def.name} 생산, 합금 ${cost.alloy}${cost.ether ? `, 에테르 ${cost.ether}` : ''}${picked ? ', 자동 생산 중' : ''}. 길게 누르면 자동 생산 ${picked ? '끄기' : '켜기'}`}>
+            onTap={() => onProduce(id)} onHold={() => onInfo(id)}
+            ariaLabel={`${def.name} 생산, 합금 ${cost.alloy}${cost.ether ? `, 에테르 ${cost.ether}` : ''}${picked ? ', 자동 생산 중' : ''}. 길게 누르면 설명`}>
             <Hull shape={def.visual.hull} size={26} />
             <span style={{ display: 'grid', textAlign: 'left', lineHeight: 1.25 }}>
               <span style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{def.name}</span>

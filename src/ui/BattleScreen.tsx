@@ -1,9 +1,9 @@
 /** 전투 화면: 캔버스 + 상단 HUD + 왼쪽 지휘 패드·미니맵 + 오른쪽 생산 독. 엔진 루프를 소유한다 */
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
-import { commanderById, skillById, unitById } from '../data/registry';
+import { commanderById, skillById } from '../data/registry';
 import { GameLoop } from '../engine/loop';
 import {
-  canCast, cancelProduction, castSkill, commandProduce, commandRetreat, countClearedWaves, createBattle, endlessReward,
+  canCast, cancelProduction, unitCostOf, castSkill, commandProduce, commandRetreat, countClearedWaves, createBattle, endlessReward,
   forecastWaves, setRally, skillEtherCost,
 } from '../engine/simulation';
 import type { Difficulty, GameSpeed, Loadout, MissionDef } from '../engine/types';
@@ -18,7 +18,7 @@ import { loadAutoPrefs, saveAutoPrefs, toggleIn } from './autoPrefs';
 import { type BattleSummary, ConfirmExit, ResultScreen } from './ResultModal';
 import { fmtTime, TopBar } from './TopBar';
 import { Minimap } from './Minimap';
-import { type Group, groupUnits, ObjectiveTracker, SquadPad, WaveEdgeMarks } from './BattleHud';
+import { type Group, groupUnits, InfoCard, type InfoTarget, ObjectiveTracker, type PadKey, SquadPad, WaveEdgeMarks } from './BattleHud';
 
 const ENEMY_COLOR = '#ff5c5c';
 
@@ -66,6 +66,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const [toast, setToastState] = useState<Toast | null>(null);
   const setToast = (text: string, ms = 1600) => setToastState({ text, ms });
   const [showUpgrades, setShowUpgrades] = useState(false);
+  /** 길게 눌러 연 설명 카드 */
+  const [info, setInfo] = useState<{ kind: 'skill'; slot: number } | { kind: 'unit'; id: string } | { kind: 'pad'; key: PadKey } | null>(null);
 
   useEffect(() => loop.subscribe(rerender), [loop]);
   // 소리: 매 프레임 엔진이 쌓아 둔 소리를 꺼내 재생, 배경음은 전투 동안만
@@ -93,7 +95,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   // 첫 안내: 자동을 하나도 안 켰다면 길게 누르는 법을 알려 준다
   useEffect(() => {
     const a = loop.state.auto;
-    if (!a.produceSet.length && !a.skillSet.length) setToast('병종 카드·스킬 버튼을 길게 누르면 자동 생산·자동 사용을 켤 수 있습니다', 4200);
+    if (!a.produceSet.length && !a.skillSet.length) setToast('버튼을 길게 누르면 설명이 나옵니다. 병종·스킬은 설명 창에서 자동 생산·자동 사용을 켤 수 있습니다', 4600);
   }, [loop]);
 
   // 앱이 백그라운드로 가면 자동 일시정지 (태블릿 알림·홈 버튼 대비)
@@ -159,6 +161,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
 
   const onSkill = (slot: number) => {
     setRallyMode(false);
+    setInfo(null);
     if (aimingSlot === slot) { setAimingSlot(null); return; }
     const r = canCast(s, slot);
     if (!r.ok) {
@@ -180,17 +183,17 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     const id = s.skills[slot]?.skillId;
     if (!id) return;
     s.auto.skillSet = toggleIn(s.auto.skillSet, id);
-    const on = s.auto.skillSet.includes(id);
-    if (on && aimingSlot === slot) setAimingSlot(null);
-    setToast(`${skillById.get(id)?.name}: 자동 사용 ${on ? '켬 — 상황을 보고 알아서 씁니다' : '끔'}`);
+    if (s.auto.skillSet.includes(id) && aimingSlot === slot) setAimingSlot(null);
     saveAuto(); rerender();
   };
   const toggleAutoProduce = (id: string) => {
     s.auto.produceSet = toggleIn(s.auto.produceSet, id);
-    const on = s.auto.produceSet.includes(id);
-    setToast(`${unitById.get(id)?.name}: 자동 생산 ${on ? '켬' : '끔'}${on && s.auto.produceSet.length > 1 ? ` (${s.auto.produceSet.length}종 번갈아)` : ''}`);
     saveAuto(); rerender();
   };
+  const infoTarget: InfoTarget | null = !info ? null
+    : info.kind === 'skill' ? { kind: 'skill', slot: info.slot, cost: skillEtherCost(s, info.slot), auto: s.auto.skillSet.includes(s.skills[info.slot]?.skillId ?? '') }
+      : info.kind === 'unit' ? { kind: 'unit', id: info.id, cost: unitCostOf(s, info.id), auto: s.auto.produceSet.includes(info.id) }
+        : info;
 
   const onGroup = (g: Group) => {
     const list = groupUnits(playerUnits, g);
@@ -250,7 +253,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         speed={loop.speed}
         onSkill={onSkill}
         autoSkills={s.auto.skillSet}
-        onAutoSkill={toggleAutoSkill}
+        onSkillInfo={(slot) => { setAimingSlot(null); setInfo({ kind: 'skill', slot }); }}
         onSpeed={(sp: GameSpeed) => loop.setSpeed(sp)}
         onExit={() => { loop.setSpeed(0); setConfirming(true); }}
       />
@@ -293,11 +296,12 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           <Minimap loop={loop} forecast={forecast} objectivePointId={objective?.pointId ?? null} />
           <SquadPad units={playerUnits} selected={sel} rallyMode={rallyMode} rallySet={!!s.rally}
             upgradesOpen={showUpgrades} research={s.upgradeResearch ? 1 - s.upgradeResearch.timeLeft / s.upgradeResearch.total : null}
-            onGroup={onGroup} onRetreat={onRetreat} onRally={onRally} onUpgrades={() => setShowUpgrades((v) => !v)} />
+            onGroup={onGroup} onRetreat={onRetreat} onRally={onRally} onUpgrades={() => setShowUpgrades((v) => !v)}
+            onInfo={(key) => setInfo({ kind: 'pad', key })} />
         </div>
         <CommandDock
           state={s}
-          onToggleAuto={toggleAutoProduce}
+          onInfo={(id) => setInfo({ kind: 'unit', id })}
           onProduce={(id) => {
             const r = commandProduce(s, id);
             if (!r.ok) setToast({ alloy: '합금이 부족합니다', ether: '에테르가 부족합니다', queue: '생산 대기열이 가득 찼습니다', locked: '아직 해금되지 않은 병종입니다' }[r.reason]);
@@ -306,6 +310,14 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           onCancel={(i) => { cancelProduction(s, i); rerender(); }}
         />
       </div>
+
+      {infoTarget && (
+        <InfoCard target={infoTarget} skillIdAt={(i) => s.skills[i]?.skillId} onClose={() => setInfo(null)}
+          onToggleAuto={() => {
+            if (infoTarget.kind === 'skill') toggleAutoSkill(infoTarget.slot);
+            else if (infoTarget.kind === 'unit') toggleAutoProduce(infoTarget.id);
+          }} />
+      )}
 
       {showUpgrades && (
         <UpgradePanel state={s} onClose={() => setShowUpgrades(false)} onCancel={() => { cancelUpgrade(s); rerender(); }}
