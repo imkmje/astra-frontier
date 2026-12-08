@@ -75,10 +75,10 @@ export function Hull({ shape, size }: { shape: HullShape; size: number }) {
 }
 
 const S = {
-  wrap: { display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'auto', marginLeft: 'auto' },
-  card: { position: 'relative', display: 'flex', alignItems: 'center', gap: 8, minHeight: 64, minWidth: 128, padding: '0 12px' },
-  badge: { position: 'absolute', top: 4, right: 8, minWidth: 20, height: 20, borderRadius: 10, background: 'var(--accent)', color: '#0b1118', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' },
-  queue: { display: 'flex', alignItems: 'center', gap: 4, padding: '0 6px', background: 'rgba(13,20,28,0.9)' },
-  chip: { position: 'relative', minWidth: 48, minHeight: 48, padding: 0, display: 'grid', placeItems: 'center', overflow: 'hidden' },
+  wrap: { position: 'relative', flex: 'none', display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'auto', marginLeft: 'auto' },
+  card: { flex: 'none', position: 'relative', display: 'flex', alignItems: 'center', gap: 8, minHeight: 64, minWidth: 128, padding: '0 12px' },
+  badge: { position: 'absolute', top: 3, left: 3, minWidth: 18, height: 18, borderRadius: 9, background: 'var(--accent)', color: '#0b1118', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' },
+  queue: { position: 'absolute', right: 0, bottom: 'calc(100% + 6px)', height: 56, display: 'flex', alignItems: 'center', gap: 4, padding: '0 6px', background: 'rgba(13,20,28,0.9)' },
+  chip: { flex: 'none', position: 'relative', minWidth: 48, minHeight: 48, padding: 0, display: 'grid', placeItems: 'center', overflow: 'hidden' },
   chipBar: { position: 'absolute', left: 0, bottom: 0, height: 4, background: 'var(--accent)' },
 } satisfies Record<string, CSSProperties>;

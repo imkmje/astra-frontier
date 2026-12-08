@@ -6,7 +6,16 @@ const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    {
+      // 배포본에 현재 버전을 적은 파일을 함께 넣는다 → 열려 있는 게임이 새 버전이 나온 것을 알아챈다
+      name: 'emit-version-json',
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: pkg.version }) });
+      },
+    },
+  ],
   base: './',
   define: {
     // 게임 버전(N.N.N). src/data/changelog.ts 최상단 항목과 반드시 일치해야 한다(registry 검증).

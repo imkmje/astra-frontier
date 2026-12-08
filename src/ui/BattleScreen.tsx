@@ -235,7 +235,7 @@ const S = {
   paused: { position: 'absolute', top: 92, left: '50%', transform: 'translateX(-50%)', padding: '8px 18px', background: 'rgba(42,36,22,0.92)', boxShadow: 'inset 0 0 0 1px #6b5524', fontSize: 15, pointerEvents: 'none', whiteSpace: 'nowrap' },
   aimBar: { position: 'absolute', bottom: 92, left: '50%', transform: 'translateX(-50%)', display: 'flex', alignItems: 'center', gap: 14, padding: '6px 6px 6px 16px', background: 'rgba(19,29,40,0.95)', boxShadow: 'inset 0 0 0 1px var(--accent)', fontSize: 15, whiteSpace: 'nowrap' },
   dock: { position: 'absolute', left: 8, bottom: 8, right: 8, display: 'flex', alignItems: 'stretch', gap: 8, pointerEvents: 'none' },
-  dockBtn: { pointerEvents: 'auto', minHeight: 60, minWidth: 112 },
+  dockBtn: { flex: 'none', pointerEvents: 'auto', minHeight: 60, minWidth: 112 },
   selInfo: { display: 'flex', alignItems: 'center', gap: 12, padding: '0 14px', background: 'rgba(13,20,28,0.85)', fontSize: 14, flex: '0 1 260px', minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap' },
   toast: { position: 'absolute', top: '40%', left: '50%', transform: 'translate(-50%,-50%)', padding: '12px 24px', background: 'rgba(6,10,15,0.9)', boxShadow: 'inset 0 0 0 1px var(--threat)', fontSize: 17, pointerEvents: 'none' },
 } satisfies Record<string, CSSProperties>;

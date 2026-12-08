@@ -159,13 +159,13 @@ function PauseGlyph() {
 
 const S = {
   bar: { position: 'absolute', top: 0, left: 0, right: 0, display: 'flex', alignItems: 'stretch', gap: 8, padding: 8, zIndex: 5, pointerEvents: 'none' },
-  res: { display: 'flex', alignItems: 'center', gap: 10, padding: '6px 12px', background: 'rgba(19,29,40,0.92)', pointerEvents: 'auto' },
+  res: { flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '6px 12px', background: 'rgba(19,29,40,0.92)', pointerEvents: 'auto' },
   small: { fontSize: 13, color: 'var(--ink-dim)' },
   threat: { display: 'flex', alignItems: 'center', gap: 10, padding: '4px 14px 4px 8px', minWidth: 0, maxWidth: 380, flex: '1 1 380px', marginRight: 'auto', background: 'rgba(19,29,40,0.92)', pointerEvents: 'auto' },
-  skills: { display: 'flex', gap: 8, pointerEvents: 'auto' },
-  skill: { position: 'relative', overflow: 'hidden', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 1, width: 86, minHeight: 68, padding: '4px 4px' },
+  skills: { flex: 'none', display: 'flex', gap: 8, pointerEvents: 'auto' },
+  skill: { flex: 'none', position: 'relative', overflow: 'hidden', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 1, width: 86, minHeight: 68, padding: '4px 4px' },
   sweep: { position: 'absolute', inset: 0 },
-  speedGroup: { display: 'flex', background: 'var(--panel)', pointerEvents: 'auto' },
-  speedBtn: { minWidth: 52, padding: 0, fontSize: 17, display: 'grid', placeItems: 'center' },
-  exit: { minWidth: 52, padding: 0, fontSize: 18, pointerEvents: 'auto' },
+  speedGroup: { flex: 'none', display: 'flex', background: 'var(--panel)', pointerEvents: 'auto' },
+  speedBtn: { flex: 'none', width: 52, minWidth: 52, padding: 0, fontSize: 17, display: 'grid', placeItems: 'center' },
+  exit: { flex: 'none', width: 52, minWidth: 52, padding: 0, fontSize: 18, pointerEvents: 'auto' },
 } satisfies Record<string, CSSProperties>;

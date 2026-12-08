@@ -16,6 +16,7 @@ import type { Loadout, MissionDef, SaveData } from '../engine/types';
 import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
 import { ChangelogModal } from './ChangelogModal';
 import { BattleScreen, type FinishResult } from './BattleScreen';
+import { UpdateBanner, useLatestVersion } from './UpdateBanner';
 import type { BattleSummary } from './ResultModal';
 
 const commanderIds = commanders.map((c) => c.id);
@@ -43,6 +44,7 @@ export default function App() {
 
   const hasNewUpdate = save.lastSeenGameVersion === null || compareSemver(APP_VERSION, save.lastSeenGameVersion) > 0;
 
+  const latest = useLatestVersion();
   const saveRef = useRef(save);
   const sync = useCloudSync(saveRef, (merged) => commit(merged, true), (s) => reconcileSave(s, ctx));
 
@@ -135,6 +137,8 @@ export default function App() {
           {hasNewUpdate && <span style={S.dot} aria-label="새 업데이트" />}
         </button>
       </header>
+
+      {latest && <UpdateBanner latest={latest} />}
 
       {notice && (
         <div style={S.notice}>

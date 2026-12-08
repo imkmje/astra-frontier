@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.3.1',
+    date: '2026-12-08',
+    kind: 'patch',
+    title: '사파리 상단 바 수정 · 새 버전 알림',
+    changes: [
+      { category: '수정', text: '아이패드 사파리에서 상단 바 패널이 좁게 눌려 두 번째 스킬·2배속 버튼·작전 시간이 가려지던 문제' },
+      { category: '신규', text: '새 버전이 배포되면 편성 화면에 알림과 「새로고침」 버튼 표시 (사파리가 예전 화면을 보여 주는 경우 대비)' },
+      { category: '변경', text: '생산 대기열을 병종 카드 위로 띄워, 대기열이 차도 하단 버튼이 화면 밖으로 밀리지 않게 함' },
+      { category: '수정', text: '생산 대기 수 표시가 병종 이름을 가리던 문제' },
+    ],
+  },
+  {
     version: '0.3.0',
     date: '2026-12-08',
     kind: 'minor',
