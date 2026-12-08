@@ -595,6 +595,15 @@ export interface BattleState {
   objectiveStartedAt: number;
   /** 진행 중인 전투 업그레이드 (한 번에 하나) */
   upgradeResearch: { upgradeId: Id; timeLeft: number; total: number } | null;
+  /** 자동 생산·자동 스킬 (autoplay.ts) */
+  auto: {
+    produce: boolean;
+    /** 자동으로 돌아가며 살 병종 */
+    produceSet: Id[];
+    produceNext: number;
+    skills: boolean;
+    skillTimer: number;
+  };
   /** 무한 모드가 만들어 낸 웨이브 (데이터 웨이브와 같은 방식으로 처리) */
   dynamicWaves: WaveDef[];
   /** 무한 모드: 다음에 만들 웨이브 번호(1부터) */

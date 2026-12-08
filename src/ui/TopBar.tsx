@@ -33,6 +33,8 @@ interface Props {
   aimingSlot: number | null;
   speed: GameSpeed;
   onSkill: (slot: number) => void;
+  autoSkills: boolean;
+  onAutoSkills: () => void;
   onSpeed: (s: GameSpeed) => void;
   onExit: () => void;
 }
@@ -43,6 +45,14 @@ export function TopBar(p: Props) {
       <Resources resources={p.resources} />
       <ThreatDial forecast={p.forecast} />
       <div style={S.skills}>
+        {p.skills.length > 0 && (
+          <button className="cbtn cut" style={{ ...S.auto, boxShadow: p.autoSkills ? 'inset 0 0 0 2px var(--accent)' : 'inset 0 0 0 1px var(--line)' }}
+            aria-pressed={p.autoSkills} onClick={p.onAutoSkills} aria-label="자동 스킬">
+            <span style={{ fontSize: 13, color: p.autoSkills ? 'var(--accent)' : 'var(--ink-dim)' }}>자동</span>
+            <span style={{ fontSize: 13 }}>스킬</span>
+            <span style={{ fontSize: 12, fontWeight: 700, color: p.autoSkills ? 'var(--accent)' : 'var(--ink-dim)' }}>{p.autoSkills ? '켜짐' : '꺼짐'}</span>
+          </button>
+        )}
         {p.skills.map((slot, i) => (
           <SkillButton key={slot.skillId} slot={slot} cost={p.skillCost(i)} ether={p.resources.ether}
             aiming={p.aimingSlot === i} onPress={() => p.onSkill(i)} />
@@ -164,9 +174,10 @@ const S = {
   small: { fontSize: 13, color: 'var(--ink-dim)' },
   threat: { display: 'flex', alignItems: 'center', gap: 10, padding: '4px 14px 4px 8px', minWidth: 0, maxWidth: 380, flex: '1 1 380px', marginRight: 'auto', background: 'rgba(19,29,40,0.92)', pointerEvents: 'auto' },
   skills: { flex: 'none', display: 'flex', gap: 8, pointerEvents: 'auto' },
-  skill: { flex: 'none', position: 'relative', overflow: 'hidden', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 1, width: 86, minHeight: 68, padding: '4px 4px' },
+  skill: { flex: 'none', position: 'relative', overflow: 'hidden', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 1, width: 'clamp(72px, 7.2vw, 86px)', minHeight: 68, padding: '4px 4px' },
   sweep: { position: 'absolute', inset: 0 },
+  auto: { flex: 'none', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 0, width: 'clamp(48px, 5vw, 56px)', minHeight: 68, padding: 0, lineHeight: 1.2 },
   speedGroup: { flex: 'none', display: 'flex', background: 'var(--panel)', pointerEvents: 'auto' },
-  speedBtn: { flex: 'none', width: 52, minWidth: 52, padding: 0, fontSize: 17, display: 'grid', placeItems: 'center' },
-  exit: { flex: 'none', width: 52, minWidth: 52, padding: 0, fontSize: 18, pointerEvents: 'auto' },
+  speedBtn: { flex: 'none', width: 'clamp(46px, 4.6vw, 52px)', minWidth: 46, padding: 0, fontSize: 17, display: 'grid', placeItems: 'center' },
+  exit: { flex: 'none', width: 'clamp(46px, 4.6vw, 52px)', minWidth: 46, padding: 0, fontSize: 18, pointerEvents: 'auto' },
 } satisfies Record<string, CSSProperties>;

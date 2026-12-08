@@ -1,0 +1,135 @@
+/**
+ * 자동 생산 · 자동 스킬.
+ *
+ * 자동 생산: 플레이어가 고른 병종들을 돌아가며 사서 생산 대기열을 2칸으로 유지한다.
+ *   에테르가 드는 병종은 에테르를 30 이상 남겨 둔다 (스킬용).
+ * 자동 스킬: 0.5초마다 스킬별로 "지금 쓸 만한가"를 따져 쓴다.
+ *   - 공격형(폭발·포격·지대·빔·병력 투하): 아군 근처에서 가장 빽빽한 적 무리에
+ *   - 방벽·범위 버프: 교전 중인 아군 무리의 한가운데에
+ *   - 회복: 다친 아군이 여럿일 때
+ *   - 전역 버프: 교전 중인 아군이 5기 이상일 때
+ *   - 자원 지급: 준비되면 바로
+ */
+import { skillById, unitById } from '../data/registry';
+import type { BattleCtx } from './combat';
+import { castSkill, canCast, commandProduce, unitCostOf } from './simulation';
+import type { BattleState, Effect, SkillDef, UnitState, Vec2 } from './types';
+
+const AUTO_QUEUE = 2;
+const ETHER_RESERVE = 30;
+const THINK_EVERY = 0.5;
+/** 아군·기지에서 이 거리 안의 적만 자동 공격 대상 (멀리 막 나타난 적에 낭비하지 않도록) */
+const NEAR_FRIENDLY = 520;
+const ENGAGE_DIST = 260;
+
+export function updateAutoplay(s: BattleState, ctx: BattleCtx, dt: number): void {
+  const a = s.auto;
+  if (a.produce && a.produceSet.length) autoProduce(s);
+  if (a.skills) {
+    a.skillTimer -= dt;
+    if (a.skillTimer <= 0) {
+      a.skillTimer = THINK_EVERY;
+      autoCast(s, ctx);
+    }
+  }
+}
+
+function autoProduce(s: BattleState): void {
+  const a = s.auto;
+  const set = a.produceSet.filter((id) => s.buildable.includes(id));
+  if (!set.length) return;
+  // 차례대로 사되, 에테르가 모자란 병종은 건너뛴다 (에테르는 스킬과 같이 쓰므로).
+  // 합금이 모자라면 기다린다 (싼 병종만 계속 사서 비율이 깨지지 않도록)
+  let tries = 0;
+  while (s.productionQueue.length < AUTO_QUEUE && tries < set.length) {
+    const id = set[a.produceNext % set.length];
+    const cost = unitCostOf(s, id);
+    if (s.resources.alloy < cost.alloy) break;
+    const keepsReserve = cost.ether === 0 || s.resources.ether - cost.ether >= ETHER_RESERVE;
+    if (keepsReserve && commandProduce(s, id).ok) { a.produceNext++; tries = 0; }
+    else { a.produceNext++; tries++; }
+  }
+}
+
+/* ───────────── 자동 스킬 ───────────── */
+
+const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits']);
+
+function autoCast(s: BattleState, ctx: BattleCtx): void {
+  const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
+  const foes = s.units.filter((u) => u.side === 'enemy' && u.hp > 0);
+  const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase')?.pos ?? { x: 0, y: 0 };
+  const anchors: Vec2[] = [base, ...mine.map((u) => u.pos)];
+
+  for (let i = 0; i < s.skills.length; i++) {
+    if (!canCast(s, i).ok) continue;
+    const sk = skillById.get(s.skills[i].skillId);
+    if (!sk) continue;
+    const plan = planSkill(sk, mine, foes, anchors);
+    if (!plan) continue;
+    if (castSkill(s, ctx, i, plan.pos, plan.dir).ok) return; // 한 번에 하나씩 (에테르를 한꺼번에 다 쓰지 않도록)
+  }
+}
+
+interface Plan { pos: Vec2; dir: number }
+
+function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], anchors: Vec2[]): Plan | null {
+  const kinds = new Set(sk.effects.map((e) => e.kind));
+  const t = sk.targeting;
+
+  if (t.type === 'global') {
+    if (kinds.has('grantResource')) return { pos: { x: 0, y: 0 }, dir: 0 };
+    if (kinds.has('heal')) return hurtCount(mine) >= 3 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+    if (kinds.has('buff') || kinds.has('spawnUnits')) return engaged(mine, foes).length >= 5 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+    return null;
+  }
+
+  if ([...kinds].some((k) => OFFENSIVE.has(k))) {
+    const radius = t.type === 'point' ? t.previewRadius : t.width * 1.2;
+    const near = foes.filter((f) => anchors.some((a) => d2(a, f.pos) <= NEAR_FRIENDLY * NEAR_FRIENDLY));
+    const c = densest(near, radius);
+    const need = kinds.has('spawnUnits') ? 3 : 4;
+    if (!c || c.score < need) return null;
+    if (t.type === 'line') {
+      // 가장 가까운 아군 쪽에서 적 무리를 꿰뚫는 방향으로
+      const from = nearest(anchors, c.pos);
+      const dir = Math.atan2(c.pos.y - from.y, c.pos.x - from.x);
+      const back = t.length * 0.35;
+      return { pos: { x: c.pos.x - Math.cos(dir) * back, y: c.pos.y - Math.sin(dir) * back }, dir };
+    }
+    return { pos: c.pos, dir: 0 };
+  }
+
+  // 방벽·범위 버프·범위 회복: 교전 중인 아군 무리 한가운데
+  const radius = t.type === 'point' ? t.previewRadius : 120;
+  const pool = kinds.has('heal') ? mine.filter((u) => u.hp < u.stats.maxHp * 0.6) : engaged(mine, foes);
+  const c = densest(pool, radius);
+  return c && c.score >= 4 ? { pos: c.pos, dir: 0 } : null;
+}
+
+/** 반경 안에 가장 많이 모인 곳 (보스·중장갑은 3배로 친다) */
+function densest(units: UnitState[], radius: number): { pos: Vec2; score: number } | null {
+  let best: { pos: Vec2; score: number } | null = null;
+  const r2 = radius * radius;
+  for (const c of units) {
+    let score = 0, sx = 0, sy = 0, n = 0;
+    for (const u of units) {
+      if (d2(c.pos, u.pos) > r2) continue;
+      score += weight(u);
+      sx += u.pos.x; sy += u.pos.y; n++;
+    }
+    if (!best || score > best.score) best = { pos: { x: sx / n, y: sy / n }, score };
+  }
+  return best;
+}
+
+function weight(u: UnitState): number {
+  const tags = unitById.get(u.defId)?.tags ?? [];
+  return tags.includes('boss') || tags.includes('heavy') ? 3 : 1;
+}
+
+const engaged = (mine: UnitState[], foes: UnitState[]) =>
+  mine.filter((m) => foes.some((f) => d2(m.pos, f.pos) <= ENGAGE_DIST * ENGAGE_DIST));
+const hurtCount = (mine: UnitState[]) => mine.filter((u) => u.hp < u.stats.maxHp * 0.6).length;
+const nearest = (pts: Vec2[], p: Vec2) => pts.reduce((b, q) => (d2(q, p) < d2(b, p) ? q : b), pts[0]);
+const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;

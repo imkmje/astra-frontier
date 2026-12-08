@@ -12,6 +12,7 @@ import { CommandDock } from './CommandDock';
 import { UpgradePanel } from './UpgradePanel';
 import { cancelUpgrade, commandUpgrade, objectiveStatus } from '../engine/objectives';
 import { Num } from './Num';
+import { loadAutoPrefs, saveAutoPrefs } from './autoPrefs';
 import { type BattleSummary, ConfirmExit, ResultScreen } from './ResultModal';
 import { fmtTime, TopBar } from './TopBar';
 
@@ -41,6 +42,11 @@ export function BattleScreen({ mission, loadout, defaultSpeed, commanderLevel, u
     });
     const l = new GameLoop(state, ctx);
     l.speed = defaultSpeed;
+    const pref = loadAutoPrefs();
+    state.auto.skills = pref.skills;
+    state.auto.produce = pref.produce;
+    state.auto.produceSet = pref.produceSet.filter((id) => state.buildable.includes(id));
+    if (!state.auto.produceSet.length && state.buildable[0]) state.auto.produceSet = [state.buildable[0]];
     return l;
   }, [mission, loadout, themeColor, defaultSpeed, commanderLevel, unlockAll]);
   const [confirming, setConfirming] = useState(false);
@@ -128,6 +134,18 @@ export function BattleScreen({ mission, loadout, defaultSpeed, commanderLevel, u
     setAimingSlot(slot);
   };
 
+  const saveAuto = () => saveAutoPrefs({ produce: s.auto.produce, skills: s.auto.skills, produceSet: s.auto.produceSet });
+  const toggleAutoSkills = () => {
+    s.auto.skills = !s.auto.skills;
+    if (s.auto.skills) { setAimingSlot(null); setToast('자동 스킬: 상황에 맞춰 스킬을 알아서 씁니다'); }
+    saveAuto(); rerender();
+  };
+  const toggleAutoProduce = () => {
+    s.auto.produce = !s.auto.produce;
+    if (s.auto.produce) setToast('자동 생산: 카드를 눌러 생산할 병종을 고르세요 (여러 개 가능)');
+    saveAuto(); rerender();
+  };
+
   const selectAll = () => {
     sel.clear();
     playerUnits.forEach((u) => sel.add(u.uid));
@@ -161,6 +179,8 @@ export function BattleScreen({ mission, loadout, defaultSpeed, commanderLevel, u
         aimingSlot={aimingSlot}
         speed={loop.speed}
         onSkill={onSkill}
+        autoSkills={s.auto.skills}
+        onAutoSkills={toggleAutoSkills}
         onSpeed={(sp: GameSpeed) => loop.setSpeed(sp)}
         onExit={() => { loop.setSpeed(0); setConfirming(true); }}
       />
@@ -195,7 +215,7 @@ export function BattleScreen({ mission, loadout, defaultSpeed, commanderLevel, u
           업그레이드
           {s.upgradeResearch && <span style={{ position: 'absolute', left: 0, bottom: 0, height: 4, background: 'var(--accent)', width: `${(1 - s.upgradeResearch.timeLeft / s.upgradeResearch.total) * 100}%` }} />}
         </button>
-        <div className="cut" style={S.selInfo}>
+        <div className="cut sel-info" style={S.selInfo}>
           {sel.size === 0 ? <span style={{ color: 'var(--ink-dim)' }}>아군을 누르거나 끌어서 선택</span>
             : [...summary].map(([id, n]) => (
               <span key={id} style={{ whiteSpace: 'nowrap' }}>{unitById.get(id)?.name} <b className="tnum" style={{ color: 'var(--accent)' }}>{n}</b></span>
@@ -203,7 +223,16 @@ export function BattleScreen({ mission, loadout, defaultSpeed, commanderLevel, u
         </div>
         <CommandDock
           state={s}
+          onToggleAuto={toggleAutoProduce}
           onProduce={(id) => {
+            if (s.auto.produce) {
+              // 자동 생산 중에는 카드가 "자동 목록에 넣기/빼기" 스위치
+              const set = s.auto.produceSet;
+              if (set.includes(id)) { if (set.length > 1) s.auto.produceSet = set.filter((x) => x !== id); else setToast('최소 한 병종은 골라야 합니다'); }
+              else s.auto.produceSet = [...set, id];
+              saveAuto(); rerender();
+              return;
+            }
             const r = commandProduce(s, id);
             if (!r.ok) setToast({ alloy: '합금이 부족합니다', ether: '에테르가 부족합니다', queue: '생산 대기열이 가득 찼습니다', locked: '아직 해금되지 않은 병종입니다' }[r.reason]);
             rerender();

@@ -11,6 +11,7 @@ import { makeBarrierAbsorber, startEffect, updateEffects } from './effects';
 import { emit, updateParticles } from './fx';
 import { randRange } from './rng';
 import { spawnUnit } from './spawn';
+import { updateAutoplay } from './autoplay';
 import { nodeEtherPerSecond, updateCapture, updateObjectives, updateUpgrades } from './objectives';
 import { refreshUnitStats, resolveForUnit, resolveGlobal } from './stats';
 import type {
@@ -87,6 +88,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     kills: 0,
     buildable: main.units.filter((u) => setup.unlockAll || u.unlockLevel <= level).map((u) => u.id),
     productionQueue: [],
+    auto: { produce: false, produceSet: [], produceNext: 0, skills: false, skillTimer: 0 },
     battleUpgrades: {},
     modifiers: { player: playerMods, allyAI: [], enemyAI: [] },
     rngState: setup.seed ?? 20261208,
@@ -664,6 +666,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
     + nodeEtherPerSecond(s, ctx)) * dt;
   updateProduction(s, ctx);
   updateUpgrades(s, ctx, dt);
+  updateAutoplay(s, ctx, dt);
   for (const sk of s.skills) sk.cooldownLeft = Math.max(0, sk.cooldownLeft - dt);
   for (const p of Object.values(s.points)) p.hitFlash = Math.max(0, p.hitFlash - dt);
 
