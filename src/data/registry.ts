@@ -10,6 +10,8 @@ import type {
   CommanderDef, DeputyDef, Id, MissionDef, SkillDef, UnitDef, PassiveDef, Effect, StatModifier,
 } from '../engine/types';
 import { battleUpgrades, researchNodes, progression } from './upgrades';
+import { changelog } from './changelog';
+import { APP_VERSION, parseSemver, releaseKind } from '../engine/version';
 
 type Module<T> = { default: T };
 
@@ -26,7 +28,7 @@ export const commanders: CommanderDef[] = defaults(commanderModules);
 export const missions: MissionDef[] = defaults(missionModules).sort((a, b) => a.order - b.order);
 export const enemyUnits: UnitDef[] = defaults(enemyModules).flat();
 export const deputyOnly: DeputyDef[] = defaults(deputyModules);
-export { battleUpgrades, researchNodes, progression };
+export { battleUpgrades, researchNodes, progression, changelog };
 
 /* ───────────── 색인 (id → 정의) ───────────── */
 
@@ -162,6 +164,24 @@ export function validateRegistry(): ValidationIssue[] {
   for (let i = 2; i < progression.expToReachLevel.length; i++) {
     if (progression.expToReachLevel[i] <= progression.expToReachLevel[i - 1]) err('progression', `레벨 ${i} 경험치가 증가하지 않음`);
   }
+
+  // 6) 업데이트 기록: 형식·순서·종류·현재 버전 일치
+  if (changelog.length === 0) err('changelog', '업데이트 기록이 비어 있음');
+  else if (changelog[0].version !== APP_VERSION) {
+    err('changelog', `최신 기록(${changelog[0].version}) ≠ package.json 버전(${APP_VERSION})`);
+  }
+  changelog.forEach((entry, i) => {
+    const w = `changelog:${entry.version}`;
+    if (!parseSemver(entry.version)) err(w, '버전 형식은 N.N.N 이어야 함');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(entry.date)) err(w, '날짜 형식은 YYYY-MM-DD');
+    if (entry.changes.length === 0) warn(w, '변경 내용이 비어 있음');
+    const prev = changelog[i + 1];
+    if (!prev) return;
+    const kind = releaseKind(prev.version, entry.version);
+    if (!kind) err(w, `${prev.version} → ${entry.version} 은 한 단계 올림이 아님 (순서·건너뛰기 확인)`);
+    else if (kind !== entry.kind) err(w, `kind '${entry.kind}' 표기, 실제는 '${kind}'`);
+    if (entry.date < prev.date) warn(w, '이전 버전보다 날짜가 빠름');
+  });
 
   return issues;
 }

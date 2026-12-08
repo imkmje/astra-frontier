@@ -48,13 +48,17 @@ export interface UnitFilter {
   unitIds?: Id[];
 }
 
-/** 스탯 수정자. add 는 합산 후 mul 이 곱해진다: (base + Σadd) × Π(1+mul) */
+/**
+ * 스탯 수정자. add 는 합산 후 mul 이 곱해진다: (base + Σadd) × Π(1+mul)
+ * - mul -0.15 = ×0.85.
+ * - 유닛이 아닌 "전역 스탯"(startAlloy/startEther/alloyIncome/etherIncome/skillCooldown/skillEtherCost)은 filter 를 무시한다.
+ */
 export interface StatModifier {
   stat: StatKey;
   op: 'add' | 'mul';
   value: number;
   filter?: UnitFilter;
-  /** 전투 시작 후 N초 동안만 유효(예: 강하 직후 보너스). 생략 시 영구 */
+  /** 유닛이 전장에 등장한 뒤 N초 동안만 유효(예: 강하 직후 보너스). 생략 시 영구 */
   durationAfterSpawn?: number;
 }
 
@@ -123,7 +127,12 @@ export interface UnitDef {
 
 /* ────────────────────────────── 효과 ────────────────────────────── */
 
-/** 스킬·이벤트가 일으키는 효과. 엔진의 effectRunner 가 kind 별로 실행 */
+/**
+ * 스킬·이벤트가 일으키는 효과. 엔진의 effectRunner 가 kind 별로 실행.
+ * 대상 규칙(기본값): damageArea/bombardment/beam/zone → 시전자의 적 진영만 피해.
+ *                    buff/heal → 시전자 아군(filter 로 좁힘). barrier → 적 투사체·이동 차단.
+ * skillTweak.effectScale 은 피해량·체력·회복량·소환 수(반올림)에 곱해진다. 반경·시간은 그대로.
+ */
 export type Effect =
   | { kind: 'damageArea'; radius: number; damage: number; delay?: number; siegeMultiplier?: number }
   | { kind: 'bombardment'; shells: number; interval: number; spread: number; shellRadius: number; damagePerShell: number }
@@ -374,6 +383,8 @@ export interface SaveDataV1 {
   saveVersion: 1;
   createdAt: string;   // ISO
   updatedAt: string;
+  /** 플레이어가 마지막으로 업데이트 기록을 확인한 게임 버전(N.N.N). null = 아직 없음 → "새 업데이트" 표시 */
+  lastSeenGameVersion: string | null;
   account: {
     frontierData: number;
     research: Record<Id, number>;      // nodeId → rank

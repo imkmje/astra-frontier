@@ -1,0 +1,191 @@
+/**
+ * 0.1.0 임시 첫 화면 — "데이터 점검 · 편성" 화면.
+ * 전투 화면(BattlefieldCanvas)이 붙기 전까지, 데이터가 제대로 읽히는지와
+ * 주력/부관 편성 · 세이브 · 업데이트 기록이 동작하는지 확인하는 용도.
+ */
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
+import {
+  commanders, deputyOptions, missions, researchNodes, progression, validateRegistry,
+} from '../data/registry';
+import { APP_VERSION, compareSemver } from '../engine/version';
+import {
+  loadSave, writeSave, downloadSaveFile, importSaveJson, reconcileSave, markChangelogSeen,
+  levelFromExp, type LoadResult,
+} from '../store/saveManager';
+import type { SaveData } from '../engine/types';
+import { ChangelogModal } from './ChangelogModal';
+
+const commanderIds = commanders.map((c) => c.id);
+const ctx = {
+  commanderIds,
+  researchNodeIds: researchNodes.map((r) => r.id),
+  extraDeputyIds: deputyOptions.map((d) => d.id).filter((id) => !commanderIds.includes(id)),
+  mainCommanderId: commanderIds[0] ?? '',
+  deputyId: deputyOptions.find((d) => d.id !== commanderIds[0])?.id ?? '',
+  maxLevel: progression.maxCommanderLevel,
+};
+
+export default function App() {
+  const [initial] = useState<LoadResult>(() => loadSave(ctx));
+  const [save, setSave] = useState<SaveData>(initial.save);
+  const [notice, setNotice] = useState<string | undefined>(initial.message);
+  const [showLog, setShowLog] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const issues = useMemo(() => validateRegistry(), []);
+
+  const hasNewUpdate = save.lastSeenGameVersion === null || compareSemver(APP_VERSION, save.lastSeenGameVersion) > 0;
+
+  const commit = (next: SaveData) => {
+    const r = writeSave(next);
+    setSave(r.ok ? r.save : next);
+    if (!r.ok) setNotice(r.error);
+  };
+
+  const pick = (role: 'main' | 'deputy', id: string) => {
+    const lo = { ...save.loadout };
+    if (role === 'main') {
+      lo.mainCommanderId = id;
+      if (lo.deputyId === id) lo.deputyId = deputyOptions.find((d) => d.id !== id)?.id ?? '';
+    } else if (id !== lo.mainCommanderId) {
+      lo.deputyId = id;
+    }
+    commit({ ...save, loadout: lo });
+  };
+
+  const openLog = () => {
+    setShowLog(true);
+    // 여기서는 아직 저장하지 않는다: 창을 닫을 때 저장해야 NEW 표시가 열린 동안 유지된다
+  };
+  const closeLog = () => {
+    setShowLog(false);
+    commit(markChangelogSeen(save, APP_VERSION));
+  };
+
+  const onImport = async (file: File) => {
+    const r = importSaveJson(await file.text(), { maxLevel: progression.maxCommanderLevel });
+    if (!r.ok) return setNotice(r.error);
+    commit(reconcileSave(r.data, ctx));
+    setNotice('세이브를 불러왔습니다.');
+  };
+
+  const errors = issues.filter((i) => i.level === 'error');
+
+  return (
+    <div style={S.root}>
+      <div className="portrait-warning">태블릿을 가로로 돌려 주세요</div>
+
+      <header style={S.top}>
+        <strong style={{ fontSize: 22, letterSpacing: 1 }}>아스트라 개척 전선</strong>
+        <span style={S.dim}>개척 데이터 {save.account.frontierData}</span>
+        <button style={{ ...S.btn, marginLeft: 'auto', position: 'relative' }} onClick={openLog}>
+          v{APP_VERSION} · 업데이트 기록
+          {hasNewUpdate && <span style={S.dot} aria-label="새 업데이트" />}
+        </button>
+      </header>
+
+      {notice && (
+        <div style={S.notice}>
+          <span>{notice}</span>
+          <button style={S.btnSm} onClick={() => setNotice(undefined)}>확인</button>
+        </div>
+      )}
+
+      <main style={S.main}>
+        <section style={S.col}>
+          <h3 style={S.h3}>주력 사령관 <small style={S.dim}>병력 생산 · 병종 · 메인 스킬</small></h3>
+          {commanders.map((c) => {
+            const prog = save.commanders[c.id];
+            const lv = prog ? levelFromExp(prog.exp, progression) : 1;
+            const on = save.loadout.mainCommanderId === c.id;
+            return (
+              <button key={c.id} style={card(on, c.themeColor)} onClick={() => pick('main', c.id)}>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <strong style={{ fontSize: 19, color: c.themeColor }}>{c.name}</strong>
+                  <span>Lv.{lv}</span>
+                </div>
+                <div style={S.dim}>{c.title}</div>
+                <div style={S.small}>패시브 · {c.passive.name}</div>
+                <div style={S.small}>병종 · {c.units.map((u) => u.name).join(', ')}</div>
+                <div style={S.small}>스킬 · {c.skills.map((s) => s.name).join(' / ')}</div>
+              </button>
+            );
+          })}
+        </section>
+
+        <section style={S.col}>
+          <h3 style={S.h3}>지원 부관 <small style={S.dim}>패시브 1 + 보조 스킬 1</small></h3>
+          {deputyOptions.map((d) => {
+            const on = save.loadout.deputyId === d.id;
+            const blocked = save.loadout.mainCommanderId === d.id;
+            return (
+              <button key={d.id} style={{ ...card(on, d.themeColor), opacity: blocked ? 0.4 : 1 }}
+                disabled={blocked} onClick={() => pick('deputy', d.id)}>
+                <strong style={{ fontSize: 19, color: d.themeColor }}>{d.name}</strong>
+                <div style={S.small}>패시브 · {d.passive.name} — {d.passive.description}</div>
+                <div style={S.small}>보조 스킬 · {d.skill.name} — {d.skill.description}</div>
+                {blocked && <div style={S.small}>주력으로 편성됨</div>}
+              </button>
+            );
+          })}
+
+          <h3 style={S.h3}>미션</h3>
+          {missions.map((m) => (
+            <div key={m.id} style={S.mission}>
+              <strong>{m.order}. {m.name}</strong>
+              <span style={S.dim}>권장 Lv.{m.recommendedLevel} · 웨이브 {m.waves.length} · 클리어 {save.missions[m.id]?.clears ?? 0}회</span>
+            </div>
+          ))}
+          <button style={{ ...S.btn, opacity: 0.5 }} disabled>출격 (1단계 전투 루프에서 연결)</button>
+        </section>
+
+        <section style={S.col}>
+          <h3 style={S.h3}>데이터 검증 <small style={{ color: errors.length ? '#ff6b6b' : '#7ddc8c' }}>
+            {errors.length ? `오류 ${errors.length}` : '이상 없음'}{issues.length - errors.length ? ` · 경고 ${issues.length - errors.length}` : ''}
+          </small></h3>
+          <div style={S.issues}>
+            {issues.length === 0 && <div style={S.dim}>
+              사령관 {commanders.length} · 부관 후보 {deputyOptions.length} · 미션 {missions.length} · 연구 {researchNodes.length} 정상 로드
+            </div>}
+            {issues.map((i, k) => (
+              <div key={k} style={{ color: i.level === 'error' ? '#ff6b6b' : '#f0c03c', fontSize: 14 }}>
+                [{i.where}] {i.message}
+              </div>
+            ))}
+          </div>
+
+          <h3 style={S.h3}>세이브 <small style={S.dim}>saveVersion {save.saveVersion}</small></h3>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <button style={S.btn} onClick={() => downloadSaveFile(save)}>JSON 내보내기</button>
+            <button style={S.btn} onClick={() => fileRef.current?.click()}>JSON 불러오기</button>
+            <input ref={fileRef} type="file" accept="application/json,.json" hidden
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) void onImport(f); e.target.value = ''; }} />
+          </div>
+        </section>
+      </main>
+
+      {showLog && <ChangelogModal lastSeenVersion={save.lastSeenGameVersion} onClose={closeLog} />}
+    </div>
+  );
+}
+
+const card = (on: boolean, color: string): CSSProperties => ({
+  display: 'grid', gap: 4, textAlign: 'left', width: '100%', minHeight: 56, padding: '12px 14px',
+  background: on ? '#1c2a3a' : '#141d28', color: '#d8e2ec', borderRadius: 12,
+  border: `2px solid ${on ? color : '#26354a'}`, font: 'inherit',
+});
+
+const S = {
+  root: { height: '100%', display: 'flex', flexDirection: 'column' },
+  top: { display: 'flex', alignItems: 'center', gap: 18, padding: '8px 18px', borderBottom: '1px solid #223040', background: '#121b25' },
+  main: { flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 18, padding: 18, overflow: 'hidden' },
+  col: { display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto', touchAction: 'pan-y' },
+  h3: { margin: '6px 0 2px', fontSize: 17 },
+  dim: { color: '#7d8a98', fontSize: 14, fontWeight: 400 },
+  small: { fontSize: 14, color: '#aab6c3', lineHeight: 1.4 },
+  btn: { minHeight: 52, padding: '0 18px', fontSize: 16, background: '#1d2b3b', color: '#d8e2ec', border: '1px solid #33475e', borderRadius: 10, font: 'inherit' },
+  btnSm: { minHeight: 48, minWidth: 72, background: '#2b3a4c', color: '#d8e2ec', border: 'none', borderRadius: 8, font: 'inherit' },
+  dot: { position: 'absolute', top: 6, right: 6, width: 10, height: 10, borderRadius: 5, background: '#ff6b6b' },
+  notice: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '10px 18px 0', padding: '6px 6px 6px 14px', background: '#2a2416', border: '1px solid #5c4b22', borderRadius: 10 },
+  mission: { display: 'grid', gap: 2, padding: '10px 14px', background: '#141d28', border: '1px solid #26354a', borderRadius: 10 },
+  issues: { display: 'grid', gap: 4, padding: 12, background: '#101820', borderRadius: 10, maxHeight: 260, overflowY: 'auto' },
+} satisfies Record<string, CSSProperties>;
