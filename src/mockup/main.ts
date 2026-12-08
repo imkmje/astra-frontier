@@ -31,7 +31,7 @@ const battleHtml = `
     <button class="btn-sq panel" aria-label="설정">${icon('gear')}</button>
   </div>
 </div>
-<div class="radio panel"><div class="who">${icon('radio', 20)}</div><div><b>관측반 · 한서진 중위</b><p>북동 능선 너머로 분쇄종 둘, 진드기 떼 다수. 고개를 막으면 버틸 수 있습니다.</p></div></div>
+<div class="radio panel"><div class="who">${icon('radio', 20)}</div><div><b>통신 장교 · 하나</b><p>북동 능선 너머로 분쇄종 둘, 진드기 떼 다수. 고개를 막으면 버틸 수 있습니다.</p></div></div>
 <section class="obj panel" aria-label="작전 목표">
   <h3>작전 목표 · 모태의 둥지</h3>
   <ol>
@@ -66,7 +66,7 @@ const homeHtml = `
   <div class="left">
     <h1 class="wordmark"><span class="k">아스트라<br>개척 전선</span><span class="e">Astra Frontier · 제7개척 방위대</span></h1>
     <div class="cmdr panel">
-      <div class="insignia">${icon('shield', 34)}</div>
+      <div class="insignia"><img src="./portraits/ironclad.webp" alt=""></div>
       <div><b>아이언클레드</b><div class="meta">공성 기갑 사령관 · 8레벨 · 교리: 포격 전문</div></div>
       <div class="xp"><i></i></div>
     </div>
@@ -90,10 +90,10 @@ const briefHtml = `
   <div><div class="kicker">2장 · 일곱 번째 작전</div><h2>모태의 둥지</h2></div>
   <p class="sum">황무지의 군체는 북동쪽 고원의 둥지 세 곳에서 계속 태어납니다. 남쪽 고개를 지키면서 기갑 부대로 능선을 넘어 둥지를 하나씩 무너뜨리십시오.</p>
   <div class="comms"><h4>출격 전 교신</h4>
-    <p><b>한서진</b>둥지 주변은 땅이 물러서 차량이 느려집니다.</p>
+    <p><b>하나</b>둥지 주변은 땅이 물러서 차량이 느려집니다.</p>
     <p><b>아이언클레드</b>그럼 포로 먼저 길을 내지. 자주포는 기지에 남긴다.</p>
   </div>
-  <div><h4>부관</h4><div class="chips"><button class="chip on">한서진 · 관측</button><button class="chip">룩 · 공병</button><button class="chip">벡스 · 기동</button></div></div>
+  <div><h4>부관</h4><div class="chips"><button class="chip on">하나 · 통신</button><button class="chip">룩 · 의무</button><button class="chip">벡스 · 폭파</button></div></div>
   <div><h4>교리</h4><div class="chips"><button class="chip on">포격 전문</button><button class="chip">기동 기갑</button></div></div>
   <div><h4>난이도</h4><div class="chips"><button class="chip">쉬움</button><button class="chip on">보통</button><button class="chip">어려움</button></div></div>
   <div class="go"><button class="ghost" data-go="home">돌아가기</button><button class="cta" data-go="battle">출격 ${icon('chevron', 20)}</button></div>

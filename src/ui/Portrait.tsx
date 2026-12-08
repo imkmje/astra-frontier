@@ -1,7 +1,12 @@
 /**
- * 사령관 초상 (0.14.0): 외부 그림 없이 SVG 로 그린 헬멧 쓴 상반신 실루엣.
- * 사령관마다 투구 모양이 다르다 (id 로 고르고, 모르는 id 는 글자값으로 골라 늘 같은 모양).
+ * 사령관 초상.
+ * 2.1.0: 그림 파일(public/portraits/<id>.webp)이 있는 사령관은 사진풍 초상을 쓴다.
+ * 파일이 없거나 불러오지 못하면 예전처럼 SVG 로 그린 헬멧 실루엣을 보여 준다
+ * (투구 모양은 id 로 고르고, 모르는 id 는 글자값으로 골라 늘 같은 모양).
  */
+import { useState } from 'react';
+
+const PHOTO = new Set(['ironclad', 'valkyrie07', 'logan', 'seraph', 'morgan']);
 const VARIANT: Record<string, number> = { valkyrie07: 0, ironclad: 1, logan: 2, seraph: 3, morgan: 1 };
 
 function variantOf(id: string): number {
@@ -12,6 +17,24 @@ function variantOf(id: string): number {
 }
 
 export function Portrait({ id, color, size = 64, dim = false }: { id: string; color: string; size?: number; dim?: boolean }) {
+  const [broken, setBroken] = useState(false);
+  if (PHOTO.has(id) && !broken) {
+    return (
+      <span aria-hidden style={{
+        flex: 'none', width: size, height: size, borderRadius: Math.round(size / 8),
+        overflow: 'hidden', display: 'inline-block', position: 'relative',
+        background: '#141c26', opacity: dim ? 0.45 : 1,
+      }}>
+        <img src={`./portraits/${id}.webp`} alt="" draggable={false} onError={() => setBroken(true)}
+          style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 22%', display: 'block' }} />
+        <span style={{ position: 'absolute', inset: 0, borderRadius: 'inherit', boxShadow: `inset 0 0 0 1.5px ${color}99` }} />
+      </span>
+    );
+  }
+  return <DrawnPortrait id={id} color={color} size={size} dim={dim} />;
+}
+
+function DrawnPortrait({ id, color, size, dim }: { id: string; color: string; size: number; dim: boolean }) {
   const v = variantOf(id);
   const gid = `pg-${id}`;
   return (

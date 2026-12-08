@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '2.0.4',
+    date: '2026-12-08',
+    kind: 'patch',
+    title: '사령관 초상화 새로 그림',
+    changes: [
+      { category: '변경', text: '다섯 사령관(발키리-07, 아이언클레드, 로건, 세라프, 모르간)의 초상화를 실제 인물에 가까운 그림으로 바꿨습니다. 사령관 선택, 브리핑, 무전 대화창에 나옵니다.' },
+      { category: '변경', text: '3.0 시안: 사령부 화면의 사령관 카드에 새 초상화를 넣고, 부관 이름을 실제 게임과 같게(하나·룩·벡스) 고쳤습니다.' },
+      { category: '기술', text: '초상화는 Canva 의 AI 그림 생성으로 만들었습니다. 그림 파일을 불러오지 못하면 예전 헬멧 그림이 대신 나옵니다.' },
+    ],
+  },
+  {
     version: '2.0.3',
     date: '2026-12-08',
     kind: 'patch',
