@@ -38,7 +38,8 @@ export function releaseKind(prev: string, next: string): ReleaseKind | null {
   const n = parseSemver(next);
   if (!p || !n) return null;
   if (n.major === p.major + 1 && n.minor === 0 && n.patch === 0) return 'major';
-  if (n.major === p.major && n.minor === p.minor + 1 && n.patch === 0) return 'minor';
+  // 작은 판은 계획에서 뺀 번호를 건너뛸 수 있다 (예: 1.1 → 1.3). 되돌아가거나 같은 번호는 안 됨
+  if (n.major === p.major && n.minor > p.minor && n.patch === 0) return 'minor';
   if (n.major === p.major && n.minor === p.minor && n.patch === p.patch + 1) return 'patch';
   return null;
 }

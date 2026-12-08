@@ -1,0 +1,92 @@
+import type { UnitDef } from '../../engine/types';
+
+/**
+ * 결정 군체 (1.3, 2장) — 결정 황무지에 사는 생체 군락. 잔해 군단과 달리 기계가 아니라 '자라는' 적.
+ * 특징: 수가 많고, 하늘을 나는 개체가 있으며, 우두머리(여왕 군체)가 싸우는 중에도 새끼를 낳는다.
+ */
+const units: UnitDef[] = [
+  {
+    id: 'en_mite',
+    name: '결정 진드기',
+    description: '바닥을 기어 다니며 떼로 덤비는 작은 군체. 빠르지만 아주 약하다.',
+    side: 'enemy',
+    tags: ['light'],
+    cost: { alloy: 0, ether: 0 },
+    buildTime: 0,
+    unlockLevel: 1,
+    stats: { maxHp: 60, armor: 0, moveSpeed: 96, attackDamage: 6, attackCooldown: 0.5, attackRange: 40, sightRange: 240 },
+    projectile: { style: 'bullet', speed: 500, color: '#c08bff' },
+    visual: { hull: 'diamond', size: 8, color: '#8d5cd6', locomotion: 'legs' },
+    bounty: { ether: 1 },
+  },
+  {
+    id: 'en_spitter',
+    name: '산성 포자충',
+    description: '멀리서 산성 포자를 뱉어 좁은 범위에 피해를 준다. 뭉쳐 있는 보병에게 위험하다.',
+    side: 'enemy',
+    tags: ['light'],
+    cost: { alloy: 0, ether: 0 },
+    buildTime: 0,
+    unlockLevel: 1,
+    stats: { maxHp: 200, armor: 1, moveSpeed: 48, attackDamage: 20, attackCooldown: 1.6, attackRange: 230, sightRange: 300 },
+    projectile: { style: 'grenade', speed: 380, color: '#b6ff5c', splashRadius: 32, arc: true, trailLength: 10 },
+    visual: { hull: 'circle', size: 12, color: '#6e9a2e', turret: { length: 9, width: 5 }, locomotion: 'legs' },
+    bounty: { ether: 2 },
+    role: 'back',
+  },
+  {
+    id: 'en_carapace',
+    name: '갑각 수호충',
+    description: '두꺼운 결정 껍질로 덮인 대형 군체. 느리지만 맞아도 잘 버틴다.',
+    side: 'enemy',
+    tags: ['armored', 'heavy'],
+    cost: { alloy: 0, ether: 0 },
+    buildTime: 0,
+    unlockLevel: 1,
+    stats: { maxHp: 1000, armor: 5, moveSpeed: 34, attackDamage: 22, attackCooldown: 1.1, attackRange: 70, sightRange: 260 },
+    projectile: { style: 'bullet', speed: 500, color: '#d7b6ff' },
+    visual: { hull: 'hexagon', size: 20, color: '#5b3f8c', locomotion: 'legs' },
+    bounty: { ether: 5, alloy: 20 },
+    role: 'front',
+  },
+  {
+    id: 'en_wraith',
+    name: '그림자 날개',
+    description: '하늘을 나는 군체. 바위와 절벽을 넘어 곧장 날아와 후방을 노린다.',
+    side: 'enemy',
+    tags: ['air', 'light'],
+    cost: { alloy: 0, ether: 0 },
+    buildTime: 0,
+    unlockLevel: 1,
+    stats: { maxHp: 240, armor: 1, moveSpeed: 84, attackDamage: 12, attackCooldown: 0.7, attackRange: 170, sightRange: 300 },
+    projectile: { style: 'tracer', speed: 700, color: '#e0a8ff', trailLength: 10 },
+    visual: { hull: 'chevron', size: 13, color: '#7a3fb8', locomotion: 'hover' },
+    bounty: { ether: 2 },
+  },
+  {
+    id: 'en_hiveMother',
+    name: '여왕 군체 「모태」',
+    description: '결정 군체의 우두머리. 싸우는 동안에도 진드기를 계속 낳고, 다칠수록 사나워진다.',
+    side: 'enemy',
+    tags: ['boss', 'heavy', 'armored'],
+    cost: { alloy: 0, ether: 0 },
+    buildTime: 0,
+    unlockLevel: 1,
+    stats: {
+      maxHp: 6500, armor: 5, moveSpeed: 22,
+      attackDamage: 48, attackCooldown: 2.2, attackRange: 210, sightRange: 340,
+    },
+    projectile: { style: 'grenade', speed: 360, color: '#d68bff', splashRadius: 55, arc: true, trailLength: 18 },
+    visual: { hull: 'hexagon', size: 44, color: '#4a2470', turret: { length: 20, width: 12 }, locomotion: 'legs' },
+    bounty: { ether: 70, alloy: 250 },
+    spawner: { unitId: 'en_mite', count: 4, interval: 10, maxAlive: 16 },
+    phases: [
+      { belowHp: 0.6, spawnerMul: 1.5, radio: '모태의 껍질이 단단해집니다! 새끼를 더 많이 낳기 시작했습니다.',
+        modifiers: [{ stat: 'armor', op: 'add', value: 3 }] },
+      { belowHp: 0.3, radio: '모태가 날뛰기 시작했습니다! 공격이 빨라졌습니다 — 지금 몰아붙이십시오!',
+        modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.35 }, { stat: 'moveSpeed', op: 'mul', value: 0.6 }] },
+    ],
+  },
+];
+
+export default units;

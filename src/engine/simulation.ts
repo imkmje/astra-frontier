@@ -16,7 +16,7 @@ import { randRange } from './rng';
 import { spawnUnit } from './spawn';
 import { updateAutoplay } from './autoplay';
 import { updateBuilds } from './defenses';
-import { radioWatch, radioWave } from './radio';
+import { radio, radioOnce, radioWatch, radioWave } from './radio';
 import { enemyDifficultyMods, roleOf } from './difficulty';
 import { updateBonus } from './objectives';
 import { updateFormation } from './auras';
@@ -349,6 +349,49 @@ function updateWaves(s: BattleState, ctx: BattleCtx): void {
         ? { type: 'followPath' as const, pathId: w.pathId, index: 1 }
         : { type: 'advance' as const, pointId: w.targetPointId ?? 'playerBase' };
       spawnUnit(s, unitId, 'enemy', 'enemyAI', pos, order, w.id);
+    }
+  }
+}
+
+/** (1.3) 미션 대본 무전: 웨이브와 같은 방식(시각 또는 목표 달성 후 N초)으로 한 번씩 */
+function updateRadioScript(s: BattleState, ctx: BattleCtx): void {
+  for (const r of ctx.mission.radioScript ?? []) {
+    const at = r.trigger.type === 'time' ? r.trigger.at
+      : s.objectiveCompletedAt[r.trigger.objectiveId] === undefined ? null : s.objectiveCompletedAt[r.trigger.objectiveId] + r.trigger.delay;
+    if (at !== null && s.time >= at) radioOnce(s, `script:${r.id}`, r.who, r.text, r.tone ?? 'info');
+  }
+}
+
+/** (1.3) 보스 장치: 졸개 낳기 + 체력 단계별 강화 */
+function updateBosses(s: BattleState): void {
+  for (const u of s.units) {
+    if (u.hp <= 0) continue;
+    const def = unitById.get(u.defId);
+    if (!def || (!def.spawner && !def.phases)) continue;
+    const phase = u.phase ?? 0;
+    if (def.phases && phase < def.phases.length && u.hp / u.stats.maxHp < def.phases[phase].belowHp) {
+      const ph = def.phases[phase];
+      u.phase = phase + 1;
+      u.buffs.push({ modifiers: ph.modifiers, until: 1e9, key: `phase${phase}` });
+      refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+      if (ph.radio) radio(s, '관제', ph.radio, 'warn');
+      emit(s, 'flash', u.pos, '#ff6a4a', { life: 0.5, size: u.radius * 5 });
+      s.shake = Math.max(s.shake, 0.6);
+    }
+    if (def.spawner) {
+      const sp = def.spawner;
+      if (u.nextSpawnAt === undefined) u.nextSpawnAt = s.time + sp.interval * 0.5;
+      if (s.time < u.nextSpawnAt) continue;
+      u.nextSpawnAt = s.time + sp.interval;
+      const alive = s.units.filter((x) => x.hp > 0 && x.parentUid === u.uid).length;
+      const mul = def.phases?.slice(0, u.phase ?? 0).reduce((m, p) => m * (p.spawnerMul ?? 1), 1) ?? 1;
+      const n = Math.min(Math.round(sp.count * mul), (sp.maxAlive ?? 99) - alive);
+      for (let i = 0; i < n; i++) {
+        const a = (i / Math.max(1, n)) * Math.PI * 2 + randRange(s, 0, 1);
+        const c = spawnUnit(s, sp.unitId, u.side, u.controller,
+          { x: u.pos.x + Math.cos(a) * (u.radius + 14), y: u.pos.y + Math.sin(a) * (u.radius + 14) }, structuredClone(u.order), u.waveId);
+        if (c) c.parentUid = u.uid;
+      }
     }
   }
 }
@@ -750,10 +793,12 @@ function resolveTerrain(s: BattleState, ctx: BattleCtx): void {
         let ty = nx;
         const along = (tx * u.vel.x + ty * u.vel.y) / sp;
         if (Math.abs(along) < 0.5) {
-          // 거의 수직 충돌: 다각형 중심 기준으로 목표가 있는 쪽으로 돌아간다
+          // 거의 수직 충돌: 바위 중심에서 멀어지는 쪽 모서리로 돌아간다
+          // (1.3.0 수정: 전에는 부호가 반대라 중심 쪽으로 미끄러지며 제자리에서 떨었다)
           const c = centroid(poly);
-          const cross = (u.pos.x - c.x) * u.vel.y - (u.pos.y - c.y) * u.vel.x;
-          if (cross > 0) { tx = -tx; ty = -ty; }
+          let side = tx * (u.pos.x - c.x) + ty * (u.pos.y - c.y);
+          if (Math.abs(side) < 1) side = u.uid % 2 ? 1 : -1; // 딱 한가운데면 유닛마다 갈라서
+          if (side < 0) { tx = -tx; ty = -ty; }
           u.pos.x += tx * sp * STEP;
           u.pos.y += ty * sp * STEP;
         }
@@ -801,6 +846,8 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   for (const p of Object.values(s.points)) p.hitFlash = Math.max(0, p.hitFlash - dt);
 
   updateWaves(s, ctx);
+  updateRadioScript(s, ctx);
+  updateBosses(s);
 
   const units = new Map<number, UnitState>();
   for (const u of s.units) units.set(u.uid, u);

@@ -163,6 +163,10 @@ export interface UnitDef {
   siege?: { deployTime: number; modifiers: StatModifier[] };
   /** 소환물: 나온 뒤 이 시간(초)이 지나면 사라진다 */
   lifetime?: number;
+  /** (1.3) 보스: 주기적으로 곁에 유닛을 낳는다. 낳은 유닛은 어미와 같은 명령을 받는다 */
+  spawner?: { unitId: Id; count: number; interval: number; maxAlive?: number };
+  /** (1.3) 보스: 체력이 비율 아래로 떨어지면 영구 강화 + 무전 한 줄. 높은 비율부터 차례로 */
+  phases?: Array<{ belowHp: number; modifiers: StatModifier[]; radio?: string; spawnerMul?: number }>;
 }
 
 export type UnitRole = 'front' | 'back';
@@ -435,7 +439,15 @@ export interface MissionDef {
   rewards: MissionRewardDef;
   /** 선택 목표: 이루면 추가 보상. 승패와 무관하게 이룬 만큼 받는다 */
   bonusObjectives?: BonusObjectiveDef[];
+  /** (1.3) 이야기 장 번호. 생략 = 1장 */
+  chapter?: number;
+  /** (1.3) 출격 전·승리 후 짧은 대화 */
+  dialogue?: { intro?: DialogueLine[]; outro?: DialogueLine[] };
+  /** (1.3) 전투 중 정해진 때에 나오는 무전 */
+  radioScript?: Array<{ id: Id; trigger: WaveTrigger; who: string; text: string; tone?: RadioLine['tone'] }>;
 }
+
+export interface DialogueLine { who: string; text: string }
 
 /**
  * 보너스 목표 종류
@@ -615,6 +627,12 @@ export interface UnitState {
   /** 일시 버프 (스킬 등) */
   /** key 가 있으면 같은 key 버프는 하나만 유지(오라) */
   buffs: Array<{ modifiers: StatModifier[]; until: number; key?: string }>;
+  /** (1.3) 보스 단계 (지난 단계 수) */
+  phase?: number;
+  /** (1.3) 다음 졸개 낳는 시각 */
+  nextSpawnAt?: number;
+  /** (1.3) 낳아 준 유닛 */
+  parentUid?: number;
   /** 제자리에 멈춰 있은 시간(초) */
   stillFor: number;
   /** 진형 유지 중 (stillFor ≥ HOLD_SECONDS) */

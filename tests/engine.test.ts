@@ -243,3 +243,46 @@ describe('1.1: 공중 유닛·소환 포탑·새 사령관', () => {
     }
   });
 });
+
+describe('1.3: 보스 장치·지형 우회·대본 무전', () => {
+  const setup = (missionId: string) => {
+    const r = startBot({ missionId, main: 'logan', deputy: 'dp_rook', level: 9 });
+    r.s.auto.produceSet = []; r.s.auto.skillSet = [];
+    r.s.units = r.s.units.filter((u) => u.side !== 'enemy');
+    return r;
+  };
+
+  it('여왕 군체는 주기적으로 진드기를 낳고, 체력이 떨어지면 단계가 바뀐다', () => {
+    const { s, ctx } = setup('hiveHeart');
+    const boss = spawnUnit(s, 'en_hiveMother', 'enemy', 'enemyAI', { x: 2000, y: 800 }, { type: 'idle' })!;
+    for (let i = 0; i < 30 * 12; i++) step(s, ctx);
+    const kids = s.units.filter((u) => u.parentUid === boss.uid);
+    expect(kids.length).toBeGreaterThanOrEqual(4);
+    expect(kids.length).toBeLessThanOrEqual(16);
+    const armor0 = boss.stats.armor;
+    boss.hp = boss.stats.maxHp * 0.5;
+    step(s, ctx);
+    expect(boss.phase).toBe(1);
+    expect(boss.stats.armor).toBe(armor0 + 3);
+    expect(s.radio.some((r) => r.text.includes('모태'))).toBe(true);
+    boss.hp = boss.stats.maxHp * 0.2;
+    const cd = boss.stats.attackCooldown;
+    step(s, ctx);
+    expect(boss.phase).toBe(2);
+    expect(boss.stats.attackCooldown).toBeLessThan(cd);
+  });
+
+  it('바위 한가운데로 곧장 가던 유닛도 옆으로 돌아 지나간다', () => {
+    const { s, ctx } = setup('hiveHeart');
+    // 지휘소(240,800)를 향해 서쪽으로 가면 (900~1080, 680~920) 바위 정중앙에 부딪힌다
+    const us = [790, 800, 810].map((y) => spawnUnit(s, 'en_carapace', 'enemy', 'enemyAI', { x: 1300, y }, { type: 'advance', pointId: 'playerBase' })!);
+    for (let i = 0; i < 30 * 25; i++) step(s, ctx);
+    for (const u of us) expect(u.pos.x).toBeLessThan(880);
+  });
+
+  it('미션 대본 무전은 정해진 때 한 번만 나온다', () => {
+    const { s, ctx } = setup('crystalFoothold');
+    for (let i = 0; i < 30 * 5; i++) step(s, ctx);
+    expect(s.radio.filter((r) => r.who === '하나').length).toBe(1);
+  });
+});

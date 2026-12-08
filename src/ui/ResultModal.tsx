@@ -2,7 +2,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { partialRewardRatio } from '../store/saveManager';
 import { difficultyOf } from '../engine/difficulty';
-import type { BonusStatus, Difficulty, TimelineSample } from '../engine/types';
+import type { BonusStatus, DialogueLine, Difficulty, TimelineSample } from '../engine/types';
+import { Dialogue } from './Dialogue';
 import { BattleGraph } from './BattleGraph';
 import { fmtTime } from './TopBar';
 
@@ -25,6 +26,8 @@ export interface BattleSummary {
   bonusReward?: { commanderExp: number; frontierData: number };
   /** 10초 간격 전투 기록 (그래프) */
   timeline?: TimelineSample[];
+  /** (1.3) 승리 후 대화 */
+  outro?: DialogueLine[];
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -69,6 +72,7 @@ export function ResultScreen({ summary, levelUps, onRetry, onDone }: {
         <span style={{ color: 'var(--ink-dim)' }}>난이도 {diff.label}{diff.rewardMul !== 1 ? ` · 보상 ${pct(diff.rewardMul)}` : ''}</span>
       </div>
       {summary.reason && <p style={{ ...S.p, color: 'var(--threat)' }}>{summary.reason}</p>}
+      {summary.outcome === 'victory' && summary.outro && summary.outro.length > 0 && <Dialogue lines={summary.outro} compact />}
       {summary.outcome !== 'victory' && !summary.endless && !summary.noReward && (
         <p style={S.p}>진행도 {pct(summary.progress ?? 0)} → 보상의 {pct(partialRewardRatio(summary.outcome === 'defeat' ? 'defeat' : 'retreat', summary.progress ?? 0))}를 받았습니다.</p>
       )}

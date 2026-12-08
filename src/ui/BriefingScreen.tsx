@@ -10,6 +10,8 @@ import type { Difficulty, MissionDef, SaveData } from '../engine/types';
 import { levelFromExp } from '../store/saveManager';
 import { MapPreview } from './MapPreview';
 import { Portrait } from './Portrait';
+import { Dialogue } from './Dialogue';
+import { CHAPTERS } from '../data/chapters';
 import { fmtTime } from './TopBar';
 
 const DIFF_KEY = 'astra-frontier.difficulty';
@@ -50,7 +52,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
       <header style={S.head}>
         <button className="cbtn cut" style={{ minWidth: 112 }} onClick={onBack}>← 정비로</button>
         <div style={{ display: 'grid', lineHeight: 1.2, minWidth: 0 }}>
-          <span style={S.dim}>{endless ? '연습' : `작전 ${m.order}`} · 권장 Lv.{m.recommendedLevel}</span>
+          <span style={S.dim}>{endless ? '연습' : `${CHAPTERS[m.chapter ?? 1]?.name ?? ''} · 작전 ${m.order}`} · 권장 Lv.{m.recommendedLevel}</span>
           <strong style={{ fontSize: 24 }}>{m.name}</strong>
         </div>
         <span style={{ ...S.dim, marginLeft: 'auto', whiteSpace: 'nowrap' }}>
@@ -66,6 +68,12 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
               <span style={S.p}>{daily.description}</span>
               <span style={S.dim}>{daily.done ? '오늘 보상은 이미 받았습니다 (일반 보상만)' : '오늘 처음 승리하면 보상 1.5배'}</span>
             </div>
+          )}
+          {m.dialogue?.intro && m.dialogue.intro.length > 0 && (
+            <>
+              <h3 style={S.h3}>출격 전 교신</h3>
+              <Dialogue lines={m.dialogue.intro} />
+            </>
           )}
           <h3 style={S.h3}>작전 개요</h3>
           <p style={S.p}>{m.briefing}</p>

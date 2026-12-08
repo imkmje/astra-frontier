@@ -193,6 +193,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       bonus: (mission.bonusObjectives ?? []).map((b) => ({ label: b.label, status: s.bonus[b.id] ?? 'active', reward: b.reward })),
       bonusReward: bonus,
       timeline: [{ t: 0, army: 0, foes: 0, alloy: 0, kills: 0, baseHp: 1 }, ...s.timeline, timelineSample(s, loop.ctx)],
+      outro: mission.dialogue?.outro,
     };
   };
   const finish = (outcome: BattleSummary['outcome']) => {

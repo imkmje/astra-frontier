@@ -3,7 +3,8 @@
  * 전투 화면(BattlefieldCanvas)이 붙기 전까지, 데이터가 제대로 읽히는지와
  * 주력/부관 편성 · 세이브 · 업데이트 기록이 동작하는지 확인하는 용도.
  */
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { CHAPTERS, chapterOf } from '../data/chapters';
 import {
   commanders, deputyOptions, missions, researchNodes, progression, validateRegistry,
 } from '../data/registry';
@@ -321,8 +322,10 @@ export default function App() {
               </button>
             </>
           )}
-          <h3 style={S.h3}>미션</h3>
-          {missions.map((m) => (
+          {[...new Set(missions.map(chapterOf))].map((ch) => (
+          <Fragment key={ch}>
+          <h3 style={S.h3}>{ch === 0 ? '연습' : CHAPTERS[ch]?.name ?? `${ch}장`}{ch > 0 && CHAPTERS[ch] && <small style={{ ...S.dim, marginLeft: 8, fontWeight: 400 }}>{CHAPTERS[ch].blurb}</small>}</h3>
+          {missions.filter((m) => chapterOf(m) === ch).map((m) => (
             <button key={m.id} style={card(m.id === missionId && !dailyActive, '#7fc8ff')} onClick={() => { setMissionId(m.id); setDailyMode(false); }}>
               <strong>{m.mode === 'endless' ? '연습' : m.order}. {m.name}</strong>
               <span style={S.dim}>
@@ -332,6 +335,8 @@ export default function App() {
               </span>
               {m.id === missionId && <span style={{ ...S.small, whiteSpace: 'normal' }}>{m.briefing}</span>}
             </button>
+          ))}
+          </Fragment>
           ))}
           <label style={{ ...S.toggle, borderColor: unlockAll ? '#f0c03c' : '#33475e' }}>
             <input type="checkbox" checked={unlockAll} onChange={(e) => setUnlockAll(e.target.checked)}
