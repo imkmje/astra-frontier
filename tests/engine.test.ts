@@ -177,3 +177,18 @@ describe('0.12: 방어 시설·무전·통계·오늘의 작전', () => {
     for (let d = 1; d <= 28; d++) expect(dailyOperation(`2027-01-${String(d).padStart(2, '0')}`, missions, 10)?.mission.mode).not.toBe('endless');
   });
 });
+
+describe('1.0: 안전망', () => {
+  it('숫자가 깨진 유닛은 1초 안에 치워지고 전투는 계속된다', () => {
+    const { s, ctx } = startBot({ missionId: missions[0].id, main: commanders[0].id, deputy: deputyFor(commanders[0].id), level: 5 });
+    runBot(s, ctx, 20);
+    const u = s.units.find((x) => x.side === 'player')!;
+    u.pos.x = NaN;
+    s.resources.alloy = Infinity;
+    for (let i = 0; i < 40; i++) step(s, ctx);
+    expect(s.units.includes(u)).toBe(false);
+    expect(s.resources.alloy).toBeLessThan(100); // 0 으로 바로잡힌 뒤 수입만큼만
+    runBot(s, ctx, 30);
+    expect(findBroken(s)).toBeNull();
+  });
+});

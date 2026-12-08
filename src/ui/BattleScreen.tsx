@@ -460,9 +460,23 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       {reporting && (
         <BugReportModal onClose={() => setReporting(false)}
           make={(note) => makeBugReport(
-            { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research },
-            loop.state, history.current[0] ?? null, note,
+            { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily },
+            loop.state, history.current[0] ?? null, loop.fault ? `${note}\n[자동 기록된 오류]\n${loop.fault}` : note,
           )} />
+      )}
+      {loop.fault && !reporting && !result && (
+        <div style={S.faultBack}>
+          <div className="cut" style={S.fault} role="alertdialog" aria-label="전투가 멈췄습니다">
+            <b style={{ fontSize: 20, color: 'var(--threat)' }}>전투 계산 중 문제가 생겨 멈췄습니다</b>
+            <p style={{ margin: 0, lineHeight: 1.5 }}>진행 상황은 그대로 남아 있습니다. [문제 신고 코드 만들기]로 코드를 보내 주시면 이 순간을 그대로 되살려 고칠 수 있습니다.</p>
+            <code style={{ fontSize: 12, color: 'var(--ink-dim)', maxHeight: 60, overflow: 'hidden' }}>{loop.fault.split('\n')[0]}</code>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
+              <button className="cbtn cut" style={{ minHeight: 52, minWidth: 150 }} onClick={() => setReporting(true)}>문제 신고 코드 만들기</button>
+              <button className="cbtn cut" style={{ minHeight: 52, minWidth: 120 }} onClick={() => loop.clearFault()}>계속 시도</button>
+              <button className="cbtn cut" style={{ minHeight: 52, minWidth: 120, boxShadow: 'inset 0 0 0 2px var(--threat)' }} onClick={() => finish('retreat')}>작전 종료</button>
+            </div>
+          </div>
+        </div>
       )}
       {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} onRetry={onRetry} onDone={onExit} />}
 
@@ -510,6 +524,8 @@ const S = {
   base: { display: 'flex', alignItems: 'center', gap: 12, padding: '8px 14px', background: 'rgba(19,29,40,0.9)', pointerEvents: 'none' },
   root: { position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: 'var(--bg)' },
   paused: { position: 'absolute', top: 92, left: '50%', transform: 'translateX(-50%)', padding: '8px 18px', background: 'rgba(42,36,22,0.92)', boxShadow: 'inset 0 0 0 1px #6b5524', fontSize: 15, pointerEvents: 'none', whiteSpace: 'nowrap' },
+  faultBack: { position: 'absolute', inset: 0, background: 'rgba(5,9,14,0.6)', display: 'grid', placeItems: 'center', zIndex: 25 },
+  fault: { width: 'min(560px, 90vw)', display: 'grid', gap: 12, padding: '20px 22px', background: 'var(--panel)', boxShadow: 'inset 0 0 0 1px var(--threat)' },
   aimBar: { position: 'absolute', top: 92, left: '50%', transform: 'translateX(-50%)', maxWidth: 'calc(100% - 2 * clamp(250px, 25vw, 330px))', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 6px 6px 16px', background: 'rgba(19,29,40,0.95)', boxShadow: 'inset 0 0 0 1px var(--accent)', fontSize: 15, whiteSpace: 'nowrap', zIndex: 4 },
   dock: { position: 'absolute', left: 8, bottom: 8, right: 8, display: 'flex', alignItems: 'flex-end', gap: 8, pointerEvents: 'none' },
   leftCol: { display: 'grid', gap: 6, justifyItems: 'start', pointerEvents: 'none' },

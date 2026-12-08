@@ -5,7 +5,7 @@
 import { clampCamera, fitZoom } from './camera';
 import type { BattleCtx } from './combat';
 import { lightCount, lightQueue, renderBattle, type LightItem } from './renderer';
-import { STEP, step } from './simulation';
+import { STEP, scrubInvalid, step } from './simulation';
 import type { BattleState, Camera, GameSpeed, RenderOverlay, Viewport } from './types';
 
 const MAX_STEPS_PER_FRAME = 8; // 느린 기기에서 따라잡기 폭주 방지
@@ -20,6 +20,9 @@ export class GameLoop {
   onFrame: ((loop: GameLoop) => void) | null = null;
   /** GPU 빛 층 (없으면 Canvas 2D 가 빛까지 그린다) */
   lights: { render(items: LightItem[], count: number): void } | null = null;
+  /** 전투 계산 중 오류가 나면 멈추고 여기에 내용을 남긴다 (화면이 안내 창을 띄움) */
+  fault: string | null = null;
+  private renderFails = 0;
   /** 화면 해상도 상한 (절전이면 낮춘다) */
   maxDpr = 2;
 
@@ -81,6 +84,7 @@ export class GameLoop {
   }
 
   setSpeed(sp: GameSpeed): void {
+    if (this.fault && sp > 0) return;
     this.speed = sp;
     this.emit();
   }
@@ -88,6 +92,14 @@ export class GameLoop {
   subscribe(fn: () => void): () => void {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
+  }
+
+  /** 오류 안내 창의 [계속 시도] */
+  clearFault(): void {
+    scrubInvalid(this.state); // 깨진 조각을 치우고 다시 돌려 본다
+    this.fault = null;
+    this.speed = 1;
+    this.emit();
   }
 
   emit(): void {
@@ -105,10 +117,19 @@ export class GameLoop {
     this.realTime += realDt;
     this.acc += realDt * this.speed;
     let n = 0;
-    while (this.acc >= STEP && n < MAX_STEPS_PER_FRAME) {
-      step(this.state, this.ctx);
-      this.acc -= STEP;
-      n++;
+    try {
+      while (!this.fault && this.acc >= STEP && n < MAX_STEPS_PER_FRAME) {
+        step(this.state, this.ctx);
+        this.acc -= STEP;
+        n++;
+      }
+    } catch (e) {
+      // 계산이 터지면 화면이 굳지 않도록 멈추고 알린다 (상태는 그대로라 신고 코드로 재현 가능)
+      this.fault = e instanceof Error ? `${e.message}\n${e.stack ?? ''}`.slice(0, 2000) : String(e);
+      this.speed = 0;
+      this.acc = 0;
+      console.error('[loop] step 오류', e);
+      this.emit();
     }
     if (n === MAX_STEPS_PER_FRAME) this.acc = 0;
     this.onFrame?.(this);
@@ -117,8 +138,15 @@ export class GameLoop {
     this.overlay.markers = this.overlay.markers.filter((mk) => mk.age < 0.8);
 
     if (this.g) {
-      renderBattle(this.g, this.state, this.ctx.mission, this.camera, this.viewport, this.overlay, this.ctx.theme, this.realTime);
-      this.lights?.render(lightQueue, lightCount);
+      try {
+        renderBattle(this.g, this.state, this.ctx.mission, this.camera, this.viewport, this.overlay, this.ctx.theme, this.realTime);
+        this.lights?.render(lightQueue, lightCount);
+        this.renderFails = 0;
+      } catch (e) {
+        // 그리기 오류는 한 프레임 건너뛴다. 계속 실패하면 빛 층을 끄고 기본 그리기로
+        if (++this.renderFails === 30) { this.lights = null; console.error('[loop] 그리기 오류 반복 — 빛 층 끔', e); }
+        this.g.setTransform(1, 0, 0, 1, 0, 0);
+      }
     }
     this.hudAcc += realDt;
     if (this.hudAcc >= HUD_INTERVAL) { this.hudAcc = 0; this.emit(); }

@@ -777,6 +777,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
 
   // 주기적 스탯 재계산: 버프 만료·강하 직후 보너스 종료 반영
   if (Math.floor(s.time / STAT_REFRESH) !== Math.floor(prevTime / STAT_REFRESH)) {
+    scrubInvalid(s);
     for (const u of s.units) {
       const before = u.buffs.length;
       u.buffs = u.buffs.filter((b) => b.until > s.time);
@@ -832,6 +833,22 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   }
   // 승패가 정해진 틱에도 한 번 더 돌아 남은 보너스 목표를 마무리한다
   updateBonus(s, ctx);
+}
+
+/**
+ * 안전망 (1.0.0): 숫자가 깨진(NaN·무한대) 유닛·투사체를 치우고 자원을 바로잡는다.
+ * 원래 일어나면 안 되는 일이지만, 하나가 깨지면 주변 계산이 전부 NaN 으로 번져 전투가 굳는다.
+ */
+export function scrubInvalid(s: BattleState): void {
+  const ok = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
+  const goodPos = (o: { pos?: Vec2 } | null | undefined) => !!o && !!o.pos && ok(o.pos.x) && ok(o.pos.y);
+  if (!Array.isArray(s.units)) s.units = [];
+  if (s.units.some((u) => !goodPos(u) || !ok(u.hp))) s.units = s.units.filter((u) => goodPos(u) && ok(u.hp));
+  if (!Array.isArray(s.projectiles)) s.projectiles = [];
+  if (s.projectiles.some((p) => !goodPos(p) || !p.def)) s.projectiles = s.projectiles.filter((p) => goodPos(p) && !!p.def);
+  if (!Array.isArray(s.particles) || s.particles.some((q) => !goodPos(q))) s.particles = [];
+  if (!ok(s.resources.alloy)) s.resources.alloy = 0;
+  if (!ok(s.resources.ether)) s.resources.ether = 0;
 }
 
 /** 전투 통계 기록 간격(초) */
