@@ -21,6 +21,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.6.0',
+    date: '2026-12-08',
+    kind: 'minor',
+    title: '소리',
+    changes: [
+      { category: '신규', text: '효과음: 총성(병종마다 다름)·포성·폭발·파괴음, 스킬 발동, 공세 경보, 공세 시작, 생산 완료, 점령·상실, 업그레이드 완료, 기지 피격' },
+      { category: '신규', text: '배경음: 낮게 깔리는 화음 위로 음이 흐릅니다. 적이 많아질수록 밝고 빨라지고 북소리가 들어갑니다. 승리·패배 음악' },
+      { category: '신규', text: '거리감: 화면에서 먼 전투는 작게, 화면 왼쪽 소리는 왼쪽에서 들립니다' },
+      { category: '신규', text: '편성 화면 「소리」 설정: 전체·효과음·배경음 크기, 음소거 (기기마다 기억)' },
+      { category: '기술', text: '외부 음원 파일 없이 브라우저가 그 자리에서 소리를 합성합니다' },
+    ],
+  },
+  {
     version: '0.5.0',
     date: '2026-12-08',
     kind: 'minor',

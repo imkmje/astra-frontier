@@ -15,6 +15,7 @@ import {
 } from '../store/saveManager';
 import type { Loadout, MissionDef, SaveData } from '../engine/types';
 import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
+import { SoundPanel } from './SoundPanel';
 import { ChangelogModal } from './ChangelogModal';
 import { BattleScreen, type FinishResult } from './BattleScreen';
 import { UpdateBanner, useLatestVersion } from './UpdateBanner';
@@ -230,6 +231,7 @@ export default function App() {
             ))}
           </div>
 
+          <SoundPanel />
           <SyncPanel sync={sync} />
           <BackupCode save={save} onRestore={(text) => {
             const r = importSaveJson(text, { maxLevel: progression.maxCommanderLevel });

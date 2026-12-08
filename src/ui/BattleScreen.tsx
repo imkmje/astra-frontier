@@ -12,6 +12,7 @@ import { CommandDock } from './CommandDock';
 import { UpgradePanel } from './UpgradePanel';
 import { cancelUpgrade, commandUpgrade, objectiveStatus } from '../engine/objectives';
 import { Num } from './Num';
+import { sfx } from '../audio/sfx';
 import { loadAutoPrefs, saveAutoPrefs } from './autoPrefs';
 import { type BattleSummary, ConfirmExit, ResultScreen } from './ResultModal';
 import { fmtTime, TopBar } from './TopBar';
@@ -59,9 +60,27 @@ export function BattleScreen({ mission, loadout, defaultSpeed, commanderLevel, u
   const [showUpgrades, setShowUpgrades] = useState(false);
 
   useEffect(() => loop.subscribe(rerender), [loop]);
+  // 소리: 매 프레임 엔진이 쌓아 둔 소리를 꺼내 재생, 배경음은 전투 동안만
+  useEffect(() => {
+    loop.onFrame = (l) => {
+      const ev = l.state.sounds;
+      if (!ev.length) return;
+      sfx.playEvents(ev, { x: l.camera.x, y: l.camera.y, halfWidth: l.viewport.width / 2 / l.camera.zoom });
+      ev.length = 0;
+    };
+    sfx.startMusic();
+    return () => { loop.onFrame = null; sfx.stopMusic(); };
+  }, [loop]);
+  // 배경음 세기: 살아 있는 적이 많을수록 (30기면 최대)
+  useEffect(() => {
+    sfx.setIntensity(loop.state.units.filter((u) => u.side === 'enemy').length / 30);
+  });
+  useEffect(() => {
+    if (loop.state.outcome !== 'running') { sfx.stopMusic(); sfx.jingle(loop.state.outcome === 'victory'); }
+  }, [loop.state.outcome]);
   // 시험용: 주소에 ?debug 가 있을 때만 전투 상태를 밖에서 볼 수 있게 한다
   useEffect(() => {
-    if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __loop: loop, __produce: (id: string) => commandProduce(loop.state, id) });
+    if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __loop: loop, __sfx: sfx, __produce: (id: string) => commandProduce(loop.state, id) });
   }, [loop]);
 
   // 앱이 백그라운드로 가면 자동 일시정지 (태블릿 알림·홈 버튼 대비)
