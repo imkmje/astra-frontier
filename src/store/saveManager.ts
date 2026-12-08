@@ -175,6 +175,7 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
       const c = isRecord(v) ? v : {};
       const lv = Math.min(maxLevel, Math.max(1, nonNegInt(c.level, 1)));
       commanders[k] = { level: lv, exp: nonNegInt(c.exp) };
+      if (typeof c.doctrine === 'string' && c.doctrine) commanders[k].doctrine = c.doctrine;
     }
   }
 
@@ -496,7 +497,7 @@ export function applyMissionResult(save: SaveData, input: MissionResultInput): M
     const cur = commanders[id] ?? { level: 1, exp: 0 };
     const exp = cur.exp + gain;
     const level = Math.max(cur.level, levelFromExp(exp, progression));
-    commanders[id] = { level, exp };
+    commanders[id] = { ...cur, level, exp };
     if (level > cur.level) levelUps.push({ commanderId: id, from: cur.level, to: level });
   });
 
@@ -581,7 +582,7 @@ export function applyEndlessResult(save: SaveData, input: EndlessResultInput): M
     const exp = prev.exp + gain;
     const level = Math.max(prev.level, levelFromExp(exp, input.progression));
     if (level > prev.level) levelUps.push({ commanderId: id, from: prev.level, to: level });
-    commanders[id] = { level, exp };
+    commanders[id] = { ...prev, level, exp };
   });
   const rec = save.missions[input.missionId] ?? { clears: 0, bestTimeSec: null, firstClearedAt: null };
   const missions = {

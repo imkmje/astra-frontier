@@ -16,6 +16,7 @@ import { randRange } from './rng';
 import { spawnUnit } from './spawn';
 import { updateAutoplay } from './autoplay';
 import { updateBuilds } from './defenses';
+import { doctrineOf } from './doctrine';
 import { radio, radioOnce, radioWatch, radioWave } from './radio';
 import { enemyDifficultyMods, roleOf } from './difficulty';
 import { updateBonus } from './objectives';
@@ -60,8 +61,11 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
   // 레벨 보상(수치·스킬 조정)과 계정 연구
   const tweak = (id: Id) => skillTweakOf(main, level, id);
   const research = researchModifiers(setup.research);
+  // 교리: 레벨이 되면 기본 패시브 대신. 안 되면 기본으로 되돌리고 상태에도 지워 둔다 (오라 판정이 같은 값을 보도록)
+  const doctrine = doctrineOf(main, loadout.doctrineId, level);
+  const passive = doctrine ?? main.passive;
   const playerMods: StatModifier[] = [
-    ...main.passive.modifiers, ...(deputy?.passive.modifiers ?? []),
+    ...passive.modifiers, ...(deputy?.passive.modifiers ?? []),
     ...perkModifiers(main, level), ...research, ...(setup.extraModifiers?.player ?? []),
   ];
   const ally = !loadout.allyId || loadout.allyId === main.id ? null : commanderById.get(loadout.allyId) ?? null;
@@ -82,7 +86,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
 
   const state: BattleState = {
     missionId: mission.id,
-    loadout,
+    loadout: { ...loadout, doctrineId: doctrine?.id },
     time: 0,
     outcome: 'running',
     endReason: null,

@@ -31,7 +31,7 @@ interface Props {
   save: SaveData;
   difficulty: Difficulty;
   unlockAll: boolean;
-  onPick: (role: 'main' | 'deputy' | 'ally', id: string) => void;
+  onPick: (role: 'main' | 'deputy' | 'ally' | 'doctrine', id: string) => void;
   onDifficulty: (d: Difficulty) => void;
   onBack: () => void;
   onLaunch: () => void;
@@ -141,7 +141,33 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                 );
               })}
             </div>
-            {main && <p style={{ ...S.p, fontSize: 14, color: 'var(--ink-dim)' }}>패시브 {main.passive.name} — {main.passive.description}</p>}
+            {main && (main.doctrines?.length ?? 0) > 0 && (() => {
+              const lv = unlockAll ? 99 : levelFromExp(save.commanders[main.id]?.exp ?? 0, progression);
+              const chosen = save.commanders[main.id]?.doctrine;
+              const opts = [{ id: '', name: main.passive.name, description: main.passive.description, unlockLevel: 1 }, ...main.doctrines!];
+              const active = opts.find((o) => o.id === (chosen ?? '') && lv >= o.unlockLevel) ?? opts[0];
+              return (
+                <>
+                  <h3 style={S.h3}>교리 <small style={S.dim}>기본 패시브 대신 하나를 골라 끼운다</small></h3>
+                  <div style={{ ...S.chips, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }} role="radiogroup" aria-label="교리">
+                    {opts.map((o) => {
+                      const locked = lv < o.unlockLevel;
+                      const on = o.id === active.id;
+                      return (
+                        <button key={o.id || 'base'} className="cbtn cut" role="radio" aria-checked={on} disabled={locked}
+                          onClick={() => onPick('doctrine', o.id)}
+                          style={{ ...S.chip, minHeight: 56, opacity: locked ? 0.45 : 1, boxShadow: on ? `inset 0 0 0 2px ${main.themeColor}` : undefined }}>
+                          <b style={{ fontSize: 14 }}>{o.name}</b>
+                          <span style={S.dim}>{locked ? `Lv.${o.unlockLevel}에 해금` : o.id ? '교리' : '기본 패시브'}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p style={{ ...S.p, fontSize: 14, color: 'var(--ink-dim)' }}>{active.name} — {active.description}</p>
+                </>
+              );
+            })()}
+            {main && !(main.doctrines?.length) && <p style={{ ...S.p, fontSize: 14, color: 'var(--ink-dim)' }}>패시브 {main.passive.name} — {main.passive.description}</p>}
             {main?.mechanic && <p style={{ ...S.p, fontSize: 14, color: 'var(--ink-dim)' }}>고유 장치 <b style={{ color: main.themeColor }}>{main.mechanic.name}</b> — {main.mechanic.description}</p>}
 
             <h3 style={S.h3}>지원 부관</h3>

@@ -22,6 +22,14 @@ const commander: CommanderDef = {
       { stat: 'attackCooldown', op: 'mul', value: -0.1, filter: { tagsAny: ['air'] } },
     ],
   },
+  doctrines: [
+    { id: 'sr_docCarrier', name: '중장 비행 교리', unlockLevel: 6,
+      description: '제공권 대신: 공중 아군의 최대 체력이 15%, 장갑이 1 늘어난다. 빠르기보다 오래 떠 있는 쪽.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.15, filter: { tagsAny: ['air'] } }, { stat: 'armor', op: 'add', value: 1, filter: { tagsAny: ['air'] } }] },
+    { id: 'sr_docCombined', name: '제병 협동 교리', unlockLevel: 10,
+      description: '제공권 대신: 모든 아군의 공격력이 8%, 에테르 수입이 10% 늘어난다.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08 }, { stat: 'etherIncome', op: 'mul', value: 0.1 }] },
+  ],
   units: [
     {
       id: 'srp_wasp',

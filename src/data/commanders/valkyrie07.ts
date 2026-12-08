@@ -27,6 +27,14 @@ const commander: CommanderDef = {
       { stat: 'moveSpeed', op: 'mul', value: 0.3, filter: { tagsAny: ['dropTroop'] }, durationAfterSpawn: 8 },
     ],
   },
+  doctrines: [
+    { id: 'vk_docOrbital', name: '궤도 화력 교리', unlockLevel: 6,
+      description: '강하 돌입 대신: 모든 스킬의 재사용 시간과 에테르 비용이 15% 줄어든다. 스킬을 자주 쓰는 운영용.',
+      modifiers: [{ stat: 'skillCooldown', op: 'mul', value: -0.15 }, { stat: 'skillEtherCost', op: 'mul', value: -0.15 }] },
+    { id: 'vk_docVeteran', name: '정예 강하 교리', unlockLevel: 10,
+      description: '강하 돌입 대신: 강하 부대의 최대 체력이 20%, 장갑이 1 늘어난다. 착지 직후가 아니라 끝까지 버티는 쪽.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.2, filter: { tagsAny: ['dropTroop'] } }, { stat: 'armor', op: 'add', value: 1, filter: { tagsAny: ['dropTroop'] } }] },
+  ],
   units: [
     {
       id: 'v07_shockRifleman',

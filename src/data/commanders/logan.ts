@@ -42,6 +42,14 @@ const commander: CommanderDef = {
     radius: 120,
     flightTime: 1.8,
   },
+  doctrines: [
+    { id: 'lg_docUnbroken', name: '불굴 교리', unlockLevel: 6,
+      description: '철벽 진형 대신: 멈춰 있지 않아도 모든 아군이 받는 피해가 10% 줄어든다. 대신 이동 속도가 5% 느려진다.',
+      modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.1 }, { stat: 'moveSpeed', op: 'mul', value: -0.05 }] },
+    { id: 'lg_docCounter', name: '역습 교리', unlockLevel: 10,
+      description: '철벽 진형 대신: 모든 아군의 공격력이 10%, 합금 수입이 10% 늘어난다. 지키기보다 밀어붙이는 쪽.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1 }, { stat: 'alloyIncome', op: 'mul', value: 0.1 }] },
+  ],
   units: [
     {
       id: 'lgn_bulwarkGuard',

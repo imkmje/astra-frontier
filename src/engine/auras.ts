@@ -7,6 +7,7 @@
  *   같은 오라를 여러 유닛이 내뿜어도 받는 쪽에는 하나만 걸린다(겹쳐 쌓이지 않음).
  *   내뿜는 유닛이 떠나거나 죽으면 버프가 곧 만료되어 사라진다.
  */
+import { activePassive } from './doctrine';
 import { commanderById, deputyById, unitById } from '../data/registry';
 import type { BattleCtx } from './combat';
 import { matchesFilter, refreshUnitStats } from './stats';
@@ -18,7 +19,9 @@ const AURA_LINGER = 0.6;
 
 /** 이 전투에서 플레이어 쪽에 걸린 패시브 오라 (주력 사령관 + 부관) */
 export function passiveAuras(s: BattleState): AuraDef[] {
-  const main = commanderById.get(s.loadout.mainCommanderId)?.passive.auras ?? [];
+  const c = commanderById.get(s.loadout.mainCommanderId);
+  // 교리는 createBattle 이 레벨을 확인해 둔 것만 loadout 에 남는다
+  const main = (c ? activePassive(c, s.loadout.doctrineId, 99) : null)?.auras ?? [];
   const dep = deputyById.get(s.loadout.deputyId)?.passive.auras ?? [];
   return [...main, ...dep];
 }

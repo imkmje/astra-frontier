@@ -95,7 +95,15 @@ export default function App() {
     if (!fromSync) sync.schedule();
   }
 
-  const pick = (role: 'main' | 'deputy' | 'ally', id: string) => {
+  const pick = (role: 'main' | 'deputy' | 'ally' | 'doctrine', id: string) => {
+    if (role === 'doctrine') {
+      const cid = save.loadout.mainCommanderId;
+      const cur = save.commanders[cid] ?? { level: 1, exp: 0 };
+      const next = { ...cur };
+      if (id) next.doctrine = id; else delete next.doctrine;
+      commit({ ...save, commanders: { ...save.commanders, [cid]: next } });
+      return;
+    }
     const lo = { ...save.loadout };
     if (role === 'main') {
       lo.mainCommanderId = id;
@@ -183,7 +191,7 @@ export default function App() {
     if (!mission || errors.length) return;
     discardSnapshot();
     setBriefing(false);
-    setBattle({ mission, loadout: save.loadout, level: mainLevel, unlockAll, speed: save.settings.defaultSpeed, difficulty, run: 0, research: save.account.research,
+    setBattle({ mission, loadout: { ...save.loadout, doctrineId: save.commanders[save.loadout.mainCommanderId]?.doctrine }, level: mainLevel, unlockAll, speed: save.settings.defaultSpeed, difficulty, run: 0, research: save.account.research,
       allyLevel: levelFromExp(save.commanders[save.loadout.allyId ?? '']?.exp ?? 0, progression),
       daily: dailyActive && daily ? { date: daily.date, twistId: daily.twist.id } : undefined });
   };
@@ -283,7 +291,7 @@ export default function App() {
                     <div style={S.dim}>{c.title}</div>
                   </div>
                 </div>
-                <div style={S.small}>패시브 · {c.passive.name}</div>
+                <div style={S.small}>{(() => { const d = c.doctrines?.find((x) => x.id === save.commanders[c.id]?.doctrine && (save.commanders[c.id]?.level ?? 1) >= x.unlockLevel); return d ? `교리 · ${d.name}` : `패시브 · ${c.passive.name}`; })()}</div>
                 <div style={S.small}>병종 · {c.units.map((u) => u.name).join(', ')}</div>
                 <div style={S.small}>스킬 · {c.skills.map((s) => s.name).join(' / ')}</div>
               </button>

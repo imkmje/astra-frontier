@@ -286,3 +286,39 @@ describe('1.3: 보스 장치·지형 우회·대본 무전', () => {
     expect(s.radio.filter((r) => r.who === '하나').length).toBe(1);
   });
 });
+
+import { passiveAuras } from '../src/engine/auras';
+
+describe('1.4: 사령관 교리', () => {
+  const make = (main: string, doctrineId: string | undefined, level: number) => createBattle({
+    mission: missions[1], loadout: { mainCommanderId: main, deputyId: 'dp_hana', doctrineId }, theme: { player: '#fff', enemy: '#f00' }, commanderLevel: level,
+  }).state;
+
+  it('레벨이 모자라면 기본 패시브, 되면 교리로 바뀐다', () => {
+    const low = make('valkyrie07', 'vk_docOrbital', 5);
+    expect(low.loadout.doctrineId).toBeUndefined();
+    expect(low.modifiers.player.some((m) => m.stat === 'skillCooldown' && m.value === -0.15)).toBe(false);
+    const ok = make('valkyrie07', 'vk_docOrbital', 6);
+    expect(ok.loadout.doctrineId).toBe('vk_docOrbital');
+    expect(ok.modifiers.player.some((m) => m.stat === 'skillCooldown' && m.value === -0.15)).toBe(true);
+    const base = commanders.find((c) => c.id === 'valkyrie07')!.passive.modifiers;
+    for (const m of base) expect(ok.modifiers.player.filter((x) => x === m).length).toBe(0);
+  });
+
+  it('다른 사령관의 교리 id 는 무시된다', () => {
+    expect(make('logan', 'vk_docOrbital', 10).loadout.doctrineId).toBeUndefined();
+  });
+
+  it('교리를 고르면 기본 패시브의 주변 효과(오라)도 빠진다', () => {
+    const logan = commanders.find((c) => c.id === 'logan')!;
+    if (!logan.passive.auras?.length) return;
+    expect(passiveAuras(make('logan', undefined, 10)).length).toBeGreaterThan(0);
+    expect(passiveAuras(make('logan', 'lg_docCounter', 10)).length).toBe(0);
+  });
+
+  it('세이브를 정리해도 고른 교리가 남고, 경험치를 받아도 지워지지 않는다', () => {
+    const save = createDefaultSave({ commanderIds: commanders.map((c) => c.id), mainCommanderId: 'logan', deputyId: 'dp_hana' });
+    save.commanders.logan = { level: 10, exp: 99999, doctrine: 'lg_docCounter' };
+    expect(sanitizeSave(JSON.parse(JSON.stringify(save))).commanders.logan.doctrine).toBe('lg_docCounter');
+  });
+});

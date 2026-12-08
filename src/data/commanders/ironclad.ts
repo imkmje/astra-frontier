@@ -24,6 +24,14 @@ const commander: CommanderDef = {
       { stat: 'siegeDamage', op: 'mul', value: 0.25, filter: { tagsAny: ['siege'] } },
     ],
   },
+  doctrines: [
+    { id: 'ic_docArtillery', name: '포병 우선 교리', unlockLevel: 6,
+      description: '공성 교리 대신: 공성 병종의 사거리가 10% 늘고, 모든 아군의 시설 대상 피해가 15% 늘어난다.',
+      modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.1, filter: { tagsAny: ['siege'] } }, { stat: 'siegeDamage', op: 'mul', value: 0.15 }] },
+    { id: 'ic_docMobile', name: '기동 기갑 교리', unlockLevel: 10,
+      description: '공성 교리 대신: 차량의 이동 속도가 20% 빨라지고, 모든 병력의 생산 시간이 15% 줄어든다.',
+      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.2, filter: { tagsAny: ['vehicle'] } }, { stat: 'buildTime', op: 'mul', value: -0.15 }] },
+  ],
   units: [
     {
       id: 'icl_scoutCar',

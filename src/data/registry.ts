@@ -80,6 +80,7 @@ export function validateRegistry(): ValidationIssue[] {
     claim(c.deputy.skill.id, `${c.id}.deputy.skill`);
     claim(c.passive.id, `${c.id}.passive`);
     claim(c.deputy.passive.id, `${c.id}.deputy.passive`);
+    (c.doctrines ?? []).forEach((d) => claim(d.id, `${c.id}.doctrines`));
   }
   enemyUnits.forEach((u) => claim(u.id, 'enemies'));
   defenses.forEach((u) => claim(u.id, 'defenses'));
@@ -104,6 +105,10 @@ export function validateRegistry(): ValidationIssue[] {
     const w = `commander:${c.id}`;
     checkModifiers(c.passive.modifiers, `${w}.passive`);
     checkModifiers(c.deputy.passive.modifiers, `${w}.deputy.passive`);
+    for (const d of c.doctrines ?? []) {
+      checkModifiers(d.modifiers, `${w}.doctrine:${d.id}`);
+      if (d.unlockLevel < 1 || d.unlockLevel > progression.maxCommanderLevel) err(`${w}.doctrine:${d.id}`, `해금 레벨 ${d.unlockLevel} 이 1~${progression.maxCommanderLevel} 밖`);
+    }
     [...c.skills, c.deputy.skill].forEach((s) => checkEffects(s.effects, `${w}.skill:${s.id}`));
     if (c.skills.length === 0) err(w, '메인 스킬이 없음');
     c.passive.auras?.forEach((a) => checkModifiers(a.modifiers, `${w}.passive.aura:${a.id}`));

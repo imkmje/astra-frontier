@@ -224,6 +224,9 @@ export interface SkillDef {
   glyph: string;
 }
 
+/** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
+export interface DoctrineDef extends PassiveDef { unlockLevel: number }
+
 export interface PassiveDef {
   id: Id;
   name: string;
@@ -261,6 +264,8 @@ export interface CommanderDef {
   themeColor: string;
   /** 주력 사령관일 때의 고유 패시브 */
   passive: PassiveDef;
+  /** (1.4) 교리: 기본 패시브 대신 골라 끼우는 패시브. 레벨이 되면 풀린다 */
+  doctrines?: DoctrineDef[];
   /** 이 사령관이 생산하는 병종 (사령관 파일 안에 함께 정의) */
   units: UnitDef[];
   /** 미션 시작 시 기지 앞에 배치되는 병력 (해금 레벨과 무관하게 지급) */
@@ -516,6 +521,8 @@ export interface Loadout {
   deputyId: Id;
   /** AI 아군 사령관 (주력과 다른 사령관). 생략 = 단독 출격 */
   allyId?: Id;
+  /** (1.4) 주력 사령관의 교리 (패시브 대신). 생략 = 기본 패시브 */
+  doctrineId?: Id;
 }
 
 /** AI 아군의 행동 방식: 자율 / 기지 방어 / 내 부대 합류 */
@@ -540,7 +547,7 @@ export interface AllyState {
 
 export const CURRENT_SAVE_VERSION = 1 as const;
 
-export interface CommanderProgress { level: number; exp: number }
+export interface CommanderProgress { level: number; exp: number; /** (1.4) 고른 교리 */ doctrine?: Id }
 export interface MissionRecord {
   clears: number;
   bestTimeSec: number | null;

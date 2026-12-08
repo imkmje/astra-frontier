@@ -22,6 +22,14 @@ const commander: CommanderDef = {
       { stat: 'attackDamage', op: 'mul', value: 0.15, filter: { tagsAny: ['structure'] } },
     ],
   },
+  doctrines: [
+    { id: 'mg_docSupply', name: '야전 보급 교리', unlockLevel: 6,
+      description: '야전 축성 대신: 합금 수입이 12% 늘고, 병력 비용이 8% 줄어든다. 시설보다 병력을 많이 뽑는 쪽.',
+      modifiers: [{ stat: 'alloyIncome', op: 'mul', value: 0.12 }, { stat: 'unitCost', op: 'mul', value: -0.08 }] },
+    { id: 'mg_docSapper', name: '공병 돌격 교리', unlockLevel: 10,
+      description: '야전 축성 대신: 보행 기계의 최대 체력이 12% 늘고, 모든 아군의 시설 대상 피해가 20% 늘어난다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: { tagsAny: ['mech'] } }, { stat: 'siegeDamage', op: 'mul', value: 0.2 }] },
+  ],
   units: [
     {
       id: 'mrg_sentry',
