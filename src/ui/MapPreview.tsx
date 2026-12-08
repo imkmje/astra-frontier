@@ -5,11 +5,11 @@
 import type { MissionDef } from '../engine/types';
 
 const KIND: Record<string, { color: string; label: string }> = {
-  playerBase: { color: '#4fd1e8', label: '아군 기지' },
+  playerBase: { color: '#8fc3e0', label: '아군 기지' },
   spawn: { color: '#ff6a4d', label: '적 출현' },
   relay: { color: '#ffb35c', label: '중계탑' },
   etherNode: { color: '#b98aff', label: '에테르' },
-  alloyNode: { color: '#c9d3dd', label: '합금' },
+  alloyNode: { color: '#d3d2cd', label: '합금' },
   core: { color: '#ff4a3a', label: '적 핵심' },
 };
 
@@ -21,14 +21,14 @@ export function MapPreview({ mission: m, accent }: { mission: MissionDef; accent
   const s = W / 60; // 표시 크기 기준
   return (
     <figure style={{ margin: 0, display: 'grid', gap: 6 }}>
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block', background: '#0d151e', borderRadius: 6 }}
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block', background: '#161510', borderRadius: 6 }}
         role="img" aria-label={`${m.name} 지도: ${points.filter((p) => KIND[p.kind]).map((p) => p.label ?? KIND[p.kind].label).join(', ')}`}>
         {terrain.blockers.map((poly, i) => (
-          <polygon key={i} points={poly.map((v) => `${v.x},${v.y}`).join(' ')} fill="#223142" stroke="#2f4257" strokeWidth={s * 0.15} />
+          <polygon key={i} points={poly.map((v) => `${v.x},${v.y}`).join(' ')} fill="#2a2a24" stroke="#41403b" strokeWidth={s * 0.15} />
         ))}
         {paths.map((p) => (
           <polyline key={p.id} points={p.points.map((id) => pt.get(id)).filter(Boolean).map((q) => `${q!.pos.x},${q!.pos.y}`).join(' ')}
-            fill="none" stroke="#5a6b7d" strokeWidth={s * 0.25} strokeDasharray={`${s} ${s * 0.6}`} />
+            fill="none" stroke="#6a6964" strokeWidth={s * 0.25} strokeDasharray={`${s} ${s * 0.6}`} />
         ))}
         {points.map((p) => {
           const k = KIND[p.kind];
@@ -44,7 +44,7 @@ export function MapPreview({ mission: m, accent }: { mission: MissionDef; accent
               {n !== undefined && (
                 <g>
                   <circle cx={p.pos.x} cy={p.pos.y - r - s * 1.2} r={s * 1.3} fill={accent} />
-                  <text x={p.pos.x} y={p.pos.y - r - s * 1.2} dy={s * 0.55} textAnchor="middle" fontSize={s * 1.6} fontWeight={700} fill="#0b1118">{n}</text>
+                  <text x={p.pos.x} y={p.pos.y - r - s * 1.2} dy={s * 0.55} textAnchor="middle" fontSize={s * 1.6} fontWeight={700} fill="#111210">{n}</text>
                 </g>
               )}
             </g>

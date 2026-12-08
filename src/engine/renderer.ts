@@ -189,7 +189,7 @@ function buildBackground(mission: MissionDef): { cv: HTMLCanvasElement; scale: n
   cv.height = Math.ceil(h * scale);
   const g = cv.getContext('2d')!;
   g.scale(scale, scale);
-  g.fillStyle = '#121c27';
+  g.fillStyle = '#1d1b15';
   g.fillRect(0, 0, w, h);
   // 등고선: 단계별 레벨, 짝수 레벨은 약간 굵게
   g.lineJoin = 'round';
@@ -197,7 +197,7 @@ function buildBackground(mission: MissionDef): { cv: HTMLCanvasElement; scale: n
   levels.forEach((lv, i) => {
     const p = new Path2D();
     addContours(p, w, h, terrain.contourSeed, lv);
-    g.strokeStyle = '#1d2c3c';
+    g.strokeStyle = '#2c2a24';
     g.globalAlpha = i % 2 === 0 ? 1 : 0.6;
     g.lineWidth = i % 2 === 0 ? 1.6 : 1;
     g.stroke(p);
@@ -209,13 +209,13 @@ function buildBackground(mission: MissionDef): { cv: HTMLCanvasElement; scale: n
     g.beginPath();
     poly.forEach((v, i) => (i === 0 ? g.moveTo(v.x, v.y) : g.lineTo(v.x, v.y)));
     g.closePath();
-    g.fillStyle = '#1a2430';
+    g.fillStyle = '#25231d';
     g.fill();
     g.save();
     g.clip();
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
     for (const v of poly) { minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x); minY = Math.min(minY, v.y); maxY = Math.max(maxY, v.y); }
-    g.strokeStyle = '#26364a';
+    g.strokeStyle = '#36342e';
     g.lineWidth = 1.5;
     g.beginPath();
     for (let k = minX - (maxY - minY); k < maxX; k += 14) { g.moveTo(k, maxY); g.lineTo(k + (maxY - minY), minY); }
@@ -224,7 +224,7 @@ function buildBackground(mission: MissionDef): { cv: HTMLCanvasElement; scale: n
     g.beginPath();
     poly.forEach((v, i) => (i === 0 ? g.moveTo(v.x, v.y) : g.lineTo(v.x, v.y)));
     g.closePath();
-    g.strokeStyle = '#2a3a4c';
+    g.strokeStyle = '#3a3832';
     g.lineWidth = 3;
     g.stroke();
   }
@@ -263,7 +263,7 @@ function getCache(mission: MissionDef): MissionCache {
 /* ───────────────────────── 프레임 컨텍스트 ───────────────────────── */
 
 /** 프레임 동안 공유되는 값 (모듈 단일 인스턴스 재사용 → 할당 없음) */
-const F = { zoom: 1, dpr: 1, t: 0, minX: 0, minY: 0, maxX: 0, maxY: 0, player: '#4fd1e8', ally: '#6fbfb0', enemy: '#ff6a4d' };
+const F = { zoom: 1, dpr: 1, t: 0, minX: 0, minY: 0, maxX: 0, maxY: 0, player: '#4fd1e8', ally: '#8fc3e0', enemy: '#ff6a4d' };
 
 /** 화면 px 를 월드 길이로 */
 const px = (n: number): number => n / F.zoom;
@@ -287,7 +287,7 @@ function allyTint(c: string): string {
   return a;
 }
 
-const NEUTRAL = '#6f8296';
+const NEUTRAL = '#82807a';
 
 /* ───────────────────────── 배경 ───────────────────────── */
 
@@ -301,24 +301,24 @@ function drawBackground(ctx: CanvasRenderingContext2D, mc: MissionCache, mission
   ctx.beginPath();
   for (let x = x0; x <= x1; x += 100) if (x % 500 !== 0) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
   for (let y = y0; y <= y1; y += 100) if (y % 500 !== 0) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
-  ctx.strokeStyle = '#1a2735';
+  ctx.strokeStyle = '#282620';
   ctx.stroke();
   ctx.beginPath();
   for (let x = x0; x <= x1; x += 100) if (x % 500 === 0) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
   for (let y = y0; y <= y1; y += 100) if (y % 500 === 0) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
-  ctx.strokeStyle = '#243649';
+  ctx.strokeStyle = '#36342e';
   ctx.stroke();
-  ctx.strokeStyle = '#2a3a4c';
+  ctx.strokeStyle = '#3a3832';
   ctx.lineWidth = px(2);
   ctx.strokeRect(0, 0, w, h);
 }
 
 function drawRails(ctx: CanvasRenderingContext2D, mc: MissionCache): void {
   ctx.lineCap = 'butt';
-  ctx.strokeStyle = '#2b3a49';
+  ctx.strokeStyle = '#3a3832';
   ctx.lineWidth = 3;
   ctx.stroke(mc.ties);
-  ctx.strokeStyle = '#5b7088';
+  ctx.strokeStyle = '#6f6d67';
   ctx.lineWidth = px(1.6);
   ctx.stroke(mc.rails);
 }
@@ -350,7 +350,7 @@ function dashedCircle(ctx: CanvasRenderingContext2D, x: number, y: number, r: nu
 }
 
 function bar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, ratio: number, color: string): void {
-  ctx.fillStyle = 'rgba(5,9,14,0.75)';
+  ctx.fillStyle = 'rgba(11,9,3,0.75)';
   ctx.fillRect(x - w / 2 - h * 0.3, y - h * 0.3, w + h * 0.6, h * 1.6);
   ctx.fillStyle = color;
   ctx.fillRect(x - w / 2, y, w * Math.max(0, Math.min(1, ratio)), h);
@@ -442,9 +442,9 @@ function drawPoint(ctx: CanvasRenderingContext2D, p: MapPointDef, st: PointState
     case 'alloyNode': {
       // 합금 광맥: 강철색 육각 결정. 소유하면 사령관 색 고리
       hexPath(ctx, s * (0.95 + pulse * 0.05));
-      ctx.fillStyle = 'rgba(201,212,223,0.16)'; ctx.fill();
-      ctx.strokeStyle = '#c9d4df'; ctx.lineWidth = px(2.2); ctx.stroke();
-      hexPath(ctx, s * 0.42, Math.PI / 6); ctx.fillStyle = '#e6edf3'; ctx.fill();
+      ctx.fillStyle = 'rgba(213,211,205,0.16)'; ctx.fill();
+      ctx.strokeStyle = '#d5d3cd'; ctx.lineWidth = px(2.2); ctx.stroke();
+      hexPath(ctx, s * 0.42, Math.PI / 6); ctx.fillStyle = '#efede7'; ctx.fill();
       if (owner) { ctx.strokeStyle = oc; ctx.lineWidth = px(1.8); ctx.beginPath(); ctx.arc(0, 0, s * 1.25, 0, TAU); ctx.stroke(); }
       drawCaptureArc(ctx, s * 1.25, st);
       break;
@@ -476,7 +476,7 @@ function drawPoint(ctx: CanvasRenderingContext2D, p: MapPointDef, st: PointState
     }
     default: {
       // defenseLine / waypoint
-      ctx.fillStyle = '#4a5f75'; ctx.globalAlpha = 0.6;
+      ctx.fillStyle = '#5e5c56'; ctx.globalAlpha = 0.6;
       ctx.beginPath(); ctx.arc(0, 0, px(3), 0, TAU); ctx.fill();
       ctx.globalAlpha = 1;
     }
@@ -496,9 +496,9 @@ function drawPoint(ctx: CanvasRenderingContext2D, p: MapPointDef, st: PointState
     ctx.font = `${fs}px sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
     const ly = y + s * 1.35 + (p.hp ? px(10) : px(3)) + (p.kind === 'etherNode' || p.kind === 'alloyNode' ? s * 0.2 : 0);
-    ctx.lineWidth = px(3); ctx.strokeStyle = 'rgba(10,16,24,0.85)'; ctx.lineJoin = 'round';
+    ctx.lineWidth = px(3); ctx.strokeStyle = 'rgba(18,16,10,0.85)'; ctx.lineJoin = 'round';
     ctx.strokeText(p.label, x, ly);
-    ctx.fillStyle = owner ? colors(oc).light : '#8fa3b8';
+    ctx.fillStyle = owner ? colors(oc).light : '#a2a09a';
     ctx.fillText(p.label, x, ly);
   }
 }
@@ -534,7 +534,7 @@ function drawLocomotion(ctx: CanvasRenderingContext2D, u: UnitState, v: VectorVi
   switch (v.locomotion) {
     case 'tracks': {
       const phase = (u.pos.x * Math.cos(u.facing) + u.pos.y * Math.sin(u.facing)) % 5;
-      ctx.fillStyle = '#0a1016';
+      ctx.fillStyle = '#12100a';
       ctx.strokeStyle = col; ctx.globalAlpha = 0.55; ctx.lineWidth = px(1);
       for (const sy of [-1, 1]) {
         ctx.fillRect(-r * 0.95, sy * r * 0.8 - r * 0.2, r * 1.9, r * 0.4);
@@ -558,7 +558,7 @@ function drawLocomotion(ctx: CanvasRenderingContext2D, u: UnitState, v: VectorVi
       break;
     }
     case 'wheels': {
-      ctx.fillStyle = '#05090e'; ctx.strokeStyle = col; ctx.lineWidth = px(1);
+      ctx.fillStyle = '#0b0903'; ctx.strokeStyle = col; ctx.lineWidth = px(1);
       for (let i = 0; i < 4; i++) {
         ctx.beginPath(); ctx.arc((i < 2 ? 0.55 : -0.55) * r, (i % 2 ? 1 : -1) * r * 0.9, r * 0.24, 0, TAU); ctx.fill(); ctx.stroke();
       }
@@ -573,7 +573,7 @@ function drawLocomotion(ctx: CanvasRenderingContext2D, u: UnitState, v: VectorVi
       break;
     }
     case 'rail': {
-      ctx.fillStyle = '#0a1016'; ctx.strokeStyle = col; ctx.lineWidth = px(1);
+      ctx.fillStyle = '#12100a'; ctx.strokeStyle = col; ctx.lineWidth = px(1);
       for (const bx of [-0.65, 0.65]) { ctx.fillRect(bx * r - r * 0.22, -r * 0.85, r * 0.44, r * 1.7); ctx.strokeRect(bx * r - r * 0.22, -r * 0.85, r * 0.44, r * 1.7); }
       break;
     }
@@ -740,11 +740,11 @@ function drawProjectile(ctx: CanvasRenderingContext2D, p: ProjectileState): void
     case 'missile': {
       if (!visible(x, y, 80)) return;
       if (p.trail.length > 0) {
-        ctx.strokeStyle = 'rgba(160,170,180,0.35)'; ctx.lineWidth = px(3.5); ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(171,169,163,0.35)'; ctx.lineWidth = px(3.5); ctx.lineCap = 'round';
         strokeTrail(ctx, p);
       }
       ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-      ctx.fillStyle = '#dfe6ee'; ctx.fillRect(-4, -1.5, 8, 3);
+      ctx.fillStyle = '#e8e6e0'; ctx.fillRect(-4, -1.5, 8, 3);
       ctx.fillStyle = col; ctx.fillRect(2, -1.5, 3, 3);
       ctx.globalCompositeOperation = 'lighter';
       drawGlow(ctx, -5, 0, 7, '#ffb060', 0.9);
@@ -773,7 +773,7 @@ function drawParticleNormal(ctx: CanvasRenderingContext2D, q: ParticleState, a: 
     case 'smoke': {
       const rad = q.size * (1 + (1 - a) * 1.6);
       ctx.globalAlpha = a * 0.38;
-      ctx.fillStyle = '#6a737c';
+      ctx.fillStyle = '#74726c';
       ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU); ctx.fill();
       break;
     }
@@ -897,7 +897,7 @@ function drawGroundEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): 
       ctx.globalAlpha = 0.6; ctx.lineWidth = px(2);
       ctx.beginPath(); ctx.moveTo(x, y - h - 70 * (1 - t) - 10); ctx.lineTo(x, y - h); ctx.stroke();
       ctx.globalAlpha = 1;
-      ctx.fillStyle = '#cfe8f0'; ctx.beginPath(); ctx.arc(x, y - h, 4 + 5 * t, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#e4e2dc'; ctx.beginPath(); ctx.arc(x, y - h, 4 + 5 * t, 0, TAU); ctx.fill();
       ctx.globalAlpha = 0.5 * t; ctx.fillStyle = col;
       ctx.beginPath(); ctx.ellipse(x, y, 10 * t + 3, 5 * t + 2, 0, 0, TAU); ctx.fill();
       ctx.globalAlpha = 1;
@@ -968,7 +968,7 @@ function drawBeaconAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, t: nu
     dashedCircle(ctx, bd.pos.x, bd.pos.y, 20, 8, F.t * 30);
     ctx.globalAlpha = 0.95; ctx.lineWidth = px(4); ctx.lineCap = 'butt';
     ctx.beginPath(); ctx.arc(bd.pos.x, bd.pos.y, 20, -Math.PI / 2, -Math.PI / 2 + TAU * p); ctx.stroke();
-    ctx.globalAlpha = 0.25 + 0.5 * p; ctx.fillStyle = '#8aa0b4';
+    ctx.globalAlpha = 0.25 + 0.5 * p; ctx.fillStyle = '#9f9d97';
     ctx.fillRect(bd.pos.x - 8 * p, bd.pos.y - 8 * p, 16 * p, 16 * p);
   }
   for (const d of s.drops) {
@@ -983,7 +983,7 @@ function drawBeaconAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, t: nu
     ctx.beginPath(); ctx.moveTo(d.pos.x, d.pos.y - h - 60); ctx.lineTo(d.pos.x, d.pos.y - h); ctx.stroke();
     drawGlow(ctx, d.pos.x, d.pos.y - h, 14, col, 0.8);
     ctx.globalCompositeOperation = 'source-over';
-    ctx.fillStyle = '#d8e2ec';
+    ctx.fillStyle = '#e3e1db';
     ctx.beginPath(); ctx.moveTo(d.pos.x, d.pos.y - h + 9); ctx.lineTo(d.pos.x + 6, d.pos.y - h - 6); ctx.lineTo(d.pos.x - 6, d.pos.y - h - 6); ctx.closePath(); ctx.fill();
   }
   ctx.globalAlpha = 1;
@@ -996,7 +996,7 @@ function drawUnitDecals(ctx: CanvasRenderingContext2D, s: BattleState, sel: Read
     if (u.controller === 'defense' && visible(u.pos.x, u.pos.y, 60)) {
       // 방어 시설: 네모난 콘크리트 받침
       const r = u.radius + 6;
-      ctx.globalAlpha = 0.9; ctx.fillStyle = '#26323e'; ctx.fillRect(u.pos.x - r, u.pos.y - r, r * 2, r * 2);
+      ctx.globalAlpha = 0.9; ctx.fillStyle = '#33312b'; ctx.fillRect(u.pos.x - r, u.pos.y - r, r * 2, r * 2);
       ctx.globalAlpha = 0.7; ctx.strokeStyle = F.player; ctx.lineWidth = px(1.5); ctx.strokeRect(u.pos.x - r, u.pos.y - r, r * 2, r * 2);
       ctx.globalAlpha = 1;
       continue;
@@ -1096,8 +1096,8 @@ function drawVignette(ctx: CanvasRenderingContext2D, w: number, h: number): void
   const key = `${w}x${h}`;
   if (!vignetteGrad || key !== vignetteKey) {
     const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.hypot(w, h) * 0.58);
-    g.addColorStop(0, 'rgba(4,8,12,0)');
-    g.addColorStop(1, 'rgba(4,8,12,0.55)');
+    g.addColorStop(0, 'rgba(10,8,2,0)');
+    g.addColorStop(1, 'rgba(10,8,2,0.55)');
     vignetteGrad = g; vignetteKey = key;
   }
   ctx.fillStyle = vignetteGrad;
@@ -1111,8 +1111,8 @@ function drawSalvage(ctx: CanvasRenderingContext2D, state: BattleState, t: numbe
     const left = g.until - state.time;
     ctx.globalAlpha = left < 5 ? 0.4 + 0.4 * Math.abs(Math.sin(t * 6)) : 0.9;
     const r = Math.min(14, 5 + Math.sqrt(g.amount) * 1.6);
-    ctx.fillStyle = '#c9d4df';
-    ctx.strokeStyle = '#5d6b7a'; ctx.lineWidth = px(1);
+    ctx.fillStyle = '#d5d3cd';
+    ctx.strokeStyle = '#6b6963'; ctx.lineWidth = px(1);
     for (let i = 0; i < 3; i++) {
       const a = i * 2.1 + g.pos.x * 0.01;
       const x = g.pos.x + Math.cos(a) * r * 0.45, y = g.pos.y + Math.sin(a) * r * 0.45;
@@ -1133,9 +1133,9 @@ function drawFloatTexts(ctx: CanvasRenderingContext2D, state: BattleState): void
     const y = f.pos.y - px(20 + k * (f.big ? 50 : 30));
     ctx.globalAlpha = Math.max(0, 1 - k * k);
     ctx.font = `${f.big ? 700 : 600} ${px(f.big ? 17 : 13)}px sans-serif`;
-    ctx.lineWidth = px(3); ctx.strokeStyle = 'rgba(10,16,24,0.9)';
+    ctx.lineWidth = px(3); ctx.strokeStyle = 'rgba(18,16,10,0.9)';
     ctx.strokeText(f.text, f.pos.x, y);
-    ctx.fillStyle = f.big ? '#f0e6c8' : '#c9d4df';
+    ctx.fillStyle = f.big ? '#f0e6c8' : '#d5d3cd';
     ctx.fillText(f.text, f.pos.x, y);
   }
   ctx.globalAlpha = 1;
@@ -1152,7 +1152,7 @@ function drawRally(ctx: CanvasRenderingContext2D, p: Vec2, t: number): void {
   ctx.beginPath(); ctx.arc(0, 0, 34, 0, TAU); ctx.stroke();
   ctx.setLineDash([]);
   ctx.globalAlpha = 1;
-  ctx.strokeStyle = '#d8e2ec'; ctx.lineWidth = px(2);
+  ctx.strokeStyle = '#e3e1db'; ctx.lineWidth = px(2);
   ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -30 * k); ctx.stroke();
   ctx.fillStyle = F.player;
   const wave = Math.sin(t * 5) * 2 * k;
@@ -1208,7 +1208,7 @@ export function renderBattle(
 ): void {
   ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setLineDash([]);
-  ctx.fillStyle = '#0f1620';
+  ctx.fillStyle = '#181610';
   ctx.fillRect(0, 0, vp.width, vp.height);
 
   // 프레임 값 갱신

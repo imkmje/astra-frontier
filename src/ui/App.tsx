@@ -260,11 +260,11 @@ export default function App() {
       <header style={S.top}>
         <strong style={{ fontSize: 22, letterSpacing: 1 }}>아스트라 개척 전선</strong>
         <span style={S.dim}>개척 데이터 {save.account.frontierData}</span>
-        <button style={{ ...S.btn, position: 'relative', borderColor: '#3fa3c0' }} onClick={() => setGrowth(true)}>
+        <button style={{ ...S.btn, position: 'relative', borderColor: '#e4a83c' }} onClick={() => setGrowth(true)}>
           성장 · 연구
           {canResearch && <span style={S.dot} aria-label="연구 가능" />}
         </button>
-        <button style={{ ...S.btn, borderColor: '#3fa3c0' }} onClick={() => setRecords(true)}>
+        <button style={{ ...S.btn, borderColor: '#e4a83c' }} onClick={() => setRecords(true)}>
           기록{(save.achievements && Object.keys(save.achievements).length) ? ` ★${Object.keys(save.achievements).length}` : ''}
         </button>
         <button style={{ ...S.btn, marginLeft: 'auto', position: 'relative' }} onClick={openLog}>
@@ -280,12 +280,12 @@ export default function App() {
         const cmd = commanders.find((c) => c.id === snapshot.setup.loadout.mainCommanderId);
         const t = Math.floor(snapshot.state.time);
         return (
-          <div style={{ ...S.notice, background: '#16283a', borderColor: '#3fa3c0' }} role="status">
+          <div style={{ ...S.notice, background: '#262219', borderColor: '#e4a83c' }} role="status">
             <span>
               <b>끝내지 못한 작전이 있습니다.</b> {m?.name ?? '알 수 없는 작전'} · {cmd?.name ?? ''} · 진행 {Math.floor(t / 60)}분 {t % 60}초
             </span>
             <span style={{ display: 'flex', gap: 8 }}>
-              <button style={{ ...S.btnSm, background: '#1f4a3a' }} onClick={resumeBattle}>이어 하기</button>
+              <button style={{ ...S.btnSm, background: '#e4a83c', color: '#22190a' }} onClick={resumeBattle}>이어 하기</button>
               <button style={{ ...S.btnSm, ...(armDiscard ? { borderColor: '#ff6b6b', color: '#ff6b6b' } : {}) }}
                 onClick={() => { if (armDiscard) { setArmDiscard(false); discardSnapshot(); } else { setArmDiscard(true); setTimeout(() => setArmDiscard(false), 2500); } }}>
                 {armDiscard ? '한 번 더 누르면 버림' : '버리기'}
@@ -376,7 +376,7 @@ export default function App() {
           ))}
           </Fragment>
           ))}
-          <label style={{ ...S.toggle, borderColor: unlockAll ? '#f0c03c' : '#33475e' }}>
+          <label style={{ ...S.toggle, borderColor: unlockAll ? '#f0c03c' : '#3d3c34' }}>
             <input type="checkbox" checked={unlockAll} onChange={(e) => setUnlockAll(e.target.checked)}
               style={{ width: 26, height: 26, accentColor: '#f0c03c' }} />
             <span>
@@ -386,7 +386,7 @@ export default function App() {
               </span>
             </span>
           </label>
-          <button style={{ ...S.btn, minHeight: 64, fontSize: 19, fontWeight: 700, background: '#1f4a3a', borderColor: '#3fa37a', opacity: errors.length ? 0.5 : 1 }}
+          <button style={{ ...S.btn, minHeight: 64, fontSize: 19, fontWeight: 700, background: '#e4a83c', color: '#22190a', borderColor: '#e4a83c', opacity: errors.length ? 0.5 : 1 }}
             disabled={errors.length > 0 || !mission} onClick={() => setBriefing(true)}>
             작전 브리핑 ▶
           </button>
@@ -413,7 +413,7 @@ export default function App() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }} role="radiogroup" aria-label="그래픽 품질">
               {(['high', 'normal', 'saver'] as GfxQuality[]).map((q) => (
                 <button key={q} role="radio" aria-checked={gfx === q}
-                  style={{ ...S.btn, minHeight: 48, padding: '0 6px', borderColor: gfx === q ? '#4fd1e8' : '#33475e', background: gfx === q ? '#16344a' : S.btn.background }}
+                  style={{ ...S.btn, minHeight: 48, padding: '0 6px', borderColor: gfx === q ? '#e4a83c' : '#3d3c34', background: gfx === q ? '#3a2f1a' : S.btn.background }}
                   onClick={() => { setGfx(q); saveGfx(q); }}>{GFX_LABEL[q]}</button>
               ))}
             </div>
@@ -463,7 +463,7 @@ function RestorePoints({ onRestore }: { onRestore: (i: number) => void }) {
       {list.map((p, i) => (
         <div key={p.at + i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ flex: 1, fontSize: 14 }}>{p.label}<br /><span style={S.dim}>{new Date(p.at).toLocaleString('ko-KR')}</span></span>
-          <button style={{ ...S.btn, minHeight: 48, borderColor: armed === i ? '#f0c03c' : '#33475e' }}
+          <button style={{ ...S.btn, minHeight: 48, borderColor: armed === i ? '#f0c03c' : '#3d3c34' }}
             onClick={() => { if (armed === i) { setArmed(null); onRestore(i); } else setArmed(i); }}>
             {armed === i ? '한 번 더 눌러 되돌리기' : '되돌리기'}
           </button>
@@ -496,23 +496,23 @@ function ScreenInfo() {
 
 const card = (on: boolean, color: string): CSSProperties => ({
   display: 'grid', gap: 4, textAlign: 'left', width: '100%', minHeight: 56, flexShrink: 0, padding: '12px 14px',
-  background: on ? '#1c2a3a' : '#141d28', color: '#d8e2ec', borderRadius: 12,
-  border: `2px solid ${on ? color : '#26354a'}`, font: 'inherit',
+  background: on ? '#2a2924' : '#1a1b17', color: '#ebe5d5', borderRadius: 4,
+  border: `2px solid ${on ? color : '#32312b'}`, font: 'inherit',
 });
 
 const S = {
   root: { height: '100%', display: 'flex', flexDirection: 'column' },
-  top: { display: 'flex', alignItems: 'center', gap: 18, padding: '8px 18px', borderBottom: '1px solid #223040', background: '#121b25' },
+  top: { display: 'flex', alignItems: 'center', gap: 18, padding: '8px 18px', borderBottom: '1px solid #2a2a24', background: '#1b1a15' },
   main: { flex: 1, display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 18, padding: 18, overflow: 'hidden' },
   col: { display: 'flex', flexDirection: 'column', gap: 10, overflowY: 'auto', touchAction: 'pan-y' },
   h3: { margin: '6px 0 2px', fontSize: 17 },
-  dim: { color: '#7d8a98', fontSize: 14, fontWeight: 400 },
-  small: { fontSize: 14, color: '#aab6c3', lineHeight: 1.4 },
-  btn: { minHeight: 52, padding: '0 18px', fontSize: 16, background: '#1d2b3b', color: '#d8e2ec', border: '1px solid #33475e', borderRadius: 10, font: 'inherit' },
-  btnSm: { minHeight: 48, minWidth: 72, background: '#2b3a4c', color: '#d8e2ec', border: 'none', borderRadius: 8, font: 'inherit' },
-  toggle: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '8px 14px', background: '#141d28', border: '2px solid', borderRadius: 12, fontSize: 15 },
+  dim: { color: '#8f897b', fontSize: 14, fontWeight: 400 },
+  small: { fontSize: 14, color: '#c9c2b0', lineHeight: 1.4 },
+  btn: { minHeight: 52, padding: '0 18px', fontSize: 16, background: '#272721', color: '#ebe5d5', border: '1px solid #3d3c34', borderRadius: 4, font: 'inherit' },
+  btnSm: { minHeight: 48, minWidth: 72, background: '#37362f', color: '#ebe5d5', border: 'none', borderRadius: 4, font: 'inherit' },
+  toggle: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '8px 14px', background: '#1a1b17', border: '2px solid', borderRadius: 4, fontSize: 15 },
   dot: { position: 'absolute', top: 6, right: 6, width: 10, height: 10, borderRadius: 5, background: '#ff6b6b' },
-  notice: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '10px 18px 0', padding: '6px 6px 6px 14px', background: '#2a2416', border: '1px solid #5c4b22', borderRadius: 10 },
-  mission: { display: 'grid', gap: 2, padding: '10px 14px', background: '#141d28', border: '1px solid #26354a', borderRadius: 10 },
-  issues: { display: 'grid', gap: 4, padding: 12, background: '#101820', borderRadius: 10, maxHeight: 260, overflowY: 'auto', flexShrink: 0 },
+  notice: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '10px 18px 0', padding: '6px 6px 6px 14px', background: '#2a2416', border: '1px solid #5c4b22', borderRadius: 4 },
+  mission: { display: 'grid', gap: 2, padding: '10px 14px', background: '#1a1b17', border: '1px solid #32312b', borderRadius: 4 },
+  issues: { display: 'grid', gap: 4, padding: 12, background: '#151612', borderRadius: 4, maxHeight: 260, overflowY: 'auto', flexShrink: 0 },
 } satisfies Record<string, CSSProperties>;

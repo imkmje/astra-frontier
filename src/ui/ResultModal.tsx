@@ -161,7 +161,7 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 const S = {
-  backdrop: { position: 'absolute', inset: 0, background: 'rgba(5,9,14,0.72)', display: 'grid', placeItems: 'center', zIndex: 20 },
+  backdrop: { position: 'absolute', inset: 0, background: 'rgba(11,11,9,0.72)', display: 'grid', placeItems: 'center', zIndex: 20 },
   panel: { width: 'min(560px, 90vw)', maxHeight: 'calc(100dvh - 24px)', overflowY: 'auto', padding: '22px 26px', background: 'var(--panel)', boxShadow: 'inset 0 0 0 1px var(--line)', display: 'grid', gap: 14 },
   h2: { margin: 0, fontSize: 24 },
   p: { margin: 0, fontSize: 16, lineHeight: 1.5, color: 'var(--ink)' },

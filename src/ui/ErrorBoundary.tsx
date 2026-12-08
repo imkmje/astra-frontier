@@ -36,19 +36,19 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     const e = this.state.error;
     if (!e) return this.props.children;
     return (
-      <div style={{ height: '100%', display: 'grid', placeItems: 'center', padding: 24, background: '#0f1620', color: '#d8e2ec' }}>
-        <div style={{ width: 'min(600px, 92vw)', display: 'grid', gap: 14, padding: 24, background: '#131d28', borderRadius: 12, border: '1px solid #ff6b6b' }} role="alert">
+      <div style={{ height: '100%', display: 'grid', placeItems: 'center', padding: 24, background: '#0f100e', color: '#ebe5d5' }}>
+        <div style={{ width: 'min(600px, 92vw)', display: 'grid', gap: 14, padding: 24, background: '#1d1c17', borderRadius: 4, border: '1px solid #ff6b6b' }} role="alert">
           <b style={{ fontSize: 22 }}>화면에 문제가 생겼습니다</b>
           <p style={{ margin: 0, lineHeight: 1.55 }}>
             세이브는 안전합니다. 진행 중이던 전투가 있었다면 다시 열 때 [이어 하기]로 돌아갈 수 있습니다.
             [오류 내용 복사]로 보내 주시면 원인을 찾는 데 쓰겠습니다.
           </p>
-          <code style={{ fontSize: 12, color: '#9aa7b4', whiteSpace: 'pre-wrap', maxHeight: 120, overflow: 'auto', userSelect: 'text' }}>{e.message}</code>
+          <code style={{ fontSize: 12, color: '#a7a191', whiteSpace: 'pre-wrap', maxHeight: 120, overflow: 'auto', userSelect: 'text' }}>{e.message}</code>
           {this.state.msg && <span style={{ color: '#7ddc8c' }}>{this.state.msg}</span>}
           <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
             <button style={btn} onClick={this.copyReport}>오류 내용 복사</button>
             <button style={btn} onClick={() => this.setState({ error: null, msg: null })}>다시 시도</button>
-            <button style={{ ...btn, background: '#1f4a3a' }} onClick={() => location.reload()}>처음 화면으로</button>
+            <button style={{ ...btn, background: '#e4a83c', color: '#22190a' }} onClick={() => location.reload()}>처음 화면으로</button>
           </div>
         </div>
       </div>
@@ -56,4 +56,4 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   }
 }
 
-const btn = { minHeight: 52, padding: '0 18px', fontSize: 16, background: '#1d2b3b', color: '#d8e2ec', border: '1px solid #33475e', borderRadius: 10, font: 'inherit' } as const;
+const btn = { minHeight: 52, padding: '0 18px', fontSize: 16, background: '#272721', color: '#ebe5d5', border: '1px solid #3d3c34', borderRadius: 4, font: 'inherit' } as const;

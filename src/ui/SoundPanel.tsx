@@ -13,8 +13,8 @@ export function SoundPanel() {
     <label style={S.row}>
       <span style={{ width: 64 }}>{label}</span>
       <input type="range" min={0} max={100} step={5} value={Math.round(p[key] * 100)} disabled={p.muted}
-        onChange={(e) => set({ [key]: Number(e.target.value) / 100 })} style={{ flex: 1, minHeight: 36 }} aria-label={`${label} 크기`} />
-      <span className="tnum" style={{ width: 40, textAlign: 'right', color: '#aab6c3' }}>{Math.round(p[key] * 100)}</span>
+        onChange={(e) => set({ [key]: Number(e.target.value) / 100 })} style={{ flex: 1, minHeight: 36, accentColor: 'var(--accent)' }} aria-label={`${label} 크기`} />
+      <span className="tnum" style={{ width: 40, textAlign: 'right', color: '#c9c2b0' }}>{Math.round(p[key] * 100)}</span>
     </label>
   );
   return (
@@ -23,7 +23,7 @@ export function SoundPanel() {
         <h3 style={S.h3}>소리</h3>
         <div style={{ display: 'flex', gap: 8 }}>
           <button style={S.btn} onClick={() => { set({}); sfx.play('upgrade'); }}>들어 보기</button>
-          <button style={{ ...S.btn, borderColor: p.muted ? '#ff6b6b' : '#26354a' }} aria-pressed={p.muted}
+          <button style={{ ...S.btn, borderColor: p.muted ? '#ff6b6b' : '#32312b' }} aria-pressed={p.muted}
             onClick={() => set({ muted: !p.muted })}>{p.muted ? '음소거 중' : '음소거'}</button>
         </div>
       </div>
@@ -36,9 +36,9 @@ export function SoundPanel() {
 }
 
 const S = {
-  box: { display: 'grid', gap: 8, padding: 12, background: '#101820', borderRadius: 10, flexShrink: 0 },
+  box: { display: 'grid', gap: 8, padding: 12, background: '#151612', borderRadius: 4, flexShrink: 0 },
   h3: { margin: 0, fontSize: 17 },
-  p: { margin: 0, fontSize: 13, lineHeight: 1.5, color: '#aab6c3' },
+  p: { margin: 0, fontSize: 13, lineHeight: 1.5, color: '#c9c2b0' },
   row: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 15 },
-  btn: { minHeight: 44, padding: '0 14px', background: '#141d28', color: '#d8e2ec', border: '2px solid #26354a', borderRadius: 10, font: 'inherit' },
+  btn: { minHeight: 44, padding: '0 14px', background: '#1a1b17', color: '#ebe5d5', border: '2px solid #32312b', borderRadius: 4, font: 'inherit' },
 } satisfies Record<string, CSSProperties>;

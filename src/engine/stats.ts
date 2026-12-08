@@ -53,6 +53,7 @@ export function resolveUnitStats(
     attackCooldown: Math.max(0.15, apply('attackCooldown', b.attackCooldown)!),
     attackRange: apply('attackRange', b.attackRange)!,
     healPerSecond: apply('healPerSecond', b.healPerSecond),
+    regen: apply('regen', b.regen),
     // 피해 감소가 겹쳐도 무적이 되지 않게 하한 0.25배
     damageTaken: Math.max(0.25, apply('damageTaken', 1)!),
   };

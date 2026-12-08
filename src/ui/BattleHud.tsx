@@ -305,9 +305,9 @@ const S = {
   sub: { fontSize: 12, color: 'var(--ink-dim)' },
   edge: {
     position: 'absolute', transform: 'translate(-50%, -50%)', display: 'flex', alignItems: 'center', gap: 4,
-    minHeight: 44, minWidth: 0, padding: '0 10px', background: 'rgba(13,20,28,0.88)', zIndex: 3,
+    minHeight: 44, minWidth: 0, padding: '0 10px', background: 'rgba(22,23,20,0.88)', zIndex: 3,
   },
-  info: { position: 'absolute', zIndex: 8, width: 'min(360px, 40vw)', display: 'grid', gap: 10, padding: '12px 14px', background: 'rgba(19,29,40,0.97)', boxShadow: 'inset 0 0 0 1px var(--accent)', pointerEvents: 'auto' },
+  info: { position: 'absolute', zIndex: 8, width: 'min(360px, 40vw)', display: 'grid', gap: 10, padding: '12px 14px', background: 'rgba(28,29,25,0.97)', boxShadow: 'inset 0 0 0 1px var(--accent)', pointerEvents: 'auto' },
   facts: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: '6px 10px', padding: '8px 10px', background: 'var(--bg)' },
-  obj: { display: 'grid', gap: 5, padding: '8px 14px', width: 'clamp(240px, 24vw, 320px)', background: 'rgba(19,29,40,0.9)', boxShadow: 'inset 0 0 0 1px #6b5524', pointerEvents: 'none' },
+  obj: { display: 'grid', gap: 5, padding: '8px 14px', width: 'clamp(240px, 24vw, 320px)', background: 'rgba(28,29,25,0.9)', boxShadow: 'inset 0 0 0 1px #6b5524', pointerEvents: 'none' },
 } satisfies Record<string, CSSProperties>;

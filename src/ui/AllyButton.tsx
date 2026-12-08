@@ -26,7 +26,7 @@ export function AllyButton({ state: s, onToast, onChanged }: { state: BattleStat
   return (
     <HoldButton className="cbtn cut" onTap={next} onHold={info}
       ariaLabel={`AI 아군 ${c?.name ?? ''}: ${ALLY_MODE_LABEL[a.mode]}. 누르면 행동 변경, 길게 누르면 상태`}
-      style={{ ...S.btn, ['--accent' as string]: c?.themeColor ?? '#9ad8ff' }}>
+      style={{ ...S.btn, ['--accent' as string]: c?.themeColor ?? '#8fc3e0' }}>
       <span style={{ fontSize: 13, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>아군 {c?.name} · {n}기</span>
       <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{ALLY_MODE_LABEL[a.mode]}</span>
     </HoldButton>
@@ -37,6 +37,6 @@ const S = {
   btn: {
     pointerEvents: 'auto', display: 'grid', alignContent: 'center', justifyItems: 'center', gap: 2,
     minHeight: 56, minWidth: 'clamp(96px, 10vw, 124px)', padding: '0 10px',
-    background: 'color-mix(in srgb, var(--accent) 10%, rgba(13,20,28,0.92))', boxShadow: 'inset 0 0 0 1px var(--accent)',
+    background: 'color-mix(in srgb, var(--accent) 10%, rgba(22,23,20,0.92))', boxShadow: 'inset 0 0 0 1px var(--accent)',
   },
 } satisfies Record<string, CSSProperties>;

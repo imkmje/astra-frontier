@@ -29,7 +29,9 @@ export type UnitTag =
   | 'light' | 'armored' | 'heavy'
   | 'support' | 'boss' | 'train'
   /** 공중 (1.1.0): 지형을 넘어 날고 지상 유닛과 서로 밀치지 않는다 */
-  | 'air';
+  | 'air'
+  /** 생체 (2.1.0 공생 기원): 생체량 변이·재생 대상 */
+  | 'bio';
 
 /** 수정 가능한 스탯 키 */
 export type StatKey =
@@ -38,6 +40,7 @@ export type StatKey =
   | 'siegeDamage'          // structure 태그 대상 피해 배율
   | 'damageTaken'          // 받는 피해 배율 (mul -0.15 = 받는 피해 15% 감소). 최소 0.25배
   | 'healPerSecond'
+  | 'regen'                // 스스로 회복: 초당 최대 체력의 비율 (0.01 = 초당 1%)
   | 'buildTime' | 'unitCost'
   | 'skillCooldown' | 'skillEtherCost'
   | 'alloyIncome' | 'etherIncome'
@@ -127,6 +130,8 @@ export interface UnitStats {
   /** 공격 가능 대상. 생략 시 ['ground'] */
   targets?: Array<'ground' | 'structure'>;
   healPerSecond?: number; // 수리 드론 등
+  /** 스스로 회복 (초당 최대 체력의 비율). 공생 기원 */
+  regen?: number;
   healRange?: number;
   sightRange?: number;
   /** 받는 피해 배율. 데이터에 적지 않는다: 'damageTaken' 수정자로만 바뀐다 (기본 1) */
@@ -279,6 +284,8 @@ export interface CommanderDef {
   levels: CommanderLevelDef[];
   /** 주력일 때만 쓰는 고유 조작 장치 (하단 독에 전용 버튼이 생긴다) */
   mechanic?: CommanderMechanic;
+  /** 기원 (생략 시 '강철') */
+  origin?: Origin;
   /** 이 사령관이 주력일 때만 살 수 있는 전투 업그레이드. commanderId 는 레지스트리가 채운다 */
   battleUpgrades?: Array<Omit<BattleUpgradeDef, 'commanderId'>>;
 }
@@ -288,12 +295,18 @@ export interface CommanderDef {
  * - dropBeacon : 강하 지점을 지도에 찍어 두면 dropPod 병종이 기지 대신 그곳에 떨어진다 (착지 충격 피해)
  * - siegeMode  : 선택한 유닛 중 siege 정의가 있는 병종을 고정 포대로 전개/해제
  * - titanCannon: 거대 병기(unitId)가 살아 있는 동안 주포가 충전되고, 다 차면 그 병기 사거리 안 아무 곳이나 포격
+ * - biomass    : 아군 생체 유닛 근처(gainRadius)에서 적이 죽으면 생체량이 쌓이고(적 최대 체력 ÷ capacity),
+ *                가득 차면 지정 구역(radius) 안 생체 유닛이 변이한다 (체력 회복 + 이 전투 동안 modifiers, 한 유닛당 한 번)
  */
 export type CommanderMechanic = { name: string; description: string } & (
   | { type: 'dropBeacon'; maxDistance: number; dropDelay: number; impactDamage: number; impactRadius: number }
   | { type: 'siegeMode' }
   | { type: 'titanCannon'; unitId: Id; chargeTime: number; range: number; damage: number; radius: number; flightTime: number }
+  | { type: 'biomass'; gainRadius: number; capacity: number; radius: number; modifiers: StatModifier[] }
 );
+
+/** 사령관 기원 (2.1.0). 출신 기술·생물 계통. 적지 않으면 '강철' */
+export type Origin = '강철' | '공생' | '항성' | '위상' | '잔향' | '결정' | '고철';
 
 /** 부관 전용 인물을 나중에 추가할 수 있도록 별도 타입도 열어 둔다 */
 export interface DeputyDef extends DeputyProfile {

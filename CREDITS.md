@@ -10,7 +10,7 @@
 | Vite | 빌드 | MIT | https://vite.dev |
 | Vitest | 자동 점검 | MIT | https://vitest.dev |
 | three.js | 3.0 시안 3D 전장 | MIT | https://threejs.org · npm `three` |
-| Pretendard | 3.0 시안 글꼴 | SIL Open Font License 1.1 | https://github.com/orioncactus/pretendard · npm `pretendard` |
+| Pretendard | 게임 전체 글꼴(2.1.0~) | SIL Open Font License 1.1 | https://github.com/orioncactus/pretendard · npm `pretendard` |
 
 ## 그림·소리
 - 0.13.0 기준 외부 그림·소리 파일은 **없다**. 유닛·지형·빛 번짐·그을음은 모두 게임 코드가 직접 그린다.

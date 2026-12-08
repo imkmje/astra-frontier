@@ -298,7 +298,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const objective = objectiveStatus(s, loop.ctx);
 
   return (
-    <div style={{ ...S.root, ['--accent' as string]: themeColor }}>
+    <div style={{ ...S.root, ['--cmdr' as string]: themeColor }}>
       <BattlefieldCanvas
         loop={loop}
         aimingSlot={aimingSlot}
@@ -527,13 +527,13 @@ function BaseStatus({ loop, endless, wavesCleared, difficulty }: { loop: GameLoo
 
 const S = {
   leftStack: { position: 'absolute', top: 92, left: 8, display: 'grid', gap: 6, justifyItems: 'start', pointerEvents: 'none' },
-  base: { display: 'flex', alignItems: 'center', gap: 12, padding: '8px 14px', background: 'rgba(19,29,40,0.9)', pointerEvents: 'none' },
+  base: { display: 'flex', alignItems: 'center', gap: 12, padding: '8px 14px', background: 'rgba(28,29,25,0.9)', pointerEvents: 'none' },
   root: { position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: 'var(--bg)' },
   paused: { position: 'absolute', top: 92, left: '50%', transform: 'translateX(-50%)', padding: '8px 18px', background: 'rgba(42,36,22,0.92)', boxShadow: 'inset 0 0 0 1px #6b5524', fontSize: 15, pointerEvents: 'none', whiteSpace: 'nowrap' },
-  faultBack: { position: 'absolute', inset: 0, background: 'rgba(5,9,14,0.6)', display: 'grid', placeItems: 'center', zIndex: 25 },
+  faultBack: { position: 'absolute', inset: 0, background: 'rgba(11,11,9,0.6)', display: 'grid', placeItems: 'center', zIndex: 25 },
   fault: { width: 'min(560px, 90vw)', display: 'grid', gap: 12, padding: '20px 22px', background: 'var(--panel)', boxShadow: 'inset 0 0 0 1px var(--threat)' },
-  aimBar: { position: 'absolute', top: 92, left: '50%', transform: 'translateX(-50%)', maxWidth: 'calc(100% - 2 * clamp(250px, 25vw, 330px))', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 6px 6px 16px', background: 'rgba(19,29,40,0.95)', boxShadow: 'inset 0 0 0 1px var(--accent)', fontSize: 15, whiteSpace: 'nowrap', zIndex: 4 },
+  aimBar: { position: 'absolute', top: 92, left: '50%', transform: 'translateX(-50%)', maxWidth: 'calc(100% - 2 * clamp(250px, 25vw, 330px))', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 6px 6px 16px', background: 'rgba(28,29,25,0.95)', boxShadow: 'inset 0 0 0 1px var(--accent)', fontSize: 15, whiteSpace: 'nowrap', zIndex: 4 },
   dock: { position: 'absolute', left: 8, bottom: 8, right: 8, display: 'flex', alignItems: 'flex-end', gap: 8, pointerEvents: 'none' },
   leftCol: { display: 'grid', gap: 6, justifyItems: 'start', pointerEvents: 'none' },
-  toast: { position: 'absolute', top: '40%', left: '50%', transform: 'translate(-50%,-50%)', maxWidth: '70%', textAlign: 'center', padding: '12px 24px', background: 'rgba(6,10,15,0.9)', boxShadow: 'inset 0 0 0 1px var(--threat)', fontSize: 17, pointerEvents: 'none' },
+  toast: { position: 'absolute', top: '40%', left: '50%', transform: 'translate(-50%,-50%)', maxWidth: '70%', textAlign: 'center', padding: '12px 24px', background: 'rgba(12,12,10,0.9)', boxShadow: 'inset 0 0 0 1px var(--threat)', fontSize: 17, pointerEvents: 'none' },
 } satisfies Record<string, CSSProperties>;

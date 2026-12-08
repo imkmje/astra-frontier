@@ -156,7 +156,7 @@ function SkillButton({ slot, cost, ether, aiming, auto, onPress, onHold }: {
       style={{ ...S.skill, boxShadow: aiming ? 'inset 0 0 0 2px #fff' : ready ? 'inset 0 0 0 2px var(--accent)' : 'inset 0 0 0 1px var(--line)' }}>
       {auto && <span style={S.autoTag}>자동</span>}
       {/* 쿨타임: 시계 방향으로 걷히는 부채꼴 덮개 */}
-      {frac > 0 && <span style={{ ...S.sweep, background: `conic-gradient(rgba(6,10,15,0.72) ${frac * 360}deg, transparent 0)` }} />}
+      {frac > 0 && <span style={{ ...S.sweep, background: `conic-gradient(rgba(12,12,10,0.72) ${frac * 360}deg, transparent 0)` }} />}
       <span style={{ fontSize: 22, position: 'relative', color: ready ? 'var(--accent)' : 'var(--ink-dim)' }}>{sk.glyph}</span>
       <span style={{ fontSize: 12, position: 'relative', textAlign: 'center', lineHeight: 1.15, wordBreak: 'keep-all' }}>{sk.name}</span>
       <span className="tnum" style={{ fontSize: 13, position: 'relative', color: cd > 0 ? 'var(--ink)' : noEther ? 'var(--threat)' : 'var(--ether)' }}>
@@ -172,9 +172,9 @@ function PauseGlyph() {
 
 const S = {
   bar: { position: 'absolute', top: 0, left: 0, right: 0, display: 'flex', alignItems: 'stretch', gap: 8, padding: 8, zIndex: 5, pointerEvents: 'none' },
-  res: { flex: 'none', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 12px', textAlign: 'left', background: 'rgba(19,29,40,0.92)', pointerEvents: 'auto' },
+  res: { flex: 'none', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 12px', textAlign: 'left', background: 'rgba(28,29,25,0.92)', pointerEvents: 'auto' },
   small: { fontSize: 13, color: 'var(--ink-dim)' },
-  threat: { display: 'flex', alignItems: 'center', gap: 10, padding: '4px 14px 4px 8px', minWidth: 0, maxWidth: 380, flex: '1 1 380px', marginRight: 'auto', background: 'rgba(19,29,40,0.92)', pointerEvents: 'auto' },
+  threat: { display: 'flex', alignItems: 'center', gap: 10, padding: '4px 14px 4px 8px', minWidth: 0, maxWidth: 380, flex: '1 1 380px', marginRight: 'auto', background: 'rgba(28,29,25,0.92)', pointerEvents: 'auto' },
   skills: { flex: 'none', display: 'flex', gap: 8, pointerEvents: 'auto' },
   skill: { flex: 'none', position: 'relative', overflow: 'hidden', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 1, width: 'clamp(72px, 7.2vw, 86px)', minHeight: 68, padding: '4px 4px' },
   sweep: { position: 'absolute', inset: 0 },

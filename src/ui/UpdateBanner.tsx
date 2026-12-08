@@ -42,11 +42,11 @@ export function UpdateBanner({ latest }: { latest: string }) {
   return (
     <div role="status" style={{
       display: 'flex', alignItems: 'center', gap: 12, margin: '10px 18px 0', padding: '6px 6px 6px 16px',
-      background: '#14303a', border: '1px solid #3fa3b7', borderRadius: 10, fontSize: 16,
+      background: '#2b2a25', border: '1px solid #3fa3b7', borderRadius: 4, fontSize: 16,
     }}>
       <span style={{ flex: 1 }}>새 버전 v{latest} 이 나왔습니다. 지금은 v{APP_VERSION} 입니다.</span>
       <button onClick={() => reloadToVersion(latest)} style={{
-        minHeight: 52, padding: '0 18px', background: '#1f4a3a', color: '#d8e2ec', border: '1px solid #3fa37a', borderRadius: 10, font: 'inherit', fontWeight: 700,
+        minHeight: 52, padding: '0 18px', background: '#e4a83c', color: '#22190a', border: '1px solid #e4a83c', borderRadius: 4, font: 'inherit', fontWeight: 700,
       }}>새로고침</button>
     </div>
   );

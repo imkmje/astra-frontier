@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '2.1.0',
+    date: '2026-12-08',
+    kind: 'minor',
+    title: '화면 색과 글꼴 개편',
+    changes: [
+      { category: '변경', text: '게임 전체의 청록·남색 화면을 3.0 시안의 색으로 바꿨습니다. 따뜻한 회색 판에 회백색 글자, 누를 곳과 중요한 숫자는 호박색 하나로 표시합니다.' },
+      { category: '변경', text: '전장 바닥·등고선·격자도 남색에서 포연 회색으로 바꿨습니다. 아군 유닛 색은 예전처럼 주력 사령관 색을 따릅니다.' },
+      { category: '변경', text: '"작전 브리핑", "출격", "이어 하기"처럼 다음으로 넘어가는 단추는 호박색으로 꽉 채워 눈에 띄게 했습니다.' },
+      { category: '변경', text: '글꼴을 Pretendard 로 바꾸고, 비스듬히 깎던 모서리를 살짝 둥근 모서리로 바꿨습니다.' },
+    ],
+  },
+  {
     version: '2.0.4',
     date: '2026-12-08',
     kind: 'patch',

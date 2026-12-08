@@ -23,7 +23,7 @@ export function Portrait({ id, color, size = 64, dim = false }: { id: string; co
       <span aria-hidden style={{
         flex: 'none', width: size, height: size, borderRadius: Math.round(size / 8),
         overflow: 'hidden', display: 'inline-block', position: 'relative',
-        background: '#141c26', opacity: dim ? 0.45 : 1,
+        background: '#1a1b17', opacity: dim ? 0.45 : 1,
       }}>
         <img src={`./portraits/${id}.webp`} alt="" draggable={false} onError={() => setBroken(true)}
           style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 22%', display: 'block' }} />
@@ -47,32 +47,32 @@ function DrawnPortrait({ id, color, size, dim }: { id: string; color: string; si
       </defs>
       <rect x="1" y="1" width="62" height="62" rx="8" fill={`url(#${gid})`} stroke={color} strokeOpacity="0.6" />
       {/* 어깨·갑옷 */}
-      <path d="M8 64 C10 50 20 45 32 45 C44 45 54 50 56 64 Z" fill="#1b2633" stroke={color} strokeWidth="1.5" />
+      <path d="M8 64 C10 50 20 45 32 45 C44 45 54 50 56 64 Z" fill="#262520" stroke={color} strokeWidth="1.5" />
       {v === 1 && <path d="M12 56 h14 v8 M52 56 h-14 v8" stroke={color} strokeWidth="2" fill="none" />}
       {v === 2 && <path d="M24 50 L32 60 L40 50" stroke={color} strokeWidth="2" fill="none" />}
       {/* 목 */}
-      <rect x="27" y="38" width="10" height="9" fill="#141c26" />
+      <rect x="27" y="38" width="10" height="9" fill="#1a1b17" />
       {/* 투구 */}
       {v === 0 && <>
-        <path d="M18 30 C18 16 24 10 32 10 C40 10 46 16 46 30 C46 37 40 42 32 42 C24 42 18 37 18 30 Z" fill="#223142" stroke={color} strokeWidth="1.5" />
+        <path d="M18 30 C18 16 24 10 32 10 C40 10 46 16 46 30 C46 37 40 42 32 42 C24 42 18 37 18 30 Z" fill="#2a2a24" stroke={color} strokeWidth="1.5" />
         <path d="M20 27 L44 27 L42 32 L22 32 Z" fill={color} opacity="0.9" />
         <path d="M18 22 L8 14 L16 26 Z M46 22 L56 14 L48 26 Z" fill={color} opacity="0.7" />
       </>}
       {v === 1 && <>
-        <path d="M17 18 H47 V36 L42 42 H22 L17 36 Z" fill="#2a3340" stroke={color} strokeWidth="1.5" />
-        <circle cx="26" cy="28" r="4.5" fill="#0d141c" stroke={color} strokeWidth="1.5" />
-        <circle cx="38" cy="28" r="4.5" fill="#0d141c" stroke={color} strokeWidth="1.5" />
+        <path d="M17 18 H47 V36 L42 42 H22 L17 36 Z" fill="#34332e" stroke={color} strokeWidth="1.5" />
+        <circle cx="26" cy="28" r="4.5" fill="#131411" stroke={color} strokeWidth="1.5" />
+        <circle cx="38" cy="28" r="4.5" fill="#131411" stroke={color} strokeWidth="1.5" />
         <circle cx="26" cy="28" r="1.6" fill={color} /><circle cx="38" cy="28" r="1.6" fill={color} />
         <path d="M24 37 H40" stroke={color} strokeWidth="1.5" />
       </>}
       {v === 2 && <>
-        <path d="M19 32 C19 17 25 12 32 12 C39 12 45 17 45 32 L41 41 H23 Z" fill="#26303e" stroke={color} strokeWidth="1.5" />
+        <path d="M19 32 C19 17 25 12 32 12 C39 12 45 17 45 32 L41 41 H23 Z" fill="#31302b" stroke={color} strokeWidth="1.5" />
         <path d="M32 4 L35 12 H29 Z" fill={color} />
         <path d="M29 12 H35 V22 H29 Z" fill={color} opacity="0.6" />
         <path d="M22 26 H42 V30 H22 Z" fill={color} opacity="0.85" />
       </>}
       {v === 3 && <>
-        <circle cx="32" cy="26" r="14" fill="#222d3a" stroke={color} strokeWidth="1.5" />
+        <circle cx="32" cy="26" r="14" fill="#2d2c27" stroke={color} strokeWidth="1.5" />
         <path d="M21 24 Q32 20 43 24 L41 30 Q32 27 23 30 Z" fill={color} opacity="0.85" />
       </>}
     </svg>

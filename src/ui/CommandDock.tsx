@@ -103,8 +103,8 @@ const S = {
   wrap: { position: 'relative', flex: 'none', display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'auto', marginLeft: 'auto' },
   card: { flex: 'none', position: 'relative', display: 'flex', alignItems: 'center', gap: 8, minHeight: 64, minWidth: 'clamp(112px, 10.5vw, 132px)', padding: '0 10px' },
   autoTag: { position: 'absolute', top: 3, right: 4, fontSize: 11, fontWeight: 700, color: 'var(--accent)' },
-  badge: { position: 'absolute', top: 3, left: 3, minWidth: 18, height: 18, borderRadius: 9, background: 'var(--accent)', color: '#0b1118', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' },
-  queue: { position: 'absolute', right: 0, bottom: 'calc(100% + 6px)', height: 56, display: 'flex', alignItems: 'center', gap: 4, padding: '0 6px', background: 'rgba(13,20,28,0.9)' },
+  badge: { position: 'absolute', top: 3, left: 3, minWidth: 18, height: 18, borderRadius: 4, background: 'var(--accent)', color: '#111210', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' },
+  queue: { position: 'absolute', right: 0, bottom: 'calc(100% + 6px)', height: 56, display: 'flex', alignItems: 'center', gap: 4, padding: '0 6px', background: 'rgba(22,23,20,0.9)' },
   chip: { flex: 'none', position: 'relative', minWidth: 48, minHeight: 48, padding: 0, display: 'grid', placeItems: 'center', overflow: 'hidden' },
   chipBar: { position: 'absolute', left: 0, bottom: 0, height: 4, background: 'var(--accent)' },
 } satisfies Record<string, CSSProperties>;

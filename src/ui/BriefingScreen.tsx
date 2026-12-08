@@ -48,7 +48,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
   const accent = main?.themeColor ?? '#4fd1e8';
   const mul = (n: number) => Math.round(n * diff.rewardMul);
   return (
-    <div style={{ ...S.root, ['--accent' as string]: accent }}>
+    <div style={{ ...S.root, ['--cmdr' as string]: accent }}>
       <header style={S.head}>
         <button className="cbtn cut" style={{ minWidth: 112 }} onClick={onBack}>← 정비로</button>
         <div style={{ display: 'grid', lineHeight: 1.2, minWidth: 0 }}>
@@ -242,5 +242,5 @@ const S = {
   bonusRow: { display: 'flex', gap: 10, alignItems: 'baseline', padding: '8px 12px', background: 'var(--bg)', fontSize: 15 },
   chips: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8 },
   chip: { display: 'grid', justifyItems: 'start', alignContent: 'center', gap: 2, minHeight: 60, padding: '6px 12px', textAlign: 'left' },
-  launch: { minHeight: 72, fontSize: 22, fontWeight: 700, background: 'color-mix(in srgb, var(--accent) 22%, var(--panel))', boxShadow: 'inset 0 0 0 2px var(--accent)' },
+  launch: { minHeight: 72, fontSize: 22, fontWeight: 700, background: 'var(--accent)', color: 'var(--accent-ink)', boxShadow: 'none' },
 } satisfies Record<string, CSSProperties>;

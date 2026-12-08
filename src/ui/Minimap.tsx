@@ -30,11 +30,11 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
     const t = performance.now() / 1000;
     const P = (x: number, y: number) => [x * k, y * k] as const;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.fillStyle = '#0b121a';
+    g.fillStyle = '#121310';
     g.fillRect(0, 0, W, H);
 
     // 선로
-    g.strokeStyle = '#3a4b5e'; g.lineWidth = 2;
+    g.strokeStyle = '#4a4944'; g.lineWidth = 2;
     for (const path of m.paths) {
       g.beginPath();
       path.points.forEach((id, i) => {
@@ -52,10 +52,10 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
       if (p.kind === 'waypoint' || p.kind === 'spawn') continue;
       const [x, y] = P(p.pos.x, p.pos.y);
       const owner = s.points[p.id]?.owner;
-      const col = owner === 'player' ? accent : owner === 'enemy' ? '#ff5c5c' : '#8592a1';
+      const col = owner === 'player' ? accent : owner === 'enemy' ? '#ff5c5c' : '#a7a191';
       g.fillStyle = col; g.strokeStyle = col; g.lineWidth = 1.5;
       if (p.kind === 'playerBase') { g.fillRect(x - 5, y - 5, 10, 10); continue; }
-      if (p.kind === 'alloyNode') { g.strokeStyle = owner ? col : '#c9d4df'; g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g.lineTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5); } g.closePath(); if (owner) { g.globalAlpha = 0.4; g.fill(); g.globalAlpha = 1; } g.stroke(); continue; }
+      if (p.kind === 'alloyNode') { g.strokeStyle = owner ? col : '#d4d3ce'; g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g.lineTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5); } g.closePath(); if (owner) { g.globalAlpha = 0.4; g.fill(); g.globalAlpha = 1; } g.stroke(); continue; }
       if (p.kind === 'core') { g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 6, y); g.lineTo(x, y + 6); g.lineTo(x - 6, y); g.closePath(); g.fill(); continue; }
       g.beginPath(); g.arc(x, y, Math.max(3, p.radius * k), 0, Math.PI * 2);
       if (owner) { g.globalAlpha = 0.35; g.fill(); g.globalAlpha = 1; }
@@ -96,7 +96,7 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
     // 집결지
     if (s.rally) {
       const [x, y] = P(s.rally.x, s.rally.y);
-      g.strokeStyle = '#d8e2ec'; g.lineWidth = 1.2;
+      g.strokeStyle = '#ebe5d5'; g.lineWidth = 1.2;
       g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - 9); g.stroke();
       g.fillStyle = accent; g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x + 6, y - 7); g.lineTo(x, y - 5); g.fill();
     }
@@ -106,7 +106,7 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
     const hw = vp.width / 2 / cam.zoom, hh = vp.height / 2 / cam.zoom;
     g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1;
     g.strokeRect((cam.x - hw) * k + 0.5, (cam.y - hh) * k + 0.5, hw * 2 * k, hh * 2 * k);
-    g.strokeStyle = '#2a3a4c';
+    g.strokeStyle = '#393833';
     g.strokeRect(0.5, 0.5, W - 1, H - 1);
   });
 
@@ -119,7 +119,7 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
 
   return (
     <canvas ref={ref} className="cut" aria-label="미니맵: 누르거나 끌어서 화면 이동"
-      style={{ width: W, height: H, display: 'block', touchAction: 'none', pointerEvents: 'auto', background: '#0b121a' }}
+      style={{ width: W, height: H, display: 'block', touchAction: 'none', pointerEvents: 'auto', background: '#121310' }}
       onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); moveTo(e); }}
       onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) moveTo(e); }}
       onContextMenu={(e) => e.preventDefault()}

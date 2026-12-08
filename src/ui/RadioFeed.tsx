@@ -31,5 +31,5 @@ const S = {
     position: 'absolute', top: 164, left: '50%', transform: 'translateX(-50%)', width: 'max-content', maxWidth: 'min(560px, 46vw)',
     display: 'grid', gap: 4, justifyItems: 'center', pointerEvents: 'none', zIndex: 3,
   },
-  line: { display: 'flex', gap: 8, alignItems: 'baseline', padding: '5px 12px', background: 'rgba(10,16,24,0.82)', fontSize: 15, lineHeight: 1.4 },
+  line: { display: 'flex', gap: 8, alignItems: 'baseline', padding: '5px 12px', background: 'rgba(18,19,16,0.82)', fontSize: 15, lineHeight: 1.4 },
 } satisfies Record<string, CSSProperties>;

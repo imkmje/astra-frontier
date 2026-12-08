@@ -131,7 +131,7 @@ const S = {
   dim: { color: 'var(--ink-dim)', fontSize: 13, fontWeight: 400 },
   swatches: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8 },
   swatch: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '6px 10px', fontSize: 14 },
-  dot: { width: 24, height: 24, borderRadius: 12, flex: 'none' },
+  dot: { width: 24, height: 24, borderRadius: 4, flex: 'none' },
   ach: { display: 'flex', alignItems: 'flex-start', gap: 10, padding: '8px 12px', background: 'var(--bg)' },
   row: { display: 'flex', gap: 10, alignItems: 'baseline', padding: '6px 10px', background: 'var(--bg)', fontSize: 15 },
 } satisfies Record<string, CSSProperties>;

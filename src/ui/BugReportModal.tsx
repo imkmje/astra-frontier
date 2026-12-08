@@ -63,7 +63,7 @@ export function BugReportModal({ make, onClose }: { make: (note: string) => BugR
 }
 
 const S = {
-  back: { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', background: 'rgba(6,10,15,0.7)', zIndex: 60 },
+  back: { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', background: 'rgba(12,12,10,0.7)', zIndex: 60 },
   box: { width: 'min(620px, 92vw)', display: 'grid', gap: 12, padding: '20px 24px', background: 'var(--panel)' },
   p: { margin: 0, fontSize: 15, lineHeight: 1.6, color: 'var(--ink-dim)' },
   ta: { font: 'inherit', fontSize: 16, padding: 10, background: 'var(--bg)', color: 'var(--ink)', border: '1px solid var(--line)', resize: 'vertical' },
