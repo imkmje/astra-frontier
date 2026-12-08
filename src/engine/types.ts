@@ -27,7 +27,9 @@ export type UnitTag =
   | 'dropTroop'   // 강하 부대 (발키리 패시브 대상)
   | 'siege'       // 공성 (아이언클레드 패시브 대상)
   | 'light' | 'armored' | 'heavy'
-  | 'support' | 'boss' | 'train';
+  | 'support' | 'boss' | 'train'
+  /** 공중 (1.1.0): 지형을 넘어 날고 지상 유닛과 서로 밀치지 않는다 */
+  | 'air';
 
 /** 수정 가능한 스탯 키 */
 export type StatKey =
@@ -159,6 +161,8 @@ export interface UnitDef {
   maxActive?: number;
   /** 공성 모드 (아이언클레드 고유 장치): 제자리에 고정하는 대신 수정자를 얻는다. 이동 속도는 0 이 된다 */
   siege?: { deployTime: number; modifiers: StatModifier[] };
+  /** 소환물: 나온 뒤 이 시간(초)이 지나면 사라진다 */
+  lifetime?: number;
 }
 
 export type UnitRole = 'front' | 'back';

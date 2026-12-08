@@ -192,3 +192,54 @@ describe('1.0: 안전망', () => {
     expect(findBroken(s)).toBeNull();
   });
 });
+
+import { startEffect } from '../src/engine/effects';
+import { defenseCount } from '../src/engine/defenses';
+import { deputyOptions } from '../src/data/registry';
+
+describe('1.1: 공중 유닛·소환 포탑·새 사령관', () => {
+  const setup = () => {
+    const r = startBot({ missionId: missions[0].id, main: 'morgan', deputy: 'dp_hana', level: 5 });
+    r.s.auto.produceSet = []; r.s.auto.skillSet = [];
+    return r;
+  };
+
+  it('공중 유닛은 지형에 막히지 않는다', () => {
+    const { s, ctx } = setup();
+    const poly = ctx.mission.map.terrain.blockers[0];
+    if (!poly) return;
+    const c = { x: poly.reduce((a, p) => a + p.x, 0) / poly.length, y: poly.reduce((a, p) => a + p.y, 0) / poly.length };
+    const wasp = spawnUnit(s, 'srp_wasp', 'player', 'player', c, { type: 'idle' })!;
+    const tank = spawnUnit(s, 'mrg_sentry', 'player', 'player', c, { type: 'idle' })!;
+    for (let i = 0; i < 3; i++) step(s, ctx);
+    expect(Math.hypot(wasp.pos.x - c.x, wasp.pos.y - c.y)).toBeLessThan(5);
+    expect(Math.hypot(tank.pos.x - c.x, tank.pos.y - c.y)).toBeGreaterThan(5);
+  });
+
+  it('투하된 자동 포탑은 방어 시설로 서지만 개수 제한에 들지 않고, 40초 뒤 사라진다', () => {
+    const { s, ctx } = setup();
+    const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase')!;
+    const at = { x: base.pos.x + base.radius + 100, y: base.pos.y };
+    startEffect(s, { kind: 'spawnUnits', unitId: 'mrg_autoTurret', count: 2, scatter: 40, delay: 0.5 }, 'player', at, 0, 1);
+    for (let i = 0; i < 30 * 2; i++) step(s, ctx);
+    const ts = s.units.filter((u) => u.defId === 'mrg_autoTurret');
+    expect(ts.length).toBe(2);
+    expect(ts.every((u) => u.controller === 'defense')).toBe(true);
+    expect(defenseCount(s)).toBe(0);
+    for (let i = 0; i < 30 * 41; i++) step(s, ctx);
+    expect(s.units.some((u) => u.defId === 'mrg_autoTurret')).toBe(false);
+  });
+
+  it('다섯 사령관과 부관 전용 인물이 모두 고를 수 있다', () => {
+    expect(commanders.map((c) => c.id)).toEqual(expect.arrayContaining(['seraph', 'morgan']));
+    expect(deputyOptions.map((d) => d.id)).toEqual(expect.arrayContaining(['dp_hana', 'dp_rook', 'dp_vex']));
+  });
+
+  it('세라프·모르간으로 한 판을 끝까지 돌려도 깨진 값이 없다', () => {
+    for (const main of ['seraph', 'morgan']) {
+      const { s, ctx } = startBot({ missionId: missions[0].id, main, deputy: 'dp_vex', level: 6 });
+      runBot(s, ctx, 240);
+      expect(findBroken(s)).toBeNull();
+    }
+  });
+});

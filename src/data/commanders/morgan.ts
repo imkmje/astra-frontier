@@ -1,0 +1,206 @@
+import type { CommanderDef } from '../../engine/types';
+
+/**
+ * 모르간 — 공병·소환형 (1.1.0).
+ * 정체성: 진지를 짓고 버틴다. 방어 시설·소환 포탑이 강해지고, 공병이 아군을 고친다.
+ * 다른 사령관이 "병력"으로 싸울 때 모르간은 "자리"로 싸운다.
+ */
+const commander: CommanderDef = {
+  id: 'morgan',
+  name: '모르간',
+  title: '야전 공병 사령관',
+  description: '포탑을 떨어뜨리고, 지뢰밭을 깔고, 공병으로 아군을 고치며 진지를 넓혀 가는 지휘관. 방어 시설이 특히 단단하다.',
+  themeColor: '#7ee08a',
+  order: 5,
+  startingSquad: [{ unitId: 'mrg_sentry', count: 4 }, { unitId: 'mrg_engineer', count: 2 }],
+  passive: {
+    id: 'mrg_fieldFortify',
+    name: '야전 축성',
+    description: '방어 시설과 소환 포탑의 최대 체력이 30%, 공격력이 15% 늘어난다.',
+    modifiers: [
+      { stat: 'maxHp', op: 'mul', value: 0.3, filter: { tagsAny: ['structure'] } },
+      { stat: 'attackDamage', op: 'mul', value: 0.15, filter: { tagsAny: ['structure'] } },
+    ],
+  },
+  units: [
+    {
+      id: 'mrg_sentry',
+      name: '보초 보행기',
+      description: '두 다리로 걷는 기본 전투 기계. 싸고 무난하다.',
+      side: 'player',
+      tags: ['mech'],
+      cost: { alloy: 80, ether: 0 },
+      buildTime: 6,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 300, armor: 3, moveSpeed: 52, attackDamage: 11, attackCooldown: 0.8, attackRange: 190, sightRange: 280 },
+      projectile: { style: 'tracer', speed: 750, color: '#b6ffbf', trailLength: 10 },
+      visual: { hull: 'square', size: 12, turret: { length: 11, width: 3 }, locomotion: 'legs' },
+      role: 'front',
+    },
+    {
+      id: 'mrg_engineer',
+      name: '전투 공병',
+      description: '주변 아군과 시설을 초당 8씩 고치는 공병. 스스로는 약하다.',
+      side: 'player',
+      tags: ['infantry', 'support', 'light'],
+      cost: { alloy: 65, ether: 5 },
+      buildTime: 6,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 160, armor: 1, moveSpeed: 58, attackDamage: 5, attackCooldown: 0.9, attackRange: 140, healPerSecond: 8, healRange: 130, sightRange: 240 },
+      projectile: { style: 'bullet', speed: 600, color: '#b6ffbf', trailLength: 6 },
+      visual: { hull: 'circle', size: 9, turret: { length: 7, width: 2 }, locomotion: 'foot' },
+      role: 'back',
+    },
+    {
+      id: 'mrg_flameTank',
+      name: '화염 전차',
+      description: '짧은 거리에 불길을 뿜어 뭉친 적을 한꺼번에 태우는 전차.',
+      side: 'player',
+      tags: ['vehicle', 'armored'],
+      cost: { alloy: 140, ether: 10 },
+      buildTime: 9,
+      unlockLevel: 2,
+      deployMode: 'factory',
+      stats: { maxHp: 560, armor: 4, moveSpeed: 46, attackDamage: 12, attackCooldown: 0.3, attackRange: 110, sightRange: 240 },
+      projectile: { style: 'beam', speed: 0, color: '#ffae5c', trailLength: 0, splashRadius: 35 },
+      visual: { hull: 'capsule', size: 16, turret: { length: 12, width: 6 }, locomotion: 'tracks' },
+      role: 'front',
+    },
+    {
+      id: 'mrg_bastion',
+      name: '정비 보행기',
+      description: '이동식 장갑판을 나눠 주는 지원 기계. 주변 150 안의 아군 장갑 +2 (겹치지 않음).',
+      side: 'player',
+      tags: ['mech', 'support', 'armored'],
+      cost: { alloy: 150, ether: 20 },
+      buildTime: 10,
+      unlockLevel: 3,
+      deployMode: 'factory',
+      stats: { maxHp: 520, armor: 5, moveSpeed: 44, attackDamage: 14, attackCooldown: 1, attackRange: 170, sightRange: 260 },
+      projectile: { style: 'tracer', speed: 700, color: '#b6ffbf', trailLength: 10 },
+      visual: { hull: 'hexagon', size: 15, turret: { length: 10, width: 4 }, locomotion: 'legs' },
+      aura: { id: 'mrg_platingField', radius: 150, modifiers: [{ stat: 'armor', op: 'add', value: 2 }] },
+      role: 'front',
+    },
+  ],
+  skills: [
+    {
+      id: 'mrg_dropTurrets',
+      name: '자동 포탑 투하',
+      description: '지정한 곳에 자동 포탑 2기를 떨어뜨린다. 포탑은 40초 뒤 스스로 해체된다 (방어 시설 개수 제한에 들지 않음).',
+      cooldown: 45,
+      etherCost: 30,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 70 },
+      effects: [{ kind: 'spawnUnits', unitId: 'mrg_autoTurret', count: 2, scatter: 50, delay: 0.8 }],
+      fx: { shake: 0.25, particles: 'debris', color: '#7ee08a' },
+      glyph: '⌖',
+    },
+    {
+      id: 'mrg_minefield',
+      name: '지뢰밭',
+      description: '지정 구역에 12초 동안 지뢰를 깔아, 지나가는 적에게 계속 피해를 주고 40% 느리게 한다.',
+      cooldown: 65,
+      etherCost: 40,
+      unlockLevel: 3,
+      targeting: { type: 'point', previewRadius: 140 },
+      effects: [{ kind: 'zone', radius: 140, duration: 12, tickInterval: 0.5, damagePerTick: 16, slow: 0.4 }],
+      fx: { shake: 0.15, particles: 'smoke', color: '#9be8a3' },
+      glyph: '⁂',
+    },
+    {
+      id: 'mrg_overclock',
+      name: '진지 과부하',
+      description: '모든 아군의 장갑 +3, 방어 시설·포탑의 공격 속도 40% 증가. 12초 지속.',
+      cooldown: 90,
+      etherCost: 45,
+      unlockLevel: 4,
+      targeting: { type: 'global' },
+      effects: [{
+        kind: 'buff', duration: 12,
+        modifiers: [
+          { stat: 'armor', op: 'add', value: 3 },
+          { stat: 'attackCooldown', op: 'mul', value: -0.4, filter: { tagsAny: ['structure'] } },
+        ],
+      }],
+      fx: { shake: 0.25, flash: true, particles: 'sparks', color: '#b6ffbf' },
+      glyph: '⚙',
+    },
+  ],
+  deputy: {
+    passive: {
+      id: 'mrg_deputyBulwark',
+      name: '야전 보강',
+      description: '방어 시설·포탑의 최대 체력이 20% 늘어난다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.2, filter: { tagsAny: ['structure'] } }],
+    },
+    skill: {
+      id: 'mrg_deputyTurret',
+      name: '자동 포탑 투하',
+      description: '지정한 곳에 자동 포탑 1기를 떨어뜨린다 (40초 뒤 해체).',
+      cooldown: 55,
+      etherCost: 25,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 60 },
+      effects: [{ kind: 'spawnUnits', unitId: 'mrg_autoTurret', count: 1, scatter: 20, delay: 0.8 }],
+      fx: { shake: 0.2, particles: 'debris', color: '#7ee08a' },
+      glyph: '⌖',
+    },
+  },
+  battleUpgrades: [
+    {
+      id: 'bu_rapidAssembly',
+      name: '신속 조립',
+      description: '모든 아군의 최대 체력이 랭크마다 6%, 장갑이 1 늘어난다. (모르간 전용)',
+      maxRank: 2,
+      costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
+      researchTime: 12,
+      modifiersPerRank: [{ stat: 'maxHp', op: 'mul', value: 0.06, filter: { side: 'player' } }, { stat: 'armor', op: 'add', value: 1, filter: { side: 'player' } }],
+      glyph: '⚒',
+    },
+  ],
+  levels: [
+    { level: 1, perks: [
+      { type: 'unlockUnit', unitId: 'mrg_sentry' }, { type: 'unlockUnit', unitId: 'mrg_engineer' }, { type: 'unlockSkill', skillId: 'mrg_dropTurrets' },
+    ] },
+    { level: 2, perks: [
+      { type: 'unlockUnit', unitId: 'mrg_flameTank' },
+      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 40 }, label: '시작 합금 +40' },
+    ] },
+    { level: 3, perks: [
+      { type: 'unlockUnit', unitId: 'mrg_bastion' }, { type: 'unlockSkill', skillId: 'mrg_minefield' },
+    ] },
+    { level: 4, perks: [
+      { type: 'unlockSkill', skillId: 'mrg_overclock' },
+      { type: 'skillTweak', skillId: 'mrg_dropTurrets', effectScale: 1.5, label: '자동 포탑 투하 3기로' },
+    ] },
+    { level: 5, perks: [
+      { type: 'modifier', modifier: { stat: 'startEther', op: 'add', value: 25 }, label: '시작 에테르 +25' },
+      { type: 'modifier', modifier: { stat: 'healPerSecond', op: 'mul', value: 0.25, filter: { unitIds: ['mrg_engineer'] } }, label: '전투 공병 수리량 +25%' },
+    ] },
+    { level: 6, perks: [
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.1, filter: { tagsAny: ['mech'] } }, label: '보행 기계 최대 체력 +10%' },
+      { type: 'skillTweak', skillId: 'mrg_minefield', effectScale: 1.25, label: '지뢰밭 피해 +25%' },
+    ] },
+    { level: 7, perks: [
+      { type: 'modifier', modifier: { stat: 'attackRange', op: 'mul', value: 0.15, filter: { tagsAny: ['structure'] } }, label: '방어 시설·포탑 사거리 +15%' },
+      { type: 'modifier', modifier: { stat: 'unitCost', op: 'mul', value: -0.1, filter: { unitIds: ['mrg_flameTank'] } }, label: '화염 전차 비용 -10%' },
+    ] },
+    { level: 8, perks: [
+      { type: 'skillTweak', skillId: 'mrg_dropTurrets', cooldownMul: 0.8, label: '자동 포탑 투하 재사용 -20%' },
+      { type: 'modifier', modifier: { stat: 'damageTaken', op: 'mul', value: -0.05 }, label: '모든 아군 받는 피해 -5%' },
+    ] },
+    { level: 9, perks: [
+      { type: 'modifier', modifier: { stat: 'skillCooldown', op: 'mul', value: -0.1 }, label: '모든 스킬 재사용 -10%' },
+      { type: 'modifier', modifier: { stat: 'armor', op: 'add', value: 1 }, label: '모든 아군 장갑 +1' },
+    ] },
+    { level: 10, perks: [
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.2, filter: { tagsAny: ['structure'] } }, label: '[극의] 방어 시설·포탑 공격력 +20%' },
+      { type: 'skillTweak', skillId: 'mrg_overclock', cooldownMul: 0.75, label: '[극의] 진지 과부하 재사용 -25%' },
+    ] },
+  ],
+};
+
+export default commander;

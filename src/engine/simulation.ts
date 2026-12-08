@@ -128,7 +128,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     timeline: [],
     battleUpgrades: {},
     ally: ally ? createAlly(ally, allyLevel, mission) : null,
-    modifiers: { player: playerMods, allyAI: allyMods, enemyAI: [...enemyDifficultyMods(setup.difficulty ?? 'normal'), ...(setup.extraModifiers?.enemyAI ?? [])], defense: [] },
+    modifiers: { player: playerMods, allyAI: allyMods, enemyAI: [...enemyDifficultyMods(setup.difficulty ?? 'normal'), ...(setup.extraModifiers?.enemyAI ?? [])], defense: playerMods },
     rngState: setup.seed ?? 20261208,
     shake: 0,
     flash: 0,
@@ -674,7 +674,7 @@ function separate(s: BattleState): void {
     if (a.hp <= 0) continue;
     for (let j = i + 1; j < us.length; j++) {
       const b = us[j];
-      if (b.hp <= 0) continue;
+      if (b.hp <= 0 || isAir(a) !== isAir(b)) continue;
       const dx = b.pos.x - a.pos.x;
       const dy = b.pos.y - a.pos.y;
       const min = (a.radius + b.radius) * 0.85;
@@ -731,7 +731,7 @@ function centroid(poly: Vec2[]): Vec2 {
 function resolveTerrain(s: BattleState, ctx: BattleCtx): void {
   const { width, height, terrain } = ctx.mission.map;
   for (const u of s.units) {
-    if (u.hp <= 0 || u.order.type === 'followPath') continue;
+    if (u.hp <= 0 || u.order.type === 'followPath' || isAir(u)) continue;
     for (const poly of terrain.blockers) {
       const near = closestOnPolygonEdge(u.pos, poly);
       const inside = pointInPolygon(u.pos, poly);
@@ -778,6 +778,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   // 주기적 스탯 재계산: 버프 만료·강하 직후 보너스 종료 반영
   if (Math.floor(s.time / STAT_REFRESH) !== Math.floor(prevTime / STAT_REFRESH)) {
     scrubInvalid(s);
+    expireSummons(s);
     for (const u of s.units) {
       const before = u.buffs.length;
       u.buffs = u.buffs.filter((b) => b.until > s.time);
@@ -839,6 +840,25 @@ export function step(s: BattleState, ctx: BattleCtx): void {
  * 안전망 (1.0.0): 숫자가 깨진(NaN·무한대) 유닛·투사체를 치우고 자원을 바로잡는다.
  * 원래 일어나면 안 되는 일이지만, 하나가 깨지면 주변 계산이 전부 NaN 으로 번져 전투가 굳는다.
  */
+const airCache = new Map<string, boolean>();
+/** 공중 유닛인가 (병종별로 한 번만 계산) */
+export function isAir(u: UnitState): boolean {
+  let v = airCache.get(u.defId);
+  if (v === undefined) { v = !!unitById.get(u.defId)?.tags.includes('air'); airCache.set(u.defId, v); }
+  return v;
+}
+
+/** 수명이 다한 소환물 제거 (보상 없음) */
+function expireSummons(s: BattleState): void {
+  for (const u of s.units) {
+    const life = unitById.get(u.defId)?.lifetime;
+    if (life !== undefined && s.time - u.spawnedAt >= life && u.hp > 0) {
+      u.hp = 0;
+      emit(s, 'ring', u.pos, '#9ad8ff', { life: 0.5, size: 30 });
+    }
+  }
+}
+
 export function scrubInvalid(s: BattleState): void {
   const ok = (v: unknown) => typeof v === 'number' && Number.isFinite(v);
   const goodPos = (o: { pos?: Vec2 } | null | undefined) => !!o && !!o.pos && ok(o.pos.x) && ok(o.pos.y);

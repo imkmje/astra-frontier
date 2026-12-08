@@ -12,6 +12,7 @@ import type {
 import { commonBattleUpgrades, researchNodes, progression } from './upgrades';
 import { changelog } from './changelog';
 import { defenses } from './defenses';
+import { summons } from './summons';
 import { APP_VERSION, parseSemver, releaseKind } from '../engine/version';
 
 type Module<T> = { default: T };
@@ -40,7 +41,7 @@ export { researchNodes, progression, changelog, defenses };
 
 const index = <T extends { id: Id }>(list: T[]) => new Map(list.map((x) => [x.id, x] as const));
 
-export const unitById = index([...commanders.flatMap((c) => c.units), ...enemyUnits, ...defenses]);
+export const unitById = index([...commanders.flatMap((c) => c.units), ...enemyUnits, ...defenses, ...summons]);
 export const skillById = index([
   ...commanders.flatMap((c) => [...c.skills, c.deputy.skill]),
   ...deputyOnly.map((d) => d.skill),
@@ -82,6 +83,8 @@ export function validateRegistry(): ValidationIssue[] {
   }
   enemyUnits.forEach((u) => claim(u.id, 'enemies'));
   defenses.forEach((u) => claim(u.id, 'defenses'));
+  summons.forEach((u) => claim(u.id, 'summons'));
+  for (const d of deputyOnly) { claim(d.id, `deputy:${d.id}`); claim(d.skill.id, `deputy:${d.id}.skill`); claim(d.passive.id, `deputy:${d.id}.passive`); }
   battleUpgrades.forEach((u) => claim(u.id, `upgrade:${u.id}`));
   missions.forEach((m) => claim(m.id, `mission:${m.id}`));
 

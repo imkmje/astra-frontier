@@ -113,7 +113,9 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       for (let i = 0; i < n; i++) {
         const a = (i / n) * Math.PI * 2 + randRange(s, -0.3, 0.3);
         const r = randRange(s, 0.3, 1) * e.scatter;
-        spawnUnit(s, e.unitId, fx.side, controllerOfSide(fx.side),
+        // 움직이지 않는 소환물(포탑)은 방어 시설로: 선택·이동 대상이 아님
+        const fixed = fx.side === 'player' && unitById.get(e.unitId)?.stats.moveSpeed === 0;
+        spawnUnit(s, e.unitId, fx.side, fixed ? 'defense' : controllerOfSide(fx.side),
           { x: fx.pos.x + Math.cos(a) * r, y: fx.pos.y + Math.sin(a) * r });
       }
       emit(s, 'ring', fx.pos, color, { life: 0.5, size: e.scatter * 1.6 });

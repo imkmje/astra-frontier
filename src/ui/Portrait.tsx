@@ -2,7 +2,7 @@
  * 사령관 초상 (0.14.0): 외부 그림 없이 SVG 로 그린 헬멧 쓴 상반신 실루엣.
  * 사령관마다 투구 모양이 다르다 (id 로 고르고, 모르는 id 는 글자값으로 골라 늘 같은 모양).
  */
-const VARIANT: Record<string, number> = { valkyrie07: 0, ironclad: 1, logan: 2 };
+const VARIANT: Record<string, number> = { valkyrie07: 0, ironclad: 1, logan: 2, seraph: 3, morgan: 1 };
 
 function variantOf(id: string): number {
   if (id in VARIANT) return VARIANT[id];

@@ -1,0 +1,206 @@
+import type { CommanderDef } from '../../engine/types';
+
+/**
+ * 세라프 — 공중 강습형 (1.1.0).
+ * 정체성: 모든 병종이 날아다닌다 → 지형을 넘어 곧장 목표로. 대신 하나하나가 가볍고 비싸다.
+ * 고유 장치는 없다 (대신 스킬 셋이 모두 기동·화력 지원).
+ */
+const commander: CommanderDef = {
+  id: 'seraph',
+  name: '세라프',
+  title: '공중 강습 사령관',
+  description: '드론과 건십으로 이루어진 비행 편대를 지휘한다. 절벽과 잔해를 넘어 곧장 목표를 친다. 체력이 낮아 오래 맞서 버티는 싸움에는 약하다.',
+  themeColor: '#ffd166',
+  order: 4,
+  startingSquad: [{ unitId: 'srp_wasp', count: 6 }],
+  passive: {
+    id: 'srp_airSupremacy',
+    name: '제공권',
+    description: '공중 아군의 이동 속도가 10%, 공격 속도가 10% 빨라진다.',
+    modifiers: [
+      { stat: 'moveSpeed', op: 'mul', value: 0.1, filter: { tagsAny: ['air'] } },
+      { stat: 'attackCooldown', op: 'mul', value: -0.1, filter: { tagsAny: ['air'] } },
+    ],
+  },
+  units: [
+    {
+      id: 'srp_wasp',
+      name: '말벌 드론',
+      description: '싸고 빠른 소형 비행 드론. 무리 지어 적을 둘러싸고 쏜다. 지형을 넘어 날아간다.',
+      side: 'player',
+      tags: ['drone', 'air', 'light'],
+      cost: { alloy: 55, ether: 0 },
+      buildTime: 5,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 110, armor: 0, moveSpeed: 95, attackDamage: 7, attackCooldown: 0.5, attackRange: 150, sightRange: 260 },
+      projectile: { style: 'bullet', speed: 700, color: '#ffe39a', trailLength: 6 },
+      visual: { hull: 'triangle', size: 9, locomotion: 'hover' },
+      role: 'front',
+    },
+    {
+      id: 'srp_gunship',
+      name: '강습 건십',
+      description: '로켓을 쏘는 중형 비행기. 드론 뒤에서 단단한 적을 녹인다.',
+      side: 'player',
+      tags: ['air', 'vehicle'],
+      cost: { alloy: 140, ether: 10 },
+      buildTime: 9,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 380, armor: 2, moveSpeed: 70, attackDamage: 24, attackCooldown: 1.2, attackRange: 230, targets: ['ground', 'structure'], sightRange: 300 },
+      projectile: { style: 'missile', speed: 420, color: '#ffb347', trailLength: 16, splashRadius: 30 },
+      visual: { hull: 'chevron', size: 15, turret: { length: 10, width: 4, barrels: 2 }, locomotion: 'hover' },
+      role: 'back',
+    },
+    {
+      id: 'srp_skylance',
+      name: '창공 포격기',
+      description: '높이 떠서 멀리 있는 적에게 관통 포탄을 떨어뜨리는 포격기. 시설 파괴에 강하다.',
+      side: 'player',
+      tags: ['air', 'vehicle', 'siege'],
+      cost: { alloy: 170, ether: 30 },
+      buildTime: 11,
+      unlockLevel: 2,
+      deployMode: 'factory',
+      stats: { maxHp: 300, armor: 1, moveSpeed: 60, attackDamage: 55, attackCooldown: 2.6, attackRange: 320, targets: ['ground', 'structure'], sightRange: 360 },
+      projectile: { style: 'shell', speed: 400, color: '#ffd166', trailLength: 12, splashRadius: 45, arc: true },
+      visual: { hull: 'diamond', size: 15, turret: { length: 18, width: 3 }, locomotion: 'hover' },
+      role: 'back',
+    },
+    {
+      id: 'srp_carrier',
+      name: '공중 모함 「하늘정원」',
+      description: '드론을 품은 거대 비행 모함. 기관포를 쉬지 않고 쏘며, 두꺼운 방어막으로 편대의 중심을 잡는다. 전장에 하나만.',
+      side: 'player',
+      tags: ['air', 'heavy', 'armored'],
+      cost: { alloy: 360, ether: 110 },
+      buildTime: 28,
+      unlockLevel: 4,
+      deployMode: 'factory',
+      maxActive: 1,
+      stats: { maxHp: 2000, armor: 4, maxShield: 300, shieldRegen: 8, moveSpeed: 32, attackDamage: 12, attackCooldown: 0.4, attackRange: 260, targets: ['ground', 'structure'], sightRange: 320 },
+      projectile: { style: 'tracer', speed: 850, color: '#ffe39a', trailLength: 12 },
+      visual: { hull: 'capsule', size: 30, turret: { length: 14, width: 6, barrels: 3 }, locomotion: 'hover' },
+      role: 'back',
+    },
+  ],
+  skills: [
+    {
+      id: 'srp_strafingRun',
+      name: '기총 소사',
+      description: '지정한 선을 따라 전투기가 지나가며 1.5초 동안 기총을 퍼붓는다.',
+      cooldown: 40,
+      etherCost: 25,
+      unlockLevel: 1,
+      targeting: { type: 'line', length: 480, width: 70 },
+      effects: [{ kind: 'beam', width: 70, length: 480, damagePerSecond: 70, duration: 1.5, sweep: false }],
+      fx: { shake: 0.3, particles: 'sparks', color: '#ffd166' },
+      glyph: '≫',
+    },
+    {
+      id: 'srp_droneSwarm',
+      name: '드론 편대 사출',
+      description: '지정한 곳에 말벌 드론 5기를 바로 내려보낸다.',
+      cooldown: 75,
+      etherCost: 50,
+      unlockLevel: 3,
+      targeting: { type: 'point', previewRadius: 80 },
+      effects: [{ kind: 'spawnUnits', unitId: 'srp_wasp', count: 5, scatter: 70, delay: 0.6 }],
+      fx: { shake: 0.2, particles: 'energy', color: '#ffd166' },
+      glyph: '⋔',
+    },
+    {
+      id: 'srp_airSuperiority',
+      name: '제공 장악',
+      description: '모든 공중 아군의 공격력 25%, 이동 속도 20% 증가. 12초 지속.',
+      cooldown: 95,
+      etherCost: 45,
+      unlockLevel: 4,
+      targeting: { type: 'global' },
+      effects: [{
+        kind: 'buff', duration: 12,
+        modifiers: [
+          { stat: 'attackDamage', op: 'mul', value: 0.25, filter: { tagsAny: ['air'] } },
+          { stat: 'moveSpeed', op: 'mul', value: 0.2, filter: { tagsAny: ['air'] } },
+        ],
+      }],
+      fx: { shake: 0.25, flash: true, particles: 'sparks', color: '#ffe39a' },
+      glyph: '✈',
+    },
+  ],
+  deputy: {
+    passive: {
+      id: 'srp_deputyRecon',
+      name: '항공 정찰',
+      description: '모든 아군의 이동 속도가 6% 빨라진다.',
+      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }],
+    },
+    skill: {
+      id: 'srp_deputyStrafe',
+      name: '기총 소사',
+      description: '지정한 선을 따라 1초 동안 기총을 퍼붓는다.',
+      cooldown: 50,
+      etherCost: 25,
+      unlockLevel: 1,
+      targeting: { type: 'line', length: 400, width: 60 },
+      effects: [{ kind: 'beam', width: 60, length: 400, damagePerSecond: 60, duration: 1, sweep: false }],
+      fx: { shake: 0.2, particles: 'sparks', color: '#ffd166' },
+      glyph: '≫',
+    },
+  },
+  battleUpgrades: [
+    {
+      id: 'bu_composite_rotors',
+      name: '복합 회전익',
+      description: '공중 아군의 최대 체력이 랭크마다 12% 늘어난다. (세라프 전용)',
+      maxRank: 2,
+      costPerRank: [{ alloy: 140, ether: 10 }, { alloy: 240, ether: 25 }],
+      researchTime: 12,
+      modifiersPerRank: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: { side: 'player', tagsAny: ['air'] } }],
+      glyph: '✦',
+    },
+  ],
+  levels: [
+    { level: 1, perks: [
+      { type: 'unlockUnit', unitId: 'srp_wasp' }, { type: 'unlockUnit', unitId: 'srp_gunship' }, { type: 'unlockSkill', skillId: 'srp_strafingRun' },
+    ] },
+    { level: 2, perks: [
+      { type: 'unlockUnit', unitId: 'srp_skylance' },
+      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 30 }, label: '시작 합금 +30' },
+    ] },
+    { level: 3, perks: [
+      { type: 'unlockSkill', skillId: 'srp_droneSwarm' },
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.1, filter: { unitIds: ['srp_wasp'] } }, label: '말벌 드론 최대 체력 +10%' },
+    ] },
+    { level: 4, perks: [
+      { type: 'unlockUnit', unitId: 'srp_carrier' }, { type: 'unlockSkill', skillId: 'srp_airSuperiority' },
+    ] },
+    { level: 5, perks: [
+      { type: 'modifier', modifier: { stat: 'startEther', op: 'add', value: 25 }, label: '시작 에테르 +25' },
+      { type: 'skillTweak', skillId: 'srp_strafingRun', effectScale: 1.2, label: '기총 소사 위력 +20%' },
+    ] },
+    { level: 6, perks: [
+      { type: 'modifier', modifier: { stat: 'unitCost', op: 'mul', value: -0.1, filter: { unitIds: ['srp_gunship'] } }, label: '강습 건십 비용 -10%' },
+      { type: 'skillTweak', skillId: 'srp_droneSwarm', cooldownMul: 0.85, label: '드론 편대 사출 재사용 -15%' },
+    ] },
+    { level: 7, perks: [
+      { type: 'modifier', modifier: { stat: 'attackRange', op: 'mul', value: 0.1, filter: { unitIds: ['srp_skylance'] } }, label: '창공 포격기 사거리 +10%' },
+      { type: 'modifier', modifier: { stat: 'armor', op: 'add', value: 1, filter: { tagsAny: ['air'] } }, label: '공중 아군 장갑 +1' },
+    ] },
+    { level: 8, perks: [
+      { type: 'skillTweak', skillId: 'srp_droneSwarm', effectScale: 1.4, label: '드론 편대 사출 수 +40%' },
+      { type: 'modifier', modifier: { stat: 'buildTime', op: 'mul', value: -0.1 }, label: '생산 시간 -10%' },
+    ] },
+    { level: 9, perks: [
+      { type: 'modifier', modifier: { stat: 'skillCooldown', op: 'mul', value: -0.1 }, label: '모든 스킬 재사용 -10%' },
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.15, filter: { unitIds: ['srp_carrier'] } }, label: '하늘정원 최대 체력 +15%' },
+    ] },
+    { level: 10, perks: [
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.15, filter: { tagsAny: ['air'] } }, label: '[극의] 공중 아군 공격력 +15%' },
+      { type: 'skillTweak', skillId: 'srp_airSuperiority', cooldownMul: 0.75, label: '[극의] 제공 장악 재사용 -25%' },
+    ] },
+  ],
+};
+
+export default commander;

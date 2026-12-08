@@ -25,7 +25,8 @@ export const defenseAt = (slot: number | null): Id | null =>
   slot !== null && slot <= DEFENSE_SLOT_BASE ? defenses[DEFENSE_SLOT_BASE - slot]?.id ?? null : null;
 
 export function defenseCount(s: BattleState): number {
-  return s.units.filter((u) => u.controller === 'defense' && u.hp > 0).length + s.builds.length;
+  // 스킬로 잠깐 불러낸 포탑(수명 있음)은 세지 않는다
+  return s.units.filter((u) => u.controller === 'defense' && u.hp > 0 && unitById.get(u.defId)?.lifetime === undefined).length + s.builds.length;
 }
 
 export type PlaceResult = { ok: true } | { ok: false; reason: 'limit' | 'alloy' | 'ether' | 'range' | 'blocked' | 'crowded' };

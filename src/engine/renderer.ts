@@ -596,10 +596,12 @@ function drawUnit(ctx: CanvasRenderingContext2D, u: UnitState, def: UnitDef | un
   }
   if (renderOpts.shadows) {
     // 그림자: 빛은 화면 왼쪽 위에서 → 오른쪽 아래로 (회전된 좌표계라 오프셋을 되돌려 계산)
-    const ox = 3, oy = 4, c0 = Math.cos(-u.facing), s0 = Math.sin(-u.facing);
+    // 공중 유닛은 그림자가 멀리 떨어진다 (떠 있는 높이)
+    const air = !!def?.tags.includes('air');
+    const ox = air ? 10 : 3, oy = air ? 14 : 4, c0 = Math.cos(-u.facing), s0 = Math.sin(-u.facing);
     ctx.save(); ctx.translate(ox * c0 - oy * s0, ox * s0 + oy * c0);
-    hullPath(ctx, v.hull, r * 1.02);
-    ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fill();
+    hullPath(ctx, v.hull, r * (air ? 0.9 : 1.02));
+    ctx.fillStyle = air ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.35)'; ctx.fill();
     ctx.restore();
   }
   drawLocomotion(ctx, u, v, cs.light);
