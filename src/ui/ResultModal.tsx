@@ -63,7 +63,8 @@ export function ResultScreen({ summary, levelUps, onRetry, onDone }: {
   const color = summary.outcome === 'victory' ? 'var(--accent)' : summary.outcome === 'defeat' ? 'var(--threat)' : 'var(--ink)';
   return (
     <Shell>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 14 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <Scene outcome={summary.outcome} color={color} />
         <h2 style={{ ...S.h2, fontSize: 32, color }}>{TITLE[summary.outcome]}</h2>
         <span style={{ color: 'var(--ink-dim)' }}>난이도 {diff.label}{diff.rewardMul !== 1 ? ` · 보상 ${pct(diff.rewardMul)}` : ''}</span>
       </div>
@@ -93,6 +94,31 @@ export function ResultScreen({ summary, levelUps, onRetry, onDone }: {
         <button className="cbtn cut" style={{ ...S.btn, boxShadow: 'inset 0 0 0 2px var(--accent)' }} onClick={onDone}>정비로 돌아가기</button>
       </div>
     </Shell>
+  );
+}
+
+/** 결과 상징: 승리 = 퍼지는 고리 위로 솟는 쐐기 셋 / 패배 = 금 간 기지 / 종료 = 접힌 깃발 */
+function Scene({ outcome, color }: { outcome: BattleSummary['outcome']; color: string }) {
+  return (
+    <svg width={72} height={72} viewBox="-36 -36 72 72" aria-hidden style={{ flex: 'none' }}>
+      {outcome === 'victory' && <>
+        <circle className="scene-ring" r={6} fill="none" stroke={color} strokeWidth={2} />
+        <path d="M-26 6 L26 6 L22 14 L-22 14 Z" fill={color} opacity={0.35} />
+        {[-14, 0, 14].map((x, i) => (
+          <path key={x} className="scene-rise" style={{ animationDelay: `${0.15 * i}s` }}
+            d={`M${x - 7} ${2 - (i === 1 ? 10 : 0)} L${x} ${-10 - (i === 1 ? 10 : 0)} L${x + 7} ${2 - (i === 1 ? 10 : 0)} L${x} ${-3 - (i === 1 ? 10 : 0)} Z`} fill={color} />
+        ))}
+      </>}
+      {outcome === 'defeat' && <>
+        <path d="M0 -26 L22 -13 L22 13 L0 26 L-22 13 L-22 -13 Z" fill="#2a1a1c" stroke={color} strokeWidth={2} />
+        <path className="scene-crack" d="M-4 -26 L2 -10 L-6 0 L4 10 L-2 26" fill="none" stroke={color} strokeWidth={2.5} />
+        <path className="scene-crack" d="M2 -10 L16 -6 M-6 0 L-18 6" fill="none" stroke={color} strokeWidth={1.8} style={{ animationDelay: '0.5s' }} />
+      </>}
+      {outcome === 'retreat' && <>
+        <path d="M-12 26 L-12 -24" stroke={color} strokeWidth={2.5} />
+        <path className="scene-rise" d="M-12 -24 L16 -16 L-12 -6 Z" fill={color} opacity={0.6} />
+      </>}
+    </svg>
   );
 }
 

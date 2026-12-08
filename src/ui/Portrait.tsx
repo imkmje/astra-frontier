@@ -1,0 +1,57 @@
+/**
+ * 사령관 초상 (0.14.0): 외부 그림 없이 SVG 로 그린 헬멧 쓴 상반신 실루엣.
+ * 사령관마다 투구 모양이 다르다 (id 로 고르고, 모르는 id 는 글자값으로 골라 늘 같은 모양).
+ */
+const VARIANT: Record<string, number> = { valkyrie07: 0, ironclad: 1, logan: 2 };
+
+function variantOf(id: string): number {
+  if (id in VARIANT) return VARIANT[id];
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return h % 4;
+}
+
+export function Portrait({ id, color, size = 64, dim = false }: { id: string; color: string; size?: number; dim?: boolean }) {
+  const v = variantOf(id);
+  const gid = `pg-${id}`;
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden style={{ flex: 'none', opacity: dim ? 0.45 : 1 }}>
+      <defs>
+        <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor={color} stopOpacity="0.35" />
+          <stop offset="1" stopColor={color} stopOpacity="0.05" />
+        </linearGradient>
+      </defs>
+      <rect x="1" y="1" width="62" height="62" rx="8" fill={`url(#${gid})`} stroke={color} strokeOpacity="0.6" />
+      {/* 어깨·갑옷 */}
+      <path d="M8 64 C10 50 20 45 32 45 C44 45 54 50 56 64 Z" fill="#1b2633" stroke={color} strokeWidth="1.5" />
+      {v === 1 && <path d="M12 56 h14 v8 M52 56 h-14 v8" stroke={color} strokeWidth="2" fill="none" />}
+      {v === 2 && <path d="M24 50 L32 60 L40 50" stroke={color} strokeWidth="2" fill="none" />}
+      {/* 목 */}
+      <rect x="27" y="38" width="10" height="9" fill="#141c26" />
+      {/* 투구 */}
+      {v === 0 && <>
+        <path d="M18 30 C18 16 24 10 32 10 C40 10 46 16 46 30 C46 37 40 42 32 42 C24 42 18 37 18 30 Z" fill="#223142" stroke={color} strokeWidth="1.5" />
+        <path d="M20 27 L44 27 L42 32 L22 32 Z" fill={color} opacity="0.9" />
+        <path d="M18 22 L8 14 L16 26 Z M46 22 L56 14 L48 26 Z" fill={color} opacity="0.7" />
+      </>}
+      {v === 1 && <>
+        <path d="M17 18 H47 V36 L42 42 H22 L17 36 Z" fill="#2a3340" stroke={color} strokeWidth="1.5" />
+        <circle cx="26" cy="28" r="4.5" fill="#0d141c" stroke={color} strokeWidth="1.5" />
+        <circle cx="38" cy="28" r="4.5" fill="#0d141c" stroke={color} strokeWidth="1.5" />
+        <circle cx="26" cy="28" r="1.6" fill={color} /><circle cx="38" cy="28" r="1.6" fill={color} />
+        <path d="M24 37 H40" stroke={color} strokeWidth="1.5" />
+      </>}
+      {v === 2 && <>
+        <path d="M19 32 C19 17 25 12 32 12 C39 12 45 17 45 32 L41 41 H23 Z" fill="#26303e" stroke={color} strokeWidth="1.5" />
+        <path d="M32 4 L35 12 H29 Z" fill={color} />
+        <path d="M29 12 H35 V22 H29 Z" fill={color} opacity="0.6" />
+        <path d="M22 26 H42 V30 H22 Z" fill={color} opacity="0.85" />
+      </>}
+      {v === 3 && <>
+        <circle cx="32" cy="26" r="14" fill="#222d3a" stroke={color} strokeWidth="1.5" />
+        <path d="M21 24 Q32 20 43 24 L41 30 Q32 27 23 30 Z" fill={color} opacity="0.85" />
+      </>}
+    </svg>
+  );
+}

@@ -22,6 +22,7 @@ const DAILY_KEY = 'astra-frontier.dailyDone';
 const readDailyDone = () => { try { return localStorage.getItem(DAILY_KEY) ?? ''; } catch { return ''; } };
 import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
 import { SoundPanel } from './SoundPanel';
+import { Portrait } from './Portrait';
 import { GFX_LABEL, loadGfx, saveGfx, type GfxQuality } from '../store/gfx';
 import { ChangelogModal } from './ChangelogModal';
 import { BattleScreen, type FinishResult } from './BattleScreen';
@@ -271,11 +272,16 @@ export default function App() {
             const on = save.loadout.mainCommanderId === c.id;
             return (
               <button key={c.id} style={card(on, c.themeColor)} onClick={() => pick('main', c.id)}>
-                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <strong style={{ fontSize: 19, color: c.themeColor }}>{c.name}</strong>
-                  <span>Lv.{lv}</span>
+                <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                  <Portrait id={c.id} color={c.themeColor} size={56} />
+                  <div style={{ display: 'grid', flex: 1, minWidth: 0 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <strong style={{ fontSize: 19, color: c.themeColor }}>{c.name}</strong>
+                      <span>Lv.{lv}</span>
+                    </div>
+                    <div style={S.dim}>{c.title}</div>
+                  </div>
                 </div>
-                <div style={S.dim}>{c.title}</div>
                 <div style={S.small}>패시브 · {c.passive.name}</div>
                 <div style={S.small}>병종 · {c.units.map((u) => u.name).join(', ')}</div>
                 <div style={S.small}>스킬 · {c.skills.map((s) => s.name).join(' / ')}</div>
@@ -292,7 +298,10 @@ export default function App() {
             return (
               <button key={d.id} style={{ ...card(on, d.themeColor), opacity: blocked ? 0.4 : 1 }}
                 disabled={blocked} onClick={() => pick('deputy', d.id)}>
-                <strong style={{ fontSize: 19, color: d.themeColor }}>{d.name}</strong>
+                <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                  <Portrait id={d.id} color={d.themeColor} size={40} />
+                  <strong style={{ fontSize: 19, color: d.themeColor }}>{d.name}</strong>
+                </span>
                 <div style={S.small}>패시브 · {d.passive.name} — {d.passive.description}</div>
                 <div style={S.small}>보조 스킬 · {d.skill.name} — {d.skill.description}</div>
                 {blocked && <div style={S.small}>주력으로 편성됨</div>}
@@ -341,19 +350,17 @@ export default function App() {
         </section>
 
         <section style={S.col}>
-          <h3 style={S.h3}>데이터 검증 <small style={{ color: errors.length ? '#ff6b6b' : '#7ddc8c' }}>
-            {errors.length ? `오류 ${errors.length}` : '이상 없음'}{issues.length - errors.length ? ` · 경고 ${issues.length - errors.length}` : ''}
-          </small></h3>
-          <div style={S.issues}>
-            {issues.length === 0 && <div style={S.dim}>
-              사령관 {commanders.length} · 부관 후보 {deputyOptions.length} · 미션 {missions.length} · 연구 {researchNodes.length} 정상 로드
-            </div>}
-            {issues.map((i, k) => (
-              <div key={k} style={{ color: i.level === 'error' ? '#ff6b6b' : '#f0c03c', fontSize: 14 }}>
-                [{i.where}] {i.message}
-              </div>
-            ))}
-          </div>
+          <h3 style={S.h3}>설정</h3>
+          {issues.length > 0 && (
+            <div style={S.issues} role="alert">
+              <b style={{ color: errors.length ? '#ff6b6b' : '#f0c03c' }}>데이터 점검: 오류 {errors.length} · 경고 {issues.length - errors.length}</b>
+              {issues.map((i, k) => (
+                <div key={k} style={{ color: i.level === 'error' ? '#ff6b6b' : '#f0c03c', fontSize: 14 }}>
+                  [{i.where}] {i.message}
+                </div>
+              ))}
+            </div>
+          )}
 
           <button style={{ ...S.btn, flexShrink: 0 }} onClick={() => { setTutorialDone(!tutorialDone()); setNotice(tutorialDone() ? '첫 미션 안내를 껐습니다.' : '다음에 작전 1을 시작하면 첫 미션 안내가 나옵니다.'); }}>
             첫 미션 안내 {tutorialDone() ? '다시 켜기' : '끄기'}
@@ -363,7 +370,7 @@ export default function App() {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }} role="radiogroup" aria-label="그래픽 품질">
               {(['high', 'normal', 'saver'] as GfxQuality[]).map((q) => (
                 <button key={q} role="radio" aria-checked={gfx === q}
-                  style={{ ...S.btn, minHeight: 48, padding: '0 6px', borderColor: gfx === q ? '#4fd1e8' : '#33475e', background: gfx === q ? '#16344a' : undefined }}
+                  style={{ ...S.btn, minHeight: 48, padding: '0 6px', borderColor: gfx === q ? '#4fd1e8' : '#33475e', background: gfx === q ? '#16344a' : S.btn.background }}
                   onClick={() => { setGfx(q); saveGfx(q); }}>{GFX_LABEL[q]}</button>
               ))}
             </div>

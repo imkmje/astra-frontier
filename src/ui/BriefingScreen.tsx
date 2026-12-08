@@ -8,6 +8,8 @@ import { commanders, deputyOptions, progression } from '../data/registry';
 import { DIFFICULTIES, difficultyOf } from '../engine/difficulty';
 import type { Difficulty, MissionDef, SaveData } from '../engine/types';
 import { levelFromExp } from '../store/saveManager';
+import { MapPreview } from './MapPreview';
+import { Portrait } from './Portrait';
 import { fmtTime } from './TopBar';
 
 const DIFF_KEY = 'astra-frontier.difficulty';
@@ -67,6 +69,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
           )}
           <h3 style={S.h3}>작전 개요</h3>
           <p style={S.p}>{m.briefing}</p>
+          <MapPreview mission={m} accent={accent} />
 
           {!endless && m.objectives.length > 0 && (
             <>
@@ -120,9 +123,12 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                 const lv = levelFromExp(save.commanders[c.id]?.exp ?? 0, progression);
                 return (
                   <button key={c.id} className="cbtn cut" aria-pressed={on} onClick={() => onPick('main', c.id)}
-                    style={{ ...S.chip, boxShadow: on ? `inset 0 0 0 2px ${c.themeColor}` : undefined }}>
-                    <b style={{ color: c.themeColor }}>{c.name}</b>
-                    <span style={S.dim}>Lv.{lv} · {c.title}</span>
+                    style={{ ...S.chip, boxShadow: on ? `inset 0 0 0 2px ${c.themeColor}` : undefined, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <Portrait id={c.id} color={c.themeColor} size={36} />
+                    <span style={{ display: 'grid', textAlign: 'left' }}>
+                      <b style={{ color: c.themeColor }}>{c.name}</b>
+                      <span style={S.dim}>Lv.{lv} · {c.title}</span>
+                    </span>
                   </button>
                 );
               })}
