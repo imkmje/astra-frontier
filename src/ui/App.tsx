@@ -5,8 +5,12 @@
  */
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CHAPTERS, chapterOf } from '../data/chapters';
+import { applyBattleRecords } from '../store/records';
+import { RecordsScreen } from './RecordsScreen';
+import { unitColorById } from '../data/cosmetics';
+import { doctrineOf } from '../engine/doctrine';
 import {
-  commanders, deputyOptions, missions, researchNodes, progression, validateRegistry,
+  commanderById, commanders, deputyOptions, missions, researchNodes, progression, validateRegistry,
 } from '../data/registry';
 import { APP_VERSION, compareSemver } from '../engine/version';
 import {
@@ -35,6 +39,13 @@ import { UpdateBanner, useLatestVersion } from './UpdateBanner';
 import type { BattleSummary } from './ResultModal';
 
 const commanderIds = commanders.map((c) => c.id);
+/** 고른 부대 색 (도전 과제를 이뤘을 때만) */
+const activeUnitColor = (save: SaveData) => {
+  const c = unitColorById(save.settings.unitColor);
+  return c && (!c.achievement || save.achievements?.[c.achievement]) ? c.color : undefined;
+};
+const chapterMissionIds: Record<number, string[]> = {};
+for (const m of missions) { const ch = chapterOf(m); if (ch > 0) (chapterMissionIds[ch] ??= []).push(m.id); }
 const ctx = {
   commanderIds,
   researchNodeIds: researchNodes.map((r) => r.id),
@@ -73,6 +84,7 @@ export default function App() {
   const [gfx, setGfx] = useState<GfxQuality>(loadGfx);
   const [dailyDone, setDailyDone] = useState(readDailyDone);
   const [growth, setGrowth] = useState(false);
+  const [records, setRecords] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>(loadDifficulty);
   // 테스트 옵션: 레벨과 무관하게 모든 병종·스킬 해금. 켜면 보상 없음 (세이브에 저장하지 않음)
   const [unlockAll, setUnlockAll] = useState(false);
@@ -170,9 +182,19 @@ export default function App() {
       });
       reward = { commanderExp: (out.save.commanders[ids[0]]?.exp ?? 0) - before, frontierData: out.gainedFrontierData };
     }
-    if (out.save !== save) commit(out.save);
+    // (1.5) 누적 기록·도전 과제
+    const last = summary.timeline?.[summary.timeline.length - 1];
+    const rec = applyBattleRecords(out.save, {
+      missionId: mission.id, victory: summary.outcome === 'victory', difficulty: battle.difficulty, time: summary.time, kills: summary.kills,
+      baseHpRatio: last?.baseHp ?? 1, allBonus: (summary.bonus?.length ?? 0) > 0 && summary.bonus!.every((b) => b.status === 'done'),
+      daily: !!battle.daily, endless: summary.endless,
+      doctrine: !!commanderById.get(battle.loadout.mainCommanderId) && !!doctrineOf(commanderById.get(battle.loadout.mainCommanderId)!, battle.loadout.doctrineId, battle.unlockAll ? 99 : battle.level),
+      chapterMissions: chapterMissionIds, commanderIds, mainCommanderId: battle.loadout.mainCommanderId, noReward: summary.noReward,
+    });
+    if (rec.save !== save) commit(rec.save);
     return {
       reward,
+      achievements: rec.unlocked.map((a) => a.name),
       levelUps: out.levelUps.map((l) => ({ name: commanders.find((c) => c.id === l.commanderId)?.name ?? l.commanderId, from: l.from, to: l.to })),
     };
   };
@@ -197,7 +219,7 @@ export default function App() {
   };
 
   if (battle) {
-    return <BattleScreen key={battle.run} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
+    return <BattleScreen key={battle.run} unitColor={activeUnitColor(save)} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
       commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily}
       onFinish={(sum) => { clearBattleSnapshot(); return onFinish(sum); }}
       onRetry={() => {
@@ -214,6 +236,10 @@ export default function App() {
       onPick={pick} onDifficulty={(d) => { setDifficulty(d); saveDifficulty(d); }}
       onBack={() => setBriefing(false)} onLaunch={launch}
       daily={dailyActive && daily ? { name: daily.twist.name, description: daily.twist.description, done: dailyDone === today } : null} />;
+  }
+
+  if (records) {
+    return <RecordsScreen save={save} onCommit={(n) => commit(n)} onBack={() => setRecords(false)} />;
   }
 
   if (growth) {
@@ -236,6 +262,9 @@ export default function App() {
         <button style={{ ...S.btn, position: 'relative', borderColor: '#3fa3c0' }} onClick={() => setGrowth(true)}>
           성장 · 연구
           {canResearch && <span style={S.dot} aria-label="연구 가능" />}
+        </button>
+        <button style={{ ...S.btn, borderColor: '#3fa3c0' }} onClick={() => setRecords(true)}>
+          기록{(save.achievements && Object.keys(save.achievements).length) ? ` ★${Object.keys(save.achievements).length}` : ''}
         </button>
         <button style={{ ...S.btn, marginLeft: 'auto', position: 'relative' }} onClick={openLog}>
           v{APP_VERSION} · 업데이트 기록

@@ -563,6 +563,19 @@ export interface SaveSettings {
   sfxVolume: number;
   /** 왼손잡이용 독 위치 반전 */
   dockSide: 'right' | 'left';
+  /** (1.5) 부대 색 (cosmetics.ts 의 id). 생략 = 사령관 색 */
+  unitColor?: string;
+}
+
+/** (1.5) 누적 기록 */
+export interface SaveRecords {
+  battles: number;
+  wins: number;
+  kills: number;
+  /** 전투한 시간 합 (초) */
+  playSeconds: number;
+  /** 사령관별 승리 수 */
+  winsBy: Record<Id, number>;
 }
 
 export interface SaveDataV1 {
@@ -579,6 +592,10 @@ export interface SaveDataV1 {
   loadout: Loadout;
   missions: Record<Id, MissionRecord>;
   settings: SaveSettings;
+  /** (1.5) 누적 기록. 없으면 0 */
+  records?: SaveRecords;
+  /** (1.5) 이룬 도전 과제: id → 이룬 날짜(ISO) */
+  achievements?: Record<Id, string>;
 }
 
 /** 최신 세이브 타입 별칭. 버전이 오르면 이 줄만 바꾼다 */

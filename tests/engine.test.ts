@@ -322,3 +322,51 @@ describe('1.4: 사령관 교리', () => {
     expect(sanitizeSave(JSON.parse(JSON.stringify(save))).commanders.logan.doctrine).toBe('lg_docCounter');
   });
 });
+
+import { applyBattleRecords } from '../src/store/records';
+
+describe('1.5: 기록·도전 과제', () => {
+  const base = () => createDefaultSave({ commanderIds: commanders.map((c) => c.id), mainCommanderId: 'logan', deputyId: 'dp_hana' });
+  const facts = (o: Partial<Parameters<typeof applyBattleRecords>[1]> = {}) => ({
+    missionId: missions[1].id, victory: true, difficulty: 'normal' as const, time: 600, kills: 80, baseHpRatio: 0.7, allBonus: false,
+    daily: false, doctrine: false, endless: false, chapterMissions: { 1: [missions[1].id] }, commanderIds: commanders.map((c) => c.id),
+    mainCommanderId: 'logan', noReward: false, ...o,
+  });
+
+  it('승리하면 기록이 쌓이고 「첫 승리」가 한 번만 달성된다', () => {
+    const a = applyBattleRecords(base(), facts());
+    expect(a.save.records).toMatchObject({ battles: 1, wins: 1, kills: 80, playSeconds: 600, winsBy: { logan: 1 } });
+    expect(a.unlocked.map((x) => x.id)).toContain('ach_firstWin');
+    const b = applyBattleRecords(a.save, facts());
+    expect(b.unlocked.map((x) => x.id)).not.toContain('ach_firstWin');
+    expect(b.save.records!.wins).toBe(2);
+  });
+
+  it('패배는 출격 수만 늘고, 테스트 해금 출격은 아무것도 남기지 않는다', () => {
+    const a = applyBattleRecords(base(), facts({ victory: false }));
+    expect(a.save.records).toMatchObject({ battles: 1, wins: 0 });
+    expect(a.unlocked.length).toBe(0);
+    const t = applyBattleRecords(base(), facts({ noReward: true }));
+    expect(t.save.records).toBeUndefined();
+  });
+
+  it('어려움·무손상·교리 조건을 알아본다', () => {
+    const ids = applyBattleRecords(base(), facts({ difficulty: 'hard', baseHpRatio: 1, doctrine: true })).unlocked.map((x) => x.id);
+    expect(ids).toEqual(expect.arrayContaining(['ach_hard', 'ach_flawless', 'ach_doctrine']));
+  });
+
+  it('기록과 도전 과제, 부대 색은 세이브 정리 뒤에도 남는다', () => {
+    const a = applyBattleRecords(base(), facts()).save;
+    a.settings.unitColor = 'gold';
+    const back = sanitizeSave(JSON.parse(JSON.stringify(a)));
+    expect(back.records).toEqual(a.records);
+    expect(back.achievements).toEqual(a.achievements);
+    expect(back.settings.unitColor).toBe('gold');
+  });
+});
+
+import { UNIT_COLORS } from '../src/data/cosmetics';
+import { ACHIEVEMENTS } from '../src/data/achievements';
+it('부대 색이 가리키는 도전 과제가 모두 있다', () => {
+  for (const c of UNIT_COLORS) if (c.achievement) expect(ACHIEVEMENTS.some((a) => a.id === c.achievement)).toBe(true);
+});

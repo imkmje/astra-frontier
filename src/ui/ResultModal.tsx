@@ -28,6 +28,8 @@ export interface BattleSummary {
   timeline?: TimelineSample[];
   /** (1.3) 승리 후 대화 */
   outro?: DialogueLine[];
+  /** (1.5) 새로 이룬 도전 과제 */
+  achievements?: string[];
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -90,6 +92,9 @@ export function ResultScreen({ summary, levelUps, onRetry, onDone }: {
           ))}
         </div>
       )}
+      {(summary.achievements ?? []).map((a) => (
+        <p key={a} style={{ ...S.p, color: '#ffd166', fontWeight: 600 }}>★ 도전 과제 달성 — {a}</p>
+      ))}
       {levelUps.map((l) => (
         <p key={l.name} style={{ ...S.p, color: 'var(--accent)', fontWeight: 600 }}>{l.name} 레벨 {l.from} → {l.to}</p>
       ))}

@@ -5,6 +5,7 @@
  */
 import { CURRENT_SAVE_VERSION } from '../engine/types';
 import type {
+  SaveRecords,
   CommanderProgress,
   Id,
   Loadout,
@@ -208,7 +209,18 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
         ? Math.min(1, Math.max(0, s.sfxVolume))
         : DEFAULT_SETTINGS.sfxVolume,
     dockSide: s.dockSide === 'left' ? 'left' : DEFAULT_SETTINGS.dockSide,
+    ...(typeof s.unitColor === 'string' && s.unitColor ? { unitColor: s.unitColor } : {}),
   };
+
+  // (1.5) 기록·도전 과제
+  const rec = isRecord(o.records) ? o.records : null;
+  const winsBy: Record<Id, number> = {};
+  if (rec && isRecord(rec.winsBy)) for (const [k, v] of Object.entries(rec.winsBy)) { const n = nonNegInt(v); if (n > 0) winsBy[k] = n; }
+  const records: SaveRecords | undefined = rec
+    ? { battles: nonNegInt(rec.battles), wins: nonNegInt(rec.wins), kills: nonNegInt(rec.kills), playSeconds: nonNegInt(rec.playSeconds), winsBy }
+    : undefined;
+  const achievements: Record<Id, string> = {};
+  if (isRecord(o.achievements)) for (const [k, v] of Object.entries(o.achievements)) if (typeof v === 'string') achievements[k] = v;
 
   return {
     saveVersion: CURRENT_SAVE_VERSION,
@@ -220,6 +232,8 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
     loadout,
     missions,
     settings,
+    ...(records ? { records } : {}),
+    ...(Object.keys(achievements).length ? { achievements } : {}),
   };
 }
 

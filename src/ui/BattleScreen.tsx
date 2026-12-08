@@ -40,6 +40,8 @@ const ENEMY_COLOR = '#ff5c5c';
 export interface FinishResult {
   reward: BattleSummary['reward'];
   levelUps: Array<{ name: string; from: number; to: number }>;
+  /** (1.5) 이번에 새로 이룬 도전 과제 이름 */
+  achievements?: string[];
 }
 
 interface Props {
@@ -58,18 +60,20 @@ interface Props {
   daily?: { date: string; twistId: string };
   /** 결과 확정(보상 반영). 반환값 = 실제 지급된 보상 + 레벨업 목록 */
   onFinish: (summary: BattleSummary) => FinishResult;
+  /** (1.5) 부대 색. 생략 = 사령관 색 */
+  unitColor?: string;
   onRetry: () => void;
   onExit: () => void;
 }
 
 type Toast = { text: string; ms: number };
 
-export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, onFinish, onRetry, onExit }: Props) {
+export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, onFinish, onRetry, onExit, unitColor }: Props) {
   const themeColor = commanderById.get(loadout.mainCommanderId)?.themeColor ?? '#4fd1e8';
   const twist = daily ? dailyTwistById.get(daily.twistId) : undefined;
   const loop = useMemo(() => {
     const { state, ctx } = createBattle({
-      mission, loadout, theme: { player: themeColor, enemy: ENEMY_COLOR }, commanderLevel, unlockAll, difficulty, research, allyLevel,
+      mission, loadout, theme: { player: unitColor ?? themeColor, enemy: ENEMY_COLOR }, commanderLevel, unlockAll, difficulty, research, allyLevel,
       extraModifiers: twist ? { player: twist.player, enemyAI: twist.enemyAI } : undefined,
     });
     if (twist && !resume) radio(state, '본부', `오늘의 작전 — ${twist.name}: ${twist.description}`, 'info');
@@ -85,7 +89,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     state.auto.produceSet = pref.produceSet.filter((id) => state.buildable.includes(id));
     state.auto.skillSet = pref.skillSet.filter((id) => state.skills.some((k) => k.skillId === id));
     return l;
-  }, [mission, loadout, themeColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, allyLevel, resume, twist]);
+  }, [mission, loadout, themeColor, unitColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, allyLevel, resume, twist]);
   const [confirming, setConfirming] = useState(false);
   /** 결과가 확정되면 이어 하기 저장을 멈춘다 (보상 두 번 받기 방지) */
   const ended = useRef(false);
@@ -202,7 +206,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     loop.setSpeed(0);
     const summary = makeSummary(outcome);
     const r = onFinish(summary);
-    setResult({ summary: { ...summary, reward: r.reward }, levelUps: r.levelUps });
+    setResult({ summary: { ...summary, reward: r.reward, achievements: r.achievements }, levelUps: r.levelUps });
   };
   // 기지 함락 등 엔진이 판정한 종료
   // (HUD 가 초당 10번 다시 그려지므로, 결과가 바뀔 때만 타이머를 건다. 매번 걸면 타이머가 계속 초기화돼 결과창이 안 뜬다)
