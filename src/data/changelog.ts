@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.3.0',
+    date: '2026-12-08',
+    kind: 'minor',
+    title: '기기 연동',
+    changes: [
+      { category: '신규', text: '기기 연동: GitHub 토큰을 한 번 넣으면 아이패드·갤럭시탭 등 여러 기기의 진행이 자동으로 이어진다 (게임 시작·전투 종료·앱 복귀 때 동기화)' },
+      { category: '신규', text: '두 기기에서 따로 진행해도 합쳐진다: 경험치·미션 기록·연구는 더 많이 진행한 쪽, 편성·설정은 나중에 바꾼 쪽' },
+      { category: '신규', text: '세이브 코드: 진행을 글자 코드로 복사해 두고 붙여 넣어 되살리기 (연동 없이 옮기거나 백업용)' },
+      { category: '변경', text: '출격할 때의 편성을 고정해, 전투 중 동기화가 일어나도 전투가 다시 시작되지 않게 함' },
+    ],
+  },
+  {
     version: '0.2.1',
     date: '2026-12-08',
     kind: 'patch',

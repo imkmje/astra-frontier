@@ -12,7 +12,8 @@ import {
   loadSave, writeSave, downloadSaveFile, importSaveJson, reconcileSave, markChangelogSeen,
   levelFromExp, applyEndlessResult, applyMissionResult, type LoadResult, type MissionResultOutput,
 } from '../store/saveManager';
-import type { SaveData } from '../engine/types';
+import type { Loadout, MissionDef, SaveData } from '../engine/types';
+import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
 import { ChangelogModal } from './ChangelogModal';
 import { BattleScreen, type FinishResult } from './BattleScreen';
 import type { BattleSummary } from './ResultModal';
@@ -33,7 +34,8 @@ export default function App() {
   const [notice, setNotice] = useState<string | undefined>(initial.message);
   const [showLog, setShowLog] = useState(false);
   const [missionId, setMissionId] = useState(missions[0]?.id ?? '');
-  const [inBattle, setInBattle] = useState(false);
+  // 출격 시점의 편성을 고정한다: 전투 중에 기기 연동으로 세이브가 바뀌어도 전투가 다시 시작되지 않게
+  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2 } | null>(null);
   // 테스트 옵션: 레벨과 무관하게 모든 병종·스킬 해금. 켜면 보상 없음 (세이브에 저장하지 않음)
   const [unlockAll, setUnlockAll] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -41,11 +43,18 @@ export default function App() {
 
   const hasNewUpdate = save.lastSeenGameVersion === null || compareSemver(APP_VERSION, save.lastSeenGameVersion) > 0;
 
-  const commit = (next: SaveData) => {
+  const saveRef = useRef(save);
+  const sync = useCloudSync(saveRef, (merged) => commit(merged, true), (s) => reconcileSave(s, ctx));
+
+  /** 세이브 반영. fromSync 가 아니면 잠시 뒤 다른 기기와 동기화 */
+  function commit(next: SaveData, fromSync = false) {
     const r = writeSave(next);
-    setSave(r.ok ? r.save : next);
+    const saved = r.ok ? r.save : next;
+    saveRef.current = saved;
+    setSave(saved);
     if (!r.ok) setNotice(r.error);
-  };
+    if (!fromSync) sync.schedule();
+  }
 
   const pick = (role: 'main' | 'deputy', id: string) => {
     const lo = { ...save.loadout };
@@ -80,9 +89,11 @@ export default function App() {
   const mainLevel = levelFromExp(save.commanders[save.loadout.mainCommanderId]?.exp ?? 0, progression);
 
   const onFinish = (summary: BattleSummary): FinishResult => {
-    if (!mission) return { reward: summary.reward, levelUps: [] };
+    const mission = battle?.mission;
+    const save = saveRef.current;
+    if (!mission || !battle) return { reward: summary.reward, levelUps: [] };
     // 부관이 사령관이기도 하면 경험치 50% 공유
-    const ids = [save.loadout.mainCommanderId, save.loadout.deputyId].filter((id) => commanderIds.includes(id));
+    const ids = [battle.loadout.mainCommanderId, battle.loadout.deputyId].filter((id) => commanderIds.includes(id));
     let out: MissionResultOutput;
     let reward = summary.reward;
     if (summary.endless) {
@@ -107,10 +118,10 @@ export default function App() {
     };
   };
 
-  if (inBattle && mission) {
-    return <BattleScreen mission={mission} loadout={save.loadout} defaultSpeed={save.settings.defaultSpeed}
-      commanderLevel={mainLevel} unlockAll={unlockAll} onFinish={onFinish}
-      onExit={() => setInBattle(false)} />;
+  if (battle) {
+    return <BattleScreen mission={battle.mission} loadout={battle.loadout} defaultSpeed={battle.speed}
+      commanderLevel={battle.level} unlockAll={battle.unlockAll} onFinish={onFinish}
+      onExit={() => setBattle(null)} />;
   }
 
   return (
@@ -192,7 +203,7 @@ export default function App() {
             </span>
           </label>
           <button style={{ ...S.btn, minHeight: 64, fontSize: 19, fontWeight: 700, background: '#1f4a3a', borderColor: '#3fa37a', opacity: errors.length ? 0.5 : 1 }}
-            disabled={errors.length > 0 || !mission} onClick={() => setInBattle(true)}>
+            disabled={errors.length > 0 || !mission} onClick={() => mission && setBattle({ mission, loadout: save.loadout, level: mainLevel, unlockAll, speed: save.settings.defaultSpeed })}>
             출격 ▶
           </button>
         </section>
@@ -212,6 +223,14 @@ export default function App() {
             ))}
           </div>
 
+          <SyncPanel sync={sync} />
+          <BackupCode save={save} onRestore={(text) => {
+            const r = importSaveJson(text, { maxLevel: progression.maxCommanderLevel });
+            if (!r.ok) return r.error;
+            commit(reconcileSave(r.data, ctx));
+            setNotice('세이브 코드로 진행을 되살렸습니다.');
+            return null;
+          }} />
           <ScreenInfo />
 
           <h3 style={S.h3}>세이브 <small style={S.dim}>saveVersion {save.saveVersion}</small></h3>

@@ -1,0 +1,80 @@
+/**
+ * 두 기기의 세이브를 합친다 (기기 연동용, 순수 함수).
+ *
+ * 원칙: "쌓이기만 하는 기록"은 큰 쪽을, "설정"은 나중에 저장한 쪽을 따른다.
+ * - 사령관 경험치·미션 기록·연구 단계: 항목별로 더 많이 진행한 쪽
+ * - 개척 데이터: 단순히 한쪽을 고르면 한 기기에서 번 것이 사라지거나, 연구를 공짜로 얻을 수 있다.
+ *   → 기기별 "지금까지 번 총량 = 남은 데이터 + 연구에 쓴 데이터"를 구해 큰 쪽을 택하고,
+ *     합친 연구에 든 비용을 뺀다.
+ * - 편성·설정·업데이트 확인 표시: updatedAt 이 나중인 쪽
+ */
+import type { MissionRecord, ResearchNodeDef, SaveData } from '../engine/types';
+
+function researchSpent(research: Record<string, number>, nodes: ResearchNodeDef[]): number {
+  let sum = 0;
+  for (const n of nodes) {
+    const rank = research[n.id] ?? 0;
+    for (let r = 0; r < rank; r++) sum += n.costPerRank[r] ?? 0;
+  }
+  return sum;
+}
+
+function mergeMission(a: MissionRecord | undefined, b: MissionRecord | undefined): MissionRecord {
+  if (!a) return b!;
+  if (!b) return a;
+  const times = [a.bestTimeSec, b.bestTimeSec].filter((t): t is number => t !== null);
+  const firsts = [a.firstClearedAt, b.firstClearedAt].filter((t): t is string => t !== null).sort();
+  const best = Math.max(a.bestWaves ?? 0, b.bestWaves ?? 0);
+  return {
+    clears: Math.max(a.clears, b.clears),
+    bestTimeSec: times.length ? Math.min(...times) : null,
+    firstClearedAt: firsts[0] ?? null,
+    ...(best > 0 ? { bestWaves: best } : {}),
+  };
+}
+
+export function mergeSaves(a: SaveData, b: SaveData, nodes: ResearchNodeDef[]): SaveData {
+  const newer = a.updatedAt >= b.updatedAt ? a : b;
+
+  const commanders: SaveData['commanders'] = {};
+  for (const id of new Set([...Object.keys(a.commanders), ...Object.keys(b.commanders)])) {
+    const x = a.commanders[id], y = b.commanders[id];
+    commanders[id] = !x ? y : !y ? x : { level: Math.max(x.level, y.level), exp: Math.max(x.exp, y.exp) };
+  }
+
+  const missions: SaveData['missions'] = {};
+  for (const id of new Set([...Object.keys(a.missions), ...Object.keys(b.missions)])) {
+    missions[id] = mergeMission(a.missions[id], b.missions[id]);
+  }
+
+  const research: Record<string, number> = {};
+  for (const id of new Set([...Object.keys(a.account.research), ...Object.keys(b.account.research)])) {
+    research[id] = Math.max(a.account.research[id] ?? 0, b.account.research[id] ?? 0);
+  }
+  const earned = Math.max(
+    a.account.frontierData + researchSpent(a.account.research, nodes),
+    b.account.frontierData + researchSpent(b.account.research, nodes),
+  );
+  const frontierData = Math.max(0, earned - researchSpent(research, nodes));
+
+  return {
+    ...newer,
+    createdAt: a.createdAt < b.createdAt ? a.createdAt : b.createdAt,
+    account: { frontierData, research },
+    commanders,
+    missions,
+  };
+}
+
+/** 진행 내용이 같은지 (updatedAt 은 무시) — 불필요한 업로드를 막는다 */
+export function sameProgress(a: SaveData, b: SaveData): boolean {
+  return stable({ ...a, updatedAt: '' }) === stable({ ...b, updatedAt: '' });
+}
+
+/** 키 순서와 무관한 JSON 문자열 */
+function stable(v: unknown): string {
+  if (v === null || typeof v !== 'object') return JSON.stringify(v) ?? 'null';
+  if (Array.isArray(v)) return `[${v.map(stable).join(',')}]`;
+  const o = v as Record<string, unknown>;
+  return `{${Object.keys(o).filter((k) => o[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${stable(o[k])}`).join(',')}}`;
+}

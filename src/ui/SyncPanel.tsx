@@ -1,0 +1,209 @@
+/** 기기 연동(GitHub 토큰) 패널 + 세이브 코드(복사·붙여넣기) 백업 */
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
+import { progression, researchNodes } from '../data/registry';
+import type { SaveData } from '../engine/types';
+import {
+  connect as ghConnect, loadSyncConfig, saveSyncConfig, SyncError, syncOnce, TOKEN_CREATE_URL, type SyncConfig,
+} from '../store/cloudSync';
+import { mergeSaves, sameProgress } from '../store/mergeSave';
+import { exportSaveJson } from '../store/saveManager';
+
+type Status = { kind: 'off' | 'busy' | 'ok' | 'error'; message?: string };
+
+export interface CloudSync {
+  config: SyncConfig | null;
+  status: Status;
+  schedule: () => void;
+  runNow: () => void;
+  connect: (token: string) => Promise<void>;
+  disconnect: () => void;
+}
+
+export function useCloudSync(
+  saveRef: MutableRefObject<SaveData>,
+  onMerged: (s: SaveData) => void,
+  reconcile: (s: SaveData) => SaveData,
+): CloudSync {
+  const [config, setConfig] = useState<SyncConfig | null>(() => loadSyncConfig());
+  const [status, setStatus] = useState<Status>({ kind: config ? 'busy' : 'off' });
+  const cfgRef = useRef(config);
+  const busy = useRef(false);
+  const again = useRef(false);
+  const timer = useRef<number | undefined>(undefined);
+  const cb = useRef({ onMerged, reconcile });
+  cb.current = { onMerged, reconcile };
+
+  const run = useCallback(async () => {
+    const c = cfgRef.current;
+    if (!c) return;
+    if (busy.current) { again.current = true; return; }
+    busy.current = true;
+    setStatus({ kind: 'busy' });
+    try {
+      const r = await syncOnce(c, saveRef.current, {
+        maxLevel: progression.maxCommanderLevel,
+        merge: (a, b) => cb.current.reconcile(mergeSaves(a, b, researchNodes)),
+        same: sameProgress,
+      });
+      if (cfgRef.current) { // 도중에 연결 해제했으면 반영하지 않음
+        if (!sameProgress(r.save, saveRef.current)) cb.current.onMerged(r.save);
+        cfgRef.current = r.config;
+        saveSyncConfig(r.config);
+        setConfig(r.config);
+        setStatus({ kind: 'ok' });
+      }
+    } catch (e) {
+      setStatus({ kind: 'error', message: e instanceof SyncError ? e.message : '알 수 없는 오류로 동기화하지 못했습니다.' });
+    } finally {
+      busy.current = false;
+      if (again.current) { again.current = false; void run(); }
+    }
+  }, [saveRef]);
+
+  const schedule = useCallback(() => {
+    if (!cfgRef.current) return;
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => void run(), 1500);
+  }, [run]);
+
+  useEffect(() => {
+    void run(); // 시작할 때 한 번
+    const onVis = () => { if (!document.hidden) void run(); }; // 다른 기기에서 하다가 돌아왔을 때
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('online', onVis);
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('online', onVis);
+      window.clearTimeout(timer.current);
+    };
+  }, [run]);
+
+  const connect = async (token: string) => {
+    setStatus({ kind: 'busy' });
+    try {
+      const c = await ghConnect(token, saveRef.current);
+      cfgRef.current = c;
+      saveSyncConfig(c);
+      setConfig(c);
+      await run();
+    } catch (e) {
+      setStatus({ kind: 'error', message: e instanceof SyncError ? e.message : '연결하지 못했습니다.' });
+    }
+  };
+
+  const disconnect = () => {
+    cfgRef.current = null;
+    saveSyncConfig(null);
+    setConfig(null);
+    setStatus({ kind: 'off' });
+  };
+
+  return { config, status, schedule, runNow: () => void run(), connect, disconnect };
+}
+
+const hhmm = (iso: string | null) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+};
+
+export function SyncPanel({ sync }: { sync: CloudSync }) {
+  const [token, setToken] = useState('');
+  const { config, status } = sync;
+  const statusText = status.kind === 'busy' ? '동기화 중…'
+    : status.kind === 'error' ? status.message
+    : config ? `연결됨 · 마지막 동기화 ${hhmm(config.lastSyncAt)}` : '연결 안 됨 (이 기기에만 저장)';
+  const color = status.kind === 'error' ? '#ff6b6b' : config && status.kind === 'ok' ? '#7ddc8c' : '#8592a1';
+
+  return (
+    <div style={S.box}>
+      <h3 style={S.h3}>기기 연동</h3>
+      <div style={{ color, fontSize: 14 }} role="status">{statusText}</div>
+      {config ? (
+        <>
+          <p style={S.p}>게임을 열 때, 전투가 끝날 때, 다른 앱에 갔다 돌아올 때 자동으로 맞춥니다. 두 기기의 진행은 합쳐지고 사라지지 않습니다.</p>
+          <div style={S.row}>
+            <button style={S.btn} onClick={sync.runNow} disabled={status.kind === 'busy'}>지금 동기화</button>
+            <button style={S.btn} onClick={() => { if (confirm('이 기기의 연동을 끊을까요? 진행은 이 기기에 그대로 남습니다.')) sync.disconnect(); }}>연결 해제</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <ol style={S.ol}>
+            <li>「토큰 만들기」를 누르면 GitHub 페이지가 열립니다(로그인 필요). 이름과 권한이 이미 채워져 있으니 맨 아래 <b>Generate token</b> 을 누르고, 나온 글자(github_pat_로 시작)를 복사하세요.</li>
+            <li>아래 칸에 붙여 넣고 「연결」.</li>
+            <li>다른 기기에서도 같은 토큰을 붙여 넣으면 진행이 이어집니다. 토큰은 메모 앱에 보관하고 남에게 보여 주지 마세요.</li>
+          </ol>
+          <input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="github_pat_…"
+            autoComplete="off" autoCapitalize="off" spellCheck={false} style={S.input} aria-label="GitHub 토큰" />
+          <div style={S.row}>
+            <a href={TOKEN_CREATE_URL} target="_blank" rel="noreferrer" style={{ ...S.btn, display: 'inline-grid', placeItems: 'center', textDecoration: 'none' }}>토큰 만들기</a>
+            <button style={{ ...S.btn, borderColor: '#3fa37a' }} disabled={!token.trim() || status.kind === 'busy'}
+              onClick={() => void sync.connect(token).then(() => setToken(''))}>연결</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ───── 세이브 코드: 연동 없이 손으로 옮기거나 백업 ───── */
+
+const PREFIX = 'AF1:';
+const toCode = (s: SaveData) => PREFIX + btoa(unescape(encodeURIComponent(JSON.stringify(JSON.parse(exportSaveJson(s))))));
+function fromCode(text: string): string {
+  const t = text.trim();
+  if (t.startsWith('{')) return t; // JSON 그대로도 받는다
+  const body = t.startsWith(PREFIX) ? t.slice(PREFIX.length) : t;
+  try {
+    return decodeURIComponent(escape(atob(body.replace(/\s+/g, ''))));
+  } catch {
+    return '';
+  }
+}
+
+export function BackupCode({ save, onRestore }: { save: SaveData; onRestore: (json: string) => string | null }) {
+  const [msg, setMsg] = useState<string | null>(null);
+  const [paste, setPaste] = useState('');
+  const copy = async () => {
+    const code = toCode(save);
+    try {
+      await navigator.clipboard.writeText(code);
+      setMsg('세이브 코드를 복사했습니다. 메모 앱 등에 붙여 두세요.');
+    } catch {
+      setPaste(code);
+      setMsg('자동 복사가 막혀 아래 칸에 코드를 넣었습니다. 길게 눌러 전체 선택 후 복사하세요.');
+    }
+  };
+  const restore = () => {
+    const json = fromCode(paste);
+    if (!json) return setMsg('코드를 읽지 못했습니다. 처음부터 끝까지 모두 붙여 넣었는지 확인하세요.');
+    if (!confirm('이 기기의 진행을 코드의 내용으로 바꿀까요?')) return;
+    const err = onRestore(json);
+    setMsg(err ?? null);
+    if (!err) setPaste('');
+  };
+  return (
+    <details style={S.box}>
+      <summary style={{ ...S.h3, minHeight: 48, display: 'flex', alignItems: 'center', cursor: 'pointer' }}>세이브 코드 (수동 백업)</summary>
+      <p style={S.p}>진행을 글자 코드 하나로 복사해 둡니다. 연동이 안 될 때 다른 기기로 옮기거나 백업용으로 쓰세요.</p>
+      <div style={S.row}>
+        <button style={S.btn} onClick={() => void copy()}>코드 복사</button>
+        <button style={S.btn} onClick={restore} disabled={!paste.trim()}>코드로 되살리기</button>
+      </div>
+      <textarea value={paste} onChange={(e) => setPaste(e.target.value)} placeholder="여기에 세이브 코드를 붙여 넣기"
+        style={{ ...S.input, minHeight: 72, resize: 'vertical', userSelect: 'text', WebkitUserSelect: 'text' }} spellCheck={false} />
+      {msg && <div style={{ fontSize: 14, color: '#f0c03c' }}>{msg}</div>}
+    </details>
+  );
+}
+
+const S = {
+  box: { display: 'grid', gap: 8, padding: 12, background: '#101820', borderRadius: 10, flexShrink: 0 },
+  h3: { margin: 0, fontSize: 17 },
+  p: { margin: 0, fontSize: 14, lineHeight: 1.5, color: '#aab6c3' },
+  ol: { margin: 0, paddingLeft: 20, fontSize: 14, lineHeight: 1.5, color: '#aab6c3', display: 'grid', gap: 4 },
+  row: { display: 'flex', gap: 8, flexWrap: 'wrap' },
+  btn: { minHeight: 52, padding: '0 16px', fontSize: 16, background: '#1d2b3b', color: '#d8e2ec', border: '1px solid #33475e', borderRadius: 10, font: 'inherit' },
+  input: { minHeight: 52, padding: '0 12px', fontSize: 16, background: '#0b1219', color: '#d8e2ec', border: '1px solid #33475e', borderRadius: 10, font: 'inherit', userSelect: 'text', WebkitUserSelect: 'text', touchAction: 'manipulation' },
+} satisfies Record<string, CSSProperties>;
