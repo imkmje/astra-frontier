@@ -10,11 +10,12 @@ import {
 import { APP_VERSION, compareSemver } from '../engine/version';
 import {
   loadSave, writeSave, downloadSaveFile, importSaveJson, reconcileSave, markChangelogSeen,
-  levelFromExp, type LoadResult,
+  levelFromExp, applyEndlessResult, applyMissionResult, type LoadResult, type MissionResultOutput,
 } from '../store/saveManager';
 import type { SaveData } from '../engine/types';
 import { ChangelogModal } from './ChangelogModal';
-import { BattleScreen } from './BattleScreen';
+import { BattleScreen, type FinishResult } from './BattleScreen';
+import type { BattleSummary } from './ResultModal';
 
 const commanderIds = commanders.map((c) => c.id);
 const ctx = {
@@ -33,6 +34,8 @@ export default function App() {
   const [showLog, setShowLog] = useState(false);
   const [missionId, setMissionId] = useState(missions[0]?.id ?? '');
   const [inBattle, setInBattle] = useState(false);
+  // 테스트 옵션: 레벨과 무관하게 모든 병종·스킬 해금. 켜면 보상 없음 (세이브에 저장하지 않음)
+  const [unlockAll, setUnlockAll] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const issues = useMemo(() => validateRegistry(), []);
 
@@ -74,8 +77,39 @@ export default function App() {
   const errors = issues.filter((i) => i.level === 'error');
   const mission = missions.find((m) => m.id === missionId);
 
+  const mainLevel = levelFromExp(save.commanders[save.loadout.mainCommanderId]?.exp ?? 0, progression);
+
+  const onFinish = (summary: BattleSummary): FinishResult => {
+    if (!mission) return { reward: summary.reward, levelUps: [] };
+    // 부관이 사령관이기도 하면 경험치 50% 공유
+    const ids = [save.loadout.mainCommanderId, save.loadout.deputyId].filter((id) => commanderIds.includes(id));
+    let out: MissionResultOutput;
+    let reward = summary.reward;
+    if (summary.endless) {
+      out = applyEndlessResult(save, {
+        missionId: mission.id, commanderIds: ids, wavesCleared: summary.wavesCleared,
+        reward: summary.reward, progression, noReward: summary.noReward,
+      });
+    } else if (summary.outcome === 'retreat' || summary.noReward) {
+      return { reward: { commanderExp: 0, frontierData: 0 }, levelUps: [] };
+    } else {
+      const before = save.commanders[ids[0]]?.exp ?? 0;
+      out = applyMissionResult(save, {
+        missionId: mission.id, commanderIds: ids, rewards: mission.rewards, clearTimeSec: summary.time,
+        victory: summary.outcome === 'victory', progression,
+      });
+      reward = { commanderExp: (out.save.commanders[ids[0]]?.exp ?? 0) - before, frontierData: out.gainedFrontierData };
+    }
+    if (out.save !== save) commit(out.save);
+    return {
+      reward,
+      levelUps: out.levelUps.map((l) => ({ name: commanders.find((c) => c.id === l.commanderId)?.name ?? l.commanderId, from: l.from, to: l.to })),
+    };
+  };
+
   if (inBattle && mission) {
     return <BattleScreen mission={mission} loadout={save.loadout} defaultSpeed={save.settings.defaultSpeed}
+      commanderLevel={mainLevel} unlockAll={unlockAll} onFinish={onFinish}
       onExit={() => setInBattle(false)} />;
   }
 
@@ -140,10 +174,24 @@ export default function App() {
           <h3 style={S.h3}>미션</h3>
           {missions.map((m) => (
             <button key={m.id} style={card(m.id === missionId, '#7fc8ff')} onClick={() => setMissionId(m.id)}>
-              <strong>{m.order}. {m.name}</strong>
-              <span style={S.dim}>권장 Lv.{m.recommendedLevel} · 웨이브 {m.waves.length} · 클리어 {save.missions[m.id]?.clears ?? 0}회</span>
+              <strong>{m.mode === 'endless' ? '연습' : m.order}. {m.name}</strong>
+              <span style={S.dim}>
+                {m.mode === 'endless'
+                  ? `무한 웨이브 · 최고 기록 ${save.missions[m.id]?.bestWaves ?? 0}웨이브 · 막은 웨이브만큼 보상`
+                  : `권장 Lv.${m.recommendedLevel} · 웨이브 ${m.waves.length} · 클리어 ${save.missions[m.id]?.clears ?? 0}회`}
+              </span>
             </button>
           ))}
+          <label style={{ ...S.toggle, borderColor: unlockAll ? '#f0c03c' : '#33475e' }}>
+            <input type="checkbox" checked={unlockAll} onChange={(e) => setUnlockAll(e.target.checked)}
+              style={{ width: 26, height: 26, accentColor: '#f0c03c' }} />
+            <span>
+              테스트: 모든 병종·스킬 해금
+              <span style={{ ...S.dim, display: 'block' }}>
+                {unlockAll ? '켜짐 — 이번 출격은 보상이 없습니다' : `현재 주력 사령관 Lv.${mainLevel} 기준으로 해금`}
+              </span>
+            </span>
+          </label>
           <button style={{ ...S.btn, minHeight: 64, fontSize: 19, fontWeight: 700, background: '#1f4a3a', borderColor: '#3fa37a', opacity: errors.length ? 0.5 : 1 }}
             disabled={errors.length > 0 || !mission} onClick={() => setInBattle(true)}>
             출격 ▶
@@ -181,7 +229,7 @@ export default function App() {
 }
 
 const card = (on: boolean, color: string): CSSProperties => ({
-  display: 'grid', gap: 4, textAlign: 'left', width: '100%', minHeight: 56, padding: '12px 14px',
+  display: 'grid', gap: 4, textAlign: 'left', width: '100%', minHeight: 56, flexShrink: 0, padding: '12px 14px',
   background: on ? '#1c2a3a' : '#141d28', color: '#d8e2ec', borderRadius: 12,
   border: `2px solid ${on ? color : '#26354a'}`, font: 'inherit',
 });
@@ -196,6 +244,7 @@ const S = {
   small: { fontSize: 14, color: '#aab6c3', lineHeight: 1.4 },
   btn: { minHeight: 52, padding: '0 18px', fontSize: 16, background: '#1d2b3b', color: '#d8e2ec', border: '1px solid #33475e', borderRadius: 10, font: 'inherit' },
   btnSm: { minHeight: 48, minWidth: 72, background: '#2b3a4c', color: '#d8e2ec', border: 'none', borderRadius: 8, font: 'inherit' },
+  toggle: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '8px 14px', background: '#141d28', border: '2px solid', borderRadius: 12, fontSize: 15 },
   dot: { position: 'absolute', top: 6, right: 6, width: 10, height: 10, borderRadius: 5, background: '#ff6b6b' },
   notice: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '10px 18px 0', padding: '6px 6px 6px 14px', background: '#2a2416', border: '1px solid #5c4b22', borderRadius: 10 },
   mission: { display: 'grid', gap: 2, padding: '10px 14px', background: '#141d28', border: '1px solid #26354a', borderRadius: 10 },

@@ -1,0 +1,91 @@
+/** 작전 종료 확인 · 결과 화면 */
+import type { CSSProperties, ReactNode } from 'react';
+import { fmtTime } from './TopBar';
+
+export interface BattleSummary {
+  outcome: 'victory' | 'defeat' | 'retreat';
+  endless: boolean;
+  time: number;
+  kills: number;
+  wavesCleared: number;
+  reward: { commanderExp: number; frontierData: number };
+  noReward: boolean;
+}
+
+const TITLE = { victory: '작전 성공', defeat: '기지 함락', retreat: '작전 종료' } as const;
+
+export function ConfirmExit({ summary, onConfirm, onCancel }: { summary: BattleSummary; onConfirm: () => void; onCancel: () => void }) {
+  return (
+    <Shell>
+      <h2 style={S.h2}>작전을 종료할까요?</h2>
+      <p style={S.p}>
+        {summary.endless
+          ? '지금 종료해도 막은 웨이브만큼 보상을 받습니다. 진행 중인 웨이브는 포함되지 않습니다.'
+          : '미션을 끝내지 않고 나가면 보상을 받지 못합니다.'}
+      </p>
+      {summary.endless && <Stats summary={summary} />}
+      <div style={S.row}>
+        <button className="cbtn cut" style={S.btn} onClick={onCancel}>계속 싸우기</button>
+        <button className="cbtn cut" style={{ ...S.btn, boxShadow: 'inset 0 0 0 2px var(--threat)' }} onClick={onConfirm}>작전 종료</button>
+      </div>
+    </Shell>
+  );
+}
+
+export function ResultScreen({ summary, levelUps, onDone }: {
+  summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; onDone: () => void;
+}) {
+  const color = summary.outcome === 'victory' ? 'var(--accent)' : summary.outcome === 'defeat' ? 'var(--threat)' : 'var(--ink)';
+  return (
+    <Shell>
+      <h2 style={{ ...S.h2, fontSize: 32, color }}>{TITLE[summary.outcome]}</h2>
+      <Stats summary={summary} />
+      {levelUps.map((l) => (
+        <p key={l.name} style={{ ...S.p, color: 'var(--accent)', fontWeight: 600 }}>{l.name} 레벨 {l.from} → {l.to}</p>
+      ))}
+      <div style={S.row}>
+        <button className="cbtn cut" style={{ ...S.btn, boxShadow: 'inset 0 0 0 2px var(--accent)' }} onClick={onDone}>기지로 돌아가기</button>
+      </div>
+    </Shell>
+  );
+}
+
+function Stats({ summary: s }: { summary: BattleSummary }) {
+  const rows: Array<[string, string]> = [
+    ['작전 시간', fmtTime(s.time)],
+    ['처치한 적', `${s.kills}`],
+  ];
+  if (s.endless) rows.unshift(['막은 웨이브', `${s.wavesCleared}`]);
+  return (
+    <div style={S.stats}>
+      {rows.map(([k, v]) => (
+        <div key={k} style={S.stat}><span style={{ color: 'var(--ink-dim)' }}>{k}</span><b className="tnum" style={{ fontSize: 22 }}>{v}</b></div>
+      ))}
+      <div style={{ ...S.stat, gridColumn: '1 / -1' }}>
+        <span style={{ color: 'var(--ink-dim)' }}>보상</span>
+        {s.noReward
+          ? <span style={{ color: 'var(--threat)' }}>테스트 옵션(전체 해금)을 켜서 보상이 없습니다</span>
+          : <b className="tnum" style={{ fontSize: 18 }}>사령관 경험치 {s.reward.commanderExp}, 개척 데이터 {s.reward.frontierData}</b>}
+      </div>
+    </div>
+  );
+}
+
+function Shell({ children }: { children: ReactNode }) {
+  return (
+    <div style={S.backdrop}>
+      <div className="cut" style={S.panel} role="dialog">{children}</div>
+    </div>
+  );
+}
+
+const S = {
+  backdrop: { position: 'absolute', inset: 0, background: 'rgba(5,9,14,0.72)', display: 'grid', placeItems: 'center', zIndex: 20 },
+  panel: { width: 'min(560px, 90vw)', padding: '26px 28px', background: 'var(--panel)', boxShadow: 'inset 0 0 0 1px var(--line)', display: 'grid', gap: 14 },
+  h2: { margin: 0, fontSize: 24 },
+  p: { margin: 0, fontSize: 16, lineHeight: 1.5, color: 'var(--ink)' },
+  stats: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 },
+  stat: { display: 'grid', gap: 2, padding: '10px 12px', background: 'var(--bg)' },
+  row: { display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 },
+  btn: { minHeight: 60, minWidth: 140, fontSize: 17 },
+} satisfies Record<string, CSSProperties>;

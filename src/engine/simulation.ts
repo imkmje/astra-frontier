@@ -27,6 +27,10 @@ export interface BattleSetup {
   loadout: Loadout;
   theme: { player: string; enemy: string };
   seed?: number;
+  /** 주력 사령관 레벨 (병종·스킬 해금 판정). 기본 1 */
+  commanderLevel?: number;
+  /** 테스트용: 레벨과 무관하게 모든 병종·스킬 해금 */
+  unlockAll?: boolean;
 }
 
 export function createBattle(setup: BattleSetup): { state: BattleState; ctx: BattleCtx } {
@@ -36,6 +40,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
   if (!main) throw new Error(`주력 사령관 '${loadout.mainCommanderId}' 를 찾을 수 없습니다`);
 
   const playerMods: StatModifier[] = [...main.passive.modifiers, ...(deputy?.passive.modifiers ?? [])];
+  const level = setup.commanderLevel ?? 1;
   const points: Record<Id, PointState> = {};
   for (const p of mission.map.points) {
     points[p.id] = {
@@ -63,10 +68,18 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     waveStartedAt: {},
     waveSpawned: {},
     leaks: {},
-    // v0.1: 주력 사령관의 레벨 1 스킬만 (레벨 해금은 v0.3)
-    skills: main.skills.filter((sk) => sk.unlockLevel <= 1).map((sk) => ({
-      skillId: sk.id, source: 'main' as const, cooldownLeft: sk.initialCooldown ?? 0,
-    })),
+    // 주력 스킬(해금된 것) + 부관 보조 스킬 1개
+    skills: [
+      ...main.skills.filter((sk) => setup.unlockAll || sk.unlockLevel <= level).map((sk) => ({
+        skillId: sk.id, source: 'main' as const, cooldownLeft: sk.initialCooldown ?? 0,
+      })),
+      ...(deputy ? [{ skillId: deputy.skill.id, source: 'deputy' as const, cooldownLeft: deputy.skill.initialCooldown ?? 0 }] : []),
+    ],
+    dynamicWaves: [],
+    endlessNext: 1,
+    waveClearedAt: {},
+    kills: 0,
+    buildable: main.units.filter((u) => setup.unlockAll || u.unlockLevel <= level).map((u) => u.id),
     productionQueue: [],
     battleUpgrades: {},
     modifiers: { player: playerMods, allyAI: [], enemyAI: [] },
@@ -190,8 +203,12 @@ function waveSchedule(w: WaveDef): Array<{ unitId: Id; at: number }> {
   return out;
 }
 
+const allWaves = (s: BattleState, ctx: BattleCtx): WaveDef[] =>
+  s.dynamicWaves.length ? [...ctx.mission.waves, ...s.dynamicWaves] : ctx.mission.waves;
+
 function updateWaves(s: BattleState, ctx: BattleCtx): void {
-  for (const w of ctx.mission.waves) {
+  if (ctx.mission.endless) planEndless(s, ctx);
+  for (const w of allWaves(s, ctx)) {
     if (s.waveStartedAt[w.id] === undefined) {
       const at = waveStartTime(s, w);
       if (at === null || s.time < at) continue;
@@ -216,7 +233,7 @@ function updateWaves(s: BattleState, ctx: BattleCtx): void {
 /** HUD 예고: 아직 시작하지 않았고 시작 시각을 알 수 있는 웨이브를 빠른 순으로 */
 export function forecastWaves(s: BattleState, ctx: BattleCtx, limit = 2): WaveForecast[] {
   const out: WaveForecast[] = [];
-  for (const w of ctx.mission.waves) {
+  for (const w of allWaves(s, ctx)) {
     if (s.waveStartedAt[w.id] !== undefined) continue;
     const at = waveStartTime(s, w);
     if (at === null) continue;
@@ -227,6 +244,151 @@ export function forecastWaves(s: BattleState, ctx: BattleCtx, limit = 2): WaveFo
     });
   }
   return out.sort((a, b) => a.secondsUntil - b.secondsUntil).slice(0, limit);
+}
+
+
+/* ───────────── 무한 모드 ───────────── */
+
+/** 아직 시작 안 한 무한 웨이브가 없으면 다음 회차를 미리 만들어 둔다 (HUD 예고용) */
+function planEndless(s: BattleState, ctx: BattleCtx): void {
+  const E = ctx.mission.endless!;
+  if (s.dynamicWaves.some((w) => s.waveStartedAt[w.id] === undefined)) return;
+  const n = s.endlessNext++;
+  const last = s.dynamicWaves[s.dynamicWaves.length - 1];
+  const lastAt = last && last.trigger.type === 'time' ? last.trigger.at : null;
+  const gap = Math.max(E.intervalMin, E.interval - E.intervalDecay * (n - 2));
+  const at = lastAt === null ? E.firstWaveAt : lastAt + gap;
+  const elite = E.eliteEvery > 0 && n % E.eliteEvery === 0;
+  const budget = E.budgetStart * E.budgetGrowth ** (n - 1) * (elite ? E.eliteBudgetMul : 1);
+
+  // 방향: 직전 웨이브와 다른 곳에서 (정예는 서로 다른 두 곳)
+  const prevSpawn = last?.spawnPointId;
+  const choices = E.spawnPointIds.filter((id) => id !== prevSpawn);
+  const pick = () => choices.splice(Math.floor(randRange(s, 0, choices.length)), 1)[0] ?? E.spawnPointIds[0];
+  const spawns = elite ? [pick(), pick()] : [pick()];
+
+  for (let k = 0; k < spawns.length; k++) {
+    const groups = composeWave(s, E, n, budget / spawns.length);
+    s.dynamicWaves.push({
+      id: `endless-${n}${spawns.length > 1 ? String.fromCharCode(97 + k) : ''}`,
+      label: elite ? `${n}차 정예 공세` : `${n}차 공세`,
+      trigger: { type: 'time', at },
+      spawnPointId: spawns[k],
+      targetPointId: E.targetPointId,
+      groups,
+      warningLead: E.warningLead,
+    });
+  }
+}
+
+/** 위협 예산 안에서 병종을 무작위로 골라 웨이브 구성 */
+function composeWave(s: BattleState, E: NonNullable<MissionDef['endless']>, n: number, budget: number) {
+  const pool = E.pool.filter((p) => p.fromWave <= n);
+  const counts = new Map<Id, number>();
+  let left = budget;
+  let guard = 200;
+  while (guard-- > 0) {
+    const affordable = pool.filter((p) => p.threat <= left);
+    if (!affordable.length) break;
+    const p = affordable[Math.floor(randRange(s, 0, affordable.length))];
+    counts.set(p.unitId, (counts.get(p.unitId) ?? 0) + 1);
+    left -= p.threat;
+  }
+  if (!counts.size && pool.length) counts.set(pool[0].unitId, 1);
+  return [...counts].map(([unitId, count]) => ({ unitId, count, spawnInterval: 0.5 }));
+}
+
+/** 모든 유닛이 등장했고 살아남은 유닛이 없는 웨이브 = 막은 웨이브 */
+function updateWaveClears(s: BattleState, ctx: BattleCtx): void {
+  for (const w of allWaves(s, ctx)) {
+    if (s.waveStartedAt[w.id] === undefined || s.waveClearedAt[w.id] !== undefined) continue;
+    const total = w.groups.reduce((a, g) => a + g.count, 0);
+    if ((s.waveSpawned[w.id] ?? 0) < total) continue;
+    if (s.units.some((u) => u.waveId === w.id && u.hp > 0)) continue;
+    s.waveClearedAt[w.id] = s.time;
+  }
+}
+
+/** 무한 모드 보상 계산: 막은 웨이브 수 × 회당 보상 + 이정표 보너스 */
+export function endlessReward(mission: MissionDef, wavesCleared: number): { commanderExp: number; frontierData: number } {
+  const E = mission.endless;
+  if (!E) return { commanderExp: 0, frontierData: 0 };
+  const milestones = E.milestoneEvery > 0 ? Math.floor(wavesCleared / E.milestoneEvery) : 0;
+  return {
+    commanderExp: wavesCleared * E.rewardPerWave.commanderExp + milestones * E.milestoneBonus.commanderExp,
+    frontierData: wavesCleared * E.rewardPerWave.frontierData + milestones * E.milestoneBonus.frontierData,
+  };
+}
+
+/** 막은 웨이브 수 (정예 공세의 두 갈래는 회차 하나로 센다) */
+export function countClearedWaves(s: BattleState): number {
+  const rounds = new Map<string, { total: number; cleared: number }>();
+  for (const w of s.dynamicWaves) {
+    const key = w.id.replace(/[a-z]$/, '');
+    const r = rounds.get(key) ?? { total: 0, cleared: 0 };
+    r.total++;
+    if (s.waveClearedAt[w.id] !== undefined) r.cleared++;
+    rounds.set(key, r);
+  }
+  let n = 0;
+  for (const r of rounds.values()) if (r.cleared === r.total) n++;
+  return n;
+}
+
+/* ───────────── 생산 ───────────── */
+
+export const MAX_QUEUE = 5;
+
+export function unitCostOf(s: BattleState, unitId: Id): { alloy: number; ether: number } {
+  const def = unitById.get(unitId);
+  if (!def) return { alloy: 0, ether: 0 };
+  const mul = resolveGlobal('unitCost', 1, s.modifiers.player);
+  return { alloy: Math.round(def.cost.alloy * mul), ether: Math.round(def.cost.ether * mul) };
+}
+
+export type ProduceResult = { ok: true } | { ok: false; reason: 'locked' | 'queue' | 'alloy' | 'ether' };
+
+export function commandProduce(s: BattleState, unitId: Id): ProduceResult {
+  const def = unitById.get(unitId);
+  if (!def || !s.buildable.includes(unitId)) return { ok: false, reason: 'locked' };
+  if (s.productionQueue.length >= MAX_QUEUE) return { ok: false, reason: 'queue' };
+  const cost = unitCostOf(s, unitId);
+  if (s.resources.alloy < cost.alloy) return { ok: false, reason: 'alloy' };
+  if (s.resources.ether < cost.ether) return { ok: false, reason: 'ether' };
+  s.resources.alloy -= cost.alloy;
+  s.resources.ether -= cost.ether;
+  s.productionQueue.push({ unitId, timeLeft: def.buildTime * resolveGlobal('buildTime', 1, s.modifiers.player) });
+  return { ok: true };
+}
+
+/** 대기열에서 취소하면 비용 전액 환불 */
+export function cancelProduction(s: BattleState, index: number): void {
+  const item = s.productionQueue[index];
+  if (!item) return;
+  const cost = unitCostOf(s, item.unitId);
+  s.resources.alloy += cost.alloy;
+  s.resources.ether += cost.ether;
+  s.productionQueue.splice(index, 1);
+}
+
+/** 생산은 한 번에 하나씩 (기지 공장 1개). 완성되면 기지 앞에 배치 */
+function updateProduction(s: BattleState, ctx: BattleCtx): void {
+  const head = s.productionQueue[0];
+  if (!head) return;
+  head.timeLeft -= STEP;
+  if (head.timeLeft > 0) return;
+  s.productionQueue.shift();
+  const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
+  if (!base) return;
+  const { width, height } = ctx.mission.map;
+  // 맵 중앙 방향으로 기지 반경 바깥에 배치 (기지가 중앙에 있으면 사방 무작위)
+  const dx = width / 2 - base.pos.x;
+  const dy = height / 2 - base.pos.y;
+  const ang = Math.hypot(dx, dy) < 50 ? randRange(s, 0, Math.PI * 2) : Math.atan2(dy, dx) + randRange(s, -0.9, 0.9);
+  const dist = base.radius + 30;
+  const u = spawnUnit(s, head.unitId, 'player', 'player',
+    { x: base.pos.x + Math.cos(ang) * dist, y: base.pos.y + Math.sin(ang) * dist });
+  if (u) emit(s, 'ring', u.pos, ctx.theme.player, { life: 0.5, size: 30 });
 }
 
 /* ───────────── 이동 · AI ───────────── */
@@ -465,6 +627,8 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   }
 
   s.resources.alloy += ctx.mission.baseAlloyPerSecond * resolveGlobal('alloyIncome', 1, s.modifiers.player) * dt;
+  s.resources.ether += (ctx.mission.baseEtherPerSecond ?? 0) * resolveGlobal('etherIncome', 1, s.modifiers.player) * dt;
+  updateProduction(s, ctx);
   for (const sk of s.skills) sk.cooldownLeft = Math.max(0, sk.cooldownLeft - dt);
   for (const p of Object.values(s.points)) p.hitFlash = Math.max(0, p.hitFlash - dt);
 
@@ -482,6 +646,24 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateParticles(s, dt);
 
   if (s.units.some((u) => u.hp <= 0)) s.units = s.units.filter((u) => u.hp > 0);
+  updateWaveClears(s, ctx);
+
+  // 패배: 보호 대상(기지) 파괴
+  for (const fc of ctx.mission.failConditions) {
+    if (fc.type === 'protect' && (s.points[fc.pointId]?.hp ?? 1) <= 0) {
+      s.outcome = 'defeat';
+      const p = ctx.pointDefs.get(fc.pointId);
+      if (p) { explosionFxBig(s, p.pos, p.radius); }
+    }
+  }
+}
+
+function explosionFxBig(s: BattleState, pos: Vec2, r: number): void {
+  emit(s, 'flash', pos, '#ffffff', { life: 0.5, size: r * 4 });
+  emit(s, 'debris', pos, '#8aa0b4', { count: 24, speed: 260, life: 1.4, size: 4 });
+  emit(s, 'smoke', pos, '#4a545e', { count: 12, speed: 60, life: 2.5, size: r * 0.6, drag: 1 });
+  s.shake = 1;
+  s.flash = 0.8;
 }
 
 /** 디버그·테스트용: 지점 정의 찾기 */

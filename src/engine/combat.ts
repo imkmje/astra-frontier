@@ -52,6 +52,7 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
 function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u));
+  if (u.side === 'enemy') s.kills++;
   if (def?.bounty && u.side === 'enemy') {
     s.resources.alloy += def.bounty.alloy ?? 0;
     s.resources.ether += def.bounty.ether ?? 0;

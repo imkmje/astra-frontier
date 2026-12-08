@@ -313,9 +313,38 @@ export interface MissionRewardDef {
   firstClearBonus?: { commanderExp?: number; frontierData?: number };
 }
 
+/**
+ * 무한 모드: 정해진 웨이브 목록 대신, 일정 간격으로 웨이브를 만들어 보낸다.
+ * 위협 점수(threat) 예산 안에서 병종을 골라 웨이브를 구성하고, 예산은 회차마다 커진다.
+ */
+export interface EndlessDef {
+  firstWaveAt: number;            // 첫 웨이브 시각(초)
+  interval: number;               // 첫 간격(초)
+  intervalDecay: number;          // 회차마다 줄어드는 간격(초)
+  intervalMin: number;            // 간격 하한(초)
+  warningLead: number;
+  spawnPointIds: Id[];
+  targetPointId: Id;
+  budgetStart: number;            // 1회차 위협 예산
+  budgetGrowth: number;           // 회차마다 곱하는 배율 (1.12 = 12% 증가)
+  pool: Array<{ unitId: Id; threat: number; fromWave: number }>;
+  eliteEvery: number;             // N회차마다 정예 공세 (예산 ×eliteBudgetMul, 두 방향 동시)
+  eliteBudgetMul: number;
+  /** 막은(전멸시킨) 웨이브 1개당 보상 */
+  rewardPerWave: { commanderExp: number; frontierData: number };
+  /** milestoneEvery 웨이브마다 추가 보상 */
+  milestoneEvery: number;
+  milestoneBonus: { commanderExp: number; frontierData: number };
+}
+
 export interface MissionDef {
   id: Id;
   name: string;
+  /** 'campaign'(기본) = 목표 진행형, 'endless' = 무한 웨이브 */
+  mode?: 'campaign' | 'endless';
+  endless?: EndlessDef;
+  /** 기지의 초당 에테르 자동 수급 (기본 0) */
+  baseEtherPerSecond?: number;
   briefing: string;
   order: number;                 // 선택 화면 정렬
   recommendedLevel: number;
@@ -378,7 +407,13 @@ export interface Loadout {
 export const CURRENT_SAVE_VERSION = 1 as const;
 
 export interface CommanderProgress { level: number; exp: number }
-export interface MissionRecord { clears: number; bestTimeSec: number | null; firstClearedAt: string | null }
+export interface MissionRecord {
+  clears: number;
+  bestTimeSec: number | null;
+  firstClearedAt: string | null;
+  /** 무한 모드 최고 기록(막은 웨이브 수) */
+  bestWaves?: number;
+}
 
 export interface SaveSettings {
   defaultSpeed: 1 | 2;
@@ -539,6 +574,16 @@ export interface BattleState {
   points: Record<Id, PointState>;
   objectiveIndex: number;
   objectiveCompletedAt: Record<Id, number>;
+  /** 무한 모드가 만들어 낸 웨이브 (데이터 웨이브와 같은 방식으로 처리) */
+  dynamicWaves: WaveDef[];
+  /** 무한 모드: 다음에 만들 웨이브 번호(1부터) */
+  endlessNext: number;
+  /** 전멸시킨 웨이브와 그 시각 */
+  waveClearedAt: Record<Id, number>;
+  /** 처치한 적 수 */
+  kills: number;
+  /** 이 전투에서 생산 가능한 병종 */
+  buildable: Id[];
   /** 이미 스폰을 시작한 웨이브와 그 시작 시각 */
   waveStartedAt: Record<Id, number>;
   /** 웨이브별 이미 소환한 유닛 수 (그룹 순서대로 누적) */

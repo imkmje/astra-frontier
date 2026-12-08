@@ -192,6 +192,7 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
         clears: nonNegInt(m.clears),
         bestTimeSec: typeof m.bestTimeSec === 'number' && Number.isFinite(m.bestTimeSec) && m.bestTimeSec >= 0 ? m.bestTimeSec : null,
         firstClearedAt: typeof m.firstClearedAt === 'string' ? m.firstClearedAt : null,
+        ...(typeof m.bestWaves === 'number' && m.bestWaves > 0 ? { bestWaves: Math.floor(m.bestWaves) } : {}),
       };
     }
   }
@@ -537,6 +538,49 @@ export function purchaseResearch(save: SaveData, node: ResearchNodeDef): Purchas
 }
 
 // 타입 재노출 (SaveDataV1 은 마이그레이션 문서/테스트에서 참조)
+/* ───────────────────────────── 무한 모드 결과 ───────────────────────────── */
+
+export interface EndlessResultInput {
+  missionId: string;
+  /** [0] = 주력(100%), 나머지 = 부관(50%) */
+  commanderIds: string[];
+  wavesCleared: number;
+  reward: { commanderExp: number; frontierData: number };
+  progression: ProgressionDef;
+  /** 테스트 옵션(전체 해금) 사용 시 보상 없음, 기록도 남기지 않음 */
+  noReward?: boolean;
+}
+
+/** 무한 모드는 패배·자진 종료 모두 막은 웨이브만큼 전액 지급 (끝이 반드시 오는 모드이므로) */
+export function applyEndlessResult(save: SaveData, input: EndlessResultInput): MissionResultOutput {
+  if (input.noReward) return { save, levelUps: [], gainedFrontierData: 0 };
+  const commanders = { ...save.commanders };
+  const levelUps: MissionResultOutput['levelUps'] = [];
+  input.commanderIds.forEach((id, i) => {
+    const prev = commanders[id] ?? { level: 1, exp: 0 };
+    const gain = Math.round(input.reward.commanderExp * (i === 0 ? 1 : 0.5));
+    const exp = prev.exp + gain;
+    const level = Math.max(prev.level, levelFromExp(exp, input.progression));
+    if (level > prev.level) levelUps.push({ commanderId: id, from: prev.level, to: level });
+    commanders[id] = { level, exp };
+  });
+  const rec = save.missions[input.missionId] ?? { clears: 0, bestTimeSec: null, firstClearedAt: null };
+  const missions = {
+    ...save.missions,
+    [input.missionId]: { ...rec, clears: rec.clears + 1, bestWaves: Math.max(rec.bestWaves ?? 0, input.wavesCleared) },
+  };
+  return {
+    save: {
+      ...save,
+      commanders,
+      missions,
+      account: { ...save.account, frontierData: save.account.frontierData + input.reward.frontierData },
+    },
+    levelUps,
+    gainedFrontierData: input.reward.frontierData,
+  };
+}
+
 /** 업데이트 기록을 확인했음을 표시 (게임 버전 N.N.N) */
 export function markChangelogSeen(save: SaveData, gameVersion: string): SaveData {
   return save.lastSeenGameVersion === gameVersion ? save : { ...save, lastSeenGameVersion: gameVersion };

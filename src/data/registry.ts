@@ -139,6 +139,19 @@ export function validateRegistry(): ValidationIssue[] {
     const waves = new Set(m.waves.map((x) => x.id));
     const objs = new Set([...m.objectives, ...m.failConditions].map((o) => o.id));
     if (!m.map.points.some((p) => p.kind === 'playerBase')) err(w, 'playerBase 지점이 없음');
+    if (m.mode === 'endless') {
+      const E = m.endless;
+      if (!E) err(w, "mode 'endless' 인데 endless 설정이 없음");
+      else {
+        E.spawnPointIds.forEach((id) => { if (!pts.has(id)) err(w, `무한 모드 spawn '${id}' 없음`); });
+        if (!pts.has(E.targetPointId)) err(w, `무한 모드 목표 '${E.targetPointId}' 없음`);
+        E.pool.forEach((p) => { if (!unitById.has(p.unitId)) err(w, `무한 모드 병종 '${p.unitId}' 없음`); });
+        if (!E.pool.some((p) => p.fromWave <= 1 && p.threat <= E.budgetStart)) err(w, '1회차에 나올 수 있는 병종이 없음');
+        if (E.eliteEvery > 0 && E.spawnPointIds.length < 3) warn(w, '정예 공세(두 방향)에는 출현 지점이 3곳 이상 필요');
+      }
+    } else if (m.objectives.length === 0) {
+      err(w, '일반 미션인데 목표가 없음');
+    }
     for (const p of m.map.paths) p.points.forEach((id) => { if (!pts.has(id)) err(w, `경로 ${p.id}: 지점 '${id}' 없음`); });
     for (const o of [...m.objectives, ...m.failConditions]) {
       if ('pointId' in o && !pts.has(o.pointId)) err(w, `목표 ${o.id}: 지점 '${o.pointId}' 없음`);
