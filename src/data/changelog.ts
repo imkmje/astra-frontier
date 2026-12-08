@@ -21,6 +21,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.2.1',
+    date: '2026-12-08',
+    kind: 'patch',
+    title: '아이패드 화면 대응',
+    changes: [
+      { category: '수정', text: '아이패드 사파리에서 화면이 밀리거나 잘리던 문제: 게임 화면을 보이는 창에 고정하고, 가로로 돌릴 때 글자가 커지는 것을 막음' },
+      { category: '수정', text: '아이패드 사파리에서 두 손가락·두 번 누르기로 페이지 전체가 확대되던 문제' },
+      { category: '수정', text: '큰 지도에서 배경이 비어 보일 수 있던 문제 (사파리 캔버스 크기 한도에 맞춤)' },
+      { category: '변경', text: '세로로 들었을 때의 안내를 전투 중에도 표시' },
+      { category: '신규', text: '편성 화면에 현재 화면 크기·배율·브라우저 표시 (화면 문제 신고용)' },
+    ],
+  },
+  {
     version: '0.2.0',
     date: '2026-12-08',
     kind: 'minor',

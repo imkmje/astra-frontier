@@ -138,7 +138,9 @@ function addContours(path: Path2D, w: number, h: number, seed: number, level: nu
 
 function buildBackground(mission: MissionDef): { cv: HTMLCanvasElement; scale: number } {
   const { width: w, height: h, terrain } = mission.map;
-  const scale = Math.min(2, 4096 / Math.max(w, h));
+  // 아이패드 사파리는 캔버스 한 장의 면적·전체 캔버스 메모리에 한도가 있어 넘으면 빈 화면이 된다.
+  // 한 변 4096px, 면적 600만 픽셀 이하로 제한
+  const scale = Math.min(2, 4096 / Math.max(w, h), Math.sqrt(6_000_000 / (w * h)));
   const cv = document.createElement('canvas');
   cv.width = Math.ceil(w * scale);
   cv.height = Math.ceil(h * scale);

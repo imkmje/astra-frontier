@@ -3,7 +3,7 @@
  * 전투 화면(BattlefieldCanvas)이 붙기 전까지, 데이터가 제대로 읽히는지와
  * 주력/부관 편성 · 세이브 · 업데이트 기록이 동작하는지 확인하는 용도.
  */
-import { useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   commanders, deputyOptions, missions, researchNodes, progression, validateRegistry,
 } from '../data/registry';
@@ -115,7 +115,6 @@ export default function App() {
 
   return (
     <div style={S.root}>
-      <div className="portrait-warning">태블릿을 가로로 돌려 주세요</div>
 
       <header style={S.top}>
         <strong style={{ fontSize: 22, letterSpacing: 1 }}>아스트라 개척 전선</strong>
@@ -213,6 +212,8 @@ export default function App() {
             ))}
           </div>
 
+          <ScreenInfo />
+
           <h3 style={S.h3}>세이브 <small style={S.dim}>saveVersion {save.saveVersion}</small></h3>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button style={S.btn} onClick={() => downloadSaveFile(save)}>JSON 내보내기</button>
@@ -224,6 +225,27 @@ export default function App() {
       </main>
 
       {showLog && <ChangelogModal lastSeenVersion={save.lastSeenGameVersion} onClose={closeLog} />}
+    </div>
+  );
+}
+
+/** 화면 문제 신고용: 실제 보이는 화면 크기·배율·브라우저 */
+function ScreenInfo() {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const on = () => tick((x) => x + 1);
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  const vv = window.visualViewport;
+  const ua = navigator.userAgent;
+  const browser = /SamsungBrowser/.test(ua) ? '삼성 인터넷' : /CriOS|Chrome/.test(ua) ? '크롬'
+    : /Safari/.test(ua) ? '사파리' : '기타';
+  const standalone = window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+  return (
+    <div style={{ ...S.dim, fontSize: 13 }}>
+      화면 {Math.round(vv?.width ?? innerWidth)}×{Math.round(vv?.height ?? innerHeight)} · 배율 {devicePixelRatio} · {browser}{standalone ? ' (홈 화면 앱)' : ''}
+      <br />화면이 잘리면 이 줄과 함께 스크린샷을 보내 주세요
     </div>
   );
 }
