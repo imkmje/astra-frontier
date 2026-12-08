@@ -1,0 +1,58 @@
+# 아스트라 개척 전선 — 아키텍처 메모 (v1.0 초안)
+
+## 한 줄 요약
+**데이터(`src/data`)는 "무엇"을, 엔진(`src/engine`)은 "어떻게"를 담당한다.**
+엔진은 특정 사령관·미션 이름을 절대 모른다. `types.ts`의 계약만 안다.
+
+## 계층
+
+```
+src/data/        순수 데이터 (로직 금지)
+  commanders/    사령관 1명 = 파일 1개 (export default CommanderDef)
+  missions/      미션 1개 = 파일 1개 (export default MissionDef)
+  enemies/       적 병종 묶음 (export default UnitDef[])
+  deputies/      (선택) 부관 전용 인물 (export default DeputyDef)
+  upgrades.ts    전투 업그레이드 · 계정 궤도 연구 · 레벨 경험치 표
+  registry.ts    위 폴더 자동 수집(import.meta.glob) + 참조 검증
+src/engine/      types.ts(계약) · simulation · combat · renderer
+src/store/       saveManager (saveVersion 마이그레이션, 내보내기/불러오기)
+src/ui/          React 화면 (버튼·HUD). 캔버스 그리기는 engine/renderer 에 위임
+```
+
+## 새 콘텐츠 추가 절차
+
+| 추가할 것 | 할 일 | 엔진 수정 |
+|---|---|---|
+| 새 사령관 | `src/data/commanders/xxx.ts` 파일 추가 | 없음 |
+| 새 미션 | `src/data/missions/xxx.ts` 파일 추가 | 없음 |
+| 새 적 병종 | `src/data/enemies/` 에 추가 | 없음 |
+| 부관 전용 인물 | `src/data/deputies/xxx.ts` 추가 | 없음 |
+| 기존 효과 조합으로 표현 못 하는 스킬 | `types.ts` 의 `Effect` 에 `kind` 추가 + 엔진 effectRunner 에 처리기 추가 | **있음 (의도된 확장점)** |
+
+추가 후 앱을 실행하면 `validateRegistry()`가 ID 중복, 존재하지 않는 유닛/지점 참조,
+레벨 표와 `unlockLevel` 불일치 등을 첫 화면에 보여 준다.
+
+## 효과 시스템
+스킬·패시브·레벨 보상·업그레이드·연구는 모두 두 가지 블록으로 표현한다.
+- `StatModifier`: 스탯을 `(기본값 + Σadd) × Π(1+mul)` 으로 고친다. `filter`로 대상(태그/병종) 지정.
+- `Effect`: 일회성 사건(범위 피해, 포격, 빔, 장판, 유닛 소환, 방벽, 버프, 회복, 자원 지급).
+
+최종 스탯 계산 순서(1단계에서 구현): 병종 기본값 → 계정 연구 → 사령관 레벨 보상 → 주력 패시브
+→ 부관 패시브 → 전투 업그레이드 → 일시 버프.
+
+## 세이브
+- `localStorage['astra-frontier.save']` 에 JSON 1개. 최상위에 `saveVersion`.
+- 불러올 때 `migrations[n]` 을 차례로 적용해 최신 버전으로 올린 뒤, `reconcileSave` 로
+  새로 추가된 사령관·삭제된 연구 노드를 정리한다.
+- 더 새로운 버전의 세이브는 덮어쓰지 않고 거부한다(구버전 앱으로 열었을 때 데이터 보호).
+
+## 1단계(최소 전투 루프) 계획
+1. `engine/simulation.ts` — `createBattle(mission, loadout, save)` → `BattleState`,
+   `step(state, dt)` 고정 시간 간격(1/30초) 업데이트. 배속은 한 프레임에 step 을 0/1/2회 돌리는 방식.
+2. `engine/combat.ts` — 대상 찾기, 포탑 회전, 사격, 투사체, 피해(장갑·방어막) 계산.
+3. `engine/renderer.ts` — 등고선/그리드 배경, 벡터 유닛, 궤적, 파티클, 피격 플래시, 화면 흔들림.
+4. `ui/BattlefieldCanvas.tsx` — requestAnimationFrame + 포인터 이벤트(탭 = 선택/이동 명령, 드래그 = 카메라).
+5. `ui/TopBar.tsx` — 자원, 목표, **다음 공세 방향·남은 시간**, 일시정지/1x/2x, 스킬 버튼.
+6. `ui/CommandDock.tsx` — 생산 버튼(48px 이상), 생산 대기열.
+
+1단계 범위: 미션 1(중계탑 탈환)만, 기본 병종 2종 + 스킬 1개, 웨이브·점령·승패 판정까지.
