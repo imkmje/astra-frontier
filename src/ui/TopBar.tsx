@@ -39,13 +39,17 @@ interface Props {
   /** 길게 눌렀을 때: 설명 카드 */
   onSkillInfo: (slot: number) => void;
   onSpeed: (s: GameSpeed) => void;
+  /** 초당 수입 (합금·에테르) */
+  rates: { alloy: number; ether: number };
+  /** 자원 칸을 누르면: 수입 내역 */
+  onIncome: () => void;
   onExit: () => void;
 }
 
 export function TopBar(p: Props) {
   return (
     <div style={S.bar}>
-      <Resources resources={p.resources} />
+      <Resources resources={p.resources} rates={p.rates} onIncome={p.onIncome} />
       <ThreatDial forecast={p.forecast} />
       <div style={S.skills}>
         {p.skills.map((slot, i) => (
@@ -69,23 +73,23 @@ export function TopBar(p: Props) {
 
 /* ───────────── 자원 계기 ───────────── */
 
-function Resources({ resources }: { resources: ResourceCost }) {
+function Resources({ resources, rates, onIncome }: { resources: ResourceCost; rates: { alloy: number; ether: number }; onIncome: () => void }) {
   return (
-    <div className="cut" style={S.res}>
+    <HoldButton className="cbtn cut" style={S.res} onTap={onIncome} onHold={onIncome} ariaLabel="자원, 눌러서 수입 내역 보기">
       <Meter glyph={<svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1 14 4.5v7L8 15 2 11.5v-7Z" fill="var(--alloy)" /></svg>}
-        label="합금" value={Math.floor(resources.alloy)} color="var(--alloy)" />
+        label="합금" value={Math.floor(resources.alloy)} color="var(--alloy)" rate={rates.alloy} />
       <Meter glyph={<svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1 14 8 8 15 2 8Z" fill="var(--ether)" /></svg>}
-        label="에테르" value={Math.floor(resources.ether)} color="var(--ether)" />
-    </div>
+        label="에테르" value={Math.floor(resources.ether)} color="var(--ether)" rate={rates.ether} />
+    </HoldButton>
   );
 }
 
-function Meter({ glyph, label, value, color }: { glyph: ReactNode; label: string; value: number; color: string }) {
+function Meter({ glyph, label, value, color, rate }: { glyph: ReactNode; label: string; value: number; color: string; rate: number }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 66 }}>
       {glyph}
       <div style={{ display: 'grid', lineHeight: 1.1 }}>
-        <span style={S.small}>{label}</span>
+        <span style={{ ...S.small, whiteSpace: 'nowrap' }}>{label} <span className="tnum" style={{ color }}>+{rate.toFixed(1)}/초</span></span>
         <Num style={{ fontSize: 18, fontWeight: 700, color }}>{value}</Num>
       </div>
     </div>
@@ -168,7 +172,7 @@ function PauseGlyph() {
 
 const S = {
   bar: { position: 'absolute', top: 0, left: 0, right: 0, display: 'flex', alignItems: 'stretch', gap: 8, padding: 8, zIndex: 5, pointerEvents: 'none' },
-  res: { flex: 'none', display: 'flex', alignItems: 'center', gap: 10, padding: '6px 12px', background: 'rgba(19,29,40,0.92)', pointerEvents: 'auto' },
+  res: { flex: 'none', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 12px', textAlign: 'left', background: 'rgba(19,29,40,0.92)', pointerEvents: 'auto' },
   small: { fontSize: 13, color: 'var(--ink-dim)' },
   threat: { display: 'flex', alignItems: 'center', gap: 10, padding: '4px 14px 4px 8px', minWidth: 0, maxWidth: 380, flex: '1 1 380px', marginRight: 'auto', background: 'rgba(19,29,40,0.92)', pointerEvents: 'auto' },
   skills: { flex: 'none', display: 'flex', gap: 8, pointerEvents: 'auto' },

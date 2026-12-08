@@ -55,6 +55,7 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
       const col = owner === 'player' ? accent : owner === 'enemy' ? '#ff5c5c' : '#8592a1';
       g.fillStyle = col; g.strokeStyle = col; g.lineWidth = 1.5;
       if (p.kind === 'playerBase') { g.fillRect(x - 5, y - 5, 10, 10); continue; }
+      if (p.kind === 'alloyNode') { g.strokeStyle = owner ? col : '#c9d4df'; g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g.lineTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5); } g.closePath(); if (owner) { g.globalAlpha = 0.4; g.fill(); g.globalAlpha = 1; } g.stroke(); continue; }
       if (p.kind === 'core') { g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 6, y); g.lineTo(x, y + 6); g.lineTo(x - 6, y); g.closePath(); g.fill(); continue; }
       g.beginPath(); g.arc(x, y, Math.max(3, p.radius * k), 0, Math.PI * 2);
       if (owner) { g.globalAlpha = 0.35; g.fill(); g.globalAlpha = 1; }

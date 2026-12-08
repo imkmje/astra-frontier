@@ -396,6 +396,16 @@ function drawPoint(ctx: CanvasRenderingContext2D, p: MapPointDef, st: PointState
       drawCaptureArc(ctx, s * 1.25, st);
       break;
     }
+    case 'alloyNode': {
+      // 합금 광맥: 강철색 육각 결정. 소유하면 사령관 색 고리
+      hexPath(ctx, s * (0.95 + pulse * 0.05));
+      ctx.fillStyle = 'rgba(201,212,223,0.16)'; ctx.fill();
+      ctx.strokeStyle = '#c9d4df'; ctx.lineWidth = px(2.2); ctx.stroke();
+      hexPath(ctx, s * 0.42, Math.PI / 6); ctx.fillStyle = '#e6edf3'; ctx.fill();
+      if (owner) { ctx.strokeStyle = oc; ctx.lineWidth = px(1.8); ctx.beginPath(); ctx.arc(0, 0, s * 1.25, 0, TAU); ctx.stroke(); }
+      drawCaptureArc(ctx, s * 1.25, st);
+      break;
+    }
     case 'core': {
       ctx.globalCompositeOperation = 'lighter';
       drawGlow(ctx, 0, 0, s * (2.2 + pulse * 0.4), F.enemy, 0.4);
@@ -442,7 +452,7 @@ function drawPoint(ctx: CanvasRenderingContext2D, p: MapPointDef, st: PointState
     const fs = px(11);
     ctx.font = `${fs}px sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    const ly = y + s * 1.35 + (p.hp ? px(10) : px(3)) + (p.kind === 'etherNode' ? s * 0.2 : 0);
+    const ly = y + s * 1.35 + (p.hp ? px(10) : px(3)) + (p.kind === 'etherNode' || p.kind === 'alloyNode' ? s * 0.2 : 0);
     ctx.lineWidth = px(3); ctx.strokeStyle = 'rgba(10,16,24,0.85)'; ctx.lineJoin = 'round';
     ctx.strokeText(p.label, x, ly);
     ctx.fillStyle = owner ? colors(oc).light : '#8fa3b8';
@@ -928,6 +938,43 @@ function drawVignette(ctx: CanvasRenderingContext2D, w: number, h: number): void
   ctx.fillRect(0, 0, w, h);
 }
 
+/** 바닥의 합금 잔해: 작은 금속 조각 무더기. 사라지기 5초 전부터 깜빡임 */
+function drawSalvage(ctx: CanvasRenderingContext2D, state: BattleState, t: number): void {
+  for (const g of state.salvage) {
+    if (!visible(g.pos.x, g.pos.y, 30)) continue;
+    const left = g.until - state.time;
+    ctx.globalAlpha = left < 5 ? 0.4 + 0.4 * Math.abs(Math.sin(t * 6)) : 0.9;
+    const r = Math.min(14, 5 + Math.sqrt(g.amount) * 1.6);
+    ctx.fillStyle = '#c9d4df';
+    ctx.strokeStyle = '#5d6b7a'; ctx.lineWidth = px(1);
+    for (let i = 0; i < 3; i++) {
+      const a = i * 2.1 + g.pos.x * 0.01;
+      const x = g.pos.x + Math.cos(a) * r * 0.45, y = g.pos.y + Math.sin(a) * r * 0.45;
+      ctx.beginPath(); ctx.moveTo(x, y - r * 0.5); ctx.lineTo(x + r * 0.45, y + r * 0.3); ctx.lineTo(x - r * 0.4, y + r * 0.35); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** 떠오르는 합금 숫자 (화면 크기 고정 글씨) */
+function drawFloatTexts(ctx: CanvasRenderingContext2D, state: BattleState): void {
+  if (!state.floatTexts.length) return;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  for (const f of state.floatTexts) {
+    const life = f.big ? 2.5 : 1.2;
+    const k = f.age / life;
+    const y = f.pos.y - px(20 + k * (f.big ? 50 : 30));
+    ctx.globalAlpha = Math.max(0, 1 - k * k);
+    ctx.font = `${f.big ? 700 : 600} ${px(f.big ? 17 : 13)}px sans-serif`;
+    ctx.lineWidth = px(3); ctx.strokeStyle = 'rgba(10,16,24,0.9)';
+    ctx.strokeText(f.text, f.pos.x, y);
+    ctx.fillStyle = f.big ? '#f0e6c8' : '#c9d4df';
+    ctx.fillText(f.text, f.pos.x, y);
+  }
+  ctx.globalAlpha = 1;
+}
+
 /** 집결지 깃발: 새로 나온 병력이 모이는 곳 */
 function drawRally(ctx: CanvasRenderingContext2D, p: Vec2, t: number): void {
   const k = px(1);
@@ -1032,6 +1079,8 @@ export function renderBattle(
 
   // 명령 표시 · 조준
   if (state.rally) drawRally(ctx, state.rally, realTime);
+  drawSalvage(ctx, state, realTime);
+  drawFloatTexts(ctx, state);
   drawMarkers(ctx, overlay);
   if (overlay.aim) drawAim(ctx, overlay.aim);
 

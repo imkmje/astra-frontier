@@ -248,7 +248,7 @@ export interface TerrainDef {
   blockers: Vec2[][];
 }
 
-export type MapPointKind = 'playerBase' | 'spawn' | 'relay' | 'etherNode' | 'core' | 'defenseLine' | 'waypoint';
+export type MapPointKind = 'playerBase' | 'spawn' | 'relay' | 'etherNode' | 'alloyNode' | 'core' | 'defenseLine' | 'waypoint';
 
 export interface MapPointDef {
   id: Id;
@@ -262,6 +262,8 @@ export interface MapPointDef {
   captureTime?: number;
   /** 에테르 노드: 점령 중 초당 수급량 */
   etherPerSecond?: number;
+  /** 합금 광맥: 점령 중 초당 수급량 */
+  alloyPerSecond?: number;
   /** 파괴 목표(core 등)의 체력 */
   hp?: number;
   /** 시작할 때 이 지점을 지키고 있는 적 수비대 (점거된 중계탑·코어) */
@@ -633,6 +635,12 @@ export interface BattleState {
   upgradeResearch: { upgradeId: Id; timeLeft: number; total: number; paid: ResourceCost } | null;
   /** 예약된 업그레이드 (비용은 예약할 때 미리 냄, 취소하면 전액 환불) */
   upgradeQueue: Array<{ upgradeId: Id; paid: ResourceCost }>;
+  /** 바닥에 떨어진 합금 잔해 (아군이 지나가면 회수) */
+  salvage: Array<{ pos: Vec2; amount: number; until: number }>;
+  /** 이번 전투에서 번 합금 (출처별, 설명 창·결과용) */
+  earned: { base: number; nodes: number; salvage: number; waves: number };
+  /** 떠오르는 숫자 (+12, 공세 격퇴 보급 등) */
+  floatTexts: Array<{ pos: Vec2; text: string; age: number; big: boolean }>;
   /** 자동 생산·자동 스킬 (autoplay.ts). 목록이 비어 있으면 꺼진 것 */
   auto: {
     /** 자동으로 돌아가며 살 병종 (카드를 길게 눌러 넣고 뺀다) */

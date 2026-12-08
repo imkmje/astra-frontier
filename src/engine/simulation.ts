@@ -3,6 +3,7 @@
  * - 고정 시간 간격(STEP)으로만 진행한다. 배속은 호출 횟수로 처리(GameLoop).
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
+import { grantWaveClear, updateAlloyIncome, updateFloatTexts, updateSalvage } from './economy';
 import { commanderById, deputyById, skillById, unitById } from '../data/registry';
 import {
   type BattleCtx, dist2, findEnemyStructure, findNearestEnemy, rotateToward, updatePointTurrets, updateProjectiles, updateWeapons,
@@ -76,6 +77,9 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     objectiveStartedAt: 0,
     upgradeResearch: null,
     upgradeQueue: [],
+    salvage: [],
+    earned: { base: 0, nodes: 0, salvage: 0, waves: 0 },
+    floatTexts: [],
     waveStartedAt: {},
     waveSpawned: {},
     leaks: {},
@@ -391,6 +395,7 @@ function updateWaveClears(s: BattleState, ctx: BattleCtx): void {
     if ((s.waveSpawned[w.id] ?? 0) < total) continue;
     if (s.units.some((u) => u.waveId === w.id && u.hp > 0)) continue;
     s.waveClearedAt[w.id] = s.time;
+    grantWaveClear(s, ctx, w);
   }
 }
 
@@ -732,7 +737,9 @@ export function step(s: BattleState, ctx: BattleCtx): void {
     }
   }
 
-  s.resources.alloy += ctx.mission.baseAlloyPerSecond * resolveGlobal('alloyIncome', 1, s.modifiers.player) * dt;
+  updateAlloyIncome(s, ctx, dt);
+  updateSalvage(s);
+  updateFloatTexts(s, dt);
   s.resources.ether += ((ctx.mission.baseEtherPerSecond ?? 0) * resolveGlobal('etherIncome', 1, s.modifiers.player)
     + nodeEtherPerSecond(s, ctx)) * dt;
   updateProduction(s, ctx);

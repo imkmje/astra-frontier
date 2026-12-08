@@ -11,7 +11,9 @@ import { difficultyOf } from '../engine/difficulty';
 import { BattlefieldCanvas } from './BattlefieldCanvas';
 import { CommandDock } from './CommandDock';
 import { UpgradePanel } from './UpgradePanel';
-import { bonusReward, cancelUpgrade, commandUpgrade, objectiveStatus } from '../engine/objectives';
+import { bonusReward, cancelUpgrade, commandUpgrade, nodeEtherPerSecond, objectiveStatus } from '../engine/objectives';
+import { alloyPerSecond } from '../engine/economy';
+import { resolveGlobal } from '../engine/stats';
 import { Num } from './Num';
 import { sfx } from '../audio/sfx';
 import { loadAutoPrefs, saveAutoPrefs, toggleIn } from './autoPrefs';
@@ -67,7 +69,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const setToast = (text: string, ms = 1600) => setToastState({ text, ms });
   const [showUpgrades, setShowUpgrades] = useState(false);
   /** 길게 눌러 연 설명 카드 */
-  const [info, setInfo] = useState<{ kind: 'skill'; slot: number } | { kind: 'unit'; id: string } | { kind: 'pad'; key: PadKey } | null>(null);
+  const [info, setInfo] = useState<{ kind: 'skill'; slot: number } | { kind: 'unit'; id: string } | { kind: 'pad'; key: PadKey } | { kind: 'income' } | null>(null);
 
   useEffect(() => loop.subscribe(rerender), [loop]);
   // 소리: 매 프레임 엔진이 쌓아 둔 소리를 꺼내 재생, 배경음은 전투 동안만
@@ -178,6 +180,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     setAimingSlot(slot);
   };
 
+  const alloyRate = alloyPerSecond(s, loop.ctx);
+  const etherRate = (mission.baseEtherPerSecond ?? 0) * resolveGlobal('etherIncome', 1, s.modifiers.player) + nodeEtherPerSecond(s, loop.ctx);
   const saveAuto = () => saveAutoPrefs({ produceSet: s.auto.produceSet, skillSet: s.auto.skillSet });
   const toggleAutoSkill = (slot: number) => {
     const id = s.skills[slot]?.skillId;
@@ -193,7 +197,12 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const infoTarget: InfoTarget | null = !info ? null
     : info.kind === 'skill' ? { kind: 'skill', slot: info.slot, cost: skillEtherCost(s, info.slot), auto: s.auto.skillSet.includes(s.skills[info.slot]?.skillId ?? '') }
       : info.kind === 'unit' ? { kind: 'unit', id: info.id, cost: unitCostOf(s, info.id), auto: s.auto.produceSet.includes(info.id) }
-        : info;
+        : info.kind === 'income' ? {
+          kind: 'income', alloy: alloyRate, ether: etherRate, earned: s.earned,
+          nodesOwned: mission.map.points.filter((p) => p.kind === 'alloyNode' && s.points[p.id]?.owner === 'player').length,
+          nodesTotal: mission.map.points.filter((p) => p.kind === 'alloyNode').length,
+        }
+          : info;
 
   const onGroup = (g: Group) => {
     const list = groupUnits(playerUnits, g);
@@ -255,6 +264,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         autoSkills={s.auto.skillSet}
         onSkillInfo={(slot) => { setAimingSlot(null); setInfo({ kind: 'skill', slot }); }}
         onSpeed={(sp: GameSpeed) => loop.setSpeed(sp)}
+        rates={{ alloy: alloyRate.total, ether: etherRate }}
+        onIncome={() => setInfo((v) => (v?.kind === 'income' ? null : { kind: 'income' }))}
         onExit={() => { loop.setSpeed(0); setConfirming(true); }}
       />
 

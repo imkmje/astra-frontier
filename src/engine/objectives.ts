@@ -4,7 +4,7 @@
  * 점령 규칙 (중계탑·에테르 노드)
  * - 반경 안에 아군만 있으면 아군 쪽으로, 적만 있으면 적 쪽으로 게이지가 움직인다. 둘 다 있으면 멈춘다(교전 중).
  * - 게이지 -1(적 소유) ~ +1(아군 소유). 반대편 끝에 닿아야 소유가 넘어가고, 0 을 지나면 중립이 된다.
- * - 아군이 가진 에테르 노드는 초당 에테르를 준다.
+ * - 아군이 가진 에테르 노드는 초당 에테르를, 합금 광맥은 초당 합금을 준다 (economy.ts).
  *
  * 목표는 데이터에 적힌 순서대로 하나씩 진행한다. 마지막 목표를 끝내면 승리.
  */
@@ -14,7 +14,7 @@ import { emit, sound } from './fx';
 import { refreshUnitStats, resolveGlobal } from './stats';
 import type { BattleState, BattleUpgradeDef, BonusObjectiveDef, Id, ObjectiveDef, ResourceCost } from './types';
 
-const CAPTURABLE = new Set(['relay', 'etherNode']);
+const CAPTURABLE = new Set(['relay', 'etherNode', 'alloyNode']);
 /** 아무도 없을 때 게이지가 소유 상태로 되돌아가는 속도(초당) */
 const DRIFT = 0.05;
 

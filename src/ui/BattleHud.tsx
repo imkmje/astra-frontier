@@ -192,7 +192,9 @@ const TARGET_TEXT = { point: '지도의 한 지점', line: '직선 방향', glob
 export type InfoTarget =
   | { kind: 'skill'; slot: number; cost: number; auto: boolean }
   | { kind: 'unit'; id: string; cost: { alloy: number; ether: number }; auto: boolean }
-  | { kind: 'pad'; key: PadKey };
+  | { kind: 'pad'; key: PadKey }
+  | { kind: 'income'; alloy: { base: number; nodes: number; total: number }; ether: number;
+      earned: { base: number; nodes: number; salvage: number; waves: number }; nodesOwned: number; nodesTotal: number };
 
 /** 위치: 스킬 = 오른쪽 위, 병종 = 오른쪽 아래, 지휘 패드 = 왼쪽 아래 */
 export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
@@ -225,6 +227,26 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
     ];
     autoLabel = '자동 생산'; auto = target.auto;
     pos = { bottom: 160, right: 8 };
+  } else if (target.kind === 'income') {
+    const e = target.earned;
+    const r = (n: number) => Math.round(n);
+    title = '자원 수입';
+    body = (
+      <>
+        합금은 네 가지 길로 들어옵니다. <b>기지 보급</b>과 <b>합금 광맥</b>(점령)은 초당 계속 들어오고 '채굴기 증설'로 늘어납니다.
+        적을 잡으면 떨어지는 <b>잔해</b>는 아군이 근처를 지나가야 주워지며 30초 뒤 사라집니다. 공세 하나를 끝까지 막으면 <b>격퇴 보급</b>을 한 번에 받습니다.
+      </>
+    );
+    facts = [
+      ['지금 합금 수입', `초당 ${target.alloy.total.toFixed(1)}`],
+      ['기지 보급', `초당 ${target.alloy.base.toFixed(1)}`],
+      ['합금 광맥', `초당 ${target.alloy.nodes.toFixed(1)} (${target.nodesOwned}/${target.nodesTotal}곳)`],
+      ['에테르 수입', `초당 ${target.ether.toFixed(1)}`],
+      ['이번 전투 번 합금', `${r(e.base + e.nodes + e.salvage + e.waves)}`],
+      ['└ 기지·광맥', `${r(e.base)} · ${r(e.nodes)}`],
+      ['└ 잔해·격퇴 보급', `${r(e.salvage)} · ${r(e.waves)}`],
+    ];
+    pos = { top: 92, left: 8 };
   } else {
     const h = PAD_HELP[target.key];
     title = h.title; body = h.text;
@@ -237,7 +259,16 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
         <button className="cbtn" style={{ minWidth: 48, minHeight: 48, padding: 0 }} onClick={onClose} aria-label="설명 닫기">✕</button>
       </div>
       <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55 }}>{body}</p>
-      {facts.length > 0 && (
+      {facts.length > 0 && target.kind === 'income' && (
+        <div style={{ display: 'grid', gap: 2, padding: '8px 10px', background: 'var(--bg)' }}>
+          {facts.map(([k, v]) => (
+            <div key={k} style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 14, color: k.startsWith('└') ? 'var(--ink-dim)' : 'var(--ink)', paddingLeft: k.startsWith('└') ? 10 : 0 }}>
+              <span>{k.replace('└ ', '')}</span><span className="tnum">{v}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {facts.length > 0 && target.kind !== 'income' && (
         <div style={S.facts}>
           {facts.map(([k, v]) => (
             <div key={k} style={{ display: 'grid', lineHeight: 1.25, gridColumn: k === '비용' ? '1 / -1' : undefined }}>

@@ -98,7 +98,7 @@ const units: UnitDef[] = [
     stats: { maxHp: 340, armor: 2, moveSpeed: 34, attackDamage: 6, attackCooldown: 0.7, attackRange: 120, sightRange: 220 },
     projectile: { style: 'bullet', speed: 600, color: '#ff9a5a' },
     visual: { hull: 'capsule', size: 18, color: '#6b3a22', turret: { length: 7, width: 3 }, locomotion: 'rail' },
-    bounty: { ether: 2 },
+    bounty: { ether: 2, alloy: 40 }, // 화물칸: 보급품을 실어 잔해가 많다
   },
   {
     id: 'en_bossTrain',
@@ -115,7 +115,7 @@ const units: UnitDef[] = [
     },
     projectile: { style: 'shell', speed: 520, color: '#ffae42', splashRadius: 40, trailLength: 20 },
     visual: { hull: 'capsule', size: 48, color: '#5c1f1a', turret: { length: 40, width: 9, barrels: 4 }, locomotion: 'rail' },
-    bounty: { ether: 80 },
+    bounty: { ether: 80, alloy: 250 },
   },
 ];
 

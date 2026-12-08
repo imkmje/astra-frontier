@@ -1,4 +1,5 @@
 /** 교전: 대상 탐색 · 포탑 회전 · 사격 · 투사체 · 피해 계산 */
+import { dropSalvage, salvageValue } from './economy';
 import { unitById } from '../data/registry';
 import { deathFx, emit, explosionFx, hitFx, sound } from './fx';
 import type { BattleState, Id, MapPointDef, MissionDef, ProjectileDef, ProjectileState, Side, UnitState, Vec2 } from './types';
@@ -54,9 +55,10 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u));
   if (u.side === 'enemy') s.kills++;
-  if (def?.bounty && u.side === 'enemy') {
-    s.resources.alloy += def.bounty.alloy ?? 0;
-    s.resources.ether += def.bounty.ether ?? 0;
+  if (u.side === 'enemy') {
+    s.resources.ether += def?.bounty?.ether ?? 0;
+    // 합금은 잔해로 떨어진다 → 아군이 주워야 들어온다
+    dropSalvage(s, ctx, u.pos, salvageValue(def));
   }
 }
 
