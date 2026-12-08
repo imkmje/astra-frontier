@@ -1,5 +1,6 @@
 /** 작전 종료 확인 · 결과 화면 */
 import type { CSSProperties, ReactNode } from 'react';
+import { partialRewardRatio } from '../store/saveManager';
 import { fmtTime } from './TopBar';
 
 export interface BattleSummary {
@@ -12,7 +13,11 @@ export interface BattleSummary {
   noReward: boolean;
   /** 패배 이유 */
   reason?: string | null;
+  /** 일반 미션 진행도 0~1 (목표 몇 개를 끝냈는지 + 지금 목표 진행 정도) */
+  progress?: number;
 }
+
+const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 const TITLE = { victory: '작전 성공', defeat: '작전 실패', retreat: '작전 종료' } as const;
 
@@ -23,7 +28,9 @@ export function ConfirmExit({ summary, onConfirm, onCancel }: { summary: BattleS
       <p style={S.p}>
         {summary.endless
           ? '지금 종료해도 막은 웨이브만큼 보상을 받습니다. 진행 중인 웨이브는 포함되지 않습니다.'
-          : '미션을 끝내지 않고 나가면 보상을 받지 못합니다.'}
+          : summary.noReward
+            ? '테스트 옵션(전체 해금)이 켜져 있어 보상이 없습니다.'
+            : `지금까지 진행도 ${pct(summary.progress ?? 0)}만큼, 보상의 ${pct(partialRewardRatio('retreat', summary.progress ?? 0))}를 받습니다. (패배하면 ${pct(partialRewardRatio('defeat', summary.progress ?? 0))})`}
       </p>
       {summary.endless && <Stats summary={summary} />}
       <div style={S.row}>
@@ -42,7 +49,9 @@ export function ResultScreen({ summary, levelUps, onDone }: {
     <Shell>
       <h2 style={{ ...S.h2, fontSize: 32, color }}>{TITLE[summary.outcome]}</h2>
       {summary.reason && <p style={{ ...S.p, color: 'var(--threat)' }}>{summary.reason}</p>}
-      {summary.outcome === 'defeat' && !summary.endless && !summary.noReward && <p style={S.p}>실패해도 보상의 30%를 받습니다.</p>}
+      {summary.outcome !== 'victory' && !summary.endless && !summary.noReward && (
+        <p style={S.p}>진행도 {pct(summary.progress ?? 0)} → 보상의 {pct(partialRewardRatio(summary.outcome === 'defeat' ? 'defeat' : 'retreat', summary.progress ?? 0))}를 받았습니다.</p>
+      )}
       <Stats summary={summary} />
       {levelUps.map((l) => (
         <p key={l.name} style={{ ...S.p, color: 'var(--accent)', fontWeight: 600 }}>{l.name} 레벨 {l.from} → {l.to}</p>

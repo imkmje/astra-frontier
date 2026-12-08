@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '0.4.1',
+    date: '2026-12-08',
+    kind: 'patch',
+    title: '진짜 열차 · 진행한 만큼 보상 · 연타 수정',
+    changes: [
+      { category: '변경', text: '호송대가 진짜 열차처럼 움직입니다: 기관차 뒤에 화물 객차가 줄지어 붙어, 다 같이 천천히 선로를 달립니다 (새 적: 화물 객차)' },
+      { category: '변경', text: '군단열차 속도를 조금 더 늦추고, 호위 객차가 열차 바로 뒤에 붙어 달립니다' },
+      { category: '변경', text: '일반 미션도 진행한 만큼 보상: 중도에 나가면 진행도×60%, 패배하면 20%+진행도×60% (승리는 100%)' },
+      { category: '수정', text: '아이패드에서 생산 버튼을 빠르게 연타하면 두 번째 누름이 씹히던 문제' },
+    ],
+  },
+  {
     version: '0.4.0',
     date: '2026-12-08',
     kind: 'minor',

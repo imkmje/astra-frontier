@@ -308,6 +308,11 @@ export interface WaveDef {
   onPathEnd?: 'despawn' | 'restart';
   /** 경로 이동 속도 배율 (예: 0.55 = 궤도 위 호송대는 평소보다 느리게 달린다). 기본 1 */
   pathSpeedMul?: number;
+  /**
+   * 경로 이동 속도를 웨이브 전체가 같은 값(px/초)으로 맞춘다. 열차처럼 객차가 붙어서 함께 움직일 때 사용.
+   * 감속 효과는 비율대로 반영된다. 지정하면 pathSpeedMul 은 무시.
+   */
+  pathSpeed?: number;
   /** HUD 경고를 몇 초 전부터 띄울지 */
   warningLead: number;
 }

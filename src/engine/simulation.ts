@@ -237,7 +237,8 @@ function updateWaves(s: BattleState, ctx: BattleCtx): void {
     if (!spawnPt) continue;
     while (s.waveSpawned[w.id] < sched.length && sched[s.waveSpawned[w.id]].at <= elapsed) {
       const { unitId } = sched[s.waveSpawned[w.id]++];
-      const pos = { x: spawnPt.pos.x + randRange(s, -20, 20), y: spawnPt.pos.y + randRange(s, -20, 20) };
+      // 궤도 유닛은 선로 위 정확한 위치에서 출발 (흩어지면 열차처럼 보이지 않는다)
+      const pos = w.pathId ? { ...spawnPt.pos } : { x: spawnPt.pos.x + randRange(s, -20, 20), y: spawnPt.pos.y + randRange(s, -20, 20) };
       const order = w.pathId
         ? { type: 'followPath' as const, pathId: w.pathId, index: 1 }
         : { type: 'advance' as const, pointId: w.targetPointId ?? 'playerBase' };
@@ -508,7 +509,9 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
       const next = path && ctx.pointDefs.get(path.points[o.index]);
       if (!path || !next) break;
       const wave = u.waveId ? ctx.mission.waves.find((w) => w.id === u.waveId) : undefined;
-      if (moveToward(u, next.pos, speed * (wave?.pathSpeedMul ?? 1), dt)) {
+      const baseSpeed = unitById.get(u.defId)?.stats.moveSpeed || speed;
+      const v = wave?.pathSpeed !== undefined ? wave.pathSpeed * (speed / baseSpeed) : speed * (wave?.pathSpeedMul ?? 1);
+      if (moveToward(u, next.pos, v, dt)) {
         if (o.index + 1 < path.points.length) u.order = { ...o, index: o.index + 1 };
         else onPathEnd(s, ctx, u, path.points[0]);
       }

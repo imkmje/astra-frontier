@@ -447,6 +447,8 @@ export interface MissionResultInput {
   rewards: MissionRewardDef;
   clearTimeSec: number;
   victory: boolean;
+  /** 승리가 아닐 때의 보상 비율 (partialRewardRatio). 없으면 패배 30% */
+  ratio?: number;
   progression: ProgressionDef;
   now?: Date;
 }
@@ -456,15 +458,24 @@ export interface MissionResultOutput {
   gainedFrontierData: number;
 }
 
-const DEFEAT_RATIO = 0.3;
 const DEPUTY_RATIO = 0.5;
 
-/** 미션 결과 반영. 승리: 전액 + 최초 승리 시 보너스 / 패배: 30%, 클리어 기록 없음 */
+/**
+ * 승리하지 못했을 때 받는 보상 비율. progress = 미션 진행도(0~1).
+ * 패배: 20% + 진행도×60% (끝까지 버티다 진 것도 인정)
+ * 중도 철수: 진행도×60% (시작하자마자 나가서 보상만 받는 것 방지)
+ */
+export function partialRewardRatio(outcome: 'defeat' | 'retreat', progress: number): number {
+  const p = Math.max(0, Math.min(1, progress));
+  return Math.round(((outcome === 'defeat' ? 0.2 : 0) + 0.6 * p) * 100) / 100;
+}
+
+/** 미션 결과 반영. 승리: 전액 + 최초 승리 시 보너스 / 패배·철수: ratio 만큼, 클리어 기록 없음 */
 export function applyMissionResult(save: SaveData, input: MissionResultInput): MissionResultOutput {
   const { missionId, rewards, victory, progression } = input;
   const prev = save.missions[missionId];
   const firstClear = victory && (!prev || prev.clears === 0);
-  const ratio = victory ? 1 : DEFEAT_RATIO;
+  const ratio = victory ? 1 : input.ratio ?? 0.3;
 
   const baseExp = rewards.commanderExp + (firstClear ? rewards.firstClearBonus?.commanderExp ?? 0 : 0);
   const baseData = rewards.frontierData + (firstClear ? rewards.firstClearBonus?.frontierData ?? 0 : 0);

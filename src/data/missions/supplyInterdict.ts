@@ -56,16 +56,16 @@ const mission: MissionDef = {
   ],
   waves: [
     // 호송대 (궤도 이동)
-    { id: 'c1', label: '호송대 제1편대', trigger: { type: 'time', at: 45 }, spawnPointId: 'railStart', pathId: 'railMain', pathSpeedMul: 0.55, warningLead: 15,
-      groups: [{ unitId: 'en_raider', count: 4, spawnInterval: 2 }] },
-    { id: 'c2', label: '호송대 제2편대', trigger: { type: 'time', at: 85 }, spawnPointId: 'railStart', pathId: 'railMain', pathSpeedMul: 0.55, warningLead: 15,
-      groups: [{ unitId: 'en_raider', count: 5, spawnInterval: 1.8 }] },
-    { id: 'c3', label: '호송대 제3편대', trigger: { type: 'time', at: 160 }, spawnPointId: 'railStart', pathId: 'railMain', pathSpeedMul: 0.55, warningLead: 15,
-      groups: [{ unitId: 'en_escortCar', count: 1 }, { unitId: 'en_raider', count: 4, spawnInterval: 1.8 }] },
-    { id: 'c4', label: '호송대 제4편대', trigger: { type: 'time', at: 245 }, spawnPointId: 'railStart', pathId: 'railMain', pathSpeedMul: 0.55, warningLead: 18,
-      groups: [{ unitId: 'en_escortCar', count: 2, spawnInterval: 3 }, { unitId: 'en_raider', count: 6, spawnInterval: 1.5 }] },
-    { id: 'c5', label: '호송대 제5편대 (중호위)', trigger: { type: 'time', at: 335 }, spawnPointId: 'railStart', pathId: 'railMain', pathSpeedMul: 0.55, warningLead: 20,
-      groups: [{ unitId: 'en_escortCar', count: 3, spawnInterval: 3 }, { unitId: 'en_raider', count: 6, spawnInterval: 1.5 }] },
+    { id: 'c1', label: '호송대 제1편대', trigger: { type: 'time', at: 45 }, spawnPointId: 'railStart', pathId: 'railMain', pathSpeed: 30, warningLead: 15,
+      groups: [{ unitId: 'en_escortCar', count: 1, spawnInterval: 1.5 }, { unitId: 'en_cargoCar', count: 3, spawnInterval: 1.35 }] },
+    { id: 'c2', label: '호송대 제2편대', trigger: { type: 'time', at: 85 }, spawnPointId: 'railStart', pathId: 'railMain', pathSpeed: 30, warningLead: 15,
+      groups: [{ unitId: 'en_escortCar', count: 1, spawnInterval: 1.5 }, { unitId: 'en_cargoCar', count: 4, spawnInterval: 1.35 }] },
+    { id: 'c3', label: '호송대 제3편대', trigger: { type: 'time', at: 160 }, spawnPointId: 'railStart', pathId: 'railMain', pathSpeed: 30, warningLead: 15,
+      groups: [{ unitId: 'en_escortCar', count: 1, spawnInterval: 1.5 }, { unitId: 'en_cargoCar', count: 5, spawnInterval: 1.35 }] },
+    { id: 'c4', label: '호송대 제4편대', trigger: { type: 'time', at: 245 }, spawnPointId: 'railStart', pathId: 'railMain', pathSpeed: 30, warningLead: 18,
+      groups: [{ unitId: 'en_escortCar', count: 1, spawnInterval: 1.5 }, { unitId: 'en_cargoCar', count: 5, spawnInterval: 1.35 }, { unitId: 'en_escortCar', count: 1 }] },
+    { id: 'c5', label: '호송대 제5편대 (중호위)', trigger: { type: 'time', at: 335 }, spawnPointId: 'railStart', pathId: 'railMain', pathSpeed: 30, warningLead: 20,
+      groups: [{ unitId: 'en_escortCar', count: 1, spawnInterval: 1.5 }, { unitId: 'en_cargoCar', count: 6, spawnInterval: 1.35 }, { unitId: 'en_escortCar', count: 1 }] },
     // 측면 공세 (기지 진격)
     { id: 'a1', label: '북측 정찰 공세', trigger: { type: 'time', at: 60 }, spawnPointId: 'spN', targetPointId: 'playerBase', warningLead: 15,
       groups: [{ unitId: 'en_swarmDrone', count: 5, spawnInterval: 0.7 }, { unitId: 'en_infantry', count: 3, spawnInterval: 1.2 }] },
@@ -84,12 +84,12 @@ const mission: MissionDef = {
     { id: 'a8', label: '열차 호응 남측 공세', trigger: { type: 'afterObjective', objectiveId: 'convoys', delay: 75 }, spawnPointId: 'spS', targetPointId: 'playerBase', warningLead: 20,
       groups: [{ unitId: 'en_swarmDrone', count: 10, spawnInterval: 0.5 }, { unitId: 'en_raider', count: 3, spawnInterval: 1.2 }, { unitId: 'en_artillery', count: 2, spawnInterval: 3 }] },
     // 보스
-    // 호위 객차는 보스 통과 횟수에 집계되지 않도록 별도 웨이브로 분리
-    { id: 'bossEscort', label: '군단열차 호위 객차', pathSpeedMul: 0.6, trigger: { type: 'afterObjective', objectiveId: 'convoys', delay: 52 }, spawnPointId: 'railStart', pathId: 'railMain', warningLead: 20,
-      groups: [{ unitId: 'en_escortCar', count: 2, spawnInterval: 4 }] },
+    // 호위 객차는 보스 통과 횟수에 집계되지 않도록 별도 웨이브로 분리 (보스 바로 뒤에 붙어 달린다)
+    { id: 'bossEscort', label: '군단열차 호위 객차', pathSpeed: 26, trigger: { type: 'afterObjective', objectiveId: 'convoys', delay: 63.5 }, spawnPointId: 'railStart', pathId: 'railMain', warningLead: 20,
+      groups: [{ unitId: 'en_escortCar', count: 2, spawnInterval: 1.8 }] },
     // 보스는 선로 끝에 닿으면 통과 1회 집계 후 남은 체력 그대로 재진입 → 3번째 통과 시 패배
     { id: 'bossTrainWave', label: '철갑 군단열차 「유령 급행」', trigger: { type: 'afterObjective', objectiveId: 'convoys', delay: 60 }, spawnPointId: 'railStart', pathId: 'railMain', warningLead: 20,
-      onPathEnd: 'restart',
+      onPathEnd: 'restart', pathSpeed: 26,
       groups: [{ unitId: 'en_bossTrain', count: 1 }] },
   ],
   rewards: {

@@ -11,6 +11,7 @@ import { APP_VERSION, compareSemver } from '../engine/version';
 import {
   loadSave, writeSave, downloadSaveFile, importSaveJson, reconcileSave, markChangelogSeen,
   levelFromExp, applyEndlessResult, applyMissionResult, type LoadResult, type MissionResultOutput,
+  partialRewardRatio,
 } from '../store/saveManager';
 import type { Loadout, MissionDef, SaveData } from '../engine/types';
 import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
@@ -103,13 +104,14 @@ export default function App() {
         missionId: mission.id, commanderIds: ids, wavesCleared: summary.wavesCleared,
         reward: summary.reward, progression, noReward: summary.noReward,
       });
-    } else if (summary.outcome === 'retreat' || summary.noReward) {
+    } else if (summary.noReward) {
       return { reward: { commanderExp: 0, frontierData: 0 }, levelUps: [] };
     } else {
       const before = save.commanders[ids[0]]?.exp ?? 0;
       out = applyMissionResult(save, {
         missionId: mission.id, commanderIds: ids, rewards: mission.rewards, clearTimeSec: summary.time,
         victory: summary.outcome === 'victory', progression,
+        ratio: summary.outcome === 'victory' ? 1 : partialRewardRatio(summary.outcome, summary.progress ?? 0),
       });
       reward = { commanderExp: (out.save.commanders[ids[0]]?.exp ?? 0) - before, frontierData: out.gainedFrontierData };
     }

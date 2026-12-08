@@ -72,6 +72,14 @@ export function BattleScreen({ mission, loadout, defaultSpeed, commanderLevel, u
   }, [toast]);
 
   const s = loop.state;
+  /** 끝낸 목표 수 + 지금 목표의 진행 정도 → 0~1 */
+  const missionProgress = (): number => {
+    const st = objectiveStatus(s, loop.ctx);
+    if (!st) return 0;
+    const done = Math.min(s.objectiveIndex, st.total);
+    const cur = done < st.total ? Math.max(0, Math.min(1, st.progress ?? 0)) : 0;
+    return Math.min(1, (done + cur) / st.total);
+  };
   const makeSummary = (outcome: BattleSummary['outcome']): BattleSummary => {
     const waves = endless ? countClearedWaves(s) : 0;
     return {
@@ -79,6 +87,7 @@ export function BattleScreen({ mission, loadout, defaultSpeed, commanderLevel, u
       reward: endless ? endlessReward(mission, waves) : { commanderExp: 0, frontierData: 0 },
       noReward: unlockAll,
       reason: outcome === 'defeat' ? s.endReason : null,
+      progress: endless ? undefined : missionProgress(),
     };
   };
   const finish = (outcome: BattleSummary['outcome']) => {
@@ -217,8 +226,7 @@ export function BattleScreen({ mission, loadout, defaultSpeed, commanderLevel, u
           onCancel={() => { setConfirming(false); loop.setSpeed(defaultSpeed); }}
           onConfirm={() => {
             setConfirming(false);
-            if (endless) finish('retreat');
-            else onExit(); // 일반 미션 중도 포기: 보상 없음
+            finish('retreat'); // 일반 미션도 진행한 만큼 보상
           }} />
       )}
       {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} onDone={onExit} />}

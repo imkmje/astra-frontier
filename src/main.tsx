@@ -8,11 +8,14 @@ import './index.css';
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) {
   document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 }
-// 빠르게 두 번 눌러 확대되는 것 방지
+// 빠르게 두 번 눌러 확대되는 것 방지 (버튼 바깥 빈 곳에서만)
+// 버튼은 CSS touch-action: manipulation 으로 확대가 막혀 있다. 여기서 버튼까지 막으면
+// 두 번째 탭의 click 이 취소돼 생산 버튼 연타가 씹힌다.
 let lastTouchEnd = 0;
 document.addEventListener('touchend', (e) => {
   const now = performance.now();
-  if (now - lastTouchEnd < 300 && e.target instanceof Element && !e.target.closest('input, textarea')) e.preventDefault();
+  const t = e.target instanceof Element ? e.target : null;
+  if (now - lastTouchEnd < 300 && t && !t.closest('button, input, textarea, select, a, [role=button], canvas')) e.preventDefault();
   lastTouchEnd = now;
 }, { passive: false });
 // 화면 키보드·주소창 변화로 페이지가 밀려 올라간 채 남는 것을 되돌린다
