@@ -310,6 +310,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           setToast(wasDefense ? '기지나 아군 지점 근처의 빈 땅에만, 다른 시설과 조금 떨어뜨려 지을 수 있습니다'
             : !wasMechanic ? '그 지점에는 사용할 수 없습니다'
             : mech?.type === 'dropBeacon' ? '신호기는 아군 병력이나 아군 지점 근처에만 놓을 수 있습니다'
+            : mech?.type === 'biomass' ? '아직 변이하지 않은 생체 병력이 있는 곳을 골라야 합니다'
             : '거대 병기의 사거리 안을 골라야 합니다');
         }}
         onSelectionChange={rerender}
@@ -361,7 +362,9 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
             <b style={{ color: 'var(--accent)' }}>{mech.name}</b>
             <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>
-              {mech.type === 'dropBeacon' ? '강하 부대가 떨어질 곳을 누르세요 (아군 근처만)' : '포탄을 떨어뜨릴 곳을 누르세요 (사거리 안만)'}
+              {mech.type === 'dropBeacon' ? '강하 부대가 떨어질 곳을 누르세요 (아군 근처만)'
+                : mech.type === 'biomass' ? '변이시킬 생체 병력이 모인 곳을 누르세요'
+                : '포탄을 떨어뜨릴 곳을 누르세요 (사거리 안만)'}
             </span>
           </span>
           {mech.type === 'dropBeacon' && s.mechanic.beacon && (

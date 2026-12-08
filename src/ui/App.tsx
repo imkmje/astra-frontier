@@ -318,7 +318,7 @@ export default function App() {
                       <strong style={{ fontSize: 19, color: c.themeColor }}>{c.name}</strong>
                       <span>Lv.{lv}</span>
                     </div>
-                    <div style={S.dim}>{c.title}</div>
+                    <div style={S.dim}>{c.origin ?? '강철'} 기원 · {c.title}</div>
                   </div>
                 </div>
                 <div style={S.small}>{(() => { const d = c.doctrines?.find((x) => x.id === save.commanders[c.id]?.doctrine && (save.commanders[c.id]?.level ?? 1) >= x.unlockLevel); return d ? `교리 · ${d.name}` : `패시브 · ${c.passive.name}`; })()}</div>

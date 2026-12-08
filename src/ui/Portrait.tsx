@@ -6,7 +6,7 @@
  */
 import { useState } from 'react';
 
-const PHOTO = new Set(['ironclad', 'valkyrie07', 'logan', 'seraph', 'morgan']);
+const PHOTO = new Set(['ironclad', 'valkyrie07', 'logan', 'seraph', 'morgan', 'selin']);
 const VARIANT: Record<string, number> = { valkyrie07: 0, ironclad: 1, logan: 2, seraph: 3, morgan: 1 };
 
 function variantOf(id: string): number {

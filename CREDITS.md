@@ -29,6 +29,6 @@
 ### 사령관 초상화 (2.0.4~)
 | 파일 | 만든 방법 | 비고 |
 |---|---|---|
-| public/portraits/ironclad, valkyrie07, logan, seraph, morgan (.webp) | Canva AI 그림 생성(Magic Media) | 실존 인물을 지정하지 않은 가상 인물. 생성 원본 1024×1280 을 400×500 으로 줄여 저장 |
+| public/portraits/ironclad, valkyrie07, logan, seraph, morgan, selin (.webp) | Canva AI 그림 생성(Magic Media) | 실존 인물을 지정하지 않은 가상 인물. 생성 원본 1024×1280 을 400×500 으로 줄여 저장 |
 
 - Canva 이용 약관상 AI 생성물은 만든 사람이 쓸 수 있으나, 약관은 바뀔 수 있으니 상업 판매 전에 다시 확인한다.

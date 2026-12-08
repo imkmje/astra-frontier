@@ -1,0 +1,231 @@
+import type { CommanderDef } from '../../engine/types';
+
+/**
+ * 셀린 — 공생 기원 첫 사령관 (2.2.0).
+ * 정체성: 길들인 군체 생물로 싸운다. 생체 병력은 스스로 상처를 메우고,
+ * 곁에서 적이 쓰러질수록 생체량이 쌓여 [생체량 변이]로 영구히 강해진다.
+ * 강철 기원이 "장비"로 싸울 때 셀린은 "소모와 회복"으로 싸운다: 싸고 많고, 오래 버틸수록 세진다.
+ */
+const BIO = { tagsAny: ['bio' as const] };
+
+const commander: CommanderDef = {
+  id: 'selin',
+  name: '셀린',
+  title: '공생 군체 사령관',
+  origin: '공생',
+  description: '군체 생물과 공생하는 외계 생물학자. 길들인 생체 병력은 스스로 상처를 메우고, 곁에서 적이 쓰러질수록 변이해 강해진다.',
+  themeColor: '#c58cff',
+  order: 6,
+  startingSquad: [{ unitId: 'sel_stalker', count: 5 }, { unitId: 'sel_spitter', count: 2 }],
+  mechanic: {
+    type: 'biomass',
+    name: '생체량 변이',
+    description: '생체 병력 곁(220 안)에서 적이 쓰러지면 생체량이 쌓인다. 가득 차면 구역 하나를 골라 그 안의 생체 병력을 변이시킨다: 체력을 모두 채우고, 이 전투가 끝날 때까지 최대 체력 +35%, 공격력 +25%, 이동 속도 +10%. 한 유닛은 한 번만 변이한다.',
+    gainRadius: 220,
+    capacity: 3000,
+    radius: 150,
+    modifiers: [
+      { stat: 'maxHp', op: 'mul', value: 0.35 },
+      { stat: 'attackDamage', op: 'mul', value: 0.25 },
+      { stat: 'moveSpeed', op: 'mul', value: 0.1 },
+    ],
+  },
+  passive: {
+    id: 'sel_regenTissue',
+    name: '재생 조직',
+    description: '생체 병력이 초당 최대 체력의 1%씩 스스로 회복한다.',
+    modifiers: [{ stat: 'regen', op: 'add', value: 0.01, filter: BIO }],
+  },
+  doctrines: [
+    { id: 'sel_docPredation', name: '포식 교리', unlockLevel: 6,
+      description: '재생 조직 대신: 생체 병력의 공격력이 12%, 이동 속도가 8% 늘어난다. 오래 버티기보다 빨리 물어뜯는 쪽.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.12, filter: BIO }, { stat: 'moveSpeed', op: 'mul', value: 0.08, filter: BIO }] },
+    { id: 'sel_docSwarm', name: '군체 교리', unlockLevel: 10,
+      description: '재생 조직 대신: 생체 병력의 비용이 10%, 생산 시간이 15% 줄어든다. 생체 병력은 초당 0.5%만 회복한다.',
+      modifiers: [
+        { stat: 'unitCost', op: 'mul', value: -0.1, filter: BIO }, { stat: 'buildTime', op: 'mul', value: -0.15, filter: BIO },
+        { stat: 'regen', op: 'add', value: 0.005, filter: BIO },
+      ] },
+  ],
+  units: [
+    {
+      id: 'sel_stalker',
+      name: '추적충',
+      description: '빠르게 달려들어 가까이에서 물어뜯는 기본 생체 병력. 싸고 빠르다.',
+      side: 'player',
+      tags: ['infantry', 'light', 'bio'],
+      cost: { alloy: 60, ether: 0 },
+      buildTime: 5,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 220, armor: 1, moveSpeed: 72, attackDamage: 10, attackCooldown: 0.6, attackRange: 70, sightRange: 260 },
+      projectile: { style: 'beam', speed: 0, color: '#e2c2ff', trailLength: 0 },
+      visual: { hull: 'chevron', size: 10, locomotion: 'legs' },
+      role: 'front',
+    },
+    {
+      id: 'sel_spitter',
+      name: '산성 분사충',
+      description: '산성 덩어리를 멀리 뱉어 뭉친 적을 녹이는 후열 생체 병력. 몸은 약하다.',
+      side: 'player',
+      tags: ['infantry', 'light', 'bio'],
+      cost: { alloy: 75, ether: 5 },
+      buildTime: 6,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 170, armor: 0, moveSpeed: 56, attackDamage: 17, attackCooldown: 1.4, attackRange: 220, sightRange: 280 },
+      projectile: { style: 'grenade', speed: 380, color: '#b5e86a', trailLength: 8, splashRadius: 30, arc: true },
+      visual: { hull: 'diamond', size: 10, locomotion: 'legs' },
+      role: 'back',
+    },
+    {
+      id: 'sel_broodmother',
+      name: '포자낭',
+      description: '직접 싸우지 않고, 8초마다 새끼 군체충 2마리를 낳는다 (한 번에 4마리까지, 새끼는 30초 산다).',
+      side: 'player',
+      tags: ['bio', 'support', 'armored'],
+      cost: { alloy: 130, ether: 15 },
+      buildTime: 9,
+      unlockLevel: 2,
+      deployMode: 'factory',
+      stats: { maxHp: 480, armor: 3, moveSpeed: 40, attackDamage: 0, attackCooldown: 1, attackRange: 0, sightRange: 240 },
+      projectile: { style: 'bullet', speed: 600, color: '#c58cff', trailLength: 0 },
+      visual: { hull: 'circle', size: 15, locomotion: 'legs' },
+      spawner: { unitId: 'sel_broodling', count: 2, interval: 8, maxAlive: 4 },
+      role: 'back',
+    },
+    {
+      id: 'sel_behemoth',
+      name: '거각충',
+      description: '두꺼운 갑각으로 앞을 막고, 앞발로 주변 적을 한꺼번에 내리찍는 대형 생체 병력.',
+      side: 'player',
+      tags: ['bio', 'heavy', 'armored'],
+      cost: { alloy: 210, ether: 30 },
+      buildTime: 12,
+      unlockLevel: 3,
+      deployMode: 'factory',
+      stats: { maxHp: 1150, armor: 6, moveSpeed: 38, attackDamage: 34, attackCooldown: 1.3, attackRange: 80, sightRange: 260 },
+      projectile: { style: 'beam', speed: 0, color: '#e2c2ff', trailLength: 0, splashRadius: 40 },
+      visual: { hull: 'hexagon', size: 19, locomotion: 'legs' },
+      role: 'front',
+    },
+  ],
+  skills: [
+    {
+      id: 'sel_sporeCloud',
+      name: '포자 구름',
+      description: '지정 구역에 8초 동안 독성 포자를 퍼뜨려, 안의 적에게 계속 피해를 주고 30% 느리게 한다.',
+      cooldown: 40,
+      etherCost: 30,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 120 },
+      effects: [{ kind: 'zone', radius: 120, duration: 8, tickInterval: 0.5, damagePerTick: 12, slow: 0.3 }],
+      fx: { shake: 0.1, particles: 'smoke', color: '#b58ad6' },
+      glyph: '☁',
+    },
+    {
+      id: 'sel_swarm',
+      name: '군체 소집',
+      description: '지정한 곳의 땅속에서 새끼 군체충 6마리를 불러낸다 (30초 산다).',
+      cooldown: 55,
+      etherCost: 35,
+      unlockLevel: 3,
+      targeting: { type: 'point', previewRadius: 70 },
+      effects: [{ kind: 'spawnUnits', unitId: 'sel_broodling', count: 6, scatter: 60, delay: 0.5 }],
+      fx: { shake: 0.2, particles: 'debris', color: '#c58cff' },
+      glyph: '⁂',
+    },
+    {
+      id: 'sel_frenzy',
+      name: '광란',
+      description: '모든 생체 병력의 공격 속도가 30%, 이동 속도가 25% 빨라진다. 10초 지속.',
+      cooldown: 85,
+      etherCost: 45,
+      unlockLevel: 4,
+      targeting: { type: 'global' },
+      effects: [{
+        kind: 'buff', duration: 10,
+        modifiers: [
+          { stat: 'attackCooldown', op: 'mul', value: -0.3, filter: BIO },
+          { stat: 'moveSpeed', op: 'mul', value: 0.25, filter: BIO },
+        ],
+      }],
+      fx: { shake: 0.2, flash: true, particles: 'energy', color: '#d6a8ff' },
+      glyph: '✶',
+    },
+  ],
+  deputy: {
+    passive: {
+      id: 'sel_deputySymbiosis',
+      name: '공생 치유',
+      description: '모든 아군이 초당 최대 체력의 0.4%씩 스스로 회복한다.',
+      modifiers: [{ stat: 'regen', op: 'add', value: 0.004 }],
+    },
+    skill: {
+      id: 'sel_deputySpore',
+      name: '포자 구름',
+      description: '지정 구역에 6초 동안 독성 포자를 퍼뜨려 적에게 피해를 주고 25% 느리게 한다.',
+      cooldown: 50,
+      etherCost: 25,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 100 },
+      effects: [{ kind: 'zone', radius: 100, duration: 6, tickInterval: 0.5, damagePerTick: 10, slow: 0.25 }],
+      fx: { shake: 0.1, particles: 'smoke', color: '#b58ad6' },
+      glyph: '☁',
+    },
+  },
+  battleUpgrades: [
+    {
+      id: 'bu_chitinPlating',
+      name: '키틴 갑각',
+      description: '생체 병력의 최대 체력이 랭크마다 6%, 장갑이 1 늘어난다. (셀린 전용)',
+      maxRank: 2,
+      costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
+      researchTime: 12,
+      modifiersPerRank: [{ stat: 'maxHp', op: 'mul', value: 0.06, filter: BIO }, { stat: 'armor', op: 'add', value: 1, filter: BIO }],
+      glyph: '⬢',
+    },
+  ],
+  levels: [
+    { level: 1, perks: [
+      { type: 'unlockUnit', unitId: 'sel_stalker' }, { type: 'unlockUnit', unitId: 'sel_spitter' }, { type: 'unlockSkill', skillId: 'sel_sporeCloud' },
+    ] },
+    { level: 2, perks: [
+      { type: 'unlockUnit', unitId: 'sel_broodmother' },
+      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 40 }, label: '시작 합금 +40' },
+    ] },
+    { level: 3, perks: [
+      { type: 'unlockUnit', unitId: 'sel_behemoth' }, { type: 'unlockSkill', skillId: 'sel_swarm' },
+    ] },
+    { level: 4, perks: [
+      { type: 'unlockSkill', skillId: 'sel_frenzy' },
+      { type: 'skillTweak', skillId: 'sel_sporeCloud', effectScale: 1.25, label: '포자 구름 피해 +25%' },
+    ] },
+    { level: 5, perks: [
+      { type: 'modifier', modifier: { stat: 'startEther', op: 'add', value: 25 }, label: '시작 에테르 +25' },
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.1, filter: { unitIds: ['sel_stalker'] } }, label: '추적충 최대 체력 +10%' },
+    ] },
+    { level: 6, perks: [
+      { type: 'modifier', modifier: { stat: 'attackRange', op: 'mul', value: 0.1, filter: { unitIds: ['sel_spitter'] } }, label: '산성 분사충 사거리 +10%' },
+      { type: 'skillTweak', skillId: 'sel_swarm', effectScale: 1.34, label: '군체 소집 8마리로' },
+    ] },
+    { level: 7, perks: [
+      { type: 'modifier', modifier: { stat: 'unitCost', op: 'mul', value: -0.1, filter: { unitIds: ['sel_behemoth'] } }, label: '거각충 비용 -10%' },
+      { type: 'modifier', modifier: { stat: 'armor', op: 'add', value: 1, filter: BIO }, label: '생체 병력 장갑 +1' },
+    ] },
+    { level: 8, perks: [
+      { type: 'skillTweak', skillId: 'sel_sporeCloud', cooldownMul: 0.8, label: '포자 구름 재사용 -20%' },
+      { type: 'modifier', modifier: { stat: 'damageTaken', op: 'mul', value: -0.05 }, label: '모든 아군 받는 피해 -5%' },
+    ] },
+    { level: 9, perks: [
+      { type: 'modifier', modifier: { stat: 'skillCooldown', op: 'mul', value: -0.1 }, label: '모든 스킬 재사용 -10%' },
+      { type: 'modifier', modifier: { stat: 'moveSpeed', op: 'mul', value: 0.05, filter: BIO }, label: '생체 병력 이동 속도 +5%' },
+    ] },
+    { level: 10, perks: [
+      { type: 'modifier', modifier: { stat: 'regen', op: 'add', value: 0.005, filter: BIO }, label: '[극의] 생체 병력 재생 +0.5%/초' },
+      { type: 'skillTweak', skillId: 'sel_frenzy', cooldownMul: 0.75, label: '[극의] 광란 재사용 -25%' },
+    ] },
+  ],
+};
+
+export default commander;

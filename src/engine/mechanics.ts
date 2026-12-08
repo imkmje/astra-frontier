@@ -11,6 +11,10 @@
  *
  * 로건 · 성채 주포 (titanCannon)
  *   거대 병기가 살아 있는 동안 주포가 충전된다. 다 차면 그 병기 사거리 안 어디든 초대형 포탄을 날린다.
+ *
+ * 셀린 · 생체량 변이 (biomass)
+ *   아군 생체 유닛 곁에서 적이 죽으면 생체량이 쌓인다(combat.gainBiomass). 가득 차면 지정 구역의
+ *   생체 유닛이 변이한다: 체력을 모두 채우고, 이 전투가 끝날 때까지 강해진다. 한 유닛은 한 번만 변이한다.
  */
 import { commanderById, unitById } from '../data/registry';
 import { type BattleCtx, damageArea, dist2 } from './combat';
@@ -23,6 +27,7 @@ import type { BattleState, CommanderMechanic, Id, UnitOrder, UnitState, Vec2, Co
 /** 조준 모드에서 "스킬 칸 번호" 대신 쓰는 값: 고유 장치 조준 중 */
 export const MECHANIC_SLOT = -1;
 const SIEGE_KEY = 'siege';
+export const MUTATION_KEY = 'mutation';
 
 export const mechanicOf = (s: BattleState): CommanderMechanic | undefined =>
   commanderById.get(s.loadout.mainCommanderId)?.mechanic;
@@ -34,6 +39,7 @@ export function mechanicAimRadius(s: BattleState): number | null {
   const m = mechanicOf(s);
   if (m?.type === 'dropBeacon') return m.impactRadius;
   if (m?.type === 'titanCannon') return m.radius;
+  if (m?.type === 'biomass') return m.radius;
   return null;
 }
 
@@ -44,6 +50,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2): 
   if (pos.x < 0 || pos.y < 0 || pos.x > width || pos.y > height) return false;
   if (m?.type === 'dropBeacon') return nearFriendly(s, ctx, pos, m.maxDistance);
   if (m?.type === 'titanCannon') return s.mechanic.charge >= 1 && titanInRange(s, m.unitId, m.range, pos) !== null;
+  if (m?.type === 'biomass') return s.mechanic.charge >= 1 && mutableIn(s, pos, m.radius).length > 0;
   return false;
 }
 
@@ -77,6 +84,23 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2): Mechan
     emit(s, 'smoke', titan.pos, '#6a7580', { count: 6, speed: 70, life: 1.2, size: 14, drag: 1 });
     s.shake = Math.min(1, s.shake + 0.35);
     sound(s, 'shotHeavy');
+    return { ok: true };
+  }
+  if (m.type === 'biomass') {
+    if (s.mechanic.charge < 1) return { ok: false, reason: 'charge' };
+    const targets = mutableIn(s, pos, m.radius);
+    if (!targets.length) return { ok: false, reason: 'range' };
+    for (const u of targets) {
+      const def = unitById.get(u.defId)!;
+      u.buffs.push({ key: MUTATION_KEY, until: Infinity, modifiers: m.modifiers });
+      refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+      u.hp = u.stats.maxHp;
+      emit(s, 'ring', u.pos, '#c58cff', { life: 0.6, size: u.radius * 3 });
+    }
+    s.mechanic.charge = 0;
+    emit(s, 'ring', pos, '#c58cff', { life: 0.9, size: m.radius * 2 });
+    emit(s, 'smoke', pos, '#6b4a7a', { count: 10, speed: 60, life: 1.4, size: 18, drag: 1 });
+    sound(s, 'ready');
     return { ok: true };
   }
   return { ok: false, reason: 'none' };
@@ -208,6 +232,14 @@ function nearFriendly(s: BattleState, ctx: BattleCtx, pos: Vec2, maxDist: number
   const r2 = maxDist * maxDist;
   if (s.units.some((u) => u.controller === 'player' && u.hp > 0 && dist2(u.pos, pos) <= r2)) return true;
   return ctx.mission.map.points.some((p) => s.points[p.id]?.owner === 'player' && dist2(p.pos, pos) <= r2);
+}
+
+/** 변이할 수 있는 아군 생체 유닛 (아직 변이하지 않은 것만) */
+export function mutableIn(s: BattleState, pos: Vec2, radius: number): UnitState[] {
+  const r2 = radius * radius;
+  return s.units.filter((u) => u.controller === 'player' && u.hp > 0 && dist2(u.pos, pos) <= r2
+    && (unitById.get(u.defId)?.tags.includes('bio') ?? false)
+    && !u.buffs.some((b) => b.key === MUTATION_KEY));
 }
 
 const livingTitans = (s: BattleState, unitId: Id) =>

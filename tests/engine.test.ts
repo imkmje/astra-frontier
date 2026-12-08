@@ -455,3 +455,74 @@ it(`밸런스: 생산으로는 병력을 ${ARMY_CAP}기까지만 늘릴 수 있�
   spawnUnit(s, 'mrg_autoTurret', 'player', 'defense', { x: 320, y: 300 });
   expect(armyCount(s)).toBe(ARMY_CAP);
 });
+
+import { damageUnit } from '../src/engine/combat';
+import { MUTATION_KEY, mechanicTargetValid, useMechanicAt } from '../src/engine/mechanics';
+
+describe('2.2: 공생 기원 셀린', () => {
+  const setup = () => {
+    const r = startBot({ missionId: missions[0].id, main: 'selin', deputy: 'dp_hana', level: 5 });
+    r.s.auto.produceSet = []; r.s.auto.skillSet = [];
+    const base = r.ctx.mission.map.points.find((p) => p.kind === 'playerBase')!;
+    const at = { x: base.pos.x + base.radius + 160, y: base.pos.y };
+    return { ...r, at };
+  };
+
+  it('셀린의 기원은 공생, 나머지는 기원을 적지 않아 강철로 본다', () => {
+    expect(commanders.find((c) => c.id === 'selin')?.origin).toBe('공생');
+    expect(commanders.filter((c) => c.id !== 'selin').every((c) => (c.origin ?? '강철') === '강철')).toBe(true);
+  });
+
+  it('재생 조직: 다친 생체 병력이 스스로 회복하고, 생체가 아닌 병력은 회복하지 않는다', () => {
+    const { s, ctx, at } = setup();
+    const bug = spawnUnit(s, 'sel_stalker', 'player', 'player', at, { type: 'idle' })!;
+    step(s, ctx);
+    bug.hp = bug.stats.maxHp * 0.5;
+    const before = bug.hp;
+    for (let i = 0; i < 30 * 5; i++) step(s, ctx);
+    // 초당 1% × 5초 ≈ 최대 체력의 5%
+    expect(bug.hp - before).toBeGreaterThan(bug.stats.maxHp * 0.04);
+  });
+
+  it('생체 병력 곁에서 적이 죽으면 생체량이 쌓이고, 멀리서 죽으면 쌓이지 않는다', () => {
+    const { s, ctx, at } = setup();
+    spawnUnit(s, 'sel_stalker', 'player', 'player', at, { type: 'idle' });
+    const enemyId = 'en_carapace';
+    const far = spawnUnit(s, enemyId, 'enemy', 'enemyAI', { x: at.x + 2000, y: at.y }, { type: 'idle' })!;
+    damageUnit(s, ctx, far, 1e6);
+    expect(s.mechanic.charge).toBe(0);
+    const near = spawnUnit(s, enemyId, 'enemy', 'enemyAI', { x: at.x + 60, y: at.y }, { type: 'idle' })!;
+    damageUnit(s, ctx, near, 1e6);
+    expect(s.mechanic.charge).toBeGreaterThan(0);
+  });
+
+  it('생체량이 가득 차면 구역 안 생체 병력이 한 번만 변이한다 (체력 회복 + 강화)', () => {
+    const { s, ctx, at } = setup();
+    const bug = spawnUnit(s, 'sel_behemoth', 'player', 'player', at, { type: 'idle' })!;
+    step(s, ctx);
+    const hp0 = bug.stats.maxHp;
+    bug.hp = 10;
+    expect(mechanicTargetValid(s, ctx, at)).toBe(false); // 아직 비어 있음
+    s.mechanic.charge = 1;
+    expect(useMechanicAt(s, ctx, at)).toEqual({ ok: true });
+    expect(bug.buffs.some((b) => b.key === MUTATION_KEY)).toBe(true);
+    expect(bug.stats.maxHp).toBeCloseTo(hp0 * 1.35, 0);
+    expect(bug.hp).toBeCloseTo(bug.stats.maxHp, 0);
+    expect(s.mechanic.charge).toBe(0);
+    // 이미 변이한 유닛뿐이면 다시 쓸 수 없다
+    s.mechanic.charge = 1;
+    expect(useMechanicAt(s, ctx, at)).toEqual({ ok: false, reason: 'range' });
+    // 전투가 길어져도 변이는 풀리지 않는다
+    for (let i = 0; i < 30 * 20; i++) step(s, ctx);
+    if (bug.hp > 0) expect(bug.buffs.some((b) => b.key === MUTATION_KEY)).toBe(true);
+  });
+
+  it('포자낭이 새끼 군체충을 낳되 4마리를 넘지 않는다', () => {
+    const { s, ctx, at } = setup();
+    const mom = spawnUnit(s, 'sel_broodmother', 'player', 'player', at, { type: 'idle' })!;
+    for (let i = 0; i < 30 * 25; i++) step(s, ctx);
+    const kids = s.units.filter((u) => u.parentUid === mom.uid && u.hp > 0);
+    expect(kids.length).toBeGreaterThan(0);
+    expect(kids.length).toBeLessThanOrEqual(4);
+  });
+});

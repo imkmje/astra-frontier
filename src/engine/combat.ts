@@ -1,6 +1,6 @@
 /** 교전: 대상 탐색 · 포탑 회전 · 사격 · 투사체 · 피해 계산 */
 import { dropSalvage, salvageValue } from './economy';
-import { unitById } from '../data/registry';
+import { commanderById, unitById } from '../data/registry';
 import { randRange } from './rng';
 import { deathFx, emit, explosionFx, hitFx, sound } from './fx';
 import type { BattleState, Id, MapPointDef, MissionDef, ProjectileDef, ProjectileState, Side, UnitState, Vec2 } from './types';
@@ -61,7 +61,20 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
     s.resources.ether += def?.bounty?.ether ?? 0;
     // 합금은 잔해로 떨어진다 → 아군이 주워야 들어온다
     dropSalvage(s, ctx, u.pos, salvageValue(def));
+    gainBiomass(s, u, def?.stats.maxHp ?? 0);
   }
+}
+
+/** 공생 기원 생체량: 아군 생체 유닛 근처에서 적이 죽으면 쌓인다 (주력 사령관 장치가 biomass 일 때만) */
+export function gainBiomass(s: BattleState, dead: UnitState, enemyMaxHp: number): void {
+  const m = commanderById.get(s.loadout.mainCommanderId)?.mechanic;
+  if (m?.type !== 'biomass' || s.mechanic.charge >= 1) return;
+  const r2 = m.gainRadius * m.gainRadius;
+  const near = s.units.some((a) => a.controller === 'player' && a.hp > 0 && dist2(a.pos, dead.pos) <= r2
+    && (unitById.get(a.defId)?.tags.includes('bio') ?? false));
+  if (!near) return;
+  s.mechanic.charge = Math.min(1, s.mechanic.charge + enemyMaxHp / m.capacity);
+  emit(s, 'spark', dead.pos, '#c58cff', { count: 5, speed: 60, life: 0.5, size: 3 });
 }
 
 export function damagePoint(s: BattleState, pointId: Id, raw: number): void {
@@ -160,6 +173,8 @@ export function updateWeapons(s: BattleState, ctx: BattleCtx, units: Map<number,
     if (!def) continue;
     // 방어막 재생
     if (u.stats.maxShield && u.stats.shieldRegen) u.shield = Math.min(u.stats.maxShield, u.shield + u.stats.shieldRegen * dt);
+    // 재생 조직 (공생 기원): 초당 최대 체력의 일정 비율 회복
+    if (u.stats.regen && u.hp < u.stats.maxHp) u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * u.stats.regen * dt);
 
     // 수리 드론: 가장 많이 다친 아군 수리
     if (u.stats.healPerSecond) {
