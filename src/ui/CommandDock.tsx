@@ -2,7 +2,7 @@
  * 하단 생산 독: 병종 카드를 짧게 누르면 생산, 길게 누르면 설명 카드(자동 생산 켜기/끄기 포함).
  * 대기열 칩을 누르면 취소(전액 환불).
  */
-import type { CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { HoldButton } from './HoldButton';
 import { unitById } from '../data/registry';
 import { MAX_QUEUE, activeCount, unitCostOf } from '../engine/simulation';
@@ -16,6 +16,15 @@ interface Props {
 }
 
 export function CommandDock({ state: s, onProduce, onCancel, onInfo }: Props) {
+  // 오터치 방지: 대기열 칩은 두 번 눌러야 취소된다 (첫 번째는 표시만)
+  const [armed, setArmed] = useState<number | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const tapChip = (i: number) => {
+    clearTimeout(timer.current);
+    if (armed === i) { setArmed(null); onCancel(i); return; }
+    setArmed(i);
+    timer.current = setTimeout(() => setArmed(null), 1800);
+  };
   const head = s.productionQueue[0];
   const headDef = head && unitById.get(head.unitId);
   return (
@@ -26,8 +35,9 @@ export function CommandDock({ state: s, onProduce, onCancel, onInfo }: Props) {
             const def = unitById.get(q.unitId);
             const prog = i === 0 && headDef ? 1 - q.timeLeft / headDef.buildTime : 0;
             return (
-              <button key={i} className="cbtn" style={S.chip} onClick={() => onCancel(i)} aria-label={`${def?.name} 생산 취소`}>
-                <Hull shape={def?.visual.hull ?? 'circle'} size={18} />
+              <button key={i} className="cbtn" style={{ ...S.chip, boxShadow: armed === i ? 'inset 0 0 0 2px var(--threat)' : undefined }}
+                onClick={() => tapChip(i)} aria-label={armed === i ? `${def?.name}: 한 번 더 누르면 생산 취소` : `${def?.name} 생산 취소 (두 번 누르기)`}>
+                {armed === i ? <span style={{ fontSize: 18, color: 'var(--threat)', fontWeight: 700 }}>✕</span> : <Hull shape={def?.visual.hull ?? 'circle'} size={18} />}
                 {i === 0 && <span style={{ ...S.chipBar, width: `${Math.max(0, Math.min(1, prog)) * 100}%` }} />}
               </button>
             );

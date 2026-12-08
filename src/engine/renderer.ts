@@ -902,6 +902,16 @@ function drawBeaconAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, t: nu
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
   }
+  // 짓는 중인 방어 시설: 바닥 표시 + 진행 고리
+  for (const bd of s.builds) {
+    const p = Math.max(0, Math.min(1, 1 - (bd.at - s.time) / bd.total));
+    ctx.globalAlpha = 0.35; ctx.strokeStyle = col; ctx.lineWidth = px(1.5);
+    dashedCircle(ctx, bd.pos.x, bd.pos.y, 20, 8, F.t * 30);
+    ctx.globalAlpha = 0.95; ctx.lineWidth = px(4); ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.arc(bd.pos.x, bd.pos.y, 20, -Math.PI / 2, -Math.PI / 2 + TAU * p); ctx.stroke();
+    ctx.globalAlpha = 0.25 + 0.5 * p; ctx.fillStyle = '#8aa0b4';
+    ctx.fillRect(bd.pos.x - 8 * p, bd.pos.y - 8 * p, 16 * p, 16 * p);
+  }
   for (const d of s.drops) {
     const p = Math.max(0, Math.min(1, 1 - (d.at - s.time) / d.total)); // 0 = 막 출발, 1 = 착지
     const h = (1 - p) * 320;
@@ -924,6 +934,14 @@ function drawBeaconAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, t: nu
 function drawUnitDecals(ctx: CanvasRenderingContext2D, s: BattleState, sel: ReadonlySet<number>): void {
   const showHolding = s.modifiers.player.some((m) => m.whenHolding);
   for (const u of s.units) {
+    if (u.controller === 'defense' && visible(u.pos.x, u.pos.y, 60)) {
+      // 방어 시설: 네모난 콘크리트 받침
+      const r = u.radius + 6;
+      ctx.globalAlpha = 0.9; ctx.fillStyle = '#26323e'; ctx.fillRect(u.pos.x - r, u.pos.y - r, r * 2, r * 2);
+      ctx.globalAlpha = 0.7; ctx.strokeStyle = F.player; ctx.lineWidth = px(1.5); ctx.strokeRect(u.pos.x - r, u.pos.y - r, r * 2, r * 2);
+      ctx.globalAlpha = 1;
+      continue;
+    }
     if (u.controller !== 'player' || !visible(u.pos.x, u.pos.y, 260)) continue;
     const r = u.radius;
     // 공성: 네 방향 지지대 (전개 중엔 펼쳐지는 중)
@@ -982,6 +1000,14 @@ function drawMarkers(ctx: CanvasRenderingContext2D, overlay: RenderOverlay): voi
 function drawAim(ctx: CanvasRenderingContext2D, aim: NonNullable<RenderOverlay['aim']>): void {
   const c = aim.valid ? aim.color : '#ff4a3a';
   const tg = aim.targeting;
+  // 설치 가능 구역 (방어 시설)
+  if (aim.zones) {
+    ctx.strokeStyle = aim.color; ctx.fillStyle = aim.color; ctx.lineWidth = px(1.5);
+    for (const z of aim.zones) {
+      ctx.globalAlpha = 0.06; ctx.beginPath(); ctx.arc(z.pos.x, z.pos.y, z.r, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.5; dashedCircle(ctx, z.pos.x, z.pos.y, z.r, 14, F.t * 10);
+    }
+  }
   ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = px(2);
   if (tg.type === 'point') {
     ctx.globalAlpha = 0.14; ctx.beginPath(); ctx.arc(aim.pos.x, aim.pos.y, tg.previewRadius, 0, TAU); ctx.fill();

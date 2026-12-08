@@ -11,6 +11,7 @@ import type {
 } from '../engine/types';
 import { commonBattleUpgrades, researchNodes, progression } from './upgrades';
 import { changelog } from './changelog';
+import { defenses } from './defenses';
 import { APP_VERSION, parseSemver, releaseKind } from '../engine/version';
 
 type Module<T> = { default: T };
@@ -33,13 +34,13 @@ export const battleUpgrades: BattleUpgradeDef[] = [
   ...commonBattleUpgrades,
   ...commanders.flatMap((c) => (c.battleUpgrades ?? []).map((u) => ({ ...u, commanderId: c.id }))),
 ];
-export { researchNodes, progression, changelog };
+export { researchNodes, progression, changelog, defenses };
 
 /* ───────────── 색인 (id → 정의) ───────────── */
 
 const index = <T extends { id: Id }>(list: T[]) => new Map(list.map((x) => [x.id, x] as const));
 
-export const unitById = index([...commanders.flatMap((c) => c.units), ...enemyUnits]);
+export const unitById = index([...commanders.flatMap((c) => c.units), ...enemyUnits, ...defenses]);
 export const skillById = index([
   ...commanders.flatMap((c) => [...c.skills, c.deputy.skill]),
   ...deputyOnly.map((d) => d.skill),
@@ -80,6 +81,7 @@ export function validateRegistry(): ValidationIssue[] {
     claim(c.deputy.passive.id, `${c.id}.deputy.passive`);
   }
   enemyUnits.forEach((u) => claim(u.id, 'enemies'));
+  defenses.forEach((u) => claim(u.id, 'defenses'));
   battleUpgrades.forEach((u) => claim(u.id, `upgrade:${u.id}`));
   missions.forEach((m) => claim(m.id, `mission:${m.id}`));
 

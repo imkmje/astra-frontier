@@ -23,6 +23,7 @@ export interface BattleSnapshot {
     speed: 1 | 2;
     difficulty: Difficulty;
     research: Record<string, number>;
+    daily?: { date: string; twistId: string };
   };
   state: BattleState;
 }

@@ -566,7 +566,8 @@ export type SaveData = SaveDataV1;
 export type GameSpeed = 0 | 1 | 2;   // 0 = 전술 일시정지
 
 /** 유닛 조종 주체: 플레이어 / AI 아군 사령관 / 적 AI */
-export type Controller = 'player' | 'allyAI' | 'enemyAI';
+/** defense = 플레이어가 지은 방어 시설 (선택·이동 명령 대상이 아니다) */
+export type Controller = 'player' | 'allyAI' | 'enemyAI' | 'defense';
 
 /** 유닛이 현재 수행 중인 명령 */
 export type UnitOrder =
@@ -765,6 +766,14 @@ export interface BattleState {
   battleUpgrades: Record<Id, number>;
   /** AI 아군 사령관 (없으면 null) */
   ally: AllyState | null;
+  /** 짓는 중인 방어 시설 (at 에 완성) */
+  builds: Array<{ unitId: Id; pos: Vec2; at: number; total: number }>;
+  /** 무전 자막: 전투 중 일어난 일을 짧은 말로 (최근 것만 유지) */
+  radio: RadioLine[];
+  /** 무전 판단용 기록: 이미 알린 일 */
+  radioFlags: Record<string, true>;
+  /** 전투 통계: 10초마다 한 번씩 기록 (결과 화면 그래프) */
+  timeline: TimelineSample[];
   /** 조종 주체별 상시 수정자 (패시브·연구·레벨 보상·전투 업그레이드를 미리 합친 것) */
   modifiers: Record<Controller, StatModifier[]>;
   /** 결정적 난수 상태 (같은 시드 = 같은 전투) */
@@ -775,6 +784,9 @@ export interface BattleState {
   flash: number;
   nextId: number;
 }
+
+export interface RadioLine { at: number; who: string; text: string; tone: 'info' | 'good' | 'warn' }
+export interface TimelineSample { t: number; army: number; foes: number; alloy: number; kills: number; baseHp: number }
 
 /** HUD 상단 "다음 적 공세" 표시용 계산 결과 */
 export interface WaveForecast {
@@ -800,7 +812,7 @@ export interface RenderOverlay {
   /** 범위 선택 상자 (화면 CSS px) */
   dragBox: { x0: number; y0: number; x1: number; y1: number } | null;
   /** 스킬 조준 미리보기 (월드 좌표) */
-  aim: { pos: Vec2; dir: number; targeting: SkillTargeting; color: string; valid: boolean } | null;
+  aim: { pos: Vec2; dir: number; targeting: SkillTargeting; color: string; valid: boolean; zones?: Array<{ pos: Vec2; r: number }> } | null;
   /** 이동/공격 명령 지점 표시 (age: 생성 후 경과 실제 시간 초) */
   markers: Array<{ pos: Vec2; age: number; kind: 'move' | 'attack' }>;
 }

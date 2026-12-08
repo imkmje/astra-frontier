@@ -5,6 +5,7 @@ import { GameLoop } from '../engine/loop';
 import {
   canCast, cancelProduction, unitCostOf, castSkill, commandProduce, commandRetreat, countClearedWaves, createBattle, endlessReward,
   forecastWaves, setRally, skillEtherCost,
+  timelineSample,
 } from '../engine/simulation';
 import type { BattleState, Difficulty, GameSpeed, Loadout, MissionDef } from '../engine/types';
 import { writeBattleSnapshot } from '../store/battleSnapshot';
@@ -14,6 +15,11 @@ import { difficultyOf } from '../engine/difficulty';
 import { BattlefieldCanvas } from './BattlefieldCanvas';
 import { CommandDock } from './CommandDock';
 import { UpgradePanel } from './UpgradePanel';
+import { BuildButton } from './BuildButton';
+import { RadioFeed } from './RadioFeed';
+import { radio } from '../engine/radio';
+import { dailyTwistById } from '../data/daily';
+import { defenseAt, defenseSlot } from '../engine/defenses';
 import { bonusReward, cancelUpgrade, commandUpgrade, nodeEtherPerSecond, objectiveStatus } from '../engine/objectives';
 import { alloyPerSecond } from '../engine/economy';
 import { resolveGlobal } from '../engine/stats';
@@ -48,6 +54,8 @@ interface Props {
   allyLevel: number;
   /** 이어 하기: 저장해 둔 전투 상태에서 시작 */
   resume?: BattleState;
+  /** 오늘의 작전 (날짜, 특수 조건 id) */
+  daily?: { date: string; twistId: string };
   /** 결과 확정(보상 반영). 반환값 = 실제 지급된 보상 + 레벨업 목록 */
   onFinish: (summary: BattleSummary) => FinishResult;
   onRetry: () => void;
@@ -56,12 +64,15 @@ interface Props {
 
 type Toast = { text: string; ms: number };
 
-export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, onFinish, onRetry, onExit }: Props) {
+export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, onFinish, onRetry, onExit }: Props) {
   const themeColor = commanderById.get(loadout.mainCommanderId)?.themeColor ?? '#4fd1e8';
+  const twist = daily ? dailyTwistById.get(daily.twistId) : undefined;
   const loop = useMemo(() => {
     const { state, ctx } = createBattle({
       mission, loadout, theme: { player: themeColor, enemy: ENEMY_COLOR }, commanderLevel, unlockAll, difficulty, research, allyLevel,
+      extraModifiers: twist ? { player: twist.player, enemyAI: twist.enemyAI } : undefined,
     });
+    if (twist && !resume) radio(state, '본부', `오늘의 작전 — ${twist.name}: ${twist.description}`, 'info');
     if (resume) {
       // 이어 하기: 일시정지 상태로 열어 숨 고를 틈을 준다
       const l = new GameLoop(resume, ctx);
@@ -74,7 +85,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     state.auto.produceSet = pref.produceSet.filter((id) => state.buildable.includes(id));
     state.auto.skillSet = pref.skillSet.filter((id) => state.skills.some((k) => k.skillId === id));
     return l;
-  }, [mission, loadout, themeColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, allyLevel, resume]);
+  }, [mission, loadout, themeColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, allyLevel, resume, twist]);
   const [confirming, setConfirming] = useState(false);
   /** 결과가 확정되면 이어 하기 저장을 멈춘다 (보상 두 번 받기 방지) */
   const ended = useRef(false);
@@ -93,6 +104,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const [toast, setToastState] = useState<Toast | null>(null);
   const setToast = (text: string, ms = 1600) => setToastState({ text, ms });
   const [showUpgrades, setShowUpgrades] = useState(false);
+  const [showBuild, setShowBuild] = useState(false);
   /** 길게 눌러 연 설명 카드 */
   const [info, setInfo] = useState<{ kind: 'skill'; slot: number } | { kind: 'unit'; id: string } | { kind: 'pad'; key: PadKey } | { kind: 'income' } | null>(null);
 
@@ -127,7 +139,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
 
   // 이어 하기용 자동 저장: 5초마다, 그리고 앱이 백그라운드로 갈 때
   useEffect(() => {
-    const setup = { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research };
+    const setup = { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily };
     const snap = () => { if (!ended.current) writeBattleSnapshot(setup, loop.state); };
     const t = setInterval(snap, 5000);
     const h = setInterval(() => {
@@ -180,6 +192,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       difficulty,
       bonus: (mission.bonusObjectives ?? []).map((b) => ({ label: b.label, status: s.bonus[b.id] ?? 'active', reward: b.reward })),
       bonusReward: bonus,
+      timeline: [{ t: 0, army: 0, foes: 0, alloy: 0, kills: 0, baseHp: 1 }, ...s.timeline, timelineSample(s, loop.ctx)],
     };
   };
   const finish = (outcome: BattleSummary['outcome']) => {
@@ -273,6 +286,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const aimingSkill = aimingSlot !== null && aimingSlot >= 0 ? skillById.get(s.skills[aimingSlot]?.skillId ?? '') : undefined;
   const mech = mechanicOf(s);
   const aimingMechanic = aimingSlot === MECHANIC_SLOT && mech;
+  const aimingDefenseId = defenseAt(aimingSlot);
+  const aimingDefense = aimingDefenseId ? unitById.get(aimingDefenseId) : undefined;
   const forecast = forecastWaves(s, loop.ctx, 3);
   const objective = objectiveStatus(s, loop.ctx);
 
@@ -283,9 +298,11 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         aimingSlot={aimingSlot}
         onAimDone={(r) => {
           const wasMechanic = aimingSlot === MECHANIC_SLOT;
+          const wasDefense = defenseAt(aimingSlot) !== null;
           setAimingSlot(null);
-          if (r !== 'fail') return;
-          setToast(!wasMechanic ? '그 지점에는 사용할 수 없습니다'
+          if (r !== 'fail') { if (wasDefense) setToast('건설 시작 — 다 지어지면 무전으로 알려 드립니다'); return; }
+          setToast(wasDefense ? '기지나 아군 지점 근처의 빈 땅에만, 다른 시설과 조금 떨어뜨려 지을 수 있습니다'
+            : !wasMechanic ? '그 지점에는 사용할 수 없습니다'
             : mech?.type === 'dropBeacon' ? '신호기는 아군 병력이나 아군 지점 근처에만 놓을 수 있습니다'
             : '거대 병기의 사거리 안을 골라야 합니다');
         }}
@@ -318,12 +335,22 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         onExit={() => { loop.setSpeed(0); setConfirming(true); }}
       />
 
+      <RadioFeed state={s} />
+
       <div style={S.leftStack}>
         <BaseStatus loop={loop} endless={endless} wavesCleared={endless ? countClearedWaves(s) : 0} difficulty={diff.label} />
         <ObjectiveTracker loop={loop} />
       </div>
 
-      {aimingMechanic ? (
+      {aimingDefense ? (
+        <div className="cut" style={S.aimBar}>
+          <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <b style={{ color: 'var(--accent)' }}>{aimingDefense.name}</b>
+            <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>점선 구역 안을 누르면 그 자리에 짓습니다</span>
+          </span>
+          <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => setAimingSlot(null)}>건설 취소</button>
+        </div>
+      ) : aimingMechanic ? (
         <div className="cut" style={S.aimBar}>
           <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
             <b style={{ color: 'var(--accent)' }}>{mech.name}</b>
@@ -369,10 +396,13 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           <Minimap loop={loop} forecast={forecast} objectivePointId={objective?.pointId ?? null} />
           <SquadPad units={playerUnits} selected={sel} rallyMode={rallyMode} rallySet={!!s.rally}
             upgradesOpen={showUpgrades} research={s.upgradeResearch ? 1 - s.upgradeResearch.timeLeft / s.upgradeResearch.total : null}
-            onGroup={onGroup} onRetreat={onRetreat} onRally={onRally} onUpgrades={() => setShowUpgrades((v) => !v)}
+            onGroup={onGroup} onRetreat={onRetreat} onRally={onRally} onUpgrades={() => { setShowBuild(false); setShowUpgrades((v) => !v); }}
             onInfo={(key) => setInfo({ kind: 'pad', key })} />
         </div>
         <div style={{ display: 'grid', gap: 6, pointerEvents: 'none' }}>
+          <BuildButton state={s} open={showBuild} aimingId={aimingDefenseId} onToast={setToast}
+            onToggle={() => { setShowUpgrades(false); if (aimingDefenseId) setAimingSlot(null); setShowBuild((v) => !v); }}
+            onPick={(i) => { setShowBuild(false); setRallyMode(false); setAimingSlot(defenseSlot(i)); }} />
           <AllyButton state={s} onToast={setToast} onChanged={rerender} />
           <MechanicButton state={s} selected={sel} aiming={aimingSlot === MECHANIC_SLOT}
             onAim={() => { setRallyMode(false); setAimingSlot((cur) => (cur === MECHANIC_SLOT ? null : MECHANIC_SLOT)); }}

@@ -8,12 +8,13 @@
  * 호버는 쓰지 않는다. 마우스도 같은 Pointer Events 로 동작(PC 테스트용, 휠 = 확대·축소).
  */
 import { useEffect, useRef } from 'react';
-import { skillById } from '../data/registry';
+import { skillById, unitById } from '../data/registry';
 import { screenToWorld } from '../engine/camera';
 import { dist2 } from '../engine/combat';
 import type { GameLoop } from '../engine/loop';
 import { castSkill, commandAttack, commandMove } from '../engine/simulation';
 import { MECHANIC_SLOT, mechanicAimRadius, mechanicTargetValid, useMechanicAt } from '../engine/mechanics';
+import { defenseAt, placeDefense, placementProblem } from '../engine/defenses';
 import type { Vec2 } from '../engine/types';
 
 const TAP_SLOP = 12;          // 이만큼(px) 움직이면 탭이 아니라 끌기
@@ -63,6 +64,20 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
 
     const updateAim = (screen: Vec2, start: Vec2) => {
       const slot = aimRef.current;
+      const defId = defenseAt(slot);
+      if (defId) {
+        // 방어 시설 자리 고르기: 사거리 미리보기 + 지을 수 있는 구역
+        const w = toWorld(screen);
+        const st = loop.state;
+        const zones = loop.ctx.mission.map.points
+          .filter((p) => p.kind === 'playerBase' || st.points[p.id]?.owner === 'player')
+          .map((p) => ({ pos: p.pos, r: p.radius + (p.kind === 'playerBase' ? 380 : 220) }));
+        loop.overlay.aim = {
+          pos: w, dir: 0, targeting: { type: 'point', previewRadius: unitById.get(defId)?.stats.attackRange ?? 200 },
+          color: loop.ctx.theme.player, valid: placementProblem(st, loop.ctx, w) === null, zones,
+        };
+        return;
+      }
       if (slot === MECHANIC_SLOT) {
         // 고유 장치 조준: 반경 미리보기 + 놓을 수 있는 곳인지 색으로
         const w = toWorld(screen);
@@ -182,6 +197,12 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
       if (aimRef.current !== null) {
         const aim = loop.overlay.aim;
         if (!aim || !aim.valid) { cbRef.current.onAimDone('fail'); return; }
+        const defId = defenseAt(aimRef.current);
+        if (defId) {
+          const r = placeDefense(loop.state, loop.ctx, defId, aim.pos);
+          cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');
+          return;
+        }
         if (aimRef.current === MECHANIC_SLOT) {
           const r = useMechanicAt(loop.state, loop.ctx, aim.pos);
           cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');

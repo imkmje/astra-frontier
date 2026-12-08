@@ -16,6 +16,10 @@ import {
 import type { BattleState, Difficulty, Loadout, MissionDef, SaveData } from '../engine/types';
 import { difficultyOf } from '../engine/difficulty';
 import { BriefingScreen, loadDifficulty, saveDifficulty } from './BriefingScreen';
+import { DAILY_REWARD_MUL, dailyOperation, todayKey } from '../data/daily';
+
+const DAILY_KEY = 'astra-frontier.dailyDone';
+const readDailyDone = () => { try { return localStorage.getItem(DAILY_KEY) ?? ''; } catch { return ''; } };
 import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
 import { SoundPanel } from './SoundPanel';
 import { ChangelogModal } from './ChangelogModal';
@@ -44,7 +48,7 @@ export default function App() {
   const [showLog, setShowLog] = useState(false);
   const [missionId, setMissionId] = useState(missions[0]?.id ?? '');
   // 출격 시점의 편성을 고정한다: 전투 중에 기기 연동으로 세이브가 바뀌어도 전투가 다시 시작되지 않게
-  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState } | null>(null);
+  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; daily?: { date: string; twistId: string } } | null>(null);
   const [snapshot, setSnapshot] = useState<BattleSnapshot | null>(loadBattleSnapshot);
   // 개발용(?debug): 문제 신고 코드로 그 순간의 전투를 '이어 하기' 칸에 넣는다. which='earlier' 면 약 30초 전부터
   useEffect(() => {
@@ -61,6 +65,9 @@ export default function App() {
     });
   }, []);
   const [briefing, setBriefing] = useState(false);
+  const [dailyMode, setDailyMode] = useState(false);
+  const [armDiscard, setArmDiscard] = useState(false);
+  const [dailyDone, setDailyDone] = useState(readDailyDone);
   const [growth, setGrowth] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>(loadDifficulty);
   // 테스트 옵션: 레벨과 무관하게 모든 병종·스킬 해금. 켜면 보상 없음 (세이브에 저장하지 않음)
@@ -118,6 +125,9 @@ export default function App() {
   const mission = missions.find((m) => m.id === missionId);
 
   const mainLevel = levelFromExp(save.commanders[save.loadout.mainCommanderId]?.exp ?? 0, progression);
+  const today = todayKey();
+  const daily = dailyOperation(today, missions, mainLevel);
+  const dailyActive = dailyMode && !!daily && daily.mission.id === missionId;
 
   const onFinish = (summary: BattleSummary): FinishResult => {
     const mission = battle?.mission;
@@ -136,11 +146,14 @@ export default function App() {
       return { reward: { commanderExp: 0, frontierData: 0 }, levelUps: [] };
     } else {
       const before = save.commanders[ids[0]]?.exp ?? 0;
+      // 오늘의 작전: 그날 처음 승리하면 1.5배
+      const dailyBonus = !!battle.daily && summary.outcome === 'victory' && readDailyDone() !== battle.daily.date;
+      if (dailyBonus) { try { localStorage.setItem(DAILY_KEY, battle.daily!.date); } catch { /* 무시 */ } setDailyDone(battle.daily!.date); }
       out = applyMissionResult(save, {
         missionId: mission.id, commanderIds: ids, rewards: mission.rewards, clearTimeSec: summary.time,
         victory: summary.outcome === 'victory', progression,
         ratio: summary.outcome === 'victory' ? 1 : partialRewardRatio(summary.outcome, summary.progress ?? 0),
-        rewardMul: difficultyOf(battle.difficulty).rewardMul,
+        rewardMul: difficultyOf(battle.difficulty).rewardMul * (dailyBonus ? DAILY_REWARD_MUL : 1),
         bonus: summary.bonusReward,
       });
       reward = { commanderExp: (out.save.commanders[ids[0]]?.exp ?? 0) - before, frontierData: out.gainedFrontierData };
@@ -158,7 +171,7 @@ export default function App() {
     setSnapshot(null);
     if (!snap || !m) { clearBattleSnapshot(); return; }
     const st = snap.setup;
-    setBattle({ mission: m, loadout: st.loadout, level: st.level, unlockAll: st.unlockAll, speed: st.speed, difficulty: st.difficulty, run: 0, research: st.research, allyLevel: st.allyLevel ?? 1, resume: snap.state });
+    setBattle({ mission: m, loadout: st.loadout, level: st.level, unlockAll: st.unlockAll, speed: st.speed, difficulty: st.difficulty, run: 0, research: st.research, allyLevel: st.allyLevel ?? 1, resume: snap.state, daily: st.daily });
   };
   const discardSnapshot = () => { clearBattleSnapshot(); setSnapshot(null); };
 
@@ -167,12 +180,13 @@ export default function App() {
     discardSnapshot();
     setBriefing(false);
     setBattle({ mission, loadout: save.loadout, level: mainLevel, unlockAll, speed: save.settings.defaultSpeed, difficulty, run: 0, research: save.account.research,
-      allyLevel: levelFromExp(save.commanders[save.loadout.allyId ?? '']?.exp ?? 0, progression) });
+      allyLevel: levelFromExp(save.commanders[save.loadout.allyId ?? '']?.exp ?? 0, progression),
+      daily: dailyActive && daily ? { date: daily.date, twistId: daily.twist.id } : undefined });
   };
 
   if (battle) {
     return <BattleScreen key={battle.run} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
-      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume}
+      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily}
       onFinish={(sum) => { clearBattleSnapshot(); return onFinish(sum); }}
       onRetry={() => {
         // 같은 편성·난이도로 다시. 레벨은 방금 오른 것을 반영
@@ -186,7 +200,8 @@ export default function App() {
   if (briefing && mission) {
     return <BriefingScreen mission={mission} save={save} difficulty={difficulty} unlockAll={unlockAll}
       onPick={pick} onDifficulty={(d) => { setDifficulty(d); saveDifficulty(d); }}
-      onBack={() => setBriefing(false)} onLaunch={launch} />;
+      onBack={() => setBriefing(false)} onLaunch={launch}
+      daily={dailyActive && daily ? { name: daily.twist.name, description: daily.twist.description, done: dailyDone === today } : null} />;
   }
 
   if (growth) {
@@ -229,7 +244,10 @@ export default function App() {
             </span>
             <span style={{ display: 'flex', gap: 8 }}>
               <button style={{ ...S.btnSm, background: '#1f4a3a' }} onClick={resumeBattle}>이어 하기</button>
-              <button style={S.btnSm} onClick={discardSnapshot}>버리기</button>
+              <button style={{ ...S.btnSm, ...(armDiscard ? { borderColor: '#ff6b6b', color: '#ff6b6b' } : {}) }}
+                onClick={() => { if (armDiscard) { setArmDiscard(false); discardSnapshot(); } else { setArmDiscard(true); setTimeout(() => setArmDiscard(false), 2500); } }}>
+                {armDiscard ? '한 번 더 누르면 버림' : '버리기'}
+              </button>
             </span>
           </div>
         );
@@ -280,9 +298,21 @@ export default function App() {
             );
           })}
 
+          {daily && (
+            <>
+              <h3 style={S.h3}>오늘의 작전 <small style={S.dim}>{today}</small></h3>
+              <button style={card(dailyActive, '#f0c03c')} onClick={() => { setMissionId(daily.mission.id); setDailyMode(true); }}>
+                <strong>{daily.mission.name} · <span style={{ color: '#f0c03c' }}>{daily.twist.name}</span></strong>
+                <span style={S.dim}>{daily.twist.description}</span>
+                <span style={{ ...S.small, color: dailyDone === today ? '#7ddc8c' : '#f0c03c' }}>
+                  {dailyDone === today ? '✓ 오늘 보상 받음 — 다시 해도 일반 보상만' : '오늘 처음 승리하면 보상 1.5배'}
+                </span>
+              </button>
+            </>
+          )}
           <h3 style={S.h3}>미션</h3>
           {missions.map((m) => (
-            <button key={m.id} style={card(m.id === missionId, '#7fc8ff')} onClick={() => setMissionId(m.id)}>
+            <button key={m.id} style={card(m.id === missionId && !dailyActive, '#7fc8ff')} onClick={() => { setMissionId(m.id); setDailyMode(false); }}>
               <strong>{m.mode === 'endless' ? '연습' : m.order}. {m.name}</strong>
               <span style={S.dim}>
                 {m.mode === 'endless'

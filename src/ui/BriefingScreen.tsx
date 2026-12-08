@@ -31,9 +31,11 @@ interface Props {
   onDifficulty: (d: Difficulty) => void;
   onBack: () => void;
   onLaunch: () => void;
+  /** 오늘의 작전으로 출격할 때: 특수 조건 */
+  daily?: { name: string; description: string; done: boolean } | null;
 }
 
-export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick, onDifficulty, onBack, onLaunch }: Props) {
+export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick, onDifficulty, onBack, onLaunch, daily }: Props) {
   const diff = difficultyOf(difficulty);
   const endless = m.mode === 'endless';
   const rec = save.missions[m.id];
@@ -56,6 +58,13 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
 
       <main style={S.main}>
         <section className="cut" style={S.panel}>
+          {daily && (
+            <div className="cut" style={{ padding: '10px 12px', boxShadow: 'inset 0 0 0 1px #f0c03c', display: 'grid', gap: 2 }}>
+              <b style={{ color: '#f0c03c' }}>오늘의 작전 · {daily.name}</b>
+              <span style={S.p}>{daily.description}</span>
+              <span style={S.dim}>{daily.done ? '오늘 보상은 이미 받았습니다 (일반 보상만)' : '오늘 처음 승리하면 보상 1.5배'}</span>
+            </div>
+          )}
           <h3 style={S.h3}>작전 개요</h3>
           <p style={S.p}>{m.briefing}</p>
 

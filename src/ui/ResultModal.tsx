@@ -2,7 +2,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { partialRewardRatio } from '../store/saveManager';
 import { difficultyOf } from '../engine/difficulty';
-import type { BonusStatus, Difficulty } from '../engine/types';
+import type { BonusStatus, Difficulty, TimelineSample } from '../engine/types';
+import { BattleGraph } from './BattleGraph';
 import { fmtTime } from './TopBar';
 
 export interface BattleSummary {
@@ -22,6 +23,8 @@ export interface BattleSummary {
   bonus?: Array<{ label: string; status: BonusStatus; reward: { commanderExp: number; frontierData: number } }>;
   /** 달성한 보너스 목표 보상 합 (이미 reward 에 포함) */
   bonusReward?: { commanderExp: number; frontierData: number };
+  /** 10초 간격 전투 기록 (그래프) */
+  timeline?: TimelineSample[];
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -69,6 +72,7 @@ export function ResultScreen({ summary, levelUps, onRetry, onDone }: {
         <p style={S.p}>진행도 {pct(summary.progress ?? 0)} → 보상의 {pct(partialRewardRatio(summary.outcome === 'defeat' ? 'defeat' : 'retreat', summary.progress ?? 0))}를 받았습니다.</p>
       )}
       <Stats summary={summary} />
+      {summary.timeline && <BattleGraph data={summary.timeline} />}
       {summary.bonus && summary.bonus.length > 0 && (
         <div style={S.bonus}>
           <span style={{ color: 'var(--ink-dim)', fontSize: 14 }}>보너스 목표 (달성하면 승패와 상관없이 보상 전액)</span>
@@ -123,7 +127,7 @@ function Shell({ children }: { children: ReactNode }) {
 
 const S = {
   backdrop: { position: 'absolute', inset: 0, background: 'rgba(5,9,14,0.72)', display: 'grid', placeItems: 'center', zIndex: 20 },
-  panel: { width: 'min(560px, 90vw)', padding: '26px 28px', background: 'var(--panel)', boxShadow: 'inset 0 0 0 1px var(--line)', display: 'grid', gap: 14 },
+  panel: { width: 'min(560px, 90vw)', maxHeight: 'calc(100dvh - 24px)', overflowY: 'auto', padding: '22px 26px', background: 'var(--panel)', boxShadow: 'inset 0 0 0 1px var(--line)', display: 'grid', gap: 14 },
   h2: { margin: 0, fontSize: 24 },
   p: { margin: 0, fontSize: 16, lineHeight: 1.5, color: 'var(--ink)' },
   stats: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8 },

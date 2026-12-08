@@ -120,3 +120,60 @@ function startBotWithAlly(missionId: string, main: string, deputy: string, ally:
   s.auto.skillSet = s.skills.map((k) => k.skillId);
   return { s, ctx };
 }
+
+import { DEFENSE_LIMIT, placeDefense } from '../src/engine/defenses';
+import { dailyOperation } from '../src/data/daily';
+import { spawnUnit } from '../src/engine/spawn';
+
+describe('0.12: 방어 시설·무전·통계·오늘의 작전', () => {
+  const setup = () => {
+    const r = startBot({ missionId: missions[0].id, main: commanders[0].id, deputy: deputyFor(commanders[0].id), level: 5 });
+    r.s.auto.produceSet = []; r.s.auto.skillSet = [];
+    r.s.resources.alloy = 5000; r.s.resources.ether = 500;
+    const base = r.ctx.mission.map.points.find((p) => p.kind === 'playerBase')!;
+    return { ...r, base };
+  };
+
+  it('기지 근처에만 지을 수 있고, 지어지면 움직이지 않으며 다가온 적을 쏜다', () => {
+    const { s, ctx, base } = setup();
+    const spot = { x: base.pos.x + base.radius + 120, y: base.pos.y };
+    expect(placeDefense(s, ctx, 'df_turret', { x: ctx.mission.map.width - 30, y: ctx.mission.map.height / 2 })).toEqual({ ok: false, reason: 'range' });
+    expect(placeDefense(s, ctx, 'df_turret', spot).ok).toBe(true);
+    expect(placeDefense(s, ctx, 'df_turret', { x: spot.x + 10, y: spot.y }).ok).toBe(false); // 너무 붙음
+    for (let i = 0; i < 30 * 7; i++) step(s, ctx);
+    const t = s.units.find((u) => u.controller === 'defense');
+    expect(t).toBeDefined();
+    expect(s.radio.some((r) => r.who === '공병')).toBe(true);
+    const foe = spawnUnit(s, 'en_lancer', 'enemy', 'enemyAI', { x: spot.x + 200, y: spot.y }, { type: 'idle' })!;
+    const hp0 = foe.hp;
+    for (let i = 0; i < 30 * 3; i++) step(s, ctx);
+    expect(t!.pos).toEqual(spot);
+    expect(foe.hp).toBeLessThan(hp0);
+  });
+
+  it(`동시에 ${DEFENSE_LIMIT}개까지`, () => {
+    const { s, ctx, base } = setup();
+    let ok = 0;
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      if (placeDefense(s, ctx, 'df_turret', { x: base.pos.x + Math.cos(a) * (base.radius + 150), y: base.pos.y + Math.sin(a) * (base.radius + 150) }).ok) ok++;
+    }
+    expect(ok).toBeLessThanOrEqual(DEFENSE_LIMIT);
+  });
+
+  it('공세가 오면 무전이 남고, 10초마다 통계가 기록된다', () => {
+    const { s, ctx } = startBot({ missionId: missions[0].id, main: commanders[0].id, deputy: deputyFor(commanders[0].id), level: 5 });
+    runBot(s, ctx, 180);
+    expect(s.radio.some((r) => r.who === '관제')).toBe(true);
+    expect(s.timeline.length).toBeGreaterThanOrEqual(17);
+    expect(s.timeline.every((p) => Number.isFinite(p.army) && Number.isFinite(p.baseHp))).toBe(true);
+  });
+
+  it('오늘의 작전은 날짜가 같으면 같고, 무한 모드는 고르지 않는다', () => {
+    const a = dailyOperation('2026-12-08', missions, 10);
+    const b = dailyOperation('2026-12-08', missions, 10);
+    expect(a?.mission.id).toBe(b?.mission.id);
+    expect(a?.twist.id).toBe(b?.twist.id);
+    for (let d = 1; d <= 28; d++) expect(dailyOperation(`2027-01-${String(d).padStart(2, '0')}`, missions, 10)?.mission.mode).not.toBe('endless');
+  });
+});

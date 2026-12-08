@@ -15,13 +15,15 @@ import { emit, sound, updateParticles } from './fx';
 import { randRange } from './rng';
 import { spawnUnit } from './spawn';
 import { updateAutoplay } from './autoplay';
+import { updateBuilds } from './defenses';
+import { radioWatch, radioWave } from './radio';
 import { enemyDifficultyMods, roleOf } from './difficulty';
 import { updateBonus } from './objectives';
 import { updateFormation } from './auras';
 import { deferIfSieged, tryDropProduced, updateMechanics } from './mechanics';
 import { nodeEtherPerSecond, updateCapture, updateObjectives, updateUpgrades } from './objectives';
 import { refreshUnitStats, resolveForUnit, resolveGlobal } from './stats';
-import type { Difficulty, UnitOrder,  BattleState, Controller, Id, Loadout, MapPointDef, MissionDef, PointState, Side, StatModifier,
+import type { TimelineSample, Difficulty, UnitOrder,  BattleState, Controller, Id, Loadout, MapPointDef, MissionDef, PointState, Side, StatModifier,
   UnitState, Vec2, WaveDef, WaveForecast,
 } from './types';
 
@@ -44,6 +46,8 @@ export interface BattleSetup {
   /** AI 아군 사령관의 레벨 (loadout.allyId 가 있을 때). 테스트 해금이면 최대 */
   allyLevel?: number;
   difficulty?: Difficulty;
+  /** 오늘의 작전 같은 특수 조건: 조종 주체별 추가 수정자 */
+  extraModifiers?: Partial<Record<Controller, StatModifier[]>>;
 }
 
 export function createBattle(setup: BattleSetup): { state: BattleState; ctx: BattleCtx } {
@@ -58,7 +62,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
   const research = researchModifiers(setup.research);
   const playerMods: StatModifier[] = [
     ...main.passive.modifiers, ...(deputy?.passive.modifiers ?? []),
-    ...perkModifiers(main, level), ...research,
+    ...perkModifiers(main, level), ...research, ...(setup.extraModifiers?.player ?? []),
   ];
   const ally = !loadout.allyId || loadout.allyId === main.id ? null : commanderById.get(loadout.allyId) ?? null;
   const allyLevel = setup.unlockAll ? 99 : setup.allyLevel ?? 1;
@@ -118,9 +122,13 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     bonus: Object.fromEntries((mission.bonusObjectives ?? []).map((b) => [b.id, 'active' as const])),
     mechanic: { beacon: null, charge: 0 },
     drops: [],
+    builds: [],
+    radio: [],
+    radioFlags: {},
+    timeline: [],
     battleUpgrades: {},
     ally: ally ? createAlly(ally, allyLevel, mission) : null,
-    modifiers: { player: playerMods, allyAI: allyMods, enemyAI: enemyDifficultyMods(setup.difficulty ?? 'normal') },
+    modifiers: { player: playerMods, allyAI: allyMods, enemyAI: [...enemyDifficultyMods(setup.difficulty ?? 'normal'), ...(setup.extraModifiers?.enemyAI ?? [])], defense: [] },
     rngState: setup.seed ?? 20261208,
     shake: 0,
     flash: 0,
@@ -326,6 +334,7 @@ function updateWaves(s: BattleState, ctx: BattleCtx): void {
       if (at === null || s.time < at) continue;
       s.waveStartedAt[w.id] = s.time;
       sound(s, 'wave');
+      radioWave(s, ctx, w);
       s.waveSpawned[w.id] = 0;
     }
     const sched = waveSchedule(w);
@@ -597,7 +606,7 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
       if (!engage()) {
         u.vel.x = 0; u.vel.y = 0;
         // 사거리 밖에서 맞고 있으면 (포격 등) 가만히 당하지 않고 쏜 적에게 달려간다
-        const atk = u.lastAttacker !== null && u.siegeState === 'mobile' ? units.get(u.lastAttacker) : undefined;
+        const atk = u.lastAttacker !== null && u.siegeState === 'mobile' && u.controller !== 'defense' ? units.get(u.lastAttacker) : undefined;
         if (atk && atk.hp > 0) u.order = { type: 'attack', targetUid: atk.uid };
       }
       u.lastAttacker = null;
@@ -674,8 +683,10 @@ function separate(s: BattleState): void {
       const d = Math.sqrt(d2);
       const push = (min - d) / 2;
       // 정지한 쪽은 덜 밀린다 → 이동 중인 유닛이 비집고 지나감
-      const wa = a.vel.x === 0 && a.vel.y === 0 ? 0.3 : 1;
-      const wb = b.vel.x === 0 && b.vel.y === 0 ? 0.3 : 1;
+      // 방어 시설은 밀리지 않는다
+      const wa = a.controller === 'defense' ? 0 : a.vel.x === 0 && a.vel.y === 0 ? 0.3 : 1;
+      const wb = b.controller === 'defense' ? 0 : b.vel.x === 0 && b.vel.y === 0 ? 0.3 : 1;
+      if (wa + wb === 0) continue;
       const k = push / (wa + wb) * 2;
       a.pos.x -= (dx / d) * k * wa; a.pos.y -= (dy / d) * k * wa;
       b.pos.x += (dx / d) * k * wb; b.pos.y += (dy / d) * k * wb;
@@ -761,6 +772,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   if (s.outcome !== 'running') { updateParticles(s, STEP); return; }
   const dt = STEP;
   const prevTime = s.time;
+  const prevObjective = s.objectiveIndex;
   s.time += dt;
 
   // 주기적 스탯 재계산: 버프 만료·강하 직후 보너스 종료 반영
@@ -779,6 +791,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   s.resources.ether += ((ctx.mission.baseEtherPerSecond ?? 0) * resolveGlobal('etherIncome', 1, s.modifiers.player)
     + nodeEtherPerSecond(s, ctx)) * dt;
   updateProduction(s, ctx);
+  updateBuilds(s, ctx);
   updateUpgrades(s, ctx, dt);
   updateAutoplay(s, ctx, dt);
   updateAlly(s, ctx, dt);
@@ -805,6 +818,8 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateWaveClears(s, ctx);
   updateCapture(s, ctx, dt);
   updateObjectives(s, ctx);
+  radioWatch(s, ctx, prevObjective);
+  if (Math.floor(s.time / TIMELINE_EVERY) !== Math.floor(prevTime / TIMELINE_EVERY)) sampleTimeline(s, ctx);
 
   // 패배: 보호 대상(기지) 파괴
   for (const fc of ctx.mission.failConditions) {
@@ -817,6 +832,29 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   }
   // 승패가 정해진 틱에도 한 번 더 돌아 남은 보너스 목표를 마무리한다
   updateBonus(s, ctx);
+}
+
+/** 전투 통계 기록 간격(초) */
+const TIMELINE_EVERY = 10;
+
+export function sampleTimeline(s: BattleState, ctx: BattleCtx): void {
+  s.timeline.push(timelineSample(s, ctx));
+  // 아주 긴 전투(무한 모드)는 오래된 기록을 반씩 솎아 낸다
+  if (s.timeline.length > 240) s.timeline = s.timeline.filter((_, i) => i % 2 === 0);
+}
+
+/** 지금 순간의 통계 한 점 (상태를 바꾸지 않음) */
+export function timelineSample(s: BattleState, ctx: BattleCtx): TimelineSample {
+  const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
+  const bhp = base ? s.points[base.id]?.hp : null;
+  return {
+    t: Math.round(s.time),
+    army: s.units.filter((u) => u.side === 'player' && u.hp > 0).length,
+    foes: s.units.filter((u) => u.side === 'enemy' && u.hp > 0).length,
+    alloy: Math.round(s.earned.base + s.earned.nodes + s.earned.salvage + s.earned.waves),
+    kills: s.kills,
+    baseHp: bhp !== null && bhp !== undefined && base?.hp ? Math.max(0, bhp / base.hp) : 1,
+  };
 }
 
 function explosionFxBig(s: BattleState, pos: Vec2, r: number): void {
