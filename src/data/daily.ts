@@ -16,12 +16,12 @@ export interface DailyTwist {
 export const DAILY_REWARD_MUL = 1.5;
 
 export const dailyTwists: DailyTwist[] = [
-  { id: 'tw_armored', name: '두꺼운 장갑', description: '적 체력 +25%. 대신 처음 합금 +150.',
+  { id: 'tw_armored', name: '두꺼운 장갑', description: '적 체력 +25%. 대신 처음 자재 +150.',
     enemyAI: [{ stat: 'maxHp', op: 'mul', value: 0.25 }], player: [{ stat: 'startAlloy', op: 'add', value: 150 }] },
   { id: 'tw_etherStorm', name: '에테르 폭풍', description: '에테르가 50% 더 들어오고 스킬 재사용 대기 20% 감소. 적 공격력 +15%.',
     player: [{ stat: 'etherIncome', op: 'mul', value: 0.5 }, { stat: 'skillCooldown', op: 'mul', value: -0.2 }],
     enemyAI: [{ stat: 'attackDamage', op: 'mul', value: 0.15 }] },
-  { id: 'tw_lean', name: '보급 차질', description: '합금 수입 -25%. 적 체력 -15%.',
+  { id: 'tw_lean', name: '보급 차질', description: '자재 수입 -25%. 적 체력 -15%.',
     player: [{ stat: 'alloyIncome', op: 'mul', value: -0.25 }], enemyAI: [{ stat: 'maxHp', op: 'mul', value: -0.15 }] },
   { id: 'tw_blitz', name: '기습전', description: '생산 시간 -30%. 적 이동 속도 +20%.',
     player: [{ stat: 'buildTime', op: 'mul', value: -0.3 }], enemyAI: [{ stat: 'moveSpeed', op: 'mul', value: 0.2 }] },

@@ -80,7 +80,7 @@ export function UpgradePanel({ state: s, onBuy, onCancel, onClose }: Props) {
               <span style={{ fontSize: 14 }}>
                 {cost ? (
                   <>
-                    <span style={{ color: lackA ? 'var(--threat)' : 'var(--alloy)' }}>합금 {cost.alloy}</span>
+                    <span style={{ color: lackA ? 'var(--threat)' : 'var(--alloy)' }}>자재 {cost.alloy}</span>
                     {cost.ether > 0 && <span style={{ color: lackE ? 'var(--threat)' : 'var(--ether)', marginLeft: 10 }}>에테르 {cost.ether}</span>}
                     <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>{u.researchTime}초</span>
                     {r && <span style={{ color: full ? 'var(--threat)' : 'var(--accent)', marginLeft: 10 }}>{full ? '가득' : '예약'}</span>}

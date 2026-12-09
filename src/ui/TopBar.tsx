@@ -41,7 +41,7 @@ interface Props {
   /** 길게 눌렀을 때: 설명 카드 */
   onSkillInfo: (slot: number) => void;
   onSpeed: (s: GameSpeed) => void;
-  /** 초당 수입 (합금·에테르) */
+  /** 초당 수입 (자재·에테르) */
   rates: { alloy: number; ether: number };
   /** 자원 칸을 누르면: 수입 내역 */
   onIncome: () => void;
@@ -79,7 +79,7 @@ function Resources({ resources, rates, onIncome }: { resources: ResourceCost; ra
   return (
     <HoldButton className="cbtn cut" style={S.res} onTap={onIncome} onHold={onIncome} ariaLabel="자원, 눌러서 수입 내역 보기">
       <Meter glyph={<svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1 14 4.5v7L8 15 2 11.5v-7Z" fill="var(--alloy)" /></svg>}
-        label="합금" value={Math.floor(resources.alloy)} color="var(--alloy)" rate={rates.alloy} />
+        label="자재" value={Math.floor(resources.alloy)} color="var(--alloy)" rate={rates.alloy} />
       <Meter glyph={<svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 1 14 8 8 15 2 8Z" fill="var(--ether)" /></svg>}
         label="에테르" value={Math.floor(resources.ether)} color="var(--ether)" rate={rates.ether} />
     </HoldButton>

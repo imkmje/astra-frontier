@@ -47,7 +47,7 @@ const commander: CommanderDef = {
       description: '철벽 진형 대신: 멈춰 있지 않아도 모든 아군이 받는 피해가 10% 줄어든다. 대신 이동 속도가 5% 느려진다.',
       modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.1 }, { stat: 'moveSpeed', op: 'mul', value: -0.05 }] },
     { id: 'lg_docCounter', name: '역습 교리', unlockLevel: 10,
-      description: '철벽 진형 대신: 모든 아군의 공격력이 10%, 합금 수입이 10% 늘어난다. 지키기보다 밀어붙이는 쪽.',
+      description: '철벽 진형 대신: 모든 아군의 공격력이 10%, 자재 수입이 10% 늘어난다. 지키기보다 밀어붙이는 쪽.',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1 }, { stat: 'alloyIncome', op: 'mul', value: 0.1 }] },
   ],
   units: [
@@ -218,7 +218,7 @@ const commander: CommanderDef = {
       level: 2,
       perks: [
         { type: 'unlockUnit', unitId: 'lgn_ironHowitzer' },
-        { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 30 }, label: '시작 합금 +30' },
+        { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 30 }, label: '시작 자재 +30' },
       ],
     },
     {

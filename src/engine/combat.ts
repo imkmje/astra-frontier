@@ -76,7 +76,7 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
       emit(s, 'ring', u.pos, '#b9a6ff', { life: 0.5, size: 160 });
     }
     if (u.echo) return;
-    // 고철 기원 (3.6): 합금 일부 환급(그 사령관 몫으로) + 재조립용 잔해
+    // 고철 기원 (3.6): 자재 일부 환급(그 사령관 몫으로) + 재조립용 잔해
     if (u.stats.scrapRefund) {
       const back = Math.round((def.cost.alloy ?? 0) * u.stats.scrapRefund);
       if (who === 'player') s.resources.alloy += back; else if (s.ally) s.ally.alloy += back;
@@ -85,7 +85,7 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   }
   if (u.side === 'enemy') {
     s.resources.ether += def?.bounty?.ether ?? 0;
-    // 합금은 잔해로 떨어진다 → 아군이 주워야 들어온다
+    // 자재는 잔해로 떨어진다 → 아군이 주워야 들어온다
     dropSalvage(s, ctx, u.pos, salvageValue(def));
     gainBiomass(s, u, def?.stats.maxHp ?? 0);
   }

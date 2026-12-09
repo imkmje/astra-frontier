@@ -3,6 +3,7 @@
  * 그 자리에서 주력 사령관 · 부관 · 난이도를 고른 뒤 출격한다.
  * 왼쪽 = 무엇을 할지(작전), 오른쪽 = 누구로 어떻게(편성). 출격 버튼은 오른쪽 아래 고정.
  */
+import { originName } from '../data/origins';
 import { Icon } from './Icon';
 import type { CSSProperties } from 'react';
 import { commanders, deputyOptions, progression } from '../data/registry';
@@ -134,11 +135,11 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
 
         <section style={S.side}>
           <div className="cut" style={S.panel}>
-            <h3 style={S.h3}>주력 사령관 <small style={S.dim}>기원마다 병력 전체에 붙는 특성이 다르다</small></h3>
+            <h3 style={S.h3}>주력 사령관 <small style={S.dim}>세력마다 병력 전체에 붙는 특성이 다르다</small></h3>
             <div style={S.groups}>
             {groupByOrigin(commanders).map((g) => (
               <div key={g.origin} style={{ ...S.group, flex: `${g.items.length} 1 ${g.items.length * 158}px` }}>
-                <div style={S.groupHead}><b>{g.origin}</b>{g.def && <span> · {g.def.trait.name}</span>}</div>
+                <div style={S.groupHead}><b>{originName(g.origin)}</b>{g.def && <span> · {g.def.trait.name}</span>}</div>
                 <div style={S.chips}>
                   {g.items.map((c) => {
                     const on = lo.mainCommanderId === c.id;
@@ -230,7 +231,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
             <div style={S.groups}>
             {groupByOrigin(commanders.filter((c) => c.id !== lo.mainCommanderId)).map((g) => (
               <div key={g.origin} style={{ ...S.group, flex: `${g.items.length} 1 ${g.items.length * 158}px` }}>
-                <div style={S.groupHead}><b>{g.origin}</b>{g.def && <span> · {g.def.trait.name}</span>}</div>
+                <div style={S.groupHead}><b>{originName(g.origin)}</b>{g.def && <span> · {g.def.trait.name}</span>}</div>
                 <div style={S.chips}>
                   {g.items.map((c) => {
                     const on = lo.allyId === c.id;

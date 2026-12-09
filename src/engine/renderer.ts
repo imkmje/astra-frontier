@@ -477,7 +477,7 @@ function drawPoint(ctx: CanvasRenderingContext2D, p: MapPointDef, st: PointState
       break;
     }
     case 'alloyNode': {
-      // 합금 광맥: 강철색 육각 결정. 소유하면 사령관 색 고리
+      // 자재 광맥: 강철색 육각 결정. 소유하면 사령관 색 고리
       drawZone(ctx, p.radius, owner, st);
       hexPath(ctx, s * (0.95 + pulse * 0.05));
       ctx.fillStyle = 'rgba(213,211,205,0.16)'; ctx.fill();
@@ -1287,7 +1287,7 @@ function drawVignette(ctx: CanvasRenderingContext2D, w: number, h: number): void
   ctx.fillRect(0, 0, w, h);
 }
 
-/** 바닥의 합금 잔해: 작은 금속 조각 무더기. 사라지기 5초 전부터 깜빡임 */
+/** 바닥의 자재 잔해: 작은 금속 조각 무더기. 사라지기 5초 전부터 깜빡임 */
 function drawSalvage(ctx: CanvasRenderingContext2D, state: BattleState, t: number): void {
   for (const g of state.salvage) {
     if (!visible(g.pos.x, g.pos.y, 30)) continue;
@@ -1306,7 +1306,7 @@ function drawSalvage(ctx: CanvasRenderingContext2D, state: BattleState, t: numbe
   ctx.globalAlpha = 1;
 }
 
-/** 떠오르는 합금 숫자 (화면 크기 고정 글씨) */
+/** 떠오르는 자재 숫자 (화면 크기 고정 글씨) */
 function drawFloatTexts(ctx: CanvasRenderingContext2D, state: BattleState): void {
   if (!state.floatTexts.length) return;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';

@@ -1,5 +1,5 @@
 /**
- * 개척 전선 전장 소품: 각진 사암 바위, 에테르 결정 군락, 합금 광맥(채굴 장비).
+ * 개척 전선 전장 소품: 각진 사암 바위, 에테르 결정 군락, 자재 광맥(채굴 장비).
  * 실사 스캔 바위 대신 기체와 같은 '덩어리 + 각진 면' 화풍으로 맞춘다.
  */
 import * as THREE from 'three';
@@ -110,7 +110,7 @@ export function buildEtherCluster(seed: number): THREE.Group {
   return g;
 }
 
-/** 합금 광맥: 금속 결이 박힌 암반 + 굴착 장비(삼각 비계, 드릴, 경광등) + 광석 더미 (지름 약 5) */
+/** 자재 광맥: 금속 결이 박힌 암반 + 굴착 장비(삼각 비계, 드릴, 경광등) + 광석 더미 (지름 약 5) */
 export function buildAlloyNode(seed: number): THREE.Group {
   const r = rng(seed + 29), g = new THREE.Group();
   const ore = new THREE.MeshStandardMaterial({ color: 0x9fb2c4, roughness: 0.3, metalness: 0.85, flatShading: true });

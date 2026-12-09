@@ -39,7 +39,7 @@ function autoProduce(s: BattleState): void {
   const set = a.produceSet.filter((id) => s.buildable.includes(id));
   if (!set.length) return;
   // 차례대로 사되, 에테르가 모자란 병종은 건너뛴다 (에테르는 스킬과 같이 쓰므로).
-  // 합금이 모자라면 기다린다 (싼 병종만 계속 사서 비율이 깨지지 않도록)
+  // 자재가 모자라면 기다린다 (싼 병종만 계속 사서 비율이 깨지지 않도록)
   let tries = 0;
   while (s.productionQueue.length < AUTO_QUEUE && tries < set.length) {
     const id = set[a.produceNext % set.length];

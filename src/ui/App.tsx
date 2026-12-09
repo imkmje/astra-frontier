@@ -3,6 +3,7 @@
  * 전투 화면(BattlefieldCanvas)이 붙기 전까지, 데이터가 제대로 읽히는지와
  * 주력/부관 편성 · 세이브 · 업데이트 기록이 동작하는지 확인하는 용도.
  */
+import { originName } from '../data/origins';
 import { Icon } from './Icon';
 import { groupByOrigin } from '../data/origins';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
@@ -344,7 +345,7 @@ export default function App() {
               <Portrait id={mainCmdr.id} color={mainCmdr.themeColor} size={64} />
               <div style={{ minWidth: 0 }}>
                 <b style={{ fontSize: 19, color: mainCmdr.themeColor }}>{mainCmdr.name}</b>
-                <div className="meta">{mainCmdr.origin ?? '강철'} 기원 · {mainCmdr.title} · {mainLevel}레벨</div>
+                <div className="meta">{originName(mainCmdr.origin)} · {mainCmdr.title} · {mainLevel}레벨</div>
                 <div className="meta">{d ? `교리: ${d.name}` : `패시브: ${mainCmdr.passive.name}`}</div>
               </div>
               <div className="xp" aria-label={`다음 레벨까지 ${Math.round(ratio * 100)}%`}><i style={{ width: `${ratio * 100}%` }} /></div>
@@ -353,8 +354,8 @@ export default function App() {
         })()}
         <div className="hq-switch" role="radiogroup" aria-label="주력 사령관 바꾸기">
           {groupByOrigin(commanders).map((g) => (
-            <div key={g.origin} className="hq-group" role="group" aria-label={`${g.origin} 기원`}>
-              <span>{g.origin}</span>
+            <div key={g.origin} className="hq-group" role="group" aria-label={originName(g.origin)}>
+              <span>{originName(g.origin)}</span>
               <div>
                 {g.items.map((c) => (
                   <button key={c.id} role="radio" aria-checked={save.loadout.mainCommanderId === c.id} aria-label={`${c.name} — ${c.title}`}

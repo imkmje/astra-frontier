@@ -1,9 +1,9 @@
 /**
- * 합금 경제.
+ * 자재 경제.
  *
- * 합금이 들어오는 길 (넷)
+ * 자재가 들어오는 길 (넷)
  *  1. 기지 보급   : 미션마다 정해진 초당 수급 (기본 5/초)
- *  2. 합금 광맥   : 점령하면 초당 수급. 에테르 노드처럼 적이 다시 빼앗을 수 있다
+ *  2. 자재 광맥   : 점령하면 초당 수급. 에테르 노드처럼 적이 다시 빼앗을 수 있다
  *  3. 잔해 회수   : 적이 죽은 자리에 잔해가 떨어진다. 아군이 근처(70px)를 지나가면 저절로 줍는다. 30초 뒤 사라짐.
  *                   기지 근처(방어포 사거리)에 떨어진 잔해는 기지가 바로 끌어온다
  *  4. 공세 격퇴 보급 : 공세 하나를 끝까지 막으면 한 번에 지급 (적 수에 비례, 최대 150)
@@ -20,7 +20,7 @@ const PICKUP = 70;
 const MAX_SALVAGE = 120;
 const BASE_PULL = 230;
 
-/** 적 1기의 잔해 값: 데이터에 적힌 합금 현상금, 없으면 체력 15당 1 (최소 2) */
+/** 적 1기의 잔해 값: 데이터에 적힌 자재 현상금, 없으면 체력 15당 1 (최소 2) */
 export function salvageValue(def: UnitDef | undefined): number {
   if (!def) return 0;
   return def.bounty?.alloy ?? Math.max(2, Math.round(def.stats.maxHp / 15));
@@ -69,7 +69,7 @@ export function grantWaveClear(s: BattleState, ctx: BattleCtx, w: WaveDef): void
   gain(s, 'waves', waveClearBonus(w), base?.pos ?? null, `공세 격퇴 보급 +${waveClearBonus(w)}`);
 }
 
-/** 아군 소유 합금 광맥의 초당 수급 합 (배율 전) */
+/** 아군 소유 자재 광맥의 초당 수급 합 (배율 전) */
 export function nodeAlloyRaw(s: BattleState, ctx: BattleCtx): number {
   let sum = 0;
   for (const p of ctx.mission.map.points) {
@@ -78,7 +78,7 @@ export function nodeAlloyRaw(s: BattleState, ctx: BattleCtx): number {
   return sum;
 }
 
-/** 지금 초당 합금 수급 (기지 + 광맥, 채굴기 증설 반영) */
+/** 지금 초당 자재 수급 (기지 + 광맥, 채굴기 증설 반영) */
 export function alloyPerSecond(s: BattleState, ctx: BattleCtx): { base: number; nodes: number; total: number } {
   const mul = resolveGlobal('alloyIncome', 1, s.modifiers.player);
   const base = ctx.mission.baseAlloyPerSecond * mul;

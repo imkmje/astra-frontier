@@ -42,7 +42,7 @@ export type StatKey =
   | 'healPerSecond'
   | 'regen'                // 스스로 회복: 초당 최대 체력의 비율 (0.01 = 초당 1%)
   | 'echoPulse'            // 잔향 기원 (3.8): 쓰러질 때 최대 체력의 이 비율만큼 주변 적에게 피해
-  | 'scrapRefund'          // 고철 기원 (3.6): 쓰러지면 합금 비용의 이 비율을 돌려받는다
+  | 'scrapRefund'          // 고철 기원 (3.6): 쓰러지면 자재 비용의 이 비율을 돌려받는다
   | 'phaseEvade'           // 위상 회피 (3.5): 이 초마다 한 번, 받는 공격 하나를 흘려 보낸다 (0 = 없음)
   | 'buildTime' | 'unitCost'
   | 'skillCooldown' | 'skillEtherCost'
@@ -141,7 +141,7 @@ export interface UnitStats {
   phaseEvade?: number;
   /** 쓰러질 때 주변에 퍼지는 잔향 파동 (최대 체력 비율). 잔향 기원 */
   echoPulse?: number;
-  /** 쓰러질 때 돌려받는 합금 비율. 고철 기원 */
+  /** 쓰러질 때 돌려받는 자재 비율. 고철 기원 */
   scrapRefund?: number;
   healRange?: number;
   sightRange?: number;
@@ -363,7 +363,7 @@ export interface MapPointDef {
   captureTime?: number;
   /** 에테르 노드: 점령 중 초당 수급량 */
   etherPerSecond?: number;
-  /** 합금 광맥: 점령 중 초당 수급량 */
+  /** 자재 광맥: 점령 중 초당 수급량 */
   alloyPerSecond?: number;
   /** 파괴 목표(core 등)의 체력 */
   hp?: number;
@@ -518,7 +518,7 @@ export type Difficulty = 'easy' | 'normal' | 'hard';
 
 /* ──────────────────────── 업그레이드 · 연구 ──────────────────────── */
 
-/** 전투 중 합금/에테르로 사는 업그레이드 (미션 끝나면 초기화) */
+/** 전투 중 자재/에테르로 사는 업그레이드 (미션 끝나면 초기화) */
 export interface BattleUpgradeDef {
   id: Id;
   name: string;
@@ -872,9 +872,9 @@ export interface BattleState {
   upgradeResearch: { upgradeId: Id; timeLeft: number; total: number; paid: ResourceCost } | null;
   /** 예약된 업그레이드 (비용은 예약할 때 미리 냄, 취소하면 전액 환불) */
   upgradeQueue: Array<{ upgradeId: Id; paid: ResourceCost }>;
-  /** 바닥에 떨어진 합금 잔해 (아군이 지나가면 회수) */
+  /** 바닥에 떨어진 자재 잔해 (아군이 지나가면 회수) */
   salvage: Array<{ pos: Vec2; amount: number; until: number }>;
-  /** 이번 전투에서 번 합금 (출처별, 설명 창·결과용) */
+  /** 이번 전투에서 번 자재 (출처별, 설명 창·결과용) */
   earned: { base: number; nodes: number; salvage: number; waves: number };
   /** 떠오르는 숫자 (+12, 공세 격퇴 보급 등) */
   floatTexts: Array<{ pos: Vec2; text: string; age: number; big: boolean }>;

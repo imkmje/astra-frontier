@@ -38,7 +38,7 @@ const STEPS: Step[] = [
   },
   {
     title: '3. 병력 생산',
-    text: '오른쪽 아래 카드를 누르면 합금을 써서 병력을 뽑습니다. 카드를 길게 누르면 설명과 [자동 생산] 스위치가 나옵니다.',
+    text: '오른쪽 아래 카드를 누르면 자재를 써서 병력을 뽑습니다. 카드를 길게 누르면 설명과 [자동 생산] 스위치가 나옵니다.',
     done: (l, st) => l.state.productionQueue.length > st.queue || l.state.auto.produceSet.length > 0,
   },
   {

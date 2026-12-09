@@ -9,7 +9,7 @@ const KIND: Record<string, { color: string; label: string }> = {
   spawn: { color: '#ff6a4d', label: '적 출현' },
   relay: { color: '#ffb35c', label: '중계탑' },
   etherNode: { color: '#b98aff', label: '에테르' },
-  alloyNode: { color: '#d3d2cd', label: '합금' },
+  alloyNode: { color: '#d3d2cd', label: '자재' },
   core: { color: '#ff4a3a', label: '적 핵심' },
 };
 

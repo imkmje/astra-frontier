@@ -140,7 +140,7 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
       mechanic: (m, n) => (m.type === 'echoClone' ? { ...m, duration: m.duration * (1 + 0.03 * n) } : m) },
   },
   grit: {
-    troops: { name: '고철 환급', describe: (n) => `쓰러진 병력의 합금 환급 +${pct(0.01 * n)}p`,
+    troops: { name: '고철 환급', describe: (n) => `쓰러진 병력의 자재 환급 +${pct(0.01 * n)}p`,
       modifiers: (n, mine) => [{ stat: 'scrapRefund', op: 'add', value: 0.01 * n, filter: mine }] },
     command: { name: '넓은 회수망', describe: (n) => `재조립 구역 반경 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'reassemble' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },

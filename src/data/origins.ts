@@ -44,12 +44,17 @@ export const ORIGINS: Partial<Record<Origin, OriginDef>> = {
   },
   고철: {
     id: '고철', blurb: '버려진 잔해를 주워 고쳐 쓰는 부대. 잃어도 빨리 다시 선다.',
-    trait: { name: '고철 회수', description: '병력이 쓰러지면 그 합금 비용의 15%를 돌려받는다.' },
+    trait: { name: '고철 회수', description: '병력이 쓰러지면 그 자재 비용의 15%를 돌려받는다.' },
     modifiers: (unitIds) => [{ stat: 'scrapRefund', op: 'add', value: 0.15, filter: { unitIds } }],
   },
 };
 
 export const originOf = (c: CommanderDef): Origin => c.origin ?? '강철';
+/** (3.31) 화면에 보이는 세력 이름. 데이터 속 기원 id(강철·공생 …)는 저장 호환을 위해 그대로 둔다 */
+export const ORIGIN_NAME: Record<Origin, string> = {
+  강철: '개척 연합', 공생: '군체', 위상: '결정체', 항성: '태양족', 잔향: '망령', 결정: '결정체', 고철: '유랑단',
+};
+export const originName = (o: Origin | undefined): string => ORIGIN_NAME[o ?? '강철'];
 export function originModifiers(c: CommanderDef): StatModifier[] {
   return ORIGINS[originOf(c)]?.modifiers(c.units.map((u) => u.id)) ?? [];
 }

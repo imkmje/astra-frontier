@@ -180,7 +180,7 @@ const commander: CommanderDef = {
     ] },
     { level: 2, perks: [
       { type: 'unlockUnit', unitId: 'vel_prism' },
-      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 40 }, label: '시작 합금 +40' },
+      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 40 }, label: '시작 자재 +40' },
     ] },
     { level: 3, perks: [
       { type: 'unlockUnit', unitId: 'vel_warden' }, { type: 'unlockSkill', skillId: 'vel_shroud' },

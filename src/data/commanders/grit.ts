@@ -2,7 +2,7 @@ import type { CommanderDef } from '../../engine/types';
 
 /**
  * 그리트 — 고철 기원 첫 사령관 (3.6.0).
- * 정체성: 버려진 잔해를 주워 고쳐 쓴다. 병력이 쓰러지면 합금 일부를 돌려받고(기원 특성 '고철 회수'),
+ * 정체성: 버려진 잔해를 주워 고쳐 쓴다. 병력이 쓰러지면 자재 일부를 돌려받고(기원 특성 '고철 회수'),
  * 쓰러진 자리에 남은 잔해를 [재조립]으로 다시 일으켜 세운다.
  * 강철이 "잃지 않으려" 싸울 때 그리트는 "잃어도 다시 선다": 싸고 거칠고, 소모전에 강하다. 대신 병력 하나하나는 무르다.
  */
@@ -186,7 +186,7 @@ const commander: CommanderDef = {
     ] },
     { level: 2, perks: [
       { type: 'unlockUnit', unitId: 'grt_crane' },
-      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 40 }, label: '시작 합금 +40' },
+      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 40 }, label: '시작 자재 +40' },
     ] },
     { level: 3, perks: [
       { type: 'unlockUnit', unitId: 'grt_hulk' }, { type: 'unlockSkill', skillId: 'grt_fieldWeld' },

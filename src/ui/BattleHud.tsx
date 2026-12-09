@@ -48,7 +48,7 @@ export const PAD_HELP: Record<PadKey, { title: string; text: string }> = {
   back: { title: '후열 선택', text: '뒤에서 쏘는 사격·지원 병종(사거리 200 이상)만 선택합니다. 이동 명령을 내리면 후열은 뒤에 섭니다.' },
   retreat: { title: '후퇴', text: '싸우지 않고 집결지(없으면 기지 앞)로 물러납니다. 선택한 부대가 있으면 그 부대만, 없으면 전군이 물러납니다.' },
   rally: { title: '집결지', text: '누른 뒤 지도를 누르면 깃발을 꽂습니다. 새로 나온 병력은 그곳으로 가며, 가는 길에 만난 적과는 싸웁니다. 다시 눌러 [기지 앞으로]를 고르면 해제됩니다.' },
-  upgrade: { title: '업그레이드', text: '합금·에테르로 이번 전투에서만 유지되는 강화를 연구합니다. 연구는 한 번에 하나씩이고, 연구 중에 다른 카드를 누르면 3개까지 예약됩니다(비용은 예약할 때 내고, 취소하면 전액 환불). 진행 막대가 버튼 아래에 보입니다.' },
+  upgrade: { title: '업그레이드', text: '자재·에테르로 이번 전투에서만 유지되는 강화를 연구합니다. 연구는 한 번에 하나씩이고, 연구 중에 다른 카드를 누르면 3개까지 예약됩니다(비용은 예약할 때 내고, 취소하면 전액 환불). 진행 막대가 버튼 아래에 보입니다.' },
 };
 
 const GROUP_LABEL: Record<Group, string> = { all: '전체', front: '전열', back: '후열' };
@@ -228,7 +228,7 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
     title = u.name;
     body = u.description;
     facts = [
-      ['비용', `합금 ${target.cost.alloy}${target.cost.ether ? ` · 에테르 ${target.cost.ether}` : ''}`],
+      ['비용', `자재 ${target.cost.alloy}${target.cost.ether ? ` · 에테르 ${target.cost.ether}` : ''}`],
       ['역할', roleOf(u) === 'front' ? '전열' : '후열'],
       ['체력', `${st.maxHp}${st.maxShield ? ` + 보호막 ${st.maxShield}` : ''}`],
       ['방어', `${st.armor}`],
@@ -244,16 +244,16 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
     title = '자원 수입';
     body = (
       <>
-        합금은 네 가지 길로 들어옵니다. <b>기지 보급</b>과 <b>합금 광맥</b>(점령)은 초당 계속 들어오고 '채굴기 증설'로 늘어납니다.
+        자재는 네 가지 길로 들어옵니다. <b>기지 보급</b>과 <b>자재 광맥</b>(점령)은 초당 계속 들어오고 '채굴기 증설'로 늘어납니다.
         적을 잡으면 떨어지는 <b>잔해</b>는 아군이 근처를 지나가야 주워지며 30초 뒤 사라집니다. 공세 하나를 끝까지 막으면 <b>격퇴 보급</b>을 한 번에 받습니다.
       </>
     );
     facts = [
-      ['지금 합금 수입', `초당 ${target.alloy.total.toFixed(1)}`],
+      ['지금 자재 수입', `초당 ${target.alloy.total.toFixed(1)}`],
       ['기지 보급', `초당 ${target.alloy.base.toFixed(1)}`],
-      ['합금 광맥', `초당 ${target.alloy.nodes.toFixed(1)} (${target.nodesOwned}/${target.nodesTotal}곳)`],
+      ['자재 광맥', `초당 ${target.alloy.nodes.toFixed(1)} (${target.nodesOwned}/${target.nodesTotal}곳)`],
       ['에테르 수입', `초당 ${target.ether.toFixed(1)}`],
-      ['이번 전투 번 합금', `${r(e.base + e.nodes + e.salvage + e.waves)}`],
+      ['이번 전투 번 자재', `${r(e.base + e.nodes + e.salvage + e.waves)}`],
       ['└ 기지·광맥', `${r(e.base)} · ${r(e.nodes)}`],
       ['└ 잔해·격퇴 보급', `${r(e.salvage)} · ${r(e.waves)}`],
     ];

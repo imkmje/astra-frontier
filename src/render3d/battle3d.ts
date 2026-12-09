@@ -387,7 +387,7 @@ export class Battle3D {
     });
   }
 
-  /** 목표 지점(중계탑·에테르·합금·적 핵심) 위에 빛기둥 — 누가 잡고 있는지 색으로 */
+  /** 목표 지점(중계탑·에테르·자재·적 핵심) 위에 빛기둥 — 누가 잡고 있는지 색으로 */
   private placeBeacons(): void {
     if (this.L.beacons <= 0) return;
     const geo = new THREE.CylinderGeometry(1, 1, 1, 28, 1, true).translate(0, 0.5, 0);

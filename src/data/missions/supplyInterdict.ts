@@ -24,8 +24,8 @@ const mission: MissionDef = {
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 300, y: 1050 }, radius: 90, label: '아군 기지', hp: 3500, turret: { damage: 22, cooldown: 0.9, range: 230 } },
       { id: 'ether1', kind: 'etherNode', pos: { x: 800, y: 1000 }, radius: 60, label: '에테르 노드 1', captureTime: 6, etherPerSecond: 1 },
-      { id: 'alloy1', kind: 'alloyNode', pos: { x: 350, y: 600 }, radius: 60, label: '합금 광맥 1', captureTime: 6, alloyPerSecond: 1.5 },
-      { id: 'alloy2', kind: 'alloyNode', pos: { x: 1400, y: 1240 }, radius: 60, label: '합금 광맥 2', captureTime: 8, alloyPerSecond: 2.5 },
+      { id: 'alloy1', kind: 'alloyNode', pos: { x: 350, y: 600 }, radius: 60, label: '자재 광맥 1', captureTime: 6, alloyPerSecond: 1.5 },
+      { id: 'alloy2', kind: 'alloyNode', pos: { x: 1400, y: 1240 }, radius: 60, label: '자재 광맥 2', captureTime: 8, alloyPerSecond: 2.5 },
       { id: 'ether2', kind: 'etherNode', pos: { x: 1400, y: 300 }, radius: 60, label: '에테르 노드 2', captureTime: 8, etherPerSecond: 1.5 },
       // 궤도 경유점
       { id: 'railStart', kind: 'spawn', pos: { x: 2340, y: 300 }, radius: 50, label: '호송대 출발점', direction: 'east' },

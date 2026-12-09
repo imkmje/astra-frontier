@@ -5,7 +5,7 @@ export const commonBattleUpgrades: BattleUpgradeDef[] = [
   {
     id: 'bu_miningExpansion',
     name: '채굴기 증설',
-    description: '합금 수급량이 랭크마다 +15% 증가한다.',
+    description: '자재 수급량이 랭크마다 +15% 증가한다.',
     maxRank: 3,
     costPerRank: [{ alloy: 100, ether: 0 }, { alloy: 180, ether: 0 }, { alloy: 280, ether: 10 }],
     researchTime: 8,
@@ -53,8 +53,8 @@ export const commonBattleUpgrades: BattleUpgradeDef[] = [
 export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs_startAlloy',
-    name: '시작 합금 비축',
-    description: '전투 시작 합금이 랭크마다 +25 증가한다.',
+    name: '시작 자재 비축',
+    description: '전투 시작 자재가 랭크마다 +25 증가한다.',
     maxRank: 3,
     costPerRank: [30, 50, 80],
     modifiersPerRank: [{ stat: 'startAlloy', op: 'add', value: 25 }],
@@ -94,7 +94,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs_miningEfficiency',
     name: '채굴 효율 개선',
-    description: '합금 수급량이 랭크마다 +5% 증가한다.',
+    description: '자재 수급량이 랭크마다 +5% 증가한다.',
     maxRank: 3,
     costPerRank: [45, 75, 110],
     modifiersPerRank: [{ stat: 'alloyIncome', op: 'mul', value: 0.05 }],

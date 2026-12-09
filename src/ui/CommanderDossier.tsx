@@ -6,7 +6,7 @@
 import { SkillIcon } from './SkillIcon';
 import type { CommanderDef } from '../engine/types';
 import { PHOTO, Portrait } from './Portrait';
-import { ORIGINS, originOf } from '../data/origins';
+import { ORIGINS, originOf, originName } from '../data/origins';
 
 export function CommanderDossier({ c, level, doctrineId }: { c: CommanderDef; level: number; doctrineId?: string }) {
   const doctrine = c.doctrines?.find((d) => d.id === doctrineId && level >= d.unlockLevel);
@@ -21,7 +21,7 @@ export function CommanderDossier({ c, level, doctrineId }: { c: CommanderDef; le
           : <Portrait id={c.id} color={c.themeColor} size={180} />}
         <div className="dossier-scan" aria-hidden />
         <div className="dossier-name">
-          <span className="origin">{c.origin ?? '강철'} 기원 · {level}레벨</span>
+          <span className="origin">{originName(c.origin)} · {level}레벨</span>
           <h2>{c.name}</h2>
           <span className="title">{c.title}</span>
         </div>
@@ -32,7 +32,7 @@ export function CommanderDossier({ c, level, doctrineId }: { c: CommanderDef; le
         <h3>{doctrine ? '교리' : '고유 능력'}</h3>
         <div className="trait"><b>{ability.name}</b><span>{ability.description}</span></div>
         {ORIGINS[originOf(c)] && (
-          <div className="trait"><b>기원 특성 · {ORIGINS[originOf(c)]!.trait.name}</b><span>{ORIGINS[originOf(c)]!.trait.description} ({originOf(c)} 기원 공통)</span></div>
+          <div className="trait"><b>세력 특성 · {ORIGINS[originOf(c)]!.trait.name}</b><span>{ORIGINS[originOf(c)]!.trait.description} ({originName(originOf(c))} 공통)</span></div>
         )}
         {c.mechanic && (
           <div className="trait"><b>전용 장치 · {c.mechanic.name}</b><span>{c.mechanic.description}</span></div>
@@ -59,7 +59,7 @@ export function CommanderDossier({ c, level, doctrineId }: { c: CommanderDef; le
             return (
               <li key={u.id} className={locked ? 'locked' : ''} title={u.description}>
                 <b>{u.name}</b>
-                <em>{locked ? `${u.unlockLevel}레벨` : `합금 ${u.cost.alloy ?? 0}${u.cost.ether ? ` · 에테르 ${u.cost.ether}` : ''}`}</em>
+                <em>{locked ? `${u.unlockLevel}레벨` : `자재 ${u.cost.alloy ?? 0}${u.cost.ether ? ` · 에테르 ${u.cost.ether}` : ''}`}</em>
               </li>
             );
           })}

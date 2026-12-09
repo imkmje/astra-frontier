@@ -40,7 +40,7 @@ export function BuildButton({ state: s, open, aimingId, onToggle, onPick, onToas
               <button key={d.id} className="cbtn cut" style={{ ...S.card, opacity: ok ? 1 : 0.55 }}
                 onClick={() => {
                   if (full) { onToast(`방어 시설은 동시에 ${DEFENSE_LIMIT}개까지입니다`); return; }
-                  if (lackA) { onToast('합금이 부족합니다'); return; }
+                  if (lackA) { onToast('자재가 부족합니다'); return; }
                   if (lackE) { onToast('에테르가 부족합니다'); return; }
                   onPick(i);
                 }}>

@@ -192,7 +192,7 @@ const commander: CommanderDef = {
     ] },
     { level: 2, perks: [
       { type: 'unlockUnit', unitId: 'sel_broodmother' },
-      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 40 }, label: '시작 합금 +40' },
+      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 40 }, label: '시작 자재 +40' },
     ] },
     { level: 3, perks: [
       { type: 'unlockUnit', unitId: 'sel_behemoth' }, { type: 'unlockSkill', skillId: 'sel_swarm' },

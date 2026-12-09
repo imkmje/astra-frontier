@@ -21,7 +21,7 @@ export function AllyButton({ state: s, onToast, onChanged }: { state: BattleStat
   };
   const info = () => {
     const p = a.producing ? `${unitById.get(a.producing.unitId)?.name ?? ''} 생산 중` : '생산 대기';
-    onToast(`아군 ${c?.name ?? ''} Lv.${a.level} · 병력 ${n}기 · 합금 ${Math.floor(a.alloy)} · 에테르 ${Math.floor(a.ether)} · ${p}. 누를 때마다 자율 → 기지 방어 → 내 부대 합류`, 4200);
+    onToast(`아군 ${c?.name ?? ''} Lv.${a.level} · 병력 ${n}기 · 자재 ${Math.floor(a.alloy)} · 에테르 ${Math.floor(a.ether)} · ${p}. 누를 때마다 자율 → 기지 방어 → 내 부대 합류`, 4200);
   };
   return (
     <HoldButton className="cbtn cut" onTap={next} onHold={info}

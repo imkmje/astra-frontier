@@ -104,10 +104,10 @@ export const defenses: UnitDef[] = [
     projectile: { style: 'shell', speed: 420, color: '#d8b8ff', trailLength: 8, splashRadius: 55, arc: true, volley: 3 },
     visual: { hull: 'square', size: 15 }, role: 'back',
   },
-  // 고철: 싸고 질기고, 부서지면 합금을 돌려받는 시설
+  // 고철: 싸고 질기고, 부서지면 자재를 돌려받는 시설
   {
     id: 'df_scrapBulwark', name: '고철 방벽포',
-    description: '잔해를 쌓아 만든 두꺼운 방벽에 기관총을 얹었다. 싸고 아주 질기다. 부서지면 합금 60%를 돌려받는다. 짓는 데 5초.',
+    description: '잔해를 쌓아 만든 두꺼운 방벽에 기관총을 얹었다. 싸고 아주 질기다. 부서지면 자재 60%를 돌려받는다. 짓는 데 5초.',
     side: 'player', tags: ['structure', 'armored'], cost: { alloy: 110, ether: 0 }, buildTime: 5, unlockLevel: 1,
     stats: { maxHp: 1500, armor: 6, scrapRefund: 0.6, moveSpeed: 0, attackDamage: 14, attackCooldown: 0.8, attackRange: 240, targets: ['ground', 'structure'], sightRange: 280 },
     projectile: { style: 'bullet', speed: 900, color: '#ffb36a', trailLength: 8 },
@@ -115,7 +115,7 @@ export const defenses: UnitDef[] = [
   },
   {
     id: 'df_junkRack', name: '고물 다연장',
-    description: '주워 온 로켓 다섯 발을 한꺼번에 퍼붓는다. 부서지면 합금 50%를 돌려받는다. 짓는 데 8초.',
+    description: '주워 온 로켓 다섯 발을 한꺼번에 퍼붓는다. 부서지면 자재 50%를 돌려받는다. 짓는 데 8초.',
     side: 'player', tags: ['structure', 'armored'], cost: { alloy: 170, ether: 20 }, buildTime: 8, unlockLevel: 1,
     stats: { maxHp: 600, armor: 2, scrapRefund: 0.5, moveSpeed: 0, attackDamage: 16, attackCooldown: 3, attackRange: 420, targets: ['ground', 'structure'], sightRange: 440 },
     projectile: { style: 'missile', speed: 520, color: '#ff9a4a', trailLength: 12, splashRadius: 40, volley: 5 },

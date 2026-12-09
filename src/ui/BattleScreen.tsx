@@ -470,7 +470,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           onAutoAll={toggleAutoAll}
           onProduce={(id) => {
             const r = commandProduce(s, id);
-            if (!r.ok) setToast({ alloy: '합금이 부족합니다', ether: '에테르가 부족합니다', queue: '생산 대기열이 가득 찼습니다', locked: '아직 해금되지 않은 병종입니다', limit: '이 병기는 전장에 하나만 둘 수 있습니다', cap: `병력이 가득 찼습니다 (최대 ${ARMY_CAP}기)` }[r.reason]);
+            if (!r.ok) setToast({ alloy: '자재가 부족합니다', ether: '에테르가 부족합니다', queue: '생산 대기열이 가득 찼습니다', locked: '아직 해금되지 않은 병종입니다', limit: '이 병기는 전장에 하나만 둘 수 있습니다', cap: `병력이 가득 찼습니다 (최대 ${ARMY_CAP}기)` }[r.reason]);
             rerender();
           }}
           onCancel={(i) => { cancelProduction(s, i); rerender(); }}
@@ -498,7 +498,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         <UpgradePanel state={s} onClose={() => setShowUpgrades(false)} onCancel={(i) => { cancelUpgrade(s, i); rerender(); }}
           onBuy={(id) => {
             const r = commandUpgrade(s, id);
-            if (!r.ok) setToast({ busy: '예약이 가득 찼습니다 (최대 3개)', max: '최대 단계까지 이미 연구·예약했습니다', alloy: '합금이 부족합니다', ether: '에테르가 부족합니다' }[r.reason]);
+            if (!r.ok) setToast({ busy: '예약이 가득 찼습니다 (최대 3개)', max: '최대 단계까지 이미 연구·예약했습니다', alloy: '자재가 부족합니다', ether: '에테르가 부족합니다' }[r.reason]);
             else if (r.queued) setToast('예약했습니다 — 지금 연구가 끝나면 이어서 시작합니다');
             rerender();
           }} />
@@ -584,7 +584,8 @@ const S = {
   faultBack: { position: 'absolute', inset: 0, background: 'rgba(11,11,9,0.6)', display: 'grid', placeItems: 'center', zIndex: 25 },
   fault: { width: 'min(560px, 90vw)', display: 'grid', gap: 12, padding: '20px 22px', background: 'var(--panel)', boxShadow: 'inset 0 0 0 1px var(--threat)' },
   aimBar: { position: 'absolute', top: 92, left: '50%', transform: 'translateX(-50%)', maxWidth: 'calc(100% - 2 * clamp(250px, 25vw, 330px))', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 6px 6px 16px', background: 'rgba(26,30,34,0.95)', boxShadow: 'inset 0 0 0 1px var(--accent)', fontSize: 15, whiteSpace: 'nowrap', zIndex: 4 },
-  dock: { position: 'absolute', left: 8, bottom: 8, right: 8, display: 'flex', alignItems: 'flex-end', gap: 8, pointerEvents: 'none' },
+  // 3.31: 아이패드는 화면 모서리가 둥글어 가장자리 8px 은 가려질 수 있다 → 오른쪽·아래를 더 띄우고, 안전 영역도 존중
+  dock: { position: 'absolute', left: 'max(10px, env(safe-area-inset-left))', bottom: 'max(12px, env(safe-area-inset-bottom))', right: 'max(18px, env(safe-area-inset-right))', display: 'flex', alignItems: 'flex-end', gap: 8, pointerEvents: 'none' },
   leftCol: { display: 'grid', gap: 6, justifyItems: 'start', pointerEvents: 'none' },
   toast: { position: 'absolute', top: '40%', left: '50%', transform: 'translate(-50%,-50%)', maxWidth: '70%', textAlign: 'center', padding: '12px 24px', background: 'rgba(12,12,10,0.9)', boxShadow: 'inset 0 0 0 1px var(--threat)', fontSize: 17, pointerEvents: 'none' },
 } satisfies Record<string, CSSProperties>;

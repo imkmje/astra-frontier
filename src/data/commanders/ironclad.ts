@@ -207,7 +207,7 @@ const commander: CommanderDef = {
     {
       level: 2,
       perks: [
-        { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 30 }, label: '시작 합금 +30' },
+        { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 30 }, label: '시작 자재 +30' },
         { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.1, filter: { tagsAny: ['siege'] } }, label: '공성 병종 최대 체력 +10%' },
       ],
     },

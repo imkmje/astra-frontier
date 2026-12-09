@@ -175,7 +175,7 @@ const commander: CommanderDef = {
     ] },
     { level: 2, perks: [
       { type: 'unlockUnit', unitId: 'srp_skylance' },
-      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 30 }, label: '시작 합금 +30' },
+      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 30 }, label: '시작 자재 +30' },
     ] },
     { level: 3, perks: [
       { type: 'unlockSkill', skillId: 'srp_droneSwarm' },

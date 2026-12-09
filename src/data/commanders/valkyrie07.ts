@@ -158,7 +158,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'v07_supplyDrop',
       name: '보급 강하',
-      description: '궤도에서 보급 컨테이너를 투하해 즉시 합금 100과 에테르 15를 확보한다.',
+      description: '궤도에서 보급 컨테이너를 투하해 즉시 자재 100과 에테르 15를 확보한다.',
       cooldown: 75,
       etherCost: 0,
       unlockLevel: 1,
@@ -199,7 +199,7 @@ const commander: CommanderDef = {
       level: 3,
       perks: [
         { type: 'unlockUnit', unitId: 'v07_jumpAssaulter' },
-        { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 30 }, label: '시작 합금 +30' },
+        { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 30 }, label: '시작 자재 +30' },
       ],
     },
     {

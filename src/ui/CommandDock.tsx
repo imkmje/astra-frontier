@@ -77,10 +77,10 @@ export function CommandDock({ state: s, onProduce, onCancel, onInfo, onAutoAll }
           <HoldButton key={id} className="cbtn cut"
             style={{ ...S.card, opacity: ok || picked ? 1 : 0.55, boxShadow: picked ? 'inset 0 0 0 2px var(--accent)' : undefined }}
             onTap={() => onProduce(id)} onHold={() => onInfo(id)}
-            ariaLabel={`${def.name} 생산, 합금 ${cost.alloy}${cost.ether ? `, 에테르 ${cost.ether}` : ''}${picked ? ', 자동 생산 중' : ''}. 길게 누르면 설명`}>
+            ariaLabel={`${def.name} 생산, 자재 ${cost.alloy}${cost.ether ? `, 에테르 ${cost.ether}` : ''}${picked ? ', 자동 생산 중' : ''}. 길게 누르면 설명`}>
             <Hull shape={def.visual.hull} size={26} />
-            <span style={{ display: 'grid', textAlign: 'left', lineHeight: 1.25 }}>
-              <span style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{def.name}</span>
+            <span style={{ display: 'grid', textAlign: 'left', lineHeight: 1.25, minWidth: 0 }}>
+              <span style={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{def.name}</span>
               <span className="tnum" style={{ fontSize: 13 }}>
                 <span style={{ color: lackAlloy ? 'var(--threat)' : 'var(--alloy)' }}>{cost.alloy}</span>
                 {cost.ether > 0 && <span style={{ color: lackEther ? 'var(--threat)' : 'var(--ether)', marginLeft: 8 }}><Icon name="ether" size={11} />{cost.ether}</span>}
@@ -117,8 +117,9 @@ export function Hull({ shape, size }: { shape: HullShape; size: number }) {
 }
 
 const S = {
-  wrap: { position: 'relative', flex: 'none', display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'auto', marginLeft: 'auto' },
-  card: { flex: 'none', position: 'relative', display: 'flex', alignItems: 'center', gap: 8, minHeight: 64, minWidth: 'clamp(112px, 10.5vw, 132px)', padding: '0 10px' },
+  // 3.31: 자리가 모자라면(사파리 글꼴이 넓은 경우 등) 화면 밖으로 밀리지 않고 카드가 줄어든다
+  wrap: { position: 'relative', flex: '0 1 auto', minWidth: 0, display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'auto', marginLeft: 'auto' },
+  card: { flex: '0 1 auto', position: 'relative', display: 'flex', alignItems: 'center', gap: 8, minHeight: 64, minWidth: 96, width: 'clamp(112px, 10.5vw, 132px)', padding: '0 10px', overflow: 'hidden' },
   autoAll: { flex: 'none', display: 'grid', placeItems: 'center', gap: 2, minHeight: 64, width: 64, padding: '4px 2px' },
   autoTag: { position: 'absolute', top: 3, right: 4, fontSize: 11, fontWeight: 700, color: 'var(--accent)' },
   badge: { position: 'absolute', top: 3, left: 3, minWidth: 18, height: 18, borderRadius: 4, background: 'var(--accent)', color: '#111210', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' },
