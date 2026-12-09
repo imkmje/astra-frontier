@@ -20,11 +20,14 @@ ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground)
 
 const q = new URLSearchParams(location.search);
 const only = q.get('only');
-const items: Array<[string, () => THREE.Object3D]> = Object.entries(F)
+const items: Array<[string, (ph?: number) => THREE.Object3D]> = Object.entries(F)
   .filter(([k, v]) => k.startsWith('build') && typeof v === 'function')
-  .map(([k, v]) => [k, () => { const o = (v as () => unknown)(); return (o as { root?: THREE.Object3D }).root ?? (o as THREE.Object3D); }]);
+  .map(([k, v]) => [k, (ph?: number) => { const o = (v as (p?: number) => unknown)(ph); return (o as { root?: THREE.Object3D }).root ?? (o as THREE.Object3D); }] as [string, (ph?: number) => THREE.Object3D]);
 const skip = q.get('skip');
-const list = items.filter(([k]) => (!only || k.toLowerCase().includes(only.toLowerCase())) && (!skip || !k.toLowerCase().includes(skip.toLowerCase())));
+let list = items.filter(([k]) => (!only || k.toLowerCase().includes(only.toLowerCase())) && (!skip || !k.toLowerCase().includes(skip.toLowerCase())));
+// ?phases=4 : 첫 모델의 걸음 자세를 n장 늘어놓는다
+const phases = Number(q.get('phases') ?? 0);
+if (phases > 0 && list[0]) { const [k, make] = list[0]; list = Array.from({ length: phases }, (_, i) => [k, () => make(i / phases)] as [string, (ph?: number) => THREE.Object3D]); }
 const cols = Math.ceil(Math.sqrt(list.length));
 const gap = Number(q.get('gap') ?? 16);
 list.forEach(([, make], i) => {

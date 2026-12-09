@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '2.14.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '보병이 걷는다 · 드론·수송선·적 군체 새 모델',
+    changes: [
+      { category: '신규', text: '보병이 이동할 때 다리와 팔을 움직여 걷습니다. 멈추면 선 자세로 돌아가고, 한 조 세 명의 걸음 박자가 조금씩 다릅니다.' },
+      { category: '신규', text: '진드기·분쇄종도 여섯 다리를 번갈아 디디며 기어갑니다(곤충식 세 발 걸음).' },
+      { category: '변경', text: '개척 전선 화면에서 보병·드론·강습 수송선·진드기·분쇄종·망령을 새 모델로 바꿨습니다(관절 다리, 빛나는 독주머니와 갑판 틈, 막날개 핏줄 등).' },
+      { category: '수정', text: '망령의 한쪽 날개만 회색으로 보이던 문제, 군체 다리가 몸통에서 떨어져 보이던 문제를 고쳤습니다.' },
+    ],
+  },
+  {
     version: '2.13.0',
     date: '2026-12-09',
     kind: 'minor',

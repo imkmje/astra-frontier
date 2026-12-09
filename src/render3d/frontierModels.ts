@@ -402,3 +402,188 @@ export function buildBase(): { root: THREE.Group } {
   wall(-21, -17, 21, -17); wall(-21, 17, 21, 17); wall(-21, -17, -21, 17); wall(21, -17, 21, 17, [21, 4]);
   return { root };
 }
+
+/* ═════════════ 2.14: 보병 · 드론 · 수송선 · 군체 ═════════════ */
+
+/** 걸음 자세 장 수 (보병·군체 다리) */
+export const WALK_FRAMES = 8;
+
+/** 두 점 사이를 잇는 원기둥(관절 다리). r1: a 쪽, r2: b 쪽 굵기 */
+function limb(g: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, r1: number, r2: number, mat: THREE.Material, seg = 6): void {
+  const d = new THREE.Vector3().subVectors(b, a);
+  const m = mesh(new THREE.CylinderGeometry(r2, r1, d.length(), seg), mat);
+  m.position.copy(a).addScaledVector(d, 0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  g.add(m);
+  const j = mesh(new THREE.SphereGeometry(Math.max(r1, r2) * 1.05, seg, 4), mat); j.position.copy(a); g.add(j); // 관절
+}
+
+/** 장갑 보병 (키 약 2m, 앞=+x). ph: 걸음 위상 0~1, 멈춤 자세는 -1 */
+export function buildSoldier(ph = -1): THREE.Group {
+  const m = mats();
+  const g = new THREE.Group();
+  const walk = ph >= 0;
+  const w = walk ? ph * Math.PI * 2 : 0;
+  const body = new THREE.Group(); body.position.y = walk ? Math.abs(Math.cos(w)) * 0.06 - 0.03 : 0; g.add(body);
+  for (const s of [-1, 1]) {
+    const sw = walk ? Math.sin(w) * 0.55 * s : 0;                     // 다리 앞뒤 흔들기
+    const lift = walk ? Math.max(0, Math.cos(w + (s > 0 ? 0 : Math.PI))) : 0; // 뒤로 간 다리는 무릎을 굽힌다
+    const hip = new THREE.Group(); hip.position.set(0, 1.0, s * 0.17); hip.rotation.z = sw; body.add(hip);
+    hip.add(mesh(box(0.28, 0.42, 0.26), m.body, 0, -0.22, 0));                       // 허벅지 장갑
+    const knee = new THREE.Group(); knee.position.y = -0.48; knee.rotation.z = -lift * 0.9; hip.add(knee);
+    knee.add(mesh(box(0.26, 0.48, 0.24), m.dark, 0.02, -0.2, 0));                    // 정강이
+    knee.add(mesh(box(0.34, 0.14, 0.26), m.dark, 0.08, -0.45, 0));                   // 발
+    knee.add(mesh(box(0.08, 0.14, 0.2), m.steel, 0.15, -0.02, 0));                   // 무릎 보호대
+    body.add(mesh(top(chamfer(0.5, 0.42, 0.1), 0.28), m.body, 0, 1.52, s * 0.42));   // 어깨 장갑
+    const sh = new THREE.Group(); sh.position.set(0.05, 1.45, s * 0.4); sh.rotation.z = -sw * 0.35; body.add(sh);
+    sh.add(mesh(box(0.2, 0.5, 0.2), m.dark, 0.05, -0.25, 0));                        // 팔
+  }
+  body.add(mesh(box(0.42, 0.22, 0.5), m.dark, 0, 1.05, 0));                           // 허리
+  body.add(mesh(top(chamfer(0.56, 0.62, 0.12), 0.5), m.body, 0.02, 1.15, 0));         // 가슴판
+  body.add(mesh(box(0.42, 0.62, 0.5), m.dark, -0.4, 1.35, 0));                        // 등짐
+  body.add(lit(box(0.05, 0.4, 0.06), m.light, -0.62, 1.35, 0.12));
+  body.add(lit(box(0.05, 0.4, 0.06), m.light, -0.62, 1.35, -0.12));
+  body.add(mesh(new THREE.SphereGeometry(0.2, 10, 8).scale(1.1, 0.95, 1), m.body, 0.02, 1.85, 0)); // 투구
+  body.add(lit(box(0.08, 0.07, 0.26), m.light, 0.22, 1.86, 0));                       // 바이저
+  body.add(mesh(box(1.05, 0.14, 0.12), m.steel, 0.45, 1.2, 0.3));                     // 소총
+  body.add(mesh(box(0.3, 0.22, 0.12), m.dark, 0.15, 1.12, 0.3));
+  return g;
+}
+
+/** 4발 덕트 드론: 각진 몸통 + 날개 고리 + 앞 눈 */
+export function buildDrone(): THREE.Group {
+  const m = mats();
+  const g = new THREE.Group();
+  g.add(mesh(top([[-0.7, -0.4], [0.5, -0.45], [0.9, 0], [0.5, 0.45], [-0.7, 0.4]], 0.35), m.body, 0, -0.15, 0));
+  g.add(mesh(top(chamfer(0.8, 0.5, 0.15), 0.15), m.dark, -0.1, 0.22, 0));
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const x = Math.cos(a) * 1.05, z = Math.sin(a) * 1.05;
+    g.add(mesh(box(0.9, 0.1, 0.14), m.dark, x / 2, 0.02, z / 2).rotateY(-a));
+    g.add(mesh(new THREE.TorusGeometry(0.42, 0.07, 6, 14).rotateX(Math.PI / 2), m.dark, x, 0.05, z));
+    g.add(lit(new THREE.CircleGeometry(0.34, 12).rotateX(-Math.PI / 2), m.light, x, 0.0, z));
+  }
+  g.add(lit(new THREE.SphereGeometry(0.12, 8, 6), m.light, 0.85, 0.02, 0));
+  g.add(mesh(box(0.4, 0.18, 0.18), m.steel, 0.55, -0.3, 0));                         // 아래 기관총
+  return g;
+}
+
+/** 강습 수송선: 각진 동체 + 양옆 덕트 엔진 + 꼬리 날개 */
+export function buildDropship(): THREE.Group {
+  const m = mats();
+  const g = new THREE.Group();
+  g.add(mesh(side([[-5.2, 0.4], [3.4, 0.4], [6.0, 1.2], [4.2, 2.5], [-4.6, 2.7], [-5.8, 1.6]], 3.2, 0.12), m.body));
+  g.add(mesh(side([[3.3, 1.7], [5.3, 1.35], [4.1, 2.35], [3.0, 2.45]], 2.0), m.glass));
+  g.add(mesh(top(chamfer(6.5, 2.4, 0.6), 0.35), m.dark, -0.6, 2.7, 0));
+  seams(m, -0.6, 3.1, 0, 5.4, 1.2, 2, g);
+  vents(m, -4.0, 3.1, 4, 0.2, g);
+  for (const s of [-1, 1]) {
+    g.add(mesh(top([[-2.6, 0], [1.4, 0], [0.4, 3.0], [-2.9, 3.2]], 0.3).scale(1, 1, s), m.body, -0.6, 1.6, s * 1.5));
+    const eng = new THREE.Group(); eng.position.set(-1.0, 1.7, s * 4.4); g.add(eng);
+    eng.add(mesh(new THREE.CylinderGeometry(1.0, 1.0, 1.0, 14, 1, true), m.dark));
+    eng.add(mesh(new THREE.TorusGeometry(1.0, 0.16, 6, 16).rotateX(Math.PI / 2), m.steel, 0, 0.5, 0));
+    eng.add(lit(new THREE.CircleGeometry(0.85, 16).rotateX(Math.PI / 2), m.light, 0, -0.3, 0));
+    g.add(lit(new THREE.SphereGeometry(0.12, 6, 4), glowMat(s > 0 ? 0x5dff9a : 0xff4a3a, 4), -0.8, 1.95, s * 5.45));
+    g.add(mesh(top(chamfer(1.4, 0.3, 0.1), 1.4), m.dark, -5.0, 2.4, s * 0.8).rotateX(s * 0.3)); // 꼬리 날개
+    g.add(lit(box(7.0, 0.07, 0.05), m.light, -0.8, 1.35, s * 1.62));
+    g.add(mesh(cyl(0.12, 1.4, 8).rotateZ(Math.PI / 2), m.steel, 4.4, 0.6, s * 0.9));      // 기수 기관포
+  }
+  return g;
+}
+
+/* ───────────── 군체 생물 ───────────── */
+/** 갑각: 윤이 나는 어두운 껍질 */
+const chitin = (hex: number) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.32, metalness: 0.12 });
+/** 표면을 살짝 울퉁불퉁하게 (생물 느낌) */
+function bumpy(g: THREE.BufferGeometry, amp: number, f: number, seed = 0): THREE.BufferGeometry {
+  const p = g.attributes.position as THREE.BufferAttribute; const v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const n = Math.sin(v.x * f + seed) * Math.cos(v.y * f * 1.3 - seed) * Math.sin(v.z * f * 0.9 + seed * 2);
+    v.multiplyScalar(1 + n * amp); p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals(); return g;
+}
+const sacGlow = () => glowMat(0xff7a2c, 2.8);
+
+/** 진드기: 마디진 배 + 가시 등판 + 빛나는 독주머니 + 낫 다리 */
+export function buildMite(ph = -1): THREE.Group {
+  const shell = chitin(0x3a2620), belly = chitin(0x5a3a2c), sac = sacGlow();
+  const g = new THREE.Group();
+  g.add(mesh(bumpy(new THREE.SphereGeometry(1, 14, 10).scale(0.75, 0.32, 0.5), 0.15, 5, 1), shell, -0.35, 0.6, 0));   // 배
+  g.add(mesh(new THREE.SphereGeometry(1, 12, 8).scale(0.42, 0.3, 0.36), shell, 0.35, 0.62, 0));                        // 가슴
+  g.add(mesh(new THREE.SphereGeometry(1, 10, 8).scale(0.26, 0.22, 0.26), belly, 0.78, 0.56, 0));                      // 머리
+  for (let i = 0; i < 3; i++) g.add(mesh(new THREE.ConeGeometry(0.08, 0.38, 5).rotateZ(0.5), shell, -0.7 + i * 0.32, 0.92 - i * 0.02, 0)); // 등 가시
+  g.add(lit(new THREE.SphereGeometry(1, 10, 8).scale(0.3, 0.16, 0.24), sac, -0.55, 0.78, 0));                         // 독주머니
+  for (const s of [-1, 1]) {
+    g.add(mesh(new THREE.ConeGeometry(0.05, 0.5, 4).rotateZ(-Math.PI / 2 - 0.3), shell, 1.05, 0.48, s * 0.12));       // 턱
+    g.add(lit(new THREE.SphereGeometry(0.05, 6, 4), sac, 0.92, 0.66, s * 0.12));                                     // 눈
+    for (let i = 0; i < 3; i++) {
+      const hx = 0.05 + i * 0.25, fx = -0.45 + i * 0.6;
+      const [dx, up] = gait(ph, i, s, 0.22, 0.18);
+      const hip = new THREE.Vector3(hx, 0.6, s * 0.28), foot = new THREE.Vector3(fx + dx, up, s * 0.95);
+      const knee = hip.clone().lerp(foot, 0.45).add(new THREE.Vector3(0, 0.42, s * 0.05));
+      limb(g, hip, knee, 0.05, 0.045, shell, 5); limb(g, knee, foot, 0.045, 0.012, shell, 5);
+    }
+  }
+  return g;
+}
+
+/** 곤충식 세발 걸음: 다리마다 앞뒤 이동량·들림 높이 */
+function gait(ph: number, i: number, s: number, stride: number, lift: number): [number, number] {
+  if (ph < 0) return [0, 0];
+  const p = (ph + ((i + (s > 0 ? 0 : 1)) % 2) * 0.5) * Math.PI * 2;
+  return [Math.sin(p) * stride, Math.max(0, Math.cos(p)) * lift];
+}
+
+/** 분쇄종: 머리에 큰 뿔 방패, 등에 겹친 갑판, 갈라진 틈에서 주황 빛 */
+export function buildCrusher(ph = -1): THREE.Group {
+  const shell = chitin(0x33221c), under = chitin(0x56372a), sac = sacGlow();
+  const g = new THREE.Group();
+  const body = new THREE.Group(); body.position.y = 1.7 + (ph >= 0 ? Math.abs(Math.sin(ph * Math.PI * 2)) * 0.12 : 0); g.add(body);
+  body.add(mesh(bumpy(new THREE.SphereGeometry(1, 24, 16).scale(2.9, 1.1, 1.9), 0.08, 2.2, 2), under, -0.5, 0, 0));
+  for (let i = 0; i < 6; i++) {
+    body.add(mesh(new THREE.SphereGeometry(1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.95, 0.5, 2.0 - i * 0.12), shell, -3.0 + i * 0.85, 0.55 + Math.sin((i / 5) * Math.PI) * 0.35, 0)); // 등 갑판
+    body.add(lit(box(0.08, 0.06, 2.6 - i * 0.2), sac, -2.6 + i * 0.85, 0.78 + Math.sin((i / 5) * Math.PI) * 0.35, 0)); // 갑판 틈 빛
+  }
+  body.add(mesh(bumpy(new THREE.SphereGeometry(1, 18, 12).scale(1.5, 1.0, 1.6), 0.1, 3, 7), shell, 2.2, 0.1, 0));       // 머리
+  body.add(mesh(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.6, 1.6, 2.2).rotateZ(-1.2), shell, 3.0, 0.6, 0)); // 뿔 방패
+  for (const s of [-1, 1]) {
+    body.add(mesh(new THREE.ConeGeometry(0.28, 2.0, 7).rotateZ(-Math.PI / 2 + 0.25), shell, 3.9, -0.2, s * 0.7).rotateY(s * 0.3)); // 엄니
+    body.add(lit(new THREE.SphereGeometry(0.14, 8, 6), sac, 3.2, 0.5, s * 0.75));
+    body.add(mesh(new THREE.ConeGeometry(0.2, 1.2, 6), shell, 2.6, 1.6, s * 0.9).rotateX(s * -0.5));               // 머리 가시
+    for (let i = 0; i < 3; i++) {
+      const hx = -1.8 + i * 1.6;
+      const [dx, up] = gait(ph, i, s, 0.7, 0.5);
+      const hip = new THREE.Vector3(hx, 1.5, s * 1.4), foot = new THREE.Vector3(hx * 1.15 + dx, up, s * 3.1);
+      const knee = hip.clone().lerp(foot, 0.4).add(new THREE.Vector3(0, 1.3, s * 0.4));
+      limb(g, hip, knee, 0.3, 0.22, shell, 7); limb(g, knee, foot, 0.22, 0.05, shell, 7);
+      g.add(lit(new THREE.SphereGeometry(0.1, 6, 4), sac, knee.x, knee.y + 0.18, knee.z)); // 무릎 마디 빛
+    }
+  }
+  return g;
+}
+
+/** 망령: 박쥐형 막날개(빛나는 핏줄) + 긴 꼬리침 */
+export function buildWraith(): THREE.Group {
+  const shell = chitin(0x2e2230), sac = glowMat(0xb46cff, 3);
+  const wingM = new THREE.MeshStandardMaterial({ color: 0x2a1e26, roughness: 0.55, side: THREE.DoubleSide });
+  const g = new THREE.Group();
+  g.add(mesh(bumpy(new THREE.SphereGeometry(1, 16, 12).scale(1.7, 0.45, 0.7), 0.12, 3, 3), shell));
+  g.add(mesh(new THREE.SphereGeometry(1, 12, 8).scale(0.6, 0.4, 0.5), shell, 1.6, 0.05, 0));
+  g.add(lit(new THREE.SphereGeometry(0.13, 8, 6), sac, 2.05, 0.15, 0));
+  g.add(mesh(new THREE.ConeGeometry(0.22, 3.0, 6).rotateZ(Math.PI / 2), shell, -2.8, 0, 0));
+  g.add(mesh(new THREE.ConeGeometry(0.12, 0.8, 5).rotateZ(-Math.PI / 2 - 0.6), shell, -4.2, 0.2, 0));
+  for (const s of [-1, 1]) {
+    const sh = new THREE.Shape(); sh.moveTo(0.6, 0); sh.quadraticCurveTo(1.6, 2.6, 0.4, 5.4);
+    sh.quadraticCurveTo(-0.3, 4.4, -1.1, 4.6); sh.quadraticCurveTo(-1.2, 3.2, -2.0, 3.1); sh.quadraticCurveTo(-1.8, 1.8, -2.5, 1.4); sh.quadraticCurveTo(-1.6, 0.6, -1.8, 0); sh.lineTo(0.6, 0);
+    const wg = new THREE.ShapeGeometry(sh); wg.rotateX(Math.PI / 2); if (s < 0) wg.scale(1, 1, -1);
+    wg.computeVertexNormals(); // 뒤집은 쪽도 면 방향을 다시 맞춘다 (한쪽 날개만 어둡던 문제)
+    const w = mesh(wg, wingM, 0.2, 0.1, s * 0.5); w.rotation.x = s * -0.15; g.add(w);
+    for (const [a, l] of [[0.07, 5.0], [-0.23, 4.3], [-0.57, 3.4], [-1.0, 2.5]] as const) {        // 날개 핏줄 (손가락 끝까지)
+      const v = lit(box(l, 0.04, 0.07), sac, 0, 0, 0); v.geometry.translate(l / 2, 0, 0);
+      v.position.set(0, 0.03, 0); v.rotation.y = -s * (Math.PI / 2 - a); w.add(v);
+    }
+  }
+  return g;
+}

@@ -147,7 +147,7 @@ function droneRoot(): THREE.Group {
 
 interface Template { model: BakedModel; base: number /* 바닥에서 띄우는 높이 */ }
 
-function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery): Template {
+function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1): Template {
   const recolor = recolorFor(variant, lv);
   switch (kind) {
     case 'tank': { const v = unitLook.frontier ? F.buildTank() : M.buildTank(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
@@ -155,12 +155,12 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery): Template 
     case 'walker': { const v = unitLook.frontier ? F.buildWalker() : M.buildWalker(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
     case 'artillery': { const v = unitLook.frontier ? F.buildArtillery() : M.buildArtillery(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
     case 'turret': { const v = unitLook.frontier ? F.buildTurret() : M.buildTurret(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
-    case 'air': return { model: bake(M.buildDropship(), { recolor }), base: 9 };
-    case 'drone': return { model: bake(droneRoot(), { recolor }), base: 5 };
-    case 'soldier': return { model: bake(soldierRoot(), { recolor }), base: 0 };
-    case 'mite': return { model: bake(miteRoot(), { recolor }), base: 0 };
-    case 'crusher': { const c = M.buildCrusher(); return { model: bake(c.root, { recolor }), base: 0 }; }
-    case 'wraith': { const c = M.buildWraith(); return { model: bake(c.root, { recolor }), base: 10 }; }
+    case 'air': return { model: bake(unitLook.frontier ? F.buildDropship() : M.buildDropship(), { recolor }), base: 9 };
+    case 'drone': return { model: bake(unitLook.frontier ? F.buildDrone() : droneRoot(), { recolor }), base: 5 };
+    case 'soldier': return { model: bake(unitLook.frontier ? F.buildSoldier(ph) : soldierRoot(), { recolor }), base: 0 };
+    case 'mite': return { model: bake(unitLook.frontier ? F.buildMite(ph) : miteRoot(), { recolor }), base: 0 };
+    case 'crusher': { if (unitLook.frontier) return { model: bake(F.buildCrusher(ph), { recolor }), base: 0 }; const c = M.buildCrusher(); return { model: bake(c.root, { recolor }), base: 0 }; }
+    case 'wraith': { if (unitLook.frontier) return { model: bake(F.buildWraith(), { recolor }), base: 10 }; const c = M.buildWraith(); return { model: bake(c.root, { recolor }), base: 10 }; }
   }
 }
 
@@ -203,6 +203,9 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.
 
 /** 화면에 보이는 크기 = 판정 반경 × 이 배율 (판정 원보다 조금 크게 그려야 손가락 아래에서도 보인다) */
 const LOOK = 1.7;
+/** 걷는 병종: 1m 이동할 때 걸음 주기 수 (보폭이 짧을수록 크다) */
+const WALKS: Partial<Record<ModelKind, number>> = { soldier: 0.42, mite: 1.6, crusher: 0.22 };
+
 /** 화면 방향 시안: 유닛 크기 배율 */
 export const unitLook = { scale: 1, allyCool: 0, rim: 0, player: '#3fb4ff', enemy: '#ff6a2a', /** 개척 전선 모델을 쓴다 */ frontier: false };
 
@@ -224,11 +227,25 @@ export class UnitLayer {
     return k;
   }
 
-  private pool(kind: ModelKind, variant: Variant, lv: Livery): Pool {
-    const key = `${kind}:${variant}:${lv.id}`;
+  /** f: 걸음 자세 번호(-1 = 서 있음). 걸음 자세의 크기 기준은 서 있는 자세에 맞춘다(다리 흔들림에 몸집이 출렁이지 않게) */
+  private pool(kind: ModelKind, variant: Variant, lv: Livery, f = -1): Pool {
+    const key = `${kind}:${variant}:${lv.id}:${f}`;
     let p = this.pools.get(key);
-    if (!p) { p = new Pool(buildTemplate(kind, variant, lv), this.scene); this.pools.set(key, p); }
+    if (!p) {
+      const tpl = buildTemplate(kind, variant, lv, f < 0 ? -1 : f / F.WALK_FRAMES);
+      if (f >= 0) tpl.model.footprint = this.pool(kind, variant, lv).tpl.model.footprint;
+      p = new Pool(tpl, this.scene, f < 0 ? 32 : 8); this.pools.set(key, p);
+    }
     return p;
+  }
+
+  /** 걷는 중이면 자세 번호, 아니면 -1. rate: 1m 갈 때 걸음 주기 수 */
+  private frameOf(kind: ModelKind, u: UnitState, t: number, k = 0): number {
+    if (!unitLook.frontier || !WALKS[kind]) return -1;
+    const v = Math.hypot(u.vel.x, u.vel.y) * 0.1; // m/s
+    if (v < 0.15) return -1;
+    const ph = (t * v * WALKS[kind]! + u.uid * 0.37 + k * 0.31) % 1;
+    return Math.floor(ph * F.WALK_FRAMES) % F.WALK_FRAMES;
   }
 
   /** 한 유닛의 화면 배율(모델 좌표 → m) */
@@ -248,9 +265,10 @@ export class UnitLayer {
       const def = defs(u.defId);
       if (!def) continue;
       const { kind, variant, livery } = this.kindOf(def);
-      const pool = this.pool(kind, variant, livery);
-      const n = kind === 'soldier' ? 3 : 1;
-      counts.set(pool, (counts.get(pool) ?? 0) + n);
+      const pool = this.pool(kind, variant, livery, this.frameOf(kind, u, t));
+      if (kind === 'soldier') {
+        for (let i = 0; i < 3; i++) { const p = this.pool(kind, variant, livery, this.frameOf(kind, u, t, i)); counts.set(p, (counts.get(p) ?? 0) + 1); }
+      } else counts.set(pool, (counts.get(pool) ?? 0) + 1);
       plan.push({ u, def, pool, kind });
     }
     for (const [pool, n] of counts) pool.ensure(n);
@@ -262,11 +280,13 @@ export class UnitLayer {
       const yaw = -u.facing;
       const tyaw = -u.turretAngle;
       const bob = kind === 'air' || kind === 'drone' || kind === 'wraith' ? Math.sin(t * 1.7 + u.uid) * 0.5
-        : kind === 'crusher' || kind === 'mite' ? Math.abs(Math.sin(t * 6 + u.uid)) * 0.06 * sc : 0;
+        : !unitLook.frontier && (kind === 'crusher' || kind === 'mite') ? Math.abs(Math.sin(t * 6 + u.uid)) * 0.06 * sc : 0;
       const recoil = u.recoil * 0.25;
       if (kind === 'soldier') {
-        // 보병 한 기 = 세 명 한 조 (삼각 대형)
+        // 보병 한 기 = 세 명 한 조 (삼각 대형). 사람마다 걸음 박자가 조금씩 다르다
+        const { variant, livery } = this.kindOf(def);
         for (let i = 0; i < 3; i++) {
+          const pool = this.pool(kind, variant, livery, this.frameOf(kind, u, t, i));
           const a = yaw + (i === 0 ? 0 : i === 1 ? 2.3 : -2.3);
           const r = i === 0 ? 0.9 : 1.1;
           const x = X + Math.cos(a) * r * (i === 0 ? 1 : 0.9), z = Z - Math.sin(a) * r;
