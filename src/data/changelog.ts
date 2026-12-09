@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.23.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '숙련 점수 한 판에 1점꼴',
+    changes: [
+      { category: '밸런스', text: '숙련 점수 1점에 필요한 경험치를 800에서 500으로 더 줄였습니다. 뒤쪽 작전 한 판에 대략 1점이 들어오고, 30점을 다 모으려면 레벨 10 뒤로 15,000(약 30판)이 필요합니다.' },
+    ],
+  },
+  {
     version: '3.22.0',
     date: '2026-12-09',
     kind: 'minor',

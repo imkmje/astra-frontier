@@ -1,14 +1,14 @@
 /**
  * 지휘 숙련 (3.20.0, 3.21.0 사령관별 개편)
  * 레벨 10을 넘긴 뒤에도 쌓이는 경험치로 "숙련 점수"를 받아 그 사령관만의 세 갈래에 나눠 넣는다.
- * - 800 경험치마다 1점 (3.22.0: 1,600 → 800), 최대 30점. 갈래마다 최대 10점.
+ * - 500 경험치마다 1점 (3.22.0: 1,600 → 800, 3.23.0: → 500 = 대략 한 판에 1점), 최대 30점. 갈래마다 최대 10점.
  * - 갈래 이름과 효과는 사령관마다 다르다 (병력 특색 · 운용 방식 · 전용 장치).
  * - 점수는 언제든 공짜로 다시 나눌 수 있다. 주력일 때와 AI 아군일 때 모두 적용된다.
  * 저장 칸 이름(troops/command/signature)은 3.20 저장과 맞추려고 그대로 두고, 뜻은 사령관별 1·2·3번 갈래다.
  */
 import type { CommanderDef, CommanderMechanic, Id, ProgressionDef, StatModifier, UnitFilter } from '../engine/types';
 
-export const MASTERY_EXP_PER_POINT = 800;
+export const MASTERY_EXP_PER_POINT = 500;
 export const MASTERY_MAX_POINTS = 30;
 export const MASTERY_MAX_PER_TRACK = 10;
 
@@ -17,7 +17,7 @@ export interface MasteryAlloc { troops: number; command: number; signature: numb
 export const MASTERY_TRACKS: MasteryTrack[] = ['troops', 'command', 'signature'];
 export const EMPTY_MASTERY: MasteryAlloc = { troops: 0, command: 0, signature: 0 };
 
-/** 숙련 점수 = 레벨 10 도달 뒤 쌓인 경험치 ÷ 800 (최대 30) */
+/** 숙련 점수 = 레벨 10 도달 뒤 쌓인 경험치 ÷ 500 (최대 30) */
 export function masteryPoints(exp: number, progression: ProgressionDef): number {
   const cap = progression.expToReachLevel[progression.maxCommanderLevel] ?? Infinity;
   if (!(exp >= cap)) return 0;
