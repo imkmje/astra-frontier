@@ -41,17 +41,19 @@ export interface LookDef {
   allyCool: number;
   /** 안개 짙기 배율, 묵직한 폭발(충격파·잔해 불길) */
   fogK: number; heavyFx: boolean;
+  /** 카메라: 2D 보다 몇 배 가까이, 수직에서 몇 라디안 기울여 볼지 · 유닛 테두리 팀색 빛 세기 */
+  camZoom: number; pol: number; rim: number;
 }
 
-const PLAIN = { tint: [1, 1, 1] as [number, number, number], bump: 1, towers: false, shot: 1, allyCool: 0, fogK: 1, heavyFx: false };
+const PLAIN = { tint: [1, 1, 1] as [number, number, number], bump: 1, towers: false, shot: 1, allyCool: 0, fogK: 1, heavyFx: false, camZoom: 1, pol: 0.82, rim: 0 };
 
 export const LOOKS: Record<Look3D, LookDef> = {
   frontier: {
     label: '개척 전선', player: '#3fb4ff', enemy: '#ff6a2a',
     ringFill: 0.22, ringStroke: 0.9, ringWidth: 2.6, unitScale: 1.5, rocks: 0.25, rockShade: 0.9,
     groundSat: 0.95, groundBright: 1.08, exposure: 1.02, sun: 1.15, hemi: 1.25, env: 0.9, fog: 0xc9a988, sunColor: 0xffe2c0,
-    beacons: 0, ink: 0, posterize: 0, sat: 1.14, contrast: 1.1,
-    tint: [1.22, 0.96, 0.74], bump: 0.45, towers: true, shot: 1.4, allyCool: 0.5, fogK: 0.55, heavyFx: true,
+    beacons: 0, ink: 0, posterize: 0, sat: 1.24, contrast: 1.16,
+    tint: [1.22, 0.96, 0.74], bump: 0.45, towers: true, shot: 1.4, allyCool: 0.5, fogK: 0.55, heavyFx: true, camZoom: 1.6, pol: 0.95, rim: 0.55,
   },
   base: { ...PLAIN,
     label: '예전 화면', player: '#4fd1e8', enemy: '#ff6a4d',

@@ -27,7 +27,6 @@ import type { BattleState, Camera, MissionDef, RenderOverlay, RenderTheme, UnitS
 
 const BASE = import.meta.env.BASE_URL + 'assets3d/';
 /** 카메라 기울기(수직에서 잰 각, rad) — 시안과 같다 */
-const POL = 0.82;
 const VFOV = 30;
 
 export type Quality3D = 'high' | 'normal' | 'low';
@@ -177,7 +176,7 @@ export class Battle3D {
     const Q = this.Q = QUALITY[quality];
     const bio = this.bio = BIOMES[mission.map.terrain.biome ?? 'dust'];
     const L = this.L = LOOKS[currentLook()];
-    unitLook.scale = L.unitScale; unitLook.allyCool = L.allyCool;
+    unitLook.scale = L.unitScale; unitLook.allyCool = L.allyCool; unitLook.rim = L.rim; unitLook.player = L.player; unitLook.enemy = L.enemy;
     Object.assign(groundRingStyle, { fill: L.ringFill, stroke: L.ringStroke, width: L.ringWidth, player: L.player, enemy: L.enemy });
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.canvas = this.renderer.domElement;
@@ -547,10 +546,11 @@ export class Battle3D {
   private placeCamera(cam: Camera, vp: Viewport, jx = 0, jy = 0): void {
     const aspect = vp.width / Math.max(1, vp.height);
     this.camera.aspect = aspect;
-    const W = (vp.width / cam.zoom) * S; // 화면 가운데 가로 폭(m) — 2D 와 같은 배율
+    const W = (vp.width / (cam.zoom * this.L.camZoom)) * S; // 화면 가운데 가로 폭(m) — 2D 배율 × 화면 방향의 당김
     const d = W / (2 * Math.tan((VFOV * Math.PI) / 360) * aspect);
     const tx = cam.x * S + jx, tz = cam.y * S + jy;
-    this.camera.position.set(tx, Math.cos(POL) * d, tz + Math.sin(POL) * d);
+    const pol = this.L.pol;
+    this.camera.position.set(tx, Math.cos(pol) * d, tz + Math.sin(pol) * d);
     this.camera.near = Math.max(1, d * 0.3); this.camera.far = d * 3 + 300;
     this.camera.lookAt(tx, 0, tz);
     this.camera.updateProjectionMatrix();

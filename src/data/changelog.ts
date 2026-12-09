@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '2.11.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '그래픽 개편 3단계: 가까운 카메라 · 팀색 테두리',
+    changes: [
+      { category: '변경', text: '개척 전선 화면의 카메라를 1.6배 가까이 당기고 더 비스듬히 기울였습니다. 유닛과 중계탑이 화면을 크게 채웁니다. 한 화면에 보이는 전장은 좁아지니 미니맵과 손가락 확대·축소를 함께 써 주세요.' },
+      { category: '신규', text: '유닛 가장자리에 팀 색 테두리 빛이 돕니다(아군 파랑, 적 주황, 길들인 생체 보라). 멀리서도 피아가 갈립니다.' },
+      { category: '변경', text: '화면 채도와 대비를 올려 그림처럼 또렷하게 했습니다.' },
+    ],
+  },
+  {
     version: '2.10.1',
     date: '2026-12-09',
     kind: 'patch',

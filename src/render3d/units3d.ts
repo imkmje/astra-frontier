@@ -61,10 +61,26 @@ const ENEMY_GLOW = new THREE.Color(0xff5236);
 const BIO_GLOW = new THREE.Color(0xc58cff);
 const ALLY_STEEL = new THREE.Color(0x7d9cc0);
 
+/**
+ * 테두리 빛: 비스듬히 보이는 가장자리만 팀 색으로 빛나게 한다 (멀리서도 피아 구분).
+ * 셰이더 끝에 한 줄을 더하므로 재질마다 프로그램 열쇠를 나눈다.
+ */
+function addRim(c: THREE.MeshStandardMaterial, color: THREE.Color, k: number): void {
+  if (k <= 0) return;
+  const rimColor = { value: color.clone() }, rimK = { value: k };
+  c.onBeforeCompile = (sh) => {
+    sh.uniforms.rimColor = rimColor; sh.uniforms.rimK = rimK;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 rimColor; uniform float rimK;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  float rimF = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 4.0);\n  totalEmissiveRadiance += rimColor * rimF * rimK;');
+  };
+  c.customProgramCacheKey = () => 'rim';
+}
+
 function recolorFor(variant: Variant, lv: Livery): ((m: THREE.Material) => THREE.Material) | undefined {
   if (variant === 'ally') {
     const cool = unitLook.allyCool;
-    if (lv === DEFAULT_LIVERY && cool <= 0) return undefined;
+    if (lv === DEFAULT_LIVERY && cool <= 0 && unitLook.rim <= 0) return undefined;
     return (m) => {
       const c = m.clone() as THREE.MeshStandardMaterial;
       if (!('emissive' in c)) return c;
@@ -75,6 +91,7 @@ function recolorFor(variant: Variant, lv: Livery): ((m: THREE.Material) => THREE
       else if (hex === M.PAL.hullDark) c.color.setHex(lv.dark);
       // 개척 전선: 아군 차체를 푸른 강철 쪽으로 당겨 황토 땅·적과 갈리게 (사령관 도색 기운은 남긴다)
       if (cool > 0 && !glowing) c.color.lerp(ALLY_STEEL, cool);
+      if (!glowing) addRim(c, new THREE.Color(unitLook.player), unitLook.rim);
       return c;
     };
   }
@@ -89,6 +106,7 @@ function recolorFor(variant: Variant, lv: Livery): ((m: THREE.Material) => THREE
       if (glowing) { c.emissive.copy(BIO_GLOW); c.color.copy(BIO_GLOW); }
       else c.color.lerp(new THREE.Color(0x4a3858), 0.55); // 길들인 생체: 보랏빛 갑각
     }
+    if (!glowing) addRim(c, variant === 'enemy' ? new THREE.Color(unitLook.enemy) : BIO_GLOW, unitLook.rim * (variant === 'enemy' ? 1 : 0.8));
     return c;
   };
 }
@@ -185,7 +203,7 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.
 /** 화면에 보이는 크기 = 판정 반경 × 이 배율 (판정 원보다 조금 크게 그려야 손가락 아래에서도 보인다) */
 const LOOK = 1.7;
 /** 화면 방향 시안: 유닛 크기 배율 */
-export const unitLook = { scale: 1, allyCool: 0 };
+export const unitLook = { scale: 1, allyCool: 0, rim: 0, player: '#3fb4ff', enemy: '#ff6a2a' };
 
 export class UnitLayer {
   private pools = new Map<string, Pool>();
