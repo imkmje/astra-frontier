@@ -339,7 +339,7 @@ export default function App() {
           const ratio = b === undefined ? 1 : Math.max(0, Math.min(1, (exp - a) / Math.max(1, b - a)));
           const d = mainCmdr.doctrines?.find((x) => x.id === save.commanders[mainCmdr.id]?.doctrine && mainLevel >= x.unlockLevel);
           return (
-            <div className="hq-cmdr cut" style={{ ['--cmdr' as string]: mainCmdr.themeColor }}>
+            <div key={mainCmdr.id} className="hq-cmdr cut" style={{ ['--cmdr' as string]: mainCmdr.themeColor }}>
               <Portrait id={mainCmdr.id} color={mainCmdr.themeColor} size={64} />
               <div style={{ minWidth: 0 }}>
                 <b style={{ fontSize: 19, color: mainCmdr.themeColor }}>{mainCmdr.name}</b>
@@ -415,9 +415,9 @@ export default function App() {
       </div>
 
       <div className="hq-right">
-        {mainCmdr && <CommanderDossier c={mainCmdr} level={mainLevel} doctrineId={save.commanders[mainCmdr.id]?.doctrine} />}
+        {mainCmdr && <CommanderDossier key={mainCmdr.id} c={mainCmdr} level={mainLevel} doctrineId={save.commanders[mainCmdr.id]?.doctrine} />}
         {mission && (
-          <div className="hq-brief cut">
+          <div key={`${mission.id}-${dailyActive ? "d" : randomActive ? "r" : "n"}`} className="hq-brief cut">
             <div className="kicker">고른 작전 · {chapterOf(mission) === 0 ? '상시 작전' : CHAPTERS[chapterOf(mission)]?.name ?? ''}{dailyActive && daily ? ` · 오늘의 작전: ${daily.twist.name}` : ''}{randomActive ? ` · 무작위 전장 (보상 +${Math.round((RANDOM_REWARD_MUL - 1) * 100)}%)` : ''}</div>
             <h2>{mission.name}</h2>
             <p>{dailyActive && daily ? daily.twist.description : mission.briefing}</p>

@@ -15,9 +15,11 @@ export function CommanderDossier({ c, level, doctrineId }: { c: CommanderDef; le
   return (
     <section className="dossier cut" style={{ ['--cmdr' as string]: c.themeColor }} aria-label={`${c.name} 사령관 정보`}>
       <div className="dossier-hero">
+        <div className="dossier-grid" aria-hidden />
         {PHOTO.has(c.id)
           ? <img className="dossier-photo" src={`./portraits/${c.id}.webp`} alt="" draggable={false} />
           : <Portrait id={c.id} color={c.themeColor} size={180} />}
+        <div className="dossier-scan" aria-hidden />
         <div className="dossier-name">
           <span className="origin">{c.origin ?? '강철'} 기원 · {level}레벨</span>
           <h2>{c.name}</h2>

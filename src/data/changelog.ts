@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.25.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '정비 화면 애니메이션',
+    changes: [
+      { category: '신규', text: '정비 화면을 열면 왼쪽 항목이 차례로 떠오르고, 사령관 초상화가 미끄러져 들어옵니다.' },
+      { category: '신규', text: '사령관을 바꾸면 초상화 위로 홀로그램 스캔 빛이 훑고 지나갑니다. 가만히 두면 초상화가 천천히 숨 쉬듯 움직이고, 몇 초마다 스캔선이 지나갑니다. 배경의 옅은 궤도 격자도 천천히 흐릅니다.' },
+      { category: '신규', text: '작전을 고르면 오른쪽 작전 요약이 새로 떠오르고, 고른 작전의 표시 점이 깜빡입니다. 출격 준비 버튼에는 가끔 빛이 한 번 쓸고 지나갑니다.' },
+      { category: '기술', text: '위치·투명도만 움직여 태블릿 발열을 줄였고, 기기에서 "동작 줄이기"를 켜면 모두 멈춥니다.' },
+    ],
+  },
+  {
     version: '3.24.0',
     date: '2026-12-09',
     kind: 'minor',
