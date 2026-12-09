@@ -131,6 +131,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '큰 장송', describe: (n) => `한 번에 일으키는 망령 +${Math.floor(n / 3)}기 (3점마다)`,
       mechanic: (m, n) => (m.type === 'raiseDead' ? { ...m, maxUnits: m.maxUnits + Math.floor(n / 3) } : m) },
   },
+  magna: {
+    troops: { name: '센 자력', describe: (n) => `자석이 끌어오는 거리 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'magnet' ? { ...m, pullRadius: m.pullRadius * (1 + 0.04 * n), pullDistance: m.pullDistance * (1 + 0.04 * n) } : m) },
+    command: { name: '빠른 코일', describe: (n) => `거대 자석 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'magnet' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '고철 산', describe: (n) => `한 번에 세우는 포탑·벽 +${Math.floor(n / 3)}개 (3점마다)`,
+      mechanic: (m, n) => (m.type === 'magnet' ? { ...m, maxBuilds: m.maxBuilds + Math.floor(n / 3) } : m) },
+  },
   nox: {
     troops: { name: '넓은 그림자', describe: (n) => `일식 반경 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'eclipse' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },

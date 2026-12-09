@@ -121,9 +121,17 @@ function leaveWreck(s: BattleState, u: UnitState, who: 'player' | 'allyAI'): voi
   if (w.length > 40) w.shift();
 }
 
-/** 망령 일으키기 (3.35): 장치가 raiseDead 인 쪽마다, 쓰러진 적(보스·시설 제외)을 넋으로 남긴다 */
+/** 망령 일으키기 (3.35): 장치가 raiseDead 인 쪽마다, 쓰러진 적(보스·시설 제외)을 넋으로 남긴다.
+ *  거대 자석 (3.36): 장치가 magnet 인 쪽마다, 쓰러진 적을 쇳덩이로 남긴다 (무게: 보통 1, 장갑 2, 중장갑 3) */
 function leaveRemnant(s: BattleState, u: UnitState, def: UnitDef): void {
-  if (u.echo || def.phases || def.spawner || def.tags.includes('structure') || def.stats.moveSpeed <= 0) return;
+  if (u.echo) return;
+  for (const who of s.ally ? (['player', 'allyAI'] as const) : (['player'] as const)) {
+    if (ownerCommander(s, who)?.mechanic?.type !== 'magnet') continue;
+    const r = (ownerState(s, who).scrap ??= []);
+    r.push({ pos: { x: u.pos.x, y: u.pos.y }, n: def.tags.includes('heavy') ? 3 : def.tags.includes('armored') ? 2 : 1, at: s.time });
+    if (r.length > 60) r.shift();
+  }
+  if (def.phases || def.spawner || def.tags.includes('structure') || def.stats.moveSpeed <= 0) return;
   for (const who of s.ally ? (['player', 'allyAI'] as const) : (['player'] as const)) {
     if (ownerCommander(s, who)?.mechanic?.type !== 'raiseDead') continue;
     const r = (ownerState(s, who).remnants ??= []);

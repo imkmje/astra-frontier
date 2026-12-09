@@ -320,7 +320,169 @@ function echDirge(ph: number): THREE.Group {
   return g;
 }
 
+/* ───────────── 마그나 (고철 유랑단): 녹슨 쇳덩이, 빨간 말굽 자석, 노란 경고 띠 ───────────── */
+
+const rust = (hex = 0x6e4e34) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.85, metalness: 0.45, flatShading: true }));
+const paint = (hex: number) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.6, metalness: 0.3 }));
+const boxG = (x: number, y: number, z: number) => new THREE.BoxGeometry(x, y, z);
+const cylG = (r: number, l: number, seg = 10) => new THREE.CylinderGeometry(r, r, l, seg);
+/** 말굽 자석: 빨간 반원 + 은빛 양 끝. 열린 쪽이 아래(-y) */
+function horseshoe(g: THREE.Object3D, x: number, y: number, z: number, r: number, along: 'x' | 'z' = 'z'): void {
+  const red = paint(0xb03a2a), tip = paint(0xd8d8d0);
+  const arc = new THREE.TorusGeometry(r, r * 0.32, 6, 14, Math.PI);
+  if (along === 'x') arc.rotateY(Math.PI / 2);
+  g.add(mesh(arc, red, x, y, z));
+  for (const s of [-1, 1]) {
+    const dx = along === 'x' ? 0 : s * r, dz = along === 'x' ? s * r : 0;
+    g.add(mesh(cylG(r * 0.32, r * 0.7, 8), red, x + dx, y - r * 0.35, z + dz));
+    g.add(mesh(cylG(r * 0.33, r * 0.3, 8), tip, x + dx, y - r * 0.85, z + dz));
+  }
+}
+function wheels(g: THREE.Object3D, xs: number[], z: number, r: number, y = r): void {
+  const tire = rust(0x2a2622), hub = paint(0xc9a030);
+  for (const x of xs) for (const s of [-1, 1]) {
+    g.add(mesh(cylG(r, r * 0.55, 12).rotateX(Math.PI / 2), tire, x, y, s * z));
+    g.add(mesh(cylG(r * 0.45, r * 0.6, 6).rotateX(Math.PI / 2), hub, x, y, s * z));
+  }
+}
+
+/** 고물 게: 옆으로 누운 깡통 몸통, 짝짝이 집게 둘, 다리 여섯, 노란 눈 */
+function magCrab(ph: number): THREE.Group {
+  const g = new THREE.Group(); const body = rust(0x7a5a3a), leg = rust(0x4a3a2a), eye = glowMat(0xffcf5a, 3);
+  const y = 0.55 + (ph >= 0 ? Math.abs(Math.sin(ph * Math.PI * 4)) * 0.05 : 0);
+  g.add(mesh(cylG(0.42, 1.0, 12).rotateX(Math.PI / 2).scale(1, 0.75, 1), body, 0, y, 0));
+  g.add(mesh(cylG(0.44, 0.06, 12).rotateX(Math.PI / 2).scale(1, 0.75, 1), paint(0xc9a030), 0, y, 0.25));
+  g.add(mesh(boxG(0.3, 0.12, 0.5), leg, -0.1, y + 0.36, 0));                       // 등 덮개
+  for (const s of [-1, 1]) g.add(lit(sphere(0.07, 0.07, 0.07, 8, 6), eye, 0.38, y + 0.28, s * 0.14));
+  // 집게: 오른쪽이 더 크다
+  for (const s of [-1, 1]) {
+    const big = s > 0 ? 1.35 : 1;
+    const sh = V(0.3, y, s * 0.35), el = V(0.6, y + 0.1, s * 0.55), hand = V(0.95, y + 0.05, s * 0.5);
+    limb(g, sh, el, 0.06, 0.05, leg, 5); limb(g, el, hand, 0.05, 0.05, leg, 5);
+    g.add(mesh(new THREE.ConeGeometry(0.09 * big, 0.38 * big, 5).rotateZ(-Math.PI / 2 + 0.25), body, hand.x + 0.15, hand.y + 0.05, hand.z));
+    g.add(mesh(new THREE.ConeGeometry(0.07 * big, 0.3 * big, 5).rotateZ(-Math.PI / 2 - 0.35), body, hand.x + 0.12, hand.y - 0.08, hand.z));
+  }
+  legs(g, ph, [0.15, -0.15, -0.42], y - 0.1, 0.3, 0.85, 0.3, 0.035, leg, 0.16);
+  return g;
+}
+
+/** 고철 거인: 게 껍데기들이 엉겨 붙은 덩치. 두 다리로 걷고 거대한 집게팔 둘, 가슴에 노란 자석 심장 */
+function magGolem(ph: number): THREE.Group {
+  const g = new THREE.Group(); const body = rust(0x6e5038), dark = rust(0x3e3026), core = glowMat(0xffcf5a, 3);
+  const sw = ph >= 0 ? Math.sin(ph * Math.PI * 2) : 0;
+  const y = 1.9 + (ph >= 0 ? Math.abs(sw) * 0.06 : 0);
+  g.add(mesh(bumpy(sphere(1.0, 1.05, 1.05, 16, 12), 0.08, 3, 13), body, 0, y + 0.3, 0)); // 몸통 덩어리
+  // 몸에 박힌 깡통(합쳐진 게들)
+  const cans: Array<[number, number, number, number]> = [[0.55, 0.7, 0.55, 0.4], [-0.4, 0.95, 0.5, -0.6], [0.2, 1.15, -0.55, 0.9], [-0.6, 0.35, -0.6, 0.2], [0.75, 0.1, -0.2, 1.3]];
+  for (const [x, yy, z, r] of cans) g.add(mesh(cylG(0.28, 0.55, 10).rotateX(Math.PI / 2).rotateY(r), body, x, y + yy, z));
+  g.add(mesh(boxG(0.5, 0.4, 0.9), dark, 0.25, y + 1.3, 0));                         // 어깨 덮개
+  g.add(lit(sphere(0.28, 0.28, 0.2, 10, 8), core, 0.95, y + 0.45, 0));             // 자석 심장
+  g.add(mesh(new THREE.TorusGeometry(0.34, 0.06, 6, 14).rotateY(Math.PI / 2), paint(0xc9a030), 0.98, y + 0.45, 0));
+  for (const s of [-1, 1]) g.add(lit(sphere(0.07, 0.07, 0.07, 8, 6), core, 0.85, y + 1.05, s * 0.2));
+  // 팔: 큰 집게
+  for (const s of [-1, 1]) {
+    const swing = s * sw * 0.25;
+    const sh = V(0.1, y + 0.9, s * 1.0), el = V(0.5 + swing, y - 0.1, s * 1.35), hand = V(1.0 + swing, y - 0.7, s * 1.25);
+    limb(g, sh, el, 0.26, 0.2, body, 6); limb(g, el, hand, 0.2, 0.18, dark, 6);
+    g.add(mesh(new THREE.ConeGeometry(0.22, 0.8, 5).rotateZ(-Math.PI / 2 + 0.5), body, hand.x + 0.3, hand.y + 0.15, hand.z));
+    g.add(mesh(new THREE.ConeGeometry(0.18, 0.65, 5).rotateZ(-Math.PI / 2 - 0.6), body, hand.x + 0.25, hand.y - 0.2, hand.z));
+  }
+  // 다리: 굵은 두 다리
+  for (const s of [-1, 1]) {
+    const k = ph >= 0 ? sw * s * 0.35 : 0;
+    const hip = V(-0.1, y - 0.4, s * 0.55), knee = V(0.15 + k * 0.5, y - 1.1, s * 0.65), foot = V(k, 0.12, s * 0.7);
+    limb(g, hip, knee, 0.3, 0.24, dark, 6); limb(g, knee, foot, 0.24, 0.3, body, 6);
+    g.add(mesh(boxG(0.8, 0.22, 0.55), dark, foot.x + 0.1, 0.1, foot.z));
+  }
+  return g;
+}
+
+/** 자석 견인차: 짧은 트럭 + 짐칸 위 기중 팔, 팔 끝에 매달린 빨간 말굽 자석 */
+function magTow(): THREE.Group {
+  const g = new THREE.Group(); const body = rust(0x7a5a3a), dark = rust(0x3e3026), glass = glowMat(0xffcf5a, 1.4);
+  g.add(mesh(boxG(2.4, 0.45, 1.2), dark, 0, 0.65, 0));                               // 차대
+  g.add(mesh(boxG(0.8, 0.75, 1.1), body, 0.75, 1.25, 0));                            // 운전칸
+  g.add(lit(boxG(0.06, 0.3, 0.9), glass, 1.16, 1.38, 0));                            // 앞 유리
+  g.add(mesh(boxG(1.3, 0.3, 1.15), body, -0.45, 1.0, 0));                            // 짐칸
+  for (let i = 0; i < 4; i++) g.add(mesh(boxG(0.16, 0.04, 1.16), paint(i % 2 ? 0x2a2622 : 0xc9a030), -1.05 + i * 0.16, 1.17, 0)); // 경고 띠
+  limb(g, V(-0.5, 1.15, 0), V(-0.9, 2.25, 0), 0.08, 0.07, paint(0xc9a030), 6);       // 기중 팔
+  limb(g, V(-0.9, 2.25, 0), V(-1.45, 2.15, 0), 0.07, 0.06, paint(0xc9a030), 6);
+  limb(g, V(-1.45, 2.15, 0), V(-1.45, 1.75, 0), 0.015, 0.015, dark, 4);              // 줄
+  horseshoe(g, -1.45, 1.6, 0, 0.22);
+  wheels(g, [0.75, -0.7], 0.62, 0.32);
+  return g;
+}
+
+/** 코일포 수레: 바퀴 수레 위 긴 포신, 포신을 감은 구리 코일들, 끝이 빛난다 */
+function magCoil(): THREE.Group {
+  const g = new THREE.Group(); const body = rust(0x6e5038), dark = rust(0x3a2e24), copper = paint(0xb8733a), glow = glowMat(0xfff2c0, 3);
+  g.add(mesh(boxG(1.8, 0.4, 1.1), dark, 0, 0.6, 0));
+  g.add(mesh(boxG(1.0, 0.5, 0.8), body, -0.3, 1.05, 0));                             // 발전기
+  for (let i = 0; i < 3; i++) g.add(mesh(cylG(0.12, 0.6, 8), copper, -0.6 + i * 0.25, 1.4, 0));
+  g.add(mesh(cylG(0.09, 2.6, 8).rotateZ(Math.PI / 2), dark, 0.9, 1.3, 0));            // 포신
+  for (let i = 0; i < 6; i++) g.add(mesh(new THREE.TorusGeometry(0.18, 0.06, 6, 12).rotateY(Math.PI / 2), copper, 0.1 + i * 0.32, 1.3, 0));
+  g.add(lit(sphere(0.12, 0.12, 0.12, 8, 6), glow, 2.2, 1.3, 0));
+  wheels(g, [0.5, -0.55], 0.6, 0.3);
+  return g;
+}
+
+/** 압착 기중기: 무한궤도 위 돌아가는 조종칸, 격자 팔 둘에 원판 자석, 그 사이에 집어 든 쇳덩이 */
+function magCrusher(): THREE.Group {
+  const g = new THREE.Group(); const body = rust(0x6e5038), dark = rust(0x2e2620), yel = paint(0xc9a030), glow = glowMat(0xffcf5a, 2.6);
+  for (const s of [-1, 1]) {
+    g.add(mesh(boxG(3.4, 0.8, 0.7), dark, 0, 0.45, s * 1.05));                        // 궤도
+    for (let i = 0; i < 5; i++) g.add(mesh(cylG(0.28, 0.72, 10).rotateX(Math.PI / 2), rust(0x4a3e34), -1.3 + i * 0.65, 0.4, s * 1.05));
+  }
+  g.add(mesh(boxG(2.6, 0.5, 1.6), body, 0, 1.05, 0));                                // 차체
+  g.add(mesh(cylG(0.9, 0.3, 14), dark, 0, 1.45, 0));                                 // 회전판
+  g.add(mesh(boxG(1.1, 1.0, 1.1), yel, -0.5, 2.05, 0));                              // 조종칸
+  g.add(lit(boxG(0.05, 0.4, 0.8), glowMat(0xffcf5a, 1.4), 0.06, 2.2, 0));
+  g.add(mesh(boxG(0.6, 0.6, 1.2), dark, -1.3, 1.85, 0));                             // 평형추
+  for (const s of [-1, 1]) {
+    const a = V(0.1, 2.2, s * 0.45), b = V(1.3, 3.0, s * 0.6), c = V(2.0, 2.1, s * 0.55);
+    limb(g, a, b, 0.11, 0.09, yel, 5); limb(g, b, c, 0.09, 0.08, yel, 5);
+    for (let k = 1; k < 4; k++) limb(g, a.clone().lerp(b, k / 4), a.clone().lerp(b, k / 4).add(V(0.2, -0.3, 0)), 0.03, 0.03, dark, 4);
+    g.add(mesh(cylG(0.38, 0.16, 14).rotateX(Math.PI / 2), body, c.x, c.y - 0.1, s * 0.4)); // 원판 자석
+    g.add(lit(cylG(0.2, 0.17, 10).rotateX(Math.PI / 2), glow, c.x, c.y - 0.1, s * 0.4));
+  }
+  g.add(mesh(bumpy(boxG(0.7, 0.6, 0.5), 0.12, 4, 21), rust(0x5a4636), 2.05, 1.85, 0)); // 집어 든 쇳덩이
+  return g;
+}
+
+/** 고철 포탑: 잔해 무더기 위에 주워 맞춘 포탑, 짝짝이 총열 둘 */
+function magJunkTurret(): THREE.Group {
+  const g = new THREE.Group(); const body = rust(0x6e5038), dark = rust(0x3a2e24), yel = paint(0xc9a030);
+  g.add(mesh(bumpy(new THREE.SphereGeometry(1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.3, 0.8, 1.3), 0.12, 3, 31), dark, 0, 0, 0));
+  for (const [x, z, r] of [[0.7, 0.6, 0.4], [-0.8, 0.3, 1.1], [0.2, -0.85, 2.0]] as const) g.add(mesh(boxG(0.5, 0.25, 0.35).rotateY(r), body, x, 0.35, z));
+  g.add(mesh(cylG(0.55, 0.35, 8), yel, 0, 0.95, 0));
+  g.add(mesh(boxG(0.9, 0.5, 0.8), body, 0.05, 1.35, 0));
+  g.add(mesh(cylG(0.08, 1.2, 8).rotateZ(Math.PI / 2), dark, 0.9, 1.45, 0.18));
+  g.add(mesh(cylG(0.11, 0.9, 8).rotateZ(Math.PI / 2), dark, 0.75, 1.3, -0.18));
+  g.add(lit(sphere(0.08, 0.08, 0.08, 8, 6), glowMat(0xffcf5a, 3), 0.3, 1.65, 0));
+  return g;
+}
+
+/** 고철 벽: 찌그러진 차체 판들을 비스듬히 쌓고 철근이 삐죽삐죽 */
+function magScrapWall(): THREE.Group {
+  const g = new THREE.Group(); const body = rust(0x6e5038), dark = rust(0x3a2e24), yel = paint(0xc9a030);
+  const slabs: Array<[number, number, number, number, number]> = [[0, 0.4, -1.65, 0.15, 0], [0, 0.4, -0.55, -0.1, 1], [0, 0.4, 0.55, 0.2, 0], [0, 0.4, 1.65, -0.15, 2],
+    [0.05, 1.05, -1.1, -0.2, 2], [0, 1.05, 0.0, 0.15, 0], [0.05, 1.05, 1.1, 0.1, 1]];
+  for (const [x, y, z, r, c] of slabs) g.add(mesh(bumpy(boxG(0.7, 0.7, 1.0), 0.06, 3, 41 + z).rotateZ(r * 0.6).rotateY(r), c === 1 ? yel : c === 2 ? dark : body, x, y, z));
+  for (let i = 0; i < 8; i++) {
+    const z = -1.8 + i * 0.5, h = 0.35 + ((i * 7) % 3) * 0.2;
+    limb(g, V(0.1, 0.8 + (i % 2) * 0.5, z), V(0.55 + (i % 3) * 0.1, 1.1 + (i % 2) * 0.4 + h, z + 0.1), 0.035, 0.02, dark, 4);
+  }
+  return g;
+}
+
 export const COMMANDER_MODELS: Record<string, Build> = {
+  mag_crab: magCrab,
+  mag_golem: magGolem,
+  mag_tow: () => magTow(),
+  mag_coil: () => magCoil(),
+  mag_crusher: () => magCrusher(),
+  mag_junkTurret: () => magJunkTurret(),
+  mag_scrapWall: () => magScrapWall(),
   ech_mourner: echMourner,
   ech_shade: echShade,
   ech_reaper: echReaper,

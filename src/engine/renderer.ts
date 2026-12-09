@@ -1139,6 +1139,23 @@ function drawOwnerMechanic(ctx: CanvasRenderingContext2D, s: BattleState, ms: Me
   drawRewindGhosts(ctx, s, ms, cid, t);
   drawEclipse(ctx, s, ms, cid, t);
   drawRemnants(ctx, s, ms, t);
+  drawMagnetScrap(ctx, s, ms, t);
+}
+
+/** 거대 자석 (3.36): 쓰러진 적이 남긴 쇳덩이 — 녹슨 조각 몇 개 + 노란 점선 테. 녹슬어 갈수록 옅어진다 */
+function drawMagnetScrap(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, t: number): void {
+  if (!ms.scrap?.length) return;
+  for (const p of ms.scrap) {
+    const a = Math.max(0.2, 1 - (s.time - p.at) / 45);
+    ctx.globalAlpha = 0.8 * a; ctx.fillStyle = '#6e5038';
+    for (let k = 0; k < p.n + 1; k++) {
+      const ox = Math.cos(p.at * 7 + k * 2.1) * (4 + k * 2), oy = Math.sin(p.at * 5 + k * 2.1) * (3 + k * 2);
+      ctx.fillRect(p.pos.x + ox - 2.5, p.pos.y + oy - 2, 5, 4);
+    }
+    ctx.strokeStyle = '#ffcf5a'; ctx.lineWidth = px(1.1); ctx.globalAlpha = 0.45 * a;
+    dashedCircle(ctx, p.pos.x, p.pos.y, 9 + p.n * 3, 5, t * 25);
+  }
+  ctx.globalAlpha = 1;
 }
 
 /** 망령 일으키기 (3.35): 쓰러진 적의 넋 — 바닥에서 피어오르는 보랏빛 불꽃, 흩어질 때가 되면 옅어진다 */

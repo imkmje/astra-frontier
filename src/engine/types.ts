@@ -187,6 +187,8 @@ export interface UnitDef {
   spawner?: { unitId: Id; count: number; interval: number; maxAlive?: number };
   /** (3.32) 쓰러지면 이 유닛을 count 마리 내놓는다 (아군 병력만) */
   deathSpawn?: { unitId: Id; count: number };
+  /** 합체 (3.36): 같은 병종 count 기가 radius 안에 모이면 into 한 기로 합쳐진다 */
+  merge?: { count: number; into: Id; radius: number };
   /** (3.34) 은신: 적은 이 거리 안에 들어와야 이 유닛을 노릴 수 있다 */
   stealth?: number;
   /** (1.3) 보스: 체력이 비율 아래로 떨어지면 영구 강화 + 무전 한 줄. 높은 비율부터 차례로 */
@@ -341,6 +343,10 @@ export type CommanderMechanic = { name: string; description: string } & (
       enemyModifiers: StatModifier[]; allyModifiers: StatModifier[] }
   /** 망령 일으키기 (3.35): 쓰러진 적이 넋으로 남고(remnantLife 초), 충전이 차면 구역 안 넋을 maxUnits 기까지 duration 초 동안 내 편으로 일으킨다 */
   | { type: 'raiseDead'; radius: number; recharge: number; maxUnits: number; duration: number; hpFraction: number; remnantLife: number; modifiers: StatModifier[] }
+  /** 거대 자석 (3.36): 쓰러진 적이 쇳덩이로 남는다(scrapLife 초). 아군 곁 구역의 쇳덩이를 빨아들여 고철 포탑·벽을
+   *  baseBuilds + 쇳덩이 piecesPerBuild 개마다 하나씩(최대 maxBuilds) 세우고, 둘레(pullRadius)의 적 중장갑을 끌어와 stun 초 묶는다 */
+  | { type: 'magnet'; radius: number; recharge: number; maxDistance: number; turretId: Id; wallId: Id; scrapLife: number;
+      baseBuilds: number; piecesPerBuild: number; maxBuilds: number; pullRadius: number; pullDistance: number; stun: number }
 );
 
 /** 사령관 기원 (2.1.0). 출신 기술·생물 계통. 적지 않으면 '강철' */
@@ -609,6 +615,11 @@ export interface MechanicState {
   eclipse?: { x: number; y: number; until: number } | null;
   /** 쓰러진 적의 넋 (3.35) */
   remnants?: Array<{ defId: Id; pos: Vec2; at: number }>;
+  /** 거대 자석 (3.36): 쓴 횟수와 마지막 결과 (세운 수·끌어온 수·빨아들인 잔해) */
+  magnetUses?: number;
+  magnetLast?: { builds: number; pulled: number; scrap: number };
+  /** 거대 자석 (3.36): 쓰러진 적이 남긴 쇳덩이 (n = 무게: 보통 1, 장갑 2, 중장갑 3) */
+  scrap?: Array<{ pos: Vec2; n: number; at: number }>;
 }
 
 export interface AllyState {

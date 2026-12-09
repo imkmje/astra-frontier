@@ -112,6 +112,16 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
       if (!n) { onToast('일으킬 넋이 없습니다. 적이 쓰러지면 그 자리에 보랏빛 넋이 남습니다'); return; }
       onAim();
     };
+  } else if (m.type === 'magnet') {
+    const n = (s.mechanic.scrap ?? []).reduce((a, p) => a + p.n, 0);
+    title = '거대 자석';
+    fill = s.mechanic.charge;
+    ready = s.mechanic.charge >= 1;
+    sub = ready ? `내릴 수 있음 · 쇳덩이 ${n}` : `충전 ${Math.floor(s.mechanic.charge * 100)}% · 쇳덩이 ${n}`;
+    onClick = () => {
+      if (!ready) { onToast('거대 자석 충전 중입니다. 막대가 다 차면 싸우는 곳에 내릴 수 있습니다'); return; }
+      onAim();
+    };
   } else if (m.type === 'eclipse') {
     const e = activeEclipse(s);
     title = '일식';

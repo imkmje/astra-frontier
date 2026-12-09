@@ -5,7 +5,7 @@
  */
 import type { BattleCtx } from './combat';
 import {
-  remnantsIn, rewindTargets, echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
+  magnetPullable, remnantsIn, scrapIn, rewindTargets, echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
 } from './mechanics';
 import type { BattleState, MechanicOwner, UnitState, Vec2 } from './types';
 
@@ -57,6 +57,18 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       let best: Vec2 | null = null, n = 0;
       for (const r of st.remnants ?? []) { const k = remnantsIn(s, r.pos, m.radius, who).length; if (k > n) { n = k; best = r.pos; } }
       return n >= 3 && use(best);
+    }
+    case 'magnet': {
+      if (st.charge < 1) return false;
+      // 적과 맞붙은 병력이 있을 때: 쇳덩이가 많고 끌어올 중장갑이 걸리는 곳 (병력 곁에서 고른다)
+      const fighting = mine.filter((u) => enemyNear(s, u.pos, 320));
+      if (fighting.length < 3) return false;
+      let best: Vec2 | null = null, n = -1;
+      for (const u of fighting) {
+        const k = scrapIn(s, u.pos, m.radius, who).reduce((a, p) => a + p.n, 0) + magnetPullable(s, u.pos, m.pullRadius).length * 3;
+        if (k > n) { n = k; best = u.pos; }
+      }
+      return use(best) || use(centroid(fighting));
     }
     case 'eclipse': {
       if (st.charge < 1) return false;

@@ -22,7 +22,7 @@ import { radio, radioOnce, radioWatch, radioWave } from './radio';
 import { enemyDifficultyMods, roleOf } from './difficulty';
 import { updateBonus } from './objectives';
 import { updateFormation } from './auras';
-import { deferIfSieged, tryDropProduced, updateMechanics } from './mechanics';
+import { deferIfSieged, tryDropProduced, updateMechanics, updateMerges } from './mechanics';
 import { inCocoon } from './types';
 import { originModifiers, originOf } from '../data/origins';
 import { defenseIdsFor } from '../data/defenses';
@@ -990,6 +990,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   resolveTerrain(s, ctx);
   updateFormation(s, ctx, dt);
   updateMechanics(s, ctx, dt);
+  updateMerges(s, dt);
   updateWeapons(s, ctx, units, dt);
   updatePointTurrets(s, ctx, dt);
   updateProjectiles(s, ctx, units, dt, makeBarrierAbsorber(s));

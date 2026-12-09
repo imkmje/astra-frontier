@@ -62,6 +62,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       if (s.mechanic.charge >= 1 && n >= 3) return { key: 'raise-ready', now: true, title: '망령 일으키기 준비 완료', text: '깜빡이는 [망령 일으키기]를 누른 뒤, 보랏빛 넋이 많이 모인 곳을 누르세요. 쓰러졌던 적이 그 모습 그대로 일어나 잠시 내 편으로 싸웁니다.' };
       return { key: 'raise-wait', now: false, title: '에코의 고유 장치: 망령 일으키기', text: '적이 쓰러지면 그 자리에 보랏빛 넋이 남습니다(잠시 뒤 흩어짐). 막대가 차고 넋이 모이면 다시 알려 드릴게요.' };
     }
+    case 'magnet':
+      return s.mechanic.charge >= 1
+        ? { key: 'magnet-ready', now: true, title: '거대 자석 준비 완료', text: '깜빡이는 [거대 자석]을 누른 뒤, 노란 테의 쇳덩이가 많이 흩어진 싸움터(내 병력 곁)를 누르세요. 쇳덩이가 많을수록 고철 포탑과 벽을 더 많이 세웁니다. 둘레의 적 중장갑은 끌려와 잠시 묶입니다.' }
+        : { key: 'magnet-charge', now: false, title: '마그나의 고유 장치: 거대 자석', text: '쓰러진 적은 노란 테를 두른 쇳덩이로 남습니다. [거대 자석] 막대가 다 차면 싸움터에 자석을 내려 그 쇳덩이로 고철 포탑·벽을 세울 수 있어요. 또, 고물 게 5기가 한데 모이면 고철 거인 하나로 합쳐집니다.' };
     case 'eclipse':
       return s.mechanic.charge >= 1
         ? { key: 'eclipse-ready', now: true, title: '일식 준비 완료', text: '깜빡이는 [일식]을 누른 뒤 내 병력이 싸우는 곳을 누르세요. 어둠 속의 적은 사거리가 짧아지고, 내 병력은 숨어서 적이 바짝 다가와야만 노릴 수 있습니다.' }

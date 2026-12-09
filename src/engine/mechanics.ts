@@ -51,6 +51,13 @@
  *   충전이 차면 구역을 골라 그 안의 넋을 maxUnits 기까지 일으킨다: 그 적의 모습 그대로 내 편이 되어
  *   duration 초 동안 싸우고 사라진다(echo 표시: 반투명 보랏빛, 병력 상한에 들지 않음).
  *
+ * 마그나 · 거대 자석 (magnet, 3.36)
+ *   쓰러진 적은 그 자리에 쇳덩이로 남는다(combat.leaveRemnant, scrapLife 초 뒤 녹슮). 병력이 줍는 자재 잔해와는 따로다.
+ *   충전이 차면 아군 곁 구역을 골라 자석을 내린다. 구역 안 쇳덩이를 빨아들여 고철 포탑·벽(소환 시설, 잠시 뒤 무너짐)을
+ *   baseBuilds + 쇳덩이 무게 piecesPerBuild 마다 하나씩(최대 maxBuilds) 세운다. 구역 안 자재 잔해도 함께 끌려와 자재로 들어온다.
+ *   둘레(pullRadius)의 적 중장갑(heavy·armored, 보스·시설 제외)은 가운데로 끌려오며 stun 초 묶인다.
+ *   (같은 판에서 고물 게 5기가 모이면 고철 거인 하나로 합쳐지는 규칙은 updateMerges — 병종 데이터의 merge)
+ *
  * 셀린 · 생체량 변이 (biomass)
  *   아군 생체 유닛 곁에서 적이 죽으면 생체량이 쌓인다(combat.gainBiomass). 가득 차면 지정 구역의
  *   생체 유닛이 변이한다: 체력을 모두 채우고, 이 전투가 끝날 때까지 강해진다. 한 유닛은 한 번만 변이한다.
@@ -58,6 +65,7 @@
 import { masteredMechanic } from '../data/mastery';
 import { commanderById, unitById } from '../data/registry';
 import { type BattleCtx, damageArea, dist2 } from './combat';
+import { gain } from './economy';
 import { emit, explosionFx, sound } from './fx';
 import { randRange } from './rng';
 import { spawnUnit } from './spawn';
@@ -114,6 +122,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'rewind') return m.radius;
   if (m?.type === 'eclipse') return m.radius;
   if (m?.type === 'raiseDead') return m.radius;
+  if (m?.type === 'magnet') return m.radius;
   return null;
 }
 
@@ -134,6 +143,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'rewind') return st.charge >= 1 && rewindTargets(s, pos, m, who).length > 0;
   if (m?.type === 'eclipse') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   if (m?.type === 'raiseDead') return st.charge >= 1 && remnantsIn(s, pos, m.radius, who).length > 0;
+  if (m?.type === 'magnet') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   return false;
 }
 
@@ -261,6 +271,19 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     st.remnants = (st.remnants ?? []).filter((r) => !gone.has(r));
     st.charge = 0;
     emit(s, 'ring', pos, ECHO_COLOR, { life: 1, size: m.radius * 2 });
+    cue();
+    used();
+    return { ok: true };
+  }
+  if (m.type === 'magnet') {
+    if (st.charge < 1) return { ok: false, reason: 'charge' };
+    if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
+    const r = fireMagnet(s, ctx, m, pos, who);
+    st.magnetUses = (st.magnetUses ?? 0) + 1;
+    st.magnetLast = { builds: r.builds, pulled: r.pulled, scrap: r.scrap };
+    st.charge = 0;
+    if (mine) s.shake = Math.min(1, s.shake + 0.25);
+    sound(s, 'baseHit', pos);
     cue();
     used();
     return { ok: true };
@@ -485,6 +508,10 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
       recharge(m.recharge);
       if (st.remnants?.length && st.remnants[0].at + m.remnantLife < s.time) st.remnants = st.remnants.filter((r) => r.at + m.remnantLife >= s.time);
     }
+    if (m.type === 'magnet') {
+      recharge(m.recharge);
+      if (st.scrap?.length && st.scrap[0].at + m.scrapLife < s.time) st.scrap = st.scrap.filter((p) => p.at + m.scrapLife >= s.time);
+    }
     if (m.type === 'eclipse') { if (!activeEclipse(s, who)) recharge(m.recharge); updateEclipse(s, m, who, dt); }
     if (m.type === 'reassemble') {
       recharge(m.recharge);
@@ -632,6 +659,141 @@ function updateLens(s: BattleState, ctx: BattleCtx, m: LensMech, dt: number, who
     else u.buffs = u.buffs.filter((b) => b.key !== LENS_KEY);
     const def = unitById.get(u.defId);
     if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+  }
+}
+
+/* ───────────── 거대 자석 ───────────── */
+
+export const MAGNET_COLOR = '#ffcf5a';
+type MagnetMech = Extract<CommanderMechanic, { type: 'magnet' }>;
+
+/** 구역 안 잔해 (s.salvage) */
+export function salvageIn(s: BattleState, pos: Vec2, radius: number) {
+  const r2 = radius * radius;
+  return s.salvage.filter((g) => dist2(g.pos, pos) <= r2);
+}
+
+/** 자석이 끌어올 수 있는 적: 중장갑(heavy·armored), 보스·시설 제외 */
+export function magnetPullable(s: BattleState, pos: Vec2, radius: number): UnitState[] {
+  const r2 = radius * radius;
+  return s.units.filter((u) => {
+    if (u.side !== 'enemy' || u.hp <= 0 || dist2(u.pos, pos) > r2) return false;
+    const def = unitById.get(u.defId);
+    if (!def || def.tags.includes('boss') || def.tags.includes('structure') || def.tags.includes('train')) return false;
+    return def.tags.includes('heavy') || def.tags.includes('armored');
+  });
+}
+
+/** 구역 안 쇳덩이 */
+export function scrapIn(s: BattleState, pos: Vec2, radius: number, who: MechanicOwner = 'player') {
+  const r2 = radius * radius;
+  return (mstate(s, who).scrap ?? []).filter((p) => dist2(p.pos, pos) <= r2);
+}
+
+/** 자석이 몇 개를 세울까: 기본 + 쇳덩이 무게 piecesPerBuild 마다 하나 */
+export function magnetBuilds(m: MagnetMech, pieces: number): number {
+  return Math.min(m.maxBuilds, m.baseBuilds + Math.floor(pieces / m.piecesPerBuild));
+}
+
+function fireMagnet(s: BattleState, ctx: BattleCtx, m: MagnetMech, pos: Vec2, who: MechanicOwner) {
+  // 1) 쇳덩이를 빨아들인다: 무게만큼 세울 거리가 는다
+  const st = mstate(s, who);
+  const pieces = new Set(scrapIn(s, pos, m.radius, who));
+  let scrap = 0;
+  for (const p of pieces) {
+    scrap += p.n;
+    emit(s, 'spark', p.pos, MAGNET_COLOR, { count: 3 + p.n, speed: 90, life: 0.45, size: 2.5, drag: 2 });
+  }
+  if (pieces.size) st.scrap = (st.scrap ?? []).filter((p) => !pieces.has(p));
+  //    덤: 구역 안 자재 잔해도 끌려와 자재로 들어온다
+  const loot = new Set(salvageIn(s, pos, m.radius));
+  if (loot.size) {
+    let amount = 0;
+    for (const g of loot) amount += g.amount;
+    s.salvage = s.salvage.filter((g) => !loot.has(g));
+    if (who === 'player') gain(s, 'salvage', amount, pos); else if (s.ally) s.ally.alloy += amount;
+  }
+  // 2) 고철 포탑·벽: 가운데와 뒤쪽에 포탑, 적 쪽 앞줄에 벽
+  const n = magnetBuilds(m, scrap);
+  const foe = nearestFoe(s, pos);
+  const face = foe ? Math.atan2(foe.pos.y - pos.y, foe.pos.x - pos.x) : 0;
+  let builds = 0;
+  for (let i = 0; i < n; i++) {
+    const wall = i % 2 === 1;
+    const k = Math.floor(i / 2);
+    // 포탑: 가운데와 그 뒤 양옆, 벽: 적 쪽 앞줄에 좌우로 늘어선다
+    const spread = (k % 2 === 0 ? 1 : -1) * Math.ceil(k / 2) * 0.55;
+    const a = face + (wall ? spread : Math.PI + spread);
+    const d = wall ? m.radius * 0.55 : (i === 0 ? 0 : m.radius * 0.3);
+    const at = { x: pos.x + Math.cos(a) * d, y: pos.y + Math.sin(a) * d };
+    if (blockedAtPos(ctx, at)) continue;
+    const u = spawnUnit(s, wall ? m.wallId : m.turretId, 'player', 'defense', at);
+    if (!u) continue;
+    u.facing = u.turretAngle = face;
+    builds++;
+    emit(s, 'smoke', at, '#5a4a3a', { count: 5, speed: 60, life: 1, size: u.radius, drag: 1 });
+    emit(s, 'spark', at, MAGNET_COLOR, { count: 8, speed: 120, life: 0.5, size: 3, drag: 2 });
+  }
+  // 3) 적 중장갑을 끌어와 묶는다
+  let pulled = 0;
+  for (const u of magnetPullable(s, pos, m.pullRadius)) {
+    const dx = pos.x - u.pos.x, dy = pos.y - u.pos.y;
+    const d = Math.sqrt(dx * dx + dy * dy) || 1;
+    const step = Math.min(m.pullDistance, Math.max(0, d - m.radius * 0.35));
+    const to = { x: u.pos.x + (dx / d) * step, y: u.pos.y + (dy / d) * step };
+    if (step > 0 && !blockedAtPos(ctx, to)) { emit(s, 'ring', u.pos, MAGNET_COLOR, { life: 0.35, size: u.radius * 2 }); u.pos = to; u.path = undefined; }
+    u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, s.time + m.stun);
+    u.cooldown = Math.max(u.cooldown, m.stun);
+    u.vel.x = 0; u.vel.y = 0;
+    emit(s, 'ring', u.pos, MAGNET_COLOR, { life: Math.min(1, m.stun), size: u.radius * 2.6 });
+    pulled++;
+  }
+  emit(s, 'ring', pos, MAGNET_COLOR, { life: 0.9, size: m.pullRadius * 2 });
+  emit(s, 'ring', pos, MAGNET_COLOR, { life: 0.6, size: m.radius * 2 });
+  emit(s, 'flash', pos, '#fff2c0', { life: 0.2, size: m.radius });
+  return { builds, pulled, scrap };
+}
+
+function nearestFoe(s: BattleState, pos: Vec2): UnitState | null {
+  let best: UnitState | null = null;
+  let bd = Infinity;
+  for (const u of s.units) {
+    if (u.side !== 'enemy' || u.hp <= 0) continue;
+    const d = dist2(u.pos, pos);
+    if (d < bd) { bd = d; best = u; }
+  }
+  return best;
+}
+
+/* ───────────── 합체 (병종 merge) ───────────── */
+
+/** 0.5초마다: merge 가 있는 병종이 같은 주인끼리 radius 안에 count 기 모이면 into 한 기로 합친다.
+ *  새 기체의 체력은 재료들의 평균 체력 비율을 따른다. */
+export function updateMerges(s: BattleState, dt: number): void {
+  if (Math.floor(s.time * 2) === Math.floor((s.time - dt) * 2)) return;
+  const used = new Set<number>();
+  for (const u of s.units) {
+    if (u.hp <= 0 || used.has(u.uid) || u.echo) continue;
+    const def = unitById.get(u.defId);
+    const mg = def?.merge;
+    if (!mg || (u.controller !== 'player' && u.controller !== 'allyAI')) continue;
+    const r2 = mg.radius * mg.radius;
+    const group = s.units
+      .filter((o) => o.defId === u.defId && o.controller === u.controller && o.hp > 0 && !o.echo && !used.has(o.uid) && dist2(o.pos, u.pos) <= r2)
+      .sort((a, b) => dist2(a.pos, u.pos) - dist2(b.pos, u.pos))
+      .slice(0, mg.count);
+    if (group.length < mg.count) continue;
+    let cx = 0, cy = 0, frac = 0;
+    for (const o of group) { cx += o.pos.x; cy += o.pos.y; frac += o.hp / Math.max(1, o.stats.maxHp); used.add(o.uid); }
+    const at = { x: cx / group.length, y: cy / group.length };
+    const order = u.order.type === 'idle' ? { type: 'idle' as const } : { ...u.order };
+    for (const o of group) { o.hp = 0; emit(s, 'spark', o.pos, MAGNET_COLOR, { count: 4, speed: 90, life: 0.4, size: 2.5, drag: 2 }); }
+    const g = spawnUnit(s, mg.into, u.side, u.controller, at, order);
+    if (!g) continue;
+    g.hp = Math.max(1, g.stats.maxHp * Math.min(1, frac / group.length));
+    emit(s, 'ring', at, MAGNET_COLOR, { life: 0.7, size: g.radius * 4 });
+    emit(s, 'smoke', at, '#5a4a3a', { count: 8, speed: 70, life: 1.2, size: g.radius, drag: 1 });
+    if (u.controller === 'player') sound(s, 'ready');
   }
 }
 

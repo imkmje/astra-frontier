@@ -94,7 +94,7 @@ export function updateAlloyIncome(s: BattleState, ctx: BattleCtx, dt: number): v
   s.earned.nodes += r.nodes * dt;
 }
 
-function gain(s: BattleState, kind: 'salvage' | 'waves', amount: number, pos: Vec2 | null, text?: string): void {
+export function gain(s: BattleState, kind: 'salvage' | 'waves', amount: number, pos: Vec2 | null, text?: string): void {
   s.resources.alloy += amount;
   s.earned[kind] += amount;
   if (pos) {

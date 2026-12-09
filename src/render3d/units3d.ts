@@ -35,6 +35,7 @@ export const LIVERIES: Record<string, Livery> = {
   seraph: { id: 'seraph', hull: 0xc9c2b0, dark: 0x6a5f4a, accent: 0xffd166 },         // 상아·금빛 공중 강습
   selin: { id: 'selin', hull: 0x4a3858, dark: 0x2e2438, accent: 0xc58cff },
   echo: { id: 'echo', hull: 0x4e6e6a, dark: 0x22302e, accent: 0x9fe0d0 },           // 망령: 흐릿한 청록
+  magna: { id: 'magna', hull: 0x7a6248, dark: 0x3a2e24, accent: 0xffcf5a },         // 고물상: 녹슨 갈색, 노란 자석
   nox: { id: 'nox', hull: 0x2a2430, dark: 0x141018, accent: 0xffb04a },              // 일식: 흑요석, 금빛 테두리
   orr: { id: 'orr', hull: 0x5a6c98, dark: 0x2e3850, accent: 0xa8c8ff },              // 시간 직조자: 청보랏빛 결정
   arche: { id: 'arche', hull: 0x4a5426, dark: 0x2a3016, accent: 0xb8e05a },          // 군체 모체: 이끼빛 갑각, 연두 점액
