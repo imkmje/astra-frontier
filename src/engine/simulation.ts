@@ -168,11 +168,22 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
 
 /* ───────────── 명령 (UI → 엔진) ───────────── */
 
+/**
+ * 몸집 반지름: 유닛끼리 밀어내는 거리와 진형 간격에 쓴다(사거리·피해 판정에는 쓰지 않는다).
+ * 큰 기체는 화면에서 판정 원보다 훨씬 크게 그려져(손가락 아래에서도 보이게) 판정 원 그대로 붙이면 겹쳐 보인다.
+ * 아군 지상 기체만 넓힌다: 작은 유닛(보병, 반지름 9 이하)은 그대로, 반지름 14 이상은 1.7배.
+ * 공중 유닛과 적은 그대로 둔다 — 적 군체까지 퍼뜨리면 전선이 길어져 마지막 미션 승률이 떨어졌다(밸런스 측정, 2.16.1).
+ */
+export const BODY_SPACING_MAX = 1.7;
+export function bodyRadius(r: number): number {
+  return r * (1 + (BODY_SPACING_MAX - 1) * Math.min(1, Math.max(0, (r - 9) / 5)));
+}
+
 /** 여러 유닛을 한 지점으로 보낼 때 겹치지 않도록 격자 대형으로 흩어 배치 */
 export function formationSlots(center: Vec2, units: UnitState[]): Vec2[] {
   const n = units.length;
   const cols = Math.ceil(Math.sqrt(n));
-  const spacing = Math.max(...units.map((u) => u.radius), 8) * 2 + 8;
+  const spacing = Math.max(...units.map((u) => (isAir(u) ? u.radius : bodyRadius(u.radius))), 8) * 2 + 8;
   return units.map((_, i) => {
     const c = i % cols;
     const r = Math.floor(i / cols);
@@ -737,7 +748,9 @@ function separate(s: BattleState): void {
       if (b.hp <= 0 || isAir(a) !== isAir(b)) continue;
       const dx = b.pos.x - a.pos.x;
       const dy = b.pos.y - a.pos.y;
-      const min = (a.radius + b.radius) * 0.85;
+      const air = isAir(a);
+      const br = (u: UnitState) => (air || u.side === 'enemy' ? u.radius : bodyRadius(u.radius));
+      const min = (br(a) + br(b)) * 0.85;
       const d2 = dx * dx + dy * dy;
       if (d2 >= min * min || d2 === 0) continue;
       const d = Math.sqrt(d2);

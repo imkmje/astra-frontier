@@ -65,3 +65,29 @@ describe('2.12.1: 3D 최대 확대 제한', () => {
     expect(loop.camera.zoom).toBe(1.5);
   });
 });
+
+describe('2.16.1: 아군 지상 기체 몸집 간격', () => {
+  it('큰 아군 기체는 넓게, 적은 예전 간격으로 밀어낸다', async () => {
+    const { step, bodyRadius } = await import('../src/engine/simulation');
+    const { spawnUnit } = await import('../src/engine/spawn');
+    const mission = missions[0];
+    const { state, ctx } = createBattle({
+      mission, loadout: { mainCommanderId: commanders[0].id, deputyId: commanders[1].id }, theme: { player: '#fff', enemy: '#f00' },
+      commanderLevel: 1, allyLevel: 1, difficulty: 'normal',
+    });
+    state.units.length = 0;
+    const c = { x: 600, y: 600 };
+    const a = spawnUnit(state, 'icl_railTank', 'player', 'player', c)!;
+    const b = spawnUnit(state, 'icl_railTank', 'player', 'player', { x: c.x + 2, y: c.y })!;
+    const e1 = spawnUnit(state, 'en_carapace', 'enemy', 'enemyAI', { x: c.x, y: c.y + 400 })!;
+    const e2 = spawnUnit(state, 'en_carapace', 'enemy', 'enemyAI', { x: c.x + 2, y: c.y + 400 })!;
+    for (const u of [a, b, e1, e2]) u.stats.moveSpeed = 0; // 제자리에서 밀어내기만 본다
+    for (let i = 0; i < 120; i++) step(state, ctx);
+    const d = (p: typeof a, q: typeof a) => Math.hypot(p.pos.x - q.pos.x, p.pos.y - q.pos.y);
+    expect(bodyRadius(21)).toBeCloseTo(21 * 1.7);
+    expect(bodyRadius(9)).toBe(9);
+    expect(d(a, b)).toBeGreaterThan(21 * 2 * 0.85 * 1.5);       // 판정 원(0.85×2r)보다 훨씬 멀리
+    expect(d(e1, e2)).toBeLessThan(20 * 2 * 0.85 * 1.4);        // 적은 예전 간격(적 AI 이동으로 조금 벌어질 수 있다)
+    expect(d(a, b)).toBeGreaterThan(d(e1, e2) * 1.2);
+  });
+});

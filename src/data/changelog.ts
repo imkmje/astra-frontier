@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '2.16.1',
+    date: '2026-12-09',
+    kind: 'patch',
+    title: '아군 기체가 겹쳐 보이던 문제',
+    changes: [
+      { category: '변경', text: '아군 지상 기체끼리 서로 비켜서는 거리와 이동 진형 간격을 넓혔습니다. 큰 기체(정찰차 이상)는 최대 1.7배, 보병은 그대로입니다. 3D 화면에서 차량이 한 덩어리로 겹쳐 보이던 문제가 줄어듭니다.' },
+      { category: '밸런스', text: '사거리·피해는 그대로입니다. 적 군체와 공중 유닛 간격도 그대로 두었습니다(적까지 넓히면 마지막 미션이 어려워지는 것을 측정으로 확인). 미션 승률은 전과 같은 수준입니다(봇 84판 기준 75승 → 76승).' },
+    ],
+  },
+  {
     version: '2.16.0',
     date: '2026-12-09',
     kind: 'minor',
