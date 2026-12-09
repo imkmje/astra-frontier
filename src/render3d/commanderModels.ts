@@ -245,7 +245,87 @@ function noxUmbra(ph: number): THREE.Group {
   return g;
 }
 
+/* ───────────── 에코 (망령): 흐릿한 청록 천, 두건 속 빛나는 눈 ───────────── */
+
+const ghost = (hex = 0x5e8a84) => kitMat(new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.5, roughness: 0.9, metalness: 0, flatShading: true, side: THREE.DoubleSide }));
+
+/** 두건 쓴 넋: 아래로 갈수록 가늘어져 꼬리로 흩어지는 옷자락 */
+function hooded(g: THREE.Group, y: number, h: number, w: number, cloth: THREE.Material, eye: THREE.Material): void {
+  // 옷자락: 어깨에서 넓게 퍼졌다가 아래에서 가늘게 흩어지는 꼬리 (가장자리는 해져서 들쭉날쭉)
+  const prof = [[0.06, -0.3], [0.3, -0.05], [0.7, 0.18], [0.85, 0.4], [0.8, 0.56], [0.5, 0.66], [0.2, 0.7]]
+    .map(([r, yy]) => new THREE.Vector2(r * w, yy * h));
+  const robe = new THREE.LatheGeometry(prof, 9);
+  const pos = robe.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const py = pos.getY(i);
+    if (py < h * 0.3) { const a2 = Math.atan2(pos.getZ(i), pos.getX(i)); pos.setY(i, py - Math.abs(Math.sin(a2 * 3.5)) * h * 0.12); }
+  }
+  robe.computeVertexNormals();
+  g.add(mesh(robe, cloth, 0, y + h * 0.05, 0));
+  // 두건: 뒤로 뾰족하게 늘어진 고깔, 앞은 트여 어둠 속에 두 눈
+  g.add(mesh(new THREE.ConeGeometry(w * 0.5, w * 1.4, 8).rotateZ(Math.PI / 2 + 0.9), cloth, -w * 0.2, y + h * 0.86, 0));
+  g.add(mesh(new THREE.SphereGeometry(w * 0.48, 10, 8), cloth, 0, y + h * 0.8, 0));
+  g.add(mesh(new THREE.SphereGeometry(w * 0.34, 8, 6), obsidian(0x05080a), w * 0.22, y + h * 0.79, 0));
+  for (const z of [-1, 1]) g.add(lit(new THREE.SphereGeometry(w * 0.08, 6, 4), eye, w * 0.5, y + h * 0.8, z * w * 0.14));
+}
+
+function echMourner(ph: number): THREE.Group {
+  const g = new THREE.Group(); const y = hoverY(ph, 0.5);
+  const cloth = ghost(), eye = glowMat(0x9fe0d0, 3);
+  hooded(g, y, 1.6, 0.42, cloth, eye);
+  for (const z of [-1, 1]) limb(g, V(0.05, y + 0.9, z * 0.3), V(0.45, y + 0.6, z * 0.4), 0.06, 0.03, cloth, 4); // 늘어진 팔
+  return g;
+}
+function echShade(ph: number): THREE.Group {
+  const g = new THREE.Group(); const y = hoverY(ph, 0.4);
+  hooded(g, y, 1.1, 0.32, ghost(0x6a948e), glowMat(0x9fe0d0, 2.6));
+  return g;
+}
+
+/** 수확자: 넋 + 긴 자루 끝의 휜 낫 */
+function echReaper(ph: number): THREE.Group {
+  const g = new THREE.Group(); const y = hoverY(ph, 0.5);
+  const cloth = ghost(0x4a706a), eye = glowMat(0xc8fff2, 3), blade = glowMat(0x9fe0d0, 2.2);
+  hooded(g, y, 1.7, 0.45, cloth, eye);
+  limb(g, V(0.3, y + 0.2, 0.45), V(0.1, y + 2.3, 0.45), 0.04, 0.04, obsidian(0x2a2a2a), 5);        // 자루
+  const arcG = new THREE.TorusGeometry(0.55, 0.05, 4, 12, Math.PI * 0.7).rotateZ(Math.PI * 0.35);
+  g.add(lit(arcG, blade, 0.45, y + 2.0, 0.45));
+  limb(g, V(0.05, y + 1.0, 0.3), V(0.25, y + 1.2, 0.45), 0.06, 0.04, cloth, 4);
+  return g;
+}
+
+/** 혼불 등롱: 장대에 매단 등불을 든 넋 */
+function echLantern(ph: number): THREE.Group {
+  const g = new THREE.Group(); const y = hoverY(ph, 0.5);
+  const cloth = ghost(0x567e78), eye = glowMat(0x9fe0d0, 3), fire = glowMat(0xc8fff2, 3.2);
+  hooded(g, y, 1.6, 0.44, cloth, eye);
+  limb(g, V(0.2, y, -0.45), V(0.3, y + 2.6, -0.45), 0.04, 0.04, obsidian(0x2a2a2a), 5);
+  limb(g, V(0.3, y + 2.6, -0.45), V(0.8, y + 2.55, -0.45), 0.03, 0.03, obsidian(0x2a2a2a), 4);
+  g.add(mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.36, 6, 1, true), obsidian(0x2a2a2a), 0.8, y + 2.2, -0.45));
+  g.add(lit(new THREE.SphereGeometry(0.15, 10, 8), fire, 0.8, y + 2.2, -0.45));
+  return g;
+}
+
+/** 장송 거신: 큰 넋의 등에 멍에, 멍에에 매달린 거대한 종 */
+function echDirge(ph: number): THREE.Group {
+  const g = new THREE.Group(); const y = hoverY(ph, 0.4);
+  const cloth = ghost(0x48706a), eye = glowMat(0x9fe0d0, 3), bell = kitMat(new THREE.MeshStandardMaterial({ color: 0x5a5040, metalness: 0.8, roughness: 0.35 }));
+  hooded(g, y, 3.0, 0.95, cloth, eye);
+  limb(g, V(-0.4, y + 2.3, -1.1), V(-0.4, y + 2.3, 1.1), 0.08, 0.08, obsidian(0x2a2a2a), 5);            // 멍에
+  for (const z of [-1, 1]) limb(g, V(-0.4, y + 2.3, z * 1.1), V(-0.6, y + 0.9, z * 1.1), 0.06, 0.06, obsidian(0x2a2a2a), 4);
+  const b = new THREE.LatheGeometry([new THREE.Vector2(0.05, 0.75), new THREE.Vector2(0.4, 0.68), new THREE.Vector2(0.5, 0.3), new THREE.Vector2(0.62, -0.1), new THREE.Vector2(0.78, -0.35), new THREE.Vector2(0.7, -0.4)], 16);
+  g.add(mesh(b, bell, -0.95, y + 1.5, 0));
+  g.add(lit(new THREE.SphereGeometry(0.14, 8, 6), eye, -0.95, y + 1.05, 0));
+  for (const z of [-1, 1]) limb(g, V(0.2, y + 2.0, z * 0.7), V(0.9, y + 1.2, z * 0.9), 0.12, 0.06, cloth, 4);
+  return g;
+}
+
 export const COMMANDER_MODELS: Record<string, Build> = {
+  ech_mourner: echMourner,
+  ech_shade: echShade,
+  ech_reaper: echReaper,
+  ech_lantern: echLantern,
+  ech_dirge: echDirge,
   nox_orb: noxOrb,
   nox_wall: noxWall,
   nox_corona: noxCorona,

@@ -123,6 +123,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '진한 점막', describe: (n) => `점막 위 강화 효과 +${pct(0.05 * n)}`,
       mechanic: (m, n) => (m.type === 'spawnNest' ? { ...m, modifiers: m.modifiers.map((x) => ({ ...x, value: x.value * (1 + 0.05 * n) })) } : m) },
   },
+  echo: {
+    troops: { name: '오래 머무는 넋', describe: (n) => `일으킨 망령 유지 시간 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'raiseDead' ? { ...m, duration: m.duration * (1 + 0.04 * n) } : m) },
+    command: { name: '부르는 소리', describe: (n) => `망령 일으키기 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'raiseDead' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '큰 장송', describe: (n) => `한 번에 일으키는 망령 +${Math.floor(n / 3)}기 (3점마다)`,
+      mechanic: (m, n) => (m.type === 'raiseDead' ? { ...m, maxUnits: m.maxUnits + Math.floor(n / 3) } : m) },
+  },
   nox: {
     troops: { name: '넓은 그림자', describe: (n) => `일식 반경 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'eclipse' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },

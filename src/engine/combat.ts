@@ -4,7 +4,7 @@ import { dropSalvage, salvageValue } from './economy';
 import { commanderById, unitById } from '../data/registry';
 import { randRange } from './rng';
 import { deathFx, emit, explosionFx, hitFx, sound } from './fx';
-import type { BattleState, Id, MapPointDef, MissionDef, ProjectileDef, ProjectileState, Side, UnitState, Vec2 } from './types';
+import type { BattleState, Id, MapPointDef, MissionDef, ProjectileDef, ProjectileState, Side, UnitDef, UnitState, Vec2 } from './types';
 import { inCocoon } from './types';
 import { spawnUnit } from './spawn';
 
@@ -97,6 +97,7 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
     // 자재는 잔해로 떨어진다 → 아군이 주워야 들어온다
     dropSalvage(s, ctx, u.pos, salvageValue(def));
     gainBiomass(s, u, def?.stats.maxHp ?? 0);
+    if (def) leaveRemnant(s, u, def);
   }
 }
 
@@ -118,6 +119,17 @@ function leaveWreck(s: BattleState, u: UnitState, who: 'player' | 'allyAI'): voi
   const w = (ownerState(s, who).wrecks ??= []);
   w.push({ defId: u.defId, pos: { x: u.pos.x, y: u.pos.y }, at: s.time });
   if (w.length > 40) w.shift();
+}
+
+/** 망령 일으키기 (3.35): 장치가 raiseDead 인 쪽마다, 쓰러진 적(보스·시설 제외)을 넋으로 남긴다 */
+function leaveRemnant(s: BattleState, u: UnitState, def: UnitDef): void {
+  if (u.echo || def.phases || def.spawner || def.tags.includes('structure') || def.stats.moveSpeed <= 0) return;
+  for (const who of s.ally ? (['player', 'allyAI'] as const) : (['player'] as const)) {
+    if (ownerCommander(s, who)?.mechanic?.type !== 'raiseDead') continue;
+    const r = (ownerState(s, who).remnants ??= []);
+    r.push({ defId: u.defId, pos: { x: u.pos.x, y: u.pos.y }, at: s.time });
+    if (r.length > 40) r.shift();
+  }
 }
 
 /** 공생 기원 생체량: 그 사령관의 생체 유닛 근처에서 적이 죽으면 쌓인다 (장치가 biomass 인 쪽마다 따로) */

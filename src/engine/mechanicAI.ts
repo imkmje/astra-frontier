@@ -5,7 +5,7 @@
  */
 import type { BattleCtx } from './combat';
 import {
-  rewindTargets, echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
+  remnantsIn, rewindTargets, echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
 } from './mechanics';
 import type { BattleState, MechanicOwner, UnitState, Vec2 } from './types';
 
@@ -50,6 +50,13 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       // 병력 무리 가운데에 신호기 (5초마다 옮김)
       if (Math.round(s.time) % 5 !== 0) return false;
       return use(centroid(mine));
+    }
+    case 'raiseDead': {
+      if (st.charge < 1) return false;
+      // 넋이 가장 많이 모인 곳 (3기 이상), 내 병력 곁이면 더 좋다
+      let best: Vec2 | null = null, n = 0;
+      for (const r of st.remnants ?? []) { const k = remnantsIn(s, r.pos, m.radius, who).length; if (k > n) { n = k; best = r.pos; } }
+      return n >= 3 && use(best);
     }
     case 'eclipse': {
       if (st.charge < 1) return false;

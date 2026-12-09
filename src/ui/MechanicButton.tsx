@@ -101,6 +101,17 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
       if (!ready) { onToast('렌즈 충전 중입니다. 막대가 다 차면 빛의 원을 옮길 수 있습니다'); return; }
       onAim();
     };
+  } else if (m.type === 'raiseDead') {
+    const n = s.mechanic.remnants?.length ?? 0;
+    title = '망령 일으키기';
+    fill = s.mechanic.charge;
+    ready = s.mechanic.charge >= 1 && n > 0;
+    sub = s.mechanic.charge < 1 ? `충전 ${Math.floor(s.mechanic.charge * 100)}% · 넋 ${n}` : n ? `넋 ${n}` : '넋 없음';
+    onClick = () => {
+      if (s.mechanic.charge < 1) { onToast('망령 일으키기 충전 중입니다'); return; }
+      if (!n) { onToast('일으킬 넋이 없습니다. 적이 쓰러지면 그 자리에 보랏빛 넋이 남습니다'); return; }
+      onAim();
+    };
   } else if (m.type === 'eclipse') {
     const e = activeEclipse(s);
     title = '일식';

@@ -57,6 +57,11 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'lens-ready', now: true, title: '집광 렌즈를 옮겨 보세요', text: '깜빡이는 [렌즈 옮기기]를 누른 뒤 곧 싸울 곳을 누르세요. 노란 빛의 원 안에 있는 내 병력은 더 세게, 더 멀리 쏘고 보호막이 빨리 찹니다.' }
         : { key: 'lens-charge', now: false, title: '헬리아의 고유 장치: 집광 렌즈', text: '지금은 기지 앞을 노란 빛의 원이 비추고 있습니다. 원 안에서 싸우면 강해져요. [렌즈 옮기기] 막대가 다 차면 다시 알려 드릴게요.' };
+    case 'raiseDead': {
+      const n = s.mechanic.remnants?.length ?? 0;
+      if (s.mechanic.charge >= 1 && n >= 3) return { key: 'raise-ready', now: true, title: '망령 일으키기 준비 완료', text: '깜빡이는 [망령 일으키기]를 누른 뒤, 보랏빛 넋이 많이 모인 곳을 누르세요. 쓰러졌던 적이 그 모습 그대로 일어나 잠시 내 편으로 싸웁니다.' };
+      return { key: 'raise-wait', now: false, title: '에코의 고유 장치: 망령 일으키기', text: '적이 쓰러지면 그 자리에 보랏빛 넋이 남습니다(잠시 뒤 흩어짐). 막대가 차고 넋이 모이면 다시 알려 드릴게요.' };
+    }
     case 'eclipse':
       return s.mechanic.charge >= 1
         ? { key: 'eclipse-ready', now: true, title: '일식 준비 완료', text: '깜빡이는 [일식]을 누른 뒤 내 병력이 싸우는 곳을 누르세요. 어둠 속의 적은 사거리가 짧아지고, 내 병력은 숨어서 적이 바짝 다가와야만 노릴 수 있습니다.' }

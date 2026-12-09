@@ -1138,6 +1138,23 @@ function drawOwnerMechanic(ctx: CanvasRenderingContext2D, s: BattleState, ms: Me
   drawCreep(ctx, s, ms, cid, t);
   drawRewindGhosts(ctx, s, ms, cid, t);
   drawEclipse(ctx, s, ms, cid, t);
+  drawRemnants(ctx, s, ms, t);
+}
+
+/** 망령 일으키기 (3.35): 쓰러진 적의 넋 — 바닥에서 피어오르는 보랏빛 불꽃, 흩어질 때가 되면 옅어진다 */
+function drawRemnants(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, t: number): void {
+  if (!ms.remnants?.length) return;
+  ctx.globalCompositeOperation = 'lighter';
+  for (const r of ms.remnants) {
+    const a = Math.max(0.15, 1 - (s.time - r.at) / 25);
+    const bob = Math.sin(t * 2.5 + r.at * 3) * 3;
+    drawGlow(ctx, r.pos.x, r.pos.y + bob, 14, '#b9a6ff', 0.35 * a);
+    ctx.globalAlpha = 0.6 * a; ctx.strokeStyle = '#d4c8ff'; ctx.lineWidth = px(1.3);
+    ctx.beginPath(); ctx.moveTo(r.pos.x - 4, r.pos.y + 6); ctx.quadraticCurveTo(r.pos.x - 6, r.pos.y - 4 + bob, r.pos.x, r.pos.y - 10 + bob);
+    ctx.quadraticCurveTo(r.pos.x + 6, r.pos.y - 4 + bob, r.pos.x + 4, r.pos.y + 6); ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
 }
 
 /** 일식 (3.34): 검은 원 + 가장자리 금빛 코로나. 끝나 갈수록 옅어진다 */

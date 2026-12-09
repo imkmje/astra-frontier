@@ -339,6 +339,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 일식 (3.34): 아군 곁에 어둠의 원을 duration 초 드리운다. 안의 적은 enemyModifiers, 안의 내 병력은 숨고(reveal 안에서만 보임) allyModifiers */
   | { type: 'eclipse'; radius: number; recharge: number; duration: number; maxDistance: number; reveal: number;
       enemyModifiers: StatModifier[]; allyModifiers: StatModifier[] }
+  /** 망령 일으키기 (3.35): 쓰러진 적이 넋으로 남고(remnantLife 초), 충전이 차면 구역 안 넋을 maxUnits 기까지 duration 초 동안 내 편으로 일으킨다 */
+  | { type: 'raiseDead'; radius: number; recharge: number; maxUnits: number; duration: number; hpFraction: number; remnantLife: number; modifiers: StatModifier[] }
 );
 
 /** 사령관 기원 (2.1.0). 출신 기술·생물 계통. 적지 않으면 '강철' */
@@ -605,6 +607,8 @@ export interface MechanicState {
   hist?: Array<{ t: number; u: Array<[number, Id, number, number, number, number]> }>;
   /** 일식 자리와 끝나는 시각 (3.34) */
   eclipse?: { x: number; y: number; until: number } | null;
+  /** 쓰러진 적의 넋 (3.35) */
+  remnants?: Array<{ defId: Id; pos: Vec2; at: number }>;
 }
 
 export interface AllyState {
