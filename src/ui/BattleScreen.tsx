@@ -32,6 +32,7 @@ import { AllyButton } from './AllyButton';
 import { TutorialCoach, tutorialDone } from './TutorialCoach';
 import { MechanicCoach, useMechanicCoach } from './MechanicCoach';
 import { MECHANIC_SLOT, clearBeacon, mechanicOf, toggleSiege, useMechanicAt } from '../engine/mechanics';
+import { spawnUnit } from '../engine/spawn';
 import { type BattleSummary, ConfirmExit, ResultScreen } from './ResultModal';
 import { fmtTime, TopBar } from './TopBar';
 import { Minimap } from './Minimap';
@@ -138,7 +139,9 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   }, [loop.state.outcome]);
   // 시험용: 주소에 ?debug 가 있을 때만 전투 상태를 밖에서 볼 수 있게 한다
   useEffect(() => {
-    if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __loop: loop, __sfx: sfx, __produce: (id: string) => commandProduce(loop.state, id), __cast: (slot: number, x: number, y: number) => castSkill(loop.state, loop.ctx, slot, { x, y }, 0), __move: (x: number, y: number) => commandMove(loop.state, loop.state.units.filter((u) => u.controller === 'player' && u.hp > 0).map((u) => u.uid), { x, y }, true), __mech: (x: number, y: number) => useMechanicAt(loop.state, loop.ctx, { x, y }) });
+    if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __loop: loop, __sfx: sfx, __produce: (id: string) => commandProduce(loop.state, id), __cast: (slot: number, x: number, y: number) => castSkill(loop.state, loop.ctx, slot, { x, y }, 0), __move: (x: number, y: number) => commandMove(loop.state, loop.state.units.filter((u) => u.controller === 'player' && u.hp > 0).map((u) => u.uid), { x, y }, true), __mech: (x: number, y: number) => useMechanicAt(loop.state, loop.ctx, { x, y }),
+      // 성능 측정용: 병력을 한꺼번에 세운다
+      __spawn: (id: string, enemy: boolean, x: number, y: number, tx: number, ty: number) => !!spawnUnit(loop.state, id, enemy ? 'enemy' : 'player', enemy ? 'enemyAI' : 'player', { x, y }, { type: 'attackMove', pos: { x: tx, y: ty } }) });
   }, [loop]);
   // 첫 안내: 자동을 하나도 안 켰다면 길게 누르는 법을 알려 준다
   useEffect(() => {

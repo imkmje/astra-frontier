@@ -778,19 +778,52 @@ function onPathEnd(s: BattleState, ctx: BattleCtx, u: UnitState, firstPointId: I
 
 /* ───────────── 충돌 · 지형 ───────────── */
 
+/**
+ * 겹친 유닛 밀어내기.
+ * 3.10: 예전엔 모든 유닛 쌍을 비교했다(300기면 4만 5천 쌍). 이제 칸(격자)에 나눠 담고
+ * 이웃 칸끼리만 비교한다. 쌍을 처리하는 순서는 예전과 같게(앞 번호부터) 맞춰 결과가 거의 그대로다.
+ */
 function separate(s: BattleState): void {
   const us = s.units;
-  for (let i = 0; i < us.length; i++) {
+  const n = us.length;
+  if (n < 2) return;
+  const air = new Uint8Array(n), br = new Float64Array(n);
+  let maxR = 0;
+  for (let i = 0; i < n; i++) {
+    const u = us[i];
+    const a = isAir(u);
+    air[i] = a ? 1 : 0;
+    br[i] = a || u.side === 'enemy' ? u.radius : bodyRadius(u.radius);
+    if (u.hp > 0 && br[i] > maxR) maxR = br[i];
+  }
+  // 칸 크기 = 가장 큰 두 몸이 닿는 거리 + 여유 → 이웃 9칸만 보면 놓치는 쌍이 없다
+  const cell = Math.max(8, maxR * 2 * 0.85 + 6);
+  const grid = new Map<number, number[]>();
+  const keyOf = (x: number, y: number) => (Math.floor(x / cell) + 4096) * 8192 + (Math.floor(y / cell) + 4096);
+  for (let i = 0; i < n; i++) {
+    if (us[i].hp <= 0) continue;
+    const k = keyOf(us[i].pos.x, us[i].pos.y);
+    const b = grid.get(k);
+    if (b) b.push(i); else grid.set(k, [i]);
+  }
+  const near: number[] = [];
+  for (let i = 0; i < n; i++) {
     const a = us[i];
     if (a.hp <= 0) continue;
-    for (let j = i + 1; j < us.length; j++) {
+    const cx = Math.floor(a.pos.x / cell) + 4096, cy = Math.floor(a.pos.y / cell) + 4096;
+    near.length = 0;
+    for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {
+      const b = grid.get((cx + ox) * 8192 + cy + oy);
+      if (b) for (const j of b) if (j > i && air[j] === air[i]) near.push(j);
+    }
+    if (!near.length) continue;
+    if (near.length > 1) near.sort((x, y) => x - y);
+    for (const j of near) {
       const b = us[j];
-      if (b.hp <= 0 || isAir(a) !== isAir(b)) continue;
+      if (b.hp <= 0) continue;
       const dx = b.pos.x - a.pos.x;
       const dy = b.pos.y - a.pos.y;
-      const air = isAir(a);
-      const br = (u: UnitState) => (air || u.side === 'enemy' ? u.radius : bodyRadius(u.radius));
-      const min = (br(a) + br(b)) * 0.85;
+      const min = (br[i] + br[j]) * 0.85;
       const d2 = dx * dx + dy * dy;
       if (d2 >= min * min || d2 === 0) continue;
       const d = Math.sqrt(d2);

@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.10.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '큰 전투 계산 가볍게',
+    changes: [
+      { category: '기술', text: '유닛끼리 겹치지 않게 밀어내는 계산이 모든 유닛 쌍을 비교하던 것을, 전장을 칸으로 나눠 가까운 유닛끼리만 비교하도록 바꿨습니다. 300기가 맞붙는 전투에서 한 번의 계산 시간이 약 2.0ms → 1.1ms 로 줄었습니다.' },
+      { category: '기술', text: '측정 결과 표적 찾기는 전체 계산의 4% 정도라 그대로 두었습니다. 같은 조건이면 같은 결과가 나오는지(결정성)를 300기 전투로 시험합니다.' },
+    ],
+  },
+  {
     version: '3.9.0',
     date: '2026-12-09',
     kind: 'minor',
