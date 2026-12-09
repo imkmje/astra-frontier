@@ -3,6 +3,7 @@
  * 전투 화면(BattlefieldCanvas)이 붙기 전까지, 데이터가 제대로 읽히는지와
  * 주력/부관 편성 · 세이브 · 업데이트 기록이 동작하는지 확인하는 용도.
  */
+import { groupByOrigin } from '../data/origins';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CHAPTERS, chapterOf } from '../data/chapters';
 import { applyBattleRecords } from '../store/records';
@@ -330,11 +331,18 @@ export default function App() {
           );
         })()}
         <div className="hq-switch" role="radiogroup" aria-label="주력 사령관 바꾸기">
-          {commanders.map((c) => (
-            <button key={c.id} role="radio" aria-checked={save.loadout.mainCommanderId === c.id} aria-label={`${c.name} — ${c.title}`}
-              className="cut" style={{ ['--cmdr' as string]: c.themeColor }} onClick={() => pick('main', c.id)}>
-              <Portrait id={c.id} color={c.themeColor} size={44} />
-            </button>
+          {groupByOrigin(commanders).map((g) => (
+            <div key={g.origin} className="hq-group" role="group" aria-label={`${g.origin} 기원`}>
+              <span>{g.origin}</span>
+              <div>
+                {g.items.map((c) => (
+                  <button key={c.id} role="radio" aria-checked={save.loadout.mainCommanderId === c.id} aria-label={`${c.name} — ${c.title}`}
+                    className="cut" style={{ ['--cmdr' as string]: c.themeColor }} onClick={() => pick('main', c.id)}>
+                    <Portrait id={c.id} color={c.themeColor} size={44} />
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
 

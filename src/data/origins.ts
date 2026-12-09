@@ -53,3 +53,17 @@ export const originOf = (c: CommanderDef): Origin => c.origin ?? '강철';
 export function originModifiers(c: CommanderDef): StatModifier[] {
   return ORIGINS[originOf(c)]?.modifiers(c.units.map((u) => u.id)) ?? [];
 }
+
+/** 3.12: 고르기 화면용 — 기원별로 묶는다. 순서는 ORIGINS 에 적은 차례, 묶음 안은 원래 차례 */
+export function groupByOrigin<T extends CommanderDef>(list: T[]): Array<{ origin: Origin; def?: OriginDef; items: T[] }> {
+  const order = Object.keys(ORIGINS) as Origin[];
+  const groups = new Map<Origin, T[]>();
+  for (const c of list) {
+    const o = originOf(c);
+    const g = groups.get(o);
+    if (g) g.push(c); else groups.set(o, [c]);
+  }
+  return [...groups.entries()]
+    .sort((a, b) => (order.indexOf(a[0]) + 99) % 99 - (order.indexOf(b[0]) + 99) % 99)
+    .map(([origin, items]) => ({ origin, def: ORIGINS[origin], items }));
+}

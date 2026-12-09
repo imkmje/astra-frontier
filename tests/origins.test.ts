@@ -251,3 +251,17 @@ describe('3.8 잔향 기원 리엔', () => {
     expect(JSON.parse(JSON.stringify(s.mechanic))).toEqual(s.mechanic);
   });
 });
+
+import { commanders } from '../src/data/registry';
+import { groupByOrigin, ORIGINS } from '../src/data/origins';
+describe('3.12 기원별 묶기', () => {
+  it('모든 사령관이 한 번씩, 기원 차례대로 묶인다', () => {
+    const g = groupByOrigin(commanders);
+    expect(g.flatMap((x) => x.items).length).toBe(commanders.length);
+    expect(g[0].origin).toBe('강철');
+    const order = Object.keys(ORIGINS);
+    const idx = g.map((x) => order.indexOf(x.origin));
+    expect([...idx].sort((a, b) => a - b)).toEqual(idx);
+    for (const x of g) for (const c of x.items) expect(c.origin ?? '강철').toBe(x.origin);
+  });
+});

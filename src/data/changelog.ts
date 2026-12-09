@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.12.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '사령관을 기원별로 묶어 보기',
+    changes: [
+      { category: '변경', text: '정비 화면의 사령관 바꾸기 줄과 출격 준비의 주력·AI 아군 사령관 목록을 기원(강철·공생·위상·항성·잔향·고철)별로 묶었습니다. 묶음 제목에 그 기원의 특성 이름이 함께 나옵니다.' },
+      { category: '변경', text: '모든 사령관은 처음부터 고를 수 있습니다(해금 조건 없음).' },
+    ],
+  },
+  {
     version: '3.11.0',
     date: '2026-12-09',
     kind: 'minor',
