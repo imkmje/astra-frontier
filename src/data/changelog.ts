@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.22.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '숙련 점수 더 빨리',
+    changes: [
+      { category: '밸런스', text: '숙련 점수 1점에 필요한 경험치를 1,600에서 800으로 줄였습니다. 30점을 다 모으려면 레벨 10 뒤로 24,000이 필요합니다(뒤쪽 작전 기준 약 50판).' },
+      { category: '변경', text: '이미 레벨 10을 넘긴 사령관은 쌓아 둔 경험치가 그대로 다시 계산되어 점수가 늘어납니다.' },
+    ],
+  },
+  {
     version: '3.21.0',
     date: '2026-12-09',
     kind: 'minor',

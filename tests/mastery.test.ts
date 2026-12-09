@@ -17,7 +17,7 @@ const battle = (main: string, mastery?: Parameters<typeof createBattle>[0]['mast
 }).state;
 
 describe('3.20 지휘 숙련', () => {
-  it('레벨 10 뒤 1,600 경험치마다 1점, 최대 30점', () => {
+  it('레벨 10 뒤 800 경험치마다 1점, 최대 30점', () => {
     expect(masteryPoints(CAP - 1, progression)).toBe(0);
     expect(masteryPoints(CAP + MASTERY_EXP_PER_POINT - 1, progression)).toBe(0);
     expect(masteryPoints(CAP + MASTERY_EXP_PER_POINT, progression)).toBe(1);
@@ -113,5 +113,13 @@ describe('3.20 새 궤도 연구', () => {
     for (const n of researchNodes) for (const r of n.requires ?? []) expect(researchNodes.some((x) => x.id === r.nodeId), r.nodeId).toBe(true);
     const mods = researchModifiers({ rs_assemblyLine: 3, rs_lightDrive: 2 });
     expect(resolveGlobal('buildTime', 100, mods)).toBeCloseTo(100 * 0.96 ** 3, 5);
+  });
+});
+
+describe('3.22 숙련 점수 필요 경험치', () => {
+  it('점수당 800, 30점 전부는 레벨 10 뒤 24,000', () => {
+    expect(MASTERY_EXP_PER_POINT).toBe(800);
+    expect(masteryPoints(CAP + 24000, progression)).toBe(30);
+    expect(masteryPoints(CAP + 23999, progression)).toBe(29);
   });
 });
