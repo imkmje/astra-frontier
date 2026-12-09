@@ -126,8 +126,9 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
         <section style={S.side}>
           <div className="cut" style={S.panel}>
             <h3 style={S.h3}>주력 사령관 <small style={S.dim}>기원마다 병력 전체에 붙는 특성이 다르다</small></h3>
+            <div style={S.groups}>
             {groupByOrigin(commanders).map((g) => (
-              <div key={g.origin} style={S.group}>
+              <div key={g.origin} style={{ ...S.group, flex: `${g.items.length} 1 ${g.items.length * 158}px` }}>
                 <div style={S.groupHead}><b>{g.origin}</b>{g.def && <span> · {g.def.trait.name}</span>}</div>
                 <div style={S.chips}>
                   {g.items.map((c) => {
@@ -147,6 +148,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                 </div>
               </div>
             ))}
+            </div>
             {main && (main.doctrines?.length ?? 0) > 0 && (() => {
               const lv = unlockAll ? 99 : levelFromExp(save.commanders[main.id]?.exp ?? 0, progression);
               const chosen = save.commanders[main.id]?.doctrine;
@@ -216,8 +218,9 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                 <span style={S.dim}>아군 없음</span>
               </button>
             </div>
+            <div style={S.groups}>
             {groupByOrigin(commanders.filter((c) => c.id !== lo.mainCommanderId)).map((g) => (
-              <div key={g.origin} style={S.group}>
+              <div key={g.origin} style={{ ...S.group, flex: `${g.items.length} 1 ${g.items.length * 158}px` }}>
                 <div style={S.groupHead}><b>{g.origin}</b>{g.def && <span> · {g.def.trait.name}</span>}</div>
                 <div style={S.chips}>
                   {g.items.map((c) => {
@@ -234,6 +237,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                 </div>
               </div>
             ))}
+            </div>
 
             <h3 style={S.h3}>난이도</h3>
             <div style={{ ...S.chips, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }} role="radiogroup" aria-label="난이도">
@@ -270,7 +274,8 @@ const S = {
   list: { margin: 0, paddingLeft: 22, display: 'grid', gap: 4 },
   li: { fontSize: 15, lineHeight: 1.5 },
   bonusRow: { display: 'flex', gap: 10, alignItems: 'baseline', padding: '8px 12px', background: 'var(--bg)', fontSize: 15 },
-  group: { display: 'grid', gap: 6, marginTop: 4 },
+  groups: { display: 'flex', flexWrap: 'wrap', gap: '6px 8px' },
+  group: { display: 'grid', gap: 6, marginTop: 4, minWidth: 0, alignContent: 'start' },
   groupHead: { fontSize: 13, color: 'var(--ink-dim)', paddingLeft: 2 },
   chips: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8 },
   chip: { display: 'grid', justifyItems: 'start', alignContent: 'center', gap: 2, minHeight: 60, padding: '6px 12px', textAlign: 'left' },

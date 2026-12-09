@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.17.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '출격 준비 사령관 목록 압축',
+    changes: [
+      { category: '변경', text: '출격 준비의 주력·AI 아군 사령관 목록에서, 사령관이 적은 기원 묶음을 한 줄에 나란히 놓아 목록 길이를 줄였습니다.' },
+    ],
+  },
+  {
     version: '3.16.0',
     date: '2026-12-09',
     kind: 'minor',
