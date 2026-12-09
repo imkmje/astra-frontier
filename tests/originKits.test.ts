@@ -43,3 +43,26 @@ describe('전투의 [건설] 목록은 주력 사령관 기원을 따른다', ()
     expect(mk('logan').defenseIds).toEqual(['df_turret', 'df_mortar']);
   });
 });
+
+import { buildOriginModel } from '../src/render3d/originModels';
+import { classify } from '../src/render3d/units3d';
+import { commanders as allCommanders } from '../src/data/registry';
+
+describe('기원 전용 모델 (3.29)', () => {
+  it('위상·항성·잔향·고철 사령관의 지상 병종은 모두 전용 모델을 받는다', () => {
+    const KIT: Record<string, 'phase' | 'stellar' | 'echo' | 'scrap'> = { 위상: 'phase', 항성: 'stellar', 잔향: 'echo', 고철: 'scrap' };
+    for (const c of allCommanders) {
+      const kit = c.origin ? KIT[c.origin] : undefined;
+      if (!kit) continue;
+      for (const u of c.units) {
+        const { kind } = classify(u);
+        if (!['soldier', 'apc', 'tank', 'walker'].includes(kind)) continue;
+        for (const ph of [-1, 0.25]) {
+          const m = buildOriginModel(kit, kind, ph, 0x55ccff);
+          expect(m, `${c.id}/${u.id}/${kind}`).not.toBeNull();
+          if (m && 'vehicle' in m) { expect(m.vehicle.turret).toBeDefined(); expect(m.vehicle.barrelTip).toBeDefined(); }
+        }
+      }
+    }
+  });
+});

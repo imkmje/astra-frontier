@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import * as M from '../mockup/models';
 import * as F from './frontierModels';
 import { SIGNATURES, SOLDIER_SIGS } from './signatures';
+import { buildOriginModel } from './originModels';
 import { kitFor } from './originKits';
 import { bake, type BakedModel, type BakedPart } from './bake';
 import type { UnitDef, UnitState } from '../engine/types';
@@ -173,6 +174,15 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
       return c;
     }
     : baseRecolor;
+  // 3.29: 위상·항성·잔향·고철은 사람 모양 틀을 벗어난 기원 전용 모델 (보병·차량·보행기갑 자리)
+  if (kit) {
+    const om = buildOriginModel(kit.id, kind, ph, lv.accent);
+    if (om) {
+      if ('group' in om) return { model: bake(om.group, { recolor }), base: 0 };
+      const v = om.vehicle;
+      return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 };
+    }
+  }
   // 3.11: 대표 기체는 공용 모델에 사령관 부품을 덧붙여 굽는다
   if (sig in SIGNATURES && unitLook.frontier) {
     // 3.15: 부품을 달아도 몸집 기준(위에서 본 폭)은 원래 모델 것을 쓴다 → 부품 때문에 몸이 작아지지 않는다
