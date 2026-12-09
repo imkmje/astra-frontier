@@ -1,0 +1,38 @@
+/**
+ * 개발용 모델 확인 화면 (배포본에 들어가지 않는다: vite 개발 서버에서 /models.html).
+ * 게임 최대 확대와 비슷한 거리·각도에서 개척 전선 모델을 늘어놓고 본다. ?only=tank 처럼 하나만 볼 수 있다.
+ */
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import * as F from '../render3d/frontierModels';
+
+const r = new THREE.WebGLRenderer({ antialias: true });
+r.setPixelRatio(1); r.setSize(innerWidth, innerHeight);
+r.shadowMap.enabled = true; r.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc9a988);
+scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
+const sun = new THREE.DirectionalLight(0xffe2c0, 4.5); sun.position.set(-60, 80, 40); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60 }); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xb0c0d8, 0x6a5040, 0.5));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0xb98a5c, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+const q = new URLSearchParams(location.search);
+const only = q.get('only');
+const items: Array<[string, () => THREE.Object3D]> = Object.entries(F)
+  .filter(([k, v]) => k.startsWith('build') && typeof v === 'function')
+  .map(([k, v]) => [k, () => { const o = (v as () => unknown)(); return (o as { root?: THREE.Object3D }).root ?? (o as THREE.Object3D); }]);
+const skip = q.get('skip');
+const list = items.filter(([k]) => (!only || k.toLowerCase().includes(only.toLowerCase())) && (!skip || !k.toLowerCase().includes(skip.toLowerCase())));
+const cols = Math.ceil(Math.sqrt(list.length));
+const gap = Number(q.get('gap') ?? 16);
+list.forEach(([, make], i) => {
+  const o = make(); o.position.set((i % cols - (cols - 1) / 2) * gap, 0, (Math.floor(i / cols) - (Math.ceil(list.length / cols) - 1) / 2) * gap);
+  o.rotation.y = Number(q.get('rot') ?? 0.6); scene.add(o);
+});
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 2000);
+const d = Number(q.get('d') ?? 26 * cols); const pol = 0.95;
+cam.position.set(0, Math.cos(pol) * d, Math.sin(pol) * d); cam.lookAt(0, 1, 0);
+r.render(scene, cam);
+(window as unknown as { __ready: boolean }).__ready = true;

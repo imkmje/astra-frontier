@@ -50,16 +50,60 @@ const cyl = (r: number, l: number, seg = 12) => new THREE.CylinderGeometry(r, r,
 /** 굵은 궤도 한 짝: 고무 띠 + 바퀴 + 각진 치마판 + 윗면 빛 줄 */
 function track(m: Mats, len: number, z: number, s: number, root: THREE.Object3D): void {
   root.add(mesh(side([[-len / 2, 0.15], [len / 2 - 0.5, 0.15], [len / 2, 0.75], [len / 2 - 0.4, 1.25], [-len / 2 + 0.3, 1.25], [-len / 2, 0.8]], 1.0, 0.1), m.rubber, 0, 0, z));
+  treads(m, len, z, root);
   for (let i = 0; i < 6; i++) root.add(mesh(cyl(0.38, 1.06, 12).rotateX(Math.PI / 2), m.steel, -len / 2 + 0.9 + i * (len - 1.8) / 5, 0.6, z));
   // 치마판: 앞이 깎인 두꺼운 장갑, 위 가장자리에 빛 줄
   root.add(mesh(side([[-len / 2 - 0.1, 0.55], [len / 2 - 0.2, 0.55], [len / 2 + 0.35, 1.1], [len / 2 - 0.1, 1.65], [-len / 2, 1.65], [-len / 2 - 0.3, 1.1]], 0.36, 0.08), m.dark, 0, 0, z + s * 0.6));
   root.add(lit(box(len * 0.7, 0.08, 0.05), m.light, -0.2, 1.5, z + s * 0.8));
+  bolts(m, -len / 2 + 0.3, len / 2 - 0.6, 0.85, z + s * 0.8, 9, root, 1);
+  for (const x of [-len / 4, len / 6]) root.add(lit(box(0.04, 0.8, 0.04), m.rubber, x, 1.1, z + s * 0.79)); // 치마판 이음선
   root.add(lit(box(0.45, 0.22, 0.05), m.warn, len / 2 - 0.05, 1.12, z + s * 0.8));
 }
 
 /** 뒤쪽 배기구: 빛나는 창살 */
 function vents(m: Mats, x: number, y: number, n: number, w: number, root: THREE.Object3D): void {
   for (let i = 0; i < n; i++) root.add(lit(box(0.08, 0.32, w), m.light, x, y, -((n - 1) * 0.36) / 2 + i * 0.36).rotateZ(0.5));
+}
+
+/* ───────────── 디테일 부품 ───────────── */
+
+/** 윗면 장갑 이음선: 얇게 파인 어두운 홈 (x 방향 n 줄) */
+function seams(m: Mats, x: number, y: number, z: number, len: number, w: number, n: number, root: THREE.Object3D, alongZ = false): void {
+  for (let i = 0; i < n; i++) {
+    const t = n === 1 ? 0 : (i / (n - 1) - 0.5) * w;
+    root.add(lit(alongZ ? box(0.05, 0.03, len) : box(len, 0.03, 0.05), m.rubber, alongZ ? x + t : x, y, alongZ ? z : z + t));
+  }
+}
+/** 볼트 줄 */
+function bolts(m: Mats, x0: number, x1: number, y: number, z: number, n: number, root: THREE.Object3D, side = 0): void {
+  const g = cyl(0.07, 0.06, 6);
+  if (side) g.rotateX(Math.PI / 2);
+  for (let i = 0; i < n; i++) root.add(mesh(g, m.steel, x0 + (x1 - x0) * (i / Math.max(1, n - 1)), y, z));
+}
+/** 연막탄 발사기 묶음 (포탑 옆) */
+function smokeLaunchers(m: Mats, x: number, y: number, z: number, s: number, root: THREE.Object3D): void {
+  root.add(mesh(box(0.7, 0.3, 0.35), m.dark, x, y, z));
+  for (let i = 0; i < 3; i++) root.add(mesh(cyl(0.09, 0.45, 8).rotateX(s * 0.6).rotateZ(-0.5), m.steel, x - 0.2 + i * 0.2, y + 0.25, z + s * 0.12));
+}
+/** 짐 상자·연료통 */
+function stowage(m: Mats, x: number, y: number, z: number, root: THREE.Object3D): void {
+  root.add(mesh(box(0.9, 0.45, 0.6), m.dark, x, y + 0.22, z));
+  root.add(mesh(box(0.92, 0.06, 0.62), m.steel, x, y + 0.47, z));
+  root.add(mesh(box(0.35, 0.55, 0.45), m.body, x + 0.75, y + 0.27, z));
+}
+/** 전조등 한 쌍 + 미등 */
+function lamps(m: Mats, xf: number, xr: number, y: number, w: number, root: THREE.Object3D): void {
+  const head = glowMat(0xfff2d8, 3), tail = glowMat(0xff3b2a, 2.5);
+  for (const s of [-1, 1]) {
+    root.add(mesh(box(0.25, 0.25, 0.35), m.dark, xf, y, s * w));
+    root.add(lit(box(0.05, 0.16, 0.24), head, xf + 0.14, y, s * w));
+    root.add(lit(box(0.05, 0.12, 0.3), tail, xr - 0.02, y, s * w));
+  }
+}
+/** 궤도 마디: 고무 띠 위로 튀어나온 이 */
+function treads(m: Mats, len: number, z: number, root: THREE.Object3D): void {
+  const g = box(0.14, 0.1, 1.04);
+  for (let x = -len / 2 + 0.4; x < len / 2 - 0.5; x += 0.42) root.add(mesh(g, m.steel, x, 1.28, z));
 }
 
 /* ───────────── 중전차 ───────────── */
@@ -74,6 +118,14 @@ export function buildTank(): M.Vehicle {
   root.add(mesh(top(chamfer(2.6, 3.0, 0.4), 0.55), m.body, -3.2, 2.3, 0));
   vents(m, -3.2, 2.95, 5, 0.22, root);
   root.add(lit(box(0.06, 0.06, 3.2), m.light, 4.55, 1.5, 0));
+  seams(m, 0.6, 2.36, 0, 3.6, 3.0, 2, root);
+  seams(m, 2.6, 2.36, 0, 2.8, 0, 1, root, true);
+  lamps(m, 4.35, -4.55, 1.55, 1.05, root);
+  stowage(m, -2.0, 2.3, 1.45, root);
+  stowage(m, -2.0, 2.3, -1.45, root);
+  for (const s of [-1, 1]) { root.add(mesh(box(0.4, 0.3, 0.2), m.steel, 4.6, 0.9, s * 0.9)); root.add(mesh(cyl(0.09, 0.5, 6).rotateZ(Math.PI / 2), m.steel, 4.85, 0.9, s * 0.9)); } // 견인 고리
+  root.add(mesh(cyl(0.16, 0.9, 8), m.steel, -4.1, 2.6, 1.1)); // 배기관
+  root.add(mesh(cyl(0.12, 0.12, 8), m.rubber, -4.1, 3.06, 1.1));
   // 포탑: 육각 쐐기 두 층 + 볼 장갑 + 긴 포신
   const turret = new THREE.Group(); turret.position.set(-0.3, 2.3, 0); root.add(turret);
   turret.add(mesh(top([[-2.4, -1.6], [0.9, -1.75], [2.6, -0.8], [2.7, 0.8], [0.9, 1.75], [-2.4, 1.6], [-2.9, 0]], 0.95), m.body));
@@ -83,6 +135,15 @@ export function buildTank(): M.Vehicle {
     turret.add(lit(box(2.0, 0.06, 0.05), m.light, -0.6, 0.75, s * 1.72));
   }
   turret.add(mesh(cyl(0.45, 0.35, 10), m.steel, -1.2, 1.55, 0.55)); // 해치
+  turret.add(mesh(cyl(0.38, 0.12, 10), m.dark, -1.2, 1.78, 0.55));
+  turret.add(mesh(box(0.5, 0.35, 0.45), m.dark, -0.2, 1.55, 0.6)); // 잠망경
+  turret.add(lit(box(0.06, 0.12, 0.3), m.glass, 0.06, 1.6, 0.6));
+  seams(m, -0.4, 1.42, 0, 3.0, 1.4, 2, turret);
+  for (const s of [-1, 1]) smokeLaunchers(m, 1.2, 0.95, s * 1.6, s, turret);
+  turret.add(mesh(box(1.3, 0.6, 2.2), m.dark, -2.85, 0.6, 0)); // 뒤 짐 바구니
+  for (let i = 0; i < 4; i++) turret.add(lit(box(0.04, 0.04, 2.25), m.steel, -3.4 + i * 0.36, 0.95, 0));
+  bolts(m, -2.0, 1.8, 0.98, 1.78, 6, turret, 1);
+  bolts(m, -2.0, 1.8, 0.98, -1.78, 6, turret, 1);
   turret.add(mesh(new THREE.SphereGeometry(0.28, 12, 8), m.glass, -0.3, 1.55, -0.7)); // 감지 구
   turret.add(mesh(cyl(0.03, 2.0, 4), m.steel, -2.2, 2.3, 0.9));
   turret.add(lit(new THREE.SphereGeometry(0.07, 6, 4), m.warn, -2.2, 3.3, 0.9));
@@ -92,6 +153,9 @@ export function buildTank(): M.Vehicle {
   gun.add(mesh(cyl(0.32, 1.4, 12).rotateZ(Math.PI / 2), m.dark, 1.4, 0, 0)); // 포신 덮개
   for (let i = 0; i < 4; i++) gun.add(lit(new THREE.TorusGeometry(0.28, 0.05, 6, 12).rotateY(Math.PI / 2), m.light, 2.6 + i * 0.55, 0, 0));
   gun.add(mesh(box(0.7, 0.5, 0.6), m.dark, 5.9, 0, 0)); // 포구 제퇴기
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) gun.add(lit(box(0.1, 0.3, 0.04), m.rubber, 5.7 + i * 0.2, 0, s * 0.31));
+  gun.add(mesh(box(0.5, 0.35, 0.3), m.dark, 0.9, 0.55, 0.45)); // 동축 조준기
+  gun.add(lit(new THREE.CircleGeometry(0.1, 10).rotateY(Math.PI / 2), m.light, 1.16, 0.55, 0.45));
   const tip = new THREE.Object3D(); tip.position.set(6.4, 0, 0); gun.add(tip);
   return { root, turret, gun, barrelTip: tip, wheels: [], weapon: 'rail' };
 }
@@ -104,8 +168,17 @@ export function buildAPC(): M.Vehicle {
   root.add(mesh(top(chamfer(5.8, 2.6, 0.5), 0.35), m.dark, -0.6, 2.0, 0));
   root.add(mesh(side([[2.6, 1.3], [3.9, 1.05], [3.1, 1.85], [2.4, 1.9]], 2.2), m.glass)); // 앞 유리
   vents(m, -3.4, 2.4, 4, 0.2, root);
+  seams(m, -0.6, 2.42, 0, 4.6, 1.6, 2, root);
+  lamps(m, 4.05, -4.15, 1.0, 1.1, root);
+  stowage(m, -2.6, 2.35, 0.9, root);
+  root.add(mesh(cyl(0.03, 2.2, 4), m.steel, -3.0, 3.4, -1.0)); // 안테나
+  root.add(lit(new THREE.SphereGeometry(0.06, 6, 4), m.warn, -3.0, 4.5, -1.0));
+  root.add(mesh(box(0.2, 1.3, 1.6), m.dark, -4.05, 1.0, 0)); // 뒷문
+  for (let i = 0; i < 3; i++) root.add(lit(box(0.04, 0.04, 1.4), m.light, -4.17, 0.6 + i * 0.4, 0));
   for (const s of [-1, 1]) {
     root.add(lit(box(5.6, 0.07, 0.05), m.light, -0.3, 1.2, s * 1.53));
+    bolts(m, -3.2, 2.6, 1.6, s * 1.52, 8, root, 1);
+    for (let i = 0; i < 3; i++) root.add(mesh(box(0.5, 0.35, 0.08), m.glass, -2.0 + i * 1.1, 1.55, s * 1.52)); // 총안구
     for (const x of [-2.7, 2.1]) {
       // 두툼한 추진 날개: 각진 덮개 + 아래 빛
       const pod = new THREE.Group(); pod.position.set(x, 0.5, s * 1.95); root.add(pod);
@@ -118,6 +191,9 @@ export function buildAPC(): M.Vehicle {
   turret.add(mesh(top([[-0.9, -0.7], [0.5, -0.75], [1.1, 0], [0.5, 0.75], [-0.9, 0.7]], 0.6), m.body));
   const gun = new THREE.Group(); gun.position.set(0.9, 0.35, 0); turret.add(gun);
   for (const s of [-1, 1]) gun.add(mesh(cyl(0.08, 2.0, 8).rotateZ(Math.PI / 2), m.steel, 1.0, 0, s * 0.16));
+  gun.add(mesh(box(0.6, 0.3, 0.5), m.dark, 0.15, 0, 0));
+  turret.add(mesh(box(0.4, 0.4, 0.4), m.dark, -0.5, 0.75, 0.5)); // 감지기
+  turret.add(lit(new THREE.CircleGeometry(0.12, 10).rotateY(Math.PI / 2), m.light, -0.29, 0.75, 0.5));
   const tip = new THREE.Object3D(); tip.position.set(2.0, 0, 0); gun.add(tip);
   return { root, turret, gun, barrelTip: tip, wheels: [], hover: 0.9, weapon: 'gauss' };
 }
@@ -145,12 +221,24 @@ export function buildWalker(): M.Vehicle {
   turret.add(mesh(top(chamfer(2.6, 2.2, 0.4), 0.35), m.dark, -0.3, 1.9, 0));
   turret.add(mesh(top(chamfer(1.4, 1.6, 0.3), 0.9), m.dark, -2.3, 0.6, 0));
   vents(m, -3.05, 1.05, 4, 0.18, turret);
+  seams(m, -0.3, 2.28, 0, 2.0, 1.2, 2, turret);
+  turret.add(mesh(cyl(0.03, 2.4, 4), m.steel, -2.6, 2.6, 0.5));
+  turret.add(lit(new THREE.SphereGeometry(0.07, 6, 4), m.warn, -2.6, 3.8, 0.5));
+  for (const s of [-1, 1]) {
+    turret.add(lit(box(1.8, 0.06, 0.05), m.light, -0.2, 0.55, s * 1.42));
+    bolts(m, -1.4, 1.2, 1.2, s * 1.42, 6, turret, 1);
+  }
+  turret.add(mesh(box(0.5, 0.4, 0.6), m.dark, 1.4, 1.95, 0)); // 감지 머리
+  turret.add(lit(box(0.05, 0.12, 0.45), m.light, 1.66, 1.95, 0));
   const gun = new THREE.Group(); gun.position.set(0.2, 1.2, 0); turret.add(gun);
   for (const s of [-1, 1]) {
     gun.add(mesh(top(chamfer(2.0, 1.0, 0.3), 0.9), m.dark, 0.2, -0.35, s * 1.85));             // 어깨 포가
     gun.add(mesh(top(chamfer(1.2, 1.1, 0.3), 0.25), m.body, -0.2, 0.6, s * 1.85));
     gun.add(mesh(cyl(0.18, 2.8, 10).rotateZ(Math.PI / 2), m.steel, 2.3, 0.1, s * 1.85));
     gun.add(lit(new THREE.TorusGeometry(0.22, 0.05, 6, 12).rotateY(Math.PI / 2), m.warn, 3.5, 0.1, s * 1.85));
+    gun.add(mesh(box(0.5, 0.5, 0.5), m.dark, 3.6, 0.1, s * 1.85));
+    for (let i = 0; i < 3; i++) gun.add(lit(box(0.3, 0.04, 0.06), m.light, -0.3 + i * 0.35, 0.58, s * 1.85));
+    gun.add(mesh(box(0.8, 0.35, 0.3), m.steel, -0.6, -0.1, s * 2.4)); // 탄약 상자
   }
   const tip = new THREE.Object3D(); tip.position.set(3.8, 0.1, 1.85); gun.add(tip);
   return { root, turret, gun, barrelTip: tip, wheels: [], weapon: 'cannon' };
@@ -165,11 +253,18 @@ export function buildArtillery(): M.Vehicle {
   root.add(mesh(side([[-4.6, 0.55], [4.0, 0.55], [4.9, 1.2], [4.2, 1.9], [-4.4, 2.0], [-4.8, 1.3]], 2.7), m.body));
   root.add(mesh(top(chamfer(8.0, 4.0, 0.6), 0.3), m.dark, -0.3, 2.0, 0));
   for (const s of [-1, 1]) root.add(mesh(box(1.4, 0.5, 0.5), m.steel, -4.6, 0.9, s * 1.4)); // 뒤 받침대
+  lamps(m, 4.4, -4.7, 1.55, 1.05, root);
+  seams(m, 1.8, 2.36, 0, 2.8, 2.8, 2, root);
   const turret = new THREE.Group(); turret.position.set(-0.8, 2.3, 0); root.add(turret);
   turret.add(mesh(top(chamfer(4.6, 3.4, 0.7), 1.7), m.body, -0.3, 0, 0));
   turret.add(mesh(top(chamfer(3.4, 2.4, 0.5), 0.4), m.dark, -0.6, 1.75, 0));
   vents(m, -2.65, 1.0, 5, 0.2, turret);
   for (const s of [-1, 1]) turret.add(lit(box(3.6, 0.07, 0.05), m.light, -0.3, 1.3, s * 1.72));
+  seams(m, -0.6, 2.18, 0, 2.6, 1.4, 2, turret);
+  turret.add(mesh(cyl(0.45, 0.3, 10), m.steel, -1.5, 2.2, 0.7));
+  turret.add(mesh(cyl(0.03, 2.4, 4), m.steel, -2.4, 2.9, -1.0));
+  turret.add(lit(new THREE.SphereGeometry(0.07, 6, 4), m.warn, -2.4, 4.1, -1.0));
+  for (const s of [-1, 1]) { stowage(m, -1.6, 0.3, s * 2.0, turret); bolts(m, -2.2, 1.6, 0.8, s * 1.72, 7, turret, 1); }
   const gun = new THREE.Group(); gun.position.set(1.6, 1.0, 0); turret.add(gun);
   gun.add(mesh(top(chamfer(1.6, 1.6, 0.35), 1.1), m.dark, 0.3, -0.55, 0));
   gun.add(mesh(cyl(0.3, 8.4, 12).rotateZ(Math.PI / 2), m.steel, 4.6, 0, 0));
@@ -192,6 +287,10 @@ export function buildTurret(): M.Vehicle {
   turret.add(mesh(top([[-1.3, -1.15], [0.8, -1.1], [1.6, -0.4], [1.6, 0.4], [0.8, 1.1], [-1.3, 1.15], [-1.7, 0]], 1.1), m.body));
   turret.add(mesh(top(chamfer(1.8, 1.4, 0.35), 0.3), m.dark, -0.3, 1.15, 0));
   turret.add(lit(new THREE.SphereGeometry(0.3, 12, 8), m.light, -0.4, 1.6, 0));
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; root.add(mesh(box(0.5, 0.4, 0.3), m.steel, Math.cos(a) * 1.95, 0.6, Math.sin(a) * 1.95).rotateY(-a)); } // 고정 다리
+  seams(m, -0.2, 1.22, 0, 2.0, 1.2, 2, turret);
+  turret.add(mesh(box(0.6, 0.5, 0.5), m.dark, -1.4, 0.7, 0.8));
+  turret.add(mesh(cyl(0.03, 1.8, 4), m.steel, -1.2, 1.9, -0.8));
   const gun = new THREE.Group(); gun.position.set(1.4, 0.6, 0); turret.add(gun);
   for (const s of [-1, 1]) {
     gun.add(mesh(box(2.8, 0.26, 0.22), m.dark, 1.3, 0, s * 0.38));
@@ -225,7 +324,7 @@ export function buildBase(): { root: THREE.Group } {
   hq.add(mesh(new THREE.CylinderGeometry(3.0, 2.6, 0.6, 8), m.dark, 0, 9.2, 0));
   hq.add(mesh(cyl(0.12, 5, 6), m.steel, 1.2, 11.5, 0.6));
   hq.add(lit(new THREE.SphereGeometry(0.25, 8, 6), glowMat(0xff4a3a, 6), 1.2, 14.1, 0.6));
-  for (const [r, y] of [[7.6, 3.25], [5.3, 6.25]] as const) hq.add(lit(new THREE.TorusGeometry(r, 0.09, 6, 8).rotateX(Math.PI / 2).rotateY(Math.PI / 8), m.light, 0, y, 0));
+  for (const [r, y] of [[7.25, 3.25], [4.65, 6.25]] as const) hq.add(lit(new THREE.TorusGeometry(r, 0.09, 6, 8).rotateX(Math.PI / 2).rotateY(Math.PI / 8), m.light, 0, y, 0));
   for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + Math.PI / 8; hq.add(lit(box(2.4, 0.5, 0.1), m.light, Math.cos(a) * 7.45, 2.2, Math.sin(a) * 7.45).rotateY(-a + Math.PI / 2)); }
 
   // 격납고 두 동: 각진 지붕 + 큰 문(빛 줄)
@@ -240,6 +339,29 @@ export function buildBase(): { root: THREE.Group } {
   };
   hangar(11, -9, 10, 8);
   hangar(12.5, 3, 7.5, 6.5);
+  // 지붕 설비: 환기 상자·작은 접시
+  for (const [x, z] of [[9, -10], [13, -8], [12.5, 2.5]] as const) {
+    root.add(mesh(box(1.4, 0.7, 1.1), m.dark, x, 5.75, z));
+    root.add(mesh(cyl(0.4, 0.15, 10), m.steel, x, 6.2, z));
+  }
+  // 화물 상자 더미
+  const crate = (x: number, z: number, h: number) => {
+    for (let i = 0; i < h; i++) root.add(mesh(box(1.4, 1.1, 1.4), i % 2 ? m.dark : hullM, x + (i % 2) * 0.2, 0.95 + i * 1.1, z).rotateY(i * 0.3));
+    root.add(lit(box(1.42, 0.08, 0.06), m.warn, x, 0.95 + (h - 1) * 1.1 + 0.3, z + 0.72));
+  };
+  crate(4, -13.5, 2); crate(6, -13.5, 1); crate(-1, 13.5, 3); crate(1, 14, 1); crate(17, 13, 2);
+  // 조명탑 네 귀퉁이
+  for (const [x, z] of [[-19, -15], [19, -15], [-19, 15], [19, 15]] as const) {
+    root.add(mesh(cyl(0.18, 7, 6), m.steel, x, 3.8, z));
+    root.add(mesh(box(1.4, 0.4, 0.5), m.dark, x, 7.4, z));
+    root.add(lit(box(1.2, 0.08, 0.3), glowMat(0xfff2d8, 3), x, 7.18, z));
+  }
+  // 바닥 배관: 연료 탱크 → 본부
+  root.add(mesh(cyl(0.28, 9, 8).rotateZ(Math.PI / 2), m.steel, -12, 0.75, -2));
+  for (let i = 0; i < 4; i++) root.add(mesh(box(0.4, 0.6, 0.6), m.dark, -15.5 + i * 2.4, 0.6, -2));
+  // 본부 위 작은 접시·안테나
+  root.add(mesh(new THREE.SphereGeometry(0.9, 12, 6, 0, Math.PI * 2, 0, Math.PI / 3), hullM, -9, 10.3, -5).rotateZ(0.6));
+  root.add(mesh(cyl(0.05, 3, 4), m.steel, -5.2, 11.2, -7.5));
 
   // 레이더 접시
   const radar = new THREE.Group(); radar.position.set(-17, 0.4, 7); root.add(radar);

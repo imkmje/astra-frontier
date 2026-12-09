@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '2.13.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '기체·기지 디테일',
+    changes: [
+      { category: '변경', text: '기체 디테일: 궤도 마디, 치마판 볼트와 이음선, 장갑 홈, 전조등과 미등, 견인 고리, 배기관, 짐 상자, 연막탄 발사기, 잠망경, 포구 제퇴기 홈, 총안구와 뒷문, 안테나를 달았습니다.' },
+      { category: '변경', text: '기지 디테일: 격납고 지붕 환기 설비, 화물 상자 더미, 네 귀퉁이 조명탑, 연료 배관, 본부 위 통신 접시를 더했습니다.' },
+    ],
+  },
+  {
     version: '2.12.1',
     date: '2026-12-09',
     kind: 'patch',
