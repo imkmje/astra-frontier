@@ -21,6 +21,20 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.26.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '기원별 유닛 외형',
+    changes: [
+      { category: '신규', text: '같은 기체라도 사령관 기원에 따라 겉모습이 달라집니다 (3D 화면).' },
+      { category: '신규', text: '위상: 매끈한 청록 장갑에 떠 있는 빛 고리와 수정 조각.' },
+      { category: '신규', text: '항성: 상아·금빛 장갑에 머리 위 금빛 왕관(빛살)과 옆면 금띠.' },
+      { category: '신규', text: '잔향: 보랏빛 장갑에 겹겹이 떠오르는 고리와 소리굽쇠 안테나.' },
+      { category: '신규', text: '고철: 녹슨 장갑에 덧댄 철판·용접 자국·앞쪽 가시·불빛 배기관.' },
+      { category: '변경', text: '강철 기원(로건·모건 등)은 기존 군용 강철 그대로입니다.' },
+    ],
+  },
+  {
     version: '3.25.0',
     date: '2026-12-09',
     kind: 'minor',

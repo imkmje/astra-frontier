@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import * as M from '../mockup/models';
 import * as F from './frontierModels';
 import { SIGNATURES, SOLDIER_SIGS } from './signatures';
+import { kitFor } from './originKits';
 import { bake, type BakedModel, type BakedPart } from './bake';
 import type { UnitDef, UnitState } from '../engine/types';
 import { morphOf } from '../engine/types';
@@ -160,7 +161,18 @@ function droneRoot(): THREE.Group {
 interface Template { model: BakedModel; base: number /* 바닥에서 띄우는 높이 */ }
 
 function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, sig = ''): Template {
-  const recolor = recolorFor(variant, lv);
+  // 3.26: 기원별 외형 (위상·항성·잔향·고철 사령관의 기계 병력)
+  const kit = unitLook.frontier && (variant === 'ally' || variant === 'friend') ? kitFor(lv.id) : undefined;
+  const baseRecolor = recolorFor(variant, lv);
+  const recolor = kit
+    ? (m: THREE.Material): THREE.Material => {
+      // 기원 부품은 아군 공통 보정(푸른 강철 쪽으로 당기기)을 받지 않고 제 색을 지킨다
+      if (m.userData.kit) return m.clone();
+      const c = (baseRecolor ? baseRecolor(m) : m.clone()) as THREE.MeshStandardMaterial;
+      if ('emissive' in c && !c.userData.kit) kit.finish(c, c.emissiveIntensity > 1 && c.emissive.getHex() !== 0, lv.accent);
+      return c;
+    }
+    : baseRecolor;
   // 3.11: 대표 기체는 공용 모델에 사령관 부품을 덧붙여 굽는다
   if (sig in SIGNATURES && unitLook.frontier) {
     // 3.15: 부품을 달아도 몸집 기준(위에서 본 폭)은 원래 모델 것을 쓴다 → 부품 때문에 몸이 작아지지 않는다
@@ -170,16 +182,18 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
     return t;
   }
   const deco2 = sig.startsWith('\u0000') && sig.slice(1) in SIGNATURES ? SIGNATURES[sig.slice(1)] : undefined;
-  const V = <T extends M.Vehicle>(v: T): T => { if (deco2) deco2(v); return v; };
+  // 대표 기체(사령관 부품이 이미 붙는 것)는 기원 부품을 생략하고 재질만 바꾼다
+  const K = (root: THREE.Object3D, top?: THREE.Object3D | null) => { if (kit && !deco2) kit.deco(root, top ?? root, lv.accent); };
+  const V = <T extends M.Vehicle>(v: T): T => { if (deco2) deco2(v); K(v.root, v.turret); return v; };
   const soldierDeco = sig.startsWith('cmd:') && unitLook.frontier && sig.slice(4) in SOLDIER_SIGS ? SOLDIER_SIGS[sig.slice(4)] : undefined;
   switch (kind) {
     case 'tank': { const v = V(unitLook.frontier ? F.buildTank() : M.buildTank()); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
     case 'apc': { const v = V(unitLook.frontier ? F.buildAPC() : M.buildAPC()); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: v.hover ?? 0 }; }
     case 'walker': { const v = V(unitLook.frontier ? F.buildWalker(ph) : M.buildWalker()); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
-    case 'artillery': { const v = unitLook.frontier ? F.buildArtillery() : M.buildArtillery(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
-    case 'turret': { const v = unitLook.frontier ? F.buildTurret() : M.buildTurret(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
-    case 'air': return { model: bake(unitLook.frontier ? F.buildDropship() : M.buildDropship(), { recolor }), base: 9 };
-    case 'drone': return { model: bake(unitLook.frontier ? F.buildDrone() : droneRoot(), { recolor }), base: 5 };
+    case 'artillery': { const v = V(unitLook.frontier ? F.buildArtillery() : M.buildArtillery()); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
+    case 'turret': { const v = V(unitLook.frontier ? F.buildTurret() : M.buildTurret()); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
+    case 'air': { const g = unitLook.frontier ? F.buildDropship() : M.buildDropship(); K(g); return { model: bake(g, { recolor }), base: 9 }; }
+    case 'drone': { const g = unitLook.frontier ? F.buildDrone() : droneRoot(); K(g); return { model: bake(g, { recolor }), base: 5 }; }
     case 'soldier': { const g = unitLook.frontier ? F.buildSoldier(ph) : soldierRoot(); soldierDeco?.(g); return { model: bake(g, { recolor }), base: 0 }; }
     case 'mite': return { model: bake(unitLook.frontier ? F.buildMite(ph) : miteRoot(), { recolor }), base: 0 };
     case 'crusher': { if (unitLook.frontier) return { model: bake(F.buildCrusher(ph), { recolor }), base: 0 }; const c = M.buildCrusher(); return { model: bake(c.root, { recolor }), base: 0 }; }

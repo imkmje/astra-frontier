@@ -82,7 +82,16 @@ export function bake(root: THREE.Object3D, opts: { turret?: THREE.Object3D; muzz
     if (under && turInv) turItems.push({ geo: mesh.geometry, mat: matOf(mesh.material), m: new THREE.Matrix4().multiplyMatrices(turInv, mesh.matrixWorld) });
     else hullItems.push({ geo: mesh.geometry, mat: matOf(mesh.material), m: mesh.matrixWorld.clone() });
   });
-  const box = new THREE.Box3().setFromObject(root);
+  // 3.26: 기원 장식(userData.decor)은 몸집 계산에서 뺀다 → 부품 때문에 기체가 작아지지 않는다
+  const box = new THREE.Box3();
+  const isDecor = (o: THREE.Object3D) => { for (let p: THREE.Object3D | null = o; p && p !== root; p = p.parent) if (p.userData.decor) return true; return false; };
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || isDecor(mesh)) return;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    box.union(mesh.geometry.boundingBox!.clone().applyMatrix4(mesh.matrixWorld));
+  });
+  if (box.isEmpty()) box.setFromObject(root);
   const size = box.getSize(new THREE.Vector3());
   const pivot = tur ? new THREE.Vector3().setFromMatrixPosition(tur.matrixWorld) : new THREE.Vector3();
   let muzzle: THREE.Vector3 | undefined;
