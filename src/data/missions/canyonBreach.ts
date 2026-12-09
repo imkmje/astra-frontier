@@ -75,14 +75,14 @@ const mission: MissionDef = {
       groups: [{ unitId: 'en_crusher', count: 2, spawnInterval: 3 }, { unitId: 'en_bulwark', count: 2, spawnInterval: 2 }, { unitId: 'en_artillery', count: 1 }, { unitId: 'en_swarmDrone', count: 8, spawnInterval: 0.4 }] },
   ],
   bonusObjectives: [
-    { id: 'bCanyonNodes', type: 'holdPoints', pointIds: ['alloyE', 'etherE'], label: '동쪽 광맥·에테르 동시 확보', reward: { commanderExp: 70, frontierData: 12 } },
-    { id: 'bCanyonKills', type: 'kills', count: 120, label: '적 120기 처치', reward: { commanderExp: 60, frontierData: 10 } },
-    { id: 'bCanyonFast', type: 'finishWithin', seconds: 780, label: '13분 안에 승리', reward: { commanderExp: 90, frontierData: 16 } },
+    { id: 'bCanyonNodes', type: 'holdPoints', pointIds: ['alloyE', 'etherE'], label: '동쪽 광맥·에테르 동시 확보', reward: { commanderExp: 100, frontierData: 15 } },
+    { id: 'bCanyonKills', type: 'kills', count: 55, label: '적 55기 처치', reward: { commanderExp: 80, frontierData: 12 } },
+    { id: 'bCanyonFast', type: 'finishWithin', seconds: 780, label: '13분 안에 승리', reward: { commanderExp: 130, frontierData: 20 } },
   ],
   rewards: {
-    commanderExp: 380,
-    frontierData: 55,
-    firstClearBonus: { commanderExp: 200, frontierData: 40 },
+    commanderExp: 530,
+    frontierData: 70,
+    firstClearBonus: { commanderExp: 280, frontierData: 50 },
   },
 };
 

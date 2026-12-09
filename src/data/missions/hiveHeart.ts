@@ -80,14 +80,14 @@ const mission: MissionDef = {
     ],
   },
   bonusObjectives: [
-    { id: 'bHiveFast', type: 'finishWithin', seconds: 840, label: '14분 안에 승리', reward: { commanderExp: 100, frontierData: 18 } },
-    { id: 'bHiveBase', type: 'baseHpAbove', ratio: 0.6, label: '지휘소 내구도 60% 이상 지키며 승리', reward: { commanderExp: 80, frontierData: 14 } },
-    { id: 'bHiveNodes', type: 'holdPoints', pointIds: ['alloyW', 'etherW', 'etherC'], label: '광맥·결정 3곳 동시 확보', reward: { commanderExp: 70, frontierData: 12 } },
+    { id: 'bHiveFast', type: 'finishWithin', seconds: 840, label: '14분 안에 승리', reward: { commanderExp: 140, frontierData: 22 } },
+    { id: 'bHiveBase', type: 'baseHpAbove', ratio: 0.6, label: '지휘소 내구도 60% 이상 지키며 승리', reward: { commanderExp: 110, frontierData: 18 } },
+    { id: 'bHiveNodes', type: 'holdPoints', pointIds: ['alloyW', 'etherW', 'etherC'], label: '광맥·결정 3곳 동시 확보', reward: { commanderExp: 100, frontierData: 15 } },
   ],
   rewards: {
-    commanderExp: 600,
-    frontierData: 95,
-    firstClearBonus: { commanderExp: 320, frontierData: 65 },
+    commanderExp: 840,
+    frontierData: 120,
+    firstClearBonus: { commanderExp: 450, frontierData: 80 },
   },
 };
 

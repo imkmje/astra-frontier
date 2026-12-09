@@ -594,3 +594,16 @@ describe('3.19 무작위 전장', () => {
     expect(out.save.records!.history![0].rnd).toBe(true);
   });
 });
+
+/* 3.27: 처치 보너스는 실제로 나오는 적 수로 달성할 수 있어야 한다 */
+import { missions as allMissions } from '../src/data/registry';
+describe('처치 보너스 달성 가능', () => {
+  it('처치 목표는 전장에 나올 수 있는 적의 65% 이하', () => {
+    for (const m of allMissions) {
+      if (m.endless) continue;
+      const garrison = m.map.points.reduce((a, p) => a + (p.garrison ?? []).reduce((b, g) => b + g.count, 0), 0);
+      const waves = m.waves.reduce((a, w) => a + w.groups.reduce((b, g) => b + g.count, 0), 0);
+      for (const b of m.bonusObjectives ?? []) if (b.type === 'kills') expect(b.count, `${m.id}`).toBeLessThanOrEqual((garrison + waves) * 0.65);
+    }
+  });
+});

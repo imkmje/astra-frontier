@@ -13,9 +13,11 @@ interface Props {
   onProduce: (unitId: string) => void;
   onCancel: (index: number) => void;
   onInfo: (unitId: string) => void;
+  /** 자동 생산 한 번에 켜기/끄기 */
+  onAutoAll: () => void;
 }
 
-export function CommandDock({ state: s, onProduce, onCancel, onInfo }: Props) {
+export function CommandDock({ state: s, onProduce, onCancel, onInfo, onAutoAll }: Props) {
   // 오터치 방지: 대기열 칩은 두 번 눌러야 취소된다 (첫 번째는 표시만)
   const [armed, setArmed] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
@@ -45,6 +47,20 @@ export function CommandDock({ state: s, onProduce, onCancel, onInfo }: Props) {
           <span className="tnum" style={{ fontSize: 13, color: 'var(--ink-dim)', padding: '0 6px' }}>{s.productionQueue.length}/{MAX_QUEUE}</span>
         </div>
       )}
+      {(() => {
+        const n = s.auto.produceSet.filter((id) => s.buildable.includes(id)).length;
+        const on = n > 0;
+        return (
+          <button className="cbtn cut" style={{ ...S.autoAll, boxShadow: on ? 'inset 0 0 0 2px var(--accent)' : undefined, color: on ? 'var(--accent)' : 'var(--ink-dim)' }}
+            onClick={onAutoAll} aria-pressed={on}
+            aria-label={on ? `자동 생산 켜짐 (${n}종). 누르면 끔` : '자동 생산 꺼짐. 누르면 모든 병종 자동 생산'}>
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 12a8 8 0 1 1-2.3-5.6" /><path d="M20 4v4h-4" />{on && <path d="M9 12l2 2 4-4" />}
+            </svg>
+            <span style={{ fontSize: 12, fontWeight: 700, lineHeight: 1.1 }}>{on ? (n === s.buildable.length ? '자동 전체' : `자동 ${n}종`) : '자동 끔'}</span>
+          </button>
+        );
+      })()}
       {s.buildable.map((id) => {
         const def = unitById.get(id);
         if (!def) return null;
@@ -102,6 +118,7 @@ export function Hull({ shape, size }: { shape: HullShape; size: number }) {
 const S = {
   wrap: { position: 'relative', flex: 'none', display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'auto', marginLeft: 'auto' },
   card: { flex: 'none', position: 'relative', display: 'flex', alignItems: 'center', gap: 8, minHeight: 64, minWidth: 'clamp(112px, 10.5vw, 132px)', padding: '0 10px' },
+  autoAll: { flex: 'none', display: 'grid', placeItems: 'center', gap: 2, minHeight: 64, width: 64, padding: '4px 2px' },
   autoTag: { position: 'absolute', top: 3, right: 4, fontSize: 11, fontWeight: 700, color: 'var(--accent)' },
   badge: { position: 'absolute', top: 3, left: 3, minWidth: 18, height: 18, borderRadius: 4, background: 'var(--accent)', color: '#111210', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' },
   queue: { position: 'absolute', right: 0, bottom: 'calc(100% + 6px)', height: 56, display: 'flex', alignItems: 'center', gap: 4, padding: '0 6px', background: 'rgba(20,24,28,0.9)' },

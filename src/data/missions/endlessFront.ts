@@ -71,13 +71,13 @@ const mission: MissionDef = {
     ],
     eliteEvery: 10,
     eliteBudgetMul: 1.6,
-    rewardPerWave: { commanderExp: 14, frontierData: 2 },
+    rewardPerWave: { commanderExp: 20, frontierData: 2 },
     milestoneEvery: 10,
-    milestoneBonus: { commanderExp: 60, frontierData: 8 },
+    milestoneBonus: { commanderExp: 80, frontierData: 10 },
   },
   bonusObjectives: [
-    { id: 'bEndlessNodes', type: 'holdPoints', pointIds: ['etherW', 'etherE'], label: '에테르 노드 2곳 동시 확보', reward: { commanderExp: 30, frontierData: 5 } },
-    { id: 'bEndlessKills', type: 'kills', count: 100, label: '적 100기 처치', reward: { commanderExp: 40, frontierData: 8 } },
+    { id: 'bEndlessNodes', type: 'holdPoints', pointIds: ['etherW', 'etherE'], label: '에테르 노드 2곳 동시 확보', reward: { commanderExp: 40, frontierData: 6 } },
+    { id: 'bEndlessKills', type: 'kills', count: 100, label: '적 100기 처치', reward: { commanderExp: 60, frontierData: 10 } },
   ],
   rewards: { commanderExp: 0, frontierData: 0 },
 };

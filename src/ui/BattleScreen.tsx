@@ -95,7 +95,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     const l = new GameLoop(state, ctx);
     l.speed = defaultSpeed;
     const pref = loadAutoPrefs();
-    state.auto.produceSet = pref.produceSet.filter((id) => state.buildable.includes(id));
+    state.auto.produceSet = pref.produceAll ? [...state.buildable] : pref.produceSet.filter((id) => state.buildable.includes(id));
     state.auto.skillSet = pref.skillSet.filter((id) => state.skills.some((k) => k.skillId === id));
     return l;
   }, [mission, loadout, themeColor, unitColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, allyLevel, resume, twist, mastery]);
@@ -257,7 +257,14 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
 
   const alloyRate = alloyPerSecond(s, loop.ctx);
   const etherRate = (mission.baseEtherPerSecond ?? 0) * resolveGlobal('etherIncome', 1, s.modifiers.player) + nodeEtherPerSecond(s, loop.ctx);
-  const saveAuto = () => saveAutoPrefs({ produceSet: s.auto.produceSet, skillSet: s.auto.skillSet });
+  const saveAuto = (produceAll = s.buildable.length > 0 && s.buildable.every((id) => s.auto.produceSet.includes(id))) => saveAutoPrefs({ produceSet: s.auto.produceSet, skillSet: s.auto.skillSet, produceAll });
+  /** (3.27) 자동 생산 한 번에 켜기/끄기 */
+  const toggleAutoAll = () => {
+    const on = s.auto.produceSet.length === 0;
+    s.auto.produceSet = on ? [...s.buildable] : [];
+    saveAuto(on); rerender();
+    setToast(on ? '모든 병종 자동 생산 켬 (카드를 길게 눌러 병종별로 뺄 수 있습니다)' : '자동 생산 끔', 2600);
+  };
   const toggleAutoSkill = (slot: number) => {
     const id = s.skills[slot]?.skillId;
     if (!id) return;
@@ -460,6 +467,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         <CommandDock
           state={s}
           onInfo={(id) => setInfo({ kind: 'unit', id })}
+          onAutoAll={toggleAutoAll}
           onProduce={(id) => {
             const r = commandProduce(s, id);
             if (!r.ok) setToast({ alloy: '합금이 부족합니다', ether: '에테르가 부족합니다', queue: '생산 대기열이 가득 찼습니다', locked: '아직 해금되지 않은 병종입니다', limit: '이 병기는 전장에 하나만 둘 수 있습니다', cap: `병력이 가득 찼습니다 (최대 ${ARMY_CAP}기)` }[r.reason]);

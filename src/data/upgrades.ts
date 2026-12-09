@@ -165,8 +165,8 @@ export const researchNodes: ResearchNodeDef[] = [
   },
 ];
 
-/** 사령관 레벨업 표 — 레벨 10까지 약 26~27회 클리어(미션당 300 EXP 기준) */
+/** 사령관 레벨업 표 (3.27 완화) — 레벨 10까지 보통 난이도 승리 8~10판 정도 */
 export const progression: ProgressionDef = {
   maxCommanderLevel: 10,
-  expToReachLevel: [0, 0, 250, 650, 1200, 1900, 2750, 3750, 4950, 6350, 7950],
+  expToReachLevel: [0, 0, 200, 500, 900, 1400, 2000, 2700, 3500, 4400, 5400],
 };

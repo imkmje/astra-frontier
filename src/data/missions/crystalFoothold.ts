@@ -78,14 +78,14 @@ const mission: MissionDef = {
     ],
   },
   bonusObjectives: [
-    { id: 'bFootNodes', type: 'holdPoints', pointIds: ['alloyN', 'etherS', 'etherE'], label: '광맥·결정 3곳 동시 확보', reward: { commanderExp: 80, frontierData: 14 } },
-    { id: 'bFootKills', type: 'kills', count: 120, label: '적 120기 처치', reward: { commanderExp: 60, frontierData: 10 } },
-    { id: 'bFootBase', type: 'baseHpAbove', ratio: 0.7, label: '기지 내구도 70% 이상 지키며 승리', reward: { commanderExp: 70, frontierData: 12 } },
+    { id: 'bFootNodes', type: 'holdPoints', pointIds: ['alloyN', 'etherS', 'etherE'], label: '광맥·결정 3곳 동시 확보', reward: { commanderExp: 110, frontierData: 18 } },
+    { id: 'bFootKills', type: 'kills', count: 50, label: '적 50기 처치', reward: { commanderExp: 80, frontierData: 12 } },
+    { id: 'bFootBase', type: 'baseHpAbove', ratio: 0.7, label: '기지 내구도 70% 이상 지키며 승리', reward: { commanderExp: 100, frontierData: 15 } },
   ],
   rewards: {
-    commanderExp: 480,
-    frontierData: 75,
-    firstClearBonus: { commanderExp: 260, frontierData: 50 },
+    commanderExp: 670,
+    frontierData: 90,
+    firstClearBonus: { commanderExp: 360, frontierData: 60 },
   },
 };
 

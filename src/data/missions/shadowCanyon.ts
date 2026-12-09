@@ -80,14 +80,14 @@ const mission: MissionDef = {
     ],
   },
   bonusObjectives: [
-    { id: 'bCanyon2Nodes', type: 'holdPoints', pointIds: ['alloyW', 'etherC', 'alloyE'], label: '광맥·결정 3곳 동시 확보', reward: { commanderExp: 80, frontierData: 14 } },
-    { id: 'bCanyon2Fast', type: 'finishWithin', seconds: 720, label: '12분 안에 승리', reward: { commanderExp: 90, frontierData: 16 } },
-    { id: 'bCanyon2Kills', type: 'kills', count: 150, label: '적 150기 처치', reward: { commanderExp: 60, frontierData: 10 } },
+    { id: 'bCanyon2Nodes', type: 'holdPoints', pointIds: ['alloyW', 'etherC', 'alloyE'], label: '광맥·결정 3곳 동시 확보', reward: { commanderExp: 110, frontierData: 18 } },
+    { id: 'bCanyon2Fast', type: 'finishWithin', seconds: 720, label: '12분 안에 승리', reward: { commanderExp: 130, frontierData: 20 } },
+    { id: 'bCanyon2Kills', type: 'kills', count: 65, label: '적 65기 처치', reward: { commanderExp: 80, frontierData: 12 } },
   ],
   rewards: {
-    commanderExp: 520,
-    frontierData: 80,
-    firstClearBonus: { commanderExp: 280, frontierData: 55 },
+    commanderExp: 730,
+    frontierData: 100,
+    firstClearBonus: { commanderExp: 390, frontierData: 70 },
   },
 };
 

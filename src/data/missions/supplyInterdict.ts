@@ -96,14 +96,14 @@ const mission: MissionDef = {
       groups: [{ unitId: 'en_bossTrain', count: 1 }] },
   ],
   bonusObjectives: [
-    { id: 'bConvoyClean', type: 'noLeaks', objectiveId: 'convoys', label: '호송대를 한 대도 통과시키지 않기', reward: { commanderExp: 80, frontierData: 15 } },
-    { id: 'bSupplyNodes', type: 'holdPoints', pointIds: ['ether1', 'ether2'], label: '에테르 노드 2곳 동시 확보', reward: { commanderExp: 60, frontierData: 10 } },
-    { id: 'bSupplyKills', type: 'kills', count: 120, label: '적 120기 처치', reward: { commanderExp: 60, frontierData: 10 } },
+    { id: 'bConvoyClean', type: 'noLeaks', objectiveId: 'convoys', label: '호송대를 한 대도 통과시키지 않기', reward: { commanderExp: 110, frontierData: 19 } },
+    { id: 'bSupplyNodes', type: 'holdPoints', pointIds: ['ether1', 'ether2'], label: '에테르 노드 2곳 동시 확보', reward: { commanderExp: 80, frontierData: 12 } },
+    { id: 'bSupplyKills', type: 'kills', count: 55, label: '적 55기 처치', reward: { commanderExp: 80, frontierData: 12 } },
   ],
   rewards: {
-    commanderExp: 360,
-    frontierData: 55,
-    firstClearBonus: { commanderExp: 200, frontierData: 40 },
+    commanderExp: 500,
+    frontierData: 70,
+    firstClearBonus: { commanderExp: 280, frontierData: 50 },
   },
 };
 
