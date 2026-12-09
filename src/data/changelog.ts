@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '2.15.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '전장 소품: 각진 바위 · 에테르 결정 · 합금 광맥',
+    changes: [
+      { category: '변경', text: '개척 전선 화면의 바위를 실사 스캔 바위에서 각진 사암 바위로 바꿨습니다. 지층 띠와 모래 먼지 앉은 윗면이 보이고, 언덕 안쪽도 바위 무리로 덮입니다.' },
+      { category: '변경', text: '언덕 비탈의 이끼 낀 회녹색 질감을 사암색으로 다시 칠해 기체·바위와 색을 맞췄습니다.' },
+      { category: '신규', text: '에테르 노드: 각진 암반 위로 보랏빛 육각 결정이 솟고 바닥 틈에서 빛이 새어 나옵니다.' },
+      { category: '신규', text: '합금 광맥: 금속 결이 박힌 암반과 굴착 비계(드릴·경광등), 광석 상자가 놓였습니다.' },
+    ],
+  },
+  {
     version: '2.14.0',
     date: '2026-12-09',
     kind: 'minor',

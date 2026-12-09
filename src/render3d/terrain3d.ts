@@ -126,7 +126,7 @@ export interface DecalUniforms { decalTex: { value: THREE.Texture | null }; deca
 /** 지형 메쉬. 재질 넷을 섞고, 그 위에 바닥 표시 캔버스를 덧칠한다 */
 export interface TerrainLook { sand: number; rock: number; burn: number; tint: [number, number, number] }
 
-export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: DecalUniforms, look: TerrainLook = { sand: 0, rock: 0, burn: 0, tint: [1, 1, 1] }, groundSat = 1, bump = 1): THREE.Mesh {
+export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: DecalUniforms, look: TerrainLook = { sand: 0, rock: 0, burn: 0, tint: [1, 1, 1] }, groundSat = 1, bump = 1, rockRe = 0): THREE.Mesh {
   const W = (hf.nx - 1) * CELL, D = (hf.nz - 1) * CELL;
   const geo = new THREE.PlaneGeometry(W, D, hf.nx - 1, hf.nz - 1);
   geo.rotateX(-Math.PI / 2);
@@ -161,6 +161,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
     Object.assign(sh.uniforms, decal);
     sh.uniforms.groundTint = { value: new THREE.Vector3(...look.tint) };
     sh.uniforms.groundSat = { value: groundSat };
+    sh.uniforms.rockRe = { value: rockRe };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 splat;\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSplat = splat;\nvWorldXZ = position.xz;');
@@ -183,8 +184,10 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       vec4 w = max(sw - mx, 0.0); w /= (w.x + w.y + w.z + w.w + 1e-4);
     `;
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform vec3 groundTint; uniform float groundSat;\n' + decl)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform vec3 groundTint; uniform float groundSat; uniform float rockRe;\n' + decl)
       .replace('#include <map_fragment>', weights + /* glsl */ `
+      // 비탈 바위 질감을 사암색으로 다시 칠한다(개척 전선: 이끼 낀 회녹색 대신)
+      c1 = mix(c1, vec3(dot(c1, vec3(0.3, 0.55, 0.15))) * vec3(1.45, 0.95, 0.66), rockRe);
       vec3 col = c0 * w.x + c1 * w.y + c2 * w.z + c3 * w.w;
       col *= mix(0.8, 1.12, macro);
       col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, 0.62) * vec3(0.98, 0.97, 1.0);

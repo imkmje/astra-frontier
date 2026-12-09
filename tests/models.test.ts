@@ -34,3 +34,20 @@ describe('걸음 자세', () => {
     });
   }
 });
+
+describe('2.15.0 전장 소품', () => {
+  it('각진 바위는 바닥이 땅(y=0)에 붙고, 지층 색을 가진다', async () => {
+    const P = await import('../src/render3d/props3d');
+    for (const seed of [1, 7, 42]) {
+      const g = P.rockGeo(seed);
+      g.computeBoundingBox();
+      expect(Math.abs(g.boundingBox!.min.y)).toBeLessThan(0.01);
+      expect(g.getAttribute('color').count).toBe(g.getAttribute('position').count);
+    }
+  });
+  it('에테르 군락·합금 광맥이 만들어진다', async () => {
+    const P = await import('../src/render3d/props3d');
+    expect(P.buildEtherCluster(3).children.length).toBeGreaterThan(7);
+    expect(P.buildAlloyNode(3).children.length).toBeGreaterThan(8);
+  });
+});

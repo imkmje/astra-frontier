@@ -18,6 +18,7 @@ import { buildTerrainMesh, Heightfield, loadTerrainTextures, S, type DecalUnifor
 import { UnitLayer, unitLook } from './units3d';
 import { LOOKS, currentLook, type LookDef } from './looks';
 import * as F from './frontierModels';
+import * as P from './props3d';
 import { bake } from './bake';
 import { BIOMES, type BiomeDef } from './biomes';
 import { FX } from '../mockup/fx';
@@ -277,7 +278,7 @@ export class Battle3D {
     hdr.mapping = THREE.EquirectangularReflectionMapping;
     b.scene.environment = pmrem.fromEquirectangular(hdr).texture; b.scene.environmentIntensity = b.bio.env * b.L.env;
     hdr.dispose(); pmrem.dispose();
-    b.scene.add(buildTerrainMesh(hf, tex, b.decalU, { ...b.bio, tint: b.bio.tint.map((v, i) => v * b.L.groundBright * b.L.tint[i]) as [number, number, number] }, b.L.groundSat, b.L.bump));
+    b.scene.add(buildTerrainMesh(hf, tex, b.decalU, { ...b.bio, tint: b.bio.tint.map((v, i) => v * b.L.groundBright * b.L.tint[i]) as [number, number, number] }, b.L.groundSat, b.L.bump, b.L.towers ? 0.85 : 0));
     const from = b.scene.children.length;
     b.scatterRocks(boulder, rock, deadTree);
     b.placePoints();
@@ -293,7 +294,10 @@ export class Battle3D {
     const m = this.mission.map;
     let seed = (m.terrain.contourSeed % 997) + 7;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const kinds = [bake(boulder), bake(rock), bake(tree)];
+    // 개척 전선: 실사 스캔 바위 대신 각진 사암 바위(기체와 같은 화풍)
+    const kinds = this.L.towers
+      ? [bake(P.buildRockCluster(3, 0.75)), bake(new THREE.Mesh(P.rockGeo(8, 0.6), P.rockMat())), bake(tree)]
+      : [bake(boulder), bake(rock), bake(tree)];
     const lists: THREE.Matrix4[][] = [[], [], []];
     const put = (k: number, x: number, z: number, s: number, sink = 0.15) => {
       const mm = new THREE.Matrix4().compose(new THREE.Vector3(x, this.hf.at(x, z) - sink * s, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28), new THREE.Vector3(s, s, s));
@@ -312,6 +316,15 @@ export class Battle3D {
       }
       const cx = poly.reduce((s, v) => s + v.x, 0) / poly.length * S, cz = poly.reduce((s, v) => s + v.y, 0) / poly.length * S;
       for (let i = 0; i < 3; i++) put(0, cx + (rnd() - 0.5) * 8, cz + (rnd() - 0.5) * 8, 4 + rnd() * 4);
+      if (this.L.towers) {
+        // 개척 전선: 언덕 안쪽도 각진 바위로 덮는다 (실사 이끼 질감이 드러나지 않게)
+        const xs = poly.map((v) => v.x * S), zs = poly.map((v) => v.y * S);
+        const inside = (x: number, z: number) => { let o = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { if ((zs[i] > z) !== (zs[j] > z) && x < ((xs[j] - xs[i]) * (z - zs[i])) / (zs[j] - zs[i]) + xs[i]) o = !o; } return o; };
+        for (let x = Math.min(...xs); x < Math.max(...xs); x += 6) for (let z = Math.min(...zs); z < Math.max(...zs); z += 6) {
+          const px = x + (rnd() - 0.5) * 4, pz = z + (rnd() - 0.5) * 4;
+          if (inside(px, pz)) put(rnd() < 0.6 ? 0 : 1, px, pz, 3 + rnd() * 3, 0.3);
+        }
+      }
     }
     // 맵 가장자리 바깥(산자락)과 빈 들판에 잔돌·고사목
     const w = this.hf.w, d = this.hf.d;
@@ -487,6 +500,11 @@ export class Battle3D {
       } else if (p.kind === 'core') {
         const h = M.buildHive(); fit(h, p.radius, 26); h.position.set(x, y, z); this.scene.add(h);
         const l = new THREE.PointLight(0xff6a20, 220, 60, 1.8); l.position.set(x, y + 8, z); this.scene.add(l); this.hiveLights.push(l);
+      } else if (p.kind === 'etherNode' && this.L.towers) {
+        const c = P.buildEtherCluster(Math.round(p.pos.x + p.pos.y)); fit(c, p.radius, 5.5); c.position.set(x, y - 0.1, z); c.rotation.y = p.pos.x * 0.01; this.scene.add(c);
+        if (this.Q.smallLights) { const l = new THREE.PointLight(0xa070ff, 40, 20, 2); l.position.set(x, y + 3, z); this.scene.add(l); }
+      } else if (p.kind === 'alloyNode' && this.L.towers) {
+        const w = P.buildAlloyNode(Math.round(p.pos.x + p.pos.y)); fit(w, p.radius, 4.6); w.position.set(x, y - 0.05, z); w.rotation.y = p.pos.x * 0.01; this.scene.add(w);
       } else if (p.kind === 'etherNode') {
         for (let i = 0; i < 3; i++) {
           const a = i * 2.1 + p.pos.x; const c = M.buildCrystals(i + Math.round(p.pos.x));
