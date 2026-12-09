@@ -123,7 +123,7 @@ export interface DecalUniforms { decalTex: { value: THREE.Texture | null }; deca
 /** 지형 메쉬. 재질 넷을 섞고, 그 위에 바닥 표시 캔버스를 덧칠한다 */
 export interface TerrainLook { sand: number; rock: number; burn: number; tint: [number, number, number] }
 
-export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: DecalUniforms, look: TerrainLook = { sand: 0, rock: 0, burn: 0, tint: [1, 1, 1] }, groundSat = 1): THREE.Mesh {
+export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: DecalUniforms, look: TerrainLook = { sand: 0, rock: 0, burn: 0, tint: [1, 1, 1] }, groundSat = 1, bump = 1): THREE.Mesh {
   const W = (hf.nx - 1) * CELL, D = (hf.nz - 1) * CELL;
   const geo = new THREE.PlaneGeometry(W, D, hf.nx - 1, hf.nz - 1);
   geo.rotateX(-Math.PI / 2);
@@ -150,7 +150,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
 
   const mat = new THREE.MeshStandardMaterial({
     map: tex.diff[0], normalMap: tex.nor[0], roughnessMap: tex.arm[0], aoMap: tex.arm[0],
-    normalScale: new THREE.Vector2(1.1, 1.1), roughness: 1, metalness: 0, aoMapIntensity: 0.9,
+    normalScale: new THREE.Vector2(1.1 * bump, 1.1 * bump), roughness: 1, metalness: 0, aoMapIntensity: 0.9,
   });
   mat.onBeforeCompile = (sh) => {
     tex.diff.forEach((t, i) => { sh.uniforms['tD' + i] = { value: t }; });

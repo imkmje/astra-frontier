@@ -127,8 +127,9 @@ export class Battle3D {
   private decalU: DecalUniforms;
   private decalRect = { x: 0, y: 0, w: 1, h: 1 };
   // 포탄 선
-  private segPos = new Float32Array(MAX_SEG * 6);
-  private segCol = new Float32Array(MAX_SEG * 6);
+  // 사격 줄기: 선분 하나 = 카메라를 향한 납작한 띠(사각형 하나)
+  private segPos = new Float32Array(MAX_SEG * 12);
+  private segCol = new Float32Array(MAX_SEG * 12);
   private segGeo = new THREE.BufferGeometry();
   // 상태 변화 추적
   private alive = new Map<number, { x: number; y: number; r: number; bio: boolean; air: boolean }>();
@@ -141,6 +142,7 @@ export class Battle3D {
   /** 화면 방향 (그래픽 개편 시안) */
   readonly L: LookDef;
   private ink: ShaderPass | null = null;
+  private towers: Array<{ id: string; glow: THREE.MeshStandardMaterial; spin: THREE.Object3D; light: THREE.PointLight | null }> = [];
   private beacons: Array<{ id: string; kind: string; mat: THREE.ShaderMaterial; base: THREE.Color }> = [];
   private Q: (typeof QUALITY)[Quality3D];
   private frame = 0;
@@ -170,7 +172,7 @@ export class Battle3D {
     const Q = this.Q = QUALITY[quality];
     const bio = this.bio = BIOMES[mission.map.terrain.biome ?? 'dust'];
     const L = this.L = LOOKS[currentLook()];
-    unitLook.scale = L.unitScale;
+    unitLook.scale = L.unitScale; unitLook.allyCool = L.allyCool;
     Object.assign(groundRingStyle, { fill: L.ringFill, stroke: L.ringStroke, width: L.ringWidth, player: L.player, enemy: L.enemy });
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.canvas = this.renderer.domElement;
@@ -203,7 +205,10 @@ export class Battle3D {
 
     this.segGeo.setAttribute('position', new THREE.BufferAttribute(this.segPos, 3).setUsage(THREE.DynamicDrawUsage));
     this.segGeo.setAttribute('color', new THREE.BufferAttribute(this.segCol, 3).setUsage(THREE.DynamicDrawUsage));
-    const seg = new THREE.LineSegments(this.segGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const idx = new Uint16Array(MAX_SEG * 6);
+    for (let i = 0; i < MAX_SEG; i++) { const v = i * 4, j = i * 6; idx[j] = v; idx[j + 1] = v + 1; idx[j + 2] = v + 2; idx[j + 3] = v + 2; idx[j + 4] = v + 1; idx[j + 5] = v + 3; }
+    this.segGeo.setIndex(new THREE.BufferAttribute(idx, 1));
+    const seg = new THREE.Mesh(this.segGeo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     seg.frustumCulled = false; seg.renderOrder = 4; this.scene.add(seg);
 
     const podGeo = new THREE.ConeGeometry(0.9, 3.2, 8).rotateX(Math.PI).translate(0, 1.6, 0);
@@ -254,12 +259,13 @@ export class Battle3D {
     hdr.mapping = THREE.EquirectangularReflectionMapping;
     b.scene.environment = pmrem.fromEquirectangular(hdr).texture; b.scene.environmentIntensity = b.bio.env * b.L.env;
     hdr.dispose(); pmrem.dispose();
-    b.scene.add(buildTerrainMesh(hf, tex, b.decalU, { ...b.bio, tint: b.bio.tint.map((v) => v * b.L.groundBright) as [number, number, number] }, b.L.groundSat));
+    b.scene.add(buildTerrainMesh(hf, tex, b.decalU, { ...b.bio, tint: b.bio.tint.map((v, i) => v * b.L.groundBright * b.L.tint[i]) as [number, number, number] }, b.L.groundSat, b.L.bump));
     const from = b.scene.children.length;
     b.scatterRocks(boulder, rock, deadTree);
     b.placePoints();
     b.mergeStatics(from);
     b.placeBeacons();
+    if (b.L.towers) b.placeTowers();
     return b;
   }
 
@@ -341,6 +347,58 @@ export class Battle3D {
       m.position.set(x, this.hf.at(x, z) - 0.3, z); m.renderOrder = 6;
       this.scene.add(m);
       this.beacons.push({ id: p.id, kind: p.kind, mat, base: new THREE.Color(base[p.kind]) });
+    }
+  }
+
+  /**
+   * 중계탑을 3D 구조물로 세운다 (개척 전선 방향). 허리띠·꼭대기 등이 잡은 쪽 색으로 빛난다.
+   * 색을 바꿔야 하므로 정적 합치기(mergeStatics) 뒤에 둔다.
+   */
+  private placeTowers(): void {
+    const steel = new THREE.MeshStandardMaterial({ color: 0x8b96a3, roughness: 0.42, metalness: 0.65 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.6, metalness: 0.5 });
+    for (const p of this.mission.map.points) {
+      if (p.kind !== 'relay') continue;
+      const x = p.pos.x * S, z = p.pos.y * S, y = this.hf.at(x, z);
+      const R = Math.max(4, p.radius * S * 0.5);
+      const glow = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, emissive: 0xf2f2f2, emissiveIntensity: 2.2, roughness: 0.3 });
+      const g = new THREE.Group();
+      const add = (geo: THREE.BufferGeometry, m: THREE.Material, py: number) => { const o = new THREE.Mesh(geo, m); o.position.y = py; o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
+      add(new THREE.CylinderGeometry(R, R * 1.12, 0.9, 6), dark, 0.45);                   // 육각 받침
+      add(new THREE.CylinderGeometry(R * 0.72, R * 0.8, 0.5, 6), steel, 1.15);
+      add(new THREE.TorusGeometry(R * 0.92, 0.14, 6, 6).rotateX(Math.PI / 2).rotateY(Math.PI / 6), glow, 0.95); // 바닥 빛 테
+      for (let i = 0; i < 3; i++) {                                                          // 세 다리
+        const a = (i / 3) * Math.PI * 2;
+        const leg = add(new THREE.BoxGeometry(0.5, R * 2.6, 0.7), steel, 1.2 + R * 1.2);
+        leg.position.x = Math.cos(a) * R * 0.36; leg.position.z = Math.sin(a) * R * 0.36;
+        leg.rotation.y = -a; leg.rotation.z = 0.16;
+      }
+      add(new THREE.CylinderGeometry(R * 0.2, R * 0.34, R * 2.9, 8), dark, 1.4 + R * 1.45);   // 기둥
+      add(new THREE.CylinderGeometry(R * 0.36, R * 0.36, 0.35, 12), glow, 1.4 + R * 1.6);    // 허리 빛띠
+      add(new THREE.CylinderGeometry(R * 0.3, R * 0.3, 0.3, 12), glow, 1.4 + R * 2.4);
+      const spin = new THREE.Group(); spin.position.y = 1.4 + R * 2.95; g.add(spin);           // 꼭대기: 도는 접시
+      const dish = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.55, R * 0.15, 0.5, 10), steel); dish.rotation.z = 0.35; dish.castShadow = true; spin.add(dish);
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(R * 0.16, 12, 8), glow); orb.position.y = 0.6; spin.add(orb);
+      const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, R * 1.1, 5), steel); ant.position.set(R * 0.3, R * 0.5, 0); spin.add(ant);
+      g.position.set(x, y - 0.1, z); g.rotation.y = p.pos.x * 0.013;
+      this.scene.add(g);
+      let light: THREE.PointLight | null = null;
+      if (this.Q.smallLights) { light = new THREE.PointLight(0xffffff, 40, R * 7, 1.6); light.position.set(x, y + 1.4 + R * 2.4, z); this.scene.add(light); }
+      this.towers.push({ id: p.id, glow, spin, light });
+    }
+  }
+
+  private updateTowers(state: BattleState, t: number, dt: number): void {
+    for (const tw of this.towers) {
+      const ps = state.points[tw.id];
+      const c = tw.glow.emissive;
+      if (ps?.owner === 'player') c.set(this.L.player); else if (ps?.owner === 'enemy') c.set(this.L.enemy); else c.setHex(0xd8dde2);
+      tw.glow.color.copy(c);
+      const prog = Math.abs(ps?.captureProgress ?? 0);
+      const contested = prog > 0.02 && prog < 0.98;
+      tw.glow.emissiveIntensity = (!ps?.owner ? 1.2 : 2.6) * (contested ? 0.7 + 0.5 * Math.sin(t * 7) : 1);
+      tw.spin.rotation.y += dt * (ps?.owner === 'player' || ps?.owner === 'enemy' ? 0.9 : 0.25);
+      if (tw.light) { tw.light.color.copy(c); tw.light.intensity = ps?.owner ? 60 : 15; }
     }
   }
 
@@ -542,6 +600,7 @@ export class Battle3D {
     this.placeCamera(cam, vp, jx, jy);
     if (this.ink) { this.ink.uniforms.near.value = this.camera.near; this.ink.uniforms.far.value = this.camera.far; }
     if (this.beacons.length) this.updateBeacons(state, realTime);
+    if (this.towers.length) this.updateTowers(state, realTime, dt);
     this.adapt(realTime);
     this.frame++;
     const t0 = performance.now();
@@ -673,16 +732,29 @@ export class Battle3D {
   }
 
   private nSeg = 0;
+  /** 사격 줄기 하나: a→b, 색 c, 양 끝 밝기 ka·kb, 굵기 w(m). 카메라 쪽으로 넓은 면을 돌린다 */
+  private seg(ax: number, ay: number, az: number, bx: number, by: number, bz: number, c: THREE.Color, ka: number, kb: number, w: number): void {
+    if (this.nSeg >= MAX_SEG) return;
+    const o = this.camera.position;
+    const dx = bx - ax, dy = by - ay, dz = bz - az;
+    const vx = o.x - ax, vy = o.y - ay, vz = o.z - az;
+    // 옆 방향 = 줄기 방향 × 시선 방향
+    let sx = dy * vz - dz * vy, sy = dz * vx - dx * vz, sz = dx * vy - dy * vx;
+    const l = Math.hypot(sx, sy, sz) || 1; const h = (w * this.L.shot) / 2 / l;
+    sx *= h; sy *= h; sz *= h;
+    const P = this.segPos, C = this.segCol, i = this.nSeg * 12;
+    P[i] = ax - sx; P[i + 1] = ay - sy; P[i + 2] = az - sz;
+    P[i + 3] = ax + sx; P[i + 4] = ay + sy; P[i + 5] = az + sz;
+    P[i + 6] = bx - sx; P[i + 7] = by - sy; P[i + 8] = bz - sz;
+    P[i + 9] = bx + sx; P[i + 10] = by + sy; P[i + 11] = bz + sz;
+    for (let k = 0; k < 2; k++) { const j = i + k * 3; C[j] = c.r * ka; C[j + 1] = c.g * ka; C[j + 2] = c.b * ka; }
+    for (let k = 2; k < 4; k++) { const j = i + k * 3; C[j] = c.r * kb; C[j + 1] = c.g * kb; C[j + 2] = c.b * kb; }
+    this.nSeg++;
+  }
+
   private drawShots(state: BattleState): void {
-    let n = 0;
-    const P = this.segPos, C = this.segCol;
-    const seg = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, c: THREE.Color, ka: number, kb: number) => {
-      if (n >= MAX_SEG) return;
-      const i = n * 6;
-      P[i] = ax; P[i + 1] = ay; P[i + 2] = az; P[i + 3] = bx; P[i + 4] = by; P[i + 5] = bz;
-      C[i] = c.r * ka; C[i + 1] = c.g * ka; C[i + 2] = c.b * ka; C[i + 3] = c.r * kb; C[i + 4] = c.g * kb; C[i + 5] = c.b * kb;
-      n++;
-    };
+    this.nSeg = 0;
+    const seg = this.seg.bind(this);
     const next = this.shotsNext; next.clear();
     for (const p of state.projectiles) {
       const d = p.def;
@@ -699,30 +771,30 @@ export class Battle3D {
       switch (d.style) {
         case 'bullet': case 'tracer': {
           const L = d.style === 'tracer' ? 2.2 : 1.2;
-          seg(x - ux * L, y, z - uz * L, x, y, z, c, 0, 3);
+          seg(x - ux * L, y, z - uz * L, x, y, z, c, 0, 3, d.style === 'tracer' ? 0.22 : 0.16);
           break;
         }
         case 'shell': case 'grenade': {
           const L = 1.2;
           const yb = y - (d.arc ? Math.cos(p.progress * Math.PI) * 0.6 : 0);
-          seg(x - ux * L, yb, z - uz * L, x, y, z, c, 0.4, 4);
+          seg(x - ux * L, yb, z - uz * L, x, y, z, c, 0.4, 4, 0.4);
           if (Math.random() < 0.5) this.fx.glow.add({ x, y, z, life: 0.08, s0: 1.4, s1: 0.6, r: c.r, g: c.g, b: c.b, a: 1 });
           break;
         }
         case 'missile': {
-          seg(x - ux * 1.4, y, z - uz * 1.4, x, y, z, c, 0.6, 3);
+          seg(x - ux * 1.4, y, z - uz * 1.4, x, y, z, c, 0.6, 3, 0.3);
           if (Math.random() < 0.7) this.fx.smoke.add({ x: x - ux, y, z: z - uz, vy: 0.3, drag: 1, life: 1.2, s0: 0.5, s1: 2.2, r: 0.7, g: 0.68, b: 0.64, a: 0.35 });
           this.fx.glow.add({ x, y, z, life: 0.05, s0: 1.2, s1: 0.8, r: 1, g: 0.7, b: 0.4, a: 1 });
           break;
         }
         case 'rail': {
           const a = p.impacted ? Math.max(0, Math.min(1, p.fade / 0.14)) : Math.max(0, 1 - p.progress * 0.7);
-          seg(fx, fy, fz, x, this.hf.at(x, z) + 1.2, z, c, 3 * a, 3 * a);
+          seg(fx, fy, fz, x, this.hf.at(x, z) + 1.2, z, c, 3 * a, 3 * a, 0.35 + 0.25 * a);
           break;
         }
         case 'beam': {
           const fl = (0.75 + 0.25 * Math.sin(this.lastT * 70 + p.id)) * (p.impacted ? Math.max(0, Math.min(1, p.fade / 0.14)) : 1);
-          seg(fx, fy, fz, tx, this.hf.at(tx, tz) + 1.2, tz, c, 3 * fl, 3 * fl);
+          seg(fx, fy, fz, tx, this.hf.at(tx, tz) + 1.2, tz, c, 3 * fl, 3 * fl, 0.45);
           break;
         }
       }
@@ -737,7 +809,6 @@ export class Battle3D {
       else this.fx.glow.add({ x: X, y: this.tmpA.y, z: Z, life: 0.1, s0: 1.2, s1: 0.4, r: 1, g: 0.8, b: 0.5, a: 1 });
     }
     this.shotsNext = this.shots; this.shots = next;
-    this.nSeg = n;
   }
 
   private m4 = new THREE.Matrix4();
@@ -755,7 +826,6 @@ export class Battle3D {
     }
     const now = this.podsNow; now.clear();
     let c = 0;
-    const P = this.segPos, C = this.segCol;
     for (const d of list) {
       now.add(d.key);
       const X = d.x * S, Z = d.y * S, g = this.hf.at(X, Z);
@@ -765,12 +835,7 @@ export class Battle3D {
         this.pods.setMatrixAt(c++, this.m4);
       }
       const cc = col(d.side === 'player' ? theme.player : theme.enemy);
-      if (this.nSeg < MAX_SEG) {
-        const i = this.nSeg * 6;
-        P[i] = X; P[i + 1] = g + h + 3; P[i + 2] = Z; P[i + 3] = X; P[i + 4] = g + h + 14; P[i + 5] = Z;
-        C[i] = cc.r * 4; C[i + 1] = cc.g * 4; C[i + 2] = cc.b * 4; C[i + 3] = 0; C[i + 4] = 0; C[i + 5] = 0;
-        this.nSeg++;
-      }
+      this.seg(X, g + h + 3, Z, X, g + h + 16, Z, cc, 4, 0, 1.1);
       this.fx.glow.add({ x: X, y: g + h + 3.2, z: Z, life: 0.08, s0: 2.6, s1: 1.2, r: cc.r, g: cc.g, b: cc.b, a: 1.2 });
       if (Math.random() < 0.5) this.fx.smoke.add({ x: X, y: g + h + 5, z: Z, vy: 1, drag: 1, life: 1.6, s0: 1, s1: 3.5, r: 0.7, g: 0.68, b: 0.64, a: 0.3 });
     }
@@ -784,7 +849,7 @@ export class Battle3D {
     }
     this.podsNow = this.podsSeen; this.podsSeen = now;
     this.pods.count = c; this.pods.instanceMatrix.needsUpdate = true;
-    this.segGeo.setDrawRange(0, this.nSeg * 2);
+    this.segGeo.setDrawRange(0, this.nSeg * 6);
     (this.segGeo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
     (this.segGeo.attributes.color as THREE.BufferAttribute).needsUpdate = true;
   }

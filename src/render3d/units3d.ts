@@ -59,10 +59,12 @@ export function classify(def: UnitDef): { kind: ModelKind; variant: Variant } {
 
 const ENEMY_GLOW = new THREE.Color(0xff5236);
 const BIO_GLOW = new THREE.Color(0xc58cff);
+const ALLY_STEEL = new THREE.Color(0x7d9cc0);
 
 function recolorFor(variant: Variant, lv: Livery): ((m: THREE.Material) => THREE.Material) | undefined {
   if (variant === 'ally') {
-    if (lv === DEFAULT_LIVERY) return undefined;
+    const cool = unitLook.allyCool;
+    if (lv === DEFAULT_LIVERY && cool <= 0) return undefined;
     return (m) => {
       const c = m.clone() as THREE.MeshStandardMaterial;
       if (!('emissive' in c)) return c;
@@ -71,6 +73,8 @@ function recolorFor(variant: Variant, lv: Livery): ((m: THREE.Material) => THREE
       if (glowing && (hex === M.PAL.holo || hex === 0x9fe8ff)) { c.color.setHex(lv.accent); c.emissive.setHex(lv.accent); }
       else if (hex === M.PAL.hull) c.color.setHex(lv.hull);
       else if (hex === M.PAL.hullDark) c.color.setHex(lv.dark);
+      // 개척 전선: 아군 차체를 푸른 강철 쪽으로 당겨 황토 땅·적과 갈리게 (사령관 도색 기운은 남긴다)
+      if (cool > 0 && !glowing) c.color.lerp(ALLY_STEEL, cool);
       return c;
     };
   }
@@ -181,7 +185,7 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.
 /** 화면에 보이는 크기 = 판정 반경 × 이 배율 (판정 원보다 조금 크게 그려야 손가락 아래에서도 보인다) */
 const LOOK = 1.7;
 /** 화면 방향 시안: 유닛 크기 배율 */
-export const unitLook = { scale: 1 };
+export const unitLook = { scale: 1, allyCool: 0 };
 
 export class UnitLayer {
   private pools = new Map<string, Pool>();
