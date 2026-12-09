@@ -51,6 +51,14 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       if (Math.round(s.time) % 5 !== 0) return false;
       return use(centroid(mine));
     }
+    case 'spawnNest': {
+      if (st.charge < 1) return false;
+      // 싸우는 병력 무리 뒤쪽(기지 쪽)에 둥지를 심는다. 적 한가운데는 피한다
+      const fighting = mine.filter((u) => enemyNear(s, u.pos, 360));
+      const c = centroid(fighting.length >= 3 ? fighting : mine);
+      const back = { x: c.x - 70, y: c.y };
+      return use(enemyNear(s, back, 120) ? c : back) || use(c);
+    }
     case 'phaseGate': case 'solarLens': {
       if (st.charge < 1) return false;
       // 적과 맞붙은 병력이 있으면 그 무리 가운데, 없으면 병력 전체 가운데

@@ -32,6 +32,11 @@
  *   쓰러진 내 생산 병력은 잔해로 남는다(combat.leaveWreck, 일정 시간 뒤 녹슬어 사라짐).
  *   충전이 차면 구역을 골라 그 안의 잔해를 체력 일부만 채운 채 다시 세운다.
  *
+ * 아르케 · 산란 둥지 (spawnNest, 3.32)
+ *   충전이 차면 아군 곁에 살아 있는 둥지를 심는다(최대 maxNests, 넘으면 가장 오래된 둥지가 시든다).
+ *   둥지는 적이 부술 수 있는 시설(controller 'defense')이고, spawnEvery 초마다 새끼(broodId)를 낳는다.
+ *   둥지 둘레 점막(creepRadius) 위의 내 병력은 modifiers 를 받는다. 새로 뽑은 생체 병력은 가장 새 둥지에서 태어난다.
+ *
  * 셀린 · 생체량 변이 (biomass)
  *   아군 생체 유닛 곁에서 적이 죽으면 생체량이 쌓인다(combat.gainBiomass). 가득 차면 지정 구역의
  *   생체 유닛이 변이한다: 체력을 모두 채우고, 이 전투가 끝날 때까지 강해진다. 한 유닛은 한 번만 변이한다.
@@ -91,6 +96,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'reassemble') return m.radius;
   if (m?.type === 'solarLens') return m.radius;
   if (m?.type === 'echoClone') return m.radius;
+  if (m?.type === 'spawnNest') return m.creepRadius;
   return null;
 }
 
@@ -107,6 +113,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'reassemble') return st.charge >= 1 && wrecksIn(s, pos, m.radius, who).length > 0;
   if (m?.type === 'solarLens') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   if (m?.type === 'echoClone') return st.charge >= 1 && echoSources(s, pos, m.radius, who).length > 0;
+  if (m?.type === 'spawnNest') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   return false;
 }
 
@@ -214,6 +221,29 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     used();
     return { ok: true };
   }
+  if (m.type === 'spawnNest') {
+    if (st.charge < 1) return { ok: false, reason: 'charge' };
+    if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
+    const nest = spawnUnit(s, m.nestId, 'player', 'defense', pos);
+    if (!nest) return { ok: false, reason: 'none' };
+    nest.nextSpawnAt = s.time + m.spawnEvery * 0.4;
+    const list = liveNests(s, who);
+    list.push(nest.uid);
+    // 너무 많으면 가장 오래된 둥지가 시든다
+    while (list.length > m.maxNests) {
+      const old = s.units.find((u) => u.uid === list[0]);
+      if (old) { old.expireAt = s.time; emit(s, 'smoke', old.pos, NEST_DARK, { count: 6, speed: 40, life: 1.2, size: 16, drag: 1 }); }
+      list.shift();
+    }
+    st.nests = list;
+    st.charge = 0;
+    emit(s, 'ring', pos, NEST_COLOR, { life: 0.9, size: m.creepRadius * 2 });
+    emit(s, 'smoke', pos, NEST_DARK, { count: 10, speed: 70, life: 1.3, size: 18, drag: 1 });
+    emit(s, 'spark', pos, NEST_COLOR, { count: 12, speed: 120, life: 0.5, size: 3, drag: 2 });
+    cue();
+    used();
+    return { ok: true };
+  }
   if (m.type === 'reassemble') {
     if (st.charge < 1) return { ok: false, reason: 'charge' };
     const picked = wrecksIn(s, pos, m.radius, who).slice(0, m.maxUnits);
@@ -244,6 +274,7 @@ export function clearBeacon(s: BattleState, who: MechanicOwner = 'player'): void
 export function tryDropProduced(s: BattleState, unitId: Id, who: MechanicOwner = 'player'): boolean {
   const m = mechanicOf(s, who);
   const def = unitById.get(unitId);
+  if (m?.type === 'spawnNest' && def?.tags.includes('bio')) return hatchAtNest(s, unitId, who);
   const b = mstate(s, who).beacon;
   if (m?.type !== 'dropBeacon' || def?.deployMode !== 'dropPod' || !b) return false;
   const pos = { x: b.x + randRange(s, -40, 40), y: b.y + randRange(s, -40, 40) };
@@ -362,6 +393,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
     if (m.type === 'phaseGate') updateGates(s, ctx, m, dt, who);
     if (m.type === 'solarLens') updateLens(s, ctx, m, dt, who);
     if (m.type === 'echoClone') recharge(m.recharge);
+    if (m.type === 'spawnNest') { recharge(m.recharge); updateNests(s, m, who, dt); }
     if (m.type === 'reassemble') {
       recharge(m.recharge);
       // 오래된 잔해는 녹슬어 사라진다
@@ -506,6 +538,65 @@ function updateLens(s: BattleState, ctx: BattleCtx, m: LensMech, dt: number, who
     if (inside === has) continue;
     if (inside) u.buffs.push({ key: LENS_KEY, until: PERMANENT, modifiers: m.modifiers });
     else u.buffs = u.buffs.filter((b) => b.key !== LENS_KEY);
+    const def = unitById.get(u.defId);
+    if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+  }
+}
+
+/* ───────────── 산란 둥지 ───────────── */
+
+export const NEST_COLOR = '#b8e05a';
+const NEST_DARK = '#4a3a2a';
+const CREEP_KEY = 'creep';
+type NestMech = Extract<CommanderMechanic, { type: 'spawnNest' }>;
+
+/** who 의 살아 있는 둥지 uid (오래된 것부터). 죽은 둥지는 목록에서 뺀다 */
+export function liveNests(s: BattleState, who: MechanicOwner = 'player'): number[] {
+  const st = mstate(s, who);
+  const alive = (st.nests ?? []).filter((id) => s.units.some((u) => u.uid === id && u.hp > 0));
+  st.nests = alive;
+  return alive;
+}
+
+/** 새로 뽑은 생체 병력을 가장 새 둥지에서 태어나게 한다. 둥지가 없으면 false (기지에서 나온다) */
+function hatchAtNest(s: BattleState, unitId: Id, who: MechanicOwner): boolean {
+  const ids = liveNests(s, who);
+  const nest = ids.length ? s.units.find((u) => u.uid === ids[ids.length - 1]) : undefined;
+  if (!nest) return false;
+  const a = randRange(s, 0, Math.PI * 2);
+  const u = spawnUnit(s, unitId, 'player', who, { x: nest.pos.x + Math.cos(a) * (nest.radius + 16), y: nest.pos.y + Math.sin(a) * (nest.radius + 16) });
+  if (!u) return false;
+  emit(s, 'ring', u.pos, NEST_COLOR, { life: 0.45, size: u.radius * 3 });
+  emit(s, 'spark', u.pos, NEST_COLOR, { count: 5, speed: 60, life: 0.4, size: 2.5 });
+  if (who === 'player') sound(s, 'ready');
+  if (who === 'player' && s.rally) u.order = { type: 'attackMove', pos: { x: s.rally.x + randRange(s, -30, 30), y: s.rally.y + randRange(s, -30, 30) } };
+  return true;
+}
+
+function updateNests(s: BattleState, m: NestMech, who: MechanicOwner, dt: number): void {
+  const ids = liveNests(s, who);
+  const nests = ids.map((id) => s.units.find((u) => u.uid === id)!).filter(Boolean);
+  // 새끼 낳기
+  for (const n of nests) {
+    if (n.nextSpawnAt === undefined) n.nextSpawnAt = s.time + m.spawnEvery * 0.4;
+    if (s.time < n.nextSpawnAt) continue;
+    n.nextSpawnAt = s.time + m.spawnEvery;
+    const alive = s.units.filter((x) => x.hp > 0 && x.parentUid === n.uid).length;
+    if (alive >= m.broodPerNest) continue;
+    const a = randRange(s, 0, Math.PI * 2);
+    const c = spawnUnit(s, m.broodId, 'player', who, { x: n.pos.x + Math.cos(a) * (n.radius + 12), y: n.pos.y + Math.sin(a) * (n.radius + 12) });
+    if (c) { c.parentUid = n.uid; emit(s, 'spark', c.pos, NEST_COLOR, { count: 4, speed: 50, life: 0.35, size: 2 }); }
+  }
+  // 점막: 0.25초마다 안팎을 다시 본다 (들어가고 나갈 때만 스탯을 다시 계산)
+  if (Math.floor(s.time * 4) === Math.floor((s.time - dt) * 4)) return;
+  const r2 = m.creepRadius * m.creepRadius;
+  for (const u of s.units) {
+    if (u.controller !== who || u.hp <= 0) continue;
+    const inside = nests.some((n) => dist2(u.pos, n.pos) <= r2);
+    const has = u.buffs.some((b) => b.key === CREEP_KEY);
+    if (inside === has) continue;
+    if (inside) u.buffs.push({ key: CREEP_KEY, until: PERMANENT, modifiers: m.modifiers });
+    else u.buffs = u.buffs.filter((b) => b.key !== CREEP_KEY);
     const def = unitById.get(u.defId);
     if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
   }

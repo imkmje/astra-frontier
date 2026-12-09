@@ -115,6 +115,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '왕성한 흡수', describe: (n) => `변이에 필요한 생체량 -${pct(0.025 * n)}, 흡수 거리 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'biomass' ? { ...m, capacity: Math.round(m.capacity * (1 - 0.025 * n)), gainRadius: m.gainRadius * (1 + 0.03 * n) } : m) },
   },
+  arche: {
+    troops: { name: '점막 확산', describe: (n) => `점막 반경 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'spawnNest' ? { ...m, creepRadius: m.creepRadius * (1 + 0.03 * n) } : m) },
+    command: { name: '빠른 산란', describe: (n) => `둥지 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'spawnNest' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '진한 점막', describe: (n) => `점막 위 강화 효과 +${pct(0.05 * n)}`,
+      mechanic: (m, n) => (m.type === 'spawnNest' ? { ...m, modifiers: m.modifiers.map((x) => ({ ...x, value: x.value * (1 + 0.05 * n) })) } : m) },
+  },
   veil: {
     troops: { name: '접힌 걸음', describe: (n) => `내 병력 이동 속도 +${pct(0.012 * n)}`,
       modifiers: (n, mine) => [{ stat: 'moveSpeed', op: 'mul', value: 0.012 * n, filter: mine }] },

@@ -7,6 +7,7 @@
  * 2.5.0 에서 병종마다 고유 모델로 늘린다.
  */
 import * as THREE from 'three';
+import { COMMANDER_MODELS } from './commanderModels';
 import * as M from '../mockup/models';
 import * as F from './frontierModels';
 import { SIGNATURES, SOLDIER_SIGS } from './signatures';
@@ -33,6 +34,7 @@ export const LIVERIES: Record<string, Livery> = {
   morgan: { id: 'morgan', hull: 0xb39a45, dark: 0x3e3a30, accent: 0x7ee08a },         // 공병 황토
   seraph: { id: 'seraph', hull: 0xc9c2b0, dark: 0x6a5f4a, accent: 0xffd166 },         // 상아·금빛 공중 강습
   selin: { id: 'selin', hull: 0x4a3858, dark: 0x2e2438, accent: 0xc58cff },
+  arche: { id: 'arche', hull: 0x4a5426, dark: 0x2a3016, accent: 0xb8e05a },          // 군체 모체: 이끼빛 갑각, 연두 점액
   rien: { id: 'rien', hull: 0x55586a, dark: 0x2a2b36, accent: 0xb9a6ff },           // 잔향: 어스름 보라
   helia: { id: 'helia', hull: 0xcfc6ae, dark: 0x5e5340, accent: 0xffd75e },          // 항성: 밝은 상아, 금빛
   grit: { id: 'grit', hull: 0x6e5a44, dark: 0x3a2f26, accent: 0xffb347 },            // 고철: 녹슨 갈색, 주황 용접빛
@@ -118,10 +120,13 @@ function recolorFor(variant: Variant, lv: Livery): ((m: THREE.Material) => THREE
       if (glowing) { c.emissive.copy(ENEMY_GLOW); c.color.copy(ENEMY_GLOW); }
       else c.color.multiplyScalar(0.62).lerp(new THREE.Color(0x5a3a30), 0.25); // 적 기계: 어둡고 녹슨 빛
     } else {
-      if (glowing) { c.emissive.copy(BIO_GLOW); c.color.copy(BIO_GLOW); }
-      else c.color.lerp(new THREE.Color(0x4a3858), 0.55); // 길들인 생체: 보랏빛 갑각
+      // 길들인 생체: 사령관 도색(없으면 셀린의 보랏빛 갑각)
+      const own = lv !== DEFAULT_LIVERY;
+      const glow = own ? new THREE.Color(lv.accent) : BIO_GLOW;
+      if (glowing) { c.emissive.copy(glow); c.color.copy(glow); }
+      else c.color.lerp(new THREE.Color(own ? lv.hull : 0x4a3858), 0.55);
     }
-    if (!glowing) addRim(c, variant === 'enemy' ? new THREE.Color(unitLook.enemy) : BIO_GLOW, unitLook.rim * (variant === 'enemy' ? 1 : 0.8));
+    if (!glowing) addRim(c, variant === 'enemy' ? new THREE.Color(unitLook.enemy) : lv !== DEFAULT_LIVERY ? new THREE.Color(lv.accent) : BIO_GLOW, unitLook.rim * (variant === 'enemy' ? 1 : 0.8));
     return c;
   };
 }
@@ -162,6 +167,11 @@ function droneRoot(): THREE.Group {
 interface Template { model: BakedModel; base: number /* 바닥에서 띄우는 높이 */ }
 
 function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, sig = ''): Template {
+  // 3.32: 사령관 전용 병력 모델 (병종 id 로 고른다)
+  if (sig.startsWith('um:') && unitLook.frontier) {
+    const build = COMMANDER_MODELS[sig.slice(3)];
+    if (build) return { model: bake(build(ph), { recolor: recolorFor(variant, lv) }), base: 0 };
+  }
   // 3.26: 기원별 외형 (위상·항성·잔향·고철 사령관의 기계 병력)
   const kit = unitLook.frontier && (variant === 'ally' || variant === 'friend') ? kitFor(lv.id) : undefined;
   const baseRecolor = recolorFor(variant, lv);
@@ -379,7 +389,7 @@ export class UnitLayer {
     if (!k) {
       const c = classify(def);
       const own = this.owner(def.id);
-      k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY, sig: def.id in SIGNATURES ? def.id : c.kind === 'soldier' && own && own in SOLDIER_SIGS && c.variant !== 'enemy' ? `cmd:${own}` : '' };
+      k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY, sig: def.id in COMMANDER_MODELS ? `um:${def.id}` : def.id in SIGNATURES ? def.id : c.kind === 'soldier' && own && own in SOLDIER_SIGS && c.variant !== 'enemy' ? `cmd:${own}` : '' };
       this.kindCache.set(def.id, k);
     }
     return k;

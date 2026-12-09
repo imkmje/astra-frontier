@@ -11,7 +11,7 @@
  */
 import type { CSSProperties } from 'react';
 import { unitById } from '../data/registry';
-import { mechanicOf, siegeSummary } from '../engine/mechanics';
+import { liveNests, mechanicOf, siegeSummary } from '../engine/mechanics';
 import type { BattleState } from '../engine/types';
 
 interface Props {
@@ -99,6 +99,16 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
     sub = ready ? '옮길 수 있음' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
     onClick = () => {
       if (!ready) { onToast('렌즈 충전 중입니다. 막대가 다 차면 빛의 원을 옮길 수 있습니다'); return; }
+      onAim();
+    };
+  } else if (m.type === 'spawnNest') {
+    const n = liveNests(s).length;
+    title = '산란 둥지';
+    fill = s.mechanic.charge;
+    ready = s.mechanic.charge >= 1;
+    sub = ready ? `심을 수 있음 · 둥지 ${n}/${m.maxNests}` : `충전 ${Math.floor(s.mechanic.charge * 100)}% · 둥지 ${n}`;
+    onClick = () => {
+      if (!ready) { onToast('둥지 충전 중입니다. 막대가 다 차면 아군 곁에 둥지를 심을 수 있습니다'); return; }
       onAim();
     };
   } else if (m.type === 'reassemble') {

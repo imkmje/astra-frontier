@@ -352,6 +352,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : mech?.type === 'phaseGate' ? '관문은 아군 병력이나 아군 지점 근처의 빈 땅에만 세울 수 있습니다'
             : mech?.type === 'reassemble' ? '내 병력 잔해(주황 표시)가 있는 곳을 골라야 합니다'
             : mech?.type === 'solarLens' ? '렌즈는 아군 병력이나 아군 지점 근처에만 비출 수 있습니다'
+            : mech?.type === 'spawnNest' ? '둥지는 아군 병력이나 아군 지점 근처의 빈 땅에만 심을 수 있습니다'
             : mech?.type === 'echoClone' ? '분신을 낼 내 병력이 있는 곳을 골라야 합니다'
             : '거대 병기의 사거리 안을 골라야 합니다');
         }}
@@ -409,6 +410,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'phaseGate' ? '전선 관문을 세울 곳을 누르세요 (아군 근처만). 기지 앞 관문과 이어집니다'
                 : mech.type === 'reassemble' ? '다시 세울 잔해가 모인 곳을 누르세요 (주황 표시)'
                 : mech.type === 'solarLens' ? '빛을 비출 곳을 누르세요 (아군 근처만). 원 안의 내 병력이 강해집니다'
+                : mech.type === 'spawnNest' ? '둥지를 심을 곳을 누르세요 (아군 근처만). 점막 위의 내 병력이 빨라지고 회복합니다'
                 : mech.type === 'echoClone' ? '분신을 불러낼 내 병력이 모인 곳을 누르세요'
                 : '포탄을 떨어뜨릴 곳을 누르세요 (사거리 안만)'}
             </span>

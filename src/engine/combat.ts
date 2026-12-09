@@ -6,6 +6,7 @@ import { randRange } from './rng';
 import { deathFx, emit, explosionFx, hitFx, sound } from './fx';
 import type { BattleState, Id, MapPointDef, MissionDef, ProjectileDef, ProjectileState, Side, UnitState, Vec2 } from './types';
 import { inCocoon } from './types';
+import { spawnUnit } from './spawn';
 
 /** 시뮬레이션 실행 중 바뀌지 않는 참조 정보 */
 export interface BattleCtx {
@@ -76,6 +77,14 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
       emit(s, 'ring', u.pos, '#b9a6ff', { life: 0.5, size: 160 });
     }
     if (u.echo) return;
+    // 아르케 운반수 (3.32): 등에 업고 있던 새끼들이 쏟아진다
+    if (def.deathSpawn) {
+      for (let i = 0; i < def.deathSpawn.count; i++) {
+        const a = (i / def.deathSpawn.count) * Math.PI * 2;
+        const c = spawnUnit(s, def.deathSpawn.unitId, u.side, who, { x: u.pos.x + Math.cos(a) * (u.radius + 8), y: u.pos.y + Math.sin(a) * (u.radius + 8) });
+        if (c) c.parentUid = u.uid;
+      }
+    }
     // 고철 기원 (3.6): 자재 일부 환급(그 사령관 몫으로) + 재조립용 잔해
     if (u.stats.scrapRefund) {
       const back = Math.round((def.cost.alloy ?? 0) * u.stats.scrapRefund);

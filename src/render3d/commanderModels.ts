@@ -1,0 +1,130 @@
+/**
+ * 사령관 전용 병력 모델 (3.32~). 병종 id 마다 모양을 따로 짓는다.
+ * 앞이 +x, 위가 +y. 크기는 굽기(bake)에서 병종 크기에 맞춰 다시 맞추므로 비율만 중요하다.
+ * 빛나는 부분(glowMat)은 굽는 단계에서 사령관 강조색으로 바뀐다.
+ */
+import * as THREE from 'three';
+import { bumpy, chitin, gait, glowMat, limb, lit, mesh } from './frontierModels';
+
+type Build = (ph: number) => THREE.Group;
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const sphere = (sx: number, sy: number, sz: number, w = 14, h = 10) => new THREE.SphereGeometry(1, w, h).scale(sx, sy, sz);
+
+/** 다리 한 쌍씩 n 쌍: 엉덩이 x 위치들, 몸 높이, 다리 뻗는 폭 */
+function legs(g: THREE.Object3D, ph: number, xs: number[], hipY: number, hipZ: number, reach: number, kneeUp: number, r: number, mat: THREE.Material, stride = 0.2): void {
+  xs.forEach((hx, i) => {
+    for (const s of [-1, 1]) {
+      const [dx, up] = gait(ph, i, s, stride, stride * 0.8);
+      const hip = V(hx, hipY, s * hipZ), foot = V(hx * 1.3 + dx, up, s * reach);
+      const knee = hip.clone().lerp(foot, 0.45).add(V(0, kneeUp, 0));
+      limb(g, hip, knee, r, r * 0.85, mat, 5); limb(g, knee, foot, r * 0.85, r * 0.25, mat, 5);
+    }
+  });
+}
+
+/* ───────────── 아르케 (군체): 연두 점액빛, 알주머니 ───────────── */
+
+/** 산란충 떼: 납작하고 둥근 진드기. 다리가 많고 등에 빛 반점 */
+function arcSwarmling(ph: number): THREE.Group {
+  const shell = chitin(0x4a5226), belly = chitin(0x6b6a34), glow = glowMat(0xb8e05a, 2.4);
+  const g = new THREE.Group();
+  const bob = ph >= 0 ? Math.abs(Math.sin(ph * Math.PI * 4)) * 0.05 : 0;
+  g.add(mesh(bumpy(sphere(0.62, 0.3, 0.55), 0.12, 6, 3), shell, 0, 0.42 + bob, 0));
+  g.add(mesh(sphere(0.22, 0.18, 0.24), belly, 0.6, 0.4 + bob, 0));
+  for (const [x, z] of [[-0.2, 0.2], [0.05, -0.22], [-0.35, -0.1], [0.2, 0.12]]) g.add(lit(sphere(0.07, 0.05, 0.07, 8, 6), glow, x, 0.68 + bob, z));
+  for (const s of [-1, 1]) g.add(mesh(new THREE.ConeGeometry(0.035, 0.3, 4).rotateZ(-Math.PI / 2 - 0.2), belly, 0.82, 0.38 + bob, s * 0.08));
+  legs(g, ph, [0.3, 0.05, -0.2, -0.45], 0.4 + bob, 0.3, 0.8, 0.3, 0.035, shell, 0.16);
+  return g;
+}
+
+/** 산성 뿔벌레: 긴 몸통 + 앞으로 휘어 솟은 큰 뿔, 뿔 끝에 산 주머니 */
+function arcHornbug(ph: number): THREE.Group {
+  const shell = chitin(0x3e4a22), plate = chitin(0x5c6630), glow = glowMat(0xb8e05a, 2.6);
+  const g = new THREE.Group();
+  const y = 0.7 + (ph >= 0 ? Math.abs(Math.sin(ph * Math.PI * 2)) * 0.05 : 0);
+  g.add(mesh(bumpy(sphere(0.95, 0.42, 0.55), 0.06, 4, 5), shell, -0.45, y, 0));          // 배
+  g.add(mesh(sphere(0.55, 0.42, 0.5), plate, 0.45, y + 0.05, 0));                           // 가슴 방패
+  g.add(mesh(sphere(0.28, 0.24, 0.3), shell, 0.95, y - 0.05, 0));                           // 머리
+  // 뿔: 세 마디로 앞·위로 휜다
+  const pts = [V(1.05, y + 0.05, 0), V(1.4, y + 0.35, 0), V(1.6, y + 0.8, 0), V(1.55, y + 1.15, 0)];
+  for (let i = 0; i < 3; i++) limb(g, pts[i], pts[i + 1], 0.16 - i * 0.04, 0.12 - i * 0.04, plate, 6);
+  g.add(lit(sphere(0.13, 0.15, 0.13, 10, 8), glow, 1.55, y + 1.2, 0));                     // 산 주머니
+  g.add(lit(sphere(0.32, 0.12, 0.22, 10, 6), glow, -0.75, y + 0.3, 0));                    // 등 산샘
+  for (let i = 0; i < 4; i++) g.add(mesh(new THREE.ConeGeometry(0.06, 0.25, 4).rotateZ(0.4), plate, -1.1 + i * 0.3, y + 0.38, 0));
+  legs(g, ph, [0.55, 0.1, -0.4], y, 0.35, 1.0, 0.45, 0.05, shell, 0.2);
+  return g;
+}
+
+/** 운반수: 넓고 납작한 등 위에 알주머니(새끼)가 잔뜩 업혀 있다 */
+function arcCarrier(ph: number): THREE.Group {
+  const shell = chitin(0x46502a), hide = chitin(0x6e6c3a), glow = glowMat(0xb8e05a, 2.2);
+  const g = new THREE.Group();
+  const y = 1.0 + (ph >= 0 ? Math.abs(Math.sin(ph * Math.PI * 2)) * 0.06 : 0);
+  g.add(mesh(bumpy(sphere(1.6, 0.42, 1.15, 20, 12), 0.05, 3, 7), shell, 0, y, 0));         // 넓은 등판
+  g.add(mesh(sphere(0.4, 0.3, 0.45), hide, 1.55, y - 0.15, 0));                              // 낮은 머리
+  for (const s of [-1, 1]) g.add(mesh(new THREE.ConeGeometry(0.05, 0.45, 4).rotateZ(-Math.PI / 2 - 0.3), hide, 1.95, y - 0.25, s * 0.15));
+  // 등에 업힌 알주머니 무리
+  const eggs = [[-0.7, 0.3], [-0.3, -0.45], [0.1, 0.35], [0.45, -0.15], [-0.9, -0.35], [0.2, -0.6], [-0.2, 0.6], [0.7, 0.4]];
+  eggs.forEach(([x, z], i) => {
+    const r = 0.22 + (i % 3) * 0.04;
+    g.add(mesh(sphere(r * 1.15, r, r * 1.15, 10, 8), hide, x, y + 0.36 + r * 0.6, z));
+    g.add(lit(sphere(r * 0.6, r * 0.5, r * 0.6, 8, 6), glow, x, y + 0.42 + r * 1.1, z));
+  });
+  // 가장자리 갈비 띠
+  for (let i = 0; i < 6; i++) g.add(mesh(new THREE.TorusGeometry(1, 0.05, 4, 14, Math.PI).rotateY(Math.PI / 2).scale(0.12, 0.35, 1.1), hide, -1.1 + i * 0.42, y + 0.05, 0));
+  legs(g, ph, [1.0, 0.35, -0.3, -0.95], y - 0.1, 0.8, 1.9, 0.55, 0.075, shell, 0.24);
+  return g;
+}
+
+/** 거대 모체: 부풀어 오른 거대한 배(알집)에 빛나는 숨구멍, 작은 가슴과 머리, 꼬리 산란관 */
+function arcMother(ph: number): THREE.Group {
+  const shell = chitin(0x3a4420), sac = chitin(0x7a7444), glow = glowMat(0xb8e05a, 2.4);
+  const g = new THREE.Group();
+  const y = 1.6 + (ph >= 0 ? Math.abs(Math.sin(ph * Math.PI * 2)) * 0.08 : 0);
+  g.add(mesh(bumpy(sphere(2.4, 1.6, 1.9, 24, 16), 0.06, 2.5, 9), sac, -1.4, y + 0.5, 0));  // 알집
+  for (let i = 0; i < 5; i++) g.add(mesh(new THREE.TorusGeometry(1, 0.08, 5, 22).rotateY(Math.PI / 2).scale(1, 1.55 - Math.abs(i - 2) * 0.22, 1.85 - Math.abs(i - 2) * 0.25), shell, -2.6 + i * 0.6, y + 0.5, 0));
+  for (let i = 0; i < 10; i++) {
+    const a = i * 2.4, x = -2.6 + (i % 5) * 0.55, z = Math.cos(a) * 1.3, yy = y + 0.6 + Math.sin(a) * 0.9;
+    g.add(lit(sphere(0.13, 0.13, 0.13, 8, 6), glow, x, Math.max(y + 0.3, yy), z));
+  }
+  g.add(mesh(sphere(0.85, 0.7, 0.8), shell, 0.75, y, 0));                                   // 가슴
+  g.add(mesh(sphere(0.45, 0.4, 0.45), shell, 1.6, y - 0.1, 0));                             // 머리
+  for (const s of [-1, 1]) {
+    limb(g, V(1.85, y - 0.2, s * 0.2), V(2.3, y - 0.45, s * 0.35), 0.09, 0.03, sac, 5);      // 턱
+    g.add(lit(sphere(0.07, 0.07, 0.07, 6, 4), glow, 1.9, y + 0.05, s * 0.22));
+  }
+  limb(g, V(-3.6, y + 0.2, 0), V(-4.3, y - 0.6, 0), 0.25, 0.08, shell, 6);                  // 산란관
+  legs(g, ph, [1.1, 0.6, 0.05], y - 0.1, 0.6, 2.2, 0.9, 0.12, shell, 0.3);
+  return g;
+}
+
+/** 산란 둥지: 울퉁불퉁한 흙더미 + 꼭대기 숨구멍의 빛, 땅으로 뻗은 뿌리, 둘레의 알 무더기 */
+function arcNest(): THREE.Group {
+  const mound = chitin(0x4a4026), flesh = chitin(0x6a6a34), glow = glowMat(0xb8e05a, 2.6);
+  const g = new THREE.Group();
+  g.add(mesh(bumpy(new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.6, 1.3, 1.6), 0.1, 3, 11), mound, 0, 0, 0));
+  g.add(mesh(new THREE.TorusGeometry(0.42, 0.14, 8, 16).rotateX(Math.PI / 2), flesh, 0, 1.25, 0));
+  g.add(lit(sphere(0.34, 0.16, 0.34), glow, 0, 1.24, 0));
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2 + 0.3;
+    limb(g, V(Math.cos(a) * 1.3, 0.25, Math.sin(a) * 1.3), V(Math.cos(a + 0.2) * 2.4, 0.02, Math.sin(a + 0.2) * 2.4), 0.12, 0.03, flesh, 5);
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.8;
+    for (let k = 0; k < 3; k++) {
+      const x = Math.cos(a) * 1.7 + (k - 1) * 0.18, z = Math.sin(a) * 1.7 + ((k * 7) % 3 - 1) * 0.15;
+      g.add(mesh(sphere(0.17, 0.2, 0.17, 8, 6), flesh, x, 0.18, z));
+      g.add(lit(sphere(0.08, 0.1, 0.08, 6, 4), glow, x, 0.3, z));
+    }
+  }
+  return g;
+}
+
+export const COMMANDER_MODELS: Record<string, Build> = {
+  arc_swarmling: arcSwarmling,
+  arc_spawnling: arcSwarmling,
+  arc_hornbug: arcHornbug,
+  arc_carrier: arcCarrier,
+  arc_mother: arcMother,
+  arc_nest: () => arcNest(),
+};

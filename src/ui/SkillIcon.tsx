@@ -126,6 +126,27 @@ const ICONS: Record<string, ReactElement> = {
     <path d="M26 14l-6 11h6l-3 10 8-13h-6l3-8Z" {...SOLID} />
   </>),
 
+  /* ── 아르케 ── */
+  arc_acidRain: (<>
+    <path d="M9 22a8 8 0 0 1 8-10 10 10 0 0 1 18 2 6 6 0 0 1 3 11H11a5 5 0 0 1-2-3Z" {...F} />
+    <path d="M9 22a8 8 0 0 1 8-10 10 10 0 0 1 18 2 6 6 0 0 1 3 11H11a5 5 0 0 1-2-3Z" />
+    <path d="M14 31l-2 5M22 31l-2 6M30 31l-2 5M38 31l-2 4" />
+    <circle cx="11" cy="42" r="2" {...SOLID} /><circle cx="27" cy="42" r="2" {...SOLID} />
+  </>),
+  arc_broodBurst: (<>
+    <path d="M4 36h10l3-4 4 6 4-5 4 4 4-3h11" />
+    <ellipse cx="24" cy="22" rx="5" ry="7" {...F} />
+    <ellipse cx="24" cy="22" rx="5" ry="7" />
+    <path d="M19 18l-5-3M19 24l-6 1M29 18l5-3M29 24l6 1M22 15l-2-5M26 15l2-5" />
+    <circle cx="11" cy="12" r="2.4" {...F} /><circle cx="38" cy="10" r="2.4" {...F} />
+  </>),
+  arc_hiveMind: (<>
+    <circle cx="24" cy="24" r="6" {...F} />
+    <circle cx="24" cy="24" r="6" />
+    <circle cx="9" cy="12" r="3" /><circle cx="39" cy="12" r="3" /><circle cx="9" cy="36" r="3" /><circle cx="39" cy="36" r="3" />
+    <path d="M12 14l7 6M36 14l-7 6M12 34l7-6M36 34l-7-6M12 12h24M12 36h24" {...DASH} />
+  </>),
+
   /* ── 셀린 ── */
   sel_sporeCloud: (<>
     <path d="M10 30a7 7 0 0 1 2-13 9 9 0 0 1 17-3 8 8 0 0 1 10 8 6 6 0 0 1-1 12H12a5 5 0 0 1-2-4Z" {...F} />
@@ -278,7 +299,7 @@ const ICONS: Record<string, ReactElement> = {
 const ALIAS: Record<string, string> = {
   lgn_deputyGuardWall: 'lgn_guardWall', srp_deputyStrafe: 'srp_strafingRun', mrg_deputyTurret: 'mrg_dropTurrets',
   sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage',
-  hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst',
+  hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst',
 };
 const artOf = (id: string) => ICONS[id] ?? ICONS[ALIAS[id] ?? ''];
 

@@ -1135,6 +1135,46 @@ function drawOwnerMechanic(ctx: CanvasRenderingContext2D, s: BattleState, ms: Me
   drawGates(ctx, ms, t);
   drawWrecks(ctx, s, ms, t);
   drawLens(ctx, ms, cid, t, s.mastery?.[cid === s.loadout.mainCommanderId ? 'player' : 'allyAI']);
+  drawCreep(ctx, s, ms, cid, t);
+}
+
+/** 산란 둥지 점막 (3.32): 둥지 둘레의 울퉁불퉁한 연두색 막 + 안쪽으로 맥동하는 핏줄 */
+function drawCreep(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, cid: string, t: number): void {
+  if (!ms.nests?.length) return;
+  const c = commanderById.get(cid);
+  const m = c && masteredMechanic(c, s.mastery?.[cid === s.loadout.mainCommanderId ? 'player' : 'allyAI']);
+  const R = m?.type === 'spawnNest' ? m.creepRadius : 170;
+  for (const id of ms.nests) {
+    const n = s.units.find((u) => u.uid === id && u.hp > 0);
+    if (!n) continue;
+    const grow = Math.min(1, (s.time - n.spawnedAt) / 1.5);
+    const r = R * grow;
+    ctx.fillStyle = '#5e7a2a';
+    ctx.globalAlpha = 0.28;
+    ctx.beginPath();
+    for (let k = 0; k <= 24; k++) {
+      const a = (k / 24) * TAU;
+      const w = 1 + 0.07 * Math.sin(a * 5 + id) + 0.04 * Math.sin(a * 9 + t * 0.8);
+      const x = n.pos.x + Math.cos(a) * r * w, y = n.pos.y + Math.sin(a) * r * w;
+      if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.fill();
+    ctx.strokeStyle = '#b8e05a'; ctx.lineWidth = px(1.4);
+    ctx.globalAlpha = 0.45; ctx.stroke();
+    // 핏줄: 둥지에서 바깥으로 뻗는 선, 맥동이 바깥으로 흘러간다
+    ctx.globalAlpha = 0.35; ctx.lineWidth = px(1.1);
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * TAU + id * 0.7;
+      const ph = (t * 0.5 + k / 7) % 1;
+      ctx.beginPath();
+      ctx.moveTo(n.pos.x + Math.cos(a) * n.radius, n.pos.y + Math.sin(a) * n.radius);
+      ctx.quadraticCurveTo(n.pos.x + Math.cos(a + 0.3) * r * 0.5, n.pos.y + Math.sin(a + 0.3) * r * 0.5, n.pos.x + Math.cos(a) * r * 0.85, n.pos.y + Math.sin(a) * r * 0.85);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(n.pos.x + Math.cos(a) * r * 0.85 * ph, n.pos.y + Math.sin(a) * r * 0.85 * ph, 2.4, 0, TAU);
+      ctx.fillStyle = '#d8f29a'; ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
 }
 
 function drawBuildsAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, col: string): void {

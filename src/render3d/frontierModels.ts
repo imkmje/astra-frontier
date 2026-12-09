@@ -595,3 +595,6 @@ export function buildWraith(): THREE.Group {
   }
   return g;
 }
+
+/** 3.32: 사령관 전용 병력 모델(commanderModels.ts)이 같은 재료를 쓴다 */
+export { mesh, lit, limb, gait, chitin, bumpy, glowMat };

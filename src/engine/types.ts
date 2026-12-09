@@ -181,6 +181,8 @@ export interface UnitDef {
   lifetime?: number;
   /** (1.3) 보스: 주기적으로 곁에 유닛을 낳는다. 낳은 유닛은 어미와 같은 명령을 받는다 */
   spawner?: { unitId: Id; count: number; interval: number; maxAlive?: number };
+  /** (3.32) 쓰러지면 이 유닛을 count 마리 내놓는다 (아군 병력만) */
+  deathSpawn?: { unitId: Id; count: number };
   /** (1.3) 보스: 체력이 비율 아래로 떨어지면 영구 강화 + 무전 한 줄. 높은 비율부터 차례로 */
   phases?: Array<{ belowHp: number; modifiers: StatModifier[]; radio?: string; spawnerMul?: number }>;
 }
@@ -323,6 +325,9 @@ export type CommanderMechanic = { name: string; description: string } & (
   | { type: 'solarLens'; radius: number; recharge: number; maxDistance: number; modifiers: StatModifier[] }
   /** 재조립 (3.6): 쓰러진 내 병력이 잔해로 남고, 충전이 차면 구역 안 잔해를 다시 세운다 */
   | { type: 'reassemble'; radius: number; recharge: number; maxUnits: number; hpFraction: number; wreckLife: number }
+  /** 산란 둥지 (3.32): 아군 곁에 살아 있는 둥지를 심는다. 둥지는 새끼를 낳고, 둘레 점막 위의 내 병력은 빨라지고 회복한다 */
+  | { type: 'spawnNest'; nestId: Id; broodId: Id; recharge: number; maxNests: number; maxDistance: number;
+      creepRadius: number; spawnEvery: number; broodPerNest: number; modifiers: StatModifier[] }
 );
 
 /** 사령관 기원 (2.1.0). 출신 기술·생물 계통. 적지 않으면 '강철' */
@@ -583,6 +588,8 @@ export interface MechanicState {
   lens?: Vec2 | null;
   /** 재조립을 기다리는 병력 잔해 (3.6) */
   wrecks?: Array<{ defId: Id; pos: Vec2; at: number }>;
+  /** 산란 둥지 유닛 uid (3.32, 오래된 것부터) */
+  nests?: number[];
 }
 
 export interface AllyState {
