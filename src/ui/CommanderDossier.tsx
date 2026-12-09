@@ -5,6 +5,7 @@
  */
 import type { CommanderDef } from '../engine/types';
 import { PHOTO, Portrait } from './Portrait';
+import { ORIGINS, originOf } from '../data/origins';
 
 export function CommanderDossier({ c, level, doctrineId }: { c: CommanderDef; level: number; doctrineId?: string }) {
   const doctrine = c.doctrines?.find((d) => d.id === doctrineId && level >= d.unlockLevel);
@@ -27,6 +28,9 @@ export function CommanderDossier({ c, level, doctrineId }: { c: CommanderDef; le
 
         <h3>{doctrine ? '교리' : '고유 능력'}</h3>
         <div className="trait"><b>{ability.name}</b><span>{ability.description}</span></div>
+        {ORIGINS[originOf(c)] && (
+          <div className="trait"><b>기원 특성 · {ORIGINS[originOf(c)]!.trait.name}</b><span>{ORIGINS[originOf(c)]!.trait.description} ({originOf(c)} 기원 공통)</span></div>
+        )}
         {c.mechanic && (
           <div className="trait"><b>전용 장치 · {c.mechanic.name}</b><span>{c.mechanic.description}</span></div>
         )}

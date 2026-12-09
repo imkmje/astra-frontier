@@ -45,6 +45,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
         ? { key: 'titan-ready', now: true, title: '성채 주포 발사 준비 완료', text: '깜빡이는 [성채 주포]를 누른 뒤, 적이 가장 많이 뭉친 곳을 누르세요. 넓은 범위를 한 번에 쓸어 버립니다.' }
         : { key: 'titan-charge', now: false, title: '성채 주포 충전 중', text: `${name}이(가) 있는 동안 주포가 천천히 충전됩니다. 다 차면 다시 알려 드릴게요.` };
     }
+    case 'phaseGate':
+      return s.mechanic.charge >= 1
+        ? { key: 'gate-ready', now: true, title: '위상 관문을 세워 보세요', text: '깜빡이는 [위상 관문]을 누른 뒤 싸우는 곳 가까이를 누르세요. 기지 앞 관문과 이어져, 새로 뽑은 병력이 걸어가지 않고 그 관문으로 곧장 건너옵니다.' }
+        : { key: 'gate-charge', now: false, title: '베일의 고유 장치: 위상 관문', text: '기지 앞에 관문이 하나 서 있습니다. [위상 관문] 아래 막대가 다 차면 전선에 짝 관문을 세울 수 있어요. 다 차면 다시 알려 드릴게요.' };
     case 'dropBeacon':
       return { key: 'beacon', now: true, title: '발키리의 고유 장치: 강하 지점', text: '깜빡이는 [강하 지점]을 누른 뒤 싸우는 곳 가까이를 누르세요. 거기 신호기가 서고, 새로 뽑은 병력이 기지 대신 그곳으로 곧장 떨어집니다.' };
     case 'siegeMode': {

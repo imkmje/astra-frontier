@@ -23,6 +23,8 @@ import { updateBonus } from './objectives';
 import { updateFormation } from './auras';
 import { deferIfSieged, tryDropProduced, updateMechanics } from './mechanics';
 import { inCocoon } from './types';
+import { originModifiers } from '../data/origins';
+import { gateDetour } from './mechanics';
 import { clearLine, findPath, navOf } from './nav';
 import { nodeEtherPerSecond, updateCapture, updateObjectives, updateUpgrades } from './objectives';
 import { refreshUnitStats, resolveForUnit, resolveGlobal } from './stats';
@@ -69,10 +71,11 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
   const playerMods: StatModifier[] = [
     ...passive.modifiers, ...(deputy?.passive.modifiers ?? []),
     ...perkModifiers(main, level), ...research, ...(setup.extraModifiers?.player ?? []),
+    ...originModifiers(main), // 3.5.0 기원 특성
   ];
   const ally = !loadout.allyId || loadout.allyId === main.id ? null : commanderById.get(loadout.allyId) ?? null;
   const allyLevel = setup.unlockAll ? 99 : setup.allyLevel ?? 1;
-  const allyMods: StatModifier[] = ally ? [...ally.passive.modifiers, ...perkModifiers(ally, allyLevel), ...research] : [];
+  const allyMods: StatModifier[] = ally ? [...ally.passive.modifiers, ...perkModifiers(ally, allyLevel), ...research, ...originModifiers(ally)] : [];
   const points: Record<Id, PointState> = {};
   for (const p of mission.map.points) {
     points[p.id] = {
@@ -623,6 +626,9 @@ function moveToward(u: UnitState, goal: Vec2, speed: number, dt: number): boolea
 
 /** 길찾기를 거쳐 목표로 간다 (3.3.0): 목표가 바위에 가려 있으면 돌아가는 길의 다음 꺾이는 점으로 */
 function travel(s: BattleState, ctx: BattleCtx, u: UnitState, goal: Vec2, speed: number, dt: number): boolean {
+  // 위상 관문 (3.5): 관문을 거치는 편이 훨씬 가까우면 먼저 들어갈 관문으로 간다 (들어가면 updateGates 가 건네준다)
+  const via = gateDetour(s, u, goal);
+  if (via) { goal = via; }
   const w = waypoint(s, ctx, u, goal);
   if (w === goal) return moveToward(u, goal, speed, dt);
   moveToward(u, w, speed, dt);

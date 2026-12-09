@@ -468,9 +468,10 @@ describe('2.2: 공생 기원 셀린', () => {
     return { ...r, at };
   };
 
-  it('셀린의 기원은 공생, 나머지는 기원을 적지 않아 강철로 본다', () => {
+  it('셀린의 기원은 공생, 베일은 위상, 나머지는 기원을 적지 않아 강철로 본다', () => {
     expect(commanders.find((c) => c.id === 'selin')?.origin).toBe('공생');
-    expect(commanders.filter((c) => c.id !== 'selin').every((c) => (c.origin ?? '강철') === '강철')).toBe(true);
+    expect(commanders.find((c) => c.id === 'veil')?.origin).toBe('위상');
+    expect(commanders.filter((c) => c.id !== 'selin' && c.id !== 'veil').every((c) => (c.origin ?? '강철') === '강철')).toBe(true);
   });
 
   it('재생 조직: 다친 생체 병력이 스스로 회복하고, 생체가 아닌 병력은 회복하지 않는다', () => {

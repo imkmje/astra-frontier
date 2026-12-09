@@ -42,6 +42,13 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.hp <= 0 || raw <= 0) return;
   // 받는 피해 배율 (로건 진형·엄폐 기갑병 오라 등). 방어막·장갑보다 먼저 적용
   let dmg = raw * (u.stats.damageTaken ?? 1);
+  // 위상 회피 (3.5 위상 기원): 일정 간격마다 큰 공격 한 번을 몸을 비켜 흘린다. 장판처럼 잔피해(5 미만)에는 쓰지 않는다
+  const ev = u.stats.phaseEvade ?? 0;
+  if (ev > 0 && dmg >= 5 && s.time >= (u.phaseReadyAt ?? 0)) {
+    u.phaseReadyAt = s.time + ev;
+    emit(s, 'spark', u.pos, '#7ff0ff', { count: 6, speed: 50, life: 0.35, size: 2.5 });
+    return;
+  }
   if (u.shield > 0) {
     const absorbed = Math.min(u.shield, dmg);
     u.shield -= absorbed;

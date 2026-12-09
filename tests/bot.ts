@@ -89,6 +89,11 @@ function useMechanic(s: BattleState, ctx: BattleCtx): void {
     if (Math.round(s.time) % 5 !== 0 || !mine.length) return;
     const c = { x: mine.reduce((a, u) => a + u.pos.x, 0) / mine.length, y: mine.reduce((a, u) => a + u.pos.y, 0) / mine.length };
     if (mechanicTargetValid(s, ctx, c)) useMechanicAt(s, ctx, c);
+  } else if (m.type === 'phaseGate') {
+    // 충전되면 병력 무리 가운데로 전선 관문을 옮긴다 (기지 쪽 지원군이 곧장 건너온다)
+    if (s.mechanic.charge < 1 || !mine.length) return;
+    const c = { x: mine.reduce((a, u) => a + u.pos.x, 0) / mine.length, y: mine.reduce((a, u) => a + u.pos.y, 0) / mine.length };
+    if (mechanicTargetValid(s, ctx, c)) useMechanicAt(s, ctx, c);
   } else if (m.type === 'siegeMode') {
     // 적이 사거리 근처에 오면 전개
     const ready = mine.filter((u) => u.siegeState === 'mobile' && unitById.get(u.defId)?.siege && enemyNear(s, u, u.stats.attackRange + 60));

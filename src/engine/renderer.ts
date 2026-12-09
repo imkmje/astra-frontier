@@ -1033,6 +1033,38 @@ function drawAirEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): voi
 /* ───────────── 사령관 고유 장치 표시 ───────────── */
 
 /** 발키리 강하 신호기 + 떨어지는 포드 */
+/** 위상 관문 (3.5): 땅의 소용돌이 고리 둘 + 둘을 잇는 점선. 3D 에서는 이 바닥 무늬 위에 서 있는 고리를 따로 세운다 */
+function drawGates(ctx: CanvasRenderingContext2D, s: BattleState, t: number): void {
+  const g = s.mechanic.gates;
+  if (!g?.length) return;
+  const col = '#7ff0ff', R = 70;
+  if (g.length === 2) {
+    ctx.strokeStyle = col; ctx.lineWidth = px(1.4); ctx.globalAlpha = 0.28;
+    ctx.setLineDash([px(6), px(10)]); ctx.lineDashOffset = -t * 40;
+    ctx.beginPath(); ctx.moveTo(g[0].x, g[0].y); ctx.lineTo(g[1].x, g[1].y); ctx.stroke();
+    ctx.setLineDash([]); ctx.lineDashOffset = 0;
+  }
+  g.forEach((p, i) => {
+    const live = g.length === 2;
+    ctx.globalAlpha = live ? 0.85 : 0.4; ctx.strokeStyle = col; ctx.lineWidth = px(2.2);
+    ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.62, 0, TAU); ctx.stroke();
+    // 도는 날개 네 개 = 소용돌이
+    ctx.lineWidth = px(1.6); ctx.globalAlpha = live ? 0.7 : 0.3;
+    const spin = t * (i ? -1.6 : 1.6);
+    for (let k = 0; k < 4; k++) {
+      const a = spin + (k * TAU) / 4;
+      ctx.beginPath(); ctx.arc(p.x, p.y, R * 0.42, a, a + 0.9); ctx.stroke();
+    }
+    ctx.globalAlpha = live ? 0.35 : 0.15; dashedCircle(ctx, p.x, p.y, R, 10, t * 15);
+    if (live) {
+      ctx.globalCompositeOperation = 'lighter';
+      drawGlow(ctx, p.x, p.y, R * 0.6, col, 0.28 + 0.12 * Math.sin(t * 3 + i));
+      ctx.globalCompositeOperation = 'source-over';
+    }
+  });
+  ctx.globalAlpha = 1;
+}
+
 function drawBeaconAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, t: number): void {
   const b = s.mechanic.beacon;
   const col = F.player;
@@ -1050,6 +1082,7 @@ function drawBeaconAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, t: nu
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
   }
+  drawGates(ctx, s, t);
   // 짓는 중인 방어 시설: 바닥 표시 + 진행 고리
   for (const bd of s.builds) {
     const p = Math.max(0, Math.min(1, 1 - (bd.at - s.time) / bd.total));

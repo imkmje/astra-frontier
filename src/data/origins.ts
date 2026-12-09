@@ -1,0 +1,37 @@
+/**
+ * 기원 특성 (3.5.0): 같은 기원 병력은 같은 규칙 하나를 따른다. 사령관 개인 능력(패시브)과 따로 더해진다.
+ * 사령관이 직접 거느리는 병종(그 사령관의 units)에만 붙는다. 공생은 생체 태그로 정해 소환된 새끼까지 포함.
+ */
+import type { CommanderDef, Origin, StatModifier } from '../engine/types';
+
+export interface OriginDef {
+  id: Origin;
+  /** 기원 설명 (한 줄) */
+  blurb: string;
+  trait: { name: string; description: string };
+  /** 그 사령관 병력에 붙일 수치 (unitIds 는 적용할 때 채운다) */
+  modifiers: (unitIds: string[]) => StatModifier[];
+}
+
+export const ORIGINS: Partial<Record<Origin, OriginDef>> = {
+  강철: {
+    id: '강철', blurb: '개척 연합의 표준 기계화 부대. 장갑과 화력으로 밀어붙인다.',
+    trait: { name: '단단한 차체', description: '병력의 장갑이 1 늘어난다.' },
+    modifiers: (unitIds) => [{ stat: 'armor', op: 'add', value: 1, filter: { unitIds } }],
+  },
+  공생: {
+    id: '공생', blurb: '길들인 군체 생물과 함께 싸운다. 상처를 스스로 메운다.',
+    trait: { name: '생체 재생', description: '생체 병력이 초당 최대 체력의 0.3%씩 스스로 회복한다.' },
+    modifiers: () => [{ stat: 'regen', op: 'add', value: 0.003, filter: { tagsAny: ['bio'] } }],
+  },
+  위상: {
+    id: '위상', blurb: '공간을 접는 위상 기술. 맞기 직전 몸을 비켜 흘리고, 관문으로 전장을 건너뛴다.',
+    trait: { name: '위상 회피', description: '병력이 8초마다 한 번, 받는 공격 하나를 몸을 비켜 흘려 보낸다(피해 없음).' },
+    modifiers: (unitIds) => [{ stat: 'phaseEvade', op: 'add', value: 8, filter: { unitIds } }],
+  },
+};
+
+export const originOf = (c: CommanderDef): Origin => c.origin ?? '강철';
+export function originModifiers(c: CommanderDef): StatModifier[] {
+  return ORIGINS[originOf(c)]?.modifiers(c.units.map((u) => u.id)) ?? [];
+}

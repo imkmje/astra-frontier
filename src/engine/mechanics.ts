@@ -12,6 +12,11 @@
  * 로건 · 성채 주포 (titanCannon)
  *   거대 병기가 살아 있는 동안 주포가 충전된다. 다 차면 그 병기 사거리 안 어디든 초대형 포탄을 날린다.
  *
+ * 베일 · 위상 관문 (phaseGate)
+ *   기지 앞에 고정 관문 하나, 전선에 내가 세우는 관문 하나. 내 지상 병력이 한쪽 관문에 들어서면 반대쪽으로 건너간다.
+ *   이동 목표가 관문을 거치는 편이 훨씬 가까우면 병력이 스스로 관문으로 돌아간다(gateDetour).
+ *   전선 관문은 충전이 다 차야 옮길 수 있고, 아군 곁(maxDistance)에만 세울 수 있다.
+ *
  * 셀린 · 생체량 변이 (biomass)
  *   아군 생체 유닛 곁에서 적이 죽으면 생체량이 쌓인다(combat.gainBiomass). 가득 차면 지정 구역의
  *   생체 유닛이 변이한다: 체력을 모두 채우고, 이 전투가 끝날 때까지 강해진다. 한 유닛은 한 번만 변이한다.
@@ -22,6 +27,7 @@ import { emit, explosionFx, sound } from './fx';
 import { randRange } from './rng';
 import { spawnUnit } from './spawn';
 import { refreshUnitStats } from './stats';
+import { blockedAt, navOf } from './nav';
 
 /** 끝나지 않는 버프의 만료 시각. Infinity 는 저장(JSON)하면 null 이 되어 이어 하기에서 버프가 풀려 버리므로 큰 유한수를 쓴다 */
 export const PERMANENT = 1e9;
@@ -45,6 +51,7 @@ export function mechanicAimRadius(s: BattleState): number | null {
   if (m?.type === 'dropBeacon') return m.impactRadius;
   if (m?.type === 'titanCannon') return m.radius;
   if (m?.type === 'biomass') return m.radius;
+  if (m?.type === 'phaseGate') return m.radius;
   return null;
 }
 
@@ -56,6 +63,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2): 
   if (m?.type === 'dropBeacon') return nearFriendly(s, ctx, pos, m.maxDistance);
   if (m?.type === 'titanCannon') return s.mechanic.charge >= 1 && titanInRange(s, m.unitId, m.range, pos) !== null;
   if (m?.type === 'biomass') return s.mechanic.charge >= 1 && mutableIn(s, pos, m.radius).length > 0;
+  if (m?.type === 'phaseGate') return s.mechanic.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance) && !blockedAtPos(ctx, pos);
   return false;
 }
 
@@ -108,6 +116,20 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2): Mechan
     s.mechanic.charge = 0;
     emit(s, 'ring', pos, '#c58cff', { life: 0.9, size: m.radius * 2 });
     emit(s, 'smoke', pos, '#6b4a7a', { count: 10, speed: 60, life: 1.4, size: 18, drag: 1 });
+    sound(s, 'ready');
+    s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
+    return { ok: true };
+  }
+  if (m.type === 'phaseGate') {
+    if (s.mechanic.charge < 1) return { ok: false, reason: 'charge' };
+    if (!mechanicTargetValid(s, ctx, pos)) return { ok: false, reason: 'range' };
+    const gates = s.mechanic.gates ?? [];
+    const old = gates[1];
+    if (old) emit(s, 'ring', old, GATE_COLOR, { life: 0.5, size: m.radius * 2 });
+    s.mechanic.gates = [gates[0] ?? baseGate(ctx), { x: pos.x, y: pos.y }];
+    s.mechanic.charge = 0;
+    emit(s, 'ring', pos, GATE_COLOR, { life: 0.9, size: m.radius * 2.6 });
+    emit(s, 'spark', pos, GATE_COLOR, { count: 14, speed: 120, life: 0.6, size: 3, drag: 2 });
     sound(s, 'ready');
     s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
     return { ok: true };
@@ -231,6 +253,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
   updateSiege(s, ctx, dt); // 공성 상태는 장치가 없어도(부관 등) 안전하게 진행
   if (!m) return;
   if (m.type === 'biomass') crackCocoons(s, dt);
+  if (m.type === 'phaseGate') updateGates(s, ctx, m, dt);
   if (m.type === 'dropBeacon') landDrops(s, ctx);
   if (m.type === 'titanCannon' && livingTitans(s, m.unitId).length) {
     s.mechanic.charge = Math.min(1, s.mechanic.charge + dt / m.chargeTime);
@@ -252,7 +275,89 @@ function crackCocoons(s: BattleState, dt: number): void {
   }
 }
 
+/* ───────────── 위상 관문 ───────────── */
+
+export const GATE_COLOR = '#7ff0ff';
+const GATE_BUFF = 'gateRush';
+type GateMech = Extract<CommanderMechanic, { type: 'phaseGate' }>;
+
+/** 기지 관문 자리: 기지 바로 앞(적 쪽으로 조금) */
+export function baseGate(ctx: BattleCtx): Vec2 {
+  const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
+  if (!base) return { x: 120, y: ctx.mission.map.height / 2 };
+  const toward = ctx.mission.map.width / 2 > base.pos.x ? 1 : -1;
+  return { x: base.pos.x + toward * (base.radius + 70), y: base.pos.y };
+}
+
+/** 관문이 두 개 다 서 있으면 [들어갈 곳, 나올 곳] 쌍 목록 */
+function gatePair(s: BattleState): [Vec2, Vec2] | null {
+  const g = s.mechanic.gates;
+  return g && g.length === 2 ? [g[0], g[1]] : null;
+}
+
+const gateUser = (u: UnitState) => u.controller === 'player' && u.hp > 0 && !isAirUnit(u);
+const isAirUnit = (u: UnitState) => unitById.get(u.defId)?.tags.includes('air') ?? false;
+
+/** 이 목표로 가는 데 관문이 훨씬 빠르면 들어갈 관문 자리 (아니면 null) */
+export function gateDetour(s: BattleState, u: UnitState, goal: Vec2): Vec2 | null {
+  const pair = gatePair(s);
+  if (!pair || !gateUser(u) || s.time < (u.gateAt ?? -99) + GATE_REUSE) return null;
+  const direct = Math.sqrt(dist2(u.pos, goal));
+  if (direct < 400) return null;
+  for (const [a, b] of [pair, [pair[1], pair[0]] as [Vec2, Vec2]]) {
+    const via = Math.sqrt(dist2(u.pos, a)) + Math.sqrt(dist2(b, goal));
+    if (via + 250 < direct) return a;
+  }
+  return null;
+}
+
+/** 관문을 다시 탈 수 있을 때까지 (초) — 건너자마자 되돌아가는 왕복을 막는다 */
+const GATE_REUSE = 4;
+
+function updateGates(s: BattleState, ctx: BattleCtx, m: GateMech, dt: number): void {
+  if (!s.mechanic.gates?.length) s.mechanic.gates = [baseGate(ctx)];
+  if (s.mechanic.charge < 1) s.mechanic.charge = Math.min(1, s.mechanic.charge + dt / m.recharge);
+  const pair = gatePair(s);
+  if (!pair) return;
+  const r2 = m.radius * m.radius;
+  for (const u of s.units) {
+    if (!gateUser(u) || s.time < (u.gateAt ?? -99) + Math.max(GATE_REUSE, m.cooldown)) continue;
+    const goal = orderGoal(s, u);
+    if (!goal) continue;
+    for (const [a, b] of [pair, [pair[1], pair[0]] as [Vec2, Vec2]]) {
+      if (dist2(u.pos, a) > r2) continue;
+      // 반대편으로 나가는 편이 목표에 더 가까울 때만 건넌다 (그냥 지나가는 병력은 그대로)
+      if (Math.sqrt(dist2(b, goal)) + 200 >= Math.sqrt(dist2(u.pos, goal))) continue;
+      emit(s, 'ring', u.pos, GATE_COLOR, { life: 0.35, size: u.radius * 2.4 });
+      const ang = (u.uid * 2.399) % (Math.PI * 2);
+      u.pos = { x: b.x + Math.cos(ang) * m.radius * 0.6, y: b.y + Math.sin(ang) * m.radius * 0.6 };
+      u.path = undefined; u.gateAt = s.time;
+      if (m.exitBuff) {
+        u.buffs = u.buffs.filter((b) => b.key !== GATE_BUFF);
+        u.buffs.push({ key: GATE_BUFF, until: s.time + m.exitBuff.duration, modifiers: m.exitBuff.modifiers });
+        const def = unitById.get(u.defId);
+        if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+      }
+      emit(s, 'spark', u.pos, GATE_COLOR, { count: 6, speed: 80, life: 0.4, size: 2.5 });
+      break;
+    }
+  }
+}
+
+/** 유닛이 지금 가려는 곳 (움직일 명령이 없으면 null) */
+function orderGoal(s: BattleState, u: UnitState): Vec2 | null {
+  const o = u.order;
+  if (o.type === 'move' || o.type === 'attackMove') return o.pos;
+  if (o.type === 'attack') return s.units.find((t) => t.uid === o.targetUid)?.pos ?? null;
+  return null;
+}
+
 /* ───────────── 도우미 ───────────── */
+
+function blockedAtPos(ctx: BattleCtx, pos: Vec2): boolean {
+  const n = navOf(ctx.mission);
+  return !!n && blockedAt(n, pos);
+}
 
 function nearFriendly(s: BattleState, ctx: BattleCtx, pos: Vec2, maxDist: number): boolean {
   const r2 = maxDist * maxDist;

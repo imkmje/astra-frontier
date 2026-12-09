@@ -41,6 +41,7 @@ export type StatKey =
   | 'damageTaken'          // 받는 피해 배율 (mul -0.15 = 받는 피해 15% 감소). 최소 0.25배
   | 'healPerSecond'
   | 'regen'                // 스스로 회복: 초당 최대 체력의 비율 (0.01 = 초당 1%)
+  | 'phaseEvade'           // 위상 회피 (3.5): 이 초마다 한 번, 받는 공격 하나를 흘려 보낸다 (0 = 없음)
   | 'buildTime' | 'unitCost'
   | 'skillCooldown' | 'skillEtherCost'
   | 'alloyIncome' | 'etherIncome'
@@ -134,6 +135,8 @@ export interface UnitStats {
   healPerSecond?: number; // 수리 드론 등
   /** 스스로 회복 (초당 최대 체력의 비율). 공생 기원 */
   regen?: number;
+  /** 위상 회피 간격(초). 위상 기원 */
+  phaseEvade?: number;
   healRange?: number;
   sightRange?: number;
   /** 받는 피해 배율. 데이터에 적지 않는다: 'damageTaken' 수정자로만 바뀐다 (기본 1) */
@@ -305,6 +308,9 @@ export type CommanderMechanic = { name: string; description: string } & (
   | { type: 'siegeMode' }
   | { type: 'titanCannon'; unitId: Id; chargeTime: number; range: number; damage: number; radius: number; flightTime: number }
   | { type: 'biomass'; gainRadius: number; capacity: number; radius: number; modifiers: StatModifier[] }
+  /** 위상 관문 (3.5): 관문 두 개를 세우면 내 지상 병력이 그 사이를 순식간에 오간다 */
+  | { type: 'phaseGate'; radius: number; recharge: number; maxDistance: number; cooldown: number;
+      /** 건너온 병력에 잠깐 붙는 버프 */ exitBuff?: { duration: number; modifiers: StatModifier[] } }
 );
 
 /** 사령관 기원 (2.1.0). 출신 기술·생물 계통. 적지 않으면 '강철' */
@@ -686,6 +692,10 @@ export interface UnitState {
   path?: { gx: number; gy: number; pts: Vec2[] };
   /** (3.3) 길을 못 찾았을 때 다시 찾아볼 시각 */
   pathRetryAt?: number;
+  /** (3.5) 위상 회피를 다시 쓸 수 있는 시각 */
+  phaseReadyAt?: number;
+  /** (3.5) 마지막으로 위상 관문을 지난 시각 */
+  gateAt?: number;
   /** (1.3) 다음 졸개 낳는 시각 */
   nextSpawnAt?: number;
   /** (1.3) 낳아 준 유닛 */
@@ -809,7 +819,7 @@ export interface BattleState {
   floatTexts: Array<{ pos: Vec2; text: string; age: number; big: boolean }>;
   /** 고유 조작 장치 상태: 강하 신호기 위치 / 주포 충전량(0~1) */
   /** uses: 고유 장치를 쓴 횟수 (3.4, 처음 써 보기 안내용) */
-  mechanic: { beacon: Vec2 | null; charge: number; uses?: number };
+  mechanic: { beacon: Vec2 | null; charge: number; uses?: number; /** 위상 관문 자리 (최대 2개, 오래된 것부터 바뀜) */ gates?: Vec2[] };
   /** 낙하 중인 강하 포드 */
   drops: Array<{ unitId: Id; pos: Vec2; at: number; total: number }>;
   /** 자동 생산·자동 스킬 (autoplay.ts). 목록이 비어 있으면 꺼진 것 */

@@ -333,6 +333,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : !wasMechanic ? '그 지점에는 사용할 수 없습니다'
             : mech?.type === 'dropBeacon' ? '신호기는 아군 병력이나 아군 지점 근처에만 놓을 수 있습니다'
             : mech?.type === 'biomass' ? '아직 변이하지 않은 생체 병력이 있는 곳을 골라야 합니다'
+            : mech?.type === 'phaseGate' ? '관문은 아군 병력이나 아군 지점 근처의 빈 땅에만 세울 수 있습니다'
             : '거대 병기의 사거리 안을 골라야 합니다');
         }}
         onSelectionChange={rerender}
@@ -386,6 +387,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>
               {mech.type === 'dropBeacon' ? '강하 부대가 떨어질 곳을 누르세요 (아군 근처만)'
                 : mech.type === 'biomass' ? '변이시킬 생체 병력이 모인 곳을 누르세요'
+                : mech.type === 'phaseGate' ? '전선 관문을 세울 곳을 누르세요 (아군 근처만). 기지 앞 관문과 이어집니다'
                 : '포탄을 떨어뜨릴 곳을 누르세요 (사거리 안만)'}
             </span>
           </span>

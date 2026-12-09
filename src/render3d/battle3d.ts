@@ -159,6 +159,8 @@ export class Battle3D {
   private podsNow = new Set<object>();
   // 방벽 스킬: 반투명 반구
   private domes: THREE.Mesh[] = [];
+  /** 위상 관문 (3.5): 서 있는 고리 + 안쪽 물빛 막 */
+  private gates: Array<{ g: THREE.Group; ring: THREE.Mesh; film: THREE.Mesh }> = [];
   // 묵직한 폭발: 땅에 퍼지는 충격파 고리, 잔해에 남는 불길
   private waves: Array<{ m: THREE.Mesh; t: number; dur: number; r: number }> = [];
   private wrecks: Array<{ p: THREE.Vector3; left: number; k: number }> = [];
@@ -232,6 +234,16 @@ export class Battle3D {
     this.pods = new THREE.InstancedMesh(podGeo, new THREE.MeshStandardMaterial({ color: 0xd8d6d0, roughness: 0.4, metalness: 0.6 }), 48);
     this.pods.castShadow = true; this.pods.frustumCulled = false; this.pods.count = 0; this.scene.add(this.pods);
 
+    const ringGeo = new THREE.TorusGeometry(1, 0.09, 10, 40);
+    const filmGeo = new THREE.CircleGeometry(0.93, 40);
+    for (let i = 0; i < 2; i++) {
+      const g = new THREE.Group();
+      const ring = new THREE.Mesh(ringGeo, new THREE.MeshStandardMaterial({ color: 0x2c4a55, emissive: 0x7ff0ff, emissiveIntensity: 1.4, roughness: 0.3, metalness: 0.7 }));
+      const film = new THREE.Mesh(filmGeo, new THREE.MeshBasicMaterial({ color: 0x7ff0ff, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+      ring.castShadow = true; film.renderOrder = 5;
+      g.add(ring, film); g.visible = false; this.scene.add(g);
+      this.gates.push({ g, ring, film });
+    }
     const domeGeo = new THREE.SphereGeometry(1, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2);
     for (let i = 0; i < 6; i++) {
       const m = new THREE.Mesh(domeGeo, new THREE.MeshPhysicalMaterial({ color: 0x7fe8ff, emissive: 0x2a8cb0, emissiveIntensity: 0.6, roughness: 0.1, transmission: 0, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }));
@@ -638,6 +650,24 @@ export class Battle3D {
     return this.project(u.pos.x, u.pos.y, this.topOf(u) * 0.5) ?? { x: -9999, y: -9999 };
   }
 
+  private updateGates(state: BattleState, t: number): void {
+    const gs = state.mechanic.gates ?? [];
+    const live = gs.length === 2;
+    this.gates.forEach((o, i) => {
+      const p = gs[i];
+      o.g.visible = !!p;
+      if (!p) return;
+      const X = p.x * S, Z = p.y * S, R = 70 * S * 0.62;
+      o.g.position.set(X, this.hf.at(X, Z) + R * 1.05, Z);
+      o.g.scale.setScalar(R);
+      // 카메라 쪽을 바라보게 (수평으로만 돈다)
+      o.g.rotation.y = Math.atan2(this.camera.position.x - X, this.camera.position.z - Z);
+      o.ring.rotation.z = t * (i ? -0.8 : 0.8);
+      (o.film.material as THREE.MeshBasicMaterial).opacity = live ? 0.22 + 0.1 * Math.sin(t * 3 + i * 2) : 0.06;
+      (o.ring.material as THREE.MeshStandardMaterial).emissiveIntensity = live ? 1.4 : 0.4;
+    });
+  }
+
   /* ───────────── 그리기 ───────────── */
 
   render(state: BattleState, cam: Camera, vp: Viewport, overlay: RenderOverlay, theme: RenderTheme, realTime: number, top: CanvasRenderingContext2D | null): void {
@@ -671,6 +701,7 @@ export class Battle3D {
       d.visible = true;
     }
     for (let i = nd; i < this.domes.length; i++) this.domes[i].visible = false;
+    this.updateGates(state, realTime);
     for (const l of this.hiveLights) l.intensity = 200 + Math.sin(realTime * 2.2) * 40;
     this.updateHeavy(dt);
     this.fx.update(dt);
