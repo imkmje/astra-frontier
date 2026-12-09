@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.15.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '대표 기체 부품 키우기 · 사령관별 보병 장비',
+    changes: [
+      { category: '변경', text: '새 사령관 대표 기체 8종의 전용 부품을 더 크고 밝게 바꿨습니다(위상 고리·반사 원반·조율 첨탑·크레인 팔 등).' },
+      { category: '수정', text: '부품을 단 기체가 오히려 작게 보이던 문제를 고쳤습니다. 이제 몸집은 원래 모델 기준으로 맞춥니다.' },
+      { category: '신규', text: '보병에게 사령관마다 다른 장비가 붙습니다: 아이언클레드 두꺼운 견갑, 발키리 강하 날개, 로건 방패, 모르간 안전모·공구함, 세라프 비행 날개, 베일 머리 위 위상 고리, 그리트 용접 가면·배관, 헬리아 등 뒤 반사판, 리엔 망토와 보랏빛 구슬.' },
+    ],
+  },
+  {
     version: '3.13.0',
     date: '2026-12-09',
     kind: 'minor',

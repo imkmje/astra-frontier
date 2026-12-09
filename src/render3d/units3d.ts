@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import * as M from '../mockup/models';
 import * as F from './frontierModels';
-import { SIGNATURES } from './signatures';
+import { SIGNATURES, SOLDIER_SIGS } from './signatures';
 import { bake, type BakedModel, type BakedPart } from './bake';
 import type { UnitDef, UnitState } from '../engine/types';
 import { morphOf } from '../engine/types';
@@ -162,8 +162,16 @@ interface Template { model: BakedModel; base: number /* 바닥에서 띄우는 �
 function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, sig = ''): Template {
   const recolor = recolorFor(variant, lv);
   // 3.11: 대표 기체는 공용 모델에 사령관 부품을 덧붙여 굽는다
-  const deco = SIGNATURES[sig];
-  const V = <T extends M.Vehicle>(v: T): T => { if (deco && unitLook.frontier) deco(v); return v; };
+  if (sig in SIGNATURES && unitLook.frontier) {
+    // 3.15: 부품을 달아도 몸집 기준(위에서 본 폭)은 원래 모델 것을 쓴다 → 부품 때문에 몸이 작아지지 않는다
+    const plain = buildTemplate(kind, variant, lv, ph, '');
+    const t = buildTemplate(kind, variant, lv, ph, '\u0000' + sig);
+    t.model.footprint = plain.model.footprint;
+    return t;
+  }
+  const deco2 = sig.startsWith('\u0000') && sig.slice(1) in SIGNATURES ? SIGNATURES[sig.slice(1)] : undefined;
+  const V = <T extends M.Vehicle>(v: T): T => { if (deco2) deco2(v); return v; };
+  const soldierDeco = sig.startsWith('cmd:') && unitLook.frontier && sig.slice(4) in SOLDIER_SIGS ? SOLDIER_SIGS[sig.slice(4)] : undefined;
   switch (kind) {
     case 'tank': { const v = V(unitLook.frontier ? F.buildTank() : M.buildTank()); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
     case 'apc': { const v = V(unitLook.frontier ? F.buildAPC() : M.buildAPC()); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: v.hover ?? 0 }; }
@@ -172,7 +180,7 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
     case 'turret': { const v = unitLook.frontier ? F.buildTurret() : M.buildTurret(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
     case 'air': return { model: bake(unitLook.frontier ? F.buildDropship() : M.buildDropship(), { recolor }), base: 9 };
     case 'drone': return { model: bake(unitLook.frontier ? F.buildDrone() : droneRoot(), { recolor }), base: 5 };
-    case 'soldier': return { model: bake(unitLook.frontier ? F.buildSoldier(ph) : soldierRoot(), { recolor }), base: 0 };
+    case 'soldier': { const g = unitLook.frontier ? F.buildSoldier(ph) : soldierRoot(); soldierDeco?.(g); return { model: bake(g, { recolor }), base: 0 }; }
     case 'mite': return { model: bake(unitLook.frontier ? F.buildMite(ph) : miteRoot(), { recolor }), base: 0 };
     case 'crusher': { if (unitLook.frontier) return { model: bake(F.buildCrusher(ph), { recolor }), base: 0 }; const c = M.buildCrusher(); return { model: bake(c.root, { recolor }), base: 0 }; }
     case 'wraith': { if (unitLook.frontier) return { model: bake(F.buildWraith(), { recolor }), base: 10 }; const c = M.buildWraith(); return { model: bake(c.root, { recolor }), base: 10 }; }
@@ -342,7 +350,7 @@ export class UnitLayer {
     if (!k) {
       const c = classify(def);
       const own = this.owner(def.id);
-      k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY, sig: def.id in SIGNATURES ? def.id : '' };
+      k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY, sig: def.id in SIGNATURES ? def.id : c.kind === 'soldier' && own && own in SOLDIER_SIGS && c.variant !== 'enemy' ? `cmd:${own}` : '' };
       this.kindCache.set(def.id, k);
     }
     return k;
@@ -405,7 +413,7 @@ export class UnitLayer {
       const { kind, variant, livery, sig } = this.look(u, def);
       const pool = this.pool(kind, variant, livery, this.frameOf(kind, u, def, t), sig);
       if (kind === 'soldier') {
-        for (let i = 0; i < 3; i++) { const p = this.pool(kind, variant, livery, this.frameOf(kind, u, def, t, i)); counts.set(p, (counts.get(p) ?? 0) + 1); }
+        for (let i = 0; i < 3; i++) { const p = this.pool(kind, variant, livery, this.frameOf(kind, u, def, t, i), sig); counts.set(p, (counts.get(p) ?? 0) + 1); }
       } else counts.set(pool, (counts.get(pool) ?? 0) + 1);
       plan.push({ u, def, pool, kind });
     }
@@ -425,9 +433,9 @@ export class UnitLayer {
       const pose = mp >= 0 ? morphPose(mp) : null;
       if (kind === 'soldier') {
         // 보병 한 기 = 세 명 한 조 (삼각 대형). 사람마다 걸음 박자가 조금씩 다르다
-        const { variant, livery } = this.look(u, def);
+        const { variant, livery, sig } = this.look(u, def);
         for (let i = 0; i < 3; i++) {
-          const pool = this.pool(kind, variant, livery, this.frameOf(kind, u, def, t, i));
+          const pool = this.pool(kind, variant, livery, this.frameOf(kind, u, def, t, i), sig);
           const a = yaw + (i === 0 ? 0 : i === 1 ? 2.3 : -2.3);
           const r = i === 0 ? 0.9 : 1.1;
           const x = X + Math.cos(a) * r * (i === 0 ? 1 : 0.9), z = Z - Math.sin(a) * r;
