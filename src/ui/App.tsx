@@ -23,6 +23,7 @@ import type { BattleState, Difficulty, Loadout, MissionDef, SaveData } from '../
 import { difficultyOf } from '../engine/difficulty';
 import { BriefingScreen, loadDifficulty, saveDifficulty } from './BriefingScreen';
 import { DAILY_REWARD_MUL, dailyOperation, todayKey } from '../data/daily';
+import { RANDOM_REWARD_MUL, pickRandomMission, randomPool, readRandomPick, writeRandomPick } from '../data/randomOp';
 
 const DAILY_KEY = 'astra-frontier.dailyDone';
 const readDailyDone = () => { try { return localStorage.getItem(DAILY_KEY) ?? ''; } catch { return ''; } };
@@ -70,7 +71,7 @@ export default function App() {
     return missions.find((m) => m.mode !== 'endless' && chapterOf(m) > 0 && !(s0.missions[m.id]?.clears))?.id ?? missions[0]?.id ?? '';
   });
   // 출격 시점의 편성을 고정한다: 전투 중에 기기 연동으로 세이브가 바뀌어도 전투가 다시 시작되지 않게
-  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; daily?: { date: string; twistId: string } } | null>(null);
+  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; daily?: { date: string; twistId: string }; random?: boolean } | null>(null);
   const [snapshot, setSnapshot] = useState<BattleSnapshot | null>(loadBattleSnapshot);
   // 개발용(?debug): 문제 신고 코드로 그 순간의 전투를 '이어 하기' 칸에 넣는다. which='earlier' 면 약 30초 전부터
   useEffect(() => {
@@ -96,6 +97,8 @@ export default function App() {
   }, []);
   const [briefing, setBriefing] = useState(false);
   const [dailyMode, setDailyMode] = useState(false);
+  const [randomMode, setRandomMode] = useState(false);
+  const [randomPick, setRandomPick] = useState(readRandomPick);
   const [armDiscard, setArmDiscard] = useState(false);
   const [gfx, setGfx] = useState<GfxQuality>(loadGfx);
   const [view3d, setView3d] = useState<boolean>(loadView3D);
@@ -172,6 +175,15 @@ export default function App() {
   const today = todayKey();
   const daily = dailyOperation(today, missions, mainLevel);
   const dailyActive = dailyMode && !!daily && daily.mission.id === missionId;
+  const randomActive = randomMode && !dailyActive && !!randomPick && randomPick === missionId;
+  /** 무작위 전장: 뽑아 둔 작전이 있으면 그것, 없으면 새로 뽑는다 */
+  const rollRandom = () => {
+    const pool = randomPool(missions, mainLevel, (id) => save.missions[id]?.clears ?? 0, unlockAll);
+    let id = randomPick && pool.some((m) => m.id === randomPick) ? randomPick : '';
+    if (!id) { id = pickRandomMission(pool, Math.random(), missionId)?.id ?? ''; writeRandomPick(id); setRandomPick(id); }
+    if (!id) return;
+    setMissionId(id); setDailyMode(false); setRandomMode(true);
+  };
 
   const onFinish = (summary: BattleSummary): FinishResult => {
     const mission = battle?.mission;
@@ -192,12 +204,13 @@ export default function App() {
       const before = save.commanders[ids[0]]?.exp ?? 0;
       // 오늘의 작전: 그날 처음 승리하면 1.5배
       const dailyBonus = !!battle.daily && summary.outcome === 'victory' && readDailyDone() !== battle.daily.date;
+      if (battle.random) { writeRandomPick(''); setRandomPick(''); }
       if (dailyBonus) { try { localStorage.setItem(DAILY_KEY, battle.daily!.date); } catch { /* 무시 */ } setDailyDone(battle.daily!.date); }
       out = applyMissionResult(save, {
         missionId: mission.id, commanderIds: ids, rewards: mission.rewards, clearTimeSec: summary.time,
         victory: summary.outcome === 'victory', progression,
         ratio: summary.outcome === 'victory' ? 1 : partialRewardRatio(summary.outcome, summary.progress ?? 0),
-        rewardMul: difficultyOf(battle.difficulty).rewardMul * (dailyBonus ? DAILY_REWARD_MUL : 1),
+        rewardMul: difficultyOf(battle.difficulty).rewardMul * (dailyBonus ? DAILY_REWARD_MUL : 1) * (battle.random ? RANDOM_REWARD_MUL : 1),
         bonus: summary.bonusReward,
       });
       reward = { commanderExp: (out.save.commanders[ids[0]]?.exp ?? 0) - before, frontierData: out.gainedFrontierData };
@@ -210,7 +223,7 @@ export default function App() {
       daily: !!battle.daily, endless: summary.endless,
       doctrine: !!commanderById.get(battle.loadout.mainCommanderId) && !!doctrineOf(commanderById.get(battle.loadout.mainCommanderId)!, battle.loadout.doctrineId, battle.unlockAll ? 99 : battle.level),
       chapterMissions: chapterMissionIds, commanderIds, mainCommanderId: battle.loadout.mainCommanderId, noReward: summary.noReward,
-      outcome: summary.outcome, allyId: battle.loadout.allyId || undefined, mechanicUses: summary.mechanicUses ?? 0,
+      outcome: summary.outcome, allyId: battle.loadout.allyId || undefined, mechanicUses: summary.mechanicUses ?? 0, random: !!battle.random,
     });
     if (rec.save !== save) commit(rec.save);
     return {
@@ -226,7 +239,7 @@ export default function App() {
     setSnapshot(null);
     if (!snap || !m) { clearBattleSnapshot(); return; }
     const st = snap.setup;
-    setBattle({ mission: m, loadout: st.loadout, level: st.level, unlockAll: st.unlockAll, speed: st.speed, difficulty: st.difficulty, run: 0, research: st.research, allyLevel: st.allyLevel ?? 1, resume: snap.state, daily: st.daily });
+    setBattle({ mission: m, loadout: st.loadout, level: st.level, unlockAll: st.unlockAll, speed: st.speed, difficulty: st.difficulty, run: 0, research: st.research, allyLevel: st.allyLevel ?? 1, resume: snap.state, daily: st.daily, random: st.random });
   };
   const discardSnapshot = () => { clearBattleSnapshot(); setSnapshot(null); };
 
@@ -237,12 +250,12 @@ export default function App() {
     setBriefing(false);
     setBattle({ mission, loadout: { ...save.loadout, doctrineId: save.commanders[save.loadout.mainCommanderId]?.doctrine }, level: mainLevel, unlockAll, speed: save.settings.defaultSpeed, difficulty, run: 0, research: save.account.research,
       allyLevel: levelFromExp(save.commanders[save.loadout.allyId ?? '']?.exp ?? 0, progression),
-      daily: dailyActive && daily ? { date: daily.date, twistId: daily.twist.id } : undefined });
+      daily: dailyActive && daily ? { date: daily.date, twistId: daily.twist.id } : undefined, random: randomActive || undefined });
   };
 
   if (battle) {
     return <BattleScreen key={battle.run} unitColor={activeUnitColor(save)} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
-      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily}
+      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random}
       onFinish={(sum) => { clearBattleSnapshot(); return onFinish(sum); }}
       onRetry={() => {
         // 같은 편성·난이도로 다시. 레벨은 방금 오른 것을 반영
@@ -257,7 +270,8 @@ export default function App() {
     return <BriefingScreen mission={mission} save={save} difficulty={difficulty} unlockAll={unlockAll}
       onPick={pick} onDifficulty={(d) => { setDifficulty(d); saveDifficulty(d); }}
       onBack={() => setBriefing(false)} onLaunch={launch}
-      daily={dailyActive && daily ? { name: daily.twist.name, description: daily.twist.description, done: dailyDone === today } : null} />;
+      daily={dailyActive && daily ? { name: daily.twist.name, description: daily.twist.description, done: dailyDone === today } : null}
+      randomBonus={randomActive ? Math.round((RANDOM_REWARD_MUL - 1) * 100) : undefined} />;
   }
 
   if (records) {
@@ -351,13 +365,19 @@ export default function App() {
           {daily && (
             <>
               <div className="chap">오늘의 작전 · {today}</div>
-              <button className={`op${dailyActive ? ' on' : ''}`} onClick={() => { setMissionId(daily.mission.id); setDailyMode(true); }}>
+              <button className={`op${dailyActive ? ' on' : ''}`} onClick={() => { setMissionId(daily.mission.id); setDailyMode(true); setRandomMode(false); }}>
                 <span className="st" />
                 <span><b>{daily.mission.name}</b><small>{daily.twist.name}</small></span>
                 <em>{dailyDone === today ? '오늘 보상 받음' : '첫 승리 보상 1.5배'}</em>
               </button>
             </>
           )}
+          <div className="chap">무작위 전장</div>
+          <button className={`op${randomActive ? ' on' : ''}`} onClick={rollRandom}>
+            <span className="st" />
+            <span><b>{randomPick ? missions.find((m) => m.id === randomPick)?.name ?? '무작위 전장' : '무작위 전장'}</b><small>{randomPick ? '뽑힌 작전 · 치를 때까지 고정' : '갈 수 있는 작전 중 하나를 뽑습니다'}</small></span>
+            <em>보상 +{Math.round((RANDOM_REWARD_MUL - 1) * 100)}%</em>
+          </button>
           {[...new Set(missions.map(chapterOf))].map((ch) => (
             <Fragment key={ch}>
               <div className="chap">{ch === 0 ? '상시' : CHAPTERS[ch]?.name ?? `${ch}장`}</div>
@@ -365,7 +385,7 @@ export default function App() {
                 const clears = save.missions[m.id]?.clears ?? 0;
                 const st = m.mode === 'endless' ? '' : clears > 0 ? 'clear' : m.id === nextMissionId ? 'next' : '';
                 return (
-                  <button key={m.id} className={`op ${st}${m.id === missionId && !dailyActive ? ' on' : ''}`} onClick={() => { setMissionId(m.id); setDailyMode(false); }}>
+                  <button key={m.id} className={`op ${st}${m.id === missionId && !dailyActive && !randomActive ? ' on' : ''}`} onClick={() => { setMissionId(m.id); setDailyMode(false); setRandomMode(false); }}>
                     <span className="st" />
                     <span><b>{m.mode === 'endless' ? '' : `${m.order}. `}{m.name}</b></span>
                     <em>{m.mode === 'endless' ? `최고 ${save.missions[m.id]?.bestWaves ?? 0}웨이브` : clears > 0 ? `완료 ${clears}회` : st === 'next' ? `다음 작전 · 권장 ${m.recommendedLevel}레벨` : `권장 ${m.recommendedLevel}레벨`}</em>
@@ -393,7 +413,7 @@ export default function App() {
         {mainCmdr && <CommanderDossier c={mainCmdr} level={mainLevel} doctrineId={save.commanders[mainCmdr.id]?.doctrine} />}
         {mission && (
           <div className="hq-brief cut">
-            <div className="kicker">고른 작전 · {chapterOf(mission) === 0 ? '상시 작전' : CHAPTERS[chapterOf(mission)]?.name ?? ''}{dailyActive && daily ? ` · 오늘의 작전: ${daily.twist.name}` : ''}</div>
+            <div className="kicker">고른 작전 · {chapterOf(mission) === 0 ? '상시 작전' : CHAPTERS[chapterOf(mission)]?.name ?? ''}{dailyActive && daily ? ` · 오늘의 작전: ${daily.twist.name}` : ''}{randomActive ? ` · 무작위 전장 (보상 +${Math.round((RANDOM_REWARD_MUL - 1) * 100)}%)` : ''}</div>
             <h2>{mission.name}</h2>
             <p>{dailyActive && daily ? daily.twist.description : mission.briefing}</p>
             <div className="meta">

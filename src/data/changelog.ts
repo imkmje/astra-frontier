@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.19.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '무작위 전장',
+    changes: [
+      { category: '신규', text: '정비 화면에 "무작위 전장"이 생겼습니다. 갈 수 있는 작전(이미 깼거나 권장 레벨이 주력 레벨+1 이하) 중 하나를 뽑고, 그 판은 보상이 25% 더 붙습니다. 이기든 지든 붙습니다.' },
+      { category: '신규', text: '한 번 뽑힌 작전은 그 판을 치를 때까지 바뀌지 않습니다. 쉬운 곳이 나올 때까지 다시 뽑는 것을 막기 위해서입니다. 직전에 고른 작전은 되도록 피해서 뽑습니다.' },
+      { category: '변경', text: '내 플레이 기록에 무작위 전장으로 치른 판은 "무작위"로 표시됩니다.' },
+    ],
+  },
+  {
     version: '3.18.0',
     date: '2026-12-09',
     kind: 'minor',

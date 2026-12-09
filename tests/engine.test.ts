@@ -566,3 +566,31 @@ describe('3.18 내 플레이 기록', () => {
     expect(m).toMatchObject({ n: 3, w: 2, avgWinTime: 400 });
   });
 });
+
+import { RANDOM_REWARD_MUL, pickRandomMission, randomPool } from '../src/data/randomOp';
+describe('3.19 무작위 전장', () => {
+  it('무한 모드는 빼고, 갈 수 있는 작전만 뽑는다', () => {
+    const pool = randomPool(missions, 1, () => 0);
+    expect(pool.length).toBeGreaterThan(0);
+    expect(pool.every((m) => m.mode !== 'endless' && m.recommendedLevel <= 2)).toBe(true);
+    const all = randomPool(missions, 1, () => 0, true);
+    expect(all.length).toBe(missions.filter((m) => m.mode !== 'endless').length);
+    const cleared = randomPool(missions, 1, (id) => (id === 'hiveHeart' ? 1 : 0));
+    expect(cleared.some((m) => m.id === 'hiveHeart')).toBe(true);
+  });
+  it('직전 작전은 피하고, 난수 끝값에서도 범위를 넘지 않는다', () => {
+    const pool = randomPool(missions, 10, () => 0);
+    for (const r of [0, 0.5, 0.999999]) {
+      const m = pickRandomMission(pool, r, pool[0].id)!;
+      expect(m.id).not.toBe(pool[0].id);
+    }
+    expect(pickRandomMission([], 0.3)).toBeNull();
+    expect(RANDOM_REWARD_MUL).toBeGreaterThan(1);
+  });
+  it('무작위 전장은 기록에 표시된다', () => {
+    const s = createDefaultSave({ commanderIds: commanders.map((c) => c.id), mainCommanderId: 'logan', deputyId: 'dp_hana' });
+    const out = applyBattleRecords(s, { missionId: missions[1].id, victory: true, difficulty: 'normal', time: 300, kills: 10, baseHpRatio: 1, allBonus: false,
+      daily: false, doctrine: false, endless: false, chapterMissions: {}, commanderIds: commanders.map((c) => c.id), mainCommanderId: 'logan', noReward: false, random: true });
+    expect(out.save.records!.history![0].rnd).toBe(true);
+  });
+});

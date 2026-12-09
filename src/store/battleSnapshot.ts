@@ -24,6 +24,7 @@ export interface BattleSnapshot {
     difficulty: Difficulty;
     research: Record<string, number>;
     daily?: { date: string; twistId: string };
+    random?: boolean;
   };
   state: BattleState;
 }

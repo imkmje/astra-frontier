@@ -38,9 +38,11 @@ interface Props {
   onLaunch: () => void;
   /** 오늘의 작전으로 출격할 때: 특수 조건 */
   daily?: { name: string; description: string; done: boolean } | null;
+  /** 3.19 무작위 전장 보상 가산 (예: 25 → +25%) */
+  randomBonus?: number;
 }
 
-export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick, onDifficulty, onBack, onLaunch, daily }: Props) {
+export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick, onDifficulty, onBack, onLaunch, daily, randomBonus }: Props) {
   const diff = difficultyOf(difficulty);
   const endless = m.mode === 'endless';
   const rec = save.missions[m.id];
@@ -68,6 +70,12 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
               <b style={{ color: '#f0c03c' }}>오늘의 작전 · {daily.name}</b>
               <span style={S.p}>{daily.description}</span>
               <span style={S.dim}>{daily.done ? '오늘 보상은 이미 받았습니다 (일반 보상만)' : '오늘 처음 승리하면 보상 1.5배'}</span>
+            </div>
+          )}
+          {!!randomBonus && (
+            <div className="cut" style={{ padding: '10px 12px', boxShadow: 'inset 0 0 0 1px #7fd1ff', display: 'grid', gap: 2 }}>
+              <b style={{ color: '#7fd1ff' }}>무작위 전장 · 보상 +{randomBonus}%</b>
+              <span style={S.dim}>이기든 지든 이번 판 보상에 붙습니다. 이 판을 치르면 새로 뽑을 수 있습니다.</span>
             </div>
           )}
           {m.dialogue?.intro && m.dialogue.intro.length > 0 && (
