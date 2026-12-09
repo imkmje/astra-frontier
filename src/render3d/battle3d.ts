@@ -17,6 +17,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { buildTerrainMesh, Heightfield, loadTerrainTextures, S, type DecalUniforms } from './terrain3d';
 import { UnitLayer, unitLook } from './units3d';
 import { LOOKS, currentLook, type LookDef } from './looks';
+import * as F from './frontierModels';
 import { bake } from './bake';
 import { BIOMES, type BiomeDef } from './biomes';
 import { FX } from '../mockup/fx';
@@ -176,7 +177,7 @@ export class Battle3D {
     const Q = this.Q = QUALITY[quality];
     const bio = this.bio = BIOMES[mission.map.terrain.biome ?? 'dust'];
     const L = this.L = LOOKS[currentLook()];
-    unitLook.scale = L.unitScale; unitLook.allyCool = L.allyCool; unitLook.rim = L.rim; unitLook.player = L.player; unitLook.enemy = L.enemy;
+    unitLook.scale = L.unitScale; unitLook.allyCool = L.allyCool; unitLook.rim = L.rim; unitLook.player = L.player; unitLook.enemy = L.enemy; unitLook.frontier = L.towers;
     Object.assign(groundRingStyle, { fill: L.ringFill, stroke: L.ringStroke, width: L.ringWidth, player: L.player, enemy: L.enemy });
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.canvas = this.renderer.domElement;
@@ -482,7 +483,7 @@ export class Battle3D {
     for (const p of this.mission.map.points) {
       const x = p.pos.x * S, z = p.pos.y * S, y = this.hf.at(x, z);
       if (p.kind === 'playerBase') {
-        const kit = M.buildBase(); fit(kit.root, p.radius, 36); kit.root.position.set(x, y, z); kit.root.rotation.y = 0.5; this.scene.add(kit.root);
+        const kit = this.L.towers ? F.buildBase() : M.buildBase(); fit(kit.root, p.radius, this.L.towers ? 40 : 36); kit.root.position.set(x, y, z); kit.root.rotation.y = 0.5; this.scene.add(kit.root);
       } else if (p.kind === 'core') {
         const h = M.buildHive(); fit(h, p.radius, 26); h.position.set(x, y, z); this.scene.add(h);
         const l = new THREE.PointLight(0xff6a20, 220, 60, 1.8); l.position.set(x, y + 8, z); this.scene.add(l); this.hiveLights.push(l);

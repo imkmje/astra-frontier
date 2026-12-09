@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import * as M from '../mockup/models';
+import * as F from './frontierModels';
 import { bake, type BakedModel, type BakedPart } from './bake';
 import type { UnitDef, UnitState } from '../engine/types';
 
@@ -149,11 +150,11 @@ interface Template { model: BakedModel; base: number /* 바닥에서 띄우는 �
 function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery): Template {
   const recolor = recolorFor(variant, lv);
   switch (kind) {
-    case 'tank': { const v = M.buildTank(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
-    case 'apc': { const v = M.buildAPC(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: v.hover ?? 0 }; }
-    case 'walker': { const v = M.buildWalker(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
-    case 'artillery': { const v = M.buildArtillery(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
-    case 'turret': { const v = M.buildTurret(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
+    case 'tank': { const v = unitLook.frontier ? F.buildTank() : M.buildTank(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
+    case 'apc': { const v = unitLook.frontier ? F.buildAPC() : M.buildAPC(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: v.hover ?? 0 }; }
+    case 'walker': { const v = unitLook.frontier ? F.buildWalker() : M.buildWalker(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
+    case 'artillery': { const v = unitLook.frontier ? F.buildArtillery() : M.buildArtillery(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
+    case 'turret': { const v = unitLook.frontier ? F.buildTurret() : M.buildTurret(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
     case 'air': return { model: bake(M.buildDropship(), { recolor }), base: 9 };
     case 'drone': return { model: bake(droneRoot(), { recolor }), base: 5 };
     case 'soldier': return { model: bake(soldierRoot(), { recolor }), base: 0 };
@@ -203,7 +204,7 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.
 /** 화면에 보이는 크기 = 판정 반경 × 이 배율 (판정 원보다 조금 크게 그려야 손가락 아래에서도 보인다) */
 const LOOK = 1.7;
 /** 화면 방향 시안: 유닛 크기 배율 */
-export const unitLook = { scale: 1, allyCool: 0, rim: 0, player: '#3fb4ff', enemy: '#ff6a2a' };
+export const unitLook = { scale: 1, allyCool: 0, rim: 0, player: '#3fb4ff', enemy: '#ff6a2a', /** 개척 전선 모델을 쓴다 */ frontier: false };
 
 export class UnitLayer {
   private pools = new Map<string, Pool>();
