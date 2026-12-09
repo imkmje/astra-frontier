@@ -682,6 +682,10 @@ export interface UnitState {
   buffs: Array<{ modifiers: StatModifier[]; until: number; key?: string; /** 걸린 시각 (변이 변태 연출용) */ since?: number }>;
   /** (1.3) 보스 단계 (지난 단계 수) */
   phase?: number;
+  /** (3.3) 바위를 돌아가는 길: 목표(gx,gy)와 남은 꺾이는 점들 */
+  path?: { gx: number; gy: number; pts: Vec2[] };
+  /** (3.3) 길을 못 찾았을 때 다시 찾아볼 시각 */
+  pathRetryAt?: number;
   /** (1.3) 다음 졸개 낳는 시각 */
   nextSpawnAt?: number;
   /** (1.3) 낳아 준 유닛 */

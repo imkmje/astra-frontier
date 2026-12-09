@@ -23,6 +23,7 @@ import { updateBonus } from './objectives';
 import { updateFormation } from './auras';
 import { deferIfSieged, tryDropProduced, updateMechanics } from './mechanics';
 import { inCocoon } from './types';
+import { clearLine, findPath, navOf } from './nav';
 import { nodeEtherPerSecond, updateCapture, updateObjectives, updateUpgrades } from './objectives';
 import { refreshUnitStats, resolveForUnit, resolveGlobal } from './stats';
 import type { TimelineSample, Difficulty, UnitOrder,  BattleState, Controller, Id, Loadout, MapPointDef, MissionDef, PointState, Side, StatModifier,
@@ -620,6 +621,36 @@ function moveToward(u: UnitState, goal: Vec2, speed: number, dt: number): boolea
   return false;
 }
 
+/** 길찾기를 거쳐 목표로 간다 (3.3.0): 목표가 바위에 가려 있으면 돌아가는 길의 다음 꺾이는 점으로 */
+function travel(s: BattleState, ctx: BattleCtx, u: UnitState, goal: Vec2, speed: number, dt: number): boolean {
+  const w = waypoint(s, ctx, u, goal);
+  if (w === goal) return moveToward(u, goal, speed, dt);
+  moveToward(u, w, speed, dt);
+  return false;
+}
+
+/** 다음에 향할 곳. 곧장 보이면 goal 그대로 */
+function waypoint(s: BattleState, ctx: BattleCtx, u: UnitState, goal: Vec2): Vec2 {
+  if (isAir(u)) return goal;
+  const nav = navOf(ctx.mission);
+  if (!nav) return goal;
+  let p = u.path;
+  // 목표가 많이 움직였으면 길을 버린다 (쫓는 적이 움직이는 경우 등)
+  if (p && (Math.abs(p.gx - goal.x) > 48 || Math.abs(p.gy - goal.y) > 48)) { p = undefined; u.path = undefined; }
+  if (!p) {
+    if (clearLine(nav, u.pos, goal)) return goal;
+    if (s.time < (u.pathRetryAt ?? 0)) return goal;
+    const pts = findPath(nav, u.pos, goal);
+    if (!pts) { u.pathRetryAt = s.time + 1; return goal; }
+    p = u.path = { gx: goal.x, gy: goal.y, pts };
+  }
+  while (p.pts.length && dist2(u.pos, p.pts[0]) < 24 * 24) p.pts.shift();
+  // 밀려나서 다음 다음 점이 이미 보이면 건너뛴다 (반 초에 한 번만 본다)
+  if (p.pts.length > 1 && (u.uid + Math.round(s.time * 30)) % 15 === 0 && clearLine(nav, u.pos, p.pts[1])) p.pts.shift();
+  if (!p.pts.length) { u.path = undefined; return goal; }
+  return p.pts[0];
+}
+
 function sightOf(u: UnitState): number {
   return Math.max(u.stats.sightRange ?? 0, u.stats.attackRange + 60);
 }
@@ -650,7 +681,7 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
     // 현재 대상이 사거리 밖이면 접근, 안이면 정지 후 사격. 대상이 있으면 true
     const t = u.targetUid !== null ? units.get(u.targetUid) : undefined;
     if (t && t.hp > 0) {
-      if (!inRange(u, t.pos, t.radius)) moveToward(u, t.pos, speed, dt);
+      if (!inRange(u, t.pos, t.radius)) travel(s, ctx, u, t.pos, speed, dt);
       else { u.vel.x = 0; u.vel.y = 0; }
       return true;
     }
@@ -661,11 +692,11 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
   switch (o.type) {
     case 'move':
       u.targetUid = null; u.targetPointId = null;
-      if (moveToward(u, o.pos, speed, dt)) u.order = { type: 'idle' };
+      if (travel(s, ctx, u, o.pos, speed, dt)) u.order = { type: 'idle' };
       break;
     case 'attackMove':
       acquire(s, ctx, u, sightOf(u), true);
-      if (!engage() && moveToward(u, o.pos, speed, dt)) u.order = { type: 'idle' };
+      if (!engage() && travel(s, ctx, u, o.pos, speed, dt)) u.order = { type: 'idle' };
       break;
     case 'attack': {
       const t = units.get(o.targetUid);
@@ -696,7 +727,7 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
         const next = ctx.mission.map.points.find((q) => q.kind === (u.side === 'enemy' ? 'playerBase' : 'core'));
         if (next) { u.order = { type: 'advance', pointId: next.id }; break; }
       }
-      moveToward(u, pt.pos, speed, dt);
+      travel(s, ctx, u, pt.pos, speed, dt);
       break;
     }
     case 'followPath': {

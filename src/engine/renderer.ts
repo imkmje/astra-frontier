@@ -291,6 +291,17 @@ export function pointStatus(kind: string, st: PointState | undefined): { text: s
   return { text: '미확보', tone: 'neutral' };
 }
 
+/** 선택한 유닛이 바위를 돌아가는 길 (3.3.0): 얇은 점선 */
+function drawPathHint(ctx: CanvasRenderingContext2D, u: UnitState): void {
+  if (!u.path || !u.path.pts.length) return;
+  ctx.save();
+  ctx.strokeStyle = SELECT_COLOR; ctx.globalAlpha = 0.45; ctx.lineWidth = px(1.6); ctx.setLineDash([px(6), px(6)]);
+  ctx.beginPath(); ctx.moveTo(u.pos.x, u.pos.y);
+  for (const q of u.path.pts) ctx.lineTo(q.x, q.y);
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** 점령 범위 (3.1.1): 내 것이면 내 색 원판+굵은 테두리, 적 것이면 적 색, 아무도 없으면 회색 점선 */
 function drawZone(ctx: CanvasRenderingContext2D, r: number, owner: 'player' | 'enemy' | null, st: PointState | undefined): void {
   if (owner) {
@@ -1328,6 +1339,7 @@ export function renderBattle(
   const sel = overlay.selected;
   if (sel.size > 0) {
     ctx.strokeStyle = SELECT_COLOR; ctx.fillStyle = SELECT_COLOR; ctx.lineWidth = px(1.8);
+    for (const u of state.units) if (sel.has(u.uid)) drawPathHint(ctx, u);
     for (const u of state.units) {
       if (!sel.has(u.uid) || !visible(u.pos.x, u.pos.y, 60)) continue;
       const rr = u.radius + 4;
@@ -1437,6 +1449,7 @@ export function renderGroundLayer(
   for (const e of state.effects) if (!e.done) drawGroundEffect(ctx, e);
 
   const sel = overlay.selected;
+  for (const u of state.units) if (sel.has(u.uid)) drawPathHint(ctx, u);
   ctx.lineWidth = px(RS.width);
   for (const u of state.units) {
     if (u.hp <= 0 || !visible(u.pos.x, u.pos.y, 60)) continue;
