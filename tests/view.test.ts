@@ -101,3 +101,24 @@ describe('2.17.0: 화면 정보 창 겹침', () => {
     expect(underHud(undefined, 0, 0, 10, 10)).toBe(false);
   });
 });
+
+describe('3.0.2: 장갑 관통', () => {
+  it('관통만큼 장갑을 덜 쳐주고, 장갑보다 크면 장갑 0 으로 본다', async () => {
+    const { damageUnit } = await import('../src/engine/combat');
+    const { spawnUnit } = await import('../src/engine/spawn');
+    const { state, ctx } = createBattle({
+      mission: missions[0], loadout: { mainCommanderId: commanders[0].id, deputyId: commanders[1].id }, theme: { player: '#fff', enemy: '#f00' },
+      commanderLevel: 1, allyLevel: 1, difficulty: 'normal',
+    });
+    const u = spawnUnit(state, 'en_carapace', 'enemy', 'enemyAI', { x: 500, y: 500 })!;
+    u.shield = 0; const armor = u.stats.armor; const hp0 = u.hp;
+    damageUnit(state, ctx, u, 20, null, 0);
+    expect(hp0 - u.hp).toBeCloseTo(Math.max(20 - armor, 4));
+    const hp1 = u.hp;
+    damageUnit(state, ctx, u, 20, null, 4);
+    expect(hp1 - u.hp).toBeCloseTo(Math.max(20 - Math.max(0, armor - 4), 4));
+    const hp2 = u.hp;
+    damageUnit(state, ctx, u, 20, null, 99);
+    expect(hp2 - u.hp).toBeCloseTo(20);
+  });
+});

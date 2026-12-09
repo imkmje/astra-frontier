@@ -36,7 +36,7 @@ export function unitColor(ctx: BattleCtx, u: UnitState): string {
 /* ───────────── 피해 ───────────── */
 
 /** 방어막 → 장갑 순으로 피해 적용. 장갑은 피해를 최소 20% 까지만 깎는다(무적 방지) */
-export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: number, attackerUid: number | null = null): void {
+export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: number, attackerUid: number | null = null, pierce = 0): void {
   if (attackerUid !== null && attackerUid >= 0) u.lastAttacker = attackerUid;
   if (u.hp <= 0 || raw <= 0) return;
   // 받는 피해 배율 (로건 진형·엄폐 기갑병 오라 등). 방어막·장갑보다 먼저 적용
@@ -47,7 +47,7 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
     dmg -= absorbed;
     if (dmg <= 0) { u.hitFlash = 0.08; return; }
   }
-  dmg = Math.max(dmg - u.stats.armor, dmg * 0.2);
+  dmg = Math.max(dmg - Math.max(0, u.stats.armor - pierce), dmg * 0.2);
   u.hp -= dmg;
   u.hitFlash = 0.12;
   if (u.hp <= 0) onUnitKilled(s, ctx, u);
@@ -88,12 +88,12 @@ export function damagePoint(s: BattleState, pointId: Id, raw: number): void {
 /** 범위 피해. 구조물(hp 있는 지점)에는 siegeMul 적용 */
 export function damageArea(
   s: BattleState, ctx: BattleCtx, side: Side, pos: Vec2, radius: number, damage: number, siegeMul: number,
-  attackerUid: number | null = null,
+  attackerUid: number | null = null, pierce = 0,
 ): void {
   const r2 = radius * radius;
   for (const u of s.units) {
     if (u.side === side || u.hp <= 0) continue;
-    if (dist2(u.pos, pos) <= (radius + u.radius) ** 2) damageUnit(s, ctx, u, damage, attackerUid);
+    if (dist2(u.pos, pos) <= (radius + u.radius) ** 2) damageUnit(s, ctx, u, damage, attackerUid, pierce);
   }
   for (const p of ctx.mission.map.points) {
     const st = s.points[p.id];
@@ -329,7 +329,7 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
   const color = p.def.color ?? (p.side === 'player' ? ctx.theme.player : ctx.theme.enemy);
   const splash = p.def.splashRadius ?? 0;
   if (splash > 0) {
-    damageArea(s, ctx, p.side, p.target, splash, p.damage, p.siegeMultiplier, p.ownerUid);
+    damageArea(s, ctx, p.side, p.target, splash, p.damage, p.siegeMultiplier, p.ownerUid, p.def.armorPierce ?? 0);
     explosionFx(s, p.target, splash, color);
     return;
   }
@@ -341,7 +341,7 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
   const t = p.targetUid !== null ? units.get(p.targetUid) : undefined;
   // 유도하지 않는 탄: 착탄 지점에 대상이 아직 있어야 명중 (빠른 유닛은 회피 가능)
   if (t && t.hp > 0 && dist2(t.pos, p.target) <= (t.radius + 10) ** 2) {
-    damageUnit(s, ctx, t, p.damage, p.ownerUid);
+    damageUnit(s, ctx, t, p.damage, p.ownerUid, p.def.armorPierce ?? 0);
     hitFx(s, t.pos, color, p.damage >= 40);
   } else {
     emit(s, 'spark', p.target, '#8a96a3', { count: 2, speed: 80, life: 0.2, size: 1.5 });

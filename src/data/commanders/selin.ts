@@ -66,7 +66,7 @@ const commander: CommanderDef = {
     {
       id: 'sel_spitter',
       name: '산성 분사충',
-      description: '산성 덩어리를 멀리 뱉어 뭉친 적을 녹이는 후열 생체 병력. 몸은 약하다.',
+      description: '산성 덩어리를 멀리 뱉어 뭉친 적을 녹이는 후열 생체 병력. 산이 장갑을 부식시켜 장갑 4를 무시한다. 몸은 약하다.',
       side: 'player',
       tags: ['infantry', 'light', 'bio'],
       cost: { alloy: 75, ether: 5 },
@@ -74,7 +74,7 @@ const commander: CommanderDef = {
       unlockLevel: 1,
       deployMode: 'factory',
       stats: { maxHp: 170, armor: 0, moveSpeed: 56, attackDamage: 17, attackCooldown: 1.4, attackRange: 220, sightRange: 280 },
-      projectile: { style: 'grenade', speed: 380, color: '#b5e86a', trailLength: 8, splashRadius: 30, arc: true },
+      projectile: { style: 'grenade', speed: 380, color: '#b5e86a', trailLength: 8, splashRadius: 30, arc: true, armorPierce: 4 },
       visual: { hull: 'diamond', size: 10, locomotion: 'legs' },
       role: 'back',
     },

@@ -1,10 +1,13 @@
 /**
  * 시험·밸런스용 봇: 실제 플레이어처럼 자동 생산·자동 스킬을 모두 켜고,
  * 10초마다 병력을 지금 목표 지점(없으면 기지 앞)으로 공격 이동시킨다.
+ * 3.0.2: 사령관 고유 장치도 쓴다 (생체량 변이·거대 주포·강하 신호기·공성 모드). BotRun.noMechanic 으로 끌 수 있다.
  * 화면 없이 엔진만 돌린다.
  */
 import { missions } from '../src/data/registry';
 import { commandMove, createBattle, step } from '../src/engine/simulation';
+import { mechanicOf, mechanicTargetValid, mutableIn, toggleSiege, useMechanicAt } from '../src/engine/mechanics';
+import { unitById } from '../src/data/registry';
 import type { BattleState, Difficulty } from '../src/engine/types';
 import type { BattleCtx } from '../src/engine/combat';
 
@@ -17,6 +20,8 @@ export interface BotRun {
   seed?: number;
   research?: Record<string, number>;
   unlockAll?: boolean;
+  /** 고유 장치를 쓰지 않는다 (예전 봇과 비교용) */
+  noMechanic?: boolean;
 }
 
 export function startBot(r: BotRun): { s: BattleState; ctx: BattleCtx } {
@@ -41,14 +46,53 @@ function orderTarget(s: BattleState, ctx: BattleCtx) {
 }
 
 /** seconds 동안 진행. 10초마다 목표로 공격 이동 */
-export function runBot(s: BattleState, ctx: BattleCtx, seconds: number): void {
+export function runBot(s: BattleState, ctx: BattleCtx, seconds: number, opts: { noMechanic?: boolean } = {}): void {
   const steps = Math.round(seconds * 30);
   for (let i = 0; i < steps && s.outcome === 'running'; i++) {
     if (i % 300 === 0) {
-      const uids = s.units.filter((u) => u.controller === 'player' && u.hp > 0).map((u) => u.uid);
+      // 공성 전개 중이고 적이 가까우면 그대로 둔다 (이동 명령은 전개를 풀어 버린다)
+      const uids = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && !(u.siegeState !== 'mobile' && enemyNear(s, u, 340))).map((u) => u.uid);
       commandMove(s, uids, orderTarget(s, ctx), true);
     }
+    if (!opts.noMechanic && i % 30 === 15) useMechanic(s, ctx);
     step(s, ctx);
+  }
+}
+
+const enemyNear = (s: BattleState, u: { pos: { x: number; y: number } }, r: number) =>
+  s.units.some((e) => e.side === 'enemy' && e.hp > 0 && (e.pos.x - u.pos.x) ** 2 + (e.pos.y - u.pos.y) ** 2 < r * r);
+
+/** 1초마다: 사람이 할 법한 단순한 방식으로 고유 장치를 쓴다 */
+function useMechanic(s: BattleState, ctx: BattleCtx): void {
+  const m = mechanicOf(s);
+  if (!m) return;
+  const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
+  if (m.type === 'biomass') {
+    if (s.mechanic.charge < 1) return;
+    // 변이 안 된 생체 병력이 가장 많이 모인 곳
+    let best = null as { x: number; y: number } | null, n = 0;
+    for (const u of mine) { const k = mutableIn(s, u.pos, m.radius).length; if (k > n) { n = k; best = u.pos; } }
+    if (best && n >= 3) useMechanicAt(s, ctx, best);
+  } else if (m.type === 'titanCannon') {
+    if (s.mechanic.charge < 1) return;
+    // 적이 가장 많이 뭉친 곳
+    const foes = s.units.filter((e) => e.side === 'enemy' && e.hp > 0);
+    let best = null as { x: number; y: number } | null, n = 0;
+    for (const e of foes) {
+      if (!mechanicTargetValid(s, ctx, e.pos)) continue;
+      const k = foes.filter((f) => (f.pos.x - e.pos.x) ** 2 + (f.pos.y - e.pos.y) ** 2 < m.radius * m.radius).length;
+      if (k > n) { n = k; best = e.pos; }
+    }
+    if (best) useMechanicAt(s, ctx, best);
+  } else if (m.type === 'dropBeacon') {
+    // 병력 무리 가운데에 신호기 (5초마다 옮김)
+    if (Math.round(s.time) % 5 !== 0 || !mine.length) return;
+    const c = { x: mine.reduce((a, u) => a + u.pos.x, 0) / mine.length, y: mine.reduce((a, u) => a + u.pos.y, 0) / mine.length };
+    if (mechanicTargetValid(s, ctx, c)) useMechanicAt(s, ctx, c);
+  } else if (m.type === 'siegeMode') {
+    // 적이 사거리 근처에 오면 전개
+    const ready = mine.filter((u) => u.siegeState === 'mobile' && unitById.get(u.defId)?.siege && enemyNear(s, u, u.stats.attackRange + 60));
+    if (ready.length) toggleSiege(s, ready.map((u) => u.uid));
   }
 }
 

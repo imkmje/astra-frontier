@@ -22,6 +22,9 @@ import { emit, explosionFx, sound } from './fx';
 import { randRange } from './rng';
 import { spawnUnit } from './spawn';
 import { refreshUnitStats } from './stats';
+
+/** 끝나지 않는 버프의 만료 시각. Infinity 는 저장(JSON)하면 null 이 되어 이어 하기에서 버프가 풀려 버리므로 큰 유한수를 쓴다 */
+export const PERMANENT = 1e9;
 import type { BattleState, CommanderMechanic, Id, UnitOrder, UnitState, Vec2, Controller } from './types';
 
 /** 조준 모드에서 "스킬 칸 번호" 대신 쓰는 값: 고유 장치 조준 중 */
@@ -92,7 +95,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2): Mechan
     if (!targets.length) return { ok: false, reason: 'range' };
     for (const u of targets) {
       const def = unitById.get(u.defId)!;
-      u.buffs.push({ key: MUTATION_KEY, until: Infinity, modifiers: m.modifiers });
+      u.buffs.push({ key: MUTATION_KEY, until: PERMANENT, modifiers: m.modifiers });
       refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
       u.hp = u.stats.maxHp;
       emit(s, 'ring', u.pos, '#c58cff', { life: 0.6, size: u.radius * 3 });
@@ -203,7 +206,7 @@ function updateSiege(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (!def?.siege) { u.siegeState = 'mobile'; continue; }
     if (u.siegeState === 'deploying') {
       u.siegeState = 'sieged';
-      u.buffs.push({ key: SIEGE_KEY, until: Infinity, modifiers: [...def.siege.modifiers, { stat: 'moveSpeed', op: 'mul', value: -1 }] });
+      u.buffs.push({ key: SIEGE_KEY, until: PERMANENT, modifiers: [...def.siege.modifiers, { stat: 'moveSpeed', op: 'mul', value: -1 }] });
       emit(s, 'ring', u.pos, ctx.theme.player, { life: 0.5, size: u.radius * 2.6 });
       sound(s, 'baseHit', u.pos);
     } else {

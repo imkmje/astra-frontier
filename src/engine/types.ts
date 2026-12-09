@@ -106,6 +106,8 @@ export interface VectorVisual {
 export type ProjectileStyle = 'bullet' | 'tracer' | 'shell' | 'rail' | 'beam' | 'missile' | 'grenade';
 
 export interface ProjectileDef {
+  /** 장갑 관통: 맞은 쪽 장갑을 이만큼 덜 쳐준다 (산성 등, 3.0.2) */
+  armorPierce?: number;
   style: ProjectileStyle;
   speed: number;          // px/s (beam 은 즉발로 처리)
   color?: string;
