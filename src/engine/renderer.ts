@@ -7,7 +7,7 @@
  * - 색 문자열 파싱 결과와 레일 Path2D 도 캐시. 프레임 중 객체 할당을 최소화한다.
  */
 import type {
-  ActiveEffectState, BattleState, Camera, HullShape, MapPointDef, MissionDef, ParticleState,
+  ActiveEffectState, BattleState, Camera, MechanicState, HullShape, MapPointDef, MissionDef, ParticleState,
   PointState, ProjectileState, RenderOverlay, RenderTheme, UnitDef, UnitState, Vec2, Viewport, VectorVisual,
 } from './types';
 import { commanderById, unitById } from '../data/registry';
@@ -1035,8 +1035,8 @@ function drawAirEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): voi
 
 /** 발키리 강하 신호기 + 떨어지는 포드 */
 /** 위상 관문 (3.5): 땅의 소용돌이 고리 둘 + 둘을 잇는 점선. 3D 에서는 이 바닥 무늬 위에 서 있는 고리를 따로 세운다 */
-function drawGates(ctx: CanvasRenderingContext2D, s: BattleState, t: number): void {
-  const g = s.mechanic.gates;
+function drawGates(ctx: CanvasRenderingContext2D, ms: MechanicState, t: number): void {
+  const g = ms.gates;
   if (!g?.length) return;
   const col = '#7ff0ff', R = 70;
   if (g.length === 2) {
@@ -1067,10 +1067,10 @@ function drawGates(ctx: CanvasRenderingContext2D, s: BattleState, t: number): vo
 }
 
 /** 집광 렌즈 (3.7): 금빛 원 + 안쪽으로 모이는 빛살 */
-function drawLens(ctx: CanvasRenderingContext2D, s: BattleState, t: number): void {
-  const L = s.mechanic.lens;
+function drawLens(ctx: CanvasRenderingContext2D, ms: MechanicState, cid: string, t: number): void {
+  const L = ms.lens;
   if (!L) return;
-  const m = commanderById.get(s.loadout.mainCommanderId)?.mechanic;
+  const m = commanderById.get(cid)?.mechanic;
   const R = m?.type === 'solarLens' ? m.radius : 170;
   const col = '#ffd75e';
   ctx.globalCompositeOperation = 'lighter';
@@ -1089,8 +1089,8 @@ function drawLens(ctx: CanvasRenderingContext2D, s: BattleState, t: number): voi
 }
 
 /** 재조립 잔해 (3.6): 바닥의 주황 X 표 + 녹스는 정도(남은 시간)만큼 옅어진다 */
-function drawWrecks(ctx: CanvasRenderingContext2D, s: BattleState, t: number): void {
-  const w = s.mechanic.wrecks;
+function drawWrecks(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, t: number): void {
+  const w = ms.wrecks;
   if (!w?.length) return;
   ctx.strokeStyle = '#ffb347'; ctx.fillStyle = '#3a2f26'; ctx.lineCap = 'round';
   for (const k of w) {
@@ -1106,8 +1106,16 @@ function drawWrecks(ctx: CanvasRenderingContext2D, s: BattleState, t: number): v
 }
 
 function drawBeaconAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, t: number): void {
-  const b = s.mechanic.beacon;
+  // 3.9: 플레이어와 AI 아군 사령관의 장치를 모두 그린다
+  const owners: Array<[MechanicState, string, string]> = [[s.mechanic, s.loadout.mainCommanderId, F.player]];
+  if (s.ally?.mechanic) owners.push([s.ally.mechanic, s.ally.commanderId, F.ally]);
+  for (const [ms, cid, oc] of owners) drawOwnerMechanic(ctx, s, ms, cid, oc, t);
   const col = F.player;
+  drawBuildsAndDrops(ctx, s, col);
+}
+
+function drawOwnerMechanic(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, cid: string, col: string, t: number): void {
+  const b = ms.beacon;
   if (b) {
     const pulse = 0.5 + 0.5 * Math.sin(t * 4);
     ctx.strokeStyle = col; ctx.lineWidth = px(1.6);
@@ -1122,9 +1130,12 @@ function drawBeaconAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, t: nu
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
   }
-  drawGates(ctx, s, t);
-  drawWrecks(ctx, s, t);
-  drawLens(ctx, s, t);
+  drawGates(ctx, ms, t);
+  drawWrecks(ctx, s, ms, t);
+  drawLens(ctx, ms, cid, t);
+}
+
+function drawBuildsAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, col: string): void {
   // 짓는 중인 방어 시설: 바닥 표시 + 진행 고리
   for (const bd of s.builds) {
     const p = Math.max(0, Math.min(1, 1 - (bd.at - s.time) / bd.total));

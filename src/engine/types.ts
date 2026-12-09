@@ -566,8 +566,29 @@ export interface Loadout {
 export type AllyMode = 'auto' | 'defend' | 'join';
 
 /** AI 아군 사령관 (협동전). 자기 자원으로 병력을 뽑고 스킬을 쓴다 */
+/** 고유 장치를 가진 쪽: 플레이어(주력 사령관) 또는 AI 아군 사령관 (3.9) */
+export type MechanicOwner = 'player' | 'allyAI';
+
+/** 고유 장치 상태 (플레이어 것은 BattleState.mechanic, AI 아군 것은 AllyState.mechanic) */
+export interface MechanicState {
+  /** 강하 신호기 위치 */
+  beacon: Vec2 | null;
+  /** 충전량 0~1 (주포·생체량·관문·렌즈·분신·재조립) */
+  charge: number;
+  /** 고유 장치를 쓴 횟수 (3.4, 처음 써 보기 안내용) */
+  uses?: number;
+  /** 위상 관문 자리 (최대 2개) */
+  gates?: Vec2[];
+  /** 집광 렌즈 자리 (3.7) */
+  lens?: Vec2 | null;
+  /** 재조립을 기다리는 병력 잔해 (3.6) */
+  wrecks?: Array<{ defId: Id; pos: Vec2; at: number }>;
+}
+
 export interface AllyState {
   commanderId: Id;
+  /** AI 아군 사령관의 고유 장치 상태 (3.9). 예전 저장에는 없다 */
+  mechanic?: MechanicState;
   level: number;
   alloy: number;
   ether: number;
@@ -833,13 +854,10 @@ export interface BattleState {
   earned: { base: number; nodes: number; salvage: number; waves: number };
   /** 떠오르는 숫자 (+12, 공세 격퇴 보급 등) */
   floatTexts: Array<{ pos: Vec2; text: string; age: number; big: boolean }>;
-  /** 고유 조작 장치 상태: 강하 신호기 위치 / 주포 충전량(0~1) */
-  /** uses: 고유 장치를 쓴 횟수 (3.4, 처음 써 보기 안내용) */
-  mechanic: { beacon: Vec2 | null; charge: number; uses?: number; /** 위상 관문 자리 (최대 2개, 오래된 것부터 바뀜) */ gates?: Vec2[];
-    /** 집광 렌즈 자리 (3.7) */ lens?: Vec2 | null;
-    /** 재조립을 기다리는 내 병력 잔해 (3.6) */ wrecks?: Array<{ defId: Id; pos: Vec2; at: number }> };
-  /** 낙하 중인 강하 포드 */
-  drops: Array<{ unitId: Id; pos: Vec2; at: number; total: number }>;
+  /** 주력 사령관의 고유 장치 상태 (AI 아군 것은 ally.mechanic) */
+  mechanic: MechanicState;
+  /** 낙하 중인 강하 포드 (who: 누구의 신호기로 내리는가, 없으면 플레이어) */
+  drops: Array<{ unitId: Id; pos: Vec2; at: number; total: number; who?: MechanicOwner }>;
   /** 자동 생산·자동 스킬 (autoplay.ts). 목록이 비어 있으면 꺼진 것 */
   auto: {
     /** 자동으로 돌아가며 살 병종 (카드를 길게 눌러 넣고 뺀다) */

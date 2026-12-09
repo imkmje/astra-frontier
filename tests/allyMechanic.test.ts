@@ -1,0 +1,84 @@
+/** 3.9.0: AI 아군 사령관도 자기 고유 장치를 쓴다 */
+import { describe, expect, it } from 'vitest';
+import { commanders, missions } from '../src/data/registry';
+import { createBattle, step } from '../src/engine/simulation';
+import { mstate, useMechanicAt, mechanicOf } from '../src/engine/mechanics';
+import { findBroken, runBot } from './bot';
+import { spawnUnit } from '../src/engine/spawn';
+import { damageUnit } from '../src/engine/combat';
+import { planMechanic } from '../src/engine/mechanicAI';
+
+function withAlly(main: string, ally: string, missionId = missions[0].id) {
+  const mission = missions.find((m) => m.id === missionId)!;
+  const { state: s, ctx } = createBattle({
+    mission, loadout: { mainCommanderId: main, deputyId: 'dp_hana', allyId: ally }, theme: { player: '#4fd1e8', enemy: '#ff5c5c' },
+    commanderLevel: 5, allyLevel: 5,
+  });
+  s.auto.produceSet = [...s.buildable];
+  s.auto.skillSet = s.skills.map((k) => k.skillId);
+  return { s, ctx };
+}
+
+describe('3.9 AI 아군 고유 장치', () => {
+  it('아군 장치 상태는 플레이어와 따로 있다', () => {
+    const { s } = withAlly('ironclad', 'veil');
+    expect(mechanicOf(s, 'allyAI')?.type).toBe('phaseGate');
+    expect(mechanicOf(s, 'player')?.type).not.toBe('phaseGate');
+    expect(s.ally!.mechanic).toBeDefined();
+    expect(s.ally!.mechanic).not.toBe(s.mechanic);
+  });
+
+  it('예전 저장(ally.mechanic 없음)도 자동으로 채워진다', () => {
+    const { s } = withAlly('ironclad', 'helia');
+    delete s.ally!.mechanic;
+    const st = mstate(s, 'allyAI');
+    expect(st).toBe(s.ally!.mechanic);
+    expect(st.charge).toBe(0);
+  });
+
+  it('아군이 장치를 쓰면 아군 상태만 바뀐다', () => {
+    const { s, ctx } = withAlly('ironclad', 'helia');
+    const ms = mstate(s, 'allyAI'); ms.charge = 1;
+    const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase')!;
+    const r = useMechanicAt(s, ctx, { x: base.pos.x + 200, y: base.pos.y }, 'allyAI');
+    expect(r.ok).toBe(true);
+    expect(s.ally!.mechanic!.lens).toBeTruthy();
+    expect(s.mechanic.lens ?? null).toBeNull();
+  });
+
+  for (const ally of ['veil', 'helia', 'rien', 'selin', 'valkyrie07', 'morgan']) {
+    it(`${ally}: 아군이 전투 중 장치를 쓰고, 상태가 망가지지 않으며, JSON 으로 저장된다`, () => {
+      if (!commanders.some((c) => c.id === ally)) return;
+      const main = ally === 'ironclad' ? 'logan' : 'ironclad';
+      const { s, ctx } = withAlly(main, ally);
+      runBot(s, ctx, 300);
+      expect(findBroken(s)).toBeNull();
+      const ms = s.ally!.mechanic!;
+      const used = !!ms.beacon || !!ms.lens || (ms.gates?.length ?? 0) > 0 || (ms.uses ?? 0) > 0
+        || s.units.some((u) => u.controller === 'allyAI' && (u.echo || u.morph)) || ms.charge < 1;
+      expect(used).toBe(true);
+      const copy = JSON.parse(JSON.stringify(s));
+      expect(copy.ally.mechanic).toEqual(JSON.parse(JSON.stringify(ms)));
+      step(copy, ctx);
+    });
+  }
+
+  it('grit: 아군 병력이 쓰러지면 아군 잔해가 남고, 아군이 재조립한다', () => {
+    const { s, ctx } = withAlly('ironclad', 'grit');
+    const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase')!;
+    const at = { x: base.pos.x + 220, y: base.pos.y };
+    const id = s.ally!.buildable[0];
+    for (let i = 0; i < 4; i++) {
+      const u = spawnUnit(s, id, 'player', 'allyAI', { x: at.x + i * 10, y: at.y }, { type: 'idle' })!;
+      damageUnit(s, ctx, u, 99999, null);
+    }
+    step(s, ctx);
+    expect(s.ally!.mechanic!.wrecks?.length ?? 0).toBeGreaterThanOrEqual(3);
+    expect(s.mechanic.wrecks?.length ?? 0).toBe(0);
+    s.ally!.mechanic!.charge = 1;
+    const before = s.units.filter((u) => u.controller === 'allyAI' && u.hp > 0).length;
+    expect(planMechanic(s, ctx, 'allyAI')).toBe(true);
+    step(s, ctx);
+    expect(s.units.filter((u) => u.controller === 'allyAI' && u.hp > 0).length).toBeGreaterThan(before);
+  });
+});

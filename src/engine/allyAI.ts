@@ -8,13 +8,15 @@
  *     합류(join)   : 플레이어 부대 한가운데로 따라감
  *     자율(auto)   : 기지 근처에 적이 오면 막으러 가고, 아니면 6기 이상 모였을 때 지금 목표 지점으로 진격
  * - 스킬은 자동 스킬과 같은 판단(planSkill)으로 1초마다 하나씩 쓴다. 자원 지급 스킬은 쓰지 않는다.
+ * - 3.9: 사령관 고유 장치도 1초마다 판단해 쓴다(mechanicAI.planMechanic). 장치 상태는 ally.mechanic 에 따로 둔다.
  */
 import { skillById, unitById } from '../data/registry';
 import { planSkill } from './autoplay';
 import type { BattleCtx } from './combat';
 import { startEffect } from './effects';
 import { emit } from './fx';
-import { deferIfSieged, toggleSiege } from './mechanics';
+import { deferIfSieged, toggleSiege, tryDropProduced } from './mechanics';
+import { planMechanic } from './mechanicAI';
 import { skillTweakOf } from './perks';
 import { roleFormation } from './simulation';
 import { spawnUnit } from './spawn';
@@ -45,6 +47,7 @@ export function createAlly(c: CommanderDef, level: number, mission: MissionDef):
     mode: 'auto',
     thinkTimer: 1,
     skillTimer: 2,
+    mechanic: { beacon: null, charge: 0 },
   };
 }
 
@@ -79,13 +82,14 @@ export function updateAlly(s: BattleState, ctx: BattleCtx, dt: number): void {
   if (a.thinkTimer <= 0) { a.thinkTimer = THINK_EVERY; think(s, ctx, a); }
 
   a.skillTimer -= dt;
-  if (a.skillTimer <= 0) { a.skillTimer = 1; castOne(s, ctx, a); }
+  if (a.skillTimer <= 0) { a.skillTimer = 1; castOne(s, ctx, a); planMechanic(s, ctx, 'allyAI'); }
 }
 
 function produce(s: BattleState, ctx: BattleCtx, a: AllyState, dt: number): void {
   if (a.producing) {
     a.producing.left -= dt;
     if (a.producing.left > 0) return;
+    if (tryDropProduced(s, a.producing.unitId, 'allyAI')) { a.producing = null; return; }
     const pos = rallyPos(ctx);
     const u = spawnUnit(s, a.producing.unitId, 'player', 'allyAI',
       { x: pos.x + ((s.nextId * 37) % 60) - 30, y: pos.y + ((s.nextId * 53) % 40) - 20 });

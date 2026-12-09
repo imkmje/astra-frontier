@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.9.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: 'AI 아군도 고유 장치를 씁니다',
+    changes: [
+      { category: '신규', text: 'AI 아군 사령관이 자기 고유 장치를 직접 씁니다. 베일은 위상 관문을, 헬리아는 집광 렌즈를, 리엔은 잔향 분신을, 그릿은 잔해 재조립을, 셀린은 생체량 변이를, 발키리는 강하 신호기를, 모건은 성채 주포를 1초마다 판단해 알맞은 자리에 씁니다.' },
+      { category: '변경', text: 'AI 아군의 장치(관문·렌즈·잔해·신호기)도 전장에 보이며, 아군 색으로 구분됩니다. 내 장치 막대와 아군 장치 충전은 따로 셉니다.' },
+      { category: '변경', text: '아군 병력이 쓰러져 남긴 잔해, 아군 병력의 고철 환급은 아군 몫으로 돌아갑니다.' },
+      { category: '기술', text: '장치 사용 판단 규칙을 엔진으로 옮겨, 자동 시험용 봇과 AI 아군이 같은 규칙을 씁니다.' },
+    ],
+  },
+  {
     version: '3.8.0',
     date: '2026-12-09',
     kind: 'minor',

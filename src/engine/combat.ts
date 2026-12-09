@@ -67,16 +67,20 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u));
   if (u.side === 'enemy') s.kills++;
-  if (u.controller === 'player' && def) {
+  const who = u.controller === 'player' || u.controller === 'allyAI' ? u.controller : null;
+  if (who && def) {
     // 잔향 기원 (3.8): 쓰러진 자리에서 파동 (분신은 파동도 잔해도 남기지 않는다)
     if (u.stats.echoPulse && !u.echo) {
       damageArea(s, ctx, u.side, u.pos, 80, u.stats.maxHp * u.stats.echoPulse, 1, u.uid);
       emit(s, 'ring', u.pos, '#b9a6ff', { life: 0.5, size: 160 });
     }
     if (u.echo) return;
-    // 고철 기원 (3.6): 합금 일부 환급 + 재조립용 잔해
-    if (u.stats.scrapRefund) s.resources.alloy += Math.round((def.cost.alloy ?? 0) * u.stats.scrapRefund);
-    leaveWreck(s, u);
+    // 고철 기원 (3.6): 합금 일부 환급(그 사령관 몫으로) + 재조립용 잔해
+    if (u.stats.scrapRefund) {
+      const back = Math.round((def.cost.alloy ?? 0) * u.stats.scrapRefund);
+      if (who === 'player') s.resources.alloy += back; else if (s.ally) s.ally.alloy += back;
+    }
+    leaveWreck(s, u, who);
   }
   if (u.side === 'enemy') {
     s.resources.ether += def?.bounty?.ether ?? 0;
@@ -86,26 +90,39 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   }
 }
 
-/** 재조립 장치가 있으면, 쓰러진 내 생산 병력(소환물 제외)을 잔해로 남긴다 */
-function leaveWreck(s: BattleState, u: UnitState): void {
-  const c = commanderById.get(s.loadout.mainCommanderId);
+/** who 의 사령관과 장치 상태 (mechanics.ts 의 mechanicOf·mstate 와 같은 규칙. 순환 import 를 피해 여기 따로 둔다) */
+function ownerCommander(s: BattleState, who: 'player' | 'allyAI') {
+  const id = who === 'player' ? s.loadout.mainCommanderId : s.ally?.commanderId;
+  return id ? commanderById.get(id) : undefined;
+}
+function ownerState(s: BattleState, who: 'player' | 'allyAI') {
+  if (who === 'player' || !s.ally) return s.mechanic;
+  return (s.ally.mechanic ??= { beacon: null, charge: 0 });
+}
+
+/** 재조립 장치가 있으면, 쓰러진 그 사령관의 생산 병력(소환물 제외)을 잔해로 남긴다 */
+function leaveWreck(s: BattleState, u: UnitState, who: 'player' | 'allyAI'): void {
+  const c = ownerCommander(s, who);
   if (c?.mechanic?.type !== 'reassemble' || u.parentUid !== undefined) return;
   if (!c.units.some((d) => d.id === u.defId)) return;
-  const w = (s.mechanic.wrecks ??= []);
+  const w = (ownerState(s, who).wrecks ??= []);
   w.push({ defId: u.defId, pos: { x: u.pos.x, y: u.pos.y }, at: s.time });
   if (w.length > 40) w.shift();
 }
 
-/** 공생 기원 생체량: 아군 생체 유닛 근처에서 적이 죽으면 쌓인다 (주력 사령관 장치가 biomass 일 때만) */
+/** 공생 기원 생체량: 그 사령관의 생체 유닛 근처에서 적이 죽으면 쌓인다 (장치가 biomass 인 쪽마다 따로) */
 export function gainBiomass(s: BattleState, dead: UnitState, enemyMaxHp: number): void {
-  const m = commanderById.get(s.loadout.mainCommanderId)?.mechanic;
-  if (m?.type !== 'biomass' || s.mechanic.charge >= 1) return;
-  const r2 = m.gainRadius * m.gainRadius;
-  const near = s.units.some((a) => a.controller === 'player' && a.hp > 0 && dist2(a.pos, dead.pos) <= r2
-    && (unitById.get(a.defId)?.tags.includes('bio') ?? false));
-  if (!near) return;
-  s.mechanic.charge = Math.min(1, s.mechanic.charge + enemyMaxHp / m.capacity);
-  emit(s, 'spark', dead.pos, '#c58cff', { count: 5, speed: 60, life: 0.5, size: 3 });
+  for (const who of s.ally ? (['player', 'allyAI'] as const) : (['player'] as const)) {
+    const m = ownerCommander(s, who)?.mechanic;
+    const st = ownerState(s, who);
+    if (m?.type !== 'biomass' || st.charge >= 1) continue;
+    const r2 = m.gainRadius * m.gainRadius;
+    const near = s.units.some((a) => a.controller === who && a.hp > 0 && dist2(a.pos, dead.pos) <= r2
+      && (unitById.get(a.defId)?.tags.includes('bio') ?? false));
+    if (!near) continue;
+    st.charge = Math.min(1, st.charge + enemyMaxHp / m.capacity);
+    emit(s, 'spark', dead.pos, '#c58cff', { count: 5, speed: 60, life: 0.5, size: 3 });
+  }
 }
 
 export function damagePoint(s: BattleState, pointId: Id, raw: number): void {

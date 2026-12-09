@@ -1,5 +1,8 @@
 /**
- * 사령관 고유 조작 장치 (주력 사령관만).
+ * 사령관 고유 조작 장치.
+ * 3.9: 주력 사령관(player)과 AI 아군 사령관(allyAI)이 각자 자기 장치를 가진다.
+ *   함수마다 who(누구의 장치인가)를 받고, 상태는 s.mechanic / s.ally.mechanic 에 따로 둔다.
+ *   AI 아군이 언제 어디에 쓸지는 mechanicAI.ts 가 정한다.
  *
  * 발키리-07 · 강하 신호기 (dropBeacon)
  *   지도에 신호기를 찍어 두면 dropPod 병종이 기지 대신 그 자리로 낙하한다. 착지할 때 주변 적에게 충격 피해.
@@ -43,7 +46,7 @@ import { blockedAt, navOf } from './nav';
 
 /** 끝나지 않는 버프의 만료 시각. Infinity 는 저장(JSON)하면 null 이 되어 이어 하기에서 버프가 풀려 버리므로 큰 유한수를 쓴다 */
 export const PERMANENT = 1e9;
-import type { BattleState, CommanderMechanic, Id, UnitOrder, UnitState, Vec2, Controller } from './types';
+import type { BattleState, CommanderMechanic, Id, MechanicOwner, MechanicState, UnitOrder, UnitState, Vec2, Controller } from './types';
 import { MORPH_TIME, MUTATION_KEY } from './types';
 
 /** 조준 모드에서 "스킬 칸 번호" 대신 쓰는 값: 고유 장치 조준 중 */
@@ -52,14 +55,32 @@ const SIEGE_KEY = 'siege';
 export { MUTATION_KEY };
 import { CRACK_AT as MORPH_CRACK } from './morph';
 
-export const mechanicOf = (s: BattleState): CommanderMechanic | undefined =>
-  commanderById.get(s.loadout.mainCommanderId)?.mechanic;
+/** who 의 사령관 고유 장치 정의 (AI 아군이 없으면 undefined) */
+export function mechanicOf(s: BattleState, who: MechanicOwner = 'player'): CommanderMechanic | undefined {
+  if (who === 'player') return commanderById.get(s.loadout.mainCommanderId)?.mechanic;
+  return s.ally ? commanderById.get(s.ally.commanderId)?.mechanic : undefined;
+}
+
+/** who 의 장치 상태. AI 아군 것은 예전 저장에 없을 수 있어 처음 볼 때 만든다 */
+export function mstate(s: BattleState, who: MechanicOwner = 'player'): MechanicState {
+  if (who === 'player' || !s.ally) return s.mechanic;
+  return (s.ally.mechanic ??= { beacon: null, charge: 0 });
+}
+
+/** 장치를 가진 쪽 목록 (AI 아군이 있으면 둘) */
+export function mechanicOwners(s: BattleState): MechanicOwner[] {
+  return s.ally ? ['player', 'allyAI'] : ['player'];
+}
+
+/** 유닛이 어느 쪽 장치를 따르는가 (플레이어·AI 아군 병력이 아니면 null) */
+export const ownerOf = (u: UnitState): MechanicOwner | null =>
+  u.controller === 'player' || u.controller === 'allyAI' ? u.controller : null;
 
 export type MechanicResult = { ok: true } | { ok: false; reason: 'none' | 'range' | 'charge' | 'noTitan' };
 
 /** 조준 미리보기 반경 (조준이 필요 없는 장치면 null) */
-export function mechanicAimRadius(s: BattleState): number | null {
-  const m = mechanicOf(s);
+export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player'): number | null {
+  const m = mechanicOf(s, who);
   if (m?.type === 'dropBeacon') return m.impactRadius;
   if (m?.type === 'titanCannon') return m.radius;
   if (m?.type === 'biomass') return m.radius;
@@ -71,36 +92,41 @@ export function mechanicAimRadius(s: BattleState): number | null {
 }
 
 /** 이 지점에 장치를 쓸 수 있는가 (조준 중 초록/빨강 표시) */
-export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2): boolean {
-  const m = mechanicOf(s);
+export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, who: MechanicOwner = 'player'): boolean {
+  const m = mechanicOf(s, who);
+  const st = mstate(s, who);
   const { width, height } = ctx.mission.map;
   if (pos.x < 0 || pos.y < 0 || pos.x > width || pos.y > height) return false;
-  if (m?.type === 'dropBeacon') return nearFriendly(s, ctx, pos, m.maxDistance);
-  if (m?.type === 'titanCannon') return s.mechanic.charge >= 1 && titanInRange(s, m.unitId, m.range, pos) !== null;
-  if (m?.type === 'biomass') return s.mechanic.charge >= 1 && mutableIn(s, pos, m.radius).length > 0;
-  if (m?.type === 'phaseGate') return s.mechanic.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance) && !blockedAtPos(ctx, pos);
-  if (m?.type === 'reassemble') return s.mechanic.charge >= 1 && wrecksIn(s, pos, m.radius).length > 0;
-  if (m?.type === 'solarLens') return s.mechanic.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance);
-  if (m?.type === 'echoClone') return s.mechanic.charge >= 1 && echoSources(s, pos, m.radius).length > 0;
+  if (m?.type === 'dropBeacon') return nearFriendly(s, ctx, pos, m.maxDistance, who);
+  if (m?.type === 'titanCannon') return st.charge >= 1 && titanInRange(s, m.unitId, m.range, pos, who) !== null;
+  if (m?.type === 'biomass') return st.charge >= 1 && mutableIn(s, pos, m.radius, who).length > 0;
+  if (m?.type === 'phaseGate') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
+  if (m?.type === 'reassemble') return st.charge >= 1 && wrecksIn(s, pos, m.radius, who).length > 0;
+  if (m?.type === 'solarLens') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
+  if (m?.type === 'echoClone') return st.charge >= 1 && echoSources(s, pos, m.radius, who).length > 0;
   return false;
 }
 
 /** 조준을 끝냈을 때: 신호기 설치 / 주포 발사 */
-export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2): MechanicResult {
-  const m = mechanicOf(s);
+export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: MechanicOwner = 'player'): MechanicResult {
+  const m = mechanicOf(s, who);
   if (!m) return { ok: false, reason: 'none' };
+  const st = mstate(s, who);
+  const mine = who === 'player';
+  const used = () => { if (mine) st.uses = (st.uses ?? 0) + 1; };
+  const cue = () => { if (mine) sound(s, 'ready'); };
   if (m.type === 'dropBeacon') {
-    if (!mechanicTargetValid(s, ctx, pos)) return { ok: false, reason: 'range' };
-    s.mechanic.beacon = { x: pos.x, y: pos.y };
-    emit(s, 'ring', pos, ctx.theme.player, { life: 0.7, size: 70 });
-    sound(s, 'ready');
-    s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
+    if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
+    st.beacon = { x: pos.x, y: pos.y };
+    emit(s, 'ring', pos, mine ? ctx.theme.player : '#8ee05a', { life: 0.7, size: 70 });
+    cue();
+    used();
     return { ok: true };
   }
   if (m.type === 'titanCannon') {
-    if (s.mechanic.charge < 1) return { ok: false, reason: 'charge' };
-    const titan = titanInRange(s, m.unitId, m.range, pos);
-    if (!titan) return { ok: false, reason: livingTitans(s, m.unitId).length ? 'range' : 'noTitan' };
+    if (st.charge < 1) return { ok: false, reason: 'charge' };
+    const titan = titanInRange(s, m.unitId, m.range, pos, who);
+    if (!titan) return { ok: false, reason: livingTitans(s, m.unitId, who).length ? 'range' : 'noTitan' };
     const dist = Math.sqrt(dist2(titan.pos, pos)) || 1;
     s.projectiles.push({
       id: s.nextId++, ownerUid: titan.uid, side: 'player',
@@ -109,19 +135,19 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2): Mechan
       def: { style: 'shell', speed: dist / m.flightTime, color: '#fff2c0', trailLength: 40, splashRadius: m.radius, arc: true },
       progress: 0, trail: [], impacted: false, fade: 0,
     });
-    s.mechanic.charge = 0;
+    st.charge = 0;
     titan.recoil = 1;
     titan.muzzleFlash = 0.12;
     emit(s, 'flash', titan.pos, '#ffffff', { life: 0.2, size: 80 });
     emit(s, 'smoke', titan.pos, '#6a7580', { count: 6, speed: 70, life: 1.2, size: 14, drag: 1 });
-    s.shake = Math.min(1, s.shake + 0.35);
-    sound(s, 'shotHeavy');
-    s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
+    if (mine) s.shake = Math.min(1, s.shake + 0.35);
+    sound(s, 'shotHeavy', titan.pos);
+    used();
     return { ok: true };
   }
   if (m.type === 'biomass') {
-    if (s.mechanic.charge < 1) return { ok: false, reason: 'charge' };
-    const targets = mutableIn(s, pos, m.radius);
+    if (st.charge < 1) return { ok: false, reason: 'charge' };
+    const targets = mutableIn(s, pos, m.radius, who);
     if (!targets.length) return { ok: false, reason: 'range' };
     for (const u of targets) {
       const def = unitById.get(u.defId)!;
@@ -131,110 +157,112 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2): Mechan
       u.hp = u.stats.maxHp;
       emit(s, 'ring', u.pos, '#c58cff', { life: 0.6, size: u.radius * 3 });
     }
-    s.mechanic.charge = 0;
+    st.charge = 0;
     emit(s, 'ring', pos, '#c58cff', { life: 0.9, size: m.radius * 2 });
     emit(s, 'smoke', pos, '#6b4a7a', { count: 10, speed: 60, life: 1.4, size: 18, drag: 1 });
-    sound(s, 'ready');
-    s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
+    cue();
+    used();
     return { ok: true };
   }
   if (m.type === 'phaseGate') {
-    if (s.mechanic.charge < 1) return { ok: false, reason: 'charge' };
-    if (!mechanicTargetValid(s, ctx, pos)) return { ok: false, reason: 'range' };
-    const gates = s.mechanic.gates ?? [];
+    if (st.charge < 1) return { ok: false, reason: 'charge' };
+    if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
+    const gates = st.gates ?? [];
     const old = gates[1];
     if (old) emit(s, 'ring', old, GATE_COLOR, { life: 0.5, size: m.radius * 2 });
-    s.mechanic.gates = [gates[0] ?? baseGate(ctx), { x: pos.x, y: pos.y }];
-    s.mechanic.charge = 0;
+    st.gates = [gates[0] ?? baseGate(ctx), { x: pos.x, y: pos.y }];
+    st.charge = 0;
     emit(s, 'ring', pos, GATE_COLOR, { life: 0.9, size: m.radius * 2.6 });
     emit(s, 'spark', pos, GATE_COLOR, { count: 14, speed: 120, life: 0.6, size: 3, drag: 2 });
-    sound(s, 'ready');
-    s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
+    cue();
+    used();
     return { ok: true };
   }
   if (m.type === 'echoClone') {
-    if (s.mechanic.charge < 1) return { ok: false, reason: 'charge' };
-    const src = echoSources(s, pos, m.radius).slice(0, m.maxClones);
+    if (st.charge < 1) return { ok: false, reason: 'charge' };
+    const src = echoSources(s, pos, m.radius, who).slice(0, m.maxClones);
     if (!src.length) return { ok: false, reason: 'range' };
     for (const o of src) {
       const a = (o.uid * 2.399) % (Math.PI * 2);
       const at = { x: o.pos.x + Math.cos(a) * (o.radius * 2 + 8), y: o.pos.y + Math.sin(a) * (o.radius * 2 + 8) };
-      const c = spawnUnit(s, o.defId, 'player', 'player', at, o.order.type === 'idle' ? { type: 'idle' } : { ...o.order });
+      const c = spawnUnit(s, o.defId, 'player', who, at, o.order.type === 'idle' ? { type: 'idle' } : { ...o.order });
       if (!c) continue;
       c.echo = true; c.expireAt = s.time + m.duration;
       c.buffs.push({ key: ECHO_KEY, until: PERMANENT, modifiers: m.modifiers });
       const def = unitById.get(c.defId);
-      if (def) refreshUnitStats(c, def, s.modifiers.player, s.time);
+      if (def) refreshUnitStats(c, def, s.modifiers[who], s.time);
       c.hp = c.stats.maxHp; c.shield = c.stats.maxShield ?? 0;
       emit(s, 'ring', at, ECHO_COLOR, { life: 0.45, size: c.radius * 3 });
     }
-    s.mechanic.charge = 0;
+    st.charge = 0;
     emit(s, 'ring', pos, ECHO_COLOR, { life: 0.9, size: m.radius * 2 });
-    sound(s, 'ready');
-    s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
+    cue();
+    used();
     return { ok: true };
   }
   if (m.type === 'solarLens') {
-    if (s.mechanic.charge < 1) return { ok: false, reason: 'charge' };
-    if (!mechanicTargetValid(s, ctx, pos)) return { ok: false, reason: 'range' };
-    s.mechanic.lens = { x: pos.x, y: pos.y };
-    s.mechanic.charge = 0;
+    if (st.charge < 1) return { ok: false, reason: 'charge' };
+    if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
+    st.lens = { x: pos.x, y: pos.y };
+    st.charge = 0;
     emit(s, 'flash', pos, SUN_COLOR, { life: 0.3, size: m.radius * 1.4 });
     emit(s, 'ring', pos, SUN_COLOR, { life: 0.8, size: m.radius * 2.2 });
-    sound(s, 'ready');
-    s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
+    cue();
+    used();
     return { ok: true };
   }
   if (m.type === 'reassemble') {
-    if (s.mechanic.charge < 1) return { ok: false, reason: 'charge' };
-    const picked = wrecksIn(s, pos, m.radius).slice(0, m.maxUnits);
+    if (st.charge < 1) return { ok: false, reason: 'charge' };
+    const picked = wrecksIn(s, pos, m.radius, who).slice(0, m.maxUnits);
     if (!picked.length) return { ok: false, reason: 'range' };
     for (const w of picked) {
-      const u = spawnUnit(s, w.defId, 'player', 'player', w.pos);
+      const u = spawnUnit(s, w.defId, 'player', who, w.pos);
       if (!u) continue;
       u.hp = u.stats.maxHp * m.hpFraction;
       emit(s, 'spark', w.pos, SCRAP_COLOR, { count: 10, speed: 110, life: 0.5, size: 3, drag: 2 });
       emit(s, 'ring', w.pos, SCRAP_COLOR, { life: 0.5, size: u.radius * 3 });
     }
     const gone = new Set(picked);
-    s.mechanic.wrecks = (s.mechanic.wrecks ?? []).filter((w) => !gone.has(w));
-    s.mechanic.charge = 0;
+    st.wrecks = (st.wrecks ?? []).filter((w) => !gone.has(w));
+    st.charge = 0;
     emit(s, 'ring', pos, SCRAP_COLOR, { life: 0.9, size: m.radius * 2 });
-    sound(s, 'ready');
-    s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
+    cue();
+    used();
     return { ok: true };
   }
   return { ok: false, reason: 'none' };
 }
 
-export function clearBeacon(s: BattleState): void { s.mechanic.beacon = null; }
+export function clearBeacon(s: BattleState, who: MechanicOwner = 'player'): void { mstate(s, who).beacon = null; }
 
 /* ───────────── 강하 ───────────── */
 
 /** 생산 완료 시 호출. 강하로 처리했으면 true (기지 앞 배치 생략) */
-export function tryDropProduced(s: BattleState, unitId: Id): boolean {
-  const m = mechanicOf(s);
+export function tryDropProduced(s: BattleState, unitId: Id, who: MechanicOwner = 'player'): boolean {
+  const m = mechanicOf(s, who);
   const def = unitById.get(unitId);
-  if (m?.type !== 'dropBeacon' || def?.deployMode !== 'dropPod' || !s.mechanic.beacon) return false;
-  const b = s.mechanic.beacon;
+  const b = mstate(s, who).beacon;
+  if (m?.type !== 'dropBeacon' || def?.deployMode !== 'dropPod' || !b) return false;
   const pos = { x: b.x + randRange(s, -40, 40), y: b.y + randRange(s, -40, 40) };
-  s.drops.push({ unitId, pos, at: s.time + m.dropDelay, total: m.dropDelay });
+  s.drops.push({ unitId, pos, at: s.time + m.dropDelay, total: m.dropDelay, ...(who === 'player' ? {} : { who }) });
   return true;
 }
 
 function landDrops(s: BattleState, ctx: BattleCtx): void {
-  const m = mechanicOf(s);
-  if (m?.type !== 'dropBeacon' || !s.drops.length) return;
+  if (!s.drops.length) return;
   const keep: typeof s.drops = [];
   for (const d of s.drops) {
     if (d.at > s.time) { keep.push(d); continue; }
+    const who = d.who ?? 'player';
+    const m = mechanicOf(s, who);
+    if (m?.type !== 'dropBeacon') continue;
     // 착지 순간 근처에 아군이 없으면(전선이 무너짐) 기지 앞으로
     let pos = d.pos;
-    if (!nearFriendly(s, ctx, pos, m.maxDistance)) {
+    if (!nearFriendly(s, ctx, pos, m.maxDistance, who)) {
       const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
       if (base) pos = { x: base.pos.x + randRange(s, -40, 40), y: base.pos.y + base.radius + 30 };
     }
-    const u = spawnUnit(s, d.unitId, 'player', 'player', pos);
+    const u = spawnUnit(s, d.unitId, 'player', who, pos);
     if (!u) continue;
     damageArea(s, ctx, 'player', pos, m.impactRadius, m.impactDamage, 1, u.uid);
     explosionFx(s, pos, m.impactRadius, ctx.theme.player);
@@ -262,7 +290,7 @@ export function toggleSiege(s: BattleState, uids: Iterable<number>, controller: 
   const units = s.units.filter((u) => set.has(u.uid) && u.controller === controller && unitById.get(u.defId)?.siege);
   if (!units.length) return 0;
   const deploy = units.some((u) => u.siegeState === 'mobile' || u.siegeState === 'packing');
-  if (deploy && controller === 'player') s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
+  if (deploy && controller === 'player') s.mechanic.uses = (s.mechanic.uses ?? 0) + 1; // 안내용: 플레이어만 센다
   for (const u of units) {
     const t = unitById.get(u.defId)!.siege!.deployTime;
     if (deploy && (u.siegeState === 'mobile' || u.siegeState === 'packing')) {
@@ -319,24 +347,28 @@ function updateSiege(s: BattleState, ctx: BattleCtx, dt: number): void {
 /* ───────────── 매 틱 ───────────── */
 
 export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): void {
-  const m = mechanicOf(s);
   updateSiege(s, ctx, dt); // 공성 상태는 장치가 없어도(부관 등) 안전하게 진행
-  if (!m) return;
-  if (m.type === 'biomass') crackCocoons(s, dt);
-  if (m.type === 'phaseGate') updateGates(s, ctx, m, dt);
-  if (m.type === 'solarLens') updateLens(s, ctx, m, dt);
-  if (m.type === 'echoClone' && s.mechanic.charge < 1) s.mechanic.charge = Math.min(1, s.mechanic.charge + dt / m.recharge);
-  if (m.type === 'reassemble') {
-    if (s.mechanic.charge < 1) s.mechanic.charge = Math.min(1, s.mechanic.charge + dt / m.recharge);
-    // 오래된 잔해는 녹슬어 사라진다
-    if (s.mechanic.wrecks?.length && s.mechanic.wrecks[0].at + m.wreckLife < s.time) {
-      s.mechanic.wrecks = s.mechanic.wrecks.filter((w) => w.at + m.wreckLife >= s.time);
+  landDrops(s, ctx);
+  let cocoons = false;
+  for (const who of mechanicOwners(s)) {
+    const m = mechanicOf(s, who);
+    if (!m) continue;
+    const st = mstate(s, who);
+    const recharge = (t: number) => { if (st.charge < 1) st.charge = Math.min(1, st.charge + dt / t); };
+    if (m.type === 'biomass') cocoons = true;
+    if (m.type === 'phaseGate') updateGates(s, ctx, m, dt, who);
+    if (m.type === 'solarLens') updateLens(s, ctx, m, dt, who);
+    if (m.type === 'echoClone') recharge(m.recharge);
+    if (m.type === 'reassemble') {
+      recharge(m.recharge);
+      // 오래된 잔해는 녹슬어 사라진다
+      if (st.wrecks?.length && st.wrecks[0].at + m.wreckLife < s.time) {
+        st.wrecks = st.wrecks.filter((w) => w.at + m.wreckLife >= s.time);
+      }
     }
+    if (m.type === 'titanCannon' && livingTitans(s, m.unitId, who).length) recharge(m.chargeTime);
   }
-  if (m.type === 'dropBeacon') landDrops(s, ctx);
-  if (m.type === 'titanCannon' && livingTitans(s, m.unitId).length) {
-    s.mechanic.charge = Math.min(1, s.mechanic.charge + dt / m.chargeTime);
-  }
+  if (cocoons) crackCocoons(s, dt);
 }
 
 /** 변태 중 고치가 갈라지는 순간: 체액이 튀고 소리가 난다 */
@@ -361,26 +393,30 @@ const GATE_BUFF = 'gateRush';
 type GateMech = Extract<CommanderMechanic, { type: 'phaseGate' }>;
 
 /** 기지 관문 자리: 기지 바로 앞(적 쪽으로 조금) */
-export function baseGate(ctx: BattleCtx): Vec2 {
+export function baseGate(ctx: BattleCtx, who: MechanicOwner = 'player'): Vec2 {
   const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
   if (!base) return { x: 120, y: ctx.mission.map.height / 2 };
   const toward = ctx.mission.map.width / 2 > base.pos.x ? 1 : -1;
-  return { x: base.pos.x + toward * (base.radius + 70), y: base.pos.y };
+  // AI 아군 것은 플레이어 것과 겹치지 않게 기지 위쪽으로 비킨다
+  return { x: base.pos.x + toward * (base.radius + 70), y: base.pos.y + (who === 'player' ? 0 : -(base.radius + 60)) };
 }
 
 /** 관문이 두 개 다 서 있으면 [들어갈 곳, 나올 곳] 쌍 목록 */
-function gatePair(s: BattleState): [Vec2, Vec2] | null {
-  const g = s.mechanic.gates;
+function gatePair(s: BattleState, who: MechanicOwner): [Vec2, Vec2] | null {
+  if (mechanicOf(s, who)?.type !== 'phaseGate') return null;
+  const g = mstate(s, who).gates;
   return g && g.length === 2 ? [g[0], g[1]] : null;
 }
 
-const gateUser = (u: UnitState) => u.controller === 'player' && u.hp > 0 && !isAirUnit(u);
+const gateUser = (u: UnitState, who: MechanicOwner) => u.controller === who && u.hp > 0 && !isAirUnit(u);
 const isAirUnit = (u: UnitState) => unitById.get(u.defId)?.tags.includes('air') ?? false;
 
 /** 이 목표로 가는 데 관문이 훨씬 빠르면 들어갈 관문 자리 (아니면 null) */
 export function gateDetour(s: BattleState, u: UnitState, goal: Vec2): Vec2 | null {
-  const pair = gatePair(s);
-  if (!pair || !gateUser(u) || s.time < (u.gateAt ?? -99) + GATE_REUSE) return null;
+  const who = ownerOf(u);
+  if (!who) return null;
+  const pair = gatePair(s, who);
+  if (!pair || !gateUser(u, who) || s.time < (u.gateAt ?? -99) + GATE_REUSE) return null;
   const direct = Math.sqrt(dist2(u.pos, goal));
   if (direct < 400) return null;
   for (const [a, b] of [pair, [pair[1], pair[0]] as [Vec2, Vec2]]) {
@@ -393,14 +429,15 @@ export function gateDetour(s: BattleState, u: UnitState, goal: Vec2): Vec2 | nul
 /** 관문을 다시 탈 수 있을 때까지 (초) — 건너자마자 되돌아가는 왕복을 막는다 */
 const GATE_REUSE = 4;
 
-function updateGates(s: BattleState, ctx: BattleCtx, m: GateMech, dt: number): void {
-  if (!s.mechanic.gates?.length) s.mechanic.gates = [baseGate(ctx)];
-  if (s.mechanic.charge < 1) s.mechanic.charge = Math.min(1, s.mechanic.charge + dt / m.recharge);
-  const pair = gatePair(s);
+function updateGates(s: BattleState, ctx: BattleCtx, m: GateMech, dt: number, who: MechanicOwner): void {
+  const st = mstate(s, who);
+  if (!st.gates?.length) st.gates = [baseGate(ctx, who)];
+  if (st.charge < 1) st.charge = Math.min(1, st.charge + dt / m.recharge);
+  const pair = gatePair(s, who);
   if (!pair) return;
   const r2 = m.radius * m.radius;
   for (const u of s.units) {
-    if (!gateUser(u) || s.time < (u.gateAt ?? -99) + Math.max(GATE_REUSE, m.cooldown)) continue;
+    if (!gateUser(u, who) || s.time < (u.gateAt ?? -99) + Math.max(GATE_REUSE, m.cooldown)) continue;
     const goal = orderGoal(s, u);
     if (!goal) continue;
     for (const [a, b] of [pair, [pair[1], pair[0]] as [Vec2, Vec2]]) {
@@ -437,10 +474,10 @@ export const ECHO_COLOR = '#b9a6ff';
 const ECHO_KEY = 'echo';
 
 /** 분신을 낼 수 있는 내 병력 (분신·소환물·방어 시설 제외, 가운데에 가까운 것부터) */
-export function echoSources(s: BattleState, pos: Vec2, radius: number): UnitState[] {
+export function echoSources(s: BattleState, pos: Vec2, radius: number, who: MechanicOwner = 'player'): UnitState[] {
   const r2 = radius * radius;
   return s.units
-    .filter((u) => u.controller === 'player' && u.hp > 0 && !u.echo && u.parentUid === undefined
+    .filter((u) => u.controller === who && u.hp > 0 && !u.echo && u.parentUid === undefined
       && dist2(u.pos, pos) <= r2 && !unitById.get(u.defId)?.lifetime)
     .sort((a, b) => dist2(a.pos, pos) - dist2(b.pos, pos));
 }
@@ -451,15 +488,16 @@ export const SUN_COLOR = '#ffd75e';
 const LENS_KEY = 'lens';
 type LensMech = Extract<CommanderMechanic, { type: 'solarLens' }>;
 
-function updateLens(s: BattleState, ctx: BattleCtx, m: LensMech, dt: number): void {
-  if (s.mechanic.lens === undefined) s.mechanic.lens = baseGate(ctx);
-  if (s.mechanic.charge < 1) s.mechanic.charge = Math.min(1, s.mechanic.charge + dt / m.recharge);
+function updateLens(s: BattleState, ctx: BattleCtx, m: LensMech, dt: number, who: MechanicOwner): void {
+  const st = mstate(s, who);
+  if (st.lens === undefined) st.lens = baseGate(ctx, who);
+  if (st.charge < 1) st.charge = Math.min(1, st.charge + dt / m.recharge);
   // 0.25초마다 원 안팎을 다시 본다 (들어가고 나갈 때만 스탯을 다시 계산)
   if (Math.floor(s.time * 4) === Math.floor((s.time - dt) * 4)) return;
-  const L = s.mechanic.lens;
+  const L = st.lens;
   const r2 = m.radius * m.radius;
   for (const u of s.units) {
-    if (u.controller !== 'player' || u.hp <= 0) continue;
+    if (u.controller !== who || u.hp <= 0) continue;
     const inside = !!L && dist2(u.pos, L) <= r2;
     const has = u.buffs.some((b) => b.key === LENS_KEY);
     if (inside === has) continue;
@@ -475,9 +513,9 @@ function updateLens(s: BattleState, ctx: BattleCtx, m: LensMech, dt: number): vo
 export const SCRAP_COLOR = '#ffb347';
 
 /** 구역 안의 잔해 (가운데에 가까운 것부터) */
-export function wrecksIn(s: BattleState, pos: Vec2, radius: number) {
+export function wrecksIn(s: BattleState, pos: Vec2, radius: number, who: MechanicOwner = 'player') {
   const r2 = radius * radius;
-  return (s.mechanic.wrecks ?? []).filter((w) => dist2(w.pos, pos) <= r2).sort((a, b) => dist2(a.pos, pos) - dist2(b.pos, pos));
+  return (mstate(s, who).wrecks ?? []).filter((w) => dist2(w.pos, pos) <= r2).sort((a, b) => dist2(a.pos, pos) - dist2(b.pos, pos));
 }
 
 /* ───────────── 도우미 ───────────── */
@@ -487,27 +525,27 @@ function blockedAtPos(ctx: BattleCtx, pos: Vec2): boolean {
   return !!n && blockedAt(n, pos);
 }
 
-function nearFriendly(s: BattleState, ctx: BattleCtx, pos: Vec2, maxDist: number): boolean {
+function nearFriendly(s: BattleState, ctx: BattleCtx, pos: Vec2, maxDist: number, who: MechanicOwner = 'player'): boolean {
   const r2 = maxDist * maxDist;
-  if (s.units.some((u) => u.controller === 'player' && u.hp > 0 && dist2(u.pos, pos) <= r2)) return true;
+  if (s.units.some((u) => u.controller === who && u.hp > 0 && dist2(u.pos, pos) <= r2)) return true;
   return ctx.mission.map.points.some((p) => s.points[p.id]?.owner === 'player' && dist2(p.pos, pos) <= r2);
 }
 
 /** 변이할 수 있는 아군 생체 유닛 (아직 변이하지 않은 것만) */
-export function mutableIn(s: BattleState, pos: Vec2, radius: number): UnitState[] {
+export function mutableIn(s: BattleState, pos: Vec2, radius: number, who: MechanicOwner = 'player'): UnitState[] {
   const r2 = radius * radius;
-  return s.units.filter((u) => u.controller === 'player' && u.hp > 0 && dist2(u.pos, pos) <= r2
+  return s.units.filter((u) => u.controller === who && u.hp > 0 && dist2(u.pos, pos) <= r2
     && (unitById.get(u.defId)?.tags.includes('bio') ?? false)
     && !u.buffs.some((b) => b.key === MUTATION_KEY));
 }
 
-const livingTitans = (s: BattleState, unitId: Id) =>
-  s.units.filter((u) => u.defId === unitId && u.controller === 'player' && u.hp > 0);
+export const livingTitans = (s: BattleState, unitId: Id, who: MechanicOwner = 'player') =>
+  s.units.filter((u) => u.defId === unitId && u.controller === who && u.hp > 0);
 
-function titanInRange(s: BattleState, unitId: Id, range: number, pos: Vec2): UnitState | null {
+function titanInRange(s: BattleState, unitId: Id, range: number, pos: Vec2, who: MechanicOwner = 'player'): UnitState | null {
   let best: UnitState | null = null;
   let bestD = range * range;
-  for (const t of livingTitans(s, unitId)) {
+  for (const t of livingTitans(s, unitId, who)) {
     const d = dist2(t.pos, pos);
     if (d <= bestD) { bestD = d; best = t; }
   }

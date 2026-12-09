@@ -236,7 +236,7 @@ export class Battle3D {
 
     const ringGeo = new THREE.TorusGeometry(1, 0.09, 10, 40);
     const filmGeo = new THREE.CircleGeometry(0.93, 40);
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < 4; i++) { // 0·1 = 플레이어, 2·3 = AI 아군 (3.9)
       const g = new THREE.Group();
       const ring = new THREE.Mesh(ringGeo, new THREE.MeshStandardMaterial({ color: 0x2c4a55, emissive: 0x7ff0ff, emissiveIntensity: 1.4, roughness: 0.3, metalness: 0.7 }));
       const film = new THREE.Mesh(filmGeo, new THREE.MeshBasicMaterial({ color: 0x7ff0ff, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
@@ -651,9 +651,10 @@ export class Battle3D {
   }
 
   private updateGates(state: BattleState, t: number): void {
-    const gs = state.mechanic.gates ?? [];
-    const live = gs.length === 2;
-    this.gates.forEach((o, i) => {
+    const sets = [state.mechanic.gates ?? [], state.ally?.mechanic?.gates ?? []];
+    this.gates.forEach((o, k) => {
+      const gs = sets[k >> 1], i = k & 1;
+      const live = gs.length === 2;
       const p = gs[i];
       o.g.visible = !!p;
       if (!p) return;

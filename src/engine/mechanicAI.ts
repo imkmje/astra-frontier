@@ -1,0 +1,82 @@
+/**
+ * 고유 장치를 언제·어디에 쓸지 정하는 규칙 (3.9.0).
+ * AI 아군 사령관이 1초마다 부르고, 시험용 봇(tests/bot.ts)도 같은 규칙으로 플레이어 장치를 쓴다.
+ * 사람이 할 법한 단순한 판단만 한다. 공성 모드는 allyAI.autoSiege 가 따로 맡는다.
+ */
+import type { BattleCtx } from './combat';
+import {
+  echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
+} from './mechanics';
+import type { BattleState, MechanicOwner, UnitState, Vec2 } from './types';
+
+const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
+const centroid = (us: UnitState[]): Vec2 => ({
+  x: us.reduce((t, u) => t + u.pos.x, 0) / us.length,
+  y: us.reduce((t, u) => t + u.pos.y, 0) / us.length,
+});
+const enemyNear = (s: BattleState, p: Vec2, r: number) =>
+  s.units.some((e) => e.side === 'enemy' && e.hp > 0 && d2(e.pos, p) < r * r);
+
+/** who 의 장치를 지금 쓸 만하면 쓴다. 썼으면 true */
+export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner): boolean {
+  const m = mechanicOf(s, who);
+  if (!m) return false;
+  const st = mstate(s, who);
+  const mine = s.units.filter((u) => u.controller === who && u.hp > 0 && !u.echo);
+  if (!mine.length && m.type !== 'reassemble') return false;
+  const use = (p: Vec2 | null) => !!p && mechanicTargetValid(s, ctx, p, who) && useMechanicAt(s, ctx, p, who).ok;
+
+  switch (m.type) {
+    case 'biomass': {
+      if (st.charge < 1) return false;
+      // 변이 안 된 생체 병력이 가장 많이 모인 곳 (3기 이상)
+      let best: Vec2 | null = null, n = 0;
+      for (const u of mine) { const k = mutableIn(s, u.pos, m.radius, who).length; if (k > n) { n = k; best = u.pos; } }
+      return n >= 3 && use(best);
+    }
+    case 'titanCannon': {
+      if (st.charge < 1) return false;
+      // 적이 가장 많이 뭉친 곳
+      const foes = s.units.filter((e) => e.side === 'enemy' && e.hp > 0);
+      let best: Vec2 | null = null, n = 0;
+      for (const e of foes) {
+        if (!mechanicTargetValid(s, ctx, e.pos, who)) continue;
+        const k = foes.filter((f) => d2(f.pos, e.pos) < m.radius * m.radius).length;
+        if (k > n) { n = k; best = e.pos; }
+      }
+      return use(best);
+    }
+    case 'dropBeacon': {
+      // 병력 무리 가운데에 신호기 (5초마다 옮김)
+      if (Math.round(s.time) % 5 !== 0) return false;
+      return use(centroid(mine));
+    }
+    case 'phaseGate': case 'solarLens': {
+      if (st.charge < 1) return false;
+      // 적과 맞붙은 병력이 있으면 그 무리 가운데, 없으면 병력 전체 가운데
+      const fighting = mine.filter((u) => enemyNear(s, u.pos, 320));
+      return use(centroid(fighting.length >= 3 ? fighting : mine));
+    }
+    case 'echoClone': {
+      if (st.charge < 1) return false;
+      // 적과 맞붙은 병력이 가장 많이 모인 곳 (3기 이상)
+      let best: Vec2 | null = null, n = 0;
+      for (const u of mine) {
+        if (!enemyNear(s, u.pos, 260)) continue;
+        const k = echoSources(s, u.pos, m.radius, who).length;
+        if (k > n) { n = k; best = u.pos; }
+      }
+      return n >= 3 && use(best);
+    }
+    case 'reassemble': {
+      if (st.charge < 1) return false;
+      // 잔해가 가장 많이 모인 곳 (3기 이상)
+      let best: Vec2 | null = null, n = 0;
+      for (const w of st.wrecks ?? []) { const k = wrecksIn(s, w.pos, m.radius, who).length; if (k > n) { n = k; best = w.pos; } }
+      return n >= 3 && use(best);
+    }
+    case 'siegeMode':
+      return false;
+  }
+  return false;
+}
