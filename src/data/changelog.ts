@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.30.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '교전 후 원위치 복귀',
+    changes: [
+      { category: '변경', text: '세워 둔 병력이 다가온 적이나 멀리서 쏜 적에게 알아서 대응하러 나갔다면, 교전이 끝난 뒤 원래 서 있던 자리로 스스로 돌아옵니다.' },
+      { category: '변경', text: '알아서 쫓아가는 거리에 한도를 두었습니다. 원래 자리에서 사거리 + 180 넘게 떨어진 적은 쫓지 않아, 적의 미끼에 끌려가 진형이 무너지지 않습니다.' },
+      { category: '변경', text: '직접 이동·공격 명령을 내리면 그 명령을 따르고, 명령이 끝나 멈춘 곳이 새 자리가 됩니다. 서로 조금 밀린 정도(약 36)는 돌아가지 않아 제자리에서 떨지 않습니다.' },
+    ],
+  },
+  {
     version: '3.29.0',
     date: '2026-12-09',
     kind: 'minor',

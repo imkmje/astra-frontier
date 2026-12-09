@@ -770,6 +770,10 @@ export interface UnitState {
   retargetAt: number;
   /** 마지막으로 나를 때린 유닛 (제자리 대기 중 사거리 밖에서 맞으면 반격하러 간다) */
   lastAttacker: number | null;
+  /** (3.30) 제자리 대기를 시작한 자리. 알아서 교전하러 나갔다가 끝나면 여기로 돌아온다 */
+  post?: Vec2;
+  /** (3.30) 사거리 밖에서 나를 쏜 적 (반격하러 가는 중) */
+  chaseUid?: number | null;
   /** 웨이브로 등장한 유닛이면 그 웨이브 id (통과 집계용) */
   waveId: Id | null;
 }

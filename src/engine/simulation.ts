@@ -665,6 +665,11 @@ function waypoint(s: BattleState, ctx: BattleCtx, u: UnitState, goal: Vec2): Vec
   return p.pts[0];
 }
 
+/** (3.30) 제자리 대기 중 알아서 쫓아가는 한도: 초소에서 사거리 + 이만큼 */
+export const POST_LEASH = 180;
+/** 초소에서 이 정도 밀려난 것은 복귀하지 않는다 (서로 밀치며 떨지 않게) */
+const POST_SLACK = 36;
+
 function sightOf(u: UnitState): number {
   return Math.max(u.stats.sightRange ?? 0, u.stats.attackRange + 60);
 }
@@ -703,6 +708,7 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
     return false;
   };
 
+  if (o.type !== 'idle' && u.post) { u.post = undefined; u.chaseUid = null; } // 새 명령을 받으면 초소를 잊는다
   switch (o.type) {
     case 'move':
       u.targetUid = null; u.targetPointId = null;
@@ -719,17 +725,33 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
       engage();
       break;
     }
-    case 'idle':
-      // 제자리 방어: 사거리 조금 바깥까지만 반응 (멀리 끌려가지 않도록)
+    case 'idle': {
+      // 제자리 방어 (3.30): 대기를 시작한 자리(초소)를 기억한다.
+      // 다가온 적·멀리서 쏜 적과 알아서 교전하러 나가더라도 초소에서 LEASH 넘게는 쫓지 않고,
+      // 교전이 끝나면 초소로 돌아온다.
+      const mobile = u.siegeState === 'mobile' && u.controller !== 'defense' && u.stats.moveSpeed > 0;
+      if (!u.post || dist2(u.pos, u.post) > (u.stats.attackRange + POST_LEASH + 300) ** 2) u.post = { x: u.pos.x, y: u.pos.y }; // 순간이동 등으로 멀어지면 새 자리
+      const post = u.post;
+      const leash2 = (u.stats.attackRange + POST_LEASH) ** 2;
       acquire(s, ctx, u, u.stats.attackRange + 30, true);
+      if (mobile) {
+        // 사거리 밖에서 맞고 있으면 (포격 등) 가만히 당하지 않고 쏜 적에게 간다
+        const atk = u.lastAttacker !== null ? units.get(u.lastAttacker) : undefined;
+        if (atk && atk.hp > 0 && u.targetUid === null) u.chaseUid = atk.uid;
+        const c = u.chaseUid != null ? units.get(u.chaseUid) : undefined;
+        if (!c || c.hp <= 0 || dist2(c.pos, post) > leash2) u.chaseUid = null;
+        else if (u.targetUid === null && !u.targetPointId) u.targetUid = c.uid;
+        // 목줄: 초소에서 너무 먼 적은 놓아준다
+        const t = u.targetUid !== null ? units.get(u.targetUid) : undefined;
+        if (t && dist2(t.pos, post) > leash2) { u.targetUid = null; u.chaseUid = null; }
+      }
       if (!engage()) {
-        u.vel.x = 0; u.vel.y = 0;
-        // 사거리 밖에서 맞고 있으면 (포격 등) 가만히 당하지 않고 쏜 적에게 달려간다
-        const atk = u.lastAttacker !== null && u.siegeState === 'mobile' && u.controller !== 'defense' ? units.get(u.lastAttacker) : undefined;
-        if (atk && atk.hp > 0) u.order = { type: 'attack', targetUid: atk.uid };
+        if (mobile && dist2(u.pos, post) > POST_SLACK * POST_SLACK) travel(s, ctx, u, post, speed, dt); // 초소로 복귀
+        else { u.vel.x = 0; u.vel.y = 0; }
       }
       u.lastAttacker = null;
       break;
+    }
     case 'advance': {
       acquire(s, ctx, u, sightOf(u), true);
       if (engage()) break;

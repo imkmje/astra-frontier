@@ -1,0 +1,57 @@
+/* 3.30: 제자리 대기 중 알아서 교전하러 나간 유닛은 교전이 끝나면 원위치(초소)로 돌아온다 */
+import { describe, it, expect } from 'vitest';
+import { createBattle, step, POST_LEASH } from '../src/engine/simulation';
+import { spawnUnit } from '../src/engine/spawn';
+import { missions, commanders } from '../src/data/registry';
+
+function setup() {
+  const mission = missions.find((m) => m.id === 'relayCapture') ?? missions[0];
+  const main = commanders.find((c) => c.id === 'logan') ?? commanders[0];
+  const { state: s, ctx } = createBattle({
+    mission, loadout: { mainCommanderId: main.id, deputyId: undefined, allyId: undefined } as never,
+    theme: { player: '#4fd1e8', enemy: '#ff5c5c' }, commanderLevel: 5, allyLevel: 5,
+  });
+  s.units = []; s.auto.produceSet = []; s.auto.skillSet = [];
+  const base = mission.map.points.find((p) => p.kind === 'playerBase')!;
+  const post = { x: base.pos.x + 520, y: base.pos.y };
+  const unitId = main.units.find((u) => u.stats.moveSpeed > 0 && !u.siege && !u.tags.includes('air'))!.id;
+  const u = spawnUnit(s, unitId, 'player', 'player', { ...post })!;
+  u.order = { type: 'idle' };
+  return { s, ctx, u, post };
+}
+const run = (s: Parameters<typeof step>[0], ctx: Parameters<typeof step>[1], sec: number) => { for (let i = 0; i < sec * 30; i++) step(s, ctx); };
+const d = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+
+describe('교전 후 원위치 복귀 (3.30)', () => {
+  it('사거리 밖에서 쏜 적에게 반격하러 갔다가, 적이 쓰러지면 제자리로 돌아온다', () => {
+    const { s, ctx, u, post } = setup();
+    run(s, ctx, 0.5);
+    const e = spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', { x: post.x + u.stats.attackRange + 110, y: post.y })!;
+    e.order = { type: 'idle' }; e.hp = 1;
+    u.lastAttacker = e.uid;
+    let farthest = 0;
+    for (let i = 0; i < 30 * 15; i++) { step(s, ctx); farthest = Math.max(farthest, d(u.pos, post)); }
+    expect(e.hp).toBeLessThanOrEqual(0);
+    expect(farthest).toBeGreaterThan(60);        // 실제로 나갔다가
+    expect(d(u.pos, post)).toBeLessThan(45);     // 돌아왔다
+    expect(u.order.type).toBe('idle');
+  });
+  it('초소에서 너무 먼 적은 쫓지 않는다 (목줄)', () => {
+    const { s, ctx, u, post } = setup();
+    run(s, ctx, 0.5);
+    const far = u.stats.attackRange + POST_LEASH + 120;
+    const e = spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', { x: post.x + far, y: post.y })!;
+    e.order = { type: 'idle' };
+    u.lastAttacker = e.uid;
+    run(s, ctx, 6);
+    expect(d(u.pos, post)).toBeLessThan(45);
+  });
+  it('직접 내린 이동 명령은 초소를 지운다', () => {
+    const { s, ctx, u, post } = setup();
+    run(s, ctx, 0.5);
+    u.order = { type: 'move', pos: { x: post.x, y: post.y + 200 } };
+    run(s, ctx, 8);
+    expect(u.order.type).toBe('idle');
+    expect(d(u.pos, { x: post.x, y: post.y + 200 })).toBeLessThan(45); // 새 자리에 머문다
+  });
+});
