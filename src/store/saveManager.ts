@@ -6,6 +6,7 @@
 import { CURRENT_SAVE_VERSION } from '../engine/types';
 import type {
   SaveRecords,
+  PlayLog,
   CommanderProgress,
   Id,
   Loadout,
@@ -228,6 +229,12 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
   const records: SaveRecords = rec
     ? { battles: nonNegInt(rec.battles), wins: nonNegInt(rec.wins), kills: nonNegInt(rec.kills), playSeconds: nonNegInt(rec.playSeconds), winsBy }
     : { battles: 0, wins: 0, kills: 0, playSeconds: 0, winsBy };
+  // (3.18) 내 플레이 기록: 모양이 맞는 줄만 남긴다
+  if (rec && Array.isArray(rec.history)) {
+    const OUT = ['victory', 'defeat', 'retreat'], DIFF = ['easy', 'normal', 'hard'];
+    records.history = rec.history.filter((l): l is PlayLog => isRecord(l) && typeof l.at === 'string' && typeof l.m === 'string' && typeof l.c === 'string'
+      && OUT.includes(l.o as string) && DIFF.includes(l.d as string) && [l.t, l.b, l.k, l.u].every((x) => typeof x === 'number' && Number.isFinite(x))).slice(0, 300);
+  }
   const achievements: Record<Id, string> = {};
   if (isRecord(o.achievements)) for (const [k, v] of Object.entries(o.achievements)) if (typeof v === 'string') achievements[k] = v;
 

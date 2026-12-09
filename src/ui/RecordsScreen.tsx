@@ -8,7 +8,8 @@ import { CHAPTERS, chapterOf } from '../data/chapters';
 import { UNIT_COLORS } from '../data/cosmetics';
 import { commanders, missions } from '../data/registry';
 import type { SaveData } from '../engine/types';
-import { emptyRecords } from '../store/records';
+import { emptyRecords, summarizeHistory } from '../store/records';
+import { DIFFICULTIES } from '../engine/difficulty';
 import { fmtTime } from './TopBar';
 
 interface Props { save: SaveData; onCommit: (next: SaveData) => void; onBack: () => void }
@@ -40,6 +41,8 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
             <div key={k} className="cut" style={S.stat}><span style={S.dim}>{k}</span><b className="tnum" style={{ fontSize: 24 }}>{v}</b></div>
           ))}
         </section>
+
+        <PlayHistory save={save} />
 
         <div style={S.cols}>
           <section className="cut" style={S.panel}>
@@ -119,6 +122,83 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
   );
 }
 
+const OUTCOME: Record<string, [string, string]> = { victory: ['승리', 'var(--good)'], defeat: ['패배', 'var(--threat)'], retreat: ['후퇴', 'var(--ink-dim)'] };
+
+/** 내 플레이 기록 (3.18): 사령관 × 미션 승률 표, 어려웠던 곳, 최근 판 */
+function PlayHistory({ save }: { save: SaveData }) {
+  const h = save.records?.history ?? [];
+  if (!h.length) {
+    return (
+      <section className="cut" style={S.panel}>
+        <h3 style={S.h3}>내 플레이 기록</h3>
+        <p style={{ ...S.dim, margin: 0 }}>아직 기록이 없습니다. 전투를 끝내면 판마다 여기에 쌓입니다.</p>
+      </section>
+    );
+  }
+  const grid = summarizeHistory(h, (l) => `${l.c}|${l.m}`);
+  const byMission = summarizeHistory(h, (l) => l.m);
+  const cmdIds = commanders.filter((c) => h.some((l) => l.c === c.id)).map((c) => c.id);
+  const ms = missions.filter((m) => h.some((l) => l.m === m.id));
+  const hard = ms.map((m) => ({ m, e: byMission.get(m.id)! })).filter((x) => x.e.n >= 2 && x.e.w / x.e.n < 0.5);
+  const name = (id: string) => commanders.find((c) => c.id === id);
+  const dname = (d: string) => DIFFICULTIES.find((x) => x.id === d)?.label ?? d;
+  return (
+    <section className="cut" style={S.panel}>
+      <h3 style={S.h3}>내 플레이 기록 <small style={S.dim}>최근 {h.length}판 · 칸 = 승리 / 출격</small></h3>
+      <div style={{ overflowX: 'auto', touchAction: 'pan-x pan-y' }}>
+        <table style={S.table}>
+          <thead>
+            <tr>
+              <th style={{ ...S.th, textAlign: 'left' }}>사령관</th>
+              {ms.map((m) => <th key={m.id} style={S.th}>{m.name}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {cmdIds.map((cid) => (
+              <tr key={cid}>
+                <td style={{ ...S.td, textAlign: 'left', color: name(cid)?.themeColor, fontWeight: 700 }}>{name(cid)?.name}</td>
+                {ms.map((m) => {
+                  const e = grid.get(`${cid}|${m.id}`);
+                  if (!e) return <td key={m.id} style={{ ...S.td, color: 'var(--faint)' }}>-</td>;
+                  const rate = e.w / e.n;
+                  return (
+                    <td key={m.id} className="tnum" style={{ ...S.td, background: `color-mix(in srgb, ${rate >= 0.5 ? 'var(--good)' : 'var(--threat)'} ${Math.round(12 + Math.abs(rate - 0.5) * 30)}%, transparent)` }}>
+                      {e.w}/{e.n}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {hard.length > 0 && (
+        <p style={{ margin: 0, fontSize: 14 }}>
+          <b>어려웠던 곳</b> <span style={S.dim}>(2판 이상, 승률 50% 미만)</span>: {hard.map((x) => `${x.m.name} ${x.e.w}/${x.e.n}`).join(', ')}
+        </p>
+      )}
+      <h3 style={S.h3}>최근 판</h3>
+      <div style={{ display: 'grid', gap: 4 }}>
+        {h.slice(0, 12).map((l, i) => {
+          const c = name(l.c), m = missions.find((x) => x.id === l.m);
+          const [ot, oc] = OUTCOME[l.o];
+          return (
+            <div key={i} style={S.row}>
+              <b style={{ color: oc, width: 40, flex: 'none' }}>{ot}</b>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                {m?.name ?? l.m} · <span style={{ color: c?.themeColor }}>{c?.name ?? l.c}</span>
+                {l.a && <span style={S.dim}> + {name(l.a)?.name ?? l.a}</span>}
+                {l.rnd && <span style={S.dim}> · 무작위</span>}{l.daily && <span style={S.dim}> · 오늘의 작전</span>}
+              </span>
+              <span className="tnum" style={S.dim}>{dname(l.d)} · {fmtTime(l.t)} · 기지 {Math.round(l.b * 100)}% · 장치 {l.u}회 · {l.at.slice(5, 10).replace('-', '/')}</span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 const S = {
   root: { height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--bg)' },
   head: { display: 'flex', alignItems: 'center', gap: 16, padding: '10px 18px', background: 'var(--panel)', borderBottom: '1px solid var(--line)' },
@@ -133,5 +213,8 @@ const S = {
   swatch: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '6px 10px', fontSize: 14 },
   dot: { width: 24, height: 24, borderRadius: 4, flex: 'none' },
   ach: { display: 'flex', alignItems: 'flex-start', gap: 10, padding: '8px 12px', background: 'var(--bg)' },
+  table: { borderCollapse: 'separate', borderSpacing: 3, fontSize: 13, minWidth: '100%' },
+  th: { fontWeight: 600, color: 'var(--ink-dim)', padding: '4px 6px', textAlign: 'center', minWidth: 64, lineHeight: 1.25 },
+  td: { padding: '8px 6px', textAlign: 'center', background: 'var(--bg)', whiteSpace: 'nowrap' },
   row: { display: 'flex', gap: 10, alignItems: 'baseline', padding: '6px 10px', background: 'var(--bg)', fontSize: 15 },
 } satisfies Record<string, CSSProperties>;

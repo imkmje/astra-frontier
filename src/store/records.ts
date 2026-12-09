@@ -3,12 +3,16 @@
  * 순수 함수 — 테스트에서 그대로 쓴다.
  */
 import { ACHIEVEMENTS, type AchievementDef, type BattleFacts } from '../data/achievements';
-import type { SaveData, SaveRecords } from '../engine/types';
+import type { PlayLog, SaveData, SaveRecords } from '../engine/types';
+
+export const HISTORY_MAX = 300;
 
 export const emptyRecords = (): SaveRecords => ({ battles: 0, wins: 0, kills: 0, playSeconds: 0, winsBy: {} });
 
 export function applyBattleRecords(
-  save: SaveData, f: BattleFacts & { mainCommanderId: string; noReward: boolean }, now = new Date(),
+  save: SaveData,
+  f: BattleFacts & { mainCommanderId: string; noReward: boolean; outcome?: PlayLog['o']; allyId?: string; mechanicUses?: number; random?: boolean },
+  now = new Date(),
 ): { save: SaveData; unlocked: AchievementDef[] } {
   // 테스트 해금(보상 없음) 출격은 기록·도전 과제에 넣지 않는다
   if (f.noReward) return { save, unlocked: [] };
@@ -19,6 +23,7 @@ export function applyBattleRecords(
     kills: r.kills + Math.max(0, Math.floor(f.kills)),
     playSeconds: r.playSeconds + Math.max(0, Math.round(f.time)),
     winsBy: f.victory ? { ...r.winsBy, [f.mainCommanderId]: (r.winsBy[f.mainCommanderId] ?? 0) + 1 } : r.winsBy,
+    history: [playLogOf(f, now), ...(r.history ?? [])].slice(0, HISTORY_MAX),
   };
   let next: SaveData = { ...save, records };
   const have = save.achievements ?? {};
@@ -28,4 +33,35 @@ export function applyBattleRecords(
     next = { ...next, achievements: { ...have, ...Object.fromEntries(unlocked.map((a) => [a.id, iso])) } };
   }
   return { save: next, unlocked };
+}
+
+/** 전투 사실 → 플레이 기록 한 줄 (3.18) */
+export function playLogOf(
+  f: BattleFacts & { mainCommanderId: string; outcome?: PlayLog['o']; allyId?: string; mechanicUses?: number; random?: boolean },
+  now: Date,
+): PlayLog {
+  const log: PlayLog = {
+    at: now.toISOString(), m: f.missionId, c: f.mainCommanderId, d: f.difficulty,
+    o: f.outcome ?? (f.victory ? 'victory' : 'defeat'),
+    t: Math.max(0, Math.round(f.time)), b: Math.round(Math.max(0, Math.min(1, f.baseHpRatio)) * 100) / 100,
+    k: Math.max(0, Math.floor(f.kills)), u: Math.max(0, Math.floor(f.mechanicUses ?? 0)),
+  };
+  if (f.allyId) log.a = f.allyId;
+  if (f.daily) log.daily = true;
+  if (f.random) log.rnd = true;
+  return log;
+}
+
+/** 기록 묶어 보기: 열쇠별 판 수·승리 수·평균 시간(승리만)·평균 기지 내구도 */
+export function summarizeHistory(h: PlayLog[], key: (l: PlayLog) => string): Map<string, { n: number; w: number; avgWinTime: number; avgBase: number }> {
+  const out = new Map<string, { n: number; w: number; avgWinTime: number; avgBase: number }>();
+  for (const l of h) {
+    const k = key(l);
+    const e = out.get(k) ?? { n: 0, w: 0, avgWinTime: 0, avgBase: 0 };
+    e.avgBase = (e.avgBase * e.n + l.b) / (e.n + 1);
+    e.n++;
+    if (l.o === 'victory') { e.avgWinTime = (e.avgWinTime * e.w + l.t) / (e.w + 1); e.w++; }
+    out.set(k, e);
+  }
+  return out;
 }

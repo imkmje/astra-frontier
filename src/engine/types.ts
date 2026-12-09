@@ -634,6 +634,22 @@ export interface SaveRecords {
   playSeconds: number;
   /** 사령관별 승리 수 */
   winsBy: Record<Id, number>;
+  /** 내 플레이 기록 (3.18): 판마다 한 줄, 최근 것부터 최대 300판 */
+  history?: PlayLog[];
+}
+
+/** 플레이 한 판 기록 (3.18). 저장 크기를 줄이려 짧은 이름을 쓴다 */
+export interface PlayLog {
+  /** 끝난 시각 (ISO) */
+  at: string;
+  /** 미션 · 주력 사령관 · AI 아군(없으면 생략) */
+  m: Id; c: Id; a?: Id;
+  d: Difficulty;
+  o: 'victory' | 'defeat' | 'retreat';
+  /** 걸린 시간(초) · 끝난 때 기지 내구도(0~1) · 처치 수 · 고유 장치 사용 횟수 */
+  t: number; b: number; k: number; u: number;
+  /** 오늘의 작전 · 무작위 전장 */
+  daily?: boolean; rnd?: boolean;
 }
 
 export interface SaveDataV1 {

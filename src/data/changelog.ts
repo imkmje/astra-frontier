@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.18.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '내 플레이 기록',
+    changes: [
+      { category: '신규', text: '기록 화면에 "내 플레이 기록"이 생겼습니다. 판마다 결과·작전·사령관·아군·난이도·걸린 시간·기지 체력·고유 장치 사용 횟수가 남습니다(최근 300판).' },
+      { category: '신규', text: '사령관 × 작전 승률 표로 어느 조합이 강하고 약한지 한눈에 봅니다. 2판 이상 해서 승률이 50% 아래인 곳은 "어려웠던 곳"으로 따로 짚어 줍니다.' },
+    ],
+  },
+  {
     version: '3.17.0',
     date: '2026-12-09',
     kind: 'minor',

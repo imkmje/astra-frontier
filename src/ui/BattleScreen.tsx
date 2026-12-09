@@ -193,7 +193,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     const bonus = bonusReward(s, loop.ctx);
     const base = endless ? endlessReward(mission, waves) : { commanderExp: 0, frontierData: 0 };
     return {
-      outcome, endless, time: s.time, kills: s.kills, wavesCleared: waves,
+      outcome, endless, time: s.time, kills: s.kills, wavesCleared: waves, mechanicUses: s.mechanic.uses ?? 0,
       // 무한 모드: 막은 웨이브 보상 × 난이도 + 보너스 목표 (일반 미션 보상은 App 이 세이브에 반영하며 계산)
       reward: endless
         ? { commanderExp: Math.round(base.commanderExp * diff.rewardMul) + bonus.commanderExp, frontierData: Math.round(base.frontierData * diff.rewardMul) + bonus.frontierData }

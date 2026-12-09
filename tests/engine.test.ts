@@ -530,3 +530,39 @@ describe('2.2: 공생 기원 셀린', () => {
     expect(kids.length).toBeLessThanOrEqual(4);
   });
 });
+
+import { HISTORY_MAX, summarizeHistory } from '../src/store/records';
+
+describe('3.18 내 플레이 기록', () => {
+  const base = () => createDefaultSave({ commanderIds: commanders.map((c) => c.id), mainCommanderId: 'logan', deputyId: 'dp_hana' });
+  const f = (o: Record<string, unknown> = {}) => ({
+    missionId: missions[1].id, victory: true, difficulty: 'normal' as const, time: 600.4, kills: 80, baseHpRatio: 0.734, allBonus: false,
+    daily: false, doctrine: false, endless: false, chapterMissions: {}, commanderIds: commanders.map((c) => c.id),
+    mainCommanderId: 'logan', noReward: false, outcome: 'victory' as const, allyId: 'veil', mechanicUses: 3, ...o,
+  });
+  it('판마다 한 줄이 최신 순으로 쌓이고 300판까지만 남는다', () => {
+    let s = base();
+    s = applyBattleRecords(s, f()).save;
+    s = applyBattleRecords(s, f({ victory: false, outcome: 'retreat' })).save;
+    const h = s.records!.history!;
+    expect(h[0]).toMatchObject({ o: 'retreat', c: 'logan', a: 'veil' });
+    expect(h[1]).toMatchObject({ o: 'victory', t: 600, b: 0.73, k: 80, u: 3 });
+    for (let i = 0; i < HISTORY_MAX + 5; i++) s = applyBattleRecords(s, f()).save;
+    expect(s.records!.history!.length).toBe(HISTORY_MAX);
+  });
+  it('저장을 다시 읽어도 기록이 남고, 망가진 줄은 버린다', () => {
+    const s = applyBattleRecords(base(), f()).save;
+    const raw = JSON.parse(JSON.stringify(s));
+    raw.records.history.push({ at: 1, m: 'x' });
+    const back = sanitizeSave(raw);
+    expect(back.records.history!.length).toBe(1);
+  });
+  it('묶어 보기: 승률·평균 승리 시간', () => {
+    let s = base();
+    s = applyBattleRecords(s, f({ time: 300 })).save;
+    s = applyBattleRecords(s, f({ time: 500 })).save;
+    s = applyBattleRecords(s, f({ victory: false, outcome: 'defeat' })).save;
+    const m = summarizeHistory(s.records!.history!, (l) => l.c).get('logan')!;
+    expect(m).toMatchObject({ n: 3, w: 2, avgWinTime: 400 });
+  });
+});

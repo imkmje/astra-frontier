@@ -30,6 +30,8 @@ export interface BattleSummary {
   outro?: DialogueLine[];
   /** (1.5) 새로 이룬 도전 과제 */
   achievements?: string[];
+  /** (3.18) 고유 장치 사용 횟수 */
+  mechanicUses?: number;
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
