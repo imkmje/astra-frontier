@@ -11,6 +11,8 @@ import * as M from '../mockup/models';
 import * as F from './frontierModels';
 import { bake, type BakedModel, type BakedPart } from './bake';
 import type { UnitDef, UnitState } from '../engine/types';
+import { morphOf } from '../engine/types';
+import { morphPose, type MorphPose } from '../engine/morph';
 
 export type ModelKind = 'soldier' | 'tank' | 'apc' | 'walker' | 'artillery' | 'turret' | 'air' | 'drone' | 'mite' | 'crusher' | 'wraith';
 export type Variant = 'ally' | 'enemy' | 'bio';
@@ -200,13 +202,100 @@ class Pool {
     if (this.turret) { this.turret.count = this.count; this.turret.instanceMatrix.needsUpdate = true; this.turret.instanceColor!.needsUpdate = true; }
   }
   /** i 번째 인스턴스의 밝기 (1 = 평소, 맞으면 잠깐 밝게) */
-  glow(i: number, k: number): void {
-    this.hull.instanceColor!.setXYZ(i, k, k, k * 0.95);
-    this.turret?.instanceColor!.setXYZ(i, k, k, k * 0.95);
+  glow(i: number, k: number, tint?: readonly [number, number, number]): void {
+    const r = tint ? tint[0] * k : k, g = tint ? tint[1] * k : k, b = tint ? tint[2] * k : k * 0.95;
+    this.hull.instanceColor!.setXYZ(i, r, g, b);
+    this.turret?.instanceColor!.setXYZ(i, r, g, b);
   }
 }
 
-const UP = new THREE.Vector3(0, 1, 0);
+/* ───────────── 변이 고치 (3.1.0) ───────────── */
+
+/**
+ * 반쪽 고치 껍질 (z ≥ 0 쪽 절반). 아래 가장자리(y≈0, z=0)가 경첩이라 x 축으로 돌리면 바깥으로 벌어진다.
+ * 울퉁불퉁한 생체 껍질에 세로 핏줄(정점 색으로 밝게)이 돈다.
+ */
+function cocoonGeo(): THREE.BufferGeometry {
+  const g = new THREE.SphereGeometry(1, 28, 22, 0, Math.PI);
+  const pos = g.attributes.position as THREE.BufferAttribute;
+  const col = new Float32Array(pos.count * 3);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const ang = Math.atan2(v.z, v.x);
+    // 마디: 가로로 도는 고랑 (번데기 껍질의 마디)
+    const ring = Math.abs(Math.sin((v.y + 1) * 4.2));
+    const bump = (0.93 + 0.07 * ring) * (1 + 0.04 * Math.sin(ang * 9 + v.y * 6));
+    const taper = 1 - Math.max(0, v.y) * 0.3; // 위가 좁은 알 모양
+    pos.setXYZ(i, v.x * bump * taper, v.y + 0.95, v.z * bump * taper);
+    // 고랑은 어둡게, 마디 등성이와 세로 핏줄은 밝게
+    const vein = Math.pow(Math.max(0, Math.cos(ang * 5 + v.y * 2)), 10) * (1 - Math.abs(v.y) * 0.5);
+    const c = Math.min(1, 0.22 + 0.33 * ring + 0.6 * vein);
+    col.set([c, c * 0.92, c], i * 3);
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+class CocoonLayer {
+  mesh: THREE.InstancedMesh;
+  count = 0;
+  private cap = 16;
+  private geo = cocoonGeo();
+  private mat = new THREE.MeshStandardMaterial({
+    color: 0xc9a0ee, vertexColors: true, roughness: 0.38, metalness: 0.05,
+    emissive: 0x2a0f3c, emissiveIntensity: 0.6, side: THREE.DoubleSide,
+  });
+  constructor(private scene: THREE.Object3D) { this.mesh = this.make(); }
+  private make(): THREE.InstancedMesh {
+    const m = new THREE.InstancedMesh(this.geo, this.mat, this.cap);
+    m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(this.cap * 3).fill(1), 3);
+    m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+    m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.count = 0;
+    this.scene.add(m);
+    return m;
+  }
+  begin(): void { this.count = 0; }
+  /**
+   * 고치 한 쌍(반쪽 둘)을 놓는다. 몸을 앞뒤로 길게 감싸고, 갈라질 땐 좌우로 벌어진다.
+   * rx: 앞뒤 반지름 · rz: 좌우 반지름 · h: 높이 배율(m)
+   */
+  add(x: number, y: number, z: number, yaw: number, rx: number, rz: number, h: number, c: NonNullable<MorphPose['cocoon']>, t: number): void {
+    if (c.grow <= 0.01) return;
+    if (this.count + 2 > this.cap) {
+      while (this.count + 2 > this.cap) this.cap *= 2;
+      const old = this.mesh; this.scene.remove(old); old.dispose(); this.mesh = this.make();
+    }
+    const swell = 1 + 0.08 * c.pulse;
+    const shiver = c.open === 0 ? Math.sin(t * 40) * 0.025 * c.pulse : 0; // 맥박 칠 때 파르르 떤다
+    const k = 1 + 0.9 * c.pulse;
+    const g = c.grow;
+    const sx = rx * swell * (0.4 + 0.6 * g), sy = h * swell * g, sz = rz * swell * (0.4 + 0.6 * g);
+    for (let side = 0; side < 2; side++) {
+      // 껍질 바깥 아래 가장자리(z = sz)를 경첩 삼아 꽃잎처럼 바깥으로 젖혀진다:
+      // 자리 · 방향(유닛 방향 + 좌우) · 경첩으로 옮김 · 젖힘 · 경첩에서 되돌림 · 크기
+      _q.setFromAxisAngle(UP, yaw + shiver + side * Math.PI);
+      _p.set(x, y - c.sink * h * 0.9, z);
+      _m.compose(_p, _q, _one);
+      _m.multiply(_m2.makeTranslation(0, 0, sz * 0.92));
+      _m.multiply(_m2.makeRotationX(c.open));
+      _m.multiply(_m2.makeTranslation(0, 0, -sz * 0.92));
+      _m.multiply(_m2.makeScale(sx, sy, sz));
+      this.mesh.setMatrixAt(this.count, _m);
+      this.mesh.instanceColor!.setXYZ(this.count, k, k * 0.92, k * 1.08);
+      this.count++;
+    }
+  }
+  end(): void {
+    this.mesh.count = this.count;
+    this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor!.needsUpdate = true;
+  }
+  dispose(): void { this.scene.remove(this.mesh); this.mesh.dispose(); this.geo.dispose(); this.mat.dispose(); }
+}
+
+const UP = new THREE.Vector3(0, 1, 0), _one = new THREE.Vector3(1, 1, 1), _m2 = new THREE.Matrix4();
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _off = new THREE.Vector3();
 
 /** 화면에 보이는 크기 = 판정 반경 × 이 배율 (판정 원보다 조금 크게 그려야 손가락 아래에서도 보인다) */
@@ -228,8 +317,12 @@ export class UnitLayer {
   private phase = new Map<number, number>();
   private lastT = new Map<number, number>();
 
+  private cocoons: CocoonLayer;
+
   /** owner: 병종 id → 그 병종을 가진 사령관 id (도색 고르기) */
-  constructor(private scene: THREE.Object3D, private owner: (defId: string) => string | undefined = () => undefined) {}
+  constructor(private scene: THREE.Object3D, private owner: (defId: string) => string | undefined = () => undefined) {
+    this.cocoons = new CocoonLayer(scene);
+  }
 
   kindOf(def: UnitDef): { kind: ModelKind; variant: Variant; livery: Livery } {
     let k = this.kindCache.get(def.id);
@@ -275,8 +368,10 @@ export class UnitLayer {
     return want / Math.max(0.5, tpl.model.footprint) * (def.tags.includes('boss') ? 1.15 : 1);
   }
 
-  update(units: UnitState[], defs: (id: string) => UnitDef | undefined, ground: (x: number, z: number) => number, t: number): void {
+  /** t: 화면 시각(걸음·흔들림) · now: 전투 시각(변이 변태 진행) */
+  update(units: UnitState[], defs: (id: string) => UnitDef | undefined, ground: (x: number, z: number) => number, t: number, now = 0): void {
     for (const p of this.pools.values()) p.begin();
+    this.cocoons.begin();
     if (this.phase.size > units.length * 2 + 64) { // 사라진 유닛의 걸음 기록 정리
       const alive = new Set(units.map((u) => u.uid));
       for (const id of this.phase.keys()) if (!alive.has(id)) { this.phase.delete(id); this.lastT.delete(id); }
@@ -307,6 +402,8 @@ export class UnitLayer {
         : !unitLook.frontier && (kind === 'crusher' || kind === 'mite') ? Math.abs(Math.sin(t * 6 + u.uid)) * 0.06 * sc : 0;
       const recoil = u.recoil * 0.25;
       const flash = 1 + Math.min(1, u.hitFlash / 0.12) * 2.2;
+      const mp = u.buffs.length ? morphOf(u, now) : -1;
+      const pose = mp >= 0 ? morphPose(mp) : null;
       if (kind === 'soldier') {
         // 보병 한 기 = 세 명 한 조 (삼각 대형). 사람마다 걸음 박자가 조금씩 다르다
         const { variant, livery } = this.kindOf(def);
@@ -325,12 +422,18 @@ export class UnitLayer {
         continue;
       }
       const y = ground(X, Z) + tpl.base + bob;
+      if (pose?.cocoon) {
+        // 고치: 몸 길이·폭·키를 넉넉히 덮는다
+        const len = tpl.model.footprint * sc * 0.5;
+        const h = Math.max(len * 0.75, tpl.model.height * sc * 0.62);
+        this.cocoons.add(X, y - 0.05, Z, yaw, len * 1.02, len * 0.66, h, pose.cocoon, t);
+      }
       _p.set(X - Math.cos(yaw) * recoil, y, Z + Math.sin(yaw) * recoil);
       _q.setFromAxisAngle(UP, yaw);
-      _s.setScalar(sc);
+      if (pose) _s.set(sc * pose.body, sc * pose.bodyY, sc * pose.body); else _s.setScalar(sc);
       _m.compose(_p, _q, _s);
       pool.hull.setMatrixAt(pool.count, _m);
-      pool.glow(pool.count, flash);
+      pool.glow(pool.count, flash, pose?.tint);
       if (pool.turret) {
         // 포탑: 차체 위 pivot 자리에서 절대 방향으로 돈다
         _off.copy(tpl.model.turret!.pivot).multiplyScalar(sc).applyQuaternion(_q);
@@ -341,6 +444,7 @@ export class UnitLayer {
       pool.count++;
     }
     for (const p of this.pools.values()) p.end();
+    this.cocoons.end();
   }
 
   /** 포구 위치(m). 모델에 포구가 없으면 유닛 위쪽 */
@@ -374,5 +478,6 @@ export class UnitLayer {
       for (const m of [p.hull, p.turret]) if (m) { this.scene.remove(m); m.dispose(); }
     }
     this.pools.clear();
+    this.cocoons.dispose();
   }
 }

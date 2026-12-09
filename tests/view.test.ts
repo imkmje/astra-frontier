@@ -60,7 +60,7 @@ describe('2.12.1: 3D 최대 확대 제한', () => {
       toWorld: (x: number, y: number) => ({ x, y }), toScreen: (p: { x: number; y: number }) => p,
     } as unknown as View3D;
     loop.setView3D(fake);
-    expect(loop.camera.zoom).toBe(1.5);
+    expect(loop.camera.zoom).toBeLessThanOrEqual(1.5); // 3.1.0: 시작 직후 바꾸면 첫 화면을 다시 맞춘다
     loop.setCamera({ ...loop.camera, zoom: 9 });
     expect(loop.camera.zoom).toBe(1.5);
   });
@@ -120,5 +120,35 @@ describe('3.0.2: 장갑 관통', () => {
     const hp2 = u.hp;
     damageUnit(state, ctx, u, 20, null, 99);
     expect(hp2 - u.hp).toBeCloseTo(20);
+  });
+});
+
+describe('3.1.0: 변이 변태', () => {
+  it('고치 속에서는 움직이지도 쏘지도 않고, 다 깨어나면 커진 몸으로 명령을 잇는다', async () => {
+    const { startBot } = await import('./bot');
+    const { useMechanicAt } = await import('../src/engine/mechanics');
+    const { commandMove, step } = await import('../src/engine/simulation');
+    const { morphOf, MORPH_TIME } = await import('../src/engine/types');
+    const { morphPose, MUTANT_SCALE } = await import('../src/engine/morph');
+    const { s, ctx } = startBot({ missionId: missions[0].id, main: 'selin', deputy: commanders.find((c) => c.id !== 'selin')!.id });
+    const bio = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
+    const c = { x: bio.reduce((a, u) => a + u.pos.x, 0) / bio.length, y: bio.reduce((a, u) => a + u.pos.y, 0) / bio.length };
+    s.mechanic.charge = 1;
+    expect(useMechanicAt(s, ctx, c).ok).toBe(true);
+    const m = s.units.filter((u) => morphOf(u, s.time) >= 0);
+    expect(m.length).toBeGreaterThan(0);
+    const u = m[0], p0 = { ...u.pos };
+    commandMove(s, [u.uid], { x: p0.x + 300, y: p0.y }, false);
+    for (let i = 0; i < Math.floor(MORPH_TIME * 30) - 2; i++) step(s, ctx);
+    expect(Math.hypot(u.pos.x - p0.x, u.pos.y - p0.y)).toBeLessThan(12); // 밀려나는 정도만
+    for (let i = 0; i < 60; i++) step(s, ctx);
+    expect(morphOf(u, s.time)).toBe(1);
+    expect(u.pos.x - p0.x).toBeGreaterThan(20);
+    // 예전 저장(since 없음)은 끝난 변이로 본다
+    expect(morphOf({ buffs: [{ key: 'mutation' }] }, 0)).toBe(1);
+    // 모양은 단계 사이에서 튀지 않고, 끝나면 변이체 크기
+    for (const p of [0.28, 0.72]) expect(Math.abs(morphPose(p - 1e-4).bodyY - morphPose(p + 1e-4).bodyY)).toBeLessThan(0.05);
+    expect(morphPose(1).body).toBe(MUTANT_SCALE);
+    expect(morphPose(0.999).cocoon!.grow).toBeLessThan(0.5);
   });
 });

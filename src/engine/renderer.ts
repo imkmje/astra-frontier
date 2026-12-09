@@ -11,7 +11,8 @@ import type {
   PointState, ProjectileState, RenderOverlay, RenderTheme, UnitDef, UnitState, Vec2, Viewport, VectorVisual,
 } from './types';
 import { unitById } from '../data/registry';
-import { underHud } from './types';
+import { morphOf, underHud } from './types';
+import { morphPose } from './morph';
 
 const TAU = Math.PI * 2;
 
@@ -584,14 +585,25 @@ function drawLocomotion(ctx: CanvasRenderingContext2D, u: UnitState, v: VectorVi
   }
 }
 
-function drawUnit(ctx: CanvasRenderingContext2D, u: UnitState, def: UnitDef | undefined, boss: boolean): void {
+function drawUnit(ctx: CanvasRenderingContext2D, u: UnitState, def: UnitDef | undefined, boss: boolean, now = 0): void {
   const v = def?.visual ?? FALLBACK_VISUAL;
+  const mp = u.buffs.length ? morphOf(u, now) : -1;
+  const pose = mp >= 0 ? morphPose(mp) : null;
   const r = v.size;
-  const base = v.color ?? (u.controller === 'allyAI' ? F.ally : sideColor(u.side));
+  const base = pose ? '#c58cff' : v.color ?? (u.controller === 'allyAI' ? F.ally : sideColor(u.side));
   const cs = colors(base);
   ctx.save();
   ctx.translate(u.pos.x, u.pos.y);
   ctx.rotate(u.facing);
+  if (pose) ctx.scale(pose.body, pose.body);
+  if (pose && pose.cocoon && mp < 0.72) {
+    // 고치 (위에서 본 모습): 몸을 덮는 타원 껍질, 맥박에 맞춰 부풀고 밝아진다
+    drawCocoon2D(ctx, r, pose.cocoon, 0);
+    ctx.restore();
+    return;
+  }
+  // 탈피 중: 갈라져 벌어지는 껍질을 몸 아래에
+  if (pose?.cocoon) drawCocoon2D(ctx, r / pose.body, pose.cocoon, 0);
   if (boss) {
     ctx.globalCompositeOperation = 'lighter';
     drawGlow(ctx, 0, 0, r * 2.6, base, 0.45);
@@ -616,6 +628,13 @@ function drawUnit(ctx: CanvasRenderingContext2D, u: UnitState, def: UnitDef | un
     ctx.globalAlpha = 0.28; ctx.fillStyle = cs.light; ctx.fill(); ctx.globalAlpha = 1;
   }
   ctx.strokeStyle = base; ctx.lineWidth = px(boss ? 2.6 : 1.8); ctx.lineJoin = 'round'; ctx.stroke();
+  if (pose) {
+    // 변이체: 보랏빛 테두리 (갓 나왔을 땐 환하게)
+    const glowK = Math.max(0, pose.tint[2] / 1.3 - 1);
+    ctx.globalCompositeOperation = 'lighter';
+    drawGlow(ctx, 0, 0, r * (1.5 + glowK), '#c58cff', 0.25 + 0.4 * Math.min(1, glowK));
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  }
   // 진영 식별 점: 차체 중심의 작은 진영색 원
   ctx.fillStyle = u.controller === 'allyAI' ? F.ally : sideColor(u.side); ctx.globalAlpha = 0.9;
   ctx.beginPath(); ctx.arc(0, 0, Math.max(px(1.6), r * 0.16), 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
@@ -652,6 +671,31 @@ function drawUnit(ctx: CanvasRenderingContext2D, u: UnitState, def: UnitDef | un
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   }
   ctx.restore();
+}
+
+/** 2D 고치: 앞뒤로 긴 타원 두 쪽. open 이 커지면 좌우로 벌어져 흩어진다 */
+function drawCocoon2D(ctx: CanvasRenderingContext2D, r: number, c: { grow: number; open: number; sink: number; pulse: number }, _t: number): void {
+  const g = c.grow, sw = 1 + 0.1 * c.pulse;
+  const rx = r * 1.25 * sw * (0.4 + 0.6 * g), ry = r * 0.95 * sw * (0.4 + 0.6 * g);
+  ctx.globalAlpha = Math.max(0, 1 - c.sink);
+  for (const side of [-1, 1]) {
+    const off = Math.sin(Math.min(1.57, c.open)) * ry * 0.9 * side;
+    ctx.save(); ctx.translate(0, off);
+    ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, side < 0 ? Math.PI : 0, side < 0 ? Math.PI * 2 : Math.PI); ctx.closePath();
+    ctx.fillStyle = c.pulse > 0.3 ? '#6e3d8f' : '#4a2a60'; ctx.fill();
+    ctx.strokeStyle = '#c58cff'; ctx.lineWidth = px(1.4); ctx.stroke();
+    // 핏줄
+    ctx.globalAlpha *= 0.6; ctx.lineWidth = px(1);
+    for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(-rx * 0.7, side * ry * 0.15); ctx.quadraticCurveTo(i * rx * 0.3, side * ry * 0.9, rx * 0.7, side * ry * 0.15 * (i + 1)); ctx.stroke(); }
+    ctx.globalAlpha = Math.max(0, 1 - c.sink);
+    ctx.restore();
+  }
+  if (c.pulse > 0) {
+    ctx.globalCompositeOperation = 'lighter';
+    drawGlow(ctx, 0, 0, r * 2, '#c58cff', 0.5 * c.pulse);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  ctx.globalAlpha = 1;
 }
 
 function drawUnitBars(ctx: CanvasRenderingContext2D, u: UnitState, r: number, selected: boolean): void {
@@ -1271,7 +1315,7 @@ export function renderBattle(
   for (const u of state.units) {
     if (!visible(u.pos.x, u.pos.y, 70)) continue;
     const def = unitById.get(u.defId);
-    drawUnit(ctx, u, def, !!def && def.tags.includes('boss'));
+    drawUnit(ctx, u, def, !!def && def.tags.includes('boss'), state.time);
   }
   for (const u of state.units) {
     if (!visible(u.pos.x, u.pos.y, 70)) continue;

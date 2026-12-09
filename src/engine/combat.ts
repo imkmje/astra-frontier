@@ -4,6 +4,7 @@ import { commanderById, unitById } from '../data/registry';
 import { randRange } from './rng';
 import { deathFx, emit, explosionFx, hitFx, sound } from './fx';
 import type { BattleState, Id, MapPointDef, MissionDef, ProjectileDef, ProjectileState, Side, UnitState, Vec2 } from './types';
+import { inCocoon } from './types';
 
 /** 시뮬레이션 실행 중 바뀌지 않는 참조 정보 */
 export interface BattleCtx {
@@ -48,6 +49,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
     if (dmg <= 0) { u.hitFlash = 0.08; return; }
   }
   dmg = Math.max(dmg - Math.max(0, u.stats.armor - pierce), dmg * 0.2);
+  // 변이 변태 중: 단단한 고치 껍질이 피해를 70% 막는다 (그 대신 움직이지도 쏘지도 못한다)
+  if (u.buffs.length && inCocoon(u, s.time)) dmg *= 0.3;
   u.hp -= dmg;
   u.hitFlash = 0.12;
   if (u.hp <= 0) onUnitKilled(s, ctx, u);
@@ -175,6 +178,8 @@ export function updateWeapons(s: BattleState, ctx: BattleCtx, units: Map<number,
     if (u.stats.maxShield && u.stats.shieldRegen) u.shield = Math.min(u.stats.maxShield, u.shield + u.stats.shieldRegen * dt);
     // 재생 조직 (공생 기원): 초당 최대 체력의 일정 비율 회복
     if (u.stats.regen && u.hp < u.stats.maxHp) u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * u.stats.regen * dt);
+    // 변이 변태 중(고치 속)에는 쏘지 않는다
+    if (u.buffs.length && inCocoon(u, s.time)) continue;
 
     // 수리 드론: 가장 많이 다친 아군 수리
     if (u.stats.healPerSecond) {

@@ -29,6 +29,8 @@ export function useCloudSync(
   const cfgRef = useRef(config);
   const busy = useRef(false);
   const again = useRef(false);
+  /** 이번에 앱을 연 뒤 한 번이라도 동기화했는가 */
+  const synced = useRef(false);
   const timer = useRef<number | undefined>(undefined);
   const cb = useRef({ onMerged, reconcile });
   cb.current = { onMerged, reconcile };
@@ -39,14 +41,25 @@ export function useCloudSync(
     if (busy.current) { again.current = true; return; }
     busy.current = true;
     setStatus({ kind: 'busy' });
+    const first = !synced.current;
     try {
-      const r = await syncOnce(c, saveRef.current, {
+      const merge = (a: SaveData, b: SaveData) => cb.current.reconcile(mergeSaves(a, b, researchNodes));
+      const base = saveRef.current;
+      // 편성(사령관·부관·아군)은 지금 손에 든 기기의 선택을 따른다. 기기 시계가 어긋나 다른 기기의 예전 선택이
+      // '더 최신'으로 판정되면 고를 때마다 되돌아가 버린다. 다른 기기의 편성은 앱을 처음 열 때만 받아 온다.
+      const keepLoadout = (x: SaveData, from: SaveData) => (first ? x : cb.current.reconcile({ ...x, loadout: from.loadout }));
+      const r = await syncOnce(c, base, {
         maxLevel: progression.maxCommanderLevel,
-        merge: (a, b) => cb.current.reconcile(mergeSaves(a, b, researchNodes)),
+        merge: (a, b) => keepLoadout(merge(a, b), a),
         same: sameProgress,
       });
       if (cfgRef.current) { // 도중에 연결 해제했으면 반영하지 않음
-        if (!sameProgress(r.save, saveRef.current)) cb.current.onMerged(r.save);
+        synced.current = true;
+        let next = r.save;
+        // 내려받는 동안 이 기기에서 바뀐 것(사령관을 또 골랐다 등)이 있으면 덮어쓰지 않고 한 번 더 합친다
+        const cur = saveRef.current;
+        if (cur !== base) { next = keepLoadout(merge(cur, next), cur); again.current = true; }
+        if (!sameProgress(next, cur) || next.loadout.mainCommanderId !== cur.loadout.mainCommanderId || next.loadout.deputyId !== cur.loadout.deputyId || next.loadout.allyId !== cur.loadout.allyId) cb.current.onMerged(next);
         cfgRef.current = r.config;
         saveSyncConfig(r.config);
         setConfig(r.config);

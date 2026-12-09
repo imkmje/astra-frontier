@@ -49,7 +49,7 @@ describe.skipIf(!on)('미션 난이도', () => {
     // BALANCE_MISSION=hiveHeart BALANCE_SEEDS=8 : 한 미션만 판 수를 늘려 우연인지 확인
     const seeds = Array.from({ length: Number(process.env.BALANCE_SEEDS ?? 2) }, (_, i) => i + 1);
     for (const m of missions.filter((x) => x.mode !== 'endless' && (!process.env.BALANCE_MISSION || x.id === process.env.BALANCE_MISSION))) {
-      for (const c of commanders) {
+      for (const c of commanders.filter((x) => !process.env.BALANCE_CMD || x.id === process.env.BALANCE_CMD)) {
         for (const seed of seeds) {
           rows.push({ m: m.id, c: c.id, seed, ...run({ mission: m.id, main: c.id, level: m.recommendedLevel, seconds: 1200, seed }) });
         }

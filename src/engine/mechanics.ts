@@ -26,11 +26,13 @@ import { refreshUnitStats } from './stats';
 /** 끝나지 않는 버프의 만료 시각. Infinity 는 저장(JSON)하면 null 이 되어 이어 하기에서 버프가 풀려 버리므로 큰 유한수를 쓴다 */
 export const PERMANENT = 1e9;
 import type { BattleState, CommanderMechanic, Id, UnitOrder, UnitState, Vec2, Controller } from './types';
+import { MORPH_TIME, MUTATION_KEY } from './types';
 
 /** 조준 모드에서 "스킬 칸 번호" 대신 쓰는 값: 고유 장치 조준 중 */
 export const MECHANIC_SLOT = -1;
 const SIEGE_KEY = 'siege';
-export const MUTATION_KEY = 'mutation';
+export { MUTATION_KEY };
+import { CRACK_AT as MORPH_CRACK } from './morph';
 
 export const mechanicOf = (s: BattleState): CommanderMechanic | undefined =>
   commanderById.get(s.loadout.mainCommanderId)?.mechanic;
@@ -95,7 +97,8 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2): Mechan
     if (!targets.length) return { ok: false, reason: 'range' };
     for (const u of targets) {
       const def = unitById.get(u.defId)!;
-      u.buffs.push({ key: MUTATION_KEY, until: PERMANENT, modifiers: m.modifiers });
+      u.buffs.push({ key: MUTATION_KEY, until: PERMANENT, since: s.time, modifiers: m.modifiers });
+      u.vel.x = 0; u.vel.y = 0;
       refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
       u.hp = u.stats.maxHp;
       emit(s, 'ring', u.pos, '#c58cff', { life: 0.6, size: u.radius * 3 });
@@ -223,9 +226,25 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
   const m = mechanicOf(s);
   updateSiege(s, ctx, dt); // 공성 상태는 장치가 없어도(부관 등) 안전하게 진행
   if (!m) return;
+  if (m.type === 'biomass') crackCocoons(s, dt);
   if (m.type === 'dropBeacon') landDrops(s, ctx);
   if (m.type === 'titanCannon' && livingTitans(s, m.unitId).length) {
     s.mechanic.charge = Math.min(1, s.mechanic.charge + dt / m.chargeTime);
+  }
+}
+
+/** 변태 중 고치가 갈라지는 순간: 체액이 튀고 소리가 난다 */
+function crackCocoons(s: BattleState, dt: number): void {
+  const at = MORPH_TIME * MORPH_CRACK;
+  for (const u of s.units) {
+    const b = u.buffs.find((x) => x.key === MUTATION_KEY);
+    if (!b || b.since === undefined) continue;
+    const age = s.time - b.since;
+    if (age < at || age - dt >= at) continue;
+    emit(s, 'spark', u.pos, '#d9a8ff', { count: 10, speed: 140, life: 0.5, size: 3, drag: 2 });
+    emit(s, 'smoke', u.pos, '#5a3a6e', { count: 5, speed: 50, life: 1.1, size: u.radius * 0.9, drag: 1 });
+    emit(s, 'ring', u.pos, '#c58cff', { life: 0.5, size: u.radius * 4 });
+    sound(s, 'ready');
   }
 }
 

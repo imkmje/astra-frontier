@@ -19,6 +19,8 @@ export interface View3D {
   anchorOf?(u: UnitState): Vec2;
   /** 이 화면에서 허용하는 최대 확대 (모델이 버티는 거리까지만) */
   readonly maxZoom?: number;
+  /** 같은 zoom 에서 2D 보다 몇 배 당겨 보이는가 */
+  readonly viewMag?: number;
   dispose(): void;
 }
 
@@ -107,23 +109,34 @@ export class GameLoop {
       this.canvas.height = Math.round(height * d);
     }
     const m = this.ctx.mission.map;
-    if (!this.fitted) {
-      // 맵 전체를 맞추면 유닛이 손가락보다 작아진다 → 최소 0.8배로 기지 쪽을 보여 준다
-      const zoom = Math.max(fitZoom(m.width, m.height, this.viewport), 0.8);
-      const base = this.ctx.mission.map.points.find((p) => p.kind === 'playerBase')?.pos ?? { x: m.width / 2, y: m.height / 2 };
-      this.camera = { x: base.x + width / 2 / zoom - 120 / zoom, y: base.y, zoom };
-      this.fitted = true;
-    }
-    this.camera = clampCamera(this.camera, m.width, m.height, this.viewport, this.maxZoom);
+    if (!this.fitted) { this.fitStart(); this.fitted = true; }
+    this.camera = clampCamera(this.camera, m.width, m.height, this.viewport, this.maxZoom, this.view3d?.viewMag ?? 1);
     this.view3d?.resize(width, height, d);
   }
 
+  /** 첫 화면: 기지를 왼쪽에 두고 앞쪽 전장을 보여 준다 (3D 는 같은 zoom 에서 더 당겨 보이므로 그만큼 나눠 맞춘다) */
+  private fitStart(): void {
+    const m = this.ctx.mission.map, width = this.viewport.width;
+    const mag = this.view3d?.viewMag ?? 1;
+    // 맵 전체를 맞추면 유닛이 손가락보다 작아진다 → 최소 0.8배로 기지 쪽을 보여 준다
+    // 3D 는 모델이 입체라 같은 넓이면 작아 보인다 → 2D 보다 1.25배 당겨서 시작 (예전 1.6배에서 줄임: 더 넓게 보이게)
+    const zoom = (Math.max(fitZoom(m.width, m.height, this.viewport), 0.8) * (mag > 1 ? 1.25 : 1)) / mag;
+    const eff = zoom * mag;
+    const base = m.points.find((p) => p.kind === 'playerBase')?.pos ?? { x: m.width / 2, y: m.height / 2 };
+    this.camera = { x: base.x + width / 2 / eff - (mag > 1 ? 320 : 120) / eff, y: base.y, zoom };
+  }
+
   setView3D(v: View3D | null): void {
+    const before = this.view3d?.viewMag ?? 1;
     this.view3d?.dispose();
     this.view3d = v;
     if (v) v.resize(this.viewport.width, this.viewport.height, this.viewport.dpr);
+    // 2D ↔ 3D 를 바꿔도 보이는 넓이가 그대로이도록 (전투 시작 직후면 첫 화면을 다시 맞춘다)
+    const after = v?.viewMag ?? 1;
+    if (this.state.time < 0.5) this.fitStart();
+    else this.camera = { ...this.camera, zoom: (this.camera.zoom * before) / after };
     const m = this.ctx.mission.map;
-    this.camera = clampCamera(this.camera, m.width, m.height, this.viewport, this.maxZoom);
+    this.camera = clampCamera(this.camera, m.width, m.height, this.viewport, this.maxZoom, this.view3d?.viewMag ?? 1);
   }
 
   private get maxZoom(): number { return this.view3d?.maxZoom ?? 2.5; }
@@ -149,7 +162,7 @@ export class GameLoop {
 
   setCamera(c: Camera): void {
     const m = this.ctx.mission.map;
-    this.camera = clampCamera(c, m.width, m.height, this.viewport, this.maxZoom);
+    this.camera = clampCamera(c, m.width, m.height, this.viewport, this.maxZoom, this.view3d?.viewMag ?? 1);
   }
 
   setSpeed(sp: GameSpeed): void {

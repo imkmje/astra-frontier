@@ -22,6 +22,7 @@ import { enemyDifficultyMods, roleOf } from './difficulty';
 import { updateBonus } from './objectives';
 import { updateFormation } from './auras';
 import { deferIfSieged, tryDropProduced, updateMechanics } from './mechanics';
+import { inCocoon } from './types';
 import { nodeEtherPerSecond, updateCapture, updateObjectives, updateUpgrades } from './objectives';
 import { refreshUnitStats, resolveForUnit, resolveGlobal } from './stats';
 import type { TimelineSample, Difficulty, UnitOrder,  BattleState, Controller, Id, Loadout, MapPointDef, MissionDef, PointState, Side, StatModifier,
@@ -641,6 +642,8 @@ function inRange(u: UnitState, p: Vec2, extra: number): boolean {
 }
 
 function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<number, UnitState>, dt: number): void {
+  // 변이 변태 중(고치 속)에는 움직이지 않는다. 명령은 그대로 두었다가 깨어나서 잇는다
+  if (u.buffs.length && inCocoon(u, s.time)) { u.vel.x = 0; u.vel.y = 0; return; }
   const speed = u.stats.moveSpeed * (s.time < u.slowUntil ? u.slowFactor : 1);
   const o = u.order;
   const engage = (): boolean => {

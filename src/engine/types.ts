@@ -679,7 +679,7 @@ export interface UnitState {
   siegeMul: number;
   /** 일시 버프 (스킬 등) */
   /** key 가 있으면 같은 key 버프는 하나만 유지(오라) */
-  buffs: Array<{ modifiers: StatModifier[]; until: number; key?: string }>;
+  buffs: Array<{ modifiers: StatModifier[]; until: number; key?: string; /** 걸린 시각 (변이 변태 연출용) */ since?: number }>;
   /** (1.3) 보스 단계 (지난 단계 수) */
   phase?: number;
   /** (1.3) 다음 졸개 낳는 시각 */
@@ -914,3 +914,21 @@ export type SoundKind =
 
 /** pos 가 없으면 화면 전체에 들리는 알림음 */
 export interface SoundEvent { kind: SoundKind; pos?: Vec2 }
+
+/** 생체량 변이 버프 key */
+export const MUTATION_KEY = 'mutation';
+/** 변이 변태 시간(초): 고치를 짓고 → 맥박 치며 → 껍질을 깨고 나온다. 이 동안은 움직이지도 쏘지도 않는다 */
+export const MORPH_TIME = 1.6;
+/** 변이 진행도: -1 = 변이 안 함, 0~1 = 변태 중, 1 = 끝남 (since 가 없는 예전 저장은 끝난 것으로 본다) */
+export function morphOf(u: { buffs: Array<{ key?: string; since?: number }> }, time: number): number {
+  for (const b of u.buffs) {
+    if (b.key !== MUTATION_KEY) continue;
+    return b.since === undefined ? 1 : Math.min(1, Math.max(0, (time - b.since) / MORPH_TIME));
+  }
+  return -1;
+}
+/** 고치 속에 있어 행동할 수 없는가 */
+export const inCocoon = (u: { buffs: Array<{ key?: string; since?: number }> }, time: number): boolean => {
+  const p = morphOf(u, time);
+  return p >= 0 && p < 1;
+};
