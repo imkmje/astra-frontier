@@ -119,6 +119,10 @@ export interface ProjectileDef {
   arc?: boolean;          // 포물선 (포탄/수류탄)
   /** 한 번 공격에 쏘는 발 수 (다중 포신). 목표 주변에 조금씩 흩어져 떨어진다. 기본 1 */
   volley?: number;
+  /** (3.33) 맞은 적을 duration 초 동안 이동 속도 × factor 로 느리게 한다 (범위 탄이면 범위 안 모두) */
+  slow?: { factor: number; duration: number };
+  /** (3.33) 맞은 적 하나를 이 초 동안 멈춰 세운다 (움직이지도 쏘지도 못함) */
+  stun?: number;
 }
 
 /* ────────────────────────────── 유닛 ────────────────────────────── */
@@ -328,6 +332,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 산란 둥지 (3.32): 아군 곁에 살아 있는 둥지를 심는다. 둥지는 새끼를 낳고, 둘레 점막 위의 내 병력은 빨라지고 회복한다 */
   | { type: 'spawnNest'; nestId: Id; broodId: Id; recharge: number; maxNests: number; maxDistance: number;
       creepRadius: number; spawnEvery: number; broodPerNest: number; modifiers: StatModifier[] }
+  /** 되감기 지대 (3.33): 구역 안 내 병력의 체력·위치를 seconds 초 전으로 되돌리고, 그사이 쓰러진 병력을 maxRevive 기까지 되살린다 */
+  | { type: 'rewind'; radius: number; recharge: number; seconds: number; maxRevive: number }
 );
 
 /** 사령관 기원 (2.1.0). 출신 기술·생물 계통. 적지 않으면 '강철' */
@@ -590,6 +596,8 @@ export interface MechanicState {
   wrecks?: Array<{ defId: Id; pos: Vec2; at: number }>;
   /** 산란 둥지 유닛 uid (3.32, 오래된 것부터) */
   nests?: number[];
+  /** 되감기용 기록 (3.33): 0.5초마다 내 병력 [uid, 병종, x, y, 체력, 보호막] */
+  hist?: Array<{ t: number; u: Array<[number, Id, number, number, number, number]> }>;
 }
 
 export interface AllyState {

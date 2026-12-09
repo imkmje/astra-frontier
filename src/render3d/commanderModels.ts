@@ -120,7 +120,78 @@ function arcNest(): THREE.Group {
   return g;
 }
 
+/* ───────────── 오르 (결정체): 떠 있는 결정, 안쪽에서 새는 빛 ───────────── */
+
+const crystal = (hex: number) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.12, metalness: 0.55, emissive: hex, emissiveIntensity: 0.06, flatShading: true });
+const octa = (r: number, sy = 1) => new THREE.OctahedronGeometry(r, 0).scale(1, sy, 1);
+const hoverY = (ph: number, base: number) => base + (ph >= 0 ? Math.sin(ph * Math.PI * 2) * 0.06 : 0);
+
+/** 분열 결정: 길쭉한 팔면체 하나에 작은 결정 둘이 붙어 돈다 — 깨지면 그 둘로 갈라질 모양 */
+function orrShard(ph: number): THREE.Group {
+  const c = crystal(0x4f68a0), core = glowMat(0xb8d4ff, 2.4);
+  const g = new THREE.Group(); const y = hoverY(ph, 1.1);
+  g.add(mesh(octa(0.45, 1.7), c, 0, y, 0));
+  g.add(lit(octa(0.16, 1.6), core, 0, y, 0));
+  g.add(mesh(octa(0.2, 1.5).rotateZ(0.5), c, 0.15, y + 0.1, 0.55));
+  g.add(mesh(octa(0.2, 1.5).rotateZ(-0.5), c, -0.15, y - 0.1, -0.55));
+  g.add(lit(new THREE.RingGeometry(0.3, 0.42, 6).rotateX(-Math.PI / 2), core, 0, 0.05, 0));
+  return g;
+}
+function orrShardling(ph: number): THREE.Group {
+  const c = crystal(0x5c78b0), core = glowMat(0xb8d4ff, 2.2);
+  const g = new THREE.Group(); const y = hoverY(ph, 0.7);
+  g.add(mesh(octa(0.35, 1.5), c, 0, y, 0)); g.add(lit(octa(0.12, 1.5), core, 0, y, 0));
+  return g;
+}
+
+/** 포획기: 세운 고리 결정 + 고리 안에 갇힌 빛, 둘레의 가시 */
+function orrSnare(ph: number): THREE.Group {
+  const c = crystal(0x46609a), core = glowMat(0x9ff6ff, 2.6);
+  const g = new THREE.Group(); const y = hoverY(ph, 1.2);
+  g.add(mesh(new THREE.TorusGeometry(0.7, 0.12, 6, 8), c, 0, y, 0));
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    g.add(mesh(new THREE.ConeGeometry(0.07, 0.35, 4).rotateZ(a - Math.PI / 2), c, Math.cos(a) * 0.9, y + Math.sin(a) * 0.9, 0));
+  }
+  g.add(lit(new THREE.IcosahedronGeometry(0.22, 0), core, 0, y, 0));
+  g.add(mesh(octa(0.18, 2), c, 0, 0.35, 0));
+  return g;
+}
+
+/** 차원 닻: 거꾸로 선 무거운 육각 결정, 아래로 늘어진 닻 날 */
+function orrAnchor(ph: number): THREE.Group {
+  const c = crystal(0x3a4c7a), core = glowMat(0xa8c8ff, 2.2);
+  const g = new THREE.Group(); const y = hoverY(ph, 1.3);
+  g.add(mesh(new THREE.CylinderGeometry(1.0, 0.35, 1.2, 6), c, 0, y + 0.3, 0));
+  g.add(mesh(new THREE.ConeGeometry(0.35, 0.8, 6).rotateX(Math.PI), c, 0, y - 0.7, 0));
+  for (const s of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.15, 0.7, 0.9).rotateX(s * 0.5), c, 0, y - 0.8, s * 0.45));
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; g.add(lit(octa(0.09, 1.8), core, Math.cos(a) * 0.75, y + 0.95, Math.sin(a) * 0.75)); }
+  g.add(lit(new THREE.CylinderGeometry(0.4, 0.4, 0.05, 6), core, 0, y + 0.92, 0));
+  return g;
+}
+
+/** 시간 결정 거상: 겹겹이 솟은 결정 탑과 둘레를 도는 시계 고리 */
+function orrColossus(ph: number): THREE.Group {
+  const c = crystal(0x3e5288), pale = crystal(0x6a84bc), core = glowMat(0xd0e2ff, 2.6);
+  const g = new THREE.Group(); const y = hoverY(ph, 0.6);
+  g.add(mesh(octa(0.9, 3.2), c, 0, y + 2.6, 0));
+  g.add(lit(octa(0.3, 3), core, 0, y + 2.6, 0));
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    g.add(mesh(octa(0.4, 2.6).rotateZ(Math.cos(a) * 0.35).rotateX(Math.sin(a) * 0.35), pale, Math.cos(a) * 0.9, y + 1.4, Math.sin(a) * 0.9));
+  }
+  g.add(lit(new THREE.TorusGeometry(1.5, 0.05, 4, 32).rotateX(Math.PI / 2 - 0.25), core, 0, y + 2.4, 0));
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; g.add(mesh(new THREE.BoxGeometry(0.08, 0.2, 0.08), pale, Math.cos(a) * 1.5, y + 2.4 + Math.sin(a) * 0.37, Math.sin(a) * 1.5)); }
+  g.add(mesh(new THREE.CylinderGeometry(1.1, 1.3, 0.3, 6), c, 0, y + 0.1, 0));
+  return g;
+}
+
 export const COMMANDER_MODELS: Record<string, Build> = {
+  orr_shard: orrShard,
+  orr_shardling: orrShardling,
+  orr_snare: orrSnare,
+  orr_anchor: orrAnchor,
+  orr_colossus: orrColossus,
   arc_swarmling: arcSwarmling,
   arc_spawnling: arcSwarmling,
   arc_hornbug: arcHornbug,

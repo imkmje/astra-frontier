@@ -386,12 +386,28 @@ export function updateProjectiles(
   s.projectiles.length = w;
 }
 
+/** (3.33) 감속·정지 탄: 맞은 유닛에 상태를 건다. 구조물(이동 속도 0)은 정지만 받는다 */
+function hitStatus(s: BattleState, u: UnitState, d: ProjectileDef): void {
+  if (d.slow && !(s.time < u.slowUntil && u.slowFactor <= d.slow.factor)) {
+    u.slowFactor = d.slow.factor; u.slowUntil = s.time + d.slow.duration;
+  }
+  if (d.stun) {
+    u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, s.time + d.stun);
+    u.cooldown = Math.max(u.cooldown, d.stun);
+    emit(s, 'ring', u.pos, '#7ff0ff', { life: Math.min(1, d.stun), size: u.radius * 2.6 });
+  }
+}
+
 function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p: ProjectileState): void {
   const color = p.def.color ?? (p.side === 'player' ? ctx.theme.player : ctx.theme.enemy);
   const splash = p.def.splashRadius ?? 0;
   if (splash > 0) {
     damageArea(s, ctx, p.side, p.target, splash, p.damage, p.siegeMultiplier, p.ownerUid, p.def.armorPierce ?? 0);
     explosionFx(s, p.target, splash, color);
+    if (p.def.slow || p.def.stun) {
+      const r2 = splash * splash;
+      for (const u of s.units) if (u.side !== p.side && u.hp > 0 && dist2(u.pos, p.target) <= r2) hitStatus(s, u, p.def);
+    }
     return;
   }
   if (p.targetPointId) {
@@ -404,6 +420,7 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
   if (t && t.hp > 0 && dist2(t.pos, p.target) <= (t.radius + 10) ** 2) {
     damageUnit(s, ctx, t, p.damage, p.ownerUid, p.def.armorPierce ?? 0);
     hitFx(s, t.pos, color, p.damage >= 40);
+    if (t.hp > 0) hitStatus(s, t, p.def);
   } else {
     emit(s, 'spark', p.target, '#8a96a3', { count: 2, speed: 80, life: 0.2, size: 1.5 });
   }

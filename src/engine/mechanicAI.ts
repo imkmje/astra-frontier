@@ -5,7 +5,7 @@
  */
 import type { BattleCtx } from './combat';
 import {
-  echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
+  rewindTargets, echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
 } from './mechanics';
 import type { BattleState, MechanicOwner, UnitState, Vec2 } from './types';
 
@@ -50,6 +50,18 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       // 병력 무리 가운데에 신호기 (5초마다 옮김)
       if (Math.round(s.time) % 5 !== 0) return false;
       return use(centroid(mine));
+    }
+    case 'rewind': {
+      if (st.charge < 1) return false;
+      // 쓰러졌거나 크게 다친 병력이 가장 많이 걸리는 곳 (쓰러진 병력은 두 배로 친다)
+      const alive = new Map(s.units.filter((u) => u.hp > 0).map((u) => [u.uid, u] as const));
+      const score = (p: Vec2) => rewindTargets(s, p, m, who).reduce((t, [uid, , , , hp]) => {
+        const u = alive.get(uid);
+        return t + (!u ? 2 : u.hp < hp * 0.6 ? 1 : 0);
+      }, 0);
+      let best: Vec2 | null = null, n = 0;
+      for (const u of mine) { if (!enemyNear(s, u.pos, 300)) continue; const k = score(u.pos); if (k > n) { n = k; best = u.pos; } }
+      return n >= 4 && use(best);
     }
     case 'spawnNest': {
       if (st.charge < 1) return false;

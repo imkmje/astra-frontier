@@ -123,6 +123,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '진한 점막', describe: (n) => `점막 위 강화 효과 +${pct(0.05 * n)}`,
       mechanic: (m, n) => (m.type === 'spawnNest' ? { ...m, modifiers: m.modifiers.map((x) => ({ ...x, value: x.value * (1 + 0.05 * n) })) } : m) },
   },
+  orr: {
+    troops: { name: '넓은 시간장', describe: (n) => `되감기 구역 반경 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'rewind' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },
+    command: { name: '빠른 태엽', describe: (n) => `되감기 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'rewind' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '깊은 되감기', describe: (n) => `되살리는 병력 +${Math.floor(n / 3)}기 (3점마다)`,
+      mechanic: (m, n) => (m.type === 'rewind' ? { ...m, maxRevive: m.maxRevive + Math.floor(n / 3) } : m) },
+  },
   veil: {
     troops: { name: '접힌 걸음', describe: (n) => `내 병력 이동 속도 +${pct(0.012 * n)}`,
       modifiers: (n, mine) => [{ stat: 'moveSpeed', op: 'mul', value: 0.012 * n, filter: mine }] },

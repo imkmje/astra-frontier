@@ -126,6 +126,27 @@ const ICONS: Record<string, ReactElement> = {
     <path d="M26 14l-6 11h6l-3 10 8-13h-6l3-8Z" {...SOLID} />
   </>),
 
+  /* ── 오르 ── */
+  orr_stasis: (<>
+    <circle cx="24" cy="24" r="17" {...F} />
+    <circle cx="24" cy="24" r="17" {...DASH} />
+    <circle cx="24" cy="24" r="9" />
+    <path d="M24 18v6l4 3" />
+    <path d="M6 10l4 3M42 10l-4 3M6 38l4-3M42 38l-4-3" />
+  </>),
+  orr_split: (<>
+    <path d="M24 4l7 12-7 12-7-12Z" {...F} />
+    <path d="M24 4l7 12-7 12-7-12Z" />
+    <path d="M12 26l5 9-5 9-5-9Z" /><path d="M36 26l5 9-5 9-5-9Z" />
+    <path d="M20 28l-4 4M28 28l4 4" {...DASH} />
+  </>),
+  orr_haste: (<>
+    <circle cx="20" cy="26" r="14" {...F} />
+    <circle cx="20" cy="26" r="14" />
+    <path d="M20 17v9l6 4" />
+    <path d="M36 10l6 6-6 6M30 6l5 5" />
+  </>),
+
   /* ── 아르케 ── */
   arc_acidRain: (<>
     <path d="M9 22a8 8 0 0 1 8-10 10 10 0 0 1 18 2 6 6 0 0 1 3 11H11a5 5 0 0 1-2-3Z" {...F} />
@@ -299,7 +320,7 @@ const ICONS: Record<string, ReactElement> = {
 const ALIAS: Record<string, string> = {
   lgn_deputyGuardWall: 'lgn_guardWall', srp_deputyStrafe: 'srp_strafingRun', mrg_deputyTurret: 'mrg_dropTurrets',
   sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage',
-  hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst',
+  hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis',
 };
 const artOf = (id: string) => ICONS[id] ?? ICONS[ALIAS[id] ?? ''];
 

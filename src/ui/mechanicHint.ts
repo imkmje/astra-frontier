@@ -57,6 +57,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'lens-ready', now: true, title: '집광 렌즈를 옮겨 보세요', text: '깜빡이는 [렌즈 옮기기]를 누른 뒤 곧 싸울 곳을 누르세요. 노란 빛의 원 안에 있는 내 병력은 더 세게, 더 멀리 쏘고 보호막이 빨리 찹니다.' }
         : { key: 'lens-charge', now: false, title: '헬리아의 고유 장치: 집광 렌즈', text: '지금은 기지 앞을 노란 빛의 원이 비추고 있습니다. 원 안에서 싸우면 강해져요. [렌즈 옮기기] 막대가 다 차면 다시 알려 드릴게요.' };
+    case 'rewind':
+      return s.mechanic.charge >= 1
+        ? { key: 'rewind-ready', now: true, title: '되감기 준비 완료', text: `깜빡이는 [되감기]를 누른 뒤, 내 병력이 크게 다치거나 쓰러진 곳을 누르세요. 그 안의 병력이 ${m.seconds}초 전 자리와 체력으로 돌아가고, 그사이 쓰러진 병력도 일부 되살아납니다. 큰 싸움 한가운데에서 쓰세요.` }
+        : { key: 'rewind-charge', now: false, title: '오르의 고유 장치: 되감기 지대', text: '[되감기] 아래 막대가 다 차면 구역 하나의 시간을 몇 초 전으로 되돌릴 수 있어요. 바닥의 옅은 하늘색 점은 되돌아갈 자리입니다. 다 차면 다시 알려 드릴게요.' };
     case 'spawnNest':
       return s.mechanic.charge >= 1
         ? { key: 'nest-ready', now: true, title: '산란 둥지를 심어 보세요', text: '깜빡이는 [산란 둥지]를 누른 뒤, 싸우는 병력 조금 뒤쪽을 누르세요. 둥지가 새끼를 낳고, 연두색 점막 위의 내 병력은 빨라지고 상처가 아뭅니다. 새로 뽑은 생체 병력도 그 둥지에서 태어납니다.' }

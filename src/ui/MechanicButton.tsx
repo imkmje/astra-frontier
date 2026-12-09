@@ -101,6 +101,15 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
       if (!ready) { onToast('렌즈 충전 중입니다. 막대가 다 차면 빛의 원을 옮길 수 있습니다'); return; }
       onAim();
     };
+  } else if (m.type === 'rewind') {
+    title = '되감기';
+    fill = s.mechanic.charge;
+    ready = s.mechanic.charge >= 1;
+    sub = ready ? `${m.seconds}초 전으로` : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
+    onClick = () => {
+      if (!ready) { onToast('되감기 충전 중입니다. 막대가 다 차면 구역 안 병력을 몇 초 전으로 되돌릴 수 있습니다'); return; }
+      onAim();
+    };
   } else if (m.type === 'spawnNest') {
     const n = liveNests(s).length;
     title = '산란 둥지';

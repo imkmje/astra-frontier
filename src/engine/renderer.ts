@@ -1136,6 +1136,20 @@ function drawOwnerMechanic(ctx: CanvasRenderingContext2D, s: BattleState, ms: Me
   drawWrecks(ctx, s, ms, t);
   drawLens(ctx, ms, cid, t, s.mastery?.[cid === s.loadout.mainCommanderId ? 'player' : 'allyAI']);
   drawCreep(ctx, s, ms, cid, t);
+  drawRewindGhosts(ctx, s, ms, cid, t);
+}
+
+/** 되감기 (3.33): 충전이 차면 내 병력이 돌아갈 자리(몇 초 전)를 옅은 하늘색 점으로 */
+function drawRewindGhosts(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, cid: string, t: number): void {
+  if (!ms.hist?.length || ms.charge < 1) return;
+  const c = commanderById.get(cid);
+  const sec = c?.mechanic?.type === 'rewind' ? c.mechanic.seconds : 5;
+  let snap = ms.hist[0];
+  for (const e of ms.hist) if (e.t <= s.time - sec + 0.01) snap = e;
+  ctx.strokeStyle = '#9ff6ff'; ctx.lineWidth = px(1.2);
+  ctx.globalAlpha = 0.35 + 0.1 * Math.sin(t * 3);
+  for (const [, , x, y] of snap.u) { ctx.beginPath(); ctx.arc(x, y, 6, 0, TAU); ctx.stroke(); }
+  ctx.globalAlpha = 1;
 }
 
 /** 산란 둥지 점막 (3.32): 둥지 둘레의 울퉁불퉁한 연두색 막 + 안쪽으로 맥동하는 핏줄 */

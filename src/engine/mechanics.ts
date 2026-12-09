@@ -37,6 +37,11 @@
  *   둥지는 적이 부술 수 있는 시설(controller 'defense')이고, spawnEvery 초마다 새끼(broodId)를 낳는다.
  *   둥지 둘레 점막(creepRadius) 위의 내 병력은 modifiers 를 받는다. 새로 뽑은 생체 병력은 가장 새 둥지에서 태어난다.
  *
+ * 오르 · 되감기 지대 (rewind, 3.33)
+ *   0.5초마다 내 병력의 체력·위치를 적어 둔다(hist). 충전이 차면 구역을 골라, 그 안 병력을 seconds 초 전
+ *   기록으로 되돌린다: 그때 자리로 돌아가고 체력·보호막은 그때와 지금 중 높은 쪽. 그사이 쓰러진 병력은
+ *   maxRevive 기까지 그때 체력으로 되살아난다. 쓰고 나면 기록을 비운다(같은 과거로 두 번 돌아가지 못함).
+ *
  * 셀린 · 생체량 변이 (biomass)
  *   아군 생체 유닛 곁에서 적이 죽으면 생체량이 쌓인다(combat.gainBiomass). 가득 차면 지정 구역의
  *   생체 유닛이 변이한다: 체력을 모두 채우고, 이 전투가 끝날 때까지 강해진다. 한 유닛은 한 번만 변이한다.
@@ -97,6 +102,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'solarLens') return m.radius;
   if (m?.type === 'echoClone') return m.radius;
   if (m?.type === 'spawnNest') return m.creepRadius;
+  if (m?.type === 'rewind') return m.radius;
   return null;
 }
 
@@ -114,6 +120,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'solarLens') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   if (m?.type === 'echoClone') return st.charge >= 1 && echoSources(s, pos, m.radius, who).length > 0;
   if (m?.type === 'spawnNest') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
+  if (m?.type === 'rewind') return st.charge >= 1 && rewindTargets(s, pos, m, who).length > 0;
   return false;
 }
 
@@ -217,6 +224,37 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     st.charge = 0;
     emit(s, 'flash', pos, SUN_COLOR, { life: 0.3, size: m.radius * 1.4 });
     emit(s, 'ring', pos, SUN_COLOR, { life: 0.8, size: m.radius * 2.2 });
+    cue();
+    used();
+    return { ok: true };
+  }
+  if (m.type === 'rewind') {
+    if (st.charge < 1) return { ok: false, reason: 'charge' };
+    const list = rewindTargets(s, pos, m, who);
+    if (!list.length) return { ok: false, reason: 'range' };
+    let revived = 0;
+    for (const [uid, defId, x, y, hp, sh] of list) {
+      const u = s.units.find((o) => o.uid === uid && o.hp > 0);
+      const at = blockedAtPos(ctx, { x, y }) ? null : { x, y };
+      if (u) {
+        if (at && u.siegeState === 'mobile') { emit(s, 'ring', u.pos, REWIND_COLOR, { life: 0.35, size: u.radius * 2 }); u.pos = at; u.path = undefined; }
+        u.hp = Math.min(u.stats.maxHp, Math.max(u.hp, hp));
+        u.shield = Math.min(u.stats.maxShield ?? 0, Math.max(u.shield, sh));
+        u.slowUntil = 0;
+      } else {
+        if (revived >= m.maxRevive || !at) continue;
+        const c = spawnUnit(s, defId, 'player', who, at);
+        if (!c) continue;
+        c.hp = Math.min(c.stats.maxHp, hp); c.shield = Math.min(c.stats.maxShield ?? 0, sh);
+        revived++;
+        emit(s, 'spark', at, REWIND_COLOR, { count: 10, speed: 100, life: 0.5, size: 3, drag: 2 });
+      }
+      emit(s, 'ring', at ?? pos, REWIND_COLOR, { life: 0.5, size: 26 });
+    }
+    st.hist = [];
+    st.charge = 0;
+    emit(s, 'ring', pos, REWIND_COLOR, { life: 1.0, size: m.radius * 2 });
+    emit(s, 'flash', pos, REWIND_COLOR, { life: 0.25, size: m.radius * 1.2 });
     cue();
     used();
     return { ok: true };
@@ -394,6 +432,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
     if (m.type === 'solarLens') updateLens(s, ctx, m, dt, who);
     if (m.type === 'echoClone') recharge(m.recharge);
     if (m.type === 'spawnNest') { recharge(m.recharge); updateNests(s, m, who, dt); }
+    if (m.type === 'rewind') { recharge(m.recharge); recordHistory(s, m, who, dt); }
     if (m.type === 'reassemble') {
       recharge(m.recharge);
       // 오래된 잔해는 녹슬어 사라진다
@@ -541,6 +580,43 @@ function updateLens(s: BattleState, ctx: BattleCtx, m: LensMech, dt: number, who
     const def = unitById.get(u.defId);
     if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
   }
+}
+
+/* ───────────── 되감기 지대 ───────────── */
+
+export const REWIND_COLOR = '#9ff6ff';
+type RewindMech = Extract<CommanderMechanic, { type: 'rewind' }>;
+type Snap = [number, Id, number, number, number, number];
+
+function recordHistory(s: BattleState, m: RewindMech, who: MechanicOwner, dt: number): void {
+  if (Math.floor(s.time * 2) === Math.floor((s.time - dt) * 2)) return;
+  const st = mstate(s, who);
+  const h = (st.hist ??= []);
+  const u: Snap[] = [];
+  for (const o of s.units) {
+    if (o.controller !== who || o.hp <= 0 || o.echo || o.parentUid !== undefined || unitById.get(o.defId)?.lifetime) continue;
+    u.push([o.uid, o.defId, Math.round(o.pos.x), Math.round(o.pos.y), Math.round(o.hp), Math.round(o.shield)]);
+  }
+  h.push({ t: s.time, u });
+  while (h.length && h[0].t < s.time - m.seconds - 0.6) h.shift();
+}
+
+/** 되감을 기록: seconds 초 전(없으면 가장 오래된) 것 중 그때 자리나 지금 자리가 구역 안인 병력 */
+export function rewindTargets(s: BattleState, pos: Vec2, m: RewindMech, who: MechanicOwner = 'player'): Snap[] {
+  const h = mstate(s, who).hist;
+  if (!h?.length) return [];
+  const want = s.time - m.seconds;
+  let snap = h[0];
+  for (const e of h) if (e.t <= want + 0.01) snap = e;
+  const r2 = m.radius * m.radius;
+  const now = new Map(s.units.filter((u) => u.hp > 0).map((u) => [u.uid, u] as const));
+  return snap.u.filter(([uid, , x, y, hp, sh]) => {
+    const u = now.get(uid);
+    const inside = dist2({ x, y }, pos) <= r2 || (!!u && dist2(u.pos, pos) <= r2);
+    if (!inside) return false;
+    // 살아 있으면 되돌릴 게 있어야(그때보다 다쳤거나 자리를 옮겼다) 대상
+    return !u || u.hp < hp - 1 || u.shield < sh - 1 || dist2(u.pos, { x, y }) > 400;
+  });
 }
 
 /* ───────────── 산란 둥지 ───────────── */
