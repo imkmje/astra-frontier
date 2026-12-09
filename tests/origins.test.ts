@@ -4,7 +4,7 @@ import { missions, unitById } from '../src/data/registry';
 import { step } from '../src/engine/simulation';
 import { spawnUnit } from '../src/engine/spawn';
 import { damageUnit } from '../src/engine/combat';
-import { baseGate, mechanicTargetValid, useMechanicAt } from '../src/engine/mechanics';
+import { baseGate, mechanicTargetValid, useMechanicAt, wrecksIn } from '../src/engine/mechanics';
 import { startBot } from './bot';
 
 const setup = (main: string) => {
@@ -114,5 +114,55 @@ describe('3.5 위상 관문', () => {
     s.mechanic.charge = 1;
     useMechanicAt(s, ctx, at);
     expect(JSON.parse(JSON.stringify(s.mechanic))).toEqual(s.mechanic);
+  });
+});
+
+describe('3.6 고철 기원 그리트', () => {
+  it('고철 회수: 내 병력이 쓰러지면 합금 비용의 15% 를 돌려받는다', () => {
+    const { s, ctx, at } = setup('grit');
+    const u = spawnUnit(s, 'grt_buggy', 'player', 'player', at, { type: 'idle' })!;
+    step(s, ctx);
+    const a0 = s.resources.alloy;
+    damageUnit(s, ctx, u, 99999);
+    expect(s.resources.alloy - a0).toBe(Math.round(85 * 0.15));
+  });
+
+  it('쓰러진 생산 병력은 잔해로 남고, 소환물·적은 남지 않는다', () => {
+    const { s, ctx, at } = setup('grit');
+    const u = spawnUnit(s, 'grt_scrapper', 'player', 'player', at, { type: 'idle' })!;
+    const kid = spawnUnit(s, 'grt_scrapper', 'player', 'player', at, { type: 'idle' })!; kid.parentUid = 1;
+    const foe = spawnUnit(s, 'en_lancer', 'enemy', 'enemyAI', { x: at.x, y: at.y - 300 }, { type: 'idle' })!;
+    step(s, ctx);
+    for (const x of [u, kid, foe]) damageUnit(s, ctx, x, 99999);
+    expect(s.mechanic.wrecks?.map((w) => w.defId)).toEqual(['grt_scrapper']);
+  });
+
+  it('재조립: 충전이 차야 하고, 구역 안 잔해를 체력 50% 로 다시 세우며 잔해는 사라진다', () => {
+    const { s, ctx, at } = setup('grit');
+    const us = [0, 1, 2].map((i) => spawnUnit(s, 'grt_scrapper', 'player', 'player', { x: at.x + i * 20, y: at.y }, { type: 'idle' })!);
+    step(s, ctx);
+    for (const u of us) damageUnit(s, ctx, u, 99999);
+    step(s, ctx);
+    expect(wrecksIn(s, at, 160).length).toBe(3);
+    s.mechanic.charge = 0.5;
+    expect(useMechanicAt(s, ctx, at)).toEqual({ ok: false, reason: 'charge' });
+    s.mechanic.charge = 1;
+    const before = s.units.filter((u) => u.defId === 'grt_scrapper' && u.hp > 0).length;
+    expect(useMechanicAt(s, ctx, at)).toEqual({ ok: true });
+    const back = s.units.filter((u) => u.defId === 'grt_scrapper' && u.hp > 0);
+    expect(back.length - before).toBe(3);
+    expect(back[back.length - 1].hp).toBeCloseTo(back[back.length - 1].stats.maxHp * 0.5, 0);
+    expect(s.mechanic.wrecks?.length).toBe(0);
+    expect(s.mechanic.charge).toBe(0);
+  });
+
+  it('잔해는 60초 뒤 녹슬어 사라진다', () => {
+    const { s, ctx, at } = setup('grit');
+    const u = spawnUnit(s, 'grt_scrapper', 'player', 'player', at, { type: 'idle' })!;
+    step(s, ctx);
+    damageUnit(s, ctx, u, 99999);
+    expect(s.mechanic.wrecks?.length).toBe(1);
+    s.time += 61; step(s, ctx);
+    expect(s.mechanic.wrecks?.length).toBe(0);
   });
 });

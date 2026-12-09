@@ -1,0 +1,225 @@
+import type { CommanderDef } from '../../engine/types';
+
+/**
+ * 그리트 — 고철 기원 첫 사령관 (3.6.0).
+ * 정체성: 버려진 잔해를 주워 고쳐 쓴다. 병력이 쓰러지면 합금 일부를 돌려받고(기원 특성 '고철 회수'),
+ * 쓰러진 자리에 남은 잔해를 [재조립]으로 다시 일으켜 세운다.
+ * 강철이 "잃지 않으려" 싸울 때 그리트는 "잃어도 다시 선다": 싸고 거칠고, 소모전에 강하다. 대신 병력 하나하나는 무르다.
+ */
+const IDS = ['grt_scrapper', 'grt_buggy', 'grt_crane', 'grt_hulk'];
+const MINE = { unitIds: IDS };
+
+const commander: CommanderDef = {
+  id: 'grit',
+  name: '그리트',
+  title: '고철 재조립 사령관',
+  origin: '고철',
+  description: '개척지 폐기장에서 자란 정비공 출신 지휘관. 부서진 기체를 그 자리에서 다시 조립해 전선에 돌려보낸다.',
+  themeColor: '#ffb347',
+  order: 8,
+  startingSquad: [{ unitId: 'grt_scrapper', count: 6 }],
+  mechanic: {
+    type: 'reassemble',
+    name: '재조립',
+    description: '쓰러진 내 병력은 그 자리에 잔해로 남는다(60초 뒤 녹슬어 사라짐). 충전이 다 차면(35초) 구역 하나를 골라 그 안의 잔해를 최대 6기까지 체력 50%로 다시 세운다.',
+    radius: 160,
+    recharge: 35,
+    maxUnits: 6,
+    hpFraction: 0.5,
+    wreckLife: 60,
+  },
+  passive: {
+    id: 'grt_patchwork',
+    name: '덧댄 장갑',
+    description: '그리트의 병력 비용이 8% 싸다.',
+    modifiers: [{ stat: 'unitCost', op: 'mul', value: -0.08, filter: MINE }],
+  },
+  doctrines: [
+    { id: 'grt_docSalvage', name: '전리품 교리', unlockLevel: 6,
+      description: '덧댄 장갑 대신: 고철 회수가 15%에서 30%로 늘어난다.',
+      modifiers: [{ stat: 'scrapRefund', op: 'add', value: 0.15, filter: MINE }] },
+    { id: 'grt_docOverbuilt', name: '과적 교리', unlockLevel: 10,
+      description: '덧댄 장갑 대신: 그리트 병력의 최대 체력이 12% 늘어난다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: MINE }] },
+  ],
+  units: [
+    {
+      id: 'grt_scrapper',
+      name: '고철 돌격병',
+      description: '주워 맞춘 갑옷을 걸친 값싼 보병. 많이 뽑아 앞을 채운다.',
+      side: 'player',
+      tags: ['infantry', 'light'],
+      cost: { alloy: 55, ether: 0 },
+      buildTime: 5,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 210, armor: 2, moveSpeed: 58, attackDamage: 11, attackCooldown: 0.7, attackRange: 110, sightRange: 250 },
+      projectile: { style: 'bullet', speed: 650, color: '#ffd08a', trailLength: 6 },
+      visual: { hull: 'square', size: 9, turret: { length: 7, width: 2 }, locomotion: 'foot' },
+      role: 'front',
+    },
+    {
+      id: 'grt_buggy',
+      name: '잡동사니 차량',
+      description: '고철을 덧댄 바퀴 차량. 빠르게 쏘며 돌아다닌다.',
+      side: 'player',
+      tags: ['vehicle', 'light'],
+      cost: { alloy: 85, ether: 0 },
+      buildTime: 7,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 380, armor: 3, moveSpeed: 80, attackDamage: 9, attackCooldown: 0.35, attackRange: 160, sightRange: 290 },
+      projectile: { style: 'tracer', speed: 800, color: '#ffd08a', trailLength: 10 },
+      visual: { hull: 'capsule', size: 13, turret: { length: 9, width: 3 }, locomotion: 'wheels' },
+      role: 'front',
+    },
+    {
+      id: 'grt_crane',
+      name: '견인 크레인',
+      description: '곁의 기계 병력을 계속 고치는 후열 정비 기체. 스스로는 약하게만 쏜다.',
+      side: 'player',
+      tags: ['mech', 'support'],
+      cost: { alloy: 110, ether: 10 },
+      buildTime: 9,
+      unlockLevel: 2,
+      deployMode: 'factory',
+      stats: { maxHp: 420, armor: 3, moveSpeed: 46, attackDamage: 6, attackCooldown: 1, attackRange: 140, healPerSecond: 12, healRange: 140, sightRange: 260 },
+      projectile: { style: 'bullet', speed: 600, color: '#ffd08a', trailLength: 6 },
+      visual: { hull: 'hexagon', size: 14, turret: { length: 12, width: 2 }, locomotion: 'legs' },
+      role: 'back',
+    },
+    {
+      id: 'grt_hulk',
+      name: '고철 거인',
+      description: '폐기된 굴착기 여러 대를 이어 붙인 거대 보행기. 무겁게 내리찍어 주변을 쓸어낸다.',
+      side: 'player',
+      tags: ['mech', 'heavy', 'armored'],
+      cost: { alloy: 220, ether: 25 },
+      buildTime: 12,
+      unlockLevel: 3,
+      deployMode: 'factory',
+      stats: { maxHp: 1300, armor: 5, moveSpeed: 36, attackDamage: 36, attackCooldown: 1.4, attackRange: 110, sightRange: 250 },
+      projectile: { style: 'shell', speed: 500, color: '#ffb347', trailLength: 10, splashRadius: 35 },
+      visual: { hull: 'square', size: 20, turret: { length: 14, width: 6 }, locomotion: 'legs' },
+      role: 'front',
+    },
+  ],
+  skills: [
+    {
+      id: 'grt_junkBarrage',
+      name: '고철 포격',
+      description: '고철 덩어리를 지정 구역에 연달아 쏟아붓는다 (포탄 8발).',
+      cooldown: 40,
+      etherCost: 30,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 130 },
+      effects: [{ kind: 'bombardment', shells: 8, interval: 0.18, spread: 120, shellRadius: 45, damagePerShell: 30 }],
+      fx: { shake: 0.25, particles: 'debris', color: '#ffb347' },
+      glyph: '⁙',
+    },
+    {
+      id: 'grt_fieldWeld',
+      name: '현장 용접',
+      description: '지정 구역 안의 아군 기계 병력을 즉시 250 고친다.',
+      cooldown: 50,
+      etherCost: 35,
+      unlockLevel: 3,
+      targeting: { type: 'point', previewRadius: 150 },
+      effects: [{ kind: 'heal', amount: 250, radius: 150, filter: { tagsAny: ['mech', 'vehicle', 'infantry'] } }],
+      fx: { shake: 0.05, particles: 'energy', color: '#ffd08a' },
+      glyph: '✚',
+    },
+    {
+      id: 'grt_scrapStorm',
+      name: '고철 폭풍',
+      description: '모든 그리트 병력의 공격력이 25%, 장갑이 2 늘어난다. 10초 지속.',
+      cooldown: 85,
+      etherCost: 45,
+      unlockLevel: 4,
+      targeting: { type: 'global' },
+      effects: [{
+        kind: 'buff', duration: 10,
+        modifiers: [
+          { stat: 'attackDamage', op: 'mul', value: 0.25, filter: MINE },
+          { stat: 'armor', op: 'add', value: 2, filter: MINE },
+        ],
+      }],
+      fx: { shake: 0.2, flash: true, particles: 'debris', color: '#ffb347' },
+      glyph: '✸',
+    },
+  ],
+  deputy: {
+    passive: {
+      id: 'grt_deputyScavenge',
+      name: '잔해 줍기',
+      description: '모든 아군 병력의 비용이 4% 싸다.',
+      modifiers: [{ stat: 'unitCost', op: 'mul', value: -0.04 }],
+    },
+    skill: {
+      id: 'grt_deputyBarrage',
+      name: '고철 포격',
+      description: '고철 덩어리를 지정 구역에 쏟아붓는다 (포탄 6발).',
+      cooldown: 50,
+      etherCost: 25,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 110 },
+      effects: [{ kind: 'bombardment', shells: 6, interval: 0.2, spread: 100, shellRadius: 40, damagePerShell: 26 }],
+      fx: { shake: 0.2, particles: 'debris', color: '#ffb347' },
+      glyph: '⁙',
+    },
+  },
+  battleUpgrades: [
+    {
+      id: 'bu_reinforcedJunk',
+      name: '보강 고철',
+      description: '그리트 병력의 최대 체력이 랭크마다 7%, 장갑이 1 늘어난다. (그리트 전용)',
+      maxRank: 2,
+      costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
+      researchTime: 12,
+      modifiersPerRank: [{ stat: 'maxHp', op: 'mul', value: 0.07, filter: MINE }, { stat: 'armor', op: 'add', value: 1, filter: MINE }],
+      glyph: '⬓',
+    },
+  ],
+  levels: [
+    { level: 1, perks: [
+      { type: 'unlockUnit', unitId: 'grt_scrapper' }, { type: 'unlockUnit', unitId: 'grt_buggy' }, { type: 'unlockSkill', skillId: 'grt_junkBarrage' },
+    ] },
+    { level: 2, perks: [
+      { type: 'unlockUnit', unitId: 'grt_crane' },
+      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 40 }, label: '시작 합금 +40' },
+    ] },
+    { level: 3, perks: [
+      { type: 'unlockUnit', unitId: 'grt_hulk' }, { type: 'unlockSkill', skillId: 'grt_fieldWeld' },
+    ] },
+    { level: 4, perks: [
+      { type: 'unlockSkill', skillId: 'grt_scrapStorm' },
+      { type: 'skillTweak', skillId: 'grt_junkBarrage', effectScale: 1.25, label: '고철 포격 피해 +25%' },
+    ] },
+    { level: 5, perks: [
+      { type: 'modifier', modifier: { stat: 'startEther', op: 'add', value: 25 }, label: '시작 에테르 +25' },
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.1, filter: { unitIds: ['grt_scrapper'] } }, label: '고철 돌격병 최대 체력 +10%' },
+    ] },
+    { level: 6, perks: [
+      { type: 'modifier', modifier: { stat: 'healPerSecond', op: 'mul', value: 0.25, filter: { unitIds: ['grt_crane'] } }, label: '견인 크레인 수리량 +25%' },
+      { type: 'skillTweak', skillId: 'grt_fieldWeld', effectScale: 1.3, label: '현장 용접 수리량 +30%' },
+    ] },
+    { level: 7, perks: [
+      { type: 'modifier', modifier: { stat: 'unitCost', op: 'mul', value: -0.1, filter: { unitIds: ['grt_hulk'] } }, label: '고철 거인 비용 -10%' },
+      { type: 'modifier', modifier: { stat: 'armor', op: 'add', value: 1, filter: MINE }, label: '그리트 병력 장갑 +1' },
+    ] },
+    { level: 8, perks: [
+      { type: 'skillTweak', skillId: 'grt_junkBarrage', cooldownMul: 0.8, label: '고철 포격 재사용 -20%' },
+      { type: 'modifier', modifier: { stat: 'damageTaken', op: 'mul', value: -0.05 }, label: '모든 아군 받는 피해 -5%' },
+    ] },
+    { level: 9, perks: [
+      { type: 'modifier', modifier: { stat: 'skillCooldown', op: 'mul', value: -0.1 }, label: '모든 스킬 재사용 -10%' },
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.05, filter: MINE }, label: '그리트 병력 공격력 +5%' },
+    ] },
+    { level: 10, perks: [
+      { type: 'modifier', modifier: { stat: 'scrapRefund', op: 'add', value: 0.1, filter: MINE }, label: '[극의] 고철 회수 +10%' },
+      { type: 'skillTweak', skillId: 'grt_scrapStorm', cooldownMul: 0.75, label: '[극의] 고철 폭풍 재사용 -25%' },
+    ] },
+  ],
+};
+
+export default commander;

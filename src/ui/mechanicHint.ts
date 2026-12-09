@@ -49,6 +49,11 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'gate-ready', now: true, title: '위상 관문을 세워 보세요', text: '깜빡이는 [위상 관문]을 누른 뒤 싸우는 곳 가까이를 누르세요. 기지 앞 관문과 이어져, 새로 뽑은 병력이 걸어가지 않고 그 관문으로 곧장 건너옵니다.' }
         : { key: 'gate-charge', now: false, title: '베일의 고유 장치: 위상 관문', text: '기지 앞에 관문이 하나 서 있습니다. [위상 관문] 아래 막대가 다 차면 전선에 짝 관문을 세울 수 있어요. 다 차면 다시 알려 드릴게요.' };
+    case 'reassemble': {
+      const n = s.mechanic.wrecks?.length ?? 0;
+      if (s.mechanic.charge >= 1 && n >= 3) return { key: 'scrap-ready', now: true, title: '재조립 준비 완료', text: '깜빡이는 [재조립]을 누른 뒤, 주황색 잔해 표시가 많이 모인 곳을 누르세요. 쓰러졌던 병력이 그 자리에서 다시 일어납니다.' };
+      return { key: 'scrap-wait', now: false, title: '그리트의 고유 장치: 재조립', text: '내 병력이 쓰러지면 그 자리에 주황색 잔해 표시가 남습니다(60초 동안). [재조립] 막대가 차고 잔해가 모이면 다시 알려 드릴게요.' };
+    }
     case 'dropBeacon':
       return { key: 'beacon', now: true, title: '발키리의 고유 장치: 강하 지점', text: '깜빡이는 [강하 지점]을 누른 뒤 싸우는 곳 가까이를 누르세요. 거기 신호기가 서고, 새로 뽑은 병력이 기지 대신 그곳으로 곧장 떨어집니다.' };
     case 'siegeMode': {

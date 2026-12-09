@@ -5,6 +5,7 @@
  *  로건        : 성채 주포 — 충전 막대, 다 차면 조준 사격
  *  셀린        : 생체량 변이 — 생체량 막대, 다 차면 구역을 골라 변이
  *  베일        : 위상 관문 — 충전 막대, 다 차면 전선 관문을 세우거나 옮김
+ *  그리트      : 재조립 — 충전 막대 + 잔해 수, 다 차면 구역을 골라 잔해를 다시 세움
  */
 import type { CSSProperties } from 'react';
 import { unitById } from '../data/registry';
@@ -78,6 +79,17 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
     sub = ready ? (placed ? '옮길 수 있음' : '세울 수 있음') : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
     onClick = () => {
       if (!ready) { onToast('관문 충전 중입니다. 막대가 다 차면 세우거나 옮길 수 있습니다'); return; }
+      onAim();
+    };
+  } else if (m.type === 'reassemble') {
+    const n = s.mechanic.wrecks?.length ?? 0;
+    title = '재조립';
+    fill = s.mechanic.charge;
+    ready = s.mechanic.charge >= 1 && n > 0;
+    sub = s.mechanic.charge < 1 ? `충전 ${Math.floor(s.mechanic.charge * 100)}% · 잔해 ${n}` : n ? `잔해 ${n}기 대기` : '잔해 없음';
+    onClick = () => {
+      if (s.mechanic.charge < 1) { onToast('재조립 충전 중입니다'); return; }
+      if (!n) { onToast('다시 세울 잔해가 없습니다. 내 병력이 쓰러지면 그 자리에 잔해가 남습니다'); return; }
       onAim();
     };
   }

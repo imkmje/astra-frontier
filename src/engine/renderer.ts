@@ -1065,6 +1065,23 @@ function drawGates(ctx: CanvasRenderingContext2D, s: BattleState, t: number): vo
   ctx.globalAlpha = 1;
 }
 
+/** 재조립 잔해 (3.6): 바닥의 주황 X 표 + 녹스는 정도(남은 시간)만큼 옅어진다 */
+function drawWrecks(ctx: CanvasRenderingContext2D, s: BattleState, t: number): void {
+  const w = s.mechanic.wrecks;
+  if (!w?.length) return;
+  ctx.strokeStyle = '#ffb347'; ctx.fillStyle = '#3a2f26'; ctx.lineCap = 'round';
+  for (const k of w) {
+    const age = s.time - k.at;
+    const a = Math.max(0.15, 1 - age / 60);
+    ctx.globalAlpha = 0.55 * a;
+    ctx.beginPath(); ctx.ellipse(k.pos.x, k.pos.y, 12, 7, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = (0.6 + 0.25 * Math.sin(t * 3 + k.at)) * a; ctx.lineWidth = px(2);
+    ctx.beginPath(); ctx.moveTo(k.pos.x - 7, k.pos.y - 5); ctx.lineTo(k.pos.x + 7, k.pos.y + 5);
+    ctx.moveTo(k.pos.x + 7, k.pos.y - 5); ctx.lineTo(k.pos.x - 7, k.pos.y + 5); ctx.stroke();
+  }
+  ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+}
+
 function drawBeaconAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, t: number): void {
   const b = s.mechanic.beacon;
   const col = F.player;
@@ -1083,6 +1100,7 @@ function drawBeaconAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, t: nu
     ctx.globalAlpha = 1;
   }
   drawGates(ctx, s, t);
+  drawWrecks(ctx, s, t);
   // 짓는 중인 방어 시설: 바닥 표시 + 진행 고리
   for (const bd of s.builds) {
     const p = Math.max(0, Math.min(1, 1 - (bd.at - s.time) / bd.total));

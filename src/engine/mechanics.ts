@@ -17,6 +17,10 @@
  *   이동 목표가 관문을 거치는 편이 훨씬 가까우면 병력이 스스로 관문으로 돌아간다(gateDetour).
  *   전선 관문은 충전이 다 차야 옮길 수 있고, 아군 곁(maxDistance)에만 세울 수 있다.
  *
+ * 그리트 · 재조립 (reassemble)
+ *   쓰러진 내 생산 병력은 잔해로 남는다(combat.leaveWreck, 일정 시간 뒤 녹슬어 사라짐).
+ *   충전이 차면 구역을 골라 그 안의 잔해를 체력 일부만 채운 채 다시 세운다.
+ *
  * 셀린 · 생체량 변이 (biomass)
  *   아군 생체 유닛 곁에서 적이 죽으면 생체량이 쌓인다(combat.gainBiomass). 가득 차면 지정 구역의
  *   생체 유닛이 변이한다: 체력을 모두 채우고, 이 전투가 끝날 때까지 강해진다. 한 유닛은 한 번만 변이한다.
@@ -52,6 +56,7 @@ export function mechanicAimRadius(s: BattleState): number | null {
   if (m?.type === 'titanCannon') return m.radius;
   if (m?.type === 'biomass') return m.radius;
   if (m?.type === 'phaseGate') return m.radius;
+  if (m?.type === 'reassemble') return m.radius;
   return null;
 }
 
@@ -64,6 +69,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2): 
   if (m?.type === 'titanCannon') return s.mechanic.charge >= 1 && titanInRange(s, m.unitId, m.range, pos) !== null;
   if (m?.type === 'biomass') return s.mechanic.charge >= 1 && mutableIn(s, pos, m.radius).length > 0;
   if (m?.type === 'phaseGate') return s.mechanic.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance) && !blockedAtPos(ctx, pos);
+  if (m?.type === 'reassemble') return s.mechanic.charge >= 1 && wrecksIn(s, pos, m.radius).length > 0;
   return false;
 }
 
@@ -130,6 +136,25 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2): Mechan
     s.mechanic.charge = 0;
     emit(s, 'ring', pos, GATE_COLOR, { life: 0.9, size: m.radius * 2.6 });
     emit(s, 'spark', pos, GATE_COLOR, { count: 14, speed: 120, life: 0.6, size: 3, drag: 2 });
+    sound(s, 'ready');
+    s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
+    return { ok: true };
+  }
+  if (m.type === 'reassemble') {
+    if (s.mechanic.charge < 1) return { ok: false, reason: 'charge' };
+    const picked = wrecksIn(s, pos, m.radius).slice(0, m.maxUnits);
+    if (!picked.length) return { ok: false, reason: 'range' };
+    for (const w of picked) {
+      const u = spawnUnit(s, w.defId, 'player', 'player', w.pos);
+      if (!u) continue;
+      u.hp = u.stats.maxHp * m.hpFraction;
+      emit(s, 'spark', w.pos, SCRAP_COLOR, { count: 10, speed: 110, life: 0.5, size: 3, drag: 2 });
+      emit(s, 'ring', w.pos, SCRAP_COLOR, { life: 0.5, size: u.radius * 3 });
+    }
+    const gone = new Set(picked);
+    s.mechanic.wrecks = (s.mechanic.wrecks ?? []).filter((w) => !gone.has(w));
+    s.mechanic.charge = 0;
+    emit(s, 'ring', pos, SCRAP_COLOR, { life: 0.9, size: m.radius * 2 });
     sound(s, 'ready');
     s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
     return { ok: true };
@@ -254,6 +279,13 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
   if (!m) return;
   if (m.type === 'biomass') crackCocoons(s, dt);
   if (m.type === 'phaseGate') updateGates(s, ctx, m, dt);
+  if (m.type === 'reassemble') {
+    if (s.mechanic.charge < 1) s.mechanic.charge = Math.min(1, s.mechanic.charge + dt / m.recharge);
+    // 오래된 잔해는 녹슬어 사라진다
+    if (s.mechanic.wrecks?.length && s.mechanic.wrecks[0].at + m.wreckLife < s.time) {
+      s.mechanic.wrecks = s.mechanic.wrecks.filter((w) => w.at + m.wreckLife >= s.time);
+    }
+  }
   if (m.type === 'dropBeacon') landDrops(s, ctx);
   if (m.type === 'titanCannon' && livingTitans(s, m.unitId).length) {
     s.mechanic.charge = Math.min(1, s.mechanic.charge + dt / m.chargeTime);
@@ -350,6 +382,16 @@ function orderGoal(s: BattleState, u: UnitState): Vec2 | null {
   if (o.type === 'move' || o.type === 'attackMove') return o.pos;
   if (o.type === 'attack') return s.units.find((t) => t.uid === o.targetUid)?.pos ?? null;
   return null;
+}
+
+/* ───────────── 재조립 ───────────── */
+
+export const SCRAP_COLOR = '#ffb347';
+
+/** 구역 안의 잔해 (가운데에 가까운 것부터) */
+export function wrecksIn(s: BattleState, pos: Vec2, radius: number) {
+  const r2 = radius * radius;
+  return (s.mechanic.wrecks ?? []).filter((w) => dist2(w.pos, pos) <= r2).sort((a, b) => dist2(a.pos, pos) - dist2(b.pos, pos));
 }
 
 /* ───────────── 도우미 ───────────── */

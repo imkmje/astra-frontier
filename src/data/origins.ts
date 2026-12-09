@@ -29,6 +29,11 @@ export const ORIGINS: Partial<Record<Origin, OriginDef>> = {
     trait: { name: '위상 회피', description: '병력이 8초마다 한 번, 받는 공격 하나를 몸을 비켜 흘려 보낸다(피해 없음).' },
     modifiers: (unitIds) => [{ stat: 'phaseEvade', op: 'add', value: 8, filter: { unitIds } }],
   },
+  고철: {
+    id: '고철', blurb: '버려진 잔해를 주워 고쳐 쓰는 부대. 잃어도 빨리 다시 선다.',
+    trait: { name: '고철 회수', description: '병력이 쓰러지면 그 합금 비용의 15%를 돌려받는다.' },
+    modifiers: (unitIds) => [{ stat: 'scrapRefund', op: 'add', value: 0.15, filter: { unitIds } }],
+  },
 };
 
 export const originOf = (c: CommanderDef): Origin => c.origin ?? '강철';

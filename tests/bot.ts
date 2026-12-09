@@ -6,7 +6,7 @@
  */
 import { missions } from '../src/data/registry';
 import { commandMove, createBattle, step } from '../src/engine/simulation';
-import { mechanicOf, mechanicTargetValid, mutableIn, toggleSiege, useMechanicAt } from '../src/engine/mechanics';
+import { mechanicOf, mechanicTargetValid, mutableIn, toggleSiege, useMechanicAt, wrecksIn } from '../src/engine/mechanics';
 import { unitById } from '../src/data/registry';
 import type { BattleState, Difficulty } from '../src/engine/types';
 import type { BattleCtx } from '../src/engine/combat';
@@ -94,6 +94,12 @@ function useMechanic(s: BattleState, ctx: BattleCtx): void {
     if (s.mechanic.charge < 1 || !mine.length) return;
     const c = { x: mine.reduce((a, u) => a + u.pos.x, 0) / mine.length, y: mine.reduce((a, u) => a + u.pos.y, 0) / mine.length };
     if (mechanicTargetValid(s, ctx, c)) useMechanicAt(s, ctx, c);
+  } else if (m.type === 'reassemble') {
+    // 잔해가 가장 많이 모인 곳 (3기 이상)
+    if (s.mechanic.charge < 1) return;
+    let best = null as { x: number; y: number } | null, n = 0;
+    for (const w of s.mechanic.wrecks ?? []) { const k = wrecksIn(s, w.pos, m.radius).length; if (k > n) { n = k; best = w.pos; } }
+    if (best && n >= 3) useMechanicAt(s, ctx, best);
   } else if (m.type === 'siegeMode') {
     // 적이 사거리 근처에 오면 전개
     const ready = mine.filter((u) => u.siegeState === 'mobile' && unitById.get(u.defId)?.siege && enemyNear(s, u, u.stats.attackRange + 60));

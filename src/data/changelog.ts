@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.6.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '고철 기원 사령관 그리트',
+    changes: [
+      { category: '신규', text: '새 사령관 그리트(고철 기원). 내 병력이 쓰러지면 그 자리에 주황색 잔해 표시가 60초 동안 남습니다. [재조립] 막대가 차면(35초) 구역을 골라 잔해를 최대 6기까지 체력 50%로 다시 세웁니다.' },
+      { category: '신규', text: '고철 기원 특성 [고철 회수]: 병력이 쓰러지면 그 합금 비용의 15%를 돌려받습니다.' },
+      { category: '변경', text: '그리트 초상은 아직 그림이 없어 그린 실루엣으로 나옵니다.' },
+    ],
+  },
+  {
     version: '3.5.0',
     date: '2026-12-09',
     kind: 'minor',

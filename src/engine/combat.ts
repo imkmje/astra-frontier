@@ -67,12 +67,27 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u));
   if (u.side === 'enemy') s.kills++;
+  if (u.controller === 'player' && def) {
+    // 고철 기원 (3.6): 합금 일부 환급 + 재조립용 잔해
+    if (u.stats.scrapRefund) s.resources.alloy += Math.round((def.cost.alloy ?? 0) * u.stats.scrapRefund);
+    leaveWreck(s, u);
+  }
   if (u.side === 'enemy') {
     s.resources.ether += def?.bounty?.ether ?? 0;
     // 합금은 잔해로 떨어진다 → 아군이 주워야 들어온다
     dropSalvage(s, ctx, u.pos, salvageValue(def));
     gainBiomass(s, u, def?.stats.maxHp ?? 0);
   }
+}
+
+/** 재조립 장치가 있으면, 쓰러진 내 생산 병력(소환물 제외)을 잔해로 남긴다 */
+function leaveWreck(s: BattleState, u: UnitState): void {
+  const c = commanderById.get(s.loadout.mainCommanderId);
+  if (c?.mechanic?.type !== 'reassemble' || u.parentUid !== undefined) return;
+  if (!c.units.some((d) => d.id === u.defId)) return;
+  const w = (s.mechanic.wrecks ??= []);
+  w.push({ defId: u.defId, pos: { x: u.pos.x, y: u.pos.y }, at: s.time });
+  if (w.length > 40) w.shift();
 }
 
 /** 공생 기원 생체량: 아군 생체 유닛 근처에서 적이 죽으면 쌓인다 (주력 사령관 장치가 biomass 일 때만) */

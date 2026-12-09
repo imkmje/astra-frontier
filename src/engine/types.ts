@@ -41,6 +41,7 @@ export type StatKey =
   | 'damageTaken'          // 받는 피해 배율 (mul -0.15 = 받는 피해 15% 감소). 최소 0.25배
   | 'healPerSecond'
   | 'regen'                // 스스로 회복: 초당 최대 체력의 비율 (0.01 = 초당 1%)
+  | 'scrapRefund'          // 고철 기원 (3.6): 쓰러지면 합금 비용의 이 비율을 돌려받는다
   | 'phaseEvade'           // 위상 회피 (3.5): 이 초마다 한 번, 받는 공격 하나를 흘려 보낸다 (0 = 없음)
   | 'buildTime' | 'unitCost'
   | 'skillCooldown' | 'skillEtherCost'
@@ -137,6 +138,8 @@ export interface UnitStats {
   regen?: number;
   /** 위상 회피 간격(초). 위상 기원 */
   phaseEvade?: number;
+  /** 쓰러질 때 돌려받는 합금 비율. 고철 기원 */
+  scrapRefund?: number;
   healRange?: number;
   sightRange?: number;
   /** 받는 피해 배율. 데이터에 적지 않는다: 'damageTaken' 수정자로만 바뀐다 (기본 1) */
@@ -311,6 +314,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 위상 관문 (3.5): 관문 두 개를 세우면 내 지상 병력이 그 사이를 순식간에 오간다 */
   | { type: 'phaseGate'; radius: number; recharge: number; maxDistance: number; cooldown: number;
       /** 건너온 병력에 잠깐 붙는 버프 */ exitBuff?: { duration: number; modifiers: StatModifier[] } }
+  /** 재조립 (3.6): 쓰러진 내 병력이 잔해로 남고, 충전이 차면 구역 안 잔해를 다시 세운다 */
+  | { type: 'reassemble'; radius: number; recharge: number; maxUnits: number; hpFraction: number; wreckLife: number }
 );
 
 /** 사령관 기원 (2.1.0). 출신 기술·생물 계통. 적지 않으면 '강철' */
@@ -819,7 +824,8 @@ export interface BattleState {
   floatTexts: Array<{ pos: Vec2; text: string; age: number; big: boolean }>;
   /** 고유 조작 장치 상태: 강하 신호기 위치 / 주포 충전량(0~1) */
   /** uses: 고유 장치를 쓴 횟수 (3.4, 처음 써 보기 안내용) */
-  mechanic: { beacon: Vec2 | null; charge: number; uses?: number; /** 위상 관문 자리 (최대 2개, 오래된 것부터 바뀜) */ gates?: Vec2[] };
+  mechanic: { beacon: Vec2 | null; charge: number; uses?: number; /** 위상 관문 자리 (최대 2개, 오래된 것부터 바뀜) */ gates?: Vec2[];
+    /** 재조립을 기다리는 내 병력 잔해 (3.6) */ wrecks?: Array<{ defId: Id; pos: Vec2; at: number }> };
   /** 낙하 중인 강하 포드 */
   drops: Array<{ unitId: Id; pos: Vec2; at: number; total: number }>;
   /** 자동 생산·자동 스킬 (autoplay.ts). 목록이 비어 있으면 꺼진 것 */
