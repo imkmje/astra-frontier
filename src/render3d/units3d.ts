@@ -34,6 +34,7 @@ export const LIVERIES: Record<string, Livery> = {
   morgan: { id: 'morgan', hull: 0xb39a45, dark: 0x3e3a30, accent: 0x7ee08a },         // 공병 황토
   seraph: { id: 'seraph', hull: 0xc9c2b0, dark: 0x6a5f4a, accent: 0xffd166 },         // 상아·금빛 공중 강습
   selin: { id: 'selin', hull: 0x4a3858, dark: 0x2e2438, accent: 0xc58cff },
+  nox: { id: 'nox', hull: 0x2a2430, dark: 0x141018, accent: 0xffb04a },              // 일식: 흑요석, 금빛 테두리
   orr: { id: 'orr', hull: 0x5a6c98, dark: 0x2e3850, accent: 0xa8c8ff },              // 시간 직조자: 청보랏빛 결정
   arche: { id: 'arche', hull: 0x4a5426, dark: 0x2a3016, accent: 0xb8e05a },          // 군체 모체: 이끼빛 갑각, 연두 점액
   rien: { id: 'rien', hull: 0x55586a, dark: 0x2a2b36, accent: 0xb9a6ff },           // 잔향: 어스름 보라
@@ -171,7 +172,12 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
   // 3.32: 사령관 전용 병력 모델 (병종 id 로 고른다)
   if (sig.startsWith('um:') && unitLook.frontier) {
     const build = COMMANDER_MODELS[sig.slice(3)];
-    if (build) return { model: bake(build(ph), { recolor: recolorFor(variant, lv) }), base: 0 };
+    if (build) {
+      const base = recolorFor(variant, lv);
+      // 제 색을 지켜야 하는 재질(userData.kit: 흑요석·결정)은 아군 공통 보정을 건너뛴다
+      const recolor = (m: THREE.Material): THREE.Material => (m.userData.kit || !base ? m.clone() : base(m));
+      return { model: bake(build(ph), { recolor }), base: 0 };
+    }
   }
   // 3.26: 기원별 외형 (위상·항성·잔향·고철 사령관의 기계 병력)
   const kit = unitLook.frontier && (variant === 'ally' || variant === 'friend') ? kitFor(lv.id) : undefined;

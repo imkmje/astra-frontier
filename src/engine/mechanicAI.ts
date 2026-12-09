@@ -51,6 +51,12 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       if (Math.round(s.time) % 5 !== 0) return false;
       return use(centroid(mine));
     }
+    case 'eclipse': {
+      if (st.charge < 1) return false;
+      // 적과 맞붙은 병력이 3기 이상일 때 그 무리 가운데
+      const fighting = mine.filter((u) => enemyNear(s, u.pos, 300));
+      return fighting.length >= 3 && use(centroid(fighting));
+    }
     case 'rewind': {
       if (st.charge < 1) return false;
       // 쓰러졌거나 크게 다친 병력이 가장 많이 걸리는 곳 (쓰러진 병력은 두 배로 친다)

@@ -122,7 +122,8 @@ function arcNest(): THREE.Group {
 
 /* ───────────── 오르 (결정체): 떠 있는 결정, 안쪽에서 새는 빛 ───────────── */
 
-const crystal = (hex: number) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.12, metalness: 0.55, emissive: hex, emissiveIntensity: 0.06, flatShading: true });
+const kitMat = <T extends THREE.Material>(m: T): T => { m.userData.kit = true; return m; };
+const crystal = (hex: number) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.12, metalness: 0.55, emissive: hex, emissiveIntensity: 0.06, flatShading: true }));
 const octa = (r: number, sy = 1) => new THREE.OctahedronGeometry(r, 0).scale(1, sy, 1);
 const hoverY = (ph: number, base: number) => base + (ph >= 0 ? Math.sin(ph * Math.PI * 2) * 0.06 : 0);
 
@@ -186,7 +187,69 @@ function orrColossus(ph: number): THREE.Group {
   return g;
 }
 
+/* ───────────── 녹스 (태양족): 흑요석 몸체, 가려진 해의 금빛 테두리 ───────────── */
+
+const obsidian = (hex = 0x1c1822) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.25, metalness: 0.6 }));
+
+/** 그림자 구슬: 검은 구슬 + 둘레를 도는 얇은 금빛 고리(코로나) */
+function noxOrb(ph: number): THREE.Group {
+  const g = new THREE.Group(); const y = hoverY(ph, 1.0);
+  const rim = glowMat(0xffb04a, 2.8);
+  g.add(mesh(new THREE.SphereGeometry(0.5, 20, 14), obsidian(), 0, y, 0));
+  g.add(lit(new THREE.TorusGeometry(0.58, 0.03, 4, 32).rotateX(Math.PI / 2 - 0.3), rim, 0, y, 0));
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; g.add(lit(new THREE.ConeGeometry(0.03, 0.2, 3).rotateZ(-Math.PI / 2).rotateY(-a), rim, Math.cos(a) * 0.68, y, Math.sin(a) * 0.68)); }
+  return g;
+}
+
+/** 차단벽: 앞으로 휜 높은 방패 판 + 가장자리 금빛, 판 뒤의 작은 몸통 */
+function noxWall(ph: number): THREE.Group {
+  const g = new THREE.Group(); const y = hoverY(ph, 0.5);
+  const body = obsidian(), plate = obsidian(0x2a2430), rim = glowMat(0xffb04a, 2.4);
+  g.add(mesh(new THREE.CylinderGeometry(1.4, 1.4, 2.0, 16, 1, true, -0.75, 1.5).rotateY(Math.PI / 2), plate, -0.9, y + 1.0, 0));
+  g.add(lit(new THREE.TorusGeometry(1.4, 0.04, 4, 16, 1.5).rotateX(Math.PI / 2).rotateY(Math.PI / 2 - 0.75 + Math.PI / 2), rim, -0.9, y + 2.0, 0));
+  g.add(lit(new THREE.TorusGeometry(1.4, 0.04, 4, 16, 1.5).rotateX(Math.PI / 2).rotateY(Math.PI / 2 - 0.75 + Math.PI / 2), rim, -0.9, y, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.7, 0.6, 0.9), body, -0.6, y + 0.6, 0));
+  g.add(lit(new THREE.SphereGeometry(0.15, 10, 8), rim, -0.6, y + 1.0, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.45, 0.6, 0.2, 8), body, -0.6, 0.1, 0));
+  return g;
+}
+
+/** 코로나 포: 세 다리 위 검은 원반, 원반 테두리에 빛이 모인다 */
+function noxCorona(ph: number): THREE.Group {
+  const g = new THREE.Group(); const y = hoverY(ph, 1.4);
+  const body = obsidian(), rim = glowMat(0xffb04a, 2.6);
+  g.add(mesh(new THREE.CylinderGeometry(0.9, 0.5, 0.25, 20).rotateZ(-0.6), body, 0.1, y + 0.5, 0));
+  g.add(lit(new THREE.TorusGeometry(0.9, 0.05, 4, 28).rotateY(Math.PI / 2).rotateZ(-0.6), rim, 0.17, y + 0.6, 0));
+  g.add(lit(new THREE.SphereGeometry(0.16, 10, 8), rim, 0.45, y + 0.9, 0));
+  for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; limb(g, V(0, y + 0.2, 0), V(Math.cos(a) * 0.9, 0.05, Math.sin(a) * 0.9), 0.07, 0.04, body, 5); }
+  g.add(mesh(new THREE.SphereGeometry(0.35, 12, 8), body, 0, y + 0.15, 0));
+  return g;
+}
+
+/** 본그림자 거신: 묵직한 몸체, 등에 거대한 원형 차광판(가려진 해), 테두리에 코로나 */
+function noxUmbra(ph: number): THREE.Group {
+  const g = new THREE.Group(); const y = hoverY(ph, 0.8);
+  const body = obsidian(), plate = obsidian(0x120e18), rim = glowMat(0xffb04a, 2.8);
+  g.add(mesh(new THREE.BoxGeometry(2.2, 1.0, 1.5), body, 0, y + 0.5, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.8, 0.6, 0.9), body, 1.2, y + 0.7, 0));
+  g.add(lit(new THREE.BoxGeometry(0.1, 0.12, 0.6), rim, 1.62, y + 0.75, 0));
+  g.add(mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.12, 32).rotateZ(Math.PI / 2 - 0.35), plate, -0.6, y + 2.2, 0));
+  g.add(lit(new THREE.TorusGeometry(1.72, 0.07, 4, 40).rotateY(Math.PI / 2).rotateZ(-0.35), rim, -0.6, y + 2.2, 0));
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const p = V(0, Math.sin(a) * 1.95, Math.cos(a) * 1.95).applyAxisAngle(V(0, 0, 1), -0.35);
+    g.add(lit(new THREE.ConeGeometry(0.05, 0.3, 3), rim, -0.6 + p.x, y + 2.2 + p.y, p.z));
+  }
+  limb(g, V(-0.3, y + 0.9, 0), V(-0.6, y + 2.0, 0), 0.15, 0.12, body, 6);
+  for (const s2 of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(2.4, 0.35, 0.4), body, 0, 0.25, s2 * 0.85));
+  return g;
+}
+
 export const COMMANDER_MODELS: Record<string, Build> = {
+  nox_orb: noxOrb,
+  nox_wall: noxWall,
+  nox_corona: noxCorona,
+  nox_umbra: noxUmbra,
   orr_shard: orrShard,
   orr_shardling: orrShardling,
   orr_snare: orrSnare,

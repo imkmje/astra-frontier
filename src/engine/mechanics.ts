@@ -42,6 +42,10 @@
  *   기록으로 되돌린다: 그때 자리로 돌아가고 체력·보호막은 그때와 지금 중 높은 쪽. 그사이 쓰러진 병력은
  *   maxRevive 기까지 그때 체력으로 되살아난다. 쓰고 나면 기록을 비운다(같은 과거로 두 번 돌아가지 못함).
  *
+ * 녹스 · 일식 (eclipse, 3.34)
+ *   충전이 차면 아군 곁에 어둠의 원을 duration 초 드리운다. 원 안의 적은 enemyModifiers(사거리 감소 등),
+ *   원 안의 내 병력은 숨는다(적은 reveal 안에 들어와야 노린다) + allyModifiers(보호막 회복 등).
+ *
  * 셀린 · 생체량 변이 (biomass)
  *   아군 생체 유닛 곁에서 적이 죽으면 생체량이 쌓인다(combat.gainBiomass). 가득 차면 지정 구역의
  *   생체 유닛이 변이한다: 체력을 모두 채우고, 이 전투가 끝날 때까지 강해진다. 한 유닛은 한 번만 변이한다.
@@ -103,6 +107,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'echoClone') return m.radius;
   if (m?.type === 'spawnNest') return m.creepRadius;
   if (m?.type === 'rewind') return m.radius;
+  if (m?.type === 'eclipse') return m.radius;
   return null;
 }
 
@@ -121,6 +126,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'echoClone') return st.charge >= 1 && echoSources(s, pos, m.radius, who).length > 0;
   if (m?.type === 'spawnNest') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'rewind') return st.charge >= 1 && rewindTargets(s, pos, m, who).length > 0;
+  if (m?.type === 'eclipse') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   return false;
 }
 
@@ -224,6 +230,17 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     st.charge = 0;
     emit(s, 'flash', pos, SUN_COLOR, { life: 0.3, size: m.radius * 1.4 });
     emit(s, 'ring', pos, SUN_COLOR, { life: 0.8, size: m.radius * 2.2 });
+    cue();
+    used();
+    return { ok: true };
+  }
+  if (m.type === 'eclipse') {
+    if (st.charge < 1) return { ok: false, reason: 'charge' };
+    if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
+    st.eclipse = { x: pos.x, y: pos.y, until: s.time + m.duration };
+    st.charge = 0;
+    emit(s, 'ring', pos, ECLIPSE_COLOR, { life: 0.9, size: m.radius * 2.2 });
+    emit(s, 'smoke', pos, '#1a1622', { count: 14, speed: 90, life: 1.6, size: 26, drag: 1 });
     cue();
     used();
     return { ok: true };
@@ -433,6 +450,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
     if (m.type === 'echoClone') recharge(m.recharge);
     if (m.type === 'spawnNest') { recharge(m.recharge); updateNests(s, m, who, dt); }
     if (m.type === 'rewind') { recharge(m.recharge); recordHistory(s, m, who, dt); }
+    if (m.type === 'eclipse') { if (!activeEclipse(s, who)) recharge(m.recharge); updateEclipse(s, m, who, dt); }
     if (m.type === 'reassemble') {
       recharge(m.recharge);
       // 오래된 잔해는 녹슬어 사라진다
@@ -577,6 +595,42 @@ function updateLens(s: BattleState, ctx: BattleCtx, m: LensMech, dt: number, who
     if (inside === has) continue;
     if (inside) u.buffs.push({ key: LENS_KEY, until: PERMANENT, modifiers: m.modifiers });
     else u.buffs = u.buffs.filter((b) => b.key !== LENS_KEY);
+    const def = unitById.get(u.defId);
+    if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+  }
+}
+
+/* ───────────── 일식 ───────────── */
+
+export const ECLIPSE_COLOR = '#ffb04a';
+const ECL_ALLY = 'eclipseA';
+const ECL_FOE = 'eclipseE';
+type EclipseMech = Extract<CommanderMechanic, { type: 'eclipse' }>;
+
+/** 지금 드리운 일식 (없거나 끝났으면 null) */
+export function activeEclipse(s: BattleState, who: MechanicOwner = 'player'): { x: number; y: number; until: number } | null {
+  const e = mstate(s, who).eclipse;
+  return e && e.until > s.time ? e : null;
+}
+
+function updateEclipse(s: BattleState, m: EclipseMech, who: MechanicOwner, dt: number): void {
+  if (Math.floor(s.time * 4) === Math.floor((s.time - dt) * 4)) return;
+  const e = activeEclipse(s, who);
+  const st = mstate(s, who);
+  if (!e && st.eclipse) st.eclipse = null;
+  const r2 = m.radius * m.radius;
+  for (const u of s.units) {
+    if (u.hp <= 0) continue;
+    const mine = u.controller === who;
+    const foe = u.side === 'enemy';
+    if (!mine && !foe) continue;
+    const key = mine ? ECL_ALLY : ECL_FOE;
+    const inside = !!e && dist2(u.pos, e) <= r2;
+    if (inside && mine) { u.veiledUntil = Math.max(u.veiledUntil ?? 0, s.time + 0.4); u.revealAt = Math.min(u.revealAt ?? m.reveal, m.reveal); u.exposedUntil = 0; }
+    const has = u.buffs.some((b) => b.key === key);
+    if (inside === has) continue;
+    if (inside) u.buffs.push({ key, until: PERMANENT, modifiers: mine ? m.allyModifiers : m.enemyModifiers });
+    else u.buffs = u.buffs.filter((b) => b.key !== key);
     const def = unitById.get(u.defId);
     if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
   }

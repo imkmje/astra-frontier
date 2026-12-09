@@ -168,6 +168,9 @@ export function damageArea(
  * 사거리 안 가장 가까운 적. 단, 공격하지 않는 유닛(수리 드론 등)은 최후순위:
  * 사거리 안에 싸우는 유닛이 하나도 없을 때만 노린다. (범위 피해에는 그대로 맞는다)
  */
+/** 숨은 유닛이 드러나는 거리 (3.34) */
+export const VEIL_REVEAL = 90;
+
 export function findNearestEnemy(s: BattleState, u: UnitState, range: number): UnitState | null {
   let best: UnitState | null = null;
   let bestD = range * range;
@@ -176,6 +179,9 @@ export function findNearestEnemy(s: BattleState, u: UnitState, range: number): U
   for (const o of s.units) {
     if (o.side === u.side || o.hp <= 0) continue;
     const d = dist2(o.pos, u.pos) - o.radius * o.radius;
+    // 숨은 유닛(일식 속·은신 병종)은 가까이 와야 보인다
+    if (o.veiledUntil !== undefined && o.veiledUntil > s.time && !(o.exposedUntil !== undefined && o.exposedUntil > s.time)
+      && d > (o.revealAt ?? VEIL_REVEAL) ** 2) continue;
     if (o.stats.attackDamage <= 0) {
       if (d < passiveD) { passiveD = d; passive = o; }
     } else if (d < bestD) { bestD = d; best = o; }
@@ -324,6 +330,8 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
     });
   }
   sound(s, SHOT_SOUND[def.projectile.style], from);
+  // 은신 병종은 쏘는 순간 잠깐 드러난다 (일식 속은 예외: updateEclipse 가 지운다)
+  if (def.stealth) u.exposedUntil = s.time + 1.2;
   if (def.tags.includes('heavy') || def.tags.includes('siege')) {
     emit(s, 'smoke', from, '#5a6570', { count: 2, speed: 40, life: 0.6, size: 6, dir: u.turretAngle, spread: 0.8 });
   }

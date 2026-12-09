@@ -57,6 +57,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'lens-ready', now: true, title: '집광 렌즈를 옮겨 보세요', text: '깜빡이는 [렌즈 옮기기]를 누른 뒤 곧 싸울 곳을 누르세요. 노란 빛의 원 안에 있는 내 병력은 더 세게, 더 멀리 쏘고 보호막이 빨리 찹니다.' }
         : { key: 'lens-charge', now: false, title: '헬리아의 고유 장치: 집광 렌즈', text: '지금은 기지 앞을 노란 빛의 원이 비추고 있습니다. 원 안에서 싸우면 강해져요. [렌즈 옮기기] 막대가 다 차면 다시 알려 드릴게요.' };
+    case 'eclipse':
+      return s.mechanic.charge >= 1
+        ? { key: 'eclipse-ready', now: true, title: '일식 준비 완료', text: '깜빡이는 [일식]을 누른 뒤 내 병력이 싸우는 곳을 누르세요. 어둠 속의 적은 사거리가 짧아지고, 내 병력은 숨어서 적이 바짝 다가와야만 노릴 수 있습니다.' }
+        : { key: 'eclipse-charge', now: false, title: '녹스의 고유 장치: 일식', text: '[일식] 아래 막대가 다 차면 싸우는 곳에 어둠을 드리울 수 있어요. 다 차면 다시 알려 드릴게요.' };
     case 'rewind':
       return s.mechanic.charge >= 1
         ? { key: 'rewind-ready', now: true, title: '되감기 준비 완료', text: `깜빡이는 [되감기]를 누른 뒤, 내 병력이 크게 다치거나 쓰러진 곳을 누르세요. 그 안의 병력이 ${m.seconds}초 전 자리와 체력으로 돌아가고, 그사이 쓰러진 병력도 일부 되살아납니다. 큰 싸움 한가운데에서 쓰세요.` }

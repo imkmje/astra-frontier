@@ -1137,6 +1137,33 @@ function drawOwnerMechanic(ctx: CanvasRenderingContext2D, s: BattleState, ms: Me
   drawLens(ctx, ms, cid, t, s.mastery?.[cid === s.loadout.mainCommanderId ? 'player' : 'allyAI']);
   drawCreep(ctx, s, ms, cid, t);
   drawRewindGhosts(ctx, s, ms, cid, t);
+  drawEclipse(ctx, s, ms, cid, t);
+}
+
+/** 일식 (3.34): 검은 원 + 가장자리 금빛 코로나. 끝나 갈수록 옅어진다 */
+function drawEclipse(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, cid: string, t: number): void {
+  const e = ms.eclipse;
+  if (!e || e.until <= s.time) return;
+  const c = commanderById.get(cid);
+  const m = c && masteredMechanic(c, s.mastery?.[cid === s.loadout.mainCommanderId ? 'player' : 'allyAI']);
+  const R = m?.type === 'eclipse' ? m.radius : 190;
+  const k = Math.min(1, (e.until - s.time) / 1.5) * Math.min(1, (s.time - (e.until - (m?.type === 'eclipse' ? m.duration : 14))) / 0.6);
+  const g = ctx.createRadialGradient(e.x, e.y, R * 0.2, e.x, e.y, R);
+  g.addColorStop(0, 'rgba(8,6,14,0.62)'); g.addColorStop(0.85, 'rgba(14,10,22,0.5)'); g.addColorStop(1, 'rgba(14,10,22,0)');
+  ctx.globalAlpha = k; ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(e.x, e.y, R, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#ffb04a'; ctx.lineWidth = px(2);
+  ctx.globalAlpha = k * (0.55 + 0.15 * Math.sin(t * 2.5));
+  ctx.beginPath(); ctx.arc(e.x, e.y, R * 0.97, 0, TAU); ctx.stroke();
+  ctx.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * TAU + t * 0.2, l = 10 + 8 * Math.sin(t * 3 + i * 1.7);
+    ctx.globalAlpha = k * 0.4;
+    ctx.beginPath(); ctx.moveTo(e.x + Math.cos(a) * R * 0.97, e.y + Math.sin(a) * R * 0.97);
+    ctx.lineTo(e.x + Math.cos(a) * (R * 0.97 + l), e.y + Math.sin(a) * (R * 0.97 + l)); ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
 }
 
 /** 되감기 (3.33): 충전이 차면 내 병력이 돌아갈 자리(몇 초 전)를 옅은 하늘색 점으로 */

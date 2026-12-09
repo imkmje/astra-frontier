@@ -23,6 +23,7 @@ export function spawnUnit(
     hitFlash: 0, muzzleFlash: 0, recoil: 0, slowUntil: 0, slowFactor: 1,
     stats, siegeMul, buffs: [], stillFor: 0, holding: false, siegeState: 'mobile', siegeTimer: 0, pendingOrder: null, retargetAt: 0, lastAttacker: null, waveId,
   };
+  if (def.stealth) { u.veiledUntil = 1e9; u.revealAt = def.stealth; }
   s.units.push(u);
   return u;
 }

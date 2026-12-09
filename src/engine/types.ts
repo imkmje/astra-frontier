@@ -187,6 +187,8 @@ export interface UnitDef {
   spawner?: { unitId: Id; count: number; interval: number; maxAlive?: number };
   /** (3.32) 쓰러지면 이 유닛을 count 마리 내놓는다 (아군 병력만) */
   deathSpawn?: { unitId: Id; count: number };
+  /** (3.34) 은신: 적은 이 거리 안에 들어와야 이 유닛을 노릴 수 있다 */
+  stealth?: number;
   /** (1.3) 보스: 체력이 비율 아래로 떨어지면 영구 강화 + 무전 한 줄. 높은 비율부터 차례로 */
   phases?: Array<{ belowHp: number; modifiers: StatModifier[]; radio?: string; spawnerMul?: number }>;
 }
@@ -334,6 +336,9 @@ export type CommanderMechanic = { name: string; description: string } & (
       creepRadius: number; spawnEvery: number; broodPerNest: number; modifiers: StatModifier[] }
   /** 되감기 지대 (3.33): 구역 안 내 병력의 체력·위치를 seconds 초 전으로 되돌리고, 그사이 쓰러진 병력을 maxRevive 기까지 되살린다 */
   | { type: 'rewind'; radius: number; recharge: number; seconds: number; maxRevive: number }
+  /** 일식 (3.34): 아군 곁에 어둠의 원을 duration 초 드리운다. 안의 적은 enemyModifiers, 안의 내 병력은 숨고(reveal 안에서만 보임) allyModifiers */
+  | { type: 'eclipse'; radius: number; recharge: number; duration: number; maxDistance: number; reveal: number;
+      enemyModifiers: StatModifier[]; allyModifiers: StatModifier[] }
 );
 
 /** 사령관 기원 (2.1.0). 출신 기술·생물 계통. 적지 않으면 '강철' */
@@ -598,6 +603,8 @@ export interface MechanicState {
   nests?: number[];
   /** 되감기용 기록 (3.33): 0.5초마다 내 병력 [uid, 병종, x, y, 체력, 보호막] */
   hist?: Array<{ t: number; u: Array<[number, Id, number, number, number, number]> }>;
+  /** 일식 자리와 끝나는 시각 (3.34) */
+  eclipse?: { x: number; y: number; until: number } | null;
 }
 
 export interface AllyState {
@@ -769,6 +776,12 @@ export interface UnitState {
   /** (3.5) 마지막으로 위상 관문을 지난 시각 */
   gateAt?: number;
   /** (1.3) 다음 졸개 낳는 시각 */
+  /** (3.34) 이 시각까지 숨어 있다: 적은 VEIL_REVEAL 안에서만 노린다 */
+  veiledUntil?: number;
+  /** 숨었을 때 드러나는 거리 (없으면 VEIL_REVEAL) */
+  revealAt?: number;
+  /** 은신 병종이 쏜 뒤 드러나 있는 시각 */
+  exposedUntil?: number;
   nextSpawnAt?: number;
   /** (1.3) 낳아 준 유닛 */
   parentUid?: number;
