@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { Icon } from './Icon';
 import { changelog, type ChangeCategory } from '../data/changelog';
 import { compareSemver } from '../engine/version';
 
@@ -20,7 +21,7 @@ export function ChangelogModal({ lastSeenVersion, onClose }: Props) {
       <div style={S.panel} onPointerDown={(e) => e.stopPropagation()} role="dialog" aria-label="업데이트 기록">
         <header style={S.header}>
           <h2 style={{ margin: 0, fontSize: 22 }}>업데이트 기록</h2>
-          <button style={S.close} onClick={onClose} aria-label="닫기">✕</button>
+          <button style={S.close} onClick={onClose} aria-label="닫기"><Icon name="close" size={18} /></button>
         </header>
         <div style={S.list}>
           {changelog.map((e) => {

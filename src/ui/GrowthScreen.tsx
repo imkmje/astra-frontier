@@ -2,6 +2,7 @@
  * 성장 화면: 궤도 연구(개척 데이터로 사는 계정 공용 영구 강화), 사령관 레벨 보상 미리보기, 지휘 숙련(3.20).
  * 연구는 모든 사령관에게 적용되고, 레벨 보상은 그 사령관이 주력일 때만 적용된다.
  */
+import { Icon } from './Icon';
 import { useState, type CSSProperties } from 'react';
 import { commanders, progression, researchNodes, skillById, unitById } from '../data/registry';
 import type { CommanderLevelDef, SaveData } from '../engine/types';
@@ -37,7 +38,7 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
   return (
     <div style={S.root}>
       <header style={S.head}>
-        <button className="cbtn cut" style={{ minWidth: 112 }} onClick={onBack}>← 정비로</button>
+        <button className="cbtn cut" style={{ minWidth: 112 }} onClick={onBack}><Icon name="back" size={16} /> 정비로</button>
         <strong style={{ fontSize: 24 }}>성장</strong>
         <div role="tablist" style={{ display: 'flex', gap: 8 }}>
           {(['research', 'levels', 'mastery'] as const).map((t) => (

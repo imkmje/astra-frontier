@@ -3,6 +3,7 @@
  * 그 자리에서 주력 사령관 · 부관 · 난이도를 고른 뒤 출격한다.
  * 왼쪽 = 무엇을 할지(작전), 오른쪽 = 누구로 어떻게(편성). 출격 버튼은 오른쪽 아래 고정.
  */
+import { Icon } from './Icon';
 import type { CSSProperties } from 'react';
 import { commanders, deputyOptions, progression } from '../data/registry';
 import { groupByOrigin } from '../data/origins';
@@ -53,7 +54,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
   return (
     <div style={{ ...S.root, ['--cmdr' as string]: accent }}>
       <header style={S.head}>
-        <button className="cbtn cut" style={{ minWidth: 112 }} onClick={onBack}>← 정비로</button>
+        <button className="cbtn cut" style={{ minWidth: 112 }} onClick={onBack}><Icon name="back" size={16} /> 정비로</button>
         <div style={{ display: 'grid', lineHeight: 1.2, minWidth: 0 }}>
           <span style={S.dim}>{endless ? '연습' : `${CHAPTERS[m.chapter ?? 1]?.name ?? ''} · 작전 ${m.order}`} · 권장 Lv.{m.recommendedLevel}</span>
           <strong style={{ fontSize: 24 }}>{m.name}</strong>
@@ -109,7 +110,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
               <div style={{ display: 'grid', gap: 6 }}>
                 {m.bonusObjectives!.map((b) => (
                   <div key={b.id} style={S.bonusRow}>
-                    <span style={{ flex: 1 }}>◇ {b.label}</span>
+                    <span style={{ flex: 1 }}><Icon name="goal" size={13} /> {b.label}</span>
                     <span className="tnum" style={S.dim}>경험치 {b.reward.commanderExp} · 데이터 {b.reward.frontierData}</span>
                   </div>
                 ))}

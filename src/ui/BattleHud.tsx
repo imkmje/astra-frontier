@@ -4,6 +4,7 @@
  *  - WaveEdgeMarks : 화면 밖에서 곧 올 공세를 화면 가장자리 화살표 + 남은 시간으로
  *  - ObjectiveTracker : 왼쪽 위 주 목표 + 보너스 목표
  */
+import { Icon } from './Icon';
 import { ARMY_CAP } from '../engine/simulation';
 import type { CSSProperties, ReactNode } from 'react';
 import { skillById, unitById } from '../data/registry';
@@ -137,7 +138,7 @@ export function WaveEdgeMarks({ loop, forecast, safe }: { loop: GameLoop; foreca
                 <path d="M8 0-5 6-2 0-5-6Z" fill="currentColor" />
               </svg>
             )}
-            {inside && <span aria-hidden style={{ fontSize: 14 }}>▼</span>}
+            {inside && <Icon name="down" size={14} />}
             <b className="tnum" style={{ fontSize: 15 }}>{fmtTime(f.secondsUntil)}</b>
           </button>
         );
@@ -148,7 +149,7 @@ export function WaveEdgeMarks({ loop, forecast, safe }: { loop: GameLoop; foreca
 
 /* ───────────── 목표 추적기 ───────────── */
 
-const MARK = { active: '◇', done: '✓', failed: '✕' } as const;
+const MARK = { active: 'goal', done: 'check', failed: 'close' } as const;
 
 export function ObjectiveTracker({ loop }: { loop: GameLoop }) {
   const s = loop.state;
@@ -181,7 +182,7 @@ export function ObjectiveTracker({ loop }: { loop: GameLoop }) {
             const col = status === 'done' ? 'var(--accent)' : status === 'failed' ? 'var(--ink-dim)' : 'var(--ink)';
             return (
               <div key={b.id} style={{ display: 'flex', gap: 6, fontSize: 13, color: col, textDecoration: status === 'failed' ? 'line-through' : undefined }}>
-                <span aria-hidden style={{ width: 12, flex: 'none' }}>{MARK[status]}</span>
+                <span aria-hidden style={{ width: 12, flex: 'none', display: 'inline-grid' }}><Icon name={MARK[status]} size={12} /></span>
                 <span style={{ flex: 1, minWidth: 0 }}>{b.label}</span>
                 {prog && <span className="tnum" style={{ color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{prog}</span>}
               </div>
@@ -267,7 +268,7 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         {icon}
         <b style={{ fontSize: 18, flex: 1 }}>{title}</b>
-        <button className="cbtn" style={{ minWidth: 48, minHeight: 48, padding: 0 }} onClick={onClose} aria-label="설명 닫기">✕</button>
+        <button className="cbtn" style={{ minWidth: 48, minHeight: 48, padding: 0 }} onClick={onClose} aria-label="설명 닫기"><Icon name="close" size={18} /></button>
       </div>
       <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55 }}>{body}</p>
       {facts.length > 0 && target.kind === 'income' && (

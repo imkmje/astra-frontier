@@ -48,7 +48,9 @@ const box = (x: number, y: number, z: number) => new THREE.BoxGeometry(x, y, z);
 const cyl = (r: number, l: number, seg = 12) => new THREE.CylinderGeometry(r, r, l, seg);
 
 /** 굵은 궤도 한 짝: 고무 띠 + 바퀴 + 각진 치마판 + 윗면 빛 줄 */
-function track(m: Mats, len: number, z: number, s: number, root: THREE.Object3D): void {
+function track(m: Mats, len: number, z: number, s: number, parent: THREE.Object3D): void {
+  // 3.28: 궤도 한 짝을 한 묶음으로 (기원 외형이 궤도를 떼거나 바꿀 수 있게)
+  const root = new THREE.Group(); root.userData.part = 'track'; root.userData.side = s; parent.add(root);
   root.add(mesh(side([[-len / 2, 0.15], [len / 2 - 0.5, 0.15], [len / 2, 0.75], [len / 2 - 0.4, 1.25], [-len / 2 + 0.3, 1.25], [-len / 2, 0.8]], 1.0, 0.1), m.rubber, 0, 0, z));
   treads(m, len, z, root);
   for (let i = 0; i < 6; i++) root.add(mesh(cyl(0.38, 1.06, 12).rotateX(Math.PI / 2), m.steel, -len / 2 + 0.9 + i * (len - 1.8) / 5, 0.6, z));
@@ -209,7 +211,7 @@ export function buildWalker(ph = -1): M.Vehicle {
   for (const s of [-1, 1]) {
     const sw = swing * s;                                                         // 왼발·오른발 번갈아
     const bend = ph >= 0 ? Math.max(0, Math.cos(w + (s > 0 ? 0 : Math.PI))) * 0.55 : 0; // 앞으로 나가는 다리는 무릎을 굽혀 든다
-    const leg = new THREE.Group(); leg.position.set(0, 0, s * 1.4); leg.rotation.z = sw; hip.add(leg);
+    const leg = new THREE.Group(); leg.userData.part = 'leg'; leg.position.set(0, 0, s * 1.4); leg.rotation.z = sw; hip.add(leg);
     leg.add(mesh(cyl(0.5, 0.8, 10).rotateX(Math.PI / 2), m.steel));
     leg.add(mesh(top(chamfer(0.9, 0.8, 0.2), 2.4), m.body, 0.5, -2.3, 0).rotateZ(-0.35));     // 넓적다리 장갑
     leg.add(mesh(cyl(0.12, 2.0, 6), m.steel, 0.1, -1.4, s * 0.35).rotateZ(-0.35));             // 유압 봉

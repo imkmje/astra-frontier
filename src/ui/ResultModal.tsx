@@ -1,4 +1,5 @@
 /** 작전 종료 확인 · 결과 화면 */
+import { Icon } from './Icon';
 import type { CSSProperties, ReactNode } from 'react';
 import { partialRewardRatio } from '../store/saveManager';
 import { difficultyOf } from '../engine/difficulty';
@@ -87,7 +88,7 @@ export function ResultScreen({ summary, levelUps, onRetry, onDone }: {
           <span style={{ color: 'var(--ink-dim)', fontSize: 14 }}>보너스 목표 (달성하면 승패와 상관없이 보상 전액)</span>
           {summary.bonus.map((b) => (
             <div key={b.label} style={{ display: 'flex', gap: 10, fontSize: 15, color: b.status === 'done' ? 'var(--accent)' : 'var(--ink-dim)' }}>
-              <span aria-hidden style={{ width: 14 }}>{b.status === 'done' ? '✓' : '✕'}</span>
+              <span aria-hidden style={{ width: 14 }}><Icon name={b.status === 'done' ? 'check' : 'close'} size={14} /></span>
               <span style={{ flex: 1 }}>{b.label}</span>
               <span className="tnum">경험치 {b.reward.commanderExp} · 데이터 {b.reward.frontierData}</span>
             </div>
@@ -95,7 +96,7 @@ export function ResultScreen({ summary, levelUps, onRetry, onDone }: {
         </div>
       )}
       {(summary.achievements ?? []).map((a) => (
-        <p key={a} style={{ ...S.p, color: '#ffd166', fontWeight: 600 }}>★ 도전 과제 달성 — {a}</p>
+        <p key={a} style={{ ...S.p, color: '#ffd166', fontWeight: 600 }}><Icon name="star" size={14} /> 도전 과제 달성 — {a}</p>
       ))}
       {levelUps.map((l) => (
         <p key={l.name} style={{ ...S.p, color: 'var(--accent)', fontWeight: 600 }}>{l.name} 레벨 {l.from} → {l.to}</p>

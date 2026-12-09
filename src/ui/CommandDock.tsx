@@ -2,6 +2,7 @@
  * 하단 생산 독: 병종 카드를 짧게 누르면 생산, 길게 누르면 설명 카드(자동 생산 켜기/끄기 포함).
  * 대기열 칩을 누르면 취소(전액 환불).
  */
+import { Icon } from './Icon';
 import { useRef, useState, type CSSProperties } from 'react';
 import { HoldButton } from './HoldButton';
 import { unitById } from '../data/registry';
@@ -39,7 +40,7 @@ export function CommandDock({ state: s, onProduce, onCancel, onInfo, onAutoAll }
             return (
               <button key={i} className="cbtn" style={{ ...S.chip, boxShadow: armed === i ? 'inset 0 0 0 2px var(--threat)' : undefined }}
                 onClick={() => tapChip(i)} aria-label={armed === i ? `${def?.name}: 한 번 더 누르면 생산 취소` : `${def?.name} 생산 취소 (두 번 누르기)`}>
-                {armed === i ? <span style={{ fontSize: 18, color: 'var(--threat)', fontWeight: 700 }}>✕</span> : <Hull shape={def?.visual.hull ?? 'circle'} size={18} />}
+                {armed === i ? <Icon name="close" size={18} style={{ color: 'var(--threat)' }} /> : <Hull shape={def?.visual.hull ?? 'circle'} size={18} />}
                 {i === 0 && <span style={{ ...S.chipBar, width: `${Math.max(0, Math.min(1, prog)) * 100}%` }} />}
               </button>
             );
@@ -82,7 +83,7 @@ export function CommandDock({ state: s, onProduce, onCancel, onInfo, onAutoAll }
               <span style={{ fontSize: 14, whiteSpace: 'nowrap' }}>{def.name}</span>
               <span className="tnum" style={{ fontSize: 13 }}>
                 <span style={{ color: lackAlloy ? 'var(--threat)' : 'var(--alloy)' }}>{cost.alloy}</span>
-                {cost.ether > 0 && <span style={{ color: lackEther ? 'var(--threat)' : 'var(--ether)', marginLeft: 8 }}>◆{cost.ether}</span>}
+                {cost.ether > 0 && <span style={{ color: lackEther ? 'var(--threat)' : 'var(--ether)', marginLeft: 8 }}><Icon name="ether" size={11} />{cost.ether}</span>}
               </span>
             </span>
             {queued > 0 && <span className="tnum" style={S.badge}>{queued}</span>}

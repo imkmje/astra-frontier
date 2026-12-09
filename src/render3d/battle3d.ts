@@ -140,6 +140,8 @@ export class Battle3D {
   private shotsNext = new Map<number, { x: number; y: number; splash: number; style: string; color: string }>();
   private seenParticles = new WeakSet<object>();
   private hiveLights: THREE.PointLight[] = [];
+  /** (3.28) 적 핵심(둥지·전초 기지): 부서지면 무너진 잔해로 바꾼다. 그래서 고정 장식 합치기에서 뺀다 */
+  private cores: Array<{ id: string; root: THREE.Object3D; light: THREE.PointLight; dead: boolean }> = [];
   /** 화면 방향 (그래픽 개편 시안) */
   readonly L: LookDef;
   private ink: ShaderPass | null = null;
@@ -304,6 +306,7 @@ export class Battle3D {
     b.scatterRocks(boulder, rock, deadTree);
     b.placePoints();
     b.mergeStatics(from);
+    for (const c of b.cores) b.scene.add(c.root);
     b.placeBeacons();
     if (b.L.towers) b.placeTowers();
     return b;
@@ -454,12 +457,51 @@ export class Battle3D {
     }
   }
 
+  /** (3.28) 부서진 적 핵심: 주저앉아 기울고, 검게 그을리고, 불빛은 꺼져 가는 잔불만 남는다 */
+  private updateCores(state: BattleState, t: number): void {
+    for (const c of this.cores) {
+      const hp = state.points[c.id]?.hp;
+      const dead = hp !== null && hp !== undefined && hp <= 0;
+      if (!dead) { c.light.intensity = 200 + Math.sin(t * 2.2) * 40; continue; }
+      if (!c.dead) {
+        c.dead = true;
+        const s0 = c.root.scale.x;
+        c.root.scale.set(s0 * 1.15, s0 * 0.32, s0 * 1.15);
+        c.root.rotation.set(0.18, c.root.rotation.y + 0.7, -0.12);
+        c.root.position.y -= 0.8;
+        const done = new Map<THREE.Material, THREE.Material>();
+        c.root.traverse((o) => {
+          const m = o as THREE.Mesh;
+          if (!m.isMesh || Array.isArray(m.material)) return;
+          let n = done.get(m.material);
+          if (!n) {
+            const k = m.material.clone() as THREE.MeshStandardMaterial;
+            if (k.color) k.color.multiplyScalar(0.22);
+            if (k.emissive) { k.emissive.setHex(0x3a1206); k.emissiveIntensity = 0.6; }
+            if ('roughness' in k) k.roughness = 0.95;
+            done.set(m.material, (n = k));
+          }
+          m.material = n;
+        });
+        // 둘레에 흩어진 잔해 조각
+        for (let i = 0; i < 4; i++) {
+          const w = M.buildWreck(); const a = i * 1.7 + 0.4, r = s0 * 9;
+          const x = c.root.position.x + Math.cos(a) * r, z = c.root.position.z + Math.sin(a) * r;
+          w.position.set(x, this.hf.at(x, z) - 0.3, z); w.rotation.y = a; w.scale.setScalar(0.8 + (i % 2) * 0.5);
+          this.scene.add(w);
+        }
+      }
+      c.light.intensity = 25 + Math.sin(t * 9) * 8 + Math.sin(t * 3.1) * 6; // 꺼져 가는 잔불
+    }
+  }
+
   private updateBeacons(state: BattleState, t: number): void {
     const P = new THREE.Color(this.L.player), E = new THREE.Color(this.L.enemy);
     for (const b of this.beacons) {
       const ps = state.points[b.id];
       const c = b.mat.uniforms.color.value as THREE.Color;
       let k = this.L.beacons * 0.55;
+      if (b.kind === 'core' && ps?.hp !== null && ps?.hp !== undefined && ps.hp <= 0) { b.mat.uniforms.k.value = 0; continue; }
       if (b.kind === 'core') c.copy(E);
       else if (ps?.owner === 'player') c.copy(P);
       else if (ps?.owner === 'enemy') c.copy(E);
@@ -519,8 +561,9 @@ export class Battle3D {
       if (p.kind === 'playerBase') {
         const kit = this.L.towers ? F.buildBase() : M.buildBase(); fit(kit.root, p.radius, this.L.towers ? 40 : 36); kit.root.position.set(x, y, z); kit.root.rotation.y = 0.5; this.scene.add(kit.root);
       } else if (p.kind === 'core') {
-        const h = M.buildHive(); fit(h, p.radius, 26); h.position.set(x, y, z); this.scene.add(h);
-        const l = new THREE.PointLight(0xff6a20, 220, 60, 1.8); l.position.set(x, y + 8, z); this.scene.add(l); this.hiveLights.push(l);
+        const h = M.buildHive(); fit(h, p.radius, 26); h.position.set(x, y, z);
+        const l = new THREE.PointLight(0xff6a20, 220, 60, 1.8); l.position.set(x, y + 8, z); this.scene.add(l);
+        this.cores.push({ id: p.id, root: h, light: l, dead: false }); // 장면에는 합치기 뒤에 넣는다
       } else if (p.kind === 'etherNode' && this.L.towers) {
         const c = P.buildEtherCluster(Math.round(p.pos.x + p.pos.y)); fit(c, p.radius, 5.5); c.position.set(x, y - 0.1, z); c.rotation.y = p.pos.x * 0.01; this.scene.add(c);
         if (this.Q.smallLights) { const l = new THREE.PointLight(0xa070ff, 40, 20, 2); l.position.set(x, y + 3, z); this.scene.add(l); }
@@ -704,6 +747,7 @@ export class Battle3D {
     for (let i = nd; i < this.domes.length; i++) this.domes[i].visible = false;
     this.updateGates(state, realTime);
     for (const l of this.hiveLights) l.intensity = 200 + Math.sin(realTime * 2.2) * 40;
+    this.updateCores(state, realTime);
     this.updateHeavy(dt);
     this.fx.update(dt);
     const t1 = performance.now();

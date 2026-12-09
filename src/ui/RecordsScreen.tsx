@@ -2,6 +2,7 @@
  * 기록 화면 (1.5.0): 누적 기록 · 미션별 최고 기록 · 도전 과제 · 부대 색.
  * 부대 색은 도전 과제를 이루면 풀린다. 고른 색은 다음 전투부터 내 병력에 쓰인다.
  */
+import { Icon } from './Icon';
 import type { CSSProperties } from 'react';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { CHAPTERS, chapterOf } from '../data/chapters';
@@ -29,7 +30,7 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
   return (
     <div style={S.root}>
       <header style={S.head}>
-        <button className="cbtn cut" style={{ minWidth: 112 }} onClick={onBack}>← 정비로</button>
+        <button className="cbtn cut" style={{ minWidth: 112 }} onClick={onBack}><Icon name="back" size={16} /> 정비로</button>
         <strong style={{ fontSize: 24 }}>기록</strong>
         <span className="tnum" style={{ marginLeft: 'auto', fontSize: 16, color: 'var(--ink-dim)' }}>도전 과제 {doneCount} / {ACHIEVEMENTS.length}</span>
       </header>
@@ -76,7 +77,7 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
                 const at = got[a.id];
                 return (
                   <div key={a.id} style={{ ...S.ach, opacity: at ? 1 : 0.7 }}>
-                    <span aria-hidden style={{ fontSize: 18, color: at ? '#ffd166' : 'var(--ink-dim)', width: 20 }}>{at ? '★' : '☆'}</span>
+                    <span aria-hidden style={{ fontSize: 18, color: at ? '#ffd166' : 'var(--ink-dim)', width: 20 }}><Icon name={at ? 'star' : 'starOff'} size={18} /></span>
                     <span style={{ flex: 1, display: 'grid' }}>
                       <b style={{ color: at ? 'var(--ink)' : 'var(--ink-dim)' }}>{a.name}</b>
                       <span style={S.dim}>{a.description}</span>

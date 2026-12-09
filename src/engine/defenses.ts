@@ -7,6 +7,8 @@
  * - 동시에 DEFENSE_LIMIT 개까지 (짓는 중 포함).
  */
 import { defenses, unitById } from '../data/registry';
+import { defenseIdsFor } from '../data/defenses';
+import type { UnitDef } from './types';
 import type { BattleCtx } from './combat';
 import { emit, sound } from './fx';
 import { radio } from './radio';
@@ -21,8 +23,12 @@ const SPACING = 64;
 /** 조준 모드에서 시설 n 번째를 고른 상태 = DEFENSE_SLOT_BASE - n */
 export const DEFENSE_SLOT_BASE = -10;
 export const defenseSlot = (index: number) => DEFENSE_SLOT_BASE - index;
-export const defenseAt = (slot: number | null): Id | null =>
-  slot !== null && slot <= DEFENSE_SLOT_BASE ? defenses[DEFENSE_SLOT_BASE - slot]?.id ?? null : null;
+/** (3.28) 이 전투에서 지을 수 있는 시설 (주력 사령관 기원별). 예전 이어 하기 저장에는 없으니 기본 목록 */
+export function defenseListOf(s: BattleState): UnitDef[] {
+  return (s.defenseIds ?? defenseIdsFor(undefined)).map((id) => unitById.get(id)).filter((d): d is UnitDef => !!d);
+}
+export const defenseAt = (slot: number | null, s: BattleState): Id | null =>
+  slot !== null && slot <= DEFENSE_SLOT_BASE ? defenseListOf(s)[DEFENSE_SLOT_BASE - slot]?.id ?? null : null;
 
 export function defenseCount(s: BattleState): number {
   // 스킬로 잠깐 불러낸 포탑(수명 있음)은 세지 않는다

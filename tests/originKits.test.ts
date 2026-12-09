@@ -14,3 +14,32 @@ describe('기원별 유닛 외형', () => {
     expect(kitFor(undefined)).toBeUndefined();
   });
 });
+
+import { DEFENSE_SETS, defenseIdsFor } from '../src/data/defenses';
+import { unitById, missions } from '../src/data/registry';
+import { createBattle } from '../src/engine/simulation';
+
+describe('기원별 방어 시설 (3.28)', () => {
+  it('모든 기원 목록의 시설이 실제로 있고, 기원끼리 겹치지 않는다', () => {
+    const seen = new Set<string>();
+    for (const ids of Object.values(DEFENSE_SETS)) for (const id of ids!) {
+      expect(unitById.get(id), id).toBeDefined();
+      expect(seen.has(id), id).toBe(false); seen.add(id);
+    }
+  });
+  it('기원이 없으면 강철 목록', () => {
+    expect(defenseIdsFor(undefined)).toEqual(['df_turret', 'df_mortar']);
+    expect(defenseIdsFor('위상')).toEqual(['df_phasePrism', 'df_phaseLance']);
+  });
+});
+
+describe('전투의 [건설] 목록은 주력 사령관 기원을 따른다', () => {
+  it('베일(위상) → 위상 시설, 로건(강철) → 기본 시설', () => {
+    const mk = (id: string) => createBattle({
+      mission: missions[0], loadout: { mainCommanderId: id, deputyId: undefined, allyId: undefined } as never,
+      theme: { player: '#4fd1e8', enemy: '#ff5c5c' }, commanderLevel: 5, allyLevel: 5,
+    }).state;
+    expect(mk('veil').defenseIds).toEqual(['df_phasePrism', 'df_phaseLance']);
+    expect(mk('logan').defenseIds).toEqual(['df_turret', 'df_mortar']);
+  });
+});

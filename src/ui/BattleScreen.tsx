@@ -312,7 +312,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const aimingSkill = aimingSlot !== null && aimingSlot >= 0 ? skillById.get(s.skills[aimingSlot]?.skillId ?? '') : undefined;
   const mech = mechanicOf(s);
   const aimingMechanic = aimingSlot === MECHANIC_SLOT && mech;
-  const aimingDefenseId = defenseAt(aimingSlot);
+  const aimingDefenseId = defenseAt(aimingSlot, s);
   const aimingDefense = aimingDefenseId ? unitById.get(aimingDefenseId) : undefined;
   const forecast = forecastWaves(s, loop.ctx, 3);
   // 화면 정보 창들의 자리를 엔진에 알려 준다 (지도 이름표·공세 예고가 그 밑으로 파고들지 않게)
@@ -342,7 +342,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         aimingSlot={aimingSlot}
         onAimDone={(r) => {
           const wasMechanic = aimingSlot === MECHANIC_SLOT;
-          const wasDefense = defenseAt(aimingSlot) !== null;
+          const wasDefense = defenseAt(aimingSlot, s) !== null;
           setAimingSlot(null);
           if (r !== 'fail') { if (wasDefense) setToast('건설 시작 — 다 지어지면 무전으로 알려 드립니다'); return; }
           setToast(wasDefense ? '기지나 아군 지점 근처의 빈 땅에만, 다른 시설과 조금 떨어뜨려 지을 수 있습니다'

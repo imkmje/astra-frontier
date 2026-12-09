@@ -2,6 +2,7 @@
  * 전투 업그레이드 카드: 누르면 구매 → 연구 시간이 지나면 적용.
  * 연구는 한 번에 하나, 연구 중에 누르면 예약(3개까지). 예약 비용은 미리 내고, 취소하면 전액 환불.
  */
+import { Icon } from './Icon';
 import type { CSSProperties } from 'react';
 import { battleUpgrades } from '../data/registry';
 import { availableUpgrades, MAX_UPGRADE_QUEUE, pendingRank, upgradeCost } from '../engine/objectives';
@@ -27,7 +28,7 @@ export function UpgradePanel({ state: s, onBuy, onCancel, onClose }: Props) {
       <div style={S.head}>
         <b style={{ fontSize: 17 }}>전투 업그레이드</b>
         <span style={{ fontSize: 13, color: 'var(--ink-dim)' }}>이번 전투에만 적용 · 연구 중에 누르면 예약({MAX_UPGRADE_QUEUE}개까지, 비용 먼저 냄)</span>
-        <button className="cbtn cut" style={{ marginLeft: 'auto', width: 52, minWidth: 52 }} onClick={onClose} aria-label="업그레이드 닫기">✕</button>
+        <button className="cbtn cut" style={{ marginLeft: 'auto', width: 52, minWidth: 52 }} onClick={onClose} aria-label="업그레이드 닫기"><Icon name="close" size={18} /></button>
       </div>
       {line.length > 0 && (
         <div style={S.busy} aria-label="연구 순서">
@@ -49,7 +50,7 @@ export function UpgradePanel({ state: s, onBuy, onCancel, onClose }: Props) {
                     </span>
                   ) : <span style={{ fontSize: 12, color: 'var(--ink-dim)' }}>예약 {i}</span>}
                 </span>
-                <span style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{now ? <Num>{`${Math.ceil(r.timeLeft)}초`}</Num> : null} ✕</span>
+                <span style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{now ? <Num>{`${Math.ceil(r.timeLeft)}초`}</Num> : null} <Icon name="close" size={12} /></span>
               </button>
             );
           })}

@@ -183,7 +183,12 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
   }
   const deco2 = sig.startsWith('\u0000') && sig.slice(1) in SIGNATURES ? SIGNATURES[sig.slice(1)] : undefined;
   // 대표 기체(사령관 부품이 이미 붙는 것)는 기원 부품을 생략하고 재질만 바꾼다
-  const K = (root: THREE.Object3D, top?: THREE.Object3D | null) => { if (kit && !deco2) kit.deco(root, top ?? root, lv.accent); };
+  const K = (root: THREE.Object3D, top?: THREE.Object3D | null) => {
+    if (!kit) return;
+    // 3.28: 윤곽 바꾸기는 대표 기체에도 (궤도·날개 등). 작은 장식은 대표 기체 부품과 겹치니 생략
+    kit.reshape?.(root, top ?? root, kind, lv.accent);
+    if (!deco2) kit.deco(root, top ?? root, lv.accent);
+  };
   const V = <T extends M.Vehicle>(v: T): T => { if (deco2) deco2(v); K(v.root, v.turret); return v; };
   const soldierDeco = sig.startsWith('cmd:') && unitLook.frontier && sig.slice(4) in SOLDIER_SIGS ? SOLDIER_SIGS[sig.slice(4)] : undefined;
   switch (kind) {
@@ -194,7 +199,7 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
     case 'turret': { const v = V(unitLook.frontier ? F.buildTurret() : M.buildTurret()); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
     case 'air': { const g = unitLook.frontier ? F.buildDropship() : M.buildDropship(); K(g); return { model: bake(g, { recolor }), base: 9 }; }
     case 'drone': { const g = unitLook.frontier ? F.buildDrone() : droneRoot(); K(g); return { model: bake(g, { recolor }), base: 5 }; }
-    case 'soldier': { const g = unitLook.frontier ? F.buildSoldier(ph) : soldierRoot(); soldierDeco?.(g); return { model: bake(g, { recolor }), base: 0 }; }
+    case 'soldier': { const g = unitLook.frontier ? F.buildSoldier(ph) : soldierRoot(); soldierDeco?.(g); if (kit && !soldierDeco) kit.soldier?.(g, lv.accent); return { model: bake(g, { recolor }), base: 0 }; }
     case 'mite': return { model: bake(unitLook.frontier ? F.buildMite(ph) : miteRoot(), { recolor }), base: 0 };
     case 'crusher': { if (unitLook.frontier) return { model: bake(F.buildCrusher(ph), { recolor }), base: 0 }; const c = M.buildCrusher(); return { model: bake(c.root, { recolor }), base: 0 }; }
     case 'wraith': { if (unitLook.frontier) return { model: bake(F.buildWraith(), { recolor }), base: 10 }; const c = M.buildWraith(); return { model: bake(c.root, { recolor }), base: 10 }; }

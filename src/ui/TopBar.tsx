@@ -3,6 +3,7 @@
  * 왼쪽: 자원 계기 / 가운데: 위협 방위 다이얼(다음 공세 방향·남은 시간) / 오른쪽: 상단 패널 스킬 · 배속
  * 강조색은 주력 사령관 색(--accent)을 따른다.
  */
+import { Icon } from './Icon';
 import type { CSSProperties, ReactNode } from 'react';
 import { Num } from './Num';
 import { HoldButton } from './HoldButton';
@@ -67,7 +68,7 @@ export function TopBar(p: Props) {
           </button>
         ))}
       </div>
-      <button className="cbtn cut" style={S.exit} onClick={p.onExit} aria-label="나가기">✕</button>
+      <button className="cbtn cut" style={S.exit} onClick={p.onExit} aria-label="나가기"><Icon name="close" size={20} /></button>
     </div>
   );
 }

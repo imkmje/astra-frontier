@@ -880,6 +880,8 @@ export interface BattleState {
   mastery?: { player?: MasteryPoints | number; allyAI?: MasteryPoints | number };
   /** 낙하 중인 강하 포드 (who: 누구의 신호기로 내리는가, 없으면 플레이어) */
   drops: Array<{ unitId: Id; pos: Vec2; at: number; total: number; who?: MechanicOwner }>;
+  /** (3.28) [건설]에서 고를 수 있는 방어 시설 (주력 사령관 기원별) */
+  defenseIds?: Id[];
   /** 자동 생산·자동 스킬 (autoplay.ts). 목록이 비어 있으면 꺼진 것 */
   auto: {
     /** 자동으로 돌아가며 살 병종 (카드를 길게 눌러 넣고 뺀다) */

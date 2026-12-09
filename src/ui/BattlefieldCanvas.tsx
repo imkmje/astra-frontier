@@ -139,7 +139,7 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
 
     const updateAim = (screen: Vec2, start: Vec2) => {
       const slot = aimRef.current;
-      const defId = defenseAt(slot);
+      const defId = defenseAt(slot, loop.state);
       if (defId) {
         // 방어 시설 자리 고르기: 사거리 미리보기 + 지을 수 있는 구역
         const w = toWorld(screen);
@@ -275,7 +275,7 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
       if (aimRef.current !== null) {
         const aim = loop.overlay.aim;
         if (!aim || !aim.valid) { cbRef.current.onAimDone('fail'); return; }
-        const defId = defenseAt(aimRef.current);
+        const defId = defenseAt(aimRef.current, loop.state);
         if (defId) {
           const r = placeDefense(loop.state, loop.ctx, defId, aim.pos);
           cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');

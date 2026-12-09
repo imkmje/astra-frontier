@@ -3,6 +3,7 @@
  * 전투 화면(BattlefieldCanvas)이 붙기 전까지, 데이터가 제대로 읽히는지와
  * 주력/부관 편성 · 세이브 · 업데이트 기록이 동작하는지 확인하는 용도.
  */
+import { Icon } from './Icon';
 import { groupByOrigin } from '../data/origins';
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CHAPTERS, chapterOf } from '../data/chapters';
@@ -402,15 +403,15 @@ export default function App() {
         </div>
 
         <div className="hq-actions">
-          <button className="cta cut" disabled={errors.length > 0 || !mission} onClick={() => setBriefing(true)}>출격 준비 ▸</button>
+          <button className="cta cut" disabled={errors.length > 0 || !mission} onClick={() => setBriefing(true)}>출격 준비 <Icon name="play" size={15} /></button>
           <button className="ghost cut" style={{ position: 'relative' }} onClick={() => setGrowth(true)}>
             성장
             {(canResearch || freeMastery > 0) && <span style={S.dot} aria-label={canResearch ? '연구 가능' : '숙련 점수 남음'} />}
           </button>
           <button className="ghost cut" onClick={() => setRecords(true)}>
-            기록{(save.achievements && Object.keys(save.achievements).length) ? ` ★${Object.keys(save.achievements).length}` : ''}
+            기록{(save.achievements && Object.keys(save.achievements).length) ? <> <Icon name="star" size={13} style={{ color: '#ffd166' }} />{Object.keys(save.achievements).length}</> : ''}
           </button>
-          <button className="ghost cut" aria-label="설정" onClick={() => setShowSettings(true)}>⚙</button>
+          <button className="ghost cut" aria-label="설정" onClick={() => setShowSettings(true)}><Icon name="gear" size={22} /></button>
         </div>
       </div>
 

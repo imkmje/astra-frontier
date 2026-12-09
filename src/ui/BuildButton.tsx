@@ -1,9 +1,9 @@
 /**
  * 하단 [건설] 버튼 (0.12.0): 누르면 방어 시설 고르기 창이 열리고, 하나를 고르면 지도에서 자리를 찍는다.
  */
+import { Icon } from './Icon';
 import type { CSSProperties } from 'react';
-import { defenses } from '../data/registry';
-import { DEFENSE_LIMIT, defenseCount } from '../engine/defenses';
+import { DEFENSE_LIMIT, defenseCount, defenseListOf } from '../engine/defenses';
 import type { BattleState } from '../engine/types';
 import { Hull } from './CommandDock';
 
@@ -31,7 +31,7 @@ export function BuildButton({ state: s, open, aimingId, onToggle, onPick, onToas
       {open && (
         <div className="cut" style={S.pop} role="dialog" aria-label="방어 시설 고르기">
           <p style={S.help}>기지나 아군이 가진 지점 근처에 지을 수 있습니다. 동시에 {DEFENSE_LIMIT}개까지.</p>
-          {defenses.map((d, i) => {
+          {defenseListOf(s).map((d, i) => {
             const lackA = s.resources.alloy < d.cost.alloy;
             const lackE = s.resources.ether < d.cost.ether;
             const full = n >= DEFENSE_LIMIT;
@@ -51,7 +51,7 @@ export function BuildButton({ state: s, open, aimingId, onToggle, onPick, onToas
                 </span>
                 <span className="tnum" style={{ marginLeft: 'auto', fontSize: 14, textAlign: 'right', whiteSpace: 'nowrap' }}>
                   <span style={{ color: lackA ? 'var(--threat)' : 'var(--alloy)' }}>{d.cost.alloy}</span>
-                  {d.cost.ether > 0 && <span style={{ color: lackE ? 'var(--threat)' : 'var(--ether)', marginLeft: 6 }}>◆{d.cost.ether}</span>}
+                  {d.cost.ether > 0 && <span style={{ color: lackE ? 'var(--threat)' : 'var(--ether)', marginLeft: 6 }}><Icon name="ether" size={11} />{d.cost.ether}</span>}
                 </span>
               </button>
             );

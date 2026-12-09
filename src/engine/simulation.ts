@@ -24,7 +24,8 @@ import { updateBonus } from './objectives';
 import { updateFormation } from './auras';
 import { deferIfSieged, tryDropProduced, updateMechanics } from './mechanics';
 import { inCocoon } from './types';
-import { originModifiers } from '../data/origins';
+import { originModifiers, originOf } from '../data/origins';
+import { defenseIdsFor } from '../data/defenses';
 import { gateDetour } from './mechanics';
 import { clearLine, findPath, navOf } from './nav';
 import { nodeEtherPerSecond, updateCapture, updateObjectives, updateUpgrades } from './objectives';
@@ -129,6 +130,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     kills: 0,
     buildable: main.units.filter((u) => setup.unlockAll || u.unlockLevel <= level).map((u) => u.id),
     productionQueue: [],
+    defenseIds: defenseIdsFor(originOf(main)),
     auto: { produceSet: [], produceNext: 0, skillSet: [], skillTimer: 0 },
     rally: null,
     difficulty: setup.difficulty ?? 'normal',
