@@ -46,7 +46,7 @@ describe('3.9 AI 아군 고유 장치', () => {
     expect(s.mechanic.lens ?? null).toBeNull();
   });
 
-  for (const ally of ['veil', 'helia', 'rien', 'selin', 'valkyrie07', 'morgan']) {
+  for (const ally of ['veil', 'helia', 'selin', 'valkyrie07', 'morgan']) {
     it(`${ally}: 아군이 전투 중 장치를 쓰고, 상태가 망가지지 않으며, JSON 으로 저장된다`, () => {
       if (!commanders.some((c) => c.id === ally)) return;
       const main = ally === 'ironclad' ? 'logan' : 'ironclad';
@@ -80,5 +80,20 @@ describe('3.9 AI 아군 고유 장치', () => {
     expect(planMechanic(s, ctx, 'allyAI')).toBe(true);
     step(s, ctx);
     expect(s.units.filter((u) => u.controller === 'allyAI' && u.hp > 0).length).toBeGreaterThan(before);
+  });
+
+  it('rien: 아군 병력이 적과 맞붙으면 아군 분신이 생긴다 (정해진 장면)', () => {
+    const { s, ctx } = withAlly('ironclad', 'rien');
+    const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase')!;
+    const at = { x: base.pos.x + 260, y: base.pos.y };
+    const id = s.ally!.buildable[0];
+    for (let i = 0; i < 4; i++) spawnUnit(s, id, 'player', 'allyAI', { x: at.x + i * 12, y: at.y }, { type: 'idle' });
+    spawnUnit(s, 'en_carapace', 'enemy', 'enemyAI', { x: at.x + 150, y: at.y }, { type: 'idle' });
+    s.ally!.mechanic!.charge = 1;
+    expect(planMechanic(s, ctx, 'allyAI')).toBe(true);
+    expect(s.units.filter((u) => u.controller === 'allyAI' && u.echo).length).toBeGreaterThanOrEqual(4);
+    expect(s.units.some((u) => u.controller === 'player' && u.echo)).toBe(false);
+    const copy = JSON.parse(JSON.stringify(s));
+    step(copy, ctx);
   });
 });

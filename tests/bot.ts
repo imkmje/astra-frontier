@@ -46,11 +46,33 @@ function orderTarget(s: BattleState, ctx: BattleCtx) {
   return base ? { x: base.pos.x + 160, y: base.pos.y } : { x: 0, y: 0 };
 }
 
-/** seconds 동안 진행. 10초마다 목표로 공격 이동 */
-export function runBot(s: BattleState, ctx: BattleCtx, seconds: number, opts: { noMechanic?: boolean } = {}): void {
+/** 기지 근처의 적 수 (3.13: 사람처럼 기지가 맞으면 돌아가 지킨다) */
+function baseThreat(s: BattleState, ctx: BattleCtx): { pos: { x: number; y: number }; n: number } | null {
+  const base = ctx.mission.map.points.find((x) => x.kind === 'playerBase');
+  if (!base) return null;
+  const r = base.radius + 420;
+  const n = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && (e.pos.x - base.pos.x) ** 2 + (e.pos.y - base.pos.y) ** 2 < r * r).length;
+  return { pos: base.pos, n };
+}
+
+/**
+ * seconds 동안 진행. 10초마다 목표로 공격 이동.
+ * 3.13: 3초마다 기지 근처 적이 4기 이상이면 병력을 기지로 돌린다(적이 2기 이하로 줄면 다시 목표로).
+ */
+export function runBot(s: BattleState, ctx: BattleCtx, seconds: number, opts: { noMechanic?: boolean; noDefend?: boolean } = {}): void {
   const steps = Math.round(seconds * 30);
+  let defending = false;
   for (let i = 0; i < steps && s.outcome === 'running'; i++) {
-    if (i % 300 === 0) {
+    if (!opts.noDefend && i % 90 === 45) {
+      const th = baseThreat(s, ctx);
+      const want = !!th && (defending ? th.n > 2 : th.n >= 4);
+      if (want !== defending) {
+        defending = want;
+        const uids = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && !(u.siegeState !== 'mobile' && enemyNear(s, u, 340))).map((u) => u.uid);
+        commandMove(s, uids, defending ? th!.pos : orderTarget(s, ctx), true);
+      }
+    }
+    if (i % 300 === 0 && !defending) {
       // 공성 전개 중이고 적이 가까우면 그대로 둔다 (이동 명령은 전개를 풀어 버린다)
       const uids = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && !(u.siegeState !== 'mobile' && enemyNear(s, u, 340))).map((u) => u.uid);
       commandMove(s, uids, orderTarget(s, ctx), true);

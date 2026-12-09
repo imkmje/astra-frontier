@@ -23,7 +23,7 @@ export function run(o: { mission: string; main: string; ally?: string; level: nu
   });
   s.auto.produceSet = [...s.buildable];
   s.auto.skillSet = s.skills.map((k) => k.skillId);
-  runBot(s, ctx, o.seconds, { noMechanic: !!process.env.BOT_NOMECH }); // BOT_NOMECH=1 : 고유 장치 없이 (예전 봇)
+  runBot(s, ctx, o.seconds, { noMechanic: !!process.env.BOT_NOMECH, noDefend: !!process.env.BOT_NODEFEND }); // BOT_NOMECH=1 : 고유 장치 없이 (예전 봇)
   const base = s.units.length >= 0 ? ctx.mission.map.points.find((p) => p.kind === 'playerBase') : null;
   return {
     outcome: s.outcome, t: Math.round(s.time), waves: countClearedWaves(s), kills: s.kills,
