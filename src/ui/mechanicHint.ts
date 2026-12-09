@@ -1,0 +1,60 @@
+/**
+ * 고유 장치 처음 써 보기 안내 (3.4.0): 지금 전투 상태를 보고 어떤 말을 할지 정한다.
+ * 화면(React)과 떼어 두어 시험할 수 있게 했다. 사령관마다 한 번 써 보면 다시 나오지 않는다.
+ */
+import { unitById } from '../data/registry';
+import { mechanicOf } from '../engine/mechanics';
+import type { BattleState } from '../engine/types';
+
+export interface MechanicHint {
+  /** 단계 이름 (바뀌면 카드를 다시 보여 준다) */
+  key: string;
+  title: string;
+  text: string;
+  /** 지금 버튼을 누를 때인가 (버튼을 깜빡여 가리킨다) */
+  now: boolean;
+}
+
+const KEY = 'astra-frontier.mechTried';
+
+export function triedMechanics(): string[] {
+  try { const v = JSON.parse(localStorage.getItem(KEY) ?? '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch { return []; }
+}
+export function markMechanicTried(commanderId: string): void {
+  try { const v = new Set(triedMechanics()); v.add(commanderId); localStorage.setItem(KEY, JSON.stringify([...v])); } catch { /* 무시 */ }
+}
+export function resetMechanicTried(): void {
+  try { localStorage.removeItem(KEY); } catch { /* 무시 */ }
+}
+
+/** null = 안내할 것 없음 (장치가 없거나 이미 써 봤다) */
+export function mechanicHint(s: BattleState): MechanicHint | null {
+  const m = mechanicOf(s);
+  if (!m || (s.mechanic.uses ?? 0) > 0) return null;
+  const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
+  switch (m.type) {
+    case 'biomass':
+      return s.mechanic.charge >= 1
+        ? { key: 'bio-ready', now: true, title: '생체량 변이 준비 완료', text: '깜빡이는 [생체량 변이]를 누른 뒤, 내 생체 병력이 많이 모인 곳을 누르세요. 그 안의 병력이 고치를 짓고, 체력을 다 채운 채 더 크고 강하게 깨어납니다.' }
+        : { key: 'bio-charge', now: false, title: '셀린의 고유 장치: 생체량 변이', text: '내 생체 병력 가까이에서 적이 쓰러지면 [생체량 변이] 아래 막대가 찹니다. 다 차면 다시 알려 드릴게요. 셀린은 이 변이를 써야 강해집니다.' };
+    case 'titanCannon': {
+      const name = unitById.get(m.unitId)?.name ?? '거대 병기';
+      const titan = mine.some((u) => u.defId === m.unitId);
+      if (!titan) return { key: 'titan-none', now: false, title: '로건의 고유 장치: 성채 주포', text: `주포는 ${name}이(가) 전장에 있어야 쏠 수 있습니다. 오른쪽 아래 생산 카드에서 ${name}을(를) 뽑아 두세요.` };
+      return s.mechanic.charge >= 1
+        ? { key: 'titan-ready', now: true, title: '성채 주포 발사 준비 완료', text: '깜빡이는 [성채 주포]를 누른 뒤, 적이 가장 많이 뭉친 곳을 누르세요. 넓은 범위를 한 번에 쓸어 버립니다.' }
+        : { key: 'titan-charge', now: false, title: '성채 주포 충전 중', text: `${name}이(가) 있는 동안 주포가 천천히 충전됩니다. 다 차면 다시 알려 드릴게요.` };
+    }
+    case 'dropBeacon':
+      return { key: 'beacon', now: true, title: '발키리의 고유 장치: 강하 지점', text: '깜빡이는 [강하 지점]을 누른 뒤 싸우는 곳 가까이를 누르세요. 거기 신호기가 서고, 새로 뽑은 병력이 기지 대신 그곳으로 곧장 떨어집니다.' };
+    case 'siegeMode': {
+      const capable = mine.filter((u) => unitById.get(u.defId)?.siege);
+      if (!capable.length) {
+        const names = s.buildable.map((id) => unitById.get(id)).filter((d) => d?.siege).map((d) => d!.name);
+        return { key: 'siege-none', now: false, title: '아이언클레드의 고유 장치: 공성 모드', text: `공성 병종(${names.join('·') || '공성 병기'})을 뽑아 두세요. 제자리에 고정하면 움직이지 못하는 대신 훨씬 멀리, 세게 쏩니다.` };
+      }
+      return { key: 'siege-ready', now: true, title: '공성 모드를 써 보세요', text: '공성 병종을 고른 뒤(왼쪽 아래 [전체] 또는 끌어서 네모) 깜빡이는 [공성 전개]를 누르세요. 적이 다가오는 길목에서 쓰면 좋습니다. 다시 누르면 풀립니다.' };
+    }
+  }
+  return null;
+}

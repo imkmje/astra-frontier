@@ -68,6 +68,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2): Mechan
     s.mechanic.beacon = { x: pos.x, y: pos.y };
     emit(s, 'ring', pos, ctx.theme.player, { life: 0.7, size: 70 });
     sound(s, 'ready');
+    s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
     return { ok: true };
   }
   if (m.type === 'titanCannon') {
@@ -89,6 +90,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2): Mechan
     emit(s, 'smoke', titan.pos, '#6a7580', { count: 6, speed: 70, life: 1.2, size: 14, drag: 1 });
     s.shake = Math.min(1, s.shake + 0.35);
     sound(s, 'shotHeavy');
+    s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
     return { ok: true };
   }
   if (m.type === 'biomass') {
@@ -107,6 +109,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2): Mechan
     emit(s, 'ring', pos, '#c58cff', { life: 0.9, size: m.radius * 2 });
     emit(s, 'smoke', pos, '#6b4a7a', { count: 10, speed: 60, life: 1.4, size: 18, drag: 1 });
     sound(s, 'ready');
+    s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
     return { ok: true };
   }
   return { ok: false, reason: 'none' };
@@ -167,6 +170,7 @@ export function toggleSiege(s: BattleState, uids: Iterable<number>, controller: 
   const units = s.units.filter((u) => set.has(u.uid) && u.controller === controller && unitById.get(u.defId)?.siege);
   if (!units.length) return 0;
   const deploy = units.some((u) => u.siegeState === 'mobile' || u.siegeState === 'packing');
+  if (deploy && controller === 'player') s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
   for (const u of units) {
     const t = unitById.get(u.defId)!.siege!.deployTime;
     if (deploy && (u.siegeState === 'mobile' || u.siegeState === 'packing')) {

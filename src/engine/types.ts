@@ -808,7 +808,8 @@ export interface BattleState {
   /** 떠오르는 숫자 (+12, 공세 격퇴 보급 등) */
   floatTexts: Array<{ pos: Vec2; text: string; age: number; big: boolean }>;
   /** 고유 조작 장치 상태: 강하 신호기 위치 / 주포 충전량(0~1) */
-  mechanic: { beacon: Vec2 | null; charge: number };
+  /** uses: 고유 장치를 쓴 횟수 (3.4, 처음 써 보기 안내용) */
+  mechanic: { beacon: Vec2 | null; charge: number; uses?: number };
   /** 낙하 중인 강하 포드 */
   drops: Array<{ unitId: Id; pos: Vec2; at: number; total: number }>;
   /** 자동 생산·자동 스킬 (autoplay.ts). 목록이 비어 있으면 꺼진 것 */
