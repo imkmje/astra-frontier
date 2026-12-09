@@ -2,7 +2,7 @@ import type { CommanderDef } from '../../engine/types';
 
 const commander: CommanderDef = {
   id: 'valkyrie07',
-  name: '발키리-07',
+  name: '발키리',
   title: '궤도 강하 사령관',
   description:
     '궤도 위에서 정예 보병을 전장 어디로든 투하하는 기동전 전문가. 강하 직후의 폭발적인 속도와 화력으로 적의 측면과 후방을 무너뜨린다.',
@@ -47,7 +47,7 @@ const commander: CommanderDef = {
       unlockLevel: 1,
       deployMode: 'dropPod',
       stats: {
-        maxHp: 170, armor: 3, moveSpeed: 62, attackDamage: 11, attackCooldown: 0.6, attackRange: 140, sightRange: 200,
+        maxHp: 170, armor: 3, moveSpeed: 62, attackDamage: 13, attackCooldown: 0.6, attackRange: 140, sightRange: 200,
       },
       projectile: { style: 'bullet', speed: 520, color: '#9be9f5', trailLength: 10, splashRadius: 0 },
       visual: { hull: 'circle', size: 9, locomotion: 'foot' },
@@ -95,7 +95,7 @@ const commander: CommanderDef = {
       unlockLevel: 5,
       deployMode: 'dropPod',
       stats: {
-        maxHp: 520, armor: 5, maxShield: 120, shieldRegen: 6, moveSpeed: 48, attackDamage: 14, attackCooldown: 0.5, attackRange: 160, sightRange: 220,
+        maxHp: 520, armor: 5, maxShield: 120, shieldRegen: 6, moveSpeed: 48, attackDamage: 17, attackCooldown: 0.5, attackRange: 160, sightRange: 220,
       },
       projectile: { style: 'tracer', speed: 600, color: '#4fd1e8', trailLength: 16, splashRadius: 0 },
       visual: { hull: 'hexagon', size: 15, turret: { length: 12, width: 4, barrels: 2 }, locomotion: 'legs' },
@@ -172,7 +172,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_dropAcceleration',
       name: '강하 가속',
-      description: '강하 병종의 생산 시간이 랭크마다 15% 줄어든다. (발키리-07 전용)',
+      description: '강하 병종의 생산 시간이 랭크마다 15% 줄어든다. (발키리 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 130, ether: 5 }, { alloy: 230, ether: 15 }],
       researchTime: 8,

@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.16.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '발키리 이름 정리와 상향',
+    changes: [
+      { category: '변경', text: '사령관 이름 「발키리-07」을 「발키리」로 바꿨습니다. 저장된 기록·레벨은 그대로입니다.' },
+      { category: '밸런스', text: '발키리: 충격 소총병 공격력 11→13, 중장 강하병 공격력 14→17. 「군체 심장」 측정 승률 1/4 → 2/4.' },
+    ],
+  },
+  {
     version: '3.15.0',
     date: '2026-12-09',
     kind: 'minor',
