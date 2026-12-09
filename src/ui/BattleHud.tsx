@@ -8,6 +8,7 @@ import { ARMY_CAP } from '../engine/simulation';
 import type { CSSProperties, ReactNode } from 'react';
 import { skillById, unitById } from '../data/registry';
 import { HoldButton } from './HoldButton';
+import { SkillIcon } from './SkillIcon';
 import { roleOf } from '../engine/difficulty';
 import type { GameLoop } from '../engine/loop';
 import { bonusProgress, objectiveStatus } from '../engine/objectives';
@@ -209,10 +210,12 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
 }) {
   let title = '', body: ReactNode = null, facts: Array<[string, string]> = [], autoLabel: string | null = null, auto = false;
   let pos: CSSProperties = {};
+  let icon: ReactNode = null;
   if (target.kind === 'skill') {
     const sk: SkillDef | undefined = skillById.get(skillIdAt(target.slot) ?? '');
     if (!sk) return null;
-    title = `${sk.glyph} ${sk.name}`;
+    title = sk.name;
+    icon = <span style={{ color: 'var(--accent)' }}><SkillIcon id={sk.id} glyph={sk.glyph} size={26} /></span>;
     body = sk.description;
     facts = [['에테르', `${target.cost}`], ['재사용', `${sk.cooldown}초`], ['조준', TARGET_TEXT[sk.targeting.type]]];
     autoLabel = '자동 사용'; auto = target.auto;
@@ -262,6 +265,7 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
   return (
     <div className="cut" style={{ ...S.info, ...pos }} role="dialog" aria-label={`${title} 설명`}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        {icon}
         <b style={{ fontSize: 18, flex: 1 }}>{title}</b>
         <button className="cbtn" style={{ minWidth: 48, minHeight: 48, padding: 0 }} onClick={onClose} aria-label="설명 닫기">✕</button>
       </div>

@@ -6,6 +6,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Num } from './Num';
 import { HoldButton } from './HoldButton';
+import { SkillIcon } from './SkillIcon';
 import { skillById } from '../data/registry';
 import type { GameSpeed, ResourceCost, SkillSlotState, WaveForecast } from '../engine/types';
 
@@ -157,7 +158,7 @@ function SkillButton({ slot, cost, ether, aiming, auto, onPress, onHold }: {
       {auto && <span style={S.autoTag}>자동</span>}
       {/* 쿨타임: 시계 방향으로 걷히는 부채꼴 덮개 */}
       {frac > 0 && <span style={{ ...S.sweep, background: `conic-gradient(rgba(12,12,10,0.72) ${frac * 360}deg, transparent 0)` }} />}
-      <span style={{ fontSize: 22, position: 'relative', color: ready ? 'var(--accent)' : 'var(--ink-dim)' }}>{sk.glyph}</span>
+      <span style={{ position: 'relative', color: ready ? 'var(--accent)' : 'var(--ink-dim)' }}><SkillIcon id={sk.id} glyph={sk.glyph} size={28} /></span>
       <span style={{ fontSize: 12, position: 'relative', textAlign: 'center', lineHeight: 1.15, wordBreak: 'keep-all' }}>{sk.name}</span>
       <span className="tnum" style={{ fontSize: 13, position: 'relative', color: cd > 0 ? 'var(--ink)' : noEther ? 'var(--threat)' : 'var(--ether)' }}>
         <Num>{cd > 0 ? `${Math.ceil(cd)}초` : `에테르 ${cost}`}</Num>

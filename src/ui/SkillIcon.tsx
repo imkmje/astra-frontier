@@ -1,0 +1,296 @@
+/**
+ * 스킬 전용 아이콘 (3.24.0). 외부 이미지 없이 SVG 로 스킬 내용을 그린다.
+ * - 선 굵기·끝 모양을 통일하고, 면은 같은 색을 옅게 채워 두 톤으로 보이게 한다.
+ * - 색은 currentColor 를 따른다 (준비됨 = 강조색, 대기 중 = 흐린 색).
+ * - 그림이 없는 스킬은 예전 기호(glyph)로 돌아간다.
+ */
+import type { ReactElement } from 'react';
+
+const F = { fill: 'currentColor', fillOpacity: 0.28 } as const;
+const SOLID = { fill: 'currentColor' } as const;
+const DASH = { strokeDasharray: '3 4' } as const;
+
+const ICONS: Record<string, ReactElement> = {
+  /* ── 발키리 ── */
+  v07_podRaid: (<>
+    <path d="M24 30 15 18V8h18v10Z" {...F} />
+    <path d="M15 8h18M24 30 15 18V8M24 30l9-12V8" />
+    <path d="M19 3v2M24 2v3M29 3v2" />
+    <path d="M6 42c5-5 11-7 18-7s13 2 18 7" />
+    <path d="M10 33l-3-3M38 33l3-3M24 35v-2" />
+  </>),
+  v07_pulseGrenadeField: (<>
+    <circle cx="24" cy="26" r="6" {...F} />
+    <circle cx="24" cy="26" r="6" />
+    <path d="M24 20v-4M21 15h6" />
+    <circle cx="24" cy="26" r="12" />
+    <circle cx="24" cy="26" r="19" {...DASH} />
+  </>),
+  v07_orbitalLaser: (<>
+    <rect x="6" y="5" width="10" height="7" transform="rotate(-20 11 8.5)" {...F} />
+    <path d="M3 13l5-2M14 6l5-2" />
+    <path d="M14 13 32 40h8L18 11Z" {...F} />
+    <path d="M14 13 32 40M18 11l22 29" />
+    <path d="M6 43h36" />
+    <path d="M28 43l2-4M36 43l2-4" />
+  </>),
+
+  /* ── 아이언클레드 ── */
+  icl_carpetBombardment: (<>
+    {[10, 24, 38].map((x, i) => (
+      <g key={x} transform={`translate(0 ${i % 2 ? 4 : 0})`}>
+        <path d={`M${x} 6c3 3 3 8 0 12c-3-4-3-9 0-12Z`} {...F} />
+        <path d={`M${x} 6c3 3 3 8 0 12c-3-4-3-9 0-12Z`} />
+        <path d={`M${x} 2v2`} />
+      </g>
+    ))}
+    {[10, 24, 38].map((x) => <path key={x} d={`M${x - 4} 34l8 8M${x + 4} 34l-8 8`} />)}
+  </>),
+  icl_siegeVolley: (<>
+    <path d="M5 40h22l3-8H8Z" {...F} />
+    <path d="M5 40h22l3-8H8ZM10 32l4-5h8l3 5" />
+    <path d="M18 27 37 12M21 29l18-13" />
+    <path d="M40 7l3-2M42 12l4-1M38 4l1-3" />
+    <path d="M28 44c4-12 9-20 15-22" {...DASH} />
+  </>),
+  icl_batteryOverheat: (<>
+    <rect x="5" y="26" width="30" height="9" {...F} />
+    <rect x="5" y="26" width="30" height="9" />
+    <path d="M35 28h8v5h-8" {...SOLID} />
+    <path d="M12 21c-2-3 2-5 0-8s2-5 0-8M20 21c-2-3 2-5 0-8s2-5 0-8M28 21c-2-3 2-5 0-8s2-5 0-8" />
+    <path d="M5 41h30" />
+  </>),
+
+  /* ── 로건 ── */
+  lgn_guardWall: (<>
+    <path d="M24 4 40 10v12c0 10-7 17-16 22C15 39 8 32 8 22V10Z" {...F} />
+    <path d="M24 4 40 10v12c0 10-7 17-16 22C15 39 8 32 8 22V10Z" />
+    <path d="M24 14l6 3.5v7L24 28l-6-3.5v-7Z" />
+    <path d="M24 28v8M18 24.5l-6 3M30 24.5l6 3" />
+  </>),
+  lgn_ironBarrage: (<>
+    <path d="M18 4h12v16l-6 10-6-10Z" {...F} />
+    <path d="M18 4h12v16l-6 10-6-10ZM18 10h12" />
+    <path d="M9 8v10M39 8v10M6 14h6M36 14h6" />
+    <path d="M24 34v10M16 38l-5 5M32 38l5 5M14 44h20" />
+  </>),
+  lgn_titanOverdrive: (<>
+    <path d="M4 42h40v-8l-6-6H10l-6 6Z" {...F} />
+    <path d="M4 42h40v-8l-6-6H10l-6 6ZM14 28v-5h20v5M24 23V17" />
+    <path d="M14 14l10-7 10 7M14 20l10-7 10 7" />
+  </>),
+
+  /* ── 세라프 ── */
+  srp_strafingRun: (<>
+    <path d="M34 6l8 2-2 8-6 2-12 12 1 6-3 3-3-7-7-3 3-3 6 1 12-12Z" {...F} />
+    <path d="M34 6l8 2-2 8-6 2-12 12 1 6-3 3-3-7-7-3 3-3 6 1 12-12Z" />
+    <path d="M4 30l4-4M10 36l4-4M16 42l4-4M2 40l3-3M8 46l3-3" />
+  </>),
+  srp_droneSwarm: (<>
+    {[[24, 6], [14, 15], [34, 15], [5, 24], [43, 24]].map(([x, y]) => (
+      <g key={`${x}-${y}`}>
+        <path d={`M${x} ${y + 9}l-5-8 5 2 5-2Z`} {...F} />
+        <path d={`M${x} ${y + 9}l-5-8 5 2 5-2Z`} />
+      </g>
+    ))}
+    <path d="M24 30v12M19 37l5 5 5-5" />
+  </>),
+  srp_airSuperiority: (<>
+    <path d="M24 16 4 22l6 4 14-4 14 4 6-4Z" {...F} />
+    <path d="M24 16 4 22l6 4 14-4 14 4 6-4ZM24 16v26M18 38l6 4 6-4" />
+    <path d="M16 10l8-6 8 6" />
+    <path d="M10 30l-4 4M38 30l4 4" />
+  </>),
+
+  /* ── 모르간 ── */
+  mrg_dropTurrets: (<>
+    <path d="M10 14c0-7 6-11 14-11s14 4 14 11Z" {...F} />
+    <path d="M10 14c0-7 6-11 14-11s14 4 14 11ZM10 14l10 12M38 14 28 26M24 14v12" />
+    <path d="M17 36a7 7 0 0 1 14 0Z" {...F} />
+    <path d="M17 36a7 7 0 0 1 14 0ZM31 32l9-3M14 36h20l2 6H12Z" />
+  </>),
+  mrg_minefield: (<>
+    {[[12, 30], [32, 24], [26, 38]].map(([x, y]) => (
+      <g key={`${x}`}>
+        <circle cx={x} cy={y} r="5" {...F} />
+        <circle cx={x} cy={y} r="5" />
+        <path d={`M${x} ${y - 9}v3M${x} ${y + 6}v3M${x - 9} ${y}h3M${x + 6} ${y}h3M${x - 6} ${y - 6}l2 2M${x + 6} ${y - 6}l-2 2`} />
+        <circle cx={x} cy={y} r="1.4" {...SOLID} />
+      </g>
+    ))}
+    <path d="M4 45h40" {...DASH} />
+  </>),
+  mrg_overclock: (<>
+    <path d="M21 4h6l1 5 4 2 4-3 4 4-3 4 2 4 5 1v6l-5 1-2 4 3 4-4 4-4-3-4 2-1 5h-6l-1-5-4-2-4 3-4-4 3-4-2-4-5-1v-6l5-1 2-4-3-4 4-4 4 3 4-2Z" {...F} />
+    <path d="M21 4h6l1 5 4 2 4-3 4 4-3 4 2 4 5 1v6l-5 1-2 4 3 4-4 4-4-3-4 2-1 5h-6l-1-5-4-2-4 3-4-4 3-4-2-4-5-1v-6l5-1 2-4-3-4 4-4 4 3 4-2Z" />
+    <path d="M26 14l-6 11h6l-3 10 8-13h-6l3-8Z" {...SOLID} />
+  </>),
+
+  /* ── 셀린 ── */
+  sel_sporeCloud: (<>
+    <path d="M10 30a7 7 0 0 1 2-13 9 9 0 0 1 17-3 8 8 0 0 1 10 8 6 6 0 0 1-1 12H12a5 5 0 0 1-2-4Z" {...F} />
+    <path d="M10 30a7 7 0 0 1 2-13 9 9 0 0 1 17-3 8 8 0 0 1 10 8 6 6 0 0 1-1 12H12a5 5 0 0 1-2-4Z" />
+    {[[14, 40], [22, 44], [30, 40], [38, 44], [18, 24], [28, 22]].map(([x, y]) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.8" {...SOLID} />)}
+  </>),
+  sel_swarm: (<>
+    <path d="M4 38h12l4-4 4 5 4-4 4 3h12" />
+    <path d="M12 36c-2-6 0-12 4-16s3-8 0-10" />
+    <path d="M24 36c0-8 2-14 6-18s2-9-1-12" />
+    <path d="M36 36c1-5 0-9-3-12" />
+    <circle cx="16" cy="10" r="3" {...F} /><circle cx="29" cy="6" r="3" {...F} /><circle cx="33" cy="24" r="3" {...F} />
+    <path d="M14 7l-3-3M18 7l2-3M27 3l-2-2M31 3l2-2" />
+  </>),
+  sel_frenzy: (<>
+    <path d="M8 6c10 8 14 20 12 36" />
+    <path d="M18 4c10 8 14 22 11 38" />
+    <path d="M29 6c8 7 12 18 10 30" />
+    <path d="M8 6c6 10 8 20 6 30l6 6c2-14-2-26-12-36Z" {...F} />
+    <path d="M40 40l4 4M36 44l2 2" />
+  </>),
+
+  /* ── 베일 ── */
+  vel_fold: (<>
+    <path d="M6 8h18v32H6Z" {...F} />
+    <path d="M6 8h18v32H6ZM24 8l16 6v28l-16-2" />
+    <path d="M24 8v32" {...DASH} />
+    <path d="M32 24h-4M30 20l-3 4 3 4" />
+    <path d="M10 14l10 20M20 14 10 34" />
+  </>),
+  vel_shroud: (<>
+    <path d="M6 40a18 18 0 0 1 36 0Z" {...F} />
+    <path d="M6 40a18 18 0 0 1 36 0ZM2 44h44" />
+    <path d="M2 40a22 22 0 0 1 44 0" {...DASH} />
+    <path d="M18 40v-6l6-4 6 4v6" />
+    <path d="M24 22v-4M15 26l-2-3M33 26l2-3" />
+  </>),
+  vel_rift: (<>
+    <path d="M6 42 14 32l-2-6 8-6-1-6 9-6-1-4 11-2-6 8 2 5-8 6 1 6-8 6 1 5Z" {...F} />
+    <path d="M6 42 14 32l-2-6 8-6-1-6 9-6-1-4 11-2" />
+    <path d="M6 42l12-5-1-5 8-6-1-6 8-6-2-5 9-7" />
+    <path d="M40 22l4 2M34 34l4 4M8 12l4 3" />
+  </>),
+
+  /* ── 그리트 ── */
+  grt_junkBarrage: (<>
+    <path d="M10 20l6-3 5 3-1 6-6 2-5-3Z" {...F} />
+    <path d="M10 20l6-3 5 3-1 6-6 2-5-3Z" />
+    <path d="M27 10l7-2 4 5-3 6-7-1Z" {...F} />
+    <path d="M27 10l7-2 4 5-3 6-7-1Z" />
+    <path d="M24 32h7l2 5-4 4-6-2Z" {...F} />
+    <path d="M24 32h7l2 5-4 4-6-2Z" />
+    <path d="M4 10l5 5M18 4l5 4M14 28l6 5M36 22l4 5" />
+  </>),
+  grt_fieldWeld: (<>
+    <path d="M8 40 26 22" strokeWidth="5" />
+    <path d="M26 22a8 8 0 1 1 9 9l-4-1-2-4 4-4-3-3-4 4-4-2Z" {...F} />
+    <path d="M26 22a8 8 0 1 1 9 9l-4-1-2-4 4-4-3-3-4 4-4-2Z" />
+    <path d="M12 12v6M9 15h6M10.5 13.5l3 3M13.5 13.5l-3 3" />
+    <path d="M38 38l2 2M34 42l1 2M42 34l2 1" />
+  </>),
+  grt_scrapStorm: (<>
+    <path d="M6 10h34M10 18h26M14 26h18M18 34h10M22 42h4" />
+    <path d="M40 10c3 0 4 4 0 4M36 18c3 0 4 4 0 4" />
+    <circle cx="9" cy="32" r="4" {...F} /><circle cx="9" cy="32" r="4" /><circle cx="9" cy="32" r="1.4" {...SOLID} />
+    <path d="M36 30l4 2v4l-4 2-4-2v-4Z" {...F} /><path d="M36 30l4 2v4l-4 2-4-2v-4Z" />
+  </>),
+
+  /* ── 헬리아 ── */
+  hel_flare: (<>
+    <circle cx="24" cy="10" r="6" {...F} />
+    <circle cx="24" cy="10" r="6" />
+    <path d="M12 10H8M40 10h-4M15 3l-3-2M33 3l3-2" />
+    <path d="M21 16h6l3 24H18Z" {...F} />
+    <path d="M21 16 18 40M27 16l3 24" />
+    <path d="M6 44h36M12 40l-4-4M36 40l4-4" />
+  </>),
+  hel_dawn: (<>
+    <path d="M10 34a14 14 0 0 1 28 0Z" {...F} />
+    <path d="M10 34a14 14 0 0 1 28 0ZM4 34h40" />
+    <path d="M24 14V6M11 21l-5-5M37 21l5-5M4 28h-2M46 28h-2" />
+    <path d="M8 40c10 6 22 6 32 0" />
+  </>),
+  hel_focus: (<>
+    <path d="M4 8l6 2M4 24h7M4 40l6-2" strokeWidth="4" />
+    <path d="M10 10l12 14M11 24h11M10 38l12-14" />
+    <path d="M22 21h22v6H22Z" {...F} />
+    <path d="M22 21h22M22 27h22" />
+    <circle cx="22" cy="24" r="3" {...SOLID} />
+  </>),
+
+  /* ── 리엔 ── */
+  rie_burst: (<>
+    <circle cx="24" cy="24" r="5" {...F} />
+    <circle cx="24" cy="24" r="5" />
+    <circle cx="24" cy="24" r="11" {...DASH} />
+    <path d="M24 2v8M24 38v8M2 24h8M38 24h8M9 9l5 5M34 34l5 5M39 9l-5 5M14 34l-5 5" />
+  </>),
+  rie_hush: (<>
+    <path d="M8 6h32v36H8Z" {...F} />
+    <path d="M8 6v36M16 6v36M32 6v36M40 6v36" {...DASH} />
+    <path d="M12 24c3-4 5 4 8 0s5 4 8 0 5 4 8 0" />
+    <path d="M14 16c3-2 5 2 8 0s5 2 8 0M14 32c3-2 5 2 8 0s5 2 8 0" />
+  </>),
+  rie_resonance: (<>
+    <path d="M18 6v16a6 6 0 0 0 12 0V6" />
+    <path d="M18 6v16a6 6 0 0 0 12 0V6h-3v16a3 3 0 0 1-6 0V6Z" {...F} />
+    <path d="M24 28v16M20 44h8" />
+    <path d="M10 10c-3 4-3 10 0 14M6 6c-5 6-5 16 0 22M38 10c3 4 3 10 0 14M42 6c5 6 5 16 0 22" />
+  </>),
+
+  /* ── 부관 스킬 ── */
+  v07_supplyDrop: (<>
+    <path d="M14 4c0 4 4 7 10 7s10-3 10-7Z" {...F} />
+    <path d="M14 4c0 4 4 7 10 7s10-3 10-7ZM16 9l4 13M32 9l-4 13" />
+    <path d="M12 22h24v20H12Z" {...F} />
+    <path d="M12 22h24v20H12ZM12 29h24M24 22v20" />
+    <path d="M18 35l2 2 4-4" />
+  </>),
+  icl_emergencyRepair: (<>
+    <path d="M6 30l12-12 6 6-12 12Z" {...F} />
+    <path d="M6 30l12-12 6 6-12 12ZM20 20l12-12a5 5 0 0 1 7 7L27 27" />
+    <path d="M36 30v12M30 36h12" strokeWidth="3.4" />
+  </>),
+  dp_hanaDatalink: (<>
+    <circle cx="24" cy="24" r="5" {...F} />
+    <circle cx="24" cy="24" r="5" />
+    <path d="M24 19V8M24 29v11M19 24H6M29 24h13" />
+    <circle cx="24" cy="6" r="2.5" {...SOLID} /><circle cx="24" cy="42" r="2.5" {...SOLID} />
+    <circle cx="4" cy="24" r="2.5" {...SOLID} /><circle cx="44" cy="24" r="2.5" {...SOLID} />
+    <path d="M10 10a20 20 0 0 1 9-5M38 10a20 20 0 0 0-9-5M10 38a20 20 0 0 0 9 5M38 38a20 20 0 0 1-9 5" />
+  </>),
+  dp_rookMedevac: (<>
+    <path d="M14 14h20v10H14Z" {...F} />
+    <path d="M14 14h20v10H14ZM14 14 8 9M34 14l6-5M14 24l-6 5M34 24l6 5" />
+    <circle cx="7" cy="8" r="3" /><circle cx="41" cy="8" r="3" /><circle cx="7" cy="30" r="3" /><circle cx="41" cy="30" r="3" />
+    <path d="M24 16v6M21 19h6" />
+    <path d="M24 30v12M18 36l6 6 6-6" {...DASH} />
+  </>),
+  dp_vexDemolition: (<>
+    <rect x="8" y="22" width="22" height="16" {...F} />
+    <rect x="8" y="22" width="22" height="16" />
+    <path d="M8 28h22M8 33h22M14 22v16M24 22v16" />
+    <path d="M30 22c4-4 6-8 6-12" />
+    <path d="M36 4v4M32 6l2 3M40 6l-2 3M42 11h-3" />
+  </>),
+};
+
+/** 부관용 약한 판은 같은 그림을 쓴다 */
+const ALIAS: Record<string, string> = {
+  lgn_deputyGuardWall: 'lgn_guardWall', srp_deputyStrafe: 'srp_strafingRun', mrg_deputyTurret: 'mrg_dropTurrets',
+  sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage',
+  hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst',
+};
+const artOf = (id: string) => ICONS[id] ?? ICONS[ALIAS[id] ?? ''];
+
+export const hasSkillIcon = (id: string) => !!artOf(id);
+
+export function SkillIcon({ id, glyph, size = 30 }: { id: string; glyph?: string; size?: number }) {
+  const art = artOf(id);
+  if (!art) return <span style={{ fontSize: size * 0.75, lineHeight: 1 }} aria-hidden>{glyph}</span>;
+  return (
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden fill="none" stroke="currentColor"
+      strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block', flex: 'none' }}>
+      {art}
+    </svg>
+  );
+}

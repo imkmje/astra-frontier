@@ -3,6 +3,7 @@
  * 큰 초상 · 기원/칭호 · 소개 · 고유 능력(교리) · 전용 장치 · 스킬 · 병종 · 교리 목록.
  * 아직 레벨이 안 된 스킬·병종·교리는 흐리게, 몇 레벨에 풀리는지 적는다.
  */
+import { SkillIcon } from './SkillIcon';
 import type { CommanderDef } from '../engine/types';
 import { PHOTO, Portrait } from './Portrait';
 import { ORIGINS, originOf } from '../data/origins';
@@ -41,7 +42,7 @@ export function CommanderDossier({ c, level, doctrineId }: { c: CommanderDef; le
             const locked = level < s.unlockLevel;
             return (
               <li key={s.id} className={locked ? 'locked' : ''}>
-                <b>{s.name}</b>
+                <b style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ color: c.themeColor }}><SkillIcon id={s.id} glyph={s.glyph} size={20} /></span>{s.name}</b>
                 <em>{locked ? `${s.unlockLevel}레벨에 해금` : `에테르 ${s.etherCost} · ${s.cooldown}초`}</em>
                 <span>{s.description}</span>
               </li>

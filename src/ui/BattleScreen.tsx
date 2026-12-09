@@ -37,6 +37,7 @@ import { spawnUnit } from '../engine/spawn';
 import { type BattleSummary, ConfirmExit, ResultScreen } from './ResultModal';
 import { fmtTime, TopBar } from './TopBar';
 import { Minimap } from './Minimap';
+import { SkillIcon } from './SkillIcon';
 import { type Group, groupUnits, InfoCard, type InfoTarget, ObjectiveTracker, type PadKey, SquadPad, WaveEdgeMarks } from './BattleHud';
 
 const ENEMY_COLOR = '#ff5c5c';
@@ -414,7 +415,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         <div className="cut" style={S.aimBar}>
           {aimingSkill ? (
             <>
-              <span style={{ color: 'var(--accent)', fontSize: 22 }}>{aimingSkill.glyph}</span>
+              <span style={{ color: 'var(--accent)' }}><SkillIcon id={aimingSkill.id} glyph={aimingSkill.glyph} size={26} /></span>
               <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 <b>{aimingSkill.name}</b>
                 <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>
