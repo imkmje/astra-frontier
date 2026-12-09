@@ -288,6 +288,8 @@ function allyTint(c: string): string {
 }
 
 const NEUTRAL = '#82807a';
+/** 3D 바닥 표시층을 그리는 중 (글씨는 빼고 화면 층에서 그린다) */
+let groundMode = false;
 
 /* ───────────────────────── 배경 ───────────────────────── */
 
@@ -490,8 +492,8 @@ function drawPoint(ctx: CanvasRenderingContext2D, p: MapPointDef, st: PointState
     bar(ctx, 0, s * 1.35 + px(2), s * 2.4, px(4), st.hp / p.hp, owner === 'player' ? '#7dffb0' : '#ff7a5c');
   }
   ctx.restore();
-  // 라벨 (화면 크기 고정)
-  if (p.label) {
+  // 라벨 (화면 크기 고정). 3D 에서는 화면 덧그림 층에 따로 그린다
+  if (p.label && !groundMode) {
     const fs = px(11);
     ctx.font = `${fs}px sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
@@ -1315,5 +1317,141 @@ export function renderBattle(
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, vp.width, vp.height);
     ctx.globalAlpha = 1;
+  }
+}
+
+/* ───────────── 3D 전장용 (2.3.0) ───────────── */
+
+/**
+ * 3D 지형 위에 덧칠할 바닥 표시층. rect(월드 px) 영역을 cw×ch 캔버스에 그린다.
+ * 선 굵기는 2D 와 같게 보이도록 화면 배율(zoom) 기준으로 잡는다.
+ */
+export function renderGroundLayer(
+  ctx: CanvasRenderingContext2D, state: BattleState, mission: MissionDef,
+  rect: { x: number; y: number; w: number; h: number }, cw: number, ch: number, zoom: number,
+  overlay: RenderOverlay, theme: RenderTheme, realTime: number,
+): void {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setLineDash([]);
+  ctx.clearRect(0, 0, cw, ch);
+  lightCount = 0;
+  const gpu = renderOpts.gpu; renderOpts.gpu = false; // 빛도 바닥 층에 바로 그린다
+  groundMode = true;
+  F.zoom = zoom; F.dpr = 1; F.t = realTime; F.player = theme.player; F.ally = allyTint(theme.player); F.enemy = theme.enemy;
+  F.minX = rect.x; F.maxX = rect.x + rect.w; F.minY = rect.y; F.maxY = rect.y + rect.h;
+  ctx.setTransform(cw / rect.w, 0, 0, ch / rect.h, -rect.x * cw / rect.w, -rect.y * ch / rect.h);
+
+  const mc = getCache(mission);
+  if (mission.map.paths.length > 0) drawRails(ctx, mc);
+  ctx.lineJoin = 'round';
+  for (const p of mission.map.points) drawPoint(ctx, p, state.points[p.id], mission);
+  drawObjectiveMarker(ctx, mission, state, realTime);
+  drawBeaconAndDrops(ctx, state, realTime);
+  for (const e of state.effects) if (!e.done) drawGroundEffect(ctx, e);
+
+  const sel = overlay.selected;
+  ctx.lineWidth = px(1.8);
+  for (const u of state.units) {
+    if (u.hp <= 0 || !visible(u.pos.x, u.pos.y, 60)) continue;
+    const isSel = sel.has(u.uid);
+    const own = u.controller === 'player' || u.controller === 'defense';
+    const c = isSel ? '#7dffb0' : u.side === 'enemy' ? F.enemy : own ? F.player : F.ally;
+    const rr = u.radius + 4;
+    ctx.strokeStyle = c; ctx.fillStyle = c;
+    ctx.globalAlpha = isSel ? 0.16 : 0.08; ctx.beginPath(); ctx.arc(u.pos.x, u.pos.y, rr, 0, TAU); ctx.fill();
+    ctx.globalAlpha = isSel ? 0.95 : 0.45; ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  drawUnitDecals(ctx, state, sel);
+
+  // 고리 파티클(충격파)은 바닥에 그린다
+  ctx.globalCompositeOperation = 'lighter';
+  for (const q of state.particles) {
+    if (q.kind !== 'ring' || q.life <= 0 || !visible(q.pos.x, q.pos.y, 100)) continue;
+    drawParticleAdditive(ctx, q, Math.max(0, Math.min(1, q.life / q.maxLife)));
+  }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  for (const e of state.effects) if (!e.done) drawAirEffect(ctx, e);
+
+  if (state.rally) drawRally(ctx, state.rally, realTime);
+  drawSalvage(ctx, state, realTime);
+  drawMarkers(ctx, overlay);
+  if (overlay.aim) drawAim(ctx, overlay.aim);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  renderOpts.gpu = gpu;
+  groundMode = false;
+}
+
+/**
+ * 3D 화면 위 2D 덧그림(체력 막대·떠오르는 숫자·끌어 선택 상자·번쩍임).
+ * project: 월드 px + 높이(m) → 화면 CSS px (화면 밖이면 null)
+ */
+export function renderScreenOverlay(
+  ctx: CanvasRenderingContext2D, state: BattleState, mission: MissionDef, zoom: number, theme: RenderTheme, vp: Viewport, overlay: RenderOverlay,
+  project: (x: number, y: number, h: number) => { x: number; y: number } | null,
+  topOf: (u: UnitState) => number,
+): void {
+  ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setLineDash([]);
+  ctx.clearRect(0, 0, vp.width, vp.height);
+  // 지점 이름
+  ctx.font = '600 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.lineJoin = 'round';
+  for (const p of mission.map.points) {
+    if (!p.label) continue;
+    const sc = project(p.pos.x, p.pos.y, 0);
+    if (!sc || sc.x < -80 || sc.y < -40 || sc.x > vp.width + 80 || sc.y > vp.height + 40) continue;
+    const st = state.points[p.id];
+    const owner = p.kind === 'playerBase' ? 'player' : p.kind === 'core' || p.kind === 'spawn' ? 'enemy' : st?.owner ?? null;
+    const sz = Math.max(16, Math.min(46, p.radius * 0.45));
+    const y = sc.y + Math.min(p.radius, sz * 1.6) * zoom * 0.75 + 6;
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(18,16,10,0.85)';
+    ctx.strokeText(p.label, sc.x, y);
+    ctx.fillStyle = owner ? colors(owner === 'player' ? theme.player : theme.enemy).light : '#c9c3b3';
+    ctx.fillText(p.label, sc.x, y);
+  }
+  const sel = overlay.selected;
+  for (const u of state.units) {
+    if (u.hp <= 0) continue;
+    const hasShield = !!u.stats.maxShield;
+    const isSel = sel.has(u.uid);
+    if (u.hp >= u.stats.maxHp && !isSel && !(hasShield && u.shield < (u.stats.maxShield ?? 0))) continue;
+    const s = project(u.pos.x, u.pos.y, topOf(u));
+    if (!s || s.x < -40 || s.y < -40 || s.x > vp.width + 40 || s.y > vp.height + 40) continue;
+    const w = Math.max(18, Math.min(60, u.radius * 1.6));
+    const ratio = u.hp / u.stats.maxHp;
+    bar(ctx, s.x, s.y, w, 3.5, ratio, ratio > 0.5 ? '#7dffb0' : ratio > 0.25 ? '#ffd24d' : '#ff5a4a');
+    if (hasShield) bar(ctx, s.x, s.y - 6, w, 2.8, u.shield / (u.stats.maxShield as number), '#5fe6ff');
+  }
+  if (state.floatTexts.length) {
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    for (const f of state.floatTexts) {
+      const life = f.big ? 2.5 : 1.2;
+      const k = f.age / life;
+      const s = project(f.pos.x, f.pos.y, 2);
+      if (!s) continue;
+      const y = s.y - (20 + k * (f.big ? 50 : 30));
+      ctx.globalAlpha = Math.max(0, 1 - k * k);
+      ctx.font = `${f.big ? 700 : 600} ${f.big ? 17 : 13}px sans-serif`;
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(18,16,10,0.9)';
+      ctx.strokeText(f.text, s.x, y);
+      ctx.fillStyle = f.big ? '#f0e6c8' : '#d5d3cd';
+      ctx.fillText(f.text, s.x, y);
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (overlay.aim && overlay.aim.targeting.type === 'global') {
+    ctx.globalAlpha = 0.06; ctx.fillStyle = overlay.aim.valid ? overlay.aim.color : '#ff4a3a';
+    ctx.fillRect(0, 0, vp.width, vp.height); ctx.globalAlpha = 1;
+  }
+  const b = overlay.dragBox;
+  if (b) {
+    const x = Math.min(b.x0, b.x1), y = Math.min(b.y0, b.y1);
+    const w = Math.abs(b.x1 - b.x0), h = Math.abs(b.y1 - b.y0);
+    ctx.fillStyle = 'rgba(125,255,176,0.12)'; ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = '#7dffb0'; ctx.lineWidth = 1.2; ctx.strokeRect(x + 0.5, y + 0.5, w, h);
+  }
+  if (state.flash > 0) {
+    ctx.globalAlpha = Math.min(1, state.flash * 0.5);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, vp.width, vp.height); ctx.globalAlpha = 1;
   }
 }

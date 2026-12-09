@@ -6,7 +6,17 @@ import { clampCamera, fitZoom } from './camera';
 import type { BattleCtx } from './combat';
 import { lightCount, lightQueue, renderBattle, type LightItem } from './renderer';
 import { STEP, scrubInvalid, step } from './simulation';
-import type { BattleState, Camera, GameSpeed, RenderOverlay, Viewport } from './types';
+import type { BattleState, Camera, GameSpeed, RenderOverlay, Vec2, Viewport } from './types';
+
+/** 3D 전장 (2.3.0). render3d 를 엔진이 직접 불러오지 않도록 모양만 정한다 */
+export interface View3D {
+  readonly canvas: HTMLCanvasElement;
+  render(state: BattleState, cam: Camera, vp: Viewport, overlay: RenderOverlay, theme: { player: string; enemy: string }, realTime: number, top: CanvasRenderingContext2D | null): void;
+  resize(width: number, height: number, dpr: number): void;
+  toWorld(sx: number, sy: number, cam?: Camera, vp?: Viewport): Vec2;
+  toScreen(p: Vec2, cam?: Camera, vp?: Viewport): Vec2;
+  dispose(): void;
+}
 
 const MAX_STEPS_PER_FRAME = 8; // 느린 기기에서 따라잡기 폭주 방지
 const HUD_INTERVAL = 0.1;
@@ -25,6 +35,12 @@ export class GameLoop {
   private renderFails = 0;
   /** 화면 해상도 상한 (절전이면 낮춘다) */
   maxDpr = 2;
+  /** 3D 전장 층. 있으면 2D 캔버스는 투명한 덧그림 층이 된다 */
+  view3d: View3D | null = null;
+  /** 3D 가 오류로 꺼졌을 때 (화면이 3D 캔버스를 치운다) */
+  onView3DLost: (() => void) | null = null;
+  /** 3D 로 볼 전투면 attach 전에 true (2D 캔버스를 투명하게 만든다) */
+  transparent = false;
 
   private raf = 0;
   private last = 0;
@@ -43,7 +59,7 @@ export class GameLoop {
 
   attach(canvas: HTMLCanvasElement): void {
     this.canvas = canvas;
-    this.g = canvas.getContext('2d', { alpha: false });
+    this.g = canvas.getContext('2d', { alpha: this.transparent });
     this.last = performance.now();
     const frame = (now: number) => {
       this.raf = requestAnimationFrame(frame);
@@ -55,6 +71,7 @@ export class GameLoop {
 
   detach(): void {
     cancelAnimationFrame(this.raf);
+    this.view3d?.dispose(); this.view3d = null;
     this.canvas = null;
     this.g = null;
   }
@@ -76,6 +93,27 @@ export class GameLoop {
       this.fitted = true;
     }
     this.camera = clampCamera(this.camera, m.width, m.height, this.viewport);
+    this.view3d?.resize(width, height, d);
+  }
+
+  setView3D(v: View3D | null): void {
+    this.view3d?.dispose();
+    this.view3d = v;
+    if (v) v.resize(this.viewport.width, this.viewport.height, this.viewport.dpr);
+  }
+
+  /** 화면 CSS px → 월드 px. cam 을 주면 그 카메라 기준 (3D 는 지면과 만나는 곳) */
+  toWorld(p: Vec2, cam: Camera = this.camera): Vec2 {
+    if (this.view3d) return this.view3d.toWorld(p.x, p.y, cam, this.viewport);
+    const vp = this.viewport;
+    return { x: cam.x + (p.x - vp.width / 2) / cam.zoom, y: cam.y + (p.y - vp.height / 2) / cam.zoom };
+  }
+
+  /** 월드 px → 화면 CSS px */
+  toScreen(p: Vec2): Vec2 {
+    if (this.view3d) return this.view3d.toScreen(p, this.camera, this.viewport);
+    const vp = this.viewport, cam = this.camera;
+    return { x: (p.x - cam.x) * cam.zoom + vp.width / 2, y: (p.y - cam.y) * cam.zoom + vp.height / 2 };
   }
 
   setCamera(c: Camera): void {
@@ -139,12 +177,20 @@ export class GameLoop {
 
     if (this.g) {
       try {
-        renderBattle(this.g, this.state, this.ctx.mission, this.camera, this.viewport, this.overlay, this.ctx.theme, this.realTime);
-        this.lights?.render(lightQueue, lightCount);
+        if (this.view3d) {
+          this.view3d.render(this.state, this.camera, this.viewport, this.overlay, this.ctx.theme, this.realTime, this.g);
+        } else {
+          renderBattle(this.g, this.state, this.ctx.mission, this.camera, this.viewport, this.overlay, this.ctx.theme, this.realTime);
+          this.lights?.render(lightQueue, lightCount);
+        }
         this.renderFails = 0;
       } catch (e) {
         // 그리기 오류는 한 프레임 건너뛴다. 계속 실패하면 빛 층을 끄고 기본 그리기로
-        if (++this.renderFails === 30) { this.lights = null; console.error('[loop] 그리기 오류 반복 — 빛 층 끔', e); }
+        if (++this.renderFails === 30) {
+          // 3D 가 계속 실패하면 2D 로 돌아간다
+          if (this.view3d) { console.error('[loop] 3D 그리기 오류 반복 — 2D 로 전환', e); this.setView3D(null); this.renderFails = 0; this.onView3DLost?.(); }
+          else { this.lights = null; console.error('[loop] 그리기 오류 반복 — 빛 층 끔', e); }
+        }
         this.g.setTransform(1, 0, 0, 1, 0, 0);
       }
     }

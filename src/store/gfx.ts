@@ -18,3 +18,12 @@ export function loadGfx(): GfxQuality {
 export function saveGfx(q: GfxQuality): void {
   try { localStorage.setItem(KEY, q); } catch { /* 무시 */ }
 }
+
+/** 3D 전장 (시험, 2.3.0~). 기기에만 저장 */
+const KEY3D = 'astra-frontier.view3d';
+export function loadView3D(): boolean {
+  try { return localStorage.getItem(KEY3D) === '1'; } catch { return false; }
+}
+export function saveView3D(on: boolean): void {
+  try { localStorage.setItem(KEY3D, on ? '1' : '0'); } catch { /* 무시 */ }
+}

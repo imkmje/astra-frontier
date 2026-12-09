@@ -11,14 +11,13 @@ import { useEffect, useRef } from 'react';
 import { skillById, unitById } from '../data/registry';
 import { renderOpts } from '../engine/renderer';
 import type { LightLayer } from '../render/lightLayer';
-import { loadGfx } from '../store/gfx';
-import { screenToWorld } from '../engine/camera';
+import { loadGfx, loadView3D } from '../store/gfx';
 import { dist2 } from '../engine/combat';
 import type { GameLoop } from '../engine/loop';
 import { castSkill, commandAttack, commandMove } from '../engine/simulation';
 import { MECHANIC_SLOT, mechanicAimRadius, mechanicTargetValid, useMechanicAt } from '../engine/mechanics';
 import { defenseAt, placeDefense, placementProblem } from '../engine/defenses';
-import type { Vec2 } from '../engine/types';
+import type { Camera, Vec2 } from '../engine/types';
 
 const TAP_SLOP = 12;          // 이만큼(px) 움직이면 탭이 아니라 끌기
 const TOUCH_PAD = 16;         // 손가락 오차 보정: 유닛 판정 반경에 더하는 화면 px
@@ -55,7 +54,21 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
     loop.maxDpr = gfx === 'saver' ? 1.5 : 2;
     let lights: LightLayer | null = null;
     let alive = true;
-    if (gfx !== 'saver') {
+    // 3D 전장(시험): 준비되는 동안은 2D 로 보이다가 3D 층이 아래에 깔리면 2D 캔버스는 덧그림 층이 된다
+    const use3d = loadView3D();
+    let glCanvas: HTMLCanvasElement | null = null;
+    loop.transparent = use3d;
+    if (use3d) {
+      void import('../render3d/battle3d').then(async ({ Battle3D }) => {
+        const b = await Battle3D.create(loop.ctx.mission, gfx === 'high' ? 'high' : 'normal');
+        if (!alive) { b.dispose(); return; }
+        glCanvas = b.canvas;
+        Object.assign(glCanvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', pointerEvents: 'none' });
+        canvas.parentElement?.insertBefore(glCanvas, canvas);
+        loop.setView3D(b);
+        loop.onView3DLost = () => { glCanvas?.remove(); glCanvas = null; };
+      }).catch((e) => { console.error('[3d] 준비 실패 — 2D 로 계속', e); });
+    } else if (gfx !== 'saver') {
       // PixiJS 는 크기가 커서 전투에 들어올 때만 따로 불러온다
       void import('../render/lightLayer').then(async ({ LightLayer }) => {
         if (!alive) return;
@@ -78,14 +91,23 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
     ro.observe(canvas);
 
     const ptrs = new Map<number, Ptr>();
-    let pinch: { dist: number; mid: Vec2; zoom: number; cam: Vec2 } | null = null;
+    let pinch: { dist: number; mid: Vec2; zoom: number; cam: Vec2; anchor: Vec2 } | null = null;
     let gestureCancelled = false; // 두 손가락이 닿았던 제스처는 탭/선택으로 처리하지 않음
 
     const local = (e: PointerEvent): Vec2 => {
       const r = canvas.getBoundingClientRect();
       return { x: e.clientX - r.left, y: e.clientY - r.top };
     };
-    const toWorld = (p: Vec2) => screenToWorld(p, loop.camera, loop.viewport);
+    const toWorld = (p: Vec2) => loop.toWorld(p);
+    /** 화면 점 p 아래에 월드 점 anchor 가 오도록 하는 카메라 (3D 는 원근 때문에 두 번 맞춘다) */
+    const anchored = (anchor: Vec2, p: Vec2, zoom: number, from: Vec2): Camera => {
+      const c: Camera = { zoom, x: from.x, y: from.y };
+      for (let i = 0; i < (loop.view3d ? 3 : 1); i++) {
+        const w = loop.toWorld(p, c);
+        c.x += anchor.x - w.x; c.y += anchor.y - w.y;
+      }
+      return c;
+    };
 
     const updateAim = (screen: Vec2, start: Vec2) => {
       const slot = aimRef.current;
@@ -131,25 +153,31 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
     };
 
     const pickUnit = (screen: Vec2) => {
-      const w = toWorld(screen);
-      const pad = TOUCH_PAD / loop.camera.zoom;
+      // 화면에서 비교한다 (3D 는 유닛이 땅 위로 솟아 있으니 위쪽을 눌러도 잡히게)
       let best = null as (typeof loop.state.units)[number] | null;
       let bestD = Infinity;
+      const z = loop.camera.zoom;
       for (const u of loop.state.units) {
-        const d = dist2(u.pos, w);
-        if (d <= (u.radius + pad) ** 2 && d < bestD) { bestD = d; best = u; }
+        if (u.hp <= 0) continue;
+        const s = loop.toScreen(u.pos);
+        const r = u.radius * z + TOUCH_PAD;
+        const dx = screen.x - s.x;
+        let dy = screen.y - s.y;
+        if (loop.view3d && dy < 0) dy = Math.min(0, dy + r * 0.8);
+        const d = dx * dx + dy * dy;
+        if (d <= r * r && d < bestD) { bestD = d; best = u; }
       }
       return best;
     };
 
     // PC 테스트용: 마우스 오른쪽(또는 가운데) 버튼 끌기 = 화면 이동
-    let mousePan: { start: Vec2; cam: Vec2 } | null = null;
+    let mousePan: { start: Vec2; cam: Vec2; anchor: Vec2 } | null = null;
 
     const onDown = (e: PointerEvent) => {
-      canvas.setPointerCapture(e.pointerId);
+      try { canvas.setPointerCapture(e.pointerId); } catch { /* 이미 끝난 포인터 */ }
       const p = local(e);
       if (e.pointerType === 'mouse' && e.button !== 0) {
-        mousePan = { start: p, cam: { x: loop.camera.x, y: loop.camera.y } };
+        mousePan = { start: p, cam: { x: loop.camera.x, y: loop.camera.y }, anchor: toWorld(p) };
         return;
       }
       ptrs.set(e.pointerId, { id: e.pointerId, start: p, cur: p, startedAt: performance.now() });
@@ -161,11 +189,13 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         gestureCancelled = true;
         loop.overlay.dragBox = null;
         const [a, b] = [...ptrs.values()];
+        const mid = { x: (a.cur.x + b.cur.x) / 2, y: (a.cur.y + b.cur.y) / 2 };
         pinch = {
           dist: Math.hypot(a.cur.x - b.cur.x, a.cur.y - b.cur.y) || 1,
-          mid: { x: (a.cur.x + b.cur.x) / 2, y: (a.cur.y + b.cur.y) / 2 },
+          mid,
           zoom: loop.camera.zoom,
           cam: { x: loop.camera.x, y: loop.camera.y },
+          anchor: toWorld(mid),
         };
       }
     };
@@ -173,7 +203,7 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
     const onMove = (e: PointerEvent) => {
       if (mousePan) {
         const p = local(e);
-        loop.setCamera({ ...loop.camera, x: mousePan.cam.x - (p.x - mousePan.start.x) / loop.camera.zoom, y: mousePan.cam.y - (p.y - mousePan.start.y) / loop.camera.zoom });
+        loop.setCamera(anchored(mousePan.anchor, p, loop.camera.zoom, loop.camera));
         return;
       }
       const ptr = ptrs.get(e.pointerId);
@@ -185,10 +215,7 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         const mid = { x: (a.cur.x + b.cur.x) / 2, y: (a.cur.y + b.cur.y) / 2 };
         const zoom = pinch.zoom * (d / pinch.dist);
         // 두 손가락 중심점 아래의 월드 좌표가 고정되도록 카메라 이동
-        const vp = loop.viewport;
-        const anchorX = (pinch.mid.x - vp.width / 2) / pinch.zoom + pinch.cam.x;
-        const anchorY = (pinch.mid.y - vp.height / 2) / pinch.zoom + pinch.cam.y;
-        loop.setCamera({ zoom, x: anchorX - (mid.x - vp.width / 2) / zoom, y: anchorY - (mid.y - vp.height / 2) / zoom });
+        loop.setCamera(anchored(pinch.anchor, mid, zoom, loop.camera));
         return;
       }
       if (gestureCancelled) return;
@@ -242,10 +269,13 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
       const box = loop.overlay.dragBox;
       if (box) {
         loop.overlay.dragBox = null;
-        const a = toWorld({ x: Math.min(box.x0, box.x1), y: Math.min(box.y0, box.y1) });
-        const b = toWorld({ x: Math.max(box.x0, box.x1), y: Math.max(box.y0, box.y1) });
-        const picked = loop.state.units.filter((u) =>
-          u.controller === 'player' && u.pos.x >= a.x && u.pos.x <= b.x && u.pos.y >= a.y && u.pos.y <= b.y);
+        const x0 = Math.min(box.x0, box.x1), x1 = Math.max(box.x0, box.x1);
+        const y0 = Math.min(box.y0, box.y1), y1 = Math.max(box.y0, box.y1);
+        const picked = loop.state.units.filter((u) => {
+          if (u.controller !== 'player' || u.hp <= 0) return false;
+          const s = loop.toScreen(u.pos);
+          return s.x >= x0 && s.x <= x1 && s.y >= y0 && s.y <= y1;
+        });
         if (picked.length) {
           sel.clear();
           picked.forEach((u) => sel.add(u.uid));
@@ -281,8 +311,7 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
       const p = { x: e.offsetX, y: e.offsetY };
       const before = toWorld(p);
       const zoom = loop.camera.zoom * Math.exp(-e.deltaY * 0.0015);
-      const vp = loop.viewport;
-      loop.setCamera({ zoom, x: before.x - (p.x - vp.width / 2) / zoom, y: before.y - (p.y - vp.height / 2) / zoom });
+      loop.setCamera(anchored(before, p, zoom, loop.camera));
     };
 
     canvas.addEventListener('pointerdown', onDown);
@@ -296,6 +325,8 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
     return () => {
       ro.disconnect();
       loop.detach();
+      loop.onView3DLost = null;
+      glCanvas?.remove();
       alive = false;
       loop.lights = null;
       renderOpts.gpu = false;

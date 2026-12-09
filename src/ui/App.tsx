@@ -28,7 +28,7 @@ const readDailyDone = () => { try { return localStorage.getItem(DAILY_KEY) ?? ''
 import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
 import { SoundPanel } from './SoundPanel';
 import { Portrait } from './Portrait';
-import { GFX_LABEL, loadGfx, saveGfx, type GfxQuality } from '../store/gfx';
+import { GFX_LABEL, loadGfx, loadView3D, saveGfx, saveView3D, type GfxQuality } from '../store/gfx';
 import { ChangelogModal } from './ChangelogModal';
 import { BattleScreen, type FinishResult } from './BattleScreen';
 import { GrowthScreen } from './GrowthScreen';
@@ -82,6 +82,7 @@ export default function App() {
   const [dailyMode, setDailyMode] = useState(false);
   const [armDiscard, setArmDiscard] = useState(false);
   const [gfx, setGfx] = useState<GfxQuality>(loadGfx);
+  const [view3d, setView3d] = useState<boolean>(loadView3D);
   const [dailyDone, setDailyDone] = useState(readDailyDone);
   const [growth, setGrowth] = useState(false);
   const [records, setRecords] = useState(false);
@@ -418,6 +419,13 @@ export default function App() {
               ))}
             </div>
             <span style={S.dim}>{{ high: '빛 번짐을 가장 곱게. 기기가 뜨거워지면 낮추세요.', normal: '빛 효과는 그래픽 처리 장치로, 해상도는 적당히. 권장.', saver: '빛 효과·그을음·그림자를 줄이고 해상도를 낮춰 발열과 배터리를 아낍니다.' }[gfx]}</span>
+          </div>
+          <div style={{ display: 'grid', gap: 6, flexShrink: 0 }}>
+            <span style={{ fontWeight: 700 }}>3D 전장 <small style={S.dim}>— 시험 중, 다음 전투부터</small></span>
+            <button role="switch" aria-checked={view3d}
+              style={{ ...S.btn, minHeight: 48, borderColor: view3d ? '#e4a83c' : '#3d3c34', background: view3d ? '#3a2f1a' : S.btn.background }}
+              onClick={() => { setView3d(!view3d); saveView3D(!view3d); }}>{view3d ? '켜짐 — 3D 로 봅니다' : '꺼짐 — 2D 로 봅니다'}</button>
+            <span style={S.dim}>입체 지형·모델·그림자로 전장을 그립니다. 조작은 같습니다. 기기가 뜨거워지거나 끊기면 끄세요. 그래픽 품질 '높음'이면 그림자가 더 곱습니다.</span>
           </div>
           <SoundPanel />
           <SyncPanel sync={sync} />

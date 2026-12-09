@@ -105,7 +105,15 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
     const cam = loop.camera, vp = loop.viewport;
     const hw = vp.width / 2 / cam.zoom, hh = vp.height / 2 / cam.zoom;
     g.strokeStyle = 'rgba(255,255,255,0.85)'; g.lineWidth = 1;
-    g.strokeRect((cam.x - hw) * k + 0.5, (cam.y - hh) * k + 0.5, hw * 2 * k, hh * 2 * k);
+    if (loop.view3d) {
+      // 3D: 화면 네 귀퉁이가 땅에 닿는 곳 (먼 쪽이 넓은 사다리꼴)
+      const c = [[0, 0], [vp.width, 0], [vp.width, vp.height], [0, vp.height]].map(([sx, sy]) => loop.toWorld({ x: sx, y: sy }));
+      g.beginPath();
+      c.forEach((q, i) => { const x = Math.max(0, Math.min(W, q.x * k)), y = Math.max(0, Math.min(H, q.y * k)); if (i) g.lineTo(x, y); else g.moveTo(x, y); });
+      g.closePath(); g.stroke();
+    } else {
+      g.strokeRect((cam.x - hw) * k + 0.5, (cam.y - hh) * k + 0.5, hw * 2 * k, hh * 2 * k);
+    }
     g.strokeStyle = '#393833';
     g.strokeRect(0.5, 0.5, W - 1, H - 1);
   });

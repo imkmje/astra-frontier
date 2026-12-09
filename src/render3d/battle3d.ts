@@ -1,0 +1,512 @@
+/**
+ * 3D 전장 (2.3.0): 실제 전투 상태를 Three.js 로 그린다.
+ *  - 지형: 미션 지도에서 만든 높이 격자 + 바닥 표시 덧칠층(선택 고리·조준 원·장판은 2D 그리기 코드를 그대로 쓴다)
+ *  - 유닛: 병종별 모델을 '같은 모양 한 번에 그리기(InstancedMesh)'로
+ *  - 효과: 상태 변화를 보고 만든다 (사라진 유닛 → 폭발, 포구 섬광 → 연기, 사라진 포탄 → 명중 불꽃)
+ *  - 카메라: 2D 카메라(중심·배율)를 그대로 따라간다. 기울기는 고정, 회전 없음.
+ */
+import * as THREE from 'three';
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { buildTerrainMesh, Heightfield, loadTerrainTextures, S, type DecalUniforms } from './terrain3d';
+import { UnitLayer } from './units3d';
+import { bake } from './bake';
+import { FX } from '../mockup/fx';
+import * as M from '../mockup/models';
+import { renderGroundLayer, renderScreenOverlay } from '../engine/renderer';
+import { unitById } from '../data/registry';
+import type { BattleState, Camera, MissionDef, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport } from '../engine/types';
+
+const BASE = import.meta.env.BASE_URL + 'assets3d/';
+/** 카메라 기울기(수직에서 잰 각, rad) — 시안과 같다 */
+const POL = 0.82;
+const VFOV = 30;
+
+export type Quality3D = 'high' | 'normal';
+
+/** 색보정·주변부 어둡게·필름 낟알 (시안과 같은 값) */
+const GradeShader = {
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, amount: { value: 1 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse; uniform float time; uniform float amount; varying vec2 vUv;
+    float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + time) * 43758.5453); }
+    void main(){
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      float l = dot(c, vec3(0.299,0.587,0.114));
+      c = mix(vec3(l), c, 0.86);
+      c = mix(c * vec3(0.93,0.98,1.04), c * vec3(1.05,1.0,0.92), smoothstep(0.2,0.8,l));
+      c = (c - 0.5) * 1.08 + 0.5;
+      vec2 d = vUv - 0.5; c *= 1.0 - dot(d,d) * 0.6 * amount;
+      c += (rnd(vUv * 731.0) - 0.5) * 0.03 * amount;
+      gl_FragColor = vec4(clamp(c,0.0,1.0), 1.0);
+    }`,
+};
+
+const colorCache = new Map<string, THREE.Color>();
+function col(c: string): THREE.Color {
+  let v = colorCache.get(c);
+  if (!v) { v = new THREE.Color(); try { v.setStyle(c); } catch { v.set(0xffffff); } colorCache.set(c, v); }
+  return v;
+}
+
+const MAX_SEG = 800;
+
+export class Battle3D {
+  readonly canvas: HTMLCanvasElement;
+  private renderer: THREE.WebGLRenderer;
+  private scene = new THREE.Scene();
+  private camera = new THREE.PerspectiveCamera(VFOV, 1, 2, 1600);
+  private composer: EffectComposer;
+  private grade: ShaderPass;
+  private sun: THREE.DirectionalLight;
+  private hf: Heightfield;
+  private fx: FX;
+  private units: UnitLayer;
+  private fog: THREE.FogExp2;
+  // 바닥 표시층
+  private decalCv = document.createElement('canvas');
+  private decalG: CanvasRenderingContext2D;
+  private decalTex: THREE.CanvasTexture;
+  private decalU: DecalUniforms;
+  private decalRect = { x: 0, y: 0, w: 1, h: 1 };
+  // 포탄 선
+  private segPos = new Float32Array(MAX_SEG * 6);
+  private segCol = new Float32Array(MAX_SEG * 6);
+  private segGeo = new THREE.BufferGeometry();
+  // 상태 변화 추적
+  private alive = new Map<number, { x: number; y: number; r: number; bio: boolean; air: boolean }>();
+  private aliveNext = new Map<number, { x: number; y: number; r: number; bio: boolean; air: boolean }>();
+  private muzzlePrev = new Map<number, number>();
+  private shots = new Map<number, { x: number; y: number; splash: number; style: string; color: string }>();
+  private shotsNext = new Map<number, { x: number; y: number; splash: number; style: string; color: string }>();
+  private seenParticles = new WeakSet<object>();
+  private hiveLights: THREE.PointLight[] = [];
+  private lastT = -1;
+  private vp: Viewport = { width: 1, height: 1, dpr: 1 };
+  private zoom = 1;
+  private shadowHalf = 0;
+  private readonly ground = (x: number, z: number): number => this.hf.at(x, z);
+  /** 한 프레임에 든 시간(ms, 이동 평균) — 성능 점검용 */
+  readonly perf = { update: 0, decal: 0, gl: 0, overlay: 0 };
+
+  private constructor(readonly mission: MissionDef, readonly quality: Quality3D, hf: Heightfield) {
+    this.hf = hf;
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    this.canvas = this.renderer.domElement;
+    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 0.95;
+    const fogColor = new THREE.Color(0x9a96a0);
+    this.fog = new THREE.FogExp2(fogColor, 0.0024);
+    this.scene.fog = this.fog; this.scene.background = fogColor;
+
+    this.sun = new THREE.DirectionalLight(0xffeedd, 4.4);
+    this.sun.castShadow = true;
+    const sz = quality === 'high' ? 2048 : 1024; this.sun.shadow.mapSize.set(sz, sz);
+    this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.04;
+    this.scene.add(this.sun, this.sun.target);
+    this.scene.add(new THREE.HemisphereLight(0xb0c0d8, 0x4a4040, 0.24));
+
+    this.decalCv.width = quality === 'high' ? 1536 : 1280; this.decalCv.height = quality === 'high' ? 1152 : 960;
+    this.decalG = this.decalCv.getContext('2d')!;
+    this.decalTex = new THREE.CanvasTexture(this.decalCv);
+    this.decalTex.generateMipmaps = false; this.decalTex.minFilter = THREE.LinearFilter;
+    this.decalU = { decalTex: { value: this.decalTex }, decalRect: { value: new THREE.Vector4(0, 0, 1, 1) }, decalOn: { value: 1 }, decalLinear: { value: 1 } };
+
+    this.fx = new FX(this.ground); this.scene.add(this.fx.group); this.fx.setFog(this.fog);
+    this.units = new UnitLayer(this.scene);
+
+    this.segGeo.setAttribute('position', new THREE.BufferAttribute(this.segPos, 3).setUsage(THREE.DynamicDrawUsage));
+    this.segGeo.setAttribute('color', new THREE.BufferAttribute(this.segCol, 3).setUsage(THREE.DynamicDrawUsage));
+    const seg = new THREE.LineSegments(this.segGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    seg.frustumCulled = false; seg.renderOrder = 4; this.scene.add(seg);
+
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: quality === 'high' ? 4 : 2 });
+    this.composer = new EffectComposer(this.renderer, rt);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.42, 0.55, 0.92));
+    this.composer.addPass(new OutputPass());
+    this.grade = new ShaderPass(GradeShader); this.composer.addPass(this.grade);
+  }
+
+  /** 자원(지형 재질·하늘 빛·바위 모델)을 불러와 장면을 만든다 */
+  static async create(mission: MissionDef, quality: Quality3D): Promise<Battle3D> {
+    const hf = new Heightfield(mission);
+    const b = new Battle3D(mission, quality, hf);
+    const pmrem = new THREE.PMREMGenerator(b.renderer);
+    const gl = new GLTFLoader();
+    const loadModel = async (n: string) => (await gl.loadAsync(`${BASE}models/${n}/${n}.gltf`)).scene;
+    const W = hf.w + 140, D = hf.d + 140;
+    const [hdr, tex, boulder, rock, deadTree] = await Promise.all([
+      new HDRLoader().loadAsync(BASE + 'hdri/dry_cracked_lake_1k.hdr'),
+      loadTerrainTextures(BASE, W / 9, D / 9),
+      loadModel('namaqualand_boulder_02'), loadModel('rock_09'), loadModel('dead_tree_trunk'),
+    ]);
+    hdr.mapping = THREE.EquirectangularReflectionMapping;
+    b.scene.environment = pmrem.fromEquirectangular(hdr).texture; b.scene.environmentIntensity = 0.34;
+    hdr.dispose(); pmrem.dispose();
+    b.scene.add(buildTerrainMesh(hf, tex, b.decalU));
+    b.scatterRocks(boulder, rock, deadTree);
+    b.placePoints();
+    return b;
+  }
+
+  /* ───────────── 배치 ───────────── */
+
+  private scatterRocks(boulder: THREE.Object3D, rock: THREE.Object3D, tree: THREE.Object3D): void {
+    const m = this.mission.map;
+    let seed = (m.terrain.contourSeed % 997) + 7;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const kinds = [bake(boulder), bake(rock), bake(tree)];
+    const lists: THREE.Matrix4[][] = [[], [], []];
+    const put = (k: number, x: number, z: number, s: number, sink = 0.15) => {
+      const mm = new THREE.Matrix4().compose(new THREE.Vector3(x, this.hf.at(x, z) - sink * s, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28), new THREE.Vector3(s, s, s));
+      lists[k].push(mm);
+    };
+    // 장애물 테두리를 따라 큰 바위, 안쪽에 몇 개
+    for (const poly of m.terrain.blockers) {
+      for (let i = 0; i < poly.length; i++) {
+        const a = poly[i], c = poly[(i + 1) % poly.length];
+        const len = Math.hypot(c.x - a.x, c.y - a.y) * S;
+        const n = Math.max(1, Math.floor(len / 9));
+        for (let j = 0; j < n; j++) {
+          const t = (j + rnd()) / n;
+          put(rnd() < 0.55 ? 0 : 1, (a.x + (c.x - a.x) * t) * S + (rnd() - 0.5) * 3, (a.y + (c.y - a.y) * t) * S + (rnd() - 0.5) * 3, 2 + rnd() * 3.5);
+        }
+      }
+      const cx = poly.reduce((s, v) => s + v.x, 0) / poly.length * S, cz = poly.reduce((s, v) => s + v.y, 0) / poly.length * S;
+      for (let i = 0; i < 3; i++) put(0, cx + (rnd() - 0.5) * 8, cz + (rnd() - 0.5) * 8, 4 + rnd() * 4);
+    }
+    // 맵 가장자리 바깥(산자락)과 빈 들판에 잔돌·고사목
+    const w = this.hf.w, d = this.hf.d;
+    for (let i = 0; i < 60; i++) {
+      const side = i % 4; const t = rnd();
+      const off = 4 + rnd() * 26;
+      const x = side === 0 ? t * w : side === 1 ? t * w : side === 2 ? -off : w + off;
+      const z = side === 0 ? -off : side === 1 ? d + off : t * d;
+      put(rnd() < 0.5 ? 0 : 1, x, z, 3 + rnd() * 6);
+    }
+    const clear = (x: number, z: number) => m.points.every((p) => Math.hypot(p.pos.x * S - x, p.pos.y * S - z) > p.radius * S + 8);
+    for (let i = 0; i < Math.round(w * d / 900); i++) {
+      const x = rnd() * w, z = rnd() * d;
+      if (!clear(x, z)) continue;
+      if (rnd() < 0.15) put(2, x, z, 2.6 + rnd(), 0.05); else put(1, x, z, 0.6 + rnd() * 1.4);
+    }
+    kinds.forEach((k, i) => {
+      const L = lists[i]; if (!L.length) return;
+      const im = new THREE.InstancedMesh(k.hull.geo, k.hull.mats, L.length);
+      L.forEach((mm, j) => im.setMatrixAt(j, mm));
+      im.castShadow = true; im.receiveShadow = true;
+      im.computeBoundingSphere();
+      this.scene.add(im);
+    });
+  }
+
+  private placePoints(): void {
+    const fit = (o: THREE.Object3D, r: number, span: number) => { o.scale.setScalar((r * S * 2) / span); };
+    for (const p of this.mission.map.points) {
+      const x = p.pos.x * S, z = p.pos.y * S, y = this.hf.at(x, z);
+      if (p.kind === 'playerBase') {
+        const kit = M.buildBase(); fit(kit.root, p.radius, 36); kit.root.position.set(x, y, z); kit.root.rotation.y = 0.5; this.scene.add(kit.root);
+      } else if (p.kind === 'core') {
+        const h = M.buildHive(); fit(h, p.radius, 26); h.position.set(x, y, z); this.scene.add(h);
+        const l = new THREE.PointLight(0xff6a20, 220, 60, 1.8); l.position.set(x, y + 8, z); this.scene.add(l); this.hiveLights.push(l);
+      } else if (p.kind === 'etherNode') {
+        for (let i = 0; i < 3; i++) {
+          const a = i * 2.1 + p.pos.x; const c = M.buildCrystals(i + Math.round(p.pos.x));
+          const cx = x + Math.cos(a) * p.radius * S * 0.35, cz = z + Math.sin(a) * p.radius * S * 0.35;
+          c.position.set(cx, this.hf.at(cx, cz) - 0.2, cz); c.scale.setScalar(0.9 + i * 0.25); this.scene.add(c);
+        }
+        const l = new THREE.PointLight(0x7fd0e0, 30, 18, 2); l.position.set(x, y + 3, z); this.scene.add(l);
+      } else if (p.kind === 'alloyNode') {
+        const w = M.buildWreck(); w.position.set(x, y - 0.3, z); w.rotation.y = p.pos.x * 0.01; this.scene.add(w);
+      } else if (p.kind === 'spawn') {
+        for (let i = 0; i < 6; i++) {
+          const a = i * 1.05 + 0.4, r = p.radius * S + 3 + (i % 3) * 3;
+          const fx = x + Math.cos(a) * r, fz = z + Math.sin(a) * r;
+          const f = M.buildFlora(i + 3, 0xb46cff); f.position.set(fx, this.hf.at(fx, fz), fz); f.scale.setScalar(1 + (i % 2)); this.scene.add(f);
+        }
+      }
+    }
+    this.scene.traverse((o) => { const mm = o as THREE.Mesh; if (mm.isMesh && !(mm as unknown as THREE.InstancedMesh).isInstancedMesh) { mm.castShadow = true; mm.receiveShadow = true; } });
+  }
+
+  /* ───────────── 카메라 · 좌표 변환 ───────────── */
+
+  resize(width: number, height: number, dpr: number): void {
+    this.vp = { width, height, dpr };
+    const pr = Math.min(dpr || 1, this.quality === 'high' ? 1.5 : 1.25);
+    this.renderer.setPixelRatio(pr);
+    this.renderer.setSize(width, height, false);
+    this.composer.setPixelRatio(pr);
+    this.composer.setSize(width, height);
+    this.fx.viewH.value = height * pr;
+  }
+
+  private placeCamera(cam: Camera, vp: Viewport, jx = 0, jy = 0): void {
+    const aspect = vp.width / Math.max(1, vp.height);
+    this.camera.aspect = aspect;
+    const W = (vp.width / cam.zoom) * S; // 화면 가운데 가로 폭(m) — 2D 와 같은 배율
+    const d = W / (2 * Math.tan((VFOV * Math.PI) / 360) * aspect);
+    const tx = cam.x * S + jx, tz = cam.y * S + jy;
+    this.camera.position.set(tx, Math.cos(POL) * d, tz + Math.sin(POL) * d);
+    this.camera.near = Math.max(1, d * 0.3); this.camera.far = d * 3 + 300;
+    this.camera.lookAt(tx, 0, tz);
+    this.camera.updateProjectionMatrix();
+    this.camera.updateMatrixWorld();
+    // 안개: 멀리 볼수록 옅게 (너무 뿌옇지 않게)
+    this.fog.density = 0.0024 * Math.min(1.4, 170 / d);
+    this.fx.setFog(this.fog);
+    // 해: 카메라가 보는 곳을 따라다닌다 → 그림자 해상도를 화면에만 쓴다
+    const half = Math.ceil(W * 0.85 / 10) * 10;
+    this.sun.position.set(tx - 130, 62 + d * 0.1, tz + 40);
+    this.sun.target.position.set(tx, 0, tz);
+    if (half !== this.shadowHalf) {
+      this.shadowHalf = half;
+      Object.assign(this.sun.shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 10, far: 400 + half });
+      this.sun.shadow.camera.updateProjectionMatrix();
+    }
+  }
+
+  private v = new THREE.Vector3();
+  /** 월드 px + 높이(m) → 화면 CSS px */
+  project(x: number, y: number, h = 0): { x: number; y: number } | null {
+    const X = x * S, Z = y * S;
+    this.v.set(X, this.hf.at(X, Z) + h, Z).project(this.camera);
+    if (this.v.z > 1) return null;
+    return { x: (this.v.x + 1) / 2 * this.vp.width, y: (1 - this.v.y) / 2 * this.vp.height };
+  }
+
+  private ray = new THREE.Raycaster();
+  private ndc = new THREE.Vector2();
+  /** 화면 CSS px → 월드 px (지면과 만나는 곳). cam 을 주면 그 카메라로 계산 */
+  toWorld(sx: number, sy: number, cam?: Camera, vp?: Viewport): Vec2 {
+    if (cam) this.placeCamera(cam, vp ?? this.vp);
+    const v = vp ?? this.vp;
+    this.ndc.set((sx / v.width) * 2 - 1, -(sy / v.height) * 2 + 1);
+    this.ray.setFromCamera(this.ndc, this.camera);
+    const o = this.ray.ray.origin, d = this.ray.ray.direction;
+    let h = 0, X = 0, Z = 0;
+    for (let i = 0; i < 4; i++) {
+      const t = (h - o.y) / (d.y || -1e-6);
+      X = o.x + d.x * t; Z = o.z + d.z * t;
+      h = this.hf.at(X, Z);
+    }
+    return { x: X / S, y: Z / S };
+  }
+
+  toScreen(p: Vec2, cam?: Camera, vp?: Viewport): Vec2 {
+    if (cam) this.placeCamera(cam, vp ?? this.vp);
+    return this.project(p.x, p.y, 0) ?? { x: -9999, y: -9999 };
+  }
+
+  /* ───────────── 그리기 ───────────── */
+
+  render(state: BattleState, cam: Camera, vp: Viewport, overlay: RenderOverlay, theme: RenderTheme, realTime: number, top: CanvasRenderingContext2D | null): void {
+    const dt = this.lastT < 0 ? 0.016 : Math.min(0.1, realTime - this.lastT);
+    this.lastT = realTime;
+    this.zoom = cam.zoom;
+    const amp = state.shake * 1.4;
+    const jx = amp > 0 ? (Math.sin(realTime * 73.1) + Math.sin(realTime * 41.7 + 1.3)) * 0.5 * amp : 0;
+    const jy = amp > 0 ? (Math.sin(realTime * 67.9 + 2.1) + Math.sin(realTime * 53.3)) * 0.5 * amp : 0;
+    this.placeCamera(cam, vp, jx, jy);
+    const t0 = performance.now();
+    this.units.update(state.units, (id) => unitById.get(id), this.ground, realTime);
+    this.detectEvents(state);
+    this.drawShots(state);
+    for (const l of this.hiveLights) l.intensity = 200 + Math.sin(realTime * 2.2) * 40;
+    this.fx.update(dt);
+    const t1 = performance.now();
+    this.drawDecals(state, overlay, theme, realTime);
+    const t2 = performance.now();
+    this.grade.uniforms.time.value = realTime % 10;
+    this.composer.render();
+    const t3 = performance.now();
+    if (top) renderScreenOverlay(top, state, this.mission, cam.zoom, theme, vp, overlay, (x, y, h) => this.project(x, y, h), (u) => this.topOf(u));
+    const t4 = performance.now();
+    const P = this.perf, a = 0.1;
+    P.update += (t1 - t0 - P.update) * a; P.decal += (t2 - t1 - P.decal) * a; P.gl += (t3 - t2 - P.gl) * a; P.overlay += (t4 - t3 - P.overlay) * a;
+  }
+
+  private topOf(u: UnitState): number {
+    const def = unitById.get(u.defId);
+    return def ? this.units.topOf(u, def) : 3;
+  }
+
+  private corner = new THREE.Vector3();
+  private drawDecals(state: BattleState, overlay: RenderOverlay, theme: RenderTheme, t: number): void {
+    // 화면 네 귀퉁이가 땅에 닿는 곳 → 바닥 표시층이 덮을 사각형
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    const o = this.camera.position;
+    for (const [nx, ny] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      this.corner.set(nx, ny, 0.5).unproject(this.camera).sub(o).normalize();
+      const k = this.corner.y < -0.02 ? -o.y / this.corner.y : 2000;
+      const X = o.x + this.corner.x * Math.min(k, 2000), Z = o.z + this.corner.z * Math.min(k, 2000);
+      x0 = Math.min(x0, X); x1 = Math.max(x1, X); z0 = Math.min(z0, Z); z1 = Math.max(z1, Z);
+    }
+    const m = this.mission.map;
+    const pad = 6;
+    x0 = Math.max(-40, x0 - pad); z0 = Math.max(-40, z0 - pad);
+    x1 = Math.min(m.width * S + 40, x1 + pad); z1 = Math.min(m.height * S + 40, z1 + pad);
+    const r = this.decalRect;
+    r.x = x0 / S; r.y = z0 / S; r.w = Math.max(10, (x1 - x0) / S); r.h = Math.max(10, (z1 - z0) / S);
+    renderGroundLayer(this.decalG, state, this.mission, r, this.decalCv.width, this.decalCv.height, this.zoom, overlay, theme, t);
+    this.decalU.decalRect.value.set(r.x * S, r.y * S, r.w * S, r.h * S);
+    this.decalTex.needsUpdate = true;
+  }
+
+  /* ───────────── 상태 변화 → 효과 ───────────── */
+
+  private tmpA = new THREE.Vector3();
+  private tmpB = new THREE.Vector3();
+
+  private detectEvents(state: BattleState): void {
+    const next = this.aliveNext; next.clear();
+    for (const u of state.units) {
+      if (u.hp <= 0) continue;
+      const def = unitById.get(u.defId);
+      const air = !!def?.tags.includes('air');
+      next.set(u.uid, { x: u.pos.x, y: u.pos.y, r: u.radius, bio: !!def && (def.tags.includes('bio') || (u.side === 'enemy' && !def.tags.some((t) => t === 'mech' || t === 'vehicle' || t === 'drone' || t === 'infantry' || t === 'structure'))), air });
+      // 포구 섬광이 새로 켜졌을 때 한 번
+      const prev = this.muzzlePrev.get(u.uid) ?? 0;
+      if (u.muzzleFlash > prev + 0.01 && def) {
+        const big = def.projectile.style === 'shell' || (def.projectile.splashRadius ?? 0) > 0;
+        this.units.muzzleOf(u, def, this.ground, this.tmpA);
+        this.tmpB.set(Math.cos(u.turretAngle), 0, Math.sin(u.turretAngle));
+        this.fx.muzzle(this.tmpA, this.tmpB, big, u.side === 'enemy' ? 0xff8a50 : 0xffb860);
+      }
+      this.muzzlePrev.set(u.uid, u.muzzleFlash);
+    }
+    for (const [uid, d] of this.alive) {
+      if (next.has(uid)) continue;
+      this.muzzlePrev.delete(uid);
+      const X = d.x * S, Z = d.y * S;
+      this.tmpA.set(X, this.hf.at(X, Z) + (d.air ? 6 : 0), Z);
+      const size = Math.max(0.45, Math.min(2.2, d.r / 16));
+      if (d.bio) {
+        // 생물: 불꽃 대신 체액 튀김
+        for (let i = 0; i < 12 * size; i++) {
+          const a = Math.random() * 6.28;
+          this.fx.smoke.add({ x: X, y: this.tmpA.y + 0.5, z: Z, vx: Math.cos(a) * 5 * size, vy: 2 + Math.random() * 4, vz: Math.sin(a) * 5 * size, drag: 3, life: 1 + Math.random(), s0: 1.2 * size, s1: 3.5 * size, r: 0.32, g: 0.2, b: 0.26, a: 0.8 });
+        }
+      } else {
+        this.fx.explosion(this.tmpA, size);
+      }
+    }
+    // 바꿔 끼우기 (할당 없이)
+    this.aliveNext = this.alive; this.alive = next;
+
+    for (const q of state.particles) {
+      if (this.seenParticles.has(q)) continue;
+      this.seenParticles.add(q);
+      if (q.kind === 'ring') continue;
+      const X = q.pos.x * S, Z = q.pos.y * S, Y = this.hf.at(X, Z) + 0.8;
+      const c = col(q.color);
+      const life = q.maxLife;
+      switch (q.kind) {
+        case 'spark': case 'ember':
+          this.fx.glow.add({ x: X, y: Y, z: Z, vx: q.vel.x * S, vy: 2 + Math.random() * 4, vz: q.vel.y * S, drag: 3, life, s0: Math.max(0.6, q.size * S * 3), s1: 0.3, r: c.r, g: c.g, b: c.b, a: 1.2 });
+          break;
+        case 'smoke':
+          this.fx.smoke.add({ x: X, y: Y, z: Z, vx: q.vel.x * S, vy: 1.2, vz: q.vel.y * S, drag: 1.2, rise: 0.5, life: life * 1.4, s0: Math.max(1, q.size * S * 2), s1: Math.max(3, q.size * S * 5), r: 0.42, g: 0.4, b: 0.38, a: 0.55 });
+          break;
+        case 'debris':
+          this.fx.smoke.add({ x: X, y: Y, z: Z, vx: q.vel.x * S, vy: 3, vz: q.vel.y * S, drag: 2, life: life, s0: 0.6, s1: 1.6, r: 0.25, g: 0.23, b: 0.2, a: 0.8 });
+          break;
+        case 'flash':
+          this.tmpA.set(X, Y + 1.5, Z);
+          this.fx.flash(this.tmpA, 40 + q.size * 0.6, Math.min(0.3, life), c.getHex());
+          this.fx.glow.add({ x: X, y: Y + 0.5, z: Z, life: Math.min(0.25, life), s0: Math.max(2, q.size * S * 2.5), s1: Math.max(3, q.size * S * 3.5), r: c.r, g: c.g, b: c.b, a: 1.3 });
+          break;
+      }
+    }
+  }
+
+  private drawShots(state: BattleState): void {
+    let n = 0;
+    const P = this.segPos, C = this.segCol;
+    const seg = (ax: number, ay: number, az: number, bx: number, by: number, bz: number, c: THREE.Color, ka: number, kb: number) => {
+      if (n >= MAX_SEG) return;
+      const i = n * 6;
+      P[i] = ax; P[i + 1] = ay; P[i + 2] = az; P[i + 3] = bx; P[i + 4] = by; P[i + 5] = bz;
+      C[i] = c.r * ka; C[i + 1] = c.g * ka; C[i + 2] = c.b * ka; C[i + 3] = c.r * kb; C[i + 4] = c.g * kb; C[i + 5] = c.b * kb;
+      n++;
+    };
+    const next = this.shotsNext; next.clear();
+    for (const p of state.projectiles) {
+      const d = p.def;
+      const color = d.color ?? (p.side === 'player' ? '#ffd08a' : '#ff8a5a');
+      const c = col(color);
+      const fx = p.from.x * S, fz = p.from.y * S, fy = this.hf.at(fx, fz) + 1.6;
+      const x = p.pos.x * S, z = p.pos.y * S;
+      const tx = p.target.x * S, tz = p.target.y * S;
+      const dx = tx - fx, dz = tz - fz; const dist = Math.hypot(dx, dz) || 1;
+      const ux = dx / dist, uz = dz / dist;
+      const lift = d.arc ? Math.sin(p.progress * Math.PI) * dist * 0.22 : 0;
+      const y = this.hf.at(x, z) + 1.6 * (1 - p.progress) + 0.8 * p.progress + lift;
+      if (!p.impacted) next.set(p.id, { x: p.target.x, y: p.target.y, splash: d.splashRadius ?? 0, style: d.style, color });
+      switch (d.style) {
+        case 'bullet': case 'tracer': {
+          const L = d.style === 'tracer' ? 2.2 : 1.2;
+          seg(x - ux * L, y, z - uz * L, x, y, z, c, 0, 3);
+          break;
+        }
+        case 'shell': case 'grenade': {
+          const L = 1.2;
+          const yb = y - (d.arc ? Math.cos(p.progress * Math.PI) * 0.6 : 0);
+          seg(x - ux * L, yb, z - uz * L, x, y, z, c, 0.4, 4);
+          if (Math.random() < 0.5) this.fx.glow.add({ x, y, z, life: 0.08, s0: 1.4, s1: 0.6, r: c.r, g: c.g, b: c.b, a: 1 });
+          break;
+        }
+        case 'missile': {
+          seg(x - ux * 1.4, y, z - uz * 1.4, x, y, z, c, 0.6, 3);
+          if (Math.random() < 0.7) this.fx.smoke.add({ x: x - ux, y, z: z - uz, vy: 0.3, drag: 1, life: 1.2, s0: 0.5, s1: 2.2, r: 0.7, g: 0.68, b: 0.64, a: 0.35 });
+          this.fx.glow.add({ x, y, z, life: 0.05, s0: 1.2, s1: 0.8, r: 1, g: 0.7, b: 0.4, a: 1 });
+          break;
+        }
+        case 'rail': {
+          const a = p.impacted ? Math.max(0, Math.min(1, p.fade / 0.14)) : Math.max(0, 1 - p.progress * 0.7);
+          seg(fx, fy, fz, x, this.hf.at(x, z) + 1.2, z, c, 3 * a, 3 * a);
+          break;
+        }
+        case 'beam': {
+          const fl = (0.75 + 0.25 * Math.sin(this.lastT * 70 + p.id)) * (p.impacted ? Math.max(0, Math.min(1, p.fade / 0.14)) : 1);
+          seg(fx, fy, fz, tx, this.hf.at(tx, tz) + 1.2, tz, c, 3 * fl, 3 * fl);
+          break;
+        }
+      }
+    }
+    // 사라진(착탄한) 포탄 → 명중 효과
+    for (const [id, s] of this.shots) {
+      if (next.has(id)) continue;
+      const X = s.x * S, Z = s.y * S;
+      this.tmpA.set(X, this.hf.at(X, Z) + 0.8, Z);
+      if (s.splash > 0) this.fx.explosion(this.tmpA, Math.max(0.35, Math.min(1.3, s.splash / 60)));
+      else if (s.style === 'beam' || s.style === 'rail') this.fx.spark(this.tmpA, col(s.color).getHex());
+      else this.fx.glow.add({ x: X, y: this.tmpA.y, z: Z, life: 0.1, s0: 1.2, s1: 0.4, r: 1, g: 0.8, b: 0.5, a: 1 });
+    }
+    this.shotsNext = this.shots; this.shots = next;
+    this.segGeo.setDrawRange(0, n * 2);
+    (this.segGeo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
+    (this.segGeo.attributes.color as THREE.BufferAttribute).needsUpdate = true;
+  }
+
+  dispose(): void {
+    this.units.dispose();
+    this.scene.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.geometry) m.geometry.dispose();
+      const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+      if (Array.isArray(mat)) mat.forEach((x) => x.dispose()); else mat?.dispose();
+    });
+    this.decalTex.dispose();
+    this.composer.dispose();
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+  }
+}

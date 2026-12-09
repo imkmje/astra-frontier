@@ -1,0 +1,100 @@
+/**
+ * 모델 굽기 (2.3.0): 여러 부품으로 된 모델을 '재질별 묶음 하나'로 합쳐서,
+ * 같은 병종 수십 기를 InstancedMesh 한 번(재질 수만큼)에 그릴 수 있게 한다.
+ * 포탑처럼 따로 도는 부품은 별도 묶음(pivot 기준)으로 굽는다.
+ */
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+
+export interface BakedPart {
+  geo: THREE.BufferGeometry;
+  mats: THREE.Material[];
+  /** 모델 좌표에서 이 부품의 회전 중심 */
+  pivot: THREE.Vector3;
+}
+export interface BakedModel {
+  hull: BakedPart;
+  turret?: BakedPart;
+  /** 위에서 본 가장 긴 폭(m) — 화면 크기 맞추기용 */
+  footprint: number;
+  height: number;
+  /** 포구 위치(모델 좌표, 포탑 기준) */
+  muzzle?: THREE.Vector3;
+}
+
+const KEEP = ['position', 'normal', 'uv', 'color'] as const;
+
+/** 합치기 전에 속성 모양을 맞춘다: 색인 없앰, position·normal·uv·color 만 */
+function normalize(g: THREE.BufferGeometry, m: THREE.Matrix4): THREE.BufferGeometry {
+  const n = (g.index ? g.toNonIndexed() : g.clone()) as THREE.BufferGeometry;
+  for (const k of Object.keys(n.attributes)) if (!(KEEP as readonly string[]).includes(k)) n.deleteAttribute(k);
+  const cnt = n.attributes.position.count;
+  if (!n.attributes.normal) n.computeVertexNormals();
+  if (!n.attributes.uv) n.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(cnt * 2), 2));
+  if (!n.attributes.color) n.setAttribute('color', new THREE.BufferAttribute(new Float32Array(cnt * 3).fill(1), 3));
+  n.morphAttributes = {};
+  n.clearGroups();
+  n.applyMatrix4(m);
+  return n;
+}
+
+function bakeBucket(items: Array<{ geo: THREE.BufferGeometry; mat: THREE.Material; m: THREE.Matrix4 }>, pivot: THREE.Vector3): BakedPart {
+  const byMat = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  for (const it of items) {
+    const list = byMat.get(it.mat) ?? [];
+    list.push(normalize(it.geo, it.m));
+    byMat.set(it.mat, list);
+  }
+  const mats: THREE.Material[] = [];
+  const geos: THREE.BufferGeometry[] = [];
+  for (const [mat, list] of byMat) {
+    mats.push(mat);
+    geos.push(list.length === 1 ? list[0] : mergeGeometries(list, false)!);
+  }
+  const geo = mergeGeometries(geos, true)!;
+  geo.computeBoundingSphere();
+  return { geo, mats, pivot };
+}
+
+/**
+ * root 를 굽는다. turret 이 주어지면 그 아래 부품은 따로 굽는다.
+ * recolor 로 재질을 바꿔 끼울 수 있다 (적 표식 색 등). 같은 재질은 한 번만 바꾼다.
+ */
+export function bake(root: THREE.Object3D, opts: { turret?: THREE.Object3D; muzzle?: THREE.Object3D; recolor?: (m: THREE.Material) => THREE.Material } = {}): BakedModel {
+  root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.scale.set(1, 1, 1);
+  root.updateMatrixWorld(true);
+  const swap = new Map<THREE.Material, THREE.Material>();
+  const matOf = (m: THREE.Material) => {
+    if (!opts.recolor) return m;
+    let r = swap.get(m);
+    if (!r) { r = opts.recolor(m); swap.set(m, r); }
+    return r;
+  };
+  const tur = opts.turret;
+  const turInv = tur ? new THREE.Matrix4().copy(tur.matrixWorld).invert() : null;
+  const hullItems: Array<{ geo: THREE.BufferGeometry; mat: THREE.Material; m: THREE.Matrix4 }> = [];
+  const turItems: typeof hullItems = [];
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+    let under = false;
+    for (let p: THREE.Object3D | null = mesh; p; p = p.parent) if (p === tur) { under = true; break; }
+    if (under && turInv) turItems.push({ geo: mesh.geometry, mat: matOf(mesh.material), m: new THREE.Matrix4().multiplyMatrices(turInv, mesh.matrixWorld) });
+    else hullItems.push({ geo: mesh.geometry, mat: matOf(mesh.material), m: mesh.matrixWorld.clone() });
+  });
+  const box = new THREE.Box3().setFromObject(root);
+  const size = box.getSize(new THREE.Vector3());
+  const pivot = tur ? new THREE.Vector3().setFromMatrixPosition(tur.matrixWorld) : new THREE.Vector3();
+  let muzzle: THREE.Vector3 | undefined;
+  if (opts.muzzle) {
+    const w = new THREE.Vector3().setFromMatrixPosition(opts.muzzle.matrixWorld);
+    muzzle = turInv ? w.applyMatrix4(turInv) : w;
+  }
+  return {
+    hull: bakeBucket(hullItems, new THREE.Vector3()),
+    turret: turItems.length ? bakeBucket(turItems, pivot) : undefined,
+    footprint: Math.max(size.x, size.z),
+    height: size.y,
+    muzzle,
+  };
+}

@@ -8,7 +8,6 @@ import { ARMY_CAP } from '../engine/simulation';
 import type { CSSProperties, ReactNode } from 'react';
 import { skillById, unitById } from '../data/registry';
 import { HoldButton } from './HoldButton';
-import { worldToScreen } from '../engine/camera';
 import { roleOf } from '../engine/difficulty';
 import type { GameLoop } from '../engine/loop';
 import { bonusProgress, objectiveStatus } from '../engine/objectives';
@@ -104,7 +103,7 @@ export function WaveEdgeMarks({ loop, forecast, safe }: { loop: GameLoop; foreca
   return (
     <>
       {marks.map((f) => {
-        const p = worldToScreen(f.pos!, loop.camera, vp);
+        const p = loop.toScreen(f.pos!);
         const inside = p.x >= safe.left && p.x <= vp.width - safe.right && p.y >= safe.top && p.y <= vp.height - safe.bottom;
         let x = p.x, y = p.y;
         if (!inside) {

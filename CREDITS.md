@@ -9,7 +9,7 @@
 | PixiJS 8 | 전장 빛 층(0.13.0~) | MIT | https://pixijs.com · npm `pixi.js` |
 | Vite | 빌드 | MIT | https://vite.dev |
 | Vitest | 자동 점검 | MIT | https://vitest.dev |
-| three.js | 3.0 시안 3D 전장 | MIT | https://threejs.org · npm `three` |
+| three.js | 3D 전장 (2.3.0~, 시안 포함) | MIT | https://threejs.org · npm `three` |
 | Pretendard | 게임 전체 글꼴(2.1.0~) | SIL Open Font License 1.1 | https://github.com/orioncactus/pretendard · npm `pretendard` |
 
 ## 그림·소리

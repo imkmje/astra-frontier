@@ -1,0 +1,206 @@
+/**
+ * 미션별 3D 지형 (2.3.0).
+ * 맵 자료(크기·지형 장애물·지점)에서 높이 격자를 만든다.
+ *  - 유닛이 다니는 땅은 거의 평평하게(±1m 안팎) → 유닛 높이 계산이 단순하고 조준이 정확하다
+ *  - 지형 장애물(blockers)은 바위 언덕으로 솟는다 (유닛은 원래 그 안에 들어가지 않는다)
+ *  - 맵 바깥은 산으로 둘러 빈 하늘이 보이지 않게 한다
+ * 바닥 표시(선택 고리·조준 원·장판 등)는 화면 크기 캔버스를 지형 위에 덧칠한다(decal).
+ */
+import * as THREE from 'three';
+import { fbm } from '../mockup/terrain';
+import type { MissionDef, Vec2 } from '../engine/types';
+
+/** 월드 1px = 0.1m */
+export const S = 0.1;
+/** 맵 바깥 여백(m) */
+export const MARGIN = 70;
+const CELL = 2; // 격자 간격(m)
+
+const smooth = (a: number, b: number, t: number) => { const k = Math.min(1, Math.max(0, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+
+/** 점과 다각형 사이의 부호 있는 거리 (안쪽이 음수) */
+function polyDist(px: number, py: number, poly: Vec2[]): number {
+  let inside = false;
+  let best = Infinity;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[j], b = poly[i];
+    if ((b.y > py) !== (a.y > py) && px < ((a.x - b.x) * (py - b.y)) / (a.y - b.y) + b.x) inside = !inside;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const t = Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / (dx * dx + dy * dy || 1)));
+    best = Math.min(best, Math.hypot(px - (a.x + dx * t), py - (a.y + dy * t)));
+  }
+  return inside ? -best : best;
+}
+
+export class Heightfield {
+  readonly w: number; readonly d: number; // 맵 크기(m)
+  readonly nx: number; readonly nz: number;
+  readonly x0 = -MARGIN; readonly z0 = -MARGIN;
+  readonly h: Float32Array;
+  /** 장애물 안쪽 정도(0~1) — 바위 재질용 */
+  readonly rock: Float32Array;
+  /** 그을림(적 출현지·핵심 주변) */
+  readonly burn: Float32Array;
+
+  constructor(mission: MissionDef) {
+    const m = mission.map;
+    const seed = m.terrain.contourSeed % 97;
+    this.w = m.width * S; this.d = m.height * S;
+    this.nx = Math.ceil((this.w + MARGIN * 2) / CELL) + 1;
+    this.nz = Math.ceil((this.d + MARGIN * 2) / CELL) + 1;
+    const n = this.nx * this.nz;
+    this.h = new Float32Array(n); this.rock = new Float32Array(n); this.burn = new Float32Array(n);
+    const polys = m.terrain.blockers.map((p) => p.map((v) => ({ x: v.x * S, y: v.y * S })));
+    const flat = m.points.map((p) => ({ x: p.pos.x * S, z: p.pos.y * S, r: p.radius * S + (p.kind === 'playerBase' ? 10 : 5) }));
+    const burns = m.points.filter((p) => p.kind === 'spawn' || p.kind === 'core').map((p) => ({ x: p.pos.x * S, z: p.pos.y * S, r: p.radius * S + 14 }));
+    for (let iz = 0; iz < this.nz; iz++) for (let ix = 0; ix < this.nx; ix++) {
+      const x = this.x0 + ix * CELL, z = this.z0 + iz * CELL;
+      let h = (fbm(x * 0.012 + seed, z * 0.012 - seed * 0.7) - 0.5) * 3.2;
+      h += (fbm(x * 0.05, z * 0.05, 3) - 0.5) * 1.1;
+      // 지형 장애물 → 바위 언덕
+      let rk = 0;
+      for (const poly of polys) {
+        const dd = polyDist(x, z, poly);
+        if (dd > 14) continue;
+        const k = smooth(4, -7, dd + (fbm(x * 0.08 + 5, z * 0.08, 3) - 0.5) * 6);
+        const top = 7 + fbm(x * 0.03 - seed, z * 0.03 + seed, 4) * 12;
+        h = Math.max(h, h + k * top);
+        rk = Math.max(rk, smooth(5, -2, dd));
+      }
+      // 맵 바깥 → 산
+      const out = Math.max(-x, x - this.w, -z, z - this.d);
+      if (out > -12) {
+        const k = smooth(-12, 40, out + (fbm(x * 0.04, z * 0.04, 3) - 0.5) * 18);
+        h += k * (14 + fbm(x * 0.02 + 9, z * 0.02, 4) * 26);
+        rk = Math.max(rk, smooth(0.2, 0.6, k));
+      }
+      // 지점 터는 평평하게
+      for (const p of flat) {
+        const k = smooth(p.r + 10, p.r, Math.hypot(x - p.x, z - p.z));
+        if (k > 0) h = h * (1 - k) + 0.2 * k;
+      }
+      let b = 0;
+      for (const p of burns) b = Math.max(b, smooth(p.r * 1.6, p.r * 0.5, Math.hypot(x - p.x, z - p.z) + (fbm(x * 0.05, z * 0.05, 3) - 0.5) * 12));
+      const i = iz * this.nx + ix;
+      this.h[i] = h; this.rock[i] = rk; this.burn[i] = b;
+    }
+  }
+
+  /** 높이(m), 쌍선형 보간 */
+  at(x: number, z: number): number {
+    const fx = Math.max(0, Math.min(this.nx - 1.001, (x - this.x0) / CELL));
+    const fz = Math.max(0, Math.min(this.nz - 1.001, (z - this.z0) / CELL));
+    const ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz;
+    const i = iz * this.nx + ix;
+    const a = this.h[i], b = this.h[i + 1], c = this.h[i + this.nx], d = this.h[i + this.nx + 1];
+    return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
+  }
+}
+
+export interface TerrainTextures { diff: THREE.Texture[]; nor: THREE.Texture[]; arm: THREE.Texture[] }
+
+export async function loadTerrainTextures(base: string, repeatW: number, repeatD: number): Promise<TerrainTextures> {
+  const names = ['dry_ground_rocks', 'aerial_rocks_02', 'gravelly_sand', 'burned_ground_01'];
+  const loader = new THREE.TextureLoader();
+  const ld = (f: string, srgb: boolean) => loader.loadAsync(`${base}tex/${f}`).then((t) => {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(repeatW, repeatD);
+    t.anisotropy = 8;
+    if (srgb) t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  });
+  const [diff, nor, arm] = await Promise.all([
+    Promise.all(names.map((n) => ld(`${n}_diff.jpg`, true))),
+    Promise.all(names.map((n) => ld(`${n}_nor.jpg`, false))),
+    Promise.all(names.map((n) => ld(`${n}_arm.jpg`, false))),
+  ]);
+  return { diff, nor, arm };
+}
+
+/** decalLinear=1: 후처리(OutputPass)가 톤 매핑하므로 화면 색을 선형 값으로 바꿔 넣는다 */
+export interface DecalUniforms { decalTex: { value: THREE.Texture | null }; decalRect: { value: THREE.Vector4 }; decalOn: { value: number }; decalLinear: { value: number } }
+
+/** 지형 메쉬. 재질 넷을 섞고, 그 위에 바닥 표시 캔버스를 덧칠한다 */
+export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: DecalUniforms): THREE.Mesh {
+  const W = (hf.nx - 1) * CELL, D = (hf.nz - 1) * CELL;
+  const geo = new THREE.PlaneGeometry(W, D, hf.nx - 1, hf.nz - 1);
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(hf.x0 + W / 2, 0, hf.z0 + D / 2);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const n = pos.count;
+  // PlaneGeometry 정점 순서: 위(-z)에서 아래로 줄, 줄마다 왼쪽에서 오른쪽 → 격자와 같다
+  for (let i = 0; i < n; i++) pos.setY(i, hf.h[i]);
+  geo.computeVertexNormals();
+  const nor = geo.attributes.normal as THREE.BufferAttribute;
+  const splat = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), y = pos.getY(i);
+    const slope = 1 - nor.getY(i);
+    const nz = fbm(x * 0.04 + 11, z * 0.04 - 5, 4);
+    let rock = Math.min(1, smooth(0.06, 0.22, slope + (nz - 0.5) * 0.12) + hf.rock[i] * 0.7 + smooth(5, 9, y) * 0.5);
+    let sand = smooth(0.55, 0.78, fbm(x * 0.02 - 40, z * 0.02 + 9, 3)) * 0.9;
+    rock = Math.min(1, rock); sand = Math.min(1, sand) * (1 - rock);
+    const dirt = Math.max(0, 1 - rock - sand) + 0.05;
+    splat.set([dirt, rock, sand, hf.burn[i] * 1.5], i * 4);
+  }
+  geo.setAttribute('splat', new THREE.BufferAttribute(splat, 4));
+
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex.diff[0], normalMap: tex.nor[0], roughnessMap: tex.arm[0], aoMap: tex.arm[0],
+    normalScale: new THREE.Vector2(1.1, 1.1), roughness: 1, metalness: 0, aoMapIntensity: 0.9,
+  });
+  mat.onBeforeCompile = (sh) => {
+    tex.diff.forEach((t, i) => { sh.uniforms['tD' + i] = { value: t }; });
+    tex.nor.forEach((t, i) => { sh.uniforms['tN' + i] = { value: t }; });
+    tex.arm.forEach((t, i) => { sh.uniforms['tA' + i] = { value: t }; });
+    Object.assign(sh.uniforms, decal);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec4 splat;\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSplat = splat;\nvWorldXZ = position.xz;');
+    const decl = [0, 1, 2, 3].map((i) => `uniform sampler2D tD${i}; uniform sampler2D tN${i}; uniform sampler2D tA${i};`).join('\n');
+    const weights = /* glsl */ `
+      vec2 tuv = vMapUv;
+      vec2 tuv2 = tuv * 0.37 + vec2(0.31, 0.17);
+      float macro = texture2D(tD0, vWorldXZ * 0.0021).g;
+      vec4 hgt = vec4(texture2D(tA0, tuv).r, texture2D(tA1, tuv).r, texture2D(tA2, tuv).r, texture2D(tA3, tuv).r);
+      vec4 sw = vSplat + hgt * 0.45;
+      float mx = max(max(sw.x, sw.y), max(sw.z, sw.w)) - 0.28;
+      vec4 w = max(sw - mx, 0.0); w /= (w.x + w.y + w.z + w.w + 1e-4);
+    `;
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear;\n' + decl)
+      .replace('#include <map_fragment>', weights + /* glsl */ `
+      vec3 c0 = mix(texture2D(tD0, tuv).rgb, texture2D(tD0, tuv2).rgb, 0.35);
+      vec3 c1 = mix(texture2D(tD1, tuv).rgb, texture2D(tD1, tuv2).rgb, 0.3);
+      vec3 c2 = texture2D(tD2, tuv).rgb;
+      vec3 c3 = texture2D(tD3, tuv).rgb * vec3(0.9, 0.86, 0.84);
+      vec3 col = c0 * w.x + c1 * w.y + c2 * w.z + c3 * w.w;
+      col *= mix(0.8, 1.12, macro);
+      col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, 0.62) * vec3(0.98, 0.97, 1.0);
+      diffuseColor.rgb *= col;
+    `)
+      .replace('#include <roughnessmap_fragment>', /* glsl */ `
+      float roughnessFactor = dot(vec4(texture2D(tA0, tuv).g, texture2D(tA1, tuv).g, texture2D(tA2, tuv).g, texture2D(tA3, tuv).g), w);
+    `)
+      .replace('#include <normal_fragment_maps>', /* glsl */ `
+      vec3 mapN = (texture2D(tN0, tuv).xyz * w.x + texture2D(tN1, tuv).xyz * w.y + texture2D(tN2, tuv).xyz * w.z + texture2D(tN3, tuv).xyz * w.w) * 2.0 - 1.0;
+      mapN.xy *= normalScale;
+      normal = normalize( tbn * mapN );
+    `)
+      // 바닥 표시: 색보정·톤 매핑이 끝난 뒤(화면 색 그대로) 덧칠한다
+      .replace('#include <dithering_fragment>', /* glsl */ `
+      #include <dithering_fragment>
+      if (decalOn > 0.5) {
+        vec2 duv = (vWorldXZ - decalRect.xy) / decalRect.zw;
+        if (duv.x > 0.0 && duv.x < 1.0 && duv.y > 0.0 && duv.y < 1.0) {
+          vec4 dc = texture2D(decalTex, vec2(duv.x, 1.0 - duv.y));
+          vec3 dcol = decalLinear > 0.5 ? pow(dc.rgb, vec3(2.2)) * 1.6 : dc.rgb;
+          gl_FragColor.rgb = mix(gl_FragColor.rgb, dcol, dc.a);
+        }
+      }
+    `);
+  };
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.receiveShadow = true;
+  return mesh;
+}
