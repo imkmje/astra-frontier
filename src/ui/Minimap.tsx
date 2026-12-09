@@ -7,6 +7,7 @@ import { useEffect, useRef, type PointerEvent } from 'react';
 import type { GameLoop } from '../engine/loop';
 import type { WaveForecast } from '../engine/types';
 import { unitById } from '../data/registry';
+import { ALLY_COLOR } from '../engine/renderer';
 
 const MAX_W = 200;
 const MAX_H = 124;
@@ -77,7 +78,7 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
       if (u.hp <= 0) continue;
       const [x, y] = P(u.pos.x, u.pos.y);
       const big = unitById.get(u.defId)?.tags.includes('boss');
-      g.fillStyle = u.side === 'enemy' ? '#ff5c5c' : u.controller === 'player' ? accent : '#9fe8c0';
+      g.fillStyle = u.side === 'enemy' ? '#ff5c5c' : u.controller === 'player' ? accent : ALLY_COLOR;
       const r = big ? 4 : 1.6;
       g.fillRect(x - r, y - r, r * 2, r * 2);
     }

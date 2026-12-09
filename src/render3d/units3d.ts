@@ -15,7 +15,8 @@ import { morphOf } from '../engine/types';
 import { morphPose, type MorphPose } from '../engine/morph';
 
 export type ModelKind = 'soldier' | 'tank' | 'apc' | 'walker' | 'artillery' | 'turret' | 'air' | 'drone' | 'mite' | 'crusher' | 'wraith';
-export type Variant = 'ally' | 'enemy' | 'bio';
+/** friend: AI 아군 사령관의 기계 병력 (3.1.1, 테두리·발광 띠가 초록) */
+export type Variant = 'ally' | 'friend' | 'enemy' | 'bio';
 
 /**
  * 사령관별 도색 (2.5.0): 같은 모양이라도 누구 부대인지 한눈에 보이게
@@ -63,6 +64,7 @@ export function classify(def: UnitDef): { kind: ModelKind; variant: Variant } {
 const ENEMY_GLOW = new THREE.Color(0xff5236);
 const BIO_GLOW = new THREE.Color(0xc58cff);
 const ALLY_STEEL = new THREE.Color(0x7d9cc0);
+const FRIEND_GREEN = 0x8ee05a;
 
 /**
  * 테두리 빛: 비스듬히 보이는 가장자리만 팀 색으로 빛나게 한다 (멀리서도 피아 구분).
@@ -81,20 +83,21 @@ function addRim(c: THREE.MeshStandardMaterial, color: THREE.Color, k: number): v
 }
 
 function recolorFor(variant: Variant, lv: Livery): ((m: THREE.Material) => THREE.Material) | undefined {
-  if (variant === 'ally') {
+  if (variant === 'ally' || variant === 'friend') {
+    const friend = variant === 'friend';
     const cool = unitLook.allyCool;
-    if (lv === DEFAULT_LIVERY && cool <= 0 && unitLook.rim <= 0) return undefined;
+    if (!friend && lv === DEFAULT_LIVERY && cool <= 0 && unitLook.rim <= 0) return undefined;
     return (m) => {
       const c = m.clone() as THREE.MeshStandardMaterial;
       if (!('emissive' in c)) return c;
       const hex = c.color.getHex();
       const glowing = c.emissiveIntensity > 1 && c.emissive.getHex() !== 0;
-      if (glowing && (hex === M.PAL.holo || hex === 0x9fe8ff)) { c.color.setHex(lv.accent); c.emissive.setHex(lv.accent); }
+      if (glowing && (hex === M.PAL.holo || hex === 0x9fe8ff)) { const a = friend ? FRIEND_GREEN : lv.accent; c.color.setHex(a); c.emissive.setHex(a); }
       else if (hex === M.PAL.hull) c.color.setHex(lv.hull);
       else if (hex === M.PAL.hullDark) c.color.setHex(lv.dark);
       // 개척 전선: 아군 차체를 푸른 강철 쪽으로 당겨 황토 땅·적과 갈리게 (사령관 도색 기운은 남긴다)
       if (cool > 0 && !glowing) c.color.lerp(ALLY_STEEL, cool);
-      if (!glowing) addRim(c, new THREE.Color(unitLook.player), unitLook.rim);
+      if (!glowing) addRim(c, new THREE.Color(friend ? FRIEND_GREEN : unitLook.player), friend ? Math.max(0.5, unitLook.rim * 1.2) : unitLook.rim);
       return c;
     };
   }
@@ -335,6 +338,12 @@ export class UnitLayer {
     return k;
   }
 
+  /** 유닛 하나의 모양 열쇠: AI 아군의 기계 병력은 friend (초록 테두리) */
+  look(u: UnitState, def: UnitDef): { kind: ModelKind; variant: Variant; livery: Livery } {
+    const k = this.kindOf(def);
+    return u.controller === 'allyAI' && k.variant === 'ally' ? { ...k, variant: 'friend' } : k;
+  }
+
   /** f: 걸음 자세 번호(-1 = 서 있음). 걸음 자세의 크기 기준은 서 있는 자세에 맞춘다(다리 흔들림에 몸집이 출렁이지 않게) */
   private pool(kind: ModelKind, variant: Variant, lv: Livery, f = -1): Pool {
     const key = `${kind}:${variant}:${lv.id}:${f}`;
@@ -354,7 +363,7 @@ export class UnitLayer {
     const v = Math.hypot(u.vel.x, u.vel.y) * 0.1; // m/s
     if (v < 0.15) return -1;
     // 걸음 위상은 유닛마다 이어서 쌓는다 (속도가 바뀌어도 자세가 튀지 않게)
-    const sc = this.scaleOf(u, def, this.pool(kind, this.kindOf(def).variant, this.kindOf(def).livery).tpl, kind);
+    const sc = this.scaleOf(u, def, this.pool(kind, this.look(u, def).variant, this.look(u, def).livery).tpl, kind);
     const dt = Math.min(0.1, Math.max(0, t - (this.lastT.get(u.uid) ?? t)));
     let ph = (this.phase.get(u.uid) ?? u.uid * 0.37) + (dt * v) / (stride * sc);
     ph %= 1; this.phase.set(u.uid, ph); if (k === 0) this.lastT.set(u.uid, t); else ph = (ph + k * 0.31) % 1;
@@ -383,7 +392,7 @@ export class UnitLayer {
       if (u.hp <= 0) continue;
       const def = defs(u.defId);
       if (!def) continue;
-      const { kind, variant, livery } = this.kindOf(def);
+      const { kind, variant, livery } = this.look(u, def);
       const pool = this.pool(kind, variant, livery, this.frameOf(kind, u, def, t));
       if (kind === 'soldier') {
         for (let i = 0; i < 3; i++) { const p = this.pool(kind, variant, livery, this.frameOf(kind, u, def, t, i)); counts.set(p, (counts.get(p) ?? 0) + 1); }
@@ -406,7 +415,7 @@ export class UnitLayer {
       const pose = mp >= 0 ? morphPose(mp) : null;
       if (kind === 'soldier') {
         // 보병 한 기 = 세 명 한 조 (삼각 대형). 사람마다 걸음 박자가 조금씩 다르다
-        const { variant, livery } = this.kindOf(def);
+        const { variant, livery } = this.look(u, def);
         for (let i = 0; i < 3; i++) {
           const pool = this.pool(kind, variant, livery, this.frameOf(kind, u, def, t, i));
           const a = yaw + (i === 0 ? 0 : i === 1 ? 2.3 : -2.3);

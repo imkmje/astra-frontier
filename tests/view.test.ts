@@ -152,3 +152,16 @@ describe('3.1.0: 변이 변태', () => {
     expect(morphPose(0.999).cocoon!.grow).toBeLessThan(0.5);
   });
 });
+
+describe('3.1.1: 지점 상태 문구', () => {
+  it('소유·진행에 따라 확보/적 점령/점령 중/미확보를 알려 준다', async () => {
+    const { pointStatus } = await import('../src/engine/renderer');
+    const st = (owner: 'player' | 'enemy' | null, captureProgress: number) => ({ id: 'x', owner, captureProgress, hp: null, hitFlash: 0, cooldown: 0 });
+    expect(pointStatus('etherNode', st('player', 1))?.text).toBe('확보');
+    expect(pointStatus('alloyNode', st('enemy', -1))?.text).toBe('적 점령');
+    expect(pointStatus('alloyNode', st(null, 0))?.text).toBe('미확보');
+    expect(pointStatus('etherNode', st(null, 0.4))?.text).toBe('점령 중 40%');
+    expect(pointStatus('etherNode', st('player', 0.5))?.tone).toBe('enemy');
+    expect(pointStatus('core', st(null, 0))).toBeNull();
+  });
+});

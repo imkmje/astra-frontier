@@ -274,20 +274,42 @@ const visible = (x: number, y: number, m: number): boolean =>
   x > F.minX - m && x < F.maxX + m && y > F.minY - m && y < F.maxY + m;
 
 const sideColor = (s: 'player' | 'enemy'): string => (s === 'player' ? F.player : F.enemy);
+/** AI 아군 유닛 색 (3.1.1): 내 하늘색과 헷갈리지 않게 초록. 고리는 점선 */
+export const ALLY_COLOR = '#8ee05a';
+/** 선택한 유닛 고리 색 (3.1.1): 아군 초록과 겹치지 않게 흰색 */
+const SELECT_COLOR = '#ffffff';
 
-const allyCache = new Map<string, string>();
-/** 아군 AI 유닛용: 플레이어색을 청록 쪽으로 탈채도 */
-function allyTint(c: string): string {
-  let a = allyCache.get(c);
-  if (!a) {
-    const [r, g, b] = parseHex(c);
-    const l = (r + g + b) / 3;
-    const m = (v: number, t: number) => Math.round(v * 0.45 + l * 0.3 + t * 0.25);
-    a = `rgb(${m(r, 80)},${m(g, 200)},${m(b, 170)})`;
-    allyCache.set(c, a);
-  }
-  return a;
+/** 점령할 수 있는 지점의 상태 문구 (3.1.1): 확보 / 적 점령 / 점령 중 n% / 빼앗기는 중 / 미확보 */
+export function pointStatus(kind: string, st: PointState | undefined): { text: string; tone: 'player' | 'enemy' | 'neutral' } | null {
+  if (!st || (kind !== 'relay' && kind !== 'etherNode' && kind !== 'alloyNode')) return null;
+  const pr = Math.max(-1, Math.min(1, st.captureProgress));
+  const pct = Math.round(Math.abs(pr) * 100);
+  if (st.owner === 'player') return pr < 0.98 ? { text: `빼앗기는 중 ${pct}%`, tone: 'enemy' } : { text: '확보', tone: 'player' };
+  if (st.owner === 'enemy') return pr > -0.98 ? { text: `되찾는 중 ${100 - pct}%`, tone: 'player' } : { text: '적 점령', tone: 'enemy' };
+  if (pr > 0.01) return { text: `점령 중 ${pct}%`, tone: 'player' };
+  if (pr < -0.01) return { text: `적이 점령 중 ${pct}%`, tone: 'enemy' };
+  return { text: '미확보', tone: 'neutral' };
 }
+
+/** 점령 범위 (3.1.1): 내 것이면 내 색 원판+굵은 테두리, 적 것이면 적 색, 아무도 없으면 회색 점선 */
+function drawZone(ctx: CanvasRenderingContext2D, r: number, owner: 'player' | 'enemy' | null, st: PointState | undefined): void {
+  if (owner) {
+    const c = sideColor(owner);
+    ctx.globalAlpha = 0.13; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.9; ctx.strokeStyle = c; ctx.lineWidth = px(3); ctx.stroke();
+  } else {
+    ctx.globalAlpha = 0.55; ctx.strokeStyle = '#d8d4c8'; ctx.lineWidth = px(2);
+    dashedCircle(ctx, 0, 0, r, px(10), F.t * 6);
+  }
+  ctx.globalAlpha = 1;
+  // 점령 진행: 범위 가장자리를 따라 굵은 호
+  if (st && Math.abs(st.captureProgress) > 0.01 && Math.abs(st.captureProgress) < 0.99) {
+    const prog = Math.max(-1, Math.min(1, st.captureProgress));
+    ctx.strokeStyle = prog > 0 ? F.player : F.enemy; ctx.lineWidth = px(5);
+    ctx.beginPath(); ctx.arc(0, 0, r, -Math.PI / 2, -Math.PI / 2 + Math.abs(prog) * TAU); ctx.stroke();
+  }
+}
+
 
 const NEUTRAL = '#82807a';
 /** 3D 바닥 표시층을 그리는 중 (글씨는 빼고 화면 층에서 그린다) */
@@ -419,9 +441,7 @@ function drawPoint(ctx: CanvasRenderingContext2D, p: MapPointDef, st: PointState
       break;
     }
     case 'relay': {
-      ctx.strokeStyle = oc; ctx.globalAlpha = 0.2; ctx.lineWidth = px(1.2);
-      dashedCircle(ctx, 0, 0, p.radius, 8, 0);
-      ctx.globalAlpha = 1;
+      drawZone(ctx, p.radius, owner, st);
       ctx.beginPath(); ctx.arc(0, 0, s * 0.8, 0, TAU);
       ctx.fillStyle = colors(oc).dark; ctx.fill();
       ctx.strokeStyle = oc; ctx.lineWidth = px(2.2); ctx.stroke();
@@ -432,6 +452,7 @@ function drawPoint(ctx: CanvasRenderingContext2D, p: MapPointDef, st: PointState
       break;
     }
     case 'etherNode': {
+      drawZone(ctx, p.radius, owner, st);
       ctx.globalCompositeOperation = 'lighter';
       drawGlow(ctx, 0, 0, s * (2.0 + pulse * 0.5), '#b07cff', 0.5);
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
@@ -445,6 +466,7 @@ function drawPoint(ctx: CanvasRenderingContext2D, p: MapPointDef, st: PointState
     }
     case 'alloyNode': {
       // 합금 광맥: 강철색 육각 결정. 소유하면 사령관 색 고리
+      drawZone(ctx, p.radius, owner, st);
       hexPath(ctx, s * (0.95 + pulse * 0.05));
       ctx.fillStyle = 'rgba(213,211,205,0.16)'; ctx.fill();
       ctx.strokeStyle = '#d5d3cd'; ctx.lineWidth = px(2.2); ctx.stroke();
@@ -504,6 +526,13 @@ function drawPoint(ctx: CanvasRenderingContext2D, p: MapPointDef, st: PointState
     ctx.strokeText(p.label, x, ly);
     ctx.fillStyle = owner ? colors(oc).light : '#a2a09a';
     ctx.fillText(p.label, x, ly);
+    const ps = pointStatus(p.kind, st);
+    if (ps) {
+      ctx.font = `700 ${fs}px sans-serif`;
+      ctx.strokeText(ps.text, x, ly + fs * 1.25);
+      ctx.fillStyle = ps.tone === 'player' ? colors(F.player).light : ps.tone === 'enemy' ? colors(F.enemy).light : '#c9c3b3';
+      ctx.fillText(ps.text, x, ly + fs * 1.25);
+    }
   }
 }
 
@@ -1269,7 +1298,7 @@ export function renderBattle(
   // 프레임 값 갱신
   const z = camera.zoom;
   lightCount = 0;
-  F.zoom = z; F.dpr = vp.dpr; F.t = realTime; F.player = theme.player; F.ally = allyTint(theme.player); F.enemy = theme.enemy;
+  F.zoom = z; F.dpr = vp.dpr; F.t = realTime; F.player = theme.player; F.ally = ALLY_COLOR; F.enemy = theme.enemy;
   F.minX = camera.x - vp.width / 2 / z; F.maxX = camera.x + vp.width / 2 / z;
   F.minY = camera.y - vp.height / 2 / z; F.maxY = camera.y + vp.height / 2 / z;
 
@@ -1298,7 +1327,7 @@ export function renderBattle(
   // 선택 링 (유닛 아래)
   const sel = overlay.selected;
   if (sel.size > 0) {
-    ctx.strokeStyle = '#7dffb0'; ctx.fillStyle = '#7dffb0'; ctx.lineWidth = px(1.8);
+    ctx.strokeStyle = SELECT_COLOR; ctx.fillStyle = SELECT_COLOR; ctx.lineWidth = px(1.8);
     for (const u of state.units) {
       if (!sel.has(u.uid) || !visible(u.pos.x, u.pos.y, 60)) continue;
       const rr = u.radius + 4;
@@ -1395,7 +1424,7 @@ export function renderGroundLayer(
   groundMode = true;
   const RS = groundRingStyle;
   const pc = RS.player || theme.player;
-  F.zoom = zoom; F.dpr = 1; F.t = realTime; F.player = pc; F.ally = allyTint(pc); F.enemy = RS.enemy || theme.enemy;
+  F.zoom = zoom; F.dpr = 1; F.t = realTime; F.player = pc; F.ally = ALLY_COLOR; F.enemy = RS.enemy || theme.enemy;
   F.minX = rect.x; F.maxX = rect.x + rect.w; F.minY = rect.y; F.maxY = rect.y + rect.h;
   ctx.setTransform(cw / rect.w, 0, 0, ch / rect.h, -rect.x * cw / rect.w, -rect.y * ch / rect.h);
 
@@ -1413,11 +1442,14 @@ export function renderGroundLayer(
     if (u.hp <= 0 || !visible(u.pos.x, u.pos.y, 60)) continue;
     const isSel = sel.has(u.uid);
     const own = u.controller === 'player' || u.controller === 'defense';
-    const c = isSel ? '#7dffb0' : u.side === 'enemy' ? F.enemy : own ? F.player : F.ally;
+    const ally = !own && u.side !== 'enemy';
+    const c = isSel ? SELECT_COLOR : u.side === 'enemy' ? F.enemy : own ? F.player : F.ally;
     const rr = u.radius + 4;
     ctx.strokeStyle = c; ctx.fillStyle = c;
     ctx.globalAlpha = isSel ? Math.max(0.16, RS.fill) : RS.fill; ctx.beginPath(); ctx.arc(u.pos.x, u.pos.y, rr, 0, TAU); ctx.fill();
-    ctx.globalAlpha = isSel ? 0.95 : u.side === 'enemy' ? Math.max(0.4, RS.stroke) : RS.stroke; ctx.stroke();
+    ctx.globalAlpha = isSel ? 0.95 : u.side === 'enemy' ? Math.max(0.4, RS.stroke) : RS.stroke;
+    // AI 아군: 점선 고리 (색을 못 가려도 모양으로 구분)
+    if (ally && !isSel) { ctx.setLineDash([rr * 0.5, rr * 0.35]); ctx.stroke(); ctx.setLineDash([]); } else ctx.stroke();
   }
   ctx.globalAlpha = 1;
   drawUnitDecals(ctx, state, sel);
@@ -1468,6 +1500,18 @@ export function renderScreenOverlay(
     ctx.strokeText(p.label, sc.x, y);
     ctx.fillStyle = owner ? colors(owner === 'player' ? theme.player : theme.enemy).light : '#c9c3b3';
     ctx.fillText(p.label, sc.x, y);
+    const ps = pointStatus(p.kind, st);
+    if (ps) {
+      // 상태 꼬리표: 색 띠 위에 글자 (확보·적 점령·점령 중 n%·미확보)
+      ctx.font = '700 13px sans-serif';
+      const tw = ctx.measureText(ps.text).width / 2 + 6, ty = y + 17;
+      const tc = ps.tone === 'player' ? theme.player : ps.tone === 'enemy' ? theme.enemy : '#8a8578';
+      ctx.globalAlpha = 0.85; ctx.fillStyle = 'rgba(14,16,19,0.8)'; ctx.fillRect(sc.x - tw, ty - 2, tw * 2, 18);
+      ctx.globalAlpha = 1; ctx.fillStyle = tc; ctx.fillRect(sc.x - tw, ty - 2, 3, 18);
+      ctx.fillStyle = ps.tone === 'neutral' ? '#d8d4c8' : colors(tc).light;
+      ctx.fillText(ps.text, sc.x + 1, ty);
+      ctx.font = '600 12px sans-serif';
+    }
   }
   const sel = overlay.selected;
   for (const u of state.units) {
