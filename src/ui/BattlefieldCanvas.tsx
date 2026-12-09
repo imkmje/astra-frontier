@@ -7,11 +7,11 @@
  *  지점 고르기    : (집결지 지정 등) 탭한 월드 좌표를 onPick 으로 넘긴다
  * 호버는 쓰지 않는다. 마우스도 같은 Pointer Events 로 동작(PC 테스트용, 휠 = 확대·축소).
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { skillById, unitById } from '../data/registry';
 import { renderOpts } from '../engine/renderer';
 import type { LightLayer } from '../render/lightLayer';
-import { loadGfx, loadView3D } from '../store/gfx';
+import { loadFpsMeter, loadGfx, loadView3D } from '../store/gfx';
 import { dist2 } from '../engine/combat';
 import type { GameLoop } from '../engine/loop';
 import { castSkill, commandAttack, commandMove } from '../engine/simulation';
@@ -41,6 +41,17 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
   const cbRef = useRef({ onAimDone, onSelectionChange, onPick, picking });
   cbRef.current = { onAimDone, onSelectionChange, onPick, picking };
 
+  // 초당 장면 수 표시 (설정에서 켠 경우)
+  const [meter, setMeter] = useState('');
+  useEffect(() => {
+    if (!loadFpsMeter()) return;
+    const id = setInterval(() => {
+      const v = loop.view3d as unknown as { status?: { scale: number } } | null;
+      setMeter(`초당 ${Math.round(loop.fps)}장${v?.status ? ` · 3D 해상도 ${Math.round(v.status.scale * 100)}%` : ' · 2D'}`);
+    }, 500);
+    return () => clearInterval(id);
+  }, [loop]);
+
   // 조준 모드 해제 시 미리보기 제거
   useEffect(() => { if (aimingSlot === null) loop.overlay.aim = null; }, [aimingSlot, loop]);
 
@@ -60,7 +71,7 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
     loop.transparent = use3d;
     if (use3d) {
       void import('../render3d/battle3d').then(async ({ Battle3D }) => {
-        const b = await Battle3D.create(loop.ctx.mission, gfx === 'high' ? 'high' : 'normal');
+        const b = await Battle3D.create(loop.ctx.mission, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal');
         if (!alive) { b.dispose(); return; }
         glCanvas = b.canvas;
         Object.assign(glCanvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', pointerEvents: 'none' });
@@ -339,5 +350,12 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
     };
   }, [loop]);
 
-  return <canvas ref={ref} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block', touchAction: 'none' }} />;
+  return (
+    <>
+      <canvas ref={ref} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block', touchAction: 'none' }} />
+      {meter && (
+        <div style={{ position: 'absolute', right: 8, top: 92, padding: '2px 8px', borderRadius: 3, background: 'rgba(15,16,14,0.75)', color: '#ebe5d5', font: '600 12px Pretendard, sans-serif', pointerEvents: 'none', zIndex: 5 }}>{meter}</div>
+      )}
+    </>
+  );
 }

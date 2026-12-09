@@ -164,9 +164,10 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
     const decl = [0, 1, 2, 3].map((i) => `uniform sampler2D tD${i}; uniform sampler2D tN${i}; uniform sampler2D tA${i};`).join('\n');
     const weights = /* glsl */ `
       vec2 tuv = vMapUv;
-      vec2 tuv2 = tuv * 0.37 + vec2(0.31, 0.17);
       float macro = texture2D(tD0, vWorldXZ * 0.0021).g;
-      vec4 hgt = vec4(texture2D(tA0, tuv).r, texture2D(tA1, tuv).r, texture2D(tA2, tuv).r, texture2D(tA3, tuv).r);
+      // 재질 정보(높이·거칠기)는 재질마다 한 번만 읽어 둔다
+      vec3 a0 = texture2D(tA0, tuv).rgb, a1 = texture2D(tA1, tuv).rgb, a2 = texture2D(tA2, tuv).rgb, a3 = texture2D(tA3, tuv).rgb;
+      vec4 hgt = vec4(a0.r, a1.r, a2.r, a3.r);
       vec4 sw = vSplat + hgt * 0.45;
       float mx = max(max(sw.x, sw.y), max(sw.z, sw.w)) - 0.28;
       vec4 w = max(sw - mx, 0.0); w /= (w.x + w.y + w.z + w.w + 1e-4);
@@ -174,8 +175,8 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform vec3 groundTint;\n' + decl)
       .replace('#include <map_fragment>', weights + /* glsl */ `
-      vec3 c0 = mix(texture2D(tD0, tuv).rgb, texture2D(tD0, tuv2).rgb, 0.35);
-      vec3 c1 = mix(texture2D(tD1, tuv).rgb, texture2D(tD1, tuv2).rgb, 0.3);
+      vec3 c0 = texture2D(tD0, tuv).rgb;
+      vec3 c1 = texture2D(tD1, tuv).rgb;
       vec3 c2 = texture2D(tD2, tuv).rgb;
       vec3 c3 = texture2D(tD3, tuv).rgb * vec3(0.9, 0.86, 0.84);
       vec3 col = c0 * w.x + c1 * w.y + c2 * w.z + c3 * w.w;
@@ -184,7 +185,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       diffuseColor.rgb *= col * groundTint;
     `)
       .replace('#include <roughnessmap_fragment>', /* glsl */ `
-      float roughnessFactor = dot(vec4(texture2D(tA0, tuv).g, texture2D(tA1, tuv).g, texture2D(tA2, tuv).g, texture2D(tA3, tuv).g), w);
+      float roughnessFactor = dot(vec4(a0.g, a1.g, a2.g, a3.g), w);
     `)
       .replace('#include <normal_fragment_maps>', /* glsl */ `
       vec3 mapN = (texture2D(tN0, tuv).xyz * w.x + texture2D(tN1, tuv).xyz * w.y + texture2D(tN2, tuv).xyz * w.z + texture2D(tN3, tuv).xyz * w.w) * 2.0 - 1.0;

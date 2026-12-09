@@ -100,14 +100,14 @@ export class FX {
   private lights: { l: THREE.PointLight; t: number; dur: number; k: number }[] = [];
   private chunks: Chunk[] = []; private chunkMesh: THREE.InstancedMesh;
   wind = new THREE.Vector2(1.6, -0.6);
-  constructor(private ground: (x: number, z: number) => number) {
+  constructor(private ground: (x: number, z: number) => number, nLights = 4) {
     this.smoke = new Particles(1400, false, this.viewH); this.glow = new Particles(700, true, this.viewH);
     this.group.add(this.smoke.points, this.glow.points);
     this.tracerGeo.setAttribute('position', new THREE.BufferAttribute(this.tracerPos, 3).setUsage(THREE.DynamicDrawUsage));
     this.tracerGeo.setAttribute('color', new THREE.BufferAttribute(this.tracerCol, 3).setUsage(THREE.DynamicDrawUsage));
     const tl = new THREE.LineSegments(this.tracerGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     tl.frustumCulled = false; this.group.add(tl);
-    for (let i = 0; i < 4; i++) { const l = new THREE.PointLight(0xffa860, 0, 40, 1.6); this.group.add(l); this.lights.push({ l, t: 0, dur: 0, k: 0 }); }
+    for (let i = 0; i < nLights; i++) { const l = new THREE.PointLight(0xffa860, 0, 40, 1.6); this.group.add(l); this.lights.push({ l, t: 0, dur: 0, k: 0 }); }
     this.chunkMesh = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.25, 0), new THREE.MeshStandardMaterial({ color: 0x2b2724, roughness: 0.9 }), 300);
     this.chunkMesh.castShadow = true; this.chunkMesh.count = 0; this.group.add(this.chunkMesh);
   }

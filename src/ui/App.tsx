@@ -28,7 +28,7 @@ const readDailyDone = () => { try { return localStorage.getItem(DAILY_KEY) ?? ''
 import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
 import { SoundPanel } from './SoundPanel';
 import { Portrait } from './Portrait';
-import { GFX_LABEL, loadGfx, loadView3D, saveGfx, saveView3D, type GfxQuality } from '../store/gfx';
+import { GFX_LABEL, loadFpsMeter, loadGfx, loadView3D, saveFpsMeter, saveGfx, saveView3D, type GfxQuality } from '../store/gfx';
 import { ChangelogModal } from './ChangelogModal';
 import { BattleScreen, type FinishResult } from './BattleScreen';
 import { GrowthScreen } from './GrowthScreen';
@@ -91,6 +91,7 @@ export default function App() {
   const [armDiscard, setArmDiscard] = useState(false);
   const [gfx, setGfx] = useState<GfxQuality>(loadGfx);
   const [view3d, setView3d] = useState<boolean>(loadView3D);
+  const [fpsMeter, setFpsMeter] = useState<boolean>(loadFpsMeter);
   const [dailyDone, setDailyDone] = useState(readDailyDone);
   const [growth, setGrowth] = useState(false);
   const [records, setRecords] = useState(false);
@@ -433,8 +434,12 @@ export default function App() {
             <button role="switch" aria-checked={view3d}
               style={{ ...S.btn, minHeight: 48, borderColor: view3d ? '#e4a83c' : '#3d3c34', background: view3d ? '#3a2f1a' : S.btn.background }}
               onClick={() => { setView3d(!view3d); saveView3D(!view3d); }}>{view3d ? '켜짐 — 3D 로 봅니다' : '꺼짐 — 2D 로 봅니다'}</button>
-            <span style={S.dim}>입체 지형·모델·그림자로 전장을 그립니다. 조작은 같습니다. 기기가 뜨거워지거나 끊기면 끄세요. 그래픽 품질 '높음'이면 그림자가 더 곱습니다.</span>
+            <span style={S.dim}>입체 지형·모델·그림자로 전장을 그립니다. 조작은 같습니다. 느려지면 해상도를 저절로 낮춥니다. 그래도 끊기면 그래픽 품질을 '절전'으로 내리거나 3D 를 끄세요.</span>
           </div>
+          <button role="switch" aria-checked={fpsMeter} style={{ ...S.btn, flexShrink: 0, borderColor: fpsMeter ? '#e4a83c' : '#3d3c34' }}
+            onClick={() => { setFpsMeter(!fpsMeter); saveFpsMeter(!fpsMeter); }}>
+            전투 화면에 초당 장면 수 표시 {fpsMeter ? '끄기' : '켜기'}
+          </button>
           <SoundPanel />
           <SyncPanel sync={sync} />
           <BackupCode save={save} onRestore={(text) => {

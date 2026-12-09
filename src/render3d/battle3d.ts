@@ -28,7 +28,18 @@ const BASE = import.meta.env.BASE_URL + 'assets3d/';
 const POL = 0.82;
 const VFOV = 30;
 
-export type Quality3D = 'high' | 'normal';
+export type Quality3D = 'high' | 'normal' | 'low';
+
+/**
+ * 품질 단계별 설정 (2.6.0 성능 작업)
+ *  pr: 화면 해상도 상한(기기 배율과 비교해 작은 쪽) · msaa: 테두리 매끄럽게 · bloom: 빛 번짐 해상도 배율(0 = 끔)
+ *  shadow: 그림자 지도 크기(0 = 끔) · every: 그림자·바닥 표시를 몇 장면마다 다시 그릴지 · decal: 바닥 표시 캔버스 크기
+ */
+const QUALITY: Record<Quality3D, { pr: number; msaa: number; bloom: number; shadow: number; every: number; decal: [number, number]; smallLights: boolean; grade: boolean }> = {
+  high: { pr: 1.25, msaa: 2, bloom: 0.5, shadow: 2048, every: 1, decal: [1280, 960], smallLights: true, grade: true },
+  normal: { pr: 1, msaa: 0, bloom: 0.5, shadow: 1024, every: 2, decal: [1024, 768], smallLights: false, grade: true },
+  low: { pr: 0.8, msaa: 0, bloom: 0, shadow: 0, every: 2, decal: [768, 576], smallLights: false, grade: false },
+};
 
 /** 색보정·주변부 어둡게·필름 낟알 (시안과 같은 값) */
 const GradeShader = {
@@ -88,6 +99,14 @@ export class Battle3D {
   private shotsNext = new Map<number, { x: number; y: number; splash: number; style: string; color: string }>();
   private seenParticles = new WeakSet<object>();
   private hiveLights: THREE.PointLight[] = [];
+  private Q: (typeof QUALITY)[Quality3D];
+  private frame = 0;
+  /** 자동 해상도 배율 (느려지면 0.6 까지 낮춘다) */
+  private scale = 1;
+  private slowFor = 0;
+  private fastFor = 0;
+  private lastFrameAt = -1;
+  private frameDt = 1 / 60;
   // 강하 포드 (발키리 신호기·스킬 증원)
   private pods: THREE.InstancedMesh;
   private podsSeen = new Set<object>();
@@ -105,29 +124,31 @@ export class Battle3D {
 
   private constructor(readonly mission: MissionDef, readonly quality: Quality3D, hf: Heightfield) {
     this.hf = hf;
+    const Q = this.Q = QUALITY[quality];
     const bio = this.bio = BIOMES[mission.map.terrain.biome ?? 'dust'];
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.canvas = this.renderer.domElement;
-    this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.enabled = Q.shadow > 0; this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false; // 몇 장면마다 한 번만 다시 그린다
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = bio.exposure;
     const fogColor = new THREE.Color(bio.fog);
     this.fog = new THREE.FogExp2(fogColor, 0.0024);
     this.scene.fog = this.fog; this.scene.background = fogColor;
 
     this.sun = new THREE.DirectionalLight(bio.sun.color, bio.sun.k);
-    this.sun.castShadow = true;
-    const sz = quality === 'high' ? 2048 : 1024; this.sun.shadow.mapSize.set(sz, sz);
+    this.sun.castShadow = Q.shadow > 0;
+    const sz = Math.max(256, Q.shadow); this.sun.shadow.mapSize.set(sz, sz);
     this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.04;
     this.scene.add(this.sun, this.sun.target);
     this.scene.add(new THREE.HemisphereLight(bio.hemi.sky, bio.hemi.ground, bio.hemi.k));
 
-    this.decalCv.width = quality === 'high' ? 1536 : 1280; this.decalCv.height = quality === 'high' ? 1152 : 960;
+    this.decalCv.width = Q.decal[0]; this.decalCv.height = Q.decal[1];
     this.decalG = this.decalCv.getContext('2d')!;
     this.decalTex = new THREE.CanvasTexture(this.decalCv);
     this.decalTex.generateMipmaps = false; this.decalTex.minFilter = THREE.LinearFilter;
     this.decalU = { decalTex: { value: this.decalTex }, decalRect: { value: new THREE.Vector4(0, 0, 1, 1) }, decalOn: { value: 1 }, decalLinear: { value: 1 } };
 
-    this.fx = new FX(this.ground); this.scene.add(this.fx.group); this.fx.setFog(this.fog);
+    this.fx = new FX(this.ground, Q.smallLights ? 4 : 2); this.scene.add(this.fx.group); this.fx.setFog(this.fog);
     // 병종 → 사령관 (소환물은 id 앞머리로 찾는다: sel_broodling → selin)
     const own = new Map<string, string>();
     const prefix = new Map<string, string>();
@@ -149,12 +170,19 @@ export class Battle3D {
       m.visible = false; m.renderOrder = 5; this.scene.add(m); this.domes.push(m);
     }
 
-    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: quality === 'high' ? 4 : 2 });
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: Q.msaa });
     this.composer = new EffectComposer(this.renderer, rt);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.42, 0.55, 0.92));
+    if (Q.bloom > 0) {
+      const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.42, 0.55, 0.92);
+      // 빛 번짐은 흐릿해도 티가 안 나므로 낮은 해상도로 계산한다
+      const set = bloom.setSize.bind(bloom);
+      bloom.setSize = (w: number, h: number) => set(Math.max(1, Math.round(w * Q.bloom)), Math.max(1, Math.round(h * Q.bloom)));
+      this.composer.addPass(bloom);
+    }
     this.composer.addPass(new OutputPass());
-    this.grade = new ShaderPass(GradeShader); this.composer.addPass(this.grade);
+    this.grade = new ShaderPass(GradeShader);
+    if (Q.grade) this.composer.addPass(this.grade);
   }
 
   /** 자원(지형 재질·하늘 빛·바위 모델)을 불러와 장면을 만든다 */
@@ -256,7 +284,7 @@ export class Battle3D {
           const cx = x + Math.cos(a) * p.radius * S * 0.35, cz = z + Math.sin(a) * p.radius * S * 0.35;
           c.position.set(cx, this.hf.at(cx, cz) - 0.2, cz); c.scale.setScalar(0.9 + i * 0.25); this.scene.add(c);
         }
-        const l = new THREE.PointLight(0x7fd0e0, 30, 18, 2); l.position.set(x, y + 3, z); this.scene.add(l);
+        if (this.Q.smallLights) { const l = new THREE.PointLight(0x7fd0e0, 30, 18, 2); l.position.set(x, y + 3, z); this.scene.add(l); }
       } else if (p.kind === 'alloyNode') {
         const w = M.buildWreck(); w.position.set(x, y - 0.3, z); w.rotation.y = p.pos.x * 0.01; this.scene.add(w);
       } else if (p.kind === 'spawn') {
@@ -272,15 +300,40 @@ export class Battle3D {
 
   /* ───────────── 카메라 · 좌표 변환 ───────────── */
 
+  /** 지금 실제로 쓰는 해상도 배율 */
+  get pixelRatio(): number { return Math.min(this.vp.dpr || 1, this.Q.pr) * this.scale; }
+
   resize(width: number, height: number, dpr: number): void {
     this.vp = { width, height, dpr };
-    const pr = Math.min(dpr || 1, this.quality === 'high' ? 1.5 : 1.25);
+    this.applyResolution();
+  }
+
+  private applyResolution(): void {
+    const { width, height } = this.vp;
+    const pr = this.pixelRatio;
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(width, height, false);
     this.composer.setPixelRatio(pr);
     this.composer.setSize(width, height);
     this.fx.viewH.value = height * pr;
   }
+
+  /** 장면 간격을 보고 해상도를 자동으로 낮추거나 되돌린다 */
+  private adapt(realTime: number): void {
+    if (this.lastFrameAt >= 0) {
+      const dt = Math.min(0.25, realTime - this.lastFrameAt);
+      this.frameDt += (dt - this.frameDt) * 0.05;
+      if (this.frameDt > 1 / 42) { this.slowFor += dt; this.fastFor = 0; }
+      else if (this.frameDt < 1 / 56) { this.fastFor += dt; this.slowFor = 0; }
+      else { this.slowFor = 0; this.fastFor = 0; }
+      if (this.slowFor > 1.5 && this.scale > 0.6) { this.scale = Math.max(0.6, this.scale - 0.1); this.slowFor = 0; this.applyResolution(); }
+      else if (this.fastFor > 6 && this.scale < 1) { this.scale = Math.min(1, this.scale + 0.1); this.fastFor = 0; this.applyResolution(); }
+    }
+    this.lastFrameAt = realTime;
+  }
+
+  /** 화면에 띄울 상태: 초당 장면 수 · 해상도 배율 */
+  get status(): { fps: number; scale: number } { return { fps: 1 / Math.max(0.001, this.frameDt), scale: this.scale }; }
 
   private placeCamera(cam: Camera, vp: Viewport, jx = 0, jy = 0): void {
     const aspect = vp.width / Math.max(1, vp.height);
@@ -354,6 +407,8 @@ export class Battle3D {
     const jx = amp > 0 ? (Math.sin(realTime * 73.1) + Math.sin(realTime * 41.7 + 1.3)) * 0.5 * amp : 0;
     const jy = amp > 0 ? (Math.sin(realTime * 67.9 + 2.1) + Math.sin(realTime * 53.3)) * 0.5 * amp : 0;
     this.placeCamera(cam, vp, jx, jy);
+    this.adapt(realTime);
+    this.frame++;
     const t0 = performance.now();
     this.units.update(state.units, (id) => unitById.get(id), this.ground, realTime);
     this.detectEvents(state);
@@ -375,7 +430,9 @@ export class Battle3D {
     for (const l of this.hiveLights) l.intensity = 200 + Math.sin(realTime * 2.2) * 40;
     this.fx.update(dt);
     const t1 = performance.now();
-    this.drawDecals(state, overlay, theme, realTime);
+    const fresh = this.frame % this.Q.every === 0;
+    if (fresh || overlay.aim || overlay.dragBox) this.drawDecals(state, overlay, theme, realTime);
+    if (this.Q.shadow > 0 && fresh) this.renderer.shadowMap.needsUpdate = true;
     const t2 = performance.now();
     this.grade.uniforms.time.value = realTime % 10;
     this.composer.render();

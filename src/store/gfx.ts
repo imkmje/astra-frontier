@@ -27,3 +27,12 @@ export function loadView3D(): boolean {
 export function saveView3D(on: boolean): void {
   try { localStorage.setItem(KEY3D, on ? '1' : '0'); } catch { /* 무시 */ }
 }
+
+/** 초당 장면 수 표시 (2.6.0). 기기에만 저장 */
+const KEYFPS = 'astra-frontier.fpsMeter';
+export function loadFpsMeter(): boolean {
+  try { return localStorage.getItem(KEYFPS) === '1'; } catch { return false; }
+}
+export function saveFpsMeter(on: boolean): void {
+  try { localStorage.setItem(KEYFPS, on ? '1' : '0'); } catch { /* 무시 */ }
+}

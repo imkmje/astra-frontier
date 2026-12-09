@@ -53,6 +53,9 @@ export class GameLoop {
   private g: CanvasRenderingContext2D | null = null;
   private listeners = new Set<() => void>();
   private fitted = false;
+  private frameDt = 1 / 60;
+  /** 초당 그린 장면 수 (이동 평균) — 설정에서 켜면 화면에 보인다 */
+  get fps(): number { return 1 / Math.max(0.001, this.frameDt); }
 
   constructor(public state: BattleState, public ctx: BattleCtx) {
     const m = ctx.mission.map;
@@ -65,7 +68,11 @@ export class GameLoop {
     this.last = performance.now();
     const frame = (now: number) => {
       this.raf = requestAnimationFrame(frame);
-      this.tick(Math.min(0.1, (now - this.last) / 1000));
+      // 120Hz 화면에서도 3D 는 초당 60장까지만 그린다 (그래픽 칩 부담 절반)
+      if (this.view3d && now - this.last < 1000 / 64) return;
+      const dt = Math.min(0.1, (now - this.last) / 1000);
+      this.frameDt += (dt - this.frameDt) * 0.05;
+      this.tick(dt);
       this.last = now;
     };
     this.raf = requestAnimationFrame(frame);
