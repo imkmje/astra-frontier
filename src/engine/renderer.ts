@@ -630,9 +630,10 @@ function drawUnit(ctx: CanvasRenderingContext2D, u: UnitState, def: UnitDef | un
   const mp = u.buffs.length ? morphOf(u, now) : -1;
   const pose = mp >= 0 ? morphPose(mp) : null;
   const r = v.size;
-  const base = pose ? '#c58cff' : v.color ?? (u.controller === 'allyAI' ? F.ally : sideColor(u.side));
+  const base = pose ? '#c58cff' : u.echo ? '#b9a6ff' : v.color ?? (u.controller === 'allyAI' ? F.ally : sideColor(u.side));
   const cs = colors(base);
   ctx.save();
+  if (u.echo) ctx.globalAlpha *= 0.38; // 잔향 분신: 반투명
   ctx.translate(u.pos.x, u.pos.y);
   ctx.rotate(u.facing);
   if (pose) ctx.scale(pose.body, pose.body);

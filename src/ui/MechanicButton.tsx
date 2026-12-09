@@ -5,6 +5,7 @@
  *  로건        : 성채 주포 — 충전 막대, 다 차면 조준 사격
  *  셀린        : 생체량 변이 — 생체량 막대, 다 차면 구역을 골라 변이
  *  베일        : 위상 관문 — 충전 막대, 다 차면 전선 관문을 세우거나 옮김
+ *  리엔        : 잔향 분신 — 충전 막대, 다 차면 구역을 골라 분신을 불러냄
  *  헬리아      : 집광 렌즈 — 충전 막대, 다 차면 빛의 원을 옮김
  *  그리트      : 재조립 — 충전 막대 + 잔해 수, 다 차면 구역을 골라 잔해를 다시 세움
  */
@@ -80,6 +81,15 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
     sub = ready ? (placed ? '옮길 수 있음' : '세울 수 있음') : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
     onClick = () => {
       if (!ready) { onToast('관문 충전 중입니다. 막대가 다 차면 세우거나 옮길 수 있습니다'); return; }
+      onAim();
+    };
+  } else if (m.type === 'echoClone') {
+    title = '잔향 분신';
+    fill = s.mechanic.charge;
+    ready = s.mechanic.charge >= 1;
+    sub = ready ? '분신 준비 완료' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
+    onClick = () => {
+      if (!ready) { onToast('잔향 분신 충전 중입니다'); return; }
       onAim();
     };
   } else if (m.type === 'solarLens') {

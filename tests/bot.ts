@@ -6,7 +6,7 @@
  */
 import { missions } from '../src/data/registry';
 import { commandMove, createBattle, step } from '../src/engine/simulation';
-import { mechanicOf, mechanicTargetValid, mutableIn, toggleSiege, useMechanicAt, wrecksIn } from '../src/engine/mechanics';
+import { mechanicOf, mechanicTargetValid, mutableIn, toggleSiege, useMechanicAt, wrecksIn, echoSources } from '../src/engine/mechanics';
 import { unitById } from '../src/data/registry';
 import type { BattleState, Difficulty } from '../src/engine/types';
 import type { BattleCtx } from '../src/engine/combat';
@@ -94,6 +94,16 @@ function useMechanic(s: BattleState, ctx: BattleCtx): void {
     if (s.mechanic.charge < 1 || !mine.length) return;
     const c = { x: mine.reduce((a, u) => a + u.pos.x, 0) / mine.length, y: mine.reduce((a, u) => a + u.pos.y, 0) / mine.length };
     if (mechanicTargetValid(s, ctx, c)) useMechanicAt(s, ctx, c);
+  } else if (m.type === 'echoClone') {
+    // 적과 붙어 싸우는 내 병력이 가장 많이 모인 곳 (3기 이상)
+    if (s.mechanic.charge < 1) return;
+    let best = null as { x: number; y: number } | null, n = 0;
+    for (const u of mine) {
+      if (!enemyNear(s, u, 260)) continue;
+      const k = echoSources(s, u.pos, m.radius).length;
+      if (k > n) { n = k; best = u.pos; }
+    }
+    if (best && n >= 3) useMechanicAt(s, ctx, best);
   } else if (m.type === 'solarLens') {
     // 충전되면 병력 무리 가운데로 렌즈를 옮긴다
     if (s.mechanic.charge < 1 || !mine.length) return;

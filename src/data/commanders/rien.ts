@@ -1,0 +1,222 @@
+import type { CommanderDef } from '../../engine/types';
+
+/**
+ * 리엔 — 잔향 기원 첫 사령관 (3.8.0).
+ * 정체성: 사라진 것의 메아리를 붙잡는다. [잔향 분신]으로 싸우는 병력 곁에 반투명 분신을 잠시 불러내고,
+ * 잔향 기원 병력은 쓰러질 때 그 자리에서 파동을 남긴다(기원 특성 '잔향 파동').
+ * 셀린이 "오래 버티며 강해지고", 그리트가 "다시 세운다"면 리엔은 "한순간 수를 두 배로 만든다". 타이밍이 전부다.
+ */
+const IDS = ['rie_wisp', 'rie_resonator', 'rie_chorus', 'rie_requiem'];
+const MINE = { unitIds: IDS };
+
+const commander: CommanderDef = {
+  id: 'rien',
+  name: '리엔',
+  title: '잔향 공명 사령관',
+  origin: '잔향',
+  description: '무너진 옛 개척지의 신호를 쫓던 공명 연구자. 전장에 남은 메아리를 붙잡아, 싸우는 병력 곁에 그 분신을 세운다.',
+  themeColor: '#b9a6ff',
+  order: 10,
+  startingSquad: [{ unitId: 'rie_wisp', count: 6 }],
+  mechanic: {
+    type: 'echoClone',
+    name: '잔향 분신',
+    description: '충전이 다 차면(40초) 구역 하나를 골라 그 안의 내 병력마다 반투명 분신 하나를 곁에 불러낸다(최대 8기). 분신은 체력 절반, 공격력 60%로 15초 동안 싸우고 사라진다. 병력 수 상한에 들지 않는다.',
+    radius: 160,
+    recharge: 40,
+    maxClones: 8,
+    duration: 15,
+    modifiers: [
+      { stat: 'maxHp', op: 'mul', value: -0.5 },
+      { stat: 'attackDamage', op: 'mul', value: -0.4 },
+    ],
+  },
+  passive: {
+    id: 'rie_afterimage',
+    name: '잔상',
+    description: '리엔 병력의 공격 속도가 8% 빠르다.',
+    modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.08, filter: MINE }],
+  },
+  doctrines: [
+    { id: 'rie_docRequiem', name: '진혼 교리', unlockLevel: 6,
+      description: '잔상 대신: 잔향 파동이 최대 체력의 25%에서 45%로 커진다.',
+      modifiers: [{ stat: 'echoPulse', op: 'add', value: 0.2, filter: MINE }] },
+    { id: 'rie_docChorus', name: '합창 교리', unlockLevel: 10,
+      description: '잔상 대신: 리엔 병력의 최대 체력이 10% 늘어난다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.1, filter: MINE }] },
+  ],
+  units: [
+    {
+      id: 'rie_wisp',
+      name: '잔향 척후병',
+      description: '공명 소총을 든 가벼운 보병. 분신과 함께 수로 밀어붙인다.',
+      side: 'player',
+      tags: ['infantry', 'light'],
+      cost: { alloy: 60, ether: 0 },
+      buildTime: 5,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 190, armor: 1, moveSpeed: 60, attackDamage: 12, attackCooldown: 0.8, attackRange: 130, sightRange: 260 },
+      projectile: { style: 'tracer', speed: 850, color: '#d4c8ff', trailLength: 10 },
+      visual: { hull: 'chevron', size: 9, turret: { length: 8, width: 2 }, locomotion: 'foot' },
+      role: 'front',
+    },
+    {
+      id: 'rie_resonator',
+      name: '공명 전차',
+      description: '울림 포탄을 쏘는 중형 전차. 포탄이 터지며 주변에 함께 울린다.',
+      side: 'player',
+      tags: ['vehicle', 'armored'],
+      cost: { alloy: 120, ether: 10 },
+      buildTime: 8,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 520, armor: 4, moveSpeed: 48, attackDamage: 22, attackCooldown: 1.1, attackRange: 170, sightRange: 280 },
+      projectile: { style: 'shell', speed: 650, color: '#d4c8ff', trailLength: 10, splashRadius: 25 },
+      visual: { hull: 'capsule', size: 15, turret: { length: 12, width: 4 }, locomotion: 'tracks' },
+      role: 'front',
+    },
+    {
+      id: 'rie_chorus',
+      name: '합창 포대',
+      description: '공명 덩어리를 멀리 쏘아 올려 뭉친 적을 흔드는 후열 포대. 몸이 약하다.',
+      side: 'player',
+      tags: ['mech', 'support'],
+      cost: { alloy: 130, ether: 20 },
+      buildTime: 9,
+      unlockLevel: 2,
+      deployMode: 'factory',
+      stats: { maxHp: 360, armor: 2, moveSpeed: 42, attackDamage: 38, attackCooldown: 2, attackRange: 280, sightRange: 310 },
+      projectile: { style: 'grenade', speed: 420, color: '#b9a6ff', trailLength: 8, splashRadius: 45, arc: true },
+      visual: { hull: 'diamond', size: 14, turret: { length: 12, width: 3 }, locomotion: 'legs' },
+      role: 'back',
+    },
+    {
+      id: 'rie_requiem',
+      name: '진혼 거상',
+      description: '울리는 종을 단 대형 보행기. 앞을 막고, 가까운 적을 넓게 흔든다.',
+      side: 'player',
+      tags: ['mech', 'heavy', 'armored'],
+      cost: { alloy: 220, ether: 30 },
+      buildTime: 12,
+      unlockLevel: 3,
+      deployMode: 'factory',
+      stats: { maxHp: 1100, armor: 6, moveSpeed: 38, attackDamage: 31, attackCooldown: 1.2, attackRange: 120, sightRange: 260 },
+      projectile: { style: 'beam', speed: 0, color: '#b9a6ff', trailLength: 0, splashRadius: 40 },
+      visual: { hull: 'hexagon', size: 19, turret: { length: 12, width: 5 }, locomotion: 'legs' },
+      role: 'front',
+    },
+  ],
+  skills: [
+    {
+      id: 'rie_burst',
+      name: '잔향 폭발',
+      description: '지정한 곳에 쌓인 메아리를 한꺼번에 터뜨린다 (0.6초 뒤).',
+      cooldown: 36,
+      etherCost: 30,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 115 },
+      effects: [{ kind: 'damageArea', radius: 115, damage: 120, delay: 0.6 }],
+      fx: { shake: 0.25, flash: true, particles: 'energy', color: '#b9a6ff' },
+      glyph: '◉',
+    },
+    {
+      id: 'rie_hush',
+      name: '메아리 장막',
+      description: '지정 구역에 8초 동안 울림을 깔아, 안의 적에게 계속 피해를 주고 35% 느리게 한다.',
+      cooldown: 50,
+      etherCost: 35,
+      unlockLevel: 3,
+      targeting: { type: 'point', previewRadius: 130 },
+      effects: [{ kind: 'zone', radius: 130, duration: 8, tickInterval: 0.5, damagePerTick: 10, slow: 0.35 }],
+      fx: { shake: 0.1, particles: 'energy', color: '#b9a6ff' },
+      glyph: '≋',
+    },
+    {
+      id: 'rie_resonance',
+      name: '공명',
+      description: '모든 아군의 공격 속도가 25% 빨라진다. 10초 지속.',
+      cooldown: 85,
+      etherCost: 45,
+      unlockLevel: 4,
+      targeting: { type: 'global' },
+      effects: [{ kind: 'buff', duration: 10, modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.25 }] }],
+      fx: { shake: 0.2, flash: true, particles: 'energy', color: '#d4c8ff' },
+      glyph: '♒',
+    },
+  ],
+  deputy: {
+    passive: {
+      id: 'rie_deputyEcho',
+      name: '희미한 잔상',
+      description: '모든 아군의 공격 속도가 4% 빠르다.',
+      modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.04 }],
+    },
+    skill: {
+      id: 'rie_deputyBurst',
+      name: '잔향 폭발',
+      description: '지정한 곳의 메아리를 터뜨린다 (0.6초 뒤).',
+      cooldown: 46,
+      etherCost: 25,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 95 },
+      effects: [{ kind: 'damageArea', radius: 95, damage: 95, delay: 0.6 }],
+      fx: { shake: 0.2, flash: true, particles: 'energy', color: '#b9a6ff' },
+      glyph: '◉',
+    },
+  },
+  battleUpgrades: [
+    {
+      id: 'bu_tunedResonance',
+      name: '공명 조율',
+      description: '리엔 병력의 최대 체력이 랭크마다 6%, 공격력이 5% 늘어난다. (리엔 전용)',
+      maxRank: 2,
+      costPerRank: [{ alloy: 150, ether: 15 }, { alloy: 250, ether: 30 }],
+      researchTime: 12,
+      modifiersPerRank: [{ stat: 'maxHp', op: 'mul', value: 0.06, filter: MINE }, { stat: 'attackDamage', op: 'mul', value: 0.05, filter: MINE }],
+      glyph: '◌',
+    },
+  ],
+  levels: [
+    { level: 1, perks: [
+      { type: 'unlockUnit', unitId: 'rie_wisp' }, { type: 'unlockUnit', unitId: 'rie_resonator' }, { type: 'unlockSkill', skillId: 'rie_burst' },
+    ] },
+    { level: 2, perks: [
+      { type: 'unlockUnit', unitId: 'rie_chorus' },
+      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 40 }, label: '시작 합금 +40' },
+    ] },
+    { level: 3, perks: [
+      { type: 'unlockUnit', unitId: 'rie_requiem' }, { type: 'unlockSkill', skillId: 'rie_hush' },
+    ] },
+    { level: 4, perks: [
+      { type: 'unlockSkill', skillId: 'rie_resonance' },
+      { type: 'skillTweak', skillId: 'rie_burst', effectScale: 1.25, label: '잔향 폭발 피해 +25%' },
+    ] },
+    { level: 5, perks: [
+      { type: 'modifier', modifier: { stat: 'startEther', op: 'add', value: 25 }, label: '시작 에테르 +25' },
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.1, filter: { unitIds: ['rie_wisp'] } }, label: '잔향 척후병 최대 체력 +10%' },
+    ] },
+    { level: 6, perks: [
+      { type: 'modifier', modifier: { stat: 'attackRange', op: 'mul', value: 0.1, filter: { unitIds: ['rie_chorus'] } }, label: '합창 포대 사거리 +10%' },
+      { type: 'skillTweak', skillId: 'rie_hush', cooldownMul: 0.8, label: '메아리 장막 재사용 -20%' },
+    ] },
+    { level: 7, perks: [
+      { type: 'modifier', modifier: { stat: 'unitCost', op: 'mul', value: -0.1, filter: { unitIds: ['rie_requiem'] } }, label: '진혼 거상 비용 -10%' },
+      { type: 'modifier', modifier: { stat: 'armor', op: 'add', value: 1, filter: MINE }, label: '리엔 병력 장갑 +1' },
+    ] },
+    { level: 8, perks: [
+      { type: 'skillTweak', skillId: 'rie_burst', cooldownMul: 0.8, label: '잔향 폭발 재사용 -20%' },
+      { type: 'modifier', modifier: { stat: 'damageTaken', op: 'mul', value: -0.05 }, label: '모든 아군 받는 피해 -5%' },
+    ] },
+    { level: 9, perks: [
+      { type: 'modifier', modifier: { stat: 'skillCooldown', op: 'mul', value: -0.1 }, label: '모든 스킬 재사용 -10%' },
+      { type: 'modifier', modifier: { stat: 'moveSpeed', op: 'mul', value: 0.05, filter: MINE }, label: '리엔 병력 이동 속도 +5%' },
+    ] },
+    { level: 10, perks: [
+      { type: 'modifier', modifier: { stat: 'echoPulse', op: 'add', value: 0.1, filter: MINE }, label: '[극의] 잔향 파동 +10%' },
+      { type: 'skillTweak', skillId: 'rie_resonance', cooldownMul: 0.75, label: '[극의] 공명 재사용 -25%' },
+    ] },
+  ],
+};
+
+export default commander;

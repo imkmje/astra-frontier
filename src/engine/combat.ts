@@ -68,6 +68,12 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   deathFx(s, u.pos, u.radius, unitColor(ctx, u));
   if (u.side === 'enemy') s.kills++;
   if (u.controller === 'player' && def) {
+    // 잔향 기원 (3.8): 쓰러진 자리에서 파동 (분신은 파동도 잔해도 남기지 않는다)
+    if (u.stats.echoPulse && !u.echo) {
+      damageArea(s, ctx, u.side, u.pos, 80, u.stats.maxHp * u.stats.echoPulse, 1, u.uid);
+      emit(s, 'ring', u.pos, '#b9a6ff', { life: 0.5, size: 160 });
+    }
+    if (u.echo) return;
     // 고철 기원 (3.6): 합금 일부 환급 + 재조립용 잔해
     if (u.stats.scrapRefund) s.resources.alloy += Math.round((def.cost.alloy ?? 0) * u.stats.scrapRefund);
     leaveWreck(s, u);

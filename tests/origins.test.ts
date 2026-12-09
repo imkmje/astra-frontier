@@ -1,10 +1,10 @@
 /** 3.5.0: 기원 특성 + 위상 기원 베일 (위상 회피 · 위상 관문) */
 import { describe, expect, it } from 'vitest';
 import { missions, unitById } from '../src/data/registry';
-import { step } from '../src/engine/simulation';
+import { armyCount, step } from '../src/engine/simulation';
 import { spawnUnit } from '../src/engine/spawn';
 import { damageUnit } from '../src/engine/combat';
-import { baseGate, mechanicTargetValid, useMechanicAt, wrecksIn } from '../src/engine/mechanics';
+import { baseGate, echoSources, mechanicTargetValid, useMechanicAt, wrecksIn } from '../src/engine/mechanics';
 import { startBot } from './bot';
 
 const setup = (main: string) => {
@@ -203,6 +203,51 @@ describe('3.7 항성 기원 헬리아', () => {
     expect(useMechanicAt(s, ctx, far)).toEqual({ ok: true });
     for (let i = 0; i < 15; i++) step(s, ctx);
     expect(u.stats.attackDamage).toBeCloseTo(12, 5);
+    expect(JSON.parse(JSON.stringify(s.mechanic))).toEqual(s.mechanic);
+  });
+});
+
+describe('3.8 잔향 기원 리엔', () => {
+  it('잔향 파동: 쓰러지면 최대 체력 25% 만큼 주변 적에게 피해', () => {
+    const { s, ctx, far } = setup('rien');
+    const u = spawnUnit(s, 'rie_wisp', 'player', 'player', far, { type: 'idle' })!;
+    const foe = spawnUnit(s, 'en_lancer', 'enemy', 'enemyAI', { x: far.x + 40, y: far.y }, { type: 'idle' })!;
+    step(s, ctx);
+    const hp0 = foe.hp;
+    damageUnit(s, ctx, u, 99999);
+    expect(hp0 - foe.hp).toBeGreaterThan(0);
+  });
+
+  it('잔향 분신: 구역 안 병력마다 분신 하나, 약하고 15초 뒤 사라지며 병력 수에 들지 않는다', () => {
+    const { s, ctx, far } = setup('rien');
+    const us = [0, 1, 2].map((i) => spawnUnit(s, 'rie_wisp', 'player', 'player', { x: far.x + i * 25, y: far.y }, { type: 'idle' })!);
+    step(s, ctx);
+    const n0 = armyCount(s);
+    expect(useMechanicAt(s, ctx, far)).toEqual({ ok: false, reason: 'charge' });
+    s.mechanic.charge = 1;
+    expect(useMechanicAt(s, ctx, far)).toEqual({ ok: true });
+    const clones = s.units.filter((u) => u.echo && u.hp > 0);
+    expect(clones.length).toBe(3);
+    expect(clones[0].stats.maxHp).toBeCloseTo(us[0].stats.maxHp * 0.5, 0);
+    expect(armyCount(s)).toBe(n0);
+    // 분신은 다시 분신을 내지 않는다
+    expect(echoSources(s, far, 200).every((u) => !u.echo)).toBe(true);
+    for (let i = 0; i < 30 * 16; i++) step(s, ctx);
+    expect(s.units.filter((u) => u.echo && u.hp > 0).length).toBe(0);
+  });
+
+  it('분신은 쓰러져도 파동·잔해를 남기지 않는다', () => {
+    const { s, ctx, far } = setup('rien');
+    spawnUnit(s, 'rie_wisp', 'player', 'player', far, { type: 'idle' });
+    const foe = spawnUnit(s, 'en_lancer', 'enemy', 'enemyAI', { x: far.x + 400, y: far.y }, { type: 'idle' })!;
+    step(s, ctx);
+    s.mechanic.charge = 1;
+    useMechanicAt(s, ctx, far);
+    const c = s.units.find((u) => u.echo)!;
+    foe.pos = { x: c.pos.x + 30, y: c.pos.y };
+    const hp0 = foe.hp;
+    damageUnit(s, ctx, c, 99999);
+    expect(foe.hp).toBe(hp0);
     expect(JSON.parse(JSON.stringify(s.mechanic))).toEqual(s.mechanic);
   });
 });

@@ -41,6 +41,7 @@ export type StatKey =
   | 'damageTaken'          // 받는 피해 배율 (mul -0.15 = 받는 피해 15% 감소). 최소 0.25배
   | 'healPerSecond'
   | 'regen'                // 스스로 회복: 초당 최대 체력의 비율 (0.01 = 초당 1%)
+  | 'echoPulse'            // 잔향 기원 (3.8): 쓰러질 때 최대 체력의 이 비율만큼 주변 적에게 피해
   | 'scrapRefund'          // 고철 기원 (3.6): 쓰러지면 합금 비용의 이 비율을 돌려받는다
   | 'phaseEvade'           // 위상 회피 (3.5): 이 초마다 한 번, 받는 공격 하나를 흘려 보낸다 (0 = 없음)
   | 'buildTime' | 'unitCost'
@@ -138,6 +139,8 @@ export interface UnitStats {
   regen?: number;
   /** 위상 회피 간격(초). 위상 기원 */
   phaseEvade?: number;
+  /** 쓰러질 때 주변에 퍼지는 잔향 파동 (최대 체력 비율). 잔향 기원 */
+  echoPulse?: number;
   /** 쓰러질 때 돌려받는 합금 비율. 고철 기원 */
   scrapRefund?: number;
   healRange?: number;
@@ -314,6 +317,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 위상 관문 (3.5): 관문 두 개를 세우면 내 지상 병력이 그 사이를 순식간에 오간다 */
   | { type: 'phaseGate'; radius: number; recharge: number; maxDistance: number; cooldown: number;
       /** 건너온 병력에 잠깐 붙는 버프 */ exitBuff?: { duration: number; modifiers: StatModifier[] } }
+  /** 잔향 분신 (3.8): 구역 안 내 병력의 반투명 분신을 잠시 불러낸다 */
+  | { type: 'echoClone'; radius: number; recharge: number; maxClones: number; duration: number; modifiers: StatModifier[] }
   /** 집광 렌즈 (3.7): 궤도 거울이 비추는 원. 안의 내 병력이 강해지고, 충전이 차면 옮길 수 있다 */
   | { type: 'solarLens'; radius: number; recharge: number; maxDistance: number; modifiers: StatModifier[] }
   /** 재조립 (3.6): 쓰러진 내 병력이 잔해로 남고, 충전이 차면 구역 안 잔해를 다시 세운다 */
@@ -699,6 +704,10 @@ export interface UnitState {
   path?: { gx: number; gy: number; pts: Vec2[] };
   /** (3.3) 길을 못 찾았을 때 다시 찾아볼 시각 */
   pathRetryAt?: number;
+  /** (3.8) 잔향 분신: 이 시각에 사라진다 */
+  expireAt?: number;
+  /** (3.8) 잔향 분신이면 true (반투명하게 그리고, 잔해·파동·병력 수에서 뺀다) */
+  echo?: boolean;
   /** (3.5) 위상 회피를 다시 쓸 수 있는 시각 */
   phaseReadyAt?: number;
   /** (3.5) 마지막으로 위상 관문을 지난 시각 */

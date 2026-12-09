@@ -544,7 +544,7 @@ export type ProduceResult = { ok: true } | { ok: false; reason: 'locked' | 'queu
 export const ARMY_CAP = 60;
 export function armyCount(s: BattleState): number {
   let n = 0;
-  for (const u of s.units) if (u.controller === 'player' && u.hp > 0 && !unitById.get(u.defId)?.lifetime) n++;
+  for (const u of s.units) if (u.controller === 'player' && u.hp > 0 && !u.echo && !unitById.get(u.defId)?.lifetime) n++;
   return n;
 }
 
@@ -969,7 +969,7 @@ export function isAir(u: UnitState): boolean {
 function expireSummons(s: BattleState): void {
   for (const u of s.units) {
     const life = unitById.get(u.defId)?.lifetime;
-    if (life !== undefined && s.time - u.spawnedAt >= life && u.hp > 0) {
+    if (u.hp > 0 && ((life !== undefined && s.time - u.spawnedAt >= life) || (u.expireAt !== undefined && s.time >= u.expireAt))) {
       u.hp = 0;
       emit(s, 'ring', u.pos, '#9ad8ff', { life: 0.5, size: 30 });
     }

@@ -37,6 +37,11 @@ export const ORIGINS: Partial<Record<Origin, OriginDef>> = {
       { stat: 'shieldRegen', op: 'add', value: 3, filter: { unitIds } },
     ],
   },
+  잔향: {
+    id: '잔향', blurb: '사라진 것의 메아리를 붙잡아 싸운다. 쓰러져도 흔적이 남는다.',
+    trait: { name: '잔향 파동', description: '병력이 쓰러지면 그 자리에서 최대 체력의 25%만큼 주변(반지름 80) 적에게 피해를 준다.' },
+    modifiers: (unitIds) => [{ stat: 'echoPulse', op: 'add', value: 0.25, filter: { unitIds } }],
+  },
   고철: {
     id: '고철', blurb: '버려진 잔해를 주워 고쳐 쓰는 부대. 잃어도 빨리 다시 선다.',
     trait: { name: '고철 회수', description: '병력이 쓰러지면 그 합금 비용의 15%를 돌려받는다.' },

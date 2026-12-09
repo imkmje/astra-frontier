@@ -17,6 +17,10 @@
  *   이동 목표가 관문을 거치는 편이 훨씬 가까우면 병력이 스스로 관문으로 돌아간다(gateDetour).
  *   전선 관문은 충전이 다 차야 옮길 수 있고, 아군 곁(maxDistance)에만 세울 수 있다.
  *
+ * 에코 · 잔향 분신 (echoClone)
+ *   충전이 차면 구역을 골라 그 안의 내 병력마다 반투명 분신 하나를 곁에 불러낸다.
+ *   분신은 약하고(체력·공격력 감소) 잠시 뒤 사라진다. 병력 수 상한에 들지 않는다.
+ *
  * 헬리아 · 집광 렌즈 (solarLens)
  *   궤도 거울이 비추는 빛의 원을 아군 곁에 세운다. 원 안의 내 병력은 공격력·사거리·보호막 회복이 오른다.
  *   충전이 다 차면 다른 곳으로 옮길 수 있다. 처음에는 기지 앞을 비춘다.
@@ -62,6 +66,7 @@ export function mechanicAimRadius(s: BattleState): number | null {
   if (m?.type === 'phaseGate') return m.radius;
   if (m?.type === 'reassemble') return m.radius;
   if (m?.type === 'solarLens') return m.radius;
+  if (m?.type === 'echoClone') return m.radius;
   return null;
 }
 
@@ -76,6 +81,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2): 
   if (m?.type === 'phaseGate') return s.mechanic.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance) && !blockedAtPos(ctx, pos);
   if (m?.type === 'reassemble') return s.mechanic.charge >= 1 && wrecksIn(s, pos, m.radius).length > 0;
   if (m?.type === 'solarLens') return s.mechanic.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance);
+  if (m?.type === 'echoClone') return s.mechanic.charge >= 1 && echoSources(s, pos, m.radius).length > 0;
   return false;
 }
 
@@ -142,6 +148,28 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2): Mechan
     s.mechanic.charge = 0;
     emit(s, 'ring', pos, GATE_COLOR, { life: 0.9, size: m.radius * 2.6 });
     emit(s, 'spark', pos, GATE_COLOR, { count: 14, speed: 120, life: 0.6, size: 3, drag: 2 });
+    sound(s, 'ready');
+    s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
+    return { ok: true };
+  }
+  if (m.type === 'echoClone') {
+    if (s.mechanic.charge < 1) return { ok: false, reason: 'charge' };
+    const src = echoSources(s, pos, m.radius).slice(0, m.maxClones);
+    if (!src.length) return { ok: false, reason: 'range' };
+    for (const o of src) {
+      const a = (o.uid * 2.399) % (Math.PI * 2);
+      const at = { x: o.pos.x + Math.cos(a) * (o.radius * 2 + 8), y: o.pos.y + Math.sin(a) * (o.radius * 2 + 8) };
+      const c = spawnUnit(s, o.defId, 'player', 'player', at, o.order.type === 'idle' ? { type: 'idle' } : { ...o.order });
+      if (!c) continue;
+      c.echo = true; c.expireAt = s.time + m.duration;
+      c.buffs.push({ key: ECHO_KEY, until: PERMANENT, modifiers: m.modifiers });
+      const def = unitById.get(c.defId);
+      if (def) refreshUnitStats(c, def, s.modifiers.player, s.time);
+      c.hp = c.stats.maxHp; c.shield = c.stats.maxShield ?? 0;
+      emit(s, 'ring', at, ECHO_COLOR, { life: 0.45, size: c.radius * 3 });
+    }
+    s.mechanic.charge = 0;
+    emit(s, 'ring', pos, ECHO_COLOR, { life: 0.9, size: m.radius * 2 });
     sound(s, 'ready');
     s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
     return { ok: true };
@@ -297,6 +325,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
   if (m.type === 'biomass') crackCocoons(s, dt);
   if (m.type === 'phaseGate') updateGates(s, ctx, m, dt);
   if (m.type === 'solarLens') updateLens(s, ctx, m, dt);
+  if (m.type === 'echoClone' && s.mechanic.charge < 1) s.mechanic.charge = Math.min(1, s.mechanic.charge + dt / m.recharge);
   if (m.type === 'reassemble') {
     if (s.mechanic.charge < 1) s.mechanic.charge = Math.min(1, s.mechanic.charge + dt / m.recharge);
     // 오래된 잔해는 녹슬어 사라진다
@@ -400,6 +429,20 @@ function orderGoal(s: BattleState, u: UnitState): Vec2 | null {
   if (o.type === 'move' || o.type === 'attackMove') return o.pos;
   if (o.type === 'attack') return s.units.find((t) => t.uid === o.targetUid)?.pos ?? null;
   return null;
+}
+
+/* ───────────── 잔향 분신 ───────────── */
+
+export const ECHO_COLOR = '#b9a6ff';
+const ECHO_KEY = 'echo';
+
+/** 분신을 낼 수 있는 내 병력 (분신·소환물·방어 시설 제외, 가운데에 가까운 것부터) */
+export function echoSources(s: BattleState, pos: Vec2, radius: number): UnitState[] {
+  const r2 = radius * radius;
+  return s.units
+    .filter((u) => u.controller === 'player' && u.hp > 0 && !u.echo && u.parentUid === undefined
+      && dist2(u.pos, pos) <= r2 && !unitById.get(u.defId)?.lifetime)
+    .sort((a, b) => dist2(a.pos, pos) - dist2(b.pos, pos));
 }
 
 /* ───────────── 집광 렌즈 ───────────── */

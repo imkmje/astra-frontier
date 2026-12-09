@@ -49,6 +49,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'gate-ready', now: true, title: '위상 관문을 세워 보세요', text: '깜빡이는 [위상 관문]을 누른 뒤 싸우는 곳 가까이를 누르세요. 기지 앞 관문과 이어져, 새로 뽑은 병력이 걸어가지 않고 그 관문으로 곧장 건너옵니다.' }
         : { key: 'gate-charge', now: false, title: '베일의 고유 장치: 위상 관문', text: '기지 앞에 관문이 하나 서 있습니다. [위상 관문] 아래 막대가 다 차면 전선에 짝 관문을 세울 수 있어요. 다 차면 다시 알려 드릴게요.' };
+    case 'echoClone':
+      return s.mechanic.charge >= 1
+        ? { key: 'echo-ready', now: true, title: '잔향 분신 준비 완료', text: '깜빡이는 [잔향 분신]을 누른 뒤, 지금 싸우고 있는 내 병력이 모인 곳을 누르세요. 병력마다 반투명 분신이 하나씩 곁에 서서 15초 동안 함께 싸웁니다.' }
+        : { key: 'echo-charge', now: false, title: '리엔의 고유 장치: 잔향 분신', text: '[잔향 분신] 아래 막대가 차면 싸우는 병력 곁에 분신을 불러낼 수 있어요. 큰 싸움이 시작될 때 쓰는 게 좋습니다. 다 차면 다시 알려 드릴게요.' };
     case 'solarLens':
       return s.mechanic.charge >= 1
         ? { key: 'lens-ready', now: true, title: '집광 렌즈를 옮겨 보세요', text: '깜빡이는 [렌즈 옮기기]를 누른 뒤 곧 싸울 곳을 누르세요. 노란 빛의 원 안에 있는 내 병력은 더 세게, 더 멀리 쏘고 보호막이 빨리 찹니다.' }
