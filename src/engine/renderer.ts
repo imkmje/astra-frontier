@@ -6,6 +6,7 @@
  * - 글로우/그라데이션은 스프라이트로 캐시하고 'lighter' 합성으로 겹친다. shadowBlur/filter 미사용.
  * - 색 문자열 파싱 결과와 레일 Path2D 도 캐시. 프레임 중 객체 할당을 최소화한다.
  */
+import { masteredMechanic } from '../data/mastery';
 import type {
   ActiveEffectState, BattleState, Camera, MechanicState, HullShape, MapPointDef, MissionDef, ParticleState,
   PointState, ProjectileState, RenderOverlay, RenderTheme, UnitDef, UnitState, Vec2, Viewport, VectorVisual,
@@ -1067,10 +1068,11 @@ function drawGates(ctx: CanvasRenderingContext2D, ms: MechanicState, t: number):
 }
 
 /** 집광 렌즈 (3.7): 금빛 원 + 안쪽으로 모이는 빛살 */
-function drawLens(ctx: CanvasRenderingContext2D, ms: MechanicState, cid: string, t: number): void {
+function drawLens(ctx: CanvasRenderingContext2D, ms: MechanicState, cid: string, t: number, sigPts?: number): void {
   const L = ms.lens;
   if (!L) return;
-  const m = commanderById.get(cid)?.mechanic;
+  const c = commanderById.get(cid);
+  const m = c && masteredMechanic(c, sigPts);
   const R = m?.type === 'solarLens' ? m.radius : 170;
   const col = '#ffd75e';
   ctx.globalCompositeOperation = 'lighter';
@@ -1132,7 +1134,7 @@ function drawOwnerMechanic(ctx: CanvasRenderingContext2D, s: BattleState, ms: Me
   }
   drawGates(ctx, ms, t);
   drawWrecks(ctx, s, ms, t);
-  drawLens(ctx, ms, cid, t);
+  drawLens(ctx, ms, cid, t, s.mastery?.[cid === s.loadout.mainCommanderId ? 'player' : 'allyAI']);
 }
 
 function drawBuildsAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, col: string): void {

@@ -6,6 +6,7 @@
 import { grantWaveClear, updateAlloyIncome, updateFloatTexts, updateSalvage } from './economy';
 import { commanderById, deputyById, skillById, unitById } from '../data/registry';
 import { perkModifiers, researchModifiers, skillTweakOf } from './perks';
+import { masteryModifiers, type MasteryAlloc } from '../data/mastery';
 import { createAlly, updateAlly } from './allyAI';
 import {
   type BattleCtx, dist2, findEnemyStructure, findNearestEnemy, rotateToward, updatePointTurrets, updateProjectiles, updateWeapons,
@@ -53,6 +54,8 @@ export interface BattleSetup {
   difficulty?: Difficulty;
   /** 오늘의 작전 같은 특수 조건: 조종 주체별 추가 수정자 */
   extraModifiers?: Partial<Record<Controller, StatModifier[]>>;
+  /** (3.20) 지휘 숙련 배분: 주력·AI 아군 */
+  mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc };
 }
 
 export function createBattle(setup: BattleSetup): { state: BattleState; ctx: BattleCtx } {
@@ -72,10 +75,11 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     ...passive.modifiers, ...(deputy?.passive.modifiers ?? []),
     ...perkModifiers(main, level), ...research, ...(setup.extraModifiers?.player ?? []),
     ...originModifiers(main), // 3.5.0 기원 특성
+    ...masteryModifiers(main, setup.mastery?.main), // 3.20 지휘 숙련
   ];
   const ally = !loadout.allyId || loadout.allyId === main.id ? null : commanderById.get(loadout.allyId) ?? null;
   const allyLevel = setup.unlockAll ? 99 : setup.allyLevel ?? 1;
-  const allyMods: StatModifier[] = ally ? [...ally.passive.modifiers, ...perkModifiers(ally, allyLevel), ...research, ...originModifiers(ally)] : [];
+  const allyMods: StatModifier[] = ally ? [...ally.passive.modifiers, ...perkModifiers(ally, allyLevel), ...research, ...originModifiers(ally), ...masteryModifiers(ally, setup.mastery?.ally)] : [];
   const points: Record<Id, PointState> = {};
   for (const p of mission.map.points) {
     points[p.id] = {
@@ -130,6 +134,8 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     difficulty: setup.difficulty ?? 'normal',
     bonus: Object.fromEntries((mission.bonusObjectives ?? []).map((b) => [b.id, 'active' as const])),
     mechanic: { beacon: null, charge: 0 },
+    ...(setup.mastery?.main?.signature || setup.mastery?.ally?.signature
+      ? { mastery: { player: setup.mastery?.main?.signature || undefined, allyAI: ally ? setup.mastery?.ally?.signature || undefined : undefined } } : {}),
     drops: [],
     builds: [],
     radio: [],

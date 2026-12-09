@@ -4,6 +4,7 @@
  * - localStorage 가 막혀 있어도(사생활 보호 모드/용량 초과) 예외 대신 결과 객체를 돌려준다.
  */
 import { CURRENT_SAVE_VERSION } from '../engine/types';
+import { MASTERY_MAX_POINTS, clampMastery, masteryPoints, masteryUsed, type MasteryAlloc } from '../data/mastery';
 import type {
   SaveRecords,
   PlayLog,
@@ -187,6 +188,7 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
       const lv = Math.min(maxLevel, Math.max(1, nonNegInt(c.level, 1)));
       commanders[k] = { level: lv, exp: nonNegInt(c.exp) };
       if (typeof c.doctrine === 'string' && c.doctrine) commanders[k].doctrine = c.doctrine;
+      if (isRecord(c.mastery)) { const m = clampMastery(c.mastery as Partial<MasteryAlloc>, MASTERY_MAX_POINTS); if (masteryUsed(m)) commanders[k].mastery = m; }
     }
   }
 
@@ -667,3 +669,21 @@ export function markChangelogSeen(save: SaveData, gameVersion: string): SaveData
 }
 
 export type { SaveDataV1 };
+
+/** (3.20) 지휘 숙련 배분. 가진 점수를 넘으면 잘라 낸다. 다시 나누기는 공짜 */
+export function setMastery(save: SaveData, commanderId: Id, alloc: Partial<MasteryAlloc>, progression: ProgressionDef): SaveData {
+  const cur = save.commanders[commanderId];
+  if (!cur) return save;
+  const m = clampMastery(alloc, masteryPoints(cur.exp, progression));
+  const next = { ...cur };
+  if (masteryUsed(m)) next.mastery = m; else delete next.mastery;
+  return { ...save, commanders: { ...save.commanders, [commanderId]: next } };
+}
+
+/** (3.20) 전투에 넘길 배분: 지금 가진 점수 안으로 맞춘 것 */
+export function masteryFor(save: SaveData, commanderId: Id | undefined, progression: ProgressionDef): MasteryAlloc | undefined {
+  const cur = commanderId ? save.commanders[commanderId] : undefined;
+  if (!cur?.mastery) return undefined;
+  const m = clampMastery(cur.mastery, masteryPoints(cur.exp, progression));
+  return masteryUsed(m) ? m : undefined;
+}

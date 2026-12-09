@@ -20,6 +20,7 @@ import { BuildButton } from './BuildButton';
 import { RadioFeed } from './RadioFeed';
 import { radio } from '../engine/radio';
 import { dailyTwistById } from '../data/daily';
+import type { MasteryAlloc } from '../data/mastery';
 import { defenseAt, defenseSlot } from '../engine/defenses';
 import { bonusReward, cancelUpgrade, commandUpgrade, nodeEtherPerSecond, objectiveStatus } from '../engine/objectives';
 import { alloyPerSecond } from '../engine/economy';
@@ -63,6 +64,8 @@ interface Props {
   daily?: { date: string; twistId: string };
   /** 3.19 무작위 전장 (이어 하기에도 남긴다) */
   random?: boolean;
+  /** 3.20 지휘 숙련 배분 */
+  mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc };
   /** 결과 확정(보상 반영). 반환값 = 실제 지급된 보상 + 레벨업 목록 */
   onFinish: (summary: BattleSummary) => FinishResult;
   /** (1.5) 부대 색. 생략 = 사령관 색 */
@@ -73,12 +76,12 @@ interface Props {
 
 type Toast = { text: string; ms: number };
 
-export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, onFinish, onRetry, onExit, unitColor }: Props) {
+export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, mastery, onFinish, onRetry, onExit, unitColor }: Props) {
   const themeColor = commanderById.get(loadout.mainCommanderId)?.themeColor ?? '#4fd1e8';
   const twist = daily ? dailyTwistById.get(daily.twistId) : undefined;
   const loop = useMemo(() => {
     const { state, ctx } = createBattle({
-      mission, loadout, theme: { player: unitColor ?? themeColor, enemy: ENEMY_COLOR }, commanderLevel, unlockAll, difficulty, research, allyLevel,
+      mission, loadout, theme: { player: unitColor ?? themeColor, enemy: ENEMY_COLOR }, commanderLevel, unlockAll, difficulty, research, allyLevel, mastery,
       extraModifiers: twist ? { player: twist.player, enemyAI: twist.enemyAI } : undefined,
     });
     if (twist && !resume) radio(state, '본부', `오늘의 작전 — ${twist.name}: ${twist.description}`, 'info');
@@ -94,7 +97,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     state.auto.produceSet = pref.produceSet.filter((id) => state.buildable.includes(id));
     state.auto.skillSet = pref.skillSet.filter((id) => state.skills.some((k) => k.skillId === id));
     return l;
-  }, [mission, loadout, themeColor, unitColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, allyLevel, resume, twist]);
+  }, [mission, loadout, themeColor, unitColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, allyLevel, resume, twist, mastery]);
   const [confirming, setConfirming] = useState(false);
   /** 결과가 확정되면 이어 하기 저장을 멈춘다 (보상 두 번 받기 방지) */
   const ended = useRef(false);
@@ -153,7 +156,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
 
   // 이어 하기용 자동 저장: 5초마다, 그리고 앱이 백그라운드로 갈 때
   useEffect(() => {
-    const setup = { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random };
+    const setup = { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, mastery };
     const snap = () => { if (!ended.current) writeBattleSnapshot(setup, loop.state); };
     const t = setInterval(snap, 5000);
     const h = setInterval(() => {
@@ -504,7 +507,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       {reporting && (
         <BugReportModal onClose={() => setReporting(false)}
           make={(note) => makeBugReport(
-            { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random },
+            { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, mastery },
             loop.state, history.current[0] ?? null, loop.fault ? `${note}\n[자동 기록된 오류]\n${loop.fault}` : note,
           )} />
       )}

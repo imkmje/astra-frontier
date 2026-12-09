@@ -36,6 +36,7 @@
  *   아군 생체 유닛 곁에서 적이 죽으면 생체량이 쌓인다(combat.gainBiomass). 가득 차면 지정 구역의
  *   생체 유닛이 변이한다: 체력을 모두 채우고, 이 전투가 끝날 때까지 강해진다. 한 유닛은 한 번만 변이한다.
  */
+import { masteredMechanic } from '../data/mastery';
 import { commanderById, unitById } from '../data/registry';
 import { type BattleCtx, damageArea, dist2 } from './combat';
 import { emit, explosionFx, sound } from './fx';
@@ -57,8 +58,10 @@ import { CRACK_AT as MORPH_CRACK } from './morph';
 
 /** who 의 사령관 고유 장치 정의 (AI 아군이 없으면 undefined) */
 export function mechanicOf(s: BattleState, who: MechanicOwner = 'player'): CommanderMechanic | undefined {
-  if (who === 'player') return commanderById.get(s.loadout.mainCommanderId)?.mechanic;
-  return s.ally ? commanderById.get(s.ally.commanderId)?.mechanic : undefined;
+  const c = who === 'player' ? commanderById.get(s.loadout.mainCommanderId) : s.ally ? commanderById.get(s.ally.commanderId) : undefined;
+  if (!c) return undefined;
+  // 3.20 지휘 숙련 고유 특성: 장치 수치를 바꾼 사본 (점수별로 한 번만 만든다)
+  return masteredMechanic(c, s.mastery?.[who]);
 }
 
 /** who 의 장치 상태. AI 아군 것은 예전 저장에 없을 수 있어 처음 볼 때 만든다 */

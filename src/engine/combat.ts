@@ -1,4 +1,5 @@
 /** 교전: 대상 탐색 · 포탑 회전 · 사격 · 투사체 · 피해 계산 */
+import { masteredMechanic } from '../data/mastery';
 import { dropSalvage, salvageValue } from './economy';
 import { commanderById, unitById } from '../data/registry';
 import { randRange } from './rng';
@@ -113,7 +114,8 @@ function leaveWreck(s: BattleState, u: UnitState, who: 'player' | 'allyAI'): voi
 /** 공생 기원 생체량: 그 사령관의 생체 유닛 근처에서 적이 죽으면 쌓인다 (장치가 biomass 인 쪽마다 따로) */
 export function gainBiomass(s: BattleState, dead: UnitState, enemyMaxHp: number): void {
   for (const who of s.ally ? (['player', 'allyAI'] as const) : (['player'] as const)) {
-    const m = ownerCommander(s, who)?.mechanic;
+    const oc = ownerCommander(s, who);
+    const m = oc && masteredMechanic(oc, s.mastery?.[who]); // 3.20 고유 특성(생체량 최대치)
     const st = ownerState(s, who);
     if (m?.type !== 'biomass' || st.charge >= 1) continue;
     const r2 = m.gainRadius * m.gainRadius;

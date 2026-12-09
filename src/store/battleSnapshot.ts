@@ -6,6 +6,7 @@
  * - 게임 버전이 다르면 버린다 (규칙이 바뀌었을 수 있으므로).
  * - 기기 연동(세이브 동기화)과는 별개: 이 기기에만 남는다.
  */
+import type { MasteryAlloc } from '../data/mastery';
 import { APP_VERSION } from '../engine/version';
 import type { BattleState, Difficulty, Loadout } from '../engine/types';
 
@@ -25,6 +26,7 @@ export interface BattleSnapshot {
     research: Record<string, number>;
     daily?: { date: string; twistId: string };
     random?: boolean;
+    mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc };
   };
   state: BattleState;
 }

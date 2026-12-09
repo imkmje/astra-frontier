@@ -17,12 +17,13 @@ import { APP_VERSION, compareSemver } from '../engine/version';
 import {
   loadSave, writeSave, downloadSaveFile, importSaveJson, reconcileSave, markChangelogSeen,
   levelFromExp, applyEndlessResult, applyMissionResult, type LoadResult, type MissionResultOutput,
-  partialRewardRatio, pushRestorePoint, listRestorePoints, readRestorePoint,
+  partialRewardRatio, pushRestorePoint, masteryFor, listRestorePoints, readRestorePoint,
 } from '../store/saveManager';
 import type { BattleState, Difficulty, Loadout, MissionDef, SaveData } from '../engine/types';
 import { difficultyOf } from '../engine/difficulty';
 import { BriefingScreen, loadDifficulty, saveDifficulty } from './BriefingScreen';
 import { DAILY_REWARD_MUL, dailyOperation, todayKey } from '../data/daily';
+import { masteryPoints, masteryUsed, type MasteryAlloc } from '../data/mastery';
 import { RANDOM_REWARD_MUL, pickRandomMission, randomPool, readRandomPick, writeRandomPick } from '../data/randomOp';
 
 const DAILY_KEY = 'astra-frontier.dailyDone';
@@ -71,7 +72,7 @@ export default function App() {
     return missions.find((m) => m.mode !== 'endless' && chapterOf(m) > 0 && !(s0.missions[m.id]?.clears))?.id ?? missions[0]?.id ?? '';
   });
   // 출격 시점의 편성을 고정한다: 전투 중에 기기 연동으로 세이브가 바뀌어도 전투가 다시 시작되지 않게
-  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; daily?: { date: string; twistId: string }; random?: boolean } | null>(null);
+  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; daily?: { date: string; twistId: string }; random?: boolean; mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc } } | null>(null);
   const [snapshot, setSnapshot] = useState<BattleSnapshot | null>(loadBattleSnapshot);
   // 개발용(?debug): 문제 신고 코드로 그 순간의 전투를 '이어 하기' 칸에 넣는다. which='earlier' 면 약 30초 전부터
   useEffect(() => {
@@ -239,7 +240,7 @@ export default function App() {
     setSnapshot(null);
     if (!snap || !m) { clearBattleSnapshot(); return; }
     const st = snap.setup;
-    setBattle({ mission: m, loadout: st.loadout, level: st.level, unlockAll: st.unlockAll, speed: st.speed, difficulty: st.difficulty, run: 0, research: st.research, allyLevel: st.allyLevel ?? 1, resume: snap.state, daily: st.daily, random: st.random });
+    setBattle({ mission: m, loadout: st.loadout, level: st.level, unlockAll: st.unlockAll, speed: st.speed, difficulty: st.difficulty, run: 0, research: st.research, allyLevel: st.allyLevel ?? 1, resume: snap.state, daily: st.daily, random: st.random, mastery: st.mastery });
   };
   const discardSnapshot = () => { clearBattleSnapshot(); setSnapshot(null); };
 
@@ -250,12 +251,13 @@ export default function App() {
     setBriefing(false);
     setBattle({ mission, loadout: { ...save.loadout, doctrineId: save.commanders[save.loadout.mainCommanderId]?.doctrine }, level: mainLevel, unlockAll, speed: save.settings.defaultSpeed, difficulty, run: 0, research: save.account.research,
       allyLevel: levelFromExp(save.commanders[save.loadout.allyId ?? '']?.exp ?? 0, progression),
-      daily: dailyActive && daily ? { date: daily.date, twistId: daily.twist.id } : undefined, random: randomActive || undefined });
+      daily: dailyActive && daily ? { date: daily.date, twistId: daily.twist.id } : undefined, random: randomActive || undefined,
+      mastery: { main: masteryFor(save, save.loadout.mainCommanderId, progression), ally: masteryFor(save, save.loadout.allyId, progression) } });
   };
 
   if (battle) {
     return <BattleScreen key={battle.run} unitColor={activeUnitColor(save)} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
-      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random}
+      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random} mastery={battle.mastery}
       onFinish={(sum) => { clearBattleSnapshot(); return onFinish(sum); }}
       onRetry={() => {
         // 같은 편성·난이도로 다시. 레벨은 방금 오른 것을 반영
@@ -291,6 +293,9 @@ export default function App() {
     return r < n.maxRank && (n.costPerRank[r] ?? Infinity) <= save.account.frontierData
       && (n.requires ?? []).every((q) => (save.account.research[q.nodeId] ?? 0) >= q.rank);
   });
+  // 3.20 주력 사령관에게 안 쓴 숙련 점수가 있어도 점 표시
+  const mainProg = save.commanders[save.loadout.mainCommanderId];
+  const freeMastery = mainProg ? masteryPoints(mainProg.exp, progression) - masteryUsed(mainProg.mastery) : 0;
 
   return (
     <div className="hq">
@@ -400,7 +405,7 @@ export default function App() {
           <button className="cta cut" disabled={errors.length > 0 || !mission} onClick={() => setBriefing(true)}>출격 준비 ▸</button>
           <button className="ghost cut" style={{ position: 'relative' }} onClick={() => setGrowth(true)}>
             성장
-            {canResearch && <span style={S.dot} aria-label="연구 가능" />}
+            {(canResearch || freeMastery > 0) && <span style={S.dot} aria-label={canResearch ? '연구 가능' : '숙련 점수 남음'} />}
           </button>
           <button className="ghost cut" onClick={() => setRecords(true)}>
             기록{(save.achievements && Object.keys(save.achievements).length) ? ` ★${Object.keys(save.achievements).length}` : ''}

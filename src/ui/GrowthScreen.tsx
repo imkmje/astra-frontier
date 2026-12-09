@@ -1,13 +1,14 @@
 /**
- * 성장 화면: 궤도 연구(개척 데이터로 사는 계정 공용 영구 강화)와 사령관 레벨 보상 미리보기.
+ * 성장 화면: 궤도 연구(개척 데이터로 사는 계정 공용 영구 강화), 사령관 레벨 보상 미리보기, 지휘 숙련(3.20).
  * 연구는 모든 사령관에게 적용되고, 레벨 보상은 그 사령관이 주력일 때만 적용된다.
  */
 import { useState, type CSSProperties } from 'react';
 import { commanders, progression, researchNodes, skillById, unitById } from '../data/registry';
 import type { CommanderLevelDef, SaveData } from '../engine/types';
 import { levelFromExp, purchaseResearch } from '../store/saveManager';
+import { MasteryTab } from './MasteryTab';
 
-type Tab = 'research' | 'levels';
+type Tab = 'research' | 'levels' | 'mastery';
 
 interface Props {
   save: SaveData;
@@ -39,10 +40,10 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
         <button className="cbtn cut" style={{ minWidth: 112 }} onClick={onBack}>← 정비로</button>
         <strong style={{ fontSize: 24 }}>성장</strong>
         <div role="tablist" style={{ display: 'flex', gap: 8 }}>
-          {(['research', 'levels'] as const).map((t) => (
+          {(['research', 'levels', 'mastery'] as const).map((t) => (
             <button key={t} role="tab" aria-selected={tab === t} className="cbtn cut" onClick={() => setTab(t)}
               style={{ minWidth: 140, boxShadow: tab === t ? 'inset 0 0 0 2px var(--accent)' : undefined }}>
-              {t === 'research' ? '궤도 연구' : '사령관 레벨 보상'}
+              {t === 'research' ? '궤도 연구' : t === 'levels' ? '사령관 레벨 보상' : '지휘 숙련'}
             </button>
           ))}
         </div>
@@ -98,8 +99,10 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
             })}
           </div>
         </main>
-      ) : (
+      ) : tab === 'levels' ? (
         <LevelTab save={save} cmdId={cmdId} setCmdId={setCmdId} />
+      ) : (
+        <MasteryTab save={save} cmdId={cmdId} setCmdId={setCmdId} onCommit={onCommit} />
       )}
     </div>
   );
