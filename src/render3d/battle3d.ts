@@ -13,6 +13,7 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildTerrainMesh, Heightfield, loadTerrainTextures, S, type DecalUniforms } from './terrain3d';
 import { UnitLayer } from './units3d';
 import { bake } from './bake';
@@ -202,8 +203,10 @@ export class Battle3D {
     b.scene.environment = pmrem.fromEquirectangular(hdr).texture; b.scene.environmentIntensity = b.bio.env;
     hdr.dispose(); pmrem.dispose();
     b.scene.add(buildTerrainMesh(hf, tex, b.decalU, b.bio));
+    const from = b.scene.children.length;
     b.scatterRocks(boulder, rock, deadTree);
     b.placePoints();
+    b.mergeStatics(from);
     return b;
   }
 
@@ -267,6 +270,47 @@ export class Battle3D {
       im.computeBoundingSphere();
       this.scene.add(im);
     });
+  }
+
+  /**
+   * 움직이지 않는 장식(기지·군체 둥지·식물·결정·잔해)의 작은 부품 수백 개를
+   * 겉모습이 같은 재질끼리 한 덩어리로 합친다 → 그리기 호출이 수백 번에서 수십 번으로.
+   * 특수 셰이더·반투명 재질은 그대로 둔다.
+   */
+  private mergeStatics(from: number): void {
+    const roots = this.scene.children.slice(from).filter((o) => !(o as THREE.Light).isLight && !(o as THREE.InstancedMesh).isInstancedMesh);
+    const groups = new Map<string, { mat: THREE.Material; geos: THREE.BufferGeometry[]; cast: boolean }>();
+    const keep: THREE.Mesh[] = [];
+    for (const r of roots) r.updateMatrixWorld(true);
+    for (const r of roots) r.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const mat = m.material as THREE.MeshPhysicalMaterial;
+      if (Array.isArray(m.material) || (mat as unknown as THREE.ShaderMaterial).isShaderMaterial || mat.transparent || m.matrixWorld.determinant() < 0) { keep.push(m); return; }
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      g.applyMatrix4(m.matrixWorld);
+      const attrs = Object.keys(g.attributes).sort().map((k) => `${k}${g.attributes[k].itemSize}`).join('.');
+      const key = [mat.type, mat.color?.getHex(), mat.emissive?.getHex(), mat.emissiveIntensity, mat.roughness, mat.metalness,
+        mat.map?.uuid, mat.normalMap?.uuid, mat.roughnessMap?.uuid, mat.metalnessMap?.uuid, mat.emissiveMap?.uuid, mat.aoMap?.uuid,
+        mat.side, mat.vertexColors, mat.flatShading, mat.clearcoat, mat.clearcoatRoughness, mat.sheen, mat.sheenColor?.getHex(), mat.transmission,
+        mat.toneMapped, mat.fog, mat.envMapIntensity, mat.opacity, mat.alphaTest, mat.depthWrite, m.castShadow, attrs].join(',');
+      let e = groups.get(key);
+      if (!e) groups.set(key, (e = { mat, geos: [], cast: m.castShadow }));
+      e.geos.push(g);
+    });
+    for (const m of keep) this.scene.attach(m);
+    for (const r of roots) {
+      this.scene.remove(r);
+      r.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && !keep.includes(m)) m.geometry.dispose(); });
+    }
+    for (const { mat, geos, cast } of groups.values()) {
+      const g = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+      if (!g) continue;
+      if (geos.length > 1) for (const x of geos) x.dispose();
+      const mesh = new THREE.Mesh(g, mat);
+      mesh.castShadow = cast; mesh.receiveShadow = true;
+      this.scene.add(mesh);
+    }
   }
 
   private placePoints(): void {
