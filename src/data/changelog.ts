@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '2.10.1',
+    date: '2026-12-09',
+    kind: 'patch',
+    title: '지원 부관 설명',
+    changes: [
+      { category: '변경', text: '출격 준비 화면에서 고른 지원 부관의 직함, 패시브, 스킬(에테르 비용·재사용 시간·효과)을 부관 목록 아래에 보여 줍니다.' },
+    ],
+  },
+  {
     version: '2.10.0',
     date: '2026-12-09',
     kind: 'minor',

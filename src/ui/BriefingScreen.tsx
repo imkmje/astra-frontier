@@ -184,6 +184,23 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                 );
               })}
             </div>
+            {(() => {
+              const d = deputyOptions.find((o) => o.id === lo.deputyId);
+              if (!d) return null;
+              return (
+                <div style={{ display: 'grid', gap: 4, marginTop: 6 }}>
+                  <p style={{ ...S.p, fontSize: 14, color: 'var(--ink-dim)', margin: 0 }}>
+                    <b style={{ color: d.themeColor }}>{d.name}</b> · {d.title}
+                  </p>
+                  <p style={{ ...S.p, fontSize: 14, color: 'var(--ink-dim)', margin: 0 }}>
+                    패시브 <b style={{ color: 'var(--ink)' }}>{d.passive.name}</b> — {d.passive.description}
+                  </p>
+                  <p style={{ ...S.p, fontSize: 14, color: 'var(--ink-dim)', margin: 0 }}>
+                    스킬 <b style={{ color: 'var(--ink)' }}>{d.skill.name}</b> <span style={{ color: 'var(--ether, #b48cff)' }}>(에테르 {d.skill.etherCost} · {d.skill.cooldown}초)</span> — {d.skill.description}
+                  </p>
+                </div>
+              );
+            })()}
 
             <h3 style={S.h3}>AI 아군 사령관 <small style={S.dim}>함께 싸우는 동료. 자기 자원으로 병력을 뽑는다</small></h3>
             <div style={S.chips}>
