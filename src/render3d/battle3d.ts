@@ -158,6 +158,9 @@ export class Battle3D {
   private podsNow = new Set<object>();
   // 방벽 스킬: 반투명 반구
   private domes: THREE.Mesh[] = [];
+  // 묵직한 폭발: 땅에 퍼지는 충격파 고리, 잔해에 남는 불길
+  private waves: Array<{ m: THREE.Mesh; t: number; dur: number; r: number }> = [];
+  private wrecks: Array<{ p: THREE.Vector3; left: number; k: number }> = [];
   private lastT = -1;
   private vp: Viewport = { width: 1, height: 1, dpr: 1 };
   private zoom = 1;
@@ -166,6 +169,8 @@ export class Battle3D {
   private readonly bio: BiomeDef;
   /** 한 프레임에 든 시간(ms, 이동 평균) — 성능 점검용 */
   readonly perf = { update: 0, decal: 0, gl: 0, overlay: 0 };
+  /** 그리기 프로그램(셰이더) 만들기 실패 횟수 — 기기 한도에 걸리면 그 물체가 통째로 안 보인다 */
+  private shaderErrors = 0;
 
   private constructor(readonly mission: MissionDef, readonly quality: Quality3D, hf: Heightfield) {
     this.hf = hf;
@@ -176,6 +181,12 @@ export class Battle3D {
     Object.assign(groundRingStyle, { fill: L.ringFill, stroke: L.ringStroke, width: L.ringWidth, player: L.player, enemy: L.enemy });
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.canvas = this.renderer.domElement;
+    const prevErr = this.renderer.debug.onShaderError;
+    this.renderer.debug.onShaderError = (gl, prog, vs, fs) => {
+      this.shaderErrors++;
+      console.error('[3D] 셰이더 실패', gl.getProgramInfoLog(prog), gl.getShaderInfoLog(fs));
+      prevErr?.(gl, prog, vs, fs);
+    };
     this.renderer.shadowMap.enabled = Q.shadow > 0; this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false; // 몇 장면마다 한 번만 다시 그린다
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = bio.exposure * L.exposure;
@@ -219,6 +230,13 @@ export class Battle3D {
     for (let i = 0; i < 6; i++) {
       const m = new THREE.Mesh(domeGeo, new THREE.MeshPhysicalMaterial({ color: 0x7fe8ff, emissive: 0x2a8cb0, emissiveIntensity: 0.6, roughness: 0.1, transmission: 0, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }));
       m.visible = false; m.renderOrder = 5; this.scene.add(m); this.domes.push(m);
+    }
+    if (L.heavyFx) {
+      const ringGeo = new THREE.RingGeometry(0.72, 1, 40).rotateX(-Math.PI / 2);
+      for (let i = 0; i < 10; i++) {
+        const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffb070, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+        m.visible = false; m.renderOrder = 5; this.scene.add(m); this.waves.push({ m, t: 1, dur: 1, r: 1 });
+      }
     }
 
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: L.ink > 0 ? 0 : Q.msaa });
@@ -524,7 +542,7 @@ export class Battle3D {
   }
 
   /** 화면에 띄울 상태: 초당 장면 수 · 해상도 배율 */
-  get status(): { fps: number; scale: number } { return { fps: 1 / Math.max(0.001, this.frameDt), scale: this.scale }; }
+  get status(): { fps: number; scale: number; shaderErrors: number } { return { fps: 1 / Math.max(0.001, this.frameDt), scale: this.scale, shaderErrors: this.shaderErrors }; }
 
   private placeCamera(cam: Camera, vp: Viewport, jx = 0, jy = 0): void {
     const aspect = vp.width / Math.max(1, vp.height);
@@ -538,7 +556,7 @@ export class Battle3D {
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     // 안개: 멀리 볼수록 옅게 (너무 뿌옇지 않게)
-    this.fog.density = 0.0024 * this.bio.fogK * Math.min(1.4, 170 / d);
+    this.fog.density = 0.0024 * this.bio.fogK * this.L.fogK * Math.min(1.4, 170 / d);
     this.fx.setFog(this.fog);
     // 해: 카메라가 보는 곳을 따라다닌다 → 그림자 해상도를 화면에만 쓴다
     const half = Math.ceil(W * 0.85 / 10) * 10;
@@ -622,6 +640,7 @@ export class Battle3D {
     }
     for (let i = nd; i < this.domes.length; i++) this.domes[i].visible = false;
     for (const l of this.hiveLights) l.intensity = 200 + Math.sin(realTime * 2.2) * 40;
+    this.updateHeavy(dt);
     this.fx.update(dt);
     const t1 = performance.now();
     const fresh = this.frame % this.Q.every === 0;
@@ -669,6 +688,33 @@ export class Battle3D {
   private tmpA = new THREE.Vector3();
   private tmpB = new THREE.Vector3();
 
+  /** 큰 폭발: 기존 불꽃·연기에 밝은 불덩이, 충격파 고리, (기계면) 잔해 불길을 더한다 */
+  private boom(p: THREE.Vector3, size: number, wreck: boolean): void {
+    this.fx.explosion(p, size);
+    if (!this.L.heavyFx) return;
+    for (let i = 0; i < 6; i++) this.fx.glow.add({ x: p.x + (Math.random() - 0.5) * size, y: p.y + 1 + Math.random() * size, z: p.z + (Math.random() - 0.5) * size, vy: 2, drag: 2, life: 0.22 + Math.random() * 0.12, s0: 5 * size, s1: 8 * size, r: 1, g: 0.85, b: 0.55, a: 1.4 });
+    const w = this.waves.reduce((a, b) => (b.t / b.dur > a.t / a.dur ? b : a));
+    w.t = 0; w.dur = 0.45 + size * 0.15; w.r = 5 + size * 7;
+    w.m.position.set(p.x, this.hf.at(p.x, p.z) + 0.25, p.z); w.m.visible = true;
+    if (wreck) { this.wrecks.push({ p: p.clone().setY(this.hf.at(p.x, p.z) + 0.4), left: 3 + size * 2, k: Math.min(1.4, 0.5 + size * 0.5) }); if (this.wrecks.length > 14) this.wrecks.shift(); }
+  }
+
+  private updateHeavy(dt: number): void {
+    for (const w of this.waves) {
+      if (!w.m.visible) continue;
+      w.t += dt; const u = w.t / w.dur;
+      if (u >= 1) { w.m.visible = false; continue; }
+      const e = 1 - (1 - u) ** 3;
+      w.m.scale.setScalar(0.4 + e * w.r);
+      (w.m.material as THREE.MeshBasicMaterial).opacity = (1 - u) ** 1.5 * 0.9;
+    }
+    for (let i = this.wrecks.length - 1; i >= 0; i--) {
+      const r = this.wrecks[i]; r.left -= dt;
+      if (r.left <= 0) { this.wrecks.splice(i, 1); continue; }
+      this.fx.fire(r.p, dt, r.k * Math.min(1, r.left / 1.5));
+    }
+  }
+
   private detectEvents(state: BattleState): void {
     const next = this.aliveNext; next.clear();
     for (const u of state.units) {
@@ -699,7 +745,7 @@ export class Battle3D {
           this.fx.smoke.add({ x: X, y: this.tmpA.y + 0.5, z: Z, vx: Math.cos(a) * 5 * size, vy: 2 + Math.random() * 4, vz: Math.sin(a) * 5 * size, drag: 3, life: 1 + Math.random(), s0: 1.2 * size, s1: 3.5 * size, r: 0.32, g: 0.2, b: 0.26, a: 0.8 });
         }
       } else {
-        this.fx.explosion(this.tmpA, size);
+        this.boom(this.tmpA, size, !d.air);
       }
     }
     // 바꿔 끼우기 (할당 없이)
@@ -804,7 +850,7 @@ export class Battle3D {
       if (next.has(id)) continue;
       const X = s.x * S, Z = s.y * S;
       this.tmpA.set(X, this.hf.at(X, Z) + 0.8, Z);
-      if (s.splash > 0) this.fx.explosion(this.tmpA, Math.max(0.35, Math.min(1.3, s.splash / 60)));
+      if (s.splash > 0) this.boom(this.tmpA, Math.max(0.35, Math.min(1.3, s.splash / 60)), false);
       else if (s.style === 'beam' || s.style === 'rail') this.fx.spark(this.tmpA, col(s.color).getHex());
       else this.fx.glow.add({ x: X, y: this.tmpA.y, z: Z, life: 0.1, s0: 1.2, s1: 0.4, r: 1, g: 0.8, b: 0.5, a: 1 });
     }
@@ -844,7 +890,7 @@ export class Battle3D {
       if (now.has(k)) continue;
       const d = k as { pos: Vec2 };
       const X = d.pos.x * S, Z = d.pos.y * S;
-      this.fx.explosion(this.tmpA.set(X, this.hf.at(X, Z), Z), 0.55);
+      this.boom(this.tmpA.set(X, this.hf.at(X, Z), Z), 0.55, false);
       for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28; this.fx.smoke.add({ x: X, y: this.hf.at(X, Z) + 0.3, z: Z, vx: Math.cos(a) * 9, vy: 0.5, vz: Math.sin(a) * 9, drag: 2.2, life: 2.2, s0: 1.5, s1: 6, r: 0.55, g: 0.48, b: 0.38, a: 0.45 }); }
     }
     this.podsNow = this.podsSeen; this.podsSeen = now;

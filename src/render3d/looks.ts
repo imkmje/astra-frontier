@@ -39,9 +39,11 @@ export interface LookDef {
   shot: number;
   /** 아군 차체를 푸른 강철로 당기는 정도 (0=사령관 도색 그대로) */
   allyCool: number;
+  /** 안개 짙기 배율, 묵직한 폭발(충격파·잔해 불길) */
+  fogK: number; heavyFx: boolean;
 }
 
-const PLAIN = { tint: [1, 1, 1] as [number, number, number], bump: 1, towers: false, shot: 1, allyCool: 0 };
+const PLAIN = { tint: [1, 1, 1] as [number, number, number], bump: 1, towers: false, shot: 1, allyCool: 0, fogK: 1, heavyFx: false };
 
 export const LOOKS: Record<Look3D, LookDef> = {
   frontier: {
@@ -49,7 +51,7 @@ export const LOOKS: Record<Look3D, LookDef> = {
     ringFill: 0.22, ringStroke: 0.9, ringWidth: 2.6, unitScale: 1.5, rocks: 0.25, rockShade: 0.9,
     groundSat: 0.95, groundBright: 1.08, exposure: 1.02, sun: 1.15, hemi: 1.25, env: 0.9, fog: 0xc9a988, sunColor: 0xffe2c0,
     beacons: 0, ink: 0, posterize: 0, sat: 1.14, contrast: 1.1,
-    tint: [1.22, 0.96, 0.74], bump: 0.45, towers: true, shot: 1.4, allyCool: 0.5,
+    tint: [1.22, 0.96, 0.74], bump: 0.45, towers: true, shot: 1.4, allyCool: 0.5, fogK: 0.55, heavyFx: true,
   },
   base: { ...PLAIN,
     label: '예전 화면', player: '#4fd1e8', enemy: '#ff6a4d',

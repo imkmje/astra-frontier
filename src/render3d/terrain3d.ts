@@ -97,7 +97,11 @@ export class Heightfield {
   }
 }
 
-export interface TerrainTextures { diff: THREE.Texture[]; nor: THREE.Texture[]; arm: THREE.Texture[] }
+/**
+ * 땅 재질: 색 4장 + 요철 2장(흙·바위). 2.9.2 이전엔 거칠기 4장·요철 4장까지 12장을 썼는데,
+ * 바닥 표시·하늘빛·그림자를 더하면 16장 → 태블릿 그래픽 장치 한도(16)에 걸려 땅이 안 그려졌다.
+ */
+export interface TerrainTextures { diff: THREE.Texture[]; nor: THREE.Texture[] }
 
 export async function loadTerrainTextures(base: string, repeatW: number, repeatD: number): Promise<TerrainTextures> {
   const names = ['dry_ground_rocks', 'aerial_rocks_02', 'gravelly_sand', 'burned_ground_01'];
@@ -109,12 +113,11 @@ export async function loadTerrainTextures(base: string, repeatW: number, repeatD
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     return t;
   });
-  const [diff, nor, arm] = await Promise.all([
+  const [diff, nor] = await Promise.all([
     Promise.all(names.map((n) => ld(`${n}_diff.jpg`, true))),
-    Promise.all(names.map((n) => ld(`${n}_nor.jpg`, false))),
-    Promise.all(names.map((n) => ld(`${n}_arm.jpg`, false))),
+    Promise.all(names.slice(0, 2).map((n) => ld(`${n}_nor.jpg`, false))),
   ]);
-  return { diff, nor, arm };
+  return { diff, nor };
 }
 
 /** decalLinear=1: 후처리(OutputPass)가 톤 매핑하므로 화면 색을 선형 값으로 바꿔 넣는다 */
@@ -149,26 +152,32 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
   geo.setAttribute('splat', new THREE.BufferAttribute(splat, 4));
 
   const mat = new THREE.MeshStandardMaterial({
-    map: tex.diff[0], normalMap: tex.nor[0], roughnessMap: tex.arm[0], aoMap: tex.arm[0],
-    normalScale: new THREE.Vector2(1.1 * bump, 1.1 * bump), roughness: 1, metalness: 0, aoMapIntensity: 0.9,
+    map: tex.diff[0], normalMap: tex.nor[0],
+    normalScale: new THREE.Vector2(1.1 * bump, 1.1 * bump), roughness: 1, metalness: 0,
   });
   mat.onBeforeCompile = (sh) => {
     tex.diff.forEach((t, i) => { sh.uniforms['tD' + i] = { value: t }; });
     tex.nor.forEach((t, i) => { sh.uniforms['tN' + i] = { value: t }; });
-    tex.arm.forEach((t, i) => { sh.uniforms['tA' + i] = { value: t }; });
     Object.assign(sh.uniforms, decal);
     sh.uniforms.groundTint = { value: new THREE.Vector3(...look.tint) };
     sh.uniforms.groundSat = { value: groundSat };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 splat;\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSplat = splat;\nvWorldXZ = position.xz;');
-    const decl = [0, 1, 2, 3].map((i) => `uniform sampler2D tD${i}; uniform sampler2D tN${i}; uniform sampler2D tA${i};`).join('\n');
+    const decl = [0, 1, 2, 3].map((i) => `uniform sampler2D tD${i};`).join('\n') + '\nuniform sampler2D tN0; uniform sampler2D tN1;';
     const weights = /* glsl */ `
       vec2 tuv = vMapUv;
       float macro = texture2D(tD0, vWorldXZ * 0.0021).g;
-      // 재질 정보(높이·거칠기)는 재질마다 한 번만 읽어 둔다
-      vec3 a0 = texture2D(tA0, tuv).rgb, a1 = texture2D(tA1, tuv).rgb, a2 = texture2D(tA2, tuv).rgb, a3 = texture2D(tA3, tuv).rgb;
-      vec4 hgt = vec4(a0.r, a1.r, a2.r, a3.r);
+      // 색은 재질마다 한 번만 읽고, 높이는 색의 밝기로 어림한다 (돌 윗면이 밝다)
+      // 반복 무늬 깨기: 흙·모래는 크기·위치가 다른 두 번째 읽기와 큰 얼룩(macro)으로 섞는다
+      float tileMix = smoothstep(0.35, 0.65, texture2D(tD1, vWorldXZ * 0.0037 + 0.3).g);
+      vec2 tuv2 = vec2(tuv.y, -tuv.x) * 0.43 + 0.17;
+      vec3 c0 = mix(texture2D(tD0, tuv).rgb, texture2D(tD0, tuv2).rgb, tileMix);
+      vec3 c1 = texture2D(tD1, tuv).rgb;
+      vec3 c2 = mix(texture2D(tD2, tuv).rgb, texture2D(tD2, tuv2).rgb, 1.0 - tileMix);
+      vec3 c3 = texture2D(tD3, tuv).rgb * vec3(0.9, 0.86, 0.84);
+      const vec3 LUM = vec3(0.3, 0.55, 0.15);
+      vec4 hgt = clamp(vec4(dot(c0, LUM), dot(c1, LUM), dot(c2, LUM), dot(c3, LUM)) * 1.6 - 0.2, 0.0, 1.0);
       vec4 sw = vSplat + hgt * 0.45;
       float mx = max(max(sw.x, sw.y), max(sw.z, sw.w)) - 0.28;
       vec4 w = max(sw - mx, 0.0); w /= (w.x + w.y + w.z + w.w + 1e-4);
@@ -176,10 +185,6 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform vec3 groundTint; uniform float groundSat;\n' + decl)
       .replace('#include <map_fragment>', weights + /* glsl */ `
-      vec3 c0 = texture2D(tD0, tuv).rgb;
-      vec3 c1 = texture2D(tD1, tuv).rgb;
-      vec3 c2 = texture2D(tD2, tuv).rgb;
-      vec3 c3 = texture2D(tD3, tuv).rgb * vec3(0.9, 0.86, 0.84);
       vec3 col = c0 * w.x + c1 * w.y + c2 * w.z + c3 * w.w;
       col *= mix(0.8, 1.12, macro);
       col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, 0.62) * vec3(0.98, 0.97, 1.0);
@@ -187,10 +192,10 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), diffuseColor.rgb, groundSat);
     `)
       .replace('#include <roughnessmap_fragment>', /* glsl */ `
-      float roughnessFactor = dot(vec4(a0.g, a1.g, a2.g, a3.g), w);
+      float roughnessFactor = dot(vec4(0.95, 0.82, 0.97, 0.9), w);
     `)
       .replace('#include <normal_fragment_maps>', /* glsl */ `
-      vec3 mapN = (texture2D(tN0, tuv).xyz * w.x + texture2D(tN1, tuv).xyz * w.y + texture2D(tN2, tuv).xyz * w.z + texture2D(tN3, tuv).xyz * w.w) * 2.0 - 1.0;
+      vec3 mapN = (texture2D(tN0, tuv).xyz * (w.x + w.z + w.w) + texture2D(tN1, tuv).xyz * w.y) * 2.0 - 1.0;
       mapN.xy *= normalScale;
       normal = normalize( tbn * mapN );
     `)

@@ -46,8 +46,8 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
   useEffect(() => {
     if (!loadFpsMeter()) return;
     const id = setInterval(() => {
-      const v = loop.view3d as unknown as { status?: { scale: number } } | null;
-      setMeter(`초당 ${Math.round(loop.fps)}장 · 화면 신호 ${Math.round(loop.rafRate)}회 · 계산 ${loop.workMs.toFixed(1)}ms${v?.status ? ` · 3D 해상도 ${Math.round(v.status.scale * 100)}%` : ' · 2D'}`);
+      const v = loop.view3d as unknown as { status?: { scale: number; shaderErrors: number } } | null;
+      setMeter(`초당 ${Math.round(loop.fps)}장 · 화면 신호 ${Math.round(loop.rafRate)}회 · 계산 ${loop.workMs.toFixed(1)}ms${v?.status ? ` · 3D 해상도 ${Math.round(v.status.scale * 100)}%${v.status.shaderErrors ? ` · 그리기 실패 ${v.status.shaderErrors}` : ''}` : ' · 2D'}`);
     }, 500);
     return () => clearInterval(id);
   }, [loop]);
