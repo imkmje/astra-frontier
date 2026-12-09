@@ -76,6 +76,14 @@ export default function App() {
         setSnapshot(snap);
         return { note: r.note, version: r.gameVersion, device: r.device, time: st.time };
       },
+      // 시험용: 지도·사령관을 골라 바로 출격 (화면 점검 자동화)
+      __startBattle: (missionId: string, mainCommanderId: string, allyId?: string) => {
+        const m = missions.find((q) => q.id === missionId);
+        if (!m) return false;
+        const deputyId = commanders.find((c) => c.id !== mainCommanderId && c.id !== allyId)?.id ?? mainCommanderId;
+        setBattle({ mission: m, loadout: { mainCommanderId, deputyId, allyId }, level: 10, unlockAll: true, speed: 1, difficulty: 'normal', run: 0, research: {}, allyLevel: 10 });
+        return true;
+      },
     });
   }, []);
   const [briefing, setBriefing] = useState(false);

@@ -16,10 +16,11 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { buildTerrainMesh, Heightfield, loadTerrainTextures, S, type DecalUniforms } from './terrain3d';
 import { UnitLayer } from './units3d';
 import { bake } from './bake';
+import { BIOMES, type BiomeDef } from './biomes';
 import { FX } from '../mockup/fx';
 import * as M from '../mockup/models';
 import { renderGroundLayer, renderScreenOverlay } from '../engine/renderer';
-import { unitById } from '../data/registry';
+import { commanders, unitById } from '../data/registry';
 import type { BattleState, Camera, MissionDef, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport } from '../engine/types';
 
 const BASE = import.meta.env.BASE_URL + 'assets3d/';
@@ -98,25 +99,27 @@ export class Battle3D {
   private zoom = 1;
   private shadowHalf = 0;
   private readonly ground = (x: number, z: number): number => this.hf.at(x, z);
+  private readonly bio: BiomeDef;
   /** 한 프레임에 든 시간(ms, 이동 평균) — 성능 점검용 */
   readonly perf = { update: 0, decal: 0, gl: 0, overlay: 0 };
 
   private constructor(readonly mission: MissionDef, readonly quality: Quality3D, hf: Heightfield) {
     this.hf = hf;
+    const bio = this.bio = BIOMES[mission.map.terrain.biome ?? 'dust'];
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.canvas = this.renderer.domElement;
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 0.95;
-    const fogColor = new THREE.Color(0x9a96a0);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = bio.exposure;
+    const fogColor = new THREE.Color(bio.fog);
     this.fog = new THREE.FogExp2(fogColor, 0.0024);
     this.scene.fog = this.fog; this.scene.background = fogColor;
 
-    this.sun = new THREE.DirectionalLight(0xffeedd, 4.4);
+    this.sun = new THREE.DirectionalLight(bio.sun.color, bio.sun.k);
     this.sun.castShadow = true;
     const sz = quality === 'high' ? 2048 : 1024; this.sun.shadow.mapSize.set(sz, sz);
     this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.04;
     this.scene.add(this.sun, this.sun.target);
-    this.scene.add(new THREE.HemisphereLight(0xb0c0d8, 0x4a4040, 0.24));
+    this.scene.add(new THREE.HemisphereLight(bio.hemi.sky, bio.hemi.ground, bio.hemi.k));
 
     this.decalCv.width = quality === 'high' ? 1536 : 1280; this.decalCv.height = quality === 'high' ? 1152 : 960;
     this.decalG = this.decalCv.getContext('2d')!;
@@ -125,7 +128,11 @@ export class Battle3D {
     this.decalU = { decalTex: { value: this.decalTex }, decalRect: { value: new THREE.Vector4(0, 0, 1, 1) }, decalOn: { value: 1 }, decalLinear: { value: 1 } };
 
     this.fx = new FX(this.ground); this.scene.add(this.fx.group); this.fx.setFog(this.fog);
-    this.units = new UnitLayer(this.scene);
+    // 병종 → 사령관 (소환물은 id 앞머리로 찾는다: sel_broodling → selin)
+    const own = new Map<string, string>();
+    const prefix = new Map<string, string>();
+    for (const c of commanders) for (const u of c.units) { own.set(u.id, c.id); prefix.set(u.id.split('_')[0], c.id); }
+    this.units = new UnitLayer(this.scene, (id) => own.get(id) ?? prefix.get(id.split('_')[0]));
 
     this.segGeo.setAttribute('position', new THREE.BufferAttribute(this.segPos, 3).setUsage(THREE.DynamicDrawUsage));
     this.segGeo.setAttribute('color', new THREE.BufferAttribute(this.segCol, 3).setUsage(THREE.DynamicDrawUsage));
@@ -164,9 +171,9 @@ export class Battle3D {
       loadModel('namaqualand_boulder_02'), loadModel('rock_09'), loadModel('dead_tree_trunk'),
     ]);
     hdr.mapping = THREE.EquirectangularReflectionMapping;
-    b.scene.environment = pmrem.fromEquirectangular(hdr).texture; b.scene.environmentIntensity = 0.34;
+    b.scene.environment = pmrem.fromEquirectangular(hdr).texture; b.scene.environmentIntensity = b.bio.env;
     hdr.dispose(); pmrem.dispose();
-    b.scene.add(buildTerrainMesh(hf, tex, b.decalU));
+    b.scene.add(buildTerrainMesh(hf, tex, b.decalU, b.bio));
     b.scatterRocks(boulder, rock, deadTree);
     b.placePoints();
     return b;
@@ -211,7 +218,18 @@ export class Battle3D {
     for (let i = 0; i < Math.round(w * d / 900); i++) {
       const x = rnd() * w, z = rnd() * d;
       if (!clear(x, z)) continue;
-      if (rnd() < 0.15) put(2, x, z, 2.6 + rnd(), 0.05); else put(1, x, z, 0.6 + rnd() * 1.4);
+      if (rnd() < 0.15 * this.bio.trees) put(2, x, z, 2.6 + rnd(), 0.05); else put(1, x, z, 0.6 + rnd() * 1.4);
+    }
+    // 지도 분위기: 외계 식물·결정 무리
+    for (let i = 0; i < this.bio.flora.count; i++) {
+      const x = rnd() * w, z = rnd() * d;
+      if (!clear(x, z)) continue;
+      const f = M.buildFlora(i + 11, this.bio.flora.color); f.position.set(x, this.hf.at(x, z), z); f.scale.setScalar(0.8 + rnd() * 1.2); this.scene.add(f);
+    }
+    for (let i = 0; i < this.bio.crystals; i++) {
+      const x = rnd() * w, z = rnd() * d;
+      if (!clear(x, z)) continue;
+      const c = M.buildCrystals(i + 5); c.position.set(x, this.hf.at(x, z) - 0.3, z); c.scale.setScalar(0.6 + rnd() * 0.9); c.rotation.y = rnd() * 6; this.scene.add(c);
     }
     kinds.forEach((k, i) => {
       const L = lists[i]; if (!L.length) return;
@@ -276,11 +294,12 @@ export class Battle3D {
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     // 안개: 멀리 볼수록 옅게 (너무 뿌옇지 않게)
-    this.fog.density = 0.0024 * Math.min(1.4, 170 / d);
+    this.fog.density = 0.0024 * this.bio.fogK * Math.min(1.4, 170 / d);
     this.fx.setFog(this.fog);
     // 해: 카메라가 보는 곳을 따라다닌다 → 그림자 해상도를 화면에만 쓴다
     const half = Math.ceil(W * 0.85 / 10) * 10;
-    this.sun.position.set(tx - 130, 62 + d * 0.1, tz + 40);
+    const sd = this.bio.sun.dir;
+    this.sun.position.set(tx + sd[0], sd[1] + d * 0.1, tz + sd[2]);
     this.sun.target.position.set(tx, 0, tz);
     if (half !== this.shadowHalf) {
       this.shadowHalf = half;

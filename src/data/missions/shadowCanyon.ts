@@ -16,6 +16,7 @@ const mission: MissionDef = {
     height: 1500,
     terrain: {
       contourSeed: 6262,
+      biome: 'shadow',
       blockers: [
         [{ x: 600, y: 0 }, { x: 2300, y: 0 }, { x: 2250, y: 420 }, { x: 1500, y: 470 }, { x: 650, y: 420 }],
         [{ x: 600, y: 1500 }, { x: 650, y: 1080 }, { x: 1500, y: 1030 }, { x: 2250, y: 1080 }, { x: 2300, y: 1500 }],

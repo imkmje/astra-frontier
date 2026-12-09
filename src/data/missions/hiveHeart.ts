@@ -16,6 +16,7 @@ const mission: MissionDef = {
     height: 1600,
     terrain: {
       contourSeed: 7373,
+      biome: 'hive',
       blockers: [
         [{ x: 900, y: 700 }, { x: 1060, y: 680 }, { x: 1080, y: 900 }, { x: 920, y: 920 }],
         [{ x: 1500, y: 300 }, { x: 1650, y: 280 }, { x: 1680, y: 440 }, { x: 1520, y: 460 }],

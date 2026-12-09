@@ -14,6 +14,21 @@ import type { UnitDef, UnitState } from '../engine/types';
 export type ModelKind = 'soldier' | 'tank' | 'apc' | 'walker' | 'artillery' | 'turret' | 'air' | 'drone' | 'mite' | 'crusher' | 'wraith';
 export type Variant = 'ally' | 'enemy' | 'bio';
 
+/**
+ * 사령관별 도색 (2.5.0): 같은 모양이라도 누구 부대인지 한눈에 보이게
+ *  hull: 차체 주색 · dark: 차체 어두운 판 · accent: 발광 띠·추진기
+ */
+export interface Livery { id: string; hull: number; dark: number; accent: number }
+export const LIVERIES: Record<string, Livery> = {
+  ironclad: { id: 'ironclad', hull: 0x7d7f62, dark: 0x45463a, accent: 0xf0a03c },   // 올리브 중장갑
+  valkyrie07: { id: 'valkyrie07', hull: 0xb9bec2, dark: 0x55606a, accent: 0x4fd1e8 }, // 궤도 강하대: 밝은 회백
+  logan: { id: 'logan', hull: 0x6f7c8c, dark: 0x3b4450, accent: 0x8ea8ff },          // 청회색 요새 강철
+  morgan: { id: 'morgan', hull: 0xb39a45, dark: 0x3e3a30, accent: 0x7ee08a },         // 공병 황토
+  seraph: { id: 'seraph', hull: 0xc9c2b0, dark: 0x6a5f4a, accent: 0xffd166 },         // 상아·금빛 공중 강습
+  selin: { id: 'selin', hull: 0x4a3858, dark: 0x2e2438, accent: 0xc58cff },
+};
+const DEFAULT_LIVERY: Livery = { id: 'base', hull: M.PAL.hull, dark: M.PAL.hullDark, accent: M.PAL.holo };
+
 const MECH_TAGS = ['mech', 'vehicle', 'drone', 'infantry', 'structure'] as const;
 
 export function isCreature(def: UnitDef): boolean {
@@ -45,8 +60,20 @@ export function classify(def: UnitDef): { kind: ModelKind; variant: Variant } {
 const ENEMY_GLOW = new THREE.Color(0xff5236);
 const BIO_GLOW = new THREE.Color(0xc58cff);
 
-function recolorFor(variant: Variant): ((m: THREE.Material) => THREE.Material) | undefined {
-  if (variant === 'ally') return undefined;
+function recolorFor(variant: Variant, lv: Livery): ((m: THREE.Material) => THREE.Material) | undefined {
+  if (variant === 'ally') {
+    if (lv === DEFAULT_LIVERY) return undefined;
+    return (m) => {
+      const c = m.clone() as THREE.MeshStandardMaterial;
+      if (!('emissive' in c)) return c;
+      const hex = c.color.getHex();
+      const glowing = c.emissiveIntensity > 1 && c.emissive.getHex() !== 0;
+      if (glowing && (hex === M.PAL.holo || hex === 0x9fe8ff)) { c.color.setHex(lv.accent); c.emissive.setHex(lv.accent); }
+      else if (hex === M.PAL.hull) c.color.setHex(lv.hull);
+      else if (hex === M.PAL.hullDark) c.color.setHex(lv.dark);
+      return c;
+    };
+  }
   return (m) => {
     const c = m.clone() as THREE.MeshStandardMaterial;
     if (!('emissive' in c)) return c;
@@ -97,8 +124,8 @@ function droneRoot(): THREE.Group {
 
 interface Template { model: BakedModel; base: number /* 바닥에서 띄우는 높이 */ }
 
-function buildTemplate(kind: ModelKind, variant: Variant): Template {
-  const recolor = recolorFor(variant);
+function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery): Template {
+  const recolor = recolorFor(variant, lv);
   switch (kind) {
     case 'tank': { const v = M.buildTank(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
     case 'apc': { const v = M.buildAPC(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: v.hover ?? 0 }; }
@@ -156,20 +183,26 @@ const LOOK = 1.7;
 
 export class UnitLayer {
   private pools = new Map<string, Pool>();
-  private kindCache = new Map<string, { kind: ModelKind; variant: Variant }>();
+  private kindCache = new Map<string, { kind: ModelKind; variant: Variant; livery: Livery }>();
 
-  constructor(private scene: THREE.Object3D) {}
+  /** owner: 병종 id → 그 병종을 가진 사령관 id (도색 고르기) */
+  constructor(private scene: THREE.Object3D, private owner: (defId: string) => string | undefined = () => undefined) {}
 
-  kindOf(def: UnitDef): { kind: ModelKind; variant: Variant } {
+  kindOf(def: UnitDef): { kind: ModelKind; variant: Variant; livery: Livery } {
     let k = this.kindCache.get(def.id);
-    if (!k) { k = classify(def); this.kindCache.set(def.id, k); }
+    if (!k) {
+      const c = classify(def);
+      const own = this.owner(def.id);
+      k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY };
+      this.kindCache.set(def.id, k);
+    }
     return k;
   }
 
-  private pool(kind: ModelKind, variant: Variant): Pool {
-    const key = `${kind}:${variant}`;
+  private pool(kind: ModelKind, variant: Variant, lv: Livery): Pool {
+    const key = `${kind}:${variant}:${lv.id}`;
     let p = this.pools.get(key);
-    if (!p) { p = new Pool(buildTemplate(kind, variant), this.scene); this.pools.set(key, p); }
+    if (!p) { p = new Pool(buildTemplate(kind, variant, lv), this.scene); this.pools.set(key, p); }
     return p;
   }
 
@@ -189,8 +222,8 @@ export class UnitLayer {
       if (u.hp <= 0) continue;
       const def = defs(u.defId);
       if (!def) continue;
-      const { kind, variant } = this.kindOf(def);
-      const pool = this.pool(kind, variant);
+      const { kind, variant, livery } = this.kindOf(def);
+      const pool = this.pool(kind, variant, livery);
       const n = kind === 'soldier' ? 3 : 1;
       counts.set(pool, (counts.get(pool) ?? 0) + n);
       plan.push({ u, def, pool, kind });
@@ -240,8 +273,8 @@ export class UnitLayer {
 
   /** 포구 위치(m). 모델에 포구가 없으면 유닛 위쪽 */
   muzzleOf(u: UnitState, def: UnitDef, ground: (x: number, z: number) => number, out: THREE.Vector3): THREE.Vector3 {
-    const { kind, variant } = this.kindOf(def);
-    const pool = this.pool(kind, variant);
+    const { kind, variant, livery } = this.kindOf(def);
+    const pool = this.pool(kind, variant, livery);
     const tpl = pool.tpl;
     const sc = this.scaleOf(u, def, tpl, kind);
     const X = u.pos.x * 0.1, Z = u.pos.y * 0.1;
@@ -259,8 +292,8 @@ export class UnitLayer {
 
   /** 유닛 머리 위 높이(m) — 체력 막대 자리 */
   topOf(u: UnitState, def: UnitDef): number {
-    const { kind, variant } = this.kindOf(def);
-    const tpl = this.pool(kind, variant).tpl;
+    const { kind, variant, livery } = this.kindOf(def);
+    const tpl = this.pool(kind, variant, livery).tpl;
     return tpl.base + (kind === 'soldier' ? 2.4 : tpl.model.height * this.scaleOf(u, def, tpl, kind) + 0.6);
   }
 

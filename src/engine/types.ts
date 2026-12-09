@@ -323,7 +323,11 @@ export interface TerrainDef {
   contourSeed: number;
   /** 통행 불가 지형(절벽/잔해) 다각형 */
   blockers: Vec2[][];
+  /** 3D 전장의 땅·하늘 분위기 (2.5.0). 생략 시 'dust' */
+  biome?: Biome;
 }
+
+export type Biome = 'dust' | 'steppe' | 'canyon' | 'crystal' | 'hive' | 'shadow' | 'ash';
 
 export type MapPointKind = 'playerBase' | 'spawn' | 'relay' | 'etherNode' | 'alloyNode' | 'core' | 'defenseLine' | 'waypoint';
 

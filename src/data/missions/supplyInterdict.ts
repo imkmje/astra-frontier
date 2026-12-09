@@ -14,6 +14,7 @@ const mission: MissionDef = {
     height: 1400,
     terrain: {
       contourSeed: 2207,
+      biome: 'steppe',
       blockers: [
         [{ x: 1500, y: 780 }, { x: 1750, y: 820 }, { x: 1720, y: 1000 }, { x: 1480, y: 960 }],
         [{ x: 700, y: 180 }, { x: 900, y: 220 }, { x: 860, y: 380 }, { x: 680, y: 340 }],

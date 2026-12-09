@@ -121,7 +121,9 @@ export async function loadTerrainTextures(base: string, repeatW: number, repeatD
 export interface DecalUniforms { decalTex: { value: THREE.Texture | null }; decalRect: { value: THREE.Vector4 }; decalOn: { value: number }; decalLinear: { value: number } }
 
 /** 지형 메쉬. 재질 넷을 섞고, 그 위에 바닥 표시 캔버스를 덧칠한다 */
-export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: DecalUniforms): THREE.Mesh {
+export interface TerrainLook { sand: number; rock: number; burn: number; tint: [number, number, number] }
+
+export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: DecalUniforms, look: TerrainLook = { sand: 0, rock: 0, burn: 0, tint: [1, 1, 1] }): THREE.Mesh {
   const W = (hf.nx - 1) * CELL, D = (hf.nz - 1) * CELL;
   const geo = new THREE.PlaneGeometry(W, D, hf.nx - 1, hf.nz - 1);
   geo.rotateX(-Math.PI / 2);
@@ -137,11 +139,12 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
     const x = pos.getX(i), z = pos.getZ(i), y = pos.getY(i);
     const slope = 1 - nor.getY(i);
     const nz = fbm(x * 0.04 + 11, z * 0.04 - 5, 4);
-    let rock = Math.min(1, smooth(0.06, 0.22, slope + (nz - 0.5) * 0.12) + hf.rock[i] * 0.7 + smooth(5, 9, y) * 0.5);
-    let sand = smooth(0.55, 0.78, fbm(x * 0.02 - 40, z * 0.02 + 9, 3)) * 0.9;
+    let rock = Math.min(1, smooth(0.06 - look.rock * 0.2, 0.22, slope + (nz - 0.5) * 0.12) + hf.rock[i] * 0.7 + smooth(5, 9, y) * 0.5);
+    let sand = smooth(0.55 - look.sand, 0.78 - look.sand * 0.6, fbm(x * 0.02 - 40, z * 0.02 + 9, 3)) * 0.9;
     rock = Math.min(1, rock); sand = Math.min(1, sand) * (1 - rock);
     const dirt = Math.max(0, 1 - rock - sand) + 0.05;
-    splat.set([dirt, rock, sand, hf.burn[i] * 1.5], i * 4);
+    const burn = hf.burn[i] * 1.5 + look.burn * smooth(0.45, 0.7, fbm(x * 0.03 + 21, z * 0.03 - 13, 3)) * (1 - rock);
+    splat.set([dirt, rock, sand, burn], i * 4);
   }
   geo.setAttribute('splat', new THREE.BufferAttribute(splat, 4));
 
@@ -154,6 +157,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
     tex.nor.forEach((t, i) => { sh.uniforms['tN' + i] = { value: t }; });
     tex.arm.forEach((t, i) => { sh.uniforms['tA' + i] = { value: t }; });
     Object.assign(sh.uniforms, decal);
+    sh.uniforms.groundTint = { value: new THREE.Vector3(...look.tint) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 splat;\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSplat = splat;\nvWorldXZ = position.xz;');
@@ -168,7 +172,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       vec4 w = max(sw - mx, 0.0); w /= (w.x + w.y + w.z + w.w + 1e-4);
     `;
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear;\n' + decl)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform vec3 groundTint;\n' + decl)
       .replace('#include <map_fragment>', weights + /* glsl */ `
       vec3 c0 = mix(texture2D(tD0, tuv).rgb, texture2D(tD0, tuv2).rgb, 0.35);
       vec3 c1 = mix(texture2D(tD1, tuv).rgb, texture2D(tD1, tuv2).rgb, 0.3);
@@ -177,7 +181,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       vec3 col = c0 * w.x + c1 * w.y + c2 * w.z + c3 * w.w;
       col *= mix(0.8, 1.12, macro);
       col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, 0.62) * vec3(0.98, 0.97, 1.0);
-      diffuseColor.rgb *= col;
+      diffuseColor.rgb *= col * groundTint;
     `)
       .replace('#include <roughnessmap_fragment>', /* glsl */ `
       float roughnessFactor = dot(vec4(texture2D(tA0, tuv).g, texture2D(tA1, tuv).g, texture2D(tA2, tuv).g, texture2D(tA3, tuv).g), w);

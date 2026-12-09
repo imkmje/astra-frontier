@@ -22,6 +22,7 @@ const mission: MissionDef = {
     height: 1400,
     terrain: {
       contourSeed: 7703,
+      biome: 'ash',
       // 기지 주변에 엄폐용 바위 4개 (사방이 뚫려 있도록 대각선 배치)
       blockers: [
         [{ x: 820, y: 360 }, { x: 960, y: 330 }, { x: 990, y: 450 }, { x: 860, y: 480 }],

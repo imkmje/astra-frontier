@@ -1366,8 +1366,8 @@ export function renderGroundLayer(
     const c = isSel ? '#7dffb0' : u.side === 'enemy' ? F.enemy : own ? F.player : F.ally;
     const rr = u.radius + 4;
     ctx.strokeStyle = c; ctx.fillStyle = c;
-    ctx.globalAlpha = isSel ? 0.16 : 0.08; ctx.beginPath(); ctx.arc(u.pos.x, u.pos.y, rr, 0, TAU); ctx.fill();
-    ctx.globalAlpha = isSel ? 0.95 : 0.45; ctx.stroke();
+    ctx.globalAlpha = isSel ? 0.16 : 0.04; ctx.beginPath(); ctx.arc(u.pos.x, u.pos.y, rr, 0, TAU); ctx.fill();
+    ctx.globalAlpha = isSel ? 0.95 : u.side === 'enemy' ? 0.4 : 0.26; ctx.stroke();
   }
   ctx.globalAlpha = 1;
   drawUnitDecals(ctx, state, sel);

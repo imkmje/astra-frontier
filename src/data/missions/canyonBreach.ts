@@ -15,6 +15,7 @@ const mission: MissionDef = {
     height: 1400,
     terrain: {
       contourSeed: 3303,
+      biome: 'canyon',
       blockers: [
         // 협곡 벽: 가운데 통로를 남기고 위·아래를 막는다
         [{ x: 1150, y: 0 }, { x: 1550, y: 0 }, { x: 1500, y: 380 }, { x: 1200, y: 420 }],
