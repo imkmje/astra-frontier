@@ -52,6 +52,23 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
     return () => clearInterval(id);
   }, [loop]);
 
+  // 3D 가 이 기기에서 계속 버거우면(해상도를 최저로 내려도 초당 20장 미만이 10초) 한 번만 2D 절전을 권한다
+  const [slowHint, setSlowHint] = useState(false);
+  useEffect(() => {
+    let slow = 0;
+    const id = setInterval(() => {
+      const v = loop.view3d as unknown as { status?: { scale: number; fps: number } } | null;
+      if (!v?.status || loop.speed === 0 || document.hidden) return;
+      slow = v.status.scale <= 0.6 && v.status.fps < 20 ? slow + 1 : 0;
+      if (slow >= 10) {
+        clearInterval(id);
+        try { if (sessionStorage.getItem('astra-frontier.slowHint')) return; sessionStorage.setItem('astra-frontier.slowHint', '1'); } catch { /* 무시 */ }
+        setSlowHint(true);
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [loop]);
+
   // 조준 모드 해제 시 미리보기 제거
   useEffect(() => { if (aimingSlot === null) loop.overlay.aim = null; }, [aimingSlot, loop]);
 
@@ -353,6 +370,12 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
   return (
     <>
       <canvas ref={ref} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', display: 'block', touchAction: 'none' }} />
+      {slowHint && (
+        <button className="cbtn cut" onClick={() => setSlowHint(false)}
+          style={{ position: 'absolute', left: '50%', top: 140, transform: 'translateX(-50%)', maxWidth: '70%', minHeight: 48, padding: '8px 16px', background: 'rgba(20,24,28,0.94)', boxShadow: 'inset 0 0 0 1px var(--accent)', color: 'var(--ink)', fontSize: 15, zIndex: 6 }}>
+          이 기기에서는 3D 화면이 버거워 보입니다. 끊김이 심하면 설정 → 전장 화면에서 '2D 절전'을 고르세요. (눌러서 닫기)
+        </button>
+      )}
       {meter && (
         <div style={{ position: 'absolute', right: 8, top: 92, padding: '2px 8px', borderRadius: 3, background: 'rgba(15,16,14,0.75)', color: '#ebe5d5', font: '600 12px Pretendard, sans-serif', pointerEvents: 'none', zIndex: 5 }}>{meter}</div>
       )}

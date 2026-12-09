@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.0.0',
+    date: '2026-12-09',
+    kind: 'major',
+    title: '3D 전장이 기본 화면으로',
+    changes: [
+      { category: '변경', text: '전장을 처음부터 3D(개척 전선 화면)로 그립니다. 2D 평면 지도는 발열과 배터리를 아끼는 \'2D 절전\' 모드로 남았습니다. 조작과 규칙은 같습니다.' },
+      { category: '변경', text: '설정의 \'3D 전장(시험 중)\' 켜기·끄기를 \'전장 화면: 3D(기본) / 2D 절전\' 고르기로 바꿨습니다. 전에 직접 고른 값은 그대로 지켜집니다.' },
+      { category: '신규', text: '이 기기가 3D 를 그릴 수 없으면(WebGL2 미지원) 저절로 2D 로 시작합니다. 3D 해상도를 최저로 낮춰도 10초 넘게 끊기면 2D 절전을 권하는 안내가 한 번 뜹니다.' },
+      { category: '기술', text: '성능 점검: 엔진 계산은 유닛 300기에서 1틱당 약 1.2ms, 3D 화면은 큰 전투에서 한 장면당 그리기 약 110회·삼각형 약 34만 개입니다.' },
+    ],
+  },
+  {
     version: '2.17.0',
     date: '2026-12-09',
     kind: 'minor',

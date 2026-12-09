@@ -19,10 +19,26 @@ export function saveGfx(q: GfxQuality): void {
   try { localStorage.setItem(KEY, q); } catch { /* 무시 */ }
 }
 
-/** 3D 전장 (시험, 2.3.0~). 기기에만 저장 */
+/**
+ * 전장 화면 방식. 3.0.0 부터 3D 가 기본, 2D 는 절전 모드. 기기에만 저장.
+ * 한 번도 고른 적 없으면 3D (단, 이 기기가 WebGL2 를 못 쓰면 2D)
+ */
 const KEY3D = 'astra-frontier.view3d';
 export function loadView3D(): boolean {
-  try { return localStorage.getItem(KEY3D) === '1'; } catch { return false; }
+  try {
+    const v = localStorage.getItem(KEY3D);
+    if (v === '1') return true;
+    if (v === '0') return false;
+    return canUse3D();
+  } catch { return false; }
+}
+let gl2: boolean | null = null;
+/** 이 기기에서 3D(WebGL2)를 쓸 수 있나 */
+export function canUse3D(): boolean {
+  if (gl2 === null) {
+    try { gl2 = typeof document !== 'undefined' && !!document.createElement('canvas').getContext('webgl2'); } catch { gl2 = false; }
+  }
+  return gl2;
 }
 export function saveView3D(on: boolean): void {
   try { localStorage.setItem(KEY3D, on ? '1' : '0'); } catch { /* 무시 */ }

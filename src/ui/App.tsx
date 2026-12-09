@@ -430,11 +430,17 @@ export default function App() {
             <span style={S.dim}>{{ high: '빛 번짐을 가장 곱게. 기기가 뜨거워지면 낮추세요.', normal: '빛 효과는 그래픽 처리 장치로, 해상도는 적당히. 권장.', saver: '빛 효과·그을음·그림자를 줄이고 해상도를 낮춰 발열과 배터리를 아낍니다.' }[gfx]}</span>
           </div>
           <div style={{ display: 'grid', gap: 6, flexShrink: 0 }}>
-            <span style={{ fontWeight: 700 }}>3D 전장 <small style={S.dim}>— 시험 중, 다음 전투부터</small></span>
-            <button role="switch" aria-checked={view3d}
-              style={{ ...S.btn, minHeight: 48, borderColor: view3d ? '#e4a83c' : '#3d3c34', background: view3d ? '#3a2f1a' : S.btn.background }}
-              onClick={() => { setView3d(!view3d); saveView3D(!view3d); }}>{view3d ? '켜짐 — 3D 로 봅니다' : '꺼짐 — 2D 로 봅니다'}</button>
-            <span style={S.dim}>입체 지형·모델·그림자로 전장을 그립니다. 조작은 같습니다. 느려지면 해상도를 저절로 낮춥니다. 그래도 끊기면 그래픽 품질을 '절전'으로 내리거나 3D 를 끄세요.</span>
+            <span style={{ fontWeight: 700 }}>전장 화면 <small style={S.dim}>— 이 기기에만 저장, 다음 전투부터</small></span>
+            <div role="radiogroup" aria-label="전장 화면" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 6 }}>
+              {([[true, '3D (기본)'], [false, '2D 절전']] as const).map(([on, label]) => (
+                <button key={label} role="radio" aria-checked={view3d === on}
+                  style={{ ...S.btn, minHeight: 48, borderColor: view3d === on ? '#e4a83c' : '#3d3c34', background: view3d === on ? '#3a2f1a' : S.btn.background }}
+                  onClick={() => { setView3d(on); saveView3D(on); }}>{label}</button>
+              ))}
+            </div>
+            <span style={S.dim}>{view3d
+              ? '입체 지형·모델·그림자로 전장을 그립니다. 느려지면 해상도를 저절로 낮춥니다. 그래도 끊기면 그래픽 품질을 \'절전\'으로 내리거나 2D 절전으로 바꾸세요.'
+              : '평면 지도로 가볍게 그립니다. 발열과 배터리를 가장 아낍니다. 조작과 규칙은 3D 와 같습니다.'}</span>
           </div>
           {view3d && (
             <div style={{ display: 'grid', gap: 6, flexShrink: 0 }}>
