@@ -895,11 +895,13 @@ function drawGroundEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): 
       const h = (1 - t) * (1 - t) * 320;
       ctx.strokeStyle = col; ctx.globalAlpha = 0.5; ctx.lineWidth = px(1.4);
       dashedCircle(ctx, x, y, fx.scatter + 10, 8, F.t * 12);
-      // 낙하 궤적과 포드
-      ctx.globalAlpha = 0.6; ctx.lineWidth = px(2);
-      ctx.beginPath(); ctx.moveTo(x, y - h - 70 * (1 - t) - 10); ctx.lineTo(x, y - h); ctx.stroke();
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = '#e4e2dc'; ctx.beginPath(); ctx.arc(x, y - h, 4 + 5 * t, 0, TAU); ctx.fill();
+      // 낙하 궤적과 포드 (3D 는 포드를 입체로 따로 그린다)
+      if (!groundMode) {
+        ctx.globalAlpha = 0.6; ctx.lineWidth = px(2);
+        ctx.beginPath(); ctx.moveTo(x, y - h - 70 * (1 - t) - 10); ctx.lineTo(x, y - h); ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#e4e2dc'; ctx.beginPath(); ctx.arc(x, y - h, 4 + 5 * t, 0, TAU); ctx.fill();
+      }
       ctx.globalAlpha = 0.5 * t; ctx.fillStyle = col;
       ctx.beginPath(); ctx.ellipse(x, y, 10 * t + 3, 5 * t + 2, 0, 0, TAU); ctx.fill();
       ctx.globalAlpha = 1;
@@ -979,6 +981,12 @@ function drawBeaconAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, t: nu
     // 그림자: 가까워질수록 진하고 작아진다
     ctx.globalAlpha = 0.15 + 0.35 * p; ctx.fillStyle = '#000';
     ctx.beginPath(); ctx.ellipse(d.pos.x, d.pos.y, 10 + (1 - p) * 18, 5 + (1 - p) * 9, 0, 0, TAU); ctx.fill();
+    if (groundMode) {
+      // 3D: 내릴 자리 고리만 (포드는 입체로)
+      ctx.globalAlpha = 0.5 + 0.4 * p; ctx.strokeStyle = col; ctx.lineWidth = px(1.6);
+      dashedCircle(ctx, d.pos.x, d.pos.y, 16, 6, F.t * 20);
+      continue;
+    }
     // 불꽃 꼬리 + 포드
     ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'lighter';
     ctx.strokeStyle = col; ctx.lineWidth = px(3); ctx.lineCap = 'round';

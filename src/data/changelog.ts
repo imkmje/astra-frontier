@@ -21,6 +21,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '2.4.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '3D 전장 조작·효과 다듬기',
+    changes: [
+      { category: '변경', text: '3D 에서 강하 포드(발키리 신호기·드랍포드 급습·적 증원)가 하늘에서 불꽃 꼬리를 달고 떨어지고, 땅에 닿으면 흙먼지가 터집니다. 바닥에는 내릴 자리 고리가 표시됩니다.' },
+      { category: '변경', text: '3D 에서 방벽 스킬이 반투명 돔으로 솟아오릅니다. 방벽이 깎일수록 옅어집니다.' },
+      { category: '변경', text: '3D 에서 지점 이름은 화면 위에 또렷하게 씁니다(땅에 그리면 흐려 보였음).' },
+      { category: '수정', text: '3D 에서 떠 있는 공중 유닛을 누를 때, 바닥이 아니라 몸통을 눌러도 선택되도록 했습니다. 끌어서 범위 선택도 같은 기준입니다.' },
+      { category: '수정', text: '적 소형 드론의 회전 날개가 너무 밝아 주황 덩어리로만 보이던 것을 고쳤습니다. 이제 앞쪽 눈만 빛납니다.' },
+    ],
+  },
+  {
     version: '2.3.0',
     date: '2026-12-09',
     kind: 'minor',

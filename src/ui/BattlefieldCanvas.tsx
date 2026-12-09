@@ -159,11 +159,9 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
       const z = loop.camera.zoom;
       for (const u of loop.state.units) {
         if (u.hp <= 0) continue;
-        const s = loop.toScreen(u.pos);
+        const s = loop.anchorOf(u);
         const r = u.radius * z + TOUCH_PAD;
-        const dx = screen.x - s.x;
-        let dy = screen.y - s.y;
-        if (loop.view3d && dy < 0) dy = Math.min(0, dy + r * 0.8);
+        const dx = screen.x - s.x, dy = screen.y - s.y;
         const d = dx * dx + dy * dy;
         if (d <= r * r && d < bestD) { bestD = d; best = u; }
       }
@@ -273,7 +271,7 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         const y0 = Math.min(box.y0, box.y1), y1 = Math.max(box.y0, box.y1);
         const picked = loop.state.units.filter((u) => {
           if (u.controller !== 'player' || u.hp <= 0) return false;
-          const s = loop.toScreen(u.pos);
+          const s = loop.anchorOf(u);
           return s.x >= x0 && s.x <= x1 && s.y >= y0 && s.y <= y1;
         });
         if (picked.length) {

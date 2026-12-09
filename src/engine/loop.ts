@@ -6,7 +6,7 @@ import { clampCamera, fitZoom } from './camera';
 import type { BattleCtx } from './combat';
 import { lightCount, lightQueue, renderBattle, type LightItem } from './renderer';
 import { STEP, scrubInvalid, step } from './simulation';
-import type { BattleState, Camera, GameSpeed, RenderOverlay, Vec2, Viewport } from './types';
+import type { BattleState, Camera, GameSpeed, RenderOverlay, UnitState, Vec2, Viewport } from './types';
 
 /** 3D 전장 (2.3.0). render3d 를 엔진이 직접 불러오지 않도록 모양만 정한다 */
 export interface View3D {
@@ -15,6 +15,8 @@ export interface View3D {
   resize(width: number, height: number, dpr: number): void;
   toWorld(sx: number, sy: number, cam?: Camera, vp?: Viewport): Vec2;
   toScreen(p: Vec2, cam?: Camera, vp?: Viewport): Vec2;
+  /** 유닛 몸통 가운데의 화면 위치 (공중 유닛은 높이 떠 있다) */
+  anchorOf?(u: UnitState): Vec2;
   dispose(): void;
 }
 
@@ -114,6 +116,11 @@ export class GameLoop {
     if (this.view3d) return this.view3d.toScreen(p, this.camera, this.viewport);
     const vp = this.viewport, cam = this.camera;
     return { x: (p.x - cam.x) * cam.zoom + vp.width / 2, y: (p.y - cam.y) * cam.zoom + vp.height / 2 };
+  }
+
+  /** 유닛을 누를 때 기준이 되는 화면 위치 */
+  anchorOf(u: UnitState): Vec2 {
+    return this.view3d?.anchorOf ? this.view3d.anchorOf(u) : this.toScreen(u.pos);
   }
 
   setCamera(c: Camera): void {

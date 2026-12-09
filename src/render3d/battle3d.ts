@@ -87,6 +87,12 @@ export class Battle3D {
   private shotsNext = new Map<number, { x: number; y: number; splash: number; style: string; color: string }>();
   private seenParticles = new WeakSet<object>();
   private hiveLights: THREE.PointLight[] = [];
+  // 강하 포드 (발키리 신호기·스킬 증원)
+  private pods: THREE.InstancedMesh;
+  private podsSeen = new Set<object>();
+  private podsNow = new Set<object>();
+  // 방벽 스킬: 반투명 반구
+  private domes: THREE.Mesh[] = [];
   private lastT = -1;
   private vp: Viewport = { width: 1, height: 1, dpr: 1 };
   private zoom = 1;
@@ -125,6 +131,16 @@ export class Battle3D {
     this.segGeo.setAttribute('color', new THREE.BufferAttribute(this.segCol, 3).setUsage(THREE.DynamicDrawUsage));
     const seg = new THREE.LineSegments(this.segGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
     seg.frustumCulled = false; seg.renderOrder = 4; this.scene.add(seg);
+
+    const podGeo = new THREE.ConeGeometry(0.9, 3.2, 8).rotateX(Math.PI).translate(0, 1.6, 0);
+    this.pods = new THREE.InstancedMesh(podGeo, new THREE.MeshStandardMaterial({ color: 0xd8d6d0, roughness: 0.4, metalness: 0.6 }), 48);
+    this.pods.castShadow = true; this.pods.frustumCulled = false; this.pods.count = 0; this.scene.add(this.pods);
+
+    const domeGeo = new THREE.SphereGeometry(1, 40, 16, 0, Math.PI * 2, 0, Math.PI / 2);
+    for (let i = 0; i < 6; i++) {
+      const m = new THREE.Mesh(domeGeo, new THREE.MeshPhysicalMaterial({ color: 0x7fe8ff, emissive: 0x2a8cb0, emissiveIntensity: 0.6, roughness: 0.1, transmission: 0, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide }));
+      m.visible = false; m.renderOrder = 5; this.scene.add(m); this.domes.push(m);
+    }
 
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: quality === 'high' ? 4 : 2 });
     this.composer = new EffectComposer(this.renderer, rt);
@@ -305,6 +321,10 @@ export class Battle3D {
     return this.project(p.x, p.y, 0) ?? { x: -9999, y: -9999 };
   }
 
+  anchorOf(u: UnitState): Vec2 {
+    return this.project(u.pos.x, u.pos.y, this.topOf(u) * 0.5) ?? { x: -9999, y: -9999 };
+  }
+
   /* ───────────── 그리기 ───────────── */
 
   render(state: BattleState, cam: Camera, vp: Viewport, overlay: RenderOverlay, theme: RenderTheme, realTime: number, top: CanvasRenderingContext2D | null): void {
@@ -319,6 +339,20 @@ export class Battle3D {
     this.units.update(state.units, (id) => unitById.get(id), this.ground, realTime);
     this.detectEvents(state);
     this.drawShots(state);
+    this.drawPods(state, theme);
+    let nd = 0;
+    for (const e of state.effects) {
+      if (e.done || e.effect.kind !== 'barrier' || nd >= this.domes.length) continue;
+      const fx = e.effect;
+      const d = this.domes[nd++];
+      const ratio = Math.max(0, Math.min(1, e.hp / (fx.hp * e.scale || 1)));
+      const X = e.pos.x * S, Z = e.pos.y * S, R = fx.radius * S;
+      const grow = Math.min(1, e.elapsed / 0.35);
+      d.position.set(X, this.hf.at(X, Z) - 0.2, Z); d.scale.set(R * grow, R * 0.7 * grow, R * grow);
+      (d.material as THREE.MeshPhysicalMaterial).opacity = 0.08 + 0.16 * ratio + 0.03 * Math.sin(realTime * 5);
+      d.visible = true;
+    }
+    for (let i = nd; i < this.domes.length; i++) this.domes[i].visible = false;
     for (const l of this.hiveLights) l.intensity = 200 + Math.sin(realTime * 2.2) * 40;
     this.fx.update(dt);
     const t1 = performance.now();
@@ -427,6 +461,7 @@ export class Battle3D {
     }
   }
 
+  private nSeg = 0;
   private drawShots(state: BattleState): void {
     let n = 0;
     const P = this.segPos, C = this.segCol;
@@ -491,7 +526,54 @@ export class Battle3D {
       else this.fx.glow.add({ x: X, y: this.tmpA.y, z: Z, life: 0.1, s0: 1.2, s1: 0.4, r: 1, g: 0.8, b: 0.5, a: 1 });
     }
     this.shotsNext = this.shots; this.shots = next;
-    this.segGeo.setDrawRange(0, n * 2);
+    this.nSeg = n;
+  }
+
+  private m4 = new THREE.Matrix4();
+  private q4 = new THREE.Quaternion();
+  private s4 = new THREE.Vector3();
+  /** 떨어지는 포드: 높이 = (1-진행)^1.6 × 70m, 불꽃 꼬리, 착지하면 흙먼지 폭발 */
+  private drawPods(state: BattleState, theme: RenderTheme): void {
+    const list: Array<{ key: object; x: number; y: number; p: number; side: 'player' | 'enemy' }> = [];
+    for (const d of state.drops) list.push({ key: d, x: d.pos.x, y: d.pos.y, p: Math.max(0, Math.min(1, 1 - (d.at - state.time) / d.total)), side: 'player' });
+    for (const e of state.effects) {
+      if (e.done || e.effect.kind !== 'spawnUnits') continue;
+      const delay = e.effect.delay ?? 0;
+      if (delay <= 0 || e.elapsed >= delay) continue;
+      list.push({ key: e, x: e.pos.x, y: e.pos.y, p: e.elapsed / delay, side: e.side });
+    }
+    const now = this.podsNow; now.clear();
+    let c = 0;
+    const P = this.segPos, C = this.segCol;
+    for (const d of list) {
+      now.add(d.key);
+      const X = d.x * S, Z = d.y * S, g = this.hf.at(X, Z);
+      const h = Math.pow(1 - d.p, 1.6) * 70;
+      if (c < 48) {
+        this.m4.compose(this.tmpA.set(X, g + h, Z), this.q4.identity(), this.s4.setScalar(1));
+        this.pods.setMatrixAt(c++, this.m4);
+      }
+      const cc = col(d.side === 'player' ? theme.player : theme.enemy);
+      if (this.nSeg < MAX_SEG) {
+        const i = this.nSeg * 6;
+        P[i] = X; P[i + 1] = g + h + 3; P[i + 2] = Z; P[i + 3] = X; P[i + 4] = g + h + 14; P[i + 5] = Z;
+        C[i] = cc.r * 4; C[i + 1] = cc.g * 4; C[i + 2] = cc.b * 4; C[i + 3] = 0; C[i + 4] = 0; C[i + 5] = 0;
+        this.nSeg++;
+      }
+      this.fx.glow.add({ x: X, y: g + h + 3.2, z: Z, life: 0.08, s0: 2.6, s1: 1.2, r: cc.r, g: cc.g, b: cc.b, a: 1.2 });
+      if (Math.random() < 0.5) this.fx.smoke.add({ x: X, y: g + h + 5, z: Z, vy: 1, drag: 1, life: 1.6, s0: 1, s1: 3.5, r: 0.7, g: 0.68, b: 0.64, a: 0.3 });
+    }
+    // 착지한 포드
+    for (const k of this.podsSeen) {
+      if (now.has(k)) continue;
+      const d = k as { pos: Vec2 };
+      const X = d.pos.x * S, Z = d.pos.y * S;
+      this.fx.explosion(this.tmpA.set(X, this.hf.at(X, Z), Z), 0.55);
+      for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28; this.fx.smoke.add({ x: X, y: this.hf.at(X, Z) + 0.3, z: Z, vx: Math.cos(a) * 9, vy: 0.5, vz: Math.sin(a) * 9, drag: 2.2, life: 2.2, s0: 1.5, s1: 6, r: 0.55, g: 0.48, b: 0.38, a: 0.45 }); }
+    }
+    this.podsNow = this.podsSeen; this.podsSeen = now;
+    this.pods.count = c; this.pods.instanceMatrix.needsUpdate = true;
+    this.segGeo.setDrawRange(0, this.nSeg * 2);
     (this.segGeo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
     (this.segGeo.attributes.color as THREE.BufferAttribute).needsUpdate = true;
   }
