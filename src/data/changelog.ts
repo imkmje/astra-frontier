@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '2.16.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '전투 손맛: 피격 번쩍임 · 파편 · 큰 폭발 흔들림',
+    changes: [
+      { category: '신규', text: '3D 화면에서 맞은 유닛이 순간 하얗게 번쩍입니다.' },
+      { category: '신규', text: '기체가 터지면 금속 파편이 튀어 올랐다가 땅에 튕기며 떨어집니다(큰 기체일수록 많이).' },
+      { category: '변경', text: '큰 기체가 터질 때만 화면이 짧게 흔들립니다. 작은 총의 포구 섬광도 하얀 심지가 보이도록 키웠습니다.' },
+    ],
+  },
+  {
     version: '2.15.0',
     date: '2026-12-09',
     kind: 'minor',

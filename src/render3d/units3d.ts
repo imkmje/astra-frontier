@@ -176,6 +176,9 @@ class Pool {
   }
   private make(p: BakedPart, cap: number): THREE.InstancedMesh {
     const m = new THREE.InstancedMesh(p.geo, p.mats, cap);
+    // 피격 번쩍임: 인스턴스마다 밝기 배율(평소 1)
+    m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3);
+    m.instanceColor.setUsage(THREE.DynamicDrawUsage);
     m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.count = 0;
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.scene.add(m);
@@ -193,8 +196,13 @@ class Pool {
   }
   begin(): void { this.count = 0; }
   end(): void {
-    this.hull.count = this.count; this.hull.instanceMatrix.needsUpdate = true;
-    if (this.turret) { this.turret.count = this.count; this.turret.instanceMatrix.needsUpdate = true; }
+    this.hull.count = this.count; this.hull.instanceMatrix.needsUpdate = true; this.hull.instanceColor!.needsUpdate = true;
+    if (this.turret) { this.turret.count = this.count; this.turret.instanceMatrix.needsUpdate = true; this.turret.instanceColor!.needsUpdate = true; }
+  }
+  /** i 번째 인스턴스의 밝기 (1 = 평소, 맞으면 잠깐 밝게) */
+  glow(i: number, k: number): void {
+    this.hull.instanceColor!.setXYZ(i, k, k, k * 0.95);
+    this.turret?.instanceColor!.setXYZ(i, k, k, k * 0.95);
   }
 }
 
@@ -282,6 +290,7 @@ export class UnitLayer {
       const bob = kind === 'air' || kind === 'drone' || kind === 'wraith' ? Math.sin(t * 1.7 + u.uid) * 0.5
         : !unitLook.frontier && (kind === 'crusher' || kind === 'mite') ? Math.abs(Math.sin(t * 6 + u.uid)) * 0.06 * sc : 0;
       const recoil = u.recoil * 0.25;
+      const flash = 1 + Math.min(1, u.hitFlash / 0.12) * 2.2;
       if (kind === 'soldier') {
         // 보병 한 기 = 세 명 한 조 (삼각 대형). 사람마다 걸음 박자가 조금씩 다르다
         const { variant, livery } = this.kindOf(def);
@@ -294,6 +303,7 @@ export class UnitLayer {
           _q.setFromAxisAngle(UP, tyaw);
           _s.setScalar(sc);
           _m.compose(_p, _q, _s);
+          pool.glow(pool.count, flash);
           pool.hull.setMatrixAt(pool.count++, _m);
         }
         continue;
@@ -304,6 +314,7 @@ export class UnitLayer {
       _s.setScalar(sc);
       _m.compose(_p, _q, _s);
       pool.hull.setMatrixAt(pool.count, _m);
+      pool.glow(pool.count, flash);
       if (pool.turret) {
         // 포탑: 차체 위 pivot 자리에서 절대 방향으로 돈다
         _off.copy(tpl.model.turret!.pivot).multiplyScalar(sc).applyQuaternion(_q);

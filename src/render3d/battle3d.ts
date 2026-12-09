@@ -162,6 +162,11 @@ export class Battle3D {
   // 묵직한 폭발: 땅에 퍼지는 충격파 고리, 잔해에 남는 불길
   private waves: Array<{ m: THREE.Mesh; t: number; dur: number; r: number }> = [];
   private wrecks: Array<{ p: THREE.Vector3; left: number; k: number }> = [];
+  /** 파편 조각: 기체가 터지면 튀어 올랐다 땅에 튕기며 떨어진다 */
+  private chunks: THREE.InstancedMesh | null = null;
+  private chunkSt: Array<{ x: number; y: number; z: number; vx: number; vy: number; vz: number; rx: number; ry: number; s: number; life: number }> = [];
+  /** 큰 폭발 때 잠깐 더하는 화면 흔들림(엔진 상태와 별개, 3D 화면만) */
+  private kick = 0;
   private lastT = -1;
   private vp: Viewport = { width: 1, height: 1, dpr: 1 };
   private zoom = 1;
@@ -238,6 +243,10 @@ export class Battle3D {
         const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffb070, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
         m.visible = false; m.renderOrder = 5; this.scene.add(m); this.waves.push({ m, t: 1, dur: 1, r: 1 });
       }
+      const cg = new THREE.BoxGeometry(1, 0.45, 0.7);
+      this.chunks = new THREE.InstancedMesh(cg, new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: 0.6, metalness: 0.5 }), 96);
+      this.chunks.count = 0; this.chunks.castShadow = true; this.chunks.frustumCulled = false; this.chunks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.scene.add(this.chunks);
     }
 
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: L.ink > 0 ? 0 : Q.msaa });
@@ -634,7 +643,7 @@ export class Battle3D {
     const dt = this.lastT < 0 ? 0.016 : Math.min(0.1, realTime - this.lastT);
     this.lastT = realTime;
     this.zoom = cam.zoom;
-    const amp = state.shake * 1.4;
+    const amp = state.shake * 1.4 + this.kick * 0.9;
     const jx = amp > 0 ? (Math.sin(realTime * 73.1) + Math.sin(realTime * 41.7 + 1.3)) * 0.5 * amp : 0;
     const jy = amp > 0 ? (Math.sin(realTime * 67.9 + 2.1) + Math.sin(realTime * 53.3)) * 0.5 * amp : 0;
     this.placeCamera(cam, vp, jx, jy);
@@ -718,10 +727,39 @@ export class Battle3D {
     const w = this.waves.reduce((a, b) => (b.t / b.dur > a.t / a.dur ? b : a));
     w.t = 0; w.dur = 0.45 + size * 0.15; w.r = 5 + size * 7;
     w.m.position.set(p.x, this.hf.at(p.x, p.z) + 0.25, p.z); w.m.visible = true;
+    // 파편: 크기에 비례해 4~12 조각
+    for (let i = 0, n = Math.round(4 + size * 4); i < n && this.chunks; i++) {
+      if (this.chunkSt.length >= 96) this.chunkSt.shift();
+      const a = Math.random() * 6.28, sp = (4 + Math.random() * 8) * Math.sqrt(size);
+      this.chunkSt.push({ x: p.x, y: p.y + 1, z: p.z, vx: Math.cos(a) * sp, vy: 7 + Math.random() * 9 * size, vz: Math.sin(a) * sp, rx: Math.random() * 6, ry: Math.random() * 6, s: (0.25 + Math.random() * 0.45) * Math.min(1.6, size), life: 2.2 + Math.random() * 1.2 });
+    }
+    if (size > 1.1) this.kick = Math.min(1, this.kick + (size - 0.9) * 0.45);
     if (wreck) { this.wrecks.push({ p: p.clone().setY(this.hf.at(p.x, p.z) + 0.4), left: 3 + size * 2, k: Math.min(1.4, 0.5 + size * 0.5) }); if (this.wrecks.length > 14) this.wrecks.shift(); }
   }
 
+  private updateChunks(dt: number): void {
+    const im = this.chunks; if (!im) return;
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+    let n = 0;
+    for (let i = this.chunkSt.length - 1; i >= 0; i--) {
+      const c = this.chunkSt[i];
+      c.life -= dt;
+      if (c.life <= 0) { this.chunkSt.splice(i, 1); continue; }
+      c.vy -= 30 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
+      const g = this.hf.at(c.x, c.z) + c.s * 0.2;
+      if (c.y < g) { c.y = g; c.vy = Math.abs(c.vy) * 0.3; c.vx *= 0.55; c.vz *= 0.55; if (c.vy < 1.2) c.vy = 0; } // 튕김 → 멈춤
+      const moving = c.vy !== 0 || Math.abs(c.vx) > 0.3;
+      if (moving) { c.rx += dt * 9; c.ry += dt * 7; }
+      const k = Math.min(1, c.life / 0.6); // 끝에 작아지며 사라짐
+      m.compose(v.set(c.x, c.y, c.z), q.setFromEuler(e.set(c.rx, c.ry, 0)), sc.setScalar(c.s * k));
+      im.setMatrixAt(n++, m);
+    }
+    im.count = n; im.instanceMatrix.needsUpdate = true;
+  }
+
   private updateHeavy(dt: number): void {
+    this.updateChunks(dt);
+    this.kick = Math.max(0, this.kick - dt * 3);
     for (const w of this.waves) {
       if (!w.m.visible) continue;
       w.t += dt; const u = w.t / w.dur;

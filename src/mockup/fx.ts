@@ -118,8 +118,9 @@ export class FX {
     s.l.position.copy(p); s.l.color.setHex(color); s.t = 0; s.dur = dur; s.k = k;
   }
   muzzle(p: THREE.Vector3, dir: THREE.Vector3, big: boolean, color = 0xffb860) {
-    const k = big ? 1 : 0.35; const c = new THREE.Color(color);
-    for (let i = 0; i < (big ? 6 : 2); i++) this.glow.add({ x: p.x + dir.x * i * 0.5 * k, y: p.y + dir.y * i * 0.5 * k, z: p.z + dir.z * i * 0.5 * k, life: 0.07 + Math.random() * 0.05, s0: 2.6 * k, s1: 3.4 * k, r: c.r, g: c.g, b: c.b, a: 1.3 });
+    const k = big ? 1 : 0.55; const c = new THREE.Color(color);
+    if (!big) this.glow.add({ x: p.x, y: p.y, z: p.z, life: 0.05, s0: 2.2, s1: 1.2, r: 1, g: 0.95, b: 0.8, a: 1.6 }); // 작은 총도 하얀 심지가 번쩍
+    for (let i = 0; i < (big ? 6 : 3); i++) this.glow.add({ x: p.x + dir.x * i * 0.5 * k, y: p.y + dir.y * i * 0.5 * k, z: p.z + dir.z * i * 0.5 * k, life: 0.07 + Math.random() * 0.05, s0: 2.6 * k, s1: 3.4 * k, r: c.r, g: c.g, b: c.b, a: 1.3 });
     if (big) {
       this.flash(p, 60, 0.12, color);
       for (let i = 0; i < 10; i++) this.smoke.add({ x: p.x, y: p.y, z: p.z, vx: dir.x * 9 + (Math.random() - 0.5) * 3, vy: 1 + Math.random(), vz: dir.z * 9 + (Math.random() - 0.5) * 3, drag: 2.4, life: 1.6 + Math.random(), s0: 1.2, s1: 4.5, r: 0.62, g: 0.6, b: 0.56, a: 0.55, rise: 0.6 });
