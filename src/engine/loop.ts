@@ -56,6 +56,13 @@ export class GameLoop {
   private frameDt = 1 / 60;
   /** 초당 그린 장면 수 (이동 평균) — 설정에서 켜면 화면에 보인다 */
   get fps(): number { return 1 / Math.max(0.001, this.frameDt); }
+  /** 브라우저가 그리라고 부르는 횟수(초당) — 우리가 건너뛰는 것과 무관. 30 에 묶이면 브라우저·기기 절전 탓 */
+  get rafRate(): number { return 1 / Math.max(0.001, this.rafDt); }
+  /** 한 장면에 우리 코드(계산+그리기 명령)가 쓴 시간(ms). 그래픽 칩이 실제로 그리는 시간은 빠진다 */
+  get workMs(): number { return this.workEma; }
+  private rafDt = 1 / 60;
+  private workEma = 0;
+  private lastRaf = 0;
 
   constructor(public state: BattleState, public ctx: BattleCtx) {
     const m = ctx.mission.map;
@@ -68,11 +75,15 @@ export class GameLoop {
     this.last = performance.now();
     const frame = (now: number) => {
       this.raf = requestAnimationFrame(frame);
+      if (this.lastRaf > 0) this.rafDt += (Math.min(0.25, (now - this.lastRaf) / 1000) - this.rafDt) * 0.05;
+      this.lastRaf = now;
       // 120Hz 화면에서도 3D 는 초당 60장까지만 그린다 (그래픽 칩 부담 절반)
       if (this.view3d && now - this.last < 1000 / 64) return;
       const dt = Math.min(0.1, (now - this.last) / 1000);
       this.frameDt += (dt - this.frameDt) * 0.05;
+      const w0 = performance.now();
       this.tick(dt);
+      this.workEma += (performance.now() - w0 - this.workEma) * 0.05;
       this.last = now;
     };
     this.raf = requestAnimationFrame(frame);

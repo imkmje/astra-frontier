@@ -28,6 +28,7 @@ const readDailyDone = () => { try { return localStorage.getItem(DAILY_KEY) ?? ''
 import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
 import { SoundPanel } from './SoundPanel';
 import { Portrait } from './Portrait';
+import { MapPreview } from './MapPreview';
 import { GFX_LABEL, loadFpsMeter, loadGfx, loadView3D, saveFpsMeter, saveGfx, saveView3D, type GfxQuality } from '../store/gfx';
 import { ChangelogModal } from './ChangelogModal';
 import { BattleScreen, type FinishResult } from './BattleScreen';
@@ -60,7 +61,11 @@ export default function App() {
   const [save, setSave] = useState<SaveData>(initial.save);
   const [notice, setNotice] = useState<string | undefined>(initial.message);
   const [showLog, setShowLog] = useState(false);
-  const [missionId, setMissionId] = useState(missions[0]?.id ?? '');
+  // 처음 열면 '다음 작전'(아직 깨지 않은 첫 작전)을 골라 둔다. 다 깼으면 첫 작전
+  const [missionId, setMissionId] = useState(() => {
+    const s0 = initial.save;
+    return missions.find((m) => m.mode !== 'endless' && chapterOf(m) > 0 && !(s0.missions[m.id]?.clears))?.id ?? missions[0]?.id ?? '';
+  });
   // 출격 시점의 편성을 고정한다: 전투 중에 기기 연동으로 세이브가 바뀌어도 전투가 다시 시작되지 않게
   const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; daily?: { date: string; twistId: string } } | null>(null);
   const [snapshot, setSnapshot] = useState<BattleSnapshot | null>(loadBattleSnapshot);
@@ -95,6 +100,7 @@ export default function App() {
   const [dailyDone, setDailyDone] = useState(readDailyDone);
   const [growth, setGrowth] = useState(false);
   const [records, setRecords] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty>(loadDifficulty);
   // 테스트 옵션: 레벨과 무관하게 모든 병종·스킬 해금. 켜면 보상 없음 (세이브에 저장하지 않음)
   const [unlockAll, setUnlockAll] = useState(false);
@@ -257,6 +263,9 @@ export default function App() {
     return <GrowthScreen save={save} initialCommanderId={save.loadout.mainCommanderId} onCommit={(n) => commit(n)} onBack={() => setGrowth(false)} />;
   }
 
+  const mainCmdr = commanderById.get(save.loadout.mainCommanderId);
+  // 아직 깨지 않은 작전 중 첫 번째 = 다음 작전
+  const nextMissionId = missions.find((m) => m.mode !== 'endless' && chapterOf(m) > 0 && !(save.missions[m.id]?.clears))?.id;
   // 지금 살 수 있는 연구가 있으면 성장 버튼에 점 표시
   const canResearch = researchNodes.some((n) => {
     const r = save.account.research[n.id] ?? 0;
@@ -265,23 +274,9 @@ export default function App() {
   });
 
   return (
-    <div style={S.root}>
-
-      <header style={S.top}>
-        <strong style={{ fontSize: 22, letterSpacing: 1 }}>아스트라 개척 전선</strong>
-        <span style={S.dim}>개척 데이터 {save.account.frontierData}</span>
-        <button style={{ ...S.btn, position: 'relative', borderColor: '#e4a83c' }} onClick={() => setGrowth(true)}>
-          성장 · 연구
-          {canResearch && <span style={S.dot} aria-label="연구 가능" />}
-        </button>
-        <button style={{ ...S.btn, borderColor: '#e4a83c' }} onClick={() => setRecords(true)}>
-          기록{(save.achievements && Object.keys(save.achievements).length) ? ` ★${Object.keys(save.achievements).length}` : ''}
-        </button>
-        <button style={{ ...S.btn, marginLeft: 'auto', position: 'relative' }} onClick={openLog}>
-          v{APP_VERSION} · 업데이트 기록
-          {hasNewUpdate && <span style={S.dot} aria-label="새 업데이트" />}
-        </button>
-      </header>
+    <div className="hq">
+      <div className="hq-left">
+        <h1 className="wordmark"><span className="k">아스트라<br />개척 전선</span><span className="e">제7개척 방위대 · 개척 데이터 {save.account.frontierData}</span></h1>
 
       {latest && <UpdateBanner latest={latest} />}
 
@@ -312,98 +307,103 @@ export default function App() {
         </div>
       )}
 
-      <main style={S.main}>
-        <section style={S.col}>
-          <h3 style={S.h3}>주력 사령관 <small style={S.dim}>병력 생산 · 병종 · 메인 스킬</small></h3>
-          {commanders.map((c) => {
-            const prog = save.commanders[c.id];
-            const lv = prog ? levelFromExp(prog.exp, progression) : 1;
-            const on = save.loadout.mainCommanderId === c.id;
-            return (
-              <button key={c.id} style={card(on, c.themeColor)} onClick={() => pick('main', c.id)}>
-                <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                  <Portrait id={c.id} color={c.themeColor} size={56} />
-                  <div style={{ display: 'grid', flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <strong style={{ fontSize: 19, color: c.themeColor }}>{c.name}</strong>
-                      <span>Lv.{lv}</span>
-                    </div>
-                    <div style={S.dim}>{c.origin ?? '강철'} 기원 · {c.title}</div>
-                  </div>
-                </div>
-                <div style={S.small}>{(() => { const d = c.doctrines?.find((x) => x.id === save.commanders[c.id]?.doctrine && (save.commanders[c.id]?.level ?? 1) >= x.unlockLevel); return d ? `교리 · ${d.name}` : `패시브 · ${c.passive.name}`; })()}</div>
-                <div style={S.small}>병종 · {c.units.map((u) => u.name).join(', ')}</div>
-                <div style={S.small}>스킬 · {c.skills.map((s) => s.name).join(' / ')}</div>
-              </button>
-            );
-          })}
-        </section>
+      {errors.length > 0 && <div style={{ ...S.notice, borderColor: '#ff6b6b' }} role="alert"><span>데이터 오류가 있어 출격할 수 없습니다. 설정 창에서 내용을 확인하세요.</span></div>}
 
-        <section style={S.col}>
-          <h3 style={S.h3}>지원 부관 <small style={S.dim}>패시브 1 + 보조 스킬 1</small></h3>
-          {deputyOptions.map((d) => {
-            const on = save.loadout.deputyId === d.id;
-            const blocked = save.loadout.mainCommanderId === d.id;
-            return (
-              <button key={d.id} style={{ ...card(on, d.themeColor), opacity: blocked ? 0.4 : 1 }}
-                disabled={blocked} onClick={() => pick('deputy', d.id)}>
-                <span style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                  <Portrait id={d.id} color={d.themeColor} size={40} />
-                  <strong style={{ fontSize: 19, color: d.themeColor }}>{d.name}</strong>
-                </span>
-                <div style={S.small}>패시브 · {d.passive.name} — {d.passive.description}</div>
-                <div style={S.small}>보조 스킬 · {d.skill.name} — {d.skill.description}</div>
-                {blocked && <div style={S.small}>주력으로 편성됨</div>}
-              </button>
-            );
-          })}
+        {mainCmdr && (() => {
+          const exp = save.commanders[mainCmdr.id]?.exp ?? 0;
+          const a = progression.expToReachLevel[mainLevel] ?? 0, b = progression.expToReachLevel[mainLevel + 1];
+          const ratio = b === undefined ? 1 : Math.max(0, Math.min(1, (exp - a) / Math.max(1, b - a)));
+          const d = mainCmdr.doctrines?.find((x) => x.id === save.commanders[mainCmdr.id]?.doctrine && mainLevel >= x.unlockLevel);
+          return (
+            <div className="hq-cmdr cut" style={{ ['--cmdr' as string]: mainCmdr.themeColor }}>
+              <Portrait id={mainCmdr.id} color={mainCmdr.themeColor} size={64} />
+              <div style={{ minWidth: 0 }}>
+                <b style={{ fontSize: 19, color: mainCmdr.themeColor }}>{mainCmdr.name}</b>
+                <div className="meta">{mainCmdr.origin ?? '강철'} 기원 · {mainCmdr.title} · {mainLevel}레벨</div>
+                <div className="meta">{d ? `교리: ${d.name}` : `패시브: ${mainCmdr.passive.name}`}</div>
+              </div>
+              <div className="xp" aria-label={`다음 레벨까지 ${Math.round(ratio * 100)}%`}><i style={{ width: `${ratio * 100}%` }} /></div>
+            </div>
+          );
+        })()}
+        <div className="hq-switch" role="radiogroup" aria-label="주력 사령관 바꾸기">
+          {commanders.map((c) => (
+            <button key={c.id} role="radio" aria-checked={save.loadout.mainCommanderId === c.id} aria-label={`${c.name} — ${c.title}`}
+              className="cut" style={{ ['--cmdr' as string]: c.themeColor }} onClick={() => pick('main', c.id)}>
+              <Portrait id={c.id} color={c.themeColor} size={44} />
+            </button>
+          ))}
+        </div>
 
+        <div className="hq-ops">
           {daily && (
             <>
-              <h3 style={S.h3}>오늘의 작전 <small style={S.dim}>{today}</small></h3>
-              <button style={card(dailyActive, '#f0c03c')} onClick={() => { setMissionId(daily.mission.id); setDailyMode(true); }}>
-                <strong>{daily.mission.name} · <span style={{ color: '#f0c03c' }}>{daily.twist.name}</span></strong>
-                <span style={S.dim}>{daily.twist.description}</span>
-                <span style={{ ...S.small, color: dailyDone === today ? '#7ddc8c' : '#f0c03c' }}>
-                  {dailyDone === today ? '✓ 오늘 보상 받음 — 다시 해도 일반 보상만' : '오늘 처음 승리하면 보상 1.5배'}
-                </span>
+              <div className="chap">오늘의 작전 · {today}</div>
+              <button className={`op${dailyActive ? ' on' : ''}`} onClick={() => { setMissionId(daily.mission.id); setDailyMode(true); }}>
+                <span className="st" />
+                <span><b>{daily.mission.name}</b><small>{daily.twist.name}</small></span>
+                <em>{dailyDone === today ? '오늘 보상 받음' : '첫 승리 보상 1.5배'}</em>
               </button>
             </>
           )}
           {[...new Set(missions.map(chapterOf))].map((ch) => (
-          <Fragment key={ch}>
-          <h3 style={S.h3}>{ch === 0 ? '연습' : CHAPTERS[ch]?.name ?? `${ch}장`}{ch > 0 && CHAPTERS[ch] && <small style={{ ...S.dim, marginLeft: 8, fontWeight: 400 }}>{CHAPTERS[ch].blurb}</small>}</h3>
-          {missions.filter((m) => chapterOf(m) === ch).map((m) => (
-            <button key={m.id} style={card(m.id === missionId && !dailyActive, '#7fc8ff')} onClick={() => { setMissionId(m.id); setDailyMode(false); }}>
-              <strong>{m.mode === 'endless' ? '연습' : m.order}. {m.name}</strong>
-              <span style={S.dim}>
-                {m.mode === 'endless'
-                  ? `무한 웨이브 · 최고 기록 ${save.missions[m.id]?.bestWaves ?? 0}웨이브 · 막은 웨이브만큼 보상`
-                  : `권장 Lv.${m.recommendedLevel} · 웨이브 ${m.waves.length} · 클리어 ${save.missions[m.id]?.clears ?? 0}회`}
-              </span>
-              {m.id === missionId && <span style={{ ...S.small, whiteSpace: 'normal' }}>{m.briefing}</span>}
-            </button>
+            <Fragment key={ch}>
+              <div className="chap">{ch === 0 ? '상시' : CHAPTERS[ch]?.name ?? `${ch}장`}</div>
+              {missions.filter((m) => chapterOf(m) === ch).map((m) => {
+                const clears = save.missions[m.id]?.clears ?? 0;
+                const st = m.mode === 'endless' ? '' : clears > 0 ? 'clear' : m.id === nextMissionId ? 'next' : '';
+                return (
+                  <button key={m.id} className={`op ${st}${m.id === missionId && !dailyActive ? ' on' : ''}`} onClick={() => { setMissionId(m.id); setDailyMode(false); }}>
+                    <span className="st" />
+                    <span><b>{m.mode === 'endless' ? '' : `${m.order}. `}{m.name}</b></span>
+                    <em>{m.mode === 'endless' ? `최고 ${save.missions[m.id]?.bestWaves ?? 0}웨이브` : clears > 0 ? `완료 ${clears}회` : st === 'next' ? `다음 작전 · 권장 ${m.recommendedLevel}레벨` : `권장 ${m.recommendedLevel}레벨`}</em>
+                  </button>
+                );
+              })}
+            </Fragment>
           ))}
-          </Fragment>
-          ))}
-          <label style={{ ...S.toggle, borderColor: unlockAll ? '#f0c03c' : '#3d3c34' }}>
-            <input type="checkbox" checked={unlockAll} onChange={(e) => setUnlockAll(e.target.checked)}
-              style={{ width: 26, height: 26, accentColor: '#f0c03c' }} />
-            <span>
-              테스트: 모든 병종·스킬 해금
-              <span style={{ ...S.dim, display: 'block' }}>
-                {unlockAll ? '켜짐 — 이번 출격은 보상이 없습니다' : `현재 주력 사령관 Lv.${mainLevel} 기준으로 해금`}
-              </span>
-            </span>
-          </label>
-          <button style={{ ...S.btn, minHeight: 64, fontSize: 19, fontWeight: 700, background: '#e4a83c', color: '#22190a', borderColor: '#e4a83c', opacity: errors.length ? 0.5 : 1 }}
-            disabled={errors.length > 0 || !mission} onClick={() => setBriefing(true)}>
-            작전 브리핑 ▶
-          </button>
-        </section>
+        </div>
 
-        <section style={S.col}>
-          <h3 style={S.h3}>설정</h3>
+        <div className="hq-actions">
+          <button className="cta cut" disabled={errors.length > 0 || !mission} onClick={() => setBriefing(true)}>출격 준비 ▸</button>
+          <button className="ghost cut" style={{ position: 'relative' }} onClick={() => setGrowth(true)}>
+            성장
+            {canResearch && <span style={S.dot} aria-label="연구 가능" />}
+          </button>
+          <button className="ghost cut" onClick={() => setRecords(true)}>
+            기록{(save.achievements && Object.keys(save.achievements).length) ? ` ★${Object.keys(save.achievements).length}` : ''}
+          </button>
+          <button className="ghost cut" aria-label="설정" onClick={() => setShowSettings(true)}>⚙</button>
+        </div>
+      </div>
+
+      <div className="hq-right">
+        {mission && (
+          <>
+            <div className="hq-map" style={{ ['--ar' as string]: mission.map.width / mission.map.height }}><MapPreview mission={mission} accent={mainCmdr?.themeColor ?? '#e4a83c'} /></div>
+            <div className="hq-brief cut">
+              <div className="kicker">{chapterOf(mission) === 0 ? '상시 작전' : CHAPTERS[chapterOf(mission)]?.name ?? ''}{dailyActive && daily ? ` · 오늘의 작전: ${daily.twist.name}` : ''}</div>
+              <h2>{mission.name}</h2>
+              <p>{dailyActive && daily ? daily.twist.description : mission.briefing}</p>
+              <div className="meta">
+                {mission.mode === 'endless'
+                  ? `무한 웨이브 · 최고 기록 ${save.missions[mission.id]?.bestWaves ?? 0}웨이브 · 막은 웨이브만큼 보상`
+                  : `권장 ${mission.recommendedLevel}레벨 · 웨이브 ${mission.waves.length} · 클리어 ${save.missions[mission.id]?.clears ?? 0}회`}
+              </div>
+            </div>
+          </>
+        )}
+        <button className="hq-log cut" onClick={openLog}>
+          v{APP_VERSION} · 업데이트 기록
+          {hasNewUpdate && <span style={S.dot} aria-label="새 업데이트" />}
+        </button>
+      </div>
+
+      {showSettings && (
+        <div className="modal-back" onClick={() => setShowSettings(false)}>
+          <div className="modal cut" role="dialog" aria-label="설정" onClick={(e) => e.stopPropagation()}>
+            <header><b>설정</b><button className="ghost cut" onClick={() => setShowSettings(false)}>닫기</button></header>
+            <div className="modal-body">
           {issues.length > 0 && (
             <div style={S.issues} role="alert">
               <b style={{ color: errors.length ? '#ff6b6b' : '#f0c03c' }}>데이터 점검: 오류 {errors.length} · 경고 {issues.length - errors.length}</b>
@@ -465,8 +465,20 @@ export default function App() {
             commit(reconcileSave(r.data, ctx));
             setNotice('선택한 지점으로 진행을 되돌렸습니다. 되돌리기 직전 상태도 지점으로 남겨 두었습니다.');
           }} />
-        </section>
-      </main>
+          <label style={{ ...S.toggle, borderColor: unlockAll ? '#f0c03c' : '#3d3c34' }}>
+            <input type="checkbox" checked={unlockAll} onChange={(e) => setUnlockAll(e.target.checked)}
+              style={{ width: 26, height: 26, accentColor: '#f0c03c' }} />
+            <span>
+              테스트: 모든 병종·스킬 해금
+              <span style={{ ...S.dim, display: 'block' }}>
+                {unlockAll ? '켜짐 — 이번 출격은 보상이 없습니다' : `현재 주력 사령관 ${mainLevel}레벨 기준으로 해금`}
+              </span>
+            </span>
+          </label>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showLog && <ChangelogModal lastSeenVersion={save.lastSeenGameVersion} onClose={closeLog} />}
     </div>
@@ -515,11 +527,7 @@ function ScreenInfo() {
   );
 }
 
-const card = (on: boolean, color: string): CSSProperties => ({
-  display: 'grid', gap: 4, textAlign: 'left', width: '100%', minHeight: 56, flexShrink: 0, padding: '12px 14px',
-  background: on ? '#2a2924' : '#1a1b17', color: '#ebe5d5', borderRadius: 4,
-  border: `2px solid ${on ? color : '#32312b'}`, font: 'inherit',
-});
+
 
 const S = {
   root: { height: '100%', display: 'flex', flexDirection: 'column' },
