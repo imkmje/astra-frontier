@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '2.8.1',
+    date: '2026-12-09',
+    kind: 'patch',
+    title: '첫 화면: 사령관 정보',
+    changes: [
+      { category: '변경', text: '첫 화면 오른쪽의 도형 지도를 없애고, 고른 사령관의 신상 기록을 크게 보여 줍니다. 초상화, 기원, 고유 능력, 전용 장치, 스킬(해금 레벨·에테르·재사용 시간), 병력, 교리를 한눈에 볼 수 있습니다.' },
+      { category: '변경', text: '고른 작전 설명은 신상 기록 아래 작은 칸으로 옮겼습니다.' },
+    ],
+  },
+  {
     version: '2.8.0',
     date: '2026-12-09',
     kind: 'minor',

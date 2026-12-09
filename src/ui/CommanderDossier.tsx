@@ -1,0 +1,81 @@
+/**
+ * 사령부(첫 화면) 오른쪽: 고른 주력 사령관의 신상 기록.
+ * 큰 초상 · 기원/칭호 · 소개 · 고유 능력(교리) · 전용 장치 · 스킬 · 병종 · 교리 목록.
+ * 아직 레벨이 안 된 스킬·병종·교리는 흐리게, 몇 레벨에 풀리는지 적는다.
+ */
+import type { CommanderDef } from '../engine/types';
+import { PHOTO, Portrait } from './Portrait';
+
+export function CommanderDossier({ c, level, doctrineId }: { c: CommanderDef; level: number; doctrineId?: string }) {
+  const doctrine = c.doctrines?.find((d) => d.id === doctrineId && level >= d.unlockLevel);
+  const ability = doctrine ?? c.passive;
+  const units = [...c.units].filter((u) => u.side === 'player').sort((a, b) => a.unlockLevel - b.unlockLevel);
+  return (
+    <section className="dossier cut" style={{ ['--cmdr' as string]: c.themeColor }} aria-label={`${c.name} 사령관 정보`}>
+      <div className="dossier-hero">
+        {PHOTO.has(c.id)
+          ? <img className="dossier-photo" src={`./portraits/${c.id}.webp`} alt="" draggable={false} />
+          : <Portrait id={c.id} color={c.themeColor} size={180} />}
+        <div className="dossier-name">
+          <span className="origin">{c.origin ?? '강철'} 기원 · {level}레벨</span>
+          <h2>{c.name}</h2>
+          <span className="title">{c.title}</span>
+        </div>
+      </div>
+      <div className="dossier-body">
+        <p className="desc">{c.description}</p>
+
+        <h3>{doctrine ? '교리' : '고유 능력'}</h3>
+        <div className="trait"><b>{ability.name}</b><span>{ability.description}</span></div>
+        {c.mechanic && (
+          <div className="trait"><b>전용 장치 · {c.mechanic.name}</b><span>{c.mechanic.description}</span></div>
+        )}
+
+        <h3>스킬</h3>
+        <ul className="rows">
+          {c.skills.map((s) => {
+            const locked = level < s.unlockLevel;
+            return (
+              <li key={s.id} className={locked ? 'locked' : ''}>
+                <b>{s.name}</b>
+                <em>{locked ? `${s.unlockLevel}레벨에 해금` : `에테르 ${s.etherCost} · ${s.cooldown}초`}</em>
+                <span>{s.description}</span>
+              </li>
+            );
+          })}
+        </ul>
+
+        <h3>병력</h3>
+        <ul className="chips">
+          {units.map((u) => {
+            const locked = level < u.unlockLevel;
+            return (
+              <li key={u.id} className={locked ? 'locked' : ''} title={u.description}>
+                <b>{u.name}</b>
+                <em>{locked ? `${u.unlockLevel}레벨` : `합금 ${u.cost.alloy ?? 0}${u.cost.ether ? ` · 에테르 ${u.cost.ether}` : ''}`}</em>
+              </li>
+            );
+          })}
+        </ul>
+
+        {c.doctrines && c.doctrines.length > 0 && (
+          <>
+            <h3>교리 <small>— 출격 준비에서 하나를 골라 고유 능력 대신 씁니다</small></h3>
+            <ul className="rows">
+              {c.doctrines.map((d) => {
+                const locked = level < d.unlockLevel;
+                return (
+                  <li key={d.id} className={locked ? 'locked' : d.id === doctrine?.id ? 'on' : ''}>
+                    <b>{d.name}</b>
+                    <em>{locked ? `${d.unlockLevel}레벨에 해금` : d.id === doctrine?.id ? '사용 중' : '해금됨'}</em>
+                    <span>{d.description}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}

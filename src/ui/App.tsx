@@ -28,7 +28,7 @@ const readDailyDone = () => { try { return localStorage.getItem(DAILY_KEY) ?? ''
 import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
 import { SoundPanel } from './SoundPanel';
 import { Portrait } from './Portrait';
-import { MapPreview } from './MapPreview';
+import { CommanderDossier } from './CommanderDossier';
 import { LOOKS, currentLook, saveLook, type Look3D } from '../render3d/looks';
 import { GFX_LABEL, loadFpsMeter, loadGfx, loadView3D, saveFpsMeter, saveGfx, saveView3D, type GfxQuality } from '../store/gfx';
 import { ChangelogModal } from './ChangelogModal';
@@ -380,20 +380,18 @@ export default function App() {
       </div>
 
       <div className="hq-right">
+        {mainCmdr && <CommanderDossier c={mainCmdr} level={mainLevel} doctrineId={save.commanders[mainCmdr.id]?.doctrine} />}
         {mission && (
-          <>
-            <div className="hq-map" style={{ ['--ar' as string]: mission.map.width / mission.map.height }}><MapPreview mission={mission} accent={mainCmdr?.themeColor ?? '#e4a83c'} /></div>
-            <div className="hq-brief cut">
-              <div className="kicker">{chapterOf(mission) === 0 ? '상시 작전' : CHAPTERS[chapterOf(mission)]?.name ?? ''}{dailyActive && daily ? ` · 오늘의 작전: ${daily.twist.name}` : ''}</div>
-              <h2>{mission.name}</h2>
-              <p>{dailyActive && daily ? daily.twist.description : mission.briefing}</p>
-              <div className="meta">
-                {mission.mode === 'endless'
-                  ? `무한 웨이브 · 최고 기록 ${save.missions[mission.id]?.bestWaves ?? 0}웨이브 · 막은 웨이브만큼 보상`
-                  : `권장 ${mission.recommendedLevel}레벨 · 웨이브 ${mission.waves.length} · 클리어 ${save.missions[mission.id]?.clears ?? 0}회`}
-              </div>
+          <div className="hq-brief cut">
+            <div className="kicker">고른 작전 · {chapterOf(mission) === 0 ? '상시 작전' : CHAPTERS[chapterOf(mission)]?.name ?? ''}{dailyActive && daily ? ` · 오늘의 작전: ${daily.twist.name}` : ''}</div>
+            <h2>{mission.name}</h2>
+            <p>{dailyActive && daily ? daily.twist.description : mission.briefing}</p>
+            <div className="meta">
+              {mission.mode === 'endless'
+                ? `무한 웨이브 · 최고 기록 ${save.missions[mission.id]?.bestWaves ?? 0}웨이브 · 막은 웨이브만큼 보상`
+                : `권장 ${mission.recommendedLevel}레벨 · 웨이브 ${mission.waves.length} · 클리어 ${save.missions[mission.id]?.clears ?? 0}회`}
             </div>
-          </>
+          </div>
         )}
         <button className="hq-log cut" onClick={openLog}>
           v{APP_VERSION} · 업데이트 기록
