@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.0.1',
+    date: '2026-12-09',
+    kind: 'patch',
+    title: '보행기가 걷는다 · 걸음 빠르기 맞춤',
+    changes: [
+      { category: '수정', text: '보행기(두 다리 기체)가 다리를 굳힌 채 미끄러지던 문제를 고쳤습니다. 엉덩이·무릎·발목을 굽혀 번갈아 내딛고, 디딘 발은 땅과 평평하게 붙습니다.' },
+      { category: '수정', text: '보행기 발이 땅에 파묻혀 보이던 문제를 고쳤습니다.' },
+      { category: '수정', text: '진드기·분쇄종·보행기의 걸음 빠르기를 실제로 나아가는 거리와 몸집에 맞췄습니다. 제자리걸음처럼 다리만 빨리 움직이거나, 스케이트 타듯 미끄러지던 모습이 줄어듭니다. 속도가 바뀌어도 자세가 튀지 않습니다.' },
+    ],
+  },
+  {
     version: '3.0.0',
     date: '2026-12-09',
     kind: 'major',

@@ -152,7 +152,7 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1): 
   switch (kind) {
     case 'tank': { const v = unitLook.frontier ? F.buildTank() : M.buildTank(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
     case 'apc': { const v = unitLook.frontier ? F.buildAPC() : M.buildAPC(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: v.hover ?? 0 }; }
-    case 'walker': { const v = unitLook.frontier ? F.buildWalker() : M.buildWalker(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
+    case 'walker': { const v = unitLook.frontier ? F.buildWalker(ph) : M.buildWalker(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
     case 'artillery': { const v = unitLook.frontier ? F.buildArtillery() : M.buildArtillery(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
     case 'turret': { const v = unitLook.frontier ? F.buildTurret() : M.buildTurret(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
     case 'air': return { model: bake(unitLook.frontier ? F.buildDropship() : M.buildDropship(), { recolor }), base: 9 };
@@ -211,8 +211,12 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.
 
 /** 화면에 보이는 크기 = 판정 반경 × 이 배율 (판정 원보다 조금 크게 그려야 손가락 아래에서도 보인다) */
 const LOOK = 1.7;
-/** 걷는 병종: 1m 이동할 때 걸음 주기 수 (보폭이 짧을수록 크다) */
-const WALKS: Partial<Record<ModelKind, number>> = { soldier: 0.42, mite: 1.6, crusher: 0.22 };
+/**
+ * 걷는 병종의 보폭: 걸음 한 주기(왼발·오른발 한 번씩)에 몸이 나아가는 거리(모델 단위).
+ * 화면 배율로 나눠 걸음 빠르기를 정하므로, 디딘 발이 땅에서 미끄러지지 않는다.
+ * (디딘 발이 반 주기 동안 앞→뒤로 쓸고 가는 거리 × 2 로 셈. 보병은 직접 보고 맞춘 값)
+ */
+const WALK_STRIDE: Partial<Record<ModelKind, number>> = { soldier: 1.27, walker: 5.8, mite: 0.88, crusher: 2.8 };
 
 /** 화면 방향 시안: 유닛 크기 배율 */
 export const unitLook = { scale: 1, allyCool: 0, rim: 0, player: '#3fb4ff', enemy: '#ff6a2a', /** 개척 전선 모델을 쓴다 */ frontier: false };
@@ -220,6 +224,9 @@ export const unitLook = { scale: 1, allyCool: 0, rim: 0, player: '#3fb4ff', enem
 export class UnitLayer {
   private pools = new Map<string, Pool>();
   private kindCache = new Map<string, { kind: ModelKind; variant: Variant; livery: Livery }>();
+  /** 유닛별 걸음 위상(0~1)과 마지막으로 잰 시각 */
+  private phase = new Map<number, number>();
+  private lastT = new Map<number, number>();
 
   /** owner: 병종 id → 그 병종을 가진 사령관 id (도색 고르기) */
   constructor(private scene: THREE.Object3D, private owner: (defId: string) => string | undefined = () => undefined) {}
@@ -248,11 +255,16 @@ export class UnitLayer {
   }
 
   /** 걷는 중이면 자세 번호, 아니면 -1. rate: 1m 갈 때 걸음 주기 수 */
-  private frameOf(kind: ModelKind, u: UnitState, t: number, k = 0): number {
-    if (!unitLook.frontier || !WALKS[kind]) return -1;
+  private frameOf(kind: ModelKind, u: UnitState, def: UnitDef, t: number, k = 0): number {
+    const stride = WALK_STRIDE[kind];
+    if (!unitLook.frontier || !stride) return -1;
     const v = Math.hypot(u.vel.x, u.vel.y) * 0.1; // m/s
     if (v < 0.15) return -1;
-    const ph = (t * v * WALKS[kind]! + u.uid * 0.37 + k * 0.31) % 1;
+    // 걸음 위상은 유닛마다 이어서 쌓는다 (속도가 바뀌어도 자세가 튀지 않게)
+    const sc = this.scaleOf(u, def, this.pool(kind, this.kindOf(def).variant, this.kindOf(def).livery).tpl, kind);
+    const dt = Math.min(0.1, Math.max(0, t - (this.lastT.get(u.uid) ?? t)));
+    let ph = (this.phase.get(u.uid) ?? u.uid * 0.37) + (dt * v) / (stride * sc);
+    ph %= 1; this.phase.set(u.uid, ph); if (k === 0) this.lastT.set(u.uid, t); else ph = (ph + k * 0.31) % 1;
     return Math.floor(ph * F.WALK_FRAMES) % F.WALK_FRAMES;
   }
 
@@ -265,6 +277,10 @@ export class UnitLayer {
 
   update(units: UnitState[], defs: (id: string) => UnitDef | undefined, ground: (x: number, z: number) => number, t: number): void {
     for (const p of this.pools.values()) p.begin();
+    if (this.phase.size > units.length * 2 + 64) { // 사라진 유닛의 걸음 기록 정리
+      const alive = new Set(units.map((u) => u.uid));
+      for (const id of this.phase.keys()) if (!alive.has(id)) { this.phase.delete(id); this.lastT.delete(id); }
+    }
     // 1차: 종류별 개수 세기(용량 확보)
     const counts = new Map<Pool, number>();
     const plan: Array<{ u: UnitState; def: UnitDef; pool: Pool; kind: ModelKind }> = [];
@@ -273,9 +289,9 @@ export class UnitLayer {
       const def = defs(u.defId);
       if (!def) continue;
       const { kind, variant, livery } = this.kindOf(def);
-      const pool = this.pool(kind, variant, livery, this.frameOf(kind, u, t));
+      const pool = this.pool(kind, variant, livery, this.frameOf(kind, u, def, t));
       if (kind === 'soldier') {
-        for (let i = 0; i < 3; i++) { const p = this.pool(kind, variant, livery, this.frameOf(kind, u, t, i)); counts.set(p, (counts.get(p) ?? 0) + 1); }
+        for (let i = 0; i < 3; i++) { const p = this.pool(kind, variant, livery, this.frameOf(kind, u, def, t, i)); counts.set(p, (counts.get(p) ?? 0) + 1); }
       } else counts.set(pool, (counts.get(pool) ?? 0) + 1);
       plan.push({ u, def, pool, kind });
     }
@@ -295,7 +311,7 @@ export class UnitLayer {
         // 보병 한 기 = 세 명 한 조 (삼각 대형). 사람마다 걸음 박자가 조금씩 다르다
         const { variant, livery } = this.kindOf(def);
         for (let i = 0; i < 3; i++) {
-          const pool = this.pool(kind, variant, livery, this.frameOf(kind, u, t, i));
+          const pool = this.pool(kind, variant, livery, this.frameOf(kind, u, def, t, i));
           const a = yaw + (i === 0 ? 0 : i === 1 ? 2.3 : -2.3);
           const r = i === 0 ? 0.9 : 1.1;
           const x = X + Math.cos(a) * r * (i === 0 ? 1 : 0.9), z = Z - Math.sin(a) * r;

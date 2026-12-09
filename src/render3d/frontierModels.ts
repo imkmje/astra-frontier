@@ -199,20 +199,26 @@ export function buildAPC(): M.Vehicle {
 }
 
 /* ───────────── 공성 보행기갑 ───────────── */
-export function buildWalker(): M.Vehicle {
+export function buildWalker(ph = -1): M.Vehicle {
   const m = mats();
   const root = new THREE.Group();
-  const hip = new THREE.Group(); hip.position.y = 3.8; root.add(hip);
+  const w = ph >= 0 ? ph * Math.PI * 2 : 0;
+  const swing = ph >= 0 ? Math.sin(w) * 0.35 : 0;
+  const hip = new THREE.Group(); hip.position.y = 4.19 - (1 - Math.cos(swing)) * 2.2; root.add(hip); // 발바닥이 땅(y=0)에 닿게, 다리를 벌리면 조금 낮아진다
   hip.add(mesh(top(chamfer(1.8, 2.4, 0.4), 0.8), m.dark, 0, -0.4, 0));
   for (const s of [-1, 1]) {
-    const leg = new THREE.Group(); leg.position.set(0, 0, s * 1.4); hip.add(leg);
+    const sw = swing * s;                                                         // 왼발·오른발 번갈아
+    const bend = ph >= 0 ? Math.max(0, Math.cos(w + (s > 0 ? 0 : Math.PI))) * 0.55 : 0; // 앞으로 나가는 다리는 무릎을 굽혀 든다
+    const leg = new THREE.Group(); leg.position.set(0, 0, s * 1.4); leg.rotation.z = sw; hip.add(leg);
     leg.add(mesh(cyl(0.5, 0.8, 10).rotateX(Math.PI / 2), m.steel));
     leg.add(mesh(top(chamfer(0.9, 0.8, 0.2), 2.4), m.body, 0.5, -2.3, 0).rotateZ(-0.35));     // 넓적다리 장갑
     leg.add(mesh(cyl(0.12, 2.0, 6), m.steel, 0.1, -1.4, s * 0.35).rotateZ(-0.35));             // 유압 봉
-    leg.add(mesh(cyl(0.38, 0.7, 10).rotateX(Math.PI / 2), m.steel, 0.95, -2.1, 0));             // 무릎
-    leg.add(mesh(top(chamfer(0.7, 0.7, 0.15), 2.1), m.dark, 0.6, -4.0, 0).rotateZ(0.3));       // 정강이
-    leg.add(mesh(top([[-0.8, -0.55], [1.2, -0.65], [1.5, 0], [1.2, 0.65], [-0.8, 0.55]], 0.35), m.dark, 0.1, -3.85, 0)); // 발
-    leg.add(lit(box(0.06, 1.4, 0.06), m.light, 0.75, -3.0, s * 0.38).rotateZ(0.3));
+    const knee = new THREE.Group(); knee.position.set(0.95, -2.1, 0); knee.rotation.z = -bend; leg.add(knee);
+    knee.add(mesh(cyl(0.38, 0.7, 10).rotateX(Math.PI / 2), m.steel));                         // 무릎
+    knee.add(mesh(top(chamfer(0.7, 0.7, 0.15), 2.1), m.dark, -0.35, -1.9, 0).rotateZ(0.3));   // 정강이
+    knee.add(lit(box(0.06, 1.4, 0.06), m.light, -0.2, -0.9, s * 0.38).rotateZ(0.3));
+    const ankle = new THREE.Group(); ankle.position.set(-0.85, -1.75, 0); ankle.rotation.z = -(sw - bend); knee.add(ankle); // 발은 땅과 평평하게
+    ankle.add(mesh(top([[-0.8, -0.55], [1.2, -0.65], [1.5, 0], [1.2, 0.65], [-0.8, 0.55]], 0.35), m.dark)); // 발
   }
   // 윗몸: 넓은 상자 + 어깨 장갑 + 쌍포 + 등 동력부
   const turret = new THREE.Group(); turret.position.y = 0.5; hip.add(turret);

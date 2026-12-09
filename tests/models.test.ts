@@ -25,7 +25,7 @@ function frontReach(o: THREE.Object3D): number {
 }
 
 describe('걸음 자세', () => {
-  for (const [name, build] of [['보병', F.buildSoldier], ['진드기', F.buildMite], ['분쇄종', F.buildCrusher]] as const) {
+  for (const [name, build] of [['보병', F.buildSoldier], ['진드기', F.buildMite], ['분쇄종', F.buildCrusher], ['보행기', (ph?: number) => F.buildWalker(ph).root]] as const) {
     it(`${name}: 자세마다 다리가 움직이고, 발은 땅에 닿는다`, () => {
       const reach = Array.from({ length: F.WALK_FRAMES }, (_, i) => frontReach(build(i / F.WALK_FRAMES)));
       expect(Math.max(...reach) - Math.min(...reach), reach.map((r) => r.toFixed(2)).join(' ')).toBeGreaterThan(0.1);
