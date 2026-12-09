@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import * as M from '../mockup/models';
 import * as F from './frontierModels';
+import { SIGNATURES } from './signatures';
 import { bake, type BakedModel, type BakedPart } from './bake';
 import type { UnitDef, UnitState } from '../engine/types';
 import { morphOf } from '../engine/types';
@@ -158,12 +159,15 @@ function droneRoot(): THREE.Group {
 
 interface Template { model: BakedModel; base: number /* 바닥에서 띄우는 높이 */ }
 
-function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1): Template {
+function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, sig = ''): Template {
   const recolor = recolorFor(variant, lv);
+  // 3.11: 대표 기체는 공용 모델에 사령관 부품을 덧붙여 굽는다
+  const deco = SIGNATURES[sig];
+  const V = <T extends M.Vehicle>(v: T): T => { if (deco && unitLook.frontier) deco(v); return v; };
   switch (kind) {
-    case 'tank': { const v = unitLook.frontier ? F.buildTank() : M.buildTank(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
-    case 'apc': { const v = unitLook.frontier ? F.buildAPC() : M.buildAPC(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: v.hover ?? 0 }; }
-    case 'walker': { const v = unitLook.frontier ? F.buildWalker(ph) : M.buildWalker(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
+    case 'tank': { const v = V(unitLook.frontier ? F.buildTank() : M.buildTank()); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
+    case 'apc': { const v = V(unitLook.frontier ? F.buildAPC() : M.buildAPC()); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: v.hover ?? 0 }; }
+    case 'walker': { const v = V(unitLook.frontier ? F.buildWalker(ph) : M.buildWalker()); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
     case 'artillery': { const v = unitLook.frontier ? F.buildArtillery() : M.buildArtillery(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
     case 'turret': { const v = unitLook.frontier ? F.buildTurret() : M.buildTurret(); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
     case 'air': return { model: bake(unitLook.frontier ? F.buildDropship() : M.buildDropship(), { recolor }), base: 9 };
@@ -321,7 +325,7 @@ export const unitLook = { scale: 1, allyCool: 0, rim: 0, player: '#3fb4ff', enem
 
 export class UnitLayer {
   private pools = new Map<string, Pool>();
-  private kindCache = new Map<string, { kind: ModelKind; variant: Variant; livery: Livery }>();
+  private kindCache = new Map<string, { kind: ModelKind; variant: Variant; livery: Livery; sig: string }>();
   /** 유닛별 걸음 위상(0~1)과 마지막으로 잰 시각 */
   private phase = new Map<number, number>();
   private lastT = new Map<number, number>();
@@ -333,30 +337,30 @@ export class UnitLayer {
     this.cocoons = new CocoonLayer(scene);
   }
 
-  kindOf(def: UnitDef): { kind: ModelKind; variant: Variant; livery: Livery } {
+  kindOf(def: UnitDef): { kind: ModelKind; variant: Variant; livery: Livery; sig: string } {
     let k = this.kindCache.get(def.id);
     if (!k) {
       const c = classify(def);
       const own = this.owner(def.id);
-      k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY };
+      k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY, sig: def.id in SIGNATURES ? def.id : '' };
       this.kindCache.set(def.id, k);
     }
     return k;
   }
 
   /** 유닛 하나의 모양 열쇠: AI 아군의 기계 병력은 friend (초록 테두리) */
-  look(u: UnitState, def: UnitDef): { kind: ModelKind; variant: Variant; livery: Livery } {
+  look(u: UnitState, def: UnitDef): { kind: ModelKind; variant: Variant; livery: Livery; sig: string } {
     const k = this.kindOf(def);
     return u.controller === 'allyAI' && k.variant === 'ally' ? { ...k, variant: 'friend' } : k;
   }
 
   /** f: 걸음 자세 번호(-1 = 서 있음). 걸음 자세의 크기 기준은 서 있는 자세에 맞춘다(다리 흔들림에 몸집이 출렁이지 않게) */
-  private pool(kind: ModelKind, variant: Variant, lv: Livery, f = -1): Pool {
-    const key = `${kind}:${variant}:${lv.id}:${f}`;
+  private pool(kind: ModelKind, variant: Variant, lv: Livery, f = -1, sig = ''): Pool {
+    const key = `${kind}:${variant}:${lv.id}:${f}:${sig}`;
     let p = this.pools.get(key);
     if (!p) {
-      const tpl = buildTemplate(kind, variant, lv, f < 0 ? -1 : f / F.WALK_FRAMES);
-      if (f >= 0) tpl.model.footprint = this.pool(kind, variant, lv).tpl.model.footprint;
+      const tpl = buildTemplate(kind, variant, lv, f < 0 ? -1 : f / F.WALK_FRAMES, sig);
+      if (f >= 0) tpl.model.footprint = this.pool(kind, variant, lv, -1, sig).tpl.model.footprint;
       p = new Pool(tpl, this.scene, f < 0 ? 32 : 8); this.pools.set(key, p);
     }
     return p;
@@ -369,7 +373,7 @@ export class UnitLayer {
     const v = Math.hypot(u.vel.x, u.vel.y) * 0.1; // m/s
     if (v < 0.15) return -1;
     // 걸음 위상은 유닛마다 이어서 쌓는다 (속도가 바뀌어도 자세가 튀지 않게)
-    const sc = this.scaleOf(u, def, this.pool(kind, this.look(u, def).variant, this.look(u, def).livery).tpl, kind);
+    const sc = this.scaleOf(u, def, this.pool(kind, this.look(u, def).variant, this.look(u, def).livery, -1, this.look(u, def).sig).tpl, kind);
     const dt = Math.min(0.1, Math.max(0, t - (this.lastT.get(u.uid) ?? t)));
     let ph = (this.phase.get(u.uid) ?? u.uid * 0.37) + (dt * v) / (stride * sc);
     ph %= 1; this.phase.set(u.uid, ph); if (k === 0) this.lastT.set(u.uid, t); else ph = (ph + k * 0.31) % 1;
@@ -398,8 +402,8 @@ export class UnitLayer {
       if (u.hp <= 0) continue;
       const def = defs(u.defId);
       if (!def) continue;
-      const { kind, variant, livery } = this.look(u, def);
-      const pool = this.pool(kind, variant, livery, this.frameOf(kind, u, def, t));
+      const { kind, variant, livery, sig } = this.look(u, def);
+      const pool = this.pool(kind, variant, livery, this.frameOf(kind, u, def, t), sig);
       if (kind === 'soldier') {
         for (let i = 0; i < 3; i++) { const p = this.pool(kind, variant, livery, this.frameOf(kind, u, def, t, i)); counts.set(p, (counts.get(p) ?? 0) + 1); }
       } else counts.set(pool, (counts.get(pool) ?? 0) + 1);
@@ -464,8 +468,8 @@ export class UnitLayer {
 
   /** 포구 위치(m). 모델에 포구가 없으면 유닛 위쪽 */
   muzzleOf(u: UnitState, def: UnitDef, ground: (x: number, z: number) => number, out: THREE.Vector3): THREE.Vector3 {
-    const { kind, variant, livery } = this.kindOf(def);
-    const pool = this.pool(kind, variant, livery);
+    const { kind, variant, livery, sig } = this.kindOf(def);
+    const pool = this.pool(kind, variant, livery, -1, sig);
     const tpl = pool.tpl;
     const sc = this.scaleOf(u, def, tpl, kind);
     const X = u.pos.x * 0.1, Z = u.pos.y * 0.1;
@@ -483,8 +487,8 @@ export class UnitLayer {
 
   /** 유닛 머리 위 높이(m) — 체력 막대 자리 */
   topOf(u: UnitState, def: UnitDef): number {
-    const { kind, variant, livery } = this.kindOf(def);
-    const tpl = this.pool(kind, variant, livery).tpl;
+    const { kind, variant, livery, sig } = this.kindOf(def);
+    const tpl = this.pool(kind, variant, livery, -1, sig).tpl;
     return tpl.base + (kind === 'soldier' ? 2.4 * unitLook.scale : tpl.model.height * this.scaleOf(u, def, tpl, kind) + 0.6);
   }
 

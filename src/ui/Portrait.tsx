@@ -5,6 +5,7 @@
  * (투구 모양은 id 로 고르고, 모르는 id 는 글자값으로 골라 늘 같은 모양).
  */
 import { useState } from 'react';
+import { ILLUSTRATED, IllustratedPortrait } from './IllustratedPortrait';
 
 export const PHOTO = new Set(['ironclad', 'valkyrie07', 'logan', 'seraph', 'morgan', 'selin']);
 const VARIANT: Record<string, number> = { valkyrie07: 0, ironclad: 1, logan: 2, seraph: 3, morgan: 1 };
@@ -31,6 +32,7 @@ export function Portrait({ id, color, size = 64, dim = false }: { id: string; co
       </span>
     );
   }
+  if (ILLUSTRATED.has(id)) return <IllustratedPortrait id={id} color={color} size={size} dim={dim} />;
   return <DrawnPortrait id={id} color={color} size={size} dim={dim} />;
 }
 
