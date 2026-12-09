@@ -1068,7 +1068,7 @@ function drawGates(ctx: CanvasRenderingContext2D, ms: MechanicState, t: number):
 }
 
 /** 집광 렌즈 (3.7): 금빛 원 + 안쪽으로 모이는 빛살 */
-function drawLens(ctx: CanvasRenderingContext2D, ms: MechanicState, cid: string, t: number, sigPts?: number): void {
+function drawLens(ctx: CanvasRenderingContext2D, ms: MechanicState, cid: string, t: number, sigPts?: Parameters<typeof masteredMechanic>[1]): void {
   const L = ms.lens;
   if (!L) return;
   const c = commanderById.get(cid);

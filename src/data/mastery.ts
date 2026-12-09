@@ -1,12 +1,12 @@
 /**
- * 지휘 숙련 (3.20.0): 레벨 10을 넘긴 뒤에도 쌓이는 경험치로 "숙련 점수"를 받아 세 갈래에 나눠 넣는다.
+ * 지휘 숙련 (3.20.0, 3.21.0 사령관별 개편)
+ * 레벨 10을 넘긴 뒤에도 쌓이는 경험치로 "숙련 점수"를 받아 그 사령관만의 세 갈래에 나눠 넣는다.
  * - 1,600 경험치마다 1점, 최대 30점. 갈래마다 최대 10점.
- * - 병력 단련: 내 병력 최대 체력 +1%/점
- * - 지휘 숙달: 스킬 재사용 대기 -1.5%/점
- * - 고유 특성: 사령관마다 다르다 (전용 장치 수치 또는 전문 분야 강화)
- * 점수는 언제든 공짜로 다시 나눌 수 있다. 주력일 때와 AI 아군일 때 모두 적용된다.
+ * - 갈래 이름과 효과는 사령관마다 다르다 (병력 특색 · 운용 방식 · 전용 장치).
+ * - 점수는 언제든 공짜로 다시 나눌 수 있다. 주력일 때와 AI 아군일 때 모두 적용된다.
+ * 저장 칸 이름(troops/command/signature)은 3.20 저장과 맞추려고 그대로 두고, 뜻은 사령관별 1·2·3번 갈래다.
  */
-import type { CommanderDef, CommanderMechanic, Id, ProgressionDef, StatModifier } from '../engine/types';
+import type { CommanderDef, CommanderMechanic, Id, ProgressionDef, StatModifier, UnitFilter } from '../engine/types';
 
 export const MASTERY_EXP_PER_POINT = 1600;
 export const MASTERY_MAX_POINTS = 30;
@@ -16,9 +16,6 @@ export type MasteryTrack = 'troops' | 'command' | 'signature';
 export interface MasteryAlloc { troops: number; command: number; signature: number }
 export const MASTERY_TRACKS: MasteryTrack[] = ['troops', 'command', 'signature'];
 export const EMPTY_MASTERY: MasteryAlloc = { troops: 0, command: 0, signature: 0 };
-
-export const TROOPS_HP_PER_POINT = 0.01;
-export const COMMAND_CD_PER_POINT = 0.015;
 
 /** 숙련 점수 = 레벨 10 도달 뒤 쌓인 경험치 ÷ 1,600 (최대 30) */
 export function masteryPoints(exp: number, progression: ProgressionDef): number {
@@ -51,101 +48,148 @@ export function clampMastery(a: Partial<MasteryAlloc> | undefined, points: numbe
 
 export const masteryUsed = (a: MasteryAlloc | undefined) => (a ? a.troops + a.command + a.signature : 0);
 
-/* ───────────────────────── 고유 특성 ───────────────────────── */
+/* ───────────────────────── 사령관별 세 갈래 ───────────────────────── */
 
-export interface SignatureTrait {
+export interface MasteryTrackDef {
   name: string;
-  /** n 점일 때의 설명 */
+  /** n 점일 때의 효과 (한 줄) */
   describe: (n: number) => string;
-  /** 전용 장치 수치를 바꾸는 특성 */
+  /** 병력·전역 수정자로 주는 효과. mine = 그 사령관 병력만 고르는 필터 */
+  modifiers?: (n: number, mine: UnitFilter) => StatModifier[];
+  /** 전용 장치 수치를 바꾸는 효과 */
   mechanic?: (m: CommanderMechanic, n: number) => CommanderMechanic;
-  /** 병력 수정자로 주는 특성 */
-  modifiers?: (n: number) => StatModifier[];
 }
+export type MasteryTree = Record<MasteryTrack, MasteryTrackDef>;
 
 const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
+const P: UnitFilter = { side: 'player' };
+const tags = (...t: NonNullable<UnitFilter['tagsAny']>): UnitFilter => ({ side: 'player', tagsAny: t });
 
-export const SIGNATURES: Record<Id, SignatureTrait> = {
+export const MASTERY_TREES: Record<Id, MasteryTree> = {
   valkyrie07: {
-    name: '강하 충격 강화',
-    describe: (n) => `강하 착지 충격 피해 +${pct(0.04 * n)}`,
-    mechanic: (m, n) => (m.type === 'dropBeacon' ? { ...m, impactDamage: Math.round(m.impactDamage * (1 + 0.04 * n)) } : m),
+    troops: { name: '강하 장갑', describe: (n) => `강하 부대 최대 체력 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: tags('dropTroop') }] },
+    command: { name: '신호기 정밀화', describe: (n) => `강하 포드 낙하 시간 -${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'dropBeacon' ? { ...m, dropDelay: m.dropDelay * (1 - 0.04 * n) } : m) },
+    signature: { name: '충격 착지', describe: (n) => `착지 충격 피해 +${pct(0.04 * n)}, 범위 +${pct(0.015 * n)}`,
+      mechanic: (m, n) => (m.type === 'dropBeacon'
+        ? { ...m, impactDamage: Math.round(m.impactDamage * (1 + 0.04 * n)), impactRadius: m.impactRadius * (1 + 0.015 * n) } : m) },
   },
   ironclad: {
-    name: '공성 포술',
-    describe: (n) => `구조물에 주는 피해 +${pct(0.03 * n)}`,
-    modifiers: (n) => [{ stat: 'siegeDamage', op: 'mul', value: 0.03 * n, filter: { side: 'player' } }],
+    troops: { name: '중장갑 차체', describe: (n) => `차량·기갑 장갑 +${Math.round(0.2 * n * 10) / 10}`,
+      modifiers: (n) => [{ stat: 'armor', op: 'add', value: 0.2 * n, filter: tags('vehicle', 'mech') }] },
+    command: { name: '포신 연장', describe: (n) => `공성 병기 사거리 +${pct(0.012 * n)}`,
+      modifiers: (n) => [{ stat: 'attackRange', op: 'mul', value: 0.012 * n, filter: tags('siege') }] },
+    signature: { name: '공성 포술', describe: (n) => `구조물에 주는 피해 +${pct(0.03 * n)}`,
+      modifiers: (n) => [{ stat: 'siegeDamage', op: 'mul', value: 0.03 * n, filter: P }] },
   },
   logan: {
-    name: '주포 급속 충전',
-    describe: (n) => `성채 주포 충전 시간 -${pct(0.025 * n)}`,
-    mechanic: (m, n) => (m.type === 'titanCannon' ? { ...m, chargeTime: m.chargeTime * (1 - 0.025 * n) } : m),
+    troops: { name: '철벽 보강', describe: (n) => `진형을 지키는 병력이 받는 피해 -${pct(0.01 * n)}`,
+      modifiers: (n) => [{ stat: 'damageTaken', op: 'mul', value: -0.01 * n, filter: P, whenHolding: true }] },
+    command: { name: '주포 급속 충전', describe: (n) => `성채 주포 충전 시간 -${pct(0.025 * n)}`,
+      mechanic: (m, n) => (m.type === 'titanCannon' ? { ...m, chargeTime: m.chargeTime * (1 - 0.025 * n) } : m) },
+    signature: { name: '결전 탄두', describe: (n) => `주포 피해 +${pct(0.03 * n)}, 폭발 범위 +${pct(0.01 * n)}`,
+      mechanic: (m, n) => (m.type === 'titanCannon' ? { ...m, damage: Math.round(m.damage * (1 + 0.03 * n)), radius: m.radius * (1 + 0.01 * n) } : m) },
   },
   morgan: {
-    name: '야전 조립 숙련',
-    describe: (n) => `생산 시간 -${pct(0.02 * n)}`,
-    modifiers: (n) => [{ stat: 'buildTime', op: 'mul', value: -0.02 * n }],
+    troops: { name: '포탑 보강', describe: (n) => `기계 병력(포탑·보루 등) 최대 체력 +${pct(0.02 * n)}`,
+      modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.02 * n, filter: tags('mech') }] },
+    command: { name: '야전 조립', describe: (n) => `생산 시간 -${pct(0.02 * n)}`,
+      modifiers: (n) => [{ stat: 'buildTime', op: 'mul', value: -0.02 * n }] },
+    signature: { name: '자재 절약', describe: (n) => `생산 비용 -${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'unitCost', op: 'mul', value: -0.015 * n }] },
   },
   seraph: {
-    name: '공중 강습 숙련',
-    describe: (n) => `공중 병력 공격력 +${pct(0.015 * n)}`,
-    modifiers: (n) => [{ stat: 'attackDamage', op: 'mul', value: 0.015 * n, filter: { side: 'player', tagsAny: ['air'] } }],
+    troops: { name: '회피 기동', describe: (n) => `공중 병력이 받는 피해 -${pct(0.01 * n)}`,
+      modifiers: (n) => [{ stat: 'damageTaken', op: 'mul', value: -0.01 * n, filter: tags('air') }] },
+    command: { name: '고속 비행', describe: (n) => `공중 병력 이동 속도 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'moveSpeed', op: 'mul', value: 0.015 * n, filter: tags('air') }] },
+    signature: { name: '공중 강습', describe: (n) => `공중 병력 공격력 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'attackDamage', op: 'mul', value: 0.015 * n, filter: tags('air') }] },
   },
   selin: {
-    name: '생체량 저장고',
-    describe: (n) => `생체량 최대치 +${pct(0.03 * n)}`,
-    mechanic: (m, n) => (m.type === 'biomass' ? { ...m, capacity: Math.round(m.capacity * (1 + 0.03 * n)) } : m),
+    troops: { name: '재생 촉진', describe: (n) => `생체 병력 자연 회복 +${(0.05 * n).toFixed(2)}%/초`,
+      modifiers: (n) => [{ stat: 'regen', op: 'add', value: 0.0005 * n, filter: tags('bio') }] },
+    command: { name: '포식 본능', describe: (n) => `생체 병력 공격력 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'attackDamage', op: 'mul', value: 0.015 * n, filter: tags('bio') }] },
+    signature: { name: '왕성한 흡수', describe: (n) => `변이에 필요한 생체량 -${pct(0.025 * n)}, 흡수 거리 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'biomass' ? { ...m, capacity: Math.round(m.capacity * (1 - 0.025 * n)), gainRadius: m.gainRadius * (1 + 0.03 * n) } : m) },
   },
   veil: {
-    name: '관문 공명',
-    describe: (n) => `위상 관문 재충전·재사용 대기 -${pct(0.03 * n)}`,
-    mechanic: (m, n) => (m.type === 'phaseGate' ? { ...m, recharge: m.recharge * (1 - 0.03 * n), cooldown: m.cooldown * (1 - 0.03 * n) } : m),
+    troops: { name: '접힌 걸음', describe: (n) => `내 병력 이동 속도 +${pct(0.012 * n)}`,
+      modifiers: (n, mine) => [{ stat: 'moveSpeed', op: 'mul', value: 0.012 * n, filter: mine }] },
+    command: { name: '관문 확장', describe: (n) => `위상 관문 크기 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'phaseGate' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },
+    signature: { name: '관문 공명', describe: (n) => `관문 재충전·재사용 대기 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'phaseGate' ? { ...m, recharge: m.recharge * (1 - 0.03 * n), cooldown: m.cooldown * (1 - 0.03 * n) } : m) },
   },
   helia: {
-    name: '광역 집광',
-    describe: (n) => `집광 렌즈 반경 +${pct(0.02 * n)}`,
-    mechanic: (m, n) => (m.type === 'solarLens' ? { ...m, radius: m.radius * (1 + 0.02 * n) } : m),
+    troops: { name: '광역 집광', describe: (n) => `집광 렌즈 반경 +${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'solarLens' ? { ...m, radius: m.radius * (1 + 0.02 * n) } : m) },
+    command: { name: '궤도 거울 정렬', describe: (n) => `렌즈 옮기기 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'solarLens' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '광휘 증폭', describe: (n) => `렌즈 안 강화 효과 +${pct(0.05 * n)}`,
+      mechanic: (m, n) => (m.type === 'solarLens' ? { ...m, modifiers: m.modifiers.map((x) => ({ ...x, value: x.value * (1 + 0.05 * n) })) } : m) },
   },
   rien: {
-    name: '긴 잔향',
-    describe: (n) => `분신 유지 시간 +${pct(0.03 * n)}`,
-    mechanic: (m, n) => (m.type === 'echoClone' ? { ...m, duration: m.duration * (1 + 0.03 * n) } : m),
+    troops: { name: '잔향 파동', describe: (n) => `쓰러질 때 퍼지는 파동 +${pct(0.01 * n)}p`,
+      modifiers: (n, mine) => [{ stat: 'echoPulse', op: 'add', value: 0.01 * n, filter: mine }] },
+    command: { name: '잔향 회복', describe: (n) => `분신 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'echoClone' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '긴 잔향', describe: (n) => `분신 유지 시간 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'echoClone' ? { ...m, duration: m.duration * (1 + 0.03 * n) } : m) },
   },
   grit: {
-    name: '정밀 재조립',
-    describe: (n) => `다시 세운 병력의 체력 +${pct(0.02 * n)}p`,
-    mechanic: (m, n) => (m.type === 'reassemble' ? { ...m, hpFraction: Math.min(1, m.hpFraction + 0.02 * n) } : m),
+    troops: { name: '고철 환급', describe: (n) => `쓰러진 병력의 합금 환급 +${pct(0.01 * n)}p`,
+      modifiers: (n, mine) => [{ stat: 'scrapRefund', op: 'add', value: 0.01 * n, filter: mine }] },
+    command: { name: '넓은 회수망', describe: (n) => `재조립 구역 반경 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'reassemble' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },
+    signature: { name: '정밀 재조립', describe: (n) => `다시 세운 병력의 체력 +${pct(0.02 * n)}p`,
+      mechanic: (m, n) => (m.type === 'reassemble' ? { ...m, hpFraction: Math.min(1, m.hpFraction + 0.02 * n) } : m) },
   },
 };
 
-const FALLBACK: SignatureTrait = {
-  name: '전술 숙련',
-  describe: (n) => `내 병력 공격력 +${pct(0.01 * n)}`,
-  modifiers: (n) => [{ stat: 'attackDamage', op: 'mul', value: 0.01 * n, filter: { side: 'player' } }],
+/** 표에 없는 사령관(새로 추가했는데 아직 안 짠 경우)용 기본 갈래 */
+export const FALLBACK_TREE: MasteryTree = {
+  troops: { name: '병력 단련', describe: (n) => `내 병력 최대 체력 +${pct(0.01 * n)}`,
+    modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.01 * n, filter: P }] },
+  command: { name: '지휘 숙달', describe: (n) => `스킬 재사용 대기 -${pct(0.015 * n)}`,
+    modifiers: (n) => [{ stat: 'skillCooldown', op: 'mul', value: -0.015 * n }] },
+  signature: { name: '전술 숙련', describe: (n) => `내 병력 공격력 +${pct(0.01 * n)}`,
+    modifiers: (n) => [{ stat: 'attackDamage', op: 'mul', value: 0.01 * n, filter: P }] },
 };
 
-export const signatureOf = (c: Pick<CommanderDef, 'id'>): SignatureTrait => SIGNATURES[c.id] ?? FALLBACK;
+export const masteryTreeOf = (c: Pick<CommanderDef, 'id'>): MasteryTree => MASTERY_TREES[c.id] ?? FALLBACK_TREE;
 
-/** 숙련이 주는 전투 수정자 (병력 단련 + 지휘 숙달 + 수정자형 고유 특성) */
-export function masteryModifiers(c: Pick<CommanderDef, 'id'>, a: MasteryAlloc | undefined): StatModifier[] {
+type CmdLike = Pick<CommanderDef, 'id'> & { units?: Array<{ id: Id }> };
+
+/** 숙련이 주는 전투 수정자 (세 갈래 중 수정자형만) */
+export function masteryModifiers(c: CmdLike, a: MasteryAlloc | undefined): StatModifier[] {
   if (!a) return [];
-  const out: StatModifier[] = [];
-  if (a.troops > 0) out.push({ stat: 'maxHp', op: 'mul', value: TROOPS_HP_PER_POINT * a.troops, filter: { side: 'player' } });
-  if (a.command > 0) out.push({ stat: 'skillCooldown', op: 'mul', value: -COMMAND_CD_PER_POINT * a.command });
-  const sig = signatureOf(c);
-  if (a.signature > 0 && sig.modifiers) out.push(...sig.modifiers(a.signature));
-  return out;
+  const tree = masteryTreeOf(c);
+  const mine: UnitFilter = c.units?.length ? { unitIds: c.units.map((u) => u.id) } : P;
+  return MASTERY_TRACKS.flatMap((k) => {
+    const n = clampN(a[k]);
+    return n > 0 && tree[k].modifiers ? tree[k].modifiers!(n, mine) : [];
+  });
 }
 
 const cache = new Map<string, CommanderMechanic>();
-/** 고유 특성을 얹은 전용 장치 (점수 0 이거나 장치형 특성이 아니면 원래 것) */
-export function masteredMechanic(c: Pick<CommanderDef, 'id' | 'mechanic'>, signaturePoints: number | undefined): CommanderMechanic | undefined {
+/** 숙련(장치형 갈래)을 얹은 전용 장치. 해당 없으면 원래 것 */
+export function masteredMechanic(c: Pick<CommanderDef, 'id' | 'mechanic'>, alloc: Partial<MasteryAlloc> | number | undefined): CommanderMechanic | undefined {
   const m = c.mechanic;
-  const n = clampN(signaturePoints);
-  const sig = signatureOf(c);
-  if (!m || !n || !sig.mechanic) return m;
-  const key = `${c.id}:${n}`;
+  // 3.20 이어 하기 저장은 고유 특성 점수만 숫자로 들고 있다
+  const a = typeof alloc === 'number' ? { signature: alloc } : alloc;
+  if (!m || !a) return m;
+  const tree = masteryTreeOf(c);
+  const ns = MASTERY_TRACKS.map((k) => (tree[k].mechanic ? clampN(a[k]) : 0));
+  if (!ns.some(Boolean)) return m;
+  const key = `${c.id}:${ns.join(',')}`;
   let v = cache.get(key);
-  if (!v) { v = sig.mechanic(m, n); cache.set(key, v); }
+  if (!v) {
+    v = m;
+    MASTERY_TRACKS.forEach((k, i) => { if (ns[i]) v = tree[k].mechanic!(v!, ns[i]); });
+    cache.set(key, v);
+  }
   return v;
 }

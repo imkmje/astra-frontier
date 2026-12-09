@@ -115,7 +115,7 @@ function leaveWreck(s: BattleState, u: UnitState, who: 'player' | 'allyAI'): voi
 export function gainBiomass(s: BattleState, dead: UnitState, enemyMaxHp: number): void {
   for (const who of s.ally ? (['player', 'allyAI'] as const) : (['player'] as const)) {
     const oc = ownerCommander(s, who);
-    const m = oc && masteredMechanic(oc, s.mastery?.[who]); // 3.20 고유 특성(생체량 최대치)
+    const m = oc && masteredMechanic(oc, s.mastery?.[who]); // 3.20 지휘 숙련(생체량 흡수)
     const st = ownerState(s, who);
     if (m?.type !== 'biomass' || st.charge >= 1) continue;
     const r2 = m.gainRadius * m.gainRadius;

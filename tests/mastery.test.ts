@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { commanders, missions, progression, researchNodes } from '../src/data/registry';
 import {
-  MASTERY_EXP_PER_POINT, MASTERY_MAX_POINTS, SIGNATURES, clampMastery, expToNextPoint, masteryPoints, masteryModifiers,
+  MASTERY_EXP_PER_POINT, MASTERY_MAX_POINTS, MASTERY_TRACKS, MASTERY_TREES, clampMastery, expToNextPoint, masteryPoints, masteryModifiers,
 } from '../src/data/mastery';
 import { createBattle } from '../src/engine/simulation';
 import { mechanicOf } from '../src/engine/mechanics';
@@ -45,42 +45,64 @@ describe('3.20 지휘 숙련', () => {
     expect(masteryFor(s, 'veil', progression)).toBeUndefined();
   });
 
-  it('병력 단련·지휘 숙달이 전투 수정자로 들어간다', () => {
-    const base = battle('logan');
-    const s = battle('logan', { main: { troops: 10, command: 10, signature: 0 } });
-    expect(resolveGlobal('skillCooldown', 1, s.modifiers.player)).toBeCloseTo(resolveGlobal('skillCooldown', 1, base.modifiers.player) * 0.85, 5);
-    expect(masteryModifiers({ id: 'logan' }, { troops: 10, command: 0, signature: 0 })).toEqual([
-      { stat: 'maxHp', op: 'mul', value: 0.1, filter: { side: 'player' } },
-    ]);
+  it('수정자형 갈래는 전투 수정자로 들어간다 (모르간 생산 시간·세라프 공중 공격력)', () => {
+    const base = battle('morgan');
+    const s = battle('morgan', { main: { troops: 0, command: 10, signature: 0 } });
+    expect(resolveGlobal('buildTime', 100, s.modifiers.player)).toBeCloseTo(resolveGlobal('buildTime', 100, base.modifiers.player) * 0.8, 5);
+    const air = masteryModifiers({ id: 'seraph' }, { troops: 0, command: 0, signature: 10 });
+    expect(air).toEqual([{ stat: 'attackDamage', op: 'mul', value: 0.15, filter: { side: 'player', tagsAny: ['air'] } }]);
+    // 리엔 잔향 파동은 리엔 병력에만
+    const rien = commanders.find((c) => c.id === 'rien')!;
+    const echo = masteryModifiers(rien, { troops: 5, command: 0, signature: 0 });
+    expect(echo[0].filter?.unitIds).toEqual(rien.units.map((u) => u.id));
   });
 
-  it('고유 특성은 전용 장치 수치를 바꾼다 (주력·AI 아군 따로)', () => {
+  it('장치형 갈래는 전용 장치 수치를 바꾼다 (주력·AI 아군 따로, 여러 갈래가 겹친다)', () => {
     const plain = mechanicOf(battle('veil'), 'player');
-    const s = battle('veil', { main: { troops: 0, command: 0, signature: 10 } }, 'helia');
+    const s = battle('veil', { main: { troops: 0, command: 10, signature: 10 } }, 'helia');
     const m = mechanicOf(s, 'player');
-    expect(plain?.type).toBe('phaseGate');
     if (m?.type !== 'phaseGate' || plain?.type !== 'phaseGate') throw new Error('관문 아님');
     expect(m.recharge).toBeCloseTo(plain.recharge * 0.7, 5);
-    // 아군 헬리아는 숙련 없음 → 원래 반경
+    expect(m.radius).toBeCloseTo(plain.radius * 1.3, 5);
     const lens = mechanicOf(s, 'allyAI');
     expect(lens).toBe(commanders.find((c) => c.id === 'helia')!.mechanic);
-    // 아군 헬리아 숙련
-    const s2 = battle('veil', { ally: { troops: 0, command: 0, signature: 5 } }, 'helia');
+    const s2 = battle('veil', { ally: { troops: 5, command: 0, signature: 0 } }, 'helia');
     const l2 = mechanicOf(s2, 'allyAI');
     if (l2?.type !== 'solarLens' || lens?.type !== 'solarLens') throw new Error('렌즈 아님');
     expect(l2.radius).toBeCloseTo(lens.radius * 1.1, 5);
   });
 
-  it('모든 사령관에게 고유 특성이 있고, 장치형 특성은 그 사령관 장치와 맞는다', () => {
+  it('셀린 흡수 갈래는 변이를 더 빨리 채운다 (필요량이 줄어든다)', () => {
+    const selin = commanders.find((c) => c.id === 'selin')!;
+    const m = MASTERY_TREES.selin.signature.mechanic!(selin.mechanic!, 10);
+    if (m.type !== 'biomass' || selin.mechanic?.type !== 'biomass') throw new Error('생체량 아님');
+    expect(m.capacity).toBeLessThan(selin.mechanic.capacity);
+  });
+
+  it('사령관마다 세 갈래가 모두 있고, 이름이 서로 겹치지 않으며, 장치형은 그 사령관 장치와 맞는다', () => {
+    const names = new Set<string>();
     for (const c of commanders) {
-      const sig = SIGNATURES[c.id];
-      expect(sig, c.id).toBeDefined();
-      expect(!!sig.mechanic || !!sig.modifiers, c.id).toBe(true);
-      if (sig.mechanic) {
-        expect(c.mechanic, c.id).toBeDefined();
-        expect(sig.mechanic(c.mechanic!, 10), c.id).not.toEqual(c.mechanic);
+      const tree = MASTERY_TREES[c.id];
+      expect(tree, c.id).toBeDefined();
+      for (const k of MASTERY_TRACKS) {
+        const t = tree[k];
+        expect(!!t.mechanic || !!t.modifiers, `${c.id}.${k}`).toBe(true);
+        expect(names.has(t.name), t.name).toBe(false);
+        names.add(t.name);
+        if (t.mechanic) {
+          expect(c.mechanic, c.id).toBeDefined();
+          expect(t.mechanic(c.mechanic!, 10), `${c.id}.${k}`).not.toEqual(c.mechanic);
+        }
       }
     }
+  });
+
+  it('3.20 이어 하기 저장(숫자 하나)도 읽는다', () => {
+    const s = battle('logan');
+    s.mastery = { player: 4 };
+    const m = mechanicOf(s, 'player');
+    const plain = commanders.find((c) => c.id === 'logan')!.mechanic;
+    expect(m).not.toEqual(plain);
   });
 });
 

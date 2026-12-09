@@ -605,8 +605,11 @@ export interface AllyState {
 
 export const CURRENT_SAVE_VERSION = 2 as const;
 
+/** (3.20) 지휘 숙련 배분: 사령관별 1·2·3번 갈래 점수 */
+export interface MasteryPoints { troops: number; command: number; signature: number }
+
 export interface CommanderProgress { level: number; exp: number; /** (1.4) 고른 교리 */ doctrine?: Id;
-  /** (3.20) 지휘 숙련 점수 배분 */ mastery?: { troops: number; command: number; signature: number } }
+  /** (3.20) 지휘 숙련 점수 배분 */ mastery?: MasteryPoints }
 export interface MissionRecord {
   clears: number;
   bestTimeSec: number | null;
@@ -873,8 +876,8 @@ export interface BattleState {
   floatTexts: Array<{ pos: Vec2; text: string; age: number; big: boolean }>;
   /** 주력 사령관의 고유 장치 상태 (AI 아군 것은 ally.mechanic) */
   mechanic: MechanicState;
-  /** (3.20) 지휘 숙련 고유 특성 점수 (전용 장치 수치에 반영) */
-  mastery?: { player?: number; allyAI?: number };
+  /** (3.20) 지휘 숙련 배분 (전용 장치 수치에 반영). 3.20 저장에는 숫자(고유 특성 점수)로 남아 있을 수 있다 */
+  mastery?: { player?: MasteryPoints | number; allyAI?: MasteryPoints | number };
   /** 낙하 중인 강하 포드 (who: 누구의 신호기로 내리는가, 없으면 플레이어) */
   drops: Array<{ unitId: Id; pos: Vec2; at: number; total: number; who?: MechanicOwner }>;
   /** 자동 생산·자동 스킬 (autoplay.ts). 목록이 비어 있으면 꺼진 것 */

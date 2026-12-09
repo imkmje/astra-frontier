@@ -6,8 +6,8 @@ import type { CSSProperties } from 'react';
 import { commanders, progression } from '../data/registry';
 import type { SaveData } from '../engine/types';
 import {
-  COMMAND_CD_PER_POINT, EMPTY_MASTERY, MASTERY_EXP_PER_POINT, MASTERY_MAX_PER_TRACK, MASTERY_MAX_POINTS, MASTERY_TRACKS,
-  TROOPS_HP_PER_POINT, clampMastery, expToNextPoint, masteryPoints, masteryUsed, signatureOf, type MasteryTrack,
+  EMPTY_MASTERY, MASTERY_EXP_PER_POINT, MASTERY_MAX_PER_TRACK, MASTERY_MAX_POINTS, MASTERY_TRACKS,
+  clampMastery, expToNextPoint, masteryPoints, masteryTreeOf, masteryUsed, type MasteryTrack,
 } from '../data/mastery';
 import { levelFromExp, setMastery } from '../store/saveManager';
 
@@ -18,7 +18,6 @@ interface Props {
   onCommit: (next: SaveData) => void;
 }
 
-const pct = (v: number) => `${Math.round(v * 1000) / 10}%`;
 
 export function MasteryTab({ save, cmdId, setCmdId, onCommit }: Props) {
   const c = commanders.find((x) => x.id === cmdId) ?? commanders[0];
@@ -28,18 +27,12 @@ export function MasteryTab({ save, cmdId, setCmdId, onCommit }: Props) {
   const alloc = clampMastery(save.commanders[c.id]?.mastery ?? EMPTY_MASTERY, points);
   const used = masteryUsed(alloc);
   const free = points - used;
-  const sig = signatureOf(c);
+  const tree = masteryTreeOf(c);
   const cap = progression.expToReachLevel[progression.maxCommanderLevel] ?? 0;
   const open = lv >= progression.maxCommanderLevel;
 
   const change = (k: MasteryTrack, d: number) => onCommit(setMastery(save, c.id, { ...alloc, [k]: alloc[k] + d }, progression));
   const reset = () => onCommit(setMastery(save, c.id, EMPTY_MASTERY, progression));
-
-  const tracks: Record<MasteryTrack, { name: string; at: (n: number) => string }> = {
-    troops: { name: '병력 단련', at: (n) => `내 병력 최대 체력 +${pct(TROOPS_HP_PER_POINT * n)}` },
-    command: { name: '지휘 숙달', at: (n) => `스킬 재사용 대기 -${pct(COMMAND_CD_PER_POINT * n)}` },
-    signature: { name: `고유 특성 · ${sig.name}`, at: (n) => sig.describe(n) },
-  };
 
   return (
     <main style={S.body}>
@@ -81,7 +74,7 @@ export function MasteryTab({ save, cmdId, setCmdId, onCommit }: Props) {
         </div>
 
         {MASTERY_TRACKS.map((k) => {
-          const t = tracks[k];
+          const t = { name: tree[k].name, at: tree[k].describe, gear: !!tree[k].mechanic };
           const n = alloc[k];
           const canUp = free > 0 && n < MASTERY_MAX_PER_TRACK;
           return (
@@ -89,6 +82,7 @@ export function MasteryTab({ save, cmdId, setCmdId, onCommit }: Props) {
               <div style={{ display: 'grid', gap: 4, flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
                   <b style={{ fontSize: 17 }}>{t.name}</b>
+                  <span style={S.dim}>{t.gear ? `전용 장치 · ${c.mechanic?.name ?? ''}` : '병력·운용'}</span>
                 </div>
                 <div style={{ display: 'flex', gap: 3 }} aria-hidden>
                   {Array.from({ length: MASTERY_MAX_PER_TRACK }, (_, i) => (

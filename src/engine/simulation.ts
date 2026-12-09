@@ -134,8 +134,8 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     difficulty: setup.difficulty ?? 'normal',
     bonus: Object.fromEntries((mission.bonusObjectives ?? []).map((b) => [b.id, 'active' as const])),
     mechanic: { beacon: null, charge: 0 },
-    ...(setup.mastery?.main?.signature || setup.mastery?.ally?.signature
-      ? { mastery: { player: setup.mastery?.main?.signature || undefined, allyAI: ally ? setup.mastery?.ally?.signature || undefined : undefined } } : {}),
+    ...(setup.mastery?.main || (ally && setup.mastery?.ally)
+      ? { mastery: { player: setup.mastery?.main, allyAI: ally ? setup.mastery?.ally : undefined } } : {}),
     drops: [],
     builds: [],
     radio: [],
