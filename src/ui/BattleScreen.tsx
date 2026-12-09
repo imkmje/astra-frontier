@@ -30,6 +30,7 @@ import { loadAutoPrefs, saveAutoPrefs, toggleIn } from './autoPrefs';
 import { MechanicButton } from './MechanicButton';
 import { AllyButton } from './AllyButton';
 import { TutorialCoach, tutorialDone } from './TutorialCoach';
+import { MechanicCoach, useMechanicCoach } from './MechanicCoach';
 import { MECHANIC_SLOT, clearBeacon, mechanicOf, toggleSiege, useMechanicAt } from '../engine/mechanics';
 import { type BattleSummary, ConfirmExit, ResultScreen } from './ResultModal';
 import { fmtTime, TopBar } from './TopBar';
@@ -105,6 +106,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const diff = difficultyOf(difficulty);
 
   const [, rerender] = useReducer((x: number) => x + 1, 0);
+  // 고유 장치 처음 써 보기 안내 (3.4.0): 첫 미션 안내가 떠 있을 땐 기다린다
+  const mechCoach = useMechanicCoach(loop.state, !coach && !result);
   const [aimingSlot, setAimingSlot] = useState<number | null>(null);
   const [rallyMode, setRallyMode] = useState(false);
   const [toast, setToastState] = useState<Toast | null>(null);
@@ -432,7 +435,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             onToggle={() => { setShowUpgrades(false); if (aimingDefenseId) setAimingSlot(null); setShowBuild((v) => !v); }}
             onPick={(i) => { setShowBuild(false); setRallyMode(false); setAimingSlot(defenseSlot(i)); }} />
           <AllyButton state={s} onToast={setToast} onChanged={rerender} />
-          <MechanicButton state={s} selected={sel} aiming={aimingSlot === MECHANIC_SLOT}
+          <MechanicButton state={s} selected={sel} aiming={aimingSlot === MECHANIC_SLOT} hint={!!mechCoach.hint?.now}
             onAim={() => { setRallyMode(false); setAimingSlot((cur) => (cur === MECHANIC_SLOT ? null : MECHANIC_SLOT)); }}
             onToggleSiege={() => { toggleSiege(s, sel); rerender(); }}
             onToast={setToast} />
@@ -509,6 +512,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} onRetry={onRetry} onDone={onExit} />}
 
       {coach && !result && <TutorialCoach loop={loop} onClose={() => setCoach(false)} />}
+      {mechCoach.visible && mechCoach.hint && <MechanicCoach title={mechCoach.hint.title} text={mechCoach.hint.text} now={mechCoach.hint.now} onClose={mechCoach.close} />}
       {toast && <div className="cut" style={S.toast} role="alert">{toast.text}</div>}
     </div>
   );

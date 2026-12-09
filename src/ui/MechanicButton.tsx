@@ -17,9 +17,11 @@ interface Props {
   onAim: () => void;
   onToggleSiege: () => void;
   onToast: (msg: string) => void;
+  /** 처음 써 보기 안내 중: 버튼을 깜빡여 가리킨다 (3.4.0) */
+  hint?: boolean;
 }
 
-export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSiege, onToast }: Props) {
+export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSiege, onToast, hint }: Props) {
   const m = mechanicOf(s);
   if (!m) return null;
 
@@ -70,7 +72,7 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
   }
 
   return (
-    <button className="cbtn cut" aria-pressed={aiming} onClick={onClick} aria-label={`${m.name}: ${title}`}
+    <button className={`cbtn cut${hint && !aiming ? ' hint-pulse' : ''}`} aria-pressed={aiming} onClick={onClick} aria-label={`${m.name}: ${title}`}
       style={{
         ...S.btn,
         boxShadow: aiming ? 'inset 0 0 0 2px #fff' : ready && fill !== null ? 'inset 0 0 0 2px var(--accent)' : 'inset 0 0 0 1px var(--accent)',

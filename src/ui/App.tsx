@@ -35,6 +35,7 @@ import { ChangelogModal } from './ChangelogModal';
 import { BattleScreen, type FinishResult } from './BattleScreen';
 import { GrowthScreen } from './GrowthScreen';
 import { setTutorialDone, tutorialDone } from './TutorialCoach';
+import { resetMechanicTried } from './mechanicHint';
 import { clearBattleSnapshot, loadBattleSnapshot, type BattleSnapshot } from '../store/battleSnapshot';
 import { decodeBugReport } from '../store/bugReport';
 import { UpdateBanner, useLatestVersion } from './UpdateBanner';
@@ -415,7 +416,7 @@ export default function App() {
             </div>
           )}
 
-          <button style={{ ...S.btn, flexShrink: 0 }} onClick={() => { setTutorialDone(!tutorialDone()); setNotice(tutorialDone() ? '첫 미션 안내를 껐습니다.' : '다음에 작전 1을 시작하면 첫 미션 안내가 나옵니다.'); }}>
+          <button style={{ ...S.btn, flexShrink: 0 }} onClick={() => { setTutorialDone(!tutorialDone()); if (!tutorialDone()) resetMechanicTried(); setNotice(tutorialDone() ? '첫 미션 안내를 껐습니다.' : '다음에 작전 1을 시작하면 첫 미션 안내가 나옵니다. 사령관 고유 장치 안내도 다시 나옵니다.'); }}>
             첫 미션 안내 {tutorialDone() ? '다시 켜기' : '끄기'}
           </button>
           <div style={{ display: 'grid', gap: 6, flexShrink: 0 }}>
