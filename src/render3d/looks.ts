@@ -52,7 +52,7 @@ export const LOOKS: Record<Look3D, LookDef> = {
     tint: [1.22, 0.96, 0.74], bump: 0.45, towers: true, shot: 1.4, allyCool: 0.5,
   },
   base: { ...PLAIN,
-    label: '지금 화면', player: '#4fd1e8', enemy: '#ff6a4d',
+    label: '예전 화면', player: '#4fd1e8', enemy: '#ff6a4d',
     ringFill: 0.04, ringStroke: 0.26, ringWidth: 1.8, unitScale: 1, rocks: 1, rockShade: 1,
     groundSat: 1, groundBright: 1, exposure: 1, sun: 1, hemi: 1, env: 1, fog: null, sunColor: null,
     beacons: 0, ink: 0, posterize: 0, sat: 0.86, contrast: 1.08,

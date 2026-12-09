@@ -446,7 +446,7 @@ export default function App() {
                     onClick={() => { setLook(k); saveLook(k); }}>{LOOKS[k].label}</button>
                 ))}
               </div>
-              <span style={S.dim}>정돈: 실사 3D 를 살리고 아군(파랑)·적(주황)·목표 빛기둥을 뚜렷하게. 야간 SF: 어둠 속에 유닛·목표·포격만 빛나게. 삽화: 먹선 윤곽으로 그린 그림처럼.</span>
+              <span style={S.dim}>개척 전선: 황토 평원·3D 중계탑·푸른 아군(기본). 정돈: 실사 3D 를 살리고 아군(파랑)·적(주황)·목표 빛기둥을 뚜렷하게. 야간 SF: 어둠 속에 유닛·목표·포격만 빛나게. 삽화: 먹선 윤곽으로 그린 그림처럼.</span>
             </div>
           )}
           <button role="switch" aria-checked={fpsMeter} style={{ ...S.btn, flexShrink: 0, borderColor: fpsMeter ? '#e4a83c' : '#3d3c34' }}

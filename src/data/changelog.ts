@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '2.9.1',
+    date: '2026-12-09',
+    kind: 'patch',
+    title: '화면 방향 이름 정리',
+    changes: [
+      { category: '수정', text: '설정의 "지금 화면"을 "예전 화면"으로 바꾸고, 개척 전선 설명을 더했습니다.' },
+    ],
+  },
+  {
     version: '2.9.0',
     date: '2026-12-09',
     kind: 'minor',
@@ -30,7 +39,7 @@ export const changelog: ChangelogEntry[] = [
       { category: '신규', text: '중계탑을 3D 구조물로 세웠습니다. 바닥 빛 테, 허리 빛띠, 꼭대기 등이 지금 잡은 쪽의 색(아군 파랑, 적 주황)으로 빛나고, 쟁탈 중이면 깜빡입니다. 잡은 탑은 꼭대기 접시가 빠르게 돕니다.' },
       { category: '변경', text: '아군 차체를 푸른 강철색 쪽으로 당겨 황토 땅, 적과 한눈에 갈리게 했습니다. 사령관별 도색 기운은 남아 있습니다. 유닛도 1.5배로 키웠습니다.' },
       { category: '변경', text: '총탄, 포탄, 레일건, 광선, 강하 포드 꼬리를 1픽셀 선에서 굵은 빛줄기로 바꿨습니다. 모든 화면 방향에 적용됩니다.' },
-      { category: '변경', text: '설정 → 3D 화면 방향에서 예전 화면(지금 화면, 정돈, 야간 SF, 삽화)도 고를 수 있습니다.' },
+      { category: '변경', text: '설정 → 3D 화면 방향에서 예전 화면, 정돈, 야간 SF, 삽화도 고를 수 있습니다.' },
     ],
   },
   {
