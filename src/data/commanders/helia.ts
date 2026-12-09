@@ -1,0 +1,222 @@
+import type { CommanderDef } from '../../engine/types';
+
+/**
+ * 헬리아 — 항성 기원 첫 사령관 (3.7.0).
+ * 정체성: 궤도 거울로 항성 빛을 모은다. [집광 렌즈]가 비추는 원 안에서 싸우면 강해지고,
+ * 항성 기원 병력은 얇은 빛의 보호막을 두른다(기원 특성 '항성 보호막').
+ * 베일이 "옮겨서", 그리트가 "다시 세워서" 싸운다면 헬리아는 "싸울 자리를 정해 놓고" 싸운다. 렌즈 밖에서는 평범하다.
+ */
+const IDS = ['hel_ray', 'hel_skiff', 'hel_corona', 'hel_eclipse'];
+const MINE = { unitIds: IDS };
+
+const commander: CommanderDef = {
+  id: 'helia',
+  name: '헬리아',
+  title: '항성 집광 사령관',
+  origin: '항성',
+  description: '궤도 거울 함대를 다루던 천체 기술자. 하늘의 거울을 기울여 전장 한 곳에 항성 빛을 모으고, 그 빛 속에서 싸운다.',
+  themeColor: '#ffd75e',
+  order: 9,
+  startingSquad: [{ unitId: 'hel_ray', count: 6 }],
+  mechanic: {
+    type: 'solarLens',
+    name: '집광 렌즈',
+    description: '궤도 거울이 빛의 원(반지름 170)을 비춘다. 원 안의 내 병력은 공격력 +25%, 사거리 +10%, 보호막 회복 +6/초. 처음에는 기지 앞을 비추고, 충전이 다 차면(18초) 아군 곁(360 안) 어디로든 옮길 수 있다.',
+    radius: 170,
+    recharge: 18,
+    maxDistance: 360,
+    modifiers: [
+      { stat: 'attackDamage', op: 'mul', value: 0.25 },
+      { stat: 'attackRange', op: 'mul', value: 0.1 },
+      { stat: 'shieldRegen', op: 'add', value: 6 },
+    ],
+  },
+  passive: {
+    id: 'hel_radiance',
+    name: '광휘',
+    description: '헬리아 병력의 보호막이 15 더 두껍다.',
+    modifiers: [{ stat: 'maxShield', op: 'add', value: 15, filter: MINE }],
+  },
+  doctrines: [
+    { id: 'hel_docBurn', name: '작열 교리', unlockLevel: 6,
+      description: '광휘 대신: 헬리아 병력의 공격력이 8% 늘어난다.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08, filter: MINE }] },
+    { id: 'hel_docHalo', name: '후광 교리', unlockLevel: 10,
+      description: '광휘 대신: 헬리아 병력의 보호막 회복이 초당 4 더 빠르다.',
+      modifiers: [{ stat: 'shieldRegen', op: 'add', value: 4, filter: MINE }] },
+  ],
+  units: [
+    {
+      id: 'hel_ray',
+      name: '광선 소총병',
+      description: '집광 소총으로 빛줄기를 쏘는 기본 보병. 몸은 가볍지만 보호막이 먼저 맞아 준다.',
+      side: 'player',
+      tags: ['infantry', 'light'],
+      cost: { alloy: 60, ether: 0 },
+      buildTime: 5,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 170, armor: 1, moveSpeed: 58, attackDamage: 12, attackCooldown: 0.75, attackRange: 150, sightRange: 270 },
+      projectile: { style: 'tracer', speed: 950, color: '#ffe48a', trailLength: 12 },
+      visual: { hull: 'circle', size: 9, turret: { length: 8, width: 2 }, locomotion: 'foot' },
+      role: 'front',
+    },
+    {
+      id: 'hel_skiff',
+      name: '태양 범선',
+      description: '빛 돛으로 떠다니는 빠른 차량. 흩어진 적을 쫓고 빈 지점을 먼저 차지한다.',
+      side: 'player',
+      tags: ['vehicle', 'light'],
+      cost: { alloy: 90, ether: 5 },
+      buildTime: 7,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 320, armor: 2, moveSpeed: 80, attackDamage: 16, attackCooldown: 0.8, attackRange: 180, sightRange: 300 },
+      projectile: { style: 'tracer', speed: 950, color: '#ffe48a', trailLength: 12 },
+      visual: { hull: 'triangle', size: 13, turret: { length: 9, width: 3 }, locomotion: 'hover' },
+      role: 'front',
+    },
+    {
+      id: 'hel_corona',
+      name: '코로나 포대',
+      description: '빛을 한 점에 모아 멀리 태우는 후열 포대. 한 발이 무겁다. 몸이 약하다.',
+      side: 'player',
+      tags: ['mech', 'support'],
+      cost: { alloy: 130, ether: 20 },
+      buildTime: 9,
+      unlockLevel: 2,
+      deployMode: 'factory',
+      stats: { maxHp: 380, armor: 2, moveSpeed: 42, attackDamage: 46, attackCooldown: 2, attackRange: 300, sightRange: 320 },
+      projectile: { style: 'beam', speed: 0, color: '#ffd75e', trailLength: 0, splashRadius: 30 },
+      visual: { hull: 'diamond', size: 14, turret: { length: 13, width: 3 }, locomotion: 'legs' },
+      role: 'back',
+    },
+    {
+      id: 'hel_eclipse',
+      name: '일식 거상',
+      description: '거대한 빛 방패를 든 대형 보행기. 앞을 막고, 가까운 적을 넓게 태운다.',
+      side: 'player',
+      tags: ['mech', 'heavy', 'armored'],
+      cost: { alloy: 220, ether: 30 },
+      buildTime: 12,
+      unlockLevel: 3,
+      deployMode: 'factory',
+      stats: { maxHp: 1050, armor: 5, moveSpeed: 38, attackDamage: 30, attackCooldown: 1.2, attackRange: 130, sightRange: 260 },
+      projectile: { style: 'beam', speed: 0, color: '#ffd75e', trailLength: 0, splashRadius: 40 },
+      visual: { hull: 'hexagon', size: 19, turret: { length: 12, width: 5 }, locomotion: 'legs' },
+      role: 'front',
+    },
+  ],
+  skills: [
+    {
+      id: 'hel_flare',
+      name: '태양 플레어',
+      description: '지정한 곳에 항성 빛을 내리꽂아 넓게 태운다 (0.8초 뒤).',
+      cooldown: 38,
+      etherCost: 30,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 120 },
+      effects: [{ kind: 'damageArea', radius: 120, damage: 125, delay: 0.8 }],
+      fx: { shake: 0.25, flash: true, particles: 'energy', color: '#ffd75e' },
+      glyph: '☀',
+    },
+    {
+      id: 'hel_dawn',
+      name: '여명',
+      description: '모든 아군의 보호막이 10초 동안 60 더 두꺼워지고 초당 10씩 더 빨리 찬다.',
+      cooldown: 60,
+      etherCost: 35,
+      unlockLevel: 3,
+      targeting: { type: 'global' },
+      effects: [{ kind: 'buff', duration: 10, modifiers: [{ stat: 'maxShield', op: 'add', value: 60 }, { stat: 'shieldRegen', op: 'add', value: 10 }] }],
+      fx: { shake: 0.05, flash: true, particles: 'energy', color: '#ffe48a' },
+      glyph: '◐',
+    },
+    {
+      id: 'hel_focus',
+      name: '집광 광선',
+      description: '궤도 거울을 모아 한 방향으로 길게 태운다. 3초 동안 선 위의 적에게 계속 큰 피해.',
+      cooldown: 80,
+      etherCost: 45,
+      unlockLevel: 4,
+      targeting: { type: 'line', length: 520, width: 55 },
+      effects: [{ kind: 'beam', width: 55, length: 520, damagePerSecond: 110, duration: 3 }],
+      fx: { shake: 0.3, flash: true, particles: 'energy', color: '#ffd75e' },
+      glyph: '⟋',
+    },
+  ],
+  deputy: {
+    passive: {
+      id: 'hel_deputyGlow',
+      name: '빛의 막',
+      description: '모든 아군이 보호막 20을 두르고, 초당 2씩 다시 찬다.',
+      modifiers: [{ stat: 'maxShield', op: 'add', value: 20 }, { stat: 'shieldRegen', op: 'add', value: 2 }],
+    },
+    skill: {
+      id: 'hel_deputyFlare',
+      name: '태양 플레어',
+      description: '지정한 곳에 항성 빛을 내리꽂아 태운다 (0.8초 뒤).',
+      cooldown: 48,
+      etherCost: 25,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 100 },
+      effects: [{ kind: 'damageArea', radius: 100, damage: 95, delay: 0.8 }],
+      fx: { shake: 0.2, flash: true, particles: 'energy', color: '#ffd75e' },
+      glyph: '☀',
+    },
+  },
+  battleUpgrades: [
+    {
+      id: 'bu_mirrorArray',
+      name: '거울 배열',
+      description: '헬리아 병력의 보호막이 랭크마다 20, 공격력이 5% 늘어난다. (헬리아 전용)',
+      maxRank: 2,
+      costPerRank: [{ alloy: 150, ether: 15 }, { alloy: 250, ether: 30 }],
+      researchTime: 12,
+      modifiersPerRank: [{ stat: 'maxShield', op: 'add', value: 20, filter: MINE }, { stat: 'attackDamage', op: 'mul', value: 0.05, filter: MINE }],
+      glyph: '◇',
+    },
+  ],
+  levels: [
+    { level: 1, perks: [
+      { type: 'unlockUnit', unitId: 'hel_ray' }, { type: 'unlockUnit', unitId: 'hel_skiff' }, { type: 'unlockSkill', skillId: 'hel_flare' },
+    ] },
+    { level: 2, perks: [
+      { type: 'unlockUnit', unitId: 'hel_corona' },
+      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 40 }, label: '시작 합금 +40' },
+    ] },
+    { level: 3, perks: [
+      { type: 'unlockUnit', unitId: 'hel_eclipse' }, { type: 'unlockSkill', skillId: 'hel_dawn' },
+    ] },
+    { level: 4, perks: [
+      { type: 'unlockSkill', skillId: 'hel_focus' },
+      { type: 'skillTweak', skillId: 'hel_flare', effectScale: 1.25, label: '태양 플레어 피해 +25%' },
+    ] },
+    { level: 5, perks: [
+      { type: 'modifier', modifier: { stat: 'startEther', op: 'add', value: 25 }, label: '시작 에테르 +25' },
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.1, filter: { unitIds: ['hel_ray'] } }, label: '광선 소총병 최대 체력 +10%' },
+    ] },
+    { level: 6, perks: [
+      { type: 'modifier', modifier: { stat: 'attackRange', op: 'mul', value: 0.1, filter: { unitIds: ['hel_corona'] } }, label: '코로나 포대 사거리 +10%' },
+      { type: 'skillTweak', skillId: 'hel_dawn', cooldownMul: 0.8, label: '여명 재사용 -20%' },
+    ] },
+    { level: 7, perks: [
+      { type: 'modifier', modifier: { stat: 'unitCost', op: 'mul', value: -0.1, filter: { unitIds: ['hel_eclipse'] } }, label: '일식 거상 비용 -10%' },
+      { type: 'modifier', modifier: { stat: 'armor', op: 'add', value: 1, filter: MINE }, label: '헬리아 병력 장갑 +1' },
+    ] },
+    { level: 8, perks: [
+      { type: 'skillTweak', skillId: 'hel_flare', cooldownMul: 0.8, label: '태양 플레어 재사용 -20%' },
+      { type: 'modifier', modifier: { stat: 'damageTaken', op: 'mul', value: -0.05 }, label: '모든 아군 받는 피해 -5%' },
+    ] },
+    { level: 9, perks: [
+      { type: 'modifier', modifier: { stat: 'skillCooldown', op: 'mul', value: -0.1 }, label: '모든 스킬 재사용 -10%' },
+      { type: 'modifier', modifier: { stat: 'moveSpeed', op: 'mul', value: 0.05, filter: MINE }, label: '헬리아 병력 이동 속도 +5%' },
+    ] },
+    { level: 10, perks: [
+      { type: 'modifier', modifier: { stat: 'shieldRegen', op: 'add', value: 3, filter: MINE }, label: '[극의] 헬리아 병력 보호막 회복 +3/초' },
+      { type: 'skillTweak', skillId: 'hel_focus', cooldownMul: 0.75, label: '[극의] 집광 광선 재사용 -25%' },
+    ] },
+  ],
+};
+
+export default commander;

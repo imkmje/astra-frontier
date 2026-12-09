@@ -166,3 +166,43 @@ describe('3.6 고철 기원 그리트', () => {
     expect(s.mechanic.wrecks?.length).toBe(0);
   });
 });
+
+describe('3.7 항성 기원 헬리아', () => {
+  it('항성 보호막: 보호막 30(+광휘 15)을 두르고 다시 찬다', () => {
+    const { s, ctx, far } = setup('helia');
+    const u = spawnUnit(s, 'hel_ray', 'player', 'player', far, { type: 'idle' })!;
+    step(s, ctx);
+    expect(u.stats.maxShield).toBe(45);
+    u.shield = 0;
+    for (let i = 0; i < 30; i++) step(s, ctx);
+    expect(u.shield).toBeGreaterThan(1.5);
+  });
+
+  it('렌즈는 처음에 기지 앞을 비추고, 원 안의 내 병력만 강해진다', () => {
+    const { s, ctx, far } = setup('helia');
+    step(s, ctx);
+    const L = s.mechanic.lens!;
+    expect(L).toEqual(baseGate(ctx));
+    const inside = spawnUnit(s, 'hel_ray', 'player', 'player', { x: L.x + 20, y: L.y }, { type: 'idle' })!;
+    const outside = spawnUnit(s, 'hel_ray', 'player', 'player', far, { type: 'idle' })!;
+    for (let i = 0; i < 15; i++) step(s, ctx);
+    expect(inside.stats.attackDamage).toBeCloseTo(12 * 1.25, 5);
+    expect(outside.stats.attackDamage).toBeCloseTo(12, 5);
+  });
+
+  it('충전되면 아군 곁으로 옮기고, 원을 벗어난 병력은 보너스를 잃는다', () => {
+    const { s, ctx, far } = setup('helia');
+    step(s, ctx);
+    const L = s.mechanic.lens!;
+    const u = spawnUnit(s, 'hel_ray', 'player', 'player', { x: L.x + 20, y: L.y }, { type: 'idle' })!;
+    spawnUnit(s, 'hel_ray', 'player', 'player', far, { type: 'idle' });
+    for (let i = 0; i < 15; i++) step(s, ctx);
+    expect(useMechanicAt(s, ctx, far)).toEqual({ ok: false, reason: 'charge' });
+    s.mechanic.charge = 1;
+    expect(mechanicTargetValid(s, ctx, { x: far.x, y: far.y - 1000 })).toBe(false);
+    expect(useMechanicAt(s, ctx, far)).toEqual({ ok: true });
+    for (let i = 0; i < 15; i++) step(s, ctx);
+    expect(u.stats.attackDamage).toBeCloseTo(12, 5);
+    expect(JSON.parse(JSON.stringify(s.mechanic))).toEqual(s.mechanic);
+  });
+});

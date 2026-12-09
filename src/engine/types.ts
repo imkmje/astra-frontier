@@ -314,6 +314,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 위상 관문 (3.5): 관문 두 개를 세우면 내 지상 병력이 그 사이를 순식간에 오간다 */
   | { type: 'phaseGate'; radius: number; recharge: number; maxDistance: number; cooldown: number;
       /** 건너온 병력에 잠깐 붙는 버프 */ exitBuff?: { duration: number; modifiers: StatModifier[] } }
+  /** 집광 렌즈 (3.7): 궤도 거울이 비추는 원. 안의 내 병력이 강해지고, 충전이 차면 옮길 수 있다 */
+  | { type: 'solarLens'; radius: number; recharge: number; maxDistance: number; modifiers: StatModifier[] }
   /** 재조립 (3.6): 쓰러진 내 병력이 잔해로 남고, 충전이 차면 구역 안 잔해를 다시 세운다 */
   | { type: 'reassemble'; radius: number; recharge: number; maxUnits: number; hpFraction: number; wreckLife: number }
 );
@@ -825,6 +827,7 @@ export interface BattleState {
   /** 고유 조작 장치 상태: 강하 신호기 위치 / 주포 충전량(0~1) */
   /** uses: 고유 장치를 쓴 횟수 (3.4, 처음 써 보기 안내용) */
   mechanic: { beacon: Vec2 | null; charge: number; uses?: number; /** 위상 관문 자리 (최대 2개, 오래된 것부터 바뀜) */ gates?: Vec2[];
+    /** 집광 렌즈 자리 (3.7) */ lens?: Vec2 | null;
     /** 재조립을 기다리는 내 병력 잔해 (3.6) */ wrecks?: Array<{ defId: Id; pos: Vec2; at: number }> };
   /** 낙하 중인 강하 포드 */
   drops: Array<{ unitId: Id; pos: Vec2; at: number; total: number }>;

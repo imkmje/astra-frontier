@@ -10,7 +10,7 @@ import type {
   ActiveEffectState, BattleState, Camera, HullShape, MapPointDef, MissionDef, ParticleState,
   PointState, ProjectileState, RenderOverlay, RenderTheme, UnitDef, UnitState, Vec2, Viewport, VectorVisual,
 } from './types';
-import { unitById } from '../data/registry';
+import { commanderById, unitById } from '../data/registry';
 import { morphOf, underHud } from './types';
 import { morphPose } from './morph';
 
@@ -1065,6 +1065,28 @@ function drawGates(ctx: CanvasRenderingContext2D, s: BattleState, t: number): vo
   ctx.globalAlpha = 1;
 }
 
+/** 집광 렌즈 (3.7): 금빛 원 + 안쪽으로 모이는 빛살 */
+function drawLens(ctx: CanvasRenderingContext2D, s: BattleState, t: number): void {
+  const L = s.mechanic.lens;
+  if (!L) return;
+  const m = commanderById.get(s.loadout.mainCommanderId)?.mechanic;
+  const R = m?.type === 'solarLens' ? m.radius : 170;
+  const col = '#ffd75e';
+  ctx.globalCompositeOperation = 'lighter';
+  drawGlow(ctx, L.x, L.y, R, col, 0.16 + 0.04 * Math.sin(t * 2));
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.strokeStyle = col; ctx.lineWidth = px(2); ctx.globalAlpha = 0.7;
+  ctx.beginPath(); ctx.arc(L.x, L.y, R, 0, TAU); ctx.stroke();
+  ctx.globalAlpha = 0.45; ctx.lineWidth = px(1.4);
+  for (let k = 0; k < 12; k++) {
+    const a = (k * TAU) / 12 + t * 0.15;
+    const ph = (t * 0.6 + k / 12) % 1; // 바깥에서 안으로 흘러드는 빛살
+    const r0 = R * (1 - ph * 0.6), r1 = r0 - R * 0.14;
+    ctx.beginPath(); ctx.moveTo(L.x + Math.cos(a) * r0, L.y + Math.sin(a) * r0); ctx.lineTo(L.x + Math.cos(a) * r1, L.y + Math.sin(a) * r1); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
 /** 재조립 잔해 (3.6): 바닥의 주황 X 표 + 녹스는 정도(남은 시간)만큼 옅어진다 */
 function drawWrecks(ctx: CanvasRenderingContext2D, s: BattleState, t: number): void {
   const w = s.mechanic.wrecks;
@@ -1101,6 +1123,7 @@ function drawBeaconAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, t: nu
   }
   drawGates(ctx, s, t);
   drawWrecks(ctx, s, t);
+  drawLens(ctx, s, t);
   // 짓는 중인 방어 시설: 바닥 표시 + 진행 고리
   for (const bd of s.builds) {
     const p = Math.max(0, Math.min(1, 1 - (bd.at - s.time) / bd.total));

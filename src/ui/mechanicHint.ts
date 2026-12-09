@@ -49,6 +49,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'gate-ready', now: true, title: '위상 관문을 세워 보세요', text: '깜빡이는 [위상 관문]을 누른 뒤 싸우는 곳 가까이를 누르세요. 기지 앞 관문과 이어져, 새로 뽑은 병력이 걸어가지 않고 그 관문으로 곧장 건너옵니다.' }
         : { key: 'gate-charge', now: false, title: '베일의 고유 장치: 위상 관문', text: '기지 앞에 관문이 하나 서 있습니다. [위상 관문] 아래 막대가 다 차면 전선에 짝 관문을 세울 수 있어요. 다 차면 다시 알려 드릴게요.' };
+    case 'solarLens':
+      return s.mechanic.charge >= 1
+        ? { key: 'lens-ready', now: true, title: '집광 렌즈를 옮겨 보세요', text: '깜빡이는 [렌즈 옮기기]를 누른 뒤 곧 싸울 곳을 누르세요. 노란 빛의 원 안에 있는 내 병력은 더 세게, 더 멀리 쏘고 보호막이 빨리 찹니다.' }
+        : { key: 'lens-charge', now: false, title: '헬리아의 고유 장치: 집광 렌즈', text: '지금은 기지 앞을 노란 빛의 원이 비추고 있습니다. 원 안에서 싸우면 강해져요. [렌즈 옮기기] 막대가 다 차면 다시 알려 드릴게요.' };
     case 'reassemble': {
       const n = s.mechanic.wrecks?.length ?? 0;
       if (s.mechanic.charge >= 1 && n >= 3) return { key: 'scrap-ready', now: true, title: '재조립 준비 완료', text: '깜빡이는 [재조립]을 누른 뒤, 주황색 잔해 표시가 많이 모인 곳을 누르세요. 쓰러졌던 병력이 그 자리에서 다시 일어납니다.' };

@@ -94,6 +94,11 @@ function useMechanic(s: BattleState, ctx: BattleCtx): void {
     if (s.mechanic.charge < 1 || !mine.length) return;
     const c = { x: mine.reduce((a, u) => a + u.pos.x, 0) / mine.length, y: mine.reduce((a, u) => a + u.pos.y, 0) / mine.length };
     if (mechanicTargetValid(s, ctx, c)) useMechanicAt(s, ctx, c);
+  } else if (m.type === 'solarLens') {
+    // 충전되면 병력 무리 가운데로 렌즈를 옮긴다
+    if (s.mechanic.charge < 1 || !mine.length) return;
+    const c = { x: mine.reduce((a, u) => a + u.pos.x, 0) / mine.length, y: mine.reduce((a, u) => a + u.pos.y, 0) / mine.length };
+    if (mechanicTargetValid(s, ctx, c)) useMechanicAt(s, ctx, c);
   } else if (m.type === 'reassemble') {
     // 잔해가 가장 많이 모인 곳 (3기 이상)
     if (s.mechanic.charge < 1) return;

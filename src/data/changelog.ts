@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.7.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '항성 기원 사령관 헬리아',
+    changes: [
+      { category: '신규', text: '새 사령관 헬리아(항성 기원). 궤도 거울이 노란 빛의 원을 비춥니다. 원 안의 내 병력은 공격력 +25%, 사거리 +10%, 보호막이 빨리 찹니다. 처음에는 기지 앞을 비추고, 충전이 차면(18초) 아군 곁 어디로든 옮길 수 있습니다.' },
+      { category: '신규', text: '항성 기원 특성 [항성 보호막]: 병력이 보호막 30을 두르고, 보호막은 초당 3씩 다시 찹니다.' },
+      { category: '변경', text: '헬리아 초상은 아직 그림이 없어 그린 실루엣으로 나옵니다.' },
+    ],
+  },
+  {
     version: '3.6.0',
     date: '2026-12-09',
     kind: 'minor',

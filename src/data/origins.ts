@@ -29,6 +29,14 @@ export const ORIGINS: Partial<Record<Origin, OriginDef>> = {
     trait: { name: '위상 회피', description: '병력이 8초마다 한 번, 받는 공격 하나를 몸을 비켜 흘려 보낸다(피해 없음).' },
     modifiers: (unitIds) => [{ stat: 'phaseEvade', op: 'add', value: 8, filter: { unitIds } }],
   },
+  항성: {
+    id: '항성', blurb: '항성 빛을 모아 쓰는 부대. 얇은 빛의 막이 먼저 맞아 준다.',
+    trait: { name: '항성 보호막', description: '병력이 보호막 30을 두르고, 보호막은 초당 3씩 다시 찬다.' },
+    modifiers: (unitIds) => [
+      { stat: 'maxShield', op: 'add', value: 30, filter: { unitIds } },
+      { stat: 'shieldRegen', op: 'add', value: 3, filter: { unitIds } },
+    ],
+  },
   고철: {
     id: '고철', blurb: '버려진 잔해를 주워 고쳐 쓰는 부대. 잃어도 빨리 다시 선다.',
     trait: { name: '고철 회수', description: '병력이 쓰러지면 그 합금 비용의 15%를 돌려받는다.' },

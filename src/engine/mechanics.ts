@@ -17,6 +17,10 @@
  *   이동 목표가 관문을 거치는 편이 훨씬 가까우면 병력이 스스로 관문으로 돌아간다(gateDetour).
  *   전선 관문은 충전이 다 차야 옮길 수 있고, 아군 곁(maxDistance)에만 세울 수 있다.
  *
+ * 헬리아 · 집광 렌즈 (solarLens)
+ *   궤도 거울이 비추는 빛의 원을 아군 곁에 세운다. 원 안의 내 병력은 공격력·사거리·보호막 회복이 오른다.
+ *   충전이 다 차면 다른 곳으로 옮길 수 있다. 처음에는 기지 앞을 비춘다.
+ *
  * 그리트 · 재조립 (reassemble)
  *   쓰러진 내 생산 병력은 잔해로 남는다(combat.leaveWreck, 일정 시간 뒤 녹슬어 사라짐).
  *   충전이 차면 구역을 골라 그 안의 잔해를 체력 일부만 채운 채 다시 세운다.
@@ -57,6 +61,7 @@ export function mechanicAimRadius(s: BattleState): number | null {
   if (m?.type === 'biomass') return m.radius;
   if (m?.type === 'phaseGate') return m.radius;
   if (m?.type === 'reassemble') return m.radius;
+  if (m?.type === 'solarLens') return m.radius;
   return null;
 }
 
@@ -70,6 +75,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2): 
   if (m?.type === 'biomass') return s.mechanic.charge >= 1 && mutableIn(s, pos, m.radius).length > 0;
   if (m?.type === 'phaseGate') return s.mechanic.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance) && !blockedAtPos(ctx, pos);
   if (m?.type === 'reassemble') return s.mechanic.charge >= 1 && wrecksIn(s, pos, m.radius).length > 0;
+  if (m?.type === 'solarLens') return s.mechanic.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance);
   return false;
 }
 
@@ -136,6 +142,17 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2): Mechan
     s.mechanic.charge = 0;
     emit(s, 'ring', pos, GATE_COLOR, { life: 0.9, size: m.radius * 2.6 });
     emit(s, 'spark', pos, GATE_COLOR, { count: 14, speed: 120, life: 0.6, size: 3, drag: 2 });
+    sound(s, 'ready');
+    s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
+    return { ok: true };
+  }
+  if (m.type === 'solarLens') {
+    if (s.mechanic.charge < 1) return { ok: false, reason: 'charge' };
+    if (!mechanicTargetValid(s, ctx, pos)) return { ok: false, reason: 'range' };
+    s.mechanic.lens = { x: pos.x, y: pos.y };
+    s.mechanic.charge = 0;
+    emit(s, 'flash', pos, SUN_COLOR, { life: 0.3, size: m.radius * 1.4 });
+    emit(s, 'ring', pos, SUN_COLOR, { life: 0.8, size: m.radius * 2.2 });
     sound(s, 'ready');
     s.mechanic.uses = (s.mechanic.uses ?? 0) + 1;
     return { ok: true };
@@ -279,6 +296,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
   if (!m) return;
   if (m.type === 'biomass') crackCocoons(s, dt);
   if (m.type === 'phaseGate') updateGates(s, ctx, m, dt);
+  if (m.type === 'solarLens') updateLens(s, ctx, m, dt);
   if (m.type === 'reassemble') {
     if (s.mechanic.charge < 1) s.mechanic.charge = Math.min(1, s.mechanic.charge + dt / m.recharge);
     // 오래된 잔해는 녹슬어 사라진다
@@ -382,6 +400,31 @@ function orderGoal(s: BattleState, u: UnitState): Vec2 | null {
   if (o.type === 'move' || o.type === 'attackMove') return o.pos;
   if (o.type === 'attack') return s.units.find((t) => t.uid === o.targetUid)?.pos ?? null;
   return null;
+}
+
+/* ───────────── 집광 렌즈 ───────────── */
+
+export const SUN_COLOR = '#ffd75e';
+const LENS_KEY = 'lens';
+type LensMech = Extract<CommanderMechanic, { type: 'solarLens' }>;
+
+function updateLens(s: BattleState, ctx: BattleCtx, m: LensMech, dt: number): void {
+  if (s.mechanic.lens === undefined) s.mechanic.lens = baseGate(ctx);
+  if (s.mechanic.charge < 1) s.mechanic.charge = Math.min(1, s.mechanic.charge + dt / m.recharge);
+  // 0.25초마다 원 안팎을 다시 본다 (들어가고 나갈 때만 스탯을 다시 계산)
+  if (Math.floor(s.time * 4) === Math.floor((s.time - dt) * 4)) return;
+  const L = s.mechanic.lens;
+  const r2 = m.radius * m.radius;
+  for (const u of s.units) {
+    if (u.controller !== 'player' || u.hp <= 0) continue;
+    const inside = !!L && dist2(u.pos, L) <= r2;
+    const has = u.buffs.some((b) => b.key === LENS_KEY);
+    if (inside === has) continue;
+    if (inside) u.buffs.push({ key: LENS_KEY, until: PERMANENT, modifiers: m.modifiers });
+    else u.buffs = u.buffs.filter((b) => b.key !== LENS_KEY);
+    const def = unitById.get(u.defId);
+    if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+  }
 }
 
 /* ───────────── 재조립 ───────────── */
