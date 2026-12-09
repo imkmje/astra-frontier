@@ -48,3 +48,20 @@ describe('2.3: 좌표 변환', () => {
     expect(loop.view3d).toBeNull();
   });
 });
+
+describe('2.12.1: 3D 최대 확대 제한', () => {
+  it('3D 화면이 maxZoom 을 주면 그 이상 당겨지지 않고, 2D 는 2.5 까지', () => {
+    const loop = makeLoop();
+    loop.setCamera({ ...loop.camera, zoom: 9 });
+    expect(loop.camera.zoom).toBe(2.5);
+    const fake = {
+      canvas: {} as HTMLCanvasElement, maxZoom: 1.5,
+      render() {}, resize() {}, dispose() {},
+      toWorld: (x: number, y: number) => ({ x, y }), toScreen: (p: { x: number; y: number }) => p,
+    } as unknown as View3D;
+    loop.setView3D(fake);
+    expect(loop.camera.zoom).toBe(1.5);
+    loop.setCamera({ ...loop.camera, zoom: 9 });
+    expect(loop.camera.zoom).toBe(1.5);
+  });
+});

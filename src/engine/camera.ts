@@ -15,9 +15,9 @@ export function fitZoom(mapW: number, mapH: number, vp: Viewport, margin = 0.96)
 }
 
 /** 줌 한계와 맵 밖으로 너무 나가지 않도록 카메라 보정 */
-export function clampCamera(cam: Camera, mapW: number, mapH: number, vp: Viewport): Camera {
+export function clampCamera(cam: Camera, mapW: number, mapH: number, vp: Viewport, maxZoom = 2.5): Camera {
   const minZoom = fitZoom(mapW, mapH, vp, 0.9);
-  const zoom = Math.min(2.5, Math.max(minZoom, cam.zoom));
+  const zoom = Math.min(Math.max(minZoom, maxZoom), Math.max(minZoom, cam.zoom));
   const halfW = vp.width / 2 / zoom;
   const halfH = vp.height / 2 / zoom;
   // 화면이 맵보다 크면 중앙 고정, 아니면 가장자리까지만 이동

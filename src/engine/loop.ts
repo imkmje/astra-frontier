@@ -17,6 +17,8 @@ export interface View3D {
   toScreen(p: Vec2, cam?: Camera, vp?: Viewport): Vec2;
   /** 유닛 몸통 가운데의 화면 위치 (공중 유닛은 높이 떠 있다) */
   anchorOf?(u: UnitState): Vec2;
+  /** 이 화면에서 허용하는 최대 확대 (모델이 버티는 거리까지만) */
+  readonly maxZoom?: number;
   dispose(): void;
 }
 
@@ -112,7 +114,7 @@ export class GameLoop {
       this.camera = { x: base.x + width / 2 / zoom - 120 / zoom, y: base.y, zoom };
       this.fitted = true;
     }
-    this.camera = clampCamera(this.camera, m.width, m.height, this.viewport);
+    this.camera = clampCamera(this.camera, m.width, m.height, this.viewport, this.maxZoom);
     this.view3d?.resize(width, height, d);
   }
 
@@ -120,7 +122,11 @@ export class GameLoop {
     this.view3d?.dispose();
     this.view3d = v;
     if (v) v.resize(this.viewport.width, this.viewport.height, this.viewport.dpr);
+    const m = this.ctx.mission.map;
+    this.camera = clampCamera(this.camera, m.width, m.height, this.viewport, this.maxZoom);
   }
+
+  private get maxZoom(): number { return this.view3d?.maxZoom ?? 2.5; }
 
   /** 화면 CSS px → 월드 px. cam 을 주면 그 카메라 기준 (3D 는 지면과 만나는 곳) */
   toWorld(p: Vec2, cam: Camera = this.camera): Vec2 {
@@ -143,7 +149,7 @@ export class GameLoop {
 
   setCamera(c: Camera): void {
     const m = this.ctx.mission.map;
-    this.camera = clampCamera(c, m.width, m.height, this.viewport);
+    this.camera = clampCamera(c, m.width, m.height, this.viewport, this.maxZoom);
   }
 
   setSpeed(sp: GameSpeed): void {

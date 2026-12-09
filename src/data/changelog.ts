@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '2.12.1',
+    date: '2026-12-09',
+    kind: 'patch',
+    title: '3D 최대 확대 제한',
+    changes: [
+      { category: '변경', text: '3D 전장에서는 일정 이상 확대되지 않게 막았습니다(개척 전선 기준, 예전 최대치의 약 60%). 모델이 가장 보기 좋은 거리 안에서만 보이고, 너무 붙어서 각진 면이 드러나지 않습니다. 2D 는 그대로입니다.' },
+    ],
+  },
+  {
     version: '2.12.0',
     date: '2026-12-09',
     kind: 'minor',

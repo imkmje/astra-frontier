@@ -509,6 +509,9 @@ export class Battle3D {
 
   /* ───────────── 카메라 · 좌표 변환 ───────────── */
 
+  /** 최대 확대: 화면 방향이 이미 당겨 둔 만큼 덜 허용한다 (실제 배율 2.4 까지) */
+  get maxZoom(): number { return 2.4 / this.L.camZoom; }
+
   /** 지금 실제로 쓰는 해상도 배율 */
   get pixelRatio(): number { return Math.min(this.vp.dpr || 1, this.Q.pr) * this.scale; }
 
