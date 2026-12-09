@@ -29,6 +29,7 @@ import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
 import { SoundPanel } from './SoundPanel';
 import { Portrait } from './Portrait';
 import { MapPreview } from './MapPreview';
+import { LOOKS, currentLook, saveLook, type Look3D } from '../render3d/looks';
 import { GFX_LABEL, loadFpsMeter, loadGfx, loadView3D, saveFpsMeter, saveGfx, saveView3D, type GfxQuality } from '../store/gfx';
 import { ChangelogModal } from './ChangelogModal';
 import { BattleScreen, type FinishResult } from './BattleScreen';
@@ -101,6 +102,7 @@ export default function App() {
   const [growth, setGrowth] = useState(false);
   const [records, setRecords] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [look, setLook] = useState<Look3D>(currentLook);
   const [difficulty, setDifficulty] = useState<Difficulty>(loadDifficulty);
   // 테스트 옵션: 레벨과 무관하게 모든 병종·스킬 해금. 켜면 보상 없음 (세이브에 저장하지 않음)
   const [unlockAll, setUnlockAll] = useState(false);
@@ -436,6 +438,19 @@ export default function App() {
               onClick={() => { setView3d(!view3d); saveView3D(!view3d); }}>{view3d ? '켜짐 — 3D 로 봅니다' : '꺼짐 — 2D 로 봅니다'}</button>
             <span style={S.dim}>입체 지형·모델·그림자로 전장을 그립니다. 조작은 같습니다. 느려지면 해상도를 저절로 낮춥니다. 그래도 끊기면 그래픽 품질을 '절전'으로 내리거나 3D 를 끄세요.</span>
           </div>
+          {view3d && (
+            <div style={{ display: 'grid', gap: 6, flexShrink: 0 }}>
+              <span style={{ fontWeight: 700 }}>3D 화면 방향 <small style={S.dim}>— 개편 시안, 다음 전투부터</small></span>
+              <div role="radiogroup" aria-label="3D 화면 방향" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
+                {(Object.keys(LOOKS) as Look3D[]).map((k) => (
+                  <button key={k} role="radio" aria-checked={look === k}
+                    style={{ ...S.btn, minHeight: 48, borderColor: look === k ? '#e4a83c' : '#3d3c34', background: look === k ? '#3a2f1a' : S.btn.background }}
+                    onClick={() => { setLook(k); saveLook(k); }}>{LOOKS[k].label}</button>
+                ))}
+              </div>
+              <span style={S.dim}>정돈: 실사 3D 를 살리고 아군(파랑)·적(주황)·목표 빛기둥을 뚜렷하게. 야간 SF: 어둠 속에 유닛·목표·포격만 빛나게. 삽화: 먹선 윤곽으로 그린 그림처럼.</span>
+            </div>
+          )}
           <button role="switch" aria-checked={fpsMeter} style={{ ...S.btn, flexShrink: 0, borderColor: fpsMeter ? '#e4a83c' : '#3d3c34' }}
             onClick={() => { setFpsMeter(!fpsMeter); saveFpsMeter(!fpsMeter); }}>
             전투 화면에 초당 장면 수 표시 {fpsMeter ? '끄기' : '켜기'}

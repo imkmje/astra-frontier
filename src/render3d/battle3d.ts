@@ -15,12 +15,13 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildTerrainMesh, Heightfield, loadTerrainTextures, S, type DecalUniforms } from './terrain3d';
-import { UnitLayer } from './units3d';
+import { UnitLayer, unitLook } from './units3d';
+import { LOOKS, currentLook, type LookDef } from './looks';
 import { bake } from './bake';
 import { BIOMES, type BiomeDef } from './biomes';
 import { FX } from '../mockup/fx';
 import * as M from '../mockup/models';
-import { renderGroundLayer, renderScreenOverlay } from '../engine/renderer';
+import { groundRingStyle, renderGroundLayer, renderScreenOverlay } from '../engine/renderer';
 import { commanders, unitById } from '../data/registry';
 import type { BattleState, Camera, MissionDef, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport } from '../engine/types';
 
@@ -44,17 +45,17 @@ const QUALITY: Record<Quality3D, { pr: number; msaa: number; bloom: number; shad
 
 /** 색보정·주변부 어둡게·필름 낟알 (시안과 같은 값) */
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, amount: { value: 1 } },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, amount: { value: 1 }, sat: { value: 0.86 }, contrast: { value: 1.08 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
   fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse; uniform float time; uniform float amount; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float time; uniform float amount; uniform float sat; uniform float contrast; varying vec2 vUv;
     float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + time) * 43758.5453); }
     void main(){
       vec3 c = texture2D(tDiffuse, vUv).rgb;
       float l = dot(c, vec3(0.299,0.587,0.114));
-      c = mix(vec3(l), c, 0.86);
+      c = mix(vec3(l), c, sat);
       c = mix(c * vec3(0.93,0.98,1.04), c * vec3(1.05,1.0,0.92), smoothstep(0.2,0.8,l));
-      c = (c - 0.5) * 1.08 + 0.5;
+      c = (c - 0.5) * contrast + 0.5;
       vec2 d = vUv - 0.5; c *= 1.0 - dot(d,d) * 0.6 * amount;
       c += (rnd(vUv * 731.0) - 0.5) * 0.03 * amount;
       gl_FragColor = vec4(clamp(c,0.0,1.0), 1.0);
@@ -69,6 +70,43 @@ function col(c: string): THREE.Color {
 }
 
 const MAX_SEG = 800;
+
+/** 삽화 방향: 깊이 차이로 먹선을 긋고 밝기를 몇 단계로 묶는다 */
+const InkShader = {
+  uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, texel: { value: new THREE.Vector2(1, 1) }, near: { value: 1 }, far: { value: 100 }, strength: { value: 1 }, levels: { value: 6 } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform vec2 texel; uniform float near; uniform float far; uniform float strength; uniform float levels; varying vec2 vUv;
+    float lin(vec2 uv){ float d = texture2D(tDepth, uv).x; return near * far / (far - d * (far - near)); }
+    void main(){
+      vec4 c = texture2D(tDiffuse, vUv);
+      float z = lin(vUv);
+      float zl = lin(vUv - vec2(texel.x, 0.0)), zr = lin(vUv + vec2(texel.x, 0.0));
+      float zu = lin(vUv - vec2(0.0, texel.y)), zd = lin(vUv + vec2(0.0, texel.y));
+      float e = (abs(zl + zr - 2.0 * z) + abs(zu + zd - 2.0 * z)) / z;
+      float edge = smoothstep(0.003, 0.016, e);
+      float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+      if (levels > 0.0) { float lq = (floor(l * levels) + 0.5) / levels; c.rgb *= mix(1.0, lq / max(l, 1e-3), 0.65); }
+      c.rgb *= 1.0 - edge * 0.85 * strength;
+      gl_FragColor = c;
+    }`,
+};
+
+/** 깊이 그림을 함께 넘겨주는 후처리 단계 */
+class DepthShaderPass extends ShaderPass {
+  render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget, dt: number, mask: boolean): void {
+    this.uniforms.tDepth.value = readBuffer.depthTexture;
+    this.uniforms.texel.value.set(1.6 / Math.max(1, readBuffer.width), 1.6 / Math.max(1, readBuffer.height));
+    super.render(renderer, writeBuffer, readBuffer, dt, mask);
+  }
+}
+
+/** 목표 지점 빛기둥: 위로 갈수록 옅어지는 원통 (더해지는 빛) */
+const BeaconShader = {
+  uniforms: { color: { value: new THREE.Color(1, 1, 1) }, k: { value: 1 } },
+  vertexShader: 'varying vec2 vUv; varying float vF; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0); vec3 n = normalize(normalMatrix * normal); vF = abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }',
+  fragmentShader: 'uniform vec3 color; uniform float k; varying vec2 vUv; varying float vF; void main(){ float a = pow(1.0 - vUv.y, 2.2) * (0.35 + 0.65 * (1.0 - vF)) * k; gl_FragColor = vec4(color * a, a); }',
+};
 
 export class Battle3D {
   readonly canvas: HTMLCanvasElement;
@@ -100,6 +138,10 @@ export class Battle3D {
   private shotsNext = new Map<number, { x: number; y: number; splash: number; style: string; color: string }>();
   private seenParticles = new WeakSet<object>();
   private hiveLights: THREE.PointLight[] = [];
+  /** 화면 방향 (그래픽 개편 시안) */
+  readonly L: LookDef;
+  private ink: ShaderPass | null = null;
+  private beacons: Array<{ id: string; kind: string; mat: THREE.ShaderMaterial; base: THREE.Color }> = [];
   private Q: (typeof QUALITY)[Quality3D];
   private frame = 0;
   /** 자동 해상도 배율 (느려지면 0.6 까지 낮춘다) */
@@ -127,21 +169,24 @@ export class Battle3D {
     this.hf = hf;
     const Q = this.Q = QUALITY[quality];
     const bio = this.bio = BIOMES[mission.map.terrain.biome ?? 'dust'];
+    const L = this.L = LOOKS[currentLook()];
+    unitLook.scale = L.unitScale;
+    Object.assign(groundRingStyle, { fill: L.ringFill, stroke: L.ringStroke, width: L.ringWidth, player: L.player, enemy: L.enemy });
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.canvas = this.renderer.domElement;
     this.renderer.shadowMap.enabled = Q.shadow > 0; this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false; // 몇 장면마다 한 번만 다시 그린다
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = bio.exposure;
-    const fogColor = new THREE.Color(bio.fog);
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = bio.exposure * L.exposure;
+    const fogColor = new THREE.Color(L.fog ?? bio.fog);
     this.fog = new THREE.FogExp2(fogColor, 0.0024);
     this.scene.fog = this.fog; this.scene.background = fogColor;
 
-    this.sun = new THREE.DirectionalLight(bio.sun.color, bio.sun.k);
+    this.sun = new THREE.DirectionalLight(L.sunColor ?? bio.sun.color, bio.sun.k * L.sun);
     this.sun.castShadow = Q.shadow > 0;
     const sz = Math.max(256, Q.shadow); this.sun.shadow.mapSize.set(sz, sz);
     this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.04;
     this.scene.add(this.sun, this.sun.target);
-    this.scene.add(new THREE.HemisphereLight(bio.hemi.sky, bio.hemi.ground, bio.hemi.k));
+    this.scene.add(new THREE.HemisphereLight(bio.hemi.sky, bio.hemi.ground, bio.hemi.k * L.hemi));
 
     this.decalCv.width = Q.decal[0]; this.decalCv.height = Q.decal[1];
     this.decalG = this.decalCv.getContext('2d')!;
@@ -171,9 +216,15 @@ export class Battle3D {
       m.visible = false; m.renderOrder = 5; this.scene.add(m); this.domes.push(m);
     }
 
-    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: Q.msaa });
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: L.ink > 0 ? 0 : Q.msaa });
+    if (L.ink > 0) rt.depthTexture = new THREE.DepthTexture(1, 1);
     this.composer = new EffectComposer(this.renderer, rt);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
+    if (L.ink > 0) {
+      this.ink = new DepthShaderPass(InkShader);
+      this.ink.uniforms.strength.value = L.ink; this.ink.uniforms.levels.value = L.posterize;
+      this.composer.addPass(this.ink);
+    }
     if (Q.bloom > 0) {
       const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.42, 0.55, 0.92);
       // 빛 번짐은 흐릿해도 티가 안 나므로 낮은 해상도로 계산한다
@@ -183,7 +234,8 @@ export class Battle3D {
     }
     this.composer.addPass(new OutputPass());
     this.grade = new ShaderPass(GradeShader);
-    if (Q.grade) this.composer.addPass(this.grade);
+    this.grade.uniforms.sat.value = L.sat; this.grade.uniforms.contrast.value = L.contrast;
+    if (Q.grade || L !== LOOKS.base) this.composer.addPass(this.grade);
   }
 
   /** 자원(지형 재질·하늘 빛·바위 모델)을 불러와 장면을 만든다 */
@@ -200,13 +252,14 @@ export class Battle3D {
       loadModel('namaqualand_boulder_02'), loadModel('rock_09'), loadModel('dead_tree_trunk'),
     ]);
     hdr.mapping = THREE.EquirectangularReflectionMapping;
-    b.scene.environment = pmrem.fromEquirectangular(hdr).texture; b.scene.environmentIntensity = b.bio.env;
+    b.scene.environment = pmrem.fromEquirectangular(hdr).texture; b.scene.environmentIntensity = b.bio.env * b.L.env;
     hdr.dispose(); pmrem.dispose();
-    b.scene.add(buildTerrainMesh(hf, tex, b.decalU, b.bio));
+    b.scene.add(buildTerrainMesh(hf, tex, b.decalU, { ...b.bio, tint: b.bio.tint.map((v) => v * b.L.groundBright) as [number, number, number] }, b.L.groundSat));
     const from = b.scene.children.length;
     b.scatterRocks(boulder, rock, deadTree);
     b.placePoints();
     b.mergeStatics(from);
+    b.placeBeacons();
     return b;
   }
 
@@ -248,7 +301,7 @@ export class Battle3D {
     const clear = (x: number, z: number) => m.points.every((p) => Math.hypot(p.pos.x * S - x, p.pos.y * S - z) > p.radius * S + 8);
     for (let i = 0; i < Math.round(w * d / 900); i++) {
       const x = rnd() * w, z = rnd() * d;
-      if (!clear(x, z)) continue;
+      if (!clear(x, z) || rnd() > this.L.rocks) continue;
       if (rnd() < 0.15 * this.bio.trees) put(2, x, z, 2.6 + rnd(), 0.05); else put(1, x, z, 0.6 + rnd() * 1.4);
     }
     // 지도 분위기: 외계 식물·결정 무리
@@ -264,12 +317,48 @@ export class Battle3D {
     }
     kinds.forEach((k, i) => {
       const L = lists[i]; if (!L.length) return;
+      if (this.L.rockShade !== 1) for (const m of (Array.isArray(k.hull.mats) ? k.hull.mats : [k.hull.mats])) (m as THREE.MeshStandardMaterial).color?.multiplyScalar(this.L.rockShade);
       const im = new THREE.InstancedMesh(k.hull.geo, k.hull.mats, L.length);
       L.forEach((mm, j) => im.setMatrixAt(j, mm));
       im.castShadow = true; im.receiveShadow = true;
       im.computeBoundingSphere();
       this.scene.add(im);
     });
+  }
+
+  /** 목표 지점(중계탑·에테르·합금·적 핵심) 위에 빛기둥 — 누가 잡고 있는지 색으로 */
+  private placeBeacons(): void {
+    if (this.L.beacons <= 0) return;
+    const geo = new THREE.CylinderGeometry(1, 1, 1, 28, 1, true).translate(0, 0.5, 0);
+    const base: Record<string, number> = { relay: 0xf2f2f2, etherNode: 0xb48cff, alloyNode: 0xe8e4da, core: 0xff7a2f };
+    for (const p of this.mission.map.points) {
+      if (!(p.kind in base)) continue;
+      const x = p.pos.x * S, z = p.pos.y * S;
+      const mat = new THREE.ShaderMaterial({ ...BeaconShader, uniforms: THREE.UniformsUtils.clone(BeaconShader.uniforms), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+      const m = new THREE.Mesh(geo, mat);
+      const r = p.radius * S * (p.kind === 'core' ? 0.6 : 0.45);
+      m.scale.set(r, p.kind === 'relay' || p.kind === 'core' ? 34 : 20, r);
+      m.position.set(x, this.hf.at(x, z) - 0.3, z); m.renderOrder = 6;
+      this.scene.add(m);
+      this.beacons.push({ id: p.id, kind: p.kind, mat, base: new THREE.Color(base[p.kind]) });
+    }
+  }
+
+  private updateBeacons(state: BattleState, t: number): void {
+    const P = new THREE.Color(this.L.player), E = new THREE.Color(this.L.enemy);
+    for (const b of this.beacons) {
+      const ps = state.points[b.id];
+      const c = b.mat.uniforms.color.value as THREE.Color;
+      let k = this.L.beacons * 0.55;
+      if (b.kind === 'core') c.copy(E);
+      else if (ps?.owner === 'player') c.copy(P);
+      else if (ps?.owner === 'enemy') c.copy(E);
+      else c.copy(b.base);
+      const prog = ps?.captureProgress ?? 0;
+      // 쟁탈 중이면 깜빡인다
+      if (ps && Math.abs(prog) > 0.02 && Math.abs(prog) < 0.98) k *= 0.75 + 0.45 * Math.sin(t * 6);
+      b.mat.uniforms.k.value = k;
+    }
   }
 
   /**
@@ -451,6 +540,8 @@ export class Battle3D {
     const jx = amp > 0 ? (Math.sin(realTime * 73.1) + Math.sin(realTime * 41.7 + 1.3)) * 0.5 * amp : 0;
     const jy = amp > 0 ? (Math.sin(realTime * 67.9 + 2.1) + Math.sin(realTime * 53.3)) * 0.5 * amp : 0;
     this.placeCamera(cam, vp, jx, jy);
+    if (this.ink) { this.ink.uniforms.near.value = this.camera.near; this.ink.uniforms.far.value = this.camera.far; }
+    if (this.beacons.length) this.updateBeacons(state, realTime);
     this.adapt(realTime);
     this.frame++;
     const t0 = performance.now();

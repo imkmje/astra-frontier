@@ -1334,6 +1334,9 @@ export function renderBattle(
  * 3D 지형 위에 덧칠할 바닥 표시층. rect(월드 px) 영역을 cw×ch 캔버스에 그린다.
  * 선 굵기는 2D 와 같게 보이도록 화면 배율(zoom) 기준으로 잡는다.
  */
+/** 3D 바닥 층의 팀 받침 모양 (화면 방향 시안에서 바꾼다) */
+export const groundRingStyle = { fill: 0.04, stroke: 0.26, width: 1.8, player: '' as string, enemy: '' as string };
+
 export function renderGroundLayer(
   ctx: CanvasRenderingContext2D, state: BattleState, mission: MissionDef,
   rect: { x: number; y: number; w: number; h: number }, cw: number, ch: number, zoom: number,
@@ -1345,7 +1348,9 @@ export function renderGroundLayer(
   lightCount = 0;
   const gpu = renderOpts.gpu; renderOpts.gpu = false; // 빛도 바닥 층에 바로 그린다
   groundMode = true;
-  F.zoom = zoom; F.dpr = 1; F.t = realTime; F.player = theme.player; F.ally = allyTint(theme.player); F.enemy = theme.enemy;
+  const RS = groundRingStyle;
+  const pc = RS.player || theme.player;
+  F.zoom = zoom; F.dpr = 1; F.t = realTime; F.player = pc; F.ally = allyTint(pc); F.enemy = RS.enemy || theme.enemy;
   F.minX = rect.x; F.maxX = rect.x + rect.w; F.minY = rect.y; F.maxY = rect.y + rect.h;
   ctx.setTransform(cw / rect.w, 0, 0, ch / rect.h, -rect.x * cw / rect.w, -rect.y * ch / rect.h);
 
@@ -1358,7 +1363,7 @@ export function renderGroundLayer(
   for (const e of state.effects) if (!e.done) drawGroundEffect(ctx, e);
 
   const sel = overlay.selected;
-  ctx.lineWidth = px(1.8);
+  ctx.lineWidth = px(RS.width);
   for (const u of state.units) {
     if (u.hp <= 0 || !visible(u.pos.x, u.pos.y, 60)) continue;
     const isSel = sel.has(u.uid);
@@ -1366,8 +1371,8 @@ export function renderGroundLayer(
     const c = isSel ? '#7dffb0' : u.side === 'enemy' ? F.enemy : own ? F.player : F.ally;
     const rr = u.radius + 4;
     ctx.strokeStyle = c; ctx.fillStyle = c;
-    ctx.globalAlpha = isSel ? 0.16 : 0.04; ctx.beginPath(); ctx.arc(u.pos.x, u.pos.y, rr, 0, TAU); ctx.fill();
-    ctx.globalAlpha = isSel ? 0.95 : u.side === 'enemy' ? 0.4 : 0.26; ctx.stroke();
+    ctx.globalAlpha = isSel ? Math.max(0.16, RS.fill) : RS.fill; ctx.beginPath(); ctx.arc(u.pos.x, u.pos.y, rr, 0, TAU); ctx.fill();
+    ctx.globalAlpha = isSel ? 0.95 : u.side === 'enemy' ? Math.max(0.4, RS.stroke) : RS.stroke; ctx.stroke();
   }
   ctx.globalAlpha = 1;
   drawUnitDecals(ctx, state, sel);

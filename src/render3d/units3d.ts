@@ -180,6 +180,8 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.
 
 /** 화면에 보이는 크기 = 판정 반경 × 이 배율 (판정 원보다 조금 크게 그려야 손가락 아래에서도 보인다) */
 const LOOK = 1.7;
+/** 화면 방향 시안: 유닛 크기 배율 */
+export const unitLook = { scale: 1 };
 
 export class UnitLayer {
   private pools = new Map<string, Pool>();
@@ -208,8 +210,8 @@ export class UnitLayer {
 
   /** 한 유닛의 화면 배율(모델 좌표 → m) */
   scaleOf(u: UnitState, def: UnitDef, tpl: Template, kind: ModelKind): number {
-    const want = u.radius * 0.1 * 2 * LOOK; // m
-    if (kind === 'soldier') return 1.25;   // 보병은 실제 사람 크기 (대신 셋이 한 조)
+    const want = u.radius * 0.1 * 2 * LOOK * unitLook.scale; // m
+    if (kind === 'soldier') return 1.25 * unitLook.scale;   // 보병은 실제 사람 크기 (대신 셋이 한 조)
     return want / Math.max(0.5, tpl.model.footprint) * (def.tags.includes('boss') ? 1.15 : 1);
   }
 
@@ -294,7 +296,7 @@ export class UnitLayer {
   topOf(u: UnitState, def: UnitDef): number {
     const { kind, variant, livery } = this.kindOf(def);
     const tpl = this.pool(kind, variant, livery).tpl;
-    return tpl.base + (kind === 'soldier' ? 2.4 : tpl.model.height * this.scaleOf(u, def, tpl, kind) + 0.6);
+    return tpl.base + (kind === 'soldier' ? 2.4 * unitLook.scale : tpl.model.height * this.scaleOf(u, def, tpl, kind) + 0.6);
   }
 
   dispose(): void {

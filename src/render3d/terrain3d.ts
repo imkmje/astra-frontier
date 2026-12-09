@@ -123,7 +123,7 @@ export interface DecalUniforms { decalTex: { value: THREE.Texture | null }; deca
 /** 지형 메쉬. 재질 넷을 섞고, 그 위에 바닥 표시 캔버스를 덧칠한다 */
 export interface TerrainLook { sand: number; rock: number; burn: number; tint: [number, number, number] }
 
-export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: DecalUniforms, look: TerrainLook = { sand: 0, rock: 0, burn: 0, tint: [1, 1, 1] }): THREE.Mesh {
+export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: DecalUniforms, look: TerrainLook = { sand: 0, rock: 0, burn: 0, tint: [1, 1, 1] }, groundSat = 1): THREE.Mesh {
   const W = (hf.nx - 1) * CELL, D = (hf.nz - 1) * CELL;
   const geo = new THREE.PlaneGeometry(W, D, hf.nx - 1, hf.nz - 1);
   geo.rotateX(-Math.PI / 2);
@@ -158,6 +158,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
     tex.arm.forEach((t, i) => { sh.uniforms['tA' + i] = { value: t }; });
     Object.assign(sh.uniforms, decal);
     sh.uniforms.groundTint = { value: new THREE.Vector3(...look.tint) };
+    sh.uniforms.groundSat = { value: groundSat };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 splat;\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSplat = splat;\nvWorldXZ = position.xz;');
@@ -173,7 +174,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       vec4 w = max(sw - mx, 0.0); w /= (w.x + w.y + w.z + w.w + 1e-4);
     `;
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform vec3 groundTint;\n' + decl)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform vec3 groundTint; uniform float groundSat;\n' + decl)
       .replace('#include <map_fragment>', weights + /* glsl */ `
       vec3 c0 = texture2D(tD0, tuv).rgb;
       vec3 c1 = texture2D(tD1, tuv).rgb;
@@ -183,6 +184,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       col *= mix(0.8, 1.12, macro);
       col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, 0.62) * vec3(0.98, 0.97, 1.0);
       diffuseColor.rgb *= col * groundTint;
+      diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), diffuseColor.rgb, groundSat);
     `)
       .replace('#include <roughnessmap_fragment>', /* glsl */ `
       float roughnessFactor = dot(vec4(a0.g, a1.g, a2.g, a3.g), w);

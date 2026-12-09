@@ -21,6 +21,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '2.8.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '3D 화면 방향 시안 세 가지',
+    changes: [
+      { category: '신규', text: '설정 → 3D 화면 방향에서 정돈·야간 SF·삽화 세 가지 시안을 고를 수 있습니다(3D 전장이 켜져 있을 때). 다음 전투부터 바뀝니다.' },
+      { category: '신규', text: '정돈: 땅 색을 차분하게 낮추고 유닛을 키웠습니다. 아군 발밑에는 파란 받침, 적 발밑에는 주황 받침을 깔고, 중계탑·에테르·합금 위에는 빛기둥을 세웠습니다. 빛기둥 색은 지금 그 지점을 잡은 쪽의 색입니다.' },
+      { category: '신규', text: '야간 SF: 달빛 아래 어두운 전장에서 팀 받침·빛기둥·포격만 밝게 보입니다.' },
+      { category: '신규', text: '삽화: 유닛·건물 윤곽에 먹선을 그어 그린 그림처럼 보이게 합니다.' },
+      { category: '변경', text: '시안 세 가지 모두 들판의 잔돌을 줄이고 바위를 어둡게 해서, 눈길이 유닛과 목표로 먼저 가게 했습니다.' },
+    ],
+  },
+  {
     version: '2.7.1',
     date: '2026-12-09',
     kind: 'patch',
