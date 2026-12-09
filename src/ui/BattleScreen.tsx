@@ -8,7 +8,7 @@ import {
   timelineSample,
   ARMY_CAP,
 } from '../engine/simulation';
-import type { BattleState, Difficulty, GameSpeed, Loadout, MissionDef } from '../engine/types';
+import type { BattleState, Difficulty, GameSpeed, HudRect, Loadout, MissionDef } from '../engine/types';
 import { writeBattleSnapshot } from '../store/battleSnapshot';
 import { makeBugReport } from '../store/bugReport';
 import { BugReportModal } from './BugReportModal';
@@ -94,6 +94,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const [confirming, setConfirming] = useState(false);
   /** 결과가 확정되면 이어 하기 저장을 멈춘다 (보상 두 번 받기 방지) */
   const ended = useRef(false);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [reporting, setReporting] = useState(false);
   // 첫 미션 안내: 작전 1번, 처음 하는 사람, 이어 하기가 아닐 때
   const [coach, setCoach] = useState(() => mission.order === 1 && !resume && !tutorialDone());
@@ -295,10 +296,28 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const aimingDefenseId = defenseAt(aimingSlot);
   const aimingDefense = aimingDefenseId ? unitById.get(aimingDefenseId) : undefined;
   const forecast = forecastWaves(s, loop.ctx, 3);
+  // 화면 정보 창들의 자리를 엔진에 알려 준다 (지도 이름표·공세 예고가 그 밑으로 파고들지 않게)
+  useEffect(() => {
+    const measure = () => {
+      const root = rootRef.current; if (!root) return;
+      const o = root.getBoundingClientRect();
+      const out: HudRect[] = [];
+      root.querySelectorAll('[data-hud]').forEach((el) => {
+        for (const c of Array.from(el.children)) {
+          const r = c.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) out.push({ x0: r.left - o.left - 4, y0: r.top - o.top - 4, x1: r.right - o.left + 4, y1: r.bottom - o.top + 4 });
+        }
+      });
+      loop.overlay.hud = out;
+    };
+    measure();
+    const id = window.setInterval(measure, 400);
+    return () => window.clearInterval(id);
+  }, [loop]);
   const objective = objectiveStatus(s, loop.ctx);
 
   return (
-    <div style={{ ...S.root, ['--cmdr' as string]: themeColor }}>
+    <div ref={rootRef} style={{ ...S.root, ['--cmdr' as string]: themeColor }}>
       <BattlefieldCanvas
         loop={loop}
         aimingSlot={aimingSlot}
@@ -344,7 +363,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
 
       <RadioFeed state={s} />
 
-      <div style={S.leftStack}>
+      <div style={S.leftStack} data-hud>
         <BaseStatus loop={loop} endless={endless} wavesCleared={endless ? countClearedWaves(s) : 0} difficulty={diff.label} />
         <ObjectiveTracker loop={loop} />
       </div>
@@ -401,7 +420,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       )}
 
       <div style={S.dock}>
-        <div style={S.leftCol}>
+        <div style={S.leftCol} data-hud>
           <Minimap loop={loop} forecast={forecast} objectivePointId={objective?.pointId ?? null} />
           <SquadPad units={playerUnits} selected={sel} rallyMode={rallyMode} rallySet={!!s.rally}
             upgradesOpen={showUpgrades} research={s.upgradeResearch ? 1 - s.upgradeResearch.timeLeft / s.upgradeResearch.total : null}
@@ -530,12 +549,12 @@ function BaseStatus({ loop, endless, wavesCleared, difficulty }: { loop: GameLoo
 
 const S = {
   leftStack: { position: 'absolute', top: 92, left: 8, display: 'grid', gap: 6, justifyItems: 'start', pointerEvents: 'none' },
-  base: { display: 'flex', alignItems: 'center', gap: 12, padding: '8px 14px', background: 'rgba(28,29,25,0.9)', pointerEvents: 'none' },
+  base: { display: 'flex', alignItems: 'center', gap: 12, padding: '8px 14px', background: 'rgba(26,30,34,0.9)', pointerEvents: 'none' },
   root: { position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: 'var(--bg)' },
   paused: { position: 'absolute', top: 92, left: '50%', transform: 'translateX(-50%)', padding: '8px 18px', background: 'rgba(42,36,22,0.92)', boxShadow: 'inset 0 0 0 1px #6b5524', fontSize: 15, pointerEvents: 'none', whiteSpace: 'nowrap' },
   faultBack: { position: 'absolute', inset: 0, background: 'rgba(11,11,9,0.6)', display: 'grid', placeItems: 'center', zIndex: 25 },
   fault: { width: 'min(560px, 90vw)', display: 'grid', gap: 12, padding: '20px 22px', background: 'var(--panel)', boxShadow: 'inset 0 0 0 1px var(--threat)' },
-  aimBar: { position: 'absolute', top: 92, left: '50%', transform: 'translateX(-50%)', maxWidth: 'calc(100% - 2 * clamp(250px, 25vw, 330px))', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 6px 6px 16px', background: 'rgba(28,29,25,0.95)', boxShadow: 'inset 0 0 0 1px var(--accent)', fontSize: 15, whiteSpace: 'nowrap', zIndex: 4 },
+  aimBar: { position: 'absolute', top: 92, left: '50%', transform: 'translateX(-50%)', maxWidth: 'calc(100% - 2 * clamp(250px, 25vw, 330px))', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 6px 6px 16px', background: 'rgba(26,30,34,0.95)', boxShadow: 'inset 0 0 0 1px var(--accent)', fontSize: 15, whiteSpace: 'nowrap', zIndex: 4 },
   dock: { position: 'absolute', left: 8, bottom: 8, right: 8, display: 'flex', alignItems: 'flex-end', gap: 8, pointerEvents: 'none' },
   leftCol: { display: 'grid', gap: 6, justifyItems: 'start', pointerEvents: 'none' },
   toast: { position: 'absolute', top: '40%', left: '50%', transform: 'translate(-50%,-50%)', maxWidth: '70%', textAlign: 'center', padding: '12px 24px', background: 'rgba(12,12,10,0.9)', boxShadow: 'inset 0 0 0 1px var(--threat)', fontSize: 17, pointerEvents: 'none' },

@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '2.17.0',
+    date: '2026-12-09',
+    kind: 'minor',
+    title: '화면 정보 창 색조 · 이름표 겹침',
+    changes: [
+      { category: '수정', text: '지도 이름표(합금 광맥·중계탑 등)가 왼쪽 위 목표 창이나 상단 바 밑으로 반쯤 파고들어 보이던 문제를 고쳤습니다. 창에 걸리는 이름표는 그리지 않습니다.' },
+      { category: '수정', text: '화면 가장자리 공세 예고 표시가 목표 창·기지 내구도 창에 겹치면 창 아래(또는 오른쪽)로 비켜 섭니다.' },
+      { category: '변경', text: '화면 정보 창 바탕을 올리브빛 회색에서 기체와 같은 차가운 강철 회색으로 바꾸고, 아군 색은 3D 화면의 아군 파랑, 에테르 색은 결정의 보라에 맞췄습니다. 주황 강조색은 그대로입니다.' },
+    ],
+  },
+  {
     version: '2.16.1',
     date: '2026-12-09',
     kind: 'patch',

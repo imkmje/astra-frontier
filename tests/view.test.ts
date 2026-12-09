@@ -91,3 +91,13 @@ describe('2.16.1: 아군 지상 기체 몸집 간격', () => {
     expect(d(a, b)).toBeGreaterThan(d(e1, e2) * 1.2);
   });
 });
+
+describe('2.17.0: 화면 정보 창 겹침', () => {
+  it('이름표 상자가 창과 겹치면 참, 떨어져 있으면 거짓', async () => {
+    const { underHud } = await import('../src/engine/types');
+    const hud = [{ x0: 0, y0: 90, x1: 320, y1: 300 }];
+    expect(underHud(hud, 200, 280, 280, 296)).toBe(true);   // 목표 창 밑
+    expect(underHud(hud, 330, 280, 400, 296)).toBe(false);  // 창 오른쪽
+    expect(underHud(undefined, 0, 0, 10, 10)).toBe(false);
+  });
+});

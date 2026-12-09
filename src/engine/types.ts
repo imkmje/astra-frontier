@@ -888,6 +888,17 @@ export interface RenderOverlay {
   aim: { pos: Vec2; dir: number; targeting: SkillTargeting; color: string; valid: boolean; zones?: Array<{ pos: Vec2; r: number }> } | null;
   /** 이동/공격 명령 지점 표시 (age: 생성 후 경과 실제 시간 초) */
   markers: Array<{ pos: Vec2; age: number; kind: 'move' | 'attack' }>;
+  /** 화면 정보 창들이 덮는 자리 (전장 화면 기준 CSS px). 지도 이름표를 이 밑에 그리지 않는다 */
+  hud?: HudRect[];
+}
+
+export interface HudRect { x0: number; y0: number; x1: number; y1: number }
+
+/** 상자(x0~x1, y0~y1)가 화면 정보 창과 겹치나 */
+export function underHud(hud: HudRect[] | undefined, x0: number, y0: number, x1: number, y1: number): boolean {
+  if (!hud) return false;
+  for (const r of hud) if (x0 < r.x1 && x1 > r.x0 && y0 < r.y1 && y1 > r.y0) return true;
+  return false;
 }
 
 export interface RenderTheme { player: string; enemy: string }

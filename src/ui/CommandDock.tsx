@@ -28,7 +28,7 @@ export function CommandDock({ state: s, onProduce, onCancel, onInfo }: Props) {
   const head = s.productionQueue[0];
   const headDef = head && unitById.get(head.unitId);
   return (
-    <div style={S.wrap}>
+    <div style={S.wrap} data-hud>
       {s.productionQueue.length > 0 && (
         <div className="cut" style={S.queue} aria-label="생산 대기열">
           {s.productionQueue.map((q, i) => {
@@ -104,7 +104,7 @@ const S = {
   card: { flex: 'none', position: 'relative', display: 'flex', alignItems: 'center', gap: 8, minHeight: 64, minWidth: 'clamp(112px, 10.5vw, 132px)', padding: '0 10px' },
   autoTag: { position: 'absolute', top: 3, right: 4, fontSize: 11, fontWeight: 700, color: 'var(--accent)' },
   badge: { position: 'absolute', top: 3, left: 3, minWidth: 18, height: 18, borderRadius: 4, background: 'var(--accent)', color: '#111210', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' },
-  queue: { position: 'absolute', right: 0, bottom: 'calc(100% + 6px)', height: 56, display: 'flex', alignItems: 'center', gap: 4, padding: '0 6px', background: 'rgba(22,23,20,0.9)' },
+  queue: { position: 'absolute', right: 0, bottom: 'calc(100% + 6px)', height: 56, display: 'flex', alignItems: 'center', gap: 4, padding: '0 6px', background: 'rgba(20,24,28,0.9)' },
   chip: { flex: 'none', position: 'relative', minWidth: 48, minHeight: 48, padding: 0, display: 'grid', placeItems: 'center', overflow: 'hidden' },
   chipBar: { position: 'absolute', left: 0, bottom: 0, height: 4, background: 'var(--accent)' },
 } satisfies Record<string, CSSProperties>;

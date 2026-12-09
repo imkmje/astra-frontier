@@ -11,6 +11,7 @@ import type {
   PointState, ProjectileState, RenderOverlay, RenderTheme, UnitDef, UnitState, Vec2, Viewport, VectorVisual,
 } from './types';
 import { unitById } from '../data/registry';
+import { underHud } from './types';
 
 const TAU = Math.PI * 2;
 
@@ -1417,6 +1418,8 @@ export function renderScreenOverlay(
     const owner = p.kind === 'playerBase' ? 'player' : p.kind === 'core' || p.kind === 'spawn' ? 'enemy' : st?.owner ?? null;
     const sz = Math.max(16, Math.min(46, p.radius * 0.45));
     const y = sc.y + Math.min(p.radius, sz * 1.6) * zoom * 0.75 + 6;
+    const w = ctx.measureText(p.label).width / 2 + 4;
+    if (underHud(overlay.hud, sc.x - w, y - 2, sc.x + w, y + 16)) continue; // 화면 정보 창 밑으로 파고들지 않게
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(18,16,10,0.85)';
     ctx.strokeText(p.label, sc.x, y);
     ctx.fillStyle = owner ? colors(owner === 'player' ? theme.player : theme.enemy).light : '#c9c3b3';

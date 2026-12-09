@@ -6,21 +6,21 @@
  * 글꼴: Pretendard 하나, 숫자는 고정폭. 모서리는 3px 로 살짝만 둥글린다.
  */
 :root {
-  --bg: #0f100e;
-  --panel: #1c1d19;
-  --panel-hi: #2a2b25;
-  --line: rgba(232, 226, 210, 0.16);
-  --line-strong: rgba(232, 226, 210, 0.3);
+  --bg: #0e1013;
+  --panel: #1b1f23;
+  --panel-hi: #282d32;
+  --line: rgba(214, 224, 232, 0.16);
+  --line-strong: rgba(214, 224, 232, 0.3);
   --ink: #ebe5d5;
   --ink-dim: #a7a191;
   --faint: #78736a;
   --accent: #e4a83c;
   --accent-ink: #22190a;
   --cmdr: #e4a83c;
-  --ally: #8fc3e0;
+  --ally: #5cbcff;
   --threat: #e0644a;
   --good: #a5c06e;
-  --ether: #b49be0;
+  --ether: #b48cff;
   --alloy: #d6d0c0;
   --r: 3px;
   --font: 'Pretendard Variable', Pretendard, -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', system-ui, sans-serif;

@@ -48,7 +48,7 @@ interface Props {
 
 export function TopBar(p: Props) {
   return (
-    <div style={S.bar}>
+    <div style={S.bar} data-hud>
       <Resources resources={p.resources} rates={p.rates} onIncome={p.onIncome} />
       <ThreatDial forecast={p.forecast} />
       <div style={S.skills}>
@@ -172,9 +172,9 @@ function PauseGlyph() {
 
 const S = {
   bar: { position: 'absolute', top: 0, left: 0, right: 0, display: 'flex', alignItems: 'stretch', gap: 8, padding: 8, zIndex: 5, pointerEvents: 'none' },
-  res: { flex: 'none', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 12px', textAlign: 'left', background: 'rgba(28,29,25,0.92)', pointerEvents: 'auto' },
+  res: { flex: 'none', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 12px', textAlign: 'left', background: 'rgba(26,30,34,0.92)', pointerEvents: 'auto' },
   small: { fontSize: 13, color: 'var(--ink-dim)' },
-  threat: { display: 'flex', alignItems: 'center', gap: 10, padding: '4px 14px 4px 8px', minWidth: 0, maxWidth: 380, flex: '1 1 380px', marginRight: 'auto', background: 'rgba(28,29,25,0.92)', pointerEvents: 'auto' },
+  threat: { display: 'flex', alignItems: 'center', gap: 10, padding: '4px 14px 4px 8px', minWidth: 0, maxWidth: 380, flex: '1 1 380px', marginRight: 'auto', background: 'rgba(26,30,34,0.92)', pointerEvents: 'auto' },
   skills: { flex: 'none', display: 'flex', gap: 8, pointerEvents: 'auto' },
   skill: { flex: 'none', position: 'relative', overflow: 'hidden', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 1, width: 'clamp(72px, 7.2vw, 86px)', minHeight: 68, padding: '4px 4px' },
   sweep: { position: 'absolute', inset: 0 },

@@ -87,7 +87,7 @@ const S = {
   btn: {
     flex: 'none', pointerEvents: 'auto', position: 'relative', overflow: 'hidden', display: 'grid', alignContent: 'center', justifyItems: 'center',
     gap: 2, minHeight: 60, minWidth: 'clamp(96px, 10vw, 124px)', padding: '0 10px',
-    background: 'color-mix(in srgb, var(--accent) 14%, rgba(22,23,20,0.92))',
+    background: 'color-mix(in srgb, var(--accent) 14%, rgba(20,24,28,0.92))',
   },
   bar: { position: 'absolute', left: 0, bottom: 0, height: 5, background: 'var(--accent)' },
 } satisfies Record<string, CSSProperties>;

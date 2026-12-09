@@ -69,7 +69,7 @@ const S = {
   },
   pop: {
     position: 'absolute', left: 0, bottom: 'calc(100% + 6px)', width: 'min(400px, 40vw)', display: 'grid', gap: 6, padding: 10,
-    background: 'rgba(22,23,20,0.96)', boxShadow: 'inset 0 0 0 1px var(--line)', zIndex: 6,
+    background: 'rgba(20,24,28,0.96)', boxShadow: 'inset 0 0 0 1px var(--line)', zIndex: 6,
   },
   help: { margin: '0 2px 2px', fontSize: 13, color: 'var(--ink-dim)', lineHeight: 1.4 },
   card: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 64, padding: '6px 12px', textAlign: 'left' },
