@@ -14,6 +14,7 @@ import { SIGNATURES, SOLDIER_SIGS } from './signatures';
 import { buildOriginModel } from './originModels';
 import { kitFor } from './originKits';
 import { bake, type BakedModel, type BakedPart } from './bake';
+import { buildMechPose, hasMech, SHOOT_POSE, type MechId } from './mechKit';
 import type { UnitDef, UnitState } from '../engine/types';
 import { morphOf } from '../engine/types';
 import { morphPose, type MorphPose } from '../engine/morph';
@@ -110,6 +111,8 @@ function recolorFor(variant: Variant, lv: Livery): ((m: THREE.Material) => THREE
       if (glowing && (hex === M.PAL.holo || hex === 0x9fe8ff)) { const a = friend ? FRIEND_GREEN : lv.accent; c.color.setHex(a); c.emissive.setHex(a); }
       else if (hex === M.PAL.hull) c.color.setHex(lv.hull);
       else if (hex === M.PAL.hullDark) c.color.setHex(lv.dark);
+      // 3.41 보행 기계의 띠 장갑: 사령관 강조색(빛나지 않게 조금 어둡게), 푸른 강철 보정은 받지 않는다
+      if (c.userData.stripe) { c.color.setHex(friend ? FRIEND_GREEN : lv === DEFAULT_LIVERY ? M.PAL.warn : lv.accent).multiplyScalar(0.8); addRim(c, new THREE.Color(friend ? FRIEND_GREEN : unitLook.player), unitLook.rim); return c; }
       // 개척 전선: 아군 차체를 푸른 강철 쪽으로 당겨 황토 땅·적과 갈리게 (사령관 도색 기운은 남긴다)
       if (cool > 0 && !glowing) c.color.lerp(ALLY_STEEL, cool);
       if (!glowing) addRim(c, new THREE.Color(friend ? FRIEND_GREEN : unitLook.player), friend ? Math.max(0.5, unitLook.rim * 1.2) : unitLook.rim);
@@ -122,6 +125,7 @@ function recolorFor(variant: Variant, lv: Livery): ((m: THREE.Material) => THREE
     const glowing = c.emissiveIntensity > 1 && c.emissive.getHex() !== 0;
     if (variant === 'enemy') {
       if (glowing) { c.emissive.copy(ENEMY_GLOW); c.color.copy(ENEMY_GLOW); }
+      else if (c.userData.stripe) c.color.setHex(0xa8402a); // 3.41 보행 기계 띠: 녹슨 붉은빛 (적 표시)
       else c.color.multiplyScalar(0.62).lerp(new THREE.Color(0x5a3a30), 0.25); // 적 기계: 어둡고 녹슨 빛
     } else {
       // 길들인 생체: 사령관 도색(없으면 셀린의 보랏빛 갑각)
@@ -170,6 +174,23 @@ function droneRoot(): THREE.Group {
 
 interface Template { model: BakedModel; base: number /* 바닥에서 띄우는 높이 */ }
 
+/** 보행 기갑을 어느 보행 기계 모델로 그릴지 (사령관 도색별로 체격이 다르다) */
+const WALKER_MECH: Record<string, MechId> = { logan: 'george', ironclad: 'mike', valkyrie07: 'stan', morgan: 'mike', seraph: 'stan' };
+
+/**
+ * 3.41: 인간 쪽 보병·보행 기갑은 Quaternius 보행 기계 모델(뼈대 동작)로 그린다.
+ * 기원 전용 모델·사령관 전용/대표 기체·생체는 그대로.
+ */
+export function mechFor(kind: ModelKind, variant: Variant, lv: Livery, sig: string): MechId | null {
+  if (!unitLook.frontier || variant === 'bio') return null;
+  if (kind !== 'soldier' && kind !== 'walker') return null;
+  if (sig.startsWith('um:') || sig in SIGNATURES || sig.startsWith('\u0000')) return null;
+  if ((variant === 'ally' || variant === 'friend') && kitFor(lv.id)) return null;
+  const id: MechId = kind === 'soldier' ? 'leela' : variant === 'enemy' ? 'mike' : WALKER_MECH[lv.id] ?? 'george';
+  return hasMech(id) ? id : null;
+}
+const MECH_HEIGHT: Record<'soldier' | 'walker', number> = { soldier: 1.7, walker: 8 };
+
 function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, sig = ''): Template {
   // 3.32: 사령관 전용 병력 모델 (병종 id 로 고른다)
   if (sig.startsWith('um:') && unitLook.frontier) {
@@ -180,6 +201,14 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
       const recolor = (m: THREE.Material): THREE.Material => (m.userData.kit || !base ? m.clone() : base(m));
       return { model: bake(build(ph), { recolor }), base: 0 };
     }
+  }
+  const mech = mechFor(kind, variant, lv, sig);
+  if (mech) {
+    const g = buildMechPose(mech, ph, MECH_HEIGHT[kind as 'soldier' | 'walker'])!;
+    const model = bake(g, { recolor: recolorFor(variant, lv) });
+    // 사람 모양은 위에서 본 폭이 좁다 → 키를 기준으로 몸집을 잡아 너무 커지지 않게
+    model.footprint = Math.max(model.footprint, model.height * 0.55);
+    return { model, base: 0 };
   }
   // 3.26: 기원별 외형 (위상·항성·잔향·고철 사령관의 기계 병력)
   const kit = unitLook.frontier && (variant === 'ally' || variant === 'friend') ? kitFor(lv.id) : undefined;
@@ -374,6 +403,8 @@ const LOOK = 1.7;
  * 화면 배율로 나눠 걸음 빠르기를 정하므로, 디딘 발이 땅에서 미끄러지지 않는다.
  * (디딘 발이 반 주기 동안 앞→뒤로 쓸고 가는 거리 × 2 로 셈. 보병은 직접 보고 맞춘 값)
  */
+/** 사격 자세 묶음 번호 (걸음 자세 번호와 겹치지 않게) */
+const SHOOT_FRAME = 99;
 const WALK_STRIDE: Partial<Record<ModelKind, number>> = { soldier: 1.27, walker: 5.8, mite: 0.88, crusher: 2.8 };
 
 /** 화면 방향 시안: 유닛 크기 배율 */
@@ -415,7 +446,7 @@ export class UnitLayer {
     const key = `${kind}:${variant}:${lv.id}:${f}:${sig}`;
     let p = this.pools.get(key);
     if (!p) {
-      const tpl = buildTemplate(kind, variant, lv, f < 0 ? -1 : f / F.WALK_FRAMES, sig);
+      const tpl = buildTemplate(kind, variant, lv, f === SHOOT_FRAME ? SHOOT_POSE : f < 0 ? -1 : f / F.WALK_FRAMES, sig);
       if (f >= 0) tpl.model.footprint = this.pool(kind, variant, lv, -1, sig).tpl.model.footprint;
       p = new Pool(tpl, this.scene, f < 0 ? 32 : 8); this.pools.set(key, p);
     }
@@ -427,7 +458,11 @@ export class UnitLayer {
     const stride = WALK_STRIDE[kind];
     if (!unitLook.frontier || !stride) return -1;
     const v = Math.hypot(u.vel.x, u.vel.y) * 0.1; // m/s
-    if (v < 0.15) return -1;
+    if (v < 0.15) {
+      // 3.41: 보행 기계는 멈춰서 쏘는 순간 사격 자세
+      if (u.recoil > 0.05) { const l = this.look(u, def); if (mechFor(kind, l.variant, l.livery, l.sig)) return SHOOT_FRAME; }
+      return -1;
+    }
     // 걸음 위상은 유닛마다 이어서 쌓는다 (속도가 바뀌어도 자세가 튀지 않게)
     const sc = this.scaleOf(u, def, this.pool(kind, this.look(u, def).variant, this.look(u, def).livery, -1, this.look(u, def).sig).tpl, kind);
     const dt = Math.min(0.1, Math.max(0, t - (this.lastT.get(u.uid) ?? t)));

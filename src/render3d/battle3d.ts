@@ -21,6 +21,7 @@ import * as F from './frontierModels';
 import * as P from './props3d';
 import { bake } from './bake';
 import { BIOMES, type BiomeDef } from './biomes';
+import { loadMechs } from './mechKit';
 import { FX } from '../mockup/fx';
 import * as M from '../mockup/models';
 import { groundRingStyle, renderGroundLayer, renderScreenOverlay } from '../engine/renderer';
@@ -299,6 +300,7 @@ export class Battle3D {
       new HDRLoader().loadAsync(`${BASE}hdri/${b.bio.hdri ?? 'dry_cracked_lake'}_1k.hdr`),
       loadTerrainTextures(BASE, W / 9, D / 9, b.bio.tex),
       loadModel('namaqualand_boulder_02'), loadModel('rock_09'), loadModel('dead_tree_trunk'),
+      loadMechs(BASE),
     ]);
     hdr.mapping = THREE.EquirectangularReflectionMapping;
     b.scene.environment = pmrem.fromEquirectangular(hdr).texture; b.scene.environmentIntensity = b.bio.env * b.L.env;
