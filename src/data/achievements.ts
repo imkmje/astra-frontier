@@ -37,6 +37,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'ach_ch2', name: '황무지의 주인', description: '2장 작전을 모두 한 번 이상 성공한다. (보상: 부대 색 「자수정」)', check: (s, f) => cleared(s, f.chapterMissions[2] ?? []) },
   { id: 'ach_ch3', name: '성소의 문을 열다', description: '3장 작전을 모두 한 번 이상 성공한다. (보상: 부대 색 「흑요석」)', check: (s, f) => cleared(s, f.chapterMissions[3] ?? []) },
   { id: 'ach_ch4', name: '침묵을 되찾다', description: '4장 작전을 모두 한 번 이상 성공한다. (보상: 부대 색 「심연」)', check: (s, f) => cleared(s, f.chapterMissions[4] ?? []) },
+  { id: 'ach_ch5', name: '하늘문을 닫다', description: '5장 작전을 모두 한 번 이상 성공한다. (보상: 부대 색 「잉걸불」)', check: (s, f) => cleared(s, f.chapterMissions[5] ?? []) },
   { id: 'ach_hard', name: '강철 의지', description: '어려움 난이도로 작전을 성공한다. (보상: 부대 색 「강철」)', check: (_, f) => f.victory && f.difficulty === 'hard' && !f.endless },
   { id: 'ach_flawless', name: '철옹성', description: '기지가 한 번도 다치지 않은 채 작전을 성공한다. (보상: 부대 색 「상아」)', check: (_, f) => f.victory && f.baseHpRatio >= 0.999 && !f.endless },
   { id: 'ach_allBonus', name: '완벽주의', description: '보너스 목표를 모두 이룬 채 작전을 성공한다.', check: (_, f) => f.victory && f.allBonus },
