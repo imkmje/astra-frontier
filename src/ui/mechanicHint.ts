@@ -69,6 +69,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'eclipse-ready', now: true, title: '일식 준비 완료', text: '깜빡이는 [일식]을 누른 뒤 내 병력이 싸우는 곳을 누르세요. 어둠 속의 적은 사거리가 짧아지고, 내 병력은 숨어서 적이 바짝 다가와야만 노릴 수 있습니다.' }
         : { key: 'eclipse-charge', now: false, title: '녹스의 고유 장치: 일식', text: '[일식] 아래 막대가 다 차면 싸우는 곳에 어둠을 드리울 수 있어요. 다 차면 다시 알려 드릴게요.' };
+    case 'blizzard':
+      return s.mechanic.charge >= 1
+        ? { key: 'blizzard-ready', now: true, title: '눈보라 준비 완료', text: '깜빡이는 [눈보라]를 누른 뒤, 적이 몰려오는 곳(내 병력 곁)을 누르세요. 안의 적은 크게 느려지고 공격도 굼떠집니다. 눈보라가 끝날 때 아직 안에 남은 적은 잠깐 얼어붙습니다.' }
+        : { key: 'blizzard-charge', now: false, title: '보레아의 고유 장치: 눈보라', text: '[눈보라] 아래 막대가 다 차면 싸우는 곳에 눈보라를 부를 수 있어요. 서리족 병력에게 맞은 적은 잠깐씩 느려집니다. 다 차면 다시 알려 드릴게요.' };
     case 'rewind':
       return s.mechanic.charge >= 1
         ? { key: 'rewind-ready', now: true, title: '되감기 준비 완료', text: `깜빡이는 [되감기]를 누른 뒤, 내 병력이 크게 다치거나 쓰러진 곳을 누르세요. 그 안의 병력이 ${m.seconds}초 전 자리와 체력으로 돌아가고, 그사이 쓰러진 병력도 일부 되살아납니다. 큰 싸움 한가운데에서 쓰세요.` }

@@ -6,6 +6,7 @@
  *  - 그리트(고철): 이마에 올린 용접 고글, 녹슨 작업복, 튀는 불티
  *  - 헬리아(항성): 머리 뒤 금빛 원반(후광), 반사 바이저, 상아색 옷깃
  *  - 리엔(잔향): 옆으로 비껴 겹친 반투명 분신, 긴 머리, 보랏빛 울림 고리
+ *  - 보레아(서리, 4.8): 뒤의 큰 눈 결정, 털 두른 두건, 은빛 머리
  */
 const SKIN = '#c99a7a', SKIN_D = '#a87a5e';
 
@@ -83,6 +84,23 @@ const ART: Record<string, (c: string) => React.ReactNode> = {
     <Face skin="#c4a08c" shade="#9e7c6a" />
     <path d="M20 44 C18 30 20 13 32 12 C44 13 46 30 44 44 L42 30 C40 22 36 18 32 18 C28 18 24 22 22 30 Z" fill="#2b2533" />
     <path d="M25 29 h5 M34 29 h5" stroke="#b9a6ff" strokeWidth="0.7" opacity="0.7" />
+  </Frame>,
+  // 4.8 보레아(서리): 뒤에 큰 눈 결정, 털 두른 두건, 은빛 머리, 뺨의 서리
+  borea: (c) => <Frame id="borea" color="#9fd8ff">
+    <g stroke="#9fd8ff" strokeWidth="1.4" opacity="0.5" strokeLinecap="round">
+      {Array.from({ length: 6 }, (_, k) => { const a = (k * Math.PI) / 3; const x = 32 + Math.cos(a) * 24, y = 25 + Math.sin(a) * 24;
+        const bx = 32 + Math.cos(a) * 16, by = 25 + Math.sin(a) * 16;
+        return <g key={k}><path d={`M32 25 L${x} ${y}`} /><path d={`M${bx} ${by} L${bx + Math.cos(a + 0.7) * 5} ${by + Math.sin(a + 0.7) * 5} M${bx} ${by} L${bx + Math.cos(a - 0.7) * 5} ${by + Math.sin(a - 0.7) * 5}`} /></g>; })}
+    </g>
+    <path d="M5 64 C7 51 18 46 32 46 C46 46 57 51 59 64 Z" fill="#3c4a58" />
+    <path d="M12 52 C18 47 25 45 32 45 C39 45 46 47 52 52 C46 51 39 50 32 50 C25 50 18 51 12 52 Z" fill="#e8eef4" />
+    <path d="M32 50 L32 64" stroke={c} strokeWidth="1.2" opacity="0.7" />
+    <Face skin="#d8b8a6" shade="#b89482" />
+    <path d="M17 40 C14 24 20 9 32 9 C44 9 50 24 47 40 L44 30 C43 20 38 15 32 15 C26 15 21 20 20 30 Z" fill="#5a6c7e" />
+    <path d="M17 40 C15 28 18 18 22 14 M47 40 C49 28 46 18 42 14" stroke="#e8eef4" strokeWidth="2.4" fill="none" strokeLinecap="round" />
+    <path d="M23 26 C24 20 28 17 32 17 C36 17 40 20 41 26 C38 22 35 21 32 21 C29 21 26 22 23 26 Z" fill="#dfe8f0" />
+    <path d="M25 33 l1 1 M38 33 l1 1" stroke="#ffffff" strokeWidth="0.8" opacity="0.8" />
+    <path d="M25 29 h5 M34 29 h5" stroke="#9fd8ff" strokeWidth="0.6" opacity="0.8" />
   </Frame>,
 };
 

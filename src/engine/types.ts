@@ -44,6 +44,7 @@ export type StatKey =
   | 'echoPulse'            // 잔향 기원 (3.8): 쓰러질 때 최대 체력의 이 비율만큼 주변 적에게 피해
   | 'scrapRefund'          // 고철 기원 (3.6): 쓰러지면 자재 비용의 이 비율을 돌려받는다
   | 'phaseEvade'           // 위상 회피 (3.5): 이 초마다 한 번, 받는 공격 하나를 흘려 보낸다 (0 = 없음)
+  | 'chill'                // 서리 기원 (4.8): 맞은 적이 2초 동안 이만큼 느려진다(겹치면 더, 최대 30%)
   | 'buildTime' | 'unitCost'
   | 'skillCooldown' | 'skillEtherCost'
   | 'alloyIncome' | 'etherIncome'
@@ -149,6 +150,8 @@ export interface UnitStats {
   echoPulse?: number;
   /** 쓰러질 때 돌려받는 자재 비율. 고철 기원 */
   scrapRefund?: number;
+  /** 맞힌 적을 느리게 하는 정도(한 번에). 서리 기원 */
+  chill?: number;
   healRange?: number;
   sightRange?: number;
   /** 받는 피해 배율. 데이터에 적지 않는다: 'damageTaken' 수정자로만 바뀐다 (기본 1) */
@@ -351,10 +354,13 @@ export type CommanderMechanic = { name: string; description: string } & (
    *  baseBuilds + 쇳덩이 piecesPerBuild 개마다 하나씩(최대 maxBuilds) 세우고, 둘레(pullRadius)의 적 중장갑을 끌어와 stun 초 묶는다 */
   | { type: 'magnet'; radius: number; recharge: number; maxDistance: number; turretId: Id; wallId: Id; scrapLife: number;
       baseBuilds: number; piecesPerBuild: number; maxBuilds: number; pullRadius: number; pullDistance: number; stun: number }
+  /** 눈보라 (4.8): 아군 곁에 duration 초 동안 눈보라. 안의 적은 이동 속도 × slow, enemyModifiers. 끝날 때 아직 안에 있는 적은 freeze 초 얼어붙는다 */
+  | { type: 'blizzard'; radius: number; recharge: number; duration: number; maxDistance: number; slow: number; freeze: number;
+      enemyModifiers: StatModifier[] }
 );
 
 /** 사령관 기원 (2.1.0). 출신 기술·생물 계통. 적지 않으면 '강철' */
-export type Origin = '강철' | '공생' | '항성' | '위상' | '잔향' | '결정' | '고철';
+export type Origin = '강철' | '공생' | '항성' | '위상' | '잔향' | '결정' | '고철' | '서리';
 
 /** 부관 전용 인물을 나중에 추가할 수 있도록 별도 타입도 열어 둔다 */
 export interface DeputyDef extends DeputyProfile {
@@ -617,6 +623,8 @@ export interface MechanicState {
   hist?: Array<{ t: number; u: Array<[number, Id, number, number, number, number]> }>;
   /** 일식 자리와 끝나는 시각 (3.34) */
   eclipse?: { x: number; y: number; until: number } | null;
+  /** 눈보라 자리와 끝나는 시각 (4.8) */
+  blizzard?: { x: number; y: number; until: number } | null;
   /** 쓰러진 적의 넋 (3.35) */
   remnants?: Array<{ defId: Id; pos: Vec2; at: number }>;
   /** 거대 자석 (3.36): 쓴 횟수와 마지막 결과 (세운 수·끌어온 수·빨아들인 잔해) */
@@ -774,6 +782,8 @@ export interface UnitState {
   /** 감속 장판 등: 이 시각까지 이동속도 × slowFactor */
   slowUntil: number;
   slowFactor: number;
+  /** (4.8) 냉기에 걸린 시각까지 (화면에서 서리 빛으로 보인다) */
+  chilledUntil?: number;
   /** 계산 완료된 최종 스탯 (modifier 적용 후) */
   stats: UnitStats;
   /** 구조물 대상 피해 배율 (siegeDamage 스탯 결과) */
@@ -837,6 +847,8 @@ export interface ProjectileState {
   targetPointId: Id | null;
   damage: number;
   siegeMultiplier: number;
+  /** (4.8) 서리 기원 냉기: 맞은 적을 이만큼 느리게 */
+  chill?: number;
   def: ProjectileDef;
   progress: number;      // 0~1
   trail: Vec2[];

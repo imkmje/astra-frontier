@@ -71,6 +71,19 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       const fighting = mine.filter((u) => enemyNear(s, u.pos, 300));
       return fighting.length >= 3 && use(centroid(fighting));
     }
+    case 'blizzard': {
+      if (st.charge < 1) return false;
+      // 적과 맞붙은 병력이 3기 이상일 때, 그 둘레에서 적이 가장 많이 걸리는 곳
+      const fighting = mine.filter((u) => enemyNear(s, u.pos, 300));
+      if (fighting.length < 3) return false;
+      const foes = s.units.filter((f) => f.side === 'enemy' && f.hp > 0);
+      let best: Vec2 | null = null, n = 0;
+      for (const u of fighting) {
+        const k = foes.filter((f) => (f.pos.x - u.pos.x) ** 2 + (f.pos.y - u.pos.y) ** 2 <= (m.radius * 0.9) ** 2).length;
+        if (k > n) { n = k; best = u.pos; }
+      }
+      return n >= 3 && use(best);
+    }
     case 'rewind': {
       if (st.charge < 1) return false;
       // 쓰러졌거나 크게 다친 병력이 가장 많이 걸리는 곳 (쓰러진 병력은 두 배로 친다)

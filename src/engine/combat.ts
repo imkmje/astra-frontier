@@ -334,6 +334,7 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
     targetPointId: target ? null : u.targetPointId,
     damage: u.stats.attackDamage,
     siegeMultiplier: u.siegeMul,
+    chill: u.stats.chill || undefined,
     def: def.projectile,
     progress: 0,
     trail: [],
@@ -418,6 +419,20 @@ export function updateProjectiles(
   s.projectiles.length = w;
 }
 
+/** 냉기가 늦출 수 있는 한도: 이동 속도 70% 아래로는 안 내린다 (겹쳐도 최대 30%) */
+export const CHILL_FLOOR = 0.7;
+export const CHILL_TIME = 2;
+/** (4.8) 서리 기원 냉기: 맞을 때마다 amount 만큼 더 느려지고(최대 30%), 마지막으로 맞은 뒤 2초 지나면 풀린다.
+ *  이미 더 세게 느려졌거나 얼어 있으면 건드리지 않는다. 구조물(이동 속도 0)은 상관없다 */
+export function applyChill(s: BattleState, u: UnitState, amount: number): void {
+  if (u.stats.moveSpeed <= 0) return;
+  const cur = s.time < u.slowUntil ? u.slowFactor : 1;
+  if (cur < CHILL_FLOOR) return;
+  u.slowFactor = Math.max(CHILL_FLOOR, cur - amount);
+  u.slowUntil = Math.max(u.slowUntil, s.time + CHILL_TIME);
+  u.chilledUntil = s.time + CHILL_TIME;
+}
+
 /** (3.33) 감속·정지 탄: 맞은 유닛에 상태를 건다. 구조물(이동 속도 0)은 정지만 받는다 */
 function hitStatus(s: BattleState, u: UnitState, d: ProjectileDef): void {
   if (d.slow && !(s.time < u.slowUntil && u.slowFactor <= d.slow.factor)) {
@@ -436,9 +451,9 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
   if (splash > 0) {
     damageArea(s, ctx, p.side, p.target, splash, p.damage, p.siegeMultiplier, p.ownerUid, p.def.armorPierce ?? 0);
     explosionFx(s, p.target, splash, color);
-    if (p.def.slow || p.def.stun) {
+    if (p.def.slow || p.def.stun || p.chill) {
       const r2 = splash * splash;
-      for (const u of s.units) if (u.side !== p.side && u.hp > 0 && dist2(u.pos, p.target) <= r2) hitStatus(s, u, p.def);
+      for (const u of s.units) if (u.side !== p.side && u.hp > 0 && dist2(u.pos, p.target) <= r2) { hitStatus(s, u, p.def); if (p.chill) applyChill(s, u, p.chill); }
     }
     return;
   }
@@ -452,7 +467,7 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
   if (t && t.hp > 0 && dist2(t.pos, p.target) <= (t.radius + 10) ** 2) {
     damageUnit(s, ctx, t, p.damage, p.ownerUid, p.def.armorPierce ?? 0);
     hitFx(s, t.pos, color, p.damage >= 40);
-    if (t.hp > 0) hitStatus(s, t, p.def);
+    if (t.hp > 0) { hitStatus(s, t, p.def); if (p.chill) applyChill(s, t, p.chill); }
   } else {
     emit(s, 'spark', p.target, '#8a96a3', { count: 2, speed: 80, life: 0.2, size: 1.5 });
   }

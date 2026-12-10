@@ -47,12 +47,17 @@ export const ORIGINS: Partial<Record<Origin, OriginDef>> = {
     trait: { name: '고철 회수', description: '병력이 쓰러지면 그 자재 비용의 15%를 돌려받는다.' },
     modifiers: (unitIds) => [{ stat: 'scrapRefund', op: 'add', value: 0.15, filter: { unitIds } }],
   },
+  서리: {
+    id: '서리', blurb: '얼음 행성의 혹한을 견뎌 낸 부대. 맞은 적의 발을 얼려 묶어 둔다.',
+    trait: { name: '냉기', description: '병력에게 맞은 적이 2초 동안 15% 느려진다. 계속 맞으면 겹쳐서 최대 30%까지 느려진다.' },
+    modifiers: (unitIds) => [{ stat: 'chill', op: 'add', value: 0.15, filter: { unitIds } }],
+  },
 };
 
 export const originOf = (c: CommanderDef): Origin => c.origin ?? '강철';
 /** (3.31) 화면에 보이는 세력 이름. 데이터 속 기원 id(강철·공생 …)는 저장 호환을 위해 그대로 둔다 */
 export const ORIGIN_NAME: Record<Origin, string> = {
-  강철: '개척 연합', 공생: '군체', 위상: '결정체', 항성: '태양족', 잔향: '망령', 결정: '결정체', 고철: '유랑단',
+  강철: '개척 연합', 공생: '군체', 위상: '결정체', 항성: '태양족', 잔향: '망령', 결정: '결정체', 고철: '유랑단', 서리: '서리족',
 };
 export const originName = (o: Origin | undefined): string => ORIGIN_NAME[o ?? '강철'];
 export function originModifiers(c: CommanderDef): StatModifier[] {

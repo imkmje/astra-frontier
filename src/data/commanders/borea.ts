@@ -1,0 +1,227 @@
+import type { CommanderDef } from '../../engine/types';
+
+/**
+ * 보레아 — 서리족 첫 사령관 (4.8).
+ * 정체성: 얼음 행성의 혹한을 버텨 낸 방어 지휘관. 적의 발을 얼려 묶고, 느려진 적을 멀리서 깎는다.
+ * 기원 특성 「냉기」(맞힌 적이 2초 15% 느려짐, 겹쳐 최대 30%)에 고유 장치 「눈보라」를 얹는다.
+ * 약점: 병력 하나하나의 화력이 낮아, 묶어 두지 못하면 밀린다.
+ */
+const BOR = { unitIds: ['bor_rifle', 'bor_lancer', 'bor_mortar', 'bor_colossus'] };
+
+const commander: CommanderDef = {
+  id: 'borea',
+  name: '보레아',
+  title: '혹한의 사령관',
+  origin: '서리',
+  description: '얼음 행성의 겨울을 버텨 낸 서리족 방어 지휘관. 궤도의 기상 장치로 눈보라를 불러 적을 묶고, 발이 얼어붙은 적을 멀리서 깎아 낸다.',
+  themeColor: '#9fd8ff',
+  order: 16,
+  startingSquad: [{ unitId: 'bor_rifle', count: 5 }, { unitId: 'bor_lancer', count: 1 }],
+  mechanic: {
+    type: 'blizzard',
+    name: '눈보라',
+    description: '충전이 차면 아군 곁(380 안)에 반경 200의 눈보라를 10초 동안 부른다. 안의 적은 이동 속도가 절반으로 떨어지고 공격이 20% 굼떠진다. 눈보라가 끝날 때 아직 안에 남은 적은 1.5초 동안 얼어붙는다(움직이지도 쏘지도 못함). 눈보라가 끝나야 다시 충전된다.',
+    radius: 200,
+    recharge: 26,
+    duration: 10,
+    maxDistance: 380,
+    slow: 0.5,
+    freeze: 1.5,
+    enemyModifiers: [{ stat: 'attackCooldown', op: 'mul', value: 0.2 }],
+  },
+  passive: {
+    id: 'bor_frostbite',
+    name: '혹한 단련',
+    description: '혹한에서 단련된 보레아의 병력은 공격력이 10% 높다.',
+    modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: BOR }],
+  },
+  doctrines: [
+    { id: 'bor_docDeep', name: '깊은 냉기 교리', unlockLevel: 6,
+      description: '혹한 단련 대신: 냉기가 한 번에 더 세게 든다(맞을 때마다 20% 느려짐, 최대 30%는 그대로).',
+      modifiers: [{ stat: 'chill', op: 'add', value: 0.05, filter: BOR }] },
+    { id: 'bor_docWinter', name: '긴 겨울 교리', unlockLevel: 10,
+      description: '혹한 단련 대신: 보레아의 병력 최대 체력 +15%. 오래 버티며 묶어 둔다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.15, filter: BOR }] },
+  ],
+  units: [
+    {
+      id: 'bor_rifle',
+      name: '서리 소총병',
+      description: '얼음 탄을 쏘는 기본 보병. 화력은 낮지만 빨리 쏘아 냉기를 금방 겹쳐 건다.',
+      side: 'player',
+      tags: ['infantry', 'light'],
+      cost: { alloy: 50, ether: 0 },
+      buildTime: 5,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 160, armor: 2, moveSpeed: 60, attackDamage: 12, attackCooldown: 0.55, attackRange: 150, sightRange: 220 },
+      projectile: { style: 'tracer', speed: 620, color: '#bfe8ff', trailLength: 12, splashRadius: 0 },
+      visual: { hull: 'circle', size: 9, locomotion: 'foot' },
+      role: 'back',
+    },
+    {
+      id: 'bor_lancer',
+      name: '빙창 보행기',
+      description: '얼음 창을 앞세운 두꺼운 전열 기체. 가까이 붙은 적을 찌르며 길을 막는다.',
+      side: 'player',
+      tags: ['mech', 'armored'],
+      cost: { alloy: 115, ether: 0 },
+      buildTime: 9,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 1000, armor: 4, moveSpeed: 48, attackDamage: 26, attackCooldown: 1.1, attackRange: 70, sightRange: 220 },
+      projectile: { style: 'beam', speed: 0, color: '#dff4ff' },
+      visual: { hull: 'hexagon', size: 14, turret: { length: 12, width: 3 }, locomotion: 'legs' },
+      role: 'front',
+    },
+    {
+      id: 'bor_mortar',
+      name: '한파 박격포',
+      description: '얼음 포탄을 높이 쏘아 뭉친 적 둘레(50)를 함께 맞힌다. 맞은 적 모두가 냉기에 걸린다.',
+      side: 'player',
+      tags: ['vehicle', 'siege'],
+      cost: { alloy: 125, ether: 20 },
+      buildTime: 11,
+      unlockLevel: 2,
+      deployMode: 'factory',
+      stats: { maxHp: 420, armor: 2, moveSpeed: 44, attackDamage: 40, attackCooldown: 2.2, attackRange: 300, sightRange: 320 },
+      projectile: { style: 'shell', speed: 420, color: '#bfe8ff', trailLength: 14, splashRadius: 50, arc: true },
+      visual: { hull: 'square', size: 13, turret: { length: 12, width: 4 }, locomotion: 'tracks' },
+      role: 'back',
+    },
+    {
+      id: 'bor_colossus',
+      name: '빙하 거상',
+      description: '빙하를 깎아 두른 거대 보행 기체. 맞은 자리에 얼음 파편을 흩뿌려 둘레(45)를 함께 친다. 한 번에 하나만.',
+      side: 'player',
+      tags: ['mech', 'heavy', 'armored'],
+      cost: { alloy: 300, ether: 55 },
+      buildTime: 18,
+      unlockLevel: 3,
+      deployMode: 'factory',
+      maxActive: 1,
+      stats: { maxHp: 2300, armor: 6, moveSpeed: 34, attackDamage: 60, attackCooldown: 1.7, attackRange: 200, sightRange: 280 },
+      projectile: { style: 'shell', speed: 560, color: '#e6f6ff', trailLength: 18, splashRadius: 45 },
+      visual: { hull: 'hexagon', size: 22, turret: { length: 18, width: 6, barrels: 2 }, locomotion: 'legs' },
+      role: 'front',
+    },
+  ],
+  skills: [
+    {
+      id: 'bor_iceShard',
+      name: '빙창 낙하',
+      description: '지정한 곳에 0.5초 뒤 얼음 창이 떨어져 둘레(90)에 피해 80, 맞은 적은 3초 동안 40% 느려진다.',
+      cooldown: 32,
+      etherCost: 30,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 90 },
+      effects: [
+        { kind: 'damageArea', radius: 90, damage: 80, delay: 0.5 },
+        { kind: 'zone', radius: 90, duration: 3, tickInterval: 1, damagePerTick: 0, slow: 0.4 },
+      ],
+      fx: { shake: 0.2, flash: true, particles: 'sparks', color: '#bfe8ff' },
+      glyph: '❄',
+    },
+    {
+      id: 'bor_rime',
+      name: '서리 갑주',
+      description: '지정 구역(160) 안의 내 병력이 10초 동안 서리 갑주를 둘러 장갑 +3.',
+      cooldown: 50,
+      etherCost: 30,
+      unlockLevel: 3,
+      targeting: { type: 'point', previewRadius: 160 },
+      effects: [{ kind: 'buff', duration: 10, radius: 160, modifiers: [{ stat: 'armor', op: 'add', value: 3 }] }],
+      fx: { shake: 0.1, particles: 'smoke', color: '#dff4ff' },
+      glyph: '⛨',
+    },
+    {
+      id: 'bor_hail',
+      name: '우박 폭풍',
+      description: '지정 구역에 얼음덩이 10개가 쏟아진다. 한 덩이마다 둘레 40에 피해 40.',
+      cooldown: 75,
+      etherCost: 45,
+      unlockLevel: 4,
+      targeting: { type: 'point', previewRadius: 130 },
+      effects: [{ kind: 'bombardment', shells: 10, interval: 0.18, spread: 130, shellRadius: 40, damagePerShell: 40 }],
+      fx: { shake: 0.3, particles: 'debris', color: '#dff4ff' },
+      glyph: '☄',
+    },
+  ],
+  deputy: {
+    passive: {
+      id: 'bor_deputyCold',
+      name: '찬 바람',
+      description: '모든 아군 병력의 공격이 맞힌 적을 2초 동안 5% 느리게 한다(서리족 냉기와 겹쳐 최대 30%).',
+      modifiers: [{ stat: 'chill', op: 'add', value: 0.05 }],
+    },
+    skill: {
+      id: 'bor_deputyShard',
+      name: '빙창 낙하',
+      description: '지정한 곳에 0.5초 뒤 얼음 창이 떨어져 둘레(80)에 피해 65, 맞은 적은 3초 동안 40% 느려진다.',
+      cooldown: 42,
+      etherCost: 25,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 80 },
+      effects: [
+        { kind: 'damageArea', radius: 80, damage: 65, delay: 0.5 },
+        { kind: 'zone', radius: 80, duration: 3, tickInterval: 1, damagePerTick: 0, slow: 0.4 },
+      ],
+      fx: { shake: 0.2, flash: true, particles: 'sparks', color: '#bfe8ff' },
+      glyph: '❄',
+    },
+  },
+  battleUpgrades: [
+    {
+      id: 'bu_frostCore',
+      name: '서리 핵',
+      description: '보레아의 병력 공격력이 랭크마다 8% 늘어난다. (보레아 전용)',
+      maxRank: 2,
+      costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
+      researchTime: 12,
+      modifiersPerRank: [{ stat: 'attackDamage', op: 'mul', value: 0.08, filter: BOR }],
+      glyph: '❄',
+    },
+  ],
+  levels: [
+    { level: 1, perks: [
+      { type: 'unlockUnit', unitId: 'bor_rifle' }, { type: 'unlockUnit', unitId: 'bor_lancer' }, { type: 'unlockSkill', skillId: 'bor_iceShard' },
+    ] },
+    { level: 2, perks: [
+      { type: 'unlockUnit', unitId: 'bor_mortar' },
+      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 40 }, label: '시작 자재 +40' },
+    ] },
+    { level: 3, perks: [
+      { type: 'unlockUnit', unitId: 'bor_colossus' }, { type: 'unlockSkill', skillId: 'bor_rime' },
+    ] },
+    { level: 4, perks: [
+      { type: 'unlockSkill', skillId: 'bor_hail' },
+      { type: 'skillTweak', skillId: 'bor_iceShard', effectScale: 1.25, label: '빙창 낙하 피해 +25%' },
+    ] },
+    { level: 5, perks: [
+      { type: 'modifier', modifier: { stat: 'startEther', op: 'add', value: 25 }, label: '시작 에테르 +25' },
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.1, filter: { unitIds: ['bor_rifle'] } }, label: '서리 소총병 체력 +10%' },
+    ] },
+    { level: 6, perks: [
+      { type: 'modifier', modifier: { stat: 'attackRange', op: 'mul', value: 0.1, filter: { unitIds: ['bor_mortar'] } }, label: '한파 박격포 사거리 +10%' },
+      { type: 'skillTweak', skillId: 'bor_rime', cooldownMul: 0.8, label: '서리 갑주 재사용 -20%' },
+    ] },
+    { level: 7, perks: [
+      { type: 'modifier', modifier: { stat: 'unitCost', op: 'mul', value: -0.1, filter: { unitIds: ['bor_colossus'] } }, label: '빙하 거상 비용 -10%' },
+      { type: 'modifier', modifier: { stat: 'armor', op: 'add', value: 1, filter: BOR }, label: '보레아의 병력 장갑 +1' },
+    ] },
+    { level: 8, perks: [
+      { type: 'skillTweak', skillId: 'bor_iceShard', cooldownMul: 0.8, label: '빙창 낙하 재사용 -20%' },
+      { type: 'modifier', modifier: { stat: 'damageTaken', op: 'mul', value: -0.05 }, label: '모든 아군 받는 피해 -5%' },
+    ] },
+    { level: 9, perks: [
+      { type: 'modifier', modifier: { stat: 'skillCooldown', op: 'mul', value: -0.1 }, label: '모든 스킬 재사용 -10%' },
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.1, filter: BOR }, label: '보레아의 병력 최대 체력 +10%' },
+    ] },
+    { level: 10, perks: [
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.06, filter: BOR }, label: '[극의] 보레아의 병력 공격력 +6%' },
+      { type: 'skillTweak', skillId: 'bor_hail', cooldownMul: 0.75, label: '[극의] 우박 폭풍 재사용 -25%' },
+    ] },
+  ],
+};
+
+export default commander;

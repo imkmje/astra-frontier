@@ -669,6 +669,7 @@ function drawOwnerMechanic(ctx: CanvasRenderingContext2D, s: BattleState, ms: Me
   drawCreep(ctx, s, ms, cid, t);
   drawRewindGhosts(ctx, s, ms, cid, t);
   drawEclipse(ctx, s, ms, cid, t);
+  drawBlizzard(ctx, s, ms, cid, t);
   drawRemnants(ctx, s, ms, t);
   drawMagnetScrap(ctx, s, ms, t);
 }
@@ -727,6 +728,31 @@ function drawEclipse(ctx: CanvasRenderingContext2D, s: BattleState, ms: Mechanic
     ctx.lineTo(e.x + Math.cos(a) * (R * 0.97 + l), e.y + Math.sin(a) * (R * 0.97 + l)); ctx.stroke();
   }
   ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+}
+
+/** 눈보라 (4.8): 희뿌연 원 + 얼음빛 테두리 + 빙빙 도는 눈발. 끝나 갈수록 테가 빨리 깜빡인다(곧 얼어붙음) */
+function drawBlizzard(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, cid: string, t: number): void {
+  const e = ms.blizzard;
+  if (!e || e.until <= s.time) return;
+  const c = commanderById.get(cid);
+  const m = c && grownMechanic(s, c, cid);
+  const R = m?.type === 'blizzard' ? m.radius : 200;
+  const dur = m?.type === 'blizzard' ? m.duration : 10;
+  const left = e.until - s.time;
+  const k = Math.min(1, (s.time - (e.until - dur)) / 0.5);
+  const g = ctx.createRadialGradient(e.x, e.y, R * 0.1, e.x, e.y, R);
+  g.addColorStop(0, 'rgba(225,242,255,0.34)'); g.addColorStop(0.8, 'rgba(190,225,255,0.24)'); g.addColorStop(1, 'rgba(190,225,255,0)');
+  ctx.globalAlpha = k; ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(e.x, e.y, R, 0, TAU); ctx.fill();
+  const blink = left < 2 ? 0.55 + 0.45 * Math.sin(t * 18) : 0.8;
+  edgeRing(ctx, e.x, e.y, R * 0.97, '#bfe8ff', k * blink);
+  ctx.fillStyle = '#ffffff';
+  for (let i = 0; i < 40; i++) {
+    const a = (i * 2.399) + t * (0.6 + (i % 5) * 0.12), rr = R * (0.15 + ((i * 37) % 80) / 100);
+    ctx.globalAlpha = k * (0.35 + 0.4 * ((i % 3) / 2));
+    ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr, px(1.6 + (i % 3)), 0, TAU); ctx.fill();
+  }
   ctx.globalAlpha = 1;
 }
 

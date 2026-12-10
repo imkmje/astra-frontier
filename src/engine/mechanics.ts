@@ -42,6 +42,9 @@
  *   기록으로 되돌린다: 그때 자리로 돌아가고 체력·보호막은 그때와 지금 중 높은 쪽. 그사이 쓰러진 병력은
  *   maxRevive 기까지 그때 체력으로 되살아난다. 쓰고 나면 기록을 비운다(같은 과거로 두 번 돌아가지 못함).
  *
+ * 보레아 · 눈보라 (blizzard, 4.8)
+ *   아군 곁에 눈보라를 몰아친다. 안의 적은 느려지고 공격이 굼떠진다. 끝날 때 안에 남은 적은 잠깐 얼어붙는다.
+ *
  * 녹스 · 일식 (eclipse, 3.34)
  *   충전이 차면 아군 곁에 어둠의 원을 duration 초 드리운다. 원 안의 적은 enemyModifiers(사거리 감소 등),
  *   원 안의 내 병력은 숨는다(적은 reveal 안에 들어와야 노린다) + allyModifiers(보호막 회복 등).
@@ -125,6 +128,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'spawnNest') return m.creepStart;
   if (m?.type === 'rewind') return m.radius;
   if (m?.type === 'eclipse') return m.radius;
+  if (m?.type === 'blizzard') return m.radius;
   if (m?.type === 'magnet') return m.radius;
   return null;
 }
@@ -145,6 +149,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'spawnNest') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'rewind') return st.charge >= 1 && rewindTargets(s, pos, m, who).length > 0;
   if (m?.type === 'eclipse') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
+  if (m?.type === 'blizzard') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   if (m?.type === 'magnet') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   return false;
 }
@@ -155,7 +160,7 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
   const m = mechanicOf(s, who);
   if (!m) return null;
   if (m.type === 'titanCannon') return livingTitans(s, m.unitId, who).map((t) => ({ pos: t.pos, r: m.range }));
-  const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'magnet' ? m.maxDistance : 0;
+  const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'magnet' ? m.maxDistance : 0;
   if (!d) return null;
   const zones = s.units.filter((u) => u.controller === who && u.hp > 0).map((u) => ({ pos: u.pos, r: d }));
   for (const p of ctx.mission.map.points) if (s.points[p.id]?.owner === 'player') zones.push({ pos: p.pos, r: d });
@@ -286,6 +291,17 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     st.charge = 0;
     emit(s, 'ring', pos, ECLIPSE_COLOR, { life: 0.9, size: m.radius * 2.2 });
     emit(s, 'smoke', pos, '#1a1622', { count: 14, speed: 90, life: 1.6, size: 26, drag: 1 });
+    cue();
+    used();
+    return { ok: true };
+  }
+  if (m.type === 'blizzard') {
+    if (st.charge < 1) return { ok: false, reason: 'charge' };
+    if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
+    st.blizzard = { x: pos.x, y: pos.y, until: s.time + m.duration };
+    st.charge = 0;
+    emit(s, 'ring', pos, BLIZZARD_COLOR, { life: 0.9, size: m.radius * 2.2 });
+    emit(s, 'smoke', pos, '#dff4ff', { count: 16, speed: 110, life: 1.4, size: 22, drag: 1 });
     cue();
     used();
     return { ok: true };
@@ -501,6 +517,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
       if (st.scrap?.length && st.scrap[0].at + m.scrapLife < s.time) st.scrap = st.scrap.filter((p) => p.at + m.scrapLife >= s.time);
     }
     if (m.type === 'eclipse') { if (!activeEclipse(s, who)) recharge(m.recharge); updateEclipse(s, m, who, dt); }
+    if (m.type === 'blizzard') { if (!activeBlizzard(s, who)) recharge(m.recharge); updateBlizzard(s, m, who, dt); }
     if (m.type === 'reassemble') {
       recharge(m.recharge);
       // 오래된 잔해는 녹슬어 사라진다
@@ -863,6 +880,52 @@ function updateEclipse(s: BattleState, m: EclipseMech, who: MechanicOwner, dt: n
     const def = unitById.get(u.defId);
     if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
   }
+}
+
+/* ───────────── 눈보라 (4.8) ───────────── */
+
+export const BLIZZARD_COLOR = '#bfe8ff';
+const BLZ_FOE = 'blizzardE';
+type BlizzardMech = Extract<CommanderMechanic, { type: 'blizzard' }>;
+
+/** 지금 몰아치는 눈보라 (없거나 끝났으면 null) */
+export function activeBlizzard(s: BattleState, who: MechanicOwner = 'player'): { x: number; y: number; until: number } | null {
+  const e = mstate(s, who).blizzard;
+  return e && e.until > s.time ? e : null;
+}
+
+function updateBlizzard(s: BattleState, m: BlizzardMech, who: MechanicOwner, dt: number): void {
+  const st = mstate(s, who);
+  const e = st.blizzard;
+  if (!e) return;
+  const r2 = m.radius * m.radius;
+  const ended = e.until <= s.time;
+  const tick = ended || Math.floor(s.time * 4) !== Math.floor((s.time - dt) * 4);
+  if (!tick) return;
+  for (const u of s.units) {
+    if (u.hp <= 0 || u.side !== 'enemy') continue;
+    const inside = !ended && dist2(u.pos, e) <= r2;
+    if (inside && u.stats.moveSpeed > 0) {
+      const cur = s.time < u.slowUntil ? u.slowFactor : 1;
+      if (cur > m.slow) u.slowFactor = m.slow;
+      u.slowUntil = Math.max(u.slowUntil, s.time + 0.35);
+      u.chilledUntil = s.time + 0.35;
+    }
+    // 끝나는 순간 아직 안에 있던 적은 얼어붙는다
+    if (ended && dist2(u.pos, e) <= r2 && m.freeze > 0) {
+      u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, s.time + m.freeze);
+      u.cooldown = Math.max(u.cooldown, m.freeze);
+      u.chilledUntil = s.time + m.freeze;
+      emit(s, 'ring', u.pos, BLIZZARD_COLOR, { life: Math.min(1, m.freeze), size: u.radius * 2.6 });
+    }
+    const has = u.buffs.some((b) => b.key === BLZ_FOE);
+    if (inside === has) continue;
+    if (inside) u.buffs.push({ key: BLZ_FOE, until: PERMANENT, modifiers: m.enemyModifiers });
+    else u.buffs = u.buffs.filter((b) => b.key !== BLZ_FOE);
+    const def = unitById.get(u.defId);
+    if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+  }
+  if (ended) { st.blizzard = null; emit(s, 'ring', e, BLIZZARD_COLOR, { life: 0.6, size: m.radius * 2 }); }
 }
 
 /* ───────────── 되감기 지대 ───────────── */
