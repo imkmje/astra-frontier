@@ -104,6 +104,8 @@ export interface VectorVisual {
   turret?: { length: number; width: number; barrels?: number; color?: string };
   /** 다리/궤도 등 이동 애니메이션 힌트 */
   locomotion?: 'foot' | 'wheels' | 'tracks' | 'legs' | 'hover' | 'rail';
+  /** (4.0) 적 세력 외형: 기원 전용 모델 틀을 적 색(흑요석·불씨)으로 빌려 쓴다 */
+  kit?: 'phase' | 'stellar' | 'echo' | 'scrap';
 }
 
 export type ProjectileStyle = 'bullet' | 'tracer' | 'shell' | 'rail' | 'beam' | 'missile' | 'grenade';

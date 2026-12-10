@@ -28,7 +28,7 @@ const GROUND: Record<Biome, [string, string, string, string]> = {
 };
 export const BIOME_NAME: Record<Biome, string> = {
   dust: '마른 황무지', steppe: '초원', canyon: '붉은 협곡', crystal: '결정 평원', hive: '군체 둥지', shadow: '그림자 협곡',
-  ash: '잿빛 폐허', ice: '얼음 행성', jungle: '외계 밀림', volcano: '화산 지대',
+  ash: '잿빛 고원', ice: '얼음 행성', jungle: '외계 밀림', volcano: '화산 지대',
 };
 
 /** 정해진 씨앗으로 같은 지도는 늘 같은 무늬 */

@@ -115,7 +115,7 @@ function startBotWithAlly(missionId: string, main: string, deputy: string, ally:
   const mission = missions.find((m) => m.id === missionId)!;
   const { state: s, ctx } = createBattle({
     mission, loadout: { mainCommanderId: main, deputyId: deputy, allyId: ally }, theme: { player: '#4fd1e8', enemy: '#ff5c5c' },
-    commanderLevel: 5, allyLevel: 5,
+    commanderLevel: Math.max(5, mission.recommendedLevel), allyLevel: Math.max(5, mission.recommendedLevel),
   });
   s.auto.produceSet = [...s.buildable];
   s.auto.skillSet = s.skills.map((k) => k.skillId);

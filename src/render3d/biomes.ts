@@ -55,6 +55,6 @@ export const BIOMES: Record<Biome, BiomeDef> = {
   hive: { ...BASE, fog: 0x8a7480, fogK: 1.25, sun: { color: 0xffd0c0, k: 3.8, dir: [-120, 55, 70] }, burn: 0.35, tint: [0.96, 0.88, 0.9], flora: { count: 34, color: 0xb46cff }, trees: 1.4 },
   // 그림자 협곡: 검은 바위 협곡, 해 질 녘 푸른 공기 (그림자 협곡 구조)
   shadow: { ...BASE, hdri: 'kiara_9_dusk', tex: ['dark_rock_02', 'dark_rock', 'rocky_trail', 'rock_ground'], fog: 0x5a6078, fogK: 1.2, sun: { color: 0xffc8a0, k: 3.2, dir: [-160, 36, 70] }, hemi: { sky: 0x8898c8, ground: 0x2a2830, k: 0.42 }, exposure: 0.92, env: 0.3, rock: 0.12, sand: 0.3, burn: 0.1, tint: [1.25, 1.3, 1.45], flora: { count: 12, color: 0x7f9cff }, trees: 0.8, rockTint: [0.3, 0.32, 0.4] },
-  // 끝없는 전선: 잿빛 폐허
-  ash: { ...BASE, fog: 0x8c8682, sun: { color: 0xf4eee4, k: 4.1, dir: [-120, 64, 40] }, burn: 0.22, tint: [0.92, 0.92, 0.92], trees: 2.2 },
+  // 잿빛 고원 (4.0, 3장): 화산재가 덮인 회색 자갈 벌판과 검은 바위, 흐린 잿빛 하늘. 땅 틈에 불씨가 희미하게 빛난다
+  ash: { ...BASE, hdri: 'industrial_sunset_02', tex: ['gravelly_sand', 'dark_rock', 'ground_grey', 'burned_ground_01'], glow: [0.9, 0.22, 0.04], fog: 0x8a8480, fogK: 1.15, sun: { color: 0xf2e6da, k: 3.8, dir: [-120, 58, 40] }, hemi: { sky: 0xa8a8b0, ground: 0x3a3634, k: 0.32 }, exposure: 0.9, env: 0.28, rock: 0.15, sand: 0.2, burn: 0.3, tint: [0.62, 0.61, 0.62], flora: { count: 0, color: 0xff7040 }, crystals: 0, trees: 0.6, rockTint: [0.32, 0.3, 0.32] },
 };

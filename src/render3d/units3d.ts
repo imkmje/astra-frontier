@@ -12,6 +12,7 @@ import * as M from '../mockup/models';
 import * as F from './frontierModels';
 import { SIGNATURES, SOLDIER_SIGS } from './signatures';
 import { buildOriginModel } from './originModels';
+import type { KitId } from './originKits';
 import { kitFor } from './originKits';
 import { bake, type BakedModel, type BakedPart } from './bake';
 import { buildMechPose, hasMech, SHOOT_POSE, type MechId } from './mechKit';
@@ -255,7 +256,34 @@ export function mutantLook(u: Pick<UnitState, 'buffs'>, now: number): boolean {
 /** 변이체 모델 열쇠 앞머리 */
 const MUTANT_SIG = 'mut|';
 
+/** (4.0) 적 세력 '파수대': 기원 모델 틀을 흑요석 몸체 + 불씨 빛으로 */
+const ENEMY_KIT = 'ekit:';
+const OBSIDIAN = new THREE.Color(0x2a2228);
+const EMBER = 0xff6a2e;
+function obsidian(m: THREE.Material): THREE.Material {
+  const c = m.clone() as THREE.MeshStandardMaterial;
+  if (!('emissive' in c)) return c;
+  const glowing = c.emissiveIntensity > 1 && c.emissive.getHex() !== 0;
+  if (glowing) { c.color.setHex(EMBER); c.emissive.setHex(EMBER); }
+  else {
+    c.color.lerp(OBSIDIAN, 0.78);
+    if (c.emissive.getHex() !== 0) { c.emissive.setHex(EMBER); c.emissiveIntensity = Math.min(c.emissiveIntensity, 0.45); }
+    c.metalness = Math.max(c.metalness, 0.55); c.roughness = Math.min(c.roughness, 0.3);
+    addRim(c, new THREE.Color(unitLook.enemy), unitLook.rim);
+  }
+  return c;
+}
+
 function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, sig = ''): Template {
+  if (sig.startsWith(ENEMY_KIT)) {
+    const om = buildOriginModel(sig.slice(ENEMY_KIT.length) as KitId, kind, ph, EMBER);
+    if (om) {
+      if ('group' in om) { F.shadeModel(om.group); return { model: bakeM(om.group, { recolor: obsidian }), base: 0 }; }
+      const v = om.vehicle; F.shadeModel(v.root);
+      return { model: bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor: obsidian }), base: 0 };
+    }
+    return buildTemplate(kind, variant, lv, ph, '');
+  }
   // 3.43: 변이체 — 원래 모델을 지은 뒤 가시·혹을 덧붙여 굽는다
   if (sig.startsWith(MUTANT_SIG)) {
     mutantNext = true;
@@ -499,7 +527,7 @@ export class UnitLayer {
     if (!k) {
       const c = classify(def);
       const own = this.owner(def.id);
-      k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY, sig: def.id in COMMANDER_MODELS ? `um:${def.id}` : def.id in SIGNATURES ? def.id : c.kind === 'soldier' && own && own in SOLDIER_SIGS && c.variant !== 'enemy' ? `cmd:${own}` : '' };
+      k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY, sig: def.visual.kit && c.variant === 'enemy' ? `${ENEMY_KIT}${def.visual.kit}` : def.id in COMMANDER_MODELS ? `um:${def.id}` : def.id in SIGNATURES ? def.id : c.kind === 'soldier' && own && own in SOLDIER_SIGS && c.variant !== 'enemy' ? `cmd:${own}` : '' };
       this.kindCache.set(def.id, k);
     }
     return k;

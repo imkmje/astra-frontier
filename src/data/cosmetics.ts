@@ -14,6 +14,7 @@ export const UNIT_COLORS: UnitColorDef[] = [
   { id: 'amethyst', name: '자수정', color: '#c08bff', achievement: 'ach_ch2' },
   { id: 'steel', name: '강철', color: '#b8c7d6', achievement: 'ach_hard' },
   { id: 'aurora', name: '극광', color: '#7dffd8', achievement: 'ach_endless15' },
+  { id: 'obsidian', name: '흑요석', color: '#9aa3c8', achievement: 'ach_ch3' },
   { id: 'rose', name: '장미 수정', color: '#ff9fd6', achievement: 'ach_allCommanders' },
 ];
 
