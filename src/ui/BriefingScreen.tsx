@@ -46,9 +46,11 @@ interface Props {
   /** 3.19 무작위 전장 보상 가산 (예: 25 → +25%) */
   randomBonus?: number;
   randomCmdrBonus?: number;
+  /** 3.48 작전 변수 */
+  weekly?: { rules: Array<{ name: string; description: string; bonus: number }>; bonus: number; done: boolean } | null;
 }
 
-export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick, onDifficulty, onBack, onLaunch, daily, randomBonus, randomCmdrBonus }: Props) {
+export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick, onDifficulty, onBack, onLaunch, daily, weekly, randomBonus, randomCmdrBonus }: Props) {
   const diff = difficultyOf(difficulty);
   const endless = m.mode === 'endless';
   const rec = save.missions[m.id];
@@ -64,6 +66,8 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
   const bonuses = [
     daily && { tone: '#f0c03c', title: `오늘의 작전 · ${daily.name}`, text: `${daily.description} ${daily.done ? '(오늘 보상은 이미 받음)' : '오늘 처음 승리하면 보상 1.5배.'}` },
     !!randomBonus && { tone: '#7fd1ff', title: `무작위 전장 +${randomBonus}%`, text: '이기든 지든 이번 판 보상에 붙는다.' },
+    !!weekly && { tone: '#ff8a5c', title: `작전 변수 · 규칙 ${weekly.rules.length}개`, text: weekly.done ? '이번 주 보상은 이미 받았다. 연습으로 다시 할 수 있다.' : `이번 주 처음 승리하면 보상 +${weekly.bonus}% (규칙 보상의 합).` },
+    ...(weekly?.rules ?? []).map((r) => ({ tone: '#ff8a5c', title: `${r.name} · +${Math.round(r.bonus * 100)}%`, text: r.description })),
     !!randomCmdrBonus && { tone: '#7fd1ff', title: `무작위 사령관 +${randomCmdrBonus}%`, text: `주력을 바꾸면 사라진다.${randomBonus ? ' 무작위 전장과 곱해진다.' : ''}` },
   ].filter(Boolean) as Array<{ tone: string; title: string; text: string }>;
   const stats: Array<[string, string]> = [

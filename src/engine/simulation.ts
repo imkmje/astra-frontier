@@ -58,6 +58,8 @@ export interface BattleSetup {
   extraModifiers?: Partial<Record<Controller, StatModifier[]>>;
   /** (3.20) 지휘 숙련 배분: 주력·AI 아군 */
   mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc };
+  /** (3.48) 작전 변수: 공세 규모(count)·간격(time) 배율 */
+  waveMods?: { count?: number; time?: number };
 }
 
 export function createBattle(setup: BattleSetup): { state: BattleState; ctx: BattleCtx } {
@@ -140,6 +142,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     ...(setup.mastery?.main || (ally && setup.mastery?.ally)
       ? { mastery: { player: setup.mastery?.main, allyAI: ally ? setup.mastery?.ally : undefined } } : {}),
     areaMul: { player: areaMul(level, setup.mastery?.main), ...(ally ? { allyAI: areaMul(allyLevel, setup.mastery?.ally) } : {}) },
+    ...(setup.waveMods ? { waveMods: setup.waveMods } : {}),
     drops: [],
     builds: [],
     radio: [],
@@ -336,18 +339,20 @@ const basePos = (ctx: BattleCtx): Vec2 =>
 
 /** 웨이브의 시작 시각을 계산 (아직 알 수 없으면 null) */
 export function waveStartTime(s: BattleState, w: WaveDef): number | null {
-  if (w.trigger.type === 'time') return w.trigger.at;
+  const k = s.waveMods?.time ?? 1; // 작전 변수: 공세가 더 일찍(1 미만) 온다
+  if (w.trigger.type === 'time') return w.trigger.at * k;
   const done = s.objectiveCompletedAt[w.trigger.objectiveId];
-  return done === undefined ? null : done + w.trigger.delay;
+  return done === undefined ? null : done + w.trigger.delay * k;
 }
 
 /** 웨이브 내 n 번째 유닛의 등장 시각(웨이브 시작 기준)과 유닛 id */
-function waveSchedule(w: WaveDef): Array<{ unitId: Id; at: number }> {
+function waveSchedule(w: WaveDef, countMul = 1): Array<{ unitId: Id; at: number }> {
   const out: Array<{ unitId: Id; at: number }> = [];
   let t = 0;
   for (const g of w.groups) {
     const iv = g.spawnInterval ?? 0.6;
-    for (let i = 0; i < g.count; i++) { out.push({ unitId: g.unitId, at: t }); t += iv; }
+    const n = countMul === 1 ? g.count : Math.max(1, Math.round(g.count * countMul));
+    for (let i = 0; i < n; i++) { out.push({ unitId: g.unitId, at: t }); t += iv; }
   }
   return out;
 }
@@ -368,7 +373,7 @@ function updateWaves(s: BattleState, ctx: BattleCtx): void {
       radioWave(s, ctx, w);
       s.waveSpawned[w.id] = 0;
     }
-    const sched = waveSchedule(w);
+    const sched = waveSchedule(w, s.waveMods?.count ?? 1);
     const elapsed = s.time - s.waveStartedAt[w.id];
     const spawnPt = ctx.pointDefs.get(w.spawnPointId);
     if (!spawnPt) continue;
@@ -500,7 +505,7 @@ function composeWave(s: BattleState, E: NonNullable<MissionDef['endless']>, n: n
 function updateWaveClears(s: BattleState, ctx: BattleCtx): void {
   for (const w of allWaves(s, ctx)) {
     if (s.waveStartedAt[w.id] === undefined || s.waveClearedAt[w.id] !== undefined) continue;
-    const total = w.groups.reduce((a, g) => a + g.count, 0);
+    const total = waveSchedule(w, s.waveMods?.count ?? 1).length;
     if ((s.waveSpawned[w.id] ?? 0) < total) continue;
     if (s.units.some((u) => u.waveId === w.id && u.hp > 0)) continue;
     s.waveClearedAt[w.id] = s.time;
