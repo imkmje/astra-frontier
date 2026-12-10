@@ -501,7 +501,35 @@ export function buildDropship(): THREE.Group {
 
 /* ───────────── 군체 생물 ───────────── */
 /** 갑각: 윤이 나는 어두운 껍질 */
-const chitin = (hex: number) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.32, metalness: 0.12 });
+// 3.41: 덜 번들거리게(거칠기 0.32→0.55), 정점 색으로 명암·마디 줄무늬 (shadeChitin)
+const chitin = (hex: number) => Object.assign(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.55, metalness: 0.06, vertexColors: true }), { userData: { chitin: true } });
+
+/**
+ * 갑각 명암 (3.41): 등은 밝고 배·다리 끝은 어둡게, 몸 길이를 따라 마디 줄무늬.
+ * 한 가지 색으로 칠한 플라스틱 같은 느낌을 없앤다. 정점 색이라 구운 뒤에도 그대로 남는다.
+ */
+export function shadeChitin(g: THREE.Object3D): void {
+  g.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(g);
+  const h = Math.max(0.01, box.max.y - box.min.y);
+  const v = new THREE.Vector3();
+  g.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || Array.isArray(m.material) || !m.material.userData.chitin) return;
+    const geo = m.geometry;
+    const pos = geo.attributes.position as THREE.BufferAttribute;
+    const col = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+      const t = Math.min(1, Math.max(0, (v.y - box.min.y) / h));
+      const shade = 0.35 + 1.05 * Math.pow(t, 1.2);                 // 배 0.35 → 등 1.4
+      const band = 0.62 + 0.38 * (Math.sin(v.x * 9) > 0 ? 1 : 0);  // 마디 줄무늬 (위에서 보이는 등에 마디가 드러나게)
+      const k = shade * band;
+      col.set([k, k * 0.97, k * 0.95], i * 3);
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  });
+}
 /** 표면을 살짝 울퉁불퉁하게 (생물 느낌) */
 function bumpy(g: THREE.BufferGeometry, amp: number, f: number, seed = 0): THREE.BufferGeometry {
   const p = g.attributes.position as THREE.BufferAttribute; const v = new THREE.Vector3();
@@ -534,6 +562,7 @@ export function buildMite(ph = -1): THREE.Group {
       limb(g, hip, knee, 0.05, 0.045, shell, 5); limb(g, knee, foot, 0.045, 0.012, shell, 5);
     }
   }
+  shadeChitin(g);
   return g;
 }
 
@@ -569,6 +598,7 @@ export function buildCrusher(ph = -1): THREE.Group {
       g.add(lit(new THREE.SphereGeometry(0.1, 6, 4), sac, knee.x, knee.y + 0.18, knee.z)); // 무릎 마디 빛
     }
   }
+  shadeChitin(g);
   return g;
 }
 
@@ -593,6 +623,7 @@ export function buildWraith(): THREE.Group {
       v.position.set(0, 0.03, 0); v.rotation.y = -s * (Math.PI / 2 - a); w.add(v);
     }
   }
+  shadeChitin(g);
   return g;
 }
 

@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.41.1', date: '2026-12-10', kind: 'patch', title: '생체 갑각에 무광·명암',
+    changes: [
+      { category: '변경', text: '셀린의 벌레(진드기·분쇄충·망령충) 갑각이 플라스틱처럼 번들거리지 않고 무광으로 바뀌었다. 배 쪽은 어둡고 등은 밝으며, 마디마다 옅은 줄무늬가 진다.' },
+    ],
+  },
+  {
     version: '3.41.0', date: '2026-12-10', kind: 'minor', title: '보병·보행 기갑이 진짜 기계처럼 — 새 모델과 동작',
     changes: [
       { category: '변경', text: '강철 기원(로건·아이언클래드·발키리·모건·세라프)의 보병과 보행 기갑, 적 기계 보병이 새 보행 기계 모델로 바뀌었다. 상자를 쌓은 모양 대신 팔·다리·머리가 있는 기체다.' },
