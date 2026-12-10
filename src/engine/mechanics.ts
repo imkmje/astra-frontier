@@ -64,6 +64,7 @@
  *   생체 유닛이 변이한다: 체력을 모두 채우고, 이 전투가 끝날 때까지 강해진다. 한 유닛은 한 번만 변이한다.
  */
 import { masteredMechanic } from '../data/mastery';
+import { scaleMechanic } from './areaScale';
 import { commanderById, unitById } from '../data/registry';
 import { type BattleCtx, damageArea, dist2 } from './combat';
 import { gain } from './economy';
@@ -89,7 +90,9 @@ export function mechanicOf(s: BattleState, who: MechanicOwner = 'player'): Comma
   const c = who === 'player' ? commanderById.get(s.loadout.mainCommanderId) : s.ally ? commanderById.get(s.ally.commanderId) : undefined;
   if (!c) return undefined;
   // 3.20 지휘 숙련 고유 특성: 장치 수치를 바꾼 사본 (점수별로 한 번만 만든다)
-  return masteredMechanic(c, s.mastery?.[who]);
+  const m = masteredMechanic(c, s.mastery?.[who]);
+  // 3.45 범위 성장: 레벨·숙련만큼 장치 반경이 넓어진다
+  return m && scaleMechanic(m, s.areaMul?.[who] ?? 1);
 }
 
 /** who 의 장치 상태. AI 아군 것은 예전 저장에 없을 수 있어 처음 볼 때 만든다 */

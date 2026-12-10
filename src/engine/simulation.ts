@@ -7,6 +7,7 @@ import { grantWaveClear, updateAlloyIncome, updateFloatTexts, updateSalvage } fr
 import { commanderById, deputyById, skillById, unitById } from '../data/registry';
 import { perkModifiers, researchModifiers, skillTweakOf } from './perks';
 import { masteryModifiers, type MasteryAlloc } from '../data/mastery';
+import { areaMul, scaleEffect } from './areaScale';
 import { createAlly, updateAlly } from './allyAI';
 import {
   type BattleCtx, dist2, findEnemyStructure, findNearestEnemy, rotateToward, updatePointTurrets, updateProjectiles, updateWeapons,
@@ -138,6 +139,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     mechanic: { beacon: null, charge: 0 },
     ...(setup.mastery?.main || (ally && setup.mastery?.ally)
       ? { mastery: { player: setup.mastery?.main, allyAI: ally ? setup.mastery?.ally : undefined } } : {}),
+    areaMul: { player: areaMul(level, setup.mastery?.main), ...(ally ? { allyAI: areaMul(allyLevel, setup.mastery?.ally) } : {}) },
     drops: [],
     builds: [],
     radio: [],
@@ -319,7 +321,8 @@ export function castSkill(s: BattleState, ctx: BattleCtx, slotIndex: number, pos
   s.resources.ether -= skillEtherCost(s, slotIndex);
   slot.cooldownLeft = skill.cooldown * (slot.cooldownMul ?? 1) * resolveGlobal('skillCooldown', 1, s.modifiers.player);
   slot.cooldownTotal = slot.cooldownLeft;
-  for (const e of skill.effects) startEffect(s, e, 'player', at, dir, slot.effectScale ?? 1, skill.id);
+  const k = s.areaMul?.player ?? 1;
+  for (const e of skill.effects) startEffect(s, scaleEffect(e, k), 'player', at, dir, slot.effectScale ?? 1, skill.id);
   sound(s, 'skill');
   if (skill.fx?.shake) s.shake = Math.min(1, s.shake + skill.fx.shake);
   if (skill.fx?.flash) s.flash = Math.max(s.flash, 0.4);

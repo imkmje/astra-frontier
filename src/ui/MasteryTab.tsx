@@ -10,6 +10,7 @@ import {
   clampMastery, expToNextPoint, masteryPoints, masteryTreeOf, masteryUsed, type MasteryTrack,
 } from '../data/mastery';
 import { levelFromExp, setMastery } from '../store/saveManager';
+import { areaLabel, areaMul } from '../engine/areaScale';
 
 interface Props {
   save: SaveData;
@@ -62,6 +63,10 @@ export function MasteryTab({ save, cmdId, setCmdId, onCommit }: Props) {
             <span style={S.desc}>
               레벨 {progression.maxCommanderLevel}을 넘긴 뒤 경험치 {MASTERY_EXP_PER_POINT.toLocaleString()}마다 숙련 점수 1점(최대 {MASTERY_MAX_POINTS}점).
               갈래마다 최대 {MASTERY_MAX_PER_TRACK}점. 주력일 때와 AI 아군일 때 모두 적용되고, 언제든 공짜로 다시 나눌 수 있습니다.
+            </span>
+            <span style={S.desc}>
+              범위 성장: 레벨마다 +2.5%, 나눠 넣은 숙련 1점마다 +1%씩 범위 스킬·전용 장치의 반경이 넓어집니다.
+              지금 <b style={{ color: 'var(--ink)' }}>반경 {areaLabel(areaMul(lv, alloc))}</b>{used < MASTERY_MAX_POINTS && open ? ` · 최대 ${areaLabel(areaMul(progression.maxCommanderLevel, MASTERY_MAX_POINTS))}` : ''}
             </span>
           </div>
           <div className="tnum" style={{ display: 'grid', justifyItems: 'end', gap: 2, minWidth: 150 }}>

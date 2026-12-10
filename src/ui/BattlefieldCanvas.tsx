@@ -12,6 +12,7 @@ import { skillById, unitById } from '../data/registry';
 import { renderOpts } from '../engine/renderer';
 import { canUse3D, loadFpsMeter, loadGfx } from '../store/gfx';
 import { dist2 } from '../engine/combat';
+import { scaleTargeting } from '../engine/areaScale';
 import type { GameLoop } from '../engine/loop';
 import { castSkill, commandAttack, commandMove } from '../engine/simulation';
 import { MECHANIC_SLOT, mechanicAimRadius, mechanicPlaceZones, mechanicTargetValid, useMechanicAt } from '../engine/mechanics';
@@ -163,7 +164,7 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
       const pos = sk.targeting.type === 'line' && dist2(screen, start) > TAP_SLOP * TAP_SLOP ? toWorld(start) : w;
       const m = loop.ctx.mission.map;
       loop.overlay.aim = {
-        pos, dir, targeting: sk.targeting, color: loop.ctx.theme.player,
+        pos, dir, targeting: scaleTargeting(sk.targeting, loop.state.areaMul?.player ?? 1), color: loop.ctx.theme.player,
         valid: pos.x >= 0 && pos.y >= 0 && pos.x <= m.width && pos.y <= m.height,
       };
     };

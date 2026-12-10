@@ -928,6 +928,8 @@ export interface BattleState {
   mechanic: MechanicState;
   /** (3.20) 지휘 숙련 배분 (전용 장치 수치에 반영). 3.20 저장에는 숫자(고유 특성 점수)로 남아 있을 수 있다 */
   mastery?: { player?: MasteryPoints | number; allyAI?: MasteryPoints | number };
+  /** (3.45) 범위 성장 배수: 레벨·숙련으로 스킬·장치 반경이 넓어진다. 없으면 1 (예전 저장) */
+  areaMul?: { player?: number; allyAI?: number };
   /** 낙하 중인 강하 포드 (who: 누구의 신호기로 내리는가, 없으면 플레이어) */
   drops: Array<{ unitId: Id; pos: Vec2; at: number; total: number; who?: MechanicOwner }>;
   /** (3.28) [건설]에서 고를 수 있는 방어 시설 (주력 사령관 기원별) */

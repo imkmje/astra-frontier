@@ -63,13 +63,17 @@ describe('3.20 지휘 숙련', () => {
     const m = mechanicOf(s, 'player');
     if (m?.type !== 'phaseGate' || plain?.type !== 'phaseGate') throw new Error('관문 아님');
     expect(m.recharge).toBeCloseTo(plain.recharge * 0.7, 5);
-    expect(m.radius).toBeCloseTo(plain.radius * 1.3, 5);
+    // 3.45 범위 성장: 숙련 점수만큼 반경이 더 넓어진다 (두 전투의 배수 비율을 곱한다)
+    const ps = battle('veil');
+    expect(m.radius).toBeCloseTo(plain.radius * 1.3 * (s.areaMul!.player! / ps.areaMul!.player!), 5);
     const lens = mechanicOf(s, 'allyAI');
-    expect(lens).toBe(commanders.find((c) => c.id === 'helia')!.mechanic);
+    const lensDef = commanders.find((c) => c.id === 'helia')!.mechanic;
+    if (lens?.type !== 'solarLens' || lensDef?.type !== 'solarLens') throw new Error('렌즈 아님');
+    expect(lens.radius).toBeCloseTo(lensDef.radius * s.areaMul!.allyAI!, 5);
     const s2 = battle('veil', { ally: { troops: 5, command: 0, signature: 0 } }, 'helia');
     const l2 = mechanicOf(s2, 'allyAI');
-    if (l2?.type !== 'solarLens' || lens?.type !== 'solarLens') throw new Error('렌즈 아님');
-    expect(l2.radius).toBeCloseTo(lens.radius * 1.1, 5);
+    if (l2?.type !== 'solarLens') throw new Error('렌즈 아님');
+    expect(l2.radius).toBeCloseTo(lensDef.radius * 1.1 * s2.areaMul!.allyAI!, 5);
   });
 
   it('셀린 흡수 갈래는 변이를 더 빨리 채운다 (필요량이 줄어든다)', () => {

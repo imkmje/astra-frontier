@@ -1,0 +1,63 @@
+/**
+ * 범위 성장 (3.45.0): 사령관이 자랄수록 범위 스킬·고유 장치의 반경이 조금씩 넓어진다.
+ * - 레벨: 2레벨부터 레벨마다 +2.5% (10레벨 +22.5%)
+ * - 지휘 숙련: 나눠 넣은 점수 1점마다 +1% (30점 +30%)
+ * - 둘을 더한다: 10레벨 + 숙련 30점 = 반경 1.525배 (넓이로는 약 2.3배)
+ * 피해량·지속 시간은 그대로이고, 반경(원 크기·줄 폭·포격 흩어짐)만 키운다.
+ */
+import type { CommanderMechanic, Effect, MasteryPoints, SkillTargeting } from './types';
+
+export const AREA_PER_LEVEL = 0.025;
+export const AREA_PER_MASTERY = 0.01;
+export const AREA_MAX_LEVEL = 10;
+
+const used = (m: MasteryPoints | number | undefined) =>
+  typeof m === 'number' ? m : m ? (m.troops ?? 0) + (m.command ?? 0) + (m.signature ?? 0) : 0;
+
+/** 레벨·숙련 점수 → 반경 배수 */
+export function areaMul(level: number, mastery?: MasteryPoints | number): number {
+  const lv = Math.max(1, Math.min(AREA_MAX_LEVEL, Math.floor(level || 1)));
+  return 1 + AREA_PER_LEVEL * (lv - 1) + AREA_PER_MASTERY * Math.max(0, Math.min(30, used(mastery)));
+}
+
+/** 화면에 보일 말: '+22%' */
+export const areaLabel = (mul: number) => `+${Math.round((mul - 1) * 100)}%`;
+
+/** 효과 하나의 반경을 키운 사본 (배수가 1이면 그대로) */
+export function scaleEffect(e: Effect, k: number): Effect {
+  if (!(k > 1.0001)) return e;
+  switch (e.kind) {
+    case 'damageArea': case 'zone': case 'barrier': return { ...e, radius: e.radius * k };
+    case 'buff': case 'heal': return e.radius === undefined ? e : { ...e, radius: e.radius * k };
+    case 'bombardment': return { ...e, spread: e.spread * k, shellRadius: e.shellRadius * k };
+    case 'beam': return { ...e, width: e.width * k };
+    case 'siegeVolley': return { ...e, splashRadius: e.splashRadius * k };
+    case 'spawnUnits': return { ...e, scatter: e.scatter * k };
+    default: return e;
+  }
+}
+
+/** 조준 미리보기도 같은 배수로 */
+export function scaleTargeting(t: SkillTargeting, k: number): SkillTargeting {
+  if (!(k > 1.0001)) return t;
+  if (t.type === 'point') return { ...t, previewRadius: t.previewRadius * k };
+  if (t.type === 'line') return { ...t, width: t.width * k };
+  return t;
+}
+
+const mechCache = new WeakMap<CommanderMechanic, Map<number, CommanderMechanic>>();
+/** 고유 장치의 효과 반경(radius·impactRadius·점막 크기)을 키운 사본. 놓는 거리·흡수 거리는 그대로 */
+export function scaleMechanic(m: CommanderMechanic, k: number): CommanderMechanic {
+  if (!(k > 1.0001)) return m;
+  const key = Math.round(k * 1000);
+  let byK = mechCache.get(m);
+  if (!byK) { byK = new Map(); mechCache.set(m, byK); }
+  let v = byK.get(key);
+  if (!v) {
+    const o = { ...m } as Record<string, unknown>;
+    for (const f of ['radius', 'impactRadius', 'creepStart', 'creepRadius'] as const) if (typeof o[f] === 'number') o[f] = (o[f] as number) * k;
+    v = o as unknown as CommanderMechanic;
+    byK.set(key, v);
+  }
+  return v;
+}

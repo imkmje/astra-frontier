@@ -9,6 +9,7 @@
  * - 색 문자열 파싱 결과와 레일 Path2D 도 캐시. 프레임 중 객체 할당을 최소화한다.
  */
 import { masteredMechanic } from '../data/mastery';
+import { scaleMechanic } from './areaScale';
 import type {
   ActiveEffectState, BattleState, MechanicState, MapPointDef, MissionDef, ParticleState,
   PointState, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport,
@@ -591,12 +592,19 @@ function drawGates(ctx: CanvasRenderingContext2D, ms: MechanicState, t: number):
   ctx.globalAlpha = 1;
 }
 
+/** 숙련·범위 성장(3.45)을 반영한 장치 정의 (mechanics.mechanicOf 와 같은 규칙) */
+function grownMechanic(s: BattleState, c: Parameters<typeof masteredMechanic>[0], cid: string) {
+  const who = cid === s.loadout.mainCommanderId ? 'player' : 'allyAI';
+  const m = masteredMechanic(c, s.mastery?.[who]);
+  return m && scaleMechanic(m, s.areaMul?.[who] ?? 1);
+}
+
 /** 집광 렌즈 (3.7): 금빛 원 + 안쪽으로 모이는 빛살 */
-function drawLens(ctx: CanvasRenderingContext2D, ms: MechanicState, cid: string, t: number, sigPts?: Parameters<typeof masteredMechanic>[1]): void {
+function drawLens(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, cid: string, t: number): void {
   const L = ms.lens;
   if (!L) return;
   const c = commanderById.get(cid);
-  const m = c && masteredMechanic(c, sigPts);
+  const m = c && grownMechanic(s, c, cid);
   const R = m?.type === 'solarLens' ? m.radius : 170;
   const col = '#ffd75e';
   ctx.globalCompositeOperation = 'lighter';
@@ -657,7 +665,7 @@ function drawOwnerMechanic(ctx: CanvasRenderingContext2D, s: BattleState, ms: Me
   }
   drawGates(ctx, ms, t);
   drawWrecks(ctx, s, ms, t);
-  drawLens(ctx, ms, cid, t, s.mastery?.[cid === s.loadout.mainCommanderId ? 'player' : 'allyAI']);
+  drawLens(ctx, s, ms, cid, t);
   drawCreep(ctx, s, ms, cid, t);
   drawRewindGhosts(ctx, s, ms, cid, t);
   drawEclipse(ctx, s, ms, cid, t);
@@ -702,7 +710,7 @@ function drawEclipse(ctx: CanvasRenderingContext2D, s: BattleState, ms: Mechanic
   const e = ms.eclipse;
   if (!e || e.until <= s.time) return;
   const c = commanderById.get(cid);
-  const m = c && masteredMechanic(c, s.mastery?.[cid === s.loadout.mainCommanderId ? 'player' : 'allyAI']);
+  const m = c && grownMechanic(s, c, cid);
   const R = m?.type === 'eclipse' ? m.radius : 190;
   const k = Math.min(1, (e.until - s.time) / 1.5) * Math.min(1, (s.time - (e.until - (m?.type === 'eclipse' ? m.duration : 14))) / 0.6);
   const g = ctx.createRadialGradient(e.x, e.y, R * 0.2, e.x, e.y, R);
@@ -739,7 +747,7 @@ function drawRewindGhosts(ctx: CanvasRenderingContext2D, s: BattleState, ms: Mec
 function drawCreep(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, cid: string, t: number): void {
   if (!ms.nests?.length) return;
   const c = commanderById.get(cid);
-  const m = c && masteredMechanic(c, s.mastery?.[cid === s.loadout.mainCommanderId ? 'player' : 'allyAI']);
+  const m = c && grownMechanic(s, c, cid);
   const nm = m?.type === 'spawnNest' ? m : undefined;
   for (const id of ms.nests) {
     const n = s.units.find((u) => u.uid === id && u.hp > 0);
