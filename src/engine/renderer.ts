@@ -1,5 +1,7 @@
 /**
- * 전투 렌더러 — Canvas 2D 벡터 렌더링 (외부 이미지 없음)
+ * 전장 덧그림 — 3D 전장 위·아래에 Canvas 2D 로 그리는 표시층 (3.44 에서 2D 전장 그리기는 걷어 냈다).
+ *  - renderGroundLayer: 3D 지형 위에 덧칠하는 바닥 표시 (지점·길·선택 고리·범위·조준)
+ *  - renderScreenOverlay: 화면 위 체력 막대·지점 이름·떠오르는 숫자
  *
  * 성능 원칙
  * - 정적 배경(맵 면·등고선·장애물)은 미션당 한 번 오프스크린에 그려 캐시한다.
@@ -8,22 +10,12 @@
  */
 import { masteredMechanic } from '../data/mastery';
 import type {
-  ActiveEffectState, BattleState, Camera, MechanicState, HullShape, MapPointDef, MissionDef, ParticleState,
-  PointState, ProjectileState, RenderOverlay, RenderTheme, UnitDef, UnitState, Vec2, Viewport, VectorVisual,
+  ActiveEffectState, BattleState, MechanicState, MapPointDef, MissionDef, ParticleState,
+  PointState, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport,
 } from './types';
 import { commanderById, unitById } from '../data/registry';
-import { morphOf, underHud } from './types';
-import { morphPose, MUTANT_TINT } from './morph';
-/** 변이체 색 (3D 와 같은 진분홍) */
-const MUTANT_2D = '#e04aae';
-import type { Biome } from './types';
+import { underHud } from './types';
 
-/** 절전(2D) 지도 바탕색: [바탕, 등고선, 장애물] — 3D 지형과 같은 느낌이 나게 어둡게 */
-const MAP2D: Record<Biome, [string, string, string]> = {
-  dust: ['#1d1b15', '#2c2a24', '#25231d'], steppe: ['#1f1d16', '#2f2c23', '#27251d'], canyon: ['#211912', '#33271d', '#2a2017'],
-  hive: ['#1e171c', '#2e2229', '#261c22'], shadow: ['#16171d', '#23252e', '#1c1d25'], ash: ['#1b1b1b', '#2b2b2b', '#232323'],
-  crystal: ['#181a24', '#262a3a', '#1f2230'], ice: ['#1a2029', '#2a3442', '#222a36'], jungle: ['#141c16', '#203024', '#1a261d'], volcano: ['#1c1412', '#33201a', '#261a17'],
-};
 
 const TAU = Math.PI * 2;
 
@@ -80,50 +72,10 @@ function glow(color: string): HTMLCanvasElement {
   return cv;
 }
 
-/* ───────────── 그래픽 품질 · GPU 빛 층 (0.13.0) ───────────── */
-
-/**
- * gpu: 빛 번짐·불꽃을 여기서 그리지 않고 lightQueue 에 화면 좌표로 모아 둔다 → PixiJS 빛 층(render/lightLayer.ts)이 그린다.
- * scorch: 큰 폭발 자리에 그을음 자국을 남긴다. shadows: 유닛 그림자.
- */
-export const renderOpts = { gpu: false, scorch: true, shadows: true };
-
-export interface LightItem { kind: 0 | 1; x: number; y: number; r: number; x2: number; y2: number; color: string; alpha: number }
-export const lightQueue: LightItem[] = [];
-export let lightCount = 0;
-
-function nextLight(): LightItem {
-  let it = lightQueue[lightCount];
-  if (!it) { it = { kind: 0, x: 0, y: 0, r: 0, x2: 0, y2: 0, color: '', alpha: 0 }; lightQueue[lightCount] = it; }
-  lightCount++;
-  return it;
-}
-
-/** 지금 그리기 좌표계(이동·회전·확대 포함) 기준의 점을 화면 CSS px 로 */
-function queueGlow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: number): void {
-  if (alpha <= 0.01 || lightCount > 1500) return;
-  const m = ctx.getTransform();
-  const d = F.dpr;
-  const it = nextLight();
-  it.kind = 0; it.color = color; it.alpha = alpha;
-  it.x = (m.a * x + m.c * y + m.e) / d;
-  it.y = (m.b * x + m.d * y + m.f) / d;
-  it.r = r * Math.hypot(m.a, m.b) / d;
-}
-
-function queueStreak(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number, w: number, color: string, alpha: number): void {
-  if (alpha <= 0.01 || lightCount > 1500) return;
-  const m = ctx.getTransform();
-  const d = F.dpr;
-  const it = nextLight();
-  it.kind = 1; it.color = color; it.alpha = alpha;
-  it.x = (m.a * x1 + m.c * y1 + m.e) / d; it.y = (m.b * x1 + m.d * y1 + m.f) / d;
-  it.x2 = (m.a * x2 + m.c * y2 + m.e) / d; it.y2 = (m.b * x2 + m.d * y2 + m.f) / d;
-  it.r = w * Math.hypot(m.a, m.b) / d;
-}
+/** shadows: 바닥 표시의 그림자 (그래픽 품질 '절전'에서 끈다) */
+export const renderOpts = { shadows: true };
 
 function drawGlow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string, alpha: number): void {
-  if (renderOpts.gpu) { queueGlow(ctx, x, y, r, color, alpha); return; }
   ctx.globalAlpha = alpha;
   ctx.drawImage(glow(color), x - r, y - r, r * 2, r * 2);
 }
@@ -131,124 +83,20 @@ function drawGlow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number
 /* ───────────────────────── 미션 캐시 ───────────────────────── */
 
 interface MissionCache {
-  bg: HTMLCanvasElement;
-  scale: number;
   points: Map<string, MapPointDef>;
   rails: Path2D;
   ties: Path2D;
 }
 const missionCache = new WeakMap<MissionDef, MissionCache>();
 
-function hash2(ix: number, iy: number, seed: number): number {
-  let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263) ^ Math.imul(seed, 2147483647);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
 
-function valueNoise(x: number, y: number, seed: number): number {
-  const ix = Math.floor(x), iy = Math.floor(y);
-  const fx = x - ix, fy = y - iy;
-  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
-  const a = hash2(ix, iy, seed), b = hash2(ix + 1, iy, seed);
-  const c = hash2(ix, iy + 1, seed), d = hash2(ix + 1, iy + 1, seed);
-  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
-}
 
-function height(x: number, y: number, seed: number): number {
-  return (valueNoise(x / 520, y / 520, seed) * 0.62 + valueNoise(x / 210, y / 210, seed + 77) * 0.38);
-}
 
-/** 마칭 스퀘어로 등고선 세그먼트를 path 에 누적 */
-function addContours(path: Path2D, w: number, h: number, seed: number, level: number): void {
-  const cell = 32;
-  const nx = Math.ceil(w / cell), ny = Math.ceil(h / cell);
-  const grid = new Float32Array((nx + 1) * (ny + 1));
-  for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) grid[j * (nx + 1) + i] = height(i * cell, j * cell, seed);
-  const t = (a: number, b: number) => (level - a) / (b - a);
-  for (let j = 0; j < ny; j++) {
-    for (let i = 0; i < nx; i++) {
-      const a = grid[j * (nx + 1) + i], b = grid[j * (nx + 1) + i + 1];
-      const c = grid[(j + 1) * (nx + 1) + i + 1], d = grid[(j + 1) * (nx + 1) + i];
-      const k = (a > level ? 8 : 0) | (b > level ? 4 : 0) | (c > level ? 2 : 0) | (d > level ? 1 : 0);
-      if (k === 0 || k === 15) continue;
-      const x0 = i * cell, y0 = j * cell;
-      // 모서리 교차점: 위/오른쪽/아래/왼쪽
-      const tx = x0 + t(a, b) * cell, ty = y0;
-      const rx = x0 + cell, ry = y0 + t(b, c) * cell;
-      const bx = x0 + t(d, c) * cell, by = y0 + cell;
-      const lx = x0, ly = y0 + t(a, d) * cell;
-      const seg = (px: number, py: number, qx: number, qy: number) => { path.moveTo(px, py); path.lineTo(qx, qy); };
-      switch (k) {
-        case 1: case 14: seg(lx, ly, bx, by); break;
-        case 2: case 13: seg(bx, by, rx, ry); break;
-        case 3: case 12: seg(lx, ly, rx, ry); break;
-        case 4: case 11: seg(tx, ty, rx, ry); break;
-        case 5: seg(tx, ty, lx, ly); seg(bx, by, rx, ry); break;
-        case 6: case 9: seg(tx, ty, bx, by); break;
-        case 7: case 8: seg(tx, ty, lx, ly); break;
-        case 10: seg(tx, ty, rx, ry); seg(lx, ly, bx, by); break;
-      }
-    }
-  }
-}
 
-function buildBackground(mission: MissionDef): { cv: HTMLCanvasElement; scale: number } {
-  const { width: w, height: h, terrain } = mission.map;
-  // 아이패드 사파리는 캔버스 한 장의 면적·전체 캔버스 메모리에 한도가 있어 넘으면 빈 화면이 된다.
-  // 한 변 4096px, 면적 600만 픽셀 이하로 제한
-  const scale = Math.min(2, 4096 / Math.max(w, h), Math.sqrt(6_000_000 / (w * h)));
-  const cv = document.createElement('canvas');
-  cv.width = Math.ceil(w * scale);
-  cv.height = Math.ceil(h * scale);
-  const g = cv.getContext('2d')!;
-  g.scale(scale, scale);
-  const pal = MAP2D[terrain.biome ?? 'dust'] ?? MAP2D.dust;
-  g.fillStyle = pal[0];
-  g.fillRect(0, 0, w, h);
-  // 등고선: 단계별 레벨, 짝수 레벨은 약간 굵게
-  g.lineJoin = 'round';
-  const levels = [0.36, 0.42, 0.48, 0.54, 0.6, 0.66];
-  levels.forEach((lv, i) => {
-    const p = new Path2D();
-    addContours(p, w, h, terrain.contourSeed, lv);
-    g.strokeStyle = pal[1];
-    g.globalAlpha = i % 2 === 0 ? 1 : 0.6;
-    g.lineWidth = i % 2 === 0 ? 1.6 : 1;
-    g.stroke(p);
-  });
-  g.globalAlpha = 1;
-  // 장애물: 채움 + 빗금 + 외곽선
-  for (const poly of terrain.blockers) {
-    if (poly.length < 3) continue;
-    g.beginPath();
-    poly.forEach((v, i) => (i === 0 ? g.moveTo(v.x, v.y) : g.lineTo(v.x, v.y)));
-    g.closePath();
-    g.fillStyle = pal[2];
-    g.fill();
-    g.save();
-    g.clip();
-    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-    for (const v of poly) { minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x); minY = Math.min(minY, v.y); maxY = Math.max(maxY, v.y); }
-    g.strokeStyle = '#36342e';
-    g.lineWidth = 1.5;
-    g.beginPath();
-    for (let k = minX - (maxY - minY); k < maxX; k += 14) { g.moveTo(k, maxY); g.lineTo(k + (maxY - minY), minY); }
-    g.stroke();
-    g.restore();
-    g.beginPath();
-    poly.forEach((v, i) => (i === 0 ? g.moveTo(v.x, v.y) : g.lineTo(v.x, v.y)));
-    g.closePath();
-    g.strokeStyle = '#3a3832';
-    g.lineWidth = 3;
-    g.stroke();
-  }
-  return { cv, scale };
-}
 
 function getCache(mission: MissionDef): MissionCache {
   let c = missionCache.get(mission);
   if (c) return c;
-  const { cv, scale } = buildBackground(mission);
   const points = new Map<string, MapPointDef>();
   for (const p of mission.map.points) points.set(p.id, p);
   // 레일: 경로 구간마다 평행 두 줄 + 침목
@@ -269,7 +117,7 @@ function getCache(mission: MissionDef): MissionCache {
       }
     }
   }
-  c = { bg: cv, scale, points, rails, ties };
+  c = { points, rails, ties };
   missionCache.set(mission, c);
   return c;
 }
@@ -340,27 +188,6 @@ let groundMode = false;
 
 /* ───────────────────────── 배경 ───────────────────────── */
 
-function drawBackground(ctx: CanvasRenderingContext2D, mc: MissionCache, mission: MissionDef): void {
-  const { width: w, height: h } = mission.map;
-  ctx.drawImage(mc.bg, 0, 0, w, h);
-  // 격자: 100px 마다, 500px 마다 강조 (화면 두께 고정)
-  const x0 = Math.max(0, Math.floor(F.minX / 100) * 100), x1 = Math.min(w, F.maxX);
-  const y0 = Math.max(0, Math.floor(F.minY / 100) * 100), y1 = Math.min(h, F.maxY);
-  ctx.lineWidth = px(1);
-  ctx.beginPath();
-  for (let x = x0; x <= x1; x += 100) if (x % 500 !== 0) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
-  for (let y = y0; y <= y1; y += 100) if (y % 500 !== 0) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
-  ctx.strokeStyle = '#282620';
-  ctx.stroke();
-  ctx.beginPath();
-  for (let x = x0; x <= x1; x += 100) if (x % 500 === 0) { ctx.moveTo(x, 0); ctx.lineTo(x, h); }
-  for (let y = y0; y <= y1; y += 100) if (y % 500 === 0) { ctx.moveTo(0, y); ctx.lineTo(w, y); }
-  ctx.strokeStyle = '#36342e';
-  ctx.stroke();
-  ctx.strokeStyle = '#3a3832';
-  ctx.lineWidth = px(2);
-  ctx.strokeRect(0, 0, w, h);
-}
 
 function drawRails(ctx: CanvasRenderingContext2D, mc: MissionCache): void {
   ctx.lineCap = 'butt';
@@ -569,352 +396,23 @@ function drawPoint(ctx: CanvasRenderingContext2D, p: MapPointDef, st: PointState
 
 /* ───────────────────────── 유닛 ───────────────────────── */
 
-const FALLBACK_VISUAL: VectorVisual = { hull: 'circle', size: 10 };
 
-function hullPath(ctx: CanvasRenderingContext2D, shape: HullShape, r: number): void {
-  ctx.beginPath();
-  switch (shape) {
-    case 'circle': ctx.arc(0, 0, r, 0, TAU); break;
-    case 'triangle': ctx.moveTo(r * 1.1, 0); ctx.lineTo(-r * 0.75, r * 0.85); ctx.lineTo(-r * 0.75, -r * 0.85); ctx.closePath(); break;
-    case 'square': ctx.rect(-r * 0.85, -r * 0.85, r * 1.7, r * 1.7); break;
-    case 'diamond': ctx.moveTo(r * 1.1, 0); ctx.lineTo(0, r * 0.75); ctx.lineTo(-r * 1.1, 0); ctx.lineTo(0, -r * 0.75); ctx.closePath(); break;
-    case 'hexagon':
-      for (let i = 0; i < 6; i++) {
-        const a = i * Math.PI / 3;
-        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-      }
-      ctx.closePath(); break;
-    case 'chevron': ctx.moveTo(r, 0); ctx.lineTo(-r * 0.8, r * 0.95); ctx.lineTo(-r * 0.3, 0); ctx.lineTo(-r * 0.8, -r * 0.95); ctx.closePath(); break;
-    case 'capsule':
-      ctx.arc(r * 0.5, 0, r * 0.62, -Math.PI / 2, Math.PI / 2);
-      ctx.arc(-r * 0.5, 0, r * 0.62, Math.PI / 2, Math.PI * 1.5);
-      ctx.closePath(); break;
-  }
-}
 
-/** 이동 장치(차체 아래). 위치 투영으로 위상을 구해 별도 상태 없이 이동과 동기화 */
-function drawLocomotion(ctx: CanvasRenderingContext2D, u: UnitState, v: VectorVisual, col: string): void {
-  const r = v.size;
-  switch (v.locomotion) {
-    case 'tracks': {
-      const phase = (u.pos.x * Math.cos(u.facing) + u.pos.y * Math.sin(u.facing)) % 5;
-      ctx.fillStyle = '#12100a';
-      ctx.strokeStyle = col; ctx.globalAlpha = 0.55; ctx.lineWidth = px(1);
-      for (const sy of [-1, 1]) {
-        ctx.fillRect(-r * 0.95, sy * r * 0.8 - r * 0.2, r * 1.9, r * 0.4);
-        ctx.beginPath();
-        for (let k = -r; k < r; k += 5) { const tx = k + phase; if (tx > -r * 0.95 && tx < r * 0.95) { ctx.moveTo(tx, sy * r * 0.8 - r * 0.2); ctx.lineTo(tx, sy * r * 0.8 + r * 0.2); } }
-        ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
-      break;
-    }
-    case 'legs': {
-      const ph = (u.pos.x * Math.cos(u.facing) + u.pos.y * Math.sin(u.facing)) / (r * 0.7);
-      ctx.strokeStyle = col; ctx.lineWidth = px(1.8); ctx.lineCap = 'round'; ctx.globalAlpha = 0.75;
-      ctx.beginPath();
-      for (let i = 0; i < 4; i++) {
-        const sy = i < 2 ? -1 : 1, bx = (i % 2 === 0 ? 0.45 : -0.45) * r;
-        const sw = Math.sin(ph + i * 1.9) * r * 0.35;
-        ctx.moveTo(bx, sy * r * 0.5); ctx.lineTo(bx + sw, sy * r * 1.3);
-      }
-      ctx.stroke(); ctx.globalAlpha = 1;
-      break;
-    }
-    case 'wheels': {
-      ctx.fillStyle = '#0b0903'; ctx.strokeStyle = col; ctx.lineWidth = px(1);
-      for (let i = 0; i < 4; i++) {
-        ctx.beginPath(); ctx.arc((i < 2 ? 0.55 : -0.55) * r, (i % 2 ? 1 : -1) * r * 0.9, r * 0.24, 0, TAU); ctx.fill(); ctx.stroke();
-      }
-      break;
-    }
-    case 'hover': {
-      const pulse = 0.6 + 0.4 * Math.sin(F.t * 6 + u.uid);
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = col; ctx.globalAlpha = 0.28 * pulse; ctx.lineWidth = px(2.5);
-      ctx.beginPath(); ctx.arc(0, 0, r * 1.35, 0, TAU); ctx.stroke();
-      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-      break;
-    }
-    case 'rail': {
-      ctx.fillStyle = '#12100a'; ctx.strokeStyle = col; ctx.lineWidth = px(1);
-      for (const bx of [-0.65, 0.65]) { ctx.fillRect(bx * r - r * 0.22, -r * 0.85, r * 0.44, r * 1.7); ctx.strokeRect(bx * r - r * 0.22, -r * 0.85, r * 0.44, r * 1.7); }
-      break;
-    }
-    default: break;
-  }
-}
 
-function drawUnit(ctx: CanvasRenderingContext2D, u: UnitState, def: UnitDef | undefined, boss: boolean, now = 0): void {
-  const v = def?.visual ?? FALLBACK_VISUAL;
-  const mp = u.buffs.length ? morphOf(u, now) : -1;
-  const pose = mp >= 0 ? morphPose(mp) : null;
-  const r = v.size;
-  const base = pose ? MUTANT_2D : u.echo ? '#b9a6ff' : v.color ?? (u.controller === 'allyAI' ? F.ally : sideColor(u.side));
-  const cs = colors(base);
-  ctx.save();
-  if (u.echo) ctx.globalAlpha *= 0.38; // 잔향 분신: 반투명
-  ctx.translate(u.pos.x, u.pos.y);
-  ctx.rotate(u.facing);
-  if (pose) ctx.scale(pose.body, pose.body);
-  if (pose && pose.cocoon && mp < 0.72) {
-    // 고치 (위에서 본 모습): 몸을 덮는 타원 껍질, 맥박에 맞춰 부풀고 밝아진다
-    drawCocoon2D(ctx, r, pose.cocoon, 0);
-    ctx.restore();
-    return;
-  }
-  // 탈피 중: 갈라져 벌어지는 껍질을 몸 아래에
-  if (pose?.cocoon) drawCocoon2D(ctx, r / pose.body, pose.cocoon, 0);
-  if (boss) {
-    ctx.globalCompositeOperation = 'lighter';
-    drawGlow(ctx, 0, 0, r * 2.6, base, 0.45);
-    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-  }
-  if (renderOpts.shadows) {
-    // 그림자: 빛은 화면 왼쪽 위에서 → 오른쪽 아래로 (회전된 좌표계라 오프셋을 되돌려 계산)
-    // 공중 유닛은 그림자가 멀리 떨어진다 (떠 있는 높이)
-    const air = !!def?.tags.includes('air');
-    const ox = air ? 10 : 3, oy = air ? 14 : 4, c0 = Math.cos(-u.facing), s0 = Math.sin(-u.facing);
-    ctx.save(); ctx.translate(ox * c0 - oy * s0, ox * s0 + oy * c0);
-    hullPath(ctx, v.hull, r * (air ? 0.9 : 1.02));
-    ctx.fillStyle = air ? 'rgba(0,0,0,0.25)' : 'rgba(0,0,0,0.35)'; ctx.fill();
-    ctx.restore();
-  }
-  drawLocomotion(ctx, u, v, cs.light);
-  hullPath(ctx, v.hull, r);
-  ctx.fillStyle = cs.dark; ctx.fill();
-  if (renderOpts.shadows) {
-    // 윗면 판: 차체에 두께감
-    hullPath(ctx, v.hull, r * 0.62);
-    ctx.globalAlpha = 0.28; ctx.fillStyle = cs.light; ctx.fill(); ctx.globalAlpha = 1;
-  }
-  ctx.strokeStyle = base; ctx.lineWidth = px(boss ? 2.6 : 1.8); ctx.lineJoin = 'round'; ctx.stroke();
-  if (pose) {
-    // 변이체: 진분홍 테두리 (갓 나왔을 땐 환하게) + 등줄기 뼈 가시 셋 (3.43)
-    const glowK = Math.max(0, pose.tint[0] / MUTANT_TINT[0] - 1);
-    ctx.globalCompositeOperation = 'lighter';
-    drawGlow(ctx, 0, 0, r * (1.5 + glowK), MUTANT_2D, 0.25 + 0.4 * Math.min(1, glowK));
-    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-    if (mp >= 1) {
-      ctx.fillStyle = '#eadfc8';
-      for (const f of [0.35, 0, -0.35]) {
-        const x = f * r, w = r * 0.16;
-        ctx.beginPath(); ctx.moveTo(x - w, -w * 0.9); ctx.lineTo(x + w * 1.2, 0); ctx.lineTo(x - w, w * 0.9); ctx.closePath(); ctx.fill();
-      }
-    }
-  }
-  // 진영 식별 점: 차체 중심의 작은 진영색 원
-  ctx.fillStyle = u.controller === 'allyAI' ? F.ally : sideColor(u.side); ctx.globalAlpha = 0.9;
-  ctx.beginPath(); ctx.arc(0, 0, Math.max(px(1.6), r * 0.16), 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
-  if (u.hitFlash > 0) {
-    hullPath(ctx, v.hull, r);
-    ctx.globalAlpha = Math.min(1, u.hitFlash / 0.12) * 0.9; ctx.fillStyle = '#fff'; ctx.fill(); ctx.globalAlpha = 1;
-  }
-  // 포탑/총열
-  ctx.rotate(u.turretAngle - u.facing);
-  let tip = r * 1.0;
-  const tu = v.turret;
-  if (tu) {
-    const len = Math.max(2, tu.length - u.recoil * 4);
-    const n = tu.barrels ?? 1;
-    const tc = tu.color ?? cs.light;
-    const bw = tu.width / n;
-    ctx.fillStyle = tc;
-    for (let i = 0; i < n; i++) ctx.fillRect(0, -tu.width / 2 + i * bw + bw * 0.1, len, bw * 0.8);
-    ctx.fillStyle = cs.dark; ctx.strokeStyle = tc; ctx.lineWidth = px(1.4);
-    ctx.beginPath(); ctx.arc(0, 0, Math.max(tu.width * 0.85, r * 0.38), 0, TAU); ctx.fill(); ctx.stroke();
-    tip = len;
-  } else {
-    ctx.strokeStyle = cs.light; ctx.lineWidth = px(2); ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(r * 0.2, 0); ctx.lineTo(r * 1.0, 0); ctx.stroke();
-  }
-  if (u.muzzleFlash > 0) {
-    const a = Math.min(1, u.muzzleFlash / 0.06);
-    ctx.globalCompositeOperation = 'lighter';
-    drawGlow(ctx, tip, 0, 7 + r * 0.4, '#ffd9a0', a);
-    ctx.strokeStyle = '#fff'; ctx.globalAlpha = a; ctx.lineWidth = px(1.4);
-    ctx.beginPath();
-    ctx.moveTo(tip - 2, 0); ctx.lineTo(tip + 8, 0); ctx.moveTo(tip, -4); ctx.lineTo(tip + 3, 0); ctx.lineTo(tip, 4);
-    ctx.stroke();
-    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-  }
-  ctx.restore();
-}
 
-/** 2D 고치: 앞뒤로 긴 타원 두 쪽. open 이 커지면 좌우로 벌어져 흩어진다 */
-function drawCocoon2D(ctx: CanvasRenderingContext2D, r: number, c: { grow: number; open: number; sink: number; pulse: number }, _t: number): void {
-  const g = c.grow, sw = 1 + 0.1 * c.pulse;
-  const rx = r * 1.25 * sw * (0.4 + 0.6 * g), ry = r * 0.95 * sw * (0.4 + 0.6 * g);
-  ctx.globalAlpha = Math.max(0, 1 - c.sink);
-  for (const side of [-1, 1]) {
-    const off = Math.sin(Math.min(1.57, c.open)) * ry * 0.9 * side;
-    ctx.save(); ctx.translate(0, off);
-    ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, side < 0 ? Math.PI : 0, side < 0 ? Math.PI * 2 : Math.PI); ctx.closePath();
-    ctx.fillStyle = c.pulse > 0.3 ? '#6e3d8f' : '#4a2a60'; ctx.fill();
-    ctx.strokeStyle = '#c58cff'; ctx.lineWidth = px(1.4); ctx.stroke();
-    // 핏줄
-    ctx.globalAlpha *= 0.6; ctx.lineWidth = px(1);
-    for (let i = -1; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(-rx * 0.7, side * ry * 0.15); ctx.quadraticCurveTo(i * rx * 0.3, side * ry * 0.9, rx * 0.7, side * ry * 0.15 * (i + 1)); ctx.stroke(); }
-    ctx.globalAlpha = Math.max(0, 1 - c.sink);
-    ctx.restore();
-  }
-  if (c.pulse > 0) {
-    ctx.globalCompositeOperation = 'lighter';
-    drawGlow(ctx, 0, 0, r * 2, '#c58cff', 0.5 * c.pulse);
-    ctx.globalCompositeOperation = 'source-over';
-  }
-  ctx.globalAlpha = 1;
-}
 
-function drawUnitBars(ctx: CanvasRenderingContext2D, u: UnitState, r: number, selected: boolean): void {
-  const hasShield = !!u.stats.maxShield;
-  const damaged = u.hp < u.stats.maxHp;
-  if (!damaged && !selected && !(hasShield && u.shield < (u.stats.maxShield ?? 0))) return;
-  const w = Math.max(16, r * 2.1), h = px(3);
-  const y = u.pos.y - r - 7 / Math.max(0.6, F.zoom);
-  const ratio = u.hp / u.stats.maxHp;
-  bar(ctx, u.pos.x, y, w, h, ratio, ratio > 0.5 ? '#7dffb0' : ratio > 0.25 ? '#ffd24d' : '#ff5a4a');
-  if (hasShield) bar(ctx, u.pos.x, y - h * 1.9, w, h * 0.8, u.shield / (u.stats.maxShield as number), '#5fe6ff');
-}
 
 /* ───────────────────────── 투사체 ───────────────────────── */
 
-function strokeTrail(ctx: CanvasRenderingContext2D, p: ProjectileState): void {
-  const tr = p.trail;
-  if (tr.length < 1) return;
-  ctx.beginPath();
-  ctx.moveTo(tr[0].x, tr[0].y);
-  for (let i = 1; i < tr.length; i++) ctx.lineTo(tr[i].x, tr[i].y);
-  ctx.lineTo(p.pos.x, p.pos.y);
-  ctx.stroke();
-}
 
-function drawProjectile(ctx: CanvasRenderingContext2D, p: ProjectileState): void {
-  const d = p.def;
-  const col = d.color ?? sideColor(p.side);
-  const x = p.pos.x, y = p.pos.y;
-  const dx = p.target.x - p.from.x, dy = p.target.y - p.from.y;
-  const ang = Math.atan2(dy, dx);
-  const ca = Math.cos(ang), sa = Math.sin(ang);
-  switch (d.style) {
-    case 'bullet':
-    case 'tracer': {
-      if (!visible(x, y, 80)) return;
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.lineCap = 'round';
-      const long = d.style === 'tracer';
-      if (p.trail.length > 0) {
-        ctx.strokeStyle = col; ctx.globalAlpha = 0.35; ctx.lineWidth = px(long ? 1.6 : 1.2);
-        strokeTrail(ctx, p);
-      }
-      const L = long ? 14 : 8;
-      ctx.globalAlpha = 1; ctx.strokeStyle = col; ctx.lineWidth = px(long ? 2.2 : 1.8);
-      ctx.beginPath(); ctx.moveTo(x - ca * L, y - sa * L); ctx.lineTo(x, y); ctx.stroke();
-      ctx.strokeStyle = '#fff'; ctx.lineWidth = px(0.9);
-      ctx.beginPath(); ctx.moveTo(x - ca * L * 0.4, y - sa * L * 0.4); ctx.lineTo(x, y); ctx.stroke();
-      ctx.globalCompositeOperation = 'source-over';
-      break;
-    }
-    case 'shell':
-    case 'grenade': {
-      // 포물선: 지면 그림자 + 들어올려진 본체
-      const dist = Math.hypot(dx, dy);
-      const lift = d.arc ? Math.sin(p.progress * Math.PI) * dist * 0.25 : 0;
-      if (!visible(x, y - lift, 80)) return;
-      const big = d.style === 'shell';
-      if (d.arc) {
-        ctx.fillStyle = 'rgba(0,0,0,0.4)';
-        ctx.beginPath(); ctx.ellipse(x, y, 3.5, 2, 0, 0, TAU); ctx.fill();
-      }
-      if (p.trail.length > 0) {
-        ctx.globalCompositeOperation = 'lighter';
-        ctx.strokeStyle = col; ctx.globalAlpha = 0.25; ctx.lineWidth = px(1.5);
-        ctx.beginPath(); ctx.moveTo(p.trail[0].x, p.trail[0].y - lift);
-        for (let i = 1; i < p.trail.length; i++) ctx.lineTo(p.trail[i].x, p.trail[i].y - lift);
-        ctx.lineTo(x, y - lift); ctx.stroke();
-        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-      }
-      ctx.fillStyle = col; ctx.strokeStyle = '#1a1208'; ctx.lineWidth = px(1);
-      ctx.beginPath(); ctx.arc(x, y - lift, big ? 3.6 : 3, 0, TAU); ctx.fill(); ctx.stroke();
-      ctx.globalCompositeOperation = 'lighter';
-      drawGlow(ctx, x, y - lift, 9, col, 0.6);
-      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-      break;
-    }
-    case 'rail': {
-      // 착탄 후에는 fade/0.14 로 서서히 사라지는 잔상
-      const a = p.impacted ? Math.max(0, Math.min(1, p.fade / 0.14)) : Math.max(0, 1 - p.progress * 0.7);
-      ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-      ctx.strokeStyle = col; ctx.globalAlpha = a * 0.55; ctx.lineWidth = px(6);
-      ctx.beginPath(); ctx.moveTo(p.from.x, p.from.y); ctx.lineTo(x, y); ctx.stroke();
-      ctx.globalAlpha = a; ctx.strokeStyle = '#fff'; ctx.lineWidth = px(2);
-      ctx.beginPath(); ctx.moveTo(p.from.x, p.from.y); ctx.lineTo(x, y); ctx.stroke();
-      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-      break;
-    }
-    case 'missile': {
-      if (!visible(x, y, 80)) return;
-      if (p.trail.length > 0) {
-        ctx.strokeStyle = 'rgba(171,169,163,0.35)'; ctx.lineWidth = px(3.5); ctx.lineCap = 'round';
-        strokeTrail(ctx, p);
-      }
-      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-      ctx.fillStyle = '#e8e6e0'; ctx.fillRect(-4, -1.5, 8, 3);
-      ctx.fillStyle = col; ctx.fillRect(2, -1.5, 3, 3);
-      ctx.globalCompositeOperation = 'lighter';
-      drawGlow(ctx, -5, 0, 7, '#ffb060', 0.9);
-      ctx.restore();
-      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-      break;
-    }
-    case 'beam': {
-      const fl = (0.75 + 0.25 * Math.sin(F.t * 70 + p.id)) * (p.impacted ? Math.max(0, Math.min(1, p.fade / 0.14)) : 1);
-      ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
-      ctx.strokeStyle = col; ctx.globalAlpha = 0.5 * fl; ctx.lineWidth = px(5);
-      ctx.beginPath(); ctx.moveTo(p.from.x, p.from.y); ctx.lineTo(p.target.x, p.target.y); ctx.stroke();
-      ctx.strokeStyle = '#fff'; ctx.globalAlpha = fl; ctx.lineWidth = px(1.6);
-      ctx.stroke();
-      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-      break;
-    }
-  }
-}
 
 /* ───────────────────────── 파티클 ───────────────────────── */
 
-function drawParticleNormal(ctx: CanvasRenderingContext2D, q: ParticleState, a: number): void {
-  const x = q.pos.x, y = q.pos.y;
-  switch (q.kind) {
-    case 'smoke': {
-      const rad = q.size * (1 + (1 - a) * 1.6);
-      ctx.globalAlpha = a * 0.38;
-      ctx.fillStyle = '#74726c';
-      ctx.beginPath(); ctx.arc(x, y, rad, 0, TAU); ctx.fill();
-      break;
-    }
-    case 'debris': {
-      const rot = (q.maxLife - q.life) * 9 + x * 0.3;
-      const s = q.size;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
-      ctx.globalAlpha = Math.min(1, a * 1.5); ctx.fillStyle = q.color;
-      ctx.fillRect(-s / 2, -s / 2, s, s * 0.7);
-      ctx.restore();
-      break;
-    }
-    case 'ring': {
-      ctx.globalAlpha = a * 0.9; ctx.strokeStyle = q.color; ctx.lineWidth = px(2) * (0.4 + a);
-      ctx.beginPath(); ctx.arc(x, y, Math.max(0.5, q.size * (1 - a)), 0, TAU); ctx.stroke();
-      break;
-    }
-    default: break;
-  }
-}
 
 function drawParticleAdditive(ctx: CanvasRenderingContext2D, q: ParticleState, a: number): void {
   const x = q.pos.x, y = q.pos.y;
   switch (q.kind) {
     case 'spark': {
-      if (renderOpts.gpu) { queueStreak(ctx, x - q.vel.x * 0.045, y - q.vel.y * 0.045, x, y, px(2.4) * (0.5 + q.size * 0.1), q.color, a); break; }
       ctx.globalAlpha = a; ctx.strokeStyle = q.color; ctx.lineWidth = px(1.6) * (0.5 + q.size * 0.1);
       ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - q.vel.x * 0.045, y - q.vel.y * 0.045); ctx.stroke();
       break;
@@ -1424,20 +922,7 @@ function drawAim(ctx: CanvasRenderingContext2D, aim: NonNullable<RenderOverlay['
 
 /* ───────────────────────── 화면 공간 ───────────────────────── */
 
-let vignetteGrad: CanvasGradient | null = null;
-let vignetteKey = '';
 
-function drawVignette(ctx: CanvasRenderingContext2D, w: number, h: number): void {
-  const key = `${w}x${h}`;
-  if (!vignetteGrad || key !== vignetteKey) {
-    const g = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.45, w / 2, h / 2, Math.hypot(w, h) * 0.58);
-    g.addColorStop(0, 'rgba(10,8,2,0)');
-    g.addColorStop(1, 'rgba(10,8,2,0.55)');
-    vignetteGrad = g; vignetteKey = key;
-  }
-  ctx.fillStyle = vignetteGrad;
-  ctx.fillRect(0, 0, w, h);
-}
 
 /** 바닥의 자재 잔해: 작은 금속 조각 무더기. 사라지기 5초 전부터 깜빡임 */
 function drawSalvage(ctx: CanvasRenderingContext2D, state: BattleState, t: number): void {
@@ -1458,23 +943,6 @@ function drawSalvage(ctx: CanvasRenderingContext2D, state: BattleState, t: numbe
   ctx.globalAlpha = 1;
 }
 
-/** 떠오르는 자재 숫자 (화면 크기 고정 글씨) */
-function drawFloatTexts(ctx: CanvasRenderingContext2D, state: BattleState): void {
-  if (!state.floatTexts.length) return;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  for (const f of state.floatTexts) {
-    const life = f.big ? 2.5 : 1.2;
-    const k = f.age / life;
-    const y = f.pos.y - px(20 + k * (f.big ? 50 : 30));
-    ctx.globalAlpha = Math.max(0, 1 - k * k);
-    ctx.font = `${f.big ? 700 : 600} ${px(f.big ? 17 : 13)}px sans-serif`;
-    ctx.lineWidth = px(3); ctx.strokeStyle = 'rgba(18,16,10,0.9)';
-    ctx.strokeText(f.text, f.pos.x, y);
-    ctx.fillStyle = f.big ? '#f0e6c8' : '#d5d3cd';
-    ctx.fillText(f.text, f.pos.x, y);
-  }
-  ctx.globalAlpha = 1;
-}
 
 /** 집결지 깃발: 새로 나온 병력이 모이는 곳 */
 function drawRally(ctx: CanvasRenderingContext2D, p: Vec2, t: number): void {
@@ -1497,162 +965,7 @@ function drawRally(ctx: CanvasRenderingContext2D, p: Vec2, t: number): void {
 
 /* ───────────── 폭발 그을음 자국 (0.13.0) ───────────── */
 
-const SCORCH_SCALE = 0.5;
-const scorchCache = new WeakMap<BattleState, { cv: HTMLCanvasElement; g: CanvasRenderingContext2D; seen: WeakSet<object>; n: number }>();
 
-/** 막 생긴 큰 섬광(폭발) 자리에 그을음을 찍어 두고, 바닥 위에 깐다. 전투마다 새 판 */
-function drawScorch(ctx: CanvasRenderingContext2D, state: BattleState, mission: MissionDef): void {
-  let sc = scorchCache.get(state);
-  if (!sc) {
-    const cv = document.createElement('canvas');
-    cv.width = Math.ceil(mission.map.width * SCORCH_SCALE); cv.height = Math.ceil(mission.map.height * SCORCH_SCALE);
-    sc = { cv, g: cv.getContext('2d')!, seen: new WeakSet(), n: 0 };
-    scorchCache.set(state, sc);
-  }
-  for (const q of state.particles) {
-    if (q.kind !== 'flash' || q.size < 26 || q.maxLife - q.life > 0.08 || sc.seen.has(q)) continue;
-    sc.seen.add(q);
-    const g = sc.g, k = SCORCH_SCALE;
-    const r = Math.min(90, q.size * 0.55) * k;
-    const x = q.pos.x * k, y = q.pos.y * k;
-    const grad = g.createRadialGradient(x, y, 0, x, y, r);
-    grad.addColorStop(0, 'rgba(6,8,10,0.55)');
-    grad.addColorStop(0.6, 'rgba(18,16,14,0.3)');
-    grad.addColorStop(1, 'rgba(18,16,14,0)');
-    g.fillStyle = grad;
-    g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill();
-    // 바깥으로 튄 파편 자국
-    g.strokeStyle = 'rgba(8,10,12,0.35)'; g.lineWidth = 1;
-    g.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * TAU + (q.pos.x % 7);
-      g.moveTo(x + Math.cos(a) * r * 0.5, y + Math.sin(a) * r * 0.5);
-      g.lineTo(x + Math.cos(a) * r * 1.25, y + Math.sin(a) * r * 1.25);
-    }
-    g.stroke();
-    sc.n++;
-  }
-  if (sc.n) ctx.drawImage(sc.cv, 0, 0, mission.map.width, mission.map.height);
-}
-
-/* ───────────────────────── 진입점 ───────────────────────── */
-
-export function renderBattle(
-  ctx: CanvasRenderingContext2D, state: BattleState, mission: MissionDef,
-  camera: Camera, vp: Viewport, overlay: RenderOverlay, theme: RenderTheme, realTime: number,
-): void {
-  ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
-  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setLineDash([]);
-  ctx.fillStyle = '#181610';
-  ctx.fillRect(0, 0, vp.width, vp.height);
-
-  // 프레임 값 갱신
-  const z = camera.zoom;
-  lightCount = 0;
-  F.zoom = z; F.dpr = vp.dpr; F.t = realTime; F.player = theme.player; F.ally = ALLY_COLOR; F.enemy = theme.enemy;
-  F.minX = camera.x - vp.width / 2 / z; F.maxX = camera.x + vp.width / 2 / z;
-  F.minY = camera.y - vp.height / 2 / z; F.maxY = camera.y + vp.height / 2 / z;
-
-  // 화면 흔들림
-  const amp = state.shake * 14;
-  const jx = amp > 0 ? (Math.sin(realTime * 73.1) + Math.sin(realTime * 41.7 + 1.3)) * 0.5 * amp : 0;
-  const jy = amp > 0 ? (Math.sin(realTime * 67.9 + 2.1) + Math.sin(realTime * 53.3)) * 0.5 * amp : 0;
-  ctx.translate(vp.width / 2 + jx, vp.height / 2 + jy);
-  ctx.scale(z, z);
-  ctx.translate(-camera.x, -camera.y);
-
-  const mc = getCache(mission);
-  drawBackground(ctx, mc, mission);
-  if (renderOpts.scorch) drawScorch(ctx, state, mission);
-  if (mission.map.paths.length > 0) drawRails(ctx, mc);
-
-  // 지점
-  ctx.lineJoin = 'round';
-  for (const p of mission.map.points) drawPoint(ctx, p, state.points[p.id], mission);
-  drawObjectiveMarker(ctx, mission, state, realTime);
-  drawBeaconAndDrops(ctx, state, realTime);
-
-  // 지상 효과
-  for (const e of state.effects) if (!e.done) drawGroundEffect(ctx, e);
-
-  // 선택 링 (유닛 아래)
-  const sel = overlay.selected;
-  if (sel.size > 0) {
-    ctx.strokeStyle = SELECT_COLOR; ctx.fillStyle = SELECT_COLOR; ctx.lineWidth = px(1.8);
-    for (const u of state.units) if (sel.has(u.uid)) drawPathHint(ctx, u);
-    for (const u of state.units) {
-      if (!sel.has(u.uid) || !visible(u.pos.x, u.pos.y, 60)) continue;
-      const rr = u.radius + 4;
-      ctx.globalAlpha = 0.14; ctx.beginPath(); ctx.arc(u.pos.x, u.pos.y, rr, 0, TAU); ctx.fill();
-      ctx.globalAlpha = 0.95; ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-  }
-
-  // 유닛 아래 표시: 공성 지지대 · 진형 유지 판 · 오라 범위
-  drawUnitDecals(ctx, state, sel);
-
-  // 유닛 (y 정렬 없이 배열 순서 — 비용 절감)
-  for (const u of state.units) {
-    if (!visible(u.pos.x, u.pos.y, 70)) continue;
-    const def = unitById.get(u.defId);
-    drawUnit(ctx, u, def, !!def && def.tags.includes('boss'), state.time);
-  }
-  for (const u of state.units) {
-    if (!visible(u.pos.x, u.pos.y, 70)) continue;
-    drawUnitBars(ctx, u, u.radius, sel.has(u.uid));
-  }
-
-  // 투사체
-  ctx.lineCap = 'round';
-  for (const p of state.projectiles) drawProjectile(ctx, p);
-
-  // 파티클: 일반 합성 → 가산 합성
-  for (const q of state.particles) {
-    if (q.life <= 0 || !visible(q.pos.x, q.pos.y, 100)) continue;
-    drawParticleNormal(ctx, q, Math.max(0, Math.min(1, q.life / q.maxLife)));
-  }
-  ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.lineCap = 'round';
-  for (const q of state.particles) {
-    if (q.life <= 0 || !visible(q.pos.x, q.pos.y, 100)) continue;
-    drawParticleAdditive(ctx, q, Math.max(0, Math.min(1, q.life / q.maxLife)));
-  }
-  ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = 'source-over';
-
-  // 공중 효과 (빔)
-  for (const e of state.effects) if (!e.done) drawAirEffect(ctx, e);
-
-  // 명령 표시 · 조준
-  if (state.rally) drawRally(ctx, state.rally, realTime);
-  drawSalvage(ctx, state, realTime);
-  drawFloatTexts(ctx, state);
-  drawMarkers(ctx, overlay);
-  if (overlay.aim) drawAim(ctx, overlay.aim);
-
-  // 화면 공간
-  ctx.setTransform(vp.dpr, 0, 0, vp.dpr, 0, 0);
-  if (overlay.aim && overlay.aim.targeting.type === 'global') {
-    ctx.globalAlpha = 0.06; ctx.fillStyle = overlay.aim.valid ? overlay.aim.color : '#ff4a3a';
-    ctx.fillRect(0, 0, vp.width, vp.height); ctx.globalAlpha = 1;
-  }
-  drawVignette(ctx, vp.width, vp.height);
-  const b = overlay.dragBox;
-  if (b) {
-    const x = Math.min(b.x0, b.x1), y = Math.min(b.y0, b.y1);
-    const w = Math.abs(b.x1 - b.x0), h = Math.abs(b.y1 - b.y0);
-    ctx.fillStyle = 'rgba(125,255,176,0.12)'; ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = '#7dffb0'; ctx.lineWidth = 1.2; ctx.strokeRect(x + 0.5, y + 0.5, w, h);
-  }
-  if (state.flash > 0) {
-    ctx.globalAlpha = Math.min(1, state.flash * 0.5);
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, vp.width, vp.height);
-    ctx.globalAlpha = 1;
-  }
-}
 
 /* ───────────── 3D 전장용 (2.3.0) ───────────── */
 
@@ -1671,8 +984,6 @@ export function renderGroundLayer(
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setLineDash([]);
   ctx.clearRect(0, 0, cw, ch);
-  lightCount = 0;
-  const gpu = renderOpts.gpu; renderOpts.gpu = false; // 빛도 바닥 층에 바로 그린다
   groundMode = true;
   const RS = groundRingStyle;
   const pc = RS.player || theme.player;
@@ -1721,7 +1032,6 @@ export function renderGroundLayer(
   drawMarkers(ctx, overlay);
   if (overlay.aim) drawAim(ctx, overlay.aim);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  renderOpts.gpu = gpu;
   groundMode = false;
 }
 

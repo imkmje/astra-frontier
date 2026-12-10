@@ -26,6 +26,7 @@ export interface BattleSnapshot {
     research: Record<string, number>;
     daily?: { date: string; twistId: string };
     random?: boolean;
+    randomCmdr?: boolean;
     mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc };
   };
   state: BattleState;

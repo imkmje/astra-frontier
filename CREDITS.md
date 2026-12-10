@@ -14,7 +14,6 @@
 
 ## 그림·소리
 - 0.13.0 기준 외부 그림·소리 파일은 **없다**. 유닛·지형·빛 번짐·그을음은 모두 게임 코드가 직접 그린다.
-- 외부 그림 사이트(kenney.nl, opengameart.org)는 개발 환경의 네트워크 규칙으로 막혀 있어 아직 가져오지 못했다.
   가져오게 되면 CC0(누구나 자유 사용) 자료를 우선 쓰고, 파일마다 이름·만든 이·사용 허가·주소를 아래 표에 적는다.
 
 | 파일 | 만든 이 | 사용 허가 | 주소 |
@@ -26,6 +25,9 @@
 | mechs/leela, mike, george (보행 기계 모델·동작, 'Animated Mech Pack' Flat Colors glTF) | Quaternius | CC0 | https://quaternius.com/packs/animatedmech.html |
 | hdri/dry_cracked_lake_1k.hdr (하늘 빛) | Poly Haven | CC0 | https://polyhaven.com/a/dry_cracked_lake |
 | audio/menu_theme.mp3 (메뉴 배경음 「Eclipse Legion」, 112kbps 로 다시 압축·앞뒤 부드럽게) | Vitalezzz | CC0 | https://opengameart.org/content/eclipse-legion |
+| audio/battle_1.mp3 (전투 배경음 「The Final Frontier」, 96kbps·소리 크기 맞춤) | Vitalezzz | CC0 | https://opengameart.org/content/the-final-frontier |
+| audio/battle_2.mp3 (전투 배경음 「Corrupted Minds」, 96kbps·소리 크기 맞춤) | Vitalezzz | CC0 | https://opengameart.org/content/corrupted-minds |
+| audio/sfx/*.mp3 (총성·폭발·피격 28개, 잘라 내고 크기 맞춤) | Kenney 「Sci-Fi Sounds」「Impact Sounds」 | CC0 | https://kenney.nl/assets/sci-fi-sounds · https://kenney.nl/assets/impact-sounds |
 | models/namaqualand_boulder_02, rock_09, concrete_road_barrier, old_military_crate, dead_tree_trunk | Poly Haven | CC0 | https://polyhaven.com/models |
 
 - 3.0 시안부터 `public/assets3d/` 에 위 파일을 둔다. 재질 사진은 용량을 줄이려고 1024·512 크기로 다시 저장했다.

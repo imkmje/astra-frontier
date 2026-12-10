@@ -10,8 +10,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { skillById, unitById } from '../data/registry';
 import { renderOpts } from '../engine/renderer';
-import type { LightLayer } from '../render/lightLayer';
-import { loadFpsMeter, loadGfx, loadView3D } from '../store/gfx';
+import { canUse3D, loadFpsMeter, loadGfx } from '../store/gfx';
 import { dist2 } from '../engine/combat';
 import type { GameLoop } from '../engine/loop';
 import { castSkill, commandAttack, commandMove } from '../engine/simulation';
@@ -47,12 +46,12 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
     if (!loadFpsMeter()) return;
     const id = setInterval(() => {
       const v = loop.view3d as unknown as { status?: { scale: number; shaderErrors: number } } | null;
-      setMeter(`초당 ${Math.round(loop.fps)}장 · 화면 신호 ${Math.round(loop.rafRate)}회 · 계산 ${loop.workMs.toFixed(1)}ms${v?.status ? ` · 3D 해상도 ${Math.round(v.status.scale * 100)}%${v.status.shaderErrors ? ` · 그리기 실패 ${v.status.shaderErrors}` : ''}` : ' · 2D'}`);
+      setMeter(`초당 ${Math.round(loop.fps)}장 · 화면 신호 ${Math.round(loop.rafRate)}회 · 계산 ${loop.workMs.toFixed(1)}ms${v?.status ? ` · 3D 해상도 ${Math.round(v.status.scale * 100)}%${v.status.shaderErrors ? ` · 그리기 실패 ${v.status.shaderErrors}` : ''}` : ''}`);
     }, 500);
     return () => clearInterval(id);
   }, [loop]);
 
-  // 3D 가 이 기기에서 계속 버거우면(해상도를 최저로 내려도 초당 20장 미만이 10초) 한 번만 2D 절전을 권한다
+  // 3D 가 이 기기에서 계속 버거우면(해상도를 최저로 내려도 초당 20장 미만이 10초) 한 번만 그래픽 '절전'을 권한다
   const [slowHint, setSlowHint] = useState(false);
   useEffect(() => {
     let slow = 0;
@@ -69,24 +68,24 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
     return () => clearInterval(id);
   }, [loop]);
 
+  // 3D 준비 단계: loading → ready, 못 띄우면 nogl(기기 미지원) · fail(준비 실패) · lost(도중 오류)
+  const [stage, setStage] = useState<'loading' | 'ready' | 'nogl' | 'fail' | 'lost'>('loading');
+
   // 조준 모드 해제 시 미리보기 제거
   useEffect(() => { if (aimingSlot === null) loop.overlay.aim = null; }, [aimingSlot, loop]);
 
   useEffect(() => {
     const canvas = ref.current!;
-    // 그래픽 품질: 절전이 아니면 GPU 빛 층을 겹친다. 준비되기 전·실패하면 Canvas 2D 가 빛까지 그린다
+    // 그래픽 품질: 3D 화질과 화면 해상도 상한
     const gfx = loadGfx();
-    renderOpts.gpu = false;
-    renderOpts.scorch = gfx !== 'saver';
     renderOpts.shadows = gfx !== 'saver';
     loop.maxDpr = gfx === 'saver' ? 1.5 : 2;
-    let lights: LightLayer | null = null;
     let alive = true;
-    // 3D 전장(시험): 준비되는 동안은 2D 로 보이다가 3D 층이 아래에 깔리면 2D 캔버스는 덧그림 층이 된다
-    const use3d = loadView3D();
+    // 3D 전장: 준비되는 동안은 '불러오는 중', 그 뒤 2D 캔버스는 3D 위의 덧그림 층이 된다 (3.44 부터 2D 전장은 없다)
     let glCanvas: HTMLCanvasElement | null = null;
-    loop.transparent = use3d;
-    if (use3d) {
+    const fail = (why: 'nogl' | 'fail' | 'lost') => { if (alive) setStage(why); };
+    if (!canUse3D()) fail('nogl');
+    else {
       void import('../render3d/battle3d').then(async ({ Battle3D }) => {
         const b = await Battle3D.create(loop.ctx.mission, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal');
         if (!alive) { b.dispose(); return; }
@@ -94,27 +93,15 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         Object.assign(glCanvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', pointerEvents: 'none' });
         canvas.parentElement?.insertBefore(glCanvas, canvas);
         loop.setView3D(b);
-        loop.onView3DLost = () => { glCanvas?.remove(); glCanvas = null; };
-      }).catch((e) => { console.error('[3d] 준비 실패 — 2D 로 계속', e); });
-    } else if (gfx !== 'saver') {
-      // PixiJS 는 크기가 커서 전투에 들어올 때만 따로 불러온다
-      void import('../render/lightLayer').then(async ({ LightLayer }) => {
-        if (!alive) return;
-        const layer = new LightLayer();
-        lights = layer;
-        const r0 = canvas.getBoundingClientRect();
-        const ok = await layer.init(canvas, Math.max(1, r0.width), Math.max(1, r0.height), gfx);
-        if (!ok || !alive || lights !== layer) return;
-        loop.lights = layer;
-        renderOpts.gpu = true;
-      }).catch(() => { /* 빛 층 없이 계속 */ });
+        setStage('ready');
+        loop.onView3DLost = () => { glCanvas?.remove(); glCanvas = null; fail('lost'); };
+      }).catch((e) => { console.error('[3d] 준비 실패', e); fail('fail'); });
     }
     loop.attach(canvas);
 
     const ro = new ResizeObserver(() => {
       const r = canvas.getBoundingClientRect();
       loop.resize(r.width, r.height, window.devicePixelRatio);
-      lights?.resize(r.width, r.height);
     });
     ro.observe(canvas);
 
@@ -355,10 +342,6 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
       loop.onView3DLost = null;
       glCanvas?.remove();
       alive = false;
-      loop.lights = null;
-      renderOpts.gpu = false;
-      lights?.destroy();
-      lights = null;
       canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerup', onUp);
@@ -374,8 +357,18 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
       {slowHint && (
         <button className="cbtn cut" onClick={() => setSlowHint(false)}
           style={{ position: 'absolute', left: '50%', top: 140, transform: 'translateX(-50%)', maxWidth: '70%', minHeight: 48, padding: '8px 16px', background: 'rgba(20,24,28,0.94)', boxShadow: 'inset 0 0 0 1px var(--accent)', color: 'var(--ink)', fontSize: 15, zIndex: 6 }}>
-          이 기기에서는 3D 화면이 버거워 보입니다. 끊김이 심하면 설정 → 전장 화면에서 '2D 절전'을 고르세요. (눌러서 닫기)
+          이 기기에서는 3D 화면이 버거워 보입니다. 끊김이 심하면 설정 → 그래픽 품질에서 '절전'을 고르세요. (눌러서 닫기)
         </button>
+      )}
+      {stage !== 'ready' && (
+        <div role="status" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none', zIndex: 4 }}>
+          <div className="cut" style={{ maxWidth: '70%', padding: '14px 20px', background: 'rgba(20,24,28,0.94)', boxShadow: 'inset 0 0 0 1px var(--line)', color: 'var(--ink)', fontSize: 16, lineHeight: 1.5, textAlign: 'center' }}>
+            {stage === 'loading' ? '전장을 불러오는 중…'
+              : stage === 'nogl' ? '이 기기(또는 브라우저 설정)에서는 3D 화면을 띄울 수 없어 전투를 진행할 수 없습니다. 브라우저를 최신으로 올리거나 하드웨어 가속을 켜 주세요.'
+              : stage === 'fail' ? '3D 전장을 준비하지 못했습니다. 인터넷 연결을 확인하고 전투를 다시 시작해 주세요.'
+              : '3D 화면에 오류가 계속 나서 멈췄습니다. 전투를 나갔다가 이어 하기로 다시 들어와 주세요.'}
+          </div>
+        </div>
       )}
       {meter && (
         <div style={{ position: 'absolute', right: 8, top: 92, padding: '2px 8px', borderRadius: 3, background: 'rgba(15,16,14,0.75)', color: '#ebe5d5', font: '600 12px Pretendard, sans-serif', pointerEvents: 'none', zIndex: 5 }}>{meter}</div>

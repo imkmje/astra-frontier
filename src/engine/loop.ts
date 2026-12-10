@@ -4,7 +4,6 @@
  */
 import { clampCamera, fitZoom } from './camera';
 import type { BattleCtx } from './combat';
-import { lightCount, lightQueue, renderBattle, type LightItem } from './renderer';
 import { STEP, scrubInvalid, step } from './simulation';
 import type { BattleState, Camera, GameSpeed, RenderOverlay, UnitState, Vec2, Viewport } from './types';
 
@@ -34,19 +33,15 @@ export class GameLoop {
   speed: GameSpeed = 1;
   /** 매 프레임(시뮬레이션 진행 직후) 호출. 소리 재생용 */
   onFrame: ((loop: GameLoop) => void) | null = null;
-  /** GPU 빛 층 (없으면 Canvas 2D 가 빛까지 그린다) */
-  lights: { render(items: LightItem[], count: number): void } | null = null;
   /** 전투 계산 중 오류가 나면 멈추고 여기에 내용을 남긴다 (화면이 안내 창을 띄움) */
   fault: string | null = null;
   private renderFails = 0;
   /** 화면 해상도 상한 (절전이면 낮춘다) */
   maxDpr = 2;
-  /** 3D 전장 층. 있으면 2D 캔버스는 투명한 덧그림 층이 된다 */
+  /** 3D 전장 층. 2D 캔버스는 그 위의 투명한 덧그림 층 (3.44 부터 2D 전장은 없다) */
   view3d: View3D | null = null;
   /** 3D 가 오류로 꺼졌을 때 (화면이 3D 캔버스를 치운다) */
   onView3DLost: (() => void) | null = null;
-  /** 3D 로 볼 전투면 attach 전에 true (2D 캔버스를 투명하게 만든다) */
-  transparent = false;
 
   private raf = 0;
   private last = 0;
@@ -75,7 +70,7 @@ export class GameLoop {
 
   attach(canvas: HTMLCanvasElement): void {
     this.canvas = canvas;
-    this.g = canvas.getContext('2d', { alpha: this.transparent });
+    this.g = canvas.getContext('2d', { alpha: true });
     this.last = performance.now();
     const frame = (now: number) => {
       this.raf = requestAnimationFrame(frame);
@@ -223,17 +218,14 @@ export class GameLoop {
       try {
         if (this.view3d) {
           this.view3d.render(this.state, this.camera, this.viewport, this.overlay, this.ctx.theme, this.realTime, this.g);
-        } else {
-          renderBattle(this.g, this.state, this.ctx.mission, this.camera, this.viewport, this.overlay, this.ctx.theme, this.realTime);
-          this.lights?.render(lightQueue, lightCount);
         }
+        // 3D 가 준비되기 전에는 아무것도 그리지 않는다 (화면이 '불러오는 중'을 띄운다)
         this.renderFails = 0;
       } catch (e) {
-        // 그리기 오류는 한 프레임 건너뛴다. 계속 실패하면 빛 층을 끄고 기본 그리기로
-        if (++this.renderFails === 30) {
-          // 3D 가 계속 실패하면 2D 로 돌아간다
-          if (this.view3d) { console.error('[loop] 3D 그리기 오류 반복 — 2D 로 전환', e); this.setView3D(null); this.renderFails = 0; this.onView3DLost?.(); }
-          else { this.lights = null; console.error('[loop] 그리기 오류 반복 — 빛 층 끔', e); }
+        // 그리기 오류는 한 프레임 건너뛴다. 계속 실패하면 3D 를 끄고 화면에 알린다
+        if (++this.renderFails === 30 && this.view3d) {
+          console.error('[loop] 3D 그리기 오류 반복', e);
+          this.setView3D(null); this.renderFails = 0; this.onView3DLost?.();
         }
         this.g.setTransform(1, 0, 0, 1, 0, 0);
       }

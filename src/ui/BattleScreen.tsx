@@ -65,6 +65,8 @@ interface Props {
   daily?: { date: string; twistId: string };
   /** 3.19 무작위 전장 (이어 하기에도 남긴다) */
   random?: boolean;
+  /** 3.44 무작위 사령관 */
+  randomCmdr?: boolean;
   /** 3.20 지휘 숙련 배분 */
   mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc };
   /** 3.36.4 끝없는 전선: 이번 판 전까지의 최고 웨이브 */
@@ -79,7 +81,7 @@ interface Props {
 
 type Toast = { text: string; ms: number };
 
-export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, mastery, prevBestWaves, onFinish, onRetry, onExit, unitColor }: Props) {
+export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, randomCmdr, mastery, prevBestWaves, onFinish, onRetry, onExit, unitColor }: Props) {
   const themeColor = commanderById.get(loadout.mainCommanderId)?.themeColor ?? '#4fd1e8';
   const twist = daily ? dailyTwistById.get(daily.twistId) : undefined;
   const loop = useMemo(() => {
@@ -159,7 +161,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
 
   // 이어 하기용 자동 저장: 5초마다, 그리고 앱이 백그라운드로 갈 때
   useEffect(() => {
-    const setup = { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, mastery };
+    const setup = { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, randomCmdr, mastery };
     const snap = () => { if (!ended.current) writeBattleSnapshot(setup, loop.state); };
     const t = setInterval(snap, 5000);
     const h = setInterval(() => {
@@ -529,7 +531,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       {reporting && (
         <BugReportModal onClose={() => setReporting(false)}
           make={(note) => makeBugReport(
-            { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, mastery },
+            { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, randomCmdr, mastery },
             loop.state, history.current[0] ?? null, loop.fault ? `${note}\n[자동 기록된 오류]\n${loop.fault}` : note,
           )} />
       )}

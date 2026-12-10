@@ -42,9 +42,10 @@ interface Props {
   daily?: { name: string; description: string; done: boolean } | null;
   /** 3.19 무작위 전장 보상 가산 (예: 25 → +25%) */
   randomBonus?: number;
+  randomCmdrBonus?: number;
 }
 
-export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick, onDifficulty, onBack, onLaunch, daily, randomBonus }: Props) {
+export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick, onDifficulty, onBack, onLaunch, daily, randomBonus, randomCmdrBonus }: Props) {
   const diff = difficultyOf(difficulty);
   const endless = m.mode === 'endless';
   const rec = save.missions[m.id];
@@ -78,6 +79,12 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
             <div className="cut" style={{ padding: '10px 12px', boxShadow: 'inset 0 0 0 1px #7fd1ff', display: 'grid', gap: 2 }}>
               <b style={{ color: '#7fd1ff' }}>무작위 전장 · 보상 +{randomBonus}%</b>
               <span style={S.dim}>이기든 지든 이번 판 보상에 붙습니다. 이 판을 치르면 새로 뽑을 수 있습니다.</span>
+            </div>
+          )}
+          {!!randomCmdrBonus && (
+            <div className="cut" style={{ padding: '10px 12px', boxShadow: 'inset 0 0 0 1px #7fd1ff', display: 'grid', gap: 2 }}>
+              <b style={{ color: '#7fd1ff' }}>무작위 사령관 · 보상 +{randomCmdrBonus}%</b>
+              <span style={S.dim}>주력 사령관을 다른 사람으로 바꾸면 이 보너스는 사라집니다.{randomBonus ? ' 무작위 전장 보너스와 곱해집니다.' : ''}</span>
             </div>
           )}
           {m.dialogue?.intro && m.dialogue.intro.length > 0 && (

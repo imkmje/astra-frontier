@@ -1,6 +1,6 @@
 /**
  * 0.1.0 임시 첫 화면 — "데이터 점검 · 편성" 화면.
- * 전투 화면(BattlefieldCanvas)이 붙기 전까지, 데이터가 제대로 읽히는지와
+ * (옛 설명) 전투 화면(BattlefieldCanvas)이 붙기 전까지, 데이터가 제대로 읽히는지와
  * 주력/부관 편성 · 세이브 · 업데이트 기록이 동작하는지 확인하는 용도.
  */
 import { originName } from '../data/origins';
@@ -27,6 +27,7 @@ import { BriefingScreen, loadDifficulty, saveDifficulty } from './BriefingScreen
 import { DAILY_REWARD_MUL, dailyOperation, todayKey } from '../data/daily';
 import { masteryPoints, masteryUsed, type MasteryAlloc } from '../data/mastery';
 import { RANDOM_REWARD_MUL, pickRandomMission, randomPool, readRandomPick, writeRandomPick } from '../data/randomOp';
+import { RANDOM_CMDR_MUL, pickRandomCommander, randomCmdrActive, readRandomCmdr, writeRandomCmdr } from '../data/randomCommander';
 
 const DAILY_KEY = 'astra-frontier.dailyDone';
 const readDailyDone = () => { try { return localStorage.getItem(DAILY_KEY) ?? ''; } catch { return ''; } };
@@ -35,7 +36,7 @@ import { SoundPanel } from './SoundPanel';
 import { Portrait } from './Portrait';
 import { CommanderDossier } from './CommanderDossier';
 import { LOOKS, currentLook, saveLook, type Look3D } from '../render3d/looks';
-import { GFX_LABEL, loadFpsMeter, loadGfx, loadView3D, saveFpsMeter, saveGfx, saveView3D, type GfxQuality } from '../store/gfx';
+import { GFX_LABEL, loadFpsMeter, loadGfx, saveFpsMeter, saveGfx, type GfxQuality } from '../store/gfx';
 import { ChangelogModal } from './ChangelogModal';
 import { BattleScreen, type FinishResult } from './BattleScreen';
 import { sfx } from '../audio/sfx';
@@ -75,7 +76,7 @@ export default function App() {
     return missions.find((m) => m.mode !== 'endless' && chapterOf(m) > 0 && !(s0.missions[m.id]?.clears))?.id ?? missions[0]?.id ?? '';
   });
   // 출격 시점의 편성을 고정한다: 전투 중에 기기 연동으로 세이브가 바뀌어도 전투가 다시 시작되지 않게
-  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; daily?: { date: string; twistId: string }; random?: boolean; mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc } } | null>(null);
+  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; daily?: { date: string; twistId: string }; random?: boolean; randomCmdr?: boolean; mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc } } | null>(null);
   const [snapshot, setSnapshot] = useState<BattleSnapshot | null>(loadBattleSnapshot);
   // 3.43: 전투 밖(메뉴·편성·브리핑·성장)에서는 메뉴 배경음
   const inBattle = !!battle;
@@ -108,9 +109,9 @@ export default function App() {
   const [dailyMode, setDailyMode] = useState(false);
   const [randomMode, setRandomMode] = useState(false);
   const [randomPick, setRandomPick] = useState(readRandomPick);
+  const [randomCmdr, setRandomCmdr] = useState(readRandomCmdr);
   const [armDiscard, setArmDiscard] = useState(false);
   const [gfx, setGfx] = useState<GfxQuality>(loadGfx);
-  const [view3d, setView3d] = useState<boolean>(loadView3D);
   const [fpsMeter, setFpsMeter] = useState<boolean>(loadFpsMeter);
   const [dailyDone, setDailyDone] = useState(readDailyDone);
   const [growth, setGrowth] = useState(false);
@@ -194,6 +195,14 @@ export default function App() {
     setMissionId(id); setDailyMode(false); setRandomMode(true);
   };
 
+  const randomCmdrOn = randomCmdrActive(randomCmdr, save.loadout.mainCommanderId);
+  /** 무작위 사령관: 뽑아 둔 사령관이 있으면 그것으로 돌아가고, 없으면 새로 뽑는다 */
+  const rollCommander = () => {
+    let id = randomCmdr && commanderIds.includes(randomCmdr) ? randomCmdr : '';
+    if (!id) { id = pickRandomCommander(commanderIds, Math.random(), save.loadout.mainCommanderId); writeRandomCmdr(id); setRandomCmdr(id); }
+    if (id && id !== save.loadout.mainCommanderId) pick('main', id);
+  };
+
   const onFinish = (summary: BattleSummary): FinishResult => {
     const mission = battle?.mission;
     const save = saveRef.current;
@@ -214,12 +223,13 @@ export default function App() {
       // 오늘의 작전: 그날 처음 승리하면 1.5배
       const dailyBonus = !!battle.daily && summary.outcome === 'victory' && readDailyDone() !== battle.daily.date;
       if (battle.random) { writeRandomPick(''); setRandomPick(''); }
+      if (battle.randomCmdr) { writeRandomCmdr(''); setRandomCmdr(''); }
       if (dailyBonus) { try { localStorage.setItem(DAILY_KEY, battle.daily!.date); } catch { /* 무시 */ } setDailyDone(battle.daily!.date); }
       out = applyMissionResult(save, {
         missionId: mission.id, commanderIds: ids, rewards: mission.rewards, clearTimeSec: summary.time,
         victory: summary.outcome === 'victory', progression,
         ratio: summary.outcome === 'victory' ? 1 : partialRewardRatio(summary.outcome, summary.progress ?? 0),
-        rewardMul: difficultyOf(battle.difficulty).rewardMul * (dailyBonus ? DAILY_REWARD_MUL : 1) * (battle.random ? RANDOM_REWARD_MUL : 1),
+        rewardMul: difficultyOf(battle.difficulty).rewardMul * (dailyBonus ? DAILY_REWARD_MUL : 1) * (battle.random ? RANDOM_REWARD_MUL : 1) * (battle.randomCmdr ? RANDOM_CMDR_MUL : 1),
         bonus: summary.bonusReward,
       });
       reward = { commanderExp: (out.save.commanders[ids[0]]?.exp ?? 0) - before, frontierData: out.gainedFrontierData };
@@ -248,7 +258,7 @@ export default function App() {
     setSnapshot(null);
     if (!snap || !m) { clearBattleSnapshot(); return; }
     const st = snap.setup;
-    setBattle({ mission: m, loadout: st.loadout, level: st.level, unlockAll: st.unlockAll, speed: st.speed, difficulty: st.difficulty, run: 0, research: st.research, allyLevel: st.allyLevel ?? 1, resume: snap.state, daily: st.daily, random: st.random, mastery: st.mastery });
+    setBattle({ mission: m, loadout: st.loadout, level: st.level, unlockAll: st.unlockAll, speed: st.speed, difficulty: st.difficulty, run: 0, research: st.research, allyLevel: st.allyLevel ?? 1, resume: snap.state, daily: st.daily, random: st.random, randomCmdr: st.randomCmdr, mastery: st.mastery });
   };
   const discardSnapshot = () => { clearBattleSnapshot(); setSnapshot(null); };
 
@@ -259,13 +269,13 @@ export default function App() {
     setBriefing(false);
     setBattle({ mission, loadout: { ...save.loadout, doctrineId: save.commanders[save.loadout.mainCommanderId]?.doctrine }, level: mainLevel, unlockAll, speed: save.settings.defaultSpeed, difficulty, run: 0, research: save.account.research,
       allyLevel: levelFromExp(save.commanders[save.loadout.allyId ?? '']?.exp ?? 0, progression),
-      daily: dailyActive && daily ? { date: daily.date, twistId: daily.twist.id } : undefined, random: randomActive || undefined,
+      daily: dailyActive && daily ? { date: daily.date, twistId: daily.twist.id } : undefined, random: randomActive || undefined, randomCmdr: randomCmdrOn || undefined,
       mastery: { main: masteryFor(save, save.loadout.mainCommanderId, progression), ally: masteryFor(save, save.loadout.allyId, progression) } });
   };
 
   if (battle) {
     return <BattleScreen key={battle.run} unitColor={activeUnitColor(save)} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
-      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random} mastery={battle.mastery}
+      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random} randomCmdr={battle.randomCmdr} mastery={battle.mastery}
       prevBestWaves={saveRef.current.missions[battle.mission.id]?.bestWaves ?? 0}
       onFinish={(sum) => { clearBattleSnapshot(); return onFinish(sum); }}
       onRetry={() => {
@@ -282,7 +292,8 @@ export default function App() {
       onPick={pick} onDifficulty={(d) => { setDifficulty(d); saveDifficulty(d); }}
       onBack={() => setBriefing(false)} onLaunch={launch}
       daily={dailyActive && daily ? { name: daily.twist.name, description: daily.twist.description, done: dailyDone === today } : null}
-      randomBonus={randomActive ? Math.round((RANDOM_REWARD_MUL - 1) * 100) : undefined} />;
+      randomBonus={randomActive ? Math.round((RANDOM_REWARD_MUL - 1) * 100) : undefined}
+      randomCmdrBonus={randomCmdrOn ? Math.round((RANDOM_CMDR_MUL - 1) * 100) : undefined} />;
   }
 
   if (records) {
@@ -373,6 +384,15 @@ export default function App() {
               </div>
             </div>
           ))}
+          <div className="hq-group" role="group" aria-label="무작위 사령관">
+            <span>무작위 +{Math.round((RANDOM_CMDR_MUL - 1) * 100)}%</span>
+            <div>
+              <button role="radio" aria-checked={randomCmdrOn} className="cut hq-dice" style={{ ['--cmdr' as string]: '#7fd1ff' }}
+                aria-label={randomCmdr ? '무작위 사령관 (뽑힌 사령관으로, 치를 때까지 고정)' : '무작위 사령관 뽑기 (보상 +20%)'} onClick={rollCommander}>
+                {randomCmdr ? <Portrait id={randomCmdr} color={commanderById.get(randomCmdr)?.themeColor ?? '#7fd1ff'} size={44} /> : <b>?</b>}
+              </button>
+            </div>
+          </div>
         </div>
 
         <div className="hq-ops">
@@ -427,7 +447,7 @@ export default function App() {
         {mainCmdr && <CommanderDossier key={mainCmdr.id} c={mainCmdr} level={mainLevel} doctrineId={save.commanders[mainCmdr.id]?.doctrine} />}
         {mission && (
           <div key={`${mission.id}-${dailyActive ? "d" : randomActive ? "r" : "n"}`} className="hq-brief cut">
-            <div className="kicker">고른 작전 · {chapterOf(mission) === 0 ? '상시 작전' : CHAPTERS[chapterOf(mission)]?.name ?? ''}{dailyActive && daily ? ` · 오늘의 작전: ${daily.twist.name}` : ''}{randomActive ? ` · 무작위 전장 (보상 +${Math.round((RANDOM_REWARD_MUL - 1) * 100)}%)` : ''}</div>
+            <div className="kicker">고른 작전 · {chapterOf(mission) === 0 ? '상시 작전' : CHAPTERS[chapterOf(mission)]?.name ?? ''}{dailyActive && daily ? ` · 오늘의 작전: ${daily.twist.name}` : ''}{randomActive ? ` · 무작위 전장 (보상 +${Math.round((RANDOM_REWARD_MUL - 1) * 100)}%)` : ''}{randomCmdrOn ? ` · 무작위 사령관 (보상 +${Math.round((RANDOM_CMDR_MUL - 1) * 100)}%)` : ''}</div>
             <h2>{mission.name}</h2>
             <p>{dailyActive && daily ? daily.twist.description : mission.briefing}</p>
             <div className="meta">
@@ -471,22 +491,9 @@ export default function App() {
                   onClick={() => { setGfx(q); saveGfx(q); }}>{GFX_LABEL[q]}</button>
               ))}
             </div>
-            <span style={S.dim}>{{ high: '빛 번짐을 가장 곱게. 기기가 뜨거워지면 낮추세요.', normal: '빛 효과는 그래픽 처리 장치로, 해상도는 적당히. 권장.', saver: '빛 효과·그을음·그림자를 줄이고 해상도를 낮춰 발열과 배터리를 아낍니다.' }[gfx]}</span>
+            <span style={S.dim}>{{ high: '3D 화면을 가장 곱게. 기기가 뜨거워지면 낮추세요.', normal: '화질과 속도의 균형. 권장.', saver: '그림자·빛 효과를 줄이고 해상도를 낮춰 발열과 배터리를 아낍니다.' }[gfx]}</span>
           </div>
-          <div style={{ display: 'grid', gap: 6, flexShrink: 0 }}>
-            <span style={{ fontWeight: 700 }}>전장 화면 <small style={S.dim}>— 이 기기에만 저장, 다음 전투부터</small></span>
-            <div role="radiogroup" aria-label="전장 화면" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 6 }}>
-              {([[true, '3D (기본)'], [false, '2D 절전']] as const).map(([on, label]) => (
-                <button key={label} role="radio" aria-checked={view3d === on}
-                  style={{ ...S.btn, minHeight: 48, borderColor: view3d === on ? '#e4a83c' : '#3d3c34', background: view3d === on ? '#3a2f1a' : S.btn.background }}
-                  onClick={() => { setView3d(on); saveView3D(on); }}>{label}</button>
-              ))}
-            </div>
-            <span style={S.dim}>{view3d
-              ? '입체 지형·모델·그림자로 전장을 그립니다. 느려지면 해상도를 저절로 낮춥니다. 그래도 끊기면 그래픽 품질을 \'절전\'으로 내리거나 2D 절전으로 바꾸세요.'
-              : '평면 지도로 가볍게 그립니다. 발열과 배터리를 가장 아낍니다. 조작과 규칙은 3D 와 같습니다.'}</span>
-          </div>
-          {view3d && (
+          {(
             <div style={{ display: 'grid', gap: 6, flexShrink: 0 }}>
               <span style={{ fontWeight: 700 }}>3D 화면 방향 <small style={S.dim}>— 개편 시안, 다음 전투부터</small></span>
               <div role="radiogroup" aria-label="3D 화면 방향" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>

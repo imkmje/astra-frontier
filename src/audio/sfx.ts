@@ -1,5 +1,6 @@
 /**
- * 소리 — 외부 파일 없이 Web Audio 로 그 자리에서 합성한다.
+ * 소리 — 3.44 부터 총성·폭발 같은 전투음은 녹음된 공개 효과음(Kenney, CC0)을 쓰고,
+ * 알림음(스킬·경보·공세·준비)은 Web Audio 로 그 자리에서 합성한다. 녹음 파일이 아직 안 받아졌으면 합성음으로 대신한다.
  *
  * 쉽게 말해: 기본 파형(사인·톱니·네모)과 '쉬익' 잡음을 섞고, 소리 크기를 짧게 올렸다 내리면
  * 총소리·폭발음·알림음이 된다. 레시피는 아래 RECIPES 표에 종류별로 적혀 있다.
@@ -7,7 +8,7 @@
  * - 아이패드 사파리는 사용자가 화면을 한 번 눌러야 소리를 허락한다 → unlock() 을 첫 터치에 부른다.
  * - 거리감: 화면 가운데에서 멀수록 작게, 화면 왼쪽 소리는 왼쪽 스피커로.
  * - 같은 소리가 한꺼번에 몰리면(총격전) 짧은 시간에 몇 번까지만 낸다.
- * - 배경음: 낮게 깔리는 화음 + 가끔 울리는 음. 적이 많을수록 밝고 빨라진다(intensity).
+ * - 전투 배경음(3.44): 녹음된 공개 곡(Vitalezzz, CC0) 여러 곡을 판마다 번갈아 튼다. 적이 많을수록 조금 커진다(intensity).
  */
 import type { SoundEvent, SoundKind } from '../engine/types';
 
@@ -101,6 +102,18 @@ const RECIPES: Record<SoundKind, Recipe> = {
   upgrade: (a, t, v) => { a.arp('sine', [392, 523, 659, 784], t, 0.07, 0.2, 0.13 * v); },
 };
 
+/* ───────────── 녹음 효과음 (3.44) ───────────── */
+
+/** 종류별 녹음 파일 수와 크기. 같은 소리가 기계처럼 반복되지 않게 2~3개 중 하나를, 높이를 조금씩 바꿔 낸다 */
+const SAMPLES: Partial<Record<SoundKind, { n: number; gain: number; rate?: number }>> = {
+  shotLight: { n: 3, gain: 0.22 }, shotHeavy: { n: 3, gain: 0.4, rate: 0.85 }, shotRail: { n: 3, gain: 0.16 },
+  shotBeam: { n: 3, gain: 0.12, rate: 1.2 }, shotMissile: { n: 3, gain: 0.35 },
+  boomSmall: { n: 3, gain: 0.4 }, boomBig: { n: 2, gain: 0.75 },
+  deathSmall: { n: 3, gain: 0.35 }, deathBig: { n: 2, gain: 0.5, rate: 0.8 }, baseHit: { n: 3, gain: 0.55 },
+};
+const SFX_DIR = `${import.meta.env.BASE_URL}audio/sfx/`;
+
+
 /* ───────────── 본체 ───────────── */
 
 class Sfx {
@@ -110,7 +123,8 @@ class Sfx {
   private sfxGain: GainNode | null = null;
   private musicGain: GainNode | null = null;
   private recent = new Map<SoundKind, number[]>();
-  private music: Music | null = null;
+  private music: Track | null = null;
+  private buffers = new Map<SoundKind, AudioBuffer[]>();
   prefs: SoundPrefs = loadPrefs();
 
   /** 첫 터치에 부른다. 이후에는 아무 일도 안 함 */
@@ -119,6 +133,7 @@ class Sfx {
       if (this.ctx.state === 'suspended') void this.ctx.resume();
       // 아이패드: 손이 닿은 순간에만 재생이 허락되므로, 멈춰 있던 메뉴 음악을 여기서 다시 건다
       if (this.wantMenu) this.menu?.resume();
+      if (this.wantMusic) this.music?.resume();
       return;
     }
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
@@ -145,6 +160,42 @@ class Sfx {
     o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.01);
     if (this.wantMusic) this.startMusic();
     if (this.wantMenu) this.startMenuMusic();
+    void this.loadSamples();
+  }
+
+  /** 녹음 효과음을 받아 둔다 (28개, 모두 합쳐 약 200KB). 실패한 것은 합성음으로 남는다 */
+  private async loadSamples(): Promise<void> {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    await Promise.all(Object.entries(SAMPLES).map(async ([kind, def]) => {
+      const list: AudioBuffer[] = [];
+      for (let i = 0; i < def!.n; i++) {
+        try {
+          const r = await fetch(`${SFX_DIR}${kind}_${i}.mp3`);
+          if (!r.ok) continue;
+          const raw = await r.arrayBuffer();
+          // 옛 사파리는 decodeAudioData 가 Promise 를 돌려주지 않아 콜백으로 받는다
+          list.push(await new Promise<AudioBuffer>((ok, no) => ctx.decodeAudioData(raw, ok, no)));
+        } catch { /* 이 파일은 건너뛴다 */ }
+      }
+      if (list.length) this.buffers.set(kind as SoundKind, list);
+    }));
+  }
+
+  /** 녹음 효과음으로 낼 수 있으면 내고 true */
+  private playSample(kind: SoundKind, at: number, vol: number, out: AudioNode): boolean {
+    const list = this.buffers.get(kind);
+    const def = SAMPLES[kind];
+    if (!list?.length || !def || !this.ctx) return false;
+    const src = this.ctx.createBufferSource();
+    src.buffer = list[Math.floor(Math.random() * list.length)];
+    src.playbackRate.value = (def.rate ?? 1) * (0.93 + Math.random() * 0.14);
+    const g = this.ctx.createGain();
+    g.gain.value = def.gain * vol;
+    src.connect(g).connect(out);
+    src.start(at);
+    src.onended = () => g.disconnect();
+    return true;
   }
 
   setPrefs(p: Partial<SoundPrefs>): void {
@@ -196,10 +247,10 @@ class Sfx {
       p.pan.value = pan;
       p.connect(out);
       this.kit.out = p;
-      RECIPES[kind](this.kit, now + 0.005, vol);
+      if (!this.playSample(kind, now + 0.005, vol, p)) RECIPES[kind](this.kit, now + 0.005, vol);
       this.kit.out = out;
       setTimeout(() => p.disconnect(), 2000);
-    } else {
+    } else if (!this.playSample(kind, now + 0.005, vol, out)) {
       RECIPES[kind](this.kit, now + 0.005, vol);
     }
   }
@@ -222,20 +273,21 @@ class Sfx {
   startMusic(): void {
     this.wantMusic = true;
     if (!this.ctx || !this.musicGain || this.music) return;
-    this.music = new Music(this.ctx, this.musicGain);
+    this.music = new Track(this.ctx, this.musicGain, nextBattleTrack(), BATTLE_LEVEL);
+    this.music.fadeIn(1.2);
   }
   stopMusic(): void {
     this.wantMusic = false;
-    this.music?.stop();
+    this.music?.fadeOut(true);
     this.music = null;
   }
   /* 메뉴 배경음 (3.43): 녹음된 곡 하나를 되풀이한다. 전투에 들어가면 서서히 줄어든다 */
   private wantMenu = false;
-  private menu: MenuTrack | null = null;
+  private menu: Track | null = null;
   startMenuMusic(): void {
     this.wantMenu = true;
     if (!this.ctx || !this.musicGain) return;
-    this.menu ??= new MenuTrack(this.ctx, this.musicGain);
+    this.menu ??= new Track(this.ctx, this.musicGain, MENU_TRACK, MENU_LEVEL);
     this.menu.fadeIn();
   }
   stopMenuMusic(): void {
@@ -243,24 +295,35 @@ class Sfx {
     this.menu?.fadeOut();
   }
 
-  /** 0~1: 전투가 격할수록 배경음이 밝고 촘촘해진다 */
-  setIntensity(x: number): void { this.music?.setIntensity(x); }
+  /** 0~1: 전투가 격할수록 배경음이 조금 커진다 */
+  setIntensity(x: number): void { this.music?.setLevel(BATTLE_LEVEL * (0.8 + 0.3 * Math.max(0, Math.min(1, x)))); }
 }
 
-/* ───────────── 메뉴 배경음 ───────────── */
+/* ───────────── 배경음 (녹음 곡) ───────────── */
 
-/** 곡 파일: Vitalezzz 「Eclipse Legion」(CC0, OpenGameArt) — 112kbps 로 줄이고 앞뒤를 부드럽게 */
+/** 메뉴: Vitalezzz 「Eclipse Legion」(CC0, OpenGameArt) — 112kbps 로 줄이고 앞뒤를 부드럽게 */
 const MENU_TRACK = `${import.meta.env.BASE_URL}audio/menu_theme.mp3`;
-/** 곡 자체가 크게 녹음되어 있어 합성 배경음과 크기를 맞춘다 */
+/** 곡 자체가 크게 녹음되어 있어 효과음과 크기를 맞춘다 */
 const MENU_LEVEL = 0.7;
+/** 전투: Vitalezzz 「The Final Frontier」「Corrupted Minds」(CC0, OpenGameArt) — 96kbps, 소리 크기 맞춤 */
+export const BATTLE_TRACKS = [1, 2].map((i) => `${import.meta.env.BASE_URL}audio/battle_${i}.mp3`);
+const BATTLE_LEVEL = 0.55;
+const BATTLE_KEY = 'astra-frontier.battleTrack';
+/** 판마다 다음 곡 (지난번 곡 번호를 기억해 번갈아 튼다) */
+export function nextBattleTrack(): string {
+  let i = 0;
+  try { i = (Number(localStorage.getItem(BATTLE_KEY)) + 1) % BATTLE_TRACKS.length || 0; localStorage.setItem(BATTLE_KEY, String(i)); } catch { /* 무시 */ }
+  return BATTLE_TRACKS[i];
+}
 
 /** 오디오 요소를 소리 판(AudioContext)에 이어, 배경음 크기·음소거 설정이 그대로 먹게 한다 */
-class MenuTrack {
+class Track {
   private el: HTMLAudioElement;
   private gain: GainNode;
   private stopTimer = 0;
-  constructor(private ctx: AudioContext, out: AudioNode) {
-    this.el = new Audio(MENU_TRACK);
+  private on = false;
+  constructor(private ctx: AudioContext, out: AudioNode, url: string, private level: number) {
+    this.el = new Audio(url);
     this.el.loop = true;
     this.el.preload = 'auto';
     this.el.crossOrigin = 'anonymous';
@@ -268,107 +331,33 @@ class MenuTrack {
     this.gain.gain.value = 0.0001;
     ctx.createMediaElementSource(this.el).connect(this.gain).connect(out);
   }
-  private on = false;
-  fadeIn(): void {
+  fadeIn(time = 0.8): void {
     this.on = true;
     clearTimeout(this.stopTimer);
     this.resume();
     this.gain.gain.cancelScheduledValues(this.ctx.currentTime);
-    this.gain.gain.setTargetAtTime(MENU_LEVEL, this.ctx.currentTime, 0.8);
+    this.gain.gain.setTargetAtTime(this.level, this.ctx.currentTime, time);
+  }
+  setLevel(level: number): void {
+    if (Math.abs(level - this.level) < 0.01) return;
+    this.level = level;
+    if (this.on) this.gain.gain.setTargetAtTime(level, this.ctx.currentTime, 1.5);
   }
   /** 재생이 막혀 있었으면 다시 건다 (손이 닿을 때 불린다) */
   resume(): void {
     if (this.on && this.el.paused) this.el.play().catch(() => { /* 아직 허락 전: 다음 터치에 다시 */ });
   }
-  fadeOut(): void {
+  /** dispose: 다시 쓰지 않는 곡이면 멈춘 뒤 파일 연결을 끊어 메모리를 돌려준다 */
+  fadeOut(dispose = false): void {
     this.on = false;
     this.gain.gain.cancelScheduledValues(this.ctx.currentTime);
     this.gain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.5);
     clearTimeout(this.stopTimer);
-    this.stopTimer = window.setTimeout(() => { if (!this.on) this.el.pause(); }, 2500);
-  }
-}
-
-/* ───────────── 배경음 ───────────── */
-
-/** 단조 5음계 위에서 천천히 흐르는 전장 배경음. 정해진 곡이 아니라 매번 조금씩 다르게 흘러간다 */
-class Music {
-  private nodes: AudioNode[] = [];
-  private filter: BiquadFilterNode;
-  private timer: number;
-  private intensity = 0;
-  private stopped = false;
-  private step = 0;
-  /** A 단조 5음계 (A C D E G) */
-  private scale = [220, 261.6, 293.7, 329.6, 392, 440, 523.3, 587.3, 659.3];
-
-  constructor(private ctx: AudioContext, private out: AudioNode) {
-    const now = ctx.currentTime;
-    this.filter = ctx.createBiquadFilter();
-    this.filter.type = 'lowpass';
-    this.filter.frequency.value = 260;
-    this.filter.Q.value = 2;
-    const padGain = ctx.createGain();
-    padGain.gain.setValueAtTime(0.0001, now);
-    padGain.gain.exponentialRampToValueAtTime(0.22, now + 4);
-    this.filter.connect(padGain).connect(out);
-    // 낮게 깔리는 화음: A1 + E2, 살짝 어긋난 톱니파 두 겹 → 웅웅거리는 두께
-    for (const [f, det] of [[55, -6], [55, 6], [82.4, -4], [110, 3]] as const) {
-      const o = ctx.createOscillator();
-      o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det;
-      o.connect(this.filter); o.start();
-      this.nodes.push(o);
-    }
-    // 필터를 천천히 여닫아 숨 쉬는 느낌
-    const lfo = ctx.createOscillator(); const lfoGain = ctx.createGain();
-    lfo.frequency.value = 0.07; lfoGain.gain.value = 90;
-    lfo.connect(lfoGain).connect(this.filter.frequency); lfo.start();
-    this.nodes.push(lfo, padGain);
-    this.timer = window.setInterval(() => this.tick(), 250);
-  }
-
-  setIntensity(x: number): void {
-    this.intensity = Math.max(0, Math.min(1, x));
-    if (!this.stopped) this.filter.frequency.setTargetAtTime(260 + this.intensity * 700, this.ctx.currentTime, 1.5);
-  }
-
-  /** 0.25초마다: 조용할 땐 가끔, 격할 땐 자주 음 하나를 퉁긴다 */
-  private tick(): void {
-    if (this.stopped || this.ctx.state !== 'running') return;
-    this.step++;
-    const every = this.intensity > 0.6 ? 1 : this.intensity > 0.25 ? 2 : 4;
-    if (this.step % every !== 0 || Math.random() < 0.3) return;
-    const lowHalf = this.intensity < 0.3 ? 5 : this.scale.length;
-    const f = this.scale[Math.floor(Math.random() * lowHalf)];
-    const t = this.ctx.currentTime + 0.02;
-    const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
-    o.type = 'triangle'; o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.05 + this.intensity * 0.04, t + 0.02);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
-    o.connect(g).connect(this.out);
-    o.start(t); o.stop(t + 1.3);
-    // 격할 때는 둥둥 북소리
-    if (this.intensity > 0.45 && this.step % 4 === 0) {
-      const k = this.ctx.createOscillator(); const kg = this.ctx.createGain();
-      k.frequency.setValueAtTime(90, t); k.frequency.exponentialRampToValueAtTime(40, t + 0.25);
-      kg.gain.setValueAtTime(0.0001, t); kg.gain.exponentialRampToValueAtTime(0.18 * this.intensity, t + 0.01);
-      kg.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
-      k.connect(kg).connect(this.out); k.start(t); k.stop(t + 0.35);
-    }
-  }
-
-  stop(): void {
-    this.stopped = true;
-    clearInterval(this.timer);
-    const now = this.ctx.currentTime;
-    for (const n of this.nodes) {
-      if (n instanceof GainNode) n.gain.setTargetAtTime(0.0001, now, 0.4);
-    }
-    setTimeout(() => {
-      for (const n of this.nodes) { if (n instanceof OscillatorNode) n.stop(); n.disconnect(); }
-      this.filter.disconnect();
-    }, 1500);
+    this.stopTimer = window.setTimeout(() => {
+      if (this.on) return;
+      this.el.pause();
+      if (dispose) { this.gain.disconnect(); this.el.removeAttribute('src'); this.el.load(); }
+    }, 2500);
   }
 }
 
