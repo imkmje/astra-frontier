@@ -530,6 +530,20 @@ export interface MissionResultOutput {
 
 const DEPUTY_RATIO = 0.5;
 
+/** 3.36.1 경험치 받는 사령관: 주력 100%, 사령관이기도 한 부관 50%, AI 협동 사령관 50%. 같은 사령관은 한 번만 (먼저 나온 몫).
+ *  첫 칸이 늘 주력이고, 그 뒤는 모두 DEPUTY_RATIO 를 받는다 (applyMissionResult·applyEndlessResult 의 순서 규칙). */
+export function expRecipients(lo: { mainCommanderId: string; deputyId?: string; allyId?: string }, commanderIds: string[]): Array<{ id: string; role: 'main' | 'deputy' | 'ally'; ratio: number }> {
+  const out: Array<{ id: string; role: 'main' | 'deputy' | 'ally'; ratio: number }> = [];
+  const add = (id: string | undefined, role: 'main' | 'deputy' | 'ally') => {
+    if (!id || !commanderIds.includes(id) || out.some((r) => r.id === id)) return;
+    out.push({ id, role, ratio: out.length === 0 ? 1 : DEPUTY_RATIO });
+  };
+  add(lo.mainCommanderId, 'main');
+  add(lo.deputyId, 'deputy');
+  add(lo.allyId, 'ally');
+  return out;
+}
+
 /**
  * 승리하지 못했을 때 받는 보상 비율. progress = 미션 진행도(0~1).
  * 패배: 20% + 진행도×60% (끝까지 버티다 진 것도 인정)
@@ -640,7 +654,7 @@ export function applyEndlessResult(save: SaveData, input: EndlessResultInput): M
   const levelUps: MissionResultOutput['levelUps'] = [];
   input.commanderIds.forEach((id, i) => {
     const prev = commanders[id] ?? { level: 1, exp: 0 };
-    const gain = Math.round(input.reward.commanderExp * (i === 0 ? 1 : 0.5));
+    const gain = Math.round(input.reward.commanderExp * (i === 0 ? 1 : DEPUTY_RATIO));
     const exp = prev.exp + gain;
     const level = Math.max(prev.level, levelFromExp(exp, input.progression));
     if (level > prev.level) levelUps.push({ commanderId: id, from: prev.level, to: level });

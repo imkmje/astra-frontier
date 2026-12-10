@@ -18,7 +18,7 @@ import {
 import { APP_VERSION, compareSemver } from '../engine/version';
 import {
   loadSave, writeSave, downloadSaveFile, importSaveJson, reconcileSave, markChangelogSeen,
-  levelFromExp, applyEndlessResult, applyMissionResult, type LoadResult, type MissionResultOutput,
+  levelFromExp, expRecipients, applyEndlessResult, applyMissionResult, type LoadResult, type MissionResultOutput,
   partialRewardRatio, pushRestorePoint, masteryFor, listRestorePoints, readRestorePoint,
 } from '../store/saveManager';
 import type { BattleState, Difficulty, Loadout, MissionDef, SaveData } from '../engine/types';
@@ -192,8 +192,8 @@ export default function App() {
     const mission = battle?.mission;
     const save = saveRef.current;
     if (!mission || !battle) return { reward: summary.reward, levelUps: [] };
-    // 부관이 사령관이기도 하면 경험치 50% 공유
-    const ids = [battle.loadout.mainCommanderId, battle.loadout.deputyId].filter((id) => commanderIds.includes(id));
+    // 부관이 사령관이기도 하면 50%, AI 협동 사령관도 50% (3.36.1)
+    const ids = expRecipients(battle.loadout, commanderIds).map((r) => r.id);
     let out: MissionResultOutput;
     let reward = summary.reward;
     if (summary.endless) {

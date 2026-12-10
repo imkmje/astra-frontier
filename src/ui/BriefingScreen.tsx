@@ -10,7 +10,7 @@ import { commanders, deputyOptions, progression } from '../data/registry';
 import { groupByOrigin } from '../data/origins';
 import { DIFFICULTIES, difficultyOf } from '../engine/difficulty';
 import type { Difficulty, MissionDef, SaveData } from '../engine/types';
-import { levelFromExp } from '../store/saveManager';
+import { expRecipients, levelFromExp } from '../store/saveManager';
 import { MapPreview } from './MapPreview';
 import { Portrait } from './Portrait';
 import { Dialogue } from './Dialogue';
@@ -130,6 +130,23 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
               </p>
             </>
           )}
+          {(() => {
+            const who = expRecipients(lo, commanders.map((c) => c.id));
+            const label = { main: '주력', deputy: '부관', ally: '협동' } as const;
+            return (
+              <p style={S.p} className="tnum" aria-label="경험치 받는 사령관">
+                <span style={S.dim}>경험치 받는 사령관 </span>
+                {who.map((r, i) => {
+                  const c = commanders.find((x) => x.id === r.id)!;
+                  return (
+                    <span key={r.id}>{i > 0 && <span style={S.dim}> · </span>}
+                      <b style={{ color: c.themeColor }}>{c.name}</b> <span style={S.dim}>{label[r.role]} {Math.round(r.ratio * 100)}%</span>
+                    </span>
+                  );
+                })}
+              </p>
+            );
+          })()}
           {unlockAll && <p style={{ ...S.p, color: 'var(--threat)' }}>테스트 옵션(전체 해금)이 켜져 있어 이번 출격은 보상이 없습니다.</p>}
         </section>
 

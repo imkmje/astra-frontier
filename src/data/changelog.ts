@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.36.1', date: '2026-12-10', kind: 'patch', title: 'AI 협동 사령관도 경험치를 받는다',
+    changes: [
+      { category: '변경', text: 'AI 협동으로 함께 출격한 사령관도 주력이 받는 경험치의 50%를 받는다. 전에는 함께 싸워도 아무것도 받지 못했다. (부관으로 데려간 사령관은 전처럼 50%)' },
+      { category: '변경', text: '출격 전 화면 보상 아래에 "경험치 받는 사령관"을 보여 준다. 예: 마그나 주력 100% · 그리트 부관 50% · 에코 협동 50%. 부관 전용 인물(하나·룩·벡스 등)은 레벨이 없어 빠진다.' },
+    ],
+  },
+  {
     version: '3.36.0', date: '2026-12-09', kind: 'minor', title: '새 사령관: 거대 자석의 고물상 마그나',
     changes: [
       { category: '신규', text: '유랑단(고철) 세력 두 번째 사령관 [마그나]. 그리트가 쓰러진 내 병력을 다시 세운다면, 마그나는 싸움터에 쌓인 적의 쇳덩이로 그 자리에 요새를 짓는다.' },
