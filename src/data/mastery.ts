@@ -116,8 +116,8 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
       mechanic: (m, n) => (m.type === 'biomass' ? { ...m, capacity: Math.round(m.capacity * (1 - 0.025 * n)), gainRadius: m.gainRadius * (1 + 0.03 * n) } : m) },
   },
   arche: {
-    troops: { name: '점막 확산', describe: (n) => `점막 반경 +${pct(0.03 * n)}`,
-      mechanic: (m, n) => (m.type === 'spawnNest' ? { ...m, creepRadius: m.creepRadius * (1 + 0.03 * n) } : m) },
+    troops: { name: '점막 확산', describe: (n) => `점막 반경(처음·최대) +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'spawnNest' ? { ...m, creepStart: m.creepStart * (1 + 0.03 * n), creepRadius: m.creepRadius * (1 + 0.03 * n) } : m) },
     command: { name: '빠른 산란', describe: (n) => `둥지 충전 -${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'spawnNest' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
     signature: { name: '진한 점막', describe: (n) => `점막 위 강화 효과 +${pct(0.05 * n)}`,

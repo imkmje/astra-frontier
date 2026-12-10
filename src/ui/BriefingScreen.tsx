@@ -7,7 +7,7 @@ import { originName } from '../data/origins';
 import { Icon } from './Icon';
 import type { CSSProperties } from 'react';
 import { commanders, deputyOptions, progression } from '../data/registry';
-import { groupByOrigin } from '../data/origins';
+import { groupByOrigin, groupDeputiesByOrigin } from '../data/origins';
 import { DIFFICULTIES, difficultyOf } from '../engine/difficulty';
 import type { Difficulty, MissionDef, SaveData } from '../engine/types';
 import { expRecipients, levelFromExp } from '../store/saveManager';
@@ -206,18 +206,25 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
             {main?.mechanic && <p style={{ ...S.p, fontSize: 14, color: 'var(--ink-dim)' }}>고유 장치 <b style={{ color: main.themeColor }}>{main.mechanic.name}</b> — {main.mechanic.description}</p>}
 
             <h3 style={S.h3}>지원 부관</h3>
-            <div style={S.chips}>
-              {deputyOptions.map((d) => {
-                const on = lo.deputyId === d.id;
-                const blocked = lo.mainCommanderId === d.id;
-                return (
-                  <button key={d.id} className="cbtn cut" aria-pressed={on} disabled={blocked} onClick={() => onPick('deputy', d.id)}
-                    style={{ ...S.chip, opacity: blocked ? 0.4 : 1, boxShadow: on ? `inset 0 0 0 2px ${d.themeColor}` : undefined }}>
-                    <b style={{ color: d.themeColor }}>{d.name}</b>
-                    <span style={S.dim}>{blocked ? '주력으로 편성됨' : d.skill.name}</span>
-                  </button>
-                );
-              })}
+            <div style={S.groups}>
+            {groupDeputiesByOrigin(deputyOptions).map((g) => (
+              <div key={g.key} style={{ ...S.group, flex: `${g.items.length} 1 ${g.items.length * 158}px` }}>
+                <div style={S.groupHead}><b>{g.label}</b></div>
+                <div style={S.chips}>
+                  {g.items.map((d) => {
+                    const on = lo.deputyId === d.id;
+                    const blocked = lo.mainCommanderId === d.id;
+                    return (
+                      <button key={d.id} className="cbtn cut" aria-pressed={on} disabled={blocked} onClick={() => onPick('deputy', d.id)}
+                        style={{ ...S.chip, opacity: blocked ? 0.4 : 1, boxShadow: on ? `inset 0 0 0 2px ${d.themeColor}` : undefined }}>
+                        <b style={{ color: d.themeColor }}>{d.name}</b>
+                        <span style={S.dim}>{blocked ? '주력으로 편성됨' : d.skill.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
             </div>
             {(() => {
               const d = deputyOptions.find((o) => o.id === lo.deputyId);

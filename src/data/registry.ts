@@ -7,7 +7,7 @@
  *   엔진은 검증을 통과한 레지스트리만 읽는다.
  */
 import type {
-  BattleUpgradeDef, CommanderDef, DeputyDef, Id, MissionDef, SkillDef, UnitDef, PassiveDef, Effect, StatModifier,
+  BattleUpgradeDef, CommanderDef, DeputyDef, Id, MissionDef, SkillDef, UnitDef, PassiveDef, Effect, StatModifier, Origin,
 } from '../engine/types';
 import { commonBattleUpgrades, researchNodes, progression } from './upgrades';
 import { changelog } from './changelog';
@@ -50,9 +50,10 @@ export const commanderById = index(commanders);
 export const missionById = index(missions);
 
 /** 부관 후보 = 모든 사령관의 deputy 프로필 + 부관 전용 인물 */
-export interface DeputyOption { id: Id; name: string; title: string; themeColor: string; passive: PassiveDef; skill: SkillDef }
+/** origin: 사령관 겸 부관이면 그 사령관의 기원, 전속 부관(하나·룩·벡스)은 비어 있다 */
+export interface DeputyOption { id: Id; name: string; title: string; themeColor: string; passive: PassiveDef; skill: SkillDef; origin?: Origin }
 export const deputyOptions: DeputyOption[] = [
-  ...commanders.map((c) => ({ id: c.id, name: c.name, title: c.title, themeColor: c.themeColor, ...c.deputy })),
+  ...commanders.map((c) => ({ id: c.id, name: c.name, title: c.title, themeColor: c.themeColor, ...c.deputy, origin: c.origin ?? ('강철' as Origin) })),
   ...deputyOnly,
 ];
 export const deputyById = index(deputyOptions);

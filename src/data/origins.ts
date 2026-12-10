@@ -59,6 +59,20 @@ export function originModifiers(c: CommanderDef): StatModifier[] {
   return ORIGINS[originOf(c)]?.modifiers(c.units.map((u) => u.id)) ?? [];
 }
 
+/** 3.36.3: 부관 고르기 — 기원별로 묶는다(ORIGINS 차례). 기원이 없는 전속 부관은 맨 뒤 '전속 부관' 묶음 */
+export function groupDeputiesByOrigin<T extends { origin?: Origin }>(list: T[]): Array<{ key: string; label: string; items: T[] }> {
+  const order = Object.keys(ORIGINS) as Origin[];
+  const groups = new Map<string, T[]>();
+  for (const d of list) {
+    const k = d.origin ?? '';
+    const g = groups.get(k);
+    if (g) g.push(d); else groups.set(k, [d]);
+  }
+  const rank = (k: string) => (k === '' ? 999 : (order.indexOf(k as Origin) + 99) % 99);
+  return [...groups.entries()].sort((a, b) => rank(a[0]) - rank(b[0]))
+    .map(([k, items]) => ({ key: k || 'dedicated', label: k ? originName(k as Origin) : '전속 부관', items }));
+}
+
 /** 3.12: 고르기 화면용 — 기원별로 묶는다. 순서는 ORIGINS 에 적은 차례, 묶음 안은 원래 차례 */
 export function groupByOrigin<T extends CommanderDef>(list: T[]): Array<{ origin: Origin; def?: OriginDef; items: T[] }> {
   const order = Object.keys(ORIGINS) as Origin[];

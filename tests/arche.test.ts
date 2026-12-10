@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { createBattle, step } from '../src/engine/simulation';
 import { spawnUnit } from '../src/engine/spawn';
-import { liveNests, mechanicTargetValid, mstate, tryDropProduced, useMechanicAt } from '../src/engine/mechanics';
+import { liveNests, mechanicTargetValid, mstate, nestCreepRadius, tryDropProduced, useMechanicAt } from '../src/engine/mechanics';
 import { planMechanic } from '../src/engine/mechanicAI';
 import { damageUnit } from '../src/engine/combat';
 import { missions, commanders, unitById } from '../src/data/registry';
@@ -53,6 +53,25 @@ describe('아르케 산란 둥지 (3.32)', () => {
     expect(brood.length).toBeLessThanOrEqual(3);
     expect(brood.every((b) => b.controller === 'player')).toBe(true);
     expect(u.stats.moveSpeed).toBeGreaterThan(base * 1.15);
+  });
+
+  it('3.36.3: 점막은 처음엔 좁고 시간이 지나며 넓어진다', () => {
+    const { s, ctx, u, at } = setup();
+    const m = commanders.find((c) => c.id === 'arche')!.mechanic as Parameters<typeof nestCreepRadius>[0];
+    s.mechanic.charge = 1;
+    useMechanicAt(s, ctx, { x: at.x, y: at.y });
+    const nest = s.units.find((x) => x.defId === 'arc_nest')!;
+    // 첫 크기와 최대 크기 사이에 서 있는 병력
+    u.pos = { x: nest.pos.x + (m.creepStart + m.creepRadius) / 2, y: nest.pos.y }; u.order = { type: 'idle' } as never;
+    const r0 = nestCreepRadius(m, nest, s.time);
+    expect(r0).toBeCloseTo(m.creepStart, 0);
+    run(s, ctx, 2);
+    expect(u.buffs.some((b) => b.key === 'creep')).toBe(false);
+    run(s, ctx, m.creepGrow);
+    expect(nestCreepRadius(m, nest, s.time)).toBeCloseTo(m.creepRadius, 0);
+    u.pos = { x: nest.pos.x + (m.creepStart + m.creepRadius) / 2, y: nest.pos.y };
+    run(s, ctx, 1);
+    expect(u.buffs.some((b) => b.key === 'creep')).toBe(true);
   });
 
   it('둥지가 셋이 되면 가장 오래된 둥지가 시든다', () => {

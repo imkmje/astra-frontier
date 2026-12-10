@@ -1218,12 +1218,13 @@ function drawCreep(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicSt
   if (!ms.nests?.length) return;
   const c = commanderById.get(cid);
   const m = c && masteredMechanic(c, s.mastery?.[cid === s.loadout.mainCommanderId ? 'player' : 'allyAI']);
-  const R = m?.type === 'spawnNest' ? m.creepRadius : 170;
+  const nm = m?.type === 'spawnNest' ? m : undefined;
   for (const id of ms.nests) {
     const n = s.units.find((u) => u.uid === id && u.hp > 0);
     if (!n) continue;
-    const grow = Math.min(1, (s.time - n.spawnedAt) / 1.5);
-    const r = R * grow;
+    // 3.36.3: 심을 때 1.5초 동안 첫 크기로 돋고, 그 뒤 천천히 넓어진다
+    const pop = Math.min(1, (s.time - n.spawnedAt) / 1.5);
+    const r = (nm ? nm.creepStart + (nm.creepRadius - nm.creepStart) * Math.min(1, Math.max(0, (s.time - n.spawnedAt) / nm.creepGrow)) : 170) * pop; // mechanics.nestCreepRadius 와 같은 식
     ctx.fillStyle = '#5e7a2a';
     ctx.globalAlpha = 0.28;
     ctx.beginPath();

@@ -333,9 +333,10 @@ export type CommanderMechanic = { name: string; description: string } & (
   | { type: 'solarLens'; radius: number; recharge: number; maxDistance: number; modifiers: StatModifier[] }
   /** 재조립 (3.6): 쓰러진 내 병력이 잔해로 남고, 충전이 차면 구역 안 잔해를 다시 세운다 */
   | { type: 'reassemble'; radius: number; recharge: number; maxUnits: number; hpFraction: number; wreckLife: number }
-  /** 산란 둥지 (3.32): 아군 곁에 살아 있는 둥지를 심는다. 둥지는 새끼를 낳고, 둘레 점막 위의 내 병력은 빨라지고 회복한다 */
+  /** 산란 둥지 (3.32): 아군 곁에 살아 있는 둥지를 심는다. 둥지는 새끼를 낳고, 둘레 점막 위의 내 병력은 빨라지고 회복한다.
+   *  3.36.3: 점막은 creepStart 에서 시작해 creepGrow 초 동안 creepRadius(최대)까지 넓어진다 */
   | { type: 'spawnNest'; nestId: Id; broodId: Id; recharge: number; maxNests: number; maxDistance: number;
-      creepRadius: number; spawnEvery: number; broodPerNest: number; modifiers: StatModifier[] }
+      creepRadius: number; creepStart: number; creepGrow: number; spawnEvery: number; broodPerNest: number; modifiers: StatModifier[] }
   /** 되감기 지대 (3.33): 구역 안 내 병력의 체력·위치를 seconds 초 전으로 되돌리고, 그사이 쓰러진 병력을 maxRevive 기까지 되살린다 */
   | { type: 'rewind'; radius: number; recharge: number; seconds: number; maxRevive: number }
   /** 일식 (3.34): 아군 곁에 어둠의 원을 duration 초 드리운다. 안의 적은 enemyModifiers, 안의 내 병력은 숨고(reveal 안에서만 보임) allyModifiers */

@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.36.3', date: '2026-12-10', kind: 'patch', title: '점점 넓어지는 산란 둥지 · 부관 기원별 정렬',
+    changes: [
+      { category: '변경', text: '아르케의 산란 둥지 점막이 처음엔 좁게(120) 돋았다가 60초 동안 점점 넓어져 280까지 퍼진다. 오래 지킨 둥지일수록 든든해진다.' },
+      { category: '변경', text: '출격 화면의 지원 부관 목록이 세력별(개척 연합·군체·결정체·태양족·망령·유랑단)로 묶여 나온다. 하나·룩·벡스는 맨 뒤 [전속 부관] 묶음.' },
+    ],
+  },
+  {
     version: '3.36.2', date: '2026-12-10', kind: 'patch', title: '망령 일으키기 자동화 · 고유 장치 길게 눌러 설명 · 새 사령관 초상화',
     changes: [
       { category: '변경', text: '에코의 망령 일으키기가 자동 장치로 바뀌었다. 에코 병력 곁(240 안)에서 쓰러진 적은 1.5초 뒤 저절로 일어나 20초 동안 함께 싸운다. 동시에 5기까지.' },

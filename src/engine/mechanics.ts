@@ -35,7 +35,7 @@
  * 아르케 · 산란 둥지 (spawnNest, 3.32)
  *   충전이 차면 아군 곁에 살아 있는 둥지를 심는다(최대 maxNests, 넘으면 가장 오래된 둥지가 시든다).
  *   둥지는 적이 부술 수 있는 시설(controller 'defense')이고, spawnEvery 초마다 새끼(broodId)를 낳는다.
- *   둥지 둘레 점막(creepRadius) 위의 내 병력은 modifiers 를 받는다. 새로 뽑은 생체 병력은 가장 새 둥지에서 태어난다.
+ *   둥지 둘레 점막 위의 내 병력은 modifiers 를 받는다. 새로 뽑은 생체 병력은 가장 새 둥지에서 태어난다.
  *
  * 오르 · 되감기 지대 (rewind, 3.33)
  *   0.5초마다 내 병력의 체력·위치를 적어 둔다(hist). 충전이 차면 구역을 골라, 그 안 병력을 seconds 초 전
@@ -119,7 +119,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'reassemble') return m.radius;
   if (m?.type === 'solarLens') return m.radius;
   if (m?.type === 'echoClone') return m.radius;
-  if (m?.type === 'spawnNest') return m.creepRadius;
+  if (m?.type === 'spawnNest') return m.creepStart;
   if (m?.type === 'rewind') return m.radius;
   if (m?.type === 'eclipse') return m.radius;
   if (m?.type === 'magnet') return m.radius;
@@ -321,7 +321,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     }
     st.nests = list;
     st.charge = 0;
-    emit(s, 'ring', pos, NEST_COLOR, { life: 0.9, size: m.creepRadius * 2 });
+    emit(s, 'ring', pos, NEST_COLOR, { life: 0.9, size: m.creepStart * 2 });
     emit(s, 'smoke', pos, NEST_DARK, { count: 10, speed: 70, life: 1.3, size: 18, drag: 1 });
     emit(s, 'spark', pos, NEST_COLOR, { count: 12, speed: 120, life: 0.5, size: 3, drag: 2 });
     cue();
@@ -893,6 +893,12 @@ const NEST_DARK = '#4a3a2a';
 const CREEP_KEY = 'creep';
 type NestMech = Extract<CommanderMechanic, { type: 'spawnNest' }>;
 
+/** 둥지 점막 반지름 (3.36.3): 심은 뒤 creepGrow 초 동안 creepStart → creepRadius 로 넓어진다 */
+export function nestCreepRadius(m: NestMech, nest: { spawnedAt: number }, time: number): number {
+  const k = m.creepGrow > 0 ? Math.min(1, Math.max(0, (time - nest.spawnedAt) / m.creepGrow)) : 1;
+  return m.creepStart + (m.creepRadius - m.creepStart) * k;
+}
+
 /** who 의 살아 있는 둥지 uid (오래된 것부터). 죽은 둥지는 목록에서 뺀다 */
 export function liveNests(s: BattleState, who: MechanicOwner = 'player'): number[] {
   const st = mstate(s, who);
@@ -932,10 +938,10 @@ function updateNests(s: BattleState, m: NestMech, who: MechanicOwner, dt: number
   }
   // 점막: 0.25초마다 안팎을 다시 본다 (들어가고 나갈 때만 스탯을 다시 계산)
   if (Math.floor(s.time * 4) === Math.floor((s.time - dt) * 4)) return;
-  const r2 = m.creepRadius * m.creepRadius;
+  const r2s = nests.map((n) => nestCreepRadius(m, n, s.time) ** 2);
   for (const u of s.units) {
     if (u.controller !== who || u.hp <= 0) continue;
-    const inside = nests.some((n) => dist2(u.pos, n.pos) <= r2);
+    const inside = nests.some((n, i) => dist2(u.pos, n.pos) <= r2s[i]);
     const has = u.buffs.some((b) => b.key === CREEP_KEY);
     if (inside === has) continue;
     if (inside) u.buffs.push({ key: CREEP_KEY, until: PERMANENT, modifiers: m.modifiers });
