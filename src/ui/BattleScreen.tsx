@@ -354,7 +354,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const objective = objectiveStatus(s, loop.ctx);
 
   return (
-    <div ref={rootRef} style={{ ...S.root, ['--cmdr' as string]: themeColor }}>
+    <div ref={rootRef} className="bt" style={{ ...S.root, ['--cmdr' as string]: themeColor }}>
       <BattlefieldCanvas
         loop={loop}
         aimingSlot={aimingSlot}
@@ -587,11 +587,11 @@ function BaseStatus({ loop, endless, wavesCleared, difficulty }: { loop: GameLoo
   const ratio = Math.max(0, hp / max);
   const low = ratio < 0.3;
   return (
-    <div className="cut" style={S.base}>
+    <div className="cut hud-panel" style={S.base}>
       <div style={{ display: 'grid', gap: 4, minWidth: 150 }}>
         <span style={{ fontSize: 13, color: 'var(--ink-dim)' }}>기지 내구도 <b style={{ color: low ? 'var(--threat)' : 'var(--ink)' }}><Num>{Math.ceil(hp)}</Num></b></span>
         <span style={{ height: 6, background: 'var(--bg)' }}>
-          <span style={{ display: 'block', height: '100%', width: `${ratio * 100}%`, background: low ? 'var(--threat)' : 'var(--accent)' }} />
+          <span className="hud-bar" style={{ display: 'block', height: '100%', width: `${ratio * 100}%`, background: low ? 'var(--threat)' : 'var(--accent)' }} />
         </span>
       </div>
       {/* 4.4: 지난 시간은 작게. 큰 숫자 시계는 위쪽 공세 예고판 하나만 둔다 */}
@@ -611,7 +611,7 @@ function BaseStatus({ loop, endless, wavesCleared, difficulty }: { loop: GameLoo
 
 const S = {
   leftStack: { position: 'absolute', top: 92, left: 8, display: 'grid', gap: 6, justifyItems: 'start', pointerEvents: 'none' },
-  base: { display: 'flex', alignItems: 'center', gap: 12, padding: '8px 14px', background: 'rgba(26,30,34,0.9)', pointerEvents: 'none' },
+  base: { display: 'flex', alignItems: 'center', gap: 12, padding: '7px 14px', pointerEvents: 'none' },
   root: { position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: 'var(--bg)' },
   paused: { position: 'absolute', top: 92, left: '50%', transform: 'translateX(-50%)', padding: '8px 18px', background: 'rgba(42,36,22,0.92)', boxShadow: 'inset 0 0 0 1px #6b5524', fontSize: 15, pointerEvents: 'none', whiteSpace: 'nowrap' },
   faultBack: { position: 'absolute', inset: 0, background: 'rgba(11,11,9,0.6)', display: 'grid', placeItems: 'center', zIndex: 25 },

@@ -170,12 +170,11 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
     <HoldButton className={`cbtn cut${hint && !aiming ? ' hint-pulse' : ''}`} ariaPressed={aiming} onTap={onClick} onHold={onInfo} ariaLabel={`${m.name}: ${title}. 길게 누르면 설명`}
       style={{
         ...S.btn,
-        boxShadow: aiming ? 'inset 0 0 0 2px #fff' : ready && fill !== null ? 'inset 0 0 0 2px var(--accent)' : 'inset 0 0 0 1px var(--accent)',
-        opacity: ready ? 1 : 0.7,
-      }}>
+        opacity: ready ? 1 : 0.75,
+      }} state={aiming ? 'aim' : ready && fill !== null ? 'ready' : undefined}>
       <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{title}</span>
       <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
-      {fill !== null && <span style={{ ...S.bar, width: `${fill * 100}%` }} />}
+      {fill !== null && <span className="hud-bar" style={{ ...S.bar, width: `${fill * 100}%` }} />}
     </HoldButton>
   );
 }
@@ -183,10 +182,9 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
 const S = {
   btn: {
     flex: 'none', pointerEvents: 'auto', position: 'relative', overflow: 'hidden', display: 'grid', alignContent: 'center', justifyItems: 'center',
-    gap: 2, minHeight: 60, minWidth: 'clamp(96px, 10vw, 124px)', padding: '0 10px',
-    background: 'color-mix(in srgb, var(--accent) 14%, rgba(20,24,28,0.92))',
+    gap: 2, minHeight: 56, minWidth: 'clamp(96px, 10vw, 124px)', padding: '0 10px',
   },
-  bar: { position: 'absolute', left: 0, bottom: 0, height: 5, background: 'var(--accent)' },
+  bar: { position: 'absolute', left: 0, bottom: 0, height: 3, background: 'var(--accent)' },
 } satisfies Record<string, CSSProperties>;
 
 /** 길게 눌러 여는 설명 카드 내용 (3.36.2): 사령관 이름 · 장치 이름, 장치 설명, 쓰는 법 */

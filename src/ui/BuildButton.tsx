@@ -65,7 +65,7 @@ export function BuildButton({ state: s, open, aimingId, onToggle, onPick, onToas
 const S = {
   btn: {
     position: 'relative', display: 'grid', alignContent: 'center', justifyItems: 'center', gap: 2,
-    minHeight: 60, minWidth: 'clamp(96px, 10vw, 124px)', padding: '0 10px', width: '100%',
+    minHeight: 56, minWidth: 'clamp(96px, 10vw, 124px)', padding: '0 10px', width: '100%',
   },
   pop: {
     position: 'absolute', left: 0, bottom: 'calc(100% + 6px)', width: 'min(400px, 40vw)', display: 'grid', gap: 6, padding: 10,

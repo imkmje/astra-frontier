@@ -27,7 +27,7 @@ export function UpgradePanel({ state: s, onBuy, onCancel, onClose }: Props) {
     <div className="cut" style={S.panel} role="dialog" aria-label="전투 업그레이드">
       <div style={S.head}>
         <b style={{ fontSize: 17 }}>전투 업그레이드</b>
-        <span style={{ fontSize: 13, color: 'var(--ink-dim)' }}>이번 전투에만 적용 · 연구 중에 누르면 예약({MAX_UPGRADE_QUEUE}개까지, 비용 먼저 냄)</span>
+        <span style={{ fontSize: 13, color: 'var(--ink-dim)' }}>이번 전투에만 적용. 연구 중에 누르면 예약({MAX_UPGRADE_QUEUE}개까지, 비용 먼저 냄)</span>
         <button className="cbtn cut" style={{ marginLeft: 'auto', width: 52, minWidth: 52 }} onClick={onClose} aria-label="업그레이드 닫기"><Icon name="close" size={18} /></button>
       </div>
       {line.length > 0 && (
@@ -46,7 +46,7 @@ export function UpgradePanel({ state: s, onBuy, onCancel, onClose }: Props) {
                   <span style={{ fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{def.name} {rank}단계</span>
                   {now ? (
                     <span style={{ height: 5, background: 'var(--bg)' }}>
-                      <span style={{ display: 'block', height: '100%', width: `${(1 - r.timeLeft / r.total) * 100}%`, background: 'var(--accent)' }} />
+                      <span className="hud-bar" style={{ display: 'block', height: '100%', width: `${(1 - r.timeLeft / r.total) * 100}%`, background: 'var(--accent)' }} />
                     </span>
                   ) : <span style={{ fontSize: 12, color: 'var(--ink-dim)' }}>예약 {i}</span>}
                 </span>
@@ -96,7 +96,7 @@ export function UpgradePanel({ state: s, onBuy, onCancel, onClose }: Props) {
 }
 
 const S = {
-  panel: { position: 'absolute', left: 8, bottom: 128, width: 'min(720px, calc(100% - 16px))', maxHeight: 'calc(100% - 236px)', overflowY: 'auto', touchAction: 'pan-y', padding: 12, display: 'grid', gap: 10, background: 'rgba(22,26,30,0.97)', boxShadow: 'inset 0 0 0 1px var(--line)', zIndex: 6 },
+  panel: { position: 'absolute', left: 8, bottom: 128, width: 'min(720px, calc(100% - 16px))', maxHeight: 'calc(100% - 236px)', overflowY: 'auto', touchAction: 'pan-y', padding: 12, display: 'grid', gap: 10, background: 'rgba(18,20,24,0.97)', boxShadow: 'inset 0 0 0 1px rgba(235,229,213,0.1), 0 12px 32px rgba(0,0,0,0.4)', zIndex: 6 },
   head: { display: 'flex', alignItems: 'center', gap: 12 },
   busy: { display: 'flex', flexWrap: 'wrap', alignItems: 'stretch', gap: 6 },
   slot: { display: 'flex', alignItems: 'center', gap: 8, minHeight: 52, padding: '0 10px', background: 'var(--panel-hi)' },

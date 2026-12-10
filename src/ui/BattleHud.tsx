@@ -55,12 +55,12 @@ const GROUP_LABEL: Record<Group, string> = { all: '전체', front: '전열', bac
 export function SquadPad(p: PadProps) {
   const same = (list: UnitState[]) => list.length > 0 && list.length === p.selected.size && list.every((u) => p.selected.has(u.uid));
   return (
-    <div style={S.pad} role="group" aria-label="부대 지휘">
+    <div className="hud-pad" style={S.pad} role="group" aria-label="부대 지휘">
       {(['all', 'front', 'back'] as Group[]).map((g) => {
         const list = groupUnits(p.units, g);
         const on = same(list);
         return (
-          <HoldButton key={g} className="cbtn cut" style={{ ...S.padBtn, boxShadow: on ? 'inset 0 0 0 2px #7dffb0' : undefined, opacity: list.length ? 1 : 0.45 }}
+          <HoldButton key={g} className="cbtn cut" style={{ ...S.padBtn, opacity: list.length ? 1 : 0.45 }} state={on ? 'sel' : undefined}
             ariaPressed={on} onTap={() => list.length && p.onGroup(g)} onHold={() => p.onInfo(g)}
             ariaLabel={`${GROUP_LABEL[g]} 선택, ${list.length}기`}>
             <span>{GROUP_LABEL[g]}</span>
@@ -70,20 +70,20 @@ export function SquadPad(p: PadProps) {
           </HoldButton>
         );
       })}
-      <HoldButton className="cbtn cut" style={{ ...S.padBtn, boxShadow: 'inset 0 0 0 1px #6b5524', opacity: p.units.length ? 1 : 0.45 }}
+      <HoldButton className="cbtn cut" style={{ ...S.padBtn, opacity: p.units.length ? 1 : 0.45 }}
         onTap={() => p.units.length && p.onRetreat()} onHold={() => p.onInfo('retreat')}
         ariaLabel={p.selected.size ? '선택한 부대 후퇴' : '전군 후퇴'}>
         <span>후퇴</span>
         <span style={S.sub}>{p.selected.size ? '선택' : '전군'}</span>
       </HoldButton>
-      <HoldButton className="cbtn cut" style={{ ...S.padBtn, boxShadow: p.rallyMode ? 'inset 0 0 0 2px #fff' : p.rallySet ? 'inset 0 0 0 2px var(--accent)' : undefined }}
+      <HoldButton className="cbtn cut" style={S.padBtn} state={p.rallyMode ? 'aim' : p.rallySet ? 'on' : undefined}
         ariaPressed={p.rallyMode} onTap={p.onRally} onHold={() => p.onInfo('rally')} ariaLabel="집결지 지정">
         <span>집결지</span>
         <span style={S.sub}>{p.rallySet ? '지정됨' : '기지 앞'}</span>
       </HoldButton>
       <HoldButton className="cbtn cut" style={S.padBtn} ariaPressed={p.upgradesOpen} onTap={p.onUpgrades} onHold={() => p.onInfo('upgrade')} ariaLabel="업그레이드">
         <span>업그레이드</span>
-        {p.research !== null && <span style={{ position: 'absolute', left: 0, bottom: 0, height: 4, background: 'var(--accent)', width: `${p.research * 100}%` }} />}
+        {p.research !== null && <span className="hud-bar" style={{ position: 'absolute', left: 0, bottom: 0, height: 3, background: 'var(--accent)', width: `${p.research * 100}%` }} />}
       </HoldButton>
     </div>
   );
@@ -191,7 +191,7 @@ export function ObjectiveTracker({ loop }: { loop: GameLoop }) {
           </div>
           {st.progress !== null && (
             <span style={{ height: 6, background: 'var(--bg)' }}>
-              <span style={{ display: 'block', height: '100%', width: `${Math.max(0, Math.min(1, st.progress)) * 100}%`, background: '#f0b45a' }} />
+              <span className="hud-bar" style={{ display: 'block', height: '100%', width: `${Math.max(0, Math.min(1, st.progress)) * 100}%`, background: '#f0b45a' }} />
             </span>
           )}
           {open && st.detail && <span style={{ fontSize: 13, color: 'var(--ink-dim)', textAlign: 'left' }}>{st.detail}</span>}
@@ -341,8 +341,8 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
 }
 
 const S = {
-  pad: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 6, width: 'clamp(240px, 22vw, 276px)', pointerEvents: 'auto' },
-  padBtn: { minHeight: 52, minWidth: 0, padding: '0 4px', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 0, lineHeight: 1.2, fontSize: 15 },
+  pad: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2, width: 'clamp(240px, 22vw, 276px)', pointerEvents: 'auto' },
+  padBtn: { minHeight: 50, minWidth: 0, padding: '0 4px', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 0, lineHeight: 1.2, fontSize: 15 },
   sub: { fontSize: 12, color: 'var(--ink-dim)' },
   edge: {
     position: 'absolute', transform: 'translate(-50%, -50%)', display: 'flex', alignItems: 'center', gap: 4,
@@ -350,5 +350,5 @@ const S = {
   },
   info: { position: 'absolute', zIndex: 8, width: 'min(360px, 40vw)', display: 'grid', gap: 10, padding: '12px 14px', background: 'rgba(26,30,34,0.97)', boxShadow: 'inset 0 0 0 1px var(--accent)', pointerEvents: 'auto' },
   facts: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: '6px 10px', padding: '8px 10px', background: 'var(--bg)' },
-  obj: { display: 'grid', gap: 5, padding: '8px 14px', width: 'clamp(240px, 24vw, 320px)', minHeight: 48, background: 'rgba(26,30,34,0.9)', boxShadow: 'inset 0 0 0 1px #6b5524', pointerEvents: 'auto', color: 'var(--ink)', font: 'inherit' },
+  obj: { display: 'grid', gap: 5, padding: '8px 14px', width: 'clamp(240px, 24vw, 320px)', minHeight: 48, pointerEvents: 'auto', color: 'var(--ink)', font: 'inherit' },
 } satisfies Record<string, CSSProperties>;

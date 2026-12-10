@@ -36,7 +36,6 @@ export function AllyButton({ state: s, onToast, onChanged }: { state: BattleStat
 const S = {
   btn: {
     pointerEvents: 'auto', display: 'grid', alignContent: 'center', justifyItems: 'center', gap: 2,
-    minHeight: 56, minWidth: 'clamp(96px, 10vw, 124px)', padding: '0 10px',
-    background: 'color-mix(in srgb, var(--accent) 10%, rgba(20,24,28,0.92))', boxShadow: 'inset 0 0 0 1px var(--accent)',
+    minHeight: 52, minWidth: 'clamp(96px, 10vw, 124px)', padding: '0 10px',
   },
 } satisfies Record<string, CSSProperties>;

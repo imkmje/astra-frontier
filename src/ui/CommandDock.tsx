@@ -25,7 +25,7 @@ export function CommandDock({ state: s, onProduce, onInfo, onAutoAll }: Omit<Pro
         const n = s.auto.produceSet.filter((id) => s.buildable.includes(id)).length;
         const on = n > 0;
         return (
-          <button className="cbtn cut" style={{ ...S.autoAll, boxShadow: on ? 'inset 0 0 0 2px var(--accent)' : undefined, color: on ? 'var(--accent)' : 'var(--ink-dim)' }}
+          <button className="cbtn cut" style={{ ...S.autoAll, color: on ? 'var(--accent)' : 'var(--ink-dim)' }} data-st={on ? 'on' : undefined}
             onClick={onAutoAll} aria-pressed={on}
             aria-label={on ? `자동 생산 켜짐 (${n}종). 누르면 끔` : '자동 생산 꺼짐. 누르면 모든 병종 자동 생산'}>
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -48,7 +48,7 @@ export function CommandDock({ state: s, onProduce, onInfo, onAutoAll }: Omit<Pro
         const picked = s.auto.produceSet.includes(id);
         return (
           <HoldButton key={id} className="cbtn cut"
-            style={{ ...S.card, opacity: ok || picked ? 1 : 0.55, boxShadow: picked ? 'inset 0 0 0 2px var(--accent)' : undefined }}
+            style={{ ...S.card, opacity: ok || picked ? 1 : 0.55 }} state={picked ? 'on' : undefined}
             onTap={() => onProduce(id)} onHold={() => onInfo(id)}
             ariaLabel={`${def.name} 생산, 자재 ${cost.alloy}${cost.ether ? `, 에테르 ${cost.ether}` : ''}${picked ? ', 자동 생산 중' : ''}. 길게 누르면 설명`}>
             <Hull shape={def.visual.hull} size={26} />
@@ -104,15 +104,15 @@ export function ProductionQueue({ state: s, onCancel }: { state: BattleState; on
   const headDef = head && unitById.get(head.unitId);
   if (!s.productionQueue.length) return null;
   return (
-        <div className="cut" style={S.queue} data-hud aria-label="생산 대기열">
+        <div className="cut hud-panel" style={S.queue} data-hud aria-label="생산 대기열">
           {s.productionQueue.map((q, i) => {
             const def = unitById.get(q.unitId);
             const prog = i === 0 && headDef ? 1 - q.timeLeft / headDef.buildTime : 0;
             return (
-              <button key={i} className="cbtn" style={{ ...S.chip, boxShadow: armed === i ? 'inset 0 0 0 2px var(--threat)' : undefined }}
+              <button key={i} className="cbtn" style={S.chip} data-st={armed === i ? 'warn' : undefined}
                 onClick={() => tapChip(i)} aria-label={armed === i ? `${def?.name}: 한 번 더 누르면 생산 취소` : `${def?.name} 생산 취소 (두 번 누르기)`}>
                 {armed === i ? <Icon name="close" size={18} style={{ color: 'var(--threat)' }} /> : <Hull shape={def?.visual.hull ?? 'circle'} size={18} />}
-                {i === 0 && <span style={{ ...S.chipBar, width: `${Math.max(0, Math.min(1, prog)) * 100}%` }} />}
+                {i === 0 && <span className="hud-bar" style={{ ...S.chipBar, width: `${Math.max(0, Math.min(1, prog)) * 100}%` }} />}
               </button>
             );
           })}
@@ -126,11 +126,11 @@ const S = {
   wrap: { position: 'relative', flex: '0 1 auto', minWidth: 0, display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'auto', marginLeft: 'auto' },
   // 이름은 잘라 내지 않고 두 줄까지 (낱말 단위로 줄바꿈) — 1024 너비에서 '방벽 수…'로 잘리던 문제 (3.39.1)
   name: { fontSize: 14, lineHeight: 1.15, wordBreak: 'keep-all', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
-  card: { flex: '0 1 auto', position: 'relative', display: 'flex', alignItems: 'center', gap: 8, minHeight: 64, minWidth: 96, width: 'clamp(112px, 10.5vw, 132px)', padding: '0 10px', overflow: 'hidden' },
-  autoAll: { flex: 'none', display: 'grid', placeItems: 'center', gap: 2, minHeight: 64, width: 64, padding: '4px 2px' },
+  card: { flex: '0 1 auto', position: 'relative', display: 'flex', alignItems: 'center', gap: 8, minHeight: 60, minWidth: 96, width: 'clamp(112px, 10.5vw, 132px)', padding: '0 10px', overflow: 'hidden' },
+  autoAll: { flex: 'none', display: 'grid', placeItems: 'center', gap: 2, minHeight: 60, width: 64, padding: '4px 2px' },
   autoTag: { position: 'absolute', top: 3, right: 4, fontSize: 11, fontWeight: 700, color: 'var(--accent)' },
   badge: { position: 'absolute', top: 3, left: 3, minWidth: 18, height: 18, borderRadius: 4, background: 'var(--accent)', color: '#111210', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' },
-  queue: { height: 56, pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 4, padding: '0 6px', background: 'rgba(20,24,28,0.9)' },
+  queue: { height: 54, pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 3, padding: '0 3px 0 3px' },
   chip: { flex: 'none', position: 'relative', minWidth: 48, minHeight: 48, padding: 0, display: 'grid', placeItems: 'center', overflow: 'hidden' },
-  chipBar: { position: 'absolute', left: 0, bottom: 0, height: 4, background: 'var(--accent)' },
+  chipBar: { position: 'absolute', left: 0, bottom: 0, height: 3, background: 'var(--accent)' },
 } satisfies Record<string, CSSProperties>;

@@ -56,7 +56,7 @@ export function TopBar(p: Props) {
     <div style={S.bar} data-hud>
       <Resources resources={p.resources} rates={p.rates} onIncome={p.onIncome} />
       <ThreatDial forecast={p.forecast} />
-      <div className="cut" style={S.speedGroup} role="group" aria-label="게임 속도">
+      <div className="cut hud-panel hud-seg" style={S.speedGroup} role="group" aria-label="게임 속도">
         {([0, 1, 2] as GameSpeed[]).map((sp) => (
           <button key={sp} className="cbtn tnum" style={S.speedBtn} aria-pressed={p.speed === sp}
             onClick={() => p.onSpeed(sp)} aria-label={sp === 0 ? '일시정지' : `${sp}배속`}>
@@ -109,7 +109,7 @@ function ThreatDial({ forecast }: { forecast: WaveForecast[] }) {
   const R = 22;
   const C = 2 * Math.PI * R;
   return (
-    <div className="cut" style={{ ...S.threat, boxShadow: `inset 0 0 0 1px ${urgent ? 'var(--threat)' : 'var(--line)'}` }}
+    <div className="cut hud-panel" style={S.threat} data-st={urgent ? 'warn' : undefined}
       role="status" aria-label={`다음 공세 ${dir?.label ?? ''} ${Math.ceil(next.secondsUntil)}초 후`}>
       <svg className="tb-compass" width="56" height="56" viewBox="-28 -28 56 56" aria-hidden style={{ flex: 'none' }}>
         <circle r={R} fill="none" stroke="var(--line)" strokeWidth="4" />
@@ -165,7 +165,7 @@ function SkillButton({ slot, cost, ether, aiming, auto, onPress, onHold }: {
   return (
     <HoldButton className="cbtn cut" ariaPressed={aiming} onTap={onPress} onHold={onHold}
       ariaLabel={`${sk.name} 스킬${auto ? ', 자동 사용 중' : ''}. 길게 누르면 설명`}
-      style={{ ...S.skill, boxShadow: aiming ? 'inset 0 0 0 2px #fff' : ready ? 'inset 0 0 0 2px var(--accent)' : 'inset 0 0 0 1px var(--line)' }}>
+      style={S.skill} state={aiming ? 'aim' : ready ? 'ready' : undefined}>
       {auto && <span style={S.autoTag}>자동</span>}
       {/* 4.3 다시 쓸 수 있게 된 순간 한 번 반짝 */}
       {ready && <span key="ready" className="skill-ready" aria-hidden />}
@@ -186,14 +186,14 @@ function PauseGlyph() {
 
 const S = {
   bar: { position: 'absolute', top: 0, left: 0, right: 0, display: 'flex', alignItems: 'stretch', gap: 8, padding: 8, zIndex: 5, pointerEvents: 'none' },
-  res: { flex: 'none', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 12px', textAlign: 'left', background: 'rgba(26,30,34,0.92)', pointerEvents: 'auto' },
+  res: { flex: 'none', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 12px', textAlign: 'left', pointerEvents: 'auto' },
   small: { fontSize: 13, color: 'var(--ink-dim)' },
-  threat: { display: 'flex', alignItems: 'center', gap: 10, padding: '4px 14px 4px 8px', minWidth: 0, maxWidth: 380, flex: '1 1 380px', marginRight: 'auto', background: 'rgba(26,30,34,0.92)', pointerEvents: 'auto' },
+  threat: { display: 'flex', alignItems: 'center', gap: 10, padding: '4px 14px 4px 8px', minWidth: 0, maxWidth: 380, flex: '1 1 380px', marginRight: 'auto', pointerEvents: 'auto' },
   skills: { flex: 'none', display: 'flex', gap: 8, pointerEvents: 'auto' },
-  skill: { flex: 'none', position: 'relative', overflow: 'hidden', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 1, width: 'clamp(72px, 7.2vw, 86px)', minHeight: 68, padding: '4px 4px' },
+  skill: { flex: 'none', position: 'relative', overflow: 'hidden', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 1, width: 'clamp(72px, 7.2vw, 86px)', minHeight: 62, padding: '4px 4px' },
   sweep: { position: 'absolute', inset: 0 },
   autoTag: { position: 'absolute', top: 2, right: 4, zIndex: 1, fontSize: 11, fontWeight: 700, color: 'var(--accent)' },
-  speedGroup: { flex: 'none', display: 'flex', background: 'var(--panel)', pointerEvents: 'auto' },
+  speedGroup: { flex: 'none', display: 'flex', gap: 2, padding: 3, pointerEvents: 'auto' },
   speedBtn: { flex: 'none', width: 'clamp(46px, 4.6vw, 52px)', minWidth: 46, padding: 0, fontSize: 17, display: 'grid', placeItems: 'center' },
   exit: { flex: 'none', width: 'clamp(46px, 4.6vw, 52px)', minWidth: 46, padding: 0, fontSize: 18, pointerEvents: 'auto' },
 } satisfies Record<string, CSSProperties>;
