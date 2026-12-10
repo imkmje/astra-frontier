@@ -210,17 +210,23 @@ export function formationSlots(center: Vec2, units: UnitState[]): Vec2[] {
   });
 }
 
-export function commandMove(s: BattleState, uids: Iterable<number>, pos: Vec2, attackMove: boolean): void {
+/**
+ * 이동 명령. (4.7.2) 공성 전개 중·전개한 유닛은 이동 명령에 풀리지 않고 자리를 지킨다
+ * (해제는 [공성 해제] 버튼이나 후퇴로만). 되돌림 값: 자리를 지킨 공성 유닛 수
+ */
+export function commandMove(s: BattleState, uids: Iterable<number>, pos: Vec2, attackMove: boolean): number {
   const set = new Set(uids);
-  const units = s.units.filter((u) => set.has(u.uid) && u.controller === 'player');
-  if (!units.length) return;
-  for (const [u, slot] of roleFormation(units, pos)) {
+  const all = s.units.filter((u) => set.has(u.uid) && u.controller === 'player');
+  const held = all.filter((u) => u.siegeState === 'sieged' || u.siegeState === 'deploying');
+  const units = all.filter((u) => !held.includes(u));
+  for (const [u, slot] of units.length ? roleFormation(units, pos) : []) {
     const order: UnitOrder = attackMove ? { type: 'attackMove', pos: slot } : { type: 'move', pos: slot };
     u.targetUid = null;
     u.targetPointId = null;
-    if (deferIfSieged(s, u, order)) continue; // 공성 중이면 해제 후 이동
+    if (deferIfSieged(s, u, order)) continue; // 해제하는 중이면 다 풀린 뒤 이동
     u.order = order;
   }
+  return held.length;
 }
 
 /**

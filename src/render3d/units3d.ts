@@ -491,6 +491,7 @@ class CocoonLayer {
   dispose(): void { this.scene.remove(this.mesh); this.mesh.dispose(); this.geo.dispose(); this.mat.dispose(); }
 }
 
+import { SiegeLayer, siegeAmount, ease as siegeEase } from './siegeKit';
 const UP = new THREE.Vector3(0, 1, 0), _one = new THREE.Vector3(1, 1, 1), _m2 = new THREE.Matrix4();
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _off = new THREE.Vector3();
 
@@ -516,10 +517,12 @@ export class UnitLayer {
   private lastT = new Map<number, number>();
 
   private cocoons: CocoonLayer;
+  private siege: SiegeLayer;
 
   /** owner: 병종 id → 그 병종을 가진 사령관 id (도색 고르기) */
   constructor(private scene: THREE.Object3D, private owner: (defId: string) => string | undefined = () => undefined) {
     this.cocoons = new CocoonLayer(scene);
+    this.siege = new SiegeLayer(scene);
   }
 
   kindOf(def: UnitDef): { kind: ModelKind; variant: Variant; livery: Livery; sig: string } {
@@ -584,6 +587,7 @@ export class UnitLayer {
     this.now = now;
     for (const p of this.pools.values()) p.begin();
     this.cocoons.begin();
+    this.siege.begin();
     if (this.phase.size > units.length * 2 + 64) { // 사라진 유닛의 걸음 기록 정리
       const alive = new Set(units.map((u) => u.uid));
       for (const id of this.phase.keys()) if (!alive.has(id)) { this.phase.delete(id); this.lastT.delete(id); }
@@ -640,9 +644,15 @@ export class UnitLayer {
         const h = Math.max(len * 0.75, tpl.model.height * sc * 0.62);
         this.cocoons.add(X, y - 0.05, Z, yaw, len * 1.02, len * 0.66, h, pose.cocoon, t);
       }
-      _p.set(X - Math.cos(yaw) * recoil, y, Z + Math.sin(yaw) * recoil);
+      // 4.7.2: 공성 전개 — 몸을 낮추고 버팀다리를 땅에 박는다
+      const sk = def.siege ? siegeEase(siegeAmount(u, def)) : 0;
+      if (sk > 0) {
+        const half = tpl.model.footprint * sc * 0.5;
+        this.siege.add(X, Z, ground(X, Z), yaw, half, Math.max(0.25, tpl.model.height * sc * 0.22), sk);
+      }
+      _p.set(X - Math.cos(yaw) * recoil, y - sk * tpl.model.height * sc * 0.08, Z + Math.sin(yaw) * recoil);
       _q.setFromAxisAngle(UP, yaw);
-      if (pose) _s.set(sc * pose.body, sc * pose.bodyY, sc * pose.body); else _s.setScalar(sc);
+      if (pose) _s.set(sc * pose.body, sc * pose.bodyY, sc * pose.body); else _s.set(sc * (1 + sk * 0.06), sc * (1 - sk * 0.1), sc * (1 + sk * 0.06));
       _m.compose(_p, _q, _s);
       pool.hull.setMatrixAt(pool.count, _m);
       pool.glow(pool.count, flash, pose?.tint ?? (u.echo ? ECHO_TINT : undefined));
@@ -650,6 +660,7 @@ export class UnitLayer {
         // 포탑: 차체 위 pivot 자리에서 절대 방향으로 돈다
         _off.copy(tpl.model.turret!.pivot).multiplyScalar(sc).applyQuaternion(_q);
         _q2.setFromAxisAngle(UP, tyaw);
+        if (sk > 0) _s.set(sc * (1 + sk * 0.4), sc, sc); // 포신이 앞으로 길어진다
         _m.compose(_p.add(_off), _q2, _s);
         pool.turret.setMatrixAt(pool.count, _m);
       }
@@ -657,6 +668,7 @@ export class UnitLayer {
     }
     for (const p of this.pools.values()) p.end();
     this.cocoons.end();
+    this.siege.end();
   }
 
   /** 포구 위치(m). 모델에 포구가 없으면 유닛 위쪽 */
@@ -691,5 +703,6 @@ export class UnitLayer {
     }
     this.pools.clear();
     this.cocoons.dispose();
+    this.siege.dispose();
   }
 }

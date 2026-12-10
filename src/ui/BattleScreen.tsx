@@ -378,6 +378,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : '거대 병기의 사거리 안을 골라야 합니다');
         }}
         onSelectionChange={rerender}
+        onSiegeHeld={() => setToast('공성 전개 중에는 움직이지 않습니다. [공성 해제]를 먼저 누르세요', 2400)}
         picking={rallyMode}
         onPick={(pos) => {
           setRally(s, pos);

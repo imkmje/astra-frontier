@@ -31,16 +31,18 @@ interface Props {
   /** 켜져 있으면 다음 탭 위치를 넘긴다 (선택·명령 대신) */
   picking?: boolean;
   onPick?: (world: Vec2) => void;
+  /** 이동 명령에서 공성 유닛만 남아 아무도 움직이지 않았을 때 */
+  onSiegeHeld?: () => void;
 }
 
 interface Ptr { id: number; start: Vec2; cur: Vec2; startedAt: number }
 
-export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChange, picking = false, onPick }: Props) {
+export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChange, picking = false, onPick, onSiegeHeld }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const aimRef = useRef(aimingSlot);
   aimRef.current = aimingSlot;
-  const cbRef = useRef({ onAimDone, onSelectionChange, onPick, picking });
-  cbRef.current = { onAimDone, onSelectionChange, onPick, picking };
+  const cbRef = useRef({ onAimDone, onSelectionChange, onPick, picking, onSiegeHeld });
+  cbRef.current = { onAimDone, onSelectionChange, onPick, picking, onSiegeHeld };
 
   // 초당 장면 수 표시 (설정에서 켠 경우)
   const [meter, setMeter] = useState('');
@@ -313,8 +315,9 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         commandAttack(loop.state, sel, u.uid);
         loop.overlay.markers.push({ pos: { ...u.pos }, age: 0, kind: 'attack' });
       } else if (sel.size) {
-        commandMove(loop.state, sel, world, true);
-        loop.overlay.markers.push({ pos: world, age: 0, kind: 'move' });
+        const held = commandMove(loop.state, sel, world, true);
+        if (held > 0 && held >= [...sel].filter((id) => loop.state.units.some((x) => x.uid === id && x.hp > 0)).length) cbRef.current.onSiegeHeld?.();
+        else loop.overlay.markers.push({ pos: world, age: 0, kind: 'move' });
       }
     };
 
