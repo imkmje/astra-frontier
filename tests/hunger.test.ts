@@ -45,4 +45,32 @@ describe('4장 허기 무리 (4.13)', () => {
     expect(full.hp).toBeGreaterThan(none.hp + 10);
     expect(full.hp).toBeLessThanOrEqual(full.max);
   });
+
+  it('중간 보급: 목표를 이루고 정한 시간이 지나면 자원을 한 번만 받는다', () => {
+    const mission = missions.find((m) => m.id === 'abyssRise')!;
+    expect(mission.supplies?.length).toBeGreaterThanOrEqual(2);
+    const { state: s, ctx } = createBattle({
+      mission, loadout: { mainCommanderId: 'valkyrie07', deputyId: undefined, allyId: undefined } as never,
+      theme: { player: '#4fd1e8', enemy: '#ff5c5c' }, commanderLevel: 10, allyLevel: 5,
+    });
+    s.auto.produceSet = []; s.auto.skillSet = [];
+    s.objectiveCompletedAt.capS = s.time;
+    const sup = mission.supplies!.find((x) => x.id === 'sup1')!;
+    const a0 = s.resources.alloy;
+    for (let i = 0; i < 30 * 6; i++) step(s, ctx);
+    const gained = s.resources.alloy - a0;
+    expect(gained).toBeGreaterThanOrEqual(sup.alloy!);
+    const a1 = s.resources.alloy;
+    for (let i = 0; i < 30 * 2; i++) step(s, ctx);
+    expect(s.resources.alloy - a1).toBeLessThan(sup.alloy!);
+    expect(s.radioFlags['supply:sup1']).toBe(true);
+  });
+
+  it('4장 보스 모라: 흡혈 + 유충 낳기 + 두 단계', () => {
+    const b = unitById.get('en_abyss')!;
+    expect(b.tags).toContain('boss');
+    expect(b.spawner?.unitId).toBe('en_leech');
+    expect(b.phases).toHaveLength(2);
+    expect(b.stats.lifesteal).toBeGreaterThan(0);
+  });
 });

@@ -404,6 +404,22 @@ function updateRadioScript(s: BattleState, ctx: BattleCtx): void {
   }
 }
 
+/** (4.13) 중간 보급: 때가 되면 한 번 자원을 받고 무전으로 알린다 */
+function updateSupplies(s: BattleState, ctx: BattleCtx): void {
+  for (const r of ctx.mission.supplies ?? []) {
+    const key = `supply:${r.id}`;
+    if (s.radioFlags[key]) continue;
+    const at = r.trigger.type === 'time' ? r.trigger.at
+      : s.objectiveCompletedAt[r.trigger.objectiveId] === undefined ? null : s.objectiveCompletedAt[r.trigger.objectiveId] + r.trigger.delay;
+    if (at === null || s.time < at) continue;
+    s.radioFlags[key] = true;
+    s.resources.alloy += r.alloy ?? 0;
+    s.resources.ether += r.ether ?? 0;
+    const parts = [r.alloy ? `자재 +${r.alloy}` : '', r.ether ? `에테르 +${r.ether}` : ''].filter(Boolean).join(', ');
+    radio(s, '관제', `${r.label} 도착. ${parts}.`, 'info');
+  }
+}
+
 /** (1.3) 보스 장치: 졸개 낳기 + 체력 단계별 강화 */
 function updateBosses(s: BattleState): void {
   for (const u of s.units) {
@@ -994,6 +1010,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
 
   updateWaves(s, ctx);
   updateRadioScript(s, ctx);
+  updateSupplies(s, ctx);
   updateBosses(s);
 
   const units = new Map<number, UnitState>();

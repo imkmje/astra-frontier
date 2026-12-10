@@ -67,6 +67,30 @@ const units: UnitDef[] = [
     spawner: { unitId: 'en_leech', count: 2, interval: 14, maxAlive: 6 },
     role: 'back',
   },
+  {
+    id: 'en_abyss',
+    name: '심연의 어미 「모라」',
+    description: '빙해 바닥에서 올라온 허기 무리의 주인. 아주 크고, 때린 만큼 회복하며, 싸우는 내내 유충을 낳는다. 체력 60% 아래에서 흡혈이 세지고 유충을 더 낳으며, 30% 아래에서는 사나워져 공격이 빨라진다.',
+    side: 'enemy',
+    tags: ['boss', 'bio', 'heavy', 'armored'],
+    cost: { alloy: 0, ether: 0 },
+    buildTime: 0,
+    unlockLevel: 1,
+    stats: {
+      maxHp: 11000, armor: 4, moveSpeed: 22,
+      attackDamage: 70, attackCooldown: 2.2, attackRange: 220, sightRange: 340, lifesteal: 0.35, chill: 0.1,
+    },
+    projectile: { style: 'beam', speed: 2000, color: '#b46cff' },
+    visual: { hull: 'hexagon', size: 44, color: '#16122a', turret: { length: 20, width: 10 }, locomotion: 'legs', kit: 'echo', tone: 'void' },
+    bounty: { ether: 90, alloy: 300 },
+    spawner: { unitId: 'en_leech', count: 3, interval: 11, maxAlive: 10 },
+    phases: [
+      { belowHp: 0.6, spawnerMul: 1.5, radio: '모라가 울부짖습니다! 흡혈이 세지고 유충을 더 낳습니다. 유충부터 치워 먹이를 끊으십시오.',
+        modifiers: [{ stat: 'lifesteal', op: 'add', value: 0.25 }] },
+      { belowHp: 0.3, radio: '모라의 껍질이 갈라졌습니다! 공격이 빨라졌지만 지금이 기회입니다. 전부 쏟아부으십시오!',
+        modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.3 }, { stat: 'moveSpeed', op: 'mul', value: 0.5 }] },
+    ],
+  },
 ];
 
 export default units;

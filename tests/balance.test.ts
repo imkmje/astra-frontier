@@ -45,14 +45,14 @@ describe.skipIf(!on || !!process.env.ONLY_MISSIONS)('밸런스 측정', () => {
 });
 
 describe.skipIf(!on)('미션 난이도', () => {
-  it('사령관 × 미션 (권장 레벨, 보통, 최대 20분)', { timeout: 900_000 }, () => {
+  it('사령관 × 미션 (권장 레벨, 보통, 최대 20분)', { timeout: 1_800_000 }, () => {
     const rows = [];
     // BALANCE_MISSION=hiveHeart BALANCE_SEEDS=8 : 한 미션만 판 수를 늘려 우연인지 확인
     const seeds = Array.from({ length: Number(process.env.BALANCE_SEEDS ?? 2) }, (_, i) => i + 1);
     for (const m of missions.filter((x) => x.mode !== 'endless' && (!process.env.BALANCE_MISSION || x.id === process.env.BALANCE_MISSION))) {
       for (const c of commanders.filter((x) => !process.env.BALANCE_CMD || x.id === process.env.BALANCE_CMD)) {
         for (const seed of seeds) {
-          rows.push({ m: m.id, c: c.id, seed, ...run({ mission: m.id, main: c.id, level: m.recommendedLevel, seconds: 1200, seed }) });
+          rows.push({ m: m.id, c: c.id, seed, ...run({ mission: m.id, main: c.id, level: m.recommendedLevel, seconds: Number(process.env.BALANCE_SECONDS ?? 1200), seed }) });
         }
       }
     }

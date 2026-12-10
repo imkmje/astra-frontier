@@ -531,6 +531,8 @@ export interface MissionDef {
   dialogue?: { intro?: DialogueLine[]; outro?: DialogueLine[] };
   /** (1.3) 전투 중 정해진 때에 나오는 무전 */
   radioScript?: Array<{ id: Id; trigger: WaveTrigger; who: string; text: string; tone?: RadioLine['tone'] }>;
+  /** (4.13) 중간 보급: 정한 때(시각 또는 목표 달성 후 N초)에 자원을 한 번 받는다. 긴 작전용 */
+  supplies?: Array<{ id: Id; trigger: WaveTrigger; alloy?: number; ether?: number; label: string }>;
 }
 
 export interface DialogueLine { who: string; text: string }
