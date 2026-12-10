@@ -1,0 +1,89 @@
+/**
+ * 사령관별 도전 과제 (4.11): 사령관마다 4개, 그 사령관을 주력으로 해서 깨야 한다.
+ * 보상은 칭호(겉모습)뿐이다. 넷을 다 이루면 그 사령관의 칭호가 기록 화면에 붙는다.
+ * 판정은 순수 함수 — 전투 하나가 끝난 뒤 records.ts 에서 확인한다.
+ */
+import type { BattleFacts } from './achievements';
+
+export interface ChallengeFacts extends BattleFacts { mainCommanderId: string; mechanicUses?: number }
+
+export interface CommanderChallenge {
+  id: string;
+  commanderId: string;
+  name: string;
+  description: string;
+  check: (f: ChallengeFacts) => boolean;
+}
+
+/** 넷째 과제: 그 사령관다운 싸움 방식 */
+type Sig =
+  | { kind: 'fort'; ratio: number }      // 기지를 지키며 승리
+  | { kind: 'fast'; sec: number }        // 빨리 승리
+  | { kind: 'kills'; n: number }         // 한 판에 많이 처치
+  | { kind: 'bonus' };                   // 보너스 목표 전부
+
+interface Spec { id: string; mech?: { name: string; n: number }; sig: Sig; sigName: string; title: string }
+
+/** mech = 고유 장치 이름과 횟수 (장치가 없는 사령관은 비움) */
+const SPECS: Spec[] = [
+  { id: 'valkyrie07', mech: { name: '강하 신호기', n: 6 }, sig: { kind: 'fast', sec: 420 }, sigName: '번개 강하', title: '하늘에서 온 창' },
+  { id: 'ironclad', mech: { name: '공성 모드', n: 8 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '움직이지 않는 성벽', title: '강철 포대' },
+  { id: 'logan', mech: { name: '성채 주포', n: 5 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '끝까지 지킨다', title: '최후의 방벽' },
+  { id: 'seraph', sig: { kind: 'fast', sec: 420 }, sigName: '공중 우세', title: '하늘의 칼날' },
+  { id: 'morgan', sig: { kind: 'bonus' }, sigName: '현장 공병의 꼼꼼함', title: '야전 설계자' },
+  { id: 'selin', mech: { name: '변이', n: 6 }, sig: { kind: 'kills', n: 150 }, sigName: '집어삼키는 군체', title: '군체의 어머니' },
+  { id: 'veil', mech: { name: '위상 관문', n: 8 }, sig: { kind: 'fast', sec: 420 }, sigName: '틈새로 찌르기', title: '틈의 주인' },
+  { id: 'grit', mech: { name: '재조립', n: 6 }, sig: { kind: 'kills', n: 150 }, sigName: '고철 산더미', title: '고철왕' },
+  { id: 'helia', mech: { name: '집광 렌즈', n: 6 }, sig: { kind: 'kills', n: 150 }, sigName: '태양 아래 잿더미', title: '정오의 태양' },
+  { id: 'rien', mech: { name: '잔향 분신', n: 6 }, sig: { kind: 'bonus' }, sigName: '완벽한 공명', title: '메아리의 지휘자' },
+  { id: 'arche', mech: { name: '둥지', n: 6 }, sig: { kind: 'kills', n: 150 }, sigName: '끝없는 무리', title: '모든 둥지의 어미' },
+  { id: 'orr', mech: { name: '되감기', n: 5 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '없던 일로', title: '시간의 수선공' },
+  { id: 'nox', mech: { name: '일식', n: 6 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '어둠 속의 수호', title: '그늘의 방패' },
+  { id: 'echo', mech: { name: '망령 일으키기', n: 6 }, sig: { kind: 'kills', n: 150 }, sigName: '죽은 자의 행진', title: '망령의 왕' },
+  { id: 'magna', mech: { name: '거대 자석', n: 6 }, sig: { kind: 'bonus' }, sigName: '쓸어 담기', title: '고물 제국의 주인' },
+  { id: 'borea', mech: { name: '눈보라', n: 6 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '얼어붙은 전선', title: '겨울 그 자체' },
+  { id: 'skadi', mech: { name: '빙판 사냥터', n: 6 }, sig: { kind: 'fast', sec: 420 }, sigName: '설원의 추격', title: '눈 위의 늑대' },
+];
+
+const won = (f: ChallengeFacts) => f.victory && !f.endless;
+
+function sigCheck(s: Sig): (f: ChallengeFacts) => boolean {
+  switch (s.kind) {
+    case 'fort': return (f) => won(f) && f.baseHpRatio >= s.ratio;
+    case 'fast': return (f) => won(f) && f.time <= s.sec;
+    case 'kills': return (f) => f.victory && f.kills >= s.n;
+    case 'bonus': return (f) => won(f) && f.allBonus;
+  }
+}
+function sigText(s: Sig): string {
+  switch (s.kind) {
+    case 'fort': return `기지 내구도 ${Math.round(s.ratio * 100)}% 이상을 지키며 작전을 성공한다.`;
+    case 'fast': return `${Math.floor(s.sec / 60)}분 안에 작전을 성공한다.`;
+    case 'kills': return `한 판에 적 ${s.n}기 이상을 처치하고 승리한다. (끝없는 전선 포함)`;
+    case 'bonus': return '보너스 목표를 모두 이룬 채 작전을 성공한다.';
+  }
+}
+
+export const COMMANDER_CHALLENGES: CommanderChallenge[] = SPECS.flatMap((sp) => {
+  const mine = (f: ChallengeFacts) => f.mainCommanderId === sp.id;
+  const list: Omit<CommanderChallenge, 'commanderId'>[] = [
+    { id: `cc_${sp.id}_win`, name: '첫 지휘', description: '이 사령관으로 작전을 성공한다.', check: (f) => won(f) },
+    sp.mech
+      ? { id: `cc_${sp.id}_mech`, name: `${sp.mech.name} 숙달`, description: `한 판에 ${sp.mech.name}을(를) ${sp.mech.n}번 이상 쓰고 승리한다.`, check: (f) => f.victory && (f.mechanicUses ?? 0) >= sp.mech!.n }
+      : { id: `cc_${sp.id}_normal`, name: '전선 유지', description: '보통 이상 난이도에서 기지 내구도 70% 이상을 지키며 승리한다.', check: (f) => won(f) && f.difficulty !== 'easy' && f.baseHpRatio >= 0.7 },
+    { id: `cc_${sp.id}_hard`, name: '어려움 돌파', description: '어려움 난이도로 작전을 성공한다.', check: (f) => won(f) && f.difficulty === 'hard' },
+    { id: `cc_${sp.id}_sig`, name: sp.sigName, description: sigText(sp.sig), check: sigCheck(sp.sig) },
+  ];
+  return list.map((c) => ({ ...c, commanderId: sp.id, check: (f: ChallengeFacts) => mine(f) && c.check(f) }));
+});
+
+export const challengesOf = (commanderId: string) => COMMANDER_CHALLENGES.filter((c) => c.commanderId === commanderId);
+
+/** 넷을 다 이루면 받는 칭호 */
+export const COMMANDER_TITLE: Record<string, string> = Object.fromEntries(SPECS.map((s) => [s.id, s.title]));
+
+/** 이룬 칭호 (없으면 undefined) */
+export function earnedTitle(commanderId: string, achievements: Record<string, string> | undefined): string | undefined {
+  const list = challengesOf(commanderId);
+  return list.length > 0 && list.every((c) => achievements?.[c.id]) ? COMMANDER_TITLE[commanderId] : undefined;
+}

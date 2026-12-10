@@ -288,7 +288,7 @@ export default function App() {
     if (rec.save !== save) commit(rec.save);
     return {
       reward,
-      achievements: rec.unlocked.map((a) => a.name),
+      achievements: [...rec.unlocked.map((a) => a.name), ...(rec.title ? [`칭호 「${rec.title}」`] : [])],
       levelUps: out.levelUps.map((l) => ({ name: commanders.find((c) => c.id === l.commanderId)?.name ?? l.commanderId, from: l.from, to: l.to })),
     };
   };

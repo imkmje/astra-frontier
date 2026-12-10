@@ -3,6 +3,7 @@
  * 순수 함수 — 테스트에서 그대로 쓴다.
  */
 import { ACHIEVEMENTS, type AchievementDef, type BattleFacts } from '../data/achievements';
+import { COMMANDER_CHALLENGES, COMMANDER_TITLE, earnedTitle } from '../data/commanderChallenges';
 import type { PlayLog, SaveData, SaveRecords } from '../engine/types';
 
 export const HISTORY_MAX = 300;
@@ -13,7 +14,7 @@ export function applyBattleRecords(
   save: SaveData,
   f: BattleFacts & { mainCommanderId: string; noReward: boolean; outcome?: PlayLog['o']; allyId?: string; mechanicUses?: number; random?: boolean },
   now = new Date(),
-): { save: SaveData; unlocked: AchievementDef[] } {
+): { save: SaveData; unlocked: Array<Pick<AchievementDef, 'id' | 'name'>>; title?: string } {
   // 테스트 해금(보상 없음) 출격은 기록·도전 과제에 넣지 않는다
   if (f.noReward) return { save, unlocked: [] };
   const r = save.records ?? emptyRecords();
@@ -27,12 +28,16 @@ export function applyBattleRecords(
   };
   let next: SaveData = { ...save, records };
   const have = save.achievements ?? {};
-  const unlocked = ACHIEVEMENTS.filter((a) => !have[a.id] && a.check(next, f));
+  const unlocked: Array<Pick<AchievementDef, 'id' | 'name'>> = ACHIEVEMENTS.filter((a) => !have[a.id] && a.check(next, f));
+  // (4.11) 사령관별 도전 과제
+  for (const c of COMMANDER_CHALLENGES) if (!have[c.id] && c.check(f)) unlocked.push({ id: c.id, name: c.name });
   if (unlocked.length) {
     const iso = now.toISOString();
     next = { ...next, achievements: { ...have, ...Object.fromEntries(unlocked.map((a) => [a.id, iso])) } };
   }
-  return { save: next, unlocked };
+  // 이번 판으로 칭호를 새로 얻었는가
+  const title = earnedTitle(f.mainCommanderId, next.achievements) && !earnedTitle(f.mainCommanderId, have) ? COMMANDER_TITLE[f.mainCommanderId] : undefined;
+  return { save: next, unlocked, ...(title ? { title } : {}) };
 }
 
 /** 전투 사실 → 플레이 기록 한 줄 (3.18) */

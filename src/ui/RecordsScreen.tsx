@@ -4,7 +4,8 @@
  */
 import { Icon } from './Icon';
 import { ScreenHeader } from './ScreenHeader';
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
+import { challengesOf, earnedTitle, COMMANDER_TITLE } from '../data/commanderChallenges';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { CHAPTERS, chapterOf } from '../data/chapters';
 import { UNIT_COLORS, colorUnlocked } from '../data/cosmetics';
@@ -104,17 +105,66 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
                 })}
               </div>
             ))}
-            <h3 style={S.h3}>사령관별 승리</h3>
-            {commanders.map((c) => (
-              <div key={c.id} style={S.row}>
-                <b style={{ flex: 1, color: c.themeColor }}>{c.name}</b>
-                <span className="tnum" style={S.dim}>Lv.{save.commanders[c.id]?.level ?? 1}, 승리 {r.winsBy[c.id] ?? 0}회</span>
-              </div>
-            ))}
+            <CommanderChallenges save={save} />
           </section>
         </div>
       </div>
     </div>
+  );
+}
+
+/** (4.11) 사령관별 승리 + 도전 과제 4개 + 칭호. 줄을 누르면 과제가 펼쳐진다 */
+function CommanderChallenges({ save }: { save: SaveData }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const got = save.achievements ?? {};
+  const wins = save.records?.winsBy ?? {};
+  return (
+    <>
+      <h3 style={S.h3}>사령관별 도전 과제 <small style={S.dim}>그 사령관을 주력으로 해서 깬다. 넷을 다 이루면 칭호.</small></h3>
+      <div style={{ display: 'grid' }}>
+      {commanders.map((c) => {
+        const list = challengesOf(c.id);
+        const done = list.filter((x) => got[x.id]).length;
+        const title = earnedTitle(c.id, got);
+        const on = open === c.id;
+        return (
+          <div key={c.id} style={{ display: 'grid' }}>
+            <button aria-expanded={on} onClick={() => setOpen(on ? null : c.id)}
+              style={{ ...S.row, alignItems: 'center', minHeight: 48, width: '100%', font: 'inherit', fontSize: 15, background: on ? 'rgba(214,224,232,.04)' : 'transparent', border: 0, borderBottom: '1px solid rgba(214,224,232,.07)', borderRadius: 0, textAlign: 'left', color: 'inherit', cursor: 'pointer' }}>
+              <span style={{ flex: 1, display: 'grid' }}>
+                <b style={{ color: c.themeColor }}>{c.name}</b>
+                {title && <span style={{ fontSize: 13, color: '#ffd166' }}>「{title}」</span>}
+              </span>
+              <span className="tnum" style={S.dim}>Lv.{save.commanders[c.id]?.level ?? 1}, 승리 {wins[c.id] ?? 0}회</span>
+              {list.length > 0 && (
+                <span aria-label={`도전 과제 ${done}/${list.length}`} style={{ display: 'flex', gap: 2, color: '#ffd166' }}>
+                  {list.map((x) => <Icon key={x.id} name={got[x.id] ? 'star' : 'starOff'} size={15} />)}
+                </span>
+              )}
+            </button>
+            {on && (
+              <div style={{ display: 'grid', gap: 4, padding: '6px 0 10px 12px' }}>
+                {list.map((x) => {
+                  const at = got[x.id];
+                  return (
+                    <div key={x.id} style={{ ...S.ach, opacity: at ? 1 : 0.75 }}>
+                      <span aria-hidden style={{ color: at ? '#ffd166' : 'var(--ink-dim)', width: 20 }}><Icon name={at ? 'star' : 'starOff'} size={16} /></span>
+                      <span style={{ flex: 1, display: 'grid' }}>
+                        <b style={{ color: at ? 'var(--ink)' : 'var(--ink-dim)' }}>{x.name}</b>
+                        <span style={S.dim}>{x.description}</span>
+                      </span>
+                      {at && <span className="tnum" style={S.dim}>{at.slice(0, 10)}</span>}
+                    </div>
+                  );
+                })}
+                {!title && COMMANDER_TITLE[c.id] && <span style={S.dim}>넷을 다 이루면 칭호 「{COMMANDER_TITLE[c.id]}」</span>}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      </div>
+    </>
   );
 }
 
