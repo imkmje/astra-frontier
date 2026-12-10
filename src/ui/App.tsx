@@ -260,6 +260,7 @@ export default function App() {
   if (battle) {
     return <BattleScreen key={battle.run} unitColor={activeUnitColor(save)} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
       commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random} mastery={battle.mastery}
+      prevBestWaves={saveRef.current.missions[battle.mission.id]?.bestWaves ?? 0}
       onFinish={(sum) => { clearBattleSnapshot(); return onFinish(sum); }}
       onRetry={() => {
         // 같은 편성·난이도로 다시. 레벨은 방금 오른 것을 반영

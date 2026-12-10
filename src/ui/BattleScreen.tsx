@@ -67,6 +67,8 @@ interface Props {
   random?: boolean;
   /** 3.20 지휘 숙련 배분 */
   mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc };
+  /** 3.36.4 끝없는 전선: 이번 판 전까지의 최고 웨이브 */
+  prevBestWaves?: number;
   /** 결과 확정(보상 반영). 반환값 = 실제 지급된 보상 + 레벨업 목록 */
   onFinish: (summary: BattleSummary) => FinishResult;
   /** (1.5) 부대 색. 생략 = 사령관 색 */
@@ -77,7 +79,7 @@ interface Props {
 
 type Toast = { text: string; ms: number };
 
-export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, mastery, onFinish, onRetry, onExit, unitColor }: Props) {
+export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, mastery, prevBestWaves, onFinish, onRetry, onExit, unitColor }: Props) {
   const themeColor = commanderById.get(loadout.mainCommanderId)?.themeColor ?? '#4fd1e8';
   const twist = daily ? dailyTwistById.get(daily.twistId) : undefined;
   const loop = useMemo(() => {
@@ -212,6 +214,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       bonusReward: bonus,
       timeline: [{ t: 0, army: 0, foes: 0, alloy: 0, kills: 0, baseHp: 1 }, ...s.timeline, timelineSample(s, loop.ctx)],
       outro: mission.dialogue?.outro,
+      prevBestWaves: endless ? prevBestWaves ?? 0 : undefined,
     };
   };
   const finish = (outcome: BattleSummary['outcome']) => {

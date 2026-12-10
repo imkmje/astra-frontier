@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.36.4', date: '2026-12-10', kind: 'patch', title: '끝없는 전선 결과는 웨이브 수로',
+    changes: [
+      { category: '변경', text: '끝없는 전선이 끝나면 [작전 실패] 대신 [N웨이브 방어]가 크게 나온다. 최고 기록을 넘기면 "새 최고 기록!"으로 알려 준다.' },
+    ],
+  },
+  {
     version: '3.36.3', date: '2026-12-10', kind: 'patch', title: '점점 넓어지는 산란 둥지 · 부관 기원별 정렬',
     changes: [
       { category: '변경', text: '아르케의 산란 둥지 점막이 처음엔 좁게(120) 돋았다가 60초 동안 점점 넓어져 280까지 퍼진다. 오래 지킨 둥지일수록 든든해진다.' },

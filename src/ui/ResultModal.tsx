@@ -33,6 +33,8 @@ export interface BattleSummary {
   achievements?: string[];
   /** (3.18) 고유 장치 사용 횟수 */
   mechanicUses?: number;
+  /** (3.36.4) 끝없는 전선: 이번 판 전까지의 최고 기록 */
+  prevBestWaves?: number;
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -68,15 +70,24 @@ export function ResultScreen({ summary, levelUps, onRetry, onDone }: {
   summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; onRetry: () => void; onDone: () => void;
 }) {
   const diff = difficultyOf(summary.difficulty);
-  const color = summary.outcome === 'victory' ? 'var(--accent)' : summary.outcome === 'defeat' ? 'var(--threat)' : 'var(--ink)';
+  // 3.36.4: 끝없는 전선은 성공·실패가 없다 — 막은 웨이브 수가 곧 결과
+  const best = summary.prevBestWaves ?? 0;
+  const newBest = summary.endless && summary.wavesCleared > best;
+  const color = summary.endless ? 'var(--accent)' : summary.outcome === 'victory' ? 'var(--accent)' : summary.outcome === 'defeat' ? 'var(--threat)' : 'var(--ink)';
+  const title = summary.endless ? `${summary.wavesCleared}웨이브 방어` : TITLE[summary.outcome];
   return (
     <Shell>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-        <Scene outcome={summary.outcome} color={color} />
-        <h2 style={{ ...S.h2, fontSize: 32, color }}>{TITLE[summary.outcome]}</h2>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+        <Scene outcome={summary.endless ? (newBest ? 'victory' : 'retreat') : summary.outcome} color={color} />
+        <h2 style={{ ...S.h2, fontSize: 32, color }}>{title}</h2>
         <span style={{ color: 'var(--ink-dim)' }}>난이도 {diff.label}{diff.rewardMul !== 1 ? ` · 보상 ${pct(diff.rewardMul)}` : ''}</span>
       </div>
-      {summary.reason && <p style={{ ...S.p, color: 'var(--threat)' }}>{summary.reason}</p>}
+      {summary.endless && (
+        <p style={{ ...S.p, fontWeight: 600, color: newBest ? '#ffd166' : 'var(--ink-dim)' }}>
+          {newBest ? (best > 0 ? `새 최고 기록! (이전 ${best}웨이브)` : '첫 기록!') : `최고 기록 ${best}웨이브`}
+        </p>
+      )}
+      {summary.reason && <p style={{ ...S.p, color: summary.endless ? 'var(--ink-dim)' : 'var(--threat)' }}>{summary.reason}</p>}
       {summary.outcome === 'victory' && summary.outro && summary.outro.length > 0 && <Dialogue lines={summary.outro} compact />}
       {summary.outcome !== 'victory' && !summary.endless && !summary.noReward && (
         <p style={S.p}>진행도 {pct(summary.progress ?? 0)} → 보상의 {pct(partialRewardRatio(summary.outcome === 'defeat' ? 'defeat' : 'retreat', summary.progress ?? 0))}를 받았습니다.</p>
