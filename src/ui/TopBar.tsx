@@ -115,7 +115,7 @@ function ThreatDial({ forecast }: { forecast: WaveForecast[] }) {
   return (
     <div className="cut" style={{ ...S.threat, boxShadow: `inset 0 0 0 1px ${urgent ? 'var(--threat)' : 'var(--line)'}` }}
       role="status" aria-label={`다음 공세 ${dir?.label ?? ''} ${Math.ceil(next.secondsUntil)}초 후`}>
-      <svg width="56" height="56" viewBox="-28 -28 56 56" aria-hidden style={{ flex: 'none' }}>
+      <svg className="tb-compass" width="56" height="56" viewBox="-28 -28 56 56" aria-hidden style={{ flex: 'none' }}>
         <circle r={R} fill="none" stroke="var(--line)" strokeWidth="4" />
         {/* 남은 시간 링: 12시 방향에서 시계 방향으로 줄어든다 */}
         <circle r={R} fill="none" stroke={tone} strokeWidth="4" strokeLinecap="butt"
@@ -132,9 +132,9 @@ function ThreatDial({ forecast }: { forecast: WaveForecast[] }) {
       <div style={{ display: 'grid', lineHeight: 1.2, minWidth: 0, overflow: 'hidden' }}>
         <span style={{ ...S.small, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>다음 {next.label}</span>
         <span style={{ fontSize: 17, fontWeight: 700, color: tone, whiteSpace: 'nowrap' }}>{dir?.label ?? '방향 미상'}에서</span>
-        {after && <span style={{ ...S.small, whiteSpace: 'nowrap' }}>그다음 {after.direction ? DIR[after.direction]?.label : ''} <Num>{fmtTime(after.secondsUntil)}</Num></span>}
+        {after && <span style={{ ...S.small, whiteSpace: 'nowrap', display: 'flex', gap: 4, minWidth: 0 }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>이어서 {after.direction ? DIR[after.direction]?.label : ''}</span><span className="tnum" style={{ flex: 'none' }}><Num>{fmtTime(after.secondsUntil)}</Num></span></span>}
       </div>
-      <strong className="tnum" style={{ fontSize: 24, marginLeft: 'auto', paddingLeft: 10, color: urgent ? 'var(--threat)' : 'var(--ink)' }}>
+      <strong className="tnum tb-clock" style={{ marginLeft: 'auto', paddingLeft: 8, color: urgent ? 'var(--threat)' : 'var(--ink)' }}>
         <Num>{fmtTime(next.secondsUntil)}</Num>
       </strong>
     </div>
@@ -157,6 +157,8 @@ function SkillButton({ slot, cost, ether, aiming, auto, onPress, onHold }: {
       ariaLabel={`${sk.name} 스킬${auto ? ', 자동 사용 중' : ''}. 길게 누르면 설명`}
       style={{ ...S.skill, boxShadow: aiming ? 'inset 0 0 0 2px #fff' : ready ? 'inset 0 0 0 2px var(--accent)' : 'inset 0 0 0 1px var(--line)' }}>
       {auto && <span style={S.autoTag}>자동</span>}
+      {/* 4.3 다시 쓸 수 있게 된 순간 한 번 반짝 */}
+      {ready && <span key="ready" className="skill-ready" aria-hidden />}
       {/* 쿨타임: 시계 방향으로 걷히는 부채꼴 덮개 */}
       {frac > 0 && <span style={{ ...S.sweep, background: `conic-gradient(rgba(12,12,10,0.72) ${frac * 360}deg, transparent 0)` }} />}
       <span style={{ position: 'relative', color: ready ? 'var(--accent)' : 'var(--ink-dim)' }}><SkillIcon id={sk.id} glyph={sk.glyph} size={28} /></span>

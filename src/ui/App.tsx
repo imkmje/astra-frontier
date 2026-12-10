@@ -510,12 +510,12 @@ export default function App() {
 
       {showSettings && (
         <div className="modal-back" onClick={() => setShowSettings(false)}>
-          <div className="modal cut" role="dialog" aria-label="설정" onClick={(e) => e.stopPropagation()}>
-            <header><b>설정</b><button className="ghost cut" data-sfx="back" onClick={() => setShowSettings(false)}>닫기</button></header>
+          <div className="modal set-modal" role="dialog" aria-label="설정" onClick={(e) => e.stopPropagation()}>
+            <header><b>설정</b><button className="ghost" data-sfx="back" onClick={() => setShowSettings(false)}>닫기</button></header>
             <div className="modal-body">
           {issues.length > 0 && (
             <div style={S.issues} role="alert">
-              <b style={{ color: errors.length ? '#ff6b6b' : '#f0c03c' }}>데이터 점검: 오류 {errors.length} · 경고 {issues.length - errors.length}</b>
+              <b style={{ color: errors.length ? '#ff6b6b' : '#f0c03c' }}>데이터 점검: 오류 {errors.length}, 경고 {issues.length - errors.length}</b>
               {issues.map((i, k) => (
                 <div key={k} style={{ color: i.level === 'error' ? '#ff6b6b' : '#f0c03c', fontSize: 14 }}>
                   [{i.where}] {i.message}
@@ -524,37 +524,38 @@ export default function App() {
             </div>
           )}
 
-          <button style={{ ...S.btn, flexShrink: 0 }} onClick={() => { setTutorialDone(!tutorialDone()); if (!tutorialDone()) resetMechanicTried(); setNotice(tutorialDone() ? '첫 미션 안내를 껐습니다.' : '다음에 작전 1을 시작하면 첫 미션 안내가 나옵니다. 사령관 고유 장치 안내도 다시 나옵니다.'); }}>
-            첫 미션 안내 {tutorialDone() ? '다시 켜기' : '끄기'}
-          </button>
-          <div style={{ display: 'grid', gap: 6, flexShrink: 0 }}>
-            <span style={{ fontWeight: 700 }}>그래픽 품질 <small style={S.dim}>— 이 기기에만 저장, 다음 전투부터</small></span>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }} role="radiogroup" aria-label="그래픽 품질">
+          <h3 className="set-h">화면</h3>
+          <div className="set-row">
+            <div><b>그래픽 품질</b><span>{{ high: '3D 화면을 가장 곱게 그린다. 기기가 뜨거워지면 낮춘다.', normal: '화질과 속도의 균형. 권장.', saver: '그림자와 빛 효과를 줄이고 해상도를 낮춰 발열과 배터리를 아낀다.' }[gfx]} 이 기기에만, 다음 전투부터.</span></div>
+            <div className="seg" role="radiogroup" aria-label="그래픽 품질">
               {(['high', 'normal', 'saver'] as GfxQuality[]).map((q) => (
-                <button key={q} role="radio" aria-checked={gfx === q}
-                  style={{ ...S.btn, minHeight: 48, padding: '0 6px', borderColor: gfx === q ? '#e4a83c' : '#3d3c34', background: gfx === q ? '#3a2f1a' : S.btn.background }}
-                  onClick={() => { setGfx(q); saveGfx(q); }}>{GFX_LABEL[q]}</button>
+                <button key={q} role="radio" aria-checked={gfx === q} onClick={() => { setGfx(q); saveGfx(q); }}>{GFX_LABEL[q]}</button>
               ))}
             </div>
-            <span style={S.dim}>{{ high: '3D 화면을 가장 곱게. 기기가 뜨거워지면 낮추세요.', normal: '화질과 속도의 균형. 권장.', saver: '그림자·빛 효과를 줄이고 해상도를 낮춰 발열과 배터리를 아낍니다.' }[gfx]}</span>
           </div>
-          {(
-            <div style={{ display: 'grid', gap: 6, flexShrink: 0 }}>
-              <span style={{ fontWeight: 700 }}>3D 화면 방향 <small style={S.dim}>— 개편 시안, 다음 전투부터</small></span>
-              <div role="radiogroup" aria-label="3D 화면 방향" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 6 }}>
-                {(Object.keys(LOOKS) as Look3D[]).map((k) => (
-                  <button key={k} role="radio" aria-checked={look === k}
-                    style={{ ...S.btn, minHeight: 48, borderColor: look === k ? '#e4a83c' : '#3d3c34', background: look === k ? '#3a2f1a' : S.btn.background }}
-                    onClick={() => { setLook(k); saveLook(k); }}>{LOOKS[k].label}</button>
-                ))}
-              </div>
-              <span style={S.dim}>개척 전선: 황토 평원·3D 중계탑·푸른 아군(기본). 정돈: 실사 3D 를 살리고 아군(파랑)·적(주황)·목표 빛기둥을 뚜렷하게. 야간 SF: 어둠 속에 유닛·목표·포격만 빛나게. 삽화: 먹선 윤곽으로 그린 그림처럼.</span>
+          <div className="set-row set-col">
+            <div><b>3D 화면 방향</b><span>{({ frontier: '황토 평원, 3D 중계탑, 푸른 아군. 기본.', base: '예전 화면.', clean: '실사 3D를 살리고 아군(파랑), 적(주황), 목표 빛기둥을 뚜렷하게.', night: '어둠 속에 유닛, 목표, 포격만 빛난다.', paint: '먹선 윤곽으로 그린 그림처럼.' } as Record<Look3D, string>)[look]} 다음 전투부터.</span></div>
+            <div className="seg" role="radiogroup" aria-label="3D 화면 방향">
+              {(Object.keys(LOOKS) as Look3D[]).map((k) => (
+                <button key={k} role="radio" aria-checked={look === k} onClick={() => { setLook(k); saveLook(k); }}>{LOOKS[k].label}</button>
+              ))}
             </div>
-          )}
-          <button role="switch" aria-checked={fpsMeter} style={{ ...S.btn, flexShrink: 0, borderColor: fpsMeter ? '#e4a83c' : '#3d3c34' }}
-            onClick={() => { setFpsMeter(!fpsMeter); saveFpsMeter(!fpsMeter); }}>
-            전투 화면에 초당 장면 수 표시 {fpsMeter ? '끄기' : '켜기'}
-          </button>
+          </div>
+          <div className="set-row">
+            <div><b>초당 장면 수 표시</b><span>전투 화면 구석에 화면이 1초에 몇 번 그려지는지 띄운다. 느려질 때 원인을 찾는 용도.</span></div>
+            <div className="seg" role="radiogroup" aria-label="초당 장면 수 표시">
+              <button role="radio" aria-checked={!fpsMeter} onClick={() => { setFpsMeter(false); saveFpsMeter(false); }}>끔</button>
+              <button role="radio" aria-checked={fpsMeter} onClick={() => { setFpsMeter(true); saveFpsMeter(true); }}>켬</button>
+            </div>
+          </div>
+          <h3 className="set-h">안내</h3>
+          <div className="set-row">
+            <div><b>첫 미션 안내</b><span>작전 1에서 조작법을 차례로 알려 준다. 켜면 사령관 고유 장치 안내도 다시 나온다.</span></div>
+            <div className="seg" role="radiogroup" aria-label="첫 미션 안내">
+              <button role="radio" aria-checked={!tutorialDone()} onClick={() => { if (tutorialDone()) { setTutorialDone(false); resetMechanicTried(); setNotice('다음에 작전 1을 시작하면 첫 미션 안내가 나옵니다. 사령관 고유 장치 안내도 다시 나옵니다.'); } }}>켬</button>
+              <button role="radio" aria-checked={tutorialDone()} onClick={() => { if (!tutorialDone()) { setTutorialDone(true); setNotice('첫 미션 안내를 껐습니다.'); } }}>끔</button>
+            </div>
+          </div>
           <SoundPanel />
           <SyncPanel sync={sync} />
           <BackupCode save={save} onRestore={(text) => {
@@ -566,7 +567,7 @@ export default function App() {
           }} />
           <ScreenInfo />
 
-          <h3 style={S.h3}>세이브 <small style={S.dim}>saveVersion {save.saveVersion}</small></h3>
+          <h3 className="set-h">세이브 <small style={S.dim}>saveVersion {save.saveVersion}</small></h3>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button style={S.btn} onClick={() => downloadSaveFile(save)}>JSON 내보내기</button>
             <button style={S.btn} onClick={() => fileRef.current?.click()}>JSON 불러오기</button>
@@ -586,7 +587,7 @@ export default function App() {
             <span>
               테스트: 모든 병종·스킬 해금
               <span style={{ ...S.dim, display: 'block' }}>
-                {unlockAll ? '켜짐 — 이번 출격은 보상이 없습니다' : `현재 주력 사령관 ${mainLevel}레벨 기준으로 해금`}
+                {unlockAll ? '켜짐. 이번 출격은 보상이 없습니다' : `현재 주력 사령관 ${mainLevel}레벨 기준으로 해금`}
               </span>
             </span>
           </label>
@@ -607,7 +608,7 @@ function RestorePoints({ onRestore }: { onRestore: (i: number) => void }) {
   if (list.length === 0) return null;
   return (
     <div style={{ display: 'grid', gap: 6 }}>
-      <span style={S.dim}>되돌리기 지점 — 출격할 때마다 직전 상태를 5개까지 남깁니다</span>
+      <span style={S.dim}>되돌리기 지점. 출격할 때마다 직전 상태를 5개까지 남깁니다.</span>
       {list.map((p, i) => (
         <div key={p.at + i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ flex: 1, fontSize: 14 }}>{p.label}<br /><span style={S.dim}>{new Date(p.at).toLocaleString('ko-KR')}</span></span>
@@ -652,7 +653,7 @@ const S = {
   h3: { margin: '6px 0 2px', fontSize: 17 },
   dim: { color: '#8f897b', fontSize: 14, fontWeight: 400 },
   small: { fontSize: 14, color: '#c9c2b0', lineHeight: 1.4 },
-  btn: { minHeight: 52, padding: '0 18px', fontSize: 16, background: '#272721', color: '#ebe5d5', border: '1px solid #3d3c34', borderRadius: 4, font: 'inherit' },
+  btn: { minHeight: 52, padding: '0 18px', fontSize: 16, background: 'transparent', color: '#ebe5d5', border: '1px solid rgba(214, 224, 232, 0.3)', borderRadius: 2, font: 'inherit' },
   btnSm: { minHeight: 48, minWidth: 72, background: '#37362f', color: '#ebe5d5', border: 'none', borderRadius: 4, font: 'inherit' },
   toggle: { flexShrink: 0, display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '8px 14px', background: '#1a1b17', border: '2px solid', borderRadius: 4, fontSize: 15 },
   dot: { position: 'absolute', top: 6, right: 6, width: 10, height: 10, borderRadius: 5, background: '#ff6b6b' },

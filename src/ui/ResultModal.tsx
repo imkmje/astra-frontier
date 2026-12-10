@@ -1,6 +1,7 @@
 /** 작전 종료 확인 · 결과 화면 */
 import { Icon } from './Icon';
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { sfx } from '../audio/sfx';
 import { partialRewardRatio } from '../store/saveManager';
 import { difficultyOf } from '../engine/difficulty';
 import type { BonusStatus, DialogueLine, Difficulty, TimelineSample } from '../engine/types';
@@ -85,21 +86,15 @@ export function ResultScreen({ summary, levelUps, ctx, onRetry, onDone }: {
   const color = summary.endless ? 'var(--accent)' : summary.outcome === 'victory' ? 'var(--accent)' : summary.outcome === 'defeat' ? 'var(--threat)' : 'var(--ink)';
   const title = summary.endless ? `${summary.wavesCleared}웨이브 방어` : TITLE[summary.outcome];
   const partial = summary.outcome !== 'victory' && !summary.endless && !summary.noReward;
-  const stats: Array<[string, string]> = [
-    ...(summary.endless ? [['막은 웨이브', `${summary.wavesCleared}`] as [string, string]] : []),
-    ['작전 시간', fmtTime(summary.time)],
-    ['처치한 적', `${summary.kills}`],
-    ...(!summary.endless && summary.outcome !== 'victory' && summary.progress !== undefined ? [['진행도', pct(summary.progress)] as [string, string]] : []),
-    ...(summary.mechanicUses ? [['고유 장치', `${summary.mechanicUses}회`] as [string, string]] : []),
-  ];
   const hasRight = (summary.timeline?.length ?? 0) >= 2 || (summary.outcome === 'victory' && (summary.outro?.length ?? 0) > 0);
+  const timeText = (() => { const t = Math.round(summary.time); return t >= 60 ? `${Math.floor(t / 60)}분 ${t % 60}초` : `${t}초`; })();
   return (
-    <div style={R.backdrop}>
+    <div style={R.backdrop} className="rs-back">
       <div style={R.sheet} role="dialog" aria-label={`작전 결과: ${title}`}>
-        <div className="cut" style={{ ...R.hero, ['--g' as string]: color }}>
+        <header className="rs-hero" style={{ ['--g' as string]: color }}>
           <Scene outcome={summary.endless ? (newBest ? 'victory' : 'retreat') : summary.outcome} color={color} />
-          <div style={{ display: 'grid', gap: 4, minWidth: 0, flex: 1 }}>
-            <span style={R.kicker}>{ctx ? `${ctx.kicker} · ${ctx.missionName}` : '작전 결과'}</span>
+          <div style={{ display: 'grid', gap: 2, minWidth: 0, flex: 1 }}>
+            <span style={R.kicker}>{ctx ? `${ctx.kicker.replace(/ · /g, ' ')}, ${ctx.missionName}` : '작전 결과'}</span>
             <h2 style={{ ...R.title, color }}>{title}</h2>
             {summary.endless && (
               <span style={{ fontWeight: 600, color: newBest ? '#ffd166' : 'var(--ink-dim)' }}>
@@ -112,92 +107,102 @@ export function ResultScreen({ summary, levelUps, ctx, onRetry, onDone }: {
             <div style={R.lead}>
               <Portrait id={ctx.commander.id} color={ctx.commander.color} size={64} />
               <div style={{ display: 'grid', gap: 2 }}>
-                <b style={{ fontSize: 16 }}>{ctx.commander.name}</b>
-                <span style={R.dim}>난이도 {diff.label}{diff.rewardMul !== 1 ? ` · 보상 ${pct(diff.rewardMul)}` : ''}</span>
+                <b style={{ fontSize: 17, color: ctx.commander.color }}>{ctx.commander.name}</b>
+                <span style={R.dim}>난이도 {diff.label}{diff.rewardMul !== 1 ? `, 보상 ${pct(diff.rewardMul)}` : ''}</span>
               </div>
             </div>
           )}
-        </div>
+        </header>
 
         <div style={{ ...R.body, gridTemplateColumns: hasRight ? 'minmax(0, 1fr) minmax(0, 1fr)' : 'minmax(0, 1fr)' }}>
-          <section style={R.col}>
-            <div className="cut" style={R.panel}>
-              <dl style={R.stats}>
-                {stats.map(([k, v]) => (
-                  <div key={k} style={R.stat}><dt style={R.statK}>{k}</dt><dd style={R.statV} className="tnum">{v}</dd></div>
-                ))}
-              </dl>
-            </div>
+          <section style={R.col} className="rs-col">
+            <p className="rs-sum tnum">
+              {summary.endless ? <><b>{summary.wavesCleared}</b>웨이브를 막는 동안 </> : <><b>{timeText}</b> 동안 </>}
+              적 <b>{summary.kills}</b>기를 처치했다.
+              {!!summary.mechanicUses && <> 고유 장치는 <b>{summary.mechanicUses}</b>번 썼다.</>}
+              {!summary.endless && summary.outcome !== 'victory' && summary.progress !== undefined && <> 작전은 <b>{pct(summary.progress)}</b>까지 나아갔다.</>}
+            </p>
 
-            <div className="cut" style={R.panel}>
-              <h3 style={R.h3}>받은 보상</h3>
-              {summary.noReward
-                ? <p style={{ ...R.p, color: 'var(--threat)' }}>테스트 옵션(전체 해금)을 켜서 보상이 없습니다.</p>
-                : <div style={R.rewards}>
-                    <div style={R.reward}><span style={R.statK}>사령관 경험치</span><b className="tnum" style={R.big}>+{summary.reward.commanderExp}</b></div>
-                    <div style={R.reward}><span style={R.statK}>개척 데이터</span><b className="tnum" style={R.big}>+{summary.reward.frontierData}</b></div>
-                  </div>}
-              {partial && (
-                <p style={R.note}>진행도 {pct(summary.progress ?? 0)}만큼, 보상의 {pct(partialRewardRatio(summary.outcome === 'defeat' ? 'defeat' : 'retreat', summary.progress ?? 0))}를 받았습니다.</p>
-              )}
-              {summary.bonus && summary.bonus.length > 0 && (
-                <div style={{ display: 'grid', gap: 6 }}>
-                  <span style={R.statK}>보너스 목표 (달성하면 승패와 상관없이 보상 전액)</span>
-                  {summary.bonus.map((b) => {
-                    const done = b.status === 'done';
-                    return (
-                      <div key={b.label} style={{ ...R.bonusRow, boxShadow: `inset 3px 0 0 ${done ? 'var(--accent)' : 'var(--line-strong)'}` }}>
-                        <span aria-hidden style={{ color: done ? 'var(--accent)' : 'var(--ink-dim)', display: 'flex' }}><Icon name={done ? 'check' : 'close'} size={14} /></span>
-                        <span style={{ flex: 1, minWidth: 0, color: done ? 'var(--ink)' : 'var(--ink-dim)' }}>{b.label}</span>
-                        <span className="tnum" style={R.pill}>경험치 {b.reward.commanderExp}</span>
-                        <span className="tnum" style={R.pill}>데이터 {b.reward.frontierData}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
+            <h3 style={R.h3}>받은 보상</h3>
+            {summary.noReward
+              ? <p style={{ ...R.p, color: 'var(--threat)' }}>테스트 옵션(전체 해금)을 켜서 보상이 없다.</p>
+              : <p className="rs-reward tnum">경험치 <b><CountUp to={summary.reward.commanderExp} /></b> 개척 데이터 <b><CountUp to={summary.reward.frontierData} /></b></p>}
+            {partial && (
+              <p style={R.note}>진행도 {pct(summary.progress ?? 0)}만큼, 보상의 {pct(partialRewardRatio(summary.outcome === 'defeat' ? 'defeat' : 'retreat', summary.progress ?? 0))}를 받았다.</p>
+            )}
+            {summary.bonus && summary.bonus.length > 0 && (
+              <ul className="rs-list" aria-label="보너스 목표. 이루면 승패와 상관없이 보상을 다 받는다">
+                {summary.bonus.map((b) => {
+                  const done = b.status === 'done';
+                  return (
+                    <li key={b.label} className={done ? 'done' : undefined}>
+                      <span aria-hidden className="mark"><Icon name={done ? 'check' : 'close'} size={14} /></span>
+                      <span className="what">{b.label}</span>
+                      <span className="tnum gain">경험치 {b.reward.commanderExp}, 데이터 {b.reward.frontierData}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
 
             {(levelUps.length > 0 || (summary.achievements ?? []).length > 0) && (
-              <div className="cut" style={R.panel}>
+              <ul className="rs-list rs-news">
                 {levelUps.map((l) => (
-                  <div key={l.name} style={{ ...R.flag, boxShadow: 'inset 3px 0 0 var(--accent)' }}>
-                    <span style={R.statK}>레벨 상승</span>
-                    <b style={{ fontSize: 17 }}>{l.name} <span className="tnum" style={{ color: 'var(--accent)' }}>Lv {l.from} → {l.to}</span></b>
-                  </div>
+                  <li key={l.name} className="done">
+                    <span aria-hidden className="mark"><Icon name="check" size={14} /></span>
+                    <span className="what"><b>{l.name}</b> 레벨이 올랐다.</span>
+                    <span className="tnum gain">Lv.{l.from} → Lv.{l.to}</span>
+                  </li>
                 ))}
                 {(summary.achievements ?? []).map((a) => (
-                  <div key={a} style={{ ...R.flag, boxShadow: 'inset 3px 0 0 #ffd166' }}>
-                    <span style={R.statK}>도전 과제 달성</span>
-                    <b style={{ fontSize: 16, color: '#ffd166', display: 'flex', gap: 6, alignItems: 'center' }}><Icon name="star" size={14} /> {a}</b>
-                  </div>
+                  <li key={a} className="star">
+                    <span aria-hidden className="mark"><Icon name="star" size={14} /></span>
+                    <span className="what">도전 과제 <b>{a}</b> 달성</span>
+                  </li>
                 ))}
-              </div>
+              </ul>
             )}
           </section>
 
           {hasRight && (
-            <section style={R.col}>
+            <section style={R.col} className="rs-col">
               {summary.timeline && summary.timeline.length >= 2 && (
-                <div className="cut" style={R.panel}>
-                  <h3 style={R.h3}>전투 흐름</h3>
+                <>
+                  <h3 style={{ ...R.h3, marginTop: 0 }}>전투 흐름</h3>
                   <BattleGraph data={summary.timeline} />
-                </div>
+                </>
               )}
               {summary.outcome === 'victory' && summary.outro && summary.outro.length > 0 && (
-                <div className="cut" style={R.panel}><Dialogue lines={summary.outro} compact /></div>
+                <Dialogue lines={summary.outro} compact />
               )}
             </section>
           )}
         </div>
 
         <footer style={R.foot}>
-          <button className="cbtn cut" style={R.retry} onClick={onRetry}>같은 편성으로 재도전</button>
-          <button className="cbtn cut" style={R.done} onClick={onDone}>정비로 돌아가기</button>
+          <button className="rs-retry" onClick={() => { sfx.ui('confirm'); onRetry(); }}>같은 편성으로 재도전</button>
+          <button className="cta rs-done" onClick={() => { sfx.ui('back'); onDone(); }}>정비로 돌아가기</button>
         </footer>
       </div>
     </div>
   );
+}
+
+/** 보상 숫자가 0에서 차오른다 (한 번). 동작 줄이기면 바로 끝값 */
+function CountUp({ to }: { to: number }) {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || to <= 0) { setV(to); return; }
+    let raf = 0; const t0 = performance.now() + 250, dur = 900;
+    const tick = (now: number) => {
+      const k = Math.max(0, Math.min(1, (now - t0) / dur));
+      setV(Math.round(to * (1 - Math.pow(1 - k, 3))));
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [to]);
+  return <>+{v}</>;
 }
 
 /** 결과 상징: 승리 = 퍼지는 고리 위로 솟는 쐐기 셋 / 패배 = 금 간 기지 / 종료 = 접힌 깃발 */
@@ -268,8 +273,8 @@ const S = {
 
 /** 결과 화면(3.47) — 작전 개요 화면과 같은 치수 */
 const R = {
-  backdrop: { position: 'absolute', inset: 0, background: 'rgba(9,10,9,0.9)', backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)', display: 'grid', placeItems: 'center', zIndex: 20, padding: 12 },
-  sheet: { width: 'min(1120px, 100%)', maxHeight: '100%', display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr) auto', gap: 12, minHeight: 0 },
+  backdrop: { position: 'absolute', inset: 0, background: 'rgba(14,16,19,0.94)', backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)', display: 'grid', placeItems: 'center', zIndex: 20, padding: '16px 24px' },
+  sheet: { width: 'min(1120px, 100%)', maxHeight: '100%', display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr) auto', gap: 16, minHeight: 0 },
   hero: {
     display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap', padding: '16px 22px',
     background: 'linear-gradient(115deg, color-mix(in srgb, var(--g) 24%, var(--panel)) 0%, var(--panel) 60%)', boxShadow: 'inset 4px 0 0 var(--g)',
@@ -277,10 +282,10 @@ const R = {
   kicker: { fontSize: 13, color: 'var(--ink-dim)' },
   title: { margin: 0, fontSize: 34, lineHeight: 1.1, fontWeight: 800, letterSpacing: '-0.01em' },
   lead: { display: 'flex', alignItems: 'center', gap: 12, marginLeft: 'auto' },
-  body: { display: 'grid', gap: 12, minHeight: 0 },
-  col: { display: 'grid', alignContent: 'start', gap: 12, overflowY: 'auto', touchAction: 'pan-y', minHeight: 0 },
+  body: { display: 'grid', gap: 36, minHeight: 0 },
+  col: { display: 'grid', alignContent: 'start', gap: 10, overflowY: 'auto', touchAction: 'pan-y', minHeight: 0 },
   panel: { display: 'grid', alignContent: 'start', gap: 10, padding: '14px 18px', background: 'var(--panel)' },
-  h3: { margin: 0, fontSize: 16 },
+  h3: { margin: '8px 0 0', paddingBottom: 6, fontSize: 17, borderBottom: '1px solid var(--line)' },
   p: { margin: 0, fontSize: 15, lineHeight: 1.5 },
   note: { margin: 0, fontSize: 14, lineHeight: 1.5, color: 'var(--ink-dim)' },
   dim: { color: 'var(--ink-dim)', fontSize: 13 },

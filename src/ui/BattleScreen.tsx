@@ -100,8 +100,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       } : undefined,
       waveMods: wk?.waveMods,
     });
-    if (twist && !resume) radio(state, '본부', `오늘의 작전 — ${twist.name}: ${twist.description}`, 'info');
-    if (rules.length && !resume) radio(state, '본부', `작전 변수 — ${rules.map((r) => r.name).join(' · ')}`, 'warn');
+    if (twist && !resume) radio(state, '본부', `오늘의 작전, ${twist.name}: ${twist.description}`, 'info');
+    if (rules.length && !resume) radio(state, '본부', `작전 변수: ${rules.map((r) => r.name).join(', ')}`, 'warn');
     if (resume) {
       // 이어 하기: 일시정지 상태로 열어 숨 고를 틈을 준다
       const l = new GameLoop(resume, ctx);
@@ -319,7 +319,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   };
   const onRetreat = () => {
     const n = commandRetreat(s, loop.ctx, sel);
-    if (n) setToast(`${n}기 후퇴 — ${s.rally ? '집결지' : '기지 앞'}로 이동합니다 (싸우지 않음)`);
+    if (n) setToast(`${n}기가 싸우지 않고 ${s.rally ? '집결지' : '기지 앞'}로 물러납니다.`);
     rerender();
   };
   const onRally = () => {
@@ -362,7 +362,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           const wasMechanic = aimingSlot === MECHANIC_SLOT;
           const wasDefense = defenseAt(aimingSlot, s) !== null;
           setAimingSlot(null);
-          if (r !== 'fail') { if (wasDefense) setToast('건설 시작 — 다 지어지면 무전으로 알려 드립니다'); return; }
+          if (r !== 'fail') { if (wasDefense) setToast('건설을 시작했습니다. 다 지어지면 무전으로 알려 드립니다.'); return; }
           setToast(wasDefense ? '기지나 아군 지점 근처의 빈 땅에만, 다른 시설과 조금 떨어뜨려 지을 수 있습니다'
             : !wasMechanic ? '그 지점에는 사용할 수 없습니다'
             : mech?.type === 'dropBeacon' ? '신호기는 아군 병력이나 아군 지점 근처에만 놓을 수 있습니다'
@@ -382,7 +382,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         onPick={(pos) => {
           setRally(s, pos);
           setRallyMode(false);
-          setToast('집결지 지정 — 새로 나온 병력이 이곳으로 모입니다');
+          setToast('집결지를 정했습니다. 새로 나온 병력이 이곳으로 모입니다.');
         }}
       />
 
@@ -463,13 +463,13 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 <b>집결지</b>
                 <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>지도를 누르면 새 병력이 그곳으로 모입니다</span>
               </span>
-              {s.rally && <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => { setRally(s, null); setRallyMode(false); setToast('집결지 해제 — 새 병력은 기지 앞에 대기합니다'); }}>기지 앞으로</button>}
+              {s.rally && <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => { setRally(s, null); setRallyMode(false); setToast('집결지를 풀었습니다. 새 병력은 기지 앞에서 기다립니다.'); }}>기지 앞으로</button>}
               <button className="cbtn cut" style={{ minWidth: 72 }} onClick={() => setRallyMode(false)}>취소</button>
             </>
           )}
         </div>
       ) : loop.speed === 0 && !result && !confirming && (
-        <div className="cut" style={S.paused}>전술 일시정지 — 정지한 채로 명령·스킬 사용 가능</div>
+        <div className="cut" style={S.paused}>일시정지 중. 멈춘 채로 명령과 스킬을 쓸 수 있습니다.</div>
       )}
 
       <div style={S.dock}>
@@ -526,7 +526,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           onBuy={(id) => {
             const r = commandUpgrade(s, id);
             if (!r.ok) setToast({ busy: '예약이 가득 찼습니다 (최대 3개)', max: '최대 단계까지 이미 연구·예약했습니다', alloy: '자재가 부족합니다', ether: '에테르가 부족합니다' }[r.reason]);
-            else if (r.queued) setToast('예약했습니다 — 지금 연구가 끝나면 이어서 시작합니다');
+            else if (r.queued) setToast('예약했습니다. 지금 연구가 끝나면 이어서 시작합니다.');
             rerender();
           }} />
       )}
@@ -562,7 +562,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         </div>
       )}
       {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} onRetry={onRetry} onDone={onExit} ctx={{
-        missionName: mission.name, kicker: endless ? '상시 작전' : `${CHAPTERS[mission.chapter ?? 1]?.name ?? ''} · 작전 ${mission.order}`,
+        missionName: mission.name, kicker: endless ? '상시 작전' : `${(CHAPTERS[mission.chapter ?? 1]?.name ?? '').replace(' · ', ' ')}, 작전 ${mission.order}`,
         commander: { id: loadout.mainCommanderId, name: commanderById.get(loadout.mainCommanderId)?.name ?? '', color: themeColor },
       }} />}
 

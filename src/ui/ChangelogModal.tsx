@@ -17,11 +17,11 @@ interface Props {
 
 export function ChangelogModal({ lastSeenVersion, onClose }: Props) {
   return (
-    <div style={S.backdrop} onPointerDown={onClose}>
-      <div style={S.panel} onPointerDown={(e) => e.stopPropagation()} role="dialog" aria-label="업데이트 기록">
+    <div className="modal-back" style={S.backdrop} onPointerDown={onClose}>
+      <div className="modal" style={S.panel} onPointerDown={(e) => e.stopPropagation()} role="dialog" aria-label="업데이트 기록">
         <header style={S.header}>
           <h2 style={{ margin: 0, fontSize: 22 }}>업데이트 기록</h2>
-          <button style={S.close} onClick={onClose} aria-label="닫기"><Icon name="close" size={18} /></button>
+          <button style={S.close} data-sfx="back" onClick={onClose} aria-label="닫기"><Icon name="close" size={18} /></button>
         </header>
         <div style={S.list}>
           {changelog.map((e) => {
@@ -34,7 +34,7 @@ export function ChangelogModal({ lastSeenVersion, onClose }: Props) {
                   </span>
                   <strong style={{ fontSize: 20 }}>v{e.version}</strong>
                   <span style={{ fontSize: 17 }}>{e.title}</span>
-                  {isNew && <span style={S.newBadge}>NEW</span>}
+                  {isNew && <span style={S.newBadge}>새로</span>}
                   <span style={{ marginLeft: 'auto', color: '#8f897b' }}>{e.date}</span>
                 </div>
                 <ul style={S.ul}>
@@ -56,14 +56,14 @@ export function ChangelogModal({ lastSeenVersion, onClose }: Props) {
 
 const S = {
   backdrop: { position: 'fixed', inset: 0, background: 'rgba(11,11,9,0.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 },
-  panel: { width: 'min(880px, 92vw)', maxHeight: '86vh', background: '#1f1e19', border: '1px solid #37362f', borderRadius: 4, display: 'flex', flexDirection: 'column', overflow: 'hidden' },
+  panel: { width: 'min(880px, 92vw)', maxHeight: '86vh', background: 'var(--panel)', boxShadow: 'inset 0 0 0 1px var(--line-strong), 0 20px 60px rgba(0,0,0,.5)', display: 'flex', flexDirection: 'column', overflow: 'hidden' },
   header: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px 12px 22px', borderBottom: '1px solid #37362f' },
-  close: { minWidth: 56, minHeight: 56, fontSize: 22, background: 'transparent', color: '#ebe5d5', border: '1px solid #37362f', borderRadius: 4 },
+  close: { minWidth: 56, minHeight: 56, fontSize: 22, background: 'transparent', color: 'var(--ink-dim)', border: 0 },
   list: { overflowY: 'auto', padding: '8px 22px 22px', touchAction: 'pan-y' },
   entry: { padding: '16px 0', borderBottom: '1px solid #2a2a24' },
   entryHead: { display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' },
-  kind: { fontSize: 13, padding: '3px 8px', border: '1px solid', borderRadius: 6 },
-  newBadge: { fontSize: 12, fontWeight: 700, padding: '3px 8px', background: '#ff6b6b', color: '#0f100e', borderRadius: 6 },
+  kind: { fontSize: 13, fontWeight: 600 },
+  newBadge: { fontSize: 13, fontWeight: 700, color: 'var(--accent)' },
   ul: { listStyle: 'none', margin: '12px 0 0', padding: 0, display: 'grid', gap: 8 },
   li: { display: 'flex', gap: 12, fontSize: 16, lineHeight: 1.5 },
   cat: { flex: '0 0 52px', fontWeight: 700 },

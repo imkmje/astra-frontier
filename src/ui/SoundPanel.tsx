@@ -36,9 +36,9 @@ export function SoundPanel() {
 }
 
 const S = {
-  box: { display: 'grid', gap: 8, padding: 12, background: '#151612', borderRadius: 4, flexShrink: 0 },
-  h3: { margin: 0, fontSize: 17 },
+  box: { display: 'grid', gap: 8, padding: '6px 0 4px', flexShrink: 0 },
+  h3: { margin: '10px 0 0', fontSize: 18, fontWeight: 800 },
   p: { margin: 0, fontSize: 13, lineHeight: 1.5, color: '#c9c2b0' },
   row: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 15 },
-  btn: { minHeight: 44, padding: '0 14px', background: '#1a1b17', color: '#ebe5d5', border: '2px solid #32312b', borderRadius: 4, font: 'inherit' },
+  btn: { minHeight: 44, padding: '0 14px', background: 'transparent', color: '#ebe5d5', border: '1px solid rgba(214, 224, 232, 0.3)', borderRadius: 2, font: 'inherit' },
 } satisfies Record<string, CSSProperties>;
