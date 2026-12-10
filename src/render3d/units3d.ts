@@ -199,7 +199,13 @@ const MECH_HEIGHT: Record<'soldier' | 'walker', number> = { soldier: 1.7, walker
 /** 변이체 모델을 짓는 중인가 (buildTemplate 이 스스로를 다시 부를 때 넘겨 받는다) */
 let mutantNext = false;
 /** 굽기 전에 변이체면 가시·혹을 덧붙인다 */
+/** (4.13) 적 세력 색을 기본 모델 위에 덧칠한다 (기원 틀이 없는 모양일 때) */
+let toneNext: ((m: THREE.Material) => THREE.Material) | null = null;
 function bakeM(root: THREE.Object3D, opts: Parameters<typeof bake>[1] = {}): BakedModel {
+  if (toneNext) {
+    const tone = toneNext, base0 = opts.recolor;
+    opts = { ...opts, recolor: (m) => tone(base0 ? base0(m) : m) };
+  }
   if (!mutantNext) return bake(root, opts);
   addMutantParts(root);
   const base = opts.recolor;
@@ -264,14 +270,19 @@ const MUTANT_SIG = 'mut|';
 const ENEMY_KIT = 'ekit:';
 const OBSIDIAN = new THREE.Color(0x2a2228);
 const EMBER = 0xff6a2e;
-function obsidian(m: THREE.Material): THREE.Material {
+/** (4.13) 허기 무리: 검푸른 몸 + 보랏빛 */
+const VOID_BODY = new THREE.Color(0x1c1830);
+const VOID_GLOW = 0xb46cff;
+const obsidian = (m: THREE.Material) => enemyTone(m, OBSIDIAN, EMBER);
+const voidTone = (m: THREE.Material) => enemyTone(m, VOID_BODY, VOID_GLOW);
+function enemyTone(m: THREE.Material, body: THREE.Color, glow: number): THREE.Material {
   const c = m.clone() as THREE.MeshStandardMaterial;
   if (!('emissive' in c)) return c;
   const glowing = c.emissiveIntensity > 1 && c.emissive.getHex() !== 0;
-  if (glowing) { c.color.setHex(EMBER); c.emissive.setHex(EMBER); }
+  if (glowing) { c.color.setHex(glow); c.emissive.setHex(glow); }
   else {
-    c.color.lerp(OBSIDIAN, 0.78);
-    if (c.emissive.getHex() !== 0) { c.emissive.setHex(EMBER); c.emissiveIntensity = Math.min(c.emissiveIntensity, 0.45); }
+    c.color.lerp(body, 0.78);
+    if (c.emissive.getHex() !== 0) { c.emissive.setHex(glow); c.emissiveIntensity = Math.min(c.emissiveIntensity, 0.45); }
     c.metalness = Math.max(c.metalness, 0.55); c.roughness = Math.min(c.roughness, 0.3);
     addRim(c, new THREE.Color(unitLook.enemy), unitLook.rim);
   }
@@ -280,13 +291,17 @@ function obsidian(m: THREE.Material): THREE.Material {
 
 function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, sig = ''): Template {
   if (sig.startsWith(ENEMY_KIT)) {
-    const om = buildOriginModel(sig.slice(ENEMY_KIT.length) as KitId, kind, ph, EMBER);
+    const [kit, tone] = sig.slice(ENEMY_KIT.length).split(':');
+    const recolor = tone === 'void' ? voidTone : obsidian;
+    const om = buildOriginModel(kit as KitId, kind, ph, tone === 'void' ? VOID_GLOW : EMBER);
     if (om) {
-      if ('group' in om) { F.shadeModel(om.group); return { model: bakeM(om.group, { recolor: obsidian }), base: 0 }; }
+      if ('group' in om) { F.shadeModel(om.group); return { model: bakeM(om.group, { recolor }), base: 0 }; }
       const v = om.vehicle; F.shadeModel(v.root);
-      return { model: bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor: obsidian }), base: 0 };
+      return { model: bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 };
     }
-    return buildTemplate(kind, variant, lv, ph, '');
+    if (tone !== 'void') return buildTemplate(kind, variant, lv, ph, '');
+    toneNext = voidTone;
+    try { return buildTemplate(kind, variant, lv, ph, ''); } finally { toneNext = null; }
   }
   // 3.43: 변이체 — 원래 모델을 지은 뒤 가시·혹을 덧붙여 굽는다
   if (sig.startsWith(MUTANT_SIG)) {
@@ -534,7 +549,7 @@ export class UnitLayer {
     if (!k) {
       const c = classify(def);
       const own = this.owner(def.id);
-      k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY, sig: def.visual.kit && c.variant === 'enemy' ? `${ENEMY_KIT}${def.visual.kit}` : def.id in COMMANDER_MODELS ? `um:${def.id}` : def.id in SIGNATURES ? def.id : c.kind === 'soldier' && own && own in SOLDIER_SIGS && c.variant !== 'enemy' ? `cmd:${own}` : '' };
+      k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY, sig: def.visual.kit && c.variant === 'enemy' ? `${ENEMY_KIT}${def.visual.kit}${def.visual.tone ? `:${def.visual.tone}` : ''}` : def.id in COMMANDER_MODELS ? `um:${def.id}` : def.id in SIGNATURES ? def.id : c.kind === 'soldier' && own && own in SOLDIER_SIGS && c.variant !== 'enemy' ? `cmd:${own}` : '' };
       this.kindCache.set(def.id, k);
     }
     return k;

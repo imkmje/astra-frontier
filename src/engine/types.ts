@@ -46,6 +46,7 @@ export type StatKey =
   | 'phaseEvade'           // 위상 회피 (3.5): 이 초마다 한 번, 받는 공격 하나를 흘려 보낸다 (0 = 없음)
   | 'chill'                // 서리 기원 (4.8): 맞은 적이 2초 동안 이만큼 느려진다(겹치면 더, 최대 30%)
   | 'shatter'              // 파쇄 (4.9): 느려졌거나 얼어 있는 적을 칠 때 피해가 이 비율만큼 더 (한 대상 공격만)
+  | 'lifesteal'            // 흡혈 (4.13 허기 무리): 한 대상 공격으로 깎은 체력의 이 비율만큼 자기 체력을 채운다
   | 'buildTime' | 'unitCost'
   | 'skillCooldown' | 'skillEtherCost'
   | 'alloyIncome' | 'etherIncome'
@@ -108,6 +109,8 @@ export interface VectorVisual {
   locomotion?: 'foot' | 'wheels' | 'tracks' | 'legs' | 'hover' | 'rail';
   /** (4.0) 적 세력 외형: 기원 전용 모델 틀을 적 색(흑요석·불씨)으로 빌려 쓴다 */
   kit?: 'phase' | 'stellar' | 'echo' | 'scrap' | 'frost';
+  /** (4.13) 적 세력 색: 기본 흑요석·불씨(파수대), void = 검푸른 몸·보랏빛(허기 무리) */
+  tone?: 'void';
 }
 
 export type ProjectileStyle = 'bullet' | 'tracer' | 'shell' | 'rail' | 'beam' | 'missile' | 'grenade';
@@ -155,6 +158,8 @@ export interface UnitStats {
   chill?: number;
   /** 느려진 적에게 더 주는 피해 비율 (4.9 스카디) */
   shatter?: number;
+  /** (4.13) 흡혈: 깎은 체력 × 이 비율만큼 회복 */
+  lifesteal?: number;
   healRange?: number;
   sightRange?: number;
   /** 받는 피해 배율. 데이터에 적지 않는다: 'damageTaken' 수정자로만 바뀐다 (기본 1) */
@@ -864,6 +869,8 @@ export interface ProjectileState {
   chill?: number;
   /** (4.9) 파쇄: 느려진 적에게 피해 × (1 + shatter) */
   shatter?: number;
+  /** (4.13) 흡혈 비율 */
+  lifesteal?: number;
   def: ProjectileDef;
   progress: number;      // 0~1
   trail: Vec2[];

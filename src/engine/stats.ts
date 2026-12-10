@@ -58,6 +58,7 @@ export function resolveUnitStats(
     scrapRefund: apply('scrapRefund', b.scrapRefund),
     chill: apply('chill', b.chill),
     shatter: apply('shatter', b.shatter),
+    lifesteal: apply('lifesteal', b.lifesteal),
     echoPulse: apply('echoPulse', b.echoPulse),
     // 피해 감소가 겹쳐도 무적이 되지 않게 하한 0.25배
     damageTaken: Math.max(0.25, apply('damageTaken', 1)!),

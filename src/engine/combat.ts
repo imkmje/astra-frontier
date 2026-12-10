@@ -65,6 +65,13 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.hp <= 0) onUnitKilled(s, ctx, u);
 }
 
+/** (4.13) 흡혈 회복: 최대 체력을 넘지 않는다 */
+export function drainHeal(s: BattleState, u: UnitState | undefined, amount: number): void {
+  if (!u || u.hp <= 0 || amount <= 0 || u.hp >= u.stats.maxHp) return;
+  u.hp = Math.min(u.stats.maxHp, u.hp + amount);
+  if (amount >= 4) emit(s, 'spark', u.pos, '#c58bff', { count: 2, speed: 40, life: 0.3, size: 2 });
+}
+
 function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u));
@@ -336,6 +343,7 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
     siegeMultiplier: u.siegeMul,
     chill: u.stats.chill || undefined,
     shatter: u.stats.shatter || undefined,
+    lifesteal: u.stats.lifesteal || undefined,
     def: def.projectile,
     progress: 0,
     trail: [],
@@ -469,7 +477,10 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
     // (4.9) 파쇄: 느려졌거나 얼어 있는 적에게 더 큰 피해
     const shat = p.shatter && s.time < t.slowUntil && t.slowFactor < 1 ? 1 + p.shatter : 1;
     if (shat > 1) emit(s, 'spark', t.pos, '#dff4ff', { count: 3, speed: 90, life: 0.25, size: 2 });
+    const before = t.hp;
     damageUnit(s, ctx, t, p.damage * shat, p.ownerUid, p.def.armorPierce ?? 0);
+    // (4.13) 흡혈: 깎은 체력(방어막 제외)만큼 쏜 유닛이 회복
+    if (p.lifesteal) drainHeal(s, units.get(p.ownerUid), (before - Math.max(0, t.hp)) * p.lifesteal);
     hitFx(s, t.pos, color, p.damage >= 40);
     if (t.hp > 0) { hitStatus(s, t, p.def); if (p.chill) applyChill(s, t, p.chill); }
   } else {
