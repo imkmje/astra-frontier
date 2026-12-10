@@ -241,6 +241,16 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
   const achievements: Record<Id, string> = {};
   if (isRecord(o.achievements)) for (const [k, v] of Object.entries(o.achievements)) if (typeof v === 'string') achievements[k] = v;
 
+  // (4.12) 일일 목표
+  const dg = isRecord(o.dailyGoals) ? o.dailyGoals : null;
+  let dailyGoals: SaveData['dailyGoals'];
+  if (dg && typeof dg.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dg.date)) {
+    const progress: Record<Id, number> = {};
+    if (isRecord(dg.progress)) for (const [k, v] of Object.entries(dg.progress)) { const n = nonNegInt(v); if (n > 0) progress[k] = n; }
+    const done = Array.isArray(dg.done) ? [...new Set(dg.done.filter((x): x is string => typeof x === 'string' && !!x))] : [];
+    dailyGoals = { date: dg.date, progress, done };
+  }
+
   return {
     saveVersion: CURRENT_SAVE_VERSION,
     createdAt,
@@ -258,6 +268,7 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
     settings,
     records,
     achievements,
+    ...(dailyGoals ? { dailyGoals } : {}),
   };
 }
 

@@ -735,6 +735,8 @@ export interface SaveDataV1 {
   records?: SaveRecords;
   /** (1.5) 이룬 도전 과제: id → 이룬 날짜(ISO) */
   achievements?: Record<Id, string>;
+  /** (4.12) 오늘의 일일 목표 진행. 날이 바뀌면 새로 */
+  dailyGoals?: { date: string; progress: Record<Id, number>; done: Id[] };
 }
 
 /**

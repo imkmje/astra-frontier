@@ -24,6 +24,8 @@ import type { BattleState, Difficulty, Loadout, MissionDef, SaveData } from '../
 import { difficultyOf } from '../engine/difficulty';
 import { BriefingScreen, loadDifficulty, saveDifficulty } from './BriefingScreen';
 import { DAILY_REWARD_MUL, dailyOperation, todayKey } from '../data/daily';
+import { applyDailyGoals } from '../data/dailyGoals';
+import { DailyGoalsCard } from './DailyGoalsCard';
 import { combineRules, weekKey, weeklyOperation } from '../data/weekly';
 import { masteryPoints, masteryUsed, type MasteryAlloc } from '../data/mastery';
 import { RANDOM_REWARD_MUL, pickRandomMission, randomPool, readRandomPick, writeRandomPick } from '../data/randomOp';
@@ -66,6 +68,8 @@ import { UpdateBanner, useLatestVersion } from './UpdateBanner';
 import type { BattleSummary } from './ResultModal';
 
 const commanderIds = commanders.map((c) => c.id);
+/** (4.12) 일일 목표에 쓰는 기원 목록 (사령관이 있는 기원만) */
+const ORIGIN_REFS = [...new Set(commanders.map((c) => c.origin).filter((o): o is NonNullable<typeof o> => !!o))].map((id) => ({ id: id as string, name: originName(id) }));
 /** 고른 부대 색 (도전 과제를 이뤘거나 샀을 때만) */
 const activeUnitColor = (save: SaveData) => {
   const c = unitColorById(save.settings.unitColor);
@@ -285,10 +289,17 @@ export default function App() {
       chapterMissions: chapterMissionIds, commanderIds, mainCommanderId: battle.loadout.mainCommanderId, noReward: summary.noReward,
       outcome: summary.outcome, allyId: battle.loadout.allyId || undefined, mechanicUses: summary.mechanicUses ?? 0, random: !!battle.random,
     });
-    if (rec.save !== save) commit(rec.save);
+    // (4.12) 일일 목표: 보상 없는 출격(테스트 해금)은 세지 않는다
+    const dg = summary.noReward ? { save: rec.save, completed: [] }
+      : applyDailyGoals(rec.save, {
+        victory: summary.outcome === 'victory', difficulty: battle.difficulty, kills: summary.kills, mechanicUses: summary.mechanicUses ?? 0,
+        origin: commanderById.get(battle.loadout.mainCommanderId)?.origin, endless: summary.endless,
+        bonusDone: summary.bonus?.filter((b) => b.status === 'done').length ?? 0,
+      }, todayKey(), ORIGIN_REFS);
+    if (dg.save !== save) commit(dg.save);
     return {
-      reward,
-      achievements: [...rec.unlocked.map((a) => a.name), ...(rec.title ? [`칭호 「${rec.title}」`] : [])],
+      reward: { ...reward, frontierData: reward.frontierData + dg.completed.reduce((a, g) => a + g.reward, 0) },
+      achievements: [...rec.unlocked.map((a) => a.name), ...(rec.title ? [`칭호 「${rec.title}」`] : []), ...dg.completed.map((g) => `일일 목표 「${g.text}」 +${g.reward}`)],
       levelUps: out.levelUps.map((l) => ({ name: commanders.find((c) => c.id === l.commanderId)?.name ?? l.commanderId, from: l.from, to: l.to })),
     };
   };
@@ -466,6 +477,7 @@ export default function App() {
           const ratio = b === undefined ? 1 : Math.max(0, Math.min(1, (exp - a) / Math.max(1, b - a)));
           return <CommanderDossier key={mainCmdr.id} c={mainCmdr} level={mainLevel} doctrineId={save.commanders[mainCmdr.id]?.doctrine} expRatio={b === undefined ? undefined : ratio} />;
         })()}
+        <DailyGoalsCard save={save} date={today} origins={ORIGIN_REFS} />
       </div>
 
       {mission && (
