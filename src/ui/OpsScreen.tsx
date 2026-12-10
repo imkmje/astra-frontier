@@ -1,0 +1,104 @@
+/**
+ * 4.5: 작전 고르기 (출격 흐름 2단계: 사령관 → 작전 → 출격 준비).
+ * 왼쪽 = 작전 목록(특수 작전, 장별 이야기 작전), 오른쪽 = 고른 작전의 설명. 오른쪽 아래 「출격 준비」.
+ * 지도 대신 목록을 쓰는 까닭: 이름·진행·권장 레벨을 한눈에 훑고, 손가락으로 줄을 누르는 편이 빠르다.
+ */
+import { useEffect, useRef } from 'react';
+import { Icon } from './Icon';
+import { ScreenHeader } from './ScreenHeader';
+import { CHAPTERS, chapterOf } from '../data/chapters';
+import type { CommanderDef, Difficulty, MissionDef, SaveData } from '../engine/types';
+import { MissionDetail, type MissionFlag } from './MissionDetail';
+import { Portrait } from './Portrait';
+
+export type OpsKind = 'story' | 'daily' | 'weekly' | 'random' | 'endless';
+
+interface Props {
+  missions: MissionDef[];
+  save: SaveData;
+  difficulty: Difficulty;
+  mission: MissionDef;
+  kind: OpsKind;
+  nextMissionId?: string;
+  main?: CommanderDef;
+  flags: MissionFlag[];
+  daily?: { missionName: string; twistName: string; done: boolean } | null;
+  weekly?: { missionName: string; ruleCount: number; bonusPct: number; done: boolean } | null;
+  random: { name?: string; bonusPct: number };
+  onPick: (kind: OpsKind, missionId?: string) => void;
+  onBack: () => void;
+  onNext: () => void;
+  disabled?: boolean;
+}
+
+export function OpsScreen(p: Props) {
+  const { missions, save, mission: m, kind } = p;
+  const accent = p.main?.themeColor ?? '#4fd1e8';
+  const listRef = useRef<HTMLDivElement>(null);
+  // 처음 열 때 고른 줄이 보이게
+  useEffect(() => {
+    listRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.scrollIntoView({ block: 'center' });
+  }, []);
+  const chapters = [...new Set(missions.map(chapterOf).filter((c) => c > 0))].sort((a, b) => a - b);
+  const endless = missions.filter((x) => x.mode === 'endless');
+  const special = (k: OpsKind, id: string | undefined, title: string, sub: string, tag: string, tone?: string) => (
+    <button key={k + (id ?? '')} role="radio" aria-checked={kind === k && (!id || id === m.id)} className="ops-sp" data-tone={tone}
+      data-sfx="select" onClick={() => p.onPick(k, id)}>
+      <b>{title}</b><span>{sub}</span><em>{tag}</em>
+    </button>
+  );
+  return (
+    <div className="ops screen-in" style={{ ['--cmdr' as string]: accent }}>
+      <ScreenHeader title="작전 고르기" onBack={p.onBack}
+        right={p.main && <span className="ops-who"><Portrait id={p.main.id} color={p.main.themeColor} size={30} />주력 <b style={{ color: p.main.themeColor }}>{p.main.name}</b></span>} />
+      <main className="ops-main">
+        <div className="ops-list" ref={listRef} role="radiogroup" aria-label="작전">
+          <section>
+            <h3>특수 작전</h3>
+            <div className="ops-sps">
+              {p.daily && special('daily', undefined, '오늘의 작전', `${p.daily.missionName}, ${p.daily.twistName}`, p.daily.done ? '오늘 보상 받음' : '첫 승리 1.5배')}
+              {p.weekly && special('weekly', undefined, '작전 변수', `${p.weekly.missionName}, 규칙 ${p.weekly.ruleCount}개`, p.weekly.done ? '이번 주 보상 받음' : `첫 승리 +${p.weekly.bonusPct}%`, 'rule')}
+              {special('random', undefined, '무작위 전장', p.random.name ?? '하나를 뽑는다', `보상 +${p.random.bonusPct}%`)}
+              {endless.map((x) => special('endless', x.id, x.name, `최고 ${save.missions[x.id]?.bestWaves ?? 0}웨이브`, '연습'))}
+            </div>
+          </section>
+          {chapters.map((ch) => {
+            const list = missions.filter((x) => chapterOf(x) === ch).sort((a, b) => a.order - b.order);
+            const cleared = list.filter((x) => save.missions[x.id]?.clears).length;
+            const [num, name] = (CHAPTERS[ch]?.name ?? `${ch}장`).split(' · ');
+            return (
+              <section key={ch}>
+                <h3>{num} {name}<small className="tnum">{cleared}/{list.length}</small></h3>
+                <ol>
+                  {list.map((x) => {
+                    const clears = save.missions[x.id]?.clears ?? 0;
+                    const next = x.id === p.nextMissionId;
+                    return (
+                      <li key={x.id}>
+                        <button role="radio" aria-checked={kind === 'story' && x.id === m.id} className="ops-row" data-sfx="select"
+                          onClick={() => p.onPick('story', x.id)}>
+                          <span className="ops-mark tnum" data-done={clears > 0 || undefined}>{clears > 0 ? <Icon name="check" size={16} /> : x.order}</span>
+                          <span className="ops-name">{x.name}</span>
+                          <span className="ops-meta tnum">
+                            {next ? <em>다음 이야기</em> : clears > 0 ? `${clears}회 성공` : '첫 도전'}
+                            <small>Lv.{x.recommendedLevel}</small>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
+            );
+          })}
+        </div>
+        <div className="ops-side">
+          <div className="ops-detail" key={`${m.id}-${kind}`}>
+            <MissionDetail mission={m} save={save} difficulty={p.difficulty} accent={accent} flags={p.flags} />
+          </div>
+          <button className="cta" data-sfx="open" disabled={p.disabled} onClick={p.onNext}>출격 준비</button>
+        </div>
+      </main>
+    </div>
+  );
+}

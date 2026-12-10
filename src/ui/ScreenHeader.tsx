@@ -5,14 +5,14 @@
 import type { ReactNode } from 'react';
 import { Icon } from './Icon';
 
-export function ScreenHeader<T extends string>({ title, onBack, tabs, tab, onTab, right }: {
-  title: string; onBack: () => void;
+export function ScreenHeader<T extends string>({ title, onBack, backLabel = '정비로', tabs, tab, onTab, right }: {
+  title: string; onBack: () => void; backLabel?: string;
   tabs?: Array<[T, string]>; tab?: T; onTab?: (t: T) => void;
   right?: ReactNode;
 }) {
   return (
     <header className="sub-top">
-      <button className="sub-back" data-sfx="back" onClick={onBack}><Icon name="back" size={18} />정비로</button>
+      <button className="sub-back" data-sfx="back" onClick={onBack}><Icon name="back" size={18} />{backLabel}</button>
       <h1>{title}</h1>
       {tabs && (
         <nav className="sub-tabs" role="tablist">
