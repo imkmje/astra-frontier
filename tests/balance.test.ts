@@ -19,7 +19,7 @@ export function run(o: { mission: string; main: string; ally?: string; level: nu
   const deputy = commanders.find((c) => c.id !== o.main)!.id;
   const { state: s, ctx } = createBattle({
     mission, loadout: { mainCommanderId: o.main, deputyId: deputy, allyId: o.ally }, theme: { player: '#fff', enemy: '#f00' },
-    commanderLevel: o.level, allyLevel: o.level, difficulty: o.difficulty ?? 'normal', seed: o.seed,
+    commanderLevel: o.level, allyLevel: o.level, difficulty: o.difficulty ?? (process.env.BALANCE_DIFF as Difficulty | undefined) ?? 'normal', seed: o.seed,
   });
   if (process.env.BALANCE_AREA) s.areaMul = { player: Number(process.env.BALANCE_AREA) }; // 범위 성장 최대치 시험용
   s.auto.produceSet = [...s.buildable];

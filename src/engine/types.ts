@@ -471,7 +471,12 @@ export interface WaveDef {
   pathSpeed?: number;
   /** HUD 경고를 몇 초 전부터 띄울지 */
   warningLead: number;
+  /** (4.16) 적 지휘 수법. 생략하면 '어려움'에서만 몇몇 웨이브가 자동으로 고른다 */
+  tactic?: WaveTactic;
 }
+
+/** (4.16) weakest = 수비가 얇은 내 지점, flank = 옆으로 돌아오기, muster = 다 모여서 한꺼번에 */
+export type WaveTactic = 'weakest' | 'flank' | 'muster';
 
 export interface MissionRewardDef {
   commanderExp: number;
@@ -802,7 +807,7 @@ export type UnitOrder =
   | { type: 'move'; pos: Vec2 }                     // 이동만 (도중 교전 안 함)
   | { type: 'attackMove'; pos: Vec2 }               // 이동하며 마주친 적과 교전
   | { type: 'attack'; targetUid: number }           // 특정 대상 집중 공격
-  | { type: 'advance'; pointId: Id }                // (적 AI) 목표 지점으로 진격
+  | { type: 'advance'; pointId: Id; via?: Vec2; viaUntil?: number; holdUntil?: number } // (적 AI) 목표 지점으로 진격. (4.16) via 를 먼저 거치고, holdUntil 까지는 제자리
   | { type: 'followPath'; pathId: Id; index: number };
 
 export interface UnitState {
@@ -1028,6 +1033,8 @@ export interface BattleState {
   buildable: Id[];
   /** 이미 스폰을 시작한 웨이브와 그 시작 시각 */
   waveStartedAt: Record<Id, number>;
+  /** (4.16) 웨이브마다 정한 적 지휘 계획 */
+  wavePlans?: Record<Id, { tactic: WaveTactic; pointId: Id; via?: Vec2; viaUntil?: number; holdUntil?: number }>;
   /** 웨이브별 이미 소환한 유닛 수 (그룹 순서대로 누적) */
   waveSpawned: Record<Id, number>;
   /** 목표(intercept) id 별 통과 허용 초과 집계 */

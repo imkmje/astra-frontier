@@ -16,6 +16,7 @@ import { makeBarrierAbsorber, startEffect, updateEffects } from './effects';
 import { emit, sound, updateParticles } from './fx';
 import { randRange } from './rng';
 import { spawnUnit } from './spawn';
+import { planWave, tacticRadio } from './tactics';
 import { updateAutoplay } from './autoplay';
 import { updateBuilds } from './defenses';
 import { doctrineOf } from './doctrine';
@@ -419,6 +420,13 @@ function updateWaves(s: BattleState, ctx: BattleCtx): void {
       sound(s, 'wave');
       radioWave(s, ctx, w);
       s.waveSpawned[w.id] = 0;
+      // (4.16) 적 지휘: 수법을 정하고 무전으로 알린다
+      const sch = waveSchedule(w, s.waveMods?.count ?? 1);
+      const plan = planWave(s, ctx, w, sch.length ? sch[sch.length - 1].at : 0);
+      if (plan) {
+        (s.wavePlans ??= {})[w.id] = plan;
+        radio(s, '관제', tacticRadio(plan.tactic, ctx.pointDefs.get(plan.pointId)?.label ?? '기지'), 'warn');
+      }
     }
     const sched = waveSchedule(w, s.waveMods?.count ?? 1);
     const elapsed = s.time - s.waveStartedAt[w.id];
@@ -430,10 +438,21 @@ function updateWaves(s: BattleState, ctx: BattleCtx): void {
       const pos = w.pathId ? { ...spawnPt.pos } : { x: spawnPt.pos.x + randRange(s, -20, 20), y: spawnPt.pos.y + randRange(s, -20, 20) };
       const order = w.pathId
         ? { type: 'followPath' as const, pathId: w.pathId, index: 1 }
-        : { type: 'advance' as const, pointId: w.targetPointId ?? 'playerBase' };
+        : advanceOrder(s, w);
       spawnUnit(s, unitId, 'enemy', 'enemyAI', pos, order, w.id);
     }
   }
+}
+
+/** 웨이브 유닛의 진격 명령 (4.16: 계획이 있으면 거쳐 갈 곳·기다릴 때를 함께) */
+function advanceOrder(s: BattleState, w: WaveDef): UnitOrder {
+  const plan = s.wavePlans?.[w.id];
+  if (!plan) return { type: 'advance', pointId: w.targetPointId ?? 'playerBase' };
+  return {
+    type: 'advance', pointId: plan.pointId,
+    ...(plan.via ? { via: { ...plan.via }, viaUntil: plan.viaUntil } : {}),
+    ...(plan.holdUntil !== undefined ? { holdUntil: plan.holdUntil } : {}),
+  };
 }
 
 /** (1.3) 미션 대본 무전: 웨이브와 같은 방식(시각 또는 목표 달성 후 N초)으로 한 번씩 */
@@ -871,8 +890,24 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
       break;
     }
     case 'advance': {
+      // (4.16) 모이는 중: 가까이 온 적만 상대하고 제자리
+      if (o.holdUntil !== undefined) {
+        if (s.time < o.holdUntil) {
+          acquire(s, ctx, u, u.stats.attackRange + 40, false);
+          if (!engage()) { u.vel.x = 0; u.vel.y = 0; }
+          break;
+        }
+        u.order = { type: 'advance', pointId: o.pointId, ...(o.via ? { via: o.via, viaUntil: o.viaUntil } : {}) };
+        break;
+      }
       acquire(s, ctx, u, sightOf(u), true);
       if (engage()) break;
+      // (4.16) 우회: 거쳐 갈 곳에 닿으면 원래 목표로
+      if (o.via) {
+        if (dist2(u.pos, o.via) < 90 * 90 || (o.viaUntil !== undefined && s.time > o.viaUntil)) u.order = { type: 'advance', pointId: o.pointId };
+        else travel(s, ctx, u, o.via, speed, dt);
+        break;
+      }
       const pt = ctx.pointDefs.get(o.pointId);
       if (!pt) break;
       // 목표 지점을 이미 자기 편이 갖고 있고 그 위에 도착했으면, 다음은 상대 기지로 진격

@@ -21,6 +21,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.16.0', date: '2026-12-11', kind: 'minor', title: '적 지휘: 우회·집결·약한 쪽',
+    changes: [
+      { category: '신규', text: '「어려움」 난이도에서 적 공세 일부가 꾀를 쓴다. 우회: 정면을 피해 옆으로 크게 돌아 들어온다. 집결: 출현 지점에 다 모일 때까지 기다렸다가 한꺼번에 몰려온다. 약한 쪽: 내 병력이 가장 적게 지키는 기지나 점령한 거점을 노린다.' },
+      { category: '신규', text: '적이 꾀를 쓰면 관제가 무전으로 미리 알려 준다.' },
+      { category: '변경', text: '「쉬움」「보통」은 예전과 같다. 이후 새 작전에서는 난이도와 상관없이 특정 공세에 이 수법을 붙일 수 있다.' },
+    ],
+  },
+  {
     version: '4.15.0', date: '2026-12-11', kind: 'minor', title: '원정: 작전 셋을 이어서',
     changes: [
       { category: '신규', text: '정비 화면에 「원정」 카드. 이미 깬 작전 3개를 골라 이어서 치른다. 주력 사령관과 난이도는 시작할 때 정한 대로 끝까지 간다.' },
