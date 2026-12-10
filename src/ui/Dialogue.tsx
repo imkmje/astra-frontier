@@ -4,11 +4,11 @@
  */
 import { deputyOptions } from '../data/registry';
 import type { DialogueLine } from '../engine/types';
-import { Portrait } from './Portrait';
+import { NPC_PORTRAIT, Portrait } from './Portrait';
 
 const who = (name: string) => {
   const d = deputyOptions.find((x) => x.name === name);
-  return d ? { id: d.id, color: d.themeColor } : { id: `npc-${name}`, color: '#b1b0ab' };
+  return d ? { id: d.id, color: d.themeColor } : NPC_PORTRAIT[name] ?? { id: `npc-${name}`, color: '#b1b0ab' };
 };
 
 export function Dialogue({ lines, compact = false }: { lines: DialogueLine[]; compact?: boolean }) {

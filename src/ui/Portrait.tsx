@@ -8,7 +8,13 @@ import { useState } from 'react';
 import { ILLUSTRATED, IllustratedPortrait } from './IllustratedPortrait';
 
 export const PHOTO = new Set(['ironclad', 'valkyrie07', 'logan', 'seraph', 'morgan', 'selin', 'arche', 'orr', 'nox', 'echo', 'magna',
-  'veil', 'grit', 'helia', 'rien', 'dp_hana', 'dp_rook', 'dp_vex']);
+  'veil', 'grit', 'helia', 'rien', 'dp_hana', 'dp_rook', 'dp_vex', 'borea', 'skadi', 'ctrl']);
+
+/** 4.17.3: 대화·무전에서 이름만 있는 인물 → 초상 id (관제·본부는 같은 관제관) */
+export const NPC_PORTRAIT: Record<string, { id: string; color: string }> = {
+  관제: { id: 'ctrl', color: '#7fc8ff' },
+  본부: { id: 'ctrl', color: '#7fc8ff' },
+};
 const VARIANT: Record<string, number> = { valkyrie07: 0, ironclad: 1, logan: 2, seraph: 3, morgan: 1 };
 
 function variantOf(id: string): number {

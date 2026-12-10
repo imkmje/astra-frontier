@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.17.3', date: '2026-12-11', kind: 'patch', title: '서리족 사령관·관제관 초상화',
+    changes: [
+      { category: '변경', text: '보레아·스카디가 임시 그림 대신 다른 사령관과 같은 사진풍 초상화를 쓴다.' },
+      { category: '신규', text: '관제관 초상화: 출격 전·후 대화와 전투 중 무전 자막에 관제(본부) 얼굴이 함께 뜬다.' },
+    ],
+  },
+  {
     version: '4.17.2', date: '2026-12-11', kind: 'patch', title: '원정을 작전 고르기로',
     changes: [
       { category: '변경', text: '원정 입구를 정비 화면에서 「작전 고르기」 › 특수 작전 「원정」 칸으로 옮겼다. 규칙 설명·보급 고르기·다음 작전 지도를 한 화면에서 본다.' },

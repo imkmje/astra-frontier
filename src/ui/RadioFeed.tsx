@@ -4,6 +4,7 @@
 import type { CSSProperties } from 'react';
 import { RADIO_SHOW_SECONDS } from '../engine/radio';
 import type { BattleState } from '../engine/types';
+import { NPC_PORTRAIT, Portrait } from './Portrait';
 
 const TONE = { info: 'var(--ink)', good: '#8dffb0', warn: '#ffb35c' } as const;
 
@@ -17,6 +18,7 @@ export function RadioFeed({ state: s }: { state: BattleState }) {
         const fade = age > RADIO_SHOW_SECONDS - 1 ? RADIO_SHOW_SECONDS - age : 1;
         return (
           <div key={`${r.at}-${i}`} className="cut" style={{ ...S.line, opacity: Math.max(0, fade) }}>
+            {NPC_PORTRAIT[r.who] && <span style={{ alignSelf: 'center', display: 'flex' }}><Portrait id={NPC_PORTRAIT[r.who].id} color={NPC_PORTRAIT[r.who].color} size={26} /></span>}
             <b style={{ color: TONE[r.tone], flex: 'none' }}>[{r.who}]</b>
             <span>{r.text}</span>
           </div>
