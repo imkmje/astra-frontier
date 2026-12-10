@@ -711,6 +711,9 @@ export interface SaveRecords {
   winsBy: Record<Id, number>;
   /** 내 플레이 기록 (3.18): 판마다 한 줄, 최근 것부터 최대 300판 */
   history?: PlayLog[];
+  /** (4.15) 원정: 끝까지 해낸 횟수, 한 원정에서 가장 많이 이긴 작전 수 */
+  expeditionsDone?: number;
+  expeditionBest?: number;
 }
 
 /** 플레이 한 판 기록 (3.18). 저장 크기를 줄이려 짧은 이름을 쓴다 */
@@ -751,6 +754,25 @@ export interface SaveDataV1 {
   achievements?: Record<Id, string>;
   /** (4.12) 오늘의 일일 목표 진행. 날이 바뀌면 새로 */
   dailyGoals?: { date: string; progress: Record<Id, number>; done: Id[] };
+  /** (4.15) 진행 중인 원정. 끝나거나 실패하면 지운다 */
+  expedition?: ExpeditionSave;
+}
+
+/** (4.15) 원정: 작전 몇 개를 이어서 치른다. 병력·기지 내구가 다음 작전으로 이어진다 */
+export interface ExpeditionSave {
+  /** 시작할 때 정한 난수 (보급 후보를 정함) */
+  seed: number;
+  missionIds: Id[];
+  /** 지금 치를 작전 번호 (0부터) */
+  stage: number;
+  commanderId: Id;
+  difficulty: Difficulty;
+  /** 다음 작전으로 가져갈 것. hp 는 0~1 비율 */
+  carry: { baseHp: number; units: Array<{ defId: Id; hp: number }>; alloy: number; ether: number };
+  /** 고른 보급 id (단계 순서대로) */
+  picks: Id[];
+  /** 작전을 이긴 뒤 아직 보급을 고르지 않았다 */
+  awaitingSupply?: boolean;
 }
 
 /**

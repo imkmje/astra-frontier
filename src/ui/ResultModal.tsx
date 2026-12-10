@@ -37,6 +37,8 @@ export interface BattleSummary {
   mechanicUses?: number;
   /** (3.36.4) 끝없는 전선: 이번 판 전까지의 최고 기록 */
   prevBestWaves?: number;
+  /** (4.15) 원정: 살아남은 병력·기지 내구 (다음 작전으로 이어진다) */
+  carry?: { baseHp: number; units: Array<{ defId: string; hp: number }> };
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -77,7 +79,7 @@ export interface ResultContext {
 
 /** 3.47: 작전 개요와 같은 결 — 결과 띠 + 두 칸(성과·보상 / 전투 흐름) + 큰 버튼 */
 export function ResultScreen({ summary, levelUps, ctx, onRetry, onDone }: {
-  summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; ctx?: ResultContext; onRetry: () => void; onDone: () => void;
+  summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; ctx?: ResultContext; onRetry?: () => void; onDone: () => void;
 }) {
   const diff = difficultyOf(summary.difficulty);
   // 3.36.4: 끝없는 전선은 성공·실패가 없다 — 막은 웨이브 수가 곧 결과
@@ -180,7 +182,7 @@ export function ResultScreen({ summary, levelUps, ctx, onRetry, onDone }: {
         </div>
 
         <footer style={R.foot}>
-          <button className="rs-retry" onClick={() => { sfx.ui('confirm'); onRetry(); }}>같은 편성으로 재도전</button>
+          {onRetry && <button className="rs-retry" onClick={() => { sfx.ui('confirm'); onRetry(); }}>같은 편성으로 재도전</button>}
           <button className="cta rs-done" onClick={() => { sfx.ui('back'); onDone(); }}>정비로 돌아가기</button>
         </footer>
       </div>

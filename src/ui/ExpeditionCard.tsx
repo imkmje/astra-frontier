@@ -1,0 +1,84 @@
+/**
+ * 정비 화면의 원정 카드 (4.15).
+ * - 원정이 없으면: 설명과 "원정 시작" (깬 작전이 3개 이상일 때)
+ * - 진행 중이면: 세 작전의 진행, 기지 내구·데려갈 병력, 그리고 보급 고르기 또는 다음 작전 출격
+ */
+import { useState } from 'react';
+import { EXPEDITION_BONUS, EXPEDITION_LEN, supplyChoices } from '../data/expedition';
+import { difficultyOf } from '../engine/difficulty';
+import type { Difficulty, MissionDef, SaveData } from '../engine/types';
+
+interface Props {
+  save: SaveData;
+  missions: MissionDef[];
+  /** 원정에 나올 수 있는 작전 수 (이미 깬 이야기 작전) */
+  poolSize: number;
+  commanderName: (id: string) => string;
+  mainName: string;
+  difficulty: Difficulty;
+  disabled?: boolean;
+  onStart: () => void;
+  onSupply: (id: string) => void;
+  onLaunch: () => void;
+  onAbandon: () => void;
+}
+
+export function ExpeditionCard({ save, missions, poolSize, commanderName, mainName, difficulty, disabled, onStart, onSupply, onLaunch, onAbandon }: Props) {
+  const [arm, setArm] = useState(false);
+  const exp = save.expedition;
+  const best = save.records?.expeditionBest ?? 0;
+  const done = save.records?.expeditionsDone ?? 0;
+
+  if (!exp) {
+    const ready = poolSize >= EXPEDITION_LEN;
+    return (
+      <section className="hq-exp idle" aria-label="원정">
+        <div>
+          <h3>원정 <small>{done ? `완수 ${done}번` : best ? `최고 ${best}/${EXPEDITION_LEN}` : `완수하면 데이터 +${EXPEDITION_BONUS}`}</small></h3>
+          <p>깬 작전 {EXPEDITION_LEN}개를 이어서. 병력과 기지 피해가 다음 작전으로 이어진다.</p>
+        </div>
+        <button className="hq-exp-go" disabled={!ready || disabled} onClick={onStart}
+          aria-label={ready ? `${mainName}, ${difficultyOf(difficulty).label} 난이도로 원정 시작` : undefined}>
+          {ready ? '원정 시작' : `작전 ${EXPEDITION_LEN - poolSize}개 더`}
+        </button>
+      </section>
+    );
+  }
+
+  const ms = exp.missionIds.map((id) => missions.find((m) => m.id === id));
+  const next = ms[exp.stage];
+  const choices = exp.awaitingSupply ? supplyChoices(exp) : [];
+  return (
+    <section className="hq-exp" aria-label="원정 진행 중">
+      <h3>원정 {exp.stage + 1}/{exp.missionIds.length} <small>{commanderName(exp.commanderId)}, {difficultyOf(exp.difficulty).label}</small>{exp.awaitingSupply && <em>보급을 하나 고르세요</em>}</h3>
+      <ol className="hq-exp-steps">
+        {ms.map((m, i) => (
+          <li key={i} className={i < exp.stage ? 'done' : i === exp.stage ? 'now' : undefined}>
+            <span>{m?.name ?? '알 수 없는 작전'}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="hq-exp-carry">
+        기지 내구 <b className="tnum">{Math.round(exp.carry.baseHp * 100)}%</b>, 데려갈 병력 <b className="tnum">{exp.carry.units.length}</b>기
+        {exp.carry.alloy ? <>, 자재 +<b className="tnum">{exp.carry.alloy}</b></> : null}
+        {exp.carry.ether ? <>, 에테르 +<b className="tnum">{exp.carry.ether}</b></> : null}
+      </p>
+      {exp.awaitingSupply ? (
+        <div className="hq-exp-supply" role="group" aria-label="보급 하나 고르기">
+          {choices.map((c) => (
+            <button key={c.id} onClick={() => onSupply(c.id)}>
+              <b>{c.name}</b><small>{c.short}</small>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div className="hq-exp-act">
+          <button className="hq-exp-go" disabled={!next || disabled} onClick={onLaunch}>{next ? `「${next.name}」 출격` : '작전을 찾을 수 없다'}</button>
+          <button className={arm ? 'hq-exp-quit armed' : 'hq-exp-quit'} onClick={() => { if (arm) { setArm(false); onAbandon(); } else setArm(true); }}>
+            {arm ? '정말 포기' : '포기'}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}

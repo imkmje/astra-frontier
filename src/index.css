@@ -471,3 +471,25 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hq-daily-r { color: #ffd166; font-size: 13px; text-align: right; }
 .hq-daily li.done .hq-daily-t { color: var(--ink-dim); text-decoration: line-through; }
 .hq-daily li.done i::after { background: var(--good); }
+.hq-exp { background: var(--panel); padding: 10px 14px; box-shadow: inset 0 0 0 1px var(--line); display: grid; gap: 6px; flex: none; }
+.hq-exp.idle { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.hq-exp.idle h3 { margin-bottom: 2px; }
+.hq-exp h3 { margin: 0; font-size: 15px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.hq-exp h3 small { font-size: 12px; font-weight: 400; color: var(--ink-dim); }
+.hq-exp p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-dim); }
+.hq-exp-carry b { color: var(--ink); }
+.hq-exp-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.hq-exp-steps li { font-size: 12px; padding: 6px 6px 5px; box-shadow: inset 0 -2px 0 rgba(214,224,232,.12); color: var(--ink-dim); }
+.hq-exp-steps li span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hq-exp-steps li.done { color: var(--ink-dim); box-shadow: inset 0 -2px 0 var(--good); text-decoration: line-through; }
+.hq-exp-steps li.now { color: var(--ink); box-shadow: inset 0 -2px 0 var(--accent); font-weight: 600; }
+.hq-exp-act { display: flex; gap: 8px; }
+.hq-exp-go { flex: 1; min-height: 48px; padding: 0 14px; font-size: 15px; font-weight: 600; background: rgba(228,168,60,.14); box-shadow: inset 0 0 0 1px #e4a83c; color: var(--ink); border: 0; }
+.hq-exp-go:disabled { opacity: .5; box-shadow: inset 0 0 0 1px var(--line); background: transparent; }
+.hq-exp-quit { min-height: 48px; min-width: 72px; font-size: 14px; background: transparent; border: 0; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-dim); }
+.hq-exp-quit.armed { color: #ff8a7a; box-shadow: inset 0 0 0 1px #ff8a7a; }
+.hq-exp-supply { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.hq-exp-supply button { min-height: 52px; display: grid; gap: 1px; text-align: left; padding: 6px 8px; box-shadow: inset 0 0 0 1px #e4a83c; border: 0; background: rgba(228,168,60,.08); color: var(--ink); }
+.hq-exp h3 em { font-style: normal; font-size: 13px; font-weight: 600; color: #ffd166; margin-left: auto; }
+.hq-exp-supply button b { font-size: 14px; }
+.hq-exp-supply button small { font-size: 12px; color: var(--ink-dim); }

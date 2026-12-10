@@ -1,0 +1,97 @@
+import { describe, expect, it } from 'vitest';
+import { commanders, missions } from '../src/data/registry';
+import { createBattle, carryOut, CARRY_UNIT_CAP } from '../src/engine/simulation';
+import {
+  EXPEDITION_BONUS, EXPEDITION_LEN, afterExpeditionBattle, closeExpedition, expeditionPool, pickSupply, startExpedition, supplyChoices,
+} from '../src/data/expedition';
+import { createDefaultSave, sanitizeSave } from '../src/store/saveManager';
+
+const story = missions.filter((m) => m.mode !== 'endless');
+const allCleared = () => 1;
+
+describe('원정 (4.15)', () => {
+  it('깬 작전이 3개 미만이면 시작할 수 없고, 특수 작전·끝없는 전선은 빠진다', () => {
+    const pool = expeditionPool(missions, allCleared);
+    expect(pool.some((m) => m.mode === 'endless' || m.convoy || m.chapter === 9)).toBe(false);
+    expect(startExpedition(pool.slice(0, 2), 1, 'nox', 'normal')).toBeNull();
+    expect(expeditionPool(missions, () => 0)).toHaveLength(0);
+  });
+
+  it('같은 난수면 같은 작전, 서로 다른 작전을 작전 순서대로', () => {
+    const pool = expeditionPool(missions, allCleared);
+    const a = startExpedition(pool, 42, 'nox', 'normal')!;
+    const b = startExpedition(pool, 42, 'nox', 'normal')!;
+    expect(a.missionIds).toEqual(b.missionIds);
+    expect(new Set(a.missionIds).size).toBe(EXPEDITION_LEN);
+    const orders = a.missionIds.map((id) => story.find((m) => m.id === id)!.order);
+    expect([...orders].sort((x, y) => x - y)).toEqual(orders);
+  });
+
+  it('이기면 병력·기지가 이어지고 보급을 고른다, 지면 끝', () => {
+    const exp = startExpedition(expeditionPool(missions, allCleared), 7, 'nox', 'normal')!;
+    const lost = afterExpeditionBattle(exp, { victory: false, carry: { baseHp: 0, units: [] } });
+    expect(lost).toEqual({ kind: 'failed', wins: 0 });
+    const won = afterExpeditionBattle(exp, { victory: true, carry: { baseHp: 0.5, units: [{ defId: 'x', hp: 0.3 }] } });
+    expect(won.kind).toBe('continue');
+    if (won.kind !== 'continue') return;
+    expect(won.exp.stage).toBe(1);
+    expect(won.exp.awaitingSupply).toBe(true);
+    const ch = supplyChoices(won.exp);
+    expect(ch).toHaveLength(3);
+    const picked = pickSupply(won.exp, ch[0].id);
+    expect(picked.awaitingSupply).toBe(false);
+    expect(picked.picks).toEqual([ch[0].id]);
+    // 한 번 고르면 다시 고를 수 없다
+    expect(pickSupply(picked, ch[1].id)).toBe(picked);
+    // 마지막 작전을 이기면 완수
+    const last = afterExpeditionBattle({ ...picked, stage: EXPEDITION_LEN - 1 }, { victory: true, carry: { baseHp: 1, units: [] } });
+    expect(last).toEqual({ kind: 'complete', wins: EXPEDITION_LEN });
+  });
+
+  it('완수하면 데이터 보상과 기록, 원정은 지워진다', () => {
+    const save = createDefaultSave({ commanderIds: commanders.map((c) => c.id), mainCommanderId: commanders[0].id, deputyId: commanders[1].id });
+    const exp = startExpedition(expeditionPool(missions, allCleared), 3, 'nox', 'normal')!;
+    const s1 = closeExpedition({ ...save, expedition: exp }, 3, true);
+    expect(s1.expedition).toBeUndefined();
+    expect(s1.account.frontierData).toBe(save.account.frontierData + EXPEDITION_BONUS);
+    expect(s1.records?.expeditionsDone).toBe(1);
+    expect(s1.records?.expeditionBest).toBe(3);
+    const s2 = closeExpedition({ ...s1, expedition: exp }, 1, false);
+    expect(s2.account.frontierData).toBe(s1.account.frontierData);
+    expect(s2.records?.expeditionBest).toBe(3);
+  });
+
+  it('저장 정리: 원정은 살리고, 망가진 값은 고친다', () => {
+    const save = createDefaultSave({ commanderIds: commanders.map((c) => c.id), mainCommanderId: commanders[0].id, deputyId: commanders[1].id });
+    const exp = startExpedition(expeditionPool(missions, allCleared), 9, 'nox', 'normal')!;
+    const raw = JSON.parse(JSON.stringify({ ...save, expedition: { ...exp, carry: { baseHp: 7, units: [{ defId: 'a', hp: -1 }, 3], alloy: -5, ether: 10 } } }));
+    const r = sanitizeSave(raw);
+    expect(r?.expedition?.missionIds).toEqual(exp.missionIds);
+    expect(r?.expedition?.carry).toEqual({ baseHp: 1, units: [{ defId: 'a', hp: 0 }], alloy: 0, ether: 10 });
+    const bad = sanitizeSave(JSON.parse(JSON.stringify({ ...save, expedition: { ...exp, stage: 9 } })));
+    expect(bad?.expedition).toBeUndefined();
+  });
+
+  it('엔진: 이어 온 병력·기지 내구·자원이 새 전투에 들어가고, 끝나면 다시 꺼낼 수 있다', () => {
+    const mission = missions.find((m) => m.id === story[1].id)!;
+    const main = commanders[0];
+    const unitId = main.units[0].id;
+    const plain = createBattle({ mission, loadout: { mainCommanderId: main.id, deputyId: commanders[1].id }, theme: { player: '#fff', enemy: '#f00' }, commanderLevel: 10 });
+    const { state, ctx } = createBattle({
+      mission, loadout: { mainCommanderId: main.id, deputyId: commanders[1].id }, theme: { player: '#fff', enemy: '#f00' }, commanderLevel: 10,
+      carry: { baseHp: 0.5, units: Array.from({ length: CARRY_UNIT_CAP + 5 }, () => ({ defId: unitId, hp: 0.5 })), alloy: 100, ether: 40 },
+    });
+    const base = mission.map.points.find((p) => p.kind === 'playerBase')!;
+    expect(state.points[base.id].hp).toBe(Math.round(base.hp! * 0.5));
+    expect(state.resources.alloy).toBe(plain.state.resources.alloy + 100);
+    expect(state.resources.ether).toBe(plain.state.resources.ether + 40);
+    const mine = (s: typeof state) => s.units.filter((u) => u.controller === 'player').length;
+    expect(mine(state)).toBe(mine(plain.state) + CARRY_UNIT_CAP);
+    const half = state.units.filter((u) => u.defId === unitId && u.hp < u.stats.maxHp);
+    expect(half.length).toBeGreaterThanOrEqual(CARRY_UNIT_CAP);
+    const out = carryOut(state, ctx);
+    expect(out.baseHp).toBeCloseTo(0.5, 2);
+    expect(out.units.length).toBeLessThanOrEqual(CARRY_UNIT_CAP);
+    expect(out.units.every((u) => state.buildable.includes(u.defId))).toBe(true);
+  });
+});

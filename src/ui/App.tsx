@@ -27,6 +27,9 @@ import { DAILY_REWARD_MUL, dailyOperation, todayKey } from '../data/daily';
 import { applyDailyGoals } from '../data/dailyGoals';
 import { DailyGoalsCard } from './DailyGoalsCard';
 import { combineRules, weekKey, weeklyOperation } from '../data/weekly';
+import { EXPEDITION_BONUS, afterExpeditionBattle, closeExpedition, expeditionPool, pickSupply, startExpedition } from '../data/expedition';
+import { ExpeditionCard } from './ExpeditionCard';
+import type { CarryIn } from '../engine/simulation';
 import { masteryPoints, masteryUsed, type MasteryAlloc } from '../data/mastery';
 import { RANDOM_REWARD_MUL, pickRandomMission, randomPool, readRandomPick, writeRandomPick } from '../data/randomOp';
 import { RANDOM_CMDR_MUL, pickRandomCommander, randomCmdrActive, readRandomCmdr, writeRandomCmdr } from '../data/randomCommander';
@@ -97,7 +100,7 @@ export default function App() {
     return missions.find((m) => m.mode !== 'endless' && chapterOf(m) > 0 && !(s0.missions[m.id]?.clears))?.id ?? missions[0]?.id ?? '';
   });
   // 출격 시점의 편성을 고정한다: 전투 중에 기기 연동으로 세이브가 바뀌어도 전투가 다시 시작되지 않게
-  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; daily?: { date: string; twistId: string }; random?: boolean; randomCmdr?: boolean; weekly?: { week: string; ruleIds: string[] }; mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc } } | null>(null);
+  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; daily?: { date: string; twistId: string }; random?: boolean; randomCmdr?: boolean; weekly?: { week: string; ruleIds: string[] }; mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc }; expedition?: boolean; carry?: CarryIn } | null>(null);
   const [snapshot, setSnapshot] = useState<BattleSnapshot | null>(loadBattleSnapshot);
   // 3.43: 전투 밖(메뉴·편성·브리핑·성장)에서는 메뉴 배경음
   const inBattle = !!battle;
@@ -296,10 +299,25 @@ export default function App() {
         origin: commanderById.get(battle.loadout.mainCommanderId)?.origin, endless: summary.endless,
         bonusDone: summary.bonus?.filter((b) => b.status === 'done').length ?? 0,
       }, todayKey(), ORIGIN_REFS);
-    if (dg.save !== save) commit(dg.save);
+    // (4.15) 원정: 이기면 다음 작전으로(병력·기지 이어짐), 지거나 물러나면 끝
+    let final = dg.save;
+    const expNotes: string[] = [];
+    let expBonus = 0;
+    if (battle.expedition && final.expedition && !summary.noReward) {
+      const st = afterExpeditionBattle(final.expedition, { victory: summary.outcome === 'victory', carry: summary.carry ?? { baseHp: 1, units: [] } });
+      if (st.kind === 'continue') {
+        final = { ...final, expedition: st.exp };
+        expNotes.push(`원정 ${st.wins}/${st.exp.missionIds.length} 통과, 정비 화면에서 보급을 고르세요`);
+      } else {
+        final = closeExpedition(final, st.wins, st.kind === 'complete');
+        if (st.kind === 'complete') { expBonus = EXPEDITION_BONUS; expNotes.push(`원정 완수 +${EXPEDITION_BONUS}`); }
+        else expNotes.push(`원정 끝, ${st.wins}개 작전 통과`);
+      }
+    }
+    if (final !== save) commit(final);
     return {
-      reward: { ...reward, frontierData: reward.frontierData + dg.completed.reduce((a, g) => a + g.reward, 0) },
-      achievements: [...rec.unlocked.map((a) => a.name), ...(rec.title ? [`칭호 「${rec.title}」`] : []), ...dg.completed.map((g) => `일일 목표 「${g.text}」 +${g.reward}`)],
+      reward: { ...reward, frontierData: reward.frontierData + expBonus + dg.completed.reduce((a, g) => a + g.reward, 0) },
+      achievements: [...rec.unlocked.map((a) => a.name), ...(rec.title ? [`칭호 「${rec.title}」`] : []), ...dg.completed.map((g) => `일일 목표 「${g.text}」 +${g.reward}`), ...expNotes],
       levelUps: out.levelUps.map((l) => ({ name: commanders.find((c) => c.id === l.commanderId)?.name ?? l.commanderId, from: l.from, to: l.to })),
     };
   };
@@ -310,7 +328,7 @@ export default function App() {
     setSnapshot(null);
     if (!snap || !m) { clearBattleSnapshot(); return; }
     const st = snap.setup;
-    setBattle({ mission: m, loadout: st.loadout, level: st.level, unlockAll: st.unlockAll, speed: st.speed, difficulty: st.difficulty, run: 0, research: st.research, allyLevel: st.allyLevel ?? 1, resume: snap.state, daily: st.daily, random: st.random, randomCmdr: st.randomCmdr, weekly: st.weekly, mastery: st.mastery });
+    setBattle({ mission: m, loadout: st.loadout, level: st.level, unlockAll: st.unlockAll, speed: st.speed, difficulty: st.difficulty, run: 0, research: st.research, allyLevel: st.allyLevel ?? 1, resume: snap.state, daily: st.daily, random: st.random, randomCmdr: st.randomCmdr, weekly: st.weekly, mastery: st.mastery, expedition: st.expedition });
   };
   const discardSnapshot = () => { clearBattleSnapshot(); setSnapshot(null); };
 
@@ -326,12 +344,34 @@ export default function App() {
       mastery: { main: masteryFor(save, save.loadout.mainCommanderId, progression), ally: masteryFor(save, save.loadout.allyId, progression) } });
   };
 
+  /* ── (4.15) 원정 ── */
+  const expPool = expeditionPool(missions, (id) => save.missions[id]?.clears ?? 0);
+  const startExp = () => {
+    const exp = startExpedition(expPool, Math.floor(Math.random() * 2 ** 31), save.loadout.mainCommanderId, difficulty);
+    if (exp) commit({ ...save, expedition: exp });
+  };
+  const launchExp = () => {
+    const exp = save.expedition;
+    const m = exp && missions.find((x) => x.id === exp.missionIds[exp.stage]);
+    if (!exp || !m || exp.awaitingSupply || errors.length) return;
+    const main = exp.commanderId;
+    const deputyId = save.loadout.deputyId && save.loadout.deputyId !== main ? save.loadout.deputyId : deputyOptions.find((d) => d.id !== main)?.id ?? '';
+    const allyId = save.loadout.allyId && save.loadout.allyId !== main ? save.loadout.allyId : undefined;
+    pushRestorePoint(save, `원정 ${exp.stage + 1}번째, ${m.name} 출격 직전`);
+    discardSnapshot();
+    setBattle({ mission: m, loadout: { mainCommanderId: main, deputyId, allyId, doctrineId: save.commanders[main]?.doctrine },
+      level: levelFromExp(save.commanders[main]?.exp ?? 0, progression), unlockAll: false, speed: save.settings.defaultSpeed, difficulty: exp.difficulty, run: 0,
+      research: save.account.research, allyLevel: levelFromExp(save.commanders[allyId ?? '']?.exp ?? 0, progression),
+      mastery: { main: masteryFor(save, main, progression), ally: masteryFor(save, allyId, progression) },
+      expedition: true, carry: exp.carry });
+  };
+
   if (battle) {
     return <Suspense fallback={<BattleLoading mission={battle.mission} commanderId={battle.loadout.mainCommanderId} />}><BattleScreen key={battle.run} unitColor={activeUnitColor(save)} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
-      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random} randomCmdr={battle.randomCmdr} weekly={battle.weekly} mastery={battle.mastery}
+      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random} randomCmdr={battle.randomCmdr} weekly={battle.weekly} mastery={battle.mastery} expedition={battle.expedition} carry={battle.carry}
       prevBestWaves={saveRef.current.missions[battle.mission.id]?.bestWaves ?? 0}
       onFinish={(sum) => { clearBattleSnapshot(); return onFinish(sum); }}
-      onRetry={() => {
+      onRetry={battle.expedition ? undefined : () => {
         // 같은 편성·난이도로 다시. 레벨은 방금 오른 것을 반영
         const lv = levelFromExp(saveRef.current.commanders[battle.loadout.mainCommanderId]?.exp ?? 0, progression);
         clearBattleSnapshot();
@@ -478,6 +518,11 @@ export default function App() {
           return <CommanderDossier key={mainCmdr.id} c={mainCmdr} level={mainLevel} doctrineId={save.commanders[mainCmdr.id]?.doctrine} expRatio={b === undefined ? undefined : ratio} />;
         })()}
         <DailyGoalsCard save={save} date={today} origins={ORIGIN_REFS} />
+        <ExpeditionCard save={save} missions={missions} poolSize={expPool.length} difficulty={difficulty} disabled={errors.length > 0}
+          mainName={mainCmdr?.name ?? ''} commanderName={(id) => commanderById.get(id)?.name ?? id}
+          onStart={startExp} onLaunch={launchExp}
+          onSupply={(id) => save.expedition && commit({ ...save, expedition: pickSupply(save.expedition, id) })}
+          onAbandon={() => save.expedition && commit(closeExpedition(save, save.expedition.stage, false))} />
       </div>
 
       {mission && (

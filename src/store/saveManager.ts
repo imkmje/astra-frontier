@@ -7,6 +7,7 @@ import { CURRENT_SAVE_VERSION } from '../engine/types';
 import { MASTERY_MAX_POINTS, clampMastery, masteryPoints, masteryUsed, type MasteryAlloc } from '../data/mastery';
 import type {
   SaveRecords,
+  ExpeditionSave,
   PlayLog,
   CommanderProgress,
   Id,
@@ -232,6 +233,8 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
   const records: SaveRecords = rec
     ? { battles: nonNegInt(rec.battles), wins: nonNegInt(rec.wins), kills: nonNegInt(rec.kills), playSeconds: nonNegInt(rec.playSeconds), winsBy }
     : { battles: 0, wins: 0, kills: 0, playSeconds: 0, winsBy };
+  if (rec && nonNegInt(rec.expeditionsDone) > 0) records.expeditionsDone = nonNegInt(rec.expeditionsDone);
+  if (rec && nonNegInt(rec.expeditionBest) > 0) records.expeditionBest = nonNegInt(rec.expeditionBest);
   // (3.18) 내 플레이 기록: 모양이 맞는 줄만 남긴다
   if (rec && Array.isArray(rec.history)) {
     const OUT = ['victory', 'defeat', 'retreat'], DIFF = ['easy', 'normal', 'hard'];
@@ -251,6 +254,9 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
     dailyGoals = { date: dg.date, progress, done };
   }
 
+  // (4.15) 원정: 모양이 어긋나면 버린다 (이어 할 수 없는 원정은 없는 것과 같다)
+  const expedition = sanitizeExpedition(o.expedition);
+
   return {
     saveVersion: CURRENT_SAVE_VERSION,
     createdAt,
@@ -269,6 +275,27 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
     records,
     achievements,
     ...(dailyGoals ? { dailyGoals } : {}),
+    ...(expedition ? { expedition } : {}),
+  };
+}
+
+function sanitizeExpedition(v: unknown): ExpeditionSave | undefined {
+  if (!isRecord(v)) return undefined;
+  const ids = Array.isArray(v.missionIds) ? v.missionIds.filter((x): x is string => typeof x === 'string' && !!x) : [];
+  const stage = nonNegInt(v.stage);
+  const c = isRecord(v.carry) ? v.carry : null;
+  if (!ids.length || stage >= ids.length || typeof v.commanderId !== 'string' || !c) return undefined;
+  const ratio = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 1);
+  const units = Array.isArray(c.units)
+    ? c.units.filter((u): u is { defId: string; hp: number } => isRecord(u) && typeof u.defId === 'string' && typeof u.hp === 'number')
+      .slice(0, 40).map((u) => ({ defId: u.defId, hp: ratio(u.hp) }))
+    : [];
+  return {
+    seed: nonNegInt(v.seed), missionIds: ids, stage, commanderId: v.commanderId,
+    difficulty: v.difficulty === 'easy' || v.difficulty === 'hard' ? v.difficulty : 'normal',
+    carry: { baseHp: ratio(c.baseHp), units, alloy: nonNegInt(c.alloy), ether: nonNegInt(c.ether) },
+    picks: Array.isArray(v.picks) ? v.picks.filter((x): x is string => typeof x === 'string') : [],
+    ...(v.awaitingSupply === true ? { awaitingSupply: true } : {}),
   };
 }
 

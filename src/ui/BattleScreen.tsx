@@ -7,6 +7,8 @@ import {
   forecastWaves, setRally, skillEtherCost,
   timelineSample,
   ARMY_CAP,
+  carryOut,
+  type CarryIn,
 } from '../engine/simulation';
 import type { BattleState, Difficulty, GameSpeed, HudRect, Loadout, MissionDef } from '../engine/types';
 import { writeBattleSnapshot } from '../store/battleSnapshot';
@@ -75,17 +77,21 @@ interface Props {
   mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc };
   /** 3.36.4 끝없는 전선: 이번 판 전까지의 최고 웨이브 */
   prevBestWaves?: number;
+  /** (4.15) 원정 작전: 결과에 살아남은 병력을 담고, 재도전 단추를 숨긴다 */
+  expedition?: boolean;
+  /** (4.15) 원정에서 이어 온 병력·기지 내구·자원 (새로 시작할 때만) */
+  carry?: CarryIn;
   /** 결과 확정(보상 반영). 반환값 = 실제 지급된 보상 + 레벨업 목록 */
   onFinish: (summary: BattleSummary) => FinishResult;
   /** (1.5) 부대 색. 생략 = 사령관 색 */
   unitColor?: string;
-  onRetry: () => void;
+  onRetry?: () => void;
   onExit: () => void;
 }
 
 type Toast = { text: string; ms: number };
 
-export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, randomCmdr, weekly, mastery, prevBestWaves, onFinish, onRetry, onExit, unitColor }: Props) {
+export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, randomCmdr, weekly, mastery, prevBestWaves, expedition, carry, onFinish, onRetry, onExit, unitColor }: Props) {
   const themeColor = commanderById.get(loadout.mainCommanderId)?.themeColor ?? '#4fd1e8';
   const twist = daily ? dailyTwistById.get(daily.twistId) : undefined;
   const weeklyKey = weekly ? `${weekly.week}:${weekly.ruleIds.join(',')}` : '';
@@ -99,6 +105,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         enemyAI: [...(twist?.enemyAI ?? []), ...(wk?.extraModifiers.enemyAI ?? [])],
       } : undefined,
       waveMods: wk?.waveMods,
+      carry: resume ? undefined : carry,
     });
     if (twist && !resume) radio(state, '본부', `오늘의 작전, ${twist.name}: ${twist.description}`, 'info');
     if (rules.length && !resume) radio(state, '본부', `작전 변수: ${rules.map((r) => r.name).join(', ')}`, 'warn');
@@ -114,7 +121,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     state.auto.produceSet = pref.produceAll ? [...state.buildable] : pref.produceSet.filter((id) => state.buildable.includes(id));
     state.auto.skillSet = pref.skillSet.filter((id) => state.skills.some((k) => k.skillId === id));
     return l;
-  }, [mission, loadout, themeColor, unitColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, allyLevel, resume, twist, weeklyKey, mastery]);
+  }, [mission, loadout, themeColor, unitColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, allyLevel, resume, twist, weeklyKey, mastery, carry]);
   const [confirming, setConfirming] = useState(false);
   /** 결과가 확정되면 이어 하기 저장을 멈춘다 (보상 두 번 받기 방지) */
   const ended = useRef(false);
@@ -173,7 +180,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
 
   // 이어 하기용 자동 저장: 5초마다, 그리고 앱이 백그라운드로 갈 때
   useEffect(() => {
-    const setup = { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, randomCmdr, weekly, mastery };
+    const setup = { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, randomCmdr, weekly, mastery, expedition };
     const snap = () => { if (!ended.current) writeBattleSnapshot(setup, loop.state); };
     const t = setInterval(snap, 5000);
     const h = setInterval(() => {
@@ -229,6 +236,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       timeline: [{ t: 0, army: 0, foes: 0, alloy: 0, kills: 0, baseHp: 1 }, ...s.timeline, timelineSample(s, loop.ctx)],
       outro: mission.dialogue?.outro,
       prevBestWaves: endless ? prevBestWaves ?? 0 : undefined,
+      ...(expedition ? { carry: carryOut(s, loop.ctx) } : {}),
     };
   };
   const finish = (outcome: BattleSummary['outcome']) => {
@@ -571,7 +579,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           </div>
         </div>
       )}
-      {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} onRetry={onRetry} onDone={onExit} ctx={{
+      {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} onRetry={expedition ? undefined : onRetry} onDone={onExit} ctx={{
         missionName: mission.name, kicker: endless ? '상시 작전' : `${(CHAPTERS[mission.chapter ?? 1]?.name ?? '').replace(' · ', ' ')}, 작전 ${mission.order}`,
         commander: { id: loadout.mainCommanderId, name: commanderById.get(loadout.mainCommanderId)?.name ?? '', color: themeColor },
       }} />}

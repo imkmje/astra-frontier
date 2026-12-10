@@ -60,6 +60,31 @@ export interface BattleSetup {
   mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc };
   /** (3.48) 작전 변수: 공세 규모(count)·간격(time) 배율 */
   waveMods?: { count?: number; time?: number };
+  /** (4.15) 원정: 앞 작전에서 이어 온 병력·기지 내구·자원 */
+  carry?: CarryIn;
+}
+
+/** (4.15) 원정에서 다음 작전으로 넘기는 것. hp 는 0~1 비율 */
+export interface CarryIn {
+  baseHp?: number;
+  units?: Array<{ defId: Id; hp: number }>;
+  alloy?: number;
+  ether?: number;
+}
+/** 원정에서 다음 작전으로 데려갈 수 있는 병력 수 */
+export const CARRY_UNIT_CAP = 20;
+
+/** (4.15) 작전이 끝났을 때 살아 있는 내 병력(생산 가능한 병종만)과 기지 내구 비율 */
+export function carryOut(s: BattleState, ctx: BattleCtx): { baseHp: number; units: Array<{ defId: Id; hp: number }> } {
+  const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
+  const max = base?.hp ?? 0;
+  const cur = base ? s.points[base.id]?.hp ?? max : 0;
+  const units = s.units
+    .filter((u) => u.side === 'player' && u.controller === 'player' && u.hp > 0 && s.buildable.includes(u.defId))
+    .sort((a, b) => b.stats.maxHp - a.stats.maxHp)
+    .slice(0, CARRY_UNIT_CAP)
+    .map((u) => ({ defId: u.defId, hp: Math.round((u.hp / u.stats.maxHp) * 100) / 100 }));
+  return { baseHp: max > 0 ? Math.max(0, Math.min(1, cur / max)) : 1, units };
 }
 
 export function createBattle(setup: BattleSetup): { state: BattleState; ctx: BattleCtx } {
@@ -181,7 +206,23 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     const row = (i % 3) - 1;
     spawnUnit(state, unitId, 'player', 'player', { x: base.pos.x + base.radius + 40 + col * 34, y: base.pos.y + row * 34 });
   });
+  if (setup.carry) applyCarry(state, base, setup.carry);
   return { state, ctx };
+}
+
+/** (4.15) 원정: 이어 온 기지 내구·병력·자원을 새 전투에 얹는다. 병력은 기지 뒤쪽에 줄지어 선다 */
+function applyCarry(state: BattleState, base: MissionDef['map']['points'][number], c: CarryIn): void {
+  const ps = state.points[base.id];
+  if (ps && ps.hp !== null && base.hp && c.baseHp !== undefined) ps.hp = Math.max(1, Math.round(base.hp * Math.max(0, Math.min(1, c.baseHp))));
+  state.resources.alloy += Math.max(0, c.alloy ?? 0);
+  state.resources.ether += Math.max(0, c.ether ?? 0);
+  (c.units ?? []).slice(0, CARRY_UNIT_CAP).forEach((cu, i) => {
+    if (!unitById.has(cu.defId)) return;
+    const col = Math.floor(i / 4);
+    const row = (i % 4) - 1.5;
+    const u = spawnUnit(state, cu.defId, 'player', 'player', { x: base.pos.x + base.radius + 40 + (col + 3) * 34, y: base.pos.y + row * 34 });
+    if (u) u.hp = Math.max(1, Math.round(u.stats.maxHp * Math.max(0.05, Math.min(1, cu.hp))));
+  });
 }
 
 /* ───────────── 명령 (UI → 엔진) ───────────── */

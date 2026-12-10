@@ -29,6 +29,8 @@ export interface BattleSnapshot {
     randomCmdr?: boolean;
     weekly?: { week: string; ruleIds: string[] };
     mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc };
+    /** (4.15) 원정 작전 */
+    expedition?: boolean;
   };
   state: BattleState;
 }

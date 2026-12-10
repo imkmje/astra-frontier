@@ -77,6 +77,8 @@ export function mergeSaves(a: SaveData, b: SaveData, nodes: ResearchNodeDef[]): 
   const records = {
     battles: Math.max(ra.battles, rb.battles), wins: Math.max(ra.wins, rb.wins), kills: Math.max(ra.kills, rb.kills),
     playSeconds: Math.max(ra.playSeconds, rb.playSeconds), winsBy,
+    ...(ra.expeditionsDone || rb.expeditionsDone ? { expeditionsDone: Math.max(ra.expeditionsDone ?? 0, rb.expeditionsDone ?? 0) } : {}),
+    ...(ra.expeditionBest || rb.expeditionBest ? { expeditionBest: Math.max(ra.expeditionBest ?? 0, rb.expeditionBest ?? 0) } : {}),
   };
   const achievements: Record<string, string> = { ...b.achievements };
   for (const [id, at] of Object.entries(a.achievements)) if (!achievements[id] || at < achievements[id]) achievements[id] = at;
