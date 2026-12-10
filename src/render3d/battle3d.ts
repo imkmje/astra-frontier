@@ -296,7 +296,7 @@ export class Battle3D {
     const loadModel = async (n: string) => (await gl.loadAsync(`${BASE}models/${n}/${n}.gltf`)).scene;
     const W = hf.w + 140, D = hf.d + 140;
     const [hdr, tex, boulder, rock, deadTree] = await Promise.all([
-      new HDRLoader().loadAsync(BASE + 'hdri/dry_cracked_lake_1k.hdr'),
+      new HDRLoader().loadAsync(`${BASE}hdri/${b.bio.hdri ?? 'dry_cracked_lake'}_1k.hdr`),
       loadTerrainTextures(BASE, W / 9, D / 9, b.bio.tex),
       loadModel('namaqualand_boulder_02'), loadModel('rock_09'), loadModel('dead_tree_trunk'),
     ]);

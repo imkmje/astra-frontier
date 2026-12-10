@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.40.0', date: '2026-12-10', kind: 'minor', title: '지도마다 다른 하늘 빛',
+    changes: [
+      { category: '변경', text: '기체 표면에 비치는 하늘 빛과 주변 빛깔이 지도마다 다르다. 얼음 행성은 맑은 눈밭 하늘, 외계 밀림은 이끼 숲, 화산 지대는 붉은 해 질 녘, 그림자 협곡은 어스름, 결정 평원은 안개 낀 아침, 초원은 탁 트인 들판.' },
+      { category: '기술', text: '하늘 사진은 지도마다 한 장만 불러온다(약 1.5MB).' },
+    ],
+  },
+  {
     version: '3.39.1', date: '2026-12-10', kind: 'patch', title: '좁은 화면에서 생산 버튼 이름 잘림',
     changes: [
       { category: '수정', text: '1024 너비(아이패드 세로 폭 등)에서 생산 버튼 이름이 \'방벽 수…\'처럼 잘리던 문제. 이름은 두 줄까지 나오고, 긴 이름은 글씨를 조금 줄인다. 값(자재·에테르)은 한 줄로 묶었다.' },

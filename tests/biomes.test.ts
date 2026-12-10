@@ -24,6 +24,9 @@ describe('지도 지형', () => {
     const grounds = used.map((b) => BIOMES[b].tex![0]);
     expect(new Set(grounds).size).toBe(used.length);
   });
+  it('지형마다 지정한 하늘 빛 파일이 있다 (3.40)', () => {
+    for (const [id, b] of Object.entries(BIOMES)) expect(existsSync(`public/assets3d/hdri/${b.hdri ?? 'dry_cracked_lake'}_1k.hdr`), id).toBe(true);
+  });
   it('얼음·밀림·화산·결정 평원이 서로 다른 바닥 재질을 쓰고, 실제 임무에 배치돼 있다', () => {
     const four = ['ice', 'jungle', 'volcano', 'crystal'] as const;
     const grounds = four.map((k) => BIOMES[k].tex?.[0]);
