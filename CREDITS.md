@@ -23,7 +23,7 @@
 | tex/snow_02, snow_03, snow_field_aerial, gray_rocks, forest_leaves_02, mossy_rock, brown_mud_leaves_01, leafy_grass, ground_grey, red_mud_stones, moon_01, moon_dusted_01, moon_meteor_01 (얼음·밀림·화산·결정 평원 지형 재질, 1k 를 다시 압축) | Poly Haven | CC0 | https://polyhaven.com/textures |
 | tex/mud_cracked_dry_03, rock_boulder_dry, aerial_sand, dry_mud_field_001, rocky_terrain_02, rock_ground, aerial_grass_rock, gravel_road, red_laterite_soil_stones, sandstone_cracks, red_dirt_mud_01, brown_mud_rocks_01, dark_rock, dark_rock_02, rocky_trail (마른 호수·초원·붉은 협곡·검은 바위 협곡 지형 재질, 1k 를 다시 압축) | Poly Haven | CC0 | https://polyhaven.com/textures |
 | hdri/horn-koppe_snow, mossy_forest, kiara_9_dusk, industrial_sunset_02, kloofendal_misty_morning, mpumalanga_veld (지도별 하늘 빛, 1k) | Poly Haven | CC0 | https://polyhaven.com/hdris |
-| mechs/leela, mike, stan, george (보행 기계 모델·동작, 'Animated Mech Pack' Flat Colors glTF) | Quaternius | CC0 | https://quaternius.com/packs/animatedmech.html |
+| mechs/leela, mike, george (보행 기계 모델·동작, 'Animated Mech Pack' Flat Colors glTF) | Quaternius | CC0 | https://quaternius.com/packs/animatedmech.html |
 | hdri/dry_cracked_lake_1k.hdr (하늘 빛) | Poly Haven | CC0 | https://polyhaven.com/a/dry_cracked_lake |
 | models/namaqualand_boulder_02, rock_09, concrete_road_barrier, old_military_crate, dead_tree_trunk | Poly Haven | CC0 | https://polyhaven.com/models |
 

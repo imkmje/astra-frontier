@@ -21,6 +21,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.42.1', date: '2026-12-10', kind: 'patch', title: '보행 기갑이 막대 위에 뜬 것처럼 보이던 문제',
+    changes: [
+      { category: '수정', text: '아이언클래드·모건(그리고 발키리·세라프)의 보행 기갑이 전장에서 둥근 머리 아래 가는 막대 하나로 보였다. 아군 보행 기갑은 모두 다리가 굵은 역관절 기체로 바꾸고, 띠 색으로 사령관을 구분한다.' },
+      { category: '수정', text: '적 보행 기계는 정강이를 두 배 넘게 굵혀 땅을 딛고 선 모양이 보이게 했다.' },
+      { category: '기술', text: '쓰지 않게 된 기체 모델 파일 하나(1.7MB)를 빼서 처음 불러오는 양이 줄었다.' },
+    ],
+  },
+  {
     version: '3.42.0', date: '2026-12-10', kind: 'minor', title: '사람 아닌 병력 다듬기 — 결정·흑요석·빛 구슬',
     changes: [
       { category: '변경', text: '오르의 결정체: 거상 밑동과 차원 닻 위에 결정 무더기가 돋고, 분열 결정 둘레엔 부스러기 결정이 돈다. 결정색을 밝게 해 덩어리보다 결정답게.' },

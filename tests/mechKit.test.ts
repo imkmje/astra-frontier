@@ -19,7 +19,7 @@ describe('보행 기계 모델', () => {
       registerMech(id, g);
     }
   });
-  it('네 모델 파일이 있고, 걷기·서 있기·쏘기 동작이 들어 있다', async () => {
+  it('세 모델 파일이 있고, 걷기·서 있기·쏘기 동작이 들어 있다', async () => {
     for (const id of MECH_IDS) {
       expect(existsSync(file(id)), id).toBe(true);
       const names = (JSON.parse(readFileSync(file(id), 'utf8')).animations as { name: string }[]).map((a) => a.name);
@@ -53,5 +53,23 @@ describe('보행 기계 모델', () => {
     expect(mechFor('tank', 'ally', LIVERIES.logan, '')).toBeNull();
     unitLook.frontier = false;
     expect(mechFor('soldier', 'ally', LIVERIES.logan, '')).toBeNull();    // 예전 화풍에서는 쓰지 않는다
+  });
+  it('3.42: 아군 보행 기갑은 사령관과 상관없이 조지, 미이크는 정강이를 굵혀 막대처럼 보이지 않는다', () => {
+    unitLook.frontier = true;
+    for (const id of ['ironclad', 'morgan', 'valkyrie07', 'seraph'] as const) expect(mechFor('walker', 'ally', LIVERIES[id], ''), id).toBe('george');
+    unitLook.frontier = false;
+    // 발 근처(아래 15%) 단면 폭이 키의 6% 이상 (굵히기 전 3.6%)
+    const g = buildMechPose('mike', -1, 8)!; g.updateMatrixWorld(true);
+    const v = new THREE.Vector3(); let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    g.traverse((o) => {
+      const m = o as THREE.Mesh; if (!m.isMesh) return;
+      const p = m.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
+        if (v.y > 8 * 0.15) continue;
+        minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x); minZ = Math.min(minZ, v.z); maxZ = Math.max(maxZ, v.z);
+      }
+    });
+    expect(Math.min(maxX - minX, maxZ - minZ)).toBeGreaterThan(8 * 0.06);
   });
 });

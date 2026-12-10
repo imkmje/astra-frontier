@@ -1,5 +1,5 @@
 /**
- * 보행 기계 모델 (3.41): Quaternius 'Animated Mech Pack'(CC0) 네 기체.
+ * 보행 기계 모델 (3.41): Quaternius 'Animated Mech Pack'(CC0) 세 기체.
  * 뼈대 동작(걷기·서 있기·쏘기)을 몇 자세로 미리 구워(정적 모형) 기존 '자세별 묶음 그리기'에 그대로 넣는다.
  * → 기체가 수십 기여도 그리는 비용은 예전 모델과 비슷하다.
  */
@@ -8,8 +8,9 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import * as M from '../mockup/models';
 
-export type MechId = 'leela' | 'mike' | 'stan' | 'george';
-export const MECH_IDS: readonly MechId[] = ['leela', 'mike', 'stan', 'george'];
+// 3.42: 스탠은 쓰지 않게 되어 뺐다 (파일 1.7MB 절약)
+export type MechId = 'leela' | 'mike' | 'george';
+export const MECH_IDS: readonly MechId[] = ['leela', 'mike', 'george'];
 
 /** 자세 번호: 서 있기(-1) · 걷기(0~1 위상) · 쏘기(SHOOT_POSE) */
 export const SHOOT_POSE = 2;
@@ -52,8 +53,51 @@ export function hasMech(id: MechId): boolean { return loaded.has(id); }
 
 /** 불러온 모델을 등록한다 (시험에서는 파일을 직접 읽어 넣는다) */
 export function registerMech(id: MechId, g: { scene: THREE.Object3D; animations: THREE.AnimationClip[] }): void {
+  if (id === 'mike') thickenShins(g.scene, 2.6);
   const box = new THREE.Box3().setFromObject(g.scene);
   loaded.set(id, { scene: g.scene, clips: new Map(g.animations.map((a) => [a.name, a])), height: Math.max(0.1, box.max.y - box.min.y) });
+}
+
+/**
+ * 3.42: 미이크·스탠은 정강이가 바늘처럼 가늘어 전장 시점(위에서 내려다봄)에서는
+ * 기체가 막대 하나 위에 떠 있는 것처럼 보인다 → 정강이(LowerLeg 뼈에 붙은 정점)를
+ * 다리 방향과 수직인 두 축으로 k 배 굵힌다. 원본 형상을 한 번만 고친다.
+ */
+function thickenShins(scene: THREE.Object3D, k: number): void {
+  scene.updateMatrixWorld(true);
+  const done = new Set<THREE.BufferGeometry>();
+  scene.traverse((o) => {
+    const m = o as THREE.SkinnedMesh;
+    if (!m.isSkinnedMesh || done.has(m.geometry)) return;
+    done.add(m.geometry);
+    const pos = m.geometry.attributes.position as THREE.BufferAttribute;
+    const si = m.geometry.attributes.skinIndex, sw = m.geometry.attributes.skinWeight;
+    // 정강이 뼈마다 붙은 정점 모으기
+    const groups = new Map<number, number[]>();
+    for (let i = 0; i < pos.count; i++) {
+      let best = 0;
+      for (let c = 1; c < 4; c++) if (sw.getComponent(i, c) > sw.getComponent(i, best)) best = c;
+      const b = si.getComponent(i, best);
+      if (!m.skeleton.bones[b]?.name.startsWith('LowerLeg')) continue;
+      (groups.get(b) ?? groups.set(b, []).get(b)!).push(i);
+    }
+    const v = new THREE.Vector3(), c = new THREE.Vector3();
+    for (const [, idx] of groups) {
+      // 정점 묶음의 가운데와 가장 긴 축(= 다리 방향)
+      const box = new THREE.Box3();
+      for (const i of idx) box.expandByPoint(v.fromBufferAttribute(pos, i));
+      box.getCenter(c);
+      const s = box.getSize(new THREE.Vector3());
+      const axis = s.x >= s.y && s.x >= s.z ? 0 : s.y >= s.z ? 1 : 2;
+      for (const i of idx) {
+        v.fromBufferAttribute(pos, i);
+        for (let a = 0; a < 3; a++) if (a !== axis) v.setComponent(a, c.getComponent(a) + (v.getComponent(a) - c.getComponent(a)) * k);
+        pos.setXYZ(i, v.x, v.y, v.z);
+      }
+    }
+    pos.needsUpdate = true;
+    m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere();
+  });
 }
 
 /**

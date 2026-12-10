@@ -175,7 +175,6 @@ function droneRoot(): THREE.Group {
 interface Template { model: BakedModel; base: number /* 바닥에서 띄우는 높이 */ }
 
 /** 보행 기갑을 어느 보행 기계 모델로 그릴지 (사령관 도색별로 체격이 다르다) */
-const WALKER_MECH: Record<string, MechId> = { logan: 'george', ironclad: 'mike', valkyrie07: 'stan', morgan: 'mike', seraph: 'stan' };
 
 /**
  * 3.41: 인간 쪽 보병·보행 기갑은 Quaternius 보행 기계 모델(뼈대 동작)로 그린다.
@@ -186,7 +185,8 @@ export function mechFor(kind: ModelKind, variant: Variant, lv: Livery, sig: stri
   if (kind !== 'soldier' && kind !== 'walker') return null;
   if (sig.startsWith('um:') || sig in SIGNATURES || sig.startsWith('\u0000')) return null;
   if ((variant === 'ally' || variant === 'friend') && kitFor(lv.id)) return null;
-  const id: MechId = kind === 'soldier' ? 'leela' : variant === 'enemy' ? 'mike' : WALKER_MECH[lv.id] ?? 'george';
+  // 3.42: 아군 보행 기갑은 모두 조지(육중한 역관절 다리). 미이크는 머리가 크고 다리가 가늘어 적 전용으로 둔다
+  const id: MechId = kind === 'soldier' ? 'leela' : variant === 'enemy' ? 'mike' : 'george';
   return hasMech(id) ? id : null;
 }
 const MECH_HEIGHT: Record<'soldier' | 'walker', number> = { soldier: 1.7, walker: 8 };
