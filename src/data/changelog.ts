@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.17.2', date: '2026-12-11', kind: 'patch', title: '원정을 작전 고르기로',
+    changes: [
+      { category: '변경', text: '원정 입구를 정비 화면에서 「작전 고르기」 › 특수 작전 「원정」 칸으로 옮겼다. 규칙 설명·보급 고르기·다음 작전 지도를 한 화면에서 본다.' },
+      { category: '변경', text: '정비 화면 오른쪽은 사령관 소개와 오늘의 목표만 남겨, 사령관 초상화를 더 크게 보여 준다.' },
+    ],
+  },
+  {
     version: '4.17.1', date: '2026-12-11', kind: 'patch', title: '정비 화면: 사령관 초상화 넓히기',
     changes: [
       { category: '변경', text: '정비 화면 오른쪽 아래의 「오늘의 목표」와 「원정」을 탭 하나로 묶었다. 둘이 위아래로 쌓여 사령관 초상화가 눌려 작아지던 문제(특히 아이패드)를 고쳤다. 원정이 진행 중이면 원정 탭이 먼저 열리고, 보급을 고를 차례면 탭에 점이 뜬다.' },

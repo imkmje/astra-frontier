@@ -3,7 +3,7 @@
  * 왼쪽 = 작전 목록(특수 작전, 장별 이야기 작전), 오른쪽 = 고른 작전의 설명. 오른쪽 아래 「출격 준비」.
  * 지도 대신 목록을 쓰는 까닭: 이름·진행·권장 레벨을 한눈에 훑고, 손가락으로 줄을 누르는 편이 빠르다.
  */
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Icon } from './Icon';
 import { ScreenHeader } from './ScreenHeader';
 import { CHAPTERS, chapterOf } from '../data/chapters';
@@ -11,7 +11,7 @@ import type { CommanderDef, Difficulty, MissionDef, SaveData } from '../engine/t
 import { MissionDetail, type MissionFlag } from './MissionDetail';
 import { Portrait } from './Portrait';
 
-export type OpsKind = 'story' | 'daily' | 'weekly' | 'random' | 'endless';
+export type OpsKind = 'story' | 'daily' | 'weekly' | 'random' | 'endless' | 'expedition';
 
 interface Props {
   missions: MissionDef[];
@@ -25,6 +25,8 @@ interface Props {
   daily?: { missionName: string; twistName: string; done: boolean } | null;
   weekly?: { missionName: string; ruleCount: number; bonusPct: number; done: boolean } | null;
   random: { name?: string; bonusPct: number };
+  /** (4.17.2) 원정: 목록의 칸, 오른쪽에 보일 카드, 다음 작전, 아래 큰 단추 */
+  expedition: { sub: string; tag: string; alert?: boolean; card: ReactNode; next?: MissionDef; difficulty?: Difficulty; cta: { label: string; disabled: boolean; onClick: () => void } };
   onPick: (kind: OpsKind, missionId?: string) => void;
   onBack: () => void;
   onNext: () => void;
@@ -58,6 +60,7 @@ export function OpsScreen(p: Props) {
             <div className="ops-sps">
               {p.daily && special('daily', undefined, '오늘의 작전', `${p.daily.missionName}, ${p.daily.twistName}`, p.daily.done ? '오늘 보상 받음' : '첫 승리 1.5배')}
               {p.weekly && special('weekly', undefined, '작전 변수', `${p.weekly.missionName}, 규칙 ${p.weekly.ruleCount}개`, p.weekly.done ? '이번 주 보상 받음' : `첫 승리 +${p.weekly.bonusPct}%`, 'rule')}
+              {special('expedition', undefined, '원정', p.expedition.sub, p.expedition.tag, p.expedition.alert ? 'alert' : undefined)}
               {special('random', undefined, '무작위 전장', p.random.name ?? '하나를 뽑는다', `보상 +${p.random.bonusPct}%`)}
               {endless.map((x) => special('endless', x.id, x.name, `최고 ${save.missions[x.id]?.bestWaves ?? 0}웨이브`, '연습'))}
             </div>
@@ -92,12 +95,22 @@ export function OpsScreen(p: Props) {
             );
           })}
         </div>
-        <div className="ops-side">
-          <div className="ops-detail" key={`${m.id}-${kind}`}>
-            <MissionDetail mission={m} save={save} difficulty={p.difficulty} accent={accent} flags={p.flags} />
+        {kind === 'expedition' ? (
+          <div className="ops-side">
+            <div className="ops-detail" key="expedition">
+              {p.expedition.card}
+              {p.expedition.next && <div className="ops-exp-mission"><MissionDetail mission={p.expedition.next} save={save} difficulty={p.expedition.difficulty ?? p.difficulty} accent={accent} flags={[]} /></div>}
+            </div>
+            <button className="cta" data-sfx="open" disabled={p.disabled || p.expedition.cta.disabled} onClick={p.expedition.cta.onClick}>{p.expedition.cta.label}</button>
           </div>
-          <button className="cta" data-sfx="open" disabled={p.disabled} onClick={p.onNext}>출격 준비</button>
-        </div>
+        ) : (
+          <div className="ops-side">
+            <div className="ops-detail" key={`${m.id}-${kind}`}>
+              <MissionDetail mission={m} save={save} difficulty={p.difficulty} accent={accent} flags={p.flags} />
+            </div>
+            <button className="cta" data-sfx="open" disabled={p.disabled} onClick={p.onNext}>출격 준비</button>
+          </div>
+        )}
       </main>
     </div>
   );

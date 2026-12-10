@@ -24,12 +24,11 @@ import type { BattleState, Difficulty, Loadout, MissionDef, SaveData } from '../
 import { difficultyOf } from '../engine/difficulty';
 import { BriefingScreen, loadDifficulty, saveDifficulty } from './BriefingScreen';
 import { DAILY_REWARD_MUL, dailyOperation, todayKey } from '../data/daily';
-import { applyDailyGoals, dailyGoals, todayProgress } from '../data/dailyGoals';
+import { applyDailyGoals } from '../data/dailyGoals';
 import { DailyGoalsCard } from './DailyGoalsCard';
 import { combineRules, weekKey, weeklyOperation } from '../data/weekly';
-import { EXPEDITION_BONUS, afterExpeditionBattle, closeExpedition, expeditionPool, pickSupply, startExpedition } from '../data/expedition';
+import { EXPEDITION_BONUS, EXPEDITION_LEN, afterExpeditionBattle, closeExpedition, expeditionPool, pickSupply, startExpedition } from '../data/expedition';
 import { ExpeditionCard } from './ExpeditionCard';
-import { HqSideTabs } from './HqSideTabs';
 import type { CarryIn } from '../engine/simulation';
 import { masteryPoints, masteryUsed, type MasteryAlloc } from '../data/mastery';
 import { RANDOM_REWARD_MUL, pickRandomMission, randomPool, readRandomPick, writeRandomPick } from '../data/randomOp';
@@ -148,6 +147,8 @@ export default function App() {
   const [weeklyMode, setWeeklyMode] = useState(false);
   const [weeklyDone, setWeeklyDone] = useState(readWeeklyDone);
   const [randomMode, setRandomMode] = useState(false);
+  /** (4.17.2) 작전 고르기에서 원정 칸을 골랐다 */
+  const [expMode, setExpMode] = useState(false);
   const [randomPick, setRandomPick] = useState(readRandomPick);
   const [randomCmdr, setRandomCmdr] = useState(readRandomCmdr);
   const [armDiscard, setArmDiscard] = useState(false);
@@ -308,7 +309,7 @@ export default function App() {
       const st = afterExpeditionBattle(final.expedition, { victory: summary.outcome === 'victory', carry: summary.carry ?? { baseHp: 1, units: [] } });
       if (st.kind === 'continue') {
         final = { ...final, expedition: st.exp };
-        expNotes.push(`원정 ${st.wins}/${st.exp.missionIds.length} 통과, 정비 화면에서 보급을 고르세요`);
+        expNotes.push(`원정 ${st.wins}/${st.exp.missionIds.length} 통과, 작전 고르기 › 원정에서 보급을 고르세요`);
       } else {
         final = closeExpedition(final, st.wins, st.kind === 'complete');
         if (st.kind === 'complete') { expBonus = EXPEDITION_BONUS; expNotes.push(`원정 완수 +${EXPEDITION_BONUS}`); }
@@ -360,6 +361,7 @@ export default function App() {
     const allyId = save.loadout.allyId && save.loadout.allyId !== main ? save.loadout.allyId : undefined;
     pushRestorePoint(save, `원정 ${exp.stage + 1}번째, ${m.name} 출격 직전`);
     discardSnapshot();
+    setBriefing(false); setPickOps(false);
     setBattle({ mission: m, loadout: { mainCommanderId: main, deputyId, allyId, doctrineId: save.commanders[main]?.doctrine },
       level: levelFromExp(save.commanders[main]?.exp ?? 0, progression), unlockAll: false, speed: save.settings.defaultSpeed, difficulty: exp.difficulty, run: 0,
       research: save.account.research, allyLevel: levelFromExp(save.commanders[allyId ?? '']?.exp ?? 0, progression),
@@ -401,12 +403,33 @@ export default function App() {
   if (pickOps && mission) {
     preloadBattle(mission);
     return <OpsScreen missions={missions} save={save} difficulty={difficulty} mission={mission}
-      kind={dailyActive ? 'daily' : weeklyActive ? 'weekly' : randomActive ? 'random' : mission.mode === 'endless' ? 'endless' : 'story'}
+      kind={expMode ? 'expedition' : dailyActive ? 'daily' : weeklyActive ? 'weekly' : randomActive ? 'random' : mission.mode === 'endless' ? 'endless' : 'story'}
       nextMissionId={nextMissionId} main={mainCmdr} flags={flags} disabled={errors.length > 0}
       daily={daily ? { missionName: daily.mission.name, twistName: daily.twist.name, done: dailyDone === today } : null}
       weekly={weekly ? { missionName: weekly.mission.name, ruleCount: weekly.rules.length, bonusPct: weeklyBonusPct, done: weeklyDone === weekly.week } : null}
       random={{ name: randomPick ? missions.find((m) => m.id === randomPick)?.name : undefined, bonusPct: Math.round((RANDOM_REWARD_MUL - 1) * 100) }}
+      expedition={(() => {
+        const ex = save.expedition;
+        const next = ex ? missions.find((x) => x.id === ex.missionIds[ex.stage]) : undefined;
+        const ready = expPool.length >= EXPEDITION_LEN;
+        return {
+          sub: ex ? `${ex.stage + 1}/${ex.missionIds.length}번째, ${next?.name ?? ''}` : ready ? '깬 작전 셋을 이어서' : `작전 ${EXPEDITION_LEN - expPool.length}개 더 깨면 열림`,
+          tag: ex ? (ex.awaitingSupply ? '보급을 고를 차례' : '진행 중') : `완수 +${EXPEDITION_BONUS}`,
+          alert: !!ex?.awaitingSupply,
+          next, difficulty: ex?.difficulty,
+          card: <ExpeditionCard inOps save={save} missions={missions} poolSize={expPool.length} difficulty={difficulty} disabled={errors.length > 0}
+            mainName={mainCmdr?.name ?? ''} commanderName={(id) => commanderById.get(id)?.name ?? id}
+            onStart={startExp} onLaunch={launchExp}
+            onSupply={(id) => save.expedition && commit({ ...save, expedition: pickSupply(save.expedition, id) })}
+            onAbandon={() => save.expedition && commit(closeExpedition(save, save.expedition.stage, false))} />,
+          cta: !ex ? { label: ready ? '원정 시작' : '아직 열리지 않음', disabled: !ready, onClick: startExp }
+            : ex.awaitingSupply ? { label: '보급을 먼저 고르세요', disabled: true, onClick: () => {} }
+            : { label: `「${next?.name ?? ''}」 출격`, disabled: !next, onClick: launchExp },
+        };
+      })()}
       onPick={(kind, id) => {
+        if (kind === 'expedition') { setExpMode(true); return; }
+        setExpMode(false);
         if (kind === 'random') { rollRandom(); return; }
         if (kind === 'daily' && daily) { setMissionId(daily.mission.id); setDailyMode(true); setWeeklyMode(false); setRandomMode(false); return; }
         if (kind === 'weekly' && weekly) { setMissionId(weekly.mission.id); setWeeklyMode(true); setDailyMode(false); setRandomMode(false); return; }
@@ -518,31 +541,14 @@ export default function App() {
           const ratio = b === undefined ? 1 : Math.max(0, Math.min(1, (exp - a) / Math.max(1, b - a)));
           return <CommanderDossier key={mainCmdr.id} c={mainCmdr} level={mainLevel} doctrineId={save.commanders[mainCmdr.id]?.doctrine} expRatio={b === undefined ? undefined : ratio} />;
         })()}
-        {(() => {
-          const goals = dailyGoals(today, ORIGIN_REFS);
-          const dp = todayProgress(save, today);
-          const left = goals.filter((g) => !dp.done.includes(g.id)).length;
-          const ex = save.expedition;
-          return (
-            <HqSideTabs key={ex ? 'exp-on' : 'exp-off'} preferExpedition={!!ex}
-              dailyLabel={left ? `오늘의 목표 ${goals.length - left}/${goals.length}` : '오늘의 목표 완료'}
-              expeditionLabel={ex ? `원정 ${ex.stage + 1}/${ex.missionIds.length}` : '원정'}
-              expeditionAlert={!!ex?.awaitingSupply}
-              daily={<DailyGoalsCard save={save} date={today} origins={ORIGIN_REFS} />}
-              expedition={<ExpeditionCard save={save} missions={missions} poolSize={expPool.length} difficulty={difficulty} disabled={errors.length > 0}
-            mainName={mainCmdr?.name ?? ''} commanderName={(id) => commanderById.get(id)?.name ?? id}
-            onStart={startExp} onLaunch={launchExp}
-            onSupply={(id) => save.expedition && commit({ ...save, expedition: pickSupply(save.expedition, id) })}
-            onAbandon={() => save.expedition && commit(closeExpedition(save, save.expedition.stage, false))} />} />
-          );
-        })()}
+        <DailyGoalsCard save={save} date={today} origins={ORIGIN_REFS} />
       </div>
 
       {mission && (
         <div className="hq-pick">
           <ol className="hq-steps" aria-label="출격 순서">
             <li aria-current="step"><b>사령관</b><span>{randomCmdrOn ? `무작위, 보상 +${Math.round((RANDOM_CMDR_MUL - 1) * 100)}%` : mainCmdr?.name ?? ''}</span></li>
-            <li><b>작전</b><span>{mission.name}</span></li>
+            <li><b>작전</b><span>{save.expedition?.awaitingSupply ? '원정: 보급을 고를 차례' : expMode && save.expedition ? `원정 ${save.expedition.stage + 1}/${save.expedition.missionIds.length}` : mission.name}</span></li>
             <li><b>출격 준비</b><span>부관, 아군, 난이도</span></li>
           </ol>
           <button className="cta" data-sfx="open" disabled={errors.length > 0} onClick={() => setPickOps(true)}>작전 고르기</button>

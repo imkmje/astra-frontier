@@ -21,13 +21,32 @@ interface Props {
   onSupply: (id: string) => void;
   onLaunch: () => void;
   onAbandon: () => void;
+  /** (4.17.2) 작전 고르기 화면 안에서: 시작·출격은 화면 아래 큰 단추가 맡는다 */
+  inOps?: boolean;
 }
 
-export function ExpeditionCard({ save, missions, poolSize, commanderName, mainName, difficulty, disabled, onStart, onSupply, onLaunch, onAbandon }: Props) {
+export function ExpeditionCard({ save, missions, poolSize, commanderName, mainName, difficulty, disabled, onStart, onSupply, onLaunch, onAbandon, inOps }: Props) {
   const [arm, setArm] = useState(false);
   const exp = save.expedition;
   const best = save.records?.expeditionBest ?? 0;
   const done = save.records?.expeditionsDone ?? 0;
+
+  if (!exp && inOps) {
+    const ready = poolSize >= EXPEDITION_LEN;
+    return (
+      <section className="hq-exp ops-exp" aria-label="원정">
+        <h3>원정 <small>{done ? `완수 ${done}번, ` : ''}{best ? `최고 ${best}/${EXPEDITION_LEN}` : '아직 기록 없음'}</small></h3>
+        <p>이미 깬 작전 {EXPEDITION_LEN}개를 무작위로 골라 이어서 치른다. 주력 사령관과 난이도는 시작할 때 정한 대로 끝까지 간다.</p>
+        <ul className="ops-exp-rules">
+          <li>이기면 살아남은 병력(최대 20기)과 깎인 기지 내구가 다음 작전으로 이어진다.</li>
+          <li>작전 사이에 보급 하나를 고른다: 기지 수리, 자재 수송, 에테르 저장고, 야전 정비 가운데 셋이 나온다.</li>
+          <li>지거나 물러나면 원정은 거기서 끝난다. 재도전은 없다.</li>
+          <li>셋을 모두 이기면 개척 데이터 +{EXPEDITION_BONUS}. 작전마다 받는 보상은 평소와 같다.</li>
+        </ul>
+        <p className="ops-exp-who">{ready ? `${mainName}, ${difficultyOf(difficulty).label} 난이도로 시작한다. 사령관과 난이도는 이전 화면에서 바꾼다.` : `작전을 ${EXPEDITION_LEN - poolSize}개 더 깨면 열린다.`}</p>
+      </section>
+    );
+  }
 
   if (!exp) {
     const ready = poolSize >= EXPEDITION_LEN;
@@ -73,7 +92,8 @@ export function ExpeditionCard({ save, missions, poolSize, commanderName, mainNa
         </div>
       ) : (
         <div className="hq-exp-act">
-          <button className="hq-exp-go" disabled={!next || disabled} onClick={onLaunch}>{next ? `「${next.name}」 출격` : '작전을 찾을 수 없다'}</button>
+          {!inOps && <button className="hq-exp-go" disabled={!next || disabled} onClick={onLaunch}>{next ? `「${next.name}」 출격` : '작전을 찾을 수 없다'}</button>}
+          {inOps && <span className="ops-exp-next">다음 작전: <b>{next?.name ?? '알 수 없음'}</b></span>}
           <button className={arm ? 'hq-exp-quit armed' : 'hq-exp-quit'} onClick={() => { if (arm) { setArm(false); onAbandon(); } else setArm(true); }}>
             {arm ? '정말 포기' : '포기'}
           </button>
