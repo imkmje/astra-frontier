@@ -246,7 +246,12 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
     createdAt,
     updatedAt: isoOr(o.updatedAt, createdAt),
     lastSeenGameVersion: typeof o.lastSeenGameVersion === 'string' ? o.lastSeenGameVersion : null,
-    account: { frontierData: nonNegInt(acc.frontierData), research },
+    account: {
+      frontierData: nonNegInt(acc.frontierData), research,
+      ...(Array.isArray(acc.ownedColors) && acc.ownedColors.some((x) => typeof x === 'string')
+        ? { ownedColors: [...new Set(acc.ownedColors.filter((x): x is string => typeof x === 'string' && !!x))] } : {}),
+      ...(nonNegInt(acc.spent) > 0 ? { spent: nonNegInt(acc.spent) } : {}),
+    },
     commanders,
     loadout,
     missions,
@@ -627,9 +632,54 @@ export function purchaseResearch(save: SaveData, node: ResearchNodeDef): Purchas
     save: {
       ...save,
       account: {
+        ...save.account,
         frontierData: save.account.frontierData - cost,
         research: { ...save.account.research, [node.id]: rank + 1 },
       },
+    },
+  };
+}
+
+/* ───────────────────── (4.10) 사령관 훈련소 · 부대 색 구매 ───────────────────── */
+
+/** 훈련 한 번에 오르는 경험치 */
+export const TRAIN_EXP = 150;
+/** 훈련 한 번 값: 레벨이 오를수록 비싸다. 작전보다 효율이 낮게 (1레벨 40, 9레벨 160) */
+export const trainCost = (level: number) => 40 + 15 * (Math.max(1, level) - 1);
+
+export type SpendResult = { ok: true; save: SaveData; gained?: number } | { ok: false; message: string };
+
+/** 데이터로 사령관 경험치를 산다. 최대 레벨에 닿는 만큼만 오르고, 최대 레벨이면 살 수 없다 */
+export function trainCommander(save: SaveData, commanderId: Id, progression: ProgressionDef): SpendResult {
+  const cur = save.commanders[commanderId] ?? { level: 1, exp: 0 };
+  const cap = progression.expToReachLevel[progression.maxCommanderLevel] ?? 0;
+  const level = levelFromExp(cur.exp, progression);
+  if (level >= progression.maxCommanderLevel || cur.exp >= cap) return { ok: false, message: '이미 최대 레벨입니다.' };
+  const cost = trainCost(level);
+  if (save.account.frontierData < cost) return { ok: false, message: `개척 데이터가 부족합니다. (필요 ${cost})` };
+  const exp = Math.min(cap, cur.exp + TRAIN_EXP);
+  const nextLevel = Math.max(cur.level, levelFromExp(exp, progression));
+  return {
+    ok: true,
+    gained: exp - cur.exp,
+    save: {
+      ...save,
+      account: { ...save.account, frontierData: save.account.frontierData - cost, spent: (save.account.spent ?? 0) + cost },
+      commanders: { ...save.commanders, [commanderId]: { ...cur, exp, level: nextLevel } },
+    },
+  };
+}
+
+/** 데이터로 부대 색을 산다 */
+export function buyUnitColor(save: SaveData, colorId: Id, price: number): SpendResult {
+  const owned = save.account.ownedColors ?? [];
+  if (owned.includes(colorId)) return { ok: false, message: '이미 가진 색입니다.' };
+  if (save.account.frontierData < price) return { ok: false, message: `개척 데이터가 부족합니다. (필요 ${price})` };
+  return {
+    ok: true,
+    save: {
+      ...save,
+      account: { ...save.account, frontierData: save.account.frontierData - price, spent: (save.account.spent ?? 0) + price, ownedColors: [...owned, colorId] },
     },
   };
 }

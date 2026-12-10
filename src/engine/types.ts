@@ -722,6 +722,10 @@ export interface SaveDataV1 {
   account: {
     frontierData: number;
     research: Record<Id, number>;      // nodeId → rank
+    /** (4.10) 데이터로 산 부대 색 id */
+    ownedColors?: Id[];
+    /** (4.10) 연구 밖(훈련소·부대 색)에 쓴 데이터 누계. 기기 간 합치기에 쓴다 */
+    spent?: number;
   };
   commanders: Record<Id, CommanderProgress>;
   loadout: Loadout;

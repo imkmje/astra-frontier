@@ -7,10 +7,11 @@ import { Portrait } from './Portrait';
 import { useState, type CSSProperties } from 'react';
 import { commanders, progression, researchNodes, skillById, unitById } from '../data/registry';
 import type { CommanderLevelDef, SaveData } from '../engine/types';
-import { levelFromExp, purchaseResearch } from '../store/saveManager';
+import { levelFromExp, purchaseResearch, trainCommander, trainCost, buyUnitColor, TRAIN_EXP } from '../store/saveManager';
+import { UNIT_COLORS } from '../data/cosmetics';
 import { MasteryTab } from './MasteryTab';
 
-type Tab = 'research' | 'levels' | 'mastery';
+type Tab = 'research' | 'levels' | 'mastery' | 'train';
 
 interface Props {
   save: SaveData;
@@ -41,7 +42,7 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
   return (
     <div className="screen-in" style={S.root}>
       <ScreenHeader title="성장" onBack={onBack} tab={tab} onTab={setTab}
-        tabs={[['research', '궤도 연구'], ['levels', '레벨 보상'], ['mastery', '지휘 숙련']]}
+        tabs={[['research', '궤도 연구'], ['train', '훈련소'], ['levels', '레벨 보상'], ['mastery', '지휘 숙련']]}
         right={<>개척 데이터 <b className="tnum">{data}</b></>} />
 
       {msg && (
@@ -87,12 +88,94 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
             })}
           </ul>
         </main>
+      ) : tab === 'train' ? (
+        <TrainTab save={save} cmdId={cmdId} setCmdId={setCmdId} onCommit={onCommit} setMsg={setMsg} />
       ) : tab === 'levels' ? (
         <LevelTab save={save} cmdId={cmdId} setCmdId={setCmdId} />
       ) : (
         <MasteryTab save={save} cmdId={cmdId} setCmdId={setCmdId} onCommit={onCommit} />
       )}
     </div>
+  );
+}
+
+/** (4.10) 사령관 훈련소 + 부대 색 가게: 남는 개척 데이터를 쓰는 곳 */
+function TrainTab({ save, cmdId, setCmdId, onCommit, setMsg }: { save: SaveData; cmdId: string; setCmdId: (id: string) => void; onCommit: (s: SaveData) => void; setMsg: (m: string) => void }) {
+  const data = save.account.frontierData;
+  const max = progression.maxCommanderLevel;
+  const c = commanders.find((x) => x.id === cmdId) ?? commanders[0];
+  const exp = save.commanders[c.id]?.exp ?? 0;
+  const lv = levelFromExp(exp, progression);
+  const full = lv >= max;
+  const cost = trainCost(lv);
+  const need = full ? 0 : (progression.expToReachLevel[lv + 1] ?? 0) - exp;
+  const train = () => {
+    const r = trainCommander(save, c.id, progression);
+    if (!r.ok) { setMsg(r.message); return; }
+    onCommit(r.save);
+    const nl = levelFromExp(r.save.commanders[c.id].exp, progression);
+    setMsg(nl > lv ? `${c.name} 훈련 완료 — Lv.${nl} 달성` : `${c.name} 훈련 완료 — 경험치 +${r.gained}`);
+  };
+  const owned = save.account.ownedColors ?? [];
+  const shop = UNIT_COLORS.filter((x) => x.price !== undefined);
+  const buy = (id: string, price: number, name: string) => {
+    const r = buyUnitColor(save, id, price);
+    if (!r.ok) { setMsg(r.message); return; }
+    onCommit(r.save);
+    setMsg(`부대 색 「${name}」을 샀다. 기록 화면에서 고를 수 있다.`);
+  };
+  return (
+    <main style={{ ...S.body, display: 'grid', gridTemplateColumns: '220px minmax(0, 1fr)', gap: 20 }}>
+      <div style={{ display: 'grid', alignContent: 'start', gap: 2 }}>
+        {commanders.map((x) => {
+          const l = levelFromExp(save.commanders[x.id]?.exp ?? 0, progression);
+          return (
+            <button key={x.id} className="gr-cmdr" aria-pressed={x.id === c.id} onClick={() => setCmdId(x.id)} style={{ ['--cmdr' as string]: x.themeColor }}>
+              <Portrait id={x.id} color={x.themeColor} size={40} />
+              <b>{x.name}</b>
+              <span className="tnum">Lv.{l}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div style={{ display: 'grid', alignContent: 'start', gap: 14 }}>
+        <p className="gr-lead">
+          훈련소에서는 개척 데이터로 아무 사령관에게나 경험치를 줄 수 있다. 레벨이 높을수록 비싸고, 최대 레벨(Lv.{max})까지만 오른다.
+          작전에 직접 나가는 편이 더 효율이 좋다.
+        </p>
+        <ul className="gr-list">
+          <li className={full ? 'max' : undefined}>
+            <div className="gr-name"><b style={{ color: c.themeColor }}>{c.name}</b><span className="tnum" style={S.dim}>Lv.{lv}</span></div>
+            <p className="tnum">{full ? '이미 최대 레벨이다. 이 뒤의 경험치(지휘 숙련)는 작전에서만 얻는다.' : <>훈련 한 번에 경험치 +{TRAIN_EXP}. 다음 레벨까지 {need} 남음.</>}</p>
+            <button className={!full && data >= cost ? 'can' : undefined} data-sfx="buy" disabled={full || data < cost} onClick={train}
+              aria-label={full ? `${c.name} 최대 레벨` : `${c.name} 훈련, 데이터 ${cost}`}>
+              {full ? '최대' : <><span>훈련</span><b className="tnum">{cost}</b></>}
+            </button>
+          </li>
+        </ul>
+        <h3 style={{ margin: '8px 0 0', fontSize: 17 }}>부대 색 <small style={S.dim}>순전히 겉모습만 바뀐다. 산 색은 기록 화면에서 고른다.</small></h3>
+        <ul className="gr-list">
+          {shop.map((x) => {
+            const has = owned.includes(x.id);
+            const price = x.price ?? 0;
+            const can = !has && data >= price;
+            return (
+              <li key={x.id} className={has ? 'max' : undefined}>
+                <div className="gr-name" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span aria-hidden style={{ width: 26, height: 26, borderRadius: '50%', background: x.color, flex: 'none' }} />
+                  <b>{x.name}</b>
+                </div>
+                <p>{has ? '가지고 있다.' : '전장에서 내 병력을 이 색으로 그린다.'}</p>
+                <button className={can ? 'can' : undefined} data-sfx="buy" disabled={!can} onClick={() => buy(x.id, price, x.name)}
+                  aria-label={has ? `${x.name} 보유` : `${x.name} 구매, 데이터 ${price}`}>
+                  {has ? '보유' : <><span>구매</span><b className="tnum">{price}</b></>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </main>
   );
 }
 

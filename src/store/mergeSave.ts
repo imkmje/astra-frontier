@@ -63,10 +63,13 @@ export function mergeSaves(a: SaveData, b: SaveData, nodes: ResearchNodeDef[]): 
     research[id] = Math.max(a.account.research[id] ?? 0, b.account.research[id] ?? 0);
   }
   const earned = Math.max(
-    a.account.frontierData + researchSpent(a.account.research, nodes),
-    b.account.frontierData + researchSpent(b.account.research, nodes),
+    a.account.frontierData + researchSpent(a.account.research, nodes) + (a.account.spent ?? 0),
+    b.account.frontierData + researchSpent(b.account.research, nodes) + (b.account.spent ?? 0),
   );
-  const frontierData = Math.max(0, earned - researchSpent(research, nodes));
+  // (4.10) 훈련소·부대 색에 쓴 데이터: 더 많이 쓴 쪽을 따른다
+  const spent = Math.max(a.account.spent ?? 0, b.account.spent ?? 0);
+  const frontierData = Math.max(0, earned - researchSpent(research, nodes) - spent);
+  const ownedColors = [...new Set([...(a.account.ownedColors ?? []), ...(b.account.ownedColors ?? [])])];
 
   const ra = a.records, rb = b.records;
   const winsBy: Record<string, number> = {};
@@ -83,7 +86,7 @@ export function mergeSaves(a: SaveData, b: SaveData, nodes: ResearchNodeDef[]): 
     records,
     achievements,
     createdAt: a.createdAt < b.createdAt ? a.createdAt : b.createdAt,
-    account: { frontierData, research },
+    account: { frontierData, research, ...(ownedColors.length ? { ownedColors } : {}), ...(spent > 0 ? { spent } : {}) },
     commanders,
     missions,
   };

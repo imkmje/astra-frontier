@@ -7,7 +7,7 @@ import { ScreenHeader } from './ScreenHeader';
 import type { CSSProperties } from 'react';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { CHAPTERS, chapterOf } from '../data/chapters';
-import { UNIT_COLORS } from '../data/cosmetics';
+import { UNIT_COLORS, colorUnlocked } from '../data/cosmetics';
 import { commanders, missions } from '../data/registry';
 import type { SaveData } from '../engine/types';
 import { emptyRecords, summarizeHistory } from '../store/records';
@@ -49,7 +49,7 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
                 <span>사령관 색</span>
               </button>
               {UNIT_COLORS.map((c) => {
-                const locked = !!c.achievement && !got[c.achievement];
+                const locked = !colorUnlocked(c, got, save.account.ownedColors);
                 const need = ACHIEVEMENTS.find((a) => a.id === c.achievement);
                 const on = current === c.id;
                 return (
@@ -59,6 +59,7 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
                     <span style={{ display: 'grid', textAlign: 'left' }}>
                       <span>{c.name}</span>
                       {locked && need && <span style={S.dim}>「{need.name}」 달성 시</span>}
+                      {locked && c.price !== undefined && <span style={S.dim}>성장 › 훈련소에서 구매</span>}
                     </span>
                   </button>
                 );

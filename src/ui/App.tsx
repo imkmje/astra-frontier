@@ -9,7 +9,7 @@ import { groupByOrigin } from '../data/origins';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { chapterOf } from '../data/chapters';
 import { applyBattleRecords } from '../store/records';
-import { unitColorById } from '../data/cosmetics';
+import { colorUnlocked, unitColorById } from '../data/cosmetics';
 import { doctrineOf } from '../engine/doctrine';
 import {
   commanderById, commanders, deputyOptions, missions, researchNodes, progression, validateRegistry,
@@ -66,10 +66,10 @@ import { UpdateBanner, useLatestVersion } from './UpdateBanner';
 import type { BattleSummary } from './ResultModal';
 
 const commanderIds = commanders.map((c) => c.id);
-/** 고른 부대 색 (도전 과제를 이뤘을 때만) */
+/** 고른 부대 색 (도전 과제를 이뤘거나 샀을 때만) */
 const activeUnitColor = (save: SaveData) => {
   const c = unitColorById(save.settings.unitColor);
-  return c && (!c.achievement || save.achievements?.[c.achievement]) ? c.color : undefined;
+  return c && colorUnlocked(c, save.achievements, save.account.ownedColors) ? c.color : undefined;
 };
 const chapterMissionIds: Record<number, string[]> = {};
 for (const m of missions) { const ch = chapterOf(m); if (ch > 0) (chapterMissionIds[ch] ??= []).push(m.id); }

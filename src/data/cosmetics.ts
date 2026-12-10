@@ -3,7 +3,7 @@
  * achievement 가 있으면 그 도전 과제를 이뤄야 쓸 수 있다.
  * 적(붉은 계열)과 헷갈리지 않게 빨강·주황 계열은 넣지 않았다.
  */
-export interface UnitColorDef { id: string; name: string; color: string; achievement?: string }
+export interface UnitColorDef { id: string; name: string; color: string; achievement?: string; /** (4.10) 개척 데이터로 산다 */ price?: number }
 
 export const UNIT_COLORS: UnitColorDef[] = [
   { id: 'cyan', name: '개척단 청록', color: '#4fd1e8' },
@@ -16,6 +16,20 @@ export const UNIT_COLORS: UnitColorDef[] = [
   { id: 'aurora', name: '극광', color: '#7dffd8', achievement: 'ach_endless15' },
   { id: 'obsidian', name: '흑요석', color: '#9aa3c8', achievement: 'ach_ch3' },
   { id: 'rose', name: '장미 수정', color: '#ff9fd6', achievement: 'ach_allCommanders' },
+  // (4.10) 성장 › 훈련소에서 개척 데이터로 산다
+  { id: 'frost', name: '서리', color: '#cfeaff', price: 120 },
+  { id: 'jade', name: '비취', color: '#4fbf8f', price: 120 },
+  { id: 'deep', name: '심해', color: '#3aa6c9', price: 150 },
+  { id: 'lilac', name: '라일락', color: '#b9a6ff', price: 150 },
+  { id: 'sprout', name: '신록', color: '#b6e86a', price: 180 },
+  { id: 'pearl', name: '진주', color: '#ece6f6', price: 200 },
 ];
+
+/** 쓸 수 있는 색인가: 도전 과제 색은 이뤘을 때, 파는 색은 샀을 때 */
+export function colorUnlocked(c: UnitColorDef, achievements: Record<string, string> | undefined, owned: string[] | undefined): boolean {
+  if (c.achievement && !achievements?.[c.achievement]) return false;
+  if (c.price !== undefined && !owned?.includes(c.id)) return false;
+  return true;
+}
 
 export const unitColorById = (id: string | undefined) => UNIT_COLORS.find((c) => c.id === id);
