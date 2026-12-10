@@ -103,8 +103,10 @@ export class Heightfield {
  */
 export interface TerrainTextures { diff: THREE.Texture[]; nor: THREE.Texture[] }
 
-export async function loadTerrainTextures(base: string, repeatW: number, repeatD: number): Promise<TerrainTextures> {
-  const names = ['dry_ground_rocks', 'aerial_rocks_02', 'gravelly_sand', 'burned_ground_01'];
+/** 기본 재질 넷: 흙·바위·모래·그을음 (앞의 둘만 요철 지도를 쓴다) */
+export const DEFAULT_GROUND: readonly [string, string, string, string] = ['dry_ground_rocks', 'aerial_rocks_02', 'gravelly_sand', 'burned_ground_01'];
+
+export async function loadTerrainTextures(base: string, repeatW: number, repeatD: number, names: readonly string[] = DEFAULT_GROUND): Promise<TerrainTextures> {
   const loader = new THREE.TextureLoader();
   const ld = (f: string, srgb: boolean) => loader.loadAsync(`${base}tex/${f}`).then((t) => {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -124,7 +126,11 @@ export async function loadTerrainTextures(base: string, repeatW: number, repeatD
 export interface DecalUniforms { decalTex: { value: THREE.Texture | null }; decalRect: { value: THREE.Vector4 }; decalOn: { value: number }; decalLinear: { value: number } }
 
 /** 지형 메쉬. 재질 넷을 섞고, 그 위에 바닥 표시 캔버스를 덧칠한다 */
-export interface TerrainLook { sand: number; rock: number; burn: number; tint: [number, number, number] }
+export interface TerrainLook {
+  sand: number; rock: number; burn: number; tint: [number, number, number];
+  /** 네 번째 재질의 어두운 틈에서 나오는 빛 (화산 지대의 용암) */
+  glow?: [number, number, number];
+}
 
 export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: DecalUniforms, look: TerrainLook = { sand: 0, rock: 0, burn: 0, tint: [1, 1, 1] }, groundSat = 1, bump = 1, rockRe = 0): THREE.Mesh {
   const W = (hf.nx - 1) * CELL, D = (hf.nz - 1) * CELL;
@@ -162,6 +168,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
     sh.uniforms.groundTint = { value: new THREE.Vector3(...look.tint) };
     sh.uniforms.groundSat = { value: groundSat };
     sh.uniforms.rockRe = { value: rockRe };
+    sh.uniforms.burnGlow = { value: new THREE.Vector3(...(look.glow ?? [0, 0, 0])) };
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 splat;\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSplat = splat;\nvWorldXZ = position.xz;');
@@ -184,7 +191,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       vec4 w = max(sw - mx, 0.0); w /= (w.x + w.y + w.z + w.w + 1e-4);
     `;
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform vec3 groundTint; uniform float groundSat; uniform float rockRe;\n' + decl)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform vec3 groundTint; uniform float groundSat; uniform float rockRe; uniform vec3 burnGlow;\n' + decl)
       .replace('#include <map_fragment>', weights + /* glsl */ `
       // 비탈 바위 질감을 사암색으로 다시 칠한다(개척 전선: 이끼 낀 회녹색 대신)
       c1 = mix(c1, vec3(dot(c1, vec3(0.3, 0.55, 0.15))) * vec3(1.45, 0.95, 0.66), rockRe);
@@ -193,6 +200,13 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, 0.62) * vec3(0.98, 0.97, 1.0);
       diffuseColor.rgb *= col * groundTint;
       diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), diffuseColor.rgb, groundSat);
+    `)
+      .replace('#include <emissivemap_fragment>', /* glsl */ `
+      #include <emissivemap_fragment>
+      // 용암 줄기: 넷째 재질 구역 안에서, 큰 무늬 밝기의 등고선을 따라 가는 가는 줄만 빛난다
+      float lvN = texture2D(tD0, vWorldXZ * 0.0031 + 0.61).g + texture2D(tD0, vWorldXZ * 0.0009 - 0.2).g;
+      float lvRidge = 1.0 - abs(fract(lvN * 3.0) - 0.5) * 2.0;
+      totalEmissiveRadiance += burnGlow * smoothstep(0.35, 0.8, w.w) * smoothstep(0.9, 0.98, lvRidge);
     `)
       .replace('#include <roughnessmap_fragment>', /* glsl */ `
       float roughnessFactor = dot(vec4(0.95, 0.82, 0.97, 0.9), w);

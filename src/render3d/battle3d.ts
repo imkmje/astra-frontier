@@ -200,11 +200,13 @@ export class Battle3D {
     this.renderer.shadowMap.enabled = Q.shadow > 0; this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false; // 몇 장면마다 한 번만 다시 그린다
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = bio.exposure * L.exposure;
-    const fogColor = new THREE.Color(L.fog ?? bio.fog);
+    // 고유 재질을 가진 지형(얼음·밀림·화산·결정)은 화면 색감의 안개·햇빛·땅색을 덮어쓰지 않는다
+    const ownLook = !!bio.tex;
+    const fogColor = new THREE.Color(ownLook ? bio.fog : L.fog ?? bio.fog);
     this.fog = new THREE.FogExp2(fogColor, 0.0024);
     this.scene.fog = this.fog; this.scene.background = fogColor;
 
-    this.sun = new THREE.DirectionalLight(L.sunColor ?? bio.sun.color, bio.sun.k * L.sun);
+    this.sun = new THREE.DirectionalLight(ownLook ? bio.sun.color : L.sunColor ?? bio.sun.color, bio.sun.k * L.sun);
     this.sun.castShadow = Q.shadow > 0;
     const sz = Math.max(256, Q.shadow); this.sun.shadow.mapSize.set(sz, sz);
     this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.04;
@@ -295,13 +297,13 @@ export class Battle3D {
     const W = hf.w + 140, D = hf.d + 140;
     const [hdr, tex, boulder, rock, deadTree] = await Promise.all([
       new HDRLoader().loadAsync(BASE + 'hdri/dry_cracked_lake_1k.hdr'),
-      loadTerrainTextures(BASE, W / 9, D / 9),
+      loadTerrainTextures(BASE, W / 9, D / 9, b.bio.tex),
       loadModel('namaqualand_boulder_02'), loadModel('rock_09'), loadModel('dead_tree_trunk'),
     ]);
     hdr.mapping = THREE.EquirectangularReflectionMapping;
     b.scene.environment = pmrem.fromEquirectangular(hdr).texture; b.scene.environmentIntensity = b.bio.env * b.L.env;
     hdr.dispose(); pmrem.dispose();
-    b.scene.add(buildTerrainMesh(hf, tex, b.decalU, { ...b.bio, tint: b.bio.tint.map((v, i) => v * b.L.groundBright * b.L.tint[i]) as [number, number, number] }, b.L.groundSat, b.L.bump, b.L.towers ? 0.85 : 0));
+    b.scene.add(buildTerrainMesh(hf, tex, b.decalU, { ...b.bio, tint: b.bio.tint.map((v, i) => v * b.L.groundBright * (b.bio.tex ? 1 : b.L.tint[i])) as [number, number, number] }, b.L.groundSat, b.L.bump, b.L.towers && !b.bio.tex ? 0.85 : 0));
     const from = b.scene.children.length;
     b.scatterRocks(boulder, rock, deadTree);
     b.placePoints();
@@ -379,6 +381,18 @@ export class Battle3D {
     kinds.forEach((k, i) => {
       const L = lists[i]; if (!L.length) return;
       if (this.L.rockShade !== 1) for (const m of (Array.isArray(k.hull.mats) ? k.hull.mats : [k.hull.mats])) (m as THREE.MeshStandardMaterial).color?.multiplyScalar(this.L.rockShade);
+      const rt = this.bio.rockTint;
+      if (rt) for (const m of (Array.isArray(k.hull.mats) ? k.hull.mats : [k.hull.mats])) {
+        // 지형에 맞춰 바위 색을 바꾼다: 원래 무늬의 밝기만 남기고 색을 입힌다
+        m.onBeforeCompile = (sh) => {
+          sh.uniforms.rockTint = { value: new THREE.Vector3(...rt) };
+          sh.fragmentShader = sh.fragmentShader
+            .replace('#include <common>', '#include <common>\nuniform vec3 rockTint;')
+            .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))) * rockTint * 1.8;');
+        };
+        m.customProgramCacheKey = () => 'rockTint';
+        m.needsUpdate = true;
+      }
       const im = new THREE.InstancedMesh(k.hull.geo, k.hull.mats, L.length);
       L.forEach((mm, j) => im.setMatrixAt(j, mm));
       im.castShadow = true; im.receiveShadow = true;

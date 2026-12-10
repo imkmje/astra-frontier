@@ -14,6 +14,14 @@ import type {
 import { commanderById, unitById } from '../data/registry';
 import { morphOf, underHud } from './types';
 import { morphPose } from './morph';
+import type { Biome } from './types';
+
+/** 절전(2D) 지도 바탕색: [바탕, 등고선, 장애물] — 3D 지형과 같은 느낌이 나게 어둡게 */
+const MAP2D: Record<Biome, [string, string, string]> = {
+  dust: ['#1d1b15', '#2c2a24', '#25231d'], steppe: ['#1f1d16', '#2f2c23', '#27251d'], canyon: ['#211912', '#33271d', '#2a2017'],
+  hive: ['#1e171c', '#2e2229', '#261c22'], shadow: ['#16171d', '#23252e', '#1c1d25'], ash: ['#1b1b1b', '#2b2b2b', '#232323'],
+  crystal: ['#181a24', '#262a3a', '#1f2230'], ice: ['#1a2029', '#2a3442', '#222a36'], jungle: ['#141c16', '#203024', '#1a261d'], volcano: ['#1c1412', '#33201a', '#261a17'],
+};
 
 const TAU = Math.PI * 2;
 
@@ -192,7 +200,8 @@ function buildBackground(mission: MissionDef): { cv: HTMLCanvasElement; scale: n
   cv.height = Math.ceil(h * scale);
   const g = cv.getContext('2d')!;
   g.scale(scale, scale);
-  g.fillStyle = '#1d1b15';
+  const pal = MAP2D[terrain.biome ?? 'dust'] ?? MAP2D.dust;
+  g.fillStyle = pal[0];
   g.fillRect(0, 0, w, h);
   // 등고선: 단계별 레벨, 짝수 레벨은 약간 굵게
   g.lineJoin = 'round';
@@ -200,7 +209,7 @@ function buildBackground(mission: MissionDef): { cv: HTMLCanvasElement; scale: n
   levels.forEach((lv, i) => {
     const p = new Path2D();
     addContours(p, w, h, terrain.contourSeed, lv);
-    g.strokeStyle = '#2c2a24';
+    g.strokeStyle = pal[1];
     g.globalAlpha = i % 2 === 0 ? 1 : 0.6;
     g.lineWidth = i % 2 === 0 ? 1.6 : 1;
     g.stroke(p);
@@ -212,7 +221,7 @@ function buildBackground(mission: MissionDef): { cv: HTMLCanvasElement; scale: n
     g.beginPath();
     poly.forEach((v, i) => (i === 0 ? g.moveTo(v.x, v.y) : g.lineTo(v.x, v.y)));
     g.closePath();
-    g.fillStyle = '#25231d';
+    g.fillStyle = pal[2];
     g.fill();
     g.save();
     g.clip();

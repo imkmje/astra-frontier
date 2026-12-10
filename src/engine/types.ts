@@ -373,7 +373,7 @@ export interface TerrainDef {
   biome?: Biome;
 }
 
-export type Biome = 'dust' | 'steppe' | 'canyon' | 'crystal' | 'hive' | 'shadow' | 'ash';
+export type Biome = 'dust' | 'steppe' | 'canyon' | 'crystal' | 'hive' | 'shadow' | 'ash' | 'ice' | 'jungle' | 'volcano';
 
 export type MapPointKind = 'playerBase' | 'spawn' | 'relay' | 'etherNode' | 'alloyNode' | 'core' | 'defenseLine' | 'waypoint';
 

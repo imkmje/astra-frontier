@@ -1,6 +1,7 @@
 /**
  * 지도별 3D 분위기 (2.5.0): 안개·햇빛·땅 재질 비율·흩뿌릴 식물/결정.
- * 같은 재질 네 장(흙·바위·모래·그을음)을 비율과 색감만 바꿔 쓴다 → 내려받을 파일이 늘지 않는다.
+ * 기본은 같은 재질 네 장(흙·바위·모래·그을음)을 비율과 색감만 바꿔 쓴다.
+ * 3.38: 얼음·밀림·화산·결정 평원은 고유 재질(tex)을 쓰고, 화면 색감의 주황 안개·햇빛을 덮어쓰지 않는다.
  */
 import type { Biome } from '../engine/types';
 
@@ -16,6 +17,12 @@ export interface BiomeDef {
   flora: { count: number; color: number };
   crystals: number;
   trees: number;
+  /** 땅 재질 넷 [바닥, 비탈 바위, 모래, 넷째] — 없으면 기본 황무지 재질 */
+  tex?: [string, string, string, string];
+  /** 넷째 재질 틈의 빛 (선형 RGB) */
+  glow?: [number, number, number];
+  /** 바위 모델 색 (회색조로 바꾼 뒤 곱한다) — 없으면 원래 사암색 */
+  rockTint?: [number, number, number];
 }
 
 const BASE: BiomeDef = {
@@ -33,8 +40,14 @@ export const BIOMES: Record<Biome, BiomeDef> = {
   steppe: { ...BASE, fog: 0xa8a090, sun: { color: 0xfff0d8, k: 4.7, dir: [-120, 70, 50] }, sand: 0.35, tint: [1.04, 1.0, 0.94], trees: 0.6 },
   // 협곡: 붉은 바위, 낮고 뜨거운 해
   canyon: { ...BASE, fog: 0xa08a78, fogK: 1.1, sun: { color: 0xffd8b0, k: 4.8, dir: [-140, 48, 30] }, rock: 0.18, tint: [1.08, 0.93, 0.82], trees: 0.5 },
-  // 결정 평원: 차가운 청록 공기, 결정이 흩어져 있다
-  crystal: { ...BASE, fog: 0x8fa4ac, sun: { color: 0xe8f0ff, k: 4.0, dir: [-110, 70, 60] }, hemi: { sky: 0xa8d0e0, ground: 0x3c4848, k: 0.3 }, sand: 0.2, tint: [0.92, 0.98, 1.03], flora: { count: 10, color: 0x6fe0d0 }, crystals: 18, trees: 0.3 },
+  // 결정 평원: 잿빛 고운 먼지 벌판, 차가운 청보랏빛 공기, 결정 무리가 곳곳에 솟았다
+  crystal: { ...BASE, tex: ['moon_01', 'gray_rocks', 'moon_dusted_01', 'moon_meteor_01'], fog: 0x9aa6c4, fogK: 0.9, sun: { color: 0xe6ecff, k: 4.0, dir: [-110, 70, 60] }, hemi: { sky: 0xb8c8f0, ground: 0x3c3c58, k: 0.34 }, sand: 0.25, burn: 0.12, tint: [0.86, 0.9, 1.08], flora: { count: 14, color: 0x7fe8ff }, crystals: 46, trees: 0, rockTint: [0.62, 0.64, 0.78] },
+  // 얼음 행성: 눈밭과 회색 바위, 희고 푸른 공기
+  ice: { ...BASE, tex: ['snow_02', 'gray_rocks', 'snow_field_aerial', 'snow_03'], fog: 0xc4d2e2, fogK: 1.15, sun: { color: 0xf0f6ff, k: 3.6, dir: [-120, 50, 60] }, hemi: { sky: 0xc8dcf4, ground: 0x7888a0, k: 0.4 }, exposure: 0.9, env: 0.3, sand: 0.1, rock: 0.12, burn: 0.2, tint: [0.86, 0.92, 1.0], flora: { count: 0, color: 0x9fe0ff }, crystals: 10, trees: 0.25, rockTint: [0.78, 0.84, 0.94] },
+  // 외계 밀림: 낙엽·이끼 바위·진흙, 습한 청록 안개, 빛나는 외계 식물이 빽빽하다
+  jungle: { ...BASE, tex: ['forest_leaves_02', 'mossy_rock', 'brown_mud_leaves_01', 'leafy_grass'], fog: 0x6e8a78, fogK: 1.35, sun: { color: 0xfff2d0, k: 3.9, dir: [-110, 66, 50] }, hemi: { sky: 0xa8d8c0, ground: 0x2c3c28, k: 0.34 }, sand: 0.2, burn: 0.4, tint: [0.92, 1.04, 0.94], flora: { count: 90, color: 0x4dffc8 }, crystals: 0, trees: 2.6, rockTint: [0.46, 0.58, 0.42] },
+  // 화산 지대: 그을린 검은 바위와 잿빛 땅, 틈마다 용암이 빛난다
+  volcano: { ...BASE, tex: ['burned_ground_01', 'gray_rocks', 'ground_grey', 'red_mud_stones'], glow: [2.2, 0.45, 0.05], fog: 0x5a4642, fogK: 1.3, sun: { color: 0xffc090, k: 3.4, dir: [-140, 44, 40] }, hemi: { sky: 0x907070, ground: 0x301810, k: 0.3 }, exposure: 0.92, env: 0.26, rock: 0.15, burn: 0.55, tint: [0.78, 0.74, 0.74], flora: { count: 0, color: 0xff7040 }, crystals: 0, trees: 1.2, rockTint: [0.27, 0.25, 0.26] },
   // 군체 둥지: 그을린 땅, 보랏빛 식물, 붉은 안개
   hive: { ...BASE, fog: 0x8a7480, fogK: 1.25, sun: { color: 0xffd0c0, k: 3.8, dir: [-120, 55, 70] }, burn: 0.35, tint: [0.96, 0.88, 0.9], flora: { count: 34, color: 0xb46cff }, trees: 1.4 },
   // 그림자 협곡: 해 질 녘, 어둡고 푸른 공기

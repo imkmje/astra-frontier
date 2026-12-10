@@ -20,6 +20,7 @@
 | 파일 | 만든 이 | 사용 허가 | 주소 |
 |---|---|---|---|
 | tex/dry_ground_rocks, aerial_rocks_02, gravelly_sand, burned_ground_01 (지형 재질) | Poly Haven | CC0 | https://polyhaven.com/textures |
+| tex/snow_02, snow_03, snow_field_aerial, gray_rocks, forest_leaves_02, mossy_rock, brown_mud_leaves_01, leafy_grass, ground_grey, red_mud_stones, moon_01, moon_dusted_01, moon_meteor_01 (얼음·밀림·화산·결정 평원 지형 재질, 1k 를 다시 압축) | Poly Haven | CC0 | https://polyhaven.com/textures |
 | hdri/dry_cracked_lake_1k.hdr (하늘 빛) | Poly Haven | CC0 | https://polyhaven.com/a/dry_cracked_lake |
 | models/namaqualand_boulder_02, rock_09, concrete_road_barrier, old_military_crate, dead_tree_trunk | Poly Haven | CC0 | https://polyhaven.com/models |
 
