@@ -21,6 +21,7 @@ export function run(o: { mission: string; main: string; ally?: string; level: nu
     mission, loadout: { mainCommanderId: o.main, deputyId: deputy, allyId: o.ally }, theme: { player: '#fff', enemy: '#f00' },
     commanderLevel: o.level, allyLevel: o.level, difficulty: o.difficulty ?? 'normal', seed: o.seed,
   });
+  if (process.env.BALANCE_AREA) s.areaMul = { player: Number(process.env.BALANCE_AREA) }; // 범위 성장 최대치 시험용
   s.auto.produceSet = [...s.buildable];
   s.auto.skillSet = s.skills.map((k) => k.skillId);
   runBot(s, ctx, o.seconds, { noMechanic: !!process.env.BOT_NOMECH, noDefend: !!process.env.BOT_NODEFEND }); // BOT_NOMECH=1 : 고유 장치 없이 (예전 봇)

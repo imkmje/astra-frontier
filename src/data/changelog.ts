@@ -4,7 +4,7 @@
  * 작성 규칙
  * 1. 새 버전은 배열 **맨 앞**에 추가한다 (최신이 위).
  * 2. 맨 앞 항목의 version 은 package.json 의 version 과 같아야 한다 (`npm version` 으로 함께 올릴 것).
- * 3. kind 는 직전 버전과 비교해 실제로 오른 자리와 일치해야 한다 (registry 가 검사).
+ * 3. kind 는 직전 버전과 비교해 실제로 오른 자리와 일치해야 한다 (changelogCheck 가 검사).
  * 4. 문구는 플레이어가 읽는 말로 쓴다. 내부 코드 이름보다 "무엇이 달라졌는지"를.
  */
 import type { ReleaseKind } from '../engine/version';
@@ -20,6 +20,13 @@ export interface ChangelogEntry {
 }
 
 export const changelog: ChangelogEntry[] = [
+  {
+    version: '3.46.0', date: '2026-12-10', kind: 'minor', title: '첫 화면을 가볍게 · 범위 성장 밸런스 점검',
+    changes: [
+      { category: '기술', text: '처음 접속할 때 받는 파일을 834KB에서 약 550KB로 줄였다. 전투 화면·성장 화면·기록 화면·업데이트 기록은 그 화면을 열 때 받아 온다. 작전 개요를 여는 순간 전투 화면을 미리 받아 두므로 출격이 늦어지지 않는다.' },
+      { category: '밸런스', text: '범위 성장(레벨·지휘 숙련으로 스킬 범위가 넓어지는 것)을 넣은 뒤 사령관 15명 × 작전 7곳을 자동 대전으로 다시 쟀다. 범위를 최대(+52%)로 키워도 승리 수와 클리어 시간이 대부분 10% 안에서 움직여, 이번에는 수치를 낮추지 않았다.' },
+    ],
+  },
   {
     version: '3.45.1', date: '2026-12-10', kind: 'patch', title: '브리핑 지도를 전술판처럼',
     changes: [

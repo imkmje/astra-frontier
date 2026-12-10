@@ -6,10 +6,9 @@
 import { originName } from '../data/origins';
 import { Icon } from './Icon';
 import { groupByOrigin } from '../data/origins';
-import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Fragment, Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CHAPTERS, chapterOf } from '../data/chapters';
 import { applyBattleRecords } from '../store/records';
-import { RecordsScreen } from './RecordsScreen';
 import { unitColorById } from '../data/cosmetics';
 import { doctrineOf } from '../engine/doctrine';
 import {
@@ -37,10 +36,17 @@ import { Portrait } from './Portrait';
 import { CommanderDossier } from './CommanderDossier';
 import { LOOKS, currentLook, saveLook, type Look3D } from '../render3d/looks';
 import { GFX_LABEL, loadFpsMeter, loadGfx, saveFpsMeter, saveGfx, type GfxQuality } from '../store/gfx';
-import { ChangelogModal } from './ChangelogModal';
-import { BattleScreen, type FinishResult } from './BattleScreen';
+import type { FinishResult } from './BattleScreen';
 import { sfx } from '../audio/sfx';
-import { GrowthScreen } from './GrowthScreen';
+import { ScreenLoading } from './ScreenLoading';
+
+// 첫 화면에 꼭 필요하지 않은 화면은 쓸 때 받아 온다 (첫 접속 파일을 가볍게)
+const BattleScreen = lazy(() => import('./BattleScreen').then((m) => ({ default: m.BattleScreen })));
+const RecordsScreen = lazy(() => import('./RecordsScreen').then((m) => ({ default: m.RecordsScreen })));
+const GrowthScreen = lazy(() => import('./GrowthScreen').then((m) => ({ default: m.GrowthScreen })));
+const ChangelogModal = lazy(() => import('./ChangelogModal').then((m) => ({ default: m.ChangelogModal })));
+/** 전투 화면을 미리 받아 두기 (작전 개요를 여는 순간 부른다) */
+export const preloadBattle = () => { void import('./BattleScreen'); };
 import { setTutorialDone, tutorialDone } from './TutorialCoach';
 import { resetMechanicTried } from './mechanicHint';
 import { clearBattleSnapshot, loadBattleSnapshot, type BattleSnapshot } from '../store/battleSnapshot';
@@ -274,7 +280,7 @@ export default function App() {
   };
 
   if (battle) {
-    return <BattleScreen key={battle.run} unitColor={activeUnitColor(save)} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
+    return <Suspense fallback={<ScreenLoading label="전장을 불러오는 중" />}><BattleScreen key={battle.run} unitColor={activeUnitColor(save)} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
       commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random} randomCmdr={battle.randomCmdr} mastery={battle.mastery}
       prevBestWaves={saveRef.current.missions[battle.mission.id]?.bestWaves ?? 0}
       onFinish={(sum) => { clearBattleSnapshot(); return onFinish(sum); }}
@@ -284,10 +290,11 @@ export default function App() {
         clearBattleSnapshot();
         setBattle({ ...battle, level: lv, run: battle.run + 1, research: saveRef.current.account.research, resume: undefined });
       }}
-      onExit={() => { clearBattleSnapshot(); setBattle(null); }} />;
+      onExit={() => { clearBattleSnapshot(); setBattle(null); }} /></Suspense>;
   }
 
   if (briefing && mission) {
+    preloadBattle();
     return <BriefingScreen mission={mission} save={save} difficulty={difficulty} unlockAll={unlockAll}
       onPick={pick} onDifficulty={(d) => { setDifficulty(d); saveDifficulty(d); }}
       onBack={() => setBriefing(false)} onLaunch={launch}
@@ -297,11 +304,11 @@ export default function App() {
   }
 
   if (records) {
-    return <RecordsScreen save={save} onCommit={(n) => commit(n)} onBack={() => setRecords(false)} />;
+    return <Suspense fallback={<ScreenLoading label="기록을 불러오는 중" />}><RecordsScreen save={save} onCommit={(n) => commit(n)} onBack={() => setRecords(false)} /></Suspense>;
   }
 
   if (growth) {
-    return <GrowthScreen save={save} initialCommanderId={save.loadout.mainCommanderId} onCommit={(n) => commit(n)} onBack={() => setGrowth(false)} />;
+    return <Suspense fallback={<ScreenLoading label="성장 화면을 불러오는 중" />}><GrowthScreen save={save} initialCommanderId={save.loadout.mainCommanderId} onCommit={(n) => commit(n)} onBack={() => setGrowth(false)} /></Suspense>;
   }
 
   const mainCmdr = commanderById.get(save.loadout.mainCommanderId);
@@ -550,7 +557,7 @@ export default function App() {
         </div>
       )}
 
-      {showLog && <ChangelogModal lastSeenVersion={save.lastSeenGameVersion} onClose={closeLog} />}
+      {showLog && <Suspense fallback={null}><ChangelogModal lastSeenVersion={save.lastSeenGameVersion} onClose={closeLog} /></Suspense>}
     </div>
   );
 }

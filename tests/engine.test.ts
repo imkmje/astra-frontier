@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { commanders, missions, researchNodes, progression, validateRegistry } from '../src/data/registry';
+import { validateChangelog } from '../src/data/changelogCheck';
 import { createDefaultSave, purchaseResearch, sanitizeSave } from '../src/store/saveManager';
 import { step } from '../src/engine/simulation';
 import { digest, findBroken, runBot, startBot } from './bot';
@@ -12,7 +13,7 @@ const deputyFor = (id: string) => commanders.find((c) => c.id !== id)!.id;
 
 describe('데이터', () => {
   it('레지스트리 검증 오류 없음', () => {
-    const errors = validateRegistry().filter((i) => i.level === 'error');
+    const errors = [...validateRegistry(), ...validateChangelog()].filter((i) => i.level === 'error');
     expect(errors).toEqual([]);
   });
 });
