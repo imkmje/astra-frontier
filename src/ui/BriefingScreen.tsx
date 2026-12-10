@@ -216,9 +216,12 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                     const blocked = lo.mainCommanderId === d.id;
                     return (
                       <button key={d.id} className="cbtn cut" aria-pressed={on} disabled={blocked} onClick={() => onPick('deputy', d.id)}
-                        style={{ ...S.chip, opacity: blocked ? 0.4 : 1, boxShadow: on ? `inset 0 0 0 2px ${d.themeColor}` : undefined }}>
-                        <b style={{ color: d.themeColor }}>{d.name}</b>
-                        <span style={S.dim}>{blocked ? '주력으로 편성됨' : d.skill.name}</span>
+                        style={{ ...S.chip, opacity: blocked ? 0.4 : 1, boxShadow: on ? `inset 0 0 0 2px ${d.themeColor}` : undefined, display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <Portrait id={d.id} color={d.themeColor} size={36} />
+                        <span style={{ display: 'grid', textAlign: 'left', minWidth: 0 }}>
+                          <b style={{ color: d.themeColor }}>{d.name}</b>
+                          <span style={S.dim}>{blocked ? '주력으로 편성됨' : d.skill.name}</span>
+                        </span>
                       </button>
                     );
                   })}

@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.36.5', date: '2026-12-10', kind: 'patch', title: '남은 사령관·부관 초상화',
+    changes: [
+      { category: '신규', text: '베일·그리트·헬리아·리엔과 전속 부관 하나·룩·벡스의 초상화가 생겼다. 이제 모든 사령관·부관에 초상화가 있다. 사람이 아닌 세력(결정체·태양족·망령)은 사람 얼굴로 그리지 않았다.' },
+      { category: '변경', text: '출격 화면의 지원 부관 칸에도 초상화가 나온다.' },
+    ],
+  },
+  {
     version: '3.36.4', date: '2026-12-10', kind: 'patch', title: '끝없는 전선 결과는 웨이브 수로',
     changes: [
       { category: '변경', text: '끝없는 전선이 끝나면 [작전 실패] 대신 [N웨이브 방어]가 크게 나온다. 최고 기록을 넘기면 "새 최고 기록!"으로 알려 준다.' },
