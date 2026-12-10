@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.39.1', date: '2026-12-10', kind: 'patch', title: '좁은 화면에서 생산 버튼 이름 잘림',
+    changes: [
+      { category: '수정', text: '1024 너비(아이패드 세로 폭 등)에서 생산 버튼 이름이 \'방벽 수…\'처럼 잘리던 문제. 이름은 두 줄까지 나오고, 긴 이름은 글씨를 조금 줄인다. 값(자재·에테르)은 한 줄로 묶었다.' },
+      { category: '수정', text: '동시 보유 수(0/1) 표시가 값과 겹치지 않게 버튼 왼쪽 위로 옮겼다.' },
+    ],
+  },
+  {
     version: '3.39.0', date: '2026-12-10', kind: 'minor', title: '남은 네 지도도 저마다의 땅으로',
     changes: [
       { category: '변경', text: '포위망 사수는 마른 호수 바닥: 거북등처럼 갈라진 흰 진흙 벌판, 밝고 흐린 하늘.' },

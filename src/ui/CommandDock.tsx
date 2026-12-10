@@ -80,16 +80,16 @@ export function CommandDock({ state: s, onProduce, onCancel, onInfo, onAutoAll }
             ariaLabel={`${def.name} 생산, 자재 ${cost.alloy}${cost.ether ? `, 에테르 ${cost.ether}` : ''}${picked ? ', 자동 생산 중' : ''}. 길게 누르면 설명`}>
             <Hull shape={def.visual.hull} size={26} />
             <span style={{ display: 'grid', textAlign: 'left', lineHeight: 1.25, minWidth: 0 }}>
-              <span style={{ fontSize: 14, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{def.name}</span>
-              <span className="tnum" style={{ fontSize: 13 }}>
+              <span style={{ ...S.name, fontSize: def.name.length > 8 ? 12 : 14 }}>{def.name}</span>
+              <span className="tnum" style={{ fontSize: cost.ether > 0 ? 12 : 13, whiteSpace: 'nowrap' }}>
                 <span style={{ color: lackAlloy ? 'var(--threat)' : 'var(--alloy)' }}>{cost.alloy}</span>
-                {cost.ether > 0 && <span style={{ color: lackEther ? 'var(--threat)' : 'var(--ether)', marginLeft: 8 }}><Icon name="ether" size={11} />{cost.ether}</span>}
+                {cost.ether > 0 && <span style={{ color: lackEther ? 'var(--threat)' : 'var(--ether)', marginLeft: 5 }}><Icon name="ether" size={11} />{cost.ether}</span>}
               </span>
             </span>
             {queued > 0 && <span className="tnum" style={S.badge}>{queued}</span>}
             {picked && <span style={S.autoTag}>자동</span>}
             {def.maxActive !== undefined && (
-              <span className="tnum" style={{ ...S.autoTag, top: 'auto', bottom: 3, color: limited ? 'var(--threat)' : 'var(--ink-dim)' }}>
+              <span className="tnum" style={{ ...S.autoTag, right: 'auto', left: 6, color: limited ? 'var(--threat)' : 'var(--ink-dim)' }}>
                 {activeCount(s, id)}/{def.maxActive}
               </span>
             )}
@@ -119,6 +119,8 @@ export function Hull({ shape, size }: { shape: HullShape; size: number }) {
 const S = {
   // 3.31: 자리가 모자라면(사파리 글꼴이 넓은 경우 등) 화면 밖으로 밀리지 않고 카드가 줄어든다
   wrap: { position: 'relative', flex: '0 1 auto', minWidth: 0, display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'auto', marginLeft: 'auto' },
+  // 이름은 잘라 내지 않고 두 줄까지 (낱말 단위로 줄바꿈) — 1024 너비에서 '방벽 수…'로 잘리던 문제 (3.39.1)
+  name: { fontSize: 14, lineHeight: 1.15, wordBreak: 'keep-all', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
   card: { flex: '0 1 auto', position: 'relative', display: 'flex', alignItems: 'center', gap: 8, minHeight: 64, minWidth: 96, width: 'clamp(112px, 10.5vw, 132px)', padding: '0 10px', overflow: 'hidden' },
   autoAll: { flex: 'none', display: 'grid', placeItems: 'center', gap: 2, minHeight: 64, width: 64, padding: '4px 2px' },
   autoTag: { position: 'absolute', top: 3, right: 4, fontSize: 11, fontWeight: 700, color: 'var(--accent)' },
