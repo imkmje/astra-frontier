@@ -39,12 +39,23 @@ import { GFX_LABEL, loadFpsMeter, loadGfx, saveFpsMeter, saveGfx, type GfxQualit
 import type { FinishResult } from './BattleScreen';
 import { sfx } from '../audio/sfx';
 import { ScreenLoading } from './ScreenLoading';
+import { BIOME_NAME } from './MapPreview';
 
 // 첫 화면에 꼭 필요하지 않은 화면은 쓸 때 받아 온다 (첫 접속 파일을 가볍게)
 const BattleScreen = lazy(() => import('./BattleScreen').then((m) => ({ default: m.BattleScreen })));
 const RecordsScreen = lazy(() => import('./RecordsScreen').then((m) => ({ default: m.RecordsScreen })));
 const GrowthScreen = lazy(() => import('./GrowthScreen').then((m) => ({ default: m.GrowthScreen })));
 const ChangelogModal = lazy(() => import('./ChangelogModal').then((m) => ({ default: m.ChangelogModal })));
+/** 3.47: 정비 화면이 열릴 때 고른 작전이 목록 가운데 보이게 (좁은 화면에서 본편이 아래로 밀리므로) */
+const scrollToPicked = (box: HTMLDivElement | null) => {
+  if (!box) return;
+  requestAnimationFrame(() => {
+    const on = box.querySelector<HTMLElement>('.op.on');
+    if (!on) return;
+    const d = on.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    box.scrollTop = Math.max(0, box.scrollTop + d - box.clientHeight / 2 + on.offsetHeight / 2);
+  });
+};
 /** 전투 화면을 미리 받아 두기 (작전 개요를 여는 순간 부른다) */
 export const preloadBattle = () => { void import('./BattleScreen'); };
 import { setTutorialDone, tutorialDone } from './TutorialCoach';
@@ -402,7 +413,7 @@ export default function App() {
           </div>
         </div>
 
-        <div className="hq-ops">
+        <div className="hq-ops" ref={scrollToPicked}>
           {daily && (
             <>
               <div className="chap">오늘의 작전 · {today}</div>
@@ -427,8 +438,10 @@ export default function App() {
                 const st = m.mode === 'endless' ? '' : clears > 0 ? 'clear' : m.id === nextMissionId ? 'next' : '';
                 return (
                   <button key={m.id} className={`op ${st}${m.id === missionId && !dailyActive && !randomActive ? ' on' : ''}`} onClick={() => { setMissionId(m.id); setDailyMode(false); setRandomMode(false); }}>
-                    <span className="st" />
-                    <span><b>{m.mode === 'endless' ? '' : `${m.order}. `}{m.name}</b></span>
+                    {m.mode === 'endless'
+                      ? <span className="st" />
+                      : <span className="st num tnum" aria-label={clears > 0 ? '완료' : undefined}>{clears > 0 ? <Icon name="check" size={13} /> : m.order}</span>}
+                    <span><b>{m.name}</b></span>
                     <em>{m.mode === 'endless' ? `최고 ${save.missions[m.id]?.bestWaves ?? 0}웨이브` : clears > 0 ? `완료 ${clears}회` : st === 'next' ? `다음 작전 · 권장 ${m.recommendedLevel}레벨` : `권장 ${m.recommendedLevel}레벨`}</em>
                   </button>
                 );
@@ -453,15 +466,18 @@ export default function App() {
       <div className="hq-right">
         {mainCmdr && <CommanderDossier key={mainCmdr.id} c={mainCmdr} level={mainLevel} doctrineId={save.commanders[mainCmdr.id]?.doctrine} />}
         {mission && (
-          <div key={`${mission.id}-${dailyActive ? "d" : randomActive ? "r" : "n"}`} className="hq-brief cut">
+          <div key={`${mission.id}-${dailyActive ? "d" : randomActive ? "r" : "n"}`} className="hq-brief cut" style={{ ['--g' as string]: chapterOf(mission) === 0 ? '#7fd1ff' : 'var(--accent)' }}>
             <div className="kicker">고른 작전 · {chapterOf(mission) === 0 ? '상시 작전' : CHAPTERS[chapterOf(mission)]?.name ?? ''}{dailyActive && daily ? ` · 오늘의 작전: ${daily.twist.name}` : ''}{randomActive ? ` · 무작위 전장 (보상 +${Math.round((RANDOM_REWARD_MUL - 1) * 100)}%)` : ''}{randomCmdrOn ? ` · 무작위 사령관 (보상 +${Math.round((RANDOM_CMDR_MUL - 1) * 100)}%)` : ''}</div>
             <h2>{mission.name}</h2>
             <p>{dailyActive && daily ? daily.twist.description : mission.briefing}</p>
-            <div className="meta">
-              {mission.mode === 'endless'
-                ? `무한 웨이브 · 최고 기록 ${save.missions[mission.id]?.bestWaves ?? 0}웨이브 · 막은 웨이브만큼 보상`
-                : `권장 ${mission.recommendedLevel}레벨 · 웨이브 ${mission.waves.length} · 클리어 ${save.missions[mission.id]?.clears ?? 0}회`}
-            </div>
+            <dl className="hq-brief-stats">
+              {(mission.mode === 'endless'
+                ? [['권장', `Lv.${mission.recommendedLevel}`], ['지형', BIOME_NAME[mission.map.terrain.biome ?? 'dust'] ?? ''], ['최고 기록', `${save.missions[mission.id]?.bestWaves ?? 0}웨이브`], ['보상', '막은 웨이브만큼']]
+                : [['권장', `Lv.${mission.recommendedLevel}`], ['지형', BIOME_NAME[mission.map.terrain.biome ?? 'dust'] ?? ''], ['공세', `${mission.waves.length}회`],
+                   ['기록', save.missions[mission.id]?.clears ? `${save.missions[mission.id]!.clears}회 성공` : '첫 도전'],
+                   ['성공 보상', `경험치 ${mission.rewards.commanderExp} · 데이터 ${mission.rewards.frontierData}`]]
+              ).map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="tnum">{v}</dd></div>)}
+            </dl>
           </div>
         )}
         <button className="hq-log cut" onClick={openLog}>

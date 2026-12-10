@@ -7,6 +7,7 @@ import type { BonusStatus, DialogueLine, Difficulty, TimelineSample } from '../e
 import { Dialogue } from './Dialogue';
 import { BattleGraph } from './BattleGraph';
 import { fmtTime } from './TopBar';
+import { Portrait } from './Portrait';
 
 export interface BattleSummary {
   outcome: 'victory' | 'defeat' | 'retreat';
@@ -66,8 +67,16 @@ export function ConfirmExit({ summary, onConfirm, onCancel, onReport }: { summar
   );
 }
 
-export function ResultScreen({ summary, levelUps, onRetry, onDone }: {
-  summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; onRetry: () => void; onDone: () => void;
+export interface ResultContext {
+  missionName: string;
+  /** 제목 위 작은 줄 (장·작전 번호) */
+  kicker: string;
+  commander: { id: string; name: string; color: string };
+}
+
+/** 3.47: 작전 개요와 같은 결 — 결과 띠 + 두 칸(성과·보상 / 전투 흐름) + 큰 버튼 */
+export function ResultScreen({ summary, levelUps, ctx, onRetry, onDone }: {
+  summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; ctx?: ResultContext; onRetry: () => void; onDone: () => void;
 }) {
   const diff = difficultyOf(summary.difficulty);
   // 3.36.4: 끝없는 전선은 성공·실패가 없다 — 막은 웨이브 수가 곧 결과
@@ -75,48 +84,119 @@ export function ResultScreen({ summary, levelUps, onRetry, onDone }: {
   const newBest = summary.endless && summary.wavesCleared > best;
   const color = summary.endless ? 'var(--accent)' : summary.outcome === 'victory' ? 'var(--accent)' : summary.outcome === 'defeat' ? 'var(--threat)' : 'var(--ink)';
   const title = summary.endless ? `${summary.wavesCleared}웨이브 방어` : TITLE[summary.outcome];
+  const partial = summary.outcome !== 'victory' && !summary.endless && !summary.noReward;
+  const stats: Array<[string, string]> = [
+    ...(summary.endless ? [['막은 웨이브', `${summary.wavesCleared}`] as [string, string]] : []),
+    ['작전 시간', fmtTime(summary.time)],
+    ['처치한 적', `${summary.kills}`],
+    ...(!summary.endless && summary.outcome !== 'victory' && summary.progress !== undefined ? [['진행도', pct(summary.progress)] as [string, string]] : []),
+    ...(summary.mechanicUses ? [['고유 장치', `${summary.mechanicUses}회`] as [string, string]] : []),
+  ];
+  const hasRight = (summary.timeline?.length ?? 0) >= 2 || (summary.outcome === 'victory' && (summary.outro?.length ?? 0) > 0);
   return (
-    <Shell>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-        <Scene outcome={summary.endless ? (newBest ? 'victory' : 'retreat') : summary.outcome} color={color} />
-        <h2 style={{ ...S.h2, fontSize: 32, color }}>{title}</h2>
-        <span style={{ color: 'var(--ink-dim)' }}>난이도 {diff.label}{diff.rewardMul !== 1 ? ` · 보상 ${pct(diff.rewardMul)}` : ''}</span>
-      </div>
-      {summary.endless && (
-        <p style={{ ...S.p, fontWeight: 600, color: newBest ? '#ffd166' : 'var(--ink-dim)' }}>
-          {newBest ? (best > 0 ? `새 최고 기록! (이전 ${best}웨이브)` : '첫 기록!') : `최고 기록 ${best}웨이브`}
-        </p>
-      )}
-      {summary.reason && <p style={{ ...S.p, color: summary.endless ? 'var(--ink-dim)' : 'var(--threat)' }}>{summary.reason}</p>}
-      {summary.outcome === 'victory' && summary.outro && summary.outro.length > 0 && <Dialogue lines={summary.outro} compact />}
-      {summary.outcome !== 'victory' && !summary.endless && !summary.noReward && (
-        <p style={S.p}>진행도 {pct(summary.progress ?? 0)} → 보상의 {pct(partialRewardRatio(summary.outcome === 'defeat' ? 'defeat' : 'retreat', summary.progress ?? 0))}를 받았습니다.</p>
-      )}
-      <Stats summary={summary} />
-      {summary.timeline && <BattleGraph data={summary.timeline} />}
-      {summary.bonus && summary.bonus.length > 0 && (
-        <div style={S.bonus}>
-          <span style={{ color: 'var(--ink-dim)', fontSize: 14 }}>보너스 목표 (달성하면 승패와 상관없이 보상 전액)</span>
-          {summary.bonus.map((b) => (
-            <div key={b.label} style={{ display: 'flex', gap: 10, fontSize: 15, color: b.status === 'done' ? 'var(--accent)' : 'var(--ink-dim)' }}>
-              <span aria-hidden style={{ width: 14 }}><Icon name={b.status === 'done' ? 'check' : 'close'} size={14} /></span>
-              <span style={{ flex: 1 }}>{b.label}</span>
-              <span className="tnum">경험치 {b.reward.commanderExp} · 데이터 {b.reward.frontierData}</span>
+    <div style={R.backdrop}>
+      <div style={R.sheet} role="dialog" aria-label={`작전 결과: ${title}`}>
+        <div className="cut" style={{ ...R.hero, ['--g' as string]: color }}>
+          <Scene outcome={summary.endless ? (newBest ? 'victory' : 'retreat') : summary.outcome} color={color} />
+          <div style={{ display: 'grid', gap: 4, minWidth: 0, flex: 1 }}>
+            <span style={R.kicker}>{ctx ? `${ctx.kicker} · ${ctx.missionName}` : '작전 결과'}</span>
+            <h2 style={{ ...R.title, color }}>{title}</h2>
+            {summary.endless && (
+              <span style={{ fontWeight: 600, color: newBest ? '#ffd166' : 'var(--ink-dim)' }}>
+                {newBest ? (best > 0 ? `새 최고 기록 (이전 ${best}웨이브)` : '첫 기록') : `최고 기록 ${best}웨이브`}
+              </span>
+            )}
+            {summary.reason && <span style={{ ...R.p, color: summary.endless ? 'var(--ink-dim)' : 'var(--threat)' }}>{summary.reason}</span>}
+          </div>
+          {ctx && (
+            <div style={R.lead}>
+              <Portrait id={ctx.commander.id} color={ctx.commander.color} size={64} />
+              <div style={{ display: 'grid', gap: 2 }}>
+                <b style={{ fontSize: 16 }}>{ctx.commander.name}</b>
+                <span style={R.dim}>난이도 {diff.label}{diff.rewardMul !== 1 ? ` · 보상 ${pct(diff.rewardMul)}` : ''}</span>
+              </div>
             </div>
-          ))}
+          )}
         </div>
-      )}
-      {(summary.achievements ?? []).map((a) => (
-        <p key={a} style={{ ...S.p, color: '#ffd166', fontWeight: 600 }}><Icon name="star" size={14} /> 도전 과제 달성 — {a}</p>
-      ))}
-      {levelUps.map((l) => (
-        <p key={l.name} style={{ ...S.p, color: 'var(--accent)', fontWeight: 600 }}>{l.name} 레벨 {l.from} → {l.to}</p>
-      ))}
-      <div style={S.row}>
-        <button className="cbtn cut" style={S.btn} onClick={onRetry}>같은 편성으로 재도전</button>
-        <button className="cbtn cut" style={{ ...S.btn, boxShadow: 'inset 0 0 0 2px var(--accent)' }} onClick={onDone}>정비로 돌아가기</button>
+
+        <div style={{ ...R.body, gridTemplateColumns: hasRight ? 'minmax(0, 1fr) minmax(0, 1fr)' : 'minmax(0, 1fr)' }}>
+          <section style={R.col}>
+            <div className="cut" style={R.panel}>
+              <dl style={R.stats}>
+                {stats.map(([k, v]) => (
+                  <div key={k} style={R.stat}><dt style={R.statK}>{k}</dt><dd style={R.statV} className="tnum">{v}</dd></div>
+                ))}
+              </dl>
+            </div>
+
+            <div className="cut" style={R.panel}>
+              <h3 style={R.h3}>받은 보상</h3>
+              {summary.noReward
+                ? <p style={{ ...R.p, color: 'var(--threat)' }}>테스트 옵션(전체 해금)을 켜서 보상이 없습니다.</p>
+                : <div style={R.rewards}>
+                    <div style={R.reward}><span style={R.statK}>사령관 경험치</span><b className="tnum" style={R.big}>+{summary.reward.commanderExp}</b></div>
+                    <div style={R.reward}><span style={R.statK}>개척 데이터</span><b className="tnum" style={R.big}>+{summary.reward.frontierData}</b></div>
+                  </div>}
+              {partial && (
+                <p style={R.note}>진행도 {pct(summary.progress ?? 0)}만큼, 보상의 {pct(partialRewardRatio(summary.outcome === 'defeat' ? 'defeat' : 'retreat', summary.progress ?? 0))}를 받았습니다.</p>
+              )}
+              {summary.bonus && summary.bonus.length > 0 && (
+                <div style={{ display: 'grid', gap: 6 }}>
+                  <span style={R.statK}>보너스 목표 (달성하면 승패와 상관없이 보상 전액)</span>
+                  {summary.bonus.map((b) => {
+                    const done = b.status === 'done';
+                    return (
+                      <div key={b.label} style={{ ...R.bonusRow, boxShadow: `inset 3px 0 0 ${done ? 'var(--accent)' : 'var(--line-strong)'}` }}>
+                        <span aria-hidden style={{ color: done ? 'var(--accent)' : 'var(--ink-dim)', display: 'flex' }}><Icon name={done ? 'check' : 'close'} size={14} /></span>
+                        <span style={{ flex: 1, minWidth: 0, color: done ? 'var(--ink)' : 'var(--ink-dim)' }}>{b.label}</span>
+                        <span className="tnum" style={R.pill}>경험치 {b.reward.commanderExp}</span>
+                        <span className="tnum" style={R.pill}>데이터 {b.reward.frontierData}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {(levelUps.length > 0 || (summary.achievements ?? []).length > 0) && (
+              <div className="cut" style={R.panel}>
+                {levelUps.map((l) => (
+                  <div key={l.name} style={{ ...R.flag, boxShadow: 'inset 3px 0 0 var(--accent)' }}>
+                    <span style={R.statK}>레벨 상승</span>
+                    <b style={{ fontSize: 17 }}>{l.name} <span className="tnum" style={{ color: 'var(--accent)' }}>Lv {l.from} → {l.to}</span></b>
+                  </div>
+                ))}
+                {(summary.achievements ?? []).map((a) => (
+                  <div key={a} style={{ ...R.flag, boxShadow: 'inset 3px 0 0 #ffd166' }}>
+                    <span style={R.statK}>도전 과제 달성</span>
+                    <b style={{ fontSize: 16, color: '#ffd166', display: 'flex', gap: 6, alignItems: 'center' }}><Icon name="star" size={14} /> {a}</b>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {hasRight && (
+            <section style={R.col}>
+              {summary.timeline && summary.timeline.length >= 2 && (
+                <div className="cut" style={R.panel}>
+                  <h3 style={R.h3}>전투 흐름</h3>
+                  <BattleGraph data={summary.timeline} />
+                </div>
+              )}
+              {summary.outcome === 'victory' && summary.outro && summary.outro.length > 0 && (
+                <div className="cut" style={R.panel}><Dialogue lines={summary.outro} compact /></div>
+              )}
+            </section>
+          )}
+        </div>
+
+        <footer style={R.foot}>
+          <button className="cbtn cut" style={R.retry} onClick={onRetry}>같은 편성으로 재도전</button>
+          <button className="cbtn cut" style={R.done} onClick={onDone}>정비로 돌아가기</button>
+        </footer>
       </div>
-    </Shell>
+    </div>
   );
 }
 
@@ -184,4 +264,37 @@ const S = {
   bonus: { display: 'grid', gap: 4, padding: '10px 12px', background: 'var(--bg)' },
   row: { display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 },
   btn: { minHeight: 60, minWidth: 140, fontSize: 17 },
+} satisfies Record<string, CSSProperties>;
+
+/** 결과 화면(3.47) — 작전 개요 화면과 같은 치수 */
+const R = {
+  backdrop: { position: 'absolute', inset: 0, background: 'rgba(9,10,9,0.9)', backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)', display: 'grid', placeItems: 'center', zIndex: 20, padding: 12 },
+  sheet: { width: 'min(1120px, 100%)', maxHeight: '100%', display: 'grid', gridTemplateRows: 'auto minmax(0, 1fr) auto', gap: 12, minHeight: 0 },
+  hero: {
+    display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap', padding: '16px 22px',
+    background: 'linear-gradient(115deg, color-mix(in srgb, var(--g) 24%, var(--panel)) 0%, var(--panel) 60%)', boxShadow: 'inset 4px 0 0 var(--g)',
+  },
+  kicker: { fontSize: 13, color: 'var(--ink-dim)' },
+  title: { margin: 0, fontSize: 34, lineHeight: 1.1, fontWeight: 800, letterSpacing: '-0.01em' },
+  lead: { display: 'flex', alignItems: 'center', gap: 12, marginLeft: 'auto' },
+  body: { display: 'grid', gap: 12, minHeight: 0 },
+  col: { display: 'grid', alignContent: 'start', gap: 12, overflowY: 'auto', touchAction: 'pan-y', minHeight: 0 },
+  panel: { display: 'grid', alignContent: 'start', gap: 10, padding: '14px 18px', background: 'var(--panel)' },
+  h3: { margin: 0, fontSize: 16 },
+  p: { margin: 0, fontSize: 15, lineHeight: 1.5 },
+  note: { margin: 0, fontSize: 14, lineHeight: 1.5, color: 'var(--ink-dim)' },
+  dim: { color: 'var(--ink-dim)', fontSize: 13 },
+  stats: { display: 'flex', flexWrap: 'wrap', gap: '8px 30px', margin: 0 },
+  stat: { display: 'grid', gap: 0 },
+  statK: { fontSize: 12, color: 'var(--ink-dim)' },
+  statV: { margin: 0, fontSize: 24, fontWeight: 800 },
+  rewards: { display: 'flex', flexWrap: 'wrap', gap: '8px 34px' },
+  reward: { display: 'grid', gap: 0 },
+  big: { fontSize: 30, fontWeight: 800, color: 'var(--accent)' },
+  bonusRow: { display: 'flex', gap: 8, alignItems: 'center', padding: '8px 12px', background: 'var(--bg)', fontSize: 15, flexWrap: 'wrap' },
+  pill: { fontSize: 12, padding: '2px 8px', borderRadius: 10, background: 'var(--panel-hi)', color: 'var(--ink-dim)', whiteSpace: 'nowrap' },
+  flag: { display: 'grid', gap: 2, padding: '8px 12px', background: 'var(--bg)' },
+  foot: { display: 'flex', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' },
+  retry: { minHeight: 64, minWidth: 200, fontSize: 17 },
+  done: { minHeight: 64, minWidth: 240, fontSize: 19, fontWeight: 700, background: 'var(--accent)', color: 'var(--accent-ink)', boxShadow: 'none' },
 } satisfies Record<string, CSSProperties>;

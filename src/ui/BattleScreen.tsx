@@ -34,6 +34,7 @@ import { TutorialCoach, tutorialDone } from './TutorialCoach';
 import { MechanicCoach, useMechanicCoach } from './MechanicCoach';
 import { MECHANIC_SLOT, clearBeacon, mechanicOf, toggleSiege, useMechanicAt } from '../engine/mechanics';
 import { spawnUnit } from '../engine/spawn';
+import { CHAPTERS } from '../data/chapters';
 import { type BattleSummary, ConfirmExit, ResultScreen } from './ResultModal';
 import { fmtTime, TopBar } from './TopBar';
 import { Minimap } from './Minimap';
@@ -549,7 +550,10 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           </div>
         </div>
       )}
-      {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} onRetry={onRetry} onDone={onExit} />}
+      {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} onRetry={onRetry} onDone={onExit} ctx={{
+        missionName: mission.name, kicker: endless ? '상시 작전' : `${CHAPTERS[mission.chapter ?? 1]?.name ?? ''} · 작전 ${mission.order}`,
+        commander: { id: loadout.mainCommanderId, name: commanderById.get(loadout.mainCommanderId)?.name ?? '', color: themeColor },
+      }} />}
 
       {coach && !result && <TutorialCoach loop={loop} onClose={() => setCoach(false)} />}
       {mechCoach.visible && mechCoach.hint && info?.kind !== 'mechanic' && <MechanicCoach title={mechCoach.hint.title} text={mechCoach.hint.text} now={mechCoach.hint.now} onClose={mechCoach.close} />}
