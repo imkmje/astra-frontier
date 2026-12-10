@@ -108,7 +108,7 @@ function phaseSpire(ph: number, accent: number): M.Vehicle {
 const solarMats = (accent: number) => ({
   gold: std(0xe2b65a, 0.22, 1, { emissive: 0x6a4410, emissiveIntensity: 0.5 }),
   ivory: std(0xf3ead2, 0.3, 0.35),
-  sun: glow(0xffd36a, 1.9),
+  sun: glow(0xffd36a, 1.6),   // 3.42: 1.9 → 1.6 (여럿 모이면 빛 덩어리로 뭉개지던 것)
   accent: glow(accent, 2.6),
   sail: std(0xfff2c8, 0.4, 0.1, { emissive: 0xffc860, emissiveIntensity: 0.7, side: THREE.DoubleSide }),
 });
@@ -118,7 +118,9 @@ function solarSoldier(ph: number, accent: number): THREE.Group {
   const m = solarMats(accent);
   const g = new THREE.Group();
   const y = 1.3 + bob(ph) * 0.15;
-  g.add(mesh(new THREE.SphereGeometry(0.42, 16, 12), m.sun, 0, y, 0, false));
+  // 3.42: 빛 구슬을 작게(0.42 → 0.27) 하고 금빛 혼천의 고리 안에 둔다 → 여럿 모여도 한 기씩 구분된다
+  g.add(mesh(new THREE.SphereGeometry(0.27, 16, 12), m.sun, 0, y, 0, false));
+  const ring2 = mesh(new THREE.TorusGeometry(0.42, 0.03, 6, 24), m.gold, 0, y, 0); ring2.rotation.set(0.4, 0, Math.PI / 2 - 0.3); g.add(ring2);
   const spin = (ph >= 0 ? ph : 0) * TAU * 0.25;
   for (let i = 0; i < 8; i++) {
     const a = spin + (i / 8) * TAU;

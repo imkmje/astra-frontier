@@ -530,6 +530,52 @@ export function shadeChitin(g: THREE.Object3D): void {
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   });
 }
+/**
+ * 기원·사령관 전용 모델 명암 (3.42): 한 가지 색 덩어리 대신
+ *  - 아래는 어둡고 위는 밝은 높이 명암
+ *  - 각진 면(flatShading: 결정·고철)은 면마다 밝기를 조금씩 달리해 반짝이는 면이 생긴다
+ * 빛나는 부품(강한 발광)·바닥 빛(반투명)·갑각(제 줄무늬가 있음)은 건드리지 않는다.
+ */
+export function shadeModel(g: THREE.Object3D): void {
+  g.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(g);
+  const h = Math.max(0.01, box.max.y - box.min.y);
+  const v = new THREE.Vector3(), n = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  g.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh || Array.isArray(m.material)) return;
+    const mat = m.material as THREE.MeshStandardMaterial;
+    if (!mat.isMeshStandardMaterial || mat.userData.chitin || mat.transparent) return;
+    if (mat.emissiveIntensity > 1 && mat.emissive.getHex() !== 0) return;
+    const facet = !!mat.flatShading;
+    const geo = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+    const pos = geo.attributes.position as THREE.BufferAttribute;
+    const col = new Float32Array(pos.count * 3);
+    for (let f = 0; f < pos.count; f += 3) {
+      let jitter = 1, up = 0;
+      if (facet) {
+        a.fromBufferAttribute(pos, f).applyMatrix4(m.matrixWorld);
+        b.fromBufferAttribute(pos, f + 1).applyMatrix4(m.matrixWorld);
+        c.fromBufferAttribute(pos, f + 2).applyMatrix4(m.matrixWorld);
+        n.subVectors(c, b).cross(a.clone().sub(b)).normalize();
+        // 면마다 고정된 무작위 밝기 (같은 모델은 늘 같은 무늬)
+        const s = Math.sin((a.x + b.y * 1.7 + c.z * 2.3) * 12.9898 + f * 0.618) * 43758.5453;
+        jitter = 0.6 + 0.75 * (s - Math.floor(s));
+        up = Math.max(0, n.y) * 0.35;                // 위를 향한 면은 하늘빛을 받아 밝게
+      }
+      for (let k = 0; k < 3 && f + k < pos.count; k++) {
+        v.fromBufferAttribute(pos, f + k).applyMatrix4(m.matrixWorld);
+        const t = Math.min(1, Math.max(0, (v.y - box.min.y) / h));
+        const shade = (0.45 + 0.8 * t) * jitter + up;  // 바닥 0.45 → 꼭대기 1.25
+        col.set([shade, shade, shade * 1.02], (f + k) * 3);
+      }
+    }
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    m.geometry = geo;
+    mat.vertexColors = true;
+    mat.needsUpdate = true;
+  });
+}
 /** 표면을 살짝 울퉁불퉁하게 (생물 느낌) */
 function bumpy(g: THREE.BufferGeometry, amp: number, f: number, seed = 0): THREE.BufferGeometry {
   const p = g.attributes.position as THREE.BufferAttribute; const v = new THREE.Vector3();

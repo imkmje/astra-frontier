@@ -123,7 +123,15 @@ function arcNest(): THREE.Group {
 /* ───────────── 오르 (결정체): 떠 있는 결정, 안쪽에서 새는 빛 ───────────── */
 
 const kitMat = <T extends THREE.Material>(m: T): T => { m.userData.kit = true; return m; };
-const crystal = (hex: number) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.12, metalness: 0.55, emissive: hex, emissiveIntensity: 0.06, flatShading: true }));
+const crystal = (hex: number) => kitMat(new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).multiplyScalar(1.7), roughness: 0.3, metalness: 0.1, emissive: hex, emissiveIntensity: 0.12, envMapIntensity: 1.2, flatShading: true }));
+/** 결정 무더기: 한 점에서 여러 방향으로 솟은 가는 결정 n 개 (크기·기울기 제각각) */
+function cluster(g: THREE.Group, m: THREE.Material, x: number, y: number, z: number, r: number, n: number, seed = 0): void {
+  for (let i = 0; i < n; i++) {
+    const a = seed + i * 2.399, tilt = 0.25 + ((i * 37 + seed * 11) % 5) * 0.09, k = 0.55 + ((i * 13 + seed * 7) % 4) * 0.15;
+    const o = mesh(octa(r * k, 2.6), m, x + Math.cos(a) * r * 0.5, y + r * k * 1.6, z + Math.sin(a) * r * 0.5);
+    o.rotation.set(Math.sin(a) * tilt, 0, -Math.cos(a) * tilt); g.add(o);
+  }
+}
 const octa = (r: number, sy = 1) => new THREE.OctahedronGeometry(r, 0).scale(1, sy, 1);
 const hoverY = (ph: number, base: number) => base + (ph >= 0 ? Math.sin(ph * Math.PI * 2) * 0.06 : 0);
 
@@ -135,6 +143,9 @@ function orrShard(ph: number): THREE.Group {
   g.add(lit(octa(0.16, 1.6), core, 0, y, 0));
   g.add(mesh(octa(0.2, 1.5).rotateZ(0.5), c, 0.15, y + 0.1, 0.55));
   g.add(mesh(octa(0.2, 1.5).rotateZ(-0.5), c, -0.15, y - 0.1, -0.55));
+  // 둘레를 도는 부스러기 결정 (동작 위상에 따라 돈다)
+  const spin = (ph >= 0 ? ph : 0) * Math.PI * 2;
+  for (let i = 0; i < 4; i++) { const a = spin + i * 1.57; g.add(mesh(octa(0.07, 1.8), c, Math.cos(a) * 0.75, y + 0.35 * Math.sin(a * 2 + i), Math.sin(a) * 0.75)); }
   g.add(lit(new THREE.RingGeometry(0.3, 0.42, 6).rotateX(-Math.PI / 2), core, 0, 0.05, 0));
   return g;
 }
@@ -142,6 +153,7 @@ function orrShardling(ph: number): THREE.Group {
   const c = crystal(0x5c78b0), core = glowMat(0xb8d4ff, 2.2);
   const g = new THREE.Group(); const y = hoverY(ph, 0.7);
   g.add(mesh(octa(0.35, 1.5), c, 0, y, 0)); g.add(lit(octa(0.12, 1.5), core, 0, y, 0));
+  for (const s of [-1, 1]) g.add(mesh(octa(0.12, 1.8).rotateX(s * 0.6), c, -0.05, y + 0.1, s * 0.3));
   return g;
 }
 
@@ -168,6 +180,7 @@ function orrAnchor(ph: number): THREE.Group {
   for (const s of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.15, 0.7, 0.9).rotateX(s * 0.5), c, 0, y - 0.8, s * 0.45));
   for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; g.add(lit(octa(0.09, 1.8), core, Math.cos(a) * 0.75, y + 0.95, Math.sin(a) * 0.75)); }
   g.add(lit(new THREE.CylinderGeometry(0.4, 0.4, 0.05, 6), core, 0, y + 0.92, 0));
+  for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + 0.5; cluster(g, c, Math.cos(a) * 0.55, y + 0.8, Math.sin(a) * 0.55, 0.22, 3, i * 3); }
   return g;
 }
 
@@ -183,19 +196,34 @@ function orrColossus(ph: number): THREE.Group {
   }
   g.add(lit(new THREE.TorusGeometry(1.5, 0.05, 4, 32).rotateX(Math.PI / 2 - 0.25), core, 0, y + 2.4, 0));
   for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; g.add(mesh(new THREE.BoxGeometry(0.08, 0.2, 0.08), pale, Math.cos(a) * 1.5, y + 2.4 + Math.sin(a) * 0.37, Math.sin(a) * 1.5)); }
-  g.add(mesh(new THREE.CylinderGeometry(1.1, 1.3, 0.3, 6), c, 0, y + 0.1, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.9, 1.25, 0.25, 7), c, 0, y + 0.05, 0));
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.3; cluster(g, pale, Math.cos(a) * 1.15, y, Math.sin(a) * 1.15, 0.3, 3, i); }
   return g;
 }
 
 /* ───────────── 녹스 (태양족): 흑요석 몸체, 가려진 해의 금빛 테두리 ───────────── */
 
-const obsidian = (hex = 0x1c1822) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.25, metalness: 0.6 }));
+// 3.42: 새까만 덩어리로만 보이던 것 → 조금 밝힌 각진 흑요석(면마다 반사가 다르다)
+const noxStone = (hex = 0x5a4e6e) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.2, metalness: 0.2, emissive: 0x2a1630, emissiveIntensity: 0.45, envMapIntensity: 1.5, flatShading: true }));
+/** 잔향 쪽 검은 쇠붙이(자루·멍에 등) — 예전 흑요석 그대로 */
+const obsidian = (hex: number) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.25, metalness: 0.6 }));
+/** 깎은 돌덩이 모양 (각진 구) */
+const gem = (sx: number, sy: number, sz: number, d = 1) => new THREE.IcosahedronGeometry(1, d).scale(sx, sy, sz);
+/** 흑요석 몸에 금빛 갈라진 틈 n 줄 */
+function cracks(g: THREE.Group, m: THREE.Material, x: number, y: number, z: number, r: number, n: number): void {
+  for (let i = 0; i < n; i++) {
+    const a = i * 2.2 + 0.4;
+    const o = lit(new THREE.BoxGeometry(0.03, r * 0.9, 0.03), m, x + Math.cos(a) * r * 0.98, y, z + Math.sin(a) * r * 0.98);
+    o.rotation.set(Math.sin(a) * 0.5, 0, Math.cos(a) * 0.5); g.add(o);
+  }
+}
 
 /** 그림자 구슬: 검은 구슬 + 둘레를 도는 얇은 금빛 고리(코로나) */
 function noxOrb(ph: number): THREE.Group {
   const g = new THREE.Group(); const y = hoverY(ph, 1.0);
   const rim = glowMat(0xffb04a, 2.8);
-  g.add(mesh(new THREE.SphereGeometry(0.5, 20, 14), obsidian(), 0, y, 0));
+  g.add(mesh(gem(0.5, 0.5, 0.5), noxStone(), 0, y, 0));
+  cracks(g, rim, 0, y, 0, 0.5, 3);
   g.add(lit(new THREE.TorusGeometry(0.58, 0.03, 4, 32).rotateX(Math.PI / 2 - 0.3), rim, 0, y, 0));
   for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; g.add(lit(new THREE.ConeGeometry(0.03, 0.2, 3).rotateZ(-Math.PI / 2).rotateY(-a), rim, Math.cos(a) * 0.68, y, Math.sin(a) * 0.68)); }
   return g;
@@ -204,11 +232,11 @@ function noxOrb(ph: number): THREE.Group {
 /** 차단벽: 앞으로 휜 높은 방패 판 + 가장자리 금빛, 판 뒤의 작은 몸통 */
 function noxWall(ph: number): THREE.Group {
   const g = new THREE.Group(); const y = hoverY(ph, 0.5);
-  const body = obsidian(), plate = obsidian(0x2a2430), rim = glowMat(0xffb04a, 2.4);
+  const body = noxStone(), plate = noxStone(0x4a3e58), rim = glowMat(0xffb04a, 2.4);
   g.add(mesh(new THREE.CylinderGeometry(1.4, 1.4, 2.0, 16, 1, true, -0.75, 1.5).rotateY(Math.PI / 2), plate, -0.9, y + 1.0, 0));
   g.add(lit(new THREE.TorusGeometry(1.4, 0.04, 4, 16, 1.5).rotateX(Math.PI / 2).rotateY(Math.PI / 2 - 0.75 + Math.PI / 2), rim, -0.9, y + 2.0, 0));
   g.add(lit(new THREE.TorusGeometry(1.4, 0.04, 4, 16, 1.5).rotateX(Math.PI / 2).rotateY(Math.PI / 2 - 0.75 + Math.PI / 2), rim, -0.9, y, 0));
-  g.add(mesh(new THREE.BoxGeometry(0.7, 0.6, 0.9), body, -0.6, y + 0.6, 0));
+  g.add(mesh(gem(0.45, 0.42, 0.5, 0), body, -0.55, y + 0.6, 0));
   g.add(lit(new THREE.SphereGeometry(0.15, 10, 8), rim, -0.6, y + 1.0, 0));
   g.add(mesh(new THREE.CylinderGeometry(0.45, 0.6, 0.2, 8), body, -0.6, 0.1, 0));
   return g;
@@ -217,21 +245,22 @@ function noxWall(ph: number): THREE.Group {
 /** 코로나 포: 세 다리 위 검은 원반, 원반 테두리에 빛이 모인다 */
 function noxCorona(ph: number): THREE.Group {
   const g = new THREE.Group(); const y = hoverY(ph, 1.4);
-  const body = obsidian(), rim = glowMat(0xffb04a, 2.6);
+  const body = noxStone(), rim = glowMat(0xffb04a, 2.6);
   g.add(mesh(new THREE.CylinderGeometry(0.9, 0.5, 0.25, 20).rotateZ(-0.6), body, 0.1, y + 0.5, 0));
   g.add(lit(new THREE.TorusGeometry(0.9, 0.05, 4, 28).rotateY(Math.PI / 2).rotateZ(-0.6), rim, 0.17, y + 0.6, 0));
   g.add(lit(new THREE.SphereGeometry(0.16, 10, 8), rim, 0.45, y + 0.9, 0));
   for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; limb(g, V(0, y + 0.2, 0), V(Math.cos(a) * 0.9, 0.05, Math.sin(a) * 0.9), 0.07, 0.04, body, 5); }
-  g.add(mesh(new THREE.SphereGeometry(0.35, 12, 8), body, 0, y + 0.15, 0));
+  g.add(mesh(gem(0.35, 0.3, 0.35), body, 0, y + 0.15, 0));
   return g;
 }
 
 /** 본그림자 거신: 묵직한 몸체, 등에 거대한 원형 차광판(가려진 해), 테두리에 코로나 */
 function noxUmbra(ph: number): THREE.Group {
   const g = new THREE.Group(); const y = hoverY(ph, 0.8);
-  const body = obsidian(), plate = obsidian(0x120e18), rim = glowMat(0xffb04a, 2.8);
-  g.add(mesh(new THREE.BoxGeometry(2.2, 1.0, 1.5), body, 0, y + 0.5, 0));
-  g.add(mesh(new THREE.BoxGeometry(0.8, 0.6, 0.9), body, 1.2, y + 0.7, 0));
+  const body = noxStone(), plate = noxStone(0x3a3046), rim = glowMat(0xffb04a, 2.8);
+  g.add(mesh(gem(1.25, 0.6, 0.85), body, 0, y + 0.55, 0));
+  g.add(mesh(gem(0.5, 0.38, 0.5, 0), body, 1.2, y + 0.7, 0));
+  cracks(g, rim, 0, y + 0.55, 0, 0.85, 5);
   g.add(lit(new THREE.BoxGeometry(0.1, 0.12, 0.6), rim, 1.62, y + 0.75, 0));
   g.add(mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.12, 32).rotateZ(Math.PI / 2 - 0.35), plate, -0.6, y + 2.2, 0));
   g.add(lit(new THREE.TorusGeometry(1.72, 0.07, 4, 40).rotateY(Math.PI / 2).rotateZ(-0.35), rim, -0.6, y + 2.2, 0));

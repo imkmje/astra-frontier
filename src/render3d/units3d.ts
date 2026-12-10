@@ -199,7 +199,8 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
       const base = recolorFor(variant, lv);
       // 제 색을 지켜야 하는 재질(userData.kit: 흑요석·결정)은 아군 공통 보정을 건너뛴다
       const recolor = (m: THREE.Material): THREE.Material => (m.userData.kit || !base ? m.clone() : base(m));
-      return { model: bake(build(ph), { recolor }), base: 0 };
+      const g = build(ph); F.shadeChitin(g); F.shadeModel(g);
+      return { model: bake(g, { recolor }), base: 0 };
     }
   }
   const mech = mechFor(kind, variant, lv, sig);
@@ -226,8 +227,8 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
   if (kit) {
     const om = buildOriginModel(kit.id, kind, ph, lv.accent);
     if (om) {
-      if ('group' in om) return { model: bake(om.group, { recolor }), base: 0 };
-      const v = om.vehicle;
+      if ('group' in om) { F.shadeModel(om.group); return { model: bake(om.group, { recolor }), base: 0 }; }
+      const v = om.vehicle; F.shadeModel(v.root);
       return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 };
     }
   }
