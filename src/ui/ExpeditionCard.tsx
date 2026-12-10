@@ -38,7 +38,7 @@ export function ExpeditionCard({ save, missions, poolSize, commanderName, mainNa
         <h3>원정 <small>{done ? `완수 ${done}번, ` : ''}{best ? `최고 ${best}/${EXPEDITION_LEN}` : '아직 기록 없음'}</small></h3>
         <p>이미 깬 작전 {EXPEDITION_LEN}개를 무작위로 골라 이어서 치른다. 주력 사령관과 난이도는 시작할 때 정한 대로 끝까지 간다.</p>
         <ul className="ops-exp-rules">
-          <li>이기면 살아남은 병력(최대 20기)과 깎인 기지 내구가 다음 작전으로 이어진다.</li>
+          <li>이기면 살아남은 병력(최대 20기)과 깎인 기지 내구가 다음 작전으로 이어진다. 이어 온 병력이 처음 병력을 대신하고, 처음 병력보다 적게 살아남았으면 모자란 만큼만 채워 준다.</li>
           <li>작전 사이에 보급 하나를 고른다: 기지 수리, 자재 수송, 에테르 저장고, 야전 정비 가운데 셋이 나온다.</li>
           <li>지거나 물러나면 원정은 거기서 끝난다. 재도전은 없다.</li>
           <li>셋을 모두 이기면 개척 데이터 +{EXPEDITION_BONUS}. 작전마다 받는 보상은 평소와 같다.</li>

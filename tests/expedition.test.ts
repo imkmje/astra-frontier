@@ -86,12 +86,29 @@ describe('원정 (4.15)', () => {
     expect(state.resources.alloy).toBe(plain.state.resources.alloy + 100);
     expect(state.resources.ether).toBe(plain.state.resources.ether + 40);
     const mine = (s: typeof state) => s.units.filter((u) => u.controller === 'player').length;
-    expect(mine(state)).toBe(mine(plain.state) + CARRY_UNIT_CAP);
+    // 4.17.4: 이어 온 병력이 시작 병력을 대신한다 (시작 병력 수 ≤ 상한이면 시작 병력은 0)
+    const squadN = main.startingSquad.reduce((a, g) => a + g.count, 0);
+    expect(mine(state)).toBe(mine(plain.state) - squadN + Math.max(squadN, CARRY_UNIT_CAP));
     const half = state.units.filter((u) => u.defId === unitId && u.hp < u.stats.maxHp);
     expect(half.length).toBeGreaterThanOrEqual(CARRY_UNIT_CAP);
     const out = carryOut(state, ctx);
     expect(out.baseHp).toBeCloseTo(0.5, 2);
     expect(out.units.length).toBeLessThanOrEqual(CARRY_UNIT_CAP);
     expect(out.units.every((u) => state.buildable.includes(u.defId))).toBe(true);
+  });
+
+  it('엔진(4.17.4): 살아 온 병력이 시작 병력보다 적으면 그 차이만큼만 시작 병력으로 채운다', () => {
+    const mission = missions.find((m) => m.id === story[1].id)!;
+    const main = commanders[0];
+    const setup = { mission, loadout: { mainCommanderId: main.id, deputyId: commanders[1].id }, theme: { player: '#fff', enemy: '#f00' }, commanderLevel: 10 };
+    const mine = (s: ReturnType<typeof createBattle>['state']) => s.units.filter((u) => u.controller === 'player').length;
+    const plain = createBattle(setup);
+    const squadN = main.startingSquad.reduce((a, g) => a + g.count, 0);
+    const none = createBattle({ ...setup, carry: { baseHp: 1, units: [] } });
+    expect(mine(none.state)).toBe(mine(plain.state)); // 다 잃었으면 시작 병력 그대로
+    const one = createBattle({ ...setup, carry: { baseHp: 1, units: [{ defId: main.units[0].id, hp: 1 }] } });
+    expect(mine(one.state)).toBe(mine(plain.state)); // 1기 이어 오면 시작 병력은 1기 줄어 총수 같음
+    const many = createBattle({ ...setup, carry: { baseHp: 1, units: Array.from({ length: squadN + 3 }, () => ({ defId: main.units[0].id, hp: 1 })) } });
+    expect(mine(many.state)).toBe(mine(plain.state) + 3); // 시작 병력보다 많으면 시작 병력 없이 이어 온 것만
   });
 });

@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.17.4', date: '2026-12-11', kind: 'patch', title: '원정: 병력이 끝없이 불어나지 않게',
+    changes: [
+      { category: '밸런스', text: '원정 2·3번째 작전에서 이어 온 병력이 사령관의 처음 병력을 대신한다. 전에는 처음 병력이 매번 공짜로 더해져 병력이 계속 불어났다.' },
+      { category: '밸런스', text: '살아 온 병력이 처음 병력보다 적으면 모자란 수만큼만 처음 병력으로 채운다. 크게 져도 맨손으로 시작하지는 않는다.' },
+    ],
+  },
+  {
     version: '4.17.3', date: '2026-12-11', kind: 'patch', title: '서리족 사령관·관제관 초상화',
     changes: [
       { category: '변경', text: '보레아·스카디가 임시 그림 대신 다른 사령관과 같은 사진풍 초상화를 쓴다.' },

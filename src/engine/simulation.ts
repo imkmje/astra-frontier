@@ -201,7 +201,11 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
 
   // 시작 병력: 기지 앞 격자 대형
   const base = mission.map.points.find((p) => p.kind === 'playerBase')!;
-  const squad = main.startingSquad.flatMap((g) => Array.from({ length: g.count }, () => g.unitId));
+  const fullSquad = main.startingSquad.flatMap((g) => Array.from({ length: g.count }, () => g.unitId));
+  // (4.17.4) 원정 2·3번째 작전: 이어 온 병력이 시작 병력을 대신한다(공짜 병력이 쌓이지 않게).
+  // 살아 온 병력이 시작 병력보다 적으면 그 수만큼만 채워 준다.
+  const carried = setup.carry?.units ? Math.min(CARRY_UNIT_CAP, setup.carry.units.filter((u) => unitById.has(u.defId)).length) : 0;
+  const squad = setup.carry?.units ? fullSquad.slice(0, Math.max(0, fullSquad.length - carried)) : fullSquad;
   squad.forEach((unitId, i) => {
     const col = Math.floor(i / 3);
     const row = (i % 3) - 1;
