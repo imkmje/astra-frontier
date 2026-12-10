@@ -3,6 +3,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { MECH_IDS, registerMech, buildMechPose, SHOOT_POSE, hasMech } from '../src/render3d/mechKit';
 import { mechFor, unitLook, LIVERIES } from '../src/render3d/units3d';
 
@@ -10,19 +11,23 @@ import { mechFor, unitLook, LIVERIES } from '../src/render3d/units3d';
 const G = globalThis as unknown as { ProgressEvent?: unknown };
 if (!G.ProgressEvent) G.ProgressEvent = class extends Event { loaded = 0; total = 0; lengthComputable = false; constructor(t: string, o: { loaded?: number; total?: number } = {}) { super(t); this.loaded = o.loaded ?? 0; this.total = o.total ?? 0; } };
 
-const file = (id: string) => `public/assets3d/mechs/${id}.gltf`;
+const file = (id: string) => `public/assets3d/mechs/${id}.glb`;
+const anims: Record<string, string[]> = {};
+const buf = (id: string) => { const b = readFileSync(file(id)); return b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength); };
 
 describe('보행 기계 모델', () => {
   beforeAll(async () => {
     for (const id of MECH_IDS) {
-      const g = await new GLTFLoader().parseAsync(readFileSync(file(id), 'utf8'), '');
+      await MeshoptDecoder.ready;
+      const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buf(id), '');
+      anims[id] = g.animations.map((a) => a.name);
       registerMech(id, g);
     }
   });
   it('세 모델 파일이 있고, 걷기·서 있기·쏘기 동작이 들어 있다', async () => {
     for (const id of MECH_IDS) {
       expect(existsSync(file(id)), id).toBe(true);
-      const names = (JSON.parse(readFileSync(file(id), 'utf8')).animations as { name: string }[]).map((a) => a.name);
+      const names = anims[id];
       for (const n of ['Walk', 'Idle', 'Shoot']) expect(names, `${id} ${n}`).toContain(n);
       expect(hasMech(id)).toBe(true);
     }

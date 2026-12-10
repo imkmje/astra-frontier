@@ -52,7 +52,12 @@ const RecordsScreen = lazy(() => import('./RecordsScreen').then((m) => ({ defaul
 const GrowthScreen = lazy(() => import('./GrowthScreen').then((m) => ({ default: m.GrowthScreen })));
 const ChangelogModal = lazy(() => import('./ChangelogModal').then((m) => ({ default: m.ChangelogModal })));
 /** 전투 화면을 미리 받아 두기 (작전 개요를 여는 순간 부른다) */
-export const preloadBattle = () => { void import('./BattleScreen'); };
+export const preloadBattle = (m?: MissionDef) => {
+  void import('./BattleScreen');
+  // 4.7: 3D 전장 코드와 그 작전의 자원도 미리 받아 둔다
+  void import('../render3d/battle3d');
+  if (m) void import('../render3d/prefetch').then((p) => p.prefetchBattle(m));
+};
 import { setTutorialDone, tutorialDone } from './TutorialCoach';
 import { resetMechanicTried } from './mechanicHint';
 import { clearBattleSnapshot, loadBattleSnapshot, type BattleSnapshot } from '../store/battleSnapshot';
@@ -335,13 +340,14 @@ export default function App() {
   });
 
   if (briefing && mission) {
-    preloadBattle();
+    preloadBattle(mission);
     return <BriefingScreen mission={mission} save={save} difficulty={difficulty} unlockAll={unlockAll}
       onPick={pick} onDifficulty={(d) => { setDifficulty(d); saveDifficulty(d); }}
       onBack={() => setBriefing(false)} onLaunch={launch} flags={flags} />;
   }
 
   if (pickOps && mission) {
+    preloadBattle(mission);
     return <OpsScreen missions={missions} save={save} difficulty={difficulty} mission={mission}
       kind={dailyActive ? 'daily' : weeklyActive ? 'weekly' : randomActive ? 'random' : mission.mode === 'endless' ? 'endless' : 'story'}
       nextMissionId={nextMissionId} main={mainCmdr} flags={flags} disabled={errors.length > 0}

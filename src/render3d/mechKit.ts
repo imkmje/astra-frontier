@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import * as M from '../mockup/models';
 
@@ -38,11 +39,12 @@ function matFor(name: string): THREE.MeshStandardMaterial {
 
 /** 전투 시작 전에 한 번 불러 둔다. 실패하면 예전 모델을 쓴다 */
 export async function loadMechs(base: string): Promise<void> {
-  const gl = new GLTFLoader();
+  // 4.7: 모델은 압축(meshopt)한 .glb — 예전 .gltf 4.7MB → 1.0MB
+  const gl = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   await Promise.all(MECH_IDS.map(async (id) => {
     if (loaded.has(id)) return;
     try {
-      registerMech(id, await gl.loadAsync(`${base}mechs/${id}.gltf`));
+      registerMech(id, await gl.loadAsync(`${base}mechs/${id}.glb`));
     } catch (e) {
       console.warn('[3D] 보행 기계 모델을 못 불러옴', id, e);
     }

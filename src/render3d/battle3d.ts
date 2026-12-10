@@ -313,6 +313,9 @@ export class Battle3D {
     for (const c of b.cores) b.scene.add(c.root);
     b.placeBeacons();
     if (b.L.towers) b.placeTowers();
+    // 4.7: 그림자·재질 셰이더를 불러오기 화면이 떠 있는 동안 미리 준비한다.
+    // (예전엔 첫 장면을 그리는 순간 한꺼번에 준비하느라 화면이 몇 초 멈췄다. 기기가 지원하면 병렬로 준비)
+    try { await b.renderer.compileAsync(b.scene, b.camera); } catch { /* 못 해도 첫 장면에서 준비됨 */ }
     return b;
   }
 
