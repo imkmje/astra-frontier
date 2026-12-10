@@ -58,9 +58,8 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
         ? { key: 'lens-ready', now: true, title: '집광 렌즈를 옮겨 보세요', text: '깜빡이는 [렌즈 옮기기]를 누른 뒤 곧 싸울 곳을 누르세요. 노란 빛의 원 안에 있는 내 병력은 더 세게, 더 멀리 쏘고 보호막이 빨리 찹니다.' }
         : { key: 'lens-charge', now: false, title: '헬리아의 고유 장치: 집광 렌즈', text: '지금은 기지 앞을 노란 빛의 원이 비추고 있습니다. 원 안에서 싸우면 강해져요. [렌즈 옮기기] 막대가 다 차면 다시 알려 드릴게요.' };
     case 'raiseDead': {
-      const n = s.mechanic.remnants?.length ?? 0;
-      if (s.mechanic.charge >= 1 && n >= 3) return { key: 'raise-ready', now: true, title: '망령 일으키기 준비 완료', text: '깜빡이는 [망령 일으키기]를 누른 뒤, 보랏빛 넋이 많이 모인 곳을 누르세요. 쓰러졌던 적이 그 모습 그대로 일어나 잠시 내 편으로 싸웁니다.' };
-      return { key: 'raise-wait', now: false, title: '에코의 고유 장치: 망령 일으키기', text: '적이 쓰러지면 그 자리에 보랏빛 넋이 남습니다(잠시 뒤 흩어짐). 막대가 차고 넋이 모이면 다시 알려 드릴게요.' };
+      // 3.36.2 패시브: 따로 할 일이 없으므로 처음 한 번만 알려 준다
+      return { key: 'raise-passive', now: false, title: '에코의 고유 장치: 망령 일으키기 (자동)', text: `누를 필요가 없는 자동 장치입니다. 에코 병력 곁에서 적이 쓰러지면 보랏빛 넋이 남고, 잠시 뒤 그 적의 모습 그대로 일어나 ${Math.round(m.duration)}초 동안 내 편으로 싸웁니다. 동시에 ${m.maxUnits}기까지 서 있을 수 있어요. 싸움터에 에코 병력을 붙여 두기만 하면 됩니다.` };
     }
     case 'magnet':
       return s.mechanic.charge >= 1

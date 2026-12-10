@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { createBattle, step } from '../src/engine/simulation';
 import { spawnUnit } from '../src/engine/spawn';
-import { mechanicTargetValid, useMechanicAt } from '../src/engine/mechanics';
+import { raisedUnits } from '../src/engine/mechanics';
 import { planMechanic } from '../src/engine/mechanicAI';
 import { damageUnit } from '../src/engine/combat';
 import { missions, commanders } from '../src/data/registry';
@@ -32,33 +32,37 @@ describe('에코 (3.35)', () => {
     expect(c.units).toHaveLength(4);
   });
 
-  it('쓰러진 적은 넋으로 남고, 일으키면 그 적이 잠시 내 편이 된다', () => {
+  it('3.36.2 패시브: 내 병력 곁에서 쓰러진 적은 잠시 뒤 저절로 내 편으로 일어선다', () => {
     const { s, ctx, at } = setup();
+    spawnUnit(s, 'ech_mourner', 'player', 'player', { ...at }, { type: 'idle' });
     for (let k = 0; k < 3; k++) kill(s, ctx, at.x + 60, at.y + k * 20);
     expect(s.mechanic.remnants).toHaveLength(3);
-    expect(mechanicTargetValid(s, ctx, { x: at.x + 60, y: at.y + 20 })).toBe(false); // 충전 전
-    s.mechanic.charge = 1;
-    expect(useMechanicAt(s, ctx, { x: at.x + 60, y: at.y + 20 }).ok).toBe(true);
-    const raised = s.units.filter((u) => u.defId === 'en_infantry' && u.side === 'player' && u.hp > 0);
+    for (let i = 0; i < 30 * 2; i++) step(s, ctx);
+    const raised = raisedUnits(s, 'player');
     expect(raised).toHaveLength(3);
-    expect(raised.every((u) => u.echo && u.controller === 'player')).toBe(true);
-    expect(s.mechanic.remnants).toHaveLength(0);
-    for (let i = 0; i < 30 * 26; i++) step(s, ctx);
-    expect(s.units.filter((u) => u.defId === 'en_infantry' && u.side === 'player' && u.hp > 0)).toHaveLength(0);
+    expect(raised.every((u) => u.echo && u.controller === 'player' && u.side === 'player')).toBe(true);
+    for (let i = 0; i < 30 * 22; i++) step(s, ctx);
+    expect(raisedUnits(s, 'player')).toHaveLength(0);
   });
 
-  it('넋은 시간이 지나면 흩어진다', () => {
+  it('내 병력이 멀리 있으면 넋이 남지 않는다', () => {
     const { s, ctx, at } = setup();
-    kill(s, ctx, at.x, at.y);
-    for (let i = 0; i < 30 * 27; i++) step(s, ctx);
+    spawnUnit(s, 'ech_mourner', 'player', 'player', { ...at }, { type: 'idle' });
+    kill(s, ctx, at.x + 1200, at.y);
     expect(s.mechanic.remnants ?? []).toHaveLength(0);
   });
 
-  it('AI 규칙: 넋이 3기 이상 모이면 일으킨다', () => {
+  it('동시에 서 있는 망령은 최대치를 넘지 않는다', () => {
     const { s, ctx, at } = setup();
+    const m = commanders.find((x) => x.id === 'echo')!.mechanic as { maxUnits: number };
     spawnUnit(s, 'ech_mourner', 'player', 'player', { ...at }, { type: 'idle' });
-    for (let k = 0; k < 4; k++) kill(s, ctx, at.x + 80, at.y + k * 15);
-    s.mechanic.charge = 1;
-    expect(planMechanic(s, ctx, 'player')).toBe(true);
+    for (let k = 0; k < m.maxUnits + 3; k++) kill(s, ctx, at.x + 60, at.y + k * 12);
+    for (let i = 0; i < 30 * 2; i++) step(s, ctx);
+    expect(raisedUnits(s, 'player')).toHaveLength(m.maxUnits);
+  });
+
+  it('AI 는 따로 쓰지 않는다 (패시브)', () => {
+    const { s, ctx } = setup();
+    expect(planMechanic(s, ctx, 'player')).toBe(false);
   });
 });

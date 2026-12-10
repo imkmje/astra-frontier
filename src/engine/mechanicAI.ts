@@ -5,7 +5,7 @@
  */
 import type { BattleCtx } from './combat';
 import {
-  magnetPullable, remnantsIn, scrapIn, rewindTargets, echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
+  magnetPullable, scrapIn, rewindTargets, echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
 } from './mechanics';
 import type { BattleState, MechanicOwner, UnitState, Vec2 } from './types';
 
@@ -51,13 +51,8 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       if (Math.round(s.time) % 5 !== 0) return false;
       return use(centroid(mine));
     }
-    case 'raiseDead': {
-      if (st.charge < 1) return false;
-      // 넋이 가장 많이 모인 곳 (3기 이상), 내 병력 곁이면 더 좋다
-      let best: Vec2 | null = null, n = 0;
-      for (const r of st.remnants ?? []) { const k = remnantsIn(s, r.pos, m.radius, who).length; if (k > n) { n = k; best = r.pos; } }
-      return n >= 3 && use(best);
-    }
+    case 'raiseDead':
+      return false; // 3.36.2 패시브: 저절로 일어난다
     case 'magnet': {
       if (st.charge < 1) return false;
       // 적과 맞붙은 병력이 있을 때: 쇳덩이가 많고 끌어올 중장갑이 걸리는 곳 (병력 곁에서 고른다)

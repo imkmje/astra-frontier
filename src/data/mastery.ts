@@ -126,9 +126,9 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
   echo: {
     troops: { name: '오래 머무는 넋', describe: (n) => `일으킨 망령 유지 시간 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'raiseDead' ? { ...m, duration: m.duration * (1 + 0.04 * n) } : m) },
-    command: { name: '부르는 소리', describe: (n) => `망령 일으키기 충전 -${pct(0.03 * n)}`,
-      mechanic: (m, n) => (m.type === 'raiseDead' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
-    signature: { name: '큰 장송', describe: (n) => `한 번에 일으키는 망령 +${Math.floor(n / 3)}기 (3점마다)`,
+    command: { name: '부르는 소리', describe: (n) => `넋을 거두는 거리 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'raiseDead' ? { ...m, radius: m.radius * (1 + 0.04 * n) } : m) },
+    signature: { name: '큰 장송', describe: (n) => `동시에 서 있는 망령 +${Math.floor(n / 3)}기 (3점마다)`,
       mechanic: (m, n) => (m.type === 'raiseDead' ? { ...m, maxUnits: m.maxUnits + Math.floor(n / 3) } : m) },
   },
   magna: {

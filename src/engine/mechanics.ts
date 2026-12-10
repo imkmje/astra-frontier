@@ -46,10 +46,11 @@
  *   충전이 차면 아군 곁에 어둠의 원을 duration 초 드리운다. 원 안의 적은 enemyModifiers(사거리 감소 등),
  *   원 안의 내 병력은 숨는다(적은 reveal 안에 들어와야 노린다) + allyModifiers(보호막 회복 등).
  *
- * 에코 · 망령 일으키기 (raiseDead, 3.35)
- *   쓰러진 적(보스·시설 제외)은 그 자리에 넋으로 남는다(combat.leaveRemnant, remnantLife 초 뒤 흩어짐).
- *   충전이 차면 구역을 골라 그 안의 넋을 maxUnits 기까지 일으킨다: 그 적의 모습 그대로 내 편이 되어
- *   duration 초 동안 싸우고 사라진다(echo 표시: 반투명 보랏빛, 병력 상한에 들지 않음).
+ * 에코 · 망령 일으키기 (raiseDead, 3.35 → 3.36.2 패시브)
+ *   내 병력 곁(radius)에서 쓰러진 적(보스·시설 제외)은 그 자리에 넋으로 남는다(combat.leaveRemnant).
+ *   넋은 riseDelay 초 뒤 저절로 일어나 그 적의 모습 그대로 내 편이 되어 duration 초 동안 싸우고 사라진다
+ *   (echo 표시: 반투명 보랏빛, 병력 상한에 들지 않음). 동시에 서 있는 망령은 maxUnits 기까지 —
+ *   자리가 없으면 넋은 remnantLife 초까지 기다렸다가 자리가 나면 일어난다. 버튼으로 쓰는 장치가 아니다.
  *
  * 마그나 · 거대 자석 (magnet, 3.36)
  *   쓰러진 적은 그 자리에 쇳덩이로 남는다(combat.leaveRemnant, scrapLife 초 뒤 녹슮). 병력이 줍는 자재 잔해와는 따로다.
@@ -121,7 +122,6 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'spawnNest') return m.creepRadius;
   if (m?.type === 'rewind') return m.radius;
   if (m?.type === 'eclipse') return m.radius;
-  if (m?.type === 'raiseDead') return m.radius;
   if (m?.type === 'magnet') return m.radius;
   return null;
 }
@@ -142,7 +142,6 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'spawnNest') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'rewind') return st.charge >= 1 && rewindTargets(s, pos, m, who).length > 0;
   if (m?.type === 'eclipse') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
-  if (m?.type === 'raiseDead') return st.charge >= 1 && remnantsIn(s, pos, m.radius, who).length > 0;
   if (m?.type === 'magnet') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   return false;
 }
@@ -247,30 +246,6 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     st.charge = 0;
     emit(s, 'flash', pos, SUN_COLOR, { life: 0.3, size: m.radius * 1.4 });
     emit(s, 'ring', pos, SUN_COLOR, { life: 0.8, size: m.radius * 2.2 });
-    cue();
-    used();
-    return { ok: true };
-  }
-  if (m.type === 'raiseDead') {
-    if (st.charge < 1) return { ok: false, reason: 'charge' };
-    const picked = remnantsIn(s, pos, m.radius, who).slice(0, m.maxUnits);
-    if (!picked.length) return { ok: false, reason: 'range' };
-    for (const r of picked) {
-      const c = spawnUnit(s, r.defId, 'player', who, r.pos);
-      if (!c) continue;
-      c.echo = true; c.expireAt = s.time + m.duration;
-      c.buffs.push({ key: RAISED_KEY, until: PERMANENT, modifiers: m.modifiers });
-      const def = unitById.get(c.defId);
-      if (def) refreshUnitStats(c, def, s.modifiers[who], s.time);
-      c.hp = c.stats.maxHp * m.hpFraction; c.shield = c.stats.maxShield ?? 0;
-      c.facing = c.turretAngle = 0;
-      emit(s, 'ring', r.pos, ECHO_COLOR, { life: 0.6, size: c.radius * 3.2 });
-      emit(s, 'smoke', r.pos, '#4a3e66', { count: 5, speed: 50, life: 1.1, size: c.radius, drag: 1 });
-    }
-    const gone = new Set(picked);
-    st.remnants = (st.remnants ?? []).filter((r) => !gone.has(r));
-    st.charge = 0;
-    emit(s, 'ring', pos, ECHO_COLOR, { life: 1, size: m.radius * 2 });
     cue();
     used();
     return { ok: true };
@@ -504,10 +479,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
     if (m.type === 'echoClone') recharge(m.recharge);
     if (m.type === 'spawnNest') { recharge(m.recharge); updateNests(s, m, who, dt); }
     if (m.type === 'rewind') { recharge(m.recharge); recordHistory(s, m, who, dt); }
-    if (m.type === 'raiseDead') {
-      recharge(m.recharge);
-      if (st.remnants?.length && st.remnants[0].at + m.remnantLife < s.time) st.remnants = st.remnants.filter((r) => r.at + m.remnantLife >= s.time);
-    }
+    if (m.type === 'raiseDead') updateRaise(s, m, who);
     if (m.type === 'magnet') {
       recharge(m.recharge);
       if (st.scrap?.length && st.scrap[0].at + m.scrapLife < s.time) st.scrap = st.scrap.filter((p) => p.at + m.scrapLife >= s.time);
@@ -800,6 +772,40 @@ export function updateMerges(s: BattleState, dt: number): void {
 /* ───────────── 망령 일으키기 ───────────── */
 
 const RAISED_KEY = 'raised';
+type RaiseMech = Extract<CommanderMechanic, { type: 'raiseDead' }>;
+
+/** who 가 지금 일으켜 세워 둔 망령 */
+export function raisedUnits(s: BattleState, who: MechanicOwner = 'player'): UnitState[] {
+  return s.units.filter((u) => u.controller === who && u.hp > 0 && u.buffs.some((b) => b.key === RAISED_KEY));
+}
+
+/** 매 틱: 오래된 넋은 흩어지고, riseDelay 가 지난 넋은 자리가 나는 대로(오래된 것부터) 일어난다 */
+function updateRaise(s: BattleState, m: RaiseMech, who: MechanicOwner): void {
+  const st = mstate(s, who);
+  if (!st.remnants?.length) return;
+  if (st.remnants[0].at + m.remnantLife < s.time) st.remnants = st.remnants.filter((r) => r.at + m.remnantLife >= s.time);
+  let room = m.maxUnits - raisedUnits(s, who).length;
+  if (room <= 0) return;
+  const ready = st.remnants.filter((r) => s.time - r.at >= m.riseDelay);
+  if (!ready.length) return;
+  const gone = new Set<object>();
+  for (const r of ready) {
+    if (room <= 0) break;
+    gone.add(r);
+    const c = spawnUnit(s, r.defId, 'player', who, r.pos);
+    if (!c) continue;
+    c.echo = true; c.expireAt = s.time + m.duration;
+    c.buffs.push({ key: RAISED_KEY, until: PERMANENT, modifiers: m.modifiers });
+    const def = unitById.get(c.defId);
+    if (def) refreshUnitStats(c, def, s.modifiers[who], s.time);
+    c.hp = c.stats.maxHp * m.hpFraction; c.shield = c.stats.maxShield ?? 0;
+    c.facing = c.turretAngle = 0;
+    room--;
+    emit(s, 'ring', r.pos, ECHO_COLOR, { life: 0.6, size: c.radius * 3.2 });
+    emit(s, 'smoke', r.pos, '#4a3e66', { count: 5, speed: 50, life: 1.1, size: c.radius, drag: 1 });
+  }
+  st.remnants = st.remnants.filter((r) => !gone.has(r));
+}
 
 /** 구역 안 넋 (가운데에 가까운 것부터) */
 export function remnantsIn(s: BattleState, pos: Vec2, radius: number, who: MechanicOwner = 'player') {

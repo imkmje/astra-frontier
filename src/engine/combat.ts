@@ -133,7 +133,11 @@ function leaveRemnant(s: BattleState, u: UnitState, def: UnitDef): void {
   }
   if (def.phases || def.spawner || def.tags.includes('structure') || def.stats.moveSpeed <= 0) return;
   for (const who of s.ally ? (['player', 'allyAI'] as const) : (['player'] as const)) {
-    if (ownerCommander(s, who)?.mechanic?.type !== 'raiseDead') continue;
+    const rm = ownerCommander(s, who)?.mechanic;
+    if (rm?.type !== 'raiseDead') continue;
+    // 3.36.2 패시브: 그 사령관 병력 곁에서 쓰러진 적만 넋이 된다
+    const r2 = rm.radius * rm.radius;
+    if (!s.units.some((a) => a.controller === who && a.hp > 0 && dist2(a.pos, u.pos) <= r2)) continue;
     const r = (ownerState(s, who).remnants ??= []);
     r.push({ defId: u.defId, pos: { x: u.pos.x, y: u.pos.y }, at: s.time });
     if (r.length > 40) r.shift();

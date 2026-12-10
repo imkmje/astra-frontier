@@ -341,8 +341,9 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 일식 (3.34): 아군 곁에 어둠의 원을 duration 초 드리운다. 안의 적은 enemyModifiers, 안의 내 병력은 숨고(reveal 안에서만 보임) allyModifiers */
   | { type: 'eclipse'; radius: number; recharge: number; duration: number; maxDistance: number; reveal: number;
       enemyModifiers: StatModifier[]; allyModifiers: StatModifier[] }
-  /** 망령 일으키기 (3.35): 쓰러진 적이 넋으로 남고(remnantLife 초), 충전이 차면 구역 안 넋을 maxUnits 기까지 duration 초 동안 내 편으로 일으킨다 */
-  | { type: 'raiseDead'; radius: number; recharge: number; maxUnits: number; duration: number; hpFraction: number; remnantLife: number; modifiers: StatModifier[] }
+  /** 망령 일으키기 (3.35, 3.36.2 패시브): 내 병력 곁(radius)에서 쓰러진 적이 넋으로 남고, riseDelay 초 뒤 저절로 일어나
+   *  duration 초 동안 내 편으로 싸운다. 동시에 서 있는 망령은 maxUnits 기까지 — 자리가 없으면 넋은 remnantLife 초까지 기다린다 */
+  | { type: 'raiseDead'; radius: number; maxUnits: number; duration: number; hpFraction: number; remnantLife: number; riseDelay: number; modifiers: StatModifier[] }
   /** 거대 자석 (3.36): 쓰러진 적이 쇳덩이로 남는다(scrapLife 초). 아군 곁 구역의 쇳덩이를 빨아들여 고철 포탑·벽을
    *  baseBuilds + 쇳덩이 piecesPerBuild 개마다 하나씩(최대 maxBuilds) 세우고, 둘레(pullRadius)의 적 중장갑을 끌어와 stun 초 묶는다 */
   | { type: 'magnet'; radius: number; recharge: number; maxDistance: number; turretId: Id; wallId: Id; scrapLife: number;

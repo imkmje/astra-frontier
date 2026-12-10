@@ -10,8 +10,9 @@
  *  그리트      : 재조립 — 충전 막대 + 잔해 수, 다 차면 구역을 골라 잔해를 다시 세움
  */
 import type { CSSProperties } from 'react';
-import { unitById } from '../data/registry';
-import { activeEclipse, liveNests, mechanicOf, siegeSummary } from '../engine/mechanics';
+import { commanderById, unitById } from '../data/registry';
+import { HoldButton } from './HoldButton';
+import { activeEclipse, liveNests, mechanicOf, raisedUnits, siegeSummary } from '../engine/mechanics';
 import type { BattleState } from '../engine/types';
 
 interface Props {
@@ -19,13 +20,15 @@ interface Props {
   selected: ReadonlySet<number>;
   aiming: boolean;
   onAim: () => void;
+  /** 길게 눌렀을 때: 장치 설명 카드 (3.36.2) */
+  onInfo: () => void;
   onToggleSiege: () => void;
   onToast: (msg: string) => void;
   /** 처음 써 보기 안내 중: 버튼을 깜빡여 가리킨다 (3.4.0) */
   hint?: boolean;
 }
 
-export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSiege, onToast, hint }: Props) {
+export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSiege, onToast, onInfo, hint }: Props) {
   const m = mechanicOf(s);
   if (!m) return null;
 
@@ -102,16 +105,14 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
       onAim();
     };
   } else if (m.type === 'raiseDead') {
+    // 3.36.2 패시브: 누를 필요 없이 저절로 일어난다. 버튼은 지금 서 있는 망령 수만 보여 준다
+    const up = raisedUnits(s).length;
     const n = s.mechanic.remnants?.length ?? 0;
     title = '망령 일으키기';
-    fill = s.mechanic.charge;
-    ready = s.mechanic.charge >= 1 && n > 0;
-    sub = s.mechanic.charge < 1 ? `충전 ${Math.floor(s.mechanic.charge * 100)}% · 넋 ${n}` : n ? `넋 ${n}` : '넋 없음';
-    onClick = () => {
-      if (s.mechanic.charge < 1) { onToast('망령 일으키기 충전 중입니다'); return; }
-      if (!n) { onToast('일으킬 넋이 없습니다. 적이 쓰러지면 그 자리에 보랏빛 넋이 남습니다'); return; }
-      onAim();
-    };
+    fill = up / m.maxUnits;
+    ready = false;
+    sub = `망령 ${up}/${m.maxUnits}${n ? ` · 넋 ${n}` : ''}`;
+    onClick = () => onToast(`자동 장치입니다. 에코 병력 곁에서 쓰러진 적은 잠시 뒤 저절로 망령으로 일어나 ${Math.round(m.duration)}초 동안 함께 싸웁니다 (동시에 ${m.maxUnits}기까지)`);
   } else if (m.type === 'magnet') {
     const n = (s.mechanic.scrap ?? []).reduce((a, p) => a + p.n, 0);
     title = '거대 자석';
@@ -166,7 +167,7 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
   }
 
   return (
-    <button className={`cbtn cut${hint && !aiming ? ' hint-pulse' : ''}`} aria-pressed={aiming} onClick={onClick} aria-label={`${m.name}: ${title}`}
+    <HoldButton className={`cbtn cut${hint && !aiming ? ' hint-pulse' : ''}`} ariaPressed={aiming} onTap={onClick} onHold={onInfo} ariaLabel={`${m.name}: ${title}. 길게 누르면 설명`}
       style={{
         ...S.btn,
         boxShadow: aiming ? 'inset 0 0 0 2px #fff' : ready && fill !== null ? 'inset 0 0 0 2px var(--accent)' : 'inset 0 0 0 1px var(--accent)',
@@ -175,7 +176,7 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
       <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{title}</span>
       <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
       {fill !== null && <span style={{ ...S.bar, width: `${fill * 100}%` }} />}
-    </button>
+    </HoldButton>
   );
 }
 
@@ -187,3 +188,15 @@ const S = {
   },
   bar: { position: 'absolute', left: 0, bottom: 0, height: 5, background: 'var(--accent)' },
 } satisfies Record<string, CSSProperties>;
+
+/** 길게 눌러 여는 설명 카드 내용 (3.36.2): 사령관 이름 · 장치 이름, 장치 설명, 쓰는 법 */
+export function mechanicInfo(s: BattleState): { kind: 'mechanic'; title: string; body: string; how: string } | null {
+  const m = mechanicOf(s);
+  const c = commanderById.get(s.loadout.mainCommanderId);
+  if (!m) return null;
+  const how = m.type === 'raiseDead' ? '자동 — 누를 필요 없음. 버튼에는 지금 서 있는 망령 수가 보입니다'
+    : m.type === 'siegeMode' ? '공성 병종을 고른 뒤 버튼을 누르면 전개·해제'
+    : m.type === 'dropBeacon' ? '버튼을 누른 뒤 지도에서 강하 지점을 고르기 (충전 없음)'
+    : '아래 막대가 다 차면 버튼을 누른 뒤 지도에서 쓸 곳을 고르기';
+  return { kind: 'mechanic', title: `${c?.name ?? ''}의 고유 장치 · ${m.name}`, body: m.description, how };
+}

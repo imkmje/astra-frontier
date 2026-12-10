@@ -202,6 +202,7 @@ export type InfoTarget =
   | { kind: 'skill'; slot: number; cost: number; auto: boolean }
   | { kind: 'unit'; id: string; cost: { alloy: number; ether: number }; auto: boolean }
   | { kind: 'pad'; key: PadKey }
+  | { kind: 'mechanic'; title: string; body: string; how: string }
   | { kind: 'income'; alloy: { base: number; nodes: number; total: number }; ether: number;
       earned: { base: number; nodes: number; salvage: number; waves: number }; nodesOwned: number; nodesTotal: number };
 
@@ -258,6 +259,10 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
       ['└ 잔해·격퇴 보급', `${r(e.salvage)} · ${r(e.waves)}`],
     ];
     pos = { top: 92, left: 8 };
+  } else if (target.kind === 'mechanic') {
+    title = target.title; body = target.body;
+    facts = [['쓰는 법', target.how]];
+    pos = { bottom: 128, left: 'clamp(256px, 23vw, 292px)' };
   } else {
     const h = PAD_HELP[target.key];
     title = h.title; body = h.text;
@@ -283,7 +288,7 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
       {facts.length > 0 && target.kind !== 'income' && (
         <div style={S.facts}>
           {facts.map(([k, v]) => (
-            <div key={k} style={{ display: 'grid', lineHeight: 1.25, gridColumn: k === '비용' ? '1 / -1' : undefined }}>
+            <div key={k} style={{ display: 'grid', lineHeight: 1.25, gridColumn: k === '비용' || k === '쓰는 법' ? '1 / -1' : undefined }}>
               <span style={{ fontSize: 12, color: 'var(--ink-dim)' }}>{k}</span>
               <span className="tnum" style={{ fontSize: 14 }}>{v}</span>
             </div>

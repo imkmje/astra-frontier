@@ -28,7 +28,7 @@ import { resolveGlobal } from '../engine/stats';
 import { Num } from './Num';
 import { sfx } from '../audio/sfx';
 import { loadAutoPrefs, saveAutoPrefs, toggleIn } from './autoPrefs';
-import { MechanicButton } from './MechanicButton';
+import { MechanicButton, mechanicInfo } from './MechanicButton';
 import { AllyButton } from './AllyButton';
 import { TutorialCoach, tutorialDone } from './TutorialCoach';
 import { MechanicCoach, useMechanicCoach } from './MechanicCoach';
@@ -122,7 +122,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const [showUpgrades, setShowUpgrades] = useState(false);
   const [showBuild, setShowBuild] = useState(false);
   /** 길게 눌러 연 설명 카드 */
-  const [info, setInfo] = useState<{ kind: 'skill'; slot: number } | { kind: 'unit'; id: string } | { kind: 'pad'; key: PadKey } | { kind: 'income' } | null>(null);
+  const [info, setInfo] = useState<{ kind: 'skill'; slot: number } | { kind: 'unit'; id: string } | { kind: 'pad'; key: PadKey } | { kind: 'income' } | { kind: 'mechanic' } | null>(null);
 
   useEffect(() => loop.subscribe(rerender), [loop]);
   // 소리: 매 프레임 엔진이 쌓아 둔 소리를 꺼내 재생, 배경음은 전투 동안만
@@ -284,6 +284,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           nodesOwned: mission.map.points.filter((p) => p.kind === 'alloyNode' && s.points[p.id]?.owner === 'player').length,
           nodesTotal: mission.map.points.filter((p) => p.kind === 'alloyNode').length,
         }
+          : info.kind === 'mechanic' ? mechanicInfo(s)
           : info;
 
   const onGroup = (g: Group) => {
@@ -352,7 +353,6 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : mech?.type === 'phaseGate' ? '관문은 아군 병력이나 아군 지점 근처의 빈 땅에만 세울 수 있습니다'
             : mech?.type === 'reassemble' ? '내 병력 잔해(주황 표시)가 있는 곳을 골라야 합니다'
             : mech?.type === 'solarLens' ? '렌즈는 아군 병력이나 아군 지점 근처에만 비출 수 있습니다'
-            : mech?.type === 'raiseDead' ? '보랏빛 넋이 남아 있는 곳을 골라야 합니다'
             : mech?.type === 'magnet' ? '내 병력이나 확보한 지점 가까이, 지나갈 수 있는 땅을 골라야 합니다'
             : mech?.type === 'eclipse' ? '일식은 아군 병력이나 아군 지점 근처에만 드리울 수 있습니다'
             : mech?.type === 'rewind' ? '되돌릴 병력(다쳤거나 쓰러진 병력)이 있는 곳을 골라야 합니다'
@@ -414,7 +414,6 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'phaseGate' ? '전선 관문을 세울 곳을 누르세요 (아군 근처만). 기지 앞 관문과 이어집니다'
                 : mech.type === 'reassemble' ? '다시 세울 잔해가 모인 곳을 누르세요 (주황 표시)'
                 : mech.type === 'solarLens' ? '빛을 비출 곳을 누르세요 (아군 근처만). 원 안의 내 병력이 강해집니다'
-                : mech.type === 'raiseDead' ? '넋을 일으킬 곳을 누르세요 (보랏빛 표시). 쓰러진 적이 잠시 내 편이 됩니다'
                 : mech.type === 'magnet' ? '자석을 내릴 곳을 누르세요. 노란 테의 쇳덩이로 고철 포탑·벽을 세우고, 둘레의 적 중장갑을 끌어옵니다'
                 : mech.type === 'eclipse' ? '어둠을 드리울 곳을 누르세요 (아군 근처만). 안의 적은 사거리가 짧아지고 내 병력은 숨습니다'
                 : mech.type === 'rewind' ? '되감을 곳을 누르세요. 그 안의 병력이 몇 초 전 자리·체력으로 돌아갑니다 (하늘색 점)'
@@ -472,7 +471,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           <MechanicButton state={s} selected={sel} aiming={aimingSlot === MECHANIC_SLOT} hint={!!mechCoach.hint?.now}
             onAim={() => { setRallyMode(false); setAimingSlot((cur) => (cur === MECHANIC_SLOT ? null : MECHANIC_SLOT)); }}
             onToggleSiege={() => { toggleSiege(s, sel); rerender(); }}
-            onToast={setToast} />
+            onToast={setToast}
+            onInfo={() => { setAimingSlot((cur) => (cur === MECHANIC_SLOT ? null : cur)); setInfo((v) => (v?.kind === 'mechanic' ? null : { kind: 'mechanic' })); }} />
         </div>
         <CommandDock
           state={s}
@@ -547,7 +547,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} onRetry={onRetry} onDone={onExit} />}
 
       {coach && !result && <TutorialCoach loop={loop} onClose={() => setCoach(false)} />}
-      {mechCoach.visible && mechCoach.hint && <MechanicCoach title={mechCoach.hint.title} text={mechCoach.hint.text} now={mechCoach.hint.now} onClose={mechCoach.close} />}
+      {mechCoach.visible && mechCoach.hint && info?.kind !== 'mechanic' && <MechanicCoach title={mechCoach.hint.title} text={mechCoach.hint.text} now={mechCoach.hint.now} onClose={mechCoach.close} />}
       {toast && <div className="cut" style={S.toast} role="alert">{toast.text}</div>}
     </div>
   );

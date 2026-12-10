@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { ILLUSTRATED, IllustratedPortrait } from './IllustratedPortrait';
 
-export const PHOTO = new Set(['ironclad', 'valkyrie07', 'logan', 'seraph', 'morgan', 'selin']);
+export const PHOTO = new Set(['ironclad', 'valkyrie07', 'logan', 'seraph', 'morgan', 'selin', 'arche', 'orr', 'nox', 'echo', 'magna']);
 const VARIANT: Record<string, number> = { valkyrie07: 0, ironclad: 1, logan: 2, seraph: 3, morgan: 1 };
 
 function variantOf(id: string): number {
