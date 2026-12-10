@@ -189,6 +189,7 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
       commanders[k] = { level: lv, exp: nonNegInt(c.exp) };
       if (typeof c.doctrine === 'string' && c.doctrine) commanders[k].doctrine = c.doctrine;
       if (isRecord(c.mastery)) { const m = clampMastery(c.mastery as Partial<MasteryAlloc>, MASTERY_MAX_POINTS); if (masteryUsed(m)) commanders[k].mastery = m; }
+      if (typeof c.masteryAt === 'string' && c.masteryAt) commanders[k].masteryAt = c.masteryAt;
     }
   }
 
@@ -689,7 +690,7 @@ export function setMastery(save: SaveData, commanderId: Id, alloc: Partial<Maste
   const cur = save.commanders[commanderId];
   if (!cur) return save;
   const m = clampMastery(alloc, masteryPoints(cur.exp, progression));
-  const next = { ...cur };
+  const next = { ...cur, masteryAt: new Date().toISOString() };
   if (masteryUsed(m)) next.mastery = m; else delete next.mastery;
   return { ...save, commanders: { ...save.commanders, [commanderId]: next } };
 }

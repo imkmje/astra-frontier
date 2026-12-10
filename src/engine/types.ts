@@ -648,7 +648,8 @@ export const CURRENT_SAVE_VERSION = 2 as const;
 export interface MasteryPoints { troops: number; command: number; signature: number }
 
 export interface CommanderProgress { level: number; exp: number; /** (1.4) 고른 교리 */ doctrine?: Id;
-  /** (3.20) 지휘 숙련 점수 배분 */ mastery?: MasteryPoints }
+  /** (3.20) 지휘 숙련 점수 배분 */ mastery?: MasteryPoints;
+  /** (3.44.1) 숙련을 마지막으로 바꾼 때 (기기 연동에서 나중 것을 따른다) */ masteryAt?: string }
 export interface MissionRecord {
   clears: number;
   bestTimeSec: number | null;

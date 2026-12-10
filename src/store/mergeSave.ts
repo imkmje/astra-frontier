@@ -7,6 +7,7 @@
  *   → 기기별 "지금까지 번 총량 = 남은 데이터 + 연구에 쓴 데이터"를 구해 큰 쪽을 택하고,
  *     합친 연구에 든 비용을 뺀다.
  * - 편성·설정·업데이트 확인 표시: updatedAt 이 나중인 쪽
+ * - (3.44.1) 지휘 숙련: 사령관마다 마지막으로 바꾼 쪽.
  * - (2.0) 교리 선택: 나중에 저장한 쪽. 누적 기록: 항목별로 큰 쪽(두 기기 기록을 더하면 같은 판이 두 번 셀 수 있어서).
  *   도전 과제: 양쪽을 모두 (먼저 이룬 날짜).
  */
@@ -43,7 +44,13 @@ export function mergeSaves(a: SaveData, b: SaveData, nodes: ResearchNodeDef[]): 
     const x = a.commanders[id], y = b.commanders[id];
     if (!x || !y) { commanders[id] = (x ?? y)!; continue; }
     const doctrine = (newer === a ? x : y).doctrine ?? (newer === a ? y : x).doctrine;
-    commanders[id] = { level: Math.max(x.level, y.level), exp: Math.max(x.exp, y.exp), ...(doctrine ? { doctrine } : {}) };
+    // (3.44.1) 지휘 숙련: 마지막으로 바꾼 쪽. 예전에는 합칠 때 빠뜨려 연동할 때마다 배분이 지워졌다
+    const xa = x.masteryAt ?? '', ya = y.masteryAt ?? '';
+    const ms = xa === ya ? ((newer === a ? x : y).mastery ? (newer === a ? x : y) : (newer === a ? y : x)) : xa > ya ? x : y;
+    commanders[id] = {
+      level: Math.max(x.level, y.level), exp: Math.max(x.exp, y.exp), ...(doctrine ? { doctrine } : {}),
+      ...(ms.mastery ? { mastery: { ...ms.mastery } } : {}), ...(ms.masteryAt ? { masteryAt: ms.masteryAt } : {}),
+    };
   }
 
   const missions: SaveData['missions'] = {};
