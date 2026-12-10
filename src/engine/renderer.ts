@@ -670,6 +670,7 @@ function drawOwnerMechanic(ctx: CanvasRenderingContext2D, s: BattleState, ms: Me
   drawRewindGhosts(ctx, s, ms, cid, t);
   drawEclipse(ctx, s, ms, cid, t);
   drawBlizzard(ctx, s, ms, cid, t);
+  drawHunt(ctx, s, ms, cid, t);
   drawRemnants(ctx, s, ms, t);
   drawMagnetScrap(ctx, s, ms, t);
 }
@@ -728,6 +729,32 @@ function drawEclipse(ctx: CanvasRenderingContext2D, s: BattleState, ms: Mechanic
     ctx.lineTo(e.x + Math.cos(a) * (R * 0.97 + l), e.y + Math.sin(a) * (R * 0.97 + l)); ctx.stroke();
   }
   ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = 1;
+}
+
+/** 빙판 사냥터 (4.9): 반들거리는 얼음판 + 금 간 무늬 + 밖으로 도는 흰 테 */
+function drawHunt(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, cid: string, t: number): void {
+  const e = ms.hunt;
+  if (!e || e.until <= s.time) return;
+  const c = commanderById.get(cid);
+  const m = c && grownMechanic(s, c, cid);
+  const R = m?.type === 'iceHunt' ? m.radius : 220;
+  const dur = m?.type === 'iceHunt' ? m.duration : 8;
+  const k = Math.min(1, (s.time - (e.until - dur)) / 0.4) * Math.min(1, (e.until - s.time) / 0.8);
+  const g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, R);
+  g.addColorStop(0, 'rgba(235,248,255,0.38)'); g.addColorStop(0.9, 'rgba(200,232,255,0.28)'); g.addColorStop(1, 'rgba(200,232,255,0)');
+  ctx.globalAlpha = k; ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(e.x, e.y, R, 0, TAU); ctx.fill();
+  // 얼음 금: 가운데서 뻗는 꺾인 선
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = px(1.2); ctx.globalAlpha = k * 0.5;
+  for (let i = 0; i < 9; i++) {
+    const a = i * 0.7 + 0.3;
+    ctx.beginPath(); ctx.moveTo(e.x, e.y);
+    let x = e.x, y = e.y;
+    for (let j = 1; j <= 3; j++) { const aa = a + Math.sin(i * 3 + j) * 0.35; x = e.x + Math.cos(aa) * R * 0.3 * j; y = e.y + Math.sin(aa) * R * 0.3 * j; ctx.lineTo(x, y); }
+    ctx.stroke();
+  }
+  edgeRing(ctx, e.x, e.y, R * 0.97, '#e6f6ff', k * (0.7 + 0.2 * Math.sin(t * 4)));
   ctx.globalAlpha = 1;
 }
 

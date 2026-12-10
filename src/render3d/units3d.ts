@@ -45,7 +45,8 @@ export const LIVERIES: Record<string, Livery> = {
   helia: { id: 'helia', hull: 0xcfc6ae, dark: 0x5e5340, accent: 0xffd75e },          // 항성: 밝은 상아, 금빛
   grit: { id: 'grit', hull: 0x6e5a44, dark: 0x3a2f26, accent: 0xffb347 },            // 고철: 녹슨 갈색, 주황 용접빛
   veil: { id: 'veil', hull: 0x3e5a66, dark: 0x22323a, accent: 0x7ff0ff },            // 위상: 짙은 청록, 물빛 발광
-  borea: { id: 'borea', hull: 0xc8d8e4, dark: 0x4a5a6a, accent: 0x9fd8ff },          // 서리: 눈빛 흰 장갑, 얼음 하늘빛
+  skadi: { id: 'skadi', hull: 0x7e8e9c, dark: 0x343e4a, accent: 0xe6f6ff },          // 서리 사냥꾼: 잿빛 눈, 흰 얼음빛
+  borea: { id: 'borea', hull: 0x8ea4b6, dark: 0x3e4c5a, accent: 0x9fd8ff },          // 서리: 눈빛 흰 장갑, 얼음 하늘빛
 };
 const DEFAULT_LIVERY: Livery = { id: 'base', hull: M.PAL.hull, dark: M.PAL.hullDark, accent: M.PAL.holo };
 

@@ -71,6 +71,11 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       const fighting = mine.filter((u) => enemyNear(s, u.pos, 300));
       return fighting.length >= 3 && use(centroid(fighting));
     }
+    case 'iceHunt': {
+      if (st.charge < 1) return false;
+      const fighting = mine.filter((u) => enemyNear(s, u.pos, 300));
+      return fighting.length >= 3 && use(centroid(fighting));
+    }
     case 'blizzard': {
       if (st.charge < 1) return false;
       // 적과 맞붙은 병력이 3기 이상일 때, 그 둘레에서 적이 가장 많이 걸리는 곳

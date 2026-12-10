@@ -205,6 +205,28 @@ const ICONS: Record<string, ReactElement> = {
     <path d="M8 42h32" />
   </>),
 
+  /* ── 스카디 ── */
+  ska_frostVolley: (<>
+    <circle cx="24" cy="30" r="12" {...F} />
+    <circle cx="24" cy="30" r="12" {...DASH} />
+    <path d="M14 4l4 14M24 2v16M34 4l-4 14" />
+    <path d="M24 24v12M18 27l12 6M30 27l-12 6" />
+  </>),
+  ska_chase: (<>
+    <path d="M6 30l14-8-4 10 20-14-6 14 12-6" />
+    <path d="M30 10l10 0-2 10" />
+    <path d="M6 40h30" {...DASH} />
+  </>),
+  ska_shardStorm: (<>
+    <path d="M4 34L44 14" {...DASH} />
+    <path d="M10 26l6-2-2 6ZM22 22l7-3-2 7ZM34 15l8-3-3 8Z" {...F} />
+    <path d="M10 26l6-2-2 6ZM22 22l7-3-2 7ZM34 15l8-3-3 8Z" />
+  </>),
+  ska_deputyVolley: (<>
+    <circle cx="24" cy="30" r="12" {...F} />
+    <path d="M14 4l4 14M24 2v16M34 4l-4 14" />
+  </>),
+
   /* ── 오르 ── */
   orr_stasis: (<>
     <circle cx="24" cy="24" r="17" {...F} />

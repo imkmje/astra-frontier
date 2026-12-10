@@ -335,6 +335,7 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
     damage: u.stats.attackDamage,
     siegeMultiplier: u.siegeMul,
     chill: u.stats.chill || undefined,
+    shatter: u.stats.shatter || undefined,
     def: def.projectile,
     progress: 0,
     trail: [],
@@ -465,7 +466,10 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
   const t = p.targetUid !== null ? units.get(p.targetUid) : undefined;
   // 유도하지 않는 탄: 착탄 지점에 대상이 아직 있어야 명중 (빠른 유닛은 회피 가능)
   if (t && t.hp > 0 && dist2(t.pos, p.target) <= (t.radius + 10) ** 2) {
-    damageUnit(s, ctx, t, p.damage, p.ownerUid, p.def.armorPierce ?? 0);
+    // (4.9) 파쇄: 느려졌거나 얼어 있는 적에게 더 큰 피해
+    const shat = p.shatter && s.time < t.slowUntil && t.slowFactor < 1 ? 1 + p.shatter : 1;
+    if (shat > 1) emit(s, 'spark', t.pos, '#dff4ff', { count: 3, speed: 90, life: 0.25, size: 2 });
+    damageUnit(s, ctx, t, p.damage * shat, p.ownerUid, p.def.armorPierce ?? 0);
     hitFx(s, t.pos, color, p.damage >= 40);
     if (t.hp > 0) { hitStatus(s, t, p.def); if (p.chill) applyChill(s, t, p.chill); }
   } else {

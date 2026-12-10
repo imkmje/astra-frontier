@@ -12,7 +12,7 @@
 import type { CSSProperties } from 'react';
 import { commanderById, unitById } from '../data/registry';
 import { HoldButton } from './HoldButton';
-import { activeBlizzard, activeEclipse, liveNests, mechanicOf, raisedUnits, siegeSummary } from '../engine/mechanics';
+import { activeBlizzard, activeEclipse, activeHunt, liveNests, mechanicOf, raisedUnits, siegeSummary } from '../engine/mechanics';
 import type { BattleState } from '../engine/types';
 
 interface Props {
@@ -132,6 +132,17 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
     onClick = () => {
       if (e) { onToast('일식이 이미 드리워져 있습니다. 끝나면 다시 충전됩니다'); return; }
       if (!ready) { onToast('일식 충전 중입니다'); return; }
+      onAim();
+    };
+  } else if (m.type === 'iceHunt') {
+    const e = activeHunt(s);
+    title = '빙판 사냥터';
+    fill = e ? (e.until - s.time) / m.duration : s.mechanic.charge;
+    ready = !e && s.mechanic.charge >= 1;
+    sub = e ? `사냥 ${Math.ceil(e.until - s.time)}초` : ready ? '펼칠 수 있음' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
+    onClick = () => {
+      if (e) { onToast('사냥터가 이미 펼쳐져 있습니다. 끝나면 다시 충전됩니다'); return; }
+      if (!ready) { onToast('빙판 사냥터 충전 중입니다'); return; }
       onAim();
     };
   } else if (m.type === 'blizzard') {

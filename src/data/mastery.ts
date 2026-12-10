@@ -147,6 +147,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '짙은 어둠', describe: (n) => `어둠 속 적 약화 +${pct(0.05 * n)}`,
       mechanic: (m, n) => (m.type === 'eclipse' ? { ...m, enemyModifiers: m.enemyModifiers.map((x) => ({ ...x, value: x.value * (1 + 0.05 * n) })) } : m) },
   },
+  skadi: {
+    troops: { name: '넓은 빙판', describe: (n) => `사냥터 반경 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'iceHunt' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },
+    command: { name: '빠른 결빙', describe: (n) => `사냥터 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'iceHunt' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '긴 사냥', describe: (n) => `사냥터 지속 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'iceHunt' ? { ...m, duration: m.duration * (1 + 0.04 * n) } : m) },
+  },
   borea: {
     troops: { name: '넓은 눈보라', describe: (n) => `눈보라 반경 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'blizzard' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },

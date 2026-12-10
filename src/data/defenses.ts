@@ -121,6 +121,23 @@ export const defenses: UnitDef[] = [
     projectile: { style: 'missile', speed: 520, color: '#ff9a4a', trailLength: 12, splashRadius: 40, volley: 5 },
     visual: { hull: 'chevron', size: 15 }, role: 'back',
   },
+  // 서리 (4.9): 쏠 때마다 적을 얼려 묶는 시설
+  {
+    id: 'df_frostSpire', name: '서리 첨탑',
+    description: '얼음 결정을 빠르게 쏘아 가까운 적을 묶는다. 맞은 적은 냉기로 느려진다(겹쳐 최대 30%). 짓는 데 6초.',
+    side: 'player', tags: ['structure', 'armored'], cost: { alloy: 150, ether: 0 }, buildTime: 6, unlockLevel: 1,
+    stats: { maxHp: 950, armor: 4, chill: 0.15, moveSpeed: 0, attackDamage: 16, attackCooldown: 0.65, attackRange: 270, targets: ['ground', 'structure'], sightRange: 300 },
+    projectile: { style: 'tracer', speed: 900, color: '#dff4ff', trailLength: 14 },
+    visual: { hull: 'diamond', size: 16 }, role: 'front',
+  },
+  {
+    id: 'df_hailMortar', name: '우박 포대',
+    description: '얼음덩이를 멀리 떨어뜨려 뭉친 적을 한꺼번에 맞히고, 맞은 적 모두를 2.5초 동안 40% 느리게 한다. 짓는 데 9초.',
+    side: 'player', tags: ['structure', 'armored'], cost: { alloy: 200, ether: 30 }, buildTime: 9, unlockLevel: 1,
+    stats: { maxHp: 600, armor: 2, moveSpeed: 0, attackDamage: 36, attackCooldown: 3, attackRange: 430, targets: ['ground', 'structure'], sightRange: 450 },
+    projectile: { style: 'shell', speed: 420, color: '#bfe8ff', trailLength: 8, splashRadius: 60, arc: true, slow: { factor: 0.6, duration: 2.5 } },
+    visual: { hull: 'square', size: 15 }, role: 'back',
+  },
 ];
 
 /** (3.28) 기원별 [건설] 목록. 적혀 있지 않은 기원은 강철(기본) 목록 */
@@ -131,5 +148,6 @@ export const DEFENSE_SETS: Partial<Record<Origin, string[]>> = {
   항성: ['df_solarFocus', 'df_beacon'],
   잔향: ['df_resonator', 'df_echoBattery'],
   고철: ['df_scrapBulwark', 'df_junkRack'],
+  서리: ['df_frostSpire', 'df_hailMortar'],
 };
 export const defenseIdsFor = (origin: Origin | undefined): string[] => DEFENSE_SETS[origin ?? '강철'] ?? DEFENSE_SETS.강철!;

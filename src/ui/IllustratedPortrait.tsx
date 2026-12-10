@@ -85,6 +85,19 @@ const ART: Record<string, (c: string) => React.ReactNode> = {
     <path d="M20 44 C18 30 20 13 32 12 C44 13 46 30 44 44 L42 30 C40 22 36 18 32 18 C28 18 24 22 22 30 Z" fill="#2b2533" />
     <path d="M25 29 h5 M34 29 h5" stroke="#b9a6ff" strokeWidth="0.7" opacity="0.7" />
   </Frame>,
+  // 4.9 스카디(서리): 늑대 털 망토, 짧게 땋은 흰 머리, 얼굴의 푸른 사냥 무늬, 뒤로 비스듬한 얼음 창
+  skadi: (c) => <Frame id="skadi" color="#e6f6ff">
+    <path d="M50 4 L14 60" stroke="#e6f6ff" strokeWidth="2.2" opacity="0.55" />
+    <path d="M50 4 l-2 7 l6 -3 Z" fill="#e6f6ff" opacity="0.8" />
+    <path d="M5 64 C7 50 18 45 32 45 C46 45 57 50 59 64 Z" fill="#4a5560" />
+    <path d="M8 56 C12 46 20 43 26 44 L24 50 C18 50 12 53 8 56 Z M56 56 C52 46 44 43 38 44 L40 50 C46 50 52 53 56 56 Z" fill="#c8ccd0" />
+    <path d="M32 49 L32 64" stroke={c} strokeWidth="1" opacity="0.6" />
+    <Face skin="#d2ae98" shade="#b08c78" />
+    <path d="M21 30 C19 16 25 11 32 11 C39 11 45 16 43 30 L41 22 C38 18 34 17 30 18 C27 19 24 22 22 27 Z" fill="#eef2f6" />
+    <path d="M42 26 C45 32 45 40 42 46" stroke="#eef2f6" strokeWidth="3" fill="none" strokeLinecap="round" />
+    <path d="M24 32 l4 2 M24 35 l4 2" stroke="#7fc8ff" strokeWidth="1" strokeLinecap="round" />
+    <path d="M25 29 h5 M34 29 h5" stroke="#e6f6ff" strokeWidth="0.6" opacity="0.8" />
+  </Frame>,
   // 4.8 보레아(서리): 뒤에 큰 눈 결정, 털 두른 두건, 은빛 머리, 뺨의 서리
   borea: (c) => <Frame id="borea" color="#9fd8ff">
     <g stroke="#9fd8ff" strokeWidth="1.4" opacity="0.5" strokeLinecap="round">

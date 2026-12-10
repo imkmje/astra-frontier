@@ -10,7 +10,7 @@
 import * as THREE from 'three';
 import { commanders } from '../data/registry';
 
-export type KitId = 'phase' | 'stellar' | 'echo' | 'scrap';
+export type KitId = 'phase' | 'stellar' | 'echo' | 'scrap' | 'frost';
 
 export interface OriginKit {
   id: KitId;
@@ -24,7 +24,7 @@ export interface OriginKit {
   soldier?: (root: THREE.Object3D, accent: number) => void;
 }
 
-const ORIGIN_TO_KIT: Record<string, KitId> = { 위상: 'phase', 항성: 'stellar', 잔향: 'echo', 고철: 'scrap' };
+const ORIGIN_TO_KIT: Record<string, KitId> = { 위상: 'phase', 항성: 'stellar', 잔향: 'echo', 고철: 'scrap', 서리: 'frost' };
 const KIT_OF = new Map<string, KitId>(
   commanders.flatMap((c) => (c.origin && ORIGIN_TO_KIT[c.origin] ? [[c.id, ORIGIN_TO_KIT[c.origin]] as const] : [])),
 );
@@ -304,6 +304,54 @@ const KITS: Record<KitId, OriginKit> = {
       for (const z of [-0.18, 0.18]) {
         root.add(mesh(new THREE.CylinderGeometry(Math.max(0.05, W * 0.05), Math.max(0.05, W * 0.05), H * 0.7, 8), iron, cx - L * 0.42, b.max.y - H * 0.05, cz + z * W));
         root.add(mesh(new THREE.CircleGeometry(Math.max(0.04, W * 0.04), 8).rotateX(-Math.PI / 2), glowMat(accent, 2.4), cx - L * 0.42, b.max.y + H * 0.31, cz + z * W, false));
+      }
+    },
+  },
+  /* 서리 (4.9): 눈빛 흰 장갑 + 어깨·등에 돋은 얼음 결정 무리 + 아래 가장자리에 맺힌 고드름 */
+  frost: {
+    id: 'frost',
+    finish: (c, glowing) => {
+      if (glowing) return;
+      c.color.lerp(new THREE.Color(0x9fb2c2), 0.4);
+      c.roughness = Math.max(0.3, Math.min(c.roughness, 0.5)); c.metalness = Math.min(c.metalness, 0.5);
+    },
+    soldier: (root) => {
+      const { b, H } = measure(root);
+      const ice = tag(new THREE.MeshStandardMaterial({ color: 0x9fd4f2, emissive: 0x2a7ab8, emissiveIntensity: 0.35, roughness: 0.15, metalness: 0.1, flatShading: true }));
+      // 등에 진 얼음 결정 둘
+      for (const [z, k] of [[-H * 0.06, 1], [H * 0.07, 0.75]] as const) {
+        const o = mesh(new THREE.OctahedronGeometry(H * 0.07 * k, 0).scale(0.6, 1.8, 0.6), ice, -H * 0.15, b.min.y + H * (0.82 + 0.06 * k), z);
+        o.rotation.z = 0.35; root.add(o);
+      }
+    },
+    deco: (root, top) => {
+      const { b, L, H, W, cx, cz } = measure(root);
+      const ice = tag(new THREE.MeshStandardMaterial({ color: 0x9fd4f2, emissive: 0x2a7ab8, emissiveIntensity: 0.35, roughness: 0.15, metalness: 0.1, flatShading: true }));
+      const s = Math.max(0.2, Math.min(L, W) * 0.12);
+      // 어깨(위 모서리) 양쪽에 결정 무리: 큰 것 하나 + 작은 것 둘, 바깥으로 비스듬히
+      for (const sgn of [-1, 1]) {
+        const bx = cx - L * 0.12, by = b.max.y - H * 0.08, bz = cz + sgn * W * 0.38;
+        const cluster: Array<[number, number, number, number, number]> = [[0, 0, 0, 1.3, 0.35], [L * 0.1, -H * 0.04, sgn * W * 0.06, 0.8, 0.7], [-L * 0.09, -H * 0.03, -sgn * W * 0.02, 0.7, 0.1]];
+        for (const [dx, dy, dz, k, tilt] of cluster) {
+          const o = mesh(new THREE.OctahedronGeometry(s * k, 0).scale(0.55, 1.9, 0.55), ice, bx + dx, by + dy + s * k * 0.8, bz + dz);
+          o.rotation.set(sgn * (0.35 + tilt * 0.4), 0, tilt * 0.4); root.add(o);
+        }
+      }
+      // 아래 가장자리 고드름 (앞뒤 좌우)
+      const icicle = new THREE.ConeGeometry(Math.max(0.05, s * 0.28), Math.max(0.25, H * 0.16), 5).rotateX(Math.PI);
+      for (let i = 0; i < 6; i++) {
+        const t = (i + 0.5) / 6;
+        for (const sgn of [-1, 1]) root.add(mesh(icicle, ice, b.min.x + L * (0.1 + 0.8 * t), b.min.y + H * 0.38, cz + sgn * W * 0.5, false));
+      }
+      // 포탑 꼭대기에 작은 결정 하나
+      if (top !== root) {
+        top.updateMatrixWorld(true);
+        const tb = new THREE.Box3().setFromObject(top);
+        if (!tb.isEmpty()) {
+          const inv = new THREE.Matrix4().copy(top.matrixWorld).invert();
+          const p = new THREE.Vector3((tb.min.x + tb.max.x) / 2, tb.max.y, (tb.min.z + tb.max.z) / 2).applyMatrix4(inv);
+          top.add(mesh(new THREE.OctahedronGeometry(s * 0.8, 0).scale(0.5, 1.8, 0.5), ice, p.x - s, p.y + s * 0.9, p.z));
+        }
       }
     },
   },

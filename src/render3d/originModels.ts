@@ -399,6 +399,8 @@ export function buildOriginModel(kit: KitId, kind: string, ph: number, accent: n
       if (kind === 'apc' || kind === 'tank') return { vehicle: scrapCart(accent) };
       if (kind === 'walker') return { vehicle: scrapGolem(ph, accent) };
       return null;
+    case 'frost':
+      return null; // 서리족은 사람 모양 틀 그대로, 얼음 결정 장식(originKits)만 붙인다
   }
 }
 

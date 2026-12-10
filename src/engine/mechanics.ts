@@ -129,6 +129,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'rewind') return m.radius;
   if (m?.type === 'eclipse') return m.radius;
   if (m?.type === 'blizzard') return m.radius;
+  if (m?.type === 'iceHunt') return m.radius;
   if (m?.type === 'magnet') return m.radius;
   return null;
 }
@@ -150,6 +151,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'rewind') return st.charge >= 1 && rewindTargets(s, pos, m, who).length > 0;
   if (m?.type === 'eclipse') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   if (m?.type === 'blizzard') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
+  if (m?.type === 'iceHunt') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   if (m?.type === 'magnet') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   return false;
 }
@@ -160,7 +162,7 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
   const m = mechanicOf(s, who);
   if (!m) return null;
   if (m.type === 'titanCannon') return livingTitans(s, m.unitId, who).map((t) => ({ pos: t.pos, r: m.range }));
-  const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'magnet' ? m.maxDistance : 0;
+  const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'iceHunt' || m.type === 'magnet' ? m.maxDistance : 0;
   if (!d) return null;
   const zones = s.units.filter((u) => u.controller === who && u.hp > 0).map((u) => ({ pos: u.pos, r: d }));
   for (const p of ctx.mission.map.points) if (s.points[p.id]?.owner === 'player') zones.push({ pos: p.pos, r: d });
@@ -291,6 +293,17 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     st.charge = 0;
     emit(s, 'ring', pos, ECLIPSE_COLOR, { life: 0.9, size: m.radius * 2.2 });
     emit(s, 'smoke', pos, '#1a1622', { count: 14, speed: 90, life: 1.6, size: 26, drag: 1 });
+    cue();
+    used();
+    return { ok: true };
+  }
+  if (m.type === 'iceHunt') {
+    if (st.charge < 1) return { ok: false, reason: 'charge' };
+    if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
+    st.hunt = { x: pos.x, y: pos.y, until: s.time + m.duration };
+    st.charge = 0;
+    emit(s, 'ring', pos, HUNT_COLOR, { life: 0.7, size: m.radius * 2.2 });
+    emit(s, 'spark', pos, '#ffffff', { count: 18, speed: 160, life: 0.6, size: 2.5 });
     cue();
     used();
     return { ok: true };
@@ -518,6 +531,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
     }
     if (m.type === 'eclipse') { if (!activeEclipse(s, who)) recharge(m.recharge); updateEclipse(s, m, who, dt); }
     if (m.type === 'blizzard') { if (!activeBlizzard(s, who)) recharge(m.recharge); updateBlizzard(s, m, who, dt); }
+    if (m.type === 'iceHunt') { if (!activeHunt(s, who)) recharge(m.recharge); updateHunt(s, m, who, dt); }
     if (m.type === 'reassemble') {
       recharge(m.recharge);
       // 오래된 잔해는 녹슬어 사라진다
@@ -926,6 +940,46 @@ function updateBlizzard(s: BattleState, m: BlizzardMech, who: MechanicOwner, dt:
     if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
   }
   if (ended) { st.blizzard = null; emit(s, 'ring', e, BLIZZARD_COLOR, { life: 0.6, size: m.radius * 2 }); }
+}
+
+/* ───────────── 빙판 사냥터 (4.9) ───────────── */
+
+export const HUNT_COLOR = '#e6f6ff';
+const HUNT_ALLY = 'huntA';
+type HuntMech = Extract<CommanderMechanic, { type: 'iceHunt' }>;
+
+export function activeHunt(s: BattleState, who: MechanicOwner = 'player'): { x: number; y: number; until: number } | null {
+  const e = mstate(s, who).hunt;
+  return e && e.until > s.time ? e : null;
+}
+
+function updateHunt(s: BattleState, m: HuntMech, who: MechanicOwner, dt: number): void {
+  const st = mstate(s, who);
+  if (!st.hunt) return;
+  if (Math.floor(s.time * 4) === Math.floor((s.time - dt) * 4) && st.hunt.until > s.time) return;
+  const e = activeHunt(s, who);
+  const r2 = m.radius * m.radius;
+  for (const u of s.units) {
+    if (u.hp <= 0) continue;
+    const inside = !!e && dist2(u.pos, e) <= r2;
+    if (u.side === 'enemy') {
+      if (inside && u.stats.moveSpeed > 0) {
+        const cur = s.time < u.slowUntil ? u.slowFactor : 1;
+        if (cur > m.slow) u.slowFactor = m.slow;
+        u.slowUntil = Math.max(u.slowUntil, s.time + 0.35);
+        u.chilledUntil = s.time + 0.35;
+      }
+      continue;
+    }
+    if (u.controller !== who) continue;
+    const has = u.buffs.some((b) => b.key === HUNT_ALLY);
+    if (inside === has) continue;
+    if (inside) u.buffs.push({ key: HUNT_ALLY, until: PERMANENT, modifiers: m.allyModifiers });
+    else u.buffs = u.buffs.filter((b) => b.key !== HUNT_ALLY);
+    const def = unitById.get(u.defId);
+    if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+  }
+  if (!e) st.hunt = null;
 }
 
 /* ───────────── 되감기 지대 ───────────── */
