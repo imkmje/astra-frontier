@@ -39,7 +39,7 @@ const commander: CommanderDef = {
     chargeTime: 30,
     range: 900,
     damage: 700,
-    radius: 120,
+    radius: 150,
     flightTime: 1.8,
   },
   doctrines: [

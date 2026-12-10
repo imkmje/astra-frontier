@@ -146,6 +146,19 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   return false;
 }
 
+/** 3.37: 조준 중 '놓을 수 있는 곳'을 보여 줄 원들 (아군 병력·내 거점 둘레 maxDistance, 로건은 성채 사거리).
+ *  거리 제한이 없는 장치(구역 안 대상을 고르는 것)는 null */
+export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: MechanicOwner = 'player'): Array<{ pos: Vec2; r: number }> | null {
+  const m = mechanicOf(s, who);
+  if (!m) return null;
+  if (m.type === 'titanCannon') return livingTitans(s, m.unitId, who).map((t) => ({ pos: t.pos, r: m.range }));
+  const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'magnet' ? m.maxDistance : 0;
+  if (!d) return null;
+  const zones = s.units.filter((u) => u.controller === who && u.hp > 0).map((u) => ({ pos: u.pos, r: d }));
+  for (const p of ctx.mission.map.points) if (s.points[p.id]?.owner === 'player') zones.push({ pos: p.pos, r: d });
+  return zones;
+}
+
 /** 조준을 끝냈을 때: 신호기 설치 / 주포 발사 */
 export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: MechanicOwner = 'player'): MechanicResult {
   const m = mechanicOf(s, who);

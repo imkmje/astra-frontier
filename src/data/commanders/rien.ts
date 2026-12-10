@@ -22,7 +22,7 @@ const commander: CommanderDef = {
     type: 'echoClone',
     name: '잔향 분신',
     description: '충전이 다 차면(40초) 구역 하나를 골라 그 안의 내 병력마다 반투명 분신 하나를 곁에 불러낸다(최대 8기). 분신은 체력 절반, 공격력 60%로 15초 동안 싸우고 사라진다. 병력 수 상한에 들지 않는다.',
-    radius: 160,
+    radius: 210,
     recharge: 40,
     maxClones: 8,
     duration: 15,

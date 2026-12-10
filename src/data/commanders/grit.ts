@@ -22,7 +22,7 @@ const commander: CommanderDef = {
     type: 'reassemble',
     name: '재조립',
     description: '쓰러진 내 병력은 그 자리에 잔해로 남는다(60초 뒤 녹슬어 사라짐). 충전이 다 차면(35초) 구역 하나를 골라 그 안의 잔해를 최대 6기까지 체력 50%로 다시 세운다.',
-    radius: 160,
+    radius: 210,
     recharge: 35,
     maxUnits: 6,
     hpFraction: 0.5,

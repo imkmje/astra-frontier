@@ -378,6 +378,14 @@ function diamondPath(ctx: CanvasRenderingContext2D, r: number): void {
   ctx.closePath();
 }
 
+/** 3.37: 밝은 바닥에서도 보이는 테두리 — 어두운 띠를 먼저 깔고 색 선을 올린다 */
+function edgeRing(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, col: string, alpha: number): void {
+  ctx.strokeStyle = 'rgba(8,8,6,1)'; ctx.lineWidth = px(4.5); ctx.globalAlpha = alpha * 0.5;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = col; ctx.lineWidth = px(2.4); ctx.globalAlpha = alpha;
+  ctx.stroke();
+}
+
 function dashedCircle(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, dash: number, offset: number): void {
   ctx.setLineDash([dash, dash * 0.8]);
   ctx.lineDashOffset = offset;
@@ -1078,8 +1086,7 @@ function drawLens(ctx: CanvasRenderingContext2D, ms: MechanicState, cid: string,
   ctx.globalCompositeOperation = 'lighter';
   drawGlow(ctx, L.x, L.y, R, col, 0.16 + 0.04 * Math.sin(t * 2));
   ctx.globalCompositeOperation = 'source-over';
-  ctx.strokeStyle = col; ctx.lineWidth = px(2); ctx.globalAlpha = 0.7;
-  ctx.beginPath(); ctx.arc(L.x, L.y, R, 0, TAU); ctx.stroke();
+  edgeRing(ctx, L.x, L.y, R, col, 0.85);
   ctx.globalAlpha = 0.45; ctx.lineWidth = px(1.4);
   for (let k = 0; k < 12; k++) {
     const a = (k * TAU) / 12 + t * 0.15;
@@ -1186,9 +1193,8 @@ function drawEclipse(ctx: CanvasRenderingContext2D, s: BattleState, ms: Mechanic
   g.addColorStop(0, 'rgba(8,6,14,0.62)'); g.addColorStop(0.85, 'rgba(14,10,22,0.5)'); g.addColorStop(1, 'rgba(14,10,22,0)');
   ctx.globalAlpha = k; ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(e.x, e.y, R, 0, TAU); ctx.fill();
-  ctx.strokeStyle = '#ffb04a'; ctx.lineWidth = px(2);
-  ctx.globalAlpha = k * (0.55 + 0.15 * Math.sin(t * 2.5));
-  ctx.beginPath(); ctx.arc(e.x, e.y, R * 0.97, 0, TAU); ctx.stroke();
+  edgeRing(ctx, e.x, e.y, R * 0.97, '#ffb04a', k * (0.75 + 0.15 * Math.sin(t * 2.5)));
+  ctx.lineWidth = px(2);
   ctx.globalCompositeOperation = 'lighter';
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * TAU + t * 0.2, l = 10 + 8 * Math.sin(t * 3 + i * 1.7);
@@ -1235,8 +1241,9 @@ function drawCreep(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicSt
       if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
     }
     ctx.fill();
-    ctx.strokeStyle = '#b8e05a'; ctx.lineWidth = px(1.4);
-    ctx.globalAlpha = 0.45; ctx.stroke();
+    ctx.strokeStyle = 'rgba(8,8,6,1)'; ctx.lineWidth = px(4); ctx.globalAlpha = 0.3; ctx.stroke();
+    ctx.strokeStyle = '#b8e05a'; ctx.lineWidth = px(2.2);
+    ctx.globalAlpha = 0.7; ctx.stroke();
     // 핏줄: 둥지에서 바깥으로 뻗는 선, 맥동이 바깥으로 흘러간다
     ctx.globalAlpha = 0.35; ctx.lineWidth = px(1.1);
     for (let k = 0; k < 7; k++) {
@@ -1359,7 +1366,15 @@ function drawAim(ctx: CanvasRenderingContext2D, aim: NonNullable<RenderOverlay['
   const c = aim.valid ? aim.color : '#ff4a3a';
   const tg = aim.targeting;
   // 설치 가능 구역 (방어 시설)
-  if (aim.zones) {
+  if (aim.zones && aim.unionZones) {
+    // 3.37 고유 장치: 아군 둘레 '놓을 수 있는 곳'을 한 덩어리로 옅게 칠한다
+    ctx.fillStyle = aim.color; ctx.globalAlpha = 0.11;
+    ctx.beginPath();
+    for (const z of aim.zones) { ctx.moveTo(z.pos.x + z.r, z.pos.y); ctx.arc(z.pos.x, z.pos.y, z.r, 0, TAU); }
+    ctx.fill();
+    ctx.strokeStyle = aim.color; ctx.lineWidth = px(1.2); ctx.globalAlpha = 0.16;
+    ctx.stroke();
+  } else if (aim.zones) {
     ctx.strokeStyle = aim.color; ctx.fillStyle = aim.color; ctx.lineWidth = px(1.5);
     for (const z of aim.zones) {
       ctx.globalAlpha = 0.06; ctx.beginPath(); ctx.arc(z.pos.x, z.pos.y, z.r, 0, TAU); ctx.fill();
@@ -1368,8 +1383,11 @@ function drawAim(ctx: CanvasRenderingContext2D, aim: NonNullable<RenderOverlay['
   }
   ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = px(2);
   if (tg.type === 'point') {
-    ctx.globalAlpha = 0.14; ctx.beginPath(); ctx.arc(aim.pos.x, aim.pos.y, tg.previewRadius, 0, TAU); ctx.fill();
-    ctx.globalAlpha = 0.9;
+    ctx.globalAlpha = 0.2; ctx.beginPath(); ctx.arc(aim.pos.x, aim.pos.y, tg.previewRadius, 0, TAU); ctx.fill();
+    // 3.37: 밝은 바닥에서도 보이게 어두운 테두리를 먼저 깔고 굵은 점선을 올린다
+    ctx.strokeStyle = 'rgba(8,8,6,0.75)'; ctx.lineWidth = px(5); ctx.globalAlpha = 0.8;
+    ctx.beginPath(); ctx.arc(aim.pos.x, aim.pos.y, tg.previewRadius, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = c; ctx.lineWidth = px(2.6); ctx.globalAlpha = 1;
     dashedCircle(ctx, aim.pos.x, aim.pos.y, tg.previewRadius, 10, -F.t * 20);
     const k = Math.min(18, tg.previewRadius * 0.4);
     ctx.beginPath();

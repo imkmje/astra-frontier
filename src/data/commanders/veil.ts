@@ -21,11 +21,11 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'phaseGate',
     name: '위상 관문',
-    description: '기지 앞에 관문 하나가 늘 서 있다. 충전이 다 차면 아군 곁(320 안)에 전선 관문을 세우거나 옮길 수 있다(충전 22초). 내 지상 병력은 관문을 거치는 편이 훨씬 빠르면 스스로 관문으로 들어가 반대편으로 건너가고, 건너온 뒤 6초 동안 공격 속도가 25% 빨라진다. 공중 병력과 AI 아군은 쓰지 못한다.',
+    description: '기지 앞에 관문 하나가 늘 서 있다. 충전이 다 차면 아군 곁(460 안)에 전선 관문을 세우거나 옮길 수 있다(충전 22초). 내 지상 병력은 관문을 거치는 편이 훨씬 빠르면 스스로 관문으로 들어가 반대편으로 건너가고, 건너온 뒤 6초 동안 공격 속도가 25% 빨라진다. 공중 병력과 AI 아군은 쓰지 못한다.',
     exitBuff: { duration: 6, modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.25 }] },
     radius: 70,
     recharge: 22,
-    maxDistance: 320,
+    maxDistance: 460,
     cooldown: 4,
   },
   passive: {

@@ -21,10 +21,10 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'solarLens',
     name: '집광 렌즈',
-    description: '궤도 거울이 빛의 원(반지름 170)을 비춘다. 원 안의 내 병력은 공격력 +25%, 사거리 +10%, 보호막 회복 +6/초. 처음에는 기지 앞을 비추고, 충전이 다 차면(18초) 아군 곁(360 안) 어디로든 옮길 수 있다.',
-    radius: 170,
+    description: '궤도 거울이 빛의 원(반지름 220)을 비춘다. 원 안의 내 병력은 공격력 +25%, 사거리 +10%, 보호막 회복 +6/초. 처음에는 기지 앞을 비추고, 충전이 다 차면(18초) 아군 곁(500 안) 어디로든 옮길 수 있다.',
+    radius: 220,
     recharge: 18,
-    maxDistance: 360,
+    maxDistance: 500,
     modifiers: [
       { stat: 'attackDamage', op: 'mul', value: 0.25 },
       { stat: 'attackRange', op: 'mul', value: 0.1 },

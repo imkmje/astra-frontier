@@ -15,7 +15,7 @@ import { loadFpsMeter, loadGfx, loadView3D } from '../store/gfx';
 import { dist2 } from '../engine/combat';
 import type { GameLoop } from '../engine/loop';
 import { castSkill, commandAttack, commandMove } from '../engine/simulation';
-import { MECHANIC_SLOT, mechanicAimRadius, mechanicTargetValid, useMechanicAt } from '../engine/mechanics';
+import { MECHANIC_SLOT, mechanicAimRadius, mechanicPlaceZones, mechanicTargetValid, useMechanicAt } from '../engine/mechanics';
 import { defenseAt, placeDefense, placementProblem } from '../engine/defenses';
 import type { Camera, Vec2 } from '../engine/types';
 
@@ -159,6 +159,7 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         loop.overlay.aim = {
           pos: w, dir: 0, targeting: { type: 'point', previewRadius: mechanicAimRadius(loop.state) ?? 60 },
           color: loop.ctx.theme.player, valid: mechanicTargetValid(loop.state, loop.ctx, w),
+          zones: mechanicPlaceZones(loop.state, loop.ctx) ?? undefined, unionZones: true,
         };
         return;
       }
