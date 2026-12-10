@@ -14,7 +14,7 @@ import { makeBugReport } from '../store/bugReport';
 import { BugReportModal } from './BugReportModal';
 import { difficultyOf } from '../engine/difficulty';
 import { BattlefieldCanvas } from './BattlefieldCanvas';
-import { CommandDock } from './CommandDock';
+import { CommandDock, ProductionQueue } from './CommandDock';
 import { UpgradePanel } from './UpgradePanel';
 import { BuildButton } from './BuildButton';
 import { RadioFeed } from './RadioFeed';
@@ -486,6 +486,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             onInfo={() => { setAimingSlot((cur) => (cur === MECHANIC_SLOT ? null : cur)); setInfo((v) => (v?.kind === 'mechanic' ? null : { kind: 'mechanic' })); }} />
         </div>
         <div style={S.rightCol}>
+        <ProductionQueue state={s} onCancel={(i) => { cancelProduction(s, i); rerender(); }} />
         <SkillBar
           skills={s.skills}
           ether={s.resources.ether}
@@ -504,7 +505,6 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             if (!r.ok) setToast({ alloy: '자재가 부족합니다', ether: '에테르가 부족합니다', queue: '생산 대기열이 가득 찼습니다', locked: '아직 해금되지 않은 병종입니다', limit: '이 병기는 전장에 하나만 둘 수 있습니다', cap: `병력이 가득 찼습니다 (최대 ${ARMY_CAP}기)` }[r.reason]);
             rerender();
           }}
-          onCancel={(i) => { cancelProduction(s, i); rerender(); }}
         />
         </div>
       </div>

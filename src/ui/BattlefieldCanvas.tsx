@@ -8,6 +8,7 @@
  * 호버는 쓰지 않는다. 마우스도 같은 Pointer Events 로 동작(PC 테스트용, 휠 = 확대·축소).
  */
 import { useEffect, useRef, useState } from 'react';
+import { BattleLoading } from './BattleLoading';
 import { skillById, unitById } from '../data/registry';
 import { renderOpts } from '../engine/renderer';
 import { canUse3D, loadFpsMeter, loadGfx } from '../store/gfx';
@@ -84,9 +85,10 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
     let alive = true;
     // 3D 전장: 준비되는 동안은 '불러오는 중', 그 뒤 2D 캔버스는 3D 위의 덧그림 층이 된다 (3.44 부터 2D 전장은 없다)
     let glCanvas: HTMLCanvasElement | null = null;
-    const fail = (why: 'nogl' | 'fail' | 'lost') => { if (alive) setStage(why); };
+    const fail = (why: 'nogl' | 'fail' | 'lost') => { loop.hold = false; if (alive) setStage(why); };
     if (!canUse3D()) fail('nogl');
     else {
+      loop.hold = true;
       void import('../render3d/battle3d').then(async ({ Battle3D }) => {
         const b = await Battle3D.create(loop.ctx.mission, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal');
         if (!alive) { b.dispose(); return; }
@@ -94,6 +96,7 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         Object.assign(glCanvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', pointerEvents: 'none' });
         canvas.parentElement?.insertBefore(glCanvas, canvas);
         loop.setView3D(b);
+        loop.hold = false;
         setStage('ready');
         loop.onView3DLost = () => { glCanvas?.remove(); glCanvas = null; fail('lost'); };
       }).catch((e) => { console.error('[3d] 준비 실패', e); fail('fail'); });
@@ -361,11 +364,11 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
           이 기기에서는 3D 화면이 버거워 보입니다. 끊김이 심하면 설정 → 그래픽 품질에서 '절전'을 고르세요. (눌러서 닫기)
         </button>
       )}
-      {stage !== 'ready' && (
+      {stage === 'loading' && <div style={{ position: 'absolute', inset: 0, zIndex: 40 }}><BattleLoading mission={loop.ctx.mission} commanderId={loop.state.loadout.mainCommanderId} /></div>}
+      {stage !== 'ready' && stage !== 'loading' && (
         <div role="status" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none', zIndex: 4 }}>
           <div className="cut" style={{ maxWidth: '70%', padding: '14px 20px', background: 'rgba(20,24,28,0.94)', boxShadow: 'inset 0 0 0 1px var(--line)', color: 'var(--ink)', fontSize: 16, lineHeight: 1.5, textAlign: 'center' }}>
-            {stage === 'loading' ? '전장을 불러오는 중…'
-              : stage === 'nogl' ? '이 기기(또는 브라우저 설정)에서는 3D 화면을 띄울 수 없어 전투를 진행할 수 없습니다. 브라우저를 최신으로 올리거나 하드웨어 가속을 켜 주세요.'
+            {stage === 'nogl' ? '이 기기(또는 브라우저 설정)에서는 3D 화면을 띄울 수 없어 전투를 진행할 수 없습니다. 브라우저를 최신으로 올리거나 하드웨어 가속을 켜 주세요.'
               : stage === 'fail' ? '3D 전장을 준비하지 못했습니다. 인터넷 연결을 확인하고 전투를 다시 시작해 주세요.'
               : '3D 화면에 오류가 계속 나서 멈췄습니다. 전투를 나갔다가 이어 하기로 다시 들어와 주세요.'}
           </div>

@@ -43,6 +43,7 @@ import type { FinishResult } from './BattleScreen';
 import { sfx, type UiSound } from '../audio/sfx';
 import { ScreenLoading } from './ScreenLoading';
 import { OpsScreen } from './OpsScreen';
+import { BattleLoading } from './BattleLoading';
 import { missionFlags } from './MissionDetail';
 
 // 첫 화면에 꼭 필요하지 않은 화면은 쓸 때 받아 온다 (첫 접속 파일을 가볍게)
@@ -310,7 +311,7 @@ export default function App() {
   };
 
   if (battle) {
-    return <Suspense fallback={<ScreenLoading label="전장을 불러오는 중" />}><BattleScreen key={battle.run} unitColor={activeUnitColor(save)} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
+    return <Suspense fallback={<BattleLoading mission={battle.mission} commanderId={battle.loadout.mainCommanderId} />}><BattleScreen key={battle.run} unitColor={activeUnitColor(save)} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
       commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random} randomCmdr={battle.randomCmdr} weekly={battle.weekly} mastery={battle.mastery}
       prevBestWaves={saveRef.current.missions[battle.mission.id]?.bestWaves ?? 0}
       onFinish={(sum) => { clearBattleSnapshot(); return onFinish(sum); }}

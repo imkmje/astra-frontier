@@ -18,36 +18,9 @@ interface Props {
   onAutoAll: () => void;
 }
 
-export function CommandDock({ state: s, onProduce, onCancel, onInfo, onAutoAll }: Props) {
-  // 오터치 방지: 대기열 칩은 두 번 눌러야 취소된다 (첫 번째는 표시만)
-  const [armed, setArmed] = useState<number | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
-  const tapChip = (i: number) => {
-    clearTimeout(timer.current);
-    if (armed === i) { setArmed(null); onCancel(i); return; }
-    setArmed(i);
-    timer.current = setTimeout(() => setArmed(null), 1800);
-  };
-  const head = s.productionQueue[0];
-  const headDef = head && unitById.get(head.unitId);
+export function CommandDock({ state: s, onProduce, onInfo, onAutoAll }: Omit<Props, 'onCancel'>) {
   return (
     <div style={S.wrap} data-hud>
-      {s.productionQueue.length > 0 && (
-        <div className="cut" style={S.queue} aria-label="생산 대기열">
-          {s.productionQueue.map((q, i) => {
-            const def = unitById.get(q.unitId);
-            const prog = i === 0 && headDef ? 1 - q.timeLeft / headDef.buildTime : 0;
-            return (
-              <button key={i} className="cbtn" style={{ ...S.chip, boxShadow: armed === i ? 'inset 0 0 0 2px var(--threat)' : undefined }}
-                onClick={() => tapChip(i)} aria-label={armed === i ? `${def?.name}: 한 번 더 누르면 생산 취소` : `${def?.name} 생산 취소 (두 번 누르기)`}>
-                {armed === i ? <Icon name="close" size={18} style={{ color: 'var(--threat)' }} /> : <Hull shape={def?.visual.hull ?? 'circle'} size={18} />}
-                {i === 0 && <span style={{ ...S.chipBar, width: `${Math.max(0, Math.min(1, prog)) * 100}%` }} />}
-              </button>
-            );
-          })}
-          <span className="tnum" style={{ fontSize: 13, color: 'var(--ink-dim)', padding: '0 6px' }}>{s.productionQueue.length}/{MAX_QUEUE}</span>
-        </div>
-      )}
       {(() => {
         const n = s.auto.produceSet.filter((id) => s.buildable.includes(id)).length;
         const on = n > 0;
@@ -116,6 +89,38 @@ export function Hull({ shape, size }: { shape: HullShape; size: number }) {
   );
 }
 
+/** 4.5.1: 생산 대기열. 스킬 줄 위에 따로 놓는다 (예전에는 생산 카드 바로 위라 스킬 줄과 겹쳤다) */
+export function ProductionQueue({ state: s, onCancel }: { state: BattleState; onCancel: (index: number) => void }) {
+  // 오터치 방지: 대기열 칩은 두 번 눌러야 취소된다 (첫 번째는 표시만)
+  const [armed, setArmed] = useState<number | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const tapChip = (i: number) => {
+    clearTimeout(timer.current);
+    if (armed === i) { setArmed(null); onCancel(i); return; }
+    setArmed(i);
+    timer.current = setTimeout(() => setArmed(null), 1800);
+  };
+  const head = s.productionQueue[0];
+  const headDef = head && unitById.get(head.unitId);
+  if (!s.productionQueue.length) return null;
+  return (
+        <div className="cut" style={S.queue} data-hud aria-label="생산 대기열">
+          {s.productionQueue.map((q, i) => {
+            const def = unitById.get(q.unitId);
+            const prog = i === 0 && headDef ? 1 - q.timeLeft / headDef.buildTime : 0;
+            return (
+              <button key={i} className="cbtn" style={{ ...S.chip, boxShadow: armed === i ? 'inset 0 0 0 2px var(--threat)' : undefined }}
+                onClick={() => tapChip(i)} aria-label={armed === i ? `${def?.name}: 한 번 더 누르면 생산 취소` : `${def?.name} 생산 취소 (두 번 누르기)`}>
+                {armed === i ? <Icon name="close" size={18} style={{ color: 'var(--threat)' }} /> : <Hull shape={def?.visual.hull ?? 'circle'} size={18} />}
+                {i === 0 && <span style={{ ...S.chipBar, width: `${Math.max(0, Math.min(1, prog)) * 100}%` }} />}
+              </button>
+            );
+          })}
+          <span className="tnum" style={{ fontSize: 13, color: 'var(--ink-dim)', padding: '0 6px' }}>{s.productionQueue.length}/{MAX_QUEUE}</span>
+        </div>
+  );
+}
+
 const S = {
   // 3.31: 자리가 모자라면(사파리 글꼴이 넓은 경우 등) 화면 밖으로 밀리지 않고 카드가 줄어든다
   wrap: { position: 'relative', flex: '0 1 auto', minWidth: 0, display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'auto', marginLeft: 'auto' },
@@ -125,7 +130,7 @@ const S = {
   autoAll: { flex: 'none', display: 'grid', placeItems: 'center', gap: 2, minHeight: 64, width: 64, padding: '4px 2px' },
   autoTag: { position: 'absolute', top: 3, right: 4, fontSize: 11, fontWeight: 700, color: 'var(--accent)' },
   badge: { position: 'absolute', top: 3, left: 3, minWidth: 18, height: 18, borderRadius: 4, background: 'var(--accent)', color: '#111210', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' },
-  queue: { position: 'absolute', right: 0, bottom: 'calc(100% + 6px)', height: 56, display: 'flex', alignItems: 'center', gap: 4, padding: '0 6px', background: 'rgba(20,24,28,0.9)' },
+  queue: { height: 56, pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 4, padding: '0 6px', background: 'rgba(20,24,28,0.9)' },
   chip: { flex: 'none', position: 'relative', minWidth: 48, minHeight: 48, padding: 0, display: 'grid', placeItems: 'center', overflow: 'hidden' },
   chipBar: { position: 'absolute', left: 0, bottom: 0, height: 4, background: 'var(--accent)' },
 } satisfies Record<string, CSSProperties>;

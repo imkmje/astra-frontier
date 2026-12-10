@@ -40,6 +40,8 @@ export class GameLoop {
   maxDpr = 2;
   /** 3D 전장 층. 2D 캔버스는 그 위의 투명한 덧그림 층 (3.44 부터 2D 전장은 없다) */
   view3d: View3D | null = null;
+  /** 4.5.1: 3D 전장을 준비하는 동안은 게임 시간을 멈춘다 (불러오는 사이 공세 시간이 흐르지 않게) */
+  hold = false;
   /** 3D 가 오류로 꺼졌을 때 (화면이 3D 캔버스를 치운다) */
   onView3DLost: (() => void) | null = null;
 
@@ -192,7 +194,7 @@ export class GameLoop {
 
   private tick(realDt: number): void {
     this.realTime += realDt;
-    this.acc += realDt * this.speed;
+    this.acc = this.hold ? 0 : this.acc + realDt * this.speed;
     let n = 0;
     try {
       while (!this.fault && this.acc >= STEP && n < MAX_STEPS_PER_FRAME) {
