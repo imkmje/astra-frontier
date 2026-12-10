@@ -8,22 +8,21 @@ import type { CommanderDef } from '../engine/types';
 import { PHOTO, Portrait } from './Portrait';
 import { ORIGINS, originOf, originName } from '../data/origins';
 
-export function CommanderDossier({ c, level, doctrineId }: { c: CommanderDef; level: number; doctrineId?: string }) {
+export function CommanderDossier({ c, level, doctrineId, expRatio }: { c: CommanderDef; level: number; doctrineId?: string; expRatio?: number }) {
   const doctrine = c.doctrines?.find((d) => d.id === doctrineId && level >= d.unlockLevel);
   const ability = doctrine ?? c.passive;
   const units = [...c.units].filter((u) => u.side === 'player').sort((a, b) => a.unlockLevel - b.unlockLevel);
   return (
     <section className="dossier cut" style={{ ['--cmdr' as string]: c.themeColor }} aria-label={`${c.name} 사령관 정보`}>
       <div className="dossier-hero">
-        <div className="dossier-grid" aria-hidden />
         {PHOTO.has(c.id)
           ? <img className="dossier-photo" src={`./portraits/${c.id}.webp`} alt="" draggable={false} />
           : <Portrait id={c.id} color={c.themeColor} size={180} />}
-        <div className="dossier-scan" aria-hidden />
         <div className="dossier-name">
-          <span className="origin">{originName(c.origin)} · {level}레벨</span>
+          <span className="origin">{originName(c.origin)}</span>
           <h2>{c.name}</h2>
           <span className="title">{c.title}</span>
+          <span className="lv tnum">Lv.{level}{expRatio !== undefined && <i aria-label={`다음 레벨까지 ${Math.round(expRatio * 100)}%`}><i style={{ width: `${expRatio * 100}%` }} /></i>}</span>
         </div>
       </div>
       <div className="dossier-body">

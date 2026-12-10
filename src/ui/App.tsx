@@ -6,7 +6,7 @@
 import { originName } from '../data/origins';
 import { Icon } from './Icon';
 import { groupByOrigin } from '../data/origins';
-import { Fragment, Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CHAPTERS, chapterOf } from '../data/chapters';
 import { applyBattleRecords } from '../store/records';
 import { unitColorById } from '../data/cosmetics';
@@ -42,23 +42,13 @@ import { GFX_LABEL, loadFpsMeter, loadGfx, saveFpsMeter, saveGfx, type GfxQualit
 import type { FinishResult } from './BattleScreen';
 import { sfx } from '../audio/sfx';
 import { ScreenLoading } from './ScreenLoading';
-import { BIOME_NAME } from './MapPreview';
+import { CampaignMap } from './CampaignMap';
 
 // 첫 화면에 꼭 필요하지 않은 화면은 쓸 때 받아 온다 (첫 접속 파일을 가볍게)
 const BattleScreen = lazy(() => import('./BattleScreen').then((m) => ({ default: m.BattleScreen })));
 const RecordsScreen = lazy(() => import('./RecordsScreen').then((m) => ({ default: m.RecordsScreen })));
 const GrowthScreen = lazy(() => import('./GrowthScreen').then((m) => ({ default: m.GrowthScreen })));
 const ChangelogModal = lazy(() => import('./ChangelogModal').then((m) => ({ default: m.ChangelogModal })));
-/** 3.47: 정비 화면이 열릴 때 고른 작전이 목록 가운데 보이게 (좁은 화면에서 본편이 아래로 밀리므로) */
-const scrollToPicked = (box: HTMLDivElement | null) => {
-  if (!box) return;
-  requestAnimationFrame(() => {
-    const on = box.querySelector<HTMLElement>('.op.on');
-    if (!on) return;
-    const d = on.getBoundingClientRect().top - box.getBoundingClientRect().top;
-    box.scrollTop = Math.max(0, box.scrollTop + d - box.clientHeight / 2 + on.offsetHeight / 2);
-  });
-};
 /** 전투 화면을 미리 받아 두기 (작전 개요를 여는 순간 부른다) */
 export const preloadBattle = () => { void import('./BattleScreen'); };
 import { setTutorialDone, tutorialDone } from './TutorialCoach';
@@ -139,6 +129,7 @@ export default function App() {
   const [growth, setGrowth] = useState(false);
   const [records, setRecords] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [pickOps, setPickOps] = useState(false);
   const [look, setLook] = useState<Look3D>(currentLook);
   const [difficulty, setDifficulty] = useState<Difficulty>(loadDifficulty);
   // 테스트 옵션: 레벨과 무관하게 모든 병종·스킬 해금. 켜면 보상 없음 (세이브에 저장하지 않음)
@@ -352,9 +343,18 @@ export default function App() {
 
   return (
     <div className="hq">
-      <div className="hq-left">
-        <h1 className="wordmark"><span className="k">아스트라<br />개척 전선</span><span className="e">제7개척 방위대 · 개척 데이터 {save.account.frontierData}</span></h1>
+      <header className="hq-top">
+        <h1 className="hq-brand">아스트라 개척 전선<small>제7개척 방위대</small></h1>
+        <span className="hq-fund" aria-label={`개척 데이터 ${save.account.frontierData}`}><b className="tnum">{save.account.frontierData}</b>개척 데이터</span>
+        <nav className="hq-nav">
+          <button onClick={() => setGrowth(true)}>성장{(canResearch || freeMastery > 0) && <i className="hq-dot" aria-label={canResearch ? '연구 가능' : '숙련 점수 남음'} />}</button>
+          <button onClick={() => setRecords(true)}>기록{(save.achievements && Object.keys(save.achievements).length) ? <span className="tnum hq-count">{Object.keys(save.achievements).length}</span> : null}</button>
+          <button onClick={openLog}>v{APP_VERSION}{hasNewUpdate && <i className="hq-dot" aria-label="새 업데이트" />}</button>
+          <button aria-label="설정" onClick={() => setShowSettings(true)}><Icon name="gear" size={20} /></button>
+        </nav>
+      </header>
 
+      <div className="hq-left">
       {latest && <UpdateBanner latest={latest} />}
 
       {snapshot && (() => {
@@ -364,7 +364,7 @@ export default function App() {
         return (
           <div style={{ ...S.notice, background: '#262219', borderColor: '#e4a83c' }} role="status">
             <span>
-              <b>끝내지 못한 작전이 있습니다.</b> {m?.name ?? '알 수 없는 작전'} · {cmd?.name ?? ''} · 진행 {Math.floor(t / 60)}분 {t % 60}초
+              <b>끝내지 못한 작전이 있습니다.</b> {m?.name ?? '알 수 없는 작전'}, {cmd?.name ?? ''}, {Math.floor(t / 60)}분 {t % 60}초 진행
             </span>
             <span style={{ display: 'flex', gap: 8 }}>
               <button style={{ ...S.btnSm, background: '#e4a83c', color: '#22190a' }} onClick={resumeBattle}>이어 하기</button>
@@ -386,130 +386,114 @@ export default function App() {
 
       {errors.length > 0 && <div style={{ ...S.notice, borderColor: '#ff6b6b' }} role="alert"><span>데이터 오류가 있어 출격할 수 없습니다. 설정 창에서 내용을 확인하세요.</span></div>}
 
-        {mainCmdr && (() => {
-          const exp = save.commanders[mainCmdr.id]?.exp ?? 0;
-          const a = progression.expToReachLevel[mainLevel] ?? 0, b = progression.expToReachLevel[mainLevel + 1];
-          const ratio = b === undefined ? 1 : Math.max(0, Math.min(1, (exp - a) / Math.max(1, b - a)));
-          const d = mainCmdr.doctrines?.find((x) => x.id === save.commanders[mainCmdr.id]?.doctrine && mainLevel >= x.unlockLevel);
-          return (
-            <div key={mainCmdr.id} className="hq-cmdr cut" style={{ ['--cmdr' as string]: mainCmdr.themeColor }}>
-              <Portrait id={mainCmdr.id} color={mainCmdr.themeColor} size={64} />
-              <div style={{ minWidth: 0 }}>
-                <b style={{ fontSize: 19, color: mainCmdr.themeColor }}>{mainCmdr.name}</b>
-                <div className="meta">{originName(mainCmdr.origin)} · {mainCmdr.title} · {mainLevel}레벨</div>
-                <div className="meta">{d ? `교리: ${d.name}` : `패시브: ${mainCmdr.passive.name}`}</div>
-              </div>
-              <div className="xp" aria-label={`다음 레벨까지 ${Math.round(ratio * 100)}%`}><i style={{ width: `${ratio * 100}%` }} /></div>
-            </div>
-          );
-        })()}
-        <div className="hq-switch" role="radiogroup" aria-label="주력 사령관 바꾸기">
+        <div className="hq-gallery" role="radiogroup" aria-label="주력 사령관 고르기">
           {groupByOrigin(commanders).map((g) => (
-            <div key={g.origin} className="hq-group" role="group" aria-label={originName(g.origin)}>
-              <span>{originName(g.origin)}</span>
+            <section key={g.origin} className="hq-gal-group" role="group" aria-label={originName(g.origin)}>
+              <h3>{originName(g.origin)}</h3>
               <div>
-                {g.items.map((c) => (
-                  <button key={c.id} role="radio" aria-checked={save.loadout.mainCommanderId === c.id} aria-label={`${c.name} — ${c.title}`}
-                    className="cut" style={{ ['--cmdr' as string]: c.themeColor }} onClick={() => pick('main', c.id)}>
-                    <Portrait id={c.id} color={c.themeColor} size={44} />
-                  </button>
-                ))}
+                {g.items.map((c) => {
+                  const lv = levelFromExp(save.commanders[c.id]?.exp ?? 0, progression);
+                  return (
+                    <button key={c.id} role="radio" aria-checked={!randomCmdrOn && save.loadout.mainCommanderId === c.id} aria-label={`${c.name}, ${c.title}, ${lv}레벨`}
+                      style={{ ['--cmdr' as string]: c.themeColor }} onClick={() => pick('main', c.id)}>
+                      <Portrait id={c.id} color={c.themeColor} size={76} />
+                      <b>{c.name}</b>
+                      <span className="tnum">Lv.{lv}</span>
+                    </button>
+                  );
+                })}
               </div>
-            </div>
+            </section>
           ))}
-          <div className="hq-group" role="group" aria-label="무작위 사령관">
-            <span>무작위 +{Math.round((RANDOM_CMDR_MUL - 1) * 100)}%</span>
+          <section className="hq-gal-group" role="group" aria-label="무작위 사령관">
+            <h3>무작위</h3>
             <div>
-              <button role="radio" aria-checked={randomCmdrOn} className="cut hq-dice" style={{ ['--cmdr' as string]: '#7fd1ff' }}
-                aria-label={randomCmdr ? '무작위 사령관 (뽑힌 사령관으로, 치를 때까지 고정)' : '무작위 사령관 뽑기 (보상 +20%)'} onClick={rollCommander}>
-                {randomCmdr ? <Portrait id={randomCmdr} color={commanderById.get(randomCmdr)?.themeColor ?? '#7fd1ff'} size={44} /> : <b>?</b>}
+              <button role="radio" aria-checked={randomCmdrOn} className="hq-dice" style={{ ['--cmdr' as string]: '#7fd1ff' }}
+                aria-label={randomCmdr ? '무작위 사령관 (뽑힌 사령관으로, 치를 때까지 고정)' : `무작위 사령관 뽑기 (보상 +${Math.round((RANDOM_CMDR_MUL - 1) * 100)}%)`} onClick={rollCommander}>
+                {randomCmdr ? <Portrait id={randomCmdr} color={commanderById.get(randomCmdr)?.themeColor ?? '#7fd1ff'} size={76} /> : <i>?</i>}
+                <b>{randomCmdr ? commanderById.get(randomCmdr)?.name ?? '뽑음' : '뽑기'}</b>
+                <span>보상 +{Math.round((RANDOM_CMDR_MUL - 1) * 100)}%</span>
               </button>
             </div>
-          </div>
-        </div>
-
-        <div className="hq-ops" ref={scrollToPicked}>
-          {daily && (
-            <>
-              <div className="chap">오늘의 작전 · {today}</div>
-              <button className={`op${dailyActive ? ' on' : ''}`} onClick={() => { setMissionId(daily.mission.id); setDailyMode(true); setWeeklyMode(false); setRandomMode(false); }}>
-                <span className="st" />
-                <span><b>{daily.mission.name}</b><small>{daily.twist.name}</small></span>
-                <em>{dailyDone === today ? '오늘 보상 받음' : '첫 승리 보상 1.5배'}</em>
-              </button>
-            </>
-          )}
-          {weekly && (
-            <>
-              <div className="chap">작전 변수 · {thisWeek} 주</div>
-              <button className={`op${weeklyActive ? ' on' : ''}`} onClick={() => { setMissionId(weekly.mission.id); setWeeklyMode(true); setDailyMode(false); setRandomMode(false); }}>
-                <span className="st" style={{ borderColor: '#ff8a5c' }} />
-                <span><b>{weekly.mission.name}</b><small>{weekly.rules.map((r) => r.name).join(' · ')}</small></span>
-                <em>{weeklyDone === weekly.week ? '이번 주 보상 받음' : `첫 승리 보상 +${weeklyBonusPct}%`}</em>
-              </button>
-            </>
-          )}
-          <div className="chap">무작위 전장</div>
-          <button className={`op${randomActive ? ' on' : ''}`} onClick={rollRandom}>
-            <span className="st" />
-            <span><b>{randomPick ? missions.find((m) => m.id === randomPick)?.name ?? '무작위 전장' : '무작위 전장'}</b><small>{randomPick ? '뽑힌 작전 · 치를 때까지 고정' : '갈 수 있는 작전 중 하나를 뽑습니다'}</small></span>
-            <em>보상 +{Math.round((RANDOM_REWARD_MUL - 1) * 100)}%</em>
-          </button>
-          {[...new Set(missions.map(chapterOf))].map((ch) => (
-            <Fragment key={ch}>
-              <div className="chap">{ch === 0 ? '상시' : CHAPTERS[ch]?.name ?? `${ch}장`}</div>
-              {missions.filter((m) => chapterOf(m) === ch).map((m) => {
-                const clears = save.missions[m.id]?.clears ?? 0;
-                const st = m.mode === 'endless' ? '' : clears > 0 ? 'clear' : m.id === nextMissionId ? 'next' : '';
-                return (
-                  <button key={m.id} className={`op ${st}${m.id === missionId && !dailyActive && !weeklyActive && !randomActive ? ' on' : ''}`} onClick={() => { setMissionId(m.id); setDailyMode(false); setWeeklyMode(false); setRandomMode(false); }}>
-                    {m.mode === 'endless'
-                      ? <span className="st" />
-                      : <span className="st num tnum" aria-label={clears > 0 ? '완료' : undefined}>{clears > 0 ? <Icon name="check" size={13} /> : m.order}</span>}
-                    <span><b>{m.name}</b></span>
-                    <em>{m.mode === 'endless' ? `최고 ${save.missions[m.id]?.bestWaves ?? 0}웨이브` : clears > 0 ? `완료 ${clears}회` : st === 'next' ? `다음 작전 · 권장 ${m.recommendedLevel}레벨` : `권장 ${m.recommendedLevel}레벨`}</em>
-                  </button>
-                );
-              })}
-            </Fragment>
-          ))}
-        </div>
-
-        <div className="hq-actions">
-          <button className="cta cut" disabled={errors.length > 0 || !mission} onClick={() => setBriefing(true)}>출격 준비 <Icon name="play" size={15} /></button>
-          <button className="ghost cut" style={{ position: 'relative' }} onClick={() => setGrowth(true)}>
-            성장
-            {(canResearch || freeMastery > 0) && <span style={S.dot} aria-label={canResearch ? '연구 가능' : '숙련 점수 남음'} />}
-          </button>
-          <button className="ghost cut" onClick={() => setRecords(true)}>
-            기록{(save.achievements && Object.keys(save.achievements).length) ? <> <Icon name="star" size={13} style={{ color: '#ffd166' }} />{Object.keys(save.achievements).length}</> : ''}
-          </button>
-          <button className="ghost cut" aria-label="설정" onClick={() => setShowSettings(true)}><Icon name="gear" size={22} /></button>
+          </section>
         </div>
       </div>
 
       <div className="hq-right">
-        {mainCmdr && <CommanderDossier key={mainCmdr.id} c={mainCmdr} level={mainLevel} doctrineId={save.commanders[mainCmdr.id]?.doctrine} />}
-        {mission && (
-          <div key={`${mission.id}-${dailyActive ? "d" : weeklyActive ? "w" : randomActive ? "r" : "n"}`} className="hq-brief cut" style={{ ['--g' as string]: weeklyActive ? '#ff8a5c' : chapterOf(mission) === 0 ? '#7fd1ff' : 'var(--accent)' }}>
-            <div className="kicker">고른 작전 · {chapterOf(mission) === 0 ? '상시 작전' : CHAPTERS[chapterOf(mission)]?.name ?? ''}{dailyActive && daily ? ` · 오늘의 작전: ${daily.twist.name}` : ''}{weeklyActive ? ` · 작전 변수 (첫 승리 보상 +${weeklyBonusPct}%)` : ''}{randomActive ? ` · 무작위 전장 (보상 +${Math.round((RANDOM_REWARD_MUL - 1) * 100)}%)` : ''}{randomCmdrOn ? ` · 무작위 사령관 (보상 +${Math.round((RANDOM_CMDR_MUL - 1) * 100)}%)` : ''}</div>
-            <h2>{mission.name}</h2>
-            <p>{dailyActive && daily ? daily.twist.description : weeklyActive && weekly ? weekly.rules.map((r) => `${r.name}: ${r.description}`).join(' ') : mission.briefing}</p>
-            <dl className="hq-brief-stats">
-              {(mission.mode === 'endless'
-                ? [['권장', `Lv.${mission.recommendedLevel}`], ['지형', BIOME_NAME[mission.map.terrain.biome ?? 'dust'] ?? ''], ['최고 기록', `${save.missions[mission.id]?.bestWaves ?? 0}웨이브`], ['보상', '막은 웨이브만큼']]
-                : [['권장', `Lv.${mission.recommendedLevel}`], ['지형', BIOME_NAME[mission.map.terrain.biome ?? 'dust'] ?? ''], ['공세', `${mission.waves.length}회`],
-                   ['기록', save.missions[mission.id]?.clears ? `${save.missions[mission.id]!.clears}회 성공` : '첫 도전'],
-                   ['성공 보상', `경험치 ${mission.rewards.commanderExp} · 데이터 ${mission.rewards.frontierData}`]]
-              ).map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="tnum">{v}</dd></div>)}
-            </dl>
-          </div>
-        )}
-        <button className="hq-log cut" onClick={openLog}>
-          v{APP_VERSION} · 업데이트 기록
-          {hasNewUpdate && <span style={S.dot} aria-label="새 업데이트" />}
-        </button>
+        {mainCmdr && (() => {
+          const exp = save.commanders[mainCmdr.id]?.exp ?? 0;
+          const a = progression.expToReachLevel[mainLevel] ?? 0, b = progression.expToReachLevel[mainLevel + 1];
+          const ratio = b === undefined ? 1 : Math.max(0, Math.min(1, (exp - a) / Math.max(1, b - a)));
+          return <CommanderDossier key={mainCmdr.id} c={mainCmdr} level={mainLevel} doctrineId={save.commanders[mainCmdr.id]?.doctrine} expRatio={b === undefined ? undefined : ratio} />;
+        })()}
       </div>
+
+      {mission && (
+        <div className="hq-pick">
+          <button className="hq-pick-text" onClick={() => setPickOps(true)} aria-label={`작전 바꾸기. 지금 작전: ${mission.name}`}>
+            <span className="hq-pick-mode" data-tone={weeklyActive ? 'rule' : dailyActive ? 'daily' : randomActive ? 'random' : undefined}>
+              {dailyActive && daily ? `오늘의 작전: ${daily.twist.name}`
+                : weeklyActive && weekly ? `작전 변수: ${weekly.rules.map((r) => r.name).join(', ')}`
+                : randomActive ? `무작위 전장, 보상 +${Math.round((RANDOM_REWARD_MUL - 1) * 100)}%`
+                : chapterOf(mission) === 0 ? '상시 작전' : `${CHAPTERS[chapterOf(mission)]?.name.split(' · ')[0] ?? ''} 작전 ${mission.order}${mission.id === nextMissionId ? ', 다음 이야기' : ''}`}
+              {randomCmdrOn ? `, 무작위 사령관 +${Math.round((RANDOM_CMDR_MUL - 1) * 100)}%` : ''}
+            </span>
+            <h2>{mission.name}</h2>
+            <p className="tnum">
+              권장 <b>Lv.{mission.recommendedLevel}</b>
+              {mission.mode === 'endless'
+                ? <> 최고 <b>{save.missions[mission.id]?.bestWaves ?? 0}웨이브</b></>
+                : <> 보상 <b>경험치 {mission.rewards.commanderExp}</b> <b>데이터 {mission.rewards.frontierData}</b> {save.missions[mission.id]?.clears ? <>성공 <b>{save.missions[mission.id]!.clears}회</b></> : <b className="first">첫 도전</b>}</>}
+            </p>
+          </button>
+          <button className="hq-change" onClick={() => setPickOps(true)}>작전 바꾸기</button>
+          <button className="cta" disabled={errors.length > 0 || !mission} onClick={() => setBriefing(true)}>출격 준비</button>
+        </div>
+      )}
+
+      {pickOps && (
+        <div className="modal-back" onClick={() => setPickOps(false)}>
+          <div className="modal ops-modal" role="dialog" aria-label="작전 고르기" onClick={(e) => e.stopPropagation()}>
+            <header><b>작전 고르기</b><button className="ghost" onClick={() => setPickOps(false)}>닫기</button></header>
+            <div className="ops-body">
+              <div className="hq-mapwrap">
+                <CampaignMap
+                  nodes={missions.filter((m) => chapterOf(m) > 0).map((m) => ({ mission: m, clears: save.missions[m.id]?.clears ?? 0 }))}
+                  selectedId={!dailyActive && !weeklyActive && !randomActive ? missionId : undefined} nextId={nextMissionId}
+                  onPick={(id) => { setMissionId(id); setDailyMode(false); setWeeklyMode(false); setRandomMode(false); setPickOps(false); }} />
+              </div>
+              <div className="hq-special" role="group" aria-label="특수 작전">
+                {daily && (
+                  <button aria-pressed={dailyActive} onClick={() => { setMissionId(daily.mission.id); setDailyMode(true); setWeeklyMode(false); setRandomMode(false); setPickOps(false); }}>
+                    <b>오늘의 작전</b>
+                    <span>{daily.mission.name}, {daily.twist.name}</span>
+                    <em>{dailyDone === today ? '오늘 보상 받음' : '첫 승리 1.5배'}</em>
+                  </button>
+                )}
+                {weekly && (
+                  <button aria-pressed={weeklyActive} className="tone-rule" onClick={() => { setMissionId(weekly.mission.id); setWeeklyMode(true); setDailyMode(false); setRandomMode(false); setPickOps(false); }}>
+                    <b>작전 변수</b>
+                    <span>{weekly.mission.name}, 규칙 {weekly.rules.length}개</span>
+                    <em>{weeklyDone === weekly.week ? '이번 주 보상 받음' : `첫 승리 +${weeklyBonusPct}%`}</em>
+                  </button>
+                )}
+                <button aria-pressed={randomActive} onClick={() => { rollRandom(); setPickOps(false); }}>
+                  <b>무작위 전장</b>
+                  <span>{randomPick ? missions.find((m) => m.id === randomPick)?.name ?? '' : '하나를 뽑는다'}</span>
+                  <em>보상 +{Math.round((RANDOM_REWARD_MUL - 1) * 100)}%</em>
+                </button>
+                {missions.filter((m) => m.mode === 'endless').map((m) => (
+                  <button key={m.id} aria-pressed={m.id === missionId && !dailyActive && !weeklyActive && !randomActive} onClick={() => { setMissionId(m.id); setDailyMode(false); setWeeklyMode(false); setRandomMode(false); setPickOps(false); }}>
+                    <b>{m.name}</b>
+                    <span>최고 {save.missions[m.id]?.bestWaves ?? 0}웨이브</span>
+                    <em>연습</em>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {showSettings && (
         <div className="modal-back" onClick={() => setShowSettings(false)}>
