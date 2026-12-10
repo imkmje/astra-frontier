@@ -24,11 +24,12 @@ import type { BattleState, Difficulty, Loadout, MissionDef, SaveData } from '../
 import { difficultyOf } from '../engine/difficulty';
 import { BriefingScreen, loadDifficulty, saveDifficulty } from './BriefingScreen';
 import { DAILY_REWARD_MUL, dailyOperation, todayKey } from '../data/daily';
-import { applyDailyGoals } from '../data/dailyGoals';
+import { applyDailyGoals, dailyGoals, todayProgress } from '../data/dailyGoals';
 import { DailyGoalsCard } from './DailyGoalsCard';
 import { combineRules, weekKey, weeklyOperation } from '../data/weekly';
 import { EXPEDITION_BONUS, afterExpeditionBattle, closeExpedition, expeditionPool, pickSupply, startExpedition } from '../data/expedition';
 import { ExpeditionCard } from './ExpeditionCard';
+import { HqSideTabs } from './HqSideTabs';
 import type { CarryIn } from '../engine/simulation';
 import { masteryPoints, masteryUsed, type MasteryAlloc } from '../data/mastery';
 import { RANDOM_REWARD_MUL, pickRandomMission, randomPool, readRandomPick, writeRandomPick } from '../data/randomOp';
@@ -517,12 +518,24 @@ export default function App() {
           const ratio = b === undefined ? 1 : Math.max(0, Math.min(1, (exp - a) / Math.max(1, b - a)));
           return <CommanderDossier key={mainCmdr.id} c={mainCmdr} level={mainLevel} doctrineId={save.commanders[mainCmdr.id]?.doctrine} expRatio={b === undefined ? undefined : ratio} />;
         })()}
-        <DailyGoalsCard save={save} date={today} origins={ORIGIN_REFS} />
-        <ExpeditionCard save={save} missions={missions} poolSize={expPool.length} difficulty={difficulty} disabled={errors.length > 0}
-          mainName={mainCmdr?.name ?? ''} commanderName={(id) => commanderById.get(id)?.name ?? id}
-          onStart={startExp} onLaunch={launchExp}
-          onSupply={(id) => save.expedition && commit({ ...save, expedition: pickSupply(save.expedition, id) })}
-          onAbandon={() => save.expedition && commit(closeExpedition(save, save.expedition.stage, false))} />
+        {(() => {
+          const goals = dailyGoals(today, ORIGIN_REFS);
+          const dp = todayProgress(save, today);
+          const left = goals.filter((g) => !dp.done.includes(g.id)).length;
+          const ex = save.expedition;
+          return (
+            <HqSideTabs key={ex ? 'exp-on' : 'exp-off'} preferExpedition={!!ex}
+              dailyLabel={left ? `오늘의 목표 ${goals.length - left}/${goals.length}` : '오늘의 목표 완료'}
+              expeditionLabel={ex ? `원정 ${ex.stage + 1}/${ex.missionIds.length}` : '원정'}
+              expeditionAlert={!!ex?.awaitingSupply}
+              daily={<DailyGoalsCard save={save} date={today} origins={ORIGIN_REFS} />}
+              expedition={<ExpeditionCard save={save} missions={missions} poolSize={expPool.length} difficulty={difficulty} disabled={errors.length > 0}
+            mainName={mainCmdr?.name ?? ''} commanderName={(id) => commanderById.get(id)?.name ?? id}
+            onStart={startExp} onLaunch={launchExp}
+            onSupply={(id) => save.expedition && commit({ ...save, expedition: pickSupply(save.expedition, id) })}
+            onAbandon={() => save.expedition && commit(closeExpedition(save, save.expedition.stage, false))} />} />
+          );
+        })()}
       </div>
 
       {mission && (

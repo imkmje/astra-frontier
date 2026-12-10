@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.17.1', date: '2026-12-11', kind: 'patch', title: '정비 화면: 사령관 초상화 넓히기',
+    changes: [
+      { category: '변경', text: '정비 화면 오른쪽 아래의 「오늘의 목표」와 「원정」을 탭 하나로 묶었다. 둘이 위아래로 쌓여 사령관 초상화가 눌려 작아지던 문제(특히 아이패드)를 고쳤다. 원정이 진행 중이면 원정 탭이 먼저 열리고, 보급을 고를 차례면 탭에 점이 뜬다.' },
+      { category: '변경', text: '사령관 초상화가 오른쪽 칸 높이의 최대 64%까지 커진다 (예전 52%).' },
+    ],
+  },
+  {
     version: '4.17.0', date: '2026-12-11', kind: 'minor', title: '5장 · 하늘문',
     changes: [
       { category: '신규', text: '5장 「하늘문」. 모라가 하늘로 쏜 신호를 따라 화산대로 간다. 그동안 싸운 적들(잔해 군단, 파수대, 군체, 허기 무리)이 같은 신호에 깨어나 섞여서 몰려온다.' },
