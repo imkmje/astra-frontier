@@ -18,6 +18,12 @@ describe('지도 지형', () => {
       names.slice(0, 2).forEach((n) => expect(existsSync(tex(n, 'nor')), `${id}: ${n} 요철`).toBe(true));
     }
   });
+  it('임무 지도는 모두 고유 재질을 쓰고, 바닥 재질이 서로 겹치지 않는다 (3.39)', () => {
+    const used = [...new Set(missions.map((m) => m.map.terrain.biome ?? 'dust'))];
+    for (const b of used) expect(BIOMES[b].tex, b).toBeDefined();
+    const grounds = used.map((b) => BIOMES[b].tex![0]);
+    expect(new Set(grounds).size).toBe(used.length);
+  });
   it('얼음·밀림·화산·결정 평원이 서로 다른 바닥 재질을 쓰고, 실제 임무에 배치돼 있다', () => {
     const four = ['ice', 'jungle', 'volcano', 'crystal'] as const;
     const grounds = four.map((k) => BIOMES[k].tex?.[0]);

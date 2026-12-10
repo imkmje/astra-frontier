@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.39.0', date: '2026-12-10', kind: 'minor', title: '남은 네 지도도 저마다의 땅으로',
+    changes: [
+      { category: '변경', text: '포위망 사수는 마른 호수 바닥: 거북등처럼 갈라진 흰 진흙 벌판, 밝고 흐린 하늘.' },
+      { category: '변경', text: '열차/수송 궤도 방어는 초원: 누런 풀과 자갈길, 나무가 조금 더 많다.' },
+      { category: '변경', text: '협곡 돌파는 붉은 협곡: 붉은 흙 바닥에 밝은 사암 절벽, 바위도 붉은빛.' },
+      { category: '변경', text: '그림자 협곡 구조는 검은 바위 협곡: 어두운 바위 바닥과 해 질 녘 푸른 공기, 푸른 외계 식물.' },
+      { category: '기술', text: '이제 임무 지도 여덟 곳이 모두 서로 다른 땅 재질을 쓴다. 한 판에 불러오는 재질 수는 그대로다(지도마다 6장).' },
+    ],
+  },
+  {
     version: '3.38.0', date: '2026-12-10', kind: 'minor', title: '지도마다 다른 땅 — 얼음 행성·외계 밀림·화산 지대·결정 평원',
     changes: [
       { category: '신규', text: '궤도 중계탑 탈환은 얼음 행성: 눈밭과 회색 바위, 희고 푸른 공기.' },
