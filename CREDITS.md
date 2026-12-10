@@ -25,6 +25,7 @@
 | hdri/horn-koppe_snow, mossy_forest, kiara_9_dusk, industrial_sunset_02, kloofendal_misty_morning, mpumalanga_veld (지도별 하늘 빛, 1k) | Poly Haven | CC0 | https://polyhaven.com/hdris |
 | mechs/leela, mike, george (보행 기계 모델·동작, 'Animated Mech Pack' Flat Colors glTF) | Quaternius | CC0 | https://quaternius.com/packs/animatedmech.html |
 | hdri/dry_cracked_lake_1k.hdr (하늘 빛) | Poly Haven | CC0 | https://polyhaven.com/a/dry_cracked_lake |
+| audio/menu_theme.mp3 (메뉴 배경음 「Eclipse Legion」, 112kbps 로 다시 압축·앞뒤 부드럽게) | Vitalezzz | CC0 | https://opengameart.org/content/eclipse-legion |
 | models/namaqualand_boulder_02, rock_09, concrete_road_barrier, old_military_crate, dead_tree_trunk | Poly Haven | CC0 | https://polyhaven.com/models |
 
 - 3.0 시안부터 `public/assets3d/` 에 위 파일을 둔다. 재질 사진은 용량을 줄이려고 1024·512 크기로 다시 저장했다.

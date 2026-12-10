@@ -38,6 +38,7 @@ import { LOOKS, currentLook, saveLook, type Look3D } from '../render3d/looks';
 import { GFX_LABEL, loadFpsMeter, loadGfx, loadView3D, saveFpsMeter, saveGfx, saveView3D, type GfxQuality } from '../store/gfx';
 import { ChangelogModal } from './ChangelogModal';
 import { BattleScreen, type FinishResult } from './BattleScreen';
+import { sfx } from '../audio/sfx';
 import { GrowthScreen } from './GrowthScreen';
 import { setTutorialDone, tutorialDone } from './TutorialCoach';
 import { resetMechanicTried } from './mechanicHint';
@@ -76,6 +77,11 @@ export default function App() {
   // 출격 시점의 편성을 고정한다: 전투 중에 기기 연동으로 세이브가 바뀌어도 전투가 다시 시작되지 않게
   const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; daily?: { date: string; twistId: string }; random?: boolean; mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc } } | null>(null);
   const [snapshot, setSnapshot] = useState<BattleSnapshot | null>(loadBattleSnapshot);
+  // 3.43: 전투 밖(메뉴·편성·브리핑·성장)에서는 메뉴 배경음
+  const inBattle = !!battle;
+  useEffect(() => {
+    if (inBattle) sfx.stopMenuMusic(); else sfx.startMenuMusic();
+  }, [inBattle]);
   // 개발용(?debug): 문제 신고 코드로 그 순간의 전투를 '이어 하기' 칸에 넣는다. which='earlier' 면 약 30초 전부터
   useEffect(() => {
     if (!new URLSearchParams(location.search).has('debug')) return;

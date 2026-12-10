@@ -6,9 +6,9 @@
  * 끝난 뒤에는 조금 더 큰 몸집과 보랏빛이 남는다.
  */
 /** 변이체의 몸집 배율 */
-export const MUTANT_SCALE = 1.12;
-/** 변이체의 색 배율 (r, g, b): 붉은·푸른 기를 살리고 초록을 눌러 보랏빛 */
-export const MUTANT_TINT: readonly [number, number, number] = [1.06, 0.84, 1.3];
+export const MUTANT_SCALE = 1.2;   // 3.43: 1.12 → 1.2 (변이 전후가 잘 구분되게)
+/** 변이체의 색 배율 (r, g, b): 3.43 — 분홍빛 (3D 는 재질 자체를 진분홍으로 바꾸고, 2D 는 이 배율만 쓴다) */
+export const MUTANT_TINT: readonly [number, number, number] = [1.2, 0.8, 1.1];
 /** 고치가 갈라지는 진행도 */
 export const CRACK_AT = 0.72;
 const WRAP_END = 0.28;

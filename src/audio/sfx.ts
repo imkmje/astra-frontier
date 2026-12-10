@@ -115,7 +115,12 @@ class Sfx {
 
   /** 첫 터치에 부른다. 이후에는 아무 일도 안 함 */
   unlock(): void {
-    if (this.ctx) { if (this.ctx.state === 'suspended') void this.ctx.resume(); return; }
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      // 아이패드: 손이 닿은 순간에만 재생이 허락되므로, 멈춰 있던 메뉴 음악을 여기서 다시 건다
+      if (this.wantMenu) this.menu?.resume();
+      return;
+    }
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
     const ctx = new AC();
@@ -139,6 +144,7 @@ class Sfx {
     const o = ctx.createOscillator(); const g = ctx.createGain(); g.gain.value = 0;
     o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.01);
     if (this.wantMusic) this.startMusic();
+    if (this.wantMenu) this.startMenuMusic();
   }
 
   setPrefs(p: Partial<SoundPrefs>): void {
@@ -223,8 +229,64 @@ class Sfx {
     this.music?.stop();
     this.music = null;
   }
+  /* 메뉴 배경음 (3.43): 녹음된 곡 하나를 되풀이한다. 전투에 들어가면 서서히 줄어든다 */
+  private wantMenu = false;
+  private menu: MenuTrack | null = null;
+  startMenuMusic(): void {
+    this.wantMenu = true;
+    if (!this.ctx || !this.musicGain) return;
+    this.menu ??= new MenuTrack(this.ctx, this.musicGain);
+    this.menu.fadeIn();
+  }
+  stopMenuMusic(): void {
+    this.wantMenu = false;
+    this.menu?.fadeOut();
+  }
+
   /** 0~1: 전투가 격할수록 배경음이 밝고 촘촘해진다 */
   setIntensity(x: number): void { this.music?.setIntensity(x); }
+}
+
+/* ───────────── 메뉴 배경음 ───────────── */
+
+/** 곡 파일: Vitalezzz 「Eclipse Legion」(CC0, OpenGameArt) — 112kbps 로 줄이고 앞뒤를 부드럽게 */
+const MENU_TRACK = `${import.meta.env.BASE_URL}audio/menu_theme.mp3`;
+/** 곡 자체가 크게 녹음되어 있어 합성 배경음과 크기를 맞춘다 */
+const MENU_LEVEL = 0.7;
+
+/** 오디오 요소를 소리 판(AudioContext)에 이어, 배경음 크기·음소거 설정이 그대로 먹게 한다 */
+class MenuTrack {
+  private el: HTMLAudioElement;
+  private gain: GainNode;
+  private stopTimer = 0;
+  constructor(private ctx: AudioContext, out: AudioNode) {
+    this.el = new Audio(MENU_TRACK);
+    this.el.loop = true;
+    this.el.preload = 'auto';
+    this.el.crossOrigin = 'anonymous';
+    this.gain = ctx.createGain();
+    this.gain.gain.value = 0.0001;
+    ctx.createMediaElementSource(this.el).connect(this.gain).connect(out);
+  }
+  private on = false;
+  fadeIn(): void {
+    this.on = true;
+    clearTimeout(this.stopTimer);
+    this.resume();
+    this.gain.gain.cancelScheduledValues(this.ctx.currentTime);
+    this.gain.gain.setTargetAtTime(MENU_LEVEL, this.ctx.currentTime, 0.8);
+  }
+  /** 재생이 막혀 있었으면 다시 건다 (손이 닿을 때 불린다) */
+  resume(): void {
+    if (this.on && this.el.paused) this.el.play().catch(() => { /* 아직 허락 전: 다음 터치에 다시 */ });
+  }
+  fadeOut(): void {
+    this.on = false;
+    this.gain.gain.cancelScheduledValues(this.ctx.currentTime);
+    this.gain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.5);
+    clearTimeout(this.stopTimer);
+    this.stopTimer = window.setTimeout(() => { if (!this.on) this.el.pause(); }, 2500);
+  }
 }
 
 /* ───────────── 배경음 ───────────── */

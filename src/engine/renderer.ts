@@ -13,7 +13,9 @@ import type {
 } from './types';
 import { commanderById, unitById } from '../data/registry';
 import { morphOf, underHud } from './types';
-import { morphPose } from './morph';
+import { morphPose, MUTANT_TINT } from './morph';
+/** 변이체 색 (3D 와 같은 진분홍) */
+const MUTANT_2D = '#e04aae';
 import type { Biome } from './types';
 
 /** 절전(2D) 지도 바탕색: [바탕, 등고선, 장애물] — 3D 지형과 같은 느낌이 나게 어둡게 */
@@ -648,7 +650,7 @@ function drawUnit(ctx: CanvasRenderingContext2D, u: UnitState, def: UnitDef | un
   const mp = u.buffs.length ? morphOf(u, now) : -1;
   const pose = mp >= 0 ? morphPose(mp) : null;
   const r = v.size;
-  const base = pose ? '#c58cff' : u.echo ? '#b9a6ff' : v.color ?? (u.controller === 'allyAI' ? F.ally : sideColor(u.side));
+  const base = pose ? MUTANT_2D : u.echo ? '#b9a6ff' : v.color ?? (u.controller === 'allyAI' ? F.ally : sideColor(u.side));
   const cs = colors(base);
   ctx.save();
   if (u.echo) ctx.globalAlpha *= 0.38; // 잔향 분신: 반투명
@@ -688,11 +690,18 @@ function drawUnit(ctx: CanvasRenderingContext2D, u: UnitState, def: UnitDef | un
   }
   ctx.strokeStyle = base; ctx.lineWidth = px(boss ? 2.6 : 1.8); ctx.lineJoin = 'round'; ctx.stroke();
   if (pose) {
-    // 변이체: 보랏빛 테두리 (갓 나왔을 땐 환하게)
-    const glowK = Math.max(0, pose.tint[2] / 1.3 - 1);
+    // 변이체: 진분홍 테두리 (갓 나왔을 땐 환하게) + 등줄기 뼈 가시 셋 (3.43)
+    const glowK = Math.max(0, pose.tint[0] / MUTANT_TINT[0] - 1);
     ctx.globalCompositeOperation = 'lighter';
-    drawGlow(ctx, 0, 0, r * (1.5 + glowK), '#c58cff', 0.25 + 0.4 * Math.min(1, glowK));
+    drawGlow(ctx, 0, 0, r * (1.5 + glowK), MUTANT_2D, 0.25 + 0.4 * Math.min(1, glowK));
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    if (mp >= 1) {
+      ctx.fillStyle = '#eadfc8';
+      for (const f of [0.35, 0, -0.35]) {
+        const x = f * r, w = r * 0.16;
+        ctx.beginPath(); ctx.moveTo(x - w, -w * 0.9); ctx.lineTo(x + w * 1.2, 0); ctx.lineTo(x - w, w * 0.9); ctx.closePath(); ctx.fill();
+      }
+    }
   }
   // 진영 식별 점: 차체 중심의 작은 진영색 원
   ctx.fillStyle = u.controller === 'allyAI' ? F.ally : sideColor(u.side); ctx.globalAlpha = 0.9;

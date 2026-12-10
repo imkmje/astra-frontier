@@ -21,6 +21,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '3.43.0', date: '2026-12-10', kind: 'minor', title: '변이체가 한눈에 — 그리고 메뉴 배경음',
+    changes: [
+      { category: '변경', text: '셀린의 변이체: 고치를 깨고 나오면 몸이 진분홍으로 바뀌고, 등줄기에 상아빛 뼈 가시가 돋으며, 옆구리에 금빛 혹이 빛난다. 몸집도 1.12배 → 1.2배. 예전에는 조금 커지고 보랏빛이 살짝 돌 뿐이라 원래 보라색인 벌레와 거의 구분되지 않았다.' },
+      { category: '변경', text: '절전(2D) 화면에서도 변이체는 진분홍 테두리와 등의 가시 셋으로 표시된다.' },
+      { category: '신규', text: '메뉴·편성·브리핑 화면에 배경음이 흐른다: 웅장한 관현악곡 「Eclipse Legion」(Vitalezzz, 저작권 없는 공개 곡). 출격하면 서서히 줄어들고 전투 배경음으로 넘어간다. 크기는 [소리] 설정의 배경음 막대를 따른다.' },
+    ],
+  },
+  {
     version: '3.42.2', date: '2026-12-10', kind: 'patch', title: '아르케 보강 — 장갑 녹이기와 초반 수비',
     changes: [
       { category: '밸런스', text: '산란충 떼: 산성 턱이 장갑 4를 녹여 무시한다(공격력 8이 장갑 6에 막혀 2만 들어가던 것 → 6). 수명 60초 → 75초.' },

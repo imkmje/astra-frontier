@@ -17,7 +17,7 @@ import { bake, type BakedModel, type BakedPart } from './bake';
 import { buildMechPose, hasMech, SHOOT_POSE, type MechId } from './mechKit';
 import type { UnitDef, UnitState } from '../engine/types';
 import { morphOf } from '../engine/types';
-import { morphPose, type MorphPose } from '../engine/morph';
+import { CRACK_AT, morphPose, type MorphPose } from '../engine/morph';
 
 export type ModelKind = 'soldier' | 'tank' | 'apc' | 'walker' | 'artillery' | 'turret' | 'air' | 'drone' | 'mite' | 'crusher' | 'wraith';
 /** friend: AI 아군 사령관의 기계 병력 (3.1.1, 테두리·발광 띠가 초록) */
@@ -191,7 +191,76 @@ export function mechFor(kind: ModelKind, variant: Variant, lv: Livery, sig: stri
 }
 const MECH_HEIGHT: Record<'soldier' | 'walker', number> = { soldier: 1.7, walker: 8 };
 
+/** 변이체 모델을 짓는 중인가 (buildTemplate 이 스스로를 다시 부를 때 넘겨 받는다) */
+let mutantNext = false;
+/** 굽기 전에 변이체면 가시·혹을 덧붙인다 */
+function bakeM(root: THREE.Object3D, opts: Parameters<typeof bake>[1] = {}): BakedModel {
+  if (!mutantNext) return bake(root, opts);
+  addMutantParts(root);
+  const base = opts.recolor;
+  // 몸빛·테두리 빛을 진분홍으로 (보랏빛 몸과 한눈에 갈리게)
+  return bake(root, { ...opts, recolor: (m) => {
+    if (m.userData.mutant) return m.clone();
+    const c = (base ? base(m) : m.clone()) as THREE.MeshStandardMaterial;
+    if ('emissive' in c && !(c.emissiveIntensity > 1 && c.emissive.getHex() !== 0)) {
+      c.color.lerp(MUTANT_BODY, 0.55);
+      addRim(c, MUTANT_BODY, Math.max(0.6, unitLook.rim));
+    }
+    return c;
+  } });
+}
+// 적의 붉은빛·주황빛과 헷갈리지 않게 진분홍(마젠타)
+const MUTANT_BODY = new THREE.Color(0xd8329e);
+/** 변이체 부품 재질: 뼈 가시(상아빛) · 빛나는 혹(금빛). 색 바꾸기를 받지 않게 mutant 표시 */
+let mutMats: { bone: THREE.MeshStandardMaterial; glow: THREE.MeshStandardMaterial } | null = null;
+/**
+ * 3.43: 변이체 표식 — 등줄기를 따라 솟은 뼈 가시, 몸 옆의 빛나는 혹.
+ * 몸집 계산(위에서 본 폭)에서 빠지도록 decor 로 묶는다 → 가시 때문에 몸이 작아지지 않는다.
+ */
+function addMutantParts(root: THREE.Object3D): void {
+  mutMats ??= {
+    bone: Object.assign(new THREE.MeshStandardMaterial({ color: 0xeadfc8, roughness: 0.45, metalness: 0.05, flatShading: true }), { userData: { mutant: true } }),
+    glow: Object.assign(new THREE.MeshStandardMaterial({ color: 0xffd24a, emissive: 0xffc23a, emissiveIntensity: 2.2, roughness: 0.4 }), { userData: { mutant: true } }),
+  };
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  const size = box.getSize(new THREE.Vector3());
+  const len = size.x, h = size.y, w = size.z;
+  const deco = new THREE.Group(); deco.userData.decor = true;
+  // 등줄기 가시: 앞(+x)에서 뒤로 갈수록 커졌다 작아지며 뒤로 살짝 눕는다
+  const n = 5;
+  for (let i = 0; i < n; i++) {
+    const f = i / (n - 1);
+    const x = box.max.x - len * (0.25 + 0.5 * f);
+    const k = 0.6 + 0.6 * Math.sin(Math.PI * f);
+    const sp = new THREE.Mesh(new THREE.ConeGeometry(len * 0.045 * k, h * 0.55 * k, 5), mutMats.bone);
+    sp.position.set(x, box.max.y - h * 0.08 + h * 0.22 * k, (box.min.z + box.max.z) / 2);
+    sp.rotation.z = 0.35; // 뒤로 젖힘
+    deco.add(sp);
+  }
+  // 옆구리 혹: 양쪽에 둘씩
+  for (const sz of [-1, 1]) for (const f of [0.35, 0.6]) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(Math.max(w, len * 0.4) * 0.09, 8, 6), mutMats.glow);
+    b.position.set(box.max.x - len * f, box.min.y + h * 0.62, (box.min.z + box.max.z) / 2 + sz * w * 0.42);
+    deco.add(b);
+  }
+  root.add(deco);
+}
+
+/** 3.43: 변이체 모양으로 그리는가 — 고치가 갈라진 뒤부터 */
+export function mutantLook(u: Pick<UnitState, 'buffs'>, now: number): boolean {
+  return u.buffs.length > 0 && morphOf(u, now) >= CRACK_AT;
+}
+
+/** 변이체 모델 열쇠 앞머리 */
+const MUTANT_SIG = 'mut|';
+
 function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, sig = ''): Template {
+  // 3.43: 변이체 — 원래 모델을 지은 뒤 가시·혹을 덧붙여 굽는다
+  if (sig.startsWith(MUTANT_SIG)) {
+    mutantNext = true;
+    try { return buildTemplate(kind, variant, lv, ph, sig.slice(MUTANT_SIG.length)); } finally { mutantNext = false; }
+  }
   // 3.32: 사령관 전용 병력 모델 (병종 id 로 고른다)
   if (sig.startsWith('um:') && unitLook.frontier) {
     const build = COMMANDER_MODELS[sig.slice(3)];
@@ -200,13 +269,13 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
       // 제 색을 지켜야 하는 재질(userData.kit: 흑요석·결정)은 아군 공통 보정을 건너뛴다
       const recolor = (m: THREE.Material): THREE.Material => (m.userData.kit || !base ? m.clone() : base(m));
       const g = build(ph); F.shadeChitin(g); F.shadeModel(g);
-      return { model: bake(g, { recolor }), base: 0 };
+      return { model: bakeM(g, { recolor }), base: 0 };
     }
   }
   const mech = mechFor(kind, variant, lv, sig);
   if (mech) {
     const g = buildMechPose(mech, ph, MECH_HEIGHT[kind as 'soldier' | 'walker'])!;
-    const model = bake(g, { recolor: recolorFor(variant, lv) });
+    const model = bakeM(g, { recolor: recolorFor(variant, lv) });
     // 사람 모양은 위에서 본 폭이 좁다 → 키를 기준으로 몸집을 잡아 너무 커지지 않게
     model.footprint = Math.max(model.footprint, model.height * 0.55);
     return { model, base: 0 };
@@ -227,9 +296,9 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
   if (kit) {
     const om = buildOriginModel(kit.id, kind, ph, lv.accent);
     if (om) {
-      if ('group' in om) { F.shadeModel(om.group); return { model: bake(om.group, { recolor }), base: 0 }; }
+      if ('group' in om) { F.shadeModel(om.group); return { model: bakeM(om.group, { recolor }), base: 0 }; }
       const v = om.vehicle; F.shadeModel(v.root);
-      return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 };
+      return { model: bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 };
     }
   }
   // 3.11: 대표 기체는 공용 모델에 사령관 부품을 덧붙여 굽는다
@@ -251,17 +320,17 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
   const V = <T extends M.Vehicle>(v: T): T => { if (deco2) deco2(v); K(v.root, v.turret); return v; };
   const soldierDeco = sig.startsWith('cmd:') && unitLook.frontier && sig.slice(4) in SOLDIER_SIGS ? SOLDIER_SIGS[sig.slice(4)] : undefined;
   switch (kind) {
-    case 'tank': { const v = V(unitLook.frontier ? F.buildTank() : M.buildTank()); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
-    case 'apc': { const v = V(unitLook.frontier ? F.buildAPC() : M.buildAPC()); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: v.hover ?? 0 }; }
-    case 'walker': { const v = V(unitLook.frontier ? F.buildWalker(ph) : M.buildWalker()); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
-    case 'artillery': { const v = V(unitLook.frontier ? F.buildArtillery() : M.buildArtillery()); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
-    case 'turret': { const v = V(unitLook.frontier ? F.buildTurret() : M.buildTurret()); return { model: bake(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
-    case 'air': { const g = unitLook.frontier ? F.buildDropship() : M.buildDropship(); K(g); return { model: bake(g, { recolor }), base: 9 }; }
-    case 'drone': { const g = unitLook.frontier ? F.buildDrone() : droneRoot(); K(g); return { model: bake(g, { recolor }), base: 5 }; }
-    case 'soldier': { const g = unitLook.frontier ? F.buildSoldier(ph) : soldierRoot(); soldierDeco?.(g); if (kit && !soldierDeco) kit.soldier?.(g, lv.accent); return { model: bake(g, { recolor }), base: 0 }; }
-    case 'mite': return { model: bake(unitLook.frontier ? F.buildMite(ph) : miteRoot(), { recolor }), base: 0 };
-    case 'crusher': { if (unitLook.frontier) return { model: bake(F.buildCrusher(ph), { recolor }), base: 0 }; const c = M.buildCrusher(); return { model: bake(c.root, { recolor }), base: 0 }; }
-    case 'wraith': { if (unitLook.frontier) return { model: bake(F.buildWraith(), { recolor }), base: 10 }; const c = M.buildWraith(); return { model: bake(c.root, { recolor }), base: 10 }; }
+    case 'tank': { const v = V(unitLook.frontier ? F.buildTank() : M.buildTank()); return { model: bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
+    case 'apc': { const v = V(unitLook.frontier ? F.buildAPC() : M.buildAPC()); return { model: bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: v.hover ?? 0 }; }
+    case 'walker': { const v = V(unitLook.frontier ? F.buildWalker(ph) : M.buildWalker()); return { model: bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
+    case 'artillery': { const v = V(unitLook.frontier ? F.buildArtillery() : M.buildArtillery()); return { model: bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
+    case 'turret': { const v = V(unitLook.frontier ? F.buildTurret() : M.buildTurret()); return { model: bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
+    case 'air': { const g = unitLook.frontier ? F.buildDropship() : M.buildDropship(); K(g); return { model: bakeM(g, { recolor }), base: 9 }; }
+    case 'drone': { const g = unitLook.frontier ? F.buildDrone() : droneRoot(); K(g); return { model: bakeM(g, { recolor }), base: 5 }; }
+    case 'soldier': { const g = unitLook.frontier ? F.buildSoldier(ph) : soldierRoot(); soldierDeco?.(g); if (kit && !soldierDeco) kit.soldier?.(g, lv.accent); return { model: bakeM(g, { recolor }), base: 0 }; }
+    case 'mite': return { model: bakeM(unitLook.frontier ? F.buildMite(ph) : miteRoot(), { recolor }), base: 0 };
+    case 'crusher': { if (unitLook.frontier) return { model: bakeM(F.buildCrusher(ph), { recolor }), base: 0 }; const c = M.buildCrusher(); return { model: bakeM(c.root, { recolor }), base: 0 }; }
+    case 'wraith': { if (unitLook.frontier) return { model: bakeM(F.buildWraith(), { recolor }), base: 10 }; const c = M.buildWraith(); return { model: bakeM(c.root, { recolor }), base: 10 }; }
   }
 }
 
@@ -439,8 +508,11 @@ export class UnitLayer {
   /** 유닛 하나의 모양 열쇠: AI 아군의 기계 병력은 friend (초록 테두리) */
   look(u: UnitState, def: UnitDef): { kind: ModelKind; variant: Variant; livery: Livery; sig: string } {
     const k = this.kindOf(def);
-    return u.controller === 'allyAI' && k.variant === 'ally' ? { ...k, variant: 'friend' } : k;
+    const r = u.controller === 'allyAI' && k.variant === 'ally' ? { ...k, variant: 'friend' as Variant } : k;
+    // 3.43: 고치를 깨고 나온 변이체는 가시·혹이 돋은 다른 모델
+    return mutantLook(u, this.now) ? { ...r, sig: MUTANT_SIG + r.sig } : r;
   }
+  private now = 0;
 
   /** f: 걸음 자세 번호(-1 = 서 있음). 걸음 자세의 크기 기준은 서 있는 자세에 맞춘다(다리 흔들림에 몸집이 출렁이지 않게) */
   private pool(kind: ModelKind, variant: Variant, lv: Livery, f = -1, sig = ''): Pool {
@@ -481,6 +553,7 @@ export class UnitLayer {
 
   /** t: 화면 시각(걸음·흔들림) · now: 전투 시각(변이 변태 진행) */
   update(units: UnitState[], defs: (id: string) => UnitDef | undefined, ground: (x: number, z: number) => number, t: number, now = 0): void {
+    this.now = now;
     for (const p of this.pools.values()) p.begin();
     this.cocoons.begin();
     if (this.phase.size > units.length * 2 + 64) { // 사라진 유닛의 걸음 기록 정리
