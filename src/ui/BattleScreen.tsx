@@ -37,7 +37,7 @@ import { MECHANIC_SLOT, clearBeacon, mechanicOf, toggleSiege, useMechanicAt } fr
 import { spawnUnit } from '../engine/spawn';
 import { CHAPTERS } from '../data/chapters';
 import { type BattleSummary, ConfirmExit, ResultScreen } from './ResultModal';
-import { fmtTime, TopBar } from './TopBar';
+import { fmtTime, SkillBar, TopBar } from './TopBar';
 import { Minimap } from './Minimap';
 import { SkillIcon } from './SkillIcon';
 import { type Group, groupUnits, InfoCard, type InfoTarget, ObjectiveTracker, type PadKey, SquadPad, WaveEdgeMarks } from './BattleHud';
@@ -393,13 +393,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         time={s.time}
         resources={s.resources}
         forecast={forecast}
-        skills={s.skills}
-        skillCost={(i) => skillEtherCost(s, i)}
-        aimingSlot={aimingSlot}
         speed={loop.speed}
-        onSkill={onSkill}
-        autoSkills={s.auto.skillSet}
-        onSkillInfo={(slot) => { setAimingSlot(null); setInfo({ kind: 'skill', slot }); }}
         onSpeed={(sp: GameSpeed) => loop.setSpeed(sp)}
         rates={{ alloy: alloyRate.total, ether: etherRate }}
         onIncome={() => setInfo((v) => (v?.kind === 'income' ? null : { kind: 'income' }))}
@@ -491,6 +485,16 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             onToast={setToast}
             onInfo={() => { setAimingSlot((cur) => (cur === MECHANIC_SLOT ? null : cur)); setInfo((v) => (v?.kind === 'mechanic' ? null : { kind: 'mechanic' })); }} />
         </div>
+        <div style={S.rightCol}>
+        <SkillBar
+          skills={s.skills}
+          ether={s.resources.ether}
+          skillCost={(i) => skillEtherCost(s, i)}
+          aimingSlot={aimingSlot}
+          onSkill={onSkill}
+          autoSkills={s.auto.skillSet}
+          onSkillInfo={(slot) => { setAimingSlot(null); setInfo({ kind: 'skill', slot }); }}
+        />
         <CommandDock
           state={s}
           onInfo={(id) => setInfo({ kind: 'unit', id })}
@@ -502,6 +506,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           }}
           onCancel={(i) => { cancelProduction(s, i); rerender(); }}
         />
+        </div>
       </div>
 
       {infoTarget && (
@@ -566,7 +571,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         commander: { id: loadout.mainCommanderId, name: commanderById.get(loadout.mainCommanderId)?.name ?? '', color: themeColor },
       }} />}
 
-      {coach && !result && <TutorialCoach loop={loop} onClose={() => setCoach(false)} />}
+      {/* 4.4: 설명 카드가 열려 있으면 안내 상자는 잠시 숨긴다 (단계 진행은 그대로) */}
+      {coach && !result && <div style={{ display: info ? 'none' : 'contents' }}><TutorialCoach loop={loop} onClose={() => setCoach(false)} /></div>}
       {mechCoach.visible && mechCoach.hint && info?.kind !== 'mechanic' && <MechanicCoach title={mechCoach.hint.title} text={mechCoach.hint.text} now={mechCoach.hint.now} onClose={mechCoach.close} />}
       {toast && <div className="cut" style={S.toast} role="alert">{toast.text}</div>}
     </div>
@@ -588,13 +594,10 @@ function BaseStatus({ loop, endless, wavesCleared, difficulty }: { loop: GameLoo
           <span style={{ display: 'block', height: '100%', width: `${ratio * 100}%`, background: low ? 'var(--threat)' : 'var(--accent)' }} />
         </span>
       </div>
-      <div style={{ display: 'grid', lineHeight: 1.1, paddingLeft: 12, borderLeft: '1px solid var(--line)' }}>
-        <span style={{ fontSize: 13, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>작전 시간</span>
-        <b style={{ fontSize: 20 }}><Num>{fmtTime(loop.state.time)}</Num></b>
-      </div>
-      <div style={{ display: 'grid', lineHeight: 1.1, paddingLeft: 12, borderLeft: '1px solid var(--line)' }}>
-        <span style={{ fontSize: 13, color: 'var(--ink-dim)' }}>난이도</span>
-        <b style={{ fontSize: 16 }}>{difficulty}</b>
+      {/* 4.4: 지난 시간은 작게. 큰 숫자 시계는 위쪽 공세 예고판 하나만 둔다 */}
+      <div style={{ display: 'grid', lineHeight: 1.25, paddingLeft: 12, borderLeft: '1px solid var(--line)', fontSize: 13, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>
+        <span>지난 시간 <Num style={{ color: 'var(--ink)' }}>{fmtTime(loop.state.time)}</Num></span>
+        <span>난이도 <b style={{ color: 'var(--ink)', fontWeight: 600 }}>{difficulty}</b></span>
       </div>
       {endless && (
         <div style={{ display: 'grid', lineHeight: 1.1, paddingLeft: 12, borderLeft: '1px solid var(--line)' }}>
@@ -616,6 +619,7 @@ const S = {
   aimBar: { position: 'absolute', top: 92, left: '50%', transform: 'translateX(-50%)', maxWidth: 'calc(100% - 2 * clamp(250px, 25vw, 330px))', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 6px 6px 16px', background: 'rgba(26,30,34,0.95)', boxShadow: 'inset 0 0 0 1px var(--accent)', fontSize: 15, whiteSpace: 'nowrap', zIndex: 4 },
   // 3.31: 아이패드는 화면 모서리가 둥글어 가장자리 8px 은 가려질 수 있다 → 오른쪽·아래를 더 띄우고, 안전 영역도 존중
   dock: { position: 'absolute', left: 'max(10px, env(safe-area-inset-left))', bottom: 'max(12px, env(safe-area-inset-bottom))', right: 'max(18px, env(safe-area-inset-right))', display: 'flex', alignItems: 'flex-end', gap: 8, pointerEvents: 'none' },
+  rightCol: { flex: '0 1 auto', marginLeft: 'auto', minWidth: 0, gridTemplateColumns: 'minmax(0, auto)', display: 'grid', gap: 8, justifyItems: 'end', pointerEvents: 'none' },
   leftCol: { display: 'grid', gap: 6, justifyItems: 'start', pointerEvents: 'none' },
   toast: { position: 'absolute', top: '40%', left: '50%', transform: 'translate(-50%,-50%)', maxWidth: '70%', textAlign: 'center', padding: '12px 24px', background: 'rgba(12,12,10,0.9)', boxShadow: 'inset 0 0 0 1px var(--threat)', fontSize: 17, pointerEvents: 'none' },
 } satisfies Record<string, CSSProperties>;

@@ -216,7 +216,7 @@ export function bonusProgress(s: BattleState, b: BonusObjectiveDef): string | nu
     case 'kills': return `${Math.min(s.kills, b.count)}/${b.count}`;
     case 'finishWithin': {
       const left = Math.max(0, b.seconds - s.time);
-      return `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
+      return `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, '0')} 남음`;
     }
     case 'baseHpAbove': return null;
     case 'noLeaks': return `통과 ${s.leaks[b.objectiveId] ?? 0}`;

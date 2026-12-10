@@ -269,12 +269,13 @@ class Sfx {
     this.lastUi = now;
     const t = now + 0.005;
     switch (kind) {
-      case 'tap': a.tone('sine', 1500, 1150, t, 0.045, 0.07); a.hiss('highpass', 4000, 6000, t, 0.02, 0.025); break;
-      case 'select': a.tone('triangle', 880, 880, t, 0.05, 0.08); a.tone('triangle', 1320, 1320, t + 0.045, 0.07, 0.07); break;
-      case 'open': a.tone('triangle', 420, 940, t, 0.13, 0.07, a.out, 0.02); a.hiss('bandpass', 1200, 3200, t, 0.12, 0.03, 1.5); break;
-      case 'back': a.tone('triangle', 900, 430, t, 0.11, 0.07, a.out, 0.01); break;
-      case 'confirm': a.arp('triangle', [523, 659, 784, 1047], t, 0.055, 0.18, 0.08); a.hiss('lowpass', 900, 200, t, 0.25, 0.05); break;
-      case 'buy': a.arp('sine', [784, 1047, 1568], t, 0.05, 0.14, 0.08); a.hiss('highpass', 5000, 8000, t + 0.1, 0.12, 0.02); break;
+      // 4.4: 가벼운 '틱' 대신 손끝에 닿는 묵직한 몸통음(낮은 사인)을 깔고 위에 짧은 딸깍. 태블릿 스피커는 200Hz 아래가 거의 안 나므로 몸통음은 200~400Hz
+      case 'tap': a.tone('sine', 360, 200, t, 0.07, 0.16); a.tone('triangle', 1100, 820, t, 0.03, 0.05); a.hiss('bandpass', 2400, 1600, t, 0.025, 0.04, 2); break;
+      case 'select': a.tone('sine', 420, 280, t, 0.08, 0.15); a.tone('triangle', 660, 660, t, 0.05, 0.07); a.tone('triangle', 990, 990, t + 0.045, 0.07, 0.06); break;
+      case 'open': a.tone('sine', 220, 330, t, 0.16, 0.16, a.out, 0.015); a.tone('triangle', 420, 880, t, 0.13, 0.06, a.out, 0.02); a.hiss('bandpass', 1200, 3200, t, 0.12, 0.035, 1.5); break;
+      case 'back': a.tone('sine', 360, 200, t, 0.14, 0.15, a.out, 0.01); a.tone('triangle', 800, 420, t, 0.1, 0.05, a.out, 0.01); break;
+      case 'confirm': a.tone('sine', 262, 175, t, 0.3, 0.18, a.out, 0.01); a.arp('triangle', [523, 659, 784, 1047], t, 0.055, 0.18, 0.08); a.hiss('lowpass', 900, 200, t, 0.25, 0.05); break;
+      case 'buy': a.tone('sine', 330, 247, t, 0.12, 0.14); a.arp('sine', [784, 1047, 1568], t, 0.05, 0.14, 0.08); a.hiss('highpass', 5000, 8000, t + 0.1, 0.12, 0.02); break;
     }
   }
   private lastUi = 0;

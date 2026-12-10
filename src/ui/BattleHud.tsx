@@ -6,7 +6,7 @@
  */
 import { Icon } from './Icon';
 import { ARMY_CAP } from '../engine/simulation';
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { skillById, unitById } from '../data/registry';
 import { HoldButton } from './HoldButton';
 import { SkillIcon } from './SkillIcon';
@@ -14,7 +14,6 @@ import { roleOf } from '../engine/difficulty';
 import type { GameLoop } from '../engine/loop';
 import { bonusProgress, objectiveStatus } from '../engine/objectives';
 import type { SkillDef, UnitDef, UnitState, WaveForecast } from '../engine/types';
-import { fmtTime } from './TopBar';
 
 /* ───────────── 지휘 패드 ───────────── */
 
@@ -139,7 +138,8 @@ export function WaveEdgeMarks({ loop, forecast, safe }: { loop: GameLoop; foreca
               </svg>
             )}
             {inside && <Icon name="down" size={14} />}
-            <b className="tnum" style={{ fontSize: 15 }}>{fmtTime(f.secondsUntil)}</b>
+            {/* 4.4: 남은 시간은 위쪽 공세 예고판이 보여 준다. 여기서는 방향만, 마지막 15초에만 초를 함께 */}
+            {urgent ? <b className="tnum" style={{ fontSize: 15 }}>{Math.ceil(f.secondsUntil)}초</b> : <span style={{ fontSize: 13 }}>{f.label.includes('정예') ? '정예 공세' : '공세'}</span>}
           </button>
         );
       })}
@@ -151,30 +151,57 @@ export function WaveEdgeMarks({ loop, forecast, safe }: { loop: GameLoop; foreca
 
 const MARK = { active: 'goal', done: 'check', failed: 'close' } as const;
 
+const OBJ_KEY = 'astra.objectiveOpen';
+
+/** 4.4: 평소에는 한 줄(목표 + 진행 막대)만. 누르면 설명과 보너스 목록을 펼친다.
+ *  목표가 바뀌면 6초 동안 저절로 펼쳐 새 목표를 알려 준다. 펼침 여부는 기억한다. */
 export function ObjectiveTracker({ loop }: { loop: GameLoop }) {
   const s = loop.state;
   const st = objectiveStatus(s, loop.ctx);
   const bonus = loop.ctx.mission.bonusObjectives ?? [];
+  const [pinned, setPinned] = useState(() => { try { return localStorage.getItem(OBJ_KEY) === '1'; } catch { return false; } });
+  const [peek, setPeek] = useState(false);
+  const lastIndex = useRef(-2); // 전투 시작 때도 한 번 펼쳐 보인다
+  const index = st?.index ?? -1;
+  useEffect(() => {
+    if (index === lastIndex.current) return;
+    lastIndex.current = index;
+    setPeek(true);
+    const id = setTimeout(() => setPeek(false), 6000);
+    return () => clearTimeout(id);
+  }, [index]);
   if (!st && !bonus.length) return null;
+  const open = pinned || peek;
+  const toggle = () => {
+    const next = !open;
+    setPeek(false); setPinned(next);
+    try { localStorage.setItem(OBJ_KEY, next ? '1' : '0'); } catch { /* 저장 못 해도 진행 */ }
+  };
   const allDone = st ? s.objectiveIndex >= st.total : false;
+  const bonusDone = bonus.filter((b) => s.bonus[b.id] === 'done').length;
   return (
-    <div className="cut" style={S.obj} role="status">
+    <button type="button" className="cbtn cut" style={{ ...S.obj, width: open ? S.obj.width : 'clamp(220px, 21vw, 280px)' }}
+      onClick={toggle} aria-expanded={open} aria-label={open ? '목표 접기' : '목표 펼치기'}>
       {st && (
         <>
-          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-            <span style={{ fontSize: 13, color: '#f0b45a', whiteSpace: 'nowrap' }}>목표 {st.index + 1}/{st.total}</span>
-            <b style={{ fontSize: 16 }}>{allDone ? '모든 목표 달성' : st.label}</b>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, minWidth: 0 }}>
+            <span style={{ fontSize: 13, color: '#f0b45a', whiteSpace: 'nowrap' }}>목표 {Math.min(st.index + 1, st.total)}/{st.total}</span>
+            <b style={{ fontSize: open ? 16 : 14, flex: 1, minWidth: 0, textAlign: 'left', ...(open ? {} : { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }) }}>{allDone ? '모든 목표 달성' : st.label}</b>
+            <Icon name="down" size={14} style={{ flex: 'none', alignSelf: 'center', color: 'var(--ink-dim)', transform: open ? 'rotate(180deg)' : undefined, transition: 'transform 0.2s' }} />
           </div>
           {st.progress !== null && (
             <span style={{ height: 6, background: 'var(--bg)' }}>
               <span style={{ display: 'block', height: '100%', width: `${Math.max(0, Math.min(1, st.progress)) * 100}%`, background: '#f0b45a' }} />
             </span>
           )}
-          {st.detail && <span style={{ fontSize: 13, color: 'var(--ink-dim)' }}>{st.detail}</span>}
+          {open && st.detail && <span style={{ fontSize: 13, color: 'var(--ink-dim)', textAlign: 'left' }}>{st.detail}</span>}
         </>
       )}
-      {bonus.length > 0 && (
-        <div style={{ display: 'grid', gap: 2, paddingTop: st ? 6 : 0, borderTop: st ? '1px solid var(--line)' : undefined }}>
+      {bonus.length > 0 && !open && (
+        <span style={{ fontSize: 12, color: 'var(--ink-dim)', textAlign: 'left' }}>보너스 {bonusDone}/{bonus.length} 달성, 눌러서 보기</span>
+      )}
+      {bonus.length > 0 && open && (
+        <div style={{ display: 'grid', gap: 2, paddingTop: st ? 6 : 0, borderTop: st ? '1px solid var(--line)' : undefined, textAlign: 'left' }}>
           <span style={{ fontSize: 12, color: 'var(--ink-dim)' }}>보너스</span>
           {bonus.map((b) => {
             const status = s.bonus[b.id] ?? 'active';
@@ -190,7 +217,7 @@ export function ObjectiveTracker({ loop }: { loop: GameLoop }) {
           })}
         </div>
       )}
-    </div>
+    </button>
   );
 }
 
@@ -206,7 +233,7 @@ export type InfoTarget =
   | { kind: 'income'; alloy: { base: number; nodes: number; total: number }; ether: number;
       earned: { base: number; nodes: number; salvage: number; waves: number }; nodesOwned: number; nodesTotal: number };
 
-/** 위치: 스킬 = 오른쪽 위, 병종 = 오른쪽 아래, 지휘 패드 = 왼쪽 아래 */
+/** 위치: 스킬 = 오른쪽 아래(스킬 줄 위), 병종 = 오른쪽 아래, 지휘 패드 = 왼쪽 아래 */
 export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
   target: InfoTarget; skillIdAt: (slot: number) => string | undefined; onToggleAuto: () => void; onClose: () => void;
 }) {
@@ -221,7 +248,7 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
     body = sk.description;
     facts = [['에테르', `${target.cost}`], ['재사용', `${sk.cooldown}초`], ['조준', TARGET_TEXT[sk.targeting.type]]];
     autoLabel = '자동 사용'; auto = target.auto;
-    pos = { top: 92, right: 8 };
+    pos = { bottom: 220, right: 8 };
   } else if (target.kind === 'unit') {
     const u: UnitDef | undefined = unitById.get(target.id);
     if (!u) return null;
@@ -323,5 +350,5 @@ const S = {
   },
   info: { position: 'absolute', zIndex: 8, width: 'min(360px, 40vw)', display: 'grid', gap: 10, padding: '12px 14px', background: 'rgba(26,30,34,0.97)', boxShadow: 'inset 0 0 0 1px var(--accent)', pointerEvents: 'auto' },
   facts: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))', gap: '6px 10px', padding: '8px 10px', background: 'var(--bg)' },
-  obj: { display: 'grid', gap: 5, padding: '8px 14px', width: 'clamp(240px, 24vw, 320px)', background: 'rgba(26,30,34,0.9)', boxShadow: 'inset 0 0 0 1px #6b5524', pointerEvents: 'none' },
+  obj: { display: 'grid', gap: 5, padding: '8px 14px', width: 'clamp(240px, 24vw, 320px)', minHeight: 48, background: 'rgba(26,30,34,0.9)', boxShadow: 'inset 0 0 0 1px #6b5524', pointerEvents: 'auto', color: 'var(--ink)', font: 'inherit' },
 } satisfies Record<string, CSSProperties>;

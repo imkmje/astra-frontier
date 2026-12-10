@@ -465,7 +465,7 @@ export default function App() {
       )}
 
       {pickOps && (
-        <div className="modal-back" onClick={() => setPickOps(false)}>
+        <div className="modal-back ops-back" onClick={() => setPickOps(false)}>
           <div className="modal ops-modal" role="dialog" aria-label="작전 고르기" onClick={(e) => e.stopPropagation()}>
             <header><b>작전 고르기</b><button className="ghost" data-sfx="back" onClick={() => setPickOps(false)}>닫기</button></header>
             <div className="ops-body">

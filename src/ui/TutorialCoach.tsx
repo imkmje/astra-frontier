@@ -43,7 +43,7 @@ const STEPS: Step[] = [
   },
   {
     title: '4. 스킬',
-    text: '위쪽 스킬 버튼을 누른 뒤 지도를 누르면 그 자리에 씁니다. 에테르가 들고, 쓰고 나면 다시 차오를 때까지 기다려야 합니다.',
+    text: '오른쪽 아래 스킬 버튼을 누른 뒤 지도를 누르면 그 자리에 씁니다. 에테르가 들고, 쓰고 나면 다시 차오를 때까지 기다려야 합니다.',
     done: (l, st) => castCount(l) > st.casts || l.state.auto.skillSet.length > 0,
   },
   {
@@ -100,7 +100,7 @@ export function TutorialCoach({ loop, onClose }: { loop: GameLoop; onClose: () =
 
 const S = {
   box: {
-    position: 'absolute', bottom: 150, left: '50%', transform: 'translateX(-50%)', width: 'min(440px, 42vw)',
+    position: 'absolute', bottom: 178, left: '50%', transform: 'translateX(-50%)', width: 'min(440px, 42vw)',
     display: 'grid', gap: 8, padding: '12px 16px', background: 'rgba(18,19,16,0.94)', boxShadow: 'inset 0 0 0 1px var(--accent)', zIndex: 20,
   },
   p: { margin: 0, fontSize: 15, lineHeight: 1.55 },

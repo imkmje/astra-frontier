@@ -36,7 +36,7 @@ export function MechanicCoach({ title, text, now, onClose }: { title: string; te
 
 const S = {
   box: {
-    position: 'absolute', bottom: 150, left: '50%', transform: 'translateX(-50%)', width: 'min(460px, 44vw)',
+    position: 'absolute', bottom: 178, left: '50%', transform: 'translateX(-50%)', width: 'min(460px, 44vw)',
     display: 'grid', gap: 6, padding: '12px 16px', background: 'rgba(18,20,23,0.94)', zIndex: 20, pointerEvents: 'auto',
   },
   p: { margin: 0, fontSize: 15, lineHeight: 1.55 },

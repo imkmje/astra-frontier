@@ -27,19 +27,22 @@ export const fmtTime = (sec: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-interface Props {
-  time: number;
-  resources: ResourceCost;
-  forecast: WaveForecast[];
+interface SkillProps {
   skills: SkillSlotState[];
   skillCost: (slot: number) => number;
   aimingSlot: number | null;
-  speed: GameSpeed;
   onSkill: (slot: number) => void;
   /** 자동으로 쓰도록 지정한 스킬 id */
   autoSkills: string[];
   /** 길게 눌렀을 때: 설명 카드 */
   onSkillInfo: (slot: number) => void;
+}
+
+interface Props {
+  time: number;
+  resources: ResourceCost;
+  forecast: WaveForecast[];
+  speed: GameSpeed;
   onSpeed: (s: GameSpeed) => void;
   /** 초당 수입 (자재·에테르) */
   rates: { alloy: number; ether: number };
@@ -53,13 +56,6 @@ export function TopBar(p: Props) {
     <div style={S.bar} data-hud>
       <Resources resources={p.resources} rates={p.rates} onIncome={p.onIncome} />
       <ThreatDial forecast={p.forecast} />
-      <div style={S.skills}>
-        {p.skills.map((slot, i) => (
-          <SkillButton key={slot.skillId} slot={slot} cost={p.skillCost(i)} ether={p.resources.ether}
-            aiming={p.aimingSlot === i} auto={p.autoSkills.includes(slot.skillId)}
-            onPress={() => p.onSkill(i)} onHold={() => p.onSkillInfo(i)} />
-        ))}
-      </div>
       <div className="cut" style={S.speedGroup} role="group" aria-label="게임 속도">
         {([0, 1, 2] as GameSpeed[]).map((sp) => (
           <button key={sp} className="cbtn tnum" style={S.speedBtn} aria-pressed={p.speed === sp}
@@ -137,6 +133,20 @@ function ThreatDial({ forecast }: { forecast: WaveForecast[] }) {
       <strong className="tnum tb-clock" style={{ marginLeft: 'auto', paddingLeft: 8, color: urgent ? 'var(--threat)' : 'var(--ink)' }}>
         <Num>{fmtTime(next.secondsUntil)}</Num>
       </strong>
+    </div>
+  );
+}
+
+/* ───────────── 스킬 줄 (4.4: 엄지가 닿는 오른쪽 아래, 생산 카드 위) ───────────── */
+
+export function SkillBar(p: SkillProps & { ether: number }) {
+  return (
+    <div style={S.skills} data-hud aria-label="스킬">
+      {p.skills.map((slot, i) => (
+        <SkillButton key={slot.skillId} slot={slot} cost={p.skillCost(i)} ether={p.ether}
+          aiming={p.aimingSlot === i} auto={p.autoSkills.includes(slot.skillId)}
+          onPress={() => p.onSkill(i)} onHold={() => p.onSkillInfo(i)} />
+      ))}
     </div>
   );
 }
