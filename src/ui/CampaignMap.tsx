@@ -65,7 +65,7 @@ export function CampaignMap({ nodes, selectedId, nextId, onPick }: {
 
       {pts.slice(1).map((b, i) => {
         const done = nodes[i].clears > 0;
-        return <path key={i} d={seg(pts[i], b)} fill="none" stroke={done ? '#e8b33c' : '#d8d0bc'} strokeWidth={done ? 4 : 2.5} strokeDasharray={done ? undefined : '2 9'} strokeLinecap="round" opacity={done ? 0.95 : 0.7} />;
+        return <path key={i} d={seg(pts[i], b)} fill="none" stroke={done ? '#e8b33c' : '#d8d0bc'} strokeWidth={done ? 4 : 2.5} strokeDasharray={done ? undefined : '2 9'} strokeLinecap="round" opacity={done ? 0.95 : 0.7} className={done ? undefined : 'cmap-todo'} />;
       })}
 
       {nodes.map((n) => {
@@ -73,7 +73,7 @@ export function CampaignMap({ nodes, selectedId, nextId, onPick }: {
         const sel = n.mission.id === selectedId, next = n.mission.id === nextId, done = n.clears > 0;
         return (
           <g key={n.mission.id} className={`cmap-node${sel ? ' sel' : ''}${next ? ' next' : ''}`} transform={`translate(${p.x} ${p.y})`}
-            role="button" tabIndex={0} aria-pressed={sel}
+            role="button" data-sfx="select" tabIndex={0} aria-pressed={sel}
             aria-label={`${n.mission.order}. ${n.mission.name}${done ? ', 완료' : next ? ', 다음 작전' : ''}, 권장 ${n.mission.recommendedLevel}레벨`}
             onClick={() => onPick(n.mission.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(n.mission.id); } }}>
             <circle r={44} fill="transparent" />

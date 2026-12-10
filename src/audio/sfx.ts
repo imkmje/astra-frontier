@@ -12,6 +12,8 @@
  */
 import type { SoundEvent, SoundKind } from '../engine/types';
 
+export type UiSound = 'tap' | 'select' | 'open' | 'back' | 'confirm' | 'buy';
+
 export interface SoundPrefs { master: number; sfx: number; music: number; muted: boolean }
 const PREF_KEY = 'astra-frontier.sound';
 const DEFAULT_PREFS: SoundPrefs = { master: 0.8, sfx: 0.8, music: 0.45, muted: false };
@@ -254,6 +256,28 @@ class Sfx {
       RECIPES[kind](this.kit, now + 0.005, vol);
     }
   }
+
+  /**
+   * 4.2 메뉴 버튼 소리 (합성음, 파일 없음). 효과음 크기 설정을 따른다.
+   * tap 보통 버튼 · select 고르기 · open 창/화면 열기 · back 돌아가기 · confirm 출격 · buy 연구·구매
+   */
+  ui(kind: UiSound): void {
+    const a = this.kit, ctx = this.ctx;
+    if (!a || !ctx || this.prefs.muted) return;
+    const now = ctx.currentTime;
+    if (now - this.lastUi < 0.045) return; // 한 번 누름에 두 번 나지 않게
+    this.lastUi = now;
+    const t = now + 0.005;
+    switch (kind) {
+      case 'tap': a.tone('sine', 1500, 1150, t, 0.045, 0.07); a.hiss('highpass', 4000, 6000, t, 0.02, 0.025); break;
+      case 'select': a.tone('triangle', 880, 880, t, 0.05, 0.08); a.tone('triangle', 1320, 1320, t + 0.045, 0.07, 0.07); break;
+      case 'open': a.tone('triangle', 420, 940, t, 0.13, 0.07, a.out, 0.02); a.hiss('bandpass', 1200, 3200, t, 0.12, 0.03, 1.5); break;
+      case 'back': a.tone('triangle', 900, 430, t, 0.11, 0.07, a.out, 0.01); break;
+      case 'confirm': a.arp('triangle', [523, 659, 784, 1047], t, 0.055, 0.18, 0.08); a.hiss('lowpass', 900, 200, t, 0.25, 0.05); break;
+      case 'buy': a.arp('sine', [784, 1047, 1568], t, 0.05, 0.14, 0.08); a.hiss('highpass', 5000, 8000, t + 0.1, 0.12, 0.02); break;
+    }
+  }
+  private lastUi = 0;
 
   /** 승리·패배 음악 한 소절 */
   jingle(win: boolean): void {

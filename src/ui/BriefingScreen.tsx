@@ -7,6 +7,7 @@
  */
 import { originName } from '../data/origins';
 import { Icon } from './Icon';
+import { ScreenHeader } from './ScreenHeader';
 import type { CSSProperties } from 'react';
 import { commanders, deputyOptions, progression } from '../data/registry';
 import { groupByOrigin, groupDeputiesByOrigin } from '../data/origins';
@@ -64,17 +65,17 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
   const allyCmdr = commanders.find((c) => c.id === lo.allyId);
   const dep = deputyOptions.find((o) => o.id === lo.deputyId);
   const bonuses = [
-    daily && { tone: '#f0c03c', title: `오늘의 작전 · ${daily.name}`, text: `${daily.description} ${daily.done ? '(오늘 보상은 이미 받음)' : '오늘 처음 승리하면 보상 1.5배.'}` },
+    daily && { tone: '#f0c03c', title: `오늘의 작전: ${daily.name}`, text: `${daily.description} ${daily.done ? '(오늘 보상은 이미 받음)' : '오늘 처음 승리하면 보상 1.5배.'}` },
     !!randomBonus && { tone: '#7fd1ff', title: `무작위 전장 +${randomBonus}%`, text: '이기든 지든 이번 판 보상에 붙는다.' },
-    !!weekly && { tone: '#ff8a5c', title: `작전 변수 · 규칙 ${weekly.rules.length}개`, text: weekly.done ? '이번 주 보상은 이미 받았다. 연습으로 다시 할 수 있다.' : `이번 주 처음 승리하면 보상 +${weekly.bonus}% (규칙 보상의 합).` },
-    ...(weekly?.rules ?? []).map((r) => ({ tone: '#ff8a5c', title: `${r.name} · +${Math.round(r.bonus * 100)}%`, text: r.description })),
+    !!weekly && { tone: '#ff8a5c', title: `작전 변수: 규칙 ${weekly.rules.length}개`, text: weekly.done ? '이번 주 보상은 이미 받았다. 연습으로 다시 할 수 있다.' : `이번 주 처음 승리하면 보상 +${weekly.bonus}% (규칙 보상의 합).` },
+    ...(weekly?.rules ?? []).map((r) => ({ tone: '#ff8a5c', title: `${r.name} +${Math.round(r.bonus * 100)}%`, text: r.description })),
     !!randomCmdrBonus && { tone: '#7fd1ff', title: `무작위 사령관 +${randomCmdrBonus}%`, text: `주력을 바꾸면 사라진다.${randomBonus ? ' 무작위 전장과 곱해진다.' : ''}` },
   ].filter(Boolean) as Array<{ tone: string; title: string; text: string }>;
   const stats: Array<[string, string]> = [
     ['권장', `Lv.${m.recommendedLevel}`],
     ['지형', BIOME_NAME[biome] ?? ''],
     ...(endless ? [['최고 기록', `${rec?.bestWaves ?? 0}웨이브`] as [string, string]]
-      : [['공세', `${m.waves.length}회`] as [string, string], ['기록', rec?.clears ? `${rec.clears}회 성공${rec.bestTimeSec ? ` · 최단 ${fmtTime(rec.bestTimeSec)}` : ''}` : '첫 도전'] as [string, string]]),
+      : [['공세', `${m.waves.length}회`] as [string, string], ['기록', rec?.clears ? `${rec.clears}회 성공${rec.bestTimeSec ? `, 최단 ${fmtTime(rec.bestTimeSec)}` : ''}` : '첫 도전'] as [string, string]]),
   ];
   /** 초상화 줄 (세력별 묶음) — 정비 화면과 같은 모양 */
   const strip = (list: typeof commanders, sel: string | undefined, role: 'main' | 'ally', label: string) => (
@@ -85,7 +86,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
           <div>
             {g.items.map((c) => (
               <button key={c.id} role="radio" aria-checked={sel === c.id} className="cut" style={{ ['--cmdr' as string]: c.themeColor }}
-                aria-label={`${c.name} — ${c.title} · Lv.${levelFromExp(save.commanders[c.id]?.exp ?? 0, progression)}`} onClick={() => onPick(role, c.id)}>
+                aria-label={`${c.name}, ${c.title}, ${levelFromExp(save.commanders[c.id]?.exp ?? 0, progression)}레벨`} onClick={() => onPick(role, c.id)}>
                 <Portrait id={c.id} color={c.themeColor} size={44} />
               </button>
             ))}
@@ -95,17 +96,13 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
     </div>
   );
   return (
-    <div style={{ ...S.root, ['--cmdr' as string]: accent }}>
-      <header style={S.head}>
-        <button className="cbtn cut" style={{ minWidth: 112 }} onClick={onBack}><Icon name="back" size={16} /> 정비로</button>
-        <span style={{ ...S.dim, fontSize: 14 }}>출격 브리핑</span>
-        <span style={{ ...S.dim, marginLeft: 'auto', whiteSpace: 'nowrap' }}>난이도 {diff.label} · 보상 {Math.round(diff.rewardMul * 100)}%</span>
-      </header>
+    <div className="screen-in" style={{ ...S.root, ['--cmdr' as string]: accent }}>
+      <ScreenHeader title="출격 준비" onBack={onBack} right={<>난이도 <b>{diff.label}</b>, 보상 {Math.round(diff.rewardMul * 100)}%</>} />
 
       <main style={S.main}>
         <section style={S.col}>
           <div className="cut" style={{ ...S.hero, ['--g' as string]: accent }}>
-            <span style={S.kicker}>{endless ? '상시 작전 · 연습' : `${CHAPTERS[m.chapter ?? 1]?.name ?? ''} · 작전 ${m.order}`}</span>
+            <span style={S.kicker}>{endless ? '상시 작전, 연습' : `${(CHAPTERS[m.chapter ?? 1]?.name ?? '').replace(' · ', ' ')}, 작전 ${m.order}`}</span>
             <h2 style={S.title}>{m.name}</h2>
             <p style={{ ...S.p, color: 'var(--ink)', maxWidth: '62ch' }}>{m.briefing}</p>
             <dl style={S.stats}>
@@ -118,7 +115,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
           {bonuses.length > 0 && (
             <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(2, bonuses.length)}, minmax(0, 1fr))`, gap: 8 }}>
               {bonuses.map((b) => (
-                <div key={b.title} className="cut" style={{ ...S.flag, boxShadow: `inset 3px 0 0 ${b.tone}` }}>
+                <div key={b.title} style={S.flag}>
                   <b style={{ color: b.tone }}>{b.title}</b><span style={S.dim}>{b.text}</span>
                 </div>
               ))}
@@ -171,7 +168,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                 <div style={S.reward}><span style={S.statK}>개척 데이터</span><b className="tnum" style={S.big}>{mul(m.rewards.frontierData)}</b></div>
                 {!rec?.clears && m.rewards.firstClearBonus && (
                   <div style={S.reward}><span style={S.statK}>첫 성공 추가</span>
-                    <b className="tnum" style={{ ...S.big, fontSize: 18 }}>+{m.rewards.firstClearBonus.commanderExp ?? 0} · +{m.rewards.firstClearBonus.frontierData ?? 0}</b></div>
+                    <b className="tnum" style={{ ...S.big, fontSize: 18 }}>경험치 +{m.rewards.firstClearBonus.commanderExp ?? 0}, 데이터 +{m.rewards.firstClearBonus.frontierData ?? 0}</b></div>
                 )}
               </div>
             )}
@@ -184,7 +181,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                   {who.map((r, i) => {
                     const c = commanders.find((x) => x.id === r.id)!;
                     return (
-                      <span key={r.id}>{i > 0 && <span style={S.dim}> · </span>}
+                      <span key={r.id}>{i > 0 && <span style={S.dim}>, </span>}
                         <b style={{ color: c.themeColor }}>{c.name}</b> <span style={S.dim}>{label[r.role]} {Math.round(r.ratio * 100)}%</span>
                       </span>
                     );
@@ -209,13 +206,12 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
               <div style={S.lead}>
                 <Portrait id={main.id} color={main.themeColor} size={72} />
                 <div style={{ display: 'grid', gap: 2, minWidth: 0 }}>
-                  <span style={S.statK}>주력 사령관 · {originName(main.origin)}</span>
+                  <span style={S.statK}>주력 사령관 (정비 화면에서 바꾼다)</span>
                   <b style={{ fontSize: 22, color: main.themeColor, lineHeight: 1.15 }}>{main.name}</b>
-                  <span style={S.dim}>{main.title} · Lv.{unlockAll ? '전체' : mainLv}{area > 1.001 ? ` · 범위 ${areaLabel(area)}` : ''}</span>
+                  <span style={S.dim}>{originName(main.origin)} {main.title}, Lv.{unlockAll ? '전체' : mainLv}{area > 1.001 ? `, 범위 ${areaLabel(area)}` : ''}</span>
                 </div>
               </div>
             )}
-            {strip(commanders, lo.mainCommanderId, 'main', '주력 사령관')}
             {main && (main.doctrines?.length ?? 0) > 0 && (() => {
               const chosen = save.commanders[main.id]?.doctrine;
               const opts = [{ id: '', name: main.passive.name, description: main.passive.description, unlockLevel: 1 }, ...main.doctrines!];
@@ -237,12 +233,12 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                       );
                     })}
                   </div>
-                  <p style={S.note}>{active.name} — {active.description}</p>
+                  <p style={S.note}><b style={{ color: 'var(--ink)' }}>{active.name}</b>: {active.description}</p>
                 </>
               );
             })()}
-            {main && !(main.doctrines?.length) && <p style={S.note}>패시브 <b style={{ color: 'var(--ink)' }}>{main.passive.name}</b> — {main.passive.description}</p>}
-            {main?.mechanic && <p style={S.note}>고유 장치 <b style={{ color: main.themeColor }}>{main.mechanic.name}</b> — {main.mechanic.description}</p>}
+            {main && !(main.doctrines?.length) && <p style={S.note}>패시브 <b style={{ color: 'var(--ink)' }}>{main.passive.name}</b>: {main.passive.description}</p>}
+            {main?.mechanic && <p style={S.note}>고유 장치 <b style={{ color: main.themeColor }}>{main.mechanic.name}</b>: {main.mechanic.description}</p>}
 
             <h3 style={S.h3}>지원 부관</h3>
             <div className="hq-switch" role="radiogroup" aria-label="지원 부관">
@@ -254,7 +250,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                       const blocked = lo.mainCommanderId === d.id;
                       return (
                         <button key={d.id} role="radio" aria-checked={lo.deputyId === d.id} disabled={blocked} className="cut" style={{ ['--cmdr' as string]: d.themeColor, opacity: blocked ? 0.25 : undefined }}
-                          aria-label={`${d.name} — ${blocked ? '주력으로 편성됨' : d.skill.name}`} onClick={() => onPick('deputy', d.id)}>
+                          aria-label={`${d.name}, ${blocked ? '주력으로 편성됨' : d.skill.name}`} onClick={() => onPick('deputy', d.id)}>
                           <Portrait id={d.id} color={d.themeColor} size={44} />
                         </button>
                       );
@@ -265,8 +261,8 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
             </div>
             {dep && (
               <p style={S.note}>
-                <b style={{ color: dep.themeColor }}>{dep.name}</b> · 패시브 <b style={{ color: 'var(--ink)' }}>{dep.passive.name}</b> — {dep.passive.description}
-                <br />스킬 <b style={{ color: 'var(--ink)' }}>{dep.skill.name}</b> <span style={{ color: 'var(--ether)' }}>(에테르 {dep.skill.etherCost} · {dep.skill.cooldown}초)</span> — {dep.skill.description}
+                <b style={{ color: dep.themeColor }}>{dep.name}</b>. 패시브 <b style={{ color: 'var(--ink)' }}>{dep.passive.name}</b>: {dep.passive.description}
+                <br />스킬 <b style={{ color: 'var(--ink)' }}>{dep.skill.name}</b> <span style={{ color: 'var(--ether)' }}>(에테르 {dep.skill.etherCost}, {dep.skill.cooldown}초)</span>: {dep.skill.description}
               </p>
             )}
 
@@ -284,7 +280,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
               {strip(commanders.filter((c) => c.id !== lo.mainCommanderId), lo.allyId, 'ally', 'AI 아군 사령관')}
             </div>
             <p style={S.note}>{allyCmdr
-              ? <><b style={{ color: allyCmdr.themeColor }}>{allyCmdr.name}</b> · {allyCmdr.title} · Lv.{levelFromExp(save.commanders[allyCmdr.id]?.exp ?? 0, progression)}</>
+              ? <><b style={{ color: allyCmdr.themeColor }}>{allyCmdr.name}</b> {allyCmdr.title}, Lv.{levelFromExp(save.commanders[allyCmdr.id]?.exp ?? 0, progression)}</>
               : '혼자 출격합니다.'}</p>
 
             <h3 style={S.h3}>난이도</h3>
@@ -303,7 +299,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
             <p style={S.note}>{diff.description}</p>
           </div>
 
-          <button className="cbtn cut" style={S.launch} onClick={onLaunch}>출격</button>
+          <button className="cbtn cut" data-sfx="confirm" style={S.launch} onClick={onLaunch}>출격</button>
         </section>
       </main>
     </div>
@@ -313,12 +309,9 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
 const S = {
   root: { height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--bg)' },
   head: { display: 'flex', alignItems: 'center', gap: 16, padding: '10px 18px', background: 'var(--panel)', borderBottom: '1px solid var(--line)' },
-  main: { flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 1fr)', gap: 16, padding: 16 },
-  col: { display: 'grid', alignContent: 'start', gap: 12, overflowY: 'auto', touchAction: 'pan-y', minHeight: 0, paddingRight: 2 },
-  hero: {
-    display: 'grid', gap: 8, padding: '18px 22px 16px', background: 'linear-gradient(115deg, color-mix(in srgb, var(--g) 22%, var(--panel)) 0%, var(--panel) 55%)',
-    boxShadow: 'inset 4px 0 0 var(--g)',
-  },
+  main: { flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 1fr)', gap: 28, padding: '14px 20px 16px' },
+  col: { display: 'grid', alignContent: 'start', gap: 16, overflowY: 'auto', touchAction: 'pan-y', minHeight: 0, paddingRight: 2 },
+  hero: { display: 'grid', gap: 8, padding: '4px 0 14px', borderBottom: '1px solid var(--line)' },
   kicker: { fontSize: 13, color: 'var(--ink-dim)' },
   title: { margin: 0, fontSize: 30, lineHeight: 1.1, fontWeight: 800, letterSpacing: '-0.01em' },
   stats: { display: 'flex', flexWrap: 'wrap', gap: '6px 22px', margin: '4px 0 0' },
@@ -326,9 +319,9 @@ const S = {
   statK: { fontSize: 12, color: 'var(--ink-dim)' },
   statV: { margin: 0, fontSize: 16, fontWeight: 700 },
   flag: { display: 'grid', gap: 2, padding: '8px 12px', background: 'var(--panel)' },
-  panel: { display: 'grid', alignContent: 'start', gap: 10, padding: '14px 18px', background: 'var(--panel)' },
+  panel: { display: 'grid', alignContent: 'start', gap: 10, padding: 0 },
   side: { display: 'grid', gridTemplateRows: 'minmax(0, 1fr) auto', gap: 12, minHeight: 0 },
-  h3: { margin: '6px 0 0', fontSize: 16 },
+  h3: { margin: '10px 0 0', paddingBottom: 6, fontSize: 17, borderBottom: '1px solid var(--line)' },
   p: { margin: 0, fontSize: 15, lineHeight: 1.6 },
   note: { margin: 0, fontSize: 14, lineHeight: 1.55, color: 'var(--ink-dim)' },
   dim: { color: 'var(--ink-dim)', fontSize: 13, fontWeight: 400 },
@@ -345,5 +338,5 @@ const S = {
   groupHead: { fontSize: 13, color: 'var(--ink-dim)', paddingLeft: 2 },
   chips: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8 },
   chip: { display: 'grid', justifyItems: 'start', alignContent: 'center', gap: 2, minHeight: 60, padding: '6px 12px', textAlign: 'left' },
-  launch: { minHeight: 72, fontSize: 22, fontWeight: 700, background: 'var(--accent)', color: 'var(--accent-ink)', boxShadow: 'none' },
+  launch: { minHeight: 72, fontSize: 22, fontWeight: 800, background: 'var(--accent)', color: 'var(--accent-ink)', boxShadow: 'none', border: 0 },
 } satisfies Record<string, CSSProperties>;

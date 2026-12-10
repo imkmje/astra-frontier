@@ -40,7 +40,7 @@ import { CommanderDossier } from './CommanderDossier';
 import { LOOKS, currentLook, saveLook, type Look3D } from '../render3d/looks';
 import { GFX_LABEL, loadFpsMeter, loadGfx, saveFpsMeter, saveGfx, type GfxQuality } from '../store/gfx';
 import type { FinishResult } from './BattleScreen';
-import { sfx } from '../audio/sfx';
+import { sfx, type UiSound } from '../audio/sfx';
 import { ScreenLoading } from './ScreenLoading';
 import { CampaignMap } from './CampaignMap';
 
@@ -92,6 +92,19 @@ export default function App() {
   const inBattle = !!battle;
   useEffect(() => {
     if (inBattle) sfx.stopMenuMusic(); else sfx.startMenuMusic();
+  }, [inBattle]);
+  // 4.2: 전투 밖 화면에서 버튼을 누르면 짧은 소리. data-sfx 로 종류를 정하고, 없으면 고르기/보통
+  useEffect(() => {
+    if (inBattle) return;
+    const onClick = (e: MouseEvent) => {
+      const el = e.target instanceof Element ? e.target.closest<HTMLElement | SVGElement>('button, [role=button], [role=tab], [role=radio]') : null;
+      if (!el || (el as HTMLButtonElement).disabled) return;
+      const kind = el.getAttribute('data-sfx') as UiSound | null;
+      const picks = el.getAttribute('role') === 'radio' || el.getAttribute('role') === 'tab' || el.hasAttribute('aria-pressed');
+      sfx.ui(kind ?? (picks ? 'select' : 'tap'));
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
   }, [inBattle]);
   // 개발용(?debug): 문제 신고 코드로 그 순간의 전투를 '이어 하기' 칸에 넣는다. which='earlier' 면 약 30초 전부터
   useEffect(() => {
@@ -347,10 +360,10 @@ export default function App() {
         <h1 className="hq-brand">아스트라 개척 전선<small>제7개척 방위대</small></h1>
         <span className="hq-fund" aria-label={`개척 데이터 ${save.account.frontierData}`}><b className="tnum">{save.account.frontierData}</b>개척 데이터</span>
         <nav className="hq-nav">
-          <button onClick={() => setGrowth(true)}>성장{(canResearch || freeMastery > 0) && <i className="hq-dot" aria-label={canResearch ? '연구 가능' : '숙련 점수 남음'} />}</button>
-          <button onClick={() => setRecords(true)}>기록{(save.achievements && Object.keys(save.achievements).length) ? <span className="tnum hq-count">{Object.keys(save.achievements).length}</span> : null}</button>
-          <button onClick={openLog}>v{APP_VERSION}{hasNewUpdate && <i className="hq-dot" aria-label="새 업데이트" />}</button>
-          <button aria-label="설정" onClick={() => setShowSettings(true)}><Icon name="gear" size={20} /></button>
+          <button data-sfx="open" onClick={() => setGrowth(true)}>성장{(canResearch || freeMastery > 0) && <i className="hq-dot" aria-label={canResearch ? '연구 가능' : '숙련 점수 남음'} />}</button>
+          <button data-sfx="open" onClick={() => setRecords(true)}>기록{(save.achievements && Object.keys(save.achievements).length) ? <span className="tnum hq-count">{Object.keys(save.achievements).length}</span> : null}</button>
+          <button data-sfx="open" onClick={openLog}>v{APP_VERSION}{hasNewUpdate && <i className="hq-dot" aria-label="새 업데이트" />}</button>
+          <button data-sfx="open" aria-label="설정" onClick={() => setShowSettings(true)}><Icon name="gear" size={20} /></button>
         </nav>
       </header>
 
@@ -386,7 +399,7 @@ export default function App() {
 
       {errors.length > 0 && <div style={{ ...S.notice, borderColor: '#ff6b6b' }} role="alert"><span>데이터 오류가 있어 출격할 수 없습니다. 설정 창에서 내용을 확인하세요.</span></div>}
 
-        <div className="hq-gallery" role="radiogroup" aria-label="주력 사령관 고르기">
+        <div className="hq-gallery"><div className="hq-gallery-in" role="radiogroup" aria-label="주력 사령관 고르기">
           {groupByOrigin(commanders).map((g) => (
             <section key={g.origin} className="hq-gal-group" role="group" aria-label={originName(g.origin)}>
               <h3>{originName(g.origin)}</h3>
@@ -416,7 +429,7 @@ export default function App() {
               </button>
             </div>
           </section>
-        </div>
+        </div></div>
       </div>
 
       <div className="hq-right">
@@ -430,7 +443,7 @@ export default function App() {
 
       {mission && (
         <div className="hq-pick">
-          <button className="hq-pick-text" onClick={() => setPickOps(true)} aria-label={`작전 바꾸기. 지금 작전: ${mission.name}`}>
+          <button key={`${mission.id}-${dailyActive ? 'd' : weeklyActive ? 'w' : randomActive ? 'r' : 'n'}`} className="hq-pick-text" data-sfx="open" onClick={() => setPickOps(true)} aria-label={`작전 바꾸기. 지금 작전: ${mission.name}`}>
             <span className="hq-pick-mode" data-tone={weeklyActive ? 'rule' : dailyActive ? 'daily' : randomActive ? 'random' : undefined}>
               {dailyActive && daily ? `오늘의 작전: ${daily.twist.name}`
                 : weeklyActive && weekly ? `작전 변수: ${weekly.rules.map((r) => r.name).join(', ')}`
@@ -446,15 +459,15 @@ export default function App() {
                 : <> 보상 <b>경험치 {mission.rewards.commanderExp}</b> <b>데이터 {mission.rewards.frontierData}</b> {save.missions[mission.id]?.clears ? <>성공 <b>{save.missions[mission.id]!.clears}회</b></> : <b className="first">첫 도전</b>}</>}
             </p>
           </button>
-          <button className="hq-change" onClick={() => setPickOps(true)}>작전 바꾸기</button>
-          <button className="cta" disabled={errors.length > 0 || !mission} onClick={() => setBriefing(true)}>출격 준비</button>
+          <button className="hq-change" data-sfx="open" onClick={() => setPickOps(true)}>작전 바꾸기</button>
+          <button className="cta" data-sfx="open" disabled={errors.length > 0 || !mission} onClick={() => setBriefing(true)}>출격 준비</button>
         </div>
       )}
 
       {pickOps && (
         <div className="modal-back" onClick={() => setPickOps(false)}>
           <div className="modal ops-modal" role="dialog" aria-label="작전 고르기" onClick={(e) => e.stopPropagation()}>
-            <header><b>작전 고르기</b><button className="ghost" onClick={() => setPickOps(false)}>닫기</button></header>
+            <header><b>작전 고르기</b><button className="ghost" data-sfx="back" onClick={() => setPickOps(false)}>닫기</button></header>
             <div className="ops-body">
               <div className="hq-mapwrap">
                 <CampaignMap
@@ -498,7 +511,7 @@ export default function App() {
       {showSettings && (
         <div className="modal-back" onClick={() => setShowSettings(false)}>
           <div className="modal cut" role="dialog" aria-label="설정" onClick={(e) => e.stopPropagation()}>
-            <header><b>설정</b><button className="ghost cut" onClick={() => setShowSettings(false)}>닫기</button></header>
+            <header><b>설정</b><button className="ghost cut" data-sfx="back" onClick={() => setShowSettings(false)}>닫기</button></header>
             <div className="modal-body">
           {issues.length > 0 && (
             <div style={S.issues} role="alert">

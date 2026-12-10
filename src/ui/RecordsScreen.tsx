@@ -3,6 +3,7 @@
  * 부대 색은 도전 과제를 이루면 풀린다. 고른 색은 다음 전투부터 내 병력에 쓰인다.
  */
 import { Icon } from './Icon';
+import { ScreenHeader } from './ScreenHeader';
 import type { CSSProperties } from 'react';
 import { ACHIEVEMENTS } from '../data/achievements';
 import { CHAPTERS, chapterOf } from '../data/chapters';
@@ -28,26 +29,19 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
     onCommit({ ...save, settings });
   };
   return (
-    <div style={S.root}>
-      <header style={S.head}>
-        <button className="cbtn cut" style={{ minWidth: 112 }} onClick={onBack}><Icon name="back" size={16} /> 정비로</button>
-        <strong style={{ fontSize: 24 }}>기록</strong>
-        <span className="tnum" style={{ marginLeft: 'auto', fontSize: 16, color: 'var(--ink-dim)' }}>도전 과제 {doneCount} / {ACHIEVEMENTS.length}</span>
-      </header>
+    <div className="screen-in" style={S.root}>
+      <ScreenHeader title="기록" onBack={onBack} right={<>도전 과제 <b className="tnum">{doneCount}</b>/ {ACHIEVEMENTS.length}</>} />
       <div style={S.body}>
-        <section style={S.stats}>
-          {[
-            ['출격', `${r.battles}회`], ['승리', `${r.wins}회`], ['처치한 적', `${r.kills}기`], ['전투한 시간', fmtHours(r.playSeconds)],
-          ].map(([k, v]) => (
-            <div key={k} className="cut" style={S.stat}><span style={S.dim}>{k}</span><b className="tnum" style={{ fontSize: 24 }}>{v}</b></div>
-          ))}
-        </section>
+        <p className="rec-sum tnum">
+          {r.battles === 0 ? '아직 출격한 적이 없다. 첫 작전을 끝내면 여기에 기록이 쌓인다.'
+            : <><b>{r.battles}</b>번 출격해 <b>{r.wins}</b>번 이겼다. 적 <b>{r.kills}</b>기를 처치했고, 모두 <b>{fmtHours(r.playSeconds)}</b> 싸웠다.</>}
+        </p>
 
         <PlayHistory save={save} />
 
         <div style={S.cols}>
           <section className="cut" style={S.panel}>
-            <h3 style={S.h3}>부대 색 <small style={S.dim}>전장에서 내 병력을 그리는 색. 다음 전투부터</small></h3>
+            <h3 style={S.h3}>부대 색 <small style={S.dim}>전장에서 내 병력을 그리는 색. 다음 전투부터 쓴다.</small></h3>
             <div style={S.swatches} role="radiogroup" aria-label="부대 색">
               <button className="cbtn cut" role="radio" aria-checked={!current} onClick={() => pickColor(undefined)}
                 style={{ ...S.swatch, boxShadow: !current ? 'inset 0 0 0 2px var(--accent)' : undefined }}>
@@ -93,7 +87,7 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
             <h3 style={S.h3}>미션별 기록</h3>
             {[...new Set(missions.map(chapterOf))].map((ch) => (
               <div key={ch} style={{ display: 'grid', gap: 4 }}>
-                <span style={{ ...S.dim, marginTop: 6 }}>{ch === 0 ? '연습' : CHAPTERS[ch]?.name}</span>
+                <span style={{ ...S.dim, marginTop: 6 }}>{ch === 0 ? '연습' : CHAPTERS[ch]?.name.replace(' · ', ' ')}</span>
                 {missions.filter((m) => chapterOf(m) === ch).map((m) => {
                   const rec = save.missions[m.id];
                   return (
@@ -102,7 +96,7 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
                       <span className="tnum" style={S.dim}>
                         {m.mode === 'endless'
                           ? `최고 ${rec?.bestWaves ?? 0}웨이브`
-                          : rec?.clears ? `성공 ${rec.clears}회 · 최단 ${rec.bestTimeSec ? fmtTime(rec.bestTimeSec) : '-'}` : '아직 성공 못 함'}
+                          : rec?.clears ? `성공 ${rec.clears}회${rec.bestTimeSec ? `, 최단 ${fmtTime(rec.bestTimeSec)}` : ''}` : '아직 성공 못 함'}
                       </span>
                     </div>
                   );
@@ -113,7 +107,7 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
             {commanders.map((c) => (
               <div key={c.id} style={S.row}>
                 <b style={{ flex: 1, color: c.themeColor }}>{c.name}</b>
-                <span className="tnum" style={S.dim}>Lv.{save.commanders[c.id]?.level ?? 1} · 승리 {r.winsBy[c.id] ?? 0}회</span>
+                <span className="tnum" style={S.dim}>Lv.{save.commanders[c.id]?.level ?? 1}, 승리 {r.winsBy[c.id] ?? 0}회</span>
               </div>
             ))}
           </section>
@@ -145,7 +139,7 @@ function PlayHistory({ save }: { save: SaveData }) {
   const dname = (d: string) => DIFFICULTIES.find((x) => x.id === d)?.label ?? d;
   return (
     <section className="cut" style={S.panel}>
-      <h3 style={S.h3}>내 플레이 기록 <small style={S.dim}>최근 {h.length}판 · 칸 = 승리 / 출격</small></h3>
+      <h3 style={S.h3}>내 플레이 기록 <small style={S.dim}>최근 {h.length}판. 칸의 숫자는 승리/출격</small></h3>
       <div style={{ overflowX: 'auto', touchAction: 'pan-x pan-y' }}>
         <table style={S.table}>
           <thead>
@@ -187,11 +181,11 @@ function PlayHistory({ save }: { save: SaveData }) {
             <div key={i} style={S.row}>
               <b style={{ color: oc, width: 40, flex: 'none' }}>{ot}</b>
               <span style={{ flex: 1, minWidth: 0 }}>
-                {m?.name ?? l.m} · <span style={{ color: c?.themeColor }}>{c?.name ?? l.c}</span>
+                {m?.name ?? l.m}, <span style={{ color: c?.themeColor }}>{c?.name ?? l.c}</span>
                 {l.a && <span style={S.dim}> + {name(l.a)?.name ?? l.a}</span>}
-                {l.rnd && <span style={S.dim}> · 무작위</span>}{l.daily && <span style={S.dim}> · 오늘의 작전</span>}
+                {l.rnd && <span style={S.dim}>, 무작위</span>}{l.daily && <span style={S.dim}>, 오늘의 작전</span>}
               </span>
-              <span className="tnum" style={S.dim}>{dname(l.d)} · {fmtTime(l.t)} · 기지 {Math.round(l.b * 100)}% · 장치 {l.u}회 · {l.at.slice(5, 10).replace('-', '/')}</span>
+              <span className="tnum" style={S.dim}>{dname(l.d)}, {fmtTime(l.t)}, 기지 {Math.round(l.b * 100)}%, 장치 {l.u}회, {l.at.slice(5, 10).replace('-', '/')}</span>
             </div>
           );
         })}
@@ -203,19 +197,19 @@ function PlayHistory({ save }: { save: SaveData }) {
 const S = {
   root: { height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--bg)' },
   head: { display: 'flex', alignItems: 'center', gap: 16, padding: '10px 18px', background: 'var(--panel)', borderBottom: '1px solid var(--line)' },
-  body: { flex: 1, minHeight: 0, overflowY: 'auto', touchAction: 'pan-y', padding: 16, display: 'grid', gap: 16, alignContent: 'start' },
+  body: { flex: 1, minHeight: 0, overflowY: 'auto', touchAction: 'pan-y', padding: '16px 20px 24px', display: 'grid', gap: 18, alignContent: 'start' },
   stats: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 },
   stat: { display: 'grid', gap: 2, padding: '12px 16px', background: 'var(--panel)' },
-  cols: { display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 1fr)', gap: 16, alignItems: 'start' },
-  panel: { display: 'grid', gap: 10, padding: '14px 18px', background: 'var(--panel)', alignContent: 'start' },
-  h3: { margin: '6px 0 0', fontSize: 17 },
+  cols: { display: 'grid', gridTemplateColumns: 'minmax(0, 1.2fr) minmax(0, 1fr)', gap: 32, alignItems: 'start' },
+  panel: { display: 'grid', gap: 10, padding: '4px 0 0', alignContent: 'start' },
+  h3: { margin: '10px 0 0', paddingBottom: 6, fontSize: 18, borderBottom: '1px solid var(--line)' },
   dim: { color: 'var(--ink-dim)', fontSize: 13, fontWeight: 400 },
   swatches: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8 },
   swatch: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '6px 10px', fontSize: 14 },
   dot: { width: 24, height: 24, borderRadius: 4, flex: 'none' },
-  ach: { display: 'flex', alignItems: 'flex-start', gap: 10, padding: '8px 12px', background: 'var(--bg)' },
+  ach: { display: 'flex', alignItems: 'flex-start', gap: 10, padding: '6px 2px' },
   table: { borderCollapse: 'separate', borderSpacing: 3, fontSize: 13, minWidth: '100%' },
   th: { fontWeight: 600, color: 'var(--ink-dim)', padding: '4px 6px', textAlign: 'center', minWidth: 64, lineHeight: 1.25 },
-  td: { padding: '8px 6px', textAlign: 'center', background: 'var(--bg)', whiteSpace: 'nowrap' },
-  row: { display: 'flex', gap: 10, alignItems: 'baseline', padding: '6px 10px', background: 'var(--bg)', fontSize: 15 },
+  td: { padding: '8px 6px', textAlign: 'center', background: 'var(--panel)', whiteSpace: 'nowrap' },
+  row: { display: 'flex', gap: 10, alignItems: 'baseline', padding: '7px 2px', borderBottom: '1px solid rgba(214,224,232,.07)', fontSize: 15 },
 } satisfies Record<string, CSSProperties>;
