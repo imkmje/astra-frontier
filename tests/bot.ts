@@ -39,6 +39,18 @@ export function startBot(r: BotRun): { s: BattleState; ctx: BattleCtx } {
 
 function orderTarget(s: BattleState, ctx: BattleCtx) {
   const obj = ctx.mission.objectives[s.objectiveIndex];
+  // (4.14) 호송: 수송대가 다음에 갈 길목으로 앞서 간다
+  if (obj?.type === 'escort' && ctx.mission.convoy) {
+    const path = ctx.mission.map.paths.find((x) => x.id === ctx.mission.convoy!.pathId);
+    const nid = path?.points[Math.min(path.points.length - 1, s.convoy?.index ?? 1)];
+    const np = nid ? ctx.mission.map.points.find((x) => x.id === nid) : null;
+    if (np) return np.pos;
+  }
+  // (4.14) 수송대가 닿은 뒤에는 수송대 곁을 지킨다
+  if (s.convoy?.arrived) {
+    const cv = s.units.find((u) => u.uid === s.convoy!.uid);
+    if (cv) return cv.pos;
+  }
   const id = obj && 'pointId' in obj ? obj.pointId : null;
   const p = id ? ctx.mission.map.points.find((x) => x.id === id) : null;
   if (p) return p.pos;

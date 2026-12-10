@@ -4,5 +4,6 @@ export const CHAPTERS: Record<number, { name: string; blurb: string }> = {
   2: { name: '2장 · 결정 황무지', blurb: '동쪽 황무지에 사는 살아 있는 군체' },
   3: { name: '3장 · 잿빛 고원', blurb: '고원 아래 잠들어 있던 고대 수호 기계 파수대' },
   4: { name: '4장 · 침묵의 빙해', blurb: '성소 문 너머, 얼음 밑에서 올라온 허기 무리' },
+  9: { name: '특수 작전 · 호송과 돌파', blurb: '이야기 밖의 대형 작전. 수송대를 지키고, 전선을 밀어낸다' },
 };
 export const chapterOf = (m: { chapter?: number; mode?: string }) => (m.mode === 'endless' ? 0 : m.chapter ?? 1);

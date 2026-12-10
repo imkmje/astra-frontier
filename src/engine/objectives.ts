@@ -81,6 +81,7 @@ function objectiveDone(s: BattleState, ob: ObjectiveDef): boolean {
     case 'destroy': return (s.points[ob.pointId]?.hp ?? 1) <= 0;
     case 'intercept': return interceptCleared(s, ob);
     case 'protect': return false;
+    case 'escort': return !!s.convoy?.arrived;
   }
 }
 
@@ -152,6 +153,15 @@ export function objectiveStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus
     }
     case 'protect':
       return { ...base, progress: null, detail: null, pointId: ob.pointId };
+    case 'escort': {
+      const c = s.convoy;
+      const path = ctx.mission.convoy && ctx.mission.map.paths.find((p) => p.id === ctx.mission.convoy!.pathId);
+      const legs = path ? path.points.length - 1 : 1;
+      const done = c?.arrived ? legs : Math.max(0, (c?.index ?? 1) - 1);
+      const unit = c ? s.units.find((u) => u.uid === c.uid) : undefined;
+      const hp = unit ? `수송대 내구도 ${Math.round((unit.hp / unit.stats.maxHp) * 100)}%` : '';
+      return { ...base, progress: done / legs, detail: c?.halted ? `적이 길을 막았다 · ${hp}` : c?.alone ? `호위를 기다리는 중 · ${hp}` : hp || null, pointId: path ? path.points[Math.min(path.points.length - 1, c?.index ?? 1)] : null };
+    }
   }
 }
 

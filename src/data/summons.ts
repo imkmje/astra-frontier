@@ -3,6 +3,20 @@ import type { UnitDef } from '../engine/types';
 /** 스킬로만 불러내는 병종 (생산 목록에 나오지 않는다, 1.1.0) */
 export const summons: UnitDef[] = [
   {
+    id: 'cv_hauler',
+    name: '개척단 수송 장갑차',
+    description: '호송 작전에서 지켜야 하는 커다란 수송 장갑차. 정해진 길을 따라 천천히 나아간다. 곁에 내 병력이 있어야 움직이고, 가까이 적이 있으면 멈춰 선다. 기관포로 스스로를 조금 지킨다.',
+    side: 'player',
+    tags: ['vehicle', 'armored', 'heavy'],
+    cost: { alloy: 0, ether: 0 },
+    buildTime: 0,
+    unlockLevel: 1,
+    stats: { maxHp: 8000, armor: 6, moveSpeed: 30, attackDamage: 14, attackCooldown: 0.7, attackRange: 220, sightRange: 280 },
+    projectile: { style: 'tracer', speed: 900, color: '#9fe8ff', trailLength: 10 },
+    visual: { hull: 'square', size: 24, turret: { length: 14, width: 4, barrels: 2 }, locomotion: 'wheels' },
+    role: 'front',
+  },
+  {
     id: 'mrg_autoTurret',
     name: '자동 포탑',
     description: '모르간의 [자동 포탑 투하]로 떨어지는 임시 포탑. 40초 뒤 스스로 해체된다.',

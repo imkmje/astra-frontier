@@ -437,7 +437,9 @@ export type ObjectiveDef =
   | { id: Id; type: 'destroy'; pointId: Id; label: string }
   /** maxLeaks 회까지 통과 허용, 초과 시 패배. 모든 대상 웨이브 유닛이 처치되면 달성 */
   | { id: Id; type: 'intercept'; waveIds: Id[]; maxLeaks: number; label: string }
-  | { id: Id; type: 'protect'; pointId: Id; label: string /* 실패 조건: 지점 파괴 */ };
+  | { id: Id; type: 'protect'; pointId: Id; label: string /* 실패 조건: 지점 파괴 */ }
+  /** (4.14) 호송: 미션의 수송대(convoy)가 경로 끝에 닿으면 달성. 수송대가 부서지면 패배 */
+  | { id: Id; type: 'escort'; label: string };
 
 export type WaveTrigger =
   | { type: 'time'; at: number }                                   // 미션 시작 후 N초
@@ -531,6 +533,11 @@ export interface MissionDef {
   dialogue?: { intro?: DialogueLine[]; outro?: DialogueLine[] };
   /** (1.3) 전투 중 정해진 때에 나오는 무전 */
   radioScript?: Array<{ id: Id; trigger: WaveTrigger; who: string; text: string; tone?: RadioLine['tone'] }>;
+  /**
+   * (4.14) 호송 작전의 수송대: 경로(pathId) 처음에 아군 수송대가 나타나, 지금 목표가 'escort' 일 때 경로를 따라 나아간다.
+   * 가까이(halt) 적이 있으면 멈춰 서고, 곁에 내 병력이 없어도 기다린다 → 함께 가며 길을 열어 줘야 한다. 선택·명령할 수 없다.
+   */
+  convoy?: { unitId: Id; pathId: Id; speed: number; halt?: number };
   /** (4.13) 중간 보급: 정한 때(시각 또는 목표 달성 후 N초)에 자원을 한 번 받는다. 긴 작전용 */
   supplies?: Array<{ id: Id; trigger: WaveTrigger; alloy?: number; ether?: number; label: string }>;
 }
@@ -1014,6 +1021,8 @@ export interface BattleState {
   radio: RadioLine[];
   /** 무전 판단용 기록: 이미 알린 일 */
   radioFlags: Record<string, true>;
+  /** (4.14) 호송 수송대 상태 */
+  convoy?: { uid: number; index: number; arrived: boolean; halted: boolean; alone?: boolean };
   /** 전투 통계: 10초마다 한 번씩 기록 (결과 화면 그래프) */
   timeline: TimelineSample[];
   /** 조종 주체별 상시 수정자 (패시브·연구·레벨 보상·전투 업그레이드를 미리 합친 것) */

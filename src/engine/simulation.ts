@@ -404,6 +404,53 @@ function updateRadioScript(s: BattleState, ctx: BattleCtx): void {
   }
 }
 
+/**
+ * (4.14) 호송 수송대: 처음 한 번 경로 시작점에 세우고, 지금 목표가 'escort' 이면 경로를 따라 나아간다.
+ * 가까이 적이 있으면 멈춘다. 부서지면 패배.
+ */
+export const CONVOY_HALT = 240;
+/** 이 거리 안에 내 병력이 하나라도 있어야 수송대가 움직인다 */
+export const CONVOY_ESCORT = 320;
+function updateConvoy(s: BattleState, ctx: BattleCtx, dt: number): void {
+  const cv = ctx.mission.convoy;
+  if (!cv || s.outcome !== 'running') return;
+  const path = ctx.mission.map.paths.find((p) => p.id === cv.pathId);
+  if (!path || path.points.length < 2) return;
+  if (!s.convoy) {
+    const start = ctx.pointDefs.get(path.points[0]);
+    if (!start) return;
+    const u = spawnUnit(s, cv.unitId, 'player', 'defense', { ...start.pos }, { type: 'idle' });
+    if (!u) return;
+    s.convoy = { uid: u.uid, index: 1, arrived: false, halted: false };
+    return;
+  }
+  const u = s.units.find((x) => x.uid === s.convoy!.uid);
+  if (!u || u.hp <= 0) {
+    s.outcome = 'defeat';
+    s.endReason = '수송대가 파괴되었습니다';
+    return;
+  }
+  if (s.convoy.arrived) { u.vel.x = 0; u.vel.y = 0; return; }
+  const ob = ctx.mission.objectives[s.objectiveIndex];
+  if (ob?.type !== 'escort') { u.vel.x = 0; u.vel.y = 0; return; }
+  const halt2 = (cv.halt ?? CONVOY_HALT) ** 2;
+  s.convoy.halted = s.units.some((e) => e.side === 'enemy' && e.hp > 0 && dist2(e.pos, u.pos) <= halt2);
+  // 호위가 곁에 있어야 움직인다 (혼자 매복 속으로 들어가지 않게)
+  const esc2 = CONVOY_ESCORT ** 2;
+  s.convoy.alone = !s.units.some((p) => p.controller === 'player' && p.hp > 0 && dist2(p.pos, u.pos) <= esc2);
+  if (s.convoy.halted || s.convoy.alone) { u.vel.x = 0; u.vel.y = 0; return; }
+  const next = ctx.pointDefs.get(path.points[s.convoy.index]);
+  if (!next) return;
+  if (moveToward(u, next.pos, cv.speed * (s.time < u.slowUntil ? u.slowFactor : 1), dt)) {
+    if (s.convoy.index + 1 < path.points.length) s.convoy.index++;
+    else {
+      s.convoy.arrived = true;
+      radio(s, '관제', '수송대가 목적지에 닿았습니다!', 'info');
+    }
+  }
+  if (u.vel.x !== 0 || u.vel.y !== 0) u.facing = rotateToward(u.facing, Math.atan2(u.vel.y, u.vel.x), 6 * dt);
+}
+
 /** (4.13) 중간 보급: 때가 되면 한 번 자원을 받고 무전으로 알린다 */
 function updateSupplies(s: BattleState, ctx: BattleCtx): void {
   for (const r of ctx.mission.supplies ?? []) {
@@ -1029,6 +1076,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateParticles(s, dt);
 
   if (s.units.some((u) => u.hp <= 0)) s.units = s.units.filter((u) => u.hp > 0);
+  updateConvoy(s, ctx, dt);
   updateWaveClears(s, ctx);
   updateCapture(s, ctx, dt);
   updateObjectives(s, ctx);
