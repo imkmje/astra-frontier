@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.30.1', date: '2026-12-11', kind: 'patch', title: 'AI 아군 고르기 모양 다듬기',
+    changes: [
+      { category: '수정', text: 'AI 아군 초상화는 네모인데 고르면 동그란 테두리가 생기고, 협동 사령관 카드도 왼쪽만 둥글어서 어색하던 것을 고쳤습니다. 초상화·선택 테두리·카드·묶음 바탕을 모두 같은 둥근 모서리 네모로 맞췄습니다.' },
+    ],
+  },
+  {
     version: '4.30.0', date: '2026-12-11', kind: 'minor', title: '출격 준비 편성판 새 모양 · 셀린·보레아·스카디 전용 병력 모양',
     changes: [
       { category: '변경', text: '출격 준비에서 부관과 AI 아군을 고르는 판을 서로 다르게 바꿨습니다. 부관은 빌려 올 스킬 그림이 그려진 네모 타일로 고르고, 고른 부관의 스킬과 패시브가 카드로 나옵니다. AI 아군은 둥근 초상화로 고르고, 고른 사령관이 위쪽 \'협동 사령관\' 카드에 크게 나옵니다.' },
