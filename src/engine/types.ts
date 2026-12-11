@@ -271,6 +271,31 @@ export interface SkillDef {
 /** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
 export interface DoctrineDef extends PassiveDef { unlockLevel: number }
 
+/**
+ * (4.28) 영웅형 사령관: 사령관 본인이 전장에 강한 유닛으로 나온다.
+ * - 전투 시작 때 기지 앞에 나오고, 쓰러지면 respawnSec 뒤(레벨마다 조금 짧아짐) 기지에서 다시 나온다.
+ * - 주력 스킬(부관 스킬 제외, 전역 스킬 제외)은 사령관 유닛에서 castRange 안에만 쓸 수 있다.
+ * - 전투 중 단계: 사령관 유닛이 직접 잡은 적 수가 rankKills 의 값을 넘을 때마다 한 단계, 단계마다 perRank 를 한 번 더.
+ */
+export interface HeroDef {
+  /** 사령관 유닛 정의 (생산 목록에는 나오지 않는다. 레지스트리가 unitById 에 넣는다) */
+  unit: UnitDef;
+  respawnSec: number;
+  castRange: number;
+  rankKills: number[];
+  perRank: StatModifier[];
+}
+
+/** (4.28) 영웅 유닛 상태 (주력 'player' · AI 아군 'allyAI' 따로) */
+export interface HeroState {
+  uid: number | null;
+  /** 이 시각에 다시 나온다 (null = 살아 있음) */
+  respawnAt: number | null;
+  xp: number;
+  rank: number;
+  deaths: number;
+}
+
 export interface PassiveDef {
   id: Id;
   name: string;
@@ -323,6 +348,8 @@ export interface CommanderDef {
   levels: CommanderLevelDef[];
   /** 주력일 때만 쓰는 고유 조작 장치 (하단 독에 전용 버튼이 생긴다) */
   mechanic?: CommanderMechanic;
+  /** (4.28) 영웅형: 사령관 본인이 전장에 유닛으로 나온다 (hero.ts) */
+  hero?: HeroDef;
   /** 기원 (생략 시 '강철') */
   origin?: Origin;
   /** 이 사령관이 주력일 때만 살 수 있는 전투 업그레이드. commanderId 는 레지스트리가 채운다 */
@@ -1017,6 +1044,8 @@ export interface BattleState {
   floatTexts: Array<{ pos: Vec2; text: string; age: number; big: boolean }>;
   /** 주력 사령관의 고유 장치 상태 (AI 아군 것은 ally.mechanic) */
   mechanic: MechanicState;
+  /** (4.28) 영웅형 사령관 유닛 */
+  heroes?: Partial<Record<'player' | 'allyAI', HeroState>>;
   /** (3.20) 지휘 숙련 배분 (전용 장치 수치에 반영). 3.20 저장에는 숫자(고유 특성 점수)로 남아 있을 수 있다 */
   mastery?: { player?: MasteryPoints | number; allyAI?: MasteryPoints | number };
   /** (3.45) 범위 성장 배수: 레벨·숙련으로 스킬·장치 반경이 넓어진다. 없으면 1 (예전 저장) */

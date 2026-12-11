@@ -42,7 +42,7 @@ export { researchNodes, progression, defenses };
 
 const index = <T extends { id: Id }>(list: T[]) => new Map(list.map((x) => [x.id, x] as const));
 
-export const unitById = index([...commanders.flatMap((c) => c.units), ...enemyUnits, ...defenses, ...summons]);
+export const unitById = index([...commanders.flatMap((c) => [...c.units, ...(c.hero ? [c.hero.unit] : [])]), ...enemyUnits, ...defenses, ...summons]);
 export const skillById = index([
   ...commanders.flatMap((c) => [...c.skills, c.deputy.skill]),
   ...deputyOnly.map((d) => d.skill),

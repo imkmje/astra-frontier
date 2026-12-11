@@ -1,0 +1,114 @@
+/**
+ * (4.28) 영웅형 사령관: 사령관 본인이 전장에 강한 유닛으로 나온다.
+ *  - 전투 시작 직후 기지 앞에 나오고, 쓰러지면 기다렸다가 기지에서 다시 나온다.
+ *  - 사령관 유닛이 직접 잡은 적 수로 그 판 안에서 단계가 오른다(단계마다 perRank 수정자).
+ *  - 주력 스킬은 사령관 유닛 곁(castRange)에서만 쓸 수 있다 — simulation.castSkill 이 heroCastCheck 를 부른다.
+ * 주력('player')과 AI 아군('allyAI')이 같은 규칙을 쓰고, 상태는 s.heroes 에 따로 둔다.
+ */
+import { commanderById, unitById } from '../data/registry';
+import type { BattleCtx } from './combat';
+import { emit } from './fx';
+import { spawnUnit } from './spawn';
+import type { BattleState, CommanderDef, HeroDef, HeroState, UnitState, Vec2 } from './types';
+
+export type HeroOwner = 'player' | 'allyAI';
+export const HERO_RANK_KEY = 'heroRank';
+/** 레벨마다 부활 대기가 이만큼 줄어든다 (20레벨 -19초) */
+const RESPAWN_PER_LEVEL = 1;
+const RESPAWN_MIN = 20;
+
+const commanderOf = (s: BattleState, who: HeroOwner): CommanderDef | undefined =>
+  commanderById.get(who === 'player' ? s.loadout.mainCommanderId : s.ally?.commanderId ?? '');
+
+export const heroDefOf = (s: BattleState, who: HeroOwner = 'player'): HeroDef | undefined => commanderOf(s, who)?.hero;
+
+export function heroState(s: BattleState, who: HeroOwner = 'player'): HeroState | undefined {
+  if (!heroDefOf(s, who)) return undefined;
+  s.heroes ??= {};
+  return (s.heroes[who] ??= { uid: null, respawnAt: 0, xp: 0, rank: 0, deaths: 0 });
+}
+
+/** 살아 있는 사령관 유닛 */
+export function heroUnit(s: BattleState, who: HeroOwner = 'player'): UnitState | undefined {
+  const st = s.heroes?.[who];
+  if (!st || st.uid === null) return undefined;
+  return s.units.find((u) => u.uid === st.uid && u.hp > 0);
+}
+
+export function respawnSecOf(def: HeroDef, level: number): number {
+  return Math.max(RESPAWN_MIN, def.respawnSec - RESPAWN_PER_LEVEL * (Math.max(1, level) - 1));
+}
+
+const levelOf = (s: BattleState, who: HeroOwner) => (who === 'player' ? s.commanderLevel ?? 1 : s.ally?.level ?? 1);
+
+function basePos(ctx: BattleCtx): Vec2 {
+  const b = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
+  return b ? { x: b.pos.x + b.radius + 30, y: b.pos.y } : { x: 0, y: 0 };
+}
+
+/** 단계 버프를 지금 단계에 맞게 다시 건다 */
+function applyRank(s: BattleState, u: UnitState, def: HeroDef, rank: number): void {
+  u.buffs = u.buffs.filter((b) => b.key !== HERO_RANK_KEY);
+  if (rank <= 0 || !def.perRank.length) return;
+  const modifiers = def.perRank.map((m) => ({ ...m, value: m.value * rank }));
+  u.buffs.push({ modifiers, until: 1e9, key: HERO_RANK_KEY });
+  u.statsDirty = true;
+}
+
+/** 한 틱: 부활·단계 */
+export function updateHeroes(s: BattleState, ctx: BattleCtx): void {
+  for (const who of ['player', 'allyAI'] as const) {
+    const def = heroDefOf(s, who);
+    if (!def) continue;
+    const st = heroState(s, who)!;
+    const alive = heroUnit(s, who);
+    if (alive) continue;
+    if (st.respawnAt === null) {
+      // 방금 쓰러졌다
+      st.deaths++;
+      st.uid = null;
+      st.respawnAt = s.time + respawnSecOf(def, levelOf(s, who));
+      continue;
+    }
+    if (s.time < st.respawnAt) continue;
+    const p = basePos(ctx);
+    const u = spawnUnit(s, def.unit.id, 'player', who, who === 'player' ? p : { x: p.x, y: p.y + 60 });
+    if (!u) continue;
+    st.uid = u.uid;
+    st.respawnAt = null;
+    applyRank(s, u, def, st.rank);
+    emit(s, 'ring', u.pos, '#ffd166', { life: 0.7, size: 120 });
+  }
+}
+
+/** 적이 쓰러졌을 때(combat.onUnitKilled): 마지막으로 친 것이 사령관 유닛이면 경험 +1 */
+export function heroCreditKill(s: BattleState, victim: UnitState): void {
+  if (!s.heroes || victim.side !== 'enemy' || victim.lastAttacker === undefined) return;
+  for (const who of ['player', 'allyAI'] as const) {
+    const st = s.heroes[who];
+    if (!st || st.uid === null || st.uid !== victim.lastAttacker) continue;
+    const def = heroDefOf(s, who);
+    if (!def) return;
+    st.xp++;
+    const rank = def.rankKills.filter((k) => st.xp >= k).length;
+    if (rank > st.rank) {
+      st.rank = rank;
+      const u = heroUnit(s, who);
+      if (u) { applyRank(s, u, def, rank); emit(s, 'ring', u.pos, '#ffd166', { life: 0.9, size: 160 }); }
+    }
+    return;
+  }
+}
+
+/** 주력 스킬을 pos 에 쓸 수 있는가 (영웅형이 아니면 언제나 ok) */
+export function heroCastCheck(s: BattleState, pos: Vec2): 'ok' | 'hero' | 'range' {
+  const def = heroDefOf(s, 'player');
+  if (!def) return 'ok';
+  const h = heroUnit(s, 'player');
+  if (!h) return 'hero';
+  const r = def.castRange + h.radius;
+  return (pos.x - h.pos.x) ** 2 + (pos.y - h.pos.y) ** 2 <= r * r ? 'ok' : 'range';
+}
+
+/** 사령관 유닛인가 (UI·렌더용) */
+export const isHeroUnit = (u: { defId: string }) => !!unitById.get(u.defId)?.heroUnit;
