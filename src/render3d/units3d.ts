@@ -566,6 +566,7 @@ class CocoonLayer {
 
 import { SiegeLayer, siegeAmount, ease as siegeEase } from './siegeKit';
 const UP = new THREE.Vector3(0, 1, 0), _one = new THREE.Vector3(1, 1, 1), _m2 = new THREE.Matrix4();
+const FWD_AX = new THREE.Vector3(0, 0, 1), SIDE_AX = new THREE.Vector3(1, 0, 0), _qt = new THREE.Quaternion();
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _off = new THREE.Vector3();
 
 /** 화면에 보이는 크기 = 판정 반경 × 이 배율 (판정 원보다 조금 크게 그려야 손가락 아래에서도 보인다) */
@@ -588,6 +589,8 @@ export class UnitLayer {
   /** 유닛별 걸음 위상(0~1)과 마지막으로 잰 시각 */
   private phase = new Map<number, number>();
   private lastT = new Map<number, number>();
+  /** 4.44.1 떠다니는 기체의 기울기: 앞으로 숙임(pitch)·돌 때 옆으로 눕기(roll)를 부드럽게 따라간다 */
+  private tilt = new Map<number, { x: number; y: number; f: number; t: number; pitch: number; roll: number }>();
 
   private cocoons: CocoonLayer;
   private siege: SiegeLayer;
@@ -666,6 +669,7 @@ export class UnitLayer {
     if (this.phase.size > units.length * 2 + 64) { // 사라진 유닛의 걸음 기록 정리
       const alive = new Set(units.map((u) => u.uid));
       for (const id of this.phase.keys()) if (!alive.has(id)) { this.phase.delete(id); this.lastT.delete(id); }
+      for (const id of this.tilt.keys()) if (!alive.has(id)) this.tilt.delete(id);
     }
     // 1차: 종류별 개수 세기(용량 확보)
     const counts = new Map<Pool, number>();
@@ -719,7 +723,25 @@ export class UnitLayer {
         }
         continue;
       }
-      const y = ground(X, Z) + tpl.base + bob + lift;
+      // 4.44.1 떠다니는 기체(강화복 등, 포탑 없는 것): 숨 쉬듯 오르내리고, 빨리 날수록 앞으로 숙이며, 돌 때 옆으로 눕는다
+      let pitch = 0, roll = 0, hov = 0;
+      if (def.visual.locomotion === 'hover' && !pool.turret) {
+        const tl = this.tilt.get(u.uid) ?? { x: u.pos.x, y: u.pos.y, f: u.facing, t, pitch: 0, roll: 0 };
+        const dt = t - tl.t;
+        if (dt > 0.001) {
+          const v = Math.hypot(u.pos.x - tl.x, u.pos.y - tl.y) / dt;
+          let df = u.facing - tl.f; while (df > Math.PI) df -= Math.PI * 2; while (df < -Math.PI) df += Math.PI * 2;
+          const wantP = Math.min(0.3, v * 0.0028), wantR = Math.max(-0.3, Math.min(0.3, (df / dt) * 0.12));
+          const k = 1 - Math.exp(-dt * 6);
+          tl.pitch += (wantP - tl.pitch) * k; tl.roll += (wantR - tl.roll) * k;
+          tl.x = u.pos.x; tl.y = u.pos.y; tl.f = u.facing; tl.t = t;
+        }
+        this.tilt.set(u.uid, tl);
+        pitch = tl.pitch; roll = tl.roll;
+        hov = Math.sin(t * 2.1 + u.uid) * 0.15;
+        if (lift > 0) pitch = Math.max(pitch, 0.45 * Math.sin(Math.min(1, (now - (u.leapAt ?? now)) / 0.45) * Math.PI)); // 강하 중엔 크게 숙여 돌진
+      }
+      const y = ground(X, Z) + tpl.base + bob + lift + hov;
       if (pose?.cocoon) {
         // 고치: 몸 길이·폭·키를 넉넉히 덮는다
         const len = tpl.model.footprint * sc * 0.5;
@@ -734,6 +756,7 @@ export class UnitLayer {
       }
       _p.set(X - Math.cos(yaw) * recoil, y - sk * tpl.model.height * sc * 0.08, Z + Math.sin(yaw) * recoil);
       _q.setFromAxisAngle(UP, yaw);
+      if (pitch || roll) { _qt.setFromAxisAngle(FWD_AX, -pitch); _q.multiply(_qt); _qt.setFromAxisAngle(SIDE_AX, roll); _q.multiply(_qt); }
       if (pose) _s.set(sc * pose.body, sc * pose.bodyY, sc * pose.body); else _s.set(sc * (1 + sk * 0.06), sc * (1 - sk * 0.1), sc * (1 + sk * 0.06));
       _m.compose(_p, _q, _s);
       pool.hull.setMatrixAt(pool.count, _m);

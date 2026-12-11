@@ -39,6 +39,7 @@ const LIMIT: Record<SoundKind, { max: number; window: number }> = {
   skill: { max: 1, window: 0.2 }, warn: { max: 1, window: 1.5 }, wave: { max: 1, window: 1.5 },
   ready: { max: 1, window: 0.15 }, captureWin: { max: 1, window: 1 }, captureLose: { max: 1, window: 1 },
   upgrade: { max: 1, window: 0.5 },
+  thrust: { max: 1, window: 0.3 }, suitShift: { max: 1, window: 0.4 },
 };
 
 /** 화면 전체에 들리는 알림음 (거리와 무관) */
@@ -115,6 +116,8 @@ const RECIPES: Record<SoundKind, Recipe> = {
   captureWin: (a, t, v) => { a.arp('triangle', [523, 659, 784, 1047], t, 0.09, 0.25, 0.14 * v); },
   captureLose: (a, t, v) => { a.arp('triangle', [622, 523, 415], t, 0.12, 0.3, 0.14 * v); },
   upgrade: (a, t, v) => { a.arp('sine', [392, 523, 659, 784], t, 0.07, 0.2, 0.13 * v); },
+  thrust: (a, t, v) => { a.hiss('lowpass', 900, 300, t, 0.7, 0.25 * v); },
+  suitShift: (a, t, v) => { a.tone('square', 220, 330, t, 0.12, 0.06 * v); a.tone('sine', 90, 50, t + 0.2, 0.15, 0.3 * v); },
 };
 
 /* ───────────── 녹음 효과음 (3.44) ───────────── */
@@ -125,6 +128,8 @@ const SAMPLES: Partial<Record<SoundKind, { n: number; gain: number; rate?: numbe
   shotBeam: { n: 3, gain: 0.12, rate: 0.92 }, shotMissile: { n: 3, gain: 0.35 },
   boomSmall: { n: 3, gain: 0.4 }, boomBig: { n: 2, gain: 0.75 },
   deathSmall: { n: 3, gain: 0.35 }, deathBig: { n: 2, gain: 0.5, rate: 0.8 }, baseHit: { n: 3, gain: 0.55 },
+  // 4.44.1 레녹스: 추진기 분사(Kenney thrusterFire) · 모드 전환 철컥(hf 기계음 + AudioPapkin 로봇 기계음)
+  thrust: { n: 2, gain: 0.5 }, suitShift: { n: 2, gain: 0.45 },
 };
 const SFX_DIR = `${import.meta.env.BASE_URL}audio/sfx/`;
 
@@ -145,6 +150,7 @@ const SPACE: Partial<Record<SoundKind, { send: number; body?: Recipe }>> = {
   deathBig: { send: 0.45, body: (a, t, v) => { a.tone('sine', 75, 30, t, 0.6, 0.45 * v); } },
   baseHit: { send: 0.35, body: (a, t, v) => { a.tone('sine', 70, 40, t, 0.3, 0.35 * v); } },
   skill: { send: 0.45 }, wave: { send: 0.5 }, captureWin: { send: 0.35 }, captureLose: { send: 0.35 }, upgrade: { send: 0.3 },
+  thrust: { send: 0.35, body: (a, t, v) => { a.tone('sine', 70, 40, t, 0.5, 0.3 * v); } }, suitShift: { send: 0.25 },
 };
 
 /** 넓은 들판 울림: 1.8초 동안 잦아드는 잡음(좌우 따로)을 높은 소리부터 빨리 사라지게 깎는다 */

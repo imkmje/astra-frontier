@@ -1280,7 +1280,7 @@ export function cycleSuitMode(s: BattleState, who: MechanicOwner = 'player', to?
   applySuit(s, m, who, true);
   emit(s, 'ring', hero.pos, SUIT_COLOR, { life: 0.45, size: hero.radius * 5 });
   emit(s, 'spark', hero.pos, SUIT_COLOR, { count: 12, speed: 160, life: 0.4, size: 2.5, drag: 2 });
-  sound(s, 'upgrade', hero.pos);
+  sound(s, 'suitShift', hero.pos);
   return { ok: true };
 }
 

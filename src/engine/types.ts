@@ -1191,7 +1191,8 @@ export interface RenderTheme { player: string; enemy: string }
 export type SoundKind =
   | 'shotLight' | 'shotHeavy' | 'shotRail' | 'shotBeam' | 'shotMissile'
   | 'boomSmall' | 'boomBig' | 'deathSmall' | 'deathBig' | 'baseHit'
-  | 'skill' | 'warn' | 'wave' | 'ready' | 'captureWin' | 'captureLose' | 'upgrade';
+  | 'skill' | 'warn' | 'wave' | 'ready' | 'captureWin' | 'captureLose' | 'upgrade'
+  | 'thrust' | 'suitShift';
 
 /** pos 가 없으면 화면 전체에 들리는 알림음 */
 export interface SoundEvent { kind: SoundKind; pos?: Vec2 }

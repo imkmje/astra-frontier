@@ -7,7 +7,7 @@
  */
 import { commanderById, commanders, unitById } from '../data/registry';
 import type { BattleCtx } from './combat';
-import { emit } from './fx';
+import { emit, sound } from './fx';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
 import { refreshUnitStats } from './stats';
@@ -146,5 +146,6 @@ export function heroLeap(s: BattleState, ctx: BattleCtx, pos: Vec2, who: HeroOwn
   u.order = { type: 'idle' };
   u.leapFrom = from;
   u.leapAt = s.time;
+  sound(s, 'thrust', from);
   return true;
 }

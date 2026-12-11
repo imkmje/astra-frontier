@@ -21,6 +21,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.44.1', date: '2026-12-12', kind: 'patch', title: '레녹스 강화복 소리·움직임',
+    changes: [
+      { category: '신규', text: '레녹스 강화복이 추진 강하로 날아오를 때 추진기 분사음이, 모드를 바꿀 때 장갑이 철컥 맞물리는 기계음이 납니다. (예전에는 모드를 바꿔도 연구 완료 소리가 났습니다.)' },
+      { category: '변경', text: '강화복이 떠 있을 때 숨 쉬듯 천천히 오르내리고, 빨리 날수록 몸을 앞으로 숙이며, 방향을 틀 때는 옆으로 살짝 기울어집니다. 추진 강하 중에는 크게 숙여 돌진하는 자세가 됩니다. 정비 드론도 같은 방식으로 기울어집니다.' },
+      { category: '기술', text: '추진기 소리는 Kenney 「Sci-fi Sounds」의 thrusterFire, 모드 전환음은 공개 효과음 모음(CC0)의 기계 잠금·톱니 소리와 Freesound AudioPapkin 「Robot mechanism」(CC0)을 섞어 만들었습니다.' },
+    ],
+  },
+  {
     version: '4.44.0', date: '2026-12-12', kind: 'minor', title: '전투 효과음 새 녹음',
     changes: [
       { category: '변경', text: '가볍게 "뾱뾱" 하던 총성·레이저·폭발 소리 28개를 무게 있는 녹음으로 모두 바꿨습니다. 소총은 짧고 단단한 발사음, 전차포는 실제 대포 소리, 레일건은 길게 찢어지는 소리, 광선은 낮게 웅웅거리는 소리, 미사일은 발사 분사음이 납니다. 폭발과 기체 파괴, 기지 피격도 낮은 울림이 있는 녹음으로 바꿨습니다.' },
