@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.37.0', date: '2026-12-11', kind: 'minor', title: '어두운 지도에서 유닛이 또렷하게',
+    changes: [
+      { category: '변경', text: '화산·잿빛 고원·그늘 지대처럼 어두운 지도에서 금속 기체가 검은 덩어리로 가라앉던 문제를 고쳤습니다. 유닛에만 은은한 빛을 더해 땅과 또렷이 갈립니다. 밝은 지도는 거의 그대로입니다.' },
+      { category: '신규', text: '업그레이드 그림을 더 그렸습니다(장갑·무기 조율·강하 가속 등).' },
+    ],
+  },
+  {
     version: '4.36.0', date: '2026-12-11', kind: 'minor', title: '기체 틈새 그늘 · 입체감',
     changes: [
       { category: '변경', text: '부품이 맞닿은 틈, 포탑 아래, 차체 밑동처럼 빛이 덜 드는 곳에 그늘을 입혔습니다. 여러 도형을 쌓아 놓은 것처럼 보이던 기체가 한 덩어리 기계로 읽힙니다.' },

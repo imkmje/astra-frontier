@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { applyPanels, projectUV, wantsPanels } from './panelDetail';
+import { liftMaterial } from './unitLift';
 
 export interface BakedPart {
   geo: THREE.BufferGeometry;
@@ -54,6 +55,7 @@ function bakeBucket(items: Array<{ geo: THREE.BufferGeometry; mat: THREE.Materia
   const geos: THREE.BufferGeometry[] = [];
   for (const [mat, list] of byMat) {
     mats.push(mat);
+    liftMaterial(mat); // 4.37 어두운 지도에서 유닛 밝히기
     // 4.35 장갑 무늬
     if (cell > 0 && panelsOn && wantsPanels(mat)) { applyPanels(mat); for (const g of list) projectUV(g, cell); }
     geos.push(list.length === 1 ? list[0] : mergeGeometries(list, false)!);

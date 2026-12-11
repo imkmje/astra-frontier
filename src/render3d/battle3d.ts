@@ -6,6 +6,7 @@
  *  - 카메라: 2D 카메라(중심·배율)를 그대로 따라간다. 기울기는 고정, 회전 없음.
  */
 import * as THREE from 'three';
+import { UNIT_LIFT } from './unitLift';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -190,6 +191,7 @@ export class Battle3D {
     this.hf = hf;
     const Q = this.Q = QUALITY[quality];
     const bio = this.bio = BIOMES[mission.map.terrain.biome ?? 'dust'];
+    UNIT_LIFT.value = bio.unitLift ?? 0.06;
     const L = this.L = LOOKS[currentLook()];
     unitLook.scale = L.unitScale; unitLook.allyCool = L.allyCool; unitLook.rim = L.rim; unitLook.player = L.player; unitLook.enemy = L.enemy; unitLook.frontier = L.towers;
     Object.assign(groundRingStyle, { fill: L.ringFill, stroke: L.ringStroke, width: L.ringWidth, player: L.player, enemy: L.enemy });
