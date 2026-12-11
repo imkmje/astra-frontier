@@ -85,9 +85,9 @@ const mission: MissionDef = {
     { id: 'bNestKills', type: 'kills', count: 70, label: '적 70기 처치', reward: { commanderExp: 110, frontierData: 18 } },
   ],
   rewards: {
-    commanderExp: 1050,
-    frontierData: 150,
-    firstClearBonus: { commanderExp: 560, frontierData: 100 },
+    commanderExp: 1120,
+    frontierData: 160,
+    firstClearBonus: { commanderExp: 590, frontierData: 105 },
   },
 };
 

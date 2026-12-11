@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.18.1', date: '2026-12-11', kind: 'patch', title: '5장 보상 바로잡기',
+    changes: [
+      { category: '밸런스', text: '5장 작전 보상이 4장보다 적던 것을 고쳤다. 「재가 내리는 하늘」 개척 데이터 150→155, 「용암 밑 둥지」 150→160(경험치도 함께 조금 올림).' },
+      { category: '밸런스', text: '마지막 작전 「하늘문」 보상을 4장 마지막 작전보다 많게: 개척 데이터 220→270, 첫 승리 보너스 150→170, 경험치 1500→1850.' },
+    ],
+  },
+  {
     version: '4.18.0', date: '2026-12-11', kind: 'minor', title: 'AI 아군이 지점을 지킨다',
     changes: [
       { category: '변경', text: 'AI 아군 사령관(자율)이 기지만 지키지 않는다. 우리가 차지한 중계탑·광맥에 적이 3기 이상 몰리고 내 병력이 그보다 적으면 막으러 간다.' },

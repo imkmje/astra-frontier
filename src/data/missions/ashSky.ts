@@ -88,9 +88,9 @@ const mission: MissionDef = {
     { id: 'bAshKills', type: 'kills', count: 60, label: '적 60기 처치', reward: { commanderExp: 110, frontierData: 18 } },
   ],
   rewards: {
-    commanderExp: 1050,
-    frontierData: 150,
-    firstClearBonus: { commanderExp: 560, frontierData: 100 },
+    commanderExp: 1080,
+    frontierData: 155,
+    firstClearBonus: { commanderExp: 570, frontierData: 100 },
   },
 };
 

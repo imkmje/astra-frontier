@@ -108,9 +108,9 @@ const mission: MissionDef = {
     { id: 'bGateKills', type: 'kills', count: 80, label: '적 80기 처치', reward: { commanderExp: 140, frontierData: 22 } },
   ],
   rewards: {
-    commanderExp: 1500,
-    frontierData: 220,
-    firstClearBonus: { commanderExp: 800, frontierData: 150 },
+    commanderExp: 1850,
+    frontierData: 270,
+    firstClearBonus: { commanderExp: 950, frontierData: 170 },
   },
 };
 

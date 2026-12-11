@@ -26,4 +26,17 @@ describe('5장 하늘문 (4.17)', () => {
     expect(achievements.some((a) => a.id === 'ach_ch5')).toBe(true);
     expect(unitColors.some((c) => c.achievement === 'ach_ch5')).toBe(true);
   });
+
+  it('4.18.1: 뒤 장 보상이 앞 장보다 적지 않다 (일반 작전끼리, 마지막 작전끼리)', () => {
+    const story = missions.filter((m) => m.chapter && m.chapter !== 9);
+    const byCh = new Map<number, typeof story>();
+    for (const m of story) byCh.set(m.chapter!, [...(byCh.get(m.chapter!) ?? []), m]);
+    const chs = [...byCh.keys()].sort((a, b) => a - b);
+    for (let i = 1; i < chs.length; i++) {
+      const prev = byCh.get(chs[i - 1])!, cur = byCh.get(chs[i])!;
+      const fd = (ms: typeof story) => ms.map((m) => m.rewards.frontierData);
+      expect(Math.min(...fd(cur))).toBeGreaterThanOrEqual(Math.min(...fd(prev)));
+      expect(Math.max(...fd(cur))).toBeGreaterThanOrEqual(Math.max(...fd(prev)));
+    }
+  });
 });
