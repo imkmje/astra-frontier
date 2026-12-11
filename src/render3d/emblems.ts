@@ -1,0 +1,196 @@
+/**
+ * 4.39 사령관 문장: 초상화의 상징(헬리아의 햇살, 그리트의 렌치, 모건의 표시등 세 줄 …)을
+ * 그 사령관의 모든 병력 윗면에 작게 붙인다. 위에서 내려다보는 전장에서 "누구 부대인지"가 모양으로도 보이게.
+ * 모양은 [-1, 1] 평면에 그린 2D 도형 → 얇게 뽑아 윗면에 눕힌다.
+ */
+import * as THREE from 'three';
+
+type Draw = () => THREE.Shape[];
+
+function poly(pts: Array<[number, number]>, holes: Array<Array<[number, number]>> = []): THREE.Shape {
+  const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
+  for (const h of holes) s.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
+  return s;
+}
+function disc(r: number, cx = 0, cy = 0): THREE.Shape {
+  const s = new THREE.Shape(); s.absarc(cx, cy, r, 0, Math.PI * 2, false); return s;
+}
+function ring(r1: number, r0: number, cx = 0, cy = 0, sx = 1): THREE.Shape {
+  const s = new THREE.Shape(); s.absellipse(cx, cy, r1 * sx, r1, 0, Math.PI * 2, false, 0);
+  const h = new THREE.Path(); h.absellipse(cx, cy, r0 * sx, r0, 0, Math.PI * 2, true, 0); s.holes.push(h);
+  return s;
+}
+/** 부분 고리(호): a0→a1 라디안 */
+function arc(r1: number, r0: number, a0: number, a1: number, cx = 0, cy = 0): THREE.Shape {
+  const s = new THREE.Shape();
+  s.absarc(cx, cy, r1, a0, a1, false);
+  s.absarc(cx, cy, r0, a1, a0, true);
+  s.closePath();
+  return s;
+}
+/** 가운데 (cx,cy), 폭 w, 높이 h, 회전 rot 인 막대 */
+function bar(cx: number, cy: number, w: number, h: number, rot = 0): THREE.Shape {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  const p = (x: number, y: number): [number, number] => [cx + x * c - y * s, cy + x * s + y * c];
+  return poly([p(-w / 2, -h / 2), p(w / 2, -h / 2), p(w / 2, h / 2), p(-w / 2, h / 2)]);
+}
+function star(n: number, ro: number, ri: number, hole = 0, rot = Math.PI / 2): THREE.Shape {
+  const pts: Array<[number, number]> = [];
+  for (let i = 0; i < n * 2; i++) {
+    const a = rot + (i * Math.PI) / n, r = i % 2 ? ri : ro;
+    pts.push([Math.cos(a) * r, Math.sin(a) * r]);
+  }
+  const s = poly(pts);
+  if (hole > 0) { const h = new THREE.Path(); h.absarc(0, 0, hole, 0, Math.PI * 2, true); s.holes.push(h); }
+  return s;
+}
+function gear(n: number, ro: number, ri: number, hole: number): THREE.Shape {
+  const pts: Array<[number, number]> = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2, d = Math.PI / n;
+    for (const [aa, r] of [[a - d * 0.5, ri], [a - d * 0.35, ro], [a + d * 0.35, ro], [a + d * 0.5, ri], [a + d, ri]] as const)
+      pts.push([Math.cos(aa) * r, Math.sin(aa) * r]);
+  }
+  const s = poly(pts); const h = new THREE.Path(); h.absarc(0, 0, hole, 0, Math.PI * 2, true); s.holes.push(h);
+  return s;
+}
+const chevron = (y: number, w = 0.9, t = 0.28, dip = 0.5): THREE.Shape =>
+  poly([[-w, y + dip], [0, y], [w, y + dip], [w, y + dip - t], [0, y - t], [-w, y + dip - t]]);
+
+/** 사령관 id → 문장 모양 (초상화에서 가져온 상징) */
+export const EMBLEMS: Record<string, Draw> = {
+  // 가슴의 날개 달린 휘장
+  ironclad: () => [chevron(-0.35, 1, 0.3, 0.55), chevron(0.15, 0.7, 0.26, 0.4), poly([[0, 0.95], [0.22, 0.7], [0, 0.45], [-0.22, 0.7]])],
+  // 궤도 강하: 아래로 꽂히는 화살
+  valkyrie07: () => [poly([[-0.3, 0.95], [0.3, 0.95], [0.3, 0.05], [0.8, 0.05], [0, -0.95], [-0.8, 0.05], [-0.3, 0.05]])],
+  // 요새 방패
+  logan: () => [poly([[-0.85, 0.85], [0.85, 0.85], [0.85, 0.05], [0, -0.95], [-0.85, 0.05]], [[[-0.2, 0.55], [0.2, 0.55], [0.2, -0.25], [-0.2, -0.25]]])],
+  // 목깃의 하늘색 표시등 세 줄
+  morgan: () => [bar(0, 0.55, 1.6, 0.3), bar(0, 0, 1.6, 0.3), bar(0, -0.55, 1.6, 0.3)],
+  // 비행 헬멧과 날개
+  seraph: () => [
+    poly([[-0.15, 0.1], [-1, 0.45], [-0.9, 0.15], [-0.25, -0.2]]), poly([[0.15, 0.1], [1, 0.45], [0.9, 0.15], [0.25, -0.2]]),
+    ring(0.4, 0.22, 0, 0.05), poly([[-0.12, -0.3], [0.12, -0.3], [0, -0.9]]),
+  ],
+  // 보랏빛 생체 물방울
+  selin: () => {
+    const d = new THREE.Shape();
+    d.moveTo(0, 0.95);
+    d.bezierCurveTo(0.2, 0.5, 0.7, 0.15, 0.7, -0.3);
+    d.absarc(0, -0.3, 0.7, 0, -Math.PI, true);
+    d.bezierCurveTo(-0.7, 0.15, -0.2, 0.5, 0, 0.95);
+    d.holes.push(new THREE.Path([new THREE.Vector2(-0.2, -0.25), new THREE.Vector2(0, -0.6), new THREE.Vector2(0.2, -0.25)]));
+    return [d];
+  },
+  // 두건 속 두 눈
+  echo: () => [poly([[0, 0.95], [0.8, -0.2], [0.65, -0.9], [-0.65, -0.9], [-0.8, -0.2]],
+    [[[-0.42, -0.2], [-0.12, -0.2], [-0.15, -0.38], [-0.38, -0.38]], [[0.12, -0.2], [0.42, -0.2], [0.38, -0.38], [0.15, -0.38]]])],
+  // 어깨의 말굽 자석
+  magna: () => [arc(0.85, 0.42, 0, Math.PI, 0, -0.05), bar(-0.635, -0.45, 0.43, 0.8), bar(0.635, -0.45, 0.43, 0.8)],
+  // 일식: 검은 원과 금빛 코로나
+  nox: () => [ring(0.62, 0.48), star(12, 0.98, 0.66, 0.6)],
+  // 궤도 고리를 두른 결정
+  orr: () => [poly([[0, 0.95], [0.32, 0.1], [0, -0.95], [-0.32, 0.1]]), ring(0.95, 0.8, 0, 0, 1)],
+  // 겹눈: 육각 고리와 가운데 눈
+  arche: () => [
+    poly(Array.from({ length: 6 }, (_, i): [number, number] => [Math.cos(i * Math.PI / 3) * 0.95, Math.sin(i * Math.PI / 3) * 0.95]),
+      [Array.from({ length: 6 }, (_, i): [number, number] => [Math.cos(-i * Math.PI / 3) * 0.72, Math.sin(-i * Math.PI / 3) * 0.72])]),
+    poly(Array.from({ length: 6 }, (_, i): [number, number] => [Math.cos(i * Math.PI / 3) * 0.38, Math.sin(i * Math.PI / 3) * 0.38])),
+  ],
+  // 퍼져 나가는 소리 고리
+  rien: () => [disc(0.22), arc(0.55, 0.4, -1, 1), arc(0.55, 0.4, Math.PI - 1, Math.PI + 1), arc(0.95, 0.8, -0.8, 0.8), arc(0.95, 0.8, Math.PI - 0.8, Math.PI + 0.8)],
+  // 햇살 후광
+  helia: () => [star(12, 1, 0.62, 0.45), disc(0.28)],
+  // 거신 조종사의 톱니
+  bran: () => [gear(8, 0.95, 0.72, 0.32)],
+  // 렌치
+  grit: () => [bar(-0.1, -0.1, 0.32, 1.5, -Math.PI / 4), arc(0.48, 0.24, -0.25 * Math.PI, 1.25 * Math.PI, 0.45, 0.45)],
+  // 흩어지는 수정 조각
+  veil: () => [poly([[0, 0.95], [0.3, 0], [0, -0.8], [-0.3, 0]]), poly([[-0.62, 0.5], [-0.42, 0.05], [-0.62, -0.35], [-0.8, 0.05]]), poly([[0.65, 0.3], [0.85, -0.1], [0.65, -0.55], [0.48, -0.1]])],
+  // 얼음 성소의 눈꽃
+  linnea: () => [0, 1, 2].map((i) => bar(0, 0, 0.22, 1.9, (i * Math.PI) / 3)).concat([disc(0.3)]),
+  // 독침 말벌
+  vespa: () => [poly([[0, 0.95], [0.35, 0.2], [0, -0.95], [-0.35, 0.2]]), bar(-0.5, 0.1, 0.7, 0.2, 0.5), bar(0.5, 0.1, 0.7, 0.2, -0.5)],
+  // 얼굴의 세 줄 전투 문양
+  skadi: () => [bar(-0.45, 0, 0.22, 1.6, 0.45), bar(0, 0, 0.22, 1.6, 0.45), bar(0.45, 0, 0.22, 1.6, 0.45)],
+  // 가슴의 겹 갈매기 표시등
+  borea: () => [chevron(-0.55, 0.9, 0.32, 0.6), chevron(0.15, 0.9, 0.32, 0.6)],
+};
+
+const geoCache = new Map<string, THREE.BufferGeometry>();
+function emblemGeo(id: string): THREE.BufferGeometry | null {
+  const draw = EMBLEMS[id];
+  if (!draw) return null;
+  let g = geoCache.get(id);
+  if (!g) {
+    g = new THREE.ExtrudeGeometry(draw(), { depth: 0.12, bevelEnabled: false, curveSegments: 10 });
+    // 도형의 위(+y)를 모델 앞(-z)으로, 두께는 위로(+y) — 눕히기
+    g.rotateX(-Math.PI / 2);
+    geoCache.set(id, g);
+  }
+  return g;
+}
+
+const ray = new THREE.Raycaster();
+const DOWN = new THREE.Vector3(0, -1, 0);
+
+/**
+ * 모델 윗면 가운데에 문장을 붙인다. 가운데가 포탑이면 포탑에 달아 같이 돈다.
+ * backing: 어두운 받침판 (생체는 끔). 반환: 붙였으면 true
+ */
+export function addEmblem(root: THREE.Object3D, turret: THREE.Object3D | undefined, id: string, accent: number, backing = true): boolean {
+  const geo = emblemGeo(id);
+  if (!geo) return false;
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  if (box.isEmpty()) return false;
+  const size = box.getSize(new THREE.Vector3());
+  const c = box.getCenter(new THREE.Vector3());
+  const s = Math.max(0.15, Math.min(size.x, size.z) * 0.21);
+  // 위에서 아래로 쏴서 윗면 높이 찾기 (투명·발광 부품은 건너뜀)
+  ray.set(new THREE.Vector3(c.x, box.max.y + 1, c.z), DOWN);
+  let hit: THREE.Intersection | undefined;
+  try {
+    hit = ray.intersectObject(root, true).find((h) => {
+      const m = (h.object as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+      return !!m && !Array.isArray(m) && !m.transparent && !(m.emissiveIntensity > 1);
+    });
+  } catch { hit = undefined; }
+  const top = hit ? hit.point.y : box.max.y;
+  let host: THREE.Object3D = root;
+  if (turret && hit) { let o: THREE.Object3D | null = hit.object; while (o && o !== root) { if (o === turret) { host = turret; break; } o = o.parent; } }
+
+  const g = new THREE.Group();
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.18, 1.18, 0.1, 20), plateMat());
+  plate.position.y = 0.05;
+  const mark = new THREE.Mesh(geo, markMat(accent));
+  mark.position.y = 0.1;
+  // 생체(껍질·살)는 금속 받침이 뚜껑처럼 보여 문양만 붙인다
+  if (backing) g.add(plate);
+  g.add(mark);
+  g.scale.setScalar(s);
+  const p = new THREE.Vector3(c.x, top + s * 0.02, c.z);
+  host.worldToLocal(p);
+  g.position.copy(p);
+  host.add(g);
+  return true;
+}
+
+let plate: THREE.MeshStandardMaterial | null = null;
+function plateMat(): THREE.MeshStandardMaterial {
+  if (!plate) {
+    plate = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.5, metalness: 0.4 });
+    plate.userData.kit = true; plate.userData.noPanels = true;
+  }
+  return plate;
+}
+const marks = new Map<number, THREE.MeshStandardMaterial>();
+function markMat(accent: number): THREE.MeshStandardMaterial {
+  let m = marks.get(accent);
+  if (!m) {
+    m = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 1.2, roughness: 0.4 });
+    m.userData.kit = true; m.userData.noPanels = true;
+    marks.set(accent, m);
+  }
+  return m;
+}

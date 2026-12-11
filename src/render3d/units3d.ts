@@ -21,6 +21,7 @@ import { occlude } from './occlusion';
 import { buildKitTurret, TURRET_UNITS } from './turretKit';
 import type { UnitDef, UnitState } from '../engine/types';
 import { morphOf } from '../engine/types';
+import { addEmblem } from './emblems';
 import { CRACK_AT, morphPose, type MorphPose } from '../engine/morph';
 
 export type ModelKind = 'soldier' | 'tank' | 'apc' | 'walker' | 'artillery' | 'turret' | 'air' | 'drone' | 'mite' | 'crusher' | 'wraith';
@@ -36,7 +37,7 @@ export const LIVERIES: Record<string, Livery> = {
   ironclad: { id: 'ironclad', hull: 0x7d7f62, dark: 0x45463a, accent: 0xf0a03c },   // 올리브 중장갑
   valkyrie07: { id: 'valkyrie07', hull: 0xb9bec2, dark: 0x55606a, accent: 0x4fd1e8 }, // 궤도 강하대: 밝은 회백
   logan: { id: 'logan', hull: 0x6f7c8c, dark: 0x3b4450, accent: 0x8ea8ff },          // 청회색 요새 강철
-  morgan: { id: 'morgan', hull: 0xb39a45, dark: 0x3e3a30, accent: 0x7ee08a },         // 공병 황토
+  morgan: { id: 'morgan', hull: 0xb39a45, dark: 0x3e3a30, accent: 0x58c8ff },         // 공병 황토, 초상의 하늘색 표시등 (4.39: 초록은 AI 아군 색과 헷갈려 바꿈)
   seraph: { id: 'seraph', hull: 0xc9c2b0, dark: 0x6a5f4a, accent: 0xffd166 },         // 상아·금빛 공중 강습
   selin: { id: 'selin', hull: 0x4a3858, dark: 0x2e2438, accent: 0xc58cff },
   echo: { id: 'echo', hull: 0x4e6e6a, dark: 0x22302e, accent: 0x9fe0d0 },           // 망령: 흐릿한 청록
@@ -208,12 +209,21 @@ export function mechFor(kind: ModelKind, variant: Variant, lv: Livery, sig: stri
 }
 const MECH_HEIGHT: Record<'soldier' | 'walker', number> = { soldier: 1.7, walker: 8 };
 
+/** 4.39: 지금 짓는 모델에 붙일 사령관 문장 (없으면 null) */
+let emblemNext: { lv: Livery; backing: boolean } | null = null;
+const emblemsOn = !(typeof location !== 'undefined' && location.search.includes('noemblem'));
+/** 문장을 붙일 모델인가: 내 편·AI 아군의 사령관 병력, 보병·작은 벌레는 너무 작아 뺀다 */
+export function wantsEmblem(kind: ModelKind, variant: Variant, lv: Livery): boolean {
+  return emblemsOn && variant !== 'enemy' && lv !== DEFAULT_LIVERY && kind !== 'soldier' && kind !== 'mite';
+}
 /** 변이체 모델을 짓는 중인가 (buildTemplate 이 스스로를 다시 부를 때 넘겨 받는다) */
 let mutantNext = false;
 /** 굽기 전에 변이체면 가시·혹을 덧붙인다 */
 /** (4.13) 적 세력 색을 기본 모델 위에 덧칠한다 (기원 틀이 없는 모양일 때) */
 let toneNext: ((m: THREE.Material) => THREE.Material) | null = null;
 function bakeM(root: THREE.Object3D, opts: Parameters<typeof bake>[1] = {}): BakedModel {
+  // 4.39 사령관 문장 (초상화의 상징을 윗면에)
+  if (emblemNext && unitLook.frontier) addEmblem(root, opts.turret, emblemNext.lv.id, emblemNext.lv.accent, emblemNext.backing);
   // 4.36 틈새 그늘: 부품 맞닿은 곳·밑동을 어둡게 (모델 지을 때 한 번)
   if (unitLook.frontier) occlude(root);
   if (toneNext) {
@@ -612,7 +622,9 @@ export class UnitLayer {
     const key = `${kind}:${variant}:${lv.id}:${f}:${sig}`;
     let p = this.pools.get(key);
     if (!p) {
-      const tpl = buildTemplate(kind, variant, lv, f === SHOOT_FRAME ? SHOOT_POSE : f < 0 ? -1 : f / F.WALK_FRAMES, sig);
+      emblemNext = wantsEmblem(kind, variant, lv) ? { lv, backing: variant !== 'bio' } : null;
+      let tpl: Template;
+      try { tpl = buildTemplate(kind, variant, lv, f === SHOOT_FRAME ? SHOOT_POSE : f < 0 ? -1 : f / F.WALK_FRAMES, sig); } finally { emblemNext = null; }
       if (f >= 0) tpl.model.footprint = this.pool(kind, variant, lv, -1, sig).tpl.model.footprint;
       p = new Pool(tpl, this.scene, f < 0 ? 32 : 8); this.pools.set(key, p);
     }
