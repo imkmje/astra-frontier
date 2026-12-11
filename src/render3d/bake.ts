@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { applyPanels, projectUV, wantsPanels } from './panelDetail';
 
 export interface BakedPart {
   geo: THREE.BufferGeometry;
@@ -22,6 +23,10 @@ export interface BakedModel {
   muzzle?: THREE.Vector3;
 }
 
+/** 장갑 무늬를 입힐지 (화질 낮음에서는 끈다) */
+export let panelsOn = !(typeof location !== 'undefined' && location.search.includes('nopanels'));
+export function setPanels(on: boolean): void { panelsOn = on; }
+
 const KEEP = ['position', 'normal', 'uv', 'color'] as const;
 
 /** 합치기 전에 속성 모양을 맞춘다: 색인 없앰, position·normal·uv·color 만 */
@@ -38,7 +43,7 @@ function normalize(g: THREE.BufferGeometry, m: THREE.Matrix4): THREE.BufferGeome
   return n;
 }
 
-function bakeBucket(items: Array<{ geo: THREE.BufferGeometry; mat: THREE.Material; m: THREE.Matrix4 }>, pivot: THREE.Vector3): BakedPart {
+function bakeBucket(items: Array<{ geo: THREE.BufferGeometry; mat: THREE.Material; m: THREE.Matrix4 }>, pivot: THREE.Vector3, cell = 0): BakedPart {
   const byMat = new Map<THREE.Material, THREE.BufferGeometry[]>();
   for (const it of items) {
     const list = byMat.get(it.mat) ?? [];
@@ -49,6 +54,8 @@ function bakeBucket(items: Array<{ geo: THREE.BufferGeometry; mat: THREE.Materia
   const geos: THREE.BufferGeometry[] = [];
   for (const [mat, list] of byMat) {
     mats.push(mat);
+    // 4.35 장갑 무늬
+    if (cell > 0 && panelsOn && wantsPanels(mat)) { applyPanels(mat); for (const g of list) projectUV(g, cell); }
     geos.push(list.length === 1 ? list[0] : mergeGeometries(list, false)!);
   }
   const geo = mergeGeometries(geos, true)!;
@@ -94,14 +101,16 @@ export function bake(root: THREE.Object3D, opts: { turret?: THREE.Object3D; muzz
   if (box.isEmpty()) box.setFromObject(root);
   const size = box.getSize(new THREE.Vector3());
   const pivot = tur ? new THREE.Vector3().setFromMatrixPosition(tur.matrixWorld) : new THREE.Vector3();
+  // 그림 한 장이 기체 길이의 1/4 쯤 덮게 (큰 기체·작은 기체 모두 판 크기가 비슷해 보인다)
+  const cell = Math.max(size.x, size.y, size.z) / 4;
   let muzzle: THREE.Vector3 | undefined;
   if (opts.muzzle) {
     const w = new THREE.Vector3().setFromMatrixPosition(opts.muzzle.matrixWorld);
     muzzle = turInv ? w.applyMatrix4(turInv) : w;
   }
   return {
-    hull: bakeBucket(hullItems, new THREE.Vector3()),
-    turret: turItems.length ? bakeBucket(turItems, pivot) : undefined,
+    hull: bakeBucket(hullItems, new THREE.Vector3(), cell),
+    turret: turItems.length ? bakeBucket(turItems, pivot, cell) : undefined,
     footprint: Math.max(size.x, size.z),
     height: size.y,
     muzzle,

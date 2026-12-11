@@ -8,6 +8,7 @@ import * as F from '../render3d/frontierModels';
 import { COMMANDER_MODELS } from '../render3d/commanderModels';
 import { buildShip, loadShips, SHIP_IDS } from '../render3d/shipKit';
 import { buildKitTurret, loadTurrets, TURRET_IDS } from '../render3d/turretKit';
+import { bake } from '../render3d/bake';
 
 const r = new THREE.WebGLRenderer({ antialias: true });
 r.setPixelRatio(1); r.setSize(innerWidth, innerHeight);
@@ -46,8 +47,17 @@ const phases = Number(q.get('phases') ?? 0);
 if (phases > 0 && list[0]) { const [k, make] = list[0]; list = Array.from({ length: phases }, (_, i) => [k, () => make(i / phases)] as [string, (ph?: number) => THREE.Object3D]); }
 const cols = Math.ceil(Math.sqrt(list.length));
 const gap = Number(q.get('gap') ?? 16);
+// ?baked=1 : 게임처럼 굽고(장갑 무늬 포함) 본다. &nopanels 를 붙이면 무늬 없이
+const baked = !!q.get('baked');
+const asBaked = (src: THREE.Object3D): THREE.Object3D => {
+  F.shadeModel(src);
+  const m = bake(src, {}), g = new THREE.Group();
+  const hull = new THREE.Mesh(m.hull.geo, m.hull.mats); hull.castShadow = true; g.add(hull);
+  if (m.turret) { const t = new THREE.Mesh(m.turret.geo, m.turret.mats); t.position.copy(m.turret.pivot); t.castShadow = true; g.add(t); }
+  return g;
+};
 list.forEach(([, make], i) => {
-  const o = make(); o.position.set((i % cols - (cols - 1) / 2) * gap, 0, (Math.floor(i / cols) - (Math.ceil(list.length / cols) - 1) / 2) * gap);
+  const o = baked ? asBaked(make()) : make(); o.position.set((i % cols - (cols - 1) / 2) * gap, 0, (Math.floor(i / cols) - (Math.ceil(list.length / cols) - 1) / 2) * gap);
   o.rotation.y = Number(q.get('rot') ?? 0.6); scene.add(o);
 });
 const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 2000);

@@ -29,7 +29,7 @@ function grimeTexture() {
 let grime: THREE.Texture | null = null;
 export function paint(hex: number, opts: { rough?: number; metal?: number; repeat?: number } = {}) {
   grime ??= grimeTexture();
-  const t = grime.clone(); t.needsUpdate = true; t.repeat.setScalar(opts.repeat ?? 0.35);
+  const t = grime.clone(); t.needsUpdate = true; t.userData.grime = true; t.repeat.setScalar(opts.repeat ?? 0.35);
   return new THREE.MeshStandardMaterial({ color: hex, map: t, roughness: opts.rough ?? 0.72, metalness: opts.metal ?? 0.25 });
 }
 
