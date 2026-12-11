@@ -280,6 +280,8 @@ export interface DoctrineDef extends PassiveDef { unlockLevel: number }
  * - 전투 중 단계: 사령관 유닛이 직접 잡은 적 수가 rankKills 의 값을 넘을 때마다 한 단계, 단계마다 perRank 를 한 번 더.
  */
 export interface HeroDef {
+  /** 버튼·안내에서 부르는 짧은 이름 (기본 '거신') */
+  callName?: string;
   /** 사령관 유닛 정의 (생산 목록에는 나오지 않는다. 레지스트리가 unitById 에 넣는다) */
   unit: UnitDef;
   respawnSec: number;

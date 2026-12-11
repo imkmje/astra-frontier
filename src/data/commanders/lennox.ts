@@ -25,6 +25,7 @@ const commander: CommanderDef = {
   order: 21,
   startingSquad: [{ unitId: 'lnx_exo', count: 3 }],
   hero: {
+    callName: '강화복',
     unit: {
       id: HERO,
       name: "강화복 '마크 7'",
@@ -37,7 +38,7 @@ const commander: CommanderDef = {
       deployMode: 'factory',
       stats: { maxHp: 1500, armor: 4, moveSpeed: 74, attackDamage: 30, attackCooldown: 0.7, attackRange: 190, sightRange: 360, healPerSecond: 0 },
       projectile: { style: 'tracer', speed: 1400, color: '#8ff5e8', trailLength: 16 },
-      visual: { hull: 'diamond', size: 14, turret: { length: 8, width: 3 }, locomotion: 'hover' },
+      visual: { hull: 'diamond', size: 9, turret: { length: 8, width: 3 }, locomotion: 'hover' },
       role: 'front',
     },
     respawnSec: 50,
