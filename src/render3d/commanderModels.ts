@@ -504,7 +504,184 @@ function magScrapWall(): THREE.Group {
   return g;
 }
 
+
+/* ───────────── 베스파 (기생 군락): 검붉은 갑각, 분홍 독샘, 반투명 날개 ───────────── */
+
+const wing = (hex = 0xffd0e8) => kitMat(new THREE.MeshStandardMaterial({ color: hex, transparent: true, opacity: 0.35, roughness: 0.2, metalness: 0, side: THREE.DoubleSide, depthWrite: false }));
+/** 마디진 몸: 뒤로 갈수록 가늘어지는 공 n 개 */
+function segments(g: THREE.Group, m: THREE.Material, x0: number, y: number, r0: number, n: number, step: number, shrink: number, rise = 0): void {
+  for (let i = 0; i < n; i++) { const r = r0 * Math.pow(shrink, i); g.add(mesh(sphere(r * 1.1, r * 0.85, r), m, x0 - i * step, y + i * rise, 0)); }
+}
+/** 납작한 잠자리 날개 한 쌍 (위에서 비스듬히) */
+function wings(g: THREE.Group, x: number, y: number, len: number, w: number, ph: number, mat: THREE.Material): void {
+  const flap = ph >= 0 ? Math.sin(ph * Math.PI * 8) * 0.35 : 0.15;
+  for (const s of [-1, 1]) {
+    const geo = new THREE.CircleGeometry(1, 12).scale(len * 0.5, w * 0.5, 1).rotateX(Math.PI / 2);
+    const o = mesh(geo, mat, x - len * 0.35, y, s * len * 0.5);
+    o.rotation.set(s * (0.25 + flap), s * 0.35, 0); g.add(o);
+  }
+}
+
+/** 기생 유충: 기어가는 통통한 애벌레. 마디마다 분홍 독샘, 앞에 집게턱 */
+function vesLarva(ph: number): THREE.Group {
+  const shell = chitin(0x4a2232), soft = chitin(0x7a3a54), glow = glowMat(0xff6fb5, 2.6);
+  const g = new THREE.Group();
+  const w = ph >= 0 ? Math.sin(ph * Math.PI * 4) * 0.06 : 0;
+  for (let i = 0; i < 4; i++) {
+    const r = 0.34 * Math.pow(0.86, i), y = r * 0.85 + (i % 2 ? w : -w) * 0.5;
+    g.add(mesh(bumpy(sphere(r * 1.05, r * 0.85, r), 0.05, 3, 7 + i), i ? soft : shell, 0.45 - i * 0.42, y, (i % 2 ? w : -w) * 0.6));
+    g.add(lit(sphere(r * 0.25, r * 0.18, r * 0.25, 8, 6), glow, 0.45 - i * 0.42, y + r * 0.72, 0));
+  }
+  for (const s of [-1, 1]) g.add(mesh(new THREE.ConeGeometry(0.05, 0.32, 4).rotateZ(-Math.PI / 2).rotateY(s * 0.5), shell, 0.86, 0.26, s * 0.12));
+  legs(g, ph, [0.4, 0.05, -0.3], 0.22, 0.22, 0.42, 0.12, 0.03, shell, 0.12);
+  return g;
+}
+
+/** 독침 사수: 네 다리로 선 말벌. 배 끝이 앞으로 휘어 머리 위로 독침을 겨눈다 */
+function vesStinger(ph: number): THREE.Group {
+  const shell = chitin(0x3e1c2a), band = chitin(0x8a3a5e), glow = glowMat(0xff6fb5, 2.8);
+  const g = new THREE.Group(); const y = 0.95 + (ph >= 0 ? Math.abs(Math.sin(ph * Math.PI * 2)) * 0.04 : 0);
+  g.add(mesh(sphere(0.32, 0.3, 0.3), shell, 0.75, y + 0.05, 0));                               // 머리
+  for (const z of [-1, 1]) g.add(lit(sphere(0.09, 0.1, 0.08, 8, 6), glow, 0.95, y + 0.12, z * 0.16));
+  g.add(mesh(sphere(0.42, 0.36, 0.36), shell, 0.25, y, 0));                                     // 가슴
+  // 배: 뒤로 나갔다가 위·앞으로 휘어 오른다 (줄무늬)
+  const pts = [V(-0.1, y, 0), V(-0.65, y + 0.2, 0), V(-0.85, y + 0.75, 0), V(-0.55, y + 1.25, 0), V(-0.05, y + 1.45, 0)];
+  for (let i = 0; i < 4; i++) limb(g, pts[i], pts[i + 1], 0.3 - i * 0.05, 0.26 - i * 0.05, i % 2 ? band : shell, 8);
+  g.add(lit(new THREE.ConeGeometry(0.07, 0.4, 6).rotateZ(-Math.PI / 2), glow, 0.2, y + 1.43, 0)); // 독침
+  g.add(lit(sphere(0.16, 0.14, 0.14, 10, 8), glow, -0.75, y + 0.9, 0));                       // 독주머니
+  wings(g, 0.15, y + 0.35, 1.1, 0.42, ph, wing());
+  legs(g, ph, [0.4, 0.05], y - 0.05, 0.22, 0.6, 0.3, 0.06, shell, 0.18);
+  return g;
+}
+
+/** 숙주 거수: 기생당한 육중한 짐승. 등이 터질 듯한 분홍 알집으로 뒤덮였다 (쓰러지면 유충이 쏟아진다) */
+function vesHost(ph: number): THREE.Group {
+  const hide = chitin(0x4e2a34), plate = chitin(0x2e1a24), glow = glowMat(0xff6fb5, 2.2), sac = glowMat(0xff8ac4, 1.3);
+  const g = new THREE.Group(); const y = 1.05 + (ph >= 0 ? Math.abs(Math.sin(ph * Math.PI * 2)) * 0.05 : 0);
+  g.add(mesh(bumpy(sphere(1.25, 0.85, 0.95), 0.1, 4, 11), hide, -0.1, y, 0));                 // 몸통
+  g.add(mesh(bumpy(sphere(0.55, 0.45, 0.6), 0.08, 3, 12), plate, 1.15, y - 0.1, 0));         // 머리 방패
+  for (const s of [-1, 1]) g.add(mesh(new THREE.ConeGeometry(0.12, 0.6, 5).rotateZ(-Math.PI / 2 - 0.3), plate, 1.6, y - 0.15, s * 0.3)); // 엄니
+  // 등 알집: 크기 제각각인 반투명 주머니
+  const sacs: Array<[number, number, number, number]> = [[-0.6, 0.75, 0.25, 0.32], [-0.1, 0.85, -0.3, 0.36], [0.35, 0.7, 0.3, 0.28], [-0.95, 0.55, -0.35, 0.26], [0.1, 0.95, 0.1, 0.22], [-0.45, 0.8, -0.05, 0.2]];
+  for (const [x, dy, z, r] of sacs) { g.add(lit(sphere(r, r * 0.9, r, 10, 8), sac, x, y + dy, z)); g.add(lit(sphere(r * 0.35, r * 0.35, r * 0.35, 6, 4), glow, x + r * 0.3, y + dy + r * 0.4, z)); }
+  legs(g, ph, [0.7, -0.75], y - 0.2, 0.55, 1.15, 0.2, 0.16, plate, 0.18);
+  return g;
+}
+
+/** 기생 여왕: 높이 쳐든 가슴, 왕관 같은 뿔, 뒤로 길게 끌리는 산란관 배, 큰 날개 넷 */
+function vesQueen(ph: number): THREE.Group {
+  const shell = chitin(0x3a1626), band = chitin(0x7a2e50), glow = glowMat(0xff6fb5, 3);
+  const g = new THREE.Group(); const y = 1.4 + (ph >= 0 ? Math.sin(ph * Math.PI * 2) * 0.05 : 0);
+  segments(g, band, -0.9, y - 0.35, 0.62, 5, 0.55, 0.84, -0.06);                                // 산란관 배
+  for (let i = 0; i < 5; i++) g.add(lit(sphere(0.12, 0.08, 0.3, 8, 6), glow, -0.9 - i * 0.55, y - 0.35 + 0.5 * Math.pow(0.84, i), 0));
+  g.add(mesh(sphere(0.6, 0.75, 0.55), shell, 0.25, y + 0.35, 0));                              // 쳐든 가슴
+  g.add(mesh(sphere(0.4, 0.38, 0.38), shell, 0.75, y + 1.1, 0));                               // 머리
+  for (const z of [-1, 1]) g.add(lit(sphere(0.12, 0.14, 0.1, 8, 6), glow, 1.08, y + 1.15, z * 0.2));
+  for (let i = 0; i < 5; i++) {                                                                // 뿔 왕관
+    const a = (i - 2) * 0.35;
+    g.add(mesh(new THREE.ConeGeometry(0.07, 0.6 - Math.abs(i - 2) * 0.12, 5), band, 0.6, y + 1.6 - Math.abs(i - 2) * 0.06, Math.sin(a) * 0.4).rotateX(a * 0.8));
+  }
+  for (const s of [-1, 1]) limb(g, V(0.6, y + 0.7, s * 0.3), V(1.35, y + 0.45, s * 0.5), 0.09, 0.05, shell, 5); // 앞발 낫
+  wings(g, 0.1, y + 0.9, 2.2, 0.7, ph, wing());
+  wings(g, -0.1, y + 0.8, 1.7, 0.55, ph >= 0 ? ph + 0.1 : ph, wing(0xffb6d8));
+  legs(g, ph, [0.3, -0.25, -0.8], y - 0.4, 0.4, 1.3, 0.45, 0.07, shell, 0.16);
+  return g;
+}
+
+/* ───────────── 린네아 (얼음 성소): 청록 빙하 얼음, 은빛 돌, 안에서 새는 성소 빛 ───────────── */
+
+const ice = (hex = 0x9fe8dc) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.15, metalness: 0.05, emissive: hex, emissiveIntensity: 0.08, transparent: true, opacity: 0.82, flatShading: true }));
+const stone = (hex = 0x8c9ea2) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.7, metalness: 0.15, flatShading: true }));
+/** 성소 망토 사람: 몸통(위가 넓은 원뿔대) + 두건 머리. 다리는 걸음에 맞춰 앞뒤로 */
+function cloaked(g: THREE.Group, ph: number, h: number, cloth: THREE.Material, skin: THREE.Material): number {
+  const [dx] = gait(ph, 0, 1, 0.18, 0.1);
+  for (const s of [-1, 1]) limb(g, V(0, h * 0.42, s * 0.12), V(s * dx, 0.05, s * 0.14), 0.08, 0.06, stone(0x4a5a5e), 5);
+  g.add(mesh(new THREE.CylinderGeometry(0.26, 0.38, h * 0.5, 8), cloth, 0, h * 0.62, 0));
+  g.add(mesh(new THREE.ConeGeometry(0.42, h * 0.35, 8, 1, true), cloth, -0.05, h * 0.5, 0));     // 망토 자락
+  g.add(mesh(sphere(0.18, 0.2, 0.18), skin, 0.02, h * 0.95, 0));
+  g.add(mesh(new THREE.ConeGeometry(0.22, 0.42, 8).rotateZ(0.35), cloth, -0.05, h * 1.02, 0));   // 두건
+  return h;
+}
+
+/** 수호 창병: 망토 두른 서리족 병사. 앞에 큰 육각 얼음 방패, 옆에 곧게 세운 서리 창 */
+function linWarden(ph: number): THREE.Group {
+  const g = new THREE.Group(); const cloth = stone(0x5f8a86), skin = stone(0xc9b8ae), glow = glowMat(0x8ff0dc, 2.4);
+  const h = cloaked(g, ph, 1.6, cloth, skin);
+  const shield = mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.08, 6).rotateZ(Math.PI / 2), ice(), 0.42, h * 0.6, 0.1);
+  g.add(shield);
+  g.add(lit(new THREE.CylinderGeometry(0.16, 0.16, 0.1, 6).rotateZ(Math.PI / 2), glow, 0.47, h * 0.6, 0.1));
+  limb(g, V(0.15, 0.1, -0.32), V(0.25, h * 1.35, -0.32), 0.035, 0.035, stone(0x3a4a4e), 5);    // 창 자루
+  g.add(mesh(new THREE.OctahedronGeometry(0.12, 0).scale(1, 2.6, 1), ice(0xc8fff4), 0.25, h * 1.45, -0.32));
+  return g;
+}
+
+/** 치유 드론: 떠 있는 얼음 꽃. 가운데 빛나는 결정 심, 둘레를 도는 꽃잎 여섯, 아래로 서리 안개 */
+function linMender(ph: number): THREE.Group {
+  const g = new THREE.Group(); const y = hoverY(ph, 1.1); const glow = glowMat(0x8ff0dc, 3), petal = ice(0xbff8ee);
+  g.add(lit(new THREE.OctahedronGeometry(0.22, 0).scale(1, 1.5, 1), glow, 0, y, 0));
+  const spin = ph >= 0 ? ph * Math.PI * 2 : 0;
+  for (let i = 0; i < 6; i++) {
+    const a = spin + i * Math.PI / 3;
+    const o = mesh(new THREE.OctahedronGeometry(0.16, 0).scale(2.2, 0.35, 1), petal, Math.cos(a) * 0.45, y, Math.sin(a) * 0.45);
+    o.rotation.y = -a; g.add(o);
+  }
+  g.add(mesh(new THREE.TorusGeometry(0.62, 0.025, 4, 24).rotateX(Math.PI / 2), stone(0xb8c8cc), 0, y, 0));
+  g.add(lit(new THREE.ConeGeometry(0.35, 0.6, 10, 1, true).rotateX(Math.PI), wing(0xbff8ee), 0, y - 0.5, 0));
+  return g;
+}
+
+/** 쇄빙 전차: 앞이 쐐기처럼 뾰족한 얼음 깨는 뱃머리, 무한궤도, 위에 얼음 덩이를 얹은 짧은 투석 포 */
+function linBreaker(): THREE.Group {
+  const g = new THREE.Group(); const hull = stone(0x7e9498), dark = stone(0x2f3e42), glow = glowMat(0x8ff0dc, 2.4);
+  for (const s of [-1, 1]) {
+    g.add(mesh(new THREE.BoxGeometry(3.0, 0.7, 0.6), dark, -0.1, 0.4, s * 1.0));
+    for (let i = 0; i < 5; i++) g.add(mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.64, 10).rotateX(Math.PI / 2), stone(0x46565a), -1.3 + i * 0.6, 0.38, s * 1.0));
+  }
+  g.add(mesh(new THREE.BoxGeometry(2.4, 0.6, 1.7), hull, -0.2, 1.0, 0));
+  // 쐐기 뱃머리: 앞으로 뾰족한 얼음 날
+  const wedge = new THREE.ConeGeometry(0.95, 1.2, 4).rotateZ(-Math.PI / 2).rotateX(Math.PI / 4).scale(1, 0.6, 1);
+  g.add(mesh(wedge, ice(), 1.55, 0.8, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.6, 0.7, 0.35, 8), dark, -0.2, 1.45, 0));             // 포탑 받침
+  g.add(mesh(new THREE.BoxGeometry(0.9, 0.5, 0.8), hull, -0.2, 1.8, 0));
+  limb(g, V(0.1, 1.85, 0), V(0.9, 2.25, 0), 0.16, 0.14, dark, 8);                             // 짧은 포신
+  g.add(mesh(new THREE.DodecahedronGeometry(0.28, 0), ice(0xc8fff4), -0.55, 2.2, 0));          // 장전된 얼음 덩이
+  g.add(lit(new THREE.BoxGeometry(0.05, 0.25, 1.2), glow, 0.95, 1.05, 0));
+  for (const z of [-0.5, 0, 0.5]) g.add(mesh(new THREE.OctahedronGeometry(0.14, 0).scale(1, 2, 1), ice(), -1.1, 1.45, z));
+  return g;
+}
+
+/** 성소 수호상: 천천히 걷는 거대한 돌·얼음 조각상. 두건 쓴 머리에 결정 왕관, 두 손으로 짚은 등불 지팡이, 등에 솟은 얼음 기둥 */
+function linSpire(ph: number): THREE.Group {
+  const g = new THREE.Group(); const body = stone(0x9aacb0), dark = stone(0x4e5e62), glow = glowMat(0x8ff0dc, 3);
+  const [dx] = gait(ph, 0, 1, 0.22, 0.12);
+  for (const s of [-1, 1]) limb(g, V(0, 1.4, s * 0.5), V(s * dx * 1.5, 0.1, s * 0.85), 0.24, 0.3, dark, 6);
+  for (const s of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.7, 0.2, 0.45), dark, s * dx * 1.5 + 0.1, 0.1, s * 0.85));     // 발
+  g.add(mesh(new THREE.CylinderGeometry(0.75, 1.05, 2.0, 8), body, 0, 2.3, 0));                // 몸통(로브)
+  g.add(mesh(new THREE.CylinderGeometry(1.05, 0.6, 0.5, 8), dark, 0, 1.3, 0));                  // 로브 자락
+  g.add(mesh(sphere(0.48, 0.55, 0.48), body, 0.1, 3.65, 0));                                    // 머리
+  g.add(mesh(new THREE.ConeGeometry(0.62, 1.0, 8).rotateZ(0.3), dark, -0.05, 3.8, 0));          // 두건
+  g.add(lit(new THREE.BoxGeometry(0.06, 0.12, 0.5), glow, 0.55, 3.6, 0));                       // 눈빛 띠
+  for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.4; g.add(mesh(new THREE.OctahedronGeometry(0.12, 0).scale(1, 2.4, 1), ice(0xc8fff4), 0.2, 4.4 - Math.abs(i - 2) * 0.1, Math.sin(a) * 0.4)); }
+  for (const [x, z, h] of [[-0.6, -0.4, 1.6], [-0.7, 0.35, 1.3], [-0.5, 0, 2.0]] as const) g.add(mesh(new THREE.OctahedronGeometry(0.28, 0).scale(1, h * 1.6, 1), ice(), x, 3.1 + h * 0.3, z));
+  // 등불 지팡이
+  limb(g, V(0.9, 0.2, -0.75), V(1.0, 4.2, -0.75), 0.07, 0.07, dark, 6);
+  for (const s of [-1, 1]) limb(g, V(0.3, 3.0, s * 0.7), V(0.95, 2.7, -0.75), 0.16, 0.12, body, 5);
+  g.add(mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.5, 6, 1, true), dark, 1.0, 4.4, -0.75));
+  g.add(lit(new THREE.OctahedronGeometry(0.2, 0).scale(1, 1.4, 1), glow, 1.0, 4.4, -0.75));
+  // 키보다 몸집: 위아래로 눌러 땅딸막한 거상으로
+  const out = new THREE.Group(); g.scale.set(1.2, 0.8, 1.25); out.add(g);
+  return out;
+}
+
 export const COMMANDER_MODELS: Record<string, Build> = {
+  ves_larva: vesLarva,
+  ves_stinger: vesStinger,
+  ves_host: vesHost,
+  ves_queen: vesQueen,
+  lin_warden: linWarden,
+  lin_mender: linMender,
+  lin_breaker: () => linBreaker(),
+  lin_spire: linSpire,
   mag_crab: magCrab,
   mag_golem: magGolem,
   mag_tow: () => magTow(),
