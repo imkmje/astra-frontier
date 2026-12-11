@@ -782,37 +782,105 @@ function enCradle(ph: number): THREE.Group {
 
 /* ───────────── 브란 (4.28 영웅형): 거신 '무쇠 어미' ───────────── */
 
-/** 두 다리 굴착 보행기: 둥근 조종석(앞 유리 불빛) + 오른팔 굴착 삽 + 왼팔 포신 + 등의 용광로 굴뚝 */
+/**
+ * 4.41 다시 만든 거신 '무쇠 어미': 초상화 뒤에 서 있는 구부정한 녹슨 굴착 보행기.
+ * 역관절 두 다리(유압 기둥) · 앞으로 숙인 몸통 · 앞에 튀어나온 조종실(불 켜진 창 여러 장, 탐조등)
+ * · 오른팔 굴착 버킷(이빨) · 왼팔 쌍열 기관포와 탄창 · 등에 불 땐 보일러와 뒤로 꺾인 굴뚝 둘 · 어깨 경고 줄무늬
+ */
 function brnColossus(ph: number): THREE.Group {
-  const g = new THREE.Group(); const body = rust(0x6a5240), dark = rust(0x2f2620), brass = paint(0xc9963a), glow = glowMat(0xffc861, 3);
+  const g = new THREE.Group();
+  const body = rust(0x6a5240), plate = paint(0x7d5c3e), dark = rust(0x2f2620), steel = paint(0x48423c), brass = paint(0xc9963a), yel = paint(0xd9a33a);
+  const glow = glowMat(0xffc861, 3), fire = glowMat(0xff7a2e, 3.2);
+  const rb = (x: number, y: number, z: number, r = 0.12) => new RoundedBoxGeometry(x, y, z, 2, r);
   const sw = ph >= 0 ? Math.sin(ph * Math.PI * 2) : 0;
-  const y = 2.6 + (ph >= 0 ? Math.abs(sw) * 0.07 : 0);
-  g.add(mesh(bumpy(boxG(1.9, 1.3, 1.7), 0.05, 3, 7), body, 0, y, 0));                  // 몸통
-  g.add(mesh(boxG(1.2, 0.3, 1.9), dark, -0.2, y + 0.75, 0));                             // 어깨 띠
-  g.add(mesh(sphere(0.7, 0.6, 0.75, 16, 12), brass, 0.75, y + 0.55, 0));                 // 조종석
-  g.add(lit(boxG(0.08, 0.28, 0.9), glow, 1.38, y + 0.62, 0));                            // 앞 유리 불빛
-  for (const z of [-0.45, 0.45]) {                                                       // 용광로 굴뚝
-    g.add(mesh(cylG(0.18, 1.1, 10), dark, -0.8, y + 1.2, z));
-    g.add(lit(cylG(0.13, 0.06, 10), glowMat(0xff8a3d, 3), -0.8, y + 1.77, z));
+  const bob = ph >= 0 ? Math.abs(sw) * 0.09 : 0;
+  const Y = 3.9 + bob;                                                                     // 몸통 높이
+
+  // ── 다리: 엉덩이 → 앞으로 꺾인 무릎 → 뒤로 꺾인 발목 → 세 발가락 발
+  g.add(mesh(cylG(0.55, 2.1, 16).rotateX(Math.PI / 2), steel, -0.25, Y - 1.15, 0));         // 골반 축
+  for (const s2 of [-1, 1]) {
+    const k = ph >= 0 ? sw * s2 : 0;
+    const lift = ph >= 0 ? Math.max(0, k) * 0.35 : 0;
+    const hip = V(-0.25, Y - 1.15, s2 * 1.05);
+    const knee = V(0.55 + k * 0.35, Y - 2.15 + lift * 0.5, s2 * 1.2);
+    const ankle = V(-0.35 + k * 0.5, 0.75 + lift, s2 * 1.2);
+    const foot = V(0.05 + k * 0.6, 0.14 + lift, s2 * 1.22);
+    g.add(mesh(sphere(0.42, 0.42, 0.42, 14, 10), brass, hip.x, hip.y, hip.z));
+    limb(g, hip, knee, 0.36, 0.28, plate, 8);
+    limb(g, hip.clone().add(V(0.1, 0.25, s2 * 0.32)), knee.clone().add(V(0, 0.2, s2 * 0.3)), 0.08, 0.06, brass, 6); // 유압 기둥
+    g.add(mesh(sphere(0.3, 0.3, 0.3, 12, 8), dark, knee.x, knee.y, knee.z));
+    limb(g, knee, ankle, 0.27, 0.22, body, 8);
+    limb(g, knee.clone().add(V(-0.05, 0.05, -s2 * 0.3)), ankle.clone().add(V(0.12, 0, -s2 * 0.28)), 0.06, 0.05, steel, 6);
+    g.add(mesh(sphere(0.22, 0.22, 0.22, 10, 8), brass, ankle.x, ankle.y, ankle.z));
+    limb(g, ankle, foot, 0.2, 0.16, dark, 6);
+    g.add(mesh(rb(0.9, 0.26, 0.75, 0.08), dark, foot.x + 0.1, foot.y, foot.z));             // 발바닥
+    for (const dz of [-0.28, 0, 0.28]) {                                                     // 발가락
+      g.add(mesh(new THREE.ConeGeometry(0.11, 0.5, 5).rotateZ(-Math.PI / 2), steel, foot.x + 0.75, foot.y - 0.02, foot.z + dz));
+    }
+    g.add(mesh(new THREE.ConeGeometry(0.09, 0.4, 5).rotateZ(Math.PI / 2), steel, foot.x - 0.5, foot.y, foot.z)); // 뒤꿈치 가시
   }
-  // 오른팔: 굴착 삽
-  { const swing = sw * 0.2;
-    const sh = V(0.1, y + 0.5, 1.1), el = V(0.9 + swing, y - 0.2, 1.4), hand = V(1.7 + swing, y - 0.9, 1.3);
-    limb(g, sh, el, 0.3, 0.24, body, 6); limb(g, el, hand, 0.24, 0.2, dark, 6);
-    g.add(mesh(boxG(0.9, 0.12, 0.8).rotateZ(-0.5), brass, hand.x + 0.3, hand.y - 0.1, hand.z));
-    for (const dz of [-0.3, 0, 0.3]) g.add(mesh(new THREE.ConeGeometry(0.08, 0.35, 4).rotateZ(-Math.PI / 2 - 0.5), dark, hand.x + 0.75, hand.y - 0.35, hand.z + dz)); }
-  // 왼팔: 짧은 포신
-  { const sh = V(0.1, y + 0.4, -1.1);
-    g.add(mesh(sphere(0.35, 0.35, 0.35, 10, 8), dark, sh.x, sh.y, sh.z));
-    g.add(mesh(cylG(0.17, 1.6, 10).rotateZ(-Math.PI / 2), body, sh.x + 0.9, sh.y - 0.1, sh.z - 0.1));
-    g.add(lit(cylG(0.1, 0.05, 8).rotateZ(-Math.PI / 2), glow, sh.x + 1.72, sh.y - 0.1, sh.z - 0.1)); }
-  // 다리: 뒤로 꺾인 두 다리
-  for (const s of [-1, 1]) {
-    const k = ph >= 0 ? sw * s * 0.4 : 0;
-    const hip = V(-0.2, y - 0.5, s * 0.7), knee = V(-0.7 + k * 0.4, y - 1.4, s * 0.8), foot = V(0.1 + k, 0.15, s * 0.85);
-    g.add(mesh(sphere(0.32, 0.32, 0.32, 10, 8), brass, hip.x, hip.y, hip.z));
-    limb(g, hip, knee, 0.32, 0.26, dark, 6); limb(g, knee, foot, 0.26, 0.22, body, 6);
-    g.add(mesh(boxG(1.0, 0.24, 0.7), dark, foot.x + 0.15, 0.12, foot.z));
+
+  // ── 몸통: 앞으로 숙인 장갑 덩어리
+  const torso = new THREE.Group(); torso.position.set(-0.15, Y, 0); torso.rotation.z = -0.14; g.add(torso);
+  const T = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => { const o = mesh(geo, m, x, y, z); torso.add(o); return o; };
+  T(bumpy(rb(2.3, 1.55, 2.0, 0.18), 0.03, 3, 11), body, 0, 0, 0);                         // 몸통
+  T(rb(1.9, 0.42, 2.35, 0.12), plate, 0.1, 0.92, 0);                                         // 가슴 위판
+  T(rb(1.2, 0.5, 1.6, 0.1), steel, -0.2, -0.95, 0);                                          // 배 아래 기관
+  for (const z of [-0.98, 0.98]) for (let i = 0; i < 5; i++) T(sphere(0.045, 0.045, 0.045, 6, 4), brass, -0.85 + i * 0.42, 0.45, z * 1.02); // 리벳
+  for (let i = 0; i < 7; i++) T(boxG(0.1, 0.16, 0.32), i % 2 ? dark : yel, 1.02, 0.92, -0.96 + i * 0.32);               // 경고 줄무늬
+
+  // ── 조종실: 앞으로 튀어나온 상자, 불 켜진 창, 철망 막대, 탐조등
+  T(rb(1.05, 0.95, 1.15, 0.12), plate, 1.45, 0.25, 0);
+  T(boxG(0.06, 0.34, 0.42), glow, 1.98, 0.38, -0.25); T(boxG(0.06, 0.34, 0.42), glow, 1.98, 0.38, 0.25);   // 앞 창 둘
+  for (const z of [-0.58, 0.58]) T(boxG(0.5, 0.26, 0.05), glowMat(0xffc861, 2.2), 1.5, 0.4, z);              // 옆 창
+  for (const z of [-0.45, 0, 0.45]) T(cylG(0.03, 0.55, 6).rotateZ(Math.PI / 2), dark, 1.75, 0.78, z);         // 지붕 철망
+  for (const z of [-0.4, 0.4]) {
+    T(cylG(0.13, 0.22, 12).rotateZ(Math.PI / 2), steel, 1.72, 0.92, z);                      // 탐조등
+    T(cylG(0.1, 0.03, 12).rotateZ(Math.PI / 2), glowMat(0xfff0c0, 3.4), 1.84, 0.92, z);
+  }
+  T(cylG(0.02, 0.9, 4), dark, 1.1, 1.35, 0.5); T(sphere(0.04, 0.04, 0.04, 6, 4), glowMat(0xff5a3a, 3), 1.1, 1.82, 0.5); // 안테나
+
+  // ── 등: 보일러와 굴뚝
+  T(cylG(0.62, 1.5, 16), steel, -1.35, 0.25, 0);
+  T(new THREE.TorusGeometry(0.63, 0.05, 6, 20).rotateX(Math.PI / 2), brass, -1.35, 0.7, 0);
+  T(new THREE.TorusGeometry(0.63, 0.05, 6, 20).rotateX(Math.PI / 2), brass, -1.35, -0.2, 0);
+  T(boxG(0.06, 0.45, 0.6), fire, -1.98, 0.0, 0);                                            // 불구멍
+  for (const z of [-0.42, 0.42]) {
+    const st = T(cylG(0.17, 1.5, 12), dark, -1.25, 1.55, z); st.rotation.z = 0.32;           // 굴뚝
+    const tip = T(cylG(0.13, 0.05, 12), fire, -1.5, 2.28, z); tip.rotation.z = 0.32;
+  }
+
+  // ── 어깨 덮개
+  for (const s2 of [-1, 1]) {
+    T(bumpy(sphere(0.72, 0.5, 0.62, 16, 10), 0.03, 3, 5 + s2), plate, 0.15, 0.75, s2 * 1.35);
+    for (let i = 0; i < 4; i++) T(boxG(0.16, 0.1, 0.5), i % 2 ? dark : yel, -0.35 + i * 0.22, 1.05, s2 * 1.35);
+  }
+
+  // ── 오른팔(+z): 굴착 버킷
+  { const swing = sw * 0.25;
+    const sh = V(0.0, Y + 0.55, 1.6), el = V(0.85 + swing, Y - 0.55, 1.85), wr = V(1.95 + swing, Y - 1.35, 1.8);
+    limb(g, sh, el, 0.3, 0.26, plate, 8); limb(g, el, wr, 0.26, 0.22, body, 8);
+    limb(g, sh.clone().add(V(0.15, 0.3, 0.25)), el.clone().add(V(0.1, 0.25, 0.22)), 0.07, 0.06, brass, 6);  // 유압 기둥
+    g.add(mesh(sphere(0.28, 0.28, 0.28, 12, 8), dark, el.x, el.y, el.z));
+    const bk = new THREE.Group(); bk.position.copy(wr); bk.rotation.z = -0.55; g.add(bk);
+    const B = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => { const o = mesh(geo, m, x, y, z); bk.add(o); return o; };
+    B(boxG(0.12, 0.9, 1.0), steel, 0, 0, 0);                                                // 버킷 뒤판
+    B(boxG(0.8, 0.1, 1.0), steel, 0.4, -0.45, 0);                                           // 바닥
+    for (const z of [-0.5, 0.5]) B(boxG(0.8, 0.9, 0.06), dark, 0.4, 0, z);                  // 옆판
+    for (const z of [-0.36, -0.12, 0.12, 0.36]) B(new THREE.ConeGeometry(0.08, 0.32, 4).rotateZ(-Math.PI / 2), brass, 0.92, -0.45, z); // 이빨
+  }
+
+  // ── 왼팔(-z): 쌍열 기관포
+  { const sh = V(0.05, Y + 0.45, -1.6);
+    g.add(mesh(sphere(0.36, 0.36, 0.36, 12, 8), dark, sh.x, sh.y, sh.z));
+    limb(g, sh, V(0.55, Y - 0.35, -1.8), 0.28, 0.24, plate, 8);
+    g.add(mesh(rb(1.3, 0.55, 0.6, 0.08), steel, 1.05, Y - 0.45, -1.8));                      // 포 몸통
+    g.add(mesh(cylG(0.32, 0.35, 16).rotateX(Math.PI / 2), brass, 0.75, Y - 0.45, -2.2));    // 탄창 드럼
+    for (const dy of [-0.13, 0.13]) {
+      g.add(mesh(cylG(0.09, 1.5, 10).rotateZ(-Math.PI / 2), dark, 2.35, Y - 0.45 + dy, -1.8));
+      g.add(mesh(boxG(0.22, 0.16, 0.2), steel, 3.1, Y - 0.45 + dy, -1.8));                 // 포구 제퇴기
+      g.add(lit(cylG(0.06, 0.03, 8).rotateZ(-Math.PI / 2), glow, 3.22, Y - 0.45 + dy, -1.8));
+    }
   }
   return g;
 }

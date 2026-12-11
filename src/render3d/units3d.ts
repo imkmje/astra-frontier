@@ -745,6 +745,20 @@ export class UnitLayer {
     this.siege.end();
   }
 
+  /** 4.41 생산 버튼 그림용: 서 있는 모양 한 벌 (차체 + 포탑). 굽힌 모양을 그대로 빌려 쓴다 */
+  thumbModel(def: UnitDef): THREE.Object3D {
+    const { kind, variant, livery, sig } = this.kindOf(def);
+    const tpl = this.pool(kind, variant, livery, -1, sig).tpl;
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(tpl.model.hull.geo, tpl.model.hull.mats));
+    if (tpl.model.turret) {
+      const t = new THREE.Mesh(tpl.model.turret.geo, tpl.model.turret.mats);
+      t.position.copy(tpl.model.turret.pivot);
+      g.add(t);
+    }
+    return g;
+  }
+
   /** 포구 위치(m). 모델에 포구가 없으면 유닛 위쪽 */
   muzzleOf(u: UnitState, def: UnitDef, ground: (x: number, z: number) => number, out: THREE.Vector3): THREE.Vector3 {
     const { kind, variant, livery, sig } = this.kindOf(def);

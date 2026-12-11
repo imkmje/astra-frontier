@@ -17,6 +17,8 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildTerrainMesh, Heightfield, loadTerrainTextures, S, type DecalUniforms } from './terrain3d';
 import { UnitLayer, unitLook } from './units3d';
+import { makeThumbs } from './thumbs';
+import { defenseListOf } from '../engine/defenses';
 import { LOOKS, currentLook, type LookDef } from './looks';
 import * as F from './frontierModels';
 import * as P from './props3d';
@@ -738,6 +740,16 @@ export class Battle3D {
 
   /* ───────────── 그리기 ───────────── */
 
+  /** 4.41 생산·건설 버튼에 쓸 병력 사진을 (처음 보는 병종만) 찍어 둔다 */
+  private thumbAsked = new Set<string>();
+  private queueThumbs(state: BattleState): void {
+    if (state.time < 0.5) return;
+    const want = [...state.buildable, ...defenseListOf(state).map((d) => d.id)].filter((id) => !this.thumbAsked.has(id));
+    if (!want.length) return;
+    for (const id of want) this.thumbAsked.add(id);
+    void makeThumbs(want, (id) => { const d = unitById.get(id); return d ? this.units.thumbModel(d) : null; });
+  }
+
   render(state: BattleState, cam: Camera, vp: Viewport, overlay: RenderOverlay, theme: RenderTheme, realTime: number, top: CanvasRenderingContext2D | null): void {
     const dt = this.lastT < 0 ? 0.016 : Math.min(0.1, realTime - this.lastT);
     this.lastT = realTime;
@@ -753,6 +765,7 @@ export class Battle3D {
     this.frame++;
     const t0 = performance.now();
     this.units.update(state.units, (id) => unitById.get(id), this.ground, realTime, state.time);
+    this.queueThumbs(state);
     this.detectEvents(state);
     this.drawShots(state);
     this.drawPods(state, theme);

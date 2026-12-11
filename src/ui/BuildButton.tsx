@@ -5,7 +5,7 @@ import { Icon } from './Icon';
 import type { CSSProperties } from 'react';
 import { DEFENSE_LIMIT, defenseCount, defenseListOf } from '../engine/defenses';
 import type { BattleState } from '../engine/types';
-import { Hull } from './CommandDock';
+import { UnitThumb } from './CommandDock';
 
 interface Props {
   state: BattleState;
@@ -44,7 +44,7 @@ export function BuildButton({ state: s, open, aimingId, onToggle, onPick, onToas
                   if (lackE) { onToast('에테르가 부족합니다'); return; }
                   onPick(i);
                 }}>
-                <Hull shape={d.visual.hull} size={28} />
+                <UnitThumb id={d.id} shape={d.visual.hull} size={48} />
                 <span style={{ display: 'grid', textAlign: 'left', gap: 2, minWidth: 0 }}>
                   <b style={{ fontSize: 15 }}>{d.name}</b>
                   <span style={{ fontSize: 13, color: 'var(--ink-dim)', lineHeight: 1.35 }}>{d.description.split('.')[0]}.</span>

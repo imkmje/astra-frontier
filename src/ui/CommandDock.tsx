@@ -3,7 +3,8 @@
  * 대기열 칩을 누르면 취소(전액 환불).
  */
 import { Icon } from './Icon';
-import { useRef, useState, type CSSProperties } from 'react';
+import { useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { subscribeThumbs, thumbOf, thumbsVersion } from '../render3d/thumbs';
 import { HoldButton } from './HoldButton';
 import { unitById } from '../data/registry';
 import { MAX_QUEUE, activeCount, unitCostOf } from '../engine/simulation';
@@ -51,7 +52,7 @@ export function CommandDock({ state: s, onProduce, onInfo, onAutoAll }: Omit<Pro
             style={{ ...S.card, opacity: ok || picked ? 1 : 0.55 }} state={picked ? 'on' : undefined}
             onTap={() => onProduce(id)} onHold={() => onInfo(id)}
             ariaLabel={`${def.name} 생산, 자재 ${cost.alloy}${cost.ether ? `, 에테르 ${cost.ether}` : ''}${picked ? ', 자동 생산 중' : ''}. 길게 누르면 설명`}>
-            <Hull shape={def.visual.hull} size={26} />
+            <UnitThumb id={id} shape={def.visual.hull} size={44} />
             <span style={{ display: 'grid', textAlign: 'left', lineHeight: 1.25, minWidth: 0 }}>
               <span style={{ ...S.name, fontSize: def.name.length > 8 ? 12 : 14 }}>{def.name}</span>
               <span className="tnum" style={{ fontSize: cost.ether > 0 ? 12 : 13, whiteSpace: 'nowrap' }}>
@@ -71,6 +72,14 @@ export function CommandDock({ state: s, onProduce, onInfo, onAutoAll }: Omit<Pro
       })}
     </div>
   );
+}
+
+/** 4.41 병종 그림: 전장 3D 모양을 찍은 사진. 아직 못 찍었으면 예전 도형 */
+export function UnitThumb({ id, shape, size }: { id: string; shape: HullShape; size: number }) {
+  useSyncExternalStore(subscribeThumbs, thumbsVersion);
+  const src = thumbOf(id);
+  if (!src) return <Hull shape={shape} size={Math.round(size * 0.62)} />;
+  return <img className="unit-thumb" src={src} alt="" width={size} height={size} draggable={false} style={{ flex: 'none', width: size, height: size, margin: -2 }} />;
 }
 
 /** 병종 실루엣 아이콘 (렌더러와 같은 도형 이름) */
@@ -111,7 +120,7 @@ export function ProductionQueue({ state: s, onCancel }: { state: BattleState; on
             return (
               <button key={i} className="cbtn" style={S.chip} data-st={armed === i ? 'warn' : undefined}
                 onClick={() => tapChip(i)} aria-label={armed === i ? `${def?.name}: 한 번 더 누르면 생산 취소` : `${def?.name} 생산 취소 (두 번 누르기)`}>
-                {armed === i ? <Icon name="close" size={18} style={{ color: 'var(--threat)' }} /> : <Hull shape={def?.visual.hull ?? 'circle'} size={18} />}
+                {armed === i ? <Icon name="close" size={18} style={{ color: 'var(--threat)' }} /> : <UnitThumb id={q.unitId} shape={def?.visual.hull ?? 'circle'} size={30} />}
                 {i === 0 && <span className="hud-bar" style={{ ...S.chipBar, width: `${Math.max(0, Math.min(1, prog)) * 100}%` }} />}
               </button>
             );
@@ -126,7 +135,7 @@ const S = {
   wrap: { position: 'relative', flex: '0 1 auto', minWidth: 0, display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'auto', marginLeft: 'auto' },
   // 이름은 잘라 내지 않고 두 줄까지 (낱말 단위로 줄바꿈) — 1024 너비에서 '방벽 수…'로 잘리던 문제 (3.39.1)
   name: { fontSize: 14, lineHeight: 1.15, wordBreak: 'keep-all', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
-  card: { flex: '0 1 auto', position: 'relative', display: 'flex', alignItems: 'center', gap: 8, minHeight: 60, minWidth: 96, width: 'clamp(112px, 10.5vw, 132px)', padding: '0 10px', overflow: 'hidden' },
+  card: { flex: '0 1 auto', position: 'relative', display: 'flex', alignItems: 'center', gap: 6, minHeight: 60, minWidth: 104, width: 'clamp(120px, 11.2vw, 144px)', padding: '0 8px 0 6px', overflow: 'hidden' },
   autoAll: { flex: 'none', display: 'grid', placeItems: 'center', gap: 2, minHeight: 60, width: 64, padding: '4px 2px' },
   autoTag: { position: 'absolute', top: 3, right: 4, fontSize: 11, fontWeight: 700, color: 'var(--accent)' },
   badge: { position: 'absolute', top: 3, left: 3, minWidth: 18, height: 18, borderRadius: 4, background: 'var(--accent)', color: '#111210', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' },
