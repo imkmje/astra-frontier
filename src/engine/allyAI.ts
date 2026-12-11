@@ -6,7 +6,8 @@
  * - 3초마다 판단해 부대를 움직인다:
  *     방어(defend) : 기지 앞에서 버팀
  *     합류(join)   : 플레이어 부대 한가운데로 따라감
- *     자율(auto)   : 기지 근처에 적이 오면 막으러 가고, 아니면 6기 이상 모였을 때 지금 목표 지점으로 진격
+ *     자율(auto)   : 기지 근처에 적이 오면 막으러 가고, 내 지점(중계탑 등)에 적이 몰리거나 적이 그쪽으로
+ *                    방향을 틀었다는 무전이 나오면 그리로 간다(4.18). 아니면 6기 이상 모였을 때 지금 목표 지점으로 진격
  * - 스킬은 자동 스킬과 같은 판단(planSkill)으로 1초마다 하나씩 쓴다. 자원 지급 스킬은 쓰지 않는다.
  * - 3.9: 사령관 고유 장치도 1초마다 판단해 쓴다(mechanicAI.planMechanic). 장치 상태는 ally.mechanic 에 따로 둔다.
  */
@@ -155,6 +156,12 @@ function think(s: BattleState, ctx: BattleCtx, a: AllyState): void {
       return;
     }
   }
+  // 4.18: 기지 밖의 내 지점(중계탑·광맥 등)에 적이 몰리면 그쪽을 막는다
+  const hot = threatenedPoint(s, ctx);
+  if (hot) { moveAll(s, mine, hot); return; }
+  // 4.18: 적이 '수비가 얇은 곳'으로 방향을 틀었다는 무전이 나왔으면 미리 가서 기다린다
+  const warned = warnedPoint(s, ctx);
+  if (warned && mine.length >= 4) { moveAll(s, mine, warned); return; }
   const obj = ctx.mission.objectives[s.objectiveIndex];
   const pointId = obj && 'pointId' in obj ? obj.pointId : null;
   const p = pointId ? ctx.mission.map.points.find((x) => x.id === pointId) : null;
@@ -163,6 +170,36 @@ function think(s: BattleState, ctx: BattleCtx, a: AllyState): void {
   const players = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
   if (players.length && base && d2(centroid(players), base.pos) > 500 ** 2 && mine.length >= 6) { moveAll(s, mine, centroid(players)); return; }
   moveAll(s, mine, front);
+}
+
+/** 적이 THREAT_MIN 기 이상 몰렸고, 내(플레이어) 병력이 그보다 적은 내 지점 (기지·출현 지점 제외). 가장 많이 몰린 곳 */
+export const POINT_THREAT_PAD = 300;
+const THREAT_MIN = 3;
+export function threatenedPoint(s: BattleState, ctx: BattleCtx): Vec2 | null {
+  let best: Vec2 | null = null, bestN = 0;
+  for (const p of ctx.mission.map.points) {
+    if (p.kind === 'playerBase' || p.kind === 'spawn' || s.points[p.id]?.owner !== 'player') continue;
+    const r2 = (p.radius + POINT_THREAT_PAD) ** 2;
+    let foes = 0, guards = 0;
+    for (const u of s.units) {
+      if (u.hp <= 0 || d2(u.pos, p.pos) > r2) continue;
+      if (u.side === 'enemy') foes++;
+      else if (u.controller === 'player') guards++;
+    }
+    if (foes >= THREAT_MIN && foes > guards && foes > bestN) { best = p.pos; bestN = foes; }
+  }
+  return best;
+}
+
+/** '약한 쪽 노리기' 수법으로 방향을 튼 웨이브가 아직 살아 있으면 그 목표 지점 (기지면 기존 판단에 맡긴다) */
+export function warnedPoint(s: BattleState, ctx: BattleCtx): Vec2 | null {
+  for (const [waveId, plan] of Object.entries(s.wavePlans ?? {})) {
+    if (plan.tactic !== 'weakest') continue;
+    const p = ctx.pointDefs.get(plan.pointId);
+    if (!p || p.kind === 'playerBase' || s.points[p.id]?.owner !== 'player') continue;
+    if (s.units.some((u) => u.waveId === waveId && u.hp > 0)) return p.pos;
+  }
+  return null;
 }
 
 function castOne(s: BattleState, ctx: BattleCtx, a: AllyState): void {

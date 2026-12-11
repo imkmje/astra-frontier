@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.18.0', date: '2026-12-11', kind: 'minor', title: 'AI 아군이 지점을 지킨다',
+    changes: [
+      { category: '변경', text: 'AI 아군 사령관(자율)이 기지만 지키지 않는다. 우리가 차지한 중계탑·광맥에 적이 3기 이상 몰리고 내 병력이 그보다 적으면 막으러 간다.' },
+      { category: '변경', text: '「적이 수비가 얇은 ○○ 쪽으로 방향을 틉니다」 무전이 나오면 AI 아군이 그 지점으로 미리 가서 기다린다. 그 웨이브가 다 쓰러지면 원래 하던 일로 돌아간다.' },
+    ],
+  },
+  {
     version: '4.17.4', date: '2026-12-11', kind: 'patch', title: '원정: 병력이 끝없이 불어나지 않게',
     changes: [
       { category: '밸런스', text: '원정 2·3번째 작전에서 이어 온 병력이 사령관의 처음 병력을 대신한다. 전에는 처음 병력이 매번 공짜로 더해져 병력이 계속 불어났다.' },
