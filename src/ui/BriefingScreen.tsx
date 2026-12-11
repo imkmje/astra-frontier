@@ -8,7 +8,7 @@ import { originName } from '../data/origins';
 import { ScreenHeader } from './ScreenHeader';
 import type { CSSProperties } from 'react';
 import { commanders, deputyOptions, progression } from '../data/registry';
-import { groupByOrigin, groupDeputiesByOrigin } from '../data/origins';
+import { groupByOrigin, groupDeputiesByOrigin, originSynergy, synergyText } from '../data/origins';
 import { DIFFICULTIES, difficultyOf } from '../engine/difficulty';
 import type { Difficulty, MissionDef, SaveData } from '../engine/types';
 import { expRecipients, levelFromExp, masteryFor } from '../store/saveManager';
@@ -190,6 +190,16 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
             <p style={S.note}>{allyCmdr
               ? <><b style={{ color: allyCmdr.themeColor }}>{allyCmdr.name}</b> {allyCmdr.title}, Lv.{levelFromExp(save.commanders[allyCmdr.id]?.exp ?? 0, progression)}</>
               : '혼자 출격합니다.'}</p>
+            {main && (() => {
+              const syn = originSynergy(main, allyCmdr, dep?.origin);
+              const on = syn.count >= 2;
+              return (
+                <p style={{ ...S.note, borderLeft: `3px solid ${on ? main.themeColor : 'var(--line, #333)'}`, paddingLeft: 8 }} aria-label="기원 시너지">
+                  <b style={{ color: on ? main.themeColor : 'var(--ink-dim)' }}>{originName(syn.origin)} 시너지 {syn.count}/3</b>
+                  {' '}<span style={{ color: on ? 'var(--ink)' : 'var(--ink-dim)' }}>{synergyText(syn)}</span>
+                </p>
+              );
+            })()}
 
             <h3 style={S.h3}>난이도</h3>
             <div style={{ ...S.chips, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }} role="radiogroup" aria-label="난이도">

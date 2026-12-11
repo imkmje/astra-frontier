@@ -91,3 +91,55 @@ export function groupByOrigin<T extends CommanderDef>(list: T[]): Array<{ origin
     .sort((a, b) => (order.indexOf(a[0]) + 99) % 99 - (order.indexOf(b[0]) + 99) % 99)
     .map(([origin, items]) => ({ origin, def: ORIGINS[origin], items }));
 }
+
+/* ───────────── 기원 시너지 (4.29) ───────────── */
+/**
+ * 주력 · AI 아군 · 부관 중 주력과 같은 기원이 몇인지 센다 (주력 포함, 1~3).
+ * 2 = 주력 병력의 기원 특성 1.5배. 3 = 기원 특성 2배 + 기원별 추가 효과, AI 아군 병력도 같이 받는다.
+ * 부관 전용 인물(하나·룩·벡스)은 기원이 없어 세지 않는다.
+ */
+export interface SynergyBonus { name: string; description: string; modifiers: (unitIds: string[]) => StatModifier[] }
+
+export const SYNERGY_BONUS: Partial<Record<Origin, SynergyBonus>> = {
+  강철: { name: '합동 포화', description: '병력 공격력 +6%', modifiers: (unitIds) => [{ stat: 'attackDamage', op: 'mul', value: 0.06, filter: { unitIds } }] },
+  공생: { name: '군체 공명', description: '병력 최대 체력 +7%', modifiers: (unitIds) => [{ stat: 'maxHp', op: 'mul', value: 0.07, filter: { unitIds } }] },
+  위상: { name: '접힌 행군', description: '병력 이동 속도 +10%', modifiers: (unitIds) => [{ stat: 'moveSpeed', op: 'mul', value: 0.1, filter: { unitIds } }] },
+  항성: { name: '삼중 집광', description: '모든 스킬 재사용 -8%', modifiers: () => [{ stat: 'skillCooldown', op: 'mul', value: -0.08 }] },
+  잔향: { name: '겹친 메아리', description: '병력이 받는 피해 -6%', modifiers: (unitIds) => [{ stat: 'damageTaken', op: 'mul', value: -0.06, filter: { unitIds } }] },
+  고철: { name: '공동 폐기장', description: '병력 비용 -6%', modifiers: (unitIds) => [{ stat: 'unitCost', op: 'mul', value: -0.06, filter: { unitIds } }] },
+  서리: { name: '혹한 전선', description: '병력 공격 속도 +7%', modifiers: (unitIds) => [{ stat: 'attackCooldown', op: 'mul', value: -0.07, filter: { unitIds } }] },
+};
+
+export interface SynergyInfo { origin: Origin; count: 1 | 2 | 3; ally: boolean; deputy: boolean }
+
+export function originSynergy(main: CommanderDef, ally: CommanderDef | null | undefined, deputyOrigin: Origin | undefined): SynergyInfo {
+  const o = originOf(main);
+  const a = !!ally && ally.id !== main.id && originOf(ally) === o;
+  const d = deputyOrigin === o;
+  return { origin: o, count: (1 + (a ? 1 : 0) + (d ? 1 : 0)) as 1 | 2 | 3, ally: a, deputy: d };
+}
+
+/** 기원 특성을 k 배로 만들기 위한 덧붙임 (k-1 만큼). 위상 회피는 '몇 초마다'라 간격을 1/k 로 줄인다 */
+function traitExtra(c: CommanderDef, k: number): StatModifier[] {
+  return originModifiers(c).map((m) => (m.stat === 'phaseEvade'
+    ? { ...m, value: m.value / k - m.value }
+    : { ...m, value: m.value * (k - 1) }));
+}
+
+/** 시너지 수정자: player = 주력 병력에, ally = AI 아군 병력에 (3일 때만) */
+export function synergyModifiers(info: SynergyInfo, main: CommanderDef, ally: CommanderDef | null | undefined): { player: StatModifier[]; ally: StatModifier[] } {
+  if (info.count < 2) return { player: [], ally: [] };
+  const k = info.count === 3 ? 2 : 1.5;
+  const bonus = info.count === 3 ? SYNERGY_BONUS[info.origin] : undefined;
+  const player = [...traitExtra(main, k), ...(bonus?.modifiers(main.units.map((u) => u.id)) ?? [])];
+  const allyMods = info.count === 3 && ally ? [...traitExtra(ally, 2), ...(bonus?.modifiers(ally.units.map((u) => u.id)) ?? []).filter((m) => m.stat !== 'skillCooldown')] : [];
+  return { player, ally: allyMods };
+}
+
+/** 화면 설명 한 줄 */
+export function synergyText(info: SynergyInfo): string {
+  const t = ORIGINS[info.origin]?.trait.name ?? '기원 특성';
+  if (info.count === 3) return `${t} 2배 · ${SYNERGY_BONUS[info.origin]?.name ?? ''}(${SYNERGY_BONUS[info.origin]?.description ?? ''}) — AI 아군도 함께`;
+  if (info.count === 2) return `${t} 1.5배 (주력 병력)`;
+  return `주력과 같은 세력의 AI 아군·부관을 고르면 시너지가 생깁니다`;
+}

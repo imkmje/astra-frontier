@@ -815,9 +815,77 @@ function brnColossus(ph: number): THREE.Group {
   return g;
 }
 
+/** 굴착 인부: 작업복 보병. 노란 안전모, 등에 압축 공기통, 손에 굵은 못총 */
+function brnRigger(ph: number): THREE.Group {
+  const g = new THREE.Group(); const suit = rust(0x6a5a44), dark = rust(0x2f2620), yel = paint(0xd9a33a), skin = paint(0xc99a7a);
+  const [dx] = gait(ph, 0, 1, 0.2, 0.1);
+  for (const s of [-1, 1]) limb(g, V(0, 0.75, s * 0.14), V(s * dx, 0.06, s * 0.16), 0.1, 0.08, dark, 5);   // 다리
+  g.add(mesh(boxG(0.42, 0.6, 0.48), suit, 0, 1.05, 0));                                   // 몸통
+  g.add(mesh(cylG(0.13, 0.55, 8), paint(0x8a3a2a), -0.3, 1.1, 0));                         // 공기통
+  g.add(mesh(sphere(0.16, 0.18, 0.16), skin, 0.02, 1.52, 0));                               // 머리
+  g.add(mesh(new THREE.SphereGeometry(0.2, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), yel, 0.02, 1.58, 0)); // 안전모
+  g.add(mesh(boxG(0.26, 0.03, 0.42), yel, 0.08, 1.58, 0));                                 // 챙
+  limb(g, V(0.05, 1.25, 0.24), V(0.35, 1.0, 0.2), 0.06, 0.05, suit, 5);                     // 팔
+  g.add(mesh(boxG(0.5, 0.14, 0.12), dark, 0.55, 1.0, 0.2));                                // 못총
+  g.add(lit(boxG(0.04, 0.06, 0.06), glowMat(0xffc861, 2), 0.81, 1.0, 0.2));
+  return g;
+}
+
+/** 땜장이 드론: 떠 있는 둥근 깡통. 아래로 용접 팔 하나, 팔 끝에 불꽃, 위에 작은 회전 날개 */
+function brnTinker(ph: number): THREE.Group {
+  const g = new THREE.Group(); const y = hoverY(ph, 1.2); const body = rust(0x7a5a3a), dark = rust(0x2f2620), spark = glowMat(0xffd08a, 3.2);
+  g.add(mesh(sphere(0.38, 0.32, 0.38), body, 0, y, 0));
+  g.add(mesh(new THREE.TorusGeometry(0.4, 0.05, 6, 16).rotateX(Math.PI / 2), paint(0xc9963a), 0, y, 0));
+  g.add(lit(sphere(0.08, 0.08, 0.08, 8, 6), glowMat(0xffc861, 2.6), 0.34, y + 0.06, 0));      // 눈
+  const spin = ph >= 0 ? ph * Math.PI * 8 : 0;
+  g.add(mesh(cylG(0.03, 0.2, 6), dark, 0, y + 0.38, 0));
+  const blade = mesh(boxG(0.9, 0.02, 0.1), dark, 0, y + 0.48, 0); blade.rotation.y = spin; g.add(blade);
+  limb(g, V(0.1, y - 0.25, 0), V(0.35, y - 0.6, 0), 0.04, 0.03, dark, 5);
+  limb(g, V(0.35, y - 0.6, 0), V(0.55, y - 0.75, 0), 0.03, 0.025, dark, 5);
+  g.add(lit(sphere(0.07, 0.07, 0.07, 8, 6), spark, 0.58, y - 0.78, 0));
+  return g;
+}
+
+/** 정찰 바이크: 바퀴 둘 달린 낮은 바이크, 엎드린 운전수, 뒤로 꺾인 긴 안테나 */
+function brnScout(): THREE.Group {
+  const g = new THREE.Group(); const body = rust(0x6e5038), dark = rust(0x2f2620), yel = paint(0xc9963a);
+  g.add(mesh(boxG(1.7, 0.3, 0.42), body, 0, 0.6, 0));
+  g.add(mesh(new THREE.ConeGeometry(0.28, 0.6, 4).rotateZ(-Math.PI / 2).rotateX(Math.PI / 4), yel, 0.95, 0.66, 0)); // 앞 덮개
+  g.add(lit(boxG(0.05, 0.1, 0.2), glowMat(0xffc861, 2.4), 1.25, 0.66, 0));                 // 전조등
+  for (const x of [0.7, -0.7]) {
+    g.add(mesh(cylG(0.34, 0.2, 14).rotateX(Math.PI / 2), rust(0x2a2622), x, 0.34, 0));
+    g.add(mesh(cylG(0.15, 0.22, 6).rotateX(Math.PI / 2), yel, x, 0.34, 0));
+  }
+  g.add(mesh(sphere(0.28, 0.22, 0.24), rust(0x4a3e34), -0.05, 0.95, 0));                  // 엎드린 운전수
+  g.add(mesh(sphere(0.15, 0.15, 0.15), dark, 0.25, 1.1, 0));                               // 헬멧
+  limb(g, V(-0.7, 0.75, 0.12), V(-1.2, 1.7, 0.12), 0.02, 0.012, dark, 4);                  // 안테나
+  g.add(lit(sphere(0.04, 0.04, 0.04, 6, 4), glowMat(0xffc861, 3), -1.2, 1.72, 0.12));
+  limb(g, V(0.0, 0.75, 0.25), V(0.4, 0.7, 0.32), 0.03, 0.03, dark, 4);                     // 옆 기관총
+  return g;
+}
+
+/** 견인 박격포: 두 바퀴 수레 위 굵고 짧은 포통(하늘로 비스듬히), 뒤에 포탄 상자, 앞에 견인 막대 */
+function brnMortar(): THREE.Group {
+  const g = new THREE.Group(); const body = rust(0x6a5240), dark = rust(0x2f2620), yel = paint(0xc9963a);
+  g.add(mesh(boxG(1.4, 0.2, 0.9), dark, 0, 0.6, 0));                                       // 수레 바닥
+  wheels(g, [0], 0.55, 0.42, 0.42);
+  g.add(mesh(cylG(0.32, 0.3, 10), body, 0.05, 0.85, 0));                                    // 받침
+  g.add(mesh(cylG(0.24, 1.4, 12).rotateZ(-0.75), body, 0.4, 1.4, 0));                     // 포통
+  g.add(mesh(cylG(0.28, 0.12, 12).rotateZ(-0.75), yel, 0.82, 1.82, 0));                    // 포구 띠
+  g.add(lit(cylG(0.16, 0.04, 10).rotateZ(-0.75), glowMat(0xff8a3d, 2), 0.88, 1.88, 0));
+  g.add(mesh(boxG(0.45, 0.35, 0.6), paint(0x5a4a2a), -0.55, 0.88, 0));                     // 포탄 상자
+  for (const dz of [-0.15, 0.15]) g.add(mesh(sphere(0.08, 0.14, 0.08, 8, 6), yel, -0.55, 1.12, dz));
+  limb(g, V(0.6, 0.6, 0), V(1.4, 0.25, 0), 0.05, 0.05, dark, 5);                           // 견인 막대
+  return g;
+}
+
 export const COMMANDER_MODELS: Record<string, Build> = {
   en_rammer: enRammer,
   brn_colossus: brnColossus,
+  brn_rigger: brnRigger,
+  brn_tinker: brnTinker,
+  brn_scout: () => brnScout(),
+  brn_mortar: () => brnMortar(),
   en_hullguard: enHullguard,
   en_cradle: enCradle,
   ves_larva: vesLarva,

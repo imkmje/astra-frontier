@@ -28,7 +28,7 @@ import { updateBonus } from './objectives';
 import { updateFormation } from './auras';
 import { deferIfSieged, tryDropProduced, updateMechanics, updateMerges } from './mechanics';
 import { inCocoon } from './types';
-import { originModifiers, originOf } from '../data/origins';
+import { originModifiers, originOf, originSynergy, synergyModifiers } from '../data/origins';
 import { defenseIdsFor } from '../data/defenses';
 import { gateDetour } from './mechanics';
 import { clearLine, findPath, navOf } from './nav';
@@ -105,16 +105,21 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
   // 교리: 레벨이 되면 기본 패시브 대신. 안 되면 기본으로 되돌리고 상태에도 지워 둔다 (오라 판정이 같은 값을 보도록)
   const doctrine = doctrineOf(main, loadout.doctrineId, level);
   const passive = doctrine ?? main.passive;
+  const ally = !loadout.allyId || loadout.allyId === main.id ? null : commanderById.get(loadout.allyId) ?? null;
+  // (4.29) 기원 시너지: 주력과 같은 기원의 AI 아군·부관 수
+  const synergy = originSynergy(main, ally, deputy?.origin);
+  const synMods = synergyModifiers(synergy, main, ally);
   const playerMods: StatModifier[] = [
+    ...synMods.player,
     ...passive.modifiers, ...(deputy?.passive.modifiers ?? []),
     ...perkModifiers(main, level), ...research, ...(setup.extraModifiers?.player ?? []),
     ...originModifiers(main), // 3.5.0 기원 특성
     ...masteryModifiers(main, setup.mastery?.main), // 3.20 지휘 숙련
     ...cleanSupplies(setup.supplies).flatMap((id) => sortieSupplyById(id)?.mods ?? []), // 4.19 출격 보급품
   ];
-  const ally = !loadout.allyId || loadout.allyId === main.id ? null : commanderById.get(loadout.allyId) ?? null;
+
   const allyLevel = setup.unlockAll ? 99 : setup.allyLevel ?? 1;
-  const allyMods: StatModifier[] = ally ? [...ally.passive.modifiers, ...perkModifiers(ally, allyLevel), ...research, ...originModifiers(ally), ...masteryModifiers(ally, setup.mastery?.ally),
+  const allyMods: StatModifier[] = ally ? [...synMods.ally, ...ally.passive.modifiers, ...perkModifiers(ally, allyLevel), ...research, ...originModifiers(ally), ...masteryModifiers(ally, setup.mastery?.ally),
     // (4.21.1) 작전 적 강화의 절반만큼 AI 아군도 강해진다 (강화된 작전에서 아군이 초반에 다 쓰러지지 않게)
     ...missionBoostMods(setup.mission, 0.5)] : [];
   const points: Record<Id, PointState> = {};
