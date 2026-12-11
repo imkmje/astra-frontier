@@ -3,6 +3,7 @@
  * (옛 설명) 전투 화면(BattlefieldCanvas)이 붙기 전까지, 데이터가 제대로 읽히는지와
  * 주력/부관 편성 · 세이브 · 업데이트 기록이 동작하는지 확인하는 용도.
  */
+import { CountUp } from './CountUp';
 import { isApex } from '../data/levelsBeyond';
 import { originName } from '../data/origins';
 import { Icon } from './Icon';
@@ -478,7 +479,7 @@ export default function App() {
     <div className="hq">
       <header className="hq-top">
         <h1 className="hq-brand">아스트라 개척 전선<small>제7개척 방위대</small></h1>
-        <span className="hq-fund" aria-label={`개척 데이터 ${save.account.frontierData}`}><b className="tnum">{save.account.frontierData}</b>개척 데이터</span>
+        <span className="hq-fund" aria-label={`개척 데이터 ${save.account.frontierData}`}><CountUp value={save.account.frontierData} />개척 데이터</span>
         <nav className="hq-nav">
           <button data-sfx="open" onClick={() => setGrowth(true)}>성장{(canResearch || freeMastery > 0) && <i className="hq-dot" aria-label={canResearch ? '연구 가능' : '숙련 점수 남음'} />}</button>
           <button data-sfx="open" onClick={() => setRecords(true)}>기록{(save.achievements && Object.keys(save.achievements).length) ? <span className="tnum hq-count">{Object.keys(save.achievements).length}</span> : null}</button>

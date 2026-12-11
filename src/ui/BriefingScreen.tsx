@@ -136,7 +136,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
         </section>
 
         <section style={S.side}>
-          <div style={{ ...S.panel, overflowY: 'auto', touchAction: 'pan-y', minHeight: 0, paddingRight: 2 }}>
+          <div style={{ ...S.panel, overflowY: 'auto', touchAction: 'pan-y', minHeight: 0, paddingRight: 10, scrollbarGutter: 'stable' }}>
             <div style={S.hero}>
               <span style={S.statK}>{missionKicker(m)}</span>
               <b style={{ fontSize: 22, lineHeight: 1.2 }}>{m.name}</b>
@@ -227,7 +227,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
           )}
           </div>
 
-          <button className="cbtn cut" data-sfx="confirm" style={S.launch} onClick={onLaunch}>{supplies.length ? `출격 (데이터 -${suppliesPrice(supplies)})` : '출격'}</button>
+          <button className="cbtn cut launch-btn" data-sfx="confirm" style={S.launch} onClick={onLaunch}>{supplies.length ? `출격 (데이터 -${suppliesPrice(supplies)})` : '출격'}</button>
         </section>
       </main>
     </div>
@@ -238,7 +238,7 @@ const S = {
   root: { height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--bg)' },
   head: { display: 'flex', alignItems: 'center', gap: 16, padding: '10px 18px', background: 'var(--panel)', borderBottom: '1px solid var(--line)' },
   main: { flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 28, padding: '14px 20px 16px' },
-  col: { display: 'grid', alignContent: 'start', gap: 16, overflowY: 'auto', touchAction: 'pan-y', minHeight: 0, paddingRight: 2 },
+  col: { display: 'grid', alignContent: 'start', gap: 16, overflowY: 'auto', touchAction: 'pan-y', minHeight: 0, paddingRight: 10, scrollbarGutter: 'stable' },
   hero: { display: 'grid', gap: 4, padding: '2px 0 12px', borderBottom: '1px solid var(--line)' },
   kicker: { fontSize: 13, color: 'var(--ink-dim)' },
   title: { margin: 0, fontSize: 30, lineHeight: 1.1, fontWeight: 800, letterSpacing: '-0.01em' },

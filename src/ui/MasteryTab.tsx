@@ -36,7 +36,7 @@ export function MasteryTab({ save, cmdId, setCmdId, onCommit }: Props) {
   const reset = () => onCommit(setMastery(save, c.id, EMPTY_MASTERY, progression));
 
   return (
-    <main style={S.body}>
+    <main className="tab-body" style={S.body}>
       <div style={{ display: 'grid', alignContent: 'start', gap: 8 }}>
         {commanders.map((x) => {
           const e = save.commanders[x.id]?.exp ?? 0;

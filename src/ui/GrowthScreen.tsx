@@ -2,6 +2,8 @@
  * 성장 화면: 궤도 연구(개척 데이터로 사는 계정 공용 영구 강화), 사령관 레벨 보상 미리보기, 지휘 숙련(3.20).
  * 연구는 모든 사령관에게 적용되고, 레벨 보상은 그 사령관이 주력일 때만 적용된다.
  */
+import { CountUp } from './CountUp';
+import { Toast, toast, type ToastMsg } from './Toast';
 import { APEX_LEVEL, APEX_TITLE, isApex } from '../data/levelsBeyond';
 import { ScreenHeader } from './ScreenHeader';
 import { Portrait } from './Portrait';
@@ -24,7 +26,8 @@ interface Props {
 export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Props) {
   const [tab, setTab] = useState<Tab>('research');
   const [cmdId, setCmdId] = useState(initialCommanderId);
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsgRaw] = useState<ToastMsg | null>(null);
+  const setMsg = (text: string, tone: ToastMsg['tone'] = 'ok') => setMsgRaw(toast(text, tone));
   const [bought, setBought] = useState<{ id: string; n: number } | null>(null);
   const data = save.account.frontierData;
 
@@ -32,7 +35,7 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
     const node = researchNodes.find((n) => n.id === id);
     if (!node) return;
     const r = purchaseResearch(save, node);
-    if (!r.ok) { setMsg(r.message); return; }
+    if (!r.ok) { setMsg(r.message, 'bad'); return; }
     onCommit(r.save);
     setBought((b) => ({ id, n: (b?.n ?? 0) + 1 }));
     setMsg(`${node.name} ${(save.account.research[id] ?? 0) + 1}단계 연구 완료`);
@@ -44,17 +47,12 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
     <div className="screen-in" style={S.root}>
       <ScreenHeader title="성장" onBack={onBack} tab={tab} onTab={setTab}
         tabs={[['research', '궤도 연구'], ['train', '훈련소'], ['levels', '레벨 보상'], ['mastery', '지휘 숙련']]}
-        right={<>개척 데이터 <b className="tnum">{data}</b></>} />
+        right={<>개척 데이터 <CountUp value={data} /></>} />
 
-      {msg && (
-        <div style={S.msg} role="status">
-          <span>{msg}</span>
-          <button className="cbtn" style={{ minHeight: 44, minWidth: 64 }} onClick={() => setMsg(null)}>확인</button>
-        </div>
-      )}
+      <Toast msg={msg} onDone={() => setMsgRaw(null)} />
 
       {tab === 'research' ? (
-        <main style={S.body}>
+        <main className="tab-body" style={S.body}>
           <p className="gr-lead">
             궤도 연구는 모든 사령관에게 영구히 적용된다. 개척 데이터는 작전 성공, 보너스 목표, 연습에서 얻는다.
             {spent > 0 && <span className="tnum"> 지금까지 연구에 {spent}을 썼다.</span>}
@@ -117,7 +115,7 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
 }
 
 /** (4.10) 사령관 훈련소 + 부대 색 가게: 남는 개척 데이터를 쓰는 곳 */
-function TrainTab({ save, cmdId, setCmdId, onCommit, setMsg }: { save: SaveData; cmdId: string; setCmdId: (id: string) => void; onCommit: (s: SaveData) => void; setMsg: (m: string) => void }) {
+function TrainTab({ save, cmdId, setCmdId, onCommit, setMsg }: { save: SaveData; cmdId: string; setCmdId: (id: string) => void; onCommit: (s: SaveData) => void; setMsg: (m: string, tone?: ToastMsg['tone']) => void }) {
   const data = save.account.frontierData;
   const max = progression.maxCommanderLevel;
   const c = commanders.find((x) => x.id === cmdId) ?? commanders[0];
@@ -126,23 +124,29 @@ function TrainTab({ save, cmdId, setCmdId, onCommit, setMsg }: { save: SaveData;
   const full = lv >= max;
   const cost = trainCost(lv);
   const need = full ? 0 : (progression.expToReachLevel[lv + 1] ?? 0) - exp;
+  const [pops, setPops] = useState<{ n: number; up: boolean; id: string }>({ n: 0, up: false, id: '' });
+  const mine = pops.id === c.id;
+  const lo = progression.expToReachLevel[lv] ?? 0;
+  const hi = progression.expToReachLevel[lv + 1] ?? lo;
+  const pct = full ? 100 : Math.max(0, Math.min(100, ((exp - lo) / Math.max(1, hi - lo)) * 100));
   const train = () => {
     const r = trainCommander(save, c.id, progression);
-    if (!r.ok) { setMsg(r.message); return; }
+    if (!r.ok) { setMsg(r.message, 'bad'); return; }
     onCommit(r.save);
     const nl = levelFromExp(r.save.commanders[c.id].exp, progression);
+    setPops((p) => ({ n: p.n + 1, up: nl > lv, id: c.id }));
     setMsg(nl > lv ? `${c.name} 훈련 완료 — Lv.${nl} 달성` : `${c.name} 훈련 완료 — 경험치 +${r.gained}`);
   };
   const owned = save.account.ownedColors ?? [];
   const shop = UNIT_COLORS.filter((x) => x.price !== undefined);
   const buy = (id: string, price: number, name: string) => {
     const r = buyUnitColor(save, id, price);
-    if (!r.ok) { setMsg(r.message); return; }
+    if (!r.ok) { setMsg(r.message, 'bad'); return; }
     onCommit(r.save);
     setMsg(`부대 색 「${name}」을 샀다. 기록 화면에서 고를 수 있다.`);
   };
   return (
-    <main style={{ ...S.body, display: 'grid', gridTemplateColumns: '220px minmax(0, 1fr)', gap: 20 }}>
+    <main className="tab-body" style={{ ...S.body, display: 'grid', gridTemplateColumns: '220px minmax(0, 1fr)', gap: 20 }}>
       <div style={{ display: 'grid', alignContent: 'start', gap: 2 }}>
         {commanders.map((x) => {
           const l = levelFromExp(save.commanders[x.id]?.exp ?? 0, progression);
@@ -161,12 +165,17 @@ function TrainTab({ save, cmdId, setCmdId, onCommit, setMsg }: { save: SaveData;
           작전에 직접 나가는 편이 더 효율이 좋다.
         </p>
         <ul className="gr-list">
-          <li className={full ? 'max' : undefined}>
-            <div className="gr-name"><b style={{ color: c.themeColor }}>{c.name}</b><span className="tnum" style={S.dim}>Lv.{lv}</span></div>
+          <li className={`train-row${full ? ' max' : ''}`} style={{ ['--cmdr' as string]: c.themeColor }}>
+            <div className="gr-name">
+              <b style={{ color: c.themeColor }}>{c.name}</b>
+              <span key={`lv${lv}`} className={`tnum${mine && pops.up ? ' lv-pop' : ''}`} style={S.dim}>Lv.{lv}</span>
+              <i className="exp-bar" aria-hidden><i style={{ width: `${pct}%` }} /></i>
+            </div>
             <p className="tnum">{full ? '이미 최대 레벨이다. 이 뒤의 경험치(지휘 숙련)는 작전에서만 얻는다.' : <>훈련 한 번에 경험치 +{TRAIN_EXP}. 다음 레벨까지 {need} 남음.</>}</p>
             <button className={!full && data >= cost ? 'can' : undefined} data-sfx="buy" disabled={full || data < cost} onClick={train}
               aria-label={full ? `${c.name} 최대 레벨` : `${c.name} 훈련, 데이터 ${cost}`}>
               {full ? '최대' : <><span>훈련</span><b className="tnum">{cost}</b></>}
+              {mine && pops.n > 0 && <span key={pops.n} className={`float-up${pops.up ? ' big' : ''}`} aria-hidden>{pops.up ? 'LEVEL UP' : `+${TRAIN_EXP}`}</span>}
             </button>
           </li>
         </ul>
@@ -209,7 +218,7 @@ function LevelTab({ save, cmdId, setCmdId }: { save: SaveData; cmdId: string; se
   const exp = save.commanders[c.id]?.exp ?? 0;
   const lv = levelFromExp(exp, progression);
   return (
-    <main style={{ ...S.body, display: 'grid', gridTemplateColumns: '220px minmax(0, 1fr)', gap: 20 }}>
+    <main className="tab-body" style={{ ...S.body, display: 'grid', gridTemplateColumns: '220px minmax(0, 1fr)', gap: 20 }}>
       <div style={{ display: 'grid', alignContent: 'start', gap: 2 }}>
         {commanders.map((x) => {
           const l = levelFromExp(save.commanders[x.id]?.exp ?? 0, progression);
@@ -269,5 +278,4 @@ const S = {
   desc: { fontSize: 14, lineHeight: 1.5, color: 'var(--ink-dim)' },
   dim: { color: 'var(--ink-dim)', fontSize: 13 },
   level: { display: 'flex', gap: 14, alignItems: 'flex-start', padding: '10px 14px', background: 'var(--panel)' },
-  msg: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, margin: '10px 18px 0', padding: '4px 4px 4px 14px', background: 'var(--panel)', boxShadow: 'inset 0 0 0 1px var(--accent)' },
 } satisfies Record<string, CSSProperties>;
