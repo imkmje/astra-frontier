@@ -38,6 +38,9 @@ const commander: CommanderDef = {
     { id: 'orr_docLattice', name: '격자 교리', unlockLevel: 10,
       description: '어긋난 시간 대신: 오르의 병력 최대 체력 +10%, 장갑 +1.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.1, filter: ORR }, { stat: 'armor', op: 'add', value: 1, filter: ORR }] },
+    { id: 'orr_docRewind', name: '역행 교리', unlockLevel: 15,
+      description: '어긋난 시간 대신: 모든 스킬 재사용 -10%, 에테르 비용 -10%.',
+      modifiers: [{ stat: 'skillCooldown', op: 'mul', value: -0.1 }, { stat: 'skillEtherCost', op: 'mul', value: -0.1 }] },
   ],
   units: [
     {

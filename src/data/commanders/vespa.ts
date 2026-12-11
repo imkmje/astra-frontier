@@ -45,6 +45,9 @@ const commander: CommanderDef = {
     { id: 'ves_docGorge', name: '포만 교리', unlockLevel: 10,
       description: '기생 흡수 대신 더 센 흡수: 깎은 체력의 25%를 빨아들인다.',
       modifiers: [{ stat: 'lifesteal', op: 'add', value: 0.25, filter: VES }] },
+    { id: 'ves_docHive', name: '벌집 교리', unlockLevel: 15,
+      description: '기생 흡수 대신: 베스파의 병력 최대 체력 +12%, 병력 비용 -6%.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: VES }, { stat: 'unitCost', op: 'mul', value: -0.06, filter: VES }] },
   ],
   units: [
     {

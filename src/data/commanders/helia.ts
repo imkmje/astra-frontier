@@ -44,6 +44,9 @@ const commander: CommanderDef = {
     { id: 'hel_docHalo', name: '후광 교리', unlockLevel: 10,
       description: '광휘 대신: 헬리아 병력의 보호막 회복이 초당 4 더 빠르다.',
       modifiers: [{ stat: 'shieldRegen', op: 'add', value: 4, filter: MINE }] },
+    { id: 'hel_docZenith', name: '천정 교리', unlockLevel: 15,
+      description: '광휘 대신: 헬리아 병력의 사거리 +8%, 공격 속도 +6%.',
+      modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.08, filter: MINE }, { stat: 'attackCooldown', op: 'mul', value: -0.06, filter: MINE }] },
   ],
   units: [
     {

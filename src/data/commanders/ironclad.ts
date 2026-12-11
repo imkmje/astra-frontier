@@ -31,6 +31,9 @@ const commander: CommanderDef = {
     { id: 'ic_docMobile', name: '기동 기갑 교리', unlockLevel: 10,
       description: '공성 교리 대신: 차량의 이동 속도가 20% 빨라지고, 모든 병력의 생산 시간이 15% 줄어든다.',
       modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.2, filter: { tagsAny: ['vehicle'] } }, { stat: 'buildTime', op: 'mul', value: -0.15 }] },
+    { id: 'ic_docBastion', name: '철옹성 교리', unlockLevel: 15,
+      description: '공성 교리 대신: 모든 아군 받는 피해 -8%, 시설 대상 피해 +10%. 밀어붙이기보다 버티며 깎는다.',
+      modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.08 }, { stat: 'siegeDamage', op: 'mul', value: 0.1 }] },
   ],
   units: [
     {

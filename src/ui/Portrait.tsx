@@ -26,7 +26,24 @@ function variantOf(id: string): number {
   return h % 4;
 }
 
-export function Portrait({ id, color, size = 64, dim = false }: { id: string; color: string; size?: number; dim?: boolean }) {
+/** 20레벨(정점) 금테 (4.25) */
+const APEX_GOLD = '#ffd166';
+
+export function Portrait({ id, color, size = 64, dim = false, apex = false }: { id: string; color: string; size?: number; dim?: boolean; apex?: boolean }) {
+  if (!apex) return <PortraitBody id={id} color={color} size={size} dim={dim} />;
+  const r = Math.round(size / 8);
+  return (
+    <span className="portrait-apex" style={{ flex: 'none', position: 'relative', display: 'inline-block', width: size, height: size, borderRadius: r }}>
+      <PortraitBody id={id} color={color} size={size} dim={dim} />
+      <span aria-hidden style={{
+        position: 'absolute', inset: 0, borderRadius: r, pointerEvents: 'none',
+        boxShadow: `inset 0 0 0 ${size >= 100 ? 3 : 2}px ${APEX_GOLD}, 0 0 ${Math.round(size / 6)}px ${APEX_GOLD}66`,
+      }} />
+    </span>
+  );
+}
+
+function PortraitBody({ id, color, size, dim }: { id: string; color: string; size: number; dim: boolean }) {
   const [broken, setBroken] = useState(false);
   if (PHOTO.has(id) && !broken) {
     return (

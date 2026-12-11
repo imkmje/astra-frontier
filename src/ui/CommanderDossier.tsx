@@ -7,13 +7,14 @@ import { SkillIcon } from './SkillIcon';
 import type { CommanderDef } from '../engine/types';
 import { PHOTO, Portrait } from './Portrait';
 import { ORIGINS, originOf, originName } from '../data/origins';
+import { APEX_TITLE, isApex } from '../data/levelsBeyond';
 
 export function CommanderDossier({ c, level, doctrineId, expRatio }: { c: CommanderDef; level: number; doctrineId?: string; expRatio?: number }) {
   const doctrine = c.doctrines?.find((d) => d.id === doctrineId && level >= d.unlockLevel);
   const ability = doctrine ?? c.passive;
   const units = [...c.units].filter((u) => u.side === 'player').sort((a, b) => a.unlockLevel - b.unlockLevel);
   return (
-    <section className="dossier cut" style={{ ['--cmdr' as string]: c.themeColor }} aria-label={`${c.name} 사령관 정보`}>
+    <section className={`dossier cut${isApex(level) ? ' apex' : ''}`} style={{ ['--cmdr' as string]: c.themeColor }} aria-label={`${c.name} 사령관 정보`}>
       <div className="dossier-hero">
         {PHOTO.has(c.id)
           ? <>
@@ -21,11 +22,13 @@ export function CommanderDossier({ c, level, doctrineId, expRatio }: { c: Comman
               <img className="dossier-photo-bg" src={`./portraits/${c.id}.webp`} alt="" draggable={false} />
               <img className="dossier-photo" src={`./portraits/${c.id}.webp`} alt="" draggable={false} />
             </>
-          : <Portrait id={c.id} color={c.themeColor} size={180} />}
+          : <Portrait id={c.id} color={c.themeColor} size={180} apex={isApex(level)} />}
+        {isApex(level) && <span className="apex-frame" aria-hidden />}
         <div className="dossier-name">
           <span className="origin">{originName(c.origin)}</span>
           <h2>{c.name}</h2>
           <span className="title">{c.title}</span>
+          {isApex(level) && <span className="apex-badge" title="20레벨에 닿은 사령관">{APEX_TITLE}</span>}
           <span className="lv tnum">Lv.{level}{expRatio !== undefined && <i aria-label={`다음 레벨까지 ${Math.round(expRatio * 100)}%`}><i style={{ width: `${expRatio * 100}%` }} /></i>}</span>
         </div>
       </div>

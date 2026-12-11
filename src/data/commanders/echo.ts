@@ -41,6 +41,9 @@ const commander: CommanderDef = {
     { id: 'ech_docVigil', name: '밤샘 교리', unlockLevel: 10,
       description: '끝나지 않는 장송 대신: 에코의 병력 최대 체력 +12%.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: ECH }] },
+    { id: 'ech_docLament', name: '애가 교리', unlockLevel: 15,
+      description: '끝나지 않는 장송 대신: 잔향 파동이 최대 체력의 25%에서 40%로 커지고, 에코의 병력 최대 체력 +5%.',
+      modifiers: [{ stat: 'echoPulse', op: 'add', value: 0.15, filter: ECH }, { stat: 'maxHp', op: 'mul', value: 0.05, filter: ECH }] },
   ],
   units: [
     {

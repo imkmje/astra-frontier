@@ -44,6 +44,9 @@ const commander: CommanderDef = {
     { id: 'rie_docChorus', name: '합창 교리', unlockLevel: 10,
       description: '잔상 대신: 리엔 병력의 최대 체력이 10% 늘어난다.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.1, filter: MINE }] },
+    { id: 'rie_docOverture', name: '서곡 교리', unlockLevel: 15,
+      description: '잔상 대신: 리엔의 병력 공격력 +8%, 사거리 +6%.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08, filter: MINE }, { stat: 'attackRange', op: 'mul', value: 0.06, filter: MINE }] },
   ],
   units: [
     {

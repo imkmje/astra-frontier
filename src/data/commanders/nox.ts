@@ -41,6 +41,9 @@ const commander: CommanderDef = {
     { id: 'nox_docUmbra', name: '본그림자 교리', unlockLevel: 10,
       description: '황혼의 막 대신: 녹스의 병력 최대 보호막 +20%.',
       modifiers: [{ stat: 'maxShield', op: 'mul', value: 0.2, filter: NOX }] },
+    { id: 'nox_docEclipse', name: '개기 교리', unlockLevel: 15,
+      description: '황혼의 막 대신: 녹스의 병력 최대 체력 +10%, 받는 피해 -6%.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.1, filter: NOX }, { stat: 'damageTaken', op: 'mul', value: -0.06, filter: NOX }] },
   ],
   units: [
     {

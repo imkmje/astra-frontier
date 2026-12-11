@@ -15,6 +15,8 @@ import { summons } from './summons';
 
 type Module<T> = { default: T };
 
+import { extendedLevels } from './levelsBeyond';
+
 const commanderModules = import.meta.glob<Module<CommanderDef>>('./commanders/*.ts', { eager: true });
 const missionModules = import.meta.glob<Module<MissionDef>>('./missions/*.ts', { eager: true });
 const enemyModules = import.meta.glob<Module<UnitDef[]>>('./enemies/*.ts', { eager: true });
@@ -24,7 +26,8 @@ const deputyModules = import.meta.glob<Module<DeputyDef>>('./deputies/*.ts', { e
 const defaults = <T>(mods: Record<string, Module<T>>): T[] =>
   Object.keys(mods).sort().map((k) => mods[k].default);
 
-export const commanders: CommanderDef[] = defaults(commanderModules).sort((a, b) => a.order - b.order);
+export const commanders: CommanderDef[] = defaults(commanderModules).sort((a, b) => a.order - b.order)
+  .map((c) => ({ ...c, levels: extendedLevels(c) }));
 export const missions: MissionDef[] = defaults(missionModules).sort((a, b) => a.order - b.order);
 export const enemyUnits: UnitDef[] = defaults(enemyModules).flat();
 export const deputyOnly: DeputyDef[] = defaults(deputyModules);

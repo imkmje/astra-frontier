@@ -2,14 +2,18 @@
  * 범위 성장 (3.45.0): 사령관이 자랄수록 범위 스킬·고유 장치의 반경이 조금씩 넓어진다.
  * - 레벨: 2레벨부터 레벨마다 +2.5% (10레벨 +22.5%)
  * - 지휘 숙련: 나눠 넣은 점수 1점마다 +1% (30점 +30%)
- * - 둘을 더한다: 10레벨 + 숙련 30점 = 반경 1.525배 (넓이로는 약 2.3배)
+ * - 4.25: 11~20레벨은 레벨마다 +1% (20레벨 +32.5%)
+ * - 둘을 더한다: 20레벨 + 숙련 30점 = 반경 1.625배
  * 피해량·지속 시간은 그대로이고, 반경(원 크기·줄 폭·포격 흩어짐)만 키운다.
  */
 import type { CommanderMechanic, Effect, MasteryPoints, SkillTargeting } from './types';
 
 export const AREA_PER_LEVEL = 0.025;
 export const AREA_PER_MASTERY = 0.01;
-export const AREA_MAX_LEVEL = 10;
+export const AREA_MAX_LEVEL = 20;
+/** 10레벨까지는 AREA_PER_LEVEL, 그 뒤로는 이만큼씩 */
+export const AREA_PER_LEVEL_LATE = 0.01;
+const AREA_LATE_FROM = 10;
 
 const used = (m: MasteryPoints | number | undefined) =>
   typeof m === 'number' ? m : m ? (m.troops ?? 0) + (m.command ?? 0) + (m.signature ?? 0) : 0;
@@ -17,7 +21,8 @@ const used = (m: MasteryPoints | number | undefined) =>
 /** 레벨·숙련 점수 → 반경 배수 */
 export function areaMul(level: number, mastery?: MasteryPoints | number): number {
   const lv = Math.max(1, Math.min(AREA_MAX_LEVEL, Math.floor(level || 1)));
-  return 1 + AREA_PER_LEVEL * (lv - 1) + AREA_PER_MASTERY * Math.max(0, Math.min(30, used(mastery)));
+  const early = Math.min(lv, AREA_LATE_FROM) - 1, late = Math.max(0, lv - AREA_LATE_FROM);
+  return 1 + AREA_PER_LEVEL * early + AREA_PER_LEVEL_LATE * late + AREA_PER_MASTERY * Math.max(0, Math.min(30, used(mastery)));
 }
 
 /** 화면에 보일 말: '+22%' */

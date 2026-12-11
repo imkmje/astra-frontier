@@ -43,6 +43,9 @@ const commander: CommanderDef = {
     { id: 'lin_docSpring', name: '눈 녹은 샘 교리', unlockLevel: 10,
       description: '서리 숨결 대신 더 깊은 숨결: 모든 아군 병력이 초당 최대 체력의 1.2%를 되찾는다.',
       modifiers: [{ stat: 'regen', op: 'add', value: 0.012 }] },
+    { id: 'lin_docAurora', name: '극광 교리', unlockLevel: 15,
+      description: '서리 숨결 대신: 모든 스킬 재사용 -12%, 린네아의 병력 보호막 +20.',
+      modifiers: [{ stat: 'skillCooldown', op: 'mul', value: -0.12 }, { stat: 'maxShield', op: 'add', value: 20, filter: LIN }] },
   ],
   units: [
     {

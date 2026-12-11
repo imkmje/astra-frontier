@@ -29,6 +29,9 @@ const commander: CommanderDef = {
     { id: 'sr_docCombined', name: '제병 협동 교리', unlockLevel: 10,
       description: '제공권 대신: 모든 아군의 공격력이 8%, 에테르 수입이 10% 늘어난다.',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08 }, { stat: 'etherIncome', op: 'mul', value: 0.1 }] },
+    { id: 'sr_docAce', name: '에이스 교리', unlockLevel: 15,
+      description: '제공권 대신: 공중 아군의 공격력 +10%, 사거리 +8%.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: { tagsAny: ['air'] } }, { stat: 'attackRange', op: 'mul', value: 0.08, filter: { tagsAny: ['air'] } }] },
   ],
   units: [
     {

@@ -30,7 +30,7 @@ describe('서리족 보레아 (4.8)', () => {
     expect(ORIGINS.서리?.trait.name).toBe('냉기');
     expect(c.mechanic?.type).toBe('blizzard');
     expect(c.units).toHaveLength(4);
-    expect(c.levels).toHaveLength(10);
+    expect(c.levels).toHaveLength(20);
   });
 
   it('냉기: 맞을 때마다 15%씩 느려지되 30%에서 멈추고, 2초 뒤 풀린다', () => {

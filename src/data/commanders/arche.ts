@@ -48,6 +48,9 @@ const commander: CommanderDef = {
     { id: 'arc_docCarapace', name: '껍질 교리', unlockLevel: 10,
       description: '왕성한 번식 대신: 생체 병력의 최대 체력이 12% 늘고, 초당 0.4%씩 스스로 회복한다.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: BIO }, { stat: 'regen', op: 'add', value: 0.004, filter: BIO }] },
+    { id: 'arc_docBloom', name: '개화 교리', unlockLevel: 15,
+      description: '왕성한 번식 대신: 생체 병력이 초당 최대 체력의 0.8%를 되찾고, 받는 피해가 6% 줄어든다. 적게 낳아 오래 굴린다.',
+      modifiers: [{ stat: 'regen', op: 'add', value: 0.008, filter: BIO }, { stat: 'damageTaken', op: 'mul', value: -0.06, filter: BIO }] },
   ],
   units: [
     {

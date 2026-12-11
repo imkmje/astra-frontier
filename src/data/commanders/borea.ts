@@ -42,6 +42,9 @@ const commander: CommanderDef = {
     { id: 'bor_docWinter', name: '긴 겨울 교리', unlockLevel: 10,
       description: '혹한 단련 대신: 보레아의 병력 최대 체력 +15%. 오래 버티며 묶어 둔다.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.15, filter: BOR }] },
+    { id: 'bor_docAvalanche', name: '눈사태 교리', unlockLevel: 15,
+      description: '혹한 단련 대신: 보레아의 병력이 느려진 적을 칠 때 피해가 20% 커진다. 묶어 두고 부순다.',
+      modifiers: [{ stat: 'shatter', op: 'add', value: 0.2, filter: BOR }] },
   ],
   units: [
     {

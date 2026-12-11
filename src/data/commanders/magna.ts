@@ -47,6 +47,9 @@ const commander: CommanderDef = {
     { id: 'mag_docForge', name: '용광로 교리', unlockLevel: 10,
       description: '고물상 장부 대신: 마그나의 병력 공격력 +8%.',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08, filter: MAG }] },
+    { id: 'mag_docMagnet', name: '강자성 교리', unlockLevel: 15,
+      description: '고물상 장부 대신: 고철 회수가 15%에서 30%로 늘고, 마그나의 병력 장갑 +1.',
+      modifiers: [{ stat: 'scrapRefund', op: 'add', value: 0.15, filter: MAG }, { stat: 'armor', op: 'add', value: 1, filter: MAG }] },
   ],
   units: [
     {

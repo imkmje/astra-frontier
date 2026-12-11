@@ -41,6 +41,9 @@ const commander: CommanderDef = {
     { id: 'grt_docOverbuilt', name: '과적 교리', unlockLevel: 10,
       description: '덧댄 장갑 대신: 그리트 병력의 최대 체력이 12% 늘어난다.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: MINE }] },
+    { id: 'grt_docRivet', name: '리벳 교리', unlockLevel: 15,
+      description: '덧댄 장갑 대신: 그리트의 병력 장갑 +2, 최대 체력 +6%. 싸지 않아도 질기다.',
+      modifiers: [{ stat: 'armor', op: 'add', value: 2, filter: MINE }, { stat: 'maxHp', op: 'mul', value: 0.06, filter: MINE }] },
   ],
   units: [
     {

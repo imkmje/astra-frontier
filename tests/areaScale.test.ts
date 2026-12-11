@@ -16,7 +16,8 @@ describe('범위 성장 (3.45)', () => {
     expect(areaMul(1)).toBe(1);
     expect(areaMul(10)).toBeCloseTo(1.225);
     expect(areaMul(10, { troops: 10, command: 10, signature: 10 })).toBeCloseTo(1.525);
-    expect(areaMul(99)).toBeCloseTo(1.225); // 레벨은 10까지만
+    expect(areaMul(20)).toBeCloseTo(1.325); // 4.25: 11~20레벨은 1%씩
+    expect(areaMul(99)).toBeCloseTo(1.325); // 레벨은 20까지만
   });
   it('반경만 키우고 피해는 그대로', () => {
     const e = scaleEffect({ kind: 'damageArea', radius: 100, damage: 50 }, 1.5);

@@ -46,6 +46,9 @@ const commander: CommanderDef = {
         { stat: 'unitCost', op: 'mul', value: -0.1, filter: BIO }, { stat: 'buildTime', op: 'mul', value: -0.15, filter: BIO },
         { stat: 'regen', op: 'add', value: 0.005, filter: BIO },
       ] },
+    { id: 'sel_docSymbiosis', name: '공생 교리', unlockLevel: 15,
+      description: '재생 조직 대신: 생체 병력이 한 대상을 칠 때 깎은 체력의 12%만큼 자기 체력을 채운다.',
+      modifiers: [{ stat: 'lifesteal', op: 'add', value: 0.12, filter: BIO }] },
   ],
   units: [
     {

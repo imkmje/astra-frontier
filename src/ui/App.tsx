@@ -3,6 +3,7 @@
  * (옛 설명) 전투 화면(BattlefieldCanvas)이 붙기 전까지, 데이터가 제대로 읽히는지와
  * 주력/부관 편성 · 세이브 · 업데이트 기록이 동작하는지 확인하는 용도.
  */
+import { isApex } from '../data/levelsBeyond';
 import { originName } from '../data/origins';
 import { Icon } from './Icon';
 import { groupByOrigin } from '../data/origins';
@@ -88,6 +89,7 @@ const ctx = {
   mainCommanderId: commanderIds[0] ?? '',
   deputyId: deputyOptions.find((d) => d.id !== commanderIds[0])?.id ?? '',
   maxLevel: progression.maxCommanderLevel,
+  expTable: progression.expToReachLevel,
 };
 
 export default function App() {
@@ -138,7 +140,7 @@ export default function App() {
         const m = missions.find((q) => q.id === missionId);
         if (!m) return false;
         const deputyId = commanders.find((c) => c.id !== mainCommanderId && c.id !== allyId)?.id ?? mainCommanderId;
-        setBattle({ mission: m, loadout: { mainCommanderId, deputyId, allyId }, level: 10, unlockAll: true, speed: 1, difficulty: 'normal', run: 0, research: {}, allyLevel: 10 });
+        setBattle({ mission: m, loadout: { mainCommanderId, deputyId, allyId }, level: 20, unlockAll: true, speed: 1, difficulty: 'normal', run: 0, research: {}, allyLevel: 20 });
         return true;
       },
     });
@@ -527,7 +529,7 @@ export default function App() {
                   return (
                     <button key={c.id} role="radio" aria-checked={!randomCmdrOn && save.loadout.mainCommanderId === c.id} aria-label={`${c.name}, ${c.title}, ${lv}레벨`}
                       style={{ ['--cmdr' as string]: c.themeColor }} onClick={() => pick('main', c.id)}>
-                      <Portrait id={c.id} color={c.themeColor} size={76} />
+                      <Portrait id={c.id} color={c.themeColor} size={76} apex={isApex(lv)} />
                       <b>{c.name}</b>
                       <span className="tnum">Lv.{lv}</span>
                     </button>

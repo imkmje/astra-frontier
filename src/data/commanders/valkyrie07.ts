@@ -34,6 +34,9 @@ const commander: CommanderDef = {
     { id: 'vk_docVeteran', name: '정예 강하 교리', unlockLevel: 10,
       description: '강하 돌입 대신: 강하 부대의 최대 체력이 20%, 장갑이 1 늘어난다. 착지 직후가 아니라 끝까지 버티는 쪽.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.2, filter: { tagsAny: ['dropTroop'] } }, { stat: 'armor', op: 'add', value: 1, filter: { tagsAny: ['dropTroop'] } }] },
+    { id: 'vk_docSpear', name: '창끝 교리', unlockLevel: 15,
+      description: '강하 돌입 대신: 모든 아군 공격력 +8%, 병력 비용 -6%.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08 }, { stat: 'unitCost', op: 'mul', value: -0.06 }] },
   ],
   units: [
     {

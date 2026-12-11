@@ -29,6 +29,9 @@ const commander: CommanderDef = {
     { id: 'mg_docSapper', name: '공병 돌격 교리', unlockLevel: 10,
       description: '야전 축성 대신: 보행 기계의 최대 체력이 12% 늘고, 모든 아군의 시설 대상 피해가 20% 늘어난다.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: { tagsAny: ['mech'] } }, { stat: 'siegeDamage', op: 'mul', value: 0.2 }] },
+    { id: 'mg_docBunker', name: '참호 교리', unlockLevel: 15,
+      description: '야전 축성 대신: 모든 아군이 제자리를 지킬 때 받는 피해 -15%, 생산 시간 -10%.',
+      modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.15, whenHolding: true }, { stat: 'buildTime', op: 'mul', value: -0.1 }] },
   ],
   units: [
     {

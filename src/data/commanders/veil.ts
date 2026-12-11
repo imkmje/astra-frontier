@@ -41,6 +41,9 @@ const commander: CommanderDef = {
     { id: 'vel_docVeil', name: '장막 교리', unlockLevel: 10,
       description: '접힌 걸음 대신: 위상 회피 간격이 8초에서 5초로 줄어든다.',
       modifiers: [{ stat: 'phaseEvade', op: 'add', value: -3, filter: MINE }] },
+    { id: 'vel_docMirage', name: '신기루 교리', unlockLevel: 15,
+      description: '접힌 걸음 대신: 베일의 병력 공격 속도 +10%, 받는 피해 -5%.',
+      modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.1, filter: MINE }, { stat: 'damageTaken', op: 'mul', value: -0.05, filter: MINE }] },
   ],
   units: [
     {

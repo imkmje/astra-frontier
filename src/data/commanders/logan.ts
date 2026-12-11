@@ -49,6 +49,9 @@ const commander: CommanderDef = {
     { id: 'lg_docCounter', name: '역습 교리', unlockLevel: 10,
       description: '철벽 진형 대신: 모든 아군의 공격력이 10%, 자재 수입이 10% 늘어난다. 지키기보다 밀어붙이는 쪽.',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1 }, { stat: 'alloyIncome', op: 'mul', value: 0.1 }] },
+    { id: 'lg_docVanguard', name: '선봉 교리', unlockLevel: 15,
+      description: '철벽 진형 대신: 모든 아군 이동 속도 +8%, 공격력 +6%. 지키지 않고 먼저 나간다.',
+      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.08 }, { stat: 'attackDamage', op: 'mul', value: 0.06 }] },
   ],
   units: [
     {

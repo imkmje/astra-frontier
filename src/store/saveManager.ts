@@ -22,7 +22,7 @@ import type {
 } from '../engine/types';
 
 export const SAVE_KEY = 'astra-frontier.save';
-const DEFAULT_MAX_LEVEL = 10;
+const DEFAULT_MAX_LEVEL = 20;
 
 /* ───────────────────────────── 기본 세이브 ───────────────────────────── */
 
@@ -305,6 +305,8 @@ export interface ReconcileCtx {
   researchNodeIds: string[];
   /** 편성 가능한 추가 부관 id (DeputyDef 등). 생략 시 commanderIds 만 허용 */
   extraDeputyIds?: string[];
+  /** 레벨 표 (expToReachLevel). 주면 저장된 레벨을 경험치에 맞춰 올린다 — 최대 레벨이 늘었을 때 (4.25) */
+  expTable?: number[];
 }
 
 /** 현재 데이터 기준으로 세이브 보정: 신규 사령관 추가, 모르는 연구 제거, 편성 수정 */
@@ -312,6 +314,14 @@ export function reconcileSave(save: SaveData, ctx: ReconcileCtx): SaveData {
   const commanders = { ...save.commanders };
   for (const id of ctx.commanderIds) {
     if (!commanders[id]) commanders[id] = { level: 1, exp: 0 };
+  }
+  if (ctx.expTable) {
+    const t = ctx.expTable;
+    for (const [id, c] of Object.entries(commanders)) {
+      let lv = 1;
+      for (let l = 2; l < t.length; l++) { if (c.exp >= t[l]) lv = l; else break; }
+      if (lv > c.level) commanders[id] = { ...c, level: lv };
+    }
   }
 
   const known = new Set(ctx.researchNodeIds);

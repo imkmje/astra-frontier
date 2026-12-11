@@ -2,6 +2,7 @@
  * 성장 화면: 궤도 연구(개척 데이터로 사는 계정 공용 영구 강화), 사령관 레벨 보상 미리보기, 지휘 숙련(3.20).
  * 연구는 모든 사령관에게 적용되고, 레벨 보상은 그 사령관이 주력일 때만 적용된다.
  */
+import { APEX_LEVEL, APEX_TITLE, isApex } from '../data/levelsBeyond';
 import { ScreenHeader } from './ScreenHeader';
 import { Portrait } from './Portrait';
 import { useState, type CSSProperties } from 'react';
@@ -147,7 +148,7 @@ function TrainTab({ save, cmdId, setCmdId, onCommit, setMsg }: { save: SaveData;
           const l = levelFromExp(save.commanders[x.id]?.exp ?? 0, progression);
           return (
             <button key={x.id} className="gr-cmdr" aria-pressed={x.id === c.id} onClick={() => setCmdId(x.id)} style={{ ['--cmdr' as string]: x.themeColor }}>
-              <Portrait id={x.id} color={x.themeColor} size={40} />
+              <Portrait id={x.id} color={x.themeColor} size={40} apex={isApex(l)} />
               <b>{x.name}</b>
               <span className="tnum">Lv.{l}</span>
             </button>
@@ -215,7 +216,7 @@ function LevelTab({ save, cmdId, setCmdId }: { save: SaveData; cmdId: string; se
           const on = x.id === c.id;
           return (
             <button key={x.id} className="gr-cmdr" aria-pressed={on} onClick={() => setCmdId(x.id)} style={{ ['--cmdr' as string]: x.themeColor }}>
-              <Portrait id={x.id} color={x.themeColor} size={40} />
+              <Portrait id={x.id} color={x.themeColor} size={40} apex={isApex(l)} />
               <b>{x.name}</b>
               <span className="tnum">Lv.{l}</span>
             </button>
@@ -245,6 +246,10 @@ function LevelTab({ save, cmdId, setCmdId }: { save: SaveData; cmdId: string; se
                   const t = perkText(p);
                   return <li key={i} style={{ fontSize: 15, lineHeight: 1.45, color: t.kind === '해금' ? 'var(--ink)' : 'var(--ink-dim)' }}>{t.text}</li>;
                 })}
+                {(c.doctrines ?? []).filter((d) => d.unlockLevel === l.level).map((d) => (
+                  <li key={d.id} style={{ fontSize: 15, lineHeight: 1.45, color: 'var(--ink)' }}>교리 해금: {d.name}</li>
+                ))}
+                {l.level === APEX_LEVEL && <li style={{ fontSize: 15, lineHeight: 1.45, color: '#ffd166' }}>초상 금테 · 칭호 「{APEX_TITLE}」</li>}
               </ul>
             </div>
           );
