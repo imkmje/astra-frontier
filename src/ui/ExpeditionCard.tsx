@@ -5,7 +5,7 @@
  */
 import { useState } from 'react';
 import { EXPEDITION_BONUS, EXPEDITION_LEN, supplyChoices } from '../data/expedition';
-import { EXPEDITION_SUPPLY_MUL, SORTIE_SUPPLY_MAX, sortieSupplyById } from '../data/sortieSupplies';
+import { EXPEDITION_SUPPLY_MUL, sortieSupplyById } from '../data/sortieSupplies';
 import { SupplyPicker } from './SupplyPicker';
 import { difficultyOf } from '../engine/difficulty';
 import type { Difficulty, MissionDef, SaveData } from '../engine/types';
@@ -51,8 +51,7 @@ export function ExpeditionCard({ save, missions, poolSize, commanderName, mainNa
         {ready && supplies && onSupplies && (
           <SupplyPicker supplies={supplies} onSupplies={onSupplies} data={save.account.frontierData} mul={EXPEDITION_SUPPLY_MUL}
             h3Style={{ margin: '4px 0 0', fontSize: 17 }}
-            title="원정 보급품" sub={`세 작전 내내, ${SORTIE_SUPPLY_MAX}개까지. 값은 한 판의 ${EXPEDITION_SUPPLY_MUL}배`}
-            after="원정을 시작할 때 치르며, 원정이 어떻게 끝나든 돌려받지 않습니다." />
+            title="원정 보급품" sub={`세 작전 내내, 값 ${EXPEDITION_SUPPLY_MUL}배, 환불 없음`} />
         )}
         <p className="ops-exp-who">{ready ? `${mainName}, ${difficultyOf(difficulty).label} 난이도로 시작한다. 사령관과 난이도는 이전 화면에서 바꾼다.` : `작전을 ${EXPEDITION_LEN - poolSize}개 더 깨면 열린다.`}</p>
       </section>

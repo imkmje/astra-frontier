@@ -1,0 +1,56 @@
+/**
+ * 4.31: 스킬·패시브를 한눈에 읽는 짧은 요약 ("범위 피해 120", "사거리 +12%").
+ * 출격 준비의 부관 카드처럼 설명 문장을 다 읽기 어려운 곳에 쓴다.
+ */
+import type { Effect, PassiveDef, SkillDef, StatModifier } from '../engine/types';
+import { unitById } from '../data/registry';
+
+const STAT: Record<string, string> = {
+  maxHp: '체력', armor: '장갑', maxShield: '보호막', shieldRegen: '보호막 회복',
+  moveSpeed: '이동 속도', attackDamage: '공격력', attackCooldown: '공격 속도', attackRange: '사거리',
+  siegeDamage: '건물 피해', damageTaken: '받는 피해', healPerSecond: '초당 회복', regen: '재생',
+  echoPulse: '잔향 폭발', scrapRefund: '고철 회수', phaseEvade: '위상 회피', chill: '냉기',
+  shatter: '파쇄 피해', lifesteal: '흡혈', buildTime: '생산 시간', unitCost: '병력 비용',
+  skillCooldown: '스킬 대기', skillEtherCost: '스킬 에테르', alloyIncome: '자재 수입', etherIncome: '에테르 수입',
+  startAlloy: '시작 자재', startEther: '시작 에테르',
+};
+
+/** 0.002 → 0.2, 0.12 → 12 (작은 값은 소수 한 자리) */
+const pc = (v: number) => (Math.abs(v) < 0.1 ? +(v * 100).toFixed(1) : Math.round(v * 100));
+/** 수정자 하나 → "사거리 +12%" */
+export function modText(m: StatModifier): string {
+  const name = STAT[m.stat] ?? m.stat;
+  // 공격 대기(attackCooldown)가 줄면 공격 속도가 빨라진다: 부호를 뒤집어 읽는다
+  const v = m.stat === 'attackCooldown' ? -m.value : m.value;
+  if (m.stat === 'regen' && m.op === 'add') return `재생 초당 ${pc(v)}%`;
+  if (m.op === 'mul') return `${name} ${v > 0 ? '+' : ''}${pc(v)}%`;
+  const pct = m.stat === 'regen' || m.stat === 'chill' || m.stat === 'shatter' || m.stat === 'lifesteal' || m.stat === 'scrapRefund' || m.stat === 'echoPulse';
+  return pct ? `${name} +${pc(v)}%` : `${name} ${v > 0 ? '+' : ''}${v}`;
+}
+
+function effectText(e: Effect): string {
+  switch (e.kind) {
+    case 'damageArea': return `범위 피해 ${e.damage}`;
+    case 'bombardment': return `포격 ${e.shells}발`;
+    case 'beam': return `광선 초당 ${e.damagePerSecond}`;
+    case 'zone': return e.slow ? `지대 감속 ${Math.round(e.slow * 100)}%` : `지대 피해`;
+    case 'spawnUnits': return `${unitById.get(e.unitId)?.name ?? '병력'} ${e.count}기`;
+    case 'barrier': return `방벽 ${e.hp}`;
+    case 'buff': return `${e.modifiers.slice(0, 1).map(modText).join('')} ${e.duration}초`;
+    case 'heal': return `치유 ${e.amount}`;
+    case 'grantResource': return [e.resource.alloy ? `자재 +${e.resource.alloy}` : '', e.resource.ether ? `에테르 +${e.resource.ether}` : ''].filter(Boolean).join(' ');
+    case 'siegeVolley': return '공성 일제 사격';
+  }
+}
+
+/** 스킬 → 효과 한두 개 ("범위 피해 120 · 지대 감속 40%") */
+export function skillSummary(s: SkillDef): string {
+  const parts = [...new Set(s.effects.map(effectText).filter(Boolean))];
+  return parts.slice(0, 2).join(' · ');
+}
+
+/** 패시브 → 수정자 한두 개. 수정자가 없으면 이름 */
+export function passiveSummary(p: PassiveDef): string {
+  const mods = p.modifiers ?? [];
+  return mods.length ? mods.slice(0, 2).map(modText).join(' · ') : p.name;
+}

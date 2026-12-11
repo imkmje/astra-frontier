@@ -15,9 +15,10 @@ import { expRecipients, levelFromExp, masteryFor } from '../store/saveManager';
 import { areaLabel, areaMul } from '../engine/areaScale';
 import { Portrait } from './Portrait';
 import { SkillIcon } from './SkillIcon';
+import { passiveSummary, skillSummary } from './effectSummary';
 import { Dialogue } from './Dialogue';
 import { missionKicker, type MissionFlag } from './MissionDetail';
-import { SORTIE_SUPPLY_MAX, suppliesPrice } from '../data/sortieSupplies';
+import { suppliesPrice } from '../data/sortieSupplies';
 import { SupplyPicker } from './SupplyPicker';
 
 const DIFF_KEY = 'astra-frontier.difficulty';
@@ -103,37 +104,33 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
             {main && !(main.doctrines?.length) && <p style={S.note}>패시브 <b style={{ color: 'var(--ink)' }}>{main.passive.name}</b>: {main.passive.description}</p>}
             {main?.mechanic && <p style={S.note}>고유 장치 <b style={{ color: main.themeColor }}>{main.mechanic.name}</b>: {main.mechanic.description}</p>}
 
-            <h3 style={S.h3}>지원 부관 <small style={S.dim}>스킬 하나와 패시브 하나를 빌려 온다</small></h3>
+            <h3 style={S.h3}>지원 부관 <small style={S.dim}>스킬 하나와 패시브 하나를 빌려 온다. 노란 점 세력은 시너지</small></h3>
             <div className="dep-board" role="radiogroup" aria-label="지원 부관">
               {groupDeputiesByOrigin(deputyOptions).map((g) => (
                 <div key={g.key} className="dep-group" role="group" aria-label={g.label}>
-                  <span>{g.label}</span>
-                  <div>
-                    {g.items.map((d) => {
-                      const blocked = lo.mainCommanderId === d.id;
-                      const match = !!main && g.key !== 'dedicated' && d.origin === main.origin;
-                      return (
-                        <button key={d.id} role="radio" aria-checked={lo.deputyId === d.id} disabled={blocked} className="dep-tile" style={{ ['--cmdr' as string]: d.themeColor }}
-                          aria-label={`${d.name}, ${blocked ? '주력으로 편성됨' : d.skill.name}`} onClick={() => onPick('deputy', d.id)}>
-                          <span className="dep-ico"><SkillIcon id={d.skill.id} glyph={d.skill.glyph} size={26} /></span>
-                          <span className="dep-name">{d.name}</span>
-                          {match && !blocked && <i className="syn-dot" aria-hidden />}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <span className="dep-label">{g.label}{main && g.key !== 'dedicated' && g.items[0]?.origin === main.origin && <i className="syn-dot" aria-hidden />}</span>
+                  {g.items.map((d) => {
+                    const blocked = lo.mainCommanderId === d.id;
+                    return (
+                      <button key={d.id} role="radio" aria-checked={lo.deputyId === d.id} disabled={blocked} className="dep-card" style={{ ['--cmdr' as string]: d.themeColor }}
+                        aria-label={`${d.name}, ${blocked ? '주력으로 편성됨' : d.skill.name}`} title={`${d.skill.description}\n패시브: ${d.passive.description}`} onClick={() => onPick('deputy', d.id)}>
+                        <span className="dep-ico"><SkillIcon id={d.skill.id} glyph={d.skill.glyph} size={24} /></span>
+                        <span className="dep-txt">
+                          <b>{d.skill.name}</b>
+                          <span className="dep-fx">{skillSummary(d.skill)}</span>
+                          <span className="dep-who"><em>{d.name}</em> {passiveSummary(d.passive)}</span>
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               ))}
             </div>
             {dep && (
-              <div className="dep-card" style={{ ['--cmdr' as string]: dep.themeColor }}>
-                <span className="dep-ico big"><SkillIcon id={dep.skill.id} glyph={dep.skill.glyph} size={34} /></span>
-                <div style={{ display: 'grid', gap: 3, minWidth: 0 }}>
-                  <b style={{ fontSize: 16 }}>{dep.skill.name} <span style={{ color: 'var(--ether)', fontSize: 13, fontWeight: 400 }}>에테르 {dep.skill.etherCost}, {dep.skill.cooldown}초</span></b>
-                  <span style={S.note}>{dep.skill.description}</span>
-                  <span style={S.note}><b style={{ color: dep.themeColor }}>{dep.name}</b> 패시브 <b style={{ color: 'var(--ink)' }}>{dep.passive.name}</b>: {dep.passive.description}</span>
-                </div>
-              </div>
+              <p style={S.note}>
+                <b style={{ color: dep.themeColor }}>{dep.skill.name}</b> <span style={{ color: 'var(--ether)' }}>에테르 {dep.skill.etherCost}, {dep.skill.cooldown}초</span>. {dep.skill.description}
+                {' '}패시브 <b style={{ color: 'var(--ink)' }}>{dep.passive.name}</b>: {dep.passive.description}
+              </p>
             )}
 
         </section>
@@ -221,8 +218,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
             )}</p>
 
             <SupplyPicker supplies={supplies} onSupplies={onSupplies} data={save.account.frontierData} h3Style={S.h3}
-              title="출격 보급품" sub={`이번 판에만, ${SORTIE_SUPPLY_MAX}개까지. 출격할 때 값을 치릅니다`}
-              after="이기든 지든 돌려받지 않고, 재도전에는 따라가지 않습니다." />
+              title="출격 보급품" sub="이번 판만, 환불 없음" />
           {m.dialogue?.intro && m.dialogue.intro.length > 0 && (
             <div style={S.panel}>
               <h3 style={S.h3}>출격 전 교신</h3>
