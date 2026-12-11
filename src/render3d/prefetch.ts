@@ -21,6 +21,7 @@ export function battleAssetUrls(m: MissionDef): string[] {
     ...MODELS.flatMap((n) => [`${BASE}models/${n}/${n}.gltf`, `${BASE}models/${n}/${n}.bin`,
       ...['diff', 'nor_gl', 'arm'].map((k) => `${BASE}models/${n}/textures/${n}_${k}_1k.jpg`)]),
     ...['leela', 'mike', 'george'].map((n) => `${BASE}mechs/${n}.glb`),
+    ...['bob', 'striker', 'insurgent', 'executioner'].map((n) => `${BASE}ships/${n}.glb`),
   ];
 }
 

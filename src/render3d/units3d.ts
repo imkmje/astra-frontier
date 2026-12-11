@@ -16,6 +16,7 @@ import type { KitId } from './originKits';
 import { kitFor } from './originKits';
 import { bake, type BakedModel, type BakedPart } from './bake';
 import { buildMechPose, hasMech, SHOOT_POSE, type MechId } from './mechKit';
+import { buildShip, SHIP_UNITS } from './shipKit';
 import type { UnitDef, UnitState } from '../engine/types';
 import { morphOf } from '../engine/types';
 import { CRACK_AT, morphPose, type MorphPose } from '../engine/morph';
@@ -313,6 +314,23 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
     mutantNext = true;
     try { return buildTemplate(kind, variant, lv, ph, sig.slice(MUTANT_SIG.length)); } finally { mutantNext = false; }
   }
+  // 4.33: 세라프 공군은 공개 우주선 모델(Quaternius, CC0) — 질감 도장은 그대로, 불꽃만 아군 색
+  if (sig.startsWith('ship:') && unitLook.frontier) {
+    const g = buildShip(SHIP_UNITS[sig.slice(5)], kind === 'drone' ? 3.2 : 9);
+    if (g) {
+      const base = recolorFor(variant, lv);
+      const recolor = (m: THREE.Material): THREE.Material => {
+        if (!m.userData.kit) return base ? base(m) : m.clone();
+        // 도장은 지키되, AI 아군은 초록 테두리 빛으로 구분
+        const c = m.clone() as THREE.MeshStandardMaterial;
+        if (variant === 'friend') addRim(c, new THREE.Color(FRIEND_GREEN), Math.max(0.5, unitLook.rim * 1.2));
+        else addRim(c, new THREE.Color(unitLook.player), unitLook.rim);
+        return c;
+      };
+      return { model: bakeM(g, { recolor }), base: kind === 'drone' ? 5 : 9 };
+    }
+    return buildTemplate(kind, variant, lv, ph, '');
+  }
   // 3.32: 사령관 전용 병력 모델 (병종 id 로 고른다)
   if (sig.startsWith('um:') && unitLook.frontier) {
     const build = COMMANDER_MODELS[sig.slice(3)];
@@ -554,7 +572,7 @@ export class UnitLayer {
     if (!k) {
       const c = classify(def);
       const own = this.owner(def.id);
-      k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY, sig: def.visual.kit && c.variant === 'enemy' ? `${ENEMY_KIT}${def.visual.kit}${def.visual.tone ? `:${def.visual.tone}` : ''}` : def.id in COMMANDER_MODELS ? `um:${def.id}` : def.id in SIGNATURES ? def.id : c.kind === 'soldier' && own && own in SOLDIER_SIGS && c.variant !== 'enemy' ? `cmd:${own}` : '' };
+      k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY, sig: def.id in SHIP_UNITS && c.variant !== 'enemy' ? `ship:${def.id}` : def.visual.kit && c.variant === 'enemy' ? `${ENEMY_KIT}${def.visual.kit}${def.visual.tone ? `:${def.visual.tone}` : ''}` : def.id in COMMANDER_MODELS ? `um:${def.id}` : def.id in SIGNATURES ? def.id : c.kind === 'soldier' && own && own in SOLDIER_SIGS && c.variant !== 'enemy' ? `cmd:${own}` : '' };
       this.kindCache.set(def.id, k);
     }
     return k;

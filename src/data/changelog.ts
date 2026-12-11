@@ -21,6 +21,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.33.0', date: '2026-12-11', kind: 'minor', title: '세라프 공군 실제 우주선 모델 · 스킬 그림 추가',
+    changes: [
+      { category: '변경', text: '세라프의 말벌 드론·강습 건십·창공 포격기·공중 모함을 손으로 조립한 도형 대신 무늬와 도장이 그려진 실제 우주선 모델로 바꿨습니다. (Quaternius 「Ultimate Spaceship Pack」, 누구나 쓸 수 있는 공개 저작물)' },
+      { category: '변경', text: 'AI 아군 세라프의 기체는 초록 테두리 빛으로 내 기체와 구분됩니다.' },
+      { category: '신규', text: '스킬·업그레이드 그림을 몇 개 더 그려 넣었습니다.' },
+    ],
+  },
+  {
     version: '4.32.0', date: '2026-12-11', kind: 'minor', title: '3D 화질 올림 · 발키리·아이언클레드·로건 병력 새 모델 · 스킬 그림',
     changes: [
       { category: '변경', text: '전장 3D 화질을 올렸습니다. 기본(보통) 화질이 아이패드 화면 해상도의 절반으로 그리고 테두리 다듬기도 꺼져 있어 병력이 도트처럼 깨져 보였습니다. 이제 보통은 1.5배 해상도에 테두리 다듬기를 켜고, 높음은 화면 해상도 그대로 그립니다. 느려지면 전처럼 자동으로 해상도를 낮춥니다. 화면 낟알(노이즈)도 줄였습니다.' },

@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as F from '../render3d/frontierModels';
 import { COMMANDER_MODELS } from '../render3d/commanderModels';
+import { buildShip, loadShips, SHIP_IDS } from '../render3d/shipKit';
 
 const r = new THREE.WebGLRenderer({ antialias: true });
 r.setPixelRatio(1); r.setSize(innerWidth, innerHeight);
@@ -27,6 +28,11 @@ const items: Array<[string, (ph?: number) => THREE.Object3D]> = Object.entries(F
 // ?cmd=sel_ : 사령관 전용 병력 모델을 id 앞머리로 골라 본다
 const cmd = q.get('cmd');
 if (cmd) items.splice(0, items.length, ...Object.entries(COMMANDER_MODELS).filter(([k]) => k.startsWith(cmd)).map(([k, b]) => [k, (ph?: number) => b(ph ?? -1)] as [string, (ph?: number) => THREE.Object3D]));
+// ?ships=1 : 공개 우주선 모델(4.33)을 예전 수송선 옆에 놓고 본다
+if (q.get('ships')) {
+  await loadShips('/assets3d/');
+  items.splice(0, items.length, ['oldDropship', () => F.buildDropship()], ...SHIP_IDS.map((id) => [id, () => buildShip(id, 12)!] as [string, (ph?: number) => THREE.Object3D]));
+}
 const skip = q.get('skip');
 let list = items.filter(([k]) => (!only || k.toLowerCase().includes(only.toLowerCase())) && (!skip || !k.toLowerCase().includes(skip.toLowerCase())));
 // ?phases=4 : 첫 모델의 걸음 자세를 n장 늘어놓는다
