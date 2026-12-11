@@ -266,6 +266,8 @@ export interface SkillDef {
   fx?: FxCue;
   /** 아이콘용 간단 기호 (외부 이미지 금지 규칙) */
   glyph: string;
+  /** (4.43) 영웅형 사령관 유닛이 쓰는 순간 그 자리로 날아가 내려앉는다 (막힌 곳이면 가장 가까운 빈 곳) */
+  heroLeap?: boolean;
 }
 
 /** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
@@ -405,7 +407,19 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 4.23 린네아 · 얼음 성소: 안의 내 병력은 allyModifiers, 적은 slow 배로 느려지고, 닫힐 때 안의 적은 freeze 초 얼어붙는다 */
   | { type: 'frostSanctum'; radius: number; recharge: number; duration: number; maxDistance: number; slow: number; freeze: number; allyModifiers: StatModifier[] }
   | { type: 'hostTakeover'; radius: number; recharge: number; maxDistance: number; maxUnits: number; hpCap: number; duration: number; modifiers: StatModifier[] }
+  /** 4.43 레녹스 · 강화복 모드: 버튼 하나로 사령관 강화복(heroId)의 모드를 차례로 바꾼다. 바꾼 뒤 switchCooldown 초 동안은 못 바꾼다.
+   *  모드마다 강화복에 modifiers, 그리고 aura 가 있으면 둘레 radius 안의 내 병력에 aura.modifiers */
+  | { type: 'suitMode'; heroId: Id; switchCooldown: number; modes: SuitModeDef[] }
 );
+
+/** 4.43 강화복 모드 하나 */
+export interface SuitModeDef {
+  id: 'thrust' | 'artillery' | 'bulwark';
+  name: string;
+  description: string;
+  modifiers: StatModifier[];
+  aura?: { radius: number; modifiers: StatModifier[] };
+}
 
 /** 사령관 기원 (2.1.0). 출신 기술·생물 계통. 적지 않으면 '강철' */
 export type Origin = '강철' | '공생' | '항성' | '위상' | '잔향' | '결정' | '고철' | '서리';
@@ -695,6 +709,8 @@ export interface MechanicState {
   hunt?: { x: number; y: number; until: number } | null;
   /** 4.23 린네아 얼음 성소 */
   sanctum?: { x: number; y: number; until: number } | null;
+  /** 4.43 강화복 모드: 지금 모드 번호와 다시 바꿀 수 있는 시각 */
+  suit?: { mode: number; readyAt: number };
   /** 쓰러진 적의 넋 (3.35) */
   remnants?: Array<{ defId: Id; pos: Vec2; at: number }>;
   /** 거대 자석 (3.36): 쓴 횟수와 마지막 결과 (세운 수·끌어온 수·빨아들인 잔해) */
@@ -857,6 +873,9 @@ export type UnitOrder =
   | { type: 'followPath'; pathId: Id; index: number };
 
 export interface UnitState {
+  /** (4.43) 영웅이 날아 내려앉은 출발점과 시각 (렌더러가 비행 연출에 쓴다) */
+  leapFrom?: Vec2;
+  leapAt?: number;
   uid: number;
   defId: Id;
   side: Side;

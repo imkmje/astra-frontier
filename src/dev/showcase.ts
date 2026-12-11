@@ -41,6 +41,11 @@ if (q.get('turrets')) {
   await loadTurrets('/assets3d/');
   items.splice(0, items.length, ['oldTurret', () => F.buildTurret().root], ...TURRET_IDS.map((id) => [id, () => { const v = buildKitTurret(id, 4.2)!; F.shadeModel(v.root); return v.root; }] as [string, (ph?: number) => THREE.Object3D]));
 }
+// ?suit=1 : 레녹스 강화복 시안 (4.43)
+if (q.get('suit')) {
+  const { SUIT_DRAFTS } = await import('./suitDrafts');
+  items.splice(0, items.length, ...SUIT_DRAFTS.map(([k, b]) => [k, () => b()] as [string, (ph?: number) => THREE.Object3D]));
+}
 const skip = q.get('skip');
 let list = items.filter(([k]) => (!only || k.toLowerCase().includes(only.toLowerCase())) && (!skip || !k.toLowerCase().includes(skip.toLowerCase())));
 // ?phases=4 : 첫 모델의 걸음 자세를 n장 늘어놓는다

@@ -8,6 +8,7 @@
 import { commanderById, commanders, unitById } from '../data/registry';
 import type { BattleCtx } from './combat';
 import { emit } from './fx';
+import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
 import { refreshUnitStats } from './stats';
 import type { BattleState, CommanderDef, HeroDef, HeroState, UnitState, Vec2 } from './types';
@@ -120,3 +121,30 @@ const HERO_UNITS = new Set(commanders.flatMap((c) => (c.hero ? [c.hero.unit.id] 
 export const isHeroUnit = (u: { defId: string }) => HERO_UNITS.has(u.defId);
 /** 사령관 유닛 정의 (없으면 undefined) */
 export const heroUnitDef = (id: string) => (HERO_UNITS.has(id) ? unitById.get(id) : undefined);
+
+/**
+ * (4.43) 날아가 내려앉기: 사령관 유닛이 pos 로 순간 이동한다(추진 비행 연출은 렌더러가 맡는다).
+ * 바위·벽 같은 막힌 칸이면 pos 에서 시작점 쪽으로 물러나며 처음 비어 있는 곳에 내린다 — 지형은 넘지 못한다는 규칙과 맞춘다:
+ * 날아서 가도 막힌 곳 '위'에는 서지 못한다.
+ */
+export function heroLeap(s: BattleState, ctx: BattleCtx, pos: Vec2, who: HeroOwner = 'player'): boolean {
+  const u = heroUnit(s, who);
+  if (!u) return false;
+  const nav = navOf(ctx.mission);
+  const from = { ...u.pos };
+  // 날아가지만 지형(바위·절벽)은 넘지 못한다: 길 위 첫 막힘 바로 앞에서 멈춘다
+  let to = { ...from };
+  const steps = 24;
+  for (let k = 1; k <= steps; k++) {
+    const p = { x: from.x + (pos.x - from.x) * (k / steps), y: from.y + (pos.y - from.y) * (k / steps) };
+    if (nav && blockedAt(nav, p)) break;
+    to = p;
+  }
+  if ((to.x - from.x) ** 2 + (to.y - from.y) ** 2 < 4) return false;
+  emit(s, 'smoke', from, '#9fb4c0', { count: 6, speed: 60, life: 0.8, size: u.radius, drag: 1.5 });
+  u.pos = to;
+  u.order = { type: 'idle' };
+  u.leapFrom = from;
+  u.leapAt = s.time;
+  return true;
+}

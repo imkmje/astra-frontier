@@ -44,6 +44,7 @@ const SPECS: Spec[] = [
   { id: 'borea', mech: { name: '눈보라', n: 6 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '얼어붙은 전선', title: '겨울 그 자체' },
   { id: 'linnea', mech: { name: '얼음 성소', n: 6 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '무너지지 않는 성소', title: '빙하의 수호자' },
   { id: 'vespa', mech: { name: '숙주 장악', n: 6 }, sig: { kind: 'kills', n: 150 }, sigName: '숙주의 행렬', title: '기생 군락의 여왕' },
+  { id: 'lennox', mech: { name: '강화복 모드', n: 12 }, sig: { kind: 'kills', n: 150 }, sigName: '혼자서도 충분해', title: '하늘을 나는 천재' },
   { id: 'bran', sig: { kind: 'kills', n: 150 }, sigName: '거신의 행진', title: '무쇠 어미의 조종사' },
   { id: 'skadi', mech: { name: '빙판 사냥터', n: 6 }, sig: { kind: 'fast', sec: 420 }, sigName: '설원의 추격', title: '눈 위의 늑대' },
 ];

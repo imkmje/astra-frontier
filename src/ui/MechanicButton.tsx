@@ -12,7 +12,7 @@
 import type { CSSProperties } from 'react';
 import { commanderById, unitById } from '../data/registry';
 import { HoldButton } from './HoldButton';
-import { activeBlizzard, activeEclipse, activeHunt, activeSanctum, liveNests, mechanicOf, raisedUnits, siegeSummary } from '../engine/mechanics';
+import { activeBlizzard, activeEclipse, activeHunt, activeSanctum, cycleSuitMode, liveNests, mechanicOf, raisedUnits, siegeSummary, suitHero, suitModeOf } from '../engine/mechanics';
 import type { BattleState } from '../engine/types';
 
 interface Props {
@@ -38,7 +38,22 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
   let fill: number | null = null;
   let onClick = onAim;
 
-  if (m.type === 'dropBeacon') {
+  if (m.type === 'suitMode') {
+    const { index, readyIn } = suitModeOf(s);
+    const cur = m.modes[index];
+    const next = m.modes[(index + 1) % m.modes.length];
+    const hero = suitHero(s, m);
+    title = `${cur?.name ?? ''} 모드`;
+    ready = !!hero && readyIn <= 0;
+    fill = readyIn > 0 ? 1 - readyIn / m.switchCooldown : null;
+    sub = !hero ? '강화복 정비 중' : readyIn > 0 ? `${Math.ceil(readyIn)}초 뒤 변경` : `누르면 ${next?.name ?? ''}`;
+    onClick = () => {
+      const r = cycleSuitMode(s);
+      if (r.ok) { onToast(`${next?.name} 모드: ${next?.description}`); return; }
+      if (r.reason === 'noTitan') onToast('강화복이 정비 중입니다. 기지에서 다시 나오면 바꿀 수 있습니다');
+      else if (r.reason === 'charge') onToast(`모드를 막 바꿨습니다. ${Math.ceil(readyIn)}초 뒤 다시 바꿀 수 있습니다`);
+    };
+  } else if (m.type === 'dropBeacon') {
     title = '강하 지점';
     sub = s.mechanic.beacon ? '신호기 설치됨' : '기지 (기본)';
   } else if (m.type === 'siegeMode') {
@@ -243,6 +258,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
   if (!m) return null;
   const how = m.type === 'raiseDead' ? '자동 — 누를 필요 없음. 버튼에는 지금 서 있는 망령 수가 보입니다'
     : m.type === 'siegeMode' ? '공성 병종을 고른 뒤 버튼을 누르면 전개·해제'
+    : m.type === 'suitMode' ? `누를 때마다 ${m.modes.map((x) => x.name).join(' → ')} 순서로 바뀝니다 (조준 없음, 바꾼 뒤 ${m.switchCooldown}초 대기)`
     : m.type === 'dropBeacon' ? '버튼을 누른 뒤 지도에서 강하 지점을 고르기 (충전 없음)'
     : '아래 막대가 다 차면 버튼을 누른 뒤 지도에서 쓸 곳을 고르기';
   return { kind: 'mechanic', title: `${c?.name ?? ''}의 고유 장치 · ${m.name}`, body: m.description, how, ...(auto !== undefined ? { auto } : {}) };

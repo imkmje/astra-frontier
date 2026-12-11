@@ -47,6 +47,7 @@ export const LIVERIES: Record<string, Livery> = {
   arche: { id: 'arche', hull: 0x4a5426, dark: 0x2a3016, accent: 0xb8e05a },          // 군체 모체: 이끼빛 갑각, 연두 점액
   rien: { id: 'rien', hull: 0x55586a, dark: 0x2a2b36, accent: 0xb9a6ff },           // 잔향: 어스름 보라
   helia: { id: 'helia', hull: 0xcfc6ae, dark: 0x5e5340, accent: 0xffd75e },          // 항성: 밝은 상아, 금빛
+  lennox: { id: 'lennox', hull: 0x8a96a3, dark: 0x2b333b, accent: 0x62e0d0 },       // 날으는 발명가: 은회색 합금, 청록 반응로
   bran: { id: 'bran', hull: 0x6a5240, dark: 0x2f2620, accent: 0xe8b04a },            // 거신 조종사: 녹슨 갈색, 황동빛
   grit: { id: 'grit', hull: 0x6e5a44, dark: 0x3a2f26, accent: 0xffb347 },            // 고철: 녹슨 갈색, 주황 용접빛
   veil: { id: 'veil', hull: 0x3e5a66, dark: 0x22323a, accent: 0x7ff0ff },            // 위상: 짙은 청록, 물빛 발광
@@ -685,7 +686,14 @@ export class UnitLayer {
     for (const { u, def, pool, kind } of plan) {
       const tpl = pool.tpl;
       const sc = this.scaleOf(u, def, tpl, kind);
-      const X = u.pos.x * 0.1, Z = u.pos.y * 0.1;
+      let X = u.pos.x * 0.1, Z = u.pos.y * 0.1, lift = 0;
+      // (4.43) 추진 강하: 엔진에서는 곧장 옮겨졌지만 화면에서는 0.45초 동안 포물선을 그리며 날아간다
+      if (u.leapFrom && u.leapAt !== undefined && now - u.leapAt < 0.45) {
+        const k = Math.max(0, (now - u.leapAt) / 0.45), e = k * k * (3 - 2 * k);
+        X = (u.leapFrom.x + (u.pos.x - u.leapFrom.x) * e) * 0.1;
+        Z = (u.leapFrom.y + (u.pos.y - u.leapFrom.y) * e) * 0.1;
+        lift = Math.sin(k * Math.PI) * 5;
+      }
       const yaw = -u.facing;
       const tyaw = -u.turretAngle;
       const bob = kind === 'air' || kind === 'drone' || kind === 'wraith' ? Math.sin(t * 1.7 + u.uid) * 0.5
@@ -711,7 +719,7 @@ export class UnitLayer {
         }
         continue;
       }
-      const y = ground(X, Z) + tpl.base + bob;
+      const y = ground(X, Z) + tpl.base + bob + lift;
       if (pose?.cocoon) {
         // 고치: 몸 길이·폭·키를 넉넉히 덮는다
         const len = tpl.model.footprint * sc * 0.5;

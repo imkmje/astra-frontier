@@ -88,14 +88,19 @@ const RECIPES: Record<SoundKind, Recipe> = {
   shotLight: (a, t, v) => { a.hiss('bandpass', 3200, 1400, t, 0.05, 0.22 * v, 1.2); a.tone('square', 900, 260, t, 0.035, 0.05 * v); },
   shotHeavy: (a, t, v) => { a.hiss('lowpass', 900, 160, t, 0.18, 0.4 * v); a.tone('sine', 140, 45, t, 0.2, 0.45 * v); },
   shotRail: (a, t, v) => { a.tone('sawtooth', 2400, 180, t, 0.16, 0.12 * v); a.hiss('highpass', 2500, 5000, t, 0.12, 0.15 * v); },
-  shotBeam: (a, t, v) => { a.tone('sine', 620, 980, t, 0.14, 0.08 * v); a.tone('triangle', 1240, 1960, t, 0.14, 0.04 * v); },
+  shotBeam: (a, t, v) => { a.hiss('bandpass', 3000, 1200, t, 0.22, 0.16 * v, 1.6); a.tone('sawtooth', 220, 180, t, 0.2, 0.05 * v); },
   shotMissile: (a, t, v) => { a.hiss('bandpass', 700, 2600, t, 0.28, 0.22 * v, 2); },
   boomSmall: (a, t, v) => { a.hiss('lowpass', 1400, 180, t, 0.35, 0.5 * v); a.tone('sine', 110, 38, t, 0.3, 0.5 * v); },
   boomBig: (a, t, v) => { a.hiss('lowpass', 900, 90, t, 1.0, 0.75 * v); a.tone('sine', 70, 26, t, 0.8, 0.8 * v); a.hiss('bandpass', 400, 120, t + 0.05, 0.7, 0.3 * v, 0.7); },
   deathSmall: (a, t, v) => { a.hiss('highpass', 1800, 900, t, 0.08, 0.18 * v); a.tone('square', 320, 80, t, 0.1, 0.06 * v); },
   deathBig: (a, t, v) => { a.hiss('lowpass', 1600, 200, t, 0.45, 0.55 * v); a.tone('sine', 95, 35, t, 0.35, 0.5 * v); },
   baseHit: (a, t, v) => { a.tone('sine', 85, 50, t, 0.22, 0.45 * v); a.hiss('lowpass', 600, 150, t, 0.15, 0.25 * v); },
-  skill: (a, t, v) => { a.arp('sine', [440, 660, 880], t, 0.05, 0.22, 0.16 * v); a.hiss('bandpass', 1500, 4000, t, 0.3, 0.06 * v, 3); },
+  // 4.43: 삐삐 세 음 대신 — 공기를 빨아들이는 쉭 소리가 차오르고, 낮은 쿵 위에 살짝 어긋난 화음이 넓게 퍼진다
+  skill: (a, t, v) => {
+    a.hiss('bandpass', 600, 3800, t, 0.32, 0.12 * v, 1.4);
+    a.tone('sine', 98, 62, t + 0.22, 0.6, 0.3 * v, a.out, 0.01);
+    for (const [f, d] of [[392, 0], [588, 3], [784, -4]] as const) { a.tone('triangle', f * (1 + d / 1200), f, t + 0.22, 0.7, 0.045 * v, a.out, 0.02); a.tone('sine', f * 2.003, f * 2, t + 0.22, 0.5, 0.018 * v, a.out, 0.02); }
+  },
   warn: (a, t, v) => { a.arp('square', [880, 660, 880, 660], t, 0.13, 0.11, 0.07 * v); },
   wave: (a, t, v) => { a.tone('sawtooth', 110, 104, t, 0.7, 0.1 * v, a.out, 0.05); a.tone('sawtooth', 165, 156, t, 0.7, 0.07 * v, a.out, 0.05); },
   ready: (a, t, v) => { a.arp('sine', [1180, 1580], t, 0.06, 0.07, 0.08 * v); },
@@ -109,11 +114,45 @@ const RECIPES: Record<SoundKind, Recipe> = {
 /** 종류별 녹음 파일 수와 크기. 같은 소리가 기계처럼 반복되지 않게 2~3개 중 하나를, 높이를 조금씩 바꿔 낸다 */
 const SAMPLES: Partial<Record<SoundKind, { n: number; gain: number; rate?: number }>> = {
   shotLight: { n: 3, gain: 0.22 }, shotHeavy: { n: 3, gain: 0.4, rate: 0.85 }, shotRail: { n: 3, gain: 0.16 },
-  shotBeam: { n: 3, gain: 0.12, rate: 1.2 }, shotMissile: { n: 3, gain: 0.35 },
+  shotBeam: { n: 3, gain: 0.12, rate: 0.92 }, shotMissile: { n: 3, gain: 0.35 },
   boomSmall: { n: 3, gain: 0.4 }, boomBig: { n: 2, gain: 0.75 },
   deathSmall: { n: 3, gain: 0.35 }, deathBig: { n: 2, gain: 0.5, rate: 0.8 }, baseHit: { n: 3, gain: 0.55 },
 };
 const SFX_DIR = `${import.meta.env.BASE_URL}audio/sfx/`;
+
+/**
+ * 4.43 공간감: 소리마다 '울림(잔향)'에 얼마나 보낼지, 녹음 아래에 깔 '몸통' 합성음.
+ * 얇은 녹음(뾱뾱)만 나면 싸구려처럼 들려서, 낮은 쿵 소리와 넓은 울림을 겹쳐 무게를 준다.
+ * send: 잔향으로 보내는 양(0~1). body: 녹음과 함께 내는 합성 몸통음.
+ */
+const SPACE: Partial<Record<SoundKind, { send: number; body?: Recipe }>> = {
+  shotLight: { send: 0.12, body: (a, t, v) => { a.tone('sine', 210, 120, t, 0.06, 0.1 * v); } },
+  shotHeavy: { send: 0.28, body: (a, t, v) => { a.tone('sine', 120, 42, t, 0.28, 0.42 * v); a.hiss('lowpass', 500, 90, t, 0.35, 0.16 * v); } },
+  shotRail: { send: 0.3, body: (a, t, v) => { a.tone('sine', 160, 60, t, 0.18, 0.22 * v); a.hiss('bandpass', 5200, 1800, t + 0.01, 0.35, 0.05 * v, 4); } },
+  shotBeam: { send: 0.25, body: (a, t, v) => { a.tone('sine', 150, 110, t, 0.22, 0.14 * v); a.hiss('bandpass', 2600, 900, t, 0.3, 0.07 * v, 2.5); } },
+  shotMissile: { send: 0.3, body: (a, t, v) => { a.hiss('lowpass', 400, 160, t, 0.5, 0.18 * v); } },
+  boomSmall: { send: 0.4, body: (a, t, v) => { a.tone('sine', 85, 34, t, 0.45, 0.42 * v); } },
+  boomBig: { send: 0.55, body: (a, t, v) => { a.tone('sine', 62, 24, t, 1.1, 0.6 * v); a.hiss('lowpass', 300, 60, t + 0.03, 1.4, 0.3 * v); } },
+  deathSmall: { send: 0.2 },
+  deathBig: { send: 0.45, body: (a, t, v) => { a.tone('sine', 75, 30, t, 0.6, 0.45 * v); } },
+  baseHit: { send: 0.35, body: (a, t, v) => { a.tone('sine', 70, 40, t, 0.3, 0.35 * v); } },
+  skill: { send: 0.45 }, wave: { send: 0.5 }, captureWin: { send: 0.35 }, captureLose: { send: 0.35 }, upgrade: { send: 0.3 },
+};
+
+/** 넓은 들판 울림: 1.8초 동안 잦아드는 잡음(좌우 따로)을 높은 소리부터 빨리 사라지게 깎는다 */
+function makeImpulse(ctx: AudioContext, sec = 1.8): AudioBuffer {
+  const n = Math.floor(ctx.sampleRate * sec), buf = ctx.createBuffer(2, n, ctx.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch); let lp = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / n, k = 0.18 + 0.75 * t;           // 뒤로 갈수록 더 먹먹하게 (높은 소리가 먼저 사라짐)
+      lp += (Math.random() * 2 - 1 - lp) * (1 - k);
+      const pre = i < ctx.sampleRate * 0.012 ? 0 : 1;   // 12ms 뒤부터 울림 (가까운 벽이 없는 들판)
+      d[i] = lp * Math.pow(1 - t, 2.6) * pre;
+    }
+  }
+  return buf;
+}
 
 
 /* ───────────── 본체 ───────────── */
@@ -127,6 +166,8 @@ class Sfx {
   private recent = new Map<SoundKind, number[]>();
   private music: Track | null = null;
   private buffers = new Map<SoundKind, AudioBuffer[]>();
+  /** 4.43 잔향 보내기 입구 */
+  private verbIn: GainNode | null = null;
   prefs: SoundPrefs = loadPrefs();
 
   /** 첫 터치에 부른다. 이후에는 아무 일도 안 함 */
@@ -154,6 +195,15 @@ class Sfx {
     const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const d = noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    // 4.43 잔향: 효과음 일부를 넓은 들판 울림으로 보낸다
+    const verb = ctx.createConvolver(); verb.buffer = makeImpulse(ctx);
+    this.verbIn = ctx.createGain(); this.verbIn.gain.value = 0.55;
+    const verbHp = ctx.createBiquadFilter(); verbHp.type = 'highpass'; verbHp.frequency.value = 140; // 울림에 낮은 웅웅거림이 쌓이지 않게
+    this.verbIn.connect(verbHp).connect(verb).connect(this.sfxGain);
+    // 효과음 전체 다듬기: 귀를 찌르는 쇳소리(7kHz 위)는 살짝 깎고, 몸통(250Hz 근처)은 살짝 살린다
+    const tame = ctx.createBiquadFilter(); tame.type = 'highshelf'; tame.frequency.value = 7000; tame.gain.value = -4;
+    const body = ctx.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 260; body.Q.value = 0.8; body.gain.value = 2.5;
+    this.sfxGain.disconnect(); this.sfxGain.connect(tame).connect(body).connect(this.masterGain);
     this.ctx = ctx;
     this.kit = new AudioCtxKit(ctx, this.sfxGain, noise);
     this.applyPrefs();
@@ -220,6 +270,7 @@ class Sfx {
     for (const e of events) {
       let vol = 1;
       let pan = 0;
+      let far = 0;
       if (e.pos && !GLOBAL.has(e.kind)) {
         const dx = e.pos.x - listener.x;
         const dy = e.pos.y - listener.y;
@@ -229,32 +280,42 @@ class Sfx {
         vol = dist <= R ? 1 : Math.max(0, 1 - (dist - R) / (R * 1.6));
         if (vol < 0.04) continue;
         pan = Math.max(-1, Math.min(1, dx / R)) * 0.7;
+        far = Math.min(1, dist / (R * 2));
       }
-      this.play(e.kind, vol, pan);
+      this.play(e.kind, vol, pan, far);
     }
   }
 
-  /** 소리 하나 재생 (vol 0~1, pan -1 왼쪽 ~ 1 오른쪽) */
-  play(kind: SoundKind, vol = 1, pan = 0): void {
+  /**
+   * 소리 하나 재생 (vol 0~1, pan -1 왼쪽 ~ 1 오른쪽, far 0 가까움 ~ 1 멂).
+   * 4.43: 소리마다 작은 길을 만든다 — [녹음 + 몸통 합성음] → 먼 소리일수록 높은 소리를 깎는 필터 → 좌우 → 바로 듣기 / 잔향 보내기.
+   * 멀리서 난 소리는 먹먹하고 울림이 더 많아 '저 멀리서' 들린다.
+   */
+  play(kind: SoundKind, vol = 1, pan = 0, far = 0): void {
     if (!this.kit || !this.ctx || this.prefs.muted) return;
-    const now = this.ctx.currentTime;
+    const ctx = this.ctx, now = ctx.currentTime;
     const lim = LIMIT[kind];
     const times = (this.recent.get(kind) ?? []).filter((t) => now - t < lim.window);
     if (times.length >= lim.max) return;
     times.push(now);
     this.recent.set(kind, times);
     const out = this.kit.out;
-    if (pan !== 0 && this.ctx.createStereoPanner) {
-      const p = this.ctx.createStereoPanner();
-      p.pan.value = pan;
-      p.connect(out);
-      this.kit.out = p;
-      if (!this.playSample(kind, now + 0.005, vol, p)) RECIPES[kind](this.kit, now + 0.005, vol);
-      this.kit.out = out;
-      setTimeout(() => p.disconnect(), 2000);
-    } else if (!this.playSample(kind, now + 0.005, vol, out)) {
-      RECIPES[kind](this.kit, now + 0.005, vol);
-    }
+    const sp = SPACE[kind];
+    // 소리 길
+    const input = ctx.createGain();
+    const air = ctx.createBiquadFilter(); air.type = 'lowpass'; air.frequency.value = 16000 - 12500 * far; air.Q.value = 0.5;
+    input.connect(air);
+    let tail: AudioNode = air;
+    if (pan !== 0 && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; tail.connect(p); tail = p; }
+    tail.connect(out);
+    let send: GainNode | null = null;
+    if (sp && this.verbIn) { send = ctx.createGain(); send.gain.value = Math.min(1, sp.send * (1 + far * 1.2)); tail.connect(send).connect(this.verbIn); }
+    const t = now + 0.005;
+    this.kit.out = input;
+    if (!this.playSample(kind, t, vol, input)) RECIPES[kind](this.kit, t, vol);
+    sp?.body?.(this.kit, t, vol * (1 - far * 0.6));   // 몸통음은 멀면 줄인다 (낮은 소리는 멀리서 덜 느껴짐)
+    this.kit.out = out;
+    setTimeout(() => { input.disconnect(); air.disconnect(); send?.disconnect(); if (tail !== air) tail.disconnect(); }, 3000);
   }
 
   /**

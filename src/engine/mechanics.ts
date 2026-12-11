@@ -62,6 +62,11 @@
  *   둘레(pullRadius)의 적 중장갑(heavy·armored, 보스·시설 제외)은 가운데로 끌려오며 stun 초 묶인다.
  *   (같은 판에서 고물 게 5기가 모이면 고철 거인 하나로 합쳐지는 규칙은 updateMerges — 병종 데이터의 merge)
  *
+ * 레녹스 · 강화복 모드 (suitMode, 4.43)
+ *   사령관이 직접 입고 나오는 강화복(영웅 유닛)의 모드를 버튼 하나로 차례로 바꾼다: 추진 → 포격 → 방벽 → 추진 …
+ *   모드마다 강화복에 수정자가 붙고, 방벽 모드는 둘레의 내 병력도 지킨다(aura). 바꾼 뒤 잠시(switchCooldown)는 못 바꾼다.
+ *   조준이 필요 없는 장치라 useMechanicAt 이 아니라 cycleSuitMode 로 쓴다.
+ *
  * 셀린 · 생체량 변이 (biomass)
  *   아군 생체 유닛 곁에서 적이 죽으면 생체량이 쌓인다(combat.gainBiomass). 가득 차면 지정 구역의
  *   생체 유닛이 변이한다: 체력을 모두 채우고, 이 전투가 끝날 때까지 강해진다. 한 유닛은 한 번만 변이한다.
@@ -574,6 +579,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
     if (m.type === 'blizzard') { if (!activeBlizzard(s, who)) recharge(m.recharge); updateBlizzard(s, m, who, dt); }
     if (m.type === 'iceHunt') { if (!activeHunt(s, who)) recharge(m.recharge); updateHunt(s, m, who, dt); }
     if (m.type === 'hostTakeover') recharge(m.recharge);
+    if (m.type === 'suitMode') updateSuit(s, m, who, dt);
     if (m.type === 'frostSanctum') { if (!activeSanctum(s, who)) recharge(m.recharge); updateSanctum(s, m, who, dt); }
     if (m.type === 'reassemble') {
       recharge(m.recharge);
@@ -1238,4 +1244,77 @@ function updateSanctum(s: BattleState, m: SanctumMech, who: MechanicOwner, dt: n
     if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
   }
   if (ended) { st.sanctum = null; emit(s, 'ring', e, SANCTUM_COLOR, { life: 0.6, size: m.radius * 2 }); }
+}
+
+/* ───────────── 강화복 모드 (4.43) ───────────── */
+
+export const SUIT_COLOR = '#62e0d0';
+const SUIT_KEY = 'suitMode';
+const SUIT_AURA = 'suitAura';
+type SuitMech = Extract<CommanderMechanic, { type: 'suitMode' }>;
+
+export function suitHero(s: BattleState, m: Pick<SuitMech, 'heroId'>, who: MechanicOwner = 'player'): UnitState | undefined {
+  return s.units.find((u) => u.defId === m.heroId && u.controller === who && u.hp > 0);
+}
+
+/** 지금 모드 (상태가 없으면 0 = 첫 모드) */
+export function suitModeOf(s: BattleState, who: MechanicOwner = 'player'): { index: number; readyIn: number } {
+  const st = mstate(s, who).suit;
+  return { index: st?.mode ?? 0, readyIn: Math.max(0, (st?.readyAt ?? 0) - s.time) };
+}
+
+/** 다음 모드로 바꾼다. 강화복이 없거나 아직 못 바꾸면 실패 */
+export function cycleSuitMode(s: BattleState, who: MechanicOwner = 'player', to?: number): MechanicResult {
+  const m = mechanicOf(s, who);
+  if (m?.type !== 'suitMode') return { ok: false, reason: 'none' };
+  const st = mstate(s, who);
+  st.suit ??= { mode: 0, readyAt: 0 };
+  if (s.time < st.suit.readyAt) return { ok: false, reason: 'charge' };
+  const hero = suitHero(s, m, who);
+  if (!hero) return { ok: false, reason: 'noTitan' };
+  const next = to ?? (st.suit.mode + 1) % m.modes.length;
+  if (next === st.suit.mode) return { ok: true };
+  st.suit.mode = next;
+  st.suit.readyAt = s.time + m.switchCooldown;
+  st.uses = (st.uses ?? 0) + 1;
+  applySuit(s, m, who, true);
+  emit(s, 'ring', hero.pos, SUIT_COLOR, { life: 0.45, size: hero.radius * 5 });
+  emit(s, 'spark', hero.pos, SUIT_COLOR, { count: 12, speed: 160, life: 0.4, size: 2.5, drag: 2 });
+  sound(s, 'upgrade', hero.pos);
+  return { ok: true };
+}
+
+/** 강화복과 둘레 병력의 모드 버프를 맞춘다 (force: 모드를 막 바꿨다) */
+function applySuit(s: BattleState, m: SuitMech, who: MechanicOwner, force: boolean): void {
+  const mode = m.modes[mstate(s, who).suit?.mode ?? 0];
+  const hero = suitHero(s, m, who);
+  const r2 = mode?.aura ? mode.aura.radius ** 2 : -1;
+  for (const u of s.units) {
+    if (u.controller !== who || u.hp <= 0) continue;
+    let changed = false;
+    if (u === hero) {
+      const b = u.buffs.find((x) => x.key === SUIT_KEY);
+      if (!b || force) {
+        u.buffs = u.buffs.filter((x) => x.key !== SUIT_KEY);
+        if (mode) u.buffs.push({ key: SUIT_KEY, until: PERMANENT, modifiers: mode.modifiers });
+        changed = true;
+      }
+    } else {
+      const inside = !!hero && r2 > 0 && dist2(u.pos, hero.pos) <= r2;
+      const has = u.buffs.some((x) => x.key === SUIT_AURA);
+      if (inside !== has || (force && has)) {
+        u.buffs = u.buffs.filter((x) => x.key !== SUIT_AURA);
+        if (inside && mode?.aura) u.buffs.push({ key: SUIT_AURA, until: PERMANENT, modifiers: mode.aura.modifiers });
+        changed = true;
+      }
+    }
+    if (changed) { const def = unitById.get(u.defId); if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time); }
+  }
+}
+
+function updateSuit(s: BattleState, m: SuitMech, who: MechanicOwner, dt: number): void {
+  mstate(s, who).suit ??= { mode: 0, readyAt: 0 };
+  // 0.25초마다 (다시 나온 강화복에 모드를 입히고, 방벽 둘레 안팎을 다시 본다)
+  if (Math.floor(s.time * 4) === Math.floor((s.time - dt) * 4)) return;
+  applySuit(s, m, who, false);
 }

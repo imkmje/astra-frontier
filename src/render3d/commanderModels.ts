@@ -982,6 +982,74 @@ function brnTinker(ph: number): THREE.Group {
   return g;
 }
 
+/**
+ * (4.43) 레녹스의 비행 강화복 '마크 7': 사람 크기의 매끈한 은회색 강화복이 몸을 앞으로 숙이고 낮게 떠 있다.
+ * 손바닥·발바닥 추진기에서 청록 불꽃이 아래로 뿜어지고, 가슴 한가운데 둥근 반응로가 빛난다.
+ * 앞은 +X. ph 로 몸이 살짝 오르내리고 불꽃 길이가 흔들린다.
+ */
+function lnxSuit(ph: number): THREE.Group {
+  const g = new THREE.Group();
+  const alloy = kitMat(new THREE.MeshStandardMaterial({ color: 0xc3ccd4, roughness: 0.18, metalness: 0.92 }));
+  const plate = kitMat(new THREE.MeshStandardMaterial({ color: 0x8e9aa6, roughness: 0.25, metalness: 0.9 }));
+  const dark = kitMat(new THREE.MeshStandardMaterial({ color: 0x252c33, roughness: 0.45, metalness: 0.7 }));
+  const trim = kitMat(new THREE.MeshStandardMaterial({ color: 0x2fa89a, roughness: 0.3, metalness: 0.85 }));
+  const core = glowMat(0x9ffff2, 4.2), eye = glowMat(0xc8fff8, 3.6), flame = glowMat(0x4fd8c8, 2.6), hot = glowMat(0xe8fffb, 4);
+  const rb = (x: number, y: number, z: number, r = 0.06) => new RoundedBoxGeometry(x, y, z, 2, r);
+  const f = ph >= 0 ? Math.sin(ph * Math.PI * 2) : 0;
+  const H = 1.2 + f * 0.08;                                      // 발끝이 땅에서 떠 있는 높이
+  const body = new THREE.Group(); body.position.set(0, H, 0); body.rotation.z = -0.22; g.add(body);
+  // 추진 불꽃: 안쪽 하얀 심 + 바깥 청록 불꽃
+  const jet = (x: number, y: number, z: number, r: number, len: number) => {
+    body.add(lit(new THREE.ConeGeometry(r * 0.55, len * 0.6, 10, 1, true).rotateX(Math.PI), hot, x, y - len * 0.3, z));
+    body.add(lit(new THREE.ConeGeometry(r, len, 12, 1, true).rotateX(Math.PI), flame, x, y - len * 0.5, z));
+    body.add(lit(cylG(r * 0.9, 0.03, 14), core, x, y + 0.01, z));
+  };
+  const flick = (k: number) => (ph >= 0 ? Math.abs(Math.sin(ph * Math.PI * 6 + k)) * 0.22 : 0.1);
+  // 다리: 굵은 허벅지 → 가늘어지는 정강이 → 추진 장화
+  for (const s of [-1, 1]) {
+    const z = s * 0.19;
+    limb(body, V(0.0, 0.95, z), V(0.06, 0.45, z * 1.05), 0.15, 0.11, alloy, 12);
+    body.add(mesh(rb(0.16, 0.34, 0.2), plate, 0.06, 0.72, z * 1.02));                // 허벅지 판
+    body.add(mesh(sphere(0.1, 0.1, 0.1, 10, 8), dark, 0.07, 0.44, z * 1.05));
+    limb(body, V(0.07, 0.42, z * 1.05), V(-0.06, -0.05, z * 1.08), 0.105, 0.085, alloy, 12);
+    body.add(mesh(rb(0.12, 0.3, 0.16), plate, 0.05, 0.2, z * 1.07));                 // 정강이 판
+    body.add(mesh(rb(0.26, 0.16, 0.2, 0.05), dark, -0.04, -0.14, z * 1.08));          // 장화
+    jet(-0.05, -0.23, z * 1.08, 0.1, 0.7 + flick(s));
+  }
+  // 몸통: 잘록한 허리 → 넓은 가슴(역삼각) · 가슴 반응로 · 등의 두 추진기
+  body.add(mesh(cylG(0.16, 0.22, 14), dark, 0, 1.05, 0));
+  body.add(mesh(new THREE.CylinderGeometry(0.36, 0.2, 0.46, 6).scale(0.75, 1, 1.15), alloy, 0.02, 1.38, 0));
+  body.add(mesh(rb(0.14, 0.34, 0.5, 0.05), plate, 0.18, 1.42, 0));                   // 가슴판
+  for (const s of [-1, 1]) body.add(mesh(rb(0.08, 0.06, 0.18), trim, 0.24, 1.22, s * 0.12)); // 복부 띠
+  body.add(lit(cylG(0.1, 0.05, 24).rotateZ(Math.PI / 2), core, 0.27, 1.46, 0));       // 반응로
+  body.add(mesh(new THREE.TorusGeometry(0.12, 0.028, 8, 24).rotateY(Math.PI / 2), trim, 0.27, 1.46, 0));
+  for (const s of [-1, 1]) {
+    body.add(mesh(cylG(0.08, 0.38, 12), dark, -0.28, 1.36, s * 0.15));                // 등 추진기
+    jet(-0.28, 1.16, s * 0.15, 0.075, 0.45 + flick(s + 2));
+  }
+  // 어깨 · 팔(아래로 뻗어 손바닥 추진기로 몸을 받친다) · 어깨 미사일 덮개
+  for (const s of [-1, 1]) {
+    const z = s * 0.42;
+    body.add(mesh(sphere(0.17, 0.14, 0.17, 14, 10), plate, 0.0, 1.6, z));
+    body.add(mesh(rb(0.26, 0.06, 0.16, 0.03), trim, -0.02, 1.73, z * 0.95));
+    limb(body, V(0.0, 1.54, z), V(0.1, 1.16, z * 1.1), 0.085, 0.07, alloy, 10);
+    body.add(mesh(sphere(0.07, 0.07, 0.07, 8, 6), dark, 0.1, 1.15, z * 1.1));
+    limb(body, V(0.1, 1.14, z * 1.1), V(0.04, 0.8, z * 1.16), 0.08, 0.075, plate, 10);  // 아래팔(굵은 손목 장갑)
+    body.add(mesh(rb(0.13, 0.1, 0.12), dark, 0.04, 0.73, z * 1.16));
+    jet(0.04, 0.67, z * 1.16, 0.06, 0.38 + flick(s + 4));
+  }
+  // 머리: 매끈한 투구, 턱선, 가늘게 빛나는 두 눈
+  body.add(mesh(cylG(0.08, 0.1, 10), dark, 0.02, 1.68, 0));
+  body.add(mesh(sphere(0.15, 0.18, 0.14, 18, 14), alloy, 0.03, 1.86, 0));
+  body.add(mesh(new THREE.ConeGeometry(0.12, 0.16, 4).rotateZ(Math.PI).rotateY(Math.PI / 4).scale(0.6, 1, 1), plate, 0.11, 1.78, 0)); // 턱
+  body.add(mesh(rb(0.05, 0.1, 0.18, 0.02), trim, 0.15, 1.9, 0));                     // 이마 판
+  for (const s of [-1, 1]) body.add(lit(boxG(0.03, 0.022, 0.06), eye, 0.17, 1.85, s * 0.055));
+  // 땅에 비치는 추진 빛
+  g.add(lit(new THREE.TorusGeometry(0.5, 0.025, 6, 32).rotateX(Math.PI / 2), glowMat(0x62e0d0, 1.6), 0, 0.05, 0));
+  g.add(lit(new THREE.TorusGeometry(0.28, 0.018, 6, 24).rotateX(Math.PI / 2), glowMat(0x62e0d0, 1.2), 0, 0.05, 0));
+  return g;
+}
+
 /** 정찰 바이크: 바퀴 둘 달린 낮은 바이크, 엎드린 운전수, 뒤로 꺾인 긴 안테나 */
 function brnScout(): THREE.Group {
   const g = new THREE.Group(); const body = rust(0x6e5038), dark = rust(0x2f2620), yel = paint(0xc9963a);
@@ -1607,6 +1675,7 @@ export const COMMANDER_MODELS: Record<string, Build> = {
   ska_wolf: skaWolf,
   en_rammer: enRammer,
   brn_colossus: brnColossus,
+  lnx_suit: lnxSuit,
   brn_rigger: brnRigger,
   brn_tinker: brnTinker,
   brn_scout: () => brnScout(),

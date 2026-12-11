@@ -100,6 +100,8 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
     }
     case 'dropBeacon':
       return { key: 'beacon', now: true, title: '발키리의 고유 장치: 강하 지점', text: '깜빡이는 [강하 지점]을 누른 뒤 싸우는 곳 가까이를 누르세요. 거기 신호기가 서고, 새로 뽑은 병력이 기지 대신 그곳으로 곧장 떨어집니다.' };
+    case 'suitMode':
+      return { key: 'suit-mode', now: true, title: '레녹스의 고유 장치: 강화복 모드', text: '깜빡이는 [강화복 모드]를 누를 때마다 추진 → 포격 → 방벽으로 바뀝니다. 달려갈 땐 추진, 멀리서 쏠 땐 포격, 적이 몰려오면 방벽으로 둘레 아군까지 지키세요.' };
     case 'siegeMode': {
       const capable = mine.filter((u) => unitById.get(u.defId)?.siege);
       if (!capable.length) {
