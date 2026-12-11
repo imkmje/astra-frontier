@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import { bumpy, chitin, gait, glowMat, limb, lit, mesh } from './frontierModels';
+import { BATTERY_MODELS } from './batteryModels';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 type Build = (ph: number) => THREE.Group;
@@ -1513,4 +1514,6 @@ export const COMMANDER_MODELS: Record<string, Build> = {
   arc_carrier: arcCarrier,
   arc_mother: arcMother,
   arc_nest: () => arcNest(),
+  // 4.38 기원 사령관의 후열 포대 (대형 보행기와 모양이 같던 것)
+  ...BATTERY_MODELS,
 };
