@@ -300,10 +300,10 @@ describe('1.4: 사령관 교리', () => {
   it('레벨이 모자라면 기본 패시브, 되면 교리로 바뀐다', () => {
     const low = make('valkyrie07', 'vk_docOrbital', 5);
     expect(low.loadout.doctrineId).toBeUndefined();
-    expect(low.modifiers.player.some((m) => m.stat === 'skillCooldown' && m.value === -0.15)).toBe(false);
+    expect(low.modifiers.player.some((m) => m.stat === 'skillCooldown' && m.value === -0.2)).toBe(false);
     const ok = make('valkyrie07', 'vk_docOrbital', 6);
     expect(ok.loadout.doctrineId).toBe('vk_docOrbital');
-    expect(ok.modifiers.player.some((m) => m.stat === 'skillCooldown' && m.value === -0.15)).toBe(true);
+    expect(ok.modifiers.player.some((m) => m.stat === 'skillCooldown' && m.value === -0.2)).toBe(true);
     const base = commanders.find((c) => c.id === 'valkyrie07')!.passive.modifiers;
     for (const m of base) expect(ok.modifiers.player.filter((x) => x === m).length).toBe(0);
   });
@@ -489,7 +489,7 @@ describe('2.2: 공생 기원 셀린', () => {
     expect(commanders.find((c) => c.id === 'magna')?.origin).toBe('고철');
     expect(commanders.find((c) => c.id === 'borea')?.origin).toBe('서리');
     expect(commanders.find((c) => c.id === 'skadi')?.origin).toBe('서리');
-    expect(commanders.filter((c) => !['selin', 'arche', 'orr', 'nox', 'echo', 'magna', 'veil', 'grit', 'helia', 'rien', 'borea', 'skadi', 'vespa', 'linnea'].includes(c.id)).every((c) => (c.origin ?? '강철') === '강철')).toBe(true);
+    expect(commanders.filter((c) => !['selin', 'arche', 'orr', 'nox', 'echo', 'magna', 'veil', 'grit', 'bran', 'helia', 'rien', 'borea', 'skadi', 'vespa', 'linnea'].includes(c.id)).every((c) => (c.origin ?? '강철') === '강철')).toBe(true);
   });
 
   it('재생 조직: 다친 생체 병력이 스스로 회복하고, 생체가 아닌 병력은 회복하지 않는다', () => {

@@ -291,6 +291,8 @@ export interface HeroState {
   uid: number | null;
   /** 이 시각에 다시 나온다 (null = 살아 있음) */
   respawnAt: number | null;
+  /** 사령관 레벨 (부활 대기 계산용) */
+  level: number;
   xp: number;
   rank: number;
   deaths: number;

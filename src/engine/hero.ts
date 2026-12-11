@@ -5,10 +5,11 @@
  *  - 주력 스킬은 사령관 유닛 곁(castRange)에서만 쓸 수 있다 — simulation.castSkill 이 heroCastCheck 를 부른다.
  * 주력('player')과 AI 아군('allyAI')이 같은 규칙을 쓰고, 상태는 s.heroes 에 따로 둔다.
  */
-import { commanderById, unitById } from '../data/registry';
+import { commanderById, commanders, unitById } from '../data/registry';
 import type { BattleCtx } from './combat';
 import { emit } from './fx';
 import { spawnUnit } from './spawn';
+import { refreshUnitStats } from './stats';
 import type { BattleState, CommanderDef, HeroDef, HeroState, UnitState, Vec2 } from './types';
 
 export type HeroOwner = 'player' | 'allyAI';
@@ -25,7 +26,7 @@ export const heroDefOf = (s: BattleState, who: HeroOwner = 'player'): HeroDef | 
 export function heroState(s: BattleState, who: HeroOwner = 'player'): HeroState | undefined {
   if (!heroDefOf(s, who)) return undefined;
   s.heroes ??= {};
-  return (s.heroes[who] ??= { uid: null, respawnAt: 0, xp: 0, rank: 0, deaths: 0 });
+  return (s.heroes[who] ??= { uid: null, respawnAt: 0, xp: 0, rank: 0, deaths: 0, level: who === 'allyAI' ? s.ally?.level ?? 1 : 1 });
 }
 
 /** 살아 있는 사령관 유닛 */
@@ -39,7 +40,7 @@ export function respawnSecOf(def: HeroDef, level: number): number {
   return Math.max(RESPAWN_MIN, def.respawnSec - RESPAWN_PER_LEVEL * (Math.max(1, level) - 1));
 }
 
-const levelOf = (s: BattleState, who: HeroOwner) => (who === 'player' ? s.commanderLevel ?? 1 : s.ally?.level ?? 1);
+const levelOf = (s: BattleState, who: HeroOwner) => s.heroes?.[who]?.level ?? 1;
 
 function basePos(ctx: BattleCtx): Vec2 {
   const b = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
@@ -49,10 +50,14 @@ function basePos(ctx: BattleCtx): Vec2 {
 /** 단계 버프를 지금 단계에 맞게 다시 건다 */
 function applyRank(s: BattleState, u: UnitState, def: HeroDef, rank: number): void {
   u.buffs = u.buffs.filter((b) => b.key !== HERO_RANK_KEY);
-  if (rank <= 0 || !def.perRank.length) return;
-  const modifiers = def.perRank.map((m) => ({ ...m, value: m.value * rank }));
-  u.buffs.push({ modifiers, until: 1e9, key: HERO_RANK_KEY });
-  u.statsDirty = true;
+  if (rank > 0 && def.perRank.length) {
+    const modifiers = def.perRank.map((m) => ({ ...m, value: m.value * rank }));
+    u.buffs.push({ modifiers, until: 1e9, key: HERO_RANK_KEY });
+  }
+  const before = u.stats.maxHp;
+  refreshUnitStats(u, def.unit, s.modifiers[u.controller], s.time);
+  // 단계가 올라 늘어난 최대 체력만큼 지금 체력도 채운다
+  if (u.stats.maxHp > before) u.hp = Math.min(u.stats.maxHp, u.hp + (u.stats.maxHp - before));
 }
 
 /** 한 틱: 부활·단계 */
@@ -111,4 +116,7 @@ export function heroCastCheck(s: BattleState, pos: Vec2): 'ok' | 'hero' | 'range
 }
 
 /** 사령관 유닛인가 (UI·렌더용) */
-export const isHeroUnit = (u: { defId: string }) => !!unitById.get(u.defId)?.heroUnit;
+const HERO_UNITS = new Set(commanders.flatMap((c) => (c.hero ? [c.hero.unit.id] : [])));
+export const isHeroUnit = (u: { defId: string }) => HERO_UNITS.has(u.defId);
+/** 사령관 유닛 정의 (없으면 undefined) */
+export const heroUnitDef = (id: string) => (HERO_UNITS.has(id) ? unitById.get(id) : undefined);

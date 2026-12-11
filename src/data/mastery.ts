@@ -211,6 +211,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '긴 잔향', describe: (n) => `분신 유지 시간 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'echoClone' ? { ...m, duration: m.duration * (1 + 0.03 * n) } : m) },
   },
+  bran: {
+    troops: { name: '거신 보강', describe: (n) => `거신 최대 체력 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['brn_colossus'] } }] },
+    command: { name: '정비반 숙련', describe: (n) => `보조 병력 최대 체력 +${pct(0.015 * n)}`,
+      modifiers: (n, mine) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: mine }] },
+    signature: { name: '굴착 팔 단련', describe: (n) => `거신 공격력 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'attackDamage', op: 'mul', value: 0.015 * n, filter: { unitIds: ['brn_colossus'] } }] },
+  },
   grit: {
     troops: { name: '고철 환급', describe: (n) => `쓰러진 병력의 자재 환급 +${pct(0.01 * n)}p`,
       modifiers: (n, mine) => [{ stat: 'scrapRefund', op: 'add', value: 0.01 * n, filter: mine }] },

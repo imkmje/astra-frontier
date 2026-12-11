@@ -43,6 +43,7 @@ export const LIVERIES: Record<string, Livery> = {
   arche: { id: 'arche', hull: 0x4a5426, dark: 0x2a3016, accent: 0xb8e05a },          // 군체 모체: 이끼빛 갑각, 연두 점액
   rien: { id: 'rien', hull: 0x55586a, dark: 0x2a2b36, accent: 0xb9a6ff },           // 잔향: 어스름 보라
   helia: { id: 'helia', hull: 0xcfc6ae, dark: 0x5e5340, accent: 0xffd75e },          // 항성: 밝은 상아, 금빛
+  bran: { id: 'bran', hull: 0x6a5240, dark: 0x2f2620, accent: 0xe8b04a },            // 거신 조종사: 녹슨 갈색, 황동빛
   grit: { id: 'grit', hull: 0x6e5a44, dark: 0x3a2f26, accent: 0xffb347 },            // 고철: 녹슨 갈색, 주황 용접빛
   veil: { id: 'veil', hull: 0x3e5a66, dark: 0x22323a, accent: 0x7ff0ff },            // 위상: 짙은 청록, 물빛 발광
   linnea: { id: 'linnea', hull: 0x8fb4b0, dark: 0x2f4a4c, accent: 0x8ff0dc },     // 얼음 성소: 청록 빙하빛

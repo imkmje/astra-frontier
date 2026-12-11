@@ -13,7 +13,8 @@
 import { skillById, unitById } from '../data/registry';
 import type { BattleCtx } from './combat';
 import { autoMechanic } from './mechanicAI';
-import { castSkill, canCast, commandProduce, unitCostOf } from './simulation';
+import { castSkill, canCast, commandProduce, heroBoundSlot, unitCostOf } from './simulation';
+import { heroDefOf, heroUnit } from './hero';
 import type { BattleState, Effect, SkillDef, UnitState, Vec2 } from './types';
 
 const AUTO_QUEUE = 2;
@@ -71,7 +72,15 @@ function autoCast(s: BattleState, ctx: BattleCtx): void {
     if (!canCast(s, i).ok) continue;
     const sk = skillById.get(s.skills[i].skillId);
     if (!sk) continue;
-    const plan = planSkill(sk, mine, foes, anchors);
+    let plan: Plan | null;
+    if (heroBoundSlot(s, i)) {
+      // (4.28) 영웅형: 사령관 유닛 곁의 적만 노린다
+      const h = heroUnit(s);
+      const r = heroDefOf(s)!.castRange;
+      if (!h) continue;
+      const nearFoes = foes.filter((f) => d2(f.pos, h.pos) <= r * r);
+      plan = planSkill(sk, mine, nearFoes, [h.pos]);
+    } else plan = planSkill(sk, mine, foes, anchors);
     if (!plan) continue;
     if (castSkill(s, ctx, i, plan.pos, plan.dir).ok) return; // 한 번에 하나씩 (에테르를 한꺼번에 다 쓰지 않도록)
   }

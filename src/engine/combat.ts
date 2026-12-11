@@ -1,5 +1,6 @@
 /** 교전: 대상 탐색 · 포탑 회전 · 사격 · 투사체 · 피해 계산 */
 import { masteredMechanic } from '../data/mastery';
+import { heroCreditKill } from './hero';
 import { dropSalvage, salvageValue } from './economy';
 import { commanderById, unitById } from '../data/registry';
 import { randRange } from './rng';
@@ -75,7 +76,7 @@ export function drainHeal(s: BattleState, u: UnitState | undefined, amount: numb
 function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u));
-  if (u.side === 'enemy') s.kills++;
+  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); }
   const who = u.controller === 'player' || u.controller === 'allyAI' ? u.controller : null;
   if (who && def) {
     // 잔향 기원 (3.8): 쓰러진 자리에서 파동 (분신은 파동도 잔해도 남기지 않는다)

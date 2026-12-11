@@ -19,6 +19,7 @@ import { randRange } from './rng';
 import { spawnUnit } from './spawn';
 import { planWave, tacticRadio } from './tactics';
 import { updateAutoplay } from './autoplay';
+import { heroCastCheck, heroDefOf, updateHeroes } from './hero';
 import { updateBuilds } from './defenses';
 import { doctrineOf } from './doctrine';
 import { radio, radioOnce, radioWatch, radioWave } from './radio';
@@ -225,6 +226,13 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     spawnUnit(state, extraId, 'player', 'player', { x: base.pos.x + base.radius + 40 + Math.floor(k / 3) * 34, y: base.pos.y + ((k % 3) - 1) * 34 });
   }
   if (setup.carry) applyCarry(state, base, setup.carry);
+  // (4.28) 영웅형 사령관: 첫 틱에 기지 앞에 나온다
+  if (main.hero || ally?.hero) {
+    state.heroes = {};
+    const fresh = (lv: number) => ({ uid: null, respawnAt: 0, xp: 0, rank: 0, deaths: 0, level: lv });
+    if (main.hero) state.heroes.player = fresh(level);
+    if (ally?.hero) state.heroes.allyAI = fresh(allyLevel);
+  }
   return { state, ctx };
 }
 
@@ -360,7 +368,15 @@ export function commandAttack(s: BattleState, uids: Iterable<number>, targetUid:
   }
 }
 
-export type CastResult = { ok: true } | { ok: false; reason: 'cooldown' | 'ether' | 'range' | 'unknown' };
+/** hero: 사령관 유닛이 쓰러져 주력 스킬을 못 쓴다 · far: 사령관 유닛에서 너무 멀다 (4.28 영웅형) */
+export type CastResult = { ok: true } | { ok: false; reason: 'cooldown' | 'ether' | 'range' | 'unknown' | 'hero' | 'far' };
+
+/** 이 칸이 사령관 유닛 곁에서만 쓰는 스킬인가 (영웅형 주력의 조준 스킬) */
+export function heroBoundSlot(s: BattleState, slotIndex: number): boolean {
+  const slot = s.skills[slotIndex];
+  if (!slot || slot.source !== 'main' || !heroDefOf(s)) return false;
+  return skillById.get(slot.skillId)?.targeting.type !== 'global';
+}
 
 export function canCast(s: BattleState, slotIndex: number): CastResult {
   const slot = s.skills[slotIndex];
@@ -368,6 +384,7 @@ export function canCast(s: BattleState, slotIndex: number): CastResult {
   if (!skill) return { ok: false, reason: 'unknown' };
   if (slot.cooldownLeft > 0) return { ok: false, reason: 'cooldown' };
   if (s.resources.ether < skillEtherCost(s, slotIndex)) return { ok: false, reason: 'ether' };
+  if (heroBoundSlot(s, slotIndex) && heroCastCheck(s, { x: -1e9, y: -1e9 }) === 'hero') return { ok: false, reason: 'hero' };
   return { ok: true };
 }
 
@@ -384,6 +401,10 @@ export function castSkill(s: BattleState, ctx: BattleCtx, slotIndex: number, pos
   const { width, height } = ctx.mission.map;
   if (skill.targeting.type !== 'global' && (pos.x < 0 || pos.y < 0 || pos.x > width || pos.y > height)) {
     return { ok: false, reason: 'range' };
+  }
+  if (heroBoundSlot(s, slotIndex)) {
+    const h = heroCastCheck(s, pos);
+    if (h !== 'ok') return { ok: false, reason: h === 'hero' ? 'hero' : 'far' };
   }
   const at = skill.targeting.type === 'global' ? basePos(ctx) : pos;
   s.resources.ether -= skillEtherCost(s, slotIndex);
@@ -1154,6 +1175,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateUpgrades(s, ctx, dt);
   updateAutoplay(s, ctx, dt);
   updateAlly(s, ctx, dt);
+  updateHeroes(s, ctx);
   for (const sk of s.skills) sk.cooldownLeft = Math.max(0, sk.cooldownLeft - dt);
   for (const p of Object.values(s.points)) p.hitFlash = Math.max(0, p.hitFlash - dt);
 

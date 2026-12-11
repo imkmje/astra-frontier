@@ -1,9 +1,11 @@
 /** 전투 화면: 캔버스 + 상단 HUD + 왼쪽 지휘 패드·미니맵 + 오른쪽 생산 독. 엔진 루프를 소유한다 */
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
+import { HeroButton } from './HeroButton';
+import { heroDefOf } from '../engine/hero';
 import { commanderById, skillById, unitById } from '../data/registry';
 import { GameLoop } from '../engine/loop';
 import {
-  canCast, cancelProduction, unitCostOf, castSkill, commandMove, commandProduce, commandRetreat, countClearedWaves, createBattle, endlessReward,
+  canCast, heroBoundSlot, cancelProduction, unitCostOf, castSkill, commandMove, commandProduce, commandRetreat, countClearedWaves, createBattle, endlessReward,
   forecastWaves, setRally, skillEtherCost,
   timelineSample,
   ARMY_CAP,
@@ -271,7 +273,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     if (aimingSlot === slot) { setAimingSlot(null); return; }
     const r = canCast(s, slot);
     if (!r.ok) {
-      setToast(r.reason === 'cooldown' ? '재사용 대기 중입니다' : r.reason === 'ether' ? '에테르가 부족합니다' : '사용할 수 없습니다');
+      setToast(r.reason === 'cooldown' ? '재사용 대기 중입니다' : r.reason === 'ether' ? '에테르가 부족합니다'
+        : r.reason === 'hero' ? '사령관이 다시 출격할 때까지 주력 스킬을 쓸 수 없습니다' : '사용할 수 없습니다');
       return;
     }
     const sk = skillById.get(s.skills[slot].skillId);
@@ -393,7 +396,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           setAimingSlot(null);
           if (r !== 'fail') { if (wasDefense) setToast('건설을 시작했습니다. 다 지어지면 무전으로 알려 드립니다.'); return; }
           setToast(wasDefense ? '기지나 아군 지점 근처의 빈 땅에만, 다른 시설과 조금 떨어뜨려 지을 수 있습니다'
-            : !wasMechanic ? '그 지점에는 사용할 수 없습니다'
+            : !wasMechanic ? (heroDefOf(s) && aimingSlot !== null && heroBoundSlot(s, aimingSlot)
+              ? '주력 스킬은 사령관 곁(노란 원 안)에서만 쓸 수 있습니다' : '그 지점에는 사용할 수 없습니다')
             : mech?.type === 'dropBeacon' ? '신호기는 아군 병력이나 아군 지점 근처에만 놓을 수 있습니다'
             : mech?.type === 'biomass' ? '아직 변이하지 않은 생체 병력이 있는 곳을 골라야 합니다'
             : mech?.type === 'phaseGate' ? '관문은 아군 병력이나 아군 지점 근처의 빈 땅에만 세울 수 있습니다'
@@ -517,6 +521,13 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             onToggle={() => { setShowUpgrades(false); if (aimingDefenseId) setAimingSlot(null); setShowBuild((v) => !v); }}
             onPick={(i) => { setShowBuild(false); setRallyMode(false); setAimingSlot(defenseSlot(i)); }} />
           <AllyButton state={s} onToast={setToast} onChanged={rerender} />
+          <HeroButton state={s} onToast={setToast} onFocus={(uid) => {
+            const h = s.units.find((u) => u.uid === uid);
+            if (!h) return;
+            sel.clear(); sel.add(uid);
+            loop.setCamera({ ...loop.camera, x: h.pos.x, y: h.pos.y });
+            rerender();
+          }} />
           <MechanicButton state={s} selected={sel} aiming={aimingSlot === MECHANIC_SLOT} hint={!!mechCoach.hint?.now}
             onAim={() => { setRallyMode(false); setAimingSlot((cur) => (cur === MECHANIC_SLOT ? null : MECHANIC_SLOT)); }}
             onToggleSiege={() => { toggleSiege(s, sel); rerender(); }}

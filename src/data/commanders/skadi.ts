@@ -43,8 +43,8 @@ const commander: CommanderDef = {
       description: '파쇄 대신 더 센 파쇄: 느려졌거나 얼어붙은 적에게 주는 피해가 50% 커진다.',
       modifiers: [{ stat: 'shatter', op: 'add', value: 0.5, filter: SKA }] },
     { id: 'ska_docHowl', name: '울부짖음 교리', unlockLevel: 15,
-      description: '파쇄 대신: 스카디의 병력 공격 속도 +10%, 맞은 적이 조금 느려진다(냉기 +6%).',
-      modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.1, filter: SKA }, { stat: 'chill', op: 'add', value: 0.06, filter: SKA }] },
+      description: '파쇄 대신: 스카디의 병력 공격 속도 +14%, 맞은 적이 느려진다(냉기 +10%).',
+      modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.14, filter: SKA }, { stat: 'chill', op: 'add', value: 0.1, filter: SKA }] },
   ],
   units: [
     {

@@ -778,8 +778,46 @@ function enCradle(ph: number): THREE.Group {
   return g;
 }
 
+/* ───────────── 브란 (4.28 영웅형): 거신 '무쇠 어미' ───────────── */
+
+/** 두 다리 굴착 보행기: 둥근 조종석(앞 유리 불빛) + 오른팔 굴착 삽 + 왼팔 포신 + 등의 용광로 굴뚝 */
+function brnColossus(ph: number): THREE.Group {
+  const g = new THREE.Group(); const body = rust(0x6a5240), dark = rust(0x2f2620), brass = paint(0xc9963a), glow = glowMat(0xffc861, 3);
+  const sw = ph >= 0 ? Math.sin(ph * Math.PI * 2) : 0;
+  const y = 2.6 + (ph >= 0 ? Math.abs(sw) * 0.07 : 0);
+  g.add(mesh(bumpy(boxG(1.9, 1.3, 1.7), 0.05, 3, 7), body, 0, y, 0));                  // 몸통
+  g.add(mesh(boxG(1.2, 0.3, 1.9), dark, -0.2, y + 0.75, 0));                             // 어깨 띠
+  g.add(mesh(sphere(0.7, 0.6, 0.75, 16, 12), brass, 0.75, y + 0.55, 0));                 // 조종석
+  g.add(lit(boxG(0.08, 0.28, 0.9), glow, 1.38, y + 0.62, 0));                            // 앞 유리 불빛
+  for (const z of [-0.45, 0.45]) {                                                       // 용광로 굴뚝
+    g.add(mesh(cylG(0.18, 1.1, 10), dark, -0.8, y + 1.2, z));
+    g.add(lit(cylG(0.13, 0.06, 10), glowMat(0xff8a3d, 3), -0.8, y + 1.77, z));
+  }
+  // 오른팔: 굴착 삽
+  { const swing = sw * 0.2;
+    const sh = V(0.1, y + 0.5, 1.1), el = V(0.9 + swing, y - 0.2, 1.4), hand = V(1.7 + swing, y - 0.9, 1.3);
+    limb(g, sh, el, 0.3, 0.24, body, 6); limb(g, el, hand, 0.24, 0.2, dark, 6);
+    g.add(mesh(boxG(0.9, 0.12, 0.8).rotateZ(-0.5), brass, hand.x + 0.3, hand.y - 0.1, hand.z));
+    for (const dz of [-0.3, 0, 0.3]) g.add(mesh(new THREE.ConeGeometry(0.08, 0.35, 4).rotateZ(-Math.PI / 2 - 0.5), dark, hand.x + 0.75, hand.y - 0.35, hand.z + dz)); }
+  // 왼팔: 짧은 포신
+  { const sh = V(0.1, y + 0.4, -1.1);
+    g.add(mesh(sphere(0.35, 0.35, 0.35, 10, 8), dark, sh.x, sh.y, sh.z));
+    g.add(mesh(cylG(0.17, 1.6, 10).rotateZ(-Math.PI / 2), body, sh.x + 0.9, sh.y - 0.1, sh.z - 0.1));
+    g.add(lit(cylG(0.1, 0.05, 8).rotateZ(-Math.PI / 2), glow, sh.x + 1.72, sh.y - 0.1, sh.z - 0.1)); }
+  // 다리: 뒤로 꺾인 두 다리
+  for (const s of [-1, 1]) {
+    const k = ph >= 0 ? sw * s * 0.4 : 0;
+    const hip = V(-0.2, y - 0.5, s * 0.7), knee = V(-0.7 + k * 0.4, y - 1.4, s * 0.8), foot = V(0.1 + k, 0.15, s * 0.85);
+    g.add(mesh(sphere(0.32, 0.32, 0.32, 10, 8), brass, hip.x, hip.y, hip.z));
+    limb(g, hip, knee, 0.32, 0.26, dark, 6); limb(g, knee, foot, 0.26, 0.22, body, 6);
+    g.add(mesh(boxG(1.0, 0.24, 0.7), dark, foot.x + 0.15, 0.12, foot.z));
+  }
+  return g;
+}
+
 export const COMMANDER_MODELS: Record<string, Build> = {
   en_rammer: enRammer,
+  brn_colossus: brnColossus,
   en_hullguard: enHullguard,
   en_cradle: enCradle,
   ves_larva: vesLarva,

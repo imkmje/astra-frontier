@@ -15,7 +15,8 @@ import { canUse3D, loadFpsMeter, loadGfx } from '../store/gfx';
 import { dist2 } from '../engine/combat';
 import { scaleTargeting } from '../engine/areaScale';
 import type { GameLoop } from '../engine/loop';
-import { castSkill, commandAttack, commandMove } from '../engine/simulation';
+import { castSkill, commandAttack, commandMove, heroBoundSlot } from '../engine/simulation';
+import { heroCastCheck, heroDefOf, heroUnit } from '../engine/hero';
 import { MECHANIC_SLOT, mechanicAimRadius, mechanicPlaceZones, mechanicTargetValid, useMechanicAt } from '../engine/mechanics';
 import { defenseAt, placeDefense, placementProblem } from '../engine/defenses';
 import type { Camera, Vec2 } from '../engine/types';
@@ -172,6 +173,13 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         pos, dir, targeting: scaleTargeting(sk.targeting, loop.state.areaMul?.player ?? 1), color: loop.ctx.theme.player,
         valid: pos.x >= 0 && pos.y >= 0 && pos.x <= m.width && pos.y <= m.height,
       };
+      // (4.28) 영웅형: 사령관 곁에서만 — 쓸 수 있는 원을 보여 주고 밖이면 빨갛게
+      if (slot !== null && heroBoundSlot(loop.state, slot)) {
+        const h = heroUnit(loop.state);
+        const r = heroDefOf(loop.state)!.castRange;
+        loop.overlay.aim.zones = h ? [{ pos: h.pos, r }] : [];
+        loop.overlay.aim.valid &&= heroCastCheck(loop.state, pos) === 'ok';
+      }
     };
 
     const pickUnit = (screen: Vec2) => {

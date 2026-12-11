@@ -1,0 +1,245 @@
+import type { CommanderDef, UnitFilter } from '../../engine/types';
+
+/**
+ * 브란 — 고철 기원 둘째 사령관, 첫 영웅형 사령관 (4.28.0 시제품).
+ * 정체성: 사령관 본인이 폐기장에서 끌어낸 거대 보행기 '무쇠 어미'를 몰고 전선 한복판에 선다.
+ *  - 전투가 시작되면 기지 앞에 거신이 나온다. 쓰러져도 패배가 아니고, 잠시 뒤 기지에서 다시 나온다.
+ *  - 주력 스킬은 거신 곁(420)에서만 쓸 수 있다. 거신이 쓰러져 있으면 못 쓴다.
+ *  - 거신이 직접 잡은 적 수로 그 판 안에서 단계가 오른다(8·20·40·70·110). 단계마다 체력·공격력 +8%.
+ * 병력은 거신을 받치는 값싼 보조 위주: 많이 뽑는 맛보다 "주인공 하나를 지키고 키우는" 맛.
+ */
+const HERO = 'brn_colossus';
+const IDS = ['brn_rigger', 'brn_tinker', 'brn_scout', 'brn_mortar'];
+const MINE: UnitFilter = { unitIds: IDS };
+const ME: UnitFilter = { unitIds: [HERO] };
+const ALL: UnitFilter = { unitIds: [...IDS, HERO] };
+
+const commander: CommanderDef = {
+  id: 'bran',
+  name: '브란',
+  title: '거신 조종사',
+  origin: '고철',
+  description: '폐기장 깊은 곳에 묻혀 있던 굴착 보행기를 혼자 되살려 몰고 다니는 조종사. 사령실 대신 거신의 조종석에서 지휘한다.',
+  themeColor: '#e8b04a',
+  order: 20,
+  startingSquad: [{ unitId: 'brn_rigger', count: 4 }],
+  hero: {
+    unit: {
+      id: HERO,
+      name: "거신 '무쇠 어미'",
+      description: '브란이 직접 모는 거대 굴착 보행기. 쓰러져도 잠시 뒤 기지에서 다시 일어선다. 적을 잡을수록 그 판 안에서 강해진다.',
+      side: 'player',
+      tags: ['mech', 'heavy', 'armored'],
+      cost: { alloy: 0, ether: 0 },
+      buildTime: 0,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 2600, armor: 6, moveSpeed: 46, attackDamage: 46, attackCooldown: 1.05, attackRange: 170, sightRange: 330, healPerSecond: 0 },
+      projectile: { style: 'shell', speed: 560, color: '#ffc861', trailLength: 12, splashRadius: 48 },
+      visual: { hull: 'square', size: 26, turret: { length: 18, width: 7 }, locomotion: 'legs' },
+      role: 'front',
+    },
+    respawnSec: 60,
+    castRange: 420,
+    rankKills: [8, 20, 40, 70, 110],
+    perRank: [{ stat: 'maxHp', op: 'mul', value: 0.08 }, { stat: 'attackDamage', op: 'mul', value: 0.08 }],
+  },
+  passive: {
+    id: 'brn_pilotLink',
+    name: '조종석 직결',
+    description: '거신이 받는 피해 -10%. 거신이 초당 최대 체력의 0.5%를 스스로 고친다.',
+    modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.1, filter: ME }, { stat: 'regen', op: 'add', value: 0.005, filter: ME }],
+  },
+  doctrines: [
+    { id: 'brn_docCrew', name: '정비반 교리', unlockLevel: 6,
+      description: '조종석 직결 대신: 브란의 보조 병력 최대 체력 +15%, 땜장이 드론 수리량 +30%.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.15, filter: MINE }, { stat: 'healPerSecond', op: 'mul', value: 0.3, filter: { unitIds: ['brn_tinker'] } }] },
+    { id: 'brn_docRampage', name: '폭주 교리', unlockLevel: 10,
+      description: '조종석 직결 대신: 거신의 공격 속도 +15%, 이동 속도 +10%. 대신 스스로 고치지 않는다.',
+      modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.15, filter: ME }, { stat: 'moveSpeed', op: 'mul', value: 0.1, filter: ME }] },
+    { id: 'brn_docBond', name: '혈맹 교리', unlockLevel: 15,
+      description: '조종석 직결 대신: 거신과 보조 병력 모두 공격력 +8%, 받는 피해 -6%.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08, filter: ALL }, { stat: 'damageTaken', op: 'mul', value: -0.06, filter: ALL }] },
+  ],
+  units: [
+    {
+      id: 'brn_rigger',
+      name: '굴착 인부',
+      description: '거신 곁을 따라다니는 값싼 인부 보병. 짧은 못총으로 거신의 발치를 지킨다.',
+      side: 'player',
+      tags: ['infantry', 'light'],
+      cost: { alloy: 45, ether: 0 },
+      buildTime: 4,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 180, armor: 1, moveSpeed: 56, attackDamage: 9, attackCooldown: 0.65, attackRange: 105, sightRange: 240 },
+      projectile: { style: 'bullet', speed: 650, color: '#ffd08a', trailLength: 6 },
+      visual: { hull: 'square', size: 8, turret: { length: 6, width: 2 }, locomotion: 'foot' },
+      role: 'front',
+    },
+    {
+      id: 'brn_tinker',
+      name: '땜장이 드론',
+      description: '거신 둘레를 떠다니며 용접 불꽃으로 기계를 고치는 작은 드론. 싸우지는 못한다.',
+      side: 'player',
+      tags: ['drone', 'light', 'support'],
+      cost: { alloy: 70, ether: 10 },
+      buildTime: 6,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 160, armor: 0, moveSpeed: 62, attackDamage: 3, attackCooldown: 1, attackRange: 120, healPerSecond: 14, healRange: 150, sightRange: 260 },
+      projectile: { style: 'bullet', speed: 600, color: '#ffd08a', trailLength: 4 },
+      visual: { hull: 'circle', size: 7, locomotion: 'hover' },
+      role: 'back',
+      maxActive: 4,
+    },
+    {
+      id: 'brn_scout',
+      name: '정찰 바이크',
+      description: '거신의 눈이 되어 주는 빠른 바이크. 멀리 보고 가볍게 쏜다.',
+      side: 'player',
+      tags: ['vehicle', 'light'],
+      cost: { alloy: 65, ether: 0 },
+      buildTime: 5,
+      unlockLevel: 2,
+      deployMode: 'factory',
+      stats: { maxHp: 240, armor: 1, moveSpeed: 92, attackDamage: 8, attackCooldown: 0.4, attackRange: 150, sightRange: 380 },
+      projectile: { style: 'tracer', speed: 820, color: '#ffd08a', trailLength: 8 },
+      visual: { hull: 'capsule', size: 10, turret: { length: 7, width: 2 }, locomotion: 'wheels' },
+      role: 'front',
+    },
+    {
+      id: 'brn_mortar',
+      name: '견인 박격포',
+      description: '인부들이 끌고 다니는 고철 박격포. 거신이 붙잡아 둔 적 무리 위로 포탄을 떨군다.',
+      side: 'player',
+      tags: ['vehicle', 'light', 'siege'],
+      cost: { alloy: 110, ether: 15 },
+      buildTime: 8,
+      unlockLevel: 3,
+      deployMode: 'factory',
+      stats: { maxHp: 260, armor: 1, moveSpeed: 44, attackDamage: 24, attackCooldown: 2.2, attackRange: 260, sightRange: 300 },
+      projectile: { style: 'shell', speed: 420, color: '#ffb347', trailLength: 10, splashRadius: 40 },
+      visual: { hull: 'hexagon', size: 11, turret: { length: 12, width: 3 }, locomotion: 'wheels' },
+      role: 'back',
+    },
+  ],
+  skills: [
+    {
+      id: 'brn_stomp',
+      name: '내려찍기',
+      description: '거신이 굴착 팔로 땅을 내려찍어 구역 안 적에게 큰 피해를 준다. 거신 곁에서만 쓸 수 있다.',
+      cooldown: 22,
+      etherCost: 20,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 120 },
+      effects: [{ kind: 'damageArea', radius: 120, damage: 150, delay: 0.25 }],
+      fx: { shake: 0.35, particles: 'debris', color: '#e8b04a' },
+      glyph: '⤓',
+    },
+    {
+      id: 'brn_furnace',
+      name: '용광로 분사',
+      description: '거신 앞쪽으로 녹은 쇳물을 길게 뿜는다(4초). 거신 곁에서만 쓸 수 있다.',
+      cooldown: 45,
+      etherCost: 35,
+      unlockLevel: 3,
+      targeting: { type: 'line', width: 70, length: 380 },
+      effects: [{ kind: 'beam', width: 70, length: 380, damagePerSecond: 70, duration: 4 }],
+      fx: { shake: 0.15, particles: 'sparks', color: '#ff8a3d' },
+      glyph: '≋',
+    },
+    {
+      id: 'brn_overdrive',
+      name: '과부하 가동',
+      description: '거신과 브란 병력의 공격력 +25%, 받는 피해 -20%. 10초 지속. 거신이 쓰러져 있어도 쓸 수 있다.',
+      cooldown: 80,
+      etherCost: 45,
+      unlockLevel: 4,
+      targeting: { type: 'global' },
+      effects: [{
+        kind: 'buff', duration: 10,
+        modifiers: [
+          { stat: 'attackDamage', op: 'mul', value: 0.25, filter: ALL },
+          { stat: 'damageTaken', op: 'mul', value: -0.2, filter: ALL },
+        ],
+      }],
+      fx: { shake: 0.2, flash: true, particles: 'energy', color: '#ffc861' },
+      glyph: '⚙',
+    },
+  ],
+  deputy: {
+    passive: {
+      id: 'brn_deputyRig',
+      name: '굴착 장비 지원',
+      description: '모든 아군 기계·차량 병력의 최대 체력 +4%.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.04, filter: { tagsAny: ['mech', 'vehicle'] } }],
+    },
+    skill: {
+      id: 'brn_deputyStomp',
+      name: '원격 굴착 폭파',
+      description: '지정 구역에 굴착용 폭약을 터뜨린다.',
+      cooldown: 40,
+      etherCost: 25,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 110 },
+      effects: [{ kind: 'damageArea', radius: 110, damage: 120, delay: 0.4 }],
+      fx: { shake: 0.25, particles: 'debris', color: '#e8b04a' },
+      glyph: '⤓',
+    },
+  },
+  battleUpgrades: [
+    {
+      id: 'bu_colossusPlating',
+      name: '거신 증가 장갑',
+      description: '거신의 장갑이 랭크마다 2, 최대 체력이 10% 늘어난다. (브란 전용)',
+      maxRank: 2,
+      costPerRank: [{ alloy: 160, ether: 20 }, { alloy: 260, ether: 35 }],
+      researchTime: 14,
+      modifiersPerRank: [{ stat: 'armor', op: 'add', value: 2, filter: ME }, { stat: 'maxHp', op: 'mul', value: 0.1, filter: ME }],
+      glyph: '⬓',
+    },
+  ],
+  levels: [
+    { level: 1, perks: [
+      { type: 'unlockUnit', unitId: 'brn_rigger' }, { type: 'unlockUnit', unitId: 'brn_tinker' }, { type: 'unlockSkill', skillId: 'brn_stomp' },
+    ] },
+    { level: 2, perks: [
+      { type: 'unlockUnit', unitId: 'brn_scout' },
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.08, filter: ME }, label: '거신 최대 체력 +8%' },
+    ] },
+    { level: 3, perks: [
+      { type: 'unlockUnit', unitId: 'brn_mortar' }, { type: 'unlockSkill', skillId: 'brn_furnace' },
+    ] },
+    { level: 4, perks: [
+      { type: 'unlockSkill', skillId: 'brn_overdrive' },
+      { type: 'skillTweak', skillId: 'brn_stomp', effectScale: 1.2, label: '내려찍기 피해 +20%' },
+    ] },
+    { level: 5, perks: [
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.08, filter: ME }, label: '거신 공격력 +8%' },
+      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 40 }, label: '시작 자재 +40' },
+    ] },
+    { level: 6, perks: [
+      { type: 'modifier', modifier: { stat: 'healPerSecond', op: 'mul', value: 0.25, filter: { unitIds: ['brn_tinker'] } }, label: '땜장이 드론 수리량 +25%' },
+      { type: 'modifier', modifier: { stat: 'armor', op: 'add', value: 1, filter: ME }, label: '거신 장갑 +1' },
+    ] },
+    { level: 7, perks: [
+      { type: 'skillTweak', skillId: 'brn_stomp', cooldownMul: 0.8, label: '내려찍기 재사용 -20%' },
+      { type: 'modifier', modifier: { stat: 'unitCost', op: 'mul', value: -0.08, filter: MINE }, label: '브란 보조 병력 비용 -8%' },
+    ] },
+    { level: 8, perks: [
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.1, filter: ME }, label: '거신 최대 체력 +10%' },
+      { type: 'skillTweak', skillId: 'brn_furnace', effectScale: 1.25, label: '용광로 분사 피해 +25%' },
+    ] },
+    { level: 9, perks: [
+      { type: 'modifier', modifier: { stat: 'skillCooldown', op: 'mul', value: -0.1 }, label: '모든 스킬 재사용 -10%' },
+      { type: 'modifier', modifier: { stat: 'attackRange', op: 'mul', value: 0.1, filter: ME }, label: '거신 사거리 +10%' },
+    ] },
+    { level: 10, perks: [
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.12, filter: ME }, label: '[극의] 거신 공격력 +12%' },
+      { type: 'skillTweak', skillId: 'brn_overdrive', cooldownMul: 0.75, label: '[극의] 과부하 가동 재사용 -25%' },
+    ] },
+  ],
+};
+
+export default commander;
