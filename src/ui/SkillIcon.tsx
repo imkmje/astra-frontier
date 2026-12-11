@@ -482,9 +482,23 @@ const ALIAS: Record<string, string> = {
 };
 const artOf = (id: string) => ICONS[id] ?? ICONS[ALIAS[id] ?? ''];
 
-export const hasSkillIcon = (id: string) => !!artOf(id);
+/** 4.32: Canva 로 그린 스킬·업그레이드 그림 (src/assets/icons/<id>.webp, 128px). 있으면 선 그림 대신 쓴다 */
+const PAINTED = import.meta.glob('../assets/icons/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+export const paintedIcon = (id: string): string | undefined =>
+  PAINTED[`../assets/icons/${id}.webp`] ?? (ALIAS[id] ? PAINTED[`../assets/icons/${ALIAS[id]}.webp`] : undefined);
 
-export function SkillIcon({ id, glyph, size = 30 }: { id: string; glyph?: string; size?: number }) {
+export const hasSkillIcon = (id: string) => !!artOf(id) || !!paintedIcon(id);
+
+/** muted: 아직 못 쓰는 스킬 — 그림을 흐리고 회색으로 */
+export function SkillIcon({ id, glyph, size = 30, muted }: { id: string; glyph?: string; size?: number; muted?: boolean }) {
+  const url = paintedIcon(id);
+  if (url) {
+    return (
+      <img src={url} alt="" aria-hidden width={size} height={size} draggable={false} className="painted-icon"
+        style={{ display: 'block', flex: 'none', width: size, height: size, borderRadius: Math.round(size * 0.18), objectFit: 'cover',
+          filter: muted ? 'grayscale(0.85) brightness(0.6)' : undefined, transition: 'filter 0.2s' }} />
+    );
+  }
   const art = artOf(id);
   if (!art) return <span style={{ fontSize: size * 0.75, lineHeight: 1 }} aria-hidden>{glyph}</span>;
   return (

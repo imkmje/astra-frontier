@@ -14,7 +14,7 @@ import type { Difficulty, MissionDef, SaveData } from '../engine/types';
 import { expRecipients, levelFromExp, masteryFor } from '../store/saveManager';
 import { areaLabel, areaMul } from '../engine/areaScale';
 import { Portrait } from './Portrait';
-import { SkillIcon } from './SkillIcon';
+import { SkillIcon, paintedIcon } from './SkillIcon';
 import { passiveSummary, skillSummary } from './effectSummary';
 import { Dialogue } from './Dialogue';
 import { missionKicker, type MissionFlag } from './MissionDetail';
@@ -114,7 +114,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                     return (
                       <button key={d.id} role="radio" aria-checked={lo.deputyId === d.id} disabled={blocked} className="dep-card" style={{ ['--cmdr' as string]: d.themeColor }}
                         aria-label={`${d.name}, ${blocked ? '주력으로 편성됨' : d.skill.name}`} title={`${d.skill.description}\n패시브: ${d.passive.description}`} onClick={() => onPick('deputy', d.id)}>
-                        <span className="dep-ico"><SkillIcon id={d.skill.id} glyph={d.skill.glyph} size={24} /></span>
+                        <span className="dep-ico"><SkillIcon id={d.skill.id} glyph={d.skill.glyph} size={paintedIcon(d.skill.id) ? 34 : 24} /></span>
                         <span className="dep-txt">
                           <b>{d.skill.name}</b>
                           <span className="dep-fx">{skillSummary(d.skill)}</span>

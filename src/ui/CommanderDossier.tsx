@@ -50,7 +50,7 @@ export function CommanderDossier({ c, level, doctrineId, expRatio }: { c: Comman
             const locked = level < s.unlockLevel;
             return (
               <li key={s.id} className={locked ? 'locked' : ''}>
-                <b style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ color: c.themeColor }}><SkillIcon id={s.id} glyph={s.glyph} size={20} /></span>{s.name}</b>
+                <b style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ color: c.themeColor }}><SkillIcon id={s.id} glyph={s.glyph} size={26} /></span>{s.name}</b>
                 <em>{locked ? `${s.unlockLevel}레벨에 해금` : `에테르 ${s.etherCost} · ${s.cooldown}초`}</em>
                 <span>{s.description}</span>
               </li>

@@ -8,6 +8,7 @@ import { battleUpgrades } from '../data/registry';
 import { availableUpgrades, MAX_UPGRADE_QUEUE, pendingRank, upgradeCost } from '../engine/objectives';
 import type { BattleState } from '../engine/types';
 import { Num } from './Num';
+import { SkillIcon } from './SkillIcon';
 
 interface Props {
   state: BattleState;
@@ -41,7 +42,7 @@ export function UpgradePanel({ state: s, onBuy, onCancel, onClose }: Props) {
             return (
               <button key={i} className="cbtn cut" style={{ ...S.slot, flex: now ? '1 1 220px' : '0 1 150px', boxShadow: now ? 'inset 0 0 0 1px var(--accent)' : undefined }}
                 onClick={() => onCancel(i)} aria-label={`${def.name} ${rank}단계 ${now ? '연구' : '예약'} 취소`}>
-                <span style={{ fontSize: 18, color: 'var(--accent)' }}>{def.glyph}</span>
+                <span style={{ fontSize: 18, color: 'var(--accent)' }}><SkillIcon id={def.id} glyph={def.glyph} size={28} /></span>
                 <span style={{ display: 'grid', gap: 3, flex: 1, minWidth: 0, textAlign: 'left' }}>
                   <span style={{ fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{def.name} {rank}단계</span>
                   {now ? (
@@ -68,7 +69,7 @@ export function UpgradePanel({ state: s, onBuy, onCancel, onClose }: Props) {
             <button key={u.id} className="cbtn cut" style={{ ...S.card, opacity: ok ? 1 : 0.55 }} onClick={() => onBuy(u.id)}
               aria-label={`${u.name} ${pending + 1}단계 ${r ? '예약' : '업그레이드'}`}>
               <span style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span style={{ fontSize: 20, color: 'var(--accent)' }}>{u.glyph}</span>
+                <span style={{ fontSize: 20, color: 'var(--accent)' }}><SkillIcon id={u.id} glyph={u.glyph} size={36} /></span>
                 <b style={{ fontSize: 15 }}>{u.name}</b>
                 <span style={{ marginLeft: 'auto', display: 'flex', gap: 3 }} aria-label={`${rank}/${u.maxRank}단계`}>
                   {Array.from({ length: u.maxRank }, (_, i) => (
