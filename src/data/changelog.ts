@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.40.1', date: '2026-12-12', kind: 'patch', title: '사령관 초상 흐린 배경 자연스럽게',
+    changes: [
+      { category: '수정', text: '정비 화면의 큰 초상에서 선명한 사진과 왼쪽 흐린 배경 사이 경계가 보이던 것을 고쳤습니다. 사진 가장자리를 두 배 넓게 천천히 녹이고, 흐린 배경을 더 흐리게·조금 더 밝게 해 사진 가장자리 색과 이어지게 했습니다.' },
+    ],
+  },
+  {
     version: '4.40.0', date: '2026-12-12', kind: 'minor', title: '화면 움직임 다듬기 · 훈련 연타',
     changes: [
       { category: '수정', text: '훈련소·연구·색 구매 알림이 화면 위에 떠 있다가 2초 남짓 뒤 저절로 사라집니다. 예전에는 알림 상자가 끼어들면서 아래 버튼이 밀려 내려가 연타하기 불편했습니다.' },
