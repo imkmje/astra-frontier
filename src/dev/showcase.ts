@@ -9,6 +9,7 @@ import { COMMANDER_MODELS } from '../render3d/commanderModels';
 import { buildShip, loadShips, SHIP_IDS } from '../render3d/shipKit';
 import { buildKitTurret, loadTurrets, TURRET_IDS } from '../render3d/turretKit';
 import { bake } from '../render3d/bake';
+import { occlude } from '../render3d/occlusion';
 
 const r = new THREE.WebGLRenderer({ antialias: true });
 r.setPixelRatio(1); r.setSize(innerWidth, innerHeight);
@@ -49,8 +50,11 @@ const cols = Math.ceil(Math.sqrt(list.length));
 const gap = Number(q.get('gap') ?? 16);
 // ?baked=1 : 게임처럼 굽고(장갑 무늬 포함) 본다. &nopanels 를 붙이면 무늬 없이
 const baked = !!q.get('baked');
+const aoMs: number[] = [];
+(window as unknown as { __ao: number[] }).__ao = aoMs;
 const asBaked = (src: THREE.Object3D): THREE.Object3D => {
-  F.shadeModel(src);
+  if (!q.get('noshade')) F.shadeModel(src);
+  if (!q.get('noao')) { const t0 = performance.now(); occlude(src); aoMs.push(Math.round(performance.now() - t0)); }
   const m = bake(src, {}), g = new THREE.Group();
   const hull = new THREE.Mesh(m.hull.geo, m.hull.mats); hull.castShadow = true; g.add(hull);
   if (m.turret) { const t = new THREE.Mesh(m.turret.geo, m.turret.mats); t.position.copy(m.turret.pivot); t.castShadow = true; g.add(t); }

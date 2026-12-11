@@ -17,6 +17,7 @@ import { kitFor } from './originKits';
 import { bake, type BakedModel, type BakedPart } from './bake';
 import { buildMechPose, hasMech, SHOOT_POSE, type MechId } from './mechKit';
 import { buildShip, SHIP_UNITS } from './shipKit';
+import { occlude } from './occlusion';
 import { buildKitTurret, TURRET_UNITS } from './turretKit';
 import type { UnitDef, UnitState } from '../engine/types';
 import { morphOf } from '../engine/types';
@@ -153,6 +154,10 @@ function recolorFor(variant: Variant, lv: Livery): ((m: THREE.Material) => THREE
 
 /* ───────────── 모델 틀 ───────────── */
 
+/** 4.36 공용 기체에도 높이 명암(아래 어둡고 위 밝게)을 */
+function shaded<T extends M.Vehicle>(v: T): T { F.shadeModel(v.root); return v; }
+function shadedG<T extends THREE.Object3D>(g: T): T { F.shadeModel(g); return g; }
+
 function soldierRoot(): THREE.Group {
   const g = new THREE.Group();
   const body = new THREE.Mesh(M.soldierGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.35 }));
@@ -209,6 +214,8 @@ let mutantNext = false;
 /** (4.13) 적 세력 색을 기본 모델 위에 덧칠한다 (기원 틀이 없는 모양일 때) */
 let toneNext: ((m: THREE.Material) => THREE.Material) | null = null;
 function bakeM(root: THREE.Object3D, opts: Parameters<typeof bake>[1] = {}): BakedModel {
+  // 4.36 틈새 그늘: 부품 맞닿은 곳·밑동을 어둡게 (모델 지을 때 한 번)
+  if (unitLook.frontier) occlude(root);
   if (toneNext) {
     const tone = toneNext, base0 = opts.recolor;
     opts = { ...opts, recolor: (m) => tone(base0 ? base0(m) : m) };
@@ -403,13 +410,13 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
   const V = <T extends M.Vehicle>(v: T): T => { if (deco2) deco2(v); K(v.root, v.turret); return v; };
   const soldierDeco = sig.startsWith('cmd:') && unitLook.frontier && sig.slice(4) in SOLDIER_SIGS ? SOLDIER_SIGS[sig.slice(4)] : undefined;
   switch (kind) {
-    case 'tank': { const v = V(unitLook.frontier ? F.buildTank() : M.buildTank()); return { model: bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
-    case 'apc': { const v = V(unitLook.frontier ? F.buildAPC() : M.buildAPC()); return { model: bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: v.hover ?? 0 }; }
-    case 'walker': { const v = V(unitLook.frontier ? F.buildWalker(ph) : M.buildWalker()); return { model: bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
-    case 'artillery': { const v = V(unitLook.frontier ? F.buildArtillery() : M.buildArtillery()); return { model: bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
-    case 'turret': { const v = V(unitLook.frontier ? F.buildTurret() : M.buildTurret()); return { model: bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
-    case 'air': { const g = unitLook.frontier ? F.buildDropship() : M.buildDropship(); K(g); return { model: bakeM(g, { recolor }), base: 9 }; }
-    case 'drone': { const g = unitLook.frontier ? F.buildDrone() : droneRoot(); K(g); return { model: bakeM(g, { recolor }), base: 5 }; }
+    case 'tank': { const v = V(unitLook.frontier ? shaded(F.buildTank()) : M.buildTank()); return { model: bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
+    case 'apc': { const v = V(unitLook.frontier ? shaded(F.buildAPC()) : M.buildAPC()); return { model: bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: v.hover ?? 0 }; }
+    case 'walker': { const v = V(unitLook.frontier ? shaded(F.buildWalker(ph)) : M.buildWalker()); return { model: bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
+    case 'artillery': { const v = V(unitLook.frontier ? shaded(F.buildArtillery()) : M.buildArtillery()); return { model: bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
+    case 'turret': { const v = V(unitLook.frontier ? shaded(F.buildTurret()) : M.buildTurret()); return { model: bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor }), base: 0 }; }
+    case 'air': { const g = unitLook.frontier ? shadedG(F.buildDropship()) : M.buildDropship(); K(g); return { model: bakeM(g, { recolor }), base: 9 }; }
+    case 'drone': { const g = unitLook.frontier ? shadedG(F.buildDrone()) : droneRoot(); K(g); return { model: bakeM(g, { recolor }), base: 5 }; }
     case 'soldier': { const g = unitLook.frontier ? F.buildSoldier(ph) : soldierRoot(); soldierDeco?.(g); if (kit && !soldierDeco) kit.soldier?.(g, lv.accent); return { model: bakeM(g, { recolor }), base: 0 }; }
     case 'mite': return { model: bakeM(unitLook.frontier ? F.buildMite(ph) : miteRoot(), { recolor }), base: 0 };
     case 'crusher': { if (unitLook.frontier) return { model: bakeM(F.buildCrusher(ph), { recolor }), base: 0 }; const c = M.buildCrusher(); return { model: bakeM(c.root, { recolor }), base: 0 }; }
