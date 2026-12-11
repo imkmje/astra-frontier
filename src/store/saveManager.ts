@@ -296,6 +296,7 @@ function sanitizeExpedition(v: unknown): ExpeditionSave | undefined {
     carry: { baseHp: ratio(c.baseHp), units, alloy: nonNegInt(c.alloy), ether: nonNegInt(c.ether) },
     picks: Array.isArray(v.picks) ? v.picks.filter((x): x is string => typeof x === 'string') : [],
     ...(v.awaitingSupply === true ? { awaitingSupply: true } : {}),
+    ...(Array.isArray(v.sortie) && v.sortie.length ? { sortie: v.sortie.filter((x): x is string => typeof x === 'string').slice(0, 4) } : {}),
   };
 }
 

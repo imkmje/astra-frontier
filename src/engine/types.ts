@@ -780,6 +780,8 @@ export interface ExpeditionSave {
   picks: Id[];
   /** 작전을 이긴 뒤 아직 보급을 고르지 않았다 */
   awaitingSupply?: boolean;
+  /** (4.21) 시작할 때 산 출격 보급품: 원정의 모든 작전에 적용 */
+  sortie?: Id[];
 }
 
 /**

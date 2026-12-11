@@ -21,6 +21,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.21.0', date: '2026-12-11', kind: 'minor', title: '원정 보급품',
+    changes: [
+      { category: '신규', text: '원정을 시작할 때 출격 보급품을 2개까지 고를 수 있습니다. 세 작전 내내 효과가 이어지고, 값은 한 판 값의 두 배입니다.' },
+      { category: '변경', text: '값은 원정을 시작하는 순간 치르며, 원정이 어떻게 끝나든 돌려받지 않습니다. 진행 중인 원정 카드에 고른 보급품이 적혀 있습니다.' },
+      { category: '변경', text: '출격 준비 화면의 보급품 고르기와 원정의 보급품 고르기가 같은 모양을 씁니다.' },
+    ],
+  },
+  {
     version: '4.20.0', date: '2026-12-11', kind: 'minor', title: '2단계 연구',
     changes: [
       { category: '신규', text: '3장 「성소의 문」을 이기면 성장 화면에 「2단계 연구」 6종이 열립니다. 1단계보다 비싸지만 더 깊이 들어가는 연구입니다.' },

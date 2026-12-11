@@ -112,3 +112,34 @@ describe('원정 (4.15)', () => {
     expect(mine(many.state)).toBe(mine(plain.state) + 3); // 시작 병력보다 많으면 시작 병력 없이 이어 온 것만
   });
 });
+
+describe('원정 보급품 (4.21)', () => {
+  it('값은 두 배, 가진 데이터로 앞에서부터 살 수 있는 만큼만', async () => {
+    const { affordableSupplies, EXPEDITION_SUPPLY_MUL } = await import('../src/data/sortieSupplies');
+    expect(EXPEDITION_SUPPLY_MUL).toBe(2);
+    expect(affordableSupplies(['ss_stim', 'ss_stock'], 160)).toEqual(['ss_stim', 'ss_stock']);
+    expect(affordableSupplies(['ss_stim', 'ss_stock'], 160, 2)).toEqual(['ss_stim']);
+    expect(affordableSupplies(['ss_stim', 'ss_stock'], 100, 2)).toEqual(['ss_stock']);
+  });
+
+  it('저장에 남고, 다음 작전으로 넘어가도 그대로', () => {
+    const save = createDefaultSave({ commanderIds: commanders.map((c) => c.id), mainCommanderId: commanders[0].id, deputyId: commanders[1].id });
+    const exp = { ...startExpedition(expeditionPool(missions, allCleared), 3, 'nox', 'normal')!, sortie: ['ss_stim', 'ss_plating'] };
+    const r = sanitizeSave(JSON.parse(JSON.stringify({ ...save, expedition: exp })));
+    expect(r?.expedition?.sortie).toEqual(['ss_stim', 'ss_plating']);
+    const next = afterExpeditionBattle(exp, { victory: true, carry: { baseHp: 1, units: [] } });
+    expect(next.kind === 'continue' && next.exp.sortie).toEqual(['ss_stim', 'ss_plating']);
+  });
+
+  it('이어 온 병력과 함께 써도 효과가 들어간다', () => {
+    const mission = missions.find((m) => m.id === story[1].id)!;
+    const main = commanders[0];
+    const base = { mission, loadout: { mainCommanderId: main.id, deputyId: commanders[1].id }, theme: { player: '#fff', enemy: '#f00' }, commanderLevel: 10,
+      carry: { baseHp: 0.8, units: [{ defId: main.units[0].id, hp: 1 }], alloy: 0, ether: 0 } };
+    const a = createBattle(base);
+    const b = createBattle({ ...base, supplies: ['ss_reinforce', 'ss_stock'] });
+    const mine = (x: typeof a) => x.state.units.filter((u) => u.controller === 'player').length;
+    expect(mine(b)).toBe(mine(a) + 3);
+    expect(b.state.resources.alloy).toBeGreaterThan(a.state.resources.alloy);
+  });
+});

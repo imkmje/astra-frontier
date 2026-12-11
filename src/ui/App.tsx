@@ -20,7 +20,7 @@ import {
   levelFromExp, expRecipients, applyEndlessResult, applyMissionResult, type LoadResult, type MissionResultOutput,
   partialRewardRatio, pushRestorePoint, masteryFor, listRestorePoints, readRestorePoint, spendFrontierData,
 } from '../store/saveManager';
-import { cleanSupplies, sortieSupplyById, suppliesPrice } from '../data/sortieSupplies';
+import { EXPEDITION_SUPPLY_MUL, affordableSupplies, suppliesPrice } from '../data/sortieSupplies';
 import type { BattleState, Difficulty, Loadout, MissionDef, SaveData } from '../engine/types';
 import { difficultyOf } from '../engine/difficulty';
 import { BriefingScreen, loadDifficulty, saveDifficulty } from './BriefingScreen';
@@ -164,15 +164,9 @@ export default function App() {
   const [difficulty, setDifficulty] = useState<Difficulty>(loadDifficulty);
   /** (4.19) 출격 보급품 고른 것: 다음 출격에도 남겨 두되, 데이터가 모자라면 앞에서부터 살 수 있는 만큼만 */
   const [supplyPick, setSupplyPick] = useState<string[]>([]);
-  const supplyOk = (() => {
-    const out: string[] = [];
-    let left = save.account.frontierData;
-    for (const id of cleanSupplies(supplyPick)) {
-      const pr = sortieSupplyById(id)!.price;
-      if (pr <= left) { out.push(id); left -= pr; }
-    }
-    return out;
-  })();
+  const supplyOk = affordableSupplies(supplyPick, save.account.frontierData);
+  /** (4.21) 원정을 시작할 때는 두 배 값으로 세 작전 내내 */
+  const expSupplyOk = affordableSupplies(supplyPick, save.account.frontierData, EXPEDITION_SUPPLY_MUL);
   // 테스트 옵션: 레벨과 무관하게 모든 병종·스킬 해금. 켜면 보상 없음 (세이브에 저장하지 않음)
   const [unlockAll, setUnlockAll] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -366,7 +360,10 @@ export default function App() {
   const expPool = expeditionPool(missions, (id) => save.missions[id]?.clears ?? 0);
   const startExp = () => {
     const exp = startExpedition(expPool, Math.floor(Math.random() * 2 ** 31), save.loadout.mainCommanderId, difficulty);
-    if (exp) commit({ ...save, expedition: exp });
+    if (!exp) return;
+    const paid = spendFrontierData(save, suppliesPrice(expSupplyOk) * EXPEDITION_SUPPLY_MUL);
+    if (paid.ok && expSupplyOk.length) commit({ ...paid.save, expedition: { ...exp, sortie: expSupplyOk } });
+    else commit({ ...save, expedition: exp });
   };
   const launchExp = () => {
     const exp = save.expedition;
@@ -382,7 +379,7 @@ export default function App() {
       level: levelFromExp(save.commanders[main]?.exp ?? 0, progression), unlockAll: false, speed: save.settings.defaultSpeed, difficulty: exp.difficulty, run: 0,
       research: save.account.research, allyLevel: levelFromExp(save.commanders[allyId ?? '']?.exp ?? 0, progression),
       mastery: { main: masteryFor(save, main, progression), ally: masteryFor(save, allyId, progression) },
-      expedition: true, carry: exp.carry });
+      expedition: true, carry: exp.carry, supplies: exp.sortie?.length ? exp.sortie : undefined });
   };
 
   if (battle) {
@@ -435,11 +432,12 @@ export default function App() {
           alert: !!ex?.awaitingSupply,
           next, difficulty: ex?.difficulty,
           card: <ExpeditionCard inOps save={save} missions={missions} poolSize={expPool.length} difficulty={difficulty} disabled={errors.length > 0}
+            supplies={expSupplyOk} onSupplies={setSupplyPick}
             mainName={mainCmdr?.name ?? ''} commanderName={(id) => commanderById.get(id)?.name ?? id}
             onStart={startExp} onLaunch={launchExp}
             onSupply={(id) => save.expedition && commit({ ...save, expedition: pickSupply(save.expedition, id) })}
             onAbandon={() => save.expedition && commit(closeExpedition(save, save.expedition.stage, false))} />,
-          cta: !ex ? { label: ready ? '원정 시작' : '아직 열리지 않음', disabled: !ready, onClick: startExp }
+          cta: !ex ? { label: ready ? (expSupplyOk.length ? `원정 시작 (데이터 -${suppliesPrice(expSupplyOk) * EXPEDITION_SUPPLY_MUL})` : '원정 시작') : '아직 열리지 않음', disabled: !ready, onClick: startExp }
             : ex.awaitingSupply ? { label: '보급을 먼저 고르세요', disabled: true, onClick: () => {} }
             : { label: `「${next?.name ?? ''}」 출격`, disabled: !next, onClick: launchExp },
         };

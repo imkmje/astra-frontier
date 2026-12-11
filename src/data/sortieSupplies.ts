@@ -1,7 +1,8 @@
 /**
  * 출격 보급품 (4.19): 출격 준비 화면에서 개척 데이터로 사서 그 한 판에만 쓰는 물품.
  * - 한 번 출격에 서로 다른 물품을 최대 SORTIE_SUPPLY_MAX 개까지.
- * - 출격하는 순간 값을 치르고, 이기든 지든 돌려받지 않는다. 재도전·원정에는 따라가지 않는다.
+ * - 출격하는 순간 값을 치르고, 이기든 지든 돌려받지 않는다. 재도전에는 따라가지 않는다.
+ * - (4.21) 원정은 시작할 때 EXPEDITION_SUPPLY_MUL 배 값으로 사서 세 작전 내내 쓴다.
  * - 효과는 전투 시작 때 수정자(mods)와 추가 병력(extraUnits)으로 얹는다.
  */
 import type { Id, StatModifier } from '../engine/types';
@@ -49,3 +50,17 @@ export function cleanSupplies(ids: readonly Id[] | undefined): Id[] {
 
 export const suppliesPrice = (ids: readonly Id[] | undefined) =>
   cleanSupplies(ids).reduce((t, id) => t + (sortieSupplyById(id)?.price ?? 0), 0);
+
+/** (4.21) 원정용 값 배수: 세 작전 내내 쓰므로 한 판 값의 두 배 */
+export const EXPEDITION_SUPPLY_MUL = 2;
+
+/** 고른 것 가운데 가진 데이터로 앞에서부터 살 수 있는 것만 (mul: 값 배수) */
+export function affordableSupplies(ids: readonly Id[] | undefined, data: number, mul = 1): Id[] {
+  const out: Id[] = [];
+  let left = data;
+  for (const id of cleanSupplies(ids)) {
+    const pr = (sortieSupplyById(id)?.price ?? 0) * mul;
+    if (pr <= left) { out.push(id); left -= pr; }
+  }
+  return out;
+}
