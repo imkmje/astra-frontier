@@ -36,12 +36,13 @@ export type Quality3D = 'high' | 'normal' | 'low';
 
 /**
  * 품질 단계별 설정 (2.6.0 성능 작업)
+ *  4.32: 보통도 레티나에서 해상도 1.5배 + 테두리 매끄럽게(전에는 1배라 병력이 도트처럼 깨져 보였다). 느려지면 자동 해상도가 낮춘다
  *  pr: 화면 해상도 상한(기기 배율과 비교해 작은 쪽) · msaa: 테두리 매끄럽게 · bloom: 빛 번짐 해상도 배율(0 = 끔)
  *  shadow: 그림자 지도 크기(0 = 끔) · every: 그림자·바닥 표시를 몇 장면마다 다시 그릴지 · decal: 바닥 표시 캔버스 크기
  */
 const QUALITY: Record<Quality3D, { pr: number; msaa: number; bloom: number; shadow: number; every: number; decal: [number, number]; smallLights: boolean; grade: boolean }> = {
-  high: { pr: 1.25, msaa: 2, bloom: 0.5, shadow: 2048, every: 1, decal: [1280, 960], smallLights: true, grade: true },
-  normal: { pr: 1, msaa: 0, bloom: 0.5, shadow: 1024, every: 2, decal: [1024, 768], smallLights: false, grade: true },
+  high: { pr: 2, msaa: 4, bloom: 0.5, shadow: 2048, every: 1, decal: [1280, 960], smallLights: true, grade: true },
+  normal: { pr: 1.5, msaa: 2, bloom: 0.5, shadow: 1024, every: 2, decal: [1024, 768], smallLights: false, grade: true },
   low: { pr: 0.8, msaa: 0, bloom: 0, shadow: 0, every: 2, decal: [768, 576], smallLights: false, grade: false },
 };
 
@@ -59,7 +60,7 @@ const GradeShader = {
       c = mix(c * vec3(0.93,0.98,1.04), c * vec3(1.05,1.0,0.92), smoothstep(0.2,0.8,l));
       c = (c - 0.5) * contrast + 0.5;
       vec2 d = vUv - 0.5; c *= 1.0 - dot(d,d) * 0.6 * amount;
-      c += (rnd(vUv * 731.0) - 0.5) * 0.03 * amount;
+      c += (rnd(vUv * 731.0) - 0.5) * 0.012 * amount;
       gl_FragColor = vec4(clamp(c,0.0,1.0), 1.0);
     }`,
 };

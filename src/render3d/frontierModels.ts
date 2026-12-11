@@ -418,12 +418,14 @@ export const WALK_FRAMES = 8;
 
 /** 두 점 사이를 잇는 원기둥(관절 다리). r1: a 쪽, r2: b 쪽 굵기 */
 function limb(g: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, r1: number, r2: number, mat: THREE.Material, seg = 6): void {
+  // 4.32: 각진 다리가 두드러져 둘레를 두 배로 (최소 12각). 관절 공도 둥글게
+  seg = Math.max(12, seg * 2);
   const d = new THREE.Vector3().subVectors(b, a);
   const m = mesh(new THREE.CylinderGeometry(r2, r1, d.length(), seg), mat);
   m.position.copy(a).addScaledVector(d, 0.5);
   m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
   g.add(m);
-  const j = mesh(new THREE.SphereGeometry(Math.max(r1, r2) * 1.05, seg, 4), mat); j.position.copy(a); g.add(j); // 관절
+  const j = mesh(new THREE.SphereGeometry(Math.max(r1, r2) * 1.05, seg, 8), mat); j.position.copy(a); g.add(j); // 관절
 }
 
 /** 장갑 보병 (키 약 2m, 앞=+x). ph: 걸음 위상 0~1, 멈춤 자세는 -1 */

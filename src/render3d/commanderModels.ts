@@ -5,10 +5,11 @@
  */
 import * as THREE from 'three';
 import { bumpy, chitin, gait, glowMat, limb, lit, mesh } from './frontierModels';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 type Build = (ph: number) => THREE.Group;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-const sphere = (sx: number, sy: number, sz: number, w = 14, h = 10) => new THREE.SphereGeometry(1, w, h).scale(sx, sy, sz);
+const sphere = (sx: number, sy: number, sz: number, w = 24, h = 16) => new THREE.SphereGeometry(1, w, h).scale(sx, sy, sz);
 
 /** 다리 한 쌍씩 n 쌍: 엉덩이 x 위치들, 몸 높이, 다리 뻗는 폭 */
 function legs(g: THREE.Object3D, ph: number, xs: number[], hipY: number, hipZ: number, reach: number, kneeUp: number, r: number, mat: THREE.Material, stride = 0.2): void {
@@ -354,7 +355,7 @@ function echDirge(ph: number): THREE.Group {
 const rust = (hex = 0x6e4e34) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.85, metalness: 0.45, flatShading: true }));
 const paint = (hex: number) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.6, metalness: 0.3 }));
 const boxG = (x: number, y: number, z: number) => new THREE.BoxGeometry(x, y, z);
-const cylG = (r: number, l: number, seg = 10) => new THREE.CylinderGeometry(r, r, l, seg);
+const cylG = (r: number, l: number, seg = 18) => new THREE.CylinderGeometry(r, r, l, seg);
 /** 말굽 자석: 빨간 반원 + 은빛 양 끝. 열린 쪽이 아래(-y) */
 function horseshoe(g: THREE.Object3D, x: number, y: number, z: number, r: number, along: 'x' | 'z' = 'z'): void {
   const red = paint(0xb03a2a), tip = paint(0xd8d8d0);
@@ -1154,7 +1155,308 @@ function skaWolf(ph: number): THREE.Group {
   return g;
 }
 
+/* ───────────── 강철 기원 공용 (4.32): 모서리 둥근 장갑판·궤도·병사 ───────────── */
+
+/** 모서리를 둥글린 상자 (r: 모서리 반지름) */
+const rbox = (x: number, y: number, z: number, r = Math.min(x, y, z) * 0.18) => new RoundedBoxGeometry(x, y, z, 3, r);
+/** 도장 강철: 광택 조금, 매끈한 면 */
+const steel = (hex: number) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.48, metalness: 0.55 }));
+const rubber = () => kitMat(new THREE.MeshStandardMaterial({ color: 0x1e2022, roughness: 0.9, metalness: 0.1 }));
+interface Livery { hull: number; dark: number; trim: number; glow: number }
+
+/** 장갑판 이음새: 몸통 위에 얇은 홈 n 줄 */
+function panelLines(g: THREE.Group, m: THREE.Material, x0: number, x1: number, y: number, w: number, n: number): void {
+  for (let i = 0; i < n; i++) g.add(mesh(boxG(0.025, 0.02, w), m, x0 + ((x1 - x0) * (i + 0.5)) / n, y, 0));
+}
+/** 궤도 한 쪽: 둥근 띠 + 보기륜 + 앞뒤 구동륜 + 위 덮개 */
+function trackSide(g: THREE.Group, len: number, z: number, h: number, wd: number, L: Livery): void {
+  const belt = rubber(), hub = steel(L.dark);
+  g.add(mesh(rbox(len, h, wd, h * 0.45), belt, 0, h / 2, z));
+  const n = Math.max(3, Math.round(len / (h * 0.75)));
+  for (let i = 0; i < n; i++) {
+    const x = -len / 2 + h * 0.5 + (i * (len - h)) / (n - 1);
+    g.add(mesh(cylG(h * 0.34, wd * 1.04, 16).rotateX(Math.PI / 2), hub, x, h * 0.42, z));
+  }
+  g.add(mesh(rbox(len * 1.02, 0.06, wd * 1.15, 0.02), steel(L.hull), 0, h + 0.03, z));   // 흙받이
+}
+/** 바퀴 한 쌍씩: 타이어 + 휠 + 허브 */
+function wheelSet(g: THREE.Group, xs: number[], z: number, r: number, L: Livery): void {
+  for (const x of xs) for (const s of [-1, 1]) {
+    g.add(mesh(new THREE.TorusGeometry(r * 0.72, r * 0.3, 10, 20), rubber(), x, r, s * z));
+    g.add(mesh(cylG(r * 0.5, r * 0.5, 16).rotateX(Math.PI / 2), steel(L.dark), x, r, s * z));
+    g.add(mesh(cylG(r * 0.18, r * 0.56, 8).rotateX(Math.PI / 2), steel(L.trim), x, r, s * z));
+  }
+}
+/** 포신: 굵기 둘(근본·끝) + 포구 제퇴기 */
+function barrel(g: THREE.Group, x0: number, y: number, z: number, len: number, r: number, m: THREE.Material, brake = true): void {
+  g.add(mesh(new THREE.CylinderGeometry(r * 0.85, r, len, 18).rotateZ(-Math.PI / 2), m, x0 + len / 2, y, z));
+  g.add(mesh(cylG(r * 1.25, len * 0.18, 18).rotateZ(-Math.PI / 2), m, x0 + len * 0.12, y, z));         // 포신 덮개
+  if (brake) g.add(mesh(rbox(len * 0.12, r * 2.4, r * 2.6, r * 0.4), m, x0 + len, y, z));
+}
+/** 장갑 보병: 다리·몸통·어깨 보호대·헬멧(빛나는 바이저)·등짐. 돌려주는 값 = 어깨 높이 */
+function trooper(g: THREE.Group, ph: number, L: Livery, opt: { bulk?: number; pack?: 'drop' | 'jet' | 'plain' } = {}): number {
+  const b = opt.bulk ?? 1; const armor = steel(L.hull), dark = steel(L.dark), glow = glowMat(L.glow, 2.6);
+  const [dx, up] = gait(ph, 0, 1, 0.2, 0.08);
+  for (const s of [-1, 1]) {
+    const hip = V(0, 0.82, s * 0.15 * b), knee = V(0.08 + s * dx * 0.5, 0.45 + (s > 0 ? up : 0), s * 0.16 * b), foot = V(s * dx, 0.06, s * 0.17 * b);
+    limb(g, hip, knee, 0.1 * b, 0.09 * b, dark, 8); limb(g, knee, foot, 0.09 * b, 0.07 * b, dark, 8);
+    g.add(mesh(rbox(0.12 * b, 0.2, 0.12 * b, 0.04), armor, knee.x + 0.06, knee.y, knee.z));             // 무릎 보호대
+    g.add(mesh(rbox(0.3 * b, 0.1, 0.14 * b, 0.04), dark, foot.x + 0.06, 0.05, foot.z));                // 군화
+  }
+  g.add(mesh(rbox(0.36 * b, 0.36, 0.42 * b, 0.06), dark, 0, 0.98, 0));                                   // 허리
+  g.add(mesh(rbox(0.42 * b, 0.5, 0.52 * b, 0.09), armor, 0.02, 1.32, 0));                                // 가슴판
+  g.add(lit(boxG(0.02, 0.05, 0.2 * b), glow, 0.24 * b, 1.4, 0));                                          // 가슴 표시등
+  for (const s of [-1, 1]) g.add(mesh(new THREE.SphereGeometry(0.17 * b, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.1, 0.8, 1), armor, 0, 1.55, s * 0.3 * b)); // 어깨
+  g.add(mesh(sphere(0.17, 0.18, 0.16), armor, 0.03, 1.78, 0));                                           // 헬멧
+  g.add(lit(new THREE.SphereGeometry(0.165, 18, 8, -0.9, 1.8, 1.2, 0.5).rotateY(0), glow, 0.04, 1.78, 0)); // 바이저
+  if (opt.pack === 'jet') {
+    g.add(mesh(rbox(0.26, 0.5, 0.5 * b, 0.06), dark, -0.3 * b, 1.35, 0));
+    for (const s of [-1, 1]) {
+      g.add(mesh(cylG(0.1, 0.42, 16), armor, -0.42 * b, 1.25, s * 0.18 * b));
+      g.add(lit(new THREE.ConeGeometry(0.08, 0.35, 12).rotateX(Math.PI), glowMat(0x9fe8ff, 3.2), -0.42 * b, 0.86, s * 0.18 * b));
+    }
+  } else {
+    g.add(mesh(rbox(0.22, 0.44, 0.4 * b, 0.05), dark, -0.3 * b, 1.32, 0));                                 // 등짐
+    if (opt.pack === 'drop') g.add(lit(cylG(0.05, 0.3, 12).rotateX(Math.PI / 2), glow, -0.42 * b, 1.22, 0));
+  }
+  return 1.5;
+}
+/** 들고 있는 팔: 어깨 → 손(무기 손잡이) */
+function gunArms(g: THREE.Group, L: Livery, grip: THREE.Vector3, b = 1): void {
+  const armor = steel(L.hull), dark = steel(L.dark);
+  for (const s of [-1, 1]) {
+    const sh = V(0.02, 1.5, s * 0.3 * b), hand = grip.clone().add(V(s > 0 ? 0 : 0.22, 0, -s * 0.04));
+    const el = sh.clone().lerp(hand, 0.5).add(V(-0.08, -0.14, s * 0.05));
+    limb(g, sh, el, 0.08 * b, 0.07 * b, armor, 8); limb(g, el, hand, 0.07 * b, 0.06 * b, dark, 8);
+  }
+}
+
+/* ───────────── 발키리-07 (궤도 강하대): 밝은 회백 장갑, 하늘빛 ───────────── */
+const VK: Livery = { hull: 0xc2c7cc, dark: 0x4e5964, trim: 0x8a96a2, glow: 0x4fd1e8 };
+
+/** 충격 소총병: 강하 등짐을 멘 보병. 총열 아래 하늘빛 충격 코일 */
+function vkRifleman(ph: number): THREE.Group {
+  const g = new THREE.Group(); trooper(g, ph, VK, { pack: 'drop' });
+  const grip = V(0.42, 1.28, 0.12); gunArms(g, VK, grip);
+  g.add(mesh(rbox(0.9, 0.14, 0.12, 0.04), steel(VK.dark), 0.62, 1.3, 0.12));
+  g.add(mesh(rbox(0.22, 0.2, 0.08, 0.03), steel(VK.hull), 0.45, 1.2, 0.12));                             // 탄창
+  for (let i = 0; i < 3; i++) g.add(lit(new THREE.TorusGeometry(0.06, 0.018, 6, 14).rotateY(Math.PI / 2), glowMat(VK.glow, 2.8), 0.78 + i * 0.1, 1.24, 0.12));
+  return g;
+}
+/** 궤도 저격수: 두건 망토, 몸보다 긴 레일 저격총, 빛나는 조준경 */
+function vkSniper(ph: number): THREE.Group {
+  const g = new THREE.Group(); trooper(g, ph, VK, { pack: 'plain' });
+  const cloak = kitMat(new THREE.MeshStandardMaterial({ color: 0x6a747c, roughness: 0.95, side: THREE.DoubleSide }));
+  g.add(mesh(new THREE.ConeGeometry(0.46, 0.95, 16, 1, true), cloak, -0.1, 1.3, 0));
+  g.add(mesh(new THREE.SphereGeometry(0.22, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.6), cloak, 0, 1.82, 0));
+  const grip = V(0.4, 1.42, 0.1); gunArms(g, VK, grip);
+  g.add(mesh(rbox(1.5, 0.1, 0.09, 0.03), steel(VK.dark), 0.8, 1.46, 0.1));
+  for (const dy of [-0.05, 0.05]) g.add(mesh(boxG(0.9, 0.025, 0.03), steel(VK.trim), 1.1, 1.46 + dy, 0.1));
+  g.add(mesh(cylG(0.05, 0.3, 14).rotateZ(-Math.PI / 2), steel(VK.dark), 0.55, 1.6, 0.1));               // 조준경
+  g.add(lit(cylG(0.04, 0.02, 12).rotateZ(-Math.PI / 2), glowMat(VK.glow, 3), 0.71, 1.6, 0.1));
+  return g;
+}
+/** 점프 강습병: 쌍 분사 등짐으로 떠 있다. 한 손 산탄총, 한 손 칼날 */
+function vkJumper(ph: number): THREE.Group {
+  const out = new THREE.Group(); const g = new THREE.Group(); out.add(g);
+  trooper(g, ph >= 0 ? 0.25 : -1, VK, { pack: 'jet' });
+  g.position.y = hoverY(ph, 0.45); g.rotation.z = -0.15;
+  limb(g, V(0.02, 1.5, 0.3), V(0.4, 1.25, 0.35), 0.08, 0.07, steel(VK.hull), 8);
+  g.add(mesh(rbox(0.6, 0.14, 0.14, 0.04), steel(VK.dark), 0.65, 1.25, 0.35));
+  limb(g, V(0.02, 1.5, -0.3), V(0.35, 1.2, -0.38), 0.08, 0.07, steel(VK.hull), 8);
+  g.add(lit(new THREE.ConeGeometry(0.05, 0.6, 4).rotateZ(-Math.PI / 2).scale(1, 1, 0.3), glowMat(VK.glow, 2.6), 0.68, 1.2, -0.38));
+  return out;
+}
+/** 중장 강하병: 사람 두 배 크기 강화 외골격. 양 어깨 쌍포, 넓은 가슴판 */
+function vkHeavy(ph: number): THREE.Group {
+  const g = new THREE.Group(); const armor = steel(VK.hull), dark = steel(VK.dark), glow = glowMat(VK.glow, 2.8);
+  const [dx, up] = gait(ph, 0, 1, 0.3, 0.12);
+  for (const s of [-1, 1]) {
+    const hip = V(-0.05, 1.5, s * 0.42), knee = V(0.25 + s * dx * 0.5, 0.85 + (s > 0 ? up : 0), s * 0.46), foot = V(s * dx, 0.12, s * 0.48);
+    limb(g, hip, knee, 0.22, 0.19, dark, 8); limb(g, knee, foot, 0.19, 0.15, dark, 8);
+    g.add(mesh(rbox(0.3, 0.45, 0.3, 0.08), armor, knee.x + 0.08, knee.y, knee.z));
+    g.add(mesh(rbox(0.6, 0.18, 0.36, 0.06), dark, foot.x + 0.1, 0.09, foot.z));
+  }
+  g.add(mesh(rbox(0.8, 0.6, 0.9, 0.12), dark, 0, 1.75, 0));
+  g.add(mesh(rbox(0.95, 0.85, 1.25, 0.2), armor, 0.05, 2.35, 0));
+  panelLines(g, steel(VK.trim), -0.3, 0.4, 2.79, 1.0, 3);
+  g.add(mesh(rbox(0.36, 0.3, 0.4, 0.1), dark, 0.42, 2.85, 0));                                           // 머리
+  g.add(lit(boxG(0.04, 0.07, 0.3), glow, 0.61, 2.88, 0));
+  for (const s of [-1, 1]) {
+    g.add(mesh(rbox(0.55, 0.4, 0.45, 0.12), armor, -0.05, 2.75, s * 0.78));                               // 어깨
+    for (const dz of [-0.1, 0.1]) barrel(g, 0.1, 3.05, s * 0.78 + dz, 1.0, 0.07, dark, false);
+    limb(g, V(0, 2.5, s * 0.8), V(0.45, 1.9, s * 0.85), 0.17, 0.15, dark, 8);
+    g.add(mesh(rbox(0.36, 0.3, 0.3, 0.08), armor, 0.6, 1.8, s * 0.85));                                   // 주먹
+  }
+  g.add(lit(cylG(0.08, 0.5, 14).rotateX(Math.PI / 2), glow, -0.5, 2.3, 0));
+  return g;
+}
+
+/* ───────────── 아이언클레드 (포격 기갑): 올리브 장갑, 주황 표시등 ───────────── */
+const IC: Livery = { hull: 0x7d7f5c, dark: 0x3e4034, trim: 0xa39a72, glow: 0xf0a03c };
+
+/** 경장갑 정찰차: 바퀴 여섯, 경사진 앞판, 작은 기관포 포탑, 안테나 둘 */
+function icScout(): THREE.Group {
+  const g = new THREE.Group(); const hull = steel(IC.hull), dark = steel(IC.dark), glow = glowMat(IC.glow, 2.6);
+  wheelSet(g, [-0.75, 0, 0.75], 0.62, 0.28, IC);
+  g.add(mesh(rbox(2.2, 0.5, 1.1, 0.12), hull, 0, 0.72, 0));
+  g.add(mesh(rbox(0.8, 0.12, 1.05, 0.05).rotateZ(0.45), hull, 1.15, 0.75, 0));                           // 경사 앞판
+  g.add(mesh(rbox(1.0, 0.3, 0.95, 0.1), hull, -0.3, 1.1, 0));
+  panelLines(g, dark, -0.9, 0.8, 0.98, 1.0, 4);
+  g.add(lit(boxG(0.05, 0.08, 0.7), glow, 1.38, 0.78, 0));
+  g.add(mesh(cylG(0.3, 0.16, 20), dark, 0.05, 1.32, 0));
+  g.add(mesh(rbox(0.55, 0.24, 0.45, 0.08), hull, 0.05, 1.5, 0));
+  barrel(g, 0.3, 1.5, 0, 0.8, 0.05, dark, false);
+  for (const z of [-0.4, 0.4]) { limb(g, V(-0.8, 1.2, z), V(-1.0, 2.1, z), 0.015, 0.01, dark, 4); }
+  for (const z of [-0.5, 0.5]) g.add(mesh(rbox(0.3, 0.2, 0.08, 0.03), dark, -0.9, 0.85, z * 1.15));     // 예비 연료통
+  return g;
+}
+/** 공성 보행기갑: 네 다리 거미 보행기. 상자형 몸통 위 긴 공성포, 뒤에 받침대 */
+function icWalker(ph: number): THREE.Group {
+  const g = new THREE.Group(); const hull = steel(IC.hull), dark = steel(IC.dark), glow = glowMat(IC.glow, 2.6);
+  const y = 1.7 + (ph >= 0 ? Math.abs(Math.sin(ph * Math.PI * 2)) * 0.05 : 0);
+  for (const [hx, i] of [[0.6, 0], [-0.6, 1]] as const) for (const s of [-1, 1]) {
+    const [dx, up] = gait(ph, i * 2 + (s > 0 ? 1 : 0), 1, 0.22, 0.14);
+    const hip = V(hx, y - 0.2, s * 0.55), knee = V(hx * 1.5 + dx * 0.3, y + 0.35 + up, s * 1.15), foot = V(hx * 1.6 + dx, 0.08, s * 1.45);
+    g.add(mesh(sphere(0.18, 0.18, 0.18), dark, hip.x, hip.y, hip.z));
+    limb(g, hip, knee, 0.13, 0.11, hull, 8); limb(g, knee, foot, 0.11, 0.06, dark, 8);
+    g.add(mesh(cylG(0.16, 0.08, 14), dark, foot.x, 0.04, foot.z));
+  }
+  g.add(mesh(rbox(1.7, 0.7, 1.2, 0.16), hull, 0, y, 0));
+  panelLines(g, dark, -0.6, 0.6, y + 0.36, 1.1, 3);
+  g.add(mesh(rbox(0.5, 0.35, 0.8, 0.1), dark, 0.75, y - 0.05, 0));
+  g.add(lit(boxG(0.05, 0.08, 0.55), glow, 1.0, y + 0.02, 0));
+  g.add(mesh(cylG(0.4, 0.2, 22), dark, -0.1, y + 0.45, 0));
+  g.add(mesh(rbox(0.9, 0.45, 0.7, 0.14), hull, -0.1, y + 0.75, 0));
+  barrel(g, 0.25, y + 0.8, 0, 2.2, 0.11, dark);
+  g.add(mesh(rbox(0.5, 0.3, 0.5, 0.08), dark, -0.85, y + 0.7, 0));                                       // 포탄 상자
+  return g;
+}
+/** 수리 드론: 네 회전 날개 + 아래로 내린 집게 팔 둘, 가운데 초록 수리 빛 */
+function icDrone(ph: number): THREE.Group {
+  const g = new THREE.Group(); const hull = steel(IC.hull), dark = steel(IC.dark), heal = glowMat(0x8dffb0, 3);
+  const y = hoverY(ph, 1.4); const spin = ph >= 0 ? ph * Math.PI * 12 : 0.4;
+  g.add(mesh(rbox(0.6, 0.25, 0.6, 0.1), hull, 0, y, 0));
+  g.add(lit(sphere(0.12, 0.12, 0.12), heal, 0, y - 0.18, 0));
+  for (const [x, z] of [[0.45, 0.45], [0.45, -0.45], [-0.45, 0.45], [-0.45, -0.45]]) {
+    limb(g, V(0, y, 0), V(x, y + 0.05, z), 0.03, 0.03, dark, 6);
+    g.add(mesh(new THREE.TorusGeometry(0.22, 0.025, 6, 20).rotateX(Math.PI / 2), dark, x, y + 0.06, z));
+    const bl = mesh(boxG(0.4, 0.01, 0.05), dark, x, y + 0.08, z); bl.rotation.y = spin + x * z * 4; g.add(bl);
+  }
+  for (const s of [-1, 1]) { limb(g, V(0.1, y - 0.1, s * 0.15), V(0.3, y - 0.45, s * 0.12), 0.025, 0.02, dark, 6); g.add(lit(sphere(0.035, 0.035, 0.035), heal, 0.32, y - 0.48, s * 0.12)); }
+  return g;
+}
+/** 장거리 레일건 전차: 넓은 궤도 차체와 측면 장갑 치마, 몸 두 배 길이의 쌍레일 포신, 가속 코일 */
+function icRail(): THREE.Group {
+  const g = new THREE.Group(); const hull = steel(IC.hull), dark = steel(IC.dark), glow = glowMat(IC.glow, 2.8);
+  for (const s of [-1, 1]) { trackSide(g, 3.2, s * 1.05, 0.62, 0.55, IC); g.add(mesh(rbox(2.9, 0.4, 0.08, 0.03), hull, 0.05, 0.72, s * 1.36)); }
+  g.add(mesh(rbox(3.0, 0.55, 1.6, 0.15), hull, 0, 0.95, 0));
+  g.add(mesh(rbox(0.7, 0.14, 1.55, 0.05).rotateZ(0.5), hull, 1.55, 0.95, 0));
+  panelLines(g, dark, -1.2, 1.1, 1.23, 1.5, 5);
+  g.add(lit(boxG(0.05, 0.08, 1.1), glow, 1.83, 0.95, 0));
+  g.add(mesh(cylG(0.75, 0.25, 26), dark, -0.2, 1.35, 0));
+  g.add(mesh(rbox(1.5, 0.55, 1.2, 0.2), hull, -0.3, 1.7, 0));
+  for (const dz of [-0.12, 0.12]) g.add(mesh(rbox(3.4, 0.1, 0.08, 0.03), dark, 1.9, 1.75, dz));        // 레일 둘
+  for (let i = 0; i < 5; i++) { g.add(mesh(rbox(0.12, 0.38, 0.46, 0.05), steel(IC.trim), 0.8 + i * 0.6, 1.75, 0)); g.add(lit(boxG(0.13, 0.06, 0.2), glow, 0.8 + i * 0.6, 1.94, 0)); }
+  g.add(mesh(cylG(0.18, 0.7, 16).rotateX(Math.PI / 2), dark, -0.9, 1.95, 0));                            // 축전지
+  return g;
+}
+
+/* ───────────── 로건 (요새 수호): 청회색 강철, 남빛 표시등 ───────────── */
+const LG: Livery = { hull: 0x6f7c8c, dark: 0x343c48, trim: 0x9aa6b6, glow: 0x8ea8ff };
+
+/** 방벽 수호병: 몸을 다 가리는 큰 사각 방패, 방패 틈으로 내민 짧은 총 */
+function lgGuard(ph: number): THREE.Group {
+  const g = new THREE.Group(); trooper(g, ph, LG, { bulk: 1.15, pack: 'plain' });
+  const sh = steel(LG.hull), dark = steel(LG.dark);
+  limb(g, V(0.02, 1.55, 0.36), V(0.35, 1.2, 0.4), 0.09, 0.08, dark, 8);
+  g.add(mesh(rbox(0.1, 1.5, 0.95, 0.04), sh, 0.55, 1.05, 0.05));
+  g.add(mesh(rbox(0.12, 0.16, 0.85, 0.03), dark, 0.56, 1.55, 0.05));
+  g.add(lit(boxG(0.04, 0.05, 0.6), glowMat(LG.glow, 2.6), 0.62, 1.55, 0.05));
+  for (const dy of [0.55, 1.05]) g.add(mesh(rbox(0.12, 0.06, 0.95, 0.02), dark, 0.56, dy, 0.05));
+  limb(g, V(0.02, 1.5, -0.36), V(0.35, 1.3, -0.3), 0.09, 0.08, dark, 8);
+  g.add(mesh(rbox(0.7, 0.12, 0.12, 0.04), dark, 0.6, 1.3, -0.3));
+  return g;
+}
+/** 바위성채: 떠 있는 거대 전함. 겹층 선체, 함교 탑, 3연장 포탑 셋, 아래 남빛 부양 엔진 */
+function lgCitadel(ph: number): THREE.Group {
+  const g = new THREE.Group(); const hull = steel(LG.hull), dark = steel(LG.dark), trim = steel(LG.trim), glow = glowMat(LG.glow, 3);
+  const y = hoverY(ph, 1.6);
+  const keel = new THREE.Shape(); keel.moveTo(-2.2, -0.9); keel.lineTo(1.6, -0.9); keel.lineTo(2.6, 0); keel.lineTo(1.6, 0.9); keel.lineTo(-2.2, 0.9); keel.lineTo(-2.5, 0); keel.closePath();
+  const deck = (sc: number, h: number, yy: number, m: THREE.Material) => {
+    const geo = new THREE.ExtrudeGeometry(keel, { depth: h, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 2 }).rotateX(-Math.PI / 2).scale(sc, 1, sc);
+    g.add(mesh(geo, m, 0, yy, 0));
+  };
+  deck(1, 0.6, y - 0.3, dark); deck(0.92, 0.5, y + 0.3, hull); deck(0.6, 0.35, y + 0.8, trim);
+  for (let i = 0; i < 6; i++) g.add(mesh(boxG(0.03, 0.02, 1.5), dark, -1.6 + i * 0.6, y + 0.82, 0));
+  // 함교 탑
+  g.add(mesh(rbox(0.7, 0.9, 0.8, 0.12), hull, -1.1, y + 1.55, 0));
+  g.add(lit(boxG(0.05, 0.1, 0.65), glow, -0.74, y + 1.75, 0));
+  limb(g, V(-1.2, y + 2.0, 0), V(-1.2, y + 2.8, 0), 0.04, 0.02, dark, 6);
+  g.add(mesh(new THREE.TorusGeometry(0.2, 0.02, 6, 20).rotateX(Math.PI / 2), dark, -1.2, y + 2.5, 0));
+  // 포탑 셋
+  for (const [tx, ty] of [[1.25, y + 0.85], [0.35, y + 1.25], [-0.3, y + 0.85]] as const) {
+    g.add(mesh(cylG(0.38, 0.14, 24), dark, tx, ty + 0.05, 0));
+    g.add(mesh(rbox(0.75, 0.32, 0.62, 0.12), hull, tx, ty + 0.27, 0));
+    for (const dz of [-0.18, 0, 0.18]) barrel(g, tx + 0.3, ty + 0.3, dz, 0.9, 0.05, dark, false);
+  }
+  // 부양 엔진
+  for (const x of [-1.6, -0.4, 0.8]) for (const s of [-1, 1]) {
+    g.add(mesh(cylG(0.28, 0.2, 22), dark, x, y - 0.42, s * 0.55));
+    g.add(lit(cylG(0.22, 0.04, 22), glow, x, y - 0.53, s * 0.55));
+  }
+  return g;
+}
+/** 철갑 포격차: 궤도 차체 위 높은 상자 포탑(포곽), 굵은 포신 + 포구 제퇴기, 뒤에 박는 발톱 */
+function lgHowitzer(): THREE.Group {
+  const g = new THREE.Group(); const hull = steel(LG.hull), dark = steel(LG.dark), glow = glowMat(LG.glow, 2.6);
+  for (const s of [-1, 1]) trackSide(g, 2.8, s * 0.95, 0.58, 0.5, LG);
+  g.add(mesh(rbox(2.7, 0.5, 1.45, 0.14), hull, 0, 0.85, 0));
+  g.add(mesh(rbox(1.7, 0.85, 1.35, 0.18), hull, -0.4, 1.5, 0));
+  g.add(mesh(rbox(0.5, 0.65, 1.2, 0.1).rotateZ(-0.35), hull, 0.5, 1.45, 0));
+  panelLines(g, dark, -1.1, 0.2, 1.93, 1.3, 4);
+  barrel(g, 0.6, 1.55, 0, 2.0, 0.15, dark);
+  g.add(lit(boxG(0.05, 0.08, 0.9), glow, 1.36, 0.88, 0));
+  for (const s of [-1, 1]) limb(g, V(-1.3, 0.8, s * 0.45), V(-1.8, 0.1, s * 0.55), 0.07, 0.05, dark, 6);     // 박는 발톱
+  g.add(mesh(rbox(0.45, 0.4, 0.9, 0.08), dark, -1.35, 1.2, 0));
+  return g;
+}
+/** 엄폐 기갑병: 두 다리 기갑. 양팔에 접이식 방벽판, 어깨 위 짧은 포 */
+function lgCoverMech(ph: number): THREE.Group {
+  const g = new THREE.Group(); const hull = steel(LG.hull), dark = steel(LG.dark), glow = glowMat(LG.glow, 2.8);
+  const sw = ph >= 0 ? Math.sin(ph * Math.PI * 2) : 0; const y = 2.0 + Math.abs(sw) * 0.05;
+  for (const s of [-1, 1]) {
+    const k = sw * s * 0.3;
+    const hip = V(-0.1, y - 0.45, s * 0.42), knee = V(0.3 + k * 0.3, y - 1.1, s * 0.48), foot = V(-0.05 + k, 0.12, s * 0.5);
+    limb(g, hip, knee, 0.18, 0.15, dark, 8); limb(g, knee, foot, 0.15, 0.12, hull, 8);
+    g.add(mesh(rbox(0.65, 0.2, 0.4, 0.06), dark, foot.x + 0.1, 0.1, foot.z));
+  }
+  g.add(mesh(rbox(1.0, 0.85, 1.05, 0.18), hull, 0, y, 0));
+  g.add(mesh(rbox(0.4, 0.3, 0.6, 0.1), dark, 0.5, y + 0.15, 0));
+  g.add(lit(boxG(0.04, 0.08, 0.45), glow, 0.71, y + 0.18, 0));
+  for (const s of [-1, 1]) {
+    limb(g, V(0, y + 0.2, s * 0.6), V(0.5, y - 0.3, s * 0.75), 0.13, 0.11, dark, 8);
+    const panel = mesh(rbox(0.1, 1.3, 0.75, 0.04), hull, 0.72, y - 0.2, s * 0.85); panel.rotation.y = -s * 0.25; g.add(panel);
+    g.add(lit(boxG(0.03, 0.9, 0.04), glow, 0.78, y - 0.2, s * 0.85));
+  }
+  g.add(mesh(rbox(0.5, 0.3, 0.35, 0.1), dark, -0.15, y + 0.6, 0));
+  barrel(g, 0.05, y + 0.62, 0, 0.9, 0.07, dark, false);
+  return g;
+}
+
 export const COMMANDER_MODELS: Record<string, Build> = {
+  v07_shockRifleman: vkRifleman,
+  v07_orbitalSniper: vkSniper,
+  v07_jumpAssaulter: vkJumper,
+  v07_heavyDropper: vkHeavy,
+  icl_scoutCar: () => icScout(),
+  icl_siegeWalker: icWalker,
+  icl_repairDrone: icDrone,
+  icl_railTank: () => icRail(),
+  lgn_bulwarkGuard: lgGuard,
+  lgn_rockCitadel: lgCitadel,
+  lgn_ironHowitzer: () => lgHowitzer(),
+  lgn_coverMech: lgCoverMech,
   sel_stalker: selStalker,
   sel_spitter: selSpitter,
   sel_broodmother: selBroodmother,
