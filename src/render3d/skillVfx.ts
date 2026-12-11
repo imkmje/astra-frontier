@@ -308,6 +308,8 @@ class LensVis {
   private cone: THREE.Mesh; private pool: THREE.Mesh; private shaft: THREE.Mesh;
   /** 0 → 1 로 자라며 나타나고, 사라질 때는 1 → 0 */
   grow = 0; dying = false;
+  /** 다 내려온 뒤 흐른 시간: 자리를 잡으면 유리면을 거의 투명하게 해 아래 유닛을 가리지 않는다 (4.42.2) */
+  private settled = 0;
   constructor(public x: number, public z: number, private R: number, ground: Ground) {
     const sh = S(); const gold = new THREE.Color(0xffd75e);
     this.root.position.set(x, ground(x, z), z);
@@ -324,16 +326,18 @@ class LensVis {
   tick(dt: number, t: number): boolean {
     this.grow = this.dying ? Math.max(0, this.grow - dt / 0.6) : Math.min(1, this.grow + dt / 1.4);
     const g = easeOut(this.grow), R = this.R;
+    this.settled = this.grow >= 1 && !this.dying ? this.settled + dt : Math.max(0, this.settled - dt * 3);
+    const st = easeOut(clamp01(this.settled / 0.8));
     const H = 9 + (1 - g) * 22;                                   // 렌즈가 하늘에서 내려온다
-    this.lens.position.y = H; this.lens.scale.setScalar(Math.max(0.01, R * 0.45 * g));
+    this.lens.position.y = H; this.lens.scale.setScalar(Math.max(0.01, R * (0.45 - 0.13 * st) * g));
     this.lens.rotation.y = t * 0.4; this.rim2.rotation.z = Math.sin(t * 0.7) * 0.15;
-    (this.glass.material as THREE.MeshBasicMaterial).opacity = 0.55 * g;
-    (this.rim.material as THREE.MeshBasicMaterial).opacity = 0.95 * g;
-    (this.rim2.material as THREE.MeshBasicMaterial).opacity = 0.6 * g;
+    (this.glass.material as THREE.MeshBasicMaterial).opacity = (0.32 - 0.26 * st) * g;
+    (this.rim.material as THREE.MeshBasicMaterial).opacity = (0.95 - 0.25 * st) * g;
+    (this.rim2.material as THREE.MeshBasicMaterial).opacity = (0.6 - 0.3 * st) * g;
     // 렌즈에서 바닥으로 퍼지는 빛 원뿔: 다 자란 뒤에 내려온다
     const c = clamp01((this.grow - 0.35) / 0.65);
     this.cone.position.y = H; this.cone.scale.set(R * c, H * c, R * c);
-    (this.cone.material as THREE.MeshBasicMaterial).opacity = (0.07 + 0.025 * Math.sin(t * 2)) * c;
+    (this.cone.material as THREE.MeshBasicMaterial).opacity = (0.07 + 0.025 * Math.sin(t * 2)) * c * (1 - 0.4 * st);
     this.pool.scale.setScalar(Math.max(0.01, R * c)); (this.pool.material as THREE.MeshBasicMaterial).opacity = 0.16 * c;
     // 렌즈 위로 하늘에서 내려오는 가는 빛줄기
     this.shaft.position.y = H; this.shaft.scale.set(R * 0.06 * g, 30, R * 0.06 * g);
