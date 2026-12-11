@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.23.2', date: '2026-12-11', kind: 'patch', title: '사령관 초상 다듬기',
+    changes: [
+      { category: '변경', text: '베스파와 린네아의 초상을 다시 그렸습니다. 다른 사령관 초상처럼 왼쪽에서 비치는 낮은 빛, 어둡게 가라앉은 배경, 영화 장면 같은 색감으로 맞췄습니다.' },
+      { category: '수정', text: '사령관 고르기 화면 오른쪽의 큰 초상이 가슴께에서 잘리던 문제를 고쳤습니다. 이제 초상 전체가 오른쪽에 보이고, 남는 자리는 같은 그림을 흐리게 깔아 채웁니다.' },
+    ],
+  },
+  {
     version: '4.23.1', date: '2026-12-11', kind: 'patch', title: '베스파·린네아 초상과 병력 모양',
     changes: [
       { category: '변경', text: '베스파와 린네아에게 다른 사령관과 같은 사진풍 초상을 넣었습니다. 베스파는 검붉은 갑각 뿔관과 분홍 눈, 린네아는 얼음 결정 관과 청록 두건입니다.' },

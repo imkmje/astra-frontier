@@ -16,7 +16,11 @@ export function CommanderDossier({ c, level, doctrineId, expRatio }: { c: Comman
     <section className="dossier cut" style={{ ['--cmdr' as string]: c.themeColor }} aria-label={`${c.name} 사령관 정보`}>
       <div className="dossier-hero">
         {PHOTO.has(c.id)
-          ? <img className="dossier-photo" src={`./portraits/${c.id}.webp`} alt="" draggable={false} />
+          ? <>
+              {/* 4.23.2: 오른쪽에 초상 전체(흉부까지), 남는 자리는 같은 그림을 흐리게 깔아 채운다 */}
+              <img className="dossier-photo-bg" src={`./portraits/${c.id}.webp`} alt="" draggable={false} />
+              <img className="dossier-photo" src={`./portraits/${c.id}.webp`} alt="" draggable={false} />
+            </>
           : <Portrait id={c.id} color={c.themeColor} size={180} />}
         <div className="dossier-name">
           <span className="origin">{originName(c.origin)}</span>
