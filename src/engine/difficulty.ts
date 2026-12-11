@@ -8,12 +8,16 @@ export interface DifficultyDef {
   enemyHp: number;      // mul (0.3 = +30%)
   enemyDamage: number;  // mul
   rewardMul: number;
+  /** 적 장갑 더하기 (4.27 매우 어려움) */
+  enemyArmor?: number;
 }
 
 export const DIFFICULTIES: DifficultyDef[] = [
   { id: 'easy', label: '쉬움', description: '적 체력 -25%, 공격력 -20%. 보상 75%', enemyHp: -0.25, enemyDamage: -0.2, rewardMul: 0.75 },
   { id: 'normal', label: '보통', description: '기본 난이도. 보상 100%', enemyHp: 0, enemyDamage: 0, rewardMul: 1 },
   { id: 'hard', label: '어려움', description: '적 체력 +30%, 공격력 +20%. 보상 140%', enemyHp: 0.3, enemyDamage: 0.2, rewardMul: 1.4 },
+  { id: 'veryHard', label: '매우 어려움', description: '적 체력 +70%, 공격력 +40%, 장갑 +1. 모든 공세가 우회·집결·약한 곳 노리기 수법을 쓴다. 보상 200%',
+    enemyHp: 0.7, enemyDamage: 0.4, enemyArmor: 1, rewardMul: 2 },
 ];
 
 export const difficultyOf = (id: Difficulty | undefined): DifficultyDef =>
@@ -25,6 +29,7 @@ export function enemyDifficultyMods(id: Difficulty): StatModifier[] {
   const out: StatModifier[] = [];
   if (d.enemyHp) out.push({ stat: 'maxHp', op: 'mul', value: d.enemyHp });
   if (d.enemyDamage) out.push({ stat: 'attackDamage', op: 'mul', value: d.enemyDamage });
+  if (d.enemyArmor) out.push({ stat: 'armor', op: 'add', value: d.enemyArmor });
   return out;
 }
 

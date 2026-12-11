@@ -24,7 +24,7 @@ const DIFF_KEY = 'astra-frontier.difficulty';
 export function loadDifficulty(): Difficulty {
   try {
     const v = localStorage.getItem(DIFF_KEY);
-    return v === 'easy' || v === 'hard' ? v : 'normal';
+    return v === 'easy' || v === 'hard' || v === 'veryHard' ? v : 'normal';
   } catch { return 'normal'; }
 }
 export function saveDifficulty(d: Difficulty): void {
@@ -192,13 +192,13 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
               : '혼자 출격합니다.'}</p>
 
             <h3 style={S.h3}>난이도</h3>
-            <div style={{ ...S.chips, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }} role="radiogroup" aria-label="난이도">
+            <div style={{ ...S.chips, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }} role="radiogroup" aria-label="난이도">
               {DIFFICULTIES.map((d) => {
                 const on = d.id === difficulty;
                 return (
                   <button key={d.id} className="cbtn cut" role="radio" aria-checked={on} onClick={() => onDifficulty(d.id)}
                     style={{ ...S.chip, minHeight: 52, justifyItems: 'center', boxShadow: on ? 'inset 0 0 0 2px var(--accent)' : undefined }}>
-                    <b>{d.label}</b>
+                    <b style={{ wordBreak: 'keep-all', textAlign: 'center', lineHeight: 1.2 }}>{d.label}</b>
                     <span className="tnum" style={S.dim}>보상 {Math.round(d.rewardMul * 100)}%</span>
                   </button>
                 );

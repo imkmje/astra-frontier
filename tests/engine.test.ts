@@ -358,6 +358,11 @@ describe('1.5: 기록·도전 과제', () => {
     expect(ids).toEqual(expect.arrayContaining(['ach_hard', 'ach_flawless', 'ach_doctrine']));
   });
 
+  it('매우 어려움 승리는 어려움 업적도 함께 준다 (4.27)', () => {
+    const ids = applyBattleRecords(base(), facts({ difficulty: 'veryHard' })).unlocked.map((x) => x.id);
+    expect(ids).toEqual(expect.arrayContaining(['ach_hard', 'ach_veryHard']));
+  });
+
   it('기록과 도전 과제, 부대 색은 세이브 정리 뒤에도 남는다', () => {
     const a = applyBattleRecords(base(), facts()).save;
     a.settings.unitColor = 'gold';

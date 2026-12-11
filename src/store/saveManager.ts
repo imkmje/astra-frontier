@@ -237,7 +237,7 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
   if (rec && nonNegInt(rec.expeditionBest) > 0) records.expeditionBest = nonNegInt(rec.expeditionBest);
   // (3.18) 내 플레이 기록: 모양이 맞는 줄만 남긴다
   if (rec && Array.isArray(rec.history)) {
-    const OUT = ['victory', 'defeat', 'retreat'], DIFF = ['easy', 'normal', 'hard'];
+    const OUT = ['victory', 'defeat', 'retreat'], DIFF = ['easy', 'normal', 'hard', 'veryHard'];
     records.history = rec.history.filter((l): l is PlayLog => isRecord(l) && typeof l.at === 'string' && typeof l.m === 'string' && typeof l.c === 'string'
       && OUT.includes(l.o as string) && DIFF.includes(l.d as string) && [l.t, l.b, l.k, l.u].every((x) => typeof x === 'number' && Number.isFinite(x))).slice(0, 300);
   }
@@ -292,7 +292,7 @@ function sanitizeExpedition(v: unknown): ExpeditionSave | undefined {
     : [];
   return {
     seed: nonNegInt(v.seed), missionIds: ids, stage, commanderId: v.commanderId,
-    difficulty: v.difficulty === 'easy' || v.difficulty === 'hard' ? v.difficulty : 'normal',
+    difficulty: v.difficulty === 'easy' || v.difficulty === 'hard' || v.difficulty === 'veryHard' ? v.difficulty : 'normal',
     carry: { baseHp: ratio(c.baseHp), units, alloy: nonNegInt(c.alloy), ether: nonNegInt(c.ether) },
     picks: Array.isArray(v.picks) ? v.picks.filter((x): x is string => typeof x === 'string') : [],
     ...(v.awaitingSupply === true ? { awaitingSupply: true } : {}),

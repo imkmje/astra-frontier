@@ -7,7 +7,7 @@ import type { SaveData } from '../engine/types';
 
 export interface DailyGoalFacts {
   victory: boolean;
-  difficulty: 'easy' | 'normal' | 'hard';
+  difficulty: 'easy' | 'normal' | 'hard' | 'veryHard';
   kills: number;
   mechanicUses: number;
   /** 주력 사령관의 기원 */
@@ -32,7 +32,7 @@ const POOL: DailyGoalDef[] = [
   { id: 'dg_kill400', text: '적 400기 처치', target: 400, reward: 35, gain: (f) => Math.max(0, Math.floor(f.kills)) },
   { id: 'dg_mech10', text: '고유 장치 10번 쓰기', target: 10, reward: 25, gain: (f) => Math.max(0, Math.floor(f.mechanicUses)) },
   { id: 'dg_normal', text: '보통 이상 난이도로 승리', target: 1, reward: 25, gain: (f) => (f.victory && f.difficulty !== 'easy' ? 1 : 0) },
-  { id: 'dg_hard', text: '어려움 난이도로 승리', target: 1, reward: 40, gain: (f) => (f.victory && f.difficulty === 'hard' && !f.endless ? 1 : 0) },
+  { id: 'dg_hard', text: '어려움 이상 난이도로 승리', target: 1, reward: 40, gain: (f) => (f.victory && (f.difficulty === 'hard' || f.difficulty === 'veryHard') && !f.endless ? 1 : 0) },
   { id: 'dg_bonus3', text: '보너스 목표 3개 이루기', target: 3, reward: 30, gain: (f) => (f.victory ? f.bonusDone : 0) },
   { id: 'dg_endless', text: '끝없는 전선 한 판', target: 1, reward: 20, gain: (f) => (f.endless ? 1 : 0) },
 ];

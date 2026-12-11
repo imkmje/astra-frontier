@@ -31,6 +31,21 @@ describe('적 지휘 (4.16)', () => {
     expect(tacticOf(a.state, a.ctx, { ...wave('w1'), pathId: 'x' })).toBeUndefined();
   });
 
+  it('매우 어려움(4.27)에서는 쉬는 웨이브 없이 우회·집결·약한 쪽', () => {
+    const a = make([wave('w0'), wave('w1'), wave('w2'), wave('w3')], 'veryHard');
+    expect(a.ctx.mission.waves.map((w) => tacticOf(a.state, a.ctx, w))).toEqual(['flank', 'muster', 'weakest', 'flank']);
+  });
+
+  it('매우 어려움 적은 어려움보다 체력·공격력·장갑이 높다', () => {
+    const id = base.waves.find((w) => !w.pathId)!.groups[0].unitId;
+    const hp = (d: Difficulty) => { const a = make([wave('w0')], d); run(a, 3); return foes(a, 'w0')[0].stats; };
+    const h = hp('hard'), v = hp('veryHard');
+    expect(v.maxHp).toBeGreaterThan(h.maxHp * 1.25);
+    expect(v.attackDamage).toBeGreaterThan(h.attackDamage);
+    expect(v.armor).toBe(h.armor + 1);
+    expect(id).toBeTruthy();
+  });
+
   it('우회: 거쳐 갈 곳을 들르고, 닿으면 원래 목표로 간다', () => {
     const a = make([wave('f', 'flank')]);
     run(a, 2);

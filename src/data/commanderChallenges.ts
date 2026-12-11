@@ -73,7 +73,7 @@ export const COMMANDER_CHALLENGES: CommanderChallenge[] = SPECS.flatMap((sp) => 
     sp.mech
       ? { id: `cc_${sp.id}_mech`, name: `${sp.mech.name} 숙달`, description: `한 판에 ${sp.mech.name}을(를) ${sp.mech.n}번 이상 쓰고 승리한다.`, check: (f) => f.victory && (f.mechanicUses ?? 0) >= sp.mech!.n }
       : { id: `cc_${sp.id}_normal`, name: '전선 유지', description: '보통 이상 난이도에서 기지 내구도 70% 이상을 지키며 승리한다.', check: (f) => won(f) && f.difficulty !== 'easy' && f.baseHpRatio >= 0.7 },
-    { id: `cc_${sp.id}_hard`, name: '어려움 돌파', description: '어려움 난이도로 작전을 성공한다.', check: (f) => won(f) && f.difficulty === 'hard' },
+    { id: `cc_${sp.id}_hard`, name: '어려움 돌파', description: '어려움 이상 난이도로 작전을 성공한다.', check: (f) => won(f) && (f.difficulty === 'hard' || f.difficulty === 'veryHard') },
     { id: `cc_${sp.id}_sig`, name: sp.sigName, description: sigText(sp.sig), check: sigCheck(sp.sig) },
   ];
   return list.map((c) => ({ ...c, commanderId: sp.id, check: (f: ChallengeFacts) => mine(f) && c.check(f) }));

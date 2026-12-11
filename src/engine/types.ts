@@ -583,7 +583,7 @@ export type BonusObjectiveDef = {
 export type BonusStatus = 'active' | 'done' | 'failed';
 
 /** 난이도: 적 체력·공격력과 보상 배율 (engine/difficulty.ts) */
-export type Difficulty = 'easy' | 'normal' | 'hard';
+export type Difficulty = 'easy' | 'normal' | 'hard' | 'veryHard';
 
 /* ──────────────────────── 업그레이드 · 연구 ──────────────────────── */
 

@@ -19,13 +19,16 @@ const GUARD_R = 420;
 
 /** '어려움'에서 자동으로 붙는 수법: 웨이브 순서대로 없음 → 우회 → 집결 → 약한 쪽 */
 const HARD_CYCLE: Array<WaveTactic | undefined> = [undefined, 'flank', 'muster', 'weakest'];
+/** (4.27) '매우 어려움': 쉬는 웨이브 없이 셋을 돌려 쓴다 */
+const VERY_HARD_CYCLE: WaveTactic[] = ['flank', 'muster', 'weakest'];
 
 export function tacticOf(s: BattleState, ctx: BattleCtx, w: WaveDef): WaveTactic | undefined {
   if (w.pathId || ctx.mission.endless) return undefined;
   if (w.tactic) return w.tactic;
-  if (s.difficulty !== 'hard') return undefined;
+  if (s.difficulty !== 'hard' && s.difficulty !== 'veryHard') return undefined;
   const i = ctx.mission.waves.findIndex((x) => x.id === w.id);
-  return i < 0 ? undefined : HARD_CYCLE[i % HARD_CYCLE.length];
+  if (i < 0) return undefined;
+  return s.difficulty === 'veryHard' ? VERY_HARD_CYCLE[i % VERY_HARD_CYCLE.length] : HARD_CYCLE[i % HARD_CYCLE.length];
 }
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
