@@ -6,6 +6,8 @@ import { Icon } from './Icon';
 import { useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { subscribeThumbs, thumbOf, thumbsVersion } from '../render3d/thumbs';
 import { HoldButton } from './HoldButton';
+import { KeyHint } from './KeyHint';
+import type { KeyAction } from './keybinds';
 import { unitById } from '../data/registry';
 import { MAX_QUEUE, activeCount, unitCostOf } from '../engine/simulation';
 import type { BattleState, HullShape } from '../engine/types';
@@ -36,7 +38,7 @@ export function CommandDock({ state: s, onProduce, onInfo, onAutoAll }: Omit<Pro
           </button>
         );
       })()}
-      {s.buildable.map((id) => {
+      {s.buildable.map((id, idx) => {
         const def = unitById.get(id);
         if (!def) return null;
         const cost = unitCostOf(s, id);
@@ -62,6 +64,7 @@ export function CommandDock({ state: s, onProduce, onInfo, onAutoAll }: Omit<Pro
             </span>
             {queued > 0 && <span className="tnum" style={S.badge}>{queued}</span>}
             {picked && <span style={S.autoTag}>자동</span>}
+            {idx < 6 && <KeyHint action={`unit${idx + 1}` as KeyAction} style={{ bottom: 3 }} />}
             {def.maxActive !== undefined && (
               <span className="tnum" style={{ ...S.autoTag, right: 'auto', left: 6, color: limited ? 'var(--threat)' : 'var(--ink-dim)' }}>
                 {activeCount(s, id)}/{def.maxActive}

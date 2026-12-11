@@ -17,10 +17,12 @@ interface Props {
   ariaPressed?: boolean;
   /** 4.6 전투 화면 상태 표시: on(켜짐·고름) / sel(부대 선택) / ready(쓸 수 있음) / aim(조준 중) / warn */
   state?: string;
+  /** 4.46 키보드 단축키가 이 버튼을 찾을 때 쓰는 이름 */
+  keyId?: string;
   children: ReactNode;
 }
 
-export function HoldButton({ onTap, onHold, style, className, ariaLabel, ariaPressed, state, children }: Props) {
+export function HoldButton({ onTap, onHold, style, className, ariaLabel, ariaPressed, state, keyId, children }: Props) {
   const [holding, setHolding] = useState(false);
   const st = useRef<{ timer: number; x: number; y: number; fired: boolean; id: number } | null>(null);
 
@@ -37,6 +39,7 @@ export function HoldButton({ onTap, onHold, style, className, ariaLabel, ariaPre
       aria-label={ariaLabel}
       aria-pressed={ariaPressed}
       data-st={state}
+      data-key={keyId}
       onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => {
         if (e.pointerType === 'mouse' && e.button !== 0) return;

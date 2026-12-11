@@ -226,7 +226,7 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
   }
 
   return (
-    <HoldButton className={`cbtn cut${hint && !aiming ? ' hint-pulse' : ''}`} ariaPressed={aiming} onTap={onClick} onHold={onInfo} ariaLabel={`${m.name}: ${title}${s.auto.mechanic ? ', 자동 사용 중' : ''}. 길게 누르면 설명`}
+    <HoldButton className={`cbtn cut${hint && !aiming ? ' hint-pulse' : ''}`} ariaPressed={aiming} onTap={onClick} onHold={onInfo} keyId="mechanic" ariaLabel={`${m.name}: ${title}${s.auto.mechanic ? ', 자동 사용 중' : ''}. 길게 누르면 설명`}
       style={{
         ...S.btn,
         opacity: ready ? 1 : 0.75,

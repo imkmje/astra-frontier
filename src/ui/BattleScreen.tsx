@@ -37,6 +37,7 @@ import { MechanicButton, mechanicAutoable, mechanicInfo } from './MechanicButton
 import { AllyButton } from './AllyButton';
 import { TutorialCoach, tutorialDone } from './TutorialCoach';
 import { MechanicCoach, useMechanicCoach } from './MechanicCoach';
+import { actionFor, keys, markKeyboard, typingTarget, type KeyAction } from './keybinds';
 import { MECHANIC_SLOT, clearBeacon, mechanicOf, toggleSiege, useMechanicAt } from '../engine/mechanics';
 import { spawnUnit } from '../engine/spawn';
 import { CHAPTERS } from '../data/chapters';
@@ -53,7 +54,10 @@ export interface FinishResult {
   levelUps: Array<{ name: string; from: number; to: number }>;
   /** (1.5) 이번에 새로 이룬 도전 과제 이름 */
   achievements?: string[];
+  /** 4.46 숙련: 만렙 사령관이 이번에 얻은 숙련 점수와 지금 점수, 다음 점수까지 남은 경험치 */
+  mastery?: MasteryGain[];
 }
+export interface MasteryGain { name: string; gained: number; total: number; max: number; toNext: number }
 
 interface Props {
   mission: MissionDef;
@@ -137,7 +141,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const [coach, setCoach] = useState(() => mission.order === 1 && !resume && !tutorialDone());
   /** 문제 신고용: 15초마다 찍어 둔 지난 상태 (최근 3개, [0] 이 약 30~45초 전) */
   const history = useRef<BattleState[]>([]);
-  const [result, setResult] = useState<{ summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }> } | null>(null);
+  const [result, setResult] = useState<{ summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; mastery?: MasteryGain[] } | null>(null);
   const endless = mission.mode === 'endless';
   const diff = difficultyOf(difficulty);
 
@@ -145,6 +149,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   // 고유 장치 처음 써 보기 안내 (3.4.0): 첫 미션 안내가 떠 있을 땐 기다린다
   const mechCoach = useMechanicCoach(loop.state, !coach && !result);
   const [aimingSlot, setAimingSlot] = useState<number | null>(null);
+  const lastSpeed = useRef<GameSpeed>(1);
   const [rallyMode, setRallyMode] = useState(false);
   const [toast, setToastState] = useState<Toast | null>(null);
   const setToast = (text: string, ms = 1600) => setToastState({ text, ms });
@@ -251,7 +256,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     loop.setSpeed(0);
     const summary = makeSummary(outcome);
     const r = onFinish(summary);
-    setResult({ summary: { ...summary, reward: r.reward, achievements: r.achievements }, levelUps: r.levelUps });
+    setResult({ summary: { ...summary, reward: r.reward, achievements: r.achievements }, levelUps: r.levelUps, mastery: r.mastery });
   };
   // 기지 함락 등 엔진이 판정한 종료
   // (HUD 가 초당 10번 다시 그려지므로, 결과가 바뀔 때만 타이머를 건다. 매번 걸면 타이머가 계속 초기화돼 결과창이 안 뜬다)
@@ -384,6 +389,68 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     return () => window.clearInterval(id);
   }, [loop]);
   const objective = objectiveStatus(s, loop.ctx);
+  const produce = (id: string) => {
+    const r = commandProduce(s, id);
+    if (!r.ok) setToast({ alloy: '자재가 부족합니다', ether: '에테르가 부족합니다', queue: '생산 대기열이 가득 찼습니다', locked: '아직 해금되지 않은 병종입니다', limit: '이 병기는 전장에 하나만 둘 수 있습니다', cap: `병력이 가득 찼습니다 (최대 ${ARMY_CAP}기)` }[r.reason]);
+    rerender();
+  };
+  /** 4.46 키보드 단축키: 버튼과 같은 처리로 보낸다 */
+  const onKeyAction = (a: KeyAction) => {
+    const click = (k: string) => (rootRef.current?.querySelector(`[data-key="${k}"]`) as HTMLElement | null)?.click();
+    const pan = (dx: number, dy: number) => {
+      const step = loop.viewport.width * 0.22 / loop.camera.zoom;
+      loop.setCamera({ ...loop.camera, x: loop.camera.x + dx * step, y: loop.camera.y + dy * step });
+    };
+    switch (a) {
+      case 'skill1': case 'skill2': case 'skill3': case 'skill4': {
+        const i = Number(a.slice(5)) - 1;
+        if (s.skills[i]) onSkill(i);
+        return;
+      }
+      case 'unit1': case 'unit2': case 'unit3': case 'unit4': case 'unit5': case 'unit6': {
+        const id = s.buildable[Number(a.slice(4)) - 1];
+        if (id) produce(id);
+        return;
+      }
+      case 'mechanic': case 'hero': case 'ally': case 'build': click(a); return;
+      case 'upgrade': setShowBuild(false); setShowUpgrades((v) => !v); return;
+      case 'autoProduce': toggleAutoAll(); return;
+      case 'autoSkill': if (s.skills.length) toggleAutoSkillAll(); return;
+      case 'groupAll': onGroup('all'); return;
+      case 'groupFront': onGroup('front'); return;
+      case 'groupBack': onGroup('back'); return;
+      case 'retreat': onRetreat(); return;
+      case 'rally': onRally(); return;
+      case 'pause': loop.setSpeed(loop.speed === 0 ? (lastSpeed.current || 1) : 0); rerender(); return;
+      case 'speed': loop.setSpeed(loop.speed === 2 ? 1 : 2); rerender(); return;
+      case 'panUp': pan(0, -1); return;
+      case 'panDown': pan(0, 1); return;
+      case 'panLeft': pan(-1, 0); return;
+      case 'panRight': pan(1, 0); return;
+      case 'cancel': setAimingSlot(null); setRallyMode(false); setInfo(null); setShowBuild(false); setShowUpgrades(false); return;
+    }
+  };
+  const keyRef = useRef(onKeyAction);
+  keyRef.current = onKeyAction;
+  if (loop.speed !== 0) lastSpeed.current = loop.speed;
+  const blockKeys = !!result || confirming;
+  const blockRef = useRef(blockKeys);
+  blockRef.current = blockKeys;
+  useEffect(() => {
+    const onDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || typingTarget(e.target)) return;
+      markKeyboard();
+      if (blockRef.current) return;
+      const a = actionFor(keys(), e.code);
+      if (!a) return;
+      e.preventDefault();
+      // 화면 이동은 누르고 있으면 계속, 나머지는 한 번만
+      if (e.repeat && !a.startsWith('pan')) return;
+      keyRef.current(a);
+    };
+    window.addEventListener('keydown', onDown);
+    return () => window.removeEventListener('keydown', onDown);
+  }, []);
 
   return (
     <div ref={rootRef} className="bt" style={{ ...S.root, ['--cmdr' as string]: themeColor }}>
@@ -550,11 +617,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           state={s}
           onInfo={(id) => setInfo({ kind: 'unit', id })}
           onAutoAll={toggleAutoAll}
-          onProduce={(id) => {
-            const r = commandProduce(s, id);
-            if (!r.ok) setToast({ alloy: '자재가 부족합니다', ether: '에테르가 부족합니다', queue: '생산 대기열이 가득 찼습니다', locked: '아직 해금되지 않은 병종입니다', limit: '이 병기는 전장에 하나만 둘 수 있습니다', cap: `병력이 가득 찼습니다 (최대 ${ARMY_CAP}기)` }[r.reason]);
-            rerender();
-          }}
+          onProduce={produce}
         />
         </div>
       </div>
@@ -619,7 +682,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           </div>
         </div>
       )}
-      {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} onRetry={expedition ? undefined : onRetry} onDone={onExit} ctx={{
+      {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} mastery={result.mastery} onRetry={expedition ? undefined : onRetry} onDone={onExit} ctx={{
         missionName: mission.name, kicker: endless ? '상시 작전' : `${(CHAPTERS[mission.chapter ?? 1]?.name ?? '').replace(' · ', ' ')}, 작전 ${mission.order}`,
         commander: { id: loadout.mainCommanderId, name: commanderById.get(loadout.mainCommanderId)?.name ?? '', color: themeColor },
       }} />}

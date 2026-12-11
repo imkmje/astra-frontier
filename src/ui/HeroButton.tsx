@@ -24,7 +24,7 @@ export function HeroButton({ state: s, onFocus, onToast }: Props) {
   const info = `${def.unit.name}: 쓰러져도 ${left || '잠시'}${left ? '초' : ''} 뒤 기지에서 다시 나옵니다. 주력 스킬은 ${nm} 곁(둘레 원 안)에서만 쓸 수 있습니다. `
     + (next !== undefined ? `${nm}이(가) 적 ${next}기를 잡으면 ${st.rank + 1}단계 (지금 ${st.xp}기).` : `최고 단계입니다 (${st.xp}기 처치).`);
   return (
-    <HoldButton className="cbtn cut" ariaLabel={`${def.unit.name}: ${sub}. 누르면 ${nm}(으)로 이동, 길게 누르면 설명`}
+    <HoldButton className="cbtn cut" keyId="hero" ariaLabel={`${def.unit.name}: ${sub}. 누르면 ${nm}(으)로 이동, 길게 누르면 설명`}
       onTap={() => { if (h) onFocus(h.uid); else onToast(`${nm}이(가) 다시 나올 때까지 ${left}초 남았습니다`); }}
       onHold={() => onToast(info, 5200)}
       style={{ ...S.btn, opacity: h ? 1 : 0.75 }} state={h ? undefined : 'aim'}>

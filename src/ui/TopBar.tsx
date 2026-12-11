@@ -4,6 +4,8 @@
  * 강조색은 주력 사령관 색(--accent)을 따른다.
  */
 import { Icon } from './Icon';
+import { KeyHint } from './KeyHint';
+import type { KeyAction } from './keybinds';
 import type { CSSProperties, ReactNode } from 'react';
 import { Num } from './Num';
 import { HoldButton } from './HoldButton';
@@ -160,7 +162,7 @@ export function SkillBar(p: SkillProps & { ether: number }) {
       })()}
       {p.skills.map((slot, i) => (
         <SkillButton key={slot.skillId} slot={slot} cost={p.skillCost(i)} ether={p.ether}
-          aiming={p.aimingSlot === i} auto={p.autoSkills.includes(slot.skillId)}
+          aiming={p.aimingSlot === i} auto={p.autoSkills.includes(slot.skillId)} index={i}
           onPress={() => p.onSkill(i)} onHold={() => p.onSkillInfo(i)} />
       ))}
     </div>
@@ -169,8 +171,8 @@ export function SkillBar(p: SkillProps & { ether: number }) {
 
 /* ───────────── 스킬 버튼 ───────────── */
 
-function SkillButton({ slot, cost, ether, aiming, auto, onPress, onHold }: {
-  slot: SkillSlotState; cost: number; ether: number; aiming: boolean; auto: boolean; onPress: () => void; onHold: () => void;
+function SkillButton({ slot, cost, ether, aiming, auto, index, onPress, onHold }: {
+  slot: SkillSlotState; cost: number; ether: number; aiming: boolean; auto: boolean; index: number; onPress: () => void; onHold: () => void;
 }) {
   const sk = skillById.get(slot.skillId);
   if (!sk) return null;
@@ -183,6 +185,7 @@ function SkillButton({ slot, cost, ether, aiming, auto, onPress, onHold }: {
       ariaLabel={`${sk.name} 스킬${auto ? ', 자동 사용 중' : ''}. 길게 누르면 설명`}
       style={S.skill} state={aiming ? 'aim' : ready ? 'ready' : undefined}>
       {auto && <span style={S.autoTag}>자동</span>}
+      {index < 4 && <KeyHint action={`skill${index + 1}` as KeyAction} style={{ top: 3, left: 3, right: 'auto', bottom: 'auto' }} />}
       {/* 4.3 다시 쓸 수 있게 된 순간 한 번 반짝 */}
       {ready && <span key="ready" className="skill-ready" aria-hidden />}
       {/* 쿨타임: 시계 방향으로 걷히는 부채꼴 덮개 */}

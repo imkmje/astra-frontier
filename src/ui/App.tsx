@@ -33,7 +33,7 @@ import { combineRules, weekKey, weeklyOperation } from '../data/weekly';
 import { EXPEDITION_BONUS, EXPEDITION_LEN, afterExpeditionBattle, closeExpedition, expeditionPool, pickSupply, startExpedition } from '../data/expedition';
 import { ExpeditionCard } from './ExpeditionCard';
 import type { CarryIn } from '../engine/simulation';
-import { masteryPoints, masteryUsed, type MasteryAlloc } from '../data/mastery';
+import { MASTERY_MAX_POINTS, expToNextPoint, masteryPoints, masteryUsed, type MasteryAlloc } from '../data/mastery';
 import { RANDOM_REWARD_MUL, pickRandomMission, randomPool, readRandomPick, writeRandomPick } from '../data/randomOp';
 import { RANDOM_CMDR_MUL, pickRandomCommander, randomCmdrActive, readRandomCmdr, writeRandomCmdr } from '../data/randomCommander';
 
@@ -43,6 +43,7 @@ const WEEKLY_KEY = 'astra-frontier.weeklyDone';
 const readWeeklyDone = () => { try { return localStorage.getItem(WEEKLY_KEY) ?? ''; } catch { return ''; } };
 import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
 import { SoundPanel } from './SoundPanel';
+import { KeyBindPanel } from './KeyBindPanel';
 import { Portrait } from './Portrait';
 import { CommanderDossier } from './CommanderDossier';
 import { LOOKS, currentLook, saveLook, type Look3D } from '../render3d/looks';
@@ -137,11 +138,11 @@ export default function App() {
         return { note: r.note, version: r.gameVersion, device: r.device, time: st.time };
       },
       // 시험용: 지도·사령관을 골라 바로 출격 (화면 점검 자동화)
-      __startBattle: (missionId: string, mainCommanderId: string, allyId?: string) => {
+      __startBattle: (missionId: string, mainCommanderId: string, allyId?: string, real?: boolean) => {
         const m = missions.find((q) => q.id === missionId);
         if (!m) return false;
         const deputyId = commanders.find((c) => c.id !== mainCommanderId && c.id !== allyId)?.id ?? mainCommanderId;
-        setBattle({ mission: m, loadout: { mainCommanderId, deputyId, allyId }, level: 20, unlockAll: true, speed: 1, difficulty: 'normal', run: 0, research: {}, allyLevel: 20 });
+        setBattle({ mission: m, loadout: { mainCommanderId, deputyId, allyId }, level: 20, unlockAll: !real, speed: 1, difficulty: 'normal', run: 0, research: {}, allyLevel: 20 });
         return true;
       },
     });
@@ -264,6 +265,7 @@ export default function App() {
     if (!mission || !battle) return { reward: summary.reward, levelUps: [] };
     // 부관이 사령관이기도 하면 50%, AI 협동 사령관도 50% (3.36.1)
     const ids = expRecipients(battle.loadout, commanderIds).map((r) => r.id);
+    const expBefore = new Map(ids.map((id) => [id, save.commanders[id]?.exp ?? 0]));
     let out: MissionResultOutput;
     let reward = summary.reward;
     if (summary.endless) {
@@ -326,7 +328,15 @@ export default function App() {
       }
     }
     if (final !== save) commit(final);
+    // 4.46 숙련 점수: 만렙을 넘긴 사령관만 — 얻은 점수와 지금 점수, 다음 점수까지 남은 경험치
+    const mastery = summary.noReward ? [] : ids.flatMap((id) => {
+      const b = expBefore.get(id) ?? 0, a = final.commanders[id]?.exp ?? b;
+      const total = masteryPoints(a, progression);
+      if (total <= 0 && expToNextPoint(a, progression) > 500) return [];
+      return [{ name: commanders.find((c) => c.id === id)?.name ?? id, gained: total - masteryPoints(b, progression), total, max: MASTERY_MAX_POINTS, toNext: expToNextPoint(a, progression) }];
+    });
     return {
+      mastery,
       reward: { ...reward, frontierData: reward.frontierData + expBonus + dg.completed.reduce((a, g) => a + g.reward, 0) },
       achievements: [...rec.unlocked.map((a) => a.name), ...(rec.title ? [`칭호 「${rec.title}」`] : []), ...dg.completed.map((g) => `일일 목표 「${g.text}」 +${g.reward}`), ...expNotes],
       levelUps: out.levelUps.map((l) => ({ name: commanders.find((c) => c.id === l.commanderId)?.name ?? l.commanderId, from: l.from, to: l.to })),
@@ -623,6 +633,8 @@ export default function App() {
             </div>
           </div>
           <SoundPanel />
+          <h3 className="set-h">조작</h3>
+          <KeyBindPanel />
           <SyncPanel sync={sync} />
           <BackupCode save={save} onRestore={(text) => {
             const r = importSaveJson(text, { maxLevel: progression.maxCommanderLevel });

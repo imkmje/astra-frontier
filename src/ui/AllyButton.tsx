@@ -24,7 +24,7 @@ export function AllyButton({ state: s, onToast, onChanged }: { state: BattleStat
     onToast(`아군 ${c?.name ?? ''} Lv.${a.level} · 병력 ${n}기 · 자재 ${Math.floor(a.alloy)} · 에테르 ${Math.floor(a.ether)} · ${p}. 누를 때마다 자율 → 기지 방어 → 내 부대 합류`, 4200);
   };
   return (
-    <HoldButton className="cbtn cut" onTap={next} onHold={info}
+    <HoldButton className="cbtn cut" keyId="ally" onTap={next} onHold={info}
       ariaLabel={`AI 아군 ${c?.name ?? ''}: ${ALLY_MODE_LABEL[a.mode]}. 누르면 행동 변경, 길게 누르면 상태`}
       style={{ ...S.btn, ['--accent' as string]: c?.themeColor ?? '#8fc3e0' }}>
       <span style={{ fontSize: 13, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>아군 {c?.name} · {n}기</span>

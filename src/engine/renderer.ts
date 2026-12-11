@@ -824,7 +824,15 @@ function drawRewindGhosts(ctx: CanvasRenderingContext2D, s: BattleState, ms: Mec
   ctx.globalAlpha = 1;
 }
 
-/** 산란 둥지 점막 (3.32): 둥지 둘레의 울퉁불퉁한 연두색 막 + 안쪽으로 맥동하는 핏줄 */
+/** 점막용 고정 난수 (둥지마다 같은 모양이 유지되게) */
+const hash01 = (a: number, b: number) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+
+/**
+ * 산란 둥지 점막 (3.32 → 4.46 다시 그림): 살아 있는 생체 막이 둥지에서 번져 나간다.
+ * - 가장자리: 크기가 다른 혹 여러 개를 한 덩어리로 합쳐 울퉁불퉁하게, 바깥으로 가는 덩굴손이 땅을 더듬는다
+ * - 몸통: 가운데가 두껍고(진하고) 가장자리로 갈수록 얇아진다. 젖은 듯 번들거리는 점·주름
+ * - 핏줄: 둥지에서 갈라져 뻗고, 연두빛 맥동이 바깥으로 흐른다
+ */
 function drawCreep(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, cid: string, t: number): void {
   if (!ms.nests?.length) return;
   const c = commanderById.get(cid);
@@ -836,33 +844,95 @@ function drawCreep(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicSt
     // 3.36.3: 심을 때 1.5초 동안 첫 크기로 돋고, 그 뒤 천천히 넓어진다
     const pop = Math.min(1, (s.time - n.spawnedAt) / 1.5);
     const r = (nm ? nm.creepStart + (nm.creepRadius - nm.creepStart) * Math.min(1, Math.max(0, (s.time - n.spawnedAt) / nm.creepGrow)) : 170) * pop; // mechanics.nestCreepRadius 와 같은 식
-    ctx.fillStyle = '#5e7a2a';
-    ctx.globalAlpha = 0.28;
-    ctx.beginPath();
-    for (let k = 0; k <= 24; k++) {
-      const a = (k / 24) * TAU;
-      const w = 1 + 0.07 * Math.sin(a * 5 + id) + 0.04 * Math.sin(a * 9 + t * 0.8);
-      const x = n.pos.x + Math.cos(a) * r * w, y = n.pos.y + Math.sin(a) * r * w;
-      if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    if (r < 4) continue;
+    const cx = n.pos.x, cy = n.pos.y;
+    // 넓어지는 동안은 덩굴손이 더 길게 뻗어 땅을 더듬는다
+    const growing = nm ? (s.time - n.spawnedAt) < nm.creepGrow : false;
+    const breathe = 1 + 0.015 * Math.sin(t * 1.3 + id);
+
+    // 1) 덩굴손: 가장자리 밖으로 가늘어지며 뻗는다 (막 아래에 먼저)
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 26; k++) {
+      const a = (k / 26) * TAU + hash01(id, k) * 0.2;
+      const len = r * (0.12 + 0.22 * hash01(k, id)) * (growing ? 1.5 + 0.25 * Math.sin(t * 1.1 + k) : 1);
+      const wob = Math.sin(t * 0.7 + k) * 0.06;
+      const x0 = cx + Math.cos(a) * r * 0.86, y0 = cy + Math.sin(a) * r * 0.86;
+      const x1 = cx + Math.cos(a + 0.08 + wob) * (r + len * 0.5), y1 = cy + Math.sin(a + 0.08 + wob) * (r + len * 0.5);
+      const x2 = cx + Math.cos(a - 0.04 + wob) * (r + len), y2 = cy + Math.sin(a - 0.04 + wob) * (r + len);
+      ctx.strokeStyle = '#2a1a2a'; ctx.globalAlpha = 0.55; ctx.lineWidth = px(5);
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x1, y1, (x1 + x2) / 2, (y1 + y2) / 2); ctx.stroke();
+      ctx.lineWidth = px(2.2); ctx.globalAlpha = 0.45;
+      ctx.beginPath(); ctx.moveTo((x1 + x2) / 2, (y1 + y2) / 2); ctx.lineTo(x2, y2); ctx.stroke();
     }
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(8,8,6,1)'; ctx.lineWidth = px(4); ctx.globalAlpha = 0.3; ctx.stroke();
-    ctx.strokeStyle = '#b8e05a'; ctx.lineWidth = px(2.2);
-    ctx.globalAlpha = 0.7; ctx.stroke();
-    // 핏줄: 둥지에서 바깥으로 뻗는 선, 맥동이 바깥으로 흘러간다
-    ctx.globalAlpha = 0.35; ctx.lineWidth = px(1.1);
-    for (let k = 0; k < 7; k++) {
-      const a = (k / 7) * TAU + id * 0.7;
-      const ph = (t * 0.5 + k / 7) % 1;
+
+    // 2) 몸통: 혹 여러 개를 하나의 경로로 합쳐 한 번에 칠한다 (겹쳐도 진해지지 않음)
+    const body = () => {
       ctx.beginPath();
-      ctx.moveTo(n.pos.x + Math.cos(a) * n.radius, n.pos.y + Math.sin(a) * n.radius);
-      ctx.quadraticCurveTo(n.pos.x + Math.cos(a + 0.3) * r * 0.5, n.pos.y + Math.sin(a + 0.3) * r * 0.5, n.pos.x + Math.cos(a) * r * 0.85, n.pos.y + Math.sin(a) * r * 0.85);
-      ctx.stroke();
-      ctx.beginPath(); ctx.arc(n.pos.x + Math.cos(a) * r * 0.85 * ph, n.pos.y + Math.sin(a) * r * 0.85 * ph, 2.4, 0, TAU);
-      ctx.fillStyle = '#d8f29a'; ctx.fill();
+      ctx.moveTo(cx + r * 0.82, cy); ctx.arc(cx, cy, r * 0.82 * breathe, 0, TAU);
+      for (let k = 0; k < 30; k++) {
+        const a = (k / 30) * TAU + (hash01(id + 3, k) - 0.5) * 0.25;
+        const lr = r * (0.08 + 0.2 * hash01(k + 7, id) ** 1.5) * (1 + 0.05 * Math.sin(t * 0.9 + k * 1.7));
+        const d = r * (0.78 + 0.2 * hash01(k + 21, id + 5)) - lr * 0.6;
+        const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+        ctx.moveTo(x + lr, y); ctx.arc(x, y, lr, 0, TAU);
+      }
+    };
+    const g = ctx.createRadialGradient(cx, cy, n.radius * 0.6, cx, cy, r * 1.05);
+    g.addColorStop(0, 'rgba(74,32,58,1)'); g.addColorStop(0.45, 'rgba(56,30,58,0.97)'); g.addColorStop(0.8, 'rgba(42,28,48,0.9)'); g.addColorStop(1, 'rgba(34,26,40,0.78)');
+    // 테두리는 합친 덩어리의 바깥선만 보이게: 굵은 선을 먼저 긋고 그 위를 몸통으로 덮는다
+    ctx.strokeStyle = '#120a12'; ctx.lineWidth = px(7); ctx.globalAlpha = 0.55; body(); ctx.stroke();
+    ctx.strokeStyle = '#8fb84a'; ctx.lineWidth = px(3); ctx.globalAlpha = 0.3 + 0.1 * Math.sin(t * 2 + id); body(); ctx.stroke();
+    ctx.fillStyle = g; ctx.globalAlpha = 1;
+    body(); ctx.fill('nonzero');
+    // 3) 주름: 짧게 휜 어두운 골과 그 옆의 옅은 등성이 (살갗 결)
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 70; k++) {
+      const a = hash01(id + 11, k) * TAU, d = Math.sqrt(hash01(k + 3, id + 11)) * r * 0.88;
+      if (d < n.radius * 1.1) continue;
+      const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+      const L = 6 + hash01(k, id + 13) * 16, ang = a + Math.PI / 2 + (hash01(k + 9, id) - 0.5) * 1.2;
+      const ux = Math.cos(ang) * L / 2, uy = Math.sin(ang) * L / 2, bx = -uy * 0.35, by = ux * 0.35;
+      ctx.strokeStyle = '#170c16'; ctx.lineWidth = px(1.6); ctx.globalAlpha = 0.5;
+      ctx.beginPath(); ctx.moveTo(x - ux, y - uy); ctx.quadraticCurveTo(x + bx, y + by, x + ux, y + uy); ctx.stroke();
+      ctx.strokeStyle = '#8a5a86'; ctx.lineWidth = px(1); ctx.globalAlpha = 0.22;
+      ctx.beginPath(); ctx.moveTo(x - ux + 1.5, y - uy + 1.5); ctx.quadraticCurveTo(x + bx + 1.5, y + by + 1.5, x + ux + 1.5, y + uy + 1.5); ctx.stroke();
+    }
+    // 혹과 번들거림: 고정된 자리의 작은 혹과 반짝임
+    for (let k = 0; k < 40; k++) {
+      const a = hash01(id, k + 50) * TAU, d = Math.sqrt(hash01(k + 50, id)) * r * 0.9;
+      const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+      const sz = 2 + hash01(k, id + 9) * 5;
+      ctx.fillStyle = '#1c1020'; ctx.globalAlpha = 0.45;
+      ctx.beginPath(); ctx.ellipse(x, y, sz, sz * 0.7, a, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#c9a6c4'; ctx.globalAlpha = 0.18 + 0.12 * Math.sin(t * 1.6 + k);
+      ctx.beginPath(); ctx.arc(x - sz * 0.3, y - sz * 0.3, sz * 0.35, 0, TAU); ctx.fill();
+    }
+
+    // 4) 핏줄: 둥지에서 갈라져 나가는 연두빛 줄기 + 바깥으로 흐르는 맥동
+    for (let k = 0; k < 9; k++) {
+      const a = (k / 9) * TAU + id * 0.7;
+      const bend = (hash01(id, k + 90) - 0.5) * 0.7;
+      const ex = cx + Math.cos(a + bend) * r * 0.92, ey = cy + Math.sin(a + bend) * r * 0.92;
+      const mx = cx + Math.cos(a - bend * 0.5) * r * 0.5, my = cy + Math.sin(a - bend * 0.5) * r * 0.5;
+      const sx = cx + Math.cos(a) * n.radius, sy = cy + Math.sin(a) * n.radius;
+      ctx.strokeStyle = '#1a0f18'; ctx.lineWidth = px(3.4); ctx.globalAlpha = 0.5;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx, my, ex, ey); ctx.stroke();
+      ctx.strokeStyle = '#9cc64e'; ctx.lineWidth = px(1.4); ctx.globalAlpha = 0.42;
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx, my, ex, ey); ctx.stroke();
+      // 곁가지
+      const bt = 0.55, bx = (1 - bt) ** 2 * sx + 2 * (1 - bt) * bt * mx + bt * bt * ex, by = (1 - bt) ** 2 * sy + 2 * (1 - bt) * bt * my + bt * bt * ey;
+      const ba = a + (hash01(k, id) > 0.5 ? 0.5 : -0.5);
+      ctx.lineWidth = px(1); ctx.globalAlpha = 0.32;
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(ba) * r * 0.25, by + Math.sin(ba) * r * 0.25); ctx.stroke();
+      // 맥동: 줄기를 따라 바깥으로 흐르는 빛 덩이
+      const ph = (t * 0.45 + k / 9) % 1;
+      const px0 = (1 - ph) ** 2 * sx + 2 * (1 - ph) * ph * mx + ph * ph * ex, py0 = (1 - ph) ** 2 * sy + 2 * (1 - ph) * ph * my + ph * ph * ey;
+      ctx.fillStyle = '#e2f7a8'; ctx.globalAlpha = 0.75 * (1 - ph * 0.6);
+      ctx.beginPath(); ctx.arc(px0, py0, 2.6, 0, TAU); ctx.fill();
     }
   }
   ctx.globalAlpha = 1;
+  ctx.lineCap = 'butt';
 }
 
 function drawBuildsAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, col: string): void {

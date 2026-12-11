@@ -78,8 +78,10 @@ export interface ResultContext {
 }
 
 /** 3.47: 작전 개요와 같은 결 — 결과 띠 + 두 칸(성과·보상 / 전투 흐름) + 큰 버튼 */
-export function ResultScreen({ summary, levelUps, ctx, onRetry, onDone }: {
+export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, onDone }: {
   summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; ctx?: ResultContext; onRetry?: () => void; onDone: () => void;
+  /** 4.46 숙련 점수 (만렙 사령관만) */
+  mastery?: Array<{ name: string; gained: number; total: number; max: number; toNext: number }>;
 }) {
   const diff = difficultyOf(summary.difficulty);
   // 3.36.4: 끝없는 전선은 성공·실패가 없다 — 막은 웨이브 수가 곧 결과
@@ -147,6 +149,17 @@ export function ResultScreen({ summary, levelUps, ctx, onRetry, onDone }: {
               </ul>
             )}
 
+            {mastery.length > 0 && (
+              <ul className="rs-list" aria-label="숙련 점수">
+                {mastery.map((m) => (
+                  <li key={m.name} className={m.gained > 0 ? 'done' : undefined}>
+                    <span aria-hidden className="mark"><Icon name={m.gained > 0 ? 'star' : 'check'} size={14} /></span>
+                    <span className="what"><b>{m.name}</b> 숙련 점수 {m.gained > 0 ? <b>+{m.gained}</b> : '그대로'} (지금 {m.total}/{m.max}점)</span>
+                    <span className="tnum gain">{m.total >= m.max ? '최대' : `다음 점수까지 경험치 ${m.toNext}`}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
             {(levelUps.length > 0 || (summary.achievements ?? []).length > 0) && (
               <ul className="rs-list rs-news">
                 {levelUps.map((l) => (
