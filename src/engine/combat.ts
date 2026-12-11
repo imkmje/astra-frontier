@@ -326,6 +326,9 @@ const SHOT_SOUND = {
 
 function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec2): void {
   const def = unitById.get(u.defId)!;
+  // 4.45 버프가 탄을 바꿀 수 있다 (과부하 폭주: 손바닥 광선 연사)
+  let pj = def.projectile;
+  for (const b of u.buffs) if (b.projectile) pj = b.projectile;
   u.cooldown = u.stats.attackCooldown;
   u.muzzleFlash = 0.06;
   u.recoil = 1;
@@ -345,17 +348,17 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
     chill: u.stats.chill || undefined,
     shatter: u.stats.shatter || undefined,
     lifesteal: u.stats.lifesteal || undefined,
-    def: def.projectile,
+    def: pj,
     progress: 0,
     trail: [],
     impacted: false,
     fade: 0,
   };
   // 빔은 즉발 처리 (레일은 매우 빠른 탄으로 비행)
-  if (def.projectile.style === 'beam' || def.projectile.speed <= 0) proj.progress = 1;
+  if (pj.style === 'beam' || pj.speed <= 0) proj.progress = 1;
   s.projectiles.push(proj);
   // 다중 포신: 나머지 발은 목표 주변에 흩뿌린다 (범위 피해 무기 전제. 순서대로 조금씩 늦게 출발하는 효과는 생략)
-  const volley = def.projectile.volley ?? 1;
+  const volley = pj.volley ?? 1;
   for (let i = 1; i < volley; i++) {
     const ang = randRange(s, 0, Math.PI * 2);
     const r = randRange(s, 14, 34);
@@ -364,7 +367,7 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
       target: { x: aimAt.x + Math.cos(ang) * r, y: aimAt.y + Math.sin(ang) * r },
     });
   }
-  sound(s, SHOT_SOUND[def.projectile.style], from);
+  sound(s, SHOT_SOUND[pj.style], from);
   // 은신 병종은 쏘는 순간 잠깐 드러난다 (일식 속은 예외: updateEclipse 가 지운다)
   if (def.stealth) u.exposedUntil = s.time + 1.2;
   if (def.tags.includes('heavy') || def.tags.includes('siege')) {

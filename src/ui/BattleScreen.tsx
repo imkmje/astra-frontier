@@ -488,7 +488,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
               <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
                 <b>{aimingSkill.name}</b>
                 <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>
-                  {aimingSkill.targeting.type === 'line' ? '시작점을 누르고 방향으로 끈 뒤 손을 떼면 발사' : '지도를 누른 채 위치를 맞추고 손을 떼면 발동'}
+                  {aimingSkill.fromHero ? '쏠 쪽을 누른 채 맞추고 손을 떼면 강화복에서 발사' : aimingSkill.targeting.type === 'line' ? '시작점을 누르고 방향으로 끈 뒤 손을 떼면 발사' : '지도를 누른 채 위치를 맞추고 손을 떼면 발동'}
                 </span>
               </span>
               <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => setAimingSlot(null)}>조준 취소</button>

@@ -222,8 +222,8 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
   lennox: {
     troops: { name: '강화복 보강', describe: (n) => `강화복 최대 체력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['lnx_suit'] } }] },
-    command: { name: '빠른 모드 전환', describe: (n) => `모드 전환 대기 -${pct(0.03 * n)}`,
-      mechanic: (m, n) => (m.type === 'suitMode' ? { ...m, switchCooldown: m.switchCooldown * (1 - 0.03 * n) } : m) },
+    command: { name: '빠른 출력 충전', describe: (n) => `폭주 출력 차는 시간 -${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'overdrive' ? { ...m, combatTime: m.combatTime * (1 - 0.02 * n), idleTime: m.idleTime * (1 - 0.02 * n) } : m) },
     signature: { name: '반응로 조율', describe: (n) => `강화복 공격력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'attackDamage', op: 'mul', value: 0.015 * n, filter: { unitIds: ['lnx_suit'] } }] },
   },

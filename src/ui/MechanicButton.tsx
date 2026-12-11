@@ -12,7 +12,7 @@
 import type { CSSProperties } from 'react';
 import { commanderById, unitById } from '../data/registry';
 import { HoldButton } from './HoldButton';
-import { activeBlizzard, activeEclipse, activeHunt, activeSanctum, cycleSuitMode, liveNests, mechanicOf, raisedUnits, siegeSummary, suitHero, suitModeOf } from '../engine/mechanics';
+import { activeBlizzard, activeEclipse, activeHunt, activeSanctum, liveNests, mechanicOf, raisedUnits, siegeSummary, overdriveOf, suitHero, useOverdrive } from '../engine/mechanics';
 import type { BattleState } from '../engine/types';
 
 interface Props {
@@ -38,20 +38,21 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
   let fill: number | null = null;
   let onClick = onAim;
 
-  if (m.type === 'suitMode') {
-    const { index, readyIn } = suitModeOf(s);
-    const cur = m.modes[index];
-    const next = m.modes[(index + 1) % m.modes.length];
+  if (m.type === 'overdrive') {
+    const od = overdriveOf(s);
     const hero = suitHero(s, m);
-    title = `${cur?.name ?? ''} 모드`;
-    ready = !!hero && readyIn <= 0;
-    fill = readyIn > 0 ? 1 - readyIn / m.switchCooldown : null;
-    sub = !hero ? '강화복 정비 중' : readyIn > 0 ? `${Math.ceil(readyIn)}초 뒤 변경` : `누르면 ${next?.name ?? ''}`;
+    title = od.active > 0 ? '폭주 중' : od.heat > 0 ? '과열' : '과부하 폭주';
+    ready = !!hero && od.active <= 0 && od.heat <= 0 && od.charge >= 1;
+    fill = od.active > 0 ? od.active / m.duration : od.heat > 0 ? 1 - od.heat / m.overheat : od.charge;
+    sub = !hero ? '강화복 정비 중' : od.active > 0 ? `${Math.ceil(od.active)}초 남음` : od.heat > 0 ? `${Math.ceil(od.heat)}초 식는 중`
+      : ready ? '폭주 준비 완료' : `출력 ${Math.floor(od.charge * 100)}%`;
     onClick = () => {
-      const r = cycleSuitMode(s);
-      if (r.ok) { onToast(`${next?.name} 모드: ${next?.description}`); return; }
-      if (r.reason === 'noTitan') onToast('강화복이 정비 중입니다. 기지에서 다시 나오면 바꿀 수 있습니다');
-      else if (r.reason === 'charge') onToast(`모드를 막 바꿨습니다. ${Math.ceil(readyIn)}초 뒤 다시 바꿀 수 있습니다`);
+      const r = useOverdrive(s);
+      if (r.ok) { onToast(`과부하 폭주! ${m.duration}초 동안 광선 연사 + 가슴 광선 자동 발사`); return; }
+      if (r.reason === 'noTitan') onToast('강화복이 정비 중입니다. 기지에서 다시 나오면 쓸 수 있습니다');
+      else if (od.active > 0) onToast('이미 폭주 중입니다');
+      else if (od.heat > 0) onToast(`과열을 식히는 중입니다. ${Math.ceil(od.heat)}초 뒤부터 출력이 다시 찹니다`);
+      else onToast('출력이 아직 덜 찼습니다. 적 곁에서 싸우면 빨리 찹니다');
     };
   } else if (m.type === 'dropBeacon') {
     title = '강하 지점';
@@ -258,7 +259,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
   if (!m) return null;
   const how = m.type === 'raiseDead' ? '자동 — 누를 필요 없음. 버튼에는 지금 서 있는 망령 수가 보입니다'
     : m.type === 'siegeMode' ? '공성 병종을 고른 뒤 버튼을 누르면 전개·해제'
-    : m.type === 'suitMode' ? `누를 때마다 ${m.modes.map((x) => x.name).join(' → ')} 순서로 바뀝니다 (조준 없음, 바꾼 뒤 ${m.switchCooldown}초 대기)`
+    : m.type === 'overdrive' ? `출력 막대가 다 차면 눌러서 ${m.duration}초 폭주 (조준 없음). 적 곁에서 싸우면 빨리 찹니다`
     : m.type === 'dropBeacon' ? '버튼을 누른 뒤 지도에서 강하 지점을 고르기 (충전 없음)'
     : '아래 막대가 다 차면 버튼을 누른 뒤 지도에서 쓸 곳을 고르기';
   return { kind: 'mechanic', title: `${c?.name ?? ''}의 고유 장치 · ${m.name}`, body: m.description, how, ...(auto !== undefined ? { auto } : {}) };

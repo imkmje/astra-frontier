@@ -62,10 +62,9 @@
  *   둘레(pullRadius)의 적 중장갑(heavy·armored, 보스·시설 제외)은 가운데로 끌려오며 stun 초 묶인다.
  *   (같은 판에서 고물 게 5기가 모이면 고철 거인 하나로 합쳐지는 규칙은 updateMerges — 병종 데이터의 merge)
  *
- * 레녹스 · 강화복 모드 (suitMode, 4.43)
- *   사령관이 직접 입고 나오는 강화복(영웅 유닛)의 모드를 버튼 하나로 차례로 바꾼다: 추진 → 포격 → 방벽 → 추진 …
- *   모드마다 강화복에 수정자가 붙고, 방벽 모드는 둘레의 내 병력도 지킨다(aura). 바꾼 뒤 잠시(switchCooldown)는 못 바꾼다.
- *   조준이 필요 없는 장치라 useMechanicAt 이 아니라 cycleSuitMode 로 쓴다.
+ * 레녹스 · 과부하 폭주 (overdrive, 4.45)
+ *   사령관이 입고 나오는 강화복이 살아 있으면 출력 막대가 찬다(적 곁에서는 훨씬 빨리). 가득 차면 버튼을 눌러 잠시 폭주:
+ *   강해지고 평타가 광선 연사로 바뀌며 가슴 광선을 저절로 쏜다. 폭주가 끝나면 잠깐 과열돼 느려진다. 조준 없이 useOverdrive 로 쓴다.
  *
  * 셀린 · 생체량 변이 (biomass)
  *   아군 생체 유닛 곁에서 적이 죽으면 생체량이 쌓인다(combat.gainBiomass). 가득 차면 지정 구역의
@@ -80,11 +79,12 @@ import { emit, explosionFx, sound } from './fx';
 import { randRange } from './rng';
 import { spawnUnit } from './spawn';
 import { refreshUnitStats } from './stats';
+import { startEffect } from './effects';
 import { blockedAt, navOf } from './nav';
 
 /** 끝나지 않는 버프의 만료 시각. Infinity 는 저장(JSON)하면 null 이 되어 이어 하기에서 버프가 풀려 버리므로 큰 유한수를 쓴다 */
 export const PERMANENT = 1e9;
-import type { BattleState, CommanderMechanic, Id, MechanicOwner, MechanicState, UnitOrder, UnitState, Vec2, Controller } from './types';
+import type { BattleState, CommanderMechanic, Id, ProjectileDef, StatModifier, MechanicOwner, MechanicState, UnitOrder, UnitState, Vec2, Controller } from './types';
 import { MORPH_TIME, MUTATION_KEY } from './types';
 
 /** 조준 모드에서 "스킬 칸 번호" 대신 쓰는 값: 고유 장치 조준 중 */
@@ -579,7 +579,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
     if (m.type === 'blizzard') { if (!activeBlizzard(s, who)) recharge(m.recharge); updateBlizzard(s, m, who, dt); }
     if (m.type === 'iceHunt') { if (!activeHunt(s, who)) recharge(m.recharge); updateHunt(s, m, who, dt); }
     if (m.type === 'hostTakeover') recharge(m.recharge);
-    if (m.type === 'suitMode') updateSuit(s, m, who, dt);
+    if (m.type === 'overdrive') updateOverdrive(s, ctx, m, who, dt);
     if (m.type === 'frostSanctum') { if (!activeSanctum(s, who)) recharge(m.recharge); updateSanctum(s, m, who, dt); }
     if (m.type === 'reassemble') {
       recharge(m.recharge);
@@ -1246,75 +1246,98 @@ function updateSanctum(s: BattleState, m: SanctumMech, who: MechanicOwner, dt: n
   if (ended) { st.sanctum = null; emit(s, 'ring', e, SANCTUM_COLOR, { life: 0.6, size: m.radius * 2 }); }
 }
 
-/* ───────────── 강화복 모드 (4.43) ───────────── */
+/* ───────────── 과부하 폭주 (4.45, 레녹스) ───────────── */
 
 export const SUIT_COLOR = '#62e0d0';
-const SUIT_KEY = 'suitMode';
-const SUIT_AURA = 'suitAura';
-type SuitMech = Extract<CommanderMechanic, { type: 'suitMode' }>;
+const OD_KEY = 'overdrive';
+const HEAT_KEY = 'overheat';
+type OdMech = Extract<CommanderMechanic, { type: 'overdrive' }>;
 
-export function suitHero(s: BattleState, m: Pick<SuitMech, 'heroId'>, who: MechanicOwner = 'player'): UnitState | undefined {
+export function suitHero(s: BattleState, m: Pick<OdMech, 'heroId'>, who: MechanicOwner = 'player'): UnitState | undefined {
   return s.units.find((u) => u.defId === m.heroId && u.controller === who && u.hp > 0);
 }
 
-/** 지금 모드 (상태가 없으면 0 = 첫 모드) */
-export function suitModeOf(s: BattleState, who: MechanicOwner = 'player'): { index: number; readyIn: number } {
-  const st = mstate(s, who).suit;
-  return { index: st?.mode ?? 0, readyIn: Math.max(0, (st?.readyAt ?? 0) - s.time) };
+/** 지금 상태: 폭주 남은 초, 과열 남은 초, 출력(0~1) */
+export function overdriveOf(s: BattleState, who: MechanicOwner = 'player'): { active: number; heat: number; charge: number } {
+  const st = mstate(s, who);
+  const od = st.overdrive;
+  return { active: Math.max(0, (od?.until ?? 0) - s.time), heat: Math.max(0, (od?.heatUntil ?? 0) - s.time), charge: st.charge };
 }
 
-/** 다음 모드로 바꾼다. 강화복이 없거나 아직 못 바꾸면 실패 */
-export function cycleSuitMode(s: BattleState, who: MechanicOwner = 'player', to?: number): MechanicResult {
+/** 폭주 켜기. 출력이 덜 찼거나 강화복이 없으면 실패 */
+export function useOverdrive(s: BattleState, who: MechanicOwner = 'player'): MechanicResult {
   const m = mechanicOf(s, who);
-  if (m?.type !== 'suitMode') return { ok: false, reason: 'none' };
+  if (m?.type !== 'overdrive') return { ok: false, reason: 'none' };
   const st = mstate(s, who);
-  st.suit ??= { mode: 0, readyAt: 0 };
-  if (s.time < st.suit.readyAt) return { ok: false, reason: 'charge' };
   const hero = suitHero(s, m, who);
   if (!hero) return { ok: false, reason: 'noTitan' };
-  const next = to ?? (st.suit.mode + 1) % m.modes.length;
-  if (next === st.suit.mode) return { ok: true };
-  st.suit.mode = next;
-  st.suit.readyAt = s.time + m.switchCooldown;
+  const od = overdriveOf(s, who);
+  if (od.active > 0 || od.heat > 0 || st.charge < 1) return { ok: false, reason: 'charge' };
+  st.charge = 0;
+  st.overdrive = { until: s.time + m.duration, heatUntil: s.time + m.duration + m.overheat, beamAt: s.time + 0.4 };
   st.uses = (st.uses ?? 0) + 1;
-  applySuit(s, m, who, true);
-  emit(s, 'ring', hero.pos, SUIT_COLOR, { life: 0.45, size: hero.radius * 5 });
-  emit(s, 'spark', hero.pos, SUIT_COLOR, { count: 12, speed: 160, life: 0.4, size: 2.5, drag: 2 });
+  setOdBuff(s, hero, OD_KEY, st.overdrive.until, m.burst, m.burstProjectile);
+  emit(s, 'ring', hero.pos, SUIT_COLOR, { life: 0.5, size: hero.radius * 7 });
+  emit(s, 'spark', hero.pos, SUIT_COLOR, { count: 18, speed: 200, life: 0.5, size: 3, drag: 2 });
   sound(s, 'suitShift', hero.pos);
   return { ok: true };
 }
 
-/** 강화복과 둘레 병력의 모드 버프를 맞춘다 (force: 모드를 막 바꿨다) */
-function applySuit(s: BattleState, m: SuitMech, who: MechanicOwner, force: boolean): void {
-  const mode = m.modes[mstate(s, who).suit?.mode ?? 0];
-  const hero = suitHero(s, m, who);
-  const r2 = mode?.aura ? mode.aura.radius ** 2 : -1;
-  for (const u of s.units) {
-    if (u.controller !== who || u.hp <= 0) continue;
-    let changed = false;
-    if (u === hero) {
-      const b = u.buffs.find((x) => x.key === SUIT_KEY);
-      if (!b || force) {
-        u.buffs = u.buffs.filter((x) => x.key !== SUIT_KEY);
-        if (mode) u.buffs.push({ key: SUIT_KEY, until: PERMANENT, modifiers: mode.modifiers });
-        changed = true;
-      }
-    } else {
-      const inside = !!hero && r2 > 0 && dist2(u.pos, hero.pos) <= r2;
-      const has = u.buffs.some((x) => x.key === SUIT_AURA);
-      if (inside !== has || (force && has)) {
-        u.buffs = u.buffs.filter((x) => x.key !== SUIT_AURA);
-        if (inside && mode?.aura) u.buffs.push({ key: SUIT_AURA, until: PERMANENT, modifiers: mode.aura.modifiers });
-        changed = true;
-      }
-    }
-    if (changed) { const def = unitById.get(u.defId); if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time); }
-  }
+function setOdBuff(s: BattleState, u: UnitState, key: string, until: number, mods: StatModifier[], projectile?: ProjectileDef): void {
+  u.buffs = u.buffs.filter((x) => x.key !== key);
+  u.buffs.push({ key, until, modifiers: mods, ...(projectile ? { projectile } : {}) });
+  const def = unitById.get(u.defId);
+  if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
 }
 
-function updateSuit(s: BattleState, m: SuitMech, who: MechanicOwner, dt: number): void {
-  mstate(s, who).suit ??= { mode: 0, readyAt: 0 };
-  // 0.25초마다 (다시 나온 강화복에 모드를 입히고, 방벽 둘레 안팎을 다시 본다)
-  if (Math.floor(s.time * 4) === Math.floor((s.time - dt) * 4)) return;
-  applySuit(s, m, who, false);
+function updateOverdrive(s: BattleState, ctx: BattleCtx, m: OdMech, who: MechanicOwner, dt: number): void {
+  const st = mstate(s, who);
+  const hero = suitHero(s, m, who);
+  const od = st.overdrive;
+  const active = !!od && s.time < od.until;
+  const heat = !!od && !active && s.time < od.heatUntil;
+  if (!hero) return;
+  if (active) {
+    // 다시 나온 강화복에도 폭주를 입힌다
+    if (!hero.buffs.some((b) => b.key === OD_KEY)) setOdBuff(s, hero, OD_KEY, od!.until, m.burst, m.burstProjectile);
+    if (Math.floor(s.time * 5) !== Math.floor((s.time - dt) * 5)) emit(s, 'ember', hero.pos, SUIT_COLOR, { count: 2, speed: 70, life: 0.4, size: 2.2 });
+    if (s.time >= od!.beamAt) {
+      od!.beamAt = s.time + m.chestEvery;
+      const r2 = m.chestRange ** 2;
+      let best: UnitState | undefined, bd = Infinity;
+      for (const e of s.units) {
+        if (e.side === hero.side || e.hp <= 0) continue;
+        const d = dist2(e.pos, hero.pos);
+        if (d < r2 && d < bd) { bd = d; best = e; }
+      }
+      if (best) {
+        const dir = Math.atan2(best.pos.y - hero.pos.y, best.pos.x - hero.pos.x);
+        hero.facing = dir; hero.turretAngle = dir;
+        startEffect(s, { kind: 'beam', width: m.chestWidth, length: m.chestRange, damagePerSecond: m.chestDamage / 0.5, duration: 0.5 },
+          hero.side, hero.pos, dir, 1, 'lnx_unibeam', hero.uid);
+        sound(s, 'shotBeam', hero.pos);
+      }
+    }
+    return;
+  }
+  if (heat) {
+    if (!hero.buffs.some((b) => b.key === HEAT_KEY)) {
+      hero.buffs = hero.buffs.filter((b) => b.key !== OD_KEY);
+      setOdBuff(s, hero, HEAT_KEY, od!.heatUntil, m.heat);
+      emit(s, 'smoke', hero.pos, '#c9d3da', { count: 8, speed: 50, life: 1.2, size: hero.radius * 1.2, drag: 1.2 });
+    }
+    if (Math.floor(s.time * 2) !== Math.floor((s.time - dt) * 2)) emit(s, 'smoke', hero.pos, '#aab4bb', { count: 2, speed: 30, life: 1, size: hero.radius, drag: 1.2 });
+    return;
+  }
+  if (st.charge < 1) {
+    const fight = enemyWithin(s, hero.pos, m.combatRadius, hero.side);
+    st.charge = Math.min(1, st.charge + dt / (fight ? m.combatTime : m.idleTime));
+  }
+  void ctx;
+}
+
+function enemyWithin(s: BattleState, p: Vec2, r: number, side: UnitState['side']): boolean {
+  const r2 = r * r;
+  for (const e of s.units) if (e.side !== side && e.hp > 0 && dist2(e.pos, p) < r2) return true;
+  return false;
 }

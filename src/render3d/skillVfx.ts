@@ -208,6 +208,49 @@ function beamShow(e: ActiveEffectState, ground: Ground): Show {
   };
 }
 
+/** 4.45 몸에서 나가는 광선 (레녹스 가슴 광선): 쏜 유닛의 가슴 높이에서 수평으로 뻗고, 유닛을 따라 움직인다 */
+const CHEST_H = 2.3;
+function chestBeamShow(e: ActiveEffectState, ground: Ground): Show {
+  const sh = S();
+  const fx = e.effect as Extract<ActiveEffectState['effect'], { kind: 'beam' }>;
+  const L = fx.length * K, W = Math.min(1.3, Math.max(0.4, fx.width * K * 0.3));
+  const col = colorOf(e);
+  const root = new THREE.Group();
+  // 광선 몸통: 바깥 빛 관 + 흰 심지 (원기둥을 x 축으로 눕힌다)
+  const beam = new THREE.Group(); root.add(beam);
+  const tube = new THREE.Mesh(sh.col, glowMat(col)); tube.rotation.z = -Math.PI / 2; beam.add(tube);
+  const core = new THREE.Mesh(sh.col, glowMat(new THREE.Color(1, 1, 1))); core.rotation.z = -Math.PI / 2; beam.add(core);
+  // 가슴의 빛 덩이와 끝의 불꽃
+  const orb = new THREE.Mesh(sh.ball, glowMat(col)); root.add(orb);
+  const tip = new THREE.Mesh(sh.ball, glowMat(new THREE.Color(1, 1, 1))); root.add(tip);
+  const dur = fx.duration;
+  return {
+    root, tail: 0.25,
+    tick(live, after, t) {
+      const src = live ?? e;
+      const X = src.pos.x * K, Z = src.pos.y * K;
+      const g = ground(X, Z);
+      root.position.set(X, g, Z);
+      root.rotation.y = -src.dir;
+      const el = live ? live.elapsed : dur + after;
+      const grow = easeOut(clamp01(el / 0.12));
+      const fade = live ? 1 : clamp01(1 - after / 0.25);
+      const flick = 0.82 + 0.18 * Math.sin(t * 47) * Math.sin(t * 23);
+      const len = L * grow;
+      const w = W * (0.9 + 0.1 * Math.sin(t * 61));
+      beam.position.set(0.4, CHEST_H, 0);
+      beam.rotation.z = -Math.atan2(CHEST_H - 0.9, Math.max(1, L)); // 끝으로 갈수록 살짝 내려가 땅의 적에 닿는다
+      tube.scale.set(w * 0.4, len, w * 0.4); core.scale.set(w * 0.13, len, w * 0.13);
+      (tube.material as THREE.MeshBasicMaterial).opacity = 0.3 * fade * flick;
+      (core.material as THREE.MeshBasicMaterial).opacity = 0.85 * fade * flick;
+      orb.position.set(0.45, CHEST_H, 0); orb.scale.setScalar(w * 0.55 * flick);
+      (orb.material as THREE.MeshBasicMaterial).opacity = 0.6 * fade;
+      tip.position.set(len + 0.4, CHEST_H - (CHEST_H - 0.9) * (len / Math.max(1, L)), 0); tip.scale.setScalar(w * 0.45 * flick);
+      (tip.material as THREE.MeshBasicMaterial).opacity = 0.8 * fade * grow;
+    },
+  };
+}
+
 /** 지대 (느리게 하기·지속 피해) */
 function zoneShow(e: ActiveEffectState, ground: Ground): Show {
   const sh = S();
@@ -384,7 +427,7 @@ export class SkillVfx {
   private make(e: ActiveEffectState, ground: Ground): Show | null {
     switch (e.effect.kind) {
       case 'damageArea': return strikeShow(e, ground);
-      case 'beam': return beamShow(e, ground);
+      case 'beam': return e.fromUid !== undefined ? chestBeamShow(e, ground) : beamShow(e, ground);
       case 'zone': return zoneShow(e, ground);
       case 'barrier': return barrierShow(e, ground);
       case 'buff': return e.effect.radius ? pulseShow(e, ground, e.effect.radius) : null;

@@ -106,6 +106,19 @@ export function heroCreditKill(s: BattleState, victim: UnitState): void {
   }
 }
 
+/**
+ * 4.45 몸에서 쏘는 스킬(가슴 광선): 시작점을 사령관 자리로, 방향을 사령관 → 누른 곳으로 바꾸고 사령관이 그쪽을 본다.
+ * 누른 곳이 사령관과 거의 겹치면 조준선 방향(dir)을 그대로 쓴다. 사령관이 없으면 null
+ */
+export function heroAim(s: BattleState, who: 'player' | 'allyAI', pos: Vec2, dir: number): { pos: Vec2; dir: number; uid: number } | null {
+  const h = heroUnit(s, who);
+  if (!h) return null;
+  const dx = pos.x - h.pos.x, dy = pos.y - h.pos.y;
+  const d = dx * dx + dy * dy > 400 ? Math.atan2(dy, dx) : dir;
+  h.facing = d; h.turretAngle = d;
+  return { pos: { ...h.pos }, dir: d, uid: h.uid };
+}
+
 /** 주력 스킬을 pos 에 쓸 수 있는가 (영웅형이 아니면 언제나 ok) */
 export function heroCastCheck(s: BattleState, pos: Vec2): 'ok' | 'hero' | 'range' {
   const def = heroDefOf(s, 'player');

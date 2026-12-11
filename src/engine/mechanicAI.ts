@@ -6,7 +6,7 @@
 import type { BattleCtx } from './combat';
 import { unitById } from '../data/registry';
 import {
-  cycleSuitMode, suitHero, suitModeOf, toggleSiege, takeoverTargets, magnetPullable, scrapIn, rewindTargets, echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
+  overdriveOf, suitHero, useOverdrive, toggleSiege, takeoverTargets, magnetPullable, scrapIn, rewindTargets, echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
 } from './mechanics';
 import type { BattleState, MechanicOwner, UnitState, Vec2 } from './types';
 
@@ -154,15 +154,13 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     }
     case 'siegeMode':
       return false;
-    case 'suitMode': {
-      // 적이 몰려 있으면 방벽, 적이 사거리 바깥 가까이면 포격, 적이 없으면 추진
+    case 'overdrive': {
+      // 출력이 가득 찼고 강화복 곁에 적이 셋 이상(또는 강화복이 위험)이면 폭주
       const hero = suitHero(s, m, who);
-      if (!hero || suitModeOf(s, who).readyIn > 0) return false;
-      const near = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && d2(e.pos, hero.pos) < 260 ** 2).length;
-      const far = enemyNear(s, hero.pos, 420);
-      const want = m.modes.findIndex((x) => x.id === (near >= 5 || hero.hp < hero.stats.maxHp * 0.4 ? 'bulwark' : far ? 'artillery' : 'thrust'));
-      if (want < 0 || want === suitModeOf(s, who).index) return false;
-      return cycleSuitMode(s, who, want).ok;
+      if (!hero || mstate(s, who).charge < 1 || overdriveOf(s, who).heat > 0) return false;
+      const near = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && d2(e.pos, hero.pos) < 300 ** 2).length;
+      if (near < 3 && !(near >= 1 && hero.hp < hero.stats.maxHp * 0.5)) return false;
+      return useOverdrive(s, who).ok;
     }
   }
   return false;

@@ -11,11 +11,11 @@ import { matchesFilter, refreshUnitStats } from './stats';
 import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, Vec2 } from './types';
 
 export function startEffect(
-  s: BattleState, effect: Effect, side: Side, pos: Vec2, dir: number, scale: number, sourceSkillId?: string,
+  s: BattleState, effect: Effect, side: Side, pos: Vec2, dir: number, scale: number, sourceSkillId?: string, fromUid?: number,
 ): void {
   s.effects.push({
     id: s.nextId++, effect, side, pos: { ...pos }, dir, elapsed: 0, ticks: 0,
-    hp: effect.kind === 'barrier' ? effect.hp * scale : 0, scale, done: false, sourceSkillId,
+    hp: effect.kind === 'barrier' ? effect.hp * scale : 0, scale, done: false, sourceSkillId, ...(fromUid !== undefined ? { fromUid } : {}),
   });
 }
 
@@ -90,6 +90,8 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       return;
     }
     case 'beam': {
+      // 4.45 몸에서 나가는 광선(가슴 광선)은 쏜 유닛을 따라간다
+      if (fx.fromUid !== undefined) { const o = s.units.find((u) => u.uid === fx.fromUid && u.hp > 0); if (o) { fx.pos.x = o.pos.x; fx.pos.y = o.pos.y; } }
       const ex = fx.pos.x + Math.cos(fx.dir) * e.length;
       const ey = fx.pos.y + Math.sin(fx.dir) * e.length;
       const half = e.width / 2;

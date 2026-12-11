@@ -537,7 +537,7 @@ function drawGroundEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): 
 
 function drawAirEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): void {
   const fx = e.effect;
-  if (fx.kind !== 'beam') return;
+  if (fx.kind !== 'beam' || e.fromUid !== undefined) return; // 4.45 몸에서 나가는 광선은 3D 연출만 (가슴 높이)
   const fade = Math.min(1, (fx.duration - e.elapsed) / 0.3, e.elapsed / 0.12 + 0.3);
   const fl = (0.8 + 0.2 * Math.sin(F.t * 90 + e.id)) * fade;
   const col = sideColor(e.side) === F.player ? '#8ff1ff' : '#ff9a7a';

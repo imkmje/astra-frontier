@@ -19,7 +19,7 @@ import { randRange } from './rng';
 import { spawnUnit } from './spawn';
 import { planWave, tacticRadio } from './tactics';
 import { updateAutoplay } from './autoplay';
-import { heroCastCheck, heroDefOf, heroLeap, updateHeroes } from './hero';
+import { heroAim, heroCastCheck, heroDefOf, heroLeap, updateHeroes } from './hero';
 import { updateBuilds } from './defenses';
 import { doctrineOf } from './doctrine';
 import { radio, radioOnce, radioWatch, radioWave } from './radio';
@@ -417,7 +417,8 @@ export function castSkill(s: BattleState, ctx: BattleCtx, slotIndex: number, pos
   slot.cooldownTotal = slot.cooldownLeft;
   const k = s.areaMul?.player ?? 1;
   if (skill.heroLeap) heroLeap(s, ctx, at, 'player');
-  for (const e of skill.effects) startEffect(s, scaleEffect(e, k), 'player', at, dir, slot.effectScale ?? 1, skill.id);
+  const src = skill.fromHero ? heroAim(s, 'player', at, dir) : null;
+  for (const e of skill.effects) startEffect(s, scaleEffect(e, k), 'player', src?.pos ?? at, src?.dir ?? dir, slot.effectScale ?? 1, skill.id, src?.uid);
   sound(s, 'skill');
   if (skill.fx?.shake) s.shake = Math.min(1, s.shake + skill.fx.shake);
   if (skill.fx?.flash) s.flash = Math.max(s.flash, 0.4);

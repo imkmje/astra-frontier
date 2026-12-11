@@ -268,6 +268,8 @@ export interface SkillDef {
   glyph: string;
   /** (4.43) 영웅형 사령관 유닛이 쓰는 순간 그 자리로 날아가 내려앉는다 (막힌 곳이면 가장 가까운 빈 곳) */
   heroLeap?: boolean;
+  /** 4.45 사령관 유닛 몸에서 쏜다: 시작점이 사령관 자리, 방향은 사령관 → 누른 곳 (가슴 광선) */
+  fromHero?: boolean;
 }
 
 /** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
@@ -409,19 +411,13 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 4.23 린네아 · 얼음 성소: 안의 내 병력은 allyModifiers, 적은 slow 배로 느려지고, 닫힐 때 안의 적은 freeze 초 얼어붙는다 */
   | { type: 'frostSanctum'; radius: number; recharge: number; duration: number; maxDistance: number; slow: number; freeze: number; allyModifiers: StatModifier[] }
   | { type: 'hostTakeover'; radius: number; recharge: number; maxDistance: number; maxUnits: number; hpCap: number; duration: number; modifiers: StatModifier[] }
-  /** 4.43 레녹스 · 강화복 모드: 버튼 하나로 사령관 강화복(heroId)의 모드를 차례로 바꾼다. 바꾼 뒤 switchCooldown 초 동안은 못 바꾼다.
-   *  모드마다 강화복에 modifiers, 그리고 aura 가 있으면 둘레 radius 안의 내 병력에 aura.modifiers */
-  | { type: 'suitMode'; heroId: Id; switchCooldown: number; modes: SuitModeDef[] }
+  /** 4.45 레녹스 · 과부하 폭주: 강화복(heroId)이 살아 있으면 출력(charge)이 찬다 — 평소 idleTime 초, 적이 곁(combatRadius)에 있으면 combatTime 초에 가득.
+   *  가득 차면 버튼으로 duration 초 폭주: 강화복에 burst 수정자, 평타가 burstProjectile 로 바뀌고 chestEvery 초마다 가장 가까운 적에게 가슴 광선을 자동으로 쏜다.
+   *  폭주가 끝나면 overheat 초 과열(heat 수정자) — 그동안 출력은 차지 않는다. */
+  | { type: 'overdrive'; heroId: Id; idleTime: number; combatTime: number; combatRadius: number; duration: number; overheat: number;
+      burst: StatModifier[]; heat: StatModifier[]; burstProjectile: ProjectileDef;
+      chestEvery: number; chestDamage: number; chestRange: number; chestWidth: number }
 );
-
-/** 4.43 강화복 모드 하나 */
-export interface SuitModeDef {
-  id: 'thrust' | 'artillery' | 'bulwark';
-  name: string;
-  description: string;
-  modifiers: StatModifier[];
-  aura?: { radius: number; modifiers: StatModifier[] };
-}
 
 /** 사령관 기원 (2.1.0). 출신 기술·생물 계통. 적지 않으면 '강철' */
 export type Origin = '강철' | '공생' | '항성' | '위상' | '잔향' | '결정' | '고철' | '서리';
@@ -711,8 +707,8 @@ export interface MechanicState {
   hunt?: { x: number; y: number; until: number } | null;
   /** 4.23 린네아 얼음 성소 */
   sanctum?: { x: number; y: number; until: number } | null;
-  /** 4.43 강화복 모드: 지금 모드 번호와 다시 바꿀 수 있는 시각 */
-  suit?: { mode: number; readyAt: number };
+  /** 4.45 과부하 폭주: 폭주가 끝나는 시각, 과열이 끝나는 시각, 다음 가슴 광선 시각 */
+  overdrive?: { until: number; heatUntil: number; beamAt: number };
   /** 쓰러진 적의 넋 (3.35) */
   remnants?: Array<{ defId: Id; pos: Vec2; at: number }>;
   /** 거대 자석 (3.36): 쓴 횟수와 마지막 결과 (세운 수·끌어온 수·빨아들인 잔해) */
@@ -911,7 +907,7 @@ export interface UnitState {
   siegeMul: number;
   /** 일시 버프 (스킬 등) */
   /** key 가 있으면 같은 key 버프는 하나만 유지(오라) */
-  buffs: Array<{ modifiers: StatModifier[]; until: number; key?: string; /** 걸린 시각 (변이 변태 연출용) */ since?: number }>;
+  buffs: Array<{ modifiers: StatModifier[]; until: number; key?: string; /** 걸린 시각 (변이 변태 연출용) */ since?: number; /** 4.45 걸려 있는 동안 평타 탄을 이것으로 바꾼다 (과부하 폭주) */ projectile?: ProjectileDef }>;
   /** (1.3) 보스 단계 (지난 단계 수) */
   phase?: number;
   /** (3.3) 바위를 돌아가는 길: 목표(gx,gy)와 남은 꺾이는 점들 */
@@ -1013,6 +1009,8 @@ export interface ActiveEffectState {
   scale: number;
   done: boolean;
   sourceSkillId?: Id;
+  /** 4.45 이 유닛 몸에서 나가는 효과: 유닛을 따라 움직이고, 화면에서는 가슴 높이에서 뻗는다 */
+  fromUid?: number;
 }
 
 export interface PointState {

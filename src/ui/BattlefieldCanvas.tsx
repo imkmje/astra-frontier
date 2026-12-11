@@ -167,7 +167,10 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         const from = moved ? toWorld(start) : (loop.ctx.mission.map.points.find((p) => p.kind === 'playerBase')?.pos ?? w);
         dir = Math.atan2(w.y - from.y, w.x - from.x);
       }
-      const pos = sk.targeting.type === 'line' && dist2(screen, start) > TAP_SLOP * TAP_SLOP ? toWorld(start) : w;
+      let pos = sk.targeting.type === 'line' && dist2(screen, start) > TAP_SLOP * TAP_SLOP ? toWorld(start) : w;
+      // 4.45 몸에서 쏘는 스킬(가슴 광선): 사령관에서 손가락 쪽으로
+      const hh = sk.fromHero ? heroUnit(loop.state) : undefined;
+      if (hh) { pos = { ...hh.pos }; dir = Math.atan2(w.y - hh.pos.y, w.x - hh.pos.x); }
       const m = loop.ctx.mission.map;
       loop.overlay.aim = {
         pos, dir, targeting: scaleTargeting(sk.targeting, loop.state.areaMul?.player ?? 1), color: loop.ctx.theme.player,
