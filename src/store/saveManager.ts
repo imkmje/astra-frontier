@@ -656,6 +656,9 @@ export function purchaseResearch(save: SaveData, node: ResearchNodeDef): Purchas
   const cost = node.costPerRank[rank];
   if (cost === undefined) return { ok: false, reason: 'invalid', message: '비용 정보가 없습니다.' };
 
+  if (node.requiresMission && !((save.missions[node.requiresMission]?.clears ?? 0) > 0)) {
+    return { ok: false, reason: 'requires', message: '아직 열리지 않은 연구입니다.' };
+  }
   for (const req of node.requires ?? []) {
     if ((save.account.research[req.nodeId] ?? 0) < req.rank) {
       return { ok: false, reason: 'requires', message: `선행 연구 필요: ${req.nodeId} ${req.rank}단계` };

@@ -467,7 +467,8 @@ export default function App() {
   const canResearch = researchNodes.some((n) => {
     const r = save.account.research[n.id] ?? 0;
     return r < n.maxRank && (n.costPerRank[r] ?? Infinity) <= save.account.frontierData
-      && (n.requires ?? []).every((q) => (save.account.research[q.nodeId] ?? 0) >= q.rank);
+      && (n.requires ?? []).every((q) => (save.account.research[q.nodeId] ?? 0) >= q.rank)
+      && (!n.requiresMission || (save.missions[n.requiresMission]?.clears ?? 0) > 0);
   });
   // 3.20 주력 사령관에게 안 쓴 숙련 점수가 있어도 점 표시
   const mainProg = save.commanders[save.loadout.mainCommanderId];

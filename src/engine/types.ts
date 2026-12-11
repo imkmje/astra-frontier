@@ -599,6 +599,8 @@ export interface ResearchNodeDef {
   costPerRank: number[];         // 개척 데이터
   modifiersPerRank: StatModifier[];
   requires?: Array<{ nodeId: Id; rank: number }>;
+  /** (4.20) 2단계 연구: 이 작전을 한 번 이겨야 열린다 */
+  requiresMission?: Id;
 }
 
 /** 사령관 레벨업 필요 누적 경험치 표 */

@@ -204,6 +204,7 @@ export function validateRegistry(): ValidationIssue[] {
   for (const r of researchNodes) {
     if (r.costPerRank.length !== r.maxRank) err(`research:${r.id}`, 'costPerRank 길이 ≠ maxRank');
     r.requires?.forEach((q) => { if (!researchIds.has(q.nodeId)) err(`research:${r.id}`, `선행 연구 '${q.nodeId}' 없음`); });
+    if (r.requiresMission && !missionById.has(r.requiresMission)) err(`research:${r.id}`, `열리는 작전 '${r.requiresMission}' 없음`);
   }
   if (progression.expToReachLevel.length !== progression.maxCommanderLevel + 1) {
     err('progression', `expToReachLevel 길이는 ${progression.maxCommanderLevel + 1} 이어야 함`);

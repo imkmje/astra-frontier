@@ -5,7 +5,7 @@
 import { ScreenHeader } from './ScreenHeader';
 import { Portrait } from './Portrait';
 import { useState, type CSSProperties } from 'react';
-import { commanders, progression, researchNodes, skillById, unitById } from '../data/registry';
+import { commanders, missionById, progression, researchNodes, skillById, unitById } from '../data/registry';
 import type { CommanderLevelDef, SaveData } from '../engine/types';
 import { levelFromExp, purchaseResearch, trainCommander, trainCost, buyUnitColor, TRAIN_EXP } from '../store/saveManager';
 import { UNIT_COLORS } from '../data/cosmetics';
@@ -58,15 +58,28 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
             궤도 연구는 모든 사령관에게 영구히 적용된다. 개척 데이터는 작전 성공, 보너스 목표, 연습에서 얻는다.
             {spent > 0 && <span className="tnum"> 지금까지 연구에 {spent}을 썼다.</span>}
           </p>
-          <ul className="gr-list">
-            {researchNodes.map((n) => {
+          {[researchNodes.filter((n) => !n.requiresMission), researchNodes.filter((n) => n.requiresMission)].map((list, tier) => {
+            if (!list.length) return null;
+            const gate = list[0].requiresMission;
+            const open = !gate || (save.missions[gate]?.clears ?? 0) > 0;
+            const gateName = gate ? missionById.get(gate)?.name ?? gate : '';
+            return (
+              <section key={tier} style={{ display: 'grid', gap: 8 }}>
+                {tier > 0 && (
+                  <h3 style={{ margin: '14px 0 0', fontSize: 17 }}>2단계 연구 {open
+                    ? <small style={{ color: 'var(--ink-dim)', fontWeight: 400, fontSize: 13 }}>더 비싸지만 더 깊이 들어가는 연구</small>
+                    : <small style={{ color: 'var(--threat)', fontWeight: 400, fontSize: 13 }}>「{gateName}」을 이기면 열린다</small>}</h3>
+                )}
+                <ul className="gr-list">
+            {list.map((n) => {
               const rank = save.account.research[n.id] ?? 0;
               const max = rank >= n.maxRank;
               const cost = n.costPerRank[rank];
               const missing = (n.requires ?? []).filter((r) => (save.account.research[r.nodeId] ?? 0) < r.rank);
-              const can = !max && !missing.length && cost !== undefined && data >= cost;
+              const shut = !open;
+              const can = !shut && !max && !missing.length && cost !== undefined && data >= cost;
               return (
-                <li key={bought?.id === n.id ? `${n.id}-${bought.n}` : n.id} className={[max ? 'max' : missing.length ? 'locked' : '', bought?.id === n.id ? 'just' : ''].join(' ').trim() || undefined}>
+                <li key={bought?.id === n.id ? `${n.id}-${bought.n}` : n.id} className={[max ? 'max' : missing.length || shut ? 'locked' : '', bought?.id === n.id ? 'just' : ''].join(' ').trim() || undefined}>
                   <div className="gr-name">
                     <b>{n.name}</b>
                     <span className="gr-pips" aria-label={`${rank}/${n.maxRank}단계`}>
@@ -86,7 +99,10 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
                 </li>
               );
             })}
-          </ul>
+                </ul>
+              </section>
+            );
+          })}
         </main>
       ) : tab === 'train' ? (
         <TrainTab save={save} cmdId={cmdId} setCmdId={setCmdId} onCommit={onCommit} setMsg={setMsg} />
