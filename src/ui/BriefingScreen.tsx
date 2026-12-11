@@ -16,6 +16,7 @@ import { areaLabel, areaMul } from '../engine/areaScale';
 import { Portrait } from './Portrait';
 import { Dialogue } from './Dialogue';
 import { missionKicker, type MissionFlag } from './MissionDetail';
+import { SORTIE_SUPPLIES, SORTIE_SUPPLY_MAX, suppliesPrice } from '../data/sortieSupplies';
 
 const DIFF_KEY = 'astra-frontier.difficulty';
 
@@ -40,9 +41,12 @@ interface Props {
   onLaunch: () => void;
   /** 오늘의 작전·작전 변수·무작위 보상 (작전 고르기 화면과 같은 목록) */
   flags: MissionFlag[];
+  /** (4.19) 고른 출격 보급품 (살 수 있는 것만) */
+  supplies: string[];
+  onSupplies: (ids: string[]) => void;
 }
 
-export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick, onDifficulty, onBack, onLaunch, flags }: Props) {
+export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick, onDifficulty, onBack, onLaunch, flags, supplies, onSupplies }: Props) {
   const diff = difficultyOf(difficulty);
   const endless = m.mode === 'endless';
   const lo = save.loadout;
@@ -200,6 +204,37 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
               })}
             </div>
             <p style={S.note}>{diff.description}</p>
+
+            {(() => {
+              const data = save.account.frontierData;
+              const used = suppliesPrice(supplies);
+              const full = supplies.length >= SORTIE_SUPPLY_MAX;
+              return (
+                <>
+                  <h3 style={S.h3}>출격 보급품 <small style={S.dim}>이번 판에만, {SORTIE_SUPPLY_MAX}개까지. 출격할 때 값을 치릅니다</small></h3>
+                  <div style={{ ...S.chips, gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))' }} role="group" aria-label="출격 보급품">
+                    {SORTIE_SUPPLIES.map((x) => {
+                      const on = supplies.includes(x.id);
+                      const can = on || (!full && used + x.price <= data);
+                      return (
+                        <button key={x.id} className="cbtn cut" aria-pressed={on} disabled={!can} title={x.text}
+                          onClick={() => onSupplies(on ? supplies.filter((i) => i !== x.id) : [...supplies, x.id])}
+                          style={{ ...S.chip, minHeight: 64, opacity: can ? 1 : 0.45, boxShadow: on ? 'inset 0 0 0 2px var(--accent)' : undefined }}>
+                          <b style={{ fontSize: 14 }}>{x.name}</b>
+                          <span style={S.dim}>{x.short}</span>
+                          <span className="tnum" style={{ fontSize: 13, color: on ? 'var(--accent)' : 'var(--ink-dim)' }}>데이터 {x.price}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p style={S.note} className="tnum">
+                    {supplies.length
+                      ? <>출격하면 개척 데이터 <b style={{ color: 'var(--ink)' }}>{used}</b>을 씁니다. (가진 데이터 {data} → {data - used}) 이기든 지든 돌려받지 않고, 재도전에는 따라가지 않습니다.</>
+                      : <>가진 개척 데이터 {data}. 고르지 않으면 보급품 없이 출격합니다.</>}
+                  </p>
+                </>
+              );
+            })()}
           {m.dialogue?.intro && m.dialogue.intro.length > 0 && (
             <div style={S.panel}>
               <h3 style={S.h3}>출격 전 교신</h3>
@@ -208,7 +243,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
           )}
           </div>
 
-          <button className="cbtn cut" data-sfx="confirm" style={S.launch} onClick={onLaunch}>출격</button>
+          <button className="cbtn cut" data-sfx="confirm" style={S.launch} onClick={onLaunch}>{supplies.length ? `출격 (데이터 -${suppliesPrice(supplies)})` : '출격'}</button>
         </section>
       </main>
     </div>

@@ -3,6 +3,7 @@
  * - 고정 시간 간격(STEP)으로만 진행한다. 배속은 호출 횟수로 처리(GameLoop).
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
+import { cleanSupplies, sortieSupplyById } from '../data/sortieSupplies';
 import { grantWaveClear, updateAlloyIncome, updateFloatTexts, updateSalvage } from './economy';
 import { commanderById, deputyById, skillById, unitById } from '../data/registry';
 import { perkModifiers, researchModifiers, skillTweakOf } from './perks';
@@ -63,6 +64,8 @@ export interface BattleSetup {
   waveMods?: { count?: number; time?: number };
   /** (4.15) 원정: 앞 작전에서 이어 온 병력·기지 내구·자원 */
   carry?: CarryIn;
+  /** (4.19) 출격 보급품 id (이 판에만) */
+  supplies?: Id[];
 }
 
 /** (4.15) 원정에서 다음 작전으로 넘기는 것. hp 는 0~1 비율 */
@@ -106,6 +109,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     ...perkModifiers(main, level), ...research, ...(setup.extraModifiers?.player ?? []),
     ...originModifiers(main), // 3.5.0 기원 특성
     ...masteryModifiers(main, setup.mastery?.main), // 3.20 지휘 숙련
+    ...cleanSupplies(setup.supplies).flatMap((id) => sortieSupplyById(id)?.mods ?? []), // 4.19 출격 보급품
   ];
   const ally = !loadout.allyId || loadout.allyId === main.id ? null : commanderById.get(loadout.allyId) ?? null;
   const allyLevel = setup.unlockAll ? 99 : setup.allyLevel ?? 1;
@@ -211,6 +215,13 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     const row = (i % 3) - 1;
     spawnUnit(state, unitId, 'player', 'player', { x: base.pos.x + base.radius + 40 + col * 34, y: base.pos.y + row * 34 });
   });
+  // (4.19) 보급품 '증원 분대': 주력의 첫 병종을 시작 병력 뒤에 더 세운다
+  const extra = cleanSupplies(setup.supplies).reduce((t, id) => t + (sortieSupplyById(id)?.extraUnits ?? 0), 0);
+  const extraId = main.units[0]?.id;
+  if (extraId) for (let i = 0; i < extra; i++) {
+    const k = squad.length + i;
+    spawnUnit(state, extraId, 'player', 'player', { x: base.pos.x + base.radius + 40 + Math.floor(k / 3) * 34, y: base.pos.y + ((k % 3) - 1) * 34 });
+  }
   if (setup.carry) applyCarry(state, base, setup.carry);
   return { state, ctx };
 }

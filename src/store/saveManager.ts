@@ -722,6 +722,14 @@ export function buyUnitColor(save: SaveData, colorId: Id, price: number): SpendR
   };
 }
 
+/** (4.19) 개척 데이터를 쓴다 (출격 보급품 등). 쓴 만큼 spent 에 적어 두어 두 기기 저장 합치기에서도 맞는다 */
+export function spendFrontierData(save: SaveData, cost: number): SpendResult {
+  const c = Math.max(0, Math.round(cost));
+  if (c === 0) return { ok: true, save };
+  if (save.account.frontierData < c) return { ok: false, message: `개척 데이터가 부족합니다. (필요 ${c})` };
+  return { ok: true, save: { ...save, account: { ...save.account, frontierData: save.account.frontierData - c, spent: (save.account.spent ?? 0) + c } } };
+}
+
 // 타입 재노출 (SaveDataV1 은 마이그레이션 문서/테스트에서 참조)
 /* ───────────────────────────── 무한 모드 결과 ───────────────────────────── */
 

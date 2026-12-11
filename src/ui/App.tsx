@@ -18,8 +18,9 @@ import { APP_VERSION, compareSemver } from '../engine/version';
 import {
   loadSave, writeSave, downloadSaveFile, importSaveJson, reconcileSave, markChangelogSeen,
   levelFromExp, expRecipients, applyEndlessResult, applyMissionResult, type LoadResult, type MissionResultOutput,
-  partialRewardRatio, pushRestorePoint, masteryFor, listRestorePoints, readRestorePoint,
+  partialRewardRatio, pushRestorePoint, masteryFor, listRestorePoints, readRestorePoint, spendFrontierData,
 } from '../store/saveManager';
+import { cleanSupplies, sortieSupplyById, suppliesPrice } from '../data/sortieSupplies';
 import type { BattleState, Difficulty, Loadout, MissionDef, SaveData } from '../engine/types';
 import { difficultyOf } from '../engine/difficulty';
 import { BriefingScreen, loadDifficulty, saveDifficulty } from './BriefingScreen';
@@ -100,7 +101,7 @@ export default function App() {
     return missions.find((m) => m.mode !== 'endless' && chapterOf(m) > 0 && !(s0.missions[m.id]?.clears))?.id ?? missions[0]?.id ?? '';
   });
   // 출격 시점의 편성을 고정한다: 전투 중에 기기 연동으로 세이브가 바뀌어도 전투가 다시 시작되지 않게
-  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; daily?: { date: string; twistId: string }; random?: boolean; randomCmdr?: boolean; weekly?: { week: string; ruleIds: string[] }; mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc }; expedition?: boolean; carry?: CarryIn } | null>(null);
+  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; daily?: { date: string; twistId: string }; random?: boolean; randomCmdr?: boolean; weekly?: { week: string; ruleIds: string[] }; mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc }; expedition?: boolean; carry?: CarryIn; supplies?: string[] } | null>(null);
   const [snapshot, setSnapshot] = useState<BattleSnapshot | null>(loadBattleSnapshot);
   // 3.43: 전투 밖(메뉴·편성·브리핑·성장)에서는 메뉴 배경음
   const inBattle = !!battle;
@@ -161,6 +162,17 @@ export default function App() {
   const [pickOps, setPickOps] = useState(false);
   const [look, setLook] = useState<Look3D>(currentLook);
   const [difficulty, setDifficulty] = useState<Difficulty>(loadDifficulty);
+  /** (4.19) 출격 보급품 고른 것: 다음 출격에도 남겨 두되, 데이터가 모자라면 앞에서부터 살 수 있는 만큼만 */
+  const [supplyPick, setSupplyPick] = useState<string[]>([]);
+  const supplyOk = (() => {
+    const out: string[] = [];
+    let left = save.account.frontierData;
+    for (const id of cleanSupplies(supplyPick)) {
+      const pr = sortieSupplyById(id)!.price;
+      if (pr <= left) { out.push(id); left -= pr; }
+    }
+    return out;
+  })();
   // 테스트 옵션: 레벨과 무관하게 모든 병종·스킬 해금. 켜면 보상 없음 (세이브에 저장하지 않음)
   const [unlockAll, setUnlockAll] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
@@ -337,9 +349,13 @@ export default function App() {
   const launch = () => {
     if (!mission || errors.length) return;
     pushRestorePoint(save, `${mission.name} 출격 직전`);
+    // (4.19) 보급품 값 치르기
+    const paid = spendFrontierData(save, suppliesPrice(supplyOk));
+    const supplies = paid.ok && supplyOk.length ? supplyOk : undefined;
+    if (paid.ok && supplies) commit(paid.save);
     discardSnapshot();
     setBriefing(false); setPickOps(false);
-    setBattle({ mission, loadout: { ...save.loadout, doctrineId: save.commanders[save.loadout.mainCommanderId]?.doctrine }, level: mainLevel, unlockAll, speed: save.settings.defaultSpeed, difficulty, run: 0, research: save.account.research,
+    setBattle({ mission, supplies, loadout: { ...save.loadout, doctrineId: save.commanders[save.loadout.mainCommanderId]?.doctrine }, level: mainLevel, unlockAll, speed: save.settings.defaultSpeed, difficulty, run: 0, research: save.account.research,
       allyLevel: levelFromExp(save.commanders[save.loadout.allyId ?? '']?.exp ?? 0, progression),
       daily: dailyActive && daily ? { date: daily.date, twistId: daily.twist.id } : undefined, random: randomActive || undefined, randomCmdr: randomCmdrOn || undefined,
       weekly: weeklyActive && weekly ? { week: weekly.week, ruleIds: weekly.rules.map((r) => r.id) } : undefined,
@@ -371,14 +387,14 @@ export default function App() {
 
   if (battle) {
     return <Suspense fallback={<BattleLoading mission={battle.mission} commanderId={battle.loadout.mainCommanderId} />}><BattleScreen key={battle.run} unitColor={activeUnitColor(save)} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
-      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random} randomCmdr={battle.randomCmdr} weekly={battle.weekly} mastery={battle.mastery} expedition={battle.expedition} carry={battle.carry}
+      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random} randomCmdr={battle.randomCmdr} weekly={battle.weekly} mastery={battle.mastery} expedition={battle.expedition} carry={battle.carry} supplies={battle.supplies}
       prevBestWaves={saveRef.current.missions[battle.mission.id]?.bestWaves ?? 0}
       onFinish={(sum) => { clearBattleSnapshot(); return onFinish(sum); }}
       onRetry={battle.expedition ? undefined : () => {
         // 같은 편성·난이도로 다시. 레벨은 방금 오른 것을 반영
         const lv = levelFromExp(saveRef.current.commanders[battle.loadout.mainCommanderId]?.exp ?? 0, progression);
         clearBattleSnapshot();
-        setBattle({ ...battle, level: lv, run: battle.run + 1, research: saveRef.current.account.research, resume: undefined });
+        setBattle({ ...battle, level: lv, run: battle.run + 1, research: saveRef.current.account.research, resume: undefined, supplies: undefined });
       }}
       onExit={() => { clearBattleSnapshot(); setBattle(null); }} /></Suspense>;
   }
@@ -397,7 +413,8 @@ export default function App() {
     preloadBattle(mission);
     return <BriefingScreen mission={mission} save={save} difficulty={difficulty} unlockAll={unlockAll}
       onPick={pick} onDifficulty={(d) => { setDifficulty(d); saveDifficulty(d); }}
-      onBack={() => setBriefing(false)} onLaunch={launch} flags={flags} />;
+      onBack={() => setBriefing(false)} onLaunch={launch} flags={flags}
+      supplies={supplyOk} onSupplies={setSupplyPick} />;
   }
 
   if (pickOps && mission) {
