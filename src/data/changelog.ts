@@ -21,6 +21,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.44.0', date: '2026-12-12', kind: 'minor', title: '전투 효과음 새 녹음',
+    changes: [
+      { category: '변경', text: '가볍게 "뾱뾱" 하던 총성·레이저·폭발 소리 28개를 무게 있는 녹음으로 모두 바꿨습니다. 소총은 짧고 단단한 발사음, 전차포는 실제 대포 소리, 레일건은 길게 찢어지는 소리, 광선은 낮게 웅웅거리는 소리, 미사일은 발사 분사음이 납니다. 폭발과 기체 파괴, 기지 피격도 낮은 울림이 있는 녹음으로 바꿨습니다.' },
+      { category: '변경', text: '녹음 자체에 무게가 생겨, 4.43 에 덧댔던 합성 저음은 조금 줄였습니다. 소리 크기는 예전과 비슷하게 맞췄습니다.' },
+      { category: '기술', text: '새 소리는 모두 누구나 자유롭게 쓸 수 있는 공개 녹음(CC0)입니다. Freesound 의 여러 작가(AudioPapkin, qubodup, its-slava 등), Black Lodge Games 「50 Free SciFi SFX」, Kenney 「Sci-fi Sounds」에서 가져왔습니다.' },
+    ],
+  },
+  {
     version: '4.43.1', date: '2026-12-12', kind: 'patch', title: '레녹스 병력 전용 모양',
     changes: [
       { category: '변경', text: '레녹스 병력 셋이 강화복과 같은 색(짙은 쇠색 장갑·은회색 판·청록 빛줄)의 전용 모양을 갖췄습니다. 외골격 보병은 얼굴을 덮는 빛띠 투구와 등의 작은 추진기, 손목 레이저를 달고 걷습니다. 정비 드론은 덮개 달린 프로펠러 셋으로 떠다니며 아래로 수리 팔을 늘어뜨립니다. 미사일 포대는 바퀴 여섯 개의 낮은 차체에 청록 탄두가 보이는 미사일 상자를 비스듬히 얹었습니다.' },

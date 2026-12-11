@@ -1,5 +1,13 @@
 /**
- * 소리 — 3.44 부터 총성·폭발 같은 전투음은 녹음된 공개 효과음(Kenney, CC0)을 쓰고,
+ * 소리 — 총성·폭발 같은 전투음은 녹음된 공개 효과음(모두 CC0)을 쓰고,
+ * 4.44 에 얇은 레이저음을 무게 있는 녹음으로 바꿨다. 출처(모두 CC0 1.0):
+ *   Freesound — tradeachest「Scifi_Gun_Blast」, dimapain「sci-fi weapon shot」, Julien_Matthey「JM_NOIZ_Laser 01」,
+ *   Isaac200000「Cannon2」, GammaGool「Boom and Rattle」, AudioPapkin「Sound Design Elements Impact」017·040·043·088,
+ *   its-slava「STRONG_LASER_SHOOT」, lezaarth「lasergun」, mrspivey「Laser Gun 01」, User391915396「Electromagnetic pulse」,
+ *   Jarusca·gracenew「Rocket Launch」, jorgerosa「missile-launch」, qubodup「Fragmentation Grenade M67」,
+ *   cabled_mess「Boom_C_04」, Jean_Filho「Sci-Fi Grenade explosion」, V-ktor「explosion01」
+ *   Black Lodge Games「50 Free SciFi SFX」beam 01·03, Kenney「Sci-fi Sounds」explosionCrunch,
+ *   HuggingFace sfx 모음(CC0) boom-hit · impact-deep · impact-heavy · cinematic-metal
  * 알림음(스킬·경보·공세·준비)은 Web Audio 로 그 자리에서 합성한다. 녹음 파일이 아직 안 받아졌으면 합성음으로 대신한다.
  *
  * 쉽게 말해: 기본 파형(사인·톱니·네모)과 '쉬익' 잡음을 섞고, 소리 크기를 짧게 올렸다 내리면
@@ -313,7 +321,7 @@ class Sfx {
     const t = now + 0.005;
     this.kit.out = input;
     if (!this.playSample(kind, t, vol, input)) RECIPES[kind](this.kit, t, vol);
-    sp?.body?.(this.kit, t, vol * (1 - far * 0.6));   // 몸통음은 멀면 줄인다 (낮은 소리는 멀리서 덜 느껴짐)
+    sp?.body?.(this.kit, t, vol * 0.6 * (1 - far * 0.6));   // 4.44 새 녹음에 무게가 있어 몸통음을 줄였다. 몸통음은 멀면 줄인다 (낮은 소리는 멀리서 덜 느껴짐)
     this.kit.out = out;
     setTimeout(() => { input.disconnect(); air.disconnect(); send?.disconnect(); if (tail !== air) tail.disconnect(); }, 3000);
   }
