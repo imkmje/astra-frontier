@@ -22,7 +22,7 @@ import { updateAutoplay } from './autoplay';
 import { updateBuilds } from './defenses';
 import { doctrineOf } from './doctrine';
 import { radio, radioOnce, radioWatch, radioWave } from './radio';
-import { enemyDifficultyMods, roleOf } from './difficulty';
+import { enemyDifficultyMods, missionBoostMods, roleOf } from './difficulty';
 import { updateBonus } from './objectives';
 import { updateFormation } from './auras';
 import { deferIfSieged, tryDropProduced, updateMechanics, updateMerges } from './mechanics';
@@ -113,7 +113,9 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
   ];
   const ally = !loadout.allyId || loadout.allyId === main.id ? null : commanderById.get(loadout.allyId) ?? null;
   const allyLevel = setup.unlockAll ? 99 : setup.allyLevel ?? 1;
-  const allyMods: StatModifier[] = ally ? [...ally.passive.modifiers, ...perkModifiers(ally, allyLevel), ...research, ...originModifiers(ally), ...masteryModifiers(ally, setup.mastery?.ally)] : [];
+  const allyMods: StatModifier[] = ally ? [...ally.passive.modifiers, ...perkModifiers(ally, allyLevel), ...research, ...originModifiers(ally), ...masteryModifiers(ally, setup.mastery?.ally),
+    // (4.21.1) 작전 적 강화의 절반만큼 AI 아군도 강해진다 (강화된 작전에서 아군이 초반에 다 쓰러지지 않게)
+    ...missionBoostMods(setup.mission, 0.5)] : [];
   const points: Record<Id, PointState> = {};
   for (const p of mission.map.points) {
     points[p.id] = {
@@ -180,7 +182,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     timeline: [],
     battleUpgrades: {},
     ally: ally ? createAlly(ally, allyLevel, mission) : null,
-    modifiers: { player: playerMods, allyAI: allyMods, enemyAI: [...enemyDifficultyMods(setup.difficulty ?? 'normal'), ...(setup.extraModifiers?.enemyAI ?? [])], defense: playerMods },
+    modifiers: { player: playerMods, allyAI: allyMods, enemyAI: [...enemyDifficultyMods(setup.difficulty ?? 'normal'), ...missionBoostMods(setup.mission), ...(setup.extraModifiers?.enemyAI ?? [])], defense: playerMods },
     rngState: setup.seed ?? 20261208,
     shake: 0,
     flash: 0,

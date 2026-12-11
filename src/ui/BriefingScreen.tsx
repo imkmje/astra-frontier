@@ -204,7 +204,9 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                 );
               })}
             </div>
-            <p style={S.note}>{diff.description}</p>
+            <p style={S.note}>{diff.description}{m.enemyBoost && (
+              <> 이 작전의 적은 난이도와 별도로 체력 +{Math.round((m.enemyBoost.hp ?? 0) * 100)}%, 공격력 +{Math.round((m.enemyBoost.damage ?? 0) * 100)}%입니다.</>
+            )}</p>
 
             <SupplyPicker supplies={supplies} onSupplies={onSupplies} data={save.account.frontierData} h3Style={S.h3}
               title="출격 보급품" sub={`이번 판에만, ${SORTIE_SUPPLY_MAX}개까지. 출격할 때 값을 치릅니다`}

@@ -534,6 +534,8 @@ export interface MissionDef {
   bonusObjectives?: BonusObjectiveDef[];
   /** (1.3) 이야기 장 번호. 생략 = 1장 */
   chapter?: number;
+  /** (4.21.1) 이 작전의 적을 난이도와 별도로 더 강하게 (0.2 = 체력 +20%). 뒤 장일수록 어렵게 */
+  enemyBoost?: { hp?: number; damage?: number };
   /** (1.3) 출격 전·승리 후 짧은 대화 */
   dialogue?: { intro?: DialogueLine[]; outro?: DialogueLine[] };
   /** (1.3) 전투 중 정해진 때에 나오는 무전 */

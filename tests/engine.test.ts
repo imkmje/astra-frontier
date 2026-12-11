@@ -98,10 +98,12 @@ describe('AI 아군 (0.10)', () => {
     it(`${m.name}: 아군이 병력을 뽑아 싸우고 오류가 없다`, () => {
       const [a, b] = commanders;
       const r = startBotWithAlly(m.id, a.id, b.id, commanders[2]?.id ?? b.id);
-      runBot(r.s, r.ctx, 240);
+      // (4.21.1) 강화된 작전에서는 아군이 잠깐 전멸했다가 다시 뽑을 수 있으므로, 도중에 한 번이라도 병력이 있었는지 본다
+      let seen = false;
+      for (let t = 0; t < 8; t++) { runBot(r.s, r.ctx, 30); seen ||= r.s.units.some((u) => u.controller === 'allyAI'); }
       expect(findBroken(r.s)).toBeNull();
       expect(r.s.ally).not.toBeNull();
-      expect(r.s.units.some((u) => u.controller === 'allyAI')).toBe(true);
+      expect(seen).toBe(true);
     });
   }
   it('아군은 주력과 같은 사령관이면 생기지 않는다', () => {

@@ -28,6 +28,14 @@ export function enemyDifficultyMods(id: Difficulty): StatModifier[] {
   return out;
 }
 
+/** (4.21.1) 작전마다 정한 적 강화 */
+export function missionBoostMods(m: { enemyBoost?: { hp?: number; damage?: number } }, scale = 1): StatModifier[] {
+  const out: StatModifier[] = [];
+  if (m.enemyBoost?.hp) out.push({ stat: 'maxHp', op: 'mul', value: m.enemyBoost.hp * scale });
+  if (m.enemyBoost?.damage) out.push({ stat: 'attackDamage', op: 'mul', value: m.enemyBoost.damage * scale });
+  return out;
+}
+
 /** 부대 역할: 데이터에 적혀 있으면 그대로, 아니면 사거리 200 이상 = 후열 */
 export const roleOf = (def: UnitDef | undefined): UnitRole =>
   def?.role ?? ((def?.stats.attackRange ?? 0) >= 200 || def?.tags.includes('support') ? 'back' : 'front');

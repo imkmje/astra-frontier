@@ -158,7 +158,8 @@ function think(s: BattleState, ctx: BattleCtx, a: AllyState): void {
   }
   // 4.18: 기지 밖의 내 지점(중계탑·광맥 등)에 적이 몰리면 그쪽을 막는다
   const hot = threatenedPoint(s, ctx);
-  if (hot) { moveAll(s, mine, hot); return; }
+  // (4.21.1) 한두 기씩 흘려 보내면 차례로 쓰러지므로, 3기 이상 모였을 때만 간다
+  if (hot && mine.length >= HOT_MIN_SQUAD) { moveAll(s, mine, hot); return; }
   // 4.18: 적이 '수비가 얇은 곳'으로 방향을 틀었다는 무전이 나왔으면 미리 가서 기다린다
   const warned = warnedPoint(s, ctx);
   if (warned && mine.length >= 4) { moveAll(s, mine, warned); return; }
@@ -174,6 +175,8 @@ function think(s: BattleState, ctx: BattleCtx, a: AllyState): void {
 
 /** 적이 THREAT_MIN 기 이상 몰렸고, 내(플레이어) 병력이 그보다 적은 내 지점 (기지·출현 지점 제외). 가장 많이 몰린 곳 */
 export const POINT_THREAT_PAD = 300;
+/** 지점 방어에 나서는 최소 병력 */
+export const HOT_MIN_SQUAD = 3;
 const THREAT_MIN = 3;
 export function threatenedPoint(s: BattleState, ctx: BattleCtx): Vec2 | null {
   let best: Vec2 | null = null, bestN = 0;
