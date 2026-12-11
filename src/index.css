@@ -509,3 +509,29 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ops-exp-next { flex: 1; align-self: center; font-size: 14px; color: var(--ink-dim); }
 .ops-exp-next b { color: var(--ink); }
 .ops-exp-mission { border-top: 1px solid var(--line); padding-top: 12px; }
+
+/* 4.30: 출격 준비 — 부관은 '빌려 오는 스킬' 타일, AI 아군은 둥근 초상화 + 협동 사령관 카드로 모양을 나눴다 */
+.dep-board { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: flex-end; }
+.dep-group { display: grid; gap: 3px; }
+.dep-group > span { font-size: 11px; color: var(--ink-dim); padding-left: 2px; }
+.dep-group > div { display: flex; gap: 5px; }
+.dep-tile { position: relative; width: 54px; height: 58px; padding: 6px 2px 4px; border: 0; border-radius: 6px; display: grid; justify-items: center; align-content: space-between;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--cmdr) 14%, var(--panel)), var(--panel)); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-dim); opacity: 0.7; }
+.dep-tile .dep-ico { color: var(--cmdr); display: grid; place-items: center; }
+.dep-tile .dep-name { font-size: 11px; line-height: 1.1; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.dep-tile[aria-checked="true"] { opacity: 1; color: var(--ink); box-shadow: inset 0 0 0 2px var(--cmdr), 0 0 12px color-mix(in srgb, var(--cmdr) 40%, transparent); }
+.dep-tile:disabled { opacity: 0.22; }
+.dep-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 10px 12px; border-radius: 6px;
+  background: color-mix(in srgb, var(--cmdr) 9%, var(--panel)); border-left: 3px solid var(--cmdr); }
+.dep-ico.big { width: 50px; height: 50px; border-radius: 8px; display: grid; place-items: center; color: var(--cmdr); background: color-mix(in srgb, var(--cmdr) 18%, transparent); }
+.ally-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; padding: 10px 14px; border-radius: 40px 8px 8px 40px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--cmdr) 22%, var(--panel)), var(--panel) 70%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cmdr) 45%, var(--line)); }
+.ally-card > :first-child { border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px var(--cmdr); }
+.ally-solo { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: var(--ink-dim); background: var(--panel); }
+.ally-roster { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.ally-group { display: flex; gap: 4px; padding: 3px 7px 3px 3px; border-radius: 30px; background: color-mix(in srgb, var(--panel) 70%, transparent); }
+.ally-pick { position: relative; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; overflow: visible; background: var(--panel); opacity: 0.55; display: grid; place-items: center; }
+.ally-pick > :first-child { border-radius: 50%; overflow: hidden; }
+.ally-pick.solo { font-size: 13px; font-weight: 700; color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+.ally-pick[aria-checked="true"] { opacity: 1; box-shadow: 0 0 0 2px var(--cmdr, var(--accent)), 0 0 14px color-mix(in srgb, var(--cmdr, var(--accent)) 50%, transparent); }
+.syn-dot { position: absolute; top: 1px; right: 1px; width: 9px; height: 9px; border-radius: 50%; background: #ffd25a; box-shadow: 0 0 0 2px var(--bg); }

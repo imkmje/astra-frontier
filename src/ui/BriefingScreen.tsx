@@ -14,6 +14,7 @@ import type { Difficulty, MissionDef, SaveData } from '../engine/types';
 import { expRecipients, levelFromExp, masteryFor } from '../store/saveManager';
 import { areaLabel, areaMul } from '../engine/areaScale';
 import { Portrait } from './Portrait';
+import { SkillIcon } from './SkillIcon';
 import { Dialogue } from './Dialogue';
 import { missionKicker, type MissionFlag } from './MissionDetail';
 import { SORTIE_SUPPLY_MAX, suppliesPrice } from '../data/sortieSupplies';
@@ -58,24 +59,6 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
   const area = areaMul(mainLv, masteryFor(save, main?.id, progression));
   const allyCmdr = commanders.find((c) => c.id === lo.allyId);
   const dep = deputyOptions.find((o) => o.id === lo.deputyId);
-  /** 초상화 줄 (세력별 묶음) — 정비 화면과 같은 모양 */
-  const strip = (list: typeof commanders, sel: string | undefined, role: 'main' | 'ally', label: string) => (
-    <div className="hq-switch" role="radiogroup" aria-label={label}>
-      {groupByOrigin(list).map((g) => (
-        <div key={g.origin} className="hq-group" role="group" aria-label={originName(g.origin)}>
-          <span>{originName(g.origin)}</span>
-          <div>
-            {g.items.map((c) => (
-              <button key={c.id} role="radio" aria-checked={sel === c.id} className="cut" style={{ ['--cmdr' as string]: c.themeColor }}
-                aria-label={`${c.name}, ${c.title}, ${levelFromExp(save.commanders[c.id]?.exp ?? 0, progression)}레벨`} onClick={() => onPick(role, c.id)}>
-                <Portrait id={c.id} color={c.themeColor} size={44} />
-              </button>
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
   return (
     <div className="screen-in" style={{ ...S.root, ['--cmdr' as string]: accent }}>
       <ScreenHeader title="출격 준비" backLabel="작전으로" onBack={onBack} right={<>난이도 <b>{diff.label}</b>, 보상 {Math.round(diff.rewardMul * 100)}%</>} />
@@ -120,18 +103,21 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
             {main && !(main.doctrines?.length) && <p style={S.note}>패시브 <b style={{ color: 'var(--ink)' }}>{main.passive.name}</b>: {main.passive.description}</p>}
             {main?.mechanic && <p style={S.note}>고유 장치 <b style={{ color: main.themeColor }}>{main.mechanic.name}</b>: {main.mechanic.description}</p>}
 
-            <h3 style={S.h3}>지원 부관</h3>
-            <div className="hq-switch" role="radiogroup" aria-label="지원 부관">
+            <h3 style={S.h3}>지원 부관 <small style={S.dim}>스킬 하나와 패시브 하나를 빌려 온다</small></h3>
+            <div className="dep-board" role="radiogroup" aria-label="지원 부관">
               {groupDeputiesByOrigin(deputyOptions).map((g) => (
-                <div key={g.key} className="hq-group" role="group" aria-label={g.label}>
+                <div key={g.key} className="dep-group" role="group" aria-label={g.label}>
                   <span>{g.label}</span>
                   <div>
                     {g.items.map((d) => {
                       const blocked = lo.mainCommanderId === d.id;
+                      const match = !!main && g.key !== 'dedicated' && d.origin === main.origin;
                       return (
-                        <button key={d.id} role="radio" aria-checked={lo.deputyId === d.id} disabled={blocked} className="cut" style={{ ['--cmdr' as string]: d.themeColor, opacity: blocked ? 0.25 : undefined }}
+                        <button key={d.id} role="radio" aria-checked={lo.deputyId === d.id} disabled={blocked} className="dep-tile" style={{ ['--cmdr' as string]: d.themeColor }}
                           aria-label={`${d.name}, ${blocked ? '주력으로 편성됨' : d.skill.name}`} onClick={() => onPick('deputy', d.id)}>
-                          <Portrait id={d.id} color={d.themeColor} size={44} />
+                          <span className="dep-ico"><SkillIcon id={d.skill.id} glyph={d.skill.glyph} size={26} /></span>
+                          <span className="dep-name">{d.name}</span>
+                          {match && !blocked && <i className="syn-dot" aria-hidden />}
                         </button>
                       );
                     })}
@@ -140,10 +126,14 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
               ))}
             </div>
             {dep && (
-              <p style={S.note}>
-                <b style={{ color: dep.themeColor }}>{dep.name}</b>. 패시브 <b style={{ color: 'var(--ink)' }}>{dep.passive.name}</b>: {dep.passive.description}
-                <br />스킬 <b style={{ color: 'var(--ink)' }}>{dep.skill.name}</b> <span style={{ color: 'var(--ether)' }}>(에테르 {dep.skill.etherCost}, {dep.skill.cooldown}초)</span>: {dep.skill.description}
-              </p>
+              <div className="dep-card" style={{ ['--cmdr' as string]: dep.themeColor }}>
+                <span className="dep-ico big"><SkillIcon id={dep.skill.id} glyph={dep.skill.glyph} size={34} /></span>
+                <div style={{ display: 'grid', gap: 3, minWidth: 0 }}>
+                  <b style={{ fontSize: 16 }}>{dep.skill.name} <span style={{ color: 'var(--ether)', fontSize: 13, fontWeight: 400 }}>에테르 {dep.skill.etherCost}, {dep.skill.cooldown}초</span></b>
+                  <span style={S.note}>{dep.skill.description}</span>
+                  <span style={S.note}><b style={{ color: dep.themeColor }}>{dep.name}</b> 패시브 <b style={{ color: 'var(--ink)' }}>{dep.passive.name}</b>: {dep.passive.description}</span>
+                </div>
+              </div>
             )}
 
         </section>
@@ -175,21 +165,32 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
             })()}
             {unlockAll && <p style={{ ...S.p, color: 'var(--threat)' }}>테스트 옵션(전체 해금)이 켜져 있어 이번 출격은 보상이 없습니다.</p>}
             <h3 style={S.h3}>AI 아군 사령관 <small style={S.dim}>자기 자원으로 병력을 뽑아 함께 싸운다</small></h3>
-            <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
-              <div className="hq-switch">
-                <div className="hq-group">
-                  <span>없음</span>
-                  <div>
-                    <button role="radio" aria-checked={!lo.allyId} className="cut" aria-label="단독 출격" onClick={() => onPick('ally', '')}
-                      style={{ fontSize: 13, fontWeight: 700, color: 'var(--ink)' }}>단독</button>
-                  </div>
-                </div>
+            <div className="ally-card" style={{ ['--cmdr' as string]: allyCmdr?.themeColor ?? '#5c6670' }}>
+              {allyCmdr
+                ? <Portrait id={allyCmdr.id} color={allyCmdr.themeColor} size={64} />
+                : <span className="ally-solo" aria-hidden>단독</span>}
+              <div style={{ display: 'grid', gap: 2, minWidth: 0 }}>
+                <span style={S.statK}>{allyCmdr ? '협동 사령관' : '협동 사령관 없음'}</span>
+                {allyCmdr
+                  ? <><b style={{ fontSize: 20, color: allyCmdr.themeColor, lineHeight: 1.15 }}>{allyCmdr.name}</b>
+                    <span style={S.dim}>{originName(allyCmdr.origin)} {allyCmdr.title}, Lv.{levelFromExp(save.commanders[allyCmdr.id]?.exp ?? 0, progression)}</span></>
+                  : <span style={S.dim}>혼자 출격합니다. 아래에서 함께 싸울 사령관을 고르세요.</span>}
               </div>
-              {strip(commanders.filter((c) => c.id !== lo.mainCommanderId), lo.allyId, 'ally', 'AI 아군 사령관')}
             </div>
-            <p style={S.note}>{allyCmdr
-              ? <><b style={{ color: allyCmdr.themeColor }}>{allyCmdr.name}</b> {allyCmdr.title}, Lv.{levelFromExp(save.commanders[allyCmdr.id]?.exp ?? 0, progression)}</>
-              : '혼자 출격합니다.'}</p>
+            <div className="ally-roster" role="radiogroup" aria-label="AI 아군 사령관">
+              <button role="radio" aria-checked={!lo.allyId} className="ally-pick solo" aria-label="단독 출격" onClick={() => onPick('ally', '')}>단독</button>
+              {groupByOrigin(commanders.filter((c) => c.id !== lo.mainCommanderId)).map((g) => (
+                <div key={g.origin} className="ally-group" role="group" aria-label={originName(g.origin)}>
+                  {g.items.map((c) => (
+                    <button key={c.id} role="radio" aria-checked={lo.allyId === c.id} className="ally-pick" style={{ ['--cmdr' as string]: c.themeColor }}
+                      aria-label={`${c.name}, ${c.title}, ${levelFromExp(save.commanders[c.id]?.exp ?? 0, progression)}레벨`} onClick={() => onPick('ally', c.id)}>
+                      <Portrait id={c.id} color={c.themeColor} size={44} />
+                      {main && c.origin === main.origin && <i className="syn-dot" aria-hidden />}
+                    </button>
+                  ))}
+                </div>
+              ))}
+            </div>
             {main && (() => {
               const syn = originSynergy(main, allyCmdr, dep?.origin);
               const on = syn.count >= 2;
@@ -197,6 +198,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                 <p style={{ ...S.note, borderLeft: `3px solid ${on ? main.themeColor : 'var(--line, #333)'}`, paddingLeft: 8 }} aria-label="기원 시너지">
                   <b style={{ color: on ? main.themeColor : 'var(--ink-dim)' }}>{originName(syn.origin)} 시너지 {syn.count}/3</b>
                   {' '}<span style={{ color: on ? 'var(--ink)' : 'var(--ink-dim)' }}>{synergyText(syn)}</span>
+                  <br /><span style={S.dim}><i className="syn-dot" style={{ position: 'static', display: 'inline-block', marginRight: 5, verticalAlign: 'middle' }} aria-hidden />노란 점은 주력과 같은 세력이라 시너지가 붙는 부관·아군입니다.</span>
                 </p>
               );
             })()}

@@ -879,7 +879,295 @@ function brnMortar(): THREE.Group {
   return g;
 }
 
+
+/* ───────────── 셀린 (공생 군체, 4.30): 보랏빛 갑각, 연보라 생체 발광 ───────────── */
+
+/** 추적충: 날렵한 사마귀형. 낮게 웅크린 몸, 앞으로 접힌 두 낫팔, 뒤로 뻗은 꼬리 가시 */
+function selStalker(ph: number): THREE.Group {
+  const shell = chitin(0x3e2a4c), plate = chitin(0x6a4a7e), glow = glowMat(0xc58cff, 2.6);
+  const g = new THREE.Group(); const y = 0.62 + (ph >= 0 ? Math.abs(Math.sin(ph * Math.PI * 4)) * 0.04 : 0);
+  g.add(mesh(bumpy(sphere(0.55, 0.28, 0.3), 0.05, 3, 21), shell, -0.35, y, 0));              // 배
+  g.add(mesh(sphere(0.32, 0.26, 0.28), plate, 0.2, y + 0.08, 0));                            // 가슴
+  g.add(mesh(new THREE.ConeGeometry(0.17, 0.42, 5).rotateZ(-Math.PI / 2), shell, 0.62, y + 0.12, 0)); // 뾰족 머리
+  for (const z of [-1, 1]) g.add(lit(sphere(0.05, 0.05, 0.05, 6, 4), glow, 0.62, y + 0.2, z * 0.08));
+  const slash = ph >= 0 ? Math.sin(ph * Math.PI * 4) * 0.15 : 0;
+  for (const s of [-1, 1]) {                                                                 // 낫팔: 어깨 → 팔꿈치(위) → 낫 끝(앞 아래)
+    const sh = V(0.35, y + 0.1, s * 0.18), el = V(0.6, y + 0.55, s * 0.26), tip = V(1.05 + slash, y + 0.05, s * 0.22);
+    limb(g, sh, el, 0.06, 0.05, plate, 5); limb(g, el, tip, 0.05, 0.012, plate, 5);
+  }
+  limb(g, V(-0.85, y + 0.05, 0), V(-1.3, y + 0.35, 0), 0.08, 0.015, plate, 5);              // 꼬리 가시
+  for (let i = 0; i < 3; i++) g.add(lit(sphere(0.06, 0.03, 0.12, 6, 4), glow, -0.15 - i * 0.25, y + 0.26 - i * 0.02, 0));
+  legs(g, ph, [0.1, -0.25, -0.55], y, 0.18, 0.55, 0.3, 0.035, shell, 0.22);
+  return g;
+}
+
+/** 산성 분사충: 뒤에 부푼 산 주머니(빛나는 반투명), 높이 쳐든 긴 목, 끝에 벌어진 분사구 */
+function selSpitter(ph: number): THREE.Group {
+  const shell = chitin(0x3a2846), soft = chitin(0x5e3e70), glow = glowMat(0xc58cff, 2.4), acid = glowMat(0xd8a8ff, 1.2);
+  const g = new THREE.Group(); const y = 0.7 + (ph >= 0 ? Math.abs(Math.sin(ph * Math.PI * 2)) * 0.04 : 0);
+  g.add(lit(sphere(0.55, 0.5, 0.5, 14, 10), acid, -0.5, y + 0.2, 0));                         // 산 주머니
+  g.add(mesh(new THREE.TorusGeometry(0.5, 0.05, 6, 16).rotateY(Math.PI / 2), shell, -0.5, y + 0.2, 0));
+  g.add(mesh(new THREE.TorusGeometry(0.38, 0.05, 6, 16).rotateY(Math.PI / 2), shell, -0.85, y + 0.2, 0));
+  g.add(mesh(sphere(0.36, 0.3, 0.32), soft, 0.1, y, 0));                                     // 가슴
+  const sway = ph >= 0 ? Math.sin(ph * Math.PI * 2) * 0.06 : 0;
+  const pts = [V(0.3, y + 0.1, 0), V(0.5, y + 0.55, sway), V(0.6, y + 0.95, sway), V(0.85, y + 1.15, 0)];
+  for (let i = 0; i < 3; i++) limb(g, pts[i], pts[i + 1], 0.15 - i * 0.025, 0.13 - i * 0.025, i % 2 ? soft : shell, 6);
+  g.add(mesh(new THREE.CylinderGeometry(0.16, 0.08, 0.3, 8, 1, true).rotateZ(-Math.PI / 2 + 0.4), shell, 0.98, y + 1.2, 0)); // 분사구
+  g.add(lit(sphere(0.08, 0.08, 0.08, 8, 6), glow, 1.08, y + 1.26, 0));
+  legs(g, ph, [0.2, -0.2, -0.6], y - 0.05, 0.2, 0.55, 0.25, 0.035, shell, 0.16);
+  return g;
+}
+
+/** 포자낭: 짧은 다리 위 둥근 고기 주머니. 등에 꽃처럼 벌어진 포자 굴뚝 셋, 옆구리에 새끼 알 */
+function selBroodmother(ph: number): THREE.Group {
+  const hide = chitin(0x4a3058), plate = chitin(0x2e2038), glow = glowMat(0xc58cff, 2.4), egg = glowMat(0xe0b8ff, 1.1);
+  const g = new THREE.Group();
+  const breathe = ph >= 0 ? 1 + Math.sin(ph * Math.PI * 2) * 0.04 : 1;
+  const y = 0.85;
+  g.add(mesh(bumpy(sphere(0.95 * breathe, 0.7 * breathe, 0.85 * breathe), 0.1, 4, 31), hide, 0, y, 0));
+  g.add(mesh(sphere(0.35, 0.3, 0.4), plate, 0.85, y - 0.1, 0));                              // 머리 덮개
+  for (const z of [-1, 1]) g.add(lit(sphere(0.05, 0.05, 0.05, 6, 4), glow, 1.12, y - 0.05, z * 0.15));
+  for (const [x, z, h] of [[-0.2, 0, 0.7], [0.25, -0.35, 0.5], [-0.35, 0.4, 0.55]] as const) { // 포자 굴뚝
+    g.add(mesh(new THREE.CylinderGeometry(0.16, 0.09, h, 8, 1, true), plate, x, y + 0.55 + h / 2, z));
+    g.add(mesh(new THREE.CylinderGeometry(0.24, 0.16, 0.12, 8, 1, true), hide, x, y + 0.55 + h, z));
+    g.add(lit(sphere(0.12, 0.06, 0.12, 8, 4), glow, x, y + 0.55 + h, z));
+  }
+  for (const [x, dy, z] of [[0.2, -0.1, 0.8], [-0.4, 0.05, 0.75], [0, 0.1, -0.82], [-0.5, -0.1, -0.7]] as const) g.add(lit(sphere(0.16, 0.13, 0.13, 8, 6), egg, x, y + dy, z));
+  legs(g, ph, [0.45, -0.45], y - 0.3, 0.55, 0.95, 0.15, 0.07, plate, 0.12);
+  return g;
+}
+
+/** 거각충: 거대한 장갑 딱정벌레. 겹겹 등판, 앞으로 튀어나온 집게턱 둘, 굵은 여섯 다리 */
+function selBehemoth(ph: number): THREE.Group {
+  const shell = chitin(0x2e2038), plate = chitin(0x5a3e6e), glow = glowMat(0xc58cff, 2.6);
+  const g = new THREE.Group(); const y = 1.05 + (ph >= 0 ? Math.abs(Math.sin(ph * Math.PI * 2)) * 0.04 : 0);
+  g.add(mesh(bumpy(sphere(1.3, 0.7, 0.95), 0.06, 3, 41), shell, -0.2, y, 0));                 // 몸
+  for (let i = 0; i < 4; i++) {                                                               // 겹 등판
+    const x = 0.6 - i * 0.55;
+    g.add(mesh(new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.42, 0.45 - i * 0.04, 0.95 - i * 0.05), plate, x, y + 0.35, 0));
+    g.add(lit(boxG(0.06, 0.04, 0.9 - i * 0.12), glow, x - 0.35, y + 0.72 - i * 0.04, 0));
+  }
+  g.add(mesh(sphere(0.55, 0.45, 0.6), plate, 1.15, y - 0.1, 0));                              // 머리
+  for (const z of [-1, 1]) g.add(lit(sphere(0.08, 0.08, 0.08, 6, 4), glow, 1.6, y + 0.05, z * 0.3));
+  const bite = ph >= 0 ? Math.sin(ph * Math.PI * 4) * 0.12 : 0;
+  for (const s of [-1, 1]) {                                                                  // 집게턱
+    const a = V(1.5, y - 0.2, s * 0.35), b = V(2.0, y - 0.15, s * (0.5 - bite)), c = V(2.35, y - 0.2, s * (0.12 + bite * 0.5));
+    limb(g, a, b, 0.12, 0.1, shell, 6); limb(g, b, c, 0.1, 0.02, shell, 6);
+  }
+  for (let i = 0; i < 5; i++) g.add(mesh(new THREE.ConeGeometry(0.08, 0.35, 4), plate, 0.5 - i * 0.45, y + 0.85 - Math.abs(i - 2) * 0.05, 0));
+  legs(g, ph, [0.7, 0, -0.75], y - 0.15, 0.6, 1.35, 0.35, 0.12, shell, 0.16);
+  return g;
+}
+
+/** 새끼 군체충: 통통한 애벌레. 등에 빛 점 하나 */
+function selBroodling(ph: number): THREE.Group {
+  const shell = chitin(0x4a3058), glow = glowMat(0xc58cff, 2.4);
+  const g = new THREE.Group(); const w = ph >= 0 ? Math.sin(ph * Math.PI * 6) * 0.05 : 0;
+  for (let i = 0; i < 3; i++) g.add(mesh(sphere(0.3 - i * 0.05, 0.24 - i * 0.04, 0.26 - i * 0.04), shell, 0.3 - i * 0.35, 0.25, (i % 2 ? w : -w)));
+  g.add(lit(sphere(0.08, 0.05, 0.08, 6, 4), glow, 0.2, 0.48, 0));
+  legs(g, ph, [0.25, -0.05], 0.22, 0.18, 0.4, 0.12, 0.025, shell, 0.2);
+  return g;
+}
+
+/* ───────────── 서리족 공용: 눈 갑옷·털 망토 ───────────── */
+
+const snow = (hex: number) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.55, metalness: 0.2 }));
+const fur = (hex: number) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.95, metalness: 0, flatShading: true }));
+/** 얼음 가시 다발: 한 점에서 위로 퍼지는 결정 n 개 */
+function iceSpikes(g: THREE.Group, x: number, y: number, z: number, n: number, h: number, m: THREE.Material, seed = 0): void {
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + seed, r = 0.12 + ((i * 37 + seed * 10) % 5) * 0.03;
+    const o = mesh(new THREE.OctahedronGeometry(0.08, 0).scale(1, h * (0.7 + (i % 3) * 0.2) * 6, 1), m, x + Math.cos(a) * r, y + h * 0.4, z + Math.sin(a) * r);
+    o.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); g.add(o);
+  }
+}
+/** 두꺼운 방한복 병사: 털 두건, 눈 고글 빛, 등에 냉각 통 */
+function parka(g: THREE.Group, ph: number, coat: THREE.Material, trim: THREE.Material, dark: THREE.Material, glow: THREE.Material): void {
+  const [dx] = gait(ph, 0, 1, 0.2, 0.1);
+  for (const s of [-1, 1]) limb(g, V(0, 0.72, s * 0.14), V(s * dx, 0.06, s * 0.16), 0.11, 0.09, dark, 5);
+  g.add(mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.65, 8), coat, 0, 1.05, 0));              // 외투
+  g.add(mesh(new THREE.TorusGeometry(0.2, 0.08, 6, 12).rotateX(Math.PI / 2), trim, 0, 1.38, 0)); // 털 깃
+  g.add(mesh(sphere(0.19, 0.2, 0.19), coat, 0, 1.55, 0));                                    // 두건 머리
+  g.add(lit(boxG(0.05, 0.06, 0.22), glow, 0.18, 1.56, 0));                                   // 고글
+}
+
+/* ───────────── 보레아 (서리 방어선): 눈빛 흰 장갑, 하늘색 얼음 ───────────── */
+
+/** 서리 소총병: 방한복 + 긴 소총, 등에 하늘빛 냉각 통 */
+function borRifle(ph: number): THREE.Group {
+  const g = new THREE.Group(); const coat = snow(0xc8d4de), trim = fur(0xe8ecef), dark = snow(0x3e4c5a), glow = glowMat(0x9fd8ff, 2.6);
+  parka(g, ph, coat, trim, dark, glow);
+  g.add(mesh(cylG(0.12, 0.5, 8), dark, -0.3, 1.1, 0));
+  g.add(lit(cylG(0.07, 0.42, 8), glow, -0.36, 1.1, 0));
+  limb(g, V(0.05, 1.25, 0.24), V(0.35, 1.05, 0.18), 0.06, 0.05, coat, 5);
+  g.add(mesh(boxG(0.85, 0.1, 0.1), dark, 0.45, 1.08, 0.14));                                  // 소총
+  g.add(lit(boxG(0.18, 0.05, 0.05), glow, 0.92, 1.08, 0.14));
+  return g;
+}
+
+/** 빙창 보행기: 두 다리로 선 좁은 조종석. 오른팔이 몸보다 긴 얼음 창, 왼팔은 둥근 방패 */
+function borLancer(ph: number): THREE.Group {
+  const g = new THREE.Group(); const body = snow(0xb8c8d6), dark = snow(0x3e4c5a), glow = glowMat(0x9fd8ff, 2.8), iceM = ice(0xbfe8ff);
+  const sw = ph >= 0 ? Math.sin(ph * Math.PI * 2) : 0; const y = 1.9 + Math.abs(sw) * 0.05;
+  g.add(mesh(boxG(1.0, 0.8, 1.0), body, 0, y, 0));
+  g.add(mesh(new THREE.ConeGeometry(0.55, 0.6, 4).rotateZ(-Math.PI / 2).rotateX(Math.PI / 4), body, 0.7, y + 0.05, 0)); // 뾰족한 앞
+  g.add(lit(boxG(0.06, 0.12, 0.6), glow, 0.75, y + 0.2, 0));
+  iceSpikes(g, -0.3, y + 0.4, 0, 4, 0.35, iceM, 1);
+  // 창: 어깨에서 앞으로 길게
+  const thrust = ph >= 0 ? Math.max(0, Math.sin(ph * Math.PI * 4)) * 0.25 : 0;
+  g.add(mesh(sphere(0.25, 0.25, 0.25, 8, 6), dark, 0.1, y + 0.1, 0.65));
+  limb(g, V(0.1, y + 0.05, 0.7), V(1.2 + thrust, y - 0.1, 0.75), 0.07, 0.07, dark, 6);
+  g.add(mesh(new THREE.OctahedronGeometry(0.16, 0).scale(5, 1, 1), iceM, 1.8 + thrust, y - 0.15, 0.75));
+  g.add(mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.08, 6).rotateZ(Math.PI / 2), body, 0.45, y - 0.15, -0.7)); // 방패
+  g.add(lit(new THREE.CylinderGeometry(0.14, 0.14, 0.1, 6).rotateZ(Math.PI / 2), glow, 0.5, y - 0.15, -0.7));
+  for (const s of [-1, 1]) {                                                                  // 새 다리
+    const k = sw * s * 0.35;
+    const hip = V(0, y - 0.4, s * 0.35), knee = V(0.35 + k * 0.3, y - 1.05, s * 0.4), foot = V(-0.1 + k, 0.1, s * 0.42);
+    limb(g, hip, knee, 0.15, 0.12, dark, 6); limb(g, knee, foot, 0.12, 0.09, body, 6);
+    g.add(mesh(boxG(0.6, 0.12, 0.35), dark, foot.x + 0.1, 0.06, foot.z));
+  }
+  return g;
+}
+
+/** 한파 박격포: 무한궤도 위 넓은 차체, 하늘로 선 굵은 포통 둘, 뒤에 하늘빛 냉각 탱크 */
+function borMortar(): THREE.Group {
+  const g = new THREE.Group(); const body = snow(0xb0c0ce), dark = snow(0x3e4c5a), glow = glowMat(0x9fd8ff, 2.6);
+  for (const s of [-1, 1]) {
+    g.add(mesh(boxG(2.4, 0.55, 0.5), dark, 0, 0.32, s * 0.85));
+    for (let i = 0; i < 4; i++) g.add(mesh(cylG(0.22, 0.54, 10).rotateX(Math.PI / 2), snow(0x56646f), -0.9 + i * 0.6, 0.3, s * 0.85));
+  }
+  g.add(mesh(boxG(2.1, 0.5, 1.4), body, 0, 0.8, 0));
+  g.add(mesh(new THREE.ConeGeometry(0.75, 0.5, 4).rotateZ(-Math.PI / 2).rotateX(Math.PI / 4).scale(1, 0.6, 1.3), body, 1.2, 0.75, 0));
+  for (const z of [-0.3, 0.3]) {
+    g.add(mesh(cylG(0.2, 1.1, 12).rotateZ(-0.5), dark, 0.25, 1.45, z));
+    g.add(lit(cylG(0.14, 0.04, 10).rotateZ(-0.5), glow, 0.52, 1.93, z));
+  }
+  for (const z of [-0.4, 0.4]) { g.add(mesh(sphere(0.3, 0.3, 0.3, 10, 8), body, -0.7, 1.25, z)); g.add(lit(sphere(0.16, 0.16, 0.16, 8, 6), glow, -0.7, 1.45, z)); }
+  return g;
+}
+
+/** 빙하 거상: 어깨에 빙하 덩이를 얹은 넓은 거대 보행기. 양팔이 굵은 쌍포, 등에서 얼음 결정이 솟는다 */
+function borColossus(ph: number): THREE.Group {
+  const g = new THREE.Group(); const body = snow(0xc0ced8), dark = snow(0x34404c), glow = glowMat(0x9fd8ff, 3), iceM = ice(0xbfe8ff);
+  const sw = ph >= 0 ? Math.sin(ph * Math.PI * 2) : 0; const y = 2.3 + Math.abs(sw) * 0.06;
+  g.add(mesh(bumpy(boxG(1.6, 1.3, 1.9), 0.04, 3, 51), body, 0, y, 0));
+  g.add(mesh(boxG(0.8, 0.5, 1.0), dark, 0.75, y + 0.25, 0));                                 // 머리 블록
+  g.add(lit(boxG(0.06, 0.12, 0.8), glow, 1.17, y + 0.3, 0));
+  for (const s of [-1, 1]) {
+    g.add(mesh(new THREE.DodecahedronGeometry(0.55, 0).scale(1.2, 0.8, 1), iceM, -0.1, y + 0.85, s * 0.95));  // 어깨 빙하
+    g.add(mesh(sphere(0.4, 0.4, 0.4, 10, 8), dark, 0.1, y + 0.2, s * 1.2));
+    for (const dz of [-0.14, 0.14]) {
+      g.add(mesh(cylG(0.13, 1.6, 10).rotateZ(-Math.PI / 2), dark, 1.0, y, s * 1.25 + dz));
+      g.add(lit(cylG(0.09, 0.04, 8).rotateZ(-Math.PI / 2), glow, 1.82, y, s * 1.25 + dz));
+    }
+  }
+  iceSpikes(g, -0.6, y + 0.65, 0, 6, 0.5, iceM, 2);
+  for (const s of [-1, 1]) {
+    const k = sw * s * 0.3;
+    const hip = V(-0.1, y - 0.6, s * 0.65), knee = V(0.2 + k * 0.3, y - 1.3, s * 0.75), foot = V(-0.05 + k, 0.2, s * 0.8);
+    limb(g, hip, knee, 0.32, 0.27, dark, 6); limb(g, knee, foot, 0.27, 0.24, body, 6);
+    g.add(mesh(boxG(1.0, 0.3, 0.75), dark, foot.x + 0.1, 0.15, foot.z));
+  }
+  return g;
+}
+
+/* ───────────── 스카디 (서리 사냥꾼): 잿빛 털, 흰 얼음 ───────────── */
+
+/** 설원 추적자: 늑대 가죽 두건을 쓴 몸 숙인 사냥꾼. 등에 짧은 망토, 손에 쇠뇌 */
+function skaHunter(ph: number): THREE.Group {
+  const g = new THREE.Group(); const coat = snow(0x7e8e9c), pelt = fur(0xb8c0c6), dark = snow(0x343e4a), glow = glowMat(0xe6f6ff, 2.6);
+  parka(g, ph, coat, pelt, dark, glow);
+  g.add(mesh(new THREE.ConeGeometry(0.12, 0.25, 4).rotateZ(0.2), pelt, 0.0, 1.78, 0.1));     // 늑대 귀
+  g.add(mesh(new THREE.ConeGeometry(0.12, 0.25, 4).rotateZ(0.2), pelt, 0.0, 1.78, -0.1));
+  g.add(mesh(new THREE.ConeGeometry(0.1, 0.3, 4).rotateZ(-Math.PI / 2), pelt, 0.28, 1.6, 0));  // 주둥이 챙
+  g.add(mesh(new THREE.ConeGeometry(0.42, 0.6, 8, 1, true), pelt, -0.12, 1.05, 0));           // 망토
+  limb(g, V(0.05, 1.25, 0.2), V(0.4, 1.15, 0.12), 0.06, 0.05, coat, 5);
+  g.add(mesh(boxG(0.6, 0.08, 0.08), dark, 0.55, 1.15, 0.1));                                   // 쇠뇌 몸
+  g.add(mesh(boxG(0.06, 0.04, 0.6), dark, 0.75, 1.15, 0.1));                                   // 활대
+  g.add(lit(new THREE.OctahedronGeometry(0.05, 0).scale(3, 1, 1), glow, 0.9, 1.17, 0.1));      // 얼음 화살
+  return g;
+}
+
+/** 빙판 질주차: 스키 둘 위에 뜬 낮은 쐐기 차체. 뒤에 추진 날개, 위에 쌍 연사포 */
+function skaSled(ph: number): THREE.Group {
+  const g = new THREE.Group(); const y = hoverY(ph, 0.55); const body = snow(0x8a98a6), dark = snow(0x343e4a), glow = glowMat(0xe6f6ff, 2.8);
+  for (const s of [-1, 1]) {
+    g.add(mesh(boxG(2.3, 0.08, 0.2), dark, 0, 0.1, s * 0.6));                                  // 스키
+    g.add(mesh(boxG(0.3, 0.08, 0.2).rotateZ(0.5), dark, 1.2, 0.18, s * 0.6));
+    for (const x of [-0.6, 0.5]) limb(g, V(x, 0.12, s * 0.6), V(x, y, s * 0.45), 0.04, 0.04, dark, 4);
+  }
+  g.add(mesh(new THREE.ConeGeometry(0.6, 1.8, 4).rotateZ(-Math.PI / 2).rotateX(Math.PI / 4).scale(1, 0.45, 1.2), body, 0.3, y + 0.15, 0)); // 쐐기 차체
+  g.add(mesh(boxG(0.7, 0.3, 0.9), body, -0.7, y + 0.15, 0));
+  g.add(lit(boxG(0.5, 0.06, 0.06), glow, -1.0, y + 0.2, 0));
+  for (const s of [-1, 1]) g.add(mesh(boxG(0.4, 0.4, 0.04).rotateZ(0.3), dark, -1.05, y + 0.45, s * 0.4)); // 꼬리 날개
+  g.add(mesh(cylG(0.2, 0.18, 8), dark, -0.2, y + 0.45, 0));
+  for (const dz of [-0.1, 0.1]) { g.add(mesh(cylG(0.05, 0.8, 6).rotateZ(-Math.PI / 2), dark, 0.25, y + 0.55, dz)); g.add(lit(cylG(0.04, 0.03, 6).rotateZ(-Math.PI / 2), glow, 0.66, y + 0.55, dz)); }
+  return g;
+}
+
+/** 빙창 저격포: 낮은 궤도 차체에 몸의 두 배 길이 레일 포신, 포신을 따라 얼음 결정 가속 고리 */
+function skaLance(): THREE.Group {
+  const g = new THREE.Group(); const body = snow(0x7e8e9c), dark = snow(0x2e3842), glow = glowMat(0xe6f6ff, 3), iceM = ice(0xdff4ff);
+  for (const s of [-1, 1]) {
+    g.add(mesh(boxG(2.0, 0.45, 0.4), dark, -0.2, 0.26, s * 0.65));
+    for (let i = 0; i < 4; i++) g.add(mesh(cylG(0.18, 0.44, 10).rotateX(Math.PI / 2), snow(0x4a5662), -0.95 + i * 0.5, 0.24, s * 0.65));
+  }
+  g.add(mesh(boxG(1.7, 0.4, 1.0), body, -0.2, 0.65, 0));
+  g.add(mesh(boxG(0.8, 0.35, 0.7), dark, -0.4, 1.0, 0));                                       // 포가
+  for (const dz of [-0.09, 0.09]) g.add(mesh(boxG(3.0, 0.08, 0.06), dark, 1.0, 1.1, dz));     // 레일 둘
+  for (let i = 0; i < 4; i++) {
+    g.add(mesh(new THREE.TorusGeometry(0.18, 0.04, 4, 6).rotateY(Math.PI / 2), iceM, 0.3 + i * 0.6, 1.1, 0));
+    g.add(lit(boxG(0.04, 0.03, 0.1), glow, 0.3 + i * 0.6, 1.1, 0));
+  }
+  g.add(lit(new THREE.OctahedronGeometry(0.08, 0).scale(3, 1, 1), glow, 2.5, 1.1, 0));
+  g.add(mesh(new THREE.OctahedronGeometry(0.2, 0).scale(1, 2, 1), iceM, -0.75, 1.35, 0.25));
+  return g;
+}
+
+/** 서리늑대 기갑: 네 발 늑대 기계. 길쭉한 주둥이 머리, 등에 쌍포, 등줄기 얼음 갈기, 내달리는 걸음 */
+function skaWolf(ph: number): THREE.Group {
+  const g = new THREE.Group(); const body = snow(0x8a98a6), dark = snow(0x2e3842), glow = glowMat(0xe6f6ff, 3), iceM = ice(0xdff4ff);
+  const run = ph >= 0 ? Math.sin(ph * Math.PI * 2) : 0; const y = 1.35 + Math.abs(run) * 0.08;
+  g.add(mesh(bumpy(sphere(1.15, 0.5, 0.55), 0.04, 3, 61), body, 0, y, 0));                     // 몸통
+  g.add(mesh(sphere(0.55, 0.55, 0.6), body, 0.85, y + 0.1, 0));                               // 가슴
+  // 머리: 앞으로 뻗은 주둥이
+  g.add(mesh(boxG(0.5, 0.4, 0.42), dark, 1.45, y + 0.4, 0));
+  g.add(mesh(new THREE.ConeGeometry(0.2, 0.6, 4).rotateZ(-Math.PI / 2).rotateX(Math.PI / 4), dark, 1.95, y + 0.32, 0));
+  for (const z of [-1, 1]) {
+    g.add(lit(boxG(0.06, 0.06, 0.1), glow, 1.72, y + 0.5, z * 0.16));
+    g.add(mesh(new THREE.ConeGeometry(0.09, 0.3, 4), body, 1.35, y + 0.72, z * 0.14));        // 귀
+  }
+  for (let i = 0; i < 5; i++) g.add(mesh(new THREE.OctahedronGeometry(0.1, 0).scale(1, 3.2 - Math.abs(i - 1) * 0.4, 1).rotateZ(0.5), iceM, 0.7 - i * 0.4, y + 0.6, 0)); // 갈기
+  for (const s of [-1, 1]) {                                                                  // 등 쌍포
+    g.add(mesh(boxG(0.6, 0.25, 0.25), dark, -0.1, y + 0.55, s * 0.32));
+    g.add(mesh(cylG(0.08, 1.0, 8).rotateZ(-Math.PI / 2), dark, 0.6, y + 0.58, s * 0.32));
+    g.add(lit(cylG(0.06, 0.03, 8).rotateZ(-Math.PI / 2), glow, 1.11, y + 0.58, s * 0.32));
+  }
+  limb(g, V(-1.1, y + 0.05, 0), V(-1.7, y + 0.3, 0), 0.14, 0.04, body, 5);                     // 꼬리
+  // 네 다리: 앞뒤 엇갈려 내닫기
+  for (const [hx, i] of [[0.8, 0], [-0.8, 1]] as const) for (const s of [-1, 1]) {
+    const k = (ph >= 0 ? Math.sin(ph * Math.PI * 2 + i * Math.PI + (s > 0 ? 0.4 : 0)) : 0) * 0.35;
+    const hip = V(hx, y - 0.2, s * 0.4), knee = V(hx + (i ? -0.25 : 0.2) + k * 0.4, y - 0.75, s * 0.45), foot = V(hx + k, 0.1, s * 0.45);
+    limb(g, hip, knee, 0.16, 0.12, dark, 6); limb(g, knee, foot, 0.12, 0.08, body, 6);
+    g.add(mesh(boxG(0.3, 0.1, 0.2), dark, foot.x + 0.08, 0.05, foot.z));
+  }
+  return g;
+}
+
 export const COMMANDER_MODELS: Record<string, Build> = {
+  sel_stalker: selStalker,
+  sel_spitter: selSpitter,
+  sel_broodmother: selBroodmother,
+  sel_behemoth: selBehemoth,
+  sel_broodling: selBroodling,
+  bor_rifle: borRifle,
+  bor_lancer: borLancer,
+  bor_mortar: () => borMortar(),
+  bor_colossus: borColossus,
+  ska_hunter: skaHunter,
+  ska_sled: skaSled,
+  ska_lance: () => skaLance(),
+  ska_wolf: skaWolf,
   en_rammer: enRammer,
   brn_colossus: brnColossus,
   brn_rigger: brnRigger,
