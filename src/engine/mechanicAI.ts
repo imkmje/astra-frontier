@@ -53,6 +53,13 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     }
     case 'raiseDead':
       return false; // 3.36.2 패시브: 저절로 일어난다
+    case 'frostSanctum': {
+      if (st.charge < 1) return false;
+      // 맞붙은 병력이 셋 이상이고, 그중 다친 병력이 있으면 그 가운데에 세운다
+      const fighting = mine.filter((u) => enemyNear(s, u.pos, 300));
+      if (fighting.length < 3 || !fighting.some((u) => u.hp < u.stats.maxHp * 0.75)) return false;
+      return use(centroid(fighting));
+    }
     case 'hostTakeover': {
       if (st.charge < 1) return false;
       // 내 병력과 맞붙은 적 무리 가운데, 빼앗을 수 있는 적이 둘 이상 모인 곳

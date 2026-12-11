@@ -205,6 +205,23 @@ const ICONS: Record<string, ReactElement> = {
     <path d="M8 42h32" />
   </>),
 
+  /* ── 린네아 ── */
+  lin_iceWard: (<>
+    <path d="M24 4l16 8v12c0 10-7 17-16 20C15 41 8 34 8 24V12Z" {...F} />
+    <path d="M24 4l16 8v12c0 10-7 17-16 20C15 41 8 34 8 24V12Z" />
+    <path d="M24 14v20M16 19l16 10M32 19l-16 10" />
+  </>),
+  lin_thaw: (<>
+    <circle cx="24" cy="24" r="16" {...F} />
+    <path d="M24 12v24M12 24h24" />
+    <path d="M10 10c4 2 6 0 8-2M30 40c4 2 6 0 8-2" {...DASH} />
+  </>),
+  lin_glacier: (<>
+    <path d="M8 40l6-18 6 8 4-20 5 14 5-8 6 24Z" {...F} />
+    <path d="M8 40l6-18 6 8 4-20 5 14 5-8 6 24Z" />
+    <path d="M4 42h40" {...DASH} />
+  </>),
+
   /* ── 베스파 ── */
   ves_sporeBurst: (<>
     <circle cx="24" cy="24" r="16" {...F} />
@@ -439,7 +456,7 @@ const ICONS: Record<string, ReactElement> = {
 
 /** 부관용 약한 판은 같은 그림을 쓴다 */
 const ALIAS: Record<string, string> = {
-  ves_deputySpore: 'ves_sporeBurst',
+  ves_deputySpore: 'ves_sporeBurst', lin_deputyWard: 'lin_iceWard',
   lgn_deputyGuardWall: 'lgn_guardWall', srp_deputyStrafe: 'srp_strafingRun', mrg_deputyTurret: 'mrg_dropTurrets',
   sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage',
   hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field',

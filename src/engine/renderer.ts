@@ -671,6 +671,7 @@ function drawOwnerMechanic(ctx: CanvasRenderingContext2D, s: BattleState, ms: Me
   drawEclipse(ctx, s, ms, cid, t);
   drawBlizzard(ctx, s, ms, cid, t);
   drawHunt(ctx, s, ms, cid, t);
+  drawSanctum(ctx, s, ms, cid, t);
   drawRemnants(ctx, s, ms, t);
   drawMagnetScrap(ctx, s, ms, t);
 }
@@ -780,6 +781,33 @@ function drawBlizzard(ctx: CanvasRenderingContext2D, s: BattleState, ms: Mechani
     ctx.globalAlpha = k * (0.35 + 0.4 * ((i % 3) / 2));
     ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr, px(1.6 + (i % 3)), 0, TAU); ctx.fill();
   }
+  ctx.globalAlpha = 1;
+}
+
+/** 얼음 성소 (4.23): 청록 얼음 원 + 여섯 갈래 성소 무늬 + 천천히 도는 얼음 결정 기둥. 닫히기 직전 깜빡인다 */
+function drawSanctum(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, cid: string, t: number): void {
+  const e = ms.sanctum;
+  if (!e || e.until <= s.time) return;
+  const c = commanderById.get(cid);
+  const m = c && grownMechanic(s, c, cid);
+  const R = m?.type === 'frostSanctum' ? m.radius : 200;
+  const dur = m?.type === 'frostSanctum' ? m.duration : 10;
+  const left = e.until - s.time;
+  const k = Math.min(1, (s.time - (e.until - dur)) / 0.5);
+  const g = ctx.createRadialGradient(e.x, e.y, R * 0.1, e.x, e.y, R);
+  g.addColorStop(0, 'rgba(160,255,230,0.30)'); g.addColorStop(0.85, 'rgba(120,230,205,0.22)'); g.addColorStop(1, 'rgba(120,230,205,0)');
+  ctx.globalAlpha = k; ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(e.x, e.y, R, 0, TAU); ctx.fill();
+  // 성소 무늬: 가운데서 여섯 갈래
+  ctx.strokeStyle = '#d8fff6'; ctx.lineWidth = px(1.4); ctx.globalAlpha = k * 0.45;
+  for (let i = 0; i < 6; i++) {
+    const a = i * (TAU / 6) + t * 0.15;
+    ctx.beginPath(); ctx.moveTo(e.x + Math.cos(a) * R * 0.12, e.y + Math.sin(a) * R * 0.12);
+    ctx.lineTo(e.x + Math.cos(a) * R * 0.85, e.y + Math.sin(a) * R * 0.85); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(e.x, e.y, R * 0.45, 0, TAU); ctx.stroke();
+  const blink = left < 2 ? 0.55 + 0.45 * Math.sin(t * 18) : 0.85;
+  edgeRing(ctx, e.x, e.y, R * 0.97, '#8ff0dc', k * blink);
   ctx.globalAlpha = 1;
 }
 

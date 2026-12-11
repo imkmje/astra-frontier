@@ -147,6 +147,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '짙은 어둠', describe: (n) => `어둠 속 적 약화 +${pct(0.05 * n)}`,
       mechanic: (m, n) => (m.type === 'eclipse' ? { ...m, enemyModifiers: m.enemyModifiers.map((x) => ({ ...x, value: x.value * (1 + 0.05 * n) })) } : m) },
   },
+  linnea: {
+    troops: { name: '넓은 성소', describe: (n) => `성소 반경 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'frostSanctum' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },
+    command: { name: '빠른 기도', describe: (n) => `성소 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'frostSanctum' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '오랜 수호', describe: (n) => `성소 지속 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'frostSanctum' ? { ...m, duration: m.duration * (1 + 0.04 * n) } : m) },
+  },
   vespa: {
     troops: { name: '넓은 포자망', describe: (n) => `장악 반경 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'hostTakeover' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },

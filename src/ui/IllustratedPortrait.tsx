@@ -85,6 +85,19 @@ const ART: Record<string, (c: string) => React.ReactNode> = {
     <path d="M20 44 C18 30 20 13 32 12 C44 13 46 30 44 44 L42 30 C40 22 36 18 32 18 C28 18 24 22 22 30 Z" fill="#2b2533" />
     <path d="M25 29 h5 M34 29 h5" stroke="#b9a6ff" strokeWidth="0.7" opacity="0.7" />
   </Frame>,
+  // 4.23 린네아(서리): 얼음 결정 머리 장식, 긴 은청색 머리, 청록 성소 망토, 이마의 육각 문양
+  linnea: (c) => <Frame id="linnea" color="#8ff0dc">
+    <circle cx="32" cy="30" r="24" fill="none" stroke="#8ff0dc" strokeWidth="1" opacity="0.35" />
+    <path d="M5 64 C7 50 18 45 32 45 C46 45 57 50 59 64 Z" fill="#2f4a4c" />
+    <path d="M14 64 L20 48 L32 52 L44 48 L50 64 Z" fill="#4f7a76" />
+    <path d="M32 50 L32 64" stroke={c} strokeWidth="1" opacity="0.6" />
+    <path d="M18 46 C16 32 18 14 32 12 C46 14 48 32 46 46 C44 40 43 32 42 26 L22 26 C21 32 20 40 18 46 Z" fill="#c9dde2" />
+    <Face skin="#d8b8a6" shade="#b6968a" />
+    <path d="M22 26 C24 18 28 16 32 16 C36 16 40 18 42 26 C38 22 35 21 32 21 C29 21 26 22 22 26 Z" fill="#dbe9ee" />
+    <path d="M24 12 l2 -6 l2 6 M30 11 l2 -8 l2 8 M36 12 l2 -6 l2 6" stroke="#8ff0dc" strokeWidth="1.4" fill="none" strokeLinejoin="round" />
+    <path d="M32 21.5 l2 1.2 v2.3 l-2 1.2 l-2 -1.2 v-2.3 Z" fill="none" stroke="#8ff0dc" strokeWidth="0.8" />
+    <path d="M25 29 h5 M34 29 h5" stroke="#8ff0dc" strokeWidth="0.7" opacity="0.85" />
+  </Frame>,
   // 4.22 베스파(공생): 등 뒤로 솟은 키틴 뿔 관, 검붉은 갑각 깃, 뺨의 분홍 독샘 무늬, 빛나는 분홍 눈
   vespa: (c) => <Frame id="vespa" color="#ff6fb5">
     <path d="M16 22 L8 4 L22 16 Z M48 22 L56 4 L42 16 Z M28 12 L26 0 L32 10 L38 0 L36 12 Z" fill="#5a3046" />

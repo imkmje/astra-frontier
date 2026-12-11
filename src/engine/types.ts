@@ -368,6 +368,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 빙판 사냥터 (4.9): 아군 곁에 duration 초 동안 얼음판. 안의 내 병력은 allyModifiers(빨라짐), 안의 적은 이동 속도 × slow (느려진 적이라 파쇄가 든다) */
   | { type: 'iceHunt'; radius: number; recharge: number; duration: number; maxDistance: number; slow: number; allyModifiers: StatModifier[] }
   /** 4.22 베스파 · 숙주 장악: 구역 안 적(기본 체력 hpCap 이하, 보스·시설 제외) 최대 maxUnits 기를 죽이고 같은 체력 비율의 내 병력으로 duration 초 되살린다 */
+  /** 4.23 린네아 · 얼음 성소: 안의 내 병력은 allyModifiers, 적은 slow 배로 느려지고, 닫힐 때 안의 적은 freeze 초 얼어붙는다 */
+  | { type: 'frostSanctum'; radius: number; recharge: number; duration: number; maxDistance: number; slow: number; freeze: number; allyModifiers: StatModifier[] }
   | { type: 'hostTakeover'; radius: number; recharge: number; maxDistance: number; maxUnits: number; hpCap: number; duration: number; modifiers: StatModifier[] }
 );
 
@@ -657,6 +659,8 @@ export interface MechanicState {
   blizzard?: { x: number; y: number; until: number } | null;
   /** 빙판 사냥터 자리와 끝나는 시각 (4.9) */
   hunt?: { x: number; y: number; until: number } | null;
+  /** 4.23 린네아 얼음 성소 */
+  sanctum?: { x: number; y: number; until: number } | null;
   /** 쓰러진 적의 넋 (3.35) */
   remnants?: Array<{ defId: Id; pos: Vec2; at: number }>;
   /** 거대 자석 (3.36): 쓴 횟수와 마지막 결과 (세운 수·끌어온 수·빨아들인 잔해) */

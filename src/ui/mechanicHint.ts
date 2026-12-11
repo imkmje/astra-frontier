@@ -69,6 +69,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'eclipse-ready', now: true, title: '일식 준비 완료', text: '깜빡이는 [일식]을 누른 뒤 내 병력이 싸우는 곳을 누르세요. 어둠 속의 적은 사거리가 짧아지고, 내 병력은 숨어서 적이 바짝 다가와야만 노릴 수 있습니다.' }
         : { key: 'eclipse-charge', now: false, title: '녹스의 고유 장치: 일식', text: '[일식] 아래 막대가 다 차면 싸우는 곳에 어둠을 드리울 수 있어요. 다 차면 다시 알려 드릴게요.' };
+    case 'frostSanctum':
+      return s.mechanic.charge >= 1
+        ? { key: 'sanctum-ready', now: true, title: '얼음 성소 준비 완료', text: '깜빡이는 [얼음 성소]를 누른 뒤, 내 병력이 버티며 싸우는 곳을 누르세요. 성소 안의 내 병력은 받는 피해가 크게 줄고 빠르게 회복합니다. 성소가 닫힐 때 안에 남은 적은 잠깐 얼어붙습니다.' }
+        : { key: 'sanctum-charge', now: false, title: '린네아의 고유 장치: 얼음 성소', text: '[얼음 성소] 막대가 다 차면 싸우는 곳에 성소를 세워 병력을 지킬 수 있어요. 린네아와 함께라면 모든 아군이 천천히 체력을 되찾습니다(서리 숨결).' };
     case 'hostTakeover':
       return s.mechanic.charge >= 1
         ? { key: 'host-ready', now: true, title: '숙주 장악 준비 완료', text: `깜빡이는 [숙주 장악]을 누른 뒤, 적이 모인 곳(내 병력 곁)을 누르세요. 안의 적 가운데 큰 것부터 ${m.maxUnits}기를 빼앗아 ${Math.round(m.duration)}초 동안 내 병력으로 부립니다. 보스·시설과 아주 큰 적(체력 ${m.hpCap} 초과)은 빼앗을 수 없습니다.` }

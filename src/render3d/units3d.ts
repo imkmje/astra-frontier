@@ -45,6 +45,7 @@ export const LIVERIES: Record<string, Livery> = {
   helia: { id: 'helia', hull: 0xcfc6ae, dark: 0x5e5340, accent: 0xffd75e },          // 항성: 밝은 상아, 금빛
   grit: { id: 'grit', hull: 0x6e5a44, dark: 0x3a2f26, accent: 0xffb347 },            // 고철: 녹슨 갈색, 주황 용접빛
   veil: { id: 'veil', hull: 0x3e5a66, dark: 0x22323a, accent: 0x7ff0ff },            // 위상: 짙은 청록, 물빛 발광
+  linnea: { id: 'linnea', hull: 0x8fb4b0, dark: 0x2f4a4c, accent: 0x8ff0dc },     // 얼음 성소: 청록 빙하빛
   vespa: { id: 'vespa', hull: 0x5a3046, dark: 0x2e1a26, accent: 0xff6fb5 },        // 기생 군락: 검붉은 껍질, 분홍 독빛
   skadi: { id: 'skadi', hull: 0x7e8e9c, dark: 0x343e4a, accent: 0xe6f6ff },          // 서리 사냥꾼: 잿빛 눈, 흰 얼음빛
   borea: { id: 'borea', hull: 0x8ea4b6, dark: 0x3e4c5a, accent: 0x9fd8ff },          // 서리: 눈빛 흰 장갑, 얼음 하늘빛

@@ -132,6 +132,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'iceHunt') return m.radius;
   if (m?.type === 'magnet') return m.radius;
   if (m?.type === 'hostTakeover') return m.radius;
+  if (m?.type === 'frostSanctum') return m.radius;
   return null;
 }
 
@@ -154,6 +155,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'blizzard') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   if (m?.type === 'iceHunt') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   if (m?.type === 'magnet') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
+  if (m?.type === 'frostSanctum') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   if (m?.type === 'hostTakeover') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && takeoverTargets(s, pos, m, who).length > 0;
   return false;
 }
@@ -164,7 +166,7 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
   const m = mechanicOf(s, who);
   if (!m) return null;
   if (m.type === 'titanCannon') return livingTitans(s, m.unitId, who).map((t) => ({ pos: t.pos, r: m.range }));
-  const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'iceHunt' || m.type === 'magnet' || m.type === 'hostTakeover' ? m.maxDistance : 0;
+  const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'iceHunt' || m.type === 'magnet' || m.type === 'hostTakeover' || m.type === 'frostSanctum' ? m.maxDistance : 0;
   if (!d) return null;
   const zones = s.units.filter((u) => u.controller === who && u.hp > 0).map((u) => ({ pos: u.pos, r: d }));
   for (const p of ctx.mission.map.points) if (s.points[p.id]?.owner === 'player') zones.push({ pos: p.pos, r: d });
@@ -295,6 +297,17 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     st.charge = 0;
     emit(s, 'ring', pos, ECLIPSE_COLOR, { life: 0.9, size: m.radius * 2.2 });
     emit(s, 'smoke', pos, '#1a1622', { count: 14, speed: 90, life: 1.6, size: 26, drag: 1 });
+    cue();
+    used();
+    return { ok: true };
+  }
+  if (m.type === 'frostSanctum') {
+    if (st.charge < 1) return { ok: false, reason: 'charge' };
+    if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
+    st.sanctum = { x: pos.x, y: pos.y, until: s.time + m.duration };
+    st.charge = 0;
+    emit(s, 'ring', pos, SANCTUM_COLOR, { life: 0.8, size: m.radius * 2.2 });
+    emit(s, 'spark', pos, '#ffffff', { count: 16, speed: 120, life: 0.7, size: 2.5 });
     cue();
     used();
     return { ok: true };
@@ -561,6 +574,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
     if (m.type === 'blizzard') { if (!activeBlizzard(s, who)) recharge(m.recharge); updateBlizzard(s, m, who, dt); }
     if (m.type === 'iceHunt') { if (!activeHunt(s, who)) recharge(m.recharge); updateHunt(s, m, who, dt); }
     if (m.type === 'hostTakeover') recharge(m.recharge);
+    if (m.type === 'frostSanctum') { if (!activeSanctum(s, who)) recharge(m.recharge); updateSanctum(s, m, who, dt); }
     if (m.type === 'reassemble') {
       recharge(m.recharge);
       // 오래된 잔해는 녹슬어 사라진다
@@ -1175,4 +1189,53 @@ export function takeoverTargets(s: BattleState, pos: Vec2, m: Pick<HostMech, 'ra
       return def.stats.maxHp <= m.hpCap;
     })
     .sort((a, b) => b.stats.maxHp - a.stats.maxHp);
+}
+
+/* ───────────── 얼음 성소 (4.23 린네아) ───────────── */
+
+export const SANCTUM_COLOR = '#8ff0dc';
+const SANCTUM_ALLY = 'sanctumA';
+type SanctumMech = Extract<CommanderMechanic, { type: 'frostSanctum' }>;
+
+export function activeSanctum(s: BattleState, who: MechanicOwner = 'player'): { x: number; y: number; until: number } | null {
+  const e = mstate(s, who).sanctum;
+  return e && e.until > s.time ? e : null;
+}
+
+/** 0.25초마다: 안의 내 병력에 보호·회복 버프, 안의 적은 느리게. 닫히는 순간 안의 적은 얼어붙는다 */
+function updateSanctum(s: BattleState, m: SanctumMech, who: MechanicOwner, dt: number): void {
+  const st = mstate(s, who);
+  const e = st.sanctum;
+  if (!e) return;
+  const ended = e.until <= s.time;
+  if (!ended && Math.floor(s.time * 4) === Math.floor((s.time - dt) * 4)) return;
+  const r2 = m.radius * m.radius;
+  for (const u of s.units) {
+    if (u.hp <= 0) continue;
+    const near = dist2(u.pos, e) <= r2;
+    const inside = !ended && near;
+    if (u.side === 'enemy') {
+      if (inside && u.stats.moveSpeed > 0) {
+        const cur = s.time < u.slowUntil ? u.slowFactor : 1;
+        if (cur > m.slow) u.slowFactor = m.slow;
+        u.slowUntil = Math.max(u.slowUntil, s.time + 0.35);
+        u.chilledUntil = s.time + 0.35;
+      }
+      if (ended && near && m.freeze > 0) {
+        u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, s.time + m.freeze);
+        u.cooldown = Math.max(u.cooldown, m.freeze);
+        u.chilledUntil = s.time + m.freeze;
+        emit(s, 'ring', u.pos, SANCTUM_COLOR, { life: Math.min(1, m.freeze), size: u.radius * 2.6 });
+      }
+      continue;
+    }
+    if (u.controller !== who) continue;
+    const has = u.buffs.some((b) => b.key === SANCTUM_ALLY);
+    if (inside === has) continue;
+    if (inside) u.buffs.push({ key: SANCTUM_ALLY, until: PERMANENT, modifiers: m.allyModifiers });
+    else u.buffs = u.buffs.filter((b) => b.key !== SANCTUM_ALLY);
+    const def = unitById.get(u.defId);
+    if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+  }
+  if (ended) { st.sanctum = null; emit(s, 'ring', e, SANCTUM_COLOR, { life: 0.6, size: m.radius * 2 }); }
 }

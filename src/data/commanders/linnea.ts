@@ -1,0 +1,227 @@
+import type { CommanderDef } from '../../engine/types';
+
+/**
+ * 린네아 — 서리족 세 번째 사령관 (4.23).
+ * 정체성: 얼음 성소의 수호자. 보레아가 적을 묶고 스카디가 사냥한다면, 린네아는 "내 병력을 지키고 되살리는" 지원형.
+ * 고유 능력 「서리 숨결」: 모든 아군 병력이 천천히 체력을 되찾고, 린네아의 병력은 받는 피해가 줄어든다.
+ * 고유 장치 「얼음 성소」: 안의 내 병력은 받는 피해가 크게 줄고 빠르게 회복한다. 성소가 닫힐 때 안에 남은 적은 얼어붙는다.
+ * 약점: 화력이 약하다. 혼자 밀어붙이기보다 AI 아군·부관과 함께일 때 빛난다.
+ */
+const LIN = { unitIds: ['lin_warden', 'lin_mender', 'lin_breaker', 'lin_spire'] };
+
+const commander: CommanderDef = {
+  id: 'linnea',
+  name: '린네아',
+  title: '얼음 성소의 수호자',
+  origin: '서리',
+  description: '빙하 깊은 곳 성소를 지켜 온 서리족 수호자. 얼음 성소로 병력을 감싸 버티게 하고, 다친 병력을 서리 숨결로 되살린다.',
+  themeColor: '#8ff0dc',
+  order: 19,
+  startingSquad: [{ unitId: 'lin_warden', count: 5 }, { unitId: 'lin_mender', count: 1 }],
+  mechanic: {
+    type: 'frostSanctum',
+    name: '얼음 성소',
+    description: '충전이 차면 아군 곁(380 안)에 반경 200의 얼음 성소를 10초 동안 세운다. 안의 내 병력은 받는 피해 -35%, 초당 최대 체력의 3%를 회복한다. 안에 들어온 적은 20% 느려지고, 성소가 닫힐 때 안에 남은 적은 2초 동안 얼어붙는다. 끝나야 다시 충전된다.',
+    radius: 200,
+    recharge: 26,
+    duration: 10,
+    maxDistance: 380,
+    slow: 0.8,
+    freeze: 2,
+    allyModifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.35 }, { stat: 'regen', op: 'add', value: 0.03 }],
+  },
+  passive: {
+    id: 'lin_breath',
+    name: '서리 숨결',
+    description: '모든 아군 병력이 초당 최대 체력의 0.6%를 되찾는다. 린네아의 병력은 받는 피해가 10% 줄어든다.',
+    modifiers: [{ stat: 'regen', op: 'add', value: 0.006 }, { stat: 'damageTaken', op: 'mul', value: -0.1, filter: LIN }],
+  },
+  doctrines: [
+    { id: 'lin_docBulwark', name: '빙벽 교리', unlockLevel: 6,
+      description: '서리 숨결 대신: 린네아의 병력 최대 체력 +15%, 장갑 +1.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.15, filter: LIN }, { stat: 'armor', op: 'add', value: 1, filter: LIN }] },
+    { id: 'lin_docSpring', name: '눈 녹은 샘 교리', unlockLevel: 10,
+      description: '서리 숨결 대신 더 깊은 숨결: 모든 아군 병력이 초당 최대 체력의 1.2%를 되찾는다.',
+      modifiers: [{ stat: 'regen', op: 'add', value: 0.012 }] },
+  ],
+  units: [
+    {
+      id: 'lin_warden',
+      name: '수호 창병',
+      description: '얼음 방패와 서리 창을 든 보병. 앞에 서서 버티며 짧은 창으로 찌른다.',
+      side: 'player',
+      tags: ['infantry', 'armored'],
+      cost: { alloy: 60, ether: 0 },
+      buildTime: 5,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 280, armor: 3, moveSpeed: 58, attackDamage: 12, attackCooldown: 0.9, attackRange: 120, sightRange: 220 },
+      projectile: { style: 'tracer', speed: 700, color: '#8ff0dc', trailLength: 10, splashRadius: 0 },
+      visual: { hull: 'circle', size: 10, locomotion: 'foot' },
+      role: 'front',
+    },
+    {
+      id: 'lin_mender',
+      name: '치유 드론',
+      description: '서리 안개를 뿌려 둘레의 아군을 천천히 치료하는 드론. 공격은 약하다.',
+      side: 'player',
+      tags: ['drone', 'light'],
+      cost: { alloy: 85, ether: 10 },
+      buildTime: 7,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      aura: { id: 'lin_mendAura', radius: 150, modifiers: [{ stat: 'regen', op: 'add', value: 0.015 }] },
+      stats: { maxHp: 220, armor: 1, moveSpeed: 70, attackDamage: 7, attackCooldown: 0.8, attackRange: 180, sightRange: 260 },
+      projectile: { style: 'tracer', speed: 760, color: '#cffff4', trailLength: 8, splashRadius: 0 },
+      visual: { hull: 'circle', size: 9, locomotion: 'hover' },
+      role: 'back',
+    },
+    {
+      id: 'lin_breaker',
+      name: '쇄빙 전차',
+      description: '두꺼운 얼음 장갑을 두른 전차. 얼음 덩이를 던져 뭉친 적을 함께 친다.',
+      side: 'player',
+      tags: ['vehicle', 'heavy', 'armored'],
+      cost: { alloy: 165, ether: 15 },
+      buildTime: 11,
+      unlockLevel: 2,
+      deployMode: 'factory',
+      stats: { maxHp: 1150, armor: 5, moveSpeed: 46, attackDamage: 34, attackCooldown: 1.7, attackRange: 210, sightRange: 260 },
+      projectile: { style: 'grenade', speed: 520, color: '#8ff0dc', trailLength: 10, splashRadius: 50 },
+      visual: { hull: 'square', size: 15, turret: { length: 14, width: 5 }, locomotion: 'tracks' },
+      role: 'front',
+    },
+    {
+      id: 'lin_spire',
+      name: '성소 수호상',
+      description: '천천히 걷는 거대한 얼음 수호상. 둘레 아군이 받는 피해를 줄이고, 멀리 얼음 포탄을 쏜다. 한 번에 하나만.',
+      side: 'player',
+      tags: ['mech', 'heavy', 'armored'],
+      cost: { alloy: 290, ether: 60 },
+      buildTime: 16,
+      unlockLevel: 3,
+      deployMode: 'factory',
+      maxActive: 1,
+      aura: { id: 'lin_spireAura', radius: 200, modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.15 }] },
+      stats: { maxHp: 2500, armor: 5, moveSpeed: 40, attackDamage: 50, attackCooldown: 1.8, attackRange: 290, sightRange: 320 },
+      projectile: { style: 'shell', speed: 620, color: '#8ff0dc', trailLength: 14, splashRadius: 45 },
+      visual: { hull: 'hexagon', size: 22, turret: { length: 16, width: 5 }, locomotion: 'legs' },
+      role: 'front',
+    },
+  ],
+  skills: [
+    {
+      id: 'lin_iceWard',
+      name: '얼음 보호막',
+      description: '지정 구역(170) 안의 내 병력이 6초 동안 받는 피해 -40%.',
+      cooldown: 32,
+      etherCost: 25,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 170 },
+      effects: [{ kind: 'buff', duration: 6, radius: 170, modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.4 }] }],
+      fx: { shake: 0.05, particles: 'energy', color: '#8ff0dc' },
+      glyph: '◈',
+    },
+    {
+      id: 'lin_thaw',
+      name: '해빙의 숨결',
+      description: '지정 구역(180) 안의 내 병력 체력을 곧바로 160 채운다.',
+      cooldown: 40,
+      etherCost: 35,
+      unlockLevel: 3,
+      targeting: { type: 'point', previewRadius: 180 },
+      effects: [{ kind: 'heal', amount: 160, radius: 180 }],
+      fx: { shake: 0, particles: 'energy', color: '#cffff4' },
+      glyph: '✚',
+    },
+    {
+      id: 'lin_glacier',
+      name: '빙하 감옥',
+      description: '지정한 곳에 빙하가 솟아 둘레(120)에 피해 50, 그 자리 적은 5초 동안 90% 느려진다.',
+      cooldown: 60,
+      etherCost: 40,
+      unlockLevel: 4,
+      targeting: { type: 'point', previewRadius: 120 },
+      effects: [
+        { kind: 'damageArea', radius: 120, damage: 50, delay: 0.3 },
+        { kind: 'zone', radius: 120, duration: 5, tickInterval: 1, damagePerTick: 0, slow: 0.1 },
+      ],
+      fx: { shake: 0.25, particles: 'sparks', color: '#8ff0dc' },
+      glyph: '⬢',
+    },
+  ],
+  deputy: {
+    passive: {
+      id: 'lin_deputyBreath',
+      name: '옅은 서리 숨결',
+      description: '모든 아군 병력이 초당 최대 체력의 0.4%를 되찾는다.',
+      modifiers: [{ stat: 'regen', op: 'add', value: 0.004 }],
+    },
+    skill: {
+      id: 'lin_deputyWard',
+      name: '얼음 보호막',
+      description: '지정 구역(150) 안의 내 병력이 5초 동안 받는 피해 -35%.',
+      cooldown: 40,
+      etherCost: 25,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 150 },
+      effects: [{ kind: 'buff', duration: 5, radius: 150, modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.35 }] }],
+      fx: { shake: 0.05, particles: 'energy', color: '#8ff0dc' },
+      glyph: '◈',
+    },
+  },
+  battleUpgrades: [
+    {
+      id: 'bu_glacialPlate',
+      name: '빙하 장갑',
+      description: '린네아의 병력 최대 체력이 랭크마다 8% 늘어난다. (린네아 전용)',
+      maxRank: 2,
+      costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
+      researchTime: 12,
+      modifiersPerRank: [{ stat: 'maxHp', op: 'mul', value: 0.08, filter: LIN }],
+      glyph: '◈',
+    },
+  ],
+  levels: [
+    { level: 1, perks: [
+      { type: 'unlockUnit', unitId: 'lin_warden' }, { type: 'unlockUnit', unitId: 'lin_mender' }, { type: 'unlockSkill', skillId: 'lin_iceWard' },
+    ] },
+    { level: 2, perks: [
+      { type: 'unlockUnit', unitId: 'lin_breaker' },
+      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 40 }, label: '시작 자재 +40' },
+    ] },
+    { level: 3, perks: [
+      { type: 'unlockUnit', unitId: 'lin_spire' }, { type: 'unlockSkill', skillId: 'lin_thaw' },
+    ] },
+    { level: 4, perks: [
+      { type: 'unlockSkill', skillId: 'lin_glacier' },
+      { type: 'skillTweak', skillId: 'lin_iceWard', cooldownMul: 0.85, label: '얼음 보호막 재사용 -15%' },
+    ] },
+    { level: 5, perks: [
+      { type: 'modifier', modifier: { stat: 'startEther', op: 'add', value: 25 }, label: '시작 에테르 +25' },
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.1, filter: { unitIds: ['lin_warden'] } }, label: '수호 창병 체력 +10%' },
+    ] },
+    { level: 6, perks: [
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.1, filter: { unitIds: ['lin_breaker'] } }, label: '쇄빙 전차 공격력 +10%' },
+      { type: 'skillTweak', skillId: 'lin_thaw', effectScale: 1.25, label: '해빙의 숨결 회복 +25%' },
+    ] },
+    { level: 7, perks: [
+      { type: 'modifier', modifier: { stat: 'unitCost', op: 'mul', value: -0.1, filter: { unitIds: ['lin_spire'] } }, label: '성소 수호상 비용 -10%' },
+      { type: 'modifier', modifier: { stat: 'armor', op: 'add', value: 1, filter: LIN }, label: '린네아의 병력 장갑 +1' },
+    ] },
+    { level: 8, perks: [
+      { type: 'skillTweak', skillId: 'lin_iceWard', effectScale: 1.15, label: '얼음 보호막 효과 +15%' },
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.05 }, label: '모든 아군 공격력 +5%' },
+    ] },
+    { level: 9, perks: [
+      { type: 'modifier', modifier: { stat: 'skillCooldown', op: 'mul', value: -0.1 }, label: '모든 스킬 재사용 -10%' },
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.1, filter: LIN }, label: '린네아의 병력 최대 체력 +10%' },
+    ] },
+    { level: 10, perks: [
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.08, filter: LIN }, label: '[극의] 린네아의 병력 공격력 +8%' },
+      { type: 'skillTweak', skillId: 'lin_glacier', cooldownMul: 0.75, label: '[극의] 빙하 감옥 재사용 -25%' },
+    ] },
+  ],
+};
+
+export default commander;

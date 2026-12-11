@@ -42,6 +42,7 @@ const SPECS: Spec[] = [
   { id: 'echo', mech: { name: '망령 일으키기', n: 6 }, sig: { kind: 'kills', n: 150 }, sigName: '죽은 자의 행진', title: '망령의 왕' },
   { id: 'magna', mech: { name: '거대 자석', n: 6 }, sig: { kind: 'bonus' }, sigName: '쓸어 담기', title: '고물 제국의 주인' },
   { id: 'borea', mech: { name: '눈보라', n: 6 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '얼어붙은 전선', title: '겨울 그 자체' },
+  { id: 'linnea', mech: { name: '얼음 성소', n: 6 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '무너지지 않는 성소', title: '빙하의 수호자' },
   { id: 'vespa', mech: { name: '숙주 장악', n: 6 }, sig: { kind: 'kills', n: 150 }, sigName: '숙주의 행렬', title: '기생 군락의 여왕' },
   { id: 'skadi', mech: { name: '빙판 사냥터', n: 6 }, sig: { kind: 'fast', sec: 420 }, sigName: '설원의 추격', title: '눈 위의 늑대' },
 ];
