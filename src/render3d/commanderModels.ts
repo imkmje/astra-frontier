@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { bumpy, chitin, gait, glowMat, limb, lit, mesh } from './frontierModels';
 import { BATTERY_MODELS } from './batteryModels';
-import { lnxSuit } from './suitModel';
+import { lnxDrone, lnxExo, lnxLancer, lnxSuit } from './suitModel';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 type Build = (ph: number) => THREE.Group;
@@ -1609,6 +1609,9 @@ export const COMMANDER_MODELS: Record<string, Build> = {
   en_rammer: enRammer,
   brn_colossus: brnColossus,
   lnx_suit: lnxSuit,
+  lnx_exo: lnxExo,
+  lnx_drone: lnxDrone,
+  lnx_lancer: () => lnxLancer(),
   brn_rigger: brnRigger,
   brn_tinker: brnTinker,
   brn_scout: () => brnScout(),

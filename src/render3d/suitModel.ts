@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { glowMat, lit, mesh } from './frontierModels';
+import { gait, glowMat, lit, mesh } from './frontierModels';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const kit = <T extends THREE.Material>(m: T): T => { m.userData.kit = true; return m; };
@@ -112,5 +112,100 @@ export function lnxSuit(ph: number): THREE.Group {
   g.add(lit(new THREE.TorusGeometry(0.5, 0.022, 6, 32).rotateX(Math.PI / 2), glowMat(0x5fe6d6, 1.4)).translateY(0.05));
   g.add(lit(new THREE.TorusGeometry(0.26, 0.015, 6, 24).rotateX(Math.PI / 2), glowMat(0x5fe6d6, 1.1)).translateY(0.05));
   flameK = 1;
+  return g;
+}
+
+/* ───────── 레녹스 병력 (4.43.1): 강화복과 같은 색·같은 각진 마디로 한 가족처럼 ───────── */
+const LNX = () => kitOf(0x4a535c, 0xaab3ba, 0x16191d, 0x6ff2e2, 0x5fe6d6);
+
+/** 외골격 보병: 강화복의 보급형. 걸어 다니고, 등에 작은 보조 추진기, 오른 손목에 레이저 발사구, 얼굴 전체를 덮는 빛띠 투구 */
+export function lnxExo(ph: number): THREE.Group {
+  const k = LNX(), g = new THREE.Group();
+  const eye = glowMat(0xeafffd, 3.4);
+  for (const s of [1, -1]) {
+    const [dx, up] = gait(ph, 0, s, 0.16, 0.08);
+    const hip = V(0, 0.86, 0.12 * s), knee = V(0.08 + dx * 0.5, 0.46 + up, 0.12 * s), foot = V(dx, 0.06 + up, 0.12 * s);
+    seg(g, hip, knee, 0.085, 0.065, k);
+    seg(g, knee, foot, 0.065, 0.05, k);
+    g.add(mesh(rb(0.2, 0.08, 0.1, 0.02), k.under).translateX(foot.x + 0.04).translateY(foot.y - 0.02).translateZ(foot.z));
+  }
+  g.add(mesh(new THREE.CylinderGeometry(0.13, 0.11, 0.16, 8).scale(0.8, 1, 1.1), k.under).translateY(0.9));
+  g.add(mesh(new THREE.CylinderGeometry(0.24, 0.14, 0.36, 6).scale(0.62, 1, 1.1), k.armor).translateY(1.17));
+  g.add(mesh(rb(0.05, 0.2, 0.2, 0.012), k.plate).translateX(0.12).translateY(1.2));                         // 가슴판
+  g.add(lit(new THREE.BoxGeometry(0.01, 0.16, 0.01), k.seam).translateX(0.15).translateY(1.18));          // 가슴 빛줄
+  g.add(mesh(rb(0.16, 0.3, 0.24, 0.03), k.under).translateX(-0.16).translateY(1.2));                         // 등짐
+  for (const s of [1, -1]) {
+    g.add(mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.18, 8), k.plate).translateX(-0.24).translateY(1.12).translateZ(s * 0.07));
+    jet(g, V(-0.24, 1.02, s * 0.07), V(-0.3, -1, 0), 0.025, 0.16, k.flame);
+    // 어깨판 · 팔 (오른팔은 앞으로 겨눔)
+    g.add(mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.09, 6).scale(1.2, 1, 1), k.armor).translateY(1.33).translateZ(0.22 * s).rotateX(-s * 0.3));
+    const sh = V(0, 1.3, 0.22 * s);
+    const el = s > 0 ? V(0.06, 1.06, 0.26) : V(0.16, 1.14, -0.2), hd = s > 0 ? V(0.04, 0.84, 0.27) : V(0.42, 1.16, -0.12);
+    seg(g, sh, el, 0.05, 0.042, k);
+    seg(g, el, hd, 0.045, 0.05, k);
+    if (s < 0) {
+      g.add(mesh(new THREE.BoxGeometry(0.16, 0.05, 0.05), k.under).translateX(hd.x + 0.04).translateY(hd.y + 0.04).translateZ(hd.z)); // 손목 발사구
+      g.add(lit(new THREE.CylinderGeometry(0.02, 0.02, 0.02, 10).rotateZ(Math.PI / 2), k.seam).translateX(hd.x + 0.13).translateY(hd.y + 0.04).translateZ(hd.z));
+    }
+  }
+  g.add(mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.06, 8), k.under).translateY(1.4));
+  g.add(mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.2, 8).scale(1.05, 1, 0.95), k.armor).translateY(1.52));     // 투구
+  g.add(mesh(sph(0.11, 0.05, 0.1), k.armor).translateY(1.62));
+  g.add(lit(new THREE.BoxGeometry(0.02, 0.03, 0.17), eye).translateX(0.105).translateY(1.53));               // 얼굴 빛띠
+  return g;
+}
+
+/** 정비 드론: 물방울 몸통 둘레에 덮개 달린 작은 프로펠러 셋, 앞에 청록 눈, 아래로 수리 팔과 용접 빛 */
+export function lnxDrone(ph: number): THREE.Group {
+  const k = LNX(), g = new THREE.Group();
+  const y = 1.25 + (ph >= 0 ? Math.sin(ph * Math.PI * 2) * 0.06 : 0);
+  const spin = ph >= 0 ? ph * Math.PI * 10 : 0;
+  g.add(mesh(sph(0.3, 0.2, 0.24), k.armor).translateY(y));
+  g.add(mesh(new THREE.ConeGeometry(0.16, 0.3, 8).rotateZ(Math.PI / 2).scale(1, 0.75, 1), k.plate).translateX(-0.36).translateY(y));   // 꼬리
+  g.add(mesh(sph(0.16, 0.08, 0.14), k.plate).translateY(y + 0.15));                                           // 등 덮개
+  g.add(lit(sph(0.07, 0.06, 0.07), glowMat(0xdffffb, 3.6)).translateX(0.27).translateY(y + 0.02));             // 눈
+  g.add(mesh(new THREE.TorusGeometry(0.09, 0.015, 6, 16).rotateY(Math.PI / 2), k.under).translateX(0.28).translateY(y + 0.02));
+  for (let i = 0; i < 3; i++) {
+    const a = Math.PI / 2 + i * (Math.PI * 2 / 3), x = Math.cos(a) * 0.42, z = Math.sin(a) * 0.42;
+    g.add(mesh(new THREE.BoxGeometry(0.26, 0.03, 0.04).rotateY(-a), k.under).translateX(x * 0.55).translateY(y).translateZ(z * 0.55)); // 팔대
+    g.add(mesh(new THREE.TorusGeometry(0.15, 0.025, 6, 20).rotateX(Math.PI / 2), k.armor).translateX(x).translateY(y + 0.02).translateZ(z)); // 덮개
+    const blade = mesh(new THREE.BoxGeometry(0.26, 0.008, 0.035), k.plate); blade.position.set(x, y + 0.03, z); blade.rotation.y = spin + i; g.add(blade);
+    g.add(lit(new THREE.CircleGeometry(0.13, 16).rotateX(Math.PI / 2), glowMat(0x5fe6d6, 0.8)).translateX(x).translateY(y - 0.01).translateZ(z)); // 아래로 비치는 바람 빛
+  }
+  seg(g, V(0.05, y - 0.15, 0), V(0.2, y - 0.42, 0), 0.03, 0.025, k);
+  seg(g, V(0.2, y - 0.42, 0), V(0.34, y - 0.52, 0), 0.025, 0.02, k);
+  g.add(lit(sph(0.045, 0.045, 0.045), glowMat(0xdffffb, 4)).translateX(0.36).translateY(y - 0.54));         // 용접 빛
+  return g;
+}
+
+/** 미사일 포대: 낮고 각진 쐐기 차체에 바퀴 넷, 뒤쪽에 비스듬히 선 미사일 상자(구멍 3×2에 청록 탄두), 옆 레이더 지느러미 */
+export function lnxLancer(): THREE.Group {
+  const k = LNX(), g = new THREE.Group();
+  const tip = glowMat(0x9ffff2, 3);
+  g.add(mesh(rb(1.8, 0.26, 0.9, 0.05), k.armor).translateY(0.42));                                         // 차체
+  const nose = mesh(rb(0.5, 0.16, 0.84, 0.04), k.armor); nose.position.set(0.98, 0.4, 0); nose.rotation.z = -0.35; g.add(nose); // 앞 경사판
+  g.add(mesh(rb(0.5, 0.05, 0.6, 0.02), k.plate).translateX(0.55).translateY(0.57));                       // 앞 덮개
+  g.add(lit(new THREE.BoxGeometry(0.02, 0.03, 0.5), k.seam).translateX(1.18).translateY(0.42));            // 전조 빛띠
+  for (const s of [1, -1]) {
+    g.add(mesh(rb(1.6, 0.14, 0.1, 0.03), k.under).translateY(0.3).translateZ(s * 0.47));                  // 옆 치마판
+    g.add(lit(new THREE.BoxGeometry(1.2, 0.012, 0.012), k.seam).translateY(0.38).translateZ(s * 0.53));
+    for (const x of [0.6, 0, -0.6]) {
+      g.add(mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.14, 16).rotateX(Math.PI / 2), k.under).translateX(x).translateY(0.19).translateZ(s * 0.44));
+      g.add(mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.16, 6).rotateX(Math.PI / 2), k.plate).translateX(x).translateY(0.19).translateZ(s * 0.44));
+    }
+  }
+  // 미사일 상자: 뒤쪽 받침 위에서 앞으로 비스듬히 든다
+  g.add(mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.16, 8), k.under).translateX(-0.35).translateY(0.62));
+  const pod = new THREE.Group(); pod.position.set(-0.35, 0.86, 0); pod.rotation.z = 0.32; g.add(pod);
+  pod.add(mesh(new RoundedBoxGeometry(0.8, 0.36, 0.7, 6, 0.06), k.armor));
+  pod.add(mesh(new RoundedBoxGeometry(0.6, 0.04, 0.5, 4, 0.015), k.plate).translateX(-0.05).translateY(0.19));
+  for (const sz of [1, -1]) pod.add(lit(new THREE.BoxGeometry(0.6, 0.012, 0.012), k.seam).translateY(0.12).translateZ(sz * 0.36));
+  for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) {
+    const z = (c - 1) * 0.21, y = (r - 0.5) * 0.16;
+    pod.add(mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.04, 12).rotateZ(Math.PI / 2), k.under).translateX(0.41).translateY(y).translateZ(z));
+    pod.add(lit(new THREE.ConeGeometry(0.04, 0.08, 10).rotateZ(-Math.PI / 2), tip).translateX(0.44).translateY(y).translateZ(z));
+  }
+  g.add(mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.45, 6), k.under).translateX(-0.8).translateY(0.75).translateZ(-0.32));
+  g.add(lit(sph(0.03, 0.03, 0.03), glowMat(0x6ff2e2, 3)).translateX(-0.8).translateY(0.98).translateZ(-0.32)); // 안테나 불빛
   return g;
 }
