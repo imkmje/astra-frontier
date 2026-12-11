@@ -85,6 +85,18 @@ const ART: Record<string, (c: string) => React.ReactNode> = {
     <path d="M20 44 C18 30 20 13 32 12 C44 13 46 30 44 44 L42 30 C40 22 36 18 32 18 C28 18 24 22 22 30 Z" fill="#2b2533" />
     <path d="M25 29 h5 M34 29 h5" stroke="#b9a6ff" strokeWidth="0.7" opacity="0.7" />
   </Frame>,
+  // 4.22 베스파(공생): 등 뒤로 솟은 키틴 뿔 관, 검붉은 갑각 깃, 뺨의 분홍 독샘 무늬, 빛나는 분홍 눈
+  vespa: (c) => <Frame id="vespa" color="#ff6fb5">
+    <path d="M16 22 L8 4 L22 16 Z M48 22 L56 4 L42 16 Z M28 12 L26 0 L32 10 L38 0 L36 12 Z" fill="#5a3046" />
+    <path d="M5 64 C7 50 18 45 32 45 C46 45 57 50 59 64 Z" fill="#2e1a26" />
+    <path d="M10 58 C14 48 22 45 28 46 L26 52 C20 52 14 55 10 58 Z M54 58 C50 48 42 45 36 46 L38 52 C44 52 50 55 54 58 Z" fill="#7a3a5c" />
+    <path d="M32 49 L32 64" stroke={c} strokeWidth="1" opacity="0.6" />
+    <Face skin="#c9a3a8" shade="#a07c84" />
+    <path d="M20 34 C18 18 24 11 32 11 C40 11 46 18 44 34 L42 24 C39 19 35 17 32 17 C29 17 25 19 22 24 Z" fill="#3a1e2e" />
+    <circle cx="25" cy="36" r="1.2" fill="#ff6fb5" /><circle cx="39" cy="36" r="1.2" fill="#ff6fb5" />
+    <path d="M23 38 l3 2 M41 38 l-3 2" stroke="#ff6fb5" strokeWidth="0.8" strokeLinecap="round" />
+    <path d="M25 29 h5 M34 29 h5" stroke="#ff6fb5" strokeWidth="0.7" opacity="0.85" />
+  </Frame>,
   // 4.9 스카디(서리): 늑대 털 망토, 짧게 땋은 흰 머리, 얼굴의 푸른 사냥 무늬, 뒤로 비스듬한 얼음 창
   skadi: (c) => <Frame id="skadi" color="#e6f6ff">
     <path d="M50 4 L14 60" stroke="#e6f6ff" strokeWidth="2.2" opacity="0.55" />

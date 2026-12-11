@@ -484,7 +484,7 @@ describe('2.2: 공생 기원 셀린', () => {
     expect(commanders.find((c) => c.id === 'magna')?.origin).toBe('고철');
     expect(commanders.find((c) => c.id === 'borea')?.origin).toBe('서리');
     expect(commanders.find((c) => c.id === 'skadi')?.origin).toBe('서리');
-    expect(commanders.filter((c) => !['selin', 'arche', 'orr', 'nox', 'echo', 'magna', 'veil', 'grit', 'helia', 'rien', 'borea', 'skadi'].includes(c.id)).every((c) => (c.origin ?? '강철') === '강철')).toBe(true);
+    expect(commanders.filter((c) => !['selin', 'arche', 'orr', 'nox', 'echo', 'magna', 'veil', 'grit', 'helia', 'rien', 'borea', 'skadi', 'vespa'].includes(c.id)).every((c) => (c.origin ?? '강철') === '강철')).toBe(true);
   });
 
   it('재생 조직: 다친 생체 병력이 스스로 회복하고, 생체가 아닌 병력은 회복하지 않는다', () => {

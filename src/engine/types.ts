@@ -367,6 +367,8 @@ export type CommanderMechanic = { name: string; description: string } & (
       enemyModifiers: StatModifier[] }
   /** 빙판 사냥터 (4.9): 아군 곁에 duration 초 동안 얼음판. 안의 내 병력은 allyModifiers(빨라짐), 안의 적은 이동 속도 × slow (느려진 적이라 파쇄가 든다) */
   | { type: 'iceHunt'; radius: number; recharge: number; duration: number; maxDistance: number; slow: number; allyModifiers: StatModifier[] }
+  /** 4.22 베스파 · 숙주 장악: 구역 안 적(기본 체력 hpCap 이하, 보스·시설 제외) 최대 maxUnits 기를 죽이고 같은 체력 비율의 내 병력으로 duration 초 되살린다 */
+  | { type: 'hostTakeover'; radius: number; recharge: number; maxDistance: number; maxUnits: number; hpCap: number; duration: number; modifiers: StatModifier[] }
 );
 
 /** 사령관 기원 (2.1.0). 출신 기술·생물 계통. 적지 않으면 '강철' */
@@ -861,6 +863,8 @@ export interface UnitState {
   expireAt?: number;
   /** (3.8) 잔향 분신이면 true (반투명하게 그리고, 잔해·파동·병력 수에서 뺀다) */
   echo?: boolean;
+  /** (4.22) 베스파가 숙주 장악으로 빼앗은 꼭두각시면 true (echo 와 함께 켠다. 분홍 빛으로 그린다) */
+  infested?: boolean;
   /** (3.5) 위상 회피를 다시 쓸 수 있는 시각 */
   phaseReadyAt?: number;
   /** (3.5) 마지막으로 위상 관문을 지난 시각 */

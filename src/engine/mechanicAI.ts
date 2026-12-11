@@ -5,7 +5,7 @@
  */
 import type { BattleCtx } from './combat';
 import {
-  magnetPullable, scrapIn, rewindTargets, echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
+  takeoverTargets, magnetPullable, scrapIn, rewindTargets, echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
 } from './mechanics';
 import type { BattleState, MechanicOwner, UnitState, Vec2 } from './types';
 
@@ -53,6 +53,17 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     }
     case 'raiseDead':
       return false; // 3.36.2 패시브: 저절로 일어난다
+    case 'hostTakeover': {
+      if (st.charge < 1) return false;
+      // 내 병력과 맞붙은 적 무리 가운데, 빼앗을 수 있는 적이 둘 이상 모인 곳
+      const foes = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && mine.some((u) => d2(u.pos, e.pos) < 300 * 300));
+      let best: Vec2 | null = null, n = 1;
+      for (const e of foes) {
+        const k = Math.min(m.maxUnits, takeoverTargets(s, e.pos, m, who).length);
+        if (k > n) { n = k; best = e.pos; }
+      }
+      return use(best);
+    }
     case 'magnet': {
       if (st.charge < 1) return false;
       // 적과 맞붙은 병력이 있을 때: 쇳덩이가 많고 끌어올 중장갑이 걸리는 곳 (병력 곁에서 고른다)

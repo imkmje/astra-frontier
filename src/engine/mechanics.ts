@@ -69,7 +69,7 @@
 import { masteredMechanic } from '../data/mastery';
 import { scaleMechanic } from './areaScale';
 import { commanderById, unitById } from '../data/registry';
-import { type BattleCtx, damageArea, dist2 } from './combat';
+import { type BattleCtx, damageArea, damageUnit, dist2 } from './combat';
 import { gain } from './economy';
 import { emit, explosionFx, sound } from './fx';
 import { randRange } from './rng';
@@ -131,6 +131,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'blizzard') return m.radius;
   if (m?.type === 'iceHunt') return m.radius;
   if (m?.type === 'magnet') return m.radius;
+  if (m?.type === 'hostTakeover') return m.radius;
   return null;
 }
 
@@ -153,6 +154,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'blizzard') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   if (m?.type === 'iceHunt') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   if (m?.type === 'magnet') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
+  if (m?.type === 'hostTakeover') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && takeoverTargets(s, pos, m, who).length > 0;
   return false;
 }
 
@@ -162,7 +164,7 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
   const m = mechanicOf(s, who);
   if (!m) return null;
   if (m.type === 'titanCannon') return livingTitans(s, m.unitId, who).map((t) => ({ pos: t.pos, r: m.range }));
-  const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'iceHunt' || m.type === 'magnet' ? m.maxDistance : 0;
+  const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'iceHunt' || m.type === 'magnet' || m.type === 'hostTakeover' ? m.maxDistance : 0;
   if (!d) return null;
   const zones = s.units.filter((u) => u.controller === who && u.hp > 0).map((u) => ({ pos: u.pos, r: d }));
   for (const p of ctx.mission.map.points) if (s.points[p.id]?.owner === 'player') zones.push({ pos: p.pos, r: d });
@@ -293,6 +295,32 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     st.charge = 0;
     emit(s, 'ring', pos, ECLIPSE_COLOR, { life: 0.9, size: m.radius * 2.2 });
     emit(s, 'smoke', pos, '#1a1622', { count: 14, speed: 90, life: 1.6, size: 26, drag: 1 });
+    cue();
+    used();
+    return { ok: true };
+  }
+  if (m.type === 'hostTakeover') {
+    if (st.charge < 1) return { ok: false, reason: 'charge' };
+    if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
+    for (const e of takeoverTargets(s, pos, m, who).slice(0, m.maxUnits)) {
+      const ratio = Math.max(0.05, e.hp / Math.max(1, e.stats.maxHp));
+      const at = { x: e.pos.x, y: e.pos.y };
+      // 위상 회피·방어막에 막히지 않게 걷어 내고 쓰러뜨린다 (처치로 센다)
+      e.shield = 0; e.phaseReadyAt = s.time + 999;
+      damageUnit(s, ctx, e, 1e9, null, 999);
+      if (e.hp > 0) continue;
+      const c = spawnUnit(s, e.defId, 'player', who, at);
+      if (!c) continue;
+      c.echo = true; c.infested = true; c.expireAt = s.time + m.duration;
+      c.buffs.push({ key: HOST_KEY, until: PERMANENT, modifiers: m.modifiers });
+      const def = unitById.get(c.defId);
+      if (def) refreshUnitStats(c, def, s.modifiers[who], s.time);
+      c.hp = c.stats.maxHp * ratio; c.shield = 0;
+      emit(s, 'ring', at, HOST_COLOR, { life: 0.6, size: c.radius * 3.4 });
+      emit(s, 'smoke', at, '#7a2a55', { count: 6, speed: 60, life: 1, size: c.radius, drag: 1 });
+    }
+    st.charge = 0;
+    emit(s, 'ring', pos, HOST_COLOR, { life: 0.9, size: m.radius * 2.2 });
     cue();
     used();
     return { ok: true };
@@ -532,6 +560,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
     if (m.type === 'eclipse') { if (!activeEclipse(s, who)) recharge(m.recharge); updateEclipse(s, m, who, dt); }
     if (m.type === 'blizzard') { if (!activeBlizzard(s, who)) recharge(m.recharge); updateBlizzard(s, m, who, dt); }
     if (m.type === 'iceHunt') { if (!activeHunt(s, who)) recharge(m.recharge); updateHunt(s, m, who, dt); }
+    if (m.type === 'hostTakeover') recharge(m.recharge);
     if (m.type === 'reassemble') {
       recharge(m.recharge);
       // 오래된 잔해는 녹슬어 사라진다
@@ -1126,4 +1155,24 @@ function titanInRange(s: BattleState, unitId: Id, range: number, pos: Vec2, who:
     if (d <= bestD) { bestD = d; best = t; }
   }
   return best;
+}
+
+/* ───────────── 숙주 장악 (4.22 베스파) ───────────── */
+
+export const HOST_COLOR = '#ff6fb5';
+const HOST_KEY = 'host';
+type HostMech = Extract<CommanderMechanic, { type: 'hostTakeover' }>;
+
+/** 구역 안에서 빼앗을 수 있는 적 (체력이 큰 것부터). 보스·시설·열차·기본 체력 hpCap 초과는 뺀다 */
+export function takeoverTargets(s: BattleState, pos: Vec2, m: Pick<HostMech, 'radius' | 'hpCap'>, who: MechanicOwner = 'player'): UnitState[] {
+  const r2 = m.radius * m.radius;
+  const mySide = who === 'player' || who === 'allyAI' ? 'player' : 'enemy';
+  return s.units
+    .filter((u) => {
+      if (u.hp <= 0 || u.side === mySide || dist2(u.pos, pos) > r2) return false;
+      const def = unitById.get(u.defId);
+      if (!def || def.tags.includes('boss') || def.tags.includes('structure') || def.tags.includes('train')) return false;
+      return def.stats.maxHp <= m.hpCap;
+    })
+    .sort((a, b) => b.stats.maxHp - a.stats.maxHp);
 }

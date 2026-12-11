@@ -45,6 +45,7 @@ export const LIVERIES: Record<string, Livery> = {
   helia: { id: 'helia', hull: 0xcfc6ae, dark: 0x5e5340, accent: 0xffd75e },          // 항성: 밝은 상아, 금빛
   grit: { id: 'grit', hull: 0x6e5a44, dark: 0x3a2f26, accent: 0xffb347 },            // 고철: 녹슨 갈색, 주황 용접빛
   veil: { id: 'veil', hull: 0x3e5a66, dark: 0x22323a, accent: 0x7ff0ff },            // 위상: 짙은 청록, 물빛 발광
+  vespa: { id: 'vespa', hull: 0x5a3046, dark: 0x2e1a26, accent: 0xff6fb5 },        // 기생 군락: 검붉은 껍질, 분홍 독빛
   skadi: { id: 'skadi', hull: 0x7e8e9c, dark: 0x343e4a, accent: 0xe6f6ff },          // 서리 사냥꾼: 잿빛 눈, 흰 얼음빛
   borea: { id: 'borea', hull: 0x8ea4b6, dark: 0x3e4c5a, accent: 0x9fd8ff },          // 서리: 눈빛 흰 장갑, 얼음 하늘빛
 };
@@ -84,6 +85,8 @@ const ALLY_STEEL = new THREE.Color(0x7d9cc0);
 const FRIEND_GREEN = 0x8ee05a;
 /** 잔향 분신 (3.8): 연보라로 밝게 (인스턴스 그리기라 반투명 대신 빛깔로 구분) */
 const ECHO_TINT = [1.9, 1.8, 2.7] as const;
+/** 4.22 숙주 장악 꼭두각시: 분홍 기생 빛 */
+const INFEST_TINT = [2.6, 1.2, 2.0] as const;
 /** (4.8) 냉기·눈보라에 걸린 적: 서리 낀 듯 희푸르게 */
 const CHILL_TINT = [1.5, 1.85, 2.3] as const;
 
@@ -651,7 +654,7 @@ export class UnitLayer {
           _q.setFromAxisAngle(UP, tyaw);
           _s.setScalar(sc);
           _m.compose(_p, _q, _s);
-          pool.glow(pool.count, flash, u.echo ? ECHO_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : undefined);
+          pool.glow(pool.count, flash, u.infested ? INFEST_TINT : u.echo ? ECHO_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : undefined);
           pool.hull.setMatrixAt(pool.count++, _m);
         }
         continue;
@@ -674,7 +677,7 @@ export class UnitLayer {
       if (pose) _s.set(sc * pose.body, sc * pose.bodyY, sc * pose.body); else _s.set(sc * (1 + sk * 0.06), sc * (1 - sk * 0.1), sc * (1 + sk * 0.06));
       _m.compose(_p, _q, _s);
       pool.hull.setMatrixAt(pool.count, _m);
-      pool.glow(pool.count, flash, pose?.tint ?? (u.echo ? ECHO_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : undefined));
+      pool.glow(pool.count, flash, pose?.tint ?? (u.infested ? INFEST_TINT : u.echo ? ECHO_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : undefined));
       if (pool.turret) {
         // 포탑: 차체 위 pivot 자리에서 절대 방향으로 돈다
         _off.copy(tpl.model.turret!.pivot).multiplyScalar(sc).applyQuaternion(_q);

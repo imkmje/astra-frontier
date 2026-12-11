@@ -134,6 +134,16 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
       if (!ready) { onToast('일식 충전 중입니다'); return; }
       onAim();
     };
+  } else if (m.type === 'hostTakeover') {
+    title = '숙주 장악';
+    fill = s.mechanic.charge;
+    ready = s.mechanic.charge >= 1;
+    const n = s.units.filter((u) => u.infested && u.controller === 'player' && u.hp > 0).length;
+    sub = ready ? '빼앗을 수 있음' : n ? `꼭두각시 ${n}기 · 충전 ${Math.floor(s.mechanic.charge * 100)}%` : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
+    onClick = () => {
+      if (!ready) { onToast('숙주 장악 충전 중입니다'); return; }
+      onAim();
+    };
   } else if (m.type === 'iceHunt') {
     const e = activeHunt(s);
     title = '빙판 사냥터';

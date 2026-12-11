@@ -205,6 +205,26 @@ const ICONS: Record<string, ReactElement> = {
     <path d="M8 42h32" />
   </>),
 
+  /* ── 베스파 ── */
+  ves_sporeBurst: (<>
+    <circle cx="24" cy="24" r="16" {...F} />
+    <circle cx="24" cy="24" r="16" {...DASH} />
+    <circle cx="24" cy="24" r="5" />
+    <path d="M24 13v-6M24 35v6M13 24h-6M35 24h6M16 16l-4-4M32 32l4 4M32 16l4-4M16 32l-4 4" />
+  </>),
+  ves_feast: (<>
+    <path d="M24 42C14 36 8 28 8 20a8 8 0 0 1 16-2a8 8 0 0 1 16 2c0 8-6 16-16 22Z" {...F} />
+    <path d="M24 42C14 36 8 28 8 20a8 8 0 0 1 16-2a8 8 0 0 1 16 2c0 8-6 16-16 22Z" />
+    <path d="M18 22l6 6 6-6" />
+  </>),
+  ves_broodRain: (<>
+    <path d="M10 6v8M20 4v10M30 6v8M40 4v10" {...DASH} />
+    <ellipse cx="14" cy="32" rx="5" ry="4" {...F} />
+    <ellipse cx="34" cy="32" rx="5" ry="4" {...F} />
+    <ellipse cx="24" cy="38" rx="5" ry="4" {...F} />
+    <ellipse cx="14" cy="32" rx="5" ry="4" /><ellipse cx="34" cy="32" rx="5" ry="4" /><ellipse cx="24" cy="38" rx="5" ry="4" />
+  </>),
+
   /* ── 스카디 ── */
   ska_frostVolley: (<>
     <circle cx="24" cy="30" r="12" {...F} />
@@ -419,6 +439,7 @@ const ICONS: Record<string, ReactElement> = {
 
 /** 부관용 약한 판은 같은 그림을 쓴다 */
 const ALIAS: Record<string, string> = {
+  ves_deputySpore: 'ves_sporeBurst',
   lgn_deputyGuardWall: 'lgn_guardWall', srp_deputyStrafe: 'srp_strafingRun', mrg_deputyTurret: 'mrg_dropTurrets',
   sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage',
   hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field',
