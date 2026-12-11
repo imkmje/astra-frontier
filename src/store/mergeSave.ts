@@ -43,7 +43,8 @@ export function mergeSaves(a: SaveData, b: SaveData, nodes: ResearchNodeDef[]): 
   for (const id of new Set([...Object.keys(a.commanders), ...Object.keys(b.commanders)])) {
     const x = a.commanders[id], y = b.commanders[id];
     if (!x || !y) { commanders[id] = (x ?? y)!; continue; }
-    const doctrine = (newer === a ? x : y).doctrine ?? (newer === a ? y : x).doctrine;
+    // (4.27.1) 나중 쪽이 '기본 패시브'(교리 없음)를 골랐으면 그대로 둔다. 예전에는 다른 쪽 교리로 되돌아갔다
+    const doctrine = (newer === a ? x : y).doctrine;
     // (3.44.1) 지휘 숙련: 마지막으로 바꾼 쪽. 예전에는 합칠 때 빠뜨려 연동할 때마다 배분이 지워졌다
     const xa = x.masteryAt ?? '', ya = y.masteryAt ?? '';
     const ms = xa === ya ? ((newer === a ? x : y).mastery ? (newer === a ? x : y) : (newer === a ? y : x)) : xa > ya ? x : y;
@@ -92,6 +93,20 @@ export function mergeSaves(a: SaveData, b: SaveData, nodes: ResearchNodeDef[]): 
     commanders,
     missions,
   };
+}
+
+/**
+ * (4.27.1) 이 기기에서 고른 것은 이 기기를 따른다: 편성(사령관·부관·아군)과 사령관별 교리.
+ * 기기 시계가 어긋나면 다른 기기의 예전 선택이 '더 최신'으로 판정되어 고를 때마다 되돌아가기 때문.
+ */
+export function keepDeviceChoices(merged: SaveData, device: SaveData): SaveData {
+  const commanders: SaveData['commanders'] = {};
+  for (const [id, c] of Object.entries(merged.commanders)) {
+    const { doctrine: _drop, ...rest } = c;
+    const mine = device.commanders[id]?.doctrine;
+    commanders[id] = device.commanders[id] ? { ...rest, ...(mine ? { doctrine: mine } : {}) } : c;
+  }
+  return { ...merged, loadout: device.loadout, commanders };
 }
 
 /** 진행 내용이 같은지 (updatedAt 은 무시) — 불필요한 업로드를 막는다 */

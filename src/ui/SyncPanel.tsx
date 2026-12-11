@@ -5,7 +5,7 @@ import type { SaveData } from '../engine/types';
 import {
   connect as ghConnect, loadSyncConfig, saveSyncConfig, SyncError, syncOnce, TOKEN_CREATE_URL, type SyncConfig,
 } from '../store/cloudSync';
-import { mergeSaves, sameProgress } from '../store/mergeSave';
+import { keepDeviceChoices, mergeSaves, sameProgress } from '../store/mergeSave';
 import { exportSaveJson } from '../store/saveManager';
 
 type Status = { kind: 'off' | 'busy' | 'ok' | 'error'; message?: string };
@@ -45,9 +45,9 @@ export function useCloudSync(
     try {
       const merge = (a: SaveData, b: SaveData) => cb.current.reconcile(mergeSaves(a, b, researchNodes));
       const base = saveRef.current;
-      // 편성(사령관·부관·아군)은 지금 손에 든 기기의 선택을 따른다. 기기 시계가 어긋나 다른 기기의 예전 선택이
+      // 편성(사령관·부관·아군)과 교리(4.27.1)는 지금 손에 든 기기의 선택을 따른다. 기기 시계가 어긋나 다른 기기의 예전 선택이
       // '더 최신'으로 판정되면 고를 때마다 되돌아가 버린다. 다른 기기의 편성은 앱을 처음 열 때만 받아 온다.
-      const keepLoadout = (x: SaveData, from: SaveData) => (first ? x : cb.current.reconcile({ ...x, loadout: from.loadout }));
+      const keepLoadout = (x: SaveData, from: SaveData) => (first ? x : cb.current.reconcile(keepDeviceChoices(x, from)));
       const r = await syncOnce(c, base, {
         maxLevel: progression.maxCommanderLevel,
         merge: (a, b) => keepLoadout(merge(a, b), a),
@@ -58,7 +58,7 @@ export function useCloudSync(
         let next = r.save;
         // 내려받는 동안 이 기기에서 바뀐 것(사령관을 또 골랐다 등)이 있으면 덮어쓰지 않고 한 번 더 합친다
         const cur = saveRef.current;
-        if (cur !== base) { next = keepLoadout(merge(cur, next), cur); again.current = true; }
+        if (cur !== base) { next = cb.current.reconcile(keepDeviceChoices(merge(cur, next), cur)); again.current = true; } // 내려받는 사이 고른 것은 처음 동기화여도 지킨다
         if (!sameProgress(next, cur) || next.loadout.mainCommanderId !== cur.loadout.mainCommanderId || next.loadout.deputyId !== cur.loadout.deputyId || next.loadout.allyId !== cur.loadout.allyId) cb.current.onMerged(next);
         cfgRef.current = r.config;
         saveSyncConfig(r.config);
