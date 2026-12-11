@@ -31,7 +31,7 @@ import { resolveGlobal } from '../engine/stats';
 import { Num } from './Num';
 import { sfx } from '../audio/sfx';
 import { loadAutoPrefs, saveAutoPrefs, toggleIn } from './autoPrefs';
-import { MechanicButton, mechanicInfo } from './MechanicButton';
+import { MechanicButton, mechanicAutoable, mechanicInfo } from './MechanicButton';
 import { AllyButton } from './AllyButton';
 import { TutorialCoach, tutorialDone } from './TutorialCoach';
 import { MechanicCoach, useMechanicCoach } from './MechanicCoach';
@@ -123,6 +123,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     const pref = loadAutoPrefs();
     state.auto.produceSet = pref.produceAll ? [...state.buildable] : pref.produceSet.filter((id) => state.buildable.includes(id));
     state.auto.skillSet = pref.skillSet.filter((id) => state.skills.some((k) => k.skillId === id));
+    state.auto.mechanic = pref.mechanic === true && mechanicAutoable(state);
     return l;
   }, [mission, loadout, themeColor, unitColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, allyLevel, resume, twist, weeklyKey, mastery, carry, supplies]);
   const [confirming, setConfirming] = useState(false);
@@ -285,7 +286,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
 
   const alloyRate = alloyPerSecond(s, loop.ctx);
   const etherRate = (mission.baseEtherPerSecond ?? 0) * resolveGlobal('etherIncome', 1, s.modifiers.player) + nodeEtherPerSecond(s, loop.ctx);
-  const saveAuto = (produceAll = s.buildable.length > 0 && s.buildable.every((id) => s.auto.produceSet.includes(id))) => saveAutoPrefs({ produceSet: s.auto.produceSet, skillSet: s.auto.skillSet, produceAll });
+  const saveAuto = (produceAll = s.buildable.length > 0 && s.buildable.every((id) => s.auto.produceSet.includes(id))) => saveAutoPrefs({ produceSet: s.auto.produceSet, skillSet: s.auto.skillSet, produceAll, mechanic: !!s.auto.mechanic });
   /** (3.27) 자동 생산 한 번에 켜기/끄기 */
   const toggleAutoAll = () => {
     const on = s.auto.produceSet.length === 0;
@@ -297,9 +298,18 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const toggleAutoSkillAll = () => {
     const on = s.auto.skillSet.length === 0;
     s.auto.skillSet = on ? s.skills.map((k) => k.skillId) : [];
-    if (on) setAimingSlot((cur) => (cur === MECHANIC_SLOT ? cur : null));
+    // (4.26) 고유 장치도 함께 켜고 끈다
+    const mech = mechanicAutoable(s);
+    if (mech) s.auto.mechanic = on;
+    if (on) setAimingSlot(null);
     saveAuto(); rerender();
-    setToast(on ? '모든 스킬 자동 사용 켬 (스킬을 길게 눌러 하나씩 뺄 수 있습니다)' : '스킬 자동 사용 끔', 2600);
+    setToast(on ? `모든 스킬${mech ? '과 고유 장치' : ''} 자동 사용 켬 (길게 눌러 하나씩 끌 수 있습니다)` : `스킬${mech ? '·고유 장치' : ''} 자동 사용 끔`, 2600);
+  };
+  /** (4.26) 고유 장치 자동 사용 켜기/끄기 */
+  const toggleAutoMechanic = () => {
+    s.auto.mechanic = !s.auto.mechanic;
+    if (s.auto.mechanic) setAimingSlot((cur) => (cur === MECHANIC_SLOT ? null : cur));
+    saveAuto(); rerender();
   };
   const toggleAutoSkill = (slot: number) => {
     const id = s.skills[slot]?.skillId;
@@ -320,7 +330,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           nodesOwned: mission.map.points.filter((p) => p.kind === 'alloyNode' && s.points[p.id]?.owner === 'player').length,
           nodesTotal: mission.map.points.filter((p) => p.kind === 'alloyNode').length,
         }
-          : info.kind === 'mechanic' ? mechanicInfo(s)
+          : info.kind === 'mechanic' ? mechanicInfo(s, mechanicAutoable(s) ? !!s.auto.mechanic : undefined)
           : info;
 
   const onGroup = (g: Group) => {
@@ -550,6 +560,9 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
               toggleAutoProduce(infoTarget.id);
               const n = s.auto.produceSet.length;
               setToast(`${unitById.get(infoTarget.id)?.name}: 자동 생산 ${s.auto.produceSet.includes(infoTarget.id) ? `켬${n > 1 ? ` (${n}종 번갈아)` : ''}` : '끔'}`);
+            } else if (infoTarget.kind === 'mechanic') {
+              toggleAutoMechanic();
+              setToast(`${mechanicOf(s)?.name ?? '고유 장치'}: 자동 사용 ${s.auto.mechanic ? '켬' : '끔'}`);
             }
             setInfo(null);
           }} />

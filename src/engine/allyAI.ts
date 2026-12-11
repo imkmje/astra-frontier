@@ -17,8 +17,8 @@ import { planSkill } from './autoplay';
 import type { BattleCtx } from './combat';
 import { startEffect } from './effects';
 import { emit } from './fx';
-import { deferIfSieged, toggleSiege, tryDropProduced } from './mechanics';
-import { planMechanic } from './mechanicAI';
+import { deferIfSieged, tryDropProduced } from './mechanics';
+import { autoSiege, planMechanic } from './mechanicAI';
 import { skillTweakOf } from './perks';
 import { roleFormation } from './simulation';
 import { spawnUnit } from './spawn';
@@ -135,7 +135,7 @@ const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 function think(s: BattleState, ctx: BattleCtx, a: AllyState): void {
   const mine = allyUnits(s);
   if (!mine.length) return;
-  autoSiege(s, mine);
+  autoSiege(s, mine, 'allyAI');
   const base = basePoint(ctx);
   const front = base ? { x: base.pos.x + base.radius + 120, y: base.pos.y - 40 } : rallyPos(ctx);
 
@@ -228,15 +228,3 @@ function castOne(s: BattleState, ctx: BattleCtx, a: AllyState): void {
   }
 }
 
-/** 공성 병종: 멈춰 있고 적이 사거리 가까이 오면 전개 */
-function autoSiege(s: BattleState, mine: UnitState[]): void {
-  const foes = s.units.filter((u) => u.side === 'enemy' && u.hp > 0);
-  const ids: number[] = [];
-  for (const u of mine) {
-    if (u.siegeState !== 'mobile' || !unitById.get(u.defId)?.siege) continue;
-    const settled = u.order.type === 'idle' || (u.order.type === 'attackMove' && d2(u.pos, u.order.pos) < 70 ** 2);
-    const reach = u.stats.attackRange * 1.3;
-    if (settled && foes.some((f) => d2(f.pos, u.pos) <= reach * reach)) ids.push(u.uid);
-  }
-  if (ids.length) toggleSiege(s, ids, 'allyAI');
-}

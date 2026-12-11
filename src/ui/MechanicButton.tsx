@@ -210,11 +210,13 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
   }
 
   return (
-    <HoldButton className={`cbtn cut${hint && !aiming ? ' hint-pulse' : ''}`} ariaPressed={aiming} onTap={onClick} onHold={onInfo} ariaLabel={`${m.name}: ${title}. 길게 누르면 설명`}
+    <HoldButton className={`cbtn cut${hint && !aiming ? ' hint-pulse' : ''}`} ariaPressed={aiming} onTap={onClick} onHold={onInfo} ariaLabel={`${m.name}: ${title}${s.auto.mechanic ? ', 자동 사용 중' : ''}. 길게 누르면 설명`}
       style={{
         ...S.btn,
         opacity: ready ? 1 : 0.75,
+        ...(s.auto.mechanic ? { paddingTop: 12 } : {}),
       }} state={aiming ? 'aim' : ready && fill !== null ? 'ready' : undefined}>
+      {s.auto.mechanic && <span aria-hidden style={S.autoTag}>자동</span>}
       <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{title}</span>
       <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
       {fill !== null && <span className="hud-bar" style={{ ...S.bar, width: `${fill * 100}%` }} />}
@@ -228,10 +230,14 @@ const S = {
     gap: 2, minHeight: 56, minWidth: 'clamp(96px, 10vw, 124px)', padding: '0 10px',
   },
   bar: { position: 'absolute', left: 0, bottom: 0, height: 3, background: 'var(--accent)' },
+  autoTag: { position: 'absolute', top: 2, right: 3, fontSize: 10, fontWeight: 800, lineHeight: 1, padding: '2px 4px', color: '#14150f', background: 'var(--accent)' },
 } satisfies Record<string, CSSProperties>;
 
 /** 길게 눌러 여는 설명 카드 내용 (3.36.2): 사령관 이름 · 장치 이름, 장치 설명, 쓰는 법 */
-export function mechanicInfo(s: BattleState): { kind: 'mechanic'; title: string; body: string; how: string } | null {
+/** (4.26) 자동 사용을 켤 수 있는 장치인가 (망령 일으키기는 원래 저절로 된다) */
+export const mechanicAutoable = (s: BattleState) => { const m = mechanicOf(s); return !!m && m.type !== 'raiseDead'; };
+
+export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'; title: string; body: string; how: string; auto?: boolean } | null {
   const m = mechanicOf(s);
   const c = commanderById.get(s.loadout.mainCommanderId);
   if (!m) return null;
@@ -239,5 +245,5 @@ export function mechanicInfo(s: BattleState): { kind: 'mechanic'; title: string;
     : m.type === 'siegeMode' ? '공성 병종을 고른 뒤 버튼을 누르면 전개·해제'
     : m.type === 'dropBeacon' ? '버튼을 누른 뒤 지도에서 강하 지점을 고르기 (충전 없음)'
     : '아래 막대가 다 차면 버튼을 누른 뒤 지도에서 쓸 곳을 고르기';
-  return { kind: 'mechanic', title: `${c?.name ?? ''}의 고유 장치 · ${m.name}`, body: m.description, how };
+  return { kind: 'mechanic', title: `${c?.name ?? ''}의 고유 장치 · ${m.name}`, body: m.description, how, ...(auto !== undefined ? { auto } : {}) };
 }

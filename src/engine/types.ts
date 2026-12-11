@@ -1035,6 +1035,9 @@ export interface BattleState {
     /** 알아서 쓸 스킬 (스킬 버튼을 길게 눌러 넣고 뺀다) */
     skillSet: Id[];
     skillTimer: number;
+    /** (4.26) 주력 사령관의 고유 장치도 알아서 쓴다 (AI 아군과 같은 판단, mechanicAI.ts) */
+    mechanic?: boolean;
+    mechanicTimer?: number;
   };
   /** 집결지: 새로 나온 병력이 여기로 합류. 후퇴 목적지이기도 하다. null = 기지 앞 */
   rally: Vec2 | null;

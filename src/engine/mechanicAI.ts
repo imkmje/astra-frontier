@@ -4,8 +4,9 @@
  * 사람이 할 법한 단순한 판단만 한다. 공성 모드는 allyAI.autoSiege 가 따로 맡는다.
  */
 import type { BattleCtx } from './combat';
+import { unitById } from '../data/registry';
 import {
-  takeoverTargets, magnetPullable, scrapIn, rewindTargets, echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
+  toggleSiege, takeoverTargets, magnetPullable, scrapIn, rewindTargets, echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
 } from './mechanics';
 import type { BattleState, MechanicOwner, UnitState, Vec2 } from './types';
 
@@ -155,4 +156,29 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       return false;
   }
   return false;
+}
+
+/** 공성 병종: 멈춰 있고 적이 사거리 가까이 오면 전개 (AI 아군 · 자동 장치 공용) */
+export function autoSiege(s: BattleState, mine: UnitState[], who: MechanicOwner): void {
+  const foes = s.units.filter((u) => u.side === 'enemy' && u.hp > 0);
+  const ids: number[] = [];
+  for (const u of mine) {
+    if (u.siegeState !== 'mobile' || !unitById.get(u.defId)?.siege) continue;
+    const settled = u.order.type === 'idle' || (u.order.type === 'attackMove' && d2(u.pos, u.order.pos) < 70 ** 2);
+    const reach = u.stats.attackRange * 1.3;
+    if (settled && foes.some((f) => d2(f.pos, u.pos) <= reach * reach)) ids.push(u.uid);
+  }
+  if (ids.length) toggleSiege(s, ids, who);
+}
+
+/** (4.26) 플레이어 주력 사령관의 장치 자동 사용: 1초마다 한 번 판단 */
+export function autoMechanic(s: BattleState, ctx: BattleCtx): boolean {
+  const m = mechanicOf(s, 'player');
+  if (!m) return false;
+  if (m.type === 'siegeMode') {
+    const before = s.units.filter((u) => u.siegeState === 'sieged').length;
+    autoSiege(s, s.units.filter((u) => u.controller === 'player' && u.hp > 0), 'player');
+    return s.units.filter((u) => u.siegeState === 'sieged').length > before;
+  }
+  return planMechanic(s, ctx, 'player');
 }

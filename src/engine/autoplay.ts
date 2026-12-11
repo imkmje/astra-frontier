@@ -12,6 +12,7 @@
  */
 import { skillById, unitById } from '../data/registry';
 import type { BattleCtx } from './combat';
+import { autoMechanic } from './mechanicAI';
 import { castSkill, canCast, commandProduce, unitCostOf } from './simulation';
 import type { BattleState, Effect, SkillDef, UnitState, Vec2 } from './types';
 
@@ -24,6 +25,10 @@ const ENGAGE_DIST = 260;
 
 export function updateAutoplay(s: BattleState, ctx: BattleCtx, dt: number): void {
   const a = s.auto;
+  if (a.mechanic) {
+    a.mechanicTimer = (a.mechanicTimer ?? 0) - dt;
+    if (a.mechanicTimer <= 0) { a.mechanicTimer = 1; autoMechanic(s, ctx); }
+  }
   if (a.produceSet.length) autoProduce(s);
   if (a.skillSet.length) {
     a.skillTimer -= dt;

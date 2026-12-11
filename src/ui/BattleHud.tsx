@@ -229,7 +229,7 @@ export type InfoTarget =
   | { kind: 'skill'; slot: number; cost: number; auto: boolean }
   | { kind: 'unit'; id: string; cost: { alloy: number; ether: number }; auto: boolean }
   | { kind: 'pad'; key: PadKey }
-  | { kind: 'mechanic'; title: string; body: string; how: string }
+  | { kind: 'mechanic'; title: string; body: string; how: string; auto?: boolean }
   | { kind: 'income'; alloy: { base: number; nodes: number; total: number }; ether: number;
       earned: { base: number; nodes: number; salvage: number; waves: number }; nodesOwned: number; nodesTotal: number };
 
@@ -289,6 +289,7 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
   } else if (target.kind === 'mechanic') {
     title = target.title; body = target.body;
     facts = [['쓰는 법', target.how]];
+    if (target.auto !== undefined) { autoLabel = '자동 사용'; auto = target.auto; }
     pos = { bottom: 128, left: 'clamp(256px, 23vw, 292px)' };
   } else {
     const h = PAD_HELP[target.key];
@@ -333,6 +334,8 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
         <span style={{ fontSize: 13, color: 'var(--ink-dim)', lineHeight: 1.45 }}>
           {target.kind === 'skill'
             ? '켜 두면 상황을 보고 알아서 씁니다 (적이 몰렸을 때 공격, 아군이 다쳤을 때 회복 등).'
+            : target.kind === 'mechanic'
+            ? 'AI 아군 사령관과 같은 판단으로 1초마다 살펴 씁니다 (병력이 적과 맞붙었을 때, 충전이 다 찼을 때 등). 직접 눌러 써도 됩니다.'
             : '켜 둔 병종들을 번갈아 생산해 대기열을 2칸으로 유지합니다. 스킬용 에테르 30은 남겨 둡니다.'}
         </span>
       )}
