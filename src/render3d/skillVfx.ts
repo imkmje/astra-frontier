@@ -1,0 +1,412 @@
+/**
+ * 4.42 스킬 입체 연출: 바닥에 그리던 원·선 위에, 하늘에서 내려오는 빛·떨어지는 포탄·솟는 막 같은 3D 움직임을 더한다.
+ *
+ *  · 범위 타격(지연 있음) : 예고 동안 하늘에서 빛기둥이 내려오며 좁아지고(에너지형), 또는 포탄이 비스듬히 떨어진다(포격형).
+ *                          바닥 원은 0 에서 제 크기까지 차오른다. 맞는 순간 충격파 고리 + 위로 솟는 섬광.
+ *  · 광선                : 하늘의 한 줄에서 바닥 선까지 빛의 장막이 드리우고, 바닥 띠가 시작점에서 끝까지 뻗어 나간다.
+ *  · 지대                : 반투명 빛벽이 솟아오르고 안쪽에 떠오르는 빛 알갱이 고리가 돈다.
+ *  · 방벽                : 반구 막이 아래에서 위로 차오르고, 맞아 깎이면 흐려진다.
+ *  · 범위 강화·치유       : 퍼지는 바닥 고리와 위로 솟는 빛 고리.
+ *  · 헬리아 집광 렌즈     : 하늘에 뜬 금빛 렌즈와 빛 원뿔. 옮기면 옛 자리는 접히듯 사라지고 새 자리에 렌즈가 하늘에서 내려와 점점 커진다.
+ *
+ * 화면 좌표(픽셀) → 3D(m) 는 전장과 같이 0.1 배. 시간은 전투 시간(일시정지·배속을 따른다).
+ */
+import * as THREE from 'three';
+import type { ActiveEffectState, BattleState } from '../engine/types';
+import { skillById } from '../data/registry';
+import { mstate, mechanicOwners } from '../engine/mechanics';
+
+const K = 0.1;
+type Ground = (x: number, z: number) => number;
+
+/* ───── 공용 도형·그림 ───── */
+let shared: {
+  col: THREE.CylinderGeometry; disc: THREE.CircleGeometry; ring: THREE.RingGeometry; thin: THREE.RingGeometry;
+  plane: THREE.PlaneGeometry; dome: THREE.SphereGeometry; cone: THREE.ConeGeometry; ball: THREE.SphereGeometry;
+  fade: THREE.Texture | null; soft: THREE.Texture | null; hex: THREE.Texture | null;
+} | null = null;
+function S() {
+  if (shared) return shared;
+  const canvasTex = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void): THREE.Texture | null => {
+    if (typeof document === 'undefined') return null;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); if (!g) return null;
+    draw(g);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  };
+  shared = {
+    col: new THREE.CylinderGeometry(1, 1, 1, 28, 1, true).translate(0, 0.5, 0),
+    disc: new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2),
+    ring: new THREE.RingGeometry(0.82, 1, 64).rotateX(-Math.PI / 2),
+    thin: new THREE.RingGeometry(0.95, 1, 64).rotateX(-Math.PI / 2),
+    plane: new THREE.PlaneGeometry(1, 1),
+    dome: new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+    cone: new THREE.ConeGeometry(1, 1, 32, 1, true).translate(0, -0.5, 0),
+    ball: new THREE.SphereGeometry(1, 12, 8),
+    // 세로로 아래가 밝고 위로 사라지는 띠 (빛기둥·빛벽)
+    fade: canvasTex(4, 128, (g) => {
+      const gr = g.createLinearGradient(0, 128, 0, 0);
+      gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 4, 128);
+    }),
+    // 가운데가 밝은 둥근 빛 (바닥 원)
+    soft: canvasTex(64, 64, (g) => {
+      const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    }),
+    // 방벽 육각 무늬
+    hex: canvasTex(128, 128, (g) => {
+      g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 2;
+      const s = 16, w = s * 1.5, h = s * Math.sqrt(3);
+      for (let x = -s; x < 128 + s; x += w) for (let y = -h; y < 128 + h; y += h) {
+        const oy = y + ((Math.round(x / w) & 1) ? h / 2 : 0);
+        g.beginPath();
+        for (let k = 0; k <= 6; k++) { const a = (k * Math.PI) / 3; const px = x + Math.cos(a) * s, py = oy + Math.sin(a) * s; if (k) g.lineTo(px, py); else g.moveTo(px, py); }
+        g.stroke();
+      }
+    }),
+  };
+  if (shared.hex) { shared.hex.wrapS = shared.hex.wrapT = THREE.RepeatWrapping; shared.hex.repeat.set(6, 3); }
+  return shared;
+}
+
+function glowMat(color: THREE.Color, map?: THREE.Texture | null, side: THREE.Side = THREE.DoubleSide): THREE.MeshBasicMaterial {
+  return new THREE.MeshBasicMaterial({ color, map: map ?? null, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side, toneMapped: false, fog: false });
+}
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const easeOut = (t: number) => 1 - (1 - t) ** 3;
+
+/* ───── 연출 한 벌 ───── */
+interface Show {
+  root: THREE.Group;
+  /** live: 효과가 아직 살아 있는가. after: 효과가 끝난 뒤 흐른 시간(초) */
+  tick(e: ActiveEffectState | null, after: number, t: number): void;
+  /** 끝난 뒤 이만큼 더 보여 준다 */
+  tail: number;
+}
+
+type Style = 'energy' | 'shell' | 'spark';
+function styleOf(e: ActiveEffectState): Style {
+  const p = e.sourceSkillId ? skillById.get(e.sourceSkillId)?.fx?.particles : undefined;
+  if (p === 'debris' || p === 'smoke') return 'shell';
+  if (p === 'sparks') return 'spark';
+  if (!e.sourceSkillId) return 'shell'; // 포격의 낱발 포탄 등
+  return 'energy';
+}
+function colorOf(e: ActiveEffectState): THREE.Color {
+  const c = e.sourceSkillId ? skillById.get(e.sourceSkillId)?.fx?.color : undefined;
+  if (c) return new THREE.Color(c);
+  return new THREE.Color(e.side === 'enemy' ? 0xff6a4a : 0xffc070);
+}
+
+function mats(root: THREE.Object3D): THREE.MeshBasicMaterial[] {
+  const out: THREE.MeshBasicMaterial[] = [];
+  root.traverse((o) => { const m = (o as THREE.Mesh).material; if (m && !Array.isArray(m)) out.push(m as THREE.MeshBasicMaterial); });
+  return out;
+}
+
+/** 범위 타격 */
+function strikeShow(e: ActiveEffectState, ground: Ground): Show {
+  const sh = S();
+  const fx = e.effect as Extract<ActiveEffectState['effect'], { kind: 'damageArea' }>;
+  const R = fx.radius * K, delay = fx.delay ?? 0;
+  const X = e.pos.x * K, Z = e.pos.y * K, Y = ground(X, Z);
+  const col = colorOf(e), style = styleOf(e);
+  const root = new THREE.Group(); root.position.set(X, Y + 0.05, Z);
+  const fill = new THREE.Mesh(sh.disc, glowMat(col, sh.soft)); root.add(fill);
+  const edge = new THREE.Mesh(sh.thin, glowMat(col)); edge.scale.setScalar(R); root.add(edge);
+  const column = new THREE.Mesh(sh.col, glowMat(col, sh.fade)); root.add(column);
+  const core = new THREE.Mesh(sh.col, glowMat(new THREE.Color(1, 1, 1), sh.fade)); root.add(core);
+  const shock = new THREE.Mesh(sh.ring, glowMat(col)); root.add(shock);
+  const flash = new THREE.Mesh(sh.col, glowMat(col.clone().lerp(new THREE.Color(1, 1, 1), 0.5), sh.fade)); root.add(flash);
+  // 포격형: 비스듬히 떨어지는 포탄과 꼬리
+  const shell = new THREE.Mesh(sh.ball, glowMat(col.clone().lerp(new THREE.Color(1, 1, 1), 0.4), null, THREE.FrontSide));
+  const trail = new THREE.Mesh(sh.col, glowMat(col, sh.fade));
+  if (style === 'shell') { root.add(shell, trail); }
+  const tilt = new THREE.Vector3(-0.45, 1, 0.3).normalize();
+  const tailLen = Math.max(6, R * 3);
+  return {
+    root, tail: 0.7,
+    tick(live, after, t) {
+      const [mFill, mEdge, mCol, mCore, mShock, mFlash, mShell, mTrail] = [fill, edge, column, core, shock, flash, shell, trail].map((m) => m.material as THREE.MeshBasicMaterial);
+      if (live && delay > 0 && live.elapsed < delay) {
+        const k = clamp01(live.elapsed / delay);
+        // 바닥 원이 0 → 제 크기로 차오른다
+        fill.scale.setScalar(Math.max(0.01, R * easeOut(k))); mFill.opacity = 0.25 + 0.35 * k;
+        mEdge.opacity = 0.55 + 0.35 * Math.sin(t * 14);
+        mShock.opacity = 0; mFlash.opacity = 0;
+        if (style === 'shell') {
+          mCol.opacity = 0; mCore.opacity = 0;
+          const h = (1 - k) ** 1.3 * 22;
+          shell.position.copy(tilt).multiplyScalar(h); shell.scale.setScalar(Math.max(0.35, R * 0.12));
+          mShell.opacity = k > 0.05 ? 1 : k * 20;
+          trail.position.copy(shell.position); trail.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tilt);
+          trail.scale.set(shell.scale.x * 0.7, tailLen * Math.min(1, k * 3), shell.scale.x * 0.7); mTrail.opacity = 0.7;
+        } else {
+          // 하늘에서 빛이 내려온다: 아래 끝이 높은 곳에서 바닥까지 내려오고, 굵기는 넓게 시작해 좁아진다
+          const bottom = (1 - easeOut(k)) * 16, top = 26;
+          const w = R * (1.1 - 0.75 * k) * (style === 'spark' ? 0.5 : 1);
+          column.position.y = bottom; column.scale.set(w, top - bottom, w);
+          mCol.opacity = (0.06 + 0.2 * k) * (style === 'spark' ? 0.7 + 0.3 * Math.sin(t * 40) : 1);
+          core.position.y = bottom; core.scale.set(w * 0.22, top - bottom, w * 0.22); mCore.opacity = 0.12 + 0.38 * k;
+        }
+        return;
+      }
+      // 맞는 순간 (지연 없는 타격은 처음부터 여기)
+      const a = live && delay <= 0 ? live.elapsed : after + (live ? live.elapsed - delay : 0);
+      const k = clamp01(a / 0.55);
+      mFill.opacity = 0.45 * (1 - k); fill.scale.setScalar(R * (1 + 0.15 * k));
+      mEdge.opacity = 0.8 * (1 - k);
+      shock.scale.setScalar(R * (0.35 + 1.2 * easeOut(k))); mShock.opacity = 0.9 * (1 - k);
+      const fw = R * (0.55 + 0.4 * k);
+      flash.position.y = 0; flash.scale.set(fw * 0.7, 9 * (1 - 0.5 * k), fw * 0.7); mFlash.opacity = 0.5 * (1 - k) ** 1.5;
+      mCol.opacity = 0; mCore.opacity = 0; mShell.opacity = 0; mTrail.opacity = 0;
+    },
+  };
+}
+
+/** 광선 */
+function beamShow(e: ActiveEffectState, ground: Ground): Show {
+  const sh = S();
+  const fx = e.effect as Extract<ActiveEffectState['effect'], { kind: 'beam' }>;
+  const L = fx.length * K, W = fx.width * K;
+  const X = e.pos.x * K, Z = e.pos.y * K;
+  const ex = X + Math.cos(e.dir) * L, ez = Z + Math.sin(e.dir) * L;
+  const col = colorOf(e);
+  const root = new THREE.Group();
+  const mid = new THREE.Vector3((X + ex) / 2, 0, (Z + ez) / 2);
+  root.position.set(mid.x, ground(mid.x, mid.z) + 0.1, mid.z);
+  root.rotation.y = -e.dir;
+  // 바닥 띠 (x 축 방향으로 길다)
+  const strip = new THREE.Mesh(sh.plane, glowMat(col, sh.soft)); strip.rotation.x = -Math.PI / 2; root.add(strip);
+  const line = new THREE.Mesh(sh.plane, glowMat(new THREE.Color(1, 1, 1))); line.rotation.x = -Math.PI / 2; line.position.y = 0.05; root.add(line);
+  // 하늘에서 드리우는 빛 장막 (세로 판)
+  const curtain = new THREE.Mesh(sh.plane, glowMat(col, sh.fade)); root.add(curtain);
+  const curtain2 = new THREE.Mesh(sh.plane, glowMat(col, sh.fade)); curtain2.rotation.y = Math.PI / 2; root.add(curtain2);
+  const dur = fx.duration;
+  return {
+    root, tail: 0.45,
+    tick(live, after, t) {
+      const el = live ? live.elapsed : dur + after;
+      const grow = easeOut(clamp01(el / 0.35));
+      const fade = live ? 1 : clamp01(1 - after / 0.45);
+      const flick = 0.85 + 0.15 * Math.sin(t * 31) * Math.sin(t * 17);
+      const len = L * grow;
+      // 띠는 시작점에서 끝으로 뻗어 나간다
+      strip.scale.set(len, W * 1.6, 1); strip.position.x = -L / 2 + len / 2;
+      line.scale.set(len, W * 0.18, 1); line.position.x = strip.position.x;
+      (strip.material as THREE.MeshBasicMaterial).opacity = 0.4 * fade * flick;
+      (line.material as THREE.MeshBasicMaterial).opacity = 0.9 * fade * flick;
+      const h = 8;
+      curtain.scale.set(len, h, 1); curtain.position.set(strip.position.x, h / 2, 0);
+      (curtain.material as THREE.MeshBasicMaterial).opacity = 0.16 * fade * flick;
+      // 장막 하나는 끝에서 살짝 비껴 서서 두께가 보이게
+      curtain2.scale.set(W * 1.2, h, 1); curtain2.position.set(-L / 2 + len, h / 2, 0);
+      (curtain2.material as THREE.MeshBasicMaterial).opacity = 0.22 * fade * flick;
+    },
+  };
+}
+
+/** 지대 (느리게 하기·지속 피해) */
+function zoneShow(e: ActiveEffectState, ground: Ground): Show {
+  const sh = S();
+  const fx = e.effect as Extract<ActiveEffectState['effect'], { kind: 'zone' }>;
+  const R = fx.radius * K;
+  const X = e.pos.x * K, Z = e.pos.y * K;
+  const col = colorOf(e);
+  const root = new THREE.Group(); root.position.set(X, ground(X, Z) + 0.05, Z);
+  const wall = new THREE.Mesh(sh.col, glowMat(col, sh.fade)); root.add(wall);
+  const floor = new THREE.Mesh(sh.disc, glowMat(col, sh.soft)); floor.scale.setScalar(R); root.add(floor);
+  const motes = new THREE.Group(); root.add(motes);
+  const n = Math.min(18, 6 + Math.round(R));
+  for (let i = 0; i < n; i++) { const b = new THREE.Mesh(sh.ball, glowMat(col.clone().lerp(new THREE.Color(1, 1, 1), 0.3), null, THREE.FrontSide)); b.userData.k = i / n; motes.add(b); }
+  return {
+    root, tail: 0.5,
+    tick(live, after, t) {
+      const el = live ? live.elapsed : fx.duration + after;
+      const rise = easeOut(clamp01(el / 0.5));
+      const fade = live ? clamp01(Math.min(1, (fx.duration - el) / 0.5 + 0.2)) : clamp01(1 - after / 0.5) * 0.2;
+      wall.scale.set(R, 5 * rise, R); (wall.material as THREE.MeshBasicMaterial).opacity = 0.3 * fade;
+      (floor.material as THREE.MeshBasicMaterial).opacity = 0.22 * fade;
+      motes.rotation.y = t * 0.5;
+      for (const b of motes.children) {
+        const k = b.userData.k as number;
+        const a = k * Math.PI * 2, ph = (t * 0.4 + k * 3.7) % 1;
+        b.position.set(Math.cos(a) * R * (0.35 + 0.6 * ((k * 7.3) % 1)), ph * 4.5, Math.sin(a) * R * (0.35 + 0.6 * ((k * 7.3) % 1)));
+        b.scale.setScalar(0.18 + 0.12 * Math.sin(ph * Math.PI));
+        (( b as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = Math.sin(ph * Math.PI) * 0.9 * fade;
+      }
+    },
+  };
+}
+
+/** 방벽: 반구 막 */
+function barrierShow(e: ActiveEffectState, ground: Ground): Show {
+  const sh = S();
+  const fx = e.effect as Extract<ActiveEffectState['effect'], { kind: 'barrier' }>;
+  const R = fx.radius * K;
+  const X = e.pos.x * K, Z = e.pos.y * K;
+  const col = new THREE.Color(0x7fe8ff);
+  const root = new THREE.Group(); root.position.set(X, ground(X, Z), Z);
+  const dome = new THREE.Mesh(sh.dome, glowMat(col, sh.hex)); root.add(dome);
+  const skin = new THREE.Mesh(sh.dome, glowMat(col, null, THREE.BackSide)); root.add(skin);
+  const base = new THREE.Mesh(sh.ring, glowMat(col)); base.scale.setScalar(R); base.position.y = 0.06; root.add(base);
+  let lastHp = -1, hit = 0;
+  return {
+    root, tail: 0.4,
+    tick(live, after, t) {
+      const el = live ? live.elapsed : fx.duration + after;
+      const up = easeOut(clamp01(el / 0.45));
+      const hpK = live ? clamp01(live.hp / (fx.hp * live.scale || 1)) : 0;
+      if (live) { if (lastHp >= 0 && live.hp < lastHp) hit = 1; lastHp = live.hp; }
+      hit = Math.max(0, hit - 0.08);
+      const fade = live ? 1 : clamp01(1 - after / 0.4);
+      dome.scale.set(R, R * 0.7 * up, R); skin.scale.copy(dome.scale).multiplyScalar(0.99);
+      const map = (dome.material as THREE.MeshBasicMaterial).map; if (map) map.offset.y = -t * 0.05;
+      (dome.material as THREE.MeshBasicMaterial).opacity = (0.18 + 0.3 * hpK + 0.4 * hit) * fade;
+      (skin.material as THREE.MeshBasicMaterial).opacity = (0.05 + 0.08 * hpK) * fade;
+      (base.material as THREE.MeshBasicMaterial).opacity = (0.5 + 0.3 * hpK) * fade;
+    },
+  };
+}
+
+/** 범위 강화·치유: 퍼지는 고리 + 솟는 빛 고리 */
+function pulseShow(e: ActiveEffectState, ground: Ground, radius: number): Show {
+  const sh = S();
+  const R = radius * K;
+  const X = e.pos.x * K, Z = e.pos.y * K;
+  const col = colorOf(e);
+  const root = new THREE.Group(); root.position.set(X, ground(X, Z) + 0.08, Z);
+  const wave = new THREE.Mesh(sh.ring, glowMat(col)); root.add(wave);
+  const rings = [0, 1, 2].map(() => { const r = new THREE.Mesh(sh.thin, glowMat(col)); root.add(r); return r; });
+  const pillar = new THREE.Mesh(sh.col, glowMat(col, sh.fade)); root.add(pillar);
+  let age = 0, last = -1;
+  return {
+    root, tail: 1.2,
+    tick(live, after, t) {
+      if (last < 0) last = t;
+      age += Math.max(0, Math.min(0.1, t - last)); last = t;
+      const k = clamp01(age / 1.1);
+      wave.scale.setScalar(R * easeOut(k)); (wave.material as THREE.MeshBasicMaterial).opacity = 0.8 * (1 - k);
+      rings.forEach((r, i) => {
+        const q = clamp01((age - i * 0.15) / 1.0);
+        r.scale.setScalar(R * (0.85 - 0.2 * q)); r.position.y = q * 6;
+        (r.material as THREE.MeshBasicMaterial).opacity = q > 0 ? 0.7 * Math.sin(q * Math.PI) : 0;
+      });
+      pillar.scale.set(R * 0.5, 6, R * 0.5); (pillar.material as THREE.MeshBasicMaterial).opacity = 0.22 * (1 - k);
+      void live; void after;
+    },
+  };
+}
+
+/* ───── 헬리아 집광 렌즈 ───── */
+class LensVis {
+  root = new THREE.Group();
+  private lens = new THREE.Group();
+  private glass: THREE.Mesh; private rim: THREE.Mesh; private rim2: THREE.Mesh;
+  private cone: THREE.Mesh; private pool: THREE.Mesh; private shaft: THREE.Mesh;
+  /** 0 → 1 로 자라며 나타나고, 사라질 때는 1 → 0 */
+  grow = 0; dying = false;
+  constructor(public x: number, public z: number, private R: number, ground: Ground) {
+    const sh = S(); const gold = new THREE.Color(0xffd75e);
+    this.root.position.set(x, ground(x, z), z);
+    this.glass = new THREE.Mesh(sh.disc, glowMat(new THREE.Color(0xfff2c0), sh.soft));
+    this.rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 6, 48).rotateX(Math.PI / 2), glowMat(gold, null, THREE.FrontSide));
+    this.rim2 = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.025, 6, 48).rotateX(Math.PI / 2), glowMat(gold, null, THREE.FrontSide));
+    this.lens.add(this.glass, this.rim, this.rim2);
+    this.cone = new THREE.Mesh(sh.cone, glowMat(gold, sh.fade));
+    this.cone.rotation.x = Math.PI; // 넓은 쪽이 아래
+    this.pool = new THREE.Mesh(sh.disc, glowMat(gold, sh.soft)); this.pool.position.y = 0.06;
+    this.shaft = new THREE.Mesh(sh.col, glowMat(new THREE.Color(0xfff2c0), sh.fade));
+    this.root.add(this.lens, this.cone, this.pool, this.shaft);
+  }
+  tick(dt: number, t: number): boolean {
+    this.grow = this.dying ? Math.max(0, this.grow - dt / 0.6) : Math.min(1, this.grow + dt / 1.4);
+    const g = easeOut(this.grow), R = this.R;
+    const H = 9 + (1 - g) * 22;                                   // 렌즈가 하늘에서 내려온다
+    this.lens.position.y = H; this.lens.scale.setScalar(Math.max(0.01, R * 0.45 * g));
+    this.lens.rotation.y = t * 0.4; this.rim2.rotation.z = Math.sin(t * 0.7) * 0.15;
+    (this.glass.material as THREE.MeshBasicMaterial).opacity = 0.55 * g;
+    (this.rim.material as THREE.MeshBasicMaterial).opacity = 0.95 * g;
+    (this.rim2.material as THREE.MeshBasicMaterial).opacity = 0.6 * g;
+    // 렌즈에서 바닥으로 퍼지는 빛 원뿔: 다 자란 뒤에 내려온다
+    const c = clamp01((this.grow - 0.35) / 0.65);
+    this.cone.position.y = H; this.cone.scale.set(R * c, H * c, R * c);
+    (this.cone.material as THREE.MeshBasicMaterial).opacity = (0.07 + 0.025 * Math.sin(t * 2)) * c;
+    this.pool.scale.setScalar(Math.max(0.01, R * c)); (this.pool.material as THREE.MeshBasicMaterial).opacity = 0.16 * c;
+    // 렌즈 위로 하늘에서 내려오는 가는 빛줄기
+    this.shaft.position.y = H; this.shaft.scale.set(R * 0.06 * g, 30, R * 0.06 * g);
+    (this.shaft.material as THREE.MeshBasicMaterial).opacity = 0.28 * g;
+    return !(this.dying && this.grow <= 0);
+  }
+}
+
+/* ───── 묶음 ───── */
+export class SkillVfx {
+  readonly group = new THREE.Group();
+  private shows = new Map<number, { show: Show; after: number; seen: boolean }>();
+  private lenses = new Map<string, LensVis[]>();
+  private lastT = -1;
+
+  update(s: BattleState, ground: Ground, lensRadius: (who: 'player' | 'allyAI') => number | null): void {
+    const t = s.time;
+    const dt = this.lastT < 0 ? 0 : Math.max(0, Math.min(0.1, t - this.lastT));
+    this.lastT = t;
+    for (const v of this.shows.values()) v.seen = false;
+    for (const e of s.effects) {
+      let v = this.shows.get(e.id);
+      if (!v) {
+        const show = this.make(e, ground);
+        if (!show) continue;
+        v = { show, after: 0, seen: true };
+        this.shows.set(e.id, v); this.group.add(show.root);
+      }
+      v.seen = !e.done;
+    }
+    for (const [id, v] of this.shows) {
+      const live = v.seen ? s.effects.find((e) => e.id === id) ?? null : null;
+      if (!live) v.after += dt;
+      v.show.tick(live, v.after, t);
+      if (!live && v.after > v.show.tail) {
+        this.group.remove(v.show.root);
+        for (const m of mats(v.show.root)) m.dispose();
+        this.shows.delete(id);
+      }
+    }
+    this.updateLens(s, ground, lensRadius, dt, t);
+  }
+
+  private make(e: ActiveEffectState, ground: Ground): Show | null {
+    switch (e.effect.kind) {
+      case 'damageArea': return strikeShow(e, ground);
+      case 'beam': return beamShow(e, ground);
+      case 'zone': return zoneShow(e, ground);
+      case 'barrier': return barrierShow(e, ground);
+      case 'buff': return e.effect.radius ? pulseShow(e, ground, e.effect.radius) : null;
+      case 'heal': return e.effect.radius ? pulseShow(e, ground, e.effect.radius) : null;
+      default: return null;
+    }
+  }
+
+  private updateLens(s: BattleState, ground: Ground, lensRadius: (who: 'player' | 'allyAI') => number | null, dt: number, t: number): void {
+    for (const who of mechanicOwners(s)) {
+      const R = lensRadius(who);
+      const list = this.lenses.get(who) ?? [];
+      const L = R ? mstate(s, who).lens : null;
+      const cur = list.find((v) => !v.dying);
+      if (L && R) {
+        const x = L.x * K, z = L.y * K;
+        if (!cur || Math.hypot(cur.x - x, cur.z - z) > 0.5) {
+          if (cur) cur.dying = true;                  // 옛 자리는 접히듯 사라진다
+          const v = new LensVis(x, z, R * K, ground);
+          list.push(v); this.group.add(v.root);
+        }
+      } else if (cur) cur.dying = true;
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (!list[i].tick(dt, t)) { this.group.remove(list[i].root); for (const m of mats(list[i].root)) m.dispose(); list.splice(i, 1); }
+      }
+      this.lenses.set(who, list);
+    }
+  }
+}

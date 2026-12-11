@@ -100,25 +100,91 @@ function arcMother(ph: number): THREE.Group {
   return g;
 }
 
-/** 산란 둥지: 울퉁불퉁한 흙더미 + 꼭대기 숨구멍의 빛, 땅으로 뻗은 뿌리, 둘레의 알 무더기 */
+/** 젖은 점액 재질: 거의 거울처럼 반들거리고(겉칠), 살짝 비치며, 속에서 은은히 빛이 샌다. 사령관 색으로 바뀌지 않게 kit 표시 */
+const slime = (hex: number, op = 0.86, glow = 0.3) => {
+  const m = new THREE.MeshPhysicalMaterial({ color: hex, roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, sheen: 0.25, sheenColor: new THREE.Color(0xd8ff9a),
+    emissive: hex, emissiveIntensity: glow, transparent: op < 1, opacity: op, depthWrite: op >= 1 });
+  m.userData.kit = true; return m;
+};
+/** 흘러내리는 점액 방울 모양: 위는 가늘고 아래로 갈수록 불룩 (방울이 맺힌 모습) */
+function teardrop(w: number, h: number, d: number): THREE.BufferGeometry {
+  const g = sphere(1, 1, 1, 14, 12); const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i), t = (y + 1) / 2, k = Math.sqrt(Math.max(0, 1 - y * y)) > 0 ? (0.32 + 0.68 * Math.pow(t, 1.6)) / Math.max(0.35, Math.sqrt(1 - y * y)) * Math.sqrt(1 - y * y) : 0; p.setXYZ(i, p.getX(i) * w * k, y * h, p.getZ(i) * d * k); }
+  g.computeVertexNormals(); return g;
+}
+/** 점액 물방울 줄기: 위(a)에서 아래로 가늘어지며 늘어지고, 끝에 방울이 맺힌다 */
+function drip(g: THREE.Group, m: THREE.Material, x: number, y: number, z: number, len: number, r: number): void {
+  g.add(mesh(new THREE.CylinderGeometry(r * 0.35, r, len, 8, 1).translate(0, -len / 2, 0), m, x, y, z));
+  g.add(mesh(sphere(r * 0.9, r * 1.25, r * 0.9, 10, 8), m, x, y - len - r * 0.5, z));
+}
+
+/**
+ * 산란 둥지 (4.43 다시 지음): 흙더미가 아니라 '살아 있는 점액 덩어리'.
+ * 거무죽죽한 갑각 껍질 위로 반들거리는 녹색 점액이 흘러내려 덮고, 껍질 틈의 빛나는 핏줄이 맥박치며,
+ * 꼭대기 숨구멍엔 끈적한 실이 걸치고, 둘레엔 반투명 알주머니(속에 빛나는 노른자)가 붙어 있다.
+ * 발치에는 점액 웅덩이가 번들거린다.
+ */
 function arcNest(): THREE.Group {
-  const mound = chitin(0x4a4026), flesh = chitin(0x6a6a34), glow = glowMat(0xb8e05a, 2.6);
+  const shell = chitin(0x3a3420), flesh = chitin(0x5d5a2c);
+  const goo = slime(0x4c7612, 0.8, 0.16), gooThick = slime(0x3e6410, 1, 0.12), membrane = slime(0x9cbf52, 0.5, 0.12);
+  const glow = glowMat(0xb8e05a, 2.6), yolk = glowMat(0xd6ff6a, 2.2);
   const g = new THREE.Group();
-  g.add(mesh(bumpy(new THREE.SphereGeometry(1, 24, 14, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.6, 1.3, 1.6), 0.1, 3, 11), mound, 0, 0, 0));
-  g.add(mesh(new THREE.TorusGeometry(0.42, 0.14, 8, 16).rotateX(Math.PI / 2), flesh, 0, 1.25, 0));
-  g.add(lit(sphere(0.34, 0.16, 0.34), glow, 0, 1.24, 0));
+  // 1. 껍질 더미 (아래) + 2. 그 위를 덮는 점액 막: 위쪽 70% 만 덮고 가장자리가 흘러내린 듯 울퉁불퉁
+  g.add(mesh(bumpy(new THREE.SphereGeometry(1, 28, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(1.6, 1.3, 1.6), 0.12, 3, 11), shell, 0, 0, 0));
+  const coat = bumpy(new THREE.SphereGeometry(1, 36, 18, 0, Math.PI * 2, 0, Math.PI * 0.36).scale(1.66, 1.36, 1.66), 0.07, 7, 4);
+  g.add(mesh(coat, goo, 0, 0, 0));
+  // 3. 흘러내린 점액 자락: 더미 겉면에 붙어 아래로 늘어진 혀 모양 덩어리 (겉면의 세로 방향을 따라 눕힌다)
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * Math.PI * 2 + 0.2, len = 0.3 + ((i * 5) % 4) * 0.09, th = 0.62 - len * 0.35;
+    const P = V(1.66 * Math.cos(th) * Math.cos(a), 1.36 * Math.sin(th), 1.66 * Math.cos(th) * Math.sin(a));
+    const up = V(-1.66 * Math.sin(th) * Math.cos(a), 1.36 * Math.cos(th), -1.66 * Math.sin(th) * Math.sin(a)).normalize();
+    const out = V(Math.cos(a), 0, Math.sin(a));
+    const tongue = mesh(teardrop(0.26, len * 0.75, 0.09), gooThick, P.x + out.x * 0.02, P.y, P.z + out.z * 0.02);
+    tongue.quaternion.setFromUnitVectors(V(0, 1, 0), up); g.add(tongue);
+    // 끝에 맺힌 방울
+    const tip = P.clone().addScaledVector(up, -len * 0.95).addScaledVector(out, 0.05);
+    g.add(mesh(sphere(0.07, 0.09, 0.07, 10, 8), goo, tip.x, tip.y, tip.z));
+  }
+  // 4. 껍질 틈의 빛나는 핏줄: 더미 겉면을 따라 기어오르는 가는 관
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.5;
+    const pt = (t: number, w: number) => { const th = t * 1.2, rr = Math.cos(th); return V(Math.cos(a + w) * 1.62 * rr, 1.32 * Math.sin(th), Math.sin(a + w) * 1.62 * rr); };
+    for (let k = 0; k < 3; k++) limb(g, pt(k / 3, Math.sin(k * 1.7 + i) * 0.12), pt((k + 1) / 3, Math.sin((k + 1) * 1.7 + i) * 0.12), 0.045, 0.035, glow, 4);
+  }
+  // 5. 꼭대기 숨구멍: 젖은 살 입술 + 안쪽 빛 + 입술을 가로지르는 끈적한 실
+  g.add(mesh(new THREE.TorusGeometry(0.44, 0.16, 10, 20).rotateX(Math.PI / 2), flesh, 0, 1.25, 0));
+  g.add(mesh(new THREE.TorusGeometry(0.44, 0.17, 10, 20).rotateX(Math.PI / 2).scale(1.02, 0.6, 1.02), goo, 0, 1.3, 0));
+  g.add(lit(sphere(0.34, 0.16, 0.34), glow, 0, 1.22, 0));
+  for (let i = 0; i < 4; i++) {
+    const a = i * 0.8 + 0.3, sag = 0.12 + (i % 2) * 0.08;
+    const p1 = V(Math.cos(a) * 0.42, 1.36, Math.sin(a) * 0.42), p2 = V(-Math.cos(a + 0.4) * 0.42, 1.36, -Math.sin(a + 0.4) * 0.42);
+    const mid = p1.clone().lerp(p2, 0.5).add(V(0, -sag, 0));
+    limb(g, p1, mid, 0.022, 0.012, membrane, 4); limb(g, mid, p2, 0.012, 0.022, membrane, 4);
+  }
+  // 6. 숨구멍 입술에서 늘어지는 물방울 줄기
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.4; drip(g, goo, Math.cos(a) * 0.62, 1.22, Math.sin(a) * 0.62, 0.18 + (i % 3) * 0.1, 0.05); }
+  // 7. 땅으로 뻗은 뿌리 (젖은 살)
   for (let i = 0; i < 7; i++) {
     const a = (i / 7) * Math.PI * 2 + 0.3;
     limb(g, V(Math.cos(a) * 1.3, 0.25, Math.sin(a) * 1.3), V(Math.cos(a + 0.2) * 2.4, 0.02, Math.sin(a + 0.2) * 2.4), 0.12, 0.03, flesh, 5);
   }
+  // 8. 알주머니 무더기: 반투명 막 속에 빛나는 노른자, 막끼리 점액으로 붙어 있다
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * Math.PI * 2 + 0.8;
     for (let k = 0; k < 3; k++) {
-      const x = Math.cos(a) * 1.7 + (k - 1) * 0.18, z = Math.sin(a) * 1.7 + ((k * 7) % 3 - 1) * 0.15;
-      g.add(mesh(sphere(0.17, 0.2, 0.17, 8, 6), flesh, x, 0.18, z));
-      g.add(lit(sphere(0.08, 0.1, 0.08, 6, 4), glow, x, 0.3, z));
+      const x = Math.cos(a) * 1.75 + (k - 1) * 0.2, z = Math.sin(a) * 1.75 + ((k * 7) % 3 - 1) * 0.17, h = 0.2 + (k % 2) * 0.05;
+      g.add(lit(sphere(0.09, 0.11, 0.09, 8, 6), yolk, x, h, z));
+      g.add(mesh(sphere(0.18, h + 0.02, 0.18, 14, 10), membrane, x, h, z));
+      if (k < 2) drip(g, membrane, x + 0.1, h - 0.02, z, 0.06, 0.03);
     }
+    g.add(mesh(sphere(0.42, 0.06, 0.32, 14, 6), gooThick, Math.cos(a) * 1.75, 0.04, Math.sin(a) * 1.75));
   }
+  // 9. 발치의 점액 웅덩이: 납작하고 번들거리는 불규칙한 얼룩
+  const pool = bumpy(new THREE.CircleGeometry(1, 40).rotateX(-Math.PI / 2), 0, 1).scale(2.5, 1, 2.3);
+  const pp = pool.attributes.position as THREE.BufferAttribute;
+  for (let i = 1; i < pp.count; i++) { const x = pp.getX(i), z = pp.getZ(i), a = Math.atan2(z, x), k = 0.82 + 0.18 * Math.sin(a * 5 + 1) * Math.cos(a * 3); pp.setXYZ(i, x * k, 0, z * k); }
+  pool.computeVertexNormals();
+  g.add(mesh(pool, slime(0x34500c, 0.78, 0.08), 0, 0.03, 0));
   return g;
 }
 

@@ -529,6 +529,14 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .dep-who em { font-style: normal; color: var(--cmdr); }
 .dep-card[aria-checked="true"] { background: color-mix(in srgb, var(--cmdr) 12%, var(--panel)); box-shadow: inset 0 0 0 2px var(--cmdr); }
 .dep-card:disabled { opacity: 0.3; }
+/* 4.43: 주력으로 나간 사령관의 부관 칸 — 흐리게만 하지 않고 '주력 출전 중' 띠를 붙인다. 누르면 이유를 알려 준다 */
+.dep-card.is-main { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--cmdr) 10%, var(--panel)) 0 8px, var(--panel) 8px 16px);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cmdr) 45%, transparent); }
+.dep-card.is-main .dep-ico, .dep-card.is-main .dep-txt { opacity: 0.38; filter: grayscale(0.6); }
+.dep-main-tag { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); z-index: 1; padding: 3px 8px; border-radius: 4px; font-size: 12px; font-weight: 700;
+  color: #111; background: var(--cmdr); box-shadow: 0 2px 8px rgba(0,0,0,0.35); white-space: nowrap; }
+.dep-card.is-main:active { animation: deny-shake 0.28s; }
+@keyframes deny-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .ally-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; padding: 10px 14px; border-radius: 8px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--cmdr) 22%, var(--panel)), var(--panel) 70%); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cmdr) 45%, var(--line)); }
 .ally-card > :first-child { border-radius: 6px; overflow: hidden; box-shadow: 0 0 0 2px var(--cmdr); }

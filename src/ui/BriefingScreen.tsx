@@ -6,7 +6,8 @@
  */
 import { originName } from '../data/origins';
 import { ScreenHeader } from './ScreenHeader';
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
+import { Toast, toast, type ToastMsg } from './Toast';
 import { commanders, deputyOptions, progression } from '../data/registry';
 import { groupByOrigin, groupDeputiesByOrigin, originSynergy, synergyText } from '../data/origins';
 import { DIFFICULTIES, difficultyOf } from '../engine/difficulty';
@@ -51,6 +52,7 @@ interface Props {
 
 export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick, onDifficulty, onBack, onLaunch, flags, supplies, onSupplies }: Props) {
   const diff = difficultyOf(difficulty);
+  const [msg, setMsg] = useState<ToastMsg | null>(null);
   const endless = m.mode === 'endless';
   const lo = save.loadout;
   const main = commanders.find((c) => c.id === lo.mainCommanderId);
@@ -62,6 +64,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
   const dep = deputyOptions.find((o) => o.id === lo.deputyId);
   return (
     <div className="screen-in" style={{ ...S.root, ['--cmdr' as string]: accent }}>
+      <Toast msg={msg} onDone={() => setMsg(null)} ms={3000} />
       <ScreenHeader title="출격 준비" backLabel="작전으로" onBack={onBack} right={<>난이도 <b>{diff.label}</b>, 보상 {Math.round(diff.rewardMul * 100)}%</>} />
 
       <main style={S.main}>
@@ -112,8 +115,10 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                   {g.items.map((d) => {
                     const blocked = lo.mainCommanderId === d.id;
                     return (
-                      <button key={d.id} role="radio" aria-checked={lo.deputyId === d.id} disabled={blocked} className="dep-card" style={{ ['--cmdr' as string]: d.themeColor }}
-                        aria-label={`${d.name}, ${blocked ? '주력으로 편성됨' : d.skill.name}`} title={`${d.skill.description}\n패시브: ${d.passive.description}`} onClick={() => onPick('deputy', d.id)}>
+                      <button key={d.id} role="radio" aria-checked={lo.deputyId === d.id} aria-disabled={blocked || undefined} className={`dep-card${blocked ? ' is-main' : ''}`} style={{ ['--cmdr' as string]: d.themeColor }}
+                        aria-label={`${d.name}, ${blocked ? '주력으로 편성됨' : d.skill.name}`} title={blocked ? `${d.name}은(는) 이미 주력 사령관으로 나갑니다` : `${d.skill.description}\n패시브: ${d.passive.description}`}
+                        onClick={() => blocked ? setMsg(toast(`${d.name}은(는) 이미 주력 사령관으로 나갑니다. 같은 사람을 부관으로 함께 쓸 수는 없어요.`, 'bad')) : onPick('deputy', d.id)}>
+                        {blocked && <span className="dep-main-tag">주력 출전 중</span>}
                         <span className="dep-ico"><SkillIcon id={d.skill.id} glyph={d.skill.glyph} size={paintedIcon(d.skill.id) ? 34 : 24} /></span>
                         <span className="dep-txt">
                           <b>{d.skill.name}</b>

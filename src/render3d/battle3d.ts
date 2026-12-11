@@ -18,6 +18,11 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { buildTerrainMesh, Heightfield, loadTerrainTextures, S, type DecalUniforms } from './terrain3d';
 import { UnitLayer, unitLook } from './units3d';
 import { makeThumbs } from './thumbs';
+import { SkillVfx } from './skillVfx';
+const NO_VFX = typeof location !== 'undefined' && new URLSearchParams(location.search).has('novfx');
+import { masteredMechanic } from '../data/mastery';
+import { scaleMechanic } from '../engine/areaScale';
+import { commanderById } from '../data/registry';
 import { defenseListOf } from '../engine/defenses';
 import { LOOKS, currentLook, type LookDef } from './looks';
 import * as F from './frontierModels';
@@ -228,6 +233,7 @@ export class Battle3D {
     this.decalU = { decalTex: { value: this.decalTex }, decalRect: { value: new THREE.Vector4(0, 0, 1, 1) }, decalOn: { value: 1 }, decalLinear: { value: 1 } };
 
     this.fx = new FX(this.ground, Q.smallLights ? 4 : 2); this.scene.add(this.fx.group); this.fx.setFog(this.fog);
+    this.scene.add(this.vfx.group);
     // 병종 → 사령관 (소환물은 id 앞머리로 찾는다: sel_broodling → selin)
     const own = new Map<string, string>();
     const prefix = new Map<string, string>();
@@ -742,6 +748,8 @@ export class Battle3D {
 
   /** 4.41 생산·건설 버튼에 쓸 병력 사진을 (처음 보는 병종만) 찍어 둔다 */
   private thumbAsked = new Set<string>();
+  /** 4.42 스킬 입체 연출 */
+  private vfx = new SkillVfx();
   private queueThumbs(state: BattleState): void {
     if (state.time < 0.5) return;
     const want = [...state.buildable, ...defenseListOf(state).map((d) => d.id)].filter((id) => !this.thumbAsked.has(id));
@@ -766,12 +774,19 @@ export class Battle3D {
     const t0 = performance.now();
     this.units.update(state.units, (id) => unitById.get(id), this.ground, realTime, state.time);
     this.queueThumbs(state);
+    if (!NO_VFX) this.vfx.update(state, this.ground, (who) => {
+      const cid = who === 'player' ? state.loadout.mainCommanderId : state.ally?.commanderId;
+      const c = cid ? commanderById.get(cid) : undefined;
+      const m = c && masteredMechanic(c, state.mastery?.[who]);
+      const g = m && scaleMechanic(m, state.areaMul?.[who] ?? 1);
+      return g && g.type === 'solarLens' ? g.radius : null;
+    });
     this.detectEvents(state);
     this.drawShots(state);
     this.drawPods(state, theme);
     let nd = 0;
     for (const e of state.effects) {
-      if (e.done || e.effect.kind !== 'barrier' || nd >= this.domes.length) continue;
+      if (!NO_VFX || e.done || e.effect.kind !== 'barrier' || nd >= this.domes.length) continue; // 새 연출이 막을 그린다
       const fx = e.effect;
       const d = this.domes[nd++];
       const ratio = Math.max(0, Math.min(1, e.hp / (fx.hp * e.scale || 1)));
