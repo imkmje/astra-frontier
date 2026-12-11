@@ -18,6 +18,7 @@ export const UNIT_COLORS: UnitColorDef[] = [
   { id: 'rose', name: '장미 수정', color: '#ff9fd6', achievement: 'ach_allCommanders' },
   { id: 'abyss', name: '심연', color: '#a48cff', achievement: 'ach_ch4' },
   { id: 'ember', name: '잉걸불', color: '#ff7a45', achievement: 'ach_ch5' },
+  { id: 'dawn', name: '새벽', color: '#ffc98a', achievement: 'ach_ch6' },
   // (4.10) 성장 › 훈련소에서 개척 데이터로 산다
   { id: 'frost', name: '서리', color: '#cfeaff', price: 120 },
   { id: 'jade', name: '비취', color: '#4fbf8f', price: 120 },

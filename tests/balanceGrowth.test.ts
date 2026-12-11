@@ -25,7 +25,7 @@ const CMDS = (process.env.GROWTH_CMDS ?? 'valkyrie07,logan,selin,borea').split('
 describe.skipIf(!on)('성장 뒤 난이도', () => {
   it('3~5장 작전', { timeout: 3_600_000 }, () => {
     const rows: object[] = [];
-    const ms = missions.filter((m) => (m.chapter ?? 0) >= 3 && (m.chapter ?? 0) <= 5 && (!process.env.GROWTH_MISSION || process.env.GROWTH_MISSION.split(',').includes(m.id)));
+    const ms = missions.filter((m) => (m.chapter ?? 0) >= 3 && (m.chapter ?? 0) <= 6 && (!process.env.GROWTH_MISSION || process.env.GROWTH_MISSION.split(',').includes(m.id)));
     const seeds = Array.from({ length: Number(process.env.GROWTH_SEEDS ?? 2) }, (_, i) => i + 1);
     for (const m of ms) for (const c of CMDS) for (const seed of seeds) for (const [cfg, o] of Object.entries(CONFIGS).filter(([k]) => CFGS.includes(k))) {
       const main = commanders.find((x) => x.id === c);

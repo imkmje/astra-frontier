@@ -36,6 +36,8 @@ interface SkillProps {
   autoSkills: string[];
   /** 길게 눌렀을 때: 설명 카드 */
   onSkillInfo: (slot: number) => void;
+  /** (4.24) 스킬 자동 사용 한 번에 켜기/끄기 */
+  onAutoAll?: () => void;
 }
 
 interface Props {
@@ -142,6 +144,20 @@ function ThreatDial({ forecast }: { forecast: WaveForecast[] }) {
 export function SkillBar(p: SkillProps & { ether: number }) {
   return (
     <div style={S.skills} data-hud aria-label="스킬">
+      {p.onAutoAll && p.skills.length > 0 && (() => {
+        const n = p.skills.filter((k) => p.autoSkills.includes(k.skillId)).length;
+        const on = n > 0;
+        return (
+          <button className="cbtn cut" style={{ ...S.skillAuto, color: on ? 'var(--accent)' : 'var(--ink-dim)' }} data-st={on ? 'on' : undefined}
+            onClick={p.onAutoAll} aria-pressed={on}
+            aria-label={on ? `스킬 자동 사용 켜짐 (${n}개). 누르면 끔` : '스킬 자동 사용 꺼짐. 누르면 모든 스킬 자동 사용'}>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 12a8 8 0 1 1-2.3-5.6" /><path d="M20 4v4h-4" />{on && <path d="M9 12l2 2 4-4" />}
+            </svg>
+            <span style={{ fontSize: 12, fontWeight: 700, lineHeight: 1.1, textAlign: 'center', wordBreak: 'keep-all' }}>{on ? (n === p.skills.length ? '자동 전체' : `자동 ${n}개`) : '자동 끔'}</span>
+          </button>
+        );
+      })()}
       {p.skills.map((slot, i) => (
         <SkillButton key={slot.skillId} slot={slot} cost={p.skillCost(i)} ether={p.ether}
           aiming={p.aimingSlot === i} auto={p.autoSkills.includes(slot.skillId)}
@@ -190,6 +206,7 @@ const S = {
   small: { fontSize: 13, color: 'var(--ink-dim)' },
   threat: { display: 'flex', alignItems: 'center', gap: 10, padding: '4px 14px 4px 8px', minWidth: 0, maxWidth: 380, flex: '1 1 380px', marginRight: 'auto', pointerEvents: 'auto' },
   skills: { flex: 'none', display: 'flex', gap: 8, pointerEvents: 'auto' },
+  skillAuto: { flex: 'none', display: 'grid', placeItems: 'center', alignContent: 'center', gap: 2, width: 56, padding: '4px 2px' },
   skill: { flex: 'none', position: 'relative', overflow: 'hidden', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 1, width: 'clamp(72px, 7.2vw, 86px)', minHeight: 62, padding: '4px 4px' },
   sweep: { position: 'absolute', inset: 0 },
   autoTag: { position: 'absolute', top: 2, right: 4, zIndex: 1, fontSize: 11, fontWeight: 700, color: 'var(--accent)' },

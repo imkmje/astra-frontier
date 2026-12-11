@@ -204,6 +204,11 @@ export interface UnitDef {
   merge?: { count: number; into: Id; radius: number };
   /** (3.34) 은신: 적은 이 거리 안에 들어와야 이 유닛을 노릴 수 있다 */
   stealth?: number;
+  /**
+   * (4.24) 기지 돌격: 지나는 길의 병력은 무시하고 기지·거점 구조물을 먼저 친다.
+   * 구조물이 사거리 밖이면 사거리 안까지 붙은 적만 상대하고 계속 나아간다 (막아서야 멈춘다).
+   */
+  siegeFocus?: boolean;
   /** (1.3) 보스: 체력이 비율 아래로 떨어지면 영구 강화 + 무전 한 줄. 높은 비율부터 차례로 */
   phases?: Array<{ belowHp: number; modifiers: StatModifier[]; radio?: string; spawnerMul?: number }>;
 }

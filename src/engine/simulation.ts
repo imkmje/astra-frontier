@@ -832,6 +832,15 @@ function sightOf(u: UnitState): number {
 function acquire(s: BattleState, ctx: BattleCtx, u: UnitState, range: number, structures: boolean): void {
   if (s.time < u.retargetAt) return;
   u.retargetAt = s.time + 0.25;
+  if (structures) {
+    const def = unitById.get(u.defId);
+    if (def?.siegeFocus) {
+      // 기지 돌격 (4.24): 구조물이 닿으면 그것만, 아니면 바로 옆에 붙은 적만 상대
+      const p = findEnemyStructure(s, ctx, u, u.stats.attackRange);
+      if (p) { u.targetUid = null; u.targetPointId = p.id; return; }
+      range = Math.min(range, u.stats.attackRange + 20);
+    }
+  }
   const e = findNearestEnemy(s, u, range);
   u.targetUid = e?.uid ?? null;
   u.targetPointId = null;

@@ -673,7 +673,115 @@ function linSpire(ph: number): THREE.Group {
   return out;
 }
 
+/* ───────────── 요람 수호기 (4.24, 6장 적): 낡은 개척선 정비 기계. 칠 벗겨진 황동·회색 판금 ───────────── */
+// kitMat 을 쓰지 않는다: 적 공통 보정(녹슨 어둠 + 적 불빛)을 그대로 받아 적으로 읽히게
+const plate = (hex: number) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.55, metalness: 0.45, flatShading: true });
+
+/** 굴착 돌격기: 낮은 궤도 차체 앞에 커다란 원뿔 드릴. 드릴은 걸음 위상에 맞춰 돈다 */
+function enRammer(ph: number): THREE.Group {
+  const g = new THREE.Group(); const hull = plate(0x9a8460), dark = plate(0x3e3a34), glow = glowMat(0xffb24d, 2.4);
+  for (const s of [-1, 1]) {
+    g.add(mesh(new THREE.BoxGeometry(2.2, 0.55, 0.5), dark, -0.3, 0.32, s * 0.75));
+    for (let i = 0; i < 4; i++) g.add(mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.52, 8).rotateX(Math.PI / 2), plate(0x56504a), -1.2 + i * 0.6, 0.3, s * 0.75));
+  }
+  g.add(mesh(new THREE.BoxGeometry(1.8, 0.55, 1.1), hull, -0.35, 0.8, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.8, 0.5, 0.8), dark, -0.8, 1.25, 0));                     // 기관실
+  for (const z of [-0.2, 0.2]) limb(g, V(-1.0, 1.45, z), V(-1.2, 1.95, z), 0.07, 0.05, dark, 6); // 배기관
+  // 드릴: 원뿔 + 나선 날 (위상에 맞춰 돈다)
+  const spin = ph >= 0 ? ph * Math.PI * 4 : 0;
+  const drill = new THREE.Group(); drill.position.set(0.9, 0.75, 0);
+  drill.add(mesh(new THREE.ConeGeometry(0.55, 1.5, 10).rotateZ(-Math.PI / 2), plate(0xb8a070), 0.75, 0, 0));
+  for (let i = 0; i < 3; i++) {
+    const a = spin + (i * Math.PI * 2) / 3;
+    drill.add(mesh(new THREE.BoxGeometry(1.2, 0.06, 0.12), dark, 0.6, Math.sin(a) * 0.3, Math.cos(a) * 0.3));
+  }
+  drill.add(mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.2, 12).rotateZ(Math.PI / 2), dark, 0, 0, 0));
+  g.add(drill);
+  g.add(lit(new THREE.BoxGeometry(0.05, 0.14, 0.8), glow, 0.56, 1.05, 0));                    // 눈빛 띠
+  return g;
+}
+
+/** 선체 경비기: 다리 둘 달린 상자형 경비 로봇. 앞에 육각 방패판, 어깨에 짧은 총열 */
+function enHullguard(ph: number): THREE.Group {
+  const g = new THREE.Group(); const hull = plate(0x8a8272), dark = plate(0x3a3832), glow = glowMat(0xffc46b, 2.6);
+  const [dx] = gait(ph, 0, 1, 0.2, 0.12);
+  for (const s of [-1, 1]) {
+    limb(g, V(0, 1.1, s * 0.35), V(s * dx + 0.15, 0.55, s * 0.42), 0.13, 0.11, dark, 6);
+    limb(g, V(s * dx + 0.15, 0.55, s * 0.42), V(s * dx, 0.05, s * 0.45), 0.11, 0.14, dark, 6);
+    g.add(mesh(new THREE.BoxGeometry(0.5, 0.1, 0.3), dark, s * dx + 0.08, 0.05, s * 0.45));
+  }
+  g.add(mesh(new THREE.BoxGeometry(0.9, 0.9, 0.95), hull, -0.05, 1.5, 0));                    // 몸통 상자
+  g.add(mesh(new THREE.BoxGeometry(0.5, 0.3, 0.6), dark, -0.1, 2.08, 0));                     // 머리
+  g.add(lit(new THREE.BoxGeometry(0.06, 0.08, 0.42), glow, 0.16, 2.1, 0));
+  g.add(mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.1, 6).rotateZ(Math.PI / 2), plate(0xa89a78), 0.55, 1.45, 0)); // 방패
+  g.add(lit(new THREE.CylinderGeometry(0.2, 0.2, 0.04, 6).rotateZ(Math.PI / 2), glow, 0.62, 1.45, 0));
+  limb(g, V(0.1, 1.95, -0.55), V(0.85, 2.0, -0.55), 0.07, 0.06, dark, 6);                      // 어깨 총열
+  return g;
+}
+
+/**
+ * 관리 지능 「요람」 (4.24.1 다시 만듦): 개척선 앞부분을 통째로 뜯어 굵은 보행 다리 넷을 단 거대한 기계.
+ * 뾰족한 뱃머리 · 등의 함교 탑 · 뒤쪽 불 꺼진 엔진 노즐 · 옆구리 냉동 캡슐 창(푸른빛) · 앞머리 외눈.
+ */
+function enCradle(ph: number): THREE.Group {
+  const g = new THREE.Group();
+  const hull = plate(0x9a8c70), dark = plate(0x3a3631), trim = plate(0x6c624f), glow = glowMat(0xffb24d, 3);
+  const pod = kitMat(glowMat(0x9fe8ff, 2.2)); // 냉동실 빛은 적 공통 색 보정을 받지 않고 푸르게
+  const y = 2.0;
+  // 선체: 가운데 상자 + 위아래로 깎은 판 + 앞쪽 쐐기 뱃머리
+  g.add(mesh(new THREE.BoxGeometry(3.6, 1.3, 1.9), hull, -0.2, y, 0));
+  g.add(mesh(new THREE.BoxGeometry(3.4, 0.35, 1.5), trim, -0.2, y + 0.82, 0));                 // 등판
+  g.add(mesh(new THREE.BoxGeometry(3.2, 0.4, 1.4), dark, -0.2, y - 0.82, 0));                  // 배판
+  const bow = new THREE.ConeGeometry(1.05, 1.9, 4).rotateZ(-Math.PI / 2).rotateX(Math.PI / 4).scale(1, 0.72, 1.0);
+  g.add(mesh(bow, hull, 2.5, y, 0));
+  // 옆구리 장갑 띠 + 냉동 캡슐 창 (양쪽 넷씩)
+  for (const s2 of [-1, 1]) {
+    g.add(mesh(new THREE.BoxGeometry(3.4, 0.18, 0.12), dark, -0.2, y + 0.45, s2 * 0.98));
+    for (let i = 0; i < 4; i++) {
+      g.add(mesh(new THREE.BoxGeometry(0.5, 0.5, 0.1), dark, -1.5 + i * 0.75, y - 0.05, s2 * 0.97));
+      g.add(lit(new THREE.CylinderGeometry(0.15, 0.15, 0.36, 10).rotateZ(Math.PI / 2), pod, -1.5 + i * 0.75, y - 0.05, s2 * 1.0));
+    }
+  }
+  // 함교 탑: 등 뒤쪽에 층층이, 앞으로 기운 창 띠
+  g.add(mesh(new THREE.BoxGeometry(1.1, 0.7, 1.0), trim, -0.9, y + 1.35, 0));
+  g.add(mesh(new THREE.BoxGeometry(0.75, 0.45, 0.8), hull, -0.85, y + 1.9, 0));
+  g.add(lit(new THREE.BoxGeometry(0.06, 0.14, 0.7), glow, -0.46, y + 1.95, 0));
+  limb(g, V(-1.1, y + 2.1, 0.25), V(-1.25, y + 3.0, 0.25), 0.05, 0.03, dark, 5);              // 안테나
+  g.add(lit(sphere(0.08, 0.08, 0.08, 8, 6), glow, -1.25, y + 3.05, 0.25));
+  // 뒤쪽 엔진 노즐 셋 (꺼진 채 안쪽만 희미하게)
+  for (const [zz, yy] of [[-0.5, 0.2], [0.5, 0.2], [0, -0.35]] as const) {
+    g.add(mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.6, 12, 1, true).rotateZ(Math.PI / 2), dark, -2.25, y + yy, zz));
+    g.add(lit(new THREE.CircleGeometry(0.26, 12).rotateY(-Math.PI / 2), glowMat(0xff7a45, 1.4), -2.5, y + yy, zz));
+  }
+  // 앞머리 외눈 + 쌍포
+  g.add(mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.2, 14).rotateZ(Math.PI / 2), dark, 1.75, y + 0.55, 0));
+  g.add(lit(sphere(0.3, 0.3, 0.3, 14, 10), glow, 1.85, y + 0.55, 0));
+  for (const s2 of [-1, 1]) {
+    g.add(mesh(new THREE.BoxGeometry(0.6, 0.35, 0.35), dark, 1.2, y - 0.55, s2 * 0.75));
+    limb(g, V(1.4, y - 0.55, s2 * 0.75), V(2.8, y - 0.5, s2 * 0.75), 0.11, 0.09, dark, 8);
+  }
+  // 굵은 보행 다리 넷: 어깨 덮개 → 위로 솟은 무릎 → 넓은 발
+  // 앞다리는 앞으로, 뒷다리는 뒤로 벌리고 무릎은 선체보다 높이 꺾는다 (게처럼)
+  ([[1.1, 0, 1], [-1.3, 1, -1]] as const).forEach(([hx, i, fwd]) => {
+    for (const s2 of [-1, 1]) {
+      const [dx, up] = gait(ph, i, s2, 0.35, 0.25);
+      const hip = V(hx, y - 0.1, s2 * 1.0);
+      const knee = V(hx + fwd * 0.7 + dx * 0.5, y + 1.1 + up * 0.3, s2 * 2.0);
+      const foot = V(hx + fwd * 1.3 + dx, up, s2 * 2.6);
+      g.add(mesh(sphere(0.42, 0.42, 0.42, 10, 8), trim, hip.x, hip.y, hip.z));
+      limb(g, hip, knee, 0.26, 0.22, dark, 6);
+      g.add(mesh(sphere(0.26, 0.26, 0.26, 8, 6), trim, knee.x, knee.y, knee.z));
+      limb(g, knee, foot, 0.22, 0.16, dark, 6);
+      g.add(mesh(new THREE.CylinderGeometry(0.32, 0.42, 0.18, 8), dark, foot.x, foot.y + 0.09, foot.z));
+    }
+  });
+  return g;
+}
+
 export const COMMANDER_MODELS: Record<string, Build> = {
+  en_rammer: enRammer,
+  en_hullguard: enHullguard,
+  en_cradle: enCradle,
   ves_larva: vesLarva,
   ves_stinger: vesStinger,
   ves_host: vesHost,

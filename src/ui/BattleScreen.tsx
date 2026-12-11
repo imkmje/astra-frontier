@@ -293,6 +293,14 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     saveAuto(on); rerender();
     setToast(on ? '모든 병종 자동 생산 켬 (카드를 길게 눌러 병종별로 뺄 수 있습니다)' : '자동 생산 끔', 2600);
   };
+  /** (4.24) 스킬 자동 사용 한 번에 켜기/끄기 */
+  const toggleAutoSkillAll = () => {
+    const on = s.auto.skillSet.length === 0;
+    s.auto.skillSet = on ? s.skills.map((k) => k.skillId) : [];
+    if (on) setAimingSlot((cur) => (cur === MECHANIC_SLOT ? cur : null));
+    saveAuto(); rerender();
+    setToast(on ? '모든 스킬 자동 사용 켬 (스킬을 길게 눌러 하나씩 뺄 수 있습니다)' : '스킬 자동 사용 끔', 2600);
+  };
   const toggleAutoSkill = (slot: number) => {
     const id = s.skills[slot]?.skillId;
     if (!id) return;
@@ -514,6 +522,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           aimingSlot={aimingSlot}
           onSkill={onSkill}
           autoSkills={s.auto.skillSet}
+          onAutoAll={toggleAutoSkillAll}
           onSkillInfo={(slot) => { setAimingSlot(null); setInfo({ kind: 'skill', slot }); }}
         />
         <CommandDock
