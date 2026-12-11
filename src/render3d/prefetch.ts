@@ -22,6 +22,7 @@ export function battleAssetUrls(m: MissionDef): string[] {
       ...['diff', 'nor_gl', 'arm'].map((k) => `${BASE}models/${n}/textures/${n}_${k}_1k.jpg`)]),
     ...['leela', 'mike', 'george'].map((n) => `${BASE}mechs/${n}.glb`),
     ...['bob', 'striker', 'insurgent', 'executioner'].map((n) => `${BASE}ships/${n}.glb`),
+    ...['laserDouble', 'upwards'].map((n) => `${BASE}turrets/${n}.glb`),
   ];
 }
 

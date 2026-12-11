@@ -16,3 +16,17 @@ describe('공개 우주선 모델 (4.33)', () => {
     for (const id of SHIP_IDS) expect(existsSync(`public/assets3d/ships/${id}.glb`), id).toBe(true);
   });
 });
+
+import { TURRET_IDS, TURRET_UNITS } from '../src/render3d/turretKit';
+describe('공개 포탑 모델 (4.34)', () => {
+  it('연결된 방어 시설은 실제로 있고 포탑으로 그려진다', () => {
+    for (const id of Object.keys(TURRET_UNITS)) {
+      const def = unitById.get(id)!;
+      expect(def, id).toBeTruthy();
+      expect(classify(def).kind).toBe('turret');
+    }
+  });
+  it('포탑 파일이 모두 있다', () => {
+    for (const id of TURRET_IDS) expect(existsSync(`public/assets3d/turrets/${id}.glb`), id).toBe(true);
+  });
+});

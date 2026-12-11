@@ -7,6 +7,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import * as F from '../render3d/frontierModels';
 import { COMMANDER_MODELS } from '../render3d/commanderModels';
 import { buildShip, loadShips, SHIP_IDS } from '../render3d/shipKit';
+import { buildKitTurret, loadTurrets, TURRET_IDS } from '../render3d/turretKit';
 
 const r = new THREE.WebGLRenderer({ antialias: true });
 r.setPixelRatio(1); r.setSize(innerWidth, innerHeight);
@@ -32,6 +33,11 @@ if (cmd) items.splice(0, items.length, ...Object.entries(COMMANDER_MODELS).filte
 if (q.get('ships')) {
   await loadShips('/assets3d/');
   items.splice(0, items.length, ['oldDropship', () => F.buildDropship()], ...SHIP_IDS.map((id) => [id, () => buildShip(id, 12)!] as [string, (ph?: number) => THREE.Object3D]));
+}
+// ?turrets=1 : 공개 포탑 모델(4.34)을 예전 포탑 옆에 놓고 본다
+if (q.get('turrets')) {
+  await loadTurrets('/assets3d/');
+  items.splice(0, items.length, ['oldTurret', () => F.buildTurret().root], ...TURRET_IDS.map((id) => [id, () => { const v = buildKitTurret(id, 4.2)!; F.shadeModel(v.root); return v.root; }] as [string, (ph?: number) => THREE.Object3D]));
 }
 const skip = q.get('skip');
 let list = items.filter(([k]) => (!only || k.toLowerCase().includes(only.toLowerCase())) && (!skip || !k.toLowerCase().includes(skip.toLowerCase())));

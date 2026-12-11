@@ -17,6 +17,7 @@ import { kitFor } from './originKits';
 import { bake, type BakedModel, type BakedPart } from './bake';
 import { buildMechPose, hasMech, SHOOT_POSE, type MechId } from './mechKit';
 import { buildShip, SHIP_UNITS } from './shipKit';
+import { buildKitTurret, TURRET_UNITS } from './turretKit';
 import type { UnitDef, UnitState } from '../engine/types';
 import { morphOf } from '../engine/types';
 import { CRACK_AT, morphPose, type MorphPose } from '../engine/morph';
@@ -331,6 +332,18 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
     }
     return buildTemplate(kind, variant, lv, ph, '');
   }
+  // 4.34: 기본 방어 시설은 공개 포탑 모델(Quaternius, CC0)
+  if (sig.startsWith('tur:') && unitLook.frontier) {
+    const v = buildKitTurret(TURRET_UNITS[sig.slice(4)], 4.2, sig.endsWith('mortar') ? 'arty' : 'plasma');
+    if (v) {
+      F.shadeModel(v.root);
+      const model = bakeM(v.root, { turret: v.turret, muzzle: v.barrelTip, recolor: recolorFor(variant, lv) });
+      // 위로 솟은 포탑은 위에서 본 폭이 좁다 → 키를 기준으로 몸집을 잡아 너무 커지지 않게
+      model.footprint = Math.max(model.footprint, model.height * 0.75);
+      return { model, base: 0 };
+    }
+    return buildTemplate(kind, variant, lv, ph, '');
+  }
   // 3.32: 사령관 전용 병력 모델 (병종 id 로 고른다)
   if (sig.startsWith('um:') && unitLook.frontier) {
     const build = COMMANDER_MODELS[sig.slice(3)];
@@ -572,7 +585,7 @@ export class UnitLayer {
     if (!k) {
       const c = classify(def);
       const own = this.owner(def.id);
-      k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY, sig: def.id in SHIP_UNITS && c.variant !== 'enemy' ? `ship:${def.id}` : def.visual.kit && c.variant === 'enemy' ? `${ENEMY_KIT}${def.visual.kit}${def.visual.tone ? `:${def.visual.tone}` : ''}` : def.id in COMMANDER_MODELS ? `um:${def.id}` : def.id in SIGNATURES ? def.id : c.kind === 'soldier' && own && own in SOLDIER_SIGS && c.variant !== 'enemy' ? `cmd:${own}` : '' };
+      k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY, sig: def.id in SHIP_UNITS && c.variant !== 'enemy' ? `ship:${def.id}` : def.id in TURRET_UNITS ? `tur:${def.id}` : def.visual.kit && c.variant === 'enemy' ? `${ENEMY_KIT}${def.visual.kit}${def.visual.tone ? `:${def.visual.tone}` : ''}` : def.id in COMMANDER_MODELS ? `um:${def.id}` : def.id in SIGNATURES ? def.id : c.kind === 'soldier' && own && own in SOLDIER_SIGS && c.variant !== 'enemy' ? `cmd:${own}` : '' };
       this.kindCache.set(def.id, k);
     }
     return k;

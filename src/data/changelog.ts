@@ -21,6 +21,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.34.0', date: '2026-12-11', kind: 'minor', title: '방어 포탑·박격 포대 실제 포탑 모델',
+    changes: [
+      { category: '변경', text: '기본 방어 포탑과 박격 포대를 단순 도형 대신 받침·회전부·포신이 나뉜 정교한 포탑 모델로 바꿨습니다. 포신은 그대로 적을 따라 돌아갑니다.' },
+      { category: '신규', text: '스킬 그림을 더 그렸습니다(산성비·부관 조명탄·공명 등).' },
+      { category: '기술', text: '포탑 모델은 Quaternius 「Turret Pack」(CC0, 누구나 자유롭게 쓸 수 있는 공개 저작물)을 가져와 게임 색으로 다시 칠했습니다.' },
+    ],
+  },
+  {
     version: '4.33.0', date: '2026-12-11', kind: 'minor', title: '세라프 공군 실제 우주선 모델 · 스킬 그림 추가',
     changes: [
       { category: '변경', text: '세라프의 말벌 드론·강습 건십·창공 포격기·공중 모함을 손으로 조립한 도형 대신 무늬와 도장이 그려진 실제 우주선 모델로 바꿨습니다. (Quaternius 「Ultimate Spaceship Pack」, 누구나 쓸 수 있는 공개 저작물)' },
