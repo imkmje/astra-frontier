@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.52.3', date: '2026-12-12', kind: 'patch',
+    title: '빠진 스킬 그림 채우기',
+    changes: [
+      { category: '수정', text: '그림이 없던 레녹스 무리 사격, 벨로 3스킬·부관 스킬, 강화복 반응로·기사 단조 업그레이드에 그림을 넣었습니다. 이제 그림 없는 스킬이 없습니다.' },
+    ],
+  },
+  {
     version: '4.52.2', date: '2026-12-12', kind: 'patch',
     title: '녹스 약화',
     changes: [
