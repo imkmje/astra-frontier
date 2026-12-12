@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.55.1', date: '2026-12-12', kind: 'patch',
+    title: '이온 초상화를 다른 사령관과 같은 흉상으로',
+    changes: [
+      { category: '변경', text: '이온 초상화가 다른 사령관들과 결이 달라서(문양 그림), 같은 사진풍 흉상으로 바꿨습니다. 결정 동굴을 배경으로 비스듬히 선, 청록 결정으로 된 여성의 모습입니다. 얼굴 없이 눈 자리에 가는 빛줄이 있고, 결정 머리칼이 어깨로 흘러내립니다.' },
+    ],
+  },
+  {
     version: '4.55.0', date: '2026-12-12', kind: 'minor',
     title: '새 영웅형 사령관 이온 (위상 칼날 결정) · 사령관 22명 세기 조정',
     changes: [
