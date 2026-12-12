@@ -3,7 +3,7 @@
  * 큰 초상 · 기원/칭호 · 소개 · 고유 능력(교리) · 전용 장치 · 스킬 · 병종 · 교리 목록.
  * 아직 레벨이 안 된 스킬·병종·교리는 흐리게, 몇 레벨에 풀리는지 적는다.
  */
-import { ULT_UNLOCK } from '../engine/types';
+import { ARMY_CAP, HERO_ARMY_PENALTY, ULT_UNLOCK } from '../engine/types';
 import { SkillIcon } from './SkillIcon';
 import type { CommanderDef } from '../engine/types';
 import { PHOTO, Portrait } from './Portrait';
@@ -59,7 +59,7 @@ export function CommanderDossier({ c, level, doctrineId, expRatio }: { c: Comman
           })}
         </ul>
 
-        <h3>병력</h3>
+        <h3>병력{c.hero && <small> — 사령관이 직접 출전하는 대신 병력 상한 {ARMY_CAP - HERO_ARMY_PENALTY}기 (보통 {ARMY_CAP}기)</small>}</h3>
         <ul className="chips">
           {units.map((u) => {
             const locked = level < u.unlockLevel;

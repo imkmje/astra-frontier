@@ -5,7 +5,6 @@
  *  - ObjectiveTracker : 왼쪽 위 주 목표 + 보너스 목표
  */
 import { Icon } from './Icon';
-import { ARMY_CAP } from '../engine/simulation';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { skillById, unitById } from '../data/registry';
 import { HoldButton } from './HoldButton';
@@ -26,6 +25,9 @@ export function groupUnits(units: UnitState[], g: Group): UnitState[] {
 
 interface PadProps {
   units: UnitState[];
+  /** 상한에 드는 병력 수와 상한 (4.51.2 영웅형은 상한이 낮다) */
+  army: number;
+  cap: number;
   selected: ReadonlySet<number>;
   rallyMode: boolean;
   rallySet: boolean;
@@ -64,8 +66,8 @@ export function SquadPad(p: PadProps) {
             ariaPressed={on} onTap={() => list.length && p.onGroup(g)} onHold={() => p.onInfo(g)}
             ariaLabel={`${GROUP_LABEL[g]} 선택, ${list.length}기`}>
             <span>{GROUP_LABEL[g]}</span>
-            <b className="tnum" style={{ color: g === 'all' && list.length >= ARMY_CAP - 5 ? '#f0c03c' : on ? '#7dffb0' : 'var(--ink-dim)', fontSize: 14 }}>
-              {g === 'all' && list.length >= ARMY_CAP - 10 ? `${list.length}/${ARMY_CAP}` : list.length}
+            <b className="tnum" style={{ color: g === 'all' && p.army >= p.cap - 5 ? '#f0c03c' : on ? '#7dffb0' : 'var(--ink-dim)', fontSize: 14 }}>
+              {g === 'all' && p.army >= p.cap - 10 ? `${p.army}/${p.cap}` : list.length}
             </b>
           </HoldButton>
         );

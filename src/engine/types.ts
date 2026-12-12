@@ -1306,6 +1306,10 @@ export interface SoundEvent { kind: SoundKind; pos?: Vec2 }
 export const MUTATION_KEY = 'mutation';
 /** 변이 변태 시간(초): 고치를 짓고 → 맥박 치며 → 껍질을 깨고 나온다. 이 동안은 움직이지도 쏘지도 않는다 */
 /** 4.48 궁극기가 열리는 사령관 레벨 (화면에서도 쓰므로 가벼운 이 파일에 둔다) */
+/** 생산으로 늘릴 수 있는 내 병력 상한 (simulation.ts armyCap) */
+export const ARMY_CAP = 60;
+/** 4.51.2 사령관이 직접 출전하는(영웅형) 사령관은 상한이 이만큼 낮다: 사령관 한 명이 병력 여럿 몫을 한다 */
+export const HERO_ARMY_PENALTY = 10;
 export const ULT_UNLOCK = 12;
 export const MORPH_TIME = 1.6;
 /** 변이 진행도: -1 = 변이 안 함, 0~1 = 변태 중, 1 = 끝남 (since 가 없는 예전 저장은 끝난 것으로 본다) */

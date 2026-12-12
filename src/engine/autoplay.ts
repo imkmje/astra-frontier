@@ -80,6 +80,11 @@ function autoCast(s: BattleState, ctx: BattleCtx): void {
       if (!h) continue;
       const nearFoes = foes.filter((f) => d2(f.pos, h.pos) <= r * r);
       plan = planSkill(sk, mine, nearFoes, [h.pos]);
+    } else if (sk.fromHero) {
+      // 몸에서 바로 쓰는 전역 스킬(회전 베기 등): 사령관 유닛 자리를 기준으로
+      const h = heroUnit(s);
+      if (!h) continue;
+      plan = planSkill(sk, mine, foes, [h.pos]);
     } else plan = planSkill(sk, mine, foes, anchors);
     if (!plan) continue;
     if (castSkill(s, ctx, i, plan.pos, plan.dir).ok) return; // 한 번에 하나씩 (에테르를 한꺼번에 다 쓰지 않도록)
@@ -94,6 +99,17 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
 
   if (t.type === 'global') {
     if (kinds.has('grantResource')) return { pos: { x: 0, y: 0 }, dir: 0 };
+    // 4.51.2 몸에서 바로 쓰는 공격(회전 베기 등): 그 범위 안에 적이 실제로 있어야 쓴다.
+    // anchors[0] 은 영웅형이면 사령관 유닛 자리
+    if (sk.fromHero) {
+      const r = Math.max(0, ...sk.effects.map((e) => (OFFENSIVE.has(e.kind) && 'radius' in e && typeof e.radius === 'number' ? e.radius : 0)));
+      if (r > 0) {
+        const at = anchors[0];
+        if (!at) return null;
+        const n = foes.reduce((a, f) => a + (d2(f.pos, at) <= (r + f.radius) ** 2 ? weight(f) : 0), 0);
+        return n >= 2 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+      }
+    }
     if (kinds.has('heal')) return hurtCount(mine) >= 3 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     if (kinds.has('buff') || kinds.has('spawnUnits')) return engaged(mine, foes).length >= 5 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     return null;

@@ -771,8 +771,11 @@ export class UnitLayer {
         const half = tpl.model.footprint * sc * 0.5;
         this.siege.add(X, Z, ground(X, Z), yaw, half, Math.max(0.25, tpl.model.height * sc * 0.22), sk);
       }
-      _p.set(X - Math.cos(yaw) * recoil, y - sk * tpl.model.height * sc * 0.08, Z + Math.sin(yaw) * recoil);
-      _q.setFromAxisAngle(UP, yaw);
+      // 4.51.2 포탑이 없는 기체(강화복·괴물·비행체 등)는 노리는 적이 있으면 몸을 그쪽으로 돌린다.
+      // (전에는 이동 방향만 보고 있어서, 뒤로 물러나며 쏘면 등 뒤로 탄이 나갔다)
+      const byaw = !pool.turret && def.stats.moveSpeed > 0 && (u.targetUid !== null || u.targetPointId) ? tyaw : yaw; // 붙박이 시설은 그대로
+      _p.set(X - Math.cos(byaw) * recoil, y - sk * tpl.model.height * sc * 0.08, Z + Math.sin(byaw) * recoil);
+      _q.setFromAxisAngle(UP, byaw);
       if (pitch || roll) { _qt.setFromAxisAngle(FWD_AX, -pitch); _q.multiply(_qt); _qt.setFromAxisAngle(SIDE_AX, roll); _q.multiply(_qt); }
       if (pose) _s.set(sc * pose.body, sc * pose.bodyY, sc * pose.body); else _s.set(sc * (1 + sk * 0.06), sc * (1 - sk * 0.1), sc * (1 + sk * 0.06));
       _m.compose(_p, _q, _s);

@@ -8,7 +8,7 @@ import {
   canCast, heroBoundSlot, cancelProduction, unitCostOf, castSkill, commandMove, commandProduce, commandRetreat, countClearedWaves, createBattle, endlessReward,
   forecastWaves, setRally, skillEtherCost,
   timelineSample,
-  ARMY_CAP,
+  armyCap, armyCount,
   carryOut,
   type CarryIn,
 } from '../engine/simulation';
@@ -394,7 +394,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const objective = objectiveStatus(s, loop.ctx);
   const produce = (id: string) => {
     const r = commandProduce(s, id);
-    if (!r.ok) setToast({ alloy: '자재가 부족합니다', ether: '에테르가 부족합니다', queue: '생산 대기열이 가득 찼습니다', locked: '아직 해금되지 않은 병종입니다', limit: '이 병기는 전장에 하나만 둘 수 있습니다', cap: `병력이 가득 찼습니다 (최대 ${ARMY_CAP}기)` }[r.reason]);
+    if (!r.ok) setToast({ alloy: '자재가 부족합니다', ether: '에테르가 부족합니다', queue: '생산 대기열이 가득 찼습니다', locked: '아직 해금되지 않은 병종입니다', limit: '이 병기는 전장에 하나만 둘 수 있습니다', cap: `병력이 가득 찼습니다 (최대 ${armyCap(s)}기)` }[r.reason]);
     rerender();
   };
   /** 4.46 키보드 단축키: 버튼과 같은 처리로 보낸다 */
@@ -583,7 +583,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       <div style={S.dock}>
         <div style={S.leftCol} data-hud>
           <Minimap loop={loop} forecast={forecast} objectivePointId={objective?.pointId ?? null} />
-          <SquadPad units={playerUnits} selected={sel} rallyMode={rallyMode} rallySet={!!s.rally}
+          <SquadPad units={playerUnits} army={armyCount(s)} cap={armyCap(s)} selected={sel} rallyMode={rallyMode} rallySet={!!s.rally}
             upgradesOpen={showUpgrades} research={s.upgradeResearch ? 1 - s.upgradeResearch.timeLeft / s.upgradeResearch.total : null}
             onGroup={onGroup} onRetreat={onRetreat} onRally={onRally} onUpgrades={() => { setShowBuild(false); setShowUpgrades((v) => !v); }}
             onInfo={(key) => setInfo({ kind: 'pad', key })} />

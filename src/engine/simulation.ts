@@ -3,6 +3,7 @@
  * - 고정 시간 간격(STEP)으로만 진행한다. 배속은 호출 횟수로 처리(GameLoop).
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
+import { ARMY_CAP, HERO_ARMY_PENALTY } from './types';
 import { cleanSupplies, sortieSupplyById } from '../data/sortieSupplies';
 import { grantWaveClear, updateAlloyIncome, updateFloatTexts, updateSalvage } from './economy';
 import { commanderById, deputyById, skillById, unitById } from '../data/registry';
@@ -736,10 +737,19 @@ export type ProduceResult = { ok: true } | { ok: false; reason: 'locked' | 'queu
  * 스킬로 불러낸 병력·방어 시설은 세지 않고, 상한에 막히지도 않는다.
  * 이유: 상한이 없으면 오래 버틸수록 100기 넘게 쌓여 "많이 뽑기"만 남고 기기도 버거워진다.
  */
-export const ARMY_CAP = 60;
+export { ARMY_CAP, HERO_ARMY_PENALTY };
+export function armyCap(s: BattleState): number {
+  return ARMY_CAP - (heroDefOf(s) ? HERO_ARMY_PENALTY : 0);
+}
+/** 상한에 드는 내 병력: 영웅(사령관 유닛)·분신·시간 정해진 소환물은 빼고 센다 */
 export function armyCount(s: BattleState): number {
+  const hero = s.heroes?.player?.uid ?? null;
   let n = 0;
-  for (const u of s.units) if (u.controller === 'player' && u.hp > 0 && !u.echo && !unitById.get(u.defId)?.lifetime) n++;
+  for (const u of s.units) {
+    if (u.controller !== 'player' || u.hp <= 0 || u.echo || u.expireAt !== undefined || u.uid === hero) continue;
+    if (unitById.get(u.defId)?.lifetime) continue;
+    n++;
+  }
   return n;
 }
 
@@ -755,7 +765,7 @@ export function commandProduce(s: BattleState, unitId: Id): ProduceResult {
   if (!def || !s.buildable.includes(unitId)) return { ok: false, reason: 'locked' };
   if (s.productionQueue.length >= MAX_QUEUE) return { ok: false, reason: 'queue' };
   if (def.maxActive !== undefined && activeCount(s, unitId) >= def.maxActive) return { ok: false, reason: 'limit' };
-  if (armyCount(s) + s.productionQueue.length >= ARMY_CAP) return { ok: false, reason: 'cap' };
+  if (armyCount(s) + s.productionQueue.length >= armyCap(s)) return { ok: false, reason: 'cap' };
   const cost = unitCostOf(s, unitId);
   if (s.resources.alloy < cost.alloy) return { ok: false, reason: 'alloy' };
   if (s.resources.ether < cost.ether) return { ok: false, reason: 'ether' };
