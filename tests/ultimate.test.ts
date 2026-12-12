@@ -143,10 +143,10 @@ describe('궁극기 (4.48)', () => {
       if (u.atHero) expect(c.hero, c.id).toBeTruthy();
     }
     expect(commanders.filter((c) => c.ultimate).map((c) => c.id).sort()).toEqual(
-      ['arche', 'borea', 'echo', 'helia', 'ironclad', 'logan', 'magna', 'morgan', 'nox', 'orr', 'rien', 'selin', 'skadi', 'valkyrie07', 'velo', 'vespa']);
+      ['arche', 'borea', 'bran', 'echo', 'helia', 'ironclad', 'lennox', 'logan', 'magna', 'morgan', 'nox', 'orr', 'rien', 'selin', 'seraph', 'skadi', 'valkyrie07', 'velo', 'vespa']);
     // 고유 장치를 빌려 쓰는 궁극기는 그 사령관의 고유 장치가 맞아야 한다
     const need: Record<string, string> = { mutate: 'biomass', takeover: 'hostTakeover', echoAll: 'echoClone', eclipse: 'eclipse', hunt: 'iceHunt', nest: 'spawnNest' };
-    const free = new Set(['siegeAll', 'procession', 'stasis']); // 고유 장치 없이도 도는 것
+    const free = new Set(['siegeAll', 'procession', 'stasis', 'carrierPass', 'skyStrike', 'rampage']); // 고유 장치 없이도 도는 것
     for (const c of commanders) if (c.ultimate?.special && !free.has(c.ultimate.special.kind)) expect(c.mechanic?.type, c.id).toBe(need[c.ultimate.special.kind]);
   });
 
@@ -336,6 +336,82 @@ describe('궁극기 (4.48)', () => {
       runFor(s, ctx, 3.3);
       expect(a.stasisUntil).toBeUndefined();
       expect(a.hp).toBeLessThan(5000 - 500);
+    });
+  });
+  describe('4.51 궁극기 4차-가', () => {
+    const cast = (main: string) => {
+      const b = battle(main);
+      b.s.ult!.player!.charge = 1;
+      return { ...b, go: (p = center(b.s), dir = 0) => castUlt(b.s, b.ctx, 'player', p, dir) };
+    };
+    const runFor = (s: Parameters<typeof step>[0], ctx: Parameters<typeof step>[1], sec: number) => { const end = s.time + sec; while (s.time < end) step(s, ctx); };
+
+    it('세라프: 모함이 선을 따라 지나가며 드론 30기를 떨구고, 드론은 25초 뒤 사라진다', () => {
+      const { s, ctx, go } = cast('seraph');
+      const p = center(s);
+      const before = s.units.filter((u) => u.defId === 'srp_wasp').length;
+      expect(go({ x: p.x - 300, y: p.y }, 0).ok).toBe(true);
+      const carrier = s.units.find((u) => u.defId === 'srp_carrier' && u.expireAt !== undefined)!;
+      expect(carrier).toBeTruthy();
+      runFor(s, ctx, 3);
+      expect(carrier.pos.x).toBeGreaterThan(p.x - 300 + 300);
+      const mid = s.units.filter((u) => u.defId === 'srp_wasp' && u.expireAt !== undefined).length;
+      expect(mid).toBeGreaterThan(8);
+      expect(mid).toBeLessThan(25);
+      runFor(s, ctx, 3.2);
+      const drops = s.units.filter((u) => u.defId === 'srp_wasp' && u.expireAt !== undefined);
+      expect(drops.length).toBeGreaterThanOrEqual(28);
+      expect(s.units.filter((u) => u.defId === 'srp_wasp').length - before).toBeLessThanOrEqual(30);
+      runFor(s, ctx, 1); // 소환물 정리는 주기적으로 (STAT_REFRESH)
+      expect(s.units.some((u) => u.uid === carrier.uid && u.hp > 0)).toBe(false);
+      runFor(s, ctx, 25);
+      expect(s.units.filter((u) => u.defId === 'srp_wasp' && u.expireAt !== undefined && u.hp > 0).length).toBe(0);
+    });
+
+    it('AI 아군 세라프: 적이 몰린 곳을 가운데 두고 지나간다', () => {
+      const { s, ctx } = battle('helia', ULT_UNLOCK, 'seraph');
+      const p = center(s);
+      for (let i = 0; i < 12; i++) spawnUnit(s, 'en_mite', 'enemy', 'enemyAI', { x: p.x + (i % 4) * 12, y: p.y + Math.floor(i / 4) * 12 });
+      s.ult!.allyAI!.charge = 1;
+      updateUlt(s, ctx, 0.016);
+      expect(s.ult!.allyAI!.uses).toBe(1);
+      runFor(s, ctx, 6.1);
+      const drops = s.units.filter((u) => u.defId === 'srp_wasp' && u.expireAt !== undefined);
+      expect(drops.length).toBeGreaterThanOrEqual(28);
+      expect(drops.every((u) => u.controller === 'allyAI')).toBe(true);
+    });
+
+    it('레녹스: 떠 있는 동안 맞지 않고, 둘레의 적을 잇달아 쏜다', () => {
+      const { s, ctx, go } = cast('lennox');
+      const h = heroUnit(s)!;
+      const foe = spawnUnit(s, 'en_mite', 'enemy', 'enemyAI', { x: h.pos.x + 150, y: h.pos.y })!;
+      foe.hp = foe.stats.maxHp = 100000;
+      expect(go().ok).toBe(true);
+      const hp0 = h.hp;
+      damageArea(s, ctx, 'enemy', h.pos, 30, 5000, 1, null, 999);
+      expect(h.hp).toBe(hp0);
+      runFor(s, ctx, 3);
+      expect(foe.hp).toBeLessThan(100000 - 70 * 5);
+      expect(h.skyUntil).toBeGreaterThan(s.time);
+      runFor(s, ctx, 7.5);
+      damageArea(s, ctx, 'enemy', h.pos, 30, 50, 1, null, 999);
+      expect(h.hp).toBeLessThan(hp0);
+    });
+
+    it('브란: 거신이 커지고 닿은 적을 밀쳐 내며, 끝나면 원래 크기로', () => {
+      const { s, ctx, go } = cast('bran');
+      const h = heroUnit(s)!;
+      const r0 = h.radius;
+      const heavy = [...unitById.values()].find((u) => u.side === 'enemy' && u.stats.maxHp > 900 && u.stats.moveSpeed > 0 && !u.tags.includes('boss') && !u.tags.includes('structure') && !u.tags.includes('train'))!;
+      const foe = spawnUnit(s, heavy.id, 'enemy', 'enemyAI', { x: h.pos.x + r0 * 1.7 + 20, y: h.pos.y })!;
+      const d0 = Math.hypot(foe.pos.x - h.pos.x, foe.pos.y - h.pos.y);
+      expect(go().ok).toBe(true);
+      expect(h.radius).toBeCloseTo(r0 * 1.7, 5);
+      runFor(s, ctx, 0.1);
+      expect(Math.hypot(foe.pos.x - h.pos.x, foe.pos.y - h.pos.y)).toBeGreaterThan(d0 + 40);
+      expect(foe.hp).toBeLessThan(foe.stats.maxHp);
+      runFor(s, ctx, 15.2);
+      expect(h.radius).toBeCloseTo(r0, 5);
     });
   });
 });

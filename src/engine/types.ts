@@ -296,6 +296,12 @@ export interface UltimateDef {
   special?: UltSpecial;
 }
 
+/** 4.51 여러 틱에 걸쳐 도는 궁극기 */
+export type UltRun =
+  | { kind: 'carrierPass'; who: 'player' | 'allyAI'; from: Vec2; to: Vec2; start: number; until: number; dropped: number; count: number; unitId: Id; life: number; carrier: number | null }
+  | { kind: 'skyStrike'; who: 'player' | 'allyAI'; uid: number; until: number; next: number; radius: number; interval: number; damage: number; splash: number }
+  | { kind: 'rampage'; who: 'player' | 'allyAI'; uid: number; until: number; next: number; baseRadius: number; reach: number; interval: number; damage: number; push: number };
+
 /** 4.49 궁극기 전용 동작. 사령관 자신의 고유 장치 규칙(변이·장악·분신·일식·얼음판·둥지)을 빌려 쓴다 */
 export type UltSpecial =
   /** 구역 안의 생체 병력 모두 변이 (생체량 없이) */
@@ -310,6 +316,12 @@ export type UltSpecial =
   | { kind: 'hunt'; duration: number }
   /** 고른 곳에 점막이 다 퍼진 큰 둥지 (life 초 뒤 시듦, 둥지 수 상한에 들지 않음) */
   | { kind: 'nest'; life: number }
+  /** 4.51 모함 통과: 조준한 선을 따라 duration 초 동안 날며 count 기를 고르게 떨군다 (병력은 life 초 뒤 사라짐) */
+  | { kind: 'carrierPass'; carrierId: Id; unitId: Id; count: number; duration: number; life: number }
+  /** 4.51 비행 포격(영웅형): 사령관이 떠올라 duration 초 동안 맞지 않고, interval 마다 반지름 안의 적 하나를 쏜다 */
+  | { kind: 'skyStrike'; duration: number; radius: number; interval: number; damage: number; splash: number }
+  /** 4.51 거신 폭주(영웅형): duration 초 동안 grow 배로 커지고, interval 마다 닿은 적을 밟아 밀쳐 낸다 */
+  | { kind: 'rampage'; duration: number; grow: number; reach: number; interval: number; damage: number; push: number }
   /** 4.50 지도 위 공성 가능한 내 병력 모두 공성 모드로 (이미 선 것은 그대로) */
   | { kind: 'siegeAll' }
   /** 4.50 이번 판에 쓰러진 가장 강한 적 count 기가 고른 곳에서 망령으로 일어난다 (망령 규칙) */
@@ -973,6 +985,9 @@ export interface UnitState {
   /** 4.50 시간 정지: 이 시각까지 받은 피해를 모아 두었다가(stasisBank) 풀릴 때 한꺼번에 받는다 */
   stasisUntil?: number;
   stasisBank?: number;
+  /** 4.51 비행 포격: 떠오른 시각과 내려오는 시각 (화면 높이 연출) */
+  skyFrom?: number;
+  skyUntil?: number;
   /** (4.8) 냉기에 걸린 시각까지 (화면에서 서리 빛으로 보인다) */
   chilledUntil?: number;
   /** 계산 완료된 최종 스탯 (modifier 적용 후) */
@@ -1155,6 +1170,8 @@ export interface BattleState {
   ult?: Partial<Record<MechanicOwner, UltState>>;
   /** 4.50 이번 판에 쓰러진 가장 강한 적들 (에코 궁극기 '망자의 행렬'용, 최대 12) */
   ultFallen?: Array<{ defId: Id; hp: number }>;
+  /** 4.51 진행 중인 궁극기 동작 (모함 통과·비행 포격·거신 폭주) */
+  ultRuns?: UltRun[];
   /** (4.28) 영웅형 사령관 유닛 */
   heroes?: Partial<Record<'player' | 'allyAI', HeroState>>;
   /** (3.20) 지휘 숙련 배분 (전용 장치 수치에 반영). 3.20 저장에는 숫자(고유 특성 점수)로 남아 있을 수 있다 */

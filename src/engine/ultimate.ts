@@ -8,6 +8,7 @@
  * - AI 아군은 가득 차면 적이 많이 몰린 곳(또는 사령관 유닛 곁)에 쓴다.
  */
 import { commanderById, unitById } from '../data/registry';
+import { startUltRun, updateUltRuns } from './ultRun';
 import { scaleEffect } from './areaScale';
 import { startEffect } from './effects';
 import { emit, sound } from './fx';
@@ -59,6 +60,7 @@ function addCharge(st: UltState | undefined, v: number): void {
 export function updateUlt(s: BattleState, ctx: BattleCtx, dt: number): void {
   if (!s.ult) return;
   releaseStasis(s, ctx);
+  updateUltRuns(s, ctx);
   for (const who of ['player', 'allyAI'] as const) {
     const st = s.ult[who];
     if (!st) continue;
@@ -125,7 +127,7 @@ export function castUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner, pos:
     fx.ult = true;
     fx.owner = who;
   }
-  if (ult.special) ultSpecial(s, ctx, ult.special, at, who);
+  if (ult.special && !startUltRun(s, ult.special, at, dir, who, ult.targeting.type === 'line' ? ult.targeting.length : 0)) ultSpecial(s, ctx, ult.special, at, who);
   sound(s, 'ult');
   emit(s, 'ring', at, ULT_COLOR, { life: 0.9, size: 260 });
   s.shake = Math.min(1, s.shake + (ult.fx?.shake ?? 0.4));
@@ -168,7 +170,15 @@ function aiUlt(s: BattleState, ctx: BattleCtx): void {
     for (const f of foes) if ((f.pos.x - c.pos.x) ** 2 + (f.pos.y - c.pos.y) ** 2 <= R * R) n += weight(f);
     if (n > bestN) { bestN = n; best = c.pos; }
   }
-  if (best && bestN >= ULT_AI_MIN) castUlt(s, ctx, 'allyAI', best);
+  if (!best || bestN < ULT_AI_MIN) return;
+  if (ult.targeting.type === 'line') {
+    // 선 궁극기: 기지 → 몰린 곳 방향으로, 그곳을 가운데 두고 지나간다
+    const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase')?.pos ?? best;
+    const dir = Math.atan2(best.y - base.y, best.x - base.x), half = ult.targeting.length / 2;
+    castUlt(s, ctx, 'allyAI', { x: best.x - Math.cos(dir) * half, y: best.y - Math.sin(dir) * half }, dir);
+    return;
+  }
+  castUlt(s, ctx, 'allyAI', best);
 }
 
 /** 화면 안내: 해금 레벨 미만이면 잠김, 궁극기가 없는 사령관은 없음 */

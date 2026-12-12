@@ -153,6 +153,20 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         const w = toWorld(screen);
         const u = ultDefOf(loop.state, 'player');
         const m = loop.ctx.mission.map;
+        if (u?.targeting.type === 'line') {
+          // 4.51 선 궁극기(모함 통과): 끌었다면 끈 곳에서 그 방향으로, 탭이면 기지 → 지점 방향으로 그 지점을 가운데 두고
+          const k = loop.state.areaMul?.player ?? 1;
+          const moved = dist2(screen, start) > TAP_SLOP * TAP_SLOP;
+          const from = moved ? toWorld(start) : (m.points.find((p) => p.kind === 'playerBase')?.pos ?? w);
+          const dir = Math.atan2(w.y - from.y, w.x - from.x);
+          const len = u.targeting.length;
+          const pos = moved ? from : { x: w.x - Math.cos(dir) * len / 2, y: w.y - Math.sin(dir) * len / 2 };
+          loop.overlay.aim = {
+            pos, dir, targeting: { ...u.targeting, width: u.targeting.width * k }, color: '#ffd36b',
+            valid: w.x >= 0 && w.y >= 0 && w.x <= m.width && w.y <= m.height,
+          };
+          return;
+        }
         loop.overlay.aim = {
           pos: w, dir: 0, targeting: { type: 'point', previewRadius: (u ? ultRadius(u) : 200) * (loop.state.areaMul?.player ?? 1) },
           color: '#ffd36b', valid: w.x >= 0 && w.y >= 0 && w.x <= m.width && w.y <= m.height,

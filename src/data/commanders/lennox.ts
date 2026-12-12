@@ -46,6 +46,15 @@ const commander: CommanderDef = {
     rankKills: [8, 20, 40, 70, 110],
     perRank: [{ stat: 'maxHp', op: 'mul', value: 0.07 }, { stat: 'attackDamage', op: 'mul', value: 0.08 }],
   },
+  ultimate: {
+    name: '전 출력 비행 포격',
+    description: '레녹스가 높이 떠올라 10초 동안 아래 넓은 원(300) 안의 적을 손바닥 광선으로 잇달아 쏜다(한 발 70, 작은 범위 피해). 떠 있는 동안은 맞지 않지만 움직일 수 없다. 레녹스가 살아 있어야 쓸 수 있다.',
+    targeting: { type: 'global' },
+    atHero: true,
+    effects: [],
+    special: { kind: 'skyStrike', duration: 10, radius: 300, interval: 0.2, damage: 70, splash: 45 },
+    fx: { shake: 0.4, flash: true, particles: 'sparks', color: '#ffd36b' },
+  },
   mechanic: {
     type: 'overdrive',
     name: '과부하 폭주',

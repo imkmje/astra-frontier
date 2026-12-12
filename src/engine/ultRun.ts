@@ -1,0 +1,128 @@
+/**
+ * 4.51 여러 틱에 걸쳐 도는 궁극기 — 모함 통과(세라프) · 비행 포격(레녹스) · 거신 폭주(브란).
+ * castUlt 가 startUltRun 으로 시작하고, updateUlt 가 매 틱 updateUltRuns 를 부른다.
+ */
+import { unitById } from '../data/registry';
+import { damageArea, type BattleCtx } from './combat';
+import { emit } from './fx';
+import { heroUnit } from './hero';
+import { blockedAt, navOf } from './nav';
+import { spawnUnit } from './spawn';
+import type { BattleState, MechanicOwner, UltRun, UltSpecial, UnitState, Vec2 } from './types';
+
+/** 궁극기 피해는 보스에게 절반 (effects.ts 의 ULT_BOSS_MUL 과 같은 값) */
+const BOSS_MUL = 0.5;
+const isBossOrFixed = (u: UnitState): boolean => {
+  const t = unitById.get(u.defId)?.tags ?? [];
+  return t.includes('boss') || t.includes('structure') || u.stats.moveSpeed <= 0;
+};
+
+/** 시작. 처리했으면 true (그 밖의 special 은 mechanics.ts 의 ultSpecial 이 맡는다) */
+export function startUltRun(s: BattleState, sp: UltSpecial, pos: Vec2, dir: number, who: MechanicOwner, length = 0): boolean {
+  const runs = (s.ultRuns ??= []);
+  if (sp.kind === 'carrierPass') {
+    const from = { ...pos }, to = { x: pos.x + Math.cos(dir) * length, y: pos.y + Math.sin(dir) * length };
+    const c = spawnUnit(s, sp.carrierId, 'player', who, from);
+    if (c) {
+      c.expireAt = s.time + sp.duration; c.invulnUntil = s.time + sp.duration;
+      c.facing = dir; c.turretAngle = dir;
+    }
+    runs.push({ kind: 'carrierPass', who, from, to, start: s.time, until: s.time + sp.duration, dropped: 0, count: sp.count, unitId: sp.unitId, life: sp.life, carrier: c?.uid ?? null });
+    return true;
+  }
+  if (sp.kind === 'skyStrike') {
+    const h = heroUnit(s, who);
+    if (!h) return true;
+    const until = s.time + sp.duration;
+    h.invulnUntil = Math.max(h.invulnUntil ?? 0, until);
+    h.skyFrom = s.time; h.skyUntil = until;
+    h.slowFactor = 0; h.slowUntil = Math.max(h.slowUntil, until);
+    h.cooldown = Math.max(h.cooldown, sp.duration); // 평소 공격 대신 포격
+    h.vel.x = 0; h.vel.y = 0;
+    runs.push({ kind: 'skyStrike', who, uid: h.uid, until, next: s.time + 0.6, radius: sp.radius, interval: sp.interval, damage: sp.damage, splash: sp.splash });
+    emit(s, 'ring', h.pos, '#ffd36b', { life: 0.8, size: sp.radius * 2 });
+    return true;
+  }
+  if (sp.kind === 'rampage') {
+    const h = heroUnit(s, who);
+    if (!h) return true;
+    // 이미 폭주 중이면 시간만 늘린다 (크기가 두 번 커지지 않게)
+    const cur = runs.find((r): r is Extract<UltRun, { kind: 'rampage' }> => r.kind === 'rampage' && r.uid === h.uid);
+    if (cur) { cur.until = s.time + sp.duration; return true; }
+    runs.push({ kind: 'rampage', who, uid: h.uid, until: s.time + sp.duration, next: s.time, baseRadius: h.radius, reach: sp.reach, interval: sp.interval, damage: sp.damage, push: sp.push });
+    h.radius *= sp.grow;
+    emit(s, 'ring', h.pos, '#ff9a3c', { life: 0.8, size: h.radius * 5 });
+    emit(s, 'debris', h.pos, '#6b5a44', { count: 14, speed: 180, life: 0.9, size: 4 });
+    return true;
+  }
+  return false;
+}
+
+export function updateUltRuns(s: BattleState, ctx: BattleCtx): void {
+  const runs = s.ultRuns;
+  if (!runs?.length) return;
+  s.ultRuns = runs.filter((r) => step(s, ctx, r));
+}
+
+/** 한 틱. 계속 돌면 true */
+function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
+  if (r.kind === 'carrierPass') {
+    const dur = r.until - r.start;
+    const k = Math.min(1, (s.time - r.start) / dur);
+    const at = { x: r.from.x + (r.to.x - r.from.x) * k, y: r.from.y + (r.to.y - r.from.y) * k };
+    const c = r.carrier !== null ? s.units.find((u) => u.uid === r.carrier && u.hp > 0) : undefined;
+    if (c) { c.pos.x = at.x; c.pos.y = at.y; c.vel.x = 0; c.vel.y = 0; c.order = { type: 'idle' }; c.path = undefined; }
+    // 지나가는 그림자
+    emit(s, 'ring', at, '#9fd8ff', { life: 0.25, size: 70 });
+    const want = Math.min(r.count, Math.floor(k * r.count + 1e-6));
+    const { width, height } = ctx.mission.map;
+    const nav = navOf(ctx.mission);
+    for (; r.dropped < want; r.dropped++) {
+      const a = r.dropped * 2.399, rr = 20 + (r.dropped % 4) * 14;
+      const p = { x: Math.max(8, Math.min(width - 8, at.x + Math.cos(a) * rr)), y: Math.max(8, Math.min(height - 8, at.y + Math.sin(a) * rr)) };
+      if (nav && blockedAt(nav, p)) { p.x = at.x; p.y = at.y; }
+      const u = spawnUnit(s, r.unitId, 'player', r.who, p);
+      if (u) { u.expireAt = s.time + r.life; emit(s, 'spark', p, '#bfe6ff', { count: 3, speed: 90, life: 0.4, size: 2 }); }
+    }
+    return k < 1;
+  }
+  const h = s.units.find((u) => u.uid === r.uid && u.hp > 0);
+  if (r.kind === 'skyStrike') {
+    if (!h) return false;
+    if (s.time >= r.until) { h.skyUntil = s.time; return false; }
+    if (s.time < r.next) return true;
+    r.next = s.time + r.interval;
+    const foes = s.units.filter((u) => u.side === 'enemy' && u.hp > 0 && (u.pos.x - h.pos.x) ** 2 + (u.pos.y - h.pos.y) ** 2 <= r.radius * r.radius);
+    if (!foes.length) return true;
+    foes.sort((a, b) => a.uid - b.uid);
+    const t = foes[Math.floor(s.time / r.interval) % foes.length];
+    damageArea(s, ctx, 'player', t.pos, r.splash, r.damage, 1, h.uid, 0, BOSS_MUL);
+    emit(s, 'flash', t.pos, '#fff1c2', { life: 0.15, size: r.splash * 1.4 });
+    emit(s, 'spark', t.pos, '#ffd36b', { count: 6, speed: 160, life: 0.35, size: 2.5 });
+    const d = Math.atan2(t.pos.y - h.pos.y, t.pos.x - h.pos.x);
+    h.facing = d; h.turretAngle = d;
+    return true;
+  }
+  // rampage
+  if (!h) return false;
+  if (s.time >= r.until) { h.radius = r.baseRadius; return false; }
+  if (s.time < r.next) return true;
+  r.next = s.time + r.interval;
+  const reach = h.radius + r.reach;
+  damageArea(s, ctx, 'player', h.pos, reach, r.damage, 1, h.uid, 0, BOSS_MUL);
+  const { width, height } = ctx.mission.map;
+  const nav = navOf(ctx.mission);
+  for (const u of s.units) {
+    if (u.side !== 'enemy' || u.hp <= 0 || isBossOrFixed(u)) continue;
+    const dx = u.pos.x - h.pos.x, dy = u.pos.y - h.pos.y;
+    const d = Math.hypot(dx, dy);
+    if (d > reach + u.radius) continue;
+    const ux = d > 0.5 ? dx / d : Math.cos(u.uid), uy = d > 0.5 ? dy / d : Math.sin(u.uid);
+    const to = { x: Math.max(4, Math.min(width - 4, u.pos.x + ux * r.push)), y: Math.max(4, Math.min(height - 4, u.pos.y + uy * r.push)) };
+    if (nav && blockedAt(nav, to)) continue;
+    u.pos = to; u.path = undefined; u.vel.x = 0; u.vel.y = 0;
+  }
+  emit(s, 'debris', h.pos, '#6b5a44', { count: 5, speed: 140, life: 0.6, size: 3 });
+  emit(s, 'ring', h.pos, '#ff9a3c', { life: 0.35, size: reach * 2 });
+  return true;
+}

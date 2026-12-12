@@ -709,6 +709,12 @@ export class UnitLayer {
         Z = (u.leapFrom.y + (u.pos.y - u.leapFrom.y) * e) * 0.1;
         lift = Math.sin(k * Math.PI) * 5;
       }
+      // 4.51 비행 포격: 0.6초 동안 높이 떠올랐다가 끝날 때 내려온다
+      if (u.skyFrom !== undefined && u.skyUntil !== undefined && now < u.skyUntil + 0.6) {
+        const up = Math.min(1, (now - u.skyFrom) / 0.6), down = Math.min(1, Math.max(0, (u.skyUntil + 0.6 - now) / 0.6));
+        const e = Math.min(up, down);
+        lift += e * e * (3 - 2 * e) * 7;
+      }
       const yaw = -u.facing;
       const tyaw = -u.turretAngle;
       const bob = kind === 'air' || kind === 'drone' || kind === 'wraith' ? Math.sin(t * 1.7 + u.uid) * 0.5

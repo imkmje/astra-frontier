@@ -44,6 +44,21 @@ const commander: CommanderDef = {
     rankKills: [8, 20, 40, 70, 110],
     perRank: [{ stat: 'maxHp', op: 'mul', value: 0.08 }, { stat: 'attackDamage', op: 'mul', value: 0.08 }],
   },
+  ultimate: {
+    name: '무쇠 어미 폭주',
+    description: "거신 '무쇠 어미'가 15초 동안 한층 크게 부풀어 달아오른다. 빨라지고(이동 +50%) 세지며(공격력 +40%) 받는 피해 -35%. 0.5초마다 닿은 적을 밟아 피해를 주고 밀쳐 낸다(보스·건물은 밀리지 않음). 거신이 살아 있어야 쓸 수 있다.",
+    targeting: { type: 'global' },
+    atHero: true,
+    effects: [
+      { kind: 'buff', duration: 15, radius: 60, modifiers: [
+        { stat: 'moveSpeed', op: 'mul', value: 0.5, filter: ME },
+        { stat: 'attackDamage', op: 'mul', value: 0.4, filter: ME },
+        { stat: 'damageTaken', op: 'mul', value: -0.35, filter: ME },
+      ] },
+    ],
+    special: { kind: 'rampage', duration: 15, grow: 1.7, reach: 30, interval: 0.5, damage: 55, push: 70 },
+    fx: { shake: 0.6, flash: true, particles: 'debris', color: '#ff9a3c' },
+  },
   passive: {
     id: 'brn_pilotLink',
     name: '조종석 직결',

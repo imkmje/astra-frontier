@@ -13,6 +13,14 @@ const commander: CommanderDef = {
   themeColor: '#ffd166',
   order: 4,
   startingSquad: [{ unitId: 'srp_wasp', count: 6 }],
+  ultimate: {
+    name: '하늘정원 출격',
+    description: '공중 모함 「하늘정원」이 조준한 선(길이 900)을 따라 6초 동안 전장을 가로지르며 말벌 드론 30기를 쏟아낸다. 드론은 25초 동안 싸우고 사라진다. 지나가는 모함은 맞지 않는다. 손가락으로 끌면 끈 방향으로 지나간다.',
+    targeting: { type: 'line', length: 900, width: 140 },
+    effects: [],
+    special: { kind: 'carrierPass', carrierId: 'srp_carrier', unitId: 'srp_wasp', count: 30, duration: 6, life: 25 },
+    fx: { shake: 0.35, particles: 'sparks', color: '#9fd8ff' },
+  },
   passive: {
     id: 'srp_airSupremacy',
     name: '제공권',
