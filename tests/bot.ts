@@ -8,6 +8,7 @@ import { missions } from '../src/data/registry';
 import { commandMove, createBattle, step } from '../src/engine/simulation';
 import { mechanicOf, toggleSiege } from '../src/engine/mechanics';
 import { planMechanic } from '../src/engine/mechanicAI';
+import { aiUlt, ultReady } from '../src/engine/ultimate';
 import { unitById } from '../src/data/registry';
 import type { BattleState, Difficulty } from '../src/engine/types';
 import type { BattleCtx } from '../src/engine/combat';
@@ -71,7 +72,7 @@ function baseThreat(s: BattleState, ctx: BattleCtx): { pos: { x: number; y: numb
  * seconds 동안 진행. 10초마다 목표로 공격 이동.
  * 3.13: 3초마다 기지 근처 적이 4기 이상이면 병력을 기지로 돌린다(적이 2기 이하로 줄면 다시 목표로).
  */
-export function runBot(s: BattleState, ctx: BattleCtx, seconds: number, opts: { noMechanic?: boolean; noDefend?: boolean } = {}): void {
+export function runBot(s: BattleState, ctx: BattleCtx, seconds: number, opts: { noMechanic?: boolean; noDefend?: boolean; useUlt?: boolean } = {}): void {
   const steps = Math.round(seconds * 30);
   let defending = false;
   for (let i = 0; i < steps && s.outcome === 'running'; i++) {
@@ -90,6 +91,8 @@ export function runBot(s: BattleState, ctx: BattleCtx, seconds: number, opts: { 
       commandMove(s, uids, orderTarget(s, ctx), true);
     }
     if (!opts.noMechanic && i % 30 === 15) useMechanic(s, ctx);
+    // (4.53) 궁극기: 게이지가 차 있으면 AI 아군과 같은 규칙으로 쓴다
+    if (opts.useUlt && i % 30 === 20 && ultReady(s, 'player')) aiUlt(s, ctx, 'player');
     step(s, ctx);
   }
 }

@@ -151,16 +151,17 @@ const weight = (u: UnitState): number => {
   return t.includes('boss') || t.includes('heavy') ? 4 : 1;
 };
 
-function aiUlt(s: BattleState, ctx: BattleCtx): void {
-  const ult = ultDefOf(s, 'allyAI');
+/** 자동 궁극기: 적이 충분히 몰렸으면 그곳에 쓴다 (AI 아군, 그리고 시험용 봇이 'player' 로 쓴다) */
+export function aiUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner = 'allyAI'): void {
+  const ult = ultDefOf(s, who);
   if (!ult) return;
   const foes = s.units.filter((u) => u.side === 'enemy' && u.hp > 0);
   const R = ultRadius(ult);
   if (ult.atHero) {
-    const h = heroUnit(s, 'allyAI');
+    const h = heroUnit(s, who);
     if (!h || h.hp <= 0) return;
     const n = foes.reduce((a, f) => a + ((f.pos.x - h.pos.x) ** 2 + (f.pos.y - h.pos.y) ** 2 <= R * R ? weight(f) : 0), 0);
-    if (n >= ULT_AI_MIN * 0.6) castUlt(s, ctx, 'allyAI', h.pos);
+    if (n >= ULT_AI_MIN * 0.6) castUlt(s, ctx, who, h.pos);
     return;
   }
   // 적이 가장 많이 몰린 곳 (후보는 적 자리)
@@ -175,10 +176,10 @@ function aiUlt(s: BattleState, ctx: BattleCtx): void {
     // 선 궁극기: 기지 → 몰린 곳 방향으로, 그곳을 가운데 두고 지나간다
     const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase')?.pos ?? best;
     const dir = Math.atan2(best.y - base.y, best.x - base.x), half = ult.targeting.length / 2;
-    castUlt(s, ctx, 'allyAI', { x: best.x - Math.cos(dir) * half, y: best.y - Math.sin(dir) * half }, dir);
+    castUlt(s, ctx, who, { x: best.x - Math.cos(dir) * half, y: best.y - Math.sin(dir) * half }, dir);
     return;
   }
-  castUlt(s, ctx, 'allyAI', best);
+  castUlt(s, ctx, who, best);
 }
 
 /** 화면 안내: 해금 레벨 미만이면 잠김, 궁극기가 없는 사령관은 없음 */
