@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.52.2', date: '2026-12-12', kind: 'patch',
+    title: '녹스 약화',
+    changes: [
+      { category: '밸런스', text: '녹스가 자동 대전에서 모든 난이도를 다 이길 만큼 강해, 병력 전체를 함께 낮췄습니다. 고유 장치 일식은 그대로입니다.' },
+      { category: '밸런스', text: '녹스 병력 4종: 최대 보호막과 보호막 회복 -40%, 자재 값 +25% (그림자 구슬 81, 차단벽 138, 코로나 포 163, 거신 375).' },
+      { category: '밸런스', text: '공격력: 그림자 구슬 15→10, 코로나 포 44→30, 본그림자 거신 58→40.' },
+    ],
+  },
+  {
     version: '4.52.1', date: '2026-12-12', kind: 'patch',
     title: '포자 색 바꾸기 · 레녹스 스킬 그림',
     changes: [
