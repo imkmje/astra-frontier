@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.52.5', date: '2026-12-12', kind: 'patch',
+    title: '벨로 전장 모습을 초상화와 맞추기',
+    changes: [
+      { category: '변경', text: '벨로: 쐐기 투구를 초상화처럼 둥근 청동 투구와 불씨 눈틈으로 바꾸고, 머리 뒤에 불꽃 후광과 가슴에 태양 문양을 달았습니다.' },
+    ],
+  },
+  {
     version: '4.52.4', date: '2026-12-12', kind: 'patch',
     title: '벨로 새 초상화',
     changes: [

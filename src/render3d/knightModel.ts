@@ -55,6 +55,27 @@ function helm(g: THREE.Object3D, at: THREE.Vector3, k: Kit, sc = 1, spikes = 3):
   if (spikes >= 3) h.add(mesh(slab([[0.06, 0], [0.09, 0.01], [-0.12, 0.05], [-0.2, 0.02]], 0.012), k.plate, 0, 0.21, 0)); // 정수리 능선
 }
 
+/**
+ * (4.52.5) 벨로 전용 투구: 초상화처럼 둥근 청동 투구 + 가로 불씨 눈틈, 머리 뒤에 끊긴 불꽃 후광(가시 달린 고리).
+ * 후광은 몸 앞(+X)을 바라보는 세로 고리라 위에서 내려다봐도 머리 뒤에 둥글게 보인다.
+ */
+function sunHelm(g: THREE.Object3D, at: THREE.Vector3, k: Kit): void {
+  const h = new THREE.Group(); h.position.copy(at); g.add(h);
+  h.add(mesh(new THREE.SphereGeometry(1, 18, 14).scale(0.115, 0.14, 0.11), k.plate, 0.005, 0.1, 0));                 // 청동 돔
+  h.add(mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.07, 10), k.armor, 0, 0.0, 0));                               // 목 가리개
+  h.add(lit(new THREE.BoxGeometry(0.03, 0.018, 0.13), k.seam, 0.108, 0.1, 0));                           // 가로 눈틈 (불씨빛)
+  const halo = glowMat(0xffa23a, 2.8);
+  const R = 0.25, cx = -0.08, cy = 0.13;
+  const ring = lit(new THREE.TorusGeometry(R, 0.012, 6, 40, Math.PI * 1.6).rotateZ(-Math.PI / 2 + Math.PI * 0.2).rotateY(Math.PI / 2), halo, cx, cy, 0);
+  h.add(ring);
+  for (let i = 0; i < 11; i++) {                                                                                     // 고리 바깥 불꽃 가시
+    const a = -Math.PI / 2 + Math.PI * 0.26 + i * (Math.PI * 1.48 / 10);
+    const len = i % 2 ? 0.05 : 0.085;
+    const sp = lit(new THREE.ConeGeometry(0.014, len, 4), halo, cx, cy + Math.sin(a) * (R + len / 2), Math.cos(a) * (R + len / 2));
+    sp.rotation.x = -(a - Math.PI / 2); h.add(sp);
+  }
+}
+
 /** 갈라진 판 코트 자락 한 쪽: 마디 4개가 아래로 갈수록 뒤로 벌어진다 (wind 로 더 날린다) */
 function coatTail(g: THREE.Object3D, at: THREE.Vector3, s: number, k: Kit, len: number, wind: number): void {
   let o: THREE.Object3D = new THREE.Group(); o.position.copy(at); g.add(o);
@@ -129,7 +150,11 @@ export function veloKnight(ph: number): THREE.Group {
   const lean = swing ? 0.2 : walking ? 0.1 : 0;
   const hip = 1.08;
   const [shR, shL] = body(g, ph, k, { hip, thigh: 0.085, shin: 0.066, chest: 1, lean, stance: 0.04 });
-  helm(g, neckOf(hip, lean).add(V(0, 0.02, 0)), k, 1.05);
+  sunHelm(g, neckOf(hip, lean).add(V(0, 0.02, 0)), k);
+  // 가슴 태양 문양: 청동 원판 + 불씨 빛 가운데 (초상화의 가슴 문양)
+  { const c = V(0.18 + Math.sin(lean) * 0.45, hip + Math.cos(lean) * 0.47, 0);
+    g.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 12).rotateZ(Math.PI / 2), k.plate, c.x, c.y, 0));
+    g.add(lit(new THREE.CylinderGeometry(0.026, 0.026, 0.024, 10).rotateZ(Math.PI / 2), k.seam, c.x + 0.004, c.y, 0)); }
   // 코트 자락: 허리 뒤에서 두 갈래로 종아리까지
   const wind = walking ? 0.6 + Math.sin(ph * Math.PI * 4) * 0.15 : swing ? 0.9 : 0;
   for (const s of [1, -1]) coatTail(g, V(-0.13 - Math.sin(lean) * 0.1, hip + 0.12, s * 0.07), s, k, 0.95, wind);

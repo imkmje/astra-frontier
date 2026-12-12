@@ -76,6 +76,6 @@ list.forEach(([, make], i) => {
 });
 const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 2000);
 const d = Number(q.get('d') ?? 26 * cols); const pol = 0.95;
-cam.position.set(0, Math.cos(pol) * d, Math.sin(pol) * d); cam.lookAt(0, 1, 0);
+const ty = Number(q.get('ty') ?? 1); cam.position.set(0, Math.cos(pol) * d + ty, Math.sin(pol) * d); cam.lookAt(0, ty, 0);
 r.render(scene, cam);
 (window as unknown as { __ready: boolean }).__ready = true;
