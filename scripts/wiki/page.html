@@ -73,6 +73,7 @@ sup button{font:inherit;font-size:12px;color:var(--acc);background:none;border:0
 .fn{font-size:14px;color:var(--mute);border-top:1px solid var(--line);margin-top:36px;padding-top:8px}
 .fn div{padding:3px 0}.fn span{color:var(--acc);font-weight:800;margin-right:6px}
 .fn .hl{background:var(--soft);color:var(--ink)}
+.hist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin:12px 0}.hist figure{margin:0;border:1px solid var(--line,#ccc);border-radius:6px;overflow:hidden}.hist img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.hist figcaption{padding:8px 10px;display:grid;gap:2px}.hist small,.hist span{color:var(--mute);font-size:13px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:12px 0}
 .card{display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;color:var(--ink)}
 .card:hover{text-decoration:none;border-color:var(--link)}
@@ -95,7 +96,7 @@ footer{border-top:1px solid var(--line);color:var(--mute);font-size:14px;text-al
 <header><div class="bar">
 <a class="logo" href="#main">아스트라 위키</a>
 <nav aria-label="주요 문서">
-<a href="#commanders">사령관</a><a href="#world">세계관</a><a href="#story">이야기</a><a href="#achievements">도전 과제</a><a href="#changelog">업데이트 기록</a>
+<a href="#commanders">사령관</a><a href="#world">세계관</a><a href="#story">이야기</a><a href="#achievements">도전 과제</a><a href="#archive">기록 보관소</a><a href="#history">그때 그 전장</a><a href="#changelog">업데이트 기록</a>
 </nav>
 <div class="find"><input id="q" type="search" placeholder="문서 찾기" aria-label="문서 찾기" autocomplete="off"><div class="hits" id="hits"></div></div>
 </div></header>
@@ -185,6 +186,7 @@ function commanderDoc(c){
   <tr><th>병종</th><td>${c.units.length}종</td></tr>
   ${c.first?`<tr><th>첫 등장</th><td>${esc(c.first.v)}${first}</td></tr>`:''}</table></aside>`;
   d.h2('개요',`<blockquote>${esc(c.desc)}</blockquote>`);
+  const st=D.stories[c.id]; if(st) d.h2('사연',`<p><b>“${esc(st.quote)}”</b></p><p>${esc(st.bio)}</p>`);
   d.h2('능력');
   d.h3('패시브',box(c.passive.name,c.passive.desc,'주력일 때'));
   if(c.mechanic) d.h3('고유 장치',box(c.mechanic.name,c.mechanic.desc,'주력일 때만'));
@@ -266,6 +268,18 @@ function logDoc(){
   return page({title:'업데이트 기록',cats:[['업데이트','changelog']],d});
 }
 
+function archiveDoc(){
+  const d=Doc();
+  for(const k of ['세력','장소','인물','옛 기록']){const es=D.codex.filter(e=>e.kind===k);if(!es.length)continue;
+    d.h2(k);for(const e of es)d.h3(e.title,`${e.body.split('\n\n').map(p=>`<p>${esc(p)}</p>`).join('')}<p class="d" style="color:var(--mute)">${e.unlock?`게임 안에서는 「${esc(e.unlock)}」 작전을 처음 깨면 열린다.`:'처음부터 열려 있다.'}</p>`);}
+  return page({title:'기록 보관소',cats:[['세계관','world']],lead:`<p>게임 첫 화면의 [보관소]에 모이는 기록 ${D.codex.length}개. 이야기 작전을 처음 깰 때마다 하나씩 열린다. 아래는 그 전문이므로 이야기를 먼저 보고 싶다면 주의.</p>`,d});
+}
+function historyDoc(){
+  const d=Doc();
+  d.h2('버전별 장면',`<p>지난 버전을 하나씩 다시 띄워 같은 전장을 찍은 화면. 위가 최신이다.</p><div class="hist">${D.history.map(h=>`<figure><img loading="lazy" src="history/${esc(h.file)}" alt="${esc(h.version)} 전투 화면"><figcaption><b>${esc(h.version)}</b> ${esc(h.title)}<small>${esc(h.date)}</small><span>${esc(h.scene)}</span></figcaption></figure>`).join('')}</div>`);
+  return page({title:'그때 그 전장',cats:[['업데이트','changelog']],d});
+}
+
 /* ───── 길 찾기 ───── */
 function route(){
   const h=decodeURIComponent(location.hash.slice(1))||'main';
@@ -273,7 +287,7 @@ function route(){
   const c=D.commanders.find(x=>'c-'+hid(x.id)===h), dp=D.deputies.find(x=>'d-'+hid(x.id)===h);
   const o=D.origins.find(x=>'o-'+OID[x.id]===h), f=D.factions.find(x=>'f-'+x.id===h), ch=D.chapters.find(x=>'ch-'+x.n===h);
   if(c)html=commanderDoc(c);else if(dp)html=deputyDoc(dp);else if(o)html=originDoc(o);else if(f)html=factionDoc(f);else if(ch)html=chapterDoc(ch);
-  else html=({commanders:commandersDoc,world:worldDoc,story:storyDoc,achievements:achDoc,changelog:logDoc}[h]??mainDoc)();
+  else html=({commanders:commandersDoc,world:worldDoc,story:storyDoc,achievements:achDoc,changelog:logDoc,archive:archiveDoc,history:historyDoc}[h]??mainDoc)();
   $('#hero').innerHTML=(h==='main'||!html)?`<div class="mosaic">${D.commanders.map(c=>`<a href="#c-${hid(c.id)}" title="${esc(c.name)}"><img src="${portrait(c.id)}" alt="${esc(c.name)}"><span>${esc(c.name)}</span></a>`).join('')}</div>`:'';
   $('#doc').innerHTML=html;
   const t=$('#doc h1');if(t)document.title=t.textContent+' - 아스트라 위키';
@@ -299,7 +313,7 @@ fetch('data.json').then(r=>r.json()).then(data=>{
   D=data;
   docs=[
     {t:'아스트라 개척 전선',h:'main',kind:'대문',k:''},{t:'사령관 목록',h:'commanders',kind:'목록',k:''},{t:'세계관',h:'world',kind:'문서',k:''},
-    {t:'이야기',h:'story',kind:'문서',k:''},{t:'도전 과제',h:'achievements',kind:'문서',k:D.achievements.map(a=>a.name).join(' ')},{t:'업데이트 기록',h:'changelog',kind:'문서',k:''},
+    {t:'이야기',h:'story',kind:'문서',k:''},{t:'도전 과제',h:'achievements',kind:'문서',k:D.achievements.map(a=>a.name).join(' ')},{t:'업데이트 기록',h:'changelog',kind:'문서',k:''},{t:'기록 보관소',h:'archive',kind:'문서',k:D.codex.map(e=>e.title).join(' ')},{t:'그때 그 전장',h:'history',kind:'문서',k:'역대 버전 화면 '+D.history.map(h=>h.version).join(' ')},
     ...D.commanders.map(c=>({t:c.name,h:'c-'+hid(c.id),kind:`사령관 · ${c.origin}`,k:[c.title,c.origin,c.ultimate?.name,c.mechanic?.name,...c.units.map(u=>u.name),...c.skills.map(s=>s.name)].join(' ')})),
     ...D.deputies.map(x=>({t:x.name,h:'d-'+hid(x.id),kind:'전속 부관',k:x.title})),
     ...D.origins.map(o=>({t:o.name,h:'o-'+OID[o.id],kind:'아군 세력',k:o.id})),

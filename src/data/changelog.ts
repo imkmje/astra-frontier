@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.60.0', date: '2026-12-12', kind: 'minor', title: '사령관이 이야기에 나섭니다',
+    changes: [
+      { category: '신규', text: '2~6장의 첫 작전 브리핑과 마지막 작전 승리 대화에, 출격한 주력 사령관이 직접 한마디 합니다. 사령관 24명이 장마다 다른 말을 하니, 같은 장도 누구로 깨느냐에 따라 대화가 달라집니다.' },
+      { category: '변경', text: '1장 첫 작전과 마지막 작전에도 주력 사령관의 출격 각오와 승리 소감이 붙습니다.' },
+    ],
+  },
+  {
     version: '4.59.0', date: '2026-12-12', kind: 'minor', title: '기록 보관소 · 사령관 사연',
     changes: [
       { category: '신규', text: '첫 화면에 [보관소]가 생겼습니다. 세력·장소·인물·옛 기록 25개가 있고, 이야기 작전을 처음 깰 때마다 하나씩 열립니다. 잠긴 기록은 어느 작전에서 열리는지 알려 줍니다.' },

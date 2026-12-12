@@ -7,6 +7,9 @@ import { ORIGINS, ORIGIN_NAME, originOf } from '../../src/data/origins';
 import { CHAPTERS, chapterOf } from '../../src/data/chapters';
 import { ACHIEVEMENTS } from '../../src/data/achievements';
 import { changelog } from '../../src/data/changelog';
+import { CODEX } from '../../src/data/lore/codex';
+import { COMMANDER_STORIES } from '../../src/data/lore/commanderStories';
+import HISTORY from './history/manifest.json';
 import type { SkillDef, UnitDef } from '../../src/engine/types';
 
 const skill = (s: SkillDef) => ({ name: s.name, desc: s.description, cd: s.cooldown, ether: s.etherCost, lv: s.unlockLevel });
@@ -45,6 +48,13 @@ export function extract() {
   return {
     version: changelog[0].version,
     date: changelog[0].date,
+    stories: COMMANDER_STORIES,
+    codex: CODEX.map((e) => ({ kind: e.kind, title: e.title, body: e.body,
+      unlock: e.unlock === 'start' ? null : missions.find((m) => m.id === e.unlock)?.name ?? e.unlock })),
+    history: [...HISTORY].reverse().map((h) => {
+      const c = changelog.find((e) => e.version === h.version);
+      return { ...h, title: c?.title ?? '', date: c?.date ?? '' };
+    }),
     origins: Object.values(ORIGINS).map((o) => ({
       id: o!.id, name: ORIGIN_NAME[o!.id], blurb: o!.blurb, trait: o!.trait,
       commanders: commanders.filter((c) => originOf(c) === o!.id).map((c) => c.id),
