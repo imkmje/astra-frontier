@@ -36,6 +36,7 @@ const FACTIONS = [
   { id: 'sentinel', name: '파수대', chapter: 3, blurb: '잿빛 고원 아래 잠들어 있던 고대 수호 기계. 흑요석 결정 몸체에 불씨 빛 핵을 지녔다. 모두 보호막을 두르고 다시 채운다.' },
   { id: 'hunger', name: '허기 무리', chapter: 4, blurb: '성소 문 너머 얼어붙은 바다 밑에서 올라온 생물. 때린 만큼 제 체력을 채우므로 오래 붙어 싸울수록 죽지 않는다.' },
   { id: 'cradle', name: '요람 수호기', chapter: 6, blurb: '이 행성에 처음 내린 개척선 「요람호」의 관리 지능 「요람」이 부리는 정비 기계들. 우리 기지를 침입자로 보고 병력보다 기지를 먼저 노린다.' },
+  { id: 'agwi', name: '아귀', chapter: 7, blurb: '하늘문 너머의 굶주림. 몸 전체는 건너오지 못하고 손과 목소리만 문틈으로 넘어온다. 허기 무리의 어버이라 흡혈과 냉기를 함께 쓴다.' },
 ];
 const enemyFiles = import.meta.glob<{ default: UnitDef[] }>('../../src/data/enemies/*.ts', { eager: true });
 const factionOf: Record<string, string> = {};
