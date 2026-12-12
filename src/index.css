@@ -116,6 +116,10 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   background: linear-gradient(90deg, transparent, rgba(10,12,16,0.92) 12%, rgba(10,12,16,0.92) 70%, transparent);
   border-top: 2px solid var(--ult); border-bottom: 2px solid var(--ult); }
 .ult-band > * { transform: skewX(12deg); }
+/* 4.57 가로 초상이 있으면 띠 전체에 깔고, 이름이 놓이는 왼쪽은 어둡게 녹인다 */
+.ult-band.wide { position: relative; overflow: hidden; height: 210px !important; }
+.ult-band .ult-wide { position: absolute; top: 0; bottom: 0; left: 18%; width: 74%; height: 100%; object-fit: cover; object-position: 60% 12%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 35%, #000 80%, transparent); mask-image: linear-gradient(90deg, transparent 0, #000 35%, #000 80%, transparent); }
 @media (prefers-reduced-motion: reduce) { .ult-ready { animation: none; box-shadow: inset 0 0 0 3px #ffd36b; } .ult-cut, .ult-band { animation-duration: 0.01s; } }
 
 /* 승리·패배 장면 (0.14.0): 결과 창이 열릴 때 한 번만 */
@@ -435,6 +439,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .bl-art img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 18%; display: block; opacity: 0.85;
   animation: bl-drift 14s ease-out both; }
 .bl-art > :not(img) { position: absolute; right: 8%; top: 50%; transform: translateY(-50%); }
+.bl-art.wide { width: 80%; }
+.bl-art.wide img { object-position: 62% 30%; }
 @keyframes bl-drift { from { transform: scale(1.06); } to { transform: scale(1); } }
 .bl-text { position: relative; grid-column: 1; grid-row: 1; align-self: end; display: grid; gap: 10px; max-width: 34em; padding-bottom: 28px; }
 .bl-kicker { font-size: 14px; color: var(--ink-dim); }

@@ -6,7 +6,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { commanderById } from '../data/registry';
 import { HoldButton } from './HoldButton';
-import { Portrait } from './Portrait';
+import { Portrait, WIDE } from './Portrait';
 import { ULT_UNLOCK, canUlt, ultDefOf } from '../engine/ultimate';
 import type { BattleState, MechanicOwner } from '../engine/types';
 
@@ -100,9 +100,11 @@ export function UltCutIn({ state: s }: { state: BattleState }) {
   const color = c?.ultimate?.fx?.color ?? '#ffd36b';
   return (
     <div key={show.key} className="ult-cut" aria-live="polite" style={S.cut}>
-      <div className="ult-band" style={{ ...S.band, ['--ult' as string]: color }}>
-        <div style={S.face}><Portrait id={show.id} size={150} color={color} /></div>
-        <div style={{ display: 'grid', gap: 2 }}>
+      <div className={`ult-band${WIDE.has(show.id) ? ' wide' : ''}`} style={{ ...S.band, ['--ult' as string]: color }}>
+        {WIDE.has(show.id)
+          ? <img className="ult-wide" src={`./portraits/wide/${show.id}.webp`} alt="" draggable={false} />
+          : <div style={S.face}><Portrait id={show.id} size={150} color={color} /></div>}
+        <div style={{ display: 'grid', gap: 2, position: 'relative' }}>
           <span style={{ fontSize: 15, color: 'rgba(255,255,255,0.75)', fontWeight: 600 }}>{show.who === 'allyAI' ? `동료 ${c?.name ?? ''}` : c?.name}</span>
           <span style={{ fontSize: 'clamp(30px, 4.2vw, 46px)', fontWeight: 900, color, letterSpacing: '0.02em', textShadow: '0 2px 18px rgba(0,0,0,0.6)' }}>{show.name}</span>
         </div>

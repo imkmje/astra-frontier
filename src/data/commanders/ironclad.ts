@@ -73,7 +73,7 @@ const commander: CommanderDef = {
       unlockLevel: 1,
       deployMode: 'factory',
       stats: {
-        maxHp: 450, armor: 4, moveSpeed: 40, attackDamage: 42, attackCooldown: 2.4, attackRange: 280, targets: ['ground', 'structure'], sightRange: 320,
+        maxHp: 450, armor: 4, moveSpeed: 40, attackDamage: 34, attackCooldown: 2.4, attackRange: 280, targets: ['ground', 'structure'], sightRange: 320,
       },
       projectile: { style: 'shell', speed: 380, color: '#f0a03c', trailLength: 14, splashRadius: 45, arc: true },
       visual: { hull: 'square', size: 16, turret: { length: 18, width: 5 }, locomotion: 'legs' },
@@ -113,7 +113,7 @@ const commander: CommanderDef = {
       unlockLevel: 5,
       deployMode: 'factory',
       stats: {
-        maxHp: 600, armor: 6, maxShield: 150, shieldRegen: 5, moveSpeed: 32, attackDamage: 160, attackCooldown: 4.5, attackRange: 460, targets: ['ground', 'structure'], sightRange: 480,
+        maxHp: 600, armor: 6, maxShield: 150, shieldRegen: 5, moveSpeed: 32, attackDamage: 130, attackCooldown: 4.5, attackRange: 460, targets: ['ground', 'structure'], sightRange: 480,
       },
       projectile: { style: 'rail', speed: 1400, color: '#fff0c4', trailLength: 60, splashRadius: 0 },
       visual: { hull: 'capsule', size: 21, turret: { length: 30, width: 6, barrels: 1 }, locomotion: 'tracks' },

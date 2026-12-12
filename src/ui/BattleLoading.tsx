@@ -8,7 +8,7 @@ import { commanderById } from '../data/registry';
 import { originName } from '../data/origins';
 import type { MissionDef } from '../engine/types';
 import { missionKicker } from './MissionDetail';
-import { PHOTO, Portrait } from './Portrait';
+import { PHOTO, Portrait, WIDE } from './Portrait';
 
 /** 실제 조작과 맞는 것만 */
 export const BATTLE_TIPS = [
@@ -34,8 +34,9 @@ export function BattleLoading({ mission, commanderId, failText }: { mission: Mis
   return (
     <div className="bl" role="status" aria-live="polite" style={{ ['--cmdr' as string]: color }}>
       {c && (
-        <div className="bl-art" aria-hidden>
-          {PHOTO.has(c.id) ? <img src={`./portraits/${c.id}.webp`} alt="" draggable={false} /> : <Portrait id={c.id} color={color} size={420} />}
+        <div className={`bl-art${WIDE.has(c.id) ? ' wide' : ''}`} aria-hidden>
+          {WIDE.has(c.id) ? <img src={`./portraits/wide/${c.id}.webp`} alt="" draggable={false} />
+            : PHOTO.has(c.id) ? <img src={`./portraits/${c.id}.webp`} alt="" draggable={false} /> : <Portrait id={c.id} color={color} size={420} />}
         </div>
       )}
       <div className="bl-text">
