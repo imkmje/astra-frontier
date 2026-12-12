@@ -152,6 +152,8 @@ export function ultRadius(ult: UltimateDef): number {
 
 /** 이 정도는 몰려 있어야 아낀 궁극기를 쓴다 (보스·중장갑은 4기로 친다) */
 export const ULT_AI_MIN = 10;
+/** 영웅형 궁극기를 쓸지 볼 때 영웅 둘레 반경 */
+export const ULT_AI_HERO_R = 250;
 const weight = (u: UnitState): number => {
   const t = unitById.get(u.defId)?.tags ?? [];
   return t.includes('boss') || t.includes('heavy') ? 4 : 1;
@@ -162,7 +164,8 @@ export function aiUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner = 'ally
   const ult = ultDefOf(s, who);
   if (!ult) return;
   const foes = s.units.filter((u) => u.side === 'enemy' && u.hp > 0);
-  const R = ultRadius(ult);
+  // (4.53) 영웅형은 효과 반경이 작아도(브란 폭주 60) 영웅이 싸움판 한가운데 있으면 쓴다: 적이 250 안에 몰렸는지 본다
+  const R = ult.atHero ? Math.max(ultRadius(ult), ULT_AI_HERO_R) : ultRadius(ult);
   if (ult.atHero) {
     const h = heroUnit(s, who);
     if (!h || h.hp <= 0) return;

@@ -507,3 +507,24 @@ describe('궁극기 도전 과제 기록 (4.53)', () => {
     expect(ach('ach_ultBurst').check(save, { ...facts, ultBestBurst: 24 })).toBe(false);
   });
 });
+
+describe('자동 궁극기: 영웅형 (4.53)', () => {
+  it('브란 폭주는 효과 반경(60)이 작아도, 거신 둘레 250 안에 적이 몰리면 자동으로 쓴다', async () => {
+    const { aiUlt } = await import('../src/engine/ultimate');
+    const { s, ctx } = battle('bran');
+    const h = heroUnit(s)!;
+    s.ult!.player!.charge = 1;
+    for (let i = 0; i < 8; i++) spawnUnit(s, 'en_mite', 'enemy', 'enemyAI', { x: h.pos.x + 150, y: h.pos.y + (i - 4) * 20 });
+    aiUlt(s, ctx, 'player');
+    expect(s.ult!.player!.uses).toBe(1);
+  });
+  it('멀리 있는 적만 있으면 아낀다', async () => {
+    const { aiUlt } = await import('../src/engine/ultimate');
+    const { s, ctx } = battle('bran');
+    const h = heroUnit(s)!;
+    s.ult!.player!.charge = 1;
+    for (let i = 0; i < 8; i++) spawnUnit(s, 'en_mite', 'enemy', 'enemyAI', { x: h.pos.x + 600, y: h.pos.y + (i - 4) * 20 });
+    aiUlt(s, ctx, 'player');
+    expect(s.ult!.player!.uses).toBe(0);
+  });
+});
