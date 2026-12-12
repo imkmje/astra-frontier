@@ -374,7 +374,7 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
       const g = build(ph); F.shadeChitin(g); F.shadeModel(g);
       const model = bakeM(g, { recolor });
       // 4.47 혼자 크게 그리는 사람 모양(기사): 위에서 본 폭이 좁으니 키로 몸집을 잡는다
-      if (SOLO_UNITS.has(sig.slice(3))) model.footprint = model.height * 0.38;
+      if (SOLO_UNITS.has(sig.slice(3))) model.footprint = 0.8;
       return { model, base: 0 };
     }
   }
