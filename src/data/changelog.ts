@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.63.1', date: '2026-12-12', kind: 'patch', title: '그리트 보강 한 번 더',
+    changes: [
+      { category: '밸런스', text: '그리트: 고철 돌격병 체력 210 → 235. 비용 할인만으로는 세기 측정 결과가 거의 오르지 않아, 쉽게 무너지던 앞줄을 보강했습니다.' },
+    ],
+  },
+  {
     version: '4.63.0', date: '2026-12-12', kind: 'minor', title: '아귀의 모습 · 약한 지휘관 보강',
     changes: [
       { category: '신규', text: '7장 적 「아귀의 손」·「아귀의 목소리」·「문 너머의 아귀」에 전용 3D 모양을 입혔습니다. 땅의 붉은 균열에서 손이 솟고, 떠다니는 살점 고리가 울며, 보스는 열린 문 앞에서 두 팔로 땅을 짚고 다가옵니다.' },
