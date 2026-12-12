@@ -36,3 +36,35 @@ describe('세계관 (4.59)', () => {
     expect(codexUnlocked(CODEX.find((x) => x.unlock === 'start')!, {})).toBe(true);
   });
 });
+
+import { COMMANDER_LINES, CHAPTER_END, CHAPTER_START, introWithCommander, outroWithCommander } from '../src/data/lore/commanderLines';
+
+describe('사령관 대사 (4.60)', () => {
+  const keys = [1, 2, 3, 4, 5, 6].flatMap((n) => [`ch${n}_start`, `ch${n}_end`]);
+  it('모든 사령관이 1~6장 처음·끝 대사를 다 가진다', () => {
+    for (const c of commanders) for (const k of keys) {
+      const t = (COMMANDER_LINES[c.id] as Record<string, string> | undefined)?.[k];
+      expect(t && t.length > 0, `${c.id}.${k}`).toBe(true);
+    }
+  });
+  it('장 처음·끝 작전 id 가 실제 작전이다', () => {
+    for (const id of [...Object.keys(CHAPTER_START), ...Object.keys(CHAPTER_END)]) expect(missions.some((m) => m.id === id), id).toBe(true);
+  });
+  it('7장 전에는 숨긴 이름을 쓰지 않는다', () => {
+    for (const v of Object.values(COMMANDER_LINES)) for (const t of Object.values(v)) expect(t).not.toMatch(/아귀/);
+  });
+  it('장 첫 작전은 교신 끝에, 마지막 작전은 끝에서 둘째 줄로 들어간다', () => {
+    const cmd = { id: 'logan', name: '로건' };
+    const first = missions.find((m) => m.id === 'crystalFoothold')!;
+    const intro = introWithCommander(first, cmd);
+    expect(intro.at(-1)).toEqual({ who: '로건', text: COMMANDER_LINES.logan.ch2_start });
+    expect(intro.length).toBe((first.dialogue?.intro?.length ?? 0) + 1);
+    const last = missions.find((m) => m.id === 'cradleHeart')!;
+    const outro = outroWithCommander(last, cmd)!;
+    expect(outro.at(-2)?.who).toBe('로건');
+    expect(outro.at(-1)).toEqual(last.dialogue!.outro!.at(-1));
+    const mid = missions.find((m) => m.id === 'shadowCanyon')!;
+    expect(introWithCommander(mid, cmd)).toEqual(mid.dialogue?.intro ?? []);
+    expect(outroWithCommander(mid, cmd)).toEqual(mid.dialogue?.outro);
+  });
+});
