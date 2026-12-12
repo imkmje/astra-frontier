@@ -1,0 +1,19 @@
+// 위키 만들기: node scripts/wiki/build.mjs [출력 폴더]
+// 게임 데이터를 data.json 으로 뽑고, 초상화와 page.html 을 함께 출력 폴더에 둔다. 그 폴더를 아티팩트로 올린다.
+import { createServer } from 'vite';
+import { mkdirSync, writeFileSync, copyFileSync, readdirSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const out = resolve(process.argv[2] ?? `${root}/wiki-out`);
+const vite = await createServer({ root, logLevel: 'error', server: { middlewareMode: true, hmr: false }, appType: 'custom' });
+try {
+  const { extract } = await vite.ssrLoadModule('/scripts/wiki/extract.ts');
+  const data = extract();
+  mkdirSync(`${out}/portraits`, { recursive: true });
+  writeFileSync(`${out}/data.json`, JSON.stringify(data));
+  copyFileSync(`${root}/scripts/wiki/page.html`, `${out}/index.html`);
+  for (const f of readdirSync(`${root}/public/portraits`)) copyFileSync(`${root}/public/portraits/${f}`, `${out}/portraits/${f}`);
+  console.log(`wiki ${data.version}: 사령관 ${data.commanders.length}, 작전 ${data.chapters.reduce((n, c) => n + c.missions.length, 0) + data.others.length}, 기록 ${data.changelog.length} → ${out}`);
+} finally { await vite.close(); }

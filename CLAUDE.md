@@ -15,3 +15,7 @@
 ## 확인
 - `npx tsc -b`, `npm test`(자동 점검), `npm run build` 가 통과해야 한다. 엔진·규칙을 바꾸면 tests/ 에 시험을 더한다.
 - 화면이 바뀌면 Playwright 로 1024·1180·1376 너비에서 잘림이 없는지 본다.
+
+## 게임 위키 (아티팩트)
+- 위키는 게임 데이터에서 자동으로 만든다: `node scripts/wiki/build.mjs` → `wiki-out/` (index.html·data.json·portraits). 화면 틀은 `scripts/wiki/page.html`, 뽑는 내용은 `scripts/wiki/extract.ts`.
+- 아티팩트 slug: `cdcab7c0-1d91-4ec4-b9e2-88881ffb08ce`. 버전을 배포할 때마다 다시 만들고 `publish_files`(slug·base_version, 바뀐 파일)로 올린다. 새 초상화가 생기면 portraits/ 도 함께 올린다.
