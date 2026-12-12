@@ -452,6 +452,7 @@ function drawGroundEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): 
       break;
     }
     case 'zone': {
+      if (fx.spin) break; // 4.48: 회전 베기는 3D 연출이 제 바닥 원을 그린다 (보라 원이 겹쳐 보이던 문제)
       const left = fx.duration - e.elapsed;
       const a = Math.min(1, left / 0.6, e.elapsed / 0.2 + 0.2);
       const zc = e.side === 'player' ? '#b07cff' : col;
@@ -670,6 +671,7 @@ function drawOwnerMechanic(ctx: CanvasRenderingContext2D, s: BattleState, ms: Me
   drawRewindGhosts(ctx, s, ms, cid, t);
   drawEclipse(ctx, s, ms, cid, t);
   drawBlizzard(ctx, s, ms, cid, t);
+  drawDuel(ctx, s, ms, cid, t);
   drawHunt(ctx, s, ms, cid, t);
   drawSanctum(ctx, s, ms, cid, t);
   drawRemnants(ctx, s, ms, t);
@@ -760,6 +762,37 @@ function drawHunt(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicSta
 }
 
 /** 눈보라 (4.8): 희뿌연 원 + 얼음빛 테두리 + 빙빙 도는 눈발. 끝나 갈수록 테가 빨리 깜빡인다(곧 얼어붙음) */
+/** 4.48 결투장: 두 결투자 사이 중심의 주황 고리 + 서로를 잇는 점선. 남은 2초는 깜빡인다 */
+function drawDuel(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, cid: string, t: number): void {
+  const d = ms.duel;
+  if (!d || d.until <= s.time) return;
+  const c = commanderById.get(cid);
+  const m = c && grownMechanic(s, c, cid);
+  const R = m?.type === 'duel' ? m.arenaRadius : 150;
+  const dur = m?.type === 'duel' ? m.duration : 12;
+  const col = '#ffb347';
+  const k = Math.min(1, (s.time - (d.until - dur)) / 0.4);
+  const left = d.until - s.time;
+  const blink = left < 2 ? 0.55 + 0.45 * Math.sin(t * 18) : 1;
+  const g = ctx.createRadialGradient(d.center.x, d.center.y, R * 0.6, d.center.x, d.center.y, R);
+  g.addColorStop(0, 'rgba(255,179,71,0)'); g.addColorStop(1, 'rgba(255,179,71,0.16)');
+  ctx.globalAlpha = k; ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(d.center.x, d.center.y, R, 0, TAU); ctx.fill();
+  edgeRing(ctx, d.center.x, d.center.y, R, col, k * blink * 0.9);
+  ctx.strokeStyle = col; ctx.lineWidth = px(1.4); ctx.globalAlpha = 0.45 * k * blink;
+  dashedCircle(ctx, d.center.x, d.center.y, R * 0.92, 12, t * 20);
+  const a = s.units.find((u) => u.uid === d.heroUid), b = s.units.find((u) => u.uid === d.targetUid);
+  if (a && b && a.hp > 0 && b.hp > 0) {
+    ctx.globalAlpha = 0.55 * k; ctx.lineWidth = px(1.6);
+    ctx.setLineDash([px(5), px(7)]); ctx.lineDashOffset = -t * 30;
+    ctx.beginPath(); ctx.moveTo(a.pos.x, a.pos.y); ctx.lineTo(b.pos.x, b.pos.y); ctx.stroke();
+    ctx.setLineDash([]); ctx.lineDashOffset = 0;
+    ctx.globalAlpha = 0.8 * k; ctx.lineWidth = px(2.2);
+    ctx.beginPath(); ctx.arc(b.pos.x, b.pos.y, b.radius + 10, 0, TAU); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
 function drawBlizzard(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, cid: string, t: number): void {
   const e = ms.blizzard;
   if (!e || e.until <= s.time) return;
