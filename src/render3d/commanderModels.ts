@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { bumpy, chitin, gait, glowMat, limb, lit, mesh } from './frontierModels';
 import { BATTERY_MODELS } from './batteryModels';
+import { AGWI_MODELS } from './agwiModels';
 import { lnxDrone, lnxExo, lnxLancer, lnxSuit } from './suitModel';
 import { veloArcher, veloKnight, veloRider, veloSquire } from './knightModel';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -1895,4 +1896,5 @@ export const COMMANDER_MODELS: Record<string, Build> = {
   arc_nest: () => arcNest(),
   // 4.38 기원 사령관의 후열 포대 (대형 보행기와 모양이 같던 것)
   ...BATTERY_MODELS,
+  ...AGWI_MODELS,
 };

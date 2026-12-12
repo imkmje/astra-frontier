@@ -39,8 +39,8 @@ const commander: CommanderDef = {
   passive: {
     id: 'grt_patchwork',
     name: '덧댄 장갑',
-    description: '그리트의 병력 비용이 8% 싸다.',
-    modifiers: [{ stat: 'unitCost', op: 'mul', value: -0.08, filter: MINE }],
+    description: '그리트의 병력 비용이 10% 싸다.',
+    modifiers: [{ stat: 'unitCost', op: 'mul', value: -0.1, filter: MINE }],
   },
   doctrines: [
     { id: 'grt_docSalvage', name: '전리품 교리', unlockLevel: 6,
