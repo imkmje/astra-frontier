@@ -8,6 +8,7 @@
  *  리엔        : 잔향 분신 — 충전 막대, 다 차면 구역을 골라 분신을 불러냄
  *  헬리아      : 집광 렌즈 — 충전 막대, 다 차면 빛의 원을 옮김
  *  그리트      : 재조립 — 충전 막대 + 잔해 수, 다 차면 구역을 골라 잔해를 다시 세움
+ *  이온        : 위상 돌진 — 충전 막대, 다 차면 이온 곁 한 곳을 골라 건너뜀
  */
 import type { CSSProperties } from 'react';
 import { commanderById, unitById } from '../data/registry';
@@ -69,6 +70,12 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
       else if (od.heat > 0) onToast(`과열을 식히는 중입니다. ${Math.ceil(od.heat)}초 뒤부터 출력이 다시 찹니다`);
       else onToast('출력이 아직 덜 찼습니다. 적 곁에서 싸우면 빨리 찹니다');
     };
+  } else if (m.type === 'phaseDash') {
+    const hero = suitHero(s, m);
+    fill = s.mechanic.charge;
+    ready = !!hero && s.mechanic.charge >= 1;
+    sub = !hero ? '이온 재결정 중' : ready ? '건너뛸 수 있음' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
+    if (!hero) onClick = () => onToast('이온이 다시 자라는 중입니다. 기지에서 나오면 쓸 수 있습니다');
   } else if (m.type === 'dropBeacon') {
     title = '강하 지점';
     sub = s.mechanic.beacon ? '신호기 설치됨' : '기지 (기본)';
@@ -276,6 +283,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'siegeMode' ? '공성 병종을 고른 뒤 버튼을 누르면 전개·해제'
     : m.type === 'duel' ? `기사 곁에 적이 있을 때 누르면 가장 강한 적(보스·큰 적 먼저)과 ${m.duration}초 결투 (조준 없음). 이기면 대기시간 절반을 돌려받습니다`
     : m.type === 'overdrive' ? `출력 막대가 다 차면 눌러서 ${m.duration}초 폭주 (조준 없음). 적 곁에서 싸우면 빨리 찹니다`
+    : m.type === 'phaseDash' ? `막대가 다 차면 버튼을 누른 뒤 이온 곁(${m.maxDistance} 안)의 한 곳을 누르기. 이온이 그곳으로 건너뛰며 길 위의 적을 벱니다`
     : m.type === 'dropBeacon' ? '버튼을 누른 뒤 지도에서 강하 지점을 고르기 (충전 없음)'
     : '아래 막대가 다 차면 버튼을 누른 뒤 지도에서 쓸 곳을 고르기';
   return { kind: 'mechanic', title: `${c?.name ?? ''}의 고유 장치 · ${m.name}`, body: m.description, how, ...(auto !== undefined ? { auto } : {}) };

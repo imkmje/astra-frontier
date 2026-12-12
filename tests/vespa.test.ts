@@ -38,11 +38,14 @@ describe('공생 베스파 (4.22)', () => {
     spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', { x: p.x + 20, y: p.y }, { type: 'idle' });
     const kills = s.kills;
     s.mechanic.charge = 1;
+    const m0 = mechanicOf(s)!;
+    if (m0.type !== 'hostTakeover') throw new Error('mech');
+    const n = Math.min(2, m0.maxUnits);
     expect(useMechanicAt(s, ctx, p).ok).toBe(true);
-    expect(s.kills).toBe(kills + 2);
+    expect(s.kills).toBe(kills + n);
     expect(s.mechanic.charge).toBe(0);
     const puppets = s.units.filter((u) => u.infested && u.hp > 0);
-    expect(puppets).toHaveLength(2);
+    expect(puppets).toHaveLength(n);
     expect(puppets.every((u) => u.side === 'player' && u.controller === 'player' && u.echo)).toBe(true);
     expect(Math.min(...puppets.map((u) => u.hp / u.stats.maxHp))).toBeCloseTo(0.5, 1);
     const m = mechanicOf(s)!;
@@ -77,7 +80,9 @@ describe('공생 베스파 (4.22)', () => {
     spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', { x: at.x + 150, y: at.y }, { type: 'idle' });
     spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', { x: at.x + 170, y: at.y }, { type: 'idle' });
     expect(planMechanic(s, ctx, 'player')).toBe(true);
-    expect(s.units.filter((u) => u.infested).length).toBe(2);
+    const m = mechanicOf(s)!;
+    if (m.type !== 'hostTakeover') throw new Error('mech');
+    expect(s.units.filter((u) => u.infested).length).toBe(Math.min(2, m.maxUnits));
   });
 
   it('흡혈: 때린 만큼 체력을 되찾는다', () => {

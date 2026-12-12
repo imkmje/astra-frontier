@@ -143,12 +143,12 @@ describe('궁극기 (4.48)', () => {
       if (u.atHero) expect(c.hero, c.id).toBeTruthy();
     }
     expect(commanders.filter((c) => c.ultimate).map((c) => c.id).sort()).toEqual(
-      ['arche', 'borea', 'bran', 'echo', 'grit', 'helia', 'ironclad', 'lennox', 'linnea', 'logan', 'magna', 'morgan', 'nox', 'orr', 'rien', 'selin', 'seraph', 'skadi', 'valkyrie07', 'veil', 'velo', 'vespa']);
+      ['arche', 'borea', 'bran', 'echo', 'grit', 'helia', 'ion', 'ironclad', 'lennox', 'linnea', 'logan', 'magna', 'morgan', 'nox', 'orr', 'rien', 'selin', 'seraph', 'skadi', 'valkyrie07', 'veil', 'velo', 'vespa']);
     // 4.52 궁극기가 없는 사령관이 없다
     expect(commanders.filter((c) => !c.ultimate).map((c) => c.id)).toEqual([]);
     // 고유 장치를 빌려 쓰는 궁극기는 그 사령관의 고유 장치가 맞아야 한다
     const need: Record<string, string> = { mutate: 'biomass', takeover: 'hostTakeover', echoAll: 'echoClone', eclipse: 'eclipse', hunt: 'iceHunt', nest: 'spawnNest' };
-    const free = new Set(['siegeAll', 'procession', 'stasis', 'carrierPass', 'skyStrike', 'rampage', 'scrapGiant', 'rift']); // 고유 장치 없이도 도는 것
+    const free = new Set(['siegeAll', 'procession', 'stasis', 'carrierPass', 'skyStrike', 'rampage', 'scrapGiant', 'rift', 'phaseStorm']); // 고유 장치 없이도 도는 것
     for (const c of commanders) if (c.ultimate?.special && !free.has(c.ultimate.special.kind)) expect(c.mechanic?.type, c.id).toBe(need[c.ultimate.special.kind]);
   });
 
@@ -194,16 +194,16 @@ describe('궁극기 (4.48)', () => {
       expect(bio.every((u) => u.buffs.some((b) => b.key === MUTATION_KEY))).toBe(true);
     });
 
-    it('베스파: 큰 적(체력 900 넘음)도 3기까지 빼앗지만 보스는 못 빼앗는다', () => {
+    it('베스파: 큰 적(체력 900 넘음)도 2기까지 빼앗지만 보스는 못 빼앗는다', () => {
       const { s, go } = cast('vespa');
       const p = center(s);
       const big = unitById.get('en_hiveMother')!;
       expect(big.tags).toContain('boss');
       spawnUnit(s, 'en_hiveMother', 'enemy', 'enemyAI', p);
-      const heavy = [...unitById.values()].find((d) => d.side === 'enemy' && d.stats.maxHp > 900 && d.stats.maxHp <= 4000 && !d.tags.includes('boss') && !d.tags.includes('structure') && !d.tags.includes('train'))!;
+      const heavy = [...unitById.values()].find((d) => d.side === 'enemy' && d.stats.maxHp > 900 && d.stats.maxHp <= 2500 && !d.tags.includes('boss') && !d.tags.includes('structure') && !d.tags.includes('train'))!;
       for (let i = 0; i < 4; i++) spawnUnit(s, heavy.id, 'enemy', 'enemyAI', { x: p.x + i * 30, y: p.y });
       go(p);
-      expect(s.units.filter((u) => u.controller === 'player' && u.infested && u.hp > 0).length).toBe(3);
+      expect(s.units.filter((u) => u.controller === 'player' && u.infested && u.hp > 0).length).toBe(2);
       expect(s.units.some((u) => u.defId === 'en_hiveMother' && u.side === 'enemy' && u.hp > 0)).toBe(true);
     });
 

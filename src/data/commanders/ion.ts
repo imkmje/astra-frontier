@@ -1,0 +1,266 @@
+import type { CommanderDef, UnitFilter } from '../../engine/types';
+
+/**
+ * 이온 — 위상 기원(결정체)의 영웅형 사령관 (4.55). 사람이 아니라 결정 생명체다.
+ * 정체성: 접힌 공간의 갈라진 틈에서 자라난 칼날 결정. 몸이 따로 없고, 위상 핵 하나가 결정 칼날 여럿을 붙들고 떠다닌다.
+ *  - 평타는 좁은 칼날 긋기. 빠르고, 한 대상에 몰아 넣는다.
+ *  - 고유 장치 '위상 돌진': 누른 곳으로 공간을 건너뛰고(지형 무시), 지나온 길의 적을 베고 묶는다.
+ *  - 진화: 처치로 단계가 오르면 결정 단검 → 연쇄 위상 베기(벤 칼날이 곁의 적에게 튄다) → 잔상 분신(분신 결정이 따라 싸운다).
+ *  - 궁극기 '위상 폭풍': 4초 동안 맞지 않고, 둘레 적 사이를 건너다니며 벤다.
+ * 병력은 이온에게서 떨어져 나온 작은 결정들.
+ */
+const HERO = 'ion_hero';
+const IDS = ['ion_shard', 'ion_needle', 'ion_warden'];
+const MINE: UnitFilter = { unitIds: IDS };
+const ME: UnitFilter = { unitIds: [HERO] };
+const ALL: UnitFilter = { unitIds: [...IDS, HERO] };
+const EDGE = '#7fe9ff';
+
+const commander: CommanderDef = {
+  id: 'ion',
+  name: '이온',
+  title: '위상 칼날 결정',
+  origin: '위상',
+  description: '“……틈. 보인다.” 접힌 공간의 갈라진 틈에서 자라난 칼날 결정 생명체. 몸이 따로 없고, 빛나는 위상 핵 하나가 결정 칼날 여럿을 붙들고 떠다닌다. 다른 결정들은 그를 ‘틈을 먹는 것’이라 부른다. 가장 큰 적의 빈틈으로 먼저 건너가 벤다.',
+  themeColor: EDGE,
+  order: 23,
+  startingSquad: [{ unitId: 'ion_shard', count: 3 }],
+  hero: {
+    callName: '칼날',
+    unit: {
+      id: HERO,
+      name: '칼날 결정 이온',
+      description: '위상 핵이 결정 칼날 여럿을 붙들고 떠다니는 결정 생명체. 좁고 빠르게 그어 한 적에게 몰아 넣는다. 단계가 오르면 벤 칼날이 곁의 적에게 튀고, 끝내는 잔상 결정이 함께 싸운다. 깨져도 잠시 뒤 기지에서 다시 자라난다.',
+      side: 'player',
+      tags: ['mech', 'light'],
+      cost: { alloy: 0, ether: 0 },
+      buildTime: 0,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 1300, armor: 2, moveSpeed: 92, attackDamage: 26, attackCooldown: 0.5, attackRange: 42, sightRange: 330 },
+      projectile: { style: 'tracer', speed: 0, color: EDGE, cleave: { radius: 48, arc: 30 } },
+      visual: { hull: 'diamond', size: 9, locomotion: 'hover' },
+      role: 'front',
+    },
+    respawnSec: 40,
+    castRange: 420,
+    rankKills: [6, 14, 26, 42, 64],
+    perRank: [{ stat: 'maxHp', op: 'mul', value: 0.06 }, { stat: 'attackDamage', op: 'mul', value: 0.08 }],
+    evolve: [
+      { atTier: 2, name: '연쇄 위상 베기', description: '벤 칼날이 곁(150)의 다른 적 2기에게 튄다(절반 피해).',
+        modifiers: [{ stat: 'chain', op: 'add', value: 2 }] },
+      { atTier: 3, name: '잔상 분신', description: '곁에 적이 있으면 10초마다 잔상 결정 2기가 떨어져 나와 8초 동안 함께 싸운다.',
+        modifiers: [{ stat: 'chain', op: 'add', value: 1 }],
+        clones: { unitId: 'ion_shade', every: 10, count: 2, life: 8 } },
+    ],
+    lines: {
+      boss: {
+        default: '큰 것. 큰 틈.',
+        en_bossTrain: '쇠줄 위의 것. 옆구리가 비었다.',
+        en_juggernaut: '벽을 부수는 것. 나는 벽 사이로 간다.',
+        en_hiveMother: '새끼들보다 먼저. 어미를 가른다.',
+        en_archon: '막과 막 사이. 접힌 결이 보인다.',
+        en_abyss: '깊은 곳의 것. 더 깊은 틈으로 보낸다.',
+        en_cradle: '오래된 셈틀. 내 결은 세지 못한다.',
+      },
+      tier: ['칼날이 공간을 문다.', '한 번 긋는다. 셋이 갈라진다.', '나는 여럿. 어느 결이 나인가.'],
+    },
+  },
+  ultimate: {
+    name: '위상 폭풍',
+    description: '이온이 4초 동안 공간 속으로 흩어진다: 맞지 않고, 처음 자리 둘레(240)의 적 사이를 0.2초마다 건너다니며 벤다(한 번에 둘레 50, 피해 70). 보스에게는 절반. 이온이 살아 있어야 쓸 수 있다.',
+    targeting: { type: 'global' },
+    atHero: true,
+    effects: [],
+    special: { kind: 'phaseStorm', duration: 4, radius: 240, interval: 0.2, damage: 70, splash: 50 },
+    fx: { shake: 0.4, flash: true, particles: 'energy', color: EDGE },
+  },
+  mechanic: {
+    type: 'phaseDash',
+    name: '위상 돌진',
+    description: '충전이 차면(14초) 이온 곁(420 안)의 한 곳을 누른다. 이온이 그곳까지 공간을 건너뛰고(바위·절벽도 지나간다. 다만 막힌 곳 위에는 서지 않는다), 지나온 길(폭 70)의 적에게 피해 90을 주고 1.2초 동안 묶는다(보스는 짧게).',
+    heroId: HERO,
+    recharge: 14,
+    maxDistance: 420,
+    width: 70,
+    damage: 90,
+    stun: 1.2,
+  },
+  passive: {
+    id: 'ion_fracture',
+    name: '갈라진 결',
+    description: '이온 공격력 +10%, 이온 병력의 공격 속도 +8%.',
+    modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: ME }, { stat: 'attackCooldown', op: 'mul', value: -0.074, filter: MINE }],
+  },
+  doctrines: [
+    { id: 'ion_docSwarm', name: '조각 떼 교리', unlockLevel: 6,
+      description: '갈라진 결 대신: 이온 병력의 최대 체력 +12%, 이동 속도 +8%.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: MINE }, { stat: 'moveSpeed', op: 'mul', value: 0.08, filter: MINE }] },
+    { id: 'ion_docEdge', name: '벼린 결 교리', unlockLevel: 10,
+      description: '갈라진 결 대신: 이온 공격력 +18%, 최대 체력 +8%.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.18, filter: ME }, { stat: 'maxHp', op: 'mul', value: 0.08, filter: ME }] },
+    { id: 'ion_docLattice', name: '공명 격자 교리', unlockLevel: 15,
+      description: '갈라진 결 대신: 이온과 병력 모두 공격력 +7%, 받는 피해 -5%.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.07, filter: ALL }, { stat: 'damageTaken', op: 'mul', value: -0.05, filter: ALL }] },
+  ],
+  units: [
+    {
+      id: 'ion_shard',
+      name: '칼날 조각',
+      description: '이온에게서 떨어져 나온 작은 칼날 결정. 떠다니며 붙은 적을 긋는다.',
+      side: 'player',
+      tags: ['mech', 'light'],
+      cost: { alloy: 60, ether: 0 },
+      buildTime: 5,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 240, armor: 1, moveSpeed: 74, attackDamage: 13, attackCooldown: 0.75, attackRange: 36, sightRange: 250 },
+      projectile: { style: 'tracer', speed: 0, color: EDGE, cleave: { radius: 42, arc: 40 } },
+      visual: { hull: 'diamond', size: 7, locomotion: 'hover' },
+      role: 'front',
+    },
+    {
+      id: 'ion_needle',
+      name: '굴절 바늘',
+      description: '빛을 꺾어 가는 바늘 결정을 쏘는 결정. 칼날이 닿지 않는 먼 적을 맡는다.',
+      side: 'player',
+      tags: ['mech', 'light'],
+      cost: { alloy: 75, ether: 10 },
+      buildTime: 5,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 170, armor: 0, moveSpeed: 62, attackDamage: 18, attackCooldown: 1.1, attackRange: 240, sightRange: 300 },
+      projectile: { style: 'rail', speed: 1200, color: '#bff6ff', trailLength: 16 },
+      visual: { hull: 'triangle', size: 8, locomotion: 'hover' },
+      role: 'back',
+    },
+    {
+      id: 'ion_warden',
+      name: '결 수호체',
+      description: '두꺼운 판 결정이 겹겹이 붙은 무거운 결정. 앞에서 맞아 주고, 넓게 쓸어 벤다.',
+      side: 'player',
+      tags: ['mech', 'armored'],
+      cost: { alloy: 130, ether: 25 },
+      buildTime: 8,
+      unlockLevel: 3,
+      deployMode: 'factory',
+      stats: { maxHp: 620, armor: 4, moveSpeed: 52, attackDamage: 26, attackCooldown: 1.2, attackRange: 46, sightRange: 280 },
+      projectile: { style: 'tracer', speed: 0, color: EDGE, cleave: { radius: 62, arc: 60 } },
+      visual: { hull: 'hexagon', size: 12, locomotion: 'hover' },
+      role: 'front',
+    },
+  ],
+  skills: [
+    {
+      id: 'ion_slash',
+      name: '위상 베기',
+      description: '이온이 누른 쪽으로 공간째 긋는다. 칼날 길(폭 70, 길이 320) 위의 적이 한꺼번에 베인다.',
+      cooldown: 14,
+      etherCost: 20,
+      unlockLevel: 1,
+      targeting: { type: 'line', width: 70, length: 320 },
+      fromHero: true,
+      effects: [{ kind: 'beam', width: 70, length: 320, damagePerSecond: 400, duration: 0.35, wave: true }],
+      fx: { shake: 0.15, flash: true, particles: 'energy', color: EDGE },
+      glyph: '⟋',
+    },
+    {
+      id: 'ion_mark',
+      name: '공간 표식',
+      description: '고른 곳(반경 110)의 공간을 접어 멈춘다. 안의 적은 1.8초 동안 얼어붙고(보스는 짧게), 펴질 때 피해 110을 받는다. 이온 곁에서만 쓸 수 있다.',
+      cooldown: 22,
+      etherCost: 30,
+      unlockLevel: 3,
+      targeting: { type: 'point', previewRadius: 110 },
+      effects: [{ kind: 'freeze', radius: 110, seconds: 1.8 }, { kind: 'damageArea', radius: 110, damage: 110, delay: 1.8 }],
+      fx: { shake: 0.2, particles: 'energy', color: EDGE },
+      glyph: '◇',
+    },
+    {
+      id: 'ion_rain',
+      name: '결정 파편 비',
+      description: '이온이 칼날 몇 개를 부숴 고른 곳에 파편을 쏟는다. 넓게 흩어져 떨어진다.',
+      cooldown: 30,
+      etherCost: 35,
+      unlockLevel: 4,
+      targeting: { type: 'point', previewRadius: 150 },
+      effects: [{ kind: 'bombardment', shells: 10, interval: 0.12, spread: 150, shellRadius: 50, damagePerShell: 45 }],
+      fx: { shake: 0.25, particles: 'sparks', color: EDGE },
+      glyph: '⁂',
+    },
+  ],
+  deputy: {
+    passive: {
+      id: 'ion_deputyEdge',
+      name: '결 나눔',
+      description: '모든 아군 경장갑 병력의 공격력 +5%.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.05, filter: { tagsAny: ['light'] } }],
+    },
+    skill: {
+      id: 'ion_deputySlash',
+      name: '먼 위상 베기',
+      description: '이온이 멀리서 공간을 그어 지정 구역을 벤다.',
+      cooldown: 40,
+      etherCost: 25,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 100 },
+      effects: [{ kind: 'damageArea', radius: 100, damage: 125, delay: 0.3 }],
+      fx: { shake: 0.2, particles: 'energy', color: EDGE },
+      glyph: '⟋',
+    },
+  },
+  battleUpgrades: [
+    {
+      id: 'bu_ionEdge',
+      name: '칼날 다시 기르기',
+      description: '이온 공격력이 랭크마다 10%, 최대 체력이 8% 늘어난다. (이온 전용)',
+      maxRank: 2,
+      costPerRank: [{ alloy: 150, ether: 25 }, { alloy: 250, ether: 40 }],
+      researchTime: 14,
+      modifiersPerRank: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: ME }, { stat: 'maxHp', op: 'mul', value: 0.08, filter: ME }],
+      glyph: '⟋',
+    },
+  ],
+  levels: [
+    { level: 1, perks: [
+      { type: 'unlockUnit', unitId: 'ion_shard' }, { type: 'unlockUnit', unitId: 'ion_needle' }, { type: 'unlockSkill', skillId: 'ion_slash' },
+    ] },
+    { level: 2, perks: [
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.08, filter: ME }, label: '이온 최대 체력 +8%' },
+      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 30 }, label: '시작 자재 +30' },
+    ] },
+    { level: 3, perks: [
+      { type: 'unlockUnit', unitId: 'ion_warden' }, { type: 'unlockSkill', skillId: 'ion_mark' },
+    ] },
+    { level: 4, perks: [
+      { type: 'unlockSkill', skillId: 'ion_rain' },
+      { type: 'skillTweak', skillId: 'ion_slash', effectScale: 1.2, label: '위상 베기 피해 +20%' },
+    ] },
+    { level: 5, perks: [
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.08, filter: ME }, label: '이온 공격력 +8%' },
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.08, filter: MINE }, label: '이온 병력 최대 체력 +8%' },
+    ] },
+    { level: 6, perks: [
+      { type: 'modifier', modifier: { stat: 'attackRange', op: 'mul', value: 0.1, filter: { unitIds: ['ion_needle'] } }, label: '굴절 바늘 사거리 +10%' },
+      { type: 'modifier', modifier: { stat: 'armor', op: 'add', value: 1, filter: ME }, label: '이온 장갑 +1' },
+    ] },
+    { level: 7, perks: [
+      { type: 'skillTweak', skillId: 'ion_slash', cooldownMul: 0.8, label: '위상 베기 재사용 -20%' },
+      { type: 'modifier', modifier: { stat: 'unitCost', op: 'mul', value: -0.08, filter: MINE }, label: '이온 병력 비용 -8%' },
+    ] },
+    { level: 8, perks: [
+      { type: 'modifier', modifier: { stat: 'moveSpeed', op: 'mul', value: 0.1, filter: ME }, label: '이온 이동 속도 +10%' },
+      { type: 'skillTweak', skillId: 'ion_mark', effectScale: 1.25, label: '공간 표식 피해 +25%' },
+    ] },
+    { level: 9, perks: [
+      { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.08, filter: ME }, label: '이온 공격 속도 +8%' },
+      { type: 'skillTweak', skillId: 'ion_rain', effectScale: 1.2, label: '결정 파편 비 피해 +20%' },
+    ] },
+    { level: 10, perks: [
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.12, filter: ME }, label: '[극의] 이온 공격력 +12%' },
+      { type: 'skillTweak', skillId: 'ion_slash', cooldownMul: 0.75, label: '[극의] 위상 베기 재사용 -25%' },
+    ] },
+  ],
+};
+
+export default commander;

@@ -271,6 +271,109 @@ function orrColossus(ph: number): THREE.Group {
   return g;
 }
 
+/* ───────────── 이온 (결정체, 4.55): 위상 핵 하나가 붙든 칼날 결정들. 사람 모양이 아니다 ───────────── */
+
+/** 칼날 결정: 길고 얇은 팔면체 (길이 len, 폭 w, 두께 아주 얇게) */
+const blade = (len: number, w: number) => new THREE.OctahedronGeometry(1, 0).scale(len, w, w * 0.22);
+/** 칼날 하나를 (x,y,z) 에 놓고 위로 a 만큼, 옆으로 yaw 만큼 기울인다 */
+function bladeAt(g: THREE.Group, m: THREE.Material, len: number, w: number, x: number, y: number, z: number, a: number, yaw = 0): void {
+  const o = mesh(blade(len, w), m, x, y, z); o.rotation.set(0, yaw, a); g.add(o);
+}
+
+/**
+ * 칼날 결정 이온: 사람에 가까운 실루엣을 한 결정 몸 (4.55). 얼굴은 없다 — 머리는 매끈한 결정, 가슴에 위상 핵.
+ * 두 팔은 팔꿈치 아래가 칼날로 이어지고(오른손은 앞으로 겨눈 긴 날, 왼손은 거꾸로 쥔 짧은 날),
+ * 다리는 무릎 아래가 가늘어져 땅에 닿지 않고 떠 있다. 등 뒤에 작은 칼날 조각이 떠다닌다.
+ */
+function ionHero(ph: number): THREE.Group {
+  const c = crystal(0x5fb8c8), pale = crystal(0x9fe4ee), dark = crystal(0x356e80), core = glowMat(0x7fe9ff, 1.5);
+  const g = new THREE.Group();
+  const t = ph >= 0 ? ph * Math.PI * 2 : 0;
+  const sw = Math.sin(t);                     // 걸음·팔 흔들림
+  const y = 0.03 * Math.abs(Math.sin(t));     // 걸을 때 살짝 들썩임 (발은 땅에 붙는다)
+  // 다리: 긴 다리 (엉덩이 1.1 → 무릎 0.58 → 발목 0.08), 허벅지가 굵고 종아리로 가늘어짐
+  for (const s of [-1, 1]) {
+    const st = s * sw * 0.16;
+    const hip = V(0, y + 1.08, s * 0.11), knee = V(0.04 + st, y + 0.58, s * 0.09), ank = V(st * 0.6, 0.09, s * 0.085);
+    limb(g, hip, knee, 0.1, 0.055, c, 6); limb(g, knee, ank, 0.058, 0.03, c, 6);
+    g.add(mesh(new THREE.SphereGeometry(0.045, 8, 6), dark, knee.x, knee.y, knee.z));
+    g.add(mesh(new THREE.BoxGeometry(0.2, 0.05, 0.07), dark, ank.x + 0.06, 0.035, ank.z));   // 가는 발
+  }
+  // 몸통: 골반 → 잘록한 허리 → 가슴 → 어깨를 한 곡선으로 돌려 만든 모래시계꼴 (앞뒤로 조금 납작)
+  const prof = [[0.02, 0], [0.2, 0.04], [0.215, 0.14], [0.17, 0.3], [0.125, 0.42], [0.135, 0.52], [0.185, 0.66], [0.19, 0.74], [0.16, 0.8], [0.07, 0.84], [0.04, 0.86]]
+    .map(([r, h]) => new THREE.Vector2(r, h));
+  const torso = mesh(new THREE.LatheGeometry(prof, 10).scale(0.75, 1, 1), c, 0, y + 1.0, 0); g.add(torso);
+  g.add(mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.14, 10).scale(0.78, 1, 1), dark, 0, y + 1.08, 0));   // 골반 띠
+  for (const s of [-1, 1]) g.add(mesh(new THREE.SphereGeometry(0.06, 10, 8).scale(0.8, 0.85, 1), c, 0.09, y + 1.64, s * 0.07));   // 가슴
+  g.add(lit(new THREE.OctahedronGeometry(0.045, 0).scale(1, 1.3, 1), core, 0.1, y + 1.45, 0));   // 명치의 위상 핵
+  // 긴 목 · 갸름한 머리 + 눈 자리의 빛줄 + 등 뒤로 흘러내린 결정 머리칼
+  limb(g, V(0, y + 1.82, 0), V(0.01, y + 1.97, 0), 0.042, 0.038, dark, 6);
+  g.add(mesh(new THREE.IcosahedronGeometry(1, 1).scale(0.1, 0.125, 0.092), pale, 0.02, y + 2.07, 0));
+  g.add(lit(new THREE.BoxGeometry(0.02, 0.018, 0.11), core, 0.11, y + 2.09, 0));
+  for (let i = 0; i < 5; i++) {
+    const z = (i - 2) * 0.04, sway = 0.03 * Math.sin(t + i), len = 0.42 - Math.abs(i - 2) * 0.06;
+    const o = mesh(new THREE.OctahedronGeometry(1, 0).scale(0.035, len, 0.045), i % 2 ? c : pale, -0.11 + sway - 0.02 * Math.abs(i - 2), y + 2.08 - len * 0.75, z);
+    o.rotation.z = -0.25; o.rotation.x = z * 2; g.add(o);
+  }
+  // 어깨: 작고 둥근 결정
+  for (const s of [-1, 1]) g.add(mesh(new THREE.SphereGeometry(0.05, 8, 6), pale, 0, y + 1.76, s * 0.2));
+  // 팔: 가늘고 길게 (어깨 → 팔꿈치 → 손목)
+  for (const s of [-1, 1]) {
+    const sh = V(0, y + 1.76, s * 0.2), el = V(-s * sw * 0.1 + 0.02, y + 1.46, s * 0.25), wr = V(0.18 - s * sw * 0.1, y + 1.22, s * 0.26);
+    limb(g, sh, el, 0.045, 0.036, c, 6); limb(g, el, wr, 0.036, 0.028, c, 6);
+    g.add(mesh(new THREE.SphereGeometry(0.035, 8, 6), dark, wr.x, wr.y, wr.z));
+    if (s === 1) bladeAt(g, pale, 0.6, 0.08, wr.x + 0.36, wr.y - 0.05, wr.z, -0.35);          // 오른손: 앞으로 든 긴 날
+    else bladeAt(g, pale, 0.38, 0.06, wr.x - 0.05, wr.y - 0.24, wr.z, Math.PI / 2 + 0.3);    // 왼손: 거꾸로 쥔 짧은 날
+  }
+  g.add(lit(new THREE.RingGeometry(0.3, 0.4, 6).rotateX(-Math.PI / 2), core, 0, 0.04, 0));
+  return g;
+}
+
+/** 칼날 조각: 작은 핵에 칼날 셋이 엇갈려 붙은 결정 */
+function ionShard(ph: number): THREE.Group {
+  const c = crystal(0x5aaabc), core = glowMat(0xbff6ff, 2.4);
+  const g = new THREE.Group(); const y = hoverY(ph, 0.9);
+  const t = ph >= 0 ? ph * Math.PI * 2 : 0;
+  g.add(lit(octa(0.14, 1.4), core, 0, y, 0));
+  bladeAt(g, c, 0.7, 0.12, 0.35, y, 0, -0.1);
+  for (const s of [-1, 1]) bladeAt(g, c, 0.45, 0.1, -0.15, y + 0.12, s * 0.2, 0.8 + 0.1 * Math.sin(t), s * 0.7);
+  return g;
+}
+
+/** 잔상 결정: 이온을 줄인 반투명 모양 (엔진이 echo 로 비치게 그린다) */
+function ionShade(ph: number): THREE.Group {
+  const g = ionHero(ph); g.scale.setScalar(0.8); return g;
+}
+
+/** 굴절 바늘: 세운 가는 결정 셋이 삼각으로 모여 끝에 빛을 모은다 */
+function ionNeedle(ph: number): THREE.Group {
+  const c = crystal(0x4f9cb0), pale = crystal(0x9fe4ee), core = glowMat(0xbff6ff, 2.8);
+  const g = new THREE.Group(); const y = hoverY(ph, 1.0);
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2;
+    const o = mesh(octa(0.12, 5), i === 0 ? pale : c, Math.cos(a) * 0.22, y + 0.25, Math.sin(a) * 0.22);
+    o.rotation.set(Math.sin(a) * 0.25, 0, -Math.cos(a) * 0.25 - 0.5); g.add(o);
+  }
+  g.add(lit(octa(0.13, 1.6), core, 0.35, y + 0.55, 0));
+  bladeAt(g, pale, 0.9, 0.05, 0.6, y + 0.6, 0, -0.45);
+  return g;
+}
+
+/** 결 수호체: 두꺼운 판 결정이 방패처럼 겹치고 가운데 핵, 앞에 넓은 칼날 */
+function ionWarden(ph: number): THREE.Group {
+  const c = crystal(0x3f7f92), pale = crystal(0x86d2de), core = glowMat(0xbff6ff, 2.6);
+  const g = new THREE.Group(); const y = hoverY(ph, 1.2);
+  g.add(lit(new THREE.IcosahedronGeometry(0.3, 0), core, 0, y, 0));
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const o = mesh(new THREE.BoxGeometry(0.18, 1.0, 0.6), i % 2 ? pale : c, Math.cos(a) * 0.55, y, Math.sin(a) * 0.55);
+    o.rotation.set(0, -a, 0.2); g.add(o);
+  }
+  bladeAt(g, pale, 1.1, 0.22, 0.9, y - 0.1, 0, -0.15);
+  cluster(g, c, 0, y + 0.5, 0, 0.25, 4, 2);
+  return g;
+}
+
 /* ───────────── 녹스 (태양족): 흑요석 몸체, 가려진 해의 금빛 테두리 ───────────── */
 
 // 3.42: 새까만 덩어리로만 보이던 것 → 조금 밝힌 각진 흑요석(면마다 반사가 다르다)
@@ -1610,6 +1713,11 @@ export const COMMANDER_MODELS: Record<string, Build> = {
   en_rammer: enRammer,
   brn_colossus: brnColossus,
   lnx_suit: lnxSuit,
+  ion_hero: ionHero,
+  ion_shard: ionShard,
+  ion_needle: ionNeedle,
+  ion_warden: ionWarden,
+  ion_shade: ionShade,
   vlo_knight: veloKnight,
   vlo_squire: veloSquire,
   vlo_archer: veloArcher,

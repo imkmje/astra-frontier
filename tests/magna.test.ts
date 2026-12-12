@@ -54,7 +54,7 @@ describe('마그나 (3.36)', () => {
     expect(s.mechanic.scrap).toHaveLength(1); // 구역 밖 것만 남는다
     const built = s.units.filter((u) => (u.defId === 'mag_junkTurret' || u.defId === 'mag_scrapWall') && u.hp > 0);
     expect(built.length).toBe(magnetBuilds(magnet(), 8));
-    expect(built.length).toBe(4);
+    expect(built.length).toBe(3); // 4.54.1 최대 3개
     expect(built.some((u) => u.defId === 'mag_junkTurret')).toBe(true);
     expect(built.some((u) => u.defId === 'mag_scrapWall')).toBe(true);
     expect(built.every((u) => u.controller === 'defense')).toBe(true);
@@ -65,12 +65,12 @@ describe('마그나 (3.36)', () => {
     expect(s.mechanic.scrap ?? []).toHaveLength(0);
   });
 
-  it('쇳덩이가 없어도 포탑·벽 2개는 세운다', () => {
+  it('쇳덩이가 없어도 포탑·벽 1개는 세운다', () => {
     const { s, ctx, at } = setup();
     spawnUnit(s, 'mag_tow', 'player', 'player', { x: at.x - 60, y: at.y }, { type: 'idle' });
     s.mechanic.charge = 1;
     expect(useMechanicAt(s, ctx, at).ok).toBe(true);
-    expect(s.units.filter((u) => u.defId === 'mag_junkTurret' || u.defId === 'mag_scrapWall')).toHaveLength(2);
+    expect(s.units.filter((u) => u.defId === 'mag_junkTurret' || u.defId === 'mag_scrapWall')).toHaveLength(1);
   });
 
   it('자석: 둘레의 적 중장갑만 끌려와 묶이고, 가벼운 적은 그대로다', () => {

@@ -64,6 +64,17 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
     emit(s, 'flash', pos, '#e6d6ff', { life: 0.3, size: sp.radius * 1.5 });
     return true;
   }
+  if (sp.kind === 'phaseStorm') {
+    const h = heroUnit(s, who);
+    if (!h) return true;
+    const until = s.time + sp.duration;
+    h.invulnUntil = Math.max(h.invulnUntil ?? 0, until);
+    h.cooldown = Math.max(h.cooldown, sp.duration); // 평소 공격 대신 건너 베기
+    runs.push({ kind: 'phaseStorm', who, uid: h.uid, center: { ...h.pos }, until, next: s.time + 0.15, radius: sp.radius, interval: sp.interval, damage: sp.damage, splash: sp.splash });
+    emit(s, 'ring', h.pos, '#7fe9ff', { life: 0.8, size: sp.radius * 2 });
+    emit(s, 'flash', h.pos, '#e8fdff', { life: 0.25, size: 90 });
+    return true;
+  }
   return false;
 }
 
@@ -142,6 +153,28 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
     emit(s, 'spark', t.pos, '#ffd36b', { count: 6, speed: 160, life: 0.35, size: 2.5 });
     const d = Math.atan2(t.pos.y - h.pos.y, t.pos.x - h.pos.x);
     h.facing = d; h.turretAngle = d;
+    return true;
+  }
+  if (r.kind === 'phaseStorm') {
+    if (!h) return false;
+    if (s.time >= r.until) { h.cooldown = 0; return false; }
+    if (s.time < r.next) return true;
+    r.next = s.time + r.interval;
+    // 폭풍의 중심(시작 자리) 둘레의 적 사이를 건너뛴다. 한 번 벤 적보다 아직 안 벤 적을 먼저 (uid 순서로 돌기)
+    const foes = s.units.filter((u) => u.side === 'enemy' && u.hp > 0 && (u.pos.x - r.center.x) ** 2 + (u.pos.y - r.center.y) ** 2 <= r.radius * r.radius);
+    if (!foes.length) return true;
+    foes.sort((a, b) => a.uid - b.uid);
+    const t = foes[Math.floor(s.time / r.interval) % foes.length];
+    const nav = navOf(ctx.mission);
+    const a = Math.atan2(t.pos.y - h.pos.y, t.pos.x - h.pos.x);
+    const land = { x: t.pos.x + Math.cos(a) * (t.radius + h.radius * 0.6), y: t.pos.y + Math.sin(a) * (t.radius + h.radius * 0.6) };
+    const from = { ...h.pos };
+    emit(s, 'flash', from, '#bff6ff', { life: 0.18, size: h.radius * 3 });
+    if (!nav || !blockedAt(nav, land)) { h.pos = land; h.path = undefined; h.vel.x = 0; h.vel.y = 0; h.leapFrom = from; h.leapAt = s.time; }
+    damageArea(s, ctx, 'player', t.pos, r.splash, r.damage, 1, h.uid, 0, BOSS_MUL);
+    for (let k = 1; k <= 3; k++) emit(s, 'ember', { x: from.x + (t.pos.x - from.x) * k / 4, y: from.y + (t.pos.y - from.y) * k / 4 }, '#7fe9ff', { life: 0.25, size: 3 });
+    emit(s, 'spark', t.pos, '#d8fbff', { count: 7, speed: 170, life: 0.3, size: 2.5 });
+    h.facing = a + Math.PI; h.turretAngle = h.facing;
     return true;
   }
   // rampage

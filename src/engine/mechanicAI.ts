@@ -63,9 +63,18 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     }
     case 'hostTakeover': {
       if (st.charge < 1) return false;
-      // 내 병력과 맞붙은 적 무리 가운데, 빼앗을 수 있는 적이 둘 이상 모인 곳
+      // 내 병력과 맞붙은 적 무리 가운데, 빼앗을 수 있는 적이 둘 이상 모인 곳.
+      // 4.54.1 한 번에 1기만 빼앗으면: 맞붙은 적 가운데 가장 단단한 것
       const foes = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && mine.some((u) => d2(u.pos, e.pos) < 300 * 300));
       let best: Vec2 | null = null, n = 1;
+      if (m.maxUnits <= 1) {
+        let hp = 0;
+        for (const e of foes) {
+          if (e.stats.maxHp <= hp || !takeoverTargets(s, e.pos, m, who).some((t) => t.uid === e.uid)) continue;
+          hp = e.stats.maxHp; best = e.pos;
+        }
+        return use(best);
+      }
       for (const e of foes) {
         const k = Math.min(m.maxUnits, takeoverTargets(s, e.pos, m, who).length);
         if (k > n) { n = k; best = e.pos; }
@@ -164,6 +173,27 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       const near = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && d2(e.pos, hero.pos) < m.pickRadius ** 2).length;
       if (!tags.includes('boss') && !tags.includes('heavy') && !tags.includes('armored') && near < 3) return false;
       return useDuel(s, who).ok;
+    }
+    case 'phaseDash': {
+      // 이온 곁(돌진 거리 안)의 적 가운데, 돌진 길(폭 width)에 가장 많이 걸리는 끝점. 보스는 적 3기 몫.
+      // 2기 이상 걸리거나 보스를 노릴 수 있을 때 그 적 바로 뒤로 건너뛴다
+      const hero = suitHero(s, m, who);
+      if (!hero || st.charge < 1) return false;
+      const reach = m.maxDistance;
+      const foes = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && d2(e.pos, hero.pos) < reach * reach && d2(e.pos, hero.pos) > 60 * 60);
+      let best: Vec2 | null = null, score = 0;
+      for (const t of foes) {
+        const vx = t.pos.x - hero.pos.x, vy = t.pos.y - hero.pos.y, len = Math.hypot(vx, vy) || 1;
+        const end = { x: t.pos.x + (vx / len) * 40, y: t.pos.y + (vy / len) * 40 };
+        let k = 0;
+        for (const e of foes) {
+          const tt = Math.max(0, Math.min(1, ((e.pos.x - hero.pos.x) * vx + (e.pos.y - hero.pos.y) * vy) / (len * len)));
+          const cx = hero.pos.x + vx * tt, cy = hero.pos.y + vy * tt;
+          if ((e.pos.x - cx) ** 2 + (e.pos.y - cy) ** 2 <= (m.width / 2 + e.radius) ** 2) k += unitById.get(e.defId)?.tags.includes('boss') ? 3 : 1;
+        }
+        if (k > score) { score = k; best = end; }
+      }
+      return score >= 2 && use(best);
     }
     case 'overdrive': {
       // 출력이 가득 찼고 강화복 곁에 적이 셋 이상(또는 강화복이 위험)이면 폭주

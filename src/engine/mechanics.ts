@@ -138,6 +138,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'magnet') return m.radius;
   if (m?.type === 'hostTakeover') return m.radius;
   if (m?.type === 'frostSanctum') return m.radius;
+  if (m?.type === 'phaseDash') return m.width;
   return null;
 }
 
@@ -162,6 +163,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'magnet') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'frostSanctum') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   if (m?.type === 'hostTakeover') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && takeoverTargets(s, pos, m, who).length > 0;
+  if (m?.type === 'phaseDash') return st.charge >= 1 && dashLanding(s, ctx, m, pos, who) !== null;
   return false;
 }
 
@@ -171,6 +173,7 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
   const m = mechanicOf(s, who);
   if (!m) return null;
   if (m.type === 'titanCannon') return livingTitans(s, m.unitId, who).map((t) => ({ pos: t.pos, r: m.range }));
+  if (m.type === 'phaseDash') { const h = suitHero(s, m, who); return h ? [{ pos: h.pos, r: m.maxDistance }] : []; }
   const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'iceHunt' || m.type === 'magnet' || m.type === 'hostTakeover' || m.type === 'frostSanctum' ? m.maxDistance : 0;
   if (!d) return null;
   const zones = s.units.filter((u) => u.controller === who && u.hp > 0).map((u) => ({ pos: u.pos, r: d }));
@@ -238,6 +241,18 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     st.charge = 0;
     emit(s, 'ring', pos, GATE_COLOR, { life: 0.9, size: m.radius * 2.6 });
     emit(s, 'spark', pos, GATE_COLOR, { count: 14, speed: 120, life: 0.6, size: 3, drag: 2 });
+    cue();
+    used();
+    return { ok: true };
+  }
+  if (m.type === 'phaseDash') {
+    if (st.charge < 1) return { ok: false, reason: 'charge' };
+    const h = suitHero(s, m, who);
+    if (!h) return { ok: false, reason: 'noTarget' };
+    const land = dashLanding(s, ctx, m, pos, who);
+    if (!land) return { ok: false, reason: 'range' };
+    phaseDash(s, ctx, m, h, land);
+    st.charge = 0;
     cue();
     used();
     return { ok: true };
@@ -732,6 +747,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
     if (m.type === 'blizzard') { if (!activeBlizzard(s, who)) recharge(m.recharge); updateBlizzard(s, m, who, dt); }
     if (m.type === 'iceHunt') { if (!activeHunt(s, who)) recharge(m.recharge); updateHunt(s, m, who, dt); }
     if (m.type === 'hostTakeover') recharge(m.recharge);
+    if (m.type === 'phaseDash') recharge(m.recharge);
     if (m.type === 'overdrive') updateOverdrive(s, ctx, m, who, dt);
     if (m.type === 'duel') updateDuel(s, m, who);
     if (m.type === 'frostSanctum') { if (!activeSanctum(s, who)) recharge(m.recharge); updateSanctum(s, m, who, dt); }
@@ -1600,4 +1616,62 @@ function updateDuel(s: BattleState, m: DuelMech, who: MechanicOwner): void {
   if (hero.order.type !== 'attack' || hero.order.targetUid !== foe.uid) hero.order = { type: 'attack', targetUid: foe.uid };
   hero.targetUid = foe.uid;
   if (Math.floor(s.time * 2) !== Math.floor((s.time - 0.05) * 2)) emit(s, 'ember', foe.pos, DUEL_COLOR, { count: 2, speed: 40, life: 0.6, size: 2.5 });
+}
+
+/* ───────────── 4.55 위상 돌진 (이온) ───────────── */
+
+type DashMech = Extract<CommanderMechanic, { type: 'phaseDash' }>;
+const DASH_COLOR = '#7fe9ff';
+/** 보스는 덜 묶인다 */
+const DASH_BOSS_STUN = 0.35;
+
+/**
+ * 내려설 자리: 누른 곳까지(최대 maxDistance) 공간을 건너뛴다 — 지형은 넘지만 막힌 곳 '위'에는 서지 않으므로
+ * 끝점에서 사령관 쪽으로 물러나며 처음 비어 있는 곳. 거의 안 움직이면 null
+ */
+export function dashLanding(s: BattleState, ctx: BattleCtx, m: Pick<DashMech, 'heroId' | 'maxDistance'>, pos: Vec2, who: MechanicOwner = 'player'): Vec2 | null {
+  const h = suitHero(s, m, who);
+  if (!h) return null;
+  const dx = pos.x - h.pos.x, dy = pos.y - h.pos.y;
+  const d = Math.hypot(dx, dy);
+  if (d < 30) return null;
+  const k = Math.min(1, m.maxDistance / d);
+  const end = { x: h.pos.x + dx * k, y: h.pos.y + dy * k };
+  const { width, height } = ctx.mission.map;
+  const steps = 20;
+  for (let i = 0; i < steps; i++) {
+    const t = 1 - i / steps;
+    const p = { x: Math.max(4, Math.min(width - 4, h.pos.x + (end.x - h.pos.x) * t)), y: Math.max(4, Math.min(height - 4, h.pos.y + (end.y - h.pos.y) * t)) };
+    if (!blockedAtPos(ctx, p)) return (p.x - h.pos.x) ** 2 + (p.y - h.pos.y) ** 2 < 900 ? null : p;
+  }
+  return null;
+}
+
+/** 지나온 길(폭 width)의 적을 베고 묶는다 */
+function phaseDash(s: BattleState, ctx: BattleCtx, m: DashMech, h: UnitState, land: Vec2): void {
+  const from = { ...h.pos };
+  const vx = land.x - from.x, vy = land.y - from.y;
+  const len2 = vx * vx + vy * vy || 1;
+  const half = m.width / 2;
+  for (const e of s.units) {
+    if (e.side === h.side || e.hp <= 0) continue;
+    const t = Math.max(0, Math.min(1, ((e.pos.x - from.x) * vx + (e.pos.y - from.y) * vy) / len2));
+    const cx = from.x + vx * t, cy = from.y + vy * t;
+    if ((e.pos.x - cx) ** 2 + (e.pos.y - cy) ** 2 > (half + e.radius) ** 2) continue;
+    damageUnit(s, ctx, e, m.damage, h.uid, 0);
+    if (e.hp <= 0) continue;
+    const boss = unitById.get(e.defId)?.tags.includes('boss');
+    const stun = m.stun * (boss ? DASH_BOSS_STUN : 1);
+    e.slowFactor = 0; e.slowUntil = Math.max(e.slowUntil, s.time + stun); e.cooldown = Math.max(e.cooldown, stun);
+    emit(s, 'spark', e.pos, DASH_COLOR, { count: 5, speed: 130, life: 0.3, size: 2.4 });
+  }
+  const steps = Math.max(3, Math.round(Math.sqrt(len2) / 40));
+  for (let i = 1; i < steps; i++) emit(s, 'ember', { x: from.x + vx * i / steps, y: from.y + vy * i / steps }, DASH_COLOR, { life: 0.4, size: 3 });
+  emit(s, 'flash', from, '#e8fdff', { life: 0.2, size: h.radius * 4 });
+  emit(s, 'ring', land, DASH_COLOR, { life: 0.5, size: m.width * 2 });
+  h.pos = { ...land }; h.path = undefined; h.vel.x = 0; h.vel.y = 0;
+  h.order = { type: 'idle' };
+  h.leapFrom = from; h.leapAt = s.time;
+  const a = Math.atan2(vy, vx); h.facing = a; h.turretAngle = a;
+  sound(s, 'slash', land);
 }

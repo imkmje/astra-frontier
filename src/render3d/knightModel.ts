@@ -278,6 +278,6 @@ export function veloRider(ph: number): THREE.Group {
 /** 휘두르는 자세가 있는 모델 */
 export const SWING_UNITS = new Set(['vlo_knight', 'vlo_squire', 'vlo_archer', 'vlo_rider']);
 /** 보병이지만 한 명만 크게 그리는 모델 (영웅) */
-export const SOLO_UNITS = new Set(['vlo_knight']);
+export const SOLO_UNITS = new Set(['vlo_knight', 'ion_hero', 'ion_shade']);
 /** 걸음 한 주기에 나아가는 거리 (모델 단위) */
 export const KNIGHT_STRIDE: Record<string, number> = { vlo_knight: 1.3, vlo_rider: 1.8 };

@@ -405,6 +405,7 @@ function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: V
   const half = (pj.cleave!.arc * Math.PI) / 180;
   const R = pj.cleave!.radius;
   let drained = 0;
+  const hit: UnitState[] = [];
   for (const e of s.units) {
     if (e.side === u.side || e.hp <= 0) continue;
     const isTarget = e === target;
@@ -416,7 +417,30 @@ function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: V
     const before = e.hp;
     damageUnit(s, ctx, e, u.stats.attackDamage, u.uid, pj.armorPierce ?? 0);
     drained += before - Math.max(0, e.hp);
+    hit.push(e);
     if (e.hp > 0) { hitStatus(s, e, pj); if (u.stats.chill) applyChill(s, e, u.stats.chill); }
+  }
+  // 4.55 연쇄 베기: 벤 자리에서 곁의 다른 적에게 chain 번 튄다 (한 번에 절반 피해, 같은 적은 한 번만)
+  const chains = Math.floor(u.stats.chain ?? 0);
+  if (chains > 0 && hit.length) {
+    let from = hit[0].pos;
+    const done = new Set(hit.map((e) => e.uid));
+    for (let k = 0; k < chains; k++) {
+      let best: UnitState | null = null, bd = CHAIN_RANGE * CHAIN_RANGE;
+      for (const e of s.units) {
+        if (e.side === u.side || e.hp <= 0 || done.has(e.uid)) continue;
+        const d = dist2(e.pos, from);
+        if (d < bd) { bd = d; best = e; }
+      }
+      if (!best) break;
+      done.add(best.uid);
+      const before = best.hp;
+      damageUnit(s, ctx, best, u.stats.attackDamage * CHAIN_MUL, u.uid, pj.armorPierce ?? 0);
+      drained += before - Math.max(0, best.hp);
+      for (let i = 1; i <= 3; i++) emit(s, 'ember', { x: from.x + (best.pos.x - from.x) * i / 4, y: from.y + (best.pos.y - from.y) * i / 4 }, pj.color ?? '#7fe9ff', { life: 0.22, size: 2.4 });
+      emit(s, 'spark', best.pos, pj.color ?? '#7fe9ff', { count: 4, speed: 110, life: 0.22, size: 2 });
+      from = best.pos;
+    }
   }
   // 노린 것이 적 구조물(지점)이면 그것도 친다
   if (!target && u.targetPointId) damagePoint(s, u.targetPointId, u.stats.attackDamage * u.siegeMul);
@@ -426,6 +450,9 @@ function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: V
   emit(s, 'spark', tip, pj.color ?? '#ffb347', { count: 5, speed: 120, life: 0.25, size: 2.2, dir, spread: half });
   sound(s, 'slash', u.pos);
 }
+/** 연쇄 베기가 튀는 거리·피해 비율 (4.55) */
+const CHAIN_RANGE = 150;
+const CHAIN_MUL = 0.5;
 /** cleave 가 damageUnit 에 넘길 ctx (fire 는 ctx 를 받지 않아서 updateWeapons 가 잠깐 맡겨 둔다) */
 let cleaveCtx: BattleCtx | null = null;
 

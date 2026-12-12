@@ -58,6 +58,7 @@ export function extract() {
       mechanic: c.mechanic ? { name: c.mechanic.name, desc: (c.mechanic as { description?: string }).description ?? '' } : null,
       ultimate: c.ultimate ? { name: c.ultimate.name, desc: c.ultimate.description } : null,
       hero: c.hero ? { call: c.hero.callName ?? '거신', unit: unit(c.hero.unit), respawn: c.hero.respawnSec, rankKills: c.hero.rankKills,
+        evolve: (c.hero.evolve ?? []).map((e) => ({ tier: e.atTier, name: e.name, description: e.description })),
         lines: c.hero.lines ? { tier: c.hero.lines.tier ?? [], boss: Object.entries(c.hero.lines.boss).map(([id, t]) => ({ boss: id === 'default' ? '그 밖의 보스' : enemyUnits.find((u) => u.id === id)?.name ?? id, text: t })) } : null } : null,
       units: c.units.map(unit),
       deputy: { passive: { name: c.deputy.passive.name, desc: c.deputy.passive.description }, skill: skill(c.deputy.skill) },

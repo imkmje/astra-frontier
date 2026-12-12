@@ -402,6 +402,22 @@ const ICONS: Record<string, ReactElement> = {
     <path d="M32 14c6 4 6 16 0 20M40 18c3 2 3 10 0 12" />
   </>),
 
+  /* ── 이온 (4.55) ── */
+  ion_slash: (<>
+    <path d="M6 42 42 6" /><path d="M10 44 44 10" {...DASH} />
+    <path d="M30 10l8-4-4 8Z" {...F} />
+    <path d="M8 30l4 2M16 38l2 4M30 22l4 2" />
+  </>),
+  ion_mark: (<>
+    <path d="M24 6 40 24 24 42 8 24Z" /><path d="M24 14 32 24 24 34 16 24Z" {...F} />
+    <path d="M4 24h4M40 24h4M24 2v4M24 42v4" />
+  </>),
+  ion_rain: (<>
+    <path d="M12 6l3 8-3 2-2-8ZM24 4l3 9-3 2-3-9ZM36 6l2 8-3 2-2-8Z" {...F} />
+    <path d="M10 22l2 6M22 22l2 6M34 22l2 6M16 32l2 6M28 32l2 6" />
+    <path d="M4 44h40" />
+  </>),
+
   /* ── 그리트 ── */
   grt_junkBarrage: (<>
     <path d="M10 20l6-3 5 3-1 6-6 2-5-3Z" {...F} />
@@ -510,7 +526,7 @@ const ICONS: Record<string, ReactElement> = {
 const ALIAS: Record<string, string> = {
   ves_deputySpore: 'ves_sporeBurst', lin_deputyWard: 'lin_iceWard',
   lgn_deputyGuardWall: 'lgn_guardWall', srp_deputyStrafe: 'srp_strafingRun', mrg_deputyTurret: 'mrg_dropTurrets',
-  sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage', brn_deputyStomp: 'brn_stomp', lnx_deputyStrike: 'lnx_dive', vlo_deputyWave: 'vlo_wave',
+  sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage', brn_deputyStomp: 'brn_stomp', lnx_deputyStrike: 'lnx_dive', vlo_deputyWave: 'vlo_wave', ion_deputySlash: 'ion_slash',
   hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field',
 };
 const artOf = (id: string) => ICONS[id] ?? ICONS[ALIAS[id] ?? ''];

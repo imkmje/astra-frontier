@@ -3,6 +3,21 @@ import type { UnitDef } from '../engine/types';
 /** 스킬로만 불러내는 병종 (생산 목록에 나오지 않는다, 1.1.0) */
 export const summons: UnitDef[] = [
   {
+    id: 'ion_shade',
+    name: '잔상 결정',
+    description: '이온이 최고 단계에 이르면 10초마다 떨어져 나오는 반투명 칼날 결정. 8초 동안 함께 베고 흩어진다.',
+    side: 'player',
+    tags: ['mech', 'light'],
+    cost: { alloy: 0, ether: 0 },
+    buildTime: 0,
+    unlockLevel: 1,
+    lifetime: 8,
+    stats: { maxHp: 260, armor: 1, moveSpeed: 92, attackDamage: 16, attackCooldown: 0.55, attackRange: 40, sightRange: 300 },
+    projectile: { style: 'tracer', speed: 0, color: '#7fe9ff', cleave: { radius: 44, arc: 35 } },
+    visual: { hull: 'diamond', size: 8, locomotion: 'hover' },
+    role: 'front',
+  },
+  {
     id: 'cv_hauler',
     name: '개척단 수송 장갑차',
     description: '호송 작전에서 지켜야 하는 커다란 수송 장갑차. 정해진 길을 따라 천천히 나아간다. 곁에 내 병력이 있어야 움직이고, 가까이 적이 있으면 멈춰 선다. 기관포로 스스로를 조금 지킨다.',

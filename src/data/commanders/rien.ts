@@ -29,10 +29,10 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'echoClone',
     name: '잔향 분신',
-    description: '충전이 다 차면(40초) 구역 하나를 골라 그 안의 내 병력마다 반투명 분신 하나를 곁에 불러낸다(최대 8기). 분신은 체력 절반, 공격력 60%로 15초 동안 싸우고 사라진다. 병력 수 상한에 들지 않는다.',
+    description: '충전이 다 차면(30초) 구역 하나를 골라 그 안의 내 병력마다 반투명 분신 하나를 곁에 불러낸다(최대 10기). 분신은 체력 절반, 공격력 60%로 15초 동안 싸우고 사라진다. 병력 수 상한에 들지 않는다.',
     radius: 210,
-    recharge: 40,
-    maxClones: 8,
+    recharge: 30,
+    maxClones: 10,
     duration: 15,
     modifiers: [
       { stat: 'maxHp', op: 'mul', value: -0.5 },
@@ -67,7 +67,7 @@ const commander: CommanderDef = {
       buildTime: 5,
       unlockLevel: 1,
       deployMode: 'factory',
-      stats: { maxHp: 210, armor: 1, moveSpeed: 60, attackDamage: 14, attackCooldown: 0.8, attackRange: 130, sightRange: 260 },
+      stats: { maxHp: 260, armor: 1, moveSpeed: 60, attackDamage: 18, attackCooldown: 0.8, attackRange: 130, sightRange: 260 },
       projectile: { style: 'tracer', speed: 850, color: '#d4c8ff', trailLength: 10 },
       visual: { hull: 'chevron', size: 9, turret: { length: 8, width: 2 }, locomotion: 'foot' },
       role: 'front',

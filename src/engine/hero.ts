@@ -16,6 +16,8 @@ import type { BattleState, CommanderDef, HeroDef, HeroState, UnitState, Vec2 } f
 
 export type HeroOwner = 'player' | 'allyAI';
 export const HERO_RANK_KEY = 'heroRank';
+/** 4.55 진화 단계 버프 키 */
+export const HERO_EVO_KEY = 'heroEvo';
 /** 레벨마다 부활 대기가 이만큼 줄어든다 (20레벨 -19초) */
 const RESPAWN_PER_LEVEL = 1;
 const RESPAWN_MIN = 20;
@@ -76,6 +78,38 @@ function meetBosses(s: BattleState, who: HeroOwner, h: UnitState, def: HeroDef, 
   }
 }
 
+/** 지금 단계에서 켜진 진화 (높은 단계부터) */
+export function heroEvolutions(def: HeroDef, rank: number): NonNullable<HeroDef['evolve']> {
+  return (def.evolve ?? []).filter((e) => heroTier(rank) >= e.atTier).sort((a, b) => b.atTier - a.atTier);
+}
+
+/** 분신이 나오려면 사령관 곁(이 거리 안)에 적이 있어야 한다 */
+const CLONE_FOE_RANGE = 420;
+
+/** 4.55 잔상 분신: 진화가 켜졌고 곁에 적이 있으면 every 초마다 분신을 부른다 */
+function updateClones(s: BattleState, ctx: BattleCtx, who: HeroOwner, h: UnitState, def: HeroDef, st: HeroState): void {
+  const evo = heroEvolutions(def, st.rank).find((e) => e.clones);
+  const c = evo?.clones;
+  if (!c) return;
+  if (st.cloneAt === undefined) { st.cloneAt = s.time + 1; return; }
+  if (s.time < st.cloneAt) return;
+  const r2 = CLONE_FOE_RANGE * CLONE_FOE_RANGE;
+  if (!s.units.some((e) => e.side === 'enemy' && e.hp > 0 && (e.pos.x - h.pos.x) ** 2 + (e.pos.y - h.pos.y) ** 2 <= r2)) return;
+  st.cloneAt = s.time + c.every;
+  const nav = navOf(ctx.mission);
+  for (let i = 0; i < c.count; i++) {
+    const a = h.facing + Math.PI + (i - (c.count - 1) / 2) * 1.1;
+    const at = { x: h.pos.x + Math.cos(a) * (h.radius * 2.4 + 10), y: h.pos.y + Math.sin(a) * (h.radius * 2.4 + 10) };
+    if (nav && blockedAt(nav, at)) continue;
+    const u = spawnUnit(s, c.unitId, 'player', who, at, h.order.type === 'idle' ? { type: 'idle' } : { ...h.order });
+    if (!u) continue;
+    u.echo = true; u.expireAt = s.time + c.life;
+    u.facing = h.facing; u.turretAngle = h.facing;
+    u.leapFrom = { ...h.pos }; u.leapAt = s.time;
+    emit(s, 'flash', at, commanderOf(s, who)?.themeColor ?? '#7fe9ff', { life: 0.25, size: u.radius * 3 });
+  }
+}
+
 function basePos(ctx: BattleCtx): Vec2 {
   const b = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
   return b ? { x: b.pos.x + b.radius + 30, y: b.pos.y } : { x: 0, y: 0 };
@@ -88,6 +122,10 @@ function applyRank(s: BattleState, u: UnitState, def: HeroDef, rank: number): vo
     const modifiers = def.perRank.map((m) => ({ ...m, value: m.value * rank }));
     u.buffs.push({ modifiers, until: 1e9, key: HERO_RANK_KEY });
   }
+  // 4.55 진화: 외형 단계가 이른 진화의 능력치를 줄곧 붙인다
+  u.buffs = u.buffs.filter((b) => b.key !== HERO_EVO_KEY);
+  const evoMods = (def.evolve ?? []).filter((e) => heroTier(rank) >= e.atTier).flatMap((e) => e.modifiers ?? []);
+  if (evoMods.length) u.buffs.push({ modifiers: evoMods, until: 1e9, key: HERO_EVO_KEY });
   const before = u.stats.maxHp;
   refreshUnitStats(u, def.unit, s.modifiers[u.controller], s.time);
   // 단계가 올라 늘어난 최대 체력만큼 지금 체력도 채운다
@@ -101,7 +139,7 @@ export function updateHeroes(s: BattleState, ctx: BattleCtx): void {
     if (!def) continue;
     const st = heroState(s, who)!;
     const alive = heroUnit(s, who);
-    if (alive) { meetBosses(s, who, alive, def, st); continue; }
+    if (alive) { meetBosses(s, who, alive, def, st); updateClones(s, ctx, who, alive, def, st); continue; }
     if (st.respawnAt === null) {
       // 방금 쓰러졌다
       st.deaths++;

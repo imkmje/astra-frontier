@@ -47,6 +47,7 @@ export type StatKey =
   | 'chill'                // 서리 기원 (4.8): 맞은 적이 2초 동안 이만큼 느려진다(겹치면 더, 최대 30%)
   | 'shatter'              // 파쇄 (4.9): 느려졌거나 얼어 있는 적을 칠 때 피해가 이 비율만큼 더 (한 대상 공격만)
   | 'lifesteal'            // 흡혈 (4.13 허기 무리): 한 대상 공격으로 깎은 체력의 이 비율만큼 자기 체력을 채운다
+  | 'chain'                // 4.55 연쇄 베기: 근접 휩쓸기가 맞힌 적에게서 이 수만큼 곁의 다른 적에게 튄다 (절반 피해)
   | 'buildTime' | 'unitCost'
   | 'skillCooldown' | 'skillEtherCost'
   | 'alloyIncome' | 'etherIncome'
@@ -164,6 +165,8 @@ export interface UnitStats {
   lifesteal?: number;
   /** 4.47 버티기: 체력이 25% 아래로 처음 떨어질 때 이 초 동안 무적 (한 목숨에 한 번) */
   lastStand?: number;
+  /** 4.55 연쇄 베기 수 */
+  chain?: number;
   healRange?: number;
   sightRange?: number;
   /** 받는 피해 배율. 데이터에 적지 않는다: 'damageTaken' 수정자로만 바뀐다 (기본 1) */
@@ -301,7 +304,8 @@ export type UltRun =
   | { kind: 'carrierPass'; who: 'player' | 'allyAI'; from: Vec2; to: Vec2; start: number; until: number; dropped: number; count: number; unitId: Id; life: number; carrier: number | null }
   | { kind: 'skyStrike'; who: 'player' | 'allyAI'; uid: number; until: number; next: number; radius: number; interval: number; damage: number; splash: number }
   | { kind: 'rampage'; who: 'player' | 'allyAI'; uid: number; until: number; next: number; baseRadius: number; reach: number; interval: number; damage: number; push: number }
-  | { kind: 'rift'; who: 'player' | 'allyAI'; pos: Vec2; r: number; until: number; dur: number; dir: number; throwDist: number; stun: number; damage: number; next: number; hit: Record<number, number> };
+  | { kind: 'rift'; who: 'player' | 'allyAI'; pos: Vec2; r: number; until: number; dur: number; dir: number; throwDist: number; stun: number; damage: number; next: number; hit: Record<number, number> }
+  | { kind: 'phaseStorm'; who: 'player' | 'allyAI'; uid: number; center: Vec2; until: number; next: number; radius: number; interval: number; damage: number; splash: number };
 
 /** 4.49 궁극기 전용 동작. 사령관 자신의 고유 장치 규칙(변이·장악·분신·일식·얼음판·둥지)을 빌려 쓴다 */
 export type UltSpecial =
@@ -323,6 +327,8 @@ export type UltSpecial =
   | { kind: 'skyStrike'; duration: number; radius: number; interval: number; damage: number; splash: number }
   /** 4.51 거신 폭주(영웅형): duration 초 동안 grow 배로 커지고, interval 마다 닿은 적을 밟아 밀쳐 낸다 */
   | { kind: 'rampage'; duration: number; grow: number; reach: number; interval: number; damage: number; push: number }
+  /** 4.55 위상 폭풍(영웅형): duration 초 동안 맞지 않고, interval 마다 반지름 안의 적에게 건너가 벤다 */
+  | { kind: 'phaseStorm'; duration: number; radius: number; interval: number; damage: number; splash: number }
   /** 4.52 고철 거인: 지도 위 잔해를 모두 끌어모아 unitId 거인 1기를 세운다. 잔해 하나마다 체력·공격력·크기가 커진다 (maxWrecks 까지) */
   | { kind: 'scrapGiant'; unitId: Id; life: number; maxWrecks: number; hpPer: number; dmgPer: number; sizePer: number }
   /** 4.52 공간 접기: duration 초 동안 열린 틈. 들어온 적은 throwDist 만큼 엉뚱한 곳(내 기지 반대쪽)으로 튕겨 나가 stun 초 묶이고 피해. 보스·건물은 피해만 */
@@ -357,6 +363,11 @@ export interface HeroDef {
    * 화면 위쪽 무전 자리에 초상화와 함께 뜬다.
    */
   lines?: { boss: { default: string; [bossId: string]: string }; tier?: [string, string, string] };
+  /**
+   * 4.55 진화: 외형 단계(heroTier)가 atTier 에 이르면 능력이 바뀐다. modifiers 는 그 단계부터 줄곧 붙고,
+   * clones 는 every 초마다 사령관 곁에 분신 count 기를 불러낸다(life 초 뒤 사라짐).
+   */
+  evolve?: Array<{ atTier: 2 | 3; name: string; description: string; modifiers?: StatModifier[]; clones?: { unitId: Id; every: number; count: number; life: number } }>;
 }
 
 /** (4.28) 영웅 유닛 상태 (주력 'player' · AI 아군 'allyAI' 따로) */
@@ -371,6 +382,8 @@ export interface HeroState {
   deaths: number;
   /** 4.54 이미 마주쳐 대사를 한 보스 uid */
   met?: number[];
+  /** 4.55 다음 분신을 부를 시각 */
+  cloneAt?: number;
 }
 
 export interface PassiveDef {
@@ -487,6 +500,8 @@ export type CommanderMechanic = { name: string; description: string } & (
    *  폭주가 끝나면 overheat 초 과열(heat 수정자) — 그동안 출력은 차지 않는다. */
   /** 4.47 결투 선포: 사령관 곁(pickRadius)의 가장 강한 적과 결투장(arenaRadius)을 연다. 결투 중 상대에게 주는 피해 × partnerMul,
    *  다른 적에게 받는 피해 × otherMul. 상대를 쓰러뜨리면 체력 winHeal 회복·대기시간 winRefund 돌려받기·곁의 아군 rally 버프 */
+  /** 4.55 위상 돌진: 누른 곳으로 사령관이 공간을 건너 뛰고(지형 무시, 막힌 곳에는 서지 않음) 지나온 길의 적을 베고 묶는다 */
+  | { type: 'phaseDash'; heroId: Id; recharge: number; maxDistance: number; width: number; damage: number; stun: number }
   | { type: 'duel'; heroId: Id; cooldown: number; pickRadius: number; arenaRadius: number; duration: number; partnerMul: number; otherMul: number;
       winHeal: number; winRefund: number; rallyRadius: number; rally: StatModifier[]; rallyDuration: number }
   | { type: 'overdrive'; heroId: Id; idleTime: number; combatTime: number; combatRadius: number; duration: number; overheat: number;
