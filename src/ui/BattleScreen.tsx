@@ -45,6 +45,8 @@ import { MECHANIC_SLOT, clearBeacon, mechanicOf, toggleSiege, useMechanicAt } fr
 import { spawnUnit } from '../engine/spawn';
 import { CHAPTERS } from '../data/chapters';
 import { type BattleSummary, ConfirmExit, ResultScreen } from './ResultModal';
+import { EndingScreen } from './EndingScreen';
+import { ENDING_MISSION } from '../data/lore/ending';
 import { fmtTime, SkillBar, TopBar } from './TopBar';
 import { Minimap } from './Minimap';
 import { SkillIcon } from './SkillIcon';
@@ -145,6 +147,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   /** 문제 신고용: 15초마다 찍어 둔 지난 상태 (최근 3개, [0] 이 약 30~45초 전) */
   const history = useRef<BattleState[]>([]);
   const [result, setResult] = useState<{ summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; mastery?: MasteryGain[] } | null>(null);
+  const [ending, setEnding] = useState(false);
   const endless = mission.mode === 'endless';
   const diff = difficultyOf(difficulty);
 
@@ -723,11 +726,13 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           </div>
         </div>
       )}
-      {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} mastery={result.mastery} onRetry={expedition ? undefined : onRetry} onDone={onExit} ctx={{
+      {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} mastery={result.mastery} onRetry={expedition ? undefined : onRetry} onDone={onExit}
+        onEnding={!endless && mission.id === ENDING_MISSION && result.summary.outcome === 'victory' ? () => setEnding(true) : undefined} ctx={{
         missionName: mission.name, kicker: endless ? '상시 작전' : `${(CHAPTERS[mission.chapter ?? 1]?.name ?? '').replace(' · ', ' ')}, 작전 ${mission.order}`,
         commander: { id: loadout.mainCommanderId, name: commanderById.get(loadout.mainCommanderId)?.name ?? '', color: themeColor },
       }} />}
 
+      {ending && <EndingScreen commanderId={loadout.mainCommanderId} onClose={() => setEnding(false)} />}
       <UltCutIn state={s} />
       {toast && <div className="cut" style={S.toast} role="alert">{toast.text}</div>}
     </div>

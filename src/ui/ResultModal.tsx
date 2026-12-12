@@ -81,8 +81,10 @@ export interface ResultContext {
 }
 
 /** 3.47: 작전 개요와 같은 결 — 결과 띠 + 두 칸(성과·보상 / 전투 흐름) + 큰 버튼 */
-export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, onDone }: {
+export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, onDone, onEnding }: {
   summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; ctx?: ResultContext; onRetry?: () => void; onDone: () => void;
+  /** 4.65 마지막 작전을 이겼을 때만: 결말 보기 */
+  onEnding?: () => void;
   /** 4.46 숙련 점수 (만렙 사령관만) */
   mastery?: Array<{ name: string; gained: number; total: number; max: number; toNext: number }>;
 }) {
@@ -200,7 +202,8 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
 
         <footer style={R.foot}>
           {onRetry && <button className="rs-retry" onClick={() => { sfx.ui('confirm'); onRetry(); }}>같은 편성으로 재도전</button>}
-          <button className="cta rs-done" onClick={() => { sfx.ui('back'); onDone(); }}>정비로 돌아가기</button>
+          {onEnding && <button className="cta rs-done" onClick={() => { sfx.ui('confirm'); onEnding(); }}>결말 보기</button>}
+          <button className={onEnding ? 'rs-retry' : 'cta rs-done'} onClick={() => { sfx.ui('back'); onDone(); }}>정비로 돌아가기</button>
         </footer>
       </div>
     </div>

@@ -1,0 +1,114 @@
+/**
+ * 결말 화면 (4.65): 7장 마지막 작전을 깬 뒤, 또는 기록 보관소에서 다시 본다.
+ * 화면을 누르거나 [다음]으로 한 장씩 넘긴다.
+ * 순서: 문이 닫히는 제목 → 세상의 그 뒤(7장) → 주력 사령관의 그 뒤 → 방위대 명부 → 끝.
+ */
+import { useEffect, useState, type CSSProperties } from 'react';
+import { sfx } from '../audio/sfx';
+import { commanders } from '../data/registry';
+import { COMMANDER_EPILOGUE, DEFAULT_EPILOGUE, WORLD_EPILOGUE } from '../data/lore/ending';
+import { Portrait, WIDE } from './Portrait';
+
+interface Props { commanderId: string; onClose: () => void }
+
+export function EndingScreen({ commanderId, onClose }: Props) {
+  const cmd = commanders.find((c) => c.id === commanderId) ?? commanders[0];
+  // 0: 제목, 1..N: 세상, N+1: 사령관, N+2: 명부
+  const last = WORLD_EPILOGUE.length + 2;
+  const [step, setStep] = useState(0);
+  const next = () => { if (step >= last) { sfx.ui('back'); onClose(); return; } sfx.ui('select'); setStep(step + 1); };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+      else if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); next(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
+  const world = step >= 1 && step <= WORLD_EPILOGUE.length ? WORLD_EPILOGUE[step - 1] : null;
+  const isCmd = step === WORLD_EPILOGUE.length + 1;
+  const isRoll = step === last;
+
+  return (
+    <div className="ending" style={S.root} role="dialog" aria-label="결말" onClick={next}>
+      {/* 하늘문 고리: 첫 장에서 닫힌다 */}
+      <svg aria-hidden viewBox="0 0 200 200" style={{ ...S.ring, opacity: step === 0 ? 0.55 : 0.16 }}>
+        <circle cx="100" cy="100" r="86" fill="none" stroke="#f2e3b3" strokeWidth="1.4" strokeLinecap="round"
+          className="ending-ring" pathLength={100} />
+      </svg>
+
+      <div key={step} className="ending-page" style={{ ...S.page, maxWidth: isCmd ? 1040 : 760 }}>
+        {step === 0 && (
+          <>
+            <span style={S.kicker}>7장 · 마지막 봉인</span>
+            <h1 style={S.title}>문이 닫혔다</h1>
+            <p style={S.lead}>신호는 다시 들리지 않는다. 그날 문 앞에 섰던 이들의 그 뒤 이야기.</p>
+          </>
+        )}
+        {world && (
+          <>
+            <span style={S.kicker}>그 뒤의 이야기</span>
+            <h2 style={S.h2}>{world.title}</h2>
+            <p style={S.p}>{world.text}</p>
+          </>
+        )}
+        {isCmd && (
+          <div style={S.cmdWrap}>
+            {WIDE.has(cmd.id)
+              ? <img src={`./portraits/wide/${cmd.id}.webp`} alt="" draggable={false} style={{ ...S.wide, boxShadow: `0 0 0 1.5px ${cmd.themeColor}88` }} />
+              : <Portrait id={cmd.id} color={cmd.themeColor} size={168} />}
+            <div style={{ display: 'grid', gap: 10, minWidth: 0 }}>
+              <span style={S.kicker}>그리고, {cmd.name}</span>
+              <h2 style={{ ...S.h2, color: cmd.themeColor }}>{cmd.title}</h2>
+              <p style={S.p}>{COMMANDER_EPILOGUE[cmd.id] ?? DEFAULT_EPILOGUE}</p>
+            </div>
+          </div>
+        )}
+        {isRoll && (
+          <>
+            <span style={S.kicker}>새 개척민 명부</span>
+            <h2 style={S.h2}>제7개척 방위대</h2>
+            <ul style={S.roll}>
+              {commanders.map((c) => (
+                <li key={c.id} style={S.rollItem}>
+                  <Portrait id={c.id} color={c.themeColor} size={44} />
+                  <span style={{ fontWeight: c.id === cmd.id ? 700 : 500, color: c.id === cmd.id ? c.themeColor : 'var(--ink)' }}>{c.name}</span>
+                </li>
+              ))}
+            </ul>
+            <p style={{ ...S.lead, marginTop: 4 }}>그리고 이 행성의 모든 이웃. 끝.</p>
+          </>
+        )}
+      </div>
+
+      <footer style={S.foot} onClick={(e) => e.stopPropagation()}>
+        <span style={S.count} className="tnum">{step + 1} / {last + 1}</span>
+        <button className="cbtn cut" style={S.btn} onClick={() => { sfx.ui('back'); onClose(); }}>{isRoll ? '닫기' : '건너뛰기'}</button>
+        {!isRoll && <button className="cta" style={S.btn} onClick={next}>다음</button>}
+      </footer>
+    </div>
+  );
+}
+
+const S: Record<string, CSSProperties> = {
+  root: {
+    position: 'fixed', inset: 0, zIndex: 80, background: 'radial-gradient(ellipse at 50% 30%, #1c1a16 0%, #08090b 70%)',
+    color: 'var(--ink)', display: 'grid', gridTemplateRows: '1fr auto', placeItems: 'center', overflow: 'hidden', cursor: 'pointer',
+    padding: 'max(16px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left))',
+  },
+  ring: { position: 'absolute', width: 'min(78vh, 78vw)', height: 'min(78vh, 78vw)', left: '50%', top: '46%', transform: 'translate(-50%, -50%)', pointerEvents: 'none', transition: 'opacity .8s' },
+  page: { position: 'relative', display: 'grid', gap: 14, justifyItems: 'center', textAlign: 'center', maxWidth: 760, width: '100%' },
+  kicker: { fontSize: 15, color: '#f2e3b3', letterSpacing: '0.02em' },
+  title: { margin: 0, fontSize: 'clamp(40px, 6vw, 64px)', fontWeight: 800, letterSpacing: '-0.01em' },
+  lead: { margin: 0, fontSize: 18, color: 'var(--ink-dim)', lineHeight: 1.6 },
+  h2: { margin: 0, fontSize: 30, fontWeight: 700 },
+  p: { margin: 0, fontSize: 20, lineHeight: 1.75, maxWidth: '36em', wordBreak: 'keep-all', textAlign: 'left' },
+  cmdWrap: { display: 'grid', gridTemplateColumns: 'auto minmax(300px, 1fr)', gap: 28, alignItems: 'center', textAlign: 'left', justifyItems: 'start', width: '100%', maxWidth: 980 },
+  wide: { width: 'min(44vw, 500px)', aspectRatio: '16 / 9', objectFit: 'cover', borderRadius: 6, display: 'block' },
+  roll: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: '10px 14px', width: 'min(92vw, 880px)' },
+  rollItem: { display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, minWidth: 0, whiteSpace: 'nowrap' },
+  foot: { display: 'flex', gap: 10, alignItems: 'center', justifySelf: 'end', cursor: 'default' },
+  count: { color: 'var(--faint)', fontSize: 14, marginRight: 6 },
+  btn: { minHeight: 52, minWidth: 120 },
+};

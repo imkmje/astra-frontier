@@ -1,7 +1,7 @@
 # 세계관 설정집 — 아스트라 개척 전선
 
 > 이야기·대사·기록 보관소·사령관 사연을 쓸 때 이 문서를 기준으로 삼는다. 바꿀 때는 이 문서부터 고친다.
-> 상태: 4.59 에서 처음 씀. 4.61 에서 7장(truthConvoy·sealConduit·beyondGate, 적 enemies/agwi.ts)을 만들었다.
+> 상태: 4.59 에서 처음 씀. 4.61 에서 7장(truthConvoy·sealConduit·beyondGate, 적 enemies/agwi.ts)을 만들었다. 4.65 에서 결말 화면(src/data/lore/ending.ts)을 더했다.
 
 ## 1. 한 문단 요약
 

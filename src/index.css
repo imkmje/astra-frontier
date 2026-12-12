@@ -671,3 +671,10 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* 4.58 전투 화면 띠: 기지 내구도+목표 한 판, 큰 화면에서는 아래 띠를 조금 키운다 */
 .bt .hud-merge > .cbtn { width: 100% !important; background: transparent; box-shadow: inset 0 1px 0 var(--hair); border-radius: 0 0 var(--rr) var(--rr); }
 .bt .ult-orb { box-shadow: inset 0 0 0 1px var(--hair), 0 4px 14px rgba(0,0,0,0.35); }
+
+/* 4.65 결말 화면 */
+.ending-ring { stroke-dasharray: 100 0; animation: ending-close 2.4s cubic-bezier(.2,.7,.2,1) both; filter: drop-shadow(0 0 6px #f2e3b380); }
+@keyframes ending-close { from { stroke-dasharray: 62 38; transform: rotate(-30deg); transform-origin: 50% 50%; } to { stroke-dasharray: 100 0; transform: rotate(0); transform-origin: 50% 50%; } }
+.ending-page { animation: ending-in .7s ease-out both; }
+@keyframes ending-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ending-ring, .ending-page { animation: none; } }
