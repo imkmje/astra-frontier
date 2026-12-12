@@ -20,6 +20,9 @@ export interface BattleFacts {
   /** 장별 미션 id 목록 (데이터에서 넘겨 준다) */
   chapterMissions: Record<number, string[]>;
   commanderIds: string[];
+  /** (4.53) 내 궁극기를 쓴 횟수, 궁극기 직후 처치 최고 기록 (없으면 0) */
+  ultUses?: number;
+  ultBestBurst?: number;
 }
 
 export interface AchievementDef {
@@ -49,6 +52,9 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'ach_maxLevel', name: '역전의 지휘관', description: '사령관 하나를 10레벨까지 키운다.', check: (s) => Object.values(s.commanders).some((c) => c.level >= 10) },
   { id: 'ach_apex', name: '정점에 선 지휘관', description: '사령관 하나를 최고 레벨(20)까지 키운다.', check: (s) => Object.values(s.commanders).some((c) => c.level >= 20) },
   { id: 'ach_allCommanders', name: '다섯 개의 깃발', description: '다섯 사령관 모두로 한 번 이상 승리한다. (보상: 부대 색 「장미 수정」)', check: (s, f) => f.commanderIds.every((id) => (s.records?.winsBy[id] ?? 0) > 0) },
+  { id: 'ach_ultFirst', name: '최후의 수', description: '궁극기를 처음으로 쓴다.', check: (_, f) => (f.ultUses ?? 0) >= 1 },
+  { id: 'ach_ultMany', name: '쉬지 않는 손', description: '한 작전에서 궁극기를 4번 이상 쓰고 승리한다.', check: (_, f) => f.victory && (f.ultUses ?? 0) >= 4 },
+  { id: 'ach_ultBurst', name: '일격 필살', description: '궁극기를 쓴 뒤 5초 안에 적 25기를 쓰러뜨린다.', check: (_, f) => (f.ultBestBurst ?? 0) >= 25 },
   { id: 'ach_daily', name: '오늘의 임무', description: '오늘의 작전을 성공한다.', check: (_, f) => f.victory && f.daily },
   { id: 'ach_doctrine', name: '교리 실험', description: '교리를 끼운 채 작전을 성공한다.', check: (_, f) => f.victory && f.doctrine },
   { id: 'ach_marathon', name: '긴 하루', description: '누적 전투 시간 3시간.', check: (s) => (s.records?.playSeconds ?? 0) >= 3 * 3600 },

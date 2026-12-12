@@ -304,6 +304,7 @@ export default function App() {
       doctrine: !!commanderById.get(battle.loadout.mainCommanderId) && !!doctrineOf(commanderById.get(battle.loadout.mainCommanderId)!, battle.loadout.doctrineId, battle.unlockAll ? 99 : battle.level),
       chapterMissions: chapterMissionIds, commanderIds, mainCommanderId: battle.loadout.mainCommanderId, noReward: summary.noReward,
       outcome: summary.outcome, allyId: battle.loadout.allyId || undefined, mechanicUses: summary.mechanicUses ?? 0, random: !!battle.random,
+      ultUses: summary.ultUses ?? 0, ultBestBurst: summary.ultBestBurst ?? 0,
     });
     // (4.12) 일일 목표: 보상 없는 출격(테스트 해금)은 세지 않는다
     const dg = summary.noReward ? { save: rec.save, completed: [] }

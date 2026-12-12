@@ -15,7 +15,7 @@ import { emit, sound } from './fx';
 import { heroDefOf, heroUnit } from './hero';
 import { releaseStasis, ultSpecial } from './mechanics';
 import type { BattleCtx } from './combat';
-import { ULT_UNLOCK } from './types';
+import { ULT_BURST_S, ULT_UNLOCK } from './types';
 import type { BattleState, CommanderDef, MechanicOwner, UltState, UltimateDef, UnitState, Vec2 } from './types';
 
 export { ULT_UNLOCK };
@@ -85,6 +85,11 @@ export function ultOnKill(s: BattleState, victim: UnitState): void {
       if (f.length > FALLEN_MAX) f.length = FALLEN_MAX;
     }
   }
+  const me = s.ult.player;
+  if (me?.lastAt !== undefined && s.time - me.lastAt <= ULT_BURST_S) {
+    me.burst = (me.burst ?? 0) + 1;
+    me.bestBurst = Math.max(me.bestBurst ?? 0, me.burst);
+  }
   const v = Math.min(ULT_KILL_CAP, hp / ULT_KILL_HP);
   addCharge(s.ult.player, v);
   addCharge(s.ult.allyAI, v);
@@ -121,6 +126,7 @@ export function castUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner, pos:
   st.charge = 0;
   st.uses++;
   st.lastAt = s.time;
+  st.burst = 0;
   const k = s.areaMul?.[who] ?? 1;
   for (const e of ult.effects) {
     const fx = startEffect(s, scaleEffect(e, k), 'player', at, dir, 1, `ult_${st.commanderId}`);

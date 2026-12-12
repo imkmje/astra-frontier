@@ -750,6 +750,9 @@ export interface UltState {
   uses: number;
   /** 화면 연출용: 마지막으로 쓴 시각 */
   lastAt?: number;
+  /** (4.53) 마지막 궁극기 뒤 ULT_BURST_S 초 안에 쓰러진 적 수, 그 최고 기록 (도전 과제용) */
+  burst?: number;
+  bestBurst?: number;
 }
 
 /** AI 아군의 행동 방식: 자율 / 기지 방어 / 내 부대 합류 */
@@ -1316,6 +1319,8 @@ export const ARMY_CAP = 60;
 /** 4.51.2 사령관이 직접 출전하는(영웅형) 사령관은 상한이 이만큼 낮다: 사령관 한 명이 병력 여럿 몫을 한다 */
 export const HERO_ARMY_PENALTY = 10;
 export const ULT_UNLOCK = 12;
+/** (4.53) 궁극기 직후 몇 초 안의 처치를 '궁극기 처치'로 셀지 */
+export const ULT_BURST_S = 5;
 export const MORPH_TIME = 1.6;
 /** 변이 진행도: -1 = 변이 안 함, 0~1 = 변태 중, 1 = 끝남 (since 가 없는 예전 저장은 끝난 것으로 본다) */
 export function morphOf(u: { buffs: Array<{ key?: string; since?: number }> }, time: number): number {

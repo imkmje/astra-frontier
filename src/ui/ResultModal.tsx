@@ -35,6 +35,9 @@ export interface BattleSummary {
   achievements?: string[];
   /** (3.18) 고유 장치 사용 횟수 */
   mechanicUses?: number;
+  /** (4.53) 궁극기 쓴 횟수 · 궁극기 직후 처치 최고 기록 */
+  ultUses?: number;
+  ultBestBurst?: number;
   /** (3.36.4) 끝없는 전선: 이번 판 전까지의 최고 기록 */
   prevBestWaves?: number;
   /** (4.15) 원정: 살아남은 병력·기지 내구 (다음 작전으로 이어진다) */
@@ -124,6 +127,7 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
               {summary.endless ? <><b>{summary.wavesCleared}</b>웨이브를 막는 동안 </> : <><b>{timeText}</b> 동안 </>}
               적 <b>{summary.kills}</b>기를 처치했다.
               {!!summary.mechanicUses && <> 고유 장치는 <b>{summary.mechanicUses}</b>번 썼다.</>}
+              {!!summary.ultUses && <> 궁극기는 <b>{summary.ultUses}</b>번 썼고, 직후 5초 최고 <b>{summary.ultBestBurst ?? 0}</b>기를 쓰러뜨렸다.</>}
               {!summary.endless && summary.outcome !== 'victory' && summary.progress !== undefined && <> 작전은 <b>{pct(summary.progress)}</b>까지 나아갔다.</>}
             </p>
 

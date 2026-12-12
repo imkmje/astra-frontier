@@ -481,3 +481,29 @@ describe('궁극기 (4.48)', () => {
     });
   });
 });
+
+describe('궁극기 도전 과제 기록 (4.53)', () => {
+  it('궁극기 직후 5초 안의 처치만 세고, 다음 궁극기에서 다시 센다', async () => {
+    const { ACHIEVEMENTS: achievements } = await import('../src/data/achievements');
+    const { s, ctx } = battle('helia');
+    const kill = () => { const m = spawnUnit(s, 'en_mite', 'enemy', 'enemyAI', center(s)); m.hp = 0; ultOnKill(s, m); };
+    kill();                                                   // 궁극기 전 처치는 세지 않는다
+    expect(s.ult!.player!.bestBurst ?? 0).toBe(0);
+    s.ult!.player!.charge = 1;
+    expect(castUlt(s, ctx, 'player', center(s)).ok).toBe(true);
+    for (let i = 0; i < 3; i++) kill();
+    expect(s.ult!.player!.burst).toBe(3);
+    s.time += 6; kill();                                      // 5초가 지나면 세지 않는다
+    expect(s.ult!.player!.burst).toBe(3);
+    expect(s.ult!.player!.bestBurst).toBe(3);
+    const ach = (id: string) => achievements.find((a) => a.id === id)!;
+    const facts = { missionId: 'm', victory: true, difficulty: 'normal', time: 300, kills: 30, baseHpRatio: 1, allBonus: false, daily: false, doctrine: false, endless: false, chapterMissions: {}, commanderIds: [] } as const;
+    const save = {} as Parameters<ReturnType<typeof ach>['check']>[0];
+    expect(ach('ach_ultFirst').check(save, { ...facts, ultUses: 1 })).toBe(true);
+    expect(ach('ach_ultFirst').check(save, { ...facts })).toBe(false);
+    expect(ach('ach_ultMany').check(save, { ...facts, ultUses: 4 })).toBe(true);
+    expect(ach('ach_ultMany').check(save, { ...facts, victory: false, ultUses: 4 })).toBe(false);
+    expect(ach('ach_ultBurst').check(save, { ...facts, ultBestBurst: 25 })).toBe(true);
+    expect(ach('ach_ultBurst').check(save, { ...facts, ultBestBurst: 24 })).toBe(false);
+  });
+});
