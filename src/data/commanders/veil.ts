@@ -18,6 +18,15 @@ const commander: CommanderDef = {
   themeColor: '#7ff0ff',
   order: 7,
   startingSquad: [{ unitId: 'vel_lancer', count: 5 }, { unitId: 'vel_skimmer', count: 1 }],
+  ultimate: {
+    name: '공간 접기',
+    description: '고른 곳(반지름 220)의 공간을 15초 동안 접는다. 그 안에 들어온 적은 피해(60)를 입고 엉뚱한 곳, 왔던 쪽 멀리(420)로 튕겨 나가 1.5초 묶인다. 같은 적은 2.5초에 한 번. 보스·건물은 피해만 입는다.',
+    targeting: { type: 'point', previewRadius: 220 },
+    // 바닥 표시용 장판 (피해 없음): 틈이 열린 자리를 15초 동안 보여 준다
+    effects: [{ kind: 'zone', radius: 220, duration: 15, tickInterval: 1, damagePerTick: 0 }],
+    special: { kind: 'rift', radius: 220, duration: 15, throwDist: 420, stun: 1.5, damage: 60 },
+    fx: { shake: 0.4, flash: true, particles: 'energy', color: '#c9a6ff' },
+  },
   mechanic: {
     type: 'phaseGate',
     name: '위상 관문',

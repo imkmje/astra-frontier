@@ -18,6 +18,14 @@ const commander: CommanderDef = {
   themeColor: '#ffb347',
   order: 8,
   startingSquad: [{ unitId: 'grt_scrapper', count: 6 }],
+  ultimate: {
+    name: '고철 거인',
+    description: '지도 위 잔해를 모두 끌어모아 고른 곳에 거대한 고철 거인 1기를 세운다. 잔해가 많을수록 크고 단단하고 세진다(잔해 하나마다 체력 +20%·공격력 +10%, 20개까지). 거인은 30초 동안 싸우고 무너진다. 잔해가 하나도 없어도 기본 크기 거인은 선다.',
+    targeting: { type: 'point', previewRadius: 120 },
+    effects: [],
+    special: { kind: 'scrapGiant', unitId: 'grt_hulk', life: 30, maxWrecks: 20, hpPer: 0.2, dmgPer: 0.1, sizePer: 0.04 },
+    fx: { shake: 0.6, flash: true, particles: 'debris', color: '#d9a066' },
+  },
   mechanic: {
     type: 'reassemble',
     name: '재조립',

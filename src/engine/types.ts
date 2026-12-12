@@ -300,7 +300,8 @@ export interface UltimateDef {
 export type UltRun =
   | { kind: 'carrierPass'; who: 'player' | 'allyAI'; from: Vec2; to: Vec2; start: number; until: number; dropped: number; count: number; unitId: Id; life: number; carrier: number | null }
   | { kind: 'skyStrike'; who: 'player' | 'allyAI'; uid: number; until: number; next: number; radius: number; interval: number; damage: number; splash: number }
-  | { kind: 'rampage'; who: 'player' | 'allyAI'; uid: number; until: number; next: number; baseRadius: number; reach: number; interval: number; damage: number; push: number };
+  | { kind: 'rampage'; who: 'player' | 'allyAI'; uid: number; until: number; next: number; baseRadius: number; reach: number; interval: number; damage: number; push: number }
+  | { kind: 'rift'; who: 'player' | 'allyAI'; pos: Vec2; r: number; until: number; dur: number; dir: number; throwDist: number; stun: number; damage: number; next: number; hit: Record<number, number> };
 
 /** 4.49 궁극기 전용 동작. 사령관 자신의 고유 장치 규칙(변이·장악·분신·일식·얼음판·둥지)을 빌려 쓴다 */
 export type UltSpecial =
@@ -322,6 +323,10 @@ export type UltSpecial =
   | { kind: 'skyStrike'; duration: number; radius: number; interval: number; damage: number; splash: number }
   /** 4.51 거신 폭주(영웅형): duration 초 동안 grow 배로 커지고, interval 마다 닿은 적을 밟아 밀쳐 낸다 */
   | { kind: 'rampage'; duration: number; grow: number; reach: number; interval: number; damage: number; push: number }
+  /** 4.52 고철 거인: 지도 위 잔해를 모두 끌어모아 unitId 거인 1기를 세운다. 잔해 하나마다 체력·공격력·크기가 커진다 (maxWrecks 까지) */
+  | { kind: 'scrapGiant'; unitId: Id; life: number; maxWrecks: number; hpPer: number; dmgPer: number; sizePer: number }
+  /** 4.52 공간 접기: duration 초 동안 열린 틈. 들어온 적은 throwDist 만큼 엉뚱한 곳(내 기지 반대쪽)으로 튕겨 나가 stun 초 묶이고 피해. 보스·건물은 피해만 */
+  | { kind: 'rift'; radius: number; duration: number; throwDist: number; stun: number; damage: number }
   /** 4.50 지도 위 공성 가능한 내 병력 모두 공성 모드로 (이미 선 것은 그대로) */
   | { kind: 'siegeAll' }
   /** 4.50 이번 판에 쓰러진 가장 강한 적 count 기가 고른 곳에서 망령으로 일어난다 (망령 규칙) */

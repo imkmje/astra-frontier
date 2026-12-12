@@ -127,7 +127,7 @@ export function castUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner, pos:
     fx.ult = true;
     fx.owner = who;
   }
-  if (ult.special && !startUltRun(s, ult.special, at, dir, who, ult.targeting.type === 'line' ? ult.targeting.length : 0)) ultSpecial(s, ctx, ult.special, at, who);
+  if (ult.special && !startUltRun(s, ctx, ult.special, at, dir, who, ult.targeting.type === 'line' ? ult.targeting.length : 0)) ultSpecial(s, ctx, ult.special, at, who);
   sound(s, 'ult');
   emit(s, 'ring', at, ULT_COLOR, { life: 0.9, size: 260 });
   s.shake = Math.min(1, s.shake + (ult.fx?.shake ?? 0.4));

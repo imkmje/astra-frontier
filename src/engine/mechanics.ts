@@ -538,6 +538,30 @@ export function ultSpecial(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos: 
     });
     return list.length;
   }
+  if (sp.kind === 'scrapGiant') {
+    // 지도 위 잔해(재조립 장치가 남긴 것)를 모두 끌어모은다. 잔해가 없어도 기본 크기 거인은 선다
+    const all = st.wrecks ?? [];
+    const n = Math.min(sp.maxWrecks, all.length);
+    for (const w of all) {
+      const a = Math.atan2(pos.y - w.pos.y, pos.x - w.pos.x);
+      emit(s, 'debris', w.pos, '#8a7a62', { count: 4, speed: 220, life: 0.7, size: 3, dir: a, spread: 0.4 });
+    }
+    st.wrecks = [];
+    const g = spawnUnit(s, sp.unitId, 'player', who, pos);
+    if (!g) return 0;
+    g.expireAt = s.time + sp.life;
+    g.buffs.push({ key: 'ult_scrapGiant', until: PERMANENT, modifiers: [
+      { stat: 'maxHp', op: 'mul', value: 0.5 + sp.hpPer * n },
+      { stat: 'attackDamage', op: 'mul', value: 0.3 + sp.dmgPer * n },
+    ] });
+    const def = unitById.get(g.defId);
+    if (def) refreshUnitStats(g, def, s.modifiers[who], s.time);
+    g.hp = g.stats.maxHp;
+    g.radius *= 1.4 + sp.sizePer * n;
+    emit(s, 'ring', pos, SCRAP_COLOR, { life: 1, size: g.radius * 5 });
+    emit(s, 'debris', pos, '#8a7a62', { count: 18, speed: 160, life: 1, size: 4 });
+    return n;
+  }
   if (sp.kind === 'stasis') {
     const mySide = 'player';
     let n = 0;

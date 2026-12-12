@@ -18,7 +18,7 @@ const isBossOrFixed = (u: UnitState): boolean => {
 };
 
 /** 시작. 처리했으면 true (그 밖의 special 은 mechanics.ts 의 ultSpecial 이 맡는다) */
-export function startUltRun(s: BattleState, sp: UltSpecial, pos: Vec2, dir: number, who: MechanicOwner, length = 0): boolean {
+export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos: Vec2, dir: number, who: MechanicOwner, length = 0): boolean {
   const runs = (s.ultRuns ??= []);
   if (sp.kind === 'carrierPass') {
     const from = { ...pos }, to = { x: pos.x + Math.cos(dir) * length, y: pos.y + Math.sin(dir) * length };
@@ -55,6 +55,15 @@ export function startUltRun(s: BattleState, sp: UltSpecial, pos: Vec2, dir: numb
     emit(s, 'debris', h.pos, '#6b5a44', { count: 14, speed: 180, life: 0.9, size: 4 });
     return true;
   }
+  if (sp.kind === 'rift') {
+    // 내 기지 → 틈 방향으로 (적이 온 쪽, 뒤로) 튕겨 낸다
+    const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase')?.pos;
+    const dir = base ? Math.atan2(pos.y - base.y, pos.x - base.x) : 0;
+    runs.push({ kind: 'rift', who, pos: { ...pos }, r: sp.radius, until: s.time + sp.duration, dur: sp.duration, dir, throwDist: sp.throwDist, stun: sp.stun, damage: sp.damage, next: s.time, hit: {} });
+    emit(s, 'ring', pos, '#c9a6ff', { life: 1, size: sp.radius * 2.4 });
+    emit(s, 'flash', pos, '#e6d6ff', { life: 0.3, size: sp.radius * 1.5 });
+    return true;
+  }
   return false;
 }
 
@@ -85,6 +94,38 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
       if (u) { u.expireAt = s.time + r.life; emit(s, 'spark', p, '#bfe6ff', { count: 3, speed: 90, life: 0.4, size: 2 }); }
     }
     return k < 1;
+  }
+  if (r.kind === 'rift') {
+    if (s.time >= r.until) { emit(s, 'ring', r.pos, '#c9a6ff', { life: 0.6, size: r.r * 2 }); return false; }
+    if (s.time < r.next) return true;
+    r.next = s.time + 0.1;
+    if (Math.floor(s.time * 3) !== Math.floor((s.time - 0.1) * 3)) emit(s, 'ring', r.pos, '#a98bff', { life: 0.5, size: r.r * 2 });
+    const { width, height } = ctx.mission.map;
+    const nav = navOf(ctx.mission);
+    for (const u of s.units) {
+      if (u.side !== 'enemy' || u.hp <= 0) continue;
+      if ((u.pos.x - r.pos.x) ** 2 + (u.pos.y - r.pos.y) ** 2 > r.r * r.r) continue;
+      if ((r.hit[u.uid] ?? -1e9) > s.time) continue;
+      r.hit[u.uid] = s.time + 2.5; // 같은 적은 2.5초에 한 번
+      damageArea(s, ctx, 'player', u.pos, 1, r.damage, 1, null, 999, BOSS_MUL);
+      if (isBossOrFixed(u)) continue;
+      // 엉뚱한 곳: 뒤쪽으로 throwDist, 옆으로 조금씩 흩어진다 (uid 로 정해 같은 판은 늘 같게)
+      const from = { ...u.pos };
+      let moved = false;
+      for (const k of [1, 0.75, 0.5]) {
+        const a = r.dir + (((u.uid * 37) % 100) / 100 - 0.5) * 1.4;
+        const to = { x: Math.max(8, Math.min(width - 8, u.pos.x + Math.cos(a) * r.throwDist * k)), y: Math.max(8, Math.min(height - 8, u.pos.y + Math.sin(a) * r.throwDist * k)) };
+        if (nav && blockedAt(nav, to)) continue;
+        u.pos = to; moved = true; break;
+      }
+      if (!moved) continue;
+      u.path = undefined; u.vel.x = 0; u.vel.y = 0;
+      u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, s.time + r.stun);
+      u.cooldown = Math.max(u.cooldown, r.stun);
+      emit(s, 'flash', from, '#d9c4ff', { life: 0.15, size: u.radius * 3 });
+      emit(s, 'ring', u.pos, '#c9a6ff', { life: 0.4, size: u.radius * 3 });
+    }
+    return true;
   }
   const h = s.units.find((u) => u.uid === r.uid && u.hp > 0);
   if (r.kind === 'skyStrike') {

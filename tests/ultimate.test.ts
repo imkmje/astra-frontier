@@ -143,10 +143,12 @@ describe('궁극기 (4.48)', () => {
       if (u.atHero) expect(c.hero, c.id).toBeTruthy();
     }
     expect(commanders.filter((c) => c.ultimate).map((c) => c.id).sort()).toEqual(
-      ['arche', 'borea', 'bran', 'echo', 'helia', 'ironclad', 'lennox', 'logan', 'magna', 'morgan', 'nox', 'orr', 'rien', 'selin', 'seraph', 'skadi', 'valkyrie07', 'velo', 'vespa']);
+      ['arche', 'borea', 'bran', 'echo', 'grit', 'helia', 'ironclad', 'lennox', 'linnea', 'logan', 'magna', 'morgan', 'nox', 'orr', 'rien', 'selin', 'seraph', 'skadi', 'valkyrie07', 'veil', 'velo', 'vespa']);
+    // 4.52 궁극기가 없는 사령관이 없다
+    expect(commanders.filter((c) => !c.ultimate).map((c) => c.id)).toEqual([]);
     // 고유 장치를 빌려 쓰는 궁극기는 그 사령관의 고유 장치가 맞아야 한다
     const need: Record<string, string> = { mutate: 'biomass', takeover: 'hostTakeover', echoAll: 'echoClone', eclipse: 'eclipse', hunt: 'iceHunt', nest: 'spawnNest' };
-    const free = new Set(['siegeAll', 'procession', 'stasis', 'carrierPass', 'skyStrike', 'rampage']); // 고유 장치 없이도 도는 것
+    const free = new Set(['siegeAll', 'procession', 'stasis', 'carrierPass', 'skyStrike', 'rampage', 'scrapGiant', 'rift']); // 고유 장치 없이도 도는 것
     for (const c of commanders) if (c.ultimate?.special && !free.has(c.ultimate.special.kind)) expect(c.mechanic?.type, c.id).toBe(need[c.ultimate.special.kind]);
   });
 
@@ -421,6 +423,61 @@ describe('궁극기 (4.48)', () => {
       expect(foe.hp).toBeLessThan(foe.stats.maxHp);
       runFor(s, ctx, 15.2);
       expect(h.radius).toBeCloseTo(r0, 5);
+    });
+  });
+  describe('4.52 궁극기 4차-나', () => {
+    const cast = (main: string) => {
+      const b = battle(main);
+      b.s.ult!.player!.charge = 1;
+      return { ...b, go: (p = center(b.s)) => castUlt(b.s, b.ctx, 'player', p) };
+    };
+    const runFor = (s: Parameters<typeof step>[0], ctx: Parameters<typeof step>[1], sec: number) => { const end = s.time + sec; while (s.time < end) step(s, ctx); };
+    const giant = (s: Parameters<typeof step>[0]) => s.units.find((u) => u.defId === 'grt_hulk' && u.expireAt !== undefined)!;
+
+    it('그릿: 잔해가 많을수록 큰 거인, 잔해는 모두 쓰인다', () => {
+      const a = cast('grit');
+      a.go();
+      const small = giant(a.s);
+      const b = cast('grit');
+      const p = center(b.s);
+      b.s.mechanic.wrecks = Array.from({ length: 10 }, (_, i) => ({ defId: 'grt_scrapper', pos: { x: p.x + i * 10, y: p.y + 200 }, at: b.s.time }));
+      b.go(p);
+      const big = giant(b.s);
+      expect(b.s.mechanic.wrecks).toEqual([]);
+      expect(big.stats.maxHp).toBeGreaterThan(small.stats.maxHp * 2);
+      expect(big.radius).toBeGreaterThan(small.radius);
+      expect(big.hp).toBeCloseTo(big.stats.maxHp, 3);
+      expect(big.expireAt! - b.s.time).toBeCloseTo(30, 1);
+    });
+
+    it('베일: 틈에 들어온 적은 멀리 튕겨 나가 묶이고, 보스는 피해만', () => {
+      const { s, ctx, go } = cast('veil');
+      const p = center(s);
+      const a = spawnUnit(s, 'en_mite', 'enemy', 'enemyAI', { x: p.x + 20, y: p.y })!;
+      a.hp = a.stats.maxHp = 5000;
+      const boss = spawnUnit(s, 'en_hiveMother', 'enemy', 'enemyAI', { x: p.x - 30, y: p.y })!;
+      const b0 = { ...boss.pos }, bh = boss.hp;
+      expect(go(p).ok).toBe(true);
+      runFor(s, ctx, 0.2);
+      expect(Math.hypot(a.pos.x - p.x, a.pos.y - p.y)).toBeGreaterThan(150);
+      expect(a.hp).toBeLessThan(5000);
+      expect(a.slowUntil).toBeGreaterThan(s.time + 1);
+      expect(Math.hypot(boss.pos.x - b0.x, boss.pos.y - b0.y)).toBeLessThan(40);
+      expect(boss.hp).toBeLessThan(bh);
+      runFor(s, ctx, 15.2);
+      expect((s.ultRuns ?? []).length).toBe(0);
+    });
+
+    it('린네아: 성벽 + 회복 + 수호상 2기', () => {
+      const { s, ctx, go } = cast('linnea');
+      const p = center(s);
+      const ally = spawnUnit(s, s.buildable[0], 'player', 'player', { x: p.x + 30, y: p.y })!;
+      ally.hp = 1;
+      go(p);
+      runFor(s, ctx, 1);
+      expect(ally.hp).toBeGreaterThan(200);
+      expect(s.effects.some((e) => e.effect.kind === 'barrier' && e.ult)).toBe(true);
+      expect(s.units.filter((u) => u.defId === 'lin_spire' && u.expireAt !== undefined).length).toBe(2);
     });
   });
 });
