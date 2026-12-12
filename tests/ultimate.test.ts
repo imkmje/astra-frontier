@@ -158,6 +158,15 @@ describe('궁극기 (4.48)', () => {
     };
     const runFor = (s: Parameters<typeof step>[0], ctx: Parameters<typeof step>[1], sec: number) => { const end = s.time + sec; while (s.time < end) step(s, ctx); };
 
+    it('리엔(4.51.1): 궁극기 분신은 본체와 공격력이 같다', () => {
+      const { s, go } = cast('rien');
+      go();
+      const c = s.units.find((u) => u.echo && u.controller === 'player')!;
+      const src = s.units.find((u) => !u.echo && u.controller === 'player' && u.defId === c.defId)!;
+      expect(c.stats.attackDamage).toBeCloseTo(src.stats.attackDamage, 1);
+      expect(c.expireAt! - s.time).toBeCloseTo(20, 1);
+    });
+
     it('로건: 기지 둘레 방벽 + 받는 피해 감소', () => {
       const { s, go } = cast('logan');
       expect(go().ok).toBe(true);
@@ -229,7 +238,7 @@ describe('궁극기 (4.48)', () => {
       go(p);
       const nests = s.units.filter((u) => u.defId === 'arc_nest' && u.hp > 0);
       expect(nests.length).toBe(1);
-      expect(nests[0].expireAt).toBeCloseTo(s.time + 30, 1);
+      expect(nests[0].expireAt).toBeCloseTo(s.time + 40, 1);
       runFor(s, ctx, 2);
       expect(s.units.filter((u) => u.defId === 'arc_spawnling' && u.hp > 0).length).toBeGreaterThanOrEqual(6);
     });

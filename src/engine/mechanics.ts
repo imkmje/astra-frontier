@@ -499,7 +499,8 @@ export function ultSpecial(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos: 
   }
   if (sp.kind === 'echoAll' && m?.type === 'echoClone') {
     const src = echoSources(s, pos, 1e6, who).slice(0, sp.maxClones);
-    cloneUnits(s, src, m.modifiers, sp.duration, who);
+    const mods = sp.attackBonus ? [...m.modifiers, { stat: 'attackDamage' as const, op: 'mul' as const, value: sp.attackBonus }] : m.modifiers;
+    cloneUnits(s, src, mods, sp.duration, who);
     return src.length;
   }
   if (sp.kind === 'eclipse' && m?.type === 'eclipse') {

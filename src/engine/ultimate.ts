@@ -22,7 +22,7 @@ export { ULT_UNLOCK };
 /** 조준 중인 '칸' 번호: 고유 장치(-1)·방어 시설(-10 이하)과 겹치지 않게 */
 export const ULT_SLOT = -2;
 /** 시간만으로 가득 차는 데 드는 초 */
-export const ULT_TIME_FILL = 420;
+export const ULT_TIME_FILL = 300;
 /** 적 처치: 최대 체력 ÷ ULT_KILL_HP 만큼, 한 기당 ULT_KILL_CAP 까지 */
 export const ULT_KILL_HP = 16000;
 export const ULT_KILL_CAP = 0.04;

@@ -309,7 +309,7 @@ export type UltSpecial =
   /** 구역 안 적을 maxUnits 기까지 빼앗는다 (hpCap 이하, 보스·건물 제외) */
   | { kind: 'takeover'; radius: number; maxUnits: number; hpCap: number; duration: number }
   /** 지도 위 내 병력마다 분신 하나 (최대 maxClones) */
-  | { kind: 'echoAll'; maxClones: number; duration: number }
+  | { kind: 'echoAll'; maxClones: number; duration: number; /** 4.51.1 궁극기 분신만 공격력 × (1 + attackBonus). 배율은 곱해지므로 분신 -40% 를 되돌리려면 0.667 */ attackBonus?: number }
   /** 지도 전체 일식 */
   | { kind: 'eclipse'; duration: number }
   /** 지도 전체 얼음판 */

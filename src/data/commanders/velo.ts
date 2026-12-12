@@ -49,11 +49,11 @@ const commander: CommanderDef = {
   },
   ultimate: {
     name: '항성 낙인',
-    description: '기사가 대검을 땅에 꽂아 둘레를 녹은 쇳물 원으로 만든다. 10초 동안 안의 적은 타들어 가고, 기사는 흡혈 +35%·받는 피해 -20%. 기사가 살아 있어야 쓸 수 있다.',
+    description: '기사가 대검을 땅에 꽂아 둘레(210)를 녹은 쇳물 원으로 만든다. 10초 동안 안의 적은 타들어 가고, 기사는 흡혈 +35%·받는 피해 -20%. 기사가 살아 있어야 쓸 수 있다.',
     targeting: { type: 'global' },
     atHero: true,
     effects: [
-      { kind: 'zone', radius: 170, duration: 10, tickInterval: 0.5, damagePerTick: 30 },
+      { kind: 'zone', radius: 210, duration: 10, tickInterval: 0.5, damagePerTick: 38 },
       { kind: 'buff', duration: 10, radius: 60, modifiers: [
         { stat: 'lifesteal', op: 'add', value: 0.35, filter: { unitIds: ['vlo_knight'] } },
         { stat: 'damageTaken', op: 'mul', value: -0.2, filter: { unitIds: ['vlo_knight'] } },

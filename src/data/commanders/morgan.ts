@@ -15,10 +15,10 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'mrg_sentry', count: 4 }, { unitId: 'mrg_engineer', count: 2 }],
   ultimate: {
     name: '요새화',
-    description: '고른 곳에 자동 포탑 4기(40초 뒤 사라짐)와 작은 방벽(20초), 넓은 지뢰밭(20초, 밟은 적은 피해를 입고 느려짐)이 한꺼번에 내려온다.',
+    description: '고른 곳에 자동 포탑 4기(30초 뒤 사라짐)와 작은 방벽(20초), 넓은 지뢰밭(20초, 밟은 적은 피해를 입고 느려짐)이 한꺼번에 내려온다.',
     targeting: { type: 'point', previewRadius: 180 },
     effects: [
-      { kind: 'spawnUnits', unitId: 'mrg_autoTurret', count: 4, scatter: 90, delay: 0.8, life: 40 },
+      { kind: 'spawnUnits', unitId: 'mrg_autoTurret', count: 4, scatter: 90, delay: 0.8, life: 30 },
       { kind: 'barrier', radius: 110, hp: 2500, duration: 20 },
       { kind: 'zone', radius: 180, duration: 20, tickInterval: 0.5, damagePerTick: 18, slow: 0.4 },
     ],

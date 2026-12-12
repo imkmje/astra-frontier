@@ -19,11 +19,11 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'bor_rifle', count: 5 }, { unitId: 'bor_lancer', count: 1 }],
   ultimate: {
     name: '빙하기',
-    description: '고른 곳 둘레 아주 넓게 10초 동안 혹한이 몰아쳐 적이 절반 속도로 느려지고, 끝날 때 아직 안에 있는 적은 모두 3초 얼어붙는다(보스는 짧게).',
+    description: '고른 곳 둘레 아주 넓게 10초 동안 혹한이 몰아쳐 적이 절반 속도로 느려지며 얼어 들어가고(0.5초마다 피해 14), 끝날 때 아직 안에 있는 적은 모두 4초 얼어붙는다(보스는 짧게).',
     targeting: { type: 'point', previewRadius: 400 },
     effects: [
-      { kind: 'zone', radius: 400, duration: 10, tickInterval: 0.5, damagePerTick: 6, slow: 0.5 },
-      { kind: 'freeze', radius: 400, seconds: 3, delay: 10 },
+      { kind: 'zone', radius: 400, duration: 10, tickInterval: 0.5, damagePerTick: 14, slow: 0.5 },
+      { kind: 'freeze', radius: 400, seconds: 4, delay: 10 },
     ],
     fx: { shake: 0.3, flash: true, particles: 'smoke', color: '#bfe8ff' },
   },
