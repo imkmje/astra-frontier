@@ -16,6 +16,14 @@ const commander: CommanderDef = {
   themeColor: '#a8c8ff',
   order: 12,
   startingSquad: [{ unitId: 'orr_shard', count: 5 }, { unitId: 'orr_snare', count: 1 }],
+  ultimate: {
+    name: '시간 정지',
+    description: '고른 곳 둘레(300)의 적이 5초 동안 완전히 멈춘다(보스는 2초). 멈춘 동안 받은 피해는 쌓여 있다가 시간이 다시 흐를 때 한꺼번에 들어간다.',
+    targeting: { type: 'point', previewRadius: 300 },
+    effects: [],
+    special: { kind: 'stasis', radius: 300, seconds: 5 },
+    fx: { shake: 0.3, flash: true, particles: 'energy', color: '#a8c8ff' },
+  },
   mechanic: {
     type: 'rewind',
     name: '되감기 지대',

@@ -17,6 +17,18 @@ const commander: CommanderDef = {
   themeColor: '#ffcf5a',
   order: 15,
   startingSquad: [{ unitId: 'mag_crab', count: 4 }, { unitId: 'mag_tow', count: 1 }],
+  ultimate: {
+    name: '역극성',
+    description: '고른 곳 둘레(320)의 적을 한가운데로 끌어당겨 3초 동안 묶고(보스는 움직이지 않고 짧게 묶임) 피해를 준다. 3초 뒤 극이 뒤집혀 뭉친 적을 바깥으로 튕겨 내며 큰 피해를 준다.',
+    targeting: { type: 'point', previewRadius: 320 },
+    effects: [
+      { kind: 'shove', radius: 320, distance: -260, stun: 3 },
+      { kind: 'damageArea', radius: 200, damage: 120, delay: 0.2 },
+      { kind: 'damageArea', radius: 200, damage: 300, delay: 3 },
+      { kind: 'shove', radius: 220, distance: 200, delay: 3.05 },
+    ],
+    fx: { shake: 0.5, flash: true, particles: 'sparks', color: '#ffcf5a' },
+  },
   mechanic: {
     type: 'magnet',
     name: '거대 자석',

@@ -16,6 +16,14 @@ const commander: CommanderDef = {
   themeColor: '#9fe0d0',
   order: 14,
   startingSquad: [{ unitId: 'ech_mourner', count: 5 }, { unitId: 'ech_reaper', count: 1 }],
+  ultimate: {
+    name: '망자의 행렬',
+    description: '이번 판에 쓰러진 적 가운데 가장 강했던 10기가 고른 곳에서 한꺼번에 망령으로 일어나 25초 동안 내 편으로 싸운다(망령 규칙과 같음: 체력 60%, 공격력 -20%, 보스·시설은 제외). 망령 수 상한에 들지 않는다.',
+    targeting: { type: 'point', previewRadius: 160 },
+    effects: [],
+    special: { kind: 'procession', count: 10, duration: 25 },
+    fx: { shake: 0.35, particles: 'smoke', color: '#9fe0d0' },
+  },
   mechanic: {
     type: 'raiseDead',
     name: '망령 일으키기',

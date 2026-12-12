@@ -461,6 +461,21 @@ function cloneUnits(s: BattleState, src: UnitState[], modifiers: StatModifier[],
   }
 }
 
+export const STASIS_COLOR = '#a8c8ff';
+
+/** 4.50 시간 정지가 풀린 적: 모아 둔 피해를 한꺼번에 받는다 (매 틱 updateUlt 에서) */
+export function releaseStasis(s: BattleState, ctx: BattleCtx): void {
+  for (const u of s.units) {
+    if (u.stasisUntil === undefined || s.time < u.stasisUntil) continue;
+    const bank = u.stasisBank ?? 0;
+    u.stasisUntil = undefined; u.stasisBank = undefined;
+    if (u.hp <= 0 || bank <= 0) continue;
+    emit(s, 'flash', u.pos, STASIS_COLOR, { life: 0.2, size: u.radius * 3 });
+    emit(s, 'ring', u.pos, '#ffffff', { life: 0.4, size: u.radius * 3 });
+    damageUnit(s, ctx, u, bank, null, 0);
+  }
+}
+
 /** 지도 전체를 덮는 원 (가운데와 반지름) */
 function wholeMap(ctx: BattleCtx): { x: number; y: number; r: number } {
   const { width, height } = ctx.mission.map;
@@ -494,6 +509,50 @@ export function ultSpecial(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos: 
   if (sp.kind === 'hunt' && m?.type === 'iceHunt') {
     st.ultHunt = { ...wholeMap(ctx), until: s.time + sp.duration, dur: sp.duration };
     return 1;
+  }
+  if (sp.kind === 'siegeAll') {
+    const ctl: Controller = who;
+    const ids = s.units.filter((u) => u.controller === ctl && u.hp > 0 && unitById.get(u.defId)?.siege
+      && (u.siegeState === 'mobile' || u.siegeState === 'packing')).map((u) => u.uid);
+    return ids.length ? toggleSiege(s, ids, ctl) : 0;
+  }
+  if (sp.kind === 'procession') {
+    // 망령 규칙(에코 고유 장치)의 수치를 빌린다. 에코가 아니면 기본값. 망령 수 상한에는 넣지 않는다(다른 표식)
+    const mods = m?.type === 'raiseDead' ? m.modifiers : [];
+    const hpf = m?.type === 'raiseDead' ? m.hpFraction : 0.6;
+    const list = (s.ultFallen ?? []).slice(0, sp.count);
+    list.forEach((f, i) => {
+      const a = i * 2.399, r = 30 + 22 * Math.sqrt(i);
+      const at = { x: pos.x + Math.cos(a) * r, y: pos.y + Math.sin(a) * r };
+      if (blockedAtPos(ctx, at)) return;
+      const c = spawnUnit(s, f.defId, 'player', who, at);
+      if (!c) return;
+      c.echo = true; c.expireAt = s.time + sp.duration;
+      c.buffs.push({ key: 'ult_procession', until: PERMANENT, modifiers: mods });
+      const def = unitById.get(c.defId);
+      if (def) refreshUnitStats(c, def, s.modifiers[who], s.time);
+      c.hp = c.stats.maxHp * hpf; c.shield = c.stats.maxShield ?? 0;
+      emit(s, 'ring', at, ECHO_COLOR, { life: 0.7, size: c.radius * 3.4 });
+      emit(s, 'smoke', at, '#4a3e66', { count: 6, speed: 50, life: 1.2, size: c.radius, drag: 1 });
+    });
+    return list.length;
+  }
+  if (sp.kind === 'stasis') {
+    const mySide = 'player';
+    let n = 0;
+    for (const u of s.units) {
+      if (u.hp <= 0 || u.side === mySide || dist2(u.pos, pos) > (sp.radius + u.radius) ** 2) continue;
+      const tags = unitById.get(u.defId)?.tags ?? [];
+      const sec = sp.seconds * (tags.includes('boss') ? 0.4 : 1);
+      u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, s.time + sec);
+      u.cooldown = Math.max(u.cooldown, sec);
+      u.vel.x = 0; u.vel.y = 0;
+      u.stasisUntil = s.time + sec; u.stasisBank = u.stasisBank ?? 0;
+      emit(s, 'ring', u.pos, STASIS_COLOR, { life: Math.min(1, sec), size: u.radius * 2.6 });
+      n++;
+    }
+    emit(s, 'ring', pos, STASIS_COLOR, { life: 1, size: sp.radius * 2 });
+    return n;
   }
   if (sp.kind === 'nest' && m?.type === 'spawnNest') {
     const nest = spawnUnit(s, m.nestId, 'player', 'defense', pos);

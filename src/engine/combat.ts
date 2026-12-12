@@ -46,6 +46,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.hp <= 0 || raw <= 0) return;
   // 4.47 버티기 중에는 피해를 받지 않는다
   if (u.invulnUntil !== undefined && s.time < u.invulnUntil) return;
+  // 4.50 시간 정지: 받은 피해를 모아 두었다가 풀릴 때 한꺼번에 (ultimate.ts → releaseStasis)
+  if (u.stasisUntil !== undefined && s.time < u.stasisUntil) { u.stasisBank = (u.stasisBank ?? 0) + raw; u.hitFlash = 0.05; return; }
   // 받는 피해 배율 (로건 진형·엄폐 기갑병 오라 등). 방어막·장갑보다 먼저 적용
   let dmg = raw * (u.stats.damageTaken ?? 1);
   // 4.47 결투: 결투 상대에게서는 더 세게, 다른 적에게서는 덜 맞는다

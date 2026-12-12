@@ -9,6 +9,16 @@ const commander: CommanderDef = {
   themeColor: '#f0a03c',
   order: 2,
   startingSquad: [{ unitId: 'icl_scoutCar', count: 4 }],
+  ultimate: {
+    name: '전 포열 동시 사격',
+    description: '지도 위 공성 보행기갑·레일건 전차가 모두 그 자리에서 공성 모드로 선다. 그리고 고른 넓은 구역(반지름 260)에 10초 동안 포탄 30발이 쏟아진다.',
+    targeting: { type: 'point', previewRadius: 260 },
+    effects: [
+      { kind: 'bombardment', shells: 30, interval: 0.33, spread: 260, shellRadius: 70, damagePerShell: 110 },
+    ],
+    special: { kind: 'siegeAll' },
+    fx: { shake: 0.6, flash: true, particles: 'debris', color: '#f0a03c' },
+  },
   mechanic: {
     type: 'siegeMode',
     name: '공성 모드',

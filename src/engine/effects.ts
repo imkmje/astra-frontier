@@ -6,6 +6,7 @@ import { unitById } from '../data/registry';
 import { type BattleCtx, damageArea, damageUnit, dist2 } from './combat';
 import { addShake, emit, explosionFx } from './fx';
 import { randRange } from './rng';
+import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
 import { matchesFilter, refreshUnitStats } from './stats';
 import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, UnitState, Vec2 } from './types';
@@ -150,6 +151,36 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       }
       emit(s, 'ring', fx.pos, '#dff4ff', { life: 0.8, size: e.radius * 2 });
       addShake(s, 0.3);
+      fx.done = true;
+      return;
+    }
+    case 'shove': {
+      if (fx.elapsed < (e.delay ?? 0)) return;
+      for (const u of s.units) {
+        if (u.side === fx.side || u.hp <= 0) continue;
+        const d2 = dist2(u.pos, fx.pos);
+        if (d2 > (e.radius + u.radius) ** 2) continue;
+        const boss = isBoss(u) || u.stats.moveSpeed <= 0;
+        if (e.stun) {
+          const sec = e.stun * (boss ? 0.4 : 1);
+          u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, s.time + sec);
+          u.cooldown = Math.max(u.cooldown, sec);
+        }
+        if (boss) continue;
+        const d = Math.sqrt(d2) || 1;
+        const ux = d > 0.5 ? (u.pos.x - fx.pos.x) / d : Math.cos(u.uid), uy = d > 0.5 ? (u.pos.y - fx.pos.y) / d : Math.sin(u.uid);
+        // 끌 때는 가운데를 지나치지 않게 (가운데 둘레에 뭉친다)
+        const step = e.distance >= 0 ? e.distance : -Math.min(-e.distance, Math.max(0, d - 18 - u.radius));
+        const to = { x: u.pos.x + ux * step, y: u.pos.y + uy * step };
+        const { width, height } = ctx.mission.map;
+        to.x = Math.max(4, Math.min(width - 4, to.x)); to.y = Math.max(4, Math.min(height - 4, to.y));
+        const n = navOf(ctx.mission);
+        if (n && blockedAt(n, to)) continue;
+        u.pos = to; u.path = undefined; u.vel.x = 0; u.vel.y = 0;
+        emit(s, 'ring', u.pos, color, { life: 0.35, size: u.radius * 2.2 });
+      }
+      emit(s, 'ring', fx.pos, color, { life: 0.7, size: e.radius * 2 });
+      addShake(s, 0.35);
       fx.done = true;
       return;
     }

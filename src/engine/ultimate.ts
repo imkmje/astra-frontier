@@ -12,7 +12,7 @@ import { scaleEffect } from './areaScale';
 import { startEffect } from './effects';
 import { emit, sound } from './fx';
 import { heroDefOf, heroUnit } from './hero';
-import { ultSpecial } from './mechanics';
+import { releaseStasis, ultSpecial } from './mechanics';
 import type { BattleCtx } from './combat';
 import { ULT_UNLOCK } from './types';
 import type { BattleState, CommanderDef, MechanicOwner, UltState, UltimateDef, UnitState, Vec2 } from './types';
@@ -28,6 +28,7 @@ export const ULT_KILL_CAP = 0.04;
 /** 첫 판 시작 때 이미 차 있는 양 (첫 공세 무렵 쓸 수 있게) */
 export const ULT_START = 0.25;
 export const ULT_COLOR = '#ffd36b';
+const FALLEN_MAX = 12;
 
 export type UltCastResult = { ok: true } | { ok: false; reason: 'locked' | 'charge' | 'hero' | 'range' };
 
@@ -57,6 +58,7 @@ function addCharge(st: UltState | undefined, v: number): void {
 /** 매 틱: 시간으로 조금씩 채우고, AI 아군은 가득 차면 쓴다 */
 export function updateUlt(s: BattleState, ctx: BattleCtx, dt: number): void {
   if (!s.ult) return;
+  releaseStasis(s, ctx);
   for (const who of ['player', 'allyAI'] as const) {
     const st = s.ult[who];
     if (!st) continue;
@@ -70,7 +72,17 @@ export function updateUlt(s: BattleState, ctx: BattleCtx, dt: number): void {
 /** 적이 쓰러질 때 (누가 잡았든 양쪽 게이지가 함께 찬다: 같이 싸우는 전장) */
 export function ultOnKill(s: BattleState, victim: UnitState): void {
   if (!s.ult || victim.side !== 'enemy' || victim.echo) return;
-  const hp = unitById.get(victim.defId)?.stats.maxHp ?? victim.stats.maxHp;
+  const def = unitById.get(victim.defId);
+  const hp = def?.stats.maxHp ?? victim.stats.maxHp;
+  // 망자의 행렬용: 가장 강했던 적 기록 (보스·건물·열차 제외)
+  if (def && !def.tags.some((t) => t === 'boss' || t === 'structure' || t === 'train')) {
+    const f = (s.ultFallen ??= []);
+    if (f.length < FALLEN_MAX || hp > f[f.length - 1].hp) {
+      f.push({ defId: victim.defId, hp });
+      f.sort((a, b) => b.hp - a.hp);
+      if (f.length > FALLEN_MAX) f.length = FALLEN_MAX;
+    }
+  }
   const v = Math.min(ULT_KILL_CAP, hp / ULT_KILL_HP);
   addCharge(s.ult.player, v);
   addCharge(s.ult.allyAI, v);

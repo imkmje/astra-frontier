@@ -143,10 +143,11 @@ describe('궁극기 (4.48)', () => {
       if (u.atHero) expect(c.hero, c.id).toBeTruthy();
     }
     expect(commanders.filter((c) => c.ultimate).map((c) => c.id).sort()).toEqual(
-      ['arche', 'borea', 'helia', 'logan', 'morgan', 'nox', 'rien', 'selin', 'skadi', 'valkyrie07', 'velo', 'vespa']);
+      ['arche', 'borea', 'echo', 'helia', 'ironclad', 'logan', 'magna', 'morgan', 'nox', 'orr', 'rien', 'selin', 'skadi', 'valkyrie07', 'velo', 'vespa']);
     // 고유 장치를 빌려 쓰는 궁극기는 그 사령관의 고유 장치가 맞아야 한다
     const need: Record<string, string> = { mutate: 'biomass', takeover: 'hostTakeover', echoAll: 'echoClone', eclipse: 'eclipse', hunt: 'iceHunt', nest: 'spawnNest' };
-    for (const c of commanders) if (c.ultimate?.special) expect(c.mechanic?.type, c.id).toBe(need[c.ultimate.special.kind]);
+    const free = new Set(['siegeAll', 'procession', 'stasis']); // 고유 장치 없이도 도는 것
+    for (const c of commanders) if (c.ultimate?.special && !free.has(c.ultimate.special.kind)) expect(c.mechanic?.type, c.id).toBe(need[c.ultimate.special.kind]);
   });
 
   describe('4.49 궁극기 2차', () => {
@@ -241,6 +242,100 @@ describe('궁극기 (4.48)', () => {
       const drops = s.units.filter((u) => u.defId === 'v07_heavyDropper' && u.expireAt !== undefined);
       expect(drops.length).toBeGreaterThan(0);
       expect(drops.every((u) => u.controller === 'allyAI')).toBe(true);
+    });
+  });
+  describe('4.50 궁극기 3차', () => {
+    const cast = (main: string) => {
+      const b = battle(main);
+      b.s.ult!.player!.charge = 1;
+      return { ...b, go: (p = center(b.s)) => castUlt(b.s, b.ctx, 'player', p) };
+    };
+    const runFor = (s: Parameters<typeof step>[0], ctx: Parameters<typeof step>[1], sec: number) => { const end = s.time + sec; while (s.time < end) step(s, ctx); };
+    const d = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(a.x - b.x, a.y - b.y);
+
+    it('밀쳐 내기 효과: 음수는 끌어당기고(가운데를 넘지 않음), 보스는 움직이지 않는다', () => {
+      const { s, ctx } = battle('magna');
+      const p = center(s);
+      const a = spawnUnit(s, 'en_mite', 'enemy', 'enemyAI', { x: p.x + 200, y: p.y });
+      const boss = spawnUnit(s, 'en_hiveMother', 'enemy', 'enemyAI', { x: p.x - 150, y: p.y });
+      const b0 = { ...boss.pos };
+      startEffect(s, { kind: 'shove', radius: 300, distance: -500, stun: 2 }, 'player', p, 0, 1);
+      updateEffects(s, ctx, 0.05, () => 'player');
+      expect(d(a.pos, p)).toBeLessThan(200);
+      expect(a.pos.x).toBeGreaterThanOrEqual(p.x - 1);
+      expect(boss.pos).toEqual(b0);
+      expect(a.slowUntil).toBeGreaterThan(s.time + 1.5);
+      expect(boss.slowUntil - s.time).toBeLessThan(1.5);
+      startEffect(s, { kind: 'shove', radius: 300, distance: 150 }, 'player', p, 0, 1);
+      const before = d(a.pos, p);
+      updateEffects(s, ctx, 0.05, () => 'player');
+      expect(d(a.pos, p)).toBeGreaterThan(before + 100);
+    });
+
+    it('마그나: 끌어당긴 뒤 3초 뒤 튕겨 낸다', () => {
+      const { s, ctx, go } = cast('magna');
+      const p = center(s);
+      const heavy = [...unitById.values()].find((u) => u.side === 'enemy' && u.stats.maxHp > 900 && u.stats.moveSpeed > 0 && !u.tags.includes('boss') && !u.tags.includes('structure') && !u.tags.includes('train'))!;
+      const a = spawnUnit(s, heavy.id, 'enemy', 'enemyAI', { x: p.x + 280, y: p.y });
+      go(p);
+      runFor(s, ctx, 0.3);
+      const pulled = d(a.pos, p);
+      expect(pulled).toBeLessThan(120);
+      runFor(s, ctx, 3.2);
+      expect(d(a.pos, p)).toBeGreaterThan(pulled + 100);
+    });
+
+    it('아이언클레드: 공성 병기가 모두 공성 모드로 선다', () => {
+      const { s, ctx, go } = cast('ironclad');
+      const p = center(s);
+      const far = spawnUnit(s, 'icl_siegeWalker', 'player', 'player', { x: p.x - 600, y: p.y });
+      const t = spawnUnit(s, 'icl_railTank', 'player', 'player', { x: p.x - 500, y: p.y + 40 });
+      go(p);
+      expect(far.siegeState).toBe('deploying');
+      expect(t.siegeState).toBe('deploying');
+      runFor(s, ctx, 6);
+      expect(far.siegeState).toBe('sieged');
+    });
+
+    it('에코: 쓰러진 강한 적이 행렬로 일어나고, 망령 상한에 들지 않는다', () => {
+      const { s, ctx, go } = cast('echo');
+      const p = center(s);
+      const ids = ['en_mite', 'en_hiveMother'];
+      for (const id of ids) {
+        const e = spawnUnit(s, id, 'enemy', 'enemyAI', { x: p.x + 50, y: p.y });
+        ultOnKill(s, e);
+      }
+      // 보스는 기록되지 않는다
+      expect((s.ultFallen ?? []).map((f) => f.defId)).toEqual(['en_mite']);
+      for (let i = 0; i < 3; i++) ultOnKill(s, spawnUnit(s, 'en_mite', 'enemy', 'enemyAI', p));
+      const n = go(p);
+      expect(n.ok).toBe(true);
+      const risen = s.units.filter((u) => u.controller === 'player' && u.defId === 'en_mite' && u.hp > 0);
+      expect(risen.length).toBe(4);
+      expect(risen[0].hp).toBeCloseTo(risen[0].stats.maxHp * 0.6, 0);
+      expect(risen[0].buffs.some((b) => b.key === 'raised')).toBe(false);
+      runFor(s, ctx, 26);
+      expect(s.units.filter((u) => u.controller === 'player' && u.defId === 'en_mite' && u.hp > 0).length).toBe(0);
+    });
+
+    it('오르: 멈춘 적은 움직이지 않고, 받은 피해는 풀릴 때 한꺼번에 들어간다', () => {
+      const { s, ctx, go } = cast('orr');
+      const p = center(s);
+      const a = spawnUnit(s, 'en_mite', 'enemy', 'enemyAI', { x: p.x + 40, y: p.y });
+      a.hp = a.stats.maxHp = 5000;
+      const boss = spawnUnit(s, 'en_hiveMother', 'enemy', 'enemyAI', { x: p.x - 60, y: p.y });
+      go(p);
+      expect(a.stasisUntil).toBeCloseTo(s.time + 5, 3);
+      expect(boss.stasisUntil).toBeCloseTo(s.time + 2, 3);
+      const pos0 = { ...a.pos };
+      damageArea(s, ctx, 'player', a.pos, 10, 1200, 1, null, 999);
+      expect(a.hp).toBe(5000);
+      expect(a.stasisBank).toBeGreaterThan(0);
+      runFor(s, ctx, 2);
+      expect(d(a.pos, pos0)).toBeLessThan(1);
+      runFor(s, ctx, 3.3);
+      expect(a.stasisUntil).toBeUndefined();
+      expect(a.hp).toBeLessThan(5000 - 500);
     });
   });
 });

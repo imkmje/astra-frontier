@@ -235,6 +235,8 @@ export type Effect =
   | { kind: 'spawnUnits'; unitId: Id; count: number; delay?: number; scatter: number; /** 4.48 소환한 유닛이 이 초 뒤 사라진다 */ life?: number }
   /** 4.48 궁극기: delay 초 뒤 반지름 안의 적이 seconds 초 동안 얼어붙는다(움직이지도 쏘지도 못함). 보스는 0.4배 */
   | { kind: 'freeze'; radius: number; seconds: number; delay?: number }
+  /** 4.50 밀치기/끌기: delay 초 뒤 반지름 안의 적을 distance 만큼 밀어낸다(음수면 가운데로 끌어당김). 보스·건물은 움직이지 않고 묶임만 0.4배 */
+  | { kind: 'shove'; radius: number; distance: number; stun?: number; delay?: number }
   | { kind: 'barrier'; radius: number; hp: number; duration: number }
   | { kind: 'buff'; modifiers: StatModifier[]; duration: number; radius?: number /* 생략 시 전역 */ }
   | { kind: 'heal'; amount: number; radius?: number; filter?: UnitFilter }
@@ -307,7 +309,13 @@ export type UltSpecial =
   /** 지도 전체 얼음판 */
   | { kind: 'hunt'; duration: number }
   /** 고른 곳에 점막이 다 퍼진 큰 둥지 (life 초 뒤 시듦, 둥지 수 상한에 들지 않음) */
-  | { kind: 'nest'; life: number };
+  | { kind: 'nest'; life: number }
+  /** 4.50 지도 위 공성 가능한 내 병력 모두 공성 모드로 (이미 선 것은 그대로) */
+  | { kind: 'siegeAll' }
+  /** 4.50 이번 판에 쓰러진 가장 강한 적 count 기가 고른 곳에서 망령으로 일어난다 (망령 규칙) */
+  | { kind: 'procession'; count: number; duration: number }
+  /** 4.50 시간 정지: 반지름 안 적이 seconds 초 멈추고(보스 0.4배), 그동안 받은 피해는 풀릴 때 한꺼번에 */
+  | { kind: 'stasis'; radius: number; seconds: number };
 
 /** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
 export interface DoctrineDef extends PassiveDef { unlockLevel: number }
@@ -962,6 +970,9 @@ export interface UnitState {
   /** 감속 장판 등: 이 시각까지 이동속도 × slowFactor */
   slowUntil: number;
   slowFactor: number;
+  /** 4.50 시간 정지: 이 시각까지 받은 피해를 모아 두었다가(stasisBank) 풀릴 때 한꺼번에 받는다 */
+  stasisUntil?: number;
+  stasisBank?: number;
   /** (4.8) 냉기에 걸린 시각까지 (화면에서 서리 빛으로 보인다) */
   chilledUntil?: number;
   /** 계산 완료된 최종 스탯 (modifier 적용 후) */
@@ -1142,6 +1153,8 @@ export interface BattleState {
   mechanic: MechanicState;
   /** 4.48 궁극기 게이지 (주력 'player' · AI 아군 'allyAI'). 해금이 안 됐거나 궁극기가 없으면 없음 */
   ult?: Partial<Record<MechanicOwner, UltState>>;
+  /** 4.50 이번 판에 쓰러진 가장 강한 적들 (에코 궁극기 '망자의 행렬'용, 최대 12) */
+  ultFallen?: Array<{ defId: Id; hp: number }>;
   /** (4.28) 영웅형 사령관 유닛 */
   heroes?: Partial<Record<'player' | 'allyAI', HeroState>>;
   /** (3.20) 지휘 숙련 배분 (전용 장치 수치에 반영). 3.20 저장에는 숫자(고유 특성 점수)로 남아 있을 수 있다 */

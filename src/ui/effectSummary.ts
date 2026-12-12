@@ -41,6 +41,7 @@ function effectText(e: Effect): string {
     case 'grantResource': return [e.resource.alloy ? `자재 +${e.resource.alloy}` : '', e.resource.ether ? `에테르 +${e.resource.ether}` : ''].filter(Boolean).join(' ');
     case 'siegeVolley': return '공성 일제 사격';
     case 'freeze': return `얼리기 ${e.seconds}초`;
+    case 'shove': return e.distance >= 0 ? `밀쳐 내기 ${e.distance}` : `끌어당기기 ${-e.distance}`;
   }
 }
 
