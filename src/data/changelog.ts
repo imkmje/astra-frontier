@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.62.0', date: '2026-12-12', kind: 'minor', title: '1~6장 복선 다듬기',
+    changes: [
+      { category: '변경', text: '7장의 진실로 이어지는 실마리를 2~6장 대화에 한 줄씩 심었습니다. 2장 끝 군체의 마지막 박동, 3장 끝 아르콘의 마지막 신호, 4장 빙해 위 서리족 감시탑, 5장 끝 이상하게 단단한 봉인, 6장 요람이 끝내 끄지 않으려는 반응로.' },
+    ],
+  },
+  {
     version: '4.61.0', date: '2026-12-12', kind: 'minor', title: '7장 · 마지막 봉인',
     changes: [
       { category: '신규', text: '7장 「마지막 봉인」을 엽니다. 6장을 마친 뒤 이어지는 작전 셋입니다. 깨어난 요람호 승무원 412명을 지켜 옮기는 「이백 년의 진실」, 옛 도관 중계소 셋을 다시 켜는 「봉인 도관」, 하늘문 앞 결전 「문 너머」.' },
