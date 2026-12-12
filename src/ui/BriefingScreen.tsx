@@ -17,6 +17,7 @@ import { areaLabel, areaMul } from '../engine/areaScale';
 import { Portrait } from './Portrait';
 import { SkillIcon, paintedIcon } from './SkillIcon';
 import { passiveSummary, skillSummary } from './effectSummary';
+import { introWithCommander } from '../data/lore/commanderLines';
 import { Dialogue } from './Dialogue';
 import { missionKicker, type MissionFlag } from './MissionDetail';
 import { suppliesPrice } from '../data/sortieSupplies';
@@ -56,6 +57,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
   const endless = m.mode === 'endless';
   const lo = save.loadout;
   const main = commanders.find((c) => c.id === lo.mainCommanderId);
+  const intro = introWithCommander(m, main);
   const accent = main?.themeColor ?? '#4fd1e8';
   const mul = (n: number) => Math.round(n * diff.rewardMul);
   const mainLv = main ? (unlockAll ? 99 : levelFromExp(save.commanders[main.id]?.exp ?? 0, progression)) : 1;
@@ -224,10 +226,10 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
 
             <SupplyPicker supplies={supplies} onSupplies={onSupplies} data={save.account.frontierData} h3Style={S.h3}
               title="출격 보급품" sub="이번 판만, 환불 없음" />
-          {m.dialogue?.intro && m.dialogue.intro.length > 0 && (
+          {intro.length > 0 && (
             <div style={S.panel}>
               <h3 style={S.h3}>출격 전 교신</h3>
-              <Dialogue lines={m.dialogue.intro} />
+              <Dialogue lines={intro} />
             </div>
           )}
           </div>

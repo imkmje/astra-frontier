@@ -1,4 +1,5 @@
 /** 전투 화면: 캔버스 + 상단 HUD + 왼쪽 지휘 패드·미니맵 + 오른쪽 생산 독. 엔진 루프를 소유한다 */
+import { outroWithCommander } from '../data/lore/commanderLines';
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { HeroButton } from './HeroButton';
 import { heroDefOf } from '../engine/hero';
@@ -247,7 +248,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       bonus: (mission.bonusObjectives ?? []).map((b) => ({ label: b.label, status: s.bonus[b.id] ?? 'active', reward: b.reward })),
       bonusReward: bonus,
       timeline: [{ t: 0, army: 0, foes: 0, alloy: 0, kills: 0, baseHp: 1 }, ...s.timeline, timelineSample(s, loop.ctx)],
-      outro: mission.dialogue?.outro,
+      outro: outroWithCommander(mission, commanderById.get(loadout.mainCommanderId)),
       prevBestWaves: endless ? prevBestWaves ?? 0 : undefined,
       ...(expedition ? { carry: carryOut(s, loop.ctx) } : {}),
     };
