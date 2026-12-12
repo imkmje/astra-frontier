@@ -105,7 +105,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bScFast', type: 'finishWithin', seconds: 1080, label: '18분 안에 승리', reward: { commanderExp: 180, frontierData: 30 } },
     { id: 'bScHold', type: 'holdPoints', pointIds: ['relay1', 'relay2', 'relay3'], label: '중계소 셋을 동시에 아군이 쥐기', reward: { commanderExp: 160, frontierData: 26 } },
-    { id: 'bScKills', type: 'kills', count: 80, label: '적 80기 처치', reward: { commanderExp: 140, frontierData: 22 } },
+    { id: 'bScKills', type: 'kills', count: 68, label: '적 68기 처치', reward: { commanderExp: 140, frontierData: 22 } },
   ],
   rewards: {
     commanderExp: 2000,
