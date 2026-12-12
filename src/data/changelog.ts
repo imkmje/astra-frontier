@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.48.1', date: '2026-12-12', kind: 'patch', title: '레녹스 초상화',
+    changes: [
+      { category: '신규', text: '레녹스의 사진풍 초상화가 생겼습니다. 어두운 배경에 옅은 미소로, 다른 사령관 초상과 분위기를 맞췄습니다.' },
+    ],
+  },
+  {
     version: '4.48.0', date: '2026-12-12', kind: 'minor', title: '궁극기 1차 — 발키리 · 헬리아 · 보레아 · 벨로',
     changes: [
       { category: '신규', text: '사령관 레벨 12부터 궁극기가 열립니다. 전투 하단 가운데의 금색 [궁극기] 버튼으로 쓰며, 게이지는 25%에서 시작해 시간이 지나거나 적을 쓰러뜨리면 찹니다. 다 차면 버튼이 빛나고 알림 소리가 납니다. 단축키는 ` (숫자 1 왼쪽)입니다.' },

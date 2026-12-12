@@ -7,7 +7,7 @@
 import { useState } from 'react';
 import { ILLUSTRATED, IllustratedPortrait } from './IllustratedPortrait';
 
-export const PHOTO = new Set(['ironclad', 'valkyrie07', 'logan', 'seraph', 'morgan', 'selin', 'arche', 'orr', 'nox', 'echo', 'magna',
+export const PHOTO = new Set(['ironclad', 'lennox', 'valkyrie07', 'logan', 'seraph', 'morgan', 'selin', 'arche', 'orr', 'nox', 'echo', 'magna',
   'veil', 'grit', 'helia', 'rien', 'dp_hana', 'dp_rook', 'dp_vex', 'borea', 'skadi', 'vespa', 'linnea', 'ctrl', 'cradle', 'bran', 'velo']);
 
 /** 4.17.3: 대화·무전에서 이름만 있는 인물 → 초상 id (관제·본부는 같은 관제관) */
