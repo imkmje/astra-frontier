@@ -46,6 +46,18 @@ const commander: CommanderDef = {
     castRange: 420,
     rankKills: [8, 20, 40, 70, 110],
     perRank: [{ stat: 'maxHp', op: 'mul', value: 0.07 }, { stat: 'attackDamage', op: 'mul', value: 0.08 }],
+    lines: {
+      boss: {
+        default: '……물러서라. 저건 내 상대다.',
+        en_bossTrain: '쇳덩이 수레. 베어 보지.',
+        en_juggernaut: '성벽을 부순다고. 나는 성벽이 아니다.',
+        en_hiveMother: '어미라면 먼저 쓰러져야 한다.',
+        en_archon: '문지기. 문은 내가 연다.',
+        en_abyss: '……차갑군. 칼을 더 달궈야겠다.',
+        en_cradle: '오래 지켰구나. 이제 쉬어라.',
+      },
+      tier: ['칼이 달아올랐다.', '……좋다. 더 와라.', '태양 앞에 선 자, 남김없이 타리라.'],
+    },
   },
   ultimate: {
     name: '항성 낙인',

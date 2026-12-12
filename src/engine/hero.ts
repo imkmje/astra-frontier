@@ -8,6 +8,7 @@
 import { commanderById, commanders, unitById } from '../data/registry';
 import type { BattleCtx } from './combat';
 import { emit, sound } from './fx';
+import { radio } from './radio';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
 import { refreshUnitStats } from './stats';
@@ -43,6 +44,38 @@ export function respawnSecOf(def: HeroDef, level: number): number {
 
 const levelOf = (s: BattleState, who: HeroOwner) => s.heroes?.[who]?.level ?? 1;
 
+/**
+ * 4.54 외형 단계: 전투 중 단계(0~5)를 세 겹의 겉모습으로 묶는다.
+ * 1단계부터 발밑 빛 고리, 3단계부터 무기 불꽃·떠도는 빛, 5단계(최고)에 머리 위 광륜.
+ */
+export const heroTier = (rank: number): 0 | 1 | 2 | 3 => (rank >= 5 ? 3 : rank >= 3 ? 2 : rank >= 1 ? 1 : 0);
+/** 보스를 알아보는 거리 */
+export const HERO_MEET_RANGE = 520;
+const BOSS_IDS = new Set([...unitById.values()].filter((d) => d.tags.includes('boss')).map((d) => d.id));
+
+/** 사령관 본인의 대사 (무전 자리에 초상화와 함께) */
+export function heroSay(s: BattleState, who: HeroOwner, text: string): void {
+  const c = commanderOf(s, who);
+  if (!c) return;
+  radio(s, c.name, text, 'good');
+  s.radio[s.radio.length - 1].cmd = c.id;
+}
+
+/** 살아 있는 사령관 유닛 곁에 처음 들어온 보스가 있으면 한마디 */
+function meetBosses(s: BattleState, who: HeroOwner, h: UnitState, def: HeroDef, st: HeroState): void {
+  if (!def.lines) return;
+  const r2 = HERO_MEET_RANGE * HERO_MEET_RANGE;
+  for (const e of s.units) {
+    if (e.side !== 'enemy' || e.hp <= 0 || !BOSS_IDS.has(e.defId)) continue;
+    if ((e.pos.x - h.pos.x) ** 2 + (e.pos.y - h.pos.y) ** 2 > r2) continue;
+    st.met ??= [];
+    if (st.met.includes(e.uid)) continue;
+    st.met.push(e.uid);
+    heroSay(s, who, def.lines.boss[e.defId] ?? def.lines.boss.default);
+    return;
+  }
+}
+
 function basePos(ctx: BattleCtx): Vec2 {
   const b = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
   return b ? { x: b.pos.x + b.radius + 30, y: b.pos.y } : { x: 0, y: 0 };
@@ -68,7 +101,7 @@ export function updateHeroes(s: BattleState, ctx: BattleCtx): void {
     if (!def) continue;
     const st = heroState(s, who)!;
     const alive = heroUnit(s, who);
-    if (alive) continue;
+    if (alive) { meetBosses(s, who, alive, def, st); continue; }
     if (st.respawnAt === null) {
       // 방금 쓰러졌다
       st.deaths++;
@@ -98,9 +131,15 @@ export function heroCreditKill(s: BattleState, victim: UnitState): void {
     st.xp++;
     const rank = def.rankKills.filter((k) => st.xp >= k).length;
     if (rank > st.rank) {
+      const tier = heroTier(rank), was = heroTier(st.rank);
       st.rank = rank;
       const u = heroUnit(s, who);
-      if (u) { applyRank(s, u, def, rank); emit(s, 'ring', u.pos, '#ffd166', { life: 0.9, size: 160 }); }
+      if (u) {
+        applyRank(s, u, def, rank);
+        emit(s, 'ring', u.pos, '#ffd166', { life: 0.9, size: 160 });
+        if (tier > was) emit(s, 'ring', u.pos, commanderOf(s, who)?.themeColor ?? '#ffd166', { life: 1.3, size: 260 });
+      }
+      if (tier > was && def.lines?.tier) heroSay(s, who, def.lines.tier[tier - 1]);
     }
     return;
   }

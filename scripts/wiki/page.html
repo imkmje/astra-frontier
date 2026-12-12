@@ -192,6 +192,11 @@ function commanderDoc(c){
   if(c.ultimate) d.h3('궁극기',box(c.ultimate.name,c.ultimate.desc,'12레벨'));
   if(c.doctrines.length) d.h3('교리',`<p>기본 패시브 대신 골라 끼우는 패시브.</p>`+c.doctrines.map(x=>box(x.name,x.desc,x.lv+'레벨')).join(''));
   if(c.hero) d.h2('사령관 유닛',`<p>쓰러지면 ${c.hero.respawn}초 뒤 기지에서 다시 나온다(레벨이 오를수록 조금 짧아짐).</p>`+unitTable([c.hero.unit],true));
+  if(c.hero?.lines){
+    d.h2('대사',`<p>전장에서 단계가 오르거나 보스를 처음 마주치면 초상화와 함께 한마디 한다.${d.note('4.54.0에서 더해졌다.')}</p>`);
+    d.h3('외형 단계',`<p>적 ${c.hero.rankKills.join('·')}기를 잡을 때마다 전투 중 단계가 오른다. 1단계부터 발밑 빛 고리, 3단계부터 무기 끝 불꽃과 떠도는 빛, 5단계에 머리 위 광륜이 생긴다.</p><div class="scroll"><table class="t"><thead><tr><th>외형</th><th>대사</th></tr></thead><tbody>${c.hero.lines.tier.map((t,i)=>`<tr><td>${['1단계 (빛 고리)','3단계 (불꽃)','5단계 (광륜)'][i]}</td><td>“${esc(t)}”</td></tr>`).join('')}</tbody></table></div>`);
+    d.h3('보스와 마주쳤을 때',`<div class="scroll"><table class="t"><thead><tr><th>보스</th><th>대사</th></tr></thead><tbody>${c.hero.lines.boss.map(x=>`<tr><td>${esc(x.boss)}</td><td>“${esc(x.text)}”</td></tr>`).join('')}</tbody></table></div>`);
+  }
   d.h2('병력',unitTable(c.units));
   if(c.upgrades.length) d.h2('전용 전투 업그레이드',`<div class="scroll"><table class="t"><thead><tr><th>이름</th><th>효과</th></tr></thead><tbody>${c.upgrades.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td class="d">${esc(u.desc)}</td></tr>`).join('')}</tbody></table></div>`);
   d.h2('부관으로 편성할 때',box(c.deputy.passive.name,c.deputy.passive.desc,'부관 패시브')+skillTable([c.deputy.skill]));

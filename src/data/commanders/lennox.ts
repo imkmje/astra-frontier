@@ -45,6 +45,18 @@ const commander: CommanderDef = {
     castRange: 440,
     rankKills: [8, 20, 40, 70, 110],
     perRank: [{ stat: 'maxHp', op: 'mul', value: 0.07 }, { stat: 'attackDamage', op: 'mul', value: 0.08 }],
+    lines: {
+      boss: {
+        default: '와, 크다. 저건 설명서 좀 읽어 보고 싶네.',
+        en_bossTrain: '열차 상대로 날아다니기? 반칙이라고 하지 마.',
+        en_juggernaut: '벽 부수는 기계라. 날아다니는 사람은 어떻게 부수려나?',
+        en_hiveMother: '알 낳는 거대 벌레. 오늘 점심은 거르자.',
+        en_archon: '보호막 두께 측정 중… 음, 그냥 세게 치면 되겠다.',
+        en_abyss: '심연의 어미? 이름 지은 사람 감각 좋네. 처리는 내가 할게.',
+        en_cradle: '옛날 컴퓨터를 다루는 법? 전원 버튼부터 찾는 거지.',
+      },
+      tier: ['출력 20% 상승. 아직 몸풀기야.', '추진기 과열 직전, 딱 좋아!', '마크 7 전력 개방. 설명서엔 없는 기능이야.'],
+    },
   },
   ultimate: {
     name: '전 출력 비행 포격',

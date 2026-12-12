@@ -352,6 +352,11 @@ export interface HeroDef {
   castRange: number;
   rankKills: number[];
   perRank: StatModifier[];
+  /**
+   * 4.54 대사: 보스를 처음 마주칠 때(보스 유닛 id 별, 없으면 default) · 외형 단계가 오를 때(1·2·3단계 순서).
+   * 화면 위쪽 무전 자리에 초상화와 함께 뜬다.
+   */
+  lines?: { boss: { default: string; [bossId: string]: string }; tier?: [string, string, string] };
 }
 
 /** (4.28) 영웅 유닛 상태 (주력 'player' · AI 아군 'allyAI' 따로) */
@@ -364,6 +369,8 @@ export interface HeroState {
   xp: number;
   rank: number;
   deaths: number;
+  /** 4.54 이미 마주쳐 대사를 한 보스 uid */
+  met?: number[];
 }
 
 export interface PassiveDef {
@@ -1252,7 +1259,8 @@ export interface BattleState {
   nextId: number;
 }
 
-export interface RadioLine { at: number; who: string; text: string; tone: 'info' | 'good' | 'warn' }
+/** cmd: 4.54 사령관 본인의 대사면 그 사령관 id (초상화와 함께 크게 띄운다) */
+export interface RadioLine { at: number; who: string; text: string; tone: 'info' | 'good' | 'warn'; cmd?: Id }
 export interface TimelineSample { t: number; army: number; foes: number; alloy: number; kills: number; baseHp: number }
 
 /** HUD 상단 "다음 적 공세" 표시용 계산 결과 */

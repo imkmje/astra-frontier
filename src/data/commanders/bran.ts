@@ -43,6 +43,18 @@ const commander: CommanderDef = {
     castRange: 420,
     rankKills: [8, 20, 40, 70, 110],
     perRank: [{ stat: 'maxHp', op: 'mul', value: 0.08 }, { stat: 'attackDamage', op: 'mul', value: 0.08 }],
+    lines: {
+      boss: {
+        default: '큰 놈이군. 무쇠 어미도 덩치라면 안 진다.',
+        en_bossTrain: '열차라고? 선로째 뜯어서 고철로 팔아 주지.',
+        en_juggernaut: '파성기라… 누가 더 단단한지 부딪쳐 보자고.',
+        en_hiveMother: '새끼 낳는 속도보다 밟는 속도가 빠를걸.',
+        en_archon: '보호막이 두껍다고? 어미 다리는 더 두꺼워.',
+        en_abyss: '바다 밑에서 기어 나왔으면 다시 돌려보내 줘야지.',
+        en_cradle: '첫 배의 두뇌라… 너도 결국 고철이야. 고철은 내 전문이지.',
+      },
+      tier: ['어미가 몸이 풀렸다.', '엔진 온도 좋고. 이제 진짜 시작이다.', '폐기장 최고의 고철이 누군지 보여 주지!'],
+    },
   },
   ultimate: {
     name: '무쇠 어미 폭주',

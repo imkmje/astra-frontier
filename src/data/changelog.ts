@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.54.0', date: '2026-12-12', kind: 'minor',
+    title: '영웅형 사령관 단계 외형 · 보스 조우 대사',
+    changes: [
+      { category: '신규', text: '브란·레녹스·벨로가 전투 중 단계를 올리면 겉모습이 달라집니다: 1단계 발밑 빛 고리, 3단계 무기 끝 불꽃과 몸 둘레를 도는 빛, 5단계 머리 위 광륜.' },
+      { category: '신규', text: '영웅이 보스를 처음 마주치거나 외형 단계가 오를 때, 화면 위쪽에 초상화와 함께 짧은 대사가 뜹니다. 보스마다 대사가 다릅니다.' },
+      { category: '기술', text: '위키 사령관 문서에 영웅 대사와 외형 단계가 실립니다.' },
+    ],
+  },
+  {
     version: '4.53.2', date: '2026-12-12', kind: 'patch',
     title: '벨로 칭호 세력 이름 맞춤',
     changes: [

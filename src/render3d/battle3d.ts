@@ -17,6 +17,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildTerrainMesh, Heightfield, loadTerrainTextures, S, type DecalUniforms } from './terrain3d';
 import { UnitLayer, unitLook } from './units3d';
+import { HeroAuraLayer } from './heroAura';
 import { makeThumbs } from './thumbs';
 import { SkillVfx } from './skillVfx';
 const NO_VFX = typeof location !== 'undefined' && new URLSearchParams(location.search).has('novfx');
@@ -132,6 +133,7 @@ export class Battle3D {
   private hf: Heightfield;
   private fx: FX;
   private units: UnitLayer;
+  private heroAura: HeroAuraLayer;
   private fog: THREE.FogExp2;
   // 바닥 표시층
   private decalCv = document.createElement('canvas');
@@ -239,6 +241,7 @@ export class Battle3D {
     const prefix = new Map<string, string>();
     for (const c of commanders) for (const u of c.units) { own.set(u.id, c.id); prefix.set(u.id.split('_')[0], c.id); }
     this.units = new UnitLayer(this.scene, (id) => own.get(id) ?? prefix.get(id.split('_')[0]));
+    this.heroAura = new HeroAuraLayer(this.scene);
 
     this.segGeo.setAttribute('position', new THREE.BufferAttribute(this.segPos, 3).setUsage(THREE.DynamicDrawUsage));
     this.segGeo.setAttribute('color', new THREE.BufferAttribute(this.segCol, 3).setUsage(THREE.DynamicDrawUsage));
@@ -773,6 +776,7 @@ export class Battle3D {
     this.frame++;
     const t0 = performance.now();
     this.units.update(state.units, (id) => unitById.get(id), this.ground, realTime, state.time);
+    this.heroAura.update(state, this.units, this.ground, realTime);
     this.queueThumbs(state);
     if (!NO_VFX) this.vfx.update(state, this.ground, (who) => {
       const cid = who === 'player' ? state.loadout.mainCommanderId : state.ally?.commanderId;
@@ -1091,6 +1095,7 @@ export class Battle3D {
 
   dispose(): void {
     this.units.dispose();
+    this.heroAura.dispose();
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.geometry) m.geometry.dispose();
