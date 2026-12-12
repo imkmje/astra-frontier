@@ -47,13 +47,13 @@ const units: UnitDef[] = [
     buildTime: 0,
     unlockLevel: 1,
     stats: {
-      maxHp: 17000, armor: 5, moveSpeed: 12,
-      attackDamage: 82, attackCooldown: 2.4, attackRange: 320, sightRange: 380, lifesteal: 0.25, chill: 0.12,
+      maxHp: 13000, armor: 5, moveSpeed: 12,
+      attackDamage: 70, attackCooldown: 2.4, attackRange: 320, sightRange: 380, lifesteal: 0.25, chill: 0.12,
     },
     projectile: { style: 'shell', speed: 480, color: '#ff6a5a', splashRadius: 70, arc: true, trailLength: 14 },
     visual: { hull: 'hexagon', size: 52, color: '#200c10', turret: { length: 24, width: 12 }, locomotion: 'legs', kit: 'echo', tone: 'void' },
     bounty: { ether: 120, alloy: 400 },
-    spawner: { unitId: 'en_grasp', count: 1, interval: 22, maxAlive: 3 },
+    spawner: { unitId: 'en_grasp', count: 1, interval: 26, maxAlive: 3 },
     phases: [
       { belowHp: 0.66, spawnerMul: 1.6, radio: '아귀가 문틈을 더 벌립니다! 손이 더 많이 나오고 흡혈이 세졌습니다. 손부터 끊어 먹이를 막으십시오.',
         modifiers: [{ stat: 'lifesteal', op: 'add', value: 0.2 }] },
