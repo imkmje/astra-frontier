@@ -663,3 +663,9 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hero-say { animation: heroSay .35s ease-out; }
 @keyframes heroSay { from { transform: translateY(-6px) scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .hero-say { animation: none; } }
+
+/* 4.58 전투 화면 띠: 기지 내구도+목표 한 판, 큰 화면에서는 아래 띠를 조금 키운다 */
+.bt .hud-merge > .cbtn { width: 100% !important; background: transparent; box-shadow: inset 0 1px 0 var(--hair); border-radius: 0 0 var(--rr) var(--rr); }
+.bt .ult-orb { box-shadow: inset 0 0 0 1px var(--hair), 0 4px 14px rgba(0,0,0,0.35); }
+@media (min-width: 1160px) { .hud-dock { zoom: 1.08; } }
+@media (min-width: 1300px) { .hud-dock { zoom: 1.16; } }

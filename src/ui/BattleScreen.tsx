@@ -499,7 +499,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       />
 
       <WaveEdgeMarks loop={loop} forecast={forecast}
-        safe={{ left: 24, right: 24, top: 120, bottom: 150, leftColumn: { width: 290, height: 270 } }} />
+        safe={{ left: 24, right: 24, top: 120, bottom: 150, leftColumn: { width: 0, height: 0 } }} />
 
       <TopBar
         time={s.time}
@@ -512,12 +512,17 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         onExit={() => { loop.setSpeed(0); setConfirming(true); }}
       />
 
-      <RadioFeed state={s} />
-
+      {/* 4.58: 기지 내구도와 목표를 한 판에 */}
       <div style={S.leftStack} data-hud>
-        <BaseStatus loop={loop} endless={endless} wavesCleared={endless ? countClearedWaves(s) : 0} difficulty={diff.label} />
-        <ObjectiveTracker loop={loop} />
+        <div className="cut hud-panel hud-merge" style={S.merged}>
+          <BaseStatus loop={loop} endless={endless} wavesCleared={endless ? countClearedWaves(s) : 0} difficulty={diff.label} />
+          <ObjectiveTracker loop={loop} />
+        </div>
+        <AllyButton state={s} onToast={setToast} onChanged={rerender} />
       </div>
+
+      {/* 4.58: 가운데 위 — 조준 안내·일시정지·처음 안내·무전을 한 줄기로 쌓는다 (전장 한가운데는 비운다) */}
+      <div style={S.topCenter}>
 
       {aimingDefense ? (
         <div className="cut" style={S.aimBar}>
@@ -583,27 +588,69 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       ) : loop.speed === 0 && !result && !confirming && (
         <div className="cut" style={S.paused}>일시정지 중. 멈춘 채로 명령과 스킬을 쓸 수 있습니다.</div>
       )}
+        {/* 4.4: 설명 카드가 열려 있으면 안내 상자는 잠시 숨긴다 (단계 진행은 그대로). 4.58: 조준 중에도 숨긴다 */}
+        {coach && !result && <div style={{ display: info || aimingSlot !== null || rallyMode ? 'none' : 'contents' }}><TutorialCoach loop={loop} onClose={() => setCoach(false)} /></div>}
+        {mechCoach.visible && mechCoach.hint && info?.kind !== 'mechanic' && aimingSlot === null && <MechanicCoach title={mechCoach.hint.title} text={mechCoach.hint.text} now={mechCoach.hint.now} onClose={mechCoach.close} />}
+        <RadioFeed state={s} />
+      </div>
 
-      <div style={S.dock}>
-        <div style={S.leftCol} data-hud>
-          <Minimap loop={loop} forecast={forecast} objectivePointId={objective?.pointId ?? null} />
+      {/* 4.58: 미니맵은 오른쪽 위(배속 버튼 아래)로. 아래 띠를 낮추고 전장을 넓게 쓴다 */}
+      <div style={S.mini} data-hud>
+        <Minimap loop={loop} forecast={forecast} objectivePointId={objective?.pointId ?? null} />
+      </div>
+
+      {/* 4.58: 아래 띠 하나 — 왼쪽 지휘 패드 / 가운데 윗줄(건설·장치·스킬) + 아랫줄(생산) / 오른쪽 둥근 궁극기 */}
+      <div className="hud-dock" style={S.dock}>
+        <div style={S.padWrap} data-hud>
           <SquadPad units={playerUnits} army={armyCount(s)} cap={armyCap(s)} selected={sel} rallyMode={rallyMode} rallySet={!!s.rally}
             upgradesOpen={showUpgrades} research={s.upgradeResearch ? 1 - s.upgradeResearch.timeLeft / s.upgradeResearch.total : null}
             onGroup={onGroup} onRetreat={onRetreat} onRally={onRally} onUpgrades={() => { setShowBuild(false); setShowUpgrades((v) => !v); }}
             onInfo={(key) => setInfo({ kind: 'pad', key })} />
         </div>
-        <div style={{ display: 'grid', gap: 6, pointerEvents: 'none' }}>
-          <BuildButton state={s} open={showBuild} aimingId={aimingDefenseId} onToast={setToast}
-            onToggle={() => { setShowUpgrades(false); if (aimingDefenseId) setAimingSlot(null); setShowBuild((v) => !v); }}
-            onPick={(i) => { setShowBuild(false); setRallyMode(false); setAimingSlot(defenseSlot(i)); }} />
-          <AllyButton state={s} onToast={setToast} onChanged={rerender} />
-          <HeroButton state={s} onToast={setToast} onFocus={(uid) => {
-            const h = s.units.find((u) => u.uid === uid);
-            if (!h) return;
-            sel.clear(); sel.add(uid);
-            loop.setCamera({ ...loop.camera, x: h.pos.x, y: h.pos.y });
-            rerender();
-          }} />
+        <div style={S.mainCol}>
+          <div style={S.row1}>
+            <div style={S.actions}>
+              <BuildButton state={s} open={showBuild} aimingId={aimingDefenseId} onToast={setToast}
+                onToggle={() => { setShowUpgrades(false); if (aimingDefenseId) setAimingSlot(null); setShowBuild((v) => !v); }}
+                onPick={(i) => { setShowBuild(false); setRallyMode(false); setAimingSlot(defenseSlot(i)); }} />
+              <MechanicButton state={s} selected={sel} aiming={aimingSlot === MECHANIC_SLOT} hint={!!mechCoach.hint?.now}
+                onAim={() => { setRallyMode(false); setAimingSlot((cur) => (cur === MECHANIC_SLOT ? null : MECHANIC_SLOT)); }}
+                onToggleSiege={() => { toggleSiege(s, sel); rerender(); }}
+                onToast={setToast}
+                onInfo={() => { setAimingSlot((cur) => (cur === MECHANIC_SLOT ? null : cur)); setInfo((v) => (v?.kind === 'mechanic' ? null : { kind: 'mechanic' })); }} />
+            </div>
+            <div style={S.skillSide}>
+              <ProductionQueue state={s} onCancel={(i) => { cancelProduction(s, i); rerender(); }} />
+              <SkillBar
+                skills={s.skills}
+                ether={s.resources.ether}
+                skillCost={(i) => skillEtherCost(s, i)}
+                aimingSlot={aimingSlot}
+                onSkill={onSkill}
+                autoSkills={s.auto.skillSet}
+                onAutoAll={toggleAutoSkillAll}
+                onSkillInfo={(slot) => { setAimingSlot(null); setInfo({ kind: 'skill', slot }); }}
+              />
+            </div>
+          </div>
+          {/* 4.58: 영웅형 사령관 버튼은 아랫줄 왼쪽 (영웅형은 생산 병종이 적어 자리가 남는다) */}
+          <div style={S.row2}>
+              <HeroButton state={s} onToast={setToast} onFocus={(uid) => {
+                const h = s.units.find((u) => u.uid === uid);
+                if (!h) return;
+                sel.clear(); sel.add(uid);
+                loop.setCamera({ ...loop.camera, x: h.pos.x, y: h.pos.y });
+                rerender();
+              }} />
+            <CommandDock
+            state={s}
+            onInfo={(id) => setInfo({ kind: 'unit', id })}
+            onAutoAll={toggleAutoAll}
+            onProduce={produce}
+          />
+          </div>
+        </div>
+        <div style={S.ultWrap} data-hud>
           <UltButton state={s} aiming={aimingSlot === ULT_SLOT} onToast={setToast}
             onInfo={() => { setAimingSlot((cur) => (cur === ULT_SLOT ? null : cur)); setInfo((v) => (v?.kind === 'ult' ? null : { kind: 'ult' })); }}
             onUse={() => {
@@ -612,30 +659,6 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
               if (u && (u.atHero || u.targeting.type === 'global')) { castUlt(s, loop.ctx, 'player', { x: 0, y: 0 }); rerender(); return; }
               setAimingSlot((cur) => (cur === ULT_SLOT ? null : ULT_SLOT));
             }} />
-          <MechanicButton state={s} selected={sel} aiming={aimingSlot === MECHANIC_SLOT} hint={!!mechCoach.hint?.now}
-            onAim={() => { setRallyMode(false); setAimingSlot((cur) => (cur === MECHANIC_SLOT ? null : MECHANIC_SLOT)); }}
-            onToggleSiege={() => { toggleSiege(s, sel); rerender(); }}
-            onToast={setToast}
-            onInfo={() => { setAimingSlot((cur) => (cur === MECHANIC_SLOT ? null : cur)); setInfo((v) => (v?.kind === 'mechanic' ? null : { kind: 'mechanic' })); }} />
-        </div>
-        <div style={S.rightCol}>
-        <ProductionQueue state={s} onCancel={(i) => { cancelProduction(s, i); rerender(); }} />
-        <SkillBar
-          skills={s.skills}
-          ether={s.resources.ether}
-          skillCost={(i) => skillEtherCost(s, i)}
-          aimingSlot={aimingSlot}
-          onSkill={onSkill}
-          autoSkills={s.auto.skillSet}
-          onAutoAll={toggleAutoSkillAll}
-          onSkillInfo={(slot) => { setAimingSlot(null); setInfo({ kind: 'skill', slot }); }}
-        />
-        <CommandDock
-          state={s}
-          onInfo={(id) => setInfo({ kind: 'unit', id })}
-          onAutoAll={toggleAutoAll}
-          onProduce={produce}
-        />
         </div>
       </div>
 
@@ -704,10 +727,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         commander: { id: loadout.mainCommanderId, name: commanderById.get(loadout.mainCommanderId)?.name ?? '', color: themeColor },
       }} />}
 
-      {/* 4.4: 설명 카드가 열려 있으면 안내 상자는 잠시 숨긴다 (단계 진행은 그대로) */}
-      {coach && !result && <div style={{ display: info ? 'none' : 'contents' }}><TutorialCoach loop={loop} onClose={() => setCoach(false)} /></div>}
       <UltCutIn state={s} />
-      {mechCoach.visible && mechCoach.hint && info?.kind !== 'mechanic' && <MechanicCoach title={mechCoach.hint.title} text={mechCoach.hint.text} now={mechCoach.hint.now} onClose={mechCoach.close} />}
       {toast && <div className="cut" style={S.toast} role="alert">{toast.text}</div>}
     </div>
   );
@@ -721,8 +741,8 @@ function BaseStatus({ loop, endless, wavesCleared, difficulty }: { loop: GameLoo
   const ratio = Math.max(0, hp / max);
   const low = ratio < 0.3;
   return (
-    <div className="cut hud-panel" style={S.base}>
-      <div style={{ display: 'grid', gap: 4, minWidth: 150 }}>
+    <div style={S.base}>
+      <div style={{ display: 'grid', gap: 4, flex: 1, minWidth: 0 }}>
         <span style={{ fontSize: 13, color: 'var(--ink-dim)' }}>기지 내구도 <b style={{ color: low ? 'var(--threat)' : 'var(--ink)' }}><Num>{Math.ceil(hp)}</Num></b></span>
         <span style={{ height: 6, background: 'var(--bg)' }}>
           <span className="hud-bar" style={{ display: 'block', height: '100%', width: `${ratio * 100}%`, background: low ? 'var(--threat)' : 'var(--accent)' }} />
@@ -730,8 +750,8 @@ function BaseStatus({ loop, endless, wavesCleared, difficulty }: { loop: GameLoo
       </div>
       {/* 4.4: 지난 시간은 작게. 큰 숫자 시계는 위쪽 공세 예고판 하나만 둔다 */}
       <div style={{ display: 'grid', lineHeight: 1.25, paddingLeft: 12, borderLeft: '1px solid var(--line)', fontSize: 13, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>
-        <span>지난 시간 <Num style={{ color: 'var(--ink)' }}>{fmtTime(loop.state.time)}</Num></span>
-        <span>난이도 <b style={{ color: 'var(--ink)', fontWeight: 600 }}>{difficulty}</b></span>
+        <Num style={{ color: 'var(--ink)' }}>{fmtTime(loop.state.time)}</Num>
+        <b style={{ color: 'var(--ink)', fontWeight: 600 }}>{difficulty}</b>
       </div>
       {endless && (
         <div style={{ display: 'grid', lineHeight: 1.1, paddingLeft: 12, borderLeft: '1px solid var(--line)' }}>
@@ -744,16 +764,25 @@ function BaseStatus({ loop, endless, wavesCleared, difficulty }: { loop: GameLoo
 }
 
 const S = {
-  leftStack: { position: 'absolute', top: 92, left: 8, display: 'grid', gap: 6, justifyItems: 'start', pointerEvents: 'none' },
-  base: { display: 'flex', alignItems: 'center', gap: 12, padding: '7px 14px', pointerEvents: 'none' },
+  leftStack: { position: 'absolute', top: 76, left: 8, display: 'grid', gap: 6, justifyItems: 'start', pointerEvents: 'none' },
+  merged: { display: 'grid', gap: 0, width: 'clamp(240px, 24vw, 320px)', pointerEvents: 'none' },
+  base: { display: 'flex', alignItems: 'center', gap: 12, padding: '7px 14px 4px', pointerEvents: 'none' },
   root: { position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: 'var(--bg)' },
-  paused: { position: 'absolute', top: 92, left: '50%', transform: 'translateX(-50%)', padding: '8px 18px', background: 'rgba(42,36,22,0.92)', boxShadow: 'inset 0 0 0 1px #6b5524', fontSize: 15, pointerEvents: 'none', whiteSpace: 'nowrap' },
+  topCenter: { position: 'absolute', top: 76, left: '50%', transform: 'translateX(-50%)', display: 'grid', gap: 6, justifyItems: 'center', zIndex: 20, pointerEvents: 'none', width: 'max-content', maxWidth: 'calc(100vw - 2 * clamp(250px, 25vw, 330px))' },
+  paused: { padding: '8px 18px', background: 'rgba(42,36,22,0.92)', boxShadow: 'inset 0 0 0 1px #6b5524', fontSize: 15, pointerEvents: 'none', whiteSpace: 'nowrap' },
   faultBack: { position: 'absolute', inset: 0, background: 'rgba(11,11,9,0.6)', display: 'grid', placeItems: 'center', zIndex: 25 },
   fault: { width: 'min(560px, 90vw)', display: 'grid', gap: 12, padding: '20px 22px', background: 'var(--panel)', boxShadow: 'inset 0 0 0 1px var(--threat)' },
-  aimBar: { position: 'absolute', top: 92, left: '50%', transform: 'translateX(-50%)', maxWidth: 'calc(100% - 2 * clamp(250px, 25vw, 330px))', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 6px 6px 16px', background: 'rgba(26,30,34,0.95)', boxShadow: 'inset 0 0 0 1px var(--accent)', fontSize: 15, whiteSpace: 'nowrap', zIndex: 4 },
+  aimBar: { maxWidth: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 6px 6px 16px', background: 'rgba(26,30,34,0.95)', boxShadow: 'inset 0 0 0 1px var(--accent)', fontSize: 15, whiteSpace: 'nowrap', pointerEvents: 'auto' },
+  mini: { position: 'absolute', top: 76, right: 'max(10px, env(safe-area-inset-right))', zIndex: 4, pointerEvents: 'auto' },
   // 3.31: 아이패드는 화면 모서리가 둥글어 가장자리 8px 은 가려질 수 있다 → 오른쪽·아래를 더 띄우고, 안전 영역도 존중
-  dock: { position: 'absolute', left: 'max(10px, env(safe-area-inset-left))', bottom: 'max(12px, env(safe-area-inset-bottom))', right: 'max(18px, env(safe-area-inset-right))', display: 'flex', alignItems: 'flex-end', gap: 8, pointerEvents: 'none' },
-  rightCol: { flex: '0 1 auto', marginLeft: 'auto', minWidth: 0, gridTemplateColumns: 'minmax(0, auto)', display: 'grid', gap: 8, justifyItems: 'end', pointerEvents: 'none' },
-  leftCol: { display: 'grid', gap: 6, justifyItems: 'start', pointerEvents: 'none' },
+  // 4.58: 높이가 같은 한 줄 띠. 패드·궁극기는 두 줄 높이를 꽉 채운다
+  dock: { position: 'absolute', left: 'max(10px, env(safe-area-inset-left))', bottom: 'max(12px, env(safe-area-inset-bottom))', right: 'max(18px, env(safe-area-inset-right))', display: 'flex', alignItems: 'stretch', gap: 8, pointerEvents: 'none' },
+  padWrap: { flex: 'none', display: 'grid', pointerEvents: 'none' },
+  mainCol: { flex: '1 1 auto', minWidth: 0, display: 'grid', gap: 6, alignContent: 'end', justifyItems: 'stretch', pointerEvents: 'none' },
+  row1: { display: 'flex', alignItems: 'stretch', gap: 6, minWidth: 0, pointerEvents: 'none' },
+  actions: { flex: '0 1 auto', minWidth: 0, display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'none' },
+  skillSide: { flex: 'none', marginLeft: 'auto', display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'none' },
+  row2: { display: 'flex', alignItems: 'stretch', gap: 6, minWidth: 0, pointerEvents: 'none' },
+  ultWrap: { flex: 'none', display: 'grid', alignItems: 'end', pointerEvents: 'none' },
   toast: { position: 'absolute', top: '40%', left: '50%', transform: 'translate(-50%,-50%)', maxWidth: '70%', textAlign: 'center', padding: '12px 24px', background: 'rgba(12,12,10,0.9)', boxShadow: 'inset 0 0 0 1px var(--threat)', fontSize: 17, pointerEvents: 'none' },
 } satisfies Record<string, CSSProperties>;

@@ -292,11 +292,11 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
     title = target.title; body = target.body;
     facts = [['쓰는 법', target.how]];
     if (target.auto !== undefined) { autoLabel = '자동 사용'; auto = target.auto; }
-    pos = { bottom: 128, left: 'clamp(256px, 23vw, 292px)' };
+    pos = { bottom: 156, left: 'clamp(256px, 23vw, 292px)' };
   } else {
     const h = PAD_HELP[target.key];
     title = h.title; body = h.text;
-    pos = { bottom: 128, left: 'clamp(256px, 23vw, 292px)' };
+    pos = { bottom: 156, left: 'clamp(256px, 23vw, 292px)' };
   }
   return (
     <div className="cut" style={{ ...S.info, ...pos }} role="dialog" aria-label={`${title} 설명`}>
@@ -346,7 +346,7 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
 }
 
 const S = {
-  pad: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 2, width: 'clamp(240px, 22vw, 276px)', pointerEvents: 'auto' },
+  pad: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gridAutoRows: '1fr', gap: 2, height: '100%', width: 'clamp(240px, 22vw, 276px)', pointerEvents: 'auto' },
   padBtn: { minHeight: 50, minWidth: 0, padding: '0 4px', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 0, lineHeight: 1.2, fontSize: 15 },
   sub: { fontSize: 12, color: 'var(--ink-dim)' },
   edge: {

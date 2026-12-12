@@ -14,6 +14,6 @@ try {
   mkdirSync(`${out}/portraits`, { recursive: true });
   writeFileSync(`${out}/data.json`, JSON.stringify(data));
   copyFileSync(`${root}/scripts/wiki/page.html`, `${out}/index.html`);
-  for (const f of readdirSync(`${root}/public/portraits`)) copyFileSync(`${root}/public/portraits/${f}`, `${out}/portraits/${f}`);
+  for (const f of readdirSync(`${root}/public/portraits`).filter((f) => f.includes('.'))) copyFileSync(`${root}/public/portraits/${f}`, `${out}/portraits/${f}`);
   console.log(`wiki ${data.version}: 사령관 ${data.commanders.length}, 작전 ${data.chapters.reduce((n, c) => n + c.missions.length, 0) + data.others.length}, 기록 ${data.changelog.length} → ${out}`);
 } finally { await vite.close(); }

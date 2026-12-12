@@ -42,7 +42,7 @@ export function RadioFeed({ state: s }: { state: BattleState }) {
 
 const S = {
   wrap: {
-    position: 'absolute', top: 164, left: '50%', transform: 'translateX(-50%)', width: 'max-content', maxWidth: 'min(560px, 46vw)',
+    position: 'relative', width: 'max-content', maxWidth: 'min(560px, 46vw)',
     display: 'grid', gap: 4, justifyItems: 'center', pointerEvents: 'none', zIndex: 3,
   },
   hero: { alignItems: 'center', padding: '6px 14px 6px 8px', borderLeft: '4px solid', background: 'rgba(14,16,14,0.9)' },

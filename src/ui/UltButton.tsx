@@ -33,14 +33,20 @@ export function UltButton({ state: s, aiming, onUse, onInfo, onToast }: Props) {
     }
     onUse();
   };
+  // 4.58: 오른쪽 아래 구석(오른손 엄지 자리)의 둥근 버튼. 테두리 고리가 충전만큼 찬다
+  const R = 46, C = 2 * Math.PI * R;
   return (
-    <HoldButton className={`cbtn cut${ready && !aiming ? ' ult-ready' : ''}`} ariaPressed={aiming} onTap={onTap} onHold={onInfo} keyId="ultimate"
+    <HoldButton className={`cbtn ult-orb${ready && !aiming ? ' ult-ready' : ''}`} ariaPressed={aiming} onTap={onTap} onHold={onInfo} keyId="ultimate"
       ariaLabel={`궁극기 ${ult.name}: ${ready ? '준비됨' : `충전 ${Math.floor(st.charge * 100)}%`}. 길게 누르면 설명`}
-      style={{ ...S.btn, opacity: ready ? 1 : 0.8 }} state={aiming ? 'aim' : undefined}>
-      <span style={{ fontSize: 11, fontWeight: 700, color: ready ? '#ffe7a8' : 'var(--ink-dim)', whiteSpace: 'nowrap' }}>궁극기</span>
-      <span style={{ fontSize: 15, fontWeight: 800, color: ready ? '#ffd36b' : 'var(--ink)', whiteSpace: 'nowrap' }}>{ult.name}</span>
-      <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{ready ? '준비 완료' : `${Math.floor(st.charge * 100)}%`}</span>
-      <span style={{ ...S.bar, width: `${st.charge * 100}%`, background: ready ? '#ffd36b' : 'rgba(255,211,107,0.55)' }} />
+      style={{ ...S.btn, opacity: ready ? 1 : 0.9 }} state={aiming ? 'aim' : undefined}>
+      <svg viewBox="-50 -50 100 100" aria-hidden style={S.ring}>
+        <circle r={R} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="5" />
+        <circle r={R} fill="none" stroke={ready ? '#ffd36b' : 'rgba(255,211,107,0.7)'} strokeWidth="5" strokeLinecap="round"
+          strokeDasharray={`${C * Math.min(1, st.charge)} ${C}`} transform="rotate(-90)" />
+      </svg>
+      <span style={{ fontSize: 11, fontWeight: 700, color: ready ? '#ffe7a8' : 'var(--ink-dim)', position: 'relative' }}>궁극기</span>
+      <span style={{ fontSize: 13, fontWeight: 800, lineHeight: 1.15, color: ready ? '#ffd36b' : 'var(--ink)', position: 'relative', textAlign: 'center', wordBreak: 'keep-all', maxWidth: '82%' }}>{ult.name}</span>
+      <span className="tnum" style={{ fontSize: 12, color: ready ? '#ffe7a8' : 'var(--ink-dim)', position: 'relative' }}>{ready ? '준비 완료' : `${Math.floor(st.charge * 100)}%`}</span>
     </HoldButton>
   );
 }
@@ -115,10 +121,10 @@ export function UltCutIn({ state: s }: { state: BattleState }) {
 
 const S = {
   btn: {
-    flex: 'none', pointerEvents: 'auto', position: 'relative', overflow: 'hidden', display: 'grid', alignContent: 'center', justifyItems: 'center',
-    gap: 1, minHeight: 64, minWidth: 'clamp(96px, 10vw, 124px)', padding: '0 10px',
+    flex: 'none', pointerEvents: 'auto', position: 'relative', display: 'grid', alignContent: 'center', justifyItems: 'center',
+    gap: 1, width: 126, height: 126, minWidth: 0, padding: 0, borderRadius: '50%',
   },
-  bar: { position: 'absolute', left: 0, bottom: 0, height: 4 },
+  ring: { position: 'absolute', inset: 3, width: 'calc(100% - 6px)', height: 'calc(100% - 6px)', pointerEvents: 'none' },
   cut: { position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 40, display: 'grid', alignItems: 'center' },
   band: { display: 'flex', alignItems: 'center', gap: 22, padding: '14px 8vw', height: 178 },
   face: { borderRadius: 12, overflow: 'hidden', boxShadow: '0 0 0 2px var(--ult), 0 10px 30px rgba(0,0,0,0.6)' },

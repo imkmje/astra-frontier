@@ -20,7 +20,7 @@ export function BuildButton({ state: s, open, aimingId, onToggle, onPick, onToas
   const n = defenseCount(s);
   const building = s.builds.length;
   return (
-    <div style={{ position: 'relative', pointerEvents: 'auto' }}>
+    <div style={{ position: 'relative', pointerEvents: 'auto', display: 'grid' }}>
       <button className="cbtn cut" aria-pressed={open || !!aimingId} aria-expanded={open} onClick={onToggle} style={S.btn} data-key="build"
         aria-label={`건설: 방어 시설 ${n}/${DEFENSE_LIMIT}`}>
         <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)' }}>건설</span>
