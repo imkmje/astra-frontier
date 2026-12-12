@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.49.1', date: '2026-12-12', kind: 'patch', title: '레녹스 초상화 다시 그림',
+    changes: [
+      { category: '변경', text: '레녹스 초상화를 다시 그렸습니다. 다른 강철 기원 사령관처럼 흙먼지 낀 강화복을 입고, 호박빛 격납고를 배경으로 섰습니다.' },
+    ],
+  },
+  {
     version: '4.49.0', date: '2026-12-12', kind: 'minor', title: '궁극기 2차 — 로건 · 모르간 · 셀린 · 아르케 · 베스파 · 리엔 · 녹스 · 스카디',
     changes: [
       { category: '신규', text: '로건 「바위성채 최후 방어」: 기지 둘레에 25초 동안 큰 방벽을 세워 적을 밀어내고 탄을 막습니다. 기지 둘레 아군은 그동안 받는 피해가 40% 줄어듭니다.' },
