@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.64.0', date: '2026-12-12', kind: 'minor', title: '가로 초상화 5명 추가',
+    changes: [
+      { category: '신규', text: '로건·세라프·모건·셀린·이온의 초상화를 가로로 넓혔습니다. 넓은 자리에서 얼굴이 잘리지 않고 뒤 배경까지 보입니다.' },
+    ],
+  },
+  {
     version: '4.63.1', date: '2026-12-12', kind: 'patch', title: '그리트 보강 한 번 더',
     changes: [
       { category: '밸런스', text: '그리트: 고철 돌격병 체력 210 → 235. 비용 할인만으로는 세기 측정 결과가 거의 오르지 않아, 쉽게 무너지던 앞줄을 보강했습니다.' },
