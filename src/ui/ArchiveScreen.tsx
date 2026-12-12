@@ -1,0 +1,74 @@
+/**
+ * 기록 보관소 (4.59): 세계관·인물·옛 기록. 작전을 처음 깰 때마다 항목이 열린다.
+ * 왼쪽: 종류별 목록(잠긴 항목은 어느 작전에서 열리는지만 보인다). 오른쪽: 고른 항목 본문.
+ */
+import { useMemo, useState, type CSSProperties } from 'react';
+import { ScreenHeader } from './ScreenHeader';
+import { CODEX, CODEX_KINDS, codexUnlocked, type CodexKind } from '../data/lore/codex';
+import { missions } from '../data/registry';
+import type { SaveData } from '../engine/types';
+
+interface Props { save: SaveData; onBack: () => void }
+
+const missionName = (id: string) => missions.find((m) => m.id === id)?.name ?? id;
+
+export function ArchiveScreen({ save, onBack }: Props) {
+  const [kind, setKind] = useState<CodexKind>('세력');
+  const open = useMemo(() => new Set(CODEX.filter((e) => codexUnlocked(e, save.missions)).map((e) => e.id)), [save.missions]);
+  const list = CODEX.filter((e) => e.kind === kind);
+  const firstOpen = list.find((e) => open.has(e.id))?.id;
+  const [pick, setPick] = useState<string | undefined>(firstOpen);
+  const cur = CODEX.find((e) => e.id === pick && e.kind === kind && open.has(e.id)) ?? CODEX.find((e) => e.id === firstOpen);
+
+  const changeKind = (k: CodexKind) => {
+    setKind(k);
+    setPick(CODEX.find((e) => e.kind === k && open.has(e.id))?.id);
+  };
+
+  return (
+    <div className="screen-in" style={S.root}>
+      <ScreenHeader title="기록 보관소" onBack={onBack}
+        tabs={CODEX_KINDS.map((k) => [k, k] as [CodexKind, string])} tab={kind} onTab={changeKind}
+        right={<>열린 기록 <b className="tnum">{open.size}</b>/ {CODEX.length}</>} />
+      <div style={S.body}>
+        <ul style={S.list} aria-label={`${kind} 목록`}>
+          {list.map((e) => {
+            const on = open.has(e.id);
+            const sel = cur?.id === e.id;
+            return (
+              <li key={e.id}>
+                <button className="cbtn cut" disabled={!on} aria-pressed={sel} onClick={() => setPick(e.id)}
+                  style={{ ...S.item, boxShadow: sel ? 'inset 3px 0 0 var(--accent)' : undefined, opacity: on ? 1 : 0.55 }}>
+                  <span style={S.itemTitle}>{on ? e.title : '잠긴 기록'}</span>
+                  {!on && <span style={S.dim}>「{missionName(e.unlock)}」 작전을 깨면 열림</span>}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        <article className="cut" style={S.page} aria-live="polite">
+          {cur && open.has(cur.id)
+            ? <>
+                <span style={S.kind}>{cur.kind}</span>
+                <h2 style={S.h2}>{cur.title}</h2>
+                {cur.body.split('\n\n').map((p, i) => <p key={i} style={S.p}>{p}</p>)}
+              </>
+            : <p style={{ ...S.p, color: 'var(--ink-dim)' }}>아직 열린 기록이 없다. 이야기 작전을 깨면 이곳에 기록이 하나씩 쌓인다.</p>}
+        </article>
+      </div>
+    </div>
+  );
+}
+
+const S = {
+  root: { height: '100%', display: 'flex', flexDirection: 'column', background: 'var(--bg)' },
+  body: { flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(240px, 0.8fr) minmax(0, 2fr)', gap: 20, padding: '16px 20px 20px' },
+  list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6, alignContent: 'start', overflowY: 'auto', touchAction: 'pan-y', minHeight: 0 },
+  item: { width: '100%', display: 'grid', gap: 2, justifyItems: 'start', textAlign: 'left', minHeight: 52, padding: '8px 14px' },
+  itemTitle: { fontSize: 15, fontWeight: 600 },
+  dim: { color: 'var(--ink-dim)', fontSize: 12 },
+  page: { minHeight: 0, overflowY: 'auto', touchAction: 'pan-y', background: 'var(--panel)', padding: '22px 28px 28px', maxWidth: 760 },
+  kind: { fontSize: 13, color: 'var(--ink-dim)' },
+  h2: { margin: '4px 0 14px', fontSize: 24 },
+  p: { margin: '0 0 14px', fontSize: 16, lineHeight: 1.75, color: '#ddd6c4', whiteSpace: 'pre-line', wordBreak: 'keep-all' },
+} satisfies Record<string, CSSProperties>;

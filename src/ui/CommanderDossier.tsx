@@ -9,10 +9,12 @@ import type { CommanderDef } from '../engine/types';
 import { PHOTO, Portrait } from './Portrait';
 import { ORIGINS, originOf, originName } from '../data/origins';
 import { APEX_TITLE, isApex } from '../data/levelsBeyond';
+import { COMMANDER_STORIES } from '../data/lore/commanderStories';
 
 export function CommanderDossier({ c, level, doctrineId, expRatio }: { c: CommanderDef; level: number; doctrineId?: string; expRatio?: number }) {
   const doctrine = c.doctrines?.find((d) => d.id === doctrineId && level >= d.unlockLevel);
   const ability = doctrine ?? c.passive;
+  const story = COMMANDER_STORIES[c.id];
   const units = [...c.units].filter((u) => u.side === 'player').sort((a, b) => a.unlockLevel - b.unlockLevel);
   return (
     <section className={`dossier cut${isApex(level) ? ' apex' : ''}`} style={{ ['--cmdr' as string]: c.themeColor }} aria-label={`${c.name} 사령관 정보`}>
@@ -34,7 +36,9 @@ export function CommanderDossier({ c, level, doctrineId, expRatio }: { c: Comman
         </div>
       </div>
       <div className="dossier-body">
+        {story && !c.description.startsWith("“") && <p className="dossier-quote">“{story.quote}”</p>}
         <p className="desc">{c.description}</p>
+        {story && <details className="dossier-story"><summary>사연</summary><p>{story.bio}</p></details>}
 
         <h3>{doctrine ? '교리' : '고유 능력'}</h3>
         <div className="trait"><b>{ability.name}</b><span>{ability.description}</span></div>

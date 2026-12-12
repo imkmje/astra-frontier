@@ -57,6 +57,7 @@ import { missionFlags } from './MissionDetail';
 
 // 첫 화면에 꼭 필요하지 않은 화면은 쓸 때 받아 온다 (첫 접속 파일을 가볍게)
 const BattleScreen = lazy(() => import('./BattleScreen').then((m) => ({ default: m.BattleScreen })));
+const ArchiveScreen = lazy(() => import('./ArchiveScreen').then((m) => ({ default: m.ArchiveScreen })));
 const RecordsScreen = lazy(() => import('./RecordsScreen').then((m) => ({ default: m.RecordsScreen })));
 const GrowthScreen = lazy(() => import('./GrowthScreen').then((m) => ({ default: m.GrowthScreen })));
 const ChangelogModal = lazy(() => import('./ChangelogModal').then((m) => ({ default: m.ChangelogModal })));
@@ -162,6 +163,7 @@ export default function App() {
   const [dailyDone, setDailyDone] = useState(readDailyDone);
   const [growth, setGrowth] = useState(false);
   const [records, setRecords] = useState(false);
+  const [archive, setArchive] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [pickOps, setPickOps] = useState(false);
   const [look, setLook] = useState<Look3D>(currentLook);
@@ -467,6 +469,9 @@ export default function App() {
       onBack={() => setPickOps(false)} onNext={() => setBriefing(true)} />;
   }
 
+  if (archive) {
+    return <Suspense fallback={<ScreenLoading label="기록 보관소를 여는 중" />}><ArchiveScreen save={save} onBack={() => setArchive(false)} /></Suspense>;
+  }
   if (records) {
     return <Suspense fallback={<ScreenLoading label="기록을 불러오는 중" />}><RecordsScreen save={save} onCommit={(n) => commit(n)} onBack={() => setRecords(false)} /></Suspense>;
   }
@@ -493,6 +498,7 @@ export default function App() {
         <span className="hq-fund" aria-label={`개척 데이터 ${save.account.frontierData}`}><CountUp value={save.account.frontierData} />개척 데이터</span>
         <nav className="hq-nav">
           <button data-sfx="open" onClick={() => setGrowth(true)}>성장{(canResearch || freeMastery > 0) && <i className="hq-dot" aria-label={canResearch ? '연구 가능' : '숙련 점수 남음'} />}</button>
+          <button data-sfx="open" onClick={() => setArchive(true)}>보관소</button>
           <button data-sfx="open" onClick={() => setRecords(true)}>기록{(save.achievements && Object.keys(save.achievements).length) ? <span className="tnum hq-count">{Object.keys(save.achievements).length}</span> : null}</button>
           <button data-sfx="open" onClick={openLog}>v{APP_VERSION}{hasNewUpdate && <i className="hq-dot" aria-label="새 업데이트" />}</button>
           <button data-sfx="open" aria-label="설정" onClick={() => setShowSettings(true)}><Icon name="gear" size={20} /></button>
