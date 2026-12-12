@@ -3,6 +3,7 @@
  * 큰 초상 · 기원/칭호 · 소개 · 고유 능력(교리) · 전용 장치 · 스킬 · 병종 · 교리 목록.
  * 아직 레벨이 안 된 스킬·병종·교리는 흐리게, 몇 레벨에 풀리는지 적는다.
  */
+import { ULT_UNLOCK } from '../engine/types';
 import { SkillIcon } from './SkillIcon';
 import type { CommanderDef } from '../engine/types';
 import { PHOTO, Portrait } from './Portrait';
@@ -70,6 +71,19 @@ export function CommanderDossier({ c, level, doctrineId, expRatio }: { c: Comman
             );
           })}
         </ul>
+
+        {c.ultimate && (
+          <>
+            <h3>궁극기 <small>— 게이지가 차면 한 판에 두세 번 쓰는 절정 기술</small></h3>
+            <ul className="rows">
+              <li className={level < ULT_UNLOCK ? 'locked' : 'on'}>
+                <b>{c.ultimate.name}</b>
+                <em>{level < ULT_UNLOCK ? `${ULT_UNLOCK}레벨에 해금` : '해금됨'}</em>
+                <span>{c.ultimate.description}</span>
+              </li>
+            </ul>
+          </>
+        )}
 
         {c.doctrines && c.doctrines.length > 0 && (
           <>

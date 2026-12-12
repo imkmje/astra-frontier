@@ -127,7 +127,7 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
         const r = randRange(s, 0.3, 1) * e.scatter;
         // 움직이지 않는 소환물(포탑)은 방어 시설로: 선택·이동 대상이 아님
         const fixed = fx.side === 'player' && unitById.get(e.unitId)?.stats.moveSpeed === 0;
-        const c = spawnUnit(s, e.unitId, fx.side, fixed ? 'defense' : controllerOfSide(fx.side),
+        const c = spawnUnit(s, e.unitId, fx.side, fixed ? 'defense' : (fx.owner ?? controllerOfSide(fx.side)),
           { x: fx.pos.x + Math.cos(a) * r, y: fx.pos.y + Math.sin(a) * r });
         if (c && e.life) c.expireAt = s.time + e.life;
       }

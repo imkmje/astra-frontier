@@ -17,6 +17,14 @@ const commander: CommanderDef = {
   themeColor: '#c58cff',
   order: 6,
   startingSquad: [{ unitId: 'sel_stalker', count: 5 }, { unitId: 'sel_spitter', count: 2 }],
+  ultimate: {
+    name: '대변이',
+    description: '고른 곳 둘레(360)의 생체 병력이 생체량 없이 한꺼번에 변이한다(고치에 싸였다가 더 큰 몸으로 깨어남, 체력 모두 회복). 이미 변이한 병력은 그대로다.',
+    targeting: { type: 'point', previewRadius: 360 },
+    effects: [],
+    special: { kind: 'mutate', radius: 360 },
+    fx: { shake: 0.3, particles: 'smoke', color: '#c58cff' },
+  },
   mechanic: {
     type: 'biomass',
     name: '생체량 변이',

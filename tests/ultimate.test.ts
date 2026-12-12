@@ -5,6 +5,7 @@ import { damageArea } from '../src/engine/combat';
 import { startEffect, updateEffects } from '../src/engine/effects';
 import { heroUnit } from '../src/engine/hero';
 import { createBattle, step } from '../src/engine/simulation';
+import { MUTATION_KEY } from '../src/engine/types';
 import { spawnUnit } from '../src/engine/spawn';
 import { ULT_KILL_CAP, ULT_START, ULT_TIME_FILL, ULT_UNLOCK, canUlt, castUlt, ultOnKill, updateUlt } from '../src/engine/ultimate';
 
@@ -141,6 +142,105 @@ describe('궁극기 (4.48)', () => {
       if (u.targeting.type === 'point') expect(u.targeting.previewRadius).toBeGreaterThan(0);
       if (u.atHero) expect(c.hero, c.id).toBeTruthy();
     }
-    expect(commanders.filter((c) => c.ultimate).map((c) => c.id).sort()).toEqual(['borea', 'helia', 'valkyrie07', 'velo']);
+    expect(commanders.filter((c) => c.ultimate).map((c) => c.id).sort()).toEqual(
+      ['arche', 'borea', 'helia', 'logan', 'morgan', 'nox', 'rien', 'selin', 'skadi', 'valkyrie07', 'velo', 'vespa']);
+    // 고유 장치를 빌려 쓰는 궁극기는 그 사령관의 고유 장치가 맞아야 한다
+    const need: Record<string, string> = { mutate: 'biomass', takeover: 'hostTakeover', echoAll: 'echoClone', eclipse: 'eclipse', hunt: 'iceHunt', nest: 'spawnNest' };
+    for (const c of commanders) if (c.ultimate?.special) expect(c.mechanic?.type, c.id).toBe(need[c.ultimate.special.kind]);
+  });
+
+  describe('4.49 궁극기 2차', () => {
+    const cast = (main: string, at?: { x: number; y: number }) => {
+      const b = battle(main);
+      b.s.ult!.player!.charge = 1;
+      return { ...b, go: (p = at ?? center(b.s)) => castUlt(b.s, b.ctx, 'player', p) };
+    };
+    const runFor = (s: Parameters<typeof step>[0], ctx: Parameters<typeof step>[1], sec: number) => { const end = s.time + sec; while (s.time < end) step(s, ctx); };
+
+    it('로건: 기지 둘레 방벽 + 받는 피해 감소', () => {
+      const { s, go } = cast('logan');
+      expect(go().ok).toBe(true);
+      expect(s.effects.some((e) => e.ult && e.effect.kind === 'barrier')).toBe(true);
+    });
+
+    it('모르간: 포탑 4기가 내려오고 40초 뒤 사라진다', () => {
+      const { s, ctx, go } = cast('morgan');
+      const n0 = s.units.filter((u) => u.defId === 'mrg_autoTurret').length;
+      go();
+      runFor(s, ctx, 1.2);
+      const t = s.units.filter((u) => u.defId === 'mrg_autoTurret' && u.hp > 0);
+      expect(t.length - n0).toBe(4);
+      expect(t.every((u) => u.expireAt !== undefined)).toBe(true);
+    });
+
+    it('셀린: 둘레 생체 병력이 생체량 없이 모두 변이', () => {
+      const { s, go } = cast('selin');
+      const bio = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && u.defId.startsWith('sel_'));
+      expect(bio.length).toBeGreaterThan(0);
+      const p = bio[0].pos;
+      go({ x: p.x, y: p.y });
+      expect(bio.every((u) => u.buffs.some((b) => b.key === MUTATION_KEY))).toBe(true);
+    });
+
+    it('베스파: 큰 적(체력 900 넘음)도 3기까지 빼앗지만 보스는 못 빼앗는다', () => {
+      const { s, go } = cast('vespa');
+      const p = center(s);
+      const big = unitById.get('en_hiveMother')!;
+      expect(big.tags).toContain('boss');
+      spawnUnit(s, 'en_hiveMother', 'enemy', 'enemyAI', p);
+      const heavy = [...unitById.values()].find((d) => d.side === 'enemy' && d.stats.maxHp > 900 && d.stats.maxHp <= 4000 && !d.tags.includes('boss') && !d.tags.includes('structure') && !d.tags.includes('train'))!;
+      for (let i = 0; i < 4; i++) spawnUnit(s, heavy.id, 'enemy', 'enemyAI', { x: p.x + i * 30, y: p.y });
+      go(p);
+      expect(s.units.filter((u) => u.controller === 'player' && u.infested && u.hp > 0).length).toBe(3);
+      expect(s.units.some((u) => u.defId === 'en_hiveMother' && u.side === 'enemy' && u.hp > 0)).toBe(true);
+    });
+
+    it('리엔: 지도 위 내 병력마다 분신 (거리 상관없이)', () => {
+      const { s, go } = cast('rien');
+      const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && !u.echo).length;
+      go();
+      expect(s.units.filter((u) => u.echo && u.controller === 'player').length).toBe(Math.min(24, mine));
+    });
+
+    it('녹스: 지도 전체 일식 — 먼 적도 사거리가 줄고, 고유 장치 일식과 겹친다', () => {
+      const { s, ctx, go } = cast('nox');
+      const far = spawnUnit(s, 'en_mite', 'enemy', 'enemyAI', { x: ctx.mission.map.width - 40, y: 40 });
+      const r0 = far.stats.attackRange;
+      go();
+      runFor(s, ctx, 0.5);
+      expect(far.stats.attackRange).toBeLessThan(r0);
+      runFor(s, ctx, 18);
+      expect(far.stats.attackRange).toBeCloseTo(r0, 5);
+    });
+
+    it('스카디: 지도 전체 얼음판 — 먼 적도 느려진다', () => {
+      const { s, ctx, go } = cast('skadi');
+      const far = spawnUnit(s, 'en_mite', 'enemy', 'enemyAI', { x: ctx.mission.map.width - 40, y: 40 });
+      go();
+      runFor(s, ctx, 0.5);
+      expect(far.slowUntil).toBeGreaterThan(s.time);
+      expect(far.slowFactor).toBeLessThan(1);
+    });
+
+    it('아르케: 둥지가 솟고 둥지 수 상한(2)에 들지 않는다', () => {
+      const { s, ctx, go } = cast('arche');
+      const p = center(s);
+      go(p);
+      const nests = s.units.filter((u) => u.defId === 'arc_nest' && u.hp > 0);
+      expect(nests.length).toBe(1);
+      expect(nests[0].expireAt).toBeCloseTo(s.time + 30, 1);
+      runFor(s, ctx, 2);
+      expect(s.units.filter((u) => u.defId === 'arc_spawnling' && u.hp > 0).length).toBeGreaterThanOrEqual(6);
+    });
+
+    it('AI 아군 궁극기로 부른 병력은 AI 아군 것이다', () => {
+      const { s, ctx } = battle('ironclad', ULT_UNLOCK, 'valkyrie07');
+      s.ult!.allyAI!.charge = 1;
+      expect(castUlt(s, ctx, 'allyAI', center(s)).ok).toBe(true);
+      runFor(s, ctx, 3);
+      const drops = s.units.filter((u) => u.defId === 'v07_heavyDropper' && u.expireAt !== undefined);
+      expect(drops.length).toBeGreaterThan(0);
+      expect(drops.every((u) => u.controller === 'allyAI')).toBe(true);
+    });
   });
 });

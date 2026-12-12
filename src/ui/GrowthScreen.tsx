@@ -2,6 +2,7 @@
  * 성장 화면: 궤도 연구(개척 데이터로 사는 계정 공용 영구 강화), 사령관 레벨 보상 미리보기, 지휘 숙련(3.20).
  * 연구는 모든 사령관에게 적용되고, 레벨 보상은 그 사령관이 주력일 때만 적용된다.
  */
+import { ULT_UNLOCK } from '../engine/types';
 import { CountUp } from './CountUp';
 import { Toast, toast, type ToastMsg } from './Toast';
 import { APEX_LEVEL, APEX_TITLE, isApex } from '../data/levelsBeyond';
@@ -258,6 +259,7 @@ function LevelTab({ save, cmdId, setCmdId }: { save: SaveData; cmdId: string; se
                 {(c.doctrines ?? []).filter((d) => d.unlockLevel === l.level).map((d) => (
                   <li key={d.id} style={{ fontSize: 15, lineHeight: 1.45, color: 'var(--ink)' }}>교리 해금: {d.name}</li>
                 ))}
+                {l.level === ULT_UNLOCK && c.ultimate && <li style={{ fontSize: 15, lineHeight: 1.45, color: '#ffd36b' }}>궁극기 해금: {c.ultimate.name}</li>}
                 {l.level === APEX_LEVEL && <li style={{ fontSize: 15, lineHeight: 1.45, color: '#ffd166' }}>초상 금테 · 칭호 「{APEX_TITLE}」</li>}
               </ul>
             </div>

@@ -12,10 +12,12 @@ import { scaleEffect } from './areaScale';
 import { startEffect } from './effects';
 import { emit, sound } from './fx';
 import { heroDefOf, heroUnit } from './hero';
+import { ultSpecial } from './mechanics';
 import type { BattleCtx } from './combat';
+import { ULT_UNLOCK } from './types';
 import type { BattleState, CommanderDef, MechanicOwner, UltState, UltimateDef, UnitState, Vec2 } from './types';
 
-export const ULT_UNLOCK = 12;
+export { ULT_UNLOCK };
 /** 조준 중인 '칸' 번호: 고유 장치(-1)·방어 시설(-10 이하)과 겹치지 않게 */
 export const ULT_SLOT = -2;
 /** 시간만으로 가득 차는 데 드는 초 */
@@ -109,7 +111,9 @@ export function castUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner, pos:
   for (const e of ult.effects) {
     const fx = startEffect(s, scaleEffect(e, k), 'player', at, dir, 1, `ult_${st.commanderId}`);
     fx.ult = true;
+    fx.owner = who;
   }
+  if (ult.special) ultSpecial(s, ctx, ult.special, at, who);
   sound(s, 'ult');
   emit(s, 'ring', at, ULT_COLOR, { life: 0.9, size: 260 });
   s.shake = Math.min(1, s.shake + (ult.fx?.shake ?? 0.4));

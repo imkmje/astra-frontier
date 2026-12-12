@@ -18,6 +18,16 @@ const commander: CommanderDef = {
   themeColor: '#e6f6ff',
   order: 17,
   startingSquad: [{ unitId: 'ska_hunter', count: 5 }, { unitId: 'ska_sled', count: 1 }],
+  ultimate: {
+    name: '대사냥',
+    description: '20초 동안 지도 전체가 얼음판이 된다(빙판 사냥터 규칙과 같음: 내 병력은 빨라지고 적은 미끄러져 느려짐). 그동안 스카디의 병력이 느려진 적을 칠 때 피해가 70% 더 커진다(파쇄와 합쳐 두 배).',
+    targeting: { type: 'global' },
+    effects: [
+      { kind: 'buff', duration: 20, modifiers: [{ stat: 'shatter', op: 'add', value: 0.7, filter: SKA }] },
+    ],
+    special: { kind: 'hunt', duration: 20 },
+    fx: { shake: 0.3, particles: 'energy', color: '#e6f6ff' },
+  },
   mechanic: {
     type: 'iceHunt',
     name: '빙판 사냥터',

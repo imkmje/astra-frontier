@@ -31,6 +31,16 @@ const commander: CommanderDef = {
       },
     ],
   },
+  ultimate: {
+    name: '바위성채 최후 방어',
+    description: '기지 둘레에 25초 동안 큰 방벽(반지름 320)을 세운다. 방벽은 적을 밖으로 밀어내고 날아오는 탄을 막으며(내구도 8000), 기지 둘레(360) 아군은 그동안 받는 피해가 40% 줄어든다.',
+    targeting: { type: 'global' },
+    effects: [
+      { kind: 'barrier', radius: 320, hp: 8000, duration: 25 },
+      { kind: 'buff', radius: 360, duration: 25, modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.4 }] },
+    ],
+    fx: { shake: 0.5, flash: true, particles: 'debris', color: '#8ea8ff' },
+  },
   mechanic: {
     type: 'titanCannon',
     name: '성채 주포',

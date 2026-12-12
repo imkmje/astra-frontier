@@ -84,7 +84,7 @@ import { blockedAt, navOf } from './nav';
 
 /** 끝나지 않는 버프의 만료 시각. Infinity 는 저장(JSON)하면 null 이 되어 이어 하기에서 버프가 풀려 버리므로 큰 유한수를 쓴다 */
 export const PERMANENT = 1e9;
-import type { BattleState, CommanderMechanic, Id, ProjectileDef, StatModifier, MechanicOwner, MechanicState, UnitOrder, UnitState, Vec2, Controller } from './types';
+import type { BattleState, CommanderMechanic, Id, ProjectileDef, StatModifier, MechanicOwner, MechanicState, UltSpecial, UnitOrder, UnitState, Vec2, Controller } from './types';
 import { MORPH_TIME, MUTATION_KEY } from './types';
 
 /** 조준 모드에서 "스킬 칸 번호" 대신 쓰는 값: 고유 장치 조준 중 */
@@ -220,14 +220,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     if (st.charge < 1) return { ok: false, reason: 'charge' };
     const targets = mutableIn(s, pos, m.radius, who);
     if (!targets.length) return { ok: false, reason: 'range' };
-    for (const u of targets) {
-      const def = unitById.get(u.defId)!;
-      u.buffs.push({ key: MUTATION_KEY, until: PERMANENT, since: s.time, modifiers: m.modifiers });
-      u.vel.x = 0; u.vel.y = 0;
-      refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
-      u.hp = u.stats.maxHp;
-      emit(s, 'ring', u.pos, '#c58cff', { life: 0.6, size: u.radius * 3 });
-    }
+    mutateUnits(s, targets, m.modifiers);
     st.charge = 0;
     emit(s, 'ring', pos, '#c58cff', { life: 0.9, size: m.radius * 2 });
     emit(s, 'smoke', pos, '#6b4a7a', { count: 10, speed: 60, life: 1.4, size: 18, drag: 1 });
@@ -253,18 +246,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     if (st.charge < 1) return { ok: false, reason: 'charge' };
     const src = echoSources(s, pos, m.radius, who).slice(0, m.maxClones);
     if (!src.length) return { ok: false, reason: 'range' };
-    for (const o of src) {
-      const a = (o.uid * 2.399) % (Math.PI * 2);
-      const at = { x: o.pos.x + Math.cos(a) * (o.radius * 2 + 8), y: o.pos.y + Math.sin(a) * (o.radius * 2 + 8) };
-      const c = spawnUnit(s, o.defId, 'player', who, at, o.order.type === 'idle' ? { type: 'idle' } : { ...o.order });
-      if (!c) continue;
-      c.echo = true; c.expireAt = s.time + m.duration;
-      c.buffs.push({ key: ECHO_KEY, until: PERMANENT, modifiers: m.modifiers });
-      const def = unitById.get(c.defId);
-      if (def) refreshUnitStats(c, def, s.modifiers[who], s.time);
-      c.hp = c.stats.maxHp; c.shield = c.stats.maxShield ?? 0;
-      emit(s, 'ring', at, ECHO_COLOR, { life: 0.45, size: c.radius * 3 });
-    }
+    cloneUnits(s, src, m.modifiers, m.duration, who);
     st.charge = 0;
     emit(s, 'ring', pos, ECHO_COLOR, { life: 0.9, size: m.radius * 2 });
     cue();
@@ -320,23 +302,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'hostTakeover') {
     if (st.charge < 1) return { ok: false, reason: 'charge' };
     if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
-    for (const e of takeoverTargets(s, pos, m, who).slice(0, m.maxUnits)) {
-      const ratio = Math.max(0.05, e.hp / Math.max(1, e.stats.maxHp));
-      const at = { x: e.pos.x, y: e.pos.y };
-      // 위상 회피·방어막에 막히지 않게 걷어 내고 쓰러뜨린다 (처치로 센다)
-      e.shield = 0; e.phaseReadyAt = s.time + 999;
-      damageUnit(s, ctx, e, 1e9, null, 999);
-      if (e.hp > 0) continue;
-      const c = spawnUnit(s, e.defId, 'player', who, at);
-      if (!c) continue;
-      c.echo = true; c.infested = true; c.expireAt = s.time + m.duration;
-      c.buffs.push({ key: HOST_KEY, until: PERMANENT, modifiers: m.modifiers });
-      const def = unitById.get(c.defId);
-      if (def) refreshUnitStats(c, def, s.modifiers[who], s.time);
-      c.hp = c.stats.maxHp * ratio; c.shield = 0;
-      emit(s, 'ring', at, HOST_COLOR, { life: 0.6, size: c.radius * 3.4 });
-      emit(s, 'smoke', at, '#7a2a55', { count: 6, speed: 60, life: 1, size: c.radius, drag: 1 });
-    }
+    takeOver(s, ctx, takeoverTargets(s, pos, m, who).slice(0, m.maxUnits), m.modifiers, m.duration, who);
     st.charge = 0;
     emit(s, 'ring', pos, HOST_COLOR, { life: 0.9, size: m.radius * 2.2 });
     cue();
@@ -404,11 +370,14 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     nest.nextSpawnAt = s.time + m.spawnEvery * 0.4;
     const list = liveNests(s, who);
     list.push(nest.uid);
-    // 너무 많으면 가장 오래된 둥지가 시든다
-    while (list.length > m.maxNests) {
-      const old = s.units.find((u) => u.uid === list[0]);
+    // 너무 많으면 가장 오래된 둥지가 시든다 (궁극기로 솟은 둥지는 세지 않는다)
+    const ultN = new Set(st.ultNests ?? []);
+    const own = list.filter((id) => !ultN.has(id));
+    while (own.length > m.maxNests) {
+      const id = own.shift()!;
+      const old = s.units.find((u) => u.uid === id);
       if (old) { old.expireAt = s.time; emit(s, 'smoke', old.pos, NEST_DARK, { count: 6, speed: 40, life: 1.2, size: 16, drag: 1 }); }
-      list.shift();
+      list.splice(list.indexOf(id), 1);
     }
     st.nests = list;
     st.charge = 0;
@@ -439,6 +408,106 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     return { ok: true };
   }
   return { ok: false, reason: 'none' };
+}
+
+/* ───────────── 4.49 궁극기가 빌려 쓰는 고유 장치 규칙 ───────────── */
+
+function mutateUnits(s: BattleState, targets: UnitState[], modifiers: StatModifier[]): void {
+  for (const u of targets) {
+    const def = unitById.get(u.defId)!;
+    u.buffs.push({ key: MUTATION_KEY, until: PERMANENT, since: s.time, modifiers });
+    u.vel.x = 0; u.vel.y = 0;
+    refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+    u.hp = u.stats.maxHp;
+    emit(s, 'ring', u.pos, '#c58cff', { life: 0.6, size: u.radius * 3 });
+  }
+}
+
+function takeOver(s: BattleState, ctx: BattleCtx, targets: UnitState[], modifiers: StatModifier[], duration: number, who: MechanicOwner): number {
+  let n = 0;
+  for (const e of targets) {
+    const ratio = Math.max(0.05, e.hp / Math.max(1, e.stats.maxHp));
+    const at = { x: e.pos.x, y: e.pos.y };
+    // 위상 회피·방어막에 막히지 않게 걷어 내고 쓰러뜨린다 (처치로 센다)
+    e.shield = 0; e.phaseReadyAt = s.time + 999;
+    damageUnit(s, ctx, e, 1e9, null, 999);
+    if (e.hp > 0) continue;
+    const c = spawnUnit(s, e.defId, 'player', who, at);
+    if (!c) continue;
+    c.echo = true; c.infested = true; c.expireAt = s.time + duration;
+    c.buffs.push({ key: HOST_KEY, until: PERMANENT, modifiers });
+    const def = unitById.get(c.defId);
+    if (def) refreshUnitStats(c, def, s.modifiers[who], s.time);
+    c.hp = c.stats.maxHp * ratio; c.shield = 0;
+    emit(s, 'ring', at, HOST_COLOR, { life: 0.6, size: c.radius * 3.4 });
+    emit(s, 'smoke', at, '#7a2a55', { count: 6, speed: 60, life: 1, size: c.radius, drag: 1 });
+    n++;
+  }
+  return n;
+}
+
+function cloneUnits(s: BattleState, src: UnitState[], modifiers: StatModifier[], duration: number, who: MechanicOwner): void {
+  for (const o of src) {
+    const a = (o.uid * 2.399) % (Math.PI * 2);
+    const at = { x: o.pos.x + Math.cos(a) * (o.radius * 2 + 8), y: o.pos.y + Math.sin(a) * (o.radius * 2 + 8) };
+    const c = spawnUnit(s, o.defId, 'player', who, at, o.order.type === 'idle' ? { type: 'idle' } : { ...o.order });
+    if (!c) continue;
+    c.echo = true; c.expireAt = s.time + duration;
+    c.buffs.push({ key: ECHO_KEY, until: PERMANENT, modifiers });
+    const def = unitById.get(c.defId);
+    if (def) refreshUnitStats(c, def, s.modifiers[who], s.time);
+    c.hp = c.stats.maxHp; c.shield = c.stats.maxShield ?? 0;
+    emit(s, 'ring', at, ECHO_COLOR, { life: 0.45, size: c.radius * 3 });
+  }
+}
+
+/** 지도 전체를 덮는 원 (가운데와 반지름) */
+function wholeMap(ctx: BattleCtx): { x: number; y: number; r: number } {
+  const { width, height } = ctx.mission.map;
+  return { x: width / 2, y: height / 2, r: Math.hypot(width, height) / 2 + 60 };
+}
+
+/**
+ * 궁극기 전용 동작. 그 사령관의 고유 장치 규칙(수치)을 빌려 크게 쓴다.
+ * 고유 장치가 맞지 않으면(데이터 실수) 아무것도 하지 않고 0 을 돌려준다. 돌려주는 값은 영향을 받은 수(시험용).
+ */
+export function ultSpecial(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos: Vec2, who: MechanicOwner): number {
+  const m = mechanicOf(s, who);
+  const st = mstate(s, who);
+  if (sp.kind === 'mutate' && m?.type === 'biomass') {
+    const t = mutableIn(s, pos, sp.radius, who);
+    mutateUnits(s, t, m.modifiers);
+    return t.length;
+  }
+  if (sp.kind === 'takeover' && m?.type === 'hostTakeover') {
+    return takeOver(s, ctx, takeoverTargets(s, pos, { radius: sp.radius, hpCap: sp.hpCap }, who).slice(0, sp.maxUnits), m.modifiers, sp.duration, who);
+  }
+  if (sp.kind === 'echoAll' && m?.type === 'echoClone') {
+    const src = echoSources(s, pos, 1e6, who).slice(0, sp.maxClones);
+    cloneUnits(s, src, m.modifiers, sp.duration, who);
+    return src.length;
+  }
+  if (sp.kind === 'eclipse' && m?.type === 'eclipse') {
+    st.ultEclipse = { ...wholeMap(ctx), until: s.time + sp.duration, dur: sp.duration };
+    return 1;
+  }
+  if (sp.kind === 'hunt' && m?.type === 'iceHunt') {
+    st.ultHunt = { ...wholeMap(ctx), until: s.time + sp.duration, dur: sp.duration };
+    return 1;
+  }
+  if (sp.kind === 'nest' && m?.type === 'spawnNest') {
+    const nest = spawnUnit(s, m.nestId, 'player', 'defense', pos);
+    if (!nest) return 0;
+    // 점막이 처음부터 다 퍼진 채로 솟는다. 둥지 수 상한을 넘겨도 다른 둥지를 시들게 하지 않는다
+    nest.spawnedAt = s.time - m.creepGrow;
+    nest.nextSpawnAt = s.time + 0.5;
+    nest.expireAt = s.time + sp.life;
+    st.nests = [...(st.nests ?? []), nest.uid];
+    st.ultNests = [...(st.ultNests ?? []).filter((id) => s.units.some((u) => u.uid === id && u.hp > 0)), nest.uid];
+    emit(s, 'ring', pos, NEST_COLOR, { life: 1.1, size: m.creepRadius * 2 });
+    return 1;
+  }
+  return 0;
 }
 
 export function clearBeacon(s: BattleState, who: MechanicOwner = 'player'): void { mstate(s, who).beacon = null; }
@@ -928,14 +997,15 @@ function updateEclipse(s: BattleState, m: EclipseMech, who: MechanicOwner, dt: n
   const e = activeEclipse(s, who);
   const st = mstate(s, who);
   if (!e && st.eclipse) st.eclipse = null;
-  const r2 = m.radius * m.radius;
+  if (st.ultEclipse && st.ultEclipse.until <= s.time) st.ultEclipse = null;
+  const zones = zoneList(e, m.radius, st.ultEclipse);
   for (const u of s.units) {
     if (u.hp <= 0) continue;
     const mine = u.controller === who;
     const foe = u.side === 'enemy';
     if (!mine && !foe) continue;
     const key = mine ? ECL_ALLY : ECL_FOE;
-    const inside = !!e && dist2(u.pos, e) <= r2;
+    const inside = inZones(u.pos, zones);
     if (inside && mine) { u.veiledUntil = Math.max(u.veiledUntil ?? 0, s.time + 0.4); u.revealAt = Math.min(u.revealAt ?? m.reveal, m.reveal); u.exposedUntil = 0; }
     const has = u.buffs.some((b) => b.key === key);
     if (inside === has) continue;
@@ -1005,13 +1075,15 @@ export function activeHunt(s: BattleState, who: MechanicOwner = 'player'): { x: 
 
 function updateHunt(s: BattleState, m: HuntMech, who: MechanicOwner, dt: number): void {
   const st = mstate(s, who);
-  if (!st.hunt) return;
-  if (Math.floor(s.time * 4) === Math.floor((s.time - dt) * 4) && st.hunt.until > s.time) return;
+  if (!st.hunt && !st.ultHunt) return;
+  const ending = (st.hunt && st.hunt.until <= s.time) || (st.ultHunt && st.ultHunt.until <= s.time);
+  if (Math.floor(s.time * 4) === Math.floor((s.time - dt) * 4) && !ending) return;
   const e = activeHunt(s, who);
-  const r2 = m.radius * m.radius;
+  if (st.ultHunt && st.ultHunt.until <= s.time) st.ultHunt = null;
+  const zones = zoneList(e, m.radius, st.ultHunt);
   for (const u of s.units) {
     if (u.hp <= 0) continue;
-    const inside = !!e && dist2(u.pos, e) <= r2;
+    const inside = inZones(u.pos, zones);
     if (u.side === 'enemy') {
       if (inside && u.stats.moveSpeed > 0) {
         const cur = s.time < u.slowUntil ? u.slowFactor : 1;
@@ -1031,6 +1103,15 @@ function updateHunt(s: BattleState, m: HuntMech, who: MechanicOwner, dt: number)
   }
   if (!e) st.hunt = null;
 }
+
+type Zone = { x: number; y: number; r2: number };
+function zoneList(e: { x: number; y: number } | null, r: number, ult: { x: number; y: number; r: number } | null | undefined): Zone[] {
+  const out: Zone[] = [];
+  if (e) out.push({ x: e.x, y: e.y, r2: r * r });
+  if (ult) out.push({ x: ult.x, y: ult.y, r2: ult.r * ult.r });
+  return out;
+}
+const inZones = (p: Vec2, zs: Zone[]): boolean => zs.some((z) => dist2(p, z) <= z.r2);
 
 /* ───────────── 되감기 지대 ───────────── */
 

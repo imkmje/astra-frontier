@@ -16,6 +16,19 @@ const commander: CommanderDef = {
   themeColor: '#b8e05a',
   order: 11,
   startingSquad: [{ unitId: 'arc_hornbug', count: 4 }, { unitId: 'arc_swarmling', count: 4 }],
+  ultimate: {
+    name: '모체 강림',
+    description: '고른 곳에 점막이 다 퍼진 거대한 둥지가 솟아 30초 동안 버틴다(둥지 수 상한에 들지 않음). 거대 모체 1기와 산란충 떼가 세 번에 걸쳐 쏟아져 나와 30초 동안 싸운다.',
+    targeting: { type: 'point', previewRadius: 320 },
+    effects: [
+      { kind: 'spawnUnits', unitId: 'arc_mother', count: 1, scatter: 40, delay: 1, life: 30 },
+      { kind: 'spawnUnits', unitId: 'arc_spawnling', count: 6, scatter: 90, delay: 0.6, life: 30 },
+      { kind: 'spawnUnits', unitId: 'arc_spawnling', count: 6, scatter: 90, delay: 9, life: 22 },
+      { kind: 'spawnUnits', unitId: 'arc_spawnling', count: 6, scatter: 90, delay: 18, life: 13 },
+    ],
+    special: { kind: 'nest', life: 30 },
+    fx: { shake: 0.4, particles: 'smoke', color: '#b8e05a' },
+  },
   mechanic: {
     type: 'spawnNest',
     name: '산란 둥지',

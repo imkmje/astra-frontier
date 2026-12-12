@@ -290,7 +290,24 @@ export interface UltimateDef {
   fx?: FxCue;
   /** 영웅형: 사령관 유닛이 서 있는 자리에서 (살아 있어야 쓸 수 있다) */
   atHero?: boolean;
+  /** 4.49 고유 장치 규칙을 크게 다시 쓰는 궁극기 (mechanics.ts 의 ultSpecial) */
+  special?: UltSpecial;
 }
+
+/** 4.49 궁극기 전용 동작. 사령관 자신의 고유 장치 규칙(변이·장악·분신·일식·얼음판·둥지)을 빌려 쓴다 */
+export type UltSpecial =
+  /** 구역 안의 생체 병력 모두 변이 (생체량 없이) */
+  | { kind: 'mutate'; radius: number }
+  /** 구역 안 적을 maxUnits 기까지 빼앗는다 (hpCap 이하, 보스·건물 제외) */
+  | { kind: 'takeover'; radius: number; maxUnits: number; hpCap: number; duration: number }
+  /** 지도 위 내 병력마다 분신 하나 (최대 maxClones) */
+  | { kind: 'echoAll'; maxClones: number; duration: number }
+  /** 지도 전체 일식 */
+  | { kind: 'eclipse'; duration: number }
+  /** 지도 전체 얼음판 */
+  | { kind: 'hunt'; duration: number }
+  /** 고른 곳에 점막이 다 퍼진 큰 둥지 (life 초 뒤 시듦, 둥지 수 상한에 들지 않음) */
+  | { kind: 'nest'; life: number };
 
 /** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
 export interface DoctrineDef extends PassiveDef { unlockLevel: number }
@@ -733,14 +750,20 @@ export interface MechanicState {
   wrecks?: Array<{ defId: Id; pos: Vec2; at: number }>;
   /** 산란 둥지 유닛 uid (3.32, 오래된 것부터) */
   nests?: number[];
+  /** 4.49 그중 궁극기로 솟은 둥지 (둥지 수 상한에 들지 않는다) */
+  ultNests?: number[];
   /** 되감기용 기록 (3.33): 0.5초마다 내 병력 [uid, 병종, x, y, 체력, 보호막] */
   hist?: Array<{ t: number; u: Array<[number, Id, number, number, number, number]> }>;
   /** 일식 자리와 끝나는 시각 (3.34) */
   eclipse?: { x: number; y: number; until: number } | null;
+  /** 4.49 궁극기 일식 (지도 전체, 고유 장치 일식과 따로 겹친다) */
+  ultEclipse?: { x: number; y: number; until: number; r: number; dur: number } | null;
   /** 눈보라 자리와 끝나는 시각 (4.8) */
   blizzard?: { x: number; y: number; until: number } | null;
   /** 빙판 사냥터 자리와 끝나는 시각 (4.9) */
   hunt?: { x: number; y: number; until: number } | null;
+  /** 4.49 궁극기 얼음판 (지도 전체) */
+  ultHunt?: { x: number; y: number; until: number; r: number; dur: number } | null;
   /** 4.23 린네아 얼음 성소 */
   sanctum?: { x: number; y: number; until: number } | null;
   /** 4.45 과부하 폭주: 폭주가 끝나는 시각, 과열이 끝나는 시각, 다음 가슴 광선 시각 */
@@ -1061,6 +1084,8 @@ export interface ActiveEffectState {
   fromUid?: number;
   /** 4.48 궁극기에서 나온 효과 (보스 피해 절반) */
   ult?: boolean;
+  /** 4.49 궁극기에서 부른 병력의 주인 (AI 아군 궁극기는 AI 아군 병력으로) */
+  owner?: MechanicOwner;
 }
 
 export interface PointState {
@@ -1250,6 +1275,8 @@ export interface SoundEvent { kind: SoundKind; pos?: Vec2 }
 /** 생체량 변이 버프 key */
 export const MUTATION_KEY = 'mutation';
 /** 변이 변태 시간(초): 고치를 짓고 → 맥박 치며 → 껍질을 깨고 나온다. 이 동안은 움직이지도 쏘지도 않는다 */
+/** 4.48 궁극기가 열리는 사령관 레벨 (화면에서도 쓰므로 가벼운 이 파일에 둔다) */
+export const ULT_UNLOCK = 12;
 export const MORPH_TIME = 1.6;
 /** 변이 진행도: -1 = 변이 안 함, 0~1 = 변태 중, 1 = 끝남 (since 가 없는 예전 저장은 끝난 것으로 본다) */
 export function morphOf(u: { buffs: Array<{ key?: string; since?: number }> }, time: number): number {

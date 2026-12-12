@@ -713,12 +713,15 @@ function drawRemnants(ctx: CanvasRenderingContext2D, s: BattleState, ms: Mechani
 
 /** 일식 (3.34): 검은 원 + 가장자리 금빛 코로나. 끝나 갈수록 옅어진다 */
 function drawEclipse(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, cid: string, t: number): void {
-  const e = ms.eclipse;
-  if (!e || e.until <= s.time) return;
   const c = commanderById.get(cid);
   const m = c && grownMechanic(s, c, cid);
-  const R = m?.type === 'eclipse' ? m.radius : 190;
-  const k = Math.min(1, (e.until - s.time) / 1.5) * Math.min(1, (s.time - (e.until - (m?.type === 'eclipse' ? m.duration : 14))) / 0.6);
+  const e = ms.eclipse;
+  if (e && e.until > s.time) paintEclipse(ctx, s, e, m?.type === 'eclipse' ? m.radius : 190, m?.type === 'eclipse' ? m.duration : 14, t);
+  const u = ms.ultEclipse;
+  if (u && u.until > s.time) paintEclipse(ctx, s, u, u.r, u.dur, t);
+}
+function paintEclipse(ctx: CanvasRenderingContext2D, s: BattleState, e: { x: number; y: number; until: number }, R: number, dur: number, t: number): void {
+  const k = Math.min(1, (e.until - s.time) / 1.5) * Math.min(1, (s.time - (e.until - dur)) / 0.6);
   const g = ctx.createRadialGradient(e.x, e.y, R * 0.2, e.x, e.y, R);
   g.addColorStop(0, 'rgba(8,6,14,0.62)'); g.addColorStop(0.85, 'rgba(14,10,22,0.5)'); g.addColorStop(1, 'rgba(14,10,22,0)');
   ctx.globalAlpha = k; ctx.fillStyle = g;
@@ -738,13 +741,16 @@ function drawEclipse(ctx: CanvasRenderingContext2D, s: BattleState, ms: Mechanic
 
 /** 빙판 사냥터 (4.9): 반들거리는 얼음판 + 금 간 무늬 + 밖으로 도는 흰 테 */
 function drawHunt(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, cid: string, t: number): void {
-  const e = ms.hunt;
-  if (!e || e.until <= s.time) return;
   const c = commanderById.get(cid);
   const m = c && grownMechanic(s, c, cid);
-  const R = m?.type === 'iceHunt' ? m.radius : 220;
-  const dur = m?.type === 'iceHunt' ? m.duration : 8;
-  const k = Math.min(1, (s.time - (e.until - dur)) / 0.4) * Math.min(1, (e.until - s.time) / 0.8);
+  const e = ms.hunt;
+  if (e && e.until > s.time) paintHunt(ctx, s, e, m?.type === 'iceHunt' ? m.radius : 220, m?.type === 'iceHunt' ? m.duration : 8, t);
+  const u = ms.ultHunt;
+  // 지도 전체를 덮으므로 훨씬 옅게 (화면이 하얗게 바래지 않게)
+  if (u && u.until > s.time) paintHunt(ctx, s, u, u.r, u.dur, t, 0.35);
+}
+function paintHunt(ctx: CanvasRenderingContext2D, s: BattleState, e: { x: number; y: number; until: number }, R: number, dur: number, t: number, fade = 1): void {
+  const k = fade * Math.min(1, (s.time - (e.until - dur)) / 0.4) * Math.min(1, (e.until - s.time) / 0.8);
   const g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, R);
   g.addColorStop(0, 'rgba(235,248,255,0.38)'); g.addColorStop(0.9, 'rgba(200,232,255,0.28)'); g.addColorStop(1, 'rgba(200,232,255,0)');
   ctx.globalAlpha = k; ctx.fillStyle = g;

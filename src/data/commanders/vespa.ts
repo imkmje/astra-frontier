@@ -20,6 +20,14 @@ const commander: CommanderDef = {
   themeColor: '#ff6fb5',
   order: 18,
   startingSquad: [{ unitId: 'ves_larva', count: 6 }, { unitId: 'ves_stinger', count: 2 }],
+  ultimate: {
+    name: '군락 점령',
+    description: '고른 곳(반지름 260)의 적 가운데 가장 단단한 것부터 3기까지 숙주로 삼아 20초 동안 내 편으로 싸우게 한다. 숙주 장악과 달리 큰 적(원래 최대 체력 4000까지)도 빼앗는다. 보스·건물은 빼앗지 못한다.',
+    targeting: { type: 'point', previewRadius: 260 },
+    effects: [],
+    special: { kind: 'takeover', radius: 260, maxUnits: 3, hpCap: 4000, duration: 20 },
+    fx: { shake: 0.35, particles: 'smoke', color: '#ff6fb5' },
+  },
   mechanic: {
     type: 'hostTakeover',
     name: '숙주 장악',

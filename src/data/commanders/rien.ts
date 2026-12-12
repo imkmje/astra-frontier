@@ -18,6 +18,14 @@ const commander: CommanderDef = {
   themeColor: '#b9a6ff',
   order: 10,
   startingSquad: [{ unitId: 'rie_wisp', count: 6 }],
+  ultimate: {
+    name: '천의 잔상',
+    description: '지도 위 내 병력마다 반투명 분신 하나가 곁에 나타나 15초 동안 함께 싸운다(최대 24기, 분신 규칙은 잔향 분신과 같음).',
+    targeting: { type: 'global' },
+    effects: [],
+    special: { kind: 'echoAll', maxClones: 24, duration: 15 },
+    fx: { shake: 0.3, particles: 'energy', color: '#b9a6ff' },
+  },
   mechanic: {
     type: 'echoClone',
     name: '잔향 분신',
