@@ -84,7 +84,7 @@ const mission: MissionDef = {
       groups: [{ unitId: 'en_grasp', count: 2, spawnInterval: 2 }, { unitId: 'en_voice', count: 3, spawnInterval: 1 }, { unitId: 'en_maw', count: 2, spawnInterval: 1.5 }] },
     { id: 'g10', label: '문 너머의 「아귀」', trigger: { type: 'afterObjective', objectiveId: 'capAltar', delay: 12 }, spawnPointId: 'gate', targetPointId: 'altar', warningLead: 15,
       groups: [{ unitId: 'en_agwi', count: 1 }, { unitId: 'en_voice', count: 3, spawnInterval: 1 }] },
-    { id: 'g11', label: '마지막 손들', trigger: { type: 'afterObjective', objectiveId: 'capAltar', delay: 70 }, spawnPointId: 'spSE', targetPointId: 'playerBase', warningLead: 18, tactic: 'flank',
+    { id: 'g11', label: '마지막 손들', trigger: { type: 'afterObjective', objectiveId: 'capAltar', delay: 95 }, spawnPointId: 'spSE', targetPointId: 'playerBase', warningLead: 18, tactic: 'flank',
       groups: [{ unitId: 'en_grasp', count: 1 }, { unitId: 'en_maw', count: 2, spawnInterval: 1.5 }] },
     { id: 'g12', label: '마지막 굶주림', trigger: { type: 'afterObjective', objectiveId: 'capAltar', delay: 110 }, spawnPointId: 'spNE', targetPointId: 'altar', warningLead: 18,
       groups: [{ unitId: 'en_leech', count: 14, spawnInterval: 0.3 }, { unitId: 'en_siphon', count: 3, spawnInterval: 0.8 }] },
