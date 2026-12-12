@@ -38,7 +38,7 @@ export function HeroButton({ state: s, onFocus, onToast }: Props) {
 const S = {
   btn: {
     flex: 'none', pointerEvents: 'auto', position: 'relative', overflow: 'hidden', display: 'grid', alignContent: 'center', justifyItems: 'center',
-    gap: 2, minHeight: 56, minWidth: 'clamp(96px, 10vw, 124px)', padding: '0 10px',
+    gap: 1, minHeight: 52, minWidth: 'clamp(84px, 7.6vw, 100px)', padding: '0 8px',
   },
   bar: { position: 'absolute', left: 0, bottom: 0, height: 3 },
 } satisfies Record<string, CSSProperties>;

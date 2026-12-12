@@ -31,10 +31,10 @@ export function CommandDock({ state: s, onProduce, onInfo, onAutoAll }: Omit<Pro
           <button className="cbtn cut" style={{ ...S.autoAll, color: on ? 'var(--accent)' : 'var(--ink-dim)' }} data-st={on ? 'on' : undefined}
             onClick={onAutoAll} aria-pressed={on}
             aria-label={on ? `자동 생산 켜짐 (${n}종). 누르면 끔` : '자동 생산 꺼짐. 누르면 모든 병종 자동 생산'}>
-            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M20 12a8 8 0 1 1-2.3-5.6" /><path d="M20 4v4h-4" />{on && <path d="M9 12l2 2 4-4" />}
             </svg>
-            <span style={{ fontSize: 12, fontWeight: 700, lineHeight: 1.1 }}>{on ? (n === s.buildable.length ? '자동 전체' : `자동 ${n}종`) : '자동 끔'}</span>
+            <span style={{ fontSize: 11, fontWeight: 700, lineHeight: 1.1 }}>{on ? (n === s.buildable.length ? '자동' : `자동 ${n}`) : '자동 끔'}</span>
           </button>
         );
       })()}
@@ -54,17 +54,16 @@ export function CommandDock({ state: s, onProduce, onInfo, onAutoAll }: Omit<Pro
             style={{ ...S.card, opacity: ok || picked ? 1 : 0.55 }} state={picked ? 'on' : undefined}
             onTap={() => onProduce(id)} onHold={() => onInfo(id)}
             ariaLabel={`${def.name} 생산, 자재 ${cost.alloy}${cost.ether ? `, 에테르 ${cost.ether}` : ''}${picked ? ', 자동 생산 중' : ''}. 길게 누르면 설명`}>
-            <UnitThumb id={id} shape={def.visual.hull} size={44} />
-            <span style={{ display: 'grid', textAlign: 'left', lineHeight: 1.25, minWidth: 0 }}>
-              <span style={{ ...S.name, fontSize: def.name.length > 8 ? 12 : 14 }}>{def.name}</span>
-              <span className="tnum" style={{ fontSize: cost.ether > 0 ? 12 : 13, whiteSpace: 'nowrap' }}>
-                <span style={{ color: lackAlloy ? 'var(--threat)' : 'var(--alloy)' }}>{cost.alloy}</span>
-                {cost.ether > 0 && <span style={{ color: lackEther ? 'var(--threat)' : 'var(--ether)', marginLeft: 5 }}><Icon name="ether" size={11} />{cost.ether}</span>}
-              </span>
+            <UnitThumb id={id} shape={def.visual.hull} size={36} />
+            {/* 4.58: 이름만 가운데, 비용은 오른쪽 위 작은 숫자 */}
+            <span style={{ ...S.name, fontSize: def.name.length > 6 ? 11 : 13 }}>{def.name}</span>
+            <span className="tnum" style={S.cost}>
+              <span style={{ color: lackAlloy ? 'var(--threat)' : 'var(--alloy)' }}>{cost.alloy}</span>
+              {cost.ether > 0 && <span style={{ color: lackEther ? 'var(--threat)' : 'var(--ether)', marginLeft: 3 }}>◆{cost.ether}</span>}
             </span>
             {queued > 0 && <span className="tnum" style={S.badge}>{queued}</span>}
             {picked && <span style={S.autoTag}>자동</span>}
-            {idx < 6 && <KeyHint action={`unit${idx + 1}` as KeyAction} style={{ bottom: 3 }} />}
+            {idx < 6 && <KeyHint action={`unit${idx + 1}` as KeyAction} style={{ bottom: 2, right: 'auto', left: 2 }} />}
             {def.maxActive !== undefined && (
               <span className="tnum" style={{ ...S.autoTag, right: 'auto', left: 6, color: limited ? 'var(--threat)' : 'var(--ink-dim)' }}>
                 {activeCount(s, id)}/{def.maxActive}
@@ -137,12 +136,13 @@ const S = {
   // 3.31: 자리가 모자라면(사파리 글꼴이 넓은 경우 등) 화면 밖으로 밀리지 않고 카드가 줄어든다
   wrap: { position: 'relative', flex: '0 1 auto', minWidth: 0, display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'auto', marginLeft: 'auto' },
   // 이름은 잘라 내지 않고 두 줄까지 (낱말 단위로 줄바꿈) — 1024 너비에서 '방벽 수…'로 잘리던 문제 (3.39.1)
-  name: { fontSize: 14, lineHeight: 1.15, wordBreak: 'keep-all', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
-  card: { flex: '0 1 auto', position: 'relative', display: 'flex', alignItems: 'center', gap: 6, minHeight: 60, minWidth: 104, width: 'clamp(120px, 11.2vw, 144px)', padding: '0 8px 0 6px', overflow: 'hidden' },
-  autoAll: { flex: 'none', display: 'grid', placeItems: 'center', gap: 2, minHeight: 60, width: 64, padding: '4px 2px' },
-  autoTag: { position: 'absolute', top: 3, right: 4, fontSize: 11, fontWeight: 700, color: 'var(--accent)' },
+  name: { flex: 1, minWidth: 0, textAlign: 'left', paddingTop: 8, fontSize: 13, lineHeight: 1.1, wordBreak: 'keep-all', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
+  card: { flex: '0 1 auto', position: 'relative', display: 'flex', alignItems: 'center', gap: 4, minHeight: 52, height: 52, minWidth: 88, width: 'clamp(96px, 8.4vw, 112px)', padding: '0 6px 0 4px', overflow: 'hidden' },
+  autoAll: { flex: 'none', display: 'grid', placeItems: 'center', gap: 1, minHeight: 52, minWidth: 48, width: 48, padding: '2px' },
+  autoTag: { position: 'absolute', bottom: 2, right: 4, fontSize: 10, fontWeight: 700, color: 'var(--accent)' },
+  cost: { position: 'absolute', top: 2, right: 4, fontSize: 11, fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap' },
   badge: { position: 'absolute', top: 3, left: 3, minWidth: 18, height: 18, borderRadius: 4, background: 'var(--accent)', color: '#111210', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' },
-  queue: { height: 54, pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 3, padding: '0 3px 0 3px' },
-  chip: { flex: 'none', position: 'relative', minWidth: 48, minHeight: 48, padding: 0, display: 'grid', placeItems: 'center', overflow: 'hidden' },
+  queue: { height: 52, pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 3, padding: '0 3px 0 3px' },
+  chip: { flex: 'none', position: 'relative', minWidth: 44, minHeight: 44, padding: 0, display: 'grid', placeItems: 'center', overflow: 'hidden' },
   chipBar: { position: 'absolute', left: 0, bottom: 0, height: 3, background: 'var(--accent)' },
 } satisfies Record<string, CSSProperties>;

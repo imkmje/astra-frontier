@@ -156,7 +156,7 @@ export function SkillBar(p: SkillProps & { ether: number }) {
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M20 12a8 8 0 1 1-2.3-5.6" /><path d="M20 4v4h-4" />{on && <path d="M9 12l2 2 4-4" />}
             </svg>
-            <span style={{ fontSize: 12, fontWeight: 700, lineHeight: 1.1, textAlign: 'center', wordBreak: 'keep-all' }}>{on ? (n === p.skills.length ? '자동 전체' : `자동 ${n}개`) : '자동 끔'}</span>
+            <span style={{ fontSize: 11, fontWeight: 700, lineHeight: 1.1, textAlign: 'center', wordBreak: 'keep-all' }}>{on ? (n === p.skills.length ? '자동' : `자동 ${n}`) : '자동 끔'}</span>
           </button>
         );
       })()}
@@ -185,16 +185,15 @@ function SkillButton({ slot, cost, ether, aiming, auto, index, onPress, onHold }
       ariaLabel={`${sk.name} 스킬${auto ? ', 자동 사용 중' : ''}. 길게 누르면 설명`}
       style={S.skill} state={aiming ? 'aim' : ready ? 'ready' : undefined}>
       {auto && <span style={S.autoTag}>자동</span>}
-      {index < 4 && <KeyHint action={`skill${index + 1}` as KeyAction} style={{ top: 3, left: 3, right: 'auto', bottom: 'auto' }} />}
+      {index < 4 && <KeyHint action={`skill${index + 1}` as KeyAction} style={{ top: 2, left: 2, right: 'auto', bottom: 'auto' }} />}
       {/* 4.3 다시 쓸 수 있게 된 순간 한 번 반짝 */}
       {ready && <span key="ready" className="skill-ready" aria-hidden />}
       {/* 쿨타임: 시계 방향으로 걷히는 부채꼴 덮개 */}
       {frac > 0 && <span style={{ ...S.sweep, background: `conic-gradient(rgba(12,12,10,0.72) ${frac * 360}deg, transparent 0)` }} />}
-      <span style={{ position: 'relative', color: ready ? 'var(--accent)' : 'var(--ink-dim)' }}><SkillIcon id={sk.id} glyph={sk.glyph} size={paintedIcon(sk.id) ? 34 : 28} muted={!ready} /></span>
-      <span style={{ fontSize: 12, position: 'relative', textAlign: 'center', lineHeight: 1.15, wordBreak: 'keep-all' }}>{sk.name}</span>
-      <span className="tnum" style={{ fontSize: 13, position: 'relative', color: cd > 0 ? 'var(--ink)' : noEther ? 'var(--threat)' : 'var(--ether)' }}>
-        <Num>{cd > 0 ? `${Math.ceil(cd)}초` : `에테르 ${cost}`}</Num>
-      </span>
+      {/* 4.58: 그림만 크게. 비용은 오른쪽 위 작은 숫자, 재사용 대기는 가운데 숫자. 이름은 길게 눌러 설명에서 */}
+      <span style={{ position: 'relative', color: ready ? 'var(--accent)' : 'var(--ink-dim)', opacity: cd > 0 ? 0.45 : 1 }}><SkillIcon id={sk.id} glyph={sk.glyph} size={paintedIcon(sk.id) ? 36 : 28} muted={!ready} /></span>
+      {cd > 0 && <b className="tnum" style={S.cdNum}><Num>{Math.ceil(cd)}</Num></b>}
+      {cost > 0 && <span className="tnum" style={{ ...S.cost, color: noEther ? 'var(--threat)' : 'var(--ether)' }}>{cost}</span>}
     </HoldButton>
   );
 }
@@ -209,10 +208,12 @@ const S = {
   small: { fontSize: 13, color: 'var(--ink-dim)' },
   threat: { display: 'flex', alignItems: 'center', gap: 10, padding: '4px 14px 4px 8px', minWidth: 0, maxWidth: 380, flex: '1 1 380px', marginRight: 'auto', pointerEvents: 'auto' },
   skills: { flex: 'none', display: 'flex', gap: 8, pointerEvents: 'auto' },
-  skillAuto: { flex: 'none', display: 'grid', placeItems: 'center', alignContent: 'center', gap: 2, width: 56, padding: '4px 2px' },
-  skill: { flex: 'none', position: 'relative', overflow: 'hidden', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 1, width: 'clamp(72px, 7.2vw, 86px)', minHeight: 62, padding: '4px 4px' },
+  skillAuto: { flex: 'none', display: 'grid', placeItems: 'center', alignContent: 'center', gap: 1, width: 48, minWidth: 48, minHeight: 52, padding: '2px' },
+  skill: { flex: 'none', position: 'relative', overflow: 'hidden', display: 'grid', placeItems: 'center', width: 56, minWidth: 56, minHeight: 52, height: 52, padding: 0 },
+  cost: { position: 'absolute', top: 2, right: 4, fontSize: 12, fontWeight: 700, lineHeight: 1, textShadow: '0 1px 2px #000' },
+  cdNum: { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 18, color: '#fff', textShadow: '0 1px 3px #000' },
   sweep: { position: 'absolute', inset: 0 },
-  autoTag: { position: 'absolute', top: 2, right: 4, zIndex: 1, fontSize: 11, fontWeight: 700, color: 'var(--accent)' },
+  autoTag: { position: 'absolute', bottom: 2, right: 4, zIndex: 1, fontSize: 10, fontWeight: 700, color: 'var(--accent)' },
   speedGroup: { flex: 'none', display: 'flex', gap: 2, padding: 3, pointerEvents: 'auto' },
   speedBtn: { flex: 'none', width: 'clamp(46px, 4.6vw, 52px)', minWidth: 46, padding: 0, fontSize: 17, display: 'grid', placeItems: 'center' },
   exit: { flex: 'none', width: 'clamp(46px, 4.6vw, 52px)', minWidth: 46, padding: 0, fontSize: 18, pointerEvents: 'auto' },

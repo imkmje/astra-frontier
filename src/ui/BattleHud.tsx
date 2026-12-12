@@ -84,7 +84,7 @@ export function SquadPad(p: PadProps) {
         <span style={S.sub}>{p.rallySet ? '지정됨' : '기지 앞'}</span>
       </HoldButton>
       <HoldButton className="cbtn cut" style={S.padBtn} ariaPressed={p.upgradesOpen} onTap={p.onUpgrades} onHold={() => p.onInfo('upgrade')} ariaLabel="업그레이드">
-        <span>업그레이드</span>
+        <span style={{ whiteSpace: 'nowrap', fontSize: 13, letterSpacing: '-0.03em' }}>업그레이드</span>
         {p.research !== null && <span className="hud-bar" style={{ position: 'absolute', left: 0, bottom: 0, height: 3, background: 'var(--accent)', width: `${p.research * 100}%` }} />}
       </HoldButton>
     </div>
@@ -346,9 +346,9 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
 }
 
 const S = {
-  pad: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gridAutoRows: '1fr', gap: 2, height: '100%', width: 'clamp(240px, 22vw, 276px)', pointerEvents: 'auto' },
-  padBtn: { minHeight: 50, minWidth: 0, padding: '0 4px', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 0, lineHeight: 1.2, fontSize: 15 },
-  sub: { fontSize: 12, color: 'var(--ink-dim)' },
+  pad: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gridAutoRows: '1fr', gap: 2, height: '100%', width: 'clamp(196px, 17vw, 228px)', pointerEvents: 'auto' },
+  padBtn: { minHeight: 44, minWidth: 0, padding: '0 2px', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 0, lineHeight: 1.15, fontSize: 14 },
+  sub: { fontSize: 11, color: 'var(--ink-dim)' },
   edge: {
     position: 'absolute', transform: 'translate(-50%, -50%)', display: 'flex', alignItems: 'center', gap: 4,
     minHeight: 44, minWidth: 0, padding: '0 10px', background: 'rgba(20,24,28,0.88)', zIndex: 3,

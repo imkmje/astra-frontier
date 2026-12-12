@@ -45,7 +45,7 @@ export function UltButton({ state: s, aiming, onUse, onInfo, onToast }: Props) {
           strokeDasharray={`${C * Math.min(1, st.charge)} ${C}`} transform="rotate(-90)" />
       </svg>
       <span style={{ fontSize: 11, fontWeight: 700, color: ready ? '#ffe7a8' : 'var(--ink-dim)', position: 'relative' }}>궁극기</span>
-      <span style={{ fontSize: 13, fontWeight: 800, lineHeight: 1.15, color: ready ? '#ffd36b' : 'var(--ink)', position: 'relative', textAlign: 'center', wordBreak: 'keep-all', maxWidth: '82%' }}>{ult.name}</span>
+      <span style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.1, color: ready ? '#ffd36b' : 'var(--ink)', position: 'relative', textAlign: 'center', wordBreak: 'keep-all', maxWidth: '72%' }}>{ult.name}</span>
       <span className="tnum" style={{ fontSize: 12, color: ready ? '#ffe7a8' : 'var(--ink-dim)', position: 'relative' }}>{ready ? '준비 완료' : `${Math.floor(st.charge * 100)}%`}</span>
     </HoldButton>
   );
@@ -122,7 +122,7 @@ export function UltCutIn({ state: s }: { state: BattleState }) {
 const S = {
   btn: {
     flex: 'none', pointerEvents: 'auto', position: 'relative', display: 'grid', alignContent: 'center', justifyItems: 'center',
-    gap: 1, width: 126, height: 126, minWidth: 0, padding: 0, borderRadius: '50%',
+    gap: 0, width: 100, height: 100, minWidth: 0, padding: 0, borderRadius: '50%',
   },
   ring: { position: 'absolute', inset: 3, width: 'calc(100% - 6px)', height: 'calc(100% - 6px)', pointerEvents: 'none' },
   cut: { position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 40, display: 'grid', alignItems: 'center' },

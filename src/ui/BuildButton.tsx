@@ -23,9 +23,9 @@ export function BuildButton({ state: s, open, aimingId, onToggle, onPick, onToas
     <div style={{ position: 'relative', pointerEvents: 'auto', display: 'grid' }}>
       <button className="cbtn cut" aria-pressed={open || !!aimingId} aria-expanded={open} onClick={onToggle} style={S.btn} data-key="build"
         aria-label={`건설: 방어 시설 ${n}/${DEFENSE_LIMIT}`}>
-        <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)' }}>건설</span>
-        <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>
-          방어 시설 {n}/{DEFENSE_LIMIT}{building ? ` · 짓는 중 ${building}` : ''}
+        <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)' }}>건설</span>
+        <span className="tnum" style={{ fontSize: 11, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>
+          시설 {n}/{DEFENSE_LIMIT}{building ? ` · 짓는 중 ${building}` : ''}
         </span>
       </button>
       {open && (
@@ -65,7 +65,7 @@ export function BuildButton({ state: s, open, aimingId, onToggle, onPick, onToas
 const S = {
   btn: {
     position: 'relative', display: 'grid', alignContent: 'center', justifyItems: 'center', gap: 2,
-    minHeight: 56, minWidth: 'clamp(96px, 10vw, 124px)', padding: '0 10px', width: '100%',
+    minHeight: 52, minWidth: 'clamp(84px, 7.6vw, 100px)', padding: '0 8px', width: '100%',
   },
   pop: {
     position: 'absolute', left: 0, bottom: 'calc(100% + 6px)', width: 'min(400px, 40vw)', display: 'grid', gap: 6, padding: 10,
