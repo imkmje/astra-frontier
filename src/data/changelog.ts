@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.53.2', date: '2026-12-12', kind: 'patch',
+    title: '벨로 칭호 세력 이름 맞춤',
+    changes: [
+      { category: '수정', text: '벨로의 칭호와 소개에 남아 있던 옛 세력 이름 「항성」을 화면에 쓰는 이름 「태양족」으로 바꿨습니다 (태양족 결투 기사).' },
+    ],
+  },
+  {
     version: '4.53.1', date: '2026-12-12', kind: 'patch',
     title: '아이언클레드·로건 세기 조정 · 결과 화면 줄바꿈',
     changes: [
