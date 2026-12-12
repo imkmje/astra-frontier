@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.52.4', date: '2026-12-12', kind: 'patch',
+    title: '벨로 새 초상화',
+    changes: [
+      { category: '변경', text: '항성 결투 기사 벨로의 초상화를 태양족 결에 맞게 바꿨습니다. 맨얼굴 대신 청동 가면과 불꽃 후광, 불씨 금이 간 흑요석 갑옷입니다.' },
+    ],
+  },
+  {
     version: '4.52.3', date: '2026-12-12', kind: 'patch',
     title: '빠진 스킬 그림 채우기',
     changes: [
