@@ -389,7 +389,8 @@ export function canCast(s: BattleState, slotIndex: number): CastResult {
   if (!skill) return { ok: false, reason: 'unknown' };
   if (slot.cooldownLeft > 0) return { ok: false, reason: 'cooldown' };
   if (s.resources.ether < skillEtherCost(s, slotIndex)) return { ok: false, reason: 'ether' };
-  if (heroBoundSlot(s, slotIndex) && heroCastCheck(s, { x: -1e9, y: -1e9 }) === 'hero') return { ok: false, reason: 'hero' };
+  // 사령관 곁에서만 쓰는 스킬, 또는 사령관 몸에서 나가는 스킬(4.47 회전 베기 등): 사령관이 쓰러져 있으면 못 쓴다
+  if ((heroBoundSlot(s, slotIndex) || (skill.fromHero && slot.source === 'main' && heroDefOf(s))) && heroCastCheck(s, { x: -1e9, y: -1e9 }) === 'hero') return { ok: false, reason: 'hero' };
   return { ok: true };
 }
 

@@ -12,7 +12,7 @@
 import type { CSSProperties } from 'react';
 import { commanderById, unitById } from '../data/registry';
 import { HoldButton } from './HoldButton';
-import { activeBlizzard, activeEclipse, activeHunt, activeSanctum, liveNests, mechanicOf, raisedUnits, siegeSummary, overdriveOf, suitHero, useOverdrive } from '../engine/mechanics';
+import { activeBlizzard, activeEclipse, activeHunt, activeSanctum, liveNests, mechanicOf, raisedUnits, siegeSummary, overdriveOf, suitHero, useOverdrive, duelOf, useDuel } from '../engine/mechanics';
 import type { BattleState } from '../engine/types';
 
 interface Props {
@@ -38,7 +38,22 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
   let fill: number | null = null;
   let onClick = onAim;
 
-  if (m.type === 'overdrive') {
+  if (m.type === 'duel') {
+    const du = duelOf(s);
+    const hero = suitHero(s, m);
+    title = du.active > 0 ? '결투 중' : '결투 선포';
+    ready = !!hero && du.active <= 0 && du.wait <= 0;
+    fill = du.active > 0 ? du.active / m.duration : 1 - du.wait / m.cooldown;
+    sub = !hero ? '기사 회복 중' : du.active > 0 ? `${Math.ceil(du.active)}초 남음` : ready ? `준비 · 승리 ${du.wins}` : `${Math.ceil(du.wait)}초 뒤`;
+    onClick = () => {
+      const r = useDuel(s);
+      if (r.ok) { const t = duelOf(s).target; onToast(`결투 선포! 상대: ${t ? unitById.get(t.defId)?.name ?? '적' : '적'}. 쓰러뜨리면 체력 회복과 사기 상승`); return; }
+      if (r.reason === 'noTitan') onToast('기사가 회복 중입니다. 기지에서 다시 나오면 쓸 수 있습니다');
+      else if (r.reason === 'noTarget') onToast('기사 곁에 결투할 적이 없습니다. 적에게 다가간 뒤 누르세요');
+      else if (du.active > 0) onToast('이미 결투 중입니다');
+      else onToast(`${Math.ceil(du.wait)}초 뒤에 다시 선포할 수 있습니다`);
+    };
+  } else if (m.type === 'overdrive') {
     const od = overdriveOf(s);
     const hero = suitHero(s, m);
     title = od.active > 0 ? '폭주 중' : od.heat > 0 ? '과열' : '과부하 폭주';
@@ -259,6 +274,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
   if (!m) return null;
   const how = m.type === 'raiseDead' ? '자동 — 누를 필요 없음. 버튼에는 지금 서 있는 망령 수가 보입니다'
     : m.type === 'siegeMode' ? '공성 병종을 고른 뒤 버튼을 누르면 전개·해제'
+    : m.type === 'duel' ? `기사 곁에 적이 있을 때 누르면 가장 강한 적(보스·큰 적 먼저)과 ${m.duration}초 결투 (조준 없음). 이기면 대기시간 절반을 돌려받습니다`
     : m.type === 'overdrive' ? `출력 막대가 다 차면 눌러서 ${m.duration}초 폭주 (조준 없음). 적 곁에서 싸우면 빨리 찹니다`
     : m.type === 'dropBeacon' ? '버튼을 누른 뒤 지도에서 강하 지점을 고르기 (충전 없음)'
     : '아래 막대가 다 차면 버튼을 누른 뒤 지도에서 쓸 곳을 고르기';

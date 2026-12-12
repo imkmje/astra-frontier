@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { COMMANDER_MODELS } from './commanderModels';
+import { KNIGHT_STRIDE, SOLO_UNITS, SWING_UNITS } from './knightModel';
 import * as M from '../mockup/models';
 import * as F from './frontierModels';
 import { SIGNATURES, SOLDIER_SIGS } from './signatures';
@@ -53,6 +54,7 @@ export const LIVERIES: Record<string, Livery> = {
   veil: { id: 'veil', hull: 0x3e5a66, dark: 0x22323a, accent: 0x7ff0ff },            // 위상: 짙은 청록, 물빛 발광
   linnea: { id: 'linnea', hull: 0x8fb4b0, dark: 0x2f4a4c, accent: 0x8ff0dc },     // 얼음 성소: 청록 빙하빛
   vespa: { id: 'vespa', hull: 0x5a3046, dark: 0x2e1a26, accent: 0xff6fb5 },        // 기생 군락: 검붉은 껍질, 분홍 독빛
+  velo: { id: 'velo', hull: 0x9a8f80, dark: 0x3a332c, accent: 0xffb347 },            // 결투 기사: 무딘 강철, 달군 쇳빛 주황
   skadi: { id: 'skadi', hull: 0x7e8e9c, dark: 0x343e4a, accent: 0xe6f6ff },          // 서리 사냥꾼: 잿빛 눈, 흰 얼음빛
   borea: { id: 'borea', hull: 0x8ea4b6, dark: 0x3e4c5a, accent: 0x9fd8ff },          // 서리: 눈빛 흰 장갑, 얼음 하늘빛
 };
@@ -370,7 +372,10 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
       // 제 색을 지켜야 하는 재질(userData.kit: 흑요석·결정)은 아군 공통 보정을 건너뛴다
       const recolor = (m: THREE.Material): THREE.Material => (m.userData.kit || !base ? m.clone() : base(m));
       const g = build(ph); F.shadeChitin(g); F.shadeModel(g);
-      return { model: bakeM(g, { recolor }), base: 0 };
+      const model = bakeM(g, { recolor });
+      // 4.47 혼자 크게 그리는 사람 모양(기사): 위에서 본 폭이 좁으니 키로 몸집을 잡는다
+      if (SOLO_UNITS.has(sig.slice(3))) model.footprint = model.height * 0.38;
+      return { model, base: 0 };
     }
   }
   const mech = mechFor(kind, variant, lv, sig);
@@ -604,7 +609,9 @@ export class UnitLayer {
   kindOf(def: UnitDef): { kind: ModelKind; variant: Variant; livery: Livery; sig: string } {
     let k = this.kindCache.get(def.id);
     if (!k) {
-      const c = classify(def);
+      let c = classify(def);
+      // 4.47 영웅 기사: 보병이지만 세 명 한 조가 아니라 한 명을 크게
+      if (SOLO_UNITS.has(def.id) && c.kind === 'soldier') c = { ...c, kind: 'walker' };
       const own = this.owner(def.id);
       k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY, sig: def.id in SHIP_UNITS && c.variant !== 'enemy' ? `ship:${def.id}` : def.id in TURRET_UNITS ? `tur:${def.id}` : def.visual.kit && c.variant === 'enemy' ? `${ENEMY_KIT}${def.visual.kit}${def.visual.tone ? `:${def.visual.tone}` : ''}` : def.id in COMMANDER_MODELS ? `um:${def.id}` : def.id in SIGNATURES ? def.id : c.kind === 'soldier' && own && own in SOLDIER_SIGS && c.variant !== 'enemy' ? `cmd:${own}` : '' };
       this.kindCache.set(def.id, k);
@@ -626,7 +633,7 @@ export class UnitLayer {
     const key = `${kind}:${variant}:${lv.id}:${f}:${sig}`;
     let p = this.pools.get(key);
     if (!p) {
-      emblemNext = wantsEmblem(kind, variant, lv) ? { lv, backing: variant !== 'bio' } : null;
+      emblemNext = wantsEmblem(kind, variant, lv) && !(sig.startsWith('um:') && SOLO_UNITS.has(sig.slice(3))) ? { lv, backing: variant !== 'bio' } : null;
       let tpl: Template;
       try { tpl = buildTemplate(kind, variant, lv, f === SHOOT_FRAME ? SHOOT_POSE : f < 0 ? -1 : f / F.WALK_FRAMES, sig); } finally { emblemNext = null; }
       if (f >= 0) tpl.model.footprint = this.pool(kind, variant, lv, -1, sig).tpl.model.footprint;
@@ -637,7 +644,9 @@ export class UnitLayer {
 
   /** 걷는 중이면 자세 번호, 아니면 -1. rate: 1m 갈 때 걸음 주기 수 */
   private frameOf(kind: ModelKind, u: UnitState, def: UnitDef, t: number, k = 0): number {
-    const stride = WALK_STRIDE[kind];
+    // 4.47 칼을 휘두르는 순간(근접 베기)은 걷든 서든 휘두르는 자세
+    if (u.recoil > 0.3 && SWING_UNITS.has(def.id) && unitLook.frontier) return SHOOT_FRAME;
+    const stride = KNIGHT_STRIDE[def.id] ?? WALK_STRIDE[kind];
     if (!unitLook.frontier || !stride) return -1;
     const v = Math.hypot(u.vel.x, u.vel.y) * 0.1; // m/s
     if (v < 0.15) {

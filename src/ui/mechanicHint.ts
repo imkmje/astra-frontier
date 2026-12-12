@@ -100,6 +100,8 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
     }
     case 'dropBeacon':
       return { key: 'beacon', now: true, title: '발키리의 고유 장치: 강하 지점', text: '깜빡이는 [강하 지점]을 누른 뒤 싸우는 곳 가까이를 누르세요. 거기 신호기가 서고, 새로 뽑은 병력이 기지 대신 그곳으로 곧장 떨어집니다.' };
+    case 'duel':
+      return { key: 'duel', now: true, title: '기사의 고유 장치: 결투 선포', text: '기사가 적에게 다가가면 [결투 선포]를 눌러 보세요. 곁에서 가장 강한 적과 결투가 시작됩니다. 결투 중에는 그 적을 두 배로 베고, 다른 적에게는 덜 맞습니다. 이기면 체력을 되찾고 곁의 아군이 빨라집니다.' };
     case 'overdrive':
       return { key: 'overdrive', now: true, title: '레녹스의 고유 장치: 과부하 폭주', text: '강화복이 싸우면 [과부하 폭주] 막대가 찹니다. 다 차면 눌러 보세요. 12초 동안 광선을 빠르게 연사하고 가슴 광선을 저절로 쏩니다. 끝나면 5초 동안 과열돼 느려지니, 적이 몰려올 때 쓰세요.' };
     case 'siegeMode': {

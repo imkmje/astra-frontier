@@ -33,6 +33,8 @@ export function updateEffects(s: BattleState, ctx: BattleCtx, dt: number, contro
 function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, controllerOfSide: (side: Side) => Controller): void {
   const e = fx.effect;
   const color = colorOf(ctx, fx.side);
+  // 4.47 쓴 유닛을 따라다니는 지대(회전 베기)
+  if (fx.fromUid !== undefined && e.kind === 'zone') { const o = s.units.find((u) => u.uid === fx.fromUid && u.hp > 0); if (o) { fx.pos.x = o.pos.x; fx.pos.y = o.pos.y; } else fx.done = true; }
   switch (e.kind) {
     case 'siegeVolley': {
       // 공성 중인 아군이 각자 한 발씩: 사거리(×rangeMul) 안에 지점이 있어야 쏠 수 있다
@@ -81,7 +83,7 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
         for (const u of s.units) {
           if (u.side === fx.side || u.hp <= 0) continue;
           if (dist2(u.pos, fx.pos) > (e.radius + u.radius) ** 2) continue;
-          damageUnit(s, ctx, u, e.damagePerTick * fx.scale);
+          damageUnit(s, ctx, u, e.damagePerTick * fx.scale, fx.fromUid ?? null);
           if (e.slow) { u.slowFactor = 1 - e.slow; u.slowUntil = s.time + e.tickInterval + 0.05; }
         }
         emit(s, 'spark', fx.pos, color, { count: 4, speed: e.radius * 2, life: 0.3, size: 2 });

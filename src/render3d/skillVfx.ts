@@ -251,6 +251,81 @@ function chestBeamShow(e: ActiveEffectState, ground: Ground): Show {
   };
 }
 
+/* ───── 4.47 대검: 열파 검기 · 회전 베기 ───── */
+let crescentGeo: THREE.BufferGeometry | null = null;
+let crescentThin: THREE.BufferGeometry | null = null;
+/** 반지름 1 의 초승달 띠 (+x 쪽이 가운데, 바닥에 눕힘) */
+function crescent(thin = false): THREE.BufferGeometry {
+  if (thin) return (crescentThin ??= new THREE.RingGeometry(0.93, 1, 40, 1, -0.55, 1.1).rotateX(-Math.PI / 2));
+  return (crescentGeo ??= new THREE.RingGeometry(0.72, 1, 40, 1, -0.7, 1.4).rotateX(-Math.PI / 2));
+}
+
+/** 열파 검기: 칼을 휘두른 자리에서 주황빛 초승달이 앞으로 뻗어 나가며 넓어지고 옅어진다 */
+function waveShow(e: ActiveEffectState, ground: Ground): Show {
+  const fx = e.effect as Extract<ActiveEffectState['effect'], { kind: 'beam' }>;
+  const L = fx.length * K;
+  const col = colorOf(e);
+  const root = new THREE.Group();
+  const outer = new THREE.Mesh(crescent(), glowMat(col)); root.add(outer);
+  const core = new THREE.Mesh(crescent(true), glowMat(new THREE.Color(1, 0.95, 0.85))); root.add(core);
+  const trail = new THREE.Mesh(crescent(), glowMat(col.clone().multiplyScalar(0.6))); root.add(trail);
+  const dur = Math.max(0.2, fx.duration);
+  const X0 = e.pos.x * K, Z0 = e.pos.y * K;
+  return {
+    root, tail: 0.3,
+    tick(live, after, t) {
+      void t;
+      const src = live ?? e;
+      root.position.set(X0, ground(X0, Z0) + 1.1, Z0);
+      root.rotation.y = -src.dir;
+      const el = live ? live.elapsed : dur + after;
+      const k = clamp01(el / (dur + 0.3));
+      const r = 1.2 + (L - 1.2) * easeOut(k);
+      const fade = clamp01(1 - k) * (live ? 1 : clamp01(1 - after / 0.3));
+      outer.scale.set(r, 1, r * (0.9 + 0.3 * k));
+      core.scale.set(r * 1.01, 1, r * (0.9 + 0.3 * k));
+      trail.scale.set(r * 0.8, 1, r * 0.8 * (0.9 + 0.3 * k)); trail.position.y = -0.15;
+      (outer.material as THREE.MeshBasicMaterial).opacity = 0.75 * fade;
+      (core.material as THREE.MeshBasicMaterial).opacity = 0.95 * fade;
+      (trail.material as THREE.MeshBasicMaterial).opacity = 0.3 * fade;
+    },
+  };
+}
+
+/** 회전 베기: 기사를 따라다니며 칼날 고리 두 개가 빠르게 돈다 */
+function spinShow(e: ActiveEffectState, ground: Ground): Show {
+  const sh = S();
+  const fx = e.effect as Extract<ActiveEffectState['effect'], { kind: 'zone' }>;
+  const R = fx.radius * K;
+  const col = colorOf(e);
+  const root = new THREE.Group();
+  const blades = new THREE.Group(); root.add(blades);
+  for (let i = 0; i < 2; i++) {
+    const b = new THREE.Mesh(crescent(), glowMat(col)); b.rotation.y = i * Math.PI; b.scale.setScalar(R); blades.add(b);
+    const c = new THREE.Mesh(crescent(true), glowMat(new THREE.Color(1, 0.95, 0.85))); c.rotation.y = i * Math.PI; c.scale.setScalar(R * 1.01); blades.add(c);
+  }
+  const floor = new THREE.Mesh(sh.disc, glowMat(col, sh.soft)); floor.scale.setScalar(R); root.add(floor);
+  const rim = new THREE.Mesh(sh.thin, glowMat(col)); rim.scale.setScalar(R); root.add(rim);
+  return {
+    root, tail: 0.3,
+    tick(live, after, t) {
+      const src = live ?? e;
+      const X = src.pos.x * K, Z = src.pos.y * K;
+      const g = ground(X, Z);
+      root.position.set(X, g + 0.05, Z);
+      const el = live ? live.elapsed : fx.duration + after;
+      const rise = easeOut(clamp01(el / 0.2));
+      const fade = live ? clamp01((fx.duration - el) / 0.3 + 0.3) : clamp01(1 - after / 0.3) * 0.3;
+      blades.position.y = 1.0;
+      blades.rotation.y = -t * 14;
+      blades.scale.setScalar(rise);
+      for (const m of blades.children) (((m as THREE.Mesh).material) as THREE.MeshBasicMaterial).opacity = 0.8 * fade;
+      (floor.material as THREE.MeshBasicMaterial).opacity = 0.25 * fade;
+      (rim.material as THREE.MeshBasicMaterial).opacity = 0.5 * fade;
+    },
+  };
+}
+
 /** 지대 (느리게 하기·지속 피해) */
 function zoneShow(e: ActiveEffectState, ground: Ground): Show {
   const sh = S();
@@ -427,8 +502,8 @@ export class SkillVfx {
   private make(e: ActiveEffectState, ground: Ground): Show | null {
     switch (e.effect.kind) {
       case 'damageArea': return strikeShow(e, ground);
-      case 'beam': return e.fromUid !== undefined ? chestBeamShow(e, ground) : beamShow(e, ground);
-      case 'zone': return zoneShow(e, ground);
+      case 'beam': return e.effect.wave ? waveShow(e, ground) : e.fromUid !== undefined ? chestBeamShow(e, ground) : beamShow(e, ground);
+      case 'zone': return e.effect.spin ? spinShow(e, ground) : zoneShow(e, ground);
       case 'barrier': return barrierShow(e, ground);
       case 'buff': return e.effect.radius ? pulseShow(e, ground, e.effect.radius) : null;
       case 'heal': return e.effect.radius ? pulseShow(e, ground, e.effect.radius) : null;

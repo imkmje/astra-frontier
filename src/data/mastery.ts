@@ -227,6 +227,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '반응로 조율', describe: (n) => `강화복 공격력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'attackDamage', op: 'mul', value: 0.015 * n, filter: { unitIds: ['lnx_suit'] } }] },
   },
+  velo: {
+    troops: { name: '대검 단련', describe: (n) => `기사 최대 체력 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['vlo_knight'] } }] },
+    command: { name: '결투 예법', describe: (n) => `결투 선포 대기 -${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'duel' ? { ...m, cooldown: m.cooldown * (1 - 0.02 * n) } : m) },
+    signature: { name: '일격의 무게', describe: (n) => `결투 상대에게 주는 피해 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'duel' ? { ...m, partnerMul: m.partnerMul * (1 + 0.03 * n) } : m) },
+  },
   grit: {
     troops: { name: '고철 환급', describe: (n) => `쓰러진 병력의 자재 환급 +${pct(0.01 * n)}p`,
       modifiers: (n, mine) => [{ stat: 'scrapRefund', op: 'add', value: 0.01 * n, filter: mine }] },

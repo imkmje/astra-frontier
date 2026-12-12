@@ -130,6 +130,8 @@ export interface ProjectileDef {
   slow?: { factor: number; duration: number };
   /** (3.33) 맞은 적 하나를 이 초 동안 멈춰 세운다 (움직이지도 쏘지도 못함) */
   stun?: number;
+  /** 4.47 근접 휩쓸기: 쏘지 않고 곧바로 앞쪽 부채꼴(반지름 radius, 좌우 arc 도) 안의 적 모두를 벤다 */
+  cleave?: { radius: number; arc: number };
 }
 
 /* ────────────────────────────── 유닛 ────────────────────────────── */
@@ -160,6 +162,8 @@ export interface UnitStats {
   shatter?: number;
   /** (4.13) 흡혈: 깎은 체력 × 이 비율만큼 회복 */
   lifesteal?: number;
+  /** 4.47 버티기: 체력이 25% 아래로 처음 떨어질 때 이 초 동안 무적 (한 목숨에 한 번) */
+  lastStand?: number;
   healRange?: number;
   sightRange?: number;
   /** 받는 피해 배율. 데이터에 적지 않는다: 'damageTaken' 수정자로만 바뀐다 (기본 1) */
@@ -226,8 +230,8 @@ export type UnitRole = 'front' | 'back';
 export type Effect =
   | { kind: 'damageArea'; radius: number; damage: number; delay?: number; siegeMultiplier?: number }
   | { kind: 'bombardment'; shells: number; interval: number; spread: number; shellRadius: number; damagePerShell: number }
-  | { kind: 'beam'; width: number; length: number; damagePerSecond: number; duration: number; sweep?: boolean }
-  | { kind: 'zone'; radius: number; duration: number; tickInterval: number; damagePerTick: number; slow?: number }
+  | { kind: 'beam'; width: number; length: number; damagePerSecond: number; duration: number; sweep?: boolean; /** 4.47 칼에서 뻗는 열파 (연출만 다름) */ wave?: boolean }
+  | { kind: 'zone'; radius: number; duration: number; tickInterval: number; damagePerTick: number; slow?: number; /** 4.47 회전 베기: 쓴 유닛을 따라다니고 칼날 고리로 그린다 */ spin?: boolean }
   | { kind: 'spawnUnits'; unitId: Id; count: number; delay?: number; scatter: number }
   | { kind: 'barrier'; radius: number; hp: number; duration: number }
   | { kind: 'buff'; modifiers: StatModifier[]; duration: number; radius?: number /* 생략 시 전역 */ }
@@ -414,6 +418,10 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 4.45 레녹스 · 과부하 폭주: 강화복(heroId)이 살아 있으면 출력(charge)이 찬다 — 평소 idleTime 초, 적이 곁(combatRadius)에 있으면 combatTime 초에 가득.
    *  가득 차면 버튼으로 duration 초 폭주: 강화복에 burst 수정자, 평타가 burstProjectile 로 바뀌고 chestEvery 초마다 가장 가까운 적에게 가슴 광선을 자동으로 쏜다.
    *  폭주가 끝나면 overheat 초 과열(heat 수정자) — 그동안 출력은 차지 않는다. */
+  /** 4.47 결투 선포: 사령관 곁(pickRadius)의 가장 강한 적과 결투장(arenaRadius)을 연다. 결투 중 상대에게 주는 피해 × partnerMul,
+   *  다른 적에게 받는 피해 × otherMul. 상대를 쓰러뜨리면 체력 winHeal 회복·대기시간 winRefund 돌려받기·곁의 아군 rally 버프 */
+  | { type: 'duel'; heroId: Id; cooldown: number; pickRadius: number; arenaRadius: number; duration: number; partnerMul: number; otherMul: number;
+      winHeal: number; winRefund: number; rallyRadius: number; rally: StatModifier[]; rallyDuration: number }
   | { type: 'overdrive'; heroId: Id; idleTime: number; combatTime: number; combatRadius: number; duration: number; overheat: number;
       burst: StatModifier[]; heat: StatModifier[]; burstProjectile: ProjectileDef;
       chestEvery: number; chestDamage: number; chestRange: number; chestWidth: number }
@@ -709,6 +717,10 @@ export interface MechanicState {
   sanctum?: { x: number; y: number; until: number } | null;
   /** 4.45 과부하 폭주: 폭주가 끝나는 시각, 과열이 끝나는 시각, 다음 가슴 광선 시각 */
   overdrive?: { until: number; heatUntil: number; beamAt: number };
+  /** 4.47 결투: 지금 결투(없으면 null), 다음에 쓸 수 있는 시각, 이긴 횟수 */
+  duel?: { heroUid: number; targetUid: number; center: Vec2; until: number } | null;
+  duelReadyAt?: number;
+  duelWins?: number;
   /** 쓰러진 적의 넋 (3.35) */
   remnants?: Array<{ defId: Id; pos: Vec2; at: number }>;
   /** 거대 자석 (3.36): 쓴 횟수와 마지막 결과 (세운 수·끌어온 수·빨아들인 잔해) */
@@ -931,6 +943,14 @@ export interface UnitState {
   revealAt?: number;
   /** 은신 병종이 쏜 뒤 드러나 있는 시각 */
   exposedUntil?: number;
+  /** 4.47 결투 중: 상대(partner)에게 받는 피해 × partnerMul, 다른 적에게 받는 피해 × otherMul (until 까지) */
+  duel?: { partner: number; until: number; partnerMul: number; otherMul: number };
+  /** 4.47 이 시각까지 피해를 받지 않는다 (버티기) */
+  invulnUntil?: number;
+  /** 4.47 버티기를 이번 목숨에 이미 썼다 */
+  lastStandUsed?: boolean;
+  /** 4.47 근접 휩쓸기를 한 시각 (3D 휘두르기 연출용) */
+  swingAt?: number;
   nextSpawnAt?: number;
   /** (1.3) 낳아 준 유닛 */
   parentUid?: number;
@@ -1190,7 +1210,7 @@ export type SoundKind =
   | 'shotLight' | 'shotHeavy' | 'shotRail' | 'shotBeam' | 'shotMissile'
   | 'boomSmall' | 'boomBig' | 'deathSmall' | 'deathBig' | 'baseHit'
   | 'skill' | 'warn' | 'wave' | 'ready' | 'captureWin' | 'captureLose' | 'upgrade'
-  | 'thrust' | 'suitShift';
+  | 'thrust' | 'suitShift' | 'slash' | 'duel';
 
 /** pos 가 없으면 화면 전체에 들리는 알림음 */
 export interface SoundEvent { kind: SoundKind; pos?: Vec2 }

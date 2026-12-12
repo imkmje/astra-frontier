@@ -46,6 +46,11 @@ if (q.get('suit')) {
   const { SUIT_DRAFTS } = await import('./suitDrafts');
   items.splice(0, items.length, ...SUIT_DRAFTS.map(([k, b]) => [k, () => b()] as [string, (ph?: number) => THREE.Object3D]));
 }
+// ?knight=1 : 벨로 결투 기사 시안 (4.47)
+if (q.get('knight')) {
+  const { KNIGHT_DRAFTS } = await import('./knightDrafts');
+  items.splice(0, items.length, ...KNIGHT_DRAFTS.map(([k, b]) => [k, () => b()] as [string, (ph?: number) => THREE.Object3D]));
+}
 const skip = q.get('skip');
 let list = items.filter(([k]) => (!only || k.toLowerCase().includes(only.toLowerCase())) && (!skip || !k.toLowerCase().includes(skip.toLowerCase())));
 // ?phases=4 : 첫 모델의 걸음 자세를 n장 늘어놓는다

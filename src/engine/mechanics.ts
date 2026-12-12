@@ -118,7 +118,7 @@ export function mechanicOwners(s: BattleState): MechanicOwner[] {
 export const ownerOf = (u: UnitState): MechanicOwner | null =>
   u.controller === 'player' || u.controller === 'allyAI' ? u.controller : null;
 
-export type MechanicResult = { ok: true } | { ok: false; reason: 'none' | 'range' | 'charge' | 'noTitan' };
+export type MechanicResult = { ok: true } | { ok: false; reason: 'none' | 'range' | 'charge' | 'noTitan' | 'noTarget' };
 
 /** 조준 미리보기 반경 (조준이 필요 없는 장치면 null) */
 export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player'): number | null {
@@ -580,6 +580,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
     if (m.type === 'iceHunt') { if (!activeHunt(s, who)) recharge(m.recharge); updateHunt(s, m, who, dt); }
     if (m.type === 'hostTakeover') recharge(m.recharge);
     if (m.type === 'overdrive') updateOverdrive(s, ctx, m, who, dt);
+    if (m.type === 'duel') updateDuel(s, m, who);
     if (m.type === 'frostSanctum') { if (!activeSanctum(s, who)) recharge(m.recharge); updateSanctum(s, m, who, dt); }
     if (m.type === 'reassemble') {
       recharge(m.recharge);
@@ -1340,4 +1341,98 @@ function enemyWithin(s: BattleState, p: Vec2, r: number, side: UnitState['side']
   const r2 = r * r;
   for (const e of s.units) if (e.side !== side && e.hp > 0 && dist2(e.pos, p) < r2) return true;
   return false;
+}
+
+/* ───────────── 결투 선포 (4.47, 항성 대검 기사) ───────────── */
+
+export const DUEL_COLOR = '#ffb347';
+const DUEL_RALLY = 'duelRally';
+type DuelMech = Extract<CommanderMechanic, { type: 'duel' }>;
+
+/** 결투 상대 고르기: 사령관 곁(pickRadius)의 적 가운데 보스 > 중장갑 > 장갑 순, 같으면 최대 체력이 큰 것 */
+export function duelPick(s: BattleState, hero: UnitState, m: Pick<DuelMech, 'pickRadius'>): UnitState | undefined {
+  const r2 = m.pickRadius ** 2;
+  let best: UnitState | undefined, bs = -1;
+  for (const e of s.units) {
+    if (e.side === hero.side || e.hp <= 0 || dist2(e.pos, hero.pos) > r2) continue;
+    const def = unitById.get(e.defId);
+    if (!def || def.stats.moveSpeed <= 0 && !def.tags.includes('boss')) continue;
+    const tier = def.tags.includes('boss') ? 3 : def.tags.includes('heavy') ? 2 : def.tags.includes('armored') ? 1 : 0;
+    const score = tier * 1e6 + e.stats.maxHp;
+    if (score > bs) { bs = score; best = e; }
+  }
+  return best;
+}
+
+/** 지금 상태: 결투 남은 초, 다시 쓸 때까지 남은 초, 상대, 이긴 횟수 */
+export function duelOf(s: BattleState, who: MechanicOwner = 'player'): { active: number; wait: number; target: UnitState | undefined; wins: number } {
+  const st = mstate(s, who);
+  const d = st.duel;
+  const target = d ? s.units.find((u) => u.uid === d.targetUid && u.hp > 0) : undefined;
+  return { active: d ? Math.max(0, d.until - s.time) : 0, wait: Math.max(0, (st.duelReadyAt ?? 0) - s.time), target, wins: st.duelWins ?? 0 };
+}
+
+/** 결투 선포: 상대를 저절로 골라 결투장을 연다 */
+export function useDuel(s: BattleState, who: MechanicOwner = 'player'): MechanicResult {
+  const m = mechanicOf(s, who);
+  if (m?.type !== 'duel') return { ok: false, reason: 'none' };
+  const st = mstate(s, who);
+  const hero = suitHero(s, m, who);
+  if (!hero) return { ok: false, reason: 'noTitan' };
+  if (st.duel || s.time < (st.duelReadyAt ?? 0)) return { ok: false, reason: 'charge' };
+  const foe = duelPick(s, hero, m);
+  if (!foe) return { ok: false, reason: 'noTarget' };
+  const until = s.time + m.duration;
+  st.duel = { heroUid: hero.uid, targetUid: foe.uid, center: { x: (hero.pos.x + foe.pos.x) / 2, y: (hero.pos.y + foe.pos.y) / 2 }, until };
+  st.duelReadyAt = s.time + m.cooldown;
+  st.uses = (st.uses ?? 0) + 1;
+  hero.duel = { partner: foe.uid, until, partnerMul: 1, otherMul: m.otherMul };
+  foe.duel = { partner: hero.uid, until, partnerMul: m.partnerMul, otherMul: 1 };
+  hero.order = { type: 'attack', targetUid: foe.uid };
+  hero.targetUid = foe.uid;
+  emit(s, 'ring', st.duel.center, DUEL_COLOR, { life: 0.7, size: m.arenaRadius * 2 });
+  emit(s, 'spark', foe.pos, DUEL_COLOR, { count: 14, speed: 160, life: 0.5, size: 3, drag: 2 });
+  sound(s, 'duel', hero.pos);
+  return { ok: true };
+}
+
+function endDuel(st: MechanicState, hero: UnitState | undefined, foe: UnitState | undefined): void {
+  if (hero) { hero.duel = undefined; if (hero.order.type === 'attack') hero.order = { type: 'idle' }; }
+  if (foe) foe.duel = undefined;
+  st.duel = null;
+}
+
+function updateDuel(s: BattleState, m: DuelMech, who: MechanicOwner): void {
+  const st = mstate(s, who);
+  const d = st.duel;
+  if (!d) return;
+  const hero = s.units.find((u) => u.uid === d.heroUid && u.hp > 0);
+  const foe = s.units.find((u) => u.uid === d.targetUid && u.hp > 0);
+  if (!hero) { endDuel(st, undefined, foe); return; }
+  if (!foe) {
+    // 이겼다: 체력 회복 · 대기시간 돌려받기 · 곁의 아군 사기 상승
+    endDuel(st, hero, undefined);
+    st.duelWins = (st.duelWins ?? 0) + 1;
+    hero.hp = Math.min(hero.stats.maxHp, hero.hp + hero.stats.maxHp * m.winHeal);
+    const left = Math.max(0, (st.duelReadyAt ?? 0) - s.time);
+    st.duelReadyAt = s.time + left * (1 - m.winRefund);
+    const r2 = m.rallyRadius ** 2;
+    for (const u of s.units) {
+      if (u.side !== hero.side || u.hp <= 0 || dist2(u.pos, hero.pos) > r2) continue;
+      u.buffs = u.buffs.filter((b) => b.key !== DUEL_RALLY);
+      u.buffs.push({ key: DUEL_RALLY, until: s.time + m.rallyDuration, modifiers: m.rally });
+      const def = unitById.get(u.defId);
+      if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+    }
+    emit(s, 'ring', hero.pos, DUEL_COLOR, { life: 0.8, size: m.rallyRadius * 2 });
+    emit(s, 'spark', hero.pos, '#fff1c2', { count: 24, speed: 220, life: 0.6, size: 3, drag: 2 });
+    sound(s, 'duel', hero.pos);
+    return;
+  }
+  // 시간이 다 됐거나 상대가 결투장 밖으로 달아나면 끝
+  if (s.time >= d.until || dist2(foe.pos, d.center) > (m.arenaRadius + foe.radius + 30) ** 2) { endDuel(st, hero, foe); return; }
+  // 결투 중: 사령관은 상대만 노린다 (도약 등으로 명령이 바뀌어도 다시 겨눈다)
+  if (hero.order.type !== 'attack' || hero.order.targetUid !== foe.uid) hero.order = { type: 'attack', targetUid: foe.uid };
+  hero.targetUid = foe.uid;
+  if (Math.floor(s.time * 2) !== Math.floor((s.time - 0.05) * 2)) emit(s, 'ember', foe.pos, DUEL_COLOR, { count: 2, speed: 40, life: 0.6, size: 2.5 });
 }

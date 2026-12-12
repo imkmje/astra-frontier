@@ -43,8 +43,12 @@ export function unitColor(ctx: BattleCtx, u: UnitState): string {
 export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: number, attackerUid: number | null = null, pierce = 0): void {
   if (attackerUid !== null && attackerUid >= 0) u.lastAttacker = attackerUid;
   if (u.hp <= 0 || raw <= 0) return;
+  // 4.47 버티기 중에는 피해를 받지 않는다
+  if (u.invulnUntil !== undefined && s.time < u.invulnUntil) return;
   // 받는 피해 배율 (로건 진형·엄폐 기갑병 오라 등). 방어막·장갑보다 먼저 적용
   let dmg = raw * (u.stats.damageTaken ?? 1);
+  // 4.47 결투: 결투 상대에게서는 더 세게, 다른 적에게서는 덜 맞는다
+  if (u.duel && s.time < u.duel.until) dmg *= attackerUid === u.duel.partner ? u.duel.partnerMul : u.duel.otherMul;
   // 위상 회피 (3.5 위상 기원): 일정 간격마다 큰 공격 한 번을 몸을 비켜 흘린다. 장판처럼 잔피해(5 미만)에는 쓰지 않는다
   const ev = u.stats.phaseEvade ?? 0;
   if (ev > 0 && dmg >= 5 && s.time >= (u.phaseReadyAt ?? 0)) {
@@ -61,6 +65,18 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   dmg = Math.max(dmg - Math.max(0, u.stats.armor - pierce), dmg * 0.2);
   // 변이 변태 중: 단단한 고치 껍질이 피해를 70% 막는다 (그 대신 움직이지도 쏘지도 못한다)
   if (u.buffs.length && inCocoon(u, s.time)) dmg *= 0.3;
+  // 4.47 버티기: 체력 25% 아래로 처음 떨어지는 순간 그 자리에서 멈추고 잠깐 무적
+  const floor = u.stats.maxHp * 0.25;
+  if (u.stats.lastStand && !u.lastStandUsed && u.hp - dmg < floor) {
+    u.lastStandUsed = true;
+    u.hp = Math.max(1, Math.min(u.hp, floor));
+    u.invulnUntil = s.time + u.stats.lastStand;
+    u.hitFlash = 0.12;
+    emit(s, 'ring', u.pos, '#ffb347', { life: u.stats.lastStand, size: u.radius * 5 });
+    emit(s, 'spark', u.pos, '#ffd08a', { count: 16, speed: 140, life: 0.5, size: 3, drag: 2 });
+    sound(s, 'duel', u.pos);
+    return;
+  }
   u.hp -= dmg;
   u.hitFlash = 0.12;
   if (u.hp <= 0) onUnitKilled(s, ctx, u);
@@ -259,6 +275,7 @@ export function findEnemyStructure(s: BattleState, ctx: BattleCtx, u: UnitState,
 /* ───────────── 사격 ───────────── */
 
 export function updateWeapons(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, dt: number): void {
+  cleaveCtx = ctx;
   for (const u of s.units) {
     if (u.hp <= 0) continue;
     u.cooldown = Math.max(0, u.cooldown - dt);
@@ -332,6 +349,7 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
   u.cooldown = u.stats.attackCooldown;
   u.muzzleFlash = 0.06;
   u.recoil = 1;
+  if (pj.cleave) { cleave(s, u, target, aimAt, pj); return; }
   const barrel = (def.visual.turret?.length ?? def.visual.size) + 2;
   const from = { x: u.pos.x + Math.cos(u.turretAngle) * barrel, y: u.pos.y + Math.sin(u.turretAngle) * barrel };
   const proj: ProjectileState = {
@@ -374,6 +392,38 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
     emit(s, 'smoke', from, '#5a6570', { count: 2, speed: 40, life: 0.6, size: 6, dir: u.turretAngle, spread: 0.8 });
   }
 }
+
+/** 4.47 근접 휩쓸기: 앞쪽 부채꼴 안의 적 모두에게 곧바로 피해. 노린 적은 부채꼴 밖이어도 맞는다. 흡혈은 깎은 체력 합으로 */
+function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec2, pj: ProjectileDef): void {
+  const ctx = cleaveCtx;
+  if (!ctx) return;
+  const dir = Math.atan2(aimAt.y - u.pos.y, aimAt.x - u.pos.x);
+  const half = (pj.cleave!.arc * Math.PI) / 180;
+  const R = pj.cleave!.radius;
+  let drained = 0;
+  for (const e of s.units) {
+    if (e.side === u.side || e.hp <= 0) continue;
+    const isTarget = e === target;
+    if (!isTarget) {
+      const d2 = dist2(e.pos, u.pos);
+      if (d2 > (R + e.radius) ** 2) continue;
+      if (d2 > 1 && Math.abs(angleDiff(dir, Math.atan2(e.pos.y - u.pos.y, e.pos.x - u.pos.x))) > half) continue;
+    }
+    const before = e.hp;
+    damageUnit(s, ctx, e, u.stats.attackDamage, u.uid, pj.armorPierce ?? 0);
+    drained += before - Math.max(0, e.hp);
+    if (e.hp > 0) { hitStatus(s, e, pj); if (u.stats.chill) applyChill(s, e, u.stats.chill); }
+  }
+  // 노린 것이 적 구조물(지점)이면 그것도 친다
+  if (!target && u.targetPointId) damagePoint(s, u.targetPointId, u.stats.attackDamage * u.siegeMul);
+  if (u.stats.lifesteal && drained > 0) drainHeal(s, u, drained * u.stats.lifesteal);
+  u.swingAt = s.time;
+  const tip = { x: u.pos.x + Math.cos(dir) * R * 0.7, y: u.pos.y + Math.sin(dir) * R * 0.7 };
+  emit(s, 'spark', tip, pj.color ?? '#ffb347', { count: 5, speed: 120, life: 0.25, size: 2.2, dir, spread: half });
+  sound(s, 'slash', u.pos);
+}
+/** cleave 가 damageUnit 에 넘길 ctx (fire 는 ctx 를 받지 않아서 updateWeapons 가 잠깐 맡겨 둔다) */
+let cleaveCtx: BattleCtx | null = null;
 
 function healNearby(s: BattleState, u: UnitState, dt: number): void {
   const range = u.stats.healRange ?? 120;

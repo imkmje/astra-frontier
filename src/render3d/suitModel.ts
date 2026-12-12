@@ -22,9 +22,9 @@ function jet(g: THREE.Object3D, at: THREE.Vector3, dir: THREE.Vector3, r: number
   }
 }
 
-interface Kit { armor: THREE.Material; plate: THREE.Material; under: THREE.Material; seam: THREE.Material; flame: number }
+export interface Kit { armor: THREE.Material; plate: THREE.Material; under: THREE.Material; seam: THREE.Material; flame: number }
 const _up = V(0, 1, 0);
-function seg(g: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, r1: number, r2: number, k: Kit, fwd = 1): void {
+export function seg(g: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, r1: number, r2: number, k: Kit, fwd = 1): void {
   const d = b.clone().sub(a), L = d.length();
   const o = new THREE.Group(); o.position.copy(a); o.quaternion.setFromUnitVectors(_up, d.normalize()); g.add(o);
   o.add(mesh(new THREE.CylinderGeometry(r2, r1, L, 8).scale(1, 1, 0.82), k.under).translateY(L / 2));            // 속 몸통
@@ -99,7 +99,7 @@ function sleek(k: Kit, opt: { fins?: 'blade' | 'jet' | 'none'; lean?: number; he
   return body;
 }
 
-const kitOf = (armor: number, plate: number, under: number, seam: number, flame: number): Kit =>
+export const kitOf = (armor: number, plate: number, under: number, seam: number, flame: number): Kit =>
   ({ armor: metal(armor, 0.2), plate: metal(plate, 0.28), under: metal(under, 0.55), seam: glowMat(seam, 2.2), flame });
 
 export function lnxSuit(ph: number): THREE.Group {

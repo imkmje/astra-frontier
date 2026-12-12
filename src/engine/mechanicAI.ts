@@ -6,7 +6,7 @@
 import type { BattleCtx } from './combat';
 import { unitById } from '../data/registry';
 import {
-  overdriveOf, suitHero, useOverdrive, toggleSiege, takeoverTargets, magnetPullable, scrapIn, rewindTargets, echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
+  overdriveOf, suitHero, useOverdrive, duelOf, duelPick, useDuel, toggleSiege, takeoverTargets, magnetPullable, scrapIn, rewindTargets, echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
 } from './mechanics';
 import type { BattleState, MechanicOwner, UnitState, Vec2 } from './types';
 
@@ -154,6 +154,17 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     }
     case 'siegeMode':
       return false;
+    case 'duel': {
+      // 기사 곁에 보스·중장갑·장갑 적이 있으면 결투. 아무 적이나 셋 이상 몰려도 가장 센 놈과 결투
+      const hero = suitHero(s, m, who);
+      if (!hero || duelOf(s, who).active > 0 || duelOf(s, who).wait > 0) return false;
+      const foe = duelPick(s, hero, m);
+      if (!foe) return false;
+      const tags = unitById.get(foe.defId)?.tags ?? [];
+      const near = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && d2(e.pos, hero.pos) < m.pickRadius ** 2).length;
+      if (!tags.includes('boss') && !tags.includes('heavy') && !tags.includes('armored') && near < 3) return false;
+      return useDuel(s, who).ok;
+    }
     case 'overdrive': {
       // 출력이 가득 찼고 강화복 곁에 적이 셋 이상(또는 강화복이 위험)이면 폭주
       const hero = suitHero(s, m, who);
