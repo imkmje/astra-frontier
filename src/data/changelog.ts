@@ -21,6 +21,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.52.1', date: '2026-12-12', kind: 'patch',
+    title: '포자 색 바꾸기 · 레녹스 스킬 그림',
+    changes: [
+      { category: '변경', text: '셀린의 포자 구름(부관 포함)과 궁극기 대변이의 퍼지는 포자 빛깔을 보라에서 금빛 꽃가루색으로 바꿨습니다.' },
+      { category: '수정', text: '레녹스의 급강하·가슴 광선 스킬에 그림이 생겼습니다.' },
+    ],
+  },
+  {
     version: '4.52.0', date: '2026-12-12', kind: 'minor', title: '궁극기 4차(2) — 그리트 · 베일 · 린네아 (모든 사령관 궁극기 완성)',
     changes: [
       { category: '신규', text: '그리트 궁극기 「고철 거인」: 지도 위 잔해를 모두 끌어모아 거대한 고철 거인을 세웁니다. 잔해가 많을수록 크고 단단하고 세지며, 30초 동안 싸웁니다.' },

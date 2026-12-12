@@ -25,7 +25,7 @@ const commander: CommanderDef = {
       { kind: 'buff', radius: 600, duration: 15, modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.25, filter: BIO }] },
     ],
     special: { kind: 'mutate', radius: 600 },
-    fx: { shake: 0.3, particles: 'smoke', color: '#c58cff' },
+    fx: { shake: 0.3, particles: 'smoke', color: '#d8b84a' },
   },
   mechanic: {
     type: 'biomass',
@@ -133,7 +133,7 @@ const commander: CommanderDef = {
       unlockLevel: 1,
       targeting: { type: 'point', previewRadius: 120 },
       effects: [{ kind: 'zone', radius: 120, duration: 8, tickInterval: 0.5, damagePerTick: 12, slow: 0.3 }],
-      fx: { shake: 0.1, particles: 'smoke', color: '#b58ad6' },
+      fx: { shake: 0.1, particles: 'smoke', color: '#d8b84a' },
       glyph: '☁',
     },
     {
@@ -183,7 +183,7 @@ const commander: CommanderDef = {
       unlockLevel: 1,
       targeting: { type: 'point', previewRadius: 100 },
       effects: [{ kind: 'zone', radius: 100, duration: 6, tickInterval: 0.5, damagePerTick: 10, slow: 0.25 }],
-      fx: { shake: 0.1, particles: 'smoke', color: '#b58ad6' },
+      fx: { shake: 0.1, particles: 'smoke', color: '#d8b84a' },
       glyph: '☁',
     },
   },
