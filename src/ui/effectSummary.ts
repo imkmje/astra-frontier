@@ -40,6 +40,7 @@ function effectText(e: Effect): string {
     case 'heal': return `치유 ${e.amount}`;
     case 'grantResource': return [e.resource.alloy ? `자재 +${e.resource.alloy}` : '', e.resource.ether ? `에테르 +${e.resource.ether}` : ''].filter(Boolean).join(' ');
     case 'siegeVolley': return '공성 일제 사격';
+    case 'freeze': return `얼리기 ${e.seconds}초`;
   }
 }
 

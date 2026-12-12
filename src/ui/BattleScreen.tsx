@@ -34,6 +34,8 @@ import { Num } from './Num';
 import { sfx } from '../audio/sfx';
 import { loadAutoPrefs, saveAutoPrefs, toggleIn } from './autoPrefs';
 import { MechanicButton, mechanicAutoable, mechanicInfo } from './MechanicButton';
+import { UltButton, UltCutIn, ultInfo } from './UltButton';
+import { ULT_SLOT, castUlt, ultDefOf } from '../engine/ultimate';
 import { AllyButton } from './AllyButton';
 import { TutorialCoach, tutorialDone } from './TutorialCoach';
 import { MechanicCoach, useMechanicCoach } from './MechanicCoach';
@@ -156,7 +158,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const [showUpgrades, setShowUpgrades] = useState(false);
   const [showBuild, setShowBuild] = useState(false);
   /** 길게 눌러 연 설명 카드 */
-  const [info, setInfo] = useState<{ kind: 'skill'; slot: number } | { kind: 'unit'; id: string } | { kind: 'pad'; key: PadKey } | { kind: 'income' } | { kind: 'mechanic' } | null>(null);
+  const [info, setInfo] = useState<{ kind: 'skill'; slot: number } | { kind: 'unit'; id: string } | { kind: 'pad'; key: PadKey } | { kind: 'income' } | { kind: 'mechanic' } | { kind: 'ult' } | null>(null);
 
   useEffect(() => loop.subscribe(rerender), [loop]);
   // 소리: 매 프레임 엔진이 쌓아 둔 소리를 꺼내 재생, 배경음은 전투 동안만
@@ -339,6 +341,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           nodesTotal: mission.map.points.filter((p) => p.kind === 'alloyNode').length,
         }
           : info.kind === 'mechanic' ? mechanicInfo(s, mechanicAutoable(s) ? !!s.auto.mechanic : undefined)
+          : info.kind === 'ult' ? ultInfo(s)
           : info;
 
   const onGroup = (g: Group) => {
@@ -412,7 +415,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         if (id) produce(id);
         return;
       }
-      case 'mechanic': case 'hero': case 'ally': case 'build': click(a); return;
+      case 'mechanic': case 'ultimate': case 'hero': case 'ally': case 'build': click(a); return;
       case 'upgrade': setShowBuild(false); setShowUpgrades((v) => !v); return;
       case 'autoProduce': toggleAutoAll(); return;
       case 'autoSkill': if (s.skills.length) toggleAutoSkillAll(); return;
@@ -458,10 +461,12 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         loop={loop}
         aimingSlot={aimingSlot}
         onAimDone={(r) => {
+          const wasUlt = aimingSlot === ULT_SLOT;
           const wasMechanic = aimingSlot === MECHANIC_SLOT;
           const wasDefense = defenseAt(aimingSlot, s) !== null;
           setAimingSlot(null);
           if (r !== 'fail') { if (wasDefense) setToast('건설을 시작했습니다. 다 지어지면 무전으로 알려 드립니다.'); return; }
+          if (wasUlt) { setToast('지도 안쪽을 골라야 합니다'); return; }
           setToast(wasDefense ? '기지나 아군 지점 근처의 빈 땅에만, 다른 시설과 조금 떨어뜨려 지을 수 있습니다'
             : !wasMechanic ? (heroDefOf(s) && aimingSlot !== null && heroBoundSlot(s, aimingSlot)
               ? '주력 스킬은 사령관 곁(노란 원 안)에서만 쓸 수 있습니다' : '그 지점에는 사용할 수 없습니다')
@@ -595,6 +600,14 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             loop.setCamera({ ...loop.camera, x: h.pos.x, y: h.pos.y });
             rerender();
           }} />
+          <UltButton state={s} aiming={aimingSlot === ULT_SLOT} onToast={setToast}
+            onInfo={() => { setAimingSlot((cur) => (cur === ULT_SLOT ? null : cur)); setInfo((v) => (v?.kind === 'ult' ? null : { kind: 'ult' })); }}
+            onUse={() => {
+              setRallyMode(false); setInfo(null);
+              const u = ultDefOf(s, 'player');
+              if (u && (u.atHero || u.targeting.type === 'global')) { castUlt(s, loop.ctx, 'player', { x: 0, y: 0 }); rerender(); return; }
+              setAimingSlot((cur) => (cur === ULT_SLOT ? null : ULT_SLOT));
+            }} />
           <MechanicButton state={s} selected={sel} aiming={aimingSlot === MECHANIC_SLOT} hint={!!mechCoach.hint?.now}
             onAim={() => { setRallyMode(false); setAimingSlot((cur) => (cur === MECHANIC_SLOT ? null : MECHANIC_SLOT)); }}
             onToggleSiege={() => { toggleSiege(s, sel); rerender(); }}
@@ -689,6 +702,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
 
       {/* 4.4: 설명 카드가 열려 있으면 안내 상자는 잠시 숨긴다 (단계 진행은 그대로) */}
       {coach && !result && <div style={{ display: info ? 'none' : 'contents' }}><TutorialCoach loop={loop} onClose={() => setCoach(false)} /></div>}
+      <UltCutIn state={s} />
       {mechCoach.visible && mechCoach.hint && info?.kind !== 'mechanic' && <MechanicCoach title={mechCoach.hint.title} text={mechCoach.hint.text} now={mechCoach.hint.now} onClose={mechCoach.close} />}
       {toast && <div className="cut" style={S.toast} role="alert">{toast.text}</div>}
     </div>

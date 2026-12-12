@@ -1,6 +1,7 @@
 /** 교전: 대상 탐색 · 포탑 회전 · 사격 · 투사체 · 피해 계산 */
 import { masteredMechanic } from '../data/mastery';
 import { heroCreditKill } from './hero';
+import { ultOnKill } from './ultimate';
 import { dropSalvage, salvageValue } from './economy';
 import { commanderById, unitById } from '../data/registry';
 import { randRange } from './rng';
@@ -92,7 +93,7 @@ export function drainHeal(s: BattleState, u: UnitState | undefined, amount: numb
 function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u));
-  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); }
+  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); }
   const who = u.controller === 'player' || u.controller === 'allyAI' ? u.controller : null;
   if (who && def) {
     // 잔향 기원 (3.8): 쓰러진 자리에서 파동 (분신은 파동도 잔해도 남기지 않는다)
@@ -195,12 +196,13 @@ export function damagePoint(s: BattleState, pointId: Id, raw: number): void {
 /** 범위 피해. 구조물(hp 있는 지점)에는 siegeMul 적용 */
 export function damageArea(
   s: BattleState, ctx: BattleCtx, side: Side, pos: Vec2, radius: number, damage: number, siegeMul: number,
-  attackerUid: number | null = null, pierce = 0,
+  attackerUid: number | null = null, pierce = 0, /** 4.48 보스에게 주는 피해 배율 */ bossMul = 1,
 ): void {
   const r2 = radius * radius;
   for (const u of s.units) {
     if (u.side === side || u.hp <= 0) continue;
-    if (dist2(u.pos, pos) <= (radius + u.radius) ** 2) damageUnit(s, ctx, u, damage, attackerUid, pierce);
+    const k = bossMul !== 1 && unitById.get(u.defId)?.tags.includes('boss') ? bossMul : 1;
+    if (dist2(u.pos, pos) <= (radius + u.radius) ** 2) damageUnit(s, ctx, u, damage * k, attackerUid, pierce);
   }
   for (const p of ctx.mission.map.points) {
     const st = s.points[p.id];

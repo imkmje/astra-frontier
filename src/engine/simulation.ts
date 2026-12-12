@@ -27,6 +27,7 @@ import { enemyDifficultyMods, missionBoostMods, roleOf } from './difficulty';
 import { updateBonus } from './objectives';
 import { updateFormation } from './auras';
 import { deferIfSieged, tryDropProduced, updateMechanics, updateMerges } from './mechanics';
+import { initUlt, updateUlt } from './ultimate';
 import { inCocoon } from './types';
 import { originModifiers, originOf, originSynergy, synergyModifiers } from '../data/origins';
 import { defenseIdsFor } from '../data/defenses';
@@ -238,6 +239,9 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     if (main.hero) state.heroes.player = fresh(level);
     if (ally?.hero) state.heroes.allyAI = fresh(allyLevel);
   }
+  // 4.48 궁극기 게이지
+  const ult = initUlt(main, level, ally, allyLevel);
+  if (ult) state.ult = ult;
   return { state, ctx };
 }
 
@@ -1200,6 +1204,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   resolveTerrain(s, ctx);
   updateFormation(s, ctx, dt);
   updateMechanics(s, ctx, dt);
+  updateUlt(s, ctx, dt);
   updateMerges(s, dt);
   updateWeapons(s, ctx, units, dt);
   updatePointTurrets(s, ctx, dt);

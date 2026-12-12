@@ -9,6 +9,16 @@ const commander: CommanderDef = {
   themeColor: '#4fd1e8',
   order: 1,
   startingSquad: [{ unitId: 'v07_shockRifleman', count: 6 }],
+  ultimate: {
+    name: '전 중대 강하',
+    description: '고른 곳에 강하 포드 8개가 연달아 떨어져 착지 피해를 주고, 곧이어 중장 강하병 4기가 내려와 20초 동안 싸운다.',
+    targeting: { type: 'point', previewRadius: 150 },
+    effects: [
+      { kind: 'bombardment', shells: 8, interval: 0.22, spread: 140, shellRadius: 60, damagePerShell: 150 },
+      { kind: 'spawnUnits', unitId: 'v07_heavyDropper', count: 4, delay: 2.4, scatter: 100, life: 20 },
+    ],
+    fx: { shake: 0.5, flash: true, particles: 'debris', color: '#ff9f43' },
+  },
   mechanic: {
     type: 'dropBeacon',
     name: '강하 신호기',

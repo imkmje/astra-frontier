@@ -1,0 +1,165 @@
+/**
+ * 4.48 궁극기 — 사령관마다 하나, 한 판에 2~3번 쓰는 절정 기술.
+ *
+ * - 사령관 ULT_UNLOCK 레벨에 열린다 (AI 아군도 그 사령관 레벨이 되어야 쓴다).
+ * - 게이지는 시간이 지나면 조금씩(ULT_TIME_FILL 초면 가득), 적이 쓰러질 때마다 더 (최대 체력에 비례, 한 기당 상한).
+ *   시간만으로 채우면 기다리기 게임, 처치만으로 채우면 지는 판에서 영영 못 쓰므로 둘을 섞는다.
+ * - 효과는 스킬 효과(Effect)를 그대로 쓴다. 궁극기에서 나온 효과는 보스에게 피해 절반, 얼리기는 0.4배(effects.ts).
+ * - AI 아군은 가득 차면 적이 많이 몰린 곳(또는 사령관 유닛 곁)에 쓴다.
+ */
+import { commanderById, unitById } from '../data/registry';
+import { scaleEffect } from './areaScale';
+import { startEffect } from './effects';
+import { emit, sound } from './fx';
+import { heroDefOf, heroUnit } from './hero';
+import type { BattleCtx } from './combat';
+import type { BattleState, CommanderDef, MechanicOwner, UltState, UltimateDef, UnitState, Vec2 } from './types';
+
+export const ULT_UNLOCK = 12;
+/** 조준 중인 '칸' 번호: 고유 장치(-1)·방어 시설(-10 이하)과 겹치지 않게 */
+export const ULT_SLOT = -2;
+/** 시간만으로 가득 차는 데 드는 초 */
+export const ULT_TIME_FILL = 420;
+/** 적 처치: 최대 체력 ÷ ULT_KILL_HP 만큼, 한 기당 ULT_KILL_CAP 까지 */
+export const ULT_KILL_HP = 16000;
+export const ULT_KILL_CAP = 0.04;
+/** 첫 판 시작 때 이미 차 있는 양 (첫 공세 무렵 쓸 수 있게) */
+export const ULT_START = 0.25;
+export const ULT_COLOR = '#ffd36b';
+
+export type UltCastResult = { ok: true } | { ok: false; reason: 'locked' | 'charge' | 'hero' | 'range' };
+
+/** 전투 시작 때 게이지를 만든다 (해금이 안 됐거나 궁극기가 없으면 만들지 않는다) */
+export function initUlt(main: CommanderDef, level: number, ally: CommanderDef | null, allyLevel: number): BattleState['ult'] {
+  const out: NonNullable<BattleState['ult']> = {};
+  const fresh = (c: CommanderDef): UltState => ({ commanderId: c.id, charge: ULT_START, uses: 0 });
+  if (main.ultimate && level >= ULT_UNLOCK) out.player = fresh(main);
+  if (ally?.ultimate && allyLevel >= ULT_UNLOCK) out.allyAI = fresh(ally);
+  return out.player || out.allyAI ? out : undefined;
+}
+
+export function ultDefOf(s: BattleState, who: MechanicOwner): UltimateDef | undefined {
+  const st = s.ult?.[who];
+  return st ? commanderById.get(st.commanderId)?.ultimate : undefined;
+}
+
+export function ultReady(s: BattleState, who: MechanicOwner): boolean {
+  return (s.ult?.[who]?.charge ?? 0) >= 1;
+}
+
+function addCharge(st: UltState | undefined, v: number): void {
+  if (!st || st.charge >= 1) return;
+  st.charge = Math.min(1, st.charge + v);
+}
+
+/** 매 틱: 시간으로 조금씩 채우고, AI 아군은 가득 차면 쓴다 */
+export function updateUlt(s: BattleState, ctx: BattleCtx, dt: number): void {
+  if (!s.ult) return;
+  for (const who of ['player', 'allyAI'] as const) {
+    const st = s.ult[who];
+    if (!st) continue;
+    const before = st.charge;
+    addCharge(st, dt / ULT_TIME_FILL);
+    if (who === 'player' && before < 1 && st.charge >= 1) sound(s, 'ready');
+    if (who === 'allyAI' && st.charge >= 1) aiUlt(s, ctx);
+  }
+}
+
+/** 적이 쓰러질 때 (누가 잡았든 양쪽 게이지가 함께 찬다: 같이 싸우는 전장) */
+export function ultOnKill(s: BattleState, victim: UnitState): void {
+  if (!s.ult || victim.side !== 'enemy' || victim.echo) return;
+  const hp = unitById.get(victim.defId)?.stats.maxHp ?? victim.stats.maxHp;
+  const v = Math.min(ULT_KILL_CAP, hp / ULT_KILL_HP);
+  addCharge(s.ult.player, v);
+  addCharge(s.ult.allyAI, v);
+}
+
+/** 쓰는 자리: 영웅형은 사령관 유닛 자리, 전역은 기지, 나머지는 누른 곳 */
+function castAt(s: BattleState, ctx: BattleCtx, who: MechanicOwner, ult: UltimateDef, pos: Vec2): Vec2 | 'hero' | 'range' {
+  if (ult.atHero) {
+    const h = heroUnit(s, who);
+    return h && h.hp > 0 ? { ...h.pos } : 'hero';
+  }
+  if (ult.targeting.type === 'global') return ctx.mission.map.points.find((p) => p.kind === 'playerBase')?.pos ?? { x: 0, y: 0 };
+  const { width, height } = ctx.mission.map;
+  if (pos.x < 0 || pos.y < 0 || pos.x > width || pos.y > height) return 'range';
+  return pos;
+}
+
+export function canUlt(s: BattleState, who: MechanicOwner = 'player'): UltCastResult {
+  const st = s.ult?.[who];
+  const ult = ultDefOf(s, who);
+  if (!st || !ult) return { ok: false, reason: 'locked' };
+  if (st.charge < 1) return { ok: false, reason: 'charge' };
+  if (ult.atHero) { const h = heroUnit(s, who); if (!h || h.hp <= 0) return { ok: false, reason: 'hero' }; }
+  return { ok: true };
+}
+
+export function castUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner, pos: Vec2, dir = 0): UltCastResult {
+  const check = canUlt(s, who);
+  if (!check.ok) return check;
+  const st = s.ult![who]!;
+  const ult = ultDefOf(s, who)!;
+  const at = castAt(s, ctx, who, ult, pos);
+  if (at === 'hero' || at === 'range') return { ok: false, reason: at };
+  st.charge = 0;
+  st.uses++;
+  st.lastAt = s.time;
+  const k = s.areaMul?.[who] ?? 1;
+  for (const e of ult.effects) {
+    const fx = startEffect(s, scaleEffect(e, k), 'player', at, dir, 1, `ult_${st.commanderId}`);
+    fx.ult = true;
+  }
+  sound(s, 'ult');
+  emit(s, 'ring', at, ULT_COLOR, { life: 0.9, size: 260 });
+  s.shake = Math.min(1, s.shake + (ult.fx?.shake ?? 0.4));
+  if (ult.fx?.flash) s.flash = Math.max(s.flash, 0.5);
+  return { ok: true };
+}
+
+/* ───────────── AI 아군 ───────────── */
+
+/** 궁극기 범위(가장 큰 효과 반지름) */
+export function ultRadius(ult: UltimateDef): number {
+  let r = ult.targeting.type === 'point' ? ult.targeting.previewRadius : 0;
+  for (const e of ult.effects) if ('radius' in e && typeof e.radius === 'number') r = Math.max(r, e.radius);
+  return r || 200;
+}
+
+/** 이 정도는 몰려 있어야 아낀 궁극기를 쓴다 (보스·중장갑은 4기로 친다) */
+export const ULT_AI_MIN = 10;
+const weight = (u: UnitState): number => {
+  const t = unitById.get(u.defId)?.tags ?? [];
+  return t.includes('boss') || t.includes('heavy') ? 4 : 1;
+};
+
+function aiUlt(s: BattleState, ctx: BattleCtx): void {
+  const ult = ultDefOf(s, 'allyAI');
+  if (!ult) return;
+  const foes = s.units.filter((u) => u.side === 'enemy' && u.hp > 0);
+  const R = ultRadius(ult);
+  if (ult.atHero) {
+    const h = heroUnit(s, 'allyAI');
+    if (!h || h.hp <= 0) return;
+    const n = foes.reduce((a, f) => a + ((f.pos.x - h.pos.x) ** 2 + (f.pos.y - h.pos.y) ** 2 <= R * R ? weight(f) : 0), 0);
+    if (n >= ULT_AI_MIN * 0.6) castUlt(s, ctx, 'allyAI', h.pos);
+    return;
+  }
+  // 적이 가장 많이 몰린 곳 (후보는 적 자리)
+  let best: Vec2 | null = null, bestN = 0;
+  for (const c of foes) {
+    let n = 0;
+    for (const f of foes) if ((f.pos.x - c.pos.x) ** 2 + (f.pos.y - c.pos.y) ** 2 <= R * R) n += weight(f);
+    if (n > bestN) { bestN = n; best = c.pos; }
+  }
+  if (best && bestN >= ULT_AI_MIN) castUlt(s, ctx, 'allyAI', best);
+}
+
+/** 화면 안내: 해금 레벨 미만이면 잠김, 궁극기가 없는 사령관은 없음 */
+export function ultLockedFor(c: CommanderDef, level: number): boolean {
+  return !!c.ultimate && level < ULT_UNLOCK;
+}
+
+/** 영웅형 사령관인지 (UI 에서 '기사가 쓰러져 못 씀' 안내용) */
+export const ultNeedsHero = (s: BattleState, who: MechanicOwner = 'player'): boolean =>
+  !!ultDefOf(s, who)?.atHero && !!heroDefOf(s);

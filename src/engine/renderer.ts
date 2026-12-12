@@ -455,7 +455,8 @@ function drawGroundEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): 
       if (fx.spin) break; // 4.48: 회전 베기는 3D 연출이 제 바닥 원을 그린다 (보라 원이 겹쳐 보이던 문제)
       const left = fx.duration - e.elapsed;
       const a = Math.min(1, left / 0.6, e.elapsed / 0.2 + 0.2);
-      const zc = e.side === 'player' ? '#b07cff' : col;
+      const uc = e.ult && e.sourceSkillId ? commanderById.get(e.sourceSkillId.slice(4))?.ultimate?.fx?.color : undefined;
+      const zc = uc ?? (e.side === 'player' ? '#b07cff' : col);
       ctx.fillStyle = zc; ctx.globalAlpha = 0.12 * a;
       ctx.beginPath(); ctx.arc(x, y, fx.radius, 0, TAU); ctx.fill();
       ctx.globalAlpha = 0.7 * a; ctx.strokeStyle = zc; ctx.lineWidth = px(2);

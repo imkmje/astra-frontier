@@ -18,6 +18,16 @@ const commander: CommanderDef = {
   themeColor: '#ffd75e',
   order: 9,
   startingSquad: [{ unitId: 'hel_ray', count: 6 }],
+  ultimate: {
+    name: '인공 태양',
+    description: '고른 곳 하늘에 작은 태양이 떠 12초 동안 아래 넓은 원을 불태우고, 끝날 때 크게 터진다.',
+    targeting: { type: 'point', previewRadius: 220 },
+    effects: [
+      { kind: 'zone', radius: 220, duration: 12, tickInterval: 0.5, damagePerTick: 22 },
+      { kind: 'damageArea', radius: 260, damage: 380, delay: 12 },
+    ],
+    fx: { shake: 0.4, flash: true, particles: 'energy', color: '#ffd75e' },
+  },
   mechanic: {
     type: 'solarLens',
     name: '집광 렌즈',

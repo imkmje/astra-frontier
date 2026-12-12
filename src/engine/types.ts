@@ -232,7 +232,9 @@ export type Effect =
   | { kind: 'bombardment'; shells: number; interval: number; spread: number; shellRadius: number; damagePerShell: number }
   | { kind: 'beam'; width: number; length: number; damagePerSecond: number; duration: number; sweep?: boolean; /** 4.47 칼에서 뻗는 열파 (연출만 다름) */ wave?: boolean }
   | { kind: 'zone'; radius: number; duration: number; tickInterval: number; damagePerTick: number; slow?: number; /** 4.47 회전 베기: 쓴 유닛을 따라다니고 칼날 고리로 그린다 */ spin?: boolean }
-  | { kind: 'spawnUnits'; unitId: Id; count: number; delay?: number; scatter: number }
+  | { kind: 'spawnUnits'; unitId: Id; count: number; delay?: number; scatter: number; /** 4.48 소환한 유닛이 이 초 뒤 사라진다 */ life?: number }
+  /** 4.48 궁극기: delay 초 뒤 반지름 안의 적이 seconds 초 동안 얼어붙는다(움직이지도 쏘지도 못함). 보스는 0.4배 */
+  | { kind: 'freeze'; radius: number; seconds: number; delay?: number }
   | { kind: 'barrier'; radius: number; hp: number; duration: number }
   | { kind: 'buff'; modifiers: StatModifier[]; duration: number; radius?: number /* 생략 시 전역 */ }
   | { kind: 'heal'; amount: number; radius?: number; filter?: UnitFilter }
@@ -274,6 +276,20 @@ export interface SkillDef {
   heroLeap?: boolean;
   /** 4.45 사령관 유닛 몸에서 쏜다: 시작점이 사령관 자리, 방향은 사령관 → 누른 곳 (가슴 광선) */
   fromHero?: boolean;
+}
+
+/**
+ * 4.48 궁극기: 사령관마다 하나. 게이지(시간 + 적 처치)가 가득 차면 쓴다. 사령관 12레벨에 열린다.
+ * 효과는 스킬 효과를 그대로 묶어 쓰고, 보스에게는 피해가 절반·얼리기는 짧게 들어간다.
+ */
+export interface UltimateDef {
+  name: string;
+  description: string;
+  targeting: SkillTargeting;
+  effects: Effect[];
+  fx?: FxCue;
+  /** 영웅형: 사령관 유닛이 서 있는 자리에서 (살아 있어야 쓸 수 있다) */
+  atHero?: boolean;
 }
 
 /** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
@@ -364,6 +380,8 @@ export interface CommanderDef {
   hero?: HeroDef;
   /** 기원 (생략 시 '강철') */
   origin?: Origin;
+  /** 4.48 궁극기 */
+  ultimate?: UltimateDef;
   /** 이 사령관이 주력일 때만 살 수 있는 전투 업그레이드. commanderId 는 레지스트리가 채운다 */
   battleUpgrades?: Array<Omit<BattleUpgradeDef, 'commanderId'>>;
 }
@@ -680,6 +698,16 @@ export interface Loadout {
   allyId?: Id;
   /** (1.4) 주력 사령관의 교리 (패시브 대신). 생략 = 기본 패시브 */
   doctrineId?: Id;
+}
+
+/** 4.48 궁극기 게이지 상태 */
+export interface UltState {
+  commanderId: Id;
+  /** 0~1 */
+  charge: number;
+  uses: number;
+  /** 화면 연출용: 마지막으로 쓴 시각 */
+  lastAt?: number;
 }
 
 /** AI 아군의 행동 방식: 자율 / 기지 방어 / 내 부대 합류 */
@@ -1031,6 +1059,8 @@ export interface ActiveEffectState {
   sourceSkillId?: Id;
   /** 4.45 이 유닛 몸에서 나가는 효과: 유닛을 따라 움직이고, 화면에서는 가슴 높이에서 뻗는다 */
   fromUid?: number;
+  /** 4.48 궁극기에서 나온 효과 (보스 피해 절반) */
+  ult?: boolean;
 }
 
 export interface PointState {
@@ -1085,6 +1115,8 @@ export interface BattleState {
   floatTexts: Array<{ pos: Vec2; text: string; age: number; big: boolean }>;
   /** 주력 사령관의 고유 장치 상태 (AI 아군 것은 ally.mechanic) */
   mechanic: MechanicState;
+  /** 4.48 궁극기 게이지 (주력 'player' · AI 아군 'allyAI'). 해금이 안 됐거나 궁극기가 없으면 없음 */
+  ult?: Partial<Record<MechanicOwner, UltState>>;
   /** (4.28) 영웅형 사령관 유닛 */
   heroes?: Partial<Record<'player' | 'allyAI', HeroState>>;
   /** (3.20) 지휘 숙련 배분 (전용 장치 수치에 반영). 3.20 저장에는 숫자(고유 특성 점수)로 남아 있을 수 있다 */
@@ -1210,7 +1242,7 @@ export type SoundKind =
   | 'shotLight' | 'shotHeavy' | 'shotRail' | 'shotBeam' | 'shotMissile'
   | 'boomSmall' | 'boomBig' | 'deathSmall' | 'deathBig' | 'baseHit'
   | 'skill' | 'warn' | 'wave' | 'ready' | 'captureWin' | 'captureLose' | 'upgrade'
-  | 'thrust' | 'suitShift' | 'slash' | 'duel';
+  | 'thrust' | 'suitShift' | 'slash' | 'duel' | 'ult';
 
 /** pos 가 없으면 화면 전체에 들리는 알림음 */
 export interface SoundEvent { kind: SoundKind; pos?: Vec2 }

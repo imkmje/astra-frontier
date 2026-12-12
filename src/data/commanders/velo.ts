@@ -47,6 +47,20 @@ const commander: CommanderDef = {
     rankKills: [8, 20, 40, 70, 110],
     perRank: [{ stat: 'maxHp', op: 'mul', value: 0.07 }, { stat: 'attackDamage', op: 'mul', value: 0.08 }],
   },
+  ultimate: {
+    name: '항성 낙인',
+    description: '기사가 대검을 땅에 꽂아 둘레를 녹은 쇳물 원으로 만든다. 10초 동안 안의 적은 타들어 가고, 기사는 흡혈 +35%·받는 피해 -20%. 기사가 살아 있어야 쓸 수 있다.',
+    targeting: { type: 'global' },
+    atHero: true,
+    effects: [
+      { kind: 'zone', radius: 170, duration: 10, tickInterval: 0.5, damagePerTick: 30 },
+      { kind: 'buff', duration: 10, radius: 60, modifiers: [
+        { stat: 'lifesteal', op: 'add', value: 0.35, filter: { unitIds: ['vlo_knight'] } },
+        { stat: 'damageTaken', op: 'mul', value: -0.2, filter: { unitIds: ['vlo_knight'] } },
+      ] },
+    ],
+    fx: { shake: 0.5, flash: true, particles: 'sparks', color: '#ffb347' },
+  },
   mechanic: {
     type: 'duel',
     name: '결투 선포',

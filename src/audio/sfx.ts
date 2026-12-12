@@ -42,10 +42,11 @@ const LIMIT: Record<SoundKind, { max: number; window: number }> = {
   upgrade: { max: 1, window: 0.5 },
   thrust: { max: 1, window: 0.3 }, suitShift: { max: 1, window: 0.4 },
   slash: { max: 3, window: 0.12 }, duel: { max: 1, window: 0.8 },
+  ult: { max: 1, window: 1.5 },
 };
 
 /** 화면 전체에 들리는 알림음 (거리와 무관) */
-const GLOBAL: ReadonlySet<SoundKind> = new Set<SoundKind>(['skill', 'warn', 'wave', 'ready', 'captureWin', 'captureLose', 'upgrade', 'baseHit']);
+const GLOBAL: ReadonlySet<SoundKind> = new Set<SoundKind>(['ult', 'skill', 'warn', 'wave', 'ready', 'captureWin', 'captureLose', 'upgrade', 'baseHit']);
 
 /* ───────────── 합성 도구 ───────────── */
 
@@ -122,6 +123,13 @@ const RECIPES: Record<SoundKind, Recipe> = {
   slash: (a, t, v) => { a.tone('sawtooth', 900, 200, t, 0.12, 0.05 * v); },
   duel: (a, t, v) => { a.tone('sine', 520, 500, t, 1.2, 0.25 * v); a.tone('sine', 1040, 1000, t, 0.8, 0.08 * v); },
   suitShift: (a, t, v) => { a.tone('square', 220, 330, t, 0.12, 0.06 * v); a.tone('sine', 90, 50, t + 0.2, 0.15, 0.3 * v); },
+  // 4.48 궁극기: 낮게 깔리는 쿵 + 빨려 드는 바람 + 위로 솟는 금속 울림
+  ult: (a, t, v) => {
+    a.hiss('lowpass', 300, 2400, t, 0.6, 0.18 * v);
+    a.tone('sine', 55, 32, t + 0.55, 1.6, 0.7 * v);
+    a.tone('sawtooth', 110, 55, t + 0.55, 0.9, 0.06 * v);
+    a.arp('sine', [392, 523, 784, 1047], t + 0.6, 0.06, 0.9, 0.09 * v);
+  },
 };
 
 /* ───────────── 녹음 효과음 (3.44) ───────────── */
@@ -156,7 +164,7 @@ const SPACE: Partial<Record<SoundKind, { send: number; body?: Recipe }>> = {
   baseHit: { send: 0.35, body: (a, t, v) => { a.tone('sine', 70, 40, t, 0.3, 0.35 * v); } },
   skill: { send: 0.45 }, wave: { send: 0.5 }, captureWin: { send: 0.35 }, captureLose: { send: 0.35 }, upgrade: { send: 0.3 },
   thrust: { send: 0.35, body: (a, t, v) => { a.tone('sine', 70, 40, t, 0.5, 0.3 * v); } }, suitShift: { send: 0.25 },
-  slash: { send: 0.15 }, duel: { send: 0.5 },
+  slash: { send: 0.15 }, duel: { send: 0.5 }, ult: { send: 0.7 },
 };
 
 /** 넓은 들판 울림: 1.8초 동안 잦아드는 잡음(좌우 따로)을 높은 소리부터 빨리 사라지게 깎는다 */

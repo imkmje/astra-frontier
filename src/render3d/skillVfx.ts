@@ -13,7 +13,7 @@
  */
 import * as THREE from 'three';
 import type { ActiveEffectState, BattleState } from '../engine/types';
-import { skillById } from '../data/registry';
+import { commanderById, skillById } from '../data/registry';
 import { mstate, mechanicOwners } from '../engine/mechanics';
 
 const K = 0.1;
@@ -88,14 +88,20 @@ interface Show {
 
 type Style = 'energy' | 'shell' | 'spark';
 function styleOf(e: ActiveEffectState): Style {
-  const p = e.sourceSkillId ? skillById.get(e.sourceSkillId)?.fx?.particles : undefined;
+  const p = e.sourceSkillId ? (e.sourceSkillId.startsWith('ult_') ? commanderById.get(e.sourceSkillId.slice(4))?.ultimate?.fx?.particles : skillById.get(e.sourceSkillId)?.fx?.particles) : undefined;
   if (p === 'debris' || p === 'smoke') return 'shell';
   if (p === 'sparks') return 'spark';
   if (!e.sourceSkillId) return 'shell'; // 포격의 낱발 포탄 등
   return 'energy';
 }
+/** 4.48 궁극기 효과(sourceSkillId 'ult_<사령관>')는 그 궁극기의 색 */
+export function fxColorOf(id: string | undefined): string | undefined {
+  if (!id) return undefined;
+  if (id.startsWith('ult_')) return commanderById.get(id.slice(4))?.ultimate?.fx?.color;
+  return skillById.get(id)?.fx?.color;
+}
 function colorOf(e: ActiveEffectState): THREE.Color {
-  const c = e.sourceSkillId ? skillById.get(e.sourceSkillId)?.fx?.color : undefined;
+  const c = fxColorOf(e.sourceSkillId);
   if (c) return new THREE.Color(c);
   return new THREE.Color(e.side === 'enemy' ? 0xff6a4a : 0xffc070);
 }

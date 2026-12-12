@@ -6,7 +6,7 @@
 export type KeyAction =
   | 'skill1' | 'skill2' | 'skill3' | 'skill4'
   | 'unit1' | 'unit2' | 'unit3' | 'unit4' | 'unit5' | 'unit6'
-  | 'mechanic' | 'hero' | 'ally' | 'build' | 'upgrade'
+  | 'mechanic' | 'ultimate' | 'hero' | 'ally' | 'build' | 'upgrade'
   | 'groupAll' | 'groupFront' | 'groupBack' | 'retreat' | 'rally'
   | 'pause' | 'speed' | 'autoProduce' | 'autoSkill'
   | 'panUp' | 'panDown' | 'panLeft' | 'panRight' | 'cancel';
@@ -19,6 +19,7 @@ export const KEY_ACTIONS: KeyActionInfo[] = [
   { id: 'skill3', label: '스킬 3', group: '스킬·장치' },
   { id: 'skill4', label: '스킬 4', group: '스킬·장치' },
   { id: 'mechanic', label: '고유 장치', group: '스킬·장치' },
+  { id: 'ultimate', label: '궁극기', group: '스킬·장치' },
   { id: 'hero', label: '사령관 기체로 이동', group: '스킬·장치' },
   { id: 'ally', label: '동료 지원', group: '스킬·장치' },
   { id: 'autoSkill', label: '스킬 자동 사용 켜기/끄기', group: '스킬·장치' },
@@ -49,7 +50,7 @@ export type KeyMap = Record<KeyAction, string | null>;
 
 export const DEFAULT_KEYS: KeyMap = {
   skill1: 'KeyQ', skill2: 'KeyW', skill3: 'KeyE', skill4: 'KeyR',
-  mechanic: 'KeyF', hero: 'KeyG', ally: 'KeyH', autoSkill: 'KeyY',
+  mechanic: 'KeyF', ultimate: 'Backquote', hero: 'KeyG', ally: 'KeyH', autoSkill: 'KeyY',
   unit1: 'Digit1', unit2: 'Digit2', unit3: 'Digit3', unit4: 'Digit4', unit5: 'Digit5', unit6: 'Digit6',
   autoProduce: 'KeyA', build: 'KeyT', upgrade: 'KeyU',
   groupAll: 'KeyZ', groupFront: 'KeyX', groupBack: 'KeyC', retreat: 'KeyB', rally: 'KeyV',

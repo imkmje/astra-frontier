@@ -8,16 +8,23 @@ import { addShake, emit, explosionFx } from './fx';
 import { randRange } from './rng';
 import { spawnUnit } from './spawn';
 import { matchesFilter, refreshUnitStats } from './stats';
-import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, Vec2 } from './types';
+import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, UnitState, Vec2 } from './types';
 
 export function startEffect(
   s: BattleState, effect: Effect, side: Side, pos: Vec2, dir: number, scale: number, sourceSkillId?: string, fromUid?: number,
-): void {
-  s.effects.push({
+): ActiveEffectState {
+  const fx: ActiveEffectState = {
     id: s.nextId++, effect, side, pos: { ...pos }, dir, elapsed: 0, ticks: 0,
     hp: effect.kind === 'barrier' ? effect.hp * scale : 0, scale, done: false, sourceSkillId, ...(fromUid !== undefined ? { fromUid } : {}),
-  });
+  };
+  s.effects.push(fx);
+  return fx;
 }
+
+/** 4.48 궁극기 효과는 보스에게 절반만 */
+export const ULT_BOSS_MUL = 0.5;
+const isBoss = (u: UnitState): boolean => !!unitById.get(u.defId)?.tags.includes('boss');
+const bossK = (fx: ActiveEffectState, u: UnitState): number => (fx.ult && isBoss(u) ? ULT_BOSS_MUL : 1);
 
 const colorOf = (ctx: BattleCtx, side: Side) => (side === 'player' ? ctx.theme.player : ctx.theme.enemy);
 
@@ -59,7 +66,7 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
     }
     case 'damageArea': {
       if (fx.elapsed < (e.delay ?? 0)) return;
-      damageArea(s, ctx, fx.side, fx.pos, e.radius, e.damage * fx.scale, e.siegeMultiplier ?? 1);
+      damageArea(s, ctx, fx.side, fx.pos, e.radius, e.damage * fx.scale, e.siegeMultiplier ?? 1, null, 0, fx.ult ? ULT_BOSS_MUL : 1);
       explosionFx(s, fx.pos, e.radius, color);
       s.flash = Math.max(s.flash, 0.25);
       fx.done = true;
@@ -70,8 +77,9 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       while (fx.ticks < e.shells && fx.elapsed >= fx.ticks * e.interval) {
         const a = randRange(s, 0, Math.PI * 2);
         const r = Math.sqrt(randRange(s, 0, 1)) * e.spread;
-        startEffect(s, { kind: 'damageArea', radius: e.shellRadius, damage: e.damagePerShell, delay: 0.6 },
-          fx.side, { x: fx.pos.x + Math.cos(a) * r, y: fx.pos.y + Math.sin(a) * r }, 0, fx.scale);
+        const shell = startEffect(s, { kind: 'damageArea', radius: e.shellRadius, damage: e.damagePerShell, delay: 0.6 },
+          fx.side, { x: fx.pos.x + Math.cos(a) * r, y: fx.pos.y + Math.sin(a) * r }, 0, fx.scale, fx.ult ? fx.sourceSkillId : undefined);
+        if (fx.ult) shell.ult = true;
         fx.ticks++;
       }
       if (fx.ticks >= e.shells) fx.done = true;
@@ -83,7 +91,7 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
         for (const u of s.units) {
           if (u.side === fx.side || u.hp <= 0) continue;
           if (dist2(u.pos, fx.pos) > (e.radius + u.radius) ** 2) continue;
-          damageUnit(s, ctx, u, e.damagePerTick * fx.scale, fx.fromUid ?? null);
+          damageUnit(s, ctx, u, e.damagePerTick * fx.scale * bossK(fx, u), fx.fromUid ?? null);
           if (e.slow) { u.slowFactor = 1 - e.slow; u.slowUntil = s.time + e.tickInterval + 0.05; }
         }
         emit(s, 'spark', fx.pos, color, { count: 4, speed: e.radius * 2, life: 0.3, size: 2 });
@@ -100,7 +108,7 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       for (const u of s.units) {
         if (u.side === fx.side || u.hp <= 0) continue;
         if (distToSegment(u.pos, fx.pos.x, fx.pos.y, ex, ey) <= half + u.radius) {
-          damageUnit(s, ctx, u, e.damagePerSecond * fx.scale * dt);
+          damageUnit(s, ctx, u, e.damagePerSecond * fx.scale * dt * bossK(fx, u));
         }
       }
       // 빔이 훑는 선을 따라 불꽃
@@ -119,12 +127,29 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
         const r = randRange(s, 0.3, 1) * e.scatter;
         // 움직이지 않는 소환물(포탑)은 방어 시설로: 선택·이동 대상이 아님
         const fixed = fx.side === 'player' && unitById.get(e.unitId)?.stats.moveSpeed === 0;
-        spawnUnit(s, e.unitId, fx.side, fixed ? 'defense' : controllerOfSide(fx.side),
+        const c = spawnUnit(s, e.unitId, fx.side, fixed ? 'defense' : controllerOfSide(fx.side),
           { x: fx.pos.x + Math.cos(a) * r, y: fx.pos.y + Math.sin(a) * r });
+        if (c && e.life) c.expireAt = s.time + e.life;
       }
       emit(s, 'ring', fx.pos, color, { life: 0.5, size: e.scatter * 1.6 });
       emit(s, 'smoke', fx.pos, '#5a6570', { count: 8, speed: 90, life: 1, size: 12, drag: 2.5 });
       addShake(s, 0.35);
+      fx.done = true;
+      return;
+    }
+    case 'freeze': {
+      if (fx.elapsed < (e.delay ?? 0)) return;
+      for (const u of s.units) {
+        if (u.side === fx.side || u.hp <= 0) continue;
+        if (dist2(u.pos, fx.pos) > (e.radius + u.radius) ** 2) continue;
+        const sec = e.seconds * (isBoss(u) ? 0.4 : 1);
+        u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, s.time + sec);
+        u.cooldown = Math.max(u.cooldown, sec);
+        u.chilledUntil = s.time + sec;
+        emit(s, 'ring', u.pos, '#bfe8ff', { life: Math.min(1, sec), size: u.radius * 2.6 });
+      }
+      emit(s, 'ring', fx.pos, '#dff4ff', { life: 0.8, size: e.radius * 2 });
+      addShake(s, 0.3);
       fx.done = true;
       return;
     }

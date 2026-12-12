@@ -17,6 +17,7 @@ import { scaleTargeting } from '../engine/areaScale';
 import type { GameLoop } from '../engine/loop';
 import { castSkill, commandAttack, commandMove, heroBoundSlot } from '../engine/simulation';
 import { heroCastCheck, heroDefOf, heroUnit } from '../engine/hero';
+import { ULT_SLOT, castUlt, ultDefOf, ultRadius } from '../engine/ultimate';
 import { MECHANIC_SLOT, mechanicAimRadius, mechanicPlaceZones, mechanicTargetValid, useMechanicAt } from '../engine/mechanics';
 import { defenseAt, placeDefense, placementProblem } from '../engine/defenses';
 import type { Camera, Vec2 } from '../engine/types';
@@ -144,6 +145,17 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         loop.overlay.aim = {
           pos: w, dir: 0, targeting: { type: 'point', previewRadius: unitById.get(defId)?.stats.attackRange ?? 200 },
           color: loop.ctx.theme.player, valid: placementProblem(st, loop.ctx, w) === null, zones,
+        };
+        return;
+      }
+      if (slot === ULT_SLOT) {
+        // 4.48 궁극기 조준: 가장 큰 효과 반지름을 금빛으로
+        const w = toWorld(screen);
+        const u = ultDefOf(loop.state, 'player');
+        const m = loop.ctx.mission.map;
+        loop.overlay.aim = {
+          pos: w, dir: 0, targeting: { type: 'point', previewRadius: (u ? ultRadius(u) : 200) * (loop.state.areaMul?.player ?? 1) },
+          color: '#ffd36b', valid: w.x >= 0 && w.y >= 0 && w.x <= m.width && w.y <= m.height,
         };
         return;
       }
@@ -283,6 +295,11 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         const defId = defenseAt(aimRef.current, loop.state);
         if (defId) {
           const r = placeDefense(loop.state, loop.ctx, defId, aim.pos);
+          cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');
+          return;
+        }
+        if (aimRef.current === ULT_SLOT) {
+          const r = castUlt(loop.state, loop.ctx, 'player', aim.pos, aim.dir);
           cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');
           return;
         }
