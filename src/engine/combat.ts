@@ -1,6 +1,6 @@
 /** 교전: 대상 탐색 · 포탑 회전 · 사격 · 투사체 · 피해 계산 */
 import { masteredMechanic } from '../data/mastery';
-import { heroCreditKill } from './hero';
+import { heroAbsorbPulse, heroCreditKill, isHeroUnit } from './hero';
 import { ultOnKill } from './ultimate';
 import { dropSalvage, salvageValue } from './economy';
 import { commanderById, unitById } from '../data/registry';
@@ -92,6 +92,13 @@ export function drainHeal(s: BattleState, u: UnitState | undefined, amount: numb
   if (amount >= 4) emit(s, 'spark', u.pos, '#c58bff', { count: 2, speed: 40, life: 0.3, size: 2 });
 }
 
+/** 4.56 바로 쓰러뜨린다 (영혼 수확의 희생: 막·장갑·무적과 상관없이) */
+export function killUnit(s: BattleState, ctx: BattleCtx, u: UnitState): void {
+  if (u.hp <= 0) return;
+  u.hp = 0;
+  onUnitKilled(s, ctx, u);
+}
+
 function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u));
@@ -102,8 +109,15 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
     if (u.stats.echoPulse && !u.echo) {
       damageArea(s, ctx, u.side, u.pos, 80, u.stats.maxHp * u.stats.echoPulse, 1, u.uid);
       emit(s, 'ring', u.pos, '#b9a6ff', { life: 0.5, size: 160 });
+      heroAbsorbPulse(s, who, u.pos);
     }
     if (u.echo) return;
+    // 4.56 망자의 행진: 최근에 쓰러진 내 병력을 기억한다 (사령관 유닛·건물·소환물 제외, 20초)
+    if (def.cost && !def.tags.includes('structure') && !isHeroUnit(u) && def.lifetime === undefined) {
+      const g = (s.graves ??= []);
+      g.push({ defId: u.defId, who, at: s.time, maxHp: u.stats.maxHp });
+      while (g.length && (g[0].at < s.time - 20 || g.length > 60)) g.shift();
+    }
     // 아르케 운반수 (3.32): 등에 업고 있던 새끼들이 쏟아진다
     if (def.deathSpawn) {
       for (let i = 0; i < def.deathSpawn.count; i++) {

@@ -305,7 +305,8 @@ export type UltRun =
   | { kind: 'skyStrike'; who: 'player' | 'allyAI'; uid: number; until: number; next: number; radius: number; interval: number; damage: number; splash: number }
   | { kind: 'rampage'; who: 'player' | 'allyAI'; uid: number; until: number; next: number; baseRadius: number; reach: number; interval: number; damage: number; push: number }
   | { kind: 'rift'; who: 'player' | 'allyAI'; pos: Vec2; r: number; until: number; dur: number; dir: number; throwDist: number; stun: number; damage: number; next: number; hit: Record<number, number> }
-  | { kind: 'phaseStorm'; who: 'player' | 'allyAI'; uid: number; center: Vec2; until: number; next: number; radius: number; interval: number; damage: number; splash: number };
+  | { kind: 'phaseStorm'; who: 'player' | 'allyAI'; uid: number; center: Vec2; until: number; next: number; radius: number; interval: number; damage: number; splash: number }
+  | { kind: 'deadMarch'; who: 'player' | 'allyAI'; uids: number[]; until: number; burst: number };
 
 /** 4.49 궁극기 전용 동작. 사령관 자신의 고유 장치 규칙(변이·장악·분신·일식·얼음판·둥지)을 빌려 쓴다 */
 export type UltSpecial =
@@ -329,6 +330,9 @@ export type UltSpecial =
   | { kind: 'rampage'; duration: number; grow: number; reach: number; interval: number; damage: number; push: number }
   /** 4.55 위상 폭풍(영웅형): duration 초 동안 맞지 않고, interval 마다 반지름 안의 적에게 건너가 벤다 */
   | { kind: 'phaseStorm'; duration: number; radius: number; interval: number; damage: number; splash: number }
+  /** 4.56 망자의 행진(영웅형): 최근 window 초 안에 쓰러진 내 병력(강한 것부터 max 기)이 사령관 곁에 duration 초 동안 맞지 않는 망령으로 돌아온다.
+   *  끝날 때 저마다 최대 체력 × burst 만큼 잔향 파동을 터뜨린다 */
+  | { kind: 'deadMarch'; window: number; duration: number; max: number; burst: number }
   /** 4.52 고철 거인: 지도 위 잔해를 모두 끌어모아 unitId 거인 1기를 세운다. 잔해 하나마다 체력·공격력·크기가 커진다 (maxWrecks 까지) */
   | { kind: 'scrapGiant'; unitId: Id; life: number; maxWrecks: number; hpPer: number; dmgPer: number; sizePer: number }
   /** 4.52 공간 접기: duration 초 동안 열린 틈. 들어온 적은 throwDist 만큼 엉뚱한 곳(내 기지 반대쪽)으로 튕겨 나가 stun 초 묶이고 피해. 보스·건물은 피해만 */
@@ -384,6 +388,8 @@ export interface HeroState {
   met?: number[];
   /** 4.55 다음 분신을 부를 시각 */
   cloneAt?: number;
+  /** 4.56 카론: 거둔 넋 수 (클수록 몸이 커지고 세진다) */
+  souls?: number;
 }
 
 export interface PassiveDef {
@@ -502,6 +508,12 @@ export type CommanderMechanic = { name: string; description: string } & (
    *  다른 적에게 받는 피해 × otherMul. 상대를 쓰러뜨리면 체력 winHeal 회복·대기시간 winRefund 돌려받기·곁의 아군 rally 버프 */
   /** 4.55 위상 돌진: 누른 곳으로 사령관이 공간을 건너 뛰고(지형 무시, 막힌 곳에는 서지 않음) 지나온 길의 적을 베고 묶는다 */
   | { type: 'phaseDash'; heroId: Id; recharge: number; maxDistance: number; width: number; damage: number; stun: number }
+  /** 4.56 영혼 수확(카론): 사령관 곁(castRange) 한 곳을 누르면 반지름 안의 내 병력 maxUnits 기를(약한 것부터) 바친다.
+   *  바친 병력은 쓰러지며 잔향 파동을 터뜨리고, 카론은 그 최대 체력 × heal 만큼 회복, 하나마다 넋 탄환(boltDamage)이 boltRange 안의 적에게 날아간다.
+   *  성장: 카론 곁(growRange)에서 내 잔향 파동이 터질 때마다 넋 1 (최대 growMax). 넋 하나마다 최대 체력 growHp·공격력 growDmg·몸 크기 growSize 배씩 커진다.
+   *  카론이 쓰러지면 넋의 절반을 잃는다 */
+  | { type: 'soulHarvest'; heroId: Id; recharge: number; radius: number; castRange: number; maxUnits: number; heal: number; boltDamage: number; boltRange: number;
+      growRange: number; growMax: number; growHp: number; growDmg: number; growSize: number }
   | { type: 'duel'; heroId: Id; cooldown: number; pickRadius: number; arenaRadius: number; duration: number; partnerMul: number; otherMul: number;
       winHeal: number; winRefund: number; rallyRadius: number; rally: StatModifier[]; rallyDuration: number }
   | { type: 'overdrive'; heroId: Id; idleTime: number; combatTime: number; combatRadius: number; duration: number; overheat: number;
@@ -1202,6 +1214,8 @@ export interface BattleState {
   ultFallen?: Array<{ defId: Id; hp: number }>;
   /** 4.51 진행 중인 궁극기 동작 (모함 통과·비행 포격·거신 폭주) */
   ultRuns?: UltRun[];
+  /** 4.56 최근에 쓰러진 내 병력 (망자의 행진용, 20초만 기억) */
+  graves?: Array<{ defId: Id; who: 'player' | 'allyAI'; at: number; maxHp: number }>;
   /** (4.28) 영웅형 사령관 유닛 */
   heroes?: Partial<Record<'player' | 'allyAI', HeroState>>;
   /** (3.20) 지휘 숙련 배분 (전용 장치 수치에 반영). 3.20 저장에는 숫자(고유 특성 점수)로 남아 있을 수 있다 */

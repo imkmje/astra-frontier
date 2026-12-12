@@ -106,6 +106,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'dash-ready', now: true, title: '위상 돌진 준비 완료', text: '깜빡이는 [위상 돌진]을 누른 뒤 이온 곁의 한 곳을 누르세요. 이온이 그곳까지 공간을 건너뛰며(바위도 지나갑니다) 지나온 길의 적을 베고 잠깐 묶습니다. 적 무리를 꿰뚫거나 큰 적 뒤로 파고들 때 쓰세요.' }
         : { key: 'dash-charge', now: false, title: '이온의 고유 장치: 위상 돌진', text: '[위상 돌진] 아래 막대가 다 차면 이온이 공간을 건너뛸 수 있어요. 처치로 단계가 오르면 칼날이 곁의 적에게 튀고, 맨 끝 단계에서는 잔상 결정이 함께 싸웁니다.' };
+    case 'soulHarvest':
+      return s.mechanic.charge >= 1
+        ? { key: 'harvest-ready', now: true, title: '영혼 수확 준비 완료', text: '깜빡이는 [영혼 수확]을 누른 뒤 카론 곁에서 다 죽어 가는 내 병력이 모인 곳을 누르세요. 약한 것부터 4기가 쓰러지며 잔향 파동을 터뜨리고, 카론이 회복하며, 넋 탄환이 적에게 날아갑니다.' }
+        : { key: 'harvest-charge', now: false, title: '카론의 고유 장치: 영혼 수확', text: '카론 곁에서 내 병력이 쓰러질 때마다 카론이 넋을 거두어 커집니다(버튼에 넋 수가 보입니다). [영혼 수확] 막대가 다 차면 다시 알려 드릴게요.' };
     case 'overdrive':
       return { key: 'overdrive', now: true, title: '레녹스의 고유 장치: 과부하 폭주', text: '강화복이 싸우면 [과부하 폭주] 막대가 찹니다. 다 차면 눌러 보세요. 12초 동안 광선을 빠르게 연사하고 가슴 광선을 저절로 쏩니다. 끝나면 5초 동안 과열돼 느려지니, 적이 몰려올 때 쓰세요.' };
     case 'siegeMode': {

@@ -195,6 +195,23 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       }
       return score >= 2 && use(best);
     }
+    case 'soulHarvest': {
+      // 카론 곁에서, 적과 맞붙은 내 병력 가운데 다 죽어 가는 것(체력 40% 미만)을 바친다.
+      // 2기 이상 묶을 수 있거나, 카론이 위태로울 때(체력 55% 미만) 1기라도 바친다
+      const hero = suitHero(s, m, who);
+      if (!hero || st.charge < 1) return false;
+      const reach = m.castRange;
+      const hurt = s.units.filter((u) => u.controller === who && u.hp > 0 && !u.echo && u.uid !== hero.uid && u.hp < u.stats.maxHp * 0.4
+        && d2(u.pos, hero.pos) < reach * reach
+        && s.units.some((e) => e.side === 'enemy' && e.hp > 0 && d2(e.pos, u.pos) < 260 * 260));
+      let best: Vec2 | null = null, score = 0;
+      for (const c of hurt) {
+        const k = hurt.filter((o) => d2(o.pos, c.pos) <= m.radius * m.radius).length;
+        if (k > score) { score = k; best = c.pos; }
+      }
+      const danger = hero.hp < hero.stats.maxHp * 0.55;
+      return (score >= 2 || (danger && score >= 1)) && use(best);
+    }
     case 'overdrive': {
       // 출력이 가득 찼고 강화복 곁에 적이 셋 이상(또는 강화복이 위험)이면 폭주
       const hero = suitHero(s, m, who);

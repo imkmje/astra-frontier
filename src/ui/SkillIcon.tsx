@@ -402,6 +402,24 @@ const ICONS: Record<string, ReactElement> = {
     <path d="M32 14c6 4 6 16 0 20M40 18c3 2 3 10 0 12" />
   </>),
 
+  /* ── 카론 (4.56) ── */
+  cha_toll: (<>
+    <path d="M16 10h16l4 22H12Z" {...F} /><path d="M16 10h16l4 22H12Z" />
+    <path d="M24 4v6M8 32h32" /><circle cx="24" cy="38" r="3" />
+    <path d="M4 20c-2 4-2 8 0 12M44 20c2 4 2 8 0 12" />
+  </>),
+  cha_chains: (<>
+    <ellipse cx="12" cy="14" rx="5" ry="3" transform="rotate(45 12 14)" /><ellipse cx="20" cy="22" rx="5" ry="3" transform="rotate(-45 20 22)" />
+    <ellipse cx="28" cy="30" rx="5" ry="3" transform="rotate(45 28 30)" />
+    <path d="M32 34l8 8M36 44l6-6" />
+    <path d="M30 8a6 6 0 0 1 10 6" {...DASH} />
+  </>),
+  cha_ashfall: (<>
+    <path d="M8 16c0-6 8-8 12-4 2-4 12-4 14 2 6 0 8 8 2 10H10c-4 0-4-6-2-8Z" {...F} />
+    <path d="M8 16c0-6 8-8 12-4 2-4 12-4 14 2 6 0 8 8 2 10H10c-4 0-4-6-2-8Z" />
+    <path d="M14 30l-2 4M24 30l-2 6M34 30l-2 4M18 40l-1 3M30 40l-1 3" />
+  </>),
+
   /* ── 이온 (4.55) ── */
   ion_slash: (<>
     <path d="M6 42 42 6" /><path d="M10 44 44 10" {...DASH} />
@@ -526,7 +544,7 @@ const ICONS: Record<string, ReactElement> = {
 const ALIAS: Record<string, string> = {
   ves_deputySpore: 'ves_sporeBurst', lin_deputyWard: 'lin_iceWard',
   lgn_deputyGuardWall: 'lgn_guardWall', srp_deputyStrafe: 'srp_strafingRun', mrg_deputyTurret: 'mrg_dropTurrets',
-  sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage', brn_deputyStomp: 'brn_stomp', lnx_deputyStrike: 'lnx_dive', vlo_deputyWave: 'vlo_wave', ion_deputySlash: 'ion_slash',
+  sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage', brn_deputyStomp: 'brn_stomp', lnx_deputyStrike: 'lnx_dive', vlo_deputyWave: 'vlo_wave', ion_deputySlash: 'ion_slash', cha_deputyToll: 'cha_toll',
   hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field',
 };
 const artOf = (id: string) => ICONS[id] ?? ICONS[ALIAS[id] ?? ''];

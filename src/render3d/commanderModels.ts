@@ -1684,7 +1684,134 @@ function lgCoverMech(ph: number): THREE.Group {
   return g;
 }
 
+
+/* ───────────── 4.56 카론 (망령 영웅) ───────────── */
+
+const boneMat = (hex = 0xd6ccbb) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.85, metalness: 0, flatShading: true }));
+const ash = (hex = 0x4b4a4c) => kitMat(new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.25, roughness: 0.95, metalness: 0, flatShading: true, side: THREE.DoubleSide }));
+
+/** 재 기둥: 몸 아래가 연기처럼 가늘어지며 흩어진다 (top 높이·폭) */
+function ashColumn(g: THREE.Group, top: number, w: number, m: THREE.Material): void {
+  const prof = [[0.05, 0.05], [0.22, 0.2], [0.45, 0.45], [0.75, 0.72], [0.95, 0.9], [1, 1]].map(([r, yy]) => new THREE.Vector2(r * w, yy * top));
+  const col = new THREE.LatheGeometry(prof, 10);
+  const pos = col.attributes.position;
+  for (let i = 0; i < pos.count; i++) { // 해진 가장자리
+    const yy = pos.getY(i); if (yy > top * 0.5) continue;
+    const a = Math.atan2(pos.getZ(i), pos.getX(i)); const k = 1 + 0.25 * Math.sin(a * 5 + yy * 9);
+    pos.setX(i, pos.getX(i) * k); pos.setZ(i, pos.getZ(i) * k);
+  }
+  col.computeVertexNormals();
+  g.add(mesh(col, m, 0, 0, 0));
+}
+
+/** 뼈 손: 손목에서 갈퀴 셋 */
+function boneClaw(g: THREE.Group, m: THREE.Material, x: number, y: number, z: number, len: number): void {
+  for (let i = -1; i <= 1; i++) {
+    const o = mesh(new THREE.ConeGeometry(len * 0.12, len, 5).rotateZ(-Math.PI / 2 - 0.5), m, x + len * 0.35, y - len * 0.3, z + i * len * 0.18);
+    o.rotation.y = i * 0.25; g.add(o);
+  }
+}
+
+function charonHero(ph: number): THREE.Group {
+  const bone = boneMat(), dark = boneMat(0x9c917f), smoke = ash(), soul = glowMat(0xc4b8e8, 2.4), seam = glowMat(0xd8ccff, 3);
+  const g = new THREE.Group(); const t = ph >= 0 ? ph * Math.PI * 2 : 0;
+  const y = hoverY(ph, 0.25); const sw = Math.sin(t);
+  // 아래: 재 기둥
+  ashColumn(g, y + 1.35, 0.55, smoke);
+  // 가슴: 좌우 뼈판 두 장 사이가 갈라져 넋 불빛이 보인다
+  for (const s of [-1, 1]) {
+    const plate = mesh(new THREE.SphereGeometry(1, 10, 8, 0, Math.PI, 0, Math.PI).scale(0.42, 0.5, 0.3), bone, 0.04, y + 1.62, s * 0.2);
+    plate.rotation.y = s > 0 ? -Math.PI / 2 + 0.15 : Math.PI / 2 - 0.15; g.add(plate);
+    for (let k = 0; k < 3; k++) g.add(mesh(new THREE.TorusGeometry(0.28 - k * 0.03, 0.025, 4, 10, Math.PI * 0.8).rotateY(Math.PI / 2), dark, 0.1, y + 1.35 + k * 0.16, s * 0.18));   // 갈비뼈
+  }
+  for (let k = 0; k < 4; k++) {
+    const a = t * 0.6 + k * 1.6;
+    g.add(lit(new THREE.SphereGeometry(0.045 + (k % 2) * 0.02, 8, 6), soul, 0.12 + Math.cos(a) * 0.05, y + 1.4 + k * 0.1, Math.sin(a) * 0.07));
+  }
+  // 어깨: 넓은 뼈판
+  for (const s of [-1, 1]) g.add(mesh(new THREE.SphereGeometry(1, 10, 8).scale(0.32, 0.18, 0.3), bone, -0.02, y + 1.98, s * 0.55));
+  // 목 뒤로 부챗살처럼 솟은 휜 뼈 깃 (7개)
+  for (let i = 0; i < 7; i++) {
+    const a = (i - 3) * 0.32;
+    const base = V(-0.22, y + 1.95, Math.sin(a) * 0.4), mid = V(-0.42, y + 2.45 - Math.abs(i - 3) * 0.06, Math.sin(a) * 0.75), tip = V(-0.38, y + 2.85 - Math.abs(i - 3) * 0.12, Math.sin(a) * 1.0);
+    limb(g, base, mid, 0.05, 0.035, i % 2 ? dark : bone, 5); limb(g, mid, tip, 0.035, 0.008, bone, 5);
+  }
+  // 머리: 넓고 둥근 얼굴 없는 뼈 가면 + 가운데 세로로 갈라진 빛
+  limb(g, V(0, y + 1.95, 0), V(0.02, y + 2.12, 0), 0.1, 0.09, dark, 6);
+  g.add(mesh(new THREE.SphereGeometry(1, 12, 10).scale(0.26, 0.24, 0.32), bone, 0.06, y + 2.3, 0));
+  g.add(lit(new THREE.BoxGeometry(0.02, 0.32, 0.025), seam, 0.31, y + 2.3, 0));
+  // 팔: 긴 뼈 팔이 아래로 늘어져 앞뒤로 흔들린다, 손목에 갈퀴
+  for (const s of [-1, 1]) {
+    const sh = V(0, y + 1.95, s * 0.6), el = V(0.18 + s * sw * 0.12, y + 1.35, s * 0.72), wr = V(0.42 + s * sw * 0.15, y + 0.85, s * 0.66);
+    limb(g, sh, el, 0.08, 0.06, bone, 6); limb(g, el, wr, 0.06, 0.045, bone, 6);
+    g.add(mesh(new THREE.SphereGeometry(0.075, 8, 6), dark, el.x, el.y, el.z));
+    boneClaw(g, bone, wr.x, wr.y, wr.z, 0.32);
+  }
+  // 둘레를 떠도는 작은 넋
+  for (let k = 0; k < 3; k++) { const a = t + k * 2.1; g.add(lit(new THREE.SphereGeometry(0.05, 6, 5), soul, Math.cos(a) * 0.9, y + 1.2 + Math.sin(a * 2) * 0.2, Math.sin(a) * 0.9)); }
+  g.add(lit(new THREE.RingGeometry(0.45, 0.55, 10).rotateX(-Math.PI / 2), soul, 0, 0.04, 0));
+  return g;
+}
+
+/** 묶인 망자: 구부정한 재 몸에 작은 뼈 가면, 갈퀴 손 둘 */
+function chaThrall(ph: number): THREE.Group {
+  const bone = boneMat(), smoke = ash(0x575658), soul = glowMat(0xc4b8e8, 2.2);
+  const g = new THREE.Group(); const y = hoverY(ph, 0.3); const sw = Math.sin(ph >= 0 ? ph * Math.PI * 2 : 0);
+  ashColumn(g, y + 0.9, 0.32, smoke);
+  g.add(mesh(new THREE.SphereGeometry(1, 10, 8).scale(0.24, 0.2, 0.28), bone, 0.05, y + 1.0, 0));
+  g.add(mesh(new THREE.SphereGeometry(1, 10, 8).scale(0.15, 0.14, 0.17), bone, 0.2, y + 1.22, 0));
+  g.add(lit(new THREE.BoxGeometry(0.015, 0.16, 0.02), soul, 0.36, y + 1.22, 0));
+  for (const s of [-1, 1]) {
+    const sh = V(0.05, y + 1.05, s * 0.24), wr = V(0.35 + s * sw * 0.1, y + 0.7, s * 0.3);
+    limb(g, sh, wr, 0.045, 0.03, bone, 5); boneClaw(g, bone, wr.x, wr.y, wr.z, 0.2);
+  }
+  return g;
+}
+
+/** 뼈 투척자: 가는 재 몸, 한 팔에 갈비뼈 창을 쳐들었다 */
+function chaBonecaster(ph: number): THREE.Group {
+  const bone = boneMat(), smoke = ash(0x525153), soul = glowMat(0xc4b8e8, 2.2);
+  const g = new THREE.Group(); const y = hoverY(ph, 0.35);
+  ashColumn(g, y + 1.1, 0.26, smoke);
+  g.add(mesh(new THREE.SphereGeometry(1, 10, 8).scale(0.2, 0.26, 0.22), bone, 0, y + 1.2, 0));
+  g.add(mesh(new THREE.SphereGeometry(1, 10, 8).scale(0.14, 0.13, 0.16), bone, 0.04, y + 1.55, 0));
+  g.add(lit(new THREE.BoxGeometry(0.015, 0.15, 0.02), soul, 0.18, y + 1.55, 0));
+  const sh = V(0, y + 1.35, 0.22), el = V(-0.15, y + 1.7, 0.3), wr = V(-0.05, y + 2.0, 0.28);
+  limb(g, sh, el, 0.04, 0.032, bone, 5); limb(g, el, wr, 0.032, 0.025, bone, 5);
+  const spear = mesh(new THREE.ConeGeometry(0.04, 0.9, 5).rotateZ(-Math.PI / 2 - 0.35), bone, wr.x + 0.15, wr.y + 0.1, wr.z); g.add(spear);
+  limb(g, V(0, y + 1.35, -0.22), V(0.25, y + 1.0, -0.3), 0.04, 0.03, bone, 5);
+  return g;
+}
+
+/** 납골 거수: 뼈 무더기가 뭉쳐 굴러가는 큰 망령, 틈 사이로 넋 불빛 */
+function chaOssuary(ph: number): THREE.Group {
+  const bone = boneMat(), dark = boneMat(0x9c917f), smoke = ash(0x474648), soul = glowMat(0xc4b8e8, 2.4);
+  const g = new THREE.Group(); const y = hoverY(ph, 0.2);
+  ashColumn(g, y + 0.6, 0.7, smoke);
+  g.add(lit(new THREE.IcosahedronGeometry(0.35, 0), soul, 0, y + 1.0, 0));
+  for (let i = 0; i < 14; i++) {
+    const a = i * 2.399, el = (i % 5) * 0.32 - 0.6;
+    const r = 0.62, x = Math.cos(a) * Math.cos(el) * r, z = Math.sin(a) * Math.cos(el) * r, yy = y + 1.0 + Math.sin(el) * r * 0.9;
+    const piece = i % 3 === 0
+      ? mesh(new THREE.SphereGeometry(1, 8, 6).scale(0.17, 0.15, 0.19), bone, x, yy, z)            // 작은 가면
+      : mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.55, 5), i % 2 ? bone : dark, x, yy, z);      // 뼈 토막
+    piece.rotation.set(a, el, a * 0.5); g.add(piece);
+  }
+  for (const s of [-1, 1]) { limb(g, V(0.1, y + 1.0, s * 0.55), V(0.6, y + 0.35, s * 0.6), 0.09, 0.06, bone, 6); boneClaw(g, bone, 0.6, y + 0.35, s * 0.6, 0.34); }
+  return g;
+}
+
+/** 수행 망령: 카론 가슴에서 빠져나온 희미한 넋 (엔진이 echo 로 비치게 그린다) */
+function chaWraith(ph: number): THREE.Group {
+  const g = chaThrall(ph); g.scale.setScalar(1.1); return g;
+}
+
 export const COMMANDER_MODELS: Record<string, Build> = {
+  cha_hero: charonHero,
+  cha_thrall: chaThrall,
+  cha_bonecaster: chaBonecaster,
+  cha_ossuary: chaOssuary,
+  cha_wraith: chaWraith,
   v07_shockRifleman: vkRifleman,
   v07_orbitalSniper: vkSniper,
   v07_jumpAssaulter: vkJumper,

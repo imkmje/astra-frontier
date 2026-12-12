@@ -18,6 +18,8 @@ export type HeroOwner = 'player' | 'allyAI';
 export const HERO_RANK_KEY = 'heroRank';
 /** 4.55 진화 단계 버프 키 */
 export const HERO_EVO_KEY = 'heroEvo';
+/** 4.56 카론 넋 버프 키 */
+export const HERO_SOUL_KEY = 'heroSouls';
 /** 레벨마다 부활 대기가 이만큼 줄어든다 (20레벨 -19초) */
 const RESPAWN_PER_LEVEL = 1;
 const RESPAWN_MIN = 20;
@@ -144,6 +146,8 @@ export function updateHeroes(s: BattleState, ctx: BattleCtx): void {
       // 방금 쓰러졌다
       st.deaths++;
       st.uid = null;
+      // 4.56 카론: 쓰러지면 거둔 넋의 절반을 잃는다
+      if (st.souls) st.souls = Math.floor(st.souls / 2);
       st.respawnAt = s.time + respawnSecOf(def, levelOf(s, who));
       continue;
     }
@@ -154,6 +158,7 @@ export function updateHeroes(s: BattleState, ctx: BattleCtx): void {
     st.uid = u.uid;
     st.respawnAt = null;
     applyRank(s, u, def, st.rank);
+    if (st.souls) applySouls(s, who, u, st.souls);
     emit(s, 'ring', u.pos, '#ffd166', { life: 0.7, size: 120 });
   }
 }
@@ -238,4 +243,46 @@ export function heroLeap(s: BattleState, ctx: BattleCtx, pos: Vec2, who: HeroOwn
   u.leapAt = s.time;
   sound(s, 'thrust', from);
   return true;
+}
+
+/* ───────────── 4.56 카론: 넋 거두기 ───────────── */
+
+type SoulMech = Extract<NonNullable<CommanderDef['mechanic']>, { type: 'soulHarvest' }>;
+export const soulMechOf = (s: BattleState, who: HeroOwner): SoulMech | undefined => {
+  const m = commanderOf(s, who)?.mechanic;
+  return m?.type === 'soulHarvest' ? m : undefined;
+};
+
+/** 넋 n 개 만큼의 크기·체력·공격력을 다시 건다 (몸 크기는 유닛 정의 크기 기준) */
+export function applySouls(s: BattleState, who: HeroOwner, u: UnitState, n: number): void {
+  const m = soulMechOf(s, who);
+  const def = unitById.get(u.defId);
+  if (!m || !def) return;
+  u.buffs = u.buffs.filter((b) => b.key !== HERO_SOUL_KEY);
+  if (n > 0) u.buffs.push({ key: HERO_SOUL_KEY, until: 1e9, modifiers: [
+    { stat: 'maxHp', op: 'mul', value: m.growHp * n },
+    { stat: 'attackDamage', op: 'mul', value: m.growDmg * n },
+  ] });
+  const before = u.stats.maxHp;
+  refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+  if (u.stats.maxHp > before) u.hp = Math.min(u.stats.maxHp, u.hp + (u.stats.maxHp - before));
+  else u.hp = Math.min(u.hp, u.stats.maxHp);
+  u.radius = def.visual.size * (1 + m.growSize * n);
+}
+
+/** 잔향 파동이 pos 에서 터졌다(쓰러진 내 병력·망령의 마지막 파동): 곁의 카론이 넋 하나를 거둔다 */
+export function heroAbsorbPulse(s: BattleState, who: HeroOwner, pos: Vec2): void {
+  const m = soulMechOf(s, who);
+  if (!m) return;
+  const h = heroUnit(s, who);
+  const st = s.heroes?.[who];
+  if (!h || !st) return;
+  if ((h.pos.x - pos.x) ** 2 + (h.pos.y - pos.y) ** 2 > m.growRange * m.growRange) return;
+  const n = Math.min(m.growMax, (st.souls ?? 0) + 1);
+  // 넋이 카론에게 빨려 드는 꼬리
+  for (let k = 1; k <= 3; k++) emit(s, 'ember', { x: pos.x + (h.pos.x - pos.x) * k / 4, y: pos.y + (h.pos.y - pos.y) * k / 4 }, '#b9a6ff', { life: 0.45, size: 3 });
+  if (n === st.souls) return;
+  st.souls = n;
+  applySouls(s, who, h, n);
+  if (n === m.growMax) emit(s, 'ring', h.pos, '#b9a6ff', { life: 0.9, size: h.radius * 6 });
 }

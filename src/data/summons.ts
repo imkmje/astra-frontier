@@ -3,6 +3,21 @@ import type { UnitDef } from '../engine/types';
 /** 스킬로만 불러내는 병종 (생산 목록에 나오지 않는다, 1.1.0) */
 export const summons: UnitDef[] = [
   {
+    id: 'cha_wraith',
+    name: '수행 망령',
+    description: '카론이 최고 단계에 이르면 12초마다 가슴에서 빠져나오는 망령. 10초 동안 함께 싸우고 흩어진다.',
+    side: 'player',
+    tags: ['infantry', 'light'],
+    cost: { alloy: 0, ether: 0 },
+    buildTime: 0,
+    unlockLevel: 1,
+    lifetime: 10,
+    stats: { maxHp: 300, armor: 1, moveSpeed: 70, attackDamage: 18, attackCooldown: 0.8, attackRange: 40, sightRange: 280 },
+    projectile: { style: 'tracer', speed: 0, color: '#c4b8e8', cleave: { radius: 44, arc: 60 } },
+    visual: { hull: 'chevron', size: 9, locomotion: 'hover' },
+    role: 'front',
+  },
+  {
     id: 'ion_shade',
     name: '잔상 결정',
     description: '이온이 최고 단계에 이르면 10초마다 떨어져 나오는 반투명 칼날 결정. 8초 동안 함께 베고 흩어진다.',

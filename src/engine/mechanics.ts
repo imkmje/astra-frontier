@@ -73,7 +73,7 @@
 import { masteredMechanic } from '../data/mastery';
 import { scaleMechanic } from './areaScale';
 import { commanderById, unitById } from '../data/registry';
-import { type BattleCtx, damageArea, damageUnit, dist2 } from './combat';
+import { type BattleCtx, damageArea, damageUnit, dist2, killUnit } from './combat';
 import { gain } from './economy';
 import { emit, explosionFx, sound } from './fx';
 import { randRange } from './rng';
@@ -81,6 +81,7 @@ import { spawnUnit } from './spawn';
 import { refreshUnitStats } from './stats';
 import { startEffect } from './effects';
 import { blockedAt, navOf } from './nav';
+import { isHeroUnit } from './hero';
 
 /** 끝나지 않는 버프의 만료 시각. Infinity 는 저장(JSON)하면 null 이 되어 이어 하기에서 버프가 풀려 버리므로 큰 유한수를 쓴다 */
 export const PERMANENT = 1e9;
@@ -139,6 +140,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'hostTakeover') return m.radius;
   if (m?.type === 'frostSanctum') return m.radius;
   if (m?.type === 'phaseDash') return m.width;
+  if (m?.type === 'soulHarvest') return m.radius;
   return null;
 }
 
@@ -164,6 +166,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'frostSanctum') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   if (m?.type === 'hostTakeover') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && takeoverTargets(s, pos, m, who).length > 0;
   if (m?.type === 'phaseDash') return st.charge >= 1 && dashLanding(s, ctx, m, pos, who) !== null;
+  if (m?.type === 'soulHarvest') return st.charge >= 1 && harvestInRange(s, m, pos, who) && harvestVictims(s, m, pos, who).length > 0;
   return false;
 }
 
@@ -174,6 +177,7 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
   if (!m) return null;
   if (m.type === 'titanCannon') return livingTitans(s, m.unitId, who).map((t) => ({ pos: t.pos, r: m.range }));
   if (m.type === 'phaseDash') { const h = suitHero(s, m, who); return h ? [{ pos: h.pos, r: m.maxDistance }] : []; }
+  if (m.type === 'soulHarvest') { const h = suitHero(s, m, who); return h ? [{ pos: h.pos, r: m.castRange }] : []; }
   const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'iceHunt' || m.type === 'magnet' || m.type === 'hostTakeover' || m.type === 'frostSanctum' ? m.maxDistance : 0;
   if (!d) return null;
   const zones = s.units.filter((u) => u.controller === who && u.hp > 0).map((u) => ({ pos: u.pos, r: d }));
@@ -252,6 +256,19 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     const land = dashLanding(s, ctx, m, pos, who);
     if (!land) return { ok: false, reason: 'range' };
     phaseDash(s, ctx, m, h, land);
+    st.charge = 0;
+    cue();
+    used();
+    return { ok: true };
+  }
+  if (m.type === 'soulHarvest') {
+    if (st.charge < 1) return { ok: false, reason: 'charge' };
+    const h = suitHero(s, m, who);
+    if (!h) return { ok: false, reason: 'noTitan' };
+    if (!harvestInRange(s, m, pos, who)) return { ok: false, reason: 'range' };
+    const victims = harvestVictims(s, m, pos, who);
+    if (!victims.length) return { ok: false, reason: 'noTarget' };
+    soulHarvest(s, ctx, m, h, pos, victims);
     st.charge = 0;
     cue();
     used();
@@ -748,6 +765,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
     if (m.type === 'iceHunt') { if (!activeHunt(s, who)) recharge(m.recharge); updateHunt(s, m, who, dt); }
     if (m.type === 'hostTakeover') recharge(m.recharge);
     if (m.type === 'phaseDash') recharge(m.recharge);
+    if (m.type === 'soulHarvest') recharge(m.recharge);
     if (m.type === 'overdrive') updateOverdrive(s, ctx, m, who, dt);
     if (m.type === 'duel') updateDuel(s, m, who);
     if (m.type === 'frostSanctum') { if (!activeSanctum(s, who)) recharge(m.recharge); updateSanctum(s, m, who, dt); }
@@ -1674,4 +1692,54 @@ function phaseDash(s: BattleState, ctx: BattleCtx, m: DashMech, h: UnitState, la
   h.leapFrom = from; h.leapAt = s.time;
   const a = Math.atan2(vy, vx); h.facing = a; h.turretAngle = a;
   sound(s, 'slash', land);
+}
+
+/* ───────────── 4.56 영혼 수확 (카론) ───────────── */
+
+type HarvestMech = Extract<CommanderMechanic, { type: 'soulHarvest' }>;
+const HARVEST_COLOR = '#b9a6ff';
+
+/** 카론 곁(castRange)인가 */
+function harvestInRange(s: BattleState, m: HarvestMech, pos: Vec2, who: MechanicOwner): boolean {
+  const h = suitHero(s, m, who);
+  if (!h) return false;
+  const r = m.castRange + h.radius;
+  return dist2(h.pos, pos) <= r * r;
+}
+
+/** 바칠 수 있는 내 병력: 반지름 안, 사령관·분신·망령·건물·무적 제외. 체력이 적은 것부터 maxUnits 기 */
+export function harvestVictims(s: BattleState, m: Pick<HarvestMech, 'radius' | 'maxUnits'>, pos: Vec2, who: MechanicOwner = 'player'): UnitState[] {
+  const r2 = m.radius * m.radius;
+  return s.units
+    .filter((u) => u.controller === who && u.hp > 0 && !u.echo && !isHeroUnit(u) && !(u.invulnUntil !== undefined && s.time < u.invulnUntil)
+      && !unitById.get(u.defId)?.tags.includes('structure') && dist2(u.pos, pos) <= r2)
+    .sort((a, b) => a.hp - b.hp || a.uid - b.uid)
+    .slice(0, m.maxUnits);
+}
+
+/** 바친다: 쓰러지며 잔향 파동(→ 카론이 넋을 거둠), 카론 회복, 하나마다 넋 탄환 */
+function soulHarvest(s: BattleState, ctx: BattleCtx, m: HarvestMech, h: UnitState, pos: Vec2, victims: UnitState[]): void {
+  let heal = 0;
+  for (const v of victims) {
+    const at = { ...v.pos };
+    heal += v.stats.maxHp * m.heal;
+    killUnit(s, ctx, v);
+    // 넋 탄환: 쓰러진 자리에서 가장 가까운 적(boltRange 안)에게
+    let best: UnitState | null = null, bd = m.boltRange * m.boltRange;
+    for (const e of s.units) {
+      if (e.side === h.side || e.hp <= 0) continue;
+      const d = dist2(e.pos, at);
+      if (d <= bd) { bd = d; best = e; }
+    }
+    if (best) {
+      damageUnit(s, ctx, best, m.boltDamage, h.uid, 0);
+      for (let k = 1; k <= 4; k++) emit(s, 'ember', { x: at.x + (best.pos.x - at.x) * k / 5, y: at.y + (best.pos.y - at.y) * k / 5 }, HARVEST_COLOR, { life: 0.4, size: 3.2 });
+      emit(s, 'spark', best.pos, '#e4dcff', { count: 5, speed: 120, life: 0.3, size: 2.4 });
+    }
+  }
+  h.hp = Math.min(h.stats.maxHp, h.hp + heal);
+  emit(s, 'ring', pos, HARVEST_COLOR, { life: 0.8, size: m.radius * 2 });
+  emit(s, 'smoke', pos, '#4b4458', { count: 8, speed: 50, life: 1.3, size: 16, drag: 1 });
+  emit(s, 'flash', h.pos, '#d8ccff', { life: 0.25, size: h.radius * 3 });
+  sound(s, 'slash', pos);
 }

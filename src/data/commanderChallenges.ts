@@ -47,6 +47,7 @@ const SPECS: Spec[] = [
   { id: 'lennox', mech: { name: '과부하 폭주', n: 8 }, sig: { kind: 'kills', n: 150 }, sigName: '혼자서도 충분해', title: '하늘을 나는 천재' },
   { id: 'bran', sig: { kind: 'kills', n: 150 }, sigName: '거신의 행진', title: '무쇠 어미의 조종사' },
   { id: 'velo', mech: { name: '결투 선포', n: 5 }, sig: { kind: 'kills', n: 150 }, sigName: '물러서지 않는 칼', title: '태양족의 첫 기사' },
+  { id: 'charon', mech: { name: '영혼 수확', n: 6 }, sig: { kind: 'kills', n: 150 }, sigName: '거두는 자', title: '넋의 거인' },
   { id: 'ion', mech: { name: '위상 돌진', n: 8 }, sig: { kind: 'kills', n: 150 }, sigName: '틈을 먹는 것', title: '갈라진 결' },
   { id: 'skadi', mech: { name: '빙판 사냥터', n: 6 }, sig: { kind: 'fast', sec: 420 }, sigName: '설원의 추격', title: '눈 위의 늑대' },
 ];

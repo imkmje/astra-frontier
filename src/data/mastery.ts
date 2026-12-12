@@ -243,6 +243,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '깊은 긋기', describe: (n) => `위상 돌진 피해 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'phaseDash' ? { ...m, damage: m.damage * (1 + 0.03 * n) } : m) },
   },
+  charon: {
+    troops: { name: '무거운 뼈', describe: (n) => `카론 최대 체력 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['cha_hero'] } }] },
+    command: { name: '빠른 거둠', describe: (n) => `영혼 수확 충전 -${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'soulHarvest' ? { ...m, recharge: m.recharge * (1 - 0.02 * n) } : m) },
+    signature: { name: '깊은 넋', describe: (n) => `넋 탄환 피해 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'soulHarvest' ? { ...m, boltDamage: m.boltDamage * (1 + 0.03 * n) } : m) },
+  },
   grit: {
     troops: { name: '고철 환급', describe: (n) => `쓰러진 병력의 자재 환급 +${pct(0.01 * n)}p`,
       modifiers: (n, mine) => [{ stat: 'scrapRefund', op: 'add', value: 0.01 * n, filter: mine }] },

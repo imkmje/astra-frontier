@@ -5,13 +5,16 @@
 import { unitById } from '../data/registry';
 import { damageArea, type BattleCtx } from './combat';
 import { emit } from './fx';
-import { heroUnit } from './hero';
+import { heroAbsorbPulse, heroUnit } from './hero';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
 import type { BattleState, MechanicOwner, UltRun, UltSpecial, UnitState, Vec2 } from './types';
 
 /** 궁극기 피해는 보스에게 절반 (effects.ts 의 ULT_BOSS_MUL 과 같은 값) */
 const BOSS_MUL = 0.5;
+/** 4.56 망자의 행진: 끝날 때 터지는 파동 반지름·빛 */
+const MARCH_BURST_R = 90;
+const MARCH_COLOR = '#b9a6ff';
 const isBossOrFixed = (u: UnitState): boolean => {
   const t = unitById.get(u.defId)?.tags ?? [];
   return t.includes('boss') || t.includes('structure') || u.stats.moveSpeed <= 0;
@@ -62,6 +65,33 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
     runs.push({ kind: 'rift', who, pos: { ...pos }, r: sp.radius, until: s.time + sp.duration, dur: sp.duration, dir, throwDist: sp.throwDist, stun: sp.stun, damage: sp.damage, next: s.time, hit: {} });
     emit(s, 'ring', pos, '#c9a6ff', { life: 1, size: sp.radius * 2.4 });
     emit(s, 'flash', pos, '#e6d6ff', { life: 0.3, size: sp.radius * 1.5 });
+    return true;
+  }
+  if (sp.kind === 'deadMarch') {
+    const h = heroUnit(s, who);
+    if (!h) return true;
+    const until = s.time + sp.duration;
+    // 최근 window 초 안에 쓰러진 내 병력 가운데 강한 것부터
+    const all = s.graves ?? [];
+    const fresh = all.filter((g) => g.who === who && g.at >= s.time - sp.window).sort((a, b) => b.maxHp - a.maxHp).slice(0, sp.max);
+    s.graves = all.filter((g) => !fresh.includes(g));
+    const nav = navOf(ctx.mission);
+    const { width, height } = ctx.mission.map;
+    const uids: number[] = [];
+    fresh.forEach((g, i) => {
+      const a = (i / Math.max(1, fresh.length)) * Math.PI * 2 + 0.4;
+      const rr = h.radius * 2.2 + 24 + (i % 3) * 18;
+      let p = { x: Math.max(8, Math.min(width - 8, h.pos.x + Math.cos(a) * rr)), y: Math.max(8, Math.min(height - 8, h.pos.y + Math.sin(a) * rr)) };
+      if (nav && blockedAt(nav, p)) p = { ...h.pos };
+      const u = spawnUnit(s, g.defId, 'player', who, p, h.order.type === 'idle' ? { type: 'idle' } : { ...h.order });
+      if (!u) return;
+      u.echo = true; u.expireAt = until + 0.1; u.invulnUntil = until;
+      u.leapFrom = { ...h.pos }; u.leapAt = s.time;
+      uids.push(u.uid);
+      emit(s, 'smoke', p, '#6d6480', { count: 4, speed: 40, life: 0.9, size: 12, drag: 1.2 });
+    });
+    runs.push({ kind: 'deadMarch', who, uids, until, burst: sp.burst });
+    emit(s, 'ring', h.pos, MARCH_COLOR, { life: 1, size: 260 });
     return true;
   }
   if (sp.kind === 'phaseStorm') {
@@ -137,6 +167,19 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
       emit(s, 'ring', u.pos, '#c9a6ff', { life: 0.4, size: u.radius * 3 });
     }
     return true;
+  }
+  if (r.kind === 'deadMarch') {
+    if (s.time < r.until) return true;
+    // 행진이 끝난다: 망령마다 마지막 잔향 파동 → 곁의 카론이 넋을 거둔다
+    for (const uid of r.uids) {
+      const g = s.units.find((u) => u.uid === uid && u.hp > 0);
+      if (!g) continue;
+      damageArea(s, ctx, 'player', g.pos, MARCH_BURST_R, g.stats.maxHp * r.burst, 1, g.uid, 0, BOSS_MUL);
+      emit(s, 'ring', g.pos, MARCH_COLOR, { life: 0.5, size: MARCH_BURST_R * 2 });
+      heroAbsorbPulse(s, r.who, g.pos);
+      g.hp = 0;
+    }
+    return false;
   }
   const h = s.units.find((u) => u.uid === r.uid && u.hp > 0);
   if (r.kind === 'skyStrike') {
