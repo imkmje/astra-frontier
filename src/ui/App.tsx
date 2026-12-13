@@ -34,6 +34,7 @@ import { EXPEDITION_BONUS, EXPEDITION_LEN, afterExpeditionBattle, closeExpeditio
 import { ExpeditionCard } from './ExpeditionCard';
 import type { CarryIn } from '../engine/simulation';
 import { MASTERY_MAX_POINTS, expToNextPoint, freeMastery as freeMasteryOf, masteryPoints, type MasteryAlloc } from '../data/mastery';
+import { medalOf, medalsGained } from '../data/medals';
 import { RANDOM_REWARD_MUL, pickRandomMission, randomPool, readRandomPick, writeRandomPick } from '../data/randomOp';
 import { RANDOM_CMDR_MUL, pickRandomCommander, randomCmdrActive, readRandomCmdr, writeRandomCmdr } from '../data/randomCommander';
 
@@ -336,7 +337,9 @@ export default function App() {
       const b = expBefore.get(id) ?? 0, a = final.commanders[id]?.exp ?? b;
       const total = masteryPoints(a, progression);
       if (total <= 0 && expToNextPoint(a, progression) > 500) return [];
-      return [{ name: commanders.find((c) => c.id === id)?.name ?? id, gained: total - masteryPoints(b, progression), total, max: MASTERY_MAX_POINTS, toNext: expToNextPoint(a, progression) }];
+      const md = medalOf(a, progression);
+      return [{ name: commanders.find((c) => c.id === id)?.name ?? id, gained: total - masteryPoints(b, progression), total, max: MASTERY_MAX_POINTS, toNext: expToNextPoint(a, progression),
+        medal: md.open ? { name: md.tier?.name, next: md.next?.name, toNext: md.toNext, gained: medalsGained(b, a, progression).map((t) => t.name) } : undefined }];
     });
     return {
       mastery,
@@ -576,7 +579,7 @@ export default function App() {
           const exp = save.commanders[mainCmdr.id]?.exp ?? 0;
           const a = progression.expToReachLevel[mainLevel] ?? 0, b = progression.expToReachLevel[mainLevel + 1];
           const ratio = b === undefined ? 1 : Math.max(0, Math.min(1, (exp - a) / Math.max(1, b - a)));
-          return <CommanderDossier key={mainCmdr.id} c={mainCmdr} level={mainLevel} doctrineId={save.commanders[mainCmdr.id]?.doctrine} expRatio={b === undefined ? undefined : ratio} />;
+          return <CommanderDossier key={mainCmdr.id} c={mainCmdr} level={mainLevel} doctrineId={save.commanders[mainCmdr.id]?.doctrine} expRatio={b === undefined ? undefined : ratio} medal={medalOf(save.commanders[mainCmdr.id]?.exp ?? 0, progression).tier} />;
         })()}
         <DailyGoalsCard save={save} date={today} origins={ORIGIN_REFS} />
       </div>

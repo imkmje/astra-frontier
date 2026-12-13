@@ -3,6 +3,7 @@
  * 부대 색은 도전 과제를 이루면 풀린다. 고른 색은 다음 전투부터 내 병력에 쓰인다.
  */
 import { APEX_TITLE, isApex } from '../data/levelsBeyond';
+import { medalOf } from '../data/medals';
 import { Icon } from './Icon';
 import { ScreenHeader } from './ScreenHeader';
 import { useState, type CSSProperties } from 'react';
@@ -10,7 +11,7 @@ import { challengesOf, earnedTitle, COMMANDER_TITLE } from '../data/commanderCha
 import { ACHIEVEMENTS } from '../data/achievements';
 import { CHAPTERS, chapterOf } from '../data/chapters';
 import { UNIT_COLORS, colorUnlocked } from '../data/cosmetics';
-import { commanders, missions } from '../data/registry';
+import { commanders, missions, progression } from '../data/registry';
 import type { SaveData } from '../engine/types';
 import { emptyRecords, summarizeHistory } from '../store/records';
 import { DIFFICULTIES } from '../engine/difficulty';
@@ -137,6 +138,7 @@ function CommanderChallenges({ save }: { save: SaveData }) {
                 {(title || isApex(save.commanders[c.id]?.level ?? 1)) && (
                   <span style={{ fontSize: 13, color: '#ffd166' }}>{[isApex(save.commanders[c.id]?.level ?? 1) ? APEX_TITLE : '', title].filter(Boolean).map((t) => `「${t}」`).join(' ')}</span>
                 )}
+                {(() => { const md = medalOf(save.commanders[c.id]?.exp ?? 0, progression).tier; return md && <span style={{ fontSize: 13, color: md.color }}>{md.name}</span>; })()}
               </span>
               <span className="tnum" style={S.dim}>Lv.{save.commanders[c.id]?.level ?? 1}, 승리 {wins[c.id] ?? 0}회</span>
               {list.length > 0 && (

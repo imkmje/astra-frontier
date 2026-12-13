@@ -10,8 +10,9 @@ import { PHOTO, Portrait } from './Portrait';
 import { ORIGINS, originOf, originName } from '../data/origins';
 import { APEX_TITLE, isApex } from '../data/levelsBeyond';
 import { COMMANDER_STORIES } from '../data/lore/commanderStories';
+import type { MedalTier } from '../data/medals';
 
-export function CommanderDossier({ c, level, doctrineId, expRatio }: { c: CommanderDef; level: number; doctrineId?: string; expRatio?: number }) {
+export function CommanderDossier({ c, level, doctrineId, expRatio, medal }: { c: CommanderDef; level: number; doctrineId?: string; expRatio?: number; medal?: MedalTier | null }) {
   const doctrine = c.doctrines?.find((d) => d.id === doctrineId && level >= d.unlockLevel);
   const ability = doctrine ?? c.passive;
   const story = COMMANDER_STORIES[c.id];
@@ -26,12 +27,13 @@ export function CommanderDossier({ c, level, doctrineId, expRatio }: { c: Comman
               <img className="dossier-photo" src={`./portraits/${c.id}.webp`} alt="" draggable={false} />
             </>
           : <Portrait id={c.id} color={c.themeColor} size={180} apex={isApex(level)} />}
-        {isApex(level) && <span className="apex-frame" aria-hidden />}
+        {isApex(level) && <span className="apex-frame" aria-hidden style={medal ? { boxShadow: `inset 0 0 0 2px ${medal.color}, inset 0 0 28px ${medal.color}55` } : undefined} />}
         <div className="dossier-name">
           <span className="origin">{originName(c.origin)}</span>
           <h2>{c.name}</h2>
           <span className="title">{c.title}</span>
           {isApex(level) && <span className="apex-badge" title="20레벨에 닿은 사령관">{APEX_TITLE}</span>}
+          {medal && <span className="apex-badge medal-badge" style={{ background: medal.color }} title="숙련을 다 채운 뒤 쌓은 경험치로 받은 훈장">{medal.name}</span>}
           <span className="lv tnum">Lv.{level}{expRatio !== undefined && <i aria-label={`다음 레벨까지 ${Math.round(expRatio * 100)}%`}><i style={{ width: `${expRatio * 100}%` }} /></i>}</span>
         </div>
       </div>

@@ -86,7 +86,7 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
   /** 4.65 마지막 작전을 이겼을 때만: 결말 보기 */
   onEnding?: () => void;
   /** 4.46 숙련 점수 (만렙 사령관만) */
-  mastery?: Array<{ name: string; gained: number; total: number; max: number; toNext: number }>;
+  mastery?: Array<{ name: string; gained: number; total: number; max: number; toNext: number; medal?: { name?: string; next?: string; toNext: number; gained: string[] } }>;
 }) {
   const diff = difficultyOf(summary.difficulty);
   // 3.36.4: 끝없는 전선은 성공·실패가 없다 — 막은 웨이브 수가 곧 결과
@@ -157,11 +157,17 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
 
             {mastery.length > 0 && (
               <ul className="rs-list" aria-label="숙련 점수">
-                {mastery.map((m) => (
+                {mastery.map((m) => m.medal && m.gained <= 0 ? (
+                  <li key={m.name} className={m.medal.gained.length > 0 ? 'done' : undefined}>
+                    <span aria-hidden className="mark"><Icon name={m.medal.gained.length > 0 ? 'star' : 'check'} size={14} /></span>
+                    <span className="what"><b>{m.name}</b> {m.medal.gained.length > 0 ? <><b>{m.medal.gained.join(', ')}</b>을 받았습니다</> : <>훈장 {m.medal.name ?? '없음'}</>}</span>
+                    <span className="tnum gain">{m.medal.next ? `${m.medal.next}까지 경험치 ${m.medal.toNext.toLocaleString()}` : '마지막 훈장'}</span>
+                  </li>
+                ) : (
                   <li key={m.name} className={m.gained > 0 ? 'done' : undefined}>
                     <span aria-hidden className="mark"><Icon name={m.gained > 0 ? 'star' : 'check'} size={14} /></span>
                     <span className="what"><b>{m.name}</b> 숙련 점수 {m.gained > 0 ? <b>+{m.gained}</b> : '그대로'} (지금 {m.total}/{m.max}점)</span>
-                    <span className="tnum gain">{m.total >= m.max ? '최대' : `다음 점수까지 경험치 ${m.toNext}`}</span>
+                    <span className="tnum gain">{m.total >= m.max ? '최대 · 이제부터 훈장 경험치' : `다음 점수까지 경험치 ${m.toNext}`}</span>
                   </li>
                 ))}
               </ul>

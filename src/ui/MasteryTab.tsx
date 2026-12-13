@@ -11,6 +11,7 @@ import {
 } from '../data/mastery';
 import { levelFromExp, setMastery } from '../store/saveManager';
 import { areaLabel, areaMul } from '../engine/areaScale';
+import { MEDAL_TIERS, medalOf } from '../data/medals';
 
 interface Props {
   save: SaveData;
@@ -31,6 +32,7 @@ export function MasteryTab({ save, cmdId, setCmdId, onCommit }: Props) {
   const tree = masteryTreeOf(c);
   const cap = progression.expToReachLevel[progression.maxCommanderLevel] ?? 0;
   const open = lv >= progression.maxCommanderLevel;
+  const medal = medalOf(exp, progression);
 
   const change = (k: MasteryTrack, d: number) => onCommit(setMastery(save, c.id, { ...alloc, [k]: alloc[k] + d }, progression));
   const reset = () => onCommit(setMastery(save, c.id, EMPTY_MASTERY, progression));
@@ -50,6 +52,7 @@ export function MasteryTab({ save, cmdId, setCmdId, onCommit }: Props) {
               <b style={{ color: x.themeColor }}>{x.name}</b>
               <span className="tnum" style={S.dim}>
                 Lv.{l}{l >= progression.maxCommanderLevel ? ` · 숙련 ${p}점` : ''}
+                {(() => { const t = medalOf(e, progression).tier; return t && <b style={{ color: t.color, marginLeft: 6 }}>{t.name}</b>; })()}
                 {p - Math.min(u, p) > 0 && <i className="mastery-badge inline" aria-label={`${p - Math.min(u, p)}점 남음`}>+{p - Math.min(u, p)}</i>}
               </span>
             </button>
@@ -109,6 +112,32 @@ export function MasteryTab({ save, cmdId, setCmdId, onCommit }: Props) {
             </div>
           );
         })}
+
+        <div className="cut" style={{ ...S.card, display: 'grid', gap: 8, opacity: medal.open ? 1 : 0.6 }} aria-label="훈장 등급">
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+            <b style={{ fontSize: 17 }}>훈장</b>
+            {medal.tier ? <b style={{ fontSize: 17, color: medal.tier.color }}>{medal.tier.name}</b> : <span style={S.dim}>아직 없음</span>}
+            <span className="tnum" style={{ ...S.dim, marginLeft: 'auto' }}>
+              {!medal.open ? `숙련 점수 ${MASTERY_MAX_POINTS}점을 채우면 시작합니다`
+                : medal.next ? `${medal.next.name}까지 경험치 ${medal.toNext.toLocaleString()}` : '마지막 훈장까지 받았습니다'}
+            </span>
+          </div>
+          <div style={{ display: 'flex', gap: 4 }}>
+            {MEDAL_TIERS.map((t) => {
+              const got = medal.earned >= t.need;
+              const cur = medal.next?.id === t.id;
+              return (
+                <div key={t.id} style={{ flex: 1, display: 'grid', gap: 4 }} aria-label={`${t.name} ${got ? '받음' : '아직'}`}>
+                  <span style={{ height: 8, background: got ? t.color : 'var(--line)', position: 'relative', overflow: 'hidden' }}>
+                    {cur && <i style={{ position: 'absolute', inset: 0, width: `${medal.ratio * 100}%`, background: t.color, opacity: 0.5 }} />}
+                  </span>
+                  <span style={{ fontSize: 12, color: got ? t.color : 'var(--ink-dim)', textAlign: 'center' }}>{t.name}</span>
+                </div>
+              );
+            })}
+          </div>
+          <span style={S.desc}>숙련을 다 채운 뒤 쌓이는 경험치로 오릅니다. 힘은 늘지 않고 초상 테두리 색과 칭호가 바뀝니다.</span>
+        </div>
 
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
           <button className="cbtn cut" style={{ minHeight: 48, minWidth: 160 }} disabled={!used} onClick={reset}>점수 모두 되돌리기</button>
