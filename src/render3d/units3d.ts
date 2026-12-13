@@ -7,7 +7,14 @@
  * 2.5.0 에서 병종마다 고유 모델로 늘린다.
  */
 import * as THREE from 'three';
-import { COMMANDER_MODELS } from './commanderModels';
+import { COMMANDER_MODELS as BASE_MODELS } from './commanderModels';
+/**
+ * 4.76 고도화한 병력 모델: src/render3d/models/*.ts 가 `export const MODELS: Record<병종 id, (ph) => Group>` 를 내면
+ * 그 병종은 원래 모양(함선·서명 모양 포함)보다 이것을 먼저 쓴다. 파일을 더하기만 하면 등록된다.
+ */
+const UPGRADED: Record<string, (ph: number) => THREE.Group> = Object.assign({},
+  ...Object.values(import.meta.glob<{ MODELS?: Record<string, (ph: number) => THREE.Group> }>('./models/*.ts', { eager: true })).map((m) => m.MODELS ?? {}));
+const COMMANDER_MODELS = { ...BASE_MODELS, ...UPGRADED };
 import { DEFENSE_MODELS } from './defenseModels';
 
 /** 4.66 영웅 몸집 기준 (작을수록 화면에서 크다) */
@@ -664,7 +671,7 @@ export class UnitLayer {
       // 4.47 영웅 기사: 보병이지만 세 명 한 조가 아니라 한 명을 크게
       if (SOLO_UNITS.has(def.id) && c.kind === 'soldier') c = { ...c, kind: 'walker' };
       const own = this.owner(def.id);
-      k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY, sig: def.id in SHIP_UNITS && c.variant !== 'enemy' ? `ship:${def.id}` : def.id in TURRET_UNITS ? `tur:${def.id}` : def.visual.kit && c.variant === 'enemy' ? `${ENEMY_KIT}${def.visual.kit}${def.visual.tone ? `:${def.visual.tone}` : ''}` : def.id in COMMANDER_MODELS || def.id in DEFENSE_MODELS ? `um:${def.id}` : def.id in SIGNATURES ? def.id : c.kind === 'soldier' && own && own in SOLDIER_SIGS && c.variant !== 'enemy' ? `cmd:${own}` : '' };
+      k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY, sig: def.id in UPGRADED ? `um:${def.id}` : def.id in SHIP_UNITS && c.variant !== 'enemy' ? `ship:${def.id}` : def.id in TURRET_UNITS ? `tur:${def.id}` : def.visual.kit && c.variant === 'enemy' ? `${ENEMY_KIT}${def.visual.kit}${def.visual.tone ? `:${def.visual.tone}` : ''}` : def.id in COMMANDER_MODELS || def.id in DEFENSE_MODELS ? `um:${def.id}` : def.id in SIGNATURES ? def.id : c.kind === 'soldier' && own && own in SOLDIER_SIGS && c.variant !== 'enemy' ? `cmd:${own}` : '' };
       this.kindCache.set(def.id, k);
     }
     return k;
