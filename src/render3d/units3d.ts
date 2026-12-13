@@ -11,7 +11,7 @@ import { COMMANDER_MODELS } from './commanderModels';
 
 /** 4.66 영웅 몸집 기준 (작을수록 화면에서 크다) */
 const HERO_FOOT: Record<string, number> = { ion_hero: 0.62, cha_hero: 1.4 };
-import { ATTACK_POSE, ATTACK_UNITS, KNIGHT_STRIDE, SOLO_UNITS, SWING_UNITS } from './knightModel';
+import { ATTACK_DUR, ATTACK_POSE, ATTACK_STEPS, ATTACK_UNITS, IDLE_POSE, IDLE_SEC, IDLE_STEPS, IDLE_UNITS, KNIGHT_STRIDE, SOLO_UNITS, SWING_UNITS } from './knightModel';
 import * as M from '../mockup/models';
 import * as F from './frontierModels';
 import { SIGNATURES, SOLDIER_SIGS } from './signatures';
@@ -594,6 +594,8 @@ const LOOK = 1.7;
 const SHOOT_FRAME = 99;
 /** 4.66 공격 자세 3단계(내려치는 순간 → 이어 휘두름 → 거두기): 프레임 100~102, 모델에는 ph = ATTACK_POSE + 단계/3 */
 const ATTACK_FRAME = 100;
+/** 4.67 영웅 숨쉬기 자세 번호 (IDLE_FRAME + 0..IDLE_STEPS-1) */
+const IDLE_FRAME = 120;
 const WALK_STRIDE: Partial<Record<ModelKind, number>> = { soldier: 1.27, walker: 5.8, mite: 0.88, crusher: 2.8 };
 
 /** 화면 방향 시안: 유닛 크기 배율 */
@@ -605,6 +607,9 @@ export class UnitLayer {
   /** 유닛별 걸음 위상(0~1)과 마지막으로 잰 시각 */
   private phase = new Map<number, number>();
   private lastT = new Map<number, number>();
+  /** 4.67 영웅 공격: 직전 반동 값 · 공격을 시작한 시각 */
+  private lastRecoil = new Map<number, number>();
+  private atkAt = new Map<number, number>();
   /** 4.44.1 떠다니는 기체의 기울기: 앞으로 숙임(pitch)·돌 때 옆으로 눕기(roll)를 부드럽게 따라간다 */
   private tilt = new Map<number, { x: number; y: number; f: number; t: number; pitch: number; roll: number }>();
 
@@ -646,7 +651,7 @@ export class UnitLayer {
     if (!p) {
       emblemNext = wantsEmblem(kind, variant, lv) && !(sig.startsWith('um:') && SOLO_UNITS.has(sig.slice(3))) ? { lv, backing: variant !== 'bio' } : null;
       let tpl: Template;
-      try { tpl = buildTemplate(kind, variant, lv, f === SHOOT_FRAME ? SHOOT_POSE : f >= ATTACK_FRAME ? ATTACK_POSE + (f - ATTACK_FRAME) / 3 : f < 0 ? -1 : f / F.WALK_FRAMES, sig); } finally { emblemNext = null; }
+      try { tpl = buildTemplate(kind, variant, lv, f === SHOOT_FRAME ? SHOOT_POSE : f >= IDLE_FRAME ? IDLE_POSE + (f - IDLE_FRAME) / IDLE_STEPS : f >= ATTACK_FRAME ? ATTACK_POSE + (f - ATTACK_FRAME) / ATTACK_STEPS : f < 0 ? -1 : f / F.WALK_FRAMES, sig); } finally { emblemNext = null; }
       if (f >= 0) tpl.model.footprint = this.pool(kind, variant, lv, -1, sig).tpl.model.footprint;
       p = new Pool(tpl, this.scene, f < 0 ? 32 : 8); this.pools.set(key, p);
     }
@@ -658,13 +663,28 @@ export class UnitLayer {
     // 4.47 칼을 휘두르는 순간(근접 베기)은 걷든 서든 휘두르는 자세
     if (u.recoil > 0.3 && SWING_UNITS.has(def.id) && unitLook.frontier) return SHOOT_FRAME;
     // 4.66 영웅 공격 동작: 쏘거나 벤 직후 짧은 동안 세 자세를 차례로
-    if (u.recoil > 0.05 && ATTACK_UNITS.has(def.id) && unitLook.frontier) return ATTACK_FRAME + (u.recoil > 0.7 ? 0 : u.recoil > 0.35 ? 1 : 2);
+    // 4.67: 공격 시작(반동이 새로 튄 순간)부터 시간으로 여섯 단계를 차례로 (준비 → 치기 → 이어 휘두르기 → 거두기)
+    if (ATTACK_UNITS.has(def.id) && unitLook.frontier) {
+      const prev = this.lastRecoil.get(u.uid) ?? 0;
+      if (u.recoil > prev + 0.2) this.atkAt.set(u.uid, t);
+      if (k === 0) this.lastRecoil.set(u.uid, u.recoil);
+      const at = this.atkAt.get(u.uid);
+      const p = at === undefined ? 1 : (t - at) / (ATTACK_DUR[def.id] ?? 0.4);
+      if (p >= 0 && p < 1) {
+        // 준비·치기는 짧고 거두기는 길게 (시간을 고르게 나누지 않는다)
+        const edges = [0.1, 0.2, 0.32, 0.5, 0.72];
+        let i = 0; while (i < edges.length && p >= edges[i]) i++;
+        return ATTACK_FRAME + i;
+      }
+    }
     const stride = KNIGHT_STRIDE[def.id] ?? WALK_STRIDE[kind];
     if (!unitLook.frontier || !stride) return -1;
     const v = Math.hypot(u.vel.x, u.vel.y) * 0.1; // m/s
     if (v < 0.15) {
       // 3.41: 보행 기계는 멈춰서 쏘는 순간 사격 자세
       if (u.recoil > 0.05) { const l = this.look(u, def); if (mechFor(kind, l.variant, l.livery, l.sig)) return SHOOT_FRAME; }
+      // 4.67: 영웅은 서 있어도 숨쉬듯 움직인다
+      if (IDLE_UNITS.has(def.id)) return IDLE_FRAME + Math.floor((((t / IDLE_SEC) + u.uid * 0.37) % 1) * IDLE_STEPS) % IDLE_STEPS;
       return -1;
     }
     // 걸음 위상은 유닛마다 이어서 쌓는다 (속도가 바뀌어도 자세가 튀지 않게)

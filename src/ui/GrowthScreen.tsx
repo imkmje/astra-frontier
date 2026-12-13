@@ -14,6 +14,7 @@ import type { CommanderLevelDef, SaveData } from '../engine/types';
 import { levelFromExp, purchaseResearch, trainCommander, trainCost, buyUnitColor, TRAIN_EXP } from '../store/saveManager';
 import { UNIT_COLORS } from '../data/cosmetics';
 import { MasteryTab } from './MasteryTab';
+import { freeMastery } from '../data/mastery';
 
 type Tab = 'research' | 'levels' | 'mastery' | 'train';
 
@@ -42,12 +43,13 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
     setMsg(`${node.name} ${(save.account.research[id] ?? 0) + 1}단계 연구 완료`);
   };
 
+  const freeTotal = commanders.reduce((n, c) => { const p = save.commanders[c.id]; return n + (p ? freeMastery(p.exp, p.mastery, progression) : 0); }, 0);
   const spent = researchNodes.reduce((a, n) => a + n.costPerRank.slice(0, save.account.research[n.id] ?? 0).reduce((x, y) => x + y, 0), 0);
 
   return (
     <div className="screen-in" style={S.root}>
       <ScreenHeader title="성장" onBack={onBack} tab={tab} onTab={setTab}
-        tabs={[['research', '궤도 연구'], ['train', '훈련소'], ['levels', '레벨 보상'], ['mastery', '지휘 숙련']]}
+        tabs={[['research', '궤도 연구'], ['train', '훈련소'], ['levels', '레벨 보상'], ['mastery', '지휘 숙련', freeTotal > 0 ? <i className="mastery-badge inline tnum" aria-label={`숙련 점수 ${freeTotal}점 남음`}>+{freeTotal}</i> : null]]}
         right={<>개척 데이터 <CountUp value={data} /></>} />
 
       <Toast msg={msg} onDone={() => setMsgRaw(null)} />

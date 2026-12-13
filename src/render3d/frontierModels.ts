@@ -417,6 +417,28 @@ export function buildBase(): { root: THREE.Group } {
 export const WALK_FRAMES = 8;
 /** 4.66 공격 자세: 모델에 ph = ATTACK_POSE + 단계(0·⅓·⅔)로 넘긴다 (knightModel 의 ATTACK_UNITS) */
 export const ATTACK_POSE = 3;
+/** 4.67 영웅 공격 단계 수 (ATTACK_POSE + i/ATTACK_STEPS) · 서 있을 때 숨쉬기 자세 (IDLE_POSE + i/IDLE_STEPS) */
+export const ATTACK_STEPS = 6;
+export const IDLE_POSE = 5;
+export const IDLE_STEPS = 6;
+/**
+ * 4.67 공격 한 번의 흐름 (atk 0~1 → 단계별 값)
+ * sw: 휘두름 위치 (-1 뒤로 감음 → 0 한가운데 → 1 끝까지 휘두름)
+ * arc: 궤적 빛 세기 0~1 · rest: 제자리로 돌아간 정도 0~1 · lunge: 앞으로 내딛는 정도 0~1
+ */
+export function swingAt(atk: number): { sw: number; arc: number; rest: number; lunge: number } {
+  const i = Math.min(ATTACK_STEPS - 1, Math.max(0, Math.round(atk * ATTACK_STEPS)));
+  return ([
+    { sw: -1, arc: 0, rest: 0, lunge: 0.2 },      // 준비: 뒤로 크게 감는다
+    { sw: 0.05, arc: 0.7, rest: 0, lunge: 0.8 },  // 휘두르는 중
+    { sw: 0.75, arc: 1, rest: 0, lunge: 1 },      // 맞는 순간: 가장 밝은 궤적
+    { sw: 1, arc: 0.55, rest: 0, lunge: 0.8 },    // 끝까지 이어 휘두름
+    { sw: 1, arc: 0.15, rest: 0.45, lunge: 0.4 }, // 거두기
+    { sw: 1, arc: 0, rest: 0.8, lunge: 0.1 },     // 거의 제자리
+  ] as const)[i];
+}
+/** 4.67 숨쉬기 위상 (IDLE_POSE 자세면 0~2π, 아니면 -1) */
+export const idlePhase = (ph: number) => (ph >= IDLE_POSE ? (ph - IDLE_POSE) * Math.PI * 2 : -1);
 
 /** 두 점 사이를 잇는 원기둥(관절 다리). r1: a 쪽, r2: b 쪽 굵기 */
 function limb(g: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, r1: number, r2: number, mat: THREE.Material, seg = 6): void {

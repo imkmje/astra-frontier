@@ -33,7 +33,7 @@ import { combineRules, weekKey, weeklyOperation } from '../data/weekly';
 import { EXPEDITION_BONUS, EXPEDITION_LEN, afterExpeditionBattle, closeExpedition, expeditionPool, pickSupply, startExpedition } from '../data/expedition';
 import { ExpeditionCard } from './ExpeditionCard';
 import type { CarryIn } from '../engine/simulation';
-import { MASTERY_MAX_POINTS, expToNextPoint, masteryPoints, masteryUsed, type MasteryAlloc } from '../data/mastery';
+import { MASTERY_MAX_POINTS, expToNextPoint, freeMastery as freeMasteryOf, masteryPoints, type MasteryAlloc } from '../data/mastery';
 import { RANDOM_REWARD_MUL, pickRandomMission, randomPool, readRandomPick, writeRandomPick } from '../data/randomOp';
 import { RANDOM_CMDR_MUL, pickRandomCommander, randomCmdrActive, readRandomCmdr, writeRandomCmdr } from '../data/randomCommander';
 
@@ -487,9 +487,9 @@ export default function App() {
       && (n.requires ?? []).every((q) => (save.account.research[q.nodeId] ?? 0) >= q.rank)
       && (!n.requiresMission || (save.missions[n.requiresMission]?.clears ?? 0) > 0);
   });
-  // 3.20 주력 사령관에게 안 쓴 숙련 점수가 있어도 점 표시
-  const mainProg = save.commanders[save.loadout.mainCommanderId];
-  const freeMastery = mainProg ? masteryPoints(mainProg.exp, progression) - masteryUsed(mainProg.mastery) : 0;
+  // 3.20 안 쓴 숙련 점수가 있으면 점 표시 (4.67: 주력뿐 아니라 어느 사령관이든)
+  const freeOf = (id: string) => { const p = save.commanders[id]; return p ? freeMasteryOf(p.exp, p.mastery, progression) : 0; };
+  const freeMastery = commanders.reduce((n, c) => n + freeOf(c.id), 0);
 
   return (
     <div className="hq">
@@ -550,6 +550,7 @@ export default function App() {
                       <Portrait id={c.id} color={c.themeColor} size={76} apex={isApex(lv)} />
                       <b>{c.name}</b>
                       <span className="tnum">Lv.{lv}</span>
+                      {freeOf(c.id) > 0 && <i className="mastery-badge tnum" aria-label={`숙련 점수 ${freeOf(c.id)}점 남음`}>+{freeOf(c.id)}</i>}
                     </button>
                   );
                 })}

@@ -7,7 +7,7 @@ import { Icon } from './Icon';
 
 export function ScreenHeader<T extends string>({ title, onBack, backLabel = '정비로', tabs, tab, onTab, right }: {
   title: string; onBack: () => void; backLabel?: string;
-  tabs?: Array<[T, string]>; tab?: T; onTab?: (t: T) => void;
+  tabs?: Array<[T, string] | [T, string, ReactNode]>; tab?: T; onTab?: (t: T) => void;
   right?: ReactNode;
 }) {
   return (
@@ -16,8 +16,8 @@ export function ScreenHeader<T extends string>({ title, onBack, backLabel = '정
       <h1>{title}</h1>
       {tabs && (
         <nav className="sub-tabs" role="tablist">
-          {tabs.map(([k, label]) => (
-            <button key={k} role="tab" aria-selected={tab === k} onClick={() => onTab?.(k)}>{label}</button>
+          {tabs.map(([k, label, extra]) => (
+            <button key={k} role="tab" aria-selected={tab === k} onClick={() => onTab?.(k)}>{label}{extra}</button>
           ))}
         </nav>
       )}

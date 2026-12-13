@@ -167,6 +167,11 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .hq-gallery button span { font-size: 12px; color: var(--ink-dim); }
 .hq-gallery button[aria-checked="true"] { background: color-mix(in srgb, var(--cmdr) 16%, var(--panel)); box-shadow: inset 0 0 0 3px var(--cmdr); }
 .hq-gallery button[aria-checked="true"] b { color: var(--cmdr); }
+/* 4.67 안 쓴 숙련 점수 배지 */
+.mastery-badge { position: absolute; top: 3px; right: 3px; min-width: 22px; height: 20px; padding: 0 5px; border-radius: 10px; display: inline-grid; place-items: center;
+  font-style: normal; font-size: 12px; font-weight: 800; color: #1a1406; background: #ffd36b; box-shadow: 0 0 0 2px var(--bg, #0e1116), 0 0 10px rgba(255,211,107,0.55); pointer-events: none; }
+.mastery-badge.inline { position: static; box-shadow: none; margin-left: 6px; vertical-align: 1px; }
+.hq-gallery button { position: relative; }
 .hq-gallery .hq-dice > i { display: grid; place-items: center; font-style: normal; font-size: 34px; font-weight: 800; color: #7fd1ff; background: #141a20; }
 /* 작전 고르기 창 */
 

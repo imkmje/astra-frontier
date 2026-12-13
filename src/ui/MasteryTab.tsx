@@ -49,7 +49,8 @@ export function MasteryTab({ save, cmdId, setCmdId, onCommit }: Props) {
               style={{ display: 'grid', justifyItems: 'start', minHeight: 56, padding: '6px 14px', boxShadow: on ? `inset 0 0 0 2px ${x.themeColor}` : undefined }}>
               <b style={{ color: x.themeColor }}>{x.name}</b>
               <span className="tnum" style={S.dim}>
-                Lv.{l}{l >= progression.maxCommanderLevel ? ` · 숙련 ${p}점${p - Math.min(u, p) > 0 ? ` (남음 ${p - Math.min(u, p)})` : ''}` : ''}
+                Lv.{l}{l >= progression.maxCommanderLevel ? ` · 숙련 ${p}점` : ''}
+                {p - Math.min(u, p) > 0 && <i className="mastery-badge inline" aria-label={`${p - Math.min(u, p)}점 남음`}>+{p - Math.min(u, p)}</i>}
               </span>
             </button>
           );

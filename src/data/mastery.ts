@@ -47,6 +47,10 @@ export function clampMastery(a: Partial<MasteryAlloc> | undefined, points: numbe
 }
 
 export const masteryUsed = (a: MasteryAlloc | undefined) => (a ? a.troops + a.command + a.signature : 0);
+/** 4.67 아직 나눠 주지 않은 숙련 점수 (배지 표시용) */
+export function freeMastery(exp: number, alloc: MasteryAlloc | undefined, progression: ProgressionDef): number {
+  return Math.max(0, masteryPoints(exp, progression) - masteryUsed(alloc));
+}
 
 /* ───────────────────────── 사령관별 세 갈래 ───────────────────────── */
 

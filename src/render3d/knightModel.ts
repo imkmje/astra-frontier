@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { gait, glowMat, lit, mesh } from './frontierModels';
+import { ATTACK_POSE as ATK, IDLE_POSE as IDL, gait, glowMat, idlePhase, lit, mesh, swingAt } from './frontierModels';
 import { kitOf, seg, type Kit } from './suitModel';
 
 /** units3d 의 SHOOT_POSE 와 같은 값 (휘두르는 순간) */
@@ -146,29 +146,47 @@ const neckOf = (hip: number, lean: number) => V(Math.sin(lean) * 0.7, hip + Math
  */
 export function veloKnight(ph: number): THREE.Group {
   const k = KIT(), g = new THREE.Group();
-  const swing = ph === SWING_POSE, walking = ph >= 0 && !swing;
-  const lean = swing ? 0.2 : walking ? 0.1 : 0;
-  const hip = 1.08;
-  const [shR, shL] = body(g, ph, k, { hip, thigh: 0.085, shin: 0.066, chest: 1, lean, stance: 0.04 });
+  // 4.67: 공격 여섯 단계(오른 어깨 위로 감기 → 가로 베기 → 왼쪽 아래까지 → 거두기) · 서서 숨쉬기
+  const atk = ph >= ATK && ph < IDL ? ph - ATK : -1;
+  const S = atk >= 0 ? swingAt(atk) : null;
+  const it = idlePhase(ph), breathe = it >= 0 ? Math.sin(it) : 0;
+  const swing = S !== null && S.rest < 0.7, walking = ph >= 0 && ph < ATK;
+  const lp = swing ? SWING_POSE : walking ? ph : -1;   // 다리 자세: 벨 땐 넓게 벌려 버틴다
+  const lean = swing ? (S!.sw < 0 ? 0.06 : 0.24) : walking ? 0.1 : 0.01 + breathe * 0.01;
+  const hip = 1.08 + breathe * 0.008;
+  const [shR, shL] = body(g, lp, k, { hip, thigh: 0.085, shin: 0.066, chest: 1, lean, stance: 0.04 });
   sunHelm(g, neckOf(hip, lean).add(V(0, 0.02, 0)), k);
   // 가슴 태양 문양: 청동 원판 + 불씨 빛 가운데 (초상화의 가슴 문양)
   { const c = V(0.18 + Math.sin(lean) * 0.45, hip + Math.cos(lean) * 0.47, 0);
     g.add(mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 12).rotateZ(Math.PI / 2), k.plate, c.x, c.y, 0));
     g.add(lit(new THREE.CylinderGeometry(0.026, 0.026, 0.024, 10).rotateZ(Math.PI / 2), k.seam, c.x + 0.004, c.y, 0)); }
-  // 코트 자락: 허리 뒤에서 두 갈래로 종아리까지
-  const wind = walking ? 0.6 + Math.sin(ph * Math.PI * 4) * 0.15 : swing ? 0.9 : 0;
+  // 코트 자락: 허리 뒤에서 두 갈래로 종아리까지 (서 있어도 바람에 살짝 날린다)
+  const wind = walking ? 0.6 + Math.sin(ph * Math.PI * 4) * 0.15 : swing ? (S!.sw < 0 ? 0.4 : 1.0) : 0.08 + breathe * 0.08;
   for (const s of [1, -1]) coatTail(g, V(-0.13 - Math.sin(lean) * 0.1, hip + 0.12, s * 0.07), s, k, 0.95, wind);
   g.add(mesh(rb(0.024, 0.34, 0.11, 0.008), k.armor, 0.14, hip - 0.12, 0));                                // 앞 드림판
   g.add(lit(new THREE.BoxGeometry(0.026, 0.26, 0.008), k.seam, 0.14, hip - 0.12, 0));
   const r = 0.056;
-  if (swing) {
-    const hand = V(0.55, 1.42, -0.1), dir = V(0.55, 0.06, -0.83);
+  if (S) {
+    // 두 손 칼자루 위치·칼 방향을 휘두름 위치(k)에 따라 이어 붙인다
+    const KEYS: Array<[number, THREE.Vector3, THREE.Vector3]> = [
+      [0, V(0.08, 1.74, 0.3), V(-0.45, 0.75, 0.48)],     // 오른 어깨 위로 높이 감음
+      [0.5, V(0.5, 1.52, 0.18), V(0.92, 0.25, 0.3)],      // 앞으로 내리치며 가로로
+      [0.875, V(0.55, 1.42, -0.1), V(0.55, 0.06, -0.83)], // 맞는 순간
+      [1, V(0.38, 1.2, -0.34), V(0.05, -0.35, -0.94)],    // 왼쪽 아래까지 이어 휘두름
+    ];
+    const q = (S.sw + 1) / 2;
+    let j = 0; while (j < KEYS.length - 2 && q > KEYS[j + 1][0]) j++;
+    const [q0, h0, d0] = KEYS[j], [q1, h1, d1] = KEYS[j + 1], u = Math.min(1, Math.max(0, (q - q0) / (q1 - q0)));
+    const hand = h0.clone().lerp(h1, u).lerp(V(0.36, 1.25, 0.035), S.rest), dir = d0.clone().lerp(d1, u).normalize().lerp(V(0.02, -1, 0), S.rest).normalize();
     arm(g, shR, hand, k, r, V(0.05, -0.12, 0.1));
     arm(g, shL, hand.clone().add(V(-0.03, -0.05, 0.06)), k, r, V(0.06, -0.14, -0.04));
     blade(along(g, hand.clone().addScaledVector(dir, -0.14), dir), k, 1.4, 0.065);
-    const trail = lit(new THREE.RingGeometry(1.4, 1.48, 28, 1, -0.3 * Math.PI, 0.75 * Math.PI).rotateX(-Math.PI / 2), glowMat(EMBER, 0.9), 0.2, 1.45, 0);
-    (trail.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
-    g.add(trail);
+    if (S.arc > 0) {   // 불씨 궤적: 맞는 순간 가장 길고 굵다
+      const len = (0.35 + 0.45 * S.arc) * Math.PI, w = 0.03 + 0.07 * S.arc;
+      const trail = lit(new THREE.RingGeometry(1.4, 1.4 + w, 28, 1, 0.45 * Math.PI - len - S.sw * 0.5, len).rotateX(-Math.PI / 2), glowMat(EMBER, 0.5 + 0.8 * S.arc), 0.2, 1.45, 0);
+      (trail.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+      g.add(trail);
+    }
   } else if (walking) {
     // 칼을 오른 어깨에 메고 걷는다, 왼팔은 걸음에 맞춰 흔든다
     const sw = Math.sin(ph * Math.PI * 2) * 0.12;
@@ -177,9 +195,10 @@ export function veloKnight(ph: number): THREE.Group {
     arm(g, shL, V(0.06 + sw, 0.98, -0.28), k, r, V(-0.04, 0, -0.04));
     blade(along(g, hand.clone().addScaledVector(dir, -0.14), dir), k, 1.4, 0.065);
   } else {
-    const top = V(0.38, 1.34, 0);
-    arm(g, shR, V(0.36, 1.25, 0.035), k, r, V(0.02, -0.16, 0.1));
-    arm(g, shL, V(0.36, 1.19, -0.035), k, r, V(0.02, -0.16, -0.1));
+    // 칼끝을 땅에 꽂고 두 손을 칼자루에 얹는다 (숨쉬기에 맞춰 손이 조금 오르내린다)
+    const top = V(0.38, 1.34, 0), b = breathe * 0.008;
+    arm(g, shR, V(0.36, 1.25 + b, 0.035), k, r, V(0.02, -0.16, 0.1));
+    arm(g, shL, V(0.36, 1.19 + b, -0.035), k, r, V(0.02, -0.16, -0.1));
     blade(along(g, top, V(0.02, -1, 0)), k, 1.4, 0.065);
   }
   return g;
@@ -276,11 +295,16 @@ export function veloRider(ph: number): THREE.Group {
 }
 
 /** 휘두르는 자세가 있는 모델 */
-export const SWING_UNITS = new Set(['vlo_knight', 'vlo_squire', 'vlo_archer', 'vlo_rider']);
+export const SWING_UNITS = new Set(['vlo_squire', 'vlo_archer', 'vlo_rider']);
 /** 보병이지만 한 명만 크게 그리는 모델 (영웅) */
 export const SOLO_UNITS = new Set(['vlo_knight', 'ion_hero', 'ion_shade', 'cha_hero', 'cha_thrall', 'cha_bonecaster', 'cha_wraith']);
 /** 4.66 공격할 때 세 단계 자세를 보이는 영웅. 모델은 ph >= ATTACK_POSE 이면 (ph - ATTACK_POSE) 0·⅓·⅔ 단계 자세를 짓는다 */
-export const ATTACK_UNITS = new Set(['ion_hero', 'cha_hero', 'lnx_suit']);
-export { ATTACK_POSE } from './frontierModels';
+export const ATTACK_UNITS = new Set(['ion_hero', 'cha_hero', 'lnx_suit', 'vlo_knight']);
+/** 4.67 공격 한 번에 걸리는 시간(초): 빠른 칼날은 짧게, 돌 거인은 묵직하게 */
+export const ATTACK_DUR: Record<string, number> = { ion_hero: 0.36, cha_hero: 0.62, lnx_suit: 0.42, vlo_knight: 0.5 };
+/** 4.67 서 있을 때 숨쉬기 동작이 있는 영웅 (한 바퀴 IDLE_SEC 초) */
+export const IDLE_UNITS = new Set(['ion_hero', 'cha_hero', 'lnx_suit', 'vlo_knight']);
+export const IDLE_SEC = 2.4;
+export { ATTACK_POSE, ATTACK_STEPS, IDLE_POSE, IDLE_STEPS } from './frontierModels';
 /** 걸음 한 주기에 나아가는 거리 (모델 단위) */
 export const KNIGHT_STRIDE: Record<string, number> = { vlo_knight: 1.3, vlo_rider: 1.8, cha_hero: 2.0 };

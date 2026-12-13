@@ -4,7 +4,7 @@
  * 빛나는 부분(glowMat)은 굽는 단계에서 사령관 강조색으로 바뀐다.
  */
 import * as THREE from 'three';
-import { bumpy, chitin, gait, glowMat, limb, lit, mesh } from './frontierModels';
+import { IDLE_POSE, bumpy, chitin, gait, glowMat, idlePhase, limb, lit, mesh, swingAt } from './frontierModels';
 import { BATTERY_MODELS } from './batteryModels';
 import { AGWI_MODELS } from './agwiModels';
 import { lnxDrone, lnxExo, lnxLancer, lnxSuit } from './suitModel';
@@ -294,12 +294,19 @@ const edgeMat = (hex: number, k = 1.1) => kitMat(new THREE.MeshStandardMaterial(
 function ionHero(ph: number): THREE.Group {
   const body = deepCrystal(0x1d2f5c), dark = deepCrystal(0x121c3a), trim = deepCrystal(0x3d6fb0);
   const edge = edgeMat(0x5fd0e8, 0.45), wing = edgeMat(0x7fe6f6, 0.6), hot = edgeMat(0xd8fdff, 2.2), core = glowMat(0x7fe9ff, 2.2);
-  const atk = ph >= ATTACK_POSE ? ph - ATTACK_POSE : -1;   // 0·⅓·⅔: 베는 순간 → 이어 휘두름 → 거두기
-  const g = new THREE.Group(); const t = atk >= 0 ? 0.4 : ph >= 0 ? ph * Math.PI * 2 : 0;
+  // 4.67 자세: 걷기(0~1) · 공격 여섯 단계(ATTACK_POSE~) · 서서 숨쉬기(IDLE_POSE~)
+  const atk = ph >= ATTACK_POSE && ph < IDLE_POSE ? ph - ATTACK_POSE : -1;
+  const S = atk >= 0 ? swingAt(atk) : null, a = S ? 1 - S.rest : 0;   // a: 공격 자세 세기 (거둘수록 0)
+  const it = idlePhase(ph), walking = ph >= 0 && ph < ATTACK_POSE;
+  const g = new THREE.Group(); const t = walking ? ph * Math.PI * 2 : it >= 0 ? it : 0.4;
   const fig = new THREE.Group(); g.add(fig);
-  const y = 0.3 + 0.07 * Math.sin(t);           // 떠 있다
-  fig.rotation.z = atk >= 0 ? -0.38 + atk * 0.2 : -0.22 - 0.04 * Math.sin(t);  // 앞으로 기울어 미끄러지는 자세 (벨 때 더 숙인다)
-  fig.rotation.y = atk >= 0 ? 0.35 - atk * 0.9 : 0;                              // 벨 때 몸을 비튼다
+  const y = 0.3 + (walking ? 0.07 : 0.05) * Math.sin(t);           // 떠 있다
+  // 서 있으면 곧게, 움직이면 앞으로 기울어 미끄러지고, 벨 때는 뒤로 감았다가 깊이 숙이며 벤다
+  const base = walking ? -0.34 - 0.04 * Math.sin(t) : -0.12 - 0.03 * Math.sin(t);
+  const atkTilt = S ? (S.sw < 0 ? -0.04 : -0.48 + 0.1 * S.sw) : 0;
+  fig.rotation.z = base + (atkTilt - base) * a;
+  fig.rotation.y = S ? a * (0.25 - S.sw * 0.85) : walking ? Math.sin(t) * 0.06 : 0;
+  fig.position.x = S ? a * S.lunge * 0.4 : 0;                       // 베면서 앞으로 파고든다
   // 꼬리: 엉덩이에서 아래로 가늘어지는 결정 셋 (뒤로 흐른다)
   for (const [z, len, k] of [[0, 0.8, 0], [0.1, 0.6, 1], [-0.1, 0.55, 2]] as const) {
     const o = mesh(new THREE.OctahedronGeometry(1, 0).scale(0.13, len, 0.1), k ? dark : body, -0.06 - k * 0.04, y + 1.0 - len * 0.55, z);
@@ -321,7 +328,7 @@ function ionHero(ph: number): THREE.Group {
   fig.add(lit(new THREE.BoxGeometry(0.03, 0.025, 0.16), hot, 0.17, y + 2.01, 0));
   const crest = mesh(new THREE.OctahedronGeometry(1, 0).scale(0.28, 0.05, 0.03), edge, -0.1, y + 2.12, 0); crest.rotation.z = 0.35; fig.add(crest);
   // 팔: 짧은 위팔 → 팔꿈치에서 바로 긴 칼날 (오른쪽은 앞으로 겨누고, 왼쪽은 뒤로 거꾸로)
-  const swing = 0.18 * Math.sin(t);
+  const swing = (walking ? 0.18 : 0.08) * Math.sin(t);
   for (const s of [-1, 1]) {
     const sh = V(0.0, y + 1.66, s * 0.3), el = V(0.12, y + 1.38, s * 0.36);
     limb(fig, sh, el, 0.06, 0.05, dark, 6);
@@ -331,24 +338,28 @@ function ionHero(ph: number): THREE.Group {
     const b = mesh(new THREE.OctahedronGeometry(1, 0).scale(len * 0.5, 0.09, 0.025), edge, len * 0.5, 0, 0);
     bl.add(b); bl.add(mesh(new THREE.BoxGeometry(0.16, 0.06, 0.07), dark, 0.02, 0, 0));
     bl.rotation.z = s === 1 ? -0.55 + swing : Math.PI + 0.7 - swing; bl.rotation.y = s * 0.12;
-    if (atk >= 0 && s === 1) { bl.rotation.order = 'YZX'; bl.rotation.z = -0.15; bl.rotation.y = 1.0 - atk * 3.3; }   // 오른 칼: 오른쪽에서 왼쪽으로 가로 베기
-    if (atk >= 0 && s === -1) { bl.rotation.z = Math.PI + 0.3; bl.rotation.y = -0.6; }                                 // 왼 칼: 뒤로 젖혀 균형
+    if (S && a > 0.3 && s === 1) {   // 오른 칼: 뒤로 감았다가(위로 들어) 오른쪽에서 왼쪽으로 가로 벤다
+      bl.rotation.order = 'YZX'; bl.rotation.z = S.sw < 0 ? 0.45 : -0.15; bl.rotation.y = 1.35 - ((S.sw + 1) / 2) * 3.25;
+    }
+    if (S && a > 0.3 && s === -1) { bl.rotation.z = Math.PI + 0.3; bl.rotation.y = S.sw < 0 ? 0.3 : -0.6; }   // 왼 칼: 감을 땐 앞을 막고, 벨 땐 뒤로 젖혀 균형
     fig.add(bl);
   }
-  // 베기 궤적: 몸 앞에 반달 모양 빛 (베는 순간 가장 밝고 길다)
-  if (atk >= 0 && atk < 0.6) {
-    const arcLen = atk < 0.2 ? 2.2 : 1.4;
-    const arc = lit(new THREE.TorusGeometry(1.05, atk < 0.2 ? 0.045 : 0.025, 4, 24, arcLen).rotateX(Math.PI / 2), hot, 0.05, y + 1.38, 0);
-    arc.rotation.y = -arcLen / 2 + (atk < 0.2 ? 0.2 : -0.5); arc.rotation.z = 0.12; fig.add(arc);
+  // 베기 궤적: 몸 앞에 반달 모양 빛 (맞는 순간 가장 길고 굵다)
+  if (S && S.arc > 0) {
+    const arcLen = 0.9 + S.arc * 1.5;
+    const arc = lit(new THREE.TorusGeometry(1.05, 0.015 + 0.035 * S.arc, 4, 24, arcLen).rotateX(Math.PI / 2), hot, 0.05, y + 1.38, 0);
+    arc.rotation.y = -arcLen / 2 + 0.6 - S.sw * 0.9; arc.rotation.z = 0.12; fig.add(arc);
   }
   // 등: 뒤로 젖혀 펼친 칼날 날개 넷 (한 판에 가지런히, 숨 쉬듯 벌어진다)
-  const flap = 0.1 * Math.sin(t * 2);
+  // 날개: 숨쉬듯 여닫고, 움직이면 뒤로 젖히고, 칼을 감을 땐 활짝 펴졌다가 벨 때 접힌다
+  const flap = (walking ? 0.1 * Math.sin(t * 2) : 0.12 * Math.sin(t)) + (S ? a * (S.sw < 0 ? 0.4 : -0.15) : 0);
+  const sweep = walking ? 0.22 : 0;
   for (const s of [-1, 1]) for (let k = 0; k < 2; k++) {
     const w = new THREE.Group(); w.position.set(-0.18, y + 1.62 - k * 0.12, s * 0.12);
     const len = k ? 0.8 : 1.15;
     w.add(mesh(new THREE.OctahedronGeometry(1, 0).scale(0.07, len * 0.5, 0.02), k ? edge : wing, 0, len * 0.5, 0));
     w.rotation.order = 'YXZ';
-    w.rotation.set(s * (0.55 + k * 0.5 + flap), 0, 0.95 + k * 0.25); fig.add(w);
+    w.rotation.set(s * (0.55 + k * 0.5 + flap), 0, 0.95 + k * 0.25 + sweep); fig.add(w);
   }
   // 머리 뒤를 도는 칼날 고리 (조각 여섯)
   for (let i = 0; i < 6; i++) {
@@ -1755,24 +1766,29 @@ function charonHero(ph: number): THREE.Group {
   const crack = kitMat(new THREE.MeshStandardMaterial({ color: 0x2e2a28, roughness: 1, metalness: 0, flatShading: true }));
   const head = kitMat(new THREE.MeshStandardMaterial({ color: 0xb8b0a2, roughness: 0.7, metalness: 0, flatShading: true }));
   const bone = boneMat(0xb9a98c), seam = edgeMat(0xd2b6ff, 3.0), soul = glowMat(0xb48cff, 2.4);
-  const atk = ph >= ATTACK_POSE ? ph - ATTACK_POSE : -1;
-  const walking = ph >= 0 && atk < 0;
-  const t = walking ? ph * Math.PI * 2 : 0;
+  const atk = ph >= ATTACK_POSE && ph < IDLE_POSE ? ph - ATTACK_POSE : -1;
+  const S = atk >= 0 ? swingAt(atk) : null, a = S ? 1 - S.rest : 0;   // a: 공격 자세 세기
+  const it = idlePhase(ph), walking = ph >= 0 && ph < ATTACK_POSE;
+  const t = walking ? ph * Math.PI * 2 : it >= 0 ? it : 0;
+  const breathe = it >= 0 ? Math.sin(t) : 0;
   const g = new THREE.Group();
   const rock = (sx: number, sy: number, sz: number, seed: number) => bumpy(new THREE.SphereGeometry(1, 12, 9).scale(sx, sy, sz), 0.1, 4, seed);
   const bob = walking ? Math.abs(Math.sin(t)) * 0.06 : 0;
   // 다리: 길고 마른 돌 다리, 성큼 걷는다
   for (const s of [-1, 1]) {
-    const [dx, up] = walking ? gait(ph, 0, s, 0.42, 0.16) : atk >= 0 ? [s * 0.18, 0] : [s * 0.05, 0];
+    // 칠 때: 왼발(+z)을 앞으로 크게 내딛고 오른발은 뒤로 버틴다
+    const [dx, up] = walking ? gait(ph, 0, s, 0.42, 0.16) : S ? [a * (s === 1 ? 0.12 + S.lunge * 0.3 : -0.12), 0] : [s * 0.05, 0];
     const hip = V(0, 1.42 + bob, s * 0.2), foot = V(dx, 0.08 + up, s * 0.24);
     const knee = hip.clone().lerp(foot, 0.5).add(V(0.12, 0.02, 0));
     limb(g, hip, knee, 0.15, 0.11, stone, 7); limb(g, knee, foot, 0.11, 0.07, stone, 7);
     g.add(mesh(rock(0.12, 0.1, 0.11, 3 + s), crack, knee.x + 0.04, knee.y, knee.z));
     g.add(mesh(new THREE.BoxGeometry(0.34, 0.09, 0.15), stone, foot.x + 0.08, foot.y - 0.02, foot.z));
   }
-  const up = new THREE.Group(); up.position.y = bob; g.add(up);
-  // 몸을 비튼다 (공격: 오른쪽으로 감았다가 왼쪽으로 풀며 친다)
-  up.rotation.y = atk >= 0 ? 0.45 - atk * 1.3 : walking ? Math.sin(t) * 0.08 : 0;
+  const up = new THREE.Group(); up.position.y = bob + breathe * 0.025; g.add(up);
+  // 몸을 비튼다 (공격: 오른쪽으로 크게 감았다가 왼쪽으로 풀며 친다) · 걸을 땐 어깨를 굴린다
+  up.rotation.y = S ? a * (0.2 - S.sw * 0.6) : walking ? Math.sin(t) * 0.1 : breathe * 0.03;
+  up.rotation.x = walking ? Math.sin(t) * 0.045 : 0;
+  up.rotation.z = -(S ? 0.03 + a * S.lunge * 0.07 : walking ? 0.05 : 0.015);
   // 골반 · 잘록한 허리 · 넓은 가슴 (모두 금 간 돌덩이)
   up.add(mesh(rock(0.2, 0.15, 0.27, 1), stone, 0, 1.45, 0));
   up.add(mesh(rock(0.17, 0.22, 0.22, 2), stone, 0.02, 1.72, 0));
@@ -1790,7 +1806,7 @@ function charonHero(ph: number): THREE.Group {
   for (const s of [-1, 1]) up.add(mesh(rock(0.17, 0.15, 0.17, 9 + s), stone, -0.02, 2.46, s * 0.42));
   // 목 · 달걀 머리 (앞으로 숙인) + 세로 금
   limb(up, V(0, 2.5, 0), V(0.06, 2.68, 0), 0.08, 0.07, crack, 6);
-  const hd = mesh(new THREE.SphereGeometry(1, 16, 12).scale(0.17, 0.25, 0.16), head, 0.1, 2.88, 0); hd.rotation.z = -0.25; up.add(hd);
+  const hd = mesh(new THREE.SphereGeometry(1, 16, 12).scale(0.17, 0.25, 0.16), head, 0.1, 2.88, 0); hd.rotation.z = -0.25 + breathe * 0.04 - (walking ? Math.abs(Math.sin(t)) * 0.05 : 0); up.add(hd);
   up.add(mesh(new THREE.BoxGeometry(0.012, 0.36, 0.014), crack, 0.26, 2.88, 0.0).rotateZ(-0.25));
   // 목 뒤 뼈 가시: 왼쪽 어깨 뒤로 부챗살 여섯
   for (let i = 0; i < 6; i++) {
@@ -1803,22 +1819,25 @@ function charonHero(ph: number): THREE.Group {
   for (const s of [-1, 1]) {
     const sh = V(-0.02, 2.42, s * 0.46);
     let el: THREE.Vector3, wr: THREE.Vector3;
-    if (atk >= 0 && s === -1) {   // 오른팔(화면 기준 -z) 휘두르기: 0 앞오른쪽 높이 → ⅓ 정면 → ⅔ 왼쪽 아래로 거둔다
-      const k = atk * 1.5;
-      el = V(0.4, 2.3 - k * 0.2, -0.55 + k * 0.6); wr = V(0.95 - k * 0.25, 2.1 - k * 0.55, -0.6 + k * 1.1);
-    } else {
-      const sw = walking ? -s * Math.sin(t) * 0.22 : 0;
-      el = V(0.05 + sw, 1.9, s * 0.56); wr = V(0.12 + sw * 1.6, 1.38, s * 0.58);
+    const sw = walking ? -s * Math.sin(t) * 0.22 : breathe * 0.03;
+    el = V(0.05 + sw, 1.9, s * 0.56); wr = V(0.12 + sw * 1.6, 1.38 + breathe * 0.02, s * 0.58);
+    if (S && s === -1) {   // 오른팔(-z): 등 뒤 높이 감았다가 → 앞을 가로질러 → 왼쪽 아래로 쓸어 내린다
+      const k = (S.sw + 1) / 2, th = -1.9 + k * 3.1;
+      const aw = V(sh.x + Math.cos(th) * 0.95, 2.6 - k * 1.0, sh.z + 0.1 + Math.sin(th) * 0.95);
+      const ae = sh.clone().lerp(aw, 0.5).add(V(-0.05, 0.12, -0.08));
+      wr = wr.clone().lerp(aw, a); el = el.clone().lerp(ae, a);
+    } else if (S && s === 1) {   // 왼팔: 뒤로 빼서 몸을 받친다
+      wr = wr.clone().lerp(V(-0.22, 1.62, 0.7), a); el = el.clone().lerp(V(-0.1, 1.98, 0.64), a);
     }
     limb(up, sh, el, 0.11, 0.085, stone, 6); limb(up, el, wr, 0.085, 0.06, stone, 6);
     up.add(mesh(rock(0.09, 0.08, 0.09, 11 + s), crack, el.x, el.y, el.z));
     boneClaw(up, bone, wr.x, wr.y, wr.z, 0.36);
   }
-  // 쓸어 치기 궤적 (보라)
-  if (atk >= 0 && atk < 0.6) {
-    const arcLen = atk < 0.2 ? 2.0 : 1.3;
-    const arc = lit(new THREE.TorusGeometry(1.0, atk < 0.2 ? 0.05 : 0.03, 4, 24, arcLen).rotateX(Math.PI / 2), seam, 0.05, 1.95, 0);
-    arc.rotation.y = -arcLen / 2 + (atk < 0.2 ? 0.3 : -0.4); arc.rotation.z = -0.15; up.add(arc);
+  // 쓸어 치기 궤적 (보라): 맞는 순간 가장 길고 굵다
+  if (S && S.arc > 0) {
+    const arcLen = 0.9 + S.arc * 1.3;
+    const arc = lit(new THREE.TorusGeometry(1.0, 0.02 + 0.04 * S.arc, 4, 24, arcLen).rotateX(Math.PI / 2), seam, 0.05, 2.25 - S.sw * 0.35, 0);
+    arc.rotation.y = -arcLen / 2 + 0.7 - S.sw * 1.0; arc.rotation.z = -0.2; up.add(arc);
   }
   // 몸에서 피어오르는 넋 연기 몇 가닥
   for (let k = 0; k < 3; k++) { const a = k * 2.1 + t * 0.5; up.add(lit(new THREE.SphereGeometry(0.04, 6, 5), soul, -0.1 + Math.cos(a) * 0.35, 2.0 + k * 0.25, Math.sin(a) * 0.45)); }

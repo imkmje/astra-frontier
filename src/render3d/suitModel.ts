@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { gait, glowMat, lit, mesh } from './frontierModels';
-import { ATTACK_POSE } from './frontierModels';
+import { ATTACK_POSE, ATTACK_STEPS, IDLE_POSE, idlePhase } from './frontierModels';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const kit = <T extends THREE.Material>(m: T): T => { m.userData.kit = true; return m; };
@@ -84,13 +84,17 @@ function sleek(k: Kit, opt: { fins?: 'blade' | 'jet' | 'none'; lean?: number; he
     // 4.66 쏘는 자세(aim 0·⅓·⅔): 오른팔을 앞으로 곧게 뻗어 손바닥 포를 쏘고, 반동에 팔이 들렸다가 돌아온다
     const aiming = opt.aim !== undefined && s === 1;
     const kick = aiming ? (opt.aim! < 0.2 ? 0.12 : opt.aim! < 0.5 ? 0.06 : 0) : 0;
-    const el = aiming ? V(0.26, 1.6 + kick, 0.3) : V(-0.08, 1.28, 0.36 * s), hd = aiming ? V(0.55 - kick, 1.66 + kick * 1.6, 0.24) : V(-0.2, 1.02, 0.38 * s);
+    // 4.67: aim ≥ 0.65 는 팔을 들어 올리며 충전, 0.5~0.65 는 쏘고 나서 팔을 내리는 중
+    const charge = aiming && opt.aim! >= 0.65, lower = aiming && opt.aim! >= 0.5 && !charge;
+    const el = aiming ? (charge ? V(0.2, 1.45, 0.34) : lower ? V(0.16, 1.4, 0.34) : V(0.26, 1.6 + kick, 0.3)) : V(-0.08, 1.28, 0.36 * s);
+    const hd = aiming ? (charge ? V(0.44, 1.5, 0.28) : lower ? V(0.36, 1.26, 0.32) : V(0.55 - kick, 1.66 + kick * 1.6, 0.24)) : V(-0.2, 1.02, 0.38 * s);
     seg(body, sh, el, 0.06, 0.05, k);
     seg(body, el, hd, 0.055, 0.06, k);
     body.add(mesh(rb(0.08, 0.06, 0.08, 0.015), k.under).translateX(hd.x - 0.02).translateY(hd.y - 0.04).translateZ(hd.z));
     if (aiming) {
       // 손바닥 포구 빛 + 쏜 순간의 섬광 고리
       body.add(lit(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 14).rotateZ(Math.PI / 2), glowMat(0xeafffd, 5), hd.x + 0.05, hd.y, hd.z));
+      if (charge) body.add(lit(new THREE.SphereGeometry(0.075, 12, 10), glowMat(0x9ff8ee, 3), hd.x + 0.09, hd.y, hd.z));   // 모이는 빛
       if (opt.aim! < 0.5) {
         const r = opt.aim! < 0.2 ? 0.16 : 0.1;
         body.add(lit(new THREE.TorusGeometry(r, 0.018, 6, 20).rotateY(Math.PI / 2), glowMat(0x9ff8ee, 3.5), hd.x + 0.16, hd.y, hd.z));
@@ -115,13 +119,21 @@ export const kitOf = (armor: number, plate: number, under: number, seam: number,
   ({ armor: metal(armor, 0.2), plate: metal(plate, 0.28), under: metal(under, 0.55), seam: glowMat(seam, 2.2), flame });
 
 export function lnxSuit(ph: number): THREE.Group {
-  const atk = ph >= ATTACK_POSE ? ph - ATTACK_POSE : -1;
+  // 4.67: 공격 여섯 단계 → 팔을 들어 겨눔(충전) · 쏨(큰 섬광) · 쏨 · 반동 · 팔 내림 · 제자리
+  const atk = ph >= ATTACK_POSE && ph < IDLE_POSE ? ph - ATTACK_POSE : -1;
+  const step = atk >= 0 ? Math.round(atk * ATTACK_STEPS) : -1;
+  const aim = step < 0 || step >= 5 ? undefined : ([0.7, 0.05, 0.1, 0.3, 0.6] as const)[step];
+  const it = idlePhase(ph);
   if (atk >= 0) ph = 0.25;
-  const f = ph >= 0 ? Math.sin(ph * Math.PI * 2) : 0;
-  flameK = ph >= 0 ? 0.85 + Math.abs(Math.sin(ph * Math.PI * 6)) * 0.3 : 1;
+  const walking = ph >= 0 && ph < ATTACK_POSE;
+  const f = walking ? Math.sin(ph * Math.PI * 2) : it >= 0 ? Math.sin(it) : 0;
+  flameK = walking ? 0.85 + Math.abs(Math.sin(ph * Math.PI * 6)) * 0.3 : it >= 0 ? 0.9 + Math.abs(Math.sin(it * 3)) * 0.2 : 1;
   const k = kitOf(0x4a535c, 0xaab3ba, 0x16191d, 0x6ff2e2, 0x5fe6d6);  // 빛줄·불꽃
-  const body = sleek(k, { fins: 'blade', lean: atk >= 0 ? 0.12 : 0.36, helm: 'round', aim: atk >= 0 ? atk : undefined });
-  body.position.y = 1.1 + f * 0.07;
+  // 날 때는 앞으로 숙이고, 떠서 기다릴 땐 조금 세우고, 쏠 땐 곧게 서서 겨눈다 (쏜 반동에 살짝 젖힌다)
+  const lean = aim !== undefined ? (aim < 0.2 ? 0.04 : 0.12) : walking ? 0.36 : 0.2 + f * 0.02;
+  const body = sleek(k, { fins: 'blade', lean, helm: 'round', aim });
+  body.position.y = 1.1 + f * (walking ? 0.07 : 0.05);
+  if (aim !== undefined && aim < 0.2) body.position.x = -0.06;   // 반동으로 뒤로 밀린다
   const g = new THREE.Group(); g.add(body);
   g.add(lit(new THREE.TorusGeometry(0.5, 0.022, 6, 32).rotateX(Math.PI / 2), glowMat(0x5fe6d6, 1.4)).translateY(0.05));
   g.add(lit(new THREE.TorusGeometry(0.26, 0.015, 6, 24).rotateX(Math.PI / 2), glowMat(0x5fe6d6, 1.1)).translateY(0.05));
