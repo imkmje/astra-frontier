@@ -62,13 +62,13 @@ const mixHex = (a: number, b: number, t: number) => new THREE.Color(a).lerp(new 
 /* ───────── 기원별 ───────── */
 
 const KITS: Record<KitId, OriginKit> = {
-  /* 위상: 거울처럼 매끈한 청록 장갑 + 허리에 두른 빛 고리 + 떠 있는 결정 조각 */
+  /* 위상 (4.72 접힌 공간): 빛을 먹는 무광 검은 장갑 + 허리에 두른 빛 고리 + 떠 있는 얇은 검은 판 */
   phase: {
     id: 'phase',
     finish: (c, glowing) => {
       if (glowing) return;
-      c.color.lerp(new THREE.Color(0x2c5260), 0.45);
-      c.roughness = Math.min(c.roughness, 0.14); c.metalness = Math.max(c.metalness, 0.9);
+      c.color.lerp(new THREE.Color(0x1a2130), 0.6);
+      c.roughness = Math.max(c.roughness, 0.75); c.metalness = Math.min(c.metalness, 0.3);
     },
     reshape: (root, _top, kind, accent) => {
       if (kind === 'walker') {
@@ -130,12 +130,14 @@ const KITS: Record<KitId, OriginKit> = {
       const glow = glowMat(accent, 2.6);
       const ring = mesh(new THREE.TorusGeometry(1, 0.035, 6, 40), glow, cx, b.min.y + H * 0.45, cz, false);
       ring.rotation.x = Math.PI / 2; ring.scale.set(L * 0.62, W * 0.68, 1); root.add(ring);
-      const shard = tag(new THREE.MeshStandardMaterial({ color: 0x9ff6ff, emissive: accent, emissiveIntensity: 1.2, roughness: 0.05, metalness: 0.6, flatShading: true }));
+      // 떠 있는 얇은 검은 판 셋 (가장자리 솔기만 빛난다)
+      const slab = tag(new THREE.MeshStandardMaterial({ color: 0x171c29, roughness: 0.86, metalness: 0.2, flatShading: true }));
       const s = Math.max(0.22, Math.min(L, W) * 0.14);
       const spots: Array<[number, number, number, number]> = [[-0.45, 1.15, 0.55, 1], [0.1, 1.3, -0.6, 0.8], [0.45, 1.05, 0.5, 0.65]];
       for (const [fx, fy, fz, k] of spots) {
-        const o = mesh(new THREE.OctahedronGeometry(s * k, 0).scale(0.6, 1.5, 0.6), shard, cx + fx * L * 0.5, b.min.y + H * fy, cz + fz * W * 0.5);
-        o.rotation.set(fz * 0.6, fx, fx * 0.5); root.add(o);
+        const o = new THREE.Group(); o.position.set(cx + fx * L * 0.5, b.min.y + H * fy, cz + fz * W * 0.5); o.rotation.set(fz * 0.6, fx, fx * 0.5); root.add(o);
+        o.add(body(new THREE.CylinderGeometry(s * k, s * k, s * k * 0.2, 6), slab, 0, 0, 0));
+        o.add(mesh(new THREE.TorusGeometry(s * k, s * k * 0.07, 3, 6).rotateX(Math.PI / 2), glow, 0, 0, 0, false));
       }
     },
   },

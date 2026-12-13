@@ -2,7 +2,7 @@ import type { CommanderDef } from '../../engine/types';
 
 /**
  * 오르 — 위상 세력 두 번째 사령관 (3.33).
- * 정체성: 시간을 다루는 결정 생명체. 지는 싸움을 몇 초 전으로 되감아 다시 치른다.
+ * 정체성: 시간을 접는 존재. 몸이 여러 순간에 겹쳐 있어 윤곽이 늘 어긋나 보인다. 지는 싸움을 몇 초 전으로 되감아 다시 치른다.
  * 베일이 "공간"을 접어 병력을 옮긴다면, 오르는 "시간"을 접어 병력을 되살린다. 적은 멈추거나 느려진다.
  */
 const ORR = { unitIds: ['orr_shard', 'orr_snare', 'orr_anchor', 'orr_colossus', 'orr_shardling'] };
@@ -12,7 +12,7 @@ const commander: CommanderDef = {
   name: '오르',
   title: '시간 직조자',
   origin: '위상',
-  description: '스스로 시간을 거슬러 자라는 결정 생명체. 전장의 몇 초를 실처럼 감았다 풀어, 쓰러진 병력을 쓰러지기 전으로 되돌립니다.',
+  description: '여러 순간이 한 몸에 접혀 있는 존재. 전장의 몇 초를 실처럼 감았다 풀어, 쓰러진 병력을 쓰러지기 전으로 되돌립니다.',
   themeColor: '#a8c8ff',
   order: 12,
   startingSquad: [{ unitId: 'orr_shard', count: 5 }, { unitId: 'orr_snare', count: 1 }],
@@ -53,8 +53,8 @@ const commander: CommanderDef = {
   units: [
     {
       id: 'orr_shard',
-      name: '분열 결정',
-      description: '떠다니며 빛을 쏘는 기본 결정. 깨지면 작은 결정 파편 2개로 갈라져 20초 더 싸웁니다.',
+      name: '분열체',
+      description: '잘린 시간이 겹쳐 굳은 기본 병력. 떠다니며 빛을 쏘고, 깨지면 작은 시간 파편 2개로 갈라져 20초 더 싸웁니다.',
       side: 'player',
       tags: ['mech', 'light'],
       cost: { alloy: 70, ether: 0 },
@@ -70,7 +70,7 @@ const commander: CommanderDef = {
     {
       id: 'orr_snare',
       name: '포획기',
-      description: '고리 모양 결정. 6초마다 적 하나를 다른 시간에 가둬 2.5초 동안 멈춰 세웁니다(움직이지도 쏘지도 못함). 피해는 약합니다.',
+      description: '시계 고리처럼 선 문. 6초마다 적 하나를 다른 시간에 가둬 2.5초 동안 멈춰 세웁니다(움직이지도 쏘지도 못함). 피해는 약합니다.',
       side: 'player',
       tags: ['mech', 'light'],
       cost: { alloy: 95, ether: 15 },
@@ -85,7 +85,7 @@ const commander: CommanderDef = {
     {
       id: 'orr_anchor',
       name: '차원 닻',
-      description: '무거운 닻 결정. 내리찍은 자리 둘레(70)의 적이 1.6초 동안 45% 느려집니다. 단단해서 앞줄을 맡습니다.',
+      description: '여러 순간을 한데 묶어 무거워진 닻. 내리찍은 자리 둘레(70)의 적이 1.6초 동안 45% 느려집니다. 단단해서 앞줄을 맡습니다.',
       side: 'player',
       tags: ['mech', 'armored'],
       cost: { alloy: 150, ether: 20 },
@@ -99,8 +99,8 @@ const commander: CommanderDef = {
     },
     {
       id: 'orr_colossus',
-      name: '시간 결정 거상',
-      description: '탑처럼 솟은 거대 결정. 멀리 있는 적을 굵은 빛줄기로 꿰뚫고(장갑 4 무시), 3초마다 공격 하나를 비켜 흘립니다. 한 번에 하나만.',
+      name: '시간 거상',
+      description: '겹겹이 접힌 시간이 탑처럼 솟은 거상. 멀리 있는 적을 굵은 빛줄기로 꿰뚫고(장갑 4 무시), 3초마다 공격 하나를 비켜 흘립니다. 한 번에 하나만.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 300, ether: 55 },
@@ -130,7 +130,7 @@ const commander: CommanderDef = {
     {
       id: 'orr_split',
       name: '분열',
-      description: '지정한 곳에 결정 파편 6개를 불러냅니다 (20초).',
+      description: '지정한 곳에 시간 파편 6개를 불러냅니다 (20초).',
       cooldown: 50,
       etherCost: 30,
       unlockLevel: 3,
@@ -178,7 +178,7 @@ const commander: CommanderDef = {
   battleUpgrades: [
     {
       id: 'bu_crystalLattice',
-      name: '결정 격자',
+      name: '시간 격자',
       description: '오르의 병력 장갑이 랭크마다 1, 최대 체력이 5% 늘어납니다. (오르 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
@@ -204,14 +204,14 @@ const commander: CommanderDef = {
     ] },
     { level: 5, perks: [
       { type: 'modifier', modifier: { stat: 'startEther', op: 'add', value: 25 }, label: '시작 에테르 +25' },
-      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.1, filter: { unitIds: ['orr_shard'] } }, label: '분열 결정 최대 체력 +10%' },
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.1, filter: { unitIds: ['orr_shard'] } }, label: '분열체 최대 체력 +10%' },
     ] },
     { level: 6, perks: [
       { type: 'modifier', modifier: { stat: 'attackRange', op: 'mul', value: 0.1, filter: { unitIds: ['orr_snare'] } }, label: '포획기 사거리 +10%' },
       { type: 'skillTweak', skillId: 'orr_split', effectScale: 1.34, label: '분열 8개로' },
     ] },
     { level: 7, perks: [
-      { type: 'modifier', modifier: { stat: 'unitCost', op: 'mul', value: -0.1, filter: { unitIds: ['orr_colossus'] } }, label: '시간 결정 거상 비용 -10%' },
+      { type: 'modifier', modifier: { stat: 'unitCost', op: 'mul', value: -0.1, filter: { unitIds: ['orr_colossus'] } }, label: '시간 거상 비용 -10%' },
       { type: 'modifier', modifier: { stat: 'armor', op: 'add', value: 1, filter: ORR }, label: '오르의 병력 장갑 +1' },
     ] },
     { level: 8, perks: [

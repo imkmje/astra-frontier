@@ -19,8 +19,8 @@ export const summons: UnitDef[] = [
   },
   {
     id: 'ion_shade',
-    name: '잔상 결정',
-    description: '이온이 최고 단계에 이르면 10초마다 떨어져 나오는 반투명 칼날 결정. 8초 동안 함께 베고 흩어집니다.',
+    name: '잔상 분신',
+    description: '이온이 최고 단계에 이르면 10초마다 떨어져 나오는 반투명 분신. 8초 동안 함께 베고 흩어집니다.',
     side: 'player',
     tags: ['mech', 'light'],
     cost: { alloy: 0, ether: 0 },
@@ -108,8 +108,8 @@ export const summons: UnitDef[] = [
   },
   {
     id: 'orr_shardling',
-    name: '결정 파편',
-    description: '분열 결정이 깨지며 갈라져 나온 작은 결정, 또는 [분열]로 불러낸 파편. 20초 뒤 흩어집니다.',
+    name: '시간 파편',
+    description: '분열체가 깨지며 갈라져 나온 작은 조각, 또는 [분열]로 불러낸 파편. 20초 뒤 흩어집니다.',
     side: 'player',
     tags: ['mech', 'light'],
     cost: { alloy: 0, ether: 0 },

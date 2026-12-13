@@ -71,7 +71,7 @@ describe('오르 (3.33)', () => {
     expect(slowed).toBe(true);
   });
 
-  it('분열 결정은 깨지면 파편 2개로 갈라진다', () => {
+  it('분열체는 깨지면 파편 2개로 갈라진다', () => {
     const { s, ctx, at } = setup();
     const u = spawnUnit(s, 'orr_shard', 'player', 'player', { ...at })!;
     damageUnit(s, ctx, u, 99999, null, 99); // 위상 회피로 첫 공격은 흘릴 수 있다

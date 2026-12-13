@@ -6,9 +6,9 @@ import type { CommanderDef, UnitFilter } from '../../engine/types';
  * 얼굴은 흑요석 가면, 두 팔 끝이 휘어진 위상 칼날이다.
  *  - 평타는 좁은 칼날 긋기. 빠르고, 한 대상에 몰아 넣는다.
  *  - 고유 장치 '위상 돌진': 누른 곳으로 공간을 건너뛰고(지형 무시), 지나온 길의 적을 베고 묶는다.
- *  - 진화: 처치로 단계가 오르면 결정 단검 → 연쇄 위상 베기(벤 칼날이 곁의 적에게 튄다) → 잔상 분신(분신 결정이 따라 싸운다).
+ *  - 진화: 처치로 단계가 오르면 단면 단검 → 연쇄 위상 베기(벤 칼날이 곁의 적에게 튄다) → 잔상 분신(반투명 분신이 따라 싸운다).
  *  - 궁극기 '위상 폭풍': 4초 동안 맞지 않고, 둘레 적 사이를 건너다니며 벤다.
- * 병력은 이온이 벤 공간의 틈이 굳어 생긴 칼날 결정들.
+ * 병력은 이온이 벤 공간에서 떨어져 나온 얇은 단면 조각들 (4.72 「접힌 공간」, 예전엔 칼날 결정).
  */
 const HERO = 'ion_hero';
 const IDS = ['ion_shard', 'ion_needle', 'ion_warden'];
@@ -108,7 +108,7 @@ const commander: CommanderDef = {
     {
       id: 'ion_shard',
       name: '칼날 조각',
-      description: '이온이 벤 공간의 틈이 굳어 생긴 작은 칼날 결정. 떠다니며 붙은 적을 긋습니다.',
+      description: '이온이 벤 공간에서 떨어져 나온 얇은 단면 조각. 떠다니며 붙은 적을 긋습니다.',
       side: 'player',
       tags: ['mech', 'light'],
       cost: { alloy: 60, ether: 0 },
@@ -123,7 +123,7 @@ const commander: CommanderDef = {
     {
       id: 'ion_needle',
       name: '굴절 바늘',
-      description: '빛을 꺾어 가는 바늘 결정을 쏘는 결정. 칼날이 닿지 않는 먼 적을 맡습니다.',
+      description: '얇게 썰린 단면 셋이 모인 몸. 공간을 꺾어 가는 빛 바늘을 쏘아, 칼날이 닿지 않는 먼 적을 맡습니다.',
       side: 'player',
       tags: ['mech', 'light'],
       cost: { alloy: 75, ether: 10 },
@@ -138,7 +138,7 @@ const commander: CommanderDef = {
     {
       id: 'ion_warden',
       name: '결 수호체',
-      description: '두꺼운 판 결정이 겹겹이 붙은 무거운 결정. 앞에서 맞아 주고, 넓게 쓸어 벱니다.',
+      description: '두꺼운 검은 판이 방패처럼 둘러선 무거운 몸. 앞에서 맞아 주고, 넓게 쓸어 벱니다.',
       side: 'player',
       tags: ['mech', 'armored'],
       cost: { alloy: 130, ether: 25 },
@@ -179,7 +179,7 @@ const commander: CommanderDef = {
     },
     {
       id: 'ion_rain',
-      name: '결정 파편 비',
+      name: '단면 파편 비',
       description: '이온이 칼날 몇 개를 부숴 고른 곳에 파편을 쏟습니다. 넓게 흩어져 떨어집니다.',
       cooldown: 30,
       etherCost: 35,
@@ -255,7 +255,7 @@ const commander: CommanderDef = {
     ] },
     { level: 9, perks: [
       { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.08, filter: ME }, label: '이온 공격 속도 +8%' },
-      { type: 'skillTweak', skillId: 'ion_rain', effectScale: 1.2, label: '결정 파편 비 피해 +20%' },
+      { type: 'skillTweak', skillId: 'ion_rain', effectScale: 1.2, label: '단면 파편 비 피해 +20%' },
     ] },
     { level: 10, perks: [
       { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.12, filter: ME }, label: '[극의] 이온 공격력 +12%' },

@@ -90,7 +90,7 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
     fill = s.mechanic.charge;
     ready = !!hero && s.mechanic.charge >= 1;
     const nm = commanderById.get(s.loadout.mainCommanderId)?.hero?.callName ?? '이온';
-    sub = !hero ? (m.chill ? `${nm} 쓰러짐` : '이온 재결정 중') : ready ? (m.chill ? '돌격할 수 있음' : '건너뛸 수 있음') : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
+    sub = !hero ? (m.chill ? `${nm} 쓰러짐` : '이온 돌아오는 중') : ready ? (m.chill ? '돌격할 수 있음' : '건너뛸 수 있음') : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
     if (!hero) onClick = () => onToast(m.chill ? `${josa(nm, '이/가')} 다시 출격하면 쓸 수 있습니다` : '이온이 다시 자라는 중입니다. 기지에서 나오면 쓸 수 있습니다');
   } else if (m.type === 'soulHarvest') {
     const hero = suitHero(s, m);
@@ -306,7 +306,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'siegeMode' ? '공성 병종을 고른 뒤 버튼을 누르면 전개·해제'
     : m.type === 'duel' ? `기사 곁에 적이 있을 때 누르면 가장 강한 적(보스·큰 적 먼저)과 ${m.duration}초 결투 (조준 없음). 이기면 대기시간 절반을 돌려받습니다`
     : m.type === 'overdrive' ? `출력 막대가 다 차면 눌러서 ${m.duration}초 폭주 (조준 없음). 적 곁에서 싸우면 빨리 찹니다`
-    : m.type === 'phaseDash' ? (m.chill ? `막대가 다 차면 버튼을 누른 뒤 ${c?.hero?.callName ?? ''} 곁(${m.maxDistance} 안)의 한 곳을 누르기. ${josa(c?.hero?.callName ?? '', '이/가')} 그곳까지 내달리며 길 위의 적을 꿰뚫고 얼립니다` : `막대가 다 차면 버튼을 누른 뒤 이온 곁(${m.maxDistance} 안)의 한 곳을 누르기. 이온이 그곳으로 건너뛰며 길 위의 적을 벱니다`)
+    : m.type === 'phaseDash' ? (m.chill ? `막대가 다 차면 버튼을 누른 뒤 ${c?.hero?.callName ?? ''} 곁(${m.maxDistance} 안)의 한 곳을 누르기. ${josa(c?.hero?.callName ?? '', '이/가')} 그곳까지 내달리며 길 위의 적을 꿰뚫고 얼립니다. 더 먼 곳을 누르면 걸어가다 닿는 거리에서 내달립니다` : `막대가 다 차면 버튼을 누른 뒤 이온 곁(${m.maxDistance} 안)의 한 곳을 누르기. 이온이 그곳으로 건너뛰며 길 위의 적을 벱니다. 더 먼 곳을 누르면 걸어가다 닿는 거리에서 건너뜁니다`)
     : m.type === 'soulHarvest' ? `막대가 다 차면 버튼을 누른 뒤 카론 곁(${m.castRange} 안)의 한 곳을 누르기. 그 둘레의 내 병력 가운데 약한 것부터 ${m.maxUnits}기를 바칩니다`
     : m.type === 'dropBeacon' ? '버튼을 누른 뒤 지도에서 강하 지점을 고르기 (충전 없음)'
     : m.type === 'orbitalShip' ? `버튼을 누르면 화면 위쪽에 ${SHIP_ACTIONS.map((k) => `${SHIP_LABEL[k]}(${m[k].cost})`).join('·')}이 나옵니다. 하나를 고른 뒤 지도를 누르면, 표시된 자리에 잠시 뒤 내려옵니다. 포격은 어디든, 보급·방어막은 아군 곁에만`

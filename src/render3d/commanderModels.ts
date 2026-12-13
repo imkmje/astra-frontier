@@ -206,7 +206,7 @@ const foldMat = (hex = 0x181d2b) => kitMat(new THREE.MeshStandardMaterial({ colo
 /** 틈 속 허공: 짙은 남빛이 스스로 은은히 비친다 */
 const voidMat = (side: THREE.Side = THREE.FrontSide) => kitMat(new THREE.MeshStandardMaterial({ color: 0x03050c, emissive: 0x15265a, emissiveIntensity: 1.1, roughness: 1, metalness: 0, side }));
 /** 어긋난 윤곽·잔상: 반투명 청록 한 겹 */
-const echoMat = (op = 0.18) => kitMat(new THREE.MeshStandardMaterial({ color: SEAM, emissive: SEAM, emissiveIntensity: 0.6, transparent: true, opacity: op, depthWrite: false, roughness: 0.6 }));
+const echoMat = (op = 0.18) => kitMat(new THREE.MeshStandardMaterial({ color: 0x2a8fa6, emissive: SEAM, emissiveIntensity: 0.25, transparent: true, opacity: op * 0.8, depthWrite: false, roughness: 0.6 }));
 const hoverY = (ph: number, base: number) => base + (ph >= 0 ? Math.sin(ph * TAU) * 0.06 : 0);
 const hexP = (rt: number, rb: number) => (h: number) => new THREE.CylinderGeometry(rt, rb, h, 6);
 
@@ -278,7 +278,7 @@ function orrShard(ph: number): THREE.Group {
   const g = new THREE.Group(); const y = hoverY(ph, 1.1);
   const body = orrSpindle(0.34);
   sliced(g, P, body, 0, y - 0.65, 0, 1.3, 0.05);
-  afterimage(g, body, y - 0.65, 1.3, 0.32, 2);
+  afterimage(g, body, y - 0.65, 1.3, 0.32, 1);
   clockRing(g, P.seam, 0.62, 0, y, 0, 0.45, 12, ph);
   const t = ph >= 0 ? ph * TAU : 0;
   for (const s of [-1, 1]) foldPlate(g, P, 0.17, 0.05, y + 0.1 + s * 0.08 * Math.sin(t), s * 0.62, s * 0.5, 0.3);
@@ -650,7 +650,7 @@ function ionNeedle(ph: number): THREE.Group {
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * TAU;
     const c = cutPlane(1.25, 0.22, P); c.position.set(Math.cos(a) * 0.16 - 0.2, y - 0.25, Math.sin(a) * 0.16);
-    c.rotation.set(a, 0, 0.95); g.add(c);
+    c.rotation.order = 'ZYX'; c.rotation.set(a, 0, 0.95); g.add(c);
   }
   const tip = new THREE.Group(); tip.position.set(0.42, y + 0.62, 0); g.add(tip);
   tip.add(lit(new THREE.TorusGeometry(0.15, 0.022, 3, 18).rotateY(Math.PI / 2), P.seam));

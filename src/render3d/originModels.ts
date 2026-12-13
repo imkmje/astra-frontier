@@ -39,7 +39,7 @@ const phaseMats = (accent: number) => ({
   seam: glow(accent, 1.4),
   hole: std(0x03050c, 1, 0, { emissive: 0x15265a, emissiveIntensity: 1.1, side: THREE.DoubleSide }),
   star: glow(0xeafcff, 2.2),
-  echo: std(accent, 0.6, 0, { emissive: accent, emissiveIntensity: 0.6, transparent: true, opacity: 0.16, depthWrite: false }),
+  echo: std(0x2a8fa6, 0.6, 0, { emissive: accent, emissiveIntensity: 0.25, transparent: true, opacity: 0.13, depthWrite: false }),
 });
 type PM = ReturnType<typeof phaseMats>;
 /** 썰린 육각 기둥: 아래→위 반지름 rs[i] 조각들, 사이 틈에 허공·솔기·별 */
@@ -103,7 +103,7 @@ function phaseSkimmer(accent: number): M.Vehicle {
   let yy = 0.45;
   L.forEach(([d, k, dz], i) => {
     root.add(mesh(layer(d, k), m.body, -0.3 * i, yy, dz));
-    if (i < L.length - 1) root.add(mesh(layer(0.06, k * 0.96), m.seam, -0.3 * i, yy + d + 0.02, dz, false));
+    if (i < L.length - 1) { const [, k2, dz2] = L[i + 1]; root.add(mesh(layer(0.06, k2 * 1.05), m.seam, -0.3 * (i + 1) - 0.05, yy + d + 0.02, dz2, false)); }
     yy += d + 0.1;
   });
   root.add(mesh(layer(0.5, 1.04), m.echo, 0.1, 0.42, 0.55, false)); // 비껴 겹친 윤곽

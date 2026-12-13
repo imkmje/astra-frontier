@@ -581,7 +581,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'eclipse' ? '어둠을 드리울 곳을 누르세요 (아군 근처만). 안의 적은 사거리가 짧아지고 내 병력은 숨습니다'
                 : mech.type === 'blizzard' ? '눈보라를 부를 곳을 누르세요 (아군 근처만). 안의 적은 느려지고, 끝날 때 남은 적은 얼어붙습니다'
                 : mech.type === 'frostSanctum' ? '성소를 세울 곳을 누르세요 (아군 근처만). 안의 내 병력은 덜 다치고 회복합니다'
-                : mech.type === 'phaseDash' ? (mech.chill ? `${josa(heroDefOf(s)?.callName ?? '케일', '이/가')} 내달릴 곳을 누르세요. 길 위의 적이 꿰뚫리고 잠깐 얼어붙습니다` : '이온이 건너뛸 곳을 누르세요. 길 위의 적이 베이고 잠깐 묶입니다')
+                : mech.type === 'phaseDash' ? (mech.chill ? `${josa(heroDefOf(s)?.callName ?? '케일', '이/가')} 내달릴 곳을 누르세요. 길 위의 적이 꿰뚫리고 잠깐 얼어붙습니다. 멀면 걸어가서 내달립니다` : '이온이 건너뛸 곳을 누르세요. 길 위의 적이 베이고 잠깐 묶입니다. 멀면 걸어가서 건너뜁니다')
                 : mech.type === 'soulHarvest' ? '바칠 병력이 있는 곳을 누르세요 (카론 곁만). 체력이 적은 것부터 4기가 넋이 되어 카론을 채우고 적에게 날아갑니다'
                 : mech.type === 'hostTakeover' ? '빼앗을 적이 모인 곳을 누르세요 (아군 근처만). 큰 적부터 잠시 내 병력이 됩니다'
                 : mech.type === 'iceHunt' ? '얼음판을 깔 곳을 누르세요 (아군 근처만). 위의 내 병력은 빨라지고 적은 느려집니다'

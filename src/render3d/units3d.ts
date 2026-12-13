@@ -47,7 +47,7 @@ export const LIVERIES: Record<string, Livery> = {
   echo: { id: 'echo', hull: 0x4e6e6a, dark: 0x22302e, accent: 0x9fe0d0 },           // 망령: 흐릿한 청록
   magna: { id: 'magna', hull: 0x7a6248, dark: 0x3a2e24, accent: 0xffcf5a },         // 고물상: 녹슨 갈색, 노란 자석
   nox: { id: 'nox', hull: 0x2a2430, dark: 0x141018, accent: 0xffb04a },              // 일식: 흑요석, 금빛 테두리
-  orr: { id: 'orr', hull: 0x5a6c98, dark: 0x2e3850, accent: 0xa8c8ff },              // 시간 직조자: 청보랏빛 결정
+  orr: { id: 'orr', hull: 0x5a6c98, dark: 0x2e3850, accent: 0xa8c8ff },              // 시간 직조자: 접힌 시간, 검은 면에 청보랏빛 솔기
   arche: { id: 'arche', hull: 0x4a5426, dark: 0x2a3016, accent: 0xb8e05a },          // 군체 모체: 이끼빛 갑각, 연두 점액
   rien: { id: 'rien', hull: 0x55586a, dark: 0x2a2b36, accent: 0xb9a6ff },           // 잔향: 어스름 보라
   helia: { id: 'helia', hull: 0xcfc6ae, dark: 0x5e5340, accent: 0xffd75e },          // 항성: 밝은 상아, 금빛
@@ -59,7 +59,7 @@ export const LIVERIES: Record<string, Livery> = {
   vespa: { id: 'vespa', hull: 0x5a3046, dark: 0x2e1a26, accent: 0xff6fb5 },        // 기생 군락: 검붉은 껍질, 분홍 독빛
   velo: { id: 'velo', hull: 0x9a8f80, dark: 0x3a332c, accent: 0xffb347 },            // 결투 기사: 무딘 강철, 달군 쇳빛 주황
   charon: { id: 'charon', hull: 0xb8ae9e, dark: 0x3e3a44, accent: 0xc4b8e8 },     // 넋의 거인: 바랜 뼛빛, 잿빛, 흐린 넋빛
-  ion: { id: 'ion', hull: 0x9fd6e0, dark: 0x1e3640, accent: 0x7fe9ff },              // 칼날 결정: 맑은 수정빛, 물빛 날
+  ion: { id: 'ion', hull: 0x9fd6e0, dark: 0x1e3640, accent: 0x7fe9ff },              // 공간을 벤 칼날: 검은 단면, 물빛 날
   skadi: { id: 'skadi', hull: 0x7e8e9c, dark: 0x343e4a, accent: 0xe6f6ff },          // 서리 사냥꾼: 잿빛 눈, 흰 얼음빛
   halvar: { id: 'halvar', hull: 0x7d8ea4, dark: 0x2e3a4a, accent: 0x7fb0ff },        // 창잡이: 잿빛 강철, 빙하 푸른빛
   aster: { id: 'aster', hull: 0x8c7866, dark: 0x3a2c26, accent: 0xff7b54 },          // 궤도 함장: 그을린 청동 선체, 산호빛 추진기

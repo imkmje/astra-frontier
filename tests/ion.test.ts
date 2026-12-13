@@ -97,7 +97,7 @@ describe('이온 (4.55)', () => {
     expect(c.hp).toBeLessThan(1e6);
   });
 
-  it('진화 3단계(잔상 분신): 곁에 적이 있으면 잔상 결정이 나와 잠시 뒤 사라진다', () => {
+  it('진화 3단계(잔상 분신): 곁에 적이 있으면 잔상 분신이 나와 잠시 뒤 사라진다', () => {
     const { s, ctx, h } = battle();
     rankUp(s, h, 5);
     const e = foe(s, h.pos.x + 200, h.pos.y);
