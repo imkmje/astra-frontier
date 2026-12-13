@@ -16,10 +16,10 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { buildTerrainMesh, Heightfield, loadTerrainTextures, S, type DecalUniforms } from './terrain3d';
-import { UnitLayer, unitLook } from './units3d';
+import { UnitLayer, diveOffset, unitLook } from './units3d';
 import { HeroAuraLayer } from './heroAura';
 import { makeThumbs } from './thumbs';
-import { SkillVfx } from './skillVfx';
+import { DiveVfx, SkillVfx } from './skillVfx';
 const NO_VFX = typeof location !== 'undefined' && new URLSearchParams(location.search).has('novfx');
 import { masteredMechanic } from '../data/mastery';
 import { scaleMechanic } from '../engine/areaScale';
@@ -236,6 +236,7 @@ export class Battle3D {
 
     this.fx = new FX(this.ground, Q.smallLights ? 4 : 2); this.scene.add(this.fx.group); this.fx.setFog(this.fog);
     this.scene.add(this.vfx.group);
+    this.scene.add(this.dive.group);
     // 병종 → 사령관 (소환물은 id 앞머리로 찾는다: sel_broodling → selin)
     const own = new Map<string, string>();
     const prefix = new Map<string, string>();
@@ -753,6 +754,8 @@ export class Battle3D {
   private thumbAsked = new Set<string>();
   /** 4.42 스킬 입체 연출 */
   private vfx = new SkillVfx();
+  private dive = new DiveVfx();
+  private diveBusy = false;
   private queueThumbs(state: BattleState): void {
     if (state.time < 0.5) return;
     const want = [...state.buildable, ...defenseListOf(state).map((d) => d.id)].filter((id) => !this.thumbAsked.has(id));
@@ -785,6 +788,16 @@ export class Battle3D {
       const g = m && scaleMechanic(m, state.areaMul?.[who] ?? 1);
       return g && g.type === 'solarLens' ? g.radius : null;
     });
+    // 4.70.1 유성락: 떨어질 자리 · 꼬리 · 착지 충격파
+    if (!NO_VFX && (state.ultRuns?.length || this.diveBusy)) {
+      this.dive.update(state, this.ground, (uid) => {
+        const u = state.units.find((x) => x.uid === uid);
+        const d = u && diveOffset(u, state.time);
+        if (!u || !d || u.diveAt === undefined || u.diveLand === undefined) return null;
+        return { ...d, k: (state.time - u.diveAt) / Math.max(0.01, u.diveLand - u.diveAt) };
+      });
+      this.diveBusy = this.dive.group.children.length > 0;
+    }
     this.detectEvents(state);
     this.drawShots(state);
     this.drawPods(state, theme);

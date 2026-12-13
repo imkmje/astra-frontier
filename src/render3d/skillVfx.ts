@@ -538,3 +538,166 @@ export class SkillVfx {
     }
   }
 }
+
+/* ───── 4.70.1 유성락: 떨어질 자리 표시 · 낙하 꼬리 · 착지 충격파와 얼음 가시 ───── */
+const ICE = new THREE.Color(0x9fdcff);
+const ICE_WHITE = new THREE.Color(0xeaf7ff);
+/** 울퉁불퉁한 눈밭에 바닥 고리가 묻히지 않게: 깊이 검사 없이 위에 그린다 */
+function onTop(...ms: THREE.Mesh[]): void { for (const m of ms) { (m.material as THREE.Material).depthTest = false; m.renderOrder = 5; } }
+type DiveRun = Extract<NonNullable<BattleState['ultRuns']>[number], { kind: 'meteorDive' }>;
+
+/** 하늘에 떠 있는 동안: 바닥 표적(어두운 테 + 얼음빛 고리 + 안으로 모이는 고리) */
+class DiveMark {
+  readonly root = new THREE.Group();
+  private dark: THREE.Mesh; private edge: THREE.Mesh; private fill: THREE.Mesh; private sweep: THREE.Mesh; private beam: THREE.Mesh;
+  constructor(readonly x: number, readonly z: number, readonly R: number, ground: Ground) {
+    const sh = S();
+    this.root.position.set(x, ground(x, z) + 0.06, z);
+    // 눈밭에서도 보이게 고리 바깥에 어두운 테를 깐다 (덧칠이 아니라 보통 섞기)
+    this.dark = new THREE.Mesh(sh.ring, new THREE.MeshBasicMaterial({ color: 0x0a1626, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false }));
+    this.dark.scale.setScalar(R * 1.06);
+    this.edge = new THREE.Mesh(sh.ring, glowMat(ICE)); this.edge.scale.setScalar(R);
+    this.fill = new THREE.Mesh(sh.disc, glowMat(ICE, sh.soft)); this.fill.scale.setScalar(R);
+    this.sweep = new THREE.Mesh(sh.thin, glowMat(ICE_WHITE));
+    this.beam = new THREE.Mesh(sh.col, glowMat(ICE, sh.fade));
+    this.root.add(this.dark, this.fill, this.edge, this.sweep, this.beam);
+    onTop(this.dark, this.fill, this.edge, this.sweep);
+  }
+  /** k: 0(뛰어오름) → 1(착지) */
+  tick(k: number, t: number): void {
+    const pulse = 0.85 + 0.15 * Math.sin(t * 14);
+    (this.dark.material as THREE.MeshBasicMaterial).opacity = 0.6 * Math.min(1, k * 4);
+    (this.edge.material as THREE.MeshBasicMaterial).opacity = (0.55 + 0.45 * k) * pulse;
+    (this.fill.material as THREE.MeshBasicMaterial).opacity = 0.12 + 0.3 * k;
+    this.sweep.scale.setScalar(this.R * Math.max(0.05, 1 - ((t * 1.6) % 1)));   // 바깥에서 가운데로 거듭 모인다
+    (this.sweep.material as THREE.MeshBasicMaterial).opacity = 0.9;
+    const w = this.R * (0.32 - 0.26 * k);                                       // 하늘빛 기둥이 착지 직전까지 가늘어진다
+    this.beam.scale.set(w, 26, w);
+    (this.beam.material as THREE.MeshBasicMaterial).opacity = 0.1 + 0.25 * k;
+  }
+}
+
+/** 착지: 퍼지는 충격파 · 솟는 섬광 · 둘레에 솟았다 가라앉는 얼음 가시 (1.6초) */
+class DiveImpact {
+  readonly root = new THREE.Group();
+  age = 0;
+  private shock: THREE.Mesh; private shock2: THREE.Mesh; private flash: THREE.Mesh; private frost: THREE.Mesh;
+  private spikes: Array<{ m: THREE.Mesh; h: number; delay: number }> = [];
+  private iceMat: THREE.MeshStandardMaterial;
+  constructor(x: number, z: number, readonly R: number, ground: Ground) {
+    const sh = S();
+    this.root.position.set(x, ground(x, z) + 0.05, z);
+    this.shock = new THREE.Mesh(sh.ring, glowMat(ICE_WHITE));
+    this.shock2 = new THREE.Mesh(sh.ring, glowMat(ICE));
+    this.flash = new THREE.Mesh(sh.col, glowMat(ICE_WHITE, sh.fade));
+    this.frost = new THREE.Mesh(sh.disc, new THREE.MeshBasicMaterial({ color: 0xdff2ff, map: sh.soft, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false }));
+    this.frost.scale.setScalar(R * 1.05);
+    this.root.add(this.frost, this.shock, this.shock2, this.flash);
+    onTop(this.frost, this.shock, this.shock2);
+    this.iceMat = new THREE.MeshStandardMaterial({ color: 0xcfeeff, emissive: 0x2f7fc4, emissiveIntensity: 0.9, roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.95, flatShading: true });
+    const cone = new THREE.ConeGeometry(1, 1, 5).translate(0, 0.5, 0);
+    const n = 22;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.sin(i * 12.9898) * 0.25;
+      const ring = i % 3 === 0 ? 0.45 : 0.75 + 0.25 * Math.abs(Math.sin(i * 78.233));
+      const px = Math.cos(a) * R * ring, pz = Math.sin(a) * R * ring;
+      const m = new THREE.Mesh(cone, this.iceMat);
+      const h = 2.6 + 2.6 * Math.abs(Math.sin(i * 3.7));
+      m.position.set(px, ground(x + px, z + pz) - (this.root.position.y - 0.05), pz);
+      m.rotation.set(Math.sin(i) * 0.35, a, Math.cos(i * 1.7) * 0.35);
+      m.scale.set(0.001, 0.001, 0.001);
+      this.root.add(m);
+      this.spikes.push({ m, h, delay: ring * 0.12 });
+    }
+  }
+  tick(dt: number): boolean {
+    this.age += dt;
+    const a = this.age, R = this.R;
+    const s1 = easeOut(clamp01(a / 0.55)), s2 = easeOut(clamp01((a - 0.1) / 0.8));
+    this.shock.scale.setScalar(R * (0.25 + 1.35 * s1));
+    (this.shock.material as THREE.MeshBasicMaterial).opacity = 1.2 * (1 - s1);
+    this.shock2.scale.setScalar(R * (0.2 + 1.0 * s2));
+    (this.shock2.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - s2) * (a > 0.1 ? 1 : 0);
+    const f = clamp01(1 - a / 0.35);
+    this.flash.scale.set(R * (0.25 + 0.25 * (1 - f)), 18, R * (0.25 + 0.25 * (1 - f)));
+    (this.flash.material as THREE.MeshBasicMaterial).opacity = 1.3 * f;
+    (this.frost.material as THREE.MeshBasicMaterial).opacity = 0.55 * clamp01(a / 0.15) * clamp01((1.6 - a) / 0.5);
+    for (const sp of this.spikes) {
+      const t = a - sp.delay;
+      const up = easeOut(clamp01(t / 0.14)), down = clamp01((a - 1.15) / 0.45);
+      const k = up * (1 - down);
+      sp.m.scale.set(0.62 * Math.max(0.001, k) + 0.001, sp.h * Math.max(0.001, k), 0.62 * Math.max(0.001, k) + 0.001);
+    }
+    this.iceMat.opacity = 0.95 * (1 - clamp01((a - 1.25) / 0.35));
+    return a < 1.6;
+  }
+  dispose(): void { this.iceMat.dispose(); for (const sp of this.spikes) { sp.m.geometry.dispose(); break; } }
+}
+
+/** 낙하 꼬리: 하늘 위로 길게 남는 빛줄기 (오를 때는 아래로) */
+class DiveTrail {
+  readonly root = new THREE.Group();
+  private col: THREE.Mesh; private core: THREE.Mesh;
+  constructor() {
+    const sh = S();
+    this.col = new THREE.Mesh(sh.col, glowMat(ICE, sh.fade));
+    this.core = new THREE.Mesh(sh.col, glowMat(ICE_WHITE, sh.fade));
+    this.root.add(this.col, this.core);
+  }
+  set(x: number, y: number, z: number, down: boolean, strength: number): void {
+    this.root.position.set(x, y + (down ? 0.6 : 0.2), z);
+    this.root.rotation.set(down ? 0 : Math.PI, 0, 0);
+    this.col.scale.set(0.55, 9, 0.55); this.core.scale.set(0.2, 7, 0.2);
+    (this.col.material as THREE.MeshBasicMaterial).opacity = 0.7 * strength;
+    (this.core.material as THREE.MeshBasicMaterial).opacity = 0.95 * strength;
+  }
+}
+
+export class DiveVfx {
+  readonly group = new THREE.Group();
+  private marks = new Map<string, { mark: DiveMark; run: DiveRun; trail: DiveTrail }>();
+  private impacts: DiveImpact[] = [];
+  private lastT = -1;
+  update(s: BattleState, ground: Ground, diveOf: (uid: number) => { x: number; y: number; lift: number; k: number } | null): void {
+    const t = s.time, dt = this.lastT < 0 ? 0 : Math.max(0, Math.min(0.1, t - this.lastT));
+    this.lastT = t;
+    const seen = new Set<string>();
+    for (const r of s.ultRuns ?? []) {
+      if (r.kind !== 'meteorDive') continue;
+      const key = `${r.uid}:${r.land}`;
+      seen.add(key);
+      let v = this.marks.get(key);
+      if (!v) {
+        v = { mark: new DiveMark(r.to.x * K, r.to.y * K, r.radius * K, ground), run: r, trail: new DiveTrail() };
+        this.marks.set(key, v); this.group.add(v.mark.root, v.trail.root);
+      }
+      const d = diveOf(r.uid);
+      const k = d ? d.k : 1;
+      v.mark.tick(clamp01(k), t);
+      if (d && d.lift > 0.3) {
+        const X = d.x * K, Z = d.y * K;
+        v.trail.set(X, ground(X, Z) + d.lift, Z, k >= 0.75, k < 0.45 ? 0.6 : k < 0.75 ? 0.25 : 1);
+        v.trail.root.visible = true;
+      } else v.trail.root.visible = false;
+    }
+    for (const [key, v] of this.marks) {
+      if (seen.has(key)) continue;
+      this.group.remove(v.mark.root, v.trail.root);
+      for (const m of [...mats(v.mark.root), ...mats(v.trail.root)]) m.dispose();
+      this.marks.delete(key);
+      if (t >= v.run.land - 0.1) {           // 착지로 끝났다 (영웅이 쓰러져 끊긴 것은 빼고)
+        const imp = new DiveImpact(v.run.to.x * K, v.run.to.y * K, v.run.radius * K, ground);
+        this.impacts.push(imp); this.group.add(imp.root);
+      }
+    }
+    for (let i = this.impacts.length - 1; i >= 0; i--) {
+      const imp = this.impacts[i];
+      if (!imp.tick(dt)) {
+        this.group.remove(imp.root);
+        for (const m of mats(imp.root)) m.dispose();
+        imp.dispose();
+        this.impacts.splice(i, 1);
+      }
+    }
+  }
+}
