@@ -9,13 +9,13 @@ const deputy: DeputyDef = {
   passive: {
     id: 'dp_rookTriage',
     name: '응급 처치',
-    description: '보병의 최대 체력이 8% 늘어난다.',
+    description: '보병의 최대 체력이 8% 늘어납니다.',
     modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.08, filter: { tagsAny: ['infantry'] } }],
   },
   skill: {
     id: 'dp_rookMedevac',
     name: '의무 드론 투입',
-    description: '지정 구역 안의 아군 체력을 즉시 160 회복시킨다.',
+    description: '지정 구역 안의 아군 체력을 즉시 160 회복시킵니다.',
     cooldown: 50,
     etherCost: 25,
     unlockLevel: 1,

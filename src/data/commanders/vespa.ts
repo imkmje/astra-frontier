@@ -16,13 +16,13 @@ const commander: CommanderDef = {
   name: '베스파',
   title: '기생 군락의 여왕',
   origin: '공생',
-  description: '숙주를 갈아타며 살아남은 기생 군락과 신경을 이은 지휘관. 적의 몸속에 기생체를 심어 그 몸을 빼앗아 싸우게 하고, 그녀의 병력은 상대의 피로 상처를 메운다.',
+  description: '숙주를 갈아타며 살아남은 기생 군락과 신경을 이은 지휘관. 적의 몸속에 기생체를 심어 그 몸을 빼앗아 싸우게 하고, 그녀의 병력은 상대의 피로 상처를 메웁니다.',
   themeColor: '#ff6fb5',
   order: 18,
   startingSquad: [{ unitId: 'ves_larva', count: 6 }, { unitId: 'ves_stinger', count: 2 }],
   ultimate: {
     name: '군락 점령',
-    description: '고른 곳(반지름 260)의 적 가운데 가장 단단한 것부터 2기까지 숙주로 삼아 14초 동안 내 편으로 싸우게 한다. 숙주 장악과 달리 큰 적(원래 최대 체력 2500까지)도 빼앗는다. 보스·건물은 빼앗지 못한다.',
+    description: '고른 곳(반지름 260)의 적 가운데 가장 단단한 것부터 2기까지 숙주로 삼아 14초 동안 내 편으로 싸우게 합니다. 숙주 장악과 달리 큰 적(원래 최대 체력 2500까지)도 빼앗습니다. 보스·건물은 빼앗지 못합니다.',
     targeting: { type: 'point', previewRadius: 260 },
     effects: [],
     special: { kind: 'takeover', radius: 260, maxUnits: 2, hpCap: 2500, duration: 14 },
@@ -31,7 +31,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'hostTakeover',
     name: '숙주 장악',
-    description: '충전이 차면 아군 곁(380 안)의 구역(반경 150)을 고른다. 그 안의 적 가운데 가장 단단한 1기를 숙주로 삼는다: 숙주는 그 자리에서 쓰러지고(처치로 친다), 기생체가 같은 몸을 같은 체력 비율로 일으켜 25초 동안 내 편으로 싸운다(공격력 +10%). 보스·건물, 원래 최대 체력이 900을 넘는 적은 장악하지 못한다.',
+    description: '충전이 차면 아군 곁(380 안)의 구역(반경 150)을 고릅니다. 그 안의 적 가운데 가장 단단한 1기를 숙주로 삼습니다: 숙주는 그 자리에서 쓰러지고(처치로 칩니다), 기생체가 같은 몸을 같은 체력 비율로 일으켜 25초 동안 내 편으로 싸웁니다(공격력 +10%). 보스·건물, 원래 최대 체력이 900을 넘는 적은 장악하지 못합니다.',
     radius: 150,
     recharge: 60,
     maxDistance: 380,
@@ -43,7 +43,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'ves_siphon',
     name: '기생 흡수',
-    description: '베스파의 병력이 한 대상을 칠 때 깎은 체력의 15%만큼 자기 체력을 채운다.',
+    description: '베스파의 병력이 한 대상을 칠 때 깎은 체력의 15%만큼 자기 체력을 채웁니다.',
     modifiers: [{ stat: 'lifesteal', op: 'add', value: 0.15, filter: VES }],
   },
   doctrines: [
@@ -51,7 +51,7 @@ const commander: CommanderDef = {
       description: '기생 흡수 대신: 베스파의 병력 공격 속도 +12%, 이동 속도 +8%.',
       modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.12, filter: VES }, { stat: 'moveSpeed', op: 'mul', value: 0.08, filter: VES }] },
     { id: 'ves_docGorge', name: '포만 교리', unlockLevel: 10,
-      description: '기생 흡수 대신 더 센 흡수: 깎은 체력의 25%를 빨아들인다.',
+      description: '기생 흡수 대신 더 센 흡수: 깎은 체력의 25%를 빨아들입니다.',
       modifiers: [{ stat: 'lifesteal', op: 'add', value: 0.25, filter: VES }] },
     { id: 'ves_docHive', name: '벌집 교리', unlockLevel: 15,
       description: '기생 흡수 대신: 베스파의 병력 최대 체력 +12%, 병력 비용 -6%.',
@@ -61,7 +61,7 @@ const commander: CommanderDef = {
     {
       id: 'ves_larva',
       name: '기생 유충',
-      description: '손바닥만 한 몸에 날카로운 입을 단 유충. 싸고 빠르며, 가까이 달라붙어 물어뜯는다.',
+      description: '손바닥만 한 몸에 날카로운 입을 단 유충. 싸고 빠르며, 가까이 달라붙어 물어뜯습니다.',
       side: 'player',
       tags: ['bio', 'light'],
       cost: { alloy: 45, ether: 0 },
@@ -76,7 +76,7 @@ const commander: CommanderDef = {
     {
       id: 'ves_stinger',
       name: '독침 사수',
-      description: '꼬리 끝의 독침을 멀리 쏘아 붙이는 날벌레 모양 생물. 뒤에서 한 대상을 꾸준히 찌른다.',
+      description: '꼬리 끝의 독침을 멀리 쏘아 붙이는 날벌레 모양 생물. 뒤에서 한 대상을 꾸준히 찌릅니다.',
       side: 'player',
       tags: ['bio', 'light'],
       cost: { alloy: 80, ether: 0 },
@@ -91,7 +91,7 @@ const commander: CommanderDef = {
     {
       id: 'ves_host',
       name: '숙주 거수',
-      description: '몸속에 유충 떼를 품은 커다란 숙주. 앞에서 버티다 쓰러지면 배가 터지며 기생 유충 3마리가 쏟아진다.',
+      description: '몸속에 유충 떼를 품은 커다란 숙주. 앞에서 버티다 쓰러지면 배가 터지며 기생 유충 3마리가 쏟아집니다.',
       side: 'player',
       tags: ['bio', 'heavy'],
       cost: { alloy: 170, ether: 15 },
@@ -107,7 +107,7 @@ const commander: CommanderDef = {
     {
       id: 'ves_queen',
       name: '기생 여왕',
-      description: '군락의 신경이 모이는 거대한 여왕 개체. 멀리서 산성 침을 뱉고, 곁(180)의 베스파 병력은 흡수가 10% 더 세진다. 한 번에 하나만.',
+      description: '군락의 신경이 모이는 거대한 여왕 개체. 멀리서 산성 침을 뱉고, 곁(180)의 베스파 병력은 흡수가 10% 더 세집니다. 한 번에 하나만.',
       side: 'player',
       tags: ['bio', 'heavy', 'armored'],
       cost: { alloy: 300, ether: 60 },
@@ -126,7 +126,7 @@ const commander: CommanderDef = {
     {
       id: 'ves_sporeBurst',
       name: '산란 포자',
-      description: '지정한 곳에 기생 포자가 터져 둘레(120)에 피해 50, 그 자리에 6초 동안 초당 14의 피해를 주는 포자 구름이 남는다.',
+      description: '지정한 곳에 기생 포자가 터져 둘레(120)에 피해 50, 그 자리에 6초 동안 초당 14의 피해를 주는 포자 구름이 남습니다.',
       cooldown: 28,
       etherCost: 30,
       unlockLevel: 1,
@@ -153,7 +153,7 @@ const commander: CommanderDef = {
     {
       id: 'ves_broodRain',
       name: '유충 투하',
-      description: '지정한 곳에 알주머니를 떨어뜨린다. 둘레(100)에 피해 60, 터진 자리에서 기생 유충 6마리가 나온다.',
+      description: '지정한 곳에 알주머니를 떨어뜨립니다. 둘레(100)에 피해 60, 터진 자리에서 기생 유충 6마리가 나옵니다.',
       cooldown: 70,
       etherCost: 45,
       unlockLevel: 4,
@@ -170,13 +170,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'ves_deputySiphon',
       name: '기생 체액',
-      description: '모든 아군 병력이 한 대상을 칠 때 깎은 체력의 5%만큼 자기 체력을 채운다.',
+      description: '모든 아군 병력이 한 대상을 칠 때 깎은 체력의 5%만큼 자기 체력을 채웁니다.',
       modifiers: [{ stat: 'lifesteal', op: 'add', value: 0.05 }],
     },
     skill: {
       id: 'ves_deputySpore',
       name: '산란 포자',
-      description: '지정한 곳에 기생 포자가 터져 둘레(100)에 피해 40, 그 자리에 5초 동안 초당 10의 피해를 주는 포자 구름이 남는다.',
+      description: '지정한 곳에 기생 포자가 터져 둘레(100)에 피해 40, 그 자리에 5초 동안 초당 10의 피해를 주는 포자 구름이 남습니다.',
       cooldown: 38,
       etherCost: 25,
       unlockLevel: 1,
@@ -193,7 +193,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_parasiteVigor',
       name: '숙주 체액 농축',
-      description: '베스파의 병력 공격력이 랭크마다 8% 늘어난다. (베스파 전용)',
+      description: '베스파의 병력 공격력이 랭크마다 8% 늘어납니다. (베스파 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

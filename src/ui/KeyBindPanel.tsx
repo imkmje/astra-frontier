@@ -4,6 +4,7 @@
  */
 import { useEffect, useState, type CSSProperties } from 'react';
 import { DEFAULT_KEYS, KEY_ACTIONS, bindKey, keyName, keys, reservedKey, setKeys, type KeyAction, type KeyMap } from './keybinds';
+import { josa } from '../engine/josa';
 
 export function KeyBindPanel() {
   const [map, setMap] = useState<KeyMap>(keys);
@@ -26,7 +27,7 @@ export function KeyBindPanel() {
       if (reservedKey(e.code)) { setNote(`${keyName(e.code)} 키는 쓸 수 없습니다. 다른 키를 누르세요.`); return; }
       const { map: m, taken } = bindKey(map, listening, e.code);
       setKeys(m); setMap(m); setListening(null);
-      setNote(`${label(listening)} → ${keyName(e.code)}${taken ? `. ${label(taken)}은(는) 키가 비었습니다.` : ''}`);
+      setNote(`${label(listening)} → ${keyName(e.code)}${taken ? `. ${josa(label(taken), '은/는')} 키가 비었습니다.` : ''}`);
     };
     window.addEventListener('keydown', onDown, true);
     return () => window.removeEventListener('keydown', onDown, true);

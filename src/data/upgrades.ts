@@ -5,7 +5,7 @@ export const commonBattleUpgrades: BattleUpgradeDef[] = [
   {
     id: 'bu_miningExpansion',
     name: '채굴기 증설',
-    description: '자재 수급량이 랭크마다 +15% 증가한다.',
+    description: '자재 수급량이 랭크마다 +15% 증가합니다.',
     maxRank: 3,
     costPerRank: [{ alloy: 100, ether: 0 }, { alloy: 180, ether: 0 }, { alloy: 280, ether: 10 }],
     researchTime: 8,
@@ -15,7 +15,7 @@ export const commonBattleUpgrades: BattleUpgradeDef[] = [
   {
     id: 'bu_infantryArmor',
     name: '보병 장갑',
-    description: '보병 유닛의 체력이 랭크마다 +15% 증가한다.',
+    description: '보병 유닛의 체력이 랭크마다 +15% 증가합니다.',
     maxRank: 2,
     costPerRank: [{ alloy: 120, ether: 0 }, { alloy: 220, ether: 10 }],
     researchTime: 10,
@@ -25,7 +25,7 @@ export const commonBattleUpgrades: BattleUpgradeDef[] = [
   {
     id: 'bu_vehicleArmor',
     name: '차량 장갑',
-    description: '차량 유닛의 체력이 랭크마다 +15%, 장갑이 +1 증가한다.',
+    description: '차량 유닛의 체력이 랭크마다 +15%, 장갑이 +1 증가합니다.',
     maxRank: 2,
     costPerRank: [{ alloy: 150, ether: 0 }, { alloy: 260, ether: 15 }],
     researchTime: 10,
@@ -38,7 +38,7 @@ export const commonBattleUpgrades: BattleUpgradeDef[] = [
   {
     id: 'bu_weaponTuning',
     name: '무기 개량',
-    description: '모든 아군 유닛의 공격력이 랭크마다 +10% 증가한다.',
+    description: '모든 아군 유닛의 공격력이 랭크마다 +10% 증가합니다.',
     maxRank: 3,
     costPerRank: [{ alloy: 140, ether: 5 }, { alloy: 240, ether: 15 }, { alloy: 360, ether: 30 }],
     researchTime: 12,
@@ -54,7 +54,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs_startAlloy',
     name: '시작 자재 비축',
-    description: '전투 시작 자재가 랭크마다 +25 증가한다.',
+    description: '전투 시작 자재가 랭크마다 +25 증가합니다.',
     maxRank: 3,
     costPerRank: [30, 50, 80],
     modifiersPerRank: [{ stat: 'startAlloy', op: 'add', value: 25 }],
@@ -62,7 +62,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs_startEther',
     name: '시작 에테르 비축',
-    description: '전투 시작 에테르가 랭크마다 +10 증가한다.',
+    description: '전투 시작 에테르가 랭크마다 +10 증가합니다.',
     maxRank: 3,
     costPerRank: [40, 60, 90],
     modifiersPerRank: [{ stat: 'startEther', op: 'add', value: 10 }],
@@ -70,7 +70,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs_firepower',
     name: '전술 화력 교본',
-    description: '모든 아군의 공격력이 랭크마다 +4% 증가한다.',
+    description: '모든 아군의 공격력이 랭크마다 +4% 증가합니다.',
     maxRank: 4,
     costPerRank: [50, 80, 120, 170],
     modifiersPerRank: [{ stat: 'attackDamage', op: 'mul', value: 0.04, filter: { side: 'player' } }],
@@ -78,7 +78,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs_hullPlating',
     name: '강화 외골격',
-    description: '모든 아군의 체력이 랭크마다 +4% 증가한다.',
+    description: '모든 아군의 체력이 랭크마다 +4% 증가합니다.',
     maxRank: 4,
     costPerRank: [50, 80, 120, 170],
     modifiersPerRank: [{ stat: 'maxHp', op: 'mul', value: 0.04, filter: { side: 'player' } }],
@@ -86,7 +86,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs_skillCooldown',
     name: '궤도 통신 최적화',
-    description: '스킬 재사용 대기시간이 랭크마다 3% 감소한다.',
+    description: '스킬 재사용 대기시간이 랭크마다 3% 감소합니다.',
     maxRank: 3,
     costPerRank: [60, 100, 150],
     modifiersPerRank: [{ stat: 'skillCooldown', op: 'mul', value: -0.03 }],
@@ -94,7 +94,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs_miningEfficiency',
     name: '채굴 효율 개선',
-    description: '자재 수급량이 랭크마다 +5% 증가한다.',
+    description: '자재 수급량이 랭크마다 +5% 증가합니다.',
     maxRank: 3,
     costPerRank: [45, 75, 110],
     modifiersPerRank: [{ stat: 'alloyIncome', op: 'mul', value: 0.05 }],
@@ -102,7 +102,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs_etherSupply',
     name: '에테르 수급망',
-    description: '에테르 수급량이 랭크마다 +8% 증가한다.',
+    description: '에테르 수급량이 랭크마다 +8% 증가합니다.',
     maxRank: 3,
     costPerRank: [45, 75, 110],
     modifiersPerRank: [{ stat: 'etherIncome', op: 'mul', value: 0.08 }],
@@ -110,7 +110,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs_overclockCore',
     name: '오버클럭 코어',
-    description: '스킬의 에테르 소모가 랭크마다 6% 감소한다. (전술 화력 교본 2랭크, 궤도 통신 최적화 1랭크 필요)',
+    description: '스킬의 에테르 소모가 랭크마다 6% 감소합니다. (전술 화력 교본 2랭크, 궤도 통신 최적화 1랭크 필요)',
     maxRank: 2,
     costPerRank: [120, 190],
     modifiersPerRank: [{ stat: 'skillEtherCost', op: 'mul', value: -0.06 }],
@@ -123,7 +123,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs_lightDrive',
     name: '경량 구동계',
-    description: '모든 아군의 이동 속도가 랭크마다 +3% 증가한다.',
+    description: '모든 아군의 이동 속도가 랭크마다 +3% 증가합니다.',
     maxRank: 3,
     costPerRank: [55, 85, 125],
     modifiersPerRank: [{ stat: 'moveSpeed', op: 'mul', value: 0.03, filter: { side: 'player' } }],
@@ -131,7 +131,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs_assemblyLine',
     name: '조립 라인 자동화',
-    description: '병력 생산 시간이 랭크마다 4% 줄어든다.',
+    description: '병력 생산 시간이 랭크마다 4% 줄어듭니다.',
     maxRank: 3,
     costPerRank: [60, 95, 140],
     modifiersPerRank: [{ stat: 'buildTime', op: 'mul', value: -0.04 }],
@@ -139,7 +139,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs_standardParts',
     name: '표준 부품 규격',
-    description: '병력 생산 비용이 랭크마다 3% 줄어든다. (채굴 효율 개선 2랭크 필요)',
+    description: '병력 생산 비용이 랭크마다 3% 줄어듭니다. (채굴 효율 개선 2랭크 필요)',
     maxRank: 3,
     costPerRank: [70, 110, 160],
     modifiersPerRank: [{ stat: 'unitCost', op: 'mul', value: -0.03 }],
@@ -148,7 +148,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs_compositeArmor',
     name: '복합 장갑판',
-    description: '차량·기갑 병력의 장갑이 랭크마다 +1 증가한다. (강화 외골격 2랭크 필요)',
+    description: '차량·기갑 병력의 장갑이 랭크마다 +1 증가합니다. (강화 외골격 2랭크 필요)',
     maxRank: 2,
     costPerRank: [90, 140],
     modifiersPerRank: [{ stat: 'armor', op: 'add', value: 1, filter: { side: 'player', tagsAny: ['vehicle', 'mech'] } }],
@@ -157,7 +157,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs_nanoRepair',
     name: '현장 정비 나노봇',
-    description: '모든 아군이 초당 최대 체력의 0.2%씩 스스로 회복한다(랭크마다). (강화 외골격 3랭크 필요)',
+    description: '모든 아군이 초당 최대 체력의 0.2%씩 스스로 회복합니다(랭크마다). (강화 외골격 3랭크 필요)',
     maxRank: 2,
     costPerRank: [110, 170],
     modifiersPerRank: [{ stat: 'regen', op: 'add', value: 0.002, filter: { side: 'player' } }],
@@ -167,7 +167,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs2_reactiveArmor',
     name: '반응 장갑',
-    description: '모든 아군이 받는 피해가 랭크마다 3% 줄어든다. (강화 외골격 4랭크 필요)',
+    description: '모든 아군이 받는 피해가 랭크마다 3% 줄어듭니다. (강화 외골격 4랭크 필요)',
     maxRank: 3,
     costPerRank: [160, 220, 300],
     modifiersPerRank: [{ stat: 'damageTaken', op: 'mul', value: -0.03, filter: { side: 'player' } }],
@@ -177,7 +177,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs2_siegeWarheads',
     name: '공성 탄두',
-    description: '건물·둥지·방어 시설을 칠 때 피해가 랭크마다 8% 늘어난다. (전술 화력 교본 2랭크 필요)',
+    description: '건물·둥지·방어 시설을 칠 때 피해가 랭크마다 8% 늘어납니다. (전술 화력 교본 2랭크 필요)',
     maxRank: 3,
     costPerRank: [150, 210, 280],
     modifiersPerRank: [{ stat: 'siegeDamage', op: 'mul', value: 0.08, filter: { side: 'player' } }],
@@ -187,7 +187,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs2_fortify',
     name: '방어 시설 보강',
-    description: '내가 지은 방어 시설의 체력이 랭크마다 12%, 장갑이 1 늘어난다.',
+    description: '내가 지은 방어 시설의 체력이 랭크마다 12%, 장갑이 1 늘어납니다.',
     maxRank: 3,
     costPerRank: [140, 200, 260],
     modifiersPerRank: [
@@ -199,7 +199,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs2_salvage',
     name: '회수 규약',
-    description: '내 병력이 쓰러지면 자재 비용의 6%를 랭크마다 돌려받는다. (표준 부품 규격 1랭크 필요)',
+    description: '내 병력이 쓰러지면 자재 비용의 6%를 랭크마다 돌려받습니다. (표준 부품 규격 1랭크 필요)',
     maxRank: 3,
     costPerRank: [150, 210, 280],
     modifiersPerRank: [{ stat: 'scrapRefund', op: 'add', value: 0.06, filter: { side: 'player' } }],
@@ -209,7 +209,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs2_phaseRelay',
     name: '위상 중계망',
-    description: '스킬 재사용 대기시간이 랭크마다 3% 더 줄어든다. (궤도 통신 최적화 3랭크 필요)',
+    description: '스킬 재사용 대기시간이 랭크마다 3% 더 줄어듭니다. (궤도 통신 최적화 3랭크 필요)',
     maxRank: 2,
     costPerRank: [220, 320],
     modifiersPerRank: [{ stat: 'skillCooldown', op: 'mul', value: -0.03 }],
@@ -219,7 +219,7 @@ export const researchNodes: ResearchNodeDef[] = [
   {
     id: 'rs2_deepDrill',
     name: '심부 채굴',
-    description: '자재 수급량이 랭크마다 4% 더 늘어난다. (채굴 효율 개선 3랭크 필요)',
+    description: '자재 수급량이 랭크마다 4% 더 늘어납니다. (채굴 효율 개선 3랭크 필요)',
     maxRank: 3,
     costPerRank: [170, 240, 320],
     modifiersPerRank: [{ stat: 'alloyIncome', op: 'mul', value: 0.04 }],

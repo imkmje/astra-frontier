@@ -1821,10 +1821,10 @@ function charonHero(ph: number): THREE.Group {
     let el: THREE.Vector3, wr: THREE.Vector3;
     const sw = walking ? -s * Math.sin(t) * 0.22 : breathe * 0.03;
     el = V(0.05 + sw, 1.9, s * 0.56); wr = V(0.12 + sw * 1.6, 1.38 + breathe * 0.02, s * 0.58);
-    if (S && s === -1) {   // 오른팔(-z): 등 뒤 높이 감았다가 → 앞을 가로질러 → 왼쪽 아래로 쓸어 내린다
-      const k = (S.sw + 1) / 2, th = -1.9 + k * 3.1;
-      const aw = V(sh.x + Math.cos(th) * 0.95, 2.6 - k * 1.0, sh.z + 0.1 + Math.sin(th) * 0.95);
-      const ae = sh.clone().lerp(aw, 0.5).add(V(-0.05, 0.12, -0.08));
+    if (S && s === -1) {   // 4.68 오른팔(-z): 넋 덩이를 머리 뒤로 높이 들었다가 → 앞으로 내던진다
+      const k = (S.sw + 1) / 2;
+      const aw = V(-0.4, 3.05, -0.42).lerp(V(1.0, 2.25, -0.2), k);
+      const ae = sh.clone().lerp(aw, 0.5).add(V(-0.08, 0.16, -0.1));
       wr = wr.clone().lerp(aw, a); el = el.clone().lerp(ae, a);
     } else if (S && s === 1) {   // 왼팔: 뒤로 빼서 몸을 받친다
       wr = wr.clone().lerp(V(-0.22, 1.62, 0.7), a); el = el.clone().lerp(V(-0.1, 1.98, 0.64), a);
@@ -1833,11 +1833,12 @@ function charonHero(ph: number): THREE.Group {
     up.add(mesh(rock(0.09, 0.08, 0.09, 11 + s), crack, el.x, el.y, el.z));
     boneClaw(up, bone, wr.x, wr.y, wr.z, 0.36);
   }
-  // 쓸어 치기 궤적 (보라): 맞는 순간 가장 길고 굵다
-  if (S && S.arc > 0) {
-    const arcLen = 0.9 + S.arc * 1.3;
-    const arc = lit(new THREE.TorusGeometry(1.0, 0.02 + 0.04 * S.arc, 4, 24, arcLen).rotateX(Math.PI / 2), seam, 0.05, 2.25 - S.sw * 0.35, 0);
-    arc.rotation.y = -arcLen / 2 + 0.7 - S.sw * 1.0; arc.rotation.z = -0.2; up.add(arc);
+  // 4.68 손에 모이는 넋 덩이: 들어 올릴 때 커지고, 던지는 순간 손을 떠난다 (날아가는 건 전장의 탄환이 그린다)
+  if (S && S.sw < 0.6) {
+    const k = (S.sw + 1) / 2, r = 0.12 + (1 - Math.abs(S.sw)) * 0.06 + (S.sw < 0 ? 0.08 : 0);
+    const hp = V(-0.4, 3.05, -0.42).lerp(V(1.0, 2.25, -0.2), k).add(V(0.12, 0.1, 0));
+    up.add(lit(new THREE.SphereGeometry(r, 10, 8), soul, hp.x, hp.y, hp.z));
+    up.add(lit(new THREE.SphereGeometry(r * 1.7, 10, 8), seam, hp.x, hp.y, hp.z));
   }
   // 몸에서 피어오르는 넋 연기 몇 가닥
   for (let k = 0; k < 3; k++) { const a = k * 2.1 + t * 0.5; up.add(lit(new THREE.SphereGeometry(0.04, 6, 5), soul, -0.1 + Math.cos(a) * 0.35, 2.0 + k * 0.25, Math.sin(a) * 0.45)); }

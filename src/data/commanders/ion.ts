@@ -1,7 +1,7 @@
 import type { CommanderDef, UnitFilter } from '../../engine/types';
 
 /**
- * 이온 — 위상 기원(결정체)의 영웅형 사령관 (4.55). 사람이 아니라 결정 생명체다.
+ * 이온 — 위상 기원의 영웅형 사령관 (4.55). 사람이 아니라 결정 생명체다.
  * 정체성: 접힌 공간의 갈라진 틈에서 자라난 칼날 결정. 몸이 따로 없고, 위상 핵 하나가 결정 칼날 여럿을 붙들고 떠다닌다.
  *  - 평타는 좁은 칼날 긋기. 빠르고, 한 대상에 몰아 넣는다.
  *  - 고유 장치 '위상 돌진': 누른 곳으로 공간을 건너뛰고(지형 무시), 지나온 길의 적을 베고 묶는다.
@@ -21,7 +21,7 @@ const commander: CommanderDef = {
   name: '이온',
   title: '위상 칼날 결정',
   origin: '위상',
-  description: '“……틈. 보인다.” 접힌 공간의 갈라진 틈에서 자라난 칼날 결정 생명체. 몸이 따로 없고, 빛나는 위상 핵 하나가 결정 칼날 여럿을 붙들고 떠다닌다. 다른 결정들은 그를 ‘틈을 먹는 것’이라 부른다. 가장 큰 적의 빈틈으로 먼저 건너가 벤다.',
+  description: '“……틈. 보인다.” 접힌 공간의 갈라진 틈에서 자라난 칼날 결정 생명체. 몸이 따로 없고, 빛나는 위상 핵 하나가 결정 칼날 여럿을 붙들고 떠다닙니다. 다른 결정들은 그를 ‘틈을 먹는 것’이라 부릅니다. 가장 큰 적의 빈틈으로 먼저 건너가 벱니다.',
   themeColor: EDGE,
   order: 23,
   startingSquad: [{ unitId: 'ion_shard', count: 3 }],
@@ -30,7 +30,7 @@ const commander: CommanderDef = {
     unit: {
       id: HERO,
       name: '칼날 결정 이온',
-      description: '위상 핵이 결정 칼날 여럿을 붙들고 떠다니는 결정 생명체. 좁고 빠르게 그어 한 적에게 몰아 넣는다. 단계가 오르면 벤 칼날이 곁의 적에게 튀고, 끝내는 잔상 결정이 함께 싸운다. 깨져도 잠시 뒤 기지에서 다시 자라난다.',
+      description: '위상 핵이 결정 칼날 여럿을 붙들고 떠다니는 결정 생명체. 좁고 빠르게 그어 한 적에게 몰아 넣습니다. 단계가 오르면 벤 칼날이 곁의 적에게 튀고, 끝내는 잔상 결정이 함께 싸웁니다. 깨져도 잠시 뒤 기지에서 다시 자라납니다.',
       side: 'player',
       tags: ['mech', 'light'],
       cost: { alloy: 0, ether: 0 },
@@ -47,9 +47,9 @@ const commander: CommanderDef = {
     rankKills: [6, 14, 26, 42, 64],
     perRank: [{ stat: 'maxHp', op: 'mul', value: 0.06 }, { stat: 'attackDamage', op: 'mul', value: 0.08 }],
     evolve: [
-      { atTier: 2, name: '연쇄 위상 베기', description: '벤 칼날이 곁(150)의 다른 적 2기에게 튄다(절반 피해).',
+      { atTier: 2, name: '연쇄 위상 베기', description: '벤 칼날이 곁(150)의 다른 적 2기에게 튑니다(절반 피해).',
         modifiers: [{ stat: 'chain', op: 'add', value: 2 }] },
-      { atTier: 3, name: '잔상 분신', description: '곁에 적이 있으면 10초마다 잔상 결정 2기가 떨어져 나와 8초 동안 함께 싸운다.',
+      { atTier: 3, name: '잔상 분신', description: '곁에 적이 있으면 10초마다 잔상 결정 2기가 떨어져 나와 8초 동안 함께 싸웁니다.',
         modifiers: [{ stat: 'chain', op: 'add', value: 1 }],
         clones: { unitId: 'ion_shade', every: 10, count: 2, life: 8 } },
     ],
@@ -68,7 +68,7 @@ const commander: CommanderDef = {
   },
   ultimate: {
     name: '위상 폭풍',
-    description: '이온이 4초 동안 공간 속으로 흩어진다: 맞지 않고, 처음 자리 둘레(240)의 적 사이를 0.2초마다 건너다니며 벤다(한 번에 둘레 50, 피해 70). 보스에게는 절반. 이온이 살아 있어야 쓸 수 있다.',
+    description: '이온이 4초 동안 공간 속으로 흩어집니다: 맞지 않고, 처음 자리 둘레(240)의 적 사이를 0.2초마다 건너다니며 벱니다(한 번에 둘레 50, 피해 70). 보스에게는 절반. 이온이 살아 있어야 쓸 수 있습니다.',
     targeting: { type: 'global' },
     atHero: true,
     effects: [],
@@ -78,7 +78,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'phaseDash',
     name: '위상 돌진',
-    description: '충전이 차면(14초) 이온 곁(420 안)의 한 곳을 누른다. 이온이 그곳까지 공간을 건너뛰고(바위·절벽도 지나간다. 다만 막힌 곳 위에는 서지 않는다), 지나온 길(폭 70)의 적에게 피해 90을 주고 1.2초 동안 묶는다(보스는 짧게).',
+    description: '충전이 차면(14초) 이온 곁(420 안)의 한 곳을 누릅니다. 이온이 그곳까지 공간을 건너뛰고(바위·절벽도 지나갑니다. 다만 막힌 곳 위에는 서지 않습니다), 지나온 길(폭 70)의 적에게 피해 90을 주고 1.2초 동안 묶습니다(보스는 짧게).',
     heroId: HERO,
     recharge: 14,
     maxDistance: 420,
@@ -107,7 +107,7 @@ const commander: CommanderDef = {
     {
       id: 'ion_shard',
       name: '칼날 조각',
-      description: '이온에게서 떨어져 나온 작은 칼날 결정. 떠다니며 붙은 적을 긋는다.',
+      description: '이온에게서 떨어져 나온 작은 칼날 결정. 떠다니며 붙은 적을 긋습니다.',
       side: 'player',
       tags: ['mech', 'light'],
       cost: { alloy: 60, ether: 0 },
@@ -122,7 +122,7 @@ const commander: CommanderDef = {
     {
       id: 'ion_needle',
       name: '굴절 바늘',
-      description: '빛을 꺾어 가는 바늘 결정을 쏘는 결정. 칼날이 닿지 않는 먼 적을 맡는다.',
+      description: '빛을 꺾어 가는 바늘 결정을 쏘는 결정. 칼날이 닿지 않는 먼 적을 맡습니다.',
       side: 'player',
       tags: ['mech', 'light'],
       cost: { alloy: 75, ether: 10 },
@@ -137,7 +137,7 @@ const commander: CommanderDef = {
     {
       id: 'ion_warden',
       name: '결 수호체',
-      description: '두꺼운 판 결정이 겹겹이 붙은 무거운 결정. 앞에서 맞아 주고, 넓게 쓸어 벤다.',
+      description: '두꺼운 판 결정이 겹겹이 붙은 무거운 결정. 앞에서 맞아 주고, 넓게 쓸어 벱니다.',
       side: 'player',
       tags: ['mech', 'armored'],
       cost: { alloy: 130, ether: 25 },
@@ -154,7 +154,7 @@ const commander: CommanderDef = {
     {
       id: 'ion_slash',
       name: '위상 베기',
-      description: '이온이 누른 쪽으로 공간째 긋는다. 칼날 길(폭 70, 길이 320) 위의 적이 한꺼번에 베인다.',
+      description: '이온이 누른 쪽으로 공간째 긋습니다. 칼날 길(폭 70, 길이 320) 위의 적이 한꺼번에 베입니다.',
       cooldown: 14,
       etherCost: 20,
       unlockLevel: 1,
@@ -167,7 +167,7 @@ const commander: CommanderDef = {
     {
       id: 'ion_mark',
       name: '공간 표식',
-      description: '고른 곳(반경 110)의 공간을 접어 멈춘다. 안의 적은 1.8초 동안 얼어붙고(보스는 짧게), 펴질 때 피해 110을 받는다. 이온 곁에서만 쓸 수 있다.',
+      description: '고른 곳(반경 110)의 공간을 접어 멈춥니다. 안의 적은 1.8초 동안 얼어붙고(보스는 짧게), 펴질 때 피해 110을 받습니다. 이온 곁에서만 쓸 수 있습니다.',
       cooldown: 22,
       etherCost: 30,
       unlockLevel: 3,
@@ -179,7 +179,7 @@ const commander: CommanderDef = {
     {
       id: 'ion_rain',
       name: '결정 파편 비',
-      description: '이온이 칼날 몇 개를 부숴 고른 곳에 파편을 쏟는다. 넓게 흩어져 떨어진다.',
+      description: '이온이 칼날 몇 개를 부숴 고른 곳에 파편을 쏟습니다. 넓게 흩어져 떨어집니다.',
       cooldown: 30,
       etherCost: 35,
       unlockLevel: 4,
@@ -199,7 +199,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'ion_deputySlash',
       name: '먼 위상 베기',
-      description: '이온이 멀리서 공간을 그어 지정 구역을 벤다.',
+      description: '이온이 멀리서 공간을 그어 지정 구역을 벱니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,
@@ -213,7 +213,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_ionEdge',
       name: '칼날 다시 기르기',
-      description: '이온 공격력이 랭크마다 10%, 최대 체력이 8% 늘어난다. (이온 전용)',
+      description: '이온 공격력이 랭크마다 10%, 최대 체력이 8% 늘어납니다. (이온 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 25 }, { alloy: 250, ether: 40 }],
       researchTime: 14,

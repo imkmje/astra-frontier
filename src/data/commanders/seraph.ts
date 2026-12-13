@@ -9,13 +9,13 @@ const commander: CommanderDef = {
   id: 'seraph',
   name: '세라프',
   title: '공중 강습 사령관',
-  description: '드론과 건십으로 이루어진 비행 편대를 지휘한다. 절벽과 잔해를 넘어 곧장 목표를 친다. 체력이 낮아 오래 맞서 버티는 싸움에는 약하다.',
+  description: '드론과 건십으로 이루어진 비행 편대를 지휘합니다. 절벽과 잔해를 넘어 곧장 목표를 칩니다. 체력이 낮아 오래 맞서 버티는 싸움에는 약합니다.',
   themeColor: '#ffd166',
   order: 4,
   startingSquad: [{ unitId: 'srp_wasp', count: 6 }],
   ultimate: {
     name: '하늘정원 출격',
-    description: '공중 모함 「하늘정원」이 조준한 선(길이 900)을 따라 6초 동안 전장을 가로지르며 말벌 드론 30기를 쏟아낸다. 드론은 25초 동안 싸우고 사라진다. 지나가는 모함은 맞지 않는다. 손가락으로 끌면 끈 방향으로 지나간다.',
+    description: '공중 모함 「하늘정원」이 조준한 선(길이 900)을 따라 6초 동안 전장을 가로지르며 말벌 드론 30기를 쏟아냅니다. 드론은 25초 동안 싸우고 사라집니다. 지나가는 모함은 맞지 않습니다. 손가락으로 끌면 끈 방향으로 지나갑니다.',
     targeting: { type: 'line', length: 900, width: 140 },
     effects: [],
     special: { kind: 'carrierPass', carrierId: 'srp_carrier', unitId: 'srp_wasp', count: 30, duration: 6, life: 25 },
@@ -24,7 +24,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'srp_airSupremacy',
     name: '제공권',
-    description: '공중 아군의 이동 속도가 10%, 공격 속도가 10% 빨라진다.',
+    description: '공중 아군의 이동 속도가 10%, 공격 속도가 10% 빨라집니다.',
     modifiers: [
       { stat: 'moveSpeed', op: 'mul', value: 0.1, filter: { tagsAny: ['air'] } },
       { stat: 'attackCooldown', op: 'mul', value: -0.1, filter: { tagsAny: ['air'] } },
@@ -32,10 +32,10 @@ const commander: CommanderDef = {
   },
   doctrines: [
     { id: 'sr_docCarrier', name: '중장 비행 교리', unlockLevel: 6,
-      description: '제공권 대신: 공중 아군의 최대 체력이 15%, 장갑이 1 늘어난다. 빠르기보다 오래 떠 있는 쪽.',
+      description: '제공권 대신: 공중 아군의 최대 체력이 15%, 장갑이 1 늘어납니다. 빠르기보다 오래 떠 있는 쪽.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.15, filter: { tagsAny: ['air'] } }, { stat: 'armor', op: 'add', value: 1, filter: { tagsAny: ['air'] } }] },
     { id: 'sr_docCombined', name: '제병 협동 교리', unlockLevel: 10,
-      description: '제공권 대신: 모든 아군의 공격력이 8%, 에테르 수입이 10% 늘어난다.',
+      description: '제공권 대신: 모든 아군의 공격력이 8%, 에테르 수입이 10% 늘어납니다.',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08 }, { stat: 'etherIncome', op: 'mul', value: 0.1 }] },
     { id: 'sr_docAce', name: '에이스 교리', unlockLevel: 15,
       description: '제공권 대신: 공중 아군의 공격력 +10%, 사거리 +8%.',
@@ -45,7 +45,7 @@ const commander: CommanderDef = {
     {
       id: 'srp_wasp',
       name: '말벌 드론',
-      description: '싸고 빠른 소형 비행 드론. 무리 지어 적을 둘러싸고 쏜다. 지형을 넘어 날아간다.',
+      description: '싸고 빠른 소형 비행 드론. 무리 지어 적을 둘러싸고 쏩니다. 지형을 넘어 날아갑니다.',
       side: 'player',
       tags: ['drone', 'air', 'light'],
       cost: { alloy: 50, ether: 0 },
@@ -60,7 +60,7 @@ const commander: CommanderDef = {
     {
       id: 'srp_gunship',
       name: '강습 건십',
-      description: '로켓을 쏘는 중형 비행기. 드론 뒤에서 단단한 적을 녹인다.',
+      description: '로켓을 쏘는 중형 비행기. 드론 뒤에서 단단한 적을 녹입니다.',
       side: 'player',
       tags: ['air', 'vehicle'],
       cost: { alloy: 140, ether: 0 },
@@ -75,7 +75,7 @@ const commander: CommanderDef = {
     {
       id: 'srp_skylance',
       name: '창공 포격기',
-      description: '높이 떠서 멀리 있는 적에게 관통 포탄을 떨어뜨리는 포격기. 시설 파괴에 강하다.',
+      description: '높이 떠서 멀리 있는 적에게 관통 포탄을 떨어뜨리는 포격기. 시설 파괴에 강합니다.',
       side: 'player',
       tags: ['air', 'vehicle', 'siege'],
       cost: { alloy: 170, ether: 15 },
@@ -90,7 +90,7 @@ const commander: CommanderDef = {
     {
       id: 'srp_carrier',
       name: '공중 모함 「하늘정원」',
-      description: '드론을 품은 거대 비행 모함. 기관포를 쉬지 않고 쏘며, 두꺼운 방어막으로 편대의 중심을 잡는다. 전장에 하나만.',
+      description: '드론을 품은 거대 비행 모함. 기관포를 쉬지 않고 쏘며, 두꺼운 방어막으로 편대의 중심을 잡습니다. 전장에 하나만.',
       side: 'player',
       tags: ['air', 'heavy', 'armored'],
       cost: { alloy: 360, ether: 110 },
@@ -108,7 +108,7 @@ const commander: CommanderDef = {
     {
       id: 'srp_strafingRun',
       name: '기총 소사',
-      description: '지정한 선을 따라 전투기가 지나가며 1.5초 동안 기총을 퍼붓는다.',
+      description: '지정한 선을 따라 전투기가 지나가며 1.5초 동안 기총을 퍼붓습니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,
@@ -120,7 +120,7 @@ const commander: CommanderDef = {
     {
       id: 'srp_droneSwarm',
       name: '드론 편대 사출',
-      description: '지정한 곳에 말벌 드론 5기를 바로 내려보낸다.',
+      description: '지정한 곳에 말벌 드론 5기를 바로 내려보냅니다.',
       cooldown: 75,
       etherCost: 50,
       unlockLevel: 3,
@@ -152,13 +152,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'srp_deputyRecon',
       name: '항공 정찰',
-      description: '모든 아군의 이동 속도가 6% 빨라진다.',
+      description: '모든 아군의 이동 속도가 6% 빨라집니다.',
       modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }],
     },
     skill: {
       id: 'srp_deputyStrafe',
       name: '기총 소사',
-      description: '지정한 선을 따라 1초 동안 기총을 퍼붓는다.',
+      description: '지정한 선을 따라 1초 동안 기총을 퍼붓습니다.',
       cooldown: 50,
       etherCost: 25,
       unlockLevel: 1,
@@ -172,7 +172,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_composite_rotors',
       name: '복합 회전익',
-      description: '공중 아군의 최대 체력이 랭크마다 12% 늘어난다. (세라프 전용)',
+      description: '공중 아군의 최대 체력이 랭크마다 12% 늘어납니다. (세라프 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 140, ether: 10 }, { alloy: 240, ether: 25 }],
       researchTime: 12,

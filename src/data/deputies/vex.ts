@@ -9,13 +9,13 @@ const deputy: DeputyDef = {
   passive: {
     id: 'dp_vexCharges',
     name: '성형 작약',
-    description: '시설(전초 기지·핵심 등)에 주는 피해가 15% 늘어난다.',
+    description: '시설(전초 기지·핵심 등)에 주는 피해가 15% 늘어납니다.',
     modifiers: [{ stat: 'siegeDamage', op: 'mul', value: 0.15 }],
   },
   skill: {
     id: 'dp_vexDemolition',
     name: '원격 폭파',
-    description: '지정한 곳에 1초 뒤 큰 폭발을 일으킨다 (피해 200, 시설에는 1.5배).',
+    description: '지정한 곳에 1초 뒤 큰 폭발을 일으킵니다 (피해 200, 시설에는 1.5배).',
     cooldown: 55,
     etherCost: 30,
     unlockLevel: 1,

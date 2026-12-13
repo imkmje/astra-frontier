@@ -413,6 +413,18 @@ describe('궁극기 (4.48)', () => {
       expect(h.hp).toBeLessThan(hp0);
     });
 
+    it('레녹스(4.68): 둘레에 적이 없으면 궁극기를 막고 게이지를 남긴다', () => {
+      const { s, go } = cast('lennox');
+      const h = heroUnit(s)!;
+      for (const u of s.units) if (u.side === 'enemy' && (u.pos.x - h.pos.x) ** 2 + (u.pos.y - h.pos.y) ** 2 <= 400 * 400) u.hp = 0;
+      const r = go();
+      expect(r.ok).toBe(false);
+      expect(r.ok ? '' : r.reason).toBe('empty');
+      expect(s.ult!.player!.charge).toBe(1);
+      spawnUnit(s, 'en_mite', 'enemy', 'enemyAI', { x: h.pos.x + 150, y: h.pos.y });
+      expect(go().ok).toBe(true);
+    });
+
     it('브란: 거신이 커지고 닿은 적을 밀쳐 내며, 끝나면 원래 크기로', () => {
       const { s, ctx, go } = cast('bran');
       const h = heroUnit(s)!;

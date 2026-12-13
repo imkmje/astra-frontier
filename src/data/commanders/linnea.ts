@@ -14,13 +14,13 @@ const commander: CommanderDef = {
   name: '린네아',
   title: '얼음 성소의 수호자',
   origin: '서리',
-  description: '빙하 깊은 곳 성소를 지켜 온 서리족 수호자. 얼음 성소로 병력을 감싸 버티게 하고, 다친 병력을 서리 숨결로 되살린다.',
+  description: '빙하 깊은 곳 성소를 지켜 온 서리족 수호자. 얼음 성소로 병력을 감싸 버티게 하고, 다친 병력을 서리 숨결로 되살립니다.',
   themeColor: '#8ff0dc',
   order: 19,
   startingSquad: [{ unitId: 'lin_warden', count: 5 }, { unitId: 'lin_mender', count: 1 }],
   ultimate: {
     name: '얼음 성채',
-    description: '고른 곳에 얼음 성벽(반지름 240)이 25초 동안 솟는다. 성벽은 적의 발과 탄을 막고, 적이 부숴야(내구도 7000) 지나갈 수 있다. 솟을 때 안의 아군은 체력 300을 회복하고 25초 동안 받는 피해 -30%. 얼음 수호상 2기가 함께 솟아 25초 동안 싸운다.',
+    description: '고른 곳에 얼음 성벽(반지름 240)이 25초 동안 솟습니다. 성벽은 적의 발과 탄을 막고, 적이 부숴야(내구도 7000) 지나갈 수 있습니다. 솟을 때 안의 아군은 체력 300을 회복하고 25초 동안 받는 피해 -30%. 얼음 수호상 2기가 함께 솟아 25초 동안 싸웁니다.',
     targeting: { type: 'point', previewRadius: 240 },
     effects: [
       { kind: 'barrier', radius: 240, hp: 7000, duration: 25 },
@@ -33,7 +33,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'frostSanctum',
     name: '얼음 성소',
-    description: '충전이 차면 아군 곁(380 안)에 반경 200의 얼음 성소를 10초 동안 세운다. 안의 내 병력은 받는 피해 -35%, 초당 최대 체력의 3%를 회복한다. 안에 들어온 적은 20% 느려지고, 성소가 닫힐 때 안에 남은 적은 2초 동안 얼어붙는다. 끝나야 다시 충전된다.',
+    description: '충전이 차면 아군 곁(380 안)에 반경 200의 얼음 성소를 10초 동안 세웁니다. 안의 내 병력은 받는 피해 -35%, 초당 최대 체력의 3%를 회복합니다. 안에 들어온 적은 20% 느려지고, 성소가 닫힐 때 안에 남은 적은 2초 동안 얼어붙습니다. 끝나야 다시 충전됩니다.',
     radius: 200,
     recharge: 26,
     duration: 10,
@@ -45,7 +45,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'lin_breath',
     name: '서리 숨결',
-    description: '모든 아군 병력이 초당 최대 체력의 0.6%를 되찾는다. 린네아의 병력은 받는 피해가 10% 줄어든다.',
+    description: '모든 아군 병력이 초당 최대 체력의 0.6%를 되찾습니다. 린네아의 병력은 받는 피해가 10% 줄어듭니다.',
     modifiers: [{ stat: 'regen', op: 'add', value: 0.006 }, { stat: 'damageTaken', op: 'mul', value: -0.1, filter: LIN }],
   },
   doctrines: [
@@ -53,7 +53,7 @@ const commander: CommanderDef = {
       description: '서리 숨결 대신: 린네아의 병력 최대 체력 +15%, 장갑 +1.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.15, filter: LIN }, { stat: 'armor', op: 'add', value: 1, filter: LIN }] },
     { id: 'lin_docSpring', name: '눈 녹은 샘 교리', unlockLevel: 10,
-      description: '서리 숨결 대신 더 깊은 숨결: 모든 아군 병력이 초당 최대 체력의 1.2%를 되찾는다.',
+      description: '서리 숨결 대신 더 깊은 숨결: 모든 아군 병력이 초당 최대 체력의 1.2%를 되찾습니다.',
       modifiers: [{ stat: 'regen', op: 'add', value: 0.012 }] },
     { id: 'lin_docAurora', name: '극광 교리', unlockLevel: 15,
       description: '서리 숨결 대신: 모든 스킬 재사용 -15%, 린네아의 병력 보호막 +35.',
@@ -63,7 +63,7 @@ const commander: CommanderDef = {
     {
       id: 'lin_warden',
       name: '수호 창병',
-      description: '얼음 방패와 서리 창을 든 보병. 앞에 서서 버티며 짧은 창으로 찌른다.',
+      description: '얼음 방패와 서리 창을 든 보병. 앞에 서서 버티며 짧은 창으로 찌릅니다.',
       side: 'player',
       tags: ['infantry', 'armored'],
       cost: { alloy: 60, ether: 0 },
@@ -78,7 +78,7 @@ const commander: CommanderDef = {
     {
       id: 'lin_mender',
       name: '치유 드론',
-      description: '서리 안개를 뿌려 둘레의 아군을 천천히 치료하는 드론. 공격은 약하다.',
+      description: '서리 안개를 뿌려 둘레의 아군을 천천히 치료하는 드론. 공격은 약합니다.',
       side: 'player',
       tags: ['drone', 'light'],
       cost: { alloy: 85, ether: 10 },
@@ -94,7 +94,7 @@ const commander: CommanderDef = {
     {
       id: 'lin_breaker',
       name: '쇄빙 전차',
-      description: '두꺼운 얼음 장갑을 두른 전차. 얼음 덩이를 던져 뭉친 적을 함께 친다.',
+      description: '두꺼운 얼음 장갑을 두른 전차. 얼음 덩이를 던져 뭉친 적을 함께 칩니다.',
       side: 'player',
       tags: ['vehicle', 'heavy', 'armored'],
       cost: { alloy: 165, ether: 15 },
@@ -109,7 +109,7 @@ const commander: CommanderDef = {
     {
       id: 'lin_spire',
       name: '성소 수호상',
-      description: '천천히 걷는 거대한 얼음 수호상. 둘레 아군이 받는 피해를 줄이고, 멀리 얼음 포탄을 쏜다. 한 번에 하나만.',
+      description: '천천히 걷는 거대한 얼음 수호상. 둘레 아군이 받는 피해를 줄이고, 멀리 얼음 포탄을 쏩니다. 한 번에 하나만.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 290, ether: 60 },
@@ -140,7 +140,7 @@ const commander: CommanderDef = {
     {
       id: 'lin_thaw',
       name: '해빙의 숨결',
-      description: '지정 구역(180) 안의 내 병력 체력을 곧바로 160 채운다.',
+      description: '지정 구역(180) 안의 내 병력 체력을 곧바로 160 채웁니다.',
       cooldown: 40,
       etherCost: 35,
       unlockLevel: 3,
@@ -152,7 +152,7 @@ const commander: CommanderDef = {
     {
       id: 'lin_glacier',
       name: '빙하 감옥',
-      description: '지정한 곳에 빙하가 솟아 둘레(120)에 피해 50, 그 자리 적은 5초 동안 90% 느려진다.',
+      description: '지정한 곳에 빙하가 솟아 둘레(120)에 피해 50, 그 자리 적은 5초 동안 90% 느려집니다.',
       cooldown: 60,
       etherCost: 40,
       unlockLevel: 4,
@@ -169,7 +169,7 @@ const commander: CommanderDef = {
     passive: {
       id: 'lin_deputyBreath',
       name: '옅은 서리 숨결',
-      description: '모든 아군 병력이 초당 최대 체력의 0.4%를 되찾는다.',
+      description: '모든 아군 병력이 초당 최대 체력의 0.4%를 되찾습니다.',
       modifiers: [{ stat: 'regen', op: 'add', value: 0.004 }],
     },
     skill: {
@@ -189,7 +189,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_glacialPlate',
       name: '빙하 장갑',
-      description: '린네아의 병력 최대 체력이 랭크마다 8% 늘어난다. (린네아 전용)',
+      description: '린네아의 병력 최대 체력이 랭크마다 8% 늘어납니다. (린네아 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

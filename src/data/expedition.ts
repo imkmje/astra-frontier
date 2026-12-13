@@ -24,10 +24,10 @@ export interface SupplyDef {
 }
 
 export const SUPPLIES: SupplyDef[] = [
-  { id: 'sp_repair', name: '기지 수리', text: '기지 내구를 40% 채운다', short: '기지 +40%', apply: (c) => ({ ...c, baseHp: Math.min(1, c.baseHp + 0.4) }) },
+  { id: 'sp_repair', name: '기지 수리', text: '기지 내구를 40% 채웁니다', short: '기지 +40%', apply: (c) => ({ ...c, baseHp: Math.min(1, c.baseHp + 0.4) }) },
   { id: 'sp_alloy', name: '자재 수송', text: '다음 작전을 자재 250 더 갖고 시작', short: '자재 +250', apply: (c) => ({ ...c, alloy: c.alloy + 250 }) },
   { id: 'sp_ether', name: '에테르 저장고', text: '다음 작전을 에테르 100 더 갖고 시작', short: '에테르 +100', apply: (c) => ({ ...c, ether: c.ether + 100 }) },
-  { id: 'sp_medic', name: '야전 정비', text: '데려가는 병력의 체력을 모두 채운다', short: '병력 체력 회복', apply: (c) => ({ ...c, units: c.units.map((u) => ({ ...u, hp: 1 })) }) },
+  { id: 'sp_medic', name: '야전 정비', text: '데려가는 병력의 체력을 모두 채웁니다', short: '병력 체력 회복', apply: (c) => ({ ...c, units: c.units.map((u) => ({ ...u, hp: 1 })) }) },
 ];
 export const supplyById = new Map(SUPPLIES.map((s) => [s.id, s]));
 

@@ -16,9 +16,11 @@ interface Props {
   /** 0 = 연구 중, 1~ = 예약 순서 */
   onCancel: (index: number) => void;
   onClose: () => void;
+  /** (4.68) 자동 업그레이드 켜기/끄기 */
+  onAuto: () => void;
 }
 
-export function UpgradePanel({ state: s, onBuy, onCancel, onClose }: Props) {
+export function UpgradePanel({ state: s, onBuy, onCancel, onClose, onAuto }: Props) {
   const r = s.upgradeResearch;
   const full = !!r && s.upgradeQueue.length >= MAX_UPGRADE_QUEUE;
   const line = [...(r ? [r] : []), ...s.upgradeQueue];
@@ -29,7 +31,12 @@ export function UpgradePanel({ state: s, onBuy, onCancel, onClose }: Props) {
       <div style={S.head}>
         <b style={{ fontSize: 17 }}>전투 업그레이드</b>
         <span style={{ fontSize: 13, color: 'var(--ink-dim)' }}>이번 전투에만 적용. 연구 중에 누르면 예약({MAX_UPGRADE_QUEUE}개까지, 비용 먼저 냄)</span>
-        <button className="cbtn cut" style={{ marginLeft: 'auto', width: 52, minWidth: 52 }} onClick={onClose} aria-label="업그레이드 닫기"><Icon name="close" size={18} /></button>
+        <button className="cbtn cut" aria-pressed={!!s.auto.upgrade} onClick={onAuto} aria-label={`자동 업그레이드 ${s.auto.upgrade ? '켜짐' : '꺼짐'}`}
+          style={{ marginLeft: 'auto', minWidth: 96, padding: '0 12px', whiteSpace: 'nowrap', fontSize: 14, fontWeight: 700,
+            color: s.auto.upgrade ? '#1a1408' : 'var(--ink)', background: s.auto.upgrade ? 'var(--accent)' : undefined }}>
+          자동 {s.auto.upgrade ? '켬' : '끔'}
+        </button>
+        <button className="cbtn cut" style={{ width: 52, minWidth: 52 }} onClick={onClose} aria-label="업그레이드 닫기"><Icon name="close" size={18} /></button>
       </div>
       {line.length > 0 && (
         <div style={S.busy} aria-label="연구 순서">

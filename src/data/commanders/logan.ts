@@ -11,7 +11,7 @@ const commander: CommanderDef = {
   name: '로건',
   title: '수호 결전 사령관',
   description:
-    '방벽과 엄폐 진형으로 전선을 굳히고, 거대 전함 「바위성채」의 주포로 승부를 끝내는 지휘관. 움직이지 않고 버틸수록 단단해진다.',
+    '방벽과 엄폐 진형으로 전선을 굳히고, 거대 전함 「바위성채」의 주포로 승부를 끝내는 지휘관. 움직이지 않고 버틸수록 단단해집니다.',
   themeColor: '#8ea8ff',
   order: 3,
   startingSquad: [{ unitId: 'lgn_bulwarkGuard', count: 5 }],
@@ -19,7 +19,7 @@ const commander: CommanderDef = {
     id: 'lgn_ironFormation',
     name: '철벽 진형',
     description:
-      '제자리에서 1.5초 이상 진형을 지킨 아군은 받는 피해가 8% 줄어든다. 진형을 지키는 아군 주변의 중장갑 아군은 최대 체력이 15% 늘어난다.',
+      '제자리에서 1.5초 이상 진형을 지킨 아군은 받는 피해가 8% 줄어듭니다. 진형을 지키는 아군 주변의 중장갑 아군은 최대 체력이 15% 늘어납니다.',
     modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.08, whenHolding: true }],
     auras: [
       {
@@ -33,7 +33,7 @@ const commander: CommanderDef = {
   },
   ultimate: {
     name: '바위성채 최후 방어',
-    description: '기지 둘레에 25초 동안 큰 방벽(반지름 320)을 세운다. 방벽은 적을 밖으로 밀어내고 날아오는 탄을 막으며(내구도 8000), 지도 위 모든 아군은 그동안 받는 피해가 40% 줄어든다.',
+    description: '기지 둘레에 25초 동안 큰 방벽(반지름 320)을 세웁니다. 방벽은 적을 밖으로 밀어내고 날아오는 탄을 막으며(내구도 8000), 지도 위 모든 아군은 그동안 받는 피해가 40% 줄어듭니다.',
     targeting: { type: 'global' },
     effects: [
       { kind: 'barrier', radius: 320, hp: 8000, duration: 25 },
@@ -44,7 +44,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'titanCannon',
     name: '성채 주포',
-    description: '바위성채가 살아 있는 동안 주포가 45초에 걸쳐 충전된다. 다 차면 성채에서 900 거리 안 어디든 초대형 포탄(피해 450)을 떨어뜨린다.',
+    description: '바위성채가 살아 있는 동안 주포가 45초에 걸쳐 충전됩니다. 다 차면 성채에서 900 거리 안 어디든 초대형 포탄(피해 450)을 떨어뜨립니다.',
     unitId: 'lgn_rockCitadel',
     chargeTime: 45,
     range: 900,
@@ -54,20 +54,20 @@ const commander: CommanderDef = {
   },
   doctrines: [
     { id: 'lg_docUnbroken', name: '불굴 교리', unlockLevel: 6,
-      description: '철벽 진형 대신: 멈춰 있지 않아도 모든 아군이 받는 피해가 10% 줄어든다. 대신 이동 속도가 5% 느려진다.',
+      description: '철벽 진형 대신: 멈춰 있지 않아도 모든 아군이 받는 피해가 10% 줄어듭니다. 대신 이동 속도가 5% 느려집니다.',
       modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.1 }, { stat: 'moveSpeed', op: 'mul', value: -0.05 }] },
     { id: 'lg_docCounter', name: '역습 교리', unlockLevel: 10,
-      description: '철벽 진형 대신: 모든 아군의 공격력이 10%, 자재 수입이 10% 늘어난다. 지키기보다 밀어붙이는 쪽.',
+      description: '철벽 진형 대신: 모든 아군의 공격력이 10%, 자재 수입이 10% 늘어납니다. 지키기보다 밀어붙이는 쪽.',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1 }, { stat: 'alloyIncome', op: 'mul', value: 0.1 }] },
     { id: 'lg_docVanguard', name: '선봉 교리', unlockLevel: 15,
-      description: '철벽 진형 대신: 모든 아군 이동 속도 +8%, 공격력 +6%. 지키지 않고 먼저 나간다.',
+      description: '철벽 진형 대신: 모든 아군 이동 속도 +8%, 공격력 +6%. 지키지 않고 먼저 나갑니다.',
       modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.08 }, { stat: 'attackDamage', op: 'mul', value: 0.06 }] },
   ],
   units: [
     {
       id: 'lgn_bulwarkGuard',
       name: '방벽 수호병',
-      description: '대형 방패를 든 전열 보병. 화력은 약하지만 단단해서 앞줄에서 적의 공격을 받아 낸다.',
+      description: '대형 방패를 든 전열 보병. 화력은 약하지만 단단해서 앞줄에서 적의 공격을 받아 냅니다.',
       side: 'player',
       tags: ['infantry', 'armored'],
       cost: { alloy: 70, ether: 0 },
@@ -85,7 +85,7 @@ const commander: CommanderDef = {
       id: 'lgn_rockCitadel',
       name: '거대 전함 「바위성채」',
       description:
-        '부유 장갑 요새. 세 문의 포신으로 한꺼번에 포탄을 퍼붓고, 살아 있는 동안 「성채 주포」를 충전한다. 전장에 하나만 둘 수 있다.',
+        '부유 장갑 요새. 세 문의 포신으로 한꺼번에 포탄을 퍼붓고, 살아 있는 동안 「성채 주포」를 충전합니다. 전장에 하나만 둘 수 있습니다.',
       side: 'player',
       tags: ['vehicle', 'heavy', 'armored', 'siege'],
       cost: { alloy: 450, ether: 140 },
@@ -103,7 +103,7 @@ const commander: CommanderDef = {
     {
       id: 'lgn_ironHowitzer',
       name: '철갑 포격차',
-      description: '두꺼운 장갑을 두른 중거리 포격 차량. 전열 뒤에서 뭉친 적에게 범위 포격을 퍼붓는다.',
+      description: '두꺼운 장갑을 두른 중거리 포격 차량. 전열 뒤에서 뭉친 적에게 범위 포격을 퍼붓습니다.',
       side: 'player',
       tags: ['vehicle', 'siege', 'heavy', 'armored'],
       cost: { alloy: 200, ether: 0 },
@@ -120,7 +120,7 @@ const commander: CommanderDef = {
     {
       id: 'lgn_coverMech',
       name: '엄폐 기갑병',
-      description: '이동식 엄폐막을 펼치는 지원 기갑. 주변 150 안의 아군이 받는 피해를 20% 줄인다 (여러 대가 있어도 겹치지 않음).',
+      description: '이동식 엄폐막을 펼치는 지원 기갑. 주변 150 안의 아군이 받는 피해를 20% 줄입니다 (여러 대가 있어도 겹치지 않음).',
       side: 'player',
       tags: ['mech', 'armored', 'support'],
       cost: { alloy: 130, ether: 15 },
@@ -139,7 +139,7 @@ const commander: CommanderDef = {
     {
       id: 'lgn_guardWall',
       name: '수호 방벽 전개',
-      description: '지정 구역에 14초간 방벽을 세워 적의 공격을 막고, 안에 있는 아군이 받는 피해를 20% 줄인다.',
+      description: '지정 구역에 14초간 방벽을 세워 적의 공격을 막고, 안에 있는 아군이 받는 피해를 20% 줄입니다.',
       cooldown: 55,
       etherCost: 30,
       unlockLevel: 1,
@@ -154,7 +154,7 @@ const commander: CommanderDef = {
     {
       id: 'lgn_ironBarrage',
       name: '철갑 융단 포격',
-      description: '지정 구역에 무거운 철갑탄 9발을 차례로 떨어뜨린다. 한 발 한 발이 크고 무겁다.',
+      description: '지정 구역에 무거운 철갑탄 9발을 차례로 떨어뜨립니다. 한 발 한 발이 크고 무겁습니다.',
       cooldown: 90,
       etherCost: 60,
       unlockLevel: 3,
@@ -166,7 +166,7 @@ const commander: CommanderDef = {
     {
       id: 'lgn_titanOverdrive',
       name: '거대 병기 과출력',
-      description: '모든 중장갑 아군(바위성채·철갑 포격차 등)의 공격력을 30%, 공격 속도를 25% 높인다. 12초 지속.',
+      description: '모든 중장갑 아군(바위성채·철갑 포격차 등)의 공격력을 30%, 공격 속도를 25% 높입니다. 12초 지속.',
       cooldown: 100,
       etherCost: 45,
       unlockLevel: 4,
@@ -189,14 +189,14 @@ const commander: CommanderDef = {
     passive: {
       id: 'lgn_deputyShieldLine',
       name: '방패 대열',
-      description: '모든 아군이 받는 피해가 6% 줄어든다.',
+      description: '모든 아군이 받는 피해가 6% 줄어듭니다.',
       modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.06 }],
     },
     // 부관용은 별도 id (같은 id 를 두 번 쓰면 레지스트리 중복 검사에 걸리고, 수치도 부관용으로 낮춘다)
     skill: {
       id: 'lgn_deputyGuardWall',
       name: '수호 방벽 전개',
-      description: '지정 구역에 10초간 방벽을 세워 적의 공격을 막는다.',
+      description: '지정 구역에 10초간 방벽을 세워 적의 공격을 막습니다.',
       cooldown: 60,
       etherCost: 25,
       unlockLevel: 1,
@@ -210,7 +210,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_citadelPlating',
       name: '성채 복합 장갑',
-      description: '중장갑 아군의 최대 체력이 랭크마다 12% 늘어난다. (로건 전용)',
+      description: '중장갑 아군의 최대 체력이 랭크마다 12% 늘어납니다. (로건 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 260, ether: 25 }],
       researchTime: 12,

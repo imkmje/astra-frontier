@@ -5,7 +5,7 @@ const units: UnitDef[] = [
   {
     id: 'en_bulwark',
     name: '방벽 전투체',
-    description: '앞장서서 걷는 방패 병기. 주변 잔해 군단이 받는 피해를 25% 줄인다. 먼저 쓰러뜨리면 뒤따르는 무리가 약해진다.',
+    description: '앞장서서 걷는 방패 병기. 주변 잔해 군단이 받는 피해를 25% 줄입니다. 먼저 쓰러뜨리면 뒤따르는 무리가 약해집니다.',
     side: 'enemy',
     tags: ['mech', 'armored'],
     cost: { alloy: 0, ether: 0 },
@@ -21,7 +21,7 @@ const units: UnitDef[] = [
   {
     id: 'en_lancer',
     name: '관통 저격체',
-    description: '먼 거리에서 한 발씩 강하게 쏘는 저격 병기. 체력이 낮아 가까이 붙으면 금방 쓰러진다.',
+    description: '먼 거리에서 한 발씩 강하게 쏘는 저격 병기. 체력이 낮아 가까이 붙으면 금방 쓰러집니다.',
     side: 'enemy',
     tags: ['mech', 'light'],
     cost: { alloy: 0, ether: 0 },
@@ -36,7 +36,7 @@ const units: UnitDef[] = [
   {
     id: 'en_mender',
     name: '복구 드론',
-    description: '주변 잔해 군단을 고치는 드론. 공격하지 않는다. 내버려 두면 적이 잘 쓰러지지 않는다.',
+    description: '주변 잔해 군단을 고치는 드론. 공격하지 않습니다. 내버려 두면 적이 잘 쓰러지지 않습니다.',
     side: 'enemy',
     tags: ['drone', 'support', 'light'],
     cost: { alloy: 0, ether: 0 },
@@ -51,7 +51,7 @@ const units: UnitDef[] = [
   {
     id: 'en_juggernaut',
     name: '거대 파성기 「붕괴」',
-    description: '포위망의 끝에 나타나는 거대 보행 병기. 넓은 범위 포격으로 기지와 병력을 함께 부순다.',
+    description: '포위망의 끝에 나타나는 거대 보행 병기. 넓은 범위 포격으로 기지와 병력을 함께 부숩니다.',
     side: 'enemy',
     tags: ['boss', 'mech', 'heavy', 'armored'],
     cost: { alloy: 0, ether: 0 },

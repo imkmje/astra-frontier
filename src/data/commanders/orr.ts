@@ -1,7 +1,7 @@
 import type { CommanderDef } from '../../engine/types';
 
 /**
- * 오르 — 결정체(위상) 세력 두 번째 사령관 (3.33).
+ * 오르 — 위상 세력 두 번째 사령관 (3.33).
  * 정체성: 시간을 다루는 결정 생명체. 지는 싸움을 몇 초 전으로 되감아 다시 치른다.
  * 베일이 "공간"을 접어 병력을 옮긴다면, 오르는 "시간"을 접어 병력을 되살린다. 적은 멈추거나 느려진다.
  */
@@ -12,13 +12,13 @@ const commander: CommanderDef = {
   name: '오르',
   title: '시간 직조자',
   origin: '위상',
-  description: '스스로 시간을 거슬러 자라는 결정 생명체. 전장의 몇 초를 실처럼 감았다 풀어, 쓰러진 병력을 쓰러지기 전으로 되돌린다.',
+  description: '스스로 시간을 거슬러 자라는 결정 생명체. 전장의 몇 초를 실처럼 감았다 풀어, 쓰러진 병력을 쓰러지기 전으로 되돌립니다.',
   themeColor: '#a8c8ff',
   order: 12,
   startingSquad: [{ unitId: 'orr_shard', count: 5 }, { unitId: 'orr_snare', count: 1 }],
   ultimate: {
     name: '시간 정지',
-    description: '고른 곳 둘레(300)의 적이 5초 동안 완전히 멈춘다(보스는 2초). 멈춘 동안 받은 피해는 쌓여 있다가 시간이 다시 흐를 때 한꺼번에 들어간다.',
+    description: '고른 곳 둘레(300)의 적이 5초 동안 완전히 멈춥니다(보스는 2초). 멈춘 동안 받은 피해는 쌓여 있다가 시간이 다시 흐를 때 한꺼번에 들어갑니다.',
     targeting: { type: 'point', previewRadius: 300 },
     effects: [],
     special: { kind: 'stasis', radius: 300, seconds: 5 },
@@ -27,7 +27,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'rewind',
     name: '되감기 지대',
-    description: '충전이 차면 구역(반경 230) 하나의 시간을 5초 전으로 되감는다. 그 안의 내 병력은 5초 전 자리로 돌아가고, 체력·보호막은 그때와 지금 중 높은 쪽이 된다. 그 5초 사이 쓰러진 병력은 4기까지 그때 체력으로 되살아난다. 소환물은 되감지 않는다.',
+    description: '충전이 차면 구역(반경 230) 하나의 시간을 5초 전으로 되감습니다. 그 안의 내 병력은 5초 전 자리로 돌아가고, 체력·보호막은 그때와 지금 중 높은 쪽이 됩니다. 그 5초 사이 쓰러진 병력은 4기까지 그때 체력으로 되살아납니다. 소환물은 되감지 않습니다.',
     radius: 230,
     recharge: 45,
     seconds: 5,
@@ -36,12 +36,12 @@ const commander: CommanderDef = {
   passive: {
     id: 'orr_timeSense',
     name: '어긋난 시간',
-    description: '오르의 병력은 공격 속도가 8% 빠르다.',
+    description: '오르의 병력은 공격 속도가 8% 빠릅니다.',
     modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.08, filter: ORR }],
   },
   doctrines: [
     { id: 'orr_docStill', name: '정지 교리', unlockLevel: 6,
-      description: '어긋난 시간 대신: 오르의 병력 사거리가 10% 늘어난다. 멈춘 적을 멀리서 친다.',
+      description: '어긋난 시간 대신: 오르의 병력 사거리가 10% 늘어납니다. 멈춘 적을 멀리서 칩니다.',
       modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.1, filter: ORR }] },
     { id: 'orr_docLattice', name: '격자 교리', unlockLevel: 10,
       description: '어긋난 시간 대신: 오르의 병력 최대 체력 +7%, 장갑 +1.',
@@ -54,7 +54,7 @@ const commander: CommanderDef = {
     {
       id: 'orr_shard',
       name: '분열 결정',
-      description: '떠다니며 빛을 쏘는 기본 결정. 깨지면 작은 결정 파편 2개로 갈라져 20초 더 싸운다.',
+      description: '떠다니며 빛을 쏘는 기본 결정. 깨지면 작은 결정 파편 2개로 갈라져 20초 더 싸웁니다.',
       side: 'player',
       tags: ['mech', 'light'],
       cost: { alloy: 70, ether: 0 },
@@ -70,7 +70,7 @@ const commander: CommanderDef = {
     {
       id: 'orr_snare',
       name: '포획기',
-      description: '고리 모양 결정. 6초마다 적 하나를 다른 시간에 가둬 2.5초 동안 멈춰 세운다(움직이지도 쏘지도 못함). 피해는 약하다.',
+      description: '고리 모양 결정. 6초마다 적 하나를 다른 시간에 가둬 2.5초 동안 멈춰 세웁니다(움직이지도 쏘지도 못함). 피해는 약합니다.',
       side: 'player',
       tags: ['mech', 'light'],
       cost: { alloy: 95, ether: 15 },
@@ -85,7 +85,7 @@ const commander: CommanderDef = {
     {
       id: 'orr_anchor',
       name: '차원 닻',
-      description: '무거운 닻 결정. 내리찍은 자리 둘레(70)의 적이 1.6초 동안 45% 느려진다. 단단해서 앞줄을 맡는다.',
+      description: '무거운 닻 결정. 내리찍은 자리 둘레(70)의 적이 1.6초 동안 45% 느려집니다. 단단해서 앞줄을 맡습니다.',
       side: 'player',
       tags: ['mech', 'armored'],
       cost: { alloy: 150, ether: 20 },
@@ -100,7 +100,7 @@ const commander: CommanderDef = {
     {
       id: 'orr_colossus',
       name: '시간 결정 거상',
-      description: '탑처럼 솟은 거대 결정. 멀리 있는 적을 굵은 빛줄기로 꿰뚫고(장갑 4 무시), 3초마다 공격 하나를 비켜 흘린다. 한 번에 하나만.',
+      description: '탑처럼 솟은 거대 결정. 멀리 있는 적을 굵은 빛줄기로 꿰뚫고(장갑 4 무시), 3초마다 공격 하나를 비켜 흘립니다. 한 번에 하나만.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 300, ether: 55 },
@@ -118,7 +118,7 @@ const commander: CommanderDef = {
     {
       id: 'orr_stasis',
       name: '정지장',
-      description: '지정 구역의 시간을 5초 동안 늦춘다. 안의 적은 70% 느려지고 계속 조금씩 피해를 입는다.',
+      description: '지정 구역의 시간을 5초 동안 늦춥니다. 안의 적은 70% 느려지고 계속 조금씩 피해를 입습니다.',
       cooldown: 40,
       etherCost: 30,
       unlockLevel: 1,
@@ -130,7 +130,7 @@ const commander: CommanderDef = {
     {
       id: 'orr_split',
       name: '분열',
-      description: '지정한 곳에 결정 파편 6개를 불러낸다 (20초).',
+      description: '지정한 곳에 결정 파편 6개를 불러냅니다 (20초).',
       cooldown: 50,
       etherCost: 30,
       unlockLevel: 3,
@@ -142,7 +142,7 @@ const commander: CommanderDef = {
     {
       id: 'orr_haste',
       name: '시간 가속',
-      description: '모든 내 병력의 시간이 빨라진다: 공격 속도 +30%, 이동 속도 +20%. 8초 지속.',
+      description: '모든 내 병력의 시간이 빨라집니다: 공격 속도 +30%, 이동 속도 +20%. 8초 지속.',
       cooldown: 80,
       etherCost: 45,
       unlockLevel: 4,
@@ -159,13 +159,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'orr_deputyTime',
       name: '시간 감각',
-      description: '모든 스킬의 재사용 대기 시간이 6% 줄어든다.',
+      description: '모든 스킬의 재사용 대기 시간이 6% 줄어듭니다.',
       modifiers: [{ stat: 'skillCooldown', op: 'mul', value: -0.06 }],
     },
     skill: {
       id: 'orr_deputyStasis',
       name: '정지장',
-      description: '지정 구역의 시간을 4초 동안 늦춘다. 안의 적은 60% 느려진다.',
+      description: '지정 구역의 시간을 4초 동안 늦춥니다. 안의 적은 60% 느려집니다.',
       cooldown: 50,
       etherCost: 25,
       unlockLevel: 1,
@@ -179,7 +179,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_crystalLattice',
       name: '결정 격자',
-      description: '오르의 병력 장갑이 랭크마다 1, 최대 체력이 5% 늘어난다. (오르 전용)',
+      description: '오르의 병력 장갑이 랭크마다 1, 최대 체력이 5% 늘어납니다. (오르 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

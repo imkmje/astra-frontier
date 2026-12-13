@@ -4,6 +4,7 @@
  * 판정은 순수 함수 — 전투 하나가 끝난 뒤 records.ts 에서 확인한다.
  */
 import type { BattleFacts } from './achievements';
+import { josa } from '../engine/josa';
 
 export interface ChallengeFacts extends BattleFacts { mainCommanderId: string; mechanicUses?: number }
 
@@ -64,21 +65,21 @@ function sigCheck(s: Sig): (f: ChallengeFacts) => boolean {
 }
 function sigText(s: Sig): string {
   switch (s.kind) {
-    case 'fort': return `기지 내구도 ${Math.round(s.ratio * 100)}% 이상을 지키며 작전을 성공한다.`;
-    case 'fast': return `${Math.floor(s.sec / 60)}분 안에 작전을 성공한다.`;
-    case 'kills': return `한 판에 적 ${s.n}기 이상을 처치하고 승리한다. (끝없는 전선 포함)`;
-    case 'bonus': return '보너스 목표를 모두 이룬 채 작전을 성공한다.';
+    case 'fort': return `기지 내구도 ${Math.round(s.ratio * 100)}% 이상을 지키며 작전을 성공합니다.`;
+    case 'fast': return `${Math.floor(s.sec / 60)}분 안에 작전을 성공합니다.`;
+    case 'kills': return `한 판에 적 ${s.n}기 이상을 처치하고 승리합니다. (끝없는 전선 포함)`;
+    case 'bonus': return '보너스 목표를 모두 이룬 채 작전을 성공합니다.';
   }
 }
 
 export const COMMANDER_CHALLENGES: CommanderChallenge[] = SPECS.flatMap((sp) => {
   const mine = (f: ChallengeFacts) => f.mainCommanderId === sp.id;
   const list: Omit<CommanderChallenge, 'commanderId'>[] = [
-    { id: `cc_${sp.id}_win`, name: '첫 지휘', description: '이 사령관으로 작전을 성공한다.', check: (f) => won(f) },
+    { id: `cc_${sp.id}_win`, name: '첫 지휘', description: '이 사령관으로 작전을 성공합니다.', check: (f) => won(f) },
     sp.mech
-      ? { id: `cc_${sp.id}_mech`, name: `${sp.mech.name} 숙달`, description: `한 판에 ${sp.mech.name}을(를) ${sp.mech.n}번 이상 쓰고 승리한다.`, check: (f) => f.victory && (f.mechanicUses ?? 0) >= sp.mech!.n }
-      : { id: `cc_${sp.id}_normal`, name: '전선 유지', description: '보통 이상 난이도에서 기지 내구도 70% 이상을 지키며 승리한다.', check: (f) => won(f) && f.difficulty !== 'easy' && f.baseHpRatio >= 0.7 },
-    { id: `cc_${sp.id}_hard`, name: '어려움 돌파', description: '어려움 이상 난이도로 작전을 성공한다.', check: (f) => won(f) && (f.difficulty === 'hard' || f.difficulty === 'veryHard') },
+      ? { id: `cc_${sp.id}_mech`, name: `${sp.mech.name} 숙달`, description: `한 판에 ${josa(sp.mech.name, '을/를')} ${sp.mech.n}번 이상 쓰고 승리합니다.`, check: (f) => f.victory && (f.mechanicUses ?? 0) >= sp.mech!.n }
+      : { id: `cc_${sp.id}_normal`, name: '전선 유지', description: '보통 이상 난이도에서 기지 내구도 70% 이상을 지키며 승리합니다.', check: (f) => won(f) && f.difficulty !== 'easy' && f.baseHpRatio >= 0.7 },
+    { id: `cc_${sp.id}_hard`, name: '어려움 돌파', description: '어려움 이상 난이도로 작전을 성공합니다.', check: (f) => won(f) && (f.difficulty === 'hard' || f.difficulty === 'veryHard') },
     { id: `cc_${sp.id}_sig`, name: sp.sigName, description: sigText(sp.sig), check: sigCheck(sp.sig) },
   ];
   return list.map((c) => ({ ...c, commanderId: sp.id, check: (f: ChallengeFacts) => mine(f) && c.check(f) }));

@@ -9,13 +9,13 @@ const commander: CommanderDef = {
   id: 'morgan',
   name: '모르간',
   title: '야전 공병 사령관',
-  description: '포탑을 떨어뜨리고, 지뢰밭을 깔고, 공병으로 아군을 고치며 진지를 넓혀 가는 지휘관. 방어 시설이 특히 단단하다.',
+  description: '포탑을 떨어뜨리고, 지뢰밭을 깔고, 공병으로 아군을 고치며 진지를 넓혀 가는 지휘관. 방어 시설이 특히 단단합니다.',
   themeColor: '#7ee08a',
   order: 5,
   startingSquad: [{ unitId: 'mrg_sentry', count: 5 }, { unitId: 'mrg_engineer', count: 2 }],
   ultimate: {
     name: '요새화',
-    description: '고른 곳에 자동 포탑 4기(30초 뒤 사라짐)와 작은 방벽(20초), 넓은 지뢰밭(20초, 밟은 적은 피해를 입고 느려짐)이 한꺼번에 내려온다.',
+    description: '고른 곳에 자동 포탑 4기(30초 뒤 사라짐)와 작은 방벽(20초), 넓은 지뢰밭(20초, 밟은 적은 피해를 입고 느려짐)이 한꺼번에 내려옵니다.',
     targeting: { type: 'point', previewRadius: 180 },
     effects: [
       { kind: 'spawnUnits', unitId: 'mrg_autoTurret', count: 4, scatter: 90, delay: 0.8, life: 30 },
@@ -27,7 +27,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'mrg_fieldFortify',
     name: '야전 축성',
-    description: '방어 시설과 소환 포탑의 최대 체력이 40%, 공격력이 25% 늘어난다.',
+    description: '방어 시설과 소환 포탑의 최대 체력이 40%, 공격력이 25% 늘어납니다.',
     modifiers: [
       { stat: 'maxHp', op: 'mul', value: 0.4, filter: { tagsAny: ['structure'] } },
       { stat: 'attackDamage', op: 'mul', value: 0.25, filter: { tagsAny: ['structure'] } },
@@ -35,10 +35,10 @@ const commander: CommanderDef = {
   },
   doctrines: [
     { id: 'mg_docSupply', name: '야전 보급 교리', unlockLevel: 6,
-      description: '야전 축성 대신: 자재 수입이 12% 늘고, 병력 비용이 8% 줄어든다. 시설보다 병력을 많이 뽑는 쪽.',
+      description: '야전 축성 대신: 자재 수입이 12% 늘고, 병력 비용이 8% 줄어듭니다. 시설보다 병력을 많이 뽑는 쪽.',
       modifiers: [{ stat: 'alloyIncome', op: 'mul', value: 0.12 }, { stat: 'unitCost', op: 'mul', value: -0.08 }] },
     { id: 'mg_docSapper', name: '공병 돌격 교리', unlockLevel: 10,
-      description: '야전 축성 대신: 보행 기계의 최대 체력이 12% 늘고, 모든 아군의 시설 대상 피해가 20% 늘어난다.',
+      description: '야전 축성 대신: 보행 기계의 최대 체력이 12% 늘고, 모든 아군의 시설 대상 피해가 20% 늘어납니다.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: { tagsAny: ['mech'] } }, { stat: 'siegeDamage', op: 'mul', value: 0.2 }] },
     { id: 'mg_docBunker', name: '참호 교리', unlockLevel: 15,
       description: '야전 축성 대신: 모든 아군이 제자리를 지킬 때 받는 피해 -15%, 생산 시간 -10%.',
@@ -48,7 +48,7 @@ const commander: CommanderDef = {
     {
       id: 'mrg_sentry',
       name: '보초 보행기',
-      description: '두 다리로 걷는 기본 전투 기계. 싸고 무난하다.',
+      description: '두 다리로 걷는 기본 전투 기계. 싸고 무난합니다.',
       side: 'player',
       tags: ['mech'],
       cost: { alloy: 80, ether: 0 },
@@ -63,7 +63,7 @@ const commander: CommanderDef = {
     {
       id: 'mrg_engineer',
       name: '전투 공병',
-      description: '주변 아군과 시설을 초당 8씩 고치는 공병. 스스로는 약하다.',
+      description: '주변 아군과 시설을 초당 8씩 고치는 공병. 스스로는 약합니다.',
       side: 'player',
       tags: ['infantry', 'support', 'light'],
       cost: { alloy: 65, ether: 5 },
@@ -111,7 +111,7 @@ const commander: CommanderDef = {
     {
       id: 'mrg_dropTurrets',
       name: '자동 포탑 투하',
-      description: '지정한 곳에 자동 포탑 2기를 떨어뜨린다. 포탑은 40초 뒤 스스로 해체된다 (방어 시설 개수 제한에 들지 않음).',
+      description: '지정한 곳에 자동 포탑 2기를 떨어뜨립니다. 포탑은 40초 뒤 스스로 해체됩니다 (방어 시설 개수 제한에 들지 않음).',
       cooldown: 45,
       etherCost: 30,
       unlockLevel: 1,
@@ -123,7 +123,7 @@ const commander: CommanderDef = {
     {
       id: 'mrg_minefield',
       name: '지뢰밭',
-      description: '지정 구역에 12초 동안 지뢰를 깔아, 지나가는 적에게 계속 피해를 주고 40% 느리게 한다.',
+      description: '지정 구역에 12초 동안 지뢰를 깔아, 지나가는 적에게 계속 피해를 주고 40% 느리게 합니다.',
       cooldown: 65,
       etherCost: 40,
       unlockLevel: 3,
@@ -155,13 +155,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'mrg_deputyBulwark',
       name: '야전 보강',
-      description: '방어 시설·포탑의 최대 체력이 20% 늘어난다.',
+      description: '방어 시설·포탑의 최대 체력이 20% 늘어납니다.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.2, filter: { tagsAny: ['structure'] } }],
     },
     skill: {
       id: 'mrg_deputyTurret',
       name: '자동 포탑 투하',
-      description: '지정한 곳에 자동 포탑 1기를 떨어뜨린다 (40초 뒤 해체).',
+      description: '지정한 곳에 자동 포탑 1기를 떨어뜨립니다 (40초 뒤 해체).',
       cooldown: 55,
       etherCost: 25,
       unlockLevel: 1,
@@ -175,7 +175,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_rapidAssembly',
       name: '신속 조립',
-      description: '모든 아군의 최대 체력이 랭크마다 6%, 장갑이 1 늘어난다. (모르간 전용)',
+      description: '모든 아군의 최대 체력이 랭크마다 6%, 장갑이 1 늘어납니다. (모르간 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

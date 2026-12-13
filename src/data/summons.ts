@@ -5,7 +5,7 @@ export const summons: UnitDef[] = [
   {
     id: 'cha_wraith',
     name: '수행 망령',
-    description: '카론이 최고 단계에 이르면 12초마다 가슴에서 빠져나오는 망령. 10초 동안 함께 싸우고 흩어진다.',
+    description: '카론이 최고 단계에 이르면 12초마다 가슴에서 빠져나오는 망령. 10초 동안 함께 싸우고 흩어집니다.',
     side: 'player',
     tags: ['infantry', 'light'],
     cost: { alloy: 0, ether: 0 },
@@ -20,7 +20,7 @@ export const summons: UnitDef[] = [
   {
     id: 'ion_shade',
     name: '잔상 결정',
-    description: '이온이 최고 단계에 이르면 10초마다 떨어져 나오는 반투명 칼날 결정. 8초 동안 함께 베고 흩어진다.',
+    description: '이온이 최고 단계에 이르면 10초마다 떨어져 나오는 반투명 칼날 결정. 8초 동안 함께 베고 흩어집니다.',
     side: 'player',
     tags: ['mech', 'light'],
     cost: { alloy: 0, ether: 0 },
@@ -35,7 +35,7 @@ export const summons: UnitDef[] = [
   {
     id: 'cv_hauler',
     name: '개척단 수송 장갑차',
-    description: '호송 작전에서 지켜야 하는 커다란 수송 장갑차. 정해진 길을 따라 천천히 나아간다. 곁에 내 병력이 있어야 움직이고, 가까이 적이 있으면 멈춰 선다. 기관포로 스스로를 조금 지킨다.',
+    description: '호송 작전에서 지켜야 하는 커다란 수송 장갑차. 정해진 길을 따라 천천히 나아갑니다. 곁에 내 병력이 있어야 움직이고, 가까이 적이 있으면 멈춰 섭니다. 기관포로 스스로를 조금 지킵니다.',
     side: 'player',
     tags: ['vehicle', 'armored', 'heavy'],
     cost: { alloy: 0, ether: 0 },
@@ -49,7 +49,7 @@ export const summons: UnitDef[] = [
   {
     id: 'mrg_autoTurret',
     name: '자동 포탑',
-    description: '모르간의 [자동 포탑 투하]로 떨어지는 임시 포탑. 40초 뒤 스스로 해체된다.',
+    description: '모르간의 [자동 포탑 투하]로 떨어지는 임시 포탑. 40초 뒤 스스로 해체됩니다.',
     side: 'player',
     tags: ['structure', 'armored'],
     cost: { alloy: 0, ether: 0 },
@@ -64,7 +64,7 @@ export const summons: UnitDef[] = [
   {
     id: 'sel_broodling',
     name: '새끼 군체충',
-    description: '셀린의 포자낭과 [군체 소집]이 낳는 작은 생체 병력. 30초 뒤 시든다.',
+    description: '셀린의 포자낭과 [군체 소집]이 낳는 작은 생체 병력. 30초 뒤 시듭니다.',
     side: 'player',
     tags: ['bio', 'light'],
     cost: { alloy: 0, ether: 0 },
@@ -79,7 +79,7 @@ export const summons: UnitDef[] = [
   {
     id: 'arc_nest',
     name: '산란 둥지',
-    description: '아르케가 심는 살아 있는 둥지. 새끼 산란충을 낳고, 둘레 점막 위의 아군을 빠르게 하고 치료한다. 가시를 쏘아 스스로를 지킨다. 150초 뒤 시든다.',
+    description: '아르케가 심는 살아 있는 둥지. 새끼 산란충을 낳고, 둘레 점막 위의 아군을 빠르게 하고 치료합니다. 가시를 쏘아 스스로를 지킵니다. 150초 뒤 시듭니다.',
     side: 'player',
     tags: ['structure', 'bio'],
     cost: { alloy: 0, ether: 0 },
@@ -94,7 +94,7 @@ export const summons: UnitDef[] = [
   {
     id: 'arc_spawnling',
     name: '새끼 산란충',
-    description: '산란 둥지와 거대 모체, 쓰러진 운반수가 내놓는 작은 생체 병력. 25초 뒤 시든다.',
+    description: '산란 둥지와 거대 모체, 쓰러진 운반수가 내놓는 작은 생체 병력. 25초 뒤 시듭니다.',
     side: 'player',
     tags: ['bio', 'light'],
     cost: { alloy: 0, ether: 0 },
@@ -109,7 +109,7 @@ export const summons: UnitDef[] = [
   {
     id: 'orr_shardling',
     name: '결정 파편',
-    description: '분열 결정이 깨지며 갈라져 나온 작은 결정, 또는 [분열]로 불러낸 파편. 20초 뒤 흩어진다.',
+    description: '분열 결정이 깨지며 갈라져 나온 작은 결정, 또는 [분열]로 불러낸 파편. 20초 뒤 흩어집니다.',
     side: 'player',
     tags: ['mech', 'light'],
     cost: { alloy: 0, ether: 0 },
@@ -124,7 +124,7 @@ export const summons: UnitDef[] = [
   {
     id: 'ech_shade',
     name: '떠도는 넋',
-    description: '에코가 [넋 부르기]로 불러내는 이름 없는 넋. 20초 뒤 흩어진다.',
+    description: '에코가 [넋 부르기]로 불러내는 이름 없는 넋. 20초 뒤 흩어집니다.',
     side: 'player',
     tags: ['infantry', 'light'],
     cost: { alloy: 0, ether: 0 },
@@ -139,7 +139,7 @@ export const summons: UnitDef[] = [
   {
     id: 'mag_golem',
     name: '고철 거인',
-    description: '고물 게 5기가 한데 엉겨 붙은 거인. 느리지만 두껍고, 큰 집게로 둘레(45)의 적을 한꺼번에 내리찍는다. 체력은 합쳐진 게들의 평균 체력 비율로 시작한다.',
+    description: '고물 게 5기가 한데 엉겨 붙은 거인. 느리지만 두껍고, 큰 집게로 둘레(45)의 적을 한꺼번에 내리찍습니다. 체력은 합쳐진 게들의 평균 체력 비율로 시작합니다.',
     side: 'player',
     tags: ['mech', 'heavy', 'armored'],
     cost: { alloy: 0, ether: 0 },
@@ -153,7 +153,7 @@ export const summons: UnitDef[] = [
   {
     id: 'mag_junkTurret',
     name: '고철 포탑',
-    description: '거대 자석이 잔해를 뭉쳐 세운 포탑. 주워 모은 총신으로 가까운 적을 쏜다. 40초 뒤 무너진다.',
+    description: '거대 자석이 잔해를 뭉쳐 세운 포탑. 주워 모은 총신으로 가까운 적을 쏩니다. 40초 뒤 무너집니다.',
     side: 'player',
     tags: ['structure'],
     cost: { alloy: 0, ether: 0 },
@@ -168,7 +168,7 @@ export const summons: UnitDef[] = [
   {
     id: 'mag_scrapWall',
     name: '고철 벽',
-    description: '거대 자석이 잔해를 쌓아 올린 벽. 두껍고 단단해 적의 발을 묶는다. 삐죽한 철근이 붙은 적을 찌른다. 40초 뒤 무너진다.',
+    description: '거대 자석이 잔해를 쌓아 올린 벽. 두껍고 단단해 적의 발을 묶습니다. 삐죽한 철근이 붙은 적을 찌릅니다. 40초 뒤 무너집니다.',
     side: 'player',
     tags: ['structure'],
     cost: { alloy: 0, ether: 0 },

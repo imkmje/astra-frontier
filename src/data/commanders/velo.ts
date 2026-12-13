@@ -21,7 +21,7 @@ const commander: CommanderDef = {
   name: '벨로',
   title: '태양족 결투 기사',
   origin: '항성',
-  description: '“…….” 태양족 함대의 의전 기사 카르 벨로. 행사 때만 뽑던 대검을 처음으로 전장에서 뽑았고, 그 뒤로 다시 칼집에 넣지 않았다. 명령은 짧고, 가장 큰 적 앞에는 늘 그가 먼저 선다.',
+  description: '“…….” 태양족 함대의 의전 기사 카르 벨로. 행사 때만 뽑던 대검을 처음으로 전장에서 뽑았고, 그 뒤로 다시 칼집에 넣지 않았습니다. 명령은 짧고, 가장 큰 적 앞에는 늘 그가 먼저 섭니다.',
   themeColor: EMBER,
   order: 22,
   startingSquad: [{ unitId: 'vlo_squire', count: 3 }],
@@ -30,7 +30,7 @@ const commander: CommanderDef = {
     unit: {
       id: HERO,
       name: '결투 기사 벨로',
-      description: '달군 쇳덩이 대검을 든 기사. 앞쪽 반원을 휩쓸어 여러 적을 한 번에 베고, 벤 만큼 체력을 되찾는다. 체력이 바닥나기 직전 한 번 3초 동안 버틴다. 쓰러져도 잠시 뒤 기지에서 다시 나온다.',
+      description: '달군 쇳덩이 대검을 든 기사. 앞쪽 반원을 휩쓸어 여러 적을 한 번에 베고, 벤 만큼 체력을 되찾습니다. 체력이 바닥나기 직전 한 번 3초 동안 버팁니다. 쓰러져도 잠시 뒤 기지에서 다시 나옵니다.',
       side: 'player',
       tags: ['infantry', 'armored'],
       cost: { alloy: 0, ether: 0 },
@@ -61,7 +61,7 @@ const commander: CommanderDef = {
   },
   ultimate: {
     name: '항성 낙인',
-    description: '기사가 대검을 땅에 꽂아 둘레(210)를 녹은 쇳물 원으로 만든다. 10초 동안 안의 적은 타들어 가고, 기사는 흡혈 +35%·받는 피해 -20%. 기사가 살아 있어야 쓸 수 있다.',
+    description: '기사가 대검을 땅에 꽂아 둘레(210)를 녹은 쇳물 원으로 만듭니다. 10초 동안 안의 적은 타들어 가고, 기사는 흡혈 +35%·받는 피해 -20%. 기사가 살아 있어야 쓸 수 있습니다.',
     targeting: { type: 'global' },
     atHero: true,
     effects: [
@@ -101,7 +101,7 @@ const commander: CommanderDef = {
       description: '기사의 맹세 대신: 벨로 병력의 최대 체력 +12%, 공격력 +8%.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: MINE }, { stat: 'attackDamage', op: 'mul', value: 0.08, filter: MINE }] },
     { id: 'vlo_docBlade', name: '달군 칼날 교리', unlockLevel: 10,
-      description: '기사의 맹세 대신: 기사 공격력 +18%, 흡혈 +5%p. 대신 받는 피해가 줄지 않는다.',
+      description: '기사의 맹세 대신: 기사 공격력 +18%, 흡혈 +5%p. 대신 받는 피해가 줄지 않습니다.',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.18, filter: ME }, { stat: 'lifesteal', op: 'add', value: 0.05, filter: ME }] },
     { id: 'vlo_docOrder', name: '기사단 교리', unlockLevel: 15,
       description: '기사의 맹세 대신: 기사와 병력 모두 받는 피해 -6%, 이동 속도 +8%.',
@@ -111,7 +111,7 @@ const commander: CommanderDef = {
     {
       id: 'vlo_squire',
       name: '방패 시종',
-      description: '큰 방패와 짧은 칼을 든 시종. 기사 앞에서 맞아 주고, 붙은 적을 벤다.',
+      description: '큰 방패와 짧은 칼을 든 시종. 기사 앞에서 맞아 주고, 붙은 적을 벱니다.',
       side: 'player',
       tags: ['infantry', 'armored'],
       cost: { alloy: 65, ether: 0 },
@@ -126,7 +126,7 @@ const commander: CommanderDef = {
     {
       id: 'vlo_archer',
       name: '화로 궁수',
-      description: '화살촉을 화로에 달궈 쏘는 궁수. 기사가 닿지 않는 먼 적을 맡는다.',
+      description: '화살촉을 화로에 달궈 쏘는 궁수. 기사가 닿지 않는 먼 적을 맡습니다.',
       side: 'player',
       tags: ['infantry', 'light'],
       cost: { alloy: 70, ether: 10 },
@@ -141,7 +141,7 @@ const commander: CommanderDef = {
     {
       id: 'vlo_rider',
       name: '화염 기병',
-      description: '달군 창을 든 빠른 기병. 적 대열 옆구리로 파고들어 휩쓴다.',
+      description: '달군 창을 든 빠른 기병. 적 대열 옆구리로 파고들어 휩씁니다.',
       side: 'player',
       tags: ['vehicle', 'armored'],
       cost: { alloy: 125, ether: 25 },
@@ -158,7 +158,7 @@ const commander: CommanderDef = {
     {
       id: 'vlo_leap',
       name: '돌진 내려찍기',
-      description: '기사가 지정한 곳으로 뛰어들어 대검을 내리찍는다. 바위·절벽을 만나면 그 앞에 내려선다. 기사 곁에서만 쓸 수 있다.',
+      description: '기사가 지정한 곳으로 뛰어들어 대검을 내리찍습니다. 바위·절벽을 만나면 그 앞에 내려섭니다. 기사 곁에서만 쓸 수 있습니다.',
       cooldown: 16,
       etherCost: 20,
       unlockLevel: 1,
@@ -171,7 +171,7 @@ const commander: CommanderDef = {
     {
       id: 'vlo_spin',
       name: '회전 베기',
-      description: '기사가 3초 동안 제자리에서 돌며 둘레의 적을 계속 벤다. 도는 동안 기사가 받는 피해 -30%. 조준 없이 바로 쓴다.',
+      description: '기사가 3초 동안 제자리에서 돌며 둘레의 적을 계속 벱니다. 도는 동안 기사가 받는 피해 -30%. 조준 없이 바로 씁니다.',
       cooldown: 22,
       etherCost: 25,
       unlockLevel: 3,
@@ -187,7 +187,7 @@ const commander: CommanderDef = {
     {
       id: 'vlo_wave',
       name: '열파 검기',
-      description: '대검을 크게 휘둘러 누른 쪽으로 뜨거운 초승달 파동을 날린다. 근접 기사가 먼 적에게 쓸 수 있는 한 수.',
+      description: '대검을 크게 휘둘러 누른 쪽으로 뜨거운 초승달 파동을 날립니다. 근접 기사가 먼 적에게 쓸 수 있는 한 수.',
       cooldown: 30,
       etherCost: 35,
       unlockLevel: 4,
@@ -208,7 +208,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'vlo_deputyWave',
       name: '원격 열파',
-      description: '벨로가 멀리서 검기를 날려 지정 구역을 불태운다.',
+      description: '벨로가 멀리서 검기를 날려 지정 구역을 불태웁니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,
@@ -222,7 +222,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_knightForge',
       name: '대검 다시 벼리기',
-      description: '기사 공격력이 랭크마다 10%, 최대 체력이 8% 늘어난다. (벨로 전용)',
+      description: '기사 공격력이 랭크마다 10%, 최대 체력이 8% 늘어납니다. (벨로 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 25 }, { alloy: 250, ether: 40 }],
       researchTime: 14,

@@ -127,6 +127,9 @@ export interface ProjectileDef {
   arc?: boolean;          // 포물선 (포탄/수류탄)
   /** 4.67 그림 전용: 쏘는 자리 높이(m). 하늘에 떠서 쏘는 레녹스 궁극기 광선 */
   fromY?: number;
+  /** 4.68 그림 전용: 광선이 맞은 뒤 남는 시간(초, 기본 0.14)과 굵기 배수(기본 1) */
+  linger?: number;
+  beamWidth?: number;
   /** 한 번 공격에 쏘는 발 수 (다중 포신). 목표 주변에 조금씩 흩어져 떨어진다. 기본 1 */
   volley?: number;
   /** (3.33) 맞은 적을 duration 초 동안 이동 속도 × factor 로 느리게 한다 (범위 탄이면 범위 안 모두) */
@@ -358,6 +361,8 @@ export interface DoctrineDef extends PassiveDef { unlockLevel: number }
 export interface HeroDef {
   /** 버튼·안내에서 부르는 짧은 이름 (기본 '거신') */
   callName?: string;
+  /** 쓰러졌을 때 버튼에 이름 뒤로 붙는 말 (없으면 '쓰러짐'). 브란 거신처럼 기계면 '수리 중' */
+  downWord?: string;
   /** 사령관 유닛 정의 (생산 목록에는 나오지 않는다. 레지스트리가 unitById 에 넣는다) */
   unit: UnitDef;
   respawnSec: number;
@@ -1241,6 +1246,9 @@ export interface BattleState {
     /** (4.26) 주력 사령관의 고유 장치도 알아서 쓴다 (AI 아군과 같은 판단, mechanicAI.ts) */
     mechanic?: boolean;
     mechanicTimer?: number;
+    /** (4.68) 전투 업그레이드를 알아서 산다 (연구가 비어 있고 자원이 넉넉할 때) */
+    upgrade?: boolean;
+    upgradeTimer?: number;
   };
   /** 집결지: 새로 나온 병력이 여기로 합류. 후퇴 목적지이기도 하다. null = 기지 앞 */
   rally: Vec2 | null;

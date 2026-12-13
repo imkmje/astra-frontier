@@ -13,13 +13,13 @@ const commander: CommanderDef = {
   name: '마그나',
   title: '거대 자석의 고물상',
   origin: '고철',
-  description: '유랑단 고물상들의 우두머리. 궤도에서 내려뜨린 거대 자석으로 전장의 쇳덩이를 긁어모아, 싸우는 그 자리에서 요새를 지어 올린다.',
+  description: '유랑단 고물상들의 우두머리. 궤도에서 내려뜨린 거대 자석으로 전장의 쇳덩이를 긁어모아, 싸우는 그 자리에서 요새를 지어 올립니다.',
   themeColor: '#ffcf5a',
   order: 15,
   startingSquad: [{ unitId: 'mag_crab', count: 4 }, { unitId: 'mag_tow', count: 1 }],
   ultimate: {
     name: '역극성',
-    description: '고른 곳 둘레(320)의 적을 한가운데로 끌어당겨 3초 동안 묶고(보스는 움직이지 않고 짧게 묶임) 피해를 준다. 3초 뒤 극이 뒤집혀 뭉친 적을 바깥으로 튕겨 내며 큰 피해를 준다.',
+    description: '고른 곳 둘레(320)의 적을 한가운데로 끌어당겨 3초 동안 묶고(보스는 움직이지 않고 짧게 묶임) 피해를 줍니다. 3초 뒤 극이 뒤집혀 뭉친 적을 바깥으로 튕겨 내며 큰 피해를 줍니다.',
     targeting: { type: 'point', previewRadius: 320 },
     effects: [
       { kind: 'shove', radius: 320, distance: -260, stun: 3 },
@@ -32,7 +32,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'magnet',
     name: '거대 자석',
-    description: '쓰러진 적은 그 자리에 쇳덩이로 남는다(45초). 충전이 차면(40초) 아군 곁(400 안)에 자석을 내려, 구역(반경 200) 안 쇳덩이로 고철 포탑·벽을 세운다(기본 1개, 쇳덩이 4개마다 하나 더(장갑 적은 2개, 중장갑은 3개 몫), 최대 3개, 40초 뒤 무너짐). 구역 안 자재 잔해도 함께 끌려와 자재로 들어온다. 둘레(280) 안의 적 중장갑(보스 제외)은 가운데로 끌려와 1.5초 동안 묶인다. 또, 고물 게 5기가 한데(반경 120) 모이면 고철 거인 하나로 합쳐진다.',
+    description: '쓰러진 적은 그 자리에 쇳덩이로 남습니다(45초). 충전이 차면(40초) 아군 곁(400 안)에 자석을 내려, 구역(반경 200) 안 쇳덩이로 고철 포탑·벽을 세웁니다(기본 1개, 쇳덩이 4개마다 하나 더(장갑 적은 2개, 중장갑은 3개 몫), 최대 3개, 40초 뒤 무너짐). 구역 안 자재 잔해도 함께 끌려와 자재로 들어옵니다. 둘레(280) 안의 적 중장갑(보스 제외)은 가운데로 끌려와 1.5초 동안 묶입니다. 또, 고물 게 5기가 한데(반경 120) 모이면 고철 거인 하나로 합쳐집니다.',
     radius: 200,
     recharge: 40,
     maxDistance: 400,
@@ -49,7 +49,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'mag_scrapyard',
     name: '고물상 장부',
-    description: '마그나의 병력은 최대 체력이 6% 높다.',
+    description: '마그나의 병력은 최대 체력이 6% 높습니다.',
     modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.06, filter: MAG }],
   },
   doctrines: [
@@ -67,7 +67,7 @@ const commander: CommanderDef = {
     {
       id: 'mag_crab',
       name: '고물 게',
-      description: '깡통과 용수철로 엮은 작은 집게 기계. 혼자서는 약하지만, 5기가 가까이(120) 모이면 저절로 엉겨 붙어 고철 거인 하나가 된다.',
+      description: '깡통과 용수철로 엮은 작은 집게 기계. 혼자서는 약하지만, 5기가 가까이(120) 모이면 저절로 엉겨 붙어 고철 거인 하나가 됩니다.',
       side: 'player',
       tags: ['mech', 'light'],
       cost: { alloy: 40, ether: 0 },
@@ -83,7 +83,7 @@ const commander: CommanderDef = {
     {
       id: 'mag_tow',
       name: '자석 견인차',
-      description: '작은 자석을 단 트럭. 자력탄에 맞은 적은 1.5초 동안 40% 느려진다.',
+      description: '작은 자석을 단 트럭. 자력탄에 맞은 적은 1.5초 동안 40% 느려집니다.',
       side: 'player',
       tags: ['vehicle', 'armored'],
       cost: { alloy: 110, ether: 0 },
@@ -98,7 +98,7 @@ const commander: CommanderDef = {
     {
       id: 'mag_coil',
       name: '코일포 수레',
-      description: '주워 감은 코일로 쇳조각을 쏘아 보내는 수레. 멀리(300) 쏘고, 장갑 5를 무시한다. 연사는 느리다.',
+      description: '주워 감은 코일로 쇳조각을 쏘아 보내는 수레. 멀리(300) 쏘고, 장갑 5를 무시합니다. 연사는 느립니다.',
       side: 'player',
       tags: ['vehicle', 'support'],
       cost: { alloy: 150, ether: 15 },
@@ -113,7 +113,7 @@ const commander: CommanderDef = {
     {
       id: 'mag_crusher',
       name: '압착 기중기',
-      description: '자석 팔 두 개를 단 거대 기중기. 쇳덩이를 들어 던져 둘레(65)의 적을 한꺼번에 짓누른다. 한 번에 하나만.',
+      description: '자석 팔 두 개를 단 거대 기중기. 쇳덩이를 들어 던져 둘레(65)의 적을 한꺼번에 짓누릅니다. 한 번에 하나만.',
       side: 'player',
       tags: ['vehicle', 'heavy', 'armored'],
       cost: { alloy: 300, ether: 50 },
@@ -131,7 +131,7 @@ const commander: CommanderDef = {
     {
       id: 'mag_field',
       name: '자기장 덫',
-      description: '지정 구역에 6초 동안 강한 자기장이 깔린다. 안의 적은 50% 느려지고 계속 피해를 입는다.',
+      description: '지정 구역에 6초 동안 강한 자기장이 깔립니다. 안의 적은 50% 느려지고 계속 피해를 입습니다.',
       cooldown: 36,
       etherCost: 30,
       unlockLevel: 1,
@@ -143,7 +143,7 @@ const commander: CommanderDef = {
     {
       id: 'mag_drop',
       name: '고철 낙하',
-      description: '1초 뒤 지정한 곳에 거대한 고철 덩어리가 떨어져 둘레(110)의 적에게 큰 피해를 준다.',
+      description: '1초 뒤 지정한 곳에 거대한 고철 덩어리가 떨어져 둘레(110)의 적에게 큰 피해를 줍니다.',
       cooldown: 45,
       etherCost: 35,
       unlockLevel: 3,
@@ -175,13 +175,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'mag_deputyScrap',
       name: '고물 줍기',
-      description: '모든 아군의 장갑이 1 높아진다.',
+      description: '모든 아군의 장갑이 1 높아집니다.',
       modifiers: [{ stat: 'armor', op: 'add', value: 1 }],
     },
     skill: {
       id: 'mag_deputyField',
       name: '자기장 덫',
-      description: '지정 구역에 5초 동안 자기장이 깔린다. 안의 적은 40% 느려지고 피해를 입는다.',
+      description: '지정 구역에 5초 동안 자기장이 깔립니다. 안의 적은 40% 느려지고 피해를 입습니다.',
       cooldown: 46,
       etherCost: 25,
       unlockLevel: 1,
@@ -195,7 +195,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_magCoils',
       name: '굵은 코일',
-      description: '마그나의 병력 공격력이 랭크마다 5%, 장갑이 1 늘어난다. (마그나 전용)',
+      description: '마그나의 병력 공격력이 랭크마다 5%, 장갑이 1 늘어납니다. (마그나 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

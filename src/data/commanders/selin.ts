@@ -13,13 +13,13 @@ const commander: CommanderDef = {
   name: '셀린',
   title: '공생 군체 사령관',
   origin: '공생',
-  description: '군체 생물과 공생하는 외계 생물학자. 길들인 생체 병력은 스스로 상처를 메우고, 곁에서 적이 쓰러질수록 변이해 강해진다.',
+  description: '군체 생물과 공생하는 외계 생물학자. 길들인 생체 병력은 스스로 상처를 메우고, 곁에서 적이 쓰러질수록 변이해 강해집니다.',
   themeColor: '#c58cff',
   order: 6,
   startingSquad: [{ unitId: 'sel_stalker', count: 5 }, { unitId: 'sel_spitter', count: 2 }],
   ultimate: {
     name: '대변이',
-    description: '고른 곳 둘레(600)의 생체 병력이 생체량 없이 한꺼번에 변이한다(고치에 싸였다가 더 큰 몸으로 깨어남, 체력 모두 회복). 이미 변이한 병력은 그대로다. 둘레의 생체 병력은 15초 동안 공격력 +25%.',
+    description: '고른 곳 둘레(600)의 생체 병력이 생체량 없이 한꺼번에 변이합니다(고치에 싸였다가 더 큰 몸으로 깨어남, 체력 모두 회복). 이미 변이한 병력은 그대로입니다. 둘레의 생체 병력은 15초 동안 공격력 +25%.',
     targeting: { type: 'point', previewRadius: 600 },
     effects: [
       { kind: 'buff', radius: 600, duration: 15, modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.25, filter: BIO }] },
@@ -30,7 +30,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'biomass',
     name: '생체량 변이',
-    description: '생체 병력 곁(280 안)에서 적이 쓰러지면 생체량이 쌓인다. 가득 차면 구역 하나를 골라 그 안의 생체 병력을 변이시킨다: 체력을 모두 채우고, 1.6초 동안 고치에 싸여 변태한 뒤(그동안 움직이거나 공격하지 못하지만 받는 피해 70% 감소) 더 큰 몸으로 깨어난다. 이 전투가 끝날 때까지 최대 체력 +35%, 공격력 +25%, 이동 속도 +10%. 한 유닛은 한 번만 변이한다.',
+    description: '생체 병력 곁(280 안)에서 적이 쓰러지면 생체량이 쌓입니다. 가득 차면 구역 하나를 골라 그 안의 생체 병력을 변이시킵니다: 체력을 모두 채우고, 1.6초 동안 고치에 싸여 변태한 뒤(그동안 움직이거나 공격하지 못하지만 받는 피해 70% 감소) 더 큰 몸으로 깨어납니다. 이 전투가 끝날 때까지 최대 체력 +35%, 공격력 +25%, 이동 속도 +10%. 한 유닛은 한 번만 변이합니다.',
     gainRadius: 280,
     capacity: 3000,
     radius: 200,
@@ -43,28 +43,28 @@ const commander: CommanderDef = {
   passive: {
     id: 'sel_regenTissue',
     name: '재생 조직',
-    description: '생체 병력이 초당 최대 체력의 1%씩 스스로 회복한다.',
+    description: '생체 병력이 초당 최대 체력의 1%씩 스스로 회복합니다.',
     modifiers: [{ stat: 'regen', op: 'add', value: 0.01, filter: BIO }],
   },
   doctrines: [
     { id: 'sel_docPredation', name: '포식 교리', unlockLevel: 6,
-      description: '재생 조직 대신: 생체 병력의 공격력이 12%, 이동 속도가 8% 늘어난다. 오래 버티기보다 빨리 물어뜯는 쪽.',
+      description: '재생 조직 대신: 생체 병력의 공격력이 12%, 이동 속도가 8% 늘어납니다. 오래 버티기보다 빨리 물어뜯는 쪽.',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.12, filter: BIO }, { stat: 'moveSpeed', op: 'mul', value: 0.08, filter: BIO }] },
     { id: 'sel_docSwarm', name: '군체 교리', unlockLevel: 10,
-      description: '재생 조직 대신: 생체 병력의 비용이 10%, 생산 시간이 15% 줄어든다. 생체 병력은 초당 0.5%만 회복한다.',
+      description: '재생 조직 대신: 생체 병력의 비용이 10%, 생산 시간이 15% 줄어듭니다. 생체 병력은 초당 0.5%만 회복합니다.',
       modifiers: [
         { stat: 'unitCost', op: 'mul', value: -0.1, filter: BIO }, { stat: 'buildTime', op: 'mul', value: -0.15, filter: BIO },
         { stat: 'regen', op: 'add', value: 0.005, filter: BIO },
       ] },
     { id: 'sel_docSymbiosis', name: '공생 교리', unlockLevel: 15,
-      description: '재생 조직 대신: 생체 병력이 한 대상을 칠 때 깎은 체력의 12%만큼 자기 체력을 채운다.',
+      description: '재생 조직 대신: 생체 병력이 한 대상을 칠 때 깎은 체력의 12%만큼 자기 체력을 채웁니다.',
       modifiers: [{ stat: 'lifesteal', op: 'add', value: 0.12, filter: BIO }] },
   ],
   units: [
     {
       id: 'sel_stalker',
       name: '추적충',
-      description: '빠르게 달려들어 가까이에서 물어뜯는 기본 생체 병력. 싸고 빠르다.',
+      description: '빠르게 달려들어 가까이에서 물어뜯는 기본 생체 병력. 싸고 빠릅니다.',
       side: 'player',
       tags: ['infantry', 'light', 'bio'],
       cost: { alloy: 60, ether: 0 },
@@ -79,7 +79,7 @@ const commander: CommanderDef = {
     {
       id: 'sel_spitter',
       name: '산성 분사충',
-      description: '산성 덩어리를 멀리 뱉어 뭉친 적을 녹이는 후열 생체 병력. 산이 장갑을 부식시켜 장갑 4를 무시한다. 몸은 약하다.',
+      description: '산성 덩어리를 멀리 뱉어 뭉친 적을 녹이는 후열 생체 병력. 산이 장갑을 부식시켜 장갑 4를 무시합니다. 몸은 약합니다.',
       side: 'player',
       tags: ['infantry', 'light', 'bio'],
       cost: { alloy: 75, ether: 5 },
@@ -94,7 +94,7 @@ const commander: CommanderDef = {
     {
       id: 'sel_broodmother',
       name: '포자낭',
-      description: '직접 싸우지 않고, 8초마다 새끼 군체충 2마리를 낳는다 (한 번에 4마리까지, 새끼는 30초 산다).',
+      description: '직접 싸우지 않고, 8초마다 새끼 군체충 2마리를 낳습니다 (한 번에 4마리까지, 새끼는 30초 삽니다).',
       side: 'player',
       tags: ['bio', 'support', 'armored'],
       cost: { alloy: 130, ether: 15 },
@@ -127,7 +127,7 @@ const commander: CommanderDef = {
     {
       id: 'sel_sporeCloud',
       name: '포자 구름',
-      description: '지정 구역에 8초 동안 독성 포자를 퍼뜨려, 안의 적에게 계속 피해를 주고 30% 느리게 한다.',
+      description: '지정 구역에 8초 동안 독성 포자를 퍼뜨려, 안의 적에게 계속 피해를 주고 30% 느리게 합니다.',
       cooldown: 40,
       etherCost: 30,
       unlockLevel: 1,
@@ -139,7 +139,7 @@ const commander: CommanderDef = {
     {
       id: 'sel_swarm',
       name: '군체 소집',
-      description: '지정한 곳의 땅속에서 새끼 군체충 6마리를 불러낸다 (30초 산다).',
+      description: '지정한 곳의 땅속에서 새끼 군체충 6마리를 불러냅니다 (30초 삽니다).',
       cooldown: 55,
       etherCost: 35,
       unlockLevel: 3,
@@ -151,7 +151,7 @@ const commander: CommanderDef = {
     {
       id: 'sel_frenzy',
       name: '광란',
-      description: '모든 생체 병력의 공격 속도가 30%, 이동 속도가 25% 빨라진다. 10초 지속.',
+      description: '모든 생체 병력의 공격 속도가 30%, 이동 속도가 25% 빨라집니다. 10초 지속.',
       cooldown: 85,
       etherCost: 45,
       unlockLevel: 4,
@@ -171,13 +171,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'sel_deputySymbiosis',
       name: '공생 치유',
-      description: '모든 아군이 초당 최대 체력의 0.4%씩 스스로 회복한다.',
+      description: '모든 아군이 초당 최대 체력의 0.4%씩 스스로 회복합니다.',
       modifiers: [{ stat: 'regen', op: 'add', value: 0.004 }],
     },
     skill: {
       id: 'sel_deputySpore',
       name: '포자 구름',
-      description: '지정 구역에 6초 동안 독성 포자를 퍼뜨려 적에게 피해를 주고 25% 느리게 한다.',
+      description: '지정 구역에 6초 동안 독성 포자를 퍼뜨려 적에게 피해를 주고 25% 느리게 합니다.',
       cooldown: 50,
       etherCost: 25,
       unlockLevel: 1,
@@ -191,7 +191,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_chitinPlating',
       name: '키틴 갑각',
-      description: '생체 병력의 최대 체력이 랭크마다 6%, 장갑이 1 늘어난다. (셀린 전용)',
+      description: '생체 병력의 최대 체력이 랭크마다 6%, 장갑이 1 늘어납니다. (셀린 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

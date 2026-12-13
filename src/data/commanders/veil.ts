@@ -14,13 +14,13 @@ const commander: CommanderDef = {
   name: '베일',
   title: '위상 도약 사령관',
   origin: '위상',
-  description: '공간을 접는 위상 기술을 다루는 전 항로 측량사. 기지와 전선을 관문으로 이어, 지원군을 걸어 보내는 대신 건너보낸다.',
+  description: '공간을 접는 위상 기술을 다루는 전 항로 측량사. 기지와 전선을 관문으로 이어, 지원군을 걸어 보내는 대신 건너보냅니다.',
   themeColor: '#7ff0ff',
   order: 7,
   startingSquad: [{ unitId: 'vel_lancer', count: 6 }, { unitId: 'vel_skimmer', count: 2 }],
   ultimate: {
     name: '공간 접기',
-    description: '고른 곳(반지름 220)의 공간을 15초 동안 접는다. 그 안에 들어온 적은 피해(60)를 입고 엉뚱한 곳, 왔던 쪽 멀리(420)로 튕겨 나가 1.5초 묶인다. 같은 적은 2.5초에 한 번. 보스·건물은 피해만 입는다.',
+    description: '고른 곳(반지름 220)의 공간을 15초 동안 접습니다. 그 안에 들어온 적은 피해(60)를 입고 엉뚱한 곳, 왔던 쪽 멀리(420)로 튕겨 나가 1.5초 묶입니다. 같은 적은 2.5초에 한 번. 보스·건물은 피해만 입습니다.',
     targeting: { type: 'point', previewRadius: 220 },
     // 바닥 표시용 장판 (피해 없음): 틈이 열린 자리를 15초 동안 보여 준다
     effects: [{ kind: 'zone', radius: 220, duration: 15, tickInterval: 1, damagePerTick: 0 }],
@@ -30,7 +30,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'phaseGate',
     name: '위상 관문',
-    description: '기지 앞에 관문 하나가 늘 서 있다. 충전이 다 차면 아군 곁(460 안)에 전선 관문을 세우거나 옮길 수 있다(충전 22초). 내 지상 병력은 관문을 거치는 편이 훨씬 빠르면 스스로 관문으로 들어가 반대편으로 건너가고, 건너온 뒤 6초 동안 공격 속도가 25% 빨라진다. 공중 병력과 AI 아군은 쓰지 못한다.',
+    description: '기지 앞에 관문 하나가 늘 서 있습니다. 충전이 다 차면 아군 곁(460 안)에 전선 관문을 세우거나 옮길 수 있습니다(충전 22초). 내 지상 병력은 관문을 거치는 편이 훨씬 빠르면 스스로 관문으로 들어가 반대편으로 건너가고, 건너온 뒤 6초 동안 공격 속도가 25% 빨라집니다. 공중 병력과 AI 아군은 쓰지 못합니다.',
     exitBuff: { duration: 6, modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.25 }] },
     radius: 70,
     recharge: 22,
@@ -40,15 +40,15 @@ const commander: CommanderDef = {
   passive: {
     id: 'vel_foldStep',
     name: '접힌 걸음',
-    description: '베일의 병력 이동 속도가 8% 빠르다.',
+    description: '베일의 병력 이동 속도가 8% 빠릅니다.',
     modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.08, filter: MINE }],
   },
   doctrines: [
     { id: 'vel_docShear', name: '절단 교리', unlockLevel: 6,
-      description: '접힌 걸음 대신: 베일의 병력 공격력이 10% 늘어난다.',
+      description: '접힌 걸음 대신: 베일의 병력 공격력이 10% 늘어납니다.',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: MINE }] },
     { id: 'vel_docVeil', name: '장막 교리', unlockLevel: 10,
-      description: '접힌 걸음 대신: 위상 회피 간격이 8초에서 5초로 줄어든다.',
+      description: '접힌 걸음 대신: 위상 회피 간격이 8초에서 5초로 줄어듭니다.',
       modifiers: [{ stat: 'phaseEvade', op: 'add', value: -3, filter: MINE }] },
     { id: 'vel_docMirage', name: '신기루 교리', unlockLevel: 15,
       description: '접힌 걸음 대신: 베일의 병력 공격 속도 +10%, 받는 피해 -5%.',
@@ -58,7 +58,7 @@ const commander: CommanderDef = {
     {
       id: 'vel_lancer',
       name: '위상 창병',
-      description: '짧은 위상 창으로 찌르는 기본 보병. 가볍고 값싸며, 관문을 타고 전선에 빨리 붙는다.',
+      description: '짧은 위상 창으로 찌르는 기본 보병. 가볍고 값싸며, 관문을 타고 전선에 빨리 붙습니다.',
       side: 'player',
       tags: ['infantry', 'light'],
       cost: { alloy: 60, ether: 0 },
@@ -73,7 +73,7 @@ const commander: CommanderDef = {
     {
       id: 'vel_skimmer',
       name: '도약 활주기',
-      description: '땅 위를 미끄러지듯 떠다니는 빠른 습격기. 흩어진 적을 쫓거나 빈 지점을 먼저 차지한다.',
+      description: '땅 위를 미끄러지듯 떠다니는 빠른 습격기. 흩어진 적을 쫓거나 빈 지점을 먼저 차지합니다.',
       side: 'player',
       tags: ['vehicle', 'light'],
       cost: { alloy: 95, ether: 5 },
@@ -88,7 +88,7 @@ const commander: CommanderDef = {
     {
       id: 'vel_prism',
       name: '굴절 포대',
-      description: '빛을 접어 멀리 한 줄기로 쏘는 후열 포대. 한 발이 무겁고 느리다. 몸이 약하다.',
+      description: '빛을 접어 멀리 한 줄기로 쏘는 후열 포대. 한 발이 무겁고 느립니다. 몸이 약합니다.',
       side: 'player',
       tags: ['mech', 'support'],
       cost: { alloy: 130, ether: 20 },
@@ -103,7 +103,7 @@ const commander: CommanderDef = {
     {
       id: 'vel_warden',
       name: '위상 수호기',
-      description: '접힌 공간을 방패처럼 두른 대형 보행기. 앞을 막고, 근처의 적을 넓게 쓸어낸다.',
+      description: '접힌 공간을 방패처럼 두른 대형 보행기. 앞을 막고, 근처의 적을 넓게 쓸어냅니다.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 220, ether: 30 },
@@ -120,7 +120,7 @@ const commander: CommanderDef = {
     {
       id: 'vel_fold',
       name: '공간 접기',
-      description: '지정한 곳의 공간을 순간 접었다 펴, 안의 적에게 큰 피해를 준다 (0.6초 뒤).',
+      description: '지정한 곳의 공간을 순간 접었다 펴, 안의 적에게 큰 피해를 줍니다 (0.6초 뒤).',
       cooldown: 35,
       etherCost: 30,
       unlockLevel: 1,
@@ -132,7 +132,7 @@ const commander: CommanderDef = {
     {
       id: 'vel_shroud',
       name: '위상 장막',
-      description: '지정한 곳에 10초 동안 위상 장막(내구 900)을 펼쳐 안의 아군이 받는 공격을 대신 받는다.',
+      description: '지정한 곳에 10초 동안 위상 장막(내구 900)을 펼쳐 안의 아군이 받는 공격을 대신 받습니다.',
       cooldown: 55,
       etherCost: 35,
       unlockLevel: 3,
@@ -144,7 +144,7 @@ const commander: CommanderDef = {
     {
       id: 'vel_rift',
       name: '균열 절단',
-      description: '지정한 방향으로 공간을 길게 찢는다. 3초 동안 선 위의 적에게 계속 큰 피해.',
+      description: '지정한 방향으로 공간을 길게 찢습니다. 3초 동안 선 위의 적에게 계속 큰 피해.',
       cooldown: 80,
       etherCost: 45,
       unlockLevel: 4,
@@ -158,13 +158,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'vel_deputyStride',
       name: '접힌 보폭',
-      description: '모든 아군의 이동 속도가 6% 빨라진다.',
+      description: '모든 아군의 이동 속도가 6% 빨라집니다.',
       modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.06 }],
     },
     skill: {
       id: 'vel_deputyFold',
       name: '공간 접기',
-      description: '지정한 곳의 공간을 접어 적에게 피해를 준다 (0.6초 뒤).',
+      description: '지정한 곳의 공간을 접어 적에게 피해를 줍니다 (0.6초 뒤).',
       cooldown: 45,
       etherCost: 25,
       unlockLevel: 1,
@@ -178,7 +178,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_phaseLattice',
       name: '위상 격자',
-      description: '베일 병력의 최대 체력이 랭크마다 6%, 공격력이 5% 늘어난다. (베일 전용)',
+      description: '베일 병력의 최대 체력이 랭크마다 6%, 공격력이 5% 늘어납니다. (베일 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 15 }, { alloy: 250, ether: 30 }],
       researchTime: 12,

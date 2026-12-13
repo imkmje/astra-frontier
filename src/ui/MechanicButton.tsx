@@ -15,6 +15,7 @@ import { commanderById, unitById } from '../data/registry';
 import { HoldButton } from './HoldButton';
 import { activeBlizzard, activeEclipse, activeHunt, activeSanctum, liveNests, mechanicOf, raisedUnits, siegeSummary, overdriveOf, suitHero, useOverdrive, duelOf, useDuel } from '../engine/mechanics';
 import type { BattleState } from '../engine/types';
+import { josa } from '../engine/josa';
 
 interface Props {
   state: BattleState;
@@ -108,7 +109,7 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
     ready = titan && s.mechanic.charge >= 1;
     sub = !titan ? `${name} 없음` : ready ? '발사 준비 완료' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
     onClick = () => {
-      if (!titan) { onToast(`${name}을(를) 생산해야 주포를 쓸 수 있습니다`); return; }
+      if (!titan) { onToast(`${josa(name, '을/를')} 생산해야 주포를 쓸 수 있습니다`); return; }
       if (!ready) { onToast('주포가 아직 충전 중입니다'); return; }
       onAim();
     };

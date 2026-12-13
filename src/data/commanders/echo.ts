@@ -12,13 +12,13 @@ const commander: CommanderDef = {
   name: '에코',
   title: '망령 소환사',
   origin: '잔향',
-  description: '전장에 남은 마지막 메아리를 듣는 소환사. 쓰러진 적의 넋을 불러 세워, 방금까지 자기를 겨누던 총구를 옛 주인에게 돌린다.',
+  description: '전장에 남은 마지막 메아리를 듣는 소환사. 쓰러진 적의 넋을 불러 세워, 방금까지 자기를 겨누던 총구를 옛 주인에게 돌립니다.',
   themeColor: '#9fe0d0',
   order: 14,
   startingSquad: [{ unitId: 'ech_mourner', count: 5 }, { unitId: 'ech_reaper', count: 1 }],
   ultimate: {
     name: '망자의 행렬',
-    description: '이번 판에 쓰러진 적 가운데 가장 강했던 10기가 고른 곳에서 한꺼번에 망령으로 일어나 25초 동안 내 편으로 싸운다(망령 규칙과 같음: 체력 60%, 공격력 -20%, 보스·시설은 제외). 망령 수 상한에 들지 않는다.',
+    description: '이번 판에 쓰러진 적 가운데 가장 강했던 10기가 고른 곳에서 한꺼번에 망령으로 일어나 25초 동안 내 편으로 싸웁니다(망령 규칙과 같음: 체력 60%, 공격력 -20%, 보스·시설은 제외). 망령 수 상한에 들지 않습니다.',
     targeting: { type: 'point', previewRadius: 160 },
     effects: [],
     special: { kind: 'procession', count: 10, duration: 25 },
@@ -27,7 +27,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'raiseDead',
     name: '망령 일으키기',
-    description: '자동 장치. 에코 병력 곁(300 안)에서 쓰러진 적(보스·시설 제외)은 보랏빛 넋으로 남았다가, 1.5초 뒤 저절로 그 적의 모습 그대로 일어나 20초 동안 내 편으로 싸우고 사라진다(체력 60%로 시작, 공격력 -20%, 병력 상한에 들지 않음). 동시에 서 있는 망령은 5기까지 — 자리가 없으면 넋은 15초까지 기다렸다가 자리가 나면 일어난다.',
+    description: '자동 장치. 에코 병력 곁(300 안)에서 쓰러진 적(보스·시설 제외)은 보랏빛 넋으로 남았다가, 1.5초 뒤 저절로 그 적의 모습 그대로 일어나 20초 동안 내 편으로 싸우고 사라집니다(체력 60%로 시작, 공격력 -20%, 병력 상한에 들지 않음). 동시에 서 있는 망령은 5기까지 — 자리가 없으면 넋은 15초까지 기다렸다가 자리가 나면 일어납니다.',
     radius: 300,
     maxUnits: 5,
     duration: 20,
@@ -39,7 +39,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'ech_lament',
     name: '끝나지 않는 장송',
-    description: '에코의 병력은 공격력이 6% 높다.',
+    description: '에코의 병력은 공격력이 6% 높습니다.',
     modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.06, filter: ECH }],
   },
   doctrines: [
@@ -57,7 +57,7 @@ const commander: CommanderDef = {
     {
       id: 'ech_mourner',
       name: '곡하는 넋',
-      description: '흐느끼며 떠다니는 기본 망령. 차가운 울음을 쏘아 보낸다. 싸고 무난하다.',
+      description: '흐느끼며 떠다니는 기본 망령. 차가운 울음을 쏘아 보냅니다. 싸고 무난합니다.',
       side: 'player',
       tags: ['infantry', 'light'],
       cost: { alloy: 60, ether: 0 },
@@ -72,7 +72,7 @@ const commander: CommanderDef = {
     {
       id: 'ech_reaper',
       name: '수확자',
-      description: '낫을 든 빠른 망령. 가까이 붙어 크게 베고, 낫이 장갑 4를 무시한다.',
+      description: '낫을 든 빠른 망령. 가까이 붙어 크게 베고, 낫이 장갑 4를 무시합니다.',
       side: 'player',
       tags: ['infantry', 'armored'],
       cost: { alloy: 100, ether: 0 },
@@ -87,7 +87,7 @@ const commander: CommanderDef = {
     {
       id: 'ech_lantern',
       name: '혼불 등롱',
-      description: '넋을 이끄는 등불을 든 망령. 곁(160 안)의 내 편 모두(일으킨 망령 포함)의 공격력을 15% 높인다. 직접 공격은 약하다.',
+      description: '넋을 이끄는 등불을 든 망령. 곁(160 안)의 내 편 모두(일으킨 망령 포함)의 공격력을 15% 높입니다. 직접 공격은 약합니다.',
       side: 'player',
       tags: ['mech', 'support'],
       cost: { alloy: 130, ether: 20 },
@@ -103,7 +103,7 @@ const commander: CommanderDef = {
     {
       id: 'ech_dirge',
       name: '장송 거신',
-      description: '거대한 종을 매단 망령 거신. 종을 울려 둘레(60)의 적을 한꺼번에 친다. 한 번에 하나만.',
+      description: '거대한 종을 매단 망령 거신. 종을 울려 둘레(60)의 적을 한꺼번에 칩니다. 한 번에 하나만.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 290, ether: 50 },
@@ -121,7 +121,7 @@ const commander: CommanderDef = {
     {
       id: 'ech_wail',
       name: '통곡',
-      description: '지정 구역에 6초 동안 넋의 통곡이 울린다. 안의 적은 40% 느려지고 계속 피해를 입는다.',
+      description: '지정 구역에 6초 동안 넋의 통곡이 울립니다. 안의 적은 40% 느려지고 계속 피해를 입습니다.',
       cooldown: 38,
       etherCost: 30,
       unlockLevel: 1,
@@ -133,7 +133,7 @@ const commander: CommanderDef = {
     {
       id: 'ech_call',
       name: '넋 부르기',
-      description: '지정한 곳에 떠도는 넋 6기를 불러낸다 (20초).',
+      description: '지정한 곳에 떠도는 넋 6기를 불러냅니다 (20초).',
       cooldown: 50,
       etherCost: 30,
       unlockLevel: 3,
@@ -159,13 +159,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'ech_deputyVigil',
       name: '밤샘',
-      description: '모든 아군의 공격력이 4% 높아진다.',
+      description: '모든 아군의 공격력이 4% 높아집니다.',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.04 }],
     },
     skill: {
       id: 'ech_deputyWail',
       name: '통곡',
-      description: '지정 구역에 5초 동안 통곡이 울린다. 안의 적은 35% 느려지고 피해를 입는다.',
+      description: '지정 구역에 5초 동안 통곡이 울립니다. 안의 적은 35% 느려지고 피해를 입습니다.',
       cooldown: 48,
       etherCost: 25,
       unlockLevel: 1,
@@ -179,7 +179,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_deepEcho',
       name: '깊은 메아리',
-      description: '에코의 병력 최대 체력이 랭크마다 6%, 공격력이 4% 늘어난다. (에코 전용)',
+      description: '에코의 병력 최대 체력이 랭크마다 6%, 공격력이 4% 늘어납니다. (에코 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

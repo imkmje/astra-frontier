@@ -14,13 +14,13 @@ const commander: CommanderDef = {
   name: '헬리아',
   title: '항성 집광 사령관',
   origin: '항성',
-  description: '궤도 거울 함대를 다루던 천체 기술자. 하늘의 거울을 기울여 전장 한 곳에 항성 빛을 모으고, 그 빛 속에서 싸운다.',
+  description: '궤도 거울 함대를 다루던 천체 기술자. 하늘의 거울을 기울여 전장 한 곳에 항성 빛을 모으고, 그 빛 속에서 싸웁니다.',
   themeColor: '#ffd75e',
   order: 9,
   startingSquad: [{ unitId: 'hel_ray', count: 6 }],
   ultimate: {
     name: '인공 태양',
-    description: '고른 곳 하늘에 작은 태양이 떠 12초 동안 아래 넓은 원을 불태우고, 끝날 때 크게 터진다.',
+    description: '고른 곳 하늘에 작은 태양이 떠 12초 동안 아래 넓은 원을 불태우고, 끝날 때 크게 터집니다.',
     targeting: { type: 'point', previewRadius: 220 },
     effects: [
       { kind: 'zone', radius: 220, duration: 12, tickInterval: 0.5, damagePerTick: 22 },
@@ -31,7 +31,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'solarLens',
     name: '집광 렌즈',
-    description: '궤도 거울이 빛의 원(반지름 220)을 비춘다. 원 안의 내 병력은 공격력 +25%, 사거리 +10%, 보호막 회복 +6/초. 처음에는 기지 앞을 비추고, 충전이 다 차면(18초) 아군 곁(500 안) 어디로든 옮길 수 있다.',
+    description: '궤도 거울이 빛의 원(반지름 220)을 비춥니다. 원 안의 내 병력은 공격력 +25%, 사거리 +10%, 보호막 회복 +6/초. 처음에는 기지 앞을 비추고, 충전이 다 차면(18초) 아군 곁(500 안) 어디로든 옮길 수 있습니다.',
     radius: 220,
     recharge: 18,
     maxDistance: 500,
@@ -44,15 +44,15 @@ const commander: CommanderDef = {
   passive: {
     id: 'hel_radiance',
     name: '광휘',
-    description: '헬리아 병력의 보호막이 15 더 두껍다.',
+    description: '헬리아 병력의 보호막이 15 더 두껍습니다.',
     modifiers: [{ stat: 'maxShield', op: 'add', value: 15, filter: MINE }],
   },
   doctrines: [
     { id: 'hel_docBurn', name: '작열 교리', unlockLevel: 6,
-      description: '광휘 대신: 헬리아 병력의 공격력이 8% 늘어난다.',
+      description: '광휘 대신: 헬리아 병력의 공격력이 8% 늘어납니다.',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08, filter: MINE }] },
     { id: 'hel_docHalo', name: '후광 교리', unlockLevel: 10,
-      description: '광휘 대신: 헬리아 병력의 보호막 회복이 초당 4 더 빠르다.',
+      description: '광휘 대신: 헬리아 병력의 보호막 회복이 초당 4 더 빠릅니다.',
       modifiers: [{ stat: 'shieldRegen', op: 'add', value: 4, filter: MINE }] },
     { id: 'hel_docZenith', name: '천정 교리', unlockLevel: 15,
       description: '광휘 대신: 헬리아 병력의 사거리 +8%, 공격 속도 +6%.',
@@ -62,7 +62,7 @@ const commander: CommanderDef = {
     {
       id: 'hel_ray',
       name: '광선 소총병',
-      description: '집광 소총으로 빛줄기를 쏘는 기본 보병. 몸은 가볍지만 보호막이 먼저 맞아 준다.',
+      description: '집광 소총으로 빛줄기를 쏘는 기본 보병. 몸은 가볍지만 보호막이 먼저 맞아 줍니다.',
       side: 'player',
       tags: ['infantry', 'light'],
       cost: { alloy: 60, ether: 0 },
@@ -77,7 +77,7 @@ const commander: CommanderDef = {
     {
       id: 'hel_skiff',
       name: '태양 범선',
-      description: '빛 돛으로 떠다니는 빠른 차량. 흩어진 적을 쫓고 빈 지점을 먼저 차지한다.',
+      description: '빛 돛으로 떠다니는 빠른 차량. 흩어진 적을 쫓고 빈 지점을 먼저 차지합니다.',
       side: 'player',
       tags: ['vehicle', 'light'],
       cost: { alloy: 90, ether: 5 },
@@ -92,7 +92,7 @@ const commander: CommanderDef = {
     {
       id: 'hel_corona',
       name: '코로나 포대',
-      description: '빛을 한 점에 모아 멀리 태우는 후열 포대. 한 발이 무겁다. 몸이 약하다.',
+      description: '빛을 한 점에 모아 멀리 태우는 후열 포대. 한 발이 무겁습니다. 몸이 약합니다.',
       side: 'player',
       tags: ['mech', 'support'],
       cost: { alloy: 130, ether: 20 },
@@ -107,7 +107,7 @@ const commander: CommanderDef = {
     {
       id: 'hel_eclipse',
       name: '일식 거상',
-      description: '거대한 빛 방패를 든 대형 보행기. 앞을 막고, 가까운 적을 넓게 태운다.',
+      description: '거대한 빛 방패를 든 대형 보행기. 앞을 막고, 가까운 적을 넓게 태웁니다.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 220, ether: 30 },
@@ -124,7 +124,7 @@ const commander: CommanderDef = {
     {
       id: 'hel_flare',
       name: '태양 플레어',
-      description: '지정한 곳에 항성 빛을 내리꽂아 넓게 태운다 (0.8초 뒤).',
+      description: '지정한 곳에 항성 빛을 내리꽂아 넓게 태웁니다 (0.8초 뒤).',
       cooldown: 38,
       etherCost: 30,
       unlockLevel: 1,
@@ -136,7 +136,7 @@ const commander: CommanderDef = {
     {
       id: 'hel_dawn',
       name: '여명',
-      description: '모든 아군의 보호막이 10초 동안 60 더 두꺼워지고 초당 10씩 더 빨리 찬다.',
+      description: '모든 아군의 보호막이 10초 동안 60 더 두꺼워지고 초당 10씩 더 빨리 찹니다.',
       cooldown: 60,
       etherCost: 35,
       unlockLevel: 3,
@@ -148,7 +148,7 @@ const commander: CommanderDef = {
     {
       id: 'hel_focus',
       name: '집광 광선',
-      description: '궤도 거울을 모아 한 방향으로 길게 태운다. 3초 동안 선 위의 적에게 계속 큰 피해.',
+      description: '궤도 거울을 모아 한 방향으로 길게 태웁니다. 3초 동안 선 위의 적에게 계속 큰 피해.',
       cooldown: 80,
       etherCost: 45,
       unlockLevel: 4,
@@ -162,13 +162,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'hel_deputyGlow',
       name: '빛의 막',
-      description: '모든 아군이 보호막 20을 두르고, 초당 2씩 다시 찬다.',
+      description: '모든 아군이 보호막 20을 두르고, 초당 2씩 다시 찹니다.',
       modifiers: [{ stat: 'maxShield', op: 'add', value: 20 }, { stat: 'shieldRegen', op: 'add', value: 2 }],
     },
     skill: {
       id: 'hel_deputyFlare',
       name: '태양 플레어',
-      description: '지정한 곳에 항성 빛을 내리꽂아 태운다 (0.8초 뒤).',
+      description: '지정한 곳에 항성 빛을 내리꽂아 태웁니다 (0.8초 뒤).',
       cooldown: 48,
       etherCost: 25,
       unlockLevel: 1,
@@ -182,7 +182,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_mirrorArray',
       name: '거울 배열',
-      description: '헬리아 병력의 보호막이 랭크마다 20, 공격력이 5% 늘어난다. (헬리아 전용)',
+      description: '헬리아 병력의 보호막이 랭크마다 20, 공격력이 5% 늘어납니다. (헬리아 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 15 }, { alloy: 250, ether: 30 }],
       researchTime: 12,

@@ -135,6 +135,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     state.auto.produceSet = pref.produceAll ? [...state.buildable] : pref.produceSet.filter((id) => state.buildable.includes(id));
     state.auto.skillSet = pref.skillSet.filter((id) => state.skills.some((k) => k.skillId === id));
     state.auto.mechanic = pref.mechanic === true && mechanicAutoable(state);
+    state.auto.upgrade = pref.upgrade === true;
     return l;
   }, [mission, loadout, themeColor, unitColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, allyLevel, resume, twist, weeklyKey, mastery, carry, supplies]);
   const [confirming, setConfirming] = useState(false);
@@ -300,7 +301,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
 
   const alloyRate = alloyPerSecond(s, loop.ctx);
   const etherRate = (mission.baseEtherPerSecond ?? 0) * resolveGlobal('etherIncome', 1, s.modifiers.player) + nodeEtherPerSecond(s, loop.ctx);
-  const saveAuto = (produceAll = s.buildable.length > 0 && s.buildable.every((id) => s.auto.produceSet.includes(id))) => saveAutoPrefs({ produceSet: s.auto.produceSet, skillSet: s.auto.skillSet, produceAll, mechanic: !!s.auto.mechanic });
+  const saveAuto = (produceAll = s.buildable.length > 0 && s.buildable.every((id) => s.auto.produceSet.includes(id))) => saveAutoPrefs({ produceSet: s.auto.produceSet, skillSet: s.auto.skillSet, produceAll, mechanic: !!s.auto.mechanic, upgrade: !!s.auto.upgrade });
   /** (3.27) 자동 생산 한 번에 켜기/끄기 */
   const toggleAutoAll = () => {
     const on = s.auto.produceSet.length === 0;
@@ -687,7 +688,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       )}
 
       {showUpgrades && (
-        <UpgradePanel state={s} onClose={() => setShowUpgrades(false)} onCancel={(i) => { cancelUpgrade(s, i); rerender(); }}
+        <UpgradePanel state={s} onClose={() => setShowUpgrades(false)}
+          onAuto={() => { s.auto.upgrade = !s.auto.upgrade; saveAuto(); setToast(`자동 업그레이드 ${s.auto.upgrade ? '켬: 연구가 비면 덜 올린 것부터 알아서 삽니다 (자재 150은 남김)' : '끔'}`); rerender(); }} onCancel={(i) => { cancelUpgrade(s, i); rerender(); }}
           onBuy={(id) => {
             const r = commandUpgrade(s, id);
             if (!r.ok) setToast({ busy: '예약이 가득 찼습니다 (최대 3개)', max: '최대 단계까지 이미 연구·예약했습니다', alloy: '자재가 부족합니다', ether: '에테르가 부족합니다' }[r.reason]);

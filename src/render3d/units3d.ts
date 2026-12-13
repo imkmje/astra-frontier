@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { COMMANDER_MODELS } from './commanderModels';
 
 /** 4.66 영웅 몸집 기준 (작을수록 화면에서 크다) */
-const HERO_FOOT: Record<string, number> = { ion_hero: 0.62, cha_hero: 1.4 };
+const HERO_FOOT: Record<string, number> = { ion_hero: 0.62, cha_hero: 1.4, lnx_suit: 0.88 };
 import { ATTACK_DUR, ATTACK_POSE, ATTACK_STEPS, ATTACK_UNITS, IDLE_POSE, IDLE_SEC, IDLE_STEPS, IDLE_UNITS, KNIGHT_STRIDE, SOLO_UNITS, SWING_UNITS } from './knightModel';
 import * as M from '../mockup/models';
 import * as F from './frontierModels';

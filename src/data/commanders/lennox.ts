@@ -20,7 +20,7 @@ const commander: CommanderDef = {
   name: '레녹스',
   title: '하늘을 나는 발명가',
   origin: '강철',
-  description: '“설명서? 내가 쓴 거라 안 읽어도 돼.” 군수 회사를 박차고 나와 차고에서 비행 강화복을 만든 천재 발명가. 사령실 대신 강화복 안에서, 농담을 섞어 가며 지휘한다.',
+  description: '“설명서? 내가 쓴 거라 안 읽어도 돼.” 군수 회사를 박차고 나와 차고에서 비행 강화복을 만든 천재 발명가. 사령실 대신 강화복 안에서, 농담을 섞어 가며 지휘합니다.',
   themeColor: '#62e0d0',
   order: 21,
   startingSquad: [{ unitId: 'lnx_exo', count: 3 }],
@@ -29,7 +29,7 @@ const commander: CommanderDef = {
     unit: {
       id: HERO,
       name: "강화복 '마크 7'",
-      description: '레녹스가 직접 입고 나는 비행 강화복. 낮게 떠서 빠르게 움직이지만 바위·절벽은 넘지 못한다. 쓰러져도 잠시 뒤 기지에서 새 강화복이 나온다.',
+      description: '레녹스가 직접 입고 나는 비행 강화복. 낮게 떠서 빠르게 움직이지만 바위·절벽은 넘지 못합니다. 쓰러져도 잠시 뒤 기지에서 새 강화복이 나옵니다.',
       side: 'player',
       tags: ['mech', 'armored'],
       cost: { alloy: 0, ether: 0 },
@@ -60,7 +60,7 @@ const commander: CommanderDef = {
   },
   ultimate: {
     name: '전 출력 비행 포격',
-    description: '레녹스가 높이 떠올라 10초 동안 아래 넓은 원(300) 안의 적을 손바닥 광선으로 잇달아 쏜다(한 발 70, 작은 범위 피해). 떠 있는 동안은 맞지 않지만 움직일 수 없다. 레녹스가 살아 있어야 쓸 수 있다.',
+    description: '레녹스가 높이 떠올라 10초 동안 아래 넓은 원(300) 안의 적을 손바닥 광선으로 잇달아 쏩니다(한 발 70, 작은 범위 피해). 떠 있는 동안은 맞지 않지만 움직일 수 없습니다. 레녹스가 살아 있어야 쓸 수 있습니다.',
     targeting: { type: 'global' },
     atHero: true,
     effects: [],
@@ -70,7 +70,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'overdrive',
     name: '과부하 폭주',
-    description: '강화복 출력 막대가 저절로 찬다(적 곁에서 싸우면 훨씬 빨리). 가득 차면 눌러서 12초 폭주: 공격 속도 +60%·공격력 +30%·이동 속도 +25%, 평타가 손바닥 광선 연사로 바뀌고 1.5초마다 가슴 광선을 저절로 쏜다. 끝나면 5초 과열(느려짐).',
+    description: '강화복 출력 막대가 저절로 찹니다(적 곁에서 싸우면 훨씬 빨리). 가득 차면 눌러서 12초 폭주: 공격 속도 +60%·공격력 +30%·이동 속도 +25%, 평타가 손바닥 광선 연사로 바뀌고 1.5초마다 가슴 광선을 저절로 쏩니다. 끝나면 5초 과열(느려짐).',
     heroId: HERO,
     idleTime: 70,
     combatTime: 22,
@@ -101,7 +101,7 @@ const commander: CommanderDef = {
       description: '가슴 반응로 대신: 레녹스 병력의 공격력 +12%, 최대 체력 +10%.',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.12, filter: MINE }, { stat: 'maxHp', op: 'mul', value: 0.1, filter: MINE }] },
     { id: 'lnx_docShowoff', name: '과시 비행 교리', unlockLevel: 10,
-      description: '가슴 반응로 대신: 강화복 이동 속도 +15%, 공격 속도 +15%. 대신 스스로 고치지 않는다.',
+      description: '가슴 반응로 대신: 강화복 이동 속도 +15%, 공격 속도 +15%. 대신 스스로 고치지 않습니다.',
       modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.15, filter: ME }, { stat: 'attackCooldown', op: 'mul', value: -0.15, filter: ME }] },
     { id: 'lnx_docTeam', name: '한 팀 교리', unlockLevel: 15,
       description: '가슴 반응로 대신: 강화복과 병력 모두 받는 피해 -8%, 공격력 +6%.',
@@ -111,7 +111,7 @@ const commander: CommanderDef = {
     {
       id: 'lnx_exo',
       name: '외골격 보병',
-      description: '강화복 기술을 덜어 만든 보급형 외골격을 입은 보병. 손목 레이저로 쏜다.',
+      description: '강화복 기술을 덜어 만든 보급형 외골격을 입은 보병. 손목 레이저로 쏩니다.',
       side: 'player',
       tags: ['infantry', 'armored'],
       cost: { alloy: 60, ether: 0 },
@@ -126,7 +126,7 @@ const commander: CommanderDef = {
     {
       id: 'lnx_drone',
       name: '정비 드론',
-      description: '강화복을 따라다니며 고쳐 주는 작은 드론. 레녹스가 이름을 하나씩 붙여 줬다.',
+      description: '강화복을 따라다니며 고쳐 주는 작은 드론. 레녹스가 이름을 하나씩 붙여 줬습니다.',
       side: 'player',
       tags: ['drone', 'light', 'support'],
       cost: { alloy: 75, ether: 15 },
@@ -142,7 +142,7 @@ const commander: CommanderDef = {
     {
       id: 'lnx_lancer',
       name: '미사일 포대',
-      description: '어깨 미사일 기술을 바퀴 달린 포대에 얹었다. 멀리서 작은 미사일을 퍼붓는다.',
+      description: '어깨 미사일 기술을 바퀴 달린 포대에 얹었습니다. 멀리서 작은 미사일을 퍼붓습니다.',
       side: 'player',
       tags: ['vehicle', 'siege'],
       cost: { alloy: 120, ether: 25 },
@@ -159,7 +159,7 @@ const commander: CommanderDef = {
     {
       id: 'lnx_dive',
       name: '추진 강하',
-      description: '강화복이 지정한 곳으로 날아가 내려찍는다. 바위·절벽을 만나면 그 앞에서 내려앉는다. 강화복 곁에서만 쓸 수 있다.',
+      description: '강화복이 지정한 곳으로 날아가 내려찍습니다. 바위·절벽을 만나면 그 앞에서 내려앉습니다. 강화복 곁에서만 쓸 수 있습니다.',
       cooldown: 18,
       etherCost: 20,
       unlockLevel: 1,
@@ -172,7 +172,7 @@ const commander: CommanderDef = {
     {
       id: 'lnx_unibeam',
       name: '가슴 광선',
-      description: '강화복 가슴 반응로에서 누른 쪽으로 굵은 광선을 3초 쏜다. 쏘는 동안 광선은 강화복을 따라 움직인다.',
+      description: '강화복 가슴 반응로에서 누른 쪽으로 굵은 광선을 3초 쏩니다. 쏘는 동안 광선은 강화복을 따라 움직입니다.',
       cooldown: 40,
       etherCost: 35,
       unlockLevel: 3,
@@ -185,7 +185,7 @@ const commander: CommanderDef = {
     {
       id: 'lnx_swarm',
       name: '어깨 미사일 일제 사격',
-      description: '어깨에서 작은 미사일 14발을 구역에 흩뿌린다. 강화복 곁에서만 쓸 수 있다.',
+      description: '어깨에서 작은 미사일 14발을 구역에 흩뿌립니다. 강화복 곁에서만 쓸 수 있습니다.',
       cooldown: 60,
       etherCost: 40,
       unlockLevel: 4,
@@ -205,7 +205,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'lnx_deputyStrike',
       name: '무인 강화복 낙하',
-      description: '빈 강화복 한 벌을 원격으로 날려 지정 구역에 들이박는다.',
+      description: '빈 강화복 한 벌을 원격으로 날려 지정 구역에 들이박습니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,
@@ -219,7 +219,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_suitReactor',
       name: '반응로 출력 상향',
-      description: '강화복 공격력이 랭크마다 10%, 최대 체력이 8% 늘어난다. (레녹스 전용)',
+      description: '강화복 공격력이 랭크마다 10%, 최대 체력이 8% 늘어납니다. (레녹스 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 25 }, { alloy: 250, ether: 40 }],
       researchTime: 14,

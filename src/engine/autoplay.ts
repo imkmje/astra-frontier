@@ -15,6 +15,7 @@ import type { BattleCtx } from './combat';
 import { autoMechanic } from './mechanicAI';
 import { castSkill, canCast, commandProduce, heroBoundSlot, unitCostOf } from './simulation';
 import { heroDefOf, heroUnit } from './hero';
+import { availableUpgrades, commandUpgrade, pendingRank, upgradeCost } from './objectives';
 import type { BattleState, Effect, SkillDef, UnitState, Vec2 } from './types';
 
 const AUTO_QUEUE = 2;
@@ -29,6 +30,10 @@ export function updateAutoplay(s: BattleState, ctx: BattleCtx, dt: number): void
   if (a.mechanic) {
     a.mechanicTimer = (a.mechanicTimer ?? 0) - dt;
     if (a.mechanicTimer <= 0) { a.mechanicTimer = 1; autoMechanic(s, ctx); }
+  }
+  if (a.upgrade) {
+    a.upgradeTimer = (a.upgradeTimer ?? 0) - dt;
+    if (a.upgradeTimer <= 0) { a.upgradeTimer = 1; autoUpgrade(s); }
   }
   if (a.produceSet.length) autoProduce(s);
   if (a.skillSet.length) {
@@ -55,6 +60,29 @@ function autoProduce(s: BattleState): void {
     if (keepsReserve && commandProduce(s, id).ok) { a.produceNext++; tries = 0; }
     else { a.produceNext++; tries++; }
   }
+}
+
+/* ───────────── 자동 업그레이드 (4.68) ───────────── */
+
+/** 병력 생산이 굶지 않도록 업그레이드 뒤에도 남겨 둘 자재 */
+export const UPGRADE_ALLOY_RESERVE = 150;
+
+/**
+ * 연구가 비어 있을 때만 하나 산다 (예약은 하지 않는다 → 자원을 미리 묶어 두지 않음).
+ * 고르는 순서: 덜 올린 업그레이드부터 고르게, 같으면 싼 것. 자재 150·에테르 30은 남긴다.
+ */
+export function autoUpgrade(s: BattleState): boolean {
+  if (s.upgradeResearch) return false;
+  const cands = availableUpgrades(s)
+    .map((u) => ({ u, cost: upgradeCost(s, u), rank: pendingRank(s, u.id) }))
+    .filter((c) => c.cost !== null)
+    .sort((a, b) => a.rank - b.rank || (a.cost!.alloy + a.cost!.ether * 2) - (b.cost!.alloy + b.cost!.ether * 2));
+  const pick = cands[0];
+  if (!pick) return false;
+  const c = pick.cost!;
+  if (s.resources.alloy - c.alloy < UPGRADE_ALLOY_RESERVE) return false;
+  if (c.ether > 0 && s.resources.ether - c.ether < ETHER_RESERVE) return false;
+  return commandUpgrade(s, pick.u.id).ok;
 }
 
 /* ───────────── 자동 스킬 ───────────── */

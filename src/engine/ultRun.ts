@@ -13,7 +13,7 @@ import type { BattleState, ProjectileDef, MechanicOwner, UltRun, UltSpecial, Uni
 /** 궁극기 피해는 보스에게 절반 (effects.ts 의 ULT_BOSS_MUL 과 같은 값) */
 const BOSS_MUL = 0.5;
 /** 4.67 레녹스 비행 포격 광선 (그림만: 피해는 damageArea 로 따로 준다) */
-const SKY_RAY: ProjectileDef = { style: 'rail', speed: 0, color: '#ffe9a8', trailLength: 0, splashRadius: 0, fromY: 6 };
+const SKY_RAY: ProjectileDef = { style: 'rail', speed: 0, color: '#ffe9a8', trailLength: 0, splashRadius: 0, fromY: 6, linger: 0.45, beamWidth: 2.4 };
 /** 4.56 망자의 행진: 끝날 때 터지는 파동 반지름·빛 */
 const MARCH_BURST_R = 90;
 const MARCH_COLOR = '#b9a6ff';

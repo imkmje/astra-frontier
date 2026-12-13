@@ -10,6 +10,8 @@ export interface AutoPrefs {
   produceAll?: boolean;
   /** (4.26) 고유 장치 자동 사용 */
   mechanic?: boolean;
+  /** (4.68) 전투 업그레이드 자동 구매 */
+  upgrade?: boolean;
 }
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
@@ -19,7 +21,7 @@ export function loadAutoPrefs(): AutoPrefs {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '{}');
     // 0.5~0.6 형식: produce 스위치가 꺼져 있었다면 목록도 쓰지 않는다
     const produceSet = v.produce === false ? [] : strings(v.produceSet);
-    return { produceSet, skillSet: strings(v.skillSet), produceAll: v.produceAll === true, mechanic: v.mechanic === true };
+    return { produceSet, skillSet: strings(v.skillSet), produceAll: v.produceAll === true, mechanic: v.mechanic === true, upgrade: v.upgrade === true };
   } catch {
     return { produceSet: [], skillSet: [] };
   }

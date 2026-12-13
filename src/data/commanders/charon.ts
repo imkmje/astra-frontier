@@ -20,7 +20,7 @@ const commander: CommanderDef = {
   name: '카론',
   title: '넋을 거두는 거인',
   origin: '잔향',
-  description: '“쓰러진 자는 사라지지 않는다. 내게로 올 뿐.” 잿빛 폐허에서 깨어난 오래된 넋의 거인. 얼굴 없는 뼈판 가면 아래, 갈라진 가슴 속에 거둔 넋들이 작은 불빛처럼 떠돈다. 곁에서 아군이 쓰러질수록 커지고, 때로는 스스로 아군을 바쳐 넋을 거둔다.',
+  description: '“쓰러진 자는 사라지지 않는다. 내게로 올 뿐.” 잿빛 폐허에서 깨어난 오래된 넋의 거인. 얼굴 없는 뼈판 가면 아래, 갈라진 가슴 속에 거둔 넋들이 작은 불빛처럼 떠돕니다. 곁에서 아군이 쓰러질수록 커지고, 때로는 스스로 아군을 바쳐 넋을 거둡니다.',
   themeColor: ASH,
   order: 24,
   startingSquad: [{ unitId: 'cha_thrall', count: 4 }],
@@ -29,15 +29,16 @@ const commander: CommanderDef = {
     unit: {
       id: HERO,
       name: '넋의 거인 카론',
-      description: '뼈판과 재로 된 넋의 거인. 느리지만 단단하고, 뼈 팔로 넓게 쓸어 친다. 곁에서 내 병력이 쓰러질 때마다 넋을 거두어 몸이 커지고 세진다(최대 20). 쓰러지면 넋 절반을 잃고, 잠시 뒤 기지에서 다시 일어난다.',
+      description: '뼈판과 재로 된 넋의 거인. 느리지만 단단하고, 멀리서 넋 덩이를 던져 맞은 자리 둘레까지 태웁니다. 곁에서 내 병력이 쓰러질 때마다 넋을 거두어 몸이 커지고 세집니다(최대 20). 쓰러지면 넋 절반을 잃고, 잠시 뒤 기지에서 다시 일어납니다.',
       side: 'player',
       tags: ['mech', 'heavy'],
       cost: { alloy: 0, ether: 0 },
       buildTime: 0,
       unlockLevel: 1,
       deployMode: 'factory',
-      stats: { maxHp: 2000, armor: 4, moveSpeed: 58, attackDamage: 34, attackCooldown: 1.2, attackRange: 56, sightRange: 320 },
-      projectile: { style: 'tracer', speed: 0, color: ASH, cleave: { radius: 64, arc: 110 } },
+      // 4.68 지팡이를 든 강령술사 모습에 맞게: 가까이 쓸어 치기 → 멀리서 넋 덩이를 던져 맞은 자리 둘레까지 태운다
+      stats: { maxHp: 2000, armor: 4, moveSpeed: 58, attackDamage: 34, attackCooldown: 1.2, attackRange: 190, sightRange: 340 },
+      projectile: { style: 'tracer', speed: 520, color: ASH, trailLength: 26, splashRadius: 52 },
       visual: { hull: 'hexagon', size: 15, locomotion: 'hover' },
       role: 'front',
     },
@@ -46,9 +47,9 @@ const commander: CommanderDef = {
     rankKills: [6, 14, 26, 42, 64],
     perRank: [{ stat: 'maxHp', op: 'mul', value: 0.06 }, { stat: 'attackDamage', op: 'mul', value: 0.06 }],
     evolve: [
-      { atTier: 2, name: '넋 갑주', description: '거둔 넋이 뼈판 사이를 메운다: 받는 피해 -12%, 때린 피해의 12%만큼 체력을 채운다.',
+      { atTier: 2, name: '넋 갑주', description: '거둔 넋이 뼈판 사이를 메웁니다: 받는 피해 -12%, 때린 피해의 12%만큼 체력을 채웁니다.',
         modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.12 }, { stat: 'lifesteal', op: 'add', value: 0.12 }] },
-      { atTier: 3, name: '망령 수행단', description: '곁에 적이 있으면 12초마다 수행 망령 2기가 가슴에서 빠져나와 10초 동안 함께 싸운다.',
+      { atTier: 3, name: '망령 수행단', description: '곁에 적이 있으면 12초마다 수행 망령 2기가 가슴에서 빠져나와 10초 동안 함께 싸웁니다.',
         clones: { unitId: 'cha_wraith', every: 12, count: 2, life: 10 } },
     ],
     lines: {
@@ -66,7 +67,7 @@ const commander: CommanderDef = {
   },
   ultimate: {
     name: '망자의 행진',
-    description: '최근 15초 안에 쓰러진 내 병력이(강한 것부터 12기까지) 카론 곁에서 망령으로 돌아와 10초 동안 맞지 않고 함께 싸운다. 끝날 때 저마다 최대 체력의 30%만큼 잔향 파동을 터뜨리고, 그 넋은 카론이 거둔다. 카론이 살아 있어야 쓸 수 있다. (에코의 망자의 행렬은 쓰러진 적을, 카론은 쓰러진 내 편을 데려온다)',
+    description: '최근 15초 안에 쓰러진 내 병력이(강한 것부터 12기까지) 카론 곁에서 망령으로 돌아와 10초 동안 맞지 않고 함께 싸웁니다. 끝날 때 저마다 최대 체력의 30%만큼 잔향 파동을 터뜨리고, 그 넋은 카론이 거둡니다. 카론이 살아 있어야 쓸 수 있습니다. (에코의 망자의 행렬은 쓰러진 적을, 카론은 쓰러진 내 편을 데려옵니다)',
     targeting: { type: 'global' },
     atHero: true,
     effects: [],
@@ -76,7 +77,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'soulHarvest',
     name: '영혼 수확',
-    description: '충전이 차면(22초) 카론 곁(420 안)의 한 곳을 누른다. 그 둘레(반지름 130)의 내 병력 가운데 체력이 적은 것부터 4기를 바친다: 바친 병력은 쓰러지며 잔향 파동을 터뜨리고, 카론은 그 최대 체력의 35%만큼 회복하며, 하나마다 넋 탄환(피해 110)이 가장 가까운 적에게 날아간다. 따로, 카론 곁(480 안)에서 내 잔향 파동이 터질 때마다 넋 하나를 거두어 커진다(넋 하나에 체력 +3%·공격력 +2.5%, 최대 20).',
+    description: '충전이 차면(22초) 카론 곁(420 안)의 한 곳을 누릅니다. 그 둘레(반지름 130)의 내 병력 가운데 체력이 적은 것부터 4기를 바칩니다: 바친 병력은 쓰러지며 잔향 파동을 터뜨리고, 카론은 그 최대 체력의 35%만큼 회복하며, 하나마다 넋 탄환(피해 110)이 가장 가까운 적에게 날아갑니다. 따로, 카론 곁(480 안)에서 내 잔향 파동이 터질 때마다 넋 하나를 거두어 커집니다(넋 하나에 체력 +3%·공격력 +2.5%, 최대 20).',
     heroId: HERO,
     recharge: 22,
     radius: 130,
@@ -112,7 +113,7 @@ const commander: CommanderDef = {
     {
       id: 'cha_thrall',
       name: '묶인 망자',
-      description: '카론에게 묶인 싼 망령. 앞에 서서 할퀴고, 쓰러지면 잔향 파동으로 카론에게 넋을 바친다.',
+      description: '카론에게 묶인 싼 망령. 앞에 서서 할퀴고, 쓰러지면 잔향 파동으로 카론에게 넋을 바칩니다.',
       side: 'player',
       tags: ['infantry', 'light'],
       cost: { alloy: 55, ether: 0 },
@@ -127,7 +128,7 @@ const commander: CommanderDef = {
     {
       id: 'cha_bonecaster',
       name: '뼈 투척자',
-      description: '갈비뼈를 뽑아 던지는 망령. 뒤에서 먼 적을 맞힌다.',
+      description: '갈비뼈를 뽑아 던지는 망령. 뒤에서 먼 적을 맞힙니다.',
       side: 'player',
       tags: ['infantry', 'light'],
       cost: { alloy: 70, ether: 10 },
@@ -142,7 +143,7 @@ const commander: CommanderDef = {
     {
       id: 'cha_ossuary',
       name: '납골 거수',
-      description: '뼈 무더기가 뭉쳐 걷는 큰 망령. 앞에서 버티다 쓰러질 때 크게 터진다(잔향 파동 +30%).',
+      description: '뼈 무더기가 뭉쳐 걷는 큰 망령. 앞에서 버티다 쓰러질 때 크게 터집니다(잔향 파동 +30%).',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 140, ether: 30 },
@@ -159,7 +160,7 @@ const commander: CommanderDef = {
     {
       id: 'cha_toll',
       name: '조종 울림',
-      description: '카론이 가슴 속 넋들을 울린다. 고른 곳(반지름 150)에 0.5초 뒤 피해 130.',
+      description: '카론이 가슴 속 넋들을 울립니다. 고른 곳(반지름 150)에 0.5초 뒤 피해 130.',
       cooldown: 16,
       etherCost: 20,
       unlockLevel: 1,
@@ -183,7 +184,7 @@ const commander: CommanderDef = {
     {
       id: 'cha_ashfall',
       name: '잿비',
-      description: '하늘에서 타다 남은 재와 뼛조각이 고른 곳에 넓게 쏟아진다.',
+      description: '하늘에서 타다 남은 재와 뼛조각이 고른 곳에 넓게 쏟아집니다.',
       cooldown: 30,
       etherCost: 35,
       unlockLevel: 4,
@@ -203,7 +204,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'cha_deputyToll',
       name: '먼 조종 울림',
-      description: '카론이 멀리서 넋을 울려 지정 구역을 친다.',
+      description: '카론이 멀리서 넋을 울려 지정 구역을 칩니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,
@@ -217,7 +218,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_chaBones',
       name: '뼈판 덧대기',
-      description: '카론 최대 체력이 랭크마다 10%, 공격력이 6% 늘어난다. (카론 전용)',
+      description: '카론 최대 체력이 랭크마다 10%, 공격력이 6% 늘어납니다. (카론 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 25 }, { alloy: 250, ether: 40 }],
       researchTime: 14,

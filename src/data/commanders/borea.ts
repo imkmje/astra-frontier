@@ -13,13 +13,13 @@ const commander: CommanderDef = {
   name: '보레아',
   title: '혹한의 사령관',
   origin: '서리',
-  description: '얼음 행성의 겨울을 버텨 낸 서리족 방어 지휘관. 궤도의 기상 장치로 눈보라를 불러 적을 묶고, 발이 얼어붙은 적을 멀리서 깎아 낸다.',
+  description: '얼음 행성의 겨울을 버텨 낸 서리족 방어 지휘관. 궤도의 기상 장치로 눈보라를 불러 적을 묶고, 발이 얼어붙은 적을 멀리서 깎아 냅니다.',
   themeColor: '#9fd8ff',
   order: 16,
   startingSquad: [{ unitId: 'bor_rifle', count: 5 }, { unitId: 'bor_lancer', count: 1 }],
   ultimate: {
     name: '빙하기',
-    description: '고른 곳 둘레 아주 넓게 10초 동안 혹한이 몰아쳐 적이 절반 속도로 느려지며 얼어 들어가고(0.5초마다 피해 14), 끝날 때 아직 안에 있는 적은 모두 4초 얼어붙는다(보스는 짧게).',
+    description: '고른 곳 둘레 아주 넓게 10초 동안 혹한이 몰아쳐 적이 절반 속도로 느려지며 얼어 들어가고(0.5초마다 피해 14), 끝날 때 아직 안에 있는 적은 모두 4초 얼어붙습니다(보스는 짧게).',
     targeting: { type: 'point', previewRadius: 400 },
     effects: [
       { kind: 'zone', radius: 400, duration: 10, tickInterval: 0.5, damagePerTick: 14, slow: 0.5 },
@@ -30,7 +30,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'blizzard',
     name: '눈보라',
-    description: '충전이 차면 아군 곁(380 안)에 반경 200의 눈보라를 10초 동안 부른다. 안의 적은 이동 속도가 절반으로 떨어지고 공격이 20% 굼떠진다. 눈보라가 끝날 때 아직 안에 남은 적은 1.5초 동안 얼어붙는다(움직이지도 쏘지도 못함). 눈보라가 끝나야 다시 충전된다.',
+    description: '충전이 차면 아군 곁(380 안)에 반경 200의 눈보라를 10초 동안 부릅니다. 안의 적은 이동 속도가 절반으로 떨어지고 공격이 20% 굼떠집니다. 눈보라가 끝날 때 아직 안에 남은 적은 1.5초 동안 얼어붙습니다(움직이지도 쏘지도 못함). 눈보라가 끝나야 다시 충전됩니다.',
     radius: 200,
     recharge: 26,
     duration: 10,
@@ -42,25 +42,25 @@ const commander: CommanderDef = {
   passive: {
     id: 'bor_frostbite',
     name: '혹한 단련',
-    description: '혹한에서 단련된 보레아의 병력은 공격력이 10% 높다.',
+    description: '혹한에서 단련된 보레아의 병력은 공격력이 10% 높습니다.',
     modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: BOR }],
   },
   doctrines: [
     { id: 'bor_docDeep', name: '깊은 냉기 교리', unlockLevel: 6,
-      description: '혹한 단련 대신: 냉기가 한 번에 더 세게 든다(맞을 때마다 20% 느려짐, 최대 30%는 그대로).',
+      description: '혹한 단련 대신: 냉기가 한 번에 더 세게 듭니다(맞을 때마다 20% 느려짐, 최대 30%는 그대로).',
       modifiers: [{ stat: 'chill', op: 'add', value: 0.05, filter: BOR }] },
     { id: 'bor_docWinter', name: '긴 겨울 교리', unlockLevel: 10,
-      description: '혹한 단련 대신: 보레아의 병력 최대 체력 +15%. 오래 버티며 묶어 둔다.',
+      description: '혹한 단련 대신: 보레아의 병력 최대 체력 +15%. 오래 버티며 묶어 둡니다.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.15, filter: BOR }] },
     { id: 'bor_docAvalanche', name: '눈사태 교리', unlockLevel: 15,
-      description: '혹한 단련 대신: 보레아의 병력이 느려진 적을 칠 때 피해가 20% 커진다. 묶어 두고 부순다.',
+      description: '혹한 단련 대신: 보레아의 병력이 느려진 적을 칠 때 피해가 20% 커집니다. 묶어 두고 부숩니다.',
       modifiers: [{ stat: 'shatter', op: 'add', value: 0.2, filter: BOR }] },
   ],
   units: [
     {
       id: 'bor_rifle',
       name: '서리 소총병',
-      description: '얼음 탄을 쏘는 기본 보병. 화력은 낮지만 빨리 쏘아 냉기를 금방 겹쳐 건다.',
+      description: '얼음 탄을 쏘는 기본 보병. 화력은 낮지만 빨리 쏘아 냉기를 금방 겹쳐 겁니다.',
       side: 'player',
       tags: ['infantry', 'light'],
       cost: { alloy: 50, ether: 0 },
@@ -75,7 +75,7 @@ const commander: CommanderDef = {
     {
       id: 'bor_lancer',
       name: '빙창 보행기',
-      description: '얼음 창을 앞세운 두꺼운 전열 기체. 가까이 붙은 적을 찌르며 길을 막는다.',
+      description: '얼음 창을 앞세운 두꺼운 전열 기체. 가까이 붙은 적을 찌르며 길을 막습니다.',
       side: 'player',
       tags: ['mech', 'armored'],
       cost: { alloy: 115, ether: 0 },
@@ -90,7 +90,7 @@ const commander: CommanderDef = {
     {
       id: 'bor_mortar',
       name: '한파 박격포',
-      description: '얼음 포탄을 높이 쏘아 뭉친 적 둘레(50)를 함께 맞힌다. 맞은 적 모두가 냉기에 걸린다.',
+      description: '얼음 포탄을 높이 쏘아 뭉친 적 둘레(50)를 함께 맞힙니다. 맞은 적 모두가 냉기에 걸립니다.',
       side: 'player',
       tags: ['vehicle', 'siege'],
       cost: { alloy: 125, ether: 20 },
@@ -105,7 +105,7 @@ const commander: CommanderDef = {
     {
       id: 'bor_colossus',
       name: '빙하 거상',
-      description: '빙하를 깎아 두른 거대 보행 기체. 맞은 자리에 얼음 파편을 흩뿌려 둘레(45)를 함께 친다. 한 번에 하나만.',
+      description: '빙하를 깎아 두른 거대 보행 기체. 맞은 자리에 얼음 파편을 흩뿌려 둘레(45)를 함께 칩니다. 한 번에 하나만.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 300, ether: 55 },
@@ -123,7 +123,7 @@ const commander: CommanderDef = {
     {
       id: 'bor_iceShard',
       name: '빙창 낙하',
-      description: '지정한 곳에 0.5초 뒤 얼음 창이 떨어져 둘레(90)에 피해 80, 맞은 적은 3초 동안 40% 느려진다.',
+      description: '지정한 곳에 0.5초 뒤 얼음 창이 떨어져 둘레(90)에 피해 80, 맞은 적은 3초 동안 40% 느려집니다.',
       cooldown: 32,
       etherCost: 30,
       unlockLevel: 1,
@@ -150,7 +150,7 @@ const commander: CommanderDef = {
     {
       id: 'bor_hail',
       name: '우박 폭풍',
-      description: '지정 구역에 얼음덩이 10개가 쏟아진다. 한 덩이마다 둘레 40에 피해 40.',
+      description: '지정 구역에 얼음덩이 10개가 쏟아집니다. 한 덩이마다 둘레 40에 피해 40.',
       cooldown: 75,
       etherCost: 45,
       unlockLevel: 4,
@@ -164,13 +164,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'bor_deputyCold',
       name: '찬 바람',
-      description: '모든 아군 병력의 공격이 맞힌 적을 2초 동안 5% 느리게 한다(서리족 냉기와 겹쳐 최대 30%).',
+      description: '모든 아군 병력의 공격이 맞힌 적을 2초 동안 5% 느리게 합니다(서리족 냉기와 겹쳐 최대 30%).',
       modifiers: [{ stat: 'chill', op: 'add', value: 0.05 }],
     },
     skill: {
       id: 'bor_deputyShard',
       name: '빙창 낙하',
-      description: '지정한 곳에 0.5초 뒤 얼음 창이 떨어져 둘레(80)에 피해 65, 맞은 적은 3초 동안 40% 느려진다.',
+      description: '지정한 곳에 0.5초 뒤 얼음 창이 떨어져 둘레(80)에 피해 65, 맞은 적은 3초 동안 40% 느려집니다.',
       cooldown: 42,
       etherCost: 25,
       unlockLevel: 1,
@@ -187,7 +187,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_frostCore',
       name: '서리 핵',
-      description: '보레아의 병력 공격력이 랭크마다 8% 늘어난다. (보레아 전용)',
+      description: '보레아의 병력 공격력이 랭크마다 8% 늘어납니다. (보레아 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

@@ -19,7 +19,7 @@ const commander: CommanderDef = {
   name: '브란',
   title: '거신 조종사',
   origin: '고철',
-  description: '폐기장 깊은 곳에 묻혀 있던 굴착 보행기를 혼자 되살려 몰고 다니는 조종사. 사령실 대신 거신의 조종석에서 지휘한다.',
+  description: '폐기장 깊은 곳에 묻혀 있던 굴착 보행기를 혼자 되살려 몰고 다니는 조종사. 사령실 대신 거신의 조종석에서 지휘합니다.',
   themeColor: '#e8b04a',
   order: 20,
   startingSquad: [{ unitId: 'brn_rigger', count: 4 }],
@@ -27,7 +27,7 @@ const commander: CommanderDef = {
     unit: {
       id: HERO,
       name: "거신 '무쇠 어미'",
-      description: '브란이 직접 모는 거대 굴착 보행기. 쓰러져도 잠시 뒤 기지에서 다시 일어선다. 적을 잡을수록 그 판 안에서 강해진다.',
+      description: '브란이 직접 모는 거대 굴착 보행기. 쓰러져도 잠시 뒤 기지에서 다시 일어섭니다. 적을 잡을수록 그 판 안에서 강해집니다.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 0, ether: 0 },
@@ -58,7 +58,7 @@ const commander: CommanderDef = {
   },
   ultimate: {
     name: '무쇠 어미 폭주',
-    description: "거신 '무쇠 어미'가 15초 동안 한층 크게 부풀어 달아오른다. 빨라지고(이동 +50%) 세지며(공격력 +40%) 받는 피해 -35%. 0.5초마다 닿은 적을 밟아 피해를 주고 밀쳐 낸다(보스·건물은 밀리지 않음). 거신이 살아 있어야 쓸 수 있다.",
+    description: "거신 '무쇠 어미'가 15초 동안 한층 크게 부풀어 달아오릅니다. 빨라지고(이동 +50%) 세지며(공격력 +40%) 받는 피해 -35%. 0.5초마다 닿은 적을 밟아 피해를 주고 밀쳐 냅니다(보스·건물은 밀리지 않음). 거신이 살아 있어야 쓸 수 있습니다.",
     targeting: { type: 'global' },
     atHero: true,
     effects: [
@@ -74,7 +74,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'brn_pilotLink',
     name: '조종석 직결',
-    description: '거신이 받는 피해 -10%. 거신이 초당 최대 체력의 0.5%를 스스로 고친다.',
+    description: '거신이 받는 피해 -10%. 거신이 초당 최대 체력의 0.5%를 스스로 고칩니다.',
     modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.1, filter: ME }, { stat: 'regen', op: 'add', value: 0.005, filter: ME }],
   },
   doctrines: [
@@ -82,7 +82,7 @@ const commander: CommanderDef = {
       description: '조종석 직결 대신: 브란의 보조 병력 최대 체력 +15%, 땜장이 드론 수리량 +30%.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.15, filter: MINE }, { stat: 'healPerSecond', op: 'mul', value: 0.3, filter: { unitIds: ['brn_tinker'] } }] },
     { id: 'brn_docRampage', name: '폭주 교리', unlockLevel: 10,
-      description: '조종석 직결 대신: 거신의 공격 속도 +15%, 이동 속도 +10%. 대신 스스로 고치지 않는다.',
+      description: '조종석 직결 대신: 거신의 공격 속도 +15%, 이동 속도 +10%. 대신 스스로 고치지 않습니다.',
       modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.15, filter: ME }, { stat: 'moveSpeed', op: 'mul', value: 0.1, filter: ME }] },
     { id: 'brn_docBond', name: '혈맹 교리', unlockLevel: 15,
       description: '조종석 직결 대신: 거신과 보조 병력 모두 공격력 +8%, 받는 피해 -6%.',
@@ -92,7 +92,7 @@ const commander: CommanderDef = {
     {
       id: 'brn_rigger',
       name: '굴착 인부',
-      description: '거신 곁을 따라다니는 값싼 인부 보병. 짧은 못총으로 거신의 발치를 지킨다.',
+      description: '거신 곁을 따라다니는 값싼 인부 보병. 짧은 못총으로 거신의 발치를 지킵니다.',
       side: 'player',
       tags: ['infantry', 'light'],
       cost: { alloy: 45, ether: 0 },
@@ -107,7 +107,7 @@ const commander: CommanderDef = {
     {
       id: 'brn_tinker',
       name: '땜장이 드론',
-      description: '거신 둘레를 떠다니며 용접 불꽃으로 기계를 고치는 작은 드론. 싸우지는 못한다.',
+      description: '거신 둘레를 떠다니며 용접 불꽃으로 기계를 고치는 작은 드론. 싸우지는 못합니다.',
       side: 'player',
       tags: ['drone', 'light', 'support'],
       cost: { alloy: 70, ether: 10 },
@@ -123,7 +123,7 @@ const commander: CommanderDef = {
     {
       id: 'brn_scout',
       name: '정찰 바이크',
-      description: '거신의 눈이 되어 주는 빠른 바이크. 멀리 보고 가볍게 쏜다.',
+      description: '거신의 눈이 되어 주는 빠른 바이크. 멀리 보고 가볍게 쏩니다.',
       side: 'player',
       tags: ['vehicle', 'light'],
       cost: { alloy: 65, ether: 0 },
@@ -138,7 +138,7 @@ const commander: CommanderDef = {
     {
       id: 'brn_mortar',
       name: '견인 박격포',
-      description: '인부들이 끌고 다니는 고철 박격포. 거신이 붙잡아 둔 적 무리 위로 포탄을 떨군다.',
+      description: '인부들이 끌고 다니는 고철 박격포. 거신이 붙잡아 둔 적 무리 위로 포탄을 떨굽니다.',
       side: 'player',
       tags: ['vehicle', 'light', 'siege'],
       cost: { alloy: 110, ether: 15 },
@@ -155,7 +155,7 @@ const commander: CommanderDef = {
     {
       id: 'brn_stomp',
       name: '내려찍기',
-      description: '거신이 굴착 팔로 땅을 내려찍어 구역 안 적에게 큰 피해를 준다. 거신 곁에서만 쓸 수 있다.',
+      description: '거신이 굴착 팔로 땅을 내려찍어 구역 안 적에게 큰 피해를 줍니다. 거신 곁에서만 쓸 수 있습니다.',
       cooldown: 22,
       etherCost: 20,
       unlockLevel: 1,
@@ -167,7 +167,7 @@ const commander: CommanderDef = {
     {
       id: 'brn_furnace',
       name: '용광로 분사',
-      description: '거신 앞쪽으로 녹은 쇳물을 길게 뿜는다(4초). 거신 곁에서만 쓸 수 있다.',
+      description: '거신 앞쪽으로 녹은 쇳물을 길게 뿜습니다(4초). 거신 곁에서만 쓸 수 있습니다.',
       cooldown: 45,
       etherCost: 35,
       unlockLevel: 3,
@@ -179,7 +179,7 @@ const commander: CommanderDef = {
     {
       id: 'brn_overdrive',
       name: '과부하 가동',
-      description: '거신과 브란 병력의 공격력 +25%, 받는 피해 -20%. 10초 지속. 거신이 쓰러져 있어도 쓸 수 있다.',
+      description: '거신과 브란 병력의 공격력 +25%, 받는 피해 -20%. 10초 지속. 거신이 쓰러져 있어도 쓸 수 있습니다.',
       cooldown: 80,
       etherCost: 45,
       unlockLevel: 4,
@@ -205,7 +205,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'brn_deputyStomp',
       name: '원격 굴착 폭파',
-      description: '지정 구역에 굴착용 폭약을 터뜨린다.',
+      description: '지정 구역에 굴착용 폭약을 터뜨립니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,
@@ -219,7 +219,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_colossusPlating',
       name: '거신 증가 장갑',
-      description: '거신의 장갑이 랭크마다 2, 최대 체력이 10% 늘어난다. (브란 전용)',
+      description: '거신의 장갑이 랭크마다 2, 최대 체력이 10% 늘어납니다. (브란 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 160, ether: 20 }, { alloy: 260, ether: 35 }],
       researchTime: 14,

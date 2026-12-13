@@ -14,13 +14,13 @@ const commander: CommanderDef = {
   name: '리엔',
   title: '잔향 공명 사령관',
   origin: '잔향',
-  description: '무너진 옛 개척지의 신호를 쫓던 공명 연구자. 전장에 남은 메아리를 붙잡아, 싸우는 병력 곁에 그 분신을 세운다.',
+  description: '무너진 옛 개척지의 신호를 쫓던 공명 연구자. 전장에 남은 메아리를 붙잡아, 싸우는 병력 곁에 그 분신을 세웁니다.',
   themeColor: '#b9a6ff',
   order: 10,
   startingSquad: [{ unitId: 'rie_wisp', count: 6 }],
   ultimate: {
     name: '천의 잔상',
-    description: '지도 위 내 병력마다 반투명 분신 하나가 곁에 나타나 20초 동안 함께 싸운다(최대 24기). 잔향 분신과 달리 공격력이 본체와 같다.',
+    description: '지도 위 내 병력마다 반투명 분신 하나가 곁에 나타나 20초 동안 함께 싸웁니다(최대 24기). 잔향 분신과 달리 공격력이 본체와 같습니다.',
     targeting: { type: 'global' },
     effects: [],
     special: { kind: 'echoAll', maxClones: 24, duration: 20, attackBonus: 0.667 },
@@ -29,7 +29,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'echoClone',
     name: '잔향 분신',
-    description: '충전이 다 차면(30초) 구역 하나를 골라 그 안의 내 병력마다 반투명 분신 하나를 곁에 불러낸다(최대 10기). 분신은 체력 절반, 공격력 60%로 15초 동안 싸우고 사라진다. 병력 수 상한에 들지 않는다.',
+    description: '충전이 다 차면(30초) 구역 하나를 골라 그 안의 내 병력마다 반투명 분신 하나를 곁에 불러냅니다(최대 10기). 분신은 체력 절반, 공격력 60%로 15초 동안 싸우고 사라집니다. 병력 수 상한에 들지 않습니다.',
     radius: 210,
     recharge: 30,
     maxClones: 10,
@@ -42,15 +42,15 @@ const commander: CommanderDef = {
   passive: {
     id: 'rie_afterimage',
     name: '잔상',
-    description: '리엔 병력의 공격 속도가 8% 빠르다.',
+    description: '리엔 병력의 공격 속도가 8% 빠릅니다.',
     modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.08, filter: MINE }],
   },
   doctrines: [
     { id: 'rie_docRequiem', name: '진혼 교리', unlockLevel: 6,
-      description: '잔상 대신: 잔향 파동이 최대 체력의 25%에서 45%로 커진다.',
+      description: '잔상 대신: 잔향 파동이 최대 체력의 25%에서 45%로 커집니다.',
       modifiers: [{ stat: 'echoPulse', op: 'add', value: 0.2, filter: MINE }] },
     { id: 'rie_docChorus', name: '합창 교리', unlockLevel: 10,
-      description: '잔상 대신: 리엔 병력의 최대 체력이 10% 늘어난다.',
+      description: '잔상 대신: 리엔 병력의 최대 체력이 10% 늘어납니다.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.1, filter: MINE }] },
     { id: 'rie_docOverture', name: '서곡 교리', unlockLevel: 15,
       description: '잔상 대신: 리엔의 병력 공격력 +8%, 사거리 +6%.',
@@ -60,7 +60,7 @@ const commander: CommanderDef = {
     {
       id: 'rie_wisp',
       name: '잔향 척후병',
-      description: '공명 소총을 든 가벼운 보병. 분신과 함께 수로 밀어붙인다.',
+      description: '공명 소총을 든 가벼운 보병. 분신과 함께 수로 밀어붙입니다.',
       side: 'player',
       tags: ['infantry', 'light'],
       cost: { alloy: 60, ether: 0 },
@@ -75,7 +75,7 @@ const commander: CommanderDef = {
     {
       id: 'rie_resonator',
       name: '공명 전차',
-      description: '울림 포탄을 쏘는 중형 전차. 포탄이 터지며 주변에 함께 울린다.',
+      description: '울림 포탄을 쏘는 중형 전차. 포탄이 터지며 주변에 함께 울립니다.',
       side: 'player',
       tags: ['vehicle', 'armored'],
       cost: { alloy: 120, ether: 10 },
@@ -90,7 +90,7 @@ const commander: CommanderDef = {
     {
       id: 'rie_chorus',
       name: '합창 포대',
-      description: '공명 덩어리를 멀리 쏘아 올려 뭉친 적을 흔드는 후열 포대. 몸이 약하다.',
+      description: '공명 덩어리를 멀리 쏘아 올려 뭉친 적을 흔드는 후열 포대. 몸이 약합니다.',
       side: 'player',
       tags: ['mech', 'support'],
       cost: { alloy: 130, ether: 20 },
@@ -105,7 +105,7 @@ const commander: CommanderDef = {
     {
       id: 'rie_requiem',
       name: '진혼 거상',
-      description: '울리는 종을 단 대형 보행기. 앞을 막고, 가까운 적을 넓게 흔든다.',
+      description: '울리는 종을 단 대형 보행기. 앞을 막고, 가까운 적을 넓게 흔듭니다.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 220, ether: 30 },
@@ -122,7 +122,7 @@ const commander: CommanderDef = {
     {
       id: 'rie_burst',
       name: '잔향 폭발',
-      description: '지정한 곳에 쌓인 메아리를 한꺼번에 터뜨린다 (0.6초 뒤).',
+      description: '지정한 곳에 쌓인 메아리를 한꺼번에 터뜨립니다 (0.6초 뒤).',
       cooldown: 36,
       etherCost: 30,
       unlockLevel: 1,
@@ -134,7 +134,7 @@ const commander: CommanderDef = {
     {
       id: 'rie_hush',
       name: '메아리 장막',
-      description: '지정 구역에 8초 동안 울림을 깔아, 안의 적에게 계속 피해를 주고 35% 느리게 한다.',
+      description: '지정 구역에 8초 동안 울림을 깔아, 안의 적에게 계속 피해를 주고 35% 느리게 합니다.',
       cooldown: 50,
       etherCost: 35,
       unlockLevel: 3,
@@ -146,7 +146,7 @@ const commander: CommanderDef = {
     {
       id: 'rie_resonance',
       name: '공명',
-      description: '모든 아군의 공격 속도가 25% 빨라진다. 10초 지속.',
+      description: '모든 아군의 공격 속도가 25% 빨라집니다. 10초 지속.',
       cooldown: 85,
       etherCost: 45,
       unlockLevel: 4,
@@ -160,13 +160,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'rie_deputyEcho',
       name: '희미한 잔상',
-      description: '모든 아군의 공격 속도가 4% 빠르다.',
+      description: '모든 아군의 공격 속도가 4% 빠릅니다.',
       modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.04 }],
     },
     skill: {
       id: 'rie_deputyBurst',
       name: '잔향 폭발',
-      description: '지정한 곳의 메아리를 터뜨린다 (0.6초 뒤).',
+      description: '지정한 곳의 메아리를 터뜨립니다 (0.6초 뒤).',
       cooldown: 46,
       etherCost: 25,
       unlockLevel: 1,
@@ -180,7 +180,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_tunedResonance',
       name: '공명 조율',
-      description: '리엔 병력의 최대 체력이 랭크마다 6%, 공격력이 5% 늘어난다. (리엔 전용)',
+      description: '리엔 병력의 최대 체력이 랭크마다 6%, 공격력이 5% 늘어납니다. (리엔 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 15 }, { alloy: 250, ether: 30 }],
       researchTime: 12,

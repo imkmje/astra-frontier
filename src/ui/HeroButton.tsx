@@ -7,6 +7,7 @@ import type { CSSProperties } from 'react';
 import { heroDefOf, heroState, heroUnit } from '../engine/hero';
 import type { BattleState } from '../engine/types';
 import { HoldButton } from './HoldButton';
+import { josa } from '../engine/josa';
 
 interface Props { state: BattleState; onFocus: (uid: number) => void; onToast: (msg: string, ms?: number) => void }
 
@@ -22,13 +23,13 @@ export function HeroButton({ state: s, onFocus, onToast }: Props) {
   const fill = h ? h.hp / h.stats.maxHp : null;
   const sub = h ? `체력 ${Math.round((fill ?? 0) * 100)}% · ${rankText}${st.souls ? ` · 넋 ${st.souls}` : ''}` : `재출격 ${left}초`;
   const info = `${def.unit.name}: 쓰러져도 ${left || '잠시'}${left ? '초' : ''} 뒤 기지에서 다시 나옵니다. 주력 스킬은 ${nm} 곁(둘레 원 안)에서만 쓸 수 있습니다. `
-    + (next !== undefined ? `${nm}이(가) 적 ${next}기를 잡으면 ${st.rank + 1}단계 (지금 ${st.xp}기).` : `최고 단계입니다 (${st.xp}기 처치).`);
+    + (next !== undefined ? `${josa(nm, '이/가')} 적 ${next}기를 잡으면 ${st.rank + 1}단계 (지금 ${st.xp}기).` : `최고 단계입니다 (${st.xp}기 처치).`);
   return (
-    <HoldButton className="cbtn cut" keyId="hero" ariaLabel={`${def.unit.name}: ${sub}. 누르면 ${nm}(으)로 이동, 길게 누르면 설명`}
-      onTap={() => { if (h) onFocus(h.uid); else onToast(`${nm}이(가) 다시 나올 때까지 ${left}초 남았습니다`); }}
+    <HoldButton className="cbtn cut" keyId="hero" ariaLabel={`${def.unit.name}: ${sub}. 누르면 ${josa(nm, '으로/로')} 이동, 길게 누르면 설명`}
+      onTap={() => { if (h) onFocus(h.uid); else onToast(`${josa(nm, '이/가')} 다시 나올 때까지 ${left}초 남았습니다`); }}
       onHold={() => onToast(info, 5200)}
       style={{ ...S.btn, opacity: h ? 1 : 0.75 }} state={h ? undefined : 'aim'}>
-      <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{h ? nm : `${nm} 수리 중`}</span>
+      <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{h ? nm : `${nm} ${def.downWord ?? (def.callName ? '쓰러짐' : '수리 중')}`}</span>
       <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
       <span className="hud-bar" style={{ ...S.bar, width: `${(fill ?? 1 - left / Math.max(1, def.respawnSec)) * 100}%`, background: h && fill! < 0.3 ? '#ff6b5c' : 'var(--accent)' }} />
     </HoldButton>

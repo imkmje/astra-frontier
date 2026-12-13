@@ -14,13 +14,13 @@ const commander: CommanderDef = {
   name: '스카디',
   title: '설원의 사냥꾼',
   origin: '서리',
-  description: '눈보라 속에서 자란 서리족 사냥꾼. 얼음판을 깔아 병력을 미끄러지듯 달리게 하고, 발이 얼어붙은 적부터 깨뜨려 사냥한다.',
+  description: '눈보라 속에서 자란 서리족 사냥꾼. 얼음판을 깔아 병력을 미끄러지듯 달리게 하고, 발이 얼어붙은 적부터 깨뜨려 사냥합니다.',
   themeColor: '#e6f6ff',
   order: 17,
   startingSquad: [{ unitId: 'ska_hunter', count: 5 }, { unitId: 'ska_sled', count: 1 }],
   ultimate: {
     name: '대사냥',
-    description: '20초 동안 지도 전체가 얼음판이 된다(빙판 사냥터 규칙과 같음: 내 병력은 빨라지고 적은 미끄러져 느려짐). 그동안 스카디의 병력이 느려진 적을 칠 때 피해가 100% 더 커진다.',
+    description: '20초 동안 지도 전체가 얼음판이 됩니다(빙판 사냥터 규칙과 같음: 내 병력은 빨라지고 적은 미끄러져 느려짐). 그동안 스카디의 병력이 느려진 적을 칠 때 피해가 100% 더 커집니다.',
     targeting: { type: 'global' },
     effects: [
       { kind: 'buff', duration: 20, modifiers: [{ stat: 'shatter', op: 'add', value: 1.0, filter: SKA }] },
@@ -31,7 +31,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'iceHunt',
     name: '빙판 사냥터',
-    description: '충전이 차면 아군 곁(380 안)에 반경 220의 얼음판을 9초 동안 깐다. 얼음판 위의 내 병력은 이동 속도 +35%, 공격 속도 +20%. 위에 선 적은 미끄러져 이동 속도가 35% 떨어진다(느려진 적이라 파쇄가 든다). 끝나야 다시 충전된다.',
+    description: '충전이 차면 아군 곁(380 안)에 반경 220의 얼음판을 9초 동안 깝니다. 얼음판 위의 내 병력은 이동 속도 +35%, 공격 속도 +20%. 위에 선 적은 미끄러져 이동 속도가 35% 떨어집니다(느려진 적이라 파쇄가 듭니다). 끝나야 다시 충전됩니다.',
     radius: 220,
     recharge: 22,
     duration: 9,
@@ -42,7 +42,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'ska_shatter',
     name: '파쇄',
-    description: '스카디의 병력이 느려졌거나 얼어붙은 적을 칠 때 피해가 30% 커진다(한 대상을 노리는 공격만).',
+    description: '스카디의 병력이 느려졌거나 얼어붙은 적을 칠 때 피해가 30% 커집니다(한 대상을 노리는 공격만).',
     modifiers: [{ stat: 'shatter', op: 'add', value: 0.3, filter: SKA }],
   },
   doctrines: [
@@ -50,17 +50,17 @@ const commander: CommanderDef = {
       description: '파쇄 대신: 스카디의 병력 이동 속도 +15%, 공격력 +8%.',
       modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.15, filter: SKA }, { stat: 'attackDamage', op: 'mul', value: 0.08, filter: SKA }] },
     { id: 'ska_docSplinter', name: '얼음 쪼개기 교리', unlockLevel: 10,
-      description: '파쇄 대신 더 센 파쇄: 느려졌거나 얼어붙은 적에게 주는 피해가 50% 커진다.',
+      description: '파쇄 대신 더 센 파쇄: 느려졌거나 얼어붙은 적에게 주는 피해가 50% 커집니다.',
       modifiers: [{ stat: 'shatter', op: 'add', value: 0.5, filter: SKA }] },
     { id: 'ska_docHowl', name: '울부짖음 교리', unlockLevel: 15,
-      description: '파쇄 대신: 스카디의 병력 공격 속도 +14%, 맞은 적이 느려진다(냉기 +10%).',
+      description: '파쇄 대신: 스카디의 병력 공격 속도 +14%, 맞은 적이 느려집니다(냉기 +10%).',
       modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.14, filter: SKA }, { stat: 'chill', op: 'add', value: 0.1, filter: SKA }] },
   ],
   units: [
     {
       id: 'ska_hunter',
       name: '설원 추적자',
-      description: '하얀 위장복을 입은 빠른 사냥꾼 보병. 느려진 적을 쫓아가 깨뜨린다.',
+      description: '하얀 위장복을 입은 빠른 사냥꾼 보병. 느려진 적을 쫓아가 깨뜨립니다.',
       side: 'player',
       tags: ['infantry', 'light'],
       cost: { alloy: 55, ether: 0 },
@@ -75,7 +75,7 @@ const commander: CommanderDef = {
     {
       id: 'ska_sled',
       name: '빙판 질주차',
-      description: '얼음 위를 미끄러지는 날렵한 썰매 차량. 빠르게 파고들어 쌍열 기관포를 퍼붓는다.',
+      description: '얼음 위를 미끄러지는 날렵한 썰매 차량. 빠르게 파고들어 쌍열 기관포를 퍼붓습니다.',
       side: 'player',
       tags: ['vehicle', 'light'],
       cost: { alloy: 95, ether: 0 },
@@ -90,7 +90,7 @@ const commander: CommanderDef = {
     {
       id: 'ska_lance',
       name: '빙창 저격포',
-      description: '얼음 창을 레일로 쏘아 멀리 있는 한 대상을 꿰뚫는다. 얼어붙은 적에게는 치명적이다.',
+      description: '얼음 창을 레일로 쏘아 멀리 있는 한 대상을 꿰뚫습니다. 얼어붙은 적에게는 치명적입니다.',
       side: 'player',
       tags: ['vehicle', 'siege'],
       cost: { alloy: 135, ether: 20 },
@@ -105,7 +105,7 @@ const commander: CommanderDef = {
     {
       id: 'ska_wolf',
       name: '서리늑대 기갑',
-      description: '늑대처럼 낮게 웅크려 달리는 사냥용 보행 기갑. 빠르고, 가까운 적을 쌍발 얼음포로 물어뜯는다. 한 번에 하나만.',
+      description: '늑대처럼 낮게 웅크려 달리는 사냥용 보행 기갑. 빠르고, 가까운 적을 쌍발 얼음포로 물어뜯습니다. 한 번에 하나만.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 280, ether: 50 },
@@ -123,7 +123,7 @@ const commander: CommanderDef = {
     {
       id: 'ska_frostVolley',
       name: '결빙탄 일제 사격',
-      description: '지정한 곳에 얼음탄이 쏟아져 둘레(110)에 피해 60, 맞은 적은 4초 동안 50% 느려진다(파쇄가 든다).',
+      description: '지정한 곳에 얼음탄이 쏟아져 둘레(110)에 피해 60, 맞은 적은 4초 동안 50% 느려집니다(파쇄가 듭니다).',
       cooldown: 30,
       etherCost: 30,
       unlockLevel: 1,
@@ -150,7 +150,7 @@ const commander: CommanderDef = {
     {
       id: 'ska_shardStorm',
       name: '얼음 파편 폭풍',
-      description: '지정 방향으로 날카로운 얼음 파편이 쓸고 지나간다. 길이 420 · 폭 60의 띠 안 적에게 초당 피해 110을 2초 동안.',
+      description: '지정 방향으로 날카로운 얼음 파편이 쓸고 지나갑니다. 길이 420 · 폭 60의 띠 안 적에게 초당 피해 110을 2초 동안.',
       cooldown: 70,
       etherCost: 45,
       unlockLevel: 4,
@@ -164,13 +164,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'ska_deputyHunt',
       name: '사냥 본능',
-      description: '모든 아군 병력이 느려진 적을 칠 때 피해가 10% 커진다.',
+      description: '모든 아군 병력이 느려진 적을 칠 때 피해가 10% 커집니다.',
       modifiers: [{ stat: 'shatter', op: 'add', value: 0.1 }],
     },
     skill: {
       id: 'ska_deputyVolley',
       name: '결빙탄 일제 사격',
-      description: '지정한 곳에 얼음탄이 쏟아져 둘레(100)에 피해 50, 맞은 적은 4초 동안 50% 느려진다.',
+      description: '지정한 곳에 얼음탄이 쏟아져 둘레(100)에 피해 50, 맞은 적은 4초 동안 50% 느려집니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,
@@ -187,7 +187,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_huntersEdge',
       name: '사냥꾼의 날',
-      description: '스카디의 병력 공격력이 랭크마다 8% 늘어난다. (스카디 전용)',
+      description: '스카디의 병력 공격력이 랭크마다 8% 늘어납니다. (스카디 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

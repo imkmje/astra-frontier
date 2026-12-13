@@ -10,7 +10,7 @@ const units: UnitDef[] = [
   {
     id: 'en_leech',
     name: '허기 유충',
-    description: '바닥을 기어 와 달라붙는 작은 포식자. 빠르고 떼로 몰려오며, 물어뜯은 만큼 회복한다.',
+    description: '바닥을 기어 와 달라붙는 작은 포식자. 빠르고 떼로 몰려오며, 물어뜯은 만큼 회복합니다.',
     side: 'enemy',
     tags: ['infantry', 'bio', 'light'],
     cost: { alloy: 0, ether: 0 },
@@ -24,7 +24,7 @@ const units: UnitDef[] = [
   {
     id: 'en_maw',
     name: '아가리 포식자',
-    description: '사람 셋 크기의 턱 달린 짐승. 앞장서 달려들어 크게 물고, 물 때마다 많이 회복한다. 멀리서 녹여라.',
+    description: '사람 셋 크기의 턱 달린 짐승. 앞장서 달려들어 크게 물고, 물 때마다 많이 회복합니다. 멀리서 녹이십시오.',
     side: 'enemy',
     tags: ['bio', 'armored'],
     cost: { alloy: 0, ether: 0 },
@@ -39,7 +39,7 @@ const units: UnitDef[] = [
   {
     id: 'en_siphon',
     name: '흡열 촉수',
-    description: '떠다니며 멀리서 온기를 빨아들이는 촉수 덩어리. 맞은 쪽은 차갑게 식고(느려지고), 촉수는 그만큼 살아난다.',
+    description: '떠다니며 멀리서 온기를 빨아들이는 촉수 덩어리. 맞은 쪽은 차갑게 식고(느려지고), 촉수는 그만큼 살아납니다.',
     side: 'enemy',
     tags: ['bio', 'light'],
     cost: { alloy: 0, ether: 0 },
@@ -54,7 +54,7 @@ const units: UnitDef[] = [
   {
     id: 'en_brood',
     name: '알집 군주',
-    description: '거대한 알집을 등에 진 느린 괴물. 싸우는 내내 유충을 낳고, 큰 촉수로 멀리 내려친다.',
+    description: '거대한 알집을 등에 진 느린 괴물. 싸우는 내내 유충을 낳고, 큰 촉수로 멀리 내려칩니다.',
     side: 'enemy',
     tags: ['bio', 'heavy', 'armored'],
     cost: { alloy: 0, ether: 0 },
@@ -70,7 +70,7 @@ const units: UnitDef[] = [
   {
     id: 'en_abyss',
     name: '심연의 어미 「모라」',
-    description: '빙해 바닥에서 올라온 허기 무리의 주인. 아주 크고, 때린 만큼 회복하며, 싸우는 내내 유충을 낳는다. 체력 60% 아래에서 흡혈이 세지고 유충을 더 낳으며, 30% 아래에서는 사나워져 공격이 빨라진다.',
+    description: '빙해 바닥에서 올라온 허기 무리의 주인. 아주 크고, 때린 만큼 회복하며, 싸우는 내내 유충을 낳습니다. 체력 60% 아래에서 흡혈이 세지고 유충을 더 낳으며, 30% 아래에서는 사나워져 공격이 빨라집니다.',
     side: 'enemy',
     tags: ['boss', 'bio', 'heavy', 'armored'],
     cost: { alloy: 0, ether: 0 },

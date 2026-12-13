@@ -5,7 +5,7 @@ const units: UnitDef[] = [
   {
     id: 'en_swarmDrone',
     name: '돌격 드론',
-    description: '떼를 지어 달려드는 소형 자폭형 드론. 하나하나는 약하지만 수가 많다.',
+    description: '떼를 지어 달려드는 소형 자폭형 드론. 하나하나는 약하지만 수가 많습니다.',
     side: 'enemy',
     tags: ['drone', 'light'],
     cost: { alloy: 0, ether: 0 },
@@ -19,7 +19,7 @@ const units: UnitDef[] = [
   {
     id: 'en_infantry',
     name: '보병형 전투체',
-    description: '잔해 군단의 기본 전투 병력. 균형 잡힌 소총형 무장을 갖췄다.',
+    description: '잔해 군단의 기본 전투 병력. 균형 잡힌 소총형 무장을 갖췄습니다.',
     side: 'enemy',
     tags: ['infantry', 'mech'],
     cost: { alloy: 0, ether: 0 },
@@ -33,7 +33,7 @@ const units: UnitDef[] = [
   {
     id: 'en_crusher',
     name: '중장갑 파쇄기',
-    description: '두터운 장갑의 보행 병기. 근접 화력이 강력하고 소형 화기에는 거의 피해를 입지 않는다.',
+    description: '두터운 장갑의 보행 병기. 근접 화력이 강력하고 소형 화기에는 거의 피해를 입지 않습니다.',
     side: 'enemy',
     tags: ['mech', 'armored', 'heavy'],
     cost: { alloy: 0, ether: 0 },
@@ -47,7 +47,7 @@ const units: UnitDef[] = [
   {
     id: 'en_artillery',
     name: '포격 보행체',
-    description: '먼 거리에서 곡사포탄을 쏟아붓는 보행체. 구조물에도 큰 피해를 준다. 접근을 허용하면 취약하다.',
+    description: '먼 거리에서 곡사포탄을 쏟아붓는 보행체. 구조물에도 큰 피해를 줍니다. 접근을 허용하면 취약합니다.',
     side: 'enemy',
     tags: ['mech', 'armored'],
     cost: { alloy: 0, ether: 0 },
@@ -75,7 +75,7 @@ const units: UnitDef[] = [
   {
     id: 'en_escortCar',
     name: '호위 장갑차량',
-    description: '열차 편대를 호위하는 장갑 차량. 궤도를 따라 움직인다.',
+    description: '열차 편대를 호위하는 장갑 차량. 궤도를 따라 움직입니다.',
     side: 'enemy',
     tags: ['vehicle', 'train', 'armored'],
     cost: { alloy: 0, ether: 0 },
@@ -89,7 +89,7 @@ const units: UnitDef[] = [
   {
     id: 'en_cargoCar',
     name: '화물 객차',
-    description: '보급품을 실은 궤도 객차. 기관차에 이어져 느리게 달리며, 지붕의 기관총으로 가까운 적을 쏜다.',
+    description: '보급품을 실은 궤도 객차. 기관차에 이어져 느리게 달리며, 지붕의 기관총으로 가까운 적을 쏩니다.',
     side: 'enemy',
     tags: ['vehicle', 'train', 'armored'],
     cost: { alloy: 0, ether: 0 },
@@ -103,7 +103,7 @@ const units: UnitDef[] = [
   {
     id: 'en_bossTrain',
     name: '철갑 군단열차 「유령 급행」',
-    description: '잔해 군단의 이동 요새. 다중 포신과 중첩 보호막을 갖췄으며 느리지만 멈추지 않는다.',
+    description: '잔해 군단의 이동 요새. 다중 포신과 중첩 보호막을 갖췄으며 느리지만 멈추지 않습니다.',
     side: 'enemy',
     tags: ['boss', 'train', 'vehicle', 'heavy', 'armored'],
     cost: { alloy: 0, ether: 0 },

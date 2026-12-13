@@ -520,7 +520,7 @@ export function updateProjectiles(
     impact(s, ctx, units, p);
     p.impacted = true;
     if (p.def.style === 'beam' || p.def.style === 'rail') {
-      p.fade = 0.14;
+      p.fade = p.def.linger ?? 0.14;
       s.projectiles[w++] = p;
     }
   }

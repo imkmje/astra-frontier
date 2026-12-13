@@ -9,7 +9,7 @@ import { ScreenHeader } from './ScreenHeader';
 import { useState, type CSSProperties } from 'react';
 import { Toast, toast, type ToastMsg } from './Toast';
 import { commanders, deputyOptions, progression } from '../data/registry';
-import { groupByOrigin, groupDeputiesByOrigin, originSynergy, synergyText } from '../data/origins';
+import { groupByOrigin, groupDeputiesByOrigin, originOf, originSynergy, synergyText } from '../data/origins';
 import { DIFFICULTIES, difficultyOf } from '../engine/difficulty';
 import type { Difficulty, MissionDef, SaveData } from '../engine/types';
 import { expRecipients, levelFromExp, masteryFor } from '../store/saveManager';
@@ -23,6 +23,7 @@ import { Dialogue } from './Dialogue';
 import { missionKicker, type MissionFlag } from './MissionDetail';
 import { suppliesPrice } from '../data/sortieSupplies';
 import { SupplyPicker } from './SupplyPicker';
+import { josa } from '../engine/josa';
 
 const DIFF_KEY = 'astra-frontier.difficulty';
 
@@ -114,13 +115,13 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
             <div className="dep-board" role="radiogroup" aria-label="지원 부관">
               {groupDeputiesByOrigin(deputyOptions).map((g) => (
                 <div key={g.key} className="dep-group" role="group" aria-label={g.label}>
-                  <span className="dep-label">{g.label}{main && g.key !== 'dedicated' && g.items[0]?.origin === main.origin && <i className="syn-dot" aria-hidden />}</span>
+                  <span className="dep-label">{g.label}{main && g.key !== 'dedicated' && g.items[0]?.origin === originOf(main) && <i className="syn-dot" aria-hidden />}</span>
                   {g.items.map((d) => {
                     const blocked = lo.mainCommanderId === d.id;
                     return (
                       <button key={d.id} role="radio" aria-checked={lo.deputyId === d.id} aria-disabled={blocked || undefined} className={`dep-card${blocked ? ' is-main' : ''}`} style={{ ['--cmdr' as string]: d.themeColor }}
-                        aria-label={`${d.name}, ${blocked ? '주력으로 편성됨' : d.skill.name}`} title={blocked ? `${d.name}은(는) 이미 주력 사령관으로 나갑니다` : `${d.skill.description}\n패시브: ${d.passive.description}`}
-                        onClick={() => blocked ? setMsg(toast(`${d.name}은(는) 이미 주력 사령관으로 나갑니다. 같은 사람을 부관으로 함께 쓸 수는 없어요.`, 'bad')) : onPick('deputy', d.id)}>
+                        aria-label={`${d.name}, ${blocked ? '주력으로 편성됨' : d.skill.name}`} title={blocked ? `${josa(d.name, '은/는')} 이미 주력 사령관으로 나갑니다` : `${d.skill.description}\n패시브: ${d.passive.description}`}
+                        onClick={() => blocked ? setMsg(toast(`${josa(d.name, '은/는')} 이미 주력 사령관으로 나갑니다. 같은 사람을 부관으로 함께 쓸 수는 없어요.`, 'bad')) : onPick('deputy', d.id)}>
                         {blocked && <span className="dep-main-tag">주력 출전 중</span>}
                         <span className="dep-ico"><SkillIcon id={d.skill.id} glyph={d.skill.glyph} size={paintedIcon(d.skill.id) ? 34 : 24} /></span>
                         <span className="dep-txt">
@@ -190,7 +191,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                     <button key={c.id} role="radio" aria-checked={lo.allyId === c.id} className="ally-pick" style={{ ['--cmdr' as string]: c.themeColor }}
                       aria-label={`${c.name}, ${c.title}, ${levelFromExp(save.commanders[c.id]?.exp ?? 0, progression)}레벨`} onClick={() => onPick('ally', c.id)}>
                       <Portrait id={c.id} color={c.themeColor} size={44} />
-                      {main && c.origin === main.origin && <i className="syn-dot" aria-hidden />}
+                      {main && originOf(c) === originOf(main) && <i className="syn-dot" aria-hidden />}
                     </button>
                   ))}
                 </div>

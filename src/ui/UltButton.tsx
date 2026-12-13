@@ -28,7 +28,8 @@ export function UltButton({ state: s, aiming, onUse, onInfo, onToast }: Props) {
     const r = canUlt(s, 'player');
     if (!r.ok) {
       onToast(r.reason === 'charge' ? `궁극기 충전 ${Math.floor(st.charge * 100)}%. 시간이 지나거나 적을 잡으면 찹니다`
-        : r.reason === 'hero' ? '사령관이 다시 출격해야 쓸 수 있습니다' : '지금은 쓸 수 없습니다');
+        : r.reason === 'hero' ? '사령관이 다시 출격해야 쓸 수 있습니다'
+        : r.reason === 'empty' ? '주변에 적이 없습니다. 적 가까이 가서 쓰세요 (게이지는 그대로입니다)' : '지금은 쓸 수 없습니다');
       return;
     }
     onUse();
@@ -109,10 +110,10 @@ export function UltCutIn({ state: s }: { state: BattleState }) {
       <div className={`ult-band${WIDE.has(show.id) ? ' wide' : ''}`} style={{ ...S.band, ['--ult' as string]: color }}>
         {WIDE.has(show.id)
           ? <img className="ult-wide" src={`./portraits/wide/${show.id}.webp`} alt="" draggable={false} />
-          : <div style={S.face}><Portrait id={show.id} size={150} color={color} /></div>}
+          : <div style={S.face}><Portrait id={show.id} size={92} color={color} /></div>}
         <div style={{ display: 'grid', gap: 2, position: 'relative' }}>
-          <span style={{ fontSize: 15, color: 'rgba(255,255,255,0.75)', fontWeight: 600 }}>{show.who === 'allyAI' ? `동료 ${c?.name ?? ''}` : c?.name}</span>
-          <span style={{ fontSize: 'clamp(30px, 4.2vw, 46px)', fontWeight: 900, color, letterSpacing: '0.02em', textShadow: '0 2px 18px rgba(0,0,0,0.6)' }}>{show.name}</span>
+          <span style={{ fontSize: 13, color: 'rgba(255,255,255,0.75)', fontWeight: 600 }}>{show.who === 'allyAI' ? `동료 ${c?.name ?? ''}` : c?.name}</span>
+          <span style={{ fontSize: 'clamp(22px, 2.8vw, 32px)', fontWeight: 900, color, letterSpacing: '0.02em', textShadow: '0 2px 18px rgba(0,0,0,0.6)' }}>{show.name}</span>
         </div>
       </div>
     </div>
@@ -125,7 +126,8 @@ const S = {
     gap: 0, width: 100, height: 100, minWidth: 0, padding: 0, borderRadius: '50%',
   },
   ring: { position: 'absolute', inset: 3, width: 'calc(100% - 6px)', height: 'calc(100% - 6px)', pointerEvents: 'none' },
-  cut: { position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 40, display: 'grid', alignItems: 'center' },
-  band: { display: 'flex', alignItems: 'center', gap: 22, padding: '14px 8vw', height: 178 },
+  // 4.68 화면 가운데를 가리지 않게: 위쪽 띠로 작게, 화면 폭의 6할만
+  cut: { position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 40, display: 'grid', alignItems: 'start', paddingTop: 'clamp(70px, 11vh, 110px)' },
+  band: { display: 'flex', alignItems: 'center', gap: 16, padding: '8px 4vw', height: 112, width: 'min(720px, 62vw)' },
   face: { borderRadius: 12, overflow: 'hidden', boxShadow: '0 0 0 2px var(--ult), 0 10px 30px rgba(0,0,0,0.6)' },
 } satisfies Record<string, CSSProperties>;

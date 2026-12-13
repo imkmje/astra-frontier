@@ -15,41 +15,41 @@ export interface OriginDef {
 
 export const ORIGINS: Partial<Record<Origin, OriginDef>> = {
   강철: {
-    id: '강철', blurb: '개척 연합의 표준 기계화 부대. 장갑과 화력으로 밀어붙인다.',
-    trait: { name: '단단한 차체', description: '병력의 장갑이 1 늘어난다.' },
+    id: '강철', blurb: '개척 연합의 표준 기계화 부대. 장갑과 화력으로 밀어붙입니다.',
+    trait: { name: '단단한 차체', description: '병력의 장갑이 1 늘어납니다.' },
     modifiers: (unitIds) => [{ stat: 'armor', op: 'add', value: 1, filter: { unitIds } }],
   },
   공생: {
-    id: '공생', blurb: '길들인 군체 생물과 함께 싸운다. 상처를 스스로 메운다.',
-    trait: { name: '생체 재생', description: '생체 병력이 초당 최대 체력의 0.3%씩 스스로 회복한다.' },
+    id: '공생', blurb: '길들인 군체 생물과 함께 싸웁니다. 상처를 스스로 메웁니다.',
+    trait: { name: '생체 재생', description: '생체 병력이 초당 최대 체력의 0.3%씩 스스로 회복합니다.' },
     modifiers: () => [{ stat: 'regen', op: 'add', value: 0.003, filter: { tagsAny: ['bio'] } }],
   },
   위상: {
-    id: '위상', blurb: '공간을 접는 위상 기술. 맞기 직전 몸을 비켜 흘리고, 관문으로 전장을 건너뛴다.',
-    trait: { name: '위상 회피', description: '병력이 8초마다 한 번, 받는 공격 하나를 몸을 비켜 흘려 보낸다(피해 없음).' },
+    id: '위상', blurb: '공간을 접는 위상 기술. 맞기 직전 몸을 비켜 흘리고, 관문으로 전장을 건너뜁니다.',
+    trait: { name: '위상 회피', description: '병력이 8초마다 한 번, 받는 공격 하나를 몸을 비켜 흘려 보냅니다(피해 없음).' },
     modifiers: (unitIds) => [{ stat: 'phaseEvade', op: 'add', value: 8, filter: { unitIds } }],
   },
   항성: {
-    id: '항성', blurb: '항성 빛을 모아 쓰는 부대. 얇은 빛의 막이 먼저 맞아 준다.',
-    trait: { name: '항성 보호막', description: '병력이 보호막 30을 두르고, 보호막은 초당 3씩 다시 찬다.' },
+    id: '항성', blurb: '항성 빛을 모아 쓰는 부대. 얇은 빛의 막이 먼저 맞아 줍니다.',
+    trait: { name: '항성 보호막', description: '병력이 보호막 30을 두르고, 보호막은 초당 3씩 다시 찹니다.' },
     modifiers: (unitIds) => [
       { stat: 'maxShield', op: 'add', value: 30, filter: { unitIds } },
       { stat: 'shieldRegen', op: 'add', value: 3, filter: { unitIds } },
     ],
   },
   잔향: {
-    id: '잔향', blurb: '사라진 것의 메아리를 붙잡아 싸운다. 쓰러져도 흔적이 남는다.',
-    trait: { name: '잔향 파동', description: '병력이 쓰러지면 그 자리에서 최대 체력의 25%만큼 주변(반지름 80) 적에게 피해를 준다.' },
+    id: '잔향', blurb: '사라진 것의 메아리를 붙잡아 싸웁니다. 쓰러져도 흔적이 남습니다.',
+    trait: { name: '잔향 파동', description: '병력이 쓰러지면 그 자리에서 최대 체력의 25%만큼 주변(반지름 80) 적에게 피해를 줍니다.' },
     modifiers: (unitIds) => [{ stat: 'echoPulse', op: 'add', value: 0.25, filter: { unitIds } }],
   },
   고철: {
-    id: '고철', blurb: '버려진 잔해를 주워 고쳐 쓰는 부대. 잃어도 빨리 다시 선다.',
-    trait: { name: '고철 회수', description: '병력이 쓰러지면 그 자재 비용의 15%를 돌려받는다.' },
+    id: '고철', blurb: '버려진 잔해를 주워 고쳐 쓰는 부대. 잃어도 빨리 다시 섭니다.',
+    trait: { name: '고철 회수', description: '병력이 쓰러지면 그 자재 비용의 15%를 돌려받습니다.' },
     modifiers: (unitIds) => [{ stat: 'scrapRefund', op: 'add', value: 0.15, filter: { unitIds } }],
   },
   서리: {
-    id: '서리', blurb: '얼음 행성의 혹한을 견뎌 낸 부대. 맞은 적의 발을 얼려 묶어 둔다.',
-    trait: { name: '냉기', description: '병력에게 맞은 적이 2초 동안 15% 느려진다. 계속 맞으면 겹쳐서 최대 30%까지 느려진다.' },
+    id: '서리', blurb: '얼음 행성의 혹한을 견뎌 낸 부대. 맞은 적의 발을 얼려 묶어 둡니다.',
+    trait: { name: '냉기', description: '병력에게 맞은 적이 2초 동안 15% 느려집니다. 계속 맞으면 겹쳐서 최대 30%까지 느려집니다.' },
     modifiers: (unitIds) => [{ stat: 'chill', op: 'add', value: 0.15, filter: { unitIds } }],
   },
 };
@@ -57,7 +57,7 @@ export const ORIGINS: Partial<Record<Origin, OriginDef>> = {
 export const originOf = (c: CommanderDef): Origin => c.origin ?? '강철';
 /** (3.31) 화면에 보이는 세력 이름. 데이터 속 기원 id(강철·공생 …)는 저장 호환을 위해 그대로 둔다 */
 export const ORIGIN_NAME: Record<Origin, string> = {
-  강철: '개척 연합', 공생: '군체', 위상: '결정체', 항성: '태양족', 잔향: '망령', 결정: '결정체', 고철: '유랑단', 서리: '서리족',
+  강철: '개척 연합', 공생: '군체', 위상: '위상', 항성: '태양족', 잔향: '망령', 결정: '위상', 고철: '유랑단', 서리: '서리족',
 };
 export const originName = (o: Origin | undefined): string => ORIGIN_NAME[o ?? '강철'];
 export function originModifiers(c: CommanderDef): StatModifier[] {

@@ -5,13 +5,13 @@ const commander: CommanderDef = {
   name: '아이언클레드',
   title: '공성 기갑 사령관',
   description:
-    '포병 사령관. 보행기갑과 레일건 전차를 제자리에 고정(공성 모드)해 사거리와 화력을 끌어올리고, 포격으로 적의 진격을 멀리서 부순다. 대신 고정된 포대는 움직이지 못한다.',
+    '포병 사령관. 보행기갑과 레일건 전차를 제자리에 고정(공성 모드)해 사거리와 화력을 끌어올리고, 포격으로 적의 진격을 멀리서 부숩니다. 대신 고정된 포대는 움직이지 못합니다.',
   themeColor: '#f0a03c',
   order: 2,
   startingSquad: [{ unitId: 'icl_scoutCar', count: 4 }],
   ultimate: {
     name: '전 포열 동시 사격',
-    description: '지도 위 공성 보행기갑·레일건 전차가 모두 그 자리에서 공성 모드로 선다. 그리고 고른 넓은 구역(반지름 260)에 10초 동안 포탄 30발이 쏟아진다.',
+    description: '지도 위 공성 보행기갑·레일건 전차가 모두 그 자리에서 공성 모드로 섭니다. 그리고 고른 넓은 구역(반지름 260)에 10초 동안 포탄 30발이 쏟아집니다.',
     targeting: { type: 'point', previewRadius: 260 },
     effects: [
       { kind: 'bombardment', shells: 30, interval: 0.33, spread: 260, shellRadius: 70, damagePerShell: 110 },
@@ -22,12 +22,12 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'siegeMode',
     name: '공성 모드',
-    description: '선택한 공성 보행기갑·레일건 전차를 제자리에 고정한다. 고정하는 데 잠깐 걸리고, 고정된 동안 움직일 수 없지만 사거리·공격력·장갑이 오른다. 다시 누르면 해제.',
+    description: '선택한 공성 보행기갑·레일건 전차를 제자리에 고정합니다. 고정하는 데 잠깐 걸리고, 고정된 동안 움직일 수 없지만 사거리·공격력·장갑이 오릅니다. 다시 누르면 해제.',
   },
   passive: {
     id: 'icl_siegeDoctrine',
     name: '공성 교리',
-    description: '모든 아군의 장갑과 방어막이 15% 증가하고, 공성 병종의 구조물 대상 피해가 25% 증가한다.',
+    description: '모든 아군의 장갑과 방어막이 15% 증가하고, 공성 병종의 구조물 대상 피해가 25% 증가합니다.',
     modifiers: [
       { stat: 'armor', op: 'mul', value: 0.15 },
       { stat: 'maxShield', op: 'mul', value: 0.15 },
@@ -36,20 +36,20 @@ const commander: CommanderDef = {
   },
   doctrines: [
     { id: 'ic_docArtillery', name: '포병 우선 교리', unlockLevel: 6,
-      description: '공성 교리 대신: 공성 병종의 사거리가 10% 늘고, 모든 아군의 시설 대상 피해가 15% 늘어난다.',
+      description: '공성 교리 대신: 공성 병종의 사거리가 10% 늘고, 모든 아군의 시설 대상 피해가 15% 늘어납니다.',
       modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.1, filter: { tagsAny: ['siege'] } }, { stat: 'siegeDamage', op: 'mul', value: 0.15 }] },
     { id: 'ic_docMobile', name: '기동 기갑 교리', unlockLevel: 10,
-      description: '공성 교리 대신: 차량의 이동 속도가 20% 빨라지고, 모든 병력의 생산 시간이 15% 줄어든다.',
+      description: '공성 교리 대신: 차량의 이동 속도가 20% 빨라지고, 모든 병력의 생산 시간이 15% 줄어듭니다.',
       modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.2, filter: { tagsAny: ['vehicle'] } }, { stat: 'buildTime', op: 'mul', value: -0.15 }] },
     { id: 'ic_docBastion', name: '철옹성 교리', unlockLevel: 15,
-      description: '공성 교리 대신: 모든 아군 받는 피해 -8%, 시설 대상 피해 +10%. 밀어붙이기보다 버티며 깎는다.',
+      description: '공성 교리 대신: 모든 아군 받는 피해 -8%, 시설 대상 피해 +10%. 밀어붙이기보다 버티며 깎습니다.',
       modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.08 }, { stat: 'siegeDamage', op: 'mul', value: 0.1 }] },
   ],
   units: [
     {
       id: 'icl_scoutCar',
       name: '경장갑 정찰차',
-      description: '빠르고 저렴한 경장갑 차량. 시야가 넓어 전선 정찰과 견제에 적합하다.',
+      description: '빠르고 저렴한 경장갑 차량. 시야가 넓어 전선 정찰과 견제에 적합합니다.',
       side: 'player',
       tags: ['vehicle', 'light'],
       cost: { alloy: 100, ether: 0 },
@@ -65,7 +65,7 @@ const commander: CommanderDef = {
     {
       id: 'icl_siegeWalker',
       name: '공성 보행기갑',
-      description: '곡사 포를 탑재한 중형 보행 기갑. 범위 피해를 주고 구조물에 강하다. 공성 모드로 고정하면 사거리 +40%, 공격력 +30%, 장갑 +2.',
+      description: '곡사 포를 탑재한 중형 보행 기갑. 범위 피해를 주고 구조물에 강합니다. 공성 모드로 고정하면 사거리 +40%, 공격력 +30%, 장갑 +2.',
       side: 'player',
       tags: ['mech', 'siege', 'armored'],
       cost: { alloy: 200, ether: 0 },
@@ -89,7 +89,7 @@ const commander: CommanderDef = {
     {
       id: 'icl_repairDrone',
       name: '수리 드론',
-      description: '주변 아군 기계 병력을 지속적으로 수리하는 지원 드론. 공격은 하지 않는다.',
+      description: '주변 아군 기계 병력을 지속적으로 수리하는 지원 드론. 공격은 하지 않습니다.',
       side: 'player',
       tags: ['drone', 'support', 'light'],
       cost: { alloy: 90, ether: 10 },
@@ -131,7 +131,7 @@ const commander: CommanderDef = {
     {
       id: 'icl_carpetBombardment',
       name: '전술 포격 융단',
-      description: '지정 지점 일대에 포탄 10발을 연달아 떨어뜨린다. 포탄마다 0.6초 전에 착탄 표시가 뜬다.',
+      description: '지정 지점 일대에 포탄 10발을 연달아 떨어뜨립니다. 포탄마다 0.6초 전에 착탄 표시가 뜹니다.',
       cooldown: 70,
       etherCost: 45,
       unlockLevel: 1,
@@ -145,7 +145,7 @@ const commander: CommanderDef = {
     {
       id: 'icl_siegeVolley',
       name: '일제 사격',
-      description: '공성 모드로 고정된 아군 포대가 모두 지정 지점에 강화 포탄을 한 발씩 쏜다 (평소 공격력의 2.5배, 넓은 폭발). 지점이 포대 사거리의 1.5배 안이어야 쏜다.',
+      description: '공성 모드로 고정된 아군 포대가 모두 지정 지점에 강화 포탄을 한 발씩 쏩니다 (평소 공격력의 2.5배, 넓은 폭발). 지점이 포대 사거리의 1.5배 안이어야 쏩니다.',
       cooldown: 45,
       etherCost: 30,
       unlockLevel: 3,
@@ -157,7 +157,7 @@ const commander: CommanderDef = {
     {
       id: 'icl_batteryOverheat',
       name: '포열 과열',
-      description: '12초 동안 모든 공성 병종의 공격 간격이 35% 짧아지고 공격력이 10% 오른다.',
+      description: '12초 동안 모든 공성 병종의 공격 간격이 35% 짧아지고 공격력이 10% 오릅니다.',
       cooldown: 90,
       etherCost: 40,
       unlockLevel: 4,
@@ -180,13 +180,13 @@ const commander: CommanderDef = {
     passive: {
       id: 'icl_deputyPlating',
       name: '보강 장갑판',
-      description: '모든 아군의 최대 체력이 6% 증가한다.',
+      description: '모든 아군의 최대 체력이 6% 증가합니다.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.06 }],
     },
     skill: {
       id: 'icl_emergencyRepair',
       name: '긴급 수리 장',
-      description: '전 아군 병력의 체력을 즉시 150 회복시킨다.',
+      description: '전 아군 병력의 체력을 즉시 150 회복시킵니다.',
       cooldown: 60,
       etherCost: 25,
       unlockLevel: 1,
@@ -200,7 +200,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_siegeWarhead',
       name: '공성 탄두',
-      description: '공성 병종의 구조물 대상 피해가 랭크마다 25% 늘어난다. (아이언클레드 전용)',
+      description: '공성 병종의 구조물 대상 피해가 랭크마다 25% 늘어납니다. (아이언클레드 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 160, ether: 10 }, { alloy: 280, ether: 25 }],
       researchTime: 12,

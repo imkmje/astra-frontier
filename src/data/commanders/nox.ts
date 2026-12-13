@@ -12,13 +12,13 @@ const commander: CommanderDef = {
   name: '녹스',
   title: '일식의 수호자',
   origin: '항성',
-  description: '태양족 가운데 그늘을 지키는 자. 궤도의 차광막으로 해를 가려 전장 한 곳을 한낮의 밤으로 만들고, 그 어둠 속에 병력을 숨긴다.',
+  description: '태양족 가운데 그늘을 지키는 자. 궤도의 차광막으로 해를 가려 전장 한 곳을 한낮의 밤으로 만들고, 그 어둠 속에 병력을 숨깁니다.',
   themeColor: '#ffb04a',
   order: 13,
   startingSquad: [{ unitId: 'nox_orb', count: 4 }, { unitId: 'nox_wall', count: 2 }],
   ultimate: {
     name: '개기 일식',
-    description: '18초 동안 지도 전체에 일식이 드리운다. 모든 적의 사거리가 줄고, 내 병력은 어디서든 숨는다(일식 규칙과 같음). 고유 장치 일식과 함께 쓸 수 있다.',
+    description: '18초 동안 지도 전체에 일식이 드리웁니다. 모든 적의 사거리가 줄고, 내 병력은 어디서든 숨습니다(일식 규칙과 같음). 고유 장치 일식과 함께 쓸 수 있습니다.',
     targeting: { type: 'global' },
     effects: [],
     special: { kind: 'eclipse', duration: 18 },
@@ -27,7 +27,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'eclipse',
     name: '일식',
-    description: '충전이 차면 아군 곁(380 안)에 반경 240의 어둠을 14초 동안 드리운다. 어둠 속의 적은 사거리가 35% 짧아진다. 어둠 속의 내 병력은 숨어서, 적이 90 안까지 다가와야만 노릴 수 있고, 보호막이 두 배 빨리 찬다. 일식이 끝나야 다시 충전된다.',
+    description: '충전이 차면 아군 곁(380 안)에 반경 240의 어둠을 14초 동안 드리웁니다. 어둠 속의 적은 사거리가 35% 짧아집니다. 어둠 속의 내 병력은 숨어서, 적이 90 안까지 다가와야만 노릴 수 있고, 보호막이 두 배 빨리 찹니다. 일식이 끝나야 다시 충전됩니다.',
     radius: 240,
     recharge: 25,
     duration: 14,
@@ -39,12 +39,12 @@ const commander: CommanderDef = {
   passive: {
     id: 'nox_dusk',
     name: '황혼의 막',
-    description: '녹스의 병력은 보호막 회복 속도가 25% 빠르다.',
+    description: '녹스의 병력은 보호막 회복 속도가 25% 빠릅니다.',
     modifiers: [{ stat: 'shieldRegen', op: 'mul', value: 0.25, filter: NOX }],
   },
   doctrines: [
     { id: 'nox_docAmbush', name: '매복 교리', unlockLevel: 6,
-      description: '황혼의 막 대신: 녹스의 병력 공격력이 10% 늘어난다. 숨어서 먼저 친다.',
+      description: '황혼의 막 대신: 녹스의 병력 공격력이 10% 늘어납니다. 숨어서 먼저 칩니다.',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: NOX }] },
     { id: 'nox_docUmbra', name: '본그림자 교리', unlockLevel: 10,
       description: '황혼의 막 대신: 녹스의 병력 최대 보호막 +20%.',
@@ -57,7 +57,7 @@ const commander: CommanderDef = {
     {
       id: 'nox_orb',
       name: '그림자 구슬',
-      description: '빛을 삼키는 검은 구슬. 늘 숨어 있어서 적은 120 안까지 다가와야 노릴 수 있다. 다만 쏘고 나면 1.2초 동안 드러난다(일식 속에서는 계속 숨는다).',
+      description: '빛을 삼키는 검은 구슬. 늘 숨어 있어서 적은 120 안까지 다가와야 노릴 수 있습니다. 다만 쏘고 나면 1.2초 동안 드러납니다(일식 속에서는 계속 숨습니다).',
       side: 'player',
       tags: ['drone', 'light'],
       cost: { alloy: 81, ether: 0 },
@@ -73,7 +73,7 @@ const commander: CommanderDef = {
     {
       id: 'nox_wall',
       name: '차단벽',
-      description: '빛의 막을 펼친 방패 기체. 두꺼운 보호막(240)이 먼저 맞아 주고, 어둠 속에서는 그 막이 훨씬 빨리 찬다. 공격은 약하다.',
+      description: '빛의 막을 펼친 방패 기체. 두꺼운 보호막(240)이 먼저 맞아 주고, 어둠 속에서는 그 막이 훨씬 빨리 찹니다. 공격은 약합니다.',
       side: 'player',
       tags: ['mech', 'armored'],
       cost: { alloy: 138, ether: 0 },
@@ -88,7 +88,7 @@ const commander: CommanderDef = {
     {
       id: 'nox_corona',
       name: '코로나 포',
-      description: '가려진 해의 테두리 빛을 모아 쏘는 포대. 뭉친 적 둘레(45)를 함께 태운다.',
+      description: '가려진 해의 테두리 빛을 모아 쏘는 포대. 뭉친 적 둘레(45)를 함께 태웁니다.',
       side: 'player',
       tags: ['mech', 'siege'],
       cost: { alloy: 163, ether: 20 },
@@ -133,7 +133,7 @@ const commander: CommanderDef = {
     {
       id: 'nox_shroud',
       name: '그늘 장막',
-      description: '지정 구역(160) 안의 내 병력이 8초 동안 받는 피해가 25% 줄어든다.',
+      description: '지정 구역(160) 안의 내 병력이 8초 동안 받는 피해가 25% 줄어듭니다.',
       cooldown: 50,
       etherCost: 30,
       unlockLevel: 3,
@@ -145,7 +145,7 @@ const commander: CommanderDef = {
     {
       id: 'nox_rain',
       name: '빛살 낙하',
-      description: '지정 구역에 차광막 틈으로 새어 나온 빛살 8줄기가 떨어진다. 한 줄기마다 둘레 40에 피해 45.',
+      description: '지정 구역에 차광막 틈으로 새어 나온 빛살 8줄기가 떨어집니다. 한 줄기마다 둘레 40에 피해 45.',
       cooldown: 75,
       etherCost: 45,
       unlockLevel: 4,
@@ -159,7 +159,7 @@ const commander: CommanderDef = {
     passive: {
       id: 'nox_deputyShade',
       name: '그늘',
-      description: '모든 아군이 받는 피해가 4% 줄어든다.',
+      description: '모든 아군이 받는 피해가 4% 줄어듭니다.',
       modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.04 }],
     },
     skill: {
@@ -179,7 +179,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_duskPlating',
       name: '황혼 차광판',
-      description: '녹스의 병력 최대 보호막이 랭크마다 12% 늘어난다. (녹스 전용)',
+      description: '녹스의 병력 최대 보호막이 랭크마다 12% 늘어납니다. (녹스 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
       researchTime: 12,

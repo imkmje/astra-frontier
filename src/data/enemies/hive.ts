@@ -8,7 +8,7 @@ const units: UnitDef[] = [
   {
     id: 'en_mite',
     name: '결정 진드기',
-    description: '바닥을 기어 다니며 떼로 덤비는 작은 군체. 빠르지만 아주 약하다.',
+    description: '바닥을 기어 다니며 떼로 덤비는 작은 군체. 빠르지만 아주 약합니다.',
     side: 'enemy',
     tags: ['light'],
     cost: { alloy: 0, ether: 0 },
@@ -22,7 +22,7 @@ const units: UnitDef[] = [
   {
     id: 'en_spitter',
     name: '산성 포자충',
-    description: '멀리서 산성 포자를 뱉어 좁은 범위에 피해를 준다. 뭉쳐 있는 보병에게 위험하다.',
+    description: '멀리서 산성 포자를 뱉어 좁은 범위에 피해를 줍니다. 뭉쳐 있는 보병에게 위험합니다.',
     side: 'enemy',
     tags: ['light'],
     cost: { alloy: 0, ether: 0 },
@@ -37,7 +37,7 @@ const units: UnitDef[] = [
   {
     id: 'en_carapace',
     name: '갑각 수호충',
-    description: '두꺼운 결정 껍질로 덮인 대형 군체. 느리지만 맞아도 잘 버틴다.',
+    description: '두꺼운 결정 껍질로 덮인 대형 군체. 느리지만 맞아도 잘 버팁니다.',
     side: 'enemy',
     tags: ['armored', 'heavy'],
     cost: { alloy: 0, ether: 0 },
@@ -52,7 +52,7 @@ const units: UnitDef[] = [
   {
     id: 'en_wraith',
     name: '그림자 날개',
-    description: '하늘을 나는 군체. 바위와 절벽을 넘어 곧장 날아와 후방을 노린다.',
+    description: '하늘을 나는 군체. 바위와 절벽을 넘어 곧장 날아와 후방을 노립니다.',
     side: 'enemy',
     tags: ['air', 'light'],
     cost: { alloy: 0, ether: 0 },
@@ -66,7 +66,7 @@ const units: UnitDef[] = [
   {
     id: 'en_hiveMother',
     name: '여왕 군체 「모태」',
-    description: '결정 군체의 우두머리. 싸우는 동안에도 진드기를 계속 낳는다. 체력 60% 아래에서 껍질이 단단해지고(받는 피해 -20%) 새끼를 더 낳으며, 30% 아래에서는 사나워진다.',
+    description: '결정 군체의 우두머리. 싸우는 동안에도 진드기를 계속 낳습니다. 체력 60% 아래에서 껍질이 단단해지고(받는 피해 -20%) 새끼를 더 낳으며, 30% 아래에서는 사나워집니다.',
     side: 'enemy',
     tags: ['boss', 'heavy', 'armored'],
     cost: { alloy: 0, ether: 0 },

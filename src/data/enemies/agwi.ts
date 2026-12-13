@@ -10,7 +10,7 @@ const units: UnitDef[] = [
   {
     id: 'en_grasp',
     name: '아귀의 손',
-    description: '땅을 뚫고 올라온 거대한 손. 느리지만 단단하고, 움켜쥔 것의 체력을 빨아 제 몸을 메운다. 앞줄로 막고 뒤에서 녹여라.',
+    description: '땅을 뚫고 올라온 거대한 손. 느리지만 단단하고, 움켜쥔 것의 체력을 빨아 제 몸을 메웁니다. 앞줄로 막고 뒤에서 녹이십시오.',
     side: 'enemy',
     tags: ['bio', 'heavy', 'armored'],
     cost: { alloy: 0, ether: 0 },
@@ -25,7 +25,7 @@ const units: UnitDef[] = [
   {
     id: 'en_voice',
     name: '아귀의 목소리',
-    description: '문틈에서 흘러나온 속삭임이 뭉친 덩어리. 멀리서 온기를 빼앗아 맞은 쪽을 크게 느리게 한다. 몸은 약하니 먼저 끊어라.',
+    description: '문틈에서 흘러나온 속삭임이 뭉친 덩어리. 멀리서 온기를 빼앗아 맞은 쪽을 크게 느리게 합니다. 몸은 약하니 먼저 끊으십시오.',
     side: 'enemy',
     tags: ['bio', 'light'],
     cost: { alloy: 0, ether: 0 },
@@ -40,7 +40,7 @@ const units: UnitDef[] = [
   {
     id: 'en_agwi',
     name: '문 너머의 「아귀」',
-    description: '하늘문에서 반쯤 빠져나온 거대한 입과 팔. 거의 움직이지 않지만 아주 단단하고, 멀리까지 내려치며, 싸우는 내내 아귀의 손을 내민다. 체력 66% 아래에서 손을 더 내밀고 흡혈이 세지며, 33% 아래에서는 문이 닫히려 해 몸부림치며 공격이 빨라진다.',
+    description: '하늘문에서 반쯤 빠져나온 거대한 입과 팔. 거의 움직이지 않지만 아주 단단하고, 멀리까지 내려치며, 싸우는 내내 아귀의 손을 내밉니다. 체력 66% 아래에서 손을 더 내밀고 흡혈이 세지며, 33% 아래에서는 문이 닫히려 해 몸부림치며 공격이 빨라집니다.',
     side: 'enemy',
     tags: ['boss', 'bio', 'heavy', 'armored'],
     cost: { alloy: 0, ether: 0 },

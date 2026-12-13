@@ -5,6 +5,7 @@
 import { unitById } from '../data/registry';
 import { mechanicOf } from '../engine/mechanics';
 import type { BattleState } from '../engine/types';
+import { josa } from '../engine/josa';
 
 export interface MechanicHint {
   /** 단계 이름 (바뀌면 카드를 다시 보여 준다) */
@@ -40,10 +41,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
     case 'titanCannon': {
       const name = unitById.get(m.unitId)?.name ?? '거대 병기';
       const titan = mine.some((u) => u.defId === m.unitId);
-      if (!titan) return { key: 'titan-none', now: false, title: '로건의 고유 장치: 성채 주포', text: `주포는 ${name}이(가) 전장에 있어야 쏠 수 있습니다. 오른쪽 아래 생산 카드에서 ${name}을(를) 뽑아 두세요.` };
+      if (!titan) return { key: 'titan-none', now: false, title: '로건의 고유 장치: 성채 주포', text: `주포는 ${josa(name, '이/가')} 전장에 있어야 쏠 수 있습니다. 오른쪽 아래 생산 카드에서 ${josa(name, '을/를')} 뽑아 두세요.` };
       return s.mechanic.charge >= 1
         ? { key: 'titan-ready', now: true, title: '성채 주포 발사 준비 완료', text: '깜빡이는 [성채 주포]를 누른 뒤, 적이 가장 많이 뭉친 곳을 누르세요. 넓은 범위를 한 번에 쓸어 버립니다.' }
-        : { key: 'titan-charge', now: false, title: '성채 주포 충전 중', text: `${name}이(가) 있는 동안 주포가 천천히 충전됩니다. 다 차면 다시 알려 드릴게요.` };
+        : { key: 'titan-charge', now: false, title: '성채 주포 충전 중', text: `${josa(name, '이/가')} 있는 동안 주포가 천천히 충전됩니다. 다 차면 다시 알려 드릴게요.` };
     }
     case 'phaseGate':
       return s.mechanic.charge >= 1

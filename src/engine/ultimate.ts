@@ -31,7 +31,7 @@ export const ULT_START = 0.25;
 export const ULT_COLOR = '#ffd36b';
 const FALLEN_MAX = 12;
 
-export type UltCastResult = { ok: true } | { ok: false; reason: 'locked' | 'charge' | 'hero' | 'range' };
+export type UltCastResult = { ok: true } | { ok: false; reason: 'locked' | 'charge' | 'hero' | 'range' | 'empty' };
 
 /** 전투 시작 때 게이지를 만든다 (해금이 안 됐거나 궁극기가 없으면 만들지 않는다) */
 export function initUlt(main: CommanderDef, level: number, ally: CommanderDef | null, allyLevel: number): BattleState['ult'] {
@@ -113,6 +113,12 @@ export function canUlt(s: BattleState, who: MechanicOwner = 'player'): UltCastRe
   if (!st || !ult) return { ok: false, reason: 'locked' };
   if (st.charge < 1) return { ok: false, reason: 'charge' };
   if (ult.atHero) { const h = heroUnit(s, who); if (!h || h.hp <= 0) return { ok: false, reason: 'hero' }; }
+  // (4.68) 레녹스 비행 포격: 둘레에 적이 하나도 없으면 10초 동안 아무것도 못 쏘고 게이지만 날린다 → 막는다
+  if (ult.special?.kind === 'skyStrike') {
+    const h = heroUnit(s, who);
+    const R = ult.special.radius;
+    if (h && !s.units.some((u) => u.side === 'enemy' && u.hp > 0 && (u.pos.x - h.pos.x) ** 2 + (u.pos.y - h.pos.y) ** 2 <= R * R)) return { ok: false, reason: 'empty' };
+  }
   return { ok: true };
 }
 

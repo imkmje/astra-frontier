@@ -10,7 +10,7 @@ const units: UnitDef[] = [
   {
     id: 'en_shard',
     name: '파편 수호체',
-    description: '사람만 한 흑요석 조각 병사. 약하지만 보호막을 두르고, 쓰러질 때 파편이 터져 주변을 다치게 한다.',
+    description: '사람만 한 흑요석 조각 병사. 약하지만 보호막을 두르고, 쓰러질 때 파편이 터져 주변을 다치게 합니다.',
     side: 'enemy',
     tags: ['infantry', 'mech', 'light'],
     cost: { alloy: 0, ether: 0 },
@@ -24,7 +24,7 @@ const units: UnitDef[] = [
   {
     id: 'en_spear',
     name: '창날 결정체',
-    description: '떠다니며 멀리서 불씨 창을 꽂는 결정체. 한 발이 아프다. 보호막이 두꺼워 집중 공격으로 벗겨야 한다.',
+    description: '떠다니며 멀리서 불씨 창을 꽂는 결정체. 한 발이 아픕니다. 보호막이 두꺼워 집중 공격으로 벗겨야 합니다.',
     side: 'enemy',
     tags: ['mech', 'light'],
     cost: { alloy: 0, ether: 0 },
@@ -39,7 +39,7 @@ const units: UnitDef[] = [
   {
     id: 'en_colossus',
     name: '방벽 거상',
-    description: '두 다리로 걷는 흑요석 거상. 두꺼운 장갑 위에 큰 보호막을 두르고 앞장선다. 보호막이 벗겨진 틈을 노려라.',
+    description: '두 다리로 걷는 흑요석 거상. 두꺼운 장갑 위에 큰 보호막을 두르고 앞장섭니다. 보호막이 벗겨진 틈을 노리십시오.',
     side: 'enemy',
     tags: ['mech', 'armored', 'heavy'],
     cost: { alloy: 0, ether: 0 },
@@ -54,7 +54,7 @@ const units: UnitDef[] = [
   {
     id: 'en_obelisk',
     name: '공명 오벨리스크',
-    description: '천천히 기어 오는 포대 결정. 아주 멀리서 땅을 울리는 포탄을 떨어뜨려 뭉친 병력과 건물을 부순다.',
+    description: '천천히 기어 오는 포대 결정. 아주 멀리서 땅을 울리는 포탄을 떨어뜨려 뭉친 병력과 건물을 부숩니다.',
     side: 'enemy',
     tags: ['mech', 'siege'],
     cost: { alloy: 0, ether: 0 },
@@ -69,7 +69,7 @@ const units: UnitDef[] = [
   {
     id: 'en_archon',
     name: '성소 문지기 「아르콘」',
-    description: '성소를 지키는 거대한 흑요석 수호신. 보호막이 아주 두껍고 빨리 차며, 싸우는 내내 파편 수호체를 불러낸다. 체력 60% 아래에서 보호막이 더 빨리 차고 부하를 더 부르며, 30% 아래에서는 공격이 빨라진다.',
+    description: '성소를 지키는 거대한 흑요석 수호신. 보호막이 아주 두껍고 빨리 차며, 싸우는 내내 파편 수호체를 불러냅니다. 체력 60% 아래에서 보호막이 더 빨리 차고 부하를 더 부르며, 30% 아래에서는 공격이 빨라집니다.',
     side: 'enemy',
     tags: ['boss', 'mech', 'heavy', 'armored'],
     cost: { alloy: 0, ether: 0 },

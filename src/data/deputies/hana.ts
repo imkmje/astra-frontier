@@ -9,13 +9,13 @@ const deputy: DeputyDef = {
   passive: {
     id: 'dp_hanaRelay',
     name: '보급 통신망',
-    description: '에테르가 10% 더 들어온다.',
+    description: '에테르가 10% 더 들어옵니다.',
     modifiers: [{ stat: 'etherIncome', op: 'mul', value: 0.1 }],
   },
   skill: {
     id: 'dp_hanaDatalink',
     name: '전술 데이터 링크',
-    description: '모든 아군의 사거리가 10초 동안 12% 늘어난다.',
+    description: '모든 아군의 사거리가 10초 동안 12% 늘어납니다.',
     cooldown: 70,
     etherCost: 30,
     unlockLevel: 1,

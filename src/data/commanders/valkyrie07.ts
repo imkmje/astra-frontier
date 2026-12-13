@@ -5,13 +5,13 @@ const commander: CommanderDef = {
   name: '발키리',
   title: '궤도 강하 사령관',
   description:
-    '궤도 위에서 정예 보병을 전장 어디로든 투하하는 기동전 전문가. 강하 직후의 폭발적인 속도와 화력으로 적의 측면과 후방을 무너뜨린다.',
+    '궤도 위에서 정예 보병을 전장 어디로든 투하하는 기동전 전문가. 강하 직후의 폭발적인 속도와 화력으로 적의 측면과 후방을 무너뜨립니다.',
   themeColor: '#4fd1e8',
   order: 1,
   startingSquad: [{ unitId: 'v07_shockRifleman', count: 6 }],
   ultimate: {
     name: '전 중대 강하',
-    description: '고른 곳에 강하 포드 8개가 연달아 떨어져 착지 피해를 주고, 곧이어 중장 강하병 4기가 내려와 20초 동안 싸운다.',
+    description: '고른 곳에 강하 포드 8개가 연달아 떨어져 착지 피해를 주고, 곧이어 중장 강하병 4기가 내려와 20초 동안 싸웁니다.',
     targeting: { type: 'point', previewRadius: 150 },
     effects: [
       { kind: 'bombardment', shells: 8, interval: 0.22, spread: 140, shellRadius: 60, damagePerShell: 150 },
@@ -22,7 +22,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'dropBeacon',
     name: '강하 신호기',
-    description: '지도에 강하 지점을 찍어 둔다 (아군 근처 800 안). 그 뒤 생산되는 드랍포드 병종은 기지 대신 신호기에 떨어지고, 착지할 때 주변 적에게 충격 피해 30을 준다. 조준 중 [기지로 되돌리기]로 해제.',
+    description: '지도에 강하 지점을 찍어 둡니다 (아군 근처 800 안). 그 뒤 생산되는 드랍포드 병종은 기지 대신 신호기에 떨어지고, 착지할 때 주변 적에게 충격 피해 30을 줍니다. 조준 중 [기지로 되돌리기]로 해제.',
     maxDistance: 800,
     dropDelay: 1.6,
     impactDamage: 30,
@@ -31,7 +31,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'v07_orbitalAssault',
     name: '강하 돌입',
-    description: '강하 부대는 투입 후 8초 동안 공격 속도가 25% 빨라지고 이동 속도가 30% 증가한다.',
+    description: '강하 부대는 투입 후 8초 동안 공격 속도가 25% 빨라지고 이동 속도가 30% 증가합니다.',
     modifiers: [
       { stat: 'attackCooldown', op: 'mul', value: -0.25, filter: { tagsAny: ['dropTroop'] }, durationAfterSpawn: 8 },
       { stat: 'moveSpeed', op: 'mul', value: 0.3, filter: { tagsAny: ['dropTroop'] }, durationAfterSpawn: 8 },
@@ -39,10 +39,10 @@ const commander: CommanderDef = {
   },
   doctrines: [
     { id: 'vk_docOrbital', name: '궤도 화력 교리', unlockLevel: 6,
-      description: '강하 돌입 대신: 모든 스킬의 재사용 시간과 에테르 비용이 20% 줄어든다. 스킬을 자주 쓰는 운영용.',
+      description: '강하 돌입 대신: 모든 스킬의 재사용 시간과 에테르 비용이 20% 줄어듭니다. 스킬을 자주 쓰는 운영용.',
       modifiers: [{ stat: 'skillCooldown', op: 'mul', value: -0.2 }, { stat: 'skillEtherCost', op: 'mul', value: -0.2 }] },
     { id: 'vk_docVeteran', name: '정예 강하 교리', unlockLevel: 10,
-      description: '강하 돌입 대신: 강하 부대의 최대 체력이 20%, 장갑이 1 늘어난다. 착지 직후가 아니라 끝까지 버티는 쪽.',
+      description: '강하 돌입 대신: 강하 부대의 최대 체력이 20%, 장갑이 1 늘어납니다. 착지 직후가 아니라 끝까지 버티는 쪽.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.2, filter: { tagsAny: ['dropTroop'] } }, { stat: 'armor', op: 'add', value: 1, filter: { tagsAny: ['dropTroop'] } }] },
     { id: 'vk_docSpear', name: '창끝 교리', unlockLevel: 15,
       description: '강하 돌입 대신: 모든 아군 공격력 +8%, 병력 비용 -6%.',
@@ -52,7 +52,7 @@ const commander: CommanderDef = {
     {
       id: 'v07_shockRifleman',
       name: '충격 소총병',
-      description: '기본 강하 보병. 저렴하고 빠르게 생산되며 드랍포드로 전장 어디든 투입할 수 있다.',
+      description: '기본 강하 보병. 저렴하고 빠르게 생산되며 드랍포드로 전장 어디든 투입할 수 있습니다.',
       side: 'player',
       tags: ['infantry', 'dropTroop', 'light'],
       cost: { alloy: 50, ether: 0 },
@@ -84,7 +84,7 @@ const commander: CommanderDef = {
     {
       id: 'v07_jumpAssaulter',
       name: '점프 강습병',
-      description: '제트팩으로 빠르게 적진에 파고드는 근접형 강습병. 짧은 사거리의 산탄 화력이 강력하다.',
+      description: '제트팩으로 빠르게 적진에 파고드는 근접형 강습병. 짧은 사거리의 산탄 화력이 강력합니다.',
       side: 'player',
       tags: ['infantry', 'dropTroop', 'light'],
       cost: { alloy: 90, ether: 0 },
@@ -100,7 +100,7 @@ const commander: CommanderDef = {
     {
       id: 'v07_heavyDropper',
       name: '중장 강하병',
-      description: '중장갑 외골격을 입고 투하되는 정예 보병. 투하 지점에 충격파를 일으키며 전선을 지탱한다.',
+      description: '중장갑 외골격을 입고 투하되는 정예 보병. 투하 지점에 충격파를 일으키며 전선을 지탱합니다.',
       side: 'player',
       tags: ['infantry', 'dropTroop', 'heavy', 'armored'],
       cost: { alloy: 160, ether: 20 },
@@ -118,7 +118,7 @@ const commander: CommanderDef = {
     {
       id: 'v07_podRaid',
       name: '드랍포드 급습',
-      description: '지정 지점에 드랍포드를 투하해 착지 충격으로 피해를 입히고 충격 소총병 4기를 전개한다.',
+      description: '지정 지점에 드랍포드를 투하해 착지 충격으로 피해를 입히고 충격 소총병 4기를 전개합니다.',
       cooldown: 60,
       etherCost: 30,
       unlockLevel: 1,
@@ -133,7 +133,7 @@ const commander: CommanderDef = {
     {
       id: 'v07_pulseGrenadeField',
       name: '펄스 수류탄 지대',
-      description: '지정 지점에 펄스 지대를 6초간 형성해 범위 내 적에게 지속 피해를 주고 이동을 둔화시킨다.',
+      description: '지정 지점에 펄스 지대를 6초간 형성해 범위 내 적에게 지속 피해를 주고 이동을 둔화시킵니다.',
       cooldown: 40,
       etherCost: 20,
       unlockLevel: 2,
@@ -147,7 +147,7 @@ const commander: CommanderDef = {
     {
       id: 'v07_orbitalLaser',
       name: '궤도 레이저 사격',
-      description: '지정한 선을 따라 궤도 레이저를 쏘아 4초간 휩쓸며 경로상의 모든 적에게 큰 피해를 준다.',
+      description: '지정한 선을 따라 궤도 레이저를 쏘아 4초간 휩쓸며 경로상의 모든 적에게 큰 피해를 줍니다.',
       cooldown: 90,
       etherCost: 70,
       unlockLevel: 4,
@@ -163,7 +163,7 @@ const commander: CommanderDef = {
     passive: {
       id: 'v07_deputyDropReflex',
       name: '강하 반사신경',
-      description: '아군 강하 부대의 이동 속도가 8% 증가한다.',
+      description: '아군 강하 부대의 이동 속도가 8% 증가합니다.',
       modifiers: [
         { stat: 'moveSpeed', op: 'mul', value: 0.08, filter: { tagsAny: ['dropTroop'] } },
       ],
@@ -171,7 +171,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'v07_supplyDrop',
       name: '보급 강하',
-      description: '궤도에서 보급 컨테이너를 투하해 즉시 자재 100과 에테르 15를 확보한다.',
+      description: '궤도에서 보급 컨테이너를 투하해 즉시 자재 100과 에테르 15를 확보합니다.',
       cooldown: 75,
       etherCost: 0,
       unlockLevel: 1,
@@ -185,7 +185,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_dropAcceleration',
       name: '강하 가속',
-      description: '강하 병종의 생산 시간이 랭크마다 15% 줄어든다. (발키리 전용)',
+      description: '강하 병종의 생산 시간이 랭크마다 15% 줄어듭니다. (발키리 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 130, ether: 5 }, { alloy: 230, ether: 15 }],
       researchTime: 8,

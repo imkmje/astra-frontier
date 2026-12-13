@@ -9,7 +9,7 @@ const units: UnitDef[] = [
   {
     id: 'en_rammer',
     name: '굴착 돌격기',
-    description: '선체를 뚫던 굴착 기계. 길에 선 병력은 지나치고 곧장 기지로 달려가 드릴로 파고든다. 막아서야 멈춘다.',
+    description: '선체를 뚫던 굴착 기계. 길에 선 병력은 지나치고 곧장 기지로 달려가 드릴로 파고듭니다. 막아서야 멈춥니다.',
     side: 'enemy',
     tags: ['mech', 'armored'],
     cost: { alloy: 0, ether: 0 },
@@ -25,7 +25,7 @@ const units: UnitDef[] = [
   {
     id: 'en_hullguard',
     name: '선체 경비기',
-    description: '요람호 복도를 지키던 경비 기계. 방어막을 두르고 앞에 서서 굴착 돌격기가 지나갈 길을 연다.',
+    description: '요람호 복도를 지키던 경비 기계. 방어막을 두르고 앞에 서서 굴착 돌격기가 지나갈 길을 엽니다.',
     side: 'enemy',
     tags: ['mech', 'armored'],
     cost: { alloy: 0, ether: 0 },
@@ -40,7 +40,7 @@ const units: UnitDef[] = [
   {
     id: 'en_cradle',
     name: '관리 지능 「요람」',
-    description: '첫 개척선 요람호의 심장. 배 한가운데를 뜯어 걸음을 붙인 거대한 기계로, 두꺼운 방어막을 두르고 싸우는 내내 굴착 돌격기를 내보낸다. 체력 60% 아래에서 돌격기를 더 많이 내보내고, 30% 아래에서는 방어막 재생과 장갑을 버리고 빨라진다.',
+    description: '첫 개척선 요람호의 심장. 배 한가운데를 뜯어 걸음을 붙인 거대한 기계로, 두꺼운 방어막을 두르고 싸우는 내내 굴착 돌격기를 내보냅니다. 체력 60% 아래에서 돌격기를 더 많이 내보내고, 30% 아래에서는 방어막 재생과 장갑을 버리고 빨라집니다.',
     side: 'enemy',
     tags: ['boss', 'mech', 'heavy', 'armored'],
     cost: { alloy: 0, ether: 0 },

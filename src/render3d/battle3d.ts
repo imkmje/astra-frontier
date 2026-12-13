@@ -1027,8 +1027,9 @@ export class Battle3D {
           break;
         }
         case 'rail': {
-          const a = p.impacted ? Math.max(0, Math.min(1, p.fade / 0.14)) : Math.max(0, 1 - p.progress * 0.7);
-          seg(fx, fy, fz, x, this.hf.at(x, z) + 1.2, z, c, 3 * a, 3 * a, 0.35 + 0.25 * a);
+          const L = d.linger ?? 0.14, W = d.beamWidth ?? 1;
+          const a = p.impacted ? Math.max(0, Math.min(1, p.fade / L)) : Math.max(0, 1 - p.progress * 0.7);
+          seg(fx, fy, fz, x, this.hf.at(x, z) + 1.2, z, c, 3 * a * W, 3 * a * W, 0.35 + 0.25 * a);
           break;
         }
         case 'beam': {
