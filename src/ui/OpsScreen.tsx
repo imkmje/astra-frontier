@@ -41,6 +41,12 @@ export function OpsScreen(p: Props) {
   useEffect(() => {
     listRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.scrollIntoView({ block: 'center' });
   }, []);
+  // 4.72 무작위 전장을 고르면 뽑힌 작전의 줄을 아래 목록에서 함께 골라 보여 준다
+  const randomRow = kind === 'random' ? m.id : null;
+  useEffect(() => {
+    if (!randomRow) return;
+    listRef.current?.querySelector<HTMLElement>(`[data-mission="${randomRow}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }, [randomRow]);
   const chapters = [...new Set(missions.map(chapterOf).filter((c) => c > 0))].sort((a, b) => a - b);
   const endless = missions.filter((x) => x.mode === 'endless');
   const special = (k: OpsKind, id: string | undefined, title: string, sub: string, tag: string, tone?: string) => (
@@ -78,12 +84,12 @@ export function OpsScreen(p: Props) {
                     const next = x.id === p.nextMissionId;
                     return (
                       <li key={x.id}>
-                        <button role="radio" aria-checked={kind === 'story' && x.id === m.id} className="ops-row" data-sfx="select"
+                        <button role="radio" aria-checked={(kind === 'story' || kind === 'random') && x.id === m.id} className="ops-row" data-sfx="select" data-mission={x.id}
                           onClick={() => p.onPick('story', x.id)}>
                           <span className="ops-mark tnum" data-done={clears > 0 || undefined}>{clears > 0 ? <Icon name="check" size={16} /> : x.order}</span>
                           <span className="ops-name">{x.name}</span>
                           <span className="ops-meta tnum">
-                            {next ? <em>다음 이야기</em> : clears > 0 ? `${clears}회 성공` : '첫 도전'}
+                            {randomRow === x.id ? <em>무작위로 뽑힘</em> : next ? <em>다음 이야기</em> : clears > 0 ? `${clears}회 성공` : '첫 도전'}
                             <small>Lv.{x.recommendedLevel}</small>
                           </span>
                         </button>
