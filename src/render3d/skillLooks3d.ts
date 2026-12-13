@@ -21,14 +21,16 @@ const hash = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453
 type Op = { opacity: number };
 const op = (o: THREE.Object3D, v: number) => { ((o as THREE.Mesh).material as unknown as Op).opacity = Math.max(0, v); };
 
-function spriteMat(col: THREE.Color, map: THREE.Texture | null = S().soft): THREE.SpriteMaterial {
-  return new THREE.SpriteMaterial({ color: col, map, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
+function spriteMat(col: THREE.Color, map: THREE.Texture | null = S().soft, solid = false): THREE.SpriteMaterial {
+  // solid: 빛을 더하지 않고 제 색으로 덮는다 (눈밭처럼 밝은 바닥에서도 불길·연기·물보라가 보이게)
+  return new THREE.SpriteMaterial({ color: col, map, transparent: true, opacity: 0, blending: solid ? THREE.NormalBlending : THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
 }
-function sprites(n: number, col: THREE.Color, parent: THREE.Object3D): THREE.Sprite[] {
+function sprites(n: number, col: THREE.Color, parent: THREE.Object3D, solid = false): THREE.Sprite[] {
   const out: THREE.Sprite[] = [];
-  for (let i = 0; i < n; i++) { const s = new THREE.Sprite(spriteMat(col.clone())); parent.add(s); out.push(s); }
+  for (let i = 0; i < n; i++) { const s = new THREE.Sprite(spriteMat(col.clone(), S().soft, solid)); parent.add(s); out.push(s); }
   return out;
 }
+const SMOKE = new THREE.Color(0x3a302a);
 /** 바닥에 눕힌 판 (x 가 길이) */
 function floorPlane(col: THREE.Color, map: THREE.Texture | null): THREE.Mesh {
   const m = new THREE.Mesh(S().plane, glowMat(col, map)); m.rotation.x = -Math.PI / 2; return m;
@@ -87,19 +89,18 @@ function beamFrame(e: ActiveEffectState, ground: Ground) {
 function flameBeam(e: ActiveEffectState, ground: Ground): Show {
   const { L, W, root, col, dur } = beamFrame(e, ground);
   const scorch = floorPlane(EMBER.clone(), S().soft); root.add(scorch);
-  const core = new THREE.Mesh(S().cone, glowMat(FIRE_HOT.clone().lerp(WHITE, 0.3), S().fade)); core.rotation.z = Math.PI / 2; core.position.y = 1.1; root.add(core);
   const nozzle = new THREE.Sprite(spriteMat(FIRE_HOT.clone().lerp(WHITE, 0.5))); nozzle.position.set(0.4, 1.1, 0); root.add(nozzle);
-  const puffs = sprites(54, col, root);
+  const puffs = sprites(54, col, root, true);
+  const glows = sprites(18, FIRE_HOT.clone(), root);
   const tmp = new THREE.Color();
   return {
-    root, tail: 0.5,
+    root, tail: 0.6,
     tick(live, after, t) {
       const el = live ? live.elapsed : dur + after;
       const grow = easeOut(clamp01(el / 0.18));
       const fade = live ? 1 : clamp01(1 - after / 0.45);
       const len = L * grow;
       scorch.scale.set(len, W * 0.9, 1); scorch.position.x = len / 2; op(scorch, 0.32 * fade);
-      core.scale.set(W * 0.16, len * 0.55, W * 0.16); op(core, 0.55 * fade * (0.85 + 0.15 * Math.sin(t * 37)));
       nozzle.scale.setScalar(1.6 + 0.4 * Math.sin(t * 41)); op(nozzle, 0.9 * fade);
       puffs.forEach((s, i) => {
         const h1 = hash(i), h2 = hash(i + 50), h3 = hash(i + 99);
@@ -109,11 +110,20 @@ function flameBeam(e: ActiveEffectState, ground: Ground): Show {
         const z = (h3 - 0.5) * W * (0.3 + p * 1.0);
         s.position.set(x + 0.4, 0.9 + p * 1.5 + Math.sin(t * 9 + i) * 0.2 * p, z);
         s.scale.setScalar((0.7 + p * W * 0.45) * (0.8 + 0.4 * h1));
-        if (p < 0.2) tmp.copy(WHITE).lerp(FIRE_HOT, p / 0.2);
-        else if (p < 0.5) tmp.copy(FIRE_HOT).lerp(col, (p - 0.2) / 0.3);
-        else tmp.copy(col).lerp(EMBER, Math.min(1, (p - 0.5) / 0.3));
+        // 노즐 앞은 노랗고 뜨겁게, 가며 주황 → 붉은 불 → 끝은 검은 연기
+        if (p < 0.25) tmp.copy(FIRE_HOT).lerp(WHITE, 0.4 * (1 - p / 0.25));
+        else if (p < 0.55) tmp.copy(FIRE_HOT).lerp(col, (p - 0.25) / 0.3);
+        else if (p < 0.8) tmp.copy(col).lerp(EMBER, (p - 0.55) / 0.25);
+        else tmp.copy(EMBER).lerp(SMOKE, (p - 0.8) / 0.2);
         (s.material as THREE.SpriteMaterial).color.copy(tmp);
-        op(s, Math.min(1, p / 0.06) * (1 - p) ** 1.6 * 0.42 * fade);
+        op(s, Math.min(1, p / 0.06) * (p < 0.8 ? 0.85 : 0.85 * (1 - (p - 0.8) / 0.2) * 0.7) * fade);
+      });
+      glows.forEach((s, i) => {
+        const p = (t * (2.0 + hash(i + 200) * 0.6) + hash(i + 201)) % 1;
+        const x = p * L * 0.75;
+        if (x > len) { op(s, 0); return; }
+        s.position.set(x + 0.4, 1.1 + p * 1.0, (hash(i + 202) - 0.5) * W * 0.5 * p);
+        s.scale.setScalar(1 + p * W * 0.4); op(s, (1 - p) * 0.5 * fade);
       });
     },
   };
@@ -126,11 +136,12 @@ function waterBeam(e: ActiveEffectState, ground: Ground): Show {
   const tubeA = new THREE.TubeGeometry(curve, 48, Math.max(0.35, W * 0.09), 8, false);
   const tubeB = new THREE.TubeGeometry(curve, 48, Math.max(0.15, W * 0.035), 6, false);
   const outer = new THREE.Mesh(tubeA, glowMat(col)); outer.userData.ownGeo = true; root.add(outer);
+  (outer.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending; // 밝은 바닥에서도 물줄기가 보이게
   const inner = new THREE.Mesh(tubeB, glowMat(col.clone().lerp(WHITE, 0.7))); inner.userData.ownGeo = true; root.add(inner);
   const wet = floorPlane(col.clone(), S().soft); root.add(wet);
   const foam = new THREE.Mesh(S().ring, glowMat(col.clone().lerp(WHITE, 0.6))); foam.position.set(L, 0.1, 0); root.add(foam);
-  const drops = sprites(30, col.clone().lerp(WHITE, 0.4), root);
-  const spray = sprites(26, col.clone().lerp(WHITE, 0.55), root);
+  const drops = sprites(30, col.clone().lerp(WHITE, 0.4), root, true);
+  const spray = sprites(26, new THREE.Color(0xeaf8ff), root, true);
   const cA = tubeA.index?.count ?? 0, cB = tubeB.index?.count ?? 0;
   const p3 = new THREE.Vector3();
   return {
@@ -141,7 +152,7 @@ function waterBeam(e: ActiveEffectState, ground: Ground): Show {
       const fade = live ? 1 : clamp01(1 - after / 0.5);
       tubeA.setDrawRange(0, Math.floor((cA * grow) / 6) * 6); tubeB.setDrawRange(0, Math.floor((cB * grow) / 6) * 6);
       const fl = 0.85 + 0.15 * Math.sin(t * 29);
-      op(outer, 0.34 * fade * fl); op(inner, 0.7 * fade * fl);
+      op(outer, 0.55 * fade * fl); op(inner, 0.7 * fade * fl);
       wet.scale.set(L * grow * 0.6, W * 0.8, 1); wet.position.x = L * (1 - grow * 0.3); op(wet, 0.22 * fade);
       const fq = (t * 2.2) % 1;
       foam.scale.setScalar(W * (0.25 + 0.55 * fq)); op(foam, grow >= 1 ? (1 - fq) * 0.7 * fade : 0);
@@ -488,7 +499,7 @@ function sporeStrike(R: number, col: THREE.Color): Extra {
   const root = new THREE.Group();
   const pod = new THREE.Mesh(S().ball, new THREE.MeshStandardMaterial({ color: 0x6b7a3a, emissive: 0x3b5a12, emissiveIntensity: 0.8, roughness: 0.8, transparent: true, opacity: 1, fog: false }));
   pod.scale.set(R * 0.18, R * 0.24, R * 0.18); root.add(pod);
-  const puffs = sprites(16, col.clone(), root);
+  const puffs = sprites(16, col.clone(), root, true);
   const motes = sprites(20, col.clone().lerp(new THREE.Color(0xfff2a0), 0.5), root);
   return {
     root, tail: 2.0,
@@ -553,7 +564,7 @@ function scrapStrike(R: number, col: THREE.Color): Extra {
 
 function flameStrike(R: number, col: THREE.Color): Extra {
   const root = new THREE.Group();
-  const puffs = sprites(18, col.clone(), root);
+  const puffs = sprites(18, col.clone(), root, true);
   const embers = sprites(16, FIRE_HOT.clone(), root);
   const tmp = new THREE.Color();
   return {
@@ -565,8 +576,8 @@ function flameStrike(R: number, col: THREE.Color): Extra {
         const an = hash(i) * Math.PI * 2, r = R * (0.1 + 0.6 * hash(i + 2)) * easeOut(clamp01(a / 0.3));
         s.position.set(Math.cos(an) * r, 0.6 + q * (2 + 3 * hash(i + 4)), Math.sin(an) * r);
         s.scale.setScalar(R * (0.3 + 0.25 * hash(i + 6)) * (0.7 + q));
-        (s.material as THREE.SpriteMaterial).color.copy(tmp.copy(FIRE_HOT).lerp(col, clamp01(q * 1.6)).lerp(EMBER, clamp01(q * 1.6 - 0.6)));
-        op(s, (1 - q) * 0.55);
+        (s.material as THREE.SpriteMaterial).color.copy(tmp.copy(FIRE_HOT).lerp(col, clamp01(q * 2)).lerp(SMOKE, clamp01(q * 1.6 - 0.6)));
+        op(s, (1 - q) * 0.8);
       });
       embers.forEach((s, i) => {
         const an = hash(i + 20) * Math.PI * 2, k = clamp01(a / 1.0);
@@ -579,7 +590,7 @@ function flameStrike(R: number, col: THREE.Color): Extra {
 
 function waterStrike(R: number, col: THREE.Color): Extra {
   const root = new THREE.Group();
-  const drops = sprites(24, col.clone().lerp(WHITE, 0.4), root);
+  const drops = sprites(24, new THREE.Color(0xeaf8ff), root, true);
   const ripples: THREE.Mesh[] = [];
   for (let i = 0; i < 3; i++) { const r = new THREE.Mesh(S().thin, glowMat(col.clone().lerp(WHITE, 0.5))); r.position.y = 0.08; root.add(r); ripples.push(r); }
   const column = new THREE.Mesh(S().col, glowMat(col.clone(), S().fade)); root.add(column);
@@ -709,7 +720,7 @@ function mineZone(root: THREE.Group, R: number): ZoneParts {
 }
 
 function sporeZone(root: THREE.Group, R: number, col: THREE.Color): ZoneParts {
-  const puffs = sprites(16, col.clone(), root);
+  const puffs = sprites(16, col.clone(), root, true);
   const motes = sprites(18, col.clone().lerp(new THREE.Color(0xfff2a0), 0.5), root);
   return {
     tick(el, fade, t) {
@@ -717,7 +728,7 @@ function sporeZone(root: THREE.Group, R: number, col: THREE.Color): ZoneParts {
       puffs.forEach((s, i) => {
         const a = hash(i) * Math.PI * 2 + t * 0.12 * (hash(i + 1) - 0.5), r = R * 0.75 * Math.sqrt(hash(i + 2)) * grow;
         s.position.set(Math.cos(a) * r, 0.9 + hash(i + 4) * 1.6 + Math.sin(t * 0.8 + i) * 0.3, Math.sin(a) * r);
-        s.scale.setScalar(R * (0.45 + 0.35 * hash(i + 6)) * grow); op(s, 0.2 * fade);
+        s.scale.setScalar(R * (0.45 + 0.35 * hash(i + 6)) * grow); op(s, 0.32 * fade);
       });
       motes.forEach((s, i) => {
         const q = (t * (0.25 + hash(i) * 0.2) + hash(i + 3)) % 1, a = hash(i + 5) * Math.PI * 2 + q * 2, r = R * 0.8 * hash(i + 7);
