@@ -526,10 +526,19 @@ export type CommanderMechanic = { name: string; description: string } & (
       growRange: number; growMax: number; growHp: number; growDmg: number; growSize: number }
   | { type: 'duel'; heroId: Id; cooldown: number; pickRadius: number; arenaRadius: number; duration: number; partnerMul: number; otherMul: number;
       winHeal: number; winRefund: number; rallyRadius: number; rally: StatModifier[]; rallyDuration: number }
+  /** 4.71 아스테르 · 궤도 함선: 하늘의 함선 동력이 천천히 찬다(rate/초, 내 병력이 적과 싸우면 combatRate 더). 동력을 써서 세 가지 지원 중 하나를 부른다.
+   *  궤도 포격: 어디든 delay 초 뒤 포탄 shells 발 · 보급 투하: 아군 곁(maxDistance)에 회복·자원 · 방어막: 아군 곁에 방벽 돔 */
+  | { type: 'orbitalShip'; maxPower: number; rate: number; combatRate: number; combatRadius: number;
+      barrage: { cost: number; delay: number; shells: number; interval: number; spread: number; shellRadius: number; damage: number };
+      supply: { cost: number; delay: number; radius: number; heal: number; alloy: number; ether: number; maxDistance: number };
+      shield: { cost: number; delay: number; radius: number; hp: number; duration: number; maxDistance: number } }
   | { type: 'overdrive'; heroId: Id; idleTime: number; combatTime: number; combatRadius: number; duration: number; overheat: number;
       burst: StatModifier[]; heat: StatModifier[]; burstProjectile: ProjectileDef;
       chestEvery: number; chestDamage: number; chestRange: number; chestWidth: number }
 );
+
+/** 4.71 궤도 함선 지원 종류 */
+export type ShipAction = 'barrage' | 'supply' | 'shield';
 
 /** 사령관 기원 (2.1.0). 출신 기술·생물 계통. 적지 않으면 '강철' */
 export type Origin = '강철' | '공생' | '항성' | '위상' | '잔향' | '결정' | '고철' | '서리';
@@ -844,6 +853,10 @@ export interface MechanicState {
   duel?: { heroUid: number; targetUid: number; center: Vec2; until: number } | null;
   duelReadyAt?: number;
   duelWins?: number;
+  /** 4.71 궤도 함선: 동력(0~maxPower), 고른 지원, 떨어지는 중인 지원 (at 에 내려앉는다) */
+  shipPower?: number;
+  shipPick?: ShipAction;
+  shipCalls?: Array<{ kind: ShipAction; x: number; y: number; r: number; from: number; at: number }>;
   /** 쓰러진 적의 넋 (3.35) */
   remnants?: Array<{ defId: Id; pos: Vec2; at: number }>;
   /** 거대 자석 (3.36): 쓴 횟수와 마지막 결과 (세운 수·끌어온 수·빨아들인 잔해) */

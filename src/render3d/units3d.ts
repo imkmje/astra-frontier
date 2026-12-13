@@ -62,6 +62,7 @@ export const LIVERIES: Record<string, Livery> = {
   ion: { id: 'ion', hull: 0x9fd6e0, dark: 0x1e3640, accent: 0x7fe9ff },              // 칼날 결정: 맑은 수정빛, 물빛 날
   skadi: { id: 'skadi', hull: 0x7e8e9c, dark: 0x343e4a, accent: 0xe6f6ff },          // 서리 사냥꾼: 잿빛 눈, 흰 얼음빛
   halvar: { id: 'halvar', hull: 0x7d8ea4, dark: 0x2e3a4a, accent: 0x7fb0ff },        // 창잡이: 잿빛 강철, 빙하 푸른빛
+  aster: { id: 'aster', hull: 0x8c7866, dark: 0x3a2c26, accent: 0xff7b54 },          // 궤도 함장: 그을린 청동 선체, 산호빛 추진기
   borea: { id: 'borea', hull: 0x8ea4b6, dark: 0x3e4c5a, accent: 0x9fd8ff },          // 서리: 눈빛 흰 장갑, 얼음 하늘빛
 };
 const DEFAULT_LIVERY: Livery = { id: 'base', hull: M.PAL.hull, dark: M.PAL.hullDark, accent: M.PAL.holo };

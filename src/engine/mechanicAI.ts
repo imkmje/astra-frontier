@@ -6,7 +6,7 @@
 import type { BattleCtx } from './combat';
 import { unitById } from '../data/registry';
 import {
-  overdriveOf, suitHero, useOverdrive, duelOf, duelPick, useDuel, toggleSiege, takeoverTargets, magnetPullable, scrapIn, rewindTargets, echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
+  setShipPick, overdriveOf, suitHero, useOverdrive, duelOf, duelPick, useDuel, toggleSiege, takeoverTargets, magnetPullable, scrapIn, rewindTargets, echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
 } from './mechanics';
 import type { BattleState, MechanicOwner, UnitState, Vec2 } from './types';
 
@@ -211,6 +211,29 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       }
       const danger = hero.hp < hero.stats.maxHp * 0.55;
       return (score >= 2 || (danger && score >= 1)) && use(best);
+    }
+    case 'orbitalShip': {
+      // 4.71 궤도 함선: 방어막(맞붙은 병력 넷 이상, 다친 병력 있음) > 보급(다친 병력 셋 이상) > 포격(적 넷 이상 뭉친 곳, 동력이 가득하면 둘 이상)
+      const power = st.shipPower ?? 0;
+      const fighting = mine.filter((u) => enemyNear(s, u.pos, 280));
+      const hurt = mine.filter((u) => u.hp < u.stats.maxHp * 0.6);
+      const pick = (k: 'barrage' | 'supply' | 'shield', p: Vec2 | null) => { setShipPick(s, k, who); return use(p); };
+      if (power >= m.shield.cost && fighting.length >= 4 && fighting.some((u) => u.hp < u.stats.maxHp * 0.5) && !s.effects.some((e) => e.effect.kind === 'barrier' && e.side === 'player' && !e.done)) {
+        if (pick('shield', centroid(fighting))) return true;
+      }
+      if (power >= m.supply.cost && hurt.length >= 3) {
+        let best: Vec2 | null = null, n = 0;
+        for (const u of hurt) { const k = hurt.filter((o) => d2(o.pos, u.pos) < m.supply.radius ** 2).length; if (k > n) { n = k; best = u.pos; } }
+        if (n >= 3 && pick('supply', best)) return true;
+      }
+      if (power >= m.barrage.cost) {
+        const foes = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && mine.some((u) => d2(u.pos, e.pos) < 420 * 420));
+        let best: Vec2 | null = null, n = 0;
+        for (const e of foes) { const k = foes.filter((f) => d2(f.pos, e.pos) < m.barrage.spread ** 2).length; if (k > n) { n = k; best = e.pos; } }
+        const need = power >= m.maxPower - 1 ? 2 : 4;
+        if (n >= need && pick('barrage', best)) return true;
+      }
+      return false;
     }
     case 'overdrive': {
       // 출력이 가득 찼고 강화복 곁에 적이 셋 이상(또는 강화복이 위험)이면 폭주

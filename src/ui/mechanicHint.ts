@@ -114,6 +114,12 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'harvest-ready', now: true, title: '영혼 수확 준비 완료', text: '깜빡이는 [영혼 수확]을 누른 뒤 카론 곁에서 다 죽어 가는 내 병력이 모인 곳을 누르세요. 약한 것부터 4기가 쓰러지며 잔향 파동을 터뜨리고, 카론이 회복하며, 넋 탄환이 적에게 날아갑니다.' }
         : { key: 'harvest-charge', now: false, title: '카론의 고유 장치: 영혼 수확', text: '카론 곁에서 내 병력이 쓰러질 때마다 카론이 넋을 거두어 커집니다(버튼에 넋 수가 보입니다). [영혼 수확] 막대가 다 차면 다시 알려 드릴게요.' };
+    case 'orbitalShip': {
+      const p = s.mechanic.shipPower ?? 0;
+      return p >= m.barrage.cost
+        ? { key: 'ship-ready', now: true, title: '여명호 동력이 찼습니다', text: `깜빡이는 [여명호 동력]을 누르면 위쪽에 지원 세 가지가 나옵니다. 궤도 포격(동력 ${m.barrage.cost})·보급 투하(${m.supply.cost})·방어막(${m.shield.cost}) 가운데 하나를 고르고 지도를 누르세요. 떨어질 자리에 표시가 뜨고 잠시 뒤 내려옵니다.` }
+        : { key: 'ship-charge', now: false, title: '아스테르의 고유 장치: 여명호 동력', text: '하늘에 떠 있는 여명호의 동력이 천천히 찹니다. 내 병력이 적과 싸우면 더 빨리 찹니다. 버튼 아래 막대와 숫자가 동력입니다. 포격을 쓸 만큼 차면 알려 드릴게요.' };
+    }
     case 'overdrive':
       return { key: 'overdrive', now: true, title: '레녹스의 고유 장치: 과부하 폭주', text: '강화복이 싸우면 [과부하 폭주] 막대가 찹니다. 다 차면 눌러 보세요. 12초 동안 광선을 빠르게 연사하고 가슴 광선을 저절로 쏩니다. 끝나면 5초 동안 과열돼 느려지니, 적이 몰려올 때 쓰세요.' };
     case 'siegeMode': {

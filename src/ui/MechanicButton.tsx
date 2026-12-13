@@ -9,11 +9,12 @@
  *  헬리아      : 집광 렌즈 — 충전 막대, 다 차면 빛의 원을 옮김
  *  그리트      : 재조립 — 충전 막대 + 잔해 수, 다 차면 구역을 골라 잔해를 다시 세움
  *  이온        : 위상 돌진 — 충전 막대, 다 차면 이온 곁 한 곳을 골라 건너뜀
+ *  아스테르    : 여명호 동력 — 동력 막대, 누르면 위쪽 띠에서 지원(포격·보급·방어막)을 고르고 지도를 찍음
  */
 import type { CSSProperties } from 'react';
 import { commanderById, unitById } from '../data/registry';
 import { HoldButton } from './HoldButton';
-import { activeBlizzard, activeEclipse, activeHunt, activeSanctum, liveNests, mechanicOf, raisedUnits, siegeSummary, overdriveOf, suitHero, useOverdrive, duelOf, useDuel } from '../engine/mechanics';
+import { SHIP_ACTIONS, SHIP_LABEL, setShipPick, shipOf, shipPickOf, activeBlizzard, activeEclipse, activeHunt, activeSanctum, liveNests, mechanicOf, raisedUnits, siegeSummary, overdriveOf, suitHero, useOverdrive, duelOf, useDuel } from '../engine/mechanics';
 import type { BattleState } from '../engine/types';
 import { josa } from '../engine/josa';
 
@@ -40,7 +41,20 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
   let fill: number | null = null;
   let onClick = onAim;
 
-  if (m.type === 'duel') {
+  if (m.type === 'orbitalShip') {
+    const sh = shipOf(s)!;
+    const cheapest = Math.min(...SHIP_ACTIONS.map((k) => m[k].cost));
+    fill = sh.power / sh.max;
+    ready = sh.power >= cheapest;
+    const can = SHIP_ACTIONS.filter((k) => sh.power >= m[k].cost);
+    sub = `동력 ${Math.floor(sh.power)}/${sh.max}${can.length === 3 ? ' · 모두 가능' : ''}`;
+    onClick = () => {
+      if (!ready) { onToast(`여명호 동력이 모자랍니다 (가장 싼 지원 ${cheapest}). 내 병력이 싸우면 더 빨리 찹니다`); return; }
+      // 고른 지원을 쓸 동력이 없으면, 쓸 수 있는 것으로 바꿔 둔다
+      if (sh.power < m[shipPickOf(s)].cost) setShipPick(s, can[0]);
+      onAim();
+    };
+  } else if (m.type === 'duel') {
     const du = duelOf(s);
     const hero = suitHero(s, m);
     title = du.active > 0 ? '결투 중' : '결투 선포';
@@ -295,6 +309,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'phaseDash' ? (m.chill ? `막대가 다 차면 버튼을 누른 뒤 ${c?.hero?.callName ?? ''} 곁(${m.maxDistance} 안)의 한 곳을 누르기. ${josa(c?.hero?.callName ?? '', '이/가')} 그곳까지 내달리며 길 위의 적을 꿰뚫고 얼립니다` : `막대가 다 차면 버튼을 누른 뒤 이온 곁(${m.maxDistance} 안)의 한 곳을 누르기. 이온이 그곳으로 건너뛰며 길 위의 적을 벱니다`)
     : m.type === 'soulHarvest' ? `막대가 다 차면 버튼을 누른 뒤 카론 곁(${m.castRange} 안)의 한 곳을 누르기. 그 둘레의 내 병력 가운데 약한 것부터 ${m.maxUnits}기를 바칩니다`
     : m.type === 'dropBeacon' ? '버튼을 누른 뒤 지도에서 강하 지점을 고르기 (충전 없음)'
+    : m.type === 'orbitalShip' ? `버튼을 누르면 화면 위쪽에 ${SHIP_ACTIONS.map((k) => `${SHIP_LABEL[k]}(${m[k].cost})`).join('·')}이 나옵니다. 하나를 고른 뒤 지도를 누르면, 표시된 자리에 잠시 뒤 내려옵니다. 포격은 어디든, 보급·방어막은 아군 곁에만`
     : '아래 막대가 다 차면 버튼을 누른 뒤 지도에서 쓸 곳을 고르기';
   return { kind: 'mechanic', title: `${c?.name ?? ''}의 고유 장치 · ${m.name}`, body: m.description, how, ...(auto !== undefined ? { auto } : {}) };
 }

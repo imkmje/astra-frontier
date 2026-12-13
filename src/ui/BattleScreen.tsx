@@ -42,7 +42,7 @@ import { AllyButton } from './AllyButton';
 import { TutorialCoach, tutorialDone } from './TutorialCoach';
 import { MechanicCoach, useMechanicCoach } from './MechanicCoach';
 import { actionFor, keys, markKeyboard, typingTarget, type KeyAction } from './keybinds';
-import { MECHANIC_SLOT, clearBeacon, mechanicOf, toggleSiege, useMechanicAt } from '../engine/mechanics';
+import { MECHANIC_SLOT, SHIP_ACTIONS, SHIP_LABEL, clearBeacon, mechanicOf, setShipPick, shipOf, shipPickOf, toggleSiege, useMechanicAt } from '../engine/mechanics';
 import { spawnUnit } from '../engine/spawn';
 import { CHAPTERS } from '../data/chapters';
 import { type BattleSummary, ConfirmExit, ResultScreen } from './ResultModal';
@@ -476,6 +476,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           setToast(wasDefense ? '기지나 아군 지점 근처의 빈 땅에만, 다른 시설과 조금 떨어뜨려 지을 수 있습니다'
             : !wasMechanic ? (heroDefOf(s) && aimingSlot !== null && heroBoundSlot(s, aimingSlot)
               ? '주력 스킬은 사령관 곁(노란 원 안)에서만 쓸 수 있습니다' : '그 지점에는 사용할 수 없습니다')
+            : mech?.type === 'orbitalShip' ? (shipPickOf(s) === 'barrage' ? '동력이 모자랍니다. 막대가 더 차면 다시 부르세요'
+              : `${SHIP_LABEL[shipPickOf(s)]}은 아군 병력이나 아군 지점 근처(빛 원 안)에만 내릴 수 있습니다`)
             : mech?.type === 'dropBeacon' ? '신호기는 아군 병력이나 아군 지점 근처에만 놓을 수 있습니다'
             : mech?.type === 'biomass' ? '아직 변이하지 않은 생체 병력이 있는 곳을 골라야 합니다'
             : mech?.type === 'phaseGate' ? '관문은 아군 병력이나 아군 지점 근처의 빈 땅에만 세울 수 있습니다'
@@ -537,6 +539,33 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>점선 구역 안을 누르면 그 자리에 짓습니다</span>
           </span>
           <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => setAimingSlot(null)}>건설 취소</button>
+        </div>
+      ) : aimingMechanic && mech.type === 'orbitalShip' ? (
+        /* 4.71 여명호: 지원 고르기 + 무엇을 누르면 되는지 */
+        <div className="cut" style={{ ...S.aimBar, flexDirection: 'column', alignItems: 'stretch', gap: 6, padding: '8px 8px 8px 14px', whiteSpace: 'normal' }}>
+          <span style={{ minWidth: 0 }}>
+            <b style={{ color: 'var(--accent)' }}>여명호 · {SHIP_LABEL[shipPickOf(s)]}</b>
+            <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>
+              {shipPickOf(s) === 'barrage' ? `포탄 ${mech.barrage.shells}발이 떨어질 곳을 누르세요 (어디든). ${mech.barrage.delay}초 뒤 붉은 원 안에 떨어집니다`
+                : shipPickOf(s) === 'supply' ? `보급 상자를 내릴 곳을 누르세요 (아군 곁만). 원 안의 내 병력이 회복하고 자재 ${mech.supply.alloy}·에테르 ${mech.supply.ether}를 받습니다`
+                : `방어막을 씌울 곳을 누르세요 (아군 곁만). ${mech.shield.duration}초 동안 적의 탄을 막고 적을 밀어냅니다`}
+            </span>
+          </span>
+          <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'stretch' }}>
+            {SHIP_ACTIONS.map((k) => {
+              const cost = mech[k].cost, can = (shipOf(s)?.power ?? 0) >= cost, on = shipPickOf(s) === k;
+              return (
+                <button key={k} className="cbtn cut" disabled={!can} aria-pressed={on}
+                  style={{ minWidth: 112, minHeight: 48, flex: '1 1 0', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 1, opacity: can ? 1 : 0.45,
+                    boxShadow: on ? 'inset 0 0 0 2px var(--accent)' : undefined }}
+                  onClick={() => { setShipPick(s, k); rerender(); }}>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: on ? 'var(--accent)' : undefined }}>{SHIP_LABEL[k]}</span>
+                  <span className="tnum" style={{ fontSize: 11, color: 'var(--ink-dim)' }}>동력 {cost}</span>
+                </button>
+              );
+            })}
+            <button className="cbtn cut" style={{ minWidth: 96, minHeight: 48 }} onClick={() => setAimingSlot(null)}>취소</button>
+          </span>
         </div>
       ) : aimingMechanic ? (
         <div className="cut" style={S.aimBar}>

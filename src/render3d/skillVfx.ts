@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import type { ActiveEffectState, BattleState } from '../engine/types';
 import { commanderById, skillById } from '../data/registry';
-import { mstate, mechanicOwners } from '../engine/mechanics';
+import { mechanicOf, mstate, mechanicOwners } from '../engine/mechanics';
 
 const K = 0.1;
 type Ground = (x: number, z: number) => number;
@@ -698,6 +698,185 @@ export class DiveVfx {
         imp.dispose();
         this.impacts.splice(i, 1);
       }
+    }
+  }
+}
+
+/* ───── 4.71 아스테르: 하늘에 늘 떠 있는 여명호 · 지원이 내려올 자리 표시 · 보급 상자 ───── */
+const SHIP_KIND_COL = { barrage: new THREE.Color(0xff6a3d), supply: new THREE.Color(0x7dffb0), shield: new THREE.Color(0xffc48a) } as const;
+
+/** 여명호 모형 (길이 약 20, 앞이 +x) */
+function buildShip(accent: number): { root: THREE.Group; glows: THREE.MeshStandardMaterial[]; lights: THREE.Mesh[] } {
+  const root = new THREE.Group();
+  const hull = new THREE.MeshStandardMaterial({ color: 0x8c7866, roughness: 0.55, metalness: 0.55, flatShading: true, fog: false });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x3a2c26, roughness: 0.7, metalness: 0.4, flatShading: true, fog: false });
+  const plate = new THREE.MeshStandardMaterial({ color: 0xb4a28c, roughness: 0.5, metalness: 0.5, flatShading: true, fog: false });
+  const glow = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 2.6, roughness: 0.4, fog: false });
+  const white = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2dc, emissiveIntensity: 3, fog: false });
+  const add = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => {
+    const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); root.add(o); return o;
+  };
+  const Z = Math.PI / 2;
+  // 등뼈 선체: 뒤가 굵고 앞으로 좁아지는 팔각 기둥 + 뱃머리
+  add(new THREE.CylinderGeometry(1.15, 1.7, 14, 8), hull, 0, 0, 0, 0, 0, -Z);
+  add(new THREE.ConeGeometry(1.15, 4.5, 8), plate, 9.25, 0, 0, 0, 0, -Z);
+  // 아래 용골과 위 장갑판
+  add(new THREE.BoxGeometry(12, 0.5, 1.2), dark, -0.5, -1.45, 0);
+  add(new THREE.BoxGeometry(9, 0.35, 2.2), plate, 0.5, 1.2, 0);
+  // 양옆 화물칸 (보급 상자가 여기서 떨어진다)
+  for (const s of [-1, 1]) {
+    add(new THREE.CylinderGeometry(0.75, 0.85, 9, 6), hull, -1.5, -0.4, s * 2.3, 0, 0, Z);
+    add(new THREE.BoxGeometry(7, 0.25, 0.5), dark, -1.5, -0.4, s * 2.3 + s * 0.6);
+    add(new THREE.BoxGeometry(1.2, 0.3, 1.6), dark, -1.5, -0.4, s * 1.5);
+  }
+  // 함교 탑
+  add(new THREE.BoxGeometry(2.4, 1.6, 1.5), plate, -4.2, 1.9, 0);
+  add(new THREE.BoxGeometry(1.6, 0.9, 1.1), hull, -4.4, 3.0, 0);
+  add(new THREE.BoxGeometry(0.15, 2.2, 0.15), dark, -4.8, 4.3, 0);
+  add(new THREE.BoxGeometry(1.7, 0.18, 1.55), white, -3.6, 2.15, 0);    // 함교 창 띠
+  // 포탑 셋 (위)
+  for (const x of [4.2, 1.6, -1.0]) {
+    add(new THREE.CylinderGeometry(0.75, 0.9, 0.55, 8), dark, x, 1.65, 0);
+    for (const z of [-0.22, 0.22]) add(new THREE.CylinderGeometry(0.11, 0.11, 2.2, 6), dark, x + 1.1, 1.75, z, 0, 0, -Z);
+  }
+  // 뒤 엔진 셋
+  const glows: THREE.MeshStandardMaterial[] = [glow];
+  for (const [y, z] of [[0, 0], [-0.3, 1.2], [-0.3, -1.2], [0.7, 0]] as const) {
+    add(new THREE.CylinderGeometry(0.55, 0.7, 1.4, 10), dark, -7.4, y, z, 0, 0, -Z);
+    add(new THREE.CircleGeometry(0.5, 12), glow, -8.12, y, z, 0, -Z, 0);
+  }
+  for (const s of [-1, 1]) add(new THREE.CircleGeometry(0.55, 10), glow, -6.02, -0.4, s * 2.3, 0, -Z, 0);
+  // 옆 띠 표시등
+  add(new THREE.BoxGeometry(10, 0.12, 0.08), glow, 0.5, 0.2, 1.62);
+  add(new THREE.BoxGeometry(10, 0.12, 0.08), glow, 0.5, 0.2, -1.62);
+  // 깜빡이는 항해등
+  const lights: THREE.Mesh[] = [];
+  const red = new THREE.MeshBasicMaterial({ color: 0xff4a3a, fog: false }), grn = new THREE.MeshBasicMaterial({ color: 0x6dff9a, fog: false });
+  lights.push(add(new THREE.SphereGeometry(0.16, 8, 6), red, -1.5, -0.4, 3.2), add(new THREE.SphereGeometry(0.16, 8, 6), grn, -1.5, -0.4, -3.2), add(new THREE.SphereGeometry(0.14, 8, 6), white, 11.4, 0, 0));
+  root.traverse((o) => { o.castShadow = false; o.receiveShadow = false; });
+  return { root, glows, lights };
+}
+
+/** 떨어질 자리: 지원 색 고리 + 안으로 모이는 테 + 가운데 십자 */
+class CallMark {
+  readonly root = new THREE.Group();
+  private edge: THREE.Mesh; private dark: THREE.Mesh; private fill: THREE.Mesh; private sweep: THREE.Mesh; private cross: THREE.Mesh[] = [];
+  crate: THREE.Mesh | null = null;
+  constructor(readonly x: number, readonly z: number, readonly R: number, readonly kind: keyof typeof SHIP_KIND_COL, readonly from: number, readonly at: number, ground: Ground) {
+    const sh = S(), col = SHIP_KIND_COL[kind];
+    this.root.position.set(x, ground(x, z) + 0.06, z);
+    this.dark = new THREE.Mesh(sh.ring, new THREE.MeshBasicMaterial({ color: 0x140c08, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false, fog: false }));
+    this.dark.scale.setScalar(R * 1.05);
+    this.edge = new THREE.Mesh(sh.ring, glowMat(col)); this.edge.scale.setScalar(R);
+    this.fill = new THREE.Mesh(sh.disc, glowMat(col, sh.soft)); this.fill.scale.setScalar(R);
+    this.sweep = new THREE.Mesh(sh.thin, glowMat(col.clone().lerp(new THREE.Color(1, 1, 1), 0.5)));
+    this.root.add(this.dark, this.fill, this.edge, this.sweep);
+    for (let i = 0; i < 2; i++) {
+      const b = new THREE.Mesh(sh.plane, glowMat(col)); b.rotation.x = -Math.PI / 2; b.rotation.z = i * Math.PI / 2; b.scale.set(R * 0.5, Math.max(0.12, R * 0.03), 1);
+      this.cross.push(b); this.root.add(b);
+    }
+    onTop(this.dark, this.fill, this.edge, this.sweep, ...this.cross);
+    if (kind === 'supply') {
+      this.crate = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.1, 1.4), new THREE.MeshStandardMaterial({ color: 0x9a8a70, roughness: 0.6, metalness: 0.4, emissive: 0x2a6a44, emissiveIntensity: 0.6, fog: false }));
+      this.crate.visible = false;
+    }
+  }
+  tick(t: number): void {
+    const k = clamp01((t - this.from) / Math.max(0.01, this.at - this.from));
+    const pulse = 0.8 + 0.2 * Math.sin(t * 16);
+    (this.edge.material as THREE.MeshBasicMaterial).opacity = (0.6 + 0.4 * k) * pulse;
+    (this.fill.material as THREE.MeshBasicMaterial).opacity = 0.1 + 0.28 * k;
+    this.sweep.scale.setScalar(this.R * Math.max(0.05, 1 - ((t * 1.4) % 1)));
+    (this.sweep.material as THREE.MeshBasicMaterial).opacity = 0.85;
+    for (const c of this.cross) (c.material as THREE.MeshBasicMaterial).opacity = 0.5 + 0.4 * k;
+    this.root.rotation.y = t * 0.6;
+  }
+}
+
+/** 하늘의 여명호. 카메라가 어디를 보든 화면 위쪽에 떠 있고(천천히 따라온다), 지원을 부르면 포문이 번쩍인다 */
+export class ShipVfx {
+  readonly group = new THREE.Group();
+  private ship: ReturnType<typeof buildShip> | null = null;
+  private shadow: THREE.Mesh | null = null;
+  private marks = new Map<string, CallMark>();
+  private flash = 0;
+  private lastT = -1;
+  private placed = false;
+  private anchor = new THREE.Vector3();
+  private tmp = new THREE.Vector3();
+  /** 화면에서 여명호가 떠 있는 곳 (NDC) */
+  static readonly SCREEN = { x: 0.42, y: 0.44, depth: 0.5 };
+
+  update(s: BattleState, ground: Ground, camera: THREE.PerspectiveCamera, realTime: number): void {
+    const owners = mechanicOwners(s).filter((w) => mechanicOf(s, w)?.type === 'orbitalShip');
+    if (!owners.length) {
+      if (this.ship) { this.group.remove(this.ship.root); this.ship = null; }
+      if (this.shadow) { this.group.remove(this.shadow); this.shadow = null; }
+      return;
+    }
+    const t = s.time, dt = this.lastT < 0 ? 0 : Math.max(0, Math.min(0.1, t - this.lastT));
+    this.lastT = t;
+    if (!this.shadow) {
+      this.shadow = new THREE.Mesh(S().disc, new THREE.MeshBasicMaterial({ color: 0x000000, map: S().soft, transparent: true, opacity: 0.32, depthWrite: false, fog: false }));
+      this.shadow.renderOrder = 2;
+      this.group.add(this.shadow);
+    }
+    if (!this.ship) {
+      const c = commanderById.get(owners[0] === 'player' ? s.loadout.mainCommanderId : s.ally?.commanderId ?? '');
+      this.ship = buildShip(new THREE.Color(c?.themeColor ?? '#ff7b54').getHex());
+      this.group.add(this.ship.root);
+    }
+    // 화면 위쪽 한 점을 지나는 시선 위, 카메라와 땅 사이 절반쯤에 띄운다
+    const camD = camera.position.y;
+    this.tmp.set(ShipVfx.SCREEN.x + Math.sin(realTime * 0.11) * 0.04, ShipVfx.SCREEN.y + Math.sin(realTime * 0.17) * 0.015, 0.5).unproject(camera);
+    const dir = this.tmp.sub(camera.position).normalize();
+    const want = camera.position.clone().addScaledVector(dir, camD * ShipVfx.SCREEN.depth / Math.max(0.2, -dir.y));
+    if (!this.placed) { this.anchor.copy(want); this.placed = true; }
+    else this.anchor.lerp(want, 1 - Math.exp(-2.2 * Math.max(dt, 1 / 60)));
+    const root = this.ship.root;
+    root.position.copy(this.anchor);
+    root.scale.setScalar(camD * 0.0095);
+    // 땅에 드리운 큰 그림자: 배가 높이 떠 있다는 것이 보인다
+    const sx = this.anchor.x, sz = this.anchor.z;
+    this.shadow.position.set(sx + camD * 0.02, ground(sx, sz) + 0.08, sz + camD * 0.03);
+    this.shadow.scale.set(camD * 0.11, 1, camD * 0.045);
+    this.shadow.rotation.y = root.rotation.y;
+    root.rotation.set(Math.sin(realTime * 0.5) * 0.03, -0.35 + Math.sin(realTime * 0.13) * 0.04, Math.sin(realTime * 0.37) * 0.025);
+    // 엔진 숨쉬기 · 항해등 깜빡임 · 포문 번쩍임
+    this.flash = Math.max(0, this.flash - dt * 2.5);
+    for (const g of this.ship.glows) g.emissiveIntensity = 2 + 0.4 * Math.sin(realTime * 3) + this.flash * 3;
+    this.ship.lights.forEach((l, i) => { l.visible = Math.sin(realTime * 3 + i * 2.1) > 0.2; });
+    // 내려올 자리 표시
+    const seen = new Set<string>();
+    for (const who of owners) {
+      for (const c of mstate(s, who).shipCalls ?? []) {
+        const key = `${who}:${c.kind}:${c.from}:${c.x}:${c.y}`;
+        seen.add(key);
+        let v = this.marks.get(key);
+        if (!v) {
+          v = new CallMark(c.x * K, c.y * K, c.r * K, c.kind, c.from, c.at, ground);
+          this.marks.set(key, v); this.group.add(v.root);
+          if (v.crate) this.group.add(v.crate);
+          this.flash = 1;
+        }
+        v.tick(t);
+        if (v.crate) {
+          // 보급 상자: 함선 배에서 떨어져 표시 가운데로 (끝에 갈수록 빨라진다)
+          const k = clamp01((t - v.from) / Math.max(0.01, v.at - v.from)), e = k * k;
+          const gy = ground(v.x, v.z) + 0.6;
+          v.crate.visible = true;
+          v.crate.position.set(this.anchor.x + (v.x - this.anchor.x) * e, this.anchor.y + (gy - this.anchor.y) * e, this.anchor.z + (v.z - this.anchor.z) * e);
+          v.crate.scale.setScalar(1 + 1.5 * (1 - k));
+          v.crate.rotation.set(t * 2, t * 1.3, 0);
+        }
+      }
+    }
+    for (const [key, v] of this.marks) {
+      if (seen.has(key)) continue;
+      this.group.remove(v.root);
+      for (const m of mats(v.root)) m.dispose();
+      if (v.crate) { this.group.remove(v.crate); v.crate.geometry.dispose(); (v.crate.material as THREE.Material).dispose(); }
+      this.marks.delete(key);
     }
   }
 }

@@ -61,6 +61,12 @@ export function scaleMechanic(m: CommanderMechanic, k: number): CommanderMechani
   if (!v) {
     const o = { ...m } as Record<string, unknown>;
     for (const f of ['radius', 'impactRadius', 'creepStart', 'creepRadius'] as const) if (typeof o[f] === 'number') o[f] = (o[f] as number) * k;
+    // 4.71 궤도 함선: 세 지원의 반경은 한 겹 안에 있다
+    if (m.type === 'orbitalShip') {
+      o.barrage = { ...m.barrage, spread: m.barrage.spread * k };
+      o.supply = { ...m.supply, radius: m.supply.radius * k };
+      o.shield = { ...m.shield, radius: m.shield.radius * k };
+    }
     v = o as unknown as CommanderMechanic;
     byK.set(key, v);
   }

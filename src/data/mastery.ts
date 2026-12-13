@@ -247,6 +247,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '깊은 긋기', describe: (n) => `위상 돌진 피해 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'phaseDash' ? { ...m, damage: m.damage * (1 + 0.03 * n) } : m) },
   },
+  aster: {
+    troops: { name: '큰 축전기', describe: (n) => `함선 동력 차는 속도 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'orbitalShip' ? { ...m, rate: m.rate * (1 + 0.03 * n), combatRate: m.combatRate * (1 + 0.03 * n) } : m) },
+    command: { name: '두꺼운 방어막', describe: (n) => `방어막 내구 +${pct(0.04 * n)} · 보급 회복 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'orbitalShip' ? { ...m, shield: { ...m.shield, hp: m.shield.hp * (1 + 0.04 * n) }, supply: { ...m.supply, heal: m.supply.heal * (1 + 0.04 * n) } } : m) },
+    signature: { name: '무거운 포탄', describe: (n) => `궤도 포격 피해 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'orbitalShip' ? { ...m, barrage: { ...m.barrage, damage: m.barrage.damage * (1 + 0.03 * n) } } : m) },
+  },
   halvar: {
     troops: { name: '두꺼운 털가죽', describe: (n) => `할바르 최대 체력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['hlv_hero'] } }] },

@@ -85,7 +85,7 @@ import { isHeroUnit } from './hero';
 
 /** 끝나지 않는 버프의 만료 시각. Infinity 는 저장(JSON)하면 null 이 되어 이어 하기에서 버프가 풀려 버리므로 큰 유한수를 쓴다 */
 export const PERMANENT = 1e9;
-import type { BattleState, CommanderMechanic, Id, ProjectileDef, StatModifier, MechanicOwner, MechanicState, UltSpecial, UnitOrder, UnitState, Vec2, Controller } from './types';
+import type { BattleState, CommanderMechanic, Id, ShipAction, ProjectileDef, StatModifier, MechanicOwner, MechanicState, UltSpecial, UnitOrder, UnitState, Vec2, Controller } from './types';
 import { MORPH_TIME, MUTATION_KEY } from './types';
 
 /** 조준 모드에서 "스킬 칸 번호" 대신 쓰는 값: 고유 장치 조준 중 */
@@ -141,6 +141,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'frostSanctum') return m.radius;
   if (m?.type === 'phaseDash') return m.width;
   if (m?.type === 'soulHarvest') return m.radius;
+  if (m?.type === 'orbitalShip') { const k = shipPickOf(s, who); return k === 'barrage' ? m.barrage.spread : m[k].radius; }
   return null;
 }
 
@@ -167,6 +168,11 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'hostTakeover') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && takeoverTargets(s, pos, m, who).length > 0;
   if (m?.type === 'phaseDash') return st.charge >= 1 && dashLanding(s, ctx, m, pos, who) !== null;
   if (m?.type === 'soulHarvest') return st.charge >= 1 && harvestInRange(s, m, pos, who) && harvestVictims(s, m, pos, who).length > 0;
+  if (m?.type === 'orbitalShip') {
+    const k = shipPickOf(s, who);
+    if ((st.shipPower ?? 0) < m[k].cost) return false;
+    return k === 'barrage' || nearFriendly(s, ctx, pos, m[k].maxDistance, who);
+  }
   return false;
 }
 
@@ -178,6 +184,14 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
   if (m.type === 'titanCannon') return livingTitans(s, m.unitId, who).map((t) => ({ pos: t.pos, r: m.range }));
   if (m.type === 'phaseDash') { const h = suitHero(s, m, who); return h ? [{ pos: h.pos, r: m.maxDistance }] : []; }
   if (m.type === 'soulHarvest') { const h = suitHero(s, m, who); return h ? [{ pos: h.pos, r: m.castRange }] : []; }
+  if (m.type === 'orbitalShip') {
+    const k = shipPickOf(s, who);
+    if (k === 'barrage') return null;
+    const r = m[k].maxDistance;
+    const zones = s.units.filter((u) => u.controller === who && u.hp > 0).map((u) => ({ pos: u.pos, r }));
+    for (const p of ctx.mission.map.points) if (s.points[p.id]?.owner === 'player') zones.push({ pos: p.pos, r });
+    return zones;
+  }
   const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'iceHunt' || m.type === 'magnet' || m.type === 'hostTakeover' || m.type === 'frostSanctum' ? m.maxDistance : 0;
   if (!d) return null;
   const zones = s.units.filter((u) => u.controller === who && u.hp > 0).map((u) => ({ pos: u.pos, r: d }));
@@ -270,6 +284,15 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     if (!victims.length) return { ok: false, reason: 'noTarget' };
     soulHarvest(s, ctx, m, h, pos, victims);
     st.charge = 0;
+    cue();
+    used();
+    return { ok: true };
+  }
+  if (m.type === 'orbitalShip') {
+    const k = shipPickOf(s, who);
+    if ((st.shipPower ?? 0) < m[k].cost) return { ok: false, reason: 'charge' };
+    if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
+    callShip(s, m, k, pos, who);
     cue();
     used();
     return { ok: true };
@@ -766,6 +789,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
     if (m.type === 'hostTakeover') recharge(m.recharge);
     if (m.type === 'phaseDash') recharge(m.recharge);
     if (m.type === 'soulHarvest') recharge(m.recharge);
+    if (m.type === 'orbitalShip') updateShip(s, m, who, dt);
     if (m.type === 'overdrive') updateOverdrive(s, ctx, m, who, dt);
     if (m.type === 'duel') updateDuel(s, m, who);
     if (m.type === 'frostSanctum') { if (!activeSanctum(s, who)) recharge(m.recharge); updateSanctum(s, m, who, dt); }
@@ -1744,4 +1768,86 @@ function soulHarvest(s: BattleState, ctx: BattleCtx, m: HarvestMech, h: UnitStat
   emit(s, 'smoke', pos, '#4b4458', { count: 8, speed: 50, life: 1.3, size: 16, drag: 1 });
   emit(s, 'flash', h.pos, '#d8ccff', { life: 0.25, size: h.radius * 3 });
   sound(s, 'slash', pos);
+}
+
+/* ───────────── 궤도 함선 (4.71, 항성 지휘형 아스테르) ───────────── */
+
+export const SHIP_COLOR = '#ff7b54';
+const SHIP_HEAL = '#7dffb0';
+const SHIP_DOME = '#ffc48a';
+type ShipMech = Extract<CommanderMechanic, { type: 'orbitalShip' }>;
+export const SHIP_ACTIONS: readonly ShipAction[] = ['barrage', 'supply', 'shield'];
+export const SHIP_LABEL: Record<ShipAction, string> = { barrage: '궤도 포격', supply: '보급 투하', shield: '방어막' };
+
+/** 지금 고른 지원 (처음엔 궤도 포격) */
+export function shipPickOf(s: BattleState, who: MechanicOwner = 'player'): ShipAction {
+  return mstate(s, who).shipPick ?? 'barrage';
+}
+export function setShipPick(s: BattleState, k: ShipAction, who: MechanicOwner = 'player'): void {
+  mstate(s, who).shipPick = k;
+}
+/** 함선 동력과 최대치 (함선 장치가 아니면 null) */
+export function shipOf(s: BattleState, who: MechanicOwner = 'player'): { power: number; max: number; m: ShipMech } | null {
+  const m = mechanicOf(s, who);
+  if (m?.type !== 'orbitalShip') return null;
+  return { power: mstate(s, who).shipPower ?? 0, max: m.maxPower, m };
+}
+
+/** 지원을 부른다: 동력을 쓰고, delay 초 뒤 내려앉는다 (그동안 땅에 표시) */
+function callShip(s: BattleState, m: ShipMech, k: ShipAction, pos: Vec2, who: MechanicOwner): void {
+  const st = mstate(s, who);
+  const a = m[k];
+  st.shipPower = Math.max(0, (st.shipPower ?? 0) - a.cost);
+  st.charge = st.shipPower / m.maxPower;
+  const r = k === 'barrage' ? m.barrage.spread : m[k].radius;
+  (st.shipCalls ??= []).push({ kind: k, x: pos.x, y: pos.y, r, from: s.time, at: s.time + a.delay });
+  const col = k === 'barrage' ? SHIP_COLOR : k === 'supply' ? SHIP_HEAL : SHIP_DOME;
+  emit(s, 'ring', pos, col, { life: 0.8, size: r * 2 });
+  sound(s, k === 'barrage' ? 'shotHeavy' : 'ready', pos);
+}
+
+function updateShip(s: BattleState, m: ShipMech, who: MechanicOwner, dt: number): void {
+  const st = mstate(s, who);
+  // 내 병력이 적과 맞붙어 있으면 동력이 더 빨리 찬다
+  const r2 = m.combatRadius * m.combatRadius;
+  let fighting = false;
+  for (const u of s.units) {
+    if (u.controller !== who || u.hp <= 0) continue;
+    if (s.units.some((e) => e.side === 'enemy' && e.hp > 0 && dist2(e.pos, u.pos) < r2)) { fighting = true; break; }
+  }
+  const before = st.shipPower ?? 0;
+  st.shipPower = Math.min(m.maxPower, before + dt * (m.rate + (fighting ? m.combatRate : 0)));
+  st.charge = st.shipPower / m.maxPower;
+  if (who === 'player' && before < m.maxPower && st.shipPower >= m.maxPower) sound(s, 'ready');
+  const calls = st.shipCalls;
+  if (!calls?.length) return;
+  const due = calls.filter((c) => c.at <= s.time);
+  if (!due.length) return;
+  st.shipCalls = calls.filter((c) => c.at > s.time);
+  for (const c of due) landShip(s, m, c, who);
+}
+
+function landShip(s: BattleState, m: ShipMech, c: { kind: ShipAction; x: number; y: number }, who: MechanicOwner): void {
+  const pos = { x: c.x, y: c.y };
+  if (c.kind === 'barrage') {
+    const b = m.barrage;
+    startEffect(s, { kind: 'bombardment', shells: b.shells, interval: b.interval, spread: b.spread, shellRadius: b.shellRadius, damagePerShell: b.damage }, 'player', pos, 0, 1);
+    if (who === 'player') s.shake = Math.min(1, s.shake + 0.25);
+    return;
+  }
+  if (c.kind === 'supply') {
+    const p = m.supply;
+    startEffect(s, { kind: 'heal', amount: p.heal, radius: p.radius }, 'player', pos, 0, 1);
+    if (who === 'player') { s.resources.alloy += p.alloy; s.resources.ether += p.ether; }
+    else if (s.ally) { s.ally.alloy += p.alloy; s.ally.ether += p.ether; }
+    emit(s, 'flash', pos, SHIP_HEAL, { life: 0.25, size: p.radius });
+    emit(s, 'ring', pos, SHIP_HEAL, { life: 0.9, size: p.radius * 2 });
+    emit(s, 'smoke', pos, '#8a8f88', { count: 8, speed: 60, life: 1, size: 14, drag: 1 });
+    sound(s, 'baseHit', pos);
+    return;
+  }
+  const d = m.shield;
+  startEffect(s, { kind: 'barrier', radius: d.radius, hp: d.hp, duration: d.duration }, 'player', pos, 0, 1);
+  emit(s, 'ring', pos, SHIP_DOME, { life: 0.9, size: d.radius * 2.2 });
+  sound(s, 'ready', pos);
 }

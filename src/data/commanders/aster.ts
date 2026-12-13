@@ -1,0 +1,242 @@
+import type { CommanderDef } from '../../engine/types';
+
+/**
+ * 아스테르 — 태양족(항성) 지휘형 사령관 (4.71).
+ * 정체성: 궤도에 떠 있는 낡은 함선 「여명호」의 함장. 본인은 하늘에 있고, 땅의 병력은 함선의 힘을 빌려 싸운다.
+ * 헬리아(빛의 렌즈)·녹스(그늘)와 달리 빛줄기가 아니라 "무거운 포탄·보급 상자·방어막"으로 돕는다.
+ * 고유 장치: 함선 동력이 천천히 차고, 그 동력을 궤도 포격·보급 투하·방어막 가운데 하나에 쓴다.
+ */
+const COL = '#ff7b54';
+const AST = { unitIds: ['ast_spotter', 'ast_warden', 'ast_mortar', 'ast_escort'] };
+
+const commander: CommanderDef = {
+  id: 'aster',
+  name: '아스테르',
+  title: '궤도 함장',
+  origin: '항성',
+  description: '태양족의 낡은 궤도 함선 「여명호」를 모는 함장. 전장에는 내려오지 않고 하늘에서 함선의 동력을 나눠 씁니다. 포탄을 떨어뜨리고, 보급 상자를 내리고, 방어막을 씌웁니다.',
+  themeColor: COL,
+  order: 26,
+  startingSquad: [{ unitId: 'ast_spotter', count: 3 }, { unitId: 'ast_warden', count: 3 }],
+  ultimate: {
+    name: '여명호 주포',
+    description: '고른 곳(반지름 210)에 여명호가 포탄 10발을 먼저 쏟고, 2.4초 뒤 주포 한 발이 떨어집니다. 주포는 둘레의 적에게 피해 520(시설에는 1.5배)을 주고 바깥으로 밀쳐 1.2초 동안 묶습니다. 떨어질 자리가 미리 표시됩니다.',
+    targeting: { type: 'point', previewRadius: 210 },
+    effects: [
+      { kind: 'bombardment', shells: 10, interval: 0.14, spread: 200, shellRadius: 55, damagePerShell: 80 },
+      { kind: 'damageArea', radius: 210, damage: 520, delay: 2.4, siegeMultiplier: 1.5 },
+      { kind: 'shove', radius: 210, distance: 70, stun: 1.2, delay: 2.4 },
+    ],
+    fx: { shake: 0.7, flash: true, particles: 'debris', color: COL },
+  },
+  mechanic: {
+    type: 'orbitalShip',
+    name: '여명호 동력',
+    description: '하늘의 여명호가 전투 내내 떠 있습니다. 함선 동력(최대 100)이 초당 1.5씩 차고, 내 병력이 적과 맞붙어 있으면 초당 1.5 더 찹니다. 버튼을 누르고 쓸 지원을 고른 뒤 지도를 누릅니다. 궤도 포격(동력 35): 어디든 1.6초 뒤 포탄 7발(한 발 둘레 55, 피해 55). 보급 투하(동력 30): 아군 곁에 상자가 떨어져 둘레(150)의 내 병력 체력 140 회복, 자재 40·에테르 10. 방어막(동력 45): 아군 곁에 10초 동안 방벽 돔(반지름 140, 내구 900)을 씌웁니다.',
+    maxPower: 100,
+    rate: 1.5,
+    combatRate: 1.5,
+    combatRadius: 320,
+    barrage: { cost: 35, delay: 1.6, shells: 7, interval: 0.18, spread: 130, shellRadius: 55, damage: 55 },
+    supply: { cost: 30, delay: 1.4, radius: 150, heal: 140, alloy: 40, ether: 10, maxDistance: 400 },
+    shield: { cost: 45, delay: 0.8, radius: 140, hp: 900, duration: 10, maxDistance: 400 },
+  },
+  passive: {
+    id: 'ast_cover',
+    name: '궤도 엄호',
+    description: '아스테르의 병력은 받는 피해가 6% 줄어듭니다. 하늘의 함선이 위험을 먼저 알려 줍니다.',
+    modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.06, filter: AST }],
+  },
+  doctrines: [
+    { id: 'ast_docGunnery', name: '포술 교리', unlockLevel: 6,
+      description: '궤도 엄호 대신: 아스테르의 병력 공격력이 10% 늘어납니다.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: AST }] },
+    { id: 'ast_docHull', name: '선체 교리', unlockLevel: 10,
+      description: '궤도 엄호 대신: 아스테르의 병력 최대 체력 +12%.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: AST }] },
+    { id: 'ast_docFleet', name: '함대 교리', unlockLevel: 15,
+      description: '궤도 엄호 대신: 아스테르의 병력 최대 보호막 +15%, 사거리 +6%.',
+      modifiers: [{ stat: 'maxShield', op: 'mul', value: 0.15, filter: AST }, { stat: 'attackRange', op: 'mul', value: 0.06, filter: AST }] },
+  ],
+  units: [
+    {
+      id: 'ast_spotter',
+      name: '탄착 관측기',
+      description: '여명호에 좌표를 보내는 작은 비행 기체. 멀리 보고(시야 340) 가벼운 탄을 쏩니다. 싸게 많이 뽑을 수 있습니다.',
+      side: 'player',
+      tags: ['drone', 'light'],
+      cost: { alloy: 75, ether: 0 },
+      buildTime: 6,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 230, armor: 1, maxShield: 40, shieldRegen: 3, moveSpeed: 74, attackDamage: 11, attackCooldown: 0.8, attackRange: 200, sightRange: 340 },
+      projectile: { style: 'bullet', speed: 760, color: COL, trailLength: 10 },
+      visual: { hull: 'circle', size: 9, locomotion: 'hover' },
+      role: 'back',
+    },
+    {
+      id: 'ast_warden',
+      name: '갑판 방패병',
+      description: '함선 갑판을 지키던 방패 기체. 두꺼운 장갑과 보호막으로 앞을 막습니다.',
+      side: 'player',
+      tags: ['mech', 'armored'],
+      cost: { alloy: 135, ether: 0 },
+      buildTime: 9,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 820, armor: 4, maxShield: 160, shieldRegen: 6, moveSpeed: 48, attackDamage: 16, attackCooldown: 1, attackRange: 110, sightRange: 240 },
+      projectile: { style: 'bullet', speed: 700, color: '#ffb08a', trailLength: 8 },
+      visual: { hull: 'hexagon', size: 14, locomotion: 'hover' },
+      role: 'front',
+    },
+    {
+      id: 'ast_mortar',
+      name: '함상 박격포',
+      description: '함선에서 떼어 온 무거운 포. 포탄이 둘레(50)를 함께 때립니다. 가까운 적에는 약합니다.',
+      side: 'player',
+      tags: ['mech', 'siege'],
+      cost: { alloy: 160, ether: 20 },
+      buildTime: 11,
+      unlockLevel: 2,
+      deployMode: 'factory',
+      stats: { maxHp: 460, armor: 2, maxShield: 70, shieldRegen: 4, moveSpeed: 42, attackDamage: 32, attackCooldown: 2.1, attackRange: 300, sightRange: 320 },
+      projectile: { style: 'shell', speed: 480, color: COL, trailLength: 18, splashRadius: 50, arc: true },
+      visual: { hull: 'triangle', size: 14, locomotion: 'hover' },
+      role: 'back',
+    },
+    {
+      id: 'ast_escort',
+      name: '강하 호위정',
+      description: '여명호에서 내려온 작은 호위 함정. 두꺼운 선체에 쌍포를 얹었습니다. 한 번에 하나만.',
+      side: 'player',
+      tags: ['mech', 'heavy', 'armored'],
+      cost: { alloy: 370, ether: 55 },
+      buildTime: 18,
+      unlockLevel: 3,
+      deployMode: 'factory',
+      maxActive: 1,
+      stats: { maxHp: 1900, armor: 5, maxShield: 300, shieldRegen: 8, moveSpeed: 34, attackDamage: 38, attackCooldown: 1.6, attackRange: 260, sightRange: 320 },
+      projectile: { style: 'shell', speed: 560, color: '#ffc29a', trailLength: 20, splashRadius: 40, volley: 2 },
+      visual: { hull: 'hexagon', size: 22, locomotion: 'hover' },
+      role: 'front',
+    },
+  ],
+  skills: [
+    {
+      id: 'ast_salvo',
+      name: '함포 일제사',
+      description: '지정한 곳에 1.2초 뒤 함포 포탄이 떨어져, 둘레(110)에 피해 110.',
+      cooldown: 36,
+      etherCost: 30,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 110 },
+      effects: [{ kind: 'damageArea', radius: 110, damage: 110, delay: 1.2 }],
+      fx: { shake: 0.3, flash: true, particles: 'debris', color: COL },
+      glyph: '✦',
+    },
+    {
+      id: 'ast_repair',
+      name: '수리 드론 투하',
+      description: '지정 구역(180)의 내 병력 체력을 160 회복하고, 8초 동안 받는 피해를 15% 줄입니다.',
+      cooldown: 55,
+      etherCost: 35,
+      unlockLevel: 3,
+      targeting: { type: 'point', previewRadius: 180 },
+      effects: [
+        { kind: 'heal', amount: 160, radius: 180 },
+        { kind: 'buff', duration: 8, radius: 180, modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.15 }] },
+      ],
+      fx: { shake: 0.1, particles: 'energy', color: '#7dffb0' },
+      glyph: '✚',
+    },
+    {
+      id: 'ast_concussion',
+      name: '충격 포탄',
+      description: '지정한 곳에 0.9초 뒤 무거운 포탄이 떨어져 둘레(120)에 피해 90을 주고, 적을 바깥으로 밀쳐 0.8초 묶습니다.',
+      cooldown: 70,
+      etherCost: 45,
+      unlockLevel: 4,
+      targeting: { type: 'point', previewRadius: 120 },
+      effects: [
+        { kind: 'damageArea', radius: 120, damage: 90, delay: 0.9 },
+        { kind: 'shove', radius: 120, distance: 90, stun: 0.8, delay: 0.9 },
+      ],
+      fx: { shake: 0.4, flash: true, particles: 'debris', color: '#ffb08a' },
+      glyph: '◎',
+    },
+  ],
+  deputy: {
+    passive: {
+      id: 'ast_deputyWatch',
+      name: '궤도 관측',
+      description: '모든 아군의 사거리가 3% 늘고 받는 피해가 3% 줄어듭니다.',
+      modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.03 }, { stat: 'damageTaken', op: 'mul', value: -0.03 }],
+    },
+    skill: {
+      id: 'ast_deputySalvo',
+      name: '함포 일제사',
+      description: '지정한 곳에 1.2초 뒤 포탄이 떨어져, 둘레(100)에 피해 85.',
+      cooldown: 45,
+      etherCost: 25,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 100 },
+      effects: [{ kind: 'damageArea', radius: 100, damage: 85, delay: 1.2 }],
+      fx: { shake: 0.25, flash: true, particles: 'debris', color: COL },
+      glyph: '✦',
+    },
+  },
+  battleUpgrades: [
+    {
+      id: 'bu_shipCapacitor',
+      name: '여명호 축전기',
+      description: '아스테르의 병력 최대 체력이 랭크마다 8% 늘어납니다. (아스테르 전용)',
+      maxRank: 2,
+      costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],
+      researchTime: 12,
+      modifiersPerRank: [{ stat: 'maxHp', op: 'mul', value: 0.08, filter: AST }],
+      glyph: '⬢',
+    },
+  ],
+  levels: [
+    { level: 1, perks: [
+      { type: 'unlockUnit', unitId: 'ast_spotter' }, { type: 'unlockUnit', unitId: 'ast_warden' }, { type: 'unlockSkill', skillId: 'ast_salvo' },
+    ] },
+    { level: 2, perks: [
+      { type: 'unlockUnit', unitId: 'ast_mortar' },
+      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 40 }, label: '시작 자재 +40' },
+    ] },
+    { level: 3, perks: [
+      { type: 'unlockUnit', unitId: 'ast_escort' }, { type: 'unlockSkill', skillId: 'ast_repair' },
+    ] },
+    { level: 4, perks: [
+      { type: 'unlockSkill', skillId: 'ast_concussion' },
+      { type: 'skillTweak', skillId: 'ast_salvo', effectScale: 1.25, label: '함포 일제사 피해 +25%' },
+    ] },
+    { level: 5, perks: [
+      { type: 'modifier', modifier: { stat: 'startEther', op: 'add', value: 25 }, label: '시작 에테르 +25' },
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.1, filter: { unitIds: ['ast_spotter'] } }, label: '탄착 관측기 공격력 +10%' },
+    ] },
+    { level: 6, perks: [
+      { type: 'modifier', modifier: { stat: 'attackRange', op: 'mul', value: 0.1, filter: { unitIds: ['ast_mortar'] } }, label: '함상 박격포 사거리 +10%' },
+      { type: 'skillTweak', skillId: 'ast_repair', cooldownMul: 0.8, label: '수리 드론 투하 재사용 -20%' },
+    ] },
+    { level: 7, perks: [
+      { type: 'modifier', modifier: { stat: 'unitCost', op: 'mul', value: -0.1, filter: { unitIds: ['ast_escort'] } }, label: '강하 호위정 비용 -10%' },
+      { type: 'modifier', modifier: { stat: 'armor', op: 'add', value: 1, filter: AST }, label: '아스테르의 병력 장갑 +1' },
+    ] },
+    { level: 8, perks: [
+      { type: 'skillTweak', skillId: 'ast_salvo', cooldownMul: 0.8, label: '함포 일제사 재사용 -20%' },
+      { type: 'modifier', modifier: { stat: 'damageTaken', op: 'mul', value: -0.05 }, label: '모든 아군 받는 피해 -5%' },
+    ] },
+    { level: 9, perks: [
+      { type: 'modifier', modifier: { stat: 'skillCooldown', op: 'mul', value: -0.1 }, label: '모든 스킬 재사용 -10%' },
+      { type: 'modifier', modifier: { stat: 'maxShield', op: 'mul', value: 0.1, filter: AST }, label: '아스테르의 병력 최대 보호막 +10%' },
+    ] },
+    { level: 10, perks: [
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.06, filter: AST }, label: '[극의] 아스테르의 병력 공격력 +6%' },
+      { type: 'skillTweak', skillId: 'ast_concussion', cooldownMul: 0.75, label: '[극의] 충격 포탄 재사용 -25%' },
+    ] },
+  ],
+};
+
+export default commander;
