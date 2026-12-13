@@ -1,13 +1,13 @@
 import type { CommanderDef, UnitFilter } from '../../engine/types';
 
 /**
- * 할바르 — 서리족의 영웅형 사령관 (4.70). 긴 얼음 창을 든 전사.
+ * 케일 — 서리족의 영웅형 사령관 (4.70). 긴 얼음 창을 든 전사.
  * 정체성: 빙하 위 마을의 마지막 창잡이. 보레아(버티기)·스카디(사냥)·린네아(성소)와 달리 혼자 앞에 나가 찌른다.
  *  - 평타는 긴 창 찌르기: 칼잡이 영웅보다 손이 길고(사거리 70), 맞은 적을 얼려 느리게 한다.
  *  - 고유 장치 '빙창 돌격': 누른 곳까지 창을 앞세우고 내달려, 지나온 길의 적을 꿰고 얼린다 (phaseDash 규칙을 빌려 쓴다).
  *  - 진화: 처치로 단계가 오르면 서리 창끝(더 얼린다, 언 적에게 더 아프다) → 빙하 창술(빠르게, 곁의 적에게도 튄다).
  *  - 궁극기 '유성락': 하늘 높이 뛰어올랐다가 고른 곳에 창을 앞세우고 내려꽂힌다. 둘레를 얼리고 밀쳐 낸다.
- * 병력은 할바르의 마을에서 따라나선 창잡이·투창병·방패 전사.
+ * 병력은 케일의 마을에서 따라나선 창잡이·투창병·방패 전사.
  */
 const HERO = 'hlv_hero';
 const IDS = ['hlv_spear', 'hlv_javelin', 'hlv_shield'];
@@ -18,7 +18,7 @@ const ICE = '#7fb0ff';
 
 const commander: CommanderDef = {
   id: 'halvar',
-  name: '할바르',
+  name: '케일',
   title: '유성의 창',
   origin: '서리',
   description: '“창끝이 닿는 곳까지가 내 마을이다.” 빙하 위 마을의 마지막 창잡이. 사람 키의 두 배나 되는 얼음 창을 들고 맨 앞에 섭니다. 손이 길어 칼잡이보다 먼저 찌르고, 찔린 적은 발이 얼어붙습니다. 위급할 때는 하늘 높이 뛰어올라 유성처럼 내려꽂힙니다.',
@@ -26,10 +26,10 @@ const commander: CommanderDef = {
   order: 25,
   startingSquad: [{ unitId: 'hlv_spear', count: 4 }],
   hero: {
-    callName: '할바르',
+    callName: '케일',
     unit: {
       id: HERO,
-      name: '유성의 창 할바르',
+      name: '유성의 창 케일',
       description: '긴 얼음 창으로 멀리서 먼저 찌릅니다. 찔린 적은 얼어 느려지고, 창끝이 꿰뚫어 바로 뒤의 적도 함께 맞습니다. 단계가 오르면 언 적을 더 아프게 찌르고, 끝내는 창을 휘둘러 곁의 적에게도 튀게 합니다. 쓰러져도 잠시 뒤 기지에서 다시 나옵니다.',
       side: 'player',
       tags: ['infantry', 'armored'],
@@ -67,7 +67,7 @@ const commander: CommanderDef = {
   },
   ultimate: {
     name: '유성락',
-    description: '할바르가 하늘 높이 뛰어올랐다가(1.3초, 그동안 맞지 않습니다) 고른 곳에 창을 앞세우고 내려꽂힙니다. 둘레(170)의 적에게 피해 420을 주고 2초 동안 얼리며(보스는 짧게, 피해는 절반), 바깥으로 밀쳐 냅니다. 할바르는 그 자리에 섭니다. 할바르가 살아 있어야 쓸 수 있습니다.',
+    description: '케일이 하늘 높이 뛰어올랐다가(1.3초, 그동안 맞지 않습니다) 고른 곳에 창을 앞세우고 내려꽂힙니다. 둘레(170)의 적에게 피해 420을 주고 2초 동안 얼리며(보스는 짧게, 피해는 절반), 바깥으로 밀쳐 냅니다. 케일은 그 자리에 섭니다. 케일이 살아 있어야 쓸 수 있습니다.',
     targeting: { type: 'point', previewRadius: 170 },
     effects: [],
     special: { kind: 'meteorDive', rise: 1.3, radius: 170, damage: 420, freeze: 2, push: 80 },
@@ -76,7 +76,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'phaseDash',
     name: '빙창 돌격',
-    description: '충전이 차면(15초) 할바르 곁(380 안)의 한 곳을 누릅니다. 할바르가 창을 앞세우고 그곳까지 내달려, 지나온 길(폭 60)의 적에게 피해 100을 주고 1.2초 동안 얼립니다(보스는 짧게). 막힌 곳 위에는 서지 않습니다.',
+    description: '충전이 차면(15초) 케일 곁(380 안)의 한 곳을 누릅니다. 케일이 창을 앞세우고 그곳까지 내달려, 지나온 길(폭 60)의 적에게 피해 100을 주고 1.2초 동안 얼립니다(보스는 짧게). 막힌 곳 위에는 서지 않습니다.',
     heroId: HERO,
     recharge: 15,
     maxDistance: 380,
@@ -89,25 +89,25 @@ const commander: CommanderDef = {
   passive: {
     id: 'hlv_reach',
     name: '긴 창',
-    description: '할바르 공격력 +10%, 할바르 병력의 사거리 +10%.',
+    description: '케일 공격력 +10%, 케일 병력의 사거리 +10%.',
     modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: ME }, { stat: 'attackRange', op: 'mul', value: 0.1, filter: MINE }],
   },
   doctrines: [
     { id: 'hlv_docWall', name: '창벽 교리', unlockLevel: 6,
-      description: '긴 창 대신: 할바르 병력의 최대 체력 +12%, 받는 피해 -5%.',
+      description: '긴 창 대신: 케일 병력의 최대 체력 +12%, 받는 피해 -5%.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: MINE }, { stat: 'damageTaken', op: 'mul', value: -0.05, filter: MINE }] },
     { id: 'hlv_docHunt', name: '선봉 교리', unlockLevel: 10,
-      description: '긴 창 대신: 할바르 공격력 +18%, 이동 속도 +10%.',
+      description: '긴 창 대신: 케일 공격력 +18%, 이동 속도 +10%.',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.18, filter: ME }, { stat: 'moveSpeed', op: 'mul', value: 0.1, filter: ME }] },
     { id: 'hlv_docFrost', name: '혹한 창진 교리', unlockLevel: 15,
-      description: '긴 창 대신: 할바르와 병력 모두 공격력 +6%, 느려진 적에게 주는 피해 +15%.',
+      description: '긴 창 대신: 케일과 병력 모두 공격력 +6%, 느려진 적에게 주는 피해 +15%.',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.06, filter: ALL }, { stat: 'shatter', op: 'add', value: 0.15, filter: ALL }] },
   ],
   units: [
     {
       id: 'hlv_spear',
       name: '창잡이',
-      description: '할바르의 마을에서 따라나선 젊은 창잡이들. 셋이 한 조로 긴 창을 겨누고 앞줄에 섭니다.',
+      description: '케일의 마을에서 따라나선 젊은 창잡이들. 셋이 한 조로 긴 창을 겨누고 앞줄에 섭니다.',
       side: 'player',
       tags: ['infantry', 'light'],
       cost: { alloy: 55, ether: 0 },
@@ -154,7 +154,7 @@ const commander: CommanderDef = {
     {
       id: 'hlv_throw',
       name: '빙창 투척',
-      description: '할바르가 누른 쪽으로 얼음 창을 힘껏 던집니다. 창이 날아간 길(폭 50, 길이 420) 위의 적이 모두 꿰뚫립니다.',
+      description: '케일이 누른 쪽으로 얼음 창을 힘껏 던집니다. 창이 날아간 길(폭 50, 길이 420) 위의 적이 모두 꿰뚫립니다.',
       cooldown: 14,
       etherCost: 20,
       unlockLevel: 1,
@@ -167,7 +167,7 @@ const commander: CommanderDef = {
     {
       id: 'hlv_sweep',
       name: '서리 휩쓸기',
-      description: '고른 곳(반경 120)을 창대로 크게 휩씁니다. 안의 적은 피해 120을 받고 1.5초 동안 얼어붙습니다(보스는 짧게). 할바르 곁에서만 쓸 수 있습니다.',
+      description: '고른 곳(반경 120)을 창대로 크게 휩씁니다. 안의 적은 피해 120을 받고 1.5초 동안 얼어붙습니다(보스는 짧게). 케일 곁에서만 쓸 수 있습니다.',
       cooldown: 22,
       etherCost: 30,
       unlockLevel: 3,
@@ -199,7 +199,7 @@ const commander: CommanderDef = {
     skill: {
       id: 'hlv_deputyThrow',
       name: '먼 빙창',
-      description: '할바르가 멀리서 얼음 창을 던져 지정 구역을 꿰뚫고 얼립니다.',
+      description: '케일이 멀리서 얼음 창을 던져 지정 구역을 꿰뚫고 얼립니다.',
       cooldown: 40,
       etherCost: 25,
       unlockLevel: 1,
@@ -213,7 +213,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_hlvSpear',
       name: '창날 다시 벼리기',
-      description: '할바르 공격력이 랭크마다 10%, 최대 체력이 8% 늘어납니다. (할바르 전용)',
+      description: '케일 공격력이 랭크마다 10%, 최대 체력이 8% 늘어납니다. (케일 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 25 }, { alloy: 250, ether: 40 }],
       researchTime: 14,
@@ -226,7 +226,7 @@ const commander: CommanderDef = {
       { type: 'unlockUnit', unitId: 'hlv_spear' }, { type: 'unlockUnit', unitId: 'hlv_javelin' }, { type: 'unlockSkill', skillId: 'hlv_throw' },
     ] },
     { level: 2, perks: [
-      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.08, filter: ME }, label: '할바르 최대 체력 +8%' },
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.08, filter: ME }, label: '케일 최대 체력 +8%' },
       { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 30 }, label: '시작 자재 +30' },
     ] },
     { level: 3, perks: [
@@ -237,27 +237,27 @@ const commander: CommanderDef = {
       { type: 'skillTweak', skillId: 'hlv_throw', effectScale: 1.2, label: '빙창 투척 피해 +20%' },
     ] },
     { level: 5, perks: [
-      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.08, filter: ME }, label: '할바르 공격력 +8%' },
-      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.08, filter: MINE }, label: '할바르 병력 최대 체력 +8%' },
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.08, filter: ME }, label: '케일 공격력 +8%' },
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.08, filter: MINE }, label: '케일 병력 최대 체력 +8%' },
     ] },
     { level: 6, perks: [
       { type: 'modifier', modifier: { stat: 'attackRange', op: 'mul', value: 0.1, filter: { unitIds: ['hlv_javelin'] } }, label: '투창병 사거리 +10%' },
-      { type: 'modifier', modifier: { stat: 'armor', op: 'add', value: 1, filter: ME }, label: '할바르 장갑 +1' },
+      { type: 'modifier', modifier: { stat: 'armor', op: 'add', value: 1, filter: ME }, label: '케일 장갑 +1' },
     ] },
     { level: 7, perks: [
       { type: 'skillTweak', skillId: 'hlv_throw', cooldownMul: 0.8, label: '빙창 투척 재사용 -20%' },
-      { type: 'modifier', modifier: { stat: 'unitCost', op: 'mul', value: -0.08, filter: MINE }, label: '할바르 병력 비용 -8%' },
+      { type: 'modifier', modifier: { stat: 'unitCost', op: 'mul', value: -0.08, filter: MINE }, label: '케일 병력 비용 -8%' },
     ] },
     { level: 8, perks: [
-      { type: 'modifier', modifier: { stat: 'moveSpeed', op: 'mul', value: 0.1, filter: ME }, label: '할바르 이동 속도 +10%' },
+      { type: 'modifier', modifier: { stat: 'moveSpeed', op: 'mul', value: 0.1, filter: ME }, label: '케일 이동 속도 +10%' },
       { type: 'skillTweak', skillId: 'hlv_sweep', effectScale: 1.25, label: '서리 휩쓸기 피해 +25%' },
     ] },
     { level: 9, perks: [
-      { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.08, filter: ME }, label: '할바르 공격 속도 +8%' },
+      { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.08, filter: ME }, label: '케일 공격 속도 +8%' },
       { type: 'skillTweak', skillId: 'hlv_hail', effectScale: 1.2, label: '고드름 비 피해 +20%' },
     ] },
     { level: 10, perks: [
-      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.12, filter: ME }, label: '[극의] 할바르 공격력 +12%' },
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.12, filter: ME }, label: '[극의] 케일 공격력 +12%' },
       { type: 'skillTweak', skillId: 'hlv_throw', cooldownMul: 0.75, label: '[극의] 빙창 투척 재사용 -25%' },
     ] },
   ],

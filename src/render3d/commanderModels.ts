@@ -414,7 +414,7 @@ function ionHero(ph: number): THREE.Group {
   return g;
 }
 
-/* ───────────── 할바르 (서리, 4.70): 긴 얼음 창을 든 설원의 창잡이 ───────────── */
+/* ───────────── 케일 (서리, 4.70 · 4.71.2 젊은 미래식 서리 갑옷): 긴 얼음 창을 든 창잡이 ───────────── */
 
 /** 얼음 창 한 자루: 길이 방향 = +x, 쥐는 자리(0)에서 뒤로 back, 앞으로 front. 창날은 빛나는 얼음 결정 */
 function iceSpear(front: number, back: number, wood: THREE.Material, steel: THREE.Material, ice: THREE.Material): THREE.Group {
@@ -431,17 +431,19 @@ function iceSpear(front: number, back: number, wood: THREE.Material, steel: THRE
 }
 
 /**
- * 할바르 (4.70): 털 망토를 두른 북방 창잡이. 쇠비늘 흉갑, 콧날 가리개 투구에 얼음 결정 볏, 손에는 사람 키 두 배의 얼음 창.
+ * 케일 (4.71.2): 20~30대 젊은 창잡이. 보레아·스카디·린네아와 같은 하얀 서리 판금 갑옷에 푸른 표시등,
+ * 털 깃 짧은 망토, 맨머리에 이마로 밀어 올린 얼음빛 바이저. 손에는 사람 키 두 배의 얼음 창.
  * 자세: 걷기(창을 비스듬히 앞으로) · 공격 여섯 단계(뒤로 당겼다가 두 손으로 깊이 찌르기) · 서서 숨쉬기(창을 세워 짚음).
  * 앞 = +x, 오른쪽 = -z
  */
 function halvarHero(ph: number): THREE.Group {
-  const steel = kitMat(new THREE.MeshStandardMaterial({ color: 0x5d6f86, roughness: 0.38, metalness: 0.7, envMapIntensity: 1.2 }));
+  const steel = kitMat(new THREE.MeshStandardMaterial({ color: 0xdfe6ee, roughness: 0.34, metalness: 0.35, envMapIntensity: 1.1 }));
   const dark = kitMat(new THREE.MeshStandardMaterial({ color: 0x2a3344, roughness: 0.55, metalness: 0.4 }));
   const fur = kitMat(new THREE.MeshStandardMaterial({ color: 0xd9dde2, roughness: 0.95, metalness: 0, flatShading: true }));
-  const leather = kitMat(new THREE.MeshStandardMaterial({ color: 0x4a3a2c, roughness: 0.85 }));
+  const leather = kitMat(new THREE.MeshStandardMaterial({ color: 0x3a4352, roughness: 0.75, metalness: 0.15 }));
   const skin = kitMat(new THREE.MeshStandardMaterial({ color: 0xc89a7e, roughness: 0.7 }));
-  const wood = kitMat(new THREE.MeshStandardMaterial({ color: 0x6b5440, roughness: 0.7 }));
+  const wood = kitMat(new THREE.MeshStandardMaterial({ color: 0x55627a, roughness: 0.4, metalness: 0.6 }));
+  const hair = kitMat(new THREE.MeshStandardMaterial({ color: 0x3b2f28, roughness: 0.8 }));
   const ice = edgeMat(0xbfe0ff, 1.6), rune = edgeMat(0x7fb0ff, 2.4), core = glowMat(0x7fb0ff, 2.2);
   const atk = ph >= ATTACK_POSE && ph < IDLE_POSE ? ph - ATTACK_POSE : -1;
   const S = atk >= 0 ? swingAt(atk) : null, a = S ? 1 - S.rest : 0;
@@ -463,7 +465,7 @@ function halvarHero(ph: number): THREE.Group {
     const foot = V(st * 0.3 + step, Math.max(0, (walking ? Math.cos(t + (s > 0 ? 0 : Math.PI)) : 0) * 0.12), s * 0.19);
     const knee = hip.clone().lerp(foot, 0.5).add(V(0.12, 0.02, 0));
     limb(fig, hip, knee, 0.1, 0.08, dark, 6); limb(fig, knee, foot.clone().add(V(0, 0.12, 0)), 0.08, 0.07, leather, 6);
-    fig.add(mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.16, 8), fur, foot.x, foot.y + 0.2, foot.z));   // 장화 털 테
+    fig.add(mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.18, 8), steel, foot.x, foot.y + 0.2, foot.z));   // 정강이 판
     fig.add(mesh(new RoundedBoxGeometry(0.28, 0.1, 0.14, 2, 0.03), leather, foot.x + 0.06, foot.y + 0.05, foot.z));
     fig.add(mesh(new RoundedBoxGeometry(0.08, 0.14, 0.13, 2, 0.03), steel, knee.x + 0.05, knee.y, knee.z));   // 무릎 판
   }
@@ -474,28 +476,26 @@ function halvarHero(ph: number): THREE.Group {
   // 몸통: 쇠비늘 흉갑, 가슴에 얼음 룬
   const chestY = hipY + 0.42;
   fig.add(mesh(new RoundedBoxGeometry(0.38, 0.52, 0.5, 3, 0.1), steel, 0.02, chestY, 0));
-  for (let i = 0; i < 3; i++) fig.add(mesh(new THREE.BoxGeometry(0.4, 0.025, 0.52), dark, 0.03, chestY - 0.18 + i * 0.12, 0));
+  for (let i = 0; i < 2; i++) fig.add(mesh(new THREE.BoxGeometry(0.4, 0.02, 0.52), leather, 0.03, chestY - 0.16 + i * 0.12, 0));
   fig.add(lit(new THREE.OctahedronGeometry(1, 0).scale(0.02, 0.09, 0.05), rune, 0.22, chestY + 0.08, 0));
+  for (const z of [-0.13, 0.13]) fig.add(lit(new THREE.BoxGeometry(0.02, 0.025, 0.07), rune, 0.21, chestY + 0.2, z));   // 깃 아래 푸른 표시등
   // 털 망토: 어깨를 두툼하게 감싸고 등 뒤로 흘러내린다 (걸으면 뒤로 날린다)
   const shY = chestY + 0.22;
   fig.add(mesh(new THREE.TorusGeometry(0.26, 0.1, 6, 12).rotateX(Math.PI / 2).scale(0.85, 1, 1.15), fur, -0.02, shY + 0.02, 0));
   const cape = new THREE.Group(); cape.position.set(-0.18, shY, 0);
-  cape.add(mesh(new THREE.BoxGeometry(0.04, 1.0, 0.56).translate(0, -0.5, 0), dark));
-  cape.add(mesh(new THREE.BoxGeometry(0.05, 0.1, 0.58).translate(0, -0.98, 0), fur));
+  const cloth = kitMat(new THREE.MeshStandardMaterial({ color: 0x9fb6cc, roughness: 0.8 }));
+  cape.add(mesh(new THREE.BoxGeometry(0.035, 0.6, 0.46).translate(0, -0.3, 0), cloth));   // 짧은 연청색 반망토
+  cape.add(lit(new THREE.BoxGeometry(0.04, 0.025, 0.47).translate(0, -0.59, 0), rune));
   cape.rotation.z = -0.08 - (walking ? 0.3 + 0.08 * Math.sin(t * 2) : 0.03 * Math.sin(t)) - (S ? a * 0.25 * Math.max(0, thrust) : 0);
   fig.add(cape);
-  // 머리: 목 → 얼굴(턱수염) → 콧날 가리개 투구 + 얼음 결정 볏
+  // 머리: 목 → 얼굴 → 짧은 머리카락, 이마로 밀어 올린 얼음빛 바이저
   const head = V(0.04, shY + 0.26, 0);
   fig.add(mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.12, 8), skin, 0.02, shY + 0.1, 0));
-  fig.add(mesh(new THREE.SphereGeometry(1, 14, 10).scale(0.12, 0.14, 0.12), skin, head.x, head.y, head.z));
-  fig.add(mesh(new THREE.ConeGeometry(0.1, 0.18, 8).rotateZ(Math.PI), fur, head.x + 0.08, head.y - 0.11, 0));   // 흰 수염
-  fig.add(mesh(new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.55).scale(0.145, 0.16, 0.145), steel, head.x - 0.01, head.y + 0.01, head.z));
-  fig.add(mesh(new THREE.BoxGeometry(0.03, 0.13, 0.03), steel, head.x + 0.13, head.y - 0.02, 0));   // 콧날 가리개
-  fig.add(mesh(new THREE.TorusGeometry(0.145, 0.018, 4, 16).rotateX(Math.PI / 2), dark, head.x - 0.01, head.y + 0.02, head.z));
-  for (let k = 0; k < 3; k++) {
-    const c = lit(new THREE.OctahedronGeometry(1, 0).scale(0.04, 0.16 - k * 0.03, 0.02), ice, head.x - 0.03 - k * 0.08, head.y + 0.2 - k * 0.04, 0);
-    c.rotation.z = 0.35 + k * 0.2; fig.add(c);
-  }
+  fig.add(mesh(new THREE.SphereGeometry(1, 14, 10).scale(0.115, 0.14, 0.11), skin, head.x, head.y, head.z));
+  fig.add(mesh(new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(0.125, 0.12, 0.12), hair, head.x - 0.02, head.y + 0.03, head.z));
+  fig.add(mesh(new THREE.BoxGeometry(0.08, 0.06, 0.2), hair, head.x - 0.08, head.y - 0.01, 0));   // 뒷머리
+  fig.add(lit(new THREE.TorusGeometry(0.128, 0.016, 4, 18, Math.PI).rotateX(Math.PI / 2).rotateY(-Math.PI / 2), ice, head.x, head.y + 0.08, head.z));   // 바이저
+  fig.add(mesh(new THREE.TorusGeometry(0.13, 0.01, 4, 18).rotateX(Math.PI / 2), steel, head.x - 0.005, head.y + 0.065, head.z));
   // 팔과 창: 오른손(-z)이 뒤쪽 손잡이, 왼손(+z)이 앞쪽. 서 있을 땐 창을 세워 짚고, 걸을 땐 비스듬히 앞으로
   const R0 = V(0.05, shY - 0.5, -0.36), L0 = V(0.2, shY - 0.45, 0.32);
   let grip: THREE.Vector3, dir: THREE.Vector3, lead: THREE.Vector3;

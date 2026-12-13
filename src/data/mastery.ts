@@ -256,7 +256,7 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
       mechanic: (m, n) => (m.type === 'orbitalShip' ? { ...m, barrage: { ...m.barrage, damage: m.barrage.damage * (1 + 0.03 * n) } } : m) },
   },
   halvar: {
-    troops: { name: '두꺼운 털가죽', describe: (n) => `할바르 최대 체력 +${pct(0.015 * n)}`,
+    troops: { name: '서리 판금', describe: (n) => `케일 최대 체력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['hlv_hero'] } }] },
     command: { name: '빠른 발', describe: (n) => `빙창 돌격 충전 -${pct(0.02 * n)}`,
       mechanic: (m, n) => (m.type === 'phaseDash' ? { ...m, recharge: m.recharge * (1 - 0.02 * n) } : m) },

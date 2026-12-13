@@ -336,7 +336,7 @@ export type UltSpecial =
   | { kind: 'rampage'; duration: number; grow: number; reach: number; interval: number; damage: number; push: number }
   /** 4.55 위상 폭풍(영웅형): duration 초 동안 맞지 않고, interval 마다 반지름 안의 적에게 건너가 벤다 */
   | { kind: 'phaseStorm'; duration: number; radius: number; interval: number; damage: number; splash: number }
-  /** 4.70 유성락 (할바르): rise 초 동안 하늘로 뛰어올랐다가 고른 곳에 내려꽂힌다 (영웅이 살아 있어야 함) */
+  /** 4.70 유성락 (케일): rise 초 동안 하늘로 뛰어올랐다가 고른 곳에 내려꽂힌다 (영웅이 살아 있어야 함) */
   | { kind: 'meteorDive'; rise: number; radius: number; damage: number; freeze: number; push: number }
   /** 4.56 망자의 행진(영웅형): 최근 window 초 안에 쓰러진 내 병력(강한 것부터 max 기)이 사령관 곁에 duration 초 동안 맞지 않는 망령으로 돌아온다.
    *  끝날 때 저마다 최대 체력 × burst 만큼 잔향 파동을 터뜨린다 */

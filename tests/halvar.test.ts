@@ -1,4 +1,4 @@
-/** 4.70 할바르 (서리 영웅): 빙창 돌격 · 유성락 */
+/** 4.70 케일 (서리 영웅): 빙창 돌격 · 유성락 */
 import { describe, expect, it } from 'vitest';
 import { commanderById, missions } from '../src/data/registry';
 import { damageUnit } from '../src/engine/combat';
@@ -24,7 +24,7 @@ const foe = (s: BattleState, x: number, y: number, id = 'en_infantry') => {
 };
 const run = (s: BattleState, ctx: ReturnType<typeof battle>['ctx'], sec: number) => { const end = s.time + sec; while (s.time < end) step(s, ctx); };
 
-describe('할바르 (4.70)', () => {
+describe('케일 (4.70)', () => {
   it('서리 영웅형이고, 창 사거리가 칼잡이 영웅보다 길다', () => {
     const c = commanderById.get('halvar')!;
     expect(c.origin).toBe('서리');
@@ -74,7 +74,7 @@ describe('할바르 (4.70)', () => {
     expect(Math.hypot(h.pos.x - at.x, h.pos.y - at.y)).toBeLessThan(120);
   });
 
-  it('유성락: 할바르가 쓰러져 있으면 쓸 수 없다 (게이지는 그대로)', () => {
+  it('유성락: 케일이 쓰러져 있으면 쓸 수 없다 (게이지는 그대로)', () => {
     const { s, ctx, h } = battle();
     s.ult!.player!.charge = 1;
     h.hp = 0;
@@ -85,7 +85,7 @@ describe('할바르 (4.70)', () => {
     expect(heroState(s)!.respawnAt).not.toBeNull();
   });
 
-  it('AI 아군 할바르도 적이 몰린 곳에 유성락을 쓴다', () => {
+  it('AI 아군 케일도 적이 몰린 곳에 유성락을 쓴다', () => {
     const { s, ctx, h } = battle();
     s.ult!.player!.charge = 1;
     for (let i = 0; i < 12; i++) foe(s, h.pos.x + 350 + (i % 4) * 15, h.pos.y + Math.floor(i / 4) * 15);

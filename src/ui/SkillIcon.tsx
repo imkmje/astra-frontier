@@ -456,7 +456,7 @@ const ICONS: Record<string, ReactElement> = {
     <path d="M4 44h40" />
   </>),
 
-  /* ── 할바르 (4.70) ── */
+  /* ── 케일 (4.70) ── */
   hlv_throw: (<>
     <path d="M6 42 36 12" /><path d="M36 12l6-6-2 9-4-3Z" {...F} />
     <path d="M14 40l-6 2 2-6M20 30l-8 2M28 22l-8 2" {...DASH} />

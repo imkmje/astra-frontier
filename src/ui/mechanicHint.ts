@@ -105,8 +105,8 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return { key: 'duel', now: true, title: '기사의 고유 장치: 결투 선포', text: '기사가 적에게 다가가면 [결투 선포]를 눌러 보세요. 곁에서 가장 강한 적과 결투가 시작됩니다. 결투 중에는 그 적을 두 배로 베고, 다른 적에게는 덜 맞습니다. 이기면 체력을 되찾고 곁의 아군이 빨라집니다.' };
     case 'phaseDash':
       if (m.chill) return s.mechanic.charge >= 1
-        ? { key: 'dash-ready', now: true, title: `${m.name} 준비 완료`, text: `깜빡이는 [${m.name}]을 누른 뒤 할바르 곁의 한 곳을 누르세요. 할바르가 창을 앞세우고 그곳까지 내달려, 지나온 길의 적을 꿰뚫고 잠깐 얼립니다. 적 무리를 뚫고 들어가거나 큰 적에게 붙을 때 쓰세요.` }
-        : { key: 'dash-charge', now: false, title: `할바르의 고유 장치: ${m.name}`, text: `[${m.name}] 아래 막대가 다 차면 할바르가 창을 앞세우고 내달릴 수 있어요. 처치로 단계가 오르면 창끝이 더 얼리고, 맨 끝 단계에서는 곁의 적에게도 튑니다. 궁극기 유성락은 지도에서 떨어질 곳을 골라 씁니다.` };
+        ? { key: 'dash-ready', now: true, title: `${m.name} 준비 완료`, text: `깜빡이는 [${m.name}]을 누른 뒤 케일 곁의 한 곳을 누르세요. 케일이 창을 앞세우고 그곳까지 내달려, 지나온 길의 적을 꿰뚫고 잠깐 얼립니다. 적 무리를 뚫고 들어가거나 큰 적에게 붙을 때 쓰세요.` }
+        : { key: 'dash-charge', now: false, title: `케일의 고유 장치: ${m.name}`, text: `[${m.name}] 아래 막대가 다 차면 케일이 창을 앞세우고 내달릴 수 있어요. 처치로 단계가 오르면 창끝이 더 얼리고, 맨 끝 단계에서는 곁의 적에게도 튑니다. 궁극기 유성락은 지도에서 떨어질 곳을 골라 씁니다.` };
       return s.mechanic.charge >= 1
         ? { key: 'dash-ready', now: true, title: '위상 돌진 준비 완료', text: '깜빡이는 [위상 돌진]을 누른 뒤 이온 곁의 한 곳을 누르세요. 이온이 그곳까지 공간을 건너뛰며(바위도 지나갑니다) 지나온 길의 적을 베고 잠깐 묶습니다. 적 무리를 꿰뚫거나 큰 적 뒤로 파고들 때 쓰세요.' }
         : { key: 'dash-charge', now: false, title: '이온의 고유 장치: 위상 돌진', text: '[위상 돌진] 아래 막대가 다 차면 이온이 공간을 건너뛸 수 있어요. 처치로 단계가 오르면 칼날이 곁의 적에게 튀고, 맨 끝 단계에서는 잔상 결정이 함께 싸웁니다.' };
