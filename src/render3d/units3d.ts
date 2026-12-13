@@ -16,6 +16,7 @@ const UPGRADED: Record<string, (ph: number) => THREE.Group> = Object.assign({},
   ...Object.values(import.meta.glob<{ MODELS?: Record<string, (ph: number) => THREE.Group> }>('./models/*.ts', { eager: true })).map((m) => m.MODELS ?? {}));
 const COMMANDER_MODELS = { ...BASE_MODELS, ...UPGRADED };
 import { DEFENSE_MODELS } from './defenseModels';
+import { DIVE_FALL_START, DIVE_RISE_END } from '../engine/ultRun';
 
 /** 4.66 영웅 몸집 기준 (작을수록 화면에서 크다) */
 // mar_serpent: 몸이 길어 위에서 본 폭(=길이)으로 맞추면 작아 보인다 → 몸통 기준으로 잡아 사령관 대표 기갑답게 크게
@@ -110,8 +111,16 @@ export function classify(def: UnitDef): { kind: ModelKind; variant: Variant } {
  * (4.76: 떨어지는 장면이 0.6초라 눈에 안 보인다는 말에, 전체 2.8초·낙하 1.4초로 늘리고 가속을 누그러뜨림)
  */
 export const DIVE_HEIGHT = 13;   // 3D 높이 단위 (게임 좌표 ×0.1). 꼭대기에선 화면 위쪽으로 거의 벗어난다 (하늘 높이 뛴 느낌)
-export const DIVE_RISE_END = 0.3, DIVE_FALL_START = 0.5;
+export { DIVE_RISE_END, DIVE_FALL_START };
 export function diveOffset(u: UnitState, now: number): { x: number; y: number; lift: number; pitch: number; squash: number } | null {
+  if (u.diveHold !== undefined) {
+    // 4.76.2 예비 도약: 버튼을 누르자 곧 솟구쳐 하늘에 떠서 내리꽂을 자리를 기다린다 (살짝 출렁이며 아래를 내려다봄)
+    const T = u.diveHoldT ?? 2.8, k = (now - u.diveHold) / T, H = DIVE_HEIGHT, p = u.pos;
+    if (k < 0.06) { const c = Math.sin((k / 0.06) * Math.PI); return { x: p.x, y: p.y, lift: -0.25 * c, pitch: 0.25 * c, squash: 0.18 * c }; }
+    if (k < DIVE_RISE_END) { const r = (k - 0.06) / (DIVE_RISE_END - 0.06); return { x: p.x, y: p.y, lift: H * (1 - (1 - r) ** 2), pitch: -0.25 * (1 - r), squash: -0.12 * (1 - r) }; }
+    const w = now - u.diveHold;
+    return { x: p.x, y: p.y, lift: H + Math.sin(w * 2.4) * 0.35, pitch: 0.3 + Math.sin(w * 1.7) * 0.05, squash: 0 };
+  }
   if (!u.diveFrom || !u.diveTo || u.diveAt === undefined || u.diveLand === undefined || now < u.diveAt || now >= u.diveLand) return null;
   const k = (now - u.diveAt) / Math.max(0.01, u.diveLand - u.diveAt);
   const f = u.diveFrom, to = u.diveTo, H = DIVE_HEIGHT;

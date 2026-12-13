@@ -8,7 +8,7 @@
  * - AI 아군은 가득 차면 적이 많이 몰린 곳(또는 사령관 유닛 곁)에 쓴다.
  */
 import { commanderById, unitById } from '../data/registry';
-import { startUltRun, updateUltRuns } from './ultRun';
+import { dropDive, holdDive, startUltRun, updateDiveHold, updateUltRuns } from './ultRun';
 import { scaleEffect } from './areaScale';
 import { startEffect } from './effects';
 import { emit, sound } from './fx';
@@ -61,6 +61,7 @@ export function updateUlt(s: BattleState, ctx: BattleCtx, dt: number): void {
   if (!s.ult) return;
   releaseStasis(s, ctx);
   updateUltRuns(s, ctx);
+  updateDiveHold(s);
   for (const who of ['player', 'allyAI'] as const) {
     const st = s.ult[who];
     if (!st) continue;
@@ -145,6 +146,21 @@ export function castUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner, pos:
   s.shake = Math.min(1, s.shake + (ult.fx?.shake ?? 0.4));
   if (ult.fx?.flash) s.flash = Math.max(s.flash, 0.5);
   return { ok: true };
+}
+
+/**
+ * 4.76.2 궁극기 버튼을 눌러 조준을 시작할 때의 「먼저 움직이기」: 지금은 유성락(영웅이 먼저 하늘로 뛰어오름)만.
+ * 게이지가 찼을 때만. 조준을 그만두면 ultAimEnd 로 되돌린다.
+ */
+export function ultAimStart(s: BattleState, who: MechanicOwner = 'player'): boolean {
+  if (!canUlt(s, who).ok) return false;
+  const sp = ultDefOf(s, who)?.special;
+  if (sp?.kind === 'meteorDive') return holdDive(s, who, sp.rise);
+  return false;
+}
+/** 조준을 끝냈는데 쓰지 않았으면(취소) 떠 있던 영웅을 내려놓는다. 이미 썼으면 아무 일도 없다 */
+export function ultAimEnd(s: BattleState, who: MechanicOwner = 'player'): void {
+  dropDive(s, who);
 }
 
 /* ───────────── AI 아군 ───────────── */

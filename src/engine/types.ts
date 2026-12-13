@@ -1086,6 +1086,9 @@ export interface UnitState {
   diveTo?: Vec2;
   diveAt?: number;
   diveLand?: number;
+  /** 4.76.2 유성락 예비 도약: 궁극기 버튼을 누른 시각 (조준하는 동안 하늘에 떠 있다), 그때의 한 번 뛰기 길이(초) */
+  diveHold?: number;
+  diveHoldT?: number;
   /** (4.8) 냉기에 걸린 시각까지 (화면에서 서리 빛으로 보인다) */
   chilledUntil?: number;
   /** 4.75 화상: 겹 수 · 꺼지는 때 · 다음 피해 때 */

@@ -6,7 +6,8 @@ import { heroState, heroUnit } from '../src/engine/hero';
 import { mechanicOf, useMechanicAt } from '../src/engine/mechanics';
 import { createBattle, step } from '../src/engine/simulation';
 import { spawnUnit } from '../src/engine/spawn';
-import { ULT_UNLOCK, aiUlt, canUlt, castUlt } from '../src/engine/ultimate';
+import { ULT_UNLOCK, aiUlt, canUlt, castUlt, ultAimEnd, ultAimStart } from '../src/engine/ultimate';
+import { DIVE_HOLD_MAX, DIVE_RISE_END } from '../src/engine/ultRun';
 import type { BattleState } from '../src/engine/types';
 
 function battle(level = ULT_UNLOCK) {
@@ -131,5 +132,47 @@ describe('케일 (4.70)', () => {
     aiUlt(s, ctx, 'player');
     expect(s.ult!.player!.charge).toBe(0);
     expect(s.ultRuns?.some((r) => r.kind === 'meteorDive')).toBe(true);
+  });
+
+  it('4.76.2 버튼을 누르면 먼저 뛰어올라 떠 있고, 자리를 고르면 남은 마디만큼 걸려 내리꽂힌다', () => {
+    const { s, ctx, h } = battle();
+    s.ult!.player!.charge = 1;
+    const rise = (commanderById.get('halvar')!.ultimate!.special as { rise: number }).rise;
+    expect(ultAimStart(s, 'player')).toBe(true);
+    expect(h.diveHold).toBe(s.time);
+    expect(s.ult!.player!.charge).toBe(1);          // 떠 있기만 해서는 게이지를 쓰지 않는다
+    run(s, ctx, 2);
+    const hp = h.hp; damageUnit(s, ctx, h, 300, null, 0);
+    expect(h.hp).toBe(hp);                          // 떠 있는 동안 맞지 않는다
+    const t = s.time;
+    expect(castUlt(s, ctx, 'player', { x: h.pos.x + 300, y: h.pos.y }).ok).toBe(true);
+    expect(h.diveHold).toBeUndefined();
+    expect(h.diveLand! - t).toBeCloseTo(rise * (1 - DIVE_RISE_END), 5);
+    ultAimEnd(s, 'player');                         // 이미 썼으면 아무 일도 없다
+    expect(h.diveTo!.x).toBeGreaterThan(h.pos.x);
+  });
+
+  it('4.76.2 조준을 취소하거나 너무 오래 두면 제자리로 내려온다 (게이지 그대로)', () => {
+    const { s, ctx, h } = battle();
+    s.ult!.player!.charge = 1;
+    const p = { ...h.pos };
+    ultAimStart(s, 'player');
+    run(s, ctx, 1);
+    ultAimEnd(s, 'player');
+    expect(h.diveHold).toBeUndefined();
+    expect(h.diveTo).toEqual(p);
+    expect(s.ult!.player!.charge).toBe(1);
+    run(s, ctx, 1.5);
+    expect(h.invulnUntil ?? 0).toBeLessThanOrEqual(s.time);
+    ultAimStart(s, 'player');
+    run(s, ctx, DIVE_HOLD_MAX + 0.5);
+    expect(h.diveHold).toBeUndefined();
+  });
+
+  it('4.76.2 게이지가 덜 찼으면 뛰어오르지 않는다', () => {
+    const { s, h } = battle();
+    s.ult!.player!.charge = 0.5;
+    expect(ultAimStart(s, 'player')).toBe(false);
+    expect(h.diveHold).toBeUndefined();
   });
 });

@@ -37,7 +37,7 @@ import { sfx } from '../audio/sfx';
 import { loadAutoPrefs, saveAutoPrefs, toggleIn } from './autoPrefs';
 import { MechanicButton, mechanicAutoable, mechanicInfo } from './MechanicButton';
 import { UltButton, UltCutIn, ultInfo } from './UltButton';
-import { ULT_SLOT, castUlt, ultDefOf } from '../engine/ultimate';
+import { ULT_SLOT, castUlt, ultAimEnd, ultAimStart, ultDefOf } from '../engine/ultimate';
 import { AllyButton } from './AllyButton';
 import { TutorialCoach, tutorialDone } from './TutorialCoach';
 import { MechanicCoach, useMechanicCoach } from './MechanicCoach';
@@ -168,6 +168,12 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const [info, setInfo] = useState<{ kind: 'skill'; slot: number } | { kind: 'unit'; id: string } | { kind: 'pad'; key: PadKey } | { kind: 'income' } | { kind: 'mechanic' } | { kind: 'ult' } | null>(null);
 
   useEffect(() => loop.subscribe(rerender), [loop]);
+  // 4.76.2 궁극기 버튼을 누르면 조준보다 먼저 움직인다 (유성락: 영웅이 곧장 하늘로 뛰어오름). 취소하면 되돌린다
+  useEffect(() => {
+    if (aimingSlot !== ULT_SLOT) return;
+    ultAimStart(loop.state, 'player');
+    return () => ultAimEnd(loop.state, 'player');
+  }, [aimingSlot, loop]);
   // 소리: 매 프레임 엔진이 쌓아 둔 소리를 꺼내 재생, 배경음은 전투 동안만
   useEffect(() => {
     loop.onFrame = (l) => {
@@ -464,6 +470,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
 
   return (
     <div ref={rootRef} className="bt" style={{ ...S.root, ['--cmdr' as string]: themeColor }}>
+      {/* 4.76.2 궁극기를 조준하는 동안: 화면 가장자리로 그 궁극기 빛이 차오르며 맥박친다 (기 모으기) */}
+      {aimingSlot === ULT_SLOT && <div className="ult-charge" aria-hidden style={{ ['--ultc' as string]: ultDefOf(s, 'player')?.fx?.color ?? '#ffd36b' }} />}
       <BattlefieldCanvas
         loop={loop}
         aimingSlot={aimingSlot}

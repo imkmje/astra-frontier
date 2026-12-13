@@ -1168,15 +1168,16 @@ function drawAim(ctx: CanvasRenderingContext2D, aim: NonNullable<RenderOverlay['
     }
   }
   if (aim.footprint && tg.type === 'point') {
-    // 4.75.1 방어 시설: 사거리는 옅은 아군 색 점선(정보), 지을 수 있는지는 가운데 발판만 초록/주황으로
+    // 4.75.1 방어 시설: 지을 수 있으면 사거리는 옅은 아군 색 점선 + 초록 발판 ✓
+    // 4.76.2: 지을 수 없는 자리면 사거리 원까지 통째로 붉게 + 붉은 발판 ✕
     const R = tg.previewRadius, f = aim.footprint;
-    ctx.globalAlpha = 0.08; ctx.fillStyle = aim.color; ctx.beginPath(); ctx.arc(aim.pos.x, aim.pos.y, R, 0, TAU); ctx.fill();
-    ctx.globalAlpha = 0.55; ctx.strokeStyle = aim.color; ctx.lineWidth = px(1.6);
+    const ok = aim.valid, rc = ok ? aim.color : '#ff4a3a', fc = ok ? '#6dffa0' : '#ff4a3a';
+    ctx.globalAlpha = ok ? 0.08 : 0.16; ctx.fillStyle = rc; ctx.beginPath(); ctx.arc(aim.pos.x, aim.pos.y, R, 0, TAU); ctx.fill();
+    ctx.globalAlpha = ok ? 0.55 : 0.85; ctx.strokeStyle = rc; ctx.lineWidth = px(ok ? 1.6 : 2.2);
     dashedCircle(ctx, aim.pos.x, aim.pos.y, R, 10, -F.t * 14);
-    const ok = aim.valid, fc = ok ? '#6dffa0' : '#ffb347';
     ctx.globalAlpha = 0.85; ctx.strokeStyle = 'rgba(8,8,6,0.8)'; ctx.lineWidth = px(5);
     ctx.beginPath(); ctx.arc(aim.pos.x, aim.pos.y, f, 0, TAU); ctx.stroke();
-    ctx.globalAlpha = ok ? 0.3 : 0.16; ctx.fillStyle = fc; ctx.beginPath(); ctx.arc(aim.pos.x, aim.pos.y, f, 0, TAU); ctx.fill();
+    ctx.globalAlpha = ok ? 0.3 : 0.28; ctx.fillStyle = fc; ctx.beginPath(); ctx.arc(aim.pos.x, aim.pos.y, f, 0, TAU); ctx.fill();
     ctx.globalAlpha = 1; ctx.strokeStyle = fc; ctx.lineWidth = px(2.6);
     ctx.beginPath(); ctx.arc(aim.pos.x, aim.pos.y, f, 0, TAU); ctx.stroke();
     const k = f * 0.45;

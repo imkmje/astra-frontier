@@ -11,6 +11,11 @@ import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
 import type { BattleState, ProjectileDef, MechanicOwner, UltRun, UltSpecial, UnitState, Vec2 } from './types';
 
+/** 유성락 한 번 뛰기의 마디 (화면 연출과 엔진이 함께 쓴다): 0~30% 솟구침 → 30~50% 하늘에서 옮겨 감 → 50~100% 내리꽂힘 */
+export const DIVE_RISE_END = 0.3, DIVE_FALL_START = 0.5;
+/** 4.76.2 버튼을 누르고 이만큼(초) 지나도 자리를 안 고르면 제자리로 내려온다 */
+export const DIVE_HOLD_MAX = 8;
+
 /** 궁극기 피해는 보스에게 절반 (effects.ts 의 ULT_BOSS_MUL 과 같은 값) */
 const BOSS_MUL = 0.5;
 /** 4.67 레녹스 비행 포격 광선 (그림만: 피해는 damageArea 로 따로 준다) */
@@ -134,12 +139,16 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
     const h = heroUnit(s, who);
     if (!h) return true;
     const to = diveLanding(ctx, h.pos, pos);
-    const land = s.time + sp.rise;
-    h.invulnUntil = Math.max(h.invulnUntil ?? 0, land + 0.3);
-    h.slowFactor = 0; h.slowUntil = Math.max(h.slowUntil, land);
-    h.cooldown = Math.max(h.cooldown, sp.rise);
+    // 4.76.2: 버튼을 눌러 이미 떠 있으면 솟구친 다음 마디부터 (아직 오르는 중이면 그 오름을 그대로 이어 간다)
+    let start = s.time;
+    if (h.diveHold !== undefined) start = Math.max(h.diveHold, s.time - DIVE_RISE_END * sp.rise);
+    h.diveHold = undefined; h.diveHoldT = undefined;
+    const land = start + sp.rise;
+    h.invulnUntil = land + 0.3;
+    h.slowFactor = 0; h.slowUntil = Math.max(s.time, land);
+    h.cooldown = Math.max(0, land - s.time);
     h.vel.x = 0; h.vel.y = 0; h.path = undefined; h.order = { type: 'idle' };
-    h.diveFrom = { ...h.pos }; h.diveTo = { ...to }; h.diveAt = s.time; h.diveLand = land;
+    h.diveFrom = { ...h.pos }; h.diveTo = { ...to }; h.diveAt = start; h.diveLand = land;
     runs.push({ kind: 'meteorDive', who, uid: h.uid, to, land, next: s.time, radius: sp.radius, damage: sp.damage, freeze: sp.freeze, push: sp.push });
     emit(s, 'debris', h.pos, '#cfe2ff', { count: 12, speed: 160, life: 0.7, size: 3 });
     emit(s, 'ring', h.pos, METEOR_COLOR, { life: 0.5, size: 90 });
@@ -449,4 +458,44 @@ function stepMaelstrom(s: BattleState, ctx: BattleCtx, r: Extract<UltRun, { kind
   for (const u of hit) if (u.hp > 0) damageUnit(s, ctx, u, r.damage * (unitById.get(u.defId)?.tags.includes('boss') ? BOSS_MUL : 1), null, 999);
   if (Math.floor(s.time * 2) !== Math.floor((s.time - dt) * 2)) emit(s, 'ring', c, WATER_COLOR, { life: 0.6, size: r.radius * 2 * (0.4 + ((s.time * 0.7) % 0.6)) });
   return true;
+}
+
+/**
+ * 4.76.2 유성락 예비 도약: 궁극기 버튼을 누르면(조준을 시작하면) 영웅이 먼저 하늘로 뛰어올라 떠 있는다.
+ * 자리를 고르면 그 자리로 내리꽂히고(castUlt), 조준을 그만두면 제자리로 내려온다(dropDive).
+ * 떠 있는 동안은 다치지 않고 싸우지도 않는다. 게이지는 내리꽂을 때만 쓴다.
+ */
+export function holdDive(s: BattleState, who: MechanicOwner, rise: number): boolean {
+  const h = heroUnit(s, who);
+  if (!h || h.diveHold !== undefined || (h.diveLand ?? -1) > s.time) return false;
+  h.diveHold = s.time; h.diveHoldT = rise;
+  const end = s.time + DIVE_HOLD_MAX + 1;
+  h.invulnUntil = Math.max(h.invulnUntil ?? 0, end);
+  h.slowFactor = 0; h.slowUntil = Math.max(h.slowUntil, end);
+  h.cooldown = Math.max(h.cooldown, DIVE_HOLD_MAX + 1);
+  h.vel.x = 0; h.vel.y = 0; h.path = undefined; h.order = { type: 'idle' };
+  emit(s, 'debris', h.pos, '#cfe2ff', { count: 12, speed: 160, life: 0.7, size: 3 });
+  emit(s, 'ring', h.pos, METEOR_COLOR, { life: 0.5, size: 90 });
+  sound(s, 'thrust', h.pos);
+  return true;
+}
+
+/** 떠 있던 영웅을 제자리로 내려놓는다 (피해 없음). 1.2초 동안 내려앉는다 (T 2.4초의 뒤 절반) */
+export function dropDive(s: BattleState, who: MechanicOwner): void {
+  const h = heroUnit(s, who);
+  if (!h || h.diveHold === undefined) return;
+  const T = 2.4;
+  h.diveHold = undefined; h.diveHoldT = undefined;
+  h.diveFrom = { ...h.pos }; h.diveTo = { ...h.pos };
+  h.diveAt = s.time - DIVE_FALL_START * T; h.diveLand = h.diveAt + T;   // 하늘 꼭대기에서 내려앉는 마디부터
+  h.invulnUntil = h.diveLand;
+  h.slowUntil = h.diveLand; h.cooldown = h.diveLand - s.time;
+}
+
+/** 떠 있는 채로 너무 오래 두면 내려온다 (조준 화면을 켜 둔 채 잊은 경우) */
+export function updateDiveHold(s: BattleState): void {
+  for (const who of ['player', 'allyAI'] as const) {
+    const h = heroUnit(s, who);
+    if (h?.diveHold !== undefined && s.time - h.diveHold > DIVE_HOLD_MAX) dropDive(s, who);
+  }
 }
