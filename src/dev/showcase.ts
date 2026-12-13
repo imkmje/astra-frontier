@@ -56,7 +56,10 @@ let list = items.filter(([k]) => (!only || k.toLowerCase().includes(only.toLower
 // ?phases=4 : 첫 모델의 걸음 자세를 n장 늘어놓는다
 const phases = Number(q.get('phases') ?? 0);
 if (phases > 0 && list[0]) { const [k, make] = list[0]; list = Array.from({ length: phases }, (_, i) => [k, () => make(i / phases)] as [string, (ph?: number) => THREE.Object3D]); }
-const cols = Math.ceil(Math.sqrt(list.length));
+// ?poses=-1,0.25,3,3.33 : 첫 모델을 주어진 자세(ph)들로 늘어놓는다 (3 이상 = 공격 자세)
+const poses = q.get('poses');
+if (poses && list[0]) { const [k, make] = list[0]; list = poses.split(',').map((v) => [k, () => make(Number(v))] as [string, (ph?: number) => THREE.Object3D]); }
+const cols = Number(q.get('cols') ?? 0) || Math.ceil(Math.sqrt(list.length));
 const gap = Number(q.get('gap') ?? 16);
 // ?baked=1 : 게임처럼 굽고(장갑 무늬 포함) 본다. &nopanels 를 붙이면 무늬 없이
 const baked = !!q.get('baked');

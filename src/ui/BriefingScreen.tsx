@@ -14,6 +14,7 @@ import { DIFFICULTIES, difficultyOf } from '../engine/difficulty';
 import type { Difficulty, MissionDef, SaveData } from '../engine/types';
 import { expRecipients, levelFromExp, masteryFor } from '../store/saveManager';
 import { areaLabel, areaMul } from '../engine/areaScale';
+import { OriginTag } from './OriginTag';
 import { Portrait } from './Portrait';
 import { SkillIcon, paintedIcon } from './SkillIcon';
 import { passiveSummary, skillSummary } from './effectSummary';
@@ -77,7 +78,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                 <div style={{ display: 'grid', gap: 2, minWidth: 0 }}>
                   <span style={S.statK}>주력 사령관 (정비 화면에서 고른다)</span>
                   <b style={{ fontSize: 22, color: main.themeColor, lineHeight: 1.15 }}>{main.name}</b>
-                  <span style={S.dim}>{originName(main.origin)} {main.title}, Lv.{unlockAll ? '전체' : mainLv}{area > 1.001 ? `, 범위 ${areaLabel(area)}` : ''}</span>
+                  <span style={S.dim}><OriginTag origin={main.origin} color={main.themeColor} />{main.title}, Lv.{unlockAll ? '전체' : mainLv}{area > 1.001 ? `, 범위 ${areaLabel(area)}` : ''}</span>
                 </div>
               </div>
             )}
@@ -177,7 +178,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                 <span style={S.statK}>{allyCmdr ? '협동 사령관' : '협동 사령관 없음'}</span>
                 {allyCmdr
                   ? <><b style={{ fontSize: 20, color: allyCmdr.themeColor, lineHeight: 1.15 }}>{allyCmdr.name}</b>
-                    <span style={S.dim}>{originName(allyCmdr.origin)} {allyCmdr.title}, Lv.{levelFromExp(save.commanders[allyCmdr.id]?.exp ?? 0, progression)}</span></>
+                    <span style={S.dim}><OriginTag origin={allyCmdr.origin} color={allyCmdr.themeColor} />{allyCmdr.title}, Lv.{levelFromExp(save.commanders[allyCmdr.id]?.exp ?? 0, progression)}</span></>
                   : <span style={S.dim}>혼자 출격합니다. 아래에서 함께 싸울 사령관을 고르세요.</span>}
               </div>
             </div>

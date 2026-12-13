@@ -278,6 +278,9 @@ export function veloRider(ph: number): THREE.Group {
 /** 휘두르는 자세가 있는 모델 */
 export const SWING_UNITS = new Set(['vlo_knight', 'vlo_squire', 'vlo_archer', 'vlo_rider']);
 /** 보병이지만 한 명만 크게 그리는 모델 (영웅) */
-export const SOLO_UNITS = new Set(['vlo_knight', 'ion_hero', 'ion_shade', 'cha_thrall', 'cha_bonecaster', 'cha_wraith']);
+export const SOLO_UNITS = new Set(['vlo_knight', 'ion_hero', 'ion_shade', 'cha_hero', 'cha_thrall', 'cha_bonecaster', 'cha_wraith']);
+/** 4.66 공격할 때 세 단계 자세를 보이는 영웅. 모델은 ph >= ATTACK_POSE 이면 (ph - ATTACK_POSE) 0·⅓·⅔ 단계 자세를 짓는다 */
+export const ATTACK_UNITS = new Set(['ion_hero', 'cha_hero', 'lnx_suit']);
+export { ATTACK_POSE } from './frontierModels';
 /** 걸음 한 주기에 나아가는 거리 (모델 단위) */
-export const KNIGHT_STRIDE: Record<string, number> = { vlo_knight: 1.3, vlo_rider: 1.8 };
+export const KNIGHT_STRIDE: Record<string, number> = { vlo_knight: 1.3, vlo_rider: 1.8, cha_hero: 2.0 };

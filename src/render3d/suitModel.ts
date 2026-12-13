@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { gait, glowMat, lit, mesh } from './frontierModels';
+import { ATTACK_POSE } from './frontierModels';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const kit = <T extends THREE.Material>(m: T): T => { m.userData.kit = true; return m; };
@@ -34,7 +35,7 @@ export function seg(g: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, r1: n
   o.add(mesh(new THREE.CylinderGeometry(r2 * 0.92, r2 * 0.92, 0.04, 10), k.under).translateY(L));                 // 끝 고리
 }
 
-function sleek(k: Kit, opt: { fins?: 'blade' | 'jet' | 'none'; lean?: number; helm?: 'blade' | 'round' }): THREE.Group {
+function sleek(k: Kit, opt: { fins?: 'blade' | 'jet' | 'none'; lean?: number; helm?: 'blade' | 'round'; aim?: number }): THREE.Group {
   const body = new THREE.Group();
   const core = glowMat(0xdffffb, 4.6), eye = glowMat(0xeafffd, 4);
   // 다리: 앞다리는 살짝 굽히고 뒷다리는 뒤로 흘린다 (나는 자세)
@@ -80,11 +81,22 @@ function sleek(k: Kit, opt: { fins?: 'blade' | 'jet' | 'none'; lean?: number; he
     const sh = V(0, 1.58, 0.3 * s);
     body.add(mesh(new THREE.CylinderGeometry(0.1, 0.13, 0.12, 6).scale(1.2, 1, 1), k.armor).translateX(0).translateY(1.62).translateZ(0.31 * s).rotateX(-s * 0.35));
     body.add(mesh(rb(0.16, 0.025, 0.1, 0.01), k.plate).translateY(1.69).translateZ(0.33 * s));
-    const el = V(-0.08, 1.28, 0.36 * s), hd = V(-0.2, 1.02, 0.38 * s);
+    // 4.66 쏘는 자세(aim 0·⅓·⅔): 오른팔을 앞으로 곧게 뻗어 손바닥 포를 쏘고, 반동에 팔이 들렸다가 돌아온다
+    const aiming = opt.aim !== undefined && s === 1;
+    const kick = aiming ? (opt.aim! < 0.2 ? 0.12 : opt.aim! < 0.5 ? 0.06 : 0) : 0;
+    const el = aiming ? V(0.26, 1.6 + kick, 0.3) : V(-0.08, 1.28, 0.36 * s), hd = aiming ? V(0.55 - kick, 1.66 + kick * 1.6, 0.24) : V(-0.2, 1.02, 0.38 * s);
     seg(body, sh, el, 0.06, 0.05, k);
     seg(body, el, hd, 0.055, 0.06, k);
     body.add(mesh(rb(0.08, 0.06, 0.08, 0.015), k.under).translateX(hd.x - 0.02).translateY(hd.y - 0.04).translateZ(hd.z));
-    jet(body, V(hd.x - 0.03, hd.y - 0.08, hd.z), V(-0.55, -1, 0), 0.035, 0.28, k.flame);
+    if (aiming) {
+      // 손바닥 포구 빛 + 쏜 순간의 섬광 고리
+      body.add(lit(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 14).rotateZ(Math.PI / 2), glowMat(0xeafffd, 5), hd.x + 0.05, hd.y, hd.z));
+      if (opt.aim! < 0.5) {
+        const r = opt.aim! < 0.2 ? 0.16 : 0.1;
+        body.add(lit(new THREE.TorusGeometry(r, 0.018, 6, 20).rotateY(Math.PI / 2), glowMat(0x9ff8ee, 3.5), hd.x + 0.16, hd.y, hd.z));
+        body.add(lit(new THREE.ConeGeometry(r * 0.7, 0.3, 10).rotateZ(-Math.PI / 2), glowMat(0xdffffb, 4), hd.x + 0.24, hd.y, hd.z));
+      }
+    } else jet(body, V(hd.x - 0.03, hd.y - 0.08, hd.z), V(-0.55, -1, 0), 0.035, 0.28, k.flame);
   }
   // 머리: 좁고 날카로운 투구 + 가는 눈빛
   body.add(mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.08, 8), k.under).translateY(1.7));
@@ -103,10 +115,12 @@ export const kitOf = (armor: number, plate: number, under: number, seam: number,
   ({ armor: metal(armor, 0.2), plate: metal(plate, 0.28), under: metal(under, 0.55), seam: glowMat(seam, 2.2), flame });
 
 export function lnxSuit(ph: number): THREE.Group {
+  const atk = ph >= ATTACK_POSE ? ph - ATTACK_POSE : -1;
+  if (atk >= 0) ph = 0.25;
   const f = ph >= 0 ? Math.sin(ph * Math.PI * 2) : 0;
   flameK = ph >= 0 ? 0.85 + Math.abs(Math.sin(ph * Math.PI * 6)) * 0.3 : 1;
   const k = kitOf(0x4a535c, 0xaab3ba, 0x16191d, 0x6ff2e2, 0x5fe6d6);  // 빛줄·불꽃
-  const body = sleek(k, { fins: 'blade', lean: 0.36, helm: 'round' });
+  const body = sleek(k, { fins: 'blade', lean: atk >= 0 ? 0.12 : 0.36, helm: 'round', aim: atk >= 0 ? atk : undefined });
   body.position.y = 1.1 + f * 0.07;
   const g = new THREE.Group(); g.add(body);
   g.add(lit(new THREE.TorusGeometry(0.5, 0.022, 6, 32).rotateX(Math.PI / 2), glowMat(0x5fe6d6, 1.4)).translateY(0.05));

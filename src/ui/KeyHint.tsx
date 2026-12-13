@@ -10,7 +10,7 @@ export function KeyHint({ action, style }: { action: KeyAction; style?: React.CS
     <span aria-hidden className="tnum" style={{
       position: 'absolute', right: 3, bottom: 5, minWidth: 16, padding: '0 3px', borderRadius: 3, fontSize: 11, fontWeight: 700,
       lineHeight: '15px', textAlign: 'center', color: '#d9d4c6', background: 'rgba(10,12,12,0.78)', boxShadow: 'inset 0 0 0 1px rgba(214,224,232,.25)',
-      pointerEvents: 'none', ...style,
+      pointerEvents: 'none', zIndex: 3, ...style,
     }}>{keyName(code)}</span>
   );
 }

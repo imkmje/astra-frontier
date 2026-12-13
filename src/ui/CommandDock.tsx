@@ -65,7 +65,7 @@ export function CommandDock({ state: s, onProduce, onInfo, onAutoAll }: Omit<Pro
             {picked && <span style={S.autoTag}>자동</span>}
             {idx < 6 && <KeyHint action={`unit${idx + 1}` as KeyAction} style={{ bottom: 2, right: 'auto', left: 2 }} />}
             {def.maxActive !== undefined && (
-              <span className="tnum" style={{ ...S.autoTag, right: 'auto', left: 6, color: limited ? 'var(--threat)' : 'var(--ink-dim)' }}>
+              <span className="tnum" style={{ ...S.autoTag, right: 'auto', left: 26, color: limited ? 'var(--threat)' : 'var(--ink-dim)' }}>
                 {activeCount(s, id)}/{def.maxActive}
               </span>
             )}

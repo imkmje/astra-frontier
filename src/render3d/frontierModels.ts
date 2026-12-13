@@ -415,6 +415,8 @@ export function buildBase(): { root: THREE.Group } {
 
 /** 걸음 자세 장 수 (보병·군체 다리) */
 export const WALK_FRAMES = 8;
+/** 4.66 공격 자세: 모델에 ph = ATTACK_POSE + 단계(0·⅓·⅔)로 넘긴다 (knightModel 의 ATTACK_UNITS) */
+export const ATTACK_POSE = 3;
 
 /** 두 점 사이를 잇는 원기둥(관절 다리). r1: a 쪽, r2: b 쪽 굵기 */
 function limb(g: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, r1: number, r2: number, mat: THREE.Material, seg = 6): void {

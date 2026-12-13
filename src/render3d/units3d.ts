@@ -8,7 +8,10 @@
  */
 import * as THREE from 'three';
 import { COMMANDER_MODELS } from './commanderModels';
-import { KNIGHT_STRIDE, SOLO_UNITS, SWING_UNITS } from './knightModel';
+
+/** 4.66 영웅 몸집 기준 (작을수록 화면에서 크다) */
+const HERO_FOOT: Record<string, number> = { ion_hero: 0.62, cha_hero: 1.4 };
+import { ATTACK_POSE, ATTACK_UNITS, KNIGHT_STRIDE, SOLO_UNITS, SWING_UNITS } from './knightModel';
 import * as M from '../mockup/models';
 import * as F from './frontierModels';
 import { SIGNATURES, SOLDIER_SIGS } from './signatures';
@@ -379,6 +382,8 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
       const model = bakeM(g, { recolor });
       // 4.47 혼자 크게 그리는 사람 모양(기사): 위에서 본 폭이 좁으니 키로 몸집을 잡는다
       if (SOLO_UNITS.has(sig.slice(3))) model.footprint = 0.8;
+      // 4.66 영웅: 일반 병력보다 확실히 크게 (위에서 본 폭 기준을 줄이면 화면에서 커진다)
+      const heroFoot = HERO_FOOT[sig.slice(3)]; if (heroFoot) model.footprint = heroFoot;
       return { model, base: 0 };
     }
   }
@@ -587,6 +592,8 @@ const LOOK = 1.7;
  */
 /** 사격 자세 묶음 번호 (걸음 자세 번호와 겹치지 않게) */
 const SHOOT_FRAME = 99;
+/** 4.66 공격 자세 3단계(내려치는 순간 → 이어 휘두름 → 거두기): 프레임 100~102, 모델에는 ph = ATTACK_POSE + 단계/3 */
+const ATTACK_FRAME = 100;
 const WALK_STRIDE: Partial<Record<ModelKind, number>> = { soldier: 1.27, walker: 5.8, mite: 0.88, crusher: 2.8 };
 
 /** 화면 방향 시안: 유닛 크기 배율 */
@@ -639,7 +646,7 @@ export class UnitLayer {
     if (!p) {
       emblemNext = wantsEmblem(kind, variant, lv) && !(sig.startsWith('um:') && SOLO_UNITS.has(sig.slice(3))) ? { lv, backing: variant !== 'bio' } : null;
       let tpl: Template;
-      try { tpl = buildTemplate(kind, variant, lv, f === SHOOT_FRAME ? SHOOT_POSE : f < 0 ? -1 : f / F.WALK_FRAMES, sig); } finally { emblemNext = null; }
+      try { tpl = buildTemplate(kind, variant, lv, f === SHOOT_FRAME ? SHOOT_POSE : f >= ATTACK_FRAME ? ATTACK_POSE + (f - ATTACK_FRAME) / 3 : f < 0 ? -1 : f / F.WALK_FRAMES, sig); } finally { emblemNext = null; }
       if (f >= 0) tpl.model.footprint = this.pool(kind, variant, lv, -1, sig).tpl.model.footprint;
       p = new Pool(tpl, this.scene, f < 0 ? 32 : 8); this.pools.set(key, p);
     }
@@ -650,6 +657,8 @@ export class UnitLayer {
   private frameOf(kind: ModelKind, u: UnitState, def: UnitDef, t: number, k = 0): number {
     // 4.47 칼을 휘두르는 순간(근접 베기)은 걷든 서든 휘두르는 자세
     if (u.recoil > 0.3 && SWING_UNITS.has(def.id) && unitLook.frontier) return SHOOT_FRAME;
+    // 4.66 영웅 공격 동작: 쏘거나 벤 직후 짧은 동안 세 자세를 차례로
+    if (u.recoil > 0.05 && ATTACK_UNITS.has(def.id) && unitLook.frontier) return ATTACK_FRAME + (u.recoil > 0.7 ? 0 : u.recoil > 0.35 ? 1 : 2);
     const stride = KNIGHT_STRIDE[def.id] ?? WALK_STRIDE[kind];
     if (!unitLook.frontier || !stride) return -1;
     const v = Math.hypot(u.vel.x, u.vel.y) * 0.1; // m/s

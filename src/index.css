@@ -117,9 +117,9 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   border-top: 2px solid var(--ult); border-bottom: 2px solid var(--ult); }
 .ult-band > * { transform: skewX(12deg); }
 /* 4.57 가로 초상이 있으면 띠 전체에 깔고, 이름이 놓이는 왼쪽은 어둡게 녹인다 */
-.ult-band.wide { position: relative; overflow: hidden; height: 210px !important; }
-.ult-band .ult-wide { position: absolute; top: 0; bottom: 0; left: 18%; width: 74%; height: 100%; object-fit: cover; object-position: 60% 12%;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 35%, #000 80%, transparent); mask-image: linear-gradient(90deg, transparent 0, #000 35%, #000 80%, transparent); }
+.ult-band.wide { position: relative; overflow: hidden; height: 230px !important; }
+.ult-band .ult-wide { position: absolute; top: 0; bottom: 0; left: auto; right: 8%; width: auto; aspect-ratio: 16 / 9; height: 100%; object-fit: cover; object-position: 50% 30%;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 25%, #000 85%, transparent); mask-image: linear-gradient(90deg, transparent 0, #000 25%, #000 85%, transparent); }
 @media (prefers-reduced-motion: reduce) { .ult-ready { animation: none; box-shadow: inset 0 0 0 3px #ffd36b; } .ult-cut, .ult-band { animation-duration: 0.01s; } }
 
 /* 승리·패배 장면 (0.14.0): 결과 창이 열릴 때 한 번만 */
@@ -678,3 +678,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ending-page { animation: ending-in .7s ease-out both; }
 @keyframes ending-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ending-ring, .ending-page { animation: none; } }
+
+/* 4.66 기원 이름표 */
+.origin-tag { display: inline-block; padding: 1px 7px; margin-right: 6px; border-radius: 4px; font-size: 0.86em; line-height: 1.5; font-weight: 600;
+  color: var(--tag, var(--ink)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tag, var(--ink)) 55%, transparent); background: color-mix(in srgb, var(--tag, var(--ink)) 10%, transparent); vertical-align: 1px; }

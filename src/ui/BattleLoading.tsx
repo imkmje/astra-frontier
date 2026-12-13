@@ -5,9 +5,9 @@
  */
 import { useEffect, useState } from 'react';
 import { commanderById } from '../data/registry';
-import { originName } from '../data/origins';
 import type { MissionDef } from '../engine/types';
 import { missionKicker } from './MissionDetail';
+import { OriginTag } from './OriginTag';
 import { PHOTO, Portrait, WIDE } from './Portrait';
 
 /** 실제 조작과 맞는 것만 */
@@ -43,7 +43,7 @@ export function BattleLoading({ mission, commanderId, failText }: { mission: Mis
         <span className="bl-kicker">{missionKicker(mission)}</span>
         <h1>{mission.name}</h1>
         <p>{mission.briefing}</p>
-        {c && <span className="bl-cmdr">지휘 <b>{c.name}</b> {originName(c.origin)} {c.title}</span>}
+        {c && <span className="bl-cmdr">지휘 <b>{c.name}</b> <OriginTag origin={c.origin} color={c.themeColor} />{c.title}</span>}
       </div>
       <div className="bl-foot">
         {failText
