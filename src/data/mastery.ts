@@ -266,8 +266,9 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
   charon: {
     troops: { name: '무거운 뼈', describe: (n) => `카론 최대 체력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['cha_hero'] } }] },
-    command: { name: '빠른 거둠', describe: (n) => `영혼 수확 충전 -${pct(0.02 * n)}`,
-      mechanic: (m, n) => (m.type === 'soulHarvest' ? { ...m, recharge: m.recharge * (1 - 0.02 * n) } : m) },
+    // 4.72 흡수 수량도: 3점마다 거두는 병력 +1기
+    command: { name: '빠른 거둠', describe: (n) => `영혼 수확 충전 -${pct(0.02 * n)}, 거두는 병력 +${Math.floor(n / 3)}기 (3점마다)`,
+      mechanic: (m, n) => (m.type === 'soulHarvest' ? { ...m, recharge: m.recharge * (1 - 0.02 * n), maxUnits: m.maxUnits + Math.floor(n / 3) } : m) },
     signature: { name: '깊은 넋', describe: (n) => `넋 탄환 피해 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'soulHarvest' ? { ...m, boltDamage: m.boltDamage * (1 + 0.03 * n) } : m) },
   },

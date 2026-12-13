@@ -135,3 +135,19 @@ describe('카론 (4.56)', () => {
     expect(planMechanic(s, ctx, 'player')).toBe(true);
   });
 });
+
+describe('카론 지휘 숙련 (4.72)', () => {
+  it('빠른 거둠: 3점마다 거두는 병력이 1기씩 늘고 충전도 빨라진다', async () => {
+    const { masteredMechanic } = await import('../src/data/mastery');
+    const c = commanderById.get('charon')!;
+    const base = c.mechanic!;
+    if (base.type !== 'soulHarvest') throw new Error('mech');
+    const m10 = masteredMechanic(c, { command: 10 })!;
+    if (m10.type !== 'soulHarvest') throw new Error('mech');
+    expect(m10.maxUnits).toBe(base.maxUnits + 3);
+    expect(m10.recharge).toBeLessThan(base.recharge);
+    const m2 = masteredMechanic(c, { command: 2 })!;
+    if (m2.type !== 'soulHarvest') throw new Error('mech');
+    expect(m2.maxUnits).toBe(base.maxUnits);
+  });
+});

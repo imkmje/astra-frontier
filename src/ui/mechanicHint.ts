@@ -112,7 +112,7 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
         : { key: 'dash-charge', now: false, title: '이온의 고유 장치: 위상 돌진', text: '[위상 돌진] 아래 막대가 다 차면 이온이 공간을 건너뛸 수 있어요. 처치로 단계가 오르면 칼날이 곁의 적에게 튀고, 맨 끝 단계에서는 잔상 분신이 함께 싸웁니다.' };
     case 'soulHarvest':
       return s.mechanic.charge >= 1
-        ? { key: 'harvest-ready', now: true, title: '영혼 수확 준비 완료', text: '깜빡이는 [영혼 수확]을 누른 뒤 카론 곁에서 다 죽어 가는 내 병력이 모인 곳을 누르세요. 약한 것부터 4기가 쓰러지며 잔향 파동을 터뜨리고, 카론이 회복하며, 넋 탄환이 적에게 날아갑니다.' }
+        ? { key: 'harvest-ready', now: true, title: '영혼 수확 준비 완료', text: `깜빡이는 [영혼 수확]을 누른 뒤 카론 곁에서 다 죽어 가는 내 병력이 모인 곳을 누르세요. 약한 것부터 ${m.maxUnits}기가 쓰러지며 잔향 파동을 터뜨리고, 카론이 회복하며, 넋 탄환이 적에게 날아갑니다.` }
         : { key: 'harvest-charge', now: false, title: '카론의 고유 장치: 영혼 수확', text: '카론 곁에서 내 병력이 쓰러질 때마다 카론이 넋을 거두어 커집니다(버튼에 넋 수가 보입니다). [영혼 수확] 막대가 다 차면 다시 알려 드릴게요.' };
     case 'orbitalShip': {
       const p = s.mechanic.shipPower ?? 0;
