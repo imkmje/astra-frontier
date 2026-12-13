@@ -25,7 +25,7 @@ const commander: CommanderDef = {
   order: 21,
   startingSquad: [{ unitId: 'lnx_exo', count: 3 }],
   hero: {
-    callName: '강화복',
+    callName: '레녹스',
     unit: {
       id: HERO,
       name: "강화복 '마크 7'",

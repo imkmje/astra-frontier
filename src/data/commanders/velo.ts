@@ -26,7 +26,7 @@ const commander: CommanderDef = {
   order: 22,
   startingSquad: [{ unitId: 'vlo_squire', count: 3 }],
   hero: {
-    callName: '기사',
+    callName: '벨로',
     unit: {
       id: HERO,
       name: '결투 기사 벨로',

@@ -26,7 +26,7 @@ const commander: CommanderDef = {
   order: 23,
   startingSquad: [{ unitId: 'ion_shard', count: 3 }],
   hero: {
-    callName: '칼날',
+    callName: '이온',
     unit: {
       id: HERO,
       name: '칼날 결정 이온',
