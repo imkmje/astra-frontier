@@ -6,3 +6,4 @@ dist
 .claude/worktrees/
 wiki-out/
 scripts/sim/out/
+scripts/sim/tmp/

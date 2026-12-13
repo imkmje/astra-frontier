@@ -55,9 +55,12 @@ function autoProduce(s: BattleState): void {
   while (s.productionQueue.length < AUTO_QUEUE && tries < set.length) {
     const id = set[a.produceNext % set.length];
     const cost = unitCostOf(s, id);
-    if (s.resources.alloy < cost.alloy) break;
     const keepsReserve = cost.ether === 0 || s.resources.ether - cost.ether >= ETHER_RESERVE;
-    if (keepsReserve && commandProduce(s, id).ok) { a.produceNext++; tries = 0; }
+    // (4.81.1) 에테르가 모자란 병종은 자재를 기다리지 않고 곧장 건너뛴다.
+    // 전에는 자재부터 기다려, 비싼 병종(바위성채 450 등) 차례에서 에테르가 없는데도 생산이 멈춰 섰다.
+    if (!keepsReserve) { a.produceNext++; tries++; continue; }
+    if (s.resources.alloy < cost.alloy) break;
+    if (commandProduce(s, id).ok) { a.produceNext++; tries = 0; }
     else { a.produceNext++; tries++; }
   }
 }
