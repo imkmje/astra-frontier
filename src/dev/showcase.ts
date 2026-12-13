@@ -7,6 +7,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import * as F from '../render3d/frontierModels';
 import { COMMANDER_MODELS } from '../render3d/commanderModels';
 import { DEFENSE_MODELS } from '../render3d/defenseModels';
+import { humanPose, loadHumans } from '../render3d/humanKit';
 import { buildShip, loadShips, SHIP_IDS } from '../render3d/shipKit';
 import { buildKitTurret, loadTurrets, TURRET_IDS } from '../render3d/turretKit';
 import { bake } from '../render3d/bake';
@@ -30,8 +31,19 @@ const items: Array<[string, (ph?: number) => THREE.Object3D]> = Object.entries(F
   .filter(([k, v]) => k.startsWith('build') && typeof v === 'function')
   .map(([k, v]) => [k, (ph?: number) => { const o = (v as (p?: number) => unknown)(ph); return (o as { root?: THREE.Object3D }).root ?? (o as THREE.Object3D); }] as [string, (ph?: number) => THREE.Object3D]);
 // ?cmd=sel_ : 사령관 전용 병력 모델을 id 앞머리로 골라 본다
+const UPGRADED: Record<string, (ph: number) => THREE.Group> = Object.assign({}, ...Object.values(import.meta.glob<{ MODELS?: Record<string, (ph: number) => THREE.Group> }>('../render3d/models/*.ts', { eager: true })).map((m) => m.MODELS ?? {}));
 const cmd = q.get('cmd');
-if (cmd) items.splice(0, items.length, ...Object.entries({ ...COMMANDER_MODELS, ...DEFENSE_MODELS }).filter(([k]) => cmd.split(',').some((c) => k.startsWith(c))).map(([k, b]) => [k, (ph?: number) => b(ph ?? -1)] as [string, (ph?: number) => THREE.Object3D]));
+if (cmd || q.get('humans')) await loadHumans('/assets3d/');
+// ?humans=swordIdle:0,slashLight:2 : 사람형 몸 자세 + 손·머리 뼈 축(빨강 X·초록 Y·파랑 Z)
+const humans = q.get('humans');
+if (humans) items.splice(0, items.length, ...humans.split(',').map((s) => [s, () => {
+  const [set, f] = s.split(':'); const p = humanPose(set, Number(f ?? 0))!;
+  const g = new THREE.Group(); const body = new THREE.Group(); body.rotation.y = Math.PI / 2; g.add(body);
+  body.add(new THREE.Mesh(p.geos[0], new THREE.MeshStandardMaterial({ color: 0x8899aa })), new THREE.Mesh(p.geos[1], new THREE.MeshStandardMaterial({ color: 0x334455 })));
+  for (const b of ['hand_r', 'hand_l', 'Head', 'spine_03', 'lowerarm_r']) { const ax = new THREE.AxesHelper(0.3); ax.applyMatrix4(p.bone(b)); body.add(ax); }
+  return g;
+}] as [string, (ph?: number) => THREE.Object3D]));
+if (cmd) items.splice(0, items.length, ...Object.entries({ ...COMMANDER_MODELS, ...UPGRADED, ...DEFENSE_MODELS }).filter(([k]) => cmd.split(',').some((c) => k.startsWith(c))).map(([k, b]) => [k, (ph?: number) => b(ph ?? -1)] as [string, (ph?: number) => THREE.Object3D]));
 // ?ships=1 : 공개 우주선 모델(4.33)을 예전 수송선 옆에 놓고 본다
 if (q.get('ships')) {
   await loadShips('/assets3d/');

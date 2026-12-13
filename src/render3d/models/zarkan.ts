@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ATTACK_POSE, IDLE_POSE, idlePhase, swingAt } from '../frontierModels';
+import { hasHumans, heroFrame, humanPose, type BodyShape } from '../humanKit';
 
 const TAU = Math.PI * 2;
 const kit = <T extends THREE.Material>(m: T): T => { m.userData.kit = true; return m; };
@@ -168,7 +169,112 @@ function fighter(ph: number, b: Body, extra?: (fig: THREE.Group, m: Mats, shY: n
   return root;
 }
 
+/** 4.80.1 근육질 격투가 몸매: 어깨·가슴·팔을 키우고 허리는 줄여 역삼각을 만든다 */
+const MUSCLE: BodyShape = { id: 'zrk', k: {
+  spine_03: [1.5, 1.18], spine_02: [1.22, 1.06], spine_01: [0.9, 0.92], pelvis: [0.98, 0.98], neck_01: 1.5,
+  clavicle_l: 1.55, clavicle_r: 1.55, upperarm_l: 1.65, upperarm_r: 1.65, lowerarm_l: 1.45, lowerarm_r: 1.45,
+  thigh_l: 1.32, thigh_r: 1.32, calf_l: 1.22, calf_r: 1.22,
+} };
+
+/**
+ * 자르칸 (4.80.1 새 몸): 사람형 몸(humanKit)을 근육질로 부풀리고 잽·싸움 자세 동작을 입힌다.
+ * 갑각 주먹·붕대 팔뚝·짧게 민 머리와 이마 붕대·붉은 허리띠·가슴 핏줄·어깨 혹은 예전 그대로.
+ */
+function heroBody(ph: number): THREE.Group | null {
+  const F = heroFrame(ph, 'walk', 'jab', 'guard', ATTACK_POSE, IDLE_POSE);
+  const P = humanPose(F.set, F.f, F.loop, MUSCLE);
+  if (!P) return null;
+  const m = mats();
+  const it = idlePhase(ph), walking = ph >= 0 && ph < ATTACK_POSE;
+  const t = walking ? ph * TAU : it >= 0 ? it : 0.4;
+  const beat = Math.max(0, Math.sin(t * 2));
+  const K = 1.29;   // 키 약 2.3 (예전보다 15% 크게)
+  const root = new THREE.Group(), b = new THREE.Group();
+  b.rotation.y = Math.PI / 2; b.scale.setScalar(K); root.add(b);
+  for (const [i, mat] of [m.skin, m.dark].entries()) b.add(new THREE.Mesh(P.geos[i], mat));
+  let lo = Infinity; for (const geo of P.geos) { geo.computeBoundingBox(); lo = Math.min(lo, geo.boundingBox!.min.y); }
+  if (lo < 0) b.position.y = -lo * K;
+  const on = (bone: string, geo: THREE.BufferGeometry, mat: THREE.Material, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
+    const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.updateMatrix(); o.applyMatrix4(P.bone(bone)); b.add(o); return o;
+  };
+  // ── 갑각 갑옷 (4.80.1): 검붉은 갑각판을 겹겹이, 판 사이 틈에서 진홍이 맥동한다 ──
+  const shell2 = std({ color: 0x3a2022, roughness: 0.32, metalness: 0.25, emissive: 0x1a0406, emissiveIntensity: 0.5, flatShading: true });
+  /** 두 뼈를 잇는 선분을 따라 놓는다 (팔다리 갑옷: 뼈 축 방향에 기대지 않는다) */
+  const along = (from: string, to: string, geo: THREE.BufferGeometry, mat: THREE.Material, t0 = 0.5, out = 0) => {
+    const a0 = P.at(from), a1 = P.at(to), d = a1.clone().sub(a0), o = new THREE.Mesh(geo, mat);
+    o.position.copy(a0).addScaledVector(d, t0);
+    if (out) o.position.add(new THREE.Vector3(a0.x, 0, 0).normalize().multiplyScalar(out));
+    o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); b.add(o); return o;
+  };
+  // 머리: 짧게 민 머리 + 이마 붕대 + 눈빛, 정수리에서 뒤로 갑각 볏
+  on('Head', new THREE.SphereGeometry(1, 14, 8, 0, TAU, 0, Math.PI * 0.42).scale(0.108, 0.12, 0.118), m.hair, 0, 0.115, -0.012);
+  on('Head', new THREE.TorusGeometry(0.106, 0.016, 4, 16).rotateX(Math.PI / 2).scale(1, 1, 1.08), m.wrap, 0, 0.13, 0.012);
+  for (const s of [-1, 1]) on('Head', new THREE.BoxGeometry(0.03, 0.01, 0.012), m.pulse, s * 0.04, 0.1, 0.112);
+  on('Head', new THREE.ConeGeometry(0.03, 0.2, 4).rotateX(-1.9), m.shell, 0, 0.2, -0.08);
+  // 목 뒤 갑각 깃: 뒤통수를 감싸는 반원 판
+  on('spine_03', new THREE.CylinderGeometry(0.15, 0.2, 0.16, 12, 1, true, Math.PI * 0.55, Math.PI * 0.9).scale(1.3, 1, 1), m.shell, 0, 0.2, -0.02);
+  // 몸통: 딱정벌레 등껍질처럼 겹친 띠 셋 (가슴이 가장 넓고 허리로 좁아진다) + 띠 사이 맥동 틈
+  const bands: Array<[string, number, number, number, number]> = [   // 뼈, 높이, 옆 반폭, 앞뒤 반폭, 띠 높이
+    ['spine_03', 0.1, 0.3, 0.2, 0.3], ['spine_02', -0.04, 0.235, 0.17, 0.12], ['spine_01', -0.01, 0.195, 0.15, 0.1],
+  ];
+  bands.forEach(([bone, y, rx, rz, h], i) => {
+    on(bone, new THREE.CylinderGeometry(i ? 1.02 : 0.9, i ? 0.94 : 0.86, h, 16).scale(rx, 1, rz), i ? shell2 : m.shell, 0, y, 0.01);
+    on(bone, new THREE.TorusGeometry(1, 0.011 / rx, 3, 20).rotateX(Math.PI / 2).scale(rx * 0.95, rx, rz * 0.95), m.pulse, 0, y - h / 2, 0.01);
+  });
+  // 가슴판: 좌우 두 장의 볼록한 갑각 + 가운데 세로 맥동 줄
+  for (const s of [-1, 1]) on('spine_03', new THREE.SphereGeometry(1, 10, 8, 0, Math.PI, 0, Math.PI).rotateY(-Math.PI / 2).scale(0.14, 0.12, 0.08), m.shell, s * 0.11, 0.14, 0.15, 0, s * 0.25, 0);
+  on('spine_03', new THREE.BoxGeometry(0.012, 0.26, 0.02), m.pulse, 0, 0.08, 0.19);
+  // 등: 등뼈를 따라 갑각 가시 넷
+  for (let i = 0; i < 4; i++) on(i < 2 ? 'spine_03' : 'spine_02', new THREE.ConeGeometry(0.035, 0.16 - i * 0.02, 5).rotateX(-1.2), m.shell, 0, 0.1 - (i % 2) * 0.12, -0.2);
+  // 어깨: 겹겹이 내려앉은 큰 갑각 견갑 셋 + 뿔 둘 (몸집을 옆으로 넓힌다)
+  for (const sd of ['l', 'r'] as const) {
+    const sx = sd === 'l' ? 1 : -1, sp = P.at(`upperarm_${sd}`);
+    for (let i = 0; i < 3; i++) {
+      const dome = on('spine_03', new THREE.SphereGeometry(1, 12, 8, 0, TAU, 0, Math.PI * 0.5).scale(0.16 - i * 0.02, 0.1, 0.15 - i * 0.015), i % 2 ? shell2 : m.shell, 0, 0, 0, 0, 0, -sx * (0.45 + i * 0.25));
+      dome.position.copy(sp).add(new THREE.Vector3(sx * (0.03 + i * 0.05), 0.07 - i * 0.07, 0));
+    }
+    for (let i = 0; i < 2; i++) { const horn = on('spine_03', new THREE.ConeGeometry(0.03, 0.2 - i * 0.06, 5), m.shell, 0, 0, 0, -0.3 + i * 0.5, 0, -sx * 0.5); horn.position.copy(sp).add(new THREE.Vector3(sx * 0.05, 0.16, -0.04 + i * 0.08)); }
+    // 위팔 띠판 · 팔뚝 갑각 토시(바깥 지느러미 가시 둘) · 무릎 덮개 · 정강이받이 · 허벅지 판
+    along(`upperarm_${sd}`, `lowerarm_${sd}`, new THREE.CylinderGeometry(0.085, 0.08, 0.1, 10, 1, true), shell2, 0.55);
+    along(`lowerarm_${sd}`, `hand_${sd}`, new THREE.CylinderGeometry(0.072, 0.085, 0.2, 10), m.shell, 0.55);
+    for (let i = 0; i < 2; i++) along(`lowerarm_${sd}`, `hand_${sd}`, new THREE.ConeGeometry(0.02, 0.12, 4).translate(0, 0.06, 0).rotateZ(sx * 1.1), m.shell, 0.35 + i * 0.3, 0.06);
+    along(`lowerarm_${sd}`, `hand_${sd}`, new THREE.TorusGeometry(0.084, 0.009, 3, 14).rotateX(Math.PI / 2), m.pulse, 0.3);
+    along(`thigh_${sd}`, `calf_${sd}`, new THREE.CylinderGeometry(0.14, 0.11, 0.32, 10), shell2, 0.42);
+    along(`thigh_${sd}`, `calf_${sd}`, new THREE.TorusGeometry(0.135, 0.008, 3, 14).rotateX(Math.PI / 2), m.pulse, 0.2);
+    along(`calf_${sd}`, `foot_${sd}`, new THREE.CylinderGeometry(0.085, 0.105, 0.34, 10), m.shell, 0.5);
+    const knee = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 0).scale(0.07, 0.08, 0.06), m.shell); knee.position.copy(P.at(`calf_${sd}`)).add(new THREE.Vector3(0, 0.02, 0.06)); b.add(knee);
+  }
+  // 허리: 진홍 허리띠 + 갑각 비늘 치마 (앞뒤옆 여섯 장이 아래로 벌어진다)
+  on('spine_01', new THREE.TorusGeometry(0.15, 0.016, 5, 18).rotateX(Math.PI / 2).scale(1.12, 1, 0.9), m.pulse, 0, -0.07, 0.0);
+  on('pelvis', new THREE.CylinderGeometry(0.155, 0.17, 0.16, 12).scale(1.05, 1, 0.85), m.leather, 0, 0.0, 0.0);
+  for (let i = 0; i < 6; i++) {
+    const ang = (i / 6) * TAU, x = Math.sin(ang), z = Math.cos(ang);
+    on('pelvis', new THREE.BoxGeometry(0.11, 0.2, 0.02).translate(0, -0.1, 0), i % 2 ? shell2 : m.shell, x * 0.17, -0.04, z * 0.14, z * 0.28, ang, -x * 0.28);
+  }
+  // 갑각 주먹 (팔뚝 방향을 앞으로 삼는다)
+  for (const s of ['l', 'r']) {
+    const el = P.at(`lowerarm_${s}`), hd = P.at(`hand_${s}`), dir = hd.clone().sub(el).normalize();
+    const fg = new THREE.Group(); fg.position.copy(hd).addScaledVector(dir, 0.07); fg.quaternion.setFromUnitVectors(V(1, 0, 0), dir); b.add(fg);
+    fist(fg, V(0, 0, 0), 0.13, m, beat);
+  }
+  // 잽이 닿는 순간: 오른 주먹 앞으로 진홍 충격 고리
+  const atk = ph >= ATTACK_POSE && ph < IDLE_POSE ? ph - ATTACK_POSE : -1;
+  const S = atk >= 0 ? swingAt(atk) : null;
+  if (S && S.arc > 0.5) {
+    const hd = P.at('hand_r'), dir = hd.clone().sub(P.at('lowerarm_r')).normalize();
+    const tip = hd.clone().addScaledVector(dir, 0.3);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.08 + 0.1 * S.arc, 0.016, 4, 16), m.pulse);
+    ring.position.copy(tip); ring.quaternion.setFromUnitVectors(V(0, 0, 1), dir); b.add(ring);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.05 * S.arc + 0.02, 0.24 * S.arc + 0.08, 6), m.soft);
+    cone.position.copy(tip).addScaledVector(dir, -0.08); cone.quaternion.setFromUnitVectors(V(0, 1, 0), dir); b.add(cone);
+  }
+  put(root, new THREE.RingGeometry(0.58, 0.7, 10).rotateX(-Math.PI / 2), glow(0xff4d5e, 2.2), 0, 0.04, 0);
+  return flatten(root);
+}
+
 function hero(ph: number): THREE.Group {
+  const nb = hasHumans() ? heroBody(ph) : null;
+  if (nb) return nb;
   const root = fighter(ph, { scale: 1.08, bulk: 1.3, fistR: 0.17, shellBack: true, bandage: true }, (fig, m, shY, t) => {
     // 어깨에서 팔로 흘러내린 혹: 맥동하는 갑각 혹 셋
     for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {

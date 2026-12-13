@@ -308,4 +308,17 @@ export const IDLE_SEC = 2.4;
 export { ATTACK_POSE, ATTACK_STEPS, IDLE_POSE, IDLE_STEPS } from './frontierModels';
 /** 걸음 한 주기에 나아가는 거리 (모델 단위) */
 /** (mar_serpent: 떠다니는 수룡도 움직일 때 몸 물결 자세를 돌려 쓴다. 물결 한 주기에 나아가는 거리) */
-export const KNIGHT_STRIDE: Record<string, number> = { vlo_knight: 1.3, vlo_rider: 1.8, cha_hero: 2.0, mar_serpent: 3.5 };
+/** 4.80.2: 손으로 짐작하던 값을 모델에서 실제로 잰 값으로 바꿨다 (tests/gaitStride.test.ts 가 발이 땅을 미는 거리를 재서 대조).
+ *  여기 없으면 병종 공용 값(units3d WALK_STRIDE)을 쓴다. 공용 값이 모델과 크게 다르면 여기에 넣는다. */
+export const KNIGHT_STRIDE: Record<string, number> = {
+  // 영웅
+  hlv_hero: 1.4, ion_hero: 5.4, zrk_hero: 1.6, cha_hero: 1.9, vlo_knight: 1.05, vlo_rider: 1.37,
+  // 사령관 병력
+  vlo_squire: 1.05, vlo_archer: 1.05, lnx_exo: 0.76,
+  zrk_novice: 1.1, zrk_spiker: 1.07, zrk_wrestler: 1.36, zrk_ironjaw: 1.31,
+  sel_spitter: 0.73, sel_broodmother: 0.57, sel_behemoth: 0.75, sel_broodling: 0.52,
+  ves_larva: 0.34, ves_host: 0.86, ves_queen: 1.55,
+  arc_swarmling: 0.73, arc_spawnling: 0.73, arc_hornbug: 0.87, arc_carrier: 1.08, arc_mother: 1.82,
+  bor_colossus: 3.4, brn_colossus: 2.67, ign_giant: 2.4, en_cradle: 1.41, lin_spire: 2.17, mar_spout: 1.04, mag_crab: 0.73,
+  mar_serpent: 3.5,   // 떠서 몸을 물결치는 수룡: 땅을 딛지 않으니 눈으로 맞춘 값
+};

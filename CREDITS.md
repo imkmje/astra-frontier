@@ -23,6 +23,7 @@
 | tex/mud_cracked_dry_03, rock_boulder_dry, aerial_sand, dry_mud_field_001, rocky_terrain_02, rock_ground, aerial_grass_rock, gravel_road, red_laterite_soil_stones, sandstone_cracks, red_dirt_mud_01, brown_mud_rocks_01, dark_rock, dark_rock_02, rocky_trail (마른 호수·초원·붉은 협곡·검은 바위 협곡 지형 재질, 1k 를 다시 압축) | Poly Haven | CC0 | https://polyhaven.com/textures |
 | hdri/horn-koppe_snow, mossy_forest, kiara_9_dusk, industrial_sunset_02, kloofendal_misty_morning, mpumalanga_veld (지도별 하늘 빛, 1k) | Poly Haven | CC0 | https://polyhaven.com/hdris |
 | mechs/leela, mike, george (보행 기계 모델·동작, 'Animated Mech Pack' Flat Colors glTF) | Quaternius | CC0 | https://quaternius.com/packs/animatedmech.html |
+| humans/ual.bin (영웅 사람형 몸·동작: 'Universal Animation Library' 1·2 의 마네킹 몸을 줄이고 필요한 자세만 구움, scripts/models/bakeHumans.mjs) | Quaternius | CC0 | https://quaternius.com/packs/universalanimationlibrary.html |
 | hdri/dry_cracked_lake_1k.hdr (하늘 빛) | Poly Haven | CC0 | https://polyhaven.com/a/dry_cracked_lake |
 | audio/menu_theme.mp3 (메뉴 배경음 「Eclipse Legion」, 112kbps 로 다시 압축·앞뒤 부드럽게) | Vitalezzz | CC0 | https://opengameart.org/content/eclipse-legion |
 | audio/battle_1.mp3 (전투 배경음 「The Final Frontier」, 96kbps·소리 크기 맞춤) | Vitalezzz | CC0 | https://opengameart.org/content/the-final-frontier |
