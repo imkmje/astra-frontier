@@ -71,8 +71,8 @@ function build(ph: number): THREE.Group {
   const live = ph >= 0, p = live ? ph : 0;
   const a0 = p * TAU;
 
-  const body = stone(0xb2c4c6), fold = stone(0x95a9ac), dark = stone(0x52666a), pale = stone(0xe2ecea, 0.5), gold = stone(0xb8c8c4, 0.35);
-  const ice = iceM(0x9fe8dc, 0.78, 0.06), iceB = iceM(0xc8fff4, 0.85, 0.08), veil = iceM(0xaef2e6, 0.6, 0.1);
+  const body = stone(0xc4d4d6), fold = kit(new THREE.MeshStandardMaterial({ color: 0xb6c9cb, roughness: 0.6, metalness: 0.1 })), robe = kit(new THREE.MeshStandardMaterial({ color: 0xd2e0e1, roughness: 0.6, metalness: 0.1 })), dark = stone(0x52666a), pale = stone(0xe2ecea, 0.5), gold = stone(0xb8c8c4, 0.35);
+  const ice = iceM(0x9fe8dc, 0.78, 0.06), iceB = iceM(0xc8fff4, 0.85, 0.08), veil = iceM(0x7fd2c4, 0.6, 0.05);
   const glow = glowMat(0x8ff0dc, 3), glowHot = glowMat(0xe2fff9, 3.6);
 
   const g = new THREE.Group();
@@ -109,7 +109,7 @@ function build(ph: number): THREE.Group {
     const flare = 1.12 + (live ? Math.max(0, Math.sin(a0 * 2 + i)) * 0.04 : 0);
     const top = V(ca * 0.66, WY, sa * 0.66), bot = V(ca * flare + push, HY + front * 0.45 - (live ? Math.abs(push) * 0.15 : 0), sa * flare);
     const tan = V(-sa, 0, ca);
-    slab(B, i % 2 ? fold : body, top, bot, tan, 0.32, 0.56, i % 2 ? 0.1 : 0.14);
+    slab(B, i % 2 ? fold : robe, top, bot, tan, 0.32, 0.56, i % 2 ? 0.1 : 0.14);
     put(B, box(0.42, 0.07, 0.08), glow, bot.x * 1.005, bot.y + 0.05, bot.z * 1.005, 0, -a + Math.PI / 2, 0);   // 자락 끝 성소 빛 단
   }
   put(B, new THREE.CylinderGeometry(0.66, 1.0, WY - HY - 0.1, 14, 1, true, Math.PI / 2 + 0.7, TAU - 1.4), ice, 0, (WY + HY) / 2 + 0.05, 0);   // 속 얼음 자락
@@ -168,7 +168,7 @@ function build(ph: number): THREE.Group {
       const sw = 0.18 + j * 0.1 + (live ? Math.sin(a0 - j * 0.9 + k * 0.7) * (0.08 + j * 0.06) : 0.02 * j);
       const len = 0.48 - j * 0.04;
       const nx = pt.clone().add(V(-Math.sin(sw) * len, -Math.cos(sw) * len, 0));
-      slab(B, j % 2 ? veil : iceB, pt, nx, V(0, 0, 1), 0.24 - j * 0.02, 0.2 - j * 0.03, 0.04);
+      slab(B, j % 2 ? veil : ice, pt, nx, V(0, 0, 1), 0.24 - j * 0.02, 0.2 - j * 0.03, 0.04);
       pt = nx;
     }
     put(B, new THREE.OctahedronGeometry(0.05, 0).scale(1, 2, 1), glow, pt.x, pt.y - 0.05, pt.z);

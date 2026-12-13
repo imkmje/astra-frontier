@@ -128,7 +128,8 @@ function build(ph: number): THREE.Group {
   }
 
   // ── 두건: 앞으로 숙인 고깔, 트인 얼굴은 어둠, 두 눈 + 촛불 관
-  const head = grp(body, 0.6, 2.9, 0, 0, 0, -0.35); head.scale.setScalar(1.15);
+  rod(body, V(0.2, 2.6, 0), V(0.8, 2.75, 0), 0.5, 0.42, cloth2, 10);                                 // 앞으로 내민 목(두건 자락)
+  const head = grp(body, 0.95, 2.75, 0, 0, 0, -0.4); head.scale.setScalar(1.15);
   put(head, new THREE.SphereGeometry(0.62, 14, 10), cloth);
   put(head, new THREE.ConeGeometry(0.5, 1.2, 10).rotateZ(Math.PI / 2 + 0.85), cloth, -0.42, 0.3, 0);   // 뒤로 늘어진 고깔
   put(head, new THREE.SphereGeometry(0.46, 12, 8).scale(0.7, 1, 1), voidM, 0.3, -0.05, 0);
