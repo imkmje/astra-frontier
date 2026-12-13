@@ -307,4 +307,5 @@ export const IDLE_UNITS = new Set(['ion_hero', 'hlv_hero', 'cha_hero', 'lnx_suit
 export const IDLE_SEC = 2.4;
 export { ATTACK_POSE, ATTACK_STEPS, IDLE_POSE, IDLE_STEPS } from './frontierModels';
 /** 걸음 한 주기에 나아가는 거리 (모델 단위) */
-export const KNIGHT_STRIDE: Record<string, number> = { vlo_knight: 1.3, vlo_rider: 1.8, cha_hero: 2.0 };
+/** (mar_serpent: 떠다니는 수룡도 움직일 때 몸 물결 자세를 돌려 쓴다. 물결 한 주기에 나아가는 거리) */
+export const KNIGHT_STRIDE: Record<string, number> = { vlo_knight: 1.3, vlo_rider: 1.8, cha_hero: 2.0, mar_serpent: 3.5 };

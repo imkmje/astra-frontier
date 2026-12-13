@@ -11,7 +11,8 @@ import { COMMANDER_MODELS } from './commanderModels';
 import { DEFENSE_MODELS } from './defenseModels';
 
 /** 4.66 영웅 몸집 기준 (작을수록 화면에서 크다) */
-const HERO_FOOT: Record<string, number> = { ion_hero: 0.95, hlv_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88 };
+// mar_serpent: 몸이 길어 위에서 본 폭(=길이)으로 맞추면 작아 보인다 → 몸통 기준으로 잡아 사령관 대표 기갑답게 크게
+const HERO_FOOT: Record<string, number> = { ion_hero: 0.95, hlv_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6 };
 import { ATTACK_DUR, ATTACK_POSE, ATTACK_STEPS, ATTACK_UNITS, IDLE_POSE, IDLE_SEC, IDLE_STEPS, IDLE_UNITS, KNIGHT_STRIDE, SOLO_UNITS, SWING_UNITS } from './knightModel';
 import * as M from '../mockup/models';
 import * as F from './frontierModels';
@@ -62,6 +63,7 @@ export const LIVERIES: Record<string, Livery> = {
   charon: { id: 'charon', hull: 0xb8ae9e, dark: 0x3e3a44, accent: 0xc4b8e8 },     // 넋의 거인: 바랜 뼛빛, 잿빛, 흐린 넋빛
   ion: { id: 'ion', hull: 0x9fd6e0, dark: 0x1e3640, accent: 0x7fe9ff },              // 공간을 벤 칼날: 검은 단면, 물빛 날
   skadi: { id: 'skadi', hull: 0x7e8e9c, dark: 0x343e4a, accent: 0xe6f6ff },          // 서리 사냥꾼: 잿빛 눈, 흰 얼음빛
+  maren: { id: 'maren', hull: 0x9eb2c2, dark: 0x264058, accent: 0x38c8ff },          // 물길잡이: 흰 잠수 장갑, 물빛
   halvar: { id: 'halvar', hull: 0x7d8ea4, dark: 0x2e3a4a, accent: 0x7fb0ff },        // 창잡이: 잿빛 강철, 빙하 푸른빛
   aster: { id: 'aster', hull: 0x8c7866, dark: 0x3a2c26, accent: 0xff7b54 },          // 궤도 함장: 그을린 청동 선체, 산호빛 추진기
   borea: { id: 'borea', hull: 0x8ea4b6, dark: 0x3e4c5a, accent: 0x9fd8ff },          // 서리: 눈빛 흰 장갑, 얼음 하늘빛

@@ -2164,6 +2164,220 @@ function chaWraith(ph: number): THREE.Group {
   const g = chaThrall(ph); g.scale.setScalar(1.1); return g;
 }
 
+/* ───────────── 마렌 (서리 잠수 정찰대): 흰 잠수 판금, 물빛(아쿠아) 표시등 ───────────── */
+
+/** 흰 잠수 판금: 매끈하고 살짝 광택 */
+const divePlate = (hex = 0xe2eaf1) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.3, metalness: 0.35, envMapIntensity: 1.1 }));
+/** 물: 반투명 물빛, 속에서 은은히 빛난다 */
+const waterMat = (op = 0.6) => kitMat(new THREE.MeshStandardMaterial({ color: 0x5fd4ff, emissive: 0x38c8ff, emissiveIntensity: 0.55, roughness: 0.08, metalness: 0, transparent: true, opacity: op, depthWrite: false }));
+const MAR_GLOW = 0x38c8ff;
+/** 길이 방향(+x)으로 눕힌 원기둥 */
+const cylX = (r1: number, r2: number, len: number, seg = 14) => new THREE.CylinderGeometry(r2, r1, len, seg).rotateZ(-Math.PI / 2);
+
+/** 물결 잠수병: 흰 잠수복 판금, 둥근 투구에 물빛 둥근 창, 밀봉 깃과 호흡관, 등에 작은 공기통, 물총 소총 */
+function marDiver(ph: number): THREE.Group {
+  const g = new THREE.Group();
+  const shell = divePlate(), suit = snow(0x2c3e52), trim = snow(0x8ea4b6), glow = glowMat(MAR_GLOW, 2.8), visor = edgeMat(0x7fdcff, 1.3);
+  const [dx] = gait(ph, 0, 1, 0.2, 0.1);
+  const bob = ph >= 0 ? Math.abs(Math.sin(ph * TAU)) * 0.03 : 0;
+  // 다리: 검푸른 잠수복 + 흰 정강이 판 + 넓적한 장화
+  for (const s of [-1, 1]) {
+    const foot = V(s * dx, 0.08, s * 0.15);
+    limb(g, V(0, 0.74 + bob, s * 0.13), foot.clone().add(V(0, 0.1, 0)), 0.1, 0.08, suit, 5);
+    g.add(mesh(new THREE.CylinderGeometry(0.1, 0.085, 0.26, 10), shell, foot.x * 0.85, 0.3, foot.z));
+    g.add(mesh(rbox(0.3, 0.1, 0.15, 0.04), shell, foot.x + 0.05, 0.05, foot.z));
+  }
+  const y = bob;
+  // 허리·몸통: 둥근 흰 흉갑, 가슴에 물빛 표시등
+  g.add(mesh(new THREE.CylinderGeometry(0.21, 0.19, 0.2, 12), suit, 0, 0.8 + y, 0));
+  g.add(mesh(rbox(0.4, 0.44, 0.46, 0.12), shell, 0.02, 1.1 + y, 0));
+  g.add(mesh(new THREE.TorusGeometry(0.2, 0.03, 6, 16).rotateX(Math.PI / 2), trim, 0, 0.9 + y, 0));
+  g.add(lit(boxG(0.03, 0.05, 0.16), glow, 0.23, 1.16 + y, 0));
+  // 밀봉 깃: 두꺼운 고리 + 둥근 잠수 투구, 앞에 물빛 둥근 창
+  g.add(mesh(new THREE.TorusGeometry(0.17, 0.06, 8, 18).rotateX(Math.PI / 2), trim, 0, 1.35 + y, 0));
+  g.add(mesh(sphere(0.2, 0.2, 0.2, 18, 14), shell, 0.01, 1.53 + y, 0));
+  g.add(lit(new THREE.CircleGeometry(0.11, 16).rotateY(Math.PI / 2), visor, 0.205, 1.54 + y, 0));
+  g.add(mesh(new THREE.TorusGeometry(0.115, 0.022, 6, 16).rotateY(Math.PI / 2), trim, 0.195, 1.54 + y, 0));
+  g.add(mesh(cylG(0.035, 0.1, 8), trim, -0.02, 1.75 + y, 0));                                      // 투구 위 밸브
+  // 등: 세운 공기통(물빛 띠) + 호흡관이 투구 옆으로
+  g.add(mesh(new THREE.CapsuleGeometry(0.1, 0.36, 4, 12), shell, -0.27, 1.12 + y, 0.06));
+  g.add(lit(cylG(0.104, 0.05, 12), glow, -0.27, 1.2 + y, 0.06));
+  g.add(mesh(cylG(0.045, 0.08, 8), trim, -0.27, 1.43 + y, 0.06));
+  limb(g, V(-0.27, 1.46 + y, 0.06), V(-0.1, 1.5 + y, 0.17), 0.025, 0.025, suit, 4);
+  limb(g, V(-0.1, 1.5 + y, 0.17), V(0.08, 1.44 + y, 0.17), 0.025, 0.025, suit, 4);
+  // 팔 + 물총 소총: 몸통 위 물탱크, 앞으로 가는 총열, 끝에 물빛 분사구
+  limb(g, V(0.02, 1.27 + y, -0.24), V(0.3, 1.02 + y, -0.12), 0.06, 0.05, suit, 5);
+  limb(g, V(0.02, 1.27 + y, 0.24), V(0.48, 1.08 + y, 0.02), 0.06, 0.05, suit, 5);
+  for (const s of [-1, 1]) g.add(mesh(sphere(0.1, 0.09, 0.1, 10, 8), shell, 0.02, 1.29 + y, s * 0.25));   // 어깨 판
+  const gy = 1.06 + y, gz = -0.06;
+  g.add(mesh(rbox(0.5, 0.11, 0.09, 0.03), shell, 0.42, gy, gz));
+  g.add(mesh(cylX(0.06, 0.06, 0.28, 12), trim, 0.36, gy + 0.11, gz));                               // 위 물통
+  g.add(lit(cylX(0.062, 0.062, 0.06, 12), glow, 0.36, gy + 0.11, gz));
+  g.add(mesh(cylX(0.035, 0.03, 0.32, 10), suit, 0.8, gy, gz));                                       // 총열
+  g.add(mesh(cylX(0.05, 0.05, 0.06, 10), trim, 0.7, gy, gz));
+  g.add(lit(cylX(0.045, 0.02, 0.08, 10), glow, 0.98, gy, gz));                                       // 분사구
+  g.add(mesh(boxG(0.06, 0.14, 0.06).rotateZ(0.25), suit, 0.28, gy - 0.1, gz));                       // 손잡이
+  return g;
+}
+
+/** 물살 호버정: 뾰족한 흰 판금 선체, 아래로 물빛 부양 띠, 뒤에 쌍 물 분사기, 위에 작은 물대포 포탑 */
+function marSkiff(ph: number): THREE.Group {
+  const g = new THREE.Group(); const y = hoverY(ph, 0.55);
+  const shell = divePlate(), dark = snow(0x26364a), trim = snow(0x8ea4b6), glow = glowMat(MAR_GLOW, 3), glass = edgeMat(0x7fdcff, 1.2), water = waterMat(0.45);
+  // 선체: 위에서 본 모양이 화살촉 (앞이 뾰족, 뒤가 넓다)
+  const hull = (w: number, len: number, h: number, bevel: number) => {
+    const sh = new THREE.Shape([[len * 0.55, 0], [len * 0.05, w * 0.5], [-len * 0.45, w * 0.52], [-len * 0.45, -w * 0.52], [len * 0.05, -w * 0.5]].map(([a, b]) => new THREE.Vector2(a, b)));
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2 });
+    return geo.rotateX(-Math.PI / 2);
+  };
+  g.add(mesh(hull(1.3, 2.8, 0.12, 0.05), dark, -0.05, y - 0.12, 0));                                 // 아래 치마
+  g.add(mesh(hull(1.4, 3.0, 0.12, 0.1), shell, 0.05, y + 0.02, 0));                                  // 흰 갑판
+  g.add(mesh(hull(0.7, 1.7, 0.16, 0.08), shell, 0.45, y + 0.2, 0));                                  // 앞 등줄기
+  g.add(lit(hull(0.34, 0.8, 0.04, 0.03), glass, 0.75, y + 0.42, 0));                                 // 조종석 창
+  // 옆 줄무늬 + 아래 부양 빛
+  for (const s of [-1, 1]) {
+    const st = lit(boxG(1.5, 0.05, 0.05), glow, -0.2, y + 0.1, s * 0.79); g.add(st);
+    const fin = mesh(boxG(0.5, 0.32, 0.05), trim, -1.05, y + 0.42, s * 0.45); fin.rotation.set(s * 0.35, 0, 0.5); g.add(fin);  // 꼬리 지느러미
+  }
+  g.add(lit(new THREE.CircleGeometry(0.5, 18).rotateX(Math.PI / 2).scale(2.1, 1, 1), glow, -0.1, y - 0.2, 0));
+  // 뒤 쌍 분사기: 흰 통 + 물빛 분사구 + 뒤로 뿜는 물보라
+  for (const s of [-1, 1]) {
+    g.add(mesh(cylX(0.2, 0.17, 0.7, 14), shell, -1.25, y + 0.12, s * 0.42));
+    g.add(mesh(cylX(0.22, 0.22, 0.08, 14), trim, -1.02, y + 0.12, s * 0.42));
+    g.add(lit(new THREE.CircleGeometry(0.14, 14).rotateY(-Math.PI / 2), glow, -1.61, y + 0.12, s * 0.42));
+    g.add(lit(new THREE.ConeGeometry(0.16, 0.7, 12, 1, true).rotateZ(Math.PI / 2), water, -1.98, y + 0.1, s * 0.42));
+  }
+  // 포탑: 둥근 받침 + 짧은 물대포, 물빛 포구
+  const tx = -0.4, ty = y + 0.26;
+  g.add(mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.16, 16), dark, tx, ty, 0));
+  g.add(mesh(sphere(0.36, 0.24, 0.34, 16, 10), shell, tx, ty + 0.12, 0));
+  g.add(mesh(cylX(0.11, 0.09, 1.0, 12), dark, tx + 0.75, ty + 0.2, 0));
+  g.add(mesh(cylX(0.14, 0.13, 0.16, 12), shell, tx + 1.2, ty + 0.2, 0));
+  g.add(lit(cylX(0.1, 0.05, 0.08, 12), glow, tx + 1.31, ty + 0.2, 0));
+  g.add(mesh(cylX(0.08, 0.08, 0.36, 10), trim, tx - 0.05, ty + 0.36, 0));                         // 포탑 위 물통
+  g.add(lit(boxG(0.03, 0.05, 0.26), glow, tx + 0.3, ty + 0.2, 0));
+  return g;
+}
+
+/** 물기둥 포격기: 네 다리로 걷는 흰 보행 포대. 등에 가로 누운 큰 수압 탱크(물빛 창), 그 앞에 하늘로 선 굵은 박격 포통 */
+function marSpout(ph: number): THREE.Group {
+  const g = new THREE.Group();
+  const shell = divePlate(), dark = snow(0x26364a), trim = snow(0x8ea4b6), glow = glowMat(MAR_GLOW, 3), water = waterMat(0.7);
+  const sw = ph >= 0 ? Math.sin(ph * TAU * 2) : 0; const y = 1.0 + Math.abs(sw) * 0.04;
+  // 네 다리: 옆으로 벌린 게 다리. 흰 넓적다리 판 + 검푸른 정강이 + 넓은 발
+  [0.6, -0.6].forEach((hx, i) => {
+    for (const s of [-1, 1]) {
+      const [dx, up] = gait(ph, i, s, 0.22, 0.14);
+      const hip = V(hx, y - 0.05, s * 0.55), knee = V(hx * 1.25 + dx * 0.5, y + 0.45, s * 1.05), foot = V(hx * 1.5 + dx, up, s * 1.45);
+      g.add(mesh(sphere(0.2, 0.2, 0.2, 12, 8), dark, hip.x, hip.y, hip.z));
+      limb(g, hip, knee, 0.16, 0.14, dark, 6); limb(g, knee, foot.clone().add(V(0, 0.15, 0)), 0.14, 0.1, dark, 6);
+      limb(g, hip.clone().lerp(knee, 0.2), hip.clone().lerp(knee, 0.85), 0.2, 0.18, shell, 6);           // 넓적다리 판
+      const s0 = knee.clone().lerp(foot, 0.15), s1 = knee.clone().lerp(foot, 0.7);
+      limb(g, s0, s1, 0.17, 0.15, shell, 6);                                                              // 정강이 판
+      g.add(lit(boxG(0.04, 0.14, 0.05), glow, (s0.x + s1.x) / 2 + 0.17, (s0.y + s1.y) / 2, (s0.z + s1.z) / 2));
+      g.add(mesh(rbox(0.46, 0.14, 0.36, 0.05), shell, foot.x + 0.05, foot.y + 0.07, foot.z));
+    }
+  });
+  // 몸통: 둥근 흰 판금 상자 + 앞에 낮은 조종석(물빛 눈 띠)
+  g.add(mesh(rbox(1.8, 0.62, 1.2, 0.22), shell, 0, y + 0.12, 0));
+  g.add(mesh(rbox(1.7, 0.16, 1.1, 0.06), dark, 0, y - 0.22, 0));
+  g.add(mesh(rbox(0.6, 0.44, 0.85, 0.16), shell, 0.95, y + 0.06, 0));
+  g.add(lit(boxG(0.04, 0.09, 0.66), glow, 1.255, y + 0.14, 0));
+  for (const s of [-1, 1]) g.add(lit(boxG(1.2, 0.04, 0.03), glow, -0.1, y + 0.02, s * 0.61));
+  // 등: 가로로 누운 큰 수압 탱크. 쇠띠 사이로 물이 비치고, 앞쪽에 압력계
+  const tY = y + 0.85;
+  g.add(mesh(new THREE.CapsuleGeometry(0.42, 1.0, 6, 16).rotateZ(Math.PI / 2), shell, -0.25, tY, 0));
+  for (const x of [-0.75, -0.25, 0.25]) g.add(mesh(cylX(0.445, 0.445, 0.1, 18), trim, x, tY, 0));
+  for (const x of [-0.5, 0.0]) g.add(mesh(cylX(0.432, 0.432, 0.32, 18), water, x, tY, 0));
+  for (const x of [-0.5, 0.0]) g.add(lit(cylX(0.3, 0.3, 0.3, 14), glow, x, tY, 0));
+  g.add(mesh(cylG(0.1, 0.12, 10), dark, -0.25, tY + 0.47, 0));                                    // 위 밸브
+  // 탱크 앞: 하늘로 선 굵은 박격 포통 (조금 앞으로 기울어짐) + 관이 탱크로 이어진다
+  const base = V(0.55, y + 0.6, 0);
+  g.add(mesh(sphere(0.32, 0.26, 0.32, 14, 10), dark, base.x, base.y, base.z));
+  const tube = new THREE.Group(); tube.position.copy(base); tube.rotation.z = -0.35; g.add(tube);
+  tube.add(mesh(new THREE.CylinderGeometry(0.24, 0.28, 1.3, 16).translate(0, 0.65, 0), shell));
+  tube.add(mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.12, 16).translate(0, 0.25, 0), trim));
+  tube.add(mesh(new THREE.CylinderGeometry(0.3, 0.27, 0.18, 16, 1, true).translate(0, 1.3, 0), trim));
+  tube.add(lit(new THREE.CircleGeometry(0.2, 16).rotateX(-Math.PI / 2).translate(0, 1.3, 0), glow));
+  tube.add(lit(new THREE.CylinderGeometry(0.235, 0.235, 0.05, 16).translate(0, 0.85, 0), glow));
+  for (const s of [-1, 1]) limb(g, V(0.15, tY - 0.1, s * 0.3), V(0.5, y + 0.6, s * 0.25), 0.05, 0.05, dark, 4);
+  return g;
+}
+
+/**
+ * 수룡 기갑: 낮게 떠서 몸을 S 자로 꿈틀대며 나아가는 긴 바다뱀 기계.
+ * 흰 판금 마디가 이어지고, 등줄기엔 물빛 지느러미, 배 아래 부양 빛. 지느러미 달린 머리의 벌린 입에서 물빛 창이 뻗는다.
+ * 걸음 위상(ph)에 따라 물결이 머리에서 꼬리로 흘러간다.
+ */
+function marSerpent(ph: number): THREE.Group {
+  const g = new THREE.Group();
+  const shell = divePlate(), dark = snow(0x22324a), trim = snow(0x8ea4b6), glow = glowMat(MAR_GLOW, 3), fin = kitMat(new THREE.MeshStandardMaterial({ color: 0x8fe2ff, emissive: 0x8fe2ff, emissiveIntensity: 0.5, roughness: 0.2, metalness: 0.1, side: THREE.DoubleSide })), eye = glowMat(MAR_GLOW, 3.4), water = waterMat(0.5);
+  const phase = ph >= 0 ? ph * TAU : 0.6;
+  const N = 12, L = 5.8, ds = (L - 0.55) / (N - 1);
+  // 척추: 머리(s=0)에서 꼬리(s=L)로. 앞 목은 높이 쳐들고(뒤로 갈수록 기울기가 눕는다), 몸통은 낮게 떠서 옆으로 물결친다
+  const STEP = 0.05, prof: Array<[number, number]> = [];
+  { let x = 0, y = 0; for (let s = 0; s <= L + 0.6; s += STEP) { prof.push([x, y]); const th = 1.35 * Math.exp(-s / 1.25); x -= Math.cos(th) * STEP; y -= Math.sin(th) * STEP; } }
+  const [, yEnd] = prof[prof.length - 1];
+  const spine = (s: number) => {
+    const i = Math.min(prof.length - 1, Math.max(0, Math.round(s / STEP)));
+    const t = s / L, amp = 0.05 + 0.75 * t * t;
+    return V(prof[i][0] + 1.6, prof[i][1] - yEnd + 0.95 + Math.sin(s * 1.4 - phase) * 0.05 * t, Math.sin(s * 1.2 - phase) * amp);
+  };
+  // 앞(+x)이 q → p 방향(머리 쪽)을 보게 돌린다
+  const aim = (o: THREE.Object3D, p: THREE.Vector3, q: THREE.Vector3) => {
+    const f = p.clone().sub(q);
+    o.rotation.set(0, Math.atan2(-f.z, f.x), Math.atan2(f.y, Math.hypot(f.x, f.z)));
+  };
+  const rad = (s: number) => 0.8 * (1 - 0.72 * Math.pow(s / L, 1.3)) + 0.08;
+  for (let i = 0; i < N; i++) {
+    const s = 0.55 + (i / (N - 1)) * (L - 0.55);
+    const p = spine(s), q = spine(s + 0.1), r = rad(s);
+    const seg = new THREE.Group(); seg.position.copy(p); aim(seg, p, q);
+    // 마디: 흰 등판(위가 둥근 껍질) + 검푸른 배 + 이음 고리
+    // 앞이 굵고 뒤가 가는 통: 다음 마디 속으로 겹쳐 들어가 비늘 판처럼 보인다
+    seg.add(mesh(cylX(r * 0.82, r, ds * 1.3, 20).scale(1, 0.85, 1), shell, -ds * 0.2, 0.02, 0));
+    seg.add(mesh(cylX(r * 0.7, r * 0.86, ds * 1.3, 14).scale(1, 0.7, 1), dark, -ds * 0.3, -r * 0.28, 0));
+    seg.add(mesh(cylX(r * 1.02, r * 1.02, 0.06, 20).scale(1, 0.87, 1), trim, ds * 0.4, 0.02, 0));
+    seg.add(mesh(rbox(ds * 0.8, r * 0.22, r * 0.9, r * 0.08), shell, -ds * 0.05, r * 0.78, 0));        // 등 판
+    // 옆 물빛 점등 + 배 아래 부양 빛
+    for (const sz of [-1, 1]) seg.add(lit(sphere(0.07, 0.035, 0.02, 8, 6), glow, 0.05, r * 0.05, sz * r * 0.98));
+    if (i % 2 === 0) seg.add(lit(new THREE.CircleGeometry(r * 0.55, 14).rotateX(Math.PI / 2), glow, 0, -r * 0.82, 0));
+    // 등줄기 지느러미: 뒤로 젖힌 반투명 물빛 판
+    const f = mesh(new THREE.ConeGeometry(0.3, r * 1.4, 3).scale(1, 1, 0.12), fin, -0.08, r * 0.9 + r * 0.55, 0);
+    f.rotation.z = 0.6; seg.add(f);
+    g.add(seg);
+  }
+  // 꼬리 끝: 뒤로 젖힌 넓은 꼬리지느러미 둘 + 세로 지느러미
+  const tp = spine(L + 0.2), tq = spine(L - 0.2);
+  const tail = new THREE.Group(); tail.position.copy(tp); aim(tail, tq, tp); g.add(tail);
+  tail.add(mesh(cylX(0.08, 0.16, 0.5, 12).scale(1, 0.8, 1), shell, 0.05, 0, 0));
+  const fluke = new THREE.Shape([[0.2, 0], [-0.75, 0.62], [-0.5, 0.12], [-0.6, 0]].map(([x, y]) => new THREE.Vector2(x, y)));
+  for (const sz of [-1, 1]) { const fl = mesh(new THREE.ShapeGeometry(fluke).scale(1, sz, 1).rotateX(Math.PI / 2), fin, -0.1, 0, 0); tail.add(fl); }
+  { const fv = mesh(new THREE.ShapeGeometry(fluke).scale(0.8, 0.7, 1), fin, -0.05, 0.05, 0); tail.add(fv); }
+  // 목 → 머리: 길쭉한 흰 용 머리. 검푸른 아래턱을 벌리고, 입 안에서 물빛 창이 앞으로 뻗는다
+  const n0 = spine(0.55), h = spine(0);
+  limb(g, spine(0.05), spine(0.8), 0.36, 0.48, shell, 8);                                               // 목
+  const head = new THREE.Group(); head.position.set(h.x + 0.1, h.y + 0.02, h.z); aim(head, h, n0); head.rotation.z = -0.1; head.scale.setScalar(1.4); g.add(head);
+  head.add(mesh(sphere(0.5, 0.34, 0.4, 20, 14), shell, -0.05, 0.08, 0));                             // 두개
+  head.add(mesh(new THREE.ConeGeometry(0.3, 0.95, 16).rotateZ(-Math.PI / 2).scale(1, 0.5, 0.95), shell, 0.62, 0.1, 0));   // 윗주둥이
+  const jaw = mesh(new THREE.ConeGeometry(0.24, 0.85, 14).rotateZ(-Math.PI / 2).scale(1, 0.42, 0.95), dark, 0.5, -0.12, 0); jaw.rotation.z = -0.28; head.add(jaw);
+  head.add(lit(sphere(0.38, 0.05, 0.17, 12, 8), glow, 0.5, -0.02, 0));                              // 입 속 빛
+  head.add(lit(cylX(0.065, 0.015, 0.8, 10), glow, 1.2, -0.02, 0));                                // 물빛 창
+  for (const [x, r] of [[0.95, 0.09], [1.22, 0.07]] as const) head.add(lit(new THREE.TorusGeometry(r, 0.018, 6, 16).rotateY(Math.PI / 2), glow, x, -0.02, 0));
+  head.add(lit(new THREE.ConeGeometry(0.17, 0.6, 12, 1, true).rotateZ(-Math.PI / 2), water, 1.15, -0.02, 0));
+  for (const s of [-1, 1]) {
+    const e = lit(boxG(0.22, 0.05, 0.04), eye, 0.3, 0.22, s * 0.26); e.rotation.y = s * 0.35; head.add(e);   // 눈 띠
+    // 옆 지느러미(귀): 뒤로 길게 젖힌 물빛 판
+    const ear = new THREE.Shape([[0, 0], [-0.95, 0.42], [-0.65, 0.05], [-0.9, -0.2]].map(([x, y]) => new THREE.Vector2(x, y)));
+    const ef = mesh(new THREE.ShapeGeometry(ear), fin, -0.1, 0.12, s * 0.36); ef.rotation.x = -s * 0.7; head.add(ef);
+    const horn = mesh(new THREE.ConeGeometry(0.06, 0.55, 6), trim, -0.2, 0.42, s * 0.16); horn.rotation.set(s * -0.25, 0, 1.15); head.add(horn);   // 판금 뿔
+  }
+  // 머리 볏: 위로 솟아 뒤로 젖힌 큰 지느러미
+  const crest = new THREE.Shape([[0.25, 0], [-0.9, 0.7], [-0.6, 0.2], [-0.8, 0]].map(([x, y]) => new THREE.Vector2(x, y)));
+  head.add(mesh(new THREE.ShapeGeometry(crest), fin, 0, 0.36, 0));
+  return g;
+}
+
 export const COMMANDER_MODELS: Record<string, Build> = {
   cha_hero: charonHero,
   cha_thrall: chaThrall,
@@ -2225,6 +2439,10 @@ export const COMMANDER_MODELS: Record<string, Build> = {
   lin_mender: linMender,
   lin_breaker: () => linBreaker(),
   lin_spire: linSpire,
+  mar_diver: marDiver,
+  mar_skiff: marSkiff,
+  mar_spout: marSpout,
+  mar_serpent: marSerpent,
   mag_crab: magCrab,
   mag_golem: magGolem,
   mag_tow: () => magTow(),
