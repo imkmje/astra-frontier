@@ -62,7 +62,7 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
                     <span style={{ display: 'grid', textAlign: 'left' }}>
                       <span>{c.name}</span>
                       {locked && need && <span style={S.dim}>「{need.name}」 달성 시</span>}
-                      {locked && c.price !== undefined && <span style={S.dim}>성장 › 훈련소에서 구매</span>}
+                      {locked && c.price !== undefined && <span style={S.dim}>성장 › 부대 색에서 구매</span>}
                     </span>
                   </button>
                 );
