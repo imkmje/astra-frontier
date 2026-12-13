@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as F from '../render3d/frontierModels';
 import { COMMANDER_MODELS } from '../render3d/commanderModels';
+import { DEFENSE_MODELS } from '../render3d/defenseModels';
 import { buildShip, loadShips, SHIP_IDS } from '../render3d/shipKit';
 import { buildKitTurret, loadTurrets, TURRET_IDS } from '../render3d/turretKit';
 import { bake } from '../render3d/bake';
@@ -30,7 +31,7 @@ const items: Array<[string, (ph?: number) => THREE.Object3D]> = Object.entries(F
   .map(([k, v]) => [k, (ph?: number) => { const o = (v as (p?: number) => unknown)(ph); return (o as { root?: THREE.Object3D }).root ?? (o as THREE.Object3D); }] as [string, (ph?: number) => THREE.Object3D]);
 // ?cmd=sel_ : 사령관 전용 병력 모델을 id 앞머리로 골라 본다
 const cmd = q.get('cmd');
-if (cmd) items.splice(0, items.length, ...Object.entries(COMMANDER_MODELS).filter(([k]) => cmd.split(',').some((c) => k.startsWith(c))).map(([k, b]) => [k, (ph?: number) => b(ph ?? -1)] as [string, (ph?: number) => THREE.Object3D]));
+if (cmd) items.splice(0, items.length, ...Object.entries({ ...COMMANDER_MODELS, ...DEFENSE_MODELS }).filter(([k]) => cmd.split(',').some((c) => k.startsWith(c))).map(([k, b]) => [k, (ph?: number) => b(ph ?? -1)] as [string, (ph?: number) => THREE.Object3D]));
 // ?ships=1 : 공개 우주선 모델(4.33)을 예전 수송선 옆에 놓고 본다
 if (q.get('ships')) {
   await loadShips('/assets3d/');

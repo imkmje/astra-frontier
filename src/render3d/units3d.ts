@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { COMMANDER_MODELS } from './commanderModels';
+import { DEFENSE_MODELS } from './defenseModels';
 
 /** 4.66 영웅 몸집 기준 (작을수록 화면에서 크다) */
 const HERO_FOOT: Record<string, number> = { ion_hero: 0.95, hlv_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88 };
@@ -93,15 +94,31 @@ export function classify(def: UnitDef): { kind: ModelKind; variant: Variant } {
   return { kind: 'tank', variant };
 }
 
-/** 4.70 유성락 화면 연출: 처음 45% 솟구침 · 30% 하늘에서 옮겨 감 · 마지막 25% 가속하며 낙하 */
-export const DIVE_HEIGHT = 5;   // 3D 높이 단위 (게임 좌표 ×0.1). 더 높으면 화면 위로 사라진다
-export function diveOffset(u: UnitState, now: number): { x: number; y: number; lift: number } | null {
+/**
+ * 4.73 유성락 화면 연출 (빠른 이동처럼 보이던 것을 "높이 뛰어올랐다가 내리꽂기"로):
+ * 0~8% 웅크림 → 8~40% 제자리에서 곧게 솟구침 → 40~68% 하늘 높이 떠서 떨어질 자리 위로 → 68~100% 점점 빨라지며 수직으로 내리꽂힘
+ */
+export const DIVE_HEIGHT = 13;   // 3D 높이 단위 (게임 좌표 ×0.1). 꼭대기에선 화면 위쪽으로 거의 벗어난다 (하늘 높이 뛴 느낌)
+export const DIVE_RISE_END = 0.4, DIVE_FALL_START = 0.68;
+export function diveOffset(u: UnitState, now: number): { x: number; y: number; lift: number; pitch: number; squash: number } | null {
   if (!u.diveFrom || !u.diveTo || u.diveAt === undefined || u.diveLand === undefined || now < u.diveAt || now >= u.diveLand) return null;
   const k = (now - u.diveAt) / Math.max(0.01, u.diveLand - u.diveAt);
-  const m = k < 0.45 ? 0 : k < 0.75 ? (k - 0.45) / 0.3 : 1;
-  const e = m * m * (3 - 2 * m);
-  const lift = k < 0.45 ? DIVE_HEIGHT * (1 - (1 - k / 0.45) ** 2) : k < 0.75 ? DIVE_HEIGHT : DIVE_HEIGHT * (1 - ((k - 0.75) / 0.25) ** 2);
-  return { x: u.diveFrom.x + (u.diveTo.x - u.diveFrom.x) * e, y: u.diveFrom.y + (u.diveTo.y - u.diveFrom.y) * e, lift };
+  const f = u.diveFrom, to = u.diveTo, H = DIVE_HEIGHT;
+  if (k < 0.08) {
+    const c = Math.sin((k / 0.08) * Math.PI);
+    return { x: f.x, y: f.y, lift: -0.25 * c, pitch: 0.25 * c, squash: 0.18 * c };
+  }
+  if (k < DIVE_RISE_END) {
+    const r = (k - 0.08) / (DIVE_RISE_END - 0.08);
+    return { x: f.x, y: f.y, lift: H * (1 - (1 - r) ** 2), pitch: -0.25 * (1 - r), squash: -0.12 * (1 - r) };
+  }
+  if (k < DIVE_FALL_START) {
+    const m = (k - DIVE_RISE_END) / (DIVE_FALL_START - DIVE_RISE_END);
+    const e = m * m * (3 - 2 * m);
+    return { x: f.x + (to.x - f.x) * e, y: f.y + (to.y - f.y) * e, lift: H, pitch: 0.9 * e, squash: 0 };
+  }
+  const r = (k - DIVE_FALL_START) / (1 - DIVE_FALL_START);
+  return { x: to.x, y: to.y, lift: H * (1 - r * r * r), pitch: 0.9 + 0.35 * r, squash: -0.15 * r };
 }
 
 /* ───────────── 재질 바꾸기 ───────────── */
@@ -386,7 +403,7 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
   }
   // 3.32: 사령관 전용 병력 모델 (병종 id 로 고른다)
   if (sig.startsWith('um:') && unitLook.frontier) {
-    const build = COMMANDER_MODELS[sig.slice(3)];
+    const build = COMMANDER_MODELS[sig.slice(3)] ?? DEFENSE_MODELS[sig.slice(3)];
     if (build) {
       const base = recolorFor(variant, lv);
       // 제 색을 지켜야 하는 재질(userData.kit: 흑요석·결정)은 아군 공통 보정을 건너뛴다
@@ -397,6 +414,8 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
       if (SOLO_UNITS.has(sig.slice(3))) model.footprint = 0.8;
       // 4.66 영웅: 일반 병력보다 확실히 크게 (위에서 본 폭 기준을 줄이면 화면에서 커진다)
       const heroFoot = HERO_FOOT[sig.slice(3)]; if (heroFoot) model.footprint = heroFoot;
+      // 기원 방어 시설: 기본 포탑처럼 키를 기준으로 몸집을 잡는다
+      if (sig.slice(3) in DEFENSE_MODELS) model.footprint = Math.max(model.footprint, model.height * 0.75);
       return { model, base: 0 };
     }
   }
@@ -642,7 +661,7 @@ export class UnitLayer {
       // 4.47 영웅 기사: 보병이지만 세 명 한 조가 아니라 한 명을 크게
       if (SOLO_UNITS.has(def.id) && c.kind === 'soldier') c = { ...c, kind: 'walker' };
       const own = this.owner(def.id);
-      k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY, sig: def.id in SHIP_UNITS && c.variant !== 'enemy' ? `ship:${def.id}` : def.id in TURRET_UNITS ? `tur:${def.id}` : def.visual.kit && c.variant === 'enemy' ? `${ENEMY_KIT}${def.visual.kit}${def.visual.tone ? `:${def.visual.tone}` : ''}` : def.id in COMMANDER_MODELS ? `um:${def.id}` : def.id in SIGNATURES ? def.id : c.kind === 'soldier' && own && own in SOLDIER_SIGS && c.variant !== 'enemy' ? `cmd:${own}` : '' };
+      k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY, sig: def.id in SHIP_UNITS && c.variant !== 'enemy' ? `ship:${def.id}` : def.id in TURRET_UNITS ? `tur:${def.id}` : def.visual.kit && c.variant === 'enemy' ? `${ENEMY_KIT}${def.visual.kit}${def.visual.tone ? `:${def.visual.tone}` : ''}` : def.id in COMMANDER_MODELS || def.id in DEFENSE_MODELS ? `um:${def.id}` : def.id in SIGNATURES ? def.id : c.kind === 'soldier' && own && own in SOLDIER_SIGS && c.variant !== 'enemy' ? `cmd:${own}` : '' };
       this.kindCache.set(def.id, k);
     }
     return k;
@@ -805,6 +824,8 @@ export class UnitLayer {
         hov = Math.sin(t * 2.1 + u.uid) * 0.15;
         if (lift > 0) pitch = Math.max(pitch, 0.45 * Math.sin(Math.min(1, (now - (u.leapAt ?? now)) / 0.45) * Math.PI)); // 강하 중엔 크게 숙여 돌진
       }
+      // 4.73 유성락: 솟구칠 땐 젖히고, 내리꽂을 땐 창끝을 아래로 크게 숙인다
+      if (dv) pitch = dv.pitch;
       const y = ground(X, Z) + tpl.base + bob + lift + hov;
       if (pose?.cocoon) {
         // 고치: 몸 길이·폭·키를 넉넉히 덮는다
@@ -825,6 +846,7 @@ export class UnitLayer {
       _q.setFromAxisAngle(UP, byaw);
       if (pitch || roll) { _qt.setFromAxisAngle(FWD_AX, -pitch); _q.multiply(_qt); _qt.setFromAxisAngle(SIDE_AX, roll); _q.multiply(_qt); }
       if (pose) _s.set(sc * pose.body, sc * pose.bodyY, sc * pose.body); else _s.set(sc * (1 + sk * 0.06), sc * (1 - sk * 0.1), sc * (1 + sk * 0.06));
+      if (dv && dv.squash) _s.set(_s.x * (1 + dv.squash * 0.5), _s.y * (1 - dv.squash), _s.z * (1 + dv.squash * 0.5));
       _m.compose(_p, _q, _s);
       pool.hull.setMatrixAt(pool.count, _m);
       pool.glow(pool.count, flash, pose?.tint ?? ((u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? ECHO_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : undefined));

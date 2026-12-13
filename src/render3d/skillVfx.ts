@@ -15,6 +15,7 @@ import * as THREE from 'three';
 import type { ActiveEffectState, BattleState } from '../engine/types';
 import { commanderById, skillById } from '../data/registry';
 import { mechanicOf, mstate, mechanicOwners } from '../engine/mechanics';
+import { DIVE_FALL_START, DIVE_RISE_END } from './units3d';
 
 const K = 0.1;
 type Ground = (x: number, z: number) => number;
@@ -676,7 +677,7 @@ export class DiveVfx {
       v.mark.tick(clamp01(k), t);
       if (d && d.lift > 0.3) {
         const X = d.x * K, Z = d.y * K;
-        v.trail.set(X, ground(X, Z) + d.lift, Z, k >= 0.75, k < 0.45 ? 0.6 : k < 0.75 ? 0.25 : 1);
+        v.trail.set(X, ground(X, Z) + d.lift, Z, k >= DIVE_FALL_START, k < DIVE_RISE_END ? 0.8 : k < DIVE_FALL_START ? 0.25 : 1);
         v.trail.root.visible = true;
       } else v.trail.root.visible = false;
     }

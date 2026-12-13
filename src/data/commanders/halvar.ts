@@ -67,10 +67,10 @@ const commander: CommanderDef = {
   },
   ultimate: {
     name: '유성락',
-    description: '케일이 하늘 높이 뛰어올랐다가(1.3초, 그동안 맞지 않습니다) 고른 곳에 창을 앞세우고 내려꽂힙니다. 둘레(170)의 적에게 피해 420을 주고 2초 동안 얼리며(보스는 짧게, 피해는 절반), 바깥으로 밀쳐 냅니다. 케일은 그 자리에 섭니다. 케일이 살아 있어야 쓸 수 있습니다.',
+    description: '케일이 하늘 높이 뛰어올랐다가(1.8초, 그동안 맞지 않습니다) 고른 곳에 창을 앞세우고 내려꽂힙니다. 둘레(170)의 적에게 피해 420을 주고 2초 동안 얼리며(보스는 짧게, 피해는 절반), 바깥으로 밀쳐 냅니다. 케일은 그 자리에 섭니다. 케일이 살아 있어야 쓸 수 있습니다.',
     targeting: { type: 'point', previewRadius: 170 },
     effects: [],
-    special: { kind: 'meteorDive', rise: 1.3, radius: 170, damage: 420, freeze: 2, push: 80 },
+    special: { kind: 'meteorDive', rise: 1.8, radius: 170, damage: 420, freeze: 2, push: 80 },
     fx: { shake: 0.6, flash: true, particles: 'energy', color: ICE },
   },
   mechanic: {
