@@ -488,6 +488,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : mech?.type === 'eclipse' ? '일식은 아군 병력이나 아군 지점 근처에만 드리울 수 있습니다'
             : mech?.type === 'blizzard' ? '눈보라는 아군 병력이나 아군 지점 근처에만 부를 수 있습니다'
             : mech?.type === 'frostSanctum' ? '성소는 아군 병력이나 아군 지점 근처에만 세울 수 있습니다'
+            : mech?.type === 'tideSpring' ? '샘은 아군 병력이나 아군 지점 근처에만 터뜨릴 수 있습니다'
             : mech?.type === 'phaseDash' ? `${heroDefOf(s)?.callName ?? '이온'} 곁(빛 원 안)의 땅을 골라야 합니다. ${josa(heroDefOf(s)?.callName ?? '이온', '이/가')} 살아 있어야 하고, 너무 가까운 곳은 안 됩니다`
             : mech?.type === 'soulHarvest' ? '카론 곁(빛 원 안)에서, 바칠 내 병력(카론·망령 제외)이 있는 곳을 골라야 합니다'
             : mech?.type === 'hostTakeover' ? '내 병력 곁에서, 빼앗을 수 있는 적(보스·시설·아주 큰 적 제외)이 있는 곳을 골라야 합니다'
@@ -583,6 +584,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'eclipse' ? '어둠을 드리울 곳을 누르세요 (아군 근처만). 안의 적은 사거리가 짧아지고 내 병력은 숨습니다'
                 : mech.type === 'blizzard' ? '눈보라를 부를 곳을 누르세요 (아군 근처만). 안의 적은 느려지고, 끝날 때 남은 적은 얼어붙습니다'
                 : mech.type === 'frostSanctum' ? '성소를 세울 곳을 누르세요 (아군 근처만). 안의 내 병력은 덜 다치고 회복합니다'
+                : mech.type === 'tideSpring' ? '샘을 터뜨릴 곳을 누르세요 (아군 근처만). 안의 내 병력은 빨라지고, 적은 물보라에 밀려납니다'
                 : mech.type === 'phaseDash' ? (mech.chill ? `${josa(heroDefOf(s)?.callName ?? '케일', '이/가')} 내달릴 곳을 누르세요. 길 위의 적이 꿰뚫리고 잠깐 얼어붙습니다. 멀면 걸어가서 내달립니다` : '이온이 건너뛸 곳을 누르세요. 길 위의 적이 베이고 잠깐 묶입니다. 멀면 걸어가서 건너뜁니다')
                 : mech.type === 'soulHarvest' ? `바칠 병력이 있는 곳을 누르세요 (카론 곁만). 체력이 적은 것부터 ${mech.maxUnits}기가 넋이 되어 카론을 채우고 적에게 날아갑니다`
                 : mech.type === 'hostTakeover' ? '빼앗을 적이 모인 곳을 누르세요 (아군 근처만). 큰 적부터 잠시 내 병력이 됩니다'

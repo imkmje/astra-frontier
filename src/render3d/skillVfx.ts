@@ -703,6 +703,208 @@ export class DiveVfx {
   }
 }
 
+/* ───── 4.74 마렌: 격류 소용돌이 (깔때기 물벽이 돌며 끝에 물기둥) · 물보라 샘 물줄기 ───── */
+const WATER = new THREE.Color(0x38c8ff);
+const FOAM = new THREE.Color(0xe6fbff);
+const DEEP = new THREE.Color(0x0b3550);
+type WhirlRun = Extract<NonNullable<BattleState['ultRuns']>[number], { kind: 'maelstrom' }>;
+
+let swirlTex: THREE.Texture | null | undefined;
+/** 비스듬한 물결 줄무늬 (깔때기 벽에 감아 돌린다) */
+function swirl(): THREE.Texture | null {
+  if (swirlTex !== undefined) return swirlTex;
+  if (typeof document === 'undefined') return (swirlTex = null);
+  const c = document.createElement('canvas'); c.width = 128; c.height = 64;
+  const g = c.getContext('2d');
+  if (!g) return (swirlTex = null);
+  g.clearRect(0, 0, 128, 64);
+  for (let i = 0; i < 9; i++) {
+    const x0 = (i / 9) * 128;
+    g.strokeStyle = `rgba(255,255,255,${0.35 + 0.5 * ((i * 7) % 3) / 2})`;
+    g.lineWidth = 2 + (i % 3) * 2;
+    g.beginPath(); g.moveTo(x0, 64); g.bezierCurveTo(x0 + 14, 40, x0 + 30, 22, x0 + 46, 0); g.stroke();
+  }
+  const fade = g.createLinearGradient(0, 64, 0, 0);
+  fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(0.15, 'rgba(0,0,0,1)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
+  g.globalCompositeOperation = 'destination-in'; g.fillStyle = fade; g.fillRect(0, 0, 128, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(3, 1);
+  return (swirlTex = t);
+}
+
+/** 소용돌이: 위가 넓고 아래가 좁은 깔때기 물벽 두 겹이 반대로 돌고, 바닥에 짙은 물빛 원 */
+class Whirl {
+  readonly root = new THREE.Group();
+  private outer: THREE.Mesh; private inner: THREE.Mesh; private pool: THREE.Mesh; private rim: THREE.Mesh;
+  private drops: THREE.Mesh[] = [];
+  constructor(readonly run: WhirlRun, ground: Ground) {
+    const sh = S();
+    const x = run.pos.x * K, z = run.pos.y * K, R = run.radius * K;
+    this.root.position.set(x, ground(x, z) + 0.05, z);
+    const funnel = new THREE.CylinderGeometry(1, 0.18, 1, 40, 1, true).translate(0, 0.5, 0);
+    const tex = swirl();
+    this.outer = new THREE.Mesh(funnel, glowMat(WATER, tex)); this.outer.scale.set(R, R * 0.32, R);
+    const tex2 = tex?.clone(); if (tex2) { tex2.needsUpdate = true; tex2.repeat.set(4, 1); }
+    this.inner = new THREE.Mesh(funnel, glowMat(FOAM, tex2)); this.inner.scale.set(R * 0.6, R * 0.42, R * 0.6);
+    this.pool = new THREE.Mesh(sh.disc, new THREE.MeshBasicMaterial({ color: DEEP, map: sh.soft, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false }));
+    this.pool.scale.setScalar(R);
+    this.rim = new THREE.Mesh(sh.ring, glowMat(WATER)); this.rim.scale.setScalar(R);
+    this.root.add(this.pool, this.rim, this.outer, this.inner);
+    onTop(this.pool, this.rim);
+    for (let i = 0; i < 16; i++) {
+      const d = new THREE.Mesh(sh.ball, glowMat(FOAM));
+      d.scale.setScalar(0.18 + (i % 3) * 0.08);
+      this.root.add(d); this.drops.push(d);
+    }
+  }
+  tick(t: number): void {
+    const r = this.run, R = r.radius * K;
+    const age = t - r.start, left = r.until - t;
+    const k = clamp01(age / 0.6) * clamp01(left / 0.25 + 0.15);
+    const spin = age * (2.2 + Math.min(3, age * 0.6));
+    this.outer.rotation.y = -spin;
+    this.inner.rotation.y = -spin * 1.7;
+    (this.outer.material as THREE.MeshBasicMaterial).opacity = 0.75 * k;
+    (this.inner.material as THREE.MeshBasicMaterial).opacity = 0.6 * k;
+    // 끝으로 갈수록 깔때기가 높아진다 (물기둥이 차오르는 느낌)
+    const grow = 1 + 0.5 * clamp01(age / (r.until - r.start));
+    this.outer.scale.set(R, R * 0.32 * grow, R);
+    this.inner.scale.set(R * 0.6, R * 0.42 * grow, R * 0.6);
+    (this.pool.material as THREE.MeshBasicMaterial).opacity = 0.55 * k;
+    (this.rim.material as THREE.MeshBasicMaterial).opacity = (0.5 + 0.3 * Math.sin(t * 6)) * k;
+    this.drops.forEach((d, i) => {
+      const f = ((age * 0.45 + i / this.drops.length) % 1);         // 바깥(0) → 가운데(1)로 감겨 든다
+      const a = i * 2.399 + spin * (1 + f);
+      const rr = R * (0.95 - 0.85 * f);
+      d.position.set(Math.cos(a) * rr, 0.3 + R * 0.3 * (1 - f) * grow, Math.sin(a) * rr);
+      (d.material as THREE.MeshBasicMaterial).opacity = 0.9 * k * (1 - f * 0.6);
+    });
+  }
+}
+
+/** 끝: 가운데서 솟는 물기둥 + 퍼지는 물결 (1.4초) */
+class Geyser {
+  readonly root = new THREE.Group();
+  age = 0;
+  private col: THREE.Mesh; private core: THREE.Mesh; private wave: THREE.Mesh; private wave2: THREE.Mesh;
+  private spray: Array<{ m: THREE.Mesh; vx: number; vy: number; vz: number }> = [];
+  constructor(x: number, z: number, readonly R: number, ground: Ground) {
+    const sh = S();
+    this.root.position.set(x, ground(x, z) + 0.05, z);
+    this.col = new THREE.Mesh(sh.col, glowMat(WATER, sh.fade));
+    this.core = new THREE.Mesh(sh.col, glowMat(FOAM, sh.fade));
+    this.wave = new THREE.Mesh(sh.ring, glowMat(FOAM));
+    this.wave2 = new THREE.Mesh(sh.ring, glowMat(WATER));
+    this.root.add(this.wave, this.wave2, this.col, this.core);
+    onTop(this.wave, this.wave2);
+    for (let i = 0; i < 26; i++) {
+      const m = new THREE.Mesh(sh.ball, glowMat(i % 3 ? WATER : FOAM));
+      m.scale.setScalar(0.22 + (i % 4) * 0.08);
+      const a = i * 2.399, sp = 3 + (i % 5) * 1.6;
+      this.spray.push({ m, vx: Math.cos(a) * sp, vy: 9 + (i % 7) * 2.2, vz: Math.sin(a) * sp });
+      this.root.add(m);
+    }
+  }
+  tick(dt: number): boolean {
+    this.age += dt;
+    const a = this.age, R = this.R;
+    const up = easeOut(clamp01(a / 0.3)), fall = clamp01((a - 0.5) / 0.8);
+    const h = 16 * up * (1 - fall * 0.85);
+    this.col.scale.set(R * 0.42, Math.max(0.01, h), R * 0.42);
+    this.core.scale.set(R * 0.2, Math.max(0.01, h * 1.15), R * 0.2);
+    (this.col.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - fall);
+    (this.core.material as THREE.MeshBasicMaterial).opacity = 1.1 * (1 - fall);
+    const w1 = easeOut(clamp01(a / 0.7)), w2 = easeOut(clamp01((a - 0.15) / 0.9));
+    this.wave.scale.setScalar(R * (0.3 + 1.3 * w1));
+    (this.wave.material as THREE.MeshBasicMaterial).opacity = 1.1 * (1 - w1);
+    this.wave2.scale.setScalar(R * (0.2 + 1.1 * w2));
+    (this.wave2.material as THREE.MeshBasicMaterial).opacity = 0.8 * (1 - w2) * (a > 0.15 ? 1 : 0);
+    for (const p of this.spray) {
+      const tt = Math.max(0, a - 0.05);
+      p.m.position.set(p.vx * tt, Math.max(0, p.vy * tt - 9.8 * tt * tt), p.vz * tt);
+      (p.m.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - clamp01((a - 0.8) / 0.6));
+    }
+    return a < 1.4;
+  }
+}
+
+/** 물보라 샘 가운데의 작은 물줄기 (물보라가 터질 때 높이 솟는다) */
+class Fountain {
+  readonly root = new THREE.Group();
+  private col: THREE.Mesh; private ring: THREE.Mesh;
+  constructor(readonly x: number, readonly z: number, readonly R: number, ground: Ground) {
+    const sh = S();
+    this.root.position.set(x, ground(x, z) + 0.05, z);
+    this.col = new THREE.Mesh(sh.col, glowMat(FOAM, sh.fade));
+    this.ring = new THREE.Mesh(sh.ring, glowMat(WATER));
+    this.root.add(this.col, this.ring);
+    onTop(this.ring);
+  }
+  tick(t: number, toPulse: number, every: number, alpha: number): void {
+    const since = every - toPulse;                       // 지난 물보라부터 흐른 시간
+    const burst = since < 0.6 ? 1 - since / 0.6 : 0;
+    this.col.scale.set(0.5 + 0.9 * burst, 2.2 + 7 * burst + 0.4 * Math.sin(t * 9), 0.5 + 0.9 * burst);
+    (this.col.material as THREE.MeshBasicMaterial).opacity = (0.45 + 0.5 * burst) * alpha;
+    const w = clamp01(since / 0.8);
+    this.ring.scale.setScalar(this.R * (0.15 + 0.9 * w));
+    (this.ring.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - w) * alpha;
+  }
+}
+
+export class WaterVfx {
+  readonly group = new THREE.Group();
+  private whirls = new Map<string, Whirl>();
+  private geysers: Geyser[] = [];
+  private fountains = new Map<string, Fountain>();
+  private lastT = -1;
+  busy(): boolean { return this.group.children.length > 0; }
+  update(s: BattleState, ground: Ground): void {
+    const t = s.time, dt = this.lastT < 0 ? 0 : Math.max(0, Math.min(0.1, t - this.lastT));
+    this.lastT = t;
+    const seen = new Set<string>();
+    for (const r of s.ultRuns ?? []) {
+      if (r.kind !== 'maelstrom') continue;
+      const key = `${r.who}:${r.start}`;
+      seen.add(key);
+      let w = this.whirls.get(key);
+      if (!w) { w = new Whirl(r, ground); this.whirls.set(key, w); this.group.add(w.root); }
+      w.tick(t);
+    }
+    for (const [key, w] of this.whirls) {
+      if (seen.has(key)) continue;
+      this.group.remove(w.root);
+      for (const m of mats(w.root)) m.dispose();
+      this.whirls.delete(key);
+      const g = new Geyser(w.run.pos.x * K, w.run.pos.y * K, w.run.burstRadius * K, ground);
+      this.geysers.push(g); this.group.add(g.root);
+    }
+    for (let i = this.geysers.length - 1; i >= 0; i--) {
+      const g = this.geysers[i];
+      if (g.tick(dt)) continue;
+      this.group.remove(g.root);
+      for (const m of mats(g.root)) m.dispose();
+      this.geysers.splice(i, 1);
+    }
+    // 물보라 샘
+    const live = new Set<string>();
+    for (const who of mechanicOwners(s)) {
+      const m = mechanicOf(s, who);
+      const e = mstate(s, who).spring;
+      if (m?.type !== 'tideSpring' || !e || e.until <= t) continue;
+      const key = `${who}:${e.x}:${e.y}`;
+      live.add(key);
+      let f = this.fountains.get(key);
+      if (!f) { f = new Fountain(e.x * K, e.y * K, m.radius * K, ground); this.fountains.set(key, f); this.group.add(f.root); }
+      f.tick(t, Math.max(0, e.next - t), m.pulseEvery, clamp01((e.until - t) / 0.4));
+    }
+    for (const [key, f] of this.fountains) {
+      if (live.has(key)) continue;
+      this.group.remove(f.root);
+      for (const m of mats(f.root)) m.dispose();
+      this.fountains.delete(key);
+    }
+  }
+}
+
 /* ───── 4.71 아스테르: 하늘에 늘 떠 있는 트와일라잇 · 지원이 내려올 자리 표시 · 보급 상자 ───── */
 const SHIP_KIND_COL = { barrage: new THREE.Color(0xff6a3d), supply: new THREE.Color(0x7dffb0), shield: new THREE.Color(0xffc48a) } as const;
 

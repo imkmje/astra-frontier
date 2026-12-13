@@ -3,7 +3,7 @@
  * castUlt 가 startUltRun 으로 시작하고, updateUlt 가 매 틱 updateUltRuns 를 부른다.
  */
 import { unitById } from '../data/registry';
-import { damageArea, type BattleCtx } from './combat';
+import { damageArea, damageUnit, type BattleCtx } from './combat';
 import { emit, sound } from './fx';
 import { heroAbsorbPulse, heroUnit } from './hero';
 import { blockedAt, navOf } from './nav';
@@ -19,6 +19,8 @@ const MARCH_BURST_R = 90;
 const MARCH_COLOR = '#b9a6ff';
 /** 4.70 유성락 얼음빛 */
 const METEOR_COLOR = '#9fc8ff';
+/** 4.74 격류 물빛 */
+export const WATER_COLOR = '#38c8ff';
 const isBossOrFixed = (u: UnitState): boolean => {
   const t = unitById.get(u.defId)?.tags ?? [];
   return t.includes('boss') || t.includes('structure') || u.stats.moveSpeed <= 0;
@@ -107,6 +109,15 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
     runs.push({ kind: 'phaseStorm', who, uid: h.uid, center: { ...h.pos }, until, next: s.time + 0.15, radius: sp.radius, interval: sp.interval, damage: sp.damage, splash: sp.splash });
     emit(s, 'ring', h.pos, '#7fe9ff', { life: 0.8, size: sp.radius * 2 });
     emit(s, 'flash', h.pos, '#e8fdff', { life: 0.25, size: 90 });
+    return true;
+  }
+  if (sp.kind === 'maelstrom') {
+    // 조준 원이 넓어진 만큼 소용돌이도 같이 넓힌다 (scaleTargeting 과 같은 배수)
+    const k = Math.max(1, s.areaMul?.[who] ?? 1);
+    runs.push({ kind: 'maelstrom', who, pos: { ...pos }, start: s.time, until: s.time + sp.duration, next: s.time + 0.1, radius: sp.radius * k, interval: sp.interval, damage: sp.damage, pull: sp.pull, slow: sp.slow, burstRadius: sp.burstRadius * k, burstDamage: sp.burstDamage, throwDist: sp.throwDist, stun: sp.stun });
+    emit(s, 'ring', pos, WATER_COLOR, { life: 0.9, size: sp.radius * k * 2.2 });
+    emit(s, 'spark', pos, '#e6fbff', { count: 18, speed: 200, life: 0.7, size: 2.5 });
+    sound(s, 'boomBig', pos);
     return true;
   }
   if (sp.kind === 'meteorDive') {
@@ -212,6 +223,7 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
     }
     return false;
   }
+  if (r.kind === 'maelstrom') return stepMaelstrom(s, ctx, r);
   const h = s.units.find((u) => u.uid === r.uid && u.hp > 0);
   if (r.kind === 'meteorDive') {
     if (!h) return false;
@@ -323,5 +335,78 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
   }
   emit(s, 'debris', h.pos, '#6b5a44', { count: 5, speed: 140, life: 0.6, size: 3 });
   emit(s, 'ring', h.pos, '#ff9a3c', { life: 0.35, size: reach * 2 });
+  return true;
+}
+
+/** 4.74 격류: 안의 적을 감아 돌리며 가운데로 끌어당긴다 → 끝에 물기둥이 솟아 튕겨 낸다 */
+function stepMaelstrom(s: BattleState, ctx: BattleCtx, r: Extract<UltRun, { kind: 'maelstrom' }>): boolean {
+  const { width, height } = ctx.mission.map;
+  const nav = navOf(ctx.mission);
+  const c = r.pos;
+  if (s.time >= r.until) {
+    // 물기둥: 가운데 둘레에 큰 피해, 바깥으로 튕겨 묶는다
+    damageArea(s, ctx, 'player', c, r.burstRadius, r.burstDamage, 1, null, 999, BOSS_MUL);
+    for (const u of s.units) {
+      if (u.side !== 'enemy' || u.hp <= 0) continue;
+      const dx = u.pos.x - c.x, dy = u.pos.y - c.y;
+      const d = Math.hypot(dx, dy);
+      if (d > r.burstRadius + u.radius) continue;
+      const boss = unitById.get(u.defId)?.tags.includes('boss');
+      const sec = r.stun * (boss ? 0.4 : 1);
+      u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, s.time + sec);
+      u.cooldown = Math.max(u.cooldown, sec);
+      if (isBossOrFixed(u)) continue;
+      const ux = d > 0.5 ? dx / d : Math.cos(u.uid * 2.399), uy = d > 0.5 ? dy / d : Math.sin(u.uid * 2.399);
+      for (const k of [1, 0.6, 0.3]) {
+        const to = { x: Math.max(4, Math.min(width - 4, u.pos.x + ux * r.throwDist * k)), y: Math.max(4, Math.min(height - 4, u.pos.y + uy * r.throwDist * k)) };
+        if (nav && blockedAt(nav, to)) continue;
+        u.leapFrom = { ...u.pos }; u.leapAt = s.time;
+        u.pos = to; u.path = undefined; u.vel.x = 0; u.vel.y = 0;
+        break;
+      }
+    }
+    emit(s, 'flash', c, '#e6fbff', { life: 0.35, size: r.burstRadius * 1.6 });
+    emit(s, 'ring', c, WATER_COLOR, { life: 0.9, size: r.burstRadius * 2.4 });
+    emit(s, 'spark', c, '#dff8ff', { count: 30, speed: 300, life: 0.9, size: 3 });
+    s.shake = Math.min(1, s.shake + 0.5);
+    sound(s, 'boomBig', c);
+    return false;
+  }
+  if (s.time < r.next) return true;
+  const dt = r.interval;
+  r.next = s.time + dt;
+  const R2 = r.radius * r.radius;
+  // 살짝 뒤늦게 세지는 소용돌이: 처음 0.6초는 끌어당김이 약하다
+  const ramp = Math.min(1, (s.time - r.start) / 0.6);
+  const hit: UnitState[] = [];
+  for (const u of s.units) {
+    if (u.side !== 'enemy' || u.hp <= 0) continue;
+    const dx = u.pos.x - c.x, dy = u.pos.y - c.y;
+    const d2 = dx * dx + dy * dy;
+    if (d2 > R2) continue;
+    hit.push(u);
+    // 느리게 (더 느린 효과가 걸려 있으면 그대로)
+    if (u.stats.moveSpeed > 0) {
+      const cur = s.time < u.slowUntil ? u.slowFactor : 1;
+      if (cur > r.slow) u.slowFactor = r.slow;
+      u.slowUntil = Math.max(u.slowUntil, s.time + dt + 0.15);
+    }
+    if (isBossOrFixed(u)) continue;
+    const d = Math.sqrt(d2);
+    if (d < 14) continue; // 가운데에 모인 적은 그대로 맴돈다
+    // 안쪽으로 끌기 + 시계 반대 방향으로 감기 (바깥일수록 세게 돈다)
+    const ux = dx / d, uy = dy / d;
+    const inward = r.pull * dt * ramp;
+    const swirl = r.pull * 0.8 * dt * ramp * Math.min(1, d / r.radius + 0.3);
+    const to = {
+      x: Math.max(4, Math.min(width - 4, u.pos.x - ux * inward - uy * swirl)),
+      y: Math.max(4, Math.min(height - 4, u.pos.y - uy * inward + ux * swirl)),
+    };
+    if (nav && blockedAt(nav, to)) continue;
+    u.pos = to; u.path = undefined;
+  }
+  // 피해는 한 번에 (damageArea 가 방어력·보스 배율을 맡는다)
+  for (const u of hit) if (u.hp > 0) damageUnit(s, ctx, u, r.damage * (unitById.get(u.defId)?.tags.includes('boss') ? BOSS_MUL : 1), null, 999);
+  if (Math.floor(s.time * 2) !== Math.floor((s.time - dt) * 2)) emit(s, 'ring', c, WATER_COLOR, { life: 0.6, size: r.radius * 2 * (0.4 + ((s.time * 0.7) % 0.6)) });
   return true;
 }

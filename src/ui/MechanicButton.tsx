@@ -14,7 +14,7 @@
 import type { CSSProperties } from 'react';
 import { commanderById, unitById } from '../data/registry';
 import { HoldButton } from './HoldButton';
-import { SHIP_ACTIONS, SHIP_LABEL, setShipPick, shipOf, shipPickOf, activeBlizzard, activeEclipse, activeHunt, activeSanctum, liveNests, mechanicOf, raisedUnits, siegeSummary, overdriveOf, suitHero, useOverdrive, duelOf, useDuel } from '../engine/mechanics';
+import { SHIP_ACTIONS, SHIP_LABEL, setShipPick, shipOf, shipPickOf, activeBlizzard, activeEclipse, activeHunt, activeSanctum, activeSpring, liveNests, mechanicOf, raisedUnits, siegeSummary, overdriveOf, suitHero, useOverdrive, duelOf, useDuel } from '../engine/mechanics';
 import type { BattleState } from '../engine/types';
 import { josa } from '../engine/josa';
 
@@ -204,6 +204,17 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
     onClick = () => {
       if (e) { onToast('얼음 성소가 이미 서 있습니다. 닫히면 다시 충전됩니다'); return; }
       if (!ready) { onToast('얼음 성소 충전 중입니다'); return; }
+      onAim();
+    };
+  } else if (m.type === 'tideSpring') {
+    const e = activeSpring(s);
+    title = '물보라 샘';
+    fill = e ? (e.until - s.time) / m.duration : s.mechanic.charge;
+    ready = !e && s.mechanic.charge >= 1;
+    sub = e ? `샘 ${Math.ceil(e.until - s.time)}초` : ready ? '터뜨릴 수 있음' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
+    onClick = () => {
+      if (e) { onToast('물보라 샘이 이미 솟고 있습니다. 끝나면 다시 충전됩니다'); return; }
+      if (!ready) { onToast('물보라 샘 충전 중입니다'); return; }
       onAim();
     };
   } else if (m.type === 'hostTakeover') {

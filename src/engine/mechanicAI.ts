@@ -61,6 +61,13 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       if (fighting.length < 3 || !fighting.some((u) => u.hp < u.stats.maxHp * 0.75)) return false;
       return use(centroid(fighting));
     }
+    case 'tideSpring': {
+      if (st.charge < 1) return false;
+      // 맞붙은 내 병력이 셋 이상이면, 그 둘레 적이 가장 많이 모인 곳에 샘을 터뜨린다
+      const fighting = mine.filter((u) => enemyNear(s, u.pos, 300));
+      if (fighting.length < 3) return false;
+      return use(centroid(fighting));
+    }
     case 'hostTakeover': {
       if (st.charge < 1) return false;
       // 내 병력과 맞붙은 적 무리 가운데, 빼앗을 수 있는 적이 둘 이상 모인 곳.

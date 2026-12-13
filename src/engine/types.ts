@@ -312,7 +312,8 @@ export type UltRun =
   | { kind: 'rift'; who: 'player' | 'allyAI'; pos: Vec2; r: number; until: number; dur: number; dir: number; throwDist: number; stun: number; damage: number; next: number; hit: Record<number, number> }
   | { kind: 'phaseStorm'; who: 'player' | 'allyAI'; uid: number; center: Vec2; until: number; next: number; radius: number; interval: number; damage: number; splash: number }
   | { kind: 'deadMarch'; who: 'player' | 'allyAI'; uids: number[]; until: number; burst: number }
-  | { kind: 'meteorDive'; who: 'player' | 'allyAI'; uid: number; to: Vec2; land: number; next: number; radius: number; damage: number; freeze: number; push: number };
+  | { kind: 'meteorDive'; who: 'player' | 'allyAI'; uid: number; to: Vec2; land: number; next: number; radius: number; damage: number; freeze: number; push: number }
+  | { kind: 'maelstrom'; who: 'player' | 'allyAI'; pos: Vec2; start: number; until: number; next: number; radius: number; interval: number; damage: number; pull: number; slow: number; burstRadius: number; burstDamage: number; throwDist: number; stun: number };
 
 /** 4.49 궁극기 전용 동작. 사령관 자신의 고유 장치 규칙(변이·장악·분신·일식·얼음판·둥지)을 빌려 쓴다 */
 export type UltSpecial =
@@ -338,6 +339,9 @@ export type UltSpecial =
   | { kind: 'phaseStorm'; duration: number; radius: number; interval: number; damage: number; splash: number }
   /** 4.70 유성락 (케일): rise 초 동안 하늘로 뛰어올랐다가 고른 곳에 내려꽂힌다 (영웅이 살아 있어야 함) */
   | { kind: 'meteorDive'; rise: number; radius: number; damage: number; freeze: number; push: number }
+  /** 4.74 격류 (마렌): 고른 곳에 duration 초 동안 소용돌이. interval 마다 안의 적에게 피해·가운데로 끌어당김(초당 pull)·느리게.
+   *  끝날 때 가운데 burstRadius 에 물기둥: burstDamage, 바깥으로 throwDist 튕겨 stun 초 묶음. 보스·건물은 피해만 */
+  | { kind: 'maelstrom'; radius: number; duration: number; interval: number; damage: number; pull: number; slow: number; burstRadius: number; burstDamage: number; throwDist: number; stun: number }
   /** 4.56 망자의 행진(영웅형): 최근 window 초 안에 쓰러진 내 병력(강한 것부터 max 기)이 사령관 곁에 duration 초 동안 맞지 않는 망령으로 돌아온다.
    *  끝날 때 저마다 최대 체력 × burst 만큼 잔향 파동을 터뜨린다 */
   | { kind: 'deadMarch'; window: number; duration: number; max: number; burst: number }
@@ -510,6 +514,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 4.22 베스파 · 숙주 장악: 구역 안 적(기본 체력 hpCap 이하, 보스·시설 제외) 최대 maxUnits 기를 죽이고 같은 체력 비율의 내 병력으로 duration 초 되살린다 */
   /** 4.23 린네아 · 얼음 성소: 안의 내 병력은 allyModifiers, 적은 slow 배로 느려지고, 닫힐 때 안의 적은 freeze 초 얼어붙는다 */
   | { type: 'frostSanctum'; radius: number; recharge: number; duration: number; maxDistance: number; slow: number; freeze: number; allyModifiers: StatModifier[] }
+  /** 4.74 물보라 샘 (마렌): 안의 내 병력은 빨라지고, 안의 적은 느려지며 pulseEvery 초마다 물보라에 맞아 바깥으로 밀려난다 */
+  | { type: 'tideSpring'; radius: number; recharge: number; duration: number; maxDistance: number; slow: number; pulseEvery: number; pulseDamage: number; push: number; allyModifiers: StatModifier[] }
   | { type: 'hostTakeover'; radius: number; recharge: number; maxDistance: number; maxUnits: number; hpCap: number; duration: number; modifiers: StatModifier[] }
   /** 4.45 레녹스 · 과부하 폭주: 강화복(heroId)이 살아 있으면 출력(charge)이 찬다 — 평소 idleTime 초, 적이 곁(combatRadius)에 있으면 combatTime 초에 가득.
    *  가득 차면 버튼으로 duration 초 폭주: 강화복에 burst 수정자, 평타가 burstProjectile 로 바뀌고 chestEvery 초마다 가장 가까운 적에게 가슴 광선을 자동으로 쏜다.
@@ -847,6 +853,8 @@ export interface MechanicState {
   ultHunt?: { x: number; y: number; until: number; r: number; dur: number } | null;
   /** 4.23 린네아 얼음 성소 */
   sanctum?: { x: number; y: number; until: number } | null;
+  /** 4.74 물보라 샘: 자리·끝나는 때·다음 물보라 */
+  spring?: { x: number; y: number; until: number; next: number } | null;
   /** 4.45 과부하 폭주: 폭주가 끝나는 시각, 과열이 끝나는 시각, 다음 가슴 광선 시각 */
   overdrive?: { until: number; heatUntil: number; beamAt: number };
   /** 4.47 결투: 지금 결투(없으면 null), 다음에 쓸 수 있는 시각, 이긴 횟수 */

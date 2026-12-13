@@ -255,6 +255,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '무거운 포탄', describe: (n) => `궤도 포격 피해 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'orbitalShip' ? { ...m, barrage: { ...m.barrage, damage: m.barrage.damage * (1 + 0.03 * n) } } : m) },
   },
+  maren: {
+    troops: { name: '넓은 샘', describe: (n) => `물보라 샘 반경 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'tideSpring' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },
+    command: { name: '잦은 물보라', describe: (n) => `물보라 샘 충전 -${pct(0.03 * n)} · 물보라 간격 -${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'tideSpring' ? { ...m, recharge: m.recharge * (1 - 0.03 * n), pulseEvery: m.pulseEvery * (1 - 0.02 * n) } : m) },
+    signature: { name: '센 물살', describe: (n) => `물보라 피해 +${pct(0.05 * n)} · 미는 거리 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'tideSpring' ? { ...m, pulseDamage: m.pulseDamage * (1 + 0.05 * n), push: m.push * (1 + 0.03 * n) } : m) },
+  },
   halvar: {
     troops: { name: '서리 판금', describe: (n) => `케일 최대 체력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['hlv_hero'] } }] },

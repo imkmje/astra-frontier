@@ -645,6 +645,7 @@ function drawBeaconAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, t: nu
   const owners: Array<[MechanicState, string, string]> = [[s.mechanic, s.loadout.mainCommanderId, F.player]];
   if (s.ally?.mechanic) owners.push([s.ally.mechanic, s.ally.commanderId, F.ally]);
   for (const [ms, cid, oc] of owners) drawOwnerMechanic(ctx, s, ms, cid, oc, t);
+  drawMaelstroms(ctx, s, t);
   const col = F.player;
   drawBuildsAndDrops(ctx, s, col);
 }
@@ -675,6 +676,7 @@ function drawOwnerMechanic(ctx: CanvasRenderingContext2D, s: BattleState, ms: Me
   drawDuel(ctx, s, ms, cid, t);
   drawHunt(ctx, s, ms, cid, t);
   drawSanctum(ctx, s, ms, cid, t);
+  drawSpring(ctx, s, ms, cid, t);
   drawRemnants(ctx, s, ms, t);
   drawMagnetScrap(ctx, s, ms, t);
 }
@@ -849,6 +851,77 @@ function drawSanctum(ctx: CanvasRenderingContext2D, s: BattleState, ms: Mechanic
   const blink = left < 2 ? 0.55 + 0.45 * Math.sin(t * 18) : 0.85;
   edgeRing(ctx, e.x, e.y, R * 0.97, '#8ff0dc', k * blink);
   ctx.globalAlpha = 1;
+}
+
+/** 물보라 샘 (4.74): 물빛 원 + 가운데서 퍼져 나가는 물결 고리 + 튀는 물방울. 물보라 직전에 고리가 밝아진다 */
+function drawSpring(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, cid: string, t: number): void {
+  const e = ms.spring;
+  if (!e || e.until <= s.time) return;
+  const c = commanderById.get(cid);
+  const m = c && grownMechanic(s, c, cid);
+  const R = m?.type === 'tideSpring' ? m.radius : 190;
+  const dur = m?.type === 'tideSpring' ? m.duration : 10;
+  const every = m?.type === 'tideSpring' ? m.pulseEvery : 2.5;
+  const left = e.until - s.time;
+  const k = Math.min(1, (s.time - (e.until - dur)) / 0.4);
+  const g = ctx.createRadialGradient(e.x, e.y, R * 0.05, e.x, e.y, R);
+  g.addColorStop(0, 'rgba(150,230,255,0.34)'); g.addColorStop(0.8, 'rgba(56,200,255,0.2)'); g.addColorStop(1, 'rgba(56,200,255,0)');
+  ctx.globalAlpha = k; ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(e.x, e.y, R, 0, TAU); ctx.fill();
+  // 퍼지는 물결 세 겹
+  ctx.strokeStyle = '#d8f6ff'; ctx.lineWidth = px(1.6);
+  for (let i = 0; i < 3; i++) {
+    const p = ((t * 0.5 + i / 3) % 1);
+    ctx.globalAlpha = k * 0.5 * (1 - p);
+    ctx.beginPath(); ctx.arc(e.x, e.y, R * (0.1 + 0.85 * p), 0, TAU); ctx.stroke();
+  }
+  // 물방울
+  ctx.fillStyle = '#e6fbff';
+  for (let i = 0; i < 14; i++) {
+    const a = i * 2.399 + t * (0.8 + (i % 4) * 0.2), rr = R * (0.2 + ((i * 53) % 70) / 100);
+    ctx.globalAlpha = k * (0.3 + 0.4 * ((i % 3) / 2));
+    ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr, px(1.4 + (i % 3)), 0, TAU); ctx.fill();
+  }
+  const toPulse = Math.max(0, e.next - s.time);
+  const charge = toPulse < 0.5 ? 1 - toPulse / 0.5 : 0;
+  const blink = left < 2 ? 0.55 + 0.45 * Math.sin(t * 18) : 0.8;
+  edgeRing(ctx, e.x, e.y, R * 0.97, '#38c8ff', k * Math.min(1, blink + charge * 0.4));
+  if (charge > 0 && every > 0) { ctx.globalAlpha = k * charge * 0.5; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = px(3); ctx.beginPath(); ctx.arc(e.x, e.y, R * 0.3 * charge, 0, TAU); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+
+/** 격류 (4.74): 바닥에 소용돌이 나선 여러 갈래가 돌며 가운데로 감겨 든다 */
+function drawMaelstroms(ctx: CanvasRenderingContext2D, s: BattleState, t: number): void {
+  for (const r of s.ultRuns ?? []) {
+    if (r.kind !== 'maelstrom') continue;
+    const age = s.time - r.start, left = r.until - s.time;
+    const k = Math.min(1, age / 0.5) * Math.min(1, left / 0.3 + 0.2);
+    const { x, y } = r.pos, R = r.radius;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, 'rgba(8,40,70,0.55)'); g.addColorStop(0.35, 'rgba(30,120,180,0.35)'); g.addColorStop(0.9, 'rgba(56,200,255,0.18)'); g.addColorStop(1, 'rgba(56,200,255,0)');
+    ctx.globalAlpha = k; ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill();
+    // 나선 팔 여섯 갈래 (시간이 갈수록 빨리 돈다)
+    const spin = t * (1.6 + Math.min(2.4, age * 0.5));
+    ctx.lineCap = 'round';
+    for (let arm = 0; arm < 6; arm++) {
+      ctx.strokeStyle = arm % 2 ? '#bff1ff' : '#38c8ff';
+      ctx.lineWidth = px(arm % 2 ? 1.8 : 3);
+      ctx.globalAlpha = k * (arm % 2 ? 0.55 : 0.4);
+      ctx.beginPath();
+      for (let i = 0; i <= 24; i++) {
+        const f = i / 24;
+        const a = arm * (TAU / 6) + spin + f * 3.2;
+        const rr = R * (0.08 + 0.9 * f);
+        const px2 = x + Math.cos(a) * rr, py2 = y + Math.sin(a) * rr;
+        if (i) ctx.lineTo(px2, py2); else ctx.moveTo(px2, py2);
+      }
+      ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+    edgeRing(ctx, x, y, R * 0.98, '#38c8ff', k * 0.85);
+    ctx.globalAlpha = 1;
+  }
 }
 
 /** 되감기 (3.33): 충전이 차면 내 병력이 돌아갈 자리(몇 초 전)를 옅은 하늘색 점으로 */
