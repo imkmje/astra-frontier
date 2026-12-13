@@ -566,6 +566,17 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           )}
           <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => setAimingSlot(null)}>조준 취소</button>
         </div>
+      ) : aimingSlot === ULT_SLOT && ultDefOf(s, 'player') ? (
+        /* 4.69.1: 위치를 고르는 궁극기 — 무엇을 하면 되는지 위쪽에 띄운다 */
+        <div className="cut" style={{ ...S.aimBar, boxShadow: 'inset 0 0 0 1.5px #ffd166' }}>
+          <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            <b style={{ color: '#ffd166' }}>궁극기 · {ultDefOf(s, 'player')!.name}</b>
+            <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>
+              {ultDefOf(s, 'player')!.targeting.type === 'line' ? '시작점을 누르고 방향으로 끈 뒤 손을 떼면 발동' : '지도에서 쓸 곳을 누른 채 맞추고 손을 떼면 발동'}
+            </span>
+          </span>
+          <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => setAimingSlot(null)}>조준 취소</button>
+        </div>
       ) : (aimingSkill || rallyMode) ? (
         <div className="cut" style={S.aimBar}>
           {aimingSkill ? (
@@ -596,6 +607,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         {/* 4.4: 설명 카드가 열려 있으면 안내 상자는 잠시 숨긴다 (단계 진행은 그대로). 4.58: 조준 중에도 숨긴다 */}
         {coach && !result && <div style={{ display: info || aimingSlot !== null || rallyMode ? 'none' : 'contents' }}><TutorialCoach loop={loop} onClose={() => setCoach(false)} /></div>}
         {mechCoach.visible && mechCoach.hint && info?.kind !== 'mechanic' && aimingSlot === null && <MechanicCoach title={mechCoach.hint.title} text={mechCoach.hint.text} now={mechCoach.hint.now} onClose={mechCoach.close} />}
+        {/* 4.69.1: 알림(병력 가득 등)은 가운데가 아니라 위쪽 안내 줄에 작게 */}
+        {toast && <div className="cut" style={S.toast} role="alert">{toast.text}</div>}
         <RadioFeed state={s} />
       </div>
 
@@ -736,7 +749,6 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
 
       {ending && <EndingScreen commanderId={loadout.mainCommanderId} onClose={() => setEnding(false)} />}
       <UltCutIn state={s} />
-      {toast && <div className="cut" style={S.toast} role="alert">{toast.text}</div>}
     </div>
   );
 }
@@ -792,5 +804,5 @@ const S = {
   skillSide: { flex: 'none', marginLeft: 'auto', display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'none' },
   row2: { display: 'flex', alignItems: 'stretch', gap: 6, minWidth: 0, pointerEvents: 'none' },
   ultWrap: { flex: 'none', display: 'grid', alignItems: 'end', pointerEvents: 'none' },
-  toast: { position: 'absolute', top: '40%', left: '50%', transform: 'translate(-50%,-50%)', maxWidth: '70%', textAlign: 'center', padding: '12px 24px', background: 'rgba(12,12,10,0.9)', boxShadow: 'inset 0 0 0 1px var(--threat)', fontSize: 17, pointerEvents: 'none' },
+  toast: { maxWidth: '100%', textAlign: 'center', padding: '6px 16px', background: 'rgba(12,12,10,0.86)', boxShadow: 'inset 0 0 0 1px var(--threat)', fontSize: 15, lineHeight: 1.4, pointerEvents: 'none', whiteSpace: 'normal' },
 } satisfies Record<string, CSSProperties>;
