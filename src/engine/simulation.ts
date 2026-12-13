@@ -5,6 +5,7 @@
  */
 import { ARMY_CAP, HERO_ARMY_PENALTY } from './types';
 import { cleanSupplies, sortieSupplyById } from '../data/sortieSupplies';
+import { ELITE_DAMAGE, ELITE_HP, ELITE_TWO_AT } from '../data/marked';
 import { grantWaveClear, updateAlloyIncome, updateFloatTexts, updateSalvage } from './economy';
 import { commanderById, deputyById, skillById, unitById } from '../data/registry';
 import { perkModifiers, researchModifiers, skillTweakOf } from './perks';
@@ -65,6 +66,8 @@ export interface BattleSetup {
   mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc };
   /** (3.48) 작전 변수: 공세 규모(count)·간격(time) 배율 */
   waveMods?: { count?: number; time?: number };
+  /** (4.77) 표적 지휘관: 공세마다 정예 병력이 따라온다 (공세 배율·적 체력은 waveMods·extraModifiers 로 따로 넘긴다) */
+  marked?: boolean;
   /** (4.15) 원정: 앞 작전에서 이어 온 병력·기지 내구·자원 */
   carry?: CarryIn;
   /** (4.19) 출격 보급품 id (이 판에만) */
@@ -183,6 +186,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
       ? { mastery: { player: setup.mastery?.main, allyAI: ally ? setup.mastery?.ally : undefined } } : {}),
     areaMul: { player: areaMul(level, setup.mastery?.main), ...(ally ? { allyAI: areaMul(allyLevel, setup.mastery?.ally) } : {}) },
     ...(setup.waveMods ? { waveMods: setup.waveMods } : {}),
+    ...(setup.marked ? { marked: true } : {}),
     drops: [],
     builds: [],
     radio: [],
@@ -444,14 +448,24 @@ export function waveStartTime(s: BattleState, w: WaveDef): number | null {
   return done === undefined ? null : done + w.trigger.delay * k;
 }
 
-/** 웨이브 내 n 번째 유닛의 등장 시각(웨이브 시작 기준)과 유닛 id */
-function waveSchedule(w: WaveDef, countMul = 1): Array<{ unitId: Id; at: number }> {
-  const out: Array<{ unitId: Id; at: number }> = [];
+/** 웨이브 내 n 번째 유닛의 등장 시각(웨이브 시작 기준)과 유닛 id. elite 면 (4.77 표적 지휘관) 맨 뒤에 정예가 붙는다 */
+export function waveSchedule(w: WaveDef, countMul = 1, elite = false): Array<{ unitId: Id; at: number; elite?: boolean }> {
+  const out: Array<{ unitId: Id; at: number; elite?: boolean }> = [];
   let t = 0;
   for (const g of w.groups) {
     const iv = g.spawnInterval ?? 0.6;
     const n = countMul === 1 ? g.count : Math.max(1, Math.round(g.count * countMul));
     for (let i = 0; i < n; i++) { out.push({ unitId: g.unitId, at: t }); t += iv; }
+  }
+  if (elite) {
+    // 그 공세에서 가장 단단한 병종(보스·건물 제외)을 정예로
+    let best: Id | null = null, hp = -1;
+    for (const g of w.groups) {
+      const d = unitById.get(g.unitId);
+      if (!d || d.tags.includes('boss') || d.tags.includes('structure')) continue;
+      if (d.stats.maxHp > hp) { hp = d.stats.maxHp; best = g.unitId; }
+    }
+    if (best) for (let i = 0; i < (out.length > ELITE_TWO_AT ? 2 : 1); i++) { out.push({ unitId: best, at: t, elite: true }); t += 0.6; }
   }
   return out;
 }
@@ -472,27 +486,38 @@ function updateWaves(s: BattleState, ctx: BattleCtx): void {
       radioWave(s, ctx, w);
       s.waveSpawned[w.id] = 0;
       // (4.16) 적 지휘: 수법을 정하고 무전으로 알린다
-      const sch = waveSchedule(w, s.waveMods?.count ?? 1);
+      const sch = waveSchedule(w, s.waveMods?.count ?? 1, !!s.marked);
       const plan = planWave(s, ctx, w, sch.length ? sch[sch.length - 1].at : 0);
       if (plan) {
         (s.wavePlans ??= {})[w.id] = plan;
         radio(s, '관제', tacticRadio(plan.tactic, ctx.pointDefs.get(plan.pointId)?.label ?? '기지'), 'warn');
       }
     }
-    const sched = waveSchedule(w, s.waveMods?.count ?? 1);
+    const sched = waveSchedule(w, s.waveMods?.count ?? 1, !!s.marked);
     const elapsed = s.time - s.waveStartedAt[w.id];
     const spawnPt = ctx.pointDefs.get(w.spawnPointId);
     if (!spawnPt) continue;
     while (s.waveSpawned[w.id] < sched.length && sched[s.waveSpawned[w.id]].at <= elapsed) {
-      const { unitId } = sched[s.waveSpawned[w.id]++];
+      const { unitId, elite } = sched[s.waveSpawned[w.id]++];
       // 궤도 유닛은 선로 위 정확한 위치에서 출발 (흩어지면 열차처럼 보이지 않는다)
       const pos = w.pathId ? { ...spawnPt.pos } : { x: spawnPt.pos.x + randRange(s, -20, 20), y: spawnPt.pos.y + randRange(s, -20, 20) };
       const order = w.pathId
         ? { type: 'followPath' as const, pathId: w.pathId, index: 1 }
         : advanceOrder(s, w);
-      spawnUnit(s, unitId, 'enemy', 'enemyAI', pos, order, w.id);
+      const u = spawnUnit(s, unitId, 'enemy', 'enemyAI', pos, order, w.id);
+      if (u && elite) makeElite(s, u);
     }
   }
+}
+
+/** (4.77) 표적 지휘관의 정예: 체력·공격력을 올리고 화면에서 금빛으로 구분 */
+export function makeElite(s: BattleState, u: UnitState): void {
+  const def = unitById.get(u.defId);
+  if (!def) return;
+  u.elite = true;
+  u.buffs.push({ key: 'elite', until: 1e9, modifiers: [{ stat: 'maxHp', op: 'mul', value: ELITE_HP }, { stat: 'attackDamage', op: 'mul', value: ELITE_DAMAGE }] });
+  refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+  u.hp = u.stats.maxHp;
 }
 
 /** 웨이브 유닛의 진격 명령 (4.16: 계획이 있으면 거쳐 갈 곳·기다릴 때를 함께) */
@@ -620,7 +645,7 @@ export function forecastWaves(s: BattleState, ctx: BattleCtx, limit = 2): WaveFo
     const at = waveStartTime(s, w);
     if (at === null) continue;
     out.push({
-      waveId: w.id, label: w.label,
+      waveId: w.id, label: s.marked ? `${w.label} ◆` : w.label,
       direction: ctx.pointDefs.get(w.spawnPointId)?.direction,
       secondsUntil: Math.max(0, at - s.time),
       pos: ctx.pointDefs.get(w.spawnPointId)?.pos ?? null,
@@ -685,7 +710,7 @@ function composeWave(s: BattleState, E: NonNullable<MissionDef['endless']>, n: n
 function updateWaveClears(s: BattleState, ctx: BattleCtx): void {
   for (const w of allWaves(s, ctx)) {
     if (s.waveStartedAt[w.id] === undefined || s.waveClearedAt[w.id] !== undefined) continue;
-    const total = waveSchedule(w, s.waveMods?.count ?? 1).length;
+    const total = waveSchedule(w, s.waveMods?.count ?? 1, !!s.marked).length;
     if ((s.waveSpawned[w.id] ?? 0) < total) continue;
     if (s.units.some((u) => u.waveId === w.id && u.hp > 0)) continue;
     s.waveClearedAt[w.id] = s.time;

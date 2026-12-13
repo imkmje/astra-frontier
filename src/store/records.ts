@@ -12,7 +12,7 @@ export const emptyRecords = (): SaveRecords => ({ battles: 0, wins: 0, kills: 0,
 
 export function applyBattleRecords(
   save: SaveData,
-  f: BattleFacts & { mainCommanderId: string; noReward: boolean; outcome?: PlayLog['o']; allyId?: string; mechanicUses?: number; random?: boolean },
+  f: BattleFacts & { mainCommanderId: string; noReward: boolean; outcome?: PlayLog['o']; allyId?: string; mechanicUses?: number; random?: boolean; marked?: boolean },
   now = new Date(),
 ): { save: SaveData; unlocked: Array<Pick<AchievementDef, 'id' | 'name'>>; title?: string } {
   // 테스트 해금(보상 없음) 출격은 기록·도전 과제에 넣지 않는다
@@ -26,6 +26,8 @@ export function applyBattleRecords(
     winsBy: f.victory ? { ...r.winsBy, [f.mainCommanderId]: (r.winsBy[f.mainCommanderId] ?? 0) + 1 } : r.winsBy,
     history: [playLogOf(f, now), ...(r.history ?? [])].slice(0, HISTORY_MAX),
   };
+  if (f.victory && f.marked) records.markedWinsBy = { ...r.markedWinsBy, [f.mainCommanderId]: (r.markedWinsBy?.[f.mainCommanderId] ?? 0) + 1 };
+  else if (r.markedWinsBy) records.markedWinsBy = r.markedWinsBy;
   let next: SaveData = { ...save, records };
   const have = save.achievements ?? {};
   const unlocked: Array<Pick<AchievementDef, 'id' | 'name'>> = ACHIEVEMENTS.filter((a) => !have[a.id] && a.check(next, f));

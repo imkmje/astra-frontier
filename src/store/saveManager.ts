@@ -235,6 +235,12 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
     : { battles: 0, wins: 0, kills: 0, playSeconds: 0, winsBy };
   if (rec && nonNegInt(rec.expeditionsDone) > 0) records.expeditionsDone = nonNegInt(rec.expeditionsDone);
   if (rec && nonNegInt(rec.expeditionBest) > 0) records.expeditionBest = nonNegInt(rec.expeditionBest);
+  // (4.77) 표적 지휘관 승리
+  if (rec && isRecord(rec.markedWinsBy)) {
+    const mw: Record<Id, number> = {};
+    for (const [k, v] of Object.entries(rec.markedWinsBy)) { const n = nonNegInt(v); if (n > 0) mw[k] = n; }
+    if (Object.keys(mw).length) records.markedWinsBy = mw;
+  }
   // (3.18) 내 플레이 기록: 모양이 맞는 줄만 남긴다
   if (rec && Array.isArray(rec.history)) {
     const OUT = ['victory', 'defeat', 'retreat'], DIFF = ['easy', 'normal', 'hard', 'veryHard'];

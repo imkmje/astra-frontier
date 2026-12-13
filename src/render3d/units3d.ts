@@ -155,6 +155,8 @@ const INFEST_TINT = [2.6, 1.2, 2.0] as const;
 const CHILL_TINT = [1.5, 1.85, 2.3] as const;
 /** 4.50 시간 정지: 잿빛 푸른 빛으로 굳은 모습 */
 const STASIS_TINT = [1.1, 1.35, 2.6] as const;
+/** 4.77 표적 지휘관의 정예: 달군 금빛 */
+const ELITE_TINT = [2.7, 1.75, 0.6] as const;
 
 /**
  * 테두리 빛: 비스듬히 보이는 가장자리만 팀 색으로 빛나게 한다 (멀리서도 피아 구분).
@@ -821,7 +823,7 @@ export class UnitLayer {
           _q.setFromAxisAngle(UP, tyaw);
           _s.setScalar(sc);
           _m.compose(_p, _q, _s);
-          pool.glow(pool.count, flash, (u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? ECHO_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : undefined);
+          pool.glow(pool.count, flash, (u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? ECHO_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined);
           pool.hull.setMatrixAt(pool.count++, _m);
         }
         continue;
@@ -869,7 +871,7 @@ export class UnitLayer {
       if (dv && dv.squash) _s.set(_s.x * (1 + dv.squash * 0.5), _s.y * (1 - dv.squash), _s.z * (1 + dv.squash * 0.5));
       _m.compose(_p, _q, _s);
       pool.hull.setMatrixAt(pool.count, _m);
-      pool.glow(pool.count, flash, pose?.tint ?? ((u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? ECHO_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : undefined));
+      pool.glow(pool.count, flash, pose?.tint ?? ((u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? ECHO_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined));
       if (pool.turret) {
         // 포탑: 차체 위 pivot 자리에서 절대 방향으로 돈다
         _off.copy(tpl.model.turret!.pivot).multiplyScalar(sc).applyQuaternion(_q);

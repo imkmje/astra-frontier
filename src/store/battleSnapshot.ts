@@ -27,6 +27,7 @@ export interface BattleSnapshot {
     daily?: { date: string; twistId: string };
     random?: boolean;
     randomCmdr?: boolean;
+    marked?: boolean;
     weekly?: { week: string; ruleIds: string[] };
     mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc };
     /** (4.15) 원정 작전 */

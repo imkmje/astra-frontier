@@ -1,5 +1,6 @@
 /** 전투 화면: 캔버스 + 상단 HUD + 왼쪽 지휘 패드·미니맵 + 오른쪽 생산 독. 엔진 루프를 소유한다 */
 import { outroWithCommander } from '../data/lore/commanderLines';
+import { MARKED_NAME, markedEnemyMods, markedWaveMods } from '../data/marked';
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { HeroButton } from './HeroButton';
 import { heroDefOf } from '../engine/hero';
@@ -84,6 +85,8 @@ interface Props {
   random?: boolean;
   /** 3.44 무작위 사령관 */
   randomCmdr?: boolean;
+  /** 4.77 표적 지휘관 */
+  marked?: boolean;
   /** 3.48 작전 변수 (주, 규칙 id) */
   weekly?: { week: string; ruleIds: string[] };
   /** 3.20 지휘 숙련 배분 */
@@ -106,7 +109,7 @@ interface Props {
 
 type Toast = { text: string; ms: number };
 
-export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, randomCmdr, weekly, mastery, prevBestWaves, expedition, carry, supplies, onFinish, onRetry, onExit, unitColor }: Props) {
+export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, randomCmdr, marked, weekly, mastery, prevBestWaves, expedition, carry, supplies, onFinish, onRetry, onExit, unitColor }: Props) {
   const themeColor = commanderById.get(loadout.mainCommanderId)?.themeColor ?? '#4fd1e8';
   const twist = daily ? dailyTwistById.get(daily.twistId) : undefined;
   const weeklyKey = weekly ? `${weekly.week}:${weekly.ruleIds.join(',')}` : '';
@@ -115,15 +118,17 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     const wk = rules.length ? combineRules(rules) : null;
     const { state, ctx } = createBattle({
       mission, loadout, theme: { player: unitColor ?? themeColor, enemy: ENEMY_COLOR }, commanderLevel, unlockAll, difficulty, research, allyLevel, mastery,
-      extraModifiers: twist || wk ? {
+      extraModifiers: twist || wk || marked ? {
         player: [...(twist?.player ?? []), ...(wk?.extraModifiers.player ?? [])],
-        enemyAI: [...(twist?.enemyAI ?? []), ...(wk?.extraModifiers.enemyAI ?? [])],
+        enemyAI: [...(twist?.enemyAI ?? []), ...(wk?.extraModifiers.enemyAI ?? []), ...(marked ? markedEnemyMods() : [])],
       } : undefined,
-      waveMods: wk?.waveMods,
+      waveMods: marked ? markedWaveMods(wk?.waveMods) : wk?.waveMods,
+      marked,
       carry: resume ? undefined : carry,
       supplies: resume ? undefined : supplies,
     });
     if (twist && !resume) radio(state, '본부', `오늘의 작전, ${twist.name}: ${twist.description}`, 'info');
+    if (marked && !resume) radio(state, '본부', `${MARKED_NAME}: 적이 사령관을 알아봤습니다. 공세가 커지고, ◆ 표시 공세에는 정예가 섞여 옵니다.`, 'warn');
     if (rules.length && !resume) radio(state, '본부', `작전 변수: ${rules.map((r) => r.name).join(', ')}`, 'warn');
     if (resume) {
       // 이어 하기: 일시정지 상태로 열어 숨 고를 틈을 준다
@@ -139,7 +144,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     state.auto.mechanic = pref.mechanic === true && mechanicAutoable(state);
     state.auto.upgrade = pref.upgrade === true;
     return l;
-  }, [mission, loadout, themeColor, unitColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, allyLevel, resume, twist, weeklyKey, mastery, carry, supplies]);
+  }, [mission, loadout, themeColor, unitColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, allyLevel, resume, twist, weeklyKey, marked, mastery, carry, supplies]);
   const [confirming, setConfirming] = useState(false);
   /** 결과가 확정되면 이어 하기 저장을 멈춘다 (보상 두 번 받기 방지) */
   const ended = useRef(false);
@@ -206,7 +211,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
 
   // 이어 하기용 자동 저장: 5초마다, 그리고 앱이 백그라운드로 갈 때
   useEffect(() => {
-    const setup = { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, randomCmdr, weekly, mastery, expedition };
+    const setup = { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, randomCmdr, marked, weekly, mastery, expedition };
     const snap = () => { if (!ended.current) writeBattleSnapshot(setup, loop.state); };
     const t = setInterval(snap, 5000);
     const h = setInterval(() => {
@@ -222,7 +227,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     const onVis = () => {
       if (!document.hidden) return;
       loop.setSpeed(0);
-      if (!ended.current) writeBattleSnapshot({ missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research }, loop.state);
+      if (!ended.current) writeBattleSnapshot({ missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, randomCmdr, marked, weekly, mastery, expedition }, loop.state);
     };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
@@ -767,7 +772,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       {reporting && (
         <BugReportModal onClose={() => setReporting(false)}
           make={(note) => makeBugReport(
-            { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, randomCmdr, weekly, mastery },
+            { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, randomCmdr, marked, weekly, mastery },
             loop.state, history.current[0] ?? null, loop.fault ? `${note}\n[자동 기록된 오류]\n${loop.fault}` : note,
           )} />
       )}

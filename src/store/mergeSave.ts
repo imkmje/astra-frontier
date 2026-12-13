@@ -78,6 +78,7 @@ export function mergeSaves(a: SaveData, b: SaveData, nodes: ResearchNodeDef[]): 
   const records = {
     battles: Math.max(ra.battles, rb.battles), wins: Math.max(ra.wins, rb.wins), kills: Math.max(ra.kills, rb.kills),
     playSeconds: Math.max(ra.playSeconds, rb.playSeconds), winsBy,
+    ...(ra.markedWinsBy || rb.markedWinsBy ? { markedWinsBy: Object.fromEntries([...new Set([...Object.keys(ra.markedWinsBy ?? {}), ...Object.keys(rb.markedWinsBy ?? {})])].map((id) => [id, Math.max(ra.markedWinsBy?.[id] ?? 0, rb.markedWinsBy?.[id] ?? 0)])) } : {}),
     ...(ra.expeditionsDone || rb.expeditionsDone ? { expeditionsDone: Math.max(ra.expeditionsDone ?? 0, rb.expeditionsDone ?? 0) } : {}),
     ...(ra.expeditionBest || rb.expeditionBest ? { expeditionBest: Math.max(ra.expeditionBest ?? 0, rb.expeditionBest ?? 0) } : {}),
   };

@@ -22,6 +22,7 @@ import { introWithCommander } from '../data/lore/commanderLines';
 import { Dialogue } from './Dialogue';
 import { missionKicker, type MissionFlag } from './MissionDetail';
 import { suppliesPrice } from '../data/sortieSupplies';
+import { MARKED_NAME, MARKED_REWARD_MUL } from '../data/marked';
 import { SupplyPicker } from './SupplyPicker';
 import { josa } from '../engine/josa';
 
@@ -51,9 +52,11 @@ interface Props {
   /** (4.19) 고른 출격 보급품 (살 수 있는 것만) */
   supplies: string[];
   onSupplies: (ids: string[]) => void;
+  /** (4.77) 표적 지휘관: 주력 20레벨일 때만 — 켬/끔 */
+  marked?: { on: boolean; toggle: () => void };
 }
 
-export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick, onDifficulty, onBack, onLaunch, flags, supplies, onSupplies }: Props) {
+export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick, onDifficulty, onBack, onLaunch, flags, supplies, onSupplies, marked }: Props) {
   const diff = difficultyOf(difficulty);
   const [msg, setMsg] = useState<ToastMsg | null>(null);
   const endless = m.mode === 'endless';
@@ -225,6 +228,18 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
             <p style={S.note}>{diff.description}{m.enemyBoost && (
               <> 이 작전의 적은 난이도와 별도로 체력 +{Math.round((m.enemyBoost.hp ?? 0) * 100)}%, 공격력 +{Math.round((m.enemyBoost.damage ?? 0) * 100)}%입니다.</>
             )}</p>
+
+            {marked && (
+              <button className="cbtn" aria-pressed={marked.on} onClick={marked.toggle}
+                style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 52, marginTop: 10, padding: '8px 12px', textAlign: 'left',
+                  border: `1px solid ${marked.on ? '#ffb347' : 'rgba(255,255,255,0.18)'}`, background: marked.on ? 'rgba(255,179,71,0.12)' : 'transparent', color: 'var(--ink)' }}>
+                <span aria-hidden style={{ fontSize: 18, color: marked.on ? '#ffb347' : 'var(--dim, #8a97a8)' }}>◆</span>
+                <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <b style={{ color: marked.on ? '#ffb347' : 'var(--ink)' }}>{MARKED_NAME} {marked.on ? '켬' : '끔'}</b>
+                  <span style={{ fontSize: 12.5, opacity: 0.8 }}>{marked.on ? '공세가 커지고 정예가 따라옵니다. 보상 +' + Math.round((MARKED_REWARD_MUL - 1) * 100) + '%' : '20레벨 사령관의 어려운 전장이 꺼져 있습니다'}</span>
+                </span>
+              </button>
+            )}
 
             <SupplyPicker supplies={supplies} onSupplies={onSupplies} data={save.account.frontierData} h3Style={S.h3}
               title="출격 보급품" sub="이번 판만, 환불 없음" />

@@ -948,6 +948,8 @@ export interface SaveRecords {
   playSeconds: number;
   /** 사령관별 승리 수 */
   winsBy: Record<Id, number>;
+  /** (4.77) 표적 지휘관을 켜고 이긴 수 (사령관별) */
+  markedWinsBy?: Record<Id, number>;
   /** 내 플레이 기록 (3.18): 판마다 한 줄, 최근 것부터 최대 300판 */
   history?: PlayLog[];
   /** (4.15) 원정: 끝까지 해낸 횟수, 한 원정에서 가장 많이 이긴 작전 수 */
@@ -1086,6 +1088,8 @@ export interface UnitState {
   diveTo?: Vec2;
   diveAt?: number;
   diveLand?: number;
+  /** 4.77 표적 지휘관의 정예 (화면에서 금빛) */
+  elite?: boolean;
   /** 4.76.2 유성락 예비 도약: 궁극기 버튼을 누른 시각 (조준하는 동안 하늘에 떠 있다), 그때의 한 번 뛰기 길이(초) */
   diveHold?: number;
   diveHoldT?: number;
@@ -1295,6 +1299,8 @@ export interface BattleState {
   areaMul?: { player?: number; allyAI?: number };
   /** (3.48) 작전 변수: 공세 규모·간격 배율 */
   waveMods?: { count?: number; time?: number };
+  /** 4.77 표적 지휘관: 공세마다 정예가 따라온다 */
+  marked?: boolean;
   /** 낙하 중인 강하 포드 (who: 누구의 신호기로 내리는가, 없으면 플레이어) */
   drops: Array<{ unitId: Id; pos: Vec2; at: number; total: number; who?: MechanicOwner }>;
   /** (3.28) [건설]에서 고를 수 있는 방어 시설 (주력 사령관 기원별) */
