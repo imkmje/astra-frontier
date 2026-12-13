@@ -192,7 +192,10 @@ export function aiUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner = 'ally
     const h = heroUnit(s, who);
     if (!h || h.hp <= 0) return;
     const n = foes.reduce((a, f) => a + ((f.pos.x - h.pos.x) ** 2 + (f.pos.y - h.pos.y) ** 2 <= R * R ? weight(f) : 0), 0);
-    if (n >= ULT_AI_MIN * 0.6) castUlt(s, ctx, who, h.pos);
+    // 4.77 대맥동(한 놈을 노리는 일격): 곁에 보스가 있으면 몰리지 않아도 쓴다
+    const sp = ult.special;
+    const bossNear = sp?.kind === 'heartbeat' && foes.some((f) => (unitById.get(f.defId)?.tags ?? []).includes('boss') && (f.pos.x - h.pos.x) ** 2 + (f.pos.y - h.pos.y) ** 2 <= sp.pickRadius ** 2);
+    if (n >= ULT_AI_MIN * 0.6 || bossNear) castUlt(s, ctx, who, h.pos);
     return;
   }
   // 적이 가장 많이 몰린 곳 (후보는 적 자리)

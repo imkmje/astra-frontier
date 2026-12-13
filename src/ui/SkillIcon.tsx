@@ -472,6 +472,28 @@ const ICONS: Record<string, ReactElement> = {
     <path d="M4 42h40" /><path d="M10 42l3-5 3 5M22 42l3-6 3 6M34 42l3-5 3 5" />
   </>),
 
+  /* ── 자르칸 (4.77) ── */
+  zrk_stomp: (<>
+    <path d="M18 6h10v16h6v8H14v-8h4Z" {...F} />
+    <path d="M4 38h40" /><path d="M8 44l4-6M40 44l-4-6M24 44v-6" />
+    <path d="M6 34a18 6 0 0 1 36 0" {...DASH} />
+  </>),
+  zrk_palm: (<>
+    <path d="M6 16h8v16H6Z" {...F} /><path d="M14 18h6M14 24h6M14 30h6" />
+    <path d="M24 12a14 14 0 0 1 0 24M30 8a20 20 0 0 1 0 32" />
+    <path d="M36 6a26 26 0 0 1 0 36" {...DASH} />
+  </>),
+  zrk_boil: (<>
+    <path d="M24 40C12 32 6 24 6 17a8 8 0 0 1 18-4 8 8 0 0 1 18 4c0 7-6 15-18 23Z" {...F} />
+    <path d="M18 20v-4M24 24v-6M30 20v-4" />
+    <path d="M14 6l2 3M24 4v3M34 6l-2 3" {...DASH} />
+  </>),
+  bu_zrkKnuckle: (<>
+    <path d="M10 18h28v16a6 6 0 0 1-6 6H16a6 6 0 0 1-6-6Z" {...F} />
+    <path d="M12 18l3-8 4 8M19 18l3-9 4 9M26 18l3-9 4 9M33 18l2-6 3 6" />
+    <path d="M14 30h20" {...DASH} />
+  </>),
+
   /* ── 마렌 (4.74) ── */
   mar_jet: (<>
     <path d="M4 30h6l4-4h4" /><path d="M18 22h4v8h-4Z" {...F} />
@@ -625,7 +647,7 @@ const ICONS: Record<string, ReactElement> = {
 const ALIAS: Record<string, string> = {
   ves_deputySpore: 'ves_sporeBurst', lin_deputyWard: 'lin_iceWard',
   lgn_deputyGuardWall: 'lgn_guardWall', srp_deputyStrafe: 'srp_strafingRun', mrg_deputyTurret: 'mrg_dropTurrets',
-  sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage', brn_deputyStomp: 'brn_stomp', lnx_deputyStrike: 'lnx_dive', vlo_deputyWave: 'vlo_wave', ion_deputySlash: 'ion_slash', cha_deputyToll: 'cha_toll', hlv_deputyThrow: 'hlv_throw', mar_deputyJet: 'mar_jet', ign_deputyBreath: 'ign_breath',
+  sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage', brn_deputyStomp: 'brn_stomp', lnx_deputyStrike: 'lnx_dive', vlo_deputyWave: 'vlo_wave', ion_deputySlash: 'ion_slash', cha_deputyToll: 'cha_toll', hlv_deputyThrow: 'hlv_throw', mar_deputyJet: 'mar_jet', ign_deputyBreath: 'ign_breath', zrk_deputyStomp: 'zrk_stomp',
   ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field',
 };
 const artOf = (id: string) => ICONS[id] ?? ICONS[ALIAS[id] ?? ''];

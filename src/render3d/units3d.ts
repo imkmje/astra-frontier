@@ -20,7 +20,7 @@ import { DIVE_FALL_START, DIVE_RISE_END } from '../engine/ultRun';
 
 /** 4.66 영웅 몸집 기준 (작을수록 화면에서 크다) */
 // mar_serpent: 몸이 길어 위에서 본 폭(=길이)으로 맞추면 작아 보인다 → 몸통 기준으로 잡아 사령관 대표 기갑답게 크게
-const HERO_FOOT: Record<string, number> = { ion_hero: 0.95, hlv_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6 };
+const HERO_FOOT: Record<string, number> = { ion_hero: 0.95, hlv_hero: 0.95, zrk_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6 };
 import { ATTACK_DUR, ATTACK_POSE, ATTACK_STEPS, ATTACK_UNITS, IDLE_POSE, IDLE_SEC, IDLE_STEPS, IDLE_UNITS, KNIGHT_STRIDE, SOLO_UNITS, SWING_UNITS } from './knightModel';
 import * as M from '../mockup/models';
 import * as F from './frontierModels';
@@ -73,6 +73,7 @@ export const LIVERIES: Record<string, Livery> = {
   skadi: { id: 'skadi', hull: 0x7e8e9c, dark: 0x343e4a, accent: 0xe6f6ff },          // 서리 사냥꾼: 잿빛 눈, 흰 얼음빛
   igna: { id: 'igna', hull: 0x6e5a4a, dark: 0x2e241e, accent: 0xff7a2e },             // 대장장이: 그을린 쇠, 불빛
   maren: { id: 'maren', hull: 0x9eb2c2, dark: 0x264058, accent: 0x38c8ff },          // 물길잡이: 흰 잠수 장갑, 물빛
+  zarkan: { id: 'zarkan', hull: 0x7a5a52, dark: 0x2e2220, accent: 0xff4d5e },        // 맨주먹의 투사: 갑각빛 살, 검붉은 그늘, 진홍 맥동
   halvar: { id: 'halvar', hull: 0x7d8ea4, dark: 0x2e3a4a, accent: 0x7fb0ff },        // 창잡이: 잿빛 강철, 빙하 푸른빛
   aster: { id: 'aster', hull: 0x8c7866, dark: 0x3a2c26, accent: 0xff7b54 },          // 궤도 함장: 그을린 청동 선체, 산호빛 추진기
   borea: { id: 'borea', hull: 0x8ea4b6, dark: 0x3e4c5a, accent: 0x9fd8ff },          // 서리: 눈빛 흰 장갑, 얼음 하늘빛
@@ -119,7 +120,7 @@ export function diveOffset(u: UnitState, now: number): { x: number; y: number; l
     if (k < 0.06) { const c = Math.sin((k / 0.06) * Math.PI); return { x: p.x, y: p.y, lift: -0.25 * c, pitch: 0.25 * c, squash: 0.18 * c }; }
     if (k < DIVE_RISE_END) { const r = (k - 0.06) / (DIVE_RISE_END - 0.06); return { x: p.x, y: p.y, lift: H * (1 - (1 - r) ** 2), pitch: -0.25 * (1 - r), squash: -0.12 * (1 - r) }; }
     const w = now - u.diveHold;
-    return { x: p.x, y: p.y, lift: H + Math.sin(w * 2.4) * 0.35, pitch: 0.3 + Math.sin(w * 1.7) * 0.05, squash: 0 };
+    return { x: p.x, y: p.y, lift: H + Math.sin(w * 2.4) * 0.35, pitch: 0.06 + Math.sin(w * 1.7) * 0.04, squash: 0 };
   }
   if (!u.diveFrom || !u.diveTo || u.diveAt === undefined || u.diveLand === undefined || now < u.diveAt || now >= u.diveLand) return null;
   const k = (now - u.diveAt) / Math.max(0.01, u.diveLand - u.diveAt);
@@ -135,10 +136,25 @@ export function diveOffset(u: UnitState, now: number): { x: number; y: number; l
   if (k < DIVE_FALL_START) {
     const m = (k - DIVE_RISE_END) / (DIVE_FALL_START - DIVE_RISE_END);
     const e = m * m * (3 - 2 * m);
-    return { x: f.x + (to.x - f.x) * e, y: f.y + (to.y - f.y) * e, lift: H, pitch: 0.9 * e, squash: 0 };
+    return { x: f.x + (to.x - f.x) * e, y: f.y + (to.y - f.y) * e, lift: H, pitch: 0.12 * Math.sin(e * Math.PI), squash: 0 };
   }
   const r = (k - DIVE_FALL_START) / (1 - DIVE_FALL_START);
-  return { x: to.x, y: to.y, lift: H * (1 - r * r), pitch: 0.9 + 0.35 * r, squash: -0.15 * r };
+  return { x: to.x, y: to.y, lift: H * (1 - r * r), pitch: 0.06 * (1 - r), squash: -0.15 * r };
+}
+
+/** 4.78.1 유성락 자세 단계: 0 솟구침 · 1 내리꽂기 · 2 착지 웅크림(웅크렸다 뛰는 순간도) · 3 일어서기. 아니면 -1 */
+export function diveStage(u: UnitState, now: number): number {
+  if (u.diveHold !== undefined) {
+    const k = (now - u.diveHold) / (u.diveHoldT ?? 2.8);
+    return k < 0.06 ? 2 : k < DIVE_RISE_END ? 0 : 1;
+  }
+  if (u.diveAt === undefined || u.diveLand === undefined || now < u.diveAt) return -1;
+  if (now < u.diveLand) {
+    const k = (now - u.diveAt) / Math.max(0.01, u.diveLand - u.diveAt);
+    return k < 0.06 ? 2 : k < DIVE_RISE_END ? 0 : 1;
+  }
+  const after = now - u.diveLand;
+  return after < 0.4 ? 2 : after < 0.75 ? 3 : -1;
 }
 
 /* ───────────── 재질 바꾸기 ───────────── */
@@ -650,6 +666,9 @@ const SHOOT_FRAME = 99;
 const ATTACK_FRAME = 100;
 /** 4.67 영웅 숨쉬기 자세 번호 (IDLE_FRAME + 0..IDLE_STEPS-1) */
 const IDLE_FRAME = 120;
+/** 4.78.1 유성락 자세 (DIVE_FRAME + 0~3) */
+const DIVE_FRAME = 140;
+const DIVE_UNITS = new Set(['hlv_hero']);
 const WALK_STRIDE: Partial<Record<ModelKind, number>> = { soldier: 1.27, walker: 5.8, mite: 0.88, crusher: 2.8 };
 
 /** 화면 방향 시안: 유닛 크기 배율 */
@@ -705,7 +724,7 @@ export class UnitLayer {
     if (!p) {
       emblemNext = wantsEmblem(kind, variant, lv) && !(sig.startsWith('um:') && SOLO_UNITS.has(sig.slice(3))) ? { lv, backing: variant !== 'bio' } : null;
       let tpl: Template;
-      try { tpl = buildTemplate(kind, variant, lv, f === SHOOT_FRAME ? SHOOT_POSE : f >= IDLE_FRAME ? IDLE_POSE + (f - IDLE_FRAME) / IDLE_STEPS : f >= ATTACK_FRAME ? ATTACK_POSE + (f - ATTACK_FRAME) / ATTACK_STEPS : f < 0 ? -1 : f / F.WALK_FRAMES, sig); } finally { emblemNext = null; }
+      try { tpl = buildTemplate(kind, variant, lv, f === SHOOT_FRAME ? SHOOT_POSE : f >= DIVE_FRAME ? F.DIVE_POSE + (f - DIVE_FRAME) / F.DIVE_STEPS : f >= IDLE_FRAME ? IDLE_POSE + (f - IDLE_FRAME) / IDLE_STEPS : f >= ATTACK_FRAME ? ATTACK_POSE + (f - ATTACK_FRAME) / ATTACK_STEPS : f < 0 ? -1 : f / F.WALK_FRAMES, sig); } finally { emblemNext = null; }
       if (f >= 0) tpl.model.footprint = this.pool(kind, variant, lv, -1, sig).tpl.model.footprint;
       p = new Pool(tpl, this.scene, f < 0 ? 32 : 8); this.pools.set(key, p);
     }
@@ -716,6 +735,8 @@ export class UnitLayer {
   private frameOf(kind: ModelKind, u: UnitState, def: UnitDef, t: number, k = 0): number {
     // 4.47 칼을 휘두르는 순간(근접 베기)은 걷든 서든 휘두르는 자세
     if (u.recoil > 0.3 && SWING_UNITS.has(def.id) && unitLook.frontier) return SHOOT_FRAME;
+    // 4.78.1 유성락: 솟구침 · 내리꽂기 · 착지 웅크림 · 일어서기
+    if (DIVE_UNITS.has(def.id) && unitLook.frontier) { const st = diveStage(u, this.now); if (st >= 0) return DIVE_FRAME + st; }
     // 4.66 영웅 공격 동작: 쏘거나 벤 직후 짧은 동안 세 자세를 차례로
     // 4.67: 공격 시작(반동이 새로 튄 순간)부터 시간으로 여섯 단계를 차례로 (준비 → 치기 → 이어 휘두르기 → 거두기)
     if (ATTACK_UNITS.has(def.id) && unitLook.frontier) {
@@ -794,6 +815,8 @@ export class UnitLayer {
         Z = (u.leapFrom.y + (u.pos.y - u.leapFrom.y) * e) * 0.1;
         lift = Math.sin(k * Math.PI) * 5;
       }
+      // 4.77 어퍼컷: 맞은 적이 0.45초 동안 살짝 떠올랐다 떨어진다 (자리는 그대로)
+      if (u.popAt !== undefined && now - u.popAt < 0.45 && now >= u.popAt) lift += Math.sin(((now - u.popAt) / 0.45) * Math.PI) * 1.6;
       // 4.51 비행 포격: 0.6초 동안 높이 떠올랐다가 끝날 때 내려온다
       if (u.skyFrom !== undefined && u.skyUntil !== undefined && now < u.skyUntil + 0.6) {
         const up = Math.min(1, (now - u.skyFrom) / 0.6), down = Math.min(1, Math.max(0, (u.skyUntil + 0.6 - now) / 0.6));

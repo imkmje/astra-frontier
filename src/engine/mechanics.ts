@@ -82,6 +82,7 @@ import { refreshUnitStats } from './stats';
 import { burnArea, startEffect } from './effects';
 import { blockedAt, navOf } from './nav';
 import { isHeroUnit } from './hero';
+import { updateBrawl, useGrab } from './brawl';
 
 /** 끝나지 않는 버프의 만료 시각. Infinity 는 저장(JSON)하면 null 이 되어 이어 하기에서 버프가 풀려 버리므로 큰 유한수를 쓴다 */
 export const PERMANENT = 1e9;
@@ -211,6 +212,8 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   const mine = who === 'player';
   const used = () => { if (mine) st.uses = (st.uses ?? 0) + 1; };
   const cue = () => { if (mine) sound(s, 'ready'); };
+  // 4.77 잡아 던지기: 화면 버튼은 조준 없이 쓰지만, 곳을 주면 그쪽으로 던진다
+  if (m.type === 'brawl') { const r = useGrab(s, who, pos); return r.ok ? { ok: true } : { ok: false, reason: r.reason }; }
   if (m.type === 'dropBeacon') {
     if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
     st.beacon = { x: pos.x, y: pos.y };
@@ -556,6 +559,10 @@ function cloneUnits(s: BattleState, src: UnitState[], modifiers: StatModifier[],
 }
 
 export const STASIS_COLOR = '#a8c8ff';
+/** 4.78 시간 정지 상향: 풀릴 때 피해 배율, 넘친 피해가 튀는 반경, 원 안 내 병력 공격 속도 */
+export const STASIS_RELEASE_MUL = 1.4;
+export const STASIS_SPLASH_R = 100;
+export const STASIS_HASTE = 0.3;
 
 /** 4.50 시간 정지가 풀린 적: 모아 둔 피해를 한꺼번에 받는다 (매 틱 updateUlt 에서) */
 export function releaseStasis(s: BattleState, ctx: BattleCtx): void {
@@ -566,7 +573,16 @@ export function releaseStasis(s: BattleState, ctx: BattleCtx): void {
     if (u.hp <= 0 || bank <= 0) continue;
     emit(s, 'flash', u.pos, STASIS_COLOR, { life: 0.2, size: u.radius * 3 });
     emit(s, 'ring', u.pos, '#ffffff', { life: 0.4, size: u.radius * 3 });
-    damageUnit(s, ctx, u, bank, null, 0);
+    const total = bank * STASIS_RELEASE_MUL;
+    const over = total - (u.hp + (u.shield ?? 0));
+    damageUnit(s, ctx, u, total, null, 0);
+    // 넘친 피해: 곁의 적들에게 나눠 튕긴다 (아직 멈춰 있는 적이면 그 적의 몫에 쌓여 이어서 터진다)
+    if (over > 0) {
+      const near = s.units.filter((o) => o !== u && o.hp > 0 && o.side === u.side && dist2(o.pos, u.pos) <= (STASIS_SPLASH_R + o.radius) ** 2);
+      if (!near.length) continue;
+      emit(s, 'ring', u.pos, STASIS_COLOR, { life: 0.5, size: STASIS_SPLASH_R * 2 });
+      for (const o of near) damageUnit(s, ctx, o, over / near.length, null, 0);
+    }
   }
 }
 
@@ -662,13 +678,23 @@ export function ultSpecial(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos: 
     for (const u of s.units) {
       if (u.hp <= 0 || u.side === mySide || dist2(u.pos, pos) > (sp.radius + u.radius) ** 2) continue;
       const tags = unitById.get(u.defId)?.tags ?? [];
-      const sec = sp.seconds * (tags.includes('boss') ? 0.4 : 1);
+      const sec = tags.includes('boss') ? sp.bossSeconds ?? sp.seconds * 0.4 : sp.seconds;
       u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, s.time + sec);
       u.cooldown = Math.max(u.cooldown, sec);
       u.vel.x = 0; u.vel.y = 0;
       u.stasisUntil = s.time + sec; u.stasisBank = u.stasisBank ?? 0;
       emit(s, 'ring', u.pos, STASIS_COLOR, { life: Math.min(1, sec), size: u.radius * 2.6 });
       n++;
+    }
+    // 우리 시간은 빨라진다: 원 안의 내 병력 공격 속도 +30%
+    const haste: StatModifier[] = [{ stat: 'attackCooldown', op: 'mul', value: 1 / (1 + STASIS_HASTE) - 1 }];
+    for (const u of s.units) {
+      if (u.hp <= 0 || u.side !== mySide || dist2(u.pos, pos) > (sp.radius + u.radius) ** 2) continue;
+      const def = unitById.get(u.defId);
+      if (!def || def.tags.includes('structure')) continue;
+      u.buffs = u.buffs.filter((b) => b.key !== 'stasisHaste');
+      u.buffs.push({ key: 'stasisHaste', until: s.time + sp.seconds, modifiers: haste });
+      refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
     }
     emit(s, 'ring', pos, STASIS_COLOR, { life: 1, size: sp.radius * 2 });
     return n;
@@ -831,6 +857,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
     if (m.type === 'orbitalShip') updateShip(s, m, who, dt);
     if (m.type === 'overdrive') updateOverdrive(s, ctx, m, who, dt);
     if (m.type === 'duel') updateDuel(s, m, who);
+    if (m.type === 'brawl') updateBrawl(s, ctx, m, who, dt);
     if (m.type === 'frostSanctum') { if (!activeSanctum(s, who)) recharge(m.recharge); updateSanctum(s, m, who, dt); }
     if (m.type === 'tideSpring') { if (!activeSpring(s, who)) recharge(m.recharge); updateSpring(s, ctx, m, who, dt); }
     if (m.type === 'furnace') { if (!activeFurnace(s, who)) recharge(m.recharge); updateFurnace(s, ctx, m, who, dt); }

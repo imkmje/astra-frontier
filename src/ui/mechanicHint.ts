@@ -109,6 +109,8 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
     }
     case 'dropBeacon':
       return { key: 'beacon', now: true, title: '발키리의 고유 장치: 강하 지점', text: '깜빡이는 [강하 지점]을 누른 뒤 싸우는 곳 가까이를 누르세요. 거기 신호기가 서고, 새로 뽑은 병력이 기지 대신 그곳으로 곧장 떨어집니다.' };
+    case 'brawl':
+      return { key: 'brawl', now: true, title: `자르칸의 고유 장치: ${m.name}`, text: `자르칸이 주먹으로 적을 맞힐 때마다 투지가 쌓입니다(버튼에 숫자가 보입니다). 투지가 많을수록 주먹이 빨라지고, 궁극기 대맥동도 세집니다. 자르칸이 적에게 붙으면 [${m.name}]를 눌러 보세요. 곁의 가장 큰 적을 붙잡아 적이 몰린 쪽으로 던져, 떨어진 자리의 적을 기절시킵니다.` };
     case 'duel':
       return { key: 'duel', now: true, title: '벨로의 고유 장치: 결투 선포', text: '벨로가 적에게 다가가면 [결투 선포]를 눌러 보세요. 곁에서 가장 강한 적과 결투가 시작됩니다. 결투 중에는 그 적을 두 배로 베고, 다른 적에게는 덜 맞습니다. 이기면 체력을 되찾고 곁의 아군이 빨라집니다.' };
     case 'phaseDash':

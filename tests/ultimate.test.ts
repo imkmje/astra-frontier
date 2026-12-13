@@ -143,11 +143,11 @@ describe('궁극기 (4.48)', () => {
       if (u.atHero) expect(c.hero, c.id).toBeTruthy();
     }
     expect(commanders.filter((c) => c.ultimate).map((c) => c.id).sort()).toEqual(
-      ['arche', 'aster', 'borea', 'bran', 'charon', 'echo', 'grit', 'halvar', 'helia', 'igna', 'ion', 'ironclad', 'lennox', 'linnea', 'logan', 'magna', 'maren', 'morgan', 'nox', 'orr', 'rien', 'selin', 'seraph', 'skadi', 'valkyrie07', 'veil', 'velo', 'vespa']);
+      ['arche', 'aster', 'borea', 'bran', 'charon', 'echo', 'grit', 'halvar', 'helia', 'igna', 'ion', 'ironclad', 'lennox', 'linnea', 'logan', 'magna', 'maren', 'morgan', 'nox', 'orr', 'rien', 'selin', 'seraph', 'skadi', 'valkyrie07', 'veil', 'velo', 'vespa', 'zarkan']);
     // 4.52 궁극기가 없는 사령관이 없다
     expect(commanders.filter((c) => !c.ultimate).map((c) => c.id)).toEqual([]);
     // 고유 장치를 빌려 쓰는 궁극기는 그 사령관의 고유 장치가 맞아야 한다
-    const need: Record<string, string> = { mutate: 'biomass', takeover: 'hostTakeover', echoAll: 'echoClone', eclipse: 'eclipse', hunt: 'iceHunt', nest: 'spawnNest' };
+    const need: Record<string, string> = { mutate: 'biomass', takeover: 'hostTakeover', echoAll: 'echoClone', eclipse: 'eclipse', hunt: 'iceHunt', nest: 'spawnNest', heartbeat: 'brawl' };
     const free = new Set(['siegeAll', 'procession', 'stasis', 'carrierPass', 'skyStrike', 'rampage', 'scrapGiant', 'rift', 'phaseStorm', 'deadMarch', 'meteorDive', 'maelstrom', 'firestorm']); // 고유 장치 없이도 도는 것
     for (const c of commanders) if (c.ultimate?.special && !free.has(c.ultimate.special.kind)) expect(c.mechanic?.type, c.id).toBe(need[c.ultimate.special.kind]);
   });
@@ -336,17 +336,41 @@ describe('궁극기 (4.48)', () => {
       a.hp = a.stats.maxHp = 5000;
       const boss = spawnUnit(s, 'en_hiveMother', 'enemy', 'enemyAI', { x: p.x - 60, y: p.y });
       go(p);
-      expect(a.stasisUntil).toBeCloseTo(s.time + 5, 3);
-      expect(boss.stasisUntil).toBeCloseTo(s.time + 2, 3);
+      expect(a.stasisUntil).toBeCloseTo(s.time + 7, 3);
+      expect(boss.stasisUntil).toBeCloseTo(s.time + 3.5, 3);
       const pos0 = { ...a.pos };
       damageArea(s, ctx, 'player', a.pos, 10, 1200, 1, null, 999);
       expect(a.hp).toBe(5000);
       expect(a.stasisBank).toBeGreaterThan(0);
       runFor(s, ctx, 2);
       expect(d(a.pos, pos0)).toBeLessThan(1);
-      runFor(s, ctx, 3.3);
+      runFor(s, ctx, 5.3);
       expect(a.stasisUntil).toBeUndefined();
       expect(a.hp).toBeLessThan(5000 - 500);
+    });
+
+    it('오르 (4.78): 풀릴 때 1.4배, 넘친 피해는 곁의 적에게, 원 안의 내 병력은 공격 속도 +30%', () => {
+      const { s, ctx, go } = cast('orr');
+      const p = center(s);
+      const mine = spawnUnit(s, 'orr_shard', 'player', 'player', { x: p.x, y: p.y + 30 });
+      const cd0 = mine.stats.attackCooldown;
+      const big = spawnUnit(s, 'en_mite', 'enemy', 'enemyAI', { x: p.x + 40, y: p.y });
+      big.hp = big.stats.maxHp = 5000; big.stats.armor = 0; big.shield = 0;
+      const victim = spawnUnit(s, 'en_mite', 'enemy', 'enemyAI', { x: p.x - 40, y: p.y });
+      victim.stats.armor = 0; victim.shield = 0;
+      const side = spawnUnit(s, 'en_mite', 'enemy', 'enemyAI', { x: p.x - 40, y: p.y + 60 });
+      side.hp = side.stats.maxHp = 5000; side.stats.armor = 0; side.shield = 0;
+      go(p);
+      expect(mine.stats.attackCooldown).toBeCloseTo(cd0 / 1.3, 3);
+      big.stasisBank = 1000;
+      victim.stasisBank = victim.hp + 1000; // 1.4배 → 넘친 피해가 곁(side)으로
+      s.units = s.units.filter((u) => u === mine || u === big || u === victim || u === side || u.side === 'player');
+      for (const u of [big, victim, side]) { u.stasisUntil = s.time; }
+      side.stasisUntil = undefined; side.stasisBank = undefined;
+      updateUlt(s, ctx, 0);
+      expect(5000 - big.hp).toBeGreaterThan(1300);
+      expect(victim.hp).toBeLessThanOrEqual(0);
+      expect(side.hp).toBeLessThan(5000 - 300);
     });
   });
   describe('4.51 궁극기 4차-가', () => {

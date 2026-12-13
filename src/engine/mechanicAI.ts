@@ -9,6 +9,7 @@ import {
   setShipPick, overdriveOf, suitHero, useOverdrive, duelOf, duelPick, useDuel, toggleSiege, takeoverTargets, magnetPullable, scrapIn, rewindTargets, echoSources, mechanicOf, mechanicTargetValid, mstate, mutableIn, useMechanicAt, wrecksIn,
 } from './mechanics';
 import type { BattleState, MechanicOwner, UnitState, Vec2 } from './types';
+import { brawlHero, brawlOf, grabPick, useGrab } from './brawl';
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const centroid = (us: UnitState[]): Vec2 => ({
@@ -187,6 +188,17 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       const near = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && d2(e.pos, hero.pos) < m.pickRadius ** 2).length;
       if (!tags.includes('boss') && !tags.includes('heavy') && !tags.includes('armored') && near < 3) return false;
       return useDuel(s, who).ok;
+    }
+    case 'brawl': {
+      // 4.77 자르칸: 곁에 큰 적(보스·중장갑·장갑)이 있거나, 던질 곳 둘레에 적이 셋 이상 몰려 있으면 잡아 던진다
+      const hero = brawlHero(s, m, who);
+      if (!hero || brawlOf(s, who).wait > 0) return false;
+      const pick = grabPick(s, hero, m);
+      if (!pick) return false;
+      const tags = unitById.get(pick.foe.defId)?.tags ?? [];
+      const near = s.units.filter((e) => e.side !== hero.side && e.hp > 0 && d2(e.pos, hero.pos) < (m.throwDist + m.throwRadius) ** 2).length;
+      if (!pick.slam && !tags.includes('heavy') && !tags.includes('armored') && near < 4) return false;
+      return useGrab(s, who).ok;
     }
     case 'phaseDash': {
       // 이온 곁(돌진 거리 안)의 적 가운데, 돌진 길(폭 width)에 가장 많이 걸리는 끝점. 보스는 적 3기 몫.

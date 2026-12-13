@@ -9,6 +9,8 @@ import { deathFx, emit, explosionFx, hitFx, sound } from './fx';
 import type { BattleState, Id, MapPointDef, MissionDef, ProjectileDef, ProjectileState, Side, UnitDef, UnitState, Vec2 } from './types';
 import { inCocoon } from './types';
 import { spawnUnit } from './spawn';
+import { brawlLanded, brawlSwing } from './brawl';
+import { blockedAt, navOf } from './nav';
 
 /** 시뮬레이션 실행 중 바뀌지 않는 참조 정보 */
 export interface BattleCtx {
@@ -445,6 +447,9 @@ function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: V
   const R = pj.cleave!.radius;
   let drained = 0;
   const hit: UnitState[] = [];
+  // 4.77 자르칸: 주먹 수를 세어 어퍼컷이면 더 세게
+  const sw = isHeroUnit(u) ? brawlSwing(s, u) : null;
+  const punch = u.stats.attackDamage * (sw?.mul ?? 1);
   for (const e of s.units) {
     if (e.side === u.side || e.hp <= 0) continue;
     const isTarget = e === target;
@@ -454,11 +459,16 @@ function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: V
       if (d2 > 1 && Math.abs(angleDiff(dir, Math.atan2(e.pos.y - u.pos.y, e.pos.x - u.pos.x))) > half) continue;
     }
     const before = e.hp;
-    damageUnit(s, ctx, e, u.stats.attackDamage, u.uid, pj.armorPierce ?? 0);
+    damageUnit(s, ctx, e, punch, u.uid, pj.armorPierce ?? 0);
     drained += before - Math.max(0, e.hp);
     hit.push(e);
-    if (e.hp > 0) { hitStatus(s, e, pj); if (u.stats.chill) applyChill(s, e, u.stats.chill); if (u.stats.burn) applyBurn(s, e, u.stats.burn); }
+    if (e.hp > 0) {
+      hitStatus(s, e, pj); if (u.stats.chill) applyChill(s, e, u.stats.chill); if (u.stats.burn) applyBurn(s, e, u.stats.burn);
+      if (pj.taunt) taunt(s, e, u, pj.taunt);
+      if (pj.knock) knockBack(s, ctx, e, u.pos, pj.knock);
+    }
   }
+  if (sw) brawlLanded(s, ctx, u, sw, hit, dir, punch);
   // 4.55 연쇄 베기: 벤 자리에서 곁의 다른 적에게 chain 번 튄다 (한 번에 절반 피해, 같은 적은 한 번만)
   const chains = Math.floor(u.stats.chain ?? 0);
   if (chains > 0 && hit.length) {
@@ -497,6 +507,33 @@ function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: V
   emit(s, 'spark', tip, pj.color ?? '#ffb347', { count: 5, speed: 120, life: 0.25, size: 2.2, dir, spread: half });
   sound(s, 'slash', u.pos);
 }
+/** 4.77 도발: 보스·시설이 아니면 sec 초 동안 by 만 노린다 */
+export function taunt(s: BattleState, e: UnitState, by: UnitState, sec: number): void {
+  const t = unitById.get(e.defId)?.tags ?? [];
+  if (t.includes('boss') || t.includes('structure')) return;
+  if (e.tauntUid !== by.uid) emit(s, 'spark', e.pos, '#ff4d5e', { count: 3, speed: 60, life: 0.35, size: 2.2, dir: -Math.PI / 2, spread: 0.8 });
+  e.tauntUid = by.uid;
+  e.tauntUntil = s.time + sec;
+  e.targetUid = by.uid; e.targetPointId = null;
+}
+
+/** 4.77 들이받기: from 에서 먼 쪽으로 dist 만큼 민다 (보스·시설·붙박이 제외, 막힌 곳으로는 밀지 않음) */
+export function knockBack(s: BattleState, ctx: BattleCtx, e: UnitState, from: Vec2, dist: number): void {
+  const t = unitById.get(e.defId)?.tags ?? [];
+  if (t.includes('boss') || t.includes('structure') || t.includes('train') || e.stats.moveSpeed <= 0) return;
+  const dx = e.pos.x - from.x, dy = e.pos.y - from.y, d = Math.hypot(dx, dy) || 1;
+  const { width, height } = ctx.mission.map;
+  const nav = navOf(ctx.mission);
+  for (const k of [1, 0.6, 0.3]) {
+    const to = { x: Math.max(4, Math.min(width - 4, e.pos.x + (dx / d) * dist * k)), y: Math.max(4, Math.min(height - 4, e.pos.y + (dy / d) * dist * k)) };
+    if (nav && blockedAt(nav, to)) continue;
+    e.leapFrom = { ...e.pos }; e.leapAt = s.time;
+    e.pos = to; e.path = undefined; e.vel.x = 0; e.vel.y = 0;
+    emit(s, 'debris', to, '#8a7468', { count: 4, speed: 80, life: 0.5, size: 3 });
+    return;
+  }
+}
+
 /** 연쇄 베기가 튀는 거리·피해 비율 (4.55) */
 const CHAIN_RANGE = 150;
 const CHAIN_MUL = 0.5;

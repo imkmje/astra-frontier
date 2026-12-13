@@ -9,6 +9,8 @@ import { emit, sound } from './fx';
 import { heroAbsorbPulse, heroUnit } from './hero';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
+import { refreshUnitStats } from './stats';
+import { BRAWL_COLOR, brawlOf, setFury } from './brawl';
 import type { BattleState, ProjectileDef, MechanicOwner, UltRun, UltSpecial, UnitState, Vec2 } from './types';
 
 /** 유성락 한 번 뛰기의 마디 (화면 연출과 엔진이 함께 쓴다): 0~30% 솟구침 → 30~50% 하늘에서 옮겨 감 → 50~100% 내리꽂힘 */
@@ -25,6 +27,8 @@ const MARCH_BURST_R = 90;
 const MARCH_COLOR = '#b9a6ff';
 /** 4.70 유성락 얼음빛 */
 const METEOR_COLOR = '#9fc8ff';
+/** 4.77 대맥동: 기 모으는 동안 받는 피해 줄이기 버프 키 */
+const HEART_GUARD = 'heartGuard';
 /** 4.74 격류 물빛 */
 export const WATER_COLOR = '#38c8ff';
 const isBossOrFixed = (u: UnitState): boolean => {
@@ -135,6 +139,26 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
     sound(s, 'boomBig', pos);
     return true;
   }
+  if (sp.kind === 'heartbeat') {
+    const h = heroUnit(s, who);
+    if (!h) return true;
+    const foe = heartTarget(s, h, sp.pickRadius);
+    // 투지 1당 피해 +furyBonus, 쓰면 투지 0
+    const fury = brawlOf(s, who).fury;
+    setFury(s, who, 0);
+    const hit = s.time + sp.charge;
+    h.buffs = h.buffs.filter((b) => b.key !== HEART_GUARD);
+    h.buffs.push({ key: HEART_GUARD, until: hit + 0.1, modifiers: [{ stat: 'damageTaken', op: 'mul', value: -sp.guard }] });
+    const def = unitById.get(h.defId);
+    if (def) refreshUnitStats(h, def, s.modifiers[h.controller], s.time);
+    h.cooldown = Math.max(h.cooldown, sp.charge + 0.15);
+    h.vel.x = 0; h.vel.y = 0; h.path = undefined; h.order = { type: 'idle' };
+    const at = foe ? { ...foe.pos } : { x: h.pos.x + Math.cos(h.facing) * 50, y: h.pos.y + Math.sin(h.facing) * 50 };
+    runs.push({ kind: 'heartbeat', who, uid: h.uid, targetUid: foe?.uid ?? null, at, anchor: { ...h.pos }, start: s.time, hit, next: s.time, beats: 0,
+      mul: 1 + sp.furyBonus * fury, damage: sp.damage, radius: sp.radius * Math.max(1, s.areaMul?.[who] ?? 1), splash: sp.splash, push: sp.push, bossMul: sp.bossMul });
+    emit(s, 'ring', h.pos, BRAWL_COLOR, { life: 0.6, size: 120 });
+    return true;
+  }
   if (sp.kind === 'meteorDive') {
     const h = heroUnit(s, who);
     if (!h) return true;
@@ -154,6 +178,89 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
     emit(s, 'ring', h.pos, METEOR_COLOR, { life: 0.5, size: 90 });
     return true;
   }
+  return false;
+}
+
+/** 4.77 대맥동이 노릴 적: 영웅 곁(r)의 보스 > 중장갑 > 장갑 > 체력 큰 적 (결투 상대 고르기와 같은 규칙) */
+export function heartTarget(s: BattleState, h: UnitState, r: number): UnitState | undefined {
+  let best: UnitState | undefined, bs = -1;
+  for (const e of s.units) {
+    if (e.side === h.side || e.hp <= 0) continue;
+    if (dist2(e.pos, h.pos) > (r + e.radius) ** 2) continue;
+    const def = unitById.get(e.defId);
+    if (!def || def.tags.includes('structure')) continue;
+    const tier = def.tags.includes('boss') ? 3 : def.tags.includes('heavy') ? 2 : def.tags.includes('armored') ? 1 : 0;
+    const score = tier * 1e12 + e.stats.maxHp;   // 단계가 먼저, 같은 단계면 체력 큰 적
+    if (score > bs) { bs = score; best = e; }
+  }
+  return best;
+}
+
+/** 4.77 대맥동 한 틱: 기 모으기(심장 박동 고리·빨려 드는 흙먼지) → 일격 */
+function stepHeartbeat(s: BattleState, ctx: BattleCtx, r: Extract<UltRun, { kind: 'heartbeat' }>, h: UnitState | undefined): boolean {
+  if (!h) return false;
+  const foe = r.targetUid !== null ? s.units.find((u) => u.uid === r.targetUid && u.hp > 0) : undefined;
+  if (foe) r.at = { ...foe.pos };
+  const face = Math.atan2(r.at.y - h.pos.y, r.at.x - h.pos.x);
+  if (Math.hypot(r.at.x - h.pos.x, r.at.y - h.pos.y) > 4) { h.facing = face; h.turretAngle = face; }
+  if (s.time < r.hit) {
+    // 버티기: 밀려도 제자리, 기절도 풀린다 (스스로 주먹은 거두고 기를 모은다)
+    h.pos = { ...r.anchor }; h.vel.x = 0; h.vel.y = 0; h.path = undefined; h.order = { type: 'idle' };
+    if (h.slowUntil > s.time) h.slowUntil = s.time;
+    h.cooldown = Math.max(h.cooldown, r.hit - s.time + 0.1);
+    if (s.time >= r.next) {
+      // 쿵, 쿵: 박동이 점점 빨라진다
+      const left = (r.hit - s.time) / Math.max(0.01, r.hit - r.start);
+      r.next = s.time + 0.16 + 0.26 * left;
+      r.beats++;
+      emit(s, 'ring', h.pos, BRAWL_COLOR, { life: 0.35, size: 60 + 40 * (1 - left) });
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2 + r.beats;
+        const p = { x: h.pos.x + Math.cos(a) * 150, y: h.pos.y + Math.sin(a) * 150 };
+        emit(s, 'smoke', p, '#9a8478', { count: 1, speed: 260, life: 0.5, size: 10, dir: a + Math.PI, spread: 0.2, drag: 0.5 });
+      }
+      emit(s, 'ember', h.pos, '#ff8a94', { count: 3, speed: 40, life: 0.5, size: 2.6, dir: -Math.PI / 2, spread: 1 });
+      sound(s, 'baseHit', h.pos);
+    }
+    return true;
+  }
+  // 일격
+  h.buffs = h.buffs.filter((b) => b.key !== HEART_GUARD);
+  const def = unitById.get(h.defId);
+  if (def) refreshUnitStats(h, def, s.modifiers[h.controller], s.time);
+  h.recoil = 1; h.cooldown = Math.max(h.cooldown, 0.4);
+  const c = { ...r.at };
+  const bossK = (u: UnitState) => (unitById.get(u.defId)?.tags.includes('boss') ? r.bossMul : 1);
+  if (foe) damageUnit(s, ctx, foe, r.damage * r.mul * bossK(foe), h.uid, 999);
+  const { width, height } = ctx.mission.map;
+  const nav = navOf(ctx.mission);
+  for (const u of s.units) {
+    if (u.side === h.side || u.hp <= 0 || u === foe) continue;
+    const dx = u.pos.x - c.x, dy = u.pos.y - c.y, d = Math.hypot(dx, dy);
+    if (d > r.radius + u.radius) continue;
+    const edge = Math.min(1, d / r.radius);
+    damageUnit(s, ctx, u, r.splash * r.mul * (1 - 0.5 * edge) * bossK(u), h.uid);
+    if (u.hp <= 0 || isBossOrFixed(u)) continue;
+    const ux = d > 0.5 ? dx / d : Math.cos(u.uid), uy = d > 0.5 ? dy / d : Math.sin(u.uid);
+    const push = r.push * (1 - 0.5 * edge);
+    const to = { x: Math.max(4, Math.min(width - 4, u.pos.x + ux * push)), y: Math.max(4, Math.min(height - 4, u.pos.y + uy * push)) };
+    if (nav && blockedAt(nav, to)) continue;
+    u.leapFrom = { ...u.pos }; u.leapAt = s.time;
+    u.pos = to; u.path = undefined; u.vel.x = 0; u.vel.y = 0;
+  }
+  // 묵직한 한 방: 하얀 섬광 · 충격파 고리 셋 · 흙더미 · 히트스톱 · 강한 흔들림
+  emit(s, 'flash', c, '#ffffff', { life: 0.3, size: r.radius * 2 });
+  emit(s, 'ring', c, '#ffffff', { life: 0.35, size: r.radius * 0.9 });
+  emit(s, 'ring', c, BRAWL_COLOR, { life: 0.7, size: r.radius * 2 });
+  emit(s, 'ring', c, '#ffb0b8', { life: 1.1, size: r.radius * 2.8 });
+  emit(s, 'debris', c, '#6e5546', { count: 34, speed: 320, life: 1.2, size: 4.5 });
+  emit(s, 'smoke', c, '#8a7468', { count: 10, speed: 150, life: 1.6, size: 22, drag: 1.2 });
+  emit(s, 'spark', c, '#ffd0d4', { count: 22, speed: 300, life: 0.6, size: 3 });
+  s.flash = Math.max(s.flash, 0.9);
+  s.shake = Math.min(1, s.shake + 0.9);
+  s.hitStopAt = s.time;
+  sound(s, 'boomBig', c);
+  sound(s, 'duel', c);
   return false;
 }
 
@@ -245,6 +352,7 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
   if (r.kind === 'maelstrom') return stepMaelstrom(s, ctx, r);
   if (r.kind === 'firestorm') return stepFirestorm(s, ctx, r);
   const h = s.units.find((u) => u.uid === r.uid && u.hp > 0);
+  if (r.kind === 'heartbeat') return stepHeartbeat(s, ctx, r, h);
   if (r.kind === 'meteorDive') {
     if (!h) return false;
     if (s.time < r.land) {

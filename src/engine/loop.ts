@@ -26,6 +26,8 @@ export interface View3D {
 const MAX_STEPS_PER_FRAME = 8; // 느린 기기에서 따라잡기 폭주 방지
 /** (4.53) 궁극기 느린 연출 길이 (실제 초) */
 const ULT_SLOW_S = 0.9;
+/** 4.77 히트스톱: 묵직한 일격(대맥동)이 들어간 순간 이 실제 시간(초) 동안 거의 멈춘다 */
+const HIT_STOP_S = 0.16;
 const HUD_INTERVAL = 0.1;
 
 export class GameLoop {
@@ -53,6 +55,8 @@ export class GameLoop {
   /** (4.53) 궁극기를 쓴 순간 잠깐 느려지는 연출: 마지막으로 본 궁극기 시각, 느림이 시작된 실제 시각 */
   private ultSeen: number | undefined | null = null;
   private slowFrom = -1;
+  private stopSeen: number | undefined | null = null;
+  private stopFrom = -1;
   private hudAcc = 0;
   private realTime = 0;
   private canvas: HTMLCanvasElement | null = null;
@@ -204,7 +208,11 @@ export class GameLoop {
     if (this.ultSeen === null) this.ultSeen = lastUlt;           // 처음(이어하기 포함)은 이미 쓴 것으로 친다
     else if (lastUlt !== this.ultSeen) { this.ultSeen = lastUlt; this.slowFrom = this.realTime; }
     const since = this.realTime - this.slowFrom;
-    const slow = this.slowFrom >= 0 && since < ULT_SLOW_S ? 0.25 + 0.75 * (since / ULT_SLOW_S) ** 2 : 1;
+    let slow = this.slowFrom >= 0 && since < ULT_SLOW_S ? 0.25 + 0.75 * (since / ULT_SLOW_S) ** 2 : 1;
+    const hs = this.state.hitStopAt;
+    if (this.stopSeen === null) this.stopSeen = hs;
+    else if (hs !== this.stopSeen) { this.stopSeen = hs; this.stopFrom = this.realTime; }
+    if (this.stopFrom >= 0 && this.realTime - this.stopFrom < HIT_STOP_S) slow = 0.03;
     this.acc = this.hold ? 0 : this.acc + realDt * this.speed * slow;
     let n = 0;
     try {

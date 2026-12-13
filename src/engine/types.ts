@@ -141,6 +141,10 @@ export interface ProjectileDef {
   /** 4.75 쇳물 탄: 떨어진 자리에 불 웅덩이(반지름 radius, 초당 dps, life 초, 화상 1겹/0.5초) */
   pool?: { radius: number; dps: number; life: number };
   cleave?: { radius: number; arc: number; /** 4.75 화염 방사: 베는 대신 부채꼴로 불을 뿜는다 (그림·소리만 다름) */ flame?: boolean };
+  /** 4.77 도발 (자르칸 갑각 씨름꾼): 맞은 적은 이 초 동안 때린 유닛만 노린다 (보스는 제외) */
+  taunt?: number;
+  /** 4.77 들이받기 (무쇠턱): 맞은 적을 이만큼 뒤로 밀어낸다 (보스·시설 제외, 막힌 곳으로는 밀지 않음) */
+  knock?: number;
 }
 
 /* ────────────────────────────── 유닛 ────────────────────────────── */
@@ -245,7 +249,8 @@ export type UnitRole = 'front' | 'back';
 export type Effect =
   | { kind: 'damageArea'; radius: number; damage: number; delay?: number; siegeMultiplier?: number; /** 4.75 맞은 적에게 화상 겹 */ burn?: number }
   | { kind: 'bombardment'; shells: number; interval: number; spread: number; shellRadius: number; damagePerShell: number }
-  | { kind: 'beam'; width: number; length: number; damagePerSecond: number; duration: number; sweep?: boolean; /** 4.47 칼에서 뻗는 열파 (연출만 다름) */ wave?: boolean; /** 4.75 닿은 적마다 한 번 화상 겹 */ burn?: number }
+  | { kind: 'beam'; width: number; length: number; damagePerSecond: number; duration: number; sweep?: boolean; /** 4.47 칼에서 뻗는 열파 (연출만 다름) */ wave?: boolean; /** 4.75 닿은 적마다 한 번 화상 겹 */ burn?: number;
+      /** 4.77 장풍: 닿은 적을 한 번 광선 방향으로 이만큼 밀어낸다 (보스·시설 제외) */ push?: number }
   | { kind: 'zone'; radius: number; duration: number; tickInterval: number; damagePerTick: number; slow?: number; /** 4.47 회전 베기: 쓴 유닛을 따라다니고 칼날 고리로 그린다 */ spin?: boolean;
       /** 4.75 틱마다 안의 적에게 화상 겹 */ burn?: number;
       /** 4.75 기름 웅덩이: 안의 적 하나라도 불타면 불이 붙어 안 전체에 damage 피해 + 화상 burn 겹, 웅덩이는 사라진다 */ ignite?: { damage: number; burn: number } }
@@ -323,7 +328,10 @@ export type UltRun =
   | { kind: 'deadMarch'; who: 'player' | 'allyAI'; uids: number[]; until: number; burst: number }
   | { kind: 'meteorDive'; who: 'player' | 'allyAI'; uid: number; to: Vec2; land: number; next: number; radius: number; damage: number; freeze: number; push: number }
   | { kind: 'firestorm'; who: 'player' | 'allyAI'; from: Vec2; dir: number; dist: number; start: number; until: number; next: number; nextPool: number; radius: number; interval: number; damage: number; burn: number; poolEvery: number; poolRadius: number; poolDps: number; poolLife: number }
-  | { kind: 'maelstrom'; who: 'player' | 'allyAI'; pos: Vec2; start: number; until: number; next: number; radius: number; interval: number; damage: number; pull: number; slow: number; burstRadius: number; burstDamage: number; throwDist: number; stun: number };
+  | { kind: 'maelstrom'; who: 'player' | 'allyAI'; pos: Vec2; start: number; until: number; next: number; radius: number; interval: number; damage: number; pull: number; slow: number; burstRadius: number; burstDamage: number; throwDist: number; stun: number }
+  /** 4.77 대맥동: 영웅이 anchor 에 서서 start~hit 동안 기를 모으고, hit 때 targetUid(없으면 at)에 일격 */
+  | { kind: 'heartbeat'; who: 'player' | 'allyAI'; uid: number; targetUid: number | null; at: Vec2; anchor: Vec2; start: number; hit: number; next: number; beats: number;
+      mul: number; damage: number; radius: number; splash: number; push: number; bossMul: number };
 
 /** 4.49 궁극기 전용 동작. 사령관 자신의 고유 장치 규칙(변이·장악·분신·일식·얼음판·둥지)을 빌려 쓴다 */
 export type UltSpecial =
@@ -367,7 +375,11 @@ export type UltSpecial =
   /** 4.50 이번 판에 쓰러진 가장 강한 적 count 기가 고른 곳에서 망령으로 일어난다 (망령 규칙) */
   | { kind: 'procession'; count: number; duration: number }
   /** 4.50 시간 정지: 반지름 안 적이 seconds 초 멈추고(보스 0.4배), 그동안 받은 피해는 풀릴 때 한꺼번에 */
-  | { kind: 'stasis'; radius: number; seconds: number };
+  | { kind: 'stasis'; radius: number; seconds: number; bossSeconds?: number }
+  /** 4.77 대맥동 (자르칸, 영웅형): 영웅 곁(pickRadius)의 가장 강한 적을 노려 charge 초 기를 모은다(받는 피해 × (1 - guard), 밀림·기절 면역).
+   *  그다음 일격: 노린 적 damage, 둘레(radius) 적 splash(가장자리로 갈수록 절반까지)·바깥으로 push 밀어냄.
+   *  투지 1당 피해 × (1 + furyBonus), 쓰면 투지 0. 보스에게는 bossMul 배 */
+  | { kind: 'heartbeat'; charge: number; guard: number; pickRadius: number; damage: number; radius: number; splash: number; push: number; furyBonus: number; bossMul: number };
 
 /** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
 export interface DoctrineDef extends PassiveDef { unlockLevel: number }
@@ -554,6 +566,14 @@ export type CommanderMechanic = { name: string; description: string } & (
       barrage: { cost: number; delay: number; shells: number; interval: number; spread: number; shellRadius: number; damage: number };
       supply: { cost: number; delay: number; radius: number; heal: number; alloy: number; ether: number; maxDistance: number };
       shield: { cost: number; delay: number; radius: number; hp: number; duration: number; maxDistance: number } }
+  /** 4.77 투지 (자르칸): 영웅 주먹이 맞을 때마다 투지 +1 (최대 furyMax), decayAfter 초 못 때리면 초당 decayRate 씩 준다.
+   *  투지 furyStep 마다 공격 속도 +furySpeed. 연속기: comboEvery 번째 주먹(2단계부터 comboFast 번째)은 어퍼컷 — 피해 × uppercutMul, uppercutStun 초 기절.
+   *  3단계부터 주먹마다 맞은 적 뒤로 충격파(반지름 waveRadius, 피해 × waveMul).
+   *  버튼 '잡아 던지기'(대기 cooldown, 조준 없음): 곁(grabRange)의 가장 큰 비보스 적을 잡아 적이 많은 쪽으로 throwDist 던진다.
+   *  떨어진 곳 throwRadius 안의 적에게 throwDamage · throwStun 초 기절. 보스는 던지지 못하고 slamDamage 메치기(slamStun 초) */
+  | { type: 'brawl'; heroId: Id; furyMax: number; decayAfter: number; decayRate: number; furyStep: number; furySpeed: number;
+      comboEvery: number; comboFast: number; uppercutMul: number; uppercutStun: number; waveRadius: number; waveMul: number;
+      cooldown: number; grabRange: number; throwDist: number; throwRadius: number; throwDamage: number; throwStun: number; slamDamage: number; slamStun: number }
   | { type: 'overdrive'; heroId: Id; idleTime: number; combatTime: number; combatRadius: number; duration: number; overheat: number;
       burst: StatModifier[]; heat: StatModifier[]; burstProjectile: ProjectileDef;
       chestEvery: number; chestDamage: number; chestRange: number; chestWidth: number }
@@ -879,6 +899,12 @@ export interface MechanicState {
   duel?: { heroUid: number; targetUid: number; center: Vec2; until: number } | null;
   duelReadyAt?: number;
   duelWins?: number;
+  /** 4.77 자르칸 투지 · 마지막으로 때린 때 · 연속기 주먹 수 · 잡아 던지기 다음 때 · 날아가는 중인 적(at 에 떨어진다) */
+  fury?: number;
+  furyAt?: number;
+  combo?: number;
+  grabReadyAt?: number;
+  throws?: Array<{ uid: number; x: number; y: number; at: number; /** 보스: 던지지 않고 그 자리에 메친다 */ slam?: boolean }>;
   /** 4.71 궤도 함선: 동력(0~maxPower), 고른 지원, 떨어지는 중인 지원 (at 에 내려앉는다) */
   shipPower?: number;
   shipPick?: ShipAction;
@@ -1052,6 +1078,11 @@ export interface UnitState {
   /** (4.43) 영웅이 날아 내려앉은 출발점과 시각 (렌더러가 비행 연출에 쓴다) */
   leapFrom?: Vec2;
   leapAt?: number;
+  /** 4.77 어퍼컷에 맞아 떠오른 시각 (화면에서 잠깐 띄운다) */
+  popAt?: number;
+  /** 4.77 도발: 이 유닛만 노린다 (tauntUntil 까지) */
+  tauntUid?: number;
+  tauntUntil?: number;
   uid: number;
   defId: Id;
   side: Side;
@@ -1223,6 +1254,8 @@ export interface ActiveEffectState {
   fromUid?: number;
   /** 4.75 광선이 이미 화상을 건 적 */
   burned?: number[];
+  /** 4.77 광선이 이미 밀어낸 적 */
+  pushed?: number[];
   /** 4.75 기름 웅덩이에 불이 붙어 터진 때(elapsed). 그림이 보도록 잠깐 더 남았다가 사라진다 */
   ignited?: number;
   /** 4.48 궁극기에서 나온 효과 (보스 피해 절반) */
@@ -1365,6 +1398,8 @@ export interface BattleState {
   shake: number;
   /** 화면 전체 화이트 플래시 0~1 */
   flash: number;
+  /** 4.77 히트스톱: 이 전투 시각에 묵직한 일격이 들어갔다 (화면 루프가 아주 잠깐 멈춘다) */
+  hitStopAt?: number;
   nextId: number;
 }
 

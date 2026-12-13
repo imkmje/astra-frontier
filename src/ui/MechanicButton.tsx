@@ -17,6 +17,7 @@ import { HoldButton } from './HoldButton';
 import { SHIP_ACTIONS, SHIP_LABEL, setShipPick, shipOf, shipPickOf, activeBlizzard, activeEclipse, activeHunt, activeSanctum, activeSpring, activeFurnace, liveNests, mechanicOf, raisedUnits, siegeSummary, overdriveOf, suitHero, useOverdrive, duelOf, useDuel } from '../engine/mechanics';
 import type { BattleState } from '../engine/types';
 import { josa } from '../engine/josa';
+import { brawlHero, brawlOf, useGrab } from '../engine/brawl';
 
 interface Props {
   state: BattleState;
@@ -68,6 +69,21 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
       else if (r.reason === 'noTarget') onToast('벨로 곁에 결투할 적이 없습니다. 적에게 다가간 뒤 누르세요');
       else if (du.active > 0) onToast('이미 결투 중입니다');
       else onToast(`${Math.ceil(du.wait)}초 뒤에 다시 선포할 수 있습니다`);
+    };
+  } else if (m.type === 'brawl') {
+    // 4.77 자르칸: 투지(때릴 때마다 쌓임)와 잡아 던지기 대기시간을 함께 보인다. 조준 없이 바로 던진다
+    const br = brawlOf(s);
+    const hero = brawlHero(s, m);
+    title = '잡아 던지기';
+    ready = !!hero && br.wait <= 0;
+    fill = 1 - br.wait / m.cooldown;
+    sub = !hero ? `자르칸 회복 중 · 투지 ${Math.floor(br.fury)}` : ready ? `투지 ${Math.floor(br.fury)}/${br.max} · 준비` : `투지 ${Math.floor(br.fury)}/${br.max} · ${Math.ceil(br.wait)}초`;
+    onClick = () => {
+      const r = useGrab(s);
+      if (r.ok) { const t = s.units.find((u) => u.uid === r.uid); const nm = t ? unitById.get(t.defId)?.name ?? '적' : '적'; onToast(r.slam ? `${josa(nm, '을/를')} 그 자리에 메쳤습니다!` : `${josa(nm, '을/를')} 잡아 적이 몰린 쪽으로 던졌습니다!`); return; }
+      if (r.reason === 'noTitan') onToast('자르칸이 회복 중입니다. 기지에서 다시 나오면 쓸 수 있습니다');
+      else if (r.reason === 'noTarget') onToast('자르칸 곁에 붙잡을 적이 없습니다. 적에게 붙은 뒤 누르세요');
+      else onToast(`${Math.ceil(br.wait)}초 뒤에 다시 던질 수 있습니다`);
     };
   } else if (m.type === 'overdrive') {
     const od = overdriveOf(s);
@@ -327,6 +343,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
   const how = m.type === 'raiseDead' ? '자동 — 누를 필요 없음. 버튼에는 지금 서 있는 망령 수가 보입니다'
     : m.type === 'siegeMode' ? '공성 병종을 고른 뒤 버튼을 누르면 전개·해제'
     : m.type === 'duel' ? `벨로 곁에 적이 있을 때 누르면 가장 강한 적(보스·큰 적 먼저)과 ${m.duration}초 결투 (조준 없음). 이기면 대기시간 절반을 돌려받습니다`
+    : m.type === 'brawl' ? `자르칸 곁(${m.grabRange} 안)에 적이 있을 때 누르면 가장 큰 적을 붙잡아 적이 가장 많이 모인 쪽으로 던집니다 (조준 없음). 보스는 메칩니다. 버튼의 투지 숫자는 주먹으로 맞힐 때마다 오르고, 궁극기 대맥동을 세게 만듭니다`
     : m.type === 'overdrive' ? `출력 막대가 다 차면 눌러서 ${m.duration}초 폭주 (조준 없음). 적 곁에서 싸우면 빨리 찹니다`
     : m.type === 'phaseDash' ? (m.chill ? `막대가 다 차면 버튼을 누른 뒤 ${c?.hero?.callName ?? ''} 곁(${m.maxDistance} 안)의 한 곳을 누르기. ${josa(c?.hero?.callName ?? '', '이/가')} 그곳까지 내달리며 길 위의 적을 꿰뚫고 얼립니다. 더 먼 곳을 누르면 걸어가다 닿는 거리에서 내달립니다` : `막대가 다 차면 버튼을 누른 뒤 이온 곁(${m.maxDistance} 안)의 한 곳을 누르기. 이온이 그곳으로 건너뛰며 길 위의 적을 벱니다. 더 먼 곳을 누르면 걸어가다 닿는 거리에서 건너뜁니다`)
     : m.type === 'soulHarvest' ? `막대가 다 차면 버튼을 누른 뒤 카론 곁(${m.castRange} 안)의 한 곳을 누르기. 그 둘레의 내 병력 가운데 약한 것부터 ${m.maxUnits}기를 바칩니다`

@@ -421,6 +421,9 @@ export const ATTACK_POSE = 3;
 export const ATTACK_STEPS = 6;
 export const IDLE_POSE = 5;
 export const IDLE_STEPS = 6;
+/** 4.78.1 유성락 자세 (DIVE_POSE + i/DIVE_STEPS): 0 솟구침 · 1 창끝을 아래로 내리꽂기 · 2 착지 웅크림 · 3 일어서기 */
+export const DIVE_POSE = 8;
+export const DIVE_STEPS = 4;
 /**
  * 4.67 공격 한 번의 흐름 (atk 0~1 → 단계별 값)
  * sw: 휘두름 위치 (-1 뒤로 감음 → 0 한가운데 → 1 끝까지 휘두름)
@@ -438,7 +441,9 @@ export function swingAt(atk: number): { sw: number; arc: number; rest: number; l
   ] as const)[i];
 }
 /** 4.67 숨쉬기 위상 (IDLE_POSE 자세면 0~2π, 아니면 -1) */
-export const idlePhase = (ph: number) => (ph >= IDLE_POSE ? (ph - IDLE_POSE) * Math.PI * 2 : -1);
+export const idlePhase = (ph: number) => (ph >= IDLE_POSE && ph < DIVE_POSE ? (ph - IDLE_POSE) * Math.PI * 2 : -1);
+/** 4.78.1 유성락 단계 (DIVE_POSE 자세면 0~3, 아니면 -1) */
+export const diveStep = (ph: number) => (ph >= DIVE_POSE ? Math.round((ph - DIVE_POSE) * DIVE_STEPS) : -1);
 
 /** 두 점 사이를 잇는 원기둥(관절 다리). r1: a 쪽, r2: b 쪽 굵기 */
 function limb(g: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, r1: number, r2: number, mat: THREE.Material, seg = 6): void {

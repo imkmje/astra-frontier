@@ -900,6 +900,12 @@ function sightOf(u: UnitState): number {
 function acquire(s: BattleState, ctx: BattleCtx, u: UnitState, range: number, structures: boolean): void {
   if (s.time < u.retargetAt) return;
   u.retargetAt = s.time + 0.25;
+  // 4.77 도발: 도발한 유닛이 살아 있고 너무 멀지 않으면 그것만 노린다
+  if (u.tauntUid !== undefined && (u.tauntUntil ?? 0) > s.time) {
+    const t = s.units.find((o) => o.uid === u.tauntUid && o.hp > 0);
+    if (t && dist2(t.pos, u.pos) <= (range + 200) ** 2) { u.targetUid = t.uid; u.targetPointId = null; return; }
+    u.tauntUid = undefined;
+  }
   if (structures) {
     const def = unitById.get(u.defId);
     if (def?.siegeFocus) {

@@ -271,6 +271,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '뜨거운 쇳물', describe: (n) => `용광로 폭발 피해 +${pct(0.05 * n)} · 쇳물 웅덩이 피해 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'furnace' ? { ...m, burstDamage: m.burstDamage * (1 + 0.05 * n), poolDps: m.poolDps * (1 + 0.04 * n) } : m) },
   },
+  zarkan: {
+    troops: { name: '단단한 혹', describe: (n) => `자르칸 최대 체력 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['zrk_hero'] } }] },
+    command: { name: '빠른 손', describe: (n) => `잡아 던지기 대기 -${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'brawl' ? { ...m, cooldown: m.cooldown * (1 - 0.02 * n) } : m) },
+    signature: { name: '무거운 낙하', describe: (n) => `잡아 던지기 피해 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'brawl' ? { ...m, throwDamage: m.throwDamage * (1 + 0.04 * n), slamDamage: m.slamDamage * (1 + 0.04 * n) } : m) },
+  },
   halvar: {
     troops: { name: '서리 판금', describe: (n) => `케일 최대 체력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['hlv_hero'] } }] },

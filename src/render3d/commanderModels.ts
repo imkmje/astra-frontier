@@ -4,7 +4,7 @@
  * 빛나는 부분(glowMat)은 굽는 단계에서 사령관 강조색으로 바뀐다.
  */
 import * as THREE from 'three';
-import { IDLE_POSE, bumpy, chitin, gait, glowMat, idlePhase, limb, lit, mesh, swingAt } from './frontierModels';
+import { IDLE_POSE, bumpy, chitin, diveStep, gait, glowMat, idlePhase, limb, lit, mesh, swingAt } from './frontierModels';
 import { BATTERY_MODELS } from './batteryModels';
 import { AGWI_MODELS } from './agwiModels';
 import { lnxDrone, lnxExo, lnxLancer, lnxSuit } from './suitModel';
@@ -484,98 +484,176 @@ function iceSpear(front: number, back: number, wood: THREE.Material, steel: THRE
   return sp;
 }
 
+/** 두 마디 팔다리의 가운데 관절: a→b 사이가 L1·L2 로 굽을 때 bend 쪽으로 튀어나온 자리 */
+function joint(a: THREE.Vector3, b: THREE.Vector3, L1: number, L2: number, bend: THREE.Vector3): THREE.Vector3 {
+  const ab = b.clone().sub(a); const d = Math.min(ab.length(), L1 + L2 - 0.001);
+  const x = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - x * x));
+  const dir = ab.normalize();
+  const perp = bend.clone().sub(dir.clone().multiplyScalar(bend.dot(dir))).normalize();
+  return a.clone().add(dir.multiplyScalar(x)).add(perp.multiplyScalar(h));
+}
+/** a 에서 b 까지 둥근 마디(캡슐) */
+function capsule(fig: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, r: number, m: THREE.Material): THREE.Mesh {
+  const len = Math.max(0.001, a.distanceTo(b));
+  const c = mesh(new THREE.CapsuleGeometry(r, len, 4, 10), m, 0, 0, 0);
+  c.position.copy(a).add(b).multiplyScalar(0.5);
+  c.quaternion.setFromUnitVectors(V(0, 1, 0), b.clone().sub(a).normalize());
+  fig.add(c); return c;
+}
+
 /**
- * 케일 (4.71.2): 20~30대 젊은 창잡이. 보레아·스카디·린네아와 같은 하얀 서리 판금 갑옷에 푸른 표시등,
- * 털 깃 짧은 망토, 맨머리에 이마로 밀어 올린 얼음빛 바이저. 손에는 사람 키 두 배의 얼음 창.
- * 자세: 걷기(창을 비스듬히 앞으로) · 공격 여섯 단계(뒤로 당겼다가 두 손으로 깊이 찌르기) · 서서 숨쉬기(창을 세워 짚음).
+ * 케일 (4.78.1 다시 지음): 20~30대 젊은 창잡이. 보레아·스카디·린네아와 같은 하얀 서리 판금 갑옷에 푸른 표시등.
+ * 사람 비례(머리 하나가 키의 7분의 1)로, 둥근 갑옷 마디·열린 투구·어깨 위에 낮게 얹은 털 깃·짧은 망토. 손에는 사람 키보다 긴 얼음 창.
+ * 자세: 걷기 · 공격 여섯 단계 · 서서 숨쉬기 · 유성락 네 단계(솟구침 → 창끝을 아래로 내리꽂기 → 착지 웅크림 → 일어서기).
  * 앞 = +x, 오른쪽 = -z
  */
 function halvarHero(ph: number): THREE.Group {
-  const steel = kitMat(new THREE.MeshStandardMaterial({ color: 0xdfe6ee, roughness: 0.34, metalness: 0.35, envMapIntensity: 1.1 }));
-  const dark = kitMat(new THREE.MeshStandardMaterial({ color: 0x2a3344, roughness: 0.55, metalness: 0.4 }));
-  const fur = kitMat(new THREE.MeshStandardMaterial({ color: 0xd9dde2, roughness: 0.95, metalness: 0, flatShading: true }));
+  const steel = kitMat(new THREE.MeshStandardMaterial({ color: 0xe3e9f0, roughness: 0.3, metalness: 0.4, envMapIntensity: 1.15 }));
+  const steel2 = kitMat(new THREE.MeshStandardMaterial({ color: 0xb9c6d4, roughness: 0.38, metalness: 0.5 }));
+  const dark = kitMat(new THREE.MeshStandardMaterial({ color: 0x2a3344, roughness: 0.6, metalness: 0.3 }));
+  const fur = kitMat(new THREE.MeshStandardMaterial({ color: 0xe4e7ea, roughness: 0.95, metalness: 0, flatShading: true }));
   const leather = kitMat(new THREE.MeshStandardMaterial({ color: 0x3a4352, roughness: 0.75, metalness: 0.15 }));
-  const skin = kitMat(new THREE.MeshStandardMaterial({ color: 0xc89a7e, roughness: 0.7 }));
+  const skin = kitMat(new THREE.MeshStandardMaterial({ color: 0xc99d82, roughness: 0.65 }));
   const wood = kitMat(new THREE.MeshStandardMaterial({ color: 0x55627a, roughness: 0.4, metalness: 0.6 }));
-  const hair = kitMat(new THREE.MeshStandardMaterial({ color: 0x3b2f28, roughness: 0.8 }));
+  const cloth = kitMat(new THREE.MeshStandardMaterial({ color: 0x8ea9c4, roughness: 0.8, side: THREE.DoubleSide }));
   const ice = edgeMat(0xbfe0ff, 1.6), rune = edgeMat(0x7fb0ff, 2.4), core = glowMat(0x7fb0ff, 2.2);
-  const atk = ph >= ATTACK_POSE && ph < IDLE_POSE ? ph - ATTACK_POSE : -1;
+  const dv = diveStep(ph);
+  const atk = dv < 0 && ph >= ATTACK_POSE && ph < IDLE_POSE ? ph - ATTACK_POSE : -1;
   const S = atk >= 0 ? swingAt(atk) : null, a = S ? 1 - S.rest : 0;
   const it = idlePhase(ph), walking = ph >= 0 && ph < ATTACK_POSE;
   const t = walking ? ph * Math.PI * 2 : it >= 0 ? it : 0.4;
   const g = new THREE.Group(); const fig = new THREE.Group(); g.add(fig);
-  // 찌를 때: 뒤로 당겼다가(sw -1) 앞으로 깊이 (sw 0.75~1)
   const thrust = S ? (S.sw < 0 ? -0.6 : Math.min(1, S.sw * 1.25)) * a : 0;
-  fig.rotation.z = (walking ? -0.08 : -0.02) - (S ? (thrust > 0 ? 0.22 * thrust : -0.08 * a) : 0);
-  fig.rotation.y = S ? a * (0.25 - thrust * 0.35) : walking ? Math.sin(t) * 0.06 : 0;
-  fig.position.x = S ? a * S.lunge * 0.35 : 0;
-  const bob = walking ? 0.05 * Math.abs(Math.sin(t)) : 0.012 * Math.sin(t);
-  const hipY = 0.98 + bob - (S ? a * 0.14 * S.lunge : 0);
-  // 다리: 털 장화. 찌를 때 왼발(+z)을 앞으로 크게 내딛는다
-  for (const s of [-1, 1]) {
-    const st = walking ? Math.sin(t + (s > 0 ? 0 : Math.PI)) : 0;
-    const step = S ? a * (s === 1 ? 0.5 : -0.3) * Math.max(0, S.lunge + 0.2) : 0;
-    const hip = V(0, hipY, s * 0.14);
-    const foot = V(st * 0.3 + step, Math.max(0, (walking ? Math.cos(t + (s > 0 ? 0 : Math.PI)) : 0) * 0.12), s * 0.19);
-    const knee = hip.clone().lerp(foot, 0.5).add(V(0.12, 0.02, 0));
-    limb(fig, hip, knee, 0.1, 0.08, dark, 6); limb(fig, knee, foot.clone().add(V(0, 0.12, 0)), 0.08, 0.07, leather, 6);
-    fig.add(mesh(new THREE.CylinderGeometry(0.1, 0.09, 0.18, 8), steel, foot.x, foot.y + 0.2, foot.z));   // 정강이 판
-    fig.add(mesh(new RoundedBoxGeometry(0.28, 0.1, 0.14, 2, 0.03), leather, foot.x + 0.06, foot.y + 0.05, foot.z));
-    fig.add(mesh(new RoundedBoxGeometry(0.08, 0.14, 0.13, 2, 0.03), steel, knee.x + 0.05, knee.y, knee.z));   // 무릎 판
-  }
-  // 허리: 가죽 치마 + 쇠 띠
-  fig.add(mesh(new THREE.CylinderGeometry(0.22, 0.32, 0.36, 10), leather, 0, hipY - 0.08, 0));
-  fig.add(mesh(new THREE.CylinderGeometry(0.235, 0.235, 0.07, 10), steel, 0, hipY + 0.1, 0));
-  fig.add(lit(new THREE.BoxGeometry(0.06, 0.06, 0.03), rune, 0.23, hipY + 0.1, 0));
-  // 몸통: 쇠비늘 흉갑, 가슴에 얼음 룬
-  const chestY = hipY + 0.42;
-  fig.add(mesh(new RoundedBoxGeometry(0.38, 0.52, 0.5, 3, 0.1), steel, 0.02, chestY, 0));
-  for (let i = 0; i < 2; i++) fig.add(mesh(new THREE.BoxGeometry(0.4, 0.02, 0.52), leather, 0.03, chestY - 0.16 + i * 0.12, 0));
-  fig.add(lit(new THREE.OctahedronGeometry(1, 0).scale(0.02, 0.09, 0.05), rune, 0.22, chestY + 0.08, 0));
-  for (const z of [-0.13, 0.13]) fig.add(lit(new THREE.BoxGeometry(0.02, 0.025, 0.07), rune, 0.21, chestY + 0.2, z));   // 깃 아래 푸른 표시등
-  // 털 망토: 어깨를 두툼하게 감싸고 등 뒤로 흘러내린다 (걸으면 뒤로 날린다)
-  const shY = chestY + 0.22;
-  fig.add(mesh(new THREE.TorusGeometry(0.26, 0.1, 6, 12).rotateX(Math.PI / 2).scale(0.85, 1, 1.15), fur, -0.02, shY + 0.02, 0));
-  const cape = new THREE.Group(); cape.position.set(-0.18, shY, 0);
-  const cloth = kitMat(new THREE.MeshStandardMaterial({ color: 0x9fb6cc, roughness: 0.8 }));
-  cape.add(mesh(new THREE.BoxGeometry(0.035, 0.6, 0.46).translate(0, -0.3, 0), cloth));   // 짧은 연청색 반망토
-  cape.add(lit(new THREE.BoxGeometry(0.04, 0.025, 0.47).translate(0, -0.59, 0), rune));
-  cape.rotation.z = -0.08 - (walking ? 0.3 + 0.08 * Math.sin(t * 2) : 0.03 * Math.sin(t)) - (S ? a * 0.25 * Math.max(0, thrust) : 0);
-  fig.add(cape);
-  // 머리: 목 → 얼굴 → 짧은 머리카락, 이마로 밀어 올린 얼음빛 바이저
-  const head = V(0.04, shY + 0.26, 0);
-  fig.add(mesh(new THREE.CylinderGeometry(0.07, 0.08, 0.12, 8), skin, 0.02, shY + 0.1, 0));
-  fig.add(mesh(new THREE.SphereGeometry(1, 14, 10).scale(0.115, 0.14, 0.11), skin, head.x, head.y, head.z));
-  fig.add(mesh(new THREE.SphereGeometry(1, 14, 8, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(0.125, 0.12, 0.12), hair, head.x - 0.02, head.y + 0.03, head.z));
-  fig.add(mesh(new THREE.BoxGeometry(0.08, 0.06, 0.2), hair, head.x - 0.08, head.y - 0.01, 0));   // 뒷머리
-  fig.add(lit(new THREE.TorusGeometry(0.128, 0.016, 4, 18, Math.PI).rotateX(Math.PI / 2).rotateY(-Math.PI / 2), ice, head.x, head.y + 0.08, head.z));   // 바이저
-  fig.add(mesh(new THREE.TorusGeometry(0.13, 0.01, 4, 18).rotateX(Math.PI / 2), steel, head.x - 0.005, head.y + 0.065, head.z));
-  // 팔과 창: 오른손(-z)이 뒤쪽 손잡이, 왼손(+z)이 앞쪽. 서 있을 땐 창을 세워 짚고, 걸을 땐 비스듬히 앞으로
-  const R0 = V(0.05, shY - 0.5, -0.36), L0 = V(0.2, shY - 0.45, 0.32);
-  let grip: THREE.Vector3, dir: THREE.Vector3, lead: THREE.Vector3;
-  if (S) {
-    // 두 손으로 수평에 가깝게 겨눈다. thrust 만큼 앞으로 (음수면 뒤로 당김)
-    const R = V(0.05 + thrust * 0.55, shY - 0.18, -0.2), D = V(1, -0.06, 0.12).normalize();
-    grip = R0.clone().lerp(R, a); dir = V(0.15, 1, 0).normalize().lerp(D, a).normalize();
-    lead = grip.clone().add(dir.clone().multiplyScalar(0.42)).add(V(0, 0, 0.05));
-  } else if (walking) {
-    grip = V(0.12 + Math.sin(t) * 0.05, shY - 0.4, -0.3); dir = V(0.75, 0.62, 0.05).normalize();
-    lead = L0.clone().add(V(-Math.sin(t) * 0.12, 0, 0));
+
+  // ── 자세 값: 엉덩이 높이 · 몸 기울기 · 두 발 · 창(쥔 자리·방향) ──
+  let hipY = 0.98, lean = 0, twist = 0, shift = 0;
+  const feet: THREE.Vector3[] = [];
+  let grip: THREE.Vector3, dir: THREE.Vector3, lead: THREE.Vector3 | null = null, slide = 0;
+  const shOf = (h: number) => h + 0.66;   // 어깨 높이
+  if (dv >= 0) {
+    if (dv === 0) {        // 솟구침: 몸을 곧게, 무릎을 당겨 붙이고 창은 세워 가슴에
+      hipY = 0.98;
+      feet.push(V(0.12, hipY - 0.62, -0.13), V(0.05, hipY - 0.7, 0.13));
+      grip = V(0.24, shOf(hipY) - 0.25, -0.12); dir = V(0.05, 1, 0).normalize();
+    } else if (dv === 1) { // 내리꽂기: 몸은 서 있고, 두 손으로 창을 거꾸로 쥐어 창끝이 발아래 땅을 향한다
+      hipY = 0.98; lean = -0.06;
+      feet.push(V(0.18, hipY - 0.6, 0.14), V(-0.12, hipY - 0.92, -0.12));
+      grip = V(0.3, shOf(hipY) + 0.12, -0.04); dir = V(0.04, -1, 0).normalize();
+    } else if (dv === 2) { // 착지: 창을 앞 땅에 박고 한 무릎을 꿇어 웅크린다
+      hipY = 0.5; lean = -0.32;
+      feet.push(V(0.32, 0, 0.2), V(-0.46, 0, -0.16));
+      grip = V(0.2, shOf(hipY) - 0.02, -0.08); dir = V(0.84, -0.78, 0.04).normalize(); slide = 0.6;
+    } else {               // 일어서기
+      hipY = 0.8; lean = -0.15;
+      feet.push(V(0.2, 0, 0.18), V(-0.24, 0, -0.17));
+      grip = V(0.16, shOf(hipY) - 0.05, -0.12); dir = V(0.45, -0.95, 0.04).normalize(); slide = 0.45;
+    }
+    lead = grip.clone().add(dir.clone().multiplyScalar(0.42));
   } else {
-    grip = V(0.16, shY - 0.18 + 0.01 * Math.sin(t), -0.36); dir = V(0.06, 1, 0).normalize();   // 창을 세워 짚는다
-    lead = V(0.06, shY - 0.5, 0.33);
+    const bob = walking ? 0.05 * Math.abs(Math.sin(t)) : 0.012 * Math.sin(t);
+    hipY = 0.98 + bob - (S ? a * 0.14 * S.lunge : 0);
+    lean = (walking ? -0.08 : -0.02) - (S ? (thrust > 0 ? 0.22 * thrust : -0.08 * a) : 0);
+    twist = S ? a * (0.25 - thrust * 0.35) : walking ? Math.sin(t) * 0.06 : 0;
+    shift = S ? a * S.lunge * 0.35 : 0;
+    for (const s of [-1, 1]) {
+      const st = walking ? Math.sin(t + (s > 0 ? 0 : Math.PI)) : 0;
+      const step = S ? a * (s === 1 ? 0.5 : -0.3) * Math.max(0, S.lunge + 0.2) : 0;
+      feet.push(V(st * 0.3 + step, Math.max(0, (walking ? Math.cos(t + (s > 0 ? 0 : Math.PI)) : 0) * 0.12), s * 0.17));
+    }
+    const shY0 = shOf(hipY);
+    if (S) {
+      const R = V(0.05 + thrust * 0.55, shY0 - 0.2, -0.2), D = V(1, -0.06, 0.12).normalize();
+      grip = V(0.05, shY0 - 0.5, -0.32).lerp(R, a); dir = V(0.15, 1, 0).normalize().lerp(D, a).normalize();
+      lead = grip.clone().add(dir.clone().multiplyScalar(0.42)).add(V(0, 0, 0.05));
+    } else if (walking) {
+      grip = V(0.12 + Math.sin(t) * 0.05, shY0 - 0.42, -0.28); dir = V(0.75, 0.62, 0.05).normalize();
+      lead = V(0.2 - Math.sin(t) * 0.12, shY0 - 0.47, 0.28);
+    } else {
+      grip = V(0.18, shY0 - 0.2 + 0.01 * Math.sin(t), -0.33); dir = V(0.06, 1, 0).normalize();   // 창을 세워 짚는다
+      lead = V(0.08, shY0 - 0.52, 0.3);
+    }
   }
-  const hands: Array<[number, THREE.Vector3]> = [[-1, grip], [1, lead]];
+  fig.rotation.z = lean; fig.rotation.y = twist; fig.position.x = shift;
+  const shY = shOf(hipY), chestY = hipY + 0.42;
+
+  // ── 다리: 허벅지(검은 속옷 + 앞쪽 판) · 둥근 무릎 판 · 정강이 갑주 · 털 덧댄 장화 ──
+  for (const s of [-1, 1]) {
+    const hip = V(0, hipY - 0.04, s * 0.13);
+    const foot = feet.find((f) => Math.sign(f.z) === s) ?? V(0, 0, s * 0.17);
+    const ankle = foot.clone().add(V(0, 0.1, 0));
+    const knee = joint(hip, ankle, 0.47, 0.45, V(1, 0, 0));
+    capsule(fig, hip, knee, 0.085, dark);
+    capsule(fig, hip.clone().lerp(knee, 0.25).add(V(0.03, 0, 0)), hip.clone().lerp(knee, 0.85).add(V(0.035, 0, 0)), 0.07, steel2);
+    fig.add(mesh(new THREE.SphereGeometry(0.075, 10, 8), steel, knee.x + 0.03, knee.y, knee.z));
+    capsule(fig, knee, ankle, 0.07, steel);
+    fig.add(lit(new THREE.BoxGeometry(0.012, 0.16, 0.03), rune, (knee.x + ankle.x) / 2 + 0.07, (knee.y + ankle.y) / 2, (knee.z + ankle.z) / 2));
+    fig.add(mesh(new RoundedBoxGeometry(0.27, 0.11, 0.14, 2, 0.04), leather, foot.x + 0.05, foot.y + 0.055, foot.z));
+    fig.add(mesh(new THREE.TorusGeometry(0.075, 0.03, 5, 10).rotateX(Math.PI / 2), fur, ankle.x, ankle.y + 0.04, ankle.z));
+  }
+
+  // ── 허리: 앞뒤로 갈라진 판 치마 · 쇠 띠 · 룬 버클 ──
+  fig.add(mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.16, 12), dark, 0, hipY + 0.02, 0));
+  for (const [x, z, ry] of [[0.17, 0.09, 0.4], [0.17, -0.09, -0.4], [-0.15, 0.1, -0.5], [-0.15, -0.1, 0.5], [0, 0.2, Math.PI / 2], [0, -0.2, Math.PI / 2]] as const) {
+    const pl = mesh(new RoundedBoxGeometry(0.05, 0.28, 0.16, 2, 0.02).translate(0, -0.12, 0), x > 0 ? steel2 : leather, x, hipY + 0.04, z);
+    pl.rotation.set(0, ry, x > 0 ? -0.12 : x < 0 ? 0.12 : 0); fig.add(pl);
+  }
+  fig.add(mesh(new THREE.TorusGeometry(0.215, 0.028, 6, 16).rotateX(Math.PI / 2), steel, 0, hipY + 0.11, 0));
+  fig.add(lit(new THREE.OctahedronGeometry(0.045, 0).scale(0.6, 1, 1), rune, 0.22, hipY + 0.11, 0));
+
+  // ── 몸통: 허리 마디 → 둥근 흉갑(가슴이 넓고 허리가 좁게) · 가슴 룬 ──
+  fig.add(mesh(new THREE.CylinderGeometry(0.19, 0.2, 0.22, 12), dark, 0, hipY + 0.22, 0));
+  for (let i = 0; i < 2; i++) fig.add(mesh(new THREE.CylinderGeometry(0.205 + i * 0.012, 0.2 + i * 0.012, 0.06, 12), steel2, 0.005, hipY + 0.17 + i * 0.08, 0));
+  fig.add(mesh(new THREE.SphereGeometry(1, 16, 12).scale(0.21, 0.26, 0.28), steel, 0.02, chestY + 0.02, 0));
+  fig.add(mesh(new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(0.2, 0.08, 0.27), steel2, -0.01, chestY + 0.17, 0));
+  fig.add(lit(new THREE.OctahedronGeometry(1, 0).scale(0.02, 0.1, 0.045), rune, 0.225, chestY + 0.04, 0));
+  for (const z of [-0.1, 0.1]) fig.add(lit(new THREE.BoxGeometry(0.02, 0.022, 0.06), rune, 0.205, chestY + 0.16, z));
+
+  // ── 망토: 등 뒤 짧은 연청색 천 (걸으면 뒤로 날리고, 내리꽂을 땐 위로 펄럭인다) ──
+  const cape = new THREE.Group(); cape.position.set(-0.2, shY - 0.04, 0);
+  cape.add(mesh(new THREE.BoxGeometry(0.03, 0.66, 0.44).translate(0, -0.33, 0), cloth));
+  cape.add(lit(new THREE.BoxGeometry(0.035, 0.022, 0.45).translate(0, -0.65, 0), rune));
+  cape.rotation.z = dv === 1 ? -2.4 : dv === 0 ? -0.15 : dv >= 2 ? -0.5 : -0.08 - (walking ? 0.3 + 0.08 * Math.sin(t * 2) : 0.03 * Math.sin(t)) - (S ? a * 0.25 * Math.max(0, thrust) : 0);
+  fig.add(cape);
+
+  // ── 어깨: 두 겹 둥근 견갑 · 그 위로 낮게 얹은 털 깃 ──
+  for (const s of [-1, 1]) {
+    fig.add(mesh(new THREE.SphereGeometry(1, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55).scale(0.12, 0.095, 0.11), steel, -0.01, shY - 0.02, s * 0.26));
+    fig.add(mesh(new THREE.SphereGeometry(1, 12, 6, 0, Math.PI * 2, 0, Math.PI * 0.5).scale(0.13, 0.05, 0.12), steel2, -0.01, shY - 0.08, s * 0.28));
+    fig.add(lit(new THREE.BoxGeometry(0.03, 0.015, 0.08), rune, 0.12, shY - 0.04, s * 0.29));
+  }
+  fig.add(mesh(new THREE.TorusGeometry(0.17, 0.055, 6, 14).rotateX(Math.PI / 2).scale(0.9, 1, 1.25), fur, -0.03, shY + 0.01, 0));
+
+  // ── 머리: 목 → 얼굴(턱·코) → 열린 투구(정수리·뒤통수·볼 가리개·볏) · 이마에 얼음빛 바이저 ──
+  const head = V(0.035, shY + 0.25, 0);
+  fig.add(mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.14, 10), skin, 0.02, shY + 0.1, 0));
+  fig.add(mesh(new THREE.SphereGeometry(1, 16, 12).scale(0.11, 0.13, 0.1), skin, head.x, head.y, head.z));
+  fig.add(mesh(new THREE.SphereGeometry(1, 10, 8).scale(0.06, 0.05, 0.075), skin, head.x + 0.03, head.y - 0.085, 0));   // 턱
+  fig.add(mesh(new THREE.ConeGeometry(0.018, 0.05, 6).rotateZ(-Math.PI / 2), skin, head.x + 0.115, head.y - 0.01, 0));   // 코
+  for (const z of [-0.04, 0.04]) fig.add(mesh(new THREE.SphereGeometry(0.012, 6, 4), dark, head.x + 0.098, head.y + 0.02, z));   // 눈
+  const helm = mesh(new THREE.SphereGeometry(1, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55).scale(0.128, 0.13, 0.118), steel, head.x - 0.012, head.y + 0.02, head.z);
+  fig.add(helm);
+  fig.add(mesh(new THREE.SphereGeometry(1, 12, 8, Math.PI * 0.5, Math.PI, Math.PI * 0.45, Math.PI * 0.35).scale(0.13, 0.13, 0.12), steel2, head.x - 0.015, head.y + 0.01, 0));   // 뒤통수 가리개
+  for (const z of [-1, 1]) {
+    const ch = mesh(new RoundedBoxGeometry(0.08, 0.12, 0.022, 2, 0.008), steel2, head.x + 0.03, head.y - 0.04, z * 0.105);
+    ch.rotation.y = z * 0.25; fig.add(ch);   // 볼 가리개
+  }
+  fig.add(lit(new THREE.BoxGeometry(0.2, 0.05, 0.014).translate(0, 0.02, 0), ice, head.x - 0.02, head.y + 0.13, 0));   // 볏 (얼음 지느러미)
+  fig.add(lit(new THREE.TorusGeometry(0.122, 0.013, 4, 18, Math.PI).rotateX(Math.PI / 2).rotateY(-Math.PI / 2), ice, head.x + 0.005, head.y + 0.06, head.z));   // 바이저
+
+  // ── 팔: 어깨 → 팔꿈치 → 손. 오른손(-z)이 창 뒤쪽, 왼손(+z)이 앞쪽 ──
+  const hands: Array<[number, THREE.Vector3]> = [[-1, grip], [1, lead ?? grip.clone().add(dir.clone().multiplyScalar(0.42))]];
   for (const [s, hand] of hands) {
-    const sh = V(-0.02, shY - 0.02, s * 0.3);
-    const el = sh.clone().lerp(hand, 0.5).add(V(-0.12, -0.08, s * 0.08));
-    fig.add(mesh(new THREE.SphereGeometry(1, 10, 8).scale(0.13, 0.11, 0.13), steel, sh.x, sh.y + 0.02, sh.z));   // 어깨 받이
-    limb(fig, sh, el, 0.075, 0.065, dark, 6); limb(fig, el, hand, 0.065, 0.055, leather, 6);
-    fig.add(mesh(new THREE.CylinderGeometry(0.07, 0.065, 0.14, 8), steel, el.x * 0.4 + hand.x * 0.6, el.y * 0.4 + hand.y * 0.6, el.z * 0.4 + hand.z * 0.6));   // 팔 보호대
-    fig.add(mesh(new THREE.SphereGeometry(0.06, 8, 6), leather, hand.x, hand.y, hand.z));
+    const sh = V(-0.02, shY - 0.05, s * 0.27);
+    const el = joint(sh, hand, 0.31, 0.3, V(-0.6, -0.4, s * 0.6));
+    capsule(fig, sh, el, 0.06, dark);
+    capsule(fig, sh.clone().lerp(el, 0.15), sh.clone().lerp(el, 0.6), 0.065, steel2);   // 위팔 판
+    fig.add(mesh(new THREE.SphereGeometry(0.06, 8, 6), steel, el.x, el.y, el.z));
+    capsule(fig, el, hand, 0.052, leather);
+    capsule(fig, el.clone().lerp(hand, 0.3), el.clone().lerp(hand, 0.85), 0.06, steel);   // 팔 보호대
+    fig.add(mesh(new THREE.SphereGeometry(0.058, 8, 6), leather, hand.x, hand.y, hand.z));
   }
   const spear = iceSpear(1.75, 0.75, wood, steel, ice);
-  spear.position.copy(grip);
+  spear.position.copy(grip).sub(dir.clone().multiplyScalar(slide));   // 착지 땐 창날 가까이 쥔다
   spear.quaternion.setFromUnitVectors(V(1, 0, 0), dir);
   fig.add(spear);
   // 찌르는 순간: 창끝 앞으로 서리 꼬리
@@ -586,8 +664,19 @@ function halvarHero(ph: number): THREE.Group {
     trail.quaternion.setFromUnitVectors(V(-1, 0, 0), dir); fig.add(trail);
     fig.add(lit(new THREE.TorusGeometry(0.16 + 0.12 * S.arc, 0.015, 3, 16).rotateY(Math.PI / 2), rune, tip.x, tip.y, tip.z));
   }
+  // 내리꽂을 때: 창끝 아래로 서리 꼬리 · 착지 순간 창이 박힌 자리에 얼음 고리
+  if (dv === 1) {
+    const tip = grip.clone().add(dir.clone().multiplyScalar(2.05));
+    const trail = lit(new THREE.ConeGeometry(0.11, 1.1, 6), ice, tip.x, tip.y + 0.7, tip.z); fig.add(trail);
+  }
+  if (dv === 2) {
+    // 창이 땅에 닿는 자리(몸 기울기까지 셈한 바깥 좌표)에 얼음 고리
+    const gp = grip.clone().applyEuler(fig.rotation).add(fig.position), gd = dir.clone().applyEuler(fig.rotation);
+    const hit = gp.add(gd.multiplyScalar(gp.y / Math.max(0.2, -gd.y)));
+    g.add(lit(new THREE.TorusGeometry(0.28, 0.02, 3, 18).rotateX(Math.PI / 2), rune, hit.x, 0.06, hit.z));
+  }
   // 땅: 얼음 고리 (영웅 표시)
-  g.add(lit(new THREE.RingGeometry(0.55, 0.68, 8).rotateX(-Math.PI / 2), core, 0, 0.04, 0));
+  if (dv < 0 || dv >= 2) g.add(lit(new THREE.RingGeometry(0.55, 0.68, 8).rotateX(-Math.PI / 2), core, 0, 0.04, 0));
   return g;
 }
 

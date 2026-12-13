@@ -3,7 +3,7 @@
  * 새 사령관 스킬은 기존 kind 조합으로 만들고, 정말 새로운 동작이 필요할 때만 여기에 kind 를 추가한다.
  */
 import { skillById, unitById } from '../data/registry';
-import { type BattleCtx, applyBurn, BURN_COLOR, burning, damageArea, damageUnit, dist2 } from './combat';
+import { type BattleCtx, applyBurn, BURN_COLOR, burning, damageArea, damageUnit, dist2, knockBack } from './combat';
 import { addShake, emit, explosionFx, sound } from './fx';
 import { randRange } from './rng';
 import { blockedAt, navOf } from './nav';
@@ -138,6 +138,7 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
         if (distToSegment(u.pos, fx.pos.x, fx.pos.y, ex, ey) <= half + u.radius) {
           damageUnit(s, ctx, u, e.damagePerSecond * fx.scale * dt * bossK(fx, u));
           if (e.burn && u.hp > 0 && !(fx.burned ??= []).includes(u.uid)) { fx.burned.push(u.uid); applyBurn(s, u, e.burn); }
+          if (e.push && u.hp > 0 && !(fx.pushed ??= []).includes(u.uid)) { fx.pushed.push(u.uid); knockBack(s, ctx, u, { x: u.pos.x - Math.cos(fx.dir) * 10, y: u.pos.y - Math.sin(fx.dir) * 10 }, e.push); }
         }
       }
       // 빔이 훑는 선을 따라 불꽃

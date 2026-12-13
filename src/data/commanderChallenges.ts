@@ -53,6 +53,7 @@ const SPECS: Spec[] = [
   { id: 'igna', mech: { name: '이동 용광로', n: 8 }, sig: { kind: 'kills', n: 180 }, sigName: '불바다', title: '불기둥의 대장장이' },
   { id: 'maren', mech: { name: '물보라 샘', n: 8 }, sig: { kind: 'fast', sec: 480 }, sigName: '거센 물살', title: '격류의 물길잡이' },
   { id: 'aster', mech: { name: '트와일라잇 동력', n: 10 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '하늘이 지킨 땅', title: '황혼의 함장' },
+  { id: 'zarkan', mech: { name: '잡아 던지기', n: 8 }, sig: { kind: 'kills', n: 150 }, sigName: '맨주먹 백오십', title: '맨주먹의 투사' },
   { id: 'halvar', mech: { name: '빙창 돌격', n: 8 }, sig: { kind: 'kills', n: 150 }, sigName: '하늘에서 떨어진 창', title: '유성의 창' },
   { id: 'skadi', mech: { name: '빙판 사냥터', n: 6 }, sig: { kind: 'fast', sec: 420 }, sigName: '설원의 추격', title: '눈 위의 늑대' },
 ];
