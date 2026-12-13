@@ -2378,6 +2378,281 @@ function marSerpent(ph: number): THREE.Group {
   return g;
 }
 
+/* ───────────── 이그나 (고철 대장장이, 4.75): 그을린 고철판, 리벳, 화덕 불빛 ───────────── */
+
+/** 화덕 불빛: 강조색(주황)으로 바뀌는 빛 */
+const IGN_FIRE = 0xff7a2e;
+/** 쇳물 속불: 제 색(누런 주황)을 지키는 빛 */
+const ignMolten = (k = 3) => kitMat(glowMat(0xffb347, k));
+/** 그을린 고철판: 거칠고 어둡다 */
+const scorch = (hex = 0x3a2e26) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.95, metalness: 0.35, flatShading: true }));
+/** 리벳 한 줄: a → b 사이에 n 개 */
+function rivets(g: THREE.Object3D, m: THREE.Material, a: THREE.Vector3, b: THREE.Vector3, n: number, r = 0.04): void {
+  for (let i = 0; i < n; i++) { const p = a.clone().lerp(b, n === 1 ? 0.5 : i / (n - 1)); g.add(mesh(sphere(r, r, r, 6, 4), m, p.x, p.y, p.z)); }
+}
+/** 덧댄 판: 살짝 비뚤게 붙인 짝짝이 판 */
+function patch(g: THREE.Object3D, m: THREE.Material, x: number, y: number, z: number, w: number, h: number, d: number, rz = 0, ry = 0): void {
+  const o = mesh(boxG(w, h, d), m, x, y, z); o.rotation.set(0, ry, rz); g.add(o);
+}
+
+/** 불씨 투척병: 가죽 앞치마에 덧댄 쇠판, 그을린 보안경 두건, 옆구리 병 가방, 치켜든 손에 심지가 타는 기름병 */
+function ignTosser(ph: number): THREE.Group {
+  const g = new THREE.Group();
+  const leather = rust(0x5a3e2a), apron = rust(0x4a3222), metal = rust(0x6e5a4a), dark = scorch(0x2e241e), skin = paint(0xb98a6a);
+  const glass = kitMat(new THREE.MeshStandardMaterial({ color: 0x6a8a3a, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.85 }));
+  const wick = glowMat(IGN_FIRE, 3.4), hot = ignMolten(3.2);
+  const [dx] = gait(ph, 0, 1, 0.2, 0.1);
+  const y = ph >= 0 ? Math.abs(Math.sin(ph * TAU)) * 0.03 : 0;
+  // 다리: 가죽 바지 + 무거운 장화
+  for (const s of [-1, 1]) {
+    const foot = V(s * dx, 0.07, s * 0.15);
+    limb(g, V(0, 0.76 + y, s * 0.13), foot.clone().add(V(0, 0.08, 0)), 0.1, 0.08, dark, 5);
+    g.add(mesh(boxG(0.3, 0.12, 0.15), dark, foot.x + 0.05, 0.06, foot.z));
+  }
+  // 몸통: 가죽 웃옷 + 가슴에 덧댄 녹슨 쇠판 + 리벳
+  g.add(mesh(boxG(0.38, 0.56, 0.46), leather, 0, 1.08 + y, 0));
+  patch(g, metal, 0.2, 1.18 + y, 0.04, 0.04, 0.3, 0.32, 0.08);
+  rivets(g, paint(0x9a8a6a), V(0.225, 1.3 + y, -0.08), V(0.225, 1.3 + y, 0.16), 3, 0.025);
+  // 대장장이 앞치마: 가슴부터 무릎까지 늘어진 가죽, 불에 그을린 자국
+  g.add(mesh(boxG(0.04, 0.72, 0.36), apron, 0.22, 0.82 + y, 0));
+  g.add(mesh(boxG(0.045, 0.16, 0.2), dark, 0.225, 0.6 + y, 0.05));
+  g.add(mesh(boxG(0.4, 0.05, 0.48), dark, 0, 0.84 + y, 0));                                  // 허리띠
+  // 어깨: 왼쪽엔 짝짝이 쇠 어깨받이
+  g.add(mesh(sphere(0.14, 0.1, 0.14, 8, 6), metal, 0, 1.38 + y, -0.27));
+  // 머리: 두건 + 그을린 보안경(빛 반사)
+  g.add(mesh(sphere(0.16, 0.18, 0.16, 10, 8), skin, 0.02, 1.55 + y, 0));
+  g.add(mesh(new THREE.SphereGeometry(0.185, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.6), dark, 0.0, 1.57 + y, 0));
+  for (const s of [-1, 1]) g.add(lit(cylX(0.05, 0.05, 0.05, 8), hot, 0.17, 1.58 + y, s * 0.07));
+  g.add(mesh(boxG(0.04, 0.03, 0.3), dark, 0.15, 1.58 + y, 0));
+  g.add(mesh(boxG(0.06, 0.12, 0.24), apron, 0.14, 1.46 + y, 0));                             // 입가리개
+  // 병 가방: 오른쪽 허리에 매단 가죽 가방, 병목 셋이 삐죽
+  g.add(mesh(boxG(0.26, 0.24, 0.14), leather, -0.05, 0.88 + y, 0.3));
+  limb(g, V(0.12, 1.34 + y, -0.2), V(-0.12, 1.0 + y, 0.27), 0.022, 0.022, dark, 4);         // 가방끈
+  for (const dx2 of [-0.12, -0.03, 0.06]) {
+    g.add(mesh(cylG(0.035, 0.14, 6), glass, dx2, 1.06 + y, 0.3));
+    g.add(mesh(cylG(0.02, 0.04, 6), apron, dx2, 1.14 + y, 0.3));
+  }
+  // 왼팔: 앞으로 뻗어 겨냥
+  limb(g, V(0.02, 1.32 + y, -0.26), V(0.24, 1.12 + y, -0.32), 0.06, 0.05, leather, 5);
+  limb(g, V(0.24, 1.12 + y, -0.32), V(0.44, 1.2 + y, -0.24), 0.05, 0.045, skin, 5);
+  // 오른팔: 뒤로 젖혀 치켜든 손에 기름병, 심지에 불
+  const hand = V(-0.12, 1.86 + y, 0.3);
+  limb(g, V(0.02, 1.32 + y, 0.26), V(-0.08, 1.55 + y, 0.34), 0.06, 0.05, leather, 5);
+  limb(g, V(-0.08, 1.55 + y, 0.34), hand, 0.05, 0.045, skin, 5);
+  g.add(mesh(cylG(0.06, 0.2, 8), glass, hand.x, hand.y + 0.08, hand.z));
+  g.add(mesh(cylG(0.025, 0.08, 6), glass, hand.x, hand.y + 0.22, hand.z));
+  g.add(mesh(cylG(0.015, 0.05, 4), apron, hand.x, hand.y + 0.28, hand.z));                  // 헝겊 심지
+  g.add(lit(new THREE.ConeGeometry(0.045, 0.14, 6), wick, hand.x, hand.y + 0.36, hand.z));   // 불꽃
+  g.add(lit(sphere(0.035, 0.035, 0.035, 6, 4), hot, hand.x, hand.y + 0.31, hand.z));
+  return g;
+}
+
+/** 화염 방사차: 땅딸막한 장갑 바퀴차. 앞에 철망 덮은 조종칸, 뒤에 띠 두른 큰 연료통, 위 포탑에 화염 방사 노즐과 파란 점화 불씨 */
+function ignFlamer(ph: number): THREE.Group {
+  const g = new THREE.Group();
+  const body = rust(0x6e5a4a), plate = rust(0x7a5a3a), dark = scorch(0x2e241e), steelM = paint(0x4a423a), brass = paint(0xb8843a), red = paint(0x8a3a24);
+  const fire = glowMat(IGN_FIRE, 3), hot = ignMolten(3.2);
+  const pilot = kitMat(glowMat(0x7ab8ff, 3.4));
+  const y = ph >= 0 ? Math.abs(Math.sin(ph * TAU * 2)) * 0.02 : 0;
+  // 차대 + 바퀴 셋 쌍 (큼직한 고철 바퀴)
+  g.add(mesh(boxG(2.5, 0.4, 1.25), dark, 0, 0.62 + y, 0));
+  wheels(g, [0.85, 0, -0.85], 0.72, 0.36, 0.36);
+  for (const s of [-1, 1]) {                                                                  // 흙받이
+    g.add(mesh(boxG(2.6, 0.08, 0.32), body, 0, 0.92 + y, s * 0.74));
+    rivets(g, brass, V(-1.15, 0.97 + y, s * 0.74), V(1.15, 0.97 + y, s * 0.74), 6, 0.035);
+  }
+  // 몸통: 비스듬한 앞 장갑 + 짝짝이 덧댄 판
+  g.add(mesh(boxG(1.9, 0.55, 1.2), body, -0.15, 1.1 + y, 0));
+  const nose = mesh(boxG(0.5, 0.55, 1.18), plate, 0.95, 1.0 + y, 0); nose.rotation.z = 0.5; g.add(nose);
+  patch(g, plate, 0.2, 1.12 + y, 0.61, 0.6, 0.35, 0.04, 0.12);
+  patch(g, dark, -0.55, 1.05 + y, -0.61, 0.5, 0.3, 0.04, -0.1);
+  // 조종칸: 앞 좁은 빛 틈 + 철망 막대
+  g.add(mesh(boxG(0.6, 0.4, 0.9), plate, 0.55, 1.55 + y, 0));
+  g.add(lit(boxG(0.04, 0.07, 0.6), hot, 0.86, 1.6 + y, 0));
+  for (const z of [-0.3, 0, 0.3]) g.add(mesh(cylG(0.02, 0.3, 4), dark, 0.88, 1.6 + y, z));
+  // 뒤: 띠 두른 빨간 연료통 둘 (가로) + 압력계
+  for (const s of [-1, 1]) {
+    g.add(mesh(new THREE.CapsuleGeometry(0.24, 0.7, 4, 12).rotateZ(Math.PI / 2), red, -0.85, 1.62 + y, s * 0.3));
+    for (const x of [-1.15, -0.55]) g.add(mesh(cylX(0.255, 0.255, 0.06, 12), steelM, x, 1.62 + y, s * 0.3));
+  }
+  g.add(mesh(cylG(0.08, 0.04, 10).rotateX(Math.PI / 2), brass, -0.85, 1.75 + y, 0.56));
+  // 포탑: 낮은 둥근 받침 + 화염 방사 노즐, 끝에 불씨
+  const tx = 0.05, ty = 1.48 + y;
+  g.add(mesh(cylG(0.42, 0.2, 12), steelM, tx, ty, 0));
+  g.add(mesh(sphere(0.38, 0.26, 0.36, 12, 8), plate, tx, ty + 0.16, 0));
+  rivets(g, brass, V(tx - 0.3, ty + 0.18, -0.25), V(tx - 0.3, ty + 0.18, 0.25), 3, 0.03);
+  g.add(mesh(cylX(0.13, 0.11, 1.0, 10), dark, tx + 0.75, ty + 0.2, 0));                     // 노즐 대롱
+  for (const x of [0.45, 0.75, 1.05]) g.add(mesh(cylX(0.15, 0.15, 0.06, 10), brass, tx + x, ty + 0.2, 0)); // 방열 고리
+  g.add(mesh(new THREE.CylinderGeometry(0.17, 0.12, 0.22, 10, 1, true).rotateZ(-Math.PI / 2), dark, tx + 1.35, ty + 0.2, 0)); // 나팔 주둥이
+  g.add(lit(new THREE.CircleGeometry(0.13, 10).rotateY(Math.PI / 2), fire, tx + 1.44, ty + 0.2, 0));
+  g.add(mesh(cylX(0.025, 0.025, 0.3, 6), steelM, tx + 1.25, ty + 0.06, 0));                  // 점화 대롱
+  g.add(lit(sphere(0.05, 0.05, 0.05, 8, 6), pilot, tx + 1.42, ty + 0.06, 0));               // 파란 점화 불씨
+  g.add(lit(sphere(0.03, 0.05, 0.03, 6, 4), hot, tx + 1.43, ty + 0.11, 0));
+  // 연료관: 통 → 포탑
+  for (const s of [-1, 1]) {
+    limb(g, V(-0.55, 1.78 + y, s * 0.3), V(-0.25, 1.85 + y, s * 0.2), 0.035, 0.035, dark, 4);
+    limb(g, V(-0.25, 1.85 + y, s * 0.2), V(0.0, ty + 0.25, s * 0.18), 0.035, 0.035, dark, 4);
+  }
+  // 배기통: 옆으로 솟은 그을린 관, 끝이 달아오름
+  g.add(mesh(cylG(0.07, 0.55, 8), dark, -0.35, 1.6 + y, -0.66));
+  g.add(lit(cylG(0.06, 0.03, 8), fire, -0.35, 1.89 + y, -0.66));
+  return g;
+}
+
+/** 쇳물 박격포: 궤도 수레 위에 기운 도가니 포통. 포구에 끓는 쇳물이 넘실대고, 뒤에 풀무와 작은 화덕 */
+function ignMortar(ph: number): THREE.Group {
+  const g = new THREE.Group();
+  const body = rust(0x6e5a4a), plate = rust(0x7a5a3a), dark = scorch(0x2e241e), steelM = paint(0x4a423a), brass = paint(0xb8843a), wood = rust(0x5a4230);
+  const fire = glowMat(IGN_FIRE, 3), hot = ignMolten(3.4);
+  const y = ph >= 0 ? Math.abs(Math.sin(ph * TAU * 2)) * 0.015 : 0;
+  // 궤도: 둥근 바퀴 줄 + 위아래 띠
+  for (const s of [-1, 1]) {
+    g.add(mesh(boxG(2.6, 0.62, 0.5), dark, 0, 0.36, s * 0.82));
+    for (let i = 0; i < 4; i++) g.add(mesh(cylG(0.24, 0.54, 10).rotateX(Math.PI / 2), steelM, -0.9 + i * 0.6, 0.34, s * 0.82));
+    for (const x of [-1.3, 1.3]) g.add(mesh(cylG(0.31, 0.52, 10).rotateX(Math.PI / 2), dark, x, 0.36, s * 0.82));
+    g.add(mesh(boxG(2.7, 0.06, 0.62), body, 0, 0.72, s * 0.82));                            // 흙받이
+    rivets(g, brass, V(-1.2, 0.76, s * 1.1), V(1.2, 0.76, s * 1.1), 5, 0.035);
+  }
+  // 수레 몸통: 짝짝이 판을 덧대 맞춘 상자
+  g.add(mesh(boxG(2.2, 0.5, 1.2), body, 0, 0.95 + y, 0));
+  patch(g, plate, 0.5, 0.98 + y, 0.61, 0.7, 0.38, 0.04, -0.08);
+  patch(g, dark, -0.5, 0.95 + y, -0.61, 0.6, 0.32, 0.04, 0.1);
+  // 뒤: 작은 화덕 (불구멍) + 굴뚝 + 풀무
+  g.add(mesh(boxG(0.7, 0.6, 0.8), dark, -0.8, 1.5 + y, 0));
+  g.add(lit(boxG(0.04, 0.24, 0.36), fire, -1.16, 1.45 + y, 0));
+  for (const z of [-0.12, 0, 0.12]) g.add(mesh(boxG(0.03, 0.28, 0.025), steelM, -1.18, 1.45 + y, z));
+  g.add(mesh(cylG(0.09, 0.7, 8), dark, -0.95, 2.1 + y, 0.25));
+  g.add(lit(cylG(0.075, 0.04, 8), fire, -0.95, 2.46 + y, 0.25));
+  const bellows = mesh(new THREE.ConeGeometry(0.28, 0.5, 4).rotateZ(Math.PI / 2).scale(1, 0.5, 1), wood, -0.75, 1.9 + y, -0.22); g.add(bellows);
+  // 받침: 두 기둥이 도가니를 붙든다
+  const base = V(0.4, 1.35 + y, 0);
+  for (const s of [-1, 1]) {
+    limb(g, V(0.4, 1.15 + y, s * 0.42), V(0.4, 1.6 + y, s * 0.42), 0.07, 0.06, steelM, 5);
+    g.add(mesh(cylG(0.1, 0.12, 8).rotateX(Math.PI / 2), brass, 0.4, 1.6 + y, s * 0.42));
+  }
+  // 도가니 포통: 아래가 불룩하고 위가 벌어진 통, 앞으로 기울어 하늘을 본다
+  const tube = new THREE.Group(); tube.position.set(base.x, base.y + 0.25, 0); tube.rotation.z = -0.55; g.add(tube);
+  tube.add(mesh(new THREE.CylinderGeometry(0.34, 0.26, 0.5, 12).translate(0, 0.05, 0), dark));
+  tube.add(mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.9, 12).translate(0, 0.75, 0), body));
+  tube.add(mesh(new THREE.CylinderGeometry(0.36, 0.31, 0.12, 12).translate(0, 1.22, 0), steelM));   // 입술
+  for (const yy of [0.45, 0.95]) tube.add(mesh(new THREE.TorusGeometry(0.325, 0.04, 5, 14).rotateX(Math.PI / 2).translate(0, yy, 0), brass));
+  tube.add(lit(new THREE.CircleGeometry(0.29, 14).rotateX(-Math.PI / 2).translate(0, 1.25, 0), hot)); // 끓는 쇳물
+  tube.add(lit(sphere(0.12, 0.06, 0.12, 8, 6).translate(0.05, 1.28, -0.05), fire));
+  tube.add(lit(boxG(0.05, 0.5, 0.06).translate(0.3, 0.75, 0), fire));                          // 달아오른 금
+  // 넘친 쇳물 방울: 입술에서 흘러내린 자국
+  tube.add(lit(new THREE.CylinderGeometry(0.035, 0.02, 0.3, 6).translate(0.33, 1.05, 0.12), hot));
+  // 국자 손잡이: 도가니 옆에서 뒤로 길게
+  limb(g, V(0.3, 1.75 + y, 0.36), V(-0.4, 2.15 + y, 0.5), 0.04, 0.035, steelM, 4);
+  g.add(mesh(cylG(0.055, 0.25, 6).rotateZ(Math.PI / 2 - 0.5), wood, -0.5, 2.2 + y, 0.52));
+  // 앞: 쇳물 탄 바가지 둘 (붉게 식은 덩이)
+  for (const z of [-0.3, 0.3]) {
+    g.add(mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.16, 10), steelM, 0.95, 1.28 + y, z));
+    g.add(lit(new THREE.CircleGeometry(0.13, 10).rotateX(-Math.PI / 2), hot, 0.95, 1.37 + y, z));
+  }
+  return g;
+}
+
+/**
+ * 용광로 거인: 배 속에 용광로를 품은 육중한 두 발 보행기.
+ * 배 한가운데 쇠창살 너머로 불이 이글거리고, 두 어깨에 그을린 굴뚝, 두 팔은 화염 방사 노즐.
+ * 작은 투구 머리에 불빛 눈 틈. 짝짝이 판·리벳·관이 덕지덕지 붙었다.
+ */
+function ignGiant(ph: number): THREE.Group {
+  const g = new THREE.Group();
+  const body = rust(0x6e5a4a), plate = rust(0x7a5a3a), dark = scorch(0x2e241e), char = scorch(0x463830), steelM = paint(0x4a423a), brass = paint(0xb8843a);
+  const fire = glowMat(IGN_FIRE, 3.4), hot = ignMolten(3.6), core = kitMat(glowMat(0xffe0a0, 4));
+  const rb = (x: number, y: number, z: number, r = 0.12) => new RoundedBoxGeometry(x, y, z, 2, r);
+  const sw = ph >= 0 ? Math.sin(ph * TAU) : 0;
+  const bob = ph >= 0 ? Math.abs(sw) * 0.1 : 0;
+  const Y = 3.4 + bob;                                                                       // 몸통 중심 높이
+
+  // ── 다리: 굵은 두 다리, 무릎 덮개, 넓적한 발
+  g.add(mesh(cylG(0.5, 2.0, 12).rotateX(Math.PI / 2), steelM, -0.1, Y - 1.25, 0));          // 골반 축
+  for (const s of [-1, 1]) {
+    const k = ph >= 0 ? sw * s : 0;
+    const lift = ph >= 0 ? Math.max(0, k) * 0.3 : 0;
+    const hip = V(-0.1, Y - 1.25, s * 0.95);
+    const knee = V(0.4 + k * 0.35, Y - 2.25 + lift * 0.5, s * 1.05);
+    const foot = V(k * 0.6, 0.2 + lift, s * 1.08);
+    g.add(mesh(sphere(0.42, 0.42, 0.42, 12, 8), dark, hip.x, hip.y, hip.z));
+    limb(g, hip, knee, 0.4, 0.32, body, 8);
+    g.add(mesh(rb(0.55, 0.7, 0.6, 0.1), plate, (hip.x + knee.x) / 2 + 0.18, (hip.y + knee.y) / 2, hip.z)); // 넓적다리 판
+    g.add(mesh(sphere(0.34, 0.34, 0.34, 10, 8), brass, knee.x, knee.y, knee.z));
+    limb(g, knee, foot.clone().add(V(0, 0.2, 0)), 0.32, 0.26, dark, 8);
+    g.add(mesh(rb(0.35, 0.8, 0.5, 0.08), char, knee.x + 0.2, knee.y - 0.55, knee.z));        // 정강이 판
+    rivets(g, brass, V(knee.x + 0.38, knee.y - 0.25, knee.z), V(knee.x + 0.38, knee.y - 0.85, knee.z), 3, 0.045);
+    g.add(mesh(rb(1.2, 0.32, 0.85, 0.08), dark, foot.x + 0.12, foot.y, foot.z));              // 발
+    for (const dz of [-0.28, 0.28]) g.add(mesh(boxG(0.3, 0.2, 0.25), steelM, foot.x + 0.78, foot.y - 0.04, foot.z + dz)); // 발가락
+  }
+
+  // ── 몸통: 아래가 불룩한 용광로 통 + 위 가슴 장갑
+  const torso = new THREE.Group(); torso.position.set(0, Y, 0); torso.rotation.z = -0.08; g.add(torso);
+  const T = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => { const o = mesh(geo, m, x, y, z); torso.add(o); return o; };
+  const TL = (geo: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number) => { const o = lit(geo, m, x, y, z); torso.add(o); return o; };
+  T(bumpy(new THREE.CylinderGeometry(1.25, 1.05, 1.7, 14), 0.03, 3, 17), body, 0, -0.2, 0);   // 용광로 통
+  for (const yy of [-0.95, 0.55]) T(new THREE.TorusGeometry(1.2 - (yy > 0 ? -0.02 : 0.15), 0.07, 5, 18).rotateX(Math.PI / 2), steelM, 0, yy, 0); // 쇠띠
+  T(rb(2.0, 0.9, 2.4, 0.16), plate, -0.05, 0.9, 0);                                          // 가슴 장갑
+  T(rb(1.6, 0.3, 2.0, 0.1), char, -0.1, 1.42, 0);                                            // 어깨 덮개판
+  // 짝짝이 덧댄 판 + 리벳
+  { const p = T(boxG(0.7, 0.5, 0.05), char, -0.2, 0.0, 1.17); p.rotation.set(0, 0.0, 0.15); }
+  { const p = T(boxG(0.55, 0.6, 0.05), plate, 0.1, -0.35, -1.12); p.rotation.set(0, 0.0, -0.2); }
+  for (const z of [-1.2, 1.2]) rivets(torso, brass, V(-0.8, 0.9, z * 1.01), V(0.8, 0.9, z * 1.01), 5, 0.05);
+  // 배: 열린 용광로 입. 둥근 쇠 테두리, 안쪽 불, 세로 쇠창살
+  const mx = 1.08;
+  T(new THREE.TorusGeometry(0.66, 0.12, 6, 16).rotateY(Math.PI / 2).scale(1, 0.85, 1), dark, mx, -0.2, 0);
+  TL(new THREE.CircleGeometry(0.6, 16).rotateY(Math.PI / 2).scale(1, 0.85, 1), fire, mx - 0.04, -0.2, 0);
+  TL(new THREE.CircleGeometry(0.36, 12).rotateY(Math.PI / 2).scale(1, 0.85, 1), core, mx - 0.02, -0.28, 0);
+  TL(sphere(0.25, 0.18, 0.3, 10, 6), hot, mx - 0.15, -0.5, 0);                               // 쌓인 쇳물 불덩이
+  for (const z of [-0.4, -0.2, 0, 0.2, 0.4]) T(boxG(0.06, 1.0 - Math.abs(z) * 0.8, 0.06), steelM, mx + 0.06, -0.2, z); // 창살
+  T(boxG(0.08, 0.06, 1.1), steelM, mx + 0.06, -0.2, 0);
+  // 배 위 쇳물 흘린 자국 + 달아오른 틈
+  TL(boxG(0.03, 0.04, 0.9), fire, mx + 0.08, 0.35, 0);
+  TL(boxG(0.03, 0.3, 0.05), hot, mx - 0.05, -0.85, 0.5);
+
+  // ── 머리: 가슴 위 낮은 투구, 가로 불빛 눈 틈
+  T(rb(0.75, 0.55, 0.8, 0.12), dark, 0.55, 1.75, 0);
+  TL(boxG(0.04, 0.08, 0.55), hot, 0.94, 1.78, 0);
+  T(boxG(0.5, 0.06, 0.9), char, 0.65, 2.05, 0);                                              // 챙
+
+  // ── 어깨 굴뚝: 굵은 관 둘, 끝이 달아오르고 불티
+  for (const s of [-1, 1]) {
+    const cz = s * 0.95;
+    T(cylG(0.24, 1.7, 10), char, -0.55, 2.35, cz);
+    T(cylG(0.29, 0.1, 10), steelM, -0.55, 1.95, cz);
+    T(cylG(0.29, 0.1, 10), steelM, -0.55, 2.7, cz);
+    T(new THREE.CylinderGeometry(0.32, 0.24, 0.2, 10), dark, -0.55, 3.25, cz);               // 굴뚝 갓
+    TL(new THREE.CircleGeometry(0.2, 10).rotateX(-Math.PI / 2), fire, -0.55, 3.36, cz);
+    TL(sphere(0.06, 0.06, 0.06, 6, 4), hot, -0.5, 3.55, cz + 0.05 * s);                    // 불티
+    TL(sphere(0.04, 0.04, 0.04, 6, 4), fire, -0.62, 3.75, cz - 0.05 * s);
+  }
+  // 등: 풀무 상자 + 관 다발
+  T(rb(0.6, 1.2, 1.4, 0.1), char, -1.3, 0.3, 0);
+  for (const z of [-0.4, 0, 0.4]) T(cylG(0.07, 1.2, 6), steelM, -1.65, 0.3, z);
+
+  // ── 팔: 어깨 공 → 팔뚝 → 화염 방사 노즐 (앞으로 겨냥)
+  for (const s of [-1, 1]) {
+    const swing = -s * sw * 0.2;
+    const sh = V(0.0, Y + 1.0, s * 1.5), el = V(0.55 + swing, Y + 0.05, s * 1.75), wr = V(1.45 + swing, Y - 0.1, s * 1.65);
+    g.add(mesh(bumpy(sphere(0.55, 0.45, 0.5, 12, 8), 0.03, 3, 7 + s), plate, sh.x, sh.y + 0.1, sh.z)); // 어깨 덮개
+    for (let i = 0; i < 3; i++) g.add(mesh(sphere(0.045, 0.045, 0.045, 6, 4), brass, sh.x - 0.3 + i * 0.3, sh.y + 0.5, sh.z));
+    limb(g, sh, el, 0.3, 0.26, dark, 8);
+    g.add(mesh(sphere(0.28, 0.28, 0.28, 10, 8), steelM, el.x, el.y, el.z));
+    limb(g, el, wr, 0.3, 0.26, body, 8);
+    // 노즐 뭉치: 굵은 통 + 방열 고리 + 나팔 주둥이, 안이 불빛
+    const nz = new THREE.Group(); nz.position.copy(wr); g.add(nz);
+    nz.add(mesh(cylX(0.32, 0.28, 0.8, 10), char, 0.2, 0, 0));
+    for (const x of [0.05, 0.3, 0.55]) nz.add(mesh(cylX(0.34, 0.34, 0.07, 10), brass, x, 0, 0));
+    nz.add(mesh(new THREE.CylinderGeometry(0.34, 0.22, 0.35, 10, 1, true).rotateZ(-Math.PI / 2), dark, 0.78, 0, 0));
+    nz.add(lit(new THREE.CircleGeometry(0.3, 10).rotateY(Math.PI / 2), fire, 0.92, 0, 0));
+    nz.add(lit(new THREE.CircleGeometry(0.14, 8).rotateY(Math.PI / 2), core, 0.93, 0, 0));
+    nz.add(lit(sphere(0.06, 0.06, 0.06, 6, 4), hot, 0.95, -0.25, 0));                       // 점화 불씨
+    // 연료관: 등 → 노즐
+    limb(g, V(-1.3, Y + 0.6, s * 0.75), V(-0.3, Y + 0.3, s * 1.75), 0.06, 0.06, dark, 5);
+    limb(g, V(-0.3, Y + 0.3, s * 1.75), V(wr.x - 0.1, wr.y - 0.25, s * 1.7), 0.06, 0.06, dark, 5);
+  }
+  return g;
+}
+
 export const COMMANDER_MODELS: Record<string, Build> = {
   cha_hero: charonHero,
   cha_thrall: chaThrall,
@@ -2443,6 +2718,10 @@ export const COMMANDER_MODELS: Record<string, Build> = {
   mar_skiff: marSkiff,
   mar_spout: marSpout,
   mar_serpent: marSerpent,
+  ign_tosser: ignTosser,
+  ign_flamer: ignFlamer,
+  ign_mortar: ignMortar,
+  ign_giant: ignGiant,
   mag_crab: magCrab,
   mag_golem: magGolem,
   mag_tow: () => magTow(),

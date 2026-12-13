@@ -375,7 +375,6 @@ function stepFirestorm(s: BattleState, ctx: BattleCtx, r: Extract<UltRun, { kind
     if (u.hp > 0) applyBurn(s, u, r.burn);
   }
   emit(s, 'ember', p, BURN_COLOR, { count: 6, speed: 140, life: 0.7, size: 3.5, dir: -Math.PI / 2, spread: 2.2 });
-  emit(s, 'smoke', p, '#3a2a22', { count: 2, speed: 50, life: 1.2, size: 14, drag: 1.5 });
   s.shake = Math.max(s.shake, 0.12);
   return true;
 }

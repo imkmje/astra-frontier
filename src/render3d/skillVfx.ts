@@ -422,9 +422,9 @@ function firePoolShow(e: ActiveEffectState, ground: Ground): Show {
       const fade = live ? clamp01((fx.duration - el) / 0.8) : clamp01(1 - after / 0.5) * 0.3;
       const fl = 0.8 + 0.2 * Math.sin(t * 11 + e.id) * Math.sin(t * 7.3);
       crack.scale.setScalar(R * (0.6 + 0.4 * rise));
-      (glow.material as THREE.MeshBasicMaterial).opacity = 0.35 * fade * rise;
-      (crack.material as THREE.MeshBasicMaterial).opacity = 0.55 * fade * fl;
-      (hot.material as THREE.MeshBasicMaterial).opacity = 0.3 * fade * fl;
+      (glow.material as THREE.MeshBasicMaterial).opacity = 0.18 * fade * rise;
+      (crack.material as THREE.MeshBasicMaterial).opacity = 0.38 * fade * fl;
+      (hot.material as THREE.MeshBasicMaterial).opacity = 0.1 * fade * fl;
       for (const b of sparks) {
         const k = b.userData.k as number, ph = (t * 0.9 + k * 2.3) % 1, a = k * Math.PI * 2 + e.id;
         const rr = R * (0.2 + 0.7 * ((k * 5.7) % 1));
@@ -1064,10 +1064,10 @@ class FireTwister {
     this.inner.scale.set(R * 0.5, R * 1.9 * rise, R * 0.5);
     this.core.scale.set(R * 0.16, R * 2.1 * rise, R * 0.16);
     const fl = 0.85 + 0.15 * Math.sin(t * 13);
-    (this.outer.material as THREE.MeshBasicMaterial).opacity = 0.7 * k * fl;
-    (this.inner.material as THREE.MeshBasicMaterial).opacity = 0.65 * k;
-    (this.core.material as THREE.MeshBasicMaterial).opacity = 0.5 * k * fl;
-    (this.base.material as THREE.MeshBasicMaterial).opacity = 0.45 * k;
+    (this.outer.material as THREE.MeshBasicMaterial).opacity = 0.4 * k * fl;
+    (this.inner.material as THREE.MeshBasicMaterial).opacity = 0.32 * k;
+    (this.core.material as THREE.MeshBasicMaterial).opacity = 0.22 * k * fl;
+    (this.base.material as THREE.MeshBasicMaterial).opacity = 0.22 * k;
     (this.scorch.material as THREE.MeshBasicMaterial).opacity = (0.4 + 0.2 * Math.sin(t * 7)) * k;
     this.embers.forEach((d, i) => {
       const f = ((age * 0.7 + i / this.embers.length) % 1);           // 바닥(0) → 꼭대기(1)로 감겨 오른다
