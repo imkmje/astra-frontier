@@ -999,7 +999,7 @@ export class Battle3D {
       const d = p.def;
       const color = d.color ?? (p.side === 'player' ? '#ffd08a' : '#ff8a5a');
       const c = col(color);
-      const fx = p.from.x * S, fz = p.from.y * S, fy = this.hf.at(fx, fz) + 1.6;
+      const fx = p.from.x * S, fz = p.from.y * S, fy = this.hf.at(fx, fz) + (d.fromY ?? 1.6);
       const x = p.pos.x * S, z = p.pos.y * S;
       const tx = p.target.x * S, tz = p.target.y * S;
       const dx = tx - fx, dz = tz - fz; const dist = Math.hypot(dx, dz) || 1;

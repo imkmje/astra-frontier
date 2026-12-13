@@ -8,10 +8,12 @@ import { emit } from './fx';
 import { heroAbsorbPulse, heroUnit } from './hero';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
-import type { BattleState, MechanicOwner, UltRun, UltSpecial, UnitState, Vec2 } from './types';
+import type { BattleState, ProjectileDef, MechanicOwner, UltRun, UltSpecial, UnitState, Vec2 } from './types';
 
 /** 궁극기 피해는 보스에게 절반 (effects.ts 의 ULT_BOSS_MUL 과 같은 값) */
 const BOSS_MUL = 0.5;
+/** 4.67 레녹스 비행 포격 광선 (그림만: 피해는 damageArea 로 따로 준다) */
+const SKY_RAY: ProjectileDef = { style: 'rail', speed: 0, color: '#ffe9a8', trailLength: 0, splashRadius: 0, fromY: 6 };
 /** 4.56 망자의 행진: 끝날 때 터지는 파동 반지름·빛 */
 const MARCH_BURST_R = 90;
 const MARCH_COLOR = '#b9a6ff';
@@ -192,6 +194,13 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
     foes.sort((a, b) => a.uid - b.uid);
     const t = foes[Math.floor(s.time / r.interval) % foes.length];
     damageArea(s, ctx, 'player', t.pos, r.splash, r.damage, 1, h.uid, 0, BOSS_MUL);
+    // 4.67 손바닥 광선이 레녹스에서 적까지 실제로 그어지게 (피해는 위에서 이미 줬다 → 그림만)
+    s.projectiles.push({
+      id: s.nextId++, ownerUid: h.uid, side: h.side, from: { ...h.pos }, pos: { ...t.pos }, target: { ...t.pos },
+      targetUid: null, targetPointId: null, damage: 0, siegeMultiplier: 1, def: SKY_RAY,
+      progress: 1, trail: [], impacted: false, fade: 0,
+    });
+    h.recoil = 1;   // 쏘는 자세
     emit(s, 'flash', t.pos, '#fff1c2', { life: 0.15, size: r.splash * 1.4 });
     emit(s, 'spark', t.pos, '#ffd36b', { count: 6, speed: 160, life: 0.35, size: 2.5 });
     const d = Math.atan2(t.pos.y - h.pos.y, t.pos.x - h.pos.x);

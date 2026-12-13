@@ -744,7 +744,7 @@ export class UnitLayer {
       if (u.skyFrom !== undefined && u.skyUntil !== undefined && now < u.skyUntil + 0.6) {
         const up = Math.min(1, (now - u.skyFrom) / 0.6), down = Math.min(1, Math.max(0, (u.skyUntil + 0.6 - now) / 0.6));
         const e = Math.min(up, down);
-        lift += e * e * (3 - 2 * e) * 7;
+        lift += e * e * (3 - 2 * e) * 4;   // 4.67: 7 → 4 (너무 높아 화면 위로 사라지던 것)
       }
       const yaw = -u.facing;
       const tyaw = -u.turretAngle;

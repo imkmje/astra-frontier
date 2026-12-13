@@ -125,6 +125,8 @@ export interface ProjectileDef {
   trailLength?: number;   // 궤적 잔상 길이
   splashRadius?: number;  // 0 이면 단일 대상
   arc?: boolean;          // 포물선 (포탄/수류탄)
+  /** 4.67 그림 전용: 쏘는 자리 높이(m). 하늘에 떠서 쏘는 레녹스 궁극기 광선 */
+  fromY?: number;
   /** 한 번 공격에 쏘는 발 수 (다중 포신). 목표 주변에 조금씩 흩어져 떨어진다. 기본 1 */
   volley?: number;
   /** (3.33) 맞은 적을 duration 초 동안 이동 속도 × factor 로 느리게 한다 (범위 탄이면 범위 안 모두) */

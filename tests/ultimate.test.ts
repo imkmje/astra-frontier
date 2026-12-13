@@ -401,7 +401,11 @@ describe('궁극기 (4.48)', () => {
       const hp0 = h.hp;
       damageArea(s, ctx, 'enemy', h.pos, 30, 5000, 1, null, 999);
       expect(h.hp).toBe(hp0);
-      runFor(s, ctx, 3);
+      // 4.67: 쏠 때마다 레녹스에서 적까지 광선이 그어진다 (그림 전용, 높이 띄워서)
+      let ray = false;
+      for (const end = s.time + 1; s.time < end && !ray;) { step(s, ctx); ray = s.projectiles.some((p) => p.ownerUid === h.uid && (p.def.fromY ?? 0) > 3); }
+      expect(ray).toBe(true);
+      runFor(s, ctx, 2);
       expect(foe.hp).toBeLessThan(100000 - 70 * 5);
       expect(h.skyUntil).toBeGreaterThan(s.time);
       runFor(s, ctx, 7.5);
