@@ -1,13 +1,14 @@
 import type { CommanderDef, UnitFilter } from '../../engine/types';
 
 /**
- * 이온 — 위상 기원의 영웅형 사령관 (4.55). 사람이 아니라 결정 생명체다.
- * 정체성: 접힌 공간의 갈라진 틈에서 자라난 칼날 결정. 몸이 따로 없고, 위상 핵 하나가 결정 칼날 여럿을 붙들고 떠다닌다.
+ * 이온 — 위상 기원의 영웅형 사령관 (4.55). (4.69) 「틈의 검객」: 사람처럼 서 있지만 사람이 아니다.
+ * 정체성: 접힌 공간의 틈에서 걸어 나온 검객. 몸이 얇은 단면으로 썰려 공간에 어긋나 있고, 그 틈으로만 빛이 샌다.
+ * 얼굴은 흑요석 가면, 두 팔 끝이 휘어진 위상 칼날이다.
  *  - 평타는 좁은 칼날 긋기. 빠르고, 한 대상에 몰아 넣는다.
  *  - 고유 장치 '위상 돌진': 누른 곳으로 공간을 건너뛰고(지형 무시), 지나온 길의 적을 베고 묶는다.
  *  - 진화: 처치로 단계가 오르면 결정 단검 → 연쇄 위상 베기(벤 칼날이 곁의 적에게 튄다) → 잔상 분신(분신 결정이 따라 싸운다).
  *  - 궁극기 '위상 폭풍': 4초 동안 맞지 않고, 둘레 적 사이를 건너다니며 벤다.
- * 병력은 이온에게서 떨어져 나온 작은 결정들.
+ * 병력은 이온이 벤 공간의 틈이 굳어 생긴 칼날 결정들.
  */
 const HERO = 'ion_hero';
 const IDS = ['ion_shard', 'ion_needle', 'ion_warden'];
@@ -19,9 +20,9 @@ const EDGE = '#7fe9ff';
 const commander: CommanderDef = {
   id: 'ion',
   name: '이온',
-  title: '위상 칼날 결정',
+  title: '틈의 검객',
   origin: '위상',
-  description: '“……틈. 보인다.” 접힌 공간의 갈라진 틈에서 자라난 칼날 결정 생명체. 몸이 따로 없고, 빛나는 위상 핵 하나가 결정 칼날 여럿을 붙들고 떠다닙니다. 다른 결정들은 그를 ‘틈을 먹는 것’이라 부릅니다. 가장 큰 적의 빈틈으로 먼저 건너가 벱니다.',
+  description: '“……틈. 보인다.” 접힌 공간의 틈에서 걸어 나온 검객. 사람처럼 서 있지만 몸이 얇은 단면으로 썰려 공간에 어긋나 있고, 그 틈으로만 빛이 샙니다. 얼굴은 흑요석 가면, 두 팔 끝은 휘어진 위상 칼날입니다. 위상 종족은 그를 ‘틈을 먹는 것’이라 부릅니다. 가장 큰 적의 빈틈으로 먼저 건너가 벱니다.',
   themeColor: EDGE,
   order: 23,
   startingSquad: [{ unitId: 'ion_shard', count: 3 }],
@@ -29,8 +30,8 @@ const commander: CommanderDef = {
     callName: '이온',
     unit: {
       id: HERO,
-      name: '칼날 결정 이온',
-      description: '위상 핵이 결정 칼날 여럿을 붙들고 떠다니는 결정 생명체. 좁고 빠르게 그어 한 적에게 몰아 넣습니다. 단계가 오르면 벤 칼날이 곁의 적에게 튀고, 끝내는 잔상 결정이 함께 싸웁니다. 깨져도 잠시 뒤 기지에서 다시 자라납니다.',
+      name: '틈의 검객 이온',
+      description: '두 팔 끝의 위상 칼날로 좁고 빠르게 그어 한 적에게 몰아 넣습니다. 벤 자리에는 공간이 갈라진 자국이 남습니다. 단계가 오르면 벤 칼날이 곁의 적에게 튀고, 끝내는 이온의 잔상이 함께 싸웁니다. 쓰러져도 잠시 뒤 기지의 틈에서 다시 걸어 나옵니다.',
       side: 'player',
       tags: ['mech', 'light'],
       cost: { alloy: 0, ether: 0 },
@@ -49,7 +50,7 @@ const commander: CommanderDef = {
     evolve: [
       { atTier: 2, name: '연쇄 위상 베기', description: '벤 칼날이 곁(150)의 다른 적 2기에게 튑니다(절반 피해).',
         modifiers: [{ stat: 'chain', op: 'add', value: 2 }] },
-      { atTier: 3, name: '잔상 분신', description: '곁에 적이 있으면 10초마다 잔상 결정 2기가 떨어져 나와 8초 동안 함께 싸웁니다.',
+      { atTier: 3, name: '잔상 분신', description: '곁에 적이 있으면 10초마다 어긋난 공간에서 이온의 잔상 2기가 떨어져 나와 8초 동안 함께 싸웁니다.',
         modifiers: [{ stat: 'chain', op: 'add', value: 1 }],
         clones: { unitId: 'ion_shade', every: 10, count: 2, life: 8 } },
     ],
@@ -107,7 +108,7 @@ const commander: CommanderDef = {
     {
       id: 'ion_shard',
       name: '칼날 조각',
-      description: '이온에게서 떨어져 나온 작은 칼날 결정. 떠다니며 붙은 적을 긋습니다.',
+      description: '이온이 벤 공간의 틈이 굳어 생긴 작은 칼날 결정. 떠다니며 붙은 적을 긋습니다.',
       side: 'player',
       tags: ['mech', 'light'],
       cost: { alloy: 60, ether: 0 },
