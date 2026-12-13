@@ -106,20 +106,21 @@ export function classify(def: UnitDef): { kind: ModelKind; variant: Variant } {
 
 /**
  * 4.73 유성락 화면 연출 (빠른 이동처럼 보이던 것을 "높이 뛰어올랐다가 내리꽂기"로):
- * 0~8% 웅크림 → 8~40% 제자리에서 곧게 솟구침 → 40~68% 하늘 높이 떠서 떨어질 자리 위로 → 68~100% 점점 빨라지며 수직으로 내리꽂힘
+ * 0~6% 웅크림 → 6~30% 제자리에서 곧게 솟구침 → 30~50% 하늘 높이 떠서 떨어질 자리 위로 → 50~100% 점점 빨라지며 수직으로 내리꽂힘
+ * (4.76: 떨어지는 장면이 0.6초라 눈에 안 보인다는 말에, 전체 2.8초·낙하 1.4초로 늘리고 가속을 누그러뜨림)
  */
 export const DIVE_HEIGHT = 13;   // 3D 높이 단위 (게임 좌표 ×0.1). 꼭대기에선 화면 위쪽으로 거의 벗어난다 (하늘 높이 뛴 느낌)
-export const DIVE_RISE_END = 0.4, DIVE_FALL_START = 0.68;
+export const DIVE_RISE_END = 0.3, DIVE_FALL_START = 0.5;
 export function diveOffset(u: UnitState, now: number): { x: number; y: number; lift: number; pitch: number; squash: number } | null {
   if (!u.diveFrom || !u.diveTo || u.diveAt === undefined || u.diveLand === undefined || now < u.diveAt || now >= u.diveLand) return null;
   const k = (now - u.diveAt) / Math.max(0.01, u.diveLand - u.diveAt);
   const f = u.diveFrom, to = u.diveTo, H = DIVE_HEIGHT;
-  if (k < 0.08) {
-    const c = Math.sin((k / 0.08) * Math.PI);
+  if (k < 0.06) {
+    const c = Math.sin((k / 0.06) * Math.PI);
     return { x: f.x, y: f.y, lift: -0.25 * c, pitch: 0.25 * c, squash: 0.18 * c };
   }
   if (k < DIVE_RISE_END) {
-    const r = (k - 0.08) / (DIVE_RISE_END - 0.08);
+    const r = (k - 0.06) / (DIVE_RISE_END - 0.06);
     return { x: f.x, y: f.y, lift: H * (1 - (1 - r) ** 2), pitch: -0.25 * (1 - r), squash: -0.12 * (1 - r) };
   }
   if (k < DIVE_FALL_START) {
@@ -128,7 +129,7 @@ export function diveOffset(u: UnitState, now: number): { x: number; y: number; l
     return { x: f.x + (to.x - f.x) * e, y: f.y + (to.y - f.y) * e, lift: H, pitch: 0.9 * e, squash: 0 };
   }
   const r = (k - DIVE_FALL_START) / (1 - DIVE_FALL_START);
-  return { x: to.x, y: to.y, lift: H * (1 - r * r * r), pitch: 0.9 + 0.35 * r, squash: -0.15 * r };
+  return { x: to.x, y: to.y, lift: H * (1 - r * r), pitch: 0.9 + 0.35 * r, squash: -0.15 * r };
 }
 
 /* ───────────── 재질 바꾸기 ───────────── */

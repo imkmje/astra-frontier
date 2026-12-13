@@ -101,7 +101,7 @@ describe('케일 (4.70)', () => {
     damageUnit(s, ctx, h, 500, null, 0);
     expect(h.hp).toBe(mid);
     expect(near.hp).toBe(hp0);
-    run(s, ctx, 1.5);
+    run(s, ctx, 2.5);
     expect(Math.hypot(h.pos.x - at.x, h.pos.y - at.y)).toBeLessThan(30);
     expect(near.hp).toBeLessThan(hp0);
     expect(near.chilledUntil ?? 0).toBeGreaterThan(s.time);
