@@ -72,7 +72,7 @@ function build(ph: number): THREE.Group {
   const a0 = p * TAU;
 
   const body = stone(0xb2c4c6), fold = stone(0x95a9ac), dark = stone(0x52666a), pale = stone(0xe2ecea, 0.5), gold = stone(0xb8c8c4, 0.35);
-  const ice = iceM(0x9fe8dc, 0.78, 0.12), iceB = iceM(0xc8fff4, 0.85, 0.2), veil = iceM(0xaef2e6, 0.6, 0.25);
+  const ice = iceM(0x9fe8dc, 0.78, 0.06), iceB = iceM(0xc8fff4, 0.85, 0.08), veil = iceM(0xaef2e6, 0.6, 0.1);
   const glow = glowMat(0x8ff0dc, 3), glowHot = glowMat(0xe2fff9, 3.6);
 
   const g = new THREE.Group();

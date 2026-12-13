@@ -80,9 +80,9 @@ function build(ph: number): THREE.Group {
   const a0 = p * TAU;
 
   const hull = snow(0xc6d3dd), hull2 = snow(0xe4ecf1, 0.45), dark = snow(0x34404c, 0.6), trim = snow(0x7d93a6, 0.5), steel = snow(0x5d6b78, 0.35);
-  const glacier = iceM(0xbfe8ff, 0.78, 0.15), iceD = iceM(0x8fd2f5, 0.85, 0.2), frost = iceM(0xe8f6ff, 0.9, 0.1);
+  const glacier = iceM(0xa8dcf5, 0.8, 0.04), iceD = iceM(0x7cc4ea, 0.86, 0.06), frost = iceM(0xd6eefa, 0.9, 0.02);
   const glow = glowMat(0x9fd8ff, 3), glowHot = glowMat(0xe6f6ff, 3.6);
-  const breath = kit(new THREE.MeshStandardMaterial({ color: 0xdff4ff, emissive: 0x9fd8ff, emissiveIntensity: 0.6, transparent: true, opacity: 0.4, depthWrite: false, roughness: 0.6, side: THREE.DoubleSide }));
+  const breath = kit(new THREE.MeshStandardMaterial({ color: 0xdff4ff, emissive: 0x9fd8ff, emissiveIntensity: 0.3, transparent: true, opacity: 0.32, depthWrite: false, roughness: 0.6, side: THREE.DoubleSide }));
 
   const g = new THREE.Group();
 
@@ -165,7 +165,8 @@ function build(ph: number): THREE.Group {
   for (const s of [-1, 1]) {
     put(T, rbox(1.1, 0.4, 0.75, 0.12), hull, -0.05, 0.7, s * 1.25, s * 0.15, 0, 0);
     put(T, box(1.12, 0.06, 0.06), trim, -0.05, 0.52, s * 1.6);
-    put(T, bumpy(new THREE.IcosahedronGeometry(0.62, 1).scale(1.15, 0.85, 0.9), 0.12, 3.5, s * 5), glacier, -0.15, 1.2, s * 1.2);
+    put(T, bumpy(new THREE.IcosahedronGeometry(0.62, 0).scale(1.15, 0.85, 0.9), 0.1, 3.5, s * 5), glacier, -0.15, 1.2, s * 1.2);
+    put(T, bumpy(new THREE.DodecahedronGeometry(0.4, 0).scale(1, 0.8, 1.1), 0.1, 4, s * 9), iceD, -0.55, 1.0, s * 1.3);
     put(T, bumpy(new THREE.IcosahedronGeometry(0.3, 0).scale(1, 1.3, 1), 0.08, 4, s * 7), iceD, 0.25, 1.35, s * 1.0);
     crystal(T, glacier, V(-0.35, 1.3, s * 1.35), V(-0.3, 1, s * 0.4), 0.8, 0.09);
     crystal(T, iceD, V(-0.05, 1.4, s * 1.1), V(0.1, 1, s * 0.15), 0.55, 0.07);

@@ -102,14 +102,14 @@ function build(ph: number): THREE.Group {
   const body = grp(root, 0, Y, 0, 0, 0, -0.1);                               // 앞으로 살짝 굽은 몸
 
   // ── 수의: 아래로 갈수록 가늘어지는 옷자락 (아랫단은 들쭉날쭉)
-  const robeP = [[0.2, -0.1], [0.5, 0.35], [0.82, 1.0], [1.0, 1.7], [1.12, 2.3], [1.05, 2.6], [0.7, 2.85], [0.3, 2.95]].map(([r, y]) => new THREE.Vector2(r, y));
+  const robeP = [[0.12, -0.1], [0.32, 0.4], [0.58, 1.0], [0.8, 1.7], [0.98, 2.25], [0.95, 2.55], [0.62, 2.8], [0.3, 2.92]].map(([r, y]) => new THREE.Vector2(r, y));
   const robe = new THREE.LatheGeometry(robeP, 14);
   { const p = robe.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < 0.5) { const a = Math.atan2(p.getZ(i), p.getX(i)); p.setY(i, y - Math.abs(Math.sin(a * 3.5)) * 0.35); } }
     robe.computeVertexNormals(); }
   put(body, robe, cloth);
   // 어깨 망토: 넓게 덮고 끝이 해졌다
-  const capeP = [[1.5, 1.85], [1.4, 2.25], [1.05, 2.65], [0.55, 2.9]].map(([r, y]) => new THREE.Vector2(r, y));
+  const capeP = [[1.3, 1.8], [1.25, 2.25], [0.95, 2.65], [0.5, 2.9]].map(([r, y]) => new THREE.Vector2(r, y));
   const cape = new THREE.LatheGeometry(capeP, 16);
   { const p = cape.attributes.position as THREE.BufferAttribute;
     for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y < 1.9) { const a = Math.atan2(p.getZ(i), p.getX(i)); p.setY(i, y - Math.abs(Math.sin(a * 4)) * 0.3); } }
@@ -117,18 +117,18 @@ function build(ph: number): THREE.Group {
   put(body, cape, cloth2);
   // 해진 자락: 옷자락 아랫단과 망토 끝에서 늘어져 펄럭인다
   for (let k = 0; k < 9; k++) {
-    const a = (k / 9) * TAU + 0.2, r = 0.75;
+    const a = (k / 9) * TAU + 0.2, r = 0.6;
     const o = grp(body, Math.cos(a) * r, 0.75, Math.sin(a) * r, 0, Math.PI / 2 - a, 0);
     put(o, tatter(0.5, 1.1 + (k % 3) * 0.3 + (Math.cos(a) < 0 ? 0.45 : 0), t, k * 1.3, 0.45), k % 2 ? cloth : cloth2);
   }
   for (let k = 0; k < 10; k++) {
-    const a = (k / 10) * TAU, r = 1.4;
+    const a = (k / 10) * TAU, r = 1.22;
     const o = grp(body, Math.cos(a) * r, 1.95, Math.sin(a) * r, 0, Math.PI / 2 - a, 0);
     put(o, tatter(0.5, 0.7 + (k % 2) * 0.3, t, k * 2.1, 0.15), cloth2);
   }
 
   // ── 두건: 앞으로 숙인 고깔, 트인 얼굴은 어둠, 두 눈 + 촛불 관
-  const head = grp(body, 0.4, 3.05, 0, 0, 0, -0.25); head.scale.setScalar(1.2);
+  const head = grp(body, 0.6, 2.9, 0, 0, 0, -0.35); head.scale.setScalar(1.15);
   put(head, new THREE.SphereGeometry(0.62, 14, 10), cloth);
   put(head, new THREE.ConeGeometry(0.5, 1.2, 10).rotateZ(Math.PI / 2 + 0.85), cloth, -0.42, 0.3, 0);   // 뒤로 늘어진 고깔
   put(head, new THREE.SphereGeometry(0.46, 12, 8).scale(0.7, 1, 1), voidM, 0.3, -0.05, 0);
@@ -148,22 +148,23 @@ function build(ph: number): THREE.Group {
   const FX = -1.0, BY = 2.75;
   put(body, new THREE.BoxGeometry(0.22, 0.22, 3.6), iron, FX, BY, 0);
   for (const s of [-1, 1]) {
-    put(body, new THREE.BoxGeometry(0.16, 1.5, 0.16), iron, FX, BY + 0.75, s * 0.85);
+    put(body, new THREE.BoxGeometry(0.16, 1.7, 0.16), iron, FX, BY + 0.85, s * 0.95);
+    put(body, new THREE.BoxGeometry(0.08, 1.2, 0.08), patina, FX + 0.1, BY + 0.85, s * 0.95);
     put(body, new THREE.OctahedronGeometry(0.16, 0), patina, FX, BY, s * 1.8);
     put(body, new THREE.ConeGeometry(0.09, 0.4, 4), iron, FX, BY + 0.2, s * 1.8);
   }
-  put(body, new THREE.TorusGeometry(0.85, 0.08, 5, 16, Math.PI).rotateY(Math.PI / 2), iron, FX, BY + 1.5, 0);
-  put(body, new THREE.TorusGeometry(0.85, 0.025, 4, 16, Math.PI).rotateY(Math.PI / 2), patina, FX + 0.1, BY + 1.5, 0);
-  put(body, new THREE.OctahedronGeometry(0.14, 0), fire, FX, BY + 2.42, 0);
+  put(body, new THREE.TorusGeometry(0.95, 0.09, 5, 18, Math.PI).rotateY(Math.PI / 2), iron, FX, BY + 1.7, 0);
+  put(body, new THREE.TorusGeometry(0.95, 0.03, 4, 18, Math.PI).rotateY(Math.PI / 2), patina, FX + 0.1, BY + 1.7, 0);
+  put(body, new THREE.OctahedronGeometry(0.16, 0), fire, FX, BY + 2.85, 0);
   // 큰 종: 아치 꼭대기에서 앞뒤로 흔들린다
-  const big = grp(body, FX, BY + 2.25, 0, 0, 0, moving ? Math.sin(t) * 0.32 : 0.12);
+  const big = grp(body, FX, BY + 2.55, 0, 0, 0, moving ? Math.sin(t) * 0.32 : 0.12);
   put(big, new THREE.CylinderGeometry(0.03, 0.03, 0.15, 6), iron, 0, -0.05, 0);
-  put(big, bellGeo(0.75, 1.25), bronze, 0, -0.1, 0);
-  put(big, new THREE.TorusGeometry(0.72, 0.05, 5, 24).rotateX(Math.PI / 2), patina, 0, -1.25, 0);
-  put(big, new THREE.TorusGeometry(0.45, 0.025, 4, 24).rotateX(Math.PI / 2), eye, 0, -0.55, 0);      // 종 허리 넋 글자 띠
+  put(big, bellGeo(0.8, 1.35), bronze, 0, -0.1, 0);
+  put(big, new THREE.TorusGeometry(0.77, 0.05, 5, 24).rotateX(Math.PI / 2), patina, 0, -1.35, 0);
+  put(big, new THREE.TorusGeometry(0.48, 0.025, 4, 24).rotateX(Math.PI / 2), eye, 0, -0.6, 0);      // 종 허리 넋 글자 띠
   const clap = grp(big, 0, -0.25, 0, 0, 0, moving ? -Math.sin(t) * 0.25 : 0);
-  put(clap, new THREE.CylinderGeometry(0.03, 0.03, 0.9, 6), iron, 0, -0.45, 0);
-  put(clap, new THREE.SphereGeometry(0.15, 10, 8), fire, 0, -0.95, 0);
+  put(clap, new THREE.CylinderGeometry(0.03, 0.03, 1.0, 6), iron, 0, -0.5, 0);
+  put(clap, new THREE.SphereGeometry(0.16, 10, 8), fire, 0, -1.05, 0);
   // 멍에 끝 작은 종 둘씩: 사슬에 매달려 엇갈려 흔들린다
   for (const s of [-1, 1]) for (const dz of [0, -0.45]) {
     const z = s * (1.75 + dz);
@@ -184,7 +185,7 @@ function build(ph: number): THREE.Group {
   // ── 팔: 넓은 소매 + 앙상한 손. 오른손(+z) 종 지팡이, 왼손(-z) 흔들리는 향로
   for (const s of [-1, 1]) {
     const sway = moving ? Math.sin(t + (s > 0 ? 0 : Math.PI)) * 0.12 : 0;
-    const sh = V(0.15, 2.45, s * 1.05), el = V(0.75 + sway, 1.75, s * 1.4), wr = V(1.25 + sway, 1.55, s * 1.15);
+    const sh = V(0.2, 2.4, s * 0.95), el = V(0.8 + sway, 1.7, s * 1.3), wr = V(1.3 + sway, 1.5, s * 1.05);
     rod(body, sh, el, 0.3, 0.22, cloth, 10);
     rod(body, el, wr, 0.16, 0.24, cloth, 10);
     put(body, new THREE.CylinderGeometry(0.34, 0.24, 0.35, 10, 1, true), cloth2, wr.x - 0.08, wr.y, wr.z, 0, 0, Math.PI / 2 + 0.3);   // 벌어진 소맷부리

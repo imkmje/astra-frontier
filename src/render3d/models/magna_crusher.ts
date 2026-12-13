@@ -79,7 +79,7 @@ function build(ph: number): THREE.Group {
   const live = ph >= 0, p = live ? ph : 0;
   const wave = live ? Math.sin(p * TAU) : 0;
 
-  const body = rust(0x6e5038), dark = rust(0x2e2620), tread = rust(0x2a2622), wheel = rust(0x4a3e34);
+  const body = rust(0x7d5c3c), dark = rust(0x2e2620), tread = rust(0x2a2622), wheel = rust(0x4a3e34);
   const steel = paint(0x8a8478, 0.45), yel = paint(0xc9a030), red = paint(0xb03a2a), silver = paint(0xd8d8d0, 0.35);
   const scrapA = rust(0x5a4636), scrapB = rust(0x7a3a2a), scrapC = rust(0x4e5650);
   const glow = glowMat(0xffcf5a, 2.8), windowM = glowMat(0xffcf5a, 1.3), beacon = glowMat(0xff9a3a, 3.2);
@@ -91,29 +91,29 @@ function build(ph: number): THREE.Group {
   // ── 무한궤도 둘: 마디가 고리를 따라 돌고, 앞뒤 톱니가 구른다
   const spin = -p * TAU;                       // 톱니 아홉 개가 한 주기에 한 바퀴
   for (const s of [-1, 1]) {
-    const z = s * 1.12;
+    const z = s * 1.28;
     for (let i = 0; i < TN; i++) {
       const [x, y, a] = trackAt(i * PITCH + p * LINKS_PER_CYCLE * PITCH);
-      put(g, box(PITCH * 0.82, 0.09, 0.66), tread, x, y, z, 0, 0, a);
-      if (i % 2 === 0) put(g, box(0.06, 0.05, 0.68), steel, x - Math.sin(a) * 0.06, y + Math.cos(a) * 0.06, z, 0, 0, a); // 마디 돌기 (바깥쪽)
+      put(g, box(PITCH * 0.82, 0.09, 0.78), tread, x, y, z, 0, 0, a);
+      if (i % 2 === 0) put(g, box(0.06, 0.05, 0.8), steel, x - Math.sin(a) * 0.06, y + Math.cos(a) * 0.06, z, 0, 0, a); // 마디 돌기 (바깥쪽)
     }
-    put(g, rbox(2 * TX, 0.5, 0.5, 0.08), dark, 0, TY, z);                                   // 궤도 틀
+    put(g, rbox(2 * TX, 0.5, 0.62, 0.08), dark, 0, TY, z);                                   // 궤도 틀
     for (const sx of [-1, 1]) {                                                             // 앞뒤 구동 톱니
-      put(g, cylZ(TR - 0.05, 0.56, 18), wheel, sx * TX, TY, z);
-      put(g, cylZ(0.17, 0.66, 8), yel, sx * TX, TY, z);
-      for (let k = 0; k < 9; k++) { const a = spin + (k / 9) * TAU; put(g, box(0.12, 0.13, 0.5), wheel, sx * TX + Math.cos(a) * (TR - 0.04), TY + Math.sin(a) * (TR - 0.04), z, 0, 0, a); }
-      for (let k = 0; k < 3; k++) { const a = spin + (k / 3) * TAU; put(g, box(0.07, TR * 1.4, 0.04), dark, sx * TX, TY, z + s * 0.3, 0, 0, a); } // 바퀴살
+      put(g, cylZ(TR - 0.05, 0.68, 18), wheel, sx * TX, TY, z);
+      put(g, cylZ(0.17, 0.78, 8), yel, sx * TX, TY, z);
+      for (let k = 0; k < 9; k++) { const a = spin + (k / 9) * TAU; put(g, box(0.12, 0.13, 0.62), wheel, sx * TX + Math.cos(a) * (TR - 0.04), TY + Math.sin(a) * (TR - 0.04), z, 0, 0, a); }
+      for (let k = 0; k < 3; k++) { const a = spin + (k / 3) * TAU; put(g, box(0.07, TR * 1.4, 0.04), dark, sx * TX, TY, z + s * 0.36, 0, 0, a); } // 바퀴살
     }
-    for (let k = 0; k < 4; k++) put(g, cylZ(0.2, 0.6, 12), wheel, -0.9 + k * 0.6, TY - TR + 0.24, z);  // 아래 굴림 바퀴
+    for (let k = 0; k < 4; k++) put(g, cylZ(0.2, 0.72, 12), wheel, -0.9 + k * 0.6, TY - TR + 0.24, z);  // 아래 굴림 바퀴
     // 옆 덮개판: 위 절반만 덮어 바퀴가 보인다. 노랑·검정 경고 띠
-    put(g, box(2.6, 0.26, 0.05), body, 0, TY + 0.22, z + s * 0.34);
-    for (let k = 0; k < 7; k++) put(g, box(0.18, 0.2, 0.03), k % 2 ? dark : yel, -1.05 + k * 0.35, TY + 0.22, z + s * 0.375, 0, 0, 0.5);
-    for (const x of [-1.2, 0, 1.2]) put(g, cyl(0.035, 0.05, 6).rotateX(Math.PI / 2), silver, x, TY + 0.32, z + s * 0.37);
+    put(g, box(2.6, 0.26, 0.05), body, 0, TY + 0.22, z + s * 0.4);
+    for (let k = 0; k < 7; k++) put(g, box(0.18, 0.2, 0.03), k % 2 ? dark : yel, -1.05 + k * 0.35, TY + 0.22, z + s * 0.435, 0, 0, 0.5);
+    for (const x of [-1.2, 0, 1.2]) put(g, cyl(0.035, 0.05, 6).rotateX(Math.PI / 2), silver, x, TY + 0.32, z + s * 0.43);
   }
 
   // ── 아래 차체: 궤도 사이 상자 + 앞 압착 턱
-  put(g, rbox(3.0, 0.55, 1.6, 0.08), body, 0, 0.78, 0);
-  put(g, box(2.6, 0.08, 1.7), dark, -0.1, 1.08, 0);
+  put(g, rbox(3.0, 0.55, 1.9, 0.08), body, 0, 0.78, 0);
+  put(g, box(2.6, 0.08, 2.0), dark, -0.1, 1.08, 0);
   for (const s of [-1, 1]) put(g, box(0.1, 0.18, 0.28), glow, 1.52, 0.9, s * 0.62);                 // 앞 등
   // 압착 턱: 아래 턱(고정) + 위 턱(경첩에서 여닫힘), 둘 다 이빨
   const chomp = live ? 0.5 + 0.5 * Math.sin(p * TAU * 2) : 0.4;
@@ -139,30 +139,32 @@ function build(ph: number): THREE.Group {
   const up = new THREE.Group(); up.position.set(-0.2, 1.12, 0); up.rotation.y = live ? wave * 0.1 : 0.05; g.add(up);
   put(up, cyl(0.95, 0.16, 20), dark, 0, 0.08, 0);                                                    // 회전 고리
   for (let k = 0; k < 20; k++) { const a = (k / 20) * TAU; put(up, box(0.1, 0.12, 0.08), steel, Math.cos(a) * 0.97, 0.08, Math.sin(a) * 0.97, 0, -a, 0); }
-  put(up, rbox(2.7, 0.42, 1.95, 0.08), body, -0.2, 0.37, 0);                                        // 상부 갑판
-  for (let k = 0; k < 5; k++) put(up, box(0.03, 0.06, 1.97), dark, -1.4 + k * 0.5, 0.5, 0);           // 갑판 이음선
+  put(up, rbox(2.7, 0.42, 2.3, 0.08), body, -0.2, 0.37, 0);                                        // 상부 갑판
+  for (let k = 0; k < 5; k++) put(up, box(0.03, 0.06, 2.32), dark, -1.4 + k * 0.5, 0.5, 0);           // 갑판 이음선
   // 조종칸 (앞 왼쪽): 노랑 상자, 빛나는 창, 지붕 경광등
-  const cz = 0.55;
-  put(up, rbox(0.95, 0.95, 0.75, 0.08), yel, 0.6, 1.05, cz);
+  const cz = 0.62;
+  put(up, rbox(1.0, 1.0, 0.85, 0.08), yel, 0.6, 1.07, cz);
   put(up, box(0.05, 0.5, 0.6), windowM, 1.08, 1.18, cz);
-  put(up, box(0.7, 0.4, 0.04), windowM, 0.6, 1.18, cz + 0.38);
-  put(up, box(1.05, 0.08, 0.85), dark, 0.62, 1.56, cz);
+  put(up, box(0.7, 0.4, 0.04), windowM, 0.6, 1.18, cz + 0.43);
+  put(up, box(1.1, 0.08, 0.95), yel, 0.62, 1.6, cz);
+  for (let k = 0; k < 4; k++) put(up, box(0.9, 0.02, 0.06), dark, 0.6, 1.65, cz - 0.3 + k * 0.2);  // 지붕 미끄럼막이
   put(up, box(0.06, 0.08, 0.7), dark, 1.1, 1.42, cz);                                                // 창 차양
   for (const s of [-1, 1]) rod(up, V(1.1, 0.6, cz + s * 0.3), V(1.1, 1.45, cz + s * 0.3), 0.03, dark); // 보호 창살
-  put(up, cyl(0.08, 0.14, 8), beacon, 0.45, 1.67, cz);
-  put(up, cyl(0.1, 0.04, 8), dark, 0.45, 1.6, cz);
+  put(up, cyl(0.09, 0.16, 8), beacon, 0.35, 1.74, cz);
+  put(up, cyl(0.11, 0.04, 8), dark, 0.35, 1.66, cz);
   // 갑판 난간 (노랑) + 옆구리 말굽 자석 표식
   for (const s of [-1, 1]) {
-    rod(up, V(-1.45, 0.95, s * 0.95), V(0.0, 0.95, s * 0.95), 0.03, yel, 6);
-    for (const x of [-1.45, -0.95, -0.45, 0.0]) rod(up, V(x, 0.58, s * 0.95), V(x, 0.95, s * 0.95), 0.025, yel, 6);
+    rod(up, V(-1.45, 0.95, s * 1.12), V(0.0, 0.95, s * 1.12), 0.03, yel, 6);
+    for (const x of [-1.45, -0.95, -0.45, 0.0]) rod(up, V(x, 0.58, s * 1.12), V(x, 0.95, s * 1.12), 0.025, yel, 6);
   }
   put(up, new THREE.TorusGeometry(0.16, 0.05, 6, 12, Math.PI), red, -0.9, 1.08, 0.71);
   for (const sx of [-1, 1]) { put(up, cyl(0.05, 0.14, 8), red, -0.9 + sx * 0.16, 1.01, 0.71); put(up, cyl(0.052, 0.06, 8), silver, -0.9 + sx * 0.16, 0.92, 0.71); }
   // 기관실 (뒤): 녹슨 상자 + 통풍 격자 + 굴뚝 둘과 연기
-  put(up, rbox(1.3, 0.75, 1.5, 0.08), body, -0.9, 0.95, -0.05);
-  for (let k = 0; k < 6; k++) put(up, box(0.9, 0.05, 0.03), dark, -0.9, 0.75 + k * 0.08, 0.72);
-  for (let k = 0; k < 6; k++) put(up, box(0.9, 0.05, 0.03), dark, -0.9, 0.75 + k * 0.08, -0.82);
-  for (const [sx, sz] of [[-0.7, -0.45], [-1.05, -0.45]] as const) {
+  put(up, rbox(1.3, 0.75, 1.7, 0.08), body, -0.9, 0.95, -0.15);
+  for (let k = 0; k < 6; k++) put(up, box(0.16, 0.03, 1.2), k % 2 ? dark : yel, -1.35 + k * 0.18, 1.34, -0.1, 0, 0, 0);   // 기관실 지붕 경고 띠
+  for (let k = 0; k < 6; k++) put(up, box(0.9, 0.05, 0.03), dark, -0.9, 0.75 + k * 0.08, 0.71);
+  for (let k = 0; k < 6; k++) put(up, box(0.9, 0.05, 0.03), dark, -0.9, 0.75 + k * 0.08, -1.01);
+  for (const [sx, sz] of [[-0.7, -0.75], [-1.05, -0.75]] as const) {
     put(up, cyl(0.1, 1.2, 10), dark, sx, 1.75, sz);
     put(up, cyl(0.13, 0.1, 10), steel, sx, 2.3, sz);
     put(up, cyl(0.06, 0.02, 8), glow, sx, 2.36, sz);
