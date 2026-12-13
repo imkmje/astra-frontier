@@ -87,8 +87,8 @@ function build(ph: number): THREE.Group {
   const u = moving ? ph % 1 : 0.3;
   const t = u * TAU;
   // 넋 천(청록, 스스로 은은히) · 짙은 천 · 쇠 · 청동 종 · 녹청 · 눈·불(강조색) · 속불 · 넋 줄기
-  const cloth = std({ color: 0x48706a, emissive: 0x48706a, emissiveIntensity: 0.45, roughness: 0.9, metalness: 0, flatShading: true, side: THREE.DoubleSide });
-  const cloth2 = std({ color: 0x2c4a46, emissive: 0x2c4a46, emissiveIntensity: 0.35, roughness: 0.95, metalness: 0, flatShading: true, side: THREE.DoubleSide });
+  const cloth = std({ color: 0x48706a, emissive: 0x48706a, emissiveIntensity: 0.4, roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
+  const cloth2 = std({ color: 0x24403c, emissive: 0x24403c, emissiveIntensity: 0.3, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
   const iron = std({ color: 0x2a2a2c, roughness: 0.4, metalness: 0.7 });
   const bronze = std({ color: 0x6a5a40, metalness: 0.85, roughness: 0.35, side: THREE.DoubleSide });
   const patina = std({ color: 0x5fa894, metalness: 0.3, roughness: 0.7, emissive: 0x1e4a40, emissiveIntensity: 0.4 });
@@ -117,9 +117,9 @@ function build(ph: number): THREE.Group {
   put(body, cape, cloth2);
   // 해진 자락: 옷자락 아랫단과 망토 끝에서 늘어져 펄럭인다
   for (let k = 0; k < 9; k++) {
-    const a = (k / 9) * TAU + 0.2, r = 0.55;
-    const o = grp(body, Math.cos(a) * r, 0.25, Math.sin(a) * r, 0, Math.PI / 2 - a, 0);
-    put(o, tatter(0.42, 1.0 + (k % 3) * 0.25 + (Math.cos(a) < 0 ? 0.35 : 0), t, k * 1.3), k % 2 ? cloth : cloth2);
+    const a = (k / 9) * TAU + 0.2, r = 0.75;
+    const o = grp(body, Math.cos(a) * r, 0.75, Math.sin(a) * r, 0, Math.PI / 2 - a, 0);
+    put(o, tatter(0.5, 1.1 + (k % 3) * 0.3 + (Math.cos(a) < 0 ? 0.45 : 0), t, k * 1.3, 0.45), k % 2 ? cloth : cloth2);
   }
   for (let k = 0; k < 10; k++) {
     const a = (k / 10) * TAU, r = 1.4;
@@ -128,12 +128,12 @@ function build(ph: number): THREE.Group {
   }
 
   // ── 두건: 앞으로 숙인 고깔, 트인 얼굴은 어둠, 두 눈 + 촛불 관
-  const head = grp(body, 0.35, 3.05, 0, 0, 0, -0.25);
+  const head = grp(body, 0.4, 3.05, 0, 0, 0, -0.25); head.scale.setScalar(1.2);
   put(head, new THREE.SphereGeometry(0.62, 14, 10), cloth);
   put(head, new THREE.ConeGeometry(0.5, 1.2, 10).rotateZ(Math.PI / 2 + 0.85), cloth, -0.42, 0.3, 0);   // 뒤로 늘어진 고깔
   put(head, new THREE.SphereGeometry(0.46, 12, 8).scale(0.7, 1, 1), voidM, 0.3, -0.05, 0);
   put(head, new THREE.TorusGeometry(0.5, 0.09, 6, 16).rotateY(Math.PI / 2).scale(1, 1.15, 1), cloth2, 0.42, -0.02, 0);  // 두건 테
-  for (const z of [-1, 1]) put(head, new THREE.SphereGeometry(0.075, 8, 6).scale(1, 0.7, 1), eye, 0.58, 0.02, z * 0.15);
+  for (const z of [-1, 1]) put(head, new THREE.SphereGeometry(0.1, 8, 6).scale(0.8, 0.6, 1), eye, 0.6, 0.02, z * 0.17);
   // 촛불 관: 쇠 고리 + 가시 다섯, 끝마다 넋 불꽃
   const crown = grp(head, 0.05, 0.52, 0, 0, 0, 0.2);
   put(crown, new THREE.TorusGeometry(0.42, 0.04, 5, 20).rotateX(Math.PI / 2), iron);
@@ -145,7 +145,7 @@ function build(ph: number): THREE.Group {
   }
 
   // ── 등의 종탑 틀: 어깨 멍에 + 아치, 꼭대기에 매단 큰 종
-  const FX = -0.75, BY = 2.75;
+  const FX = -1.0, BY = 2.75;
   put(body, new THREE.BoxGeometry(0.22, 0.22, 3.6), iron, FX, BY, 0);
   for (const s of [-1, 1]) {
     put(body, new THREE.BoxGeometry(0.16, 1.5, 0.16), iron, FX, BY + 0.75, s * 0.85);

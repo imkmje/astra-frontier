@@ -76,10 +76,11 @@ function build(ph: number): THREE.Group {
   const plate = std({ color: 0x2e2a30, roughness: 0.3, metalness: 0.5, emissive: 0x1a0e0a, emissiveIntensity: 0.4, flatShading: true });
   const brass = std({ color: 0xc8913a, metalness: 0.9, roughness: 0.3, emissive: 0x4a2a06, emissiveIntensity: 0.5 });
   const rim = accentGlow(0xffb04a, 2.8);
-  const flame = std({ color: 0xff8a2a, emissive: 0xff7a1a, emissiveIntensity: 3, roughness: 0.5 });
-  const hot = std({ color: 0xffe3a0, emissive: 0xffd27a, emissiveIntensity: 3.6, roughness: 0.4 });
-  const sun = std({ color: 0x050304, emissive: 0x200604, emissiveIntensity: 1, roughness: 0.15, metalness: 0.6 });
-  const haze = std({ color: 0xff9a3a, emissive: 0xff8a2a, emissiveIntensity: 1.2, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
+  const flame = std({ color: 0xff8a2a, emissive: 0xff6a12, emissiveIntensity: 1.5, roughness: 0.5 });
+  const hot = std({ color: 0xffe3a0, emissive: 0xffc860, emissiveIntensity: 2, roughness: 0.4 });
+  // 검은 해: 거의 빛을 내지 않지만 '스스로 빛나는 부품'으로 쳐서 사령관 문장이 해 위가 아니라 선체 등에 붙게 한다
+  const sun = std({ color: 0x060405, emissive: 0x0d0302, emissiveIntensity: 1.5, roughness: 0.35, metalness: 0.4 });
+  const haze = std({ color: 0xff9a3a, emissive: 0xff8a2a, emissiveIntensity: 0.6, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide });
 
   const root = new THREE.Group();
   const Y = 0.85 + (moving ? Math.sin(t) * 0.08 : 0);
@@ -118,7 +119,7 @@ function build(ph: number): THREE.Group {
   for (const s of [-1, 1]) put(lens, new THREE.ConeGeometry(0.06, 0.5, 4).rotateZ(-Math.PI / 2), stone, 0.15, -0.12, s * 0.3, 0, s * -0.35, 0);
 
   // ── 검은 해를 받치는 두 팔걸이 (선체 옆 → 해 둘레)
-  const SX = -0.55, SY = Y + 3.0, R = 1.05;
+  const SX = -0.55, SY = Y + 3.0, R = 1.15;
   const tiltZ = 0.55;                                                                    // 해의 얼굴을 위·앞으로
   for (const s of [-1, 1]) {
     const a = V(-0.35, Y + 1.0, s * 0.7), b = V(-0.75, Y + 2.0, s * 1.35), c = V(SX - 0.25, SY - 0.4, s * 1.35);
@@ -129,17 +130,16 @@ function build(ph: number): THREE.Group {
   // 해: 얼굴이 +x 쪽(앞·위)을 보는 원반 틀
   const sunG = grp(root, SX, SY, 0, 0, 0, tiltZ);
   put(sunG, new THREE.SphereGeometry(R, 28, 18), sun);
-  put(sunG, new THREE.TorusGeometry(R * 1.02, 0.06, 6, 48).rotateY(Math.PI / 2), hot);           // 가장자리 빛띠(다이아몬드 고리)
-  put(sunG, new THREE.CircleGeometry(R * 1.75, 40).rotateY(Math.PI / 2), haze, -0.05, 0, 0);     // 빛 번짐
-  put(sunG, new THREE.RingGeometry(R * 1.05, R * 1.3, 40).rotateY(Math.PI / 2), haze, 0.02, 0, 0);
-  // 코로나 불길: 24 갈래, 위상 따라 길이가 출렁이고 끝이 흔들린다
+  put(sunG, new THREE.TorusGeometry(R * 1.0, 0.035, 6, 48).rotateY(Math.PI / 2), hot);           // 가장자리 빛띠(다이아몬드 고리)
+  put(sunG, new THREE.RingGeometry(R * 1.02, R * 1.6, 40).rotateY(Math.PI / 2), haze, -0.1, 0, 0);    // 빛 번짐 (가운데는 비워 검은 해가 보이게)
+  // 코로나 불길: 18 갈래, 위상 따라 길이가 출렁이고 끝이 흔들린다
   const corona = grp(sunG);
-  for (let k = 0; k < 24; k++) {
-    const a = (k / 24) * TAU;
-    const len = (k % 2 ? 0.45 : 0.75) * (1 + 0.3 * Math.sin(t * 2 + k * 1.7)) * (k % 6 === 0 ? 1.35 : 1);
+  for (let k = 0; k < 18; k++) {
+    const a = (k / 18) * TAU;
+    const len = (k % 2 ? 0.35 : 0.6) * (1 + 0.3 * Math.sin(t * 2 + k * 1.7)) * (k % 6 === 0 ? 1.35 : 1);
     const f = grp(corona, 0, Math.cos(a) * (R * 1.05), Math.sin(a) * (R * 1.05), a, 0, 0);
-    put(f, new THREE.ConeGeometry(0.11, len, 4).translate(0, len / 2, 0), flame, 0, 0, 0, 0, 0, Math.sin(t + k) * 0.25);
-    if (k % 2 === 0) put(f, new THREE.ConeGeometry(0.05, len * 0.6, 4).translate(0, len * 0.3, 0), hot, 0.02, 0, 0);
+    put(f, new THREE.ConeGeometry(0.08, len, 4).translate(0, len / 2, 0), flame, 0, 0, 0, 0, 0, Math.sin(t + k) * 0.25);
+    if (k % 3 === 0) put(f, new THREE.ConeGeometry(0.04, len * 0.5, 4).translate(0, len * 0.3, 0), hot, 0.02, 0, 0);
   }
   // 흑요석 테: 조각 여덟이 천천히 돈다 (8방향 대칭 → 1/8 바퀴)
   const halo = grp(sunG, -0.08, 0, 0, -u * TAU / 8, 0, 0);

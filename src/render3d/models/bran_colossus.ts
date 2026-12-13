@@ -88,28 +88,27 @@ function build(ph: number): THREE.Group {
   const body = rust(0x6a5240), plate = paint(0x7d5c3e), dark = rust(0x2f2620), steel = paint(0x48423c), brass = paint(0xc9963a), yel = paint(0xd9a33a), scrap = rust(0x5a6458);
   const glow = glowMat(0xffc861, 3), fire = glowMat(0xff7a2e, 3.2), lamp = glowMat(0xfff0c0, 3.4), red = glowMat(0xff5a3a, 3);
   const smoke = kitMat(new THREE.MeshStandardMaterial({ color: 0x3a3632, roughness: 1, metalness: 0, transparent: true, opacity: 0.55, depthWrite: false }));
-  const beam = kitMat(new THREE.MeshStandardMaterial({ color: 0xfff0c0, emissive: 0xfff0c0, emissiveIntensity: 0.6, transparent: true, opacity: 0.1, depthWrite: false, side: THREE.DoubleSide }));
   const root = new Kit();
-  root.markDecor(smoke); root.markDecor(beam);
+  root.markDecor(smoke);
 
   // ── 몸의 움직임: 걸음마다 두 번 오르내리고, 딛는 다리 쪽으로 기울며, 앞으로 나온 다리 쪽으로 허리를 튼다
   const bob = walk ? 0.1 * Math.cos(TAU * 2 * (ph - 0.3)) : 0;
   const roll = walk ? 0.05 * Math.sin(TAU * (ph - 0.05)) : 0;
   const yaw = walk ? 0.06 * Math.sin(TAU * ph) : 0;
-  const BY = 3.85 + bob;
+  const BY = 4.3 + bob;
   const pelvis = root.sub(M(-0.25, BY - 1.15, 0, roll, yaw, 0));
 
   // ── 다리: 엉덩이 → 앞으로 꺾인 무릎 → 뒤로 꺾인 발목 → 발판(앞 발가락 셋, 뒤꿈치 가시)
   pelvis.put(cyl(0.55, 0.55, 2.3, 16), steel, 0, 0, 0, Math.PI / 2);                                   // 골반 축
   pelvis.put(rb(1.2, 0.7, 1.5, 0.12), body, 0.05, 0.25, 0);                                              // 골반 덮개
   for (const z of [-0.5, 0, 0.5]) pelvis.put(boxG(0.08, 0.5, 0.3), dark, 0.67, 0.2, z);                 // 냉각 홈
-  const STRIDE = 1.5, L1 = 1.5, L2 = 1.45;
+  const STRIDE = 1.6, L1 = 1.8, L2 = 1.7;
   for (const s of [-1, 1]) {
     const [dx, up, sw] = walk ? step(ph + (s > 0 ? 0 : 0.5), 0.6, STRIDE, 0.55) : [0, 0, 0];
     const pitch = -0.45 * sw;                                                                              // 드는 발은 발끝이 처진다
     const F = V(0.15 + dx, 0.16 + up, s * 1.3);                                                            // 발판 중심
     const fq = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), pitch);
-    const ankleT = F.clone().add(V(-0.5, 0.72, 0).applyQuaternion(fq));
+    const ankleT = F.clone().add(V(-0.5, 0.85, 0).applyQuaternion(fq));
     const hip = pelvis.world(V(0, 0, s * 1.08));
     const [knee, ankle] = ik(hip, ankleT, L1, L2, V(1, 0, s * 0.15));
     root.put(sphere(0.46, 0.46, 0.46), brass, hip.x, hip.y, hip.z);                                     // 엉덩이 관절
@@ -169,10 +168,25 @@ function build(ph: number): THREE.Group {
   for (const z of [-0.4, 0.4]) {
     T.put(cyl(0.13, 0.13, 0.22, 12), steel, 1.72, 0.98, z, 0, 0, Math.PI / 2);
     T.put(cyl(0.1, 0.1, 0.03, 12), lamp, 1.84, 0.98, z, 0, 0, Math.PI / 2);
-    T.put(new THREE.ConeGeometry(0.55, 2.4, 12, 1, true).rotateZ(Math.PI / 2), beam, 3.05, 0.6, z * 1.3, 0, 0, -0.32);   // 빛 줄기
   }
   T.put(cyl(0.02, 0.02, 0.9, 4), dark, 1.1, 1.35, 0.5); T.put(sphere(0.05, 0.05, 0.05, 6, 4), red, 1.1, 1.82, 0.5);   // 안테나
   T.put(cyl(0.02, 0.02, 0.6, 4), dark, 0.9, 1.25, -0.55); T.put(sphere(0.04, 0.04, 0.04, 6, 4), red, 0.9, 1.57, -0.55);
+
+  // ── 지붕: 위에서 내려다보는 판이라 가장 공들인다. 해치·환기 살창·덧댄 판·전선 뭉치·도는 탐지기
+  T.put(cyl(0.32, 0.36, 0.14, 16), steel, -0.15, 1.2, 0.35);                                             // 해치
+  T.put(new THREE.TorusGeometry(0.34, 0.04, 6, 18).rotateX(Math.PI / 2), brass, -0.15, 1.27, 0.35);
+  T.put(boxG(0.36, 0.05, 0.06), dark, -0.15, 1.3, 0.35);                                                 // 손잡이
+  { const g2 = T.sub(M(0.35, 1.17, -0.55, 0, 0.1, 0));                                                    // 환기 살창
+    g2.put(boxG(0.7, 0.08, 0.6), dark, 0, 0, 0);
+    for (let i = 0; i < 5; i++) g2.put(boxG(0.08, 0.06, 0.56), steel, -0.26 + i * 0.13, 0.06, 0, 0, 0, 0.4); }
+  T.put(boxG(0.75, 0.05, 0.55), scrap, -0.65, 1.16, -0.45, 0, -0.18, 0.03);                             // 덧댄 판
+  for (const [x, z] of [[-0.98, -0.66], [-0.35, -0.66], [-0.98, -0.22], [-0.35, -0.24]] as const) T.put(sphere(0.04, 0.04, 0.04, 6, 4), brass, x, 1.2, z);
+  T.put(new THREE.TorusGeometry(0.2, 0.08, 6, 14).rotateX(Math.PI / 2), dark, 0.55, 1.2, 0.5);         // 전선 감개
+  T.put(new THREE.TorusGeometry(0.2, 0.025, 4, 14).rotateX(Math.PI / 2), yel, 0.55, 1.26, 0.5);
+  { const rad = T.sub(M(-0.75, 1.15, 0.65, 0, walk ? -ph * TAU : 0.8, 0));                              // 도는 탐지기
+    rad.put(cyl(0.05, 0.05, 0.6, 6), dark, 0, 0.3, 0);
+    rad.put(new THREE.SphereGeometry(0.32, 12, 6, 0, Math.PI, 0, Math.PI / 2).rotateZ(Math.PI / 2).scale(0.5, 1, 1), steel, 0.05, 0.6, 0);
+    rad.put(sphere(0.05, 0.05, 0.05, 6, 4), red, 0.2, 0.6, 0); }
 
   // ── 등: 보일러, 도는 환풍 날개, 굴뚝 둘과 피어오르는 연기
   T.put(cyl(0.62, 0.62, 1.5, 16), steel, -1.35, 0.25, 0);
