@@ -35,11 +35,12 @@ type Built = { group: THREE.Group } | { vehicle: M.Vehicle };
  * 결정·보석이 아니다. 무광 검은 면이 썰려 어긋나 있고, 틈으로 별빛 허공과 솔기 빛이 샌다.
  * 반투명한 윤곽 한 겹이 옆으로 비껴 겹친다. 베일 병력은 '관문 고리'를 지닌다. */
 export const phaseMats = (accent: number) => ({
-  body: std(0x171c29, 0.86, 0.2, { flatShading: true }),
+  // 4.73.1 눈 지도에서 청록빛으로 들뜨던 것: 몸은 더 검게, 주변 빛 반사를 줄인다
+  body: std(0x10131b, 0.9, 0.15, { flatShading: true, envMapIntensity: 0.35 }),
   seam: glow(accent, 1.4),
   hole: std(0x03050c, 1, 0, { emissive: 0x15265a, emissiveIntensity: 1.1, side: THREE.DoubleSide }),
   star: glow(0xeafcff, 2.2),
-  echo: std(0x2a8fa6, 0.6, 0, { emissive: accent, emissiveIntensity: 0.25, transparent: true, opacity: 0.13, depthWrite: false }),
+  echo: std(0x16404c, 0.6, 0, { emissive: accent, emissiveIntensity: 0.1, transparent: true, opacity: 0.12, depthWrite: false }),
 });
 type PM = ReturnType<typeof phaseMats>;
 /** 썰린 육각 기둥: 아래→위 반지름 rs[i] 조각들, 사이 틈에 허공·솔기·별 */

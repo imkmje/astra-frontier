@@ -23,8 +23,8 @@ const units: UnitDef[] = [
   },
   {
     id: 'en_spear',
-    name: '창날 결정체',
-    description: '떠다니며 멀리서 불씨 창을 꽂는 결정체. 한 발이 아픕니다. 보호막이 두꺼워 집중 공격으로 벗겨야 합니다.',
+    name: '창날 부유체',
+    description: '떠다니며 멀리서 불씨 창을 꽂는 흑요석 조각. 한 발이 아픕니다. 보호막이 두꺼워 집중 공격으로 벗겨야 합니다.',
     side: 'enemy',
     tags: ['mech', 'light'],
     cost: { alloy: 0, ether: 0 },
@@ -54,7 +54,7 @@ const units: UnitDef[] = [
   {
     id: 'en_obelisk',
     name: '공명 오벨리스크',
-    description: '천천히 기어 오는 포대 결정. 아주 멀리서 땅을 울리는 포탄을 떨어뜨려 뭉친 병력과 건물을 부숩니다.',
+    description: '천천히 기어 오는 흑요석 포대. 아주 멀리서 땅을 울리는 포탄을 떨어뜨려 뭉친 병력과 건물을 부숩니다.',
     side: 'enemy',
     tags: ['mech', 'siege'],
     cost: { alloy: 0, ether: 0 },
