@@ -46,6 +46,45 @@ describe('케일 (4.70)', () => {
     expect(onPath.chilledUntil ?? 0).toBeGreaterThan(s.time);
   });
 
+  it('빙창 돌격: 돌진 거리 밖의 적을 누르면 걸어가서, 거리 안에 들면 그 적까지 내달린다 (4.72)', () => {
+    const { s, ctx, h } = battle();
+    const m = mechanicOf(s)!;
+    if (m.type !== 'phaseDash') throw new Error('mech');
+    const { width, height } = ctx.mission.map;
+    const start = { ...h.pos };
+    const dx = width / 2 - start.x, dy = height / 2 - start.y, len = Math.hypot(dx, dy) || 1;
+    const far = m.maxDistance + 260;
+    const target = foe(s, start.x + (dx / len) * far, start.y + (dy / len) * far);
+    s.mechanic.charge = 1;
+    expect(useMechanicAt(s, ctx, { x: target.pos.x + 10, y: target.pos.y }).ok).toBe(true);
+    // 바로 건너뛰지 않는다: 충전은 그대로, 영웅은 걸어간다
+    expect(s.mechanic.charge).toBe(1);
+    expect(h.pos.x).toBeCloseTo(start.x, 0);
+    let dashed = false;
+    for (let i = 0; i < 600 && !dashed; i++) { step(s, ctx); dashed = s.mechanic.charge < 1; }
+    expect(dashed).toBe(true);
+    expect(Math.hypot(h.pos.x - target.pos.x, h.pos.y - target.pos.y)).toBeLessThan(40);
+    expect(target.hp).toBeLessThan(target.stats.maxHp);
+    expect(s.mechanic.dashPending ?? null).toBeNull();
+  });
+
+  it('빙창 돌격: 걸어가는 도중 다른 명령을 내리면 돌진을 그만둔다 (4.72)', () => {
+    const { s, ctx, h } = battle();
+    const m = mechanicOf(s)!;
+    if (m.type !== 'phaseDash') throw new Error('mech');
+    const { width, height } = ctx.mission.map;
+    const start = { ...h.pos };
+    const dx = width / 2 - start.x, dy = height / 2 - start.y, len = Math.hypot(dx, dy) || 1;
+    s.mechanic.charge = 1;
+    const far = m.maxDistance + 300;
+    expect(useMechanicAt(s, ctx, { x: start.x + (dx / len) * far, y: start.y + (dy / len) * far }).ok).toBe(true);
+    run(s, ctx, 0.3);
+    h.order = { type: 'idle' };
+    run(s, ctx, 6);
+    expect(s.mechanic.charge).toBe(1);
+    expect(s.mechanic.dashPending ?? null).toBeNull();
+  });
+
   it('유성락: 뛰어오른 동안 맞지 않고, 고른 곳에 내려앉아 둘레를 치고 얼리며 밀쳐 낸다', () => {
     const { s, ctx, h } = battle();
     s.ult!.player!.charge = 1;

@@ -857,6 +857,8 @@ export interface MechanicState {
   shipPower?: number;
   shipPick?: ShipAction;
   shipCalls?: Array<{ kind: ShipAction; x: number; y: number; r: number; from: number; at: number }>;
+  /** 4.72 돌진 거리 밖을 누르면: 그쪽으로 걸어가다 거리 안에 들면 돌진 (uid 가 있으면 그 적을 따라간다) */
+  dashPending?: { x: number; y: number; uid: number | null; until: number } | null;
   /** 쓰러진 적의 넋 (3.35) */
   remnants?: Array<{ defId: Id; pos: Vec2; at: number }>;
   /** 거대 자석 (3.36): 쓴 횟수와 마지막 결과 (세운 수·끌어온 수·빨아들인 잔해) */

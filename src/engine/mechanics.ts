@@ -267,6 +267,17 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     if (st.charge < 1) return { ok: false, reason: 'charge' };
     const h = suitHero(s, m, who);
     if (!h) return { ok: false, reason: 'noTarget' };
+    // 4.72 돌진 거리 밖: 그쪽으로 걸어가다 거리 안에 들면 돌진한다 (중간까지만 건너뛰지 않게)
+    if (Math.hypot(pos.x - h.pos.x, pos.y - h.pos.y) > m.maxDistance + 1) {
+      const foe = dashFoeAt(s, h, pos);
+      const at = foe ? foe.pos : pos;
+      st.dashPending = { x: at.x, y: at.y, uid: foe?.uid ?? null, until: s.time + DASH_WALK_LIMIT };
+      h.order = { type: 'move', pos: { x: at.x, y: at.y } }; h.path = undefined; h.chaseUid = null;
+      emit(s, 'ring', at, m.color ?? DASH_COLOR, { life: 0.6, size: 50 });
+      cue();
+      return { ok: true };
+    }
+    st.dashPending = null;
     const land = dashLanding(s, ctx, m, pos, who);
     if (!land) return { ok: false, reason: 'range' };
     phaseDash(s, ctx, m, h, land);
@@ -787,7 +798,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
     if (m.type === 'blizzard') { if (!activeBlizzard(s, who)) recharge(m.recharge); updateBlizzard(s, m, who, dt); }
     if (m.type === 'iceHunt') { if (!activeHunt(s, who)) recharge(m.recharge); updateHunt(s, m, who, dt); }
     if (m.type === 'hostTakeover') recharge(m.recharge);
-    if (m.type === 'phaseDash') recharge(m.recharge);
+    if (m.type === 'phaseDash') { recharge(m.recharge); updateDashWalk(s, ctx, m, who); }
     if (m.type === 'soulHarvest') recharge(m.recharge);
     if (m.type === 'orbitalShip') updateShip(s, m, who, dt);
     if (m.type === 'overdrive') updateOverdrive(s, ctx, m, who, dt);
@@ -1687,6 +1698,44 @@ export function dashLanding(s: BattleState, ctx: BattleCtx, m: Pick<DashMech, 'h
     if (!blockedAtPos(ctx, p)) return (p.x - h.pos.x) ** 2 + (p.y - h.pos.y) ** 2 < 900 ? null : p;
   }
   return null;
+}
+
+/** 거리 밖 돌진을 기다리는 최대 시간(초) — 그 안에 못 다가가면 취소 */
+const DASH_WALK_LIMIT = 10;
+
+/** 누른 곳 가까이(60)에 있는 적 하나 (가장 가까운 것) — 걸어가는 동안 그 적을 따라간다 */
+function dashFoeAt(s: BattleState, h: UnitState, pos: Vec2): UnitState | null {
+  let best: UnitState | null = null, bd = 60 * 60;
+  for (const e of s.units) {
+    if (e.side === h.side || e.hp <= 0) continue;
+    const d = (e.pos.x - pos.x) ** 2 + (e.pos.y - pos.y) ** 2;
+    if (d < bd) { bd = d; best = e; }
+  }
+  return best;
+}
+
+/** 4.72 거리 밖 돌진: 걸어가다 거리 안에 들면 돌진. 영웅이 쓰러지거나 다른 명령을 받거나 너무 오래 걸리면 취소 */
+function updateDashWalk(s: BattleState, ctx: BattleCtx, m: DashMech, who: MechanicOwner): void {
+  const st = mstate(s, who);
+  const p = st.dashPending;
+  if (!p) return;
+  const h = suitHero(s, m, who);
+  const stop = () => { st.dashPending = null; };
+  if (!h || st.charge < 1 || s.time > p.until) { if (h && h.order.type === 'move') h.order = { type: 'idle' }; stop(); return; }
+  // 다른 명령을 내렸으면 돌진도 그만둔다
+  if (h.order.type !== 'move' || Math.hypot(h.order.pos.x - p.x, h.order.pos.y - p.y) > 1) { stop(); return; }
+  if (p.uid !== null) {
+    const foe = s.units.find((e) => e.uid === p.uid && e.hp > 0);
+    // 길찾기를 매 틱 다시 하지 않게, 적이 조금 이상 움직였을 때만 목적지를 고친다
+    if (foe && (foe.pos.x - p.x) ** 2 + (foe.pos.y - p.y) ** 2 > 16 * 16) { p.x = foe.pos.x; p.y = foe.pos.y; h.order = { type: 'move', pos: { x: p.x, y: p.y } }; }
+  }
+  if (Math.hypot(p.x - h.pos.x, p.y - h.pos.y) > m.maxDistance) return;
+  const land = dashLanding(s, ctx, m, p, who);
+  stop();
+  if (!land) { h.order = { type: 'idle' }; return; }
+  phaseDash(s, ctx, m, h, land);
+  st.charge = 0;
+  if (who === 'player') { st.uses = (st.uses ?? 0) + 1; sound(s, 'ready'); }
 }
 
 /** 지나온 길(폭 width)의 적을 베고 묶는다 */
