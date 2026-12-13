@@ -805,7 +805,7 @@ export class ShipVfx {
   private anchor = new THREE.Vector3();
   private tmp = new THREE.Vector3();
   /** 화면에서 여명호가 떠 있는 곳 (NDC) */
-  static readonly SCREEN = { x: 0.42, y: 0.44, depth: 0.5 };
+  static readonly SCREEN = { x: 0.36, y: 0.64, depth: 0.5 };
 
   update(s: BattleState, ground: Ground, camera: THREE.PerspectiveCamera, realTime: number): void {
     const owners = mechanicOwners(s).filter((w) => mechanicOf(s, w)?.type === 'orbitalShip');
@@ -835,7 +835,7 @@ export class ShipVfx {
     else this.anchor.lerp(want, 1 - Math.exp(-2.2 * Math.max(dt, 1 / 60)));
     const root = this.ship.root;
     root.position.copy(this.anchor);
-    root.scale.setScalar(camD * 0.0095);
+    root.scale.setScalar(camD * 0.0062);
     // 땅에 드리운 큰 그림자: 배가 높이 떠 있다는 것이 보인다
     const sx = this.anchor.x, sz = this.anchor.z;
     this.shadow.position.set(sx + camD * 0.02, ground(sx, sz) + 0.08, sz + camD * 0.03);

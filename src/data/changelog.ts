@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.71.1', date: '2026-12-13', kind: 'patch', title: '여명호가 전장을 덜 가리게',
+    changes: [
+      { category: '수정', text: '아스테르의 여명호가 화면 가운데 위쪽(목표 지점 근처)을 크게 가리던 것을 고쳤습니다. 크기를 3분의 2쯤으로 줄이고 화면 오른쪽 위 가장자리로 옮겼습니다.' },
+    ],
+  },
+  {
     version: '4.71.0', date: '2026-12-13', kind: 'minor', title: '궤도 함장 아스테르',
     changes: [
       { category: '신규', text: '새 사령관 아스테르(항성, 지휘형): 하늘에 낡은 궤도 함선 「여명호」를 띄워 두고 그 힘을 빌려 싸웁니다. 전투 내내 화면 위쪽에 여명호가 떠 있습니다.' },
