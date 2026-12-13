@@ -148,7 +148,7 @@ describe('궁극기 (4.48)', () => {
     expect(commanders.filter((c) => !c.ultimate).map((c) => c.id)).toEqual([]);
     // 고유 장치를 빌려 쓰는 궁극기는 그 사령관의 고유 장치가 맞아야 한다
     const need: Record<string, string> = { mutate: 'biomass', takeover: 'hostTakeover', echoAll: 'echoClone', eclipse: 'eclipse', hunt: 'iceHunt', nest: 'spawnNest' };
-    const free = new Set(['siegeAll', 'procession', 'stasis', 'carrierPass', 'skyStrike', 'rampage', 'scrapGiant', 'rift', 'phaseStorm', 'deadMarch', 'meteorDive']); // 고유 장치 없이도 도는 것
+    const free = new Set(['siegeAll', 'procession', 'stasis', 'carrierPass', 'skyStrike', 'rampage', 'scrapGiant', 'rift', 'phaseStorm', 'deadMarch', 'meteorDive', 'maelstrom']); // 고유 장치 없이도 도는 것
     for (const c of commanders) if (c.ultimate?.special && !free.has(c.ultimate.special.kind)) expect(c.mechanic?.type, c.id).toBe(need[c.ultimate.special.kind]);
   });
 
