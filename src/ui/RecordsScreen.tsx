@@ -120,6 +120,7 @@ function CommanderChallenges({ save }: { save: SaveData }) {
   const [open, setOpen] = useState<string | null>(null);
   const got = save.achievements ?? {};
   const wins = save.records?.winsBy ?? {};
+  const marked = save.records?.markedWinsBy ?? {};
   return (
     <>
       <h3 style={S.h3}>사령관별 도전 과제 <small style={S.dim}>그 사령관을 주력으로 해서 깬다. 넷을 다 이루면 칭호.</small></h3>
@@ -140,7 +141,7 @@ function CommanderChallenges({ save }: { save: SaveData }) {
                 )}
                 {(() => { const md = medalOf(save.commanders[c.id]?.exp ?? 0, progression).tier; return md && <span style={{ fontSize: 13, color: md.color }}>{md.name}</span>; })()}
               </span>
-              <span className="tnum" style={S.dim}>Lv.{save.commanders[c.id]?.level ?? 1}, 승리 {wins[c.id] ?? 0}회</span>
+              <span className="tnum" style={S.dim}>Lv.{save.commanders[c.id]?.level ?? 1}, 승리 {wins[c.id] ?? 0}회{marked[c.id] ? <span style={{ color: '#ffb347' }}>, 표적 승리 ◆{marked[c.id]}</span> : null}</span>
               {list.length > 0 && (
                 <span aria-label={`도전 과제 ${done}/${list.length}`} style={{ display: 'flex', gap: 2, color: '#ffd166' }}>
                   {list.map((x) => <Icon key={x.id} name={got[x.id] ? 'star' : 'starOff'} size={15} />)}

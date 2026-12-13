@@ -20,7 +20,9 @@ import { DIVE_FALL_START, DIVE_RISE_END } from '../engine/ultRun';
 
 /** 4.66 영웅 몸집 기준 (작을수록 화면에서 크다) */
 // mar_serpent: 몸이 길어 위에서 본 폭(=길이)으로 맞추면 작아 보인다 → 몸통 기준으로 잡아 사령관 대표 기갑답게 크게
-const HERO_FOOT: Record<string, number> = { ion_hero: 0.95, hlv_hero: 0.95, zrk_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6 };
+const HERO_FOOT: Record<string, number> = { ion_hero: 0.95, hlv_hero: 0.95, zrk_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6,
+  // 4.78.1 자르칸 병력: 한 기가 사람 하나라 폭 기준으로 키우면 일반 보병의 두 배 키가 된다 → 키 2.8m 안팎으로
+  zrk_novice: 1.13, zrk_spiker: 1.12, zrk_wrestler: 1.6 };
 import { ATTACK_DUR, ATTACK_POSE, ATTACK_STEPS, ATTACK_UNITS, IDLE_POSE, IDLE_SEC, IDLE_STEPS, IDLE_UNITS, KNIGHT_STRIDE, SOLO_UNITS, SWING_UNITS } from './knightModel';
 import * as M from '../mockup/models';
 import * as F from './frontierModels';
@@ -521,38 +523,136 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
 
 /* ───────────── 묶음 그리기 ───────────── */
 
+/**
+ * 4.79 부드러운 움직임: 한 병종의 여러 자세(서기·걸음 8장·공격·숨쉬기…)를 모양 하나에 '모프 타깃'으로 묶는다.
+ * 자세마다 따로 그리던 것(넘기는 그림책)과 달리, 이웃한 두 자세를 비율로 섞어 그 사이 모습까지 그린다.
+ * 모든 자세의 점 개수·순서가 같아야 섞을 수 있다 → 다르면 null (예전 방식으로 그린다).
+ */
+export function morphGeo(parts: BakedPart[]): THREE.BufferGeometry | null {
+  const base = parts[0].geo;
+  const n = base.attributes.position.count;
+  const g0 = base.groups;
+  for (const p of parts) {
+    const g = p.geo;
+    if (g.attributes.position.count !== n || g.groups.length !== g0.length) return null;
+    for (let i = 0; i < g0.length; i++) if (g.groups[i].start !== g0[i].start || g.groups[i].count !== g0[i].count) return null;
+  }
+  const geo = base.clone();
+  geo.morphAttributes.position = parts.map((p) => p.geo.attributes.position as THREE.BufferAttribute);
+  geo.morphAttributes.normal = parts.map((p) => p.geo.attributes.normal as THREE.BufferAttribute);
+  geo.morphTargetsRelative = false;
+  // 자세가 바뀌어도 잘리지 않게 모든 자세를 덮는 구
+  const box = new THREE.Box3();
+  for (const p of parts) { if (!p.geo.boundingBox) p.geo.computeBoundingBox(); box.union(p.geo.boundingBox!); }
+  geo.boundingBox = box; geo.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+  return geo;
+}
+
+/** 모프 묶음 정보: 자세 번호(frame) → 모프 타깃 순번 */
+interface Anim { frames: number[]; idx: Map<number, number>; hull: THREE.BufferGeometry; turret: THREE.BufferGeometry | null }
+
+/**
+ * 4.79 섞기 셰이더: three 기본 방식은 점 하나마다 '모든 자세'의 비율을 읽어(자세 20개면 20번) 무겁다.
+ * 인스턴스마다 쓰는 자세 4개(번호·비율)만 넘겨서 그 넷만 읽게 바꾼다. 그림자 깊이 그리기에도 같은 것을 쓴다.
+ */
+const MORPH_PARS = '#include <morphtarget_pars_vertex>\n#ifdef USE_MORPHTARGETS\nattribute vec4 aMorphI;\nattribute vec4 aMorphW;\n#endif';
+const MORPH_POS = `#ifdef USE_MORPHTARGETS
+  transformed = getMorph(gl_VertexID, int(aMorphI.x), 0).xyz * aMorphW.x;
+  if (aMorphW.y > 0.0) transformed += getMorph(gl_VertexID, int(aMorphI.y), 0).xyz * aMorphW.y;
+  if (aMorphW.z > 0.0) transformed += getMorph(gl_VertexID, int(aMorphI.z), 0).xyz * aMorphW.z;
+  if (aMorphW.w > 0.0) transformed += getMorph(gl_VertexID, int(aMorphI.w), 0).xyz * aMorphW.w;
+#endif`;
+const MORPH_NRM = `#ifdef USE_MORPHNORMALS
+  objectNormal = getMorph(gl_VertexID, int(aMorphI.x), 1).xyz * aMorphW.x;
+  if (aMorphW.y > 0.0) objectNormal += getMorph(gl_VertexID, int(aMorphI.y), 1).xyz * aMorphW.y;
+  if (aMorphW.z > 0.0) objectNormal += getMorph(gl_VertexID, int(aMorphI.z), 1).xyz * aMorphW.z;
+  if (aMorphW.w > 0.0) objectNormal += getMorph(gl_VertexID, int(aMorphI.w), 1).xyz * aMorphW.w;
+#endif`;
+const morphDone = new WeakSet<THREE.Material>();
+export function patchMorph(m: THREE.Material): void {
+  if (morphDone.has(m)) return;
+  morphDone.add(m);
+  const prev = m.onBeforeCompile.bind(m), prevKey = m.customProgramCacheKey.bind(m);
+  m.onBeforeCompile = (sh, r) => {
+    prev(sh, r);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <morphtarget_pars_vertex>', MORPH_PARS)
+      .replace('#include <morphinstance_vertex>', '')
+      .replace('#include <morphtarget_vertex>', MORPH_POS)
+      .replace('#include <morphnormal_vertex>', MORPH_NRM);
+  };
+  m.customProgramCacheKey = () => prevKey() + '|m4';
+  m.needsUpdate = true;
+}
+let morphDepth: THREE.MeshDepthMaterial | null = null;
+function morphDepthMat(): THREE.MeshDepthMaterial {
+  if (!morphDepth) { morphDepth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); patchMorph(morphDepth); }
+  return morphDepth;
+}
+
 class Pool {
   hull: THREE.InstancedMesh;
   turret: THREE.InstancedMesh | null;
   count = 0;
-  constructor(readonly tpl: Template, private scene: THREE.Object3D, private cap = 32) {
-    this.hull = this.make(tpl.model.hull, cap);
-    this.turret = tpl.model.turret ? this.make(tpl.model.turret, cap) : null;
+  /** 인스턴스마다 섞는 자세 4개: 번호(aMorphI)·비율(aMorphW) */
+  private mi: THREE.InstancedBufferAttribute | null = null;
+  private mw: THREE.InstancedBufferAttribute | null = null;
+  constructor(readonly tpl: Template, private scene: THREE.Object3D, private cap = 32, readonly anim: Anim | null = null) {
+    if (anim) this.morphAttrs(cap);
+    this.hull = this.make(tpl.model.hull, cap, anim?.hull);
+    this.turret = tpl.model.turret ? this.make(tpl.model.turret, cap, anim?.turret ?? undefined) : null;
   }
-  private make(p: BakedPart, cap: number): THREE.InstancedMesh {
-    const m = new THREE.InstancedMesh(p.geo, p.mats, cap);
+  private morphAttrs(cap: number): void {
+    this.mi = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); this.mi.setUsage(THREE.DynamicDrawUsage);
+    this.mw = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); this.mw.setUsage(THREE.DynamicDrawUsage);
+    for (const g of [this.anim!.hull, this.anim!.turret]) if (g) { g.setAttribute('aMorphI', this.mi); g.setAttribute('aMorphW', this.mw); }
+  }
+  private make(p: BakedPart, cap: number, morph?: THREE.BufferGeometry): THREE.InstancedMesh {
+    if (morph) for (const m of p.mats) patchMorph(m);
+    const m = new THREE.InstancedMesh(morph ?? p.geo, p.mats, cap);
     // 피격 번쩍임: 인스턴스마다 밝기 배율(평소 1)
     m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3);
     m.instanceColor.setUsage(THREE.DynamicDrawUsage);
     m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.count = 0;
+    // InstancedMesh 는 영향값 칸을 스스로 만들지 않는다 (three 가 읽다가 멈춘다). 실제 섞기는 aMorphI·aMorphW 로 한다
+    if (morph) { m.customDepthMaterial = morphDepthMat(); m.morphTargetInfluences = new Array(morph.morphAttributes.position?.length ?? 0).fill(0); }
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.scene.add(m);
     return m;
   }
+  /** i 번째 인스턴스의 자세 섞기: 영향값 배열 w 에서 큰 것 넷까지 */
+  blend(i: number, w: Float32Array): void {
+    if (!this.mi || !this.mw) return;
+    const I = this.mi.array as Float32Array, W = this.mw.array as Float32Array, o = i * 4;
+    I[o] = I[o + 1] = I[o + 2] = I[o + 3] = 0; W[o] = W[o + 1] = W[o + 2] = W[o + 3] = 0;
+    let n = 0, sum = 0;
+    for (let k = 0; k < w.length; k++) {
+      const v = w[k];
+      if (v <= 0.002) continue;
+      if (n < 4) { I[o + n] = k; W[o + n] = v; n++; sum += v; continue; }
+      // 넷이 찼으면 가장 작은 것과 바꾼다
+      let lo = 0; for (let j = 1; j < 4; j++) if (W[o + j] < W[o + lo]) lo = j;
+      if (v > W[o + lo]) { sum += v - W[o + lo]; I[o + lo] = k; W[o + lo] = v; }
+    }
+    if (n === 0) { W[o] = 1; return; }
+    if (Math.abs(sum - 1) > 1e-3) for (let j = 0; j < 4; j++) W[o + j] /= sum; // 합이 1이어야 모양이 줄지 않는다
+  }
   ensure(n: number): void {
     if (n <= this.cap) return;
     while (this.cap < n) this.cap *= 2;
+    if (this.anim) this.morphAttrs(this.cap);
     for (const k of ['hull', 'turret'] as const) {
       const old = this[k];
       if (!old) continue;
       this.scene.remove(old); old.dispose();
-      this[k] = this.make(k === 'hull' ? this.tpl.model.hull : this.tpl.model.turret!, this.cap);
+      this[k] = this.make(k === 'hull' ? this.tpl.model.hull : this.tpl.model.turret!, this.cap, k === 'hull' ? this.anim?.hull : this.anim?.turret ?? undefined);
     }
   }
   begin(): void { this.count = 0; }
   end(): void {
     this.hull.count = this.count; this.hull.instanceMatrix.needsUpdate = true; this.hull.instanceColor!.needsUpdate = true;
     if (this.turret) { this.turret.count = this.count; this.turret.instanceMatrix.needsUpdate = true; this.turret.instanceColor!.needsUpdate = true; }
+    if (this.mi && this.mw) { this.mi.needsUpdate = true; this.mw.needsUpdate = true; }
   }
   /** i 번째 인스턴스의 밝기 (1 = 평소, 맞으면 잠깐 밝게) */
   glow(i: number, k: number, tint?: readonly [number, number, number]): void {
@@ -670,6 +770,34 @@ const IDLE_FRAME = 120;
 const DIVE_FRAME = 140;
 const DIVE_UNITS = new Set(['hlv_hero']);
 const WALK_STRIDE: Partial<Record<ModelKind, number>> = { soldier: 1.27, walker: 5.8, mite: 0.88, crusher: 2.8 };
+/** 4.67 공격 단계 경계 (준비·치기는 짧고 거두기는 길게) */
+const ATK_EDGES = [0.1, 0.2, 0.32, 0.5, 0.72];
+/** 4.79 자세 섞기: 끄려면 주소 뒤에 ?noblend. 동작이 바뀔 때 넘어가는 시간(초) */
+const blendOn = !(typeof location !== 'undefined' && location.search.includes('noblend'));
+const BLEND_SEC = 0.12;
+/** 자세 번호 → 동작 묶음 (같은 묶음 안에서는 바로 섞고, 묶음이 바뀌면 천천히 넘어간다) */
+function clipOf(f: number): number { return f < 0 ? -1 : f < F.WALK_FRAMES ? 0 : f >= DIVE_FRAME ? f : f >= IDLE_FRAME ? IDLE_FRAME : f >= ATTACK_FRAME ? ATTACK_FRAME : f; }
+/** 4.79 방향을 부드럽게 따라가는 빠르기 (1/초) */
+const YAW_RATE = 14;
+/** 4.79 쓰러지는 연출 시간(초) */
+export const DEATH_SEC = 0.75;
+/** 쓰러지는 모양: 0 없음 · 1 옆으로 넘어짐(사람·보행기) · 2 주저앉음(생물) · 3 가라앉음(차량) · 4 흩어짐(유령·위상) · 5 추락(비행) */
+type DeathStyle = 0 | 1 | 2 | 3 | 4 | 5;
+export function deathStyle(kind: ModelKind, def: UnitDef): DeathStyle {
+  if (def.tags.includes('structure') || def.stats.moveSpeed <= 0) return 0;
+  if (kind === 'air' || kind === 'drone') return 5;
+  if (kind === 'wraith') return 4;
+  if (kind === 'mite' || kind === 'crusher') return 2;
+  if (kind === 'soldier' || kind === 'walker') return def.tags.includes('bio') && kind === 'walker' ? 2 : 1;
+  return 3;
+}
+interface DeathRec { pool: Pool; n: number; m: THREE.Matrix4[]; tm: THREE.Matrix4 | null; w: Float32Array[]; style: DeathStyle; seen: number; at: number; side: number }
+const _dm = new THREE.Matrix4(), _dq = new THREE.Quaternion(), _dp = new THREE.Vector3(), _ds = new THREE.Vector3(), _dq2 = new THREE.Quaternion();
+const DEATH_AX = new THREE.Vector3(1, 0, 0), DEATH_AX2 = new THREE.Vector3(0, 0, 1);
+/** 쓰러지는 연출을 끄려면 주소 뒤에 ?nodeath */
+const deathOn = !(typeof location !== 'undefined' && location.search.includes('nodeath'));
+/** 각도 a 를 b 쪽으로 k(0~1) 만큼 (짧은 쪽으로) */
+function lerpAngle(a: number, b: number, k: number): number { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * k; }
 
 /** 화면 방향 시안: 유닛 크기 배율 */
 export const unitLook = { scale: 1, allyCool: 0, rim: 0, player: '#3fb4ff', enemy: '#ff6a2a', /** 개척 전선 모델을 쓴다 */ frontier: false };
@@ -721,18 +849,121 @@ export class UnitLayer {
   private pool(kind: ModelKind, variant: Variant, lv: Livery, f = -1, sig = ''): Pool {
     const key = `${kind}:${variant}:${lv.id}:${f}:${sig}`;
     let p = this.pools.get(key);
-    if (!p) {
-      emblemNext = wantsEmblem(kind, variant, lv) && !(sig.startsWith('um:') && SOLO_UNITS.has(sig.slice(3))) ? { lv, backing: variant !== 'bio' } : null;
-      let tpl: Template;
-      try { tpl = buildTemplate(kind, variant, lv, f === SHOOT_FRAME ? SHOOT_POSE : f >= DIVE_FRAME ? F.DIVE_POSE + (f - DIVE_FRAME) / F.DIVE_STEPS : f >= IDLE_FRAME ? IDLE_POSE + (f - IDLE_FRAME) / IDLE_STEPS : f >= ATTACK_FRAME ? ATTACK_POSE + (f - ATTACK_FRAME) / ATTACK_STEPS : f < 0 ? -1 : f / F.WALK_FRAMES, sig); } finally { emblemNext = null; }
-      if (f >= 0) tpl.model.footprint = this.pool(kind, variant, lv, -1, sig).tpl.model.footprint;
-      p = new Pool(tpl, this.scene, f < 0 ? 32 : 8); this.pools.set(key, p);
-    }
+    if (!p) { p = new Pool(this.tplOf(kind, variant, lv, f, sig), this.scene, f < 0 ? 32 : 8); this.pools.set(key, p); }
     return p;
   }
+  private tpls = new Map<string, Template>();
+  /** 자세 하나의 구운 모양 (그리기 묶음은 만들지 않는다) */
+  private tplOf(kind: ModelKind, variant: Variant, lv: Livery, f = -1, sig = ''): Template {
+    const key = `${kind}:${variant}:${lv.id}:${f}:${sig}`;
+    let tpl = this.tpls.get(key);
+    if (!tpl) {
+      emblemNext = wantsEmblem(kind, variant, lv) && !(sig.startsWith('um:') && SOLO_UNITS.has(sig.slice(3))) ? { lv, backing: variant !== 'bio' } : null;
+      try { tpl = buildTemplate(kind, variant, lv, f === SHOOT_FRAME ? SHOOT_POSE : f >= DIVE_FRAME ? F.DIVE_POSE + (f - DIVE_FRAME) / F.DIVE_STEPS : f >= IDLE_FRAME ? IDLE_POSE + (f - IDLE_FRAME) / IDLE_STEPS : f >= ATTACK_FRAME ? ATTACK_POSE + (f - ATTACK_FRAME) / ATTACK_STEPS : f < 0 ? -1 : f / F.WALK_FRAMES, sig); } finally { emblemNext = null; }
+      if (f >= 0) tpl.model.footprint = this.tplOf(kind, variant, lv, -1, sig).model.footprint;
+      this.tpls.set(key, tpl);
+    }
+    return tpl;
+  }
 
-  /** 걷는 중이면 자세 번호, 아니면 -1. rate: 1m 갈 때 걸음 주기 수 */
+  /** 4.79 이 병종이 가질 수 있는 자세 번호 전부 (서기 하나뿐이면 섞을 것이 없다) */
+  private framesFor(kind: ModelKind, def: UnitDef, l: { variant: Variant; livery: Livery; sig: string }): number[] {
+    const fr = [-1];
+    if (!unitLook.frontier) return fr;
+    if (KNIGHT_STRIDE[def.id] ?? WALK_STRIDE[kind]) for (let i = 0; i < F.WALK_FRAMES; i++) fr.push(i);
+    if (SWING_UNITS.has(def.id) || mechFor(kind, l.variant, l.livery, l.sig)) fr.push(SHOOT_FRAME);
+    if (ATTACK_UNITS.has(def.id)) for (let i = 0; i < ATTACK_STEPS; i++) fr.push(ATTACK_FRAME + i);
+    if (IDLE_UNITS.has(def.id)) for (let i = 0; i < IDLE_STEPS; i++) fr.push(IDLE_FRAME + i);
+    if (DIVE_UNITS.has(def.id)) for (let i = 0; i < F.DIVE_STEPS; i++) fr.push(DIVE_FRAME + i);
+    return fr;
+  }
+  /**
+   * 섞어 그리기 묶음: 모양 구조가 같은 자세끼리 한 묶음 (영웅은 공격 자세에 칼빛 같은 부품이 더 붙어 묶음이 둘 이상일 수 있다).
+   * 자세 f 가 든 묶음을 돌려준다. 아직 굽는 중이거나 섞을 것이 없으면 null (예전처럼 자세마다 따로 그린다).
+   * 굽기는 한 화면에 몇 ms 씩만 나눠서 한다 (영웅은 자세가 20개 넘어 한 번에 구우면 화면이 멈칫한다).
+   */
+  private animPool(kind: ModelKind, def: UnitDef, l: { variant: Variant; livery: Livery; sig: string }, f: number): Pool | null {
+    if (!blendOn) return null;
+    const key = `${kind}:${l.variant}:${l.livery.id}:${l.sig}`;
+    const g = this.anims.get(key);
+    if (g === undefined) {
+      const frames = this.framesFor(kind, def, l);
+      if (frames.length < 2) { this.anims.set(key, null); return null; }
+      this.anims.set(key, { kind, l, frames, next: 0, by: new Map() });
+      this.queue.push(key);
+      return null;
+    }
+    if (!g || g.next < g.frames.length) return null;
+    return g.by.get(f) ?? null;
+  }
+  /** 굽기 줄: 한 화면에 budget ms 만큼만 자세를 굽고, 다 구운 병종은 묶음을 만든다 */
+  private pump(budget: number): void {
+    const t0 = performance.now();
+    while (this.queue.length && performance.now() - t0 < budget) {
+      const g = this.anims.get(this.queue[0]);
+      if (!g) { this.queue.shift(); continue; }
+      if (g.next < g.frames.length) {
+        try { this.tplOf(g.kind, g.l.variant, g.l.livery, g.frames[g.next], g.l.sig); g.next++; }
+        catch { this.anims.set(this.queue.shift()!, null); } // 굽지 못하면 예전 방식으로
+        continue;
+      }
+      this.queue.shift();
+      // 구조가 같은 자세끼리 묶는다 (점 개수·묶음 경계가 같으면 같은 구조)
+      const sigOf = (b?: BakedPart) => b ? `${b.geo.attributes.position.count}|${b.geo.groups.map((x) => x.count).join(',')}` : '-';
+      const groups = new Map<string, number[]>();
+      for (const f of g.frames) {
+        const m = this.tplOf(g.kind, g.l.variant, g.l.livery, f, g.l.sig).model;
+        const k = sigOf(m.hull) + '/' + sigOf(m.turret);
+        (groups.get(k) ?? groups.set(k, []).get(k)!).push(f);
+      }
+      for (const frames of groups.values()) {
+        if (frames.length < 2) continue;
+        const tps = frames.map((f) => this.tplOf(g.kind, g.l.variant, g.l.livery, f, g.l.sig));
+        const hull = morphGeo(tps.map((t) => t.model.hull));
+        const tur = tps[0].model.turret ? morphGeo(tps.map((t) => t.model.turret!)) : null;
+        if (!hull || (tps[0].model.turret && !tur)) continue;
+        // 묶음의 기준 모양은 서 있는 자세(있으면)로: 크기·포탑 중심이 예전과 같게
+        const base = frames.includes(-1) ? this.tplOf(g.kind, g.l.variant, g.l.livery, -1, g.l.sig) : tps[0];
+        const p = new Pool(base, this.scene, 16, { frames, idx: new Map(frames.map((f, i) => [f, i])), hull, turret: tur });
+        this.animList.push(p);
+        for (const f of frames) g.by.set(f, p);
+      }
+    }
+  }
+  private queue: string[] = [];
+  private animList: Pool[] = [];
+  private anims = new Map<string, { kind: ModelKind; l: { variant: Variant; livery: Livery; sig: string }; frames: number[]; next: number; by: Map<number, Pool> } | null>();
+  /** 4.79 유닛(보병은 한 사람)마다 지금 섞고 있는 자세 영향값 — 동작이 바뀔 때 0.15초에 걸쳐 넘어간다 */
+  private blendState = new Map<number, { w: Float32Array; from: Float32Array; at: number; clip: number; pool: Pool }>();
+  private _tw = new Float32Array(64);
+  /** 원하는 자세(a,b,f)를 영향값으로 바꾸고, 동작이 바뀌었으면 이전 모습에서 부드럽게 넘긴다 */
+  private weights(key: number, p: Pool, a: number, b: number, f: number, t: number): Float32Array {
+    const an = p.anim!, n = an.frames.length;
+    const tw = this._tw; tw.fill(0, 0, n);
+    // 다음 자세가 다른 묶음에 있으면(구조가 달라) 섞지 않는다
+    const ia = an.idx.get(a) ?? 0, ib = an.idx.get(b) ?? ia;
+    tw[ia] += 1 - f; tw[ib] += f;
+    const clip = clipOf(a);
+    let s = this.blendState.get(key);
+    if (!s || s.pool !== p) { s = { w: new Float32Array(n), from: new Float32Array(n), at: -1, clip, pool: p }; s.w.set(tw.subarray(0, n)); this.blendState.set(key, s); return s.w; }
+    if (clip !== s.clip) { s.from.set(s.w); s.at = t; s.clip = clip; }
+    const k = s.at < 0 ? 1 : Math.min(1, (t - s.at) / BLEND_SEC);
+    if (k >= 1) { s.at = -1; s.w.set(tw.subarray(0, n)); }
+    else { const e = k * k * (3 - 2 * k); for (let i = 0; i < n; i++) s.w[i] = s.from[i] + (tw[i] - s.from[i]) * e; }
+    return s.w;
+  }
+
+  /** frameOf 가 함께 알려 주는 '다음 자세'와 섞는 비율 (4.79) */
+  private nb = -1;
+  private nf = 0;
+  /** 걷는 중이면 자세 번호, 아니면 -1. rate: 1m 갈 때 걸음 주기 수. this.nb·this.nf 에 다음 자세와 섞는 비율도 남긴다 */
   private frameOf(kind: ModelKind, u: UnitState, def: UnitDef, t: number, k = 0): number {
+    const r = this.frameOf0(kind, u, def, t, k);
+    if (this.nb === -2) { this.nb = r; this.nf = 0; }
+    return r;
+  }
+  private frameOf0(kind: ModelKind, u: UnitState, def: UnitDef, t: number, k = 0): number {
+    this.nb = -2;
     // 4.47 칼을 휘두르는 순간(근접 베기)은 걷든 서든 휘두르는 자세
     if (u.recoil > 0.3 && SWING_UNITS.has(def.id) && unitLook.frontier) return SHOOT_FRAME;
     // 4.78.1 유성락: 솟구침 · 내리꽂기 · 착지 웅크림 · 일어서기
@@ -747,8 +978,10 @@ export class UnitLayer {
       const p = at === undefined ? 1 : (t - at) / (ATTACK_DUR[def.id] ?? 0.4);
       if (p >= 0 && p < 1) {
         // 준비·치기는 짧고 거두기는 길게 (시간을 고르게 나누지 않는다)
-        const edges = [0.1, 0.2, 0.32, 0.5, 0.72];
-        let i = 0; while (i < edges.length && p >= edges[i]) i++;
+        let i = 0; while (i < ATK_EDGES.length && p >= ATK_EDGES[i]) i++;
+        // 4.79: 이 단계 안에서 얼마나 왔는지만큼 다음 단계와 섞는다
+        const lo = i === 0 ? 0 : ATK_EDGES[i - 1], hi = i < ATK_EDGES.length ? ATK_EDGES[i] : 1;
+        this.nb = ATTACK_FRAME + Math.min(ATTACK_STEPS - 1, i + 1); this.nf = Math.max(0, Math.min(1, (p - lo) / (hi - lo)));
         return ATTACK_FRAME + i;
       }
     }
@@ -759,15 +992,23 @@ export class UnitLayer {
       // 3.41: 보행 기계는 멈춰서 쏘는 순간 사격 자세
       if (u.recoil > 0.05) { const l = this.look(u, def); if (mechFor(kind, l.variant, l.livery, l.sig)) return SHOOT_FRAME; }
       // 4.67: 영웅은 서 있어도 숨쉬듯 움직인다
-      if (IDLE_UNITS.has(def.id)) return IDLE_FRAME + Math.floor((((t / IDLE_SEC) + u.uid * 0.37) % 1) * IDLE_STEPS) % IDLE_STEPS;
+      if (IDLE_UNITS.has(def.id)) {
+        const q = (((t / IDLE_SEC) + u.uid * 0.37) % 1) * IDLE_STEPS, i = Math.floor(q) % IDLE_STEPS;
+        this.nb = IDLE_FRAME + (i + 1) % IDLE_STEPS; this.nf = q - Math.floor(q);
+        return IDLE_FRAME + i;
+      }
       return -1;
     }
     // 걸음 위상은 유닛마다 이어서 쌓는다 (속도가 바뀌어도 자세가 튀지 않게)
-    const sc = this.scaleOf(u, def, this.pool(kind, this.look(u, def).variant, this.look(u, def).livery, -1, this.look(u, def).sig).tpl, kind);
+    const l = this.look(u, def);
+    const sc = this.scaleOf(u, def, this.tplOf(kind, l.variant, l.livery, -1, l.sig), kind);
     const dt = Math.min(0.1, Math.max(0, t - (this.lastT.get(u.uid) ?? t)));
     let ph = (this.phase.get(u.uid) ?? u.uid * 0.37) + (dt * v) / (stride * sc);
-    ph %= 1; this.phase.set(u.uid, ph); if (k === 0) this.lastT.set(u.uid, t); else ph = (ph + k * 0.31) % 1;
-    return Math.floor(ph * F.WALK_FRAMES) % F.WALK_FRAMES;
+    ph %= 1;
+    if (k === 0) { this.phase.set(u.uid, ph); this.lastT.set(u.uid, t); } else ph = (ph + k * 0.31) % 1;
+    const q = ph * F.WALK_FRAMES, i = Math.floor(q) % F.WALK_FRAMES;
+    this.nb = (i + 1) % F.WALK_FRAMES; this.nf = q - Math.floor(q);
+    return i;
   }
 
   /** 한 유닛의 화면 배율(모델 좌표 → m) */
@@ -781,26 +1022,42 @@ export class UnitLayer {
   update(units: UnitState[], defs: (id: string) => UnitDef | undefined, ground: (x: number, z: number) => number, t: number, now = 0): void {
     this.now = now;
     for (const p of this.pools.values()) p.begin();
+    this.pump(6);
+    for (const p of this.animList) p.begin();
     this.cocoons.begin();
     this.siege.begin();
     if (this.phase.size > units.length * 2 + 64) { // 사라진 유닛의 걸음 기록 정리
       const alive = new Set(units.map((u) => u.uid));
       for (const id of this.phase.keys()) if (!alive.has(id)) { this.phase.delete(id); this.lastT.delete(id); }
       for (const id of this.tilt.keys()) if (!alive.has(id)) this.tilt.delete(id);
+      for (const id of this.yaws.keys()) if (!alive.has(id) && !this.deaths.has(id)) this.yaws.delete(id);
+      for (const id of this.blendState.keys()) if (!alive.has(id >> 2) && !this.deaths.has(id >> 2)) this.blendState.delete(id);
     }
     // 1차: 종류별 개수 세기(용량 확보)
     const counts = new Map<Pool, number>();
     const plan: Array<{ u: UnitState; def: UnitDef; pool: Pool; kind: ModelKind }> = [];
+    const stamp = ++this.stamp;
     for (const u of units) {
       if (u.hp <= 0) continue;
       const def = defs(u.defId);
       if (!def) continue;
-      const { kind, variant, livery, sig } = this.look(u, def);
-      const pool = this.pool(kind, variant, livery, this.frameOf(kind, u, def, t), sig);
+      const l = this.look(u, def);
+      const { kind, variant, livery, sig } = l;
+      const f0 = this.frameOf(kind, u, def, t);
+      const pool = this.animPool(kind, def, l, f0) ?? this.pool(kind, variant, livery, f0, sig);
       if (kind === 'soldier') {
-        for (let i = 0; i < 3; i++) { const p = this.pool(kind, variant, livery, this.frameOf(kind, u, def, t, i), sig); counts.set(p, (counts.get(p) ?? 0) + 1); }
+        for (let i = 0; i < 3; i++) { const fi = this.frameOf(kind, u, def, t, i); const p = this.animPool(kind, def, l, fi) ?? this.pool(kind, variant, livery, fi, sig); counts.set(p, (counts.get(p) ?? 0) + 1); }
       } else counts.set(pool, (counts.get(pool) ?? 0) + 1);
       plan.push({ u, def, pool, kind });
+      const dr = this.deaths.get(u.uid);
+      if (dr) dr.seen = stamp;
+    }
+    // 4.79 이번에 사라진 유닛 → 쓰러지는 연출 시작. 다 끝난 것은 지운다
+    for (const [uid, dr] of this.deaths) {
+      if (dr.seen === stamp) continue;
+      if (dr.at < 0) { if (dr.style === 0 || !deathOn) { this.deaths.delete(uid); continue; } dr.at = t; }
+      if (t - dr.at > DEATH_SEC) { this.deaths.delete(uid); this.blendState.delete(uid * 4); this.blendState.delete(uid * 4 + 1); this.blendState.delete(uid * 4 + 2); this.yaws.delete(uid); continue; }
+      counts.set(dr.pool, (counts.get(dr.pool) ?? 0) + dr.n);
     }
     for (const [pool, n] of counts) pool.ensure(n);
 
@@ -826,8 +1083,12 @@ export class UnitLayer {
       // 4.70 유성락: 제자리에서 하늘 높이 솟구쳤다가(화면 밖) 떨어질 자리 위로 옮겨 가 내려꽂힌다
       const dv = diveOffset(u, now);
       if (dv) { X = dv.x * 0.1; Z = dv.y * 0.1; lift += dv.lift; }
-      const yaw = -u.facing;
-      const tyaw = -u.turretAngle;
+      // 4.79 방향은 곧장 꺾지 않고 짧은 시간에 걸쳐 돌아간다
+      let ys = this.yaws.get(u.uid);
+      if (!ys) { ys = { b: -u.facing, tr: -u.turretAngle, t }; this.yaws.set(u.uid, ys); }
+      { const k = 1 - Math.exp(-Math.min(0.1, Math.max(0, t - ys.t)) * YAW_RATE); ys.b = lerpAngle(ys.b, -u.facing, k); ys.tr = lerpAngle(ys.tr, -u.turretAngle, k); ys.t = t; }
+      const yaw = ys.b;
+      const tyaw = ys.tr;
       const bob = kind === 'air' || kind === 'drone' || kind === 'wraith' ? Math.sin(t * 1.7 + u.uid) * 0.5
         : !unitLook.frontier && (kind === 'crusher' || kind === 'mite') ? Math.abs(Math.sin(t * 6 + u.uid)) * 0.06 * sc : 0;
       const recoil = u.recoil * 0.25;
@@ -837,8 +1098,11 @@ export class UnitLayer {
       if (kind === 'soldier') {
         // 보병 한 기 = 세 명 한 조 (삼각 대형). 사람마다 걸음 박자가 조금씩 다르다
         const { variant, livery, sig } = this.look(u, def);
+        const dr = this.deathRec(u, def, kind, pool, 3);
         for (let i = 0; i < 3; i++) {
-          const pool = this.pool(kind, variant, livery, this.frameOf(kind, u, def, t, i), sig);
+          const fa = this.frameOf(kind, u, def, t, i);
+          const pool = this.animPool(kind, def, this.look(u, def), fa) ?? this.pool(kind, variant, livery, fa, sig);
+          if (pool.anim) { const w = this.weights(u.uid * 4 + i, pool, fa, this.nb, this.nf, t); pool.blend(pool.count, w); dr.w[i].set(w); }
           const a = yaw + (i === 0 ? 0 : i === 1 ? 2.3 : -2.3);
           const r = i === 0 ? 0.9 : 1.1;
           const x = X + Math.cos(a) * r * (i === 0 ? 1 : 0.9), z = Z - Math.sin(a) * r;
@@ -848,6 +1112,7 @@ export class UnitLayer {
           _m.compose(_p, _q, _s);
           pool.glow(pool.count, flash, (u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? ECHO_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined);
           pool.hull.setMatrixAt(pool.count++, _m);
+          dr.m[i].copy(_m); dr.pool = pool;
         }
         continue;
       }
@@ -894,6 +1159,9 @@ export class UnitLayer {
       if (dv && dv.squash) _s.set(_s.x * (1 + dv.squash * 0.5), _s.y * (1 - dv.squash), _s.z * (1 + dv.squash * 0.5));
       _m.compose(_p, _q, _s);
       pool.hull.setMatrixAt(pool.count, _m);
+      const dr = this.deathRec(u, def, kind, pool, 1);
+      dr.m[0].copy(_m);
+      if (pool.anim) { const fa = this.frameOf(kind, u, def, t); const w = this.weights(u.uid * 4, pool, fa, this.nb, this.nf, t); pool.blend(pool.count, w); dr.w[0].set(w); }
       pool.glow(pool.count, flash, pose?.tint ?? ((u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? ECHO_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined));
       if (pool.turret) {
         // 포탑: 차체 위 pivot 자리에서 절대 방향으로 돈다
@@ -902,12 +1170,73 @@ export class UnitLayer {
         if (sk > 0) _s.set(sc * (1 + sk * 0.4), sc, sc); // 포신이 앞으로 길어진다
         _m.compose(_p.add(_off), _q2, _s);
         pool.turret.setMatrixAt(pool.count, _m);
+        (dr.tm ??= new THREE.Matrix4()).copy(_m);
       }
       pool.count++;
     }
+    // 4.79 쓰러지는 유닛
+    for (const dr of this.deaths.values()) if (dr.at >= 0 && dr.seen !== stamp) this.drawDeath(dr, t);
     for (const p of this.pools.values()) p.end();
+    for (const p of this.animList) p.end();
     this.cocoons.end();
     this.siege.end();
+  }
+
+  private stamp = 0;
+  private deaths = new Map<number, DeathRec>();
+  private yaws = new Map<number, { b: number; tr: number; t: number }>();
+  /** 유닛마다 마지막으로 그린 모습을 적어 둔다 (사라지면 이 모습에서 쓰러진다) */
+  private deathRec(u: UnitState, def: UnitDef, kind: ModelKind, pool: Pool, n: number): DeathRec {
+    let dr = this.deaths.get(u.uid);
+    if (!dr || dr.n !== n) {
+      const len = pool.anim?.frames.length ?? 0;
+      dr = { pool, n, m: Array.from({ length: n }, () => new THREE.Matrix4()), tm: null, w: Array.from({ length: n }, () => new Float32Array(len)), style: deathStyle(kind, def), seen: this.stamp, at: -1, side: (u.uid % 2) * 2 - 1 };
+      this.deaths.set(u.uid, dr);
+    }
+    if (dr.pool !== pool) { dr.pool = pool; const len = pool.anim?.frames.length ?? 0; if (dr.w[0].length !== len) dr.w = dr.w.map(() => new Float32Array(len)); }
+    dr.seen = this.stamp;
+    return dr;
+  }
+  /** 쓰러지는 한 장면: 마지막 모습을 기울이고·낮추고·어둡게 */
+  private drawDeath(dr: DeathRec, t: number): void {
+    const k = Math.min(1, (t - dr.at) / DEATH_SEC);
+    const p = dr.pool;
+    const fall = 1 - (1 - Math.min(1, k / 0.55)) ** 2;      // 앞 55% 동안 넘어진다 (처음엔 빠르게)
+    const sink = Math.max(0, (k - 0.55) / 0.45);             // 남은 시간 동안 땅으로 가라앉는다
+    const dark = 1 - 0.55 * Math.min(1, k * 2);
+    for (let i = 0; i < dr.n; i++) {
+      dr.m[i].decompose(_dp, _dq, _ds);
+      const h = Math.max(0.3, p.tpl.model.height * _ds.y);
+      switch (dr.style) {
+        case 1: // 옆으로 픽 넘어짐 (사람·보행기)
+          _dq2.setFromAxisAngle(DEATH_AX, dr.side * fall * 1.45); _dq.multiply(_dq2);
+          _dq2.setFromAxisAngle(DEATH_AX2, -fall * 0.25); _dq.multiply(_dq2);
+          _dp.y -= sink * h * 0.45; break;
+        case 2: // 주저앉아 퍼짐 (생물)
+          _ds.set(_ds.x * (1 + fall * 0.25), _ds.y * (1 - fall * 0.7), _ds.z * (1 + fall * 0.25));
+          _dp.y -= sink * h * 0.35; break;
+        case 3: // 기울며 가라앉음 (차량)
+          _dq2.setFromAxisAngle(DEATH_AX, dr.side * fall * 0.18); _dq.multiply(_dq2);
+          _dp.y -= (fall * 0.12 + sink * 0.9) * h; break;
+        case 4: // 흩어짐 (유령·위상)
+          _ds.multiplyScalar(Math.max(0.01, 1 - k)); _dp.y += k * h * 0.4; break;
+        case 5: // 추락 (비행)
+          _dq2.setFromAxisAngle(DEATH_AX, dr.side * k * 1.2); _dq.multiply(_dq2);
+          _dp.y -= k * k * 8; break;
+      }
+      _dm.compose(_dp, _dq, _ds);
+      const idx = p.count;
+      p.hull.setMatrixAt(idx, _dm);
+      if (p.turret && dr.tm) {
+        // 포탑은 차체와 같은 만큼 옮긴다
+        const tr = dr.tm.clone(); dr.m[i].decompose(_p, _q, _s);
+        _m.compose(_p, _q, _s).invert(); tr.premultiply(_m).premultiply(_dm);
+        p.turret.setMatrixAt(idx, tr);
+      }
+      if (p.anim) p.blend(idx, dr.w[i]);
+      p.glow(idx, dark, dr.style === 4 ? ECHO_TINT : undefined);
+      p.count++;
+    }
   }
 
   /** 4.41 생산 버튼 그림용: 서 있는 모양 한 벌 (차체 + 포탑). 굽힌 모양을 그대로 빌려 쓴다 */
@@ -955,6 +1284,8 @@ export class UnitLayer {
       for (const m of [p.hull, p.turret]) if (m) { this.scene.remove(m); m.dispose(); }
     }
     this.pools.clear();
+    for (const p of this.animList) for (const m of [p.hull, p.turret]) if (m) { this.scene.remove(m); m.dispose(); }
+    this.animList = []; this.anims.clear(); this.queue = [];
     this.cocoons.dispose();
     this.siege.dispose();
   }

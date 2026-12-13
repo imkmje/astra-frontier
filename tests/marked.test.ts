@@ -81,4 +81,16 @@ describe('표적 지휘관 (4.77)', () => {
     expect(s.records.markedWinsBy).toEqual({ borea: 2 });
     expect(sanitizeSave(JSON.parse(JSON.stringify(s))).records.markedWinsBy).toEqual({ borea: 2 });
   });
+
+  it('표적 승리 도전 과제: 첫 승리 · 사령관 셋', () => {
+    const facts = { missionId: story.id, victory: true, difficulty: 'normal' as const, time: 600, kills: 40, baseHpRatio: 0.8, allBonus: false,
+      daily: false, doctrine: false, endless: false, chapterMissions: {}, commanderIds: commanders.map((c) => c.id), noReward: false, marked: true };
+    let s = sanitizeSave({});
+    const a = applyBattleRecords(s, { ...facts, mainCommanderId: 'borea' });
+    expect(a.unlocked.map((u) => u.id)).toContain('ach_marked1');
+    s = a.save;
+    s = applyBattleRecords(s, { ...facts, mainCommanderId: 'skadi' }).save;
+    const c = applyBattleRecords(s, { ...facts, mainCommanderId: 'logan' });
+    expect(c.unlocked.map((u) => u.id)).toContain('ach_marked3cmd');
+  });
 });

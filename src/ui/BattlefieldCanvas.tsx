@@ -100,6 +100,7 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         Object.assign(glCanvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', pointerEvents: 'none' });
         canvas.parentElement?.insertBefore(glCanvas, canvas);
         loop.setView3D(b);
+        if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __b3: b }); // 성능 측정용
         loop.hold = false;
         setStage('ready');
         loop.onView3DLost = () => { glCanvas?.remove(); glCanvas = null; fail('lost'); };

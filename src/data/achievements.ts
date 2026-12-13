@@ -58,5 +58,11 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'ach_ultBurst', name: '일격 필살', description: '궁극기를 쓴 뒤 5초 안에 적 25기를 쓰러뜨립니다.', check: (_, f) => (f.ultBestBurst ?? 0) >= 25 },
   { id: 'ach_daily', name: '오늘의 임무', description: '오늘의 작전을 성공합니다.', check: (_, f) => f.victory && f.daily },
   { id: 'ach_doctrine', name: '교리 실험', description: '교리를 끼운 채 작전을 성공합니다.', check: (_, f) => f.victory && f.doctrine },
+  { id: 'ach_marked1', name: '표적이 된 자', description: '표적 지휘관 전장(20레벨 사령관)에서 처음 승리합니다.', check: (s) => markedTotal(s) >= 1 },
+  { id: 'ach_marked10', name: '사냥꾼을 사냥하다', description: '표적 지휘관 전장에서 모두 10번 승리합니다.', check: (s) => markedTotal(s) >= 10 },
+  { id: 'ach_marked3cmd', name: '세 개의 표적', description: '서로 다른 사령관 셋으로 표적 지휘관 전장에서 승리합니다.', check: (s) => Object.values(s.records?.markedWinsBy ?? {}).filter((n) => n > 0).length >= 3 },
   { id: 'ach_marathon', name: '긴 하루', description: '누적 전투 시간 3시간.', check: (s) => (s.records?.playSeconds ?? 0) >= 3 * 3600 },
 ];
+
+/** (4.78.1) 표적 지휘관 승리 합 */
+function markedTotal(s: SaveData): number { return Object.values(s.records?.markedWinsBy ?? {}).reduce((a, n) => a + n, 0); }
