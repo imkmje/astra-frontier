@@ -34,7 +34,7 @@ type Built = { group: THREE.Group } | { vehicle: M.Vehicle };
 /* ═════════════════════ 위상: 접힌 공간 (4.72) ═════════════════════
  * 결정·보석이 아니다. 무광 검은 면이 썰려 어긋나 있고, 틈으로 별빛 허공과 솔기 빛이 샌다.
  * 반투명한 윤곽 한 겹이 옆으로 비껴 겹친다. 베일 병력은 '관문 고리'를 지닌다. */
-const phaseMats = (accent: number) => ({
+export const phaseMats = (accent: number) => ({
   body: std(0x171c29, 0.86, 0.2, { flatShading: true }),
   seam: glow(accent, 1.4),
   hole: std(0x03050c, 1, 0, { emissive: 0x15265a, emissiveIntensity: 1.1, side: THREE.DoubleSide }),
@@ -43,7 +43,7 @@ const phaseMats = (accent: number) => ({
 });
 type PM = ReturnType<typeof phaseMats>;
 /** 썰린 육각 기둥: 아래→위 반지름 rs[i] 조각들, 사이 틈에 허공·솔기·별 */
-function phaseColumn(g: THREE.Object3D, m: PM, rs: Array<[number, number]>, y0: number, H: number, shift: number, echo = true): void {
+export function phaseColumn(g: THREE.Object3D, m: PM, rs: Array<[number, number]>, y0: number, H: number, shift: number, echo = true): void {
   const n = rs.length, gap = H * 0.07, h = (H - gap * (n - 1)) / n;
   for (let i = 0; i < n; i++) {
     const [rb, rt] = rs[i], cy = y0 + h / 2 + i * (h + gap), dz = (i % 2 ? 1 : -1) * shift, dx = ((i * 5) % 3 - 1) * shift * 0.6;
@@ -58,7 +58,7 @@ function phaseColumn(g: THREE.Object3D, m: PM, rs: Array<[number, number]>, y0: 
   }
 }
 /** 관문 고리: 검은 고리 조각 + 안쪽 솔기 + 허공 막과 별. 기본은 +x 를 바라본다 */
-function gateRing(m: PM, R: number, segs = 6, spin = 0): THREE.Group {
+export function gateRing(m: PM, R: number, segs = 6, spin = 0): THREE.Group {
   const o = new THREE.Group(); const f = new THREE.Group(); f.rotation.y = Math.PI / 2; o.add(f);
   for (let i = 0; i < segs; i++) {
     const s = mesh(new THREE.TorusGeometry(R, R * 0.16, 4, 4, (TAU / segs) * 0.8), m.body); s.rotation.z = spin + (i / segs) * TAU; s.position.z = (i % 2 ? 1 : -1) * R * 0.04; f.add(s);
@@ -69,7 +69,7 @@ function gateRing(m: PM, R: number, segs = 6, spin = 0): THREE.Group {
   return o;
 }
 /** 떠 있는 얇은 판 */
-function phasePlate(g: THREE.Object3D, m: PM, r: number, x: number, y: number, z: number, rx = 0, rz = 0): void {
+export function phasePlate(g: THREE.Object3D, m: PM, r: number, x: number, y: number, z: number, rx = 0, rz = 0): void {
   const o = new THREE.Group(); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); g.add(o);
   o.add(mesh(cyl(r, r * 0.18, 6), m.body));
   o.add(mesh(new THREE.TorusGeometry(r, Math.max(0.012, r * 0.06), 3, 6).rotateX(Math.PI / 2), m.seam, 0, 0, 0, false));

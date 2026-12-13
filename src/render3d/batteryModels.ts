@@ -21,7 +21,7 @@ const cyl = (r: number, l: number, seg = 10) => new THREE.CylinderGeometry(r, r,
 
 /* ─── 베일 · 굴절 포대 (4.72 접힌 공간): 가는 세 다리 위에 비스듬히 누운 긴 삼각 포신. 포신은 세 토막으로 썰려
    어긋나 있고 토막 사이로 별빛 허공·솔기가 보인다. 포신을 따라 관문 고리 셋이 빛을 접는다 ─── */
-const velPrism: Build = (ph) => {
+export const velPrism: Build = (ph) => {
   const body = std(0x171c29, 0.86, 0.2, { flatShading: true });
   const hole = std(0x03050c, 1, 0, { emissive: 0x15265a, emissiveIntensity: 1.1 });
   const echo = std(0x7ff0ff, 0.6, 0, { emissive: 0x7ff0ff, emissiveIntensity: 0.6, transparent: true, opacity: 0.15, depthWrite: false });
