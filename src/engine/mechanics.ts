@@ -73,13 +73,13 @@
 import { masteredMechanic } from '../data/mastery';
 import { scaleMechanic } from './areaScale';
 import { commanderById, unitById } from '../data/registry';
-import { type BattleCtx, damageArea, damageUnit, dist2, killUnit } from './combat';
+import { type BattleCtx, applyBurn, damageArea, damageUnit, dist2, killUnit } from './combat';
 import { gain } from './economy';
 import { emit, explosionFx, sound } from './fx';
 import { randRange } from './rng';
 import { spawnUnit } from './spawn';
 import { refreshUnitStats } from './stats';
-import { startEffect } from './effects';
+import { burnArea, startEffect } from './effects';
 import { blockedAt, navOf } from './nav';
 import { isHeroUnit } from './hero';
 
@@ -140,6 +140,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'hostTakeover') return m.radius;
   if (m?.type === 'frostSanctum') return m.radius;
   if (m?.type === 'tideSpring') return m.radius;
+  if (m?.type === 'furnace') return m.radius;
   if (m?.type === 'phaseDash') return m.width;
   if (m?.type === 'soulHarvest') return m.radius;
   if (m?.type === 'orbitalShip') { const k = shipPickOf(s, who); return k === 'barrage' ? m.barrage.spread : m[k].radius; }
@@ -167,6 +168,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'magnet') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'frostSanctum') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   if (m?.type === 'tideSpring') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
+  if (m?.type === 'furnace') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   if (m?.type === 'hostTakeover') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && takeoverTargets(s, pos, m, who).length > 0;
   if (m?.type === 'phaseDash') return st.charge >= 1 && dashLanding(s, ctx, m, pos, who) !== null;
   if (m?.type === 'soulHarvest') return st.charge >= 1 && harvestInRange(s, m, pos, who) && harvestVictims(s, m, pos, who).length > 0;
@@ -194,7 +196,7 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
     for (const p of ctx.mission.map.points) if (s.points[p.id]?.owner === 'player') zones.push({ pos: p.pos, r });
     return zones;
   }
-  const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'iceHunt' || m.type === 'magnet' || m.type === 'hostTakeover' || m.type === 'frostSanctum' || m.type === 'tideSpring' ? m.maxDistance : 0;
+  const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'iceHunt' || m.type === 'magnet' || m.type === 'hostTakeover' || m.type === 'frostSanctum' || m.type === 'tideSpring' || m.type === 'furnace' ? m.maxDistance : 0;
   if (!d) return null;
   const zones = s.units.filter((u) => u.controller === who && u.hp > 0).map((u) => ({ pos: u.pos, r: d }));
   for (const p of ctx.mission.map.points) if (s.points[p.id]?.owner === 'player') zones.push({ pos: p.pos, r: d });
@@ -363,6 +365,19 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     st.charge = 0;
     emit(s, 'ring', pos, SANCTUM_COLOR, { life: 0.8, size: m.radius * 2.2 });
     emit(s, 'spark', pos, '#ffffff', { count: 16, speed: 120, life: 0.7, size: 2.5 });
+    cue();
+    used();
+    return { ok: true };
+  }
+  if (m.type === 'furnace') {
+    if (st.charge < 1) return { ok: false, reason: 'charge' };
+    if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
+    st.furnace = { x: pos.x, y: pos.y, until: s.time + m.duration, next: s.time + 0.5 };
+    st.charge = 0;
+    emit(s, 'ring', pos, FURNACE_COLOR, { life: 0.8, size: m.radius * 2.2 });
+    emit(s, 'ember', pos, '#ffb347', { count: 22, speed: 150, life: 0.9, size: 3 });
+    emit(s, 'smoke', pos, '#4a3a30', { count: 6, speed: 60, life: 1.2, size: 14, drag: 2 });
+    sound(s, 'boomSmall', pos);
     cue();
     used();
     return { ok: true };
@@ -818,6 +833,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
     if (m.type === 'duel') updateDuel(s, m, who);
     if (m.type === 'frostSanctum') { if (!activeSanctum(s, who)) recharge(m.recharge); updateSanctum(s, m, who, dt); }
     if (m.type === 'tideSpring') { if (!activeSpring(s, who)) recharge(m.recharge); updateSpring(s, ctx, m, who, dt); }
+    if (m.type === 'furnace') { if (!activeFurnace(s, who)) recharge(m.recharge); updateFurnace(s, ctx, m, who, dt); }
     if (m.type === 'reassemble') {
       recharge(m.recharge);
       // 오래된 잔해는 녹슬어 사라진다
@@ -1555,6 +1571,62 @@ function updateSpring(s: BattleState, ctx: BattleCtx, m: SpringMech, who: Mechan
     sound(s, 'boomSmall', e);
   }
   if (ended) { st.spring = null; emit(s, 'ring', e, SPRING_COLOR, { life: 0.6, size: m.radius * 2 }); }
+}
+
+/* ───────────── 이동 용광로 (4.75 이그나) ───────────── */
+
+export const FURNACE_COLOR = '#ff7a2e';
+const FURNACE_ALLY = 'furnaceA';
+type FurnaceMech = Extract<CommanderMechanic, { type: 'furnace' }>;
+
+export function activeFurnace(s: BattleState, who: MechanicOwner = 'player'): { x: number; y: number; until: number; next: number } | null {
+  const e = mstate(s, who).furnace;
+  return e && e.until > s.time ? e : null;
+}
+
+/** 0.25초마다: 안의 내 병력은 공격마다 화상을 더 쌓는다(allyModifiers). heatEvery 초마다 안의 적에게 열기 화상 1겹.
+ *  끝나면 터져 burstRadius 에 burstDamage + 화상 2겹, 둘레에 쇳물 웅덩이 pools 개 */
+function updateFurnace(s: BattleState, ctx: BattleCtx, m: FurnaceMech, who: MechanicOwner, dt: number): void {
+  const st = mstate(s, who);
+  const e = st.furnace;
+  if (!e) return;
+  const ended = e.until <= s.time;
+  const heat = !ended && s.time >= e.next;
+  if (heat) e.next = s.time + m.heatEvery;
+  if (!ended && !heat && Math.floor(s.time * 4) === Math.floor((s.time - dt) * 4)) return;
+  const r2 = m.radius * m.radius;
+  for (const u of s.units) {
+    if (u.hp <= 0) continue;
+    const inside = !ended && dist2(u.pos, e) <= r2;
+    if (u.side === 'enemy') {
+      if (inside && heat) applyBurn(s, u, 1);
+      continue;
+    }
+    if (u.controller !== who) continue;
+    const has = u.buffs.some((b) => b.key === FURNACE_ALLY);
+    if (inside === has) continue;
+    if (inside) u.buffs.push({ key: FURNACE_ALLY, until: PERMANENT, modifiers: m.allyModifiers });
+    else u.buffs = u.buffs.filter((b) => b.key !== FURNACE_ALLY);
+    const def = unitById.get(u.defId);
+    if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+  }
+  if (heat) emit(s, 'ember', e, '#ffb347', { count: 4, speed: 70, life: 0.8, size: 3, dir: -Math.PI / 2, spread: 1.4 });
+  if (!ended) return;
+  // 터진다: 쇳물이 사방으로 튄다
+  st.furnace = null;
+  damageArea(s, ctx, 'player', e, m.burstRadius, m.burstDamage, 0.5, null, 0, 0.5);
+  burnArea(s, 'player', e, m.burstRadius, 2);
+  explosionFx(s, e, m.burstRadius, FURNACE_COLOR);
+  emit(s, 'ember', e, '#ffd24a', { count: 30, speed: m.burstRadius * 2, life: 0.9, size: 3.5 });
+  sound(s, 'boomBig', e);
+  for (let i = 0; i < m.pools; i++) {
+    const a = (i / m.pools) * Math.PI * 2 + randRange(s, -0.4, 0.4);
+    const d = m.burstRadius * randRange(s, 0.35, 0.85);
+    let p = { x: e.x + Math.cos(a) * d, y: e.y + Math.sin(a) * d };
+    const nav = navOf(ctx.mission);
+    if (nav && blockedAt(nav, p)) p = { x: e.x, y: e.y };
+    startEffect(s, { kind: 'zone', radius: m.poolRadius, duration: m.poolLife, tickInterval: 0.5, damagePerTick: m.poolDps * 0.5, burn: 1 }, 'player', p, 0, 1);
+  }
 }
 
 /* ───────────── 과부하 폭주 (4.45, 레녹스) ───────────── */

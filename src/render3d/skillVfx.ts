@@ -366,6 +366,121 @@ function zoneShow(e: ActiveEffectState, ground: Ground): Show {
   };
 }
 
+/* ───── 4.75 이그나: 불 웅덩이 · 기름 웅덩이 (바닥에 납작하게: 병력을 가리지 않는다) ───── */
+const FIRE = new THREE.Color(0xff7a2e), FIRE_HOT = new THREE.Color(0xffd24a), EMBER_DEEP = new THREE.Color(0xc23a10);
+let crackleTex: THREE.Texture | null | undefined;
+/** 가장자리로 갈수록 옅어지는 쇳물 갈라짐 무늬 */
+function crackle(): THREE.Texture | null {
+  if (crackleTex !== undefined) return crackleTex;
+  if (typeof document === 'undefined') return (crackleTex = null);
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d');
+  if (!g) return (crackleTex = null);
+  // 얼룩진 불씨 덩어리
+  for (let i = 0; i < 26; i++) {
+    const a = i * 2.399, r = 8 + ((i * 37) % 44);
+    const x = 64 + Math.cos(a) * r, y = 64 + Math.sin(a) * r, rr = 8 + (i % 4) * 5;
+    const gr = g.createRadialGradient(x, y, 0, x, y, rr);
+    gr.addColorStop(0, 'rgba(255,255,255,0.75)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, rr, 0, Math.PI * 2); g.fill();
+  }
+  // 갈라진 금
+  g.strokeStyle = 'rgba(255,255,255,0.9)'; g.lineWidth = 1.6;
+  for (let i = 0; i < 9; i++) {
+    let x = 64, y = 64, a = i * 0.7 + (i % 3);
+    g.beginPath(); g.moveTo(x, y);
+    for (let k = 0; k < 6; k++) { a += ((k * 13 + i * 7) % 5 - 2) * 0.25; x += Math.cos(a) * 9; y += Math.sin(a) * 9; g.lineTo(x, y); }
+    g.stroke();
+  }
+  const fade = g.createRadialGradient(64, 64, 10, 64, 64, 64);
+  fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(0.75, 'rgba(0,0,0,0.8)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
+  g.globalCompositeOperation = 'destination-in'; g.fillStyle = fade; g.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return (crackleTex = t);
+}
+
+/** 불 웅덩이·불바다·쇳물: 바닥에 붙은 갈라진 불빛 + 낮게 튀는 불티 */
+function firePoolShow(e: ActiveEffectState, ground: Ground): Show {
+  const sh = S();
+  const fx = e.effect as Extract<ActiveEffectState['effect'], { kind: 'zone' }>;
+  const R = fx.radius * K;
+  const X = e.pos.x * K, Z = e.pos.y * K;
+  const root = new THREE.Group(); root.position.set(X, ground(X, Z) + 0.06, Z);
+  const glow = new THREE.Mesh(sh.disc, glowMat(EMBER_DEEP, sh.soft)); glow.scale.setScalar(R * 1.1);
+  const crack = new THREE.Mesh(sh.disc, glowMat(FIRE, crackle())); crack.scale.setScalar(R); crack.rotation.y = (e.id % 7) * 0.9;
+  const hot = new THREE.Mesh(sh.disc, glowMat(FIRE_HOT, sh.soft)); hot.scale.setScalar(R * 0.45);
+  root.add(glow, crack, hot);
+  onTop(glow, crack, hot);
+  const sparks: THREE.Mesh[] = [];
+  const n = Math.min(10, 3 + Math.round(R));
+  for (let i = 0; i < n; i++) { const b = new THREE.Mesh(sh.ball, glowMat(i % 2 ? FIRE_HOT : FIRE)); b.userData.k = i / n; root.add(b); sparks.push(b); }
+  return {
+    root, tail: 0.5,
+    tick(live, after, t) {
+      const el = live ? live.elapsed : fx.duration + after;
+      const rise = easeOut(clamp01(el / 0.3));
+      const fade = live ? clamp01((fx.duration - el) / 0.8) : clamp01(1 - after / 0.5) * 0.3;
+      const fl = 0.8 + 0.2 * Math.sin(t * 11 + e.id) * Math.sin(t * 7.3);
+      crack.scale.setScalar(R * (0.6 + 0.4 * rise));
+      (glow.material as THREE.MeshBasicMaterial).opacity = 0.35 * fade * rise;
+      (crack.material as THREE.MeshBasicMaterial).opacity = 0.55 * fade * fl;
+      (hot.material as THREE.MeshBasicMaterial).opacity = 0.3 * fade * fl;
+      for (const b of sparks) {
+        const k = b.userData.k as number, ph = (t * 0.9 + k * 2.3) % 1, a = k * Math.PI * 2 + e.id;
+        const rr = R * (0.2 + 0.7 * ((k * 5.7) % 1));
+        b.position.set(Math.cos(a) * rr, ph * 1.6, Math.sin(a) * rr);
+        b.scale.setScalar(0.1 + 0.08 * (1 - ph));
+        (b.material as THREE.MeshBasicMaterial).opacity = (1 - ph) * 0.9 * fade;
+      }
+    },
+  };
+}
+
+/** 기름 웅덩이: 검고 번들거리는 막 + 무지갯빛 테. 불이 붙으면 확 타오르며 사라진다 */
+function oilShow(e: ActiveEffectState, ground: Ground): Show {
+  const sh = S();
+  const fx = e.effect as Extract<ActiveEffectState['effect'], { kind: 'zone' }>;
+  const R = fx.radius * K;
+  const X = e.pos.x * K, Z = e.pos.y * K;
+  const root = new THREE.Group(); root.position.set(X, ground(X, Z) + 0.05, Z);
+  const slick = new THREE.Mesh(sh.disc, new THREE.MeshBasicMaterial({ color: 0x1a120c, map: sh.soft, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false }));
+  slick.scale.setScalar(R);
+  const sheen = new THREE.Mesh(sh.thin, glowMat(new THREE.Color(0x8a6a3a))); sheen.scale.setScalar(R * 0.92);
+  const sheen2 = new THREE.Mesh(sh.thin, glowMat(new THREE.Color(0x5a7a6a))); sheen2.scale.setScalar(R * 0.6);
+  const blaze = new THREE.Mesh(sh.col, glowMat(FIRE, sh.fade)); blaze.scale.set(R, 0.01, R);
+  const flash = new THREE.Mesh(sh.disc, glowMat(FIRE_HOT, sh.soft)); flash.scale.setScalar(R * 1.2);
+  root.add(slick, sheen, sheen2, blaze, flash);
+  onTop(slick, sheen, sheen2);
+  let lit = false, litAt = 0;
+  return {
+    root, tail: 0.9,
+    tick(live, after, t) {
+      if (live && live.ignited === undefined) {
+        const el = live.elapsed;
+        const k = easeOut(clamp01(el / 0.4)) * clamp01((fx.duration - el) / 0.6);
+        slick.scale.setScalar(R * (0.5 + 0.5 * easeOut(clamp01(el / 0.4))));
+        (slick.material as THREE.MeshBasicMaterial).opacity = 0.7 * k;
+        (sheen.material as THREE.MeshBasicMaterial).opacity = (0.25 + 0.15 * Math.sin(t * 2)) * k;
+        (sheen2.material as THREE.MeshBasicMaterial).opacity = (0.2 + 0.15 * Math.sin(t * 2.6 + 1)) * k;
+        sheen.rotation.y = t * 0.2; sheen2.rotation.y = -t * 0.3;
+        return;
+      }
+      if (live && !lit) { lit = true; litAt = t; }
+      // 끝: 불이 붙어 터졌으면 불길이 솟고, 그냥 마르면 옅어진다
+      const a = lit ? t - litAt : after;
+      const f = clamp01(1 - a / 0.9);
+      (slick.material as THREE.MeshBasicMaterial).opacity = 0.7 * f * (lit ? 0.6 : 0.4);
+      (sheen.material as THREE.MeshBasicMaterial).opacity = lit ? 0 : 0.2 * f;
+      (sheen2.material as THREE.MeshBasicMaterial).opacity = lit ? 0 : 0.15 * f;
+      if (!lit) return;
+      const up = easeOut(clamp01(a / 0.25));
+      blaze.scale.set(R * (1 + 0.15 * up), 0.01 + 7 * up, R * (1 + 0.15 * up));
+      (blaze.material as THREE.MeshBasicMaterial).opacity = 0.8 * f;
+      (flash.material as THREE.MeshBasicMaterial).opacity = 0.9 * clamp01(1 - a / 0.4);
+    },
+  };
+}
+
 /** 방벽: 반구 막 */
 function barrierShow(e: ActiveEffectState, ground: Ground): Show {
   const sh = S();
@@ -510,7 +625,7 @@ export class SkillVfx {
     switch (e.effect.kind) {
       case 'damageArea': return strikeShow(e, ground);
       case 'beam': return e.effect.wave ? waveShow(e, ground) : e.fromUid !== undefined ? chestBeamShow(e, ground) : beamShow(e, ground);
-      case 'zone': return e.effect.spin ? spinShow(e, ground) : zoneShow(e, ground);
+      case 'zone': return e.effect.spin ? spinShow(e, ground) : e.effect.ignite ? oilShow(e, ground) : e.effect.burn ? firePoolShow(e, ground) : zoneShow(e, ground);
       case 'barrier': return barrierShow(e, ground);
       case 'buff': return e.effect.radius ? pulseShow(e, ground, e.effect.radius) : null;
       case 'heal': return e.effect.radius ? pulseShow(e, ground, e.effect.radius) : null;
@@ -901,6 +1016,229 @@ export class WaterVfx {
       this.group.remove(f.root);
       for (const m of mats(f.root)) m.dispose();
       this.fountains.delete(key);
+    }
+  }
+}
+
+/* ───── 4.75 이그나: 불기둥(걸어가는 불 회오리) · 이동 용광로 · 용광로 폭발 ───── */
+type StormRun = Extract<NonNullable<BattleState['ultRuns']>[number], { kind: 'firestorm' }>;
+
+/** 아래가 좁고 위로 넓어지는 불 회오리. 지나간 자리는 불바다(바닥 효과)가 맡는다 */
+class FireTwister {
+  readonly root = new THREE.Group();
+  private outer: THREE.Mesh; private inner: THREE.Mesh; private core: THREE.Mesh; private base: THREE.Mesh; private scorch: THREE.Mesh;
+  private embers: THREE.Mesh[] = [];
+  constructor(readonly run: StormRun) {
+    const sh = S();
+    const R = run.radius * K;
+    const funnel = new THREE.CylinderGeometry(1, 0.22, 1, 36, 1, true).translate(0, 0.5, 0);
+    const tex = swirl();
+    this.outer = new THREE.Mesh(funnel, glowMat(FIRE, tex)); this.outer.scale.set(R * 0.9, R * 1.6, R * 0.9);
+    const tex2 = tex?.clone(); if (tex2) { tex2.needsUpdate = true; tex2.repeat.set(3, 1); }
+    this.inner = new THREE.Mesh(funnel, glowMat(FIRE_HOT, tex2)); this.inner.scale.set(R * 0.5, R * 1.9, R * 0.5);
+    this.core = new THREE.Mesh(sh.col, glowMat(FIRE_HOT, sh.fade)); this.core.scale.set(R * 0.16, R * 2.1, R * 0.16);
+    this.base = new THREE.Mesh(sh.disc, glowMat(FIRE, sh.soft)); this.base.scale.setScalar(R);
+    this.scorch = new THREE.Mesh(sh.ring, glowMat(EMBER_DEEP)); this.scorch.scale.setScalar(R);
+    this.root.add(this.base, this.scorch, this.core, this.outer, this.inner);
+    onTop(this.base, this.scorch);
+    for (let i = 0; i < 22; i++) {
+      const d = new THREE.Mesh(sh.ball, glowMat(i % 3 ? FIRE : FIRE_HOT));
+      d.scale.setScalar(0.16 + (i % 3) * 0.08);
+      this.root.add(d); this.embers.push(d);
+    }
+  }
+  tick(t: number, ground: Ground): void {
+    const r = this.run, R = r.radius * K;
+    const dur = Math.max(0.01, r.until - r.start), age = t - r.start;
+    const p = clamp01(age / dur);
+    const x = (r.from.x + Math.cos(r.dir) * r.dist * p) * K, z = (r.from.y + Math.sin(r.dir) * r.dist * p) * K;
+    this.root.position.set(x, ground(x, z) + 0.05, z);
+    const k = clamp01(age / 0.5) * clamp01((r.until - t) / 0.35 + 0.1);
+    const spin = age * 5;
+    this.outer.rotation.y = -spin; this.inner.rotation.y = -spin * 1.6;
+    // 위가 흔들리며 휘청이는 회오리
+    const sway = Math.sin(t * 2.3) * 0.12;
+    this.outer.rotation.z = sway; this.inner.rotation.z = sway * 1.3; this.core.rotation.z = sway;
+    const rise = easeOut(clamp01(age / 0.6));
+    this.outer.scale.set(R * 0.9, R * 1.6 * rise, R * 0.9);
+    this.inner.scale.set(R * 0.5, R * 1.9 * rise, R * 0.5);
+    this.core.scale.set(R * 0.16, R * 2.1 * rise, R * 0.16);
+    const fl = 0.85 + 0.15 * Math.sin(t * 13);
+    (this.outer.material as THREE.MeshBasicMaterial).opacity = 0.7 * k * fl;
+    (this.inner.material as THREE.MeshBasicMaterial).opacity = 0.65 * k;
+    (this.core.material as THREE.MeshBasicMaterial).opacity = 0.5 * k * fl;
+    (this.base.material as THREE.MeshBasicMaterial).opacity = 0.45 * k;
+    (this.scorch.material as THREE.MeshBasicMaterial).opacity = (0.4 + 0.2 * Math.sin(t * 7)) * k;
+    this.embers.forEach((d, i) => {
+      const f = ((age * 0.7 + i / this.embers.length) % 1);           // 바닥(0) → 꼭대기(1)로 감겨 오른다
+      const a = i * 2.399 + spin * 1.3;
+      const rr = R * (0.3 + 0.75 * f);
+      d.position.set(Math.cos(a) * rr, R * 1.8 * f * rise, Math.sin(a) * rr);
+      (d.material as THREE.MeshBasicMaterial).opacity = 0.95 * k * (1 - f * 0.7);
+    });
+  }
+}
+
+/** 이동 용광로: 쇠 화덕(몸통·굴뚝·벌건 아궁이) + 바닥 열기 원. 끝이 가까우면 벌겋게 달아오른다 */
+class Furnace {
+  readonly root = new THREE.Group();
+  private heat: THREE.Mesh; private rim: THREE.Mesh; private mouthMat: THREE.MeshStandardMaterial; private haze: THREE.Mesh; private pulse: THREE.Mesh;
+  private smoke: THREE.Mesh[] = [];
+  constructor(x: number, z: number, readonly R: number, ground: Ground) {
+    const sh = S();
+    this.root.position.set(x, ground(x, z), z);
+    const iron = new THREE.MeshStandardMaterial({ color: 0x4a3c34, roughness: 0.75, metalness: 0.55, flatShading: true });
+    const rust = new THREE.MeshStandardMaterial({ color: 0x7a4a2a, roughness: 0.85, metalness: 0.35, flatShading: true });
+    this.mouthMat = new THREE.MeshStandardMaterial({ color: 0xff7a2e, emissive: 0xff7a2e, emissiveIntensity: 2.4, roughness: 0.5 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.9, 2.6, 8), iron); body.position.y = 1.3;
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(1.95, 1.95, 0.35, 8), rust); band.position.y = 0.5;
+    const band2 = new THREE.Mesh(new THREE.CylinderGeometry(1.62, 1.62, 0.3, 8), rust); band2.position.y = 2.2;
+    const dome = new THREE.Mesh(new THREE.ConeGeometry(1.55, 1.1, 8), iron); dome.position.y = 3.15;
+    const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.4, 2.2, 6), rust); stack.position.set(0.5, 4.3, 0.2);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.36, 0.25, 6), iron); cap.position.set(0.5, 5.45, 0.2);
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.9, 0.3), this.mouthMat); mouth.position.set(0, 1.2, 1.62);
+    const top = new THREE.Mesh(new THREE.CircleGeometry(0.42, 6).rotateX(-Math.PI / 2), this.mouthMat); top.position.set(0.5, 5.58, 0.2);
+    for (const m of [body, band, band2, dome, stack, cap]) { m.castShadow = true; m.receiveShadow = true; }
+    // 아궁이 쇠창살
+    const grill = new THREE.Group();
+    for (let i = -1; i <= 1; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.95, 0.08), iron); b.position.set(i * 0.32, 1.2, 1.78); grill.add(b); }
+    this.heat = new THREE.Mesh(sh.disc, glowMat(EMBER_DEEP, sh.soft)); this.heat.scale.setScalar(R); this.heat.position.y = 0.06;
+    this.rim = new THREE.Mesh(sh.thin, glowMat(FIRE)); this.rim.scale.setScalar(R); this.rim.position.y = 0.07;
+    this.pulse = new THREE.Mesh(sh.ring, glowMat(FIRE_HOT)); this.pulse.position.y = 0.08;
+    this.haze = new THREE.Mesh(sh.col, glowMat(FIRE, sh.fade)); this.haze.scale.set(2.3, 3.5, 2.3);
+    onTop(this.heat, this.rim, this.pulse);
+    this.root.add(this.heat, this.rim, this.pulse, body, band, band2, dome, stack, cap, mouth, top, grill, this.haze);
+    for (let i = 0; i < 6; i++) {
+      const p = new THREE.Mesh(sh.ball, new THREE.MeshBasicMaterial({ color: 0x3a302a, transparent: true, opacity: 0, depthWrite: false, fog: false }));
+      p.userData.k = i / 6; this.root.add(p); this.smoke.push(p);
+    }
+  }
+  /** left: 남은 초, toHeat: 다음 열기까지 초, k: 나타나기 */
+  tick(t: number, left: number, toHeat: number, k: number): void {
+    const R = this.R;
+    const hot = left < 3 ? 1 - left / 3 : 0;                             // 터지기 직전 달아오름
+    const throb = 0.5 + 0.5 * Math.sin(t * (hot > 0 ? 18 : 5));
+    this.mouthMat.emissiveIntensity = 2 + throb * 1.2 + hot * 3;
+    (this.heat.material as THREE.MeshBasicMaterial).opacity = (0.3 + 0.2 * hot) * k;
+    (this.rim.material as THREE.MeshBasicMaterial).opacity = (0.55 + 0.35 * (hot > 0 ? throb : 0)) * k;
+    (this.haze.material as THREE.MeshBasicMaterial).opacity = (0.18 + 0.25 * hot) * k;
+    // 열기가 한 번 퍼질 때마다 고리가 바깥으로 번진다
+    const ph = clamp01(1 - toHeat);
+    this.pulse.scale.setScalar(R * (0.2 + 0.8 * ph));
+    (this.pulse.material as THREE.MeshBasicMaterial).opacity = 0.35 * (1 - ph) * k;
+    const sc = 1 + hot * 0.08 * throb;
+    this.root.scale.set(sc, 1, sc);
+    for (const p of this.smoke) {
+      const f = (t * 0.35 + (p.userData.k as number)) % 1;
+      p.position.set(0.5 + Math.sin(f * 5 + t) * 0.4 * f, 5.6 + f * 5, 0.2);
+      p.scale.setScalar(0.4 + f * 1.4);
+      (p.material as THREE.MeshBasicMaterial).opacity = 0.45 * (1 - f) * k;
+    }
+  }
+}
+
+/** 용광로가 터질 때: 벌건 섬광 + 퍼지는 불고리 + 사방으로 튀는 쇳물 (1.2초) */
+class FireBurst {
+  readonly root = new THREE.Group();
+  age = 0;
+  private flash: THREE.Mesh; private wave: THREE.Mesh; private col: THREE.Mesh;
+  private drops: Array<{ m: THREE.Mesh; vx: number; vy: number; vz: number }> = [];
+  constructor(x: number, z: number, readonly R: number, private ground: Ground) {
+    const sh = S();
+    this.root.position.set(x, ground(x, z) + 0.05, z);
+    this.flash = new THREE.Mesh(sh.disc, glowMat(FIRE_HOT, sh.soft));
+    this.wave = new THREE.Mesh(sh.ring, glowMat(FIRE));
+    this.col = new THREE.Mesh(sh.col, glowMat(FIRE, sh.fade));
+    onTop(this.flash, this.wave);
+    this.root.add(this.flash, this.wave, this.col);
+    for (let i = 0; i < 24; i++) {
+      const m = new THREE.Mesh(sh.ball, glowMat(i % 3 ? FIRE : FIRE_HOT));
+      m.scale.setScalar(0.2 + (i % 4) * 0.07);
+      const a = i * 2.399, sp = R * (0.7 + (i % 5) * 0.12);
+      this.drops.push({ m, vx: Math.cos(a) * sp, vy: 7 + (i % 6) * 1.6, vz: Math.sin(a) * sp });
+      this.root.add(m);
+    }
+  }
+  tick(dt: number): boolean {
+    this.age += dt;
+    const a = this.age, R = this.R;
+    if (a > 1.2) return false;
+    this.flash.scale.setScalar(R * (0.6 + 0.8 * easeOut(clamp01(a / 0.3))));
+    (this.flash.material as THREE.MeshBasicMaterial).opacity = 0.9 * clamp01(1 - a / 0.5);
+    this.wave.scale.setScalar(R * easeOut(clamp01(a / 0.5)));
+    (this.wave.material as THREE.MeshBasicMaterial).opacity = 0.8 * clamp01(1 - a / 0.8);
+    const up = easeOut(clamp01(a / 0.25));
+    this.col.scale.set(R * 0.35, 9 * up, R * 0.35);
+    (this.col.material as THREE.MeshBasicMaterial).opacity = 0.7 * clamp01(1 - a / 0.7);
+    for (const d of this.drops) {
+      const tt = Math.min(a, 0.9);
+      d.m.position.set(d.vx * tt, Math.max(0.1, d.vy * tt - 14 * tt * tt), d.vz * tt);
+      (d.m.material as THREE.MeshBasicMaterial).opacity = clamp01(1 - a / 1.2);
+    }
+    void this.ground;
+    return true;
+  }
+}
+
+/** 이 연출만 쓰는 모양(공용 S() 모양 말고)도 버린다 */
+function disposeOwnGeo(root: THREE.Object3D): void {
+  const shared = new Set<unknown>(Object.values(S()));
+  root.traverse((o) => { const g = (o as THREE.Mesh).geometry; if (g && !shared.has(g)) g.dispose(); });
+}
+
+export class FireVfx {
+  readonly group = new THREE.Group();
+  private twisters = new Map<string, FireTwister>();
+  private furnaces = new Map<string, { f: Furnace; x: number; z: number; R: number }>();
+  private bursts: FireBurst[] = [];
+  private lastT = -1;
+  busy(): boolean { return this.group.children.length > 0; }
+  update(s: BattleState, ground: Ground): void {
+    const t = s.time, dt = this.lastT < 0 ? 0 : Math.max(0, Math.min(0.1, t - this.lastT));
+    this.lastT = t;
+    const seen = new Set<string>();
+    for (const r of s.ultRuns ?? []) {
+      if (r.kind !== 'firestorm') continue;
+      const key = `${r.who}:${r.start}`;
+      seen.add(key);
+      let w = this.twisters.get(key);
+      if (!w) { w = new FireTwister(r); this.twisters.set(key, w); this.group.add(w.root); }
+      w.tick(t, ground);
+    }
+    for (const [key, w] of this.twisters) {
+      if (seen.has(key)) continue;
+      this.group.remove(w.root);
+      for (const m of mats(w.root)) m.dispose();
+      disposeOwnGeo(w.root);
+      this.twisters.delete(key);
+    }
+    // 이동 용광로
+    const live = new Set<string>();
+    for (const who of mechanicOwners(s)) {
+      const m = mechanicOf(s, who);
+      const e = mstate(s, who).furnace;
+      if (m?.type !== 'furnace' || !e || e.until <= t) continue;
+      const key = `${who}:${e.x}:${e.y}`;
+      live.add(key);
+      let v = this.furnaces.get(key);
+      if (!v) { v = { f: new Furnace(e.x * K, e.y * K, m.radius * K, ground), x: e.x * K, z: e.y * K, R: m.burstRadius * K }; this.furnaces.set(key, v); this.group.add(v.f.root); }
+      v.f.tick(t, e.until - t, Math.max(0, e.next - t) / Math.max(0.1, m.heatEvery), clamp01((t - (e.until - m.duration)) / 0.4));
+    }
+    for (const [key, v] of this.furnaces) {
+      if (live.has(key)) continue;
+      this.group.remove(v.f.root);
+      for (const m of mats(v.f.root)) m.dispose();
+      disposeOwnGeo(v.f.root);
+      this.furnaces.delete(key);
+      const b = new FireBurst(v.x, v.z, v.R, ground);
+      this.bursts.push(b); this.group.add(b.root);
+    }
+    for (let i = this.bursts.length - 1; i >= 0; i--) {
+      const b = this.bursts[i];
+      if (b.tick(dt)) continue;
+      this.group.remove(b.root);
+      for (const m of mats(b.root)) m.dispose();
+      this.bursts.splice(i, 1);
     }
   }
 }

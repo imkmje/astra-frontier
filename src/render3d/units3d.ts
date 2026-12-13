@@ -63,6 +63,7 @@ export const LIVERIES: Record<string, Livery> = {
   charon: { id: 'charon', hull: 0xb8ae9e, dark: 0x3e3a44, accent: 0xc4b8e8 },     // 넋의 거인: 바랜 뼛빛, 잿빛, 흐린 넋빛
   ion: { id: 'ion', hull: 0x9fd6e0, dark: 0x1e3640, accent: 0x7fe9ff },              // 공간을 벤 칼날: 검은 단면, 물빛 날
   skadi: { id: 'skadi', hull: 0x7e8e9c, dark: 0x343e4a, accent: 0xe6f6ff },          // 서리 사냥꾼: 잿빛 눈, 흰 얼음빛
+  igna: { id: 'igna', hull: 0x6e5a4a, dark: 0x2e241e, accent: 0xff7a2e },             // 대장장이: 그을린 쇠, 불빛
   maren: { id: 'maren', hull: 0x9eb2c2, dark: 0x264058, accent: 0x38c8ff },          // 물길잡이: 흰 잠수 장갑, 물빛
   halvar: { id: 'halvar', hull: 0x7d8ea4, dark: 0x2e3a4a, accent: 0x7fb0ff },        // 창잡이: 잿빛 강철, 빙하 푸른빛
   aster: { id: 'aster', hull: 0x8c7866, dark: 0x3a2c26, accent: 0xff7b54 },          // 궤도 함장: 그을린 청동 선체, 산호빛 추진기

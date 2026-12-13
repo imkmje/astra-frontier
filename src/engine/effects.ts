@@ -3,8 +3,8 @@
  * 새 사령관 스킬은 기존 kind 조합으로 만들고, 정말 새로운 동작이 필요할 때만 여기에 kind 를 추가한다.
  */
 import { unitById } from '../data/registry';
-import { type BattleCtx, damageArea, damageUnit, dist2 } from './combat';
-import { addShake, emit, explosionFx } from './fx';
+import { type BattleCtx, applyBurn, BURN_COLOR, burning, damageArea, damageUnit, dist2 } from './combat';
+import { addShake, emit, explosionFx, sound } from './fx';
 import { randRange } from './rng';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
@@ -26,6 +26,14 @@ export function startEffect(
 export const ULT_BOSS_MUL = 0.5;
 const isBoss = (u: UnitState): boolean => !!unitById.get(u.defId)?.tags.includes('boss');
 const bossK = (fx: ActiveEffectState, u: UnitState): number => (fx.ult && isBoss(u) ? ULT_BOSS_MUL : 1);
+
+/** 4.75 기름 웅덩이는 깔린 뒤 이만큼 지나야 불이 붙는다 (깔리는 모습이 보이게) */
+export const IGNITE_ARM = 0.6;
+
+/** 4.75 반지름 안 적에게 화상 n 겹 */
+export function burnArea(s: BattleState, side: Side, pos: Vec2, radius: number, n: number): void {
+  for (const u of s.units) if (u.side !== side && u.hp > 0 && dist2(u.pos, pos) <= (radius + u.radius) ** 2) applyBurn(s, u, n);
+}
 
 const colorOf = (ctx: BattleCtx, side: Side) => (side === 'player' ? ctx.theme.player : ctx.theme.enemy);
 
@@ -68,7 +76,8 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
     case 'damageArea': {
       if (fx.elapsed < (e.delay ?? 0)) return;
       damageArea(s, ctx, fx.side, fx.pos, e.radius, e.damage * fx.scale, e.siegeMultiplier ?? 1, null, 0, fx.ult ? ULT_BOSS_MUL : 1);
-      explosionFx(s, fx.pos, e.radius, color);
+      if (e.burn) burnArea(s, fx.side, fx.pos, e.radius, e.burn);
+      explosionFx(s, fx.pos, e.radius, e.burn ? BURN_COLOR : color);
       s.flash = Math.max(s.flash, 0.25);
       fx.done = true;
       return;
@@ -87,6 +96,22 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       return;
     }
     case 'zone': {
+      // 4.75 기름 웅덩이: 안에 불붙은 적이 하나라도 있으면 불이 붙어 한 번에 터진다
+      if (fx.ignited !== undefined) { if (fx.elapsed >= fx.ignited + 0.3) fx.done = true; return; }
+      if (e.ignite && fx.elapsed >= IGNITE_ARM) {
+        let lit = false;
+        for (const u of s.units) if (u.side !== fx.side && u.hp > 0 && burning(s, u) > 0 && dist2(u.pos, fx.pos) <= (e.radius + u.radius) ** 2) { lit = true; break; }
+        if (lit) {
+          damageArea(s, ctx, fx.side, fx.pos, e.radius, e.ignite.damage * fx.scale, 0.5, fx.fromUid ?? null);
+          burnArea(s, fx.side, fx.pos, e.radius, e.ignite.burn);
+          explosionFx(s, fx.pos, e.radius, BURN_COLOR);
+          emit(s, 'ember', fx.pos, '#ffb347', { count: 24, speed: e.radius * 2.2, life: 0.8, size: 3.5 });
+          addShake(s, 0.4);
+          sound(s, 'boomBig');
+          fx.ignited = fx.elapsed;
+          return;
+        }
+      }
       while (fx.elapsed >= (fx.ticks + 1) * e.tickInterval && fx.ticks * e.tickInterval < e.duration) {
         fx.ticks++;
         for (const u of s.units) {
@@ -94,8 +119,10 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
           if (dist2(u.pos, fx.pos) > (e.radius + u.radius) ** 2) continue;
           damageUnit(s, ctx, u, e.damagePerTick * fx.scale * bossK(fx, u), fx.fromUid ?? null);
           if (e.slow) { u.slowFactor = 1 - e.slow; u.slowUntil = s.time + e.tickInterval + 0.05; }
+          if (e.burn && u.hp > 0) applyBurn(s, u, e.burn);
         }
-        emit(s, 'spark', fx.pos, color, { count: 4, speed: e.radius * 2, life: 0.3, size: 2 });
+        if (e.burn) emit(s, 'ember', { x: fx.pos.x + randRange(s, -e.radius, e.radius) * 0.6, y: fx.pos.y + randRange(s, -e.radius, e.radius) * 0.6 }, BURN_COLOR, { count: 2, speed: 40, life: 0.6, size: 3, dir: -Math.PI / 2, spread: 1 });
+        else if (!e.ignite) emit(s, 'spark', fx.pos, color, { count: 4, speed: e.radius * 2, life: 0.3, size: 2 });
       }
       if (fx.elapsed >= e.duration) fx.done = true;
       return;
@@ -110,6 +137,7 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
         if (u.side === fx.side || u.hp <= 0) continue;
         if (distToSegment(u.pos, fx.pos.x, fx.pos.y, ex, ey) <= half + u.radius) {
           damageUnit(s, ctx, u, e.damagePerSecond * fx.scale * dt * bossK(fx, u));
+          if (e.burn && u.hp > 0 && !(fx.burned ??= []).includes(u.uid)) { fx.burned.push(u.uid); applyBurn(s, u, e.burn); }
         }
       }
       // 빔이 훑는 선을 따라 불꽃

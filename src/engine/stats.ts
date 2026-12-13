@@ -40,6 +40,13 @@ export function resolveUnitStats(
     if (!a) return base;
     return Math.max(0, ((base ?? 0) + a.add) * a.mul);
   };
+  /** 4.75 재생은 음수(체력이 닳는 열기 과급)도 그대로 둔다 */
+  const applySigned = (key: StatKey, base: number | undefined): number | undefined => {
+    const a = acc.get(key);
+    if (base === undefined && !a) return undefined;
+    if (!a) return base;
+    return ((base ?? 0) + a.add) * a.mul;
+  };
   const b = def.stats;
   const stats: UnitStats = {
     ...b,
@@ -53,11 +60,12 @@ export function resolveUnitStats(
     attackCooldown: Math.max(0.15, apply('attackCooldown', b.attackCooldown)!),
     attackRange: apply('attackRange', b.attackRange)!,
     healPerSecond: apply('healPerSecond', b.healPerSecond),
-    regen: apply('regen', b.regen),
+    regen: applySigned('regen', b.regen),
     phaseEvade: apply('phaseEvade', b.phaseEvade),
     scrapRefund: apply('scrapRefund', b.scrapRefund),
     chill: apply('chill', b.chill),
     shatter: apply('shatter', b.shatter),
+    burn: apply('burn', b.burn),
     lifesteal: apply('lifesteal', b.lifesteal),
     chain: apply('chain', b.chain),
     echoPulse: apply('echoPulse', b.echoPulse),

@@ -263,6 +263,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '센 물살', describe: (n) => `물보라 피해 +${pct(0.05 * n)} · 미는 거리 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'tideSpring' ? { ...m, pulseDamage: m.pulseDamage * (1 + 0.05 * n), push: m.push * (1 + 0.03 * n) } : m) },
   },
+  igna: {
+    troops: { name: '큰 화덕', describe: (n) => `이동 용광로 반경 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'furnace' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },
+    command: { name: '빠른 풀무', describe: (n) => `이동 용광로 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'furnace' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '뜨거운 쇳물', describe: (n) => `용광로 폭발 피해 +${pct(0.05 * n)} · 쇳물 웅덩이 피해 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'furnace' ? { ...m, burstDamage: m.burstDamage * (1 + 0.05 * n), poolDps: m.poolDps * (1 + 0.04 * n) } : m) },
+  },
   halvar: {
     troops: { name: '서리 판금', describe: (n) => `케일 최대 체력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['hlv_hero'] } }] },

@@ -452,6 +452,7 @@ function drawGroundEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): 
       break;
     }
     case 'zone': {
+      if (fx.burn || fx.ignite) break; // 4.75 불·기름 웅덩이는 3D 가 바닥에 납작하게 그린다
       if (fx.spin) break; // 4.48: 회전 베기는 3D 연출이 제 바닥 원을 그린다 (보라 원이 겹쳐 보이던 문제)
       const left = fx.duration - e.elapsed;
       const a = Math.min(1, left / 0.6, e.elapsed / 0.2 + 0.2);

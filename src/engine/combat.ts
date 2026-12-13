@@ -99,10 +99,24 @@ export function killUnit(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   onUnitKilled(s, ctx, u);
 }
 
+/** 4.75 화상 폭발: 반지름·피해 */
+export const BURN_POP_RADIUS = 60;
+export const BURN_POP_DAMAGE = 40;
+
 function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u));
   if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); }
+  // 4.75 화상 5겹으로 쓰러진 적은 터지며 곁으로 불이 옮는다
+  if (burning(s, u) >= BURN_MAX) {
+    u.burnStacks = 0;
+    const side: Side = u.side === 'enemy' ? 'player' : 'enemy';
+    damageArea(s, ctx, side, u.pos, BURN_POP_RADIUS, BURN_POP_DAMAGE, 0.5);
+    for (const e of s.units) if (e.side === u.side && e.hp > 0 && dist2(e.pos, u.pos) <= (BURN_POP_RADIUS + e.radius) ** 2) applyBurn(s, e, 2);
+    emit(s, 'ring', u.pos, BURN_COLOR, { life: 0.45, size: BURN_POP_RADIUS * 2 });
+    emit(s, 'ember', u.pos, '#ffb347', { count: 10, speed: 120, life: 0.6, size: 3 });
+    sound(s, 'boomSmall');
+  }
   const who = u.controller === 'player' || u.controller === 'allyAI' ? u.controller : null;
   if (who && def) {
     // 잔향 기원 (3.8): 쓰러진 자리에서 파동 (분신은 파동도 잔해도 남기지 않는다)
@@ -306,7 +320,17 @@ export function updateWeapons(s: BattleState, ctx: BattleCtx, units: Map<number,
     // 방어막 재생
     if (u.stats.maxShield && u.stats.shieldRegen) u.shield = Math.min(u.stats.maxShield, u.shield + u.stats.shieldRegen * dt);
     // 재생 조직 (공생 기원): 초당 최대 체력의 일정 비율 회복
-    if (u.stats.regen && u.hp < u.stats.maxHp) u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * u.stats.regen * dt);
+    if (u.stats.regen && u.hp < u.stats.maxHp && u.stats.regen > 0) u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * u.stats.regen * dt);
+    // 4.75 열기 과급: 체력이 조금씩 닳는다 (쓰러뜨리지는 않는다)
+    else if (u.stats.regen && u.stats.regen < 0 && u.hp > 1) u.hp = Math.max(1, u.hp + u.stats.maxHp * u.stats.regen * dt);
+    if (u.burnUntil !== undefined) { tickBurn(s, ctx, u); if (u.hp <= 0) continue; }
+    // 4.75 열기 오라: 곁의 적이 달아오른다
+    if (def.burnAura && s.time >= (u.heatAt ?? 0)) {
+      u.heatAt = s.time + def.burnAura.every;
+      const R = def.burnAura.radius;
+      for (const e of s.units) if (e.side !== u.side && e.hp > 0 && dist2(e.pos, u.pos) <= (R + e.radius) ** 2) applyBurn(s, e, 1);
+      emit(s, 'ember', u.pos, BURN_COLOR, { count: 3, speed: R * 0.9, life: 0.6, size: 2.6 });
+    }
     // 변이 변태 중(고치 속)에는 쏘지 않는다
     if (u.buffs.length && inCocoon(u, s.time)) continue;
 
@@ -383,6 +407,7 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
     siegeMultiplier: u.siegeMul,
     chill: u.stats.chill || undefined,
     shatter: u.stats.shatter || undefined,
+    burn: u.stats.burn || undefined,
     lifesteal: u.stats.lifesteal || undefined,
     def: pj,
     progress: 0,
@@ -432,7 +457,7 @@ function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: V
     damageUnit(s, ctx, e, u.stats.attackDamage, u.uid, pj.armorPierce ?? 0);
     drained += before - Math.max(0, e.hp);
     hit.push(e);
-    if (e.hp > 0) { hitStatus(s, e, pj); if (u.stats.chill) applyChill(s, e, u.stats.chill); }
+    if (e.hp > 0) { hitStatus(s, e, pj); if (u.stats.chill) applyChill(s, e, u.stats.chill); if (u.stats.burn) applyBurn(s, e, u.stats.burn); }
   }
   // 4.55 연쇄 베기: 벤 자리에서 곁의 다른 적에게 chain 번 튄다 (한 번에 절반 피해, 같은 적은 한 번만)
   const chains = Math.floor(u.stats.chain ?? 0);
@@ -459,6 +484,14 @@ function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: V
   // 노린 것이 적 구조물(지점)이면 그것도 친다
   if (!target && u.targetPointId) damagePoint(s, u.targetPointId, u.stats.attackDamage * u.siegeMul);
   if (u.stats.lifesteal && drained > 0) drainHeal(s, u, drained * u.stats.lifesteal);
+  if (pj.cleave!.flame) {
+    // 4.75 화염 방사: 부채꼴을 따라 불꽃이 뻗는다
+    const mouth = { x: u.pos.x + Math.cos(dir) * (u.radius + 4), y: u.pos.y + Math.sin(dir) * (u.radius + 4) };
+    emit(s, 'ember', mouth, pj.color ?? BURN_COLOR, { count: 7, speed: R * 2.4, life: 0.4, size: 3.2, dir, spread: half * 1.6, drag: 2 });
+    emit(s, 'ember', mouth, '#ffe08a', { count: 3, speed: R * 1.6, life: 0.3, size: 2.2, dir, spread: half });
+    sound(s, 'shotBeam', u.pos);
+    return;
+  }
   u.swingAt = s.time;
   const tip = { x: u.pos.x + Math.cos(dir) * R * 0.7, y: u.pos.y + Math.sin(dir) * R * 0.7 };
   emit(s, 'spark', tip, pj.color ?? '#ffb347', { count: 5, speed: 120, life: 0.25, size: 2.2, dir, spread: half });
@@ -541,6 +574,36 @@ export function applyChill(s: BattleState, u: UnitState, amount: number): void {
   u.chilledUntil = s.time + CHILL_TIME;
 }
 
+/** 4.75 화상 (이그나): 최대 겹, 겹마다 초당 피해, 마지막으로 맞은 뒤 꺼지기까지, 피해 간격 */
+export const BURN_MAX = 5;
+export const BURN_DPS = 4;
+export const BURN_TIME = 3;
+export const BURN_TICK = 0.5;
+export const BURN_COLOR = '#ff7a2e';
+/** 맞을 때마다 화상을 n 겹 더 쌓고(최대 5), 3초 동안 다시 맞지 않으면 꺼진다. 구조물·이미 쓰러진 유닛은 받지 않는다 */
+export function applyBurn(s: BattleState, u: UnitState, n: number): void {
+  if (u.hp <= 0 || n <= 0) return;
+  if (unitById.get(u.defId)?.tags.includes('structure')) return;
+  const live = u.burnUntil !== undefined && s.time < u.burnUntil ? (u.burnStacks ?? 0) : 0;
+  u.burnStacks = Math.min(BURN_MAX, live + Math.max(1, Math.round(n)));
+  if (!live) u.burnTick = s.time + BURN_TICK;
+  u.burnUntil = s.time + BURN_TIME;
+}
+export function burning(s: BattleState, u: UnitState): number {
+  return u.burnUntil !== undefined && s.time < u.burnUntil ? (u.burnStacks ?? 0) : 0;
+}
+/** 화상 피해: BURN_TICK 마다 겹 × 초당 피해 (막·장갑 무시) */
+function tickBurn(s: BattleState, ctx: BattleCtx, u: UnitState): void {
+  if (u.burnUntil === undefined) return;
+  if (s.time >= u.burnUntil) { u.burnStacks = 0; u.burnUntil = undefined; return; }
+  if (s.time < (u.burnTick ?? 0)) return;
+  u.burnTick = (u.burnTick ?? s.time) + BURN_TICK;
+  const n = u.burnStacks ?? 0;
+  if (n <= 0) return;
+  damageUnit(s, ctx, u, BURN_DPS * n * BURN_TICK, null, 999);
+  emit(s, 'ember', u.pos, n >= BURN_MAX ? '#ffd24a' : BURN_COLOR, { count: 1 + (n >> 1), speed: 30, life: 0.5, size: 2 + n * 0.4, dir: -Math.PI / 2, spread: 1.2 });
+}
+
 /** (3.33) 감속·정지 탄: 맞은 유닛에 상태를 건다. 구조물(이동 속도 0)은 정지만 받는다 */
 function hitStatus(s: BattleState, u: UnitState, d: ProjectileDef): void {
   if (d.slow && !(s.time < u.slowUntil && u.slowFactor <= d.slow.factor)) {
@@ -559,9 +622,14 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
   if (splash > 0) {
     damageArea(s, ctx, p.side, p.target, splash, p.damage, p.siegeMultiplier, p.ownerUid, p.def.armorPierce ?? 0);
     explosionFx(s, p.target, splash, color);
-    if (p.def.slow || p.def.stun || p.chill) {
+    // 4.75 쇳물 탄: 떨어진 자리에 불 웅덩이
+    if (p.def.pool) {
+      const z = p.def.pool;
+      s.effects.push({ id: s.nextId++, effect: { kind: 'zone', radius: z.radius, duration: z.life, tickInterval: 0.5, damagePerTick: z.dps * 0.5, burn: 1 }, side: p.side, pos: { ...p.target }, dir: 0, elapsed: 0, ticks: 0, hp: 0, scale: 1, done: false });
+    }
+    if (p.def.slow || p.def.stun || p.chill || p.burn) {
       const r2 = splash * splash;
-      for (const u of s.units) if (u.side !== p.side && u.hp > 0 && dist2(u.pos, p.target) <= r2) { hitStatus(s, u, p.def); if (p.chill) applyChill(s, u, p.chill); }
+      for (const u of s.units) if (u.side !== p.side && u.hp > 0 && dist2(u.pos, p.target) <= r2) { hitStatus(s, u, p.def); if (p.chill) applyChill(s, u, p.chill); if (p.burn) applyBurn(s, u, p.burn); }
     }
     return;
   }
@@ -581,7 +649,7 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
     // (4.13) 흡혈: 깎은 체력(방어막 제외)만큼 쏜 유닛이 회복
     if (p.lifesteal) drainHeal(s, units.get(p.ownerUid), (before - Math.max(0, t.hp)) * p.lifesteal);
     hitFx(s, t.pos, color, p.damage >= 40);
-    if (t.hp > 0) { hitStatus(s, t, p.def); if (p.chill) applyChill(s, t, p.chill); }
+    if (t.hp > 0) { hitStatus(s, t, p.def); if (p.chill) applyChill(s, t, p.chill); if (p.burn) applyBurn(s, t, p.burn); }
   } else {
     emit(s, 'spark', p.target, '#8a96a3', { count: 2, speed: 80, life: 0.2, size: 1.5 });
   }

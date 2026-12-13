@@ -47,6 +47,7 @@ export type StatKey =
   | 'chill'                // 서리 기원 (4.8): 맞은 적이 2초 동안 이만큼 느려진다(겹치면 더, 최대 30%)
   | 'shatter'              // 파쇄 (4.9): 느려졌거나 얼어 있는 적을 칠 때 피해가 이 비율만큼 더 (한 대상 공격만)
   | 'lifesteal'            // 흡혈 (4.13 허기 무리): 한 대상 공격으로 깎은 체력의 이 비율만큼 자기 체력을 채운다
+  | 'burn'                 // 4.75 화상 (이그나): 맞힌 적에게 화상을 이만큼 겹으로 쌓는다 (최대 5겹, 겹마다 초당 피해)
   | 'chain'                // 4.55 연쇄 베기: 근접 휩쓸기가 맞힌 적에게서 이 수만큼 곁의 다른 적에게 튄다 (절반 피해)
   | 'buildTime' | 'unitCost'
   | 'skillCooldown' | 'skillEtherCost'
@@ -137,7 +138,9 @@ export interface ProjectileDef {
   /** (3.33) 맞은 적 하나를 이 초 동안 멈춰 세운다 (움직이지도 쏘지도 못함) */
   stun?: number;
   /** 4.47 근접 휩쓸기: 쏘지 않고 곧바로 앞쪽 부채꼴(반지름 radius, 좌우 arc 도) 안의 적 모두를 벤다 */
-  cleave?: { radius: number; arc: number };
+  /** 4.75 쇳물 탄: 떨어진 자리에 불 웅덩이(반지름 radius, 초당 dps, life 초, 화상 1겹/0.5초) */
+  pool?: { radius: number; dps: number; life: number };
+  cleave?: { radius: number; arc: number; /** 4.75 화염 방사: 베는 대신 부채꼴로 불을 뿜는다 (그림·소리만 다름) */ flame?: boolean };
 }
 
 /* ────────────────────────────── 유닛 ────────────────────────────── */
@@ -166,6 +169,8 @@ export interface UnitStats {
   chill?: number;
   /** 느려진 적에게 더 주는 피해 비율 (4.9 스카디) */
   shatter?: number;
+  /** 4.75 맞힌 적에게 쌓는 화상 겹 수 (이그나) */
+  burn?: number;
   /** (4.13) 흡혈: 깎은 체력 × 이 비율만큼 회복 */
   lifesteal?: number;
   /** 4.47 버티기: 체력이 25% 아래로 처음 떨어질 때 이 초 동안 무적 (한 목숨에 한 번) */
@@ -202,6 +207,8 @@ export interface UnitDef {
   role?: UnitRole;
   /** 주변 아군에게 거는 오라 (예: 엄폐 기갑병의 피해 경감) */
   aura?: AuraDef;
+  /** 4.75 열기 오라 (용광로 거인): every 초마다 반지름 안 적에게 화상 1겹 */
+  burnAura?: { radius: number; every: number };
   /** 전장에 동시에 둘 수 있는 최대 수 (생산 대기 포함). 대형 병기용. 생략 시 제한 없음 */
   maxActive?: number;
   /** 공성 모드 (아이언클레드 고유 장치): 제자리에 고정하는 대신 수정자를 얻는다. 이동 속도는 0 이 된다 */
@@ -236,10 +243,12 @@ export type UnitRole = 'front' | 'back';
  * skillTweak.effectScale 은 피해량·체력·회복량·소환 수(반올림)·버프 수치에 곱해진다. 반경·시간은 그대로.
  */
 export type Effect =
-  | { kind: 'damageArea'; radius: number; damage: number; delay?: number; siegeMultiplier?: number }
+  | { kind: 'damageArea'; radius: number; damage: number; delay?: number; siegeMultiplier?: number; /** 4.75 맞은 적에게 화상 겹 */ burn?: number }
   | { kind: 'bombardment'; shells: number; interval: number; spread: number; shellRadius: number; damagePerShell: number }
-  | { kind: 'beam'; width: number; length: number; damagePerSecond: number; duration: number; sweep?: boolean; /** 4.47 칼에서 뻗는 열파 (연출만 다름) */ wave?: boolean }
-  | { kind: 'zone'; radius: number; duration: number; tickInterval: number; damagePerTick: number; slow?: number; /** 4.47 회전 베기: 쓴 유닛을 따라다니고 칼날 고리로 그린다 */ spin?: boolean }
+  | { kind: 'beam'; width: number; length: number; damagePerSecond: number; duration: number; sweep?: boolean; /** 4.47 칼에서 뻗는 열파 (연출만 다름) */ wave?: boolean; /** 4.75 닿은 적마다 한 번 화상 겹 */ burn?: number }
+  | { kind: 'zone'; radius: number; duration: number; tickInterval: number; damagePerTick: number; slow?: number; /** 4.47 회전 베기: 쓴 유닛을 따라다니고 칼날 고리로 그린다 */ spin?: boolean;
+      /** 4.75 틱마다 안의 적에게 화상 겹 */ burn?: number;
+      /** 4.75 기름 웅덩이: 안의 적 하나라도 불타면 불이 붙어 안 전체에 damage 피해 + 화상 burn 겹, 웅덩이는 사라진다 */ ignite?: { damage: number; burn: number } }
   | { kind: 'spawnUnits'; unitId: Id; count: number; delay?: number; scatter: number; /** 4.48 소환한 유닛이 이 초 뒤 사라진다 */ life?: number }
   /** 4.48 궁극기: delay 초 뒤 반지름 안의 적이 seconds 초 동안 얼어붙는다(움직이지도 쏘지도 못함). 보스는 0.4배 */
   | { kind: 'freeze'; radius: number; seconds: number; delay?: number }
@@ -313,6 +322,7 @@ export type UltRun =
   | { kind: 'phaseStorm'; who: 'player' | 'allyAI'; uid: number; center: Vec2; until: number; next: number; radius: number; interval: number; damage: number; splash: number }
   | { kind: 'deadMarch'; who: 'player' | 'allyAI'; uids: number[]; until: number; burst: number }
   | { kind: 'meteorDive'; who: 'player' | 'allyAI'; uid: number; to: Vec2; land: number; next: number; radius: number; damage: number; freeze: number; push: number }
+  | { kind: 'firestorm'; who: 'player' | 'allyAI'; from: Vec2; dir: number; dist: number; start: number; until: number; next: number; nextPool: number; radius: number; interval: number; damage: number; burn: number; poolEvery: number; poolRadius: number; poolDps: number; poolLife: number }
   | { kind: 'maelstrom'; who: 'player' | 'allyAI'; pos: Vec2; start: number; until: number; next: number; radius: number; interval: number; damage: number; pull: number; slow: number; burstRadius: number; burstDamage: number; throwDist: number; stun: number };
 
 /** 4.49 궁극기 전용 동작. 사령관 자신의 고유 장치 규칙(변이·장악·분신·일식·얼음판·둥지)을 빌려 쓴다 */
@@ -339,6 +349,9 @@ export type UltSpecial =
   | { kind: 'phaseStorm'; duration: number; radius: number; interval: number; damage: number; splash: number }
   /** 4.70 유성락 (케일): rise 초 동안 하늘로 뛰어올랐다가 고른 곳에 내려꽂힌다 (영웅이 살아 있어야 함) */
   | { kind: 'meteorDive'; rise: number; radius: number; damage: number; freeze: number; push: number }
+  /** 4.75 불기둥 (이그나): 고른 선을 따라 duration 초 동안 dist 만큼 걸어가는 불 회오리. interval 마다 반지름 안 적에게 피해 + 화상 burn 겹.
+   *  poolEvery 초마다 지나간 자리에 불바다(반지름 poolRadius, 초당 poolDps, poolLife 초)를 남긴다. 보스는 피해 절반 */
+  | { kind: 'firestorm'; radius: number; duration: number; interval: number; damage: number; burn: number; poolEvery: number; poolRadius: number; poolDps: number; poolLife: number }
   /** 4.74 격류 (마렌): 고른 곳에 duration 초 동안 소용돌이. interval 마다 안의 적에게 피해·가운데로 끌어당김(초당 pull)·느리게.
    *  끝날 때 가운데 burstRadius 에 물기둥: burstDamage, 바깥으로 throwDist 튕겨 stun 초 묶음. 보스·건물은 피해만 */
   | { kind: 'maelstrom'; radius: number; duration: number; interval: number; damage: number; pull: number; slow: number; burstRadius: number; burstDamage: number; throwDist: number; stun: number }
@@ -514,6 +527,9 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 4.22 베스파 · 숙주 장악: 구역 안 적(기본 체력 hpCap 이하, 보스·시설 제외) 최대 maxUnits 기를 죽이고 같은 체력 비율의 내 병력으로 duration 초 되살린다 */
   /** 4.23 린네아 · 얼음 성소: 안의 내 병력은 allyModifiers, 적은 slow 배로 느려지고, 닫힐 때 안의 적은 freeze 초 얼어붙는다 */
   | { type: 'frostSanctum'; radius: number; recharge: number; duration: number; maxDistance: number; slow: number; freeze: number; allyModifiers: StatModifier[] }
+  /** 4.75 이동 용광로 (이그나): duration 초 동안 둘레의 내 병력은 화상을 더 쌓고(allyModifiers), 둘레 적은 heatEvery 초마다 화상 1겹.
+   *  끝날 때 터져 burstRadius 에 burstDamage, 쇳물 웅덩이 pools 개(반지름 poolRadius, 초당 poolDps, poolLife 초)를 흩뿌린다 */
+  | { type: 'furnace'; radius: number; recharge: number; duration: number; maxDistance: number; heatEvery: number; burstRadius: number; burstDamage: number; pools: number; poolRadius: number; poolDps: number; poolLife: number; allyModifiers: StatModifier[] }
   /** 4.74 물보라 샘 (마렌): 안의 내 병력은 빨라지고, 안의 적은 느려지며 pulseEvery 초마다 물보라에 맞아 바깥으로 밀려난다 */
   | { type: 'tideSpring'; radius: number; recharge: number; duration: number; maxDistance: number; slow: number; pulseEvery: number; pulseDamage: number; push: number; allyModifiers: StatModifier[] }
   | { type: 'hostTakeover'; radius: number; recharge: number; maxDistance: number; maxUnits: number; hpCap: number; duration: number; modifiers: StatModifier[] }
@@ -855,6 +871,8 @@ export interface MechanicState {
   sanctum?: { x: number; y: number; until: number } | null;
   /** 4.74 물보라 샘: 자리·끝나는 때·다음 물보라 */
   spring?: { x: number; y: number; until: number; next: number } | null;
+  /** 4.75 이동 용광로: 자리·끝나는 때·다음 열기 */
+  furnace?: { x: number; y: number; until: number; next: number } | null;
   /** 4.45 과부하 폭주: 폭주가 끝나는 시각, 과열이 끝나는 시각, 다음 가슴 광선 시각 */
   overdrive?: { until: number; heatUntil: number; beamAt: number };
   /** 4.47 결투: 지금 결투(없으면 null), 다음에 쓸 수 있는 시각, 이긴 횟수 */
@@ -1070,6 +1088,12 @@ export interface UnitState {
   diveLand?: number;
   /** (4.8) 냉기에 걸린 시각까지 (화면에서 서리 빛으로 보인다) */
   chilledUntil?: number;
+  /** 4.75 화상: 겹 수 · 꺼지는 때 · 다음 피해 때 */
+  burnStacks?: number;
+  burnUntil?: number;
+  burnTick?: number;
+  /** 4.75 열기 오라 다음 때 */
+  heatAt?: number;
   /** 계산 완료된 최종 스탯 (modifier 적용 후) */
   stats: UnitStats;
   /** 구조물 대상 피해 배율 (siegeDamage 스탯 결과) */
@@ -1147,6 +1171,8 @@ export interface ProjectileState {
   chill?: number;
   /** (4.9) 파쇄: 느려진 적에게 피해 × (1 + shatter) */
   shatter?: number;
+  /** 4.75 화상 겹 */
+  burn?: number;
   /** (4.13) 흡혈 비율 */
   lifesteal?: number;
   def: ProjectileDef;
@@ -1188,6 +1214,10 @@ export interface ActiveEffectState {
   sourceSkillId?: Id;
   /** 4.45 이 유닛 몸에서 나가는 효과: 유닛을 따라 움직이고, 화면에서는 가슴 높이에서 뻗는다 */
   fromUid?: number;
+  /** 4.75 광선이 이미 화상을 건 적 */
+  burned?: number[];
+  /** 4.75 기름 웅덩이에 불이 붙어 터진 때(elapsed). 그림이 보도록 잠깐 더 남았다가 사라진다 */
+  ignited?: number;
   /** 4.48 궁극기에서 나온 효과 (보스 피해 절반) */
   ult?: boolean;
   /** 4.49 궁극기에서 부른 병력의 주인 (AI 아군 궁극기는 AI 아군 병력으로) */

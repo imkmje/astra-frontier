@@ -78,6 +78,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'spring-ready', now: true, title: '물보라 샘 준비 완료', text: '깜빡이는 [물보라 샘]을 누른 뒤, 내 병력이 싸우는 곳을 누르세요. 샘 안의 내 병력은 빨리 달리고 빨리 쏩니다. 안의 적은 느려지고, 몇 초마다 터지는 물보라에 맞아 바깥으로 밀려납니다.' }
         : { key: 'spring-charge', now: false, title: '마렌의 고유 장치: 물보라 샘', text: '[물보라 샘] 막대가 다 차면 싸우는 곳에 샘을 터뜨려 병력을 몰아치게 할 수 있어요. 마렌의 병력은 원래도 발이 빠르고 손이 빠릅니다(물장구 박자).' };
+    case 'furnace':
+      return s.mechanic.charge >= 1
+        ? { key: 'furnace-ready', now: true, title: '이동 용광로 준비 완료', text: '깜빡이는 [이동 용광로]를 누른 뒤, 내 병력이 싸우는 곳을 누르세요. 용광로 둘레의 내 병력은 맞힐 때마다 화상을 한 겹 더 쌓고, 둘레 적은 열기에 달아오릅니다. 20초 뒤 터지며 쇳물 웅덩이를 흩뿌립니다.' }
+        : { key: 'furnace-charge', now: false, title: '이그나의 고유 장치: 이동 용광로', text: '[이동 용광로] 막대가 다 차면 싸우는 곳에 용광로를 세울 수 있어요. 이그나의 병력은 맞힌 적에게 화상을 쌓습니다. 화상 5겹으로 쓰러진 적은 터지며 곁으로 불이 옮습니다.' };
     case 'hostTakeover':
       return s.mechanic.charge >= 1
         ? { key: 'host-ready', now: true, title: '숙주 장악 준비 완료', text: `깜빡이는 [숙주 장악]을 누른 뒤, 적이 모인 곳(내 병력 곁)을 누르세요. 안의 적 가운데 큰 것부터 ${m.maxUnits}기를 빼앗아 ${Math.round(m.duration)}초 동안 내 병력으로 부립니다. 보스·시설과 아주 큰 적(체력 ${m.hpCap} 초과)은 빼앗을 수 없습니다.` }

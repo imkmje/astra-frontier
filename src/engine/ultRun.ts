@@ -3,7 +3,8 @@
  * castUlt 가 startUltRun 으로 시작하고, updateUlt 가 매 틱 updateUltRuns 를 부른다.
  */
 import { unitById } from '../data/registry';
-import { damageArea, damageUnit, type BattleCtx } from './combat';
+import { applyBurn, BURN_COLOR, damageArea, damageUnit, dist2, type BattleCtx } from './combat';
+import { startEffect } from './effects';
 import { emit, sound } from './fx';
 import { heroAbsorbPulse, heroUnit } from './hero';
 import { blockedAt, navOf } from './nav';
@@ -109,6 +110,15 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
     runs.push({ kind: 'phaseStorm', who, uid: h.uid, center: { ...h.pos }, until, next: s.time + 0.15, radius: sp.radius, interval: sp.interval, damage: sp.damage, splash: sp.splash });
     emit(s, 'ring', h.pos, '#7fe9ff', { life: 0.8, size: sp.radius * 2 });
     emit(s, 'flash', h.pos, '#e8fdff', { life: 0.25, size: 90 });
+    return true;
+  }
+  if (sp.kind === 'firestorm') {
+    const k = Math.max(1, s.areaMul?.[who] ?? 1);
+    runs.push({ kind: 'firestorm', who, from: { ...pos }, dir, dist: Math.max(0, length), start: s.time, until: s.time + sp.duration, next: s.time + 0.2, nextPool: s.time + 0.3,
+      radius: sp.radius * k, interval: sp.interval, damage: sp.damage, burn: sp.burn, poolEvery: sp.poolEvery, poolRadius: sp.poolRadius * k, poolDps: sp.poolDps, poolLife: sp.poolLife });
+    emit(s, 'ring', pos, BURN_COLOR, { life: 0.6, size: sp.radius * 2 * k });
+    emit(s, 'ember', pos, '#ffb347', { count: 20, speed: 160, life: 0.8, size: 3.5 });
+    sound(s, 'boomBig');
     return true;
   }
   if (sp.kind === 'maelstrom') {
@@ -224,6 +234,7 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
     return false;
   }
   if (r.kind === 'maelstrom') return stepMaelstrom(s, ctx, r);
+  if (r.kind === 'firestorm') return stepFirestorm(s, ctx, r);
   const h = s.units.find((u) => u.uid === r.uid && u.hp > 0);
   if (r.kind === 'meteorDive') {
     if (!h) return false;
@@ -339,6 +350,36 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
 }
 
 /** 4.74 격류: 안의 적을 감아 돌리며 가운데로 끌어당긴다 → 끝에 물기둥이 솟아 튕겨 낸다 */
+/** 4.75 불기둥이 지금 서 있는 자리 */
+export function firestormPos(s: BattleState, r: Extract<UltRun, { kind: 'firestorm' }>): Vec2 {
+  const t = Math.max(0, Math.min(1, (s.time - r.start) / Math.max(0.01, r.until - r.start)));
+  return { x: r.from.x + Math.cos(r.dir) * r.dist * t, y: r.from.y + Math.sin(r.dir) * r.dist * t };
+}
+
+/** 4.75 불기둥: 선을 따라 걸으며 닿는 적을 태우고(화상), 지나간 자리에 불바다를 남긴다 */
+function stepFirestorm(s: BattleState, ctx: BattleCtx, r: Extract<UltRun, { kind: 'firestorm' }>): boolean {
+  if (s.time >= r.until) return false;
+  const p = firestormPos(s, r);
+  if (s.time >= r.nextPool) {
+    r.nextPool = s.time + r.poolEvery;
+    const fx = startEffect(s, { kind: 'zone', radius: r.poolRadius, duration: r.poolLife, tickInterval: 0.5, damagePerTick: r.poolDps * 0.5, burn: 1 }, 'player', p, 0, 1);
+    fx.ult = true;
+  }
+  if (s.time < r.next) return true;
+  r.next = s.time + r.interval;
+  for (const u of s.units) {
+    if (u.side !== 'enemy' || u.hp <= 0) continue;
+    if (dist2(u.pos, p) > (r.radius + u.radius) ** 2) continue;
+    const boss = unitById.get(u.defId)?.tags.includes('boss');
+    damageUnit(s, ctx, u, r.damage * (boss ? BOSS_MUL : 1), null);
+    if (u.hp > 0) applyBurn(s, u, r.burn);
+  }
+  emit(s, 'ember', p, BURN_COLOR, { count: 6, speed: 140, life: 0.7, size: 3.5, dir: -Math.PI / 2, spread: 2.2 });
+  emit(s, 'smoke', p, '#3a2a22', { count: 2, speed: 50, life: 1.2, size: 14, drag: 1.5 });
+  s.shake = Math.max(s.shake, 0.12);
+  return true;
+}
+
 function stepMaelstrom(s: BattleState, ctx: BattleCtx, r: Extract<UltRun, { kind: 'maelstrom' }>): boolean {
   const { width, height } = ctx.mission.map;
   const nav = navOf(ctx.mission);
