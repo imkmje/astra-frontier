@@ -315,3 +315,67 @@ export function heroGuard(s: BattleState, u: UnitState, g: HeroGuard | undefined
   refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
   emit(s, 'ring', u.pos, '#dff3ff', { life: g.sec, size: u.radius * 4 });
 }
+
+/* ───────────── 4.82 귀환 ───────────── */
+
+/** 귀환 재사용 대기(초) */
+export const HERO_RECALL_CD = 50;
+/** 이미 기지 곁이면 귀환하지 않는다 */
+export const HERO_RECALL_NEAR = 320;
+/** 귀환 뒤 회복: 6초 동안 초당 최대 체력의 2.5% (모두 15%) */
+export const HERO_RECALL_REGEN = { sec: 6, perSec: 0.025 };
+export const HERO_RECALL_KEY = 'heroRecall';
+
+export type RecallCheck = 'ok' | 'dead' | 'cooldown' | 'near';
+export function heroRecallCheck(s: BattleState, ctx: BattleCtx, who: HeroOwner = 'player'): RecallCheck {
+  const h = heroUnit(s, who);
+  if (!h) return 'dead';
+  const st = heroState(s, who)!;
+  if ((st.recallAt ?? 0) > s.time) return 'cooldown';
+  const b = basePos(ctx);
+  if ((h.pos.x - b.x) ** 2 + (h.pos.y - b.y) ** 2 < HERO_RECALL_NEAR ** 2) return 'near';
+  return 'ok';
+}
+
+/**
+ * (4.82) 영웅 귀환: 사령관 유닛이 곧장 기지 앞으로 돌아오고, 몇 초 동안 체력이 조금씩 찬다.
+ * 기지로 곧장 달려드는 적(요람의 굴착기 등)을 한 몸으로는 막을 수 없는 영웅형의 약점을 메운다.
+ */
+export function heroRecall(s: BattleState, ctx: BattleCtx, who: HeroOwner = 'player'): RecallCheck {
+  const r = heroRecallCheck(s, ctx, who);
+  if (r !== 'ok') return r;
+  const h = heroUnit(s, who)!;
+  const st = heroState(s, who)!;
+  const def = unitById.get(h.defId)!;
+  const color = commanderOf(s, who)?.themeColor ?? '#ffd166';
+  const b = basePos(ctx);
+  const to = who === 'player' ? b : { x: b.x, y: b.y + 60 };
+  emit(s, 'flash', h.pos, color, { life: 0.35, size: h.radius * 4 });
+  emit(s, 'smoke', h.pos, '#9fb4c0', { count: 6, speed: 60, life: 0.7, size: h.radius, drag: 1.5 });
+  h.pos = { ...to };
+  h.order = { type: 'idle' };
+  st.recallAt = s.time + HERO_RECALL_CD;
+  h.buffs = h.buffs.filter((x) => x.key !== HERO_RECALL_KEY);
+  h.buffs.push({ key: HERO_RECALL_KEY, until: s.time + HERO_RECALL_REGEN.sec, modifiers: [{ stat: 'regen', op: 'add', value: HERO_RECALL_REGEN.perSec }] });
+  refreshUnitStats(h, def, s.modifiers[h.controller], s.time);
+  emit(s, 'ring', h.pos, color, { life: 0.8, size: 130 });
+  emit(s, 'flash', h.pos, color, { life: 0.35, size: h.radius * 4 });
+  sound(s, 'thrust', h.pos);
+  return 'ok';
+}
+
+/**
+ * (4.82) AI 아군·자동 대전이 귀환을 쓰는 규칙: 기지 곁(둘레 420)에 적이 4기 이상 붙었거나,
+ * 영웅 체력이 25% 아래인데 곁에 적이 있으면 돌아온다.
+ */
+export function aiHeroRecall(s: BattleState, ctx: BattleCtx, who: HeroOwner): boolean {
+  if (heroRecallCheck(s, ctx, who) !== 'ok') return false;
+  const h = heroUnit(s, who)!;
+  const b = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
+  if (!b) return false;
+  const r = b.radius + 420;
+  const atBase = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && (e.pos.x - b.pos.x) ** 2 + (e.pos.y - b.pos.y) ** 2 < r * r).length;
+  const nearHero = s.units.some((e) => e.side === 'enemy' && e.hp > 0 && (e.pos.x - h.pos.x) ** 2 + (e.pos.y - h.pos.y) ** 2 < 300 ** 2);
+  if (atBase >= 4 || (h.hp < h.stats.maxHp * 0.25 && nearHero)) return heroRecall(s, ctx, who) === 'ok';
+  return false;
+}

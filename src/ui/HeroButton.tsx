@@ -4,14 +4,15 @@
  * 누르면 거신을 고르고 화면을 그쪽으로 옮긴다. 길게 누르면 규칙 설명.
  */
 import type { CSSProperties } from 'react';
-import { heroDefOf, heroState, heroUnit } from '../engine/hero';
+import { HERO_RECALL_CD, HERO_RECALL_REGEN, heroDefOf, heroRecall, heroRecallCheck, heroState, heroUnit } from '../engine/hero';
+import type { BattleCtx } from '../engine/combat';
 import type { BattleState } from '../engine/types';
 import { HoldButton } from './HoldButton';
 import { josa } from '../engine/josa';
 
-interface Props { state: BattleState; onFocus: (uid: number) => void; onToast: (msg: string, ms?: number) => void }
+interface Props { state: BattleState; ctx: BattleCtx; onFocus: (uid: number) => void; onToast: (msg: string, ms?: number) => void; onRecall: () => void }
 
-export function HeroButton({ state: s, onFocus, onToast }: Props) {
+export function HeroButton({ state: s, ctx, onFocus, onToast, onRecall }: Props) {
   const def = heroDefOf(s);
   const st = heroState(s);
   if (!def || !st) return null;
@@ -24,7 +25,27 @@ export function HeroButton({ state: s, onFocus, onToast }: Props) {
   const sub = h ? `체력 ${Math.round((fill ?? 0) * 100)}% · ${rankText}${st.souls ? ` · 넋 ${st.souls}` : ''}` : `재출격 ${left}초`;
   const info = `${def.unit.name}: 쓰러져도 ${left || '잠시'}${left ? '초' : ''} 뒤 기지에서 다시 나옵니다. 주력 스킬은 ${nm} 곁(둘레 원 안)에서만 쓸 수 있습니다. `
     + (next !== undefined ? `전과 ${next}점이면 ${st.rank + 1}단계 (지금 ${Math.floor(st.xp)}점). 직접 잡으면 1점(정예 3·보스 8), ${nm} 곁에서 아군이 잡으면 1/3점.` : `최고 단계입니다 (전과 ${Math.floor(st.xp)}점).`);
+  // 4.82 귀환: 곧장 기지 앞으로 돌아와 몇 초 동안 체력이 조금씩 찬다
+  const rc = heroRecallCheck(s, ctx);
+  const rcLeft = Math.max(0, Math.ceil((st.recallAt ?? 0) - s.time));
+  const regenPct = Math.round(HERO_RECALL_REGEN.sec * HERO_RECALL_REGEN.perSec * 100);
+  const recallInfo = `귀환: ${josa(nm, "이/가")} 곧장 기지 앞으로 돌아오고, ${HERO_RECALL_REGEN.sec}초 동안 체력이 조금씩 찹니다(모두 ${regenPct}%). 재사용 ${HERO_RECALL_CD}초. 기지로 달려드는 적을 막을 때 쓰세요.`;
+  const recallBtn = (
+    <HoldButton className="cbtn cut" keyId="heroRecall" ariaLabel={`귀환: ${rc === 'cooldown' ? `${rcLeft}초 남음` : '누르면 기지로 돌아옴'}. 길게 누르면 설명`}
+      onTap={() => {
+        const r = heroRecall(s, ctx);
+        if (r === 'ok') { onToast(`${josa(nm, '이/가')} 기지로 돌아왔습니다`); onRecall(); }
+        else onToast(r === 'dead' ? `${josa(nm, '이/가')} 쓰러져 있습니다` : r === 'cooldown' ? `귀환까지 ${rcLeft}초 남았습니다` : `${josa(nm, '은/는')} 이미 기지 곁에 있습니다`);
+      }}
+      onHold={() => onToast(recallInfo, 5200)}
+      style={{ ...S.recall, opacity: rc === 'ok' ? 1 : 0.55 }} state={rc === 'ok' ? undefined : 'aim'}>
+      <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap' }}>귀환</span>
+      <span className="tnum" style={{ fontSize: 11, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{rc === 'cooldown' ? `${rcLeft}초` : rc === 'dead' ? '—' : '기지로'}</span>
+      {rc === 'cooldown' && <span className="hud-bar" style={{ ...S.bar, width: `${(1 - rcLeft / HERO_RECALL_CD) * 100}%`, background: 'var(--ink-dim)' }} />}
+    </HoldButton>
+  );
   return (
+    <>
     <HoldButton className="cbtn cut" keyId="hero" ariaLabel={`${def.unit.name}: ${sub}. 누르면 ${josa(nm, '으로/로')} 이동, 길게 누르면 설명`}
       onTap={() => { if (h) onFocus(h.uid); else onToast(`${josa(nm, '이/가')} 다시 나올 때까지 ${left}초 남았습니다`); }}
       onHold={() => onToast(info, 5200)}
@@ -33,6 +54,8 @@ export function HeroButton({ state: s, onFocus, onToast }: Props) {
       <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
       <span className="hud-bar" style={{ ...S.bar, width: `${(fill ?? 1 - left / Math.max(1, def.respawnSec)) * 100}%`, background: h && fill! < 0.3 ? '#ff6b5c' : 'var(--accent)' }} />
     </HoldButton>
+    {recallBtn}
+    </>
   );
 }
 
@@ -42,4 +65,8 @@ const S = {
     gap: 1, minHeight: 52, minWidth: 'clamp(84px, 7.6vw, 100px)', padding: '0 8px',
   },
   bar: { position: 'absolute', left: 0, bottom: 0, height: 3 },
+  recall: {
+    flex: 'none', pointerEvents: 'auto', position: 'relative', overflow: 'hidden', display: 'grid', alignContent: 'center', justifyItems: 'center',
+    gap: 1, minHeight: 52, minWidth: 56, padding: '0 6px',
+  },
 } satisfies Record<string, CSSProperties>;

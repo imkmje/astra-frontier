@@ -14,6 +14,8 @@ export const MARKED_LEVEL = APEX_LEVEL;
 export const MARKED_WAVE_COUNT = 1.35;
 export const MARKED_WAVE_TIME = 0.85;
 export const MARKED_HP = 0.15;
+/** (4.82) 표적 지휘관: 공세가 겹쳐 한꺼번에 몰려오지 않도록, 앞 공세가 시작된 뒤 이만큼(초)은 다음 공세가 기다린다 */
+export const MARKED_WAVE_GAP = 20;
 /** 보스는 체력 +15% 위에 이만큼 더 곱해 약 +25% */
 export const MARKED_BOSS_HP = 0.087;
 export const MARKED_REWARD_MUL = 1.3;
@@ -51,4 +53,4 @@ export function markedWaveMods(base?: { count?: number; time?: number }): { coun
 }
 
 /** 출격 화면 설명 */
-export const MARKED_TEXT = `적이 이 사령관을 알아보고 병력을 더 보냅니다. 공세 규모 +${Math.round((MARKED_WAVE_COUNT - 1) * 100)}%, 공세 간격 -${Math.round((1 - MARKED_WAVE_TIME) * 100)}%, 적 체력 +${Math.round(MARKED_HP * 100)}%(보스 +25%), 공세마다 정예 병력이 따라옵니다. 보상 +${Math.round((MARKED_REWARD_MUL - 1) * 100)}%.`;
+export const MARKED_TEXT = `적이 이 사령관을 알아보고 병력을 더 보냅니다. 공세 규모 +${Math.round((MARKED_WAVE_COUNT - 1) * 100)}%, 공세 간격 -${Math.round((1 - MARKED_WAVE_TIME) * 100)}%, 적 체력 +${Math.round(MARKED_HP * 100)}%(보스 +25%), 공세마다 정예 병력이 따라옵니다(공세끼리는 ${MARKED_WAVE_GAP}초 이상 떨어져 옵니다). 보상 +${Math.round((MARKED_REWARD_MUL - 1) * 100)}%.`;

@@ -433,7 +433,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         if (id) produce(id);
         return;
       }
-      case 'mechanic': case 'ultimate': case 'hero': case 'ally': case 'build': click(a); return;
+      case 'mechanic': case 'ultimate': case 'hero': case 'heroRecall': case 'ally': case 'build': click(a); return;
       case 'upgrade': setShowBuild(false); setShowUpgrades((v) => !v); return;
       case 'autoProduce': toggleAutoAll(); return;
       case 'autoSkill': if (s.skills.length) toggleAutoSkillAll(); return;
@@ -702,7 +702,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           </div>
           {/* 4.58: 영웅형 사령관 버튼은 아랫줄 왼쪽 (영웅형은 생산 병종이 적어 자리가 남는다) */}
           <div style={S.row2}>
-              <HeroButton state={s} onToast={setToast} onFocus={(uid) => {
+              <HeroButton state={s} ctx={loop.ctx} onToast={setToast} onRecall={rerender} onFocus={(uid) => {
                 const h = s.units.find((u) => u.uid === uid);
                 if (!h) return;
                 sel.clear(); sel.add(uid);

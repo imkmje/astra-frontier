@@ -432,6 +432,8 @@ export interface HeroState {
   cloneAt?: number;
   /** 4.56 카론: 거둔 넋 수 (클수록 몸이 커지고 세진다) */
   souls?: number;
+  /** 4.82 귀환을 다시 쓸 수 있는 시각 */
+  recallAt?: number;
 }
 
 export interface PassiveDef {

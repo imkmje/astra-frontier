@@ -9,6 +9,7 @@ import { commandMove, createBattle, step } from '../src/engine/simulation';
 import { mechanicOf, toggleSiege } from '../src/engine/mechanics';
 import { planMechanic } from '../src/engine/mechanicAI';
 import { aiUlt, ultReady } from '../src/engine/ultimate';
+import { aiHeroRecall } from '../src/engine/hero';
 import { unitById } from '../src/data/registry';
 import type { BattleState, Difficulty } from '../src/engine/types';
 import type { BattleCtx } from '../src/engine/combat';
@@ -91,6 +92,8 @@ export function runBot(s: BattleState, ctx: BattleCtx, seconds: number, opts: { 
       commandMove(s, uids, orderTarget(s, ctx), true);
     }
     if (!opts.noMechanic && i % 30 === 15) useMechanic(s, ctx);
+    // (4.82) 영웅 귀환: AI 아군과 같은 규칙
+    if (!opts.noDefend && i % 30 === 25) aiHeroRecall(s, ctx, 'player');
     // (4.53) 궁극기: 게이지가 차 있으면 AI 아군과 같은 규칙으로 쓴다
     if (opts.useUlt && i % 30 === 20 && ultReady(s, 'player')) aiUlt(s, ctx, 'player');
     step(s, ctx);
