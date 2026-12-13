@@ -2,7 +2,7 @@
  * 효과 실행기 — 스킬 데이터의 Effect 를 kind 별로 처리한다.
  * 새 사령관 스킬은 기존 kind 조합으로 만들고, 정말 새로운 동작이 필요할 때만 여기에 kind 를 추가한다.
  */
-import { unitById } from '../data/registry';
+import { skillById, unitById } from '../data/registry';
 import { type BattleCtx, applyBurn, BURN_COLOR, burning, damageArea, damageUnit, dist2 } from './combat';
 import { addShake, emit, explosionFx, sound } from './fx';
 import { randRange } from './rng';
@@ -142,7 +142,8 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       }
       // 빔이 훑는 선을 따라 불꽃
       const t = randRange(s, 0, 1);
-      emit(s, 'ember', { x: fx.pos.x + (ex - fx.pos.x) * t, y: fx.pos.y + (ey - fx.pos.y) * t }, '#ffe9a8',
+      emit(s, 'ember', { x: fx.pos.x + (ex - fx.pos.x) * t, y: fx.pos.y + (ey - fx.pos.y) * t },
+        (fx.sourceSkillId && !fx.ult ? skillById.get(fx.sourceSkillId)?.fx?.color : undefined) ?? '#ffe9a8',
         { count: 2, speed: 90, life: 0.4, size: 2.5 });
       s.shake = Math.max(s.shake, 0.15);
       if (fx.elapsed >= e.duration) fx.done = true;

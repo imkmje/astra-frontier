@@ -16,9 +16,12 @@ import type { ActiveEffectState, BattleState } from '../engine/types';
 import { commanderById, skillById } from '../data/registry';
 import { mechanicOf, mstate, mechanicOwners } from '../engine/mechanics';
 import { DIVE_FALL_START, DIVE_RISE_END } from './units3d';
+import { lookOf } from '../data/skillLooks';
+import { lookBeam, lookStrike, lookZone, lookPulse } from './skillLooks3d';
+import { buildTwilight, type Twilight } from './twilightModel';
 
-const K = 0.1;
-type Ground = (x: number, z: number) => number;
+export const K = 0.1;
+export type Ground = (x: number, z: number) => number;
 
 /* ───── 공용 도형·그림 ───── */
 let shared: {
@@ -26,7 +29,7 @@ let shared: {
   plane: THREE.PlaneGeometry; dome: THREE.SphereGeometry; cone: THREE.ConeGeometry; ball: THREE.SphereGeometry;
   fade: THREE.Texture | null; soft: THREE.Texture | null; hex: THREE.Texture | null;
 } | null = null;
-function S() {
+export function S() {
   if (shared) return shared;
   const canvasTex = (w: number, h: number, draw: (g: CanvasRenderingContext2D) => void): THREE.Texture | null => {
     if (typeof document === 'undefined') return null;
@@ -72,14 +75,14 @@ function S() {
   return shared;
 }
 
-function glowMat(color: THREE.Color, map?: THREE.Texture | null, side: THREE.Side = THREE.DoubleSide): THREE.MeshBasicMaterial {
+export function glowMat(color: THREE.Color, map?: THREE.Texture | null, side: THREE.Side = THREE.DoubleSide): THREE.MeshBasicMaterial {
   return new THREE.MeshBasicMaterial({ color, map: map ?? null, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side, toneMapped: false, fog: false });
 }
-const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
-const easeOut = (t: number) => 1 - (1 - t) ** 3;
+export const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+export const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
 /* ───── 연출 한 벌 ───── */
-interface Show {
+export interface Show {
   root: THREE.Group;
   /** live: 효과가 아직 살아 있는가. after: 효과가 끝난 뒤 흐른 시간(초) */
   tick(e: ActiveEffectState | null, after: number, t: number): void;
@@ -101,7 +104,7 @@ export function fxColorOf(id: string | undefined): string | undefined {
   if (id.startsWith('ult_')) return commanderById.get(id.slice(4))?.ultimate?.fx?.color;
   return skillById.get(id)?.fx?.color;
 }
-function colorOf(e: ActiveEffectState): THREE.Color {
+export function colorOf(e: ActiveEffectState): THREE.Color {
   const c = fxColorOf(e.sourceSkillId);
   if (c) return new THREE.Color(c);
   return new THREE.Color(e.side === 'enemy' ? 0xff6a4a : 0xffc070);
@@ -114,7 +117,7 @@ function mats(root: THREE.Object3D): THREE.MeshBasicMaterial[] {
 }
 
 /** 범위 타격 */
-function strikeShow(e: ActiveEffectState, ground: Ground): Show {
+export function strikeShow(e: ActiveEffectState, ground: Ground, plain = false): Show {
   const sh = S();
   const fx = e.effect as Extract<ActiveEffectState['effect'], { kind: 'damageArea' }>;
   const R = fx.radius * K, delay = fx.delay ?? 0;
@@ -131,6 +134,8 @@ function strikeShow(e: ActiveEffectState, ground: Ground): Show {
   const shell = new THREE.Mesh(sh.ball, glowMat(col.clone().lerp(new THREE.Color(1, 1, 1), 0.4), null, THREE.FrontSide));
   const trail = new THREE.Mesh(sh.col, glowMat(col, sh.fade));
   if (style === 'shell') { root.add(shell, trail); }
+  // 4.75.1 계열 연출이 떨어지는 것·솟는 것을 따로 그릴 때는 바닥 원·충격파만 남긴다
+  if (plain) column.visible = core.visible = flash.visible = shell.visible = trail.visible = false;
   const tilt = new THREE.Vector3(-0.45, 1, 0.3).normalize();
   const tailLen = Math.max(6, R * 3);
   return {
@@ -512,7 +517,7 @@ function barrierShow(e: ActiveEffectState, ground: Ground): Show {
 }
 
 /** 범위 강화·치유: 퍼지는 고리 + 솟는 빛 고리 */
-function pulseShow(e: ActiveEffectState, ground: Ground, radius: number): Show {
+export function pulseShow(e: ActiveEffectState, ground: Ground, radius: number): Show {
   const sh = S();
   const R = radius * K;
   const X = e.pos.x * K, Z = e.pos.y * K;
@@ -615,6 +620,7 @@ export class SkillVfx {
       if (!live && v.after > v.show.tail) {
         this.group.remove(v.show.root);
         for (const m of mats(v.show.root)) m.dispose();
+        v.show.root.traverse((o) => { if (o.userData.ownGeo) (o as THREE.Mesh).geometry.dispose(); });
         this.shows.delete(id);
       }
     }
@@ -623,12 +629,14 @@ export class SkillVfx {
 
   private make(e: ActiveEffectState, ground: Ground): Show | null {
     switch (e.effect.kind) {
-      case 'damageArea': return strikeShow(e, ground);
-      case 'beam': return e.effect.wave ? waveShow(e, ground) : e.fromUid !== undefined ? chestBeamShow(e, ground) : beamShow(e, ground);
-      case 'zone': return e.effect.spin ? spinShow(e, ground) : e.effect.ignite ? oilShow(e, ground) : e.effect.burn ? firePoolShow(e, ground) : zoneShow(e, ground);
+      // 4.75.1 사령관 개념에 맞춘 계열 연출이 있으면 그것을, 없으면 공용 연출
+      case 'damageArea': return (e.ult ? null : lookStrike(e, ground, lookOf(e.sourceSkillId))) ?? strikeShow(e, ground);
+      case 'beam': return e.effect.wave ? waveShow(e, ground) : e.fromUid !== undefined ? chestBeamShow(e, ground) : lookBeam(e, ground, lookOf(e.sourceSkillId)) ?? beamShow(e, ground);
+      case 'zone': return e.effect.spin ? spinShow(e, ground) : e.effect.ignite ? oilShow(e, ground) : e.effect.burn ? firePoolShow(e, ground)
+        : (e.ult ? null : lookZone(e, ground, lookOf(e.sourceSkillId))) ?? zoneShow(e, ground);
       case 'barrier': return barrierShow(e, ground);
-      case 'buff': return e.effect.radius ? pulseShow(e, ground, e.effect.radius) : null;
-      case 'heal': return e.effect.radius ? pulseShow(e, ground, e.effect.radius) : null;
+      case 'buff': return e.effect.radius ? lookPulse(e, ground, e.effect.radius, lookOf(e.sourceSkillId)) : null;
+      case 'heal': return e.effect.radius ? lookPulse(e, ground, e.effect.radius, lookOf(e.sourceSkillId)) : null;
       default: return null;
     }
   }
@@ -1246,58 +1254,6 @@ export class FireVfx {
 /* ───── 4.71 아스테르: 하늘에 늘 떠 있는 트와일라잇 · 지원이 내려올 자리 표시 · 보급 상자 ───── */
 const SHIP_KIND_COL = { barrage: new THREE.Color(0xff6a3d), supply: new THREE.Color(0x7dffb0), shield: new THREE.Color(0xffc48a) } as const;
 
-/** 트와일라잇 모형 (길이 약 20, 앞이 +x) */
-function buildShip(accent: number): { root: THREE.Group; glows: THREE.MeshStandardMaterial[]; lights: THREE.Mesh[] } {
-  const root = new THREE.Group();
-  const hull = new THREE.MeshStandardMaterial({ color: 0x8c7866, roughness: 0.55, metalness: 0.55, flatShading: true, fog: false });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x3a2c26, roughness: 0.7, metalness: 0.4, flatShading: true, fog: false });
-  const plate = new THREE.MeshStandardMaterial({ color: 0xb4a28c, roughness: 0.5, metalness: 0.5, flatShading: true, fog: false });
-  const glow = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 2.6, roughness: 0.4, fog: false });
-  const white = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff2dc, emissiveIntensity: 3, fog: false });
-  const add = (g: THREE.BufferGeometry, m: THREE.Material, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => {
-    const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); root.add(o); return o;
-  };
-  const Z = Math.PI / 2;
-  // 등뼈 선체: 뒤가 굵고 앞으로 좁아지는 팔각 기둥 + 뱃머리
-  add(new THREE.CylinderGeometry(1.15, 1.7, 14, 8), hull, 0, 0, 0, 0, 0, -Z);
-  add(new THREE.ConeGeometry(1.15, 4.5, 8), plate, 9.25, 0, 0, 0, 0, -Z);
-  // 아래 용골과 위 장갑판
-  add(new THREE.BoxGeometry(12, 0.5, 1.2), dark, -0.5, -1.45, 0);
-  add(new THREE.BoxGeometry(9, 0.35, 2.2), plate, 0.5, 1.2, 0);
-  // 양옆 화물칸 (보급 상자가 여기서 떨어진다)
-  for (const s of [-1, 1]) {
-    add(new THREE.CylinderGeometry(0.75, 0.85, 9, 6), hull, -1.5, -0.4, s * 2.3, 0, 0, Z);
-    add(new THREE.BoxGeometry(7, 0.25, 0.5), dark, -1.5, -0.4, s * 2.3 + s * 0.6);
-    add(new THREE.BoxGeometry(1.2, 0.3, 1.6), dark, -1.5, -0.4, s * 1.5);
-  }
-  // 함교 탑
-  add(new THREE.BoxGeometry(2.4, 1.6, 1.5), plate, -4.2, 1.9, 0);
-  add(new THREE.BoxGeometry(1.6, 0.9, 1.1), hull, -4.4, 3.0, 0);
-  add(new THREE.BoxGeometry(0.15, 2.2, 0.15), dark, -4.8, 4.3, 0);
-  add(new THREE.BoxGeometry(1.7, 0.18, 1.55), white, -3.6, 2.15, 0);    // 함교 창 띠
-  // 포탑 셋 (위)
-  for (const x of [4.2, 1.6, -1.0]) {
-    add(new THREE.CylinderGeometry(0.75, 0.9, 0.55, 8), dark, x, 1.65, 0);
-    for (const z of [-0.22, 0.22]) add(new THREE.CylinderGeometry(0.11, 0.11, 2.2, 6), dark, x + 1.1, 1.75, z, 0, 0, -Z);
-  }
-  // 뒤 엔진 셋
-  const glows: THREE.MeshStandardMaterial[] = [glow];
-  for (const [y, z] of [[0, 0], [-0.3, 1.2], [-0.3, -1.2], [0.7, 0]] as const) {
-    add(new THREE.CylinderGeometry(0.55, 0.7, 1.4, 10), dark, -7.4, y, z, 0, 0, -Z);
-    add(new THREE.CircleGeometry(0.5, 12), glow, -8.12, y, z, 0, -Z, 0);
-  }
-  for (const s of [-1, 1]) add(new THREE.CircleGeometry(0.55, 10), glow, -6.02, -0.4, s * 2.3, 0, -Z, 0);
-  // 옆 띠 표시등
-  add(new THREE.BoxGeometry(10, 0.12, 0.08), glow, 0.5, 0.2, 1.62);
-  add(new THREE.BoxGeometry(10, 0.12, 0.08), glow, 0.5, 0.2, -1.62);
-  // 깜빡이는 항해등
-  const lights: THREE.Mesh[] = [];
-  const red = new THREE.MeshBasicMaterial({ color: 0xff4a3a, fog: false }), grn = new THREE.MeshBasicMaterial({ color: 0x6dff9a, fog: false });
-  lights.push(add(new THREE.SphereGeometry(0.16, 8, 6), red, -1.5, -0.4, 3.2), add(new THREE.SphereGeometry(0.16, 8, 6), grn, -1.5, -0.4, -3.2), add(new THREE.SphereGeometry(0.14, 8, 6), white, 11.4, 0, 0));
-  root.traverse((o) => { o.castShadow = false; o.receiveShadow = false; });
-  return { root, glows, lights };
-}
-
 /** 떨어질 자리: 지원 색 고리 + 안으로 모이는 테 + 가운데 십자 */
 class CallMark {
   readonly root = new THREE.Group();
@@ -1337,7 +1293,7 @@ class CallMark {
 /** 하늘의 트와일라잇. 카메라가 어디를 보든 화면 위쪽에 떠 있고(천천히 따라온다), 지원을 부르면 포문이 번쩍인다 */
 export class ShipVfx {
   readonly group = new THREE.Group();
-  private ship: ReturnType<typeof buildShip> | null = null;
+  private ship: Twilight | null = null;
   private shadow: THREE.Mesh | null = null;
   private marks = new Map<string, CallMark>();
   private flash = 0;
@@ -1346,13 +1302,13 @@ export class ShipVfx {
   private anchor = new THREE.Vector3();
   private tmp = new THREE.Vector3();
   /** 화면에서 트와일라잇이 떠 있는 곳 (NDC) */
-  static readonly SCREEN = { x: 0.36, y: 0.64, depth: 0.5 };
+  static readonly SCREEN = { x: 0.26, y: 0.66, depth: 0.5 };
 
   update(s: BattleState, ground: Ground, camera: THREE.PerspectiveCamera, realTime: number): void {
     const owners = mechanicOwners(s).filter((w) => mechanicOf(s, w)?.type === 'orbitalShip');
     if (!owners.length) {
-      if (this.ship) { this.group.remove(this.ship.root); this.ship = null; }
-      if (this.shadow) { this.group.remove(this.shadow); this.shadow = null; }
+      if (this.ship) { this.group.remove(this.ship.root); this.ship.dispose(); this.ship = null; }
+      if (this.shadow) { this.group.remove(this.shadow); (this.shadow.material as THREE.Material).dispose(); this.shadow = null; }
       return;
     }
     const t = s.time, dt = this.lastT < 0 ? 0 : Math.max(0, Math.min(0.1, t - this.lastT));
@@ -1364,7 +1320,7 @@ export class ShipVfx {
     }
     if (!this.ship) {
       const c = commanderById.get(owners[0] === 'player' ? s.loadout.mainCommanderId : s.ally?.commanderId ?? '');
-      this.ship = buildShip(new THREE.Color(c?.themeColor ?? '#ff7b54').getHex());
+      this.ship = buildTwilight(new THREE.Color(c?.themeColor ?? '#ff7b54').getHex());
       this.group.add(this.ship.root);
     }
     // 화면 위쪽 한 점을 지나는 시선 위, 카메라와 땅 사이 절반쯤에 띄운다
@@ -1376,17 +1332,16 @@ export class ShipVfx {
     else this.anchor.lerp(want, 1 - Math.exp(-2.2 * Math.max(dt, 1 / 60)));
     const root = this.ship.root;
     root.position.copy(this.anchor);
-    root.scale.setScalar(camD * 0.0062);
+    root.scale.setScalar(camD * 0.0093);
     // 땅에 드리운 큰 그림자: 배가 높이 떠 있다는 것이 보인다
     const sx = this.anchor.x, sz = this.anchor.z;
     this.shadow.position.set(sx + camD * 0.02, ground(sx, sz) + 0.08, sz + camD * 0.03);
-    this.shadow.scale.set(camD * 0.11, 1, camD * 0.045);
+    this.shadow.scale.set(camD * 0.165, 1, camD * 0.07);
     this.shadow.rotation.y = root.rotation.y;
-    root.rotation.set(Math.sin(realTime * 0.5) * 0.03, -0.35 + Math.sin(realTime * 0.13) * 0.04, Math.sin(realTime * 0.37) * 0.025);
+    root.rotation.set(0.4 + Math.sin(realTime * 0.5) * 0.03, -0.35 + Math.sin(realTime * 0.13) * 0.04, Math.sin(realTime * 0.37) * 0.025);
     // 엔진 숨쉬기 · 항해등 깜빡임 · 포문 번쩍임
     this.flash = Math.max(0, this.flash - dt * 2.5);
-    for (const g of this.ship.glows) g.emissiveIntensity = 2 + 0.4 * Math.sin(realTime * 3) + this.flash * 3;
-    this.ship.lights.forEach((l, i) => { l.visible = Math.sin(realTime * 3 + i * 2.1) > 0.2; });
+    this.ship.tick(realTime, dt, this.flash);
     // 내려올 자리 표시
     const seen = new Set<string>();
     for (const who of owners) {

@@ -14,7 +14,8 @@ import type {
   ActiveEffectState, BattleState, MechanicState, MapPointDef, MissionDef, ParticleState,
   PointState, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport,
 } from './types';
-import { commanderById, unitById } from '../data/registry';
+import { commanderById, skillById, unitById } from '../data/registry';
+import { lookOf } from '../data/skillLooks';
 import { underHud } from './types';
 
 
@@ -457,7 +458,9 @@ function drawGroundEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): 
       const left = fx.duration - e.elapsed;
       const a = Math.min(1, left / 0.6, e.elapsed / 0.2 + 0.2);
       const uc = e.ult && e.sourceSkillId ? commanderById.get(e.sourceSkillId.slice(4))?.ultimate?.fx?.color : undefined;
-      const zc = uc ?? (e.side === 'player' ? '#b07cff' : col);
+      // 4.75.1: 보라 한 색 대신 그 스킬의 색 (사령관마다 다르게)
+      const sc = e.sourceSkillId && !e.ult ? skillById.get(e.sourceSkillId)?.fx?.color : undefined;
+      const zc = uc ?? sc ?? (e.side === 'player' ? '#8fe3ff' : col);
       ctx.fillStyle = zc; ctx.globalAlpha = 0.12 * a;
       ctx.beginPath(); ctx.arc(x, y, fx.radius, 0, TAU); ctx.fill();
       ctx.globalAlpha = 0.7 * a; ctx.strokeStyle = zc; ctx.lineWidth = px(2);
@@ -541,6 +544,9 @@ function drawGroundEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): 
 function drawAirEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): void {
   const fx = e.effect;
   if (fx.kind !== 'beam' || e.fromUid !== undefined) return; // 4.45 몸에서 나가는 광선은 3D 연출만 (가슴 높이)
+  // 4.75.1 불·물·얼음·균열 같은 광선은 3D 연출이 제 모양을 그린다. 바닥 레이저 띠는 기계(레이저) 계열에만
+  const look = lookOf(e.sourceSkillId);
+  if (fx.wave || (look && look !== 'tech')) return;
   const fade = Math.min(1, (fx.duration - e.elapsed) / 0.3, e.elapsed / 0.12 + 0.3);
   const fl = (0.8 + 0.2 * Math.sin(F.t * 90 + e.id)) * fade;
   const col = sideColor(e.side) === F.player ? '#8ff1ff' : '#ff9a7a';
@@ -1152,7 +1158,7 @@ function drawMarkers(ctx: CanvasRenderingContext2D, overlay: RenderOverlay): voi
 }
 
 function drawAim(ctx: CanvasRenderingContext2D, aim: NonNullable<RenderOverlay['aim']>): void {
-  const c = aim.valid ? aim.color : '#ff4a3a';
+  const c = aim.valid || aim.footprint ? aim.color : '#ff4a3a';
   const tg = aim.targeting;
   // 설치 가능 구역 (방어 시설)
   if (aim.zones && aim.unionZones) {
@@ -1166,9 +1172,29 @@ function drawAim(ctx: CanvasRenderingContext2D, aim: NonNullable<RenderOverlay['
   } else if (aim.zones) {
     ctx.strokeStyle = aim.color; ctx.fillStyle = aim.color; ctx.lineWidth = px(1.5);
     for (const z of aim.zones) {
-      ctx.globalAlpha = 0.06; ctx.beginPath(); ctx.arc(z.pos.x, z.pos.y, z.r, 0, TAU); ctx.fill();
-      ctx.globalAlpha = 0.5; dashedCircle(ctx, z.pos.x, z.pos.y, z.r, 14, F.t * 10);
+      ctx.globalAlpha = 0.1; ctx.beginPath(); ctx.arc(z.pos.x, z.pos.y, z.r, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.6; dashedCircle(ctx, z.pos.x, z.pos.y, z.r, 14, F.t * 10);
     }
+  }
+  if (aim.footprint && tg.type === 'point') {
+    // 4.75.1 방어 시설: 사거리는 옅은 아군 색 점선(정보), 지을 수 있는지는 가운데 발판만 초록/주황으로
+    const R = tg.previewRadius, f = aim.footprint;
+    ctx.globalAlpha = 0.08; ctx.fillStyle = aim.color; ctx.beginPath(); ctx.arc(aim.pos.x, aim.pos.y, R, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.55; ctx.strokeStyle = aim.color; ctx.lineWidth = px(1.6);
+    dashedCircle(ctx, aim.pos.x, aim.pos.y, R, 10, -F.t * 14);
+    const ok = aim.valid, fc = ok ? '#6dffa0' : '#ffb347';
+    ctx.globalAlpha = 0.85; ctx.strokeStyle = 'rgba(8,8,6,0.8)'; ctx.lineWidth = px(5);
+    ctx.beginPath(); ctx.arc(aim.pos.x, aim.pos.y, f, 0, TAU); ctx.stroke();
+    ctx.globalAlpha = ok ? 0.3 : 0.16; ctx.fillStyle = fc; ctx.beginPath(); ctx.arc(aim.pos.x, aim.pos.y, f, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 1; ctx.strokeStyle = fc; ctx.lineWidth = px(2.6);
+    ctx.beginPath(); ctx.arc(aim.pos.x, aim.pos.y, f, 0, TAU); ctx.stroke();
+    const k = f * 0.45;
+    ctx.beginPath();
+    if (ok) { ctx.moveTo(aim.pos.x - k, aim.pos.y); ctx.lineTo(aim.pos.x - k * 0.2, aim.pos.y + k * 0.7); ctx.lineTo(aim.pos.x + k, aim.pos.y - k * 0.6); }
+    else { ctx.moveTo(aim.pos.x - k * 0.7, aim.pos.y - k * 0.7); ctx.lineTo(aim.pos.x + k * 0.7, aim.pos.y + k * 0.7); ctx.moveTo(aim.pos.x + k * 0.7, aim.pos.y - k * 0.7); ctx.lineTo(aim.pos.x - k * 0.7, aim.pos.y + k * 0.7); }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    return;
   }
   ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = px(2);
   if (tg.type === 'point') {

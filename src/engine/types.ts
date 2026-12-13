@@ -1389,7 +1389,9 @@ export interface RenderOverlay {
   /** 스킬 조준 미리보기 (월드 좌표) */
   aim: { pos: Vec2; dir: number; targeting: SkillTargeting; color: string; valid: boolean; zones?: Array<{ pos: Vec2; r: number }>;
     /** 3.37: 구역들을 하나로 합쳐 칠한다 (겹친 곳이 진해지지 않게) — 고유 장치 '놓을 수 있는 곳' */
-    unionZones?: boolean } | null;
+    unionZones?: boolean;
+    /** 4.75.1 방어 시설: 사거리 원은 늘 아군 색, 놓을 수 있는지는 가운데 발판(반지름)으로만 보인다 */
+    footprint?: number } | null;
   /** 이동/공격 명령 지점 표시 (age: 생성 후 경과 실제 시간 초) */
   markers: Array<{ pos: Vec2; age: number; kind: 'move' | 'attack' }>;
   /** 화면 정보 창들이 덮는 자리 (전장 화면 기준 CSS px). 지도 이름표를 이 밑에 그리지 않는다 */

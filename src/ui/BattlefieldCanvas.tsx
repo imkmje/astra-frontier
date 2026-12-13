@@ -144,7 +144,7 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
           .map((p) => ({ pos: p.pos, r: p.radius + (p.kind === 'playerBase' ? 380 : 220) }));
         loop.overlay.aim = {
           pos: w, dir: 0, targeting: { type: 'point', previewRadius: unitById.get(defId)?.stats.attackRange ?? 200 },
-          color: loop.ctx.theme.player, valid: placementProblem(st, loop.ctx, w) === null, zones,
+          color: '#7fd8ff', valid: placementProblem(st, loop.ctx, w) === null, zones, footprint: 30,
         };
         return;
       }
