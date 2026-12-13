@@ -61,7 +61,7 @@ const commander: CommanderDef = {
   },
   ultimate: {
     name: '항성 낙인',
-    description: '기사가 대검을 땅에 꽂아 둘레(210)를 녹은 쇳물 원으로 만듭니다. 10초 동안 안의 적은 타들어 가고, 기사는 흡혈 +35%·받는 피해 -20%. 기사가 살아 있어야 쓸 수 있습니다.',
+    description: '벨로가 대검을 땅에 꽂아 둘레(210)를 녹은 쇳물 원으로 만듭니다. 10초 동안 안의 적은 타들어 가고, 벨로는 흡혈 +35%·받는 피해 -20%. 벨로가 살아 있어야 쓸 수 있습니다.',
     targeting: { type: 'global' },
     atHero: true,
     effects: [
@@ -76,7 +76,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'duel',
     name: '결투 선포',
-    description: '누르면 기사 곁에서 가장 강한 적(보스 > 중장갑 > 장갑 > 체력 큰 적)과 12초 결투. 결투 중 그 적에게 주는 피해 2배, 다른 적에게 받는 피해 절반. 상대를 쓰러뜨리면 체력 30% 회복, 대기시간 절반을 돌려받고, 곁의 아군이 10초 동안 공격 속도 +20%. 대기 45초.',
+    description: '누르면 벨로 곁에서 가장 강한 적(보스 > 중장갑 > 장갑 > 체력 큰 적)과 12초 결투. 결투 중 그 적에게 주는 피해 2배, 다른 적에게 받는 피해 절반. 상대를 쓰러뜨리면 체력 30% 회복, 대기시간 절반을 돌려받고, 곁의 아군이 10초 동안 공격 속도 +20%. 대기 45초.',
     heroId: HERO,
     cooldown: 45,
     pickRadius: 260,
@@ -93,7 +93,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'vlo_oath',
     name: '기사의 맹세',
-    description: '기사가 받는 피해 -8%, 벨로 병력의 장갑 +1.',
+    description: '벨로가 받는 피해 -8%, 벨로 병력의 장갑 +1.',
     modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.08, filter: ME }, { stat: 'armor', op: 'add', value: 1, filter: MINE }],
   },
   doctrines: [
@@ -101,17 +101,17 @@ const commander: CommanderDef = {
       description: '기사의 맹세 대신: 벨로 병력의 최대 체력 +12%, 공격력 +8%.',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: MINE }, { stat: 'attackDamage', op: 'mul', value: 0.08, filter: MINE }] },
     { id: 'vlo_docBlade', name: '달군 칼날 교리', unlockLevel: 10,
-      description: '기사의 맹세 대신: 기사 공격력 +18%, 흡혈 +5%p. 대신 받는 피해가 줄지 않습니다.',
+      description: '기사의 맹세 대신: 벨로 공격력 +18%, 흡혈 +5%p. 대신 받는 피해가 줄지 않습니다.',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.18, filter: ME }, { stat: 'lifesteal', op: 'add', value: 0.05, filter: ME }] },
     { id: 'vlo_docOrder', name: '기사단 교리', unlockLevel: 15,
-      description: '기사의 맹세 대신: 기사와 병력 모두 받는 피해 -6%, 이동 속도 +8%.',
+      description: '기사의 맹세 대신: 벨로와 병력 모두 받는 피해 -6%, 이동 속도 +8%.',
       modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.06, filter: ALL }, { stat: 'moveSpeed', op: 'mul', value: 0.08, filter: ALL }] },
   ],
   units: [
     {
       id: 'vlo_squire',
       name: '방패 시종',
-      description: '큰 방패와 짧은 칼을 든 시종. 기사 앞에서 맞아 주고, 붙은 적을 벱니다.',
+      description: '큰 방패와 짧은 칼을 든 시종. 벨로 앞에서 맞아 주고, 붙은 적을 벱니다.',
       side: 'player',
       tags: ['infantry', 'armored'],
       cost: { alloy: 65, ether: 0 },
@@ -126,7 +126,7 @@ const commander: CommanderDef = {
     {
       id: 'vlo_archer',
       name: '화로 궁수',
-      description: '화살촉을 화로에 달궈 쏘는 궁수. 기사가 닿지 않는 먼 적을 맡습니다.',
+      description: '화살촉을 화로에 달궈 쏘는 궁수. 벨로가 닿지 않는 먼 적을 맡습니다.',
       side: 'player',
       tags: ['infantry', 'light'],
       cost: { alloy: 70, ether: 10 },
@@ -158,7 +158,7 @@ const commander: CommanderDef = {
     {
       id: 'vlo_leap',
       name: '돌진 내려찍기',
-      description: '기사가 지정한 곳으로 뛰어들어 대검을 내리찍습니다. 바위·절벽을 만나면 그 앞에 내려섭니다. 기사 곁에서만 쓸 수 있습니다.',
+      description: '벨로가 지정한 곳으로 뛰어들어 대검을 내리찍습니다. 바위·절벽을 만나면 그 앞에 내려섭니다. 벨로 곁에서만 쓸 수 있습니다.',
       cooldown: 16,
       etherCost: 20,
       unlockLevel: 1,
@@ -171,7 +171,7 @@ const commander: CommanderDef = {
     {
       id: 'vlo_spin',
       name: '회전 베기',
-      description: '기사가 3초 동안 제자리에서 돌며 둘레의 적을 계속 벱니다. 도는 동안 기사가 받는 피해 -30%. 조준 없이 바로 씁니다.',
+      description: '벨로가 3초 동안 제자리에서 돌며 둘레의 적을 계속 벱니다. 도는 동안 벨로가 받는 피해 -30%. 조준 없이 바로 씁니다.',
       cooldown: 22,
       etherCost: 25,
       unlockLevel: 3,
@@ -187,7 +187,7 @@ const commander: CommanderDef = {
     {
       id: 'vlo_wave',
       name: '열파 검기',
-      description: '대검을 크게 휘둘러 누른 쪽으로 뜨거운 초승달 파동을 날립니다. 근접 기사가 먼 적에게 쓸 수 있는 한 수.',
+      description: '대검을 크게 휘둘러 누른 쪽으로 뜨거운 초승달 파동을 날립니다. 근접으로 싸우는 벨로가 먼 적에게 쓸 수 있는 한 수.',
       cooldown: 30,
       etherCost: 35,
       unlockLevel: 4,
@@ -222,7 +222,7 @@ const commander: CommanderDef = {
     {
       id: 'bu_knightForge',
       name: '대검 다시 벼리기',
-      description: '기사 공격력이 랭크마다 10%, 최대 체력이 8% 늘어납니다. (벨로 전용)',
+      description: '벨로 공격력이 랭크마다 10%, 최대 체력이 8% 늘어납니다. (벨로 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 25 }, { alloy: 250, ether: 40 }],
       researchTime: 14,
@@ -235,7 +235,7 @@ const commander: CommanderDef = {
       { type: 'unlockUnit', unitId: 'vlo_squire' }, { type: 'unlockUnit', unitId: 'vlo_archer' }, { type: 'unlockSkill', skillId: 'vlo_leap' },
     ] },
     { level: 2, perks: [
-      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.08, filter: ME }, label: '기사 최대 체력 +8%' },
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.08, filter: ME }, label: '벨로 최대 체력 +8%' },
       { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 30 }, label: '시작 자재 +30' },
     ] },
     { level: 3, perks: [
@@ -246,27 +246,27 @@ const commander: CommanderDef = {
       { type: 'skillTweak', skillId: 'vlo_leap', effectScale: 1.2, label: '돌진 내려찍기 피해 +20%' },
     ] },
     { level: 5, perks: [
-      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.08, filter: ME }, label: '기사 공격력 +8%' },
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.08, filter: ME }, label: '벨로 공격력 +8%' },
       { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.08, filter: MINE }, label: '벨로 병력 최대 체력 +8%' },
     ] },
     { level: 6, perks: [
       { type: 'modifier', modifier: { stat: 'attackRange', op: 'mul', value: 0.1, filter: { unitIds: ['vlo_archer'] } }, label: '화로 궁수 사거리 +10%' },
-      { type: 'modifier', modifier: { stat: 'armor', op: 'add', value: 1, filter: ME }, label: '기사 장갑 +1' },
+      { type: 'modifier', modifier: { stat: 'armor', op: 'add', value: 1, filter: ME }, label: '벨로 장갑 +1' },
     ] },
     { level: 7, perks: [
       { type: 'skillTweak', skillId: 'vlo_leap', cooldownMul: 0.8, label: '돌진 내려찍기 재사용 -20%' },
       { type: 'modifier', modifier: { stat: 'unitCost', op: 'mul', value: -0.08, filter: MINE }, label: '벨로 병력 비용 -8%' },
     ] },
     { level: 8, perks: [
-      { type: 'modifier', modifier: { stat: 'lifesteal', op: 'add', value: 0.05, filter: ME }, label: '기사 흡혈 +5%p' },
+      { type: 'modifier', modifier: { stat: 'lifesteal', op: 'add', value: 0.05, filter: ME }, label: '벨로 흡혈 +5%p' },
       { type: 'skillTweak', skillId: 'vlo_spin', effectScale: 1.25, label: '회전 베기 피해 +25%' },
     ] },
     { level: 9, perks: [
-      { type: 'modifier', modifier: { stat: 'moveSpeed', op: 'mul', value: 0.1, filter: ME }, label: '기사 이동 속도 +10%' },
+      { type: 'modifier', modifier: { stat: 'moveSpeed', op: 'mul', value: 0.1, filter: ME }, label: '벨로 이동 속도 +10%' },
       { type: 'skillTweak', skillId: 'vlo_wave', effectScale: 1.2, label: '열파 검기 피해 +20%' },
     ] },
     { level: 10, perks: [
-      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.12, filter: ME }, label: '[극의] 기사 공격력 +12%' },
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.12, filter: ME }, label: '[극의] 벨로 공격력 +12%' },
       { type: 'skillTweak', skillId: 'vlo_wave', cooldownMul: 0.75, label: '[극의] 열파 검기 재사용 -25%' },
     ] },
   ],

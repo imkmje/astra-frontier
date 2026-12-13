@@ -110,7 +110,7 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
     case 'dropBeacon':
       return { key: 'beacon', now: true, title: '발키리의 고유 장치: 강하 지점', text: '깜빡이는 [강하 지점]을 누른 뒤 싸우는 곳 가까이를 누르세요. 거기 신호기가 서고, 새로 뽑은 병력이 기지 대신 그곳으로 곧장 떨어집니다.' };
     case 'duel':
-      return { key: 'duel', now: true, title: '기사의 고유 장치: 결투 선포', text: '기사가 적에게 다가가면 [결투 선포]를 눌러 보세요. 곁에서 가장 강한 적과 결투가 시작됩니다. 결투 중에는 그 적을 두 배로 베고, 다른 적에게는 덜 맞습니다. 이기면 체력을 되찾고 곁의 아군이 빨라집니다.' };
+      return { key: 'duel', now: true, title: '벨로의 고유 장치: 결투 선포', text: '벨로가 적에게 다가가면 [결투 선포]를 눌러 보세요. 곁에서 가장 강한 적과 결투가 시작됩니다. 결투 중에는 그 적을 두 배로 베고, 다른 적에게는 덜 맞습니다. 이기면 체력을 되찾고 곁의 아군이 빨라집니다.' };
     case 'phaseDash':
       if (m.chill) return s.mechanic.charge >= 1
         ? { key: 'dash-ready', now: true, title: `${m.name} 준비 완료`, text: `깜빡이는 [${m.name}]을 누른 뒤 케일 곁의 한 곳을 누르세요(멀리 있는 적을 누르면 걸어가다 닿는 거리에서 내달립니다). 케일이 창을 앞세우고 그곳까지 내달려, 지나온 길의 적을 꿰뚫고 잠깐 얼립니다. 적 무리를 뚫고 들어가거나 큰 적에게 붙을 때 쓰세요.` }

@@ -60,12 +60,12 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
     title = du.active > 0 ? '결투 중' : '결투 선포';
     ready = !!hero && du.active <= 0 && du.wait <= 0;
     fill = du.active > 0 ? du.active / m.duration : 1 - du.wait / m.cooldown;
-    sub = !hero ? '기사 회복 중' : du.active > 0 ? `${Math.ceil(du.active)}초 남음` : ready ? `준비 · 승리 ${du.wins}` : `${Math.ceil(du.wait)}초 뒤`;
+    sub = !hero ? '벨로 회복 중' : du.active > 0 ? `${Math.ceil(du.active)}초 남음` : ready ? `준비 · 승리 ${du.wins}` : `${Math.ceil(du.wait)}초 뒤`;
     onClick = () => {
       const r = useDuel(s);
       if (r.ok) { const t = duelOf(s).target; onToast(`결투 선포! 상대: ${t ? unitById.get(t.defId)?.name ?? '적' : '적'}. 쓰러뜨리면 체력 회복과 사기 상승`); return; }
-      if (r.reason === 'noTitan') onToast('기사가 회복 중입니다. 기지에서 다시 나오면 쓸 수 있습니다');
-      else if (r.reason === 'noTarget') onToast('기사 곁에 결투할 적이 없습니다. 적에게 다가간 뒤 누르세요');
+      if (r.reason === 'noTitan') onToast('벨로가 회복 중입니다. 기지에서 다시 나오면 쓸 수 있습니다');
+      else if (r.reason === 'noTarget') onToast('벨로 곁에 결투할 적이 없습니다. 적에게 다가간 뒤 누르세요');
       else if (du.active > 0) onToast('이미 결투 중입니다');
       else onToast(`${Math.ceil(du.wait)}초 뒤에 다시 선포할 수 있습니다`);
     };
@@ -326,7 +326,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
   if (!m) return null;
   const how = m.type === 'raiseDead' ? '자동 — 누를 필요 없음. 버튼에는 지금 서 있는 망령 수가 보입니다'
     : m.type === 'siegeMode' ? '공성 병종을 고른 뒤 버튼을 누르면 전개·해제'
-    : m.type === 'duel' ? `기사 곁에 적이 있을 때 누르면 가장 강한 적(보스·큰 적 먼저)과 ${m.duration}초 결투 (조준 없음). 이기면 대기시간 절반을 돌려받습니다`
+    : m.type === 'duel' ? `벨로 곁에 적이 있을 때 누르면 가장 강한 적(보스·큰 적 먼저)과 ${m.duration}초 결투 (조준 없음). 이기면 대기시간 절반을 돌려받습니다`
     : m.type === 'overdrive' ? `출력 막대가 다 차면 눌러서 ${m.duration}초 폭주 (조준 없음). 적 곁에서 싸우면 빨리 찹니다`
     : m.type === 'phaseDash' ? (m.chill ? `막대가 다 차면 버튼을 누른 뒤 ${c?.hero?.callName ?? ''} 곁(${m.maxDistance} 안)의 한 곳을 누르기. ${josa(c?.hero?.callName ?? '', '이/가')} 그곳까지 내달리며 길 위의 적을 꿰뚫고 얼립니다. 더 먼 곳을 누르면 걸어가다 닿는 거리에서 내달립니다` : `막대가 다 차면 버튼을 누른 뒤 이온 곁(${m.maxDistance} 안)의 한 곳을 누르기. 이온이 그곳으로 건너뛰며 길 위의 적을 벱니다. 더 먼 곳을 누르면 걸어가다 닿는 거리에서 건너뜁니다`)
     : m.type === 'soulHarvest' ? `막대가 다 차면 버튼을 누른 뒤 카론 곁(${m.castRange} 안)의 한 곳을 누르기. 그 둘레의 내 병력 가운데 약한 것부터 ${m.maxUnits}기를 바칩니다`

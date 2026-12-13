@@ -232,7 +232,7 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
       modifiers: (n) => [{ stat: 'attackDamage', op: 'mul', value: 0.015 * n, filter: { unitIds: ['lnx_suit'] } }] },
   },
   velo: {
-    troops: { name: '대검 단련', describe: (n) => `기사 최대 체력 +${pct(0.015 * n)}`,
+    troops: { name: '대검 단련', describe: (n) => `벨로 최대 체력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['vlo_knight'] } }] },
     command: { name: '결투 예법', describe: (n) => `결투 선포 대기 -${pct(0.02 * n)}`,
       mechanic: (m, n) => (m.type === 'duel' ? { ...m, cooldown: m.cooldown * (1 - 0.02 * n) } : m) },
