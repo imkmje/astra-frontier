@@ -4,7 +4,7 @@
  */
 import { unitById } from '../data/registry';
 import { damageArea, type BattleCtx } from './combat';
-import { emit } from './fx';
+import { emit, sound } from './fx';
 import { heroAbsorbPulse, heroUnit } from './hero';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
@@ -17,6 +17,8 @@ const SKY_RAY: ProjectileDef = { style: 'rail', speed: 0, color: '#ffe9a8', trai
 /** 4.56 망자의 행진: 끝날 때 터지는 파동 반지름·빛 */
 const MARCH_BURST_R = 90;
 const MARCH_COLOR = '#b9a6ff';
+/** 4.70 유성락 얼음빛 */
+const METEOR_COLOR = '#9fc8ff';
 const isBossOrFixed = (u: UnitState): boolean => {
   const t = unitById.get(u.defId)?.tags ?? [];
   return t.includes('boss') || t.includes('structure') || u.stats.moveSpeed <= 0;
@@ -107,7 +109,34 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
     emit(s, 'flash', h.pos, '#e8fdff', { life: 0.25, size: 90 });
     return true;
   }
+  if (sp.kind === 'meteorDive') {
+    const h = heroUnit(s, who);
+    if (!h) return true;
+    const to = diveLanding(ctx, h.pos, pos);
+    const land = s.time + sp.rise;
+    h.invulnUntil = Math.max(h.invulnUntil ?? 0, land + 0.3);
+    h.slowFactor = 0; h.slowUntil = Math.max(h.slowUntil, land);
+    h.cooldown = Math.max(h.cooldown, sp.rise);
+    h.vel.x = 0; h.vel.y = 0; h.path = undefined; h.order = { type: 'idle' };
+    h.diveFrom = { ...h.pos }; h.diveTo = { ...to }; h.diveAt = s.time; h.diveLand = land;
+    runs.push({ kind: 'meteorDive', who, uid: h.uid, to, land, next: s.time, radius: sp.radius, damage: sp.damage, freeze: sp.freeze, push: sp.push });
+    emit(s, 'debris', h.pos, '#cfe2ff', { count: 12, speed: 160, life: 0.7, size: 3 });
+    emit(s, 'ring', h.pos, METEOR_COLOR, { life: 0.5, size: 90 });
+    return true;
+  }
   return false;
+}
+
+/** 4.70 유성락 내려앉을 자리: 막힌 곳 위에는 서지 않는다 → 누른 곳에서 영웅 쪽으로 물러나며 처음 비어 있는 곳 */
+export function diveLanding(ctx: BattleCtx, from: Vec2, pos: Vec2): Vec2 {
+  const { width, height } = ctx.mission.map;
+  const nav = navOf(ctx.mission);
+  for (let i = 0; i <= 20; i++) {
+    const k = 1 - i / 20;
+    const p = { x: Math.max(8, Math.min(width - 8, from.x + (pos.x - from.x) * k)), y: Math.max(8, Math.min(height - 8, from.y + (pos.y - from.y) * k)) };
+    if (!nav || !blockedAt(nav, p)) return p;
+  }
+  return { ...from };
 }
 
 export function updateUltRuns(s: BattleState, ctx: BattleCtx): void {
@@ -184,6 +213,50 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
     return false;
   }
   const h = s.units.find((u) => u.uid === r.uid && u.hp > 0);
+  if (r.kind === 'meteorDive') {
+    if (!h) return false;
+    if (s.time < r.land) {
+      // 떨어질 자리에 그림자 고리가 점점 좁혀 든다
+      if (s.time >= r.next) {
+        r.next = s.time + 0.18;
+        const left = Math.max(0, r.land - s.time);
+        emit(s, 'ring', r.to, METEOR_COLOR, { life: 0.25, size: r.radius * 2 * (0.5 + left) });
+      }
+      return true;
+    }
+    // 내려꽂힘: 자리 옮기기 → 피해 → 얼리기 → 밀쳐 내기
+    h.pos = { ...r.to }; h.path = undefined; h.vel.x = 0; h.vel.y = 0; h.order = { type: 'idle' };
+    h.post = { ...r.to }; h.chaseUid = null;   // 내려앉은 자리가 새 초소: 뛰기 전 자리로 걸어 돌아가지 않는다
+    h.recoil = 1;
+    damageArea(s, ctx, 'player', r.to, r.radius, r.damage, 1, h.uid, 0, BOSS_MUL);
+    const { width, height } = ctx.mission.map;
+    const nav = navOf(ctx.mission);
+    for (const u of s.units) {
+      if (u.side !== 'enemy' || u.hp <= 0) continue;
+      const dx = u.pos.x - r.to.x, dy = u.pos.y - r.to.y;
+      const d = Math.hypot(dx, dy);
+      if (d > r.radius + u.radius) continue;
+      const boss = unitById.get(u.defId)?.tags.includes('boss');
+      const sec = r.freeze * (boss ? 0.4 : 1);
+      u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, s.time + sec);
+      u.cooldown = Math.max(u.cooldown, sec);
+      u.chilledUntil = Math.max(u.chilledUntil ?? 0, s.time + sec);
+      if (isBossOrFixed(u)) continue;
+      const ux = d > 0.5 ? dx / d : Math.cos(u.uid), uy = d > 0.5 ? dy / d : Math.sin(u.uid);
+      const push = r.push * (1 - Math.min(1, d / (r.radius + u.radius)) * 0.5);
+      const to = { x: Math.max(4, Math.min(width - 4, u.pos.x + ux * push)), y: Math.max(4, Math.min(height - 4, u.pos.y + uy * push)) };
+      if (nav && blockedAt(nav, to)) continue;
+      u.pos = to; u.path = undefined; u.vel.x = 0; u.vel.y = 0;
+    }
+    emit(s, 'flash', r.to, '#eef6ff', { life: 0.35, size: r.radius * 1.6 });
+    emit(s, 'ring', r.to, METEOR_COLOR, { life: 0.9, size: r.radius * 2.2 });
+    emit(s, 'ring', r.to, '#e8f2ff', { life: 0.5, size: r.radius * 1.2 });
+    emit(s, 'debris', r.to, '#cfe2ff', { count: 26, speed: 260, life: 1.1, size: 4 });
+    emit(s, 'spark', r.to, '#dff0ff', { count: 18, speed: 240, life: 0.6, size: 3 });
+    s.shake = Math.min(1, s.shake + 0.6);
+    sound(s, 'boomBig', r.to);
+    return false;
+  }
   if (r.kind === 'skyStrike') {
     if (!h) return false;
     if (s.time >= r.until) { h.skyUntil = s.time; return false; }

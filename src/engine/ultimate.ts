@@ -112,7 +112,7 @@ export function canUlt(s: BattleState, who: MechanicOwner = 'player'): UltCastRe
   const ult = ultDefOf(s, who);
   if (!st || !ult) return { ok: false, reason: 'locked' };
   if (st.charge < 1) return { ok: false, reason: 'charge' };
-  if (ult.atHero) { const h = heroUnit(s, who); if (!h || h.hp <= 0) return { ok: false, reason: 'hero' }; }
+  if (ult.atHero || ult.special?.kind === 'meteorDive') { const h = heroUnit(s, who); if (!h || h.hp <= 0) return { ok: false, reason: 'hero' }; }
   // (4.68) 레녹스 비행 포격: 둘레에 적이 하나도 없으면 10초 동안 아무것도 못 쏘고 게이지만 날린다 → 막는다
   if (ult.special?.kind === 'skyStrike') {
     const h = heroUnit(s, who);

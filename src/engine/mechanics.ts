@@ -1671,6 +1671,7 @@ function phaseDash(s: BattleState, ctx: BattleCtx, m: DashMech, h: UnitState, la
   const vx = land.x - from.x, vy = land.y - from.y;
   const len2 = vx * vx + vy * vy || 1;
   const half = m.width / 2;
+  const col = m.color ?? DASH_COLOR;
   for (const e of s.units) {
     if (e.side === h.side || e.hp <= 0) continue;
     const t = Math.max(0, Math.min(1, ((e.pos.x - from.x) * vx + (e.pos.y - from.y) * vy) / len2));
@@ -1681,14 +1682,15 @@ function phaseDash(s: BattleState, ctx: BattleCtx, m: DashMech, h: UnitState, la
     const boss = unitById.get(e.defId)?.tags.includes('boss');
     const stun = m.stun * (boss ? DASH_BOSS_STUN : 1);
     e.slowFactor = 0; e.slowUntil = Math.max(e.slowUntil, s.time + stun); e.cooldown = Math.max(e.cooldown, stun);
-    emit(s, 'spark', e.pos, DASH_COLOR, { count: 5, speed: 130, life: 0.3, size: 2.4 });
+    if (m.chill) e.chilledUntil = Math.max(e.chilledUntil ?? 0, s.time + stun);
+    emit(s, 'spark', e.pos, col, { count: 5, speed: 130, life: 0.3, size: 2.4 });
   }
   const steps = Math.max(3, Math.round(Math.sqrt(len2) / 40));
-  for (let i = 1; i < steps; i++) emit(s, 'ember', { x: from.x + vx * i / steps, y: from.y + vy * i / steps }, DASH_COLOR, { life: 0.4, size: 3 });
+  for (let i = 1; i < steps; i++) emit(s, 'ember', { x: from.x + vx * i / steps, y: from.y + vy * i / steps }, col, { life: 0.4, size: 3 });
   emit(s, 'flash', from, '#e8fdff', { life: 0.2, size: h.radius * 4 });
-  emit(s, 'ring', land, DASH_COLOR, { life: 0.5, size: m.width * 2 });
+  emit(s, 'ring', land, col, { life: 0.5, size: m.width * 2 });
   h.pos = { ...land }; h.path = undefined; h.vel.x = 0; h.vel.y = 0;
-  h.order = { type: 'idle' };
+  h.order = { type: 'idle' }; h.post = { ...land }; h.chaseUid = null;   // 4.70 내달린 자리를 새 초소로 (예전 자리로 걸어 돌아가지 않게)
   h.leapFrom = from; h.leapAt = s.time;
   const a = Math.atan2(vy, vx); h.facing = a; h.turretAngle = a;
   sound(s, 'slash', land);

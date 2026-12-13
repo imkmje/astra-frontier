@@ -311,7 +311,8 @@ export type UltRun =
   | { kind: 'rampage'; who: 'player' | 'allyAI'; uid: number; until: number; next: number; baseRadius: number; reach: number; interval: number; damage: number; push: number }
   | { kind: 'rift'; who: 'player' | 'allyAI'; pos: Vec2; r: number; until: number; dur: number; dir: number; throwDist: number; stun: number; damage: number; next: number; hit: Record<number, number> }
   | { kind: 'phaseStorm'; who: 'player' | 'allyAI'; uid: number; center: Vec2; until: number; next: number; radius: number; interval: number; damage: number; splash: number }
-  | { kind: 'deadMarch'; who: 'player' | 'allyAI'; uids: number[]; until: number; burst: number };
+  | { kind: 'deadMarch'; who: 'player' | 'allyAI'; uids: number[]; until: number; burst: number }
+  | { kind: 'meteorDive'; who: 'player' | 'allyAI'; uid: number; to: Vec2; land: number; next: number; radius: number; damage: number; freeze: number; push: number };
 
 /** 4.49 궁극기 전용 동작. 사령관 자신의 고유 장치 규칙(변이·장악·분신·일식·얼음판·둥지)을 빌려 쓴다 */
 export type UltSpecial =
@@ -335,6 +336,8 @@ export type UltSpecial =
   | { kind: 'rampage'; duration: number; grow: number; reach: number; interval: number; damage: number; push: number }
   /** 4.55 위상 폭풍(영웅형): duration 초 동안 맞지 않고, interval 마다 반지름 안의 적에게 건너가 벤다 */
   | { kind: 'phaseStorm'; duration: number; radius: number; interval: number; damage: number; splash: number }
+  /** 4.70 유성락 (할바르): rise 초 동안 하늘로 뛰어올랐다가 고른 곳에 내려꽂힌다 (영웅이 살아 있어야 함) */
+  | { kind: 'meteorDive'; rise: number; radius: number; damage: number; freeze: number; push: number }
   /** 4.56 망자의 행진(영웅형): 최근 window 초 안에 쓰러진 내 병력(강한 것부터 max 기)이 사령관 곁에 duration 초 동안 맞지 않는 망령으로 돌아온다.
    *  끝날 때 저마다 최대 체력 × burst 만큼 잔향 파동을 터뜨린다 */
   | { kind: 'deadMarch'; window: number; duration: number; max: number; burst: number }
@@ -514,7 +517,7 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 4.47 결투 선포: 사령관 곁(pickRadius)의 가장 강한 적과 결투장(arenaRadius)을 연다. 결투 중 상대에게 주는 피해 × partnerMul,
    *  다른 적에게 받는 피해 × otherMul. 상대를 쓰러뜨리면 체력 winHeal 회복·대기시간 winRefund 돌려받기·곁의 아군 rally 버프 */
   /** 4.55 위상 돌진: 누른 곳으로 사령관이 공간을 건너 뛰고(지형 무시, 막힌 곳에는 서지 않음) 지나온 길의 적을 베고 묶는다 */
-  | { type: 'phaseDash'; heroId: Id; recharge: number; maxDistance: number; width: number; damage: number; stun: number }
+  | { type: 'phaseDash'; heroId: Id; recharge: number; maxDistance: number; width: number; damage: number; stun: number; /** 4.70 빛깔 (없으면 위상 청록) */ color?: string; /** 4.70 묶인 적을 서리 빛으로 (냉기) */ chill?: boolean }
   /** 4.56 영혼 수확(카론): 사령관 곁(castRange) 한 곳을 누르면 반지름 안의 내 병력 maxUnits 기를(약한 것부터) 바친다.
    *  바친 병력은 쓰러지며 잔향 파동을 터뜨리고, 카론은 그 최대 체력 × heal 만큼 회복, 하나마다 넋 탄환(boltDamage)이 boltRange 안의 적에게 날아간다.
    *  성장: 카론 곁(growRange)에서 내 잔향 파동이 터질 때마다 넋 1 (최대 growMax). 넋 하나마다 최대 체력 growHp·공격력 growDmg·몸 크기 growSize 배씩 커진다.
@@ -1037,6 +1040,11 @@ export interface UnitState {
   /** 4.51 비행 포격: 떠오른 시각과 내려오는 시각 (화면 높이 연출) */
   skyFrom?: number;
   skyUntil?: number;
+  /** 4.70 유성락: 뛰어오른 자리·내려앉을 자리·시각 (화면 높이·이동 연출) */
+  diveFrom?: Vec2;
+  diveTo?: Vec2;
+  diveAt?: number;
+  diveLand?: number;
   /** (4.8) 냉기에 걸린 시각까지 (화면에서 서리 빛으로 보인다) */
   chilledUntil?: number;
   /** 계산 완료된 최종 스탯 (modifier 적용 후) */

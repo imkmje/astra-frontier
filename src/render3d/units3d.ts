@@ -10,7 +10,7 @@ import * as THREE from 'three';
 import { COMMANDER_MODELS } from './commanderModels';
 
 /** 4.66 영웅 몸집 기준 (작을수록 화면에서 크다) */
-const HERO_FOOT: Record<string, number> = { ion_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88 };
+const HERO_FOOT: Record<string, number> = { ion_hero: 0.95, hlv_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88 };
 import { ATTACK_DUR, ATTACK_POSE, ATTACK_STEPS, ATTACK_UNITS, IDLE_POSE, IDLE_SEC, IDLE_STEPS, IDLE_UNITS, KNIGHT_STRIDE, SOLO_UNITS, SWING_UNITS } from './knightModel';
 import * as M from '../mockup/models';
 import * as F from './frontierModels';
@@ -61,6 +61,7 @@ export const LIVERIES: Record<string, Livery> = {
   charon: { id: 'charon', hull: 0xb8ae9e, dark: 0x3e3a44, accent: 0xc4b8e8 },     // 넋의 거인: 바랜 뼛빛, 잿빛, 흐린 넋빛
   ion: { id: 'ion', hull: 0x9fd6e0, dark: 0x1e3640, accent: 0x7fe9ff },              // 칼날 결정: 맑은 수정빛, 물빛 날
   skadi: { id: 'skadi', hull: 0x7e8e9c, dark: 0x343e4a, accent: 0xe6f6ff },          // 서리 사냥꾼: 잿빛 눈, 흰 얼음빛
+  halvar: { id: 'halvar', hull: 0x7d8ea4, dark: 0x2e3a4a, accent: 0x7fb0ff },        // 창잡이: 잿빛 강철, 빙하 푸른빛
   borea: { id: 'borea', hull: 0x8ea4b6, dark: 0x3e4c5a, accent: 0x9fd8ff },          // 서리: 눈빛 흰 장갑, 얼음 하늘빛
 };
 const DEFAULT_LIVERY: Livery = { id: 'base', hull: M.PAL.hull, dark: M.PAL.hullDark, accent: M.PAL.holo };
@@ -89,6 +90,17 @@ export function classify(def: UnitDef): { kind: ModelKind; variant: Variant } {
   if (loco === 'legs') return { kind: 'walker', variant };
   if (loco === 'hover' || loco === 'wheels') return { kind: 'apc', variant };
   return { kind: 'tank', variant };
+}
+
+/** 4.70 유성락 화면 연출: 처음 45% 솟구침 · 30% 하늘에서 옮겨 감 · 마지막 25% 가속하며 낙하 */
+export const DIVE_HEIGHT = 5;   // 3D 높이 단위 (게임 좌표 ×0.1). 더 높으면 화면 위로 사라진다
+export function diveOffset(u: UnitState, now: number): { x: number; y: number; lift: number } | null {
+  if (!u.diveFrom || !u.diveTo || u.diveAt === undefined || u.diveLand === undefined || now < u.diveAt || now >= u.diveLand) return null;
+  const k = (now - u.diveAt) / Math.max(0.01, u.diveLand - u.diveAt);
+  const m = k < 0.45 ? 0 : k < 0.75 ? (k - 0.45) / 0.3 : 1;
+  const e = m * m * (3 - 2 * m);
+  const lift = k < 0.45 ? DIVE_HEIGHT * (1 - (1 - k / 0.45) ** 2) : k < 0.75 ? DIVE_HEIGHT : DIVE_HEIGHT * (1 - ((k - 0.75) / 0.25) ** 2);
+  return { x: u.diveFrom.x + (u.diveTo.x - u.diveFrom.x) * e, y: u.diveFrom.y + (u.diveTo.y - u.diveFrom.y) * e, lift };
 }
 
 /* ───────────── 재질 바꾸기 ───────────── */
@@ -746,6 +758,9 @@ export class UnitLayer {
         const e = Math.min(up, down);
         lift += e * e * (3 - 2 * e) * 4;   // 4.67: 7 → 4 (너무 높아 화면 위로 사라지던 것)
       }
+      // 4.70 유성락: 제자리에서 하늘 높이 솟구쳤다가(화면 밖) 떨어질 자리 위로 옮겨 가 내려꽂힌다
+      const dv = diveOffset(u, now);
+      if (dv) { X = dv.x * 0.1; Z = dv.y * 0.1; lift += dv.lift; }
       const yaw = -u.facing;
       const tyaw = -u.turretAngle;
       const bob = kind === 'air' || kind === 'drone' || kind === 'wraith' ? Math.sin(t * 1.7 + u.uid) * 0.5

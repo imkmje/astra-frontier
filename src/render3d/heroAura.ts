@@ -10,6 +10,7 @@ import { commanderById, unitById } from '../data/registry';
 import { heroTier } from '../engine/hero';
 import type { BattleState } from '../engine/types';
 import type { UnitLayer } from './units3d';
+import { diveOffset } from './units3d';
 
 const MOTES = 6;
 const add = (color: THREE.ColorRepresentation, map?: THREE.Texture) => new THREE.MeshBasicMaterial({
@@ -85,6 +86,8 @@ export class HeroAuraLayer {
         const k = Math.max(0, (s.time - u.leapAt) / 0.45), e = k * k * (3 - 2 * k);
         X = (u.leapFrom.x + (u.pos.x - u.leapFrom.x) * e) * 0.1; Z = (u.leapFrom.y + (u.pos.y - u.leapFrom.y) * e) * 0.1;
       }
+      // 4.70 유성락: 하늘로 솟은 동안은 고리를 감춘다
+      if (diveOffset(u, s.time)) { slot.hide(); return; }
       const gy = ground(X, Z);
       const R = Math.max(2.6, u.radius * 0.1 * 2.4);
       const top = units.topOf(u, def);
