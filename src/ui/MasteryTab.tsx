@@ -1,10 +1,10 @@
 /**
- * 성장 화면 · 지휘 숙련 탭 (3.20.0)
+ * 성장 화면 · 지휘 숙련 (3.20.0, 4.76 부터 사령관 페이지의 한 칸)
  * 레벨 10 뒤에 쌓인 경험치로 받은 숙련 점수를 세 갈래에 나눠 넣는다. 다시 나누기는 공짜.
  */
 import type { CSSProperties } from 'react';
-import { commanders, progression } from '../data/registry';
-import type { SaveData } from '../engine/types';
+import { progression } from '../data/registry';
+import type { CommanderDef, SaveData } from '../engine/types';
 import {
   EMPTY_MASTERY, MASTERY_EXP_PER_POINT, MASTERY_MAX_PER_TRACK, MASTERY_MAX_POINTS, MASTERY_TRACKS,
   clampMastery, expToNextPoint, masteryPoints, masteryTreeOf, masteryUsed, type MasteryTrack,
@@ -15,14 +15,12 @@ import { MEDAL_TIERS, medalOf } from '../data/medals';
 
 interface Props {
   save: SaveData;
-  cmdId: string;
-  setCmdId: (id: string) => void;
+  c: CommanderDef;
   onCommit: (next: SaveData) => void;
 }
 
-
-export function MasteryTab({ save, cmdId, setCmdId, onCommit }: Props) {
-  const c = commanders.find((x) => x.id === cmdId) ?? commanders[0];
+/** 4.76: 사령관 페이지 안에 들어가는 지휘 숙련·훈장 묶음 (사령관 목록은 페이지가 가진다) */
+export function MasteryPanel({ save, c, onCommit }: Props) {
   const exp = save.commanders[c.id]?.exp ?? 0;
   const lv = levelFromExp(exp, progression);
   const points = masteryPoints(exp, progression);
@@ -38,32 +36,11 @@ export function MasteryTab({ save, cmdId, setCmdId, onCommit }: Props) {
   const reset = () => onCommit(setMastery(save, c.id, EMPTY_MASTERY, progression));
 
   return (
-    <main className="tab-body" style={S.body}>
-      <div style={{ display: 'grid', alignContent: 'start', gap: 8 }}>
-        {commanders.map((x) => {
-          const e = save.commanders[x.id]?.exp ?? 0;
-          const l = levelFromExp(e, progression);
-          const p = masteryPoints(e, progression);
-          const u = masteryUsed(save.commanders[x.id]?.mastery);
-          const on = x.id === c.id;
-          return (
-            <button key={x.id} className="cbtn cut" aria-pressed={on} onClick={() => setCmdId(x.id)}
-              style={{ display: 'grid', justifyItems: 'start', minHeight: 56, padding: '6px 14px', boxShadow: on ? `inset 0 0 0 2px ${x.themeColor}` : undefined }}>
-              <b style={{ color: x.themeColor }}>{x.name}</b>
-              <span className="tnum" style={S.dim}>
-                Lv.{l}{l >= progression.maxCommanderLevel ? ` · 숙련 ${p}점` : ''}
-                {(() => { const t = medalOf(e, progression).tier; return t && <b style={{ color: t.color, marginLeft: 6 }}>{t.name}</b>; })()}
-                {p - Math.min(u, p) > 0 && <i className="mastery-badge inline" aria-label={`${p - Math.min(u, p)}점 남음`}>+{p - Math.min(u, p)}</i>}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-
+    <section aria-label="지휘 숙련">
       <div style={{ display: 'grid', alignContent: 'start', gap: 12 }}>
         <div className="cut" style={S.head}>
           <div style={{ display: 'grid', gap: 2 }}>
-            <b style={{ fontSize: 20, color: c.themeColor }}>{c.name} · 지휘 숙련</b>
+            <b style={{ fontSize: 20, color: c.themeColor }}>지휘 숙련</b>
             <span style={S.desc}>
               레벨 {progression.maxCommanderLevel}을 넘긴 뒤 경험치 {MASTERY_EXP_PER_POINT.toLocaleString()}마다 숙련 점수 1점(최대 {MASTERY_MAX_POINTS}점).
               갈래마다 최대 {MASTERY_MAX_PER_TRACK}점. 주력일 때와 AI 아군일 때 모두 적용되고, 언제든 공짜로 다시 나눌 수 있습니다.
@@ -143,12 +120,11 @@ export function MasteryTab({ save, cmdId, setCmdId, onCommit }: Props) {
           <button className="cbtn cut" style={{ minHeight: 48, minWidth: 160 }} disabled={!used} onClick={reset}>점수 모두 되돌리기</button>
         </div>
       </div>
-    </main>
+    </section>
   );
 }
 
 const S = {
-  body: { flex: 1, minHeight: 0, overflowY: 'auto', touchAction: 'pan-y', padding: 16, display: 'grid', gridTemplateColumns: '240px minmax(0, 1fr)', gap: 16, alignContent: 'start' },
   head: { display: 'flex', gap: 16, alignItems: 'flex-start', padding: '12px 16px', background: 'var(--panel)' },
   card: { display: 'flex', gap: 16, alignItems: 'center', padding: '12px 16px', background: 'var(--panel)' },
   step: { minWidth: 56, minHeight: 52, fontSize: 24 },
