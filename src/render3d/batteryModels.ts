@@ -19,33 +19,45 @@ const bob = (ph: number) => (ph >= 0 ? Math.sin(ph * TAU) : 0);
 const box = (x: number, y: number, z: number) => new THREE.BoxGeometry(x, y, z);
 const cyl = (r: number, l: number, seg = 10) => new THREE.CylinderGeometry(r, r, l, seg);
 
-/* ─── 베일 · 굴절 포대: 가는 세 다리 위에 비스듬히 누운 긴 프리즘, 앞뒤로 빛을 접는 렌즈 고리 ─── */
+/* ─── 베일 · 굴절 포대 (4.72 접힌 공간): 가는 세 다리 위에 비스듬히 누운 긴 삼각 포신. 포신은 세 토막으로 썰려
+   어긋나 있고 토막 사이로 별빛 허공·솔기가 보인다. 포신을 따라 관문 고리 셋이 빛을 접는다 ─── */
 const velPrism: Build = (ph) => {
-  const crystal = std(0x7fe8f2, 0.05, 0.3, { emissive: 0x7ff0ff, emissiveIntensity: 0.3, flatShading: true });
-  const deep = std(0x1d3c48, 0.1, 0.95, { flatShading: true });
+  const body = std(0x171c29, 0.86, 0.2, { flatShading: true });
+  const hole = std(0x03050c, 1, 0, { emissive: 0x15265a, emissiveIntensity: 1.1 });
+  const echo = std(0x7ff0ff, 0.6, 0, { emissive: 0x7ff0ff, emissiveIntensity: 0.6, transparent: true, opacity: 0.15, depthWrite: false });
   const core = glow(0x7ff0ff, 2.4);
   const g = new THREE.Group();
   const y = 2.3 + bob(ph) * 0.08;
-  // 세 다리: 땅에서 모여 오르는 가는 결정 기둥
+  // 세 다리: 땅에서 모여 오르는 가는 검은 기둥 + 발끝 솔기
   for (let i = 0; i < 3; i++) {
     const a = (i / 3) * TAU + Math.PI / 6;
-    limb(g, V(Math.cos(a) * 1.5, 0, Math.sin(a) * 1.5), V(Math.cos(a) * 0.35, y - 0.3, Math.sin(a) * 0.35), 0.12, 0.08, deep, 4);
-    g.add(mesh(new THREE.OctahedronGeometry(0.2, 0).scale(1, 0.5, 1), deep, Math.cos(a) * 1.5, 0.08, Math.sin(a) * 1.5));
+    limb(g, V(Math.cos(a) * 1.5, 0, Math.sin(a) * 1.5), V(Math.cos(a) * 0.35, y - 0.3, Math.sin(a) * 0.35), 0.12, 0.08, body, 4);
+    g.add(mesh(cyl(0.22, 0.08, 6), body, Math.cos(a) * 1.5, 0.05, Math.sin(a) * 1.5));
+    g.add(lit(new THREE.TorusGeometry(0.22, 0.02, 3, 6).rotateX(Math.PI / 2), core, Math.cos(a) * 1.5, 0.1, Math.sin(a) * 1.5));
   }
-  g.add(mesh(new THREE.OctahedronGeometry(0.55, 0).scale(1, 0.6, 1), deep, 0, y - 0.2, 0)); // 받침 마디
-  // 긴 삼각 프리즘: 앞(+x)으로 비스듬히 들린 포신
-  const prism = new THREE.CylinderGeometry(0.42, 0.42, 4.4, 3).rotateZ(-Math.PI / 2 + 0.28);
-  g.add(mesh(prism, crystal, 0.6, y + 0.45, 0));
-  g.add(lit(new THREE.CylinderGeometry(0.12, 0.12, 4.2, 3).rotateZ(-Math.PI / 2 + 0.28), core, 0.6, y + 0.45, 0));
-  // 렌즈 고리 셋: 포신을 따라 커졌다 작아진다 (빛을 접는 모양)
+  g.add(mesh(cyl(0.5, 0.35, 6), body, 0, y - 0.2, 0)); // 받침 마디
+  // 긴 삼각 포신: 앞(+x)으로 비스듬히 들린 세 토막
+  const tilt = 0.28, ax = Math.cos(tilt), ay = Math.sin(tilt);
+  for (let k = 0; k < 3; k++) {
+    const t = (k - 1) * 1.5, cx = 0.6 + t * ax, cy = y + 0.45 + t * ay, dz = (k % 2 ? 1 : -1) * 0.07;
+    g.add(mesh(new THREE.CylinderGeometry(0.42, 0.42, 1.3, 3).rotateZ(-Math.PI / 2 + tilt), body, cx, cy, dz));
+    g.add(lit(new THREE.CylinderGeometry(0.46, 0.46, 1.36, 3).rotateZ(-Math.PI / 2 + tilt), echo, cx - 0.05, cy + 0.04, dz + 0.22));
+    if (k < 2) {
+      const gx = cx + 0.75 * ax, gy = cy + 0.75 * ay;
+      g.add(lit(new THREE.CylinderGeometry(0.3, 0.3, 0.22, 3).rotateZ(-Math.PI / 2 + tilt), hole, gx, gy, 0));
+    }
+  }
+  // 관문 고리 셋: 포신을 따라 커졌다 작아진다 (빛을 접는 모양)
   for (let i = 0; i < 3; i++) {
     const t = -1 + i, r = 0.75 - Math.abs(t) * 0.18;
-    const ring = lit(new THREE.TorusGeometry(r, 0.045, 4, 6).rotateY(Math.PI / 2).rotateZ(0.28), core, 0.6 + t * 1.3 * Math.cos(0.28), y + 0.45 + t * 1.3 * Math.sin(0.28), 0);
+    const ring = lit(new THREE.TorusGeometry(r, 0.045, 4, 6).rotateY(Math.PI / 2).rotateZ(tilt), core, 0.6 + t * 1.3 * ax, y + 0.45 + t * 1.3 * ay, 0);
     ring.rotation.x = (ph >= 0 ? ph : 0) * TAU * (i % 2 ? 1 : -1) * 0.5;
     g.add(ring);
   }
-  // 뒤쪽 균형추 결정
-  g.add(mesh(new THREE.OctahedronGeometry(0.5, 0).scale(1.3, 0.8, 0.8), deep, -1.7, y + 0.1, 0));
+  // 뒤쪽 균형추: 검은 판 두 장이 어긋나 겹친다
+  g.add(mesh(box(0.9, 0.7, 0.7), body, -1.7, y + 0.1, -0.08));
+  g.add(mesh(box(0.7, 0.55, 0.55), body, -2.25, y + 0.22, 0.1));
+  g.add(lit(box(0.04, 0.6, 0.6), core, -2.0, y + 0.16, 0));
   g.add(lit(new THREE.OctahedronGeometry(0.22, 0), core, 2.75, y + 1.05, 0)); // 포구 빛
   g.add(mesh(new THREE.CircleGeometry(1.6, 6).rotateX(-Math.PI / 2), floor(0x7ff0ff), 0, 0.04, 0));
   return g;

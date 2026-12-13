@@ -800,7 +800,7 @@ export class Battle3D {
       });
       this.diveBusy = this.dive.group.children.length > 0;
     }
-    // 4.71 아스테르: 하늘의 여명호 · 지원이 내려올 자리
+    // 4.71 아스테르: 하늘의 트와일라잇 · 지원이 내려올 자리
     this.ship.update(state, this.ground, this.camera, realTime);
     this.detectEvents(state);
     this.drawShots(state);

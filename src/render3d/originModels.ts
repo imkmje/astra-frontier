@@ -2,7 +2,7 @@
  * 기원별 전용 모델 (3.29.0).
  * 위상·항성·잔향·고철 사령관의 병력은 '사람 모양 보병 / 차량 / 두 다리 기갑' 틀을 벗어나
  * 기원 고유의 생김새를 갖는다. 능력치·역할은 그대로, 모양만 바꾼다.
- *  - 위상: 공간을 접는 결정 구조체 — 떠 있는 수정 조각들이 모여 몸을 이룬다
+ *  - 위상: 접힌 공간 — 썰려 어긋난 검은 면, 틈으로 비치는 별빛 허공, 관문 고리 (4.72, 예전엔 결정 구조체)
  *  - 항성: 빛으로 된 존재 — 작은 태양 구슬, 빛 돛배, 고리를 두른 거대한 구체
  *  - 잔향: 메아리의 유령 — 불꽃 같은 넋, 거대한 소리굽쇠, 거꾸로 매달린 종
  *  - 고철: 주워 모은 잡동사니 — 게처럼 기는 고물 로봇, 고물 더미 수레, 고철 거인
@@ -31,75 +31,111 @@ const bob = (ph: number) => (ph >= 0 ? Math.sin(ph * TAU) : 0);
 export type OriginModelKind = 'soldier' | 'apc' | 'tank' | 'walker';
 type Built = { group: THREE.Group } | { vehicle: M.Vehicle };
 
-/* ═════════════════════ 위상: 결정 구조체 ═════════════════════ */
+/* ═════════════════════ 위상: 접힌 공간 (4.72) ═════════════════════
+ * 결정·보석이 아니다. 무광 검은 면이 썰려 어긋나 있고, 틈으로 별빛 허공과 솔기 빛이 샌다.
+ * 반투명한 윤곽 한 겹이 옆으로 비껴 겹친다. 베일 병력은 '관문 고리'를 지닌다. */
 const phaseMats = (accent: number) => ({
-  crystal: std(0x7fe8f2, 0.05, 0.3, { emissive: accent, emissiveIntensity: 0.35, flatShading: true }),
-  deep: std(0x1d3c48, 0.1, 0.95, { flatShading: true }),
-  core: glow(accent, 2.2),
+  body: std(0x171c29, 0.86, 0.2, { flatShading: true }),
+  seam: glow(accent, 1.4),
+  hole: std(0x03050c, 1, 0, { emissive: 0x15265a, emissiveIntensity: 1.1, side: THREE.DoubleSide }),
+  star: glow(0xeafcff, 2.2),
+  echo: std(accent, 0.6, 0, { emissive: accent, emissiveIntensity: 0.6, transparent: true, opacity: 0.16, depthWrite: false }),
 });
-const shard = (r: number, stretch = 1.8) => new THREE.OctahedronGeometry(r, 0).scale(0.55, stretch, 0.55);
+type PM = ReturnType<typeof phaseMats>;
+/** 썰린 육각 기둥: 아래→위 반지름 rs[i] 조각들, 사이 틈에 허공·솔기·별 */
+function phaseColumn(g: THREE.Object3D, m: PM, rs: Array<[number, number]>, y0: number, H: number, shift: number, echo = true): void {
+  const n = rs.length, gap = H * 0.07, h = (H - gap * (n - 1)) / n;
+  for (let i = 0; i < n; i++) {
+    const [rb, rt] = rs[i], cy = y0 + h / 2 + i * (h + gap), dz = (i % 2 ? 1 : -1) * shift, dx = ((i * 5) % 3 - 1) * shift * 0.6;
+    g.add(mesh(new THREE.CylinderGeometry(rt, rb, h, 6), m.body, dx, cy, dz));
+    if (echo) g.add(mesh(new THREE.CylinderGeometry(rt * 1.06, rb * 1.06, h * 1.04, 6), m.echo, dx, cy, dz + shift * 3 + 0.05 + rb * 0.12, false));
+    if (i < n - 1) {
+      const r = Math.max(rt, rs[i + 1][0]), gy = cy + h / 2 + gap / 2;
+      g.add(mesh(cyl(r * 0.72, gap * 1.3, 6), m.hole, 0, gy, 0, false));
+      g.add(mesh(new THREE.TorusGeometry(r * 0.8, Math.max(0.015, r * 0.045), 3, 6).rotateX(Math.PI / 2), m.seam, dx, gy - gap * 0.35, dz, false));
+      for (let k = 0; k < 3; k++) { const a = i * 1.3 + k * 2.4; g.add(mesh(new THREE.OctahedronGeometry(0.03 + r * 0.02, 0), m.star, Math.cos(a) * r * 0.74, gy, Math.sin(a) * r * 0.74, false)); }
+    }
+  }
+}
+/** 관문 고리: 검은 고리 조각 + 안쪽 솔기 + 허공 막과 별. 기본은 +x 를 바라본다 */
+function gateRing(m: PM, R: number, segs = 6, spin = 0): THREE.Group {
+  const o = new THREE.Group(); const f = new THREE.Group(); f.rotation.y = Math.PI / 2; o.add(f);
+  for (let i = 0; i < segs; i++) {
+    const s = mesh(new THREE.TorusGeometry(R, R * 0.16, 4, 4, (TAU / segs) * 0.8), m.body); s.rotation.z = spin + (i / segs) * TAU; s.position.z = (i % 2 ? 1 : -1) * R * 0.04; f.add(s);
+  }
+  f.add(mesh(new THREE.TorusGeometry(R, R * 0.045, 3, 36), m.seam, 0, 0, 0, false));
+  f.add(mesh(new THREE.CircleGeometry(R * 0.82, 24), m.hole, 0, 0, 0, false));
+  for (let i = 0; i < 6; i++) { const a = i * 2.3, r = R * (0.15 + (i % 3) * 0.22); f.add(mesh(new THREE.OctahedronGeometry(R * 0.05, 0), m.star, Math.cos(a) * r, Math.sin(a) * r, (i % 2 ? 1 : -1) * 0.02, false)); }
+  return o;
+}
+/** 떠 있는 얇은 판 */
+function phasePlate(g: THREE.Object3D, m: PM, r: number, x: number, y: number, z: number, rx = 0, rz = 0): void {
+  const o = new THREE.Group(); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); g.add(o);
+  o.add(mesh(cyl(r, r * 0.18, 6), m.body));
+  o.add(mesh(new THREE.TorusGeometry(r, Math.max(0.012, r * 0.06), 3, 6).rotateX(Math.PI / 2), m.seam, 0, 0, 0, false));
+}
 
-/** 보병 → 떠 있는 수정 파수꾼: 길쭉한 결정 몸 + 빛나는 핵 + 둘레를 도는 작은 조각 셋 */
+/** 보병 → 관문 파수꾼: 썰린 방추 몸 + 등 뒤에 선 작은 관문 고리 + 앞으로 내민 얇은 단면 창 + 둘레를 도는 판 둘 */
 function phaseSoldier(ph: number, accent: number): THREE.Group {
   const m = phaseMats(accent);
   const g = new THREE.Group();
   const y = 1.25 + bob(ph) * 0.12;
-  g.add(mesh(shard(0.42, 2.0), m.crystal, 0, y, 0));
-  g.add(mesh(new THREE.OctahedronGeometry(0.16, 0), m.core, 0.12, y + 0.1, 0, false));
+  phaseColumn(g, m, [[0.08, 0.36], [0.36, 0.36], [0.36, 0.08]], y - 0.8, 1.6, 0.05);
+  const gate = gateRing(m, 0.42, 6, (ph >= 0 ? ph : 0) * TAU * 0.25); gate.position.set(-0.42, y + 0.25, 0); g.add(gate);
+  // 창: 검은 얇은 삼각 단면 + 빛나는 날
+  const sh = new THREE.Shape([new THREE.Vector2(0, -0.09), new THREE.Vector2(1.3, 0), new THREE.Vector2(0, 0.09)]);
+  const spear = new THREE.Group(); spear.position.set(0.25, y - 0.05, 0.22); spear.rotation.z = -0.1; g.add(spear);
+  spear.add(mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false }).translate(0, 0, -0.015), m.body));
+  spear.add(mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: false }).translate(0, 0, -0.006).scale(1.08, 1.3, 1).translate(-0.05, 0, 0), m.seam, 0, 0, 0, false));
   const spin = (ph >= 0 ? ph : 0) * TAU;
-  for (let i = 0; i < 3; i++) {
-    const a = spin + (i / 3) * TAU;
-    const o = mesh(shard(0.13, 1.6), m.deep, Math.cos(a) * 0.62, y + 0.15 * Math.sin(a * 2), Math.sin(a) * 0.62);
-    o.rotation.z = 0.4; g.add(o);
-  }
-  // 앞으로 내민 창 모양 결정 (무기)
-  const spear = mesh(shard(0.1, 4), m.crystal, 0.55, y - 0.05, 0.18); spear.rotation.z = -Math.PI / 2 + 0.15; g.add(spear);
+  for (let i = 0; i < 2; i++) { const a = spin + i * Math.PI; phasePlate(g, m, 0.13, Math.cos(a) * 0.6, y + 0.15 * Math.sin(a * 2), Math.sin(a) * 0.6, 0.5, 0.3); }
   g.add(mesh(new THREE.CircleGeometry(0.4, 12).rotateX(-Math.PI / 2), floorMat(accent), 0, 0.04, 0, false));
   return g;
 }
 
-/** 차량 → 수정 가오리: 납작한 결정 판이 땅 위를 미끄러진다. 등에 결정 포 */
+/** 차량 → 접힌 판 활주기: 가오리 모양 검은 판 세 겹이 어긋나 쌓이고, 겹 사이로 솔기가 샌다. 등에 관문 고리 포탑 */
 function phaseSkimmer(accent: number): M.Vehicle {
   const m = phaseMats(accent);
   const root = new THREE.Group();
   const sh = new THREE.Shape([[4.4, 0], [0.6, 2.6], [-3.4, 1.4], [-2.6, 0], [-3.4, -1.4], [0.6, -2.6]].map(([x, z]) => new THREE.Vector2(x, z)));
-  const plate = new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: true, bevelSize: 0.25, bevelThickness: 0.35, bevelSegments: 1 });
-  plate.rotateX(-Math.PI / 2);
-  root.add(mesh(plate, m.deep, 0, 0.6, 0));
-  root.add(mesh(new THREE.OctahedronGeometry(1.4, 0).scale(1.8, 0.45, 1), m.crystal, 0.2, 1.4, 0));
-  for (const s of [-1, 1]) {
-    const fin = mesh(shard(0.5, 2.6), m.crystal, -2.2, 1.6, s * 1.4); fin.rotation.set(s * 0.5, 0, 0.9); root.add(fin);
-    root.add(mesh(box(3.6, 0.06, 0.1), m.core, 0.2, 0.75, s * 1.9, false));
-  }
-  root.add(mesh(new THREE.CircleGeometry(1.6, 6).rotateX(Math.PI / 2), m.core, 0, 0.3, 0, false));
-  const turret = new THREE.Group(); turret.position.set(0.4, 1.9, 0); root.add(turret);
-  turret.add(mesh(new THREE.OctahedronGeometry(0.55, 0), m.core, 0, 0.1, 0, false));
-  const gun = new THREE.Group(); gun.position.set(0.3, 0.1, 0); turret.add(gun);
-  const b = mesh(shard(0.22, 6), m.crystal, 1.2, 0, 0); b.rotation.z = -Math.PI / 2; gun.add(b);
-  const tip = new THREE.Object3D(); tip.position.set(2.5, 0, 0); gun.add(tip);
+  const layer = (d: number, k: number) => new THREE.ExtrudeGeometry(sh, { depth: d, bevelEnabled: false }).rotateX(-Math.PI / 2).scale(k, 1, k);
+  const L: Array<[number, number, number]> = [[0.45, 1, 0], [0.4, 0.8, 0.28], [0.35, 0.58, -0.22]]; // 두께·크기·옆 어긋남
+  let yy = 0.45;
+  L.forEach(([d, k, dz], i) => {
+    root.add(mesh(layer(d, k), m.body, -0.3 * i, yy, dz));
+    if (i < L.length - 1) root.add(mesh(layer(0.06, k * 0.96), m.seam, -0.3 * i, yy + d + 0.02, dz, false));
+    yy += d + 0.1;
+  });
+  root.add(mesh(layer(0.5, 1.04), m.echo, 0.1, 0.42, 0.55, false)); // 비껴 겹친 윤곽
+  root.add(mesh(new THREE.CircleGeometry(1.6, 6).rotateX(Math.PI / 2), m.seam, 0, 0.4, 0, false));
+  const turret = new THREE.Group(); turret.position.set(0.4, 2.3, 0); root.add(turret);
+  turret.add(gateRing(m, 0.75, 6));
+  const gun = new THREE.Group(); gun.position.set(0.3, 0, 0); turret.add(gun);
+  for (const s of [-1, 1]) gun.add(mesh(box(2.6, 0.5, 0.08), m.body, 1.3, 0, s * 0.18));
+  gun.add(mesh(box(2.5, 0.05, 0.2), m.seam, 1.3, 0, 0, false));
+  const tip = new THREE.Object3D(); tip.position.set(2.6, 0, 0); gun.add(tip);
   return { root, turret, gun, barrelTip: tip, wheels: [], hover: 0.9, weapon: 'rail' };
 }
 
-/** 보행기갑 → 위상 첨탑: 떠 있는 거대한 결정 기둥 + 허리를 도는 결정 고리 + 꼭대기 포 결정 */
+/** 보행기갑 → 관문 첨탑: 떠 있는 썰린 검은 탑 + 허리를 도는 큰 관문 고리 + 둘레에 뜬 판 여섯 + 꼭대기 관문 포 */
 function phaseSpire(ph: number, accent: number): M.Vehicle {
   const m = phaseMats(accent);
   const root = new THREE.Group();
   const y = 1.6 + bob(ph) * 0.25;
-  root.add(mesh(new THREE.OctahedronGeometry(1.7, 0).scale(1, 2.4, 1), m.deep, 0, y + 2.6, 0));
-  root.add(mesh(new THREE.OctahedronGeometry(1.0, 0).scale(1, 2.0, 1), m.crystal, 0, y + 2.6, 0));
+  phaseColumn(root, m, [[0.3, 1.2], [1.35, 1.35], [1.25, 1.0], [0.95, 0.6]], y + 0.2, 4.6, 0.12);
   const spin = (ph >= 0 ? ph : 0) * TAU * 0.5;
+  const belt = new THREE.Group(); belt.position.y = y + 2.4; belt.rotation.y = spin * 0.5; root.add(belt);
   for (let i = 0; i < 6; i++) {
-    const a = spin + (i / 6) * TAU;
-    const o = mesh(shard(0.4, 1.9), i % 2 ? m.crystal : m.deep, Math.cos(a) * 2.9, y + 2.2 + (i % 2) * 0.6, Math.sin(a) * 2.9);
-    o.rotation.set(Math.sin(a) * 0.4, 0, -Math.cos(a) * 0.4); root.add(o);
+    const s = mesh(new THREE.TorusGeometry(2.9, 0.2, 4, 4, (TAU / 6) * 0.8).rotateX(Math.PI / 2), m.body); s.rotation.y = (i / 6) * TAU; s.position.y = (i % 2 ? 1 : -1) * 0.08; belt.add(s);
   }
-  const ring = mesh(new THREE.TorusGeometry(2.9, 0.06, 6, 36).rotateX(Math.PI / 2), m.core, 0, y + 2.4, 0, false); root.add(ring);
-  root.add(mesh(new THREE.ConeGeometry(0.6, 1.4, 6).rotateX(Math.PI), m.core, 0, y - 0.1, 0, false)); // 아래 빛 꼬리
+  belt.add(mesh(new THREE.TorusGeometry(2.9, 0.07, 3, 48).rotateX(Math.PI / 2), m.seam, 0, 0, 0, false));
+  for (let i = 0; i < 6; i++) { const a = spin + (i / 6) * TAU + 0.5; phasePlate(root, m, 0.4, Math.cos(a) * 3.6, y + 1.8 + (i % 2) * 0.7, Math.sin(a) * 3.6, Math.sin(a) * 0.5, -Math.cos(a) * 0.5); }
+  root.add(mesh(new THREE.ConeGeometry(0.5, 1.2, 6).rotateX(Math.PI), m.seam, 0, y - 0.2, 0, false)); // 아래 빛 꼬리
   root.add(mesh(new THREE.CircleGeometry(2.2, 6).rotateX(-Math.PI / 2), floorMat(accent), 0, 0.05, 0, false));
-  const turret = new THREE.Group(); turret.position.y = y + 5.0; root.add(turret);
-  turret.add(mesh(new THREE.OctahedronGeometry(0.8, 0), m.core, 0, 0.3, 0, false));
-  const gun = new THREE.Group(); gun.position.set(0.4, 0.3, 0); turret.add(gun);
-  for (const s of [-1, 1]) { const b = mesh(shard(0.25, 5.5), m.crystal, 1.3, 0, s * 0.45); b.rotation.z = -Math.PI / 2; gun.add(b); }
+  const turret = new THREE.Group(); turret.position.y = y + 5.4; root.add(turret);
+  turret.add(gateRing(m, 0.9, 6, spin));
+  const gun = new THREE.Group(); gun.position.set(0.4, 0, 0); turret.add(gun);
+  for (const s of [-1, 1]) { gun.add(mesh(box(2.6, 0.55, 0.1), m.body, 1.4, 0, s * 0.45)); gun.add(mesh(box(2.5, 0.06, 0.04), m.seam, 1.4, 0.3, s * 0.45, false)); }
   const tip = new THREE.Object3D(); tip.position.set(2.8, 0, 0); gun.add(tip);
   return { root, turret, gun, barrelTip: tip, wheels: [], weapon: 'rail' };
 }

@@ -1,4 +1,4 @@
-/** 4.71 아스테르 (항성 지휘형): 여명호 동력 · 궤도 포격 · 보급 투하 · 방어막 · 주포 궁극기 */
+/** 4.71 아스테르 (항성 지휘형): 트와일라잇 동력 · 궤도 포격 · 보급 투하 · 방어막 · 주포 궁극기 */
 import { describe, expect, it } from 'vitest';
 import { commanderById, missions } from '../src/data/registry';
 import { mechanicOf, mechanicTargetValid, setShipPick, shipOf, useMechanicAt } from '../src/engine/mechanics';
@@ -107,7 +107,7 @@ describe('아스테르 (4.71)', () => {
     expect(dome!.hp).toBeCloseTo(m.shield.hp, 0);
   });
 
-  it('궁극기 여명호 주포: 고른 곳에 큰 피해 (곧바로가 아니라 표시 뒤에)', () => {
+  it('궁극기 트와일라잇 주포: 고른 곳에 큰 피해 (곧바로가 아니라 표시 뒤에)', () => {
     const { s, ctx, at } = battle();
     const p = { x: at.x + 500, y: at.y };
     const e = foe(s, p.x, p.y);

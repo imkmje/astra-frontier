@@ -2,7 +2,7 @@ import type { CommanderDef } from '../../engine/types';
 
 /**
  * 아스테르 — 태양족(항성) 지휘형 사령관 (4.71).
- * 정체성: 궤도에 떠 있는 낡은 함선 「여명호」의 함장. 본인은 하늘에 있고, 땅의 병력은 함선의 힘을 빌려 싸운다.
+ * 정체성: 궤도에 떠 있는 낡은 함선 「트와일라잇」의 함장. 본인은 하늘에 있고, 땅의 병력은 함선의 힘을 빌려 싸운다.
  * 헬리아(빛의 렌즈)·녹스(그늘)와 달리 빛줄기가 아니라 "무거운 포탄·보급 상자·방어막"으로 돕는다.
  * 고유 장치: 함선 동력이 천천히 차고, 그 동력을 궤도 포격·보급 투하·방어막 가운데 하나에 쓴다.
  */
@@ -14,13 +14,13 @@ const commander: CommanderDef = {
   name: '아스테르',
   title: '궤도 함장',
   origin: '항성',
-  description: '태양족의 낡은 궤도 함선 「여명호」를 모는 함장. 전장에는 내려오지 않고 하늘에서 함선의 동력을 나눠 씁니다. 포탄을 떨어뜨리고, 보급 상자를 내리고, 방어막을 씌웁니다.',
+  description: '태양족의 낡은 궤도 함선 「트와일라잇」를 모는 함장. 전장에는 내려오지 않고 하늘에서 함선의 동력을 나눠 씁니다. 포탄을 떨어뜨리고, 보급 상자를 내리고, 방어막을 씌웁니다.',
   themeColor: COL,
   order: 26,
   startingSquad: [{ unitId: 'ast_spotter', count: 3 }, { unitId: 'ast_warden', count: 3 }],
   ultimate: {
-    name: '여명호 주포',
-    description: '고른 곳(반지름 210)에 여명호가 포탄 10발을 먼저 쏟고, 2.4초 뒤 주포 한 발이 떨어집니다. 주포는 둘레의 적에게 피해 520(시설에는 1.5배)을 주고 바깥으로 밀쳐 1.2초 동안 묶습니다. 떨어질 자리가 미리 표시됩니다.',
+    name: '트와일라잇 주포',
+    description: '고른 곳(반지름 210)에 트와일라잇이 포탄 10발을 먼저 쏟고, 2.4초 뒤 주포 한 발이 떨어집니다. 주포는 둘레의 적에게 피해 520(시설에는 1.5배)을 주고 바깥으로 밀쳐 1.2초 동안 묶습니다. 떨어질 자리가 미리 표시됩니다.',
     targeting: { type: 'point', previewRadius: 210 },
     effects: [
       { kind: 'bombardment', shells: 10, interval: 0.14, spread: 200, shellRadius: 55, damagePerShell: 80 },
@@ -31,8 +31,8 @@ const commander: CommanderDef = {
   },
   mechanic: {
     type: 'orbitalShip',
-    name: '여명호 동력',
-    description: '하늘의 여명호가 전투 내내 떠 있습니다. 함선 동력(최대 100)이 초당 1.5씩 차고, 내 병력이 적과 맞붙어 있으면 초당 1.5 더 찹니다. 버튼을 누르고 쓸 지원을 고른 뒤 지도를 누릅니다. 궤도 포격(동력 35): 어디든 1.6초 뒤 포탄 7발(한 발 둘레 55, 피해 55). 보급 투하(동력 30): 아군 곁에 상자가 떨어져 둘레(150)의 내 병력 체력 140 회복, 자재 40·에테르 10. 방어막(동력 45): 아군 곁에 10초 동안 방벽 돔(반지름 140, 내구 900)을 씌웁니다.',
+    name: '트와일라잇 동력',
+    description: '하늘의 트와일라잇이 전투 내내 떠 있습니다. 함선 동력(최대 100)이 초당 1.5씩 차고, 내 병력이 적과 맞붙어 있으면 초당 1.5 더 찹니다. 버튼을 누르고 쓸 지원을 고른 뒤 지도를 누릅니다. 궤도 포격(동력 35): 어디든 1.6초 뒤 포탄 7발(한 발 둘레 55, 피해 55). 보급 투하(동력 30): 아군 곁에 상자가 떨어져 둘레(150)의 내 병력 체력 140 회복, 자재 40·에테르 10. 방어막(동력 45): 아군 곁에 10초 동안 방벽 돔(반지름 140, 내구 900)을 씌웁니다.',
     maxPower: 100,
     rate: 1.5,
     combatRate: 1.5,
@@ -62,7 +62,7 @@ const commander: CommanderDef = {
     {
       id: 'ast_spotter',
       name: '탄착 관측기',
-      description: '여명호에 좌표를 보내는 작은 비행 기체. 멀리 보고(시야 340) 가벼운 탄을 쏩니다. 싸게 많이 뽑을 수 있습니다.',
+      description: '트와일라잇에 좌표를 보내는 작은 비행 기체. 멀리 보고(시야 340) 가벼운 탄을 쏩니다. 싸게 많이 뽑을 수 있습니다.',
       side: 'player',
       tags: ['drone', 'light'],
       cost: { alloy: 75, ether: 0 },
@@ -107,7 +107,7 @@ const commander: CommanderDef = {
     {
       id: 'ast_escort',
       name: '강하 호위정',
-      description: '여명호에서 내려온 작은 호위 함정. 두꺼운 선체에 쌍포를 얹었습니다. 한 번에 하나만.',
+      description: '트와일라잇에서 내려온 작은 호위 함정. 두꺼운 선체에 쌍포를 얹었습니다. 한 번에 하나만.',
       side: 'player',
       tags: ['mech', 'heavy', 'armored'],
       cost: { alloy: 370, ether: 55 },
@@ -188,7 +188,7 @@ const commander: CommanderDef = {
   battleUpgrades: [
     {
       id: 'bu_shipCapacitor',
-      name: '여명호 축전기',
+      name: '트와일라잇 축전기',
       description: '아스테르의 병력 최대 체력이 랭크마다 8% 늘어납니다. (아스테르 전용)',
       maxRank: 2,
       costPerRank: [{ alloy: 150, ether: 10 }, { alloy: 250, ether: 25 }],

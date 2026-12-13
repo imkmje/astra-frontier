@@ -9,7 +9,7 @@
  *  헬리아      : 집광 렌즈 — 충전 막대, 다 차면 빛의 원을 옮김
  *  그리트      : 재조립 — 충전 막대 + 잔해 수, 다 차면 구역을 골라 잔해를 다시 세움
  *  이온        : 위상 돌진 — 충전 막대, 다 차면 이온 곁 한 곳을 골라 건너뜀
- *  아스테르    : 여명호 동력 — 동력 막대, 누르면 위쪽 띠에서 지원(포격·보급·방어막)을 고르고 지도를 찍음
+ *  아스테르    : 트와일라잇 동력 — 동력 막대, 누르면 위쪽 띠에서 지원(포격·보급·방어막)을 고르고 지도를 찍음
  */
 import type { CSSProperties } from 'react';
 import { commanderById, unitById } from '../data/registry';
@@ -49,7 +49,7 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
     const can = SHIP_ACTIONS.filter((k) => sh.power >= m[k].cost);
     sub = `동력 ${Math.floor(sh.power)}/${sh.max}${can.length === 3 ? ' · 모두 가능' : ''}`;
     onClick = () => {
-      if (!ready) { onToast(`여명호 동력이 모자랍니다 (가장 싼 지원 ${cheapest}). 내 병력이 싸우면 더 빨리 찹니다`); return; }
+      if (!ready) { onToast(`트와일라잇 동력이 모자랍니다 (가장 싼 지원 ${cheapest}). 내 병력이 싸우면 더 빨리 찹니다`); return; }
       // 고른 지원을 쓸 동력이 없으면, 쓸 수 있는 것으로 바꿔 둔다
       if (sh.power < m[shipPickOf(s)].cost) setShipPick(s, can[0]);
       onAim();

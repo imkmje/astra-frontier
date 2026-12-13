@@ -541,10 +541,10 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => setAimingSlot(null)}>건설 취소</button>
         </div>
       ) : aimingMechanic && mech.type === 'orbitalShip' ? (
-        /* 4.71 여명호: 지원 고르기 + 무엇을 누르면 되는지 */
+        /* 4.71 트와일라잇: 지원 고르기 + 무엇을 누르면 되는지 */
         <div className="cut" style={{ ...S.aimBar, flexDirection: 'column', alignItems: 'stretch', gap: 6, padding: '8px 8px 8px 14px', whiteSpace: 'normal' }}>
           <span style={{ minWidth: 0 }}>
-            <b style={{ color: 'var(--accent)' }}>여명호 · {SHIP_LABEL[shipPickOf(s)]}</b>
+            <b style={{ color: 'var(--accent)' }}>트와일라잇 · {SHIP_LABEL[shipPickOf(s)]}</b>
             <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>
               {shipPickOf(s) === 'barrage' ? `포탄 ${mech.barrage.shells}발이 떨어질 곳을 누르세요 (어디든). ${mech.barrage.delay}초 뒤 붉은 원 안에 떨어집니다`
                 : shipPickOf(s) === 'supply' ? `보급 상자를 내릴 곳을 누르세요 (아군 곁만). 원 안의 내 병력이 회복하고 자재 ${mech.supply.alloy}·에테르 ${mech.supply.ether}를 받습니다`

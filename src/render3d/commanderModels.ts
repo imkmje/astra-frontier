@@ -191,105 +191,180 @@ function arcNest(): THREE.Group {
   return g;
 }
 
-/* ───────────── 오르 (결정체): 떠 있는 결정, 안쪽에서 새는 빛 ───────────── */
+/* ───────────── 위상 (4.72 「접힌 공간」): 오르·이온 병력 공통 ─────────────
+ * 결정·보석이 아니다. 빛을 먹는 무광 검은 면이 조각조각 썰려 서로 어긋나 있고, 조각 사이 틈으로
+ * 별빛 허공과 청록 솔기가 보인다. 윤곽은 반투명한 한 겹이 옆으로 비껴 겹친다(접힌 공간).
+ * 오르 = 시간(시계 고리·뒤로 끌리는 잔상), 이온 = 칼날(얇게 썰린 단면). */
 
 const kitMat = <T extends THREE.Material>(m: T): T => { m.userData.kit = true; return m; };
-const crystal = (hex: number) => kitMat(new THREE.MeshStandardMaterial({ color: new THREE.Color(hex).multiplyScalar(1.7), roughness: 0.3, metalness: 0.1, emissive: hex, emissiveIntensity: 0.12, envMapIntensity: 1.2, flatShading: true }));
-/** 결정 무더기: 한 점에서 여러 방향으로 솟은 가는 결정 n 개 (크기·기울기 제각각) */
-function cluster(g: THREE.Group, m: THREE.Material, x: number, y: number, z: number, r: number, n: number, seed = 0): void {
+const TAU = Math.PI * 2;
+const SEAM = 0x7fe9ff;
+/** 빛나는 날·솔기: 스스로 빛나는 청록 (사령관 강조색으로 바뀌지 않게 kit) */
+const edgeMat = (hex: number, k = 1.1) => kitMat(new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: k, roughness: 0.2, metalness: 0.1, flatShading: true }));
+/** 무광 검은 면: 빛을 거의 되돌리지 않는다 */
+const foldMat = (hex = 0x181d2b) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.86, metalness: 0.2, flatShading: true }));
+/** 틈 속 허공: 짙은 남빛이 스스로 은은히 비친다 */
+const voidMat = (side: THREE.Side = THREE.FrontSide) => kitMat(new THREE.MeshStandardMaterial({ color: 0x03050c, emissive: 0x15265a, emissiveIntensity: 1.1, roughness: 1, metalness: 0, side }));
+/** 어긋난 윤곽·잔상: 반투명 청록 한 겹 */
+const echoMat = (op = 0.18) => kitMat(new THREE.MeshStandardMaterial({ color: SEAM, emissive: SEAM, emissiveIntensity: 0.6, transparent: true, opacity: op, depthWrite: false, roughness: 0.6 }));
+const hoverY = (ph: number, base: number) => base + (ph >= 0 ? Math.sin(ph * TAU) * 0.06 : 0);
+const hexP = (rt: number, rb: number) => (h: number) => new THREE.CylinderGeometry(rt, rb, h, 6);
+
+/** 별 점: (x,y,z) 둘레 반지름 r 위에 작은 빛 n 개 */
+function stars(g: THREE.Group, m: THREE.Material, x: number, y: number, z: number, r: number, n: number, seed = 0): void {
   for (let i = 0; i < n; i++) {
-    const a = seed + i * 2.399, tilt = 0.25 + ((i * 37 + seed * 11) % 5) * 0.09, k = 0.55 + ((i * 13 + seed * 7) % 4) * 0.15;
-    const o = mesh(octa(r * k, 2.6), m, x + Math.cos(a) * r * 0.5, y + r * k * 1.6, z + Math.sin(a) * r * 0.5);
-    o.rotation.set(Math.sin(a) * tilt, 0, -Math.cos(a) * tilt); g.add(o);
+    const a = seed + i * 2.4;
+    g.add(lit(new THREE.OctahedronGeometry(0.03 + (i % 2) * 0.015, 0), m, x + Math.cos(a) * r, y + (((i * 7) % 3) - 1) * 0.015, z + Math.sin(a) * r));
   }
 }
-const octa = (r: number, sy = 1) => new THREE.OctahedronGeometry(r, 0).scale(1, sy, 1);
-const hoverY = (ph: number, base: number) => base + (ph >= 0 ? Math.sin(ph * Math.PI * 2) * 0.06 : 0);
 
-/** 분열 결정: 길쭉한 팔면체 하나에 작은 결정 둘이 붙어 돈다 — 깨지면 그 둘로 갈라질 모양 */
+type Phase = { body: THREE.Material; seam: THREE.Material; hole: THREE.Material; star: THREE.Material };
+const phaseSet = (hex?: number): Phase => ({ body: foldMat(hex), seam: edgeMat(SEAM, 1.4), hole: voidMat(), star: edgeMat(0xeafcff, 2.2) });
+
+/**
+ * 썰린 몸: 아래에서 위로 조각 pieces.length 개를 쌓는다. 조각마다 옆으로 조금씩 어긋나고,
+ * 조각 사이 틈에는 별빛 허공과 청록 솔기 고리가 보인다. pieces[i] = [높이 h 를 받아 조각 도형을 주는 함수, 틈 반지름]
+ */
+function sliced(g: THREE.Group, P: Phase, pieces: Array<[(h: number) => THREE.BufferGeometry, number]>, x: number, y0: number, z: number, H: number, shift: number, echo?: THREE.Material): void {
+  const n = pieces.length, gap = H * 0.07, h = (H - gap * (n - 1)) / n;
+  for (let i = 0; i < n; i++) {
+    const [make, r] = pieces[i];
+    const cy = y0 + h / 2 + i * (h + gap);
+    const dz = (i % 2 ? 1 : -1) * shift, dx = ((i * 5) % 3 - 1) * shift * 0.6;
+    g.add(mesh(make(h), P.body, x + dx, cy, z + dz));
+    if (echo) g.add(lit(make(h * 1.04).scale(1.06, 1, 1.06), echo, x + dx, cy, z + dz + shift * 3 + 0.04 + r * 0.12));
+    if (i < n - 1) {
+      const gy = cy + h / 2 + gap / 2;
+      g.add(mesh(new THREE.CylinderGeometry(r * 0.72, r * 0.72, gap * 1.3, 6), P.hole, x, gy, z));
+      g.add(lit(new THREE.TorusGeometry(r * 0.8, Math.max(0.014, r * 0.045), 3, 6).rotateX(Math.PI / 2), P.seam, x + dx, gy - gap * 0.35, z + dz));
+      stars(g, P.star, x, gy, z, r * 0.74, 3, i * 1.3);
+    }
+  }
+}
+
+/** 떠 있는 얇은 판: 검은 육각 판 + 청록 테두리 */
+function foldPlate(g: THREE.Group, P: Phase, r: number, x: number, y: number, z: number, rx = 0, rz = 0): void {
+  const o = new THREE.Group(); o.position.set(x, y, z); o.rotation.set(rx, 0, rz); g.add(o);
+  o.add(mesh(new THREE.CylinderGeometry(r, r, r * 0.18, 6), P.body));
+  o.add(lit(new THREE.TorusGeometry(r * 1.0, Math.max(0.012, r * 0.06), 3, 6).rotateX(Math.PI / 2), P.seam));
+}
+
+/** 시계 고리: 가는 청록 고리 + 눈금 n 개. 위상 ph 에 따라 눈금이 돈다 */
+function clockRing(g: THREE.Group, m: THREE.Material, R: number, x: number, y: number, z: number, tilt: number, ticks: number, ph: number, dir = 1): void {
+  const o = new THREE.Group(); o.position.set(x, y, z); o.rotation.set(Math.PI / 2 - tilt, 0, 0); g.add(o);
+  const inner = new THREE.Group(); inner.rotation.z = (ph >= 0 ? ph : 0) * TAU * 0.25 * dir; o.add(inner);
+  inner.add(lit(new THREE.TorusGeometry(R, Math.max(0.018, R * 0.03), 3, 40), m));
+  for (let i = 0; i < ticks; i++) {
+    const a = (i / ticks) * TAU, big = i % 3 === 0;
+    const t = lit(new THREE.BoxGeometry(big ? R * 0.16 : R * 0.08, R * 0.035, R * 0.035), m, Math.cos(a) * R * 0.9, Math.sin(a) * R * 0.9, 0);
+    t.rotation.z = a; inner.add(t);
+  }
+}
+
+/** 오르 병력의 기본 몸: 위아래가 뾰족한 썰린 방추 (조각 셋) */
+const orrSpindle = (r: number): Array<[(h: number) => THREE.BufferGeometry, number]> => [[hexP(r, r * 0.22), r], [hexP(r, r), r], [hexP(r * 0.22, r), r]];
+/** 뒤로 끌리는 잔상: 몸을 반투명하게 뒤(-x)로 k 겹 */
+function afterimage(g: THREE.Group, pieces: Array<[(h: number) => THREE.BufferGeometry, number]>, y0: number, H: number, step: number, k: number): void {
+  for (let j = 1; j <= k; j++) {
+    const m = echoMat(0.2 / j);
+    const h = H / pieces.length;
+    pieces.forEach(([make], i) => g.add(lit(make(h * 0.96), m, -step * j, y0 + h / 2 + i * h, 0)));
+  }
+}
+
+/** 분열체: 썰린 방추 몸 + 기운 시계 고리 + 양옆에 뜬 작은 판 둘(깨지면 이 둘로 갈라진다) + 뒤로 끌리는 잔상 */
 function orrShard(ph: number): THREE.Group {
-  const c = crystal(0x4f68a0), core = glowMat(0xb8d4ff, 2.4);
+  const P = phaseSet(0x1b2236), core = glowMat(0xb8d4ff, 2.4);
   const g = new THREE.Group(); const y = hoverY(ph, 1.1);
-  g.add(mesh(octa(0.45, 1.7), c, 0, y, 0));
-  g.add(lit(octa(0.16, 1.6), core, 0, y, 0));
-  g.add(mesh(octa(0.2, 1.5).rotateZ(0.5), c, 0.15, y + 0.1, 0.55));
-  g.add(mesh(octa(0.2, 1.5).rotateZ(-0.5), c, -0.15, y - 0.1, -0.55));
-  // 둘레를 도는 부스러기 결정 (동작 위상에 따라 돈다)
-  const spin = (ph >= 0 ? ph : 0) * Math.PI * 2;
-  for (let i = 0; i < 4; i++) { const a = spin + i * 1.57; g.add(mesh(octa(0.07, 1.8), c, Math.cos(a) * 0.75, y + 0.35 * Math.sin(a * 2 + i), Math.sin(a) * 0.75)); }
+  const body = orrSpindle(0.34);
+  sliced(g, P, body, 0, y - 0.65, 0, 1.3, 0.05);
+  afterimage(g, body, y - 0.65, 1.3, 0.32, 2);
+  clockRing(g, P.seam, 0.62, 0, y, 0, 0.45, 12, ph);
+  const t = ph >= 0 ? ph * TAU : 0;
+  for (const s of [-1, 1]) foldPlate(g, P, 0.17, 0.05, y + 0.1 + s * 0.08 * Math.sin(t), s * 0.62, s * 0.5, 0.3);
   g.add(lit(new THREE.RingGeometry(0.3, 0.42, 6).rotateX(-Math.PI / 2), core, 0, 0.05, 0));
   return g;
 }
+/** 갈라진 조각: 작은 방추 둘 조각 + 작은 시계 고리 */
 function orrShardling(ph: number): THREE.Group {
-  const c = crystal(0x5c78b0), core = glowMat(0xb8d4ff, 2.2);
+  const P = phaseSet(0x1e263b);
   const g = new THREE.Group(); const y = hoverY(ph, 0.7);
-  g.add(mesh(octa(0.35, 1.5), c, 0, y, 0)); g.add(lit(octa(0.12, 1.5), core, 0, y, 0));
-  for (const s of [-1, 1]) g.add(mesh(octa(0.12, 1.8).rotateX(s * 0.6), c, -0.05, y + 0.1, s * 0.3));
+  const body: Array<[(h: number) => THREE.BufferGeometry, number]> = [[hexP(0.24, 0.06), 0.24], [hexP(0.06, 0.24), 0.24]];
+  sliced(g, P, body, 0, y - 0.4, 0, 0.8, 0.04);
+  afterimage(g, body, y - 0.4, 0.8, 0.26, 1);
+  clockRing(g, P.seam, 0.4, 0, y, 0, 0.5, 6, ph);
   return g;
 }
 
-/** 포획기: 세운 고리 결정 + 고리 안에 갇힌 빛, 둘레의 가시 */
+/** 포획기: 세운 시계 문 — 검은 고리 조각 여덟 사이로 솔기가 비치고, 안쪽 허공에 멈춘 별빛이 갇혀 있다 */
 function orrSnare(ph: number): THREE.Group {
-  const c = crystal(0x46609a), core = glowMat(0x9ff6ff, 2.6);
-  const g = new THREE.Group(); const y = hoverY(ph, 1.2);
-  g.add(mesh(new THREE.TorusGeometry(0.7, 0.12, 6, 8), c, 0, y, 0));
+  const P = phaseSet(0x1a2134), hole = voidMat(THREE.DoubleSide), core = glowMat(0x9ff6ff, 2.6);
+  const g = new THREE.Group(); const y = hoverY(ph, 1.25);
+  const gate = new THREE.Group(); gate.position.y = y; gate.rotation.y = Math.PI / 2; g.add(gate);
+  const spin = (ph >= 0 ? ph : 0) * TAU * 0.125;
   for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    g.add(mesh(new THREE.ConeGeometry(0.07, 0.35, 4).rotateZ(a - Math.PI / 2), c, Math.cos(a) * 0.9, y + Math.sin(a) * 0.9, 0));
+    const seg = mesh(new THREE.TorusGeometry(0.72, 0.13, 4, 4, (TAU / 8) * 0.78), P.body);
+    seg.rotation.z = spin + (i / 8) * TAU; seg.position.z = (i % 2 ? 1 : -1) * 0.04; gate.add(seg);
   }
-  g.add(lit(new THREE.IcosahedronGeometry(0.22, 0), core, 0, y, 0));
-  g.add(mesh(octa(0.18, 2), c, 0, 0.35, 0));
+  gate.add(lit(new THREE.TorusGeometry(0.72, 0.035, 3, 40), P.seam));
+  gate.add(mesh(new THREE.CircleGeometry(0.58, 24), hole, 0, 0, 0));
+  for (let i = 0; i < 7; i++) { const a = i * 2.3, r = 0.12 + (i % 3) * 0.15; gate.add(lit(new THREE.OctahedronGeometry(0.03, 0), P.star, Math.cos(a) * r, Math.sin(a) * r, (i % 2 ? 1 : -1) * 0.02)); }
+  gate.add(lit(new THREE.IcosahedronGeometry(0.1, 0), core, 0, 0, 0));
+  // 비껴 겹친 윤곽: 문 하나가 옆으로 한 겹 더
+  const ghost = lit(new THREE.TorusGeometry(0.74, 0.14, 4, 24), echoMat(0.16), 0, 0, 0); ghost.position.set(0.12, 0.08, -0.22); gate.add(ghost);
+  sliced(g, P, [[hexP(0.2, 0.04), 0.2], [hexP(0.06, 0.2), 0.2]], 0, 0.12, 0, 0.55, 0.03);
   return g;
 }
 
-/** 차원 닻: 거꾸로 선 무거운 육각 결정, 아래로 늘어진 닻 날 */
+/** 차원 닻: 거꾸로 선 무거운 썰린 덩이 + 아래로 늘어진 검은 닻 날 + 머리 위를 도는 시계 고리와 뜬 판 */
 function orrAnchor(ph: number): THREE.Group {
-  const c = crystal(0x3a4c7a), core = glowMat(0xa8c8ff, 2.2);
+  const P = phaseSet(0x161b2a), core = glowMat(0xa8c8ff, 2.2);
   const g = new THREE.Group(); const y = hoverY(ph, 1.3);
-  g.add(mesh(new THREE.CylinderGeometry(1.0, 0.35, 1.2, 6), c, 0, y + 0.3, 0));
-  g.add(mesh(new THREE.ConeGeometry(0.35, 0.8, 6).rotateX(Math.PI), c, 0, y - 0.7, 0));
-  for (const s of [-1, 1]) g.add(mesh(new THREE.BoxGeometry(0.15, 0.7, 0.9).rotateX(s * 0.5), c, 0, y - 0.8, s * 0.45));
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; g.add(lit(octa(0.09, 1.8), core, Math.cos(a) * 0.75, y + 0.95, Math.sin(a) * 0.75)); }
-  g.add(lit(new THREE.CylinderGeometry(0.4, 0.4, 0.05, 6), core, 0, y + 0.92, 0));
-  for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + 0.5; cluster(g, c, Math.cos(a) * 0.55, y + 0.8, Math.sin(a) * 0.55, 0.22, 3, i * 3); }
-  return g;
-}
-
-/** 시간 결정 거상: 겹겹이 솟은 결정 탑과 둘레를 도는 시계 고리 */
-function orrColossus(ph: number): THREE.Group {
-  const c = crystal(0x3e5288), pale = crystal(0x6a84bc), core = glowMat(0xd0e2ff, 2.6);
-  const g = new THREE.Group(); const y = hoverY(ph, 0.6);
-  g.add(mesh(octa(0.9, 3.2), c, 0, y + 2.6, 0));
-  g.add(lit(octa(0.3, 3), core, 0, y + 2.6, 0));
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * Math.PI * 2;
-    g.add(mesh(octa(0.4, 2.6).rotateZ(Math.cos(a) * 0.35).rotateX(Math.sin(a) * 0.35), pale, Math.cos(a) * 0.9, y + 1.4, Math.sin(a) * 0.9));
+  const body: Array<[(h: number) => THREE.BufferGeometry, number]> = [[hexP(0.6, 0.32), 0.6], [hexP(0.85, 0.6), 0.8], [hexP(1.0, 0.85), 0.95]];
+  sliced(g, P, body, 0, y - 0.55, 0, 1.6, 0.06, echoMat(0.12));
+  g.add(mesh(new THREE.ConeGeometry(0.32, 0.8, 6).rotateX(Math.PI), P.body, 0, y - 0.95, 0));
+  for (const s of [-1, 1]) {
+    const f = new THREE.Group(); f.position.set(0, y - 0.85, s * 0.3); f.rotation.x = s * 0.6; g.add(f);
+    f.add(mesh(new THREE.BoxGeometry(0.1, 0.6, 0.55), P.body));
+    f.add(lit(new THREE.BoxGeometry(0.12, 0.035, 0.58), P.seam, 0, -0.3, 0));
   }
-  g.add(lit(new THREE.TorusGeometry(1.5, 0.05, 4, 32).rotateX(Math.PI / 2 - 0.25), core, 0, y + 2.4, 0));
-  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; g.add(mesh(new THREE.BoxGeometry(0.08, 0.2, 0.08), pale, Math.cos(a) * 1.5, y + 2.4 + Math.sin(a) * 0.37, Math.sin(a) * 1.5)); }
-  g.add(mesh(new THREE.CylinderGeometry(0.9, 1.25, 0.25, 7), c, 0, y + 0.05, 0));
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.3; cluster(g, pale, Math.cos(a) * 1.15, y, Math.sin(a) * 1.15, 0.3, 3, i); }
+  g.add(lit(new THREE.CylinderGeometry(0.55, 0.55, 0.04, 6), P.hole, 0, y + 1.07, 0));
+  stars(g, P.star, 0, y + 1.1, 0, 0.35, 5, 0.4);
+  clockRing(g, P.seam, 1.2, 0, y + 1.25, 0, 0.12, 12, ph);
+  const t = ph >= 0 ? ph * TAU : 0;
+  for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + t * 0.25; foldPlate(g, P, 0.16, Math.cos(a) * 0.6, y + 1.55 + 0.06 * Math.sin(t + i), Math.sin(a) * 0.6, 0.4, 0.3); }
+  g.add(lit(new THREE.RingGeometry(0.5, 0.62, 6).rotateX(-Math.PI / 2), core, 0, 0.05, 0));
   return g;
 }
 
-/* ───────────── 이온 (결정체, 4.55): 위상 핵 하나가 붙든 칼날 결정들. 사람 모양이 아니다 ───────────── */
-
-/** 칼날 결정: 길고 얇은 팔면체 (길이 len, 폭 w, 두께 아주 얇게) */
-const blade = (len: number, w: number) => new THREE.OctahedronGeometry(1, 0).scale(len, w, w * 0.22);
-/** 칼날 하나를 (x,y,z) 에 놓고 위로 a 만큼, 옆으로 yaw 만큼 기울인다 */
-function bladeAt(g: THREE.Group, m: THREE.Material, len: number, w: number, x: number, y: number, z: number, a: number, yaw = 0): void {
-  const o = mesh(blade(len, w), m, x, y, z); o.rotation.set(0, yaw, a); g.add(o);
+/** 시간 거상: 다섯 조각으로 썰린 검은 탑 + 엇갈려 도는 시계 고리 둘 + 발치에 뜬 판 다섯 + 뒤로 끌리는 잔상 */
+function orrColossus(ph: number): THREE.Group {
+  const P = phaseSet(0x171c2c), core = glowMat(0xd0e2ff, 2.6);
+  const g = new THREE.Group(); const y = hoverY(ph, 0.6);
+  const body: Array<[(h: number) => THREE.BufferGeometry, number]> = [
+    [hexP(0.95, 0.7), 0.9], [hexP(0.85, 0.95), 0.85], [hexP(0.72, 0.85), 0.72], [hexP(0.55, 0.72), 0.55], [hexP(0.08, 0.55), 0.5],
+  ];
+  sliced(g, P, body, 0, y + 0.35, 0, 4.8, 0.09, echoMat(0.1));
+  afterimage(g, body, y + 0.35, 4.8, 0.7, 1);
+  clockRing(g, P.seam, 1.6, 0, y + 2.5, 0, 0.25, 12, ph);
+  clockRing(g, P.seam, 1.15, 0, y + 3.9, 0, -0.35, 8, ph, -1);
+  const t = ph >= 0 ? ph * TAU : 0;
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + 0.3; foldPlate(g, P, 0.32, Math.cos(a) * 1.35, y + 0.9 + 0.1 * Math.sin(t + i * 1.3), Math.sin(a) * 1.35, Math.sin(a) * 0.5, -Math.cos(a) * 0.5); }
+  g.add(mesh(new THREE.CylinderGeometry(0.9, 1.25, 0.25, 7), P.body, 0, y + 0.08, 0));
+  g.add(lit(new THREE.RingGeometry(1.0, 1.15, 7).rotateX(-Math.PI / 2), core, 0, 0.05, 0));
+  return g;
 }
 
-/** 짙은 결정: crystal() 보다 어둡고 덜 밝힌다 (영웅 몸통이 눈밭·병력에 묻히지 않게) */
-/** 빛나는 날: 가장자리가 스스로 빛나는 얼음빛 결정 (사령관 강조색으로 바뀌지 않게 kit) */
-const edgeMat = (hex: number, k = 1.1) => kitMat(new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: k, roughness: 0.2, metalness: 0.1, flatShading: true }));
+/* ───────────── 이온 (4.55 → 4.72): 공간을 벤 칼날. 병력은 이온이 벤 틈에서 떨어져 나온 공간 조각 ───────────── */
 
-/**
- * 칼날 결정 이온 (4.66 다시 지음): 짙은 남색 결정 몸이 땅에서 떠서 앞으로 기울어 미끄러진다.
- * 다리 대신 아래로 가늘어지는 결정 꼬리, 등 뒤에 날개처럼 펼친 칼날 넷, 머리 뒤를 도는 칼날 고리.
- * 두 팔 끝은 빛나는 긴 칼날. 일반 결정 병력(밝은 하늘색·작음)과 색·크기·실루엣이 모두 다르다.
- */
+/** 얇게 썰린 단면 한 장: 검은 삼각 판, 가장자리만 청록으로 빛난다. 길이 방향 = +x */
+function cutPlane(len: number, w: number, P: Phase): THREE.Group {
+  const sh = new THREE.Shape([new THREE.Vector2(0, -w / 2), new THREE.Vector2(len, 0), new THREE.Vector2(0, w / 2)]);
+  const o = new THREE.Group();
+  o.add(mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false }).translate(0, 0, -0.015), P.body));
+  o.add(lit(new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: false }).translate(0, 0, -0.006).scale(1.08, 1.22, 1).translate(-len * 0.04, 0, 0), P.seam));
+  return o;
+}
 /** (4.69) 휘어진 칼날 한 자루: 바깥 날은 밝게, 등은 어둡게. 길이 방향 = +x */
 function phaseBlade(len: number, w: number, edge: THREE.Material, back: THREE.Material): THREE.Group {
   const sh = new THREE.Shape();
@@ -537,18 +612,23 @@ function halvarHero(ph: number): THREE.Group {
   return g;
 }
 
-/** 칼날 조각: 작은 핵에 칼날 셋이 엇갈려 붙은 결정 */
+/** 칼날 조각: 이온이 벤 공간의 틈에서 떨어져 나온 얇은 단면. 가운데 허공 틈 + 휘어진 칼날 셋 */
 function ionShard(ph: number): THREE.Group {
-  const c = crystal(0x5aaabc), core = glowMat(0xbff6ff, 2.4);
+  const P = phaseSet(0x161b28);
   const g = new THREE.Group(); const y = hoverY(ph, 0.9);
-  const t = ph >= 0 ? ph * Math.PI * 2 : 0;
-  g.add(lit(octa(0.14, 1.4), core, 0, y, 0));
-  bladeAt(g, c, 0.7, 0.12, 0.35, y, 0, -0.1);
-  for (const s of [-1, 1]) bladeAt(g, c, 0.45, 0.1, -0.15, y + 0.12, s * 0.2, 0.8 + 0.1 * Math.sin(t), s * 0.7);
+  const t = ph >= 0 ? ph * TAU : 0;
+  // 가운데: 세로로 갈라진 허공 틈 (얇은 판) + 솔기
+  g.add(mesh(new THREE.OctahedronGeometry(0.2, 0).scale(0.6, 1.5, 0.12), P.hole, 0, y, 0));
+  g.add(lit(new THREE.OctahedronGeometry(0.2, 0).scale(0.7, 1.65, 0.06), P.seam, -0.01, y, 0));
+  stars(g, P.star, 0, y, 0, 0.06, 2, 0.3);
+  const main = phaseBlade(0.8, 0.24, P.seam, P.body); main.position.set(0.08, y - 0.04, 0); main.rotation.z = -0.08; g.add(main);
+  const ghost = phaseBlade(0.8, 0.24, echoMat(0.2), echoMat(0.12)); ghost.position.set(0.02, y + 0.02, 0.1); ghost.rotation.z = -0.08; ghost.traverse((o) => { o.castShadow = false; }); g.add(ghost);
+  for (const s of [-1, 1]) {
+    const b = phaseBlade(0.48, 0.16, P.seam, P.body); b.position.set(-0.08, y + 0.1, s * 0.12); b.rotation.set(0, Math.PI + s * 0.7, -0.85 - 0.1 * Math.sin(t)); g.add(b);
+  }
   return g;
 }
 
-/** 잔상 결정: 이온을 줄인 반투명 모양 (엔진이 echo 로 비치게 그린다) */
 /** 잔상 분신 (4.69): 이온과 같은 모습의 반투명 그림자 */
 function ionShade(ph: number): THREE.Group {
   const g = ionHero(ph); g.scale.setScalar(0.85);
@@ -563,32 +643,42 @@ function ionShade(ph: number): THREE.Group {
   return g;
 }
 
-/** 굴절 바늘: 세운 가는 결정 셋이 삼각으로 모여 끝에 빛을 모은다 */
+/** 굴절 바늘: 얇은 단면 셋이 삼각으로 모여 앞으로 기울고, 끝에서 벤 틈(작은 고리)에 빛을 모은다 */
 function ionNeedle(ph: number): THREE.Group {
-  const c = crystal(0x4f9cb0), pale = crystal(0x9fe4ee), core = glowMat(0xbff6ff, 2.8);
+  const P = phaseSet(0x171d2b), core = glowMat(0xbff6ff, 2.8);
   const g = new THREE.Group(); const y = hoverY(ph, 1.0);
   for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI * 2;
-    const o = mesh(octa(0.12, 5), i === 0 ? pale : c, Math.cos(a) * 0.22, y + 0.25, Math.sin(a) * 0.22);
-    o.rotation.set(Math.sin(a) * 0.25, 0, -Math.cos(a) * 0.25 - 0.5); g.add(o);
+    const a = (i / 3) * TAU;
+    const c = cutPlane(1.25, 0.22, P); c.position.set(Math.cos(a) * 0.16 - 0.2, y - 0.25, Math.sin(a) * 0.16);
+    c.rotation.set(a, 0, 0.95); g.add(c);
   }
-  g.add(lit(octa(0.13, 1.6), core, 0.35, y + 0.55, 0));
-  bladeAt(g, pale, 0.9, 0.05, 0.6, y + 0.6, 0, -0.45);
+  const tip = new THREE.Group(); tip.position.set(0.42, y + 0.62, 0); g.add(tip);
+  tip.add(lit(new THREE.TorusGeometry(0.15, 0.022, 3, 18).rotateY(Math.PI / 2), P.seam));
+  tip.add(mesh(new THREE.CircleGeometry(0.13, 14).rotateY(Math.PI / 2), voidMat(THREE.DoubleSide), 0, 0, 0));
+  tip.add(lit(new THREE.OctahedronGeometry(0.07, 0), core));
+  const lance = phaseBlade(0.95, 0.07, P.seam, P.body); lance.position.set(0.5, y + 0.6, 0); lance.rotation.z = -0.4; g.add(lance);
+  const ghost = cutPlane(1.25, 0.22, { ...P, body: echoMat(0.14), seam: echoMat(0.2) }); ghost.position.set(-0.2, y - 0.2, 0.26); ghost.rotation.z = 0.95; ghost.traverse((o) => { o.castShadow = false; }); g.add(ghost);
   return g;
 }
 
-/** 결 수호체: 두꺼운 판 결정이 방패처럼 겹치고 가운데 핵, 앞에 넓은 칼날 */
+/** 결 수호체: 두꺼운 검은 판 여섯이 방패처럼 둘러서고(판마다 위아래로 썰려 어긋남), 가운데 별빛 허공, 앞에 넓은 칼날 */
 function ionWarden(ph: number): THREE.Group {
-  const c = crystal(0x3f7f92), pale = crystal(0x86d2de), core = glowMat(0xbff6ff, 2.6);
+  const P = phaseSet(0x161b28), core = glowMat(0xbff6ff, 2.6);
   const g = new THREE.Group(); const y = hoverY(ph, 1.2);
-  g.add(lit(new THREE.IcosahedronGeometry(0.3, 0), core, 0, y, 0));
+  g.add(mesh(new THREE.IcosahedronGeometry(0.32, 1), P.hole, 0, y, 0));
+  stars(g, P.star, 0, y, 0, 0.33, 6, 0.2);
+  g.add(lit(new THREE.TorusGeometry(0.4, 0.025, 3, 24), P.seam, 0, y, 0));
+  g.add(lit(new THREE.OctahedronGeometry(0.08, 0), core, 0, y, 0));
   for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    const o = mesh(new THREE.BoxGeometry(0.18, 1.0, 0.6), i % 2 ? pale : c, Math.cos(a) * 0.55, y, Math.sin(a) * 0.55);
-    o.rotation.set(0, -a, 0.2); g.add(o);
+    const a = (i / 6) * TAU;
+    const o = new THREE.Group(); o.position.set(Math.cos(a) * 0.6, y, Math.sin(a) * 0.6); o.rotation.set(0, -a, 0.2); g.add(o);
+    o.add(mesh(new THREE.BoxGeometry(0.18, 0.46, 0.6), P.body, 0, 0.27, 0.03 * (i % 2 ? 1 : -1)));
+    o.add(mesh(new THREE.BoxGeometry(0.18, 0.46, 0.6), P.body, 0.02, -0.27, -0.03 * (i % 2 ? 1 : -1)));
+    o.add(lit(new THREE.BoxGeometry(0.2, 0.03, 0.62), P.seam, 0.01, 0, 0));
   }
-  bladeAt(g, pale, 1.1, 0.22, 0.9, y - 0.1, 0, -0.15);
-  cluster(g, c, 0, y + 0.5, 0, 0.25, 4, 2);
+  g.add(lit(new THREE.CylinderGeometry(0.88, 0.88, 1.1, 6), echoMat(0.1), 0.05, y, 0.22));
+  const front = phaseBlade(1.2, 0.36, P.seam, P.body); front.position.set(0.7, y - 0.15, 0); front.rotation.z = -0.15; g.add(front);
+  for (const s of [-1, 1]) foldPlate(g, P, 0.14, -0.1, y + 0.85, s * 0.3, s * 0.4, 0.2);
   return g;
 }
 

@@ -117,8 +117,8 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
     case 'orbitalShip': {
       const p = s.mechanic.shipPower ?? 0;
       return p >= m.barrage.cost
-        ? { key: 'ship-ready', now: true, title: '여명호 동력이 찼습니다', text: `깜빡이는 [여명호 동력]을 누르면 위쪽에 지원 세 가지가 나옵니다. 궤도 포격(동력 ${m.barrage.cost})·보급 투하(${m.supply.cost})·방어막(${m.shield.cost}) 가운데 하나를 고르고 지도를 누르세요. 떨어질 자리에 표시가 뜨고 잠시 뒤 내려옵니다.` }
-        : { key: 'ship-charge', now: false, title: '아스테르의 고유 장치: 여명호 동력', text: '하늘에 떠 있는 여명호의 동력이 천천히 찹니다. 내 병력이 적과 싸우면 더 빨리 찹니다. 버튼 아래 막대와 숫자가 동력입니다. 포격을 쓸 만큼 차면 알려 드릴게요.' };
+        ? { key: 'ship-ready', now: true, title: '트와일라잇 동력이 찼습니다', text: `깜빡이는 [트와일라잇 동력]을 누르면 위쪽에 지원 세 가지가 나옵니다. 궤도 포격(동력 ${m.barrage.cost})·보급 투하(${m.supply.cost})·방어막(${m.shield.cost}) 가운데 하나를 고르고 지도를 누르세요. 떨어질 자리에 표시가 뜨고 잠시 뒤 내려옵니다.` }
+        : { key: 'ship-charge', now: false, title: '아스테르의 고유 장치: 트와일라잇 동력', text: '하늘에 떠 있는 트와일라잇의 동력이 천천히 찹니다. 내 병력이 적과 싸우면 더 빨리 찹니다. 버튼 아래 막대와 숫자가 동력입니다. 포격을 쓸 만큼 차면 알려 드릴게요.' };
     }
     case 'overdrive':
       return { key: 'overdrive', now: true, title: '레녹스의 고유 장치: 과부하 폭주', text: '강화복이 싸우면 [과부하 폭주] 막대가 찹니다. 다 차면 눌러 보세요. 12초 동안 광선을 빠르게 연사하고 가슴 광선을 저절로 쏩니다. 끝나면 5초 동안 과열돼 느려지니, 적이 몰려올 때 쓰세요.' };

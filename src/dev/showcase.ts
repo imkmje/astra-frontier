@@ -51,6 +51,15 @@ if (q.get('knight')) {
   const { KNIGHT_DRAFTS } = await import('./knightDrafts');
   items.splice(0, items.length, ...KNIGHT_DRAFTS.map(([k, b]) => [k, () => b()] as [string, (ph?: number) => THREE.Object3D]));
 }
+// ?origin=phase : 기원 전용 병력 모델(보병·차량·보행기갑)을 본다 (4.72)
+const origin = q.get('origin');
+if (origin) {
+  const { buildOriginModel } = await import('../render3d/originModels');
+  items.splice(0, items.length, ...(['soldier', 'apc', 'walker'] as const).map((k) => [`${origin}_${k}`, (ph?: number) => {
+    const om = buildOriginModel(origin as 'phase', k, ph ?? -1, 0x7ff0ff)!;
+    const root = 'group' in om ? om.group : om.vehicle.root; F.shadeModel(root); return root;
+  }] as [string, (ph?: number) => THREE.Object3D]));
+}
 const skip = q.get('skip');
 let list = items.filter(([k]) => (!only || k.toLowerCase().includes(only.toLowerCase())) && (!skip || !k.toLowerCase().includes(skip.toLowerCase())));
 // ?phases=4 : 첫 모델의 걸음 자세를 n장 늘어놓는다

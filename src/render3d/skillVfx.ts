@@ -702,10 +702,10 @@ export class DiveVfx {
   }
 }
 
-/* ───── 4.71 아스테르: 하늘에 늘 떠 있는 여명호 · 지원이 내려올 자리 표시 · 보급 상자 ───── */
+/* ───── 4.71 아스테르: 하늘에 늘 떠 있는 트와일라잇 · 지원이 내려올 자리 표시 · 보급 상자 ───── */
 const SHIP_KIND_COL = { barrage: new THREE.Color(0xff6a3d), supply: new THREE.Color(0x7dffb0), shield: new THREE.Color(0xffc48a) } as const;
 
-/** 여명호 모형 (길이 약 20, 앞이 +x) */
+/** 트와일라잇 모형 (길이 약 20, 앞이 +x) */
 function buildShip(accent: number): { root: THREE.Group; glows: THREE.MeshStandardMaterial[]; lights: THREE.Mesh[] } {
   const root = new THREE.Group();
   const hull = new THREE.MeshStandardMaterial({ color: 0x8c7866, roughness: 0.55, metalness: 0.55, flatShading: true, fog: false });
@@ -793,7 +793,7 @@ class CallMark {
   }
 }
 
-/** 하늘의 여명호. 카메라가 어디를 보든 화면 위쪽에 떠 있고(천천히 따라온다), 지원을 부르면 포문이 번쩍인다 */
+/** 하늘의 트와일라잇. 카메라가 어디를 보든 화면 위쪽에 떠 있고(천천히 따라온다), 지원을 부르면 포문이 번쩍인다 */
 export class ShipVfx {
   readonly group = new THREE.Group();
   private ship: ReturnType<typeof buildShip> | null = null;
@@ -804,7 +804,7 @@ export class ShipVfx {
   private placed = false;
   private anchor = new THREE.Vector3();
   private tmp = new THREE.Vector3();
-  /** 화면에서 여명호가 떠 있는 곳 (NDC) */
+  /** 화면에서 트와일라잇이 떠 있는 곳 (NDC) */
   static readonly SCREEN = { x: 0.36, y: 0.64, depth: 0.5 };
 
   update(s: BattleState, ground: Ground, camera: THREE.PerspectiveCamera, realTime: number): void {
