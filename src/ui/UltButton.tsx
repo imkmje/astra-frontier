@@ -37,7 +37,7 @@ export function UltButton({ state: s, aiming, onUse, onInfo, onToast }: Props) {
   // 4.58: 오른쪽 아래 구석(오른손 엄지 자리)의 둥근 버튼. 테두리 고리가 충전만큼 찬다
   const R = 46, C = 2 * Math.PI * R;
   return (
-    <HoldButton className={`cbtn ult-orb${ready && !aiming ? ' ult-ready' : ''}`} ariaPressed={aiming} onTap={onTap} onHold={onInfo} keyId="ultimate"
+    <HoldButton className={`cbtn ult-orb${ready && !aiming ? ' ult-ready' : ''}`} ariaPressed={aiming} onTap={onTap} onHold={onInfo} keyId="ultimate" keyHintStyle={{ top: 'auto', left: '50%', bottom: 10, transform: 'translateX(-50%)' }}
       ariaLabel={`궁극기 ${ult.name}: ${ready ? '준비됨' : `충전 ${Math.floor(st.charge * 100)}%`}. 길게 누르면 설명`}
       style={{ ...S.btn, opacity: ready ? 1 : 0.9 }} state={aiming ? 'aim' : undefined}>
       <svg viewBox="-50 -50 100 100" aria-hidden style={S.ring}>

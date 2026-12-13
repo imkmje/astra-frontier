@@ -53,6 +53,8 @@ export const PAD_HELP: Record<PadKey, { title: string; text: string }> = {
 };
 
 const GROUP_LABEL: Record<Group, string> = { all: '전체', front: '전열', back: '후열' };
+/** 4.76 왼쪽 지휘 패드에도 단축키 표시 (HoldButton 이 왼쪽 위 구석에 그린다) */
+const PAD_KEY = { all: 'groupAll', front: 'groupFront', back: 'groupBack' } as const;
 
 export function SquadPad(p: PadProps) {
   const same = (list: UnitState[]) => list.length > 0 && list.length === p.selected.size && list.every((u) => p.selected.has(u.uid));
@@ -63,6 +65,7 @@ export function SquadPad(p: PadProps) {
         const on = same(list);
         return (
           <HoldButton key={g} className="cbtn cut" style={{ ...S.padBtn, opacity: list.length ? 1 : 0.45 }} state={on ? 'sel' : undefined}
+            keyId={PAD_KEY[g]}
             ariaPressed={on} onTap={() => list.length && p.onGroup(g)} onHold={() => p.onInfo(g)}
             ariaLabel={`${GROUP_LABEL[g]} 선택, ${list.length}기`}>
             <span>{GROUP_LABEL[g]}</span>
@@ -72,18 +75,18 @@ export function SquadPad(p: PadProps) {
           </HoldButton>
         );
       })}
-      <HoldButton className="cbtn cut" style={{ ...S.padBtn, opacity: p.units.length ? 1 : 0.45 }}
+      <HoldButton className="cbtn cut" style={{ ...S.padBtn, opacity: p.units.length ? 1 : 0.45 }} keyId="retreat"
         onTap={() => p.units.length && p.onRetreat()} onHold={() => p.onInfo('retreat')}
         ariaLabel={p.selected.size ? '선택한 부대 후퇴' : '전군 후퇴'}>
         <span>후퇴</span>
         <span style={S.sub}>{p.selected.size ? '선택' : '전군'}</span>
       </HoldButton>
-      <HoldButton className="cbtn cut" style={S.padBtn} state={p.rallyMode ? 'aim' : p.rallySet ? 'on' : undefined}
+      <HoldButton className="cbtn cut" style={S.padBtn} state={p.rallyMode ? 'aim' : p.rallySet ? 'on' : undefined} keyId="rally"
         ariaPressed={p.rallyMode} onTap={p.onRally} onHold={() => p.onInfo('rally')} ariaLabel="집결지 지정">
         <span>집결지</span>
         <span style={S.sub}>{p.rallySet ? '지정됨' : '기지 앞'}</span>
       </HoldButton>
-      <HoldButton className="cbtn cut" style={S.padBtn} ariaPressed={p.upgradesOpen} onTap={p.onUpgrades} onHold={() => p.onInfo('upgrade')} ariaLabel="업그레이드">
+      <HoldButton className="cbtn cut" style={S.padBtn} keyId="upgrade" ariaPressed={p.upgradesOpen} onTap={p.onUpgrades} onHold={() => p.onInfo('upgrade')} ariaLabel="업그레이드">
         <span style={{ whiteSpace: 'nowrap', fontSize: 13, letterSpacing: '-0.03em' }}>업그레이드</span>
         {p.research !== null && <span className="hud-bar" style={{ position: 'absolute', left: 0, bottom: 0, height: 3, background: 'var(--accent)', width: `${p.research * 100}%` }} />}
       </HoldButton>

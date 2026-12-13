@@ -1,6 +1,7 @@
 /**
  * 하단 [건설] 버튼 (0.12.0): 누르면 방어 시설 고르기 창이 열리고, 하나를 고르면 지도에서 자리를 찍는다.
  */
+import { KeyHint } from './KeyHint';
 import { Icon } from './Icon';
 import type { CSSProperties } from 'react';
 import { DEFENSE_LIMIT, defenseCount, defenseListOf } from '../engine/defenses';
@@ -27,6 +28,7 @@ export function BuildButton({ state: s, open, aimingId, onToggle, onPick, onToas
         <span className="tnum" style={{ fontSize: 11, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>
           시설 {n}/{DEFENSE_LIMIT}{building ? ` · 짓는 중 ${building}` : ''}
         </span>
+        <KeyHint action="build" style={{ top: 2, left: 2, right: 'auto', bottom: 'auto', fontSize: 10, lineHeight: '13px', minWidth: 14 }} />
       </button>
       {open && (
         <div className="cut" style={S.pop} role="dialog" aria-label="방어 시설 고르기">

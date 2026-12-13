@@ -35,6 +35,7 @@ export function CommandDock({ state: s, onProduce, onInfo, onAutoAll }: Omit<Pro
               <path d="M20 12a8 8 0 1 1-2.3-5.6" /><path d="M20 4v4h-4" />{on && <path d="M9 12l2 2 4-4" />}
             </svg>
             <span style={{ fontSize: 11, fontWeight: 700, lineHeight: 1.1 }}>{on ? (n === s.buildable.length ? '자동' : `자동 ${n}`) : '자동 끔'}</span>
+            <KeyHint action="autoProduce" style={{ top: 2, left: 2, right: 'auto', bottom: 'auto', fontSize: 10, lineHeight: '13px', minWidth: 14 }} />
           </button>
         );
       })()}
@@ -138,7 +139,7 @@ const S = {
   // 이름은 잘라 내지 않고 두 줄까지 (낱말 단위로 줄바꿈) — 1024 너비에서 '방벽 수…'로 잘리던 문제 (3.39.1)
   name: { flex: 1, minWidth: 0, textAlign: 'left', paddingTop: 8, fontSize: 13, lineHeight: 1.1, wordBreak: 'keep-all', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
   card: { flex: '0 1 auto', position: 'relative', display: 'flex', alignItems: 'center', gap: 4, minHeight: 52, height: 52, minWidth: 88, width: 'clamp(96px, 8.4vw, 112px)', padding: '0 6px 0 4px', overflow: 'hidden' },
-  autoAll: { flex: 'none', display: 'grid', placeItems: 'center', gap: 1, minHeight: 52, minWidth: 48, width: 48, padding: '2px' },
+  autoAll: { position: 'relative', flex: 'none', display: 'grid', placeItems: 'center', gap: 1, minHeight: 52, minWidth: 48, width: 48, padding: '2px' },
   autoTag: { position: 'absolute', bottom: 2, right: 4, fontSize: 10, fontWeight: 700, color: 'var(--accent)' },
   cost: { position: 'absolute', top: 2, right: 4, fontSize: 11, fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap' },
   badge: { position: 'absolute', top: 3, left: 3, minWidth: 18, height: 18, borderRadius: 4, background: 'var(--accent)', color: '#111210', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' },

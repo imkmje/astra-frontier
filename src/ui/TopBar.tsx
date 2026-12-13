@@ -65,6 +65,7 @@ export function TopBar(p: Props) {
           <button key={sp} className="cbtn tnum" style={S.speedBtn} aria-pressed={p.speed === sp}
             onClick={() => p.onSpeed(sp)} aria-label={sp === 0 ? '일시정지' : `${sp}배속`}>
             {sp === 0 ? <PauseGlyph /> : `${sp}x`}
+            {sp !== 1 && <KeyHint action={sp === 0 ? 'pause' : 'speed'} style={{ right: 1, bottom: 1, fontSize: 9, lineHeight: '12px', minWidth: 12 }} />}
           </button>
         ))}
       </div>
@@ -157,6 +158,7 @@ export function SkillBar(p: SkillProps & { ether: number }) {
               <path d="M20 12a8 8 0 1 1-2.3-5.6" /><path d="M20 4v4h-4" />{on && <path d="M9 12l2 2 4-4" />}
             </svg>
             <span style={{ fontSize: 11, fontWeight: 700, lineHeight: 1.1, textAlign: 'center', wordBreak: 'keep-all' }}>{on ? (n === p.skills.length ? '자동' : `자동 ${n}`) : '자동 끔'}</span>
+            <KeyHint action="autoSkill" style={{ top: 2, left: 2, right: 'auto', bottom: 'auto', fontSize: 10, lineHeight: '13px', minWidth: 14 }} />
           </button>
         );
       })()}
@@ -208,13 +210,13 @@ const S = {
   small: { fontSize: 13, color: 'var(--ink-dim)' },
   threat: { display: 'flex', alignItems: 'center', gap: 10, padding: '4px 14px 4px 8px', minWidth: 0, maxWidth: 380, flex: '1 1 380px', marginRight: 'auto', pointerEvents: 'auto' },
   skills: { flex: 'none', display: 'flex', gap: 8, pointerEvents: 'auto' },
-  skillAuto: { flex: 'none', display: 'grid', placeItems: 'center', alignContent: 'center', gap: 1, width: 48, minWidth: 48, minHeight: 52, padding: '2px' },
+  skillAuto: { position: 'relative', flex: 'none', display: 'grid', placeItems: 'center', alignContent: 'center', gap: 1, width: 48, minWidth: 48, minHeight: 52, padding: '2px' },
   skill: { flex: 'none', position: 'relative', overflow: 'hidden', display: 'grid', placeItems: 'center', width: 56, minWidth: 56, minHeight: 52, height: 52, padding: 0 },
   cost: { position: 'absolute', top: 2, right: 4, fontSize: 12, fontWeight: 700, lineHeight: 1, textShadow: '0 1px 2px #000' },
   cdNum: { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 18, color: '#fff', textShadow: '0 1px 3px #000' },
   sweep: { position: 'absolute', inset: 0 },
   autoTag: { position: 'absolute', bottom: 2, right: 4, zIndex: 1, fontSize: 10, fontWeight: 700, color: 'var(--accent)' },
   speedGroup: { flex: 'none', display: 'flex', gap: 2, padding: 3, pointerEvents: 'auto' },
-  speedBtn: { flex: 'none', width: 'clamp(46px, 4.6vw, 52px)', minWidth: 46, padding: 0, fontSize: 17, display: 'grid', placeItems: 'center' },
+  speedBtn: { position: 'relative', flex: 'none', width: 'clamp(46px, 4.6vw, 52px)', minWidth: 46, padding: 0, fontSize: 17, display: 'grid', placeItems: 'center' },
   exit: { flex: 'none', width: 'clamp(46px, 4.6vw, 52px)', minWidth: 46, padding: 0, fontSize: 18, pointerEvents: 'auto' },
 } satisfies Record<string, CSSProperties>;
