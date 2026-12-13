@@ -8,7 +8,8 @@ import { originName } from '../data/origins';
 import { ScreenHeader } from './ScreenHeader';
 import { useState, type CSSProperties } from 'react';
 import { Toast, toast, type ToastMsg } from './Toast';
-import { commanders, deputyOptions, progression } from '../data/registry';
+import { commanderById, commanders, deputyOptions, progression } from '../data/registry';
+import { type CommanderPair, pairOf, pairsWith } from '../data/pairs';
 import { groupByOrigin, groupDeputiesByOrigin, originOf, originSynergy, synergyText } from '../data/origins';
 import { DIFFICULTIES, difficultyOf } from '../engine/difficulty';
 import type { Difficulty, MissionDef, SaveData } from '../engine/types';
@@ -208,6 +209,22 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                   <b style={{ color: on ? main.themeColor : 'var(--ink-dim)' }}>{originName(syn.origin)} 시너지 {syn.count}/3</b>
                   {' '}<span style={{ color: on ? 'var(--ink)' : 'var(--ink-dim)' }}>{synergyText(syn)}</span>
                   <br /><span style={S.dim}><i className="syn-dot" style={{ position: 'static', display: 'inline-block', marginRight: 5, verticalAlign: 'middle' }} aria-hidden />노란 점은 주력과 같은 세력이라 시너지가 붙는 부관·아군입니다.</span>
+                </p>
+              );
+            })()}
+            {main && (() => {
+              const pr = pairOf(main.id, lo.deputyId);
+              const list = pairsWith(main.id);
+              if (!pr && !list.length) return null;
+              const other = (p: CommanderPair) => commanderById.get(p.a === main.id ? p.b : p.a);
+              return pr ? (
+                <p style={{ ...S.note, borderLeft: `3px solid ${pr.kind === '숙적' ? '#ff8a6b' : '#8ee05a'}`, paddingLeft: 8 }} aria-label="전우·숙적 조합">
+                  <b style={{ color: pr.kind === '숙적' ? '#ff8a6b' : '#8ee05a' }}>{pr.kind} 조합 · {pr.trait.name}</b>{' '}
+                  <span>{pr.trait.description}</span><br /><span style={S.dim}>{pr.bond} 전투를 열 때 둘이 한마디씩 주고받습니다.</span>
+                </p>
+              ) : (
+                <p style={{ ...S.note, paddingLeft: 8 }} aria-label="전우·숙적 조합 힌트">
+                  <span style={S.dim}>부관으로 함께 출격하면 특별한 대사와 합동 특성이 열리는 사령관: {list.map((p) => `${other(p)?.name ?? ''}(${p.kind})`).join(', ')}</span>
                 </p>
               );
             })()}

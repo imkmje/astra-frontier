@@ -165,6 +165,7 @@ function mainDoc(){
   d.h3('고유 장치',`<p>주력일 때만 쓰는 사령관 전용 조작 장치. 하단에 전용 버튼이 생긴다. 강하 신호기, 공성 모드, 결투 선포처럼 사령관마다 규칙이 완전히 다르다.</p>`);
   d.h3('영웅형 사령관',`<p>${heroes}명은 사령관 본인이 강한 유닛으로 전장에 직접 나온다. 쓰러져도 패배가 아니고 잠시 뒤 기지에서 다시 나오며, 적을 잡을수록 전투 중 단계가 오른다.</p>`);
   d.h3('궁극기',`<p>사령관 12레벨에 풀린다. 사령관 ${ults}명이 저마다 다른 궁극기를 갖고 있으며, 쓰는 순간 전투가 잠깐 느려졌다가 원래 속도로 돌아온다.${d.note('4.53.0 업데이트 기록: 「내 궁극기가 나가는 순간 전투가 잠깐 느려졌다가 1초 안에 원래 속도로 돌아옵니다.」')}</p>`);
+  if(D.relics) d.h3('중립 시설',`<p>일부 전장 한가운데에 주인 없는 옛 시설이 있다. 점령 지점처럼 곁에 머물러 빼앗으면 그쪽 편이 된다. 적도 빼앗을 수 있다.</p><div class="scroll"><table class="t"><thead><tr><th>시설</th><th>효과</th><th>나오는 작전</th></tr></thead><tbody>${D.relics.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td class="d">${esc(r.desc)}</td><td>${r.missions.map(esc).join(', ')}</td></tr>`).join('')}</tbody></table></div>`);
   d.h2('최근 업데이트',`<div class="log">${D.changelog.slice(0,3).map(logEntry).join('')}</div><p>${link('changelog','업데이트 기록 전체 보기')}</p>`);
   return page({title:'아스트라 개척 전선',cats:[['게임','main'],['실시간 전술','main']],info,d});
 }
@@ -205,6 +206,14 @@ function commanderDoc(c){
   d.h2('부관으로 편성할 때',box(c.deputy.passive.name,c.deputy.passive.desc,'부관 패시브')+skillTable([c.deputy.skill]));
   const mates=D.origins.find(o=>o.id===c.originId).commanders.filter(id=>id!==c.id);
   if(mates.length) d.h2('같은 세력 사령관',`<p>${mates.map(cmdLink).join(', ')}</p>`);
+  if(c.pairs&&c.pairs.length) d.h2('전우·숙적 조합',`<p>정해진 두 사람이 주력과 부관으로 함께 출격하면 출격 때 서로 한마디씩 주고받고, 합동 특성 하나가 켜진다(누가 주력이든 같다).</p><div class="scroll"><table class="t"><thead><tr><th>상대</th><th>관계</th><th>합동 특성</th><th>출격 대사</th></tr></thead><tbody>${c.pairs.map(p=>`<tr><td>${p.other.startsWith('dp_')?link('d-'+hid(p.other),p.otherName):cmdLink(p.other)}</td><td>${esc(p.kind)}<br><small>${esc(p.bond)}</small></td><td><b>${esc(p.trait.name)}</b><br>${esc(p.trait.desc)}</td><td class="d">${esc(c.name)}: “${esc(p.line)}”<br>${esc(p.otherName)}: “${esc(p.otherLine)}”</td></tr>`).join('')}</tbody></table></div>`);
+  if(c.sim){
+    const pct=v=>Math.round(v*100)+'%', simNote=d.note(`${D.sim.version} 기준 자동 대전 ${D.sim.battles.toLocaleString()}판. 컴퓨터가 플레이어 쪽을 대신 조작하고(20레벨·연구 전부·표적 지휘관 모드), 점수는 이기면 50점에 남은 기지 체력 비율만큼 50점을 더한 값의 평균이다. 판 수가 적어 몇 점 차이는 운일 수 있고, 사람이 하는 것과 다르므로 참고용.`);
+    d.h2('자동 대전 데이터',`<p>컴퓨터끼리 붙여 본 결과로 뽑은 표.${simNote}</p>`);
+    d.h3('추천 부관 TOP 3',`<div class="scroll"><table class="t"><thead><tr><th>순위</th><th>부관</th><th>승률</th><th>점수</th></tr></thead><tbody>${c.sim.deputies.map((x,i)=>`<tr><td>${i+1}</td><td>${x.deputyOnly?link('d-'+hid(x.id),x.name):cmdLink(x.id)}</td><td>${pct(x.win)} <small>(${x.n}판)</small></td><td>${Math.round(x.score*100)}</td></tr>`).join('')}</tbody></table></div>`);
+    if(c.sim.factions.length){const fs=c.sim.factions, best=fs[0], worst=fs[fs.length-1];
+      d.h3('적 세력별 성적',`<p>세력마다 그 세력이 나오는 작전 하나로 잰 값이라 작전 자체의 어려움도 섞여 있다. 아귀는 마지막 장 작전이어서 대부분 사령관에게 어렵다.</p><p><b>강한 상대</b> ${link('f-'+best.id,best.name)} · <b>약한 상대</b> ${link('f-'+worst.id,worst.name)}</p><div class="scroll"><table class="t"><thead><tr><th>적 세력</th><th>승률</th><th>점수</th></tr></thead><tbody>${fs.map(f=>`<tr><td>${link('f-'+f.id,f.name)}</td><td>${pct(f.win)} <small>(${f.n}판)</small></td><td>${Math.round(f.score*100)}</td></tr>`).join('')}</tbody></table></div>`);}
+  }
   return page({title:c.name,c:c.color,cats:[['사령관','commanders'],[c.origin,'o-'+OID[c.originId]],...(c.hero?[['영웅형 사령관','commanders']]:[])],info,d});
 }
 function deputyDoc(x){

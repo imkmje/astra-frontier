@@ -5,3 +5,4 @@ dist
 *.png
 .claude/worktrees/
 wiki-out/
+scripts/sim/out/

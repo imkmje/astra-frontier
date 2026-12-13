@@ -6,7 +6,7 @@ import { unitById } from '../data/registry';
 import { applyBurn, BURN_COLOR, damageArea, damageUnit, dist2, type BattleCtx } from './combat';
 import { startEffect } from './effects';
 import { emit, sound } from './fx';
-import { heroAbsorbPulse, heroUnit } from './hero';
+import { heroAbsorbPulse, heroGuard, heroUnit } from './hero';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
 import { refreshUnitStats } from './stats';
@@ -173,7 +173,7 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
     h.cooldown = Math.max(0, land - s.time);
     h.vel.x = 0; h.vel.y = 0; h.path = undefined; h.order = { type: 'idle' };
     h.diveFrom = { ...h.pos }; h.diveTo = { ...to }; h.diveAt = start; h.diveLand = land;
-    runs.push({ kind: 'meteorDive', who, uid: h.uid, to, land, next: s.time, radius: sp.radius, damage: sp.damage, freeze: sp.freeze, push: sp.push });
+    runs.push({ kind: 'meteorDive', who, uid: h.uid, to, land, next: s.time, radius: sp.radius, damage: sp.damage, freeze: sp.freeze, push: sp.push, guard: sp.guard });
     emit(s, 'debris', h.pos, '#cfe2ff', { count: 12, speed: 160, life: 0.7, size: 3 });
     emit(s, 'ring', h.pos, METEOR_COLOR, { life: 0.5, size: 90 });
     return true;
@@ -368,6 +368,7 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
     h.pos = { ...r.to }; h.path = undefined; h.vel.x = 0; h.vel.y = 0; h.order = { type: 'idle' };
     h.post = { ...r.to }; h.chaseUid = null;   // 내려앉은 자리가 새 초소: 뛰기 전 자리로 걸어 돌아가지 않는다
     h.recoil = 1;
+    heroGuard(s, h, r.guard);
     damageArea(s, ctx, 'player', r.to, r.radius, r.damage, 1, h.uid, 0, BOSS_MUL);
     const { width, height } = ctx.mission.map;
     const nav = navOf(ctx.mission);

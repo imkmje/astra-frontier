@@ -143,7 +143,7 @@ const SELECT_COLOR = '#ffffff';
 
 /** 점령할 수 있는 지점의 상태 문구 (3.1.1): 확보 / 적 점령 / 점령 중 n% / 빼앗기는 중 / 미확보 */
 export function pointStatus(kind: string, st: PointState | undefined): { text: string; tone: 'player' | 'enemy' | 'neutral' } | null {
-  if (!st || (kind !== 'relay' && kind !== 'etherNode' && kind !== 'alloyNode')) return null;
+  if (!st || (kind !== 'relay' && kind !== 'etherNode' && kind !== 'alloyNode' && kind !== 'relic')) return null;
   const pr = Math.max(-1, Math.min(1, st.captureProgress));
   const pct = Math.round(Math.abs(pr) * 100);
   if (st.owner === 'player') return pr < 0.98 ? { text: `빼앗기는 중 ${pct}%`, tone: 'enemy' } : { text: '확보', tone: 'player' };
@@ -298,6 +298,17 @@ function drawPoint(ctx: CanvasRenderingContext2D, p: MapPointDef, st: PointState
       ctx.strokeStyle = oc; ctx.lineWidth = px(2.5); ctx.stroke();
       ctx.lineWidth = px(1.5); ctx.beginPath(); ctx.arc(0, 0, s * 0.55, 0, TAU); ctx.stroke();
       ctx.fillStyle = oc; ctx.beginPath(); ctx.arc(0, 0, s * 0.2, 0, TAU); ctx.fill();
+      break;
+    }
+    case 'relic': {
+      // 4.81 중립 시설: 금빛 팔각 받침 + 가운데 별
+      drawZone(ctx, p.radius, owner, st);
+      ctx.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; ctx.lineTo(Math.cos(a) * s * 0.9, Math.sin(a) * s * 0.9); } ctx.closePath();
+      ctx.fillStyle = colors(oc).dark; ctx.fill();
+      ctx.strokeStyle = owner ? oc : '#ffd36b'; ctx.lineWidth = px(2.2); ctx.stroke();
+      ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? s * 0.22 : s * 0.5; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath();
+      ctx.fillStyle = '#ffd36b'; ctx.fill();
+      drawCaptureArc(ctx, s * 1.2, st);
       break;
     }
     case 'relay': {

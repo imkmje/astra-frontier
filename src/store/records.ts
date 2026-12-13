@@ -4,6 +4,7 @@
  */
 import { ACHIEVEMENTS, type AchievementDef, type BattleFacts } from '../data/achievements';
 import { COMMANDER_CHALLENGES, COMMANDER_TITLE, earnedTitle } from '../data/commanderChallenges';
+import { CHALLENGE_MEDAL, type ServiceAward, serviceMedalsGained } from '../data/serviceMedals';
 import type { PlayLog, SaveData, SaveRecords } from '../engine/types';
 
 export const HISTORY_MAX = 300;
@@ -14,7 +15,7 @@ export function applyBattleRecords(
   save: SaveData,
   f: BattleFacts & { mainCommanderId: string; noReward: boolean; outcome?: PlayLog['o']; allyId?: string; mechanicUses?: number; random?: boolean; marked?: boolean },
   now = new Date(),
-): { save: SaveData; unlocked: Array<Pick<AchievementDef, 'id' | 'name'>>; title?: string } {
+): { save: SaveData; unlocked: Array<Pick<AchievementDef, 'id' | 'name'>>; title?: string; awards?: ServiceAward[] } {
   // 테스트 해금(보상 없음) 출격은 기록·도전 과제에 넣지 않는다
   if (f.noReward) return { save, unlocked: [] };
   const r = save.records ?? emptyRecords();
@@ -39,7 +40,12 @@ export function applyBattleRecords(
   }
   // 이번 판으로 칭호를 새로 얻었는가
   const title = earnedTitle(f.mainCommanderId, next.achievements) && !earnedTitle(f.mainCommanderId, have) ? COMMANDER_TITLE[f.mainCommanderId] : undefined;
-  return { save: next, unlocked, ...(title ? { title } : {}) };
+  // (4.81) 출격 훈장: 승리 수 문턱을 넘었거나 도전 과제를 다 이루었으면 개척 데이터를 준다
+  const cid = f.mainCommanderId;
+  const awards: ServiceAward[] = serviceMedalsGained(r.winsBy[cid] ?? 0, records.winsBy[cid] ?? 0).map((m) => ({ commanderId: cid, name: m.name, data: m.data }));
+  if (title) awards.push({ commanderId: cid, name: CHALLENGE_MEDAL.name, data: CHALLENGE_MEDAL.data });
+  if (awards.length) next = { ...next, account: { ...next.account, frontierData: next.account.frontierData + awards.reduce((a, x) => a + x.data, 0) } };
+  return { save: next, unlocked, ...(title ? { title } : {}), ...(awards.length ? { awards } : {}) };
 }
 
 /** 전투 사실 → 플레이 기록 한 줄 (3.18) */

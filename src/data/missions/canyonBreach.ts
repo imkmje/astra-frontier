@@ -26,6 +26,7 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 200, y: 700 }, radius: 90, label: '아군 기지', hp: 3200, turret: { damage: 24, cooldown: 0.9, range: 230 } },
+      { id: 'relic_turretControl', kind: 'relic', relic: 'turretControl', pos: { x: 1300, y: 700 }, radius: 75, label: '자동 포탑 제어소', captureTime: 12 },
       { id: 'outpostN', kind: 'core', pos: { x: 950, y: 330 }, radius: 80, label: '북쪽 전초 기지', hp: 2400,
         garrison: [{ unitId: 'en_bulwark', count: 1 }, { unitId: 'en_infantry', count: 4 }, { unitId: 'en_lancer', count: 1 }] },
       { id: 'outpostS', kind: 'core', pos: { x: 950, y: 1080 }, radius: 80, label: '남쪽 전초 기지', hp: 2400,

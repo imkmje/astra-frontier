@@ -27,6 +27,7 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 240, y: 800 }, radius: 100, label: '굴 어귀 기지', hp: 5200, turret: { damage: 32, cooldown: 0.8, range: 250 } },
+      { id: 'relic_radar', kind: 'relic', relic: 'radar', pos: { x: 1000, y: 800 }, radius: 75, label: '궤도 레이더', captureTime: 12 },
       { id: 'breakerN', kind: 'relay', pos: { x: 1450, y: 450 }, radius: 85, label: '북쪽 쇄빙 신호기', captureTime: 14,
         garrison: [{ unitId: 'en_leech', count: 8 }, { unitId: 'en_siphon', count: 2 }] },
       { id: 'breakerS', kind: 'relay', pos: { x: 1650, y: 1150 }, radius: 85, label: '남쪽 쇄빙 신호기', captureTime: 16,

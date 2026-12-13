@@ -26,6 +26,7 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 220, y: 750 }, radius: 95, label: '전진 기지', hp: 4200, turret: { damage: 26, cooldown: 0.85, range: 240 } },
+      { id: 'relic_extractor', kind: 'relic', relic: 'extractor', pos: { x: 1400, y: 330 }, radius: 75, label: '고대 에테르 추출기', captureTime: 12 },
       { id: 'beacon', kind: 'relay', pos: { x: 1300, y: 750 }, radius: 95, label: '옛 신호탑', captureTime: 16,
         garrison: [{ unitId: 'en_carapace', count: 1 }, { unitId: 'en_spitter', count: 2 }, { unitId: 'en_mite', count: 8 }] },
       { id: 'alloyN', kind: 'alloyNode', pos: { x: 600, y: 330 }, radius: 60, label: '북쪽 광맥', captureTime: 6, alloyPerSecond: 2 },

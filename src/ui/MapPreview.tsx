@@ -16,6 +16,7 @@ const KIND: Record<string, { color: string; label: string }> = {
   etherNode: { color: '#c09aff', label: '에테르' },
   alloyNode: { color: '#dcd6c6', label: '자재' },
   core: { color: '#ff4a3a', label: '적 핵심' },
+  relic: { color: '#ffd36b', label: '중립 시설' },
 };
 
 /** 지형별 [땅 밝은 빛, 땅 어두운 빛, 바위, 빛 색] */
@@ -243,6 +244,19 @@ function PointIcon({ p, r, s, color, glow }: { p: MapPointDef; r: number; s: num
         </g>
       );
       break;
+    case 'relic': {
+      const star = Array.from({ length: 10 }, (_, i) => {
+        const a = (i / 10) * Math.PI * 2 - Math.PI / 2, R = i % 2 ? k * 0.45 : k * 1.1;
+        return `${x + R * Math.cos(a)},${y + R * Math.sin(a)}`;
+      }).join(' ');
+      icon = (
+        <g filter={glow}>
+          <circle cx={x} cy={y} r={k * 1.35} fill="#0e1013" fillOpacity={0.75} stroke={color} strokeWidth={s * 0.25} />
+          <polygon points={star} fill={color} />
+        </g>
+      );
+      break;
+    }
     case 'alloyNode':
       icon = (
         <g stroke="#0e1013" strokeWidth={s * 0.15}>

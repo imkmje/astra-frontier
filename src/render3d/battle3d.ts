@@ -38,7 +38,7 @@ import { FX } from '../mockup/fx';
 import * as M from '../mockup/models';
 import { groundRingStyle, renderGroundLayer, renderScreenOverlay } from '../engine/renderer';
 import { commanders, unitById } from '../data/registry';
-import type { BattleState, Camera, MissionDef, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport } from '../engine/types';
+import type { BattleState, Camera, MapPointDef, MissionDef, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport } from '../engine/types';
 
 const BASE = import.meta.env.BASE_URL + 'assets3d/';
 /** 카메라 기울기(수직에서 잰 각, rad) — 시안과 같다 */
@@ -431,14 +431,14 @@ export class Battle3D {
   private placeBeacons(): void {
     if (this.L.beacons <= 0) return;
     const geo = new THREE.CylinderGeometry(1, 1, 1, 28, 1, true).translate(0, 0.5, 0);
-    const base: Record<string, number> = { relay: 0xf2f2f2, etherNode: 0xb48cff, alloyNode: 0xe8e4da, core: 0xff7a2f };
+    const base: Record<string, number> = { relay: 0xf2f2f2, etherNode: 0xb48cff, alloyNode: 0xe8e4da, core: 0xff7a2f, relic: 0xffd36b };
     for (const p of this.mission.map.points) {
       if (!(p.kind in base)) continue;
       const x = p.pos.x * S, z = p.pos.y * S;
       const mat = new THREE.ShaderMaterial({ ...BeaconShader, uniforms: THREE.UniformsUtils.clone(BeaconShader.uniforms), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
       const m = new THREE.Mesh(geo, mat);
       const r = p.radius * S * (p.kind === 'core' ? 0.6 : 0.45);
-      m.scale.set(r, p.kind === 'relay' || p.kind === 'core' ? 34 : 20, r);
+      m.scale.set(r, p.kind === 'relay' || p.kind === 'core' || p.kind === 'relic' ? 34 : 20, r);
       m.position.set(x, this.hf.at(x, z) - 0.3, z); m.renderOrder = 6;
       this.scene.add(m);
       this.beacons.push({ id: p.id, kind: p.kind, mat, base: new THREE.Color(base[p.kind]) });
@@ -453,6 +453,7 @@ export class Battle3D {
     const steel = new THREE.MeshStandardMaterial({ color: 0x8b96a3, roughness: 0.42, metalness: 0.65 });
     const dark = new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.6, metalness: 0.5 });
     for (const p of this.mission.map.points) {
+      if (p.kind === 'relic') { this.placeRelic(p, steel, dark); continue; }
       if (p.kind !== 'relay') continue;
       const x = p.pos.x * S, z = p.pos.y * S, y = this.hf.at(x, z);
       const R = Math.max(4, p.radius * S * 0.5);
@@ -481,6 +482,50 @@ export class Battle3D {
       if (this.Q.smallLights) { light = new THREE.PointLight(0xffffff, 40, R * 7, 1.6); light.position.set(x, y + 1.4 + R * 2.4, z); this.scene.add(light); }
       this.towers.push({ id: p.id, glow, spin, light });
     }
+  }
+
+  /** 4.81 점령형 중립 시설: 추출기(빛나는 결정과 네 기둥) · 포탑 제어소(쌍포 포탑) · 궤도 레이더(큰 접시) */
+  private placeRelic(p: MapPointDef, steel: THREE.Material, dark: THREE.Material): void {
+    const x = p.pos.x * S, z = p.pos.y * S, y = this.hf.at(x, z);
+    const R = Math.max(4, p.radius * S * 0.5);
+    const glow = new THREE.MeshStandardMaterial({ color: 0xd8dde2, emissive: 0xd8dde2, emissiveIntensity: 1.2, roughness: 0.3 });
+    const g = new THREE.Group();
+    const add = (geo: THREE.BufferGeometry, m: THREE.Material, py: number, parent: THREE.Object3D = g) => { const o = new THREE.Mesh(geo, m); o.position.y = py; o.castShadow = true; o.receiveShadow = true; parent.add(o); return o; };
+    add(new THREE.CylinderGeometry(R * 1.1, R * 1.25, 0.8, 8), dark, 0.4);
+    add(new THREE.TorusGeometry(R * 1.05, 0.16, 6, 8).rotateX(Math.PI / 2), glow, 0.85);
+    const spin = new THREE.Group(); g.add(spin);
+    if (p.relic === 'extractor') {
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        const pyl = add(new THREE.BoxGeometry(0.7, R * 2.4, 0.7), steel, 0.8 + R * 1.2);
+        pyl.position.x = Math.cos(a) * R * 0.8; pyl.position.z = Math.sin(a) * R * 0.8; pyl.rotation.y = -a;
+        const cap = add(new THREE.OctahedronGeometry(0.45), glow, 0.8 + R * 2.45); cap.position.x = pyl.position.x; cap.position.z = pyl.position.z;
+      }
+      spin.position.y = 0.8 + R * 1.4;
+      const crys = new THREE.Mesh(new THREE.OctahedronGeometry(R * 0.55), glow); crys.scale.y = 1.9; spin.add(crys);
+    } else if (p.relic === 'turretControl') {
+      add(new THREE.CylinderGeometry(R * 0.5, R * 0.7, R * 1.2, 8), steel, 0.8 + R * 0.6);
+      spin.position.y = 0.8 + R * 1.3;
+      add(new THREE.SphereGeometry(R * 0.62, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), dark, 0, spin);
+      for (const side of [-1, 1]) {
+        const b = add(new THREE.CylinderGeometry(0.22, 0.28, R * 1.6, 8).rotateZ(Math.PI / 2), steel, R * 0.3, spin);
+        b.position.x = R * 0.9; b.position.z = side * R * 0.25;
+      }
+      add(new THREE.BoxGeometry(R * 0.5, 0.25, R * 0.9), glow, R * 0.55, spin);
+    } else {
+      add(new THREE.CylinderGeometry(R * 0.18, R * 0.3, R * 2.2, 8), steel, 0.8 + R * 1.1);
+      spin.position.y = 0.8 + R * 2.2;
+      const dish = new THREE.Mesh(new THREE.SphereGeometry(R * 1.1, 18, 8, 0, Math.PI * 2, 0, Math.PI / 3.2), steel);
+      dish.rotation.x = Math.PI * 0.62; dish.castShadow = true;
+      (dish.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+      spin.add(dish);
+      const feed = new THREE.Mesh(new THREE.SphereGeometry(R * 0.16, 10, 8), glow); feed.position.set(0, R * 0.35, R * 0.55); spin.add(feed);
+    }
+    g.position.set(x, y - 0.1, z); g.rotation.y = p.pos.x * 0.011;
+    this.scene.add(g);
+    let light: THREE.PointLight | null = null;
+    if (this.Q.smallLights) { light = new THREE.PointLight(0xffffff, 30, R * 7, 1.6); light.position.set(x, y + R * 2.2, z); this.scene.add(light); }
+    this.towers.push({ id: p.id, glow, spin, light });
   }
 
   private updateTowers(state: BattleState, t: number, dt: number): void {
@@ -670,11 +715,22 @@ export class Battle3D {
   /** 화면에 띄울 상태: 초당 장면 수 · 해상도 배율 */
   get status(): { fps: number; scale: number; shaderErrors: number } { return { fps: 1 / Math.max(0.001, this.frameDt), scale: this.scale, shaderErrors: this.shaderErrors }; }
 
+  /** 4.81 궁극기 순간 카메라가 살짝 다가갔다가 돌아온다 (0~1) */
+  private ultPunch = 0;
+  private ultPunchAt = -1;
+  private ultSeenAt: number | undefined | null = null;
+  private updateUltPunch(state: BattleState, realTime: number): void {
+    const at = state.ult?.player?.lastAt;
+    if (this.ultSeenAt === null) this.ultSeenAt = at;
+    else if (at !== this.ultSeenAt) { this.ultSeenAt = at; this.ultPunchAt = realTime; }
+    const t = this.ultPunchAt < 0 ? 9 : realTime - this.ultPunchAt;
+    this.ultPunch = t < 0.15 ? t / 0.15 : t < 1.3 ? 1 - ((t - 0.15) / 1.15) ** 2 : 0;
+  }
   private placeCamera(cam: Camera, vp: Viewport, jx = 0, jy = 0): void {
     const aspect = vp.width / Math.max(1, vp.height);
     this.camera.aspect = aspect;
     const W = (vp.width / (cam.zoom * this.L.camZoom)) * S; // 화면 가운데 가로 폭(m) — 2D 배율 × 화면 방향의 당김
-    const d = W / (2 * Math.tan((VFOV * Math.PI) / 360) * aspect);
+    const d = W / (2 * Math.tan((VFOV * Math.PI) / 360) * aspect) * (1 - this.ultPunch * 0.08);
     const tx = cam.x * S + jx, tz = cam.y * S + jy;
     const pol = this.L.pol;
     this.camera.position.set(tx, Math.cos(pol) * d, tz + Math.sin(pol) * d);
@@ -779,6 +835,7 @@ export class Battle3D {
     const amp = state.shake * 1.4 + this.kick * 0.9;
     const jx = amp > 0 ? (Math.sin(realTime * 73.1) + Math.sin(realTime * 41.7 + 1.3)) * 0.5 * amp : 0;
     const jy = amp > 0 ? (Math.sin(realTime * 67.9 + 2.1) + Math.sin(realTime * 53.3)) * 0.5 * amp : 0;
+    this.updateUltPunch(state, realTime);
     this.placeCamera(cam, vp, jx, jy);
     if (this.ink) { this.ink.uniforms.near.value = this.camera.near; this.ink.uniforms.far.value = this.camera.far; }
     if (this.beacons.length) this.updateBeacons(state, realTime);

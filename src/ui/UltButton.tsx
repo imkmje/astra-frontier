@@ -107,6 +107,7 @@ export function UltCutIn({ state: s }: { state: BattleState }) {
   const color = c?.ultimate?.fx?.color ?? '#ffd36b';
   return (
     <div key={show.key} className="ult-cut" aria-live="polite" style={S.cut}>
+      {show.who === 'player' && <div className="ult-vig" style={{ ['--ult' as string]: color }} />}
       <div className={`ult-band${WIDE.has(show.id) ? ' wide' : ''}`} style={{ ...S.band, ['--ult' as string]: color }}>
         {WIDE.has(show.id)
           ? <img className="ult-wide" src={`./portraits/wide/${show.id}.webp`} alt="" draggable={false} />

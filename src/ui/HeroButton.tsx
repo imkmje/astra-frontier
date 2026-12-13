@@ -23,7 +23,7 @@ export function HeroButton({ state: s, onFocus, onToast }: Props) {
   const fill = h ? h.hp / h.stats.maxHp : null;
   const sub = h ? `체력 ${Math.round((fill ?? 0) * 100)}% · ${rankText}${st.souls ? ` · 넋 ${st.souls}` : ''}` : `재출격 ${left}초`;
   const info = `${def.unit.name}: 쓰러져도 ${left || '잠시'}${left ? '초' : ''} 뒤 기지에서 다시 나옵니다. 주력 스킬은 ${nm} 곁(둘레 원 안)에서만 쓸 수 있습니다. `
-    + (next !== undefined ? `${josa(nm, '이/가')} 적 ${next}기를 잡으면 ${st.rank + 1}단계 (지금 ${st.xp}기).` : `최고 단계입니다 (${st.xp}기 처치).`);
+    + (next !== undefined ? `전과 ${next}점이면 ${st.rank + 1}단계 (지금 ${Math.floor(st.xp)}점). 직접 잡으면 1점(정예 3·보스 8), ${nm} 곁에서 아군이 잡으면 1/3점.` : `최고 단계입니다 (전과 ${Math.floor(st.xp)}점).`);
   return (
     <HoldButton className="cbtn cut" keyId="hero" ariaLabel={`${def.unit.name}: ${sub}. 누르면 ${josa(nm, '으로/로')} 이동, 길게 누르면 설명`}
       onTap={() => { if (h) onFocus(h.uid); else onToast(`${josa(nm, '이/가')} 다시 나올 때까지 ${left}초 남았습니다`); }}

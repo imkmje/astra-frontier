@@ -86,4 +86,17 @@ describe('영웅형 사령관 (4.28)', () => {
     const slot = s.skills.findIndex((k) => k.source === 'deputy');
     if (slot >= 0) expect(canCast(s, slot).ok).toBe(true);
   });
+  it('4.81 전과: 직접 잡으면 1점(정예 3), 곁에서 아군이 잡으면 1/3점, 멀리서 잡힌 적은 0점', () => {
+    const { s } = battle();
+    const h = heroUnit(s)!, st = heroState(s)!;
+    const mk = (dx: number) => spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', { x: h.pos.x + dx, y: h.pos.y })!;
+    const a = mk(50); a.lastAttacker = h.uid; heroCreditKill(s, a);
+    expect(st.xp).toBe(1);
+    const b = mk(100); b.lastAttacker = -5; heroCreditKill(s, b);
+    expect(st.xp).toBeCloseTo(1.33, 2);
+    const c = mk(2000); c.lastAttacker = -5; heroCreditKill(s, c);
+    expect(st.xp).toBeCloseTo(1.33, 2);
+    const e = mk(60); e.elite = true; e.lastAttacker = h.uid; heroCreditKill(s, e);
+    expect(st.xp).toBeCloseTo(4.33, 2);
+  });
 });

@@ -39,7 +39,7 @@ describe('케일 (4.70)', () => {
     const m = mechanicOf(s)!;
     if (m.type !== 'phaseDash') throw new Error('mech');
     const start = { ...h.pos };
-    const onPath = foe(s, start.x + 150, start.y);
+    const onPath = foe(s, start.x + 150, start.y, 'en_crusher');
     s.mechanic.charge = 1;
     expect(useMechanicAt(s, ctx, { x: start.x + 300, y: start.y }).ok).toBe(true);
     expect(Math.hypot(h.pos.x - start.x, h.pos.y - start.y)).toBeGreaterThan(200);
@@ -174,5 +174,22 @@ describe('케일 (4.70)', () => {
     s.ult!.player!.charge = 0.5;
     expect(ultAimStart(s, 'player')).toBe(false);
     expect(h.diveHold).toBeUndefined();
+  });
+  it('빙창 돌격·유성락 뒤에는 잠시 받는 피해가 줄었다가 시간이 지나면 돌아온다 (4.81)', () => {
+    const { s, ctx, h } = battle();
+    const base = h.stats.damageTaken ?? 1;
+    s.mechanic.charge = 1;
+    expect(useMechanicAt(s, ctx, { x: h.pos.x + 300, y: h.pos.y }).ok).toBe(true);
+    expect(h.stats.damageTaken ?? 1).toBeCloseTo(base * 0.6, 5);
+    run(s, ctx, 3);
+    expect(h.stats.damageTaken ?? 1).toBeCloseTo(base, 5);
+    s.ult!.player!.charge = 1;
+    expect(castUlt(s, ctx, 'player', { x: h.pos.x + 200, y: h.pos.y }).ok).toBe(true);
+    run(s, ctx, 3.2);
+    expect(s.ultRuns?.some((r) => r.kind === 'meteorDive') ?? false).toBe(false);
+    expect(h.stats.damageTaken ?? 1).toBeCloseTo(base * 0.5, 5);
+    const hp = h.hp;
+    damageUnit(s, ctx, h, 100, null, 0);
+    expect(hp - h.hp).toBeLessThan(60);
   });
 });

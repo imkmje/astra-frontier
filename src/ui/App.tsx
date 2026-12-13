@@ -348,8 +348,8 @@ export default function App() {
     });
     return {
       mastery,
-      reward: { ...reward, frontierData: reward.frontierData + expBonus + dg.completed.reduce((a, g) => a + g.reward, 0) },
-      achievements: [...rec.unlocked.map((a) => a.name), ...(rec.title ? [`칭호 「${rec.title}」`] : []), ...dg.completed.map((g) => `일일 목표 「${g.text}」 +${g.reward}`), ...expNotes],
+      reward: { ...reward, frontierData: reward.frontierData + expBonus + dg.completed.reduce((a, g) => a + g.reward, 0) + (rec.awards ?? []).reduce((a, x) => a + x.data, 0) },
+      achievements: [...rec.unlocked.map((a) => a.name), ...(rec.title ? [`칭호 「${rec.title}」`] : []), ...(rec.awards ?? []).map((x) => `${commanders.find((c) => c.id === x.commanderId)?.name ?? ''} ${x.name} +${x.data}`), ...dg.completed.map((g) => `일일 목표 「${g.text}」 +${g.reward}`), ...expNotes],
       levelUps: out.levelUps.map((l) => ({ name: commanders.find((c) => c.id === l.commanderId)?.name ?? l.commanderId, from: l.from, to: l.to })),
     };
   };

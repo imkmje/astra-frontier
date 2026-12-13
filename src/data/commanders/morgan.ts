@@ -155,8 +155,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'mrg_deputyBulwark',
       name: '야전 보강',
-      description: '방어 시설·포탑의 최대 체력이 20% 늘어납니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.2, filter: { tagsAny: ['structure'] } }],
+      description: '방어 시설·포탑의 최대 체력 +30%, 공격력 +15%.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.3, filter: { tagsAny: ['structure'] } }, { stat: 'attackDamage', op: 'mul', value: 0.15, filter: { tagsAny: ['structure'] } }],
     },
     skill: {
       id: 'mrg_deputyTurret',

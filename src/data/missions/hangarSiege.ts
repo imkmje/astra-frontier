@@ -29,6 +29,7 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 850 }, radius: 100, label: '협곡 입구 기지', hp: 5000, turret: { damage: 34, cooldown: 0.8, range: 250 } },
+      { id: 'relic_radar', kind: 'relic', relic: 'radar', pos: { x: 1600, y: 1450 }, radius: 75, label: '궤도 레이더', captureTime: 12 },
       { id: 'hangarN', kind: 'core', pos: { x: 2350, y: 330 }, radius: 95, label: '북쪽 격납고', hp: 8000,
         garrison: [{ unitId: 'en_hullguard', count: 3 }, { unitId: 'en_rammer', count: 3 }, { unitId: 'en_artillery', count: 2 }] },
       { id: 'hangarS', kind: 'core', pos: { x: 2350, y: 1370 }, radius: 95, label: '남쪽 격납고', hp: 8500,

@@ -43,7 +43,7 @@ const commander: CommanderDef = {
     },
     respawnSec: 42,
     castRange: 440,
-    rankKills: [8, 20, 40, 70, 110],
+    rankKills: [6, 16, 30, 50, 76],
     perRank: [{ stat: 'maxHp', op: 'mul', value: 0.07 }, { stat: 'attackDamage', op: 'mul', value: 0.08 }],
     lines: {
       boss: {
@@ -199,8 +199,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'lnx_deputyPatch',
       name: '원격 펌웨어 갱신',
-      description: '모든 아군 기계·드론 병력의 공격 속도 +4%.',
-      modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.04, filter: { tagsAny: ['mech', 'drone'] } }],
+      description: '모든 아군 기계·드론 병력의 공격 속도 +7%.',
+      modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.07, filter: { tagsAny: ['mech', 'drone'] } }],
     },
     skill: {
       id: 'lnx_deputyStrike',

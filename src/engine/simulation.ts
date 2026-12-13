@@ -3,6 +3,8 @@
  * - 고정 시간 간격(STEP)으로만 진행한다. 배속은 호출 횟수로 처리(GameLoop).
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
+import { updateRelics } from './relics';
+import { pairOf } from '../data/pairs';
 import { ARMY_CAP, HERO_ARMY_PENALTY } from './types';
 import { cleanSupplies, sortieSupplyById } from '../data/sortieSupplies';
 import { ELITE_DAMAGE, ELITE_HP, ELITE_TWO_AT } from '../data/marked';
@@ -121,6 +123,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     ...originModifiers(main), // 3.5.0 기원 특성
     ...masteryModifiers(main, setup.mastery?.main), // 3.20 지휘 숙련
     ...cleanSupplies(setup.supplies).flatMap((id) => sortieSupplyById(id)?.mods ?? []), // 4.19 출격 보급품
+    ...(pairOf(main.id, loadout.deputyId)?.trait.modifiers ?? []), // 4.81 전우·숙적 합동 특성
   ];
 
   const allyLevel = setup.unlockAll ? 99 : setup.allyLevel ?? 1;
@@ -247,6 +250,17 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
   // 4.48 궁극기 게이지
   const ult = initUlt(main, level, ally, allyLevel);
   if (ult) state.ult = ult;
+  // 4.81 전우·숙적 조합: 전투를 열며 두 사람이 한마디씩
+  const pair = pairOf(main.id, loadout.deputyId);
+  if (pair) {
+    pair.lines.forEach((text, k) => {
+      const c = commanderById.get(k === 0 ? pair.a : pair.b);
+      if (!c) return;
+      radio(state, c.name, text, 'good');
+      state.radio[state.radio.length - 1].cmd = c.id;
+    });
+    radio(state, '작전 본부', `${pair.kind} 합동 특성 「${pair.trait.name}」: ${pair.trait.description}.`, 'info');
+  }
   return { state, ctx };
 }
 
@@ -1257,6 +1271,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateConvoy(s, ctx, dt);
   updateWaveClears(s, ctx);
   updateCapture(s, ctx, dt);
+  updateRelics(s, ctx);
   updateObjectives(s, ctx);
   radioWatch(s, ctx, prevObjective);
   if (Math.floor(s.time / TIMELINE_EVERY) !== Math.floor(prevTime / TIMELINE_EVERY)) sampleTimeline(s, ctx);

@@ -57,6 +57,7 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
       g.fillStyle = col; g.strokeStyle = col; g.lineWidth = 1.5;
       if (p.kind === 'playerBase') { g.fillRect(x - 5, y - 5, 10, 10); continue; }
       if (p.kind === 'alloyNode') { g.strokeStyle = owner ? col : '#d4d3ce'; g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; g.lineTo(x + Math.cos(a) * 5, y + Math.sin(a) * 5); } g.closePath(); if (owner) { g.globalAlpha = 0.4; g.fill(); g.globalAlpha = 1; } g.stroke(); continue; }
+      if (p.kind === 'relic') { g.strokeStyle = owner ? col : '#ffd36b'; g.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? 2.6 : 6; g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } g.closePath(); g.globalAlpha = owner ? 0.6 : 0.3; g.fillStyle = owner ? col : '#ffd36b'; g.fill(); g.globalAlpha = 1; g.stroke(); continue; }
       if (p.kind === 'core') { g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 6, y); g.lineTo(x, y + 6); g.lineTo(x - 6, y); g.closePath(); g.fill(); continue; }
       g.beginPath(); g.arc(x, y, Math.max(3, p.radius * k), 0, Math.PI * 2);
       if (owner) { g.globalAlpha = 0.35; g.fill(); g.globalAlpha = 1; }

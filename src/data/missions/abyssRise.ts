@@ -31,6 +31,7 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 260, y: 900 }, radius: 100, label: '심연 굴착 기지', hp: 6000, turret: { damage: 36, cooldown: 0.8, range: 260 } },
+      { id: 'relic_extractor', kind: 'relic', relic: 'extractor', pos: { x: 1750, y: 260 }, radius: 75, label: '고대 에테르 추출기', captureTime: 12 },
       { id: 'ventN', kind: 'relay', pos: { x: 1400, y: 420 }, radius: 85, label: '북쪽 열 분출구', captureTime: 14,
         garrison: [{ unitId: 'en_maw', count: 1 }, { unitId: 'en_siphon', count: 2 }, { unitId: 'en_leech', count: 8 }] },
       { id: 'ventS', kind: 'relay', pos: { x: 1400, y: 1380 }, radius: 85, label: '남쪽 열 분출구', captureTime: 14,

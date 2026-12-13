@@ -61,7 +61,7 @@ describe('자르칸 (4.77)', () => {
     const c = commanderById.get('zarkan')!;
     expect(c.origin).toBe('공생');
     expect(c.hero?.unit.id).toBe('zrk_hero');
-    expect(c.hero!.unit.stats).toMatchObject({ maxHp: 1500, armor: 4, attackDamage: 24, attackCooldown: 0.6 });
+    expect(c.hero!.unit.stats).toMatchObject({ maxHp: 1800, armor: 4, attackDamage: 30, attackCooldown: 0.6 });
     expect(c.hero!.unit.stats.attackRange).toBeLessThanOrEqual(50);
     expect(c.ultimate?.atHero).toBe(true);
     expect(c.units.every((u) => u.tags.includes('bio'))).toBe(true);

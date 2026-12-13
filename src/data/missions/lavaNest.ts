@@ -27,6 +27,7 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 240, y: 800 }, radius: 100, label: '화구 가장자리 기지', hp: 5600, turret: { damage: 34, cooldown: 0.8, range: 250 } },
+      { id: 'relic_turretControl', kind: 'relic', relic: 'turretControl', pos: { x: 1350, y: 1180 }, radius: 75, label: '자동 포탑 제어소', captureTime: 12 },
       { id: 'duct', kind: 'relay', pos: { x: 1500, y: 800 }, radius: 95, label: '용암 통로', captureTime: 16,
         garrison: [{ unitId: 'en_carapace', count: 1 }, { unitId: 'en_maw', count: 1 }, { unitId: 'en_spitter', count: 3 }, { unitId: 'en_leech', count: 8 }] },
       { id: 'heart', kind: 'core', pos: { x: 2500, y: 800 }, radius: 100, label: '둥지 심장', hp: 9000,

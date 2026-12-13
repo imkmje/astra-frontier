@@ -12,7 +12,7 @@ import { radio } from './radio';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
 import { refreshUnitStats } from './stats';
-import type { BattleState, CommanderDef, HeroDef, HeroState, UnitState, Vec2 } from './types';
+import type { BattleState, CommanderDef, HeroDef, HeroGuard, HeroState, UnitState, Vec2 } from './types';
 
 export type HeroOwner = 'player' | 'allyAI';
 export const HERO_RANK_KEY = 'heroRank';
@@ -163,15 +163,33 @@ export function updateHeroes(s: BattleState, ctx: BattleCtx): void {
   }
 }
 
-/** 적이 쓰러졌을 때(combat.onUnitKilled): 마지막으로 친 것이 사령관 유닛이면 경험 +1 */
+/** 4.81 영웅 경험: 막타 1(정예 3·보스·큰 적 8), 사령관 곁(HERO_ASSIST_RANGE)에서 다른 아군이 잡은 적은 그 1/3 */
+export const HERO_ASSIST_RANGE = 360;
+export const HERO_ASSIST_SHARE = 1 / 3;
+export function heroKillWorth(victim: UnitState): number {
+  const tags = unitById.get(victim.defId)?.tags ?? [];
+  if (tags.includes('boss')) return 8;
+  if (victim.elite) return 3;
+  return 1;
+}
+
+/** 적이 쓰러졌을 때(combat.onUnitKilled): 막타를 친 사령관은 온전히, 곁에 있던 사령관은 도움 몫만큼 경험을 얻는다 */
 export function heroCreditKill(s: BattleState, victim: UnitState): void {
-  if (!s.heroes || victim.side !== 'enemy' || victim.lastAttacker === undefined) return;
+  if (!s.heroes || victim.side !== 'enemy') return;
+  const worth = heroKillWorth(victim);
   for (const who of ['player', 'allyAI'] as const) {
     const st = s.heroes[who];
-    if (!st || st.uid === null || st.uid !== victim.lastAttacker) continue;
+    if (!st || st.uid === null) continue;
     const def = heroDefOf(s, who);
-    if (!def) return;
-    st.xp++;
+    if (!def) continue;
+    let gain = 0;
+    if (victim.lastAttacker !== undefined && st.uid === victim.lastAttacker) gain = worth;
+    else {
+      const u = heroUnit(s, who);
+      if (u && u.hp > 0 && Math.hypot(u.pos.x - victim.pos.x, u.pos.y - victim.pos.y) <= HERO_ASSIST_RANGE) gain = worth * HERO_ASSIST_SHARE;
+    }
+    if (gain <= 0) continue;
+    st.xp = Math.round((st.xp + gain) * 100) / 100;
     const rank = def.rankKills.filter((k) => st.xp >= k).length;
     if (rank > st.rank) {
       const tier = heroTier(rank), was = heroTier(st.rank);
@@ -184,7 +202,6 @@ export function heroCreditKill(s: BattleState, victim: UnitState): void {
       }
       if (tier > was && def.lines?.tier) heroSay(s, who, def.lines.tier[tier - 1]);
     }
-    return;
   }
 }
 
@@ -285,4 +302,16 @@ export function heroAbsorbPulse(s: BattleState, who: HeroOwner, pos: Vec2): void
   st.souls = n;
   applySouls(s, who, h, n);
   if (n === m.growMax) emit(s, 'ring', h.pos, '#b9a6ff', { life: 0.9, size: h.radius * 6 });
+}
+
+/** 4.81 뛰어든 직후 보호막: 받는 피해를 잠깐 줄인다 (다시 걸면 새로 시작) */
+export const HERO_GUARD_KEY = 'heroGuard';
+export function heroGuard(s: BattleState, u: UnitState, g: HeroGuard | undefined): void {
+  if (!g || u.hp <= 0) return;
+  const def = unitById.get(u.defId);
+  if (!def) return;
+  u.buffs = u.buffs.filter((b) => b.key !== HERO_GUARD_KEY);
+  u.buffs.push({ key: HERO_GUARD_KEY, until: s.time + g.sec, modifiers: [{ stat: 'damageTaken', op: 'mul', value: -g.reduce }] });
+  refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+  emit(s, 'ring', u.pos, '#dff3ff', { life: g.sec, size: u.radius * 4 });
 }

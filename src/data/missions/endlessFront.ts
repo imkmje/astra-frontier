@@ -33,6 +33,9 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 1200, y: 700 }, radius: 95, label: '전진 기지', hp: 4000, turret: { damage: 22, cooldown: 0.9, range: 230 } },
+      { id: 'relic_extractor', kind: 'relic', relic: 'extractor', pos: { x: 660, y: 260 }, radius: 75, label: '고대 에테르 추출기', captureTime: 12 },
+      { id: 'relic_radar', kind: 'relic', relic: 'radar', pos: { x: 1740, y: 260 }, radius: 75, label: '궤도 레이더', captureTime: 12 },
+      { id: 'relic_turretControl', kind: 'relic', relic: 'turretControl', pos: { x: 1740, y: 1140 }, radius: 75, label: '자동 포탑 제어소', captureTime: 12 },
       { id: 'etherW', kind: 'etherNode', pos: { x: 640, y: 700 }, radius: 60, label: '에테르 노드 서', captureTime: 6, etherPerSecond: 1 },
       { id: 'alloyN', kind: 'alloyNode', pos: { x: 1200, y: 330 }, radius: 60, label: '자재 광맥 북', captureTime: 6, alloyPerSecond: 1.5 },
       { id: 'alloyS', kind: 'alloyNode', pos: { x: 1200, y: 1070 }, radius: 60, label: '자재 광맥 남', captureTime: 6, alloyPerSecond: 1.5 },

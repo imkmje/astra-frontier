@@ -81,7 +81,7 @@ import { spawnUnit } from './spawn';
 import { refreshUnitStats } from './stats';
 import { burnArea, startEffect } from './effects';
 import { blockedAt, navOf } from './nav';
-import { isHeroUnit } from './hero';
+import { heroGuard, isHeroUnit } from './hero';
 import { updateBrawl, useGrab } from './brawl';
 
 /** 끝나지 않는 버프의 만료 시각. Infinity 는 저장(JSON)하면 null 이 되어 이어 하기에서 버프가 풀려 버리므로 큰 유한수를 쓴다 */
@@ -1941,6 +1941,7 @@ function phaseDash(s: BattleState, ctx: BattleCtx, m: DashMech, h: UnitState, la
   h.order = { type: 'idle' }; h.post = { ...land }; h.chaseUid = null;   // 4.70 내달린 자리를 새 초소로 (예전 자리로 걸어 돌아가지 않게)
   h.leapFrom = from; h.leapAt = s.time;
   const a = Math.atan2(vy, vx); h.facing = a; h.turretAngle = a;
+  heroGuard(s, h, m.guard);
   sound(s, 'slash', land);
 }
 

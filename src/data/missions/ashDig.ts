@@ -25,6 +25,7 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 250, y: 820 }, radius: 100, label: '고원 전진 기지', hp: 5000, turret: { damage: 30, cooldown: 0.8, range: 250 } },
+      { id: 'relic_radar', kind: 'relic', relic: 'radar', pos: { x: 2000, y: 300 }, radius: 75, label: '궤도 레이더', captureTime: 12 },
       { id: 'digA', kind: 'relay', pos: { x: 800, y: 900 }, radius: 85, label: '발굴지 1', captureTime: 12,
         garrison: [{ unitId: 'en_shard', count: 6 }] },
       { id: 'digB', kind: 'relay', pos: { x: 1450, y: 600 }, radius: 85, label: '발굴지 2', captureTime: 14,

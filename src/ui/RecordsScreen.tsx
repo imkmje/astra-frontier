@@ -2,6 +2,7 @@
  * 기록 화면 (1.5.0): 누적 기록 · 미션별 최고 기록 · 도전 과제 · 부대 색.
  * 부대 색은 도전 과제를 이루면 풀린다. 고른 색은 다음 전투부터 내 병력에 쓰인다.
  */
+import { CHALLENGE_MEDAL, nextServiceMedal, serviceMedalsAt } from '../data/serviceMedals';
 import { APEX_TITLE, isApex } from '../data/levelsBeyond';
 import { medalOf } from '../data/medals';
 import { Icon } from './Icon';
@@ -123,7 +124,7 @@ function CommanderChallenges({ save }: { save: SaveData }) {
   const marked = save.records?.markedWinsBy ?? {};
   return (
     <>
-      <h3 style={S.h3}>사령관별 도전 과제 <small style={S.dim}>그 사령관을 주력으로 해서 깬다. 넷을 다 이루면 칭호.</small></h3>
+      <h3 style={S.h3}>사령관별 도전 과제 <small style={S.dim}>그 사령관을 주력으로 해서 깬다. 넷을 다 이루면 칭호와 도전 훈장(+500). 10·30·60승마다 출격 훈장(+300·800·1500).</small></h3>
       <div style={{ display: 'grid' }}>
       {commanders.map((c) => {
         const list = challengesOf(c.id);
@@ -140,6 +141,16 @@ function CommanderChallenges({ save }: { save: SaveData }) {
                   <span style={{ fontSize: 13, color: '#ffd166' }}>{[isApex(save.commanders[c.id]?.level ?? 1) ? APEX_TITLE : '', title].filter(Boolean).map((t) => `「${t}」`).join(' ')}</span>
                 )}
                 {(() => { const md = medalOf(save.commanders[c.id]?.exp ?? 0, progression).tier; return md && <span style={{ fontSize: 13, color: md.color }}>{md.name}</span>; })()}
+                {(() => {
+                  const w = wins[c.id] ?? 0, got2 = serviceMedalsAt(w), nx = nextServiceMedal(w);
+                  return (
+                    <span style={{ fontSize: 13 }}>
+                      {got2.map((m) => <span key={m.id} style={{ color: m.color, marginRight: 6 }}>{m.name}</span>)}
+                      {title && <span style={{ color: CHALLENGE_MEDAL.color, marginRight: 6 }}>{CHALLENGE_MEDAL.name}</span>}
+                      {nx && <span style={S.dim}>다음 {nx.name}까지 {nx.wins - w}승</span>}
+                    </span>
+                  );
+                })()}
               </span>
               <span className="tnum" style={S.dim}>Lv.{save.commanders[c.id]?.level ?? 1}, 승리 {wins[c.id] ?? 0}회{marked[c.id] ? <span style={{ color: '#ffb347' }}>, 표적 승리 ◆{marked[c.id]}</span> : null}</span>
               {list.length > 0 && (

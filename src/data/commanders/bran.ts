@@ -41,7 +41,7 @@ const commander: CommanderDef = {
     },
     respawnSec: 60,
     castRange: 420,
-    rankKills: [8, 20, 40, 70, 110],
+    rankKills: [6, 16, 30, 50, 76],
     perRank: [{ stat: 'maxHp', op: 'mul', value: 0.08 }, { stat: 'attackDamage', op: 'mul', value: 0.08 }],
     lines: {
       boss: {
@@ -99,7 +99,7 @@ const commander: CommanderDef = {
       buildTime: 4,
       unlockLevel: 1,
       deployMode: 'factory',
-      stats: { maxHp: 180, armor: 1, moveSpeed: 56, attackDamage: 9, attackCooldown: 0.65, attackRange: 105, sightRange: 240 },
+      stats: { maxHp: 200, armor: 1, moveSpeed: 56, attackDamage: 10, attackCooldown: 0.65, attackRange: 105, sightRange: 240 },
       projectile: { style: 'bullet', speed: 650, color: '#ffd08a', trailLength: 6 },
       visual: { hull: 'square', size: 8, turret: { length: 6, width: 2 }, locomotion: 'foot' },
       role: 'front',
@@ -145,7 +145,7 @@ const commander: CommanderDef = {
       buildTime: 8,
       unlockLevel: 3,
       deployMode: 'factory',
-      stats: { maxHp: 260, armor: 1, moveSpeed: 44, attackDamage: 24, attackCooldown: 2.2, attackRange: 260, sightRange: 300 },
+      stats: { maxHp: 300, armor: 1, moveSpeed: 44, attackDamage: 28, attackCooldown: 2.2, attackRange: 260, sightRange: 300 },
       projectile: { style: 'shell', speed: 420, color: '#ffb347', trailLength: 10, splashRadius: 40 },
       visual: { hull: 'hexagon', size: 11, turret: { length: 12, width: 3 }, locomotion: 'wheels' },
       role: 'back',
@@ -199,8 +199,8 @@ const commander: CommanderDef = {
     passive: {
       id: 'brn_deputyRig',
       name: '굴착 장비 지원',
-      description: '모든 아군 기계·차량 병력의 최대 체력 +4%.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.04, filter: { tagsAny: ['mech', 'vehicle'] } }],
+      description: '모든 아군 기계·차량 병력의 최대 체력 +8%.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.08, filter: { tagsAny: ['mech', 'vehicle'] } }],
     },
     skill: {
       id: 'brn_deputyStomp',

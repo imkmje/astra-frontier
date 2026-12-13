@@ -10,7 +10,28 @@ import { changelog } from '../../src/data/changelog';
 import { CODEX } from '../../src/data/lore/codex';
 import { COMMANDER_STORIES } from '../../src/data/lore/commanderStories';
 import HISTORY from './history/manifest.json';
-import type { SkillDef, UnitDef } from '../../src/engine/types';
+import type { SkillDef, UnitDef, RelicKind } from '../../src/engine/types';
+import { pairsWith } from '../../src/data/pairs';
+import { RELICS } from '../../src/engine/relics';
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+/** 자동 대전 결과 (scripts/sim/matrix.mjs 가 만든 sim.json). 없으면 위키에서 그 칸을 뺀다. */
+interface SimData {
+  battles: number; version: string; date: string;
+  deputies: Record<string, { dep: string; n: number; win: number; score: number }[]>;
+  factions: Record<string, Record<string, { n: number; win: number; score: number }>>;
+}
+const simPath = resolve(process.cwd(), 'scripts/wiki/sim.json');
+const SIM: SimData | null = existsSync(simPath) ? JSON.parse(readFileSync(simPath, 'utf8')) : null;
+const nameOf = (id: string) => commanders.find((c) => c.id === id)?.name ?? deputyOnly.find((d) => d.id === id)?.name ?? id;
+function simOf(id: string) {
+  if (!SIM?.deputies[id]) return null;
+  const deps = SIM.deputies[id].slice(0, 3).map((d) => ({ id: d.dep, name: nameOf(d.dep), deputyOnly: deputyOnly.some((x) => x.id === d.dep), win: d.win, score: d.score, n: d.n }));
+  const fs = Object.entries(SIM.factions[id] ?? {}).map(([f, v]) => ({ id: f, name: FACTIONS.find((x) => x.id === f)?.name ?? f, ...v }))
+    .sort((a, b) => b.score - a.score);
+  return { deputies: deps, factions: fs };
+}
 
 const skill = (s: SkillDef) => ({ name: s.name, desc: s.description, cd: s.cooldown, ether: s.etherCost, lv: s.unlockLevel });
 const unit = (u: UnitDef) => ({
@@ -75,6 +96,17 @@ export function extract() {
       deputy: { passive: { name: c.deputy.passive.name, desc: c.deputy.passive.description }, skill: skill(c.deputy.skill) },
       upgrades: (c.battleUpgrades ?? []).map((u) => ({ name: u.name, desc: u.description })),
       first: firstSeen(c.name),
+      sim: simOf(c.id),
+      pairs: pairsWith(c.id).map((p) => {
+        const other = p.a === c.id ? p.b : p.a;
+        return { other, otherName: nameOf(other), kind: p.kind, bond: p.bond, trait: { name: p.trait.name, desc: p.trait.description },
+          line: p.lines[p.a === c.id ? 0 : 1], otherLine: p.lines[p.a === c.id ? 1 : 0] };
+      }),
+    })),
+    sim: SIM ? { battles: SIM.battles, version: SIM.version, date: SIM.date } : null,
+    relics: (Object.entries(RELICS) as [RelicKind, (typeof RELICS)[RelicKind]][]).map(([kind, r]) => ({
+      kind, name: r.name, desc: r.desc,
+      missions: missions.filter((m) => m.map.points.some((p) => p.relic === kind)).map((m) => m.name),
     })),
     deputies: deputyOnly.map((d) => ({
       id: d.id, name: d.name, title: d.title, color: d.themeColor,

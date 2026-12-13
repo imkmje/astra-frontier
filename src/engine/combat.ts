@@ -2,6 +2,7 @@
 import { masteredMechanic } from '../data/mastery';
 import { heroAbsorbPulse, heroCreditKill, isHeroUnit } from './hero';
 import { ultOnKill } from './ultimate';
+import { RELIC_TURRET } from './relics';
 import { dropSalvage, salvageValue } from './economy';
 import { commanderById, unitById } from '../data/registry';
 import { randRange } from './rng';
@@ -276,21 +277,22 @@ const POINT_SHOT: ProjectileDef = { style: 'rail', speed: 0, color: '#bff4ff', t
 export function updatePointTurrets(s: BattleState, ctx: BattleCtx, dt: number): void {
   for (const p of ctx.mission.map.points) {
     const st = s.points[p.id];
-    if (!p.turret || !st || st.owner === null || (st.hp !== null && st.hp <= 0)) continue;
+    const tur = p.turret ?? (p.kind === 'relic' && p.relic === 'turretControl' ? RELIC_TURRET : undefined);
+    if (!tur || !st || st.owner === null || (st.hp !== null && st.hp <= 0)) continue;
     st.cooldown = Math.max(0, st.cooldown - dt);
     if (st.cooldown > 0) continue;
     let best: UnitState | null = null;
-    let bestD = (p.turret.range + p.radius) ** 2;
+    let bestD = (tur.range + p.radius) ** 2;
     for (const o of s.units) {
       if (o.side === st.owner || o.hp <= 0) continue;
       const d = dist2(o.pos, p.pos);
       if (d < bestD) { bestD = d; best = o; }
     }
     if (!best) continue;
-    st.cooldown = p.turret.cooldown;
+    st.cooldown = tur.cooldown;
     s.projectiles.push({
       id: s.nextId++, ownerUid: -1, side: st.owner, from: { ...p.pos }, pos: { ...best.pos }, target: { ...best.pos },
-      targetUid: best.uid, targetPointId: null, damage: p.turret.damage, siegeMultiplier: 1, def: POINT_SHOT,
+      targetUid: best.uid, targetPointId: null, damage: tur.damage, siegeMultiplier: 1, def: POINT_SHOT,
       progress: 1, trail: [], impacted: false, fade: 0,
     });
   }

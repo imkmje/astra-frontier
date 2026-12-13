@@ -11,10 +11,11 @@
 import { battleUpgrades, commanderById, unitById } from '../data/registry';
 import type { BattleCtx } from './combat';
 import { emit, sound } from './fx';
+import { relicEtherPerSecond } from './relics';
 import { refreshUnitStats, resolveGlobal } from './stats';
 import type { BattleState, BattleUpgradeDef, BonusObjectiveDef, Id, ObjectiveDef, ResourceCost } from './types';
 
-const CAPTURABLE = new Set(['relay', 'etherNode', 'alloyNode']);
+const CAPTURABLE = new Set(['relay', 'etherNode', 'alloyNode', 'relic']);
 /** 아무도 없을 때 게이지가 소유 상태로 되돌아가는 속도(초당) */
 const DRIFT = 0.05;
 
@@ -65,6 +66,7 @@ export function nodeEtherPerSecond(s: BattleState, ctx: BattleCtx): number {
   for (const p of ctx.mission.map.points) {
     if (p.kind === 'etherNode' && s.points[p.id]?.owner === 'player') sum += p.etherPerSecond ?? 0;
   }
+  sum += relicEtherPerSecond(s, ctx);
   return sum * resolveGlobal('etherIncome', 1, s.modifiers.player);
 }
 

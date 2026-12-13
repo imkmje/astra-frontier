@@ -326,7 +326,7 @@ export type UltRun =
   | { kind: 'rift'; who: 'player' | 'allyAI'; pos: Vec2; r: number; until: number; dur: number; dir: number; throwDist: number; stun: number; damage: number; next: number; hit: Record<number, number> }
   | { kind: 'phaseStorm'; who: 'player' | 'allyAI'; uid: number; center: Vec2; until: number; next: number; radius: number; interval: number; damage: number; splash: number }
   | { kind: 'deadMarch'; who: 'player' | 'allyAI'; uids: number[]; until: number; burst: number }
-  | { kind: 'meteorDive'; who: 'player' | 'allyAI'; uid: number; to: Vec2; land: number; next: number; radius: number; damage: number; freeze: number; push: number }
+  | { kind: 'meteorDive'; who: 'player' | 'allyAI'; uid: number; to: Vec2; land: number; next: number; radius: number; damage: number; freeze: number; push: number; guard?: HeroGuard }
   | { kind: 'firestorm'; who: 'player' | 'allyAI'; from: Vec2; dir: number; dist: number; start: number; until: number; next: number; nextPool: number; radius: number; interval: number; damage: number; burn: number; poolEvery: number; poolRadius: number; poolDps: number; poolLife: number }
   | { kind: 'maelstrom'; who: 'player' | 'allyAI'; pos: Vec2; start: number; until: number; next: number; radius: number; interval: number; damage: number; pull: number; slow: number; burstRadius: number; burstDamage: number; throwDist: number; stun: number }
   /** 4.77 대맥동: 영웅이 anchor 에 서서 start~hit 동안 기를 모으고, hit 때 targetUid(없으면 at)에 일격 */
@@ -356,7 +356,7 @@ export type UltSpecial =
   /** 4.55 위상 폭풍(영웅형): duration 초 동안 맞지 않고, interval 마다 반지름 안의 적에게 건너가 벤다 */
   | { kind: 'phaseStorm'; duration: number; radius: number; interval: number; damage: number; splash: number }
   /** 4.70 유성락 (케일): rise 초 동안 하늘로 뛰어올랐다가 고른 곳에 내려꽂힌다 (영웅이 살아 있어야 함) */
-  | { kind: 'meteorDive'; rise: number; radius: number; damage: number; freeze: number; push: number }
+  | { kind: 'meteorDive'; rise: number; radius: number; damage: number; freeze: number; push: number; /** 4.81 내려앉은 뒤 보호 */ guard?: HeroGuard }
   /** 4.75 불기둥 (이그나): 고른 선을 따라 duration 초 동안 dist 만큼 걸어가는 불 회오리. interval 마다 반지름 안 적에게 피해 + 화상 burn 겹.
    *  poolEvery 초마다 지나간 자리에 불바다(반지름 poolRadius, 초당 poolDps, poolLife 초)를 남긴다. 보스는 피해 절반 */
   | { kind: 'firestorm'; radius: number; duration: number; interval: number; damage: number; burn: number; poolEvery: number; poolRadius: number; poolDps: number; poolLife: number }
@@ -412,6 +412,9 @@ export interface HeroDef {
    */
   evolve?: Array<{ atTier: 2 | 3; name: string; description: string; modifiers?: StatModifier[]; clones?: { unitId: Id; every: number; count: number; life: number } }>;
 }
+
+/** 4.81 적 한가운데로 뛰어든 사령관을 잠깐 지켜 준다: sec 초 동안 받는 피해 -reduce */
+export interface HeroGuard { sec: number; reduce: number }
 
 /** (4.28) 영웅 유닛 상태 (주력 'player' · AI 아군 'allyAI' 따로) */
 export interface HeroState {
@@ -551,7 +554,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 4.47 결투 선포: 사령관 곁(pickRadius)의 가장 강한 적과 결투장(arenaRadius)을 연다. 결투 중 상대에게 주는 피해 × partnerMul,
    *  다른 적에게 받는 피해 × otherMul. 상대를 쓰러뜨리면 체력 winHeal 회복·대기시간 winRefund 돌려받기·곁의 아군 rally 버프 */
   /** 4.55 위상 돌진: 누른 곳으로 사령관이 공간을 건너 뛰고(지형 무시, 막힌 곳에는 서지 않음) 지나온 길의 적을 베고 묶는다 */
-  | { type: 'phaseDash'; heroId: Id; recharge: number; maxDistance: number; width: number; damage: number; stun: number; /** 4.70 빛깔 (없으면 위상 청록) */ color?: string; /** 4.70 묶인 적을 서리 빛으로 (냉기) */ chill?: boolean }
+  | { type: 'phaseDash'; heroId: Id; recharge: number; maxDistance: number; width: number; damage: number; stun: number; /** 4.70 빛깔 (없으면 위상 청록) */ color?: string; /** 4.70 묶인 적을 서리 빛으로 (냉기) */ chill?: boolean;
+      /** 4.81 내달린 뒤 guard.sec 초 동안 사령관이 받는 피해 -guard.reduce (적 한가운데 내려서 바로 쓰러지지 않게) */ guard?: HeroGuard }
   /** 4.56 영혼 수확(카론): 사령관 곁(castRange) 한 곳을 누르면 반지름 안의 내 병력 maxUnits 기를(약한 것부터) 바친다.
    *  바친 병력은 쓰러지며 잔향 파동을 터뜨리고, 카론은 그 최대 체력 × heal 만큼 회복, 하나마다 넋 탄환(boltDamage)이 boltRange 안의 적에게 날아간다.
    *  성장: 카론 곁(growRange)에서 내 잔향 파동이 터질 때마다 넋 1 (최대 growMax). 넋 하나마다 최대 체력 growHp·공격력 growDmg·몸 크기 growSize 배씩 커진다.
@@ -606,7 +610,9 @@ export interface TerrainDef {
 
 export type Biome = 'dust' | 'steppe' | 'canyon' | 'crystal' | 'hive' | 'shadow' | 'ash' | 'ice' | 'jungle' | 'volcano';
 
-export type MapPointKind = 'playerBase' | 'spawn' | 'relay' | 'etherNode' | 'alloyNode' | 'core' | 'defenseLine' | 'waypoint';
+export type MapPointKind = 'playerBase' | 'spawn' | 'relay' | 'etherNode' | 'alloyNode' | 'core' | 'defenseLine' | 'waypoint' | 'relic';
+/** 4.81 점령형 중립 시설: 고대 에테르 추출기 · 자동 포탑 제어소 · 궤도 레이더 */
+export type RelicKind = 'extractor' | 'turretControl' | 'radar';
 
 export interface MapPointDef {
   id: Id;
@@ -626,6 +632,8 @@ export interface MapPointDef {
   hp?: number;
   /** 시작할 때 이 지점을 지키고 있는 적 수비대 (점거된 중계탑·코어) */
   garrison?: Array<{ unitId: Id; count: number }>;
+  /** 4.81 kind 'relic' 일 때 시설 종류 */
+  relic?: RelicKind;
   /** 지점 자체 방어포 (예: 아군 기지). 소유 진영의 적을 자동 사격 */
   turret?: { damage: number; cooldown: number; range: number };
 }
@@ -1330,6 +1338,10 @@ export interface BattleState {
   mastery?: { player?: MasteryPoints | number; allyAI?: MasteryPoints | number };
   /** (3.45) 범위 성장 배수: 레벨·숙련으로 스킬·장치 반경이 넓어진다. 없으면 1 (예전 저장) */
   areaMul?: { player?: number; allyAI?: number };
+  /** 4.81 궤도 레이더: 지점 id → 다음 포격 시각 */
+  relicNext?: Record<Id, number>;
+  /** 4.81 시설별 마지막으로 본 주인 (빼앗고 빼앗길 때 무전) */
+  relicOwner?: Record<Id, Side | null>;
   /** (3.48) 작전 변수: 공세 규모·간격 배율 */
   waveMods?: { count?: number; time?: number };
   /** 4.77 표적 지휘관: 공세마다 정예가 따라온다 */
