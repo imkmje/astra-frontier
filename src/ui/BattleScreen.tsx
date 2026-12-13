@@ -51,6 +51,7 @@ import { ENDING_MISSION } from '../data/lore/ending';
 import { fmtTime, SkillBar, TopBar } from './TopBar';
 import { Minimap } from './Minimap';
 import { SkillIcon } from './SkillIcon';
+import { Portrait } from './Portrait';
 import { type Group, groupUnits, InfoCard, type InfoTarget, ObjectiveTracker, type PadKey, SquadPad, WaveEdgeMarks } from './BattleHud';
 
 const ENEMY_COLOR = '#ff5c5c';
@@ -523,6 +524,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       {/* 4.58: 기지 내구도와 목표를 한 판에 */}
       <div style={S.leftStack} data-hud>
         <div className="cut hud-panel hud-merge" style={S.merged}>
+          <CommanderTag id={loadout.mainCommanderId} />
           <BaseStatus loop={loop} endless={endless} wavesCleared={endless ? countClearedWaves(s) : 0} difficulty={diff.label} />
           <ObjectiveTracker loop={loop} />
         </div>
@@ -783,6 +785,19 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   );
 }
 
+/** 4.72 지금 지휘하는 사령관 (초상·이름·칭호) */
+function CommanderTag({ id }: { id: string }) {
+  const c = commanderById.get(id);
+  if (!c) return null;
+  return (
+    <div style={S.cmdr}>
+      <Portrait id={c.id} color={c.themeColor} size={26} />
+      <b style={{ color: c.themeColor, fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap' }}>{c.name}</b>
+      <span style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>{c.title}</span>
+    </div>
+  );
+}
+
 /** 기지 내구도 + (무한 모드) 막은 웨이브 */
 function BaseStatus({ loop, endless, wavesCleared, difficulty }: { loop: GameLoop; endless: boolean; wavesCleared: number; difficulty: string }) {
   const base = loop.ctx.mission.map.points.find((p) => p.kind === 'playerBase');
@@ -816,6 +831,7 @@ function BaseStatus({ loop, endless, wavesCleared, difficulty }: { loop: GameLoo
 const S = {
   leftStack: { position: 'absolute', top: 76, left: 8, display: 'grid', gap: 6, justifyItems: 'start', pointerEvents: 'none' },
   merged: { display: 'grid', gap: 0, width: 'clamp(240px, 24vw, 320px)', pointerEvents: 'none' },
+  cmdr: { display: 'flex', alignItems: 'center', gap: 8, padding: '7px 14px 2px', pointerEvents: 'none', minWidth: 0 },
   base: { display: 'flex', alignItems: 'center', gap: 12, padding: '7px 14px 4px', pointerEvents: 'none' },
   root: { position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: 'var(--bg)' },
   topCenter: { position: 'absolute', top: 76, left: '50%', transform: 'translateX(-50%)', display: 'grid', gap: 6, justifyItems: 'center', zIndex: 20, pointerEvents: 'none', width: 'max-content', maxWidth: 'calc(100vw - 2 * clamp(250px, 25vw, 330px))' },

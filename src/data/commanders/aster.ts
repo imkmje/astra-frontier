@@ -20,12 +20,15 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'ast_spotter', count: 3 }, { unitId: 'ast_warden', count: 3 }],
   ultimate: {
     name: '트와일라잇 주포',
-    description: '고른 곳(반지름 210)에 트와일라잇이 포탄 10발을 먼저 쏟고, 2.4초 뒤 주포 한 발이 떨어집니다. 주포는 둘레의 적에게 피해 520(시설에는 1.5배)을 주고 바깥으로 밀쳐 1.2초 동안 묶습니다. 떨어질 자리가 미리 표시됩니다.',
+    description: '고른 곳(반지름 210)에 트와일라잇이 6초 동안 포탄 30발을 퍼붓습니다(한 발 피해 60). 쏟아지는 도중 3초째에 주포가 한 번(피해 300), 6.4초째에 마지막 주포가 한 번(피해 520) 떨어집니다. 주포는 시설에 1.5배이고, 둘레의 적을 바깥으로 밀쳐 묶습니다. 떨어질 자리가 미리 표시됩니다.',
     targeting: { type: 'point', previewRadius: 210 },
     effects: [
-      { kind: 'bombardment', shells: 10, interval: 0.14, spread: 200, shellRadius: 55, damagePerShell: 80 },
-      { kind: 'damageArea', radius: 210, damage: 520, delay: 2.4, siegeMultiplier: 1.5 },
-      { kind: 'shove', radius: 210, distance: 70, stun: 1.2, delay: 2.4 },
+      // 4.72 더 오래 퍼붓도록: 10발(1.4초) → 30발(6초), 주포는 중간 한 번 + 마지막 한 번
+      { kind: 'bombardment', shells: 30, interval: 0.2, spread: 200, shellRadius: 55, damagePerShell: 60 },
+      { kind: 'damageArea', radius: 210, damage: 300, delay: 3.0, siegeMultiplier: 1.5 },
+      { kind: 'shove', radius: 210, distance: 45, stun: 0.8, delay: 3.0 },
+      { kind: 'damageArea', radius: 210, damage: 520, delay: 6.4, siegeMultiplier: 1.5 },
+      { kind: 'shove', radius: 210, distance: 70, stun: 1.2, delay: 6.4 },
     ],
     fx: { shake: 0.7, flash: true, particles: 'debris', color: COL },
   },

@@ -117,7 +117,13 @@ describe('아스테르 (4.71)', () => {
     run(s, ctx, 0.3);
     const early = e.hp;
     run(s, ctx, 3);
-    expect(e.hp).toBeLessThan(early - 400);
+    expect(e.hp).toBeLessThan(early - 280);   // 중간 주포(300)
+    // 4.72 6초 넘게 퍼붓고 마지막 주포까지: 뒤늦게 들어온 적도 맞는다
+    const late = foe(s, p.x, p.y);
+    const hp0 = late.hp;
+    run(s, ctx, 3.5);
+    expect(late.hp).toBeLessThan(hp0);
+    expect(hp0 - late.hp).toBeGreaterThan(Math.min(hp0, 300));
   });
 
   it('AI: 적이 뭉쳐 있으면 포격, 다친 병력이 모이면 보급을 부른다', () => {
