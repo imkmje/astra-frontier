@@ -14,7 +14,7 @@ describe('무작위 사령관', () => {
     expect(randomCmdrActive('a', 'b')).toBe(false);
     expect(randomCmdrActive('', '')).toBe(false);
   });
-  it('무작위 전장과 겹치면 1.5배', () => {
-    expect(RANDOM_CMDR_MUL * RANDOM_REWARD_MUL).toBeCloseTo(1.5);
+  it('무작위 전장과 겹치면 1.75배', () => {
+    expect(RANDOM_CMDR_MUL * RANDOM_REWARD_MUL).toBeCloseTo(1.75);
   });
 });

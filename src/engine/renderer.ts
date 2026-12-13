@@ -948,10 +948,10 @@ function drawRewindGhosts(ctx: CanvasRenderingContext2D, s: BattleState, ms: Mec
 const hash01 = (a: number, b: number) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 
 /**
- * 산란 둥지 점막 (3.32 → 4.46 다시 그림): 살아 있는 생체 막이 둥지에서 번져 나간다.
- * - 가장자리: 크기가 다른 혹 여러 개를 한 덩어리로 합쳐 울퉁불퉁하게, 바깥으로 가는 덩굴손이 땅을 더듬는다
- * - 몸통: 가운데가 두껍고(진하고) 가장자리로 갈수록 얇아진다. 젖은 듯 번들거리는 점·주름
- * - 핏줄: 둥지에서 갈라져 뻗고, 연두빛 맥동이 바깥으로 흐른다
+ * 산란 둥지 점막 (3.32 → 4.46 → 4.77 다시 그림): 둥지 뿌리에서 번져 나간 균사 매트.
+ * - 색: 보라빛 살갗을 버리고, 젖은 흙빛(암갈·올리브)에 연두 핏줄이 비치는 균사 막
+ * - 가장자리: 원·혹 도장이 아니라 굽이치는 한 줄 윤곽, 바깥으로 갈수록 흐려지고 끝에 연두 테가 숨쉰다
+ * - 뿌리: 둥지에서 갈라져 나가 다시 갈라지는 균사 줄기, 그 위로 빛 알갱이가 흘러 나간다
  */
 function drawCreep(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, cid: string, t: number): void {
   if (!ms.nests?.length) return;
@@ -966,93 +966,84 @@ function drawCreep(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicSt
     const r = (nm ? nm.creepStart + (nm.creepRadius - nm.creepStart) * Math.min(1, Math.max(0, (s.time - n.spawnedAt) / nm.creepGrow)) : 170) * pop; // mechanics.nestCreepRadius 와 같은 식
     if (r < 4) continue;
     const cx = n.pos.x, cy = n.pos.y;
-    // 넓어지는 동안은 덩굴손이 더 길게 뻗어 땅을 더듬는다
     const growing = nm ? (s.time - n.spawnedAt) < nm.creepGrow : false;
-    const breathe = 1 + 0.015 * Math.sin(t * 1.3 + id);
-
-    // 1) 덩굴손: 가장자리 밖으로 가늘어지며 뻗는다 (막 아래에 먼저)
-    ctx.lineCap = 'round';
-    for (let k = 0; k < 26; k++) {
-      const a = (k / 26) * TAU + hash01(id, k) * 0.2;
-      const len = r * (0.12 + 0.22 * hash01(k, id)) * (growing ? 1.5 + 0.25 * Math.sin(t * 1.1 + k) : 1);
-      const wob = Math.sin(t * 0.7 + k) * 0.06;
-      const x0 = cx + Math.cos(a) * r * 0.86, y0 = cy + Math.sin(a) * r * 0.86;
-      const x1 = cx + Math.cos(a + 0.08 + wob) * (r + len * 0.5), y1 = cy + Math.sin(a + 0.08 + wob) * (r + len * 0.5);
-      const x2 = cx + Math.cos(a - 0.04 + wob) * (r + len), y2 = cy + Math.sin(a - 0.04 + wob) * (r + len);
-      ctx.strokeStyle = '#2a1a2a'; ctx.globalAlpha = 0.55; ctx.lineWidth = px(5);
-      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x1, y1, (x1 + x2) / 2, (y1 + y2) / 2); ctx.stroke();
-      ctx.lineWidth = px(2.2); ctx.globalAlpha = 0.45;
-      ctx.beginPath(); ctx.moveTo((x1 + x2) / 2, (y1 + y2) / 2); ctx.lineTo(x2, y2); ctx.stroke();
-    }
-
-    // 2) 몸통: 혹 여러 개를 하나의 경로로 합쳐 한 번에 칠한다 (겹쳐도 진해지지 않음)
-    const body = () => {
+    // 굽이치는 윤곽: 둥지마다 다른 물결 몇 개를 겹친다 (효과 범위 r 과 거의 맞도록 평균 1.0)
+    const p1 = hash01(id, 1) * TAU, p2 = hash01(id, 2) * TAU, p3 = hash01(id, 3) * TAU;
+    const edge = (a: number) => r * (0.97 + 0.06 * Math.sin(3 * a + p1) + 0.035 * Math.sin(5 * a + p2) + 0.018 * Math.sin(9 * a + p3) + 0.008 * Math.sin(t * 0.9 + a * 4));
+    const outline = (k: number) => {
       ctx.beginPath();
-      ctx.moveTo(cx + r * 0.82, cy); ctx.arc(cx, cy, r * 0.82 * breathe, 0, TAU);
-      for (let k = 0; k < 30; k++) {
-        const a = (k / 30) * TAU + (hash01(id + 3, k) - 0.5) * 0.25;
-        const lr = r * (0.08 + 0.2 * hash01(k + 7, id) ** 1.5) * (1 + 0.05 * Math.sin(t * 0.9 + k * 1.7));
-        const d = r * (0.78 + 0.2 * hash01(k + 21, id + 5)) - lr * 0.6;
-        const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
-        ctx.moveTo(x + lr, y); ctx.arc(x, y, lr, 0, TAU);
+      for (let i = 0; i <= 96; i++) {
+        const a = (i / 96) * TAU, d = edge(a) * k;
+        if (i === 0) ctx.moveTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d); else ctx.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d);
+      }
+      ctx.closePath();
+    };
+
+    // 1) 번진 가장자리 안개: 한 겹 더 넓게 옅게 (막이 땅에 스며든 자리)
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = 'rgba(46,40,16,0.26)'; outline(1.07); ctx.fill();
+    // 2) 몸통: 둥지 곁은 두껍고 따뜻한 흙빛, 바깥으로 갈수록 얇고 어둡게
+    const g = ctx.createRadialGradient(cx, cy, n.radius * 0.6, cx, cy, r * 1.02);
+    g.addColorStop(0, 'rgba(78,62,26,0.96)'); g.addColorStop(0.35, 'rgba(60,50,22,0.93)');
+    g.addColorStop(0.75, 'rgba(44,40,18,0.86)'); g.addColorStop(1, 'rgba(34,32,14,0.72)');
+    ctx.fillStyle = g; outline(1); ctx.fill();
+    // 3) 숨쉬는 테: 어두운 홈 위에 가는 연두 선 (효과가 닿는 끝을 알려 준다)
+    ctx.strokeStyle = '#15130a'; ctx.lineWidth = px(4); ctx.globalAlpha = 0.4; outline(1); ctx.stroke();
+    ctx.strokeStyle = '#b6d45a'; ctx.lineWidth = px(1.6); ctx.globalAlpha = 0.3 + 0.12 * Math.sin(t * 1.8 + id); outline(1); ctx.stroke();
+
+    // 4) 균사 뿌리: 둥지에서 갈라져 나가 두 번 더 갈라진다. 넓어지는 동안은 끝이 테 밖까지 더듬는다
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const mains: [number, number][][] = [];
+    const branch = (x: number, y: number, ang: number, len: number, w: number, depth: number, seed: number, keep?: [number, number][]) => {
+      const pts: [number, number][] = [[x, y]];
+      for (let k = 1; k <= 4; k++) {
+        ang += (hash01(seed, k) - 0.5) * 0.55;
+        x += Math.cos(ang) * len / 4; y += Math.sin(ang) * len / 4;
+        pts.push([x, y]);
+      }
+      const line = () => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]); };
+      ctx.strokeStyle = '#17140a'; ctx.lineWidth = px(w); ctx.globalAlpha = 0.6; line(); ctx.stroke();
+      ctx.strokeStyle = '#a9c84e'; ctx.lineWidth = px(Math.max(0.8, w * 0.32)); ctx.globalAlpha = 0.3 + depth * -0.06; line(); ctx.stroke();
+      if (keep) keep.push(...pts);
+      if (depth < 2) {
+        const [bx, by] = pts[2];
+        const side = hash01(seed, 9) > 0.5 ? 1 : -1;
+        branch(bx, by, ang + side * (0.5 + hash01(seed, 10) * 0.3), len * 0.5, w * 0.6, depth + 1, seed * 3 + 1);
+        branch(x, y, ang - side * 0.35, len * 0.42, w * 0.55, depth + 1, seed * 5 + 2);
       }
     };
-    const g = ctx.createRadialGradient(cx, cy, n.radius * 0.6, cx, cy, r * 1.05);
-    g.addColorStop(0, 'rgba(74,32,58,1)'); g.addColorStop(0.45, 'rgba(56,30,58,0.97)'); g.addColorStop(0.8, 'rgba(42,28,48,0.9)'); g.addColorStop(1, 'rgba(34,26,40,0.78)');
-    // 테두리는 합친 덩어리의 바깥선만 보이게: 굵은 선을 먼저 긋고 그 위를 몸통으로 덮는다
-    ctx.strokeStyle = '#120a12'; ctx.lineWidth = px(7); ctx.globalAlpha = 0.55; body(); ctx.stroke();
-    ctx.strokeStyle = '#8fb84a'; ctx.lineWidth = px(3); ctx.globalAlpha = 0.3 + 0.1 * Math.sin(t * 2 + id); body(); ctx.stroke();
-    ctx.fillStyle = g; ctx.globalAlpha = 1;
-    body(); ctx.fill('nonzero');
-    // 3) 주름: 짧게 휜 어두운 골과 그 옆의 옅은 등성이 (살갗 결)
-    ctx.lineCap = 'round';
-    for (let k = 0; k < 70; k++) {
-      const a = hash01(id + 11, k) * TAU, d = Math.sqrt(hash01(k + 3, id + 11)) * r * 0.88;
-      if (d < n.radius * 1.1) continue;
-      const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
-      const L = 6 + hash01(k, id + 13) * 16, ang = a + Math.PI / 2 + (hash01(k + 9, id) - 0.5) * 1.2;
-      const ux = Math.cos(ang) * L / 2, uy = Math.sin(ang) * L / 2, bx = -uy * 0.35, by = ux * 0.35;
-      ctx.strokeStyle = '#170c16'; ctx.lineWidth = px(1.6); ctx.globalAlpha = 0.5;
-      ctx.beginPath(); ctx.moveTo(x - ux, y - uy); ctx.quadraticCurveTo(x + bx, y + by, x + ux, y + uy); ctx.stroke();
-      ctx.strokeStyle = '#8a5a86'; ctx.lineWidth = px(1); ctx.globalAlpha = 0.22;
-      ctx.beginPath(); ctx.moveTo(x - ux + 1.5, y - uy + 1.5); ctx.quadraticCurveTo(x + bx + 1.5, y + by + 1.5, x + ux + 1.5, y + uy + 1.5); ctx.stroke();
-    }
-    // 혹과 번들거림: 고정된 자리의 작은 혹과 반짝임
-    for (let k = 0; k < 40; k++) {
-      const a = hash01(id, k + 50) * TAU, d = Math.sqrt(hash01(k + 50, id)) * r * 0.9;
-      const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
-      const sz = 2 + hash01(k, id + 9) * 5;
-      ctx.fillStyle = '#1c1020'; ctx.globalAlpha = 0.45;
-      ctx.beginPath(); ctx.ellipse(x, y, sz, sz * 0.7, a, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#c9a6c4'; ctx.globalAlpha = 0.18 + 0.12 * Math.sin(t * 1.6 + k);
-      ctx.beginPath(); ctx.arc(x - sz * 0.3, y - sz * 0.3, sz * 0.35, 0, TAU); ctx.fill();
+    const reach = growing ? 1.12 + 0.04 * Math.sin(t * 1.1) : 0.98;
+    for (let k = 0; k < 11; k++) {
+      const a = (k / 11) * TAU + hash01(id, k + 40) * 0.4;
+      const pts: [number, number][] = [];
+      branch(cx + Math.cos(a) * n.radius * 0.9, cy + Math.sin(a) * n.radius * 0.9, a, (edge(a) - n.radius) * reach * (0.62 + 0.12 * hash01(k, id)), 4.2, 0, id * 31 + k, pts);
+      mains.push(pts);
     }
 
-    // 4) 핏줄: 둥지에서 갈라져 나가는 연두빛 줄기 + 바깥으로 흐르는 맥동
-    for (let k = 0; k < 9; k++) {
-      const a = (k / 9) * TAU + id * 0.7;
-      const bend = (hash01(id, k + 90) - 0.5) * 0.7;
-      const ex = cx + Math.cos(a + bend) * r * 0.92, ey = cy + Math.sin(a + bend) * r * 0.92;
-      const mx = cx + Math.cos(a - bend * 0.5) * r * 0.5, my = cy + Math.sin(a - bend * 0.5) * r * 0.5;
-      const sx = cx + Math.cos(a) * n.radius, sy = cy + Math.sin(a) * n.radius;
-      ctx.strokeStyle = '#1a0f18'; ctx.lineWidth = px(3.4); ctx.globalAlpha = 0.5;
-      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx, my, ex, ey); ctx.stroke();
-      ctx.strokeStyle = '#9cc64e'; ctx.lineWidth = px(1.4); ctx.globalAlpha = 0.42;
-      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.quadraticCurveTo(mx, my, ex, ey); ctx.stroke();
-      // 곁가지
-      const bt = 0.55, bx = (1 - bt) ** 2 * sx + 2 * (1 - bt) * bt * mx + bt * bt * ex, by = (1 - bt) ** 2 * sy + 2 * (1 - bt) * bt * my + bt * bt * ey;
-      const ba = a + (hash01(k, id) > 0.5 ? 0.5 : -0.5);
-      ctx.lineWidth = px(1); ctx.globalAlpha = 0.32;
-      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(ba) * r * 0.25, by + Math.sin(ba) * r * 0.25); ctx.stroke();
-      // 맥동: 줄기를 따라 바깥으로 흐르는 빛 덩이
-      const ph = (t * 0.45 + k / 9) % 1;
-      const px0 = (1 - ph) ** 2 * sx + 2 * (1 - ph) * ph * mx + ph * ph * ex, py0 = (1 - ph) ** 2 * sy + 2 * (1 - ph) * ph * my + ph * ph * ey;
-      ctx.fillStyle = '#e2f7a8'; ctx.globalAlpha = 0.75 * (1 - ph * 0.6);
-      ctx.beginPath(); ctx.arc(px0, py0, 2.6, 0, TAU); ctx.fill();
+    // 5) 숨구멍: 막 위에 고정된 자리의 작은 구멍, 안쪽에 젖은 연두 반짝임
+    for (let k = 0; k < 34; k++) {
+      const a = hash01(id, k + 50) * TAU, d = Math.sqrt(hash01(k + 50, id)) * r * 0.88;
+      if (d < n.radius * 1.2) continue;
+      const x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d;
+      const sz = 1.6 + hash01(k, id + 9) * 3.6;
+      ctx.fillStyle = '#120f07'; ctx.globalAlpha = 0.55;
+      ctx.beginPath(); ctx.ellipse(x, y, sz, sz * 0.75, a, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#d6ee84'; ctx.globalAlpha = 0.16 + 0.12 * Math.sin(t * 1.4 + k);
+      ctx.beginPath(); ctx.arc(x - sz * 0.25, y - sz * 0.25, sz * 0.4, 0, TAU); ctx.fill();
+    }
+
+    // 6) 맥동: 큰 뿌리를 따라 바깥으로 흐르는 빛 알갱이
+    for (let k = 0; k < mains.length; k++) {
+      const pts = mains[k];
+      if (pts.length < 2) continue;
+      const ph = (t * 0.4 + k / mains.length) % 1, f = ph * (pts.length - 1), i = Math.floor(f), u = f - i;
+      const [ax, ay] = pts[i], [bx, by] = pts[Math.min(i + 1, pts.length - 1)];
+      ctx.fillStyle = '#ecf8b4'; ctx.globalAlpha = 0.8 * (1 - ph * 0.7);
+      ctx.beginPath(); ctx.arc(ax + (bx - ax) * u, ay + (by - ay) * u, 2.4, 0, TAU); ctx.fill();
     }
   }
   ctx.globalAlpha = 1;
-  ctx.lineCap = 'butt';
+  ctx.lineCap = 'butt'; ctx.lineJoin = 'miter';
 }
 
 function drawBuildsAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, col: string): void {
