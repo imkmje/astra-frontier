@@ -13,6 +13,7 @@ import { spawnUnit } from './spawn';
 import { brawlLanded, brawlSwing } from './brawl';
 import { resolveGlobal } from './stats';
 import { blockedAt, navOf } from './nav';
+import { ULT_BOSS_PCT_CAP, ULT_BOSS_PCT_WINDOW, ULT_PCT_HIT_CAP, ULT_PCT_PER, ultContext, ultTuning } from './ultPower';
 
 /** 시뮬레이션 실행 중 바뀌지 않는 참조 정보 */
 export interface BattleCtx {
@@ -45,11 +46,24 @@ export function unitColor(ctx: BattleCtx, u: UnitState): string {
 /* ───────────── 피해 ───────────── */
 
 /** 방어막 → 장갑 순으로 피해 적용. 장갑은 피해를 최소 20% 까지만 깎는다(무적 방지) */
+/** 5.2 궁극기 한 대가 더 주는 최대 체력 비례 피해 */
+export function ultPctExtra(s: BattleState, u: UnitState, raw: number): number {
+  let pct = Math.min(ULT_PCT_HIT_CAP, raw / ULT_PCT_PER);
+  if (unitById.get(u.defId)?.tags.includes('boss')) {
+    if (!u.ultPct || s.time - u.ultPct.since > ULT_BOSS_PCT_WINDOW) u.ultPct = { since: s.time, sum: 0 };
+    pct = Math.max(0, Math.min(pct, (ultContext()?.bossCap ?? ULT_BOSS_PCT_CAP) - u.ultPct.sum));
+    u.ultPct.sum += pct;
+  }
+  return Number.isFinite(u.stats.maxHp) ? u.stats.maxHp * pct : 0;
+}
+
 export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: number, attackerUid: number | null = null, pierce = 0): void {
   if (attackerUid !== null && attackerUid >= 0) u.lastAttacker = attackerUid;
   if (u.hp <= 0 || raw <= 0) return;
   // 4.47 버티기 중에는 피해를 받지 않는다
   if (u.invulnUntil !== undefined && s.time < u.invulnUntil) return;
+  // 5.2 궁극기 피해: 고정 피해에 더해 최대 체력 비례 피해 (보스는 일정 시간 동안 합쳐 상한)
+  if (ultTuning.pct && ultContext() && u.side === 'enemy') raw += ultPctExtra(s, u, raw);
   // 4.50 시간 정지: 받은 피해를 모아 두었다가 풀릴 때 한꺼번에 (ultimate.ts → releaseStasis)
   if (u.stasisUntil !== undefined && s.time < u.stasisUntil) { u.stasisBank = (u.stasisBank ?? 0) + raw; u.hitFlash = 0.05; return; }
   // 받는 피해 배율 (로건 진형·엄폐 기갑병 오라 등). 방어막·장갑보다 먼저 적용

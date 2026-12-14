@@ -11,6 +11,11 @@ import { mechanicHint } from '../src/ui/mechanicHint';
 import { missions, commanders } from '../src/data/registry';
 import { MASTERY_TREES, masteredMechanic } from '../src/data/mastery';
 import { kitFor } from '../src/render3d/originKits';
+import { ultTuning } from '../src/engine/ultPower';
+import { afterEach, beforeEach } from 'vitest';
+// 5.2: 이 파일은 궁극기의 고정 피해·동작을 잰다 (큰 체력 표적을 쓰므로 비례 피해는 끈다. 비례 피해는 ultPower.test)
+beforeEach(() => { ultTuning.pct = false; });
+afterEach(() => { ultTuning.pct = true; });
 
 function setup(level = 10) {
   const mission = missions.find((m) => m.id === 'relayCapture') ?? missions[0];

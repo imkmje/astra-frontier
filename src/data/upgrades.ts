@@ -270,6 +270,15 @@ export const researchNodes: ResearchNodeDef[] = [
     requires: [{ nodeId: 'rs3_ultCapacitor', rank: 2 }],
   },
   {
+    id: 'rs3_ultBreaker', branch: 'command',
+    name: '보스 관통 탄두',
+    description: '궁극기가 보스에게 주는 체력 비례 피해의 상한(20초에 보스 체력의 5%)이 랭크마다 1%p 늘어납니다. (궁극기 축전기 1랭크 필요)',
+    maxRank: 3,
+    costPerRank: [120, 180, 250],
+    modifiersPerRank: [{ stat: 'ultBossCap', op: 'add', value: 0.01 }],
+    requires: [{ nodeId: 'rs3_ultCapacitor', rank: 1 }],
+  },
+  {
     id: 'rs3_mechWarmup', branch: 'command',
     name: '장치 예열',
     description: '고유 장치가 랭크마다 5% 빨리 충전됩니다.',

@@ -16,6 +16,7 @@ import { heroDefOf, heroUnit } from './hero';
 import { releaseStasis, ultSpecial } from './mechanics';
 import type { BattleCtx } from './combat';
 import { resolveGlobal } from './stats';
+import { inUltOf, isDamageUlt, scaleUltEffect, scaleUltSpecial, ultMulOf } from './ultPower';
 import { ULT_BURST_S, ULT_UNLOCK } from './types';
 import type { BattleState, CommanderDef, MechanicOwner, UltState, UltimateDef, UnitState, Vec2 } from './types';
 
@@ -37,9 +38,9 @@ export type UltCastResult = { ok: true } | { ok: false; reason: 'locked' | 'char
 /** 전투 시작 때 게이지를 만든다 (해금이 안 됐거나 궁극기가 없으면 만들지 않는다) */
 export function initUlt(main: CommanderDef, level: number, ally: CommanderDef | null, allyLevel: number): BattleState['ult'] {
   const out: NonNullable<BattleState['ult']> = {};
-  const fresh = (c: CommanderDef): UltState => ({ commanderId: c.id, charge: ULT_START, uses: 0 });
-  if (main.ultimate && level >= ULT_UNLOCK) out.player = fresh(main);
-  if (ally?.ultimate && allyLevel >= ULT_UNLOCK) out.allyAI = fresh(ally);
+  const fresh = (c: CommanderDef, lv: number): UltState => ({ commanderId: c.id, charge: ULT_START, uses: 0, level: lv });
+  if (main.ultimate && level >= ULT_UNLOCK) out.player = fresh(main, level);
+  if (ally?.ultimate && allyLevel >= ULT_UNLOCK) out.allyAI = fresh(ally, allyLevel);
   return out.player || out.allyAI ? out : undefined;
 }
 
@@ -138,12 +139,18 @@ export function castUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner, pos:
   st.lastAt = s.time;
   st.burst = 0;
   const k = s.areaMul?.[who] ?? 1;
-  for (const e of ult.effects) {
-    const fx = startEffect(s, scaleEffect(e, k), 'player', at, dir, 1, `ult_${st.commanderId}`);
-    fx.ult = true;
-    fx.owner = who;
-  }
-  if (ult.special && !startUltRun(s, ctx, ult.special, at, dir, who, ult.targeting.type === 'line' ? ult.targeting.length : 0)) ultSpecial(s, ctx, ult.special, at, who);
+  // 5.2 소환·강화·조종형은 레벨만큼 키운다 (피해형은 비례 피해가 맡는다: ultPower.ts)
+  const mul = ultMulOf(s, who);
+  const grow = !isDamageUlt(ult);
+  inUltOf(s, who, () => {
+    for (const e of ult.effects) {
+      const fx = startEffect(s, scaleEffect(grow ? scaleUltEffect(e, mul) : e, k), 'player', at, dir, 1, `ult_${st.commanderId}`);
+      fx.ult = true;
+      fx.owner = who;
+    }
+    const sp = ult.special && grow ? scaleUltSpecial(ult.special, mul) : ult.special;
+    if (sp && !startUltRun(s, ctx, sp, at, dir, who, ult.targeting.type === 'line' ? ult.targeting.length : 0)) ultSpecial(s, ctx, sp, at, who);
+  });
   sound(s, 'ult');
   emit(s, 'ring', at, ULT_COLOR, { life: 0.9, size: 260 });
   s.shake = Math.min(1, s.shake + (ult.fx?.shake ?? 0.4));

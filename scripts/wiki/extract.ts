@@ -2,6 +2,7 @@
  * 위키 데이터 뽑기: 게임 데이터(레지스트리·기원·장·도전 과제·업데이트 기록)를 위키용 JSON 하나로 묶는다.
  * scripts/wiki/build.mjs 가 vite 로 이 파일을 불러 쓴다 (import.meta.glob 때문에 vite 를 거친다).
  */
+import { ultPowerNote } from '../../src/engine/ultPower';
 import { commanders, missions, enemyUnits, deputyOnly } from '../../src/data/registry';
 import { ORIGINS, ORIGIN_NAME, originOf } from '../../src/data/origins';
 import { CHAPTERS, chapterOf } from '../../src/data/chapters';
@@ -88,7 +89,7 @@ export function extract() {
       doctrines: (c.doctrines ?? []).map((d) => ({ name: d.name, desc: d.description, lv: d.unlockLevel })),
       skills: c.skills.map(skill),
       mechanic: c.mechanic ? { name: c.mechanic.name, desc: (c.mechanic as { description?: string }).description ?? '' } : null,
-      ultimate: c.ultimate ? { name: c.ultimate.name, desc: c.ultimate.description } : null,
+      ultimate: c.ultimate ? { name: c.ultimate.name, desc: `${c.ultimate.description} ${ultPowerNote(c.ultimate, 12)}` } : null,
       hero: c.hero ? { call: c.hero.callName ?? '거신', unit: unit(c.hero.unit), respawn: c.hero.respawnSec, rankKills: c.hero.rankKills,
         evolve: (c.hero.evolve ?? []).map((e) => ({ tier: e.atTier, name: e.name, description: e.description })),
         lines: c.hero.lines ? { tier: c.hero.lines.tier ?? [], boss: Object.entries(c.hero.lines.boss).map(([id, t]) => ({ boss: id === 'default' ? '그 밖의 보스' : enemyUnits.find((u) => u.id === id)?.name ?? id, text: t })) } : null } : null,

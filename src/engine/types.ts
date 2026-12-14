@@ -56,7 +56,7 @@ export type StatKey =
   | 'alloyIncome' | 'etherIncome'
   | 'startAlloy' | 'startEther'
   /** 4.85 지휘 궤도 연구 (전역): 영웅 부활 시간·궁극기 충전 속도·궁극기 시작 충전·장치 충전 속도·장치 범위·개척 데이터·경험치 배율 */
-  | 'heroRespawn' | 'ultCharge' | 'ultStart' | 'mechCharge' | 'mechArea' | 'dataReward' | 'expReward';
+  | 'heroRespawn' | 'ultCharge' | 'ultStart' | 'ultBossCap' | 'mechCharge' | 'mechArea' | 'dataReward' | 'expReward';
 
 /** 버프/디버프 대상 필터. 비어 있으면 "모든 아군 유닛" */
 export interface UnitFilter {
@@ -866,6 +866,8 @@ export interface Loadout {
 /** 4.48 궁극기 게이지 상태 */
 export interface UltState {
   commanderId: Id;
+  /** 5.2 쓰는 사령관의 레벨 (레벨 보정용). 예전 저장에는 없다 */
+  level?: number;
   /** 0~1 */
   charge: number;
   uses: number;
@@ -1168,6 +1170,8 @@ export interface UnitState {
   siegeMul: number;
   /** 일시 버프 (스킬 등) */
   /** key 가 있으면 같은 key 버프는 하나만 유지(오라) */
+  /** 5.2 보스가 받은 궁극기 비례 피해 합 (상한 계산용) */
+  ultPct?: { since: number; sum: number };
   buffs: Array<{ modifiers: StatModifier[]; until: number; key?: string; /** 걸린 시각 (변이 변태 연출용) */ since?: number; /** 4.45 걸려 있는 동안 평타 탄을 이것으로 바꾼다 (과부하 폭주) */ projectile?: ProjectileDef }>;
   /** (1.3) 보스 단계 (지난 단계 수) */
   phase?: number;

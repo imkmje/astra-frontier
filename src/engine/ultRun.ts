@@ -5,6 +5,7 @@
 import { unitById } from '../data/registry';
 import { applyBurn, BURN_COLOR, damageArea, damageUnit, dist2, type BattleCtx } from './combat';
 import { startEffect } from './effects';
+import { inUltOf, ULT_BOSS_MUL as BOSS_MUL } from './ultPower';
 import { emit, sound } from './fx';
 import { heroAbsorbPulse, heroGuard, heroUnit } from './hero';
 import { blockedAt, navOf } from './nav';
@@ -18,8 +19,6 @@ export const DIVE_RISE_END = 0.3, DIVE_FALL_START = 0.5;
 /** 4.76.2 버튼을 누르고 이만큼(초) 지나도 자리를 안 고르면 제자리로 내려온다 */
 export const DIVE_HOLD_MAX = 8;
 
-/** 궁극기 피해는 보스에게 절반 (effects.ts 의 ULT_BOSS_MUL 과 같은 값) */
-const BOSS_MUL = 0.5;
 /** 4.67 레녹스 비행 포격 광선 (그림만: 피해는 damageArea 로 따로 준다) */
 const SKY_RAY: ProjectileDef = { style: 'rail', speed: 0, color: '#ffe9a8', trailLength: 0, splashRadius: 0, fromY: 6, linger: 0.45, beamWidth: 2.4 };
 /** 4.56 망자의 행진: 끝날 때 터지는 파동 반지름·빛 */
@@ -279,7 +278,7 @@ export function diveLanding(ctx: BattleCtx, from: Vec2, pos: Vec2): Vec2 {
 export function updateUltRuns(s: BattleState, ctx: BattleCtx): void {
   const runs = s.ultRuns;
   if (!runs?.length) return;
-  s.ultRuns = runs.filter((r) => step(s, ctx, r));
+  s.ultRuns = runs.filter((r) => inUltOf(s, r.who, () => step(s, ctx, r)));
 }
 
 /** 한 틱. 계속 돌면 true */

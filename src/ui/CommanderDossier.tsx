@@ -4,6 +4,7 @@
  * 능력 단추: 스킬 셋 · 고유 장치 · 궁극기(그림), 그 옆 글자 단추: 고유 능력(교리) · 병력 · 사연.
  * 아직 레벨이 안 된 스킬·병종·교리는 흐리게, 몇 레벨에 풀리는지 적는다.
  */
+import { ultPowerNote } from '../engine/ultPower';
 import { ARMY_CAP, HERO_ARMY_PENALTY, ULT_UNLOCK } from '../engine/types';
 import { Fragment, useState, type ReactNode } from 'react';
 import { SkillIcon, paintedIcon } from './SkillIcon';
@@ -45,7 +46,7 @@ export function CommanderDossier({ c, level, doctrineId, expRatio, medal }: { c:
     ...(c.mechanic ? [{ key: 'mech', kind: 'icon', label: c.mechanic.name, icon: <AbilityArt id={`mech_${c.id}`} fallback={<MechGlyph />} />,
       meta: '고유 장치', body: c.mechanic.description } as Pane] : []),
     ...(c.ultimate ? [{ key: 'ult', kind: 'icon', label: c.ultimate.name, locked: level < ULT_UNLOCK, icon: <AbilityArt id={`ult_${c.id}`} fallback={<UltGlyph />} />,
-      meta: level < ULT_UNLOCK ? `궁극기 · ${ULT_UNLOCK}레벨에 해금` : '궁극기 · 게이지가 차면 한 판에 두세 번', body: c.ultimate.description } as Pane] : []),
+      meta: level < ULT_UNLOCK ? `궁극기 · ${ULT_UNLOCK}레벨에 해금` : '궁극기 · 게이지가 차면 한 판에 두세 번', body: `${c.ultimate.description} ${ultPowerNote(c.ultimate, level)}` } as Pane] : []),
     { key: 'passive', kind: 'text', label: doctrine ? '교리' : '고유 능력', meta: doctrine ? `교리 · ${ability.name}` : `고유 능력 · ${ability.name}`,
       body: <>
         <p>{ability.description}</p>

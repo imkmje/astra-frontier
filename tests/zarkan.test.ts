@@ -9,6 +9,11 @@ import { castSkill, createBattle, step } from '../src/engine/simulation';
 import { spawnUnit } from '../src/engine/spawn';
 import { ULT_UNLOCK, castUlt } from '../src/engine/ultimate';
 import type { BattleState, UnitState } from '../src/engine/types';
+import { ultTuning } from '../src/engine/ultPower';
+import { afterEach, beforeEach } from 'vitest';
+// 5.2: 이 파일은 궁극기의 고정 피해·동작을 잰다 (큰 체력 표적을 쓰므로 비례 피해는 끈다. 비례 피해는 ultPower.test)
+beforeEach(() => { ultTuning.pct = false; });
+afterEach(() => { ultTuning.pct = true; });
 
 function battle(level = ULT_UNLOCK) {
   const { state: s, ctx } = createBattle({

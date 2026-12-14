@@ -9,6 +9,7 @@ import { randRange } from './rng';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
 import { matchesFilter, refreshUnitStats } from './stats';
+import { inUltOf, ULT_BOSS_MUL } from './ultPower';
 import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, UnitState, Vec2 } from './types';
 
 export function startEffect(
@@ -22,8 +23,8 @@ export function startEffect(
   return fx;
 }
 
-/** 4.48 궁극기 효과는 보스에게 절반만 */
-export const ULT_BOSS_MUL = 0.5;
+/** 4.48 궁극기 효과는 보스에게 줄여서 (5.2: 절반 → 70%, 값은 ultPower.ts) */
+export { ULT_BOSS_MUL };
 const isBoss = (u: UnitState): boolean => !!unitById.get(u.defId)?.tags.includes('boss');
 const bossK = (fx: ActiveEffectState, u: UnitState): number => (fx.ult && isBoss(u) ? ULT_BOSS_MUL : 1);
 
@@ -41,7 +42,8 @@ export function updateEffects(s: BattleState, ctx: BattleCtx, dt: number, contro
   for (const fx of s.effects) {
     if (fx.done) continue;
     fx.elapsed += dt;
-    run(s, ctx, fx, dt, controllerOfSide);
+    if (fx.ult) inUltOf(s, fx.owner, () => run(s, ctx, fx, dt, controllerOfSide));
+    else run(s, ctx, fx, dt, controllerOfSide);
   }
   if (s.effects.some((e) => e.done)) s.effects = s.effects.filter((e) => !e.done);
 }
@@ -89,7 +91,7 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
         const r = Math.sqrt(randRange(s, 0, 1)) * e.spread;
         const shell = startEffect(s, { kind: 'damageArea', radius: e.shellRadius, damage: e.damagePerShell, delay: 0.6 },
           fx.side, { x: fx.pos.x + Math.cos(a) * r, y: fx.pos.y + Math.sin(a) * r }, 0, fx.scale, fx.ult ? fx.sourceSkillId : undefined);
-        if (fx.ult) shell.ult = true;
+        if (fx.ult) { shell.ult = true; shell.owner = fx.owner; }
         fx.ticks++;
       }
       if (fx.ticks >= e.shells) fx.done = true;

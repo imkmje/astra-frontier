@@ -20,9 +20,9 @@ function battle(cmd: string, research: Record<string, number> = {}) {
 }
 
 describe('지휘 궤도 연구 (4.85)', () => {
-  it('10개가 있고, 갈래가 command 이며, 선행 연구가 모두 실제로 있다', () => {
+  it('11개가(5.2 보스 관통 탄두 포함) 있고, 갈래가 command 이며, 선행 연구가 모두 실제로 있다', () => {
     const cmd = researchNodes.filter((n) => n.branch === 'command');
-    expect(cmd).toHaveLength(10);
+    expect(cmd).toHaveLength(11);
     for (const n of cmd) {
       expect(n.costPerRank).toHaveLength(n.maxRank);
       for (const r of n.requires ?? []) expect(researchNodes.some((x) => x.id === r.nodeId)).toBe(true);

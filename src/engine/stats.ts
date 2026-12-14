@@ -7,7 +7,7 @@ import type { StatKey, StatModifier, UnitDef, UnitFilter, UnitStats, UnitState }
 /** 유닛 스탯이 아닌 전역 스탯 — 유닛 계산에서 제외 */
 const GLOBAL_STATS: ReadonlySet<StatKey> = new Set<StatKey>([
   'startAlloy', 'startEther', 'alloyIncome', 'etherIncome', 'skillCooldown', 'skillEtherCost', 'buildTime', 'unitCost',
-  'heroRespawn', 'ultCharge', 'ultStart', 'mechCharge', 'mechArea', 'dataReward', 'expReward',
+  'heroRespawn', 'ultCharge', 'ultStart', 'ultBossCap', 'mechCharge', 'mechArea', 'dataReward', 'expReward',
 ]);
 
 export function matchesFilter(def: UnitDef, f: UnitFilter | undefined): boolean {
