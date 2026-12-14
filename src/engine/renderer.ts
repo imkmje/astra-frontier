@@ -1280,7 +1280,7 @@ function drawRally(ctx: CanvasRenderingContext2D, p: Vec2, t: number): void {
 export const groundRingStyle = { fill: 0.04, stroke: 0.26, width: 1.8, player: '' as string, enemy: '' as string };
 
 /** 5.4.1 분신 고리·남은 시간 막대 색 (은백색) */
-const ECHO_RING = '#e6eefc';
+const ECHO_RING = '#ffcf5a';
 
 export function renderGroundLayer(
   ctx: CanvasRenderingContext2D, state: BattleState, mission: MissionDef,
@@ -1415,7 +1415,7 @@ export function renderScreenOverlay(
     if (!s || s.x < -40 || s.y < -40 || s.x > vp.width + 40 || s.y > vp.height + 40) continue;
     const w = Math.max(18, Math.min(60, u.radius * 1.6));
     if (left < 3 && Math.floor(state.time * 6) % 2 === 1) continue;
-    bar(ctx, s.x, s.y + 5.5, w, 2.6, left / total, left < 3 ? '#ffd9a0' : ECHO_RING);
+    bar(ctx, s.x, s.y + 5.5, w, 2.6, left / total, left < 3 ? '#ff7a5c' : ECHO_RING);
   }
   if (state.floatTexts.length) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';

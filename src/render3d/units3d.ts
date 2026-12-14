@@ -166,8 +166,8 @@ const BIO_GLOW = new THREE.Color(0xc58cff);
 const ALLY_STEEL = new THREE.Color(0x7d9cc0);
 const FRIEND_GREEN = 0x8ee05a;
 /** 잔향 분신 (3.8): 인스턴스 그리기라 반투명 대신 빛깔로 구분.
- * 5.4.1 리엔(청록)·에코(보라) 본대와 헷갈리지 않게 은백색으로 바꾸고, 사라지기 3초 전부터 깜박인다 */
-const ECHO_TINT = [2.45, 2.5, 2.65] as const;
+ * 5.4.1 리엔(청록)·에코(보라) 본대와 헷갈리지 않게 금색으로 바꾸고 (5.4.2 은백→금), 사라지기 3초 전부터 깜박인다 */
+const ECHO_TINT = [2.9, 2.2, 0.9] as const;
 const ECHO_FADE: [number, number, number] = [0, 0, 0];
 function echoTint(u: UnitState, now: number): readonly [number, number, number] {
   const left = u.expireAt === undefined ? Infinity : u.expireAt - now;

@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.4.2', date: '2026-12-14', kind: 'patch', title: '분신 금색',
+    changes: [
+      { category: '변경', text: '리엔·에코·카론의 분신 빛깔을 은백색에서 금색으로 바꿨습니다. 발밑 점선 고리와 남은 시간 막대도 금색이고, 사라지기 3초 전에는 막대가 주홍색으로 깜박입니다.' },
+      { category: '변경', text: '리엔 고유 장치·궁극기 그림 아이콘을 새로 그렸습니다.' },
+    ],
+  },
+  {
     version: '5.4.1', date: '2026-12-14', kind: 'patch', title: '일시정지 정보 창 · 분신 구분',
     changes: [
       { category: '신규', text: '일시정지하면 위쪽 안내 줄에 [정보] 버튼이 생깁니다. 내 사령관·부관·AI 아군의 스킬·고유 장치·궁극기 설명과, 이번 작전에 나오는 적(체력·장갑·설명)을 전투를 멈춘 채로 볼 수 있습니다. 초상은 작게 두었습니다.' },
