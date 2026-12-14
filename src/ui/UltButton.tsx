@@ -48,7 +48,7 @@ export function UltButton({ state: s, aiming, onUse, onInfo, onToast }: Props) {
           strokeDasharray={`${C * Math.min(1, st.charge)} ${C}`} transform="rotate(-90)" />
       </svg>
       {art
-        // 4.87.1: 그림이 있으면 「궁극기」 글자 자리에 그림. 차는 동안은 흐리게
+        // 5.0.1: 그림이 있으면 「궁극기」 글자 자리에 그림. 차는 동안은 흐리게
         ? <img src={art} alt="" aria-hidden draggable={false} style={{ ...S.art, filter: ready ? undefined : 'grayscale(0.7) brightness(0.6)' }} />
         : <span style={{ fontSize: 11, fontWeight: 700, color: ready ? '#ffe7a8' : 'var(--ink-dim)', position: 'relative' }}>궁극기</span>}
       <span style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.1, color: ready ? '#ffd36b' : 'var(--ink)', position: 'relative', textAlign: 'center', wordBreak: 'keep-all', maxWidth: '72%' }}>{ult.name}</span>

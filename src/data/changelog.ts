@@ -21,7 +21,7 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
-    version: '4.87.0', date: '2026-12-14', kind: 'minor', title: '페이즈 2 「귀환선」 개막 · 8장',
+    version: '5.0.0', date: '2026-12-14', kind: 'major', title: '페이즈 2 「귀환선」 개막 · 8장',
     changes: [
       { category: '신규', text: '페이즈 2 「귀환선」이 열렸습니다. 7장 「문 너머」를 끝내면 작전 목록에 나타납니다. 몇 해 뒤, 하늘에 본국 개척 연합 본대 함대가 뜹니다.' },
       { category: '신규', text: '8장 「귀환선」 작전 셋: 환영 행렬(호송) · 북쪽 공사장(점령과 버티기) · 첫 포성(보스: 강하 요새 「교두보」).' },

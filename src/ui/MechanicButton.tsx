@@ -319,7 +319,7 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
       }} state={aiming ? 'aim' : ready && fill !== null ? 'ready' : undefined}>
       {s.auto.mechanic && <span aria-hidden style={S.autoTag}>자동</span>}
       {art ? (
-        // 4.87.1: 그림이 있으면 왼쪽에 그림, 오른쪽에 이름과 상태
+        // 5.0.1: 그림이 있으면 왼쪽에 그림, 오른쪽에 이름과 상태
         <span style={S.row}>
           <img src={art} alt="" aria-hidden draggable={false} style={{ ...S.art, filter: ready ? undefined : 'grayscale(0.6) brightness(0.7)' }} />
           <span style={S.col}>
