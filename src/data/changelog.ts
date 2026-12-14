@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.1.0', date: '2026-12-14', kind: 'minor', title: '포르타 아스트라 · 첫 화면',
+    changes: [
+      { category: '신규', text: '게임 이름을 「PORTA ASTRA(포르타 아스트라)」로 바꿨습니다. 라틴어로 \'별의 문\'이라는 뜻입니다. 이름은 로마 비문체 글씨로 씁니다.' },
+      { category: '신규', text: '게임을 켜면 대표 그림 위에 이름이 뜨는 첫 화면이 나옵니다. 아무 데나 누르면 정비 화면으로 넘어가고, 이때 아이패드에서도 소리가 켜집니다.' },
+    ],
+  },
+  {
     version: '5.0.1', date: '2026-12-14', kind: 'patch', title: '출격 화면 새 모양',
     changes: [
       { category: '변경', text: '작전 고르기: 왼쪽에 장 탭(특별·1장~8장)을 두어 한 장씩 봅니다. 고른 작전은 큰 지도 위에 이름을 얹어 보여 줍니다.' },

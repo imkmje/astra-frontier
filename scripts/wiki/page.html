@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>아스트라 개척 전선 위키</title>
-<meta name="claude:search" content="태블릿 실시간 전술 게임 「아스트라 개척 전선」의 백과사전식 위키. 세계관, 세력(기원), 사령관과 부관, 적 세력, 이야기 장별 작전, 도전 과제, 업데이트 기록을 문서별로 나눠 링크로 오가며 읽는다. 위키 백과, 게임 공략 사전, 문서 목차와 각주가 있는 위키 문서 형식.">
+<title>포르타 아스트라 위키</title>
+<meta name="claude:search" content="태블릿 실시간 전술 게임 「포르타 아스트라」의 백과사전식 위키. 세계관, 세력(기원), 사령관과 부관, 적 세력, 이야기 장별 작전, 도전 과제, 업데이트 기록을 문서별로 나눠 링크로 오가며 읽는다. 위키 백과, 게임 공략 사전, 문서 목차와 각주가 있는 위키 문서 형식.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;600;800&display=swap">
 <style>
@@ -147,7 +147,7 @@ const box=(t,d,small='')=>`<div class="box"><b>${esc(t)}</b>${small?`<small>${es
 /* ───── 문서들 ───── */
 function mainDoc(){
   const d=Doc(), n=D.commanders.length, m=D.chapters.reduce((a,c)=>a+c.missions.length,0)+D.others.length;
-  const info=`<aside class="info"><div class="hd"><b>아스트라 개척 전선</b>Astra Frontier</div><table>
+  const info=`<aside class="info"><div class="hd"><b>포르타 아스트라</b>PORTA ASTRA</div><table>
   <tr><th>장르</th><td>실시간 전술(RTS)</td></tr><tr><th>기기</th><td>태블릿 가로 화면(아이패드·갤럭시 탭), 웹 브라우저</td></tr>
   <tr><th>최신 버전</th><td>${link('changelog',D.version)} (${esc(D.date)})</td></tr>
   <tr><th>사령관</th><td>${link('commanders',n+'명')}</td></tr><tr><th>전속 부관</th><td>${D.deputies.length}명</td></tr>
@@ -167,7 +167,7 @@ function mainDoc(){
   d.h3('궁극기',`<p>사령관 12레벨에 풀린다. 사령관 ${ults}명이 저마다 다른 궁극기를 갖고 있으며, 쓰는 순간 전투가 잠깐 느려졌다가 원래 속도로 돌아온다.${d.note('4.53.0 업데이트 기록: 「내 궁극기가 나가는 순간 전투가 잠깐 느려졌다가 1초 안에 원래 속도로 돌아옵니다.」')}</p>`);
   if(D.relics) d.h3('중립 시설',`<p>일부 전장 한가운데에 주인 없는 옛 시설이 있다. 점령 지점처럼 곁에 머물러 빼앗으면 그쪽 편이 된다. 적도 빼앗을 수 있다.</p><div class="scroll"><table class="t"><thead><tr><th>시설</th><th>효과</th><th>나오는 작전</th></tr></thead><tbody>${D.relics.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td class="d">${esc(r.desc)}</td><td>${r.missions.map(esc).join(', ')}</td></tr>`).join('')}</tbody></table></div>`);
   d.h2('최근 업데이트',`<div class="log">${D.changelog.slice(0,3).map(logEntry).join('')}</div><p>${link('changelog','업데이트 기록 전체 보기')}</p>`);
-  return page({title:'아스트라 개척 전선',cats:[['게임','main'],['실시간 전술','main']],info,d});
+  return page({title:'포르타 아스트라',cats:[['게임','main'],['실시간 전술','main']],info,d});
 }
 function commandersDoc(){
   const d=Doc();
@@ -292,7 +292,7 @@ function historyDoc(){
 /* ───── 길 찾기 ───── */
 function route(){
   const h=decodeURIComponent(location.hash.slice(1))||'main';
-  let html=null, title='아스트라 개척 전선 위키';
+  let html=null, title='포르타 아스트라 위키';
   const c=D.commanders.find(x=>'c-'+hid(x.id)===h), dp=D.deputies.find(x=>'d-'+hid(x.id)===h);
   const o=D.origins.find(x=>'o-'+OID[x.id]===h), f=D.factions.find(x=>'f-'+x.id===h), ch=D.chapters.find(x=>'ch-'+x.n===h);
   if(c)html=commanderDoc(c);else if(dp)html=deputyDoc(dp);else if(o)html=originDoc(o);else if(f)html=factionDoc(f);else if(ch)html=chapterDoc(ch);
@@ -321,7 +321,7 @@ window.addEventListener('hashchange',route);
 fetch('data.json').then(r=>r.json()).then(data=>{
   D=data;
   docs=[
-    {t:'아스트라 개척 전선',h:'main',kind:'대문',k:''},{t:'사령관 목록',h:'commanders',kind:'목록',k:''},{t:'세계관',h:'world',kind:'문서',k:''},
+    {t:'포르타 아스트라',h:'main',kind:'대문',k:''},{t:'사령관 목록',h:'commanders',kind:'목록',k:''},{t:'세계관',h:'world',kind:'문서',k:''},
     {t:'이야기',h:'story',kind:'문서',k:''},{t:'도전 과제',h:'achievements',kind:'문서',k:D.achievements.map(a=>a.name).join(' ')},{t:'업데이트 기록',h:'changelog',kind:'문서',k:''},{t:'기록 보관소',h:'archive',kind:'문서',k:D.codex.map(e=>e.title).join(' ')},{t:'그때 그 전장',h:'history',kind:'문서',k:'역대 버전 화면 '+D.history.map(h=>h.version).join(' ')},
     ...D.commanders.map(c=>({t:c.name,h:'c-'+hid(c.id),kind:`사령관 · ${c.origin}`,k:[c.title,c.origin,c.ultimate?.name,c.mechanic?.name,...c.units.map(u=>u.name),...c.skills.map(s=>s.name)].join(' ')})),
     ...D.deputies.map(x=>({t:x.name,h:'d-'+hid(x.id),kind:'전속 부관',k:x.title})),

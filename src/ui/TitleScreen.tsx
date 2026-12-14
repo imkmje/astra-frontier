@@ -44,9 +44,7 @@ export function TitleScreen({ version, news, isNew, onStart }: { version: string
         ))}
       </div>
       <div className="title-text">
-        <span className="title-kicker">하늘문 사가 · 페이즈 2 귀환선</span>
-        <h1>아스트라<br />개척 전선</h1>
-        <span className="title-sub">제7개척 방위대</span>
+        <h1 className="title-logo" aria-label="포르타 아스트라"><small>PORTA</small>ASTRA</h1>
       </div>
       <p className="title-tap">화면을 눌러 시작</p>
       <footer className="title-foot">

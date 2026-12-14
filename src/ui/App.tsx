@@ -80,6 +80,8 @@ import { clearBattleSnapshot, loadBattleSnapshot, type BattleSnapshot } from '..
 import { decodeBugReport } from '../store/bugReport';
 import { UpdateBanner, useLatestVersion } from './UpdateBanner';
 import type { BattleSummary } from './ResultModal';
+import { TitleScreen } from './TitleScreen';
+import { changelog } from '../data/changelog';
 
 const commanderIds = commanders.map((c) => c.id);
 /** (4.12) 일일 목표에 쓰는 기원 목록 (사령관이 있는 기원만) */
@@ -188,6 +190,8 @@ export default function App() {
 
   const hasNewUpdate = save.lastSeenGameVersion === null || compareSemver(APP_VERSION, save.lastSeenGameVersion) > 0;
 
+  /** 5.1 게임 초기 화면: 켤 때 한 번. 점검용 주소(?debug·?unlock·?notitle)로 열면 건너뛴다 */
+  const [title, setTitle] = useState(() => !/[?&](debug|unlock|notitle)\b/.test(location.search));
   const latest = useLatestVersion();
   const saveRef = useRef(save);
   const sync = useCloudSync(saveRef, (merged) => commit(merged, true), (s) => reconcileSave(s, ctx));
@@ -421,6 +425,8 @@ export default function App() {
       expedition: true, carry: exp.carry, supplies: exp.sortie?.length ? exp.sortie : undefined });
   };
 
+  if (title) return <TitleScreen version={APP_VERSION} news={changelog[0]?.title} isNew={hasNewUpdate} onStart={() => setTitle(false)} />;
+
   if (battle) {
     return <Suspense fallback={<BattleLoading mission={battle.mission} commanderId={battle.loadout.mainCommanderId} />}><BattleScreen key={battle.run} unitColor={activeUnitColor(save)} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
       commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random} randomCmdr={battle.randomCmdr} marked={battle.marked} weekly={battle.weekly} mastery={battle.mastery} expedition={battle.expedition} carry={battle.carry} supplies={battle.supplies}
@@ -521,7 +527,7 @@ export default function App() {
   return (
     <div className="hq">
       <header className="hq-top">
-        <h1 className="hq-brand">아스트라 개척 전선<small>제7개척 방위대</small></h1>
+        <h1 className="hq-brand" aria-label="포르타 아스트라"><span className="brand-logo">PORTA ASTRA</span></h1>
         <span className="hq-fund" aria-label={`개척 데이터 ${save.account.frontierData}`}><CountUp value={save.account.frontierData} />개척 데이터</span>
         <nav className="hq-nav">
           <button data-sfx="open" onClick={() => setGrowth(true)}>성장{(canResearch || freeMastery > 0) && <i className="hq-dot" aria-label={canResearch ? '연구 가능' : '숙련 점수 남음'} />}</button>

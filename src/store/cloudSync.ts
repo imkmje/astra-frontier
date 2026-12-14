@@ -11,7 +11,7 @@ import { importSaveJson } from './saveManager';
 
 const SYNC_KEY = 'astra-frontier.sync';
 const FILE = 'astra-frontier-save.json';
-const DESC = '아스트라 개척 전선 세이브 (자동 연동)';
+const DESC = '포르타 아스트라 세이브 (자동 연동)';
 const API = 'https://api.github.com';
 
 export interface SyncConfig {
@@ -23,7 +23,7 @@ export interface SyncConfig {
 /** GitHub 개인 토큰 만들기 페이지: 이름·설명·권한(Gists 쓰기)·만료 없음을 미리 채운 주소 */
 export const TOKEN_CREATE_URL =
   'https://github.com/settings/personal-access-tokens/new'
-  + `?name=${encodeURIComponent('아스트라 개척 전선 연동')}`
+  + `?name=${encodeURIComponent('포르타 아스트라 연동')}`
   + `&description=${encodeURIComponent('게임 세이브를 비밀 gist 에 저장')}`
   + '&expires_in=none&gists=write';
 
