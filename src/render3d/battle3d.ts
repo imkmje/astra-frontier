@@ -36,6 +36,8 @@ import { loadShips } from './shipKit';
 import { loadTurrets } from './turretKit';
 import { FX } from '../mockup/fx';
 import * as M from '../mockup/models';
+import { spawnUnit } from '../engine/spawn';
+import { prewarmList } from './prewarmList';
 import { groundRingStyle, renderGroundLayer, renderScreenOverlay } from '../engine/renderer';
 import { commanders, unitById } from '../data/registry';
 import type { BattleState, Camera, MapPointDef, MissionDef, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport } from '../engine/types';
@@ -338,6 +340,43 @@ export class Battle3D {
     // (예전엔 첫 장면을 그리는 순간 한꺼번에 준비하느라 화면이 몇 초 멈췄다. 기기가 지원하면 병렬로 준비)
     try { await b.renderer.compileAsync(b.scene, b.camera); } catch { /* 못 해도 첫 장면에서 준비됨 */ }
     return b;
+  }
+
+  /**
+   * 5.3.1 예열: 이번 판에 나올 수 있는 병력(내 사령관·부관·AI 아군·작전의 적·방어 시설·소환물)을 한 마리씩
+   * 화면 가운데에 세워 몇 장면을 그려 본다. 불러오기 화면이 덮고 있을 때 부른다.
+   * 자세 굽기·그리는 방법(셰이더) 준비·그림자·그림 재료 올리기를 전투 전에 끝내 첫 몇 초의 멈칫을 없앤다.
+   */
+  async prewarm(state: BattleState, cam: Camera, vp: Viewport, overlay: RenderOverlay, theme: RenderTheme): Promise<number> {
+    const want = prewarmList(state, this.mission);
+    let fake: BattleState;
+    try { fake = structuredClone(state); } catch { return 0; }
+    fake.units = []; fake.effects = []; fake.nextId = 10_000_000;
+    const center = this.toWorld(vp.width / 2, vp.height / 2, cam, vp);
+    const n = want.length, cols = Math.max(1, Math.ceil(Math.sqrt(n)));
+    want.forEach((w, i) => {
+      const at = { x: center.x + ((i % cols) - cols / 2) * 46, y: center.y + (Math.floor(i / cols) - cols / 2) * 46 };
+      try { spawnUnit(fake, w.id, w.side, w.ctl, at); } catch { /* 못 만들면 건너뛴다 */ }
+    });
+    const uids = fake.units.map((u) => u.uid);
+    const frame = (t: number) => this.render(fake, cam, vp, overlay, theme, t, null);
+    // 1) 서 있는 모습으로 한 번 그리면 병종마다 자세 굽기 줄이 선다 → 2) 모두 굽고 → 3) 움직임 묶음까지 그린다
+    frame(0.1);
+    const idle = () => new Promise<void>((r) => setTimeout(r, 0));
+    while (this.units.bakeStep(40)) await idle();
+    frame(0.2);
+    // 걷기·쏘기 자세도 한 번씩 그리도록 상태를 바꿔 가며 그린다
+    for (const u of fake.units) { u.vel = { x: 30, y: 0 }; }
+    frame(0.4);
+    for (const u of fake.units) { u.vel = { x: 0, y: 0 }; u.recoil = 1; }
+    frame(0.6);
+    while (this.units.bakeStep(40)) await idle();
+    frame(0.8);
+    try { await this.renderer.compileAsync(this.scene, this.camera); } catch { /* 첫 장면에서 준비됨 */ }
+    frame(1.0);
+    this.units.forget(uids);
+    this.lastT = -1;
+    return n;
   }
 
   /* ───────────── 배치 ───────────── */
@@ -1191,3 +1230,4 @@ export class Battle3D {
     this.renderer.forceContextLoss();
   }
 }
+

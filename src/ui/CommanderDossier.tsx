@@ -35,7 +35,8 @@ export function CommanderDossier({ c, level, doctrineId, expRatio, medal }: { c:
   const story = COMMANDER_STORIES[c.id];
   const units = [...c.units].filter((u) => u.side === 'player').sort((a, b) => a.unlockLevel - b.unlockLevel);
   const origin = ORIGINS[originOf(c)];
-  const [sel, setSel] = useState(0);
+  /** 5.3.1 처음엔 아무 설명도 펼치지 않는다(초상을 가리지 않게). 같은 것을 다시 누르면 접는다 */
+  const [sel, setSel] = useState<number | null>(null);
 
   const panes: Pane[] = [
     ...c.skills.map((s): Pane => {
@@ -79,9 +80,9 @@ export function CommanderDossier({ c, level, doctrineId, expRatio, medal }: { c:
       ) },
     ...(story ? [{ key: 'story', kind: 'text', label: '사연', meta: '사연', body: <p>{story.bio}</p> } as Pane] : []),
   ];
-  const cur = panes[Math.min(sel, panes.length - 1)];
+  const cur = sel === null ? null : panes[Math.min(sel, panes.length - 1)];
   /** 글이 많은 칸(고유 능력·병력·사연, 긴 설명)을 열면 초상을 조금 어둡게 눌러 글이 잘 읽히게 */
-  const dense = cur.kind === 'text' || (typeof cur.body === 'string' && cur.body.length > 90);
+  const dense = !!cur && (cur.kind === 'text' || (typeof cur.body === 'string' && cur.body.length > 90));
 
   return (
     <section className={`dossier cut${isApex(level) ? ' apex' : ''}${dense ? ' dense' : ''}`} style={{ ['--cmdr' as string]: c.themeColor }} aria-label={`${c.name} 사령관 정보`}>
@@ -108,12 +109,12 @@ export function CommanderDossier({ c, level, doctrineId, expRatio, medal }: { c:
           {panes.map((x, i) => (<Fragment key={x.key}>
             {x.kind === 'text' && panes[i - 1]?.kind === 'icon' && <span className="dos-break" aria-hidden />}
             <button role="tab" aria-selected={cur === x} className={`${x.kind === 'icon' ? 'dos-ic' : 'dos-tx'}${x.locked ? ' locked' : ''}`}
-              aria-label={x.kind === 'icon' ? `${x.meta?.split(' · ')[0]} ${x.label}` : undefined} title={x.kind === 'icon' ? x.label : undefined} onClick={() => setSel(i)}>
+              aria-label={x.kind === 'icon' ? `${x.meta?.split(' · ')[0]} ${x.label}` : undefined} title={x.kind === 'icon' ? x.label : undefined} onClick={() => setSel(cur === x ? null : i)}>
               {x.kind === 'icon' ? <span className="dos-ic-in">{x.icon}</span> : x.label}
             </button>
           </Fragment>))}
         </div>
-        <div className="dos-detail" role="tabpanel" key={cur.key}>
+        {cur ? <div className="dos-detail" role="tabpanel" key={cur.key}>
           {(() => {
             const head = cur.kind === 'icon' ? cur.label : cur.meta?.split(' · ').slice(1).join(' · ') || cur.label;
             const sub = cur.kind === 'icon' ? cur.meta : cur.label;
@@ -121,7 +122,7 @@ export function CommanderDossier({ c, level, doctrineId, expRatio, medal }: { c:
             return <div className="dos-detail-h"><b>{head}</b>{sub && sub !== head && <em>{sub}</em>}</div>;
           })()}
           <div className="dos-detail-b">{typeof cur.body === 'string' ? <p>{cur.body}</p> : cur.body}</div>
-        </div>
+        </div> : <p className="dos-hint">아이콘을 누르면 설명이 나옵니다.</p>}
         {origin && <p className="dos-trait"><b>세력 특성 · {origin.trait.name}</b> {origin.trait.description}</p>}
       </div>
     </section>

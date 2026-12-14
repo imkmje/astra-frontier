@@ -100,6 +100,12 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         Object.assign(glCanvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', pointerEvents: 'none' });
         canvas.parentElement?.insertBefore(glCanvas, canvas);
         loop.setView3D(b);
+        // 5.3.1 불러오기 화면이 덮은 채로 병력·그림자·재질을 미리 그려 둔다 (전투 첫 몇 초의 멈칫 없애기)
+        const pw0 = performance.now();
+        loop.renderPaused = true;
+        try { await b.prewarm(loop.state, loop.camera, loop.viewport, loop.overlay, loop.ctx.theme); } catch (e) { console.warn('[3d] 예열 실패', e); } finally { loop.renderPaused = false; }
+        if (!alive) return;
+        if (new URLSearchParams(location.search).has('debug')) console.info('[3d] 예열', Math.round(performance.now() - pw0), 'ms');
         if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __b3: b }); // 성능 측정용
         loop.hold = false;
         setStage('ready');

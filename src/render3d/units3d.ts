@@ -1279,6 +1279,15 @@ export class UnitLayer {
     return tpl.base + (kind === 'soldier' ? 2.4 * unitLook.scale : tpl.model.height * this.scaleOf(u, def, tpl, kind) + 0.6);
   }
 
+  /** 5.3.1 ms 만큼만 굽고, 더 구울 것이 남았는지 돌려준다 (불러오기 화면이 멈춰 보이지 않게 나눠 굽기) */
+  bakeStep(ms: number): boolean { this.pump(ms); return this.queue.length > 0; }
+  /** 5.3.1 예열에 쓴 가짜 유닛의 흔적(쓰러지는 연출·걸음 기록)을 지운다 */
+  forget(uids: Iterable<number>): void {
+    for (const id of uids) {
+      this.deaths.delete(id); this.phase.delete(id); this.lastT.delete(id); this.tilt.delete(id); this.yaws.delete(id);
+      for (let k = 0; k < 4; k++) this.blendState.delete(id * 4 + k);
+    }
+  }
   dispose(): void {
     for (const p of this.pools.values()) {
       for (const m of [p.hull, p.turret]) if (m) { this.scene.remove(m); m.dispose(); }

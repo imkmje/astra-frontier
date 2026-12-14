@@ -46,6 +46,8 @@ export class GameLoop {
   view3d: View3D | null = null;
   /** 4.5.1: 3D 전장을 준비하는 동안은 게임 시간을 멈춘다 (불러오는 사이 공세 시간이 흐르지 않게) */
   hold = false;
+  /** 5.3.1 3D 예열 중에는 불러오기 화면 뒤의 전장을 그리지 않는다 (예열이 더 빨리 끝나게) */
+  renderPaused = false;
   /** 3D 가 오류로 꺼졌을 때 (화면이 3D 캔버스를 치운다) */
   onView3DLost: (() => void) | null = null;
 
@@ -237,7 +239,7 @@ export class GameLoop {
 
     if (this.g) {
       try {
-        if (this.view3d) {
+        if (this.view3d && !this.renderPaused) {
           this.view3d.render(this.state, this.camera, this.viewport, this.overlay, this.ctx.theme, this.realTime, this.g);
         }
         // 3D 가 준비되기 전에는 아무것도 그리지 않는다 (화면이 '불러오는 중'을 띄운다)

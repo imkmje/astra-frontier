@@ -828,6 +828,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .dos-detail-b p { margin: 4px 0 0; }
 .dos-detail-b .rows, .dos-detail-b .chips { margin-top: 8px; }
 .dos-note { display: block; margin-top: 6px; font-size: 12px; color: var(--ink-dim); }
+.dos-hint { margin: 0; font-size: 12.5px; color: var(--ink-dim); }
 .dos-trait { margin: 0; font-size: 13px; line-height: 1.5; color: #cfc9b8; }
 .dos-trait b { color: var(--cmdr); }
 @media (prefers-reduced-motion: reduce) { .dossier-over, .dos-detail, .cp-card[aria-checked="true"] > :first-child { animation: none !important; } }
