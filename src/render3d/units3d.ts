@@ -165,8 +165,17 @@ const ENEMY_GLOW = new THREE.Color(0xff5236);
 const BIO_GLOW = new THREE.Color(0xc58cff);
 const ALLY_STEEL = new THREE.Color(0x7d9cc0);
 const FRIEND_GREEN = 0x8ee05a;
-/** 잔향 분신 (3.8): 연보라로 밝게 (인스턴스 그리기라 반투명 대신 빛깔로 구분) */
-const ECHO_TINT = [1.9, 1.8, 2.7] as const;
+/** 잔향 분신 (3.8): 인스턴스 그리기라 반투명 대신 빛깔로 구분.
+ * 5.4.1 리엔(청록)·에코(보라) 본대와 헷갈리지 않게 은백색으로 바꾸고, 사라지기 3초 전부터 깜박인다 */
+const ECHO_TINT = [2.45, 2.5, 2.65] as const;
+const ECHO_FADE: [number, number, number] = [0, 0, 0];
+function echoTint(u: UnitState, now: number): readonly [number, number, number] {
+  const left = u.expireAt === undefined ? Infinity : u.expireAt - now;
+  if (left > 3) return ECHO_TINT;
+  const k = 0.45 + 0.55 * Math.abs(Math.cos(now * (5 + (3 - Math.max(0, left)) * 2)));
+  ECHO_FADE[0] = ECHO_TINT[0] * k; ECHO_FADE[1] = ECHO_TINT[1] * k; ECHO_FADE[2] = ECHO_TINT[2] * k;
+  return ECHO_FADE;
+}
 /** 4.22 숙주 장악 꼭두각시: 분홍 기생 빛 */
 const INFEST_TINT = [2.6, 1.2, 2.0] as const;
 /** (4.8) 냉기·눈보라에 걸린 적: 서리 낀 듯 희푸르게 */
@@ -1110,7 +1119,7 @@ export class UnitLayer {
           _q.setFromAxisAngle(UP, tyaw);
           _s.setScalar(sc);
           _m.compose(_p, _q, _s);
-          pool.glow(pool.count, flash, (u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? ECHO_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined);
+          pool.glow(pool.count, flash, (u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? echoTint(u, now) : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined);
           pool.hull.setMatrixAt(pool.count++, _m);
           dr.m[i].copy(_m); dr.pool = pool;
         }
@@ -1162,7 +1171,7 @@ export class UnitLayer {
       const dr = this.deathRec(u, def, kind, pool, 1);
       dr.m[0].copy(_m);
       if (pool.anim) { const fa = this.frameOf(kind, u, def, t); const w = this.weights(u.uid * 4, pool, fa, this.nb, this.nf, t); pool.blend(pool.count, w); dr.w[0].set(w); }
-      pool.glow(pool.count, flash, pose?.tint ?? ((u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? ECHO_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined));
+      pool.glow(pool.count, flash, pose?.tint ?? ((u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? echoTint(u, now) : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined));
       if (pool.turret) {
         // 포탑: 차체 위 pivot 자리에서 절대 방향으로 돈다
         _off.copy(tpl.model.turret!.pivot).multiplyScalar(sc).applyQuaternion(_q);

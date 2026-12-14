@@ -1279,6 +1279,9 @@ function drawRally(ctx: CanvasRenderingContext2D, p: Vec2, t: number): void {
 /** 3D 바닥 층의 팀 받침 모양 (화면 방향 시안에서 바꾼다) */
 export const groundRingStyle = { fill: 0.04, stroke: 0.26, width: 1.8, player: '' as string, enemy: '' as string };
 
+/** 5.4.1 분신 고리·남은 시간 막대 색 (은백색) */
+const ECHO_RING = '#e6eefc';
+
 export function renderGroundLayer(
   ctx: CanvasRenderingContext2D, state: BattleState, mission: MissionDef,
   rect: { x: number; y: number; w: number; h: number }, cw: number, ch: number, zoom: number,
@@ -1317,6 +1320,16 @@ export function renderGroundLayer(
     ctx.globalAlpha = isSel ? 0.95 : u.side === 'enemy' ? Math.max(0.4, RS.stroke) : RS.stroke;
     // AI 아군: 점선 고리 (색을 못 가려도 모양으로 구분)
     if (ally && !isSel) { ctx.setLineDash([rr * 0.5, rr * 0.35]); ctx.stroke(); ctx.setLineDash([]); } else ctx.stroke();
+    // 5.4.1 분신(리엔·에코·카론 등, 시간이 지나면 사라지는 병력): 은백색 잔점 고리를 한 겹 더
+    if (u.echo && !u.infested && u.side !== 'enemy') {
+      const er = rr + 3;
+      ctx.save();
+      ctx.globalAlpha = 0.9; ctx.strokeStyle = ECHO_RING; ctx.lineCap = 'round';
+      ctx.setLineDash([0.01, er * 0.32]); ctx.lineWidth = px(RS.width) * 1.8;
+      ctx.beginPath(); ctx.arc(u.pos.x, u.pos.y, er, F.t * 0.8, F.t * 0.8 + TAU); ctx.stroke();
+      ctx.restore();
+      ctx.lineWidth = px(RS.width);
+    }
   }
   ctx.globalAlpha = 1;
   drawUnitDecals(ctx, state, sel);
@@ -1391,6 +1404,18 @@ export function renderScreenOverlay(
     const ratio = u.hp / u.stats.maxHp;
     bar(ctx, s.x, s.y, w, 3.5, ratio, ratio > 0.5 ? '#7dffb0' : ratio > 0.25 ? '#ffd24d' : '#ff5a4a');
     if (hasShield) bar(ctx, s.x, s.y - 6, w, 2.8, u.shield / (u.stats.maxShield as number), '#5fe6ff');
+  }
+  // 5.4.1 분신: 남은 시간 막대 (은백색, 3초 남으면 깜박임). 체력 막대 바로 아래
+  for (const u of state.units) {
+    if (u.hp <= 0 || !u.echo || u.infested || u.side === 'enemy' || u.expireAt === undefined) continue;
+    const left = u.expireAt - state.time;
+    const total = u.expireAt - u.spawnedAt;
+    if (left <= 0 || total <= 0) continue;
+    const s = project(u.pos.x, u.pos.y, topOf(u));
+    if (!s || s.x < -40 || s.y < -40 || s.x > vp.width + 40 || s.y > vp.height + 40) continue;
+    const w = Math.max(18, Math.min(60, u.radius * 1.6));
+    if (left < 3 && Math.floor(state.time * 6) % 2 === 1) continue;
+    bar(ctx, s.x, s.y + 5.5, w, 2.6, left / total, left < 3 ? '#ffd9a0' : ECHO_RING);
   }
   if (state.floatTexts.length) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';

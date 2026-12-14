@@ -19,6 +19,7 @@ import type { BattleState, Difficulty, GameSpeed, HudRect, Loadout, MissionDef }
 import { writeBattleSnapshot } from '../store/battleSnapshot';
 import { makeBugReport } from '../store/bugReport';
 import { BugReportModal } from './BugReportModal';
+import { BattleInfo } from './BattleInfo';
 import { difficultyOf } from '../engine/difficulty';
 import { BattlefieldCanvas } from './BattlefieldCanvas';
 import { CommandDock, ProductionQueue } from './CommandDock';
@@ -150,6 +151,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const ended = useRef(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const [reporting, setReporting] = useState(false);
+  const [showInfo, setShowInfo] = useState(false);
   // 첫 미션 안내: 작전 1번, 처음 하는 사람, 이어 하기가 아닐 때
   const [coach, setCoach] = useState(() => mission.order === 1 && !resume && !tutorialDone());
   /** 문제 신고용: 15초마다 찍어 둔 지난 상태 (최근 3개, [0] 이 약 30~45초 전) */
@@ -652,7 +654,10 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           )}
         </div>
       ) : loop.speed === 0 && !result && !confirming && (
-        <div className="cut" style={S.paused}>일시정지 중. 멈춘 채로 명령과 스킬을 쓸 수 있습니다.</div>
+        <div className="cut" style={S.paused}>
+          <span style={{ pointerEvents: 'none' }}>일시정지 중. 멈춘 채로 명령과 스킬을 쓸 수 있습니다.</span>
+          <button className="cbtn cut" style={S.infoBtn} onClick={() => setShowInfo(true)}>정보</button>
+        </div>
       )}
         {/* 4.4: 설명 카드가 열려 있으면 안내 상자는 잠시 숨긴다 (단계 진행은 그대로). 4.58: 조준 중에도 숨긴다 */}
         {coach && !result && <div style={{ display: info || aimingSlot !== null || rallyMode ? 'none' : 'contents' }}><TutorialCoach loop={loop} onClose={() => setCoach(false)} /></div>}
@@ -770,6 +775,10 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           }}
           onReport={() => setReporting(true)} />
       )}
+      {showInfo && loop.speed === 0 && (
+        <BattleInfo state={s} mission={mission} loadout={loadout}
+          commanderLevel={unlockAll ? 99 : commanderLevel} allyLevel={unlockAll ? 99 : allyLevel} onClose={() => setShowInfo(false)} />
+      )}
       {reporting && (
         <BugReportModal onClose={() => setReporting(false)}
           make={(note) => makeBugReport(
@@ -853,7 +862,8 @@ const S = {
   base: { display: 'flex', alignItems: 'center', gap: 12, padding: '7px 14px 4px', pointerEvents: 'none' },
   root: { position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: 'var(--bg)' },
   topCenter: { position: 'absolute', top: 76, left: '50%', transform: 'translateX(-50%)', display: 'grid', gap: 6, justifyItems: 'center', zIndex: 20, pointerEvents: 'none', width: 'max-content', maxWidth: 'calc(100vw - 2 * clamp(250px, 25vw, 330px))' },
-  paused: { padding: '8px 18px', background: 'rgba(42,36,22,0.92)', boxShadow: 'inset 0 0 0 1px #6b5524', fontSize: 15, pointerEvents: 'none', whiteSpace: 'nowrap' },
+  paused: { padding: '8px 18px', background: 'rgba(42,36,22,0.92)', boxShadow: 'inset 0 0 0 1px #6b5524', fontSize: 15, whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 12 },
+  infoBtn: { minHeight: 44, minWidth: 72, padding: '0 14px', fontSize: 15, pointerEvents: 'auto' },
   faultBack: { position: 'absolute', inset: 0, background: 'rgba(11,11,9,0.6)', display: 'grid', placeItems: 'center', zIndex: 25 },
   fault: { width: 'min(560px, 90vw)', display: 'grid', gap: 12, padding: '20px 22px', background: 'var(--panel)', boxShadow: 'inset 0 0 0 1px var(--threat)' },
   aimBar: { maxWidth: '100%', display: 'flex', alignItems: 'center', gap: 12, padding: '6px 6px 6px 16px', background: 'rgba(26,30,34,0.95)', boxShadow: 'inset 0 0 0 1px var(--accent)', fontSize: 15, whiteSpace: 'nowrap', pointerEvents: 'auto' },
