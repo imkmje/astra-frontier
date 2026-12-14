@@ -43,6 +43,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'ach_ch5', name: '하늘문을 닫다', description: '5장 작전을 모두 한 번 이상 성공합니다. (보상: 부대 색 「잉걸불」)', check: (s, f) => cleared(s, f.chapterMissions[5] ?? []) },
   { id: 'ach_ch6', name: '요람을 깨우다', description: '6장 작전을 모두 한 번 이상 성공합니다. (보상: 부대 색 「새벽」)', check: (s, f) => cleared(s, f.chapterMissions[6] ?? []) },
   { id: 'ach_ch7', name: '마지막 봉인', description: '7장 작전을 모두 한 번 이상 성공합니다. (보상: 부대 색 「봉인」)', check: (s, f) => cleared(s, f.chapterMissions[7] ?? []) },
+  { id: 'ach_ch8', name: '첫 포성', description: '8장 작전을 모두 한 번 이상 성공합니다. (보상: 부대 색 「귀환」)', check: (s, f) => cleared(s, f.chapterMissions[8] ?? []) },
   { id: 'ach_hard', name: '강철 의지', description: '어려움 이상 난이도로 작전을 성공합니다. (보상: 부대 색 「강철」)', check: (_, f) => f.victory && (f.difficulty === 'hard' || f.difficulty === 'veryHard') && !f.endless },
   { id: 'ach_veryHard', name: '한계 너머', description: '매우 어려움 난이도로 작전을 성공합니다. (보상: 부대 색 「진홍」)', check: (_, f) => f.victory && f.difficulty === 'veryHard' && !f.endless },
   { id: 'ach_flawless', name: '철옹성', description: '기지가 한 번도 다치지 않은 채 작전을 성공합니다. (보상: 부대 색 「상아」)', check: (_, f) => f.victory && f.baseHpRatio >= 0.999 && !f.endless },

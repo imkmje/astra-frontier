@@ -12,7 +12,7 @@ const allCleared = () => 1;
 describe('원정 (4.15)', () => {
   it('깬 작전이 3개 미만이면 시작할 수 없고, 특수 작전·끝없는 전선은 빠진다', () => {
     const pool = expeditionPool(missions, allCleared);
-    expect(pool.some((m) => m.mode === 'endless' || m.convoy || m.chapter === 9)).toBe(false);
+    expect(pool.some((m) => m.mode === 'endless' || m.convoy || m.chapter === 90)).toBe(false);
     expect(startExpedition(pool.slice(0, 2), 1, 'nox', 'normal')).toBeNull();
     expect(expeditionPool(missions, () => 0)).toHaveLength(0);
   });

@@ -6,6 +6,7 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { commanderById } from '../data/registry';
 import { HoldButton } from './HoldButton';
+import { paintedIcon } from './SkillIcon';
 import { Portrait, WIDE } from './Portrait';
 import { ULT_UNLOCK, canUlt, ultDefOf } from '../engine/ultimate';
 import type { BattleState, MechanicOwner } from '../engine/types';
@@ -36,6 +37,7 @@ export function UltButton({ state: s, aiming, onUse, onInfo, onToast }: Props) {
   };
   // 4.58: 오른쪽 아래 구석(오른손 엄지 자리)의 둥근 버튼. 테두리 고리가 충전만큼 찬다
   const R = 46, C = 2 * Math.PI * R;
+  const art = paintedIcon(`ult_${st.commanderId}`);
   return (
     <HoldButton className={`cbtn ult-orb${ready && !aiming ? ' ult-ready' : ''}`} ariaPressed={aiming} onTap={onTap} onHold={onInfo} keyId="ultimate" keyHintStyle={{ top: 'auto', left: '50%', bottom: 10, transform: 'translateX(-50%)' }}
       ariaLabel={`궁극기 ${ult.name}: ${ready ? '준비됨' : `충전 ${Math.floor(st.charge * 100)}%`}. 길게 누르면 설명`}
@@ -45,7 +47,10 @@ export function UltButton({ state: s, aiming, onUse, onInfo, onToast }: Props) {
         <circle r={R} fill="none" stroke={ready ? '#ffd36b' : 'rgba(255,211,107,0.7)'} strokeWidth="5" strokeLinecap="round"
           strokeDasharray={`${C * Math.min(1, st.charge)} ${C}`} transform="rotate(-90)" />
       </svg>
-      <span style={{ fontSize: 11, fontWeight: 700, color: ready ? '#ffe7a8' : 'var(--ink-dim)', position: 'relative' }}>궁극기</span>
+      {art
+        // 4.87.1: 그림이 있으면 「궁극기」 글자 자리에 그림. 차는 동안은 흐리게
+        ? <img src={art} alt="" aria-hidden draggable={false} style={{ ...S.art, filter: ready ? undefined : 'grayscale(0.7) brightness(0.6)' }} />
+        : <span style={{ fontSize: 11, fontWeight: 700, color: ready ? '#ffe7a8' : 'var(--ink-dim)', position: 'relative' }}>궁극기</span>}
       <span style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.1, color: ready ? '#ffd36b' : 'var(--ink)', position: 'relative', textAlign: 'center', wordBreak: 'keep-all', maxWidth: '72%' }}>{ult.name}</span>
       <span className="tnum" style={{ fontSize: 12, color: ready ? '#ffe7a8' : 'var(--ink-dim)', position: 'relative' }}>{ready ? '준비 완료' : `${Math.floor(st.charge * 100)}%`}</span>
     </HoldButton>
@@ -126,6 +131,7 @@ const S = {
     flex: 'none', pointerEvents: 'auto', position: 'relative', display: 'grid', alignContent: 'center', justifyItems: 'center',
     gap: 0, width: 100, height: 100, minWidth: 0, padding: 0, borderRadius: '50%',
   },
+  art: { width: 30, height: 30, borderRadius: '50%', objectFit: 'cover', position: 'relative', marginBottom: 2, transition: 'filter 0.2s' },
   ring: { position: 'absolute', inset: 3, width: 'calc(100% - 6px)', height: 'calc(100% - 6px)', pointerEvents: 'none' },
   // 4.68 화면 가운데를 가리지 않게: 위쪽 띠로 작게, 화면 폭의 6할만
   cut: { position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 40, display: 'grid', alignItems: 'start', paddingTop: 'clamp(70px, 11vh, 110px)' },

@@ -4,6 +4,7 @@
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
 import { updateRelics } from './relics';
+import { updateOrbital } from './orbital';
 import { pairOf } from '../data/pairs';
 import { ARMY_CAP, HERO_ARMY_PENALTY } from './types';
 import { cleanSupplies, sortieSupplyById } from '../data/sortieSupplies';
@@ -1291,6 +1292,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateWaveClears(s, ctx);
   updateCapture(s, ctx, dt);
   updateRelics(s, ctx);
+  updateOrbital(s, ctx);
   updateObjectives(s, ctx);
   radioWatch(s, ctx, prevObjective);
   if (Math.floor(s.time / TIMELINE_EVERY) !== Math.floor(prevTime / TIMELINE_EVERY)) sampleTimeline(s, ctx);

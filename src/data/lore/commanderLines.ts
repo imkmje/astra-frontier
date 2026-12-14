@@ -14,11 +14,13 @@ export const COMMANDER_LINES = LINES as Record<string, Partial<Record<LineKey, s
 export const CHAPTER_START: Record<string, LineKey> = {
   relayCapture: 'ch1_start', crystalFoothold: 'ch2_start', ashDig: 'ch3_start',
   frostLanding: 'ch4_start', ashSky: 'ch5_start', cradleWake: 'ch6_start', truthConvoy: 'ch7_start',
+  welcomeParade: 'ch8_start',
 };
 /** 장 마지막 작전 → 줄 이름 */
 export const CHAPTER_END: Record<string, LineKey> = {
   siegeRing: 'ch1_end', hiveHeart: 'ch2_end', sanctumGate: 'ch3_end',
   abyssRise: 'ch4_end', skyGate: 'ch5_end', cradleHeart: 'ch6_end', beyondGate: 'ch7_end',
+  firstSalvo: 'ch8_end',
 };
 
 const lineOf = (commanderId: string, key: LineKey | undefined, name: string): DialogueLine | null => {

@@ -4,9 +4,10 @@
  */
 import type { CSSProperties } from 'react';
 
-export type IconName = 'play' | 'gear' | 'star' | 'starOff' | 'back' | 'close' | 'check' | 'goal' | 'ether' | 'down';
+export type IconName = 'play' | 'gear' | 'star' | 'starOff' | 'back' | 'close' | 'check' | 'goal' | 'ether' | 'down' | 'lock';
 
 const P: Record<IconName, JSX.Element> = {
+  lock: <><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
   play: <path d="M8 5l9 7-9 7z" fill="currentColor" stroke="none" />,
   gear: <>
     <circle cx="12" cy="12" r="3.2" />

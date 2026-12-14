@@ -77,7 +77,8 @@ export function EndingScreen({ commanderId, onClose }: Props) {
                 </li>
               ))}
             </ul>
-            <p style={{ ...S.lead, marginTop: 4 }}>그리고 이 행성의 모든 이웃. 끝.</p>
+            <p style={{ ...S.lead, marginTop: 4 }}>그리고 이 행성의 모든 이웃. 페이즈 1 「봉인」 끝.</p>
+            <p style={{ ...S.p, marginTop: 2 }}>몇 해 뒤, 하늘에 본국 함대가 뜬다. 작전 목록에 <b>페이즈 2 「귀환선」</b>이 열렸습니다.</p>
           </>
         )}
       </div>

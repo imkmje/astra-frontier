@@ -39,7 +39,7 @@ export function relicEtherPerSecond(s: BattleState, ctx: BattleCtx): number {
 }
 
 /** 상대가 가장 빽빽이 모인 자리 (둘레 160 안의 수) */
-function densest(s: BattleState, foeOf: Side): Vec2 | null {
+export function densest(s: BattleState, foeOf: Side): Vec2 | null {
   const foes = s.units.filter((u) => u.side !== foeOf && u.hp > 0 && u.stats.moveSpeed > 0);
   let best: Vec2 | null = null, bestN = 2;
   for (const a of foes) {

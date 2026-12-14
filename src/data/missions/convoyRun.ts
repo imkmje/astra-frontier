@@ -8,7 +8,7 @@ import type { MissionDef } from '../../engine/types';
 const mission: MissionDef = {
   id: 'convoyRun',
   name: '빙해 수송로',
-  chapter: 9,
+  chapter: 90,
   briefing:
     '빙해 동쪽 끝 전초기지에 보급품을 실어 나른다. 수송 장갑차는 정해진 얼음길을 따라 천천히 간다. 곁에 내 병력이 있어야 움직이고, 가까이 적이 있으면 멈춰 선다. 길목마다 허기 무리가 숨어 있다. 앞서 나가 길을 열고, 옆에서 덮치는 무리로부터 수송대를 지켜라. 수송대가 부서지면 작전 실패다.',
   order: 14,

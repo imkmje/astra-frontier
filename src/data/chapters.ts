@@ -1,3 +1,6 @@
+/** (4.86) 이야기 밖의 특수 작전(호송·돌파) 장 번호. 이야기 장과 겹치지 않게 크게 둔다 */
+export const SPECIAL_CHAPTER = 90;
+
 /** 이야기 장 이름 (1.3.0). 미션의 chapter 번호로 묶는다 */
 export const CHAPTERS: Record<number, { name: string; blurb: string }> = {
   1: { name: '1장 · 잔해 군단', blurb: '폭주한 옛 개척 기지의 자동 병기들' },
@@ -7,6 +10,18 @@ export const CHAPTERS: Record<number, { name: string; blurb: string }> = {
   5: { name: '5장 · 하늘문', blurb: '모라의 신호에 깨어난 모든 것이 북쪽 끝 하늘문으로 모인다' },
   6: { name: '6장 · 요람', blurb: '첫 개척선의 관리 지능 「요람」이 깨어나 우리 기지를 직접 노린다' },
   7: { name: '7장 · 마지막 봉인', blurb: '깨어난 선장이 이백 년 전의 진실을 말한다. 약해진 하늘문 틈으로 굶주림이 손을 뻗는다' },
-  9: { name: '특수 작전 · 호송과 돌파', blurb: '이야기 밖의 대형 작전. 수송대를 지키고, 전선을 밀어낸다' },
+  8: { name: '8장 · 귀환선', blurb: '몇 해 만에 하늘에 본국 함대가 뜬다. 반가운 손님인 줄 알았다' },
+  [SPECIAL_CHAPTER]: { name: '특수 작전 · 호송과 돌파', blurb: '이야기 밖의 대형 작전. 수송대를 지키고, 전선을 밀어낸다' },
 };
 export const chapterOf = (m: { chapter?: number; mode?: string }) => (m.mode === 'endless' ? 0 : m.chapter ?? 1);
+
+/** (4.86) 사가 › 페이즈 › 장. 장 선택 화면이 페이즈마다 묶어 보여 준다 */
+export interface PhaseDef { id: number; saga: string; name: string; blurb: string; chapters: number[]; /** 이 작전을 한 번 깨야 열린다 */ unlockMission?: string; lockedHint?: string }
+export const PHASES: PhaseDef[] = [
+  { id: 1, saga: '하늘문 사가', name: '페이즈 1 · 봉인', blurb: '옛 적들을 잠재우고 하늘문을 다시 봉인한다', chapters: [1, 2, 3, 4, 5, 6, 7] },
+  { id: 2, saga: '하늘문 사가', name: '페이즈 2 · 귀환선', blurb: '본국 개척 연합이 도착한다. 문을 열려는 사람들과 맞선다', chapters: [8, 9, 10, 11, 12], unlockMission: 'beyondGate', lockedHint: '7장 「문 너머」를 끝내면 열립니다' },
+];
+/** 장이 속한 페이즈. 이야기 밖(특수 작전·연습)은 undefined */
+export const phaseOf = (ch: number) => PHASES.find((p) => p.chapters.includes(ch));
+/** 페이즈가 아직 잠겨 있는가 (앞 페이즈 마지막 작전을 깨지 않았다) */
+export const phaseLocked = (ph: PhaseDef | undefined, clears: (id: string) => number) => !!ph?.unlockMission && clears(ph.unlockMission) <= 0;

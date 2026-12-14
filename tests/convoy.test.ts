@@ -18,8 +18,8 @@ const run = (s: Parameters<typeof step>[0], ctx: Parameters<typeof step>[1], sec
 
 describe('호송·돌파 특수 작전 (4.14)', () => {
   it('특수 작전 묶음에 호송·돌파가 있다', () => {
-    expect(CHAPTERS[9]).toBeTruthy();
-    const ids = missions.filter((m) => chapterOf(m) === 9).map((m) => m.id);
+    expect(CHAPTERS[90]).toBeTruthy();
+    const ids = missions.filter((m) => chapterOf(m) === 90).map((m) => m.id);
     expect(ids).toEqual(expect.arrayContaining(['convoyRun', 'frontBreak']));
   });
 

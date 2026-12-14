@@ -778,6 +778,12 @@ export interface MissionDef {
   convoy?: { unitId: Id; pathId: Id; speed: number; halt?: number };
   /** (4.13) 중간 보급: 정한 때(시각 또는 목표 달성 후 N초)에 자원을 한 번 받는다. 긴 작전용 */
   supplies?: Array<{ id: Id; trigger: WaveTrigger; alloy?: number; ether?: number; label: string }>;
+  /**
+   * (4.86) 궤도 포격 (페이즈 2 연합 본대): start 초부터 interval 마다 우리 병력이 가장 많이 모인 곳에 붉은 표적 원을 띄우고,
+   * warn 초 뒤 그 자리에 큰 피해. 흩어지거나 피하면 된다. 궤도 레이더를 우리가 가지면 예고가 RADAR_WARN_BONUS 초 길어지고,
+   * spotterUnitId 적이 살아 있으면 간격이 spotterMul 배(기본 0.6)로 짧아진다.
+   */
+  orbitalStrike?: { start: number; interval: number; radius: number; damage: number; warn?: number; spotterUnitId?: Id; spotterMul?: number };
 }
 
 export interface DialogueLine { who: string; text: string }
@@ -1354,6 +1360,8 @@ export interface BattleState {
   areaMul?: { player?: number; allyAI?: number };
   /** 4.81 궤도 레이더: 지점 id → 다음 포격 시각 */
   relicNext?: Record<Id, number>;
+  /** (4.86) 다음 궤도 포격 시각 */
+  orbitalNext?: number;
   /** 4.81 시설별 마지막으로 본 주인 (빼앗고 빼앗길 때 무전) */
   relicOwner?: Record<Id, Side | null>;
   /** (3.48) 작전 변수: 공세 규모·간격 배율 */

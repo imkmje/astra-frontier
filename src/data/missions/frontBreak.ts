@@ -7,7 +7,7 @@ import type { MissionDef } from '../../engine/types';
 const mission: MissionDef = {
   id: 'frontBreak',
   name: '파수대 방어선 돌파',
-  chapter: 9,
+  chapter: 90,
   briefing:
     '잿빛 고원 동쪽에 파수대가 아직 방어선을 치고 있다. 거점 넷을 서쪽부터 하나씩 뺏어 전선을 밀어내라. 거점을 뺏으면 보급이 오지만, 파수대도 곧바로 되찾으러 온다. 뺏은 거점을 지키며 다음 거점으로 나아가라. 마지막 요새를 무너뜨리면 끝이다.',
   order: 15,

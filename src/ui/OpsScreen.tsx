@@ -6,7 +6,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { Icon } from './Icon';
 import { ScreenHeader } from './ScreenHeader';
-import { CHAPTERS, chapterOf } from '../data/chapters';
+import { CHAPTERS, PHASES, chapterOf, phaseLocked, phaseOf } from '../data/chapters';
 import type { CommanderDef, Difficulty, MissionDef, SaveData } from '../engine/types';
 import { MissionDetail, type MissionFlag } from './MissionDetail';
 import { Portrait } from './Portrait';
@@ -49,6 +49,7 @@ export function OpsScreen(p: Props) {
   }, [randomRow]);
   const chapters = [...new Set(missions.map(chapterOf).filter((c) => c > 0))].sort((a, b) => a - b);
   const endless = missions.filter((x) => x.mode === 'endless');
+  const clearsOf = (id: string) => save.missions[id]?.clears ?? 0;
   const special = (k: OpsKind, id: string | undefined, title: string, sub: string, tag: string, tone?: string) => (
     <button key={k + (id ?? '')} role="radio" aria-checked={kind === k && (!id || id === m.id)} className="ops-sp" data-tone={tone}
       data-sfx="select" onClick={() => p.onPick(k, id)}>
@@ -71,7 +72,21 @@ export function OpsScreen(p: Props) {
               {endless.map((x) => special('endless', x.id, x.name, `최고 ${save.missions[x.id]?.bestWaves ?? 0}웨이브`, '연습'))}
             </div>
           </section>
-          {chapters.map((ch) => {
+          {[...PHASES.map((ph) => ({ ph, chs: chapters.filter((c) => phaseOf(c)?.id === ph.id) })), { ph: undefined, chs: chapters.filter((c) => !phaseOf(c)) }].map(({ ph, chs }) => [
+            ph && (() => {
+              const [pnum, pname] = ph.name.split(' · ');
+              const all = missions.filter((x) => ph.chapters.includes(chapterOf(x)));
+              const done = all.filter((x) => save.missions[x.id]?.clears).length;
+              const shut = phaseLocked(ph, clearsOf);
+              return (
+                <header key={`ph${ph.id}`} className="ops-phase" data-locked={shut || undefined}>
+                  <small>{ph.saga} · {pnum}</small>
+                  <b>{pname}</b>
+                  <span>{shut ? <><Icon name="lock" size={14} />{ph.lockedHint}</> : all.length ? <>{ph.blurb}<em className="tnum">{done}/{all.length}</em></> : `${ph.blurb}. 다음 업데이트에서 열립니다.`}</span>
+                </header>
+              );
+            })(),
+            ...chs.filter((ch) => !phaseLocked(phaseOf(ch), clearsOf)).map((ch) => {
             const list = missions.filter((x) => chapterOf(x) === ch).sort((a, b) => a.order - b.order);
             const cleared = list.filter((x) => save.missions[x.id]?.clears).length;
             const [num, name] = (CHAPTERS[ch]?.name ?? `${ch}장`).split(' · ');
@@ -99,7 +114,7 @@ export function OpsScreen(p: Props) {
                 </ol>
               </section>
             );
-          })}
+          })])}
         </div>
         {kind === 'expedition' ? (
           <div className="ops-side">

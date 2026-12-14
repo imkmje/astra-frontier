@@ -14,6 +14,7 @@
 import type { CSSProperties } from 'react';
 import { commanderById, unitById } from '../data/registry';
 import { HoldButton } from './HoldButton';
+import { paintedIcon } from './SkillIcon';
 import { SHIP_ACTIONS, SHIP_LABEL, setShipPick, shipOf, shipPickOf, activeBlizzard, activeEclipse, activeHunt, activeSanctum, activeSpring, activeFurnace, liveNests, mechanicOf, raisedUnits, siegeSummary, overdriveOf, suitHero, useOverdrive, duelOf, useDuel } from '../engine/mechanics';
 import type { BattleState } from '../engine/types';
 import { josa } from '../engine/josa';
@@ -308,6 +309,7 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
     };
   }
 
+  const art = paintedIcon(`mech_${s.loadout.mainCommanderId}`);
   return (
     <HoldButton className={`cbtn cut${hint && !aiming ? ' hint-pulse' : ''}`} ariaPressed={aiming} onTap={onClick} onHold={onInfo} keyId="mechanic" ariaLabel={`${m.name}: ${title}${s.auto.mechanic ? ', 자동 사용 중' : ''}. 길게 누르면 설명`}
       style={{
@@ -316,8 +318,19 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
         ...(s.auto.mechanic ? { paddingTop: 12 } : {}),
       }} state={aiming ? 'aim' : ready && fill !== null ? 'ready' : undefined}>
       {s.auto.mechanic && <span aria-hidden style={S.autoTag}>자동</span>}
-      <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{title}</span>
-      <span className="tnum" style={{ fontSize: 11, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
+      {art ? (
+        // 4.87.1: 그림이 있으면 왼쪽에 그림, 오른쪽에 이름과 상태
+        <span style={S.row}>
+          <img src={art} alt="" aria-hidden draggable={false} style={{ ...S.art, filter: ready ? undefined : 'grayscale(0.6) brightness(0.7)' }} />
+          <span style={S.col}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{title}</span>
+            <span className="tnum" style={{ fontSize: 11, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
+          </span>
+        </span>
+      ) : (<>
+        <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{title}</span>
+        <span className="tnum" style={{ fontSize: 11, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
+      </>)}
       {fill !== null && <span className="hud-bar" style={{ ...S.bar, width: `${fill * 100}%` }} />}
     </HoldButton>
   );
@@ -329,6 +342,9 @@ const S = {
     gap: 1, minHeight: 52, minWidth: 'clamp(84px, 7.6vw, 100px)', padding: '0 8px',
   },
   bar: { position: 'absolute', left: 0, bottom: 0, height: 3, background: 'var(--accent)' },
+  row: { display: 'flex', alignItems: 'center', gap: 7 },
+  col: { display: 'grid', gap: 1, justifyItems: 'start' },
+  art: { width: 34, height: 34, borderRadius: 7, objectFit: 'cover', flex: 'none', transition: 'filter 0.2s' },
   autoTag: { position: 'absolute', top: 2, right: 3, fontSize: 10, fontWeight: 800, lineHeight: 1, padding: '2px 4px', color: '#14150f', background: 'var(--accent)' },
 } satisfies Record<string, CSSProperties>;
 

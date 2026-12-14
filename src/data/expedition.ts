@@ -6,13 +6,12 @@
  * 작전마다 받는 보상은 평소와 같다 (원정이라고 따로 깎거나 늘리지 않는다).
  */
 import type { Difficulty, ExpeditionSave, Id, MissionDef, SaveData } from '../engine/types';
-import { chapterOf } from './chapters';
+import { chapterOf, SPECIAL_CHAPTER } from './chapters';
 
 export const EXPEDITION_LEN = 3;
 /** 원정을 끝까지 해냈을 때 더 주는 개척 데이터 (작전 한 판 ≈ 90) */
 export const EXPEDITION_BONUS = 120;
 /** 특수 작전(호송·전선 돌파)처럼 규칙이 다른 묶음은 원정에 넣지 않는다 */
-const SPECIAL_CHAPTER = 9;
 
 export interface SupplyDef {
   id: Id;
