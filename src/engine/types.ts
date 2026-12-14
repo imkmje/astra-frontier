@@ -1208,6 +1208,8 @@ export interface UnitState {
   /** 공성 모드 상태와 전환 남은 시간 */
   siegeState: 'mobile' | 'deploying' | 'sieged' | 'packing';
   siegeTimer: number;
+  /** (5.1.2) 자동 공성: 공성 중 쏠 대상이 없던 시간(초). 일정 시간 넘으면 자동으로 푼다 */
+  siegeIdle?: number;
   /** 공성 해제가 끝나면 실행할 명령 (공성 중에 이동 명령을 받은 경우) */
   pendingOrder: UnitOrder | null;
   /** 다음 대상 탐색 시각 (매 틱 탐색하지 않기 위함) */

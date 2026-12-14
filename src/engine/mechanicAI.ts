@@ -310,13 +310,36 @@ export function autoSiege(s: BattleState, mine: UnitState[], who: MechanicOwner)
   if (ids.length) toggleSiege(s, ids, who);
 }
 
+/** (5.1.2) 자동 공성 해제까지 기다리는 시간(초) */
+export const AUTO_UNSIEGE_SECONDS = 3;
+
+/**
+ * (5.1.2) 공성 중인데 사거리 안에 적도, 부술 시설도 없는 채로 AUTO_UNSIEGE_SECONDS 가 지나면 푼다.
+ * 1초에 한 번 부른다. 이동 명령은 공성을 풀지 않으므로(4.7.2), 자동 공성이 고정만 하고 풀지 않으면
+ * 포대가 처음 적을 만난 자리에 끝까지 남는다.
+ */
+export function autoUnsiege(s: BattleState, mine: UnitState[], who: MechanicOwner): void {
+  const foes = s.units.filter((u) => u.side === 'enemy' && u.hp > 0);
+  const ids: number[] = [];
+  for (const u of mine) {
+    if (u.siegeState !== 'sieged') { u.siegeIdle = 0; continue; }
+    const reach = u.stats.attackRange + 60;
+    const busy = !!u.targetPointId || foes.some((f) => d2(f.pos, u.pos) <= reach * reach);
+    u.siegeIdle = busy ? 0 : (u.siegeIdle ?? 0) + 1;
+    if (u.siegeIdle >= AUTO_UNSIEGE_SECONDS) ids.push(u.uid);
+  }
+  if (ids.length) toggleSiege(s, ids, who);
+}
+
 /** (4.26) 플레이어 주력 사령관의 장치 자동 사용: 1초마다 한 번 판단 */
 export function autoMechanic(s: BattleState, ctx: BattleCtx): boolean {
   const m = mechanicOf(s, 'player');
   if (!m) return false;
   if (m.type === 'siegeMode') {
     const before = s.units.filter((u) => u.siegeState === 'sieged').length;
-    autoSiege(s, s.units.filter((u) => u.controller === 'player' && u.hp > 0), 'player');
+    const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
+    autoUnsiege(s, mine, 'player');
+    autoSiege(s, mine, 'player');
     return s.units.filter((u) => u.siegeState === 'sieged').length > before;
   }
   return planMechanic(s, ctx, 'player');

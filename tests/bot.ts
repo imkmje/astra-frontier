@@ -7,7 +7,7 @@
 import { missions } from '../src/data/registry';
 import { commandMove, createBattle, step } from '../src/engine/simulation';
 import { mechanicOf, toggleSiege } from '../src/engine/mechanics';
-import { planMechanic } from '../src/engine/mechanicAI';
+import { autoUnsiege, planMechanic } from '../src/engine/mechanicAI';
 import { aiUlt, ultReady } from '../src/engine/ultimate';
 import { aiHeroRecall } from '../src/engine/hero';
 import { unitById } from '../src/data/registry';
@@ -112,6 +112,8 @@ function useMechanic(s: BattleState, ctx: BattleCtx): void {
     const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
     const ready = mine.filter((u) => u.siegeState === 'mobile' && unitById.get(u.defId)?.siege && enemyNear(s, u, u.stats.attackRange + 60));
     if (ready.length) toggleSiege(s, ready.map((u) => u.uid));
+    // (5.1.2) 자동 공성과 같은 규칙으로 푼다 (전에는 풀지 않아 포대가 첫 교전 자리에 끝까지 남았다)
+    autoUnsiege(s, mine, 'player');
     return;
   }
   planMechanic(s, ctx, 'player');
