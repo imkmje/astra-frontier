@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { combineRules, mutatorById, mutators, weekKey, weeklyOperation, WEEKLY_RULES } from '../src/data/weekly';
+import { combineRules, mutatorById, mutators, rulesBonus, weekKey, weeklyOperation, WEEKLY_RULES } from '../src/data/weekly';
 import { commanders, missions } from '../src/data/registry';
 import { createBattle, step, waveStartTime } from '../src/engine/simulation';
 
@@ -19,9 +19,12 @@ describe('작전 변수', () => {
       expect(a.mission.mode).not.toBe('endless');
     }
   });
-  it('규칙 보상은 합산, 공세 배율은 곱', () => {
+  it('규칙 보상은 합산 + 개수 덤(2개 +10%, 3개 +25%), 공세 배율은 곱', () => {
     const c = combineRules([mutatorById.get('mu_swarm')!, mutatorById.get('mu_rush')!, mutatorById.get('mu_regen')!]);
-    expect(c.rewardMul).toBeCloseTo(1.55);
+    expect(c.rewardMul).toBeCloseTo(1.8);
+    expect(rulesBonus([mutatorById.get('mu_swarm')!])).toBeCloseTo(0.25);
+    expect(rulesBonus([mutatorById.get('mu_swarm')!, mutatorById.get('mu_rush')!])).toBeCloseTo(0.5);
+    expect(rulesBonus([])).toBe(0);
     expect(c.waveMods).toEqual({ count: 1.3, time: 0.8 });
     expect(combineRules([mutatorById.get('mu_regen')!]).waveMods).toBeUndefined();
     for (const m of mutators) expect(m.bonus).toBeGreaterThan(0);

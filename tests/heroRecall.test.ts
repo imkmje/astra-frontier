@@ -1,7 +1,7 @@
 /** 4.82: 영웅 귀환 (기지로 순간 귀환 + 몇 초 동안 체력 회복) · 표적 지휘관 공세 간격 */
 import { describe, expect, it } from 'vitest';
 import { missions } from '../src/data/registry';
-import { HERO_RECALL_CD, HERO_RECALL_REGEN, aiHeroRecall, heroRecall, heroUnit } from '../src/engine/hero';
+import { HERO_RECALL_CD, HERO_RECALL_CHANNEL, HERO_RECALL_REGEN, aiHeroRecall, heroRecall, heroState, heroUnit } from '../src/engine/hero';
 import { createBattle, step, waveStartTime } from '../src/engine/simulation';
 import { spawnUnit } from '../src/engine/spawn';
 import { MARKED_WAVE_GAP } from '../src/data/marked';
@@ -24,10 +24,15 @@ describe('영웅 귀환 (4.82)', () => {
     expect(heroRecall(s, ctx)).toBe('near'); // 막 나왔을 때는 이미 기지 곁
     h.pos = { x: base.x + 1200, y: base.y };
     expect(heroRecall(s, ctx)).toBe('ok');
+    // 4.84 바로 돌아가지 않고 집중한다
+    expect(Math.hypot(h.pos.x - base.x, h.pos.y - base.y)).toBeGreaterThan(1000);
+    expect(heroRecall(s, ctx)).toBe('channel');
+    const t0 = s.time;
+    while (s.time < t0 + HERO_RECALL_CHANNEL + 0.1) step(s, ctx);
     expect(Math.hypot(h.pos.x - base.x, h.pos.y - base.y)).toBeLessThan(250);
     h.pos = { x: base.x + 1200, y: base.y };
     expect(heroRecall(s, ctx)).toBe('cooldown');
-    while (s.time < HERO_RECALL_CD + 0.2) step(s, ctx);
+    while (s.time < t0 + HERO_RECALL_CHANNEL + HERO_RECALL_CD + 0.2) step(s, ctx);
     expect(heroRecall(s, ctx)).toBe('ok');
   });
 
@@ -37,18 +42,36 @@ describe('영웅 귀환 (4.82)', () => {
     h.pos = { x: base.x + 1200, y: base.y };
     h.hp = h.stats.maxHp * 0.3;
     heroRecall(s, ctx);
+    const t0 = s.time;
+    while (s.time < t0 + HERO_RECALL_CHANNEL + 0.05) step(s, ctx);
     const start = h.hp;
     for (let i = 0; i < 30; i++) step(s, ctx); // 1초
     const oneSec = h.hp - start;
     expect(oneSec).toBeGreaterThan(h.stats.maxHp * 0.015);
     expect(oneSec).toBeLessThan(h.stats.maxHp * 0.06); // 한 번에 다 차지 않는다
-    while (s.time < HERO_RECALL_CD - 1) step(s, ctx);
+    while (s.time < t0 + HERO_RECALL_CD - 1) step(s, ctx);
     const total = h.hp - start;
     expect(total).toBeGreaterThan(h.stats.maxHp * HERO_RECALL_REGEN.sec * HERO_RECALL_REGEN.perSec * 0.8);
     const after = h.hp;
     for (let i = 0; i < 60; i++) step(s, ctx);
     // 회복은 끝났다: 그 뒤 초당 회복은 귀환 회복만큼 줄어든다 (자르칸은 원래 조금씩 회복한다)
     expect((h.hp - after) / 2).toBeLessThan(oneSec - h.stats.maxHp * HERO_RECALL_REGEN.perSec * 0.8);
+  });
+
+  it('집중 중에는 제자리에서 싸우지 않고, 움직이라고 하면 취소된다 (4.84)', () => {
+    const { s, ctx, base } = battle();
+    const h = heroUnit(s)!;
+    h.pos = { x: base.x + 1200, y: base.y };
+    spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', { x: base.x + 1260, y: base.y });
+    expect(heroRecall(s, ctx)).toBe('ok');
+    const at = { ...h.pos };
+    for (let i = 0; i < 30; i++) step(s, ctx);
+    expect(h.targetUid).toBeNull();
+    expect(Math.hypot(h.pos.x - at.x, h.pos.y - at.y)).toBeLessThan(5);
+    h.order = { type: 'move', pos: { x: base.x + 900, y: base.y } };
+    step(s, ctx);
+    expect(heroState(s)!.recallUntil).toBeUndefined();
+    expect(heroRecall(s, ctx)).toBe('ok'); // 취소하면 재사용 대기가 걸리지 않는다
   });
 
   it('AI 규칙: 기지에 적이 몰리면 돌아온다', () => {

@@ -4,7 +4,7 @@
  * 누르면 거신을 고르고 화면을 그쪽으로 옮긴다. 길게 누르면 규칙 설명.
  */
 import type { CSSProperties } from 'react';
-import { HERO_RECALL_CD, HERO_RECALL_REGEN, heroDefOf, heroRecall, heroRecallCheck, heroState, heroUnit } from '../engine/hero';
+import { HERO_RECALL_CD, HERO_RECALL_CHANNEL, HERO_RECALL_REGEN, cancelHeroRecall, heroDefOf, heroRecall, heroRecallCheck, heroState, heroUnit } from '../engine/hero';
 import type { BattleCtx } from '../engine/combat';
 import type { BattleState } from '../engine/types';
 import { HoldButton } from './HoldButton';
@@ -29,18 +29,20 @@ export function HeroButton({ state: s, ctx, onFocus, onToast, onRecall }: Props)
   const rc = heroRecallCheck(s, ctx);
   const rcLeft = Math.max(0, Math.ceil((st.recallAt ?? 0) - s.time));
   const regenPct = Math.round(HERO_RECALL_REGEN.sec * HERO_RECALL_REGEN.perSec * 100);
-  const recallInfo = `귀환: ${josa(nm, "이/가")} 곧장 기지 앞으로 돌아오고, ${HERO_RECALL_REGEN.sec}초 동안 체력이 조금씩 찹니다(모두 ${regenPct}%). 재사용 ${HERO_RECALL_CD}초. 기지로 달려드는 적을 막을 때 쓰세요.`;
+  const chLeft = st.recallUntil !== undefined ? Math.max(0, Math.ceil(st.recallUntil - s.time)) : 0;
+  const recallInfo = `귀환: ${josa(nm, "이/가")} ${HERO_RECALL_CHANNEL}초 동안 제자리에서 집중한 뒤(그동안 싸우지 못하고, 움직이게 하면 취소) 기지 앞으로 돌아오고, ${HERO_RECALL_REGEN.sec}초 동안 체력이 조금씩 찹니다(모두 ${regenPct}%). 재사용 ${HERO_RECALL_CD}초. 기지로 달려드는 적을 막을 때 쓰세요.`;
   const recallBtn = (
     <HoldButton className="cbtn cut" keyId="heroRecall" ariaLabel={`귀환: ${rc === 'cooldown' ? `${rcLeft}초 남음` : '누르면 기지로 돌아옴'}. 길게 누르면 설명`}
       onTap={() => {
+        if (cancelHeroRecall(s)) { onToast('귀환을 멈췄습니다'); return; }
         const r = heroRecall(s, ctx);
-        if (r === 'ok') { onToast(`${josa(nm, '이/가')} 기지로 돌아왔습니다`); onRecall(); }
+        if (r === 'ok') { onToast(`${josa(nm, '이/가')} ${HERO_RECALL_CHANNEL}초 뒤 기지로 돌아갑니다. 다시 누르면 취소`); onRecall(); }
         else onToast(r === 'dead' ? `${josa(nm, '이/가')} 쓰러져 있습니다` : r === 'cooldown' ? `귀환까지 ${rcLeft}초 남았습니다` : `${josa(nm, '은/는')} 이미 기지 곁에 있습니다`);
       }}
       onHold={() => onToast(recallInfo, 5200)}
-      style={{ ...S.recall, opacity: rc === 'ok' ? 1 : 0.55 }} state={rc === 'ok' ? undefined : 'aim'}>
+      style={{ ...S.recall, opacity: rc === 'ok' || rc === 'channel' ? 1 : 0.55 }} state={rc === 'ok' || rc === 'channel' ? undefined : 'aim'}>
       <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap' }}>귀환</span>
-      <span className="tnum" style={{ fontSize: 11, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{rc === 'cooldown' ? `${rcLeft}초` : rc === 'dead' ? '—' : '기지로'}</span>
+      <span className="tnum" style={{ fontSize: 11, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{rc === 'channel' ? `집중 ${chLeft}초` : rc === 'cooldown' ? `${rcLeft}초` : rc === 'dead' ? '—' : '기지로'}</span>
       {rc === 'cooldown' && <span className="hud-bar" style={{ ...S.bar, width: `${(1 - rcLeft / HERO_RECALL_CD) * 100}%`, background: 'var(--ink-dim)' }} />}
     </HoldButton>
   );

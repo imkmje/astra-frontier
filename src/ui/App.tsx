@@ -29,7 +29,7 @@ import { BriefingScreen, loadDifficulty, saveDifficulty } from './BriefingScreen
 import { DAILY_REWARD_MUL, dailyOperation, todayKey } from '../data/daily';
 import { applyDailyGoals } from '../data/dailyGoals';
 import { DailyGoalsCard } from './DailyGoalsCard';
-import { combineRules, weekKey, weeklyOperation } from '../data/weekly';
+import { combineRules, MAX_PICKED_RULES, mutatorById, rulesBonus, weekKey, weeklyOperation, type Mutator } from '../data/weekly';
 import { EXPEDITION_BONUS, EXPEDITION_LEN, afterExpeditionBattle, closeExpedition, expeditionPool, pickSupply, startExpedition } from '../data/expedition';
 import { ExpeditionCard } from './ExpeditionCard';
 import type { CarryIn } from '../engine/simulation';
@@ -42,6 +42,12 @@ import { RANDOM_CMDR_MUL, pickRandomCommander, randomCmdrActive, readRandomCmdr,
 const DAILY_KEY = 'astra-frontier.dailyDone';
 const readDailyDone = () => { try { return localStorage.getItem(DAILY_KEY) ?? ''; } catch { return ''; } };
 const WEEKLY_KEY = 'astra-frontier.weeklyDone';
+/** (4.84) 출격 준비에서 고른 작전 변수 (다음 출격에도 그대로 남는다) */
+const PICKED_RULES_KEY = 'astra-frontier.pickedRules';
+function readPickedRules(): string[] {
+  try { const v = JSON.parse(localStorage.getItem(PICKED_RULES_KEY) ?? '[]'); return Array.isArray(v) ? v.filter((id) => mutatorById.has(id)).slice(0, MAX_PICKED_RULES) : []; } catch { return []; }
+}
+function writePickedRules(ids: string[]) { try { localStorage.setItem(PICKED_RULES_KEY, JSON.stringify(ids)); } catch { /* 무시 */ } }
 const readWeeklyDone = () => { try { return localStorage.getItem(WEEKLY_KEY) ?? ''; } catch { return ''; } };
 import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
 import { SoundPanel } from './SoundPanel';
@@ -160,6 +166,7 @@ export default function App() {
   const [randomPick, setRandomPick] = useState(readRandomPick);
   const [randomCmdr, setRandomCmdr] = useState(readRandomCmdr);
   const [markedOff, setMarkedOff] = useState(readMarkedOff);
+  const [pickedRules, setPickedRules] = useState(readPickedRules);
   const [armDiscard, setArmDiscard] = useState(false);
   const [gfx, setGfx] = useState<GfxQuality>(loadGfx);
   const [fpsMeter, setFpsMeter] = useState<boolean>(loadFpsMeter);
@@ -260,6 +267,13 @@ export default function App() {
   /** (4.77) 표적 지휘관: 주력 20레벨이면 걸린다. 출격 준비에서 끌 수 있다 */
   const markedCan = !!mission && markedEligible(mainLevel, mission);
   const markedOn = markedCan && !markedOff;
+  /** (4.84) 작전 변수 고르기: 이번 주 작전(규칙이 정해져 있음)·끝없는 전선이 아니면 어느 작전이든 */
+  const rulesCan = !!mission && mission.mode !== 'endless' && !weeklyActive;
+  const pickedList = rulesCan ? pickedRules.map((id) => mutatorById.get(id)).filter((r): r is Mutator => !!r) : [];
+  const togglePickedRule = (id: string) => {
+    const next = pickedRules.includes(id) ? pickedRules.filter((x) => x !== id) : pickedRules.length >= MAX_PICKED_RULES ? pickedRules : [...pickedRules, id];
+    setPickedRules(next); writePickedRules(next);
+  };
   /** 무작위 사령관: 뽑아 둔 사령관이 있으면 그것으로 돌아가고, 없으면 새로 뽑는다 */
   const rollCommander = () => {
     let id = randomCmdr && commanderIds.includes(randomCmdr) ? randomCmdr : '';
@@ -291,8 +305,11 @@ export default function App() {
       if (battle.randomCmdr) { writeRandomCmdr(''); setRandomCmdr(''); }
       if (dailyBonus) { try { localStorage.setItem(DAILY_KEY, battle.daily!.date); } catch { /* 무시 */ } setDailyDone(battle.daily!.date); }
       // 작전 변수: 그 주에 처음 승리하면 규칙 보상 합만큼 더
-      const weeklyBonus = !!battle.weekly && summary.outcome === 'victory' && readWeeklyDone() !== battle.weekly.week;
-      const weeklyMul = weeklyBonus ? combineRules(weekly?.week === battle.weekly!.week ? weekly.rules : []).rewardMul : 1;
+      // (4.84) 직접 고른 작전 변수(week 가 빈 값): 이기면 매번 규칙 보상 합 + 개수 덤
+      const pickedWin = !!battle.weekly && battle.weekly.week === '' && summary.outcome === 'victory';
+      const pickedMul = pickedWin ? combineRules(battle.weekly!.ruleIds.map((id) => mutatorById.get(id)).filter((r): r is Mutator => !!r)).rewardMul : 1;
+      const weeklyBonus = !!battle.weekly && battle.weekly.week !== '' && summary.outcome === 'victory' && readWeeklyDone() !== battle.weekly.week;
+      const weeklyMul = (weeklyBonus ? combineRules(weekly?.week === battle.weekly!.week ? weekly.rules : []).rewardMul : 1) * pickedMul;
       if (weeklyBonus) { try { localStorage.setItem(WEEKLY_KEY, battle.weekly!.week); } catch { /* 무시 */ } setWeeklyDone(battle.weekly!.week); }
       out = applyMissionResult(save, {
         missionId: mission.id, commanderIds: ids, rewards: mission.rewards, clearTimeSec: summary.time,
@@ -376,7 +393,7 @@ export default function App() {
     setBattle({ mission, supplies, loadout: { ...save.loadout, doctrineId: save.commanders[save.loadout.mainCommanderId]?.doctrine }, level: mainLevel, unlockAll, speed: save.settings.defaultSpeed, difficulty, run: 0, research: save.account.research,
       allyLevel: levelFromExp(save.commanders[save.loadout.allyId ?? '']?.exp ?? 0, progression),
       daily: dailyActive && daily ? { date: daily.date, twistId: daily.twist.id } : undefined, random: randomActive || undefined, randomCmdr: randomCmdrOn || undefined, marked: markedOn || undefined,
-      weekly: weeklyActive && weekly ? { week: weekly.week, ruleIds: weekly.rules.map((r) => r.id) } : undefined,
+      weekly: weeklyActive && weekly ? { week: weekly.week, ruleIds: weekly.rules.map((r) => r.id) } : pickedList.length ? { week: '', ruleIds: pickedList.map((r) => r.id) } : undefined,
       mastery: { main: masteryFor(save, save.loadout.mainCommanderId, progression), ally: masteryFor(save, save.loadout.allyId, progression) } });
   };
 
@@ -426,6 +443,7 @@ export default function App() {
   const flags = missionFlags({
     daily: dailyActive && daily ? { name: daily.twist.name, description: daily.twist.description, done: dailyDone === today } : null,
     weekly: weeklyActive && weekly ? { rules: weekly.rules, bonus: weeklyBonusPct, done: weeklyDone === weekly.week } : null,
+    picked: pickedList.length ? { rules: pickedList, bonus: Math.round(rulesBonus(pickedList) * 100) } : null,
     randomBonus: randomActive ? Math.round((RANDOM_REWARD_MUL - 1) * 100) : undefined,
     randomCmdrBonus: randomCmdrOn ? Math.round((RANDOM_CMDR_MUL - 1) * 100) : undefined,
     marked: markedOn ? { name: MARKED_NAME, bonus: Math.round((MARKED_REWARD_MUL - 1) * 100), text: MARKED_TEXT } : undefined,
@@ -437,7 +455,8 @@ export default function App() {
       onPick={pick} onDifficulty={(d) => { setDifficulty(d); saveDifficulty(d); }}
       onBack={() => setBriefing(false)} onLaunch={launch} flags={flags}
       supplies={supplyOk} onSupplies={setSupplyPick}
-      marked={markedCan ? { on: markedOn, toggle: () => { writeMarkedOff(markedOn); setMarkedOff(markedOn); } } : undefined} />;
+      marked={markedCan ? { on: markedOn, toggle: () => { writeMarkedOff(markedOn); setMarkedOff(markedOn); } } : undefined}
+      rules={rulesCan ? { picked: pickedList.map((r) => r.id), toggle: togglePickedRule, clear: () => { setPickedRules([]); writePickedRules([]); } } : undefined} />;
   }
 
   if (pickOps && mission) {

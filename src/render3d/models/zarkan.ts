@@ -181,7 +181,10 @@ const MUSCLE: BodyShape = { id: 'zrk', k: {
  * 갑각 주먹·붕대 팔뚝·짧게 민 머리와 이마 붕대·붉은 허리띠·가슴 핏줄·어깨 혹은 예전 그대로.
  */
 function heroBody(ph: number): THREE.Group | null {
-  const F = heroFrame(ph, 'walk', 'jab', 'guard', ATTACK_POSE, IDLE_POSE);
+  // 4.84 원투: 공격 한 번에 왼손 잽(앞 두 장) → 오른손 크로스(뒤 네 장). 한쪽 주먹만 쓰면 어색했다
+  const atkStep = ph >= ATTACK_POSE && ph < IDLE_POSE ? Math.min(5, Math.max(0, Math.round((ph - ATTACK_POSE) * 6))) : -1;
+  const COMBO: Array<[string, number]> = [['jab', 1], ['jab', 4], ['cross', 2], ['cross', 3], ['cross', 4], ['cross', 5]];
+  const F = atkStep >= 0 ? { set: COMBO[atkStep][0], f: COMBO[atkStep][1], loop: false } : heroFrame(ph, 'walk', 'jab', 'guard', ATTACK_POSE, IDLE_POSE);
   const P = humanPose(F.set, F.f, F.loop, MUSCLE);
   if (!P) return null;
   const m = mats();
@@ -257,12 +260,12 @@ function heroBody(ph: number): THREE.Group | null {
     const fg = new THREE.Group(); fg.position.copy(hd).addScaledVector(dir, 0.07); fg.quaternion.setFromUnitVectors(V(1, 0, 0), dir); b.add(fg);
     fist(fg, V(0, 0, 0), 0.13, m, beat);
   }
-  // 잽이 닿는 순간: 오른 주먹 앞으로 진홍 충격 고리
-  const atk = ph >= ATTACK_POSE && ph < IDLE_POSE ? ph - ATTACK_POSE : -1;
-  const S = atk >= 0 ? swingAt(atk) : null;
-  if (S && S.arc > 0.5) {
-    const hd = P.at('hand_r'), dir = hd.clone().sub(P.at('lowerarm_r')).normalize();
-    const tip = hd.clone().addScaledVector(dir, 0.3);
+  // 주먹이 닿는 순간: 왼손 잽(0장)·오른손 크로스(2장) 앞으로 진홍 충격 고리
+  const hitArc = atkStep === 0 ? 0.6 : atkStep === 2 ? 1 : atkStep === 3 ? 0.55 : 0;
+  if (hitArc > 0) {
+    const sd = atkStep === 0 ? 'l' : 'r';
+    const hd = P.at(`hand_${sd}`), dir = hd.clone().sub(P.at(`lowerarm_${sd}`)).normalize();
+    const tip = hd.clone().addScaledVector(dir, 0.3), S = { arc: hitArc };
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.08 + 0.1 * S.arc, 0.016, 4, 16), m.pulse);
     ring.position.copy(tip); ring.quaternion.setFromUnitVectors(V(0, 0, 1), dir); b.add(ring);
     const cone = new THREE.Mesh(new THREE.ConeGeometry(0.05 * S.arc + 0.02, 0.24 * S.arc + 0.08, 6), m.soft);

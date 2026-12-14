@@ -123,7 +123,7 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
   }
   if (sp.kind === 'firestorm') {
     const k = Math.max(1, s.areaMul?.[who] ?? 1);
-    runs.push({ kind: 'firestorm', who, from: { ...pos }, dir, dist: Math.max(0, length), start: s.time, until: s.time + sp.duration, next: s.time + 0.2, nextPool: s.time + 0.3,
+    runs.push({ kind: 'firestorm', who, from: { ...pos }, dir, dist: Math.max(0, length), pos: { ...pos }, targetUid: null, last: s.time, retarget: s.time, speed: sp.speed, seek: sp.seek * k, start: s.time, until: s.time + sp.duration, next: s.time + 0.2, nextPool: s.time + 0.3,
       radius: sp.radius * k, interval: sp.interval, damage: sp.damage, burn: sp.burn, poolEvery: sp.poolEvery, poolRadius: sp.poolRadius * k, poolDps: sp.poolDps, poolLife: sp.poolLife });
     emit(s, 'ring', pos, BURN_COLOR, { life: 0.6, size: sp.radius * 2 * k });
     emit(s, 'ember', pos, '#ffb347', { count: 20, speed: 160, life: 0.8, size: 3.5 });
@@ -469,15 +469,54 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
 
 /** 4.74 격류: 안의 적을 감아 돌리며 가운데로 끌어당긴다 → 끝에 물기둥이 솟아 튕겨 낸다 */
 /** 4.75 불기둥이 지금 서 있는 자리 */
-export function firestormPos(s: BattleState, r: Extract<UltRun, { kind: 'firestorm' }>): Vec2 {
-  const t = Math.max(0, Math.min(1, (s.time - r.start) / Math.max(0.01, r.until - r.start)));
-  return { x: r.from.x + Math.cos(r.dir) * r.dist * t, y: r.from.y + Math.sin(r.dir) * r.dist * t };
+export function firestormPos(_s: BattleState, r: Extract<UltRun, { kind: 'firestorm' }>): Vec2 {
+  return r.pos;
+}
+
+/** 4.84 불기둥이 쫓을 적: 둘레 seek 안에서 가장 센(최대 체력+보호막) 적. 건물·붙박이는 빼되 보스는 쫓는다 */
+function firestormPrey(s: BattleState, p: Vec2, seek: number): UnitState | null {
+  let best: UnitState | null = null, bv = -1;
+  for (const u of s.units) {
+    if (u.side !== 'enemy' || u.hp <= 0) continue;
+    const boss = unitById.get(u.defId)?.tags.includes('boss');
+    if (!boss && isBossOrFixed(u)) continue;
+    if (dist2(u.pos, p) > seek * seek) continue;
+    const v = u.stats.maxHp + (u.stats.maxShield ?? 0);
+    if (v > bv) { bv = v; best = u; }
+  }
+  return best;
+}
+
+/** 4.84 불기둥 움직임: 가장 센 적을 쫓고, 둘레에 적이 없으면 고른 방향으로 계속 걷는다 */
+function moveFirestorm(s: BattleState, ctx: BattleCtx, r: Extract<UltRun, { kind: 'firestorm' }>): void {
+  const dt = Math.max(0, Math.min(0.25, s.time - r.last));
+  r.last = s.time;
+  let cur = r.targetUid !== null ? s.units.find((u) => u.uid === r.targetUid && u.hp > 0) ?? null : null;
+  if (cur && dist2(cur.pos, r.pos) > (r.seek * 1.5) ** 2) cur = null;
+  if (!cur || s.time >= r.retarget) {
+    r.retarget = s.time + 1;
+    const best = firestormPrey(s, r.pos, r.seek);
+    // 지금 쫓는 적보다 확실히 센 적이 있을 때만 갈아탄다 (이리저리 흔들리지 않게)
+    if (best && (!cur || best.stats.maxHp > cur.stats.maxHp * 1.2)) cur = best;
+  }
+  r.targetUid = cur ? cur.uid : null;
+  const { width, height } = ctx.mission.map;
+  const step = r.speed * dt;
+  if (cur) {
+    const dx = cur.pos.x - r.pos.x, dy = cur.pos.y - r.pos.y, d = Math.hypot(dx, dy);
+    if (d > 4) { r.dir = Math.atan2(dy, dx); const m = Math.min(step, d); r.pos = { x: r.pos.x + dx / d * m, y: r.pos.y + dy / d * m }; }
+  } else {
+    r.pos = { x: r.pos.x + Math.cos(r.dir) * step, y: r.pos.y + Math.sin(r.dir) * step };
+  }
+  r.pos.x = Math.max(4, Math.min(width - 4, r.pos.x));
+  r.pos.y = Math.max(4, Math.min(height - 4, r.pos.y));
 }
 
 /** 4.75 불기둥: 선을 따라 걸으며 닿는 적을 태우고(화상), 지나간 자리에 불바다를 남긴다 */
 function stepFirestorm(s: BattleState, ctx: BattleCtx, r: Extract<UltRun, { kind: 'firestorm' }>): boolean {
   if (s.time >= r.until) return false;
-  const p = firestormPos(s, r);
+  moveFirestorm(s, ctx, r);
+  const p = r.pos;
   if (s.time >= r.nextPool) {
     r.nextPool = s.time + r.poolEvery;
     const fx = startEffect(s, { kind: 'zone', radius: r.poolRadius, duration: r.poolLife, tickInterval: 0.5, damagePerTick: r.poolDps * 0.5, burn: 1 }, 'player', p, 0, 1);

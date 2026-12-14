@@ -327,7 +327,7 @@ export type UltRun =
   | { kind: 'phaseStorm'; who: 'player' | 'allyAI'; uid: number; center: Vec2; until: number; next: number; radius: number; interval: number; damage: number; splash: number }
   | { kind: 'deadMarch'; who: 'player' | 'allyAI'; uids: number[]; until: number; burst: number }
   | { kind: 'meteorDive'; who: 'player' | 'allyAI'; uid: number; to: Vec2; land: number; next: number; radius: number; damage: number; freeze: number; push: number; guard?: HeroGuard }
-  | { kind: 'firestorm'; who: 'player' | 'allyAI'; from: Vec2; dir: number; dist: number; start: number; until: number; next: number; nextPool: number; radius: number; interval: number; damage: number; burn: number; poolEvery: number; poolRadius: number; poolDps: number; poolLife: number }
+  | { kind: 'firestorm'; who: 'player' | 'allyAI'; from: Vec2; dir: number; dist: number; /** 4.84 지금 자리·쫓는 적 */ pos: Vec2; targetUid: number | null; last: number; retarget: number; speed: number; seek: number; start: number; until: number; next: number; nextPool: number; radius: number; interval: number; damage: number; burn: number; poolEvery: number; poolRadius: number; poolDps: number; poolLife: number }
   | { kind: 'maelstrom'; who: 'player' | 'allyAI'; pos: Vec2; start: number; until: number; next: number; radius: number; interval: number; damage: number; pull: number; slow: number; burstRadius: number; burstDamage: number; throwDist: number; stun: number }
   /** 4.77 대맥동: 영웅이 anchor 에 서서 start~hit 동안 기를 모으고, hit 때 targetUid(없으면 at)에 일격 */
   | { kind: 'heartbeat'; who: 'player' | 'allyAI'; uid: number; targetUid: number | null; at: Vec2; anchor: Vec2; start: number; hit: number; next: number; beats: number;
@@ -357,9 +357,9 @@ export type UltSpecial =
   | { kind: 'phaseStorm'; duration: number; radius: number; interval: number; damage: number; splash: number }
   /** 4.70 유성락 (케일): rise 초 동안 하늘로 뛰어올랐다가 고른 곳에 내려꽂힌다 (영웅이 살아 있어야 함) */
   | { kind: 'meteorDive'; rise: number; radius: number; damage: number; freeze: number; push: number; /** 4.81 내려앉은 뒤 보호 */ guard?: HeroGuard }
-  /** 4.75 불기둥 (이그나): 고른 선을 따라 duration 초 동안 dist 만큼 걸어가는 불 회오리. interval 마다 반지름 안 적에게 피해 + 화상 burn 겹.
+  /** 4.75 불기둥 (이그나): 고른 자리에서 솟아 duration 초 동안 걸어가는 불 회오리. 4.84: 둘레 seek 안의 가장 센 적(최대 체력)을 초당 speed 로 쫓는다. interval 마다 반지름 안 적에게 피해 + 화상 burn 겹.
    *  poolEvery 초마다 지나간 자리에 불바다(반지름 poolRadius, 초당 poolDps, poolLife 초)를 남긴다. 보스는 피해 절반 */
-  | { kind: 'firestorm'; radius: number; duration: number; interval: number; damage: number; burn: number; poolEvery: number; poolRadius: number; poolDps: number; poolLife: number }
+  | { kind: 'firestorm'; radius: number; speed: number; seek: number; duration: number; interval: number; damage: number; burn: number; poolEvery: number; poolRadius: number; poolDps: number; poolLife: number }
   /** 4.74 격류 (마렌): 고른 곳에 duration 초 동안 소용돌이. interval 마다 안의 적에게 피해·가운데로 끌어당김(초당 pull)·느리게.
    *  끝날 때 가운데 burstRadius 에 물기둥: burstDamage, 바깥으로 throwDist 튕겨 stun 초 묶음. 보스·건물은 피해만 */
   | { kind: 'maelstrom'; radius: number; duration: number; interval: number; damage: number; pull: number; slow: number; burstRadius: number; burstDamage: number; throwDist: number; stun: number }
@@ -434,6 +434,8 @@ export interface HeroState {
   souls?: number;
   /** 4.82 귀환을 다시 쓸 수 있는 시각 */
   recallAt?: number;
+  /** 4.84 귀환 집중이 끝나는 시각 (그때 기지로 돌아간다). 움직이라고 명령하면 취소 */
+  recallUntil?: number;
 }
 
 export interface PassiveDef {
@@ -1122,6 +1124,8 @@ export interface UnitState {
   slowFactor: number;
   /** 4.50 시간 정지: 이 시각까지 받은 피해를 모아 두었다가(stasisBank) 풀릴 때 한꺼번에 받는다 */
   stasisUntil?: number;
+  /** 4.84 귀환 집중: 이 시각까지 제자리에 서서 싸우지 않는다 */
+  channelUntil?: number;
   stasisBank?: number;
   /** 4.51 비행 포격: 떠오른 시각과 내려오는 시각 (화면 높이 연출) */
   skyFrom?: number;

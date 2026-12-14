@@ -141,6 +141,12 @@ export function updateHeroes(s: BattleState, ctx: BattleCtx): void {
     if (!def) continue;
     const st = heroState(s, who)!;
     const alive = heroUnit(s, who);
+    // 4.84 귀환 집중: 움직이라고 명령하면 취소, 시간이 차면 기지로
+    if (st.recallUntil !== undefined) {
+      if (!alive) st.recallUntil = undefined;
+      else if (alive.order.type !== 'idle') cancelHeroRecall(s, who);
+      else if (s.time >= st.recallUntil) finishHeroRecall(s, ctx, who);
+    }
     if (alive) { meetBosses(s, who, alive, def, st); updateClones(s, ctx, who, alive, def, st); continue; }
     if (st.respawnAt === null) {
       // 방금 쓰러졌다
@@ -325,13 +331,16 @@ export const HERO_RECALL_NEAR = 320;
 /** 귀환 뒤 회복: 6초 동안 초당 최대 체력의 2.5% (모두 15%) */
 export const HERO_RECALL_REGEN = { sec: 6, perSec: 0.025 };
 export const HERO_RECALL_KEY = 'heroRecall';
+/** 4.84 귀환 집중(초): 이동안 제자리에 서서 싸우지 못한다. 움직이라고 명령하면 취소된다 */
+export const HERO_RECALL_CHANNEL = 3;
 
-export type RecallCheck = 'ok' | 'dead' | 'cooldown' | 'near';
+export type RecallCheck = 'ok' | 'dead' | 'cooldown' | 'near' | 'channel';
 export function heroRecallCheck(s: BattleState, ctx: BattleCtx, who: HeroOwner = 'player'): RecallCheck {
   const h = heroUnit(s, who);
   if (!h) return 'dead';
   const st = heroState(s, who)!;
   if ((st.recallAt ?? 0) > s.time) return 'cooldown';
+  if (st.recallUntil !== undefined) return 'channel';
   const b = basePos(ctx);
   if ((h.pos.x - b.x) ** 2 + (h.pos.y - b.y) ** 2 < HERO_RECALL_NEAR ** 2) return 'near';
   return 'ok';
@@ -340,12 +349,38 @@ export function heroRecallCheck(s: BattleState, ctx: BattleCtx, who: HeroOwner =
 /**
  * (4.82) 영웅 귀환: 사령관 유닛이 곧장 기지 앞으로 돌아오고, 몇 초 동안 체력이 조금씩 찬다.
  * 기지로 곧장 달려드는 적(요람의 굴착기 등)을 한 몸으로는 막을 수 없는 영웅형의 약점을 메운다.
+ * (4.84) 바로 돌아가지 않고 HERO_RECALL_CHANNEL 초 동안 제자리에서 집중한 뒤 돌아간다(너무 강했다).
+ * 집중 중에는 싸우지 못하고, 움직이라고 명령하면 취소된다(재사용 대기도 걸리지 않는다).
  */
 export function heroRecall(s: BattleState, ctx: BattleCtx, who: HeroOwner = 'player'): RecallCheck {
   const r = heroRecallCheck(s, ctx, who);
   if (r !== 'ok') return r;
   const h = heroUnit(s, who)!;
   const st = heroState(s, who)!;
+  st.recallUntil = s.time + HERO_RECALL_CHANNEL;
+  h.channelUntil = st.recallUntil;
+  h.order = { type: 'idle' }; h.targetUid = null;
+  const color = commanderOf(s, who)?.themeColor ?? '#ffd166';
+  emit(s, 'ring', h.pos, color, { life: HERO_RECALL_CHANNEL, size: h.radius * 5 });
+  sound(s, 'thrust', h.pos);
+  return 'ok';
+}
+
+/** (4.84) 귀환 집중을 멈춘다 (움직이라는 명령·쓰러짐) */
+export function cancelHeroRecall(s: BattleState, who: HeroOwner = 'player'): boolean {
+  const st = heroState(s, who);
+  if (!st || st.recallUntil === undefined) return false;
+  st.recallUntil = undefined;
+  const h = heroUnit(s, who);
+  if (h) h.channelUntil = undefined;
+  return true;
+}
+
+/** (4.84) 집중이 끝나면 실제로 기지 앞으로 옮긴다 */
+function finishHeroRecall(s: BattleState, ctx: BattleCtx, who: HeroOwner): void {
+  const h = heroUnit(s, who)!;
+  const st = heroState(s, who)!;
+  st.recallUntil = undefined; h.channelUntil = undefined;
   const def = unitById.get(h.defId)!;
   const color = commanderOf(s, who)?.themeColor ?? '#ffd166';
   const b = basePos(ctx);
@@ -361,7 +396,6 @@ export function heroRecall(s: BattleState, ctx: BattleCtx, who: HeroOwner = 'pla
   emit(s, 'ring', h.pos, color, { life: 0.8, size: 130 });
   emit(s, 'flash', h.pos, color, { life: 0.35, size: h.radius * 4 });
   sound(s, 'thrust', h.pos);
-  return 'ok';
 }
 
 /**

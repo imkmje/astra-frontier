@@ -2,6 +2,8 @@
  * 작전 변수 (3.48): 매주 작전 하나에 특수 규칙 3개를 섞는다.
  * 같은 주면 어느 기기에서 열어도 같다 (그 주 월요일 날짜로 정한 난수).
  * 그 주에 처음 승리하면 규칙마다 붙은 보상이 더해진다(합산). 지거나 물러나면 다시 도전할 수 있다.
+ * (4.84) 어느 작전이든 출격 준비에서 규칙을 1~3개 골라 붙일 수 있다. 이기면 매번 보상이 붙는다.
+ * 규칙 보상의 합에 개수 덤(2개 +10%, 3개 +25%)이 더해진다.
  */
 import type { MissionDef, StatModifier } from '../engine/types';
 
@@ -43,6 +45,15 @@ export const mutatorById = new Map(mutators.map((m) => [m.id, m]));
 
 /** 한 주에 섞는 규칙 수 */
 export const WEEKLY_RULES = 3;
+/** (4.84) 출격 준비에서 고를 수 있는 규칙 수 상한 */
+export const MAX_PICKED_RULES = 3;
+/** (4.84) 규칙 개수 덤: [0개, 1개, 2개, 3개] */
+export const RULE_COUNT_BONUS = [0, 0, 0.1, 0.25];
+
+/** 규칙들의 보상 합 + 개수 덤 (0.6 = +60%) */
+export function rulesBonus(rules: Mutator[]): number {
+  return rules.reduce((a, r) => a + r.bonus, 0) + (RULE_COUNT_BONUS[Math.min(rules.length, RULE_COUNT_BONUS.length - 1)] ?? 0);
+}
 
 /** 그 날짜가 속한 주의 월요일 "YYYY-MM-DD" (기기 시간 기준) */
 export function weekKey(d = new Date()): string {
@@ -86,6 +97,6 @@ export function combineRules(rules: Mutator[]) {
   return {
     extraModifiers: { player, enemyAI },
     waveMods: count !== 1 || time !== 1 ? { count, time } : undefined,
-    rewardMul: 1 + rules.reduce((a, r) => a + r.bonus, 0),
+    rewardMul: 1 + rulesBonus(rules),
   };
 }

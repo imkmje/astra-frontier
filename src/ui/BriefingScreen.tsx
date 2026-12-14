@@ -24,6 +24,7 @@ import { Dialogue } from './Dialogue';
 import { missionKicker, type MissionFlag } from './MissionDetail';
 import { suppliesPrice } from '../data/sortieSupplies';
 import { MARKED_NAME, MARKED_REWARD_MUL } from '../data/marked';
+import { MAX_PICKED_RULES, mutatorById, mutators, RULE_COUNT_BONUS, rulesBonus, type Mutator } from '../data/weekly';
 import { SupplyPicker } from './SupplyPicker';
 import { josa } from '../engine/josa';
 
@@ -55,9 +56,11 @@ interface Props {
   onSupplies: (ids: string[]) => void;
   /** (4.77) 표적 지휘관: 주력 20레벨일 때만 — 켬/끔 */
   marked?: { on: boolean; toggle: () => void };
+  /** (4.84) 작전 변수 고르기 (최대 3개) */
+  rules?: { picked: string[]; toggle: (id: string) => void; clear: () => void };
 }
 
-export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick, onDifficulty, onBack, onLaunch, flags, supplies, onSupplies, marked }: Props) {
+export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick, onDifficulty, onBack, onLaunch, flags, supplies, onSupplies, marked, rules }: Props) {
   const diff = difficultyOf(difficulty);
   const [msg, setMsg] = useState<ToastMsg | null>(null);
   const endless = m.mode === 'endless';
@@ -257,6 +260,41 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                 </span>
               </button>
             )}
+
+            {rules && (() => {
+              const picked = rules.picked.map((id) => mutatorById.get(id)).filter((r): r is Mutator => !!r);
+              const full = picked.length >= MAX_PICKED_RULES;
+              return (
+                <div aria-label="작전 변수">
+                  <h3 style={{ ...S.h3, display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+                    작전 변수
+                    <span style={{ ...S.dim, fontWeight: 400, fontSize: 12.5 }}>
+                      {picked.length ? `${picked.length}/${MAX_PICKED_RULES}개, 이기면 보상 +${Math.round(rulesBonus(picked) * 100)}%` : `최대 ${MAX_PICKED_RULES}개. 2개면 덤 +${Math.round(RULE_COUNT_BONUS[2] * 100)}%, 3개면 덤 +${Math.round(RULE_COUNT_BONUS[3] * 100)}%`}
+                    </span>
+                    {picked.length > 0 && <button className="cbtn" onClick={rules.clear} style={{ marginLeft: 'auto', minHeight: 36, padding: '4px 12px', fontSize: 13 }}>모두 빼기</button>}
+                  </h3>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 6 }}>
+                    {mutators.map((r) => {
+                      const on = rules.picked.includes(r.id);
+                      const off = !on && full;
+                      return (
+                        <button key={r.id} className="cbtn" aria-pressed={on} disabled={off} onClick={() => rules.toggle(r.id)} title={r.description}
+                          style={{ minHeight: 48, padding: '6px 10px', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 1, opacity: off ? 0.4 : 1,
+                            border: `1px solid ${on ? '#ff8a5c' : 'rgba(255,255,255,0.18)'}`, background: on ? 'rgba(255,138,92,0.14)' : 'transparent', color: 'var(--ink)' }}>
+                          <b style={{ fontSize: 13.5, color: on ? '#ff8a5c' : 'var(--ink)', wordBreak: 'keep-all' }}>{r.name}</b>
+                          <span className="tnum" style={{ fontSize: 12, opacity: 0.75 }}>보상 +{Math.round(r.bonus * 100)}%</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {picked.length > 0 && (
+                    <p style={{ ...S.note, borderLeft: '3px solid #ff8a5c', paddingLeft: 8 }}>
+                      {picked.map((r) => <span key={r.id} style={{ display: 'block' }}><b style={{ color: '#ff8a5c' }}>{r.name}</b> {r.description}</span>)}
+                    </p>
+                  )}
+                </div>
+              );
+            })()}
 
             <SupplyPicker supplies={supplies} onSupplies={onSupplies} data={save.account.frontierData} h3Style={S.h3}
               title="출격 보급품" sub="이번 판만, 환불 없음" />

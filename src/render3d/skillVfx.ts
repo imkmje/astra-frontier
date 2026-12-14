@@ -1036,7 +1036,7 @@ class FireTwister {
   readonly root = new THREE.Group();
   private outer: THREE.Mesh; private inner: THREE.Mesh; private core: THREE.Mesh; private base: THREE.Mesh; private scorch: THREE.Mesh;
   private embers: THREE.Mesh[] = [];
-  constructor(readonly run: StormRun) {
+  constructor(public run: StormRun) {
     const sh = S();
     const R = run.radius * K;
     const funnel = new THREE.CylinderGeometry(1, 0.22, 1, 36, 1, true).translate(0, 0.5, 0);
@@ -1059,7 +1059,8 @@ class FireTwister {
     const r = this.run, R = r.radius * K;
     const dur = Math.max(0.01, r.until - r.start), age = t - r.start;
     const p = clamp01(age / dur);
-    const x = (r.from.x + Math.cos(r.dir) * r.dist * p) * K, z = (r.from.y + Math.sin(r.dir) * r.dist * p) * K;
+    void p;
+    const x = r.pos.x * K, z = r.pos.y * K;
     this.root.position.set(x, ground(x, z) + 0.05, z);
     const k = clamp01(age / 0.5) * clamp01((r.until - t) / 0.35 + 0.1);
     const spin = age * 5;
@@ -1188,6 +1189,155 @@ class FireBurst {
   }
 }
 
+/* ───── 4.84 자르칸 대맥동: 기 모으기(붉은 기둥·모여드는 고리) · 일격(거대 섬광 반구·충격파 넷·갈라진 땅·튀는 바윗덩이) ───── */
+const HEART = new THREE.Color(0xff3a4e);
+const HEART_HOT = new THREE.Color(0xffd6da);
+type HeartRun = Extract<NonNullable<BattleState['ultRuns']>[number], { kind: 'heartbeat' }>;
+
+let crackTex: THREE.Texture | null | undefined;
+/** 가운데서 사방으로 뻗는 들쭉날쭉한 금 (빛나는 균열) */
+function cracks(): THREE.Texture | null {
+  if (crackTex !== undefined) return crackTex;
+  if (typeof document === 'undefined') return (crackTex = null);
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'); if (!g) return (crackTex = null);
+  const glow = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  glow.addColorStop(0, 'rgba(255,255,255,0.75)'); glow.addColorStop(0.18, 'rgba(255,255,255,0.25)'); glow.addColorStop(0.45, 'rgba(255,255,255,0)');
+  g.fillStyle = glow; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = 'rgba(255,255,255,1)'; g.lineCap = 'round';
+  const branch = (x: number, y: number, a: number, len: number, w: number, depth: number, seed: number) => {
+    let px = x, py = y;
+    const steps = 6;
+    g.lineWidth = w; g.beginPath(); g.moveTo(px, py);
+    for (let i = 0; i < steps; i++) {
+      a += Math.sin(seed * 12.9 + i * 4.1) * 0.45;
+      px += Math.cos(a) * len / steps; py += Math.sin(a) * len / steps;
+      g.lineTo(px, py);
+      if (depth > 0 && i === 3) { g.stroke(); branch(px, py, a + (seed % 2 ? 0.7 : -0.7), len * 0.45, w * 0.6, depth - 1, seed * 1.7 + 1); g.lineWidth = w; g.beginPath(); g.moveTo(px, py); }
+    }
+    g.stroke();
+  };
+  for (let i = 0; i < 11; i++) branch(128, 128, (i / 11) * Math.PI * 2 + Math.sin(i * 7.7) * 0.2, 70 + 45 * Math.abs(Math.sin(i * 3.3)), 2.4, 1, i + 1);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return (crackTex = t);
+}
+
+/** 기 모으기: 발밑에 붉은 빛이 차오르고, 고리가 바깥에서 몸으로 거듭 모이며, 붉은 기둥이 점점 굵어진다 */
+class HeartCharge {
+  readonly root = new THREE.Group();
+  private glow: THREE.Mesh; private edge: THREE.Mesh; private sweeps: THREE.Mesh[] = []; private aura: THREE.Mesh; private core: THREE.Mesh;
+  private mark: THREE.Mesh; private markEdge: THREE.Mesh;
+  constructor(readonly R: number) {
+    const sh = S();
+    this.glow = new THREE.Mesh(sh.disc, glowMat(HEART, sh.soft));
+    this.edge = new THREE.Mesh(sh.ring, glowMat(HEART));
+    for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(sh.thin, glowMat(HEART_HOT)); this.sweeps.push(m); }
+    this.aura = new THREE.Mesh(sh.col, glowMat(HEART, sh.fade));
+    this.core = new THREE.Mesh(sh.col, glowMat(HEART_HOT, sh.fade));
+    this.mark = new THREE.Mesh(sh.disc, glowMat(HEART, sh.soft));
+    this.markEdge = new THREE.Mesh(sh.ring, glowMat(HEART));
+    onTop(this.glow, this.edge, ...this.sweeps, this.mark, this.markEdge);
+    this.root.add(this.glow, this.edge, ...this.sweeps, this.aura, this.core, this.mark, this.markEdge);
+  }
+  /** k: 0(시작) → 1(일격 직전) */
+  tick(r: HeartRun, hx: number, hz: number, ax: number, az: number, ground: Ground, t: number): void {
+    const k = clamp01((t - r.start) / Math.max(0.01, r.hit - r.start));
+    const y = ground(hx, hz) + 0.06;
+    const R = this.R, beat = 0.75 + 0.25 * Math.abs(Math.sin(t * (6 + 10 * k)));
+    for (const m of [this.glow, this.edge, ...this.sweeps, this.aura, this.core]) m.position.set(hx, y, hz);
+    this.glow.scale.setScalar(R * (0.4 + 0.5 * k) * beat);
+    (this.glow.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.45 * k;
+    this.edge.scale.setScalar(R * (0.45 + 0.55 * k));
+    (this.edge.material as THREE.MeshBasicMaterial).opacity = 0.5 + 0.5 * k;
+    this.sweeps.forEach((m, i) => {
+      const f = 1 - ((t * (1.4 + 2.2 * k) + i / 3) % 1);           // 바깥 → 몸으로 모인다, 갈수록 빨라진다
+      m.scale.setScalar(R * 1.6 * Math.max(0.05, f));
+      (m.material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - f * 0.6);
+    });
+    const w = 0.9 + 1.6 * k;
+    this.aura.scale.set(w * beat, 7 + 9 * k, w * beat);
+    (this.aura.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.45 * k;
+    this.core.scale.set(w * 0.4, 6 + 8 * k, w * 0.4);
+    (this.core.material as THREE.MeshBasicMaterial).opacity = 0.5 + 0.5 * k;
+    // 내려칠 자리 표시
+    const my = ground(ax, az) + 0.06;
+    this.mark.position.set(ax, my, az); this.markEdge.position.set(ax, my, az);
+    this.mark.scale.setScalar(R); this.markEdge.scale.setScalar(R * (1.05 - 0.05 * beat));
+    (this.mark.material as THREE.MeshBasicMaterial).opacity = 0.12 + 0.25 * k;
+    (this.markEdge.material as THREE.MeshBasicMaterial).opacity = (0.4 + 0.6 * k) * beat;
+  }
+}
+
+/** 일격: 하얀 섬광 반구 → 하늘로 솟는 붉은 기둥 → 충격파 넷(공격 반지름의 3.5배까지) → 빛나는 균열 → 튀는 바윗덩이 (2.8초) */
+class HeartImpact {
+  readonly root = new THREE.Group();
+  age = 0;
+  private dome: THREE.Mesh; private column: THREE.Mesh; private colCore: THREE.Mesh; private crack: THREE.Mesh; private scorch: THREE.Mesh;
+  private waves: Array<{ m: THREE.Mesh; delay: number; dur: number; reach: number; op: number }> = [];
+  private rocks: Array<{ m: THREE.Mesh; vx: number; vy: number; vz: number; spin: number }> = [];
+  private rockMat: THREE.MeshStandardMaterial; private rockGeo: THREE.BufferGeometry; private crackMat: THREE.MeshBasicMaterial;
+  constructor(x: number, z: number, readonly R: number, ground: Ground) {
+    const sh = S();
+    this.root.position.set(x, ground(x, z) + 0.05, z);
+    this.dome = new THREE.Mesh(sh.dome, glowMat(HEART_HOT));
+    this.column = new THREE.Mesh(sh.col, glowMat(HEART, sh.fade));
+    this.colCore = new THREE.Mesh(sh.col, glowMat(HEART_HOT, sh.fade));
+    this.scorch = new THREE.Mesh(sh.disc, new THREE.MeshBasicMaterial({ color: 0x1a0608, map: sh.soft, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false }));
+    this.scorch.scale.setScalar(R * 1.5);
+    this.crackMat = glowMat(HEART, cracks());
+    this.crack = new THREE.Mesh(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), this.crackMat);
+    this.crack.scale.setScalar(R * 0.95);
+    onTop(this.scorch, this.crack);
+    this.root.add(this.scorch, this.crack, this.dome, this.column, this.colCore);
+    const W: Array<[THREE.Color, number, number, number, number]> = [
+      [HEART_HOT, 0, 0.45, 1.6, 1.3], [HEART, 0.05, 0.75, 2.4, 1.1], [HEART, 0.18, 1.0, 3.0, 0.8], [new THREE.Color(0xffa0aa), 0.32, 1.3, 3.6, 0.6],
+    ];
+    for (const [c, delay, dur, reach, op] of W) {
+      const m = new THREE.Mesh(sh.ring, glowMat(c)); onTop(m);
+      this.root.add(m); this.waves.push({ m, delay, dur, reach, op });
+    }
+    this.rockMat = new THREE.MeshStandardMaterial({ color: 0x5a463c, emissive: 0x7a1018, emissiveIntensity: 0.6, roughness: 0.9, flatShading: true, transparent: true });
+    this.rockGeo = new THREE.DodecahedronGeometry(1, 0);
+    for (let i = 0; i < 30; i++) {
+      const m = new THREE.Mesh(this.rockGeo, this.rockMat);
+      m.scale.setScalar(0.35 + 0.5 * Math.abs(Math.sin(i * 5.3)));
+      const a = i * 2.399, sp = R * (0.5 + 0.7 * Math.abs(Math.sin(i * 1.9)));
+      this.rocks.push({ m, vx: Math.cos(a) * sp, vy: 10 + 9 * Math.abs(Math.sin(i * 3.1)), vz: Math.sin(a) * sp, spin: 4 + (i % 5) });
+      this.root.add(m);
+    }
+  }
+  tick(dt: number): boolean {
+    this.age += dt;
+    const a = this.age, R = this.R;
+    if (a > 2.8) return false;
+    const d = easeOut(clamp01(a / 0.3));
+    this.dome.scale.set(R * (0.3 + 1.1 * d), R * (0.25 + 0.75 * d), R * (0.3 + 1.1 * d));
+    (this.dome.material as THREE.MeshBasicMaterial).opacity = 1.1 * clamp01(1 - a / 0.45);
+    const up = easeOut(clamp01(a / 0.18)), fade = clamp01(1 - (a - 0.15) / 0.75);
+    this.column.scale.set(R * 0.42 * (1 + 0.6 * (1 - fade)), 40 * up, R * 0.42 * (1 + 0.6 * (1 - fade)));
+    (this.column.material as THREE.MeshBasicMaterial).opacity = 0.85 * fade;
+    this.colCore.scale.set(R * 0.16, 46 * up, R * 0.16);
+    (this.colCore.material as THREE.MeshBasicMaterial).opacity = 1.2 * fade;
+    for (const w of this.waves) {
+      const k = clamp01((a - w.delay) / w.dur);
+      w.m.visible = a >= w.delay;
+      w.m.scale.setScalar(R * (0.2 + w.reach * easeOut(k)));
+      (w.m.material as THREE.MeshBasicMaterial).opacity = w.op * (1 - k);
+    }
+    this.crackMat.opacity = 0.95 * easeOut(clamp01(a / 0.12)) * clamp01((1.9 - a) / 1.2);
+    (this.scorch.material as THREE.MeshBasicMaterial).opacity = 0.7 * clamp01(a / 0.2) * clamp01((2.8 - a) / 1.0);
+    const tt = Math.min(a, 1.5);
+    for (const r of this.rocks) {
+      const yy = r.vy * tt - 24 * tt * tt;
+      r.m.position.set(r.vx * tt, Math.max(0.2, yy), r.vz * tt);
+      r.m.rotation.set(r.spin * tt, r.spin * 0.7 * tt, 0);
+    }
+    this.rockMat.opacity = clamp01((2.6 - a) / 0.6);
+    return true;
+  }
+  dispose(): void { this.rockMat.dispose(); this.rockGeo.dispose(); this.crack.geometry.dispose(); }
+}
+
 /** 이 연출만 쓰는 모양(공용 S() 모양 말고)도 버린다 */
 function disposeOwnGeo(root: THREE.Object3D): void {
   const shared = new Set<unknown>(Object.values(S()));
@@ -1199,6 +1349,9 @@ export class FireVfx {
   private twisters = new Map<string, FireTwister>();
   private furnaces = new Map<string, { f: Furnace; x: number; z: number; R: number }>();
   private bursts: FireBurst[] = [];
+  /** 4.84 자르칸 대맥동도 여기서 그린다 (불·땅 계열 궁극기 연출 묶음) */
+  private hearts = new Map<string, { c: HeartCharge; run: HeartRun }>();
+  private heartHits: HeartImpact[] = [];
   private lastT = -1;
   busy(): boolean { return this.group.children.length > 0; }
   update(s: BattleState, ground: Ground): void {
@@ -1211,7 +1364,36 @@ export class FireVfx {
       seen.add(key);
       let w = this.twisters.get(key);
       if (!w) { w = new FireTwister(r); this.twisters.set(key, w); this.group.add(w.root); }
-      w.tick(t, ground);
+      w.run = r; w.tick(t, ground);
+    }
+    // 대맥동: 기 모으는 동안 / 끝나면 일격
+    const hs = new Set<string>();
+    for (const r of s.ultRuns ?? []) {
+      if (r.kind !== 'heartbeat') continue;
+      const key = `${r.uid}:${r.start}`;
+      hs.add(key);
+      let v = this.hearts.get(key);
+      if (!v) { v = { c: new HeartCharge(r.radius * K), run: r }; this.hearts.set(key, v); this.group.add(v.c.root); }
+      v.run = r;
+      v.c.tick(r, r.anchor.x * K, r.anchor.y * K, r.at.x * K, r.at.y * K, ground, t);
+    }
+    for (const [key, v] of this.hearts) {
+      if (hs.has(key)) continue;
+      this.group.remove(v.c.root);
+      for (const m of mats(v.c.root)) m.dispose();
+      this.hearts.delete(key);
+      if (t >= v.run.hit - 0.1) {
+        const imp = new HeartImpact(v.run.at.x * K, v.run.at.y * K, v.run.radius * K, ground);
+        this.heartHits.push(imp); this.group.add(imp.root);
+      }
+    }
+    for (let i = this.heartHits.length - 1; i >= 0; i--) {
+      const h = this.heartHits[i];
+      if (h.tick(dt)) continue;
+      this.group.remove(h.root);
+      for (const m of mats(h.root)) m.dispose();
+      h.dispose();
+      this.heartHits.splice(i, 1);
     }
     for (const [key, w] of this.twisters) {
       if (seen.has(key)) continue;

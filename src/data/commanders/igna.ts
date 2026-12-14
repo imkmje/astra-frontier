@@ -4,7 +4,7 @@ import type { CommanderDef } from '../../engine/types';
  * 이그나 — 고철 넷째 사령관 (4.75). 유랑단 용광로를 지키는 대장장이.
  * 정체성: 불을 다루는 사람. 맞힌 적에게 「화상」을 겹겹이 쌓아(최대 5겹) 천천히 태우고, 5겹으로 쓰러진 적은 터지며 곁으로 불이 옮는다.
  * 고유 장치 「이동 용광로」: 싸우는 곳에 용광로를 20초 동안 세워, 둘레 내 병력은 화상을 한 겹 더 쌓고 둘레 적은 열기에 달아오른다. 끝나면 터져 쇳물 웅덩이를 흩뿌린다.
- * 궁극기 「불기둥」: 고른 선을 따라 불 회오리가 8초 동안 걸어가며 닿는 적을 화상 5겹으로 태우고, 지나간 자리를 불바다로 만든다.
+ * 궁극기 「불기둥」: 불 회오리가 가장 센 적을 쫓아 8초 동안 걸어가며 닿는 적을 화상 5겹으로 태우고, 지나간 자리를 불바다로 만든다.
  * 약점: 화상은 느리게 쌓이는 피해라 보스·두꺼운 기갑을 빨리 못 녹인다. 화염 방사차는 사거리가 짧다.
  */
 const IGN = { unitIds: ['ign_tosser', 'ign_flamer', 'ign_mortar', 'ign_giant'] };
@@ -22,10 +22,10 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'ign_tosser', count: 6 }],
   ultimate: {
     name: '불기둥',
-    description: '고른 자리에서 불 회오리가 솟아 고른 방향으로 8초 동안 천천히 걸어갑니다. 닿는 적(반지름 110)은 0.25초마다 피해 14를 받고 화상 5겹이 됩니다. 지나간 자리에는 4초 동안 타는 불바다가 남습니다. 보스는 피해가 절반입니다.',
-    targeting: { type: 'line', width: 220, length: 480 },
+    description: '고른 자리에서 불 회오리가 솟아 8초 동안 둘레(600) 안의 가장 센 적부터 쫓아갑니다. 쫓던 적이 쓰러지면 다음으로 센 적에게 넘어가고, 둘레에 적이 없으면 앞으로 걸어갑니다. 닿는 적(반지름 110)은 0.25초마다 피해 14를 받고 화상 5겹이 됩니다. 지나간 자리에는 4초 동안 타는 불바다가 남습니다. 보스는 피해가 절반입니다.',
+    targeting: { type: 'point', previewRadius: 600 },
     effects: [],
-    special: { kind: 'firestorm', radius: 110, duration: 8, interval: 0.25, damage: 14, burn: 5, poolEvery: 0.6, poolRadius: 70, poolDps: 30, poolLife: 4 },
+    special: { kind: 'firestorm', radius: 110, speed: 85, seek: 600, duration: 8, interval: 0.25, damage: 14, burn: 5, poolEvery: 0.6, poolRadius: 70, poolDps: 30, poolLife: 4 },
     fx: { shake: 0.35, flash: false, particles: 'sparks', color: FIRE },
   },
   mechanic: {

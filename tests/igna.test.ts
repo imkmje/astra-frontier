@@ -173,6 +173,25 @@ describe('고철 이그나 (4.75)', () => {
     expect((s.ultRuns ?? []).some((r) => r.kind === 'firestorm')).toBe(false);
   });
 
+  it('4.84 불기둥: 둘레 안의 가장 센 적부터 쫓아가고, 쓰러지면 다음 적으로 넘어간다', () => {
+    const { s, ctx, at } = setup(20);
+    spawnUnit(s, 'ign_tosser', 'player', 'player', { x: at.x - 400, y: at.y }, { type: 'idle' });
+    const weak = spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', { x: at.x - 250, y: at.y }, { type: 'idle' })!;
+    const strong = spawnUnit(s, 'en_juggernaut', 'enemy', 'enemyAI', { x: at.x + 350, y: at.y + 200 }, { type: 'idle' })!;
+    for (const u of [weak, strong]) { u.cooldown = 99; u.slowFactor = 0; u.slowUntil = 1e9; }
+    expect(strong.stats.maxHp).toBeGreaterThan(weak.stats.maxHp);
+    s.ult!.player!.charge = 1;
+    expect(castUlt(s, ctx, 'player', at, Math.PI).ok).toBe(true);   // 방향은 약한 쪽을 골라도
+    run(s, ctx, 1.5);
+    const r = (s.ultRuns ?? []).find((x) => x.kind === 'firestorm');
+    if (!r || r.kind !== 'firestorm') throw new Error('run');
+    expect(r.targetUid).toBe(strong.uid);                            // 센 적을 쫓는다
+    expect(Math.hypot(r.pos.x - strong.pos.x, r.pos.y - strong.pos.y)).toBeLessThan(Math.hypot(at.x - strong.pos.x, at.y - strong.pos.y) - 100);
+    strong.hp = 0;
+    run(s, ctx, 1.2);
+    expect(r.targetUid).toBe(weak.uid);                              // 쓰러지면 다음 적
+  });
+
   it('안내 문구가 있다', () => {
     const { s } = setup();
     expect(mechanicHint(s)?.title).toContain('용광로');

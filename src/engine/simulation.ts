@@ -955,6 +955,8 @@ function inRange(u: UnitState, p: Vec2, extra: number): boolean {
 function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<number, UnitState>, dt: number): void {
   // 변이 변태 중(고치 속)에는 움직이지 않는다. 명령은 그대로 두었다가 깨어나서 잇는다
   if (u.buffs.length && inCocoon(u, s.time)) { u.vel.x = 0; u.vel.y = 0; return; }
+  // 4.84 귀환 집중: 제자리에 서서 싸우지 않는다 (움직이라는 명령은 updateHeroes 가 받아 취소한다)
+  if (u.channelUntil !== undefined && s.time < u.channelUntil && u.order.type === 'idle') { u.vel.x = 0; u.vel.y = 0; u.targetUid = null; return; }
   const speed = u.stats.moveSpeed * (s.time < u.slowUntil ? u.slowFactor : 1);
   const o = u.order;
   const engage = (): boolean => {

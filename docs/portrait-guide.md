@@ -26,7 +26,7 @@
 한 벌로 맞추되, **머리(얼굴·가면·투구)와 그 둘레 장식은 사람마다 달라야 한다.** 초상은 작게 보일 때가 많아서 머리 모양이 곧 그 사람이다.
 - 아래 기원별 꼭지의 「이미 쓴 머리」 표에 있는 모양은 **다시 쓰지 않는다.**
 - 참고 그림(reference)을 넣으면 Canva 가 머리까지 베끼는 일이 잦다. 프롬프트에 **"do not copy the reference's face/mask/helmet/headpiece"** 를 반드시 넣고, 그래도 닮게 나오면 버린다.
-- 예외: **위상**은 「매끈한 검은 얼굴 + 가는 청록 눈 틈」이 기원 표식이라 셋 다 같다. 위상은 머리가 아니라 몸의 결로 사람을 가른다.
+- 위상도 예외가 아니다. 4.72 에 「셋 다 같은 검은 알 머리」로 맞췄더니 베일·오르가 이온과 구별되지 않아 4.84 에 다시 그렸다. 위상의 공통점은 머리가 아니라 **청록 빛 + 별빛 허공 몸**이다.
 (지난 실수: 4.83 첫 아스테르가 헬리아의 흰 가면과 해살 후광을 거의 그대로 가져왔다. 두 번째는 사람 얼굴을 넣었다. 태양족은 사람이 아니다.)
 
 ## 기원별 지침
@@ -55,15 +55,16 @@
 - **문구:** `black glossy bio-organic carapace armor with chitin scales, glowing veins of [색] light, blurred hive nest wall with egg sacs, warm amber glow`
 
 ### 위상
-- **기존:** 베일·오르·이온 (4.72 한 벌로 다시 그림)
+- **기존:** 베일·오르·이온 (4.72 한 벌, 4.84 베일·오르 머리 다시 그림)
 - **누구:** 사람 아님. 사람 피부 없음, 결정·보석·돌 마네킹 아님.
-- **기원 표식(셋 다 같게):** 매끈한 **검은 달걀형 얼굴**, 눈 자리에 **가는 청록(#7fe9ff) 빛 틈** 하나.
+- **기원 표식(셋 다 같게):** 청록(#7fe9ff) 빛, 몸 안이 별빛 허공처럼 비치는 어두운 망토.
+- **이미 쓴 머리(다시 쓰지 않는다):** 이온=매끈한 검은 알 머리 + 가는 청록 눈 틈 / 베일=은하가 소용돌이치는 관문 고리(머리 자리에 둥근 문) / 오르=청동·은 고리가 겹겹이 도는 혼천의(가운데 청록 핵, 빛 시곗바늘)
 - **몸:** 접힌 공간. 몸 안이 **별빛 허공**처럼 비치고, 윤곽이 여러 겹 어긋난다. 틈에서 청록 빛이 샌다.
-- **개성(몸으로 가른다):** 베일=공간(관문 고리·접힌 망토면) / 오르=시간(잔상 윤곽·시계 고리) / 이온=칼날(썰린 단면·번개 같은 갈라짐). 새 사령관은 또 다른 개념 하나를 몸의 결로 보여 준다.
+- **개성(머리 + 몸의 결):** 베일=공간(관문 고리·접힌 망토면) / 오르=시간(잔상 윤곽·시계 고리) / 이온=칼날(썰린 단면·번개 같은 갈라짐). 새 사령관은 또 다른 개념 하나를 몸의 결로 보여 준다.
 - **배경:** 어두운 우주·성운, 갈라진 공간. (이온만 아래에 흐린 땅)
 - **하지 말 것:** 따뜻한 호박빛 강하게, 얼굴에 눈·입 그리기, 결정 덩어리.
-- **참고 그림:** `veil`
-- **문구:** `featureless smooth black ovoid head with a single thin cyan light slit for eyes, body made of folded space showing a starfield inside, layered offset silhouettes, cyan light leaking from seams, dark nebula background`
+- **참고 그림:** `veil` (프롬프트에 "do NOT copy egg head, slit, portal ring")
+- **문구(몸):** `body made of folded space showing a starfield inside, layered offset silhouettes, cyan light leaking from seams, dark nebula background`
 
 ### 항성 (태양족)
 - **기존:** 헬리아·녹스·벨로 (+ 아스테르 작업 중)
