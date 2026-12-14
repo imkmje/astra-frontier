@@ -1,7 +1,7 @@
 /**
  * AI 아군 사령관 (협동전, 0.10.0).
  *
- * - 자기 몫의 자재·에테르를 따로 받는다 (기지 보급의 60%, 에테르 초당 0.5). 플레이어 자원과 섞이지 않는다.
+ * - 자기 몫의 자재·에테르를 따로 받는다 (기지 보급·잔해·공세 격퇴 보급의 60%, 에테르 초당 0.8). 플레이어 자원과 섞이지 않는다.
  * - 해금된 병종을 돌아가며 한 기씩 생산해 기지 옆에 내보낸다. 동시에 최대 MAX_ARMY 기.
  * - 3초마다 판단해 부대를 움직인다:
  *     방어(defend) : 기지 앞에서 버팀
@@ -28,7 +28,9 @@ import type { AllyMode, AllyState, BattleState, CommanderDef, MissionDef, UnitOr
 
 const MAX_ARMY = 22;
 const INCOME_SHARE = 0.6;
-const ETHER_PER_SEC = 0.5;
+const ETHER_PER_SEC = 0.8;
+/** 5.1.3 차례인 병력이 에테르 때문에 이만큼 막히면, 지금 뽑을 수 있는 병력을 먼저 하나 뽑는다 */
+export const ETHER_WAIT_SKIP = 10;
 const THINK_EVERY = 3;
 const DEFEND_RADIUS = 650;
 
@@ -105,11 +107,30 @@ function produce(s: BattleState, ctx: BattleCtx, a: AllyState, dt: number): void
   const def = unitById.get(id);
   if (!def) { a.produceNext++; return; }
   const cost = def.cost;
-  if (a.alloy < cost.alloy || a.ether < cost.ether) return;
-  a.alloy -= cost.alloy;
-  a.ether -= cost.ether;
+  if (a.alloy >= cost.alloy && a.ether >= cost.ether) {
+    a.etherWait = 0;
+    startBuild(s, a, id);
+    a.produceNext++;
+    return;
+  }
+  // 자재는 있는데 에테르만 모자라 오래 막히면, 지금 뽑을 수 있는 다른 병력을 먼저 하나 (차례는 그대로)
+  if (a.alloy < cost.alloy) { a.etherWait = 0; return; }
+  a.etherWait = (a.etherWait ?? 0) + dt;
+  if (a.etherWait < ETHER_WAIT_SKIP) return;
+  const alt = a.buildable.find((b) => {
+    const d = unitById.get(b);
+    return !!d && b !== id && a.alloy >= d.cost.alloy && a.ether >= d.cost.ether;
+  });
+  if (!alt) return;
+  a.etherWait = 0;
+  startBuild(s, a, alt);
+}
+
+function startBuild(s: BattleState, a: AllyState, id: string): void {
+  const def = unitById.get(id)!;
+  a.alloy -= def.cost.alloy;
+  a.ether -= def.cost.ether;
   a.producing = { unitId: id, left: def.buildTime * resolveGlobal('buildTime', 1, s.modifiers.allyAI) };
-  a.produceNext++;
 }
 
 function moveAll(s: BattleState, units: UnitState[], pos: Vec2): void {

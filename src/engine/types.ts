@@ -956,6 +956,8 @@ export interface AllyState {
   buildable: Id[];
   produceNext: number;
   producing: { unitId: Id; left: number } | null;
+  /** 5.1.3 다음 차례 병력이 에테르 때문에 막혀 기다린 시간(초) */
+  etherWait?: number;
   skills: SkillSlotState[];
   mode: AllyMode;
   thinkTimer: number;

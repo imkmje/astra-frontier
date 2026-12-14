@@ -94,9 +94,13 @@ export function updateAlloyIncome(s: BattleState, ctx: BattleCtx, dt: number): v
   s.earned.nodes += r.nodes * dt;
 }
 
+/** 5.1.3 AI 아군도 잔해·공세 격퇴 보급의 이만큼을 따로 받는다 (플레이어 몫은 그대로) */
+export const ALLY_GAIN_SHARE = 0.6;
+
 export function gain(s: BattleState, kind: 'salvage' | 'waves', amount: number, pos: Vec2 | null, text?: string): void {
   s.resources.alloy += amount;
   s.earned[kind] += amount;
+  if (s.ally) s.ally.alloy += amount * ALLY_GAIN_SHARE;
   if (pos) {
     s.floatTexts.push({ pos: { x: pos.x, y: pos.y }, text: text ?? `+${amount}`, age: 0, big: !!text });
     if (s.floatTexts.length > 40) s.floatTexts.shift();
