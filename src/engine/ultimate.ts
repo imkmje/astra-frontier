@@ -15,6 +15,7 @@ import { emit, sound } from './fx';
 import { heroDefOf, heroUnit } from './hero';
 import { releaseStasis, ultSpecial } from './mechanics';
 import type { BattleCtx } from './combat';
+import { resolveGlobal } from './stats';
 import { ULT_BURST_S, ULT_UNLOCK } from './types';
 import type { BattleState, CommanderDef, MechanicOwner, UltState, UltimateDef, UnitState, Vec2 } from './types';
 
@@ -51,9 +52,11 @@ export function ultReady(s: BattleState, who: MechanicOwner): boolean {
   return (s.ult?.[who]?.charge ?? 0) >= 1;
 }
 
-function addCharge(st: UltState | undefined, v: number): void {
+function addCharge(st: UltState | undefined, v: number, s?: BattleState, who?: MechanicOwner): void {
   if (!st || st.charge >= 1) return;
-  st.charge = Math.min(1, st.charge + v);
+  // 4.85 궁극기 축전기 연구
+  const k = s && who ? resolveGlobal('ultCharge', 1, s.modifiers[who] ?? []) : 1;
+  st.charge = Math.min(1, st.charge + v * k);
 }
 
 /** 매 틱: 시간으로 조금씩 채우고, AI 아군은 가득 차면 쓴다 */
@@ -66,7 +69,7 @@ export function updateUlt(s: BattleState, ctx: BattleCtx, dt: number): void {
     const st = s.ult[who];
     if (!st) continue;
     const before = st.charge;
-    addCharge(st, dt / ULT_TIME_FILL);
+    addCharge(st, dt / ULT_TIME_FILL, s, who);
     if (who === 'player' && before < 1 && st.charge >= 1) sound(s, 'ready');
     if (who === 'allyAI' && st.charge >= 1) aiUlt(s, ctx);
   }
@@ -92,8 +95,8 @@ export function ultOnKill(s: BattleState, victim: UnitState): void {
     me.bestBurst = Math.max(me.bestBurst ?? 0, me.burst);
   }
   const v = Math.min(ULT_KILL_CAP, hp / ULT_KILL_HP);
-  addCharge(s.ult.player, v);
-  addCharge(s.ult.allyAI, v);
+  addCharge(s.ult.player, v, s, 'player');
+  addCharge(s.ult.allyAI, v, s, 'allyAI');
 }
 
 /** 쓰는 자리: 영웅형은 사령관 유닛 자리, 전역은 기지, 나머지는 누른 곳 */

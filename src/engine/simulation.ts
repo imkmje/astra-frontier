@@ -249,7 +249,14 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
   }
   // 4.48 궁극기 게이지
   const ult = initUlt(main, level, ally, allyLevel);
-  if (ult) state.ult = ult;
+  if (ult) {
+    state.ult = ult;
+    // 4.85 예비 충전 연구: 시작 게이지를 더 채운다
+    for (const who of ['player', 'allyAI'] as const) {
+      const st = ult[who];
+      if (st) st.charge = Math.min(1, st.charge + resolveGlobal('ultStart', 0, state.modifiers[who]));
+    }
+  }
   // 4.81 전우·숙적 조합: 전투를 열며 두 사람이 한마디씩
   const pair = pairOf(main.id, loadout.deputyId);
   if (pair) {

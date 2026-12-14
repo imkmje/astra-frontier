@@ -57,14 +57,17 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
             궤도 연구는 모든 사령관에게 영구히 적용된다. 개척 데이터는 작전 성공, 보너스 목표, 연습에서 얻는다.
             {spent > 0 && <span className="tnum"> 지금까지 연구에 {spent}을 썼다.</span>}
           </p>
-          {[researchNodes.filter((n) => !n.requiresMission), researchNodes.filter((n) => n.requiresMission)].map((list, tier) => {
+          {[researchNodes.filter((n) => !n.requiresMission && !n.branch), researchNodes.filter((n) => n.requiresMission), researchNodes.filter((n) => n.branch === 'command')].map((list, tier) => {
             if (!list.length) return null;
             const gate = list[0].requiresMission;
             const open = !gate || (save.missions[gate]?.clears ?? 0) > 0;
             const gateName = gate ? missionById.get(gate)?.name ?? gate : '';
             return (
               <section key={tier} style={{ display: 'grid', gap: 8 }}>
-                {tier > 0 && (
+                {tier === 2 && (
+                  <h3 style={{ margin: '14px 0 0', fontSize: 17 }}>지휘 궤도 <small style={{ color: 'var(--ink-dim)', fontWeight: 400, fontSize: 13 }}>영웅·궁극기·고유 장치·보상을 키우는 연구</small></h3>
+                )}
+                {tier === 1 && (
                   <h3 style={{ margin: '14px 0 0', fontSize: 17 }}>2단계 연구 {open
                     ? <small style={{ color: 'var(--ink-dim)', fontWeight: 400, fontSize: 13 }}>더 비싸지만 더 깊이 들어가는 연구</small>
                     : <small style={{ color: 'var(--threat)', fontWeight: 400, fontSize: 13 }}>「{gateName}」을 이기면 열린다</small>}</h3>

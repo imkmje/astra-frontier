@@ -78,7 +78,7 @@ import { gain } from './economy';
 import { emit, explosionFx, sound } from './fx';
 import { randRange } from './rng';
 import { spawnUnit } from './spawn';
-import { refreshUnitStats } from './stats';
+import { refreshUnitStats, resolveGlobal } from './stats';
 import { burnArea, startEffect } from './effects';
 import { blockedAt, navOf } from './nav';
 import { heroGuard, isHeroUnit } from './hero';
@@ -102,7 +102,8 @@ export function mechanicOf(s: BattleState, who: MechanicOwner = 'player'): Comma
   // 3.20 지휘 숙련 고유 특성: 장치 수치를 바꾼 사본 (점수별로 한 번만 만든다)
   const m = masteredMechanic(c, s.mastery?.[who]);
   // 3.45 범위 성장: 레벨·숙련만큼 장치 반경이 넓어진다
-  return m && scaleMechanic(m, s.areaMul?.[who] ?? 1);
+  // 4.85 장치 증폭 연구: 장치 반경만 더 넓힌다
+  return m && scaleMechanic(m, (s.areaMul?.[who] ?? 1) * resolveGlobal('mechArea', 1, s.modifiers[who]));
 }
 
 /** who 의 장치 상태. AI 아군 것은 예전 저장에 없을 수 있어 처음 볼 때 만든다 */
@@ -828,7 +829,20 @@ function updateSiege(s: BattleState, ctx: BattleCtx, dt: number): void {
 
 /* ───────────── 매 틱 ───────────── */
 
+/** 4.85 장치 예열 연구: 한 틱 동안 오른 충전량을 배율만큼 키운다 (장치마다 충전 방식이 달라 바깥에서 한 번에) */
+export function mechChargeMul(s: BattleState, who: MechanicOwner): number {
+  return resolveGlobal('mechCharge', 1, s.modifiers[who]);
+}
+
 export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): void {
+  const before = mechanicOwners(s).map((who) => [who, mstate(s, who), mstate(s, who).charge] as const);
+  updateMechanicsTick(s, ctx, dt);
+  for (const [who, st, c0] of before) {
+    if (st.charge > c0 && c0 < 1) st.charge = Math.min(1, c0 + (st.charge - c0) * mechChargeMul(s, who));
+  }
+}
+
+function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
   updateSiege(s, ctx, dt); // 공성 상태는 장치가 없어도(부관 등) 안전하게 진행
   landDrops(s, ctx);
   let cocoons = false;

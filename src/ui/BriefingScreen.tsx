@@ -273,25 +273,23 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                     </span>
                     {picked.length > 0 && <button className="cbtn" onClick={rules.clear} style={{ marginLeft: 'auto', minHeight: 36, padding: '4px 12px', fontSize: 13 }}>모두 빼기</button>}
                   </h3>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 6 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 6 }}>
                     {mutators.map((r) => {
                       const on = rules.picked.includes(r.id);
                       const off = !on && full;
                       return (
-                        <button key={r.id} className="cbtn" aria-pressed={on} disabled={off} onClick={() => rules.toggle(r.id)} title={r.description}
-                          style={{ minHeight: 48, padding: '6px 10px', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 1, opacity: off ? 0.4 : 1,
+                        <button key={r.id} className="cbtn" aria-pressed={on} disabled={off} onClick={() => rules.toggle(r.id)}
+                          style={{ minHeight: 48, padding: '7px 10px', textAlign: 'left', display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start', gap: 3, opacity: off ? 0.4 : 1,
                             border: `1px solid ${on ? '#ff8a5c' : 'rgba(255,255,255,0.18)'}`, background: on ? 'rgba(255,138,92,0.14)' : 'transparent', color: 'var(--ink)' }}>
-                          <b style={{ fontSize: 13.5, color: on ? '#ff8a5c' : 'var(--ink)', wordBreak: 'keep-all' }}>{r.name}</b>
-                          <span className="tnum" style={{ fontSize: 12, opacity: 0.75 }}>보상 +{Math.round(r.bonus * 100)}%</span>
+                          <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                            <b style={{ fontSize: 14, color: on ? '#ff8a5c' : 'var(--ink)', wordBreak: 'keep-all' }}>{on ? '✓ ' : ''}{r.name}</b>
+                            <span className="tnum" style={{ marginLeft: 'auto', fontSize: 12.5, color: '#ffc58a', whiteSpace: 'nowrap' }}>보상 +{Math.round(r.bonus * 100)}%</span>
+                          </span>
+                          <span style={{ fontSize: 12.5, lineHeight: 1.4, color: 'var(--ink-dim)', fontWeight: 400, wordBreak: 'keep-all', whiteSpace: 'normal' }}>{r.description}</span>
                         </button>
                       );
                     })}
                   </div>
-                  {picked.length > 0 && (
-                    <p style={{ ...S.note, borderLeft: '3px solid #ff8a5c', paddingLeft: 8 }}>
-                      {picked.map((r) => <span key={r.id} style={{ display: 'block' }}><b style={{ color: '#ff8a5c' }}>{r.name}</b> {r.description}</span>)}
-                    </p>
-                  )}
                 </div>
               );
             })()}

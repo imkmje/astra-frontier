@@ -31,7 +31,9 @@ export type UnitTag =
   /** 공중 (1.1.0): 지형을 넘어 날고 지상 유닛과 서로 밀치지 않는다 */
   | 'air'
   /** 생체 (2.1.0 공생 기원): 생체량 변이·재생 대상 */
-  | 'bio';
+  | 'bio'
+  /** 4.85 전장에 나오는 사령관 본인 (registry 가 영웅 유닛에 붙인다) */
+  | 'hero';
 
 /** 수정 가능한 스탯 키 */
 export type StatKey =
@@ -52,7 +54,9 @@ export type StatKey =
   | 'buildTime' | 'unitCost'
   | 'skillCooldown' | 'skillEtherCost'
   | 'alloyIncome' | 'etherIncome'
-  | 'startAlloy' | 'startEther';
+  | 'startAlloy' | 'startEther'
+  /** 4.85 지휘 궤도 연구 (전역): 영웅 부활 시간·궁극기 충전 속도·궁극기 시작 충전·장치 충전 속도·장치 범위·개척 데이터·경험치 배율 */
+  | 'heroRespawn' | 'ultCharge' | 'ultStart' | 'mechCharge' | 'mechArea' | 'dataReward' | 'expReward';
 
 /** 버프/디버프 대상 필터. 비어 있으면 "모든 아군 유닛" */
 export interface UnitFilter {
@@ -830,6 +834,8 @@ export interface ResearchNodeDef {
   requires?: Array<{ nodeId: Id; rank: number }>;
   /** (4.20) 2단계 연구: 이 작전을 한 번 이겨야 열린다 */
   requiresMission?: Id;
+  /** 4.85 갈래: 'command' = 지휘 궤도 (영웅·궁극기·장치·보상) */
+  branch?: 'command';
 }
 
 /** 사령관 레벨업 필요 누적 경험치 표 */

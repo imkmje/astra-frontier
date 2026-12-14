@@ -16,6 +16,7 @@ import type {
 } from './types';
 import { commanderById, skillById, unitById } from '../data/registry';
 import { lookOf } from '../data/skillLooks';
+import { resolveGlobal } from './stats';
 import { underHud } from './types';
 
 
@@ -616,7 +617,7 @@ function drawGates(ctx: CanvasRenderingContext2D, ms: MechanicState, t: number):
 function grownMechanic(s: BattleState, c: Parameters<typeof masteredMechanic>[0], cid: string) {
   const who = cid === s.loadout.mainCommanderId ? 'player' : 'allyAI';
   const m = masteredMechanic(c, s.mastery?.[who]);
-  return m && scaleMechanic(m, s.areaMul?.[who] ?? 1);
+  return m && scaleMechanic(m, (s.areaMul?.[who] ?? 1) * resolveGlobal('mechArea', 1, s.modifiers[who]));
 }
 
 /** 집광 렌즈 (3.7): 금빛 원 + 안쪽으로 모이는 빛살 */

@@ -11,6 +11,7 @@ import type { BattleState, Id, MapPointDef, MissionDef, ProjectileDef, Projectil
 import { inCocoon } from './types';
 import { spawnUnit } from './spawn';
 import { brawlLanded, brawlSwing } from './brawl';
+import { resolveGlobal } from './stats';
 import { blockedAt, navOf } from './nav';
 
 /** 시뮬레이션 실행 중 바뀌지 않는 참조 정보 */
@@ -213,7 +214,7 @@ export function gainBiomass(s: BattleState, dead: UnitState, enemyMaxHp: number)
     const near = s.units.some((a) => a.controller === who && a.hp > 0 && dist2(a.pos, dead.pos) <= r2
       && (unitById.get(a.defId)?.tags.includes('bio') ?? false));
     if (!near) continue;
-    st.charge = Math.min(1, st.charge + enemyMaxHp / m.capacity);
+    st.charge = Math.min(1, st.charge + enemyMaxHp / m.capacity * resolveGlobal('mechCharge', 1, s.modifiers[who]));
     emit(s, 'spark', dead.pos, '#c58cff', { count: 5, speed: 60, life: 0.5, size: 3 });
   }
 }

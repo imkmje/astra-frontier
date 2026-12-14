@@ -42,6 +42,8 @@ export { researchNodes, progression, defenses };
 
 const index = <T extends { id: Id }>(list: T[]) => new Map(list.map((x) => [x.id, x] as const));
 
+// 4.85 영웅 유닛에 'hero' 꼬리표 (지휘 궤도 연구가 영웅만 골라 키운다)
+for (const c of commanders) if (c.hero && !c.hero.unit.tags.includes('hero')) c.hero.unit.tags.push('hero');
 export const unitById = index([...commanders.flatMap((c) => [...c.units, ...(c.hero ? [c.hero.unit] : [])]), ...enemyUnits, ...defenses, ...summons]);
 export const skillById = index([
   ...commanders.flatMap((c) => [...c.skills, c.deputy.skill]),

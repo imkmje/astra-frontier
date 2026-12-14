@@ -11,7 +11,7 @@ import { emit, sound } from './fx';
 import { radio } from './radio';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
-import { refreshUnitStats } from './stats';
+import { refreshUnitStats, resolveGlobal } from './stats';
 import type { BattleState, CommanderDef, HeroDef, HeroGuard, HeroState, UnitState, Vec2 } from './types';
 
 export type HeroOwner = 'player' | 'allyAI';
@@ -154,7 +154,7 @@ export function updateHeroes(s: BattleState, ctx: BattleCtx): void {
       st.uid = null;
       // 4.56 카론: 쓰러지면 거둔 넋의 절반을 잃는다
       if (st.souls) st.souls = Math.floor(st.souls / 2);
-      st.respawnAt = s.time + respawnSecOf(def, levelOf(s, who));
+      st.respawnAt = s.time + respawnSecOf(def, levelOf(s, who)) * resolveGlobal('heroRespawn', 1, s.modifiers[who] ?? []);
       continue;
     }
     if (s.time < st.respawnAt) continue;

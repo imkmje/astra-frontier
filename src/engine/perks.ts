@@ -28,3 +28,10 @@ export const researchModifiers = (research: Record<Id, number> | undefined): Sta
     const rank = Math.min(n.maxRank, research?.[n.id] ?? 0);
     return Array.from({ length: rank }, () => n.modifiersPerRank).flat();
   });
+
+/** 4.85 보상 연구(데이터 수집·전투 기록): 작전 보상 배율 */
+export function researchRewardMul(research: Record<Id, number> | undefined): { data: number; exp: number } {
+  const mods = researchModifiers(research);
+  const pick = (stat: 'dataReward' | 'expReward') => mods.reduce((k, m) => (m.stat === stat ? (m.op === 'mul' ? k * (1 + m.value) : k + m.value) : k), 1);
+  return { data: pick('dataReward'), exp: pick('expReward') };
+}

@@ -4,6 +4,7 @@
  * - localStorage 가 막혀 있어도(사생활 보호 모드/용량 초과) 예외 대신 결과 객체를 돌려준다.
  */
 import { CURRENT_SAVE_VERSION } from '../engine/types';
+import { researchRewardMul } from '../engine/perks';
 import { MASTERY_MAX_POINTS, clampMastery, masteryPoints, masteryUsed, type MasteryAlloc } from '../data/mastery';
 import type {
   SaveRecords,
@@ -625,12 +626,13 @@ export function applyMissionResult(save: SaveData, input: MissionResultInput): M
   const baseExp = rewards.commanderExp + (firstClear ? rewards.firstClearBonus?.commanderExp ?? 0 : 0);
   const baseData = rewards.frontierData + (firstClear ? rewards.firstClearBonus?.frontierData ?? 0 : 0);
   const mul = input.rewardMul ?? 1;
-  const gainedFrontierData = Math.round(baseData * ratio * mul) + (input.bonus?.frontierData ?? 0);
+  const rr = researchRewardMul(save.account.research);
+  const gainedFrontierData = Math.round(baseData * ratio * mul * rr.data) + (input.bonus?.frontierData ?? 0);
 
   const commanders = { ...save.commanders };
   const levelUps: MissionResultOutput['levelUps'] = [];
   input.commanderIds.forEach((id, i) => {
-    const gain = Math.round((baseExp * ratio * mul + (input.bonus?.commanderExp ?? 0)) * (i === 0 ? 1 : DEPUTY_RATIO));
+    const gain = Math.round((baseExp * ratio * mul * rr.exp + (input.bonus?.commanderExp ?? 0)) * (i === 0 ? 1 : DEPUTY_RATIO));
     const cur = commanders[id] ?? { level: 1, exp: 0 };
     const exp = cur.exp + gain;
     const level = Math.max(cur.level, levelFromExp(exp, progression));
@@ -767,11 +769,13 @@ export interface EndlessResultInput {
 /** 무한 모드는 패배·자진 종료 모두 막은 웨이브만큼 전액 지급 (끝이 반드시 오는 모드이므로) */
 export function applyEndlessResult(save: SaveData, input: EndlessResultInput): MissionResultOutput {
   if (input.noReward) return { save, levelUps: [], gainedFrontierData: 0 };
+  const rr = researchRewardMul(save.account.research);
+  const data = Math.round(input.reward.frontierData * rr.data);
   const commanders = { ...save.commanders };
   const levelUps: MissionResultOutput['levelUps'] = [];
   input.commanderIds.forEach((id, i) => {
     const prev = commanders[id] ?? { level: 1, exp: 0 };
-    const gain = Math.round(input.reward.commanderExp * (i === 0 ? 1 : DEPUTY_RATIO));
+    const gain = Math.round(input.reward.commanderExp * rr.exp * (i === 0 ? 1 : DEPUTY_RATIO));
     const exp = prev.exp + gain;
     const level = Math.max(prev.level, levelFromExp(exp, input.progression));
     if (level > prev.level) levelUps.push({ commanderId: id, from: prev.level, to: level });
@@ -787,10 +791,10 @@ export function applyEndlessResult(save: SaveData, input: EndlessResultInput): M
       ...save,
       commanders,
       missions,
-      account: { ...save.account, frontierData: save.account.frontierData + input.reward.frontierData },
+      account: { ...save.account, frontierData: save.account.frontierData + data },
     },
     levelUps,
-    gainedFrontierData: input.reward.frontierData,
+    gainedFrontierData: data,
   };
 }
 
