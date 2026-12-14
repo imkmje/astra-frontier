@@ -12,6 +12,7 @@ import { purchaseResearch, buyUnitColor } from '../store/saveManager';
 import { UNIT_COLORS } from '../data/cosmetics';
 import { CommanderGrowth } from './CommanderGrowth';
 import { freeMastery } from '../data/mastery';
+import { SkillIcon, paintedIcon } from './SkillIcon';
 
 type Tab = 'cmdr' | 'research' | 'shop';
 
@@ -82,10 +83,13 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
               const can = !shut && !max && !missing.length && cost !== undefined && data >= cost;
               return (
                 <li key={bought?.id === n.id ? `${n.id}-${bought.n}` : n.id} className={[max ? 'max' : missing.length || shut ? 'locked' : '', bought?.id === n.id ? 'just' : ''].join(' ').trim() || undefined}>
-                  <div className="gr-name">
-                    <b>{n.name}</b>
-                    <span className="gr-pips" aria-label={`${rank}/${n.maxRank}단계`}>
-                      {Array.from({ length: n.maxRank }, (_, i) => <i key={i} className={i < rank ? 'on' : undefined} />)}
+                  <div className="gr-name gr-name-ic">
+                    {paintedIcon(n.id) ? <SkillIcon id={n.id} size={44} muted={!max && (missing.length > 0 || shut)} /> : <span className="gr-ic-empty" aria-hidden />}
+                    <span className="gr-name-txt">
+                      <b>{n.name}</b>
+                      <span className="gr-pips" aria-label={`${rank}/${n.maxRank}단계`}>
+                        {Array.from({ length: n.maxRank }, (_, i) => <i key={i} className={i < rank ? 'on' : undefined} />)}
+                      </span>
                     </span>
                   </div>
                   <p>

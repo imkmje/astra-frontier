@@ -11,7 +11,9 @@ export interface SimJob { kind: 'dep' | 'fac'; cmd: string; dep: string; mission
 export interface SimRow extends SimJob { win: 0 | 1; base: number; t: number }
 
 const RES: Record<string, number> = {};
-for (const n of researchNodes) RES[n.id] = n.maxRank;
+// 비교용: SIM_NO_COMMAND=1 이면 지휘 궤도 연구를 끄고, SIM_CMD_ON=id,id 면 그 연구만 켠다
+const CMD_ON = process.env.SIM_CMD_ON?.split(',');
+for (const n of researchNodes) RES[n.id] = n.branch === 'command' && (process.env.SIM_NO_COMMAND || (CMD_ON && !CMD_ON.includes(n.id))) ? 0 : n.maxRank;
 
 /** 부관 비교에 쓰는 작전 (표적 모드) */
 export const DEP_MISSIONS = ['frostLanding', 'cradleWake'];

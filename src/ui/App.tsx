@@ -4,10 +4,8 @@
  * 주력/부관 편성 · 세이브 · 업데이트 기록이 동작하는지 확인하는 용도.
  */
 import { CountUp } from './CountUp';
-import { isApex } from '../data/levelsBeyond';
 import { originName } from '../data/origins';
 import { Icon } from './Icon';
-import { groupByOrigin } from '../data/origins';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { chapterOf } from '../data/chapters';
 import { applyBattleRecords } from '../store/records';
@@ -52,8 +50,8 @@ const readWeeklyDone = () => { try { return localStorage.getItem(WEEKLY_KEY) ?? 
 import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
 import { SoundPanel } from './SoundPanel';
 import { KeyBindPanel } from './KeyBindPanel';
-import { Portrait } from './Portrait';
 import { CommanderDossier } from './CommanderDossier';
+import { CommanderPicker } from './CommanderPicker';
 import { LOOKS, currentLook, saveLook, type Look3D } from '../render3d/looks';
 import { GFX_LABEL, loadFpsMeter, loadGfx, saveFpsMeter, saveGfx, type GfxQuality } from '../store/gfx';
 import type { FinishResult } from './BattleScreen';
@@ -566,38 +564,9 @@ export default function App() {
 
       {errors.length > 0 && <div style={{ ...S.notice, borderColor: '#ff6b6b' }} role="alert"><span>데이터 오류가 있어 출격할 수 없습니다. 설정 창에서 내용을 확인하세요.</span></div>}
 
-        <div className="hq-gallery"><div className="hq-gallery-in" role="radiogroup" aria-label="주력 사령관 고르기">
-          {groupByOrigin(commanders).map((g) => (
-            <section key={g.origin} className="hq-gal-group" role="group" aria-label={originName(g.origin)}>
-              <h3>{originName(g.origin)}</h3>
-              <div>
-                {g.items.map((c) => {
-                  const lv = levelFromExp(save.commanders[c.id]?.exp ?? 0, progression);
-                  return (
-                    <button key={c.id} role="radio" aria-checked={!randomCmdrOn && save.loadout.mainCommanderId === c.id} aria-label={`${c.name}, ${c.title}, ${lv}레벨`}
-                      style={{ ['--cmdr' as string]: c.themeColor }} onClick={() => pick('main', c.id)}>
-                      <Portrait id={c.id} color={c.themeColor} size={76} apex={isApex(lv)} />
-                      <b>{c.name}</b>
-                      <span className="tnum">Lv.{lv}</span>
-                      {freeOf(c.id) > 0 && <i className="mastery-badge tnum" aria-label={`숙련 점수 ${freeOf(c.id)}점 남음`}>+{freeOf(c.id)}</i>}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
-          <section className="hq-gal-group" role="group" aria-label="무작위 사령관">
-            <h3>무작위</h3>
-            <div>
-              <button role="radio" aria-checked={randomCmdrOn} className="hq-dice" style={{ ['--cmdr' as string]: '#7fd1ff' }}
-                aria-label={randomCmdr ? '무작위 사령관 (뽑힌 사령관으로, 치를 때까지 고정)' : `무작위 사령관 뽑기 (보상 +${Math.round((RANDOM_CMDR_MUL - 1) * 100)}%)`} onClick={rollCommander}>
-                {randomCmdr ? <Portrait id={randomCmdr} color={commanderById.get(randomCmdr)?.themeColor ?? '#7fd1ff'} size={76} /> : <i>?</i>}
-                <b>{randomCmdr ? commanderById.get(randomCmdr)?.name ?? '뽑음' : '뽑기'}</b>
-                <span>보상 +{Math.round((RANDOM_CMDR_MUL - 1) * 100)}%</span>
-              </button>
-            </div>
-          </section>
-        </div></div>
+        <CommanderPicker commanders={commanders} selectedId={save.loadout.mainCommanderId} randomOn={randomCmdrOn} randomId={randomCmdr}
+          randomBonus={Math.round((RANDOM_CMDR_MUL - 1) * 100)} recentIds={[...new Set((save.records?.history ?? []).map((h) => h.c))]}
+          levelOf={(id) => levelFromExp(save.commanders[id]?.exp ?? 0, progression)} freeOf={freeOf} onPick={(id) => pick('main', id)} onRoll={rollCommander} />
       </div>
 
       <div className="hq-right">

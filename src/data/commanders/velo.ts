@@ -48,15 +48,15 @@ const commander: CommanderDef = {
     perRank: [{ stat: 'maxHp', op: 'mul', value: 0.07 }, { stat: 'attackDamage', op: 'mul', value: 0.08 }],
     lines: {
       boss: {
-        default: '……물러서라. 저건 내 상대다.',
-        en_bossTrain: '쇳덩이 수레. 베어 보지.',
-        en_juggernaut: '성벽을 부순다고. 나는 성벽이 아니다.',
-        en_hiveMother: '어미라면 먼저 쓰러져야 한다.',
-        en_archon: '문지기. 문은 내가 연다.',
-        en_abyss: '……차갑군. 칼을 더 달궈야겠다.',
-        en_cradle: '오래 지켰구나. 이제 쉬어라.',
+        default: '……물러서라. 저것은 내 상대로다.',
+        en_bossTrain: '쇳덩이 수레라. 베어 보리라.',
+        en_juggernaut: '성벽을 부순다 했느냐. 나는 성벽이 아니로다.',
+        en_hiveMother: '어미라면 먼저 쓰러져야 하느니.',
+        en_archon: '문지기여. 문은 내가 열리라.',
+        en_abyss: '……차갑구나. 칼을 더 달구리라.',
+        en_cradle: '오래 지켰구나. 이제 쉬거라.',
       },
-      tier: ['칼이 달아올랐다.', '……좋다. 더 와라.', '태양 앞에 선 자, 남김없이 타리라.'],
+      tier: ['칼이 달아올랐노라.', '……좋다. 더 오너라.', '태양 앞에 선 자, 남김없이 타리라.'],
     },
   },
   ultimate: {
