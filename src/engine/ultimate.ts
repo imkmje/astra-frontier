@@ -16,7 +16,7 @@ import { heroDefOf, heroUnit } from './hero';
 import { releaseStasis, ultSpecial } from './mechanics';
 import type { BattleCtx } from './combat';
 import { resolveGlobal } from './stats';
-import { inUltOf, isDamageUlt, scaleUltEffect, scaleUltSpecial, ultMulOf } from './ultPower';
+import { inUltOf, isDamageUlt, scaleUltEffect, scaleUltSpecial, ultMulOf, ultPowerOf } from './ultPower';
 import { ULT_BURST_S, ULT_UNLOCK } from './types';
 import type { BattleState, CommanderDef, MechanicOwner, UltState, UltimateDef, UnitState, Vec2 } from './types';
 
@@ -141,10 +141,11 @@ export function castUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner, pos:
   const k = s.areaMul?.[who] ?? 1;
   // 5.2 소환·강화·조종형은 레벨만큼 키운다 (피해형은 비례 피해가 맡는다: ultPower.ts)
   const mul = ultMulOf(s, who);
+  const power = ultPowerOf(s, who);
   const grow = !isDamageUlt(ult);
   inUltOf(s, who, () => {
     for (const e of ult.effects) {
-      const fx = startEffect(s, scaleEffect(grow ? scaleUltEffect(e, mul) : e, k), 'player', at, dir, 1, `ult_${st.commanderId}`);
+      const fx = startEffect(s, scaleEffect(grow ? scaleUltEffect(e, mul, power) : e, k), 'player', at, dir, 1, `ult_${st.commanderId}`);
       fx.ult = true;
       fx.owner = who;
     }

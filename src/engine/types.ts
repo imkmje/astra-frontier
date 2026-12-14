@@ -868,6 +868,8 @@ export interface UltState {
   commanderId: Id;
   /** 5.2 쓰는 사령관의 레벨 (레벨 보정용). 예전 저장에는 없다 */
   level?: number;
+  /** 5.3 작전의 장 번호 (장 보정용). 예전 저장에는 없다 */
+  chapter?: number;
   /** 0~1 */
   charge: number;
   uses: number;

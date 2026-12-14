@@ -233,9 +233,20 @@ export function gainBiomass(s: BattleState, dead: UnitState, enemyMaxHp: number)
   }
 }
 
-export function damagePoint(s: BattleState, pointId: Id, raw: number): void {
+export function damagePoint(s: BattleState, pointId: Id, raw: number, /** 지점 위치: 주면 그 위를 덮은 방벽이 먼저 받는다 */ at?: Vec2): void {
   const p = s.points[pointId];
   if (!p || p.hp === null || p.hp <= 0) return;
+  // 5.3 방벽(로건·린네아 등)이 덮은 기지·지점은 근접·광선·포물선·폭발 피해도 방벽이 먼저 받는다
+  if (at && p.owner) {
+    for (const fx of s.effects) {
+      if (fx.done || fx.effect.kind !== 'barrier' || fx.side !== p.owner || fx.hp <= 0) continue;
+      if (dist2(at, fx.pos) > fx.effect.radius ** 2) continue;
+      const take = Math.min(fx.hp, raw);
+      fx.hp -= take; raw -= take;
+      emit(s, 'spark', at, '#7fe8ff', { count: 3, speed: 120, life: 0.2, size: 2 });
+      if (raw <= 0) return;
+    }
+  }
   p.hp = Math.max(0, p.hp - raw);
   p.hitFlash = 0.12;
   if (pointId === 'playerBase') sound(s, 'baseHit');
@@ -255,7 +266,7 @@ export function damageArea(
   for (const p of ctx.mission.map.points) {
     const st = s.points[p.id];
     if (!st || st.hp === null || st.owner === side || st.owner === null) continue;
-    if (dist2(p.pos, pos) <= r2 + p.radius * p.radius) damagePoint(s, p.id, damage * siegeMul);
+    if (dist2(p.pos, pos) <= r2 + p.radius * p.radius) damagePoint(s, p.id, damage * siegeMul, p.pos);
   }
 }
 
@@ -509,7 +520,7 @@ function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: V
     }
   }
   // 노린 것이 적 구조물(지점)이면 그것도 친다
-  if (!target && u.targetPointId) damagePoint(s, u.targetPointId, u.stats.attackDamage * u.siegeMul);
+  if (!target && u.targetPointId) damagePoint(s, u.targetPointId, u.stats.attackDamage * u.siegeMul, ctx.pointDefs.get(u.targetPointId)?.pos);
   if (u.stats.lifesteal && drained > 0) drainHeal(s, u, drained * u.stats.lifesteal);
   if (pj.cleave!.flame) {
     // 4.75 화염 방사: 부채꼴을 따라 불꽃이 뻗는다
@@ -603,6 +614,8 @@ export function updateProjectiles(
     } else {
       p.pos.x = p.target.x;
       p.pos.y = p.target.y;
+      // 5.3 즉발 광선도 방벽 밖에서 안으로 쏘면 방벽이 받는다
+      if (!p.def.arc && absorbByBarrier(p)) continue;
     }
     impact(s, ctx, units, p);
     p.impacted = true;
@@ -688,7 +701,7 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
     return;
   }
   if (p.targetPointId) {
-    damagePoint(s, p.targetPointId, p.damage * p.siegeMultiplier);
+    damagePoint(s, p.targetPointId, p.damage * p.siegeMultiplier, ctx.pointDefs.get(p.targetPointId)?.pos);
     hitFx(s, p.target, color, false);
     return;
   }

@@ -20,11 +20,11 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'lin_warden', count: 5 }, { unitId: 'lin_mender', count: 1 }],
   ultimate: {
     name: '얼음 성채',
-    description: '고른 곳에 얼음 성벽(반지름 240)이 25초 동안 솟습니다. 성벽은 적의 발과 탄을 막고, 적이 부숴야(내구도 7000) 지나갈 수 있습니다. 솟을 때 안의 아군은 체력 300을 회복하고 25초 동안 받는 피해 -30%. 얼음 수호상 2기가 함께 솟아 25초 동안 싸웁니다.',
+    description: '고른 곳에 얼음 성벽(반지름 240)이 25초 동안 솟습니다. 성벽은 적의 발과 탄을 막고, 적이 부숴야(내구도 9000) 지나갈 수 있습니다. 솟을 때 안의 아군은 체력 450을 회복하고 25초 동안 받는 피해 -30%. 얼음 수호상 2기가 함께 솟아 25초 동안 싸웁니다.',
     targeting: { type: 'point', previewRadius: 240 },
     effects: [
-      { kind: 'barrier', radius: 240, hp: 7000, duration: 25 },
-      { kind: 'heal', amount: 300, radius: 240 },
+      { kind: 'barrier', radius: 240, hp: 9000, duration: 25 },
+      { kind: 'heal', amount: 450, radius: 240 },
       { kind: 'buff', radius: 240, duration: 25, modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.3 }] },
       { kind: 'spawnUnits', unitId: 'lin_spire', count: 2, scatter: 80, delay: 0.6, life: 25 },
     ],

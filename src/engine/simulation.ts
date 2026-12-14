@@ -252,6 +252,8 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
   const ult = initUlt(main, level, ally, allyLevel);
   if (ult) {
     state.ult = ult;
+    // 5.3 장 보정용: 이 작전의 장 번호
+    for (const st of [ult.player, ult.allyAI]) if (st) st.chapter = mission.chapter ?? 1;
     // 4.85 예비 충전 연구: 시작 게이지를 더 채운다
     for (const who of ['player', 'allyAI'] as const) {
       const st = ult[who];

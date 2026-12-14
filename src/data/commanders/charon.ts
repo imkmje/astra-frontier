@@ -67,11 +67,11 @@ const commander: CommanderDef = {
   },
   ultimate: {
     name: '망자의 행진',
-    description: '최근 15초 안에 쓰러진 내 병력이(강한 것부터 12기까지) 카론 곁에서 망령으로 돌아와 10초 동안 맞지 않고 함께 싸웁니다. 끝날 때 저마다 최대 체력의 30%만큼 잔향 파동을 터뜨리고, 그 넋은 카론이 거둡니다. 카론이 살아 있어야 쓸 수 있습니다. (에코의 망자의 행렬은 쓰러진 적을, 카론은 쓰러진 내 편을 데려옵니다)',
+    description: '최근 15초 안에 쓰러진 내 병력이(강한 것부터 16기까지) 카론 곁에서 망령으로 돌아와 10초 동안 맞지 않고 함께 싸웁니다. 끝날 때 저마다 최대 체력의 30%만큼 잔향 파동을 터뜨리고, 그 넋은 카론이 거둡니다. 카론이 살아 있어야 쓸 수 있습니다. (에코의 망자의 행렬은 쓰러진 적을, 카론은 쓰러진 내 편을 데려옵니다)',
     targeting: { type: 'global' },
     atHero: true,
     effects: [],
-    special: { kind: 'deadMarch', window: 15, duration: 10, max: 12, burst: 0.3 },
+    special: { kind: 'deadMarch', window: 15, duration: 10, max: 16, burst: 0.3 },
     fx: { shake: 0.35, flash: true, particles: 'smoke', color: ASH },
   },
   mechanic: {

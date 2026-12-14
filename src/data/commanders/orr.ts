@@ -18,10 +18,10 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'orr_shard', count: 5 }, { unitId: 'orr_snare', count: 1 }],
   ultimate: {
     name: '시간 정지',
-    description: '고른 곳 둘레(300)의 적이 7초 동안 완전히 멈춥니다(보스는 3.5초). 멈춘 동안 받은 피해는 쌓여 있다가 시간이 다시 흐를 때 1.4배로 한꺼번에 들어가고, 쓰러뜨리고도 남은 피해는 곁(100)의 적들에게 튕겨 나갑니다. 그동안 원 안의 내 병력은 공격 속도 +30%.',
+    description: '고른 곳 둘레(300)의 적이 8초 동안 완전히 멈춥니다(보스는 4초). 멈춘 동안 받은 피해는 쌓여 있다가 시간이 다시 흐를 때 1.4배로 한꺼번에 들어가고, 쓰러뜨리고도 남은 피해는 곁(100)의 적들에게 튕겨 나갑니다. 그동안 원 안의 내 병력은 공격 속도 +30%.',
     targeting: { type: 'point', previewRadius: 300 },
     effects: [],
-    special: { kind: 'stasis', radius: 300, seconds: 7, bossSeconds: 3.5 },
+    special: { kind: 'stasis', radius: 300, seconds: 8, bossSeconds: 4 },
     fx: { shake: 0.3, flash: true, particles: 'energy', color: '#a8c8ff' },
   },
   mechanic: {

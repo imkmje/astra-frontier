@@ -6,6 +6,8 @@
  *   보스는 ULT_BOSS_PCT_WINDOW 초 동안 비례 피해를 다 합쳐 최대 체력의 ULT_BOSS_PCT_CAP 까지만.
  * - 소환·강화·조종형 궁극기: 12레벨을 1배로 레벨마다 ULT_LEVEL_STEP 씩 세진다 (20레벨 1.48배).
  *   불러낸 병력은 체력·공격력 × 보정, 방벽 체력·회복량 × 보정, 지속 시간은 보정의 절반만큼.
+ * - 5.3 장 보정: 뒤 장일수록 적이 단단해지므로 소환·강화형의 체력·공격력·방벽·회복량만 더 키운다
+ *   (1~2장 1배, 한 장마다 +10%, 7장 1.5배). 지속 시간·정지 시간에는 걸지 않는다.
  * - 궁극기에서 나온 피해·소환은 inUlt(...) 안에서 일어난다. combat.damageUnit·spawn.spawnUnit 이 이 맥락을 본다.
  */
 import type { BattleState, Effect, MechanicOwner, UltimateDef, UltSpecial } from './types';
@@ -29,6 +31,15 @@ export function ultLevelMul(level: number): number {
 /** 이 쪽(플레이어·AI 아군) 궁극기의 레벨 보정 */
 export const ultMulOf = (s: BattleState, who: MechanicOwner | undefined): number => ultLevelMul(s.ult?.[who ?? 'player']?.level ?? ULT_UNLOCK);
 
+export const ULT_CHAPTER_STEP = 0.1;
+/** 장 보정 (1~2장 1배 → 7장 1.5배) */
+export function ultChapterMul(chapter: number): number {
+  return 1 + Math.max(0, Math.min(7, chapter) - 2) * ULT_CHAPTER_STEP;
+}
+/** 체력·공격력·방벽·회복량에 거는 세기 = 레벨 보정 × 장 보정 */
+export const ultPowerOf = (s: BattleState, who: MechanicOwner | undefined): number =>
+  ultMulOf(s, who) * ultChapterMul(s.ult?.[who ?? 'player']?.chapter ?? 1);
+
 /** 지속 시간 보정: 레벨 보정의 절반만큼 */
 export const ultDurationMul = (mul: number): number => 1 + (mul - 1) / 2;
 
@@ -49,7 +60,7 @@ export const ultContext = (): UltContext | null => current;
 export const ultBossCapOf = (s: BattleState, who: MechanicOwner | undefined): number =>
   resolveGlobal('ultBossCap', ULT_BOSS_PCT_CAP, s.modifiers[who ?? 'player'] ?? []);
 /** inUlt 를 이 쪽(플레이어·AI 아군) 설정으로 */
-export const inUltOf = <T>(s: BattleState, who: MechanicOwner | undefined, fn: () => T): T => inUlt(ultMulOf(s, who), fn, ultBossCapOf(s, who));
+export const inUltOf = <T>(s: BattleState, who: MechanicOwner | undefined, fn: () => T): T => inUlt(ultPowerOf(s, who), fn, ultBossCapOf(s, who));
 
 const DAMAGE_SPECIALS = new Set(['skyStrike', 'rampage', 'rift', 'phaseStorm', 'meteorDive', 'firestorm', 'maelstrom', 'heartbeat']);
 
@@ -61,12 +72,12 @@ export function isDamageUlt(u: UltimateDef): boolean {
 }
 
 /** 소환·강화·조종형 궁극기의 효과를 레벨만큼 키운다 (피해형은 그대로: 비례 피해가 대신 맡는다) */
-export function scaleUltEffect(e: Effect, mul: number): Effect {
-  if (!(mul > 1.0001)) return e;
+export function scaleUltEffect(e: Effect, mul: number, /** 레벨 × 장 보정 (체력·회복량용) */ power = mul): Effect {
+  if (!(mul > 1.0001) && !(power > 1.0001)) return e;
   const d = ultDurationMul(mul);
   switch (e.kind) {
-    case 'barrier': return { ...e, hp: e.hp * mul, duration: e.duration * d };
-    case 'heal': return { ...e, amount: e.amount * mul };
+    case 'barrier': return { ...e, hp: e.hp * power, duration: e.duration * d };
+    case 'heal': return { ...e, amount: e.amount * power };
     case 'buff': return { ...e, duration: e.duration * d };
     case 'zone': return { ...e, duration: e.duration * d };
     case 'freeze': return { ...e, seconds: e.seconds * d };
@@ -88,7 +99,8 @@ export function scaleUltSpecial(sp: UltSpecial, mul: number): UltSpecial {
 export function ultPowerNote(u: UltimateDef, level: number): string {
   if (isDamageUlt(u)) return '큰 적일수록 체력 비례 피해가 더 들어갑니다. 보스는 70%, 비례 피해는 20초에 체력 5%까지(「보스 관통 탄두」 연구로 8%).';
   const m = ultLevelMul(level);
+  const ch = '뒤 장일수록 한 장마다 +10%(7장 ×1.5).';
   return m > 1.0001
-    ? `레벨 보정 ×${m.toFixed(2)}: 불러낸 병력의 체력·공격력과 방벽·회복량이 커지고, 지속 시간은 ×${ultDurationMul(m).toFixed(2)}. (12레벨 ×1.00 → 20레벨 ×1.48)`
-    : '12레벨부터 한 레벨마다 6%씩 세집니다 (20레벨 ×1.48).';
+    ? `레벨 ×${m.toFixed(2)}: 병력·방벽·회복 강화, 지속 ×${ultDurationMul(m).toFixed(2)}. ${ch}`
+    : `12레벨부터 레벨마다 +6%(20레벨 ×1.48). ${ch}`;
 }

@@ -18,10 +18,10 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'nox_orb', count: 4 }, { unitId: 'nox_wall', count: 2 }],
   ultimate: {
     name: '개기 일식',
-    description: '18초 동안 지도 전체에 일식이 드리웁니다. 모든 적의 사거리가 줄고, 내 병력은 어디서든 숨습니다(일식 규칙과 같음). 고유 장치 일식과 함께 쓸 수 있습니다.',
+    description: '22초 동안 지도 전체에 일식이 드리웁니다. 모든 적의 사거리가 줄고, 내 병력은 어디서든 숨습니다(일식 규칙과 같음). 고유 장치 일식과 함께 쓸 수 있습니다.',
     targeting: { type: 'global' },
     effects: [],
-    special: { kind: 'eclipse', duration: 18 },
+    special: { kind: 'eclipse', duration: 22 },
     fx: { shake: 0.3, flash: true, particles: 'smoke', color: '#ffb04a' },
   },
   mechanic: {

@@ -104,7 +104,16 @@ function autoCast(s: BattleState, ctx: BattleCtx): void {
     const sk = skillById.get(s.skills[i].skillId);
     if (!sk) continue;
     let plan: Plan | null;
-    if (heroBoundSlot(s, i)) {
+    const hh = sk.fromHero ? heroUnit(s) : null;
+    if (sk.fromHero && hh && sk.targeting.type === 'line') {
+      // 5.3 몸에서 뻗는 직선 기술(장풍·광선 등): 실제로 닿는 길이·폭 안의 적만 센다.
+      // 전에는 시전 거리(420) 안 적 무리를 노려, 짧은 장풍(260)이 닿기도 전에 헛쓰였다
+      plan = planHeroLine(sk.targeting.width, sk.targeting.length, foes, hh.pos);
+    } else if (sk.fromHero && hh && sk.targeting.type === 'global' && !sk.effects.some((e) => OFFENSIVE.has(e.kind))) {
+      // 5.3 자기 강화(끓는 피 등): 사령관 유닛 곁에 적이 붙었을 때만
+      const n = foes.reduce((a, f) => a + (d2(f.pos, hh.pos) <= (HERO_SELF_BUFF_RANGE + f.radius) ** 2 ? weight(f) : 0), 0);
+      plan = n >= 2 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+    } else if (heroBoundSlot(s, i)) {
       // (4.28) 영웅형: 사령관 유닛 곁의 적만 노린다
       const h = heroUnit(s);
       const r = heroDefOf(s)!.castRange;
@@ -123,6 +132,33 @@ function autoCast(s: BattleState, ctx: BattleCtx): void {
 }
 
 interface Plan { pos: Vec2; dir: number }
+
+/** 자기 강화 기술을 자동으로 쓰는 거리: 사령관 유닛 둘레 이 안에 적이 있어야 */
+export const HERO_SELF_BUFF_RANGE = 160;
+/** 몸에서 뻗는 직선 기술을 자동으로 쓰려면 맞힐 수 있는 적 점수(보스·중장갑은 3) */
+export const HERO_LINE_NEED = 3;
+
+/** 5.3 사령관 유닛에서 뻗는 직선(길이 len, 폭 w)이 가장 많이 맞히는 방향. 모자라면 null */
+export function planHeroLine(w: number, len: number, foes: UnitState[], from: Vec2): Plan | null {
+  let best: { dir: number; score: number } | null = null;
+  for (const c of foes) {
+    const dx = c.pos.x - from.x, dy = c.pos.y - from.y;
+    if (dx * dx + dy * dy > (len + c.radius) ** 2) continue;
+    const dir = Math.atan2(dy, dx);
+    const cx = Math.cos(dir), cy = Math.sin(dir);
+    let score = 0;
+    for (const f of foes) {
+      const fx = f.pos.x - from.x, fy = f.pos.y - from.y;
+      const along = fx * cx + fy * cy;
+      if (along < -f.radius || along > len + f.radius) continue;
+      if (Math.abs(fx * -cy + fy * cx) > w / 2 + f.radius) continue;
+      score += weight(f);
+    }
+    if (!best || score > best.score) best = { dir, score };
+  }
+  if (!best || best.score < HERO_LINE_NEED) return null;
+  return { pos: { x: from.x + Math.cos(best.dir) * len * 0.5, y: from.y + Math.sin(best.dir) * len * 0.5 }, dir: best.dir };
+}
 
 export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], anchors: Vec2[]): Plan | null {
   const kinds = new Set(sk.effects.map((e) => e.kind));

@@ -19,10 +19,10 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'sel_stalker', count: 5 }, { unitId: 'sel_spitter', count: 2 }],
   ultimate: {
     name: '대변이',
-    description: '고른 곳 둘레(600)의 생체 병력이 생체량 없이 한꺼번에 변이합니다(고치에 싸였다가 더 큰 몸으로 깨어남, 체력 모두 회복). 이미 변이한 병력은 그대로입니다. 둘레의 생체 병력은 15초 동안 공격력 +25%.',
+    description: '고른 곳 둘레(600)의 생체 병력이 생체량 없이 한꺼번에 변이합니다(고치에 싸였다가 더 큰 몸으로 깨어남, 체력 모두 회복). 이미 변이한 병력은 그대로입니다. 둘레의 생체 병력은 15초 동안 공격력 +40%.',
     targeting: { type: 'point', previewRadius: 600 },
     effects: [
-      { kind: 'buff', radius: 600, duration: 15, modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.25, filter: BIO }] },
+      { kind: 'buff', radius: 600, duration: 15, modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.4, filter: BIO }] },
     ],
     special: { kind: 'mutate', radius: 600 },
     fx: { shake: 0.3, particles: 'smoke', color: '#d8b84a' },

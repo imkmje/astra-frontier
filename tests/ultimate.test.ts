@@ -160,12 +160,12 @@ describe('궁극기 (4.48)', () => {
     };
     const runFor = (s: Parameters<typeof step>[0], ctx: Parameters<typeof step>[1], sec: number) => { const end = s.time + sec; while (s.time < end) step(s, ctx); };
 
-    it('리엔(4.51.1): 궁극기 분신은 본체와 공격력이 같다', () => {
+    it('리엔(5.3): 궁극기 분신은 본체보다 공격력이 8% 세다', () => {
       const { s, go } = cast('rien');
       go();
       const c = s.units.find((u) => u.echo && u.controller === 'player')!;
       const src = s.units.find((u) => !u.echo && u.controller === 'player' && u.defId === c.defId)!;
-      expect(c.stats.attackDamage).toBeCloseTo(src.stats.attackDamage, 1);
+      expect(c.stats.attackDamage).toBeCloseTo(src.stats.attackDamage * 1.08, 1);
       expect(c.expireAt! - s.time).toBeCloseTo(20, 1);
     });
 
@@ -194,16 +194,16 @@ describe('궁극기 (4.48)', () => {
       expect(bio.every((u) => u.buffs.some((b) => b.key === MUTATION_KEY))).toBe(true);
     });
 
-    it('베스파: 큰 적(체력 900 넘음)도 2기까지 빼앗지만 보스는 못 빼앗는다', () => {
+    it('베스파: 큰 적(체력 900 넘음)도 3기까지 빼앗지만 보스는 못 빼앗는다', () => {
       const { s, go } = cast('vespa');
       const p = center(s);
       const big = unitById.get('en_hiveMother')!;
       expect(big.tags).toContain('boss');
       spawnUnit(s, 'en_hiveMother', 'enemy', 'enemyAI', p);
-      const heavy = [...unitById.values()].find((d) => d.side === 'enemy' && d.stats.maxHp > 900 && d.stats.maxHp <= 2500 && !d.tags.includes('boss') && !d.tags.includes('structure') && !d.tags.includes('train'))!;
+      const heavy = [...unitById.values()].find((d) => d.side === 'enemy' && d.stats.maxHp > 900 && d.stats.maxHp <= 3500 && !d.tags.includes('boss') && !d.tags.includes('structure') && !d.tags.includes('train'))!;
       for (let i = 0; i < 4; i++) spawnUnit(s, heavy.id, 'enemy', 'enemyAI', { x: p.x + i * 30, y: p.y });
       go(p);
-      expect(s.units.filter((u) => u.controller === 'player' && u.infested && u.hp > 0).length).toBe(2);
+      expect(s.units.filter((u) => u.controller === 'player' && u.infested && u.hp > 0).length).toBe(3);
       expect(s.units.some((u) => u.defId === 'en_hiveMother' && u.side === 'enemy' && u.hp > 0)).toBe(true);
     });
 
@@ -211,7 +211,7 @@ describe('궁극기 (4.48)', () => {
       const { s, go } = cast('rien');
       const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && !u.echo).length;
       go();
-      expect(s.units.filter((u) => u.echo && u.controller === 'player').length).toBe(Math.min(24, mine));
+      expect(s.units.filter((u) => u.echo && u.controller === 'player').length).toBe(Math.min(30, mine));
     });
 
     it('녹스: 지도 전체 일식 — 먼 적도 사거리가 줄고, 고유 장치 일식과 겹친다', () => {
@@ -221,7 +221,7 @@ describe('궁극기 (4.48)', () => {
       go();
       runFor(s, ctx, 0.5);
       expect(far.stats.attackRange).toBeLessThan(r0);
-      runFor(s, ctx, 18);
+      runFor(s, ctx, 22);
       expect(far.stats.attackRange).toBeCloseTo(r0, 5);
     });
 
@@ -336,15 +336,15 @@ describe('궁극기 (4.48)', () => {
       a.hp = a.stats.maxHp = 5000;
       const boss = spawnUnit(s, 'en_hiveMother', 'enemy', 'enemyAI', { x: p.x - 60, y: p.y });
       go(p);
-      expect(a.stasisUntil).toBeCloseTo(s.time + 7, 3);
-      expect(boss.stasisUntil).toBeCloseTo(s.time + 3.5, 3);
+      expect(a.stasisUntil).toBeCloseTo(s.time + 8, 3);
+      expect(boss.stasisUntil).toBeCloseTo(s.time + 4, 3);
       const pos0 = { ...a.pos };
       damageArea(s, ctx, 'player', a.pos, 10, 1200, 1, null, 999);
       expect(a.hp).toBe(5000);
       expect(a.stasisBank).toBeGreaterThan(0);
       runFor(s, ctx, 2);
       expect(d(a.pos, pos0)).toBeLessThan(1);
-      runFor(s, ctx, 5.3);
+      runFor(s, ctx, 6.3);
       expect(a.stasisUntil).toBeUndefined();
       expect(a.hp).toBeLessThan(5000 - 500);
     });
@@ -381,7 +381,7 @@ describe('궁극기 (4.48)', () => {
     };
     const runFor = (s: Parameters<typeof step>[0], ctx: Parameters<typeof step>[1], sec: number) => { const end = s.time + sec; while (s.time < end) step(s, ctx); };
 
-    it('세라프: 모함이 선을 따라 지나가며 드론 30기를 떨구고, 드론은 25초 뒤 사라진다', () => {
+    it('세라프: 모함이 선을 따라 지나가며 드론 36기를 떨구고, 드론은 25초 뒤 사라진다', () => {
       const { s, ctx, go } = cast('seraph');
       const p = center(s);
       const before = s.units.filter((u) => u.defId === 'srp_wasp').length;
@@ -395,8 +395,8 @@ describe('궁극기 (4.48)', () => {
       expect(mid).toBeLessThan(25);
       runFor(s, ctx, 3.2);
       const drops = s.units.filter((u) => u.defId === 'srp_wasp' && u.expireAt !== undefined);
-      expect(drops.length).toBeGreaterThanOrEqual(28);
-      expect(s.units.filter((u) => u.defId === 'srp_wasp').length - before).toBeLessThanOrEqual(30);
+      expect(drops.length).toBeGreaterThanOrEqual(34);
+      expect(s.units.filter((u) => u.defId === 'srp_wasp').length - before).toBeLessThanOrEqual(36);
       runFor(s, ctx, 1); // 소환물 정리는 주기적으로 (STAT_REFRESH)
       expect(s.units.some((u) => u.uid === carrier.uid && u.hp > 0)).toBe(false);
       runFor(s, ctx, 25);
@@ -487,7 +487,7 @@ describe('궁극기 (4.48)', () => {
       expect(big.stats.maxHp).toBeGreaterThan(small.stats.maxHp * 2);
       expect(big.radius).toBeGreaterThan(small.radius);
       expect(big.hp).toBeCloseTo(big.stats.maxHp, 3);
-      expect(big.expireAt! - b.s.time).toBeCloseTo(30, 1);
+      expect(big.expireAt! - b.s.time).toBeCloseTo(35, 1);
     });
 
     it('베일: 틈에 들어온 적은 멀리 튕겨 나가 묶이고, 보스는 피해만', () => {
