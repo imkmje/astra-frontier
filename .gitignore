@@ -7,3 +7,4 @@ dist
 wiki-out/
 scripts/sim/out/
 scripts/sim/tmp/
+scripts/sim/low-out/

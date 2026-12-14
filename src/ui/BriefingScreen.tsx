@@ -16,7 +16,7 @@ import type { Difficulty, MissionDef, SaveData } from '../engine/types';
 import { expRecipients, levelFromExp, masteryFor } from '../store/saveManager';
 import { areaLabel, areaMul } from '../engine/areaScale';
 import { OriginTag } from './OriginTag';
-import { Portrait } from './Portrait';
+import { PHOTO, Portrait } from './Portrait';
 import { SkillIcon, paintedIcon } from './SkillIcon';
 import { passiveSummary, skillSummary } from './effectSummary';
 import { introWithCommander } from '../data/lore/commanderLines';
@@ -29,6 +29,7 @@ import { SupplyPicker } from './SupplyPicker';
 import { josa } from '../engine/josa';
 
 const DIFF_KEY = 'astra-frontier.difficulty';
+type Tab = 'doctrine' | 'deputy' | 'ally' | 'diff' | 'talk';
 
 export function loadDifficulty(): Difficulty {
   try {
@@ -73,23 +74,75 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
   const area = areaMul(mainLv, masteryFor(save, main?.id, progression));
   const allyCmdr = commanders.find((c) => c.id === lo.allyId);
   const dep = deputyOptions.find((o) => o.id === lo.deputyId);
+  const [tab, setTab] = useState<Tab>('doctrine');
+  const doctrineName = main ? ((): string => {
+    const chosen = save.commanders[main.id]?.doctrine;
+    const d = main.doctrines?.find((o) => o.id === chosen && mainLv >= o.unlockLevel);
+    return d?.name ?? main.passive.name;
+  })() : '';
+  const tabs: Array<{ key: Tab; label: string; value: string }> = [
+    { key: 'doctrine', label: '교리', value: doctrineName },
+    { key: 'deputy', label: '부관', value: dep?.name ?? '없음' },
+    { key: 'ally', label: 'AI 아군', value: allyCmdr?.name ?? '단독' },
+    { key: 'diff', label: '난이도', value: diff.label + (rules?.picked.length ? ` · 변수 ${rules.picked.length}` : '') + (supplies.length ? ` · 보급 ${supplies.length}` : '') },
+    ...(intro.length ? [{ key: 'talk' as Tab, label: '교신', value: `${intro.length}마디` }] : []),
+  ];
   return (
     <div className="screen-in" style={{ ...S.root, ['--cmdr' as string]: accent }}>
       <Toast msg={msg} onDone={() => setMsg(null)} ms={3000} />
       <ScreenHeader title="출격 준비" backLabel="작전으로" onBack={onBack} right={<>난이도 <b>{diff.label}</b>, 보상 {Math.round(diff.rewardMul * 100)}%</>} />
 
-      <main style={S.main}>
-        <section style={S.col}>
+      <main className="bf-main">
+        {/* 5.0.1 왼쪽: 주력 사령관 사진을 크게 깔고, 아래에 작전과 편성 요약 */}
+        <section className="bf-hero">
+          {main && (PHOTO.has(main.id)
+            ? <img className="bf-photo" src={`./portraits/${main.id}.webp`} alt="" draggable={false} />
+            : <div className="bf-photo bf-photo-svg"><Portrait id={main.id} color={main.themeColor} size={420} /></div>)}
+          <div className="bf-over">
             {main && (
-              <div style={S.lead}>
-                <Portrait id={main.id} color={main.themeColor} size={72} />
-                <div style={{ display: 'grid', gap: 2, minWidth: 0 }}>
-                  <span style={S.statK}>주력 사령관 (정비 화면에서 고른다)</span>
-                  <b style={{ fontSize: 22, color: main.themeColor, lineHeight: 1.15 }}>{main.name}</b>
-                  <span style={S.dim}><OriginTag origin={main.origin} color={main.themeColor} />{main.title}, Lv.{unlockAll ? '전체' : mainLv}{area > 1.001 ? `, 범위 ${areaLabel(area)}` : ''}</span>
-                </div>
+              <div className="bf-who">
+                <span style={S.statK}>주력 사령관 (정비 화면에서 고른다)</span>
+                <b style={{ fontSize: 'clamp(24px, 2.6vw, 32px)', color: main.themeColor, lineHeight: 1.1 }}>{main.name}</b>
+                <span style={S.dim}><OriginTag origin={main.origin} color={main.themeColor} />{main.title}, Lv.{unlockAll ? '전체' : mainLv}{area > 1.001 ? `, 범위 ${areaLabel(area)}` : ''}</span>
               </div>
             )}
+            <div className="bf-mission">
+              <span style={S.statK}>{missionKicker(m)}</span>
+              <b style={{ fontSize: 19, lineHeight: 1.2 }}>{m.name}</b>
+              {!endless && <span className="tnum" style={S.dim}>성공하면 경험치 <b style={{ color: 'var(--ink)' }}>{mul(m.rewards.commanderExp)}</b>, 개척 데이터 <b style={{ color: 'var(--ink)' }}>{mul(m.rewards.frontierData)}</b></span>}
+              {flags.map((f) => <span key={f.title} style={{ fontSize: 13, color: f.tone }}>{f.title}</span>)}
+            </div>
+            {(() => {
+              const who = expRecipients(lo, commanders.map((c) => c.id));
+              const label = { main: '주력', deputy: '부관', ally: '협동' } as const;
+              return (
+                <p style={{ ...S.p, fontSize: 13.5 }} className="tnum" aria-label="경험치 받는 사령관">
+                  <span style={S.dim}>경험치 나눔 </span>
+                  {who.map((r, i) => {
+                    const c = commanders.find((x) => x.id === r.id)!;
+                    return (
+                      <span key={r.id}>{i > 0 && <span style={S.dim}>, </span>}
+                        <b style={{ color: c.themeColor }}>{c.name}</b> <span style={S.dim}>{label[r.role]} {Math.round(r.ratio * 100)}%</span>
+                      </span>
+                    );
+                  })}
+                </p>
+              );
+            })()}
+            {unlockAll && <p style={{ ...S.p, fontSize: 13.5, color: 'var(--threat)' }}>테스트 옵션(전체 해금)이 켜져 있어 이번 출격은 보상이 없습니다.</p>}
+          </div>
+        </section>
+
+        <section className="bf-side">
+          <div className="bf-tabs" role="tablist" aria-label="편성">
+            {tabs.map((x) => (
+              <button key={x.key} role="tab" aria-selected={tab === x.key} onClick={() => setTab(x.key)}>
+                <span>{x.label}</span><small>{x.value}</small>
+              </button>
+            ))}
+          </div>
+          <div className="bf-body" role="tabpanel" key={tab}>
+            {tab === 'doctrine' && <>
             {main && (main.doctrines?.length ?? 0) > 0 && (() => {
               const chosen = save.commanders[main.id]?.doctrine;
               const opts = [{ id: '', name: main.passive.name, description: main.passive.description, unlockLevel: 1 }, ...main.doctrines!];
@@ -118,7 +171,9 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
             {main && !(main.doctrines?.length) && <p style={S.note}>패시브 <b style={{ color: 'var(--ink)' }}>{main.passive.name}</b>: {main.passive.description}</p>}
             {main?.mechanic && <p style={S.note}>고유 장치 <b style={{ color: main.themeColor }}>{main.mechanic.name}</b>: {main.mechanic.description}</p>}
 
-            <h3 style={S.h3}>지원 부관 <small style={S.dim}>스킬 하나와 패시브 하나를 빌려 온다. 노란 점 세력은 시너지</small></h3>
+            </>}
+            {tab === 'deputy' && <>
+              <p style={S.note}>부관은 스킬 하나와 패시브 하나를 빌려 준다. 노란 점 세력은 주력과 시너지가 붙는다.</p>
             <div className="dep-board" role="radiogroup" aria-label="지원 부관">
               {groupDeputiesByOrigin(deputyOptions).map((g) => (
                 <div key={g.key} className="dep-group" role="group" aria-label={g.label}>
@@ -149,35 +204,9 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
               </p>
             )}
 
-        </section>
-
-        <section style={S.side}>
-          <div style={{ ...S.panel, overflowY: 'auto', touchAction: 'pan-y', minHeight: 0, paddingRight: 10, scrollbarGutter: 'stable' }}>
-            <div style={S.hero}>
-              <span style={S.statK}>{missionKicker(m)}</span>
-              <b style={{ fontSize: 22, lineHeight: 1.2 }}>{m.name}</b>
-              {!endless && <span className="tnum" style={S.dim}>성공하면 경험치 <b style={{ color: 'var(--ink)' }}>{mul(m.rewards.commanderExp)}</b>, 개척 데이터 <b style={{ color: 'var(--ink)' }}>{mul(m.rewards.frontierData)}</b></span>}
-              {flags.map((f) => <span key={f.title} style={{ fontSize: 13, color: f.tone }}>{f.title}</span>)}
-            </div>
-            {(() => {
-              const who = expRecipients(lo, commanders.map((c) => c.id));
-              const label = { main: '주력', deputy: '부관', ally: '협동' } as const;
-              return (
-                <p style={{ ...S.p, fontSize: 14 }} className="tnum" aria-label="경험치 받는 사령관">
-                  <span style={S.dim}>경험치 나눔 </span>
-                  {who.map((r, i) => {
-                    const c = commanders.find((x) => x.id === r.id)!;
-                    return (
-                      <span key={r.id}>{i > 0 && <span style={S.dim}>, </span>}
-                        <b style={{ color: c.themeColor }}>{c.name}</b> <span style={S.dim}>{label[r.role]} {Math.round(r.ratio * 100)}%</span>
-                      </span>
-                    );
-                  })}
-                </p>
-              );
-            })()}
-            {unlockAll && <p style={{ ...S.p, color: 'var(--threat)' }}>테스트 옵션(전체 해금)이 켜져 있어 이번 출격은 보상이 없습니다.</p>}
-            <h3 style={S.h3}>AI 아군 사령관 <small style={S.dim}>자기 자원으로 병력을 뽑아 함께 싸운다</small></h3>
+            </>}
+            {tab === 'ally' && <>
+              <p style={S.note}>AI 아군 사령관은 자기 자원으로 병력을 뽑아 함께 싸운다.</p>
             <div className="ally-card" style={{ ['--cmdr' as string]: allyCmdr?.themeColor ?? '#5c6670' }}>
               {allyCmdr
                 ? <Portrait id={allyCmdr.id} color={allyCmdr.themeColor} size={64} />
@@ -198,6 +227,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                     <button key={c.id} role="radio" aria-checked={lo.allyId === c.id} className="ally-pick" style={{ ['--cmdr' as string]: c.themeColor }}
                       aria-label={`${c.name}, ${c.title}, ${levelFromExp(save.commanders[c.id]?.exp ?? 0, progression)}레벨`} onClick={() => onPick('ally', c.id)}>
                       <Portrait id={c.id} color={c.themeColor} size={44} />
+                      <span className="ally-name">{c.name}</span>
                       {main && originOf(c) === originOf(main) && <i className="syn-dot" aria-hidden />}
                     </button>
                   ))}
@@ -232,7 +262,8 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
               );
             })()}
 
-            <h3 style={S.h3}>난이도</h3>
+            </>}
+            {tab === 'diff' && <>
             <div style={{ ...S.chips, gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }} role="radiogroup" aria-label="난이도">
               {DIFFICULTIES.map((d) => {
                 const on = d.id === difficulty;
@@ -296,12 +327,9 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
 
             <SupplyPicker supplies={supplies} onSupplies={onSupplies} data={save.account.frontierData} h3Style={S.h3}
               title="출격 보급품" sub="이번 판만, 환불 없음" />
-          {intro.length > 0 && (
-            <div style={S.panel}>
-              <h3 style={S.h3}>출격 전 교신</h3>
-              <Dialogue lines={intro} />
-            </div>
-          )}
+
+            </>}
+            {tab === 'talk' && intro.length > 0 && <Dialogue lines={intro} />}
           </div>
 
           <button className="cbtn cut launch-btn" data-sfx="confirm" style={S.launch} onClick={onLaunch}>{supplies.length ? `출격 (데이터 -${suppliesPrice(supplies)})` : '출격'}</button>

@@ -113,7 +113,12 @@ export function CommanderDossier({ c, level, doctrineId, expRatio, medal }: { c:
           </Fragment>))}
         </div>
         <div className="dos-detail" role="tabpanel" key={cur.key}>
-          <div className="dos-detail-h"><b>{cur.kind === 'icon' ? cur.label : cur.meta?.split(' · ').slice(1).join(' · ') || cur.label}</b><em>{cur.kind === 'icon' ? cur.meta : cur.label}</em></div>
+          {(() => {
+            const head = cur.kind === 'icon' ? cur.label : cur.meta?.split(' · ').slice(1).join(' · ') || cur.label;
+            const sub = cur.kind === 'icon' ? cur.meta : cur.label;
+            /* 제목과 보조 글이 같으면(예: 사연) 한 번만 */
+            return <div className="dos-detail-h"><b>{head}</b>{sub && sub !== head && <em>{sub}</em>}</div>;
+          })()}
           <div className="dos-detail-b">{typeof cur.body === 'string' ? <p>{cur.body}</p> : cur.body}</div>
         </div>
         {origin && <p className="dos-trait"><b>세력 특성 · {origin.trait.name}</b> {origin.trait.description}</p>}

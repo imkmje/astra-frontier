@@ -3,10 +3,10 @@
  * 왼쪽 = 작전 목록(특수 작전, 장별 이야기 작전), 오른쪽 = 고른 작전의 설명. 오른쪽 아래 「출격 준비」.
  * 지도 대신 목록을 쓰는 까닭: 이름·진행·권장 레벨을 한눈에 훑고, 손가락으로 줄을 누르는 편이 빠르다.
  */
-import { useEffect, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './Icon';
 import { ScreenHeader } from './ScreenHeader';
-import { CHAPTERS, PHASES, chapterOf, phaseLocked, phaseOf } from '../data/chapters';
+import { CHAPTERS, PHASES, SPECIAL_CHAPTER, chapterOf, phaseLocked, phaseOf } from '../data/chapters';
 import type { CommanderDef, Difficulty, MissionDef, SaveData } from '../engine/types';
 import { MissionDetail, type MissionFlag } from './MissionDetail';
 import { Portrait } from './Portrait';
@@ -37,84 +37,99 @@ export function OpsScreen(p: Props) {
   const { missions, save, mission: m, kind } = p;
   const accent = p.main?.themeColor ?? '#4fd1e8';
   const listRef = useRef<HTMLDivElement>(null);
-  // 처음 열 때 고른 줄이 보이게
-  useEffect(() => {
-    listRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.scrollIntoView({ block: 'center' });
-  }, []);
-  // 4.72 무작위 전장을 고르면 뽑힌 작전의 줄을 아래 목록에서 함께 골라 보여 준다
-  const randomRow = kind === 'random' ? m.id : null;
-  useEffect(() => {
-    if (!randomRow) return;
-    listRef.current?.querySelector<HTMLElement>(`[data-mission="${randomRow}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, [randomRow]);
   const chapters = [...new Set(missions.map(chapterOf).filter((c) => c > 0))].sort((a, b) => a - b);
   const endless = missions.filter((x) => x.mode === 'endless');
   const clearsOf = (id: string) => save.missions[id]?.clears ?? 0;
+  // 5.0.1 장 탭: 「특별」 + 열린 장. 처음에는 고른 작전의 장을 연다
+  const [tab, setTab] = useState<number>(() => (kind === 'story' && chapterOf(m) > 0 ? chapterOf(m) : 0));
+  // 4.72 무작위 전장을 고르면 뽑힌 작전의 줄을 함께 골라 보여 준다 (그 장 탭으로 옮긴다)
+  const randomRow = kind === 'random' ? m.id : null;
+  useEffect(() => { if (randomRow) setTab(chapterOf(m)); }, [randomRow]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    listRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.scrollIntoView({ block: 'nearest' });
+  }, [tab]);
   const special = (k: OpsKind, id: string | undefined, title: string, sub: string, tag: string, tone?: string) => (
     <button key={k + (id ?? '')} role="radio" aria-checked={kind === k && (!id || id === m.id)} className="ops-sp" data-tone={tone}
       data-sfx="select" onClick={() => p.onPick(k, id)}>
       <b>{title}</b><span>{sub}</span><em>{tag}</em>
     </button>
   );
+  const groups = [...PHASES.map((ph) => ({ ph, chs: chapters.filter((c) => phaseOf(c)?.id === ph.id) })), { ph: undefined, chs: chapters.filter((c) => !phaseOf(c)) }];
+  const chName = (ch: number) => (CHAPTERS[ch]?.name ?? `${ch}장`).split(' · ');
+  const curPh = tab ? phaseOf(tab) : undefined;
+  const list = tab ? missions.filter((x) => chapterOf(x) === tab).sort((a, b) => a.order - b.order) : [];
   return (
     <div className="ops screen-in" style={{ ['--cmdr' as string]: accent }}>
       <ScreenHeader title="작전 고르기" onBack={p.onBack}
         right={p.main && <span className="ops-who"><Portrait id={p.main.id} color={p.main.themeColor} size={30} />주력 <b style={{ color: p.main.themeColor }}>{p.main.name}</b></span>} />
       <main className="ops-main">
-        <div className="ops-list" ref={listRef} role="radiogroup" aria-label="작전">
-          <section>
-            <h3>특수 작전</h3>
-            <div className="ops-sps">
-              {p.daily && special('daily', undefined, '오늘의 작전', `${p.daily.missionName}, ${p.daily.twistName}`, p.daily.done ? '오늘 보상 받음' : '첫 승리 1.5배')}
-              {p.weekly && special('weekly', undefined, '작전 변수', `${p.weekly.missionName}, 규칙 ${p.weekly.ruleCount}개`, p.weekly.done ? '이번 주 보상 받음' : `첫 승리 +${p.weekly.bonusPct}%`, 'rule')}
-              {special('expedition', undefined, '원정', p.expedition.sub, p.expedition.tag, p.expedition.alert ? 'alert' : undefined)}
-              {special('random', undefined, '무작위 전장', p.random.name ?? '하나를 뽑는다', `보상 +${p.random.bonusPct}%`)}
-              {endless.map((x) => special('endless', x.id, x.name, `최고 ${save.missions[x.id]?.bestWaves ?? 0}웨이브`, '연습'))}
-            </div>
-          </section>
-          {[...PHASES.map((ph) => ({ ph, chs: chapters.filter((c) => phaseOf(c)?.id === ph.id) })), { ph: undefined, chs: chapters.filter((c) => !phaseOf(c)) }].map(({ ph, chs }) => [
-            ph && (() => {
-              const [pnum, pname] = ph.name.split(' · ');
-              const all = missions.filter((x) => ph.chapters.includes(chapterOf(x)));
-              const done = all.filter((x) => save.missions[x.id]?.clears).length;
-              const shut = phaseLocked(ph, clearsOf);
-              return (
-                <header key={`ph${ph.id}`} className="ops-phase" data-locked={shut || undefined}>
-                  <small>{ph.saga} · {pnum}</small>
-                  <b>{pname}</b>
-                  <span>{shut ? <><Icon name="lock" size={14} />{ph.lockedHint}</> : all.length ? <>{ph.blurb}<em className="tnum">{done}/{all.length}</em></> : `${ph.blurb}. 다음 업데이트에서 열립니다.`}</span>
-                </header>
-              );
-            })(),
-            ...chs.filter((ch) => !phaseLocked(phaseOf(ch), clearsOf)).map((ch) => {
-            const list = missions.filter((x) => chapterOf(x) === ch).sort((a, b) => a.order - b.order);
-            const cleared = list.filter((x) => save.missions[x.id]?.clears).length;
-            const [num, name] = (CHAPTERS[ch]?.name ?? `${ch}장`).split(' · ');
+        <nav className="ops-tabs" aria-label="장">
+          <button aria-pressed={tab === 0} onClick={() => setTab(0)}><span>특별</span><small>상시</small></button>
+          {groups.map(({ ph, chs }) => {
+            const shut = phaseLocked(ph, clearsOf);
             return (
-              <section key={ch}>
-                <h3>{num} {name}<small className="tnum">{cleared}/{list.length}</small></h3>
-                <ol>
-                  {list.map((x) => {
-                    const clears = save.missions[x.id]?.clears ?? 0;
-                    const next = x.id === p.nextMissionId;
+              <Fragment key={ph?.id ?? 'etc'}>
+                {ph && <span className="ops-tabs-ph" data-locked={shut || undefined}>{ph.name.split(' · ')[1]}</span>}
+                {shut ? <span className="ops-tabs-lock"><Icon name="lock" size={13} />{ph?.lockedHint}</span>
+                  : chs.map((ch) => {
+                    const ms = missions.filter((x) => chapterOf(x) === ch);
+                    const done = ms.filter((x) => clearsOf(x.id) > 0).length;
+                    const [num, name] = chName(ch);
+                    const label = ch === SPECIAL_CHAPTER ? '특수' : num;
                     return (
-                      <li key={x.id}>
-                        <button role="radio" aria-checked={(kind === 'story' || kind === 'random') && x.id === m.id} className="ops-row" data-sfx="select" data-mission={x.id}
-                          onClick={() => p.onPick('story', x.id)}>
-                          <span className="ops-mark tnum" data-done={clears > 0 || undefined}>{clears > 0 ? <Icon name="check" size={16} /> : x.order}</span>
-                          <span className="ops-name">{x.name}</span>
-                          <span className="ops-meta tnum">
-                            {randomRow === x.id ? <em>무작위로 뽑힘</em> : next ? <em>다음 이야기</em> : clears > 0 ? `${clears}회 성공` : '첫 도전'}
-                            <small>Lv.{x.recommendedLevel}</small>
-                          </span>
-                        </button>
-                      </li>
+                      <button key={ch} aria-pressed={tab === ch} title={name} onClick={() => setTab(ch)} data-next={ms.some((x) => x.id === p.nextMissionId) || undefined}>
+                        <span>{label}</span><small className="tnum">{done}/{ms.length}</small>
+                      </button>
                     );
                   })}
-                </ol>
-              </section>
+              </Fragment>
             );
-          })])}
+          })}
+        </nav>
+        <div className="ops-list" ref={listRef} role="radiogroup" aria-label="작전" key={tab}>
+          {tab === 0 ? (
+            <section>
+              <h3>특수 작전<small>이야기 밖에서 늘 열려 있다</small></h3>
+              <div className="ops-sps">
+                {p.daily && special('daily', undefined, '오늘의 작전', `${p.daily.missionName}, ${p.daily.twistName}`, p.daily.done ? '오늘 보상 받음' : '첫 승리 1.5배')}
+                {p.weekly && special('weekly', undefined, '작전 변수', `${p.weekly.missionName}, 규칙 ${p.weekly.ruleCount}개`, p.weekly.done ? '이번 주 보상 받음' : `첫 승리 +${p.weekly.bonusPct}%`, 'rule')}
+                {special('expedition', undefined, '원정', p.expedition.sub, p.expedition.tag, p.expedition.alert ? 'alert' : undefined)}
+                {special('random', undefined, '무작위 전장', p.random.name ?? '하나를 뽑는다', `보상 +${p.random.bonusPct}%`)}
+                {endless.map((x) => special('endless', x.id, x.name, `최고 ${save.missions[x.id]?.bestWaves ?? 0}웨이브`, '연습'))}
+              </div>
+            </section>
+          ) : (
+            <section>
+              {curPh && (() => {
+                const [pnum, pname] = curPh.name.split(' · ');
+                return <header className="ops-phase"><small>{curPh.saga} · {pnum} {pname}</small><span>{curPh.blurb}</span></header>;
+              })()}
+              <h3 className="ops-ch">
+                <span><small>{tab === SPECIAL_CHAPTER ? '특수' : chName(tab)[0]}</small>{chName(tab)[1] ?? chName(tab)[0]}</span>
+                <small className="tnum">{list.filter((x) => clearsOf(x.id) > 0).length}/{list.length}</small>
+              </h3>
+              {CHAPTERS[tab]?.blurb && <p className="ops-blurb">{CHAPTERS[tab]!.blurb}</p>}
+              <ol>
+                {list.map((x) => {
+                  const clears = clearsOf(x.id);
+                  const next = x.id === p.nextMissionId;
+                  return (
+                    <li key={x.id}>
+                      <button role="radio" aria-checked={(kind === 'story' || kind === 'random') && x.id === m.id} className="ops-row" data-sfx="select" data-mission={x.id}
+                        onClick={() => p.onPick('story', x.id)}>
+                        <span className="ops-mark tnum" data-done={clears > 0 || undefined}>{clears > 0 ? <Icon name="check" size={16} /> : x.order}</span>
+                        <span className="ops-name">{x.name}</span>
+                        <span className="ops-meta tnum">
+                          {randomRow === x.id ? <em>무작위로 뽑힘</em> : next ? <em>다음 이야기</em> : clears > 0 ? `${clears}회 성공` : '첫 도전'}
+                          <small>Lv.{x.recommendedLevel}</small>
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
         </div>
         {kind === 'expedition' ? (
           <div className="ops-side">

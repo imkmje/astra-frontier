@@ -55,50 +55,45 @@ export function MissionDetail({ mission: m, save, difficulty, accent, flags }: {
   ];
   return (
     <div style={S.wrap}>
-      <div style={S.hero}>
-        <span style={S.kicker}>{missionKicker(m)}</span>
-        <h2 style={S.title}>{m.name}</h2>
-        <p style={{ ...S.p, maxWidth: '62ch' }}>{m.briefing}</p>
-        <dl style={S.stats}>
-          {stats.map(([k, v]) => (
-            <div key={k} style={S.stat}><dt style={S.statK}>{k}</dt><dd style={S.statV} className="tnum">{v}</dd></div>
-          ))}
-        </dl>
+      {/* 5.0.1 지도를 크게 깔고 그 위 왼쪽 위에 장·작전 이름을 얹는다 */}
+      <div className="md-hero">
+        <MapPreview mission={m} accent={accent} />
+        <div className="md-hero-t">
+          <span>{missionKicker(m)}</span>
+          <h2>{m.name}</h2>
+        </div>
       </div>
+      <p style={{ ...S.p, maxWidth: '62ch' }}>{m.briefing}</p>
+      <dl style={S.stats}>
+        {stats.map(([k, v]) => (
+          <div key={k} style={S.stat}><dt style={S.statK}>{k}</dt><dd style={S.statV} className="tnum">{v}</dd></div>
+        ))}
+      </dl>
 
       {flags.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(2, flags.length)}, minmax(0, 1fr))`, gap: 8 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: `repeat(${Math.min(2, flags.length)}, minmax(0, 1fr))`, gap: '8px 16px' }}>
           {flags.map((b) => (
-            <div key={b.title} style={S.flag}><b style={{ color: b.tone }}>{b.title}</b><span style={S.dim}>{b.text}</span></div>
+            <div key={b.title} className="md-flag" style={{ ['--tone' as string]: b.tone }}><b style={{ color: b.tone }}>{b.title}</b><span style={S.dim}>{b.text}</span></div>
           ))}
         </div>
       )}
 
-      <div style={S.split}>
-        <div style={{ minWidth: 0 }}><MapPreview mission={m} accent={accent} /></div>
-        <div style={{ display: 'grid', alignContent: 'start', gap: 10, minWidth: 0 }}>
-          {!endless && m.objectives.length > 0 && (
-            <>
-              <h3 style={{ ...S.h3, marginTop: 0 }}>주 목표</h3>
-              <ol style={S.steps}>
-                {m.objectives.map((o, i) => (
-                  <li key={o.id} style={S.stepRow}>
-                    <span style={{ ...S.stepNum, background: accent }} className="tnum">{i + 1}</span>
-                    {i < m.objectives.length - 1 && <span aria-hidden style={S.stepLine} />}
-                    <span style={{ fontSize: 15, lineHeight: 1.45, paddingTop: 2 }}>{o.label}</span>
-                  </li>
-                ))}
-              </ol>
-            </>
-          )}
-          {endless && (
-            <>
-              <h3 style={{ ...S.h3, marginTop: 0 }}>규칙</h3>
-              <p style={S.p}>공세가 끝없이 옵니다. 기지가 무너지거나 직접 작전을 끝낼 때까지 막은 웨이브 수만큼 보상을 받습니다.</p>
-            </>
-          )}
+      {!endless && m.objectives.length > 0 && (
+        <div style={{ display: 'grid', gap: 8 }}>
+          <h3 style={S.h3}>주 목표</h3>
+          <ol className="md-steps">
+            {m.objectives.map((o, i) => (
+              <li key={o.id}><span style={{ background: accent }} className="tnum">{i + 1}</span>{o.label}</li>
+            ))}
+          </ol>
         </div>
-      </div>
+      )}
+      {endless && (
+        <div style={{ display: 'grid', gap: 8 }}>
+          <h3 style={S.h3}>규칙</h3>
+          <p style={S.p}>공세가 끝없이 옵니다. 기지가 무너지거나 직접 작전을 끝낼 때까지 막은 웨이브 수만큼 보상을 받습니다.</p>
+        </div>
+      )}
 
       {(m.bonusObjectives?.length ?? 0) > 0 && (
         <div style={{ display: 'grid', gap: 6 }}>
@@ -132,7 +127,7 @@ export function MissionDetail({ mission: m, save, difficulty, accent, flags }: {
 }
 
 const S = {
-  wrap: { display: 'grid', alignContent: 'start', gap: 16 },
+  wrap: { display: 'grid', alignContent: 'start', gap: 14 },
   hero: { display: 'grid', gap: 8, paddingBottom: 14, borderBottom: '1px solid var(--line)' },
   kicker: { fontSize: 13, color: 'var(--ink-dim)' },
   title: { margin: 0, fontSize: 30, lineHeight: 1.1, fontWeight: 800, letterSpacing: '-0.01em' },
@@ -149,7 +144,7 @@ const S = {
   stepRow: { position: 'relative', display: 'grid', gridTemplateColumns: '28px 1fr', gap: 10, alignItems: 'start' },
   stepNum: { width: 26, height: 26, borderRadius: 13, display: 'grid', placeItems: 'center', fontWeight: 800, fontSize: 14, color: '#111210', zIndex: 1 },
   stepLine: { position: 'absolute', left: 12, top: 26, bottom: -10, width: 2, background: 'var(--line-strong)' },
-  bonusRow: { display: 'flex', gap: 8, alignItems: 'center', padding: '8px 12px', background: 'var(--panel)', fontSize: 15, flexWrap: 'wrap' },
+  bonusRow: { display: 'flex', gap: 8, alignItems: 'center', padding: '8px 2px', borderBottom: '1px solid var(--line)', fontSize: 15, flexWrap: 'wrap' },
   pill: { fontSize: 12, padding: '2px 8px', borderRadius: 10, background: 'var(--panel-hi)', color: 'var(--ink-dim)', whiteSpace: 'nowrap' },
   rewards: { display: 'flex', flexWrap: 'wrap', gap: '8px 28px' },
   reward: { display: 'grid', gap: 0 },
