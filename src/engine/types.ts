@@ -742,6 +742,8 @@ export interface MissionDef {
   baseEtherPerSecond?: number;
   briefing: string;
   order: number;                 // 선택 화면 정렬
+  /** (4.83) 표적 지휘관일 때 공세끼리 떨어뜨리는 간격(초). 생략하면 MARKED_WAVE_GAP */
+  markedWaveGap?: number;
   recommendedLevel: number;
   timeLimit?: number;            // 초. 생략 시 무제한
   startResources: ResourceCost;
@@ -1348,6 +1350,8 @@ export interface BattleState {
   waveMods?: { count?: number; time?: number };
   /** 4.77 표적 지휘관: 공세마다 정예가 따라온다 */
   marked?: boolean;
+  /** (4.83) 작전이 정한 표적 지휘관 공세 간격 */
+  markedWaveGap?: number;
   /** 낙하 중인 강하 포드 (who: 누구의 신호기로 내리는가, 없으면 플레이어) */
   drops: Array<{ unitId: Id; pos: Vec2; at: number; total: number; who?: MechanicOwner }>;
   /** (3.28) [건설]에서 고를 수 있는 방어 시설 (주력 사령관 기원별) */

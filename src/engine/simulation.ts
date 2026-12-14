@@ -189,7 +189,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
       ? { mastery: { player: setup.mastery?.main, allyAI: ally ? setup.mastery?.ally : undefined } } : {}),
     areaMul: { player: areaMul(level, setup.mastery?.main), ...(ally ? { allyAI: areaMul(allyLevel, setup.mastery?.ally) } : {}) },
     ...(setup.waveMods ? { waveMods: setup.waveMods } : {}),
-    ...(setup.marked ? { marked: true } : {}),
+    ...(setup.marked ? { marked: true, ...(mission.markedWaveGap ? { markedWaveGap: mission.markedWaveGap } : {}) } : {}),
     drops: [],
     builds: [],
     radio: [],
@@ -467,7 +467,7 @@ export function waveStartTime(s: BattleState, w: WaveDef): number | null {
   if (at !== null && s.marked && !s.dynamicWaves.length && s.waveStartedAt[w.id] === undefined) {
     let last = -Infinity;
     for (const t of Object.values(s.waveStartedAt)) if (t > last) last = t;
-    if (last > -Infinity) at = Math.max(at, last + MARKED_WAVE_GAP);
+    if (last > -Infinity) at = Math.max(at, last + (s.markedWaveGap ?? MARKED_WAVE_GAP));
   }
   return at;
 }

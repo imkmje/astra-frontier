@@ -82,6 +82,21 @@ describe('서리족 마렌 (4.74)', () => {
     expect(activeSpring(s)).not.toBeNull();
   });
 
+  it('(4.83) 자동 샘은 내 병력 뒤가 아니라 맞붙은 경계에 놓여, 안에 적도 걸린다', () => {
+    const { s, ctx, at } = setup();
+    const r = mechanicOf(s)!.type === 'tideSpring' ? (mechanicOf(s) as { radius: number }).radius : 190;
+    // 내 병력은 왼쪽 뒤로 길게, 적 무리는 오른쪽 앞 (전선이 at.x+150 쯤)
+    for (let i = 0; i < 6; i++) spawnUnit(s, 'mar_diver', 'player', 'player', { x: at.x - 120 + (i % 3) * 60, y: at.y + Math.floor(i / 3) * 40 }, { type: 'idle' });
+    const foes = [];
+    for (let i = 0; i < 6; i++) foes.push(spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', { x: at.x + 200 + (i % 3) * 40, y: at.y + Math.floor(i / 3) * 40 }, { type: 'idle' })!);
+    s.mechanic.charge = 1;
+    expect(planMechanic(s, ctx, 'player')).toBe(true);
+    const sp = activeSpring(s)!;
+    const caught = foes.filter((e) => d(e.pos, sp) < r).length;
+    expect(caught).toBeGreaterThanOrEqual(3);
+    expect(sp.x).toBeGreaterThan(at.x); // 내 병력 가운데(at.x 쯤)보다 적 쪽
+  });
+
   it('숙련: 샘이 넓어지고 물보라가 세진다', () => {
     const c = commanders.find((x) => x.id === 'maren')!;
     const m = masteredMechanic(c, { troops: 10, command: 10, signature: 10 })!;

@@ -13,6 +13,8 @@ const mission: MissionDef = {
   briefing:
     '이백 년 전 이레 선장이 반응로의 힘을 하늘문 봉인으로 흘려 보낸 옛 도관이 땅속에 있다. 도관 중계소 셋을 차례로 다시 켜라. 켤 때마다 문틈이 흔들려 아귀의 손이 땅을 뚫고 나온다. 셋을 모두 켜면 힘이 문까지 닿는 동안 기지와 중계소를 지켜라.',
   order: 23,
+  /** (4.83) 손이 흡혈로 버텨 공세가 겹치면 기지가 순식간에 무너졌다. 표적 지휘관에서는 공세를 35초씩 떨어뜨린다 */
+  markedWaveGap: 35,
   recommendedLevel: 10,
   startResources: { alloy: 400, ether: 150 },
   baseAlloyPerSecond: 7,

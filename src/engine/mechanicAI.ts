@@ -19,6 +19,30 @@ const centroid = (us: UnitState[]): Vec2 => ({
 const enemyNear = (s: BattleState, p: Vec2, r: number) =>
   s.units.some((e) => e.side === 'enemy' && e.hp > 0 && d2(e.pos, p) < r * r);
 
+/**
+ * (4.83) 안의 내 병력은 돕고 안의 적은 해치는 장판(물보라 샘·이동 용광로·어둠·얼음판)의 자리.
+ * 맞붙은 경계에 놓아야 둘 다 걸린다. 예전에는 내 병력 가운데(전선 뒤쪽)에 놓아 적이 거의 안 걸렸다.
+ * 후보: 내 맞붙은 병력 가운데, 둘레 적 가운데, 그 둘의 중간·적 쪽 2/3 지점, 둘레 적 하나하나. 적은 1.5점, 내 병력은 1점.
+ */
+function frontSpot(s: BattleState, ctx: BattleCtx, who: MechanicOwner, fighting: UnitState[], radius: number): Vec2 | null {
+  const mid = centroid(fighting);
+  const foes = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && fighting.some((u) => d2(u.pos, e.pos) < 360 * 360));
+  if (!foes.length) return mid;
+  const fc = centroid(foes);
+  const lerp = (t: number): Vec2 => ({ x: mid.x + (fc.x - mid.x) * t, y: mid.y + (fc.y - mid.y) * t });
+  const cands: Vec2[] = [lerp(0.5), lerp(0.67), fc, mid, ...foes.slice(0, 24).map((e) => e.pos)];
+  const r2 = radius * radius;
+  let best: Vec2 | null = null, bestScore = -1;
+  for (const p of cands) {
+    if (!mechanicTargetValid(s, ctx, p, who)) continue;
+    let sc = 0;
+    for (const e of foes) if (d2(e.pos, p) < r2) sc += 1.5;
+    for (const u of fighting) if (d2(u.pos, p) < r2) sc += 1;
+    if (sc > bestScore) { bestScore = sc; best = p; }
+  }
+  return best;
+}
+
 /** who 의 장치를 지금 쓸 만하면 쓴다. 썼으면 true */
 export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner): boolean {
   const m = mechanicOf(s, who);
@@ -64,17 +88,17 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     }
     case 'tideSpring': {
       if (st.charge < 1) return false;
-      // 맞붙은 내 병력이 셋 이상이면, 그 둘레 적이 가장 많이 모인 곳에 샘을 터뜨린다
+      // 맞붙은 내 병력이 셋 이상이면, 내 병력과 적이 함께 가장 많이 걸리는 곳에 샘을 터뜨린다
       const fighting = mine.filter((u) => enemyNear(s, u.pos, 300));
       if (fighting.length < 3) return false;
-      return use(centroid(fighting));
+      return use(frontSpot(s, ctx, who, fighting, m.radius));
     }
     case 'furnace': {
       if (st.charge < 1) return false;
-      // 맞붙은 내 병력이 셋 이상이면 그 가운데에 용광로를 세운다
+      // 맞붙은 내 병력이 셋 이상이면, 내 병력과 적이 함께 가장 많이 걸리는 곳에 용광로를 세운다
       const fighting = mine.filter((u) => enemyNear(s, u.pos, 300));
       if (fighting.length < 3) return false;
-      return use(centroid(fighting));
+      return use(frontSpot(s, ctx, who, fighting, m.radius));
     }
     case 'hostTakeover': {
       if (st.charge < 1) return false;
@@ -110,14 +134,14 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     }
     case 'eclipse': {
       if (st.charge < 1) return false;
-      // 적과 맞붙은 병력이 3기 이상일 때 그 무리 가운데
+      // 적과 맞붙은 병력이 3기 이상일 때, 내 병력과 적이 함께 가장 많이 걸리는 곳
       const fighting = mine.filter((u) => enemyNear(s, u.pos, 300));
-      return fighting.length >= 3 && use(centroid(fighting));
+      return fighting.length >= 3 && use(frontSpot(s, ctx, who, fighting, m.radius));
     }
     case 'iceHunt': {
       if (st.charge < 1) return false;
       const fighting = mine.filter((u) => enemyNear(s, u.pos, 300));
-      return fighting.length >= 3 && use(centroid(fighting));
+      return fighting.length >= 3 && use(frontSpot(s, ctx, who, fighting, m.radius));
     }
     case 'blizzard': {
       if (st.charge < 1) return false;
