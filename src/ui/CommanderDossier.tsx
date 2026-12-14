@@ -5,7 +5,7 @@
  * 아직 레벨이 안 된 스킬·병종·교리는 흐리게, 몇 레벨에 풀리는지 적는다.
  */
 import { ARMY_CAP, HERO_ARMY_PENALTY, ULT_UNLOCK } from '../engine/types';
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { SkillIcon, paintedIcon } from './SkillIcon';
 import type { CommanderDef } from '../engine/types';
 import { PHOTO, Portrait } from './Portrait';
@@ -104,12 +104,13 @@ export function CommanderDossier({ c, level, doctrineId, expRatio, medal }: { c:
         </div>
         {story && !c.description.startsWith('“') ? <p className="dossier-quote">“{story.quote}”</p> : <p className="desc">{c.description}</p>}
         <div className="dos-tabs" role="tablist" aria-label="능력">
-          {panes.map((x, i) => (
-            <button key={x.key} role="tab" aria-selected={cur === x} className={`${x.kind === 'icon' ? 'dos-ic' : 'dos-tx'}${x.locked ? ' locked' : ''}`}
+          {panes.map((x, i) => (<Fragment key={x.key}>
+            {x.kind === 'text' && panes[i - 1]?.kind === 'icon' && <span className="dos-break" aria-hidden />}
+            <button role="tab" aria-selected={cur === x} className={`${x.kind === 'icon' ? 'dos-ic' : 'dos-tx'}${x.locked ? ' locked' : ''}`}
               aria-label={x.kind === 'icon' ? `${x.meta?.split(' · ')[0]} ${x.label}` : undefined} title={x.kind === 'icon' ? x.label : undefined} onClick={() => setSel(i)}>
               {x.kind === 'icon' ? <span className="dos-ic-in">{x.icon}</span> : x.label}
             </button>
-          ))}
+          </Fragment>))}
         </div>
         <div className="dos-detail" role="tabpanel" key={cur.key}>
           <div className="dos-detail-h"><b>{cur.kind === 'icon' ? cur.label : cur.meta?.split(' · ').slice(1).join(' · ') || cur.label}</b><em>{cur.kind === 'icon' ? cur.meta : cur.label}</em></div>

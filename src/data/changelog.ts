@@ -21,6 +21,13 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '4.86.1', date: '2026-12-14', kind: 'patch', title: '사령관 정보 칸 정리',
+    changes: [
+      { category: '변경', text: '사령관 정보의 상자를 걷어냈습니다. 설명은 테두리 상자 대신 왼쪽 색줄 하나로, 교리 목록은 가는 구분선으로 나눕니다. 능력 그림 단추는 그림만, 고유 능력 · 병력 · 사연은 밑줄 탭으로 바꿨습니다.' },
+      { category: '신규', text: '연구 그림 「위상 중계기」를 더했습니다.' },
+    ],
+  },
+  {
     version: '4.86.0', date: '2026-12-14', kind: 'minor', title: '사령관 고르기 화면 새 모양',
     changes: [
       { category: '변경', text: '사령부의 사령관 고르기를 바꿨습니다. 왼쪽 세로 탭(최근 · 전체 · 기원별)으로 묶음을 고르고, 큰 카드로 사령관을 고릅니다. 처음엔 지금 사령관의 기원 탭이 열리고, 최근 탭은 최근에 출격한 순서대로 보여 줍니다.' },
