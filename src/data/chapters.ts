@@ -1,5 +1,8 @@
 /** (4.86) 이야기 밖의 특수 작전(호송·돌파) 장 번호. 이야기 장과 겹치지 않게 크게 둔다 */
 export const SPECIAL_CHAPTER = 90;
+/** 5.4 외전: 이야기와 상관없는 놀이 작전. 오늘의 작전·작전 변수·무작위 전장·원정에는 나오지 않는다 */
+export const SIDE_CHAPTER = 95;
+export const isSideOp = (m: { chapter?: number }) => m.chapter === SIDE_CHAPTER;
 
 /** 이야기 장 이름 (1.3.0). 미션의 chapter 번호로 묶는다 */
 export const CHAPTERS: Record<number, { name: string; blurb: string }> = {
@@ -12,6 +15,7 @@ export const CHAPTERS: Record<number, { name: string; blurb: string }> = {
   7: { name: '7장 · 마지막 봉인', blurb: '깨어난 선장이 이백 년 전의 진실을 말한다. 약해진 하늘문 틈으로 굶주림이 손을 뻗는다' },
   8: { name: '8장 · 귀환선', blurb: '몇 해 만에 하늘에 본국 함대가 뜬다. 반가운 손님인 줄 알았다' },
   [SPECIAL_CHAPTER]: { name: '특수 작전 · 호송과 돌파', blurb: '이야기 밖의 대형 작전. 수송대를 지키고, 전선을 밀어낸다' },
+  [SIDE_CHAPTER]: { name: '외전 · 쉬는 날의 작전', blurb: '정사와는 아무 상관 없는 이야기. 가볍게, 신나게, 조금은 엉뚱하게' },
 };
 export const chapterOf = (m: { chapter?: number; mode?: string }) => (m.mode === 'endless' ? 0 : m.chapter ?? 1);
 

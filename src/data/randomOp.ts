@@ -4,6 +4,7 @@
  * - 한 번 뽑힌 작전은 그 판을 치를 때까지 바뀌지 않는다. 쉬운 곳이 나올 때까지 다시 뽑는 것을 막으려는 것.
  * - 오늘의 작전 보상(1.5배)과는 겹치지 않는다. 무작위 전장은 오늘의 작전 특수 조건 없이 치른다.
  */
+import { isSideOp } from './chapters';
 import type { MissionDef } from '../engine/types';
 
 export const RANDOM_REWARD_MUL = 1.25;
@@ -11,7 +12,7 @@ export const RANDOM_KEY = 'astra-frontier.randomPick';
 
 /** 뽑을 수 있는 작전: 무한 모드가 아니고, 이미 깼거나 권장 레벨이 (주력 레벨+1) 이하. 전부 해금 모드면 전부. */
 export function randomPool(missions: MissionDef[], level: number, clears: (id: string) => number, unlockAll = false): MissionDef[] {
-  const pool = missions.filter((m) => m.mode !== 'endless');
+  const pool = missions.filter((m) => m.mode !== 'endless' && !isSideOp(m));
   if (unlockAll) return pool;
   const fit = pool.filter((m) => clears(m.id) > 0 || m.recommendedLevel <= level + 1);
   return fit.length ? fit : pool.slice(0, 1);

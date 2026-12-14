@@ -19,13 +19,18 @@ const commander: CommanderDef = {
   startingSquad: [{ unitId: 'sel_stalker', count: 5 }, { unitId: 'sel_spitter', count: 2 }],
   ultimate: {
     name: '대변이',
-    description: '고른 곳 둘레(600)의 생체 병력이 생체량 없이 한꺼번에 변이합니다(고치에 싸였다가 더 큰 몸으로 깨어남, 체력 모두 회복). 이미 변이한 병력은 그대로입니다. 둘레의 생체 병력은 15초 동안 공격력 +40%.',
+    description: '지도 위 모든 생체 병력이 깨어납니다. 아직 변이하지 않은 병력은 고치 없이 곧바로 변이하고(체력 모두 회복), 이미 변이한 병력은 체력을 모두 채우고 20초 동안 최대 체력 +30%. 모든 생체 병력은 20초 동안 공격력 +50%, 입힌 피해의 10%만큼 체력 흡수. 고른 곳 둘레(600)에는 포자가 터져 적이 8초 동안 35% 느려지고 계속 피해를 입으며, 추적충 10마리가 30초 동안 깨어납니다.',
     targeting: { type: 'point', previewRadius: 600 },
     effects: [
-      { kind: 'buff', radius: 600, duration: 15, modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.4, filter: BIO }] },
+      { kind: 'buff', duration: 20, modifiers: [
+        { stat: 'attackDamage', op: 'mul', value: 0.5, filter: BIO },
+        { stat: 'lifesteal', op: 'add', value: 0.1, filter: BIO },
+      ] },
+      { kind: 'zone', radius: 600, duration: 8, tickInterval: 0.5, damagePerTick: 12, slow: 0.35 },
+      { kind: 'spawnUnits', unitId: 'sel_stalker', count: 10, scatter: 140, life: 30 },
     ],
-    special: { kind: 'mutate', radius: 600 },
-    fx: { shake: 0.3, particles: 'smoke', color: '#d8b84a' },
+    special: { kind: 'mutate', radius: 600, global: true, instant: true, surge: { duration: 20, modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.3 }] } },
+    fx: { shake: 0.35, particles: 'smoke', color: '#d8b84a' },
   },
   mechanic: {
     type: 'biomass',

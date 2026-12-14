@@ -84,6 +84,7 @@ function objectiveDone(s: BattleState, ob: ObjectiveDef): boolean {
     case 'intercept': return interceptCleared(s, ob);
     case 'protect': return false;
     case 'escort': return !!s.convoy?.arrived;
+    case 'haul': return (s.haul ?? 0) >= ob.amount;
   }
 }
 
@@ -155,6 +156,12 @@ export function objectiveStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus
     }
     case 'protect':
       return { ...base, progress: null, detail: null, pointId: ob.pointId };
+    case 'haul': {
+      const got = s.haul ?? 0;
+      const lim = ctx.mission.timeLimit;
+      const left = lim ? ` · 남은 ${Math.max(0, Math.ceil(lim - s.time))}초` : '';
+      return { ...base, progress: Math.min(1, got / ob.amount), detail: `챙긴 보급품 ${got}/${ob.amount}${left}`, pointId: null };
+    }
     case 'escort': {
       const c = s.convoy;
       const path = ctx.mission.convoy && ctx.mission.map.paths.find((p) => p.id === ctx.mission.convoy!.pathId);
@@ -194,6 +201,12 @@ export function updateBonus(s: BattleState, ctx: BattleCtx): void {
         if ((s.leaks[b.objectiveId] ?? 0) > 0) finish(s, b, 'failed');
         else if (s.objectiveCompletedAt[b.objectiveId] !== undefined) finish(s, b, 'done');
         break;
+      case 'haul':
+        if ((s.haul ?? 0) >= b.amount) finish(s, b, 'done');
+        break;
+      case 'combo':
+        if ((s.combo?.best ?? 0) >= b.count) finish(s, b, 'done');
+        break;
     }
   }
   if (s.outcome === 'running') return;
@@ -232,6 +245,8 @@ export function bonusProgress(s: BattleState, b: BonusObjectiveDef): string | nu
     }
     case 'baseHpAbove': return null;
     case 'noLeaks': return `통과 ${s.leaks[b.objectiveId] ?? 0}`;
+    case 'haul': return `${Math.min(s.haul ?? 0, b.amount)}/${b.amount}`;
+    case 'combo': return `최고 ${Math.min(s.combo?.best ?? 0, b.count)}/${b.count}`;
   }
 }
 

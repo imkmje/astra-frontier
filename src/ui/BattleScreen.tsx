@@ -53,7 +53,7 @@ import { fmtTime, SkillBar, TopBar } from './TopBar';
 import { Minimap } from './Minimap';
 import { SkillIcon } from './SkillIcon';
 import { Portrait } from './Portrait';
-import { type Group, groupUnits, InfoCard, type InfoTarget, ObjectiveTracker, type PadKey, SquadPad, WaveEdgeMarks } from './BattleHud';
+import { ComboMeter, type Group, groupUnits, InfoCard, type InfoTarget, ObjectiveTracker, type PadKey, SquadPad, WaveEdgeMarks } from './BattleHud';
 
 const ENEMY_COLOR = '#ff5c5c';
 
@@ -543,6 +543,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           <BaseStatus loop={loop} endless={endless} wavesCleared={endless ? countClearedWaves(s) : 0} difficulty={diff.label} />
           <ObjectiveTracker loop={loop} />
         </div>
+        <ComboMeter loop={loop} />
         <AllyButton state={s} onToast={setToast} onChanged={rerender} />
       </div>
 

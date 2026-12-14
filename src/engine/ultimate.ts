@@ -57,7 +57,7 @@ function addCharge(st: UltState | undefined, v: number, s?: BattleState, who?: M
   if (!st || st.charge >= 1) return;
   // 4.85 궁극기 축전기 연구
   const k = s && who ? resolveGlobal('ultCharge', 1, s.modifiers[who] ?? []) : 1;
-  st.charge = Math.min(1, st.charge + v * k);
+  st.charge = Math.min(1, st.charge + v * k * (st.chargeMul ?? 1));
 }
 
 /** 매 틱: 시간으로 조금씩 채우고, AI 아군은 가득 차면 쓴다 */

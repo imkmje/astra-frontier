@@ -3,6 +3,7 @@
  * - 고정 시간 간격(STEP)으로만 진행한다. 배속은 호출 횟수로 처리(GameLoop).
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
+import { enemyCapped, updateSideOps } from './sideOps';
 import { updateRelics } from './relics';
 import { updateOrbital } from './orbital';
 import { pairOf } from '../data/pairs';
@@ -253,7 +254,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
   if (ult) {
     state.ult = ult;
     // 5.3 장 보정용: 이 작전의 장 번호
-    for (const st of [ult.player, ult.allyAI]) if (st) st.chapter = mission.chapter ?? 1;
+    for (const st of [ult.player, ult.allyAI]) if (st) { st.chapter = mission.chapter ?? 1; if (mission.ultChargeMul) st.chargeMul = mission.ultChargeMul; }
     // 4.85 예비 충전 연구: 시작 게이지를 더 채운다
     for (const who of ['player', 'allyAI'] as const) {
       const st = ult[who];
@@ -513,11 +514,10 @@ function updateWaves(s: BattleState, ctx: BattleCtx): void {
     if (s.waveStartedAt[w.id] === undefined) {
       const at = waveStartTime(s, w);
       // 예고 시각을 막 지난 순간 경보 (HUD 경고가 뜨는 때)
-      if (at !== null && s.time >= at - w.warningLead && s.time - STEP < at - w.warningLead) sound(s, 'warn');
+      if (!w.quiet && at !== null && s.time >= at - w.warningLead && s.time - STEP < at - w.warningLead) sound(s, 'warn');
       if (at === null || s.time < at) continue;
       s.waveStartedAt[w.id] = s.time;
-      sound(s, 'wave');
-      radioWave(s, ctx, w);
+      if (!w.quiet) { sound(s, 'wave'); radioWave(s, ctx, w); }
       s.waveSpawned[w.id] = 0;
       // (4.16) 적 지휘: 수법을 정하고 무전으로 알린다
       const sch = waveSchedule(w, s.waveMods?.count ?? 1, !!s.marked);
@@ -532,6 +532,8 @@ function updateWaves(s: BattleState, ctx: BattleCtx): void {
     const spawnPt = ctx.pointDefs.get(w.spawnPointId);
     if (!spawnPt) continue;
     while (s.waveSpawned[w.id] < sched.length && sched[s.waveSpawned[w.id]].at <= elapsed) {
+      // 5.4 적 수 상한: 꽉 차면 남은 적은 자리가 날 때까지 미룬다
+      if (enemyCapped(s, ctx)) break;
       const { unitId, elite } = sched[s.waveSpawned[w.id]++];
       // 궤도 유닛은 선로 위 정확한 위치에서 출발 (흩어지면 열차처럼 보이지 않는다)
       const pos = w.pathId ? { ...spawnPt.pos } : { x: spawnPt.pos.x + randRange(s, -20, 20), y: spawnPt.pos.y + randRange(s, -20, 20) };
@@ -1087,9 +1089,11 @@ function onPathEnd(s: BattleState, ctx: BattleCtx, u: UnitState, firstPointId: I
   }
   if (wave?.onPathEnd === 'restart') {
     const start = ctx.pointDefs.get(firstPointId);
+    // 5.4 둥근 선로(처음 = 끝)면 그대로 한 바퀴 더 돈다. 순간이동 표시는 떨어진 곳으로 옮길 때만
+    const jump = start ? (start.pos.x - u.pos.x) ** 2 + (start.pos.y - u.pos.y) ** 2 > 60 * 60 : false;
     if (start) { u.pos.x = start.pos.x; u.pos.y = start.pos.y; }
     if (u.order.type === 'followPath') u.order = { ...u.order, index: 1 };
-    emit(s, 'ring', u.pos, '#ff6b6b', { life: 0.8, size: 120 });
+    if (jump) emit(s, 'ring', u.pos, '#ff6b6b', { life: 0.8, size: 120 });
   } else {
     u.hp = 0; // 조용히 제거 (처치 보상 없음)
   }
@@ -1295,6 +1299,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateCapture(s, ctx, dt);
   updateRelics(s, ctx);
   updateOrbital(s, ctx);
+  updateSideOps(s, ctx, STEP);
   updateObjectives(s, ctx);
   radioWatch(s, ctx, prevObjective);
   if (Math.floor(s.time / TIMELINE_EVERY) !== Math.floor(prevTime / TIMELINE_EVERY)) sampleTimeline(s, ctx);

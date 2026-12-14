@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { missions } from '../src/data/registry';
-import { CHAPTERS, SPECIAL_CHAPTER, chapterOf } from '../src/data/chapters';
+import { CHAPTERS, SIDE_CHAPTER, SPECIAL_CHAPTER, chapterOf } from '../src/data/chapters';
 import { ACHIEVEMENTS as achievements } from '../src/data/achievements';
 import { UNIT_COLORS as unitColors } from '../src/data/cosmetics';
 
@@ -28,7 +28,7 @@ describe('5장 하늘문 (4.17)', () => {
   });
 
   it('4.18.1: 뒤 장 보상이 앞 장보다 적지 않다 (일반 작전끼리, 마지막 작전끼리)', () => {
-    const story = missions.filter((m) => m.chapter && m.chapter !== SPECIAL_CHAPTER);
+    const story = missions.filter((m) => m.chapter && m.chapter !== SPECIAL_CHAPTER && m.chapter !== SIDE_CHAPTER);
     const byCh = new Map<number, typeof story>();
     for (const m of story) byCh.set(m.chapter!, [...(byCh.get(m.chapter!) ?? []), m]);
     const chs = [...byCh.keys()].sort((a, b) => a - b);

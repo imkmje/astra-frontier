@@ -2,6 +2,7 @@
  * 자동 점검: `npm test`
  * 버전을 올릴 때마다 돌려서, 새로 고친 것이 예전 기능을 망가뜨리지 않았는지 확인한다.
  */
+import { SIDE_CHAPTER } from '../src/data/chapters';
 import { describe, expect, it } from 'vitest';
 import { commanders, missions, researchNodes, progression, validateRegistry } from '../src/data/registry';
 import { validateChangelog } from '../src/data/changelogCheck';
@@ -592,7 +593,8 @@ describe('3.19 무작위 전장', () => {
     expect(pool.length).toBeGreaterThan(0);
     expect(pool.every((m) => m.mode !== 'endless' && m.recommendedLevel <= 2)).toBe(true);
     const all = randomPool(missions, 1, () => 0, true);
-    expect(all.length).toBe(missions.filter((m) => m.mode !== 'endless').length);
+    // 5.4 외전은 무작위 전장에 나오지 않는다
+    expect(all.length).toBe(missions.filter((m) => m.mode !== 'endless' && m.chapter !== SIDE_CHAPTER).length);
     const cleared = randomPool(missions, 1, (id) => (id === 'hiveHeart' ? 1 : 0));
     expect(cleared.some((m) => m.id === 'hiveHeart')).toBe(true);
   });

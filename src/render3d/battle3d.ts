@@ -174,6 +174,7 @@ export class Battle3D {
   private frameDt = 1 / 60;
   // 강하 포드 (발키리 신호기·스킬 증원)
   private pods: THREE.InstancedMesh;
+  private crateMesh: THREE.InstancedMesh | null = null;
   private podsSeen = new Set<object>();
   private podsNow = new Set<object>();
   // 방벽 스킬: 반투명 반구
@@ -261,6 +262,11 @@ export class Battle3D {
     const podGeo = new THREE.ConeGeometry(0.9, 3.2, 8).rotateX(Math.PI).translate(0, 1.6, 0);
     this.pods = new THREE.InstancedMesh(podGeo, new THREE.MeshStandardMaterial({ color: 0xd8d6d0, roughness: 0.4, metalness: 0.6 }), 48);
     this.pods.castShadow = true; this.pods.frustumCulled = false; this.pods.count = 0; this.scene.add(this.pods);
+    if (mission.loot) {
+      const crateMat = new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: 0.45, metalness: 0.55, emissive: 0x6b4a10, emissiveIntensity: 0.8 });
+      this.crateMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 1.6, 2), crateMat, 64);
+      this.crateMesh.castShadow = true; this.crateMesh.frustumCulled = false; this.crateMesh.count = 0; this.scene.add(this.crateMesh);
+    }
 
     const ringGeo = new THREE.TorusGeometry(1, 0.09, 10, 40);
     const filmGeo = new THREE.CircleGeometry(0.93, 40);
@@ -332,6 +338,7 @@ export class Battle3D {
     const from = b.scene.children.length;
     b.scatterRocks(boulder, rock, deadTree);
     b.placePoints();
+    b.placeRails();
     b.mergeStatics(from);
     for (const c of b.cores) b.scene.add(c.root);
     b.placeBeacons();
@@ -678,6 +685,61 @@ export class Battle3D {
     }
   }
 
+  /** 5.4 열차 선로: 웨이브가 달리는 경로에 침목과 레일을 깐다 (정적 → 합쳐 그린다) */
+  private placeRails(): void {
+    const ids = new Set(this.mission.waves.flatMap((w) => (w.pathId ? [w.pathId] : [])));
+    if (!ids.size) return;
+    const wood = new THREE.MeshStandardMaterial({ color: 0x3e3127, roughness: 0.95 });
+    const steel = new THREE.MeshStandardMaterial({ color: 0x9ba2a8, roughness: 0.32, metalness: 0.85 });
+    const sleeper = new THREE.BoxGeometry(0.7, 0.2, 3.4);
+    const bar = new THREE.BoxGeometry(1, 0.24, 0.24);
+    const at = new Map(this.mission.map.points.map((q) => [q.id, q.pos]));
+    for (const path of this.mission.map.paths) {
+      if (!ids.has(path.id)) continue;
+      for (let k = 0; k + 1 < path.points.length; k++) {
+        const a = at.get(path.points[k]), b = at.get(path.points[k + 1]);
+        if (!a || !b) continue;
+        const ax = a.x * S, az = a.y * S, dx = b.x * S - ax, dz = b.y * S - az;
+        const len = Math.hypot(dx, dz);
+        if (len < 0.5) continue;
+        const rot = -Math.atan2(dz, dx), nx = -dz / len, nz = dx / len;
+        for (let i = 0, n = Math.ceil(len / 1.7); i <= n; i++) {
+          const X = ax + (dx * i) / n, Z = az + (dz * i) / n;
+          const m = new THREE.Mesh(sleeper, wood);
+          m.position.set(X, this.hf.at(X, Z) + 0.08, Z); m.rotation.y = rot; m.receiveShadow = true;
+          this.scene.add(m);
+        }
+        for (let i = 0, n = Math.ceil(len / 3); i < n; i++) {
+          const t = (i + 0.5) / n, X = ax + dx * t, Z = az + dz * t;
+          for (const side of [-1.1, 1.1]) {
+            const x = X + nx * side, z = Z + nz * side;
+            const m = new THREE.Mesh(bar, steel);
+            m.position.set(x, this.hf.at(x, z) + 0.3, z); m.rotation.y = rot; m.scale.x = len / n + 0.05; m.castShadow = true;
+            this.scene.add(m);
+          }
+        }
+      }
+    }
+  }
+
+  /** 5.4 외전 보급 상자: 둥실 떠서 천천히 돈다. 사라지기 5초 전부터 깜빡인다 */
+  private drawCrates(state: BattleState, t: number): void {
+    const list = state.crates ?? [];
+    let c = 0;
+    for (const k of list) {
+      if (c >= 64) break;
+      const left = k.until - state.time;
+      if (left < 5 && Math.floor(t * 6) % 2 === 0) continue;
+      const X = k.pos.x * S, Z = k.pos.y * S;
+      const y = this.hf.at(X, Z) + 1.6 + Math.sin(t * 3 + k.id) * 0.35;
+      const sc = 0.8 + Math.min(1, k.amount / 120) * 0.6;
+      this.m4.compose(this.tmpA.set(X, y, Z), this.q4.setFromAxisAngle(this.tmpB.set(0, 1, 0), t * 1.4 + k.id), this.s4.setScalar(sc));
+      this.crateMesh!.setMatrixAt(c++, this.m4);
+      if (this.frame % 6 === 0) this.fx.glow.add({ x: X, y: y, z: Z, life: 0.25, s0: 3.2 * sc, s1: 2.2 * sc, r: 1, g: 0.8, b: 0.35, a: 0.5 });
+    }
+    this.crateMesh!.count = c; this.crateMesh!.instanceMatrix.needsUpdate = true;
+  }
+
   private placePoints(): void {
     const fit = (o: THREE.Object3D, r: number, span: number) => { o.scale.setScalar((r * S * 2) / span); };
     for (const p of this.mission.map.points) {
@@ -909,6 +971,7 @@ export class Battle3D {
     this.detectEvents(state);
     this.drawShots(state);
     this.drawPods(state, theme);
+    if (this.crateMesh) this.drawCrates(state, realTime);
     let nd = 0;
     for (const e of state.effects) {
       if (!NO_VFX || e.done || e.effect.kind !== 'barrier' || nd >= this.domes.length) continue; // 새 연출이 막을 그린다

@@ -510,10 +510,14 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
 
 /* ───────────── 4.49 궁극기가 빌려 쓰는 고유 장치 규칙 ───────────── */
 
-function mutateUnits(s: BattleState, targets: UnitState[], modifiers: StatModifier[]): void {
+/** 5.4 대변이: 이미 변이한 병력이 받는 강화의 key */
+export const ULT_SURGE_KEY = 'ultSurge';
+
+/** instant: 고치 없이 곧바로 다 자란 몸으로 (변태가 이미 끝난 것으로 적는다) */
+function mutateUnits(s: BattleState, targets: UnitState[], modifiers: StatModifier[], instant = false): void {
   for (const u of targets) {
     const def = unitById.get(u.defId)!;
-    u.buffs.push({ key: MUTATION_KEY, until: PERMANENT, since: s.time, modifiers });
+    u.buffs.push({ key: MUTATION_KEY, until: PERMANENT, since: instant ? s.time - MORPH_TIME : s.time, modifiers });
     u.vel.x = 0; u.vel.y = 0;
     refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
     u.hp = u.stats.maxHp;
@@ -601,9 +605,27 @@ export function ultSpecial(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos: 
   const m = mechanicOf(s, who);
   const st = mstate(s, who);
   if (sp.kind === 'mutate' && m?.type === 'biomass') {
-    const t = mutableIn(s, pos, sp.radius, who);
-    mutateUnits(s, t, m.modifiers);
-    return t.length;
+    const t = mutableIn(s, pos, sp.global ? 1e6 : sp.radius, who);
+    mutateUnits(s, t, m.modifiers, sp.instant);
+    // 5.4 이미 변이한 병력: 체력을 모두 채우고 잠시 더 강해진다 (예전엔 아무 일도 없어 헛방이 되었다)
+    let n = t.length;
+    if (sp.surge) {
+      const r2 = sp.global ? Infinity : sp.radius * sp.radius;
+      const fresh = new Set(t);
+      for (const u of s.units) {
+        if (fresh.has(u) || u.controller !== who || u.hp <= 0 || dist2(u.pos, pos) > r2) continue;
+        if (!u.buffs.some((b) => b.key === MUTATION_KEY)) continue;
+        const def = unitById.get(u.defId);
+        if (!def?.tags.includes('bio')) continue;
+        u.buffs = u.buffs.filter((b) => b.key !== ULT_SURGE_KEY);
+        u.buffs.push({ key: ULT_SURGE_KEY, until: s.time + sp.surge.duration, modifiers: sp.surge.modifiers });
+        refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+        u.hp = u.stats.maxHp;
+        emit(s, 'ring', u.pos, '#d8b84a', { life: 0.6, size: u.radius * 3.4 });
+        n++;
+      }
+    }
+    return n;
   }
   if (sp.kind === 'takeover' && m?.type === 'hostTakeover') {
     return takeOver(s, ctx, takeoverTargets(s, pos, { radius: sp.radius, hpCap: sp.hpCap }, who).slice(0, sp.maxUnits), m.modifiers, sp.duration, who);

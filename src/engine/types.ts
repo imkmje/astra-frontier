@@ -340,7 +340,10 @@ export type UltRun =
 /** 4.49 궁극기 전용 동작. 사령관 자신의 고유 장치 규칙(변이·장악·분신·일식·얼음판·둥지)을 빌려 쓴다 */
 export type UltSpecial =
   /** 구역 안의 생체 병력 모두 변이 (생체량 없이) */
-  | { kind: 'mutate'; radius: number }
+  | { kind: 'mutate'; radius: number;
+      /** 5.4 지도 전체의 생체 병력 (radius 는 무시) */ global?: boolean;
+      /** 5.4 고치 없이 곧바로 변이 (변태 시간 동안 멈추지 않는다) */ instant?: boolean;
+      /** 5.4 이미 변이한 병력: 체력을 모두 채우고 이 강화를 받는다 */ surge?: { duration: number; modifiers: StatModifier[] } }
   /** 구역 안 적을 maxUnits 기까지 빼앗는다 (hpCap 이하, 보스·건물 제외) */
   | { kind: 'takeover'; radius: number; maxUnits: number; hpCap: number; duration: number }
   /** 지도 위 내 병력마다 분신 하나 (최대 maxClones) */
@@ -668,7 +671,9 @@ export type ObjectiveDef =
   | { id: Id; type: 'intercept'; waveIds: Id[]; maxLeaks: number; label: string }
   | { id: Id; type: 'protect'; pointId: Id; label: string /* 실패 조건: 지점 파괴 */ }
   /** (4.14) 호송: 미션의 수송대(convoy)가 경로 끝에 닿으면 달성. 수송대가 부서지면 패배 */
-  | { id: Id; type: 'escort'; label: string };
+  | { id: Id; type: 'escort'; label: string }
+  /** 5.4 외전 열차 강도: 떨어진 보급 상자를 주워 모은 양이 amount 에 닿으면 달성 */
+  | { id: Id; type: 'haul'; amount: number; label: string };
 
 export type WaveTrigger =
   | { type: 'time'; at: number }                                   // 미션 시작 후 N초
@@ -698,6 +703,8 @@ export interface WaveDef {
    * 감속 효과는 비율대로 반영된다. 지정하면 pathSpeedMul 은 무시.
    */
   pathSpeed?: number;
+  /** 5.4 무전·경보 없이 조용히 나온다 (잦은 작은 웨이브용) */
+  quiet?: boolean;
   /** HUD 경고를 몇 초 전부터 띄울지 */
   warningLead: number;
   /** (4.16) 적 지휘 수법. 생략하면 '어려움'에서만 몇몇 웨이브가 자동으로 고른다 */
@@ -784,6 +791,14 @@ export interface MissionDef {
    * spotterUnitId 적이 살아 있으면 간격이 spotterMul 배(기본 0.6)로 짧아진다.
    */
   orbitalStrike?: { start: number; interval: number; radius: number; damage: number; warn?: number; spotterUnitId?: Id; spotterMul?: number };
+  /** 5.4 외전: 이 병종이 쓰러지면 그 자리에 보급 상자(값)가 떨어진다. 내 병력·AI 아군이 지나가면 줍는다 */
+  loot?: Record<Id, number>;
+  /** 5.4 외전: 한 번에 살아 있는 적이 이 수를 넘으면 새 적을 잠시 내보내지 않는다 (기기 부담 줄이기) */
+  enemyCap?: number;
+  /** 5.4 외전: 궁극기 게이지가 이 배수로 찬다 */
+  ultChargeMul?: number;
+  /** 5.4 외전 진드기 대축제: 연속 처치(콤보)를 센다. 마지막 처치 뒤 window 초 안에 다시 잡아야 이어진다 */
+  combo?: { window: number };
 }
 
 export interface DialogueLine { who: string; text: string }
@@ -806,6 +821,10 @@ export type BonusObjectiveDef = {
   | { type: 'finishWithin'; seconds: number }
   | { type: 'baseHpAbove'; ratio: number }
   | { type: 'noLeaks'; objectiveId: Id }
+  /** 5.4 외전: 챙긴 보급품(haul)이 amount 이상 */
+  | { type: 'haul'; amount: number }
+  /** 5.4 외전: 연속 처치 최고 기록이 count 이상 */
+  | { type: 'combo'; count: number }
 );
 
 export type BonusStatus = 'active' | 'done' | 'failed';
@@ -878,6 +897,8 @@ export interface UltState {
   /** (4.53) 마지막 궁극기 뒤 ULT_BURST_S 초 안에 쓰러진 적 수, 그 최고 기록 (도전 과제용) */
   burst?: number;
   bestBurst?: number;
+  /** 5.4 외전: 게이지 차는 속도 배수 */
+  chargeMul?: number;
 }
 
 /** AI 아군의 행동 방식: 자율 / 기지 방어 / 내 부대 합류 */
@@ -1434,6 +1455,13 @@ export interface BattleState {
   radioFlags: Record<string, true>;
   /** (4.14) 호송 수송대 상태 */
   convoy?: { uid: number; index: number; arrived: boolean; halted: boolean; alone?: boolean };
+  /** 5.4 외전: 땅에 떨어진 보급 상자 */
+  crateSeq?: number;
+  crates?: Array<{ id: number; pos: Vec2; amount: number; until: number }>;
+  /** 5.4 외전: 주워 모은 보급품 양 */
+  haul?: number;
+  /** 5.4 외전: 지금 콤보·최고 콤보·마지막 처치 시각 */
+  combo?: { n: number; best: number; lastAt: number };
   /** 전투 통계: 10초마다 한 번씩 기록 (결과 화면 그래프) */
   timeline: TimelineSample[];
   /** 조종 주체별 상시 수정자 (패시브·연구·레벨 보상·전투 업그레이드를 미리 합친 것) */

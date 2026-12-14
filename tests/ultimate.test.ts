@@ -5,7 +5,8 @@ import { damageArea } from '../src/engine/combat';
 import { startEffect, updateEffects } from '../src/engine/effects';
 import { heroUnit } from '../src/engine/hero';
 import { createBattle, step } from '../src/engine/simulation';
-import { MUTATION_KEY } from '../src/engine/types';
+import { MUTATION_KEY, inCocoon } from '../src/engine/types';
+import { ULT_SURGE_KEY } from '../src/engine/mechanics';
 import { spawnUnit } from '../src/engine/spawn';
 import { ULT_KILL_CAP, ULT_START, ULT_TIME_FILL, ULT_UNLOCK, canUlt, castUlt, ultOnKill, updateUlt } from '../src/engine/ultimate';
 
@@ -192,6 +193,26 @@ describe('궁극기 (4.48)', () => {
       const p = bio[0].pos;
       go({ x: p.x, y: p.y });
       expect(bio.every((u) => u.buffs.some((b) => b.key === MUTATION_KEY))).toBe(true);
+    });
+
+    it('셀린(5.4 대변이): 멀리 있는 생체 병력도 고치 없이 바로 변이하고, 이미 변이한 병력은 체력을 채우고 20초 강화', () => {
+      const { s, ctx, go } = cast('selin');
+      const bio = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && u.defId.startsWith('sel_'));
+      expect(bio.length).toBeGreaterThan(1);
+      // 하나는 미리 변이시켜 두고 체력을 깎아 둔다
+      const old = bio[0];
+      old.buffs.push({ key: MUTATION_KEY, until: 1e9, since: -10, modifiers: [] });
+      old.hp = 1;
+      // 병력에서 멀리 떨어진 지도 반대편에 쓴다 (둘레 600 밖)
+      const { width, height } = ctx.mission.map;
+      const far = { x: bio[0].pos.x < width / 2 ? width - 10 : 10, y: bio[0].pos.y < height / 2 ? height - 10 : 10 };
+      expect(Math.hypot(far.x - bio[0].pos.x, far.y - bio[0].pos.y)).toBeGreaterThan(600);
+      expect(go(far).ok).toBe(true);
+      expect(bio.every((u) => u.buffs.some((b) => b.key === MUTATION_KEY))).toBe(true);
+      expect(bio.some((u) => inCocoon(u, s.time))).toBe(false);
+      expect(old.buffs.some((b) => b.key === ULT_SURGE_KEY && Math.abs(b.until - s.time - 20) < 0.01)).toBe(true);
+      expect(old.hp).toBe(old.stats.maxHp);
+      expect(s.effects.some((e) => e.ult && e.effect.kind === 'zone')).toBe(true);
     });
 
     it('베스파: 큰 적(체력 900 넘음)도 3기까지 빼앗지만 보스는 못 빼앗는다', () => {

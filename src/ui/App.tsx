@@ -7,7 +7,7 @@ import { CountUp } from './CountUp';
 import { originName } from '../data/origins';
 import { Icon } from './Icon';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { chapterOf } from '../data/chapters';
+import { chapterOf, isSideOp } from '../data/chapters';
 import { applyBattleRecords } from '../store/records';
 import { colorUnlocked, unitColorById } from '../data/cosmetics';
 import { doctrineOf } from '../engine/doctrine';
@@ -111,7 +111,7 @@ export default function App() {
   // 처음 열면 '다음 작전'(아직 깨지 않은 첫 작전)을 골라 둔다. 다 깼으면 첫 작전
   const [missionId, setMissionId] = useState(() => {
     const s0 = initial.save;
-    return missions.find((m) => m.mode !== 'endless' && chapterOf(m) > 0 && !(s0.missions[m.id]?.clears))?.id ?? missions[0]?.id ?? '';
+    return missions.find((m) => m.mode !== 'endless' && chapterOf(m) > 0 && !isSideOp(m) && !(s0.missions[m.id]?.clears))?.id ?? missions[0]?.id ?? '';
   });
   // 출격 시점의 편성을 고정한다: 전투 중에 기기 연동으로 세이브가 바뀌어도 전투가 다시 시작되지 않게
   const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; daily?: { date: string; twistId: string }; random?: boolean; randomCmdr?: boolean; marked?: boolean; weekly?: { week: string; ruleIds: string[] }; mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc }; expedition?: boolean; carry?: CarryIn; supplies?: string[] } | null>(null);
@@ -442,7 +442,7 @@ export default function App() {
   }
 
   // 아직 깨지 않은 작전 중 첫 번째 = 다음 작전
-  const nextMissionId = missions.find((m) => m.mode !== 'endless' && chapterOf(m) > 0 && !(save.missions[m.id]?.clears))?.id;
+  const nextMissionId = missions.find((m) => m.mode !== 'endless' && chapterOf(m) > 0 && !isSideOp(m) && !(save.missions[m.id]?.clears))?.id;
   const mainCmdr = commanderById.get(save.loadout.mainCommanderId);
   const flags = missionFlags({
     daily: dailyActive && daily ? { name: daily.twist.name, description: daily.twist.description, done: dailyDone === today } : null,

@@ -64,6 +64,7 @@ export function CommanderDossier({ c, level, doctrineId, expRatio, medal }: { c:
           </ul>
         )}
         {c.doctrines && c.doctrines.length > 0 && <small className="dos-note">교리는 출격 준비에서 하나를 골라 고유 능력 대신 씁니다.</small>}
+        {origin && <p className="dos-trait"><b>세력 특성 · {origin.trait.name}</b> {origin.trait.description}</p>}
       </> },
     { key: 'units', kind: 'text', label: '병력', meta: c.hero ? `병력 · 사령관이 직접 출전해 상한 ${ARMY_CAP - HERO_ARMY_PENALTY}기 (보통 ${ARMY_CAP}기)` : `병력 · 상한 ${ARMY_CAP}기`,
       body: (
@@ -78,7 +79,11 @@ export function CommanderDossier({ c, level, doctrineId, expRatio, medal }: { c:
           })}
         </ul>
       ) },
-    ...(story ? [{ key: 'story', kind: 'text', label: '사연', meta: '사연', body: <p>{story.bio}</p> } as Pane] : []),
+    { key: 'story', kind: 'text', label: story ? '사연' : '소개', meta: story ? '사연' : '소개', body: <>
+      {story && <p className="dossier-quote">“{story.quote}”</p>}
+      {(!story || !c.description.startsWith('“')) && <p>{c.description}</p>}
+      {story && <p>{story.bio}</p>}
+    </> },
   ];
   const cur = sel === null ? null : panes[Math.min(sel, panes.length - 1)];
   /** 글이 많은 칸(고유 능력·병력·사연, 긴 설명)을 열면 초상을 조금 어둡게 눌러 글이 잘 읽히게 */
@@ -98,13 +103,12 @@ export function CommanderDossier({ c, level, doctrineId, expRatio, medal }: { c:
       <div className="dossier-over">
         <div className="dossier-name">
           <span className="origin">{originName(c.origin)} · {c.title}</span>
-          <h2>{c.name}
+          <div className="dos-name-row"><h2>{c.name}
             {isApex(level) && <span className="apex-badge" title="20레벨에 닿은 사령관">{APEX_TITLE}</span>}
             {medal && <span className="apex-badge medal-badge" style={{ background: medal.color }} title="숙련을 다 채운 뒤 쌓은 경험치로 받은 훈장">{medal.name}</span>}
           </h2>
-          <span className="lv tnum">Lv.{level}{expRatio !== undefined && <i aria-label={`다음 레벨까지 ${Math.round(expRatio * 100)}%`}><i style={{ width: `${expRatio * 100}%` }} /></i>}</span>
+          <span className="lv tnum">Lv.{level}{expRatio !== undefined && <i aria-label={`다음 레벨까지 ${Math.round(expRatio * 100)}%`}><i style={{ width: `${expRatio * 100}%` }} /></i>}</span></div>
         </div>
-        {story && !c.description.startsWith('“') ? <p className="dossier-quote">“{story.quote}”</p> : <p className="desc">{c.description}</p>}
         <div className="dos-tabs" role="tablist" aria-label="능력">
           {panes.map((x, i) => (<Fragment key={x.key}>
             {x.kind === 'text' && panes[i - 1]?.kind === 'icon' && <span className="dos-break" aria-hidden />}
@@ -122,8 +126,7 @@ export function CommanderDossier({ c, level, doctrineId, expRatio, medal }: { c:
             return <div className="dos-detail-h"><b>{head}</b>{sub && sub !== head && <em>{sub}</em>}</div>;
           })()}
           <div className="dos-detail-b">{typeof cur.body === 'string' ? <p>{cur.body}</p> : cur.body}</div>
-        </div> : <p className="dos-hint">아이콘을 누르면 설명이 나옵니다.</p>}
-        {origin && <p className="dos-trait"><b>세력 특성 · {origin.trait.name}</b> {origin.trait.description}</p>}
+        </div> : null}
       </div>
     </section>
   );

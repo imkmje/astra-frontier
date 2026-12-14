@@ -6,7 +6,7 @@
  * 작전마다 받는 보상은 평소와 같다 (원정이라고 따로 깎거나 늘리지 않는다).
  */
 import type { Difficulty, ExpeditionSave, Id, MissionDef, SaveData } from '../engine/types';
-import { chapterOf, SPECIAL_CHAPTER } from './chapters';
+import { chapterOf, isSideOp, SPECIAL_CHAPTER } from './chapters';
 
 export const EXPEDITION_LEN = 3;
 /** 원정을 끝까지 해냈을 때 더 주는 개척 데이터 (작전 한 판 ≈ 90) */
@@ -44,7 +44,7 @@ function rng(seed: number): () => number {
 
 /** 원정에 나올 수 있는 작전: 이야기 작전 중 한 번이라도 깬 것 */
 export function expeditionPool(missions: MissionDef[], clears: (id: Id) => number): MissionDef[] {
-  return missions.filter((m) => m.mode !== 'endless' && chapterOf(m) > 0 && chapterOf(m) !== SPECIAL_CHAPTER && !m.convoy && clears(m.id) > 0);
+  return missions.filter((m) => m.mode !== 'endless' && chapterOf(m) > 0 && chapterOf(m) !== SPECIAL_CHAPTER && !isSideOp(m) && !m.convoy && clears(m.id) > 0);
 }
 
 /** 원정 시작: 후보에서 서로 다른 작전 3개를 뽑아 작전 순서대로 늘어놓는다 */

@@ -199,7 +199,7 @@ export function ObjectiveTracker({ loop }: { loop: GameLoop }) {
               <span className="hud-bar" style={{ display: 'block', height: '100%', width: `${Math.max(0, Math.min(1, st.progress)) * 100}%`, background: '#f0b45a' }} />
             </span>
           )}
-          {open && st.detail && <span style={{ fontSize: 13, color: 'var(--ink-dim)', textAlign: 'left' }}>{st.detail}</span>}
+          {(open || !!loop.ctx.mission.timeLimit) && st.detail && <span style={{ fontSize: 13, color: 'var(--ink-dim)', textAlign: 'left' }}>{st.detail}</span>}
         </>
       )}
       {bonus.length > 0 && !open && (
@@ -223,6 +223,29 @@ export function ObjectiveTracker({ loop }: { loop: GameLoop }) {
         </div>
       )}
     </button>
+  );
+}
+
+/** 5.4 외전 진드기 대축제: 연속 처치 수. 끊기기 전까지 남은 시간을 막대로 */
+export function ComboMeter({ loop }: { loop: GameLoop }) {
+  const w = loop.ctx.mission.combo?.window;
+  if (!w) return null;
+  const s = loop.state;
+  const c = s.combo;
+  const n = c?.n ?? 0;
+  const left = c && n > 0 ? Math.max(0, 1 - (s.time - c.lastAt) / w) : 0;
+  const hot = n >= 30 ? '#ff6b9a' : n >= 10 ? '#f0b45a' : 'var(--ink)';
+  return (
+    <div className="cut hud-panel" style={{ display: 'grid', gap: 3, padding: '6px 10px', minWidth: 150 }} aria-live="off">
+      <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+        <span style={{ fontSize: 12, color: 'var(--ink-dim)' }}>연속 처치</span>
+        <b className="tnum" style={{ fontSize: n >= 10 ? 24 : 20, color: hot, lineHeight: 1 }}>{n}</b>
+        <span className="tnum" style={{ marginLeft: 'auto', fontSize: 12, color: 'var(--ink-dim)' }}>최고 {c?.best ?? 0}</span>
+      </div>
+      <span style={{ height: 4, background: 'var(--bg)' }}>
+        <span style={{ display: 'block', height: '100%', width: `${left * 100}%`, background: hot }} />
+      </span>
+    </div>
   );
 }
 

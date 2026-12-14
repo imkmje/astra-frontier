@@ -1,7 +1,7 @@
 /** 4.86 페이즈 2 기반: 궤도 포격 규칙 · 연합 본대 · 페이즈 묶음 */
 import { describe, expect, it } from 'vitest';
 import { missions, unitById } from '../src/data/registry';
-import { PHASES, SPECIAL_CHAPTER, chapterOf, phaseOf } from '../src/data/chapters';
+import { PHASES, SIDE_CHAPTER, SPECIAL_CHAPTER, chapterOf, phaseOf } from '../src/data/chapters';
 import { createBattle, step } from '../src/engine/simulation';
 import { spawnUnit } from '../src/engine/spawn';
 import { ORBITAL_WARN, RADAR_WARN_BONUS } from '../src/engine/orbital';
@@ -86,7 +86,7 @@ describe('연합 본대 · 페이즈 (4.86)', () => {
     const story = missions.filter((m) => m.mode !== 'endless');
     for (const m of story) {
       const ch = chapterOf(m);
-      if (ch === SPECIAL_CHAPTER) expect(phaseOf(ch)).toBeUndefined();
+      if (ch === SPECIAL_CHAPTER || ch === SIDE_CHAPTER) expect(phaseOf(ch)).toBeUndefined();
       else expect(phaseOf(ch), `${m.id} ${ch}장`).toBeTruthy();
     }
     expect(PHASES[0].chapters).toEqual([1, 2, 3, 4, 5, 6, 7]);

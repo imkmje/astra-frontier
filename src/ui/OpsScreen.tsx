@@ -6,7 +6,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './Icon';
 import { ScreenHeader } from './ScreenHeader';
-import { CHAPTERS, PHASES, SPECIAL_CHAPTER, chapterOf, phaseLocked, phaseOf } from '../data/chapters';
+import { CHAPTERS, PHASES, SIDE_CHAPTER, SPECIAL_CHAPTER, chapterOf, phaseLocked, phaseOf } from '../data/chapters';
 import type { CommanderDef, Difficulty, MissionDef, SaveData } from '../engine/types';
 import { MissionDetail, type MissionFlag } from './MissionDetail';
 import { Portrait } from './Portrait';
@@ -75,7 +75,7 @@ export function OpsScreen(p: Props) {
                     const ms = missions.filter((x) => chapterOf(x) === ch);
                     const done = ms.filter((x) => clearsOf(x.id) > 0).length;
                     const [num, name] = chName(ch);
-                    const label = ch === SPECIAL_CHAPTER ? '특수' : num;
+                    const label = ch === SPECIAL_CHAPTER ? '특수' : ch === SIDE_CHAPTER ? '외전' : num;
                     return (
                       <button key={ch} aria-pressed={tab === ch} title={name} onClick={() => setTab(ch)} data-next={ms.some((x) => x.id === p.nextMissionId) || undefined}>
                         <span>{label}</span><small className="tnum">{done}/{ms.length}</small>
@@ -105,7 +105,7 @@ export function OpsScreen(p: Props) {
                 return <header className="ops-phase"><small>{curPh.saga} · {pnum} {pname}</small><span>{curPh.blurb}</span></header>;
               })()}
               <h3 className="ops-ch">
-                <span><small>{tab === SPECIAL_CHAPTER ? '특수' : chName(tab)[0]}</small>{chName(tab)[1] ?? chName(tab)[0]}</span>
+                <span><small>{tab === SPECIAL_CHAPTER ? '특수' : tab === SIDE_CHAPTER ? '외전' : chName(tab)[0]}</small>{chName(tab)[1] ?? chName(tab)[0]}</span>
                 <small className="tnum">{list.filter((x) => clearsOf(x.id) > 0).length}/{list.length}</small>
               </h3>
               {CHAPTERS[tab]?.blurb && <p className="ops-blurb">{CHAPTERS[tab]!.blurb}</p>}

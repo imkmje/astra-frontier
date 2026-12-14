@@ -3,6 +3,7 @@
  * 같은 날이면 어느 기기에서 열어도 같다 (날짜 글자로 정한 난수).
  * 그날 처음 승리하면 보상 1.5배. 지거나 물러나면 다시 도전할 수 있다.
  */
+import { isSideOp } from './chapters';
 import type { MissionDef, StatModifier } from '../engine/types';
 
 export interface DailyTwist {
@@ -47,7 +48,7 @@ export interface DailyOperation { date: string; mission: MissionDef; twist: Dail
 
 /** 그날의 작전. 고를 수 있는 미션 = 무한 모드가 아닌 것 중 권장 레벨이 (주력 레벨+1) 이하 */
 export function dailyOperation(date: string, missions: MissionDef[], level: number): DailyOperation | null {
-  const pool = missions.filter((m) => m.mode !== 'endless');
+  const pool = missions.filter((m) => m.mode !== 'endless' && !isSideOp(m));
   const fit = pool.filter((m) => m.recommendedLevel <= level + 1);
   const list = fit.length ? fit : pool.slice(0, 1);
   if (!list.length) return null;

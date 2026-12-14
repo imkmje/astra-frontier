@@ -5,6 +5,7 @@
  * (4.84) 어느 작전이든 출격 준비에서 규칙을 1~3개 골라 붙일 수 있다. 이기면 매번 보상이 붙는다.
  * 규칙 보상의 합에 개수 덤(2개 +10%, 3개 +25%)이 더해진다.
  */
+import { isSideOp } from './chapters';
 import type { MissionDef, StatModifier } from '../engine/types';
 
 export interface Mutator {
@@ -73,7 +74,7 @@ export interface WeeklyOperation { week: string; mission: MissionDef; rules: Mut
 
 /** 그 주의 작전. 미션은 오늘의 작전과 같은 기준(권장 레벨이 주력 레벨+1 이하)에서 고른다 */
 export function weeklyOperation(week: string, missions: MissionDef[], level: number): WeeklyOperation | null {
-  const pool = missions.filter((m) => m.mode !== 'endless');
+  const pool = missions.filter((m) => m.mode !== 'endless' && !isSideOp(m));
   const fit = pool.filter((m) => m.recommendedLevel <= level + 1);
   const list = fit.length ? fit : pool.slice(0, 1);
   if (!list.length) return null;
