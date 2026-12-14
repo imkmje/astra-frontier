@@ -69,7 +69,7 @@ const commander: CommanderDef = {
       buildTime: 5,
       unlockLevel: 1,
       deployMode: 'factory',
-      stats: { maxHp: 170, armor: 1, moveSpeed: 58, attackDamage: 12, attackCooldown: 0.75, attackRange: 150, sightRange: 270 },
+      stats: { maxHp: 170, armor: 1, moveSpeed: 58, attackDamage: 13, attackCooldown: 0.75, attackRange: 150, sightRange: 270 },
       projectile: { style: 'tracer', speed: 950, color: '#ffe48a', trailLength: 12 },
       visual: { hull: 'circle', size: 9, turret: { length: 8, width: 2 }, locomotion: 'foot' },
       role: 'front',

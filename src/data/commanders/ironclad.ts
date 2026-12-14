@@ -8,7 +8,7 @@ const commander: CommanderDef = {
     '포병 사령관. 보행기갑과 레일건 전차를 제자리에 고정(공성 모드)해 사거리와 화력을 끌어올리고, 포격으로 적의 진격을 멀리서 부숩니다. 대신 고정된 포대는 움직이지 못합니다.',
   themeColor: '#f0a03c',
   order: 2,
-  startingSquad: [{ unitId: 'icl_scoutCar', count: 4 }],
+  startingSquad: [{ unitId: 'icl_scoutCar', count: 5 }],
   ultimate: {
     name: '전 포열 동시 사격',
     description: '지도 위 공성 보행기갑·레일건 전차가 모두 그 자리에서 공성 모드로 섭니다. 그리고 고른 넓은 구역(반지름 260)에 10초 동안 포탄 30발이 쏟아집니다.',
@@ -73,7 +73,7 @@ const commander: CommanderDef = {
       unlockLevel: 1,
       deployMode: 'factory',
       stats: {
-        maxHp: 450, armor: 4, moveSpeed: 40, attackDamage: 34, attackCooldown: 2.4, attackRange: 280, targets: ['ground', 'structure'], sightRange: 320,
+        maxHp: 450, armor: 4, moveSpeed: 40, attackDamage: 34, attackCooldown: 2.1, attackRange: 280, targets: ['ground', 'structure'], sightRange: 320,
       },
       projectile: { style: 'shell', speed: 380, color: '#f0a03c', trailLength: 14, splashRadius: 45, arc: true },
       visual: { hull: 'square', size: 16, turret: { length: 18, width: 5 }, locomotion: 'legs' },

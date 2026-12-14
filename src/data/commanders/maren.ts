@@ -70,7 +70,7 @@ const commander: CommanderDef = {
       buildTime: 4,
       unlockLevel: 1,
       deployMode: 'factory',
-      stats: { maxHp: 190, armor: 1, moveSpeed: 76, attackDamage: 9, attackCooldown: 0.55, attackRange: 150, sightRange: 230 },
+      stats: { maxHp: 220, armor: 2, moveSpeed: 76, attackDamage: 9, attackCooldown: 0.55, attackRange: 150, sightRange: 230 },
       projectile: { style: 'tracer', speed: 760, color: WATER, trailLength: 10, splashRadius: 0 },
       visual: { hull: 'circle', size: 9, locomotion: 'foot' },
       role: 'front',
@@ -212,7 +212,7 @@ const commander: CommanderDef = {
       { type: 'unlockUnit', unitId: 'mar_serpent' }, { type: 'unlockSkill', skillId: 'mar_wave' },
     ] },
     { level: 5, perks: [
-      { type: 'modifier', modifier: { stat: 'startEther', op: 'add', value: 25 }, label: '시작 에테르 +25' },
+      { type: 'modifier', modifier: { stat: 'armor', op: 'add', value: 1, filter: MAR }, label: '마렌의 병력 장갑 +1' },
       { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.1, filter: { unitIds: ['mar_diver'] } }, label: '물결 잠수병 체력 +10%' },
     ] },
     { level: 6, perks: [
@@ -221,7 +221,7 @@ const commander: CommanderDef = {
     ] },
     { level: 7, perks: [
       { type: 'modifier', modifier: { stat: 'unitCost', op: 'mul', value: -0.1, filter: { unitIds: ['mar_serpent'] } }, label: '수룡 기갑 비용 -10%' },
-      { type: 'modifier', modifier: { stat: 'armor', op: 'add', value: 1, filter: MAR }, label: '마렌의 병력 장갑 +1' },
+      { type: 'modifier', modifier: { stat: 'startEther', op: 'add', value: 25 }, label: '시작 에테르 +25' },
     ] },
     { level: 8, perks: [
       { type: 'skillTweak', skillId: 'mar_wave', effectScale: 1.2, label: '큰 물결 피해 +20%' },

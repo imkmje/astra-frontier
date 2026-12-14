@@ -186,8 +186,8 @@ describe('3.7 항성 기원 헬리아', () => {
     const inside = spawnUnit(s, 'hel_ray', 'player', 'player', { x: L.x + 20, y: L.y }, { type: 'idle' })!;
     const outside = spawnUnit(s, 'hel_ray', 'player', 'player', far, { type: 'idle' })!;
     for (let i = 0; i < 15; i++) step(s, ctx);
-    expect(inside.stats.attackDamage).toBeCloseTo(12 * 1.25, 5);
-    expect(outside.stats.attackDamage).toBeCloseTo(12, 5);
+    expect(inside.stats.attackDamage).toBeCloseTo(13 * 1.25, 5);
+    expect(outside.stats.attackDamage).toBeCloseTo(13, 5);
   });
 
   it('충전되면 아군 곁으로 옮기고, 원을 벗어난 병력은 보너스를 잃는다', () => {
@@ -202,7 +202,7 @@ describe('3.7 항성 기원 헬리아', () => {
     expect(mechanicTargetValid(s, ctx, { x: far.x, y: far.y - 1000 })).toBe(false);
     expect(useMechanicAt(s, ctx, far)).toEqual({ ok: true });
     for (let i = 0; i < 15; i++) step(s, ctx);
-    expect(u.stats.attackDamage).toBeCloseTo(12, 5);
+    expect(u.stats.attackDamage).toBeCloseTo(13, 5);
     expect(JSON.parse(JSON.stringify(s.mechanic))).toEqual(s.mechanic);
   });
 });

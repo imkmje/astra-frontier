@@ -21,6 +21,14 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.1.1', date: '2026-12-14', kind: 'patch', title: '마렌·헬리아·아이언클레드 조정',
+    changes: [
+      { category: '밸런스', text: '마렌: 물결 잠수병 체력 190 → 220, 장갑 1 → 2. 「마렌의 병력 장갑 +1」을 7레벨에서 5레벨로 앞당기고, 「시작 에테르 +25」를 7레벨로 옮겼습니다. 초반 기지 방어 작전(수정 거점)에서 버티지 못하던 문제를 고쳤습니다.' },
+      { category: '밸런스', text: '헬리아: 광선 소총병 공격력 12 → 13.' },
+      { category: '밸런스', text: '아이언클레드: 정찰차 5대로 시작(4대 → 5대), 공성 보행기갑 공격 간격 2.4초 → 2.1초.' },
+    ],
+  },
+  {
     version: '5.1.0', date: '2026-12-14', kind: 'minor', title: '포르타 아스트라 · 첫 화면',
     changes: [
       { category: '신규', text: '게임 이름을 「PORTA ASTRA(포르타 아스트라)」로 바꿨습니다. 라틴어로 \'별의 문\'이라는 뜻입니다. 이름은 로마 비문체 글씨로 씁니다.' },
