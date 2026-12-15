@@ -1,6 +1,6 @@
 /**
  * 전장 캔버스 + 터치 입력.
- *  한 손가락 탭   : 아군 = 선택 / 적 = 집중 공격 / 빈 땅 = 공격 이동
+ *  한 손가락 탭   : 아군 = 선택 / 적 = 집중 공격 / 빈 땅 = 그냥 이동 (5.8.1: [공격 이동]을 켠 뒤면 공격 이동)
  *  한 손가락 끌기 : 범위 선택
  *  두 손가락      : 화면 이동 + 확대·축소
  *  조준 모드      : 누르는 동안 범위 미리보기, 손을 떼면 발동
@@ -33,18 +33,21 @@ interface Props {
   /** 켜져 있으면 다음 탭 위치를 넘긴다 (선택·명령 대신) */
   picking?: boolean;
   onPick?: (world: Vec2) => void;
+  /** 5.8.1 [공격 이동] 버튼을 누른 상태: 다음 빈 땅 탭은 가는 길의 적과 싸우며 이동 */
+  attackMoving?: boolean;
+  onAttackMoveDone?: () => void;
   /** 이동 명령에서 공성 유닛만 남아 아무도 움직이지 않았을 때 */
   onSiegeHeld?: () => void;
 }
 
 interface Ptr { id: number; start: Vec2; cur: Vec2; startedAt: number }
 
-export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChange, picking = false, onPick, onSiegeHeld }: Props) {
+export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChange, picking = false, onPick, onSiegeHeld, attackMoving = false, onAttackMoveDone }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const aimRef = useRef(aimingSlot);
   aimRef.current = aimingSlot;
-  const cbRef = useRef({ onAimDone, onSelectionChange, onPick, picking, onSiegeHeld });
-  cbRef.current = { onAimDone, onSelectionChange, onPick, picking, onSiegeHeld };
+  const cbRef = useRef({ onAimDone, onSelectionChange, onPick, picking, onSiegeHeld, attackMoving, onAttackMoveDone });
+  cbRef.current = { onAimDone, onSelectionChange, onPick, picking, onSiegeHeld, attackMoving, onAttackMoveDone };
 
   // 초당 장면 수 표시 (설정에서 켠 경우)
   const [meter, setMeter] = useState('');
@@ -364,9 +367,12 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         commandAttack(loop.state, sel, u.uid);
         loop.overlay.markers.push({ pos: { ...u.pos }, age: 0, kind: 'attack' });
       } else if (sel.size) {
-        const held = commandMove(loop.state, sel, world, true);
+        // 5.8.1 빈 땅 탭은 그냥 이동(적을 무시하고 감). [공격 이동]을 켠 뒤의 탭만 가는 길의 적과 싸운다
+        const atk = cbRef.current.attackMoving;
+        const held = commandMove(loop.state, sel, world, atk);
+        if (atk) cbRef.current.onAttackMoveDone?.();
         if (held > 0 && held >= [...sel].filter((id) => loop.state.units.some((x) => x.uid === id && x.hp > 0)).length) cbRef.current.onSiegeHeld?.();
-        else loop.overlay.markers.push({ pos: world, age: 0, kind: 'move' });
+        else loop.overlay.markers.push({ pos: world, age: 0, kind: atk ? 'attack' : 'move' });
       }
     };
 

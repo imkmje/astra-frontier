@@ -169,6 +169,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const [aimingSlot, setAimingSlot] = useState<number | null>(null);
   const lastSpeed = useRef<GameSpeed>(1);
   const [rallyMode, setRallyMode] = useState(false);
+  const [attackMoving, setAttackMoving] = useState(false);
+  useEffect(() => { if (aimingSlot !== null) setAttackMoving(false); }, [aimingSlot]);
   const [toast, setToastState] = useState<Toast | null>(null);
   const setToast = (text: string, ms = 1600) => setToastState({ text, ms });
   const [showUpgrades, setShowUpgrades] = useState(false);
@@ -386,7 +388,14 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   };
   const onRally = () => {
     setAimingSlot(null);
+    setAttackMoving(false);
     setRallyMode((v) => !v);
+  };
+  // 5.8.1 [공격 이동]: 켠 뒤 다음 땅 탭이 공격 이동이 된다 (그냥 탭은 적을 무시하고 이동)
+  const onAttackMove = () => {
+    if (!attackMoving && !sel.size) { setToast('먼저 움직일 부대를 고르세요'); return; }
+    setAimingSlot(null); setRallyMode(false);
+    setAttackMoving((v) => !v);
   };
 
   const aimingSkill = aimingSlot !== null && aimingSlot >= 0 ? skillById.get(s.skills[aimingSlot]?.skillId ?? '') : undefined;
@@ -446,13 +455,14 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       case 'groupBack': onGroup('back'); return;
       case 'retreat': onRetreat(); return;
       case 'rally': onRally(); return;
+      case 'attackMove': onAttackMove(); return;
       case 'pause': loop.setSpeed(loop.speed === 0 ? (lastSpeed.current || 1) : 0); rerender(); return;
       case 'speed': loop.setSpeed(loop.speed === 2 ? 1 : 2); rerender(); return;
       case 'panUp': pan(0, -1); return;
       case 'panDown': pan(0, 1); return;
       case 'panLeft': pan(-1, 0); return;
       case 'panRight': pan(1, 0); return;
-      case 'cancel': setAimingSlot(null); setRallyMode(false); setInfo(null); setShowBuild(false); setShowUpgrades(false); return;
+      case 'cancel': setAimingSlot(null); setRallyMode(false); setAttackMoving(false); setInfo(null); setShowBuild(false); setShowUpgrades(false); return;
     }
   };
   const keyRef = useRef(onKeyAction);
@@ -524,6 +534,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         onSelectionChange={rerender}
         onSiegeHeld={() => setToast('공성 전개 중에는 움직이지 않습니다. [공성 해제]를 먼저 누르세요', 2400)}
         picking={rallyMode}
+        attackMoving={attackMoving}
+        onAttackMoveDone={() => setAttackMoving(false)}
         onPick={(pos) => {
           setRally(s, pos);
           setRallyMode(false);
@@ -641,9 +653,17 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           </span>
           <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => setAimingSlot(null)}>조준 취소</button>
         </div>
-      ) : (aimingSkill || rallyMode) ? (
+      ) : (aimingSkill || rallyMode || attackMoving) ? (
         <div className="cut" style={S.aimBar}>
-          {aimingSkill ? (
+          {attackMoving && !aimingSkill && !rallyMode ? (
+            <>
+              <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                <b style={{ color: '#ff7a6a' }}>공격 이동</b>
+                <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>지도를 누르면 가는 길의 적과 싸우며 그곳으로 갑니다</span>
+              </span>
+              <button className="cbtn cut" style={{ minWidth: 72 }} onClick={() => setAttackMoving(false)}>취소</button>
+            </>
+          ) : aimingSkill ? (
             <>
               <span style={{ color: 'var(--accent)' }}><SkillIcon id={aimingSkill.id} glyph={aimingSkill.glyph} size={26} /></span>
               <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -688,6 +708,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       <div className="hud-dock" style={S.dock}>
         <div style={S.padWrap} data-hud>
           <SquadPad units={playerUnits} army={armyCount(s)} cap={armyCap(s)} selected={sel} rallyMode={rallyMode} rallySet={!!s.rally}
+            attackMoving={attackMoving} onAttackMove={onAttackMove}
             upgradesOpen={showUpgrades} research={s.upgradeResearch ? 1 - s.upgradeResearch.timeLeft / s.upgradeResearch.total : null}
             onGroup={onGroup} onRetreat={onRetreat} onRally={onRally} onUpgrades={() => { setShowBuild(false); setShowUpgrades((v) => !v); }}
             onInfo={(key) => setInfo({ kind: 'pad', key })} />

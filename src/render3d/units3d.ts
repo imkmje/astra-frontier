@@ -37,7 +37,7 @@ import { buildMechPose, hasMech, SHOOT_POSE, type MechId } from './mechKit';
 import { buildShip, SHIP_UNITS } from './shipKit';
 import { occlude } from './occlusion';
 import { buildKitTurret, TURRET_UNITS } from './turretKit';
-import type { UnitDef, UnitState } from '../engine/types';
+import type { UnitDef, UnitState, Vec2 } from '../engine/types';
 import { morphOf } from '../engine/types';
 import { addEmblem } from './emblems';
 import { CRACK_AT, morphPose, type MorphPose } from '../engine/morph';
@@ -133,7 +133,8 @@ export function diveOffset(u: UnitState, now: number): { x: number; y: number; l
   }
   if (!u.diveFrom || !u.diveTo || u.diveAt === undefined || u.diveLand === undefined || now < u.diveAt || now >= u.diveLand) return null;
   const k = (now - u.diveAt) / Math.max(0.01, u.diveLand - u.diveAt);
-  const f = u.diveFrom, to = u.diveTo, H = u.diveH ?? DIVE_HEIGHT;
+  if (u.diveH !== undefined) return exmDiveOffset(u.diveFrom, u.diveTo, u.diveH, k, now);
+  const f = u.diveFrom, to = u.diveTo, H = DIVE_HEIGHT;
   if (k < 0.06) {
     const c = Math.sin((k / 0.06) * Math.PI);
     return { x: f.x, y: f.y, lift: -0.25 * c, pitch: 0.25 * c, squash: 0.18 * c };
@@ -151,6 +152,35 @@ export function diveOffset(u: UnitState, now: number): { x: number; y: number; l
   return { x: to.x, y: to.y, lift: H * (1 - r * r), pitch: 0.06 * (1 - r), squash: -0.15 * r };
 }
 
+/**
+ * 5.8.1 엑스마키나 강림 전용 궤적 (높이를 따로 받는 diveH 가 있는 영웅만).
+ * 유성락 틀을 높이만 키워 쓰니 순식간에 튀어 오른 뒤 꼭대기에서 줄에 끌리듯 미끄러져 어색했다.
+ * 0~10% 날개를 펴며 웅크림 → 10~50% 내릴 곳 쪽으로 비스듬히 날아오르며 점점 느려짐
+ * → 50~62% 꼭대기에서 잠깐 떠서 몸을 아래로 틂 → 62~100% 점점 빨라지며 수직으로 내리꽂힘
+ */
+export const EXM_DIVE = { crouch: 0.1, apex: 0.5, fall: 0.62, turn: 0.56 } as const;
+function exmDiveOffset(f: Vec2, to: Vec2, H: number, k: number, now: number): { x: number; y: number; lift: number; pitch: number; squash: number } {
+  const { crouch, apex, fall } = EXM_DIVE;
+  const c01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+  const h = c01((k - crouch) / (fall - crouch));
+  const e = h * h * h * (h * (h * 6 - 15) + 10);                     // 가로 이동: 천천히 떠나 꼭대기에서 멈춘다
+  const x = f.x + (to.x - f.x) * e, y = f.y + (to.y - f.y) * e;
+  if (k < crouch) {
+    const c = Math.sin((k / crouch) * Math.PI);
+    return { x, y, lift: -0.35 * c, pitch: 0.3 * c, squash: 0.22 * c };
+  }
+  if (k < apex) {
+    const r = (k - crouch) / (apex - crouch);
+    return { x, y, lift: H * (1 - (1 - r) ** 2.4), pitch: -0.3 * (1 - r) + 0.05 * r, squash: -0.14 * (1 - r) };
+  }
+  if (k < fall) {
+    const m = (k - apex) / (fall - apex);
+    return { x, y, lift: H * (1 + 0.025 * Math.sin(m * Math.PI)) + Math.sin(now * 6) * 0.12, pitch: 0.05 + 0.2 * m * m, squash: 0 };
+  }
+  const r = (k - fall) / (1 - fall);
+  return { x: to.x, y: to.y, lift: H * (1 - r ** 2.6), pitch: 0.25 * (1 - r), squash: -0.18 * r };
+}
+
 /** 4.78.1 유성락 자세 단계: 0 솟구침 · 1 내리꽂기 · 2 착지 웅크림(웅크렸다 뛰는 순간도) · 3 일어서기. 아니면 -1 */
 export function diveStage(u: UnitState, now: number): number {
   if (u.diveHold !== undefined) {
@@ -160,6 +190,7 @@ export function diveStage(u: UnitState, now: number): number {
   if (u.diveAt === undefined || u.diveLand === undefined || now < u.diveAt) return -1;
   if (now < u.diveLand) {
     const k = (now - u.diveAt) / Math.max(0.01, u.diveLand - u.diveAt);
+    if (u.diveH !== undefined) return k < EXM_DIVE.crouch ? 2 : k < EXM_DIVE.turn ? 0 : 1;
     return k < 0.06 ? 2 : k < DIVE_RISE_END ? 0 : 1;
   }
   const after = now - u.diveLand;

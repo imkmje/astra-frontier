@@ -7,7 +7,7 @@ export type KeyAction =
   | 'skill1' | 'skill2' | 'skill3' | 'skill4'
   | 'unit1' | 'unit2' | 'unit3' | 'unit4' | 'unit5' | 'unit6'
   | 'mechanic' | 'ultimate' | 'hero' | 'heroRecall' | 'ally' | 'build' | 'upgrade'
-  | 'groupAll' | 'groupFront' | 'groupBack' | 'retreat' | 'rally'
+  | 'groupAll' | 'groupFront' | 'groupBack' | 'retreat' | 'rally' | 'attackMove'
   | 'pause' | 'speed' | 'autoProduce' | 'autoSkill'
   | 'panUp' | 'panDown' | 'panLeft' | 'panRight' | 'cancel';
 
@@ -36,6 +36,7 @@ export const KEY_ACTIONS: KeyActionInfo[] = [
   { id: 'groupAll', label: '전체 선택', group: '부대' },
   { id: 'groupFront', label: '전열 선택', group: '부대' },
   { id: 'groupBack', label: '후열 선택', group: '부대' },
+  { id: 'attackMove', label: '공격 이동 (누른 뒤 땅 누르기)', group: '부대' },
   { id: 'retreat', label: '후퇴', group: '부대' },
   { id: 'rally', label: '집결지 정하기', group: '부대' },
   { id: 'pause', label: '일시정지/계속', group: '화면' },
@@ -54,7 +55,7 @@ export const DEFAULT_KEYS: KeyMap = {
   mechanic: 'KeyF', ultimate: 'Backquote', hero: 'KeyG', heroRecall: 'KeyJ', ally: 'KeyH', autoSkill: 'KeyY',
   unit1: 'Digit1', unit2: 'Digit2', unit3: 'Digit3', unit4: 'Digit4', unit5: 'Digit5', unit6: 'Digit6',
   autoProduce: 'KeyA', build: 'KeyT', upgrade: 'KeyU',
-  groupAll: 'KeyZ', groupFront: 'KeyX', groupBack: 'KeyC', retreat: 'KeyB', rally: 'KeyV',
+  groupAll: 'KeyZ', groupFront: 'KeyX', groupBack: 'KeyC', retreat: 'KeyB', rally: 'KeyV', attackMove: 'KeyS',
   pause: 'Space', speed: 'Tab',
   panUp: 'ArrowUp', panDown: 'ArrowDown', panLeft: 'ArrowLeft', panRight: 'ArrowRight',
   cancel: 'Escape',

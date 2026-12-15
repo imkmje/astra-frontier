@@ -24,13 +24,13 @@ const std = (o: THREE.MeshStandardMaterialParameters) => kit(new THREE.MeshStand
 const glow = (hex: number, k: number, side: THREE.Side = THREE.FrontSide) => kit(new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: k, roughness: 0.4, side }));
 function heroMats() {
   return {
-    cer: std({ color: 0xe9e7e2, roughness: 0.24, metalness: 0.25 }),          // 흰 도자기
-    cer2: std({ color: 0xc4c7cf, roughness: 0.3, metalness: 0.35 }),          // 그늘진 판 (살짝 차가운 흰색)
-    gold: std({ color: 0xdcb35c, roughness: 0.26, metalness: 0.82 }),         // 가는 금테
-    suit: std({ color: 0x2a2e38, roughness: 0.5, metalness: 0.45 }),          // 판 사이 검은 속옷
+    cer: std({ color: 0xf4f2ee, roughness: 0.34, metalness: 0.05, emissive: 0xfff6e6, emissiveIntensity: 0.16 }),   // 흰 도자기 (5.8.1 반사를 줄이고 스스로 은은히 빛나 어두운 전장에서도 희게)
+    cer2: std({ color: 0xdadde4, roughness: 0.36, metalness: 0.08, emissive: 0xe8eef8, emissiveIntensity: 0.1 }),  // 그늘진 판 (살짝 차가운 흰색)
+    gold: std({ color: 0xe8c271, roughness: 0.3, metalness: 0.6, emissive: 0x6a4a12, emissiveIntensity: 0.35 }),         // 가는 금테
+    suit: std({ color: 0x454b5a, roughness: 0.55, metalness: 0.2 }),          // 판 사이 검은 속옷
     visor: std({ color: 0x141821, roughness: 0.08, metalness: 0.92 }),        // 매끈한 검은 면갑
-    steel: std({ color: 0xe9ecf2, roughness: 0.2, metalness: 0.55 }),         // 창자루·창날
-    feather: std({ color: 0xdfe4ec, roughness: 0.2, metalness: 0.8, emissive: 0x3d5a8a, emissiveIntensity: 0.3, side: THREE.DoubleSide }),   // 은빛 칼날 깃
+    steel: std({ color: 0xf0f3f8, roughness: 0.28, metalness: 0.2, emissive: 0xdfe8f6, emissiveIntensity: 0.12 }),         // 창자루·창날
+    feather: std({ color: 0xeef2f8, roughness: 0.28, metalness: 0.25, emissive: 0x6f94cc, emissiveIntensity: 0.45, side: THREE.DoubleSide }),   // 은빛 칼날 깃
     light: glow(0xcfe4ff, 3),                                                  // 핵·면갑 틈·창끝
     soft: glow(0x9fc8ff, 1.8),                                                 // 은은한 푸른 빛
     wglow: glow(0x6fa6ff, 0.75, THREE.DoubleSide),                              // 깃털 둘레 푸른 빛

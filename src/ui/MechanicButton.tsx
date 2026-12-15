@@ -144,12 +144,15 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
     const nm = commanderById.get(s.loadout.mainCommanderId)?.hero?.callName ?? '이온';
     sub = !hero ? (m.chill ? `${nm} 쓰러짐` : '이온 돌아오는 중') : ready ? (m.chill ? '돌격할 수 있음' : '건너뛸 수 있음') : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
     if (!hero) onClick = () => onToast(m.chill ? `${josa(nm, '이/가')} 다시 출격하면 쓸 수 있습니다` : '이온이 다시 자라는 중입니다. 기지에서 나오면 쓸 수 있습니다');
+    else if (!ready) onClick = () => onToast(`${m.name} 충전 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`);
   } else if (m.type === 'descent') {
     const hero = suitHero(s, m);
     fill = s.mechanic.descent ? 0 : s.mechanic.charge;
     ready = !!hero && s.mechanic.charge >= 1 && !s.mechanic.descent;
     sub = !hero ? '엑스마키나 돌아오는 중' : s.mechanic.descent ? '내려앉는 중' : ready ? '내려앉을 수 있음' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
     if (!hero) onClick = () => onToast('엑스마키나가 다시 내려오는 중입니다. 기지에서 나오면 쓸 수 있습니다');
+    else if (s.mechanic.descent) onClick = () => onToast('이미 내려앉는 중입니다');
+    else if (!ready) onClick = () => onToast(`강림 충전 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`);
   } else if (m.type === 'soulHarvest') {
     const hero = suitHero(s, m);
     fill = s.mechanic.charge;
@@ -157,6 +160,7 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
     const souls = s.heroes?.player?.souls ?? 0;
     sub = !hero ? '카론 다시 깨어나는 중' : ready ? `거둘 수 있음 · 넋 ${souls}` : `충전 ${Math.floor(s.mechanic.charge * 100)}% · 넋 ${souls}`;
     if (!hero) onClick = () => onToast('카론이 다시 깨어나는 중입니다. 기지에서 나오면 쓸 수 있습니다');
+    else if (!ready) onClick = () => onToast(`${m.name} 충전 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`);
   } else if (m.type === 'dropBeacon') {
     title = '강하 지점';
     sub = s.mechanic.beacon ? '신호기 설치됨' : '기지 (기본)';

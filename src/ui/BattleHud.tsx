@@ -1,6 +1,6 @@
 /**
  * 전투 화면 보조 HUD 묶음.
- *  - SquadPad      : 왼쪽 아래 지휘 패드 ([전체][전열][후열] / [후퇴][집결지][업그레이드])
+ *  - SquadPad      : 왼쪽 아래 지휘 패드 ([전체][전열][후열] / [후퇴][집결지][업그레이드] + 오른쪽 세로 [공격 이동])
  *  - WaveEdgeMarks : 화면 밖에서 곧 올 공세를 화면 가장자리 화살표 + 남은 시간으로
  *  - ObjectiveTracker : 왼쪽 위 주 목표 + 보너스 목표
  */
@@ -31,6 +31,9 @@ interface PadProps {
   selected: ReadonlySet<number>;
   rallyMode: boolean;
   rallySet: boolean;
+  /** 5.8.1 [공격 이동]을 켠 상태 (다음 땅 탭이 공격 이동) */
+  attackMoving: boolean;
+  onAttackMove: () => void;
   upgradesOpen: boolean;
   research: number | null; // 0~1 연구 진행
   onGroup: (g: Group) => void;
@@ -41,12 +44,13 @@ interface PadProps {
   onInfo: (key: PadKey) => void;
 }
 
-export type PadKey = Group | 'retreat' | 'rally' | 'upgrade';
+export type PadKey = Group | 'retreat' | 'rally' | 'upgrade' | 'attackMove';
 
 export const PAD_HELP: Record<PadKey, { title: string; text: string }> = {
   all: { title: '전체 선택', text: '내 병력을 모두 선택합니다. 한 번 더 누르면 그 부대가 있는 곳으로 화면이 이동합니다.' },
   front: { title: '전열 선택', text: '앞줄에서 버티는 근접·방어 병종(사거리 200 미만)만 선택합니다. 이동 명령을 내리면 전열은 앞에 섭니다.' },
   back: { title: '후열 선택', text: '뒤에서 쏘는 사격·지원 병종(사거리 200 이상)만 선택합니다. 이동 명령을 내리면 후열은 뒤에 섭니다.' },
+  attackMove: { title: '공격 이동', text: '누른 뒤 지도를 누르면, 선택한 부대가 그곳으로 가면서 가는 길에 만난 적과 싸웁니다(붉은 표시). 그냥 땅을 누르면 적을 무시하고 이동만 합니다(초록 표시). 도착한 뒤에는 둘 다 다가오는 적과 싸웁니다.' },
   retreat: { title: '후퇴', text: '싸우지 않고 집결지(없으면 기지 앞)로 물러납니다. 선택한 부대가 있으면 그 부대만, 없으면 전군이 물러납니다.' },
   rally: { title: '집결지', text: '누른 뒤 지도를 누르면 깃발을 꽂습니다. 새로 나온 병력은 그곳으로 가며, 가는 길에 만난 적과는 싸웁니다. 다시 눌러 [기지 앞으로]를 고르면 해제됩니다.' },
   upgrade: { title: '업그레이드', text: '자재·에테르로 이번 전투에서만 유지되는 강화를 연구합니다. 연구는 한 번에 하나씩이고, 연구 중에 다른 카드를 누르면 3개까지 예약됩니다(비용은 예약할 때 내고, 취소하면 전액 환불). 진행 막대가 버튼 아래에 보입니다.' },
@@ -85,6 +89,15 @@ export function SquadPad(p: PadProps) {
         ariaPressed={p.rallyMode} onTap={p.onRally} onHold={() => p.onInfo('rally')} ariaLabel="집결지 지정">
         <span>집결지</span>
         <span style={S.sub}>{p.rallySet ? '지정됨' : '기지 앞'}</span>
+      </HoldButton>
+      <HoldButton className="cbtn cut" style={{ ...S.padBtn, gridColumn: 4, gridRow: '1 / span 2', opacity: p.selected.size ? 1 : 0.45 }} state={p.attackMoving ? 'aim' : undefined} keyId="attackMove"
+        ariaPressed={p.attackMoving} onTap={p.onAttackMove} onHold={() => p.onInfo('attackMove')} ariaLabel="공격 이동">
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style={{ color: p.attackMoving ? '#ff7a6a' : 'currentColor' }}>
+          <path d="M3 17 L14 6 M10 5 L15 5 L15 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M4 9 L11 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+        <span style={{ fontSize: 13, letterSpacing: '-0.03em' }}>공격</span>
+        <span style={{ fontSize: 13, letterSpacing: '-0.03em' }}>이동</span>
       </HoldButton>
       <HoldButton className="cbtn cut" style={S.padBtn} keyId="upgrade" ariaPressed={p.upgradesOpen} onTap={p.onUpgrades} onHold={() => p.onInfo('upgrade')} ariaLabel="업그레이드">
         <span style={{ whiteSpace: 'nowrap', fontSize: 13, letterSpacing: '-0.03em' }}>업그레이드</span>
@@ -372,7 +385,7 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
 }
 
 const S = {
-  pad: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gridAutoRows: '1fr', gap: 2, height: '100%', width: 'clamp(196px, 17vw, 228px)', pointerEvents: 'auto' },
+  pad: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr)) minmax(0, 0.8fr)', gridAutoRows: '1fr', gridAutoFlow: 'row dense', gap: 2, height: '100%', width: 'clamp(244px, 21vw, 282px)', pointerEvents: 'auto' },
   padBtn: { minHeight: 44, minWidth: 0, padding: '0 2px', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 0, lineHeight: 1.15, fontSize: 14 },
   sub: { fontSize: 11, color: 'var(--ink-dim)' },
   edge: {
