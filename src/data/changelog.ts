@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.10.1', date: '2026-12-15', kind: 'patch', title: '심연 유물 그림',
+    changes: [
+      { category: '변경', text: '심연 등반 유물 21종에 그림 아이콘을 넣었습니다. 유물 고르기 칸과 가진 유물 줄에 글자 기호 대신 그림이 나옵니다.' },
+    ],
+  },
+  {
     version: '5.10.0', date: '2026-12-15', kind: 'minor', title: '이야기 9~12장 · 새 전투 방식 3종 · 심연 등반 · 심층족 유닛 새 모델',
     changes: [
       { category: '신규', text: '이야기 9~12장(작전 12개)과 페이즈 2 결말을 더했습니다. 9장 「흡입관」, 10장 「갈라진 연합」, 11장 「좌표 7」, 12장 「문을 여는 자」. 본국 개척 연합이 하늘문을 열려는 「갈림길 계획」을 막습니다. 「갈림길」을 이기면 결말을 볼 수 있고, 기록 보관소에서 다시 볼 수 있습니다.' },
