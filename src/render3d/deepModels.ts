@@ -6,7 +6,7 @@
  * 앞이 +x, 위가 +y. 크기는 굽는 단계에서 병종 크기에 맞춘다.
  */
 import * as THREE from 'three';
-import { bumpy, chitin, gait, glowMat, limb, lit, mesh } from './frontierModels';
+import { ATTACK_POSE, IDLE_POSE, bumpy, chitin, gait, glowMat, idlePhase, limb, lit, mesh } from './frontierModels';
 
 type Build = (ph: number) => THREE.Group;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -243,13 +243,103 @@ const ursEye: Build = (ph) => {
   return g;
 };
 
-/** 심연 촉수: 땅을 뚫고 솟은 거대한 촉수 하나. 안쪽 면에 청록 빨판이 줄지어 있다 */
+/** 심연 촉수 (5.5.1 다시 만듦): 땅을 뚫고 솟은 거대한 촉수 하나.
+ * 이음매 없는 한 줄기 몸(뿌리 굵고 끝은 가늘게 말림), 등은 짙은 청회색·배는 옅은 색,
+ * 안쪽 면에 납작한 빨판 두 줄(테두리만 청록빛), 둘레는 갈라져 들린 땅덩이와 진흙 구멍.
+ * 자세: 걷기 자리(0~1)·숨쉬기(IDLE_POSE~)는 뿌리에서 끝으로 타고 오르는 물결,
+ * 공격(ATTACK_POSE~)은 뒤로 젖혔다가 끝을 채찍처럼 앞으로 내리친다.
+ * 모든 자세가 같은 꼭짓점 수여야 자세 사이를 섞을 수 있다(고리 수·빨판 수 고정). */
+const TEN_RINGS = 30, TEN_SIDES = 12, TEN_LEN = 5.4, TEN_SUCK = 16;
+/** 공격 여섯 단계의 젖힘(음수 = 뒤로)과 끝 말림 */
+const TEN_ATK = [
+  { lean: -0.55, curl: 2.2 }, { lean: -0.75, curl: 1.6 }, { lean: 1.15, curl: 0.7 },
+  { lean: 1.45, curl: 1.0 }, { lean: 0.8, curl: 1.8 }, { lean: 0.25, curl: 2.4 },
+];
 const ursTentacle: Build = (ph) => {
-  const g = new THREE.Group(); const sk = skin(URS.skin), gl = glowMat(URS.glow, 2.4), dirt = keep(new THREE.MeshStandardMaterial({ color: 0x2e3a30, roughness: 0.95, flatShading: true }));
-  g.add(mesh(new THREE.TorusGeometry(0.9, 0.35, 6, 14).rotateX(Math.PI / 2).scale(1, 0.6, 1), dirt, 0, 0.2, 0));
-  const pts: THREE.Vector3[] = [];
-  for (let i = 0; i <= 7; i++) { const t = i / 7, s = sw(ph, 0.35, 1) * t; pts.push(V(Math.sin(t * 2.2) * 1.2 + s, 0.1 + t * 4.2 - t * t * 0.8, Math.sin(t * 3 + s) * 0.3)); }
-  tentacle(g, pts, 0.6, sk, gl);
+  const g = new THREE.Group();
+  const atk = ph >= ATTACK_POSE && ph < IDLE_POSE ? ph - ATTACK_POSE : -1;
+  const it = idlePhase(ph);
+  const t = it >= 0 ? it : ph >= 0 && ph < 1 ? ph * TAU : 0.9;
+  let lean = 0.1 + Math.sin(t) * 0.2, curl = 2.4 + Math.sin(t + 1) * 0.45, wave = ph >= 0 ? 0.26 : 0.1;
+  if (atk >= 0) { const k = TEN_ATK[Math.min(5, Math.round(atk * 6))]; lean = k.lean; curl = k.curl; wave = 0.05; }
+
+  // 줄기 중심선: 위로 솟다가 끝으로 갈수록 앞(+x)으로 휘어 말린다
+  const ctr: THREE.Vector3[] = [], ang: number[] = [];
+  let x = 0, y = -0.35, th = 0;
+  const ds = TEN_LEN / TEN_RINGS;
+  for (let i = 0; i <= TEN_RINGS; i++) {
+    const s = i / TEN_RINGS;
+    const tip = Math.max(0, (s - 0.62) / 0.38);
+    th = lean * s * 1.25 + 0.22 * s + Math.sin(s * TAU * 1.15 - t) * wave * s + curl * tip * tip * 1.6;
+    ctr.push(V(x, y, Math.sin(t * 0.5 + s * 2.2) * 0.28 * s * (atk >= 0 ? 0.3 : 1)));
+    ang.push(th);
+    x += Math.sin(th) * ds; y += Math.cos(th) * ds;
+  }
+  const rad = (s: number) => 0.66 * Math.pow(1 - s, 0.85) + 0.035;
+
+  // 몸통: 고리마다 TEN_SIDES 꼭짓점. 안쪽(휘는 쪽)은 옅은 배 색, 바깥은 짙은 등 색
+  const back = new THREE.Color(0x182b35), belly = new THREE.Color(0x7a9aa2), mid = new THREE.Color(0x2c4652);
+  const pos: number[] = [], col: number[] = [], idx: number[] = [];
+  for (let i = 0; i <= TEN_RINGS; i++) {
+    const s = i / TEN_RINGS, c = ctr[i], a0 = ang[i];
+    const nx = Math.cos(a0), ny = -Math.sin(a0); // 안쪽 방향 (xy 평면)
+    const r0 = rad(s);
+    for (let j = 0; j < TEN_SIDES; j++) {
+      const phi = (j / TEN_SIDES) * TAU, cp = Math.cos(phi), spn = Math.sin(phi);
+      const r = r0 * (1 + 0.045 * Math.cos(phi * 6)) * (cp > 0 ? 0.86 : 1); // 세로 골, 배는 조금 납작
+      pos.push(c.x + nx * cp * r, c.y + ny * cp * r, c.z + spn * r);
+      const k = THREE.MathUtils.smoothstep(cp, -0.1, 0.75);
+      const cc = back.clone().lerp(mid, Math.max(0, -cp) < 0.5 ? 0.35 : 0).lerp(belly, k);
+      col.push(cc.r, cc.g, cc.b);
+    }
+  }
+  for (let i = 0; i < TEN_RINGS; i++) for (let j = 0; j < TEN_SIDES; j++) {
+    const a1 = i * TEN_SIDES + j, b1 = i * TEN_SIDES + ((j + 1) % TEN_SIDES), c1 = a1 + TEN_SIDES, d1 = b1 + TEN_SIDES;
+    idx.push(a1, c1, b1, b1, c1, d1);
+  }
+  const tipI = pos.length / 3; const e = ctr[TEN_RINGS];
+  pos.push(e.x, e.y, e.z); col.push(back.r, back.g, back.b);
+  for (let j = 0; j < TEN_SIDES; j++) idx.push(TEN_RINGS * TEN_SIDES + j, tipI, TEN_RINGS * TEN_SIDES + ((j + 1) % TEN_SIDES));
+  const body = new THREE.BufferGeometry();
+  body.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  body.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  body.setIndex(idx); body.computeVertexNormals();
+  // 정점 색은 굽는 단계의 명암 칠하기(shadeModel)가 높이 명암으로 다시 칠하므로, 살빛은 재질 색으로 준다
+  body.deleteAttribute('color');
+  g.add(mesh(body, skin(0x2a4553)));
+
+  // 빨판: 안쪽 면에 두 줄, 뿌리에서 끝으로 작아진다. 납작한 살 접시 + 청록 테두리
+  const cup = skin(0x7f989c), rim = glowMat(URS.glow, 1.8), hole = keep(new THREE.MeshStandardMaterial({ color: 0x0a1418, roughness: 0.6 }));
+  const up = V(0, 1, 0), q = new THREE.Quaternion();
+  for (let n = 0; n < TEN_SUCK; n++) {
+    const s = 0.07 + (n / (TEN_SUCK - 1)) * 0.8, f = s * TEN_RINGS, i0 = Math.min(TEN_RINGS - 1, Math.floor(f)), w = f - i0;
+    const c = ctr[i0].clone().lerp(ctr[i0 + 1], w), a0 = ang[i0] + (ang[i0 + 1] - ang[i0]) * w;
+    const side = n % 2 ? 1 : -1, r = rad(s), sr = r * 0.42;
+    const nrm = V(Math.cos(a0), -Math.sin(a0), side * 0.55).normalize();
+    const at = c.clone().addScaledVector(nrm, r * 0.86);
+    q.setFromUnitVectors(up, nrm);
+    const disc = new THREE.CylinderGeometry(sr, sr * 1.1, sr * 0.45, 10).applyQuaternion(q).translate(at.x, at.y, at.z);
+    g.add(mesh(disc, cup));
+    const ring = new THREE.TorusGeometry(sr * 0.72, sr * 0.14, 4, 12).rotateX(Math.PI / 2).applyQuaternion(q);
+    const ro = at.clone().addScaledVector(nrm, sr * 0.24);
+    g.add(lit(ring.translate(ro.x, ro.y, ro.z), rim));
+    const pit = new THREE.CircleGeometry(sr * 0.5, 8).rotateX(-Math.PI / 2).applyQuaternion(q);
+    const po = at.clone().addScaledVector(nrm, sr * 0.25);
+    g.add(mesh(pit.translate(po.x, po.y, po.z), hole));
+  }
+
+  // 땅: 진흙 구멍 + 갈라져 들린 땅덩이·돌 (자세와 무관하게 같은 자리)
+  const mud = keep(new THREE.MeshStandardMaterial({ color: 0x1a201c, roughness: 0.35 }));
+  const dirt = keep(new THREE.MeshStandardMaterial({ color: 0x3a3428, roughness: 0.95, flatShading: true }));
+  const rock = keep(new THREE.MeshStandardMaterial({ color: 0x4a4a46, roughness: 0.85, flatShading: true }));
+  g.add(mesh(new THREE.CircleGeometry(1.15, 18).rotateX(-Math.PI / 2), mud, 0, 0.03, 0));
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * TAU + 0.3 * Math.sin(i * 2.7), d = 0.95 + 0.25 * Math.sin(i * 1.9);
+    const sz = 0.28 + 0.14 * Math.abs(Math.sin(i * 3.1));
+    const chunk = new THREE.DodecahedronGeometry(sz, 0).scale(1.4, 0.55, 1)
+      .rotateZ(0.5 + 0.3 * Math.sin(i)).rotateY(-a);
+    g.add(mesh(chunk, i % 3 === 0 ? rock : dirt, Math.cos(a) * d, sz * 0.35, Math.sin(a) * d));
+  }
   return g;
 };
 
