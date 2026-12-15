@@ -88,15 +88,22 @@ const baked = !!q.get('baked');
 const aoMs: number[] = [];
 (window as unknown as { __ao: number[] }).__ao = aoMs;
 const asBaked = (src: THREE.Object3D): THREE.Object3D => {
-  if (!q.get('noshade')) F.shadeModel(src);
+  if (!q.get('noshade')) { F.shadeChitin(src); F.shadeModel(src); }
   if (!q.get('noao')) { const t0 = performance.now(); occlude(src); aoMs.push(Math.round(performance.now() - t0)); }
   const m = bake(src, {}), g = new THREE.Group();
   const hull = new THREE.Mesh(m.hull.geo, m.hull.mats); hull.castShadow = true; g.add(hull);
   if (m.turret) { const t = new THREE.Mesh(m.turret.geo, m.turret.mats); t.position.copy(m.turret.pivot); t.castShadow = true; g.add(t); }
   return g;
 };
-list.forEach(([, make], i) => {
-  const o = baked ? asBaked(make()) : make(); o.position.set((i % cols - (cols - 1) / 2) * gap, 0, (Math.floor(i / cols) - (Math.ceil(list.length / cols) - 1) / 2) * gap);
+// ?fit=1 : 게임처럼 병종 크기(visual.size)에 맞춰 키운다 (위에서 본 폭 = 크기 × 0.34m)
+const fit = !!q.get('fit');
+const { unitById } = fit ? await import('../data/registry') : { unitById: new Map() };
+list.forEach(([key, make], i) => {
+  const o = baked ? asBaked(make()) : make();
+  if (fit) {
+    const size = (unitById.get(key) as { visual?: { size: number } } | undefined)?.visual?.size;
+    if (size) { const b = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()); o.scale.setScalar((size * 0.34) / Math.max(0.5, b.x, b.z)); }
+  } o.position.set((i % cols - (cols - 1) / 2) * gap, 0, (Math.floor(i / cols) - (Math.ceil(list.length / cols) - 1) / 2) * gap);
   o.rotation.y = Number(q.get('rot') ?? 0.6); scene.add(o);
 });
 const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 2000);

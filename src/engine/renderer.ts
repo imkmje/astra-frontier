@@ -278,6 +278,190 @@ function drawObjectiveMarker(ctx: CanvasRenderingContext2D, mission: MissionDef,
   ctx.restore();
 }
 
+/* ───────────── 움직이는 목표: 철수 · 추격 · 보스 연전 ───────────── */
+
+/** 철수 지점 색 (하늘빛) · 추격 표적 색 (주황) · 보스 예고 색 (붉음) */
+export const GOAL_COLORS = { escape: '#8fe8ff', chase: '#ffa64d', boss: '#ff5a4a' } as const;
+
+/** 네 귀퉁이 꺾쇠 조준선 (천천히 돈다) */
+function drawCrosshair(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, col: string, t: number): void {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(t * 0.8);
+  ctx.strokeStyle = col; ctx.lineWidth = px(3); ctx.globalAlpha = 0.95; ctx.lineCap = 'square';
+  const k = r * 0.45;
+  for (let i = 0; i < 4; i++) {
+    ctx.rotate(Math.PI / 2);
+    ctx.beginPath(); ctx.moveTo(-r, -r + k); ctx.lineTo(-r, -r); ctx.lineTo(-r + k, -r); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+/** 출구 표시: 붉은 점선 원 + X */
+function drawExit(ctx: CanvasRenderingContext2D, p: Vec2, t: number): void {
+  const r = 46;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.strokeStyle = GOAL_COLORS.boss; ctx.lineWidth = px(2.5);
+  ctx.globalAlpha = 0.55 + 0.35 * Math.sin(t * 4);
+  dashedCircle(ctx, 0, 0, r, px(10), t * px(12));
+  ctx.globalAlpha = 0.9;
+  const k = r * 0.45;
+  ctx.beginPath(); ctx.moveTo(-k, -k); ctx.lineTo(k, k); ctx.moveTo(k, -k); ctx.lineTo(-k, k); ctx.stroke();
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
+function drawGoals(ctx: CanvasRenderingContext2D, mission: MissionDef, state: BattleState, t: number): void {
+  if (state.outcome !== 'running') return;
+  const ob = mission.objectives[state.objectiveIndex];
+  if (!ob) return;
+  const pts = getCache(mission).points;
+  if (ob.type === 'escape') {
+    const { pos, radius: r } = ob.zone;
+    const C = GOAL_COLORS.escape;
+    if (visible(pos.x, pos.y, r + 40)) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      drawGlow(ctx, pos.x, pos.y, r * 1.15, C, 0.22 + 0.06 * Math.sin(t * 2));
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = 0.1; ctx.fillStyle = C;
+      ctx.beginPath(); ctx.arc(pos.x, pos.y, r, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.9; ctx.strokeStyle = C; ctx.lineWidth = px(2.5);
+      dashedCircle(ctx, pos.x, pos.y, r, px(14), -t * px(20));
+      // 안쪽으로 오므라드는 고리 (여기로 모이라는 뜻)
+      const k = (t * 0.6) % 1;
+      ctx.globalAlpha = 0.55 * (1 - k); ctx.lineWidth = px(2);
+      ctx.beginPath(); ctx.arc(pos.x, pos.y, r * (1 - k * 0.75), 0, TAU); ctx.stroke();
+      // 가운데: 위로 올라가는 꺾쇠 셋 (빠져나가는 곳)
+      ctx.lineWidth = px(3); ctx.lineCap = 'round';
+      for (let i = 0; i < 3; i++) {
+        const q = ((t * 0.9 + i / 3) % 1);
+        const y = pos.y + r * 0.25 - q * r * 0.5;
+        ctx.globalAlpha = Math.sin(q * Math.PI) * 0.9;
+        ctx.beginPath(); ctx.moveTo(pos.x - r * 0.16, y + r * 0.08); ctx.lineTo(pos.x, y - r * 0.06); ctx.lineTo(pos.x + r * 0.16, y + r * 0.08); ctx.stroke();
+      }
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+    // 지점 안에서 기다리는 병력: 남은 시간만큼 차오르는 고리
+    const dwell = state.escape?.obId === ob.id ? state.escape.dwell : null;
+    if (dwell) {
+      const need = ob.dwell ?? 1;
+      ctx.strokeStyle = C; ctx.lineWidth = px(3); ctx.globalAlpha = 0.95;
+      for (const u of state.units) {
+        const sec = dwell[u.uid];
+        if (sec === undefined) continue;
+        ctx.beginPath(); ctx.arc(u.pos.x, u.pos.y, u.radius + 9, -Math.PI / 2, -Math.PI / 2 + Math.min(1, sec / need) * TAU); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    return;
+  }
+  if (ob.type === 'chase') {
+    const path = mission.map.paths.find((p) => p.id === ob.pathId);
+    if (!path) return;
+    const exit = pts.get(path.points[path.points.length - 1]);
+    if (exit) drawExit(ctx, exit.pos, t);
+    const st = state.chase?.obId === ob.id ? state.chase : null;
+    const u = st?.uid != null ? state.units.find((x) => x.uid === st.uid && x.hp > 0) : undefined;
+    // 남은 도주로: 표적(아직 안 나왔으면 출발점)부터 출구까지 주황 점선
+    const from = u && u.order.type === 'followPath' ? u.order.index : 1;
+    const start = u ? u.pos : pts.get(path.points[0])?.pos;
+    if (start) {
+      ctx.save();
+      ctx.strokeStyle = GOAL_COLORS.chase; ctx.lineWidth = px(2.2); ctx.globalAlpha = u ? 0.7 : 0.4;
+      ctx.setLineDash([px(10), px(8)]); ctx.lineDashOffset = -t * px(24);
+      ctx.beginPath(); ctx.moveTo(start.x, start.y);
+      for (let i = from; i < path.points.length; i++) { const p = pts.get(path.points[i]); if (p) ctx.lineTo(p.pos.x, p.pos.y); }
+      ctx.stroke();
+      ctx.restore();
+      ctx.globalAlpha = 1;
+    }
+    if (u) drawCrosshair(ctx, u.pos.x, u.pos.y, u.radius * 1.6 + 26 + Math.sin(t * 5) * 4, st?.warned ? GOAL_COLORS.boss : GOAL_COLORS.chase, t);
+    return;
+  }
+  if (ob.type === 'bossRush') {
+    const st = state.bossRush?.obId === ob.id ? state.bossRush : null;
+    if (!st) return;
+    const boss = st.uid !== null ? state.units.find((x) => x.uid === st.uid && x.hp > 0) : undefined;
+    if (boss) { drawCrosshair(ctx, boss.pos.x, boss.pos.y, boss.radius * 1.6 + 30 + Math.sin(t * 3) * 5, GOAL_COLORS.boss, t); return; }
+    const next = ob.stages[st.stage];
+    if (!next || st.nextAt === null) return;
+    const pos = typeof next.spawnAt === 'string' ? pts.get(next.spawnAt)?.pos : next.spawnAt;
+    if (!pos || !visible(pos.x, pos.y, 160)) return;
+    const left = Math.max(0, st.nextAt - state.time);
+    const R = 90;
+    ctx.save();
+    ctx.strokeStyle = GOAL_COLORS.boss; ctx.lineWidth = px(3);
+    ctx.globalAlpha = left <= 5 ? 0.5 + 0.45 * Math.abs(Math.sin(t * 6)) : 0.6;
+    dashedCircle(ctx, pos.x, pos.y, R, px(12), t * px(16));
+    ctx.globalAlpha = 0.15; ctx.fillStyle = GOAL_COLORS.boss;
+    ctx.beginPath(); ctx.arc(pos.x, pos.y, R * Math.min(1, Math.max(0.1, 1 - left / 10)), 0, TAU); ctx.fill();
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+}
+
+/** 화면 위 글자: 철수 지점 이름·추격 표적 꼬리표·보스 출현 초읽기, 그리고 철수 빛기둥 */
+function drawGoalLabels(
+  ctx: CanvasRenderingContext2D, state: BattleState, mission: MissionDef, vp: Viewport, overlay: RenderOverlay,
+  project: (x: number, y: number, h: number) => { x: number; y: number } | null, topOf: (u: UnitState) => number,
+): void {
+  // 빛기둥: 땅에서 하늘로 곧게 솟았다가 가늘어지며 사라진다
+  if (state.evacFx?.length) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for (const f of state.evacFx) {
+      const k = Math.max(0, Math.min(1, (state.time - f.at) / 1.2));
+      const a = project(f.pos.x, f.pos.y, 0), b = project(f.pos.x, f.pos.y, 22);
+      if (!a || !b) continue;
+      const w = 16 * (1 - k * 0.7);
+      const g = ctx.createLinearGradient(a.x, a.y, b.x, b.y);
+      g.addColorStop(0, `rgba(223,246,255,${(0.9 * (1 - k)).toFixed(3)})`);
+      g.addColorStop(1, 'rgba(143,232,255,0)');
+      ctx.strokeStyle = g; ctx.lineCap = 'round';
+      ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      ctx.lineWidth = w * 0.35; ctx.stroke();
+    }
+    ctx.restore();
+    ctx.globalAlpha = 1;
+  }
+  if (state.outcome !== 'running') return;
+  const ob = mission.objectives[state.objectiveIndex];
+  if (!ob) return;
+  const tag = (x: number, y: number, text: string, col: string) => {
+    if (x < -80 || y < -40 || x > vp.width + 80 || y > vp.height + 40) return;
+    ctx.font = '700 13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    const w = ctx.measureText(text).width / 2 + 6;
+    if (underHud(overlay.hud, x - w, y - 2, x + w, y + 16)) return;
+    ctx.globalAlpha = 0.85; ctx.fillStyle = 'rgba(14,16,19,0.8)'; ctx.fillRect(x - w, y - 2, w * 2, 18);
+    ctx.globalAlpha = 1; ctx.fillStyle = col; ctx.fillRect(x - w, y - 2, 3, 18);
+    ctx.fillText(text, x + 1, y);
+  };
+  if (ob.type === 'escape') {
+    const sc = project(ob.zone.pos.x, ob.zone.pos.y + ob.zone.radius, 0);
+    const got = state.escape?.obId === ob.id ? state.escape.count : 0;
+    if (sc) tag(sc.x, sc.y + 4, `철수 지점 ${Math.min(got, ob.need)}/${ob.need}`, GOAL_COLORS.escape);
+  } else if (ob.type === 'chase') {
+    const st = state.chase?.obId === ob.id ? state.chase : null;
+    const u = st?.uid != null ? state.units.find((x) => x.uid === st.uid && x.hp > 0) : undefined;
+    if (u) {
+      const sc = project(u.pos.x, u.pos.y, topOf(u));
+      if (sc) tag(sc.x, sc.y - 30, st?.warned ? '도주 표적 · 곧 빠져나감!' : '도주 표적', st?.warned ? GOAL_COLORS.boss : GOAL_COLORS.chase);
+    }
+  } else if (ob.type === 'bossRush') {
+    const st = state.bossRush?.obId === ob.id ? state.bossRush : null;
+    const next = st ? ob.stages[st.stage] : undefined;
+    if (st && next && st.uid === null && st.nextAt !== null) {
+      const pos = typeof next.spawnAt === 'string' ? mission.map.points.find((p) => p.id === next.spawnAt)?.pos : next.spawnAt;
+      const sc = pos && project(pos.x, pos.y, 0);
+      if (sc) tag(sc.x, sc.y + 10, `보스 출현 ${Math.ceil(Math.max(0, st.nextAt - state.time))}초`, GOAL_COLORS.boss);
+    }
+  }
+}
+
 function drawPoint(ctx: CanvasRenderingContext2D, p: MapPointDef, st: PointState | undefined, mission: MissionDef): void {
   const x = p.pos.x, y = p.pos.y;
   if (!visible(x, y, p.radius + 60)) return;
@@ -1322,6 +1506,7 @@ export function renderGroundLayer(
   ctx.lineJoin = 'round';
   for (const p of mission.map.points) drawPoint(ctx, p, state.points[p.id], mission);
   drawObjectiveMarker(ctx, mission, state, realTime);
+  drawGoals(ctx, mission, state, realTime);
   drawBeaconAndDrops(ctx, state, realTime);
   for (const e of state.effects) if (!e.done) drawGroundEffect(ctx, e);
 
@@ -1465,6 +1650,7 @@ export function renderScreenOverlay(
     ctx.fillStyle = 'rgba(125,255,176,0.12)'; ctx.fillRect(x, y, w, h);
     ctx.strokeStyle = '#7dffb0'; ctx.lineWidth = 1.2; ctx.strokeRect(x + 0.5, y + 0.5, w, h);
   }
+  drawGoalLabels(ctx, state, mission, vp, overlay, project, topOf);
   genesisGlow(ctx, state, vp);
   if (state.flash > 0) {
     ctx.globalAlpha = Math.min(1, state.flash * 0.5);

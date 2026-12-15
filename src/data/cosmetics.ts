@@ -21,6 +21,10 @@ export const UNIT_COLORS: UnitColorDef[] = [
   { id: 'dawn', name: '새벽', color: '#ffc98a', achievement: 'ach_ch6' },
   { id: 'seal', name: '봉인', color: '#f2e3b3', achievement: 'ach_ch7' },
   { id: 'homecoming', name: '귀환', color: '#c9644a', achievement: 'ach_ch8' },
+  { id: 'vein', name: '광맥', color: '#5fd0c0', achievement: 'ach_ch9' },
+  { id: 'oath', name: '맹세', color: '#d8b46a', achievement: 'ach_ch10' },
+  { id: 'anchor', name: '닻', color: '#8a7fb8', achievement: 'ach_ch11' },
+  { id: 'seedling', name: '씨앗', color: '#9cc46a', achievement: 'ach_ch12' },
   { id: 'crimson', name: '진홍', color: '#ff4d6d', achievement: 'ach_veryHard' },
   // (4.10) 성장 › 부대 색 탭에서 개척 데이터로 산다
   { id: 'frost', name: '서리', color: '#cfeaff', price: 120 },

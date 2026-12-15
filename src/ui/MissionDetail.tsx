@@ -51,7 +51,7 @@ export function MissionDetail({ mission: m, save, difficulty, accent, flags }: {
     ['권장', `Lv.${m.recommendedLevel}`],
     ['지형', BIOME_NAME[biome] ?? ''],
     ...(endless ? [['최고 기록', `${rec?.bestWaves ?? 0}웨이브`] as [string, string]]
-      : [['공세', `${m.waves.length}회`] as [string, string], ['기록', rec?.clears ? `${rec.clears}회 성공${rec.bestTimeSec ? `, 최단 ${fmtTime(rec.bestTimeSec)}` : ''}` : '첫 도전'] as [string, string]]),
+      : [['공세', `${m.waves.filter((w) => !w.allied).length}회`] as [string, string], ['기록', rec?.clears ? `${rec.clears}회 성공${rec.bestTimeSec ? `, 최단 ${fmtTime(rec.bestTimeSec)}` : ''}` : '첫 도전'] as [string, string]]),
   ];
   return (
     <div style={S.wrap}>

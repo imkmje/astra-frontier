@@ -7,7 +7,7 @@ import { ScreenHeader } from './ScreenHeader';
 import { CODEX, CODEX_KINDS, codexUnlocked, type CodexKind } from '../data/lore/codex';
 import { missions } from '../data/registry';
 import type { SaveData } from '../engine/types';
-import { endingUnlocked } from '../data/lore/ending';
+import { endingUnlocked, phase2EndingUnlocked } from '../data/lore/ending';
 import { EndingScreen } from './EndingScreen';
 
 interface Props { save: SaveData; onBack: () => void }
@@ -16,8 +16,10 @@ const missionName = (id: string) => missions.find((m) => m.id === id)?.name ?? i
 
 export function ArchiveScreen({ save, onBack }: Props) {
   const [kind, setKind] = useState<CodexKind>('세력');
-  const [ending, setEnding] = useState(false);
+  // 0: 닫힘, 1: 페이즈 1 결말, 2: 페이즈 2 결말
+  const [ending, setEnding] = useState<0 | 1 | 2>(0);
   const canEnding = endingUnlocked(save.missions);
+  const canEnding2 = phase2EndingUnlocked(save.missions);
   const open = useMemo(() => new Set(CODEX.filter((e) => codexUnlocked(e, save.missions)).map((e) => e.id)), [save.missions]);
   const list = CODEX.filter((e) => e.kind === kind);
   const firstOpen = list.find((e) => open.has(e.id))?.id;
@@ -34,10 +36,11 @@ export function ArchiveScreen({ save, onBack }: Props) {
       <ScreenHeader title="기록 보관소" onBack={onBack}
         tabs={CODEX_KINDS.map((k) => [k, k] as [CodexKind, string])} tab={kind} onTab={changeKind}
         right={<>
-          {canEnding && <button className="cbtn cut" style={S.endBtn} onClick={() => setEnding(true)}>결말 다시 보기</button>}
+          {canEnding && <button className="cbtn cut" style={S.endBtn} onClick={() => setEnding(1)}>{canEnding2 ? '페이즈 1 결말' : '결말 다시 보기'}</button>}
+          {canEnding2 && <button className="cbtn cut" style={S.endBtn} onClick={() => setEnding(2)}>페이즈 2 결말</button>}
           열린 기록 <b className="tnum">{open.size}</b>/ {CODEX.length}
         </>} />
-      {ending && <EndingScreen commanderId={save.loadout.mainCommanderId} onClose={() => setEnding(false)} />}
+      {ending > 0 && <EndingScreen commanderId={save.loadout.mainCommanderId} phase={ending === 2 ? 2 : 1} onClose={() => setEnding(0)} />}
       <div style={S.body}>
         <ul style={S.list} aria-label={`${kind} 목록`}>
           {list.map((e) => {

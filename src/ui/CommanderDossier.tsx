@@ -14,6 +14,7 @@ import { ORIGINS, originOf, originName } from '../data/origins';
 import { APEX_TITLE, isApex } from '../data/levelsBeyond';
 import { COMMANDER_STORIES } from '../data/lore/commanderStories';
 import type { MedalTier } from '../data/medals';
+import { abyssTierOf } from '../data/abyssClimb';
 
 type Pane = { key: string; kind: 'icon' | 'text'; label: string; icon?: ReactNode; meta?: string; locked?: boolean; body: ReactNode };
 
@@ -29,7 +30,8 @@ function AbilityArt({ id, fallback }: { id: string; fallback: ReactNode }) {
   return url ? <img src={url} alt="" draggable={false} /> : <>{fallback}</>;
 }
 
-export function CommanderDossier({ c, level, doctrineId, expRatio, medal }: { c: CommanderDef; level: number; doctrineId?: string; expRatio?: number; medal?: MedalTier | null }) {
+export function CommanderDossier({ c, level, doctrineId, expRatio, medal, abyssBest = 0 }: { c: CommanderDef; level: number; doctrineId?: string; expRatio?: number; medal?: MedalTier | null; /** 이 사령관이 심연 등반에서 돌파한 가장 높은 층 */ abyssBest?: number }) {
+  const abyss = abyssTierOf(abyssBest);
   const doctrine = c.doctrines?.find((d) => d.id === doctrineId && level >= d.unlockLevel);
   const ability = doctrine ?? c.passive;
   const story = COMMANDER_STORIES[c.id];
@@ -99,6 +101,8 @@ export function CommanderDossier({ c, level, doctrineId, expRatio, medal }: { c:
             </>
           : <span className="dossier-drawn"><Portrait id={c.id} color={c.themeColor} size={220} apex={isApex(level)} /></span>}
         {isApex(level) && <span className="apex-frame" style={medal ? { boxShadow: `inset 0 0 0 2px ${medal.color}, inset 0 0 28px ${medal.color}55` } : undefined} />}
+        {/* 심연 등반 10·20·30층 테두리: 금테(정점) 안쪽에 한 겹 더 */}
+        {abyss && <span className="abyss-frame" style={{ ['--abyss' as string]: abyss.color }} />}
       </div>
       <div className="dossier-over">
         <div className="dossier-name">
@@ -106,6 +110,8 @@ export function CommanderDossier({ c, level, doctrineId, expRatio, medal }: { c:
           <div className="dos-name-row"><h2>{c.name}
             {isApex(level) && <span className="apex-badge" title="20레벨에 닿은 사령관">{APEX_TITLE}</span>}
             {medal && <span className="apex-badge medal-badge" style={{ background: medal.color }} title="숙련을 다 채운 뒤 쌓은 경험치로 받은 훈장">{medal.name}</span>}
+            {abyss ? <span className="apex-badge abyss-badge" style={{ background: abyss.color }} title={`심연 등반 최고 ${abyssBest}층 돌파`}>{abyss.title} · {abyssBest}층</span>
+              : abyssBest > 0 ? <span className="apex-badge abyss-badge dim" title="심연 등반에서 돌파한 가장 높은 층">심연 {abyssBest}층</span> : null}
           </h2>
           <span className="lv tnum">Lv.{level}{expRatio !== undefined && <i aria-label={`다음 레벨까지 ${Math.round(expRatio * 100)}%`}><i style={{ width: `${expRatio * 100}%` }} /></i>}</span></div>
         </div>

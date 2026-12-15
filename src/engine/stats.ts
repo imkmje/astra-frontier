@@ -8,6 +8,7 @@ import type { StatKey, StatModifier, UnitDef, UnitFilter, UnitStats, UnitState }
 const GLOBAL_STATS: ReadonlySet<StatKey> = new Set<StatKey>([
   'startAlloy', 'startEther', 'alloyIncome', 'etherIncome', 'skillCooldown', 'skillEtherCost', 'buildTime', 'unitCost',
   'heroRespawn', 'ultCharge', 'ultStart', 'ultBossCap', 'mechCharge', 'mechArea', 'dataReward', 'expReward',
+  'baseDamageTaken', 'defenseCost', 'killHeal',
 ]);
 
 export function matchesFilter(def: UnitDef, f: UnitFilter | undefined): boolean {

@@ -10,6 +10,7 @@ import { MASTERY_MAX_POINTS, clampMastery, masteryPoints, masteryUsed, type Mast
 import type {
   SaveRecords,
   ExpeditionSave,
+  AbyssSave,
   PlayLog,
   CommanderProgress,
   Id,
@@ -237,6 +238,14 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
     : { battles: 0, wins: 0, kills: 0, playSeconds: 0, winsBy };
   if (rec && nonNegInt(rec.expeditionsDone) > 0) records.expeditionsDone = nonNegInt(rec.expeditionsDone);
   if (rec && nonNegInt(rec.expeditionBest) > 0) records.expeditionBest = nonNegInt(rec.expeditionBest);
+  // 심연 등반 기록
+  if (rec && nonNegInt(rec.abyssBest) > 0) records.abyssBest = nonNegInt(rec.abyssBest);
+  if (rec && nonNegInt(rec.abyssRuns) > 0) records.abyssRuns = nonNegInt(rec.abyssRuns);
+  if (rec && isRecord(rec.abyssBestBy)) {
+    const ab: Record<Id, number> = {};
+    for (const [k, v] of Object.entries(rec.abyssBestBy)) { const n = nonNegInt(v); if (n > 0) ab[k] = n; }
+    if (Object.keys(ab).length) records.abyssBestBy = ab;
+  }
   // (4.77) 표적 지휘관 승리
   if (rec && isRecord(rec.markedWinsBy)) {
     const mw: Record<Id, number> = {};
@@ -264,6 +273,7 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
 
   // (4.15) 원정: 모양이 어긋나면 버린다 (이어 할 수 없는 원정은 없는 것과 같다)
   const expedition = sanitizeExpedition(o.expedition);
+  const abyss = sanitizeAbyss(o.abyss);
 
   return {
     saveVersion: CURRENT_SAVE_VERSION,
@@ -284,6 +294,27 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
     achievements,
     ...(dailyGoals ? { dailyGoals } : {}),
     ...(expedition ? { expedition } : {}),
+    ...(abyss ? { abyss } : {}),
+  };
+}
+
+/** 심연 등반: 모양이 어긋나면 버린다 */
+function sanitizeAbyss(v: unknown): AbyssSave | undefined {
+  if (!isRecord(v)) return undefined;
+  const c = isRecord(v.carry) ? v.carry : null;
+  const floor = nonNegInt(v.floor);
+  if (floor < 1 || typeof v.missionId !== 'string' || !v.missionId || typeof v.commanderId !== 'string' || !c) return undefined;
+  const ratio = (x: unknown) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 1);
+  const ids = (x: unknown, max: number) => (Array.isArray(x) ? x.filter((y): y is string => typeof y === 'string' && !!y).slice(-max) : []);
+  const units = Array.isArray(c.units)
+    ? c.units.filter((u): u is { defId: string; hp: number } => isRecord(u) && typeof u.defId === 'string' && typeof u.hp === 'number')
+      .slice(0, 40).map((u) => ({ defId: u.defId, hp: ratio(u.hp) }))
+    : [];
+  return {
+    seed: nonNegInt(v.seed), floor, missionId: v.missionId, history: ids(v.history, 12), relics: ids(v.relics, 200), commanderId: v.commanderId,
+    difficulty: v.difficulty === 'easy' || v.difficulty === 'hard' || v.difficulty === 'veryHard' ? v.difficulty : 'normal',
+    carry: { baseHp: ratio(c.baseHp), units },
+    ...(v.awaitingRelic === true ? { awaitingRelic: true } : {}),
   };
 }
 

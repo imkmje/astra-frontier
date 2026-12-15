@@ -140,6 +140,7 @@ export function updateHeroes(s: BattleState, ctx: BattleCtx): void {
     const def = heroDefOf(s, who);
     if (!def) continue;
     const st = heroState(s, who)!;
+    if (st.evacuated) continue; // 철수 목표로 전장을 떠났다: 다시 나오지 않는다
     const alive = heroUnit(s, who);
     // 4.84 귀환 집중: 움직이라고 명령하면 취소, 시간이 차면 기지로
     if (st.recallUntil !== undefined) {

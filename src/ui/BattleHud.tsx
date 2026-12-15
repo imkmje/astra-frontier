@@ -212,7 +212,9 @@ export function ObjectiveTracker({ loop }: { loop: GameLoop }) {
               <span className="hud-bar" style={{ display: 'block', height: '100%', width: `${Math.max(0, Math.min(1, st.progress)) * 100}%`, background: '#f0b45a' }} />
             </span>
           )}
-          {(open || !!loop.ctx.mission.timeLimit) && st.detail && <span style={{ fontSize: 13, color: 'var(--ink-dim)', textAlign: 'left' }}>{st.detail}</span>}
+          {(open || !!loop.ctx.mission.timeLimit || st.pin) && st.detail && !allDone && (
+            <span className="tnum" style={{ fontSize: 13, color: st.warn ? '#ff7a5c' : 'var(--ink-dim)', fontWeight: st.warn ? 700 : undefined, textAlign: 'left' }}>{st.detail}</span>
+          )}
         </>
       )}
       {bonus.length > 0 && !open && (

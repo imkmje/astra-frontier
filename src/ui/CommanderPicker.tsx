@@ -24,6 +24,8 @@ export interface PickerProps {
   freeOf: (id: string) => number;
   /** 5.8 승천 레벨 (승천하는 사령관만 0보다 큼) */
   ascOf?: (id: string) => number;
+  /** 심연 등반에서 돌파한 가장 높은 층 (없으면 0) */
+  abyssOf?: (id: string) => number;
   onPick: (id: string) => void;
   onRoll: () => void;
 }
@@ -42,7 +44,7 @@ export function CommanderPicker(p: PickerProps) {
         aria-label={`${c.name}, ${c.title}, ${lv}레벨`} style={{ ['--cmdr' as string]: c.themeColor }} onClick={() => p.onPick(c.id)}>
         <Portrait id={c.id} color={c.themeColor} size={120} apex={isApex(lv)} />
         <span className="cp-card-txt"><b>{c.name}</b><span>{c.title}</span></span>
-        <span className="cp-lv tnum">Lv.{lv}{(p.ascOf?.(c.id) ?? 0) > 0 && <> · 승천 {p.ascOf!(c.id)}</>}</span>
+        <span className="cp-lv tnum">Lv.{lv}{(p.ascOf?.(c.id) ?? 0) > 0 && <> · 승천 {p.ascOf!(c.id)}</>}{(p.abyssOf?.(c.id) ?? 0) > 0 && <> · 심연 {p.abyssOf!(c.id)}층</>}</span>
         {free > 0 && <i className="mastery-badge tnum" aria-label={`숙련 점수 ${free}점 남음`}>+{free}</i>}
       </button>
     );

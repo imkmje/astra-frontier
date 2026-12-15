@@ -44,6 +44,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'ach_ch6', name: '요람을 깨우다', description: '6장 작전을 모두 한 번 이상 성공합니다. (보상: 부대 색 「새벽」)', check: (s, f) => cleared(s, f.chapterMissions[6] ?? []) },
   { id: 'ach_ch7', name: '마지막 봉인', description: '7장 작전을 모두 한 번 이상 성공합니다. (보상: 부대 색 「봉인」)', check: (s, f) => cleared(s, f.chapterMissions[7] ?? []) },
   { id: 'ach_ch8', name: '첫 포성', description: '8장 작전을 모두 한 번 이상 성공합니다. (보상: 부대 색 「귀환」)', check: (s, f) => cleared(s, f.chapterMissions[8] ?? []) },
+  { id: 'ach_ch9', name: '목마름을 끊다', description: '9장 작전을 모두 한 번 이상 성공합니다. (보상: 부대 색 「광맥」)', check: (s, f) => cleared(s, f.chapterMissions[9] ?? []) },
+  { id: 'ach_ch10', name: '제1조', description: '10장 작전을 모두 한 번 이상 성공합니다. (보상: 부대 색 「맹세」)', check: (s, f) => cleared(s, f.chapterMissions[10] ?? []) },
+  { id: 'ach_ch11', name: '좌표 7', description: '11장 작전을 모두 한 번 이상 성공합니다. (보상: 부대 색 「닻」)', check: (s, f) => cleared(s, f.chapterMissions[11] ?? []) },
+  { id: 'ach_ch12', name: '문을 여는 자', description: '12장 작전을 모두 한 번 이상 성공합니다. (보상: 부대 색 「씨앗」)', check: (s, f) => cleared(s, f.chapterMissions[12] ?? []) },
   { id: 'ach_hard', name: '강철 의지', description: '어려움 이상 난이도로 작전을 성공합니다. (보상: 부대 색 「강철」)', check: (_, f) => f.victory && (f.difficulty === 'hard' || f.difficulty === 'veryHard') && !f.endless },
   { id: 'ach_veryHard', name: '한계 너머', description: '매우 어려움 난이도로 작전을 성공합니다. (보상: 부대 색 「진홍」)', check: (_, f) => f.victory && f.difficulty === 'veryHard' && !f.endless },
   { id: 'ach_flawless', name: '철옹성', description: '기지가 한 번도 다치지 않은 채 작전을 성공합니다. (보상: 부대 색 「상아」)', check: (_, f) => f.victory && f.baseHpRatio >= 0.999 && !f.endless },
@@ -62,6 +66,10 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'ach_marked1', name: '표적이 된 자', description: '표적 지휘관 전장(20레벨 사령관)에서 처음 승리합니다.', check: (s) => markedTotal(s) >= 1 },
   { id: 'ach_marked10', name: '사냥꾼을 사냥하다', description: '표적 지휘관 전장에서 모두 10번 승리합니다.', check: (s) => markedTotal(s) >= 10 },
   { id: 'ach_marked3cmd', name: '세 개의 표적', description: '서로 다른 사령관 셋으로 표적 지휘관 전장에서 승리합니다.', check: (s) => Object.values(s.records?.markedWinsBy ?? {}).filter((n) => n > 0).length >= 3 },
+  { id: 'ach_abyss5', name: '심연에 발을 딛다', description: '심연 등반에서 5층을 돌파합니다.', check: (s) => (s.records?.abyssBest ?? 0) >= 5 },
+  { id: 'ach_abyss10', name: '심연 탐사자', description: '심연 등반에서 10층을 돌파합니다. (보상: 그 사령관에게 칭호 「심연 탐사자」와 초상 테두리)', check: (s) => (s.records?.abyssBest ?? 0) >= 10 },
+  { id: 'ach_abyss20', name: '심연 정복자', description: '심연 등반에서 20층을 돌파합니다. (보상: 그 사령관에게 칭호 「심연 정복자」와 초상 테두리)', check: (s) => (s.records?.abyssBest ?? 0) >= 20 },
+  { id: 'ach_abyss30', name: '심연의 주인', description: '심연 등반에서 30층을 돌파합니다. (보상: 그 사령관에게 칭호 「심연의 주인」과 초상 테두리)', check: (s) => (s.records?.abyssBest ?? 0) >= 30 },
   { id: 'ach_marathon', name: '긴 하루', description: '누적 전투 시간 3시간.', check: (s) => (s.records?.playSeconds ?? 0) >= 3 * 3600 },
 ];
 

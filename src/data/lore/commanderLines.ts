@@ -6,21 +6,29 @@
  */
 import type { DialogueLine, MissionDef } from '../../engine/types';
 import LINES from './commanderLines.json';
+import LINES_11_12 from './commanderLinesCh11to12.json';
 
 export type LineKey = `ch${number}_${'start' | 'end'}`;
-export const COMMANDER_LINES = LINES as Record<string, Partial<Record<LineKey, string>>>;
+type LineBook = Record<string, Partial<Record<LineKey, string>>>;
+/** 11~12장 대사는 그 장과 이어지는 사령관만 따로 적어 두고 여기서 합친다 */
+const mergeLines = (...books: LineBook[]): LineBook => {
+  const out: LineBook = {};
+  for (const b of books) for (const [id, v] of Object.entries(b)) out[id] = { ...out[id], ...v };
+  return out;
+};
+export const COMMANDER_LINES = mergeLines(LINES as LineBook, LINES_11_12 as LineBook);
 
 /** 장 첫 작전 → 줄 이름 */
 export const CHAPTER_START: Record<string, LineKey> = {
   relayCapture: 'ch1_start', crystalFoothold: 'ch2_start', ashDig: 'ch3_start',
   frostLanding: 'ch4_start', ashSky: 'ch5_start', cradleWake: 'ch6_start', truthConvoy: 'ch7_start',
-  welcomeParade: 'ch8_start',
+  welcomeParade: 'ch8_start', dryVein: 'ch9_start', orbitalDrop: 'ch10_start', seventhAnchor: 'ch11_start', lastEvac: 'ch12_start',
 };
 /** 장 마지막 작전 → 줄 이름 */
 export const CHAPTER_END: Record<string, LineKey> = {
   siegeRing: 'ch1_end', hiveHeart: 'ch2_end', sanctumGate: 'ch3_end',
   abyssRise: 'ch4_end', skyGate: 'ch5_end', cradleHeart: 'ch6_end', beyondGate: 'ch7_end',
-  firstSalvo: 'ch8_end',
+  firstSalvo: 'ch8_end', thirstTower: 'ch9_end', governorsKey: 'ch10_end', theRift: 'ch11_end', theFork: 'ch12_end',
 };
 
 const lineOf = (commanderId: string, key: LineKey | undefined, name: string): DialogueLine | null => {

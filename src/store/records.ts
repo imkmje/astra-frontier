@@ -19,7 +19,9 @@ export function applyBattleRecords(
   // 테스트 해금(보상 없음) 출격은 기록·도전 과제에 넣지 않는다
   if (f.noReward) return { save, unlocked: [] };
   const r = save.records ?? emptyRecords();
+  // 원정·심연 등반 기록 같은 다른 항목은 그대로 둔다 (예전에는 판이 끝날 때마다 지워졌다)
   const records: SaveRecords = {
+    ...r,
     battles: r.battles + 1,
     wins: r.wins + (f.victory ? 1 : 0),
     kills: r.kills + Math.max(0, Math.floor(f.kills)),

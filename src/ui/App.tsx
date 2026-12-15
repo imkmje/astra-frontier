@@ -31,6 +31,9 @@ import { DailyGoalsCard } from './DailyGoalsCard';
 import { combineRules, MAX_PICKED_RULES, mutatorById, rulesBonus, weekKey, weeklyOperation, type Mutator } from '../data/weekly';
 import { EXPEDITION_BONUS, EXPEDITION_LEN, afterExpeditionBattle, closeExpedition, expeditionPool, pickSupply, startExpedition } from '../data/expedition';
 import { ExpeditionCard } from './ExpeditionCard';
+import { AbyssCard } from './AbyssCard';
+import { abyssBonus, abyssPool, abyssUnlocked, afterAbyssBattle, closeAbyss, isBossFloor, pickRelic, recordAbyssFloor, startAbyss } from '../data/abyssClimb';
+import type { AbyssBattle } from './BattleScreen';
 import type { CarryIn } from '../engine/simulation';
 import { MASTERY_MAX_POINTS, expToNextPoint, freeMastery as freeMasteryOf, masteryPoints, type MasteryAlloc } from '../data/mastery';
 import { medalOf, medalsGained } from '../data/medals';
@@ -115,7 +118,7 @@ export default function App() {
     return missions.find((m) => m.mode !== 'endless' && chapterOf(m) > 0 && !isSideOp(m) && !(s0.missions[m.id]?.clears))?.id ?? missions[0]?.id ?? '';
   });
   // 출격 시점의 편성을 고정한다: 전투 중에 기기 연동으로 세이브가 바뀌어도 전투가 다시 시작되지 않게
-  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; daily?: { date: string; twistId: string }; random?: boolean; randomCmdr?: boolean; marked?: boolean; weekly?: { week: string; ruleIds: string[] }; mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc }; ascension?: { main?: number; ally?: number }; expedition?: boolean; carry?: CarryIn; supplies?: string[] } | null>(null);
+  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; daily?: { date: string; twistId: string }; random?: boolean; randomCmdr?: boolean; marked?: boolean; weekly?: { week: string; ruleIds: string[] }; mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc }; ascension?: { main?: number; ally?: number }; expedition?: boolean; carry?: CarryIn; supplies?: string[]; abyss?: AbyssBattle } | null>(null);
   const [snapshot, setSnapshot] = useState<BattleSnapshot | null>(loadBattleSnapshot);
   // 3.43: 전투 밖(메뉴·편성·브리핑·성장)에서는 메뉴 배경음
   const inBattle = !!battle;
@@ -164,6 +167,8 @@ export default function App() {
   const [randomMode, setRandomMode] = useState(false);
   /** (4.17.2) 작전 고르기에서 원정 칸을 골랐다 */
   const [expMode, setExpMode] = useState(false);
+  /** 작전 고르기에서 심연 등반 칸을 골랐다 */
+  const [abyssMode, setAbyssMode] = useState(false);
   const [randomPick, setRandomPick] = useState(readRandomPick);
   const [randomCmdr, setRandomCmdr] = useState(readRandomCmdr);
   const [markedOff, setMarkedOff] = useState(readMarkedOff);
@@ -323,9 +328,27 @@ export default function App() {
       });
       reward = { commanderExp: (out.save.commanders[ids[0]]?.exp ?? 0) - before, frontierData: out.gainedFrontierData };
     }
+    // 심연 등반: 이기면 다음 층(병력·기지 이어짐, 유물 고를 차례), 지거나 물러나면 끝.
+    // 도전 과제(심연 n층)가 이번 판에 바로 잡히도록 기록보다 먼저 반영한다
+    let afterOut = out.save;
+    let abyssEnd = 0;
+    let abyssRes: FinishResult['abyss'];
+    if (battle.abyss && afterOut.abyss && !summary.noReward) {
+      const run = afterOut.abyss;
+      const pool = abyssPool(missions, (id) => afterOut.missions[id]?.clears ?? 0);
+      const st = afterAbyssBattle(run, pool, { victory: summary.outcome === 'victory', carry: summary.carry ?? { baseHp: 1, units: [] } });
+      if (st.kind === 'continue') {
+        afterOut = recordAbyssFloor({ ...afterOut, abyss: st.run }, run.commanderId, st.cleared);
+        abyssRes = { cleared: st.cleared, ended: false, bonus: abyssBonus(st.cleared) };
+      } else {
+        const c = closeAbyss(afterOut, st.cleared);
+        afterOut = c.save; abyssEnd = c.bonus;
+        abyssRes = { cleared: st.cleared, ended: true, bonus: c.bonus };
+      }
+    }
     // (1.5) 누적 기록·도전 과제
     const last = summary.timeline?.[summary.timeline.length - 1];
-    const rec = applyBattleRecords(out.save, {
+    const rec = applyBattleRecords(afterOut, {
       missionId: mission.id, victory: summary.outcome === 'victory', difficulty: battle.difficulty, time: summary.time, kills: summary.kills,
       baseHpRatio: last?.baseHp ?? 1, allBonus: (summary.bonus?.length ?? 0) > 0 && summary.bonus!.every((b) => b.status === 'done'),
       daily: !!battle.daily, endless: summary.endless,
@@ -368,7 +391,8 @@ export default function App() {
     });
     return {
       mastery,
-      reward: { ...reward, frontierData: reward.frontierData + expBonus + dg.completed.reduce((a, g) => a + g.reward, 0) + (rec.awards ?? []).reduce((a, x) => a + x.data, 0) },
+      abyss: abyssRes,
+      reward: { ...reward, frontierData: reward.frontierData + expBonus + abyssEnd + dg.completed.reduce((a, g) => a + g.reward, 0) + (rec.awards ?? []).reduce((a, x) => a + x.data, 0) },
       achievements: [...rec.unlocked.map((a) => a.name), ...(rec.title ? [`칭호 「${rec.title}」`] : []), ...(rec.awards ?? []).map((x) => `${commanders.find((c) => c.id === x.commanderId)?.name ?? ''} ${x.name} +${x.data}`), ...dg.completed.map((g) => `일일 목표 「${g.text}」 +${g.reward}`), ...expNotes],
       levelUps: out.levelUps.map((l) => ({ name: commanders.find((c) => c.id === l.commanderId)?.name ?? l.commanderId, from: l.from, to: l.to })),
     };
@@ -380,7 +404,7 @@ export default function App() {
     setSnapshot(null);
     if (!snap || !m) { clearBattleSnapshot(); return; }
     const st = snap.setup;
-    setBattle({ mission: m, loadout: st.loadout, level: st.level, unlockAll: st.unlockAll, speed: st.speed, difficulty: st.difficulty, run: 0, research: st.research, allyLevel: st.allyLevel ?? 1, resume: snap.state, daily: st.daily, random: st.random, randomCmdr: st.randomCmdr, marked: st.marked, weekly: st.weekly, mastery: st.mastery, expedition: st.expedition });
+    setBattle({ mission: m, loadout: st.loadout, level: st.level, unlockAll: st.unlockAll, speed: st.speed, difficulty: st.difficulty, run: 0, research: st.research, allyLevel: st.allyLevel ?? 1, resume: snap.state, daily: st.daily, random: st.random, randomCmdr: st.randomCmdr, marked: st.marked, weekly: st.weekly, mastery: st.mastery, expedition: st.expedition, abyss: st.abyss });
   };
   const discardSnapshot = () => { clearBattleSnapshot(); setSnapshot(null); };
 
@@ -428,14 +452,51 @@ export default function App() {
       expedition: true, carry: exp.carry, supplies: exp.sortie?.length ? exp.sortie : undefined });
   };
 
+  /* ── 심연 등반 ── */
+  const clearsOf = (id: string) => save.missions[id]?.clears ?? 0;
+  const abyssOpen = abyssUnlocked(clearsOf);
+  const abyssMissions = abyssPool(missions, clearsOf);
+  const startAbyssRun = () => {
+    if (!abyssOpen || save.abyss) return;
+    const run = startAbyss(abyssMissions, Math.floor(Math.random() * 2 ** 31), save.loadout.mainCommanderId, difficulty);
+    if (run) commit({ ...save, abyss: run });
+  };
+  const launchAbyss = () => {
+    const run = save.abyss;
+    const m = run && missions.find((x) => x.id === run.missionId);
+    if (!run || !m || run.awaitingRelic || errors.length) return;
+    const main = run.commanderId;
+    const deputyId = save.loadout.deputyId && save.loadout.deputyId !== main ? save.loadout.deputyId : deputyOptions.find((d) => d.id !== main)?.id ?? '';
+    const allyId = save.loadout.allyId && save.loadout.allyId !== main ? save.loadout.allyId : undefined;
+    pushRestorePoint(save, `심연 ${run.floor}층, ${m.name} 출격 직전`);
+    discardSnapshot();
+    setBriefing(false); setPickOps(false);
+    setBattle({ mission: m, loadout: { mainCommanderId: main, deputyId, allyId, doctrineId: save.commanders[main]?.doctrine },
+      level: levelFromExp(save.commanders[main]?.exp ?? 0, progression), unlockAll: false, speed: save.settings.defaultSpeed, difficulty: run.difficulty, run: 0,
+      research: save.account.research, allyLevel: levelFromExp(save.commanders[allyId ?? '']?.exp ?? 0, progression),
+      mastery: { main: masteryFor(save, main, progression), ally: masteryFor(save, allyId, progression) },
+      ascension: ascFor(save, main, allyId, progression),
+      carry: run.floor > 1 ? run.carry : undefined, abyss: { floor: run.floor, seed: run.seed, relics: [...run.relics] } });
+  };
+  const endAbyss = () => {
+    const cur = saveRef.current;
+    if (!cur.abyss) return;
+    const cleared = cur.abyss.floor - 1;
+    const c = closeAbyss(cur, cleared);
+    commit(c.save);
+    setNotice(`심연 등반을 끝냈습니다. ${cleared}층 돌파, 개척 데이터 +${c.bonus}`);
+  };
+
   if (title) return <TitleScreen version={APP_VERSION} news={changelog[0]?.title} isNew={hasNewUpdate} onStart={() => setTitle(false)} />;
 
   if (battle) {
     return <Suspense fallback={<BattleLoading mission={battle.mission} commanderId={battle.loadout.mainCommanderId} />}><BattleScreen key={battle.run} unitColor={activeUnitColor(save)} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
-      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random} randomCmdr={battle.randomCmdr} marked={battle.marked} weekly={battle.weekly} mastery={battle.mastery} ascension={battle.ascension} expedition={battle.expedition} carry={battle.carry} supplies={battle.supplies}
+      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random} randomCmdr={battle.randomCmdr} marked={battle.marked} weekly={battle.weekly} mastery={battle.mastery} ascension={battle.ascension} expedition={battle.expedition} carry={battle.carry} supplies={battle.supplies} abyss={battle.abyss}
+      onAbyssContinue={() => { clearBattleSnapshot(); setBattle(null); setExpMode(false); setAbyssMode(true); setPickOps(true); }}
+      onAbyssEnd={() => { clearBattleSnapshot(); setBattle(null); endAbyss(); }}
       prevBestWaves={saveRef.current.missions[battle.mission.id]?.bestWaves ?? 0}
       onFinish={(sum) => { clearBattleSnapshot(); return onFinish(sum); }}
-      onRetry={battle.expedition ? undefined : () => {
+      onRetry={battle.expedition || battle.abyss ? undefined : () => {
         // 같은 편성·난이도로 다시. 레벨은 방금 오른 것을 반영
         const lv = levelFromExp(saveRef.current.commanders[battle.loadout.mainCommanderId]?.exp ?? 0, progression);
         clearBattleSnapshot();
@@ -469,7 +530,7 @@ export default function App() {
   if (pickOps && mission) {
     preloadBattle(mission);
     return <OpsScreen missions={missions} save={save} difficulty={difficulty} mission={mission}
-      kind={expMode ? 'expedition' : dailyActive ? 'daily' : weeklyActive ? 'weekly' : randomActive ? 'random' : mission.mode === 'endless' ? 'endless' : 'story'}
+      kind={abyssMode ? 'abyss' : expMode ? 'expedition' : dailyActive ? 'daily' : weeklyActive ? 'weekly' : randomActive ? 'random' : mission.mode === 'endless' ? 'endless' : 'story'}
       nextMissionId={nextMissionId} main={mainCmdr} flags={flags} disabled={errors.length > 0}
       daily={daily ? { missionName: daily.mission.name, twistName: daily.twist.name, done: dailyDone === today } : null}
       weekly={weekly ? { missionName: weekly.mission.name, ruleCount: weekly.rules.length, bonusPct: weeklyBonusPct, done: weeklyDone === weekly.week } : null}
@@ -494,7 +555,26 @@ export default function App() {
             : { label: `「${next?.name ?? ''}」 출격`, disabled: !next, onClick: launchExp },
         };
       })()}
+      abyss={(() => {
+        const run = save.abyss;
+        const next = run ? missions.find((x) => x.id === run.missionId) : undefined;
+        return {
+          sub: run ? `${run.floor}층, ${next?.name ?? ''}` : abyssOpen ? `최고 ${save.records?.abyssBest ?? 0}층` : '3장을 끝내면 열림',
+          tag: run ? (run.awaitingRelic ? '유물을 고를 차례' : isBossFloor(run.floor) ? '보스 층' : '등반 중') : abyssOpen ? '끝없는 도전' : '잠김',
+          alert: !!run?.awaitingRelic, locked: !abyssOpen,
+          next, difficulty: run?.difficulty,
+          card: <AbyssCard save={save} missions={missions} unlocked={abyssOpen} difficulty={difficulty}
+            mainName={mainCmdr?.name ?? ''} commanderName={(id) => commanderById.get(id)?.name ?? id}
+            onPickRelic={(id) => save.abyss && commit({ ...save, abyss: pickRelic(save.abyss, id) })}
+            onAbandon={endAbyss} />,
+          cta: !run ? { label: abyssOpen ? '등반 시작' : '아직 열리지 않음', disabled: !abyssOpen || abyssMissions.length === 0, onClick: startAbyssRun }
+            : run.awaitingRelic ? { label: '유물을 먼저 고르세요', disabled: true, onClick: () => {} }
+            : { label: `${run.floor}층 「${next?.name ?? ''}」 출격`, disabled: !next, onClick: launchAbyss },
+        };
+      })()}
       onPick={(kind, id) => {
+        if (kind === 'abyss') { setAbyssMode(true); setExpMode(false); return; }
+        setAbyssMode(false);
         if (kind === 'expedition') { setExpMode(true); return; }
         setExpMode(false);
         if (kind === 'random') { rollRandom(); return; }
@@ -575,7 +655,7 @@ export default function App() {
 
         <CommanderPicker commanders={commanders} selectedId={save.loadout.mainCommanderId} randomOn={randomCmdrOn} randomId={randomCmdr}
           randomBonus={Math.round((RANDOM_CMDR_MUL - 1) * 100)} recentIds={[...new Set((save.records?.history ?? []).map((h) => h.c))]}
-          levelOf={(id) => levelFromExp(save.commanders[id]?.exp ?? 0, progression)} freeOf={freeOf} ascOf={(id) => ascensionOf(id, save.commanders[id]?.exp ?? 0, progression)} onPick={(id) => pick('main', id)} onRoll={rollCommander} />
+          levelOf={(id) => levelFromExp(save.commanders[id]?.exp ?? 0, progression)} freeOf={freeOf} ascOf={(id) => ascensionOf(id, save.commanders[id]?.exp ?? 0, progression)} abyssOf={(id) => save.records?.abyssBestBy?.[id] ?? 0} onPick={(id) => pick('main', id)} onRoll={rollCommander} />
       </div>
 
       <div className="hq-right">
@@ -583,7 +663,7 @@ export default function App() {
           const exp = save.commanders[mainCmdr.id]?.exp ?? 0;
           const a = progression.expToReachLevel[mainLevel] ?? 0, b = progression.expToReachLevel[mainLevel + 1];
           const ratio = b === undefined ? 1 : Math.max(0, Math.min(1, (exp - a) / Math.max(1, b - a)));
-          return <CommanderDossier key={mainCmdr.id} c={mainCmdr} level={mainLevel} doctrineId={save.commanders[mainCmdr.id]?.doctrine} expRatio={b === undefined ? undefined : ratio} medal={medalOf(save.commanders[mainCmdr.id]?.exp ?? 0, progression).tier} />;
+          return <CommanderDossier key={mainCmdr.id} c={mainCmdr} level={mainLevel} doctrineId={save.commanders[mainCmdr.id]?.doctrine} expRatio={b === undefined ? undefined : ratio} medal={medalOf(save.commanders[mainCmdr.id]?.exp ?? 0, progression).tier} abyssBest={save.records?.abyssBestBy?.[mainCmdr.id] ?? 0} />;
         })()}
         <DailyGoalsCard save={save} date={today} origins={ORIGIN_REFS} />
       </div>
@@ -592,7 +672,7 @@ export default function App() {
         <div className="hq-pick">
           <ol className="hq-steps" aria-label="출격 순서">
             <li aria-current="step"><b>사령관</b><span>{randomCmdrOn ? `무작위, 보상 +${Math.round((RANDOM_CMDR_MUL - 1) * 100)}%` : mainCmdr?.name ?? ''}</span></li>
-            <li><b>작전</b><span>{save.expedition?.awaitingSupply ? '원정: 보급을 고를 차례' : expMode && save.expedition ? `원정 ${save.expedition.stage + 1}/${save.expedition.missionIds.length}` : mission.name}</span></li>
+            <li><b>작전</b><span>{abyssMode && save.abyss ? `심연 등반 ${save.abyss.floor}층${save.abyss.awaitingRelic ? ', 유물을 고를 차례' : ''}` : save.expedition?.awaitingSupply ? '원정: 보급을 고를 차례' : expMode && save.expedition ? `원정 ${save.expedition.stage + 1}/${save.expedition.missionIds.length}` : mission.name}</span></li>
             <li><b>출격 준비</b><span>부관, 아군, 난이도</span></li>
           </ol>
           <button className="cta" data-sfx="open" disabled={errors.length > 0} onClick={() => setPickOps(true)}>작전 고르기</button>

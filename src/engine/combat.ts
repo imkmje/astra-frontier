@@ -71,6 +71,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.stasisUntil !== undefined && s.time < u.stasisUntil) { u.stasisBank = (u.stasisBank ?? 0) + raw; u.hitFlash = 0.05; return; }
   // 받는 피해 배율 (로건 진형·엄폐 기갑병 오라 등). 방어막·장갑보다 먼저 적용
   let dmg = raw * (u.stats.damageTaken ?? 1);
+  // 11장 방패: 겨눈 쪽에서 날아온 직격은 막는다 (옆·뒤로 돌아가 치라는 규칙)
+  if (u.stats.frontGuard && attackerUid !== null && attackerUid >= 0) dmg *= 1 - guardedBy(s, u, attackerUid);
   // 5.6 혈흔 추적: 크쉬르 병력은 표식 붙은 적을 더 세게 친다
   if (u.blood && attackerUid !== null && attackerUid >= 0 && bloodOn(s, u)) dmg *= huntDamage(s, u, s.units.find((x) => x.uid === attackerUid));
   // 4.47 결투: 결투 상대에게서는 더 세게, 다른 적에게서는 덜 맞는다
@@ -117,6 +119,17 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   u.hp -= dmg;
   u.hitFlash = 0.12;
   if (u.hp <= 0) onUnitKilled(s, ctx, u);
+}
+
+/** 11장 방패가 막는 방향: 겨눈 쪽 좌우 이 각도(라디안) 안 */
+export const FRONT_GUARD_ARC = Math.PI / 3;
+
+/** 방패가 막는 비율: 때린 쪽이 겨눈 방향 부채꼴 안에 있으면 frontGuard, 아니면 0 */
+export function guardedBy(s: BattleState, u: UnitState, attackerUid: number): number {
+  const a = s.units.find((x) => x.uid === attackerUid);
+  if (!a) return 0;
+  const dir = Math.atan2(a.pos.y - u.pos.y, a.pos.x - u.pos.x);
+  return Math.abs(angleDiff(dir, u.turretAngle)) <= FRONT_GUARD_ARC ? Math.min(0.9, u.stats.frontGuard ?? 0) : 0;
 }
 
 /** 5.8 성광 보호막이 다시 차기 시작하는 '안 맞은 시간'(초) */
@@ -191,6 +204,20 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
     dropSalvage(s, ctx, u.pos, salvageValue(def));
     gainBiomass(s, u, def?.stats.maxHp ?? 0);
     if (def) leaveRemnant(s, u, def);
+    killHeal(s, u);
+  }
+}
+
+/** 심연 등반 유물 「피의 서약」: 적이 쓰러진 자리 곁(KILL_HEAL_RADIUS)의 내 병력이 최대 체력의 일부를 되찾는다 */
+export const KILL_HEAL_RADIUS = 140;
+function killHeal(s: BattleState, dead: UnitState): void {
+  const k = resolveGlobal('killHeal', 0, s.modifiers.player);
+  if (k <= 0) return;
+  const r2 = KILL_HEAL_RADIUS * KILL_HEAL_RADIUS;
+  for (const a of s.units) {
+    if (a.controller !== 'player' || a.hp <= 0 || a.hp >= a.stats.maxHp) continue;
+    if (dist2(a.pos, dead.pos) > r2) continue;
+    a.hp = Math.min(a.stats.maxHp, a.hp + a.stats.maxHp * k);
   }
 }
 
@@ -278,6 +305,11 @@ export function damagePoint(s: BattleState, pointId: Id, raw: number, /** 지점
       emit(s, 'spark', at, '#7fe8ff', { count: 3, speed: 120, life: 0.2, size: 2 });
       if (raw <= 0) return;
     }
+  }
+  // 심연 등반 유물 「기지 보강판」: 내 기지(내가 가진 지점)가 받는 피해를 줄인다 (최소 0.25배)
+  if (p.owner === 'player') {
+    const k = resolveGlobal('baseDamageTaken', 1, s.modifiers.player);
+    if (k !== 1) raw *= Math.max(0.25, k);
   }
   p.hp = Math.max(0, p.hp - raw);
   p.hitFlash = 0.12;

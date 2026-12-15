@@ -562,6 +562,40 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ops-exp-next { flex: 1; align-self: center; font-size: 14px; color: var(--ink-dim); }
 .ops-exp-next b { color: var(--ink); }
 .ops-exp-mission { border-top: 1px solid var(--line); padding-top: 12px; }
+/* 심연 등반: 원정 카드와 같은 틀에 보랏빛 */
+.ops-sp[data-tone="abyss"] em { color: #c9a8ff; }
+.ops-sp[data-tone="locked"] { opacity: .6; }
+.ops-sp[data-tone="locked"] em { color: var(--ink-dim); }
+.abyss h3 { align-items: center; }
+.abyss-floor { font-size: 22px; color: #c9a8ff; }
+.abyss-boss { font-size: 13px; font-weight: 700; padding: 2px 8px; color: #1a0f16; background: #ff7a8a; }
+.abyss-card { display: grid; gap: 6px; padding: 10px 12px; background: rgba(150,110,230,.08); box-shadow: inset 3px 0 0 #b48cff; }
+.abyss-card p { margin: 0; }
+.abyss-card p b { color: var(--ink); }
+.abyss-card-m b { font-size: 16px; }
+.abyss-rules { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.abyss-rules li { display: grid; gap: 1px; padding: 5px 8px; background: rgba(0,0,0,.18); font-size: 13px; line-height: 1.45; }
+.abyss-rules li b { color: #e7d8ff; font-size: 14px; }
+.abyss-rules li span { color: var(--ink-dim); }
+.abyss-owned { display: grid; gap: 4px; }
+.abyss-owned-h { font-size: 13px; color: var(--ink-dim); }
+.abyss-owned-h b { color: var(--ink); }
+.abyss-owned ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.abyss-owned li { display: inline-flex; align-items: center; gap: 5px; min-height: 30px; padding: 2px 9px; font-size: 13px; background: rgba(150,110,230,.12); box-shadow: inset 0 0 0 1px rgba(180,140,255,.35); }
+.abyss-owned li i, .abyss-pick i { font-style: normal; color: #c9a8ff; }
+.abyss-owned li i.relic-art img { width: 20px; height: 20px; border-radius: 4px; vertical-align: -5px; margin-right: 3px; }
+.abyss-pick button i.relic-art img { width: 44px; height: 44px; border-radius: 8px; display: block; box-shadow: 0 0 0 1px rgba(180,140,255,.5); }
+.abyss-owned-none { font-size: 13px; color: var(--ink-dim); }
+.abyss-tops { color: var(--ink-dim) !important; font-size: 13px !important; }
+.abyss-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.abyss-pick button { min-height: 72px; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; align-content: center; text-align: left; padding: 8px 10px; border: 0; color: var(--ink); background: rgba(150,110,230,.1); box-shadow: inset 0 0 0 1px #b48cff; }
+.abyss-pick button i { grid-row: 1 / 3; align-self: center; font-size: 24px; }
+.abyss-pick button b { font-size: 15px; }
+.abyss-pick button small { font-size: 12px; color: var(--ink-dim); line-height: 1.35; }
+.abyss-pick button:active { transform: scale(0.98); }
+.dossier-hero .abyss-frame { position: absolute; inset: 4px; z-index: 3; pointer-events: none; box-shadow: inset 0 0 0 2px var(--abyss), inset 0 0 22px color-mix(in srgb, var(--abyss) 35%, transparent); }
+.dossier-name .abyss-badge { color: #120c1c; }
+.dossier-name .abyss-badge.dim { background: rgba(180,140,255,.22); color: #e7d8ff; font-weight: 600; }
 
 /* 4.30: 출격 준비 — 부관은 '빌려 오는 스킬' 타일, AI 아군은 초상화 + 협동 사령관 카드로 모양을 나눴다 (4.30.1: 동그라미 없앰, 초상화와 같은 네모로) */
 .dep-board { display: grid; gap: 10px; }

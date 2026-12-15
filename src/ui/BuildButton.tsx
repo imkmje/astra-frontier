@@ -4,7 +4,7 @@
 import { KeyHint } from './KeyHint';
 import { Icon } from './Icon';
 import type { CSSProperties } from 'react';
-import { DEFENSE_LIMIT, defenseCount, defenseListOf } from '../engine/defenses';
+import { DEFENSE_LIMIT, defenseCostOf, defenseCount, defenseListOf } from '../engine/defenses';
 import type { BattleState } from '../engine/types';
 import { UnitThumb } from './CommandDock';
 
@@ -34,8 +34,9 @@ export function BuildButton({ state: s, open, aimingId, onToggle, onPick, onToas
         <div className="cut" style={S.pop} role="dialog" aria-label="방어 시설 고르기">
           <p style={S.help}>기지나 아군이 가진 지점 근처에 지을 수 있습니다. 동시에 {DEFENSE_LIMIT}개까지.</p>
           {defenseListOf(s).map((d, i) => {
-            const lackA = s.resources.alloy < d.cost.alloy;
-            const lackE = s.resources.ether < d.cost.ether;
+            const cost = defenseCostOf(s, d);
+            const lackA = s.resources.alloy < cost.alloy;
+            const lackE = s.resources.ether < cost.ether;
             const full = n >= DEFENSE_LIMIT;
             const ok = !lackA && !lackE && !full;
             return (
@@ -52,8 +53,8 @@ export function BuildButton({ state: s, open, aimingId, onToggle, onPick, onToas
                   <span style={{ fontSize: 13, color: 'var(--ink-dim)', lineHeight: 1.35 }}>{d.description.split('.')[0]}.</span>
                 </span>
                 <span className="tnum" style={{ marginLeft: 'auto', fontSize: 14, textAlign: 'right', whiteSpace: 'nowrap' }}>
-                  <span style={{ color: lackA ? 'var(--threat)' : 'var(--alloy)' }}>{d.cost.alloy}</span>
-                  {d.cost.ether > 0 && <span style={{ color: lackE ? 'var(--threat)' : 'var(--ether)', marginLeft: 6 }}><Icon name="ether" size={11} />{d.cost.ether}</span>}
+                  <span style={{ color: lackA ? 'var(--threat)' : 'var(--alloy)' }}>{cost.alloy}</span>
+                  {cost.ether > 0 && <span style={{ color: lackE ? 'var(--threat)' : 'var(--ether)', marginLeft: 6 }}><Icon name="ether" size={11} />{cost.ether}</span>}
                 </span>
               </button>
             );

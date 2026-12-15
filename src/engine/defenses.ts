@@ -13,6 +13,7 @@ import type { BattleCtx } from './combat';
 import { emit, sound } from './fx';
 import { radio } from './radio';
 import { spawnUnit } from './spawn';
+import { resolveGlobal } from './stats';
 import type { BattleState, Id, Vec2 } from './types';
 
 export const DEFENSE_LIMIT = 4;
@@ -64,16 +65,23 @@ export function placementProblem(s: BattleState, ctx: BattleCtx, pos: Vec2): 'ra
   return null;
 }
 
+/** 방어 시설 값 (심연 등반 유물 「석공의 망치」 같은 defenseCost 수정자를 반영) */
+export function defenseCostOf(s: BattleState, def: UnitDef): { alloy: number; ether: number } {
+  const k = resolveGlobal('defenseCost', 1, s.modifiers.player);
+  return { alloy: Math.round((def.cost.alloy ?? 0) * k), ether: Math.round((def.cost.ether ?? 0) * k) };
+}
+
 export function placeDefense(s: BattleState, ctx: BattleCtx, unitId: Id, pos: Vec2): PlaceResult {
   const def = unitById.get(unitId);
   if (!def || !defenses.some((d) => d.id === unitId)) return { ok: false, reason: 'range' };
   if (defenseCount(s) >= DEFENSE_LIMIT) return { ok: false, reason: 'limit' };
-  if (s.resources.alloy < def.cost.alloy) return { ok: false, reason: 'alloy' };
-  if (s.resources.ether < def.cost.ether) return { ok: false, reason: 'ether' };
+  const cost = defenseCostOf(s, def);
+  if (s.resources.alloy < cost.alloy) return { ok: false, reason: 'alloy' };
+  if (s.resources.ether < cost.ether) return { ok: false, reason: 'ether' };
   const bad = placementProblem(s, ctx, pos);
   if (bad) return { ok: false, reason: bad };
-  s.resources.alloy -= def.cost.alloy;
-  s.resources.ether -= def.cost.ether;
+  s.resources.alloy -= cost.alloy;
+  s.resources.ether -= cost.ether;
   s.builds.push({ unitId, pos: { x: pos.x, y: pos.y }, at: s.time + def.buildTime, total: def.buildTime });
   emit(s, 'ring', pos, ctx.theme.player, { life: 0.6, size: 40 });
   sound(s, 'ready');

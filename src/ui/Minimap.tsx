@@ -1,13 +1,13 @@
 /**
  * 미니맵: 전장 전체를 작게 보여 주고, 누르거나 끌면 그 지점으로 화면을 옮긴다.
- * 아군 = 사령관 색 점, 적 = 붉은 점, 지금 목표 = 금색 고리, 곧 올 공세 = 깜빡이는 삼각형, 흰 테두리 = 지금 보이는 화면.
+ * 아군 = 사령관 색 점, 적 = 붉은 점, 지금 목표 = 금색 고리, 철수 지점 = 하늘빛 원, 추격 표적·보스 = 깜빡이는 마름모, 곧 올 공세 = 깜빡이는 삼각형, 흰 테두리 = 지금 보이는 화면.
  * HUD 갱신(초당 10회)마다 다시 그린다 — 전장 캔버스와 따로 놀아도 충분히 부드럽다.
  */
 import { useEffect, useRef, type PointerEvent } from 'react';
 import type { GameLoop } from '../engine/loop';
 import type { WaveForecast } from '../engine/types';
 import { unitById } from '../data/registry';
-import { ALLY_COLOR } from '../engine/renderer';
+import { ALLY_COLOR, GOAL_COLORS } from '../engine/renderer';
 
 const MAX_W = 200;
 const MAX_H = 124;
@@ -74,6 +74,35 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
       }
     }
 
+    // 움직이는 목표: 철수 지점(하늘빛 원) · 도주로 출구(붉은 X) · 보스 출현 예고(깜빡이는 붉은 원)
+    const ob = s.outcome === 'running' ? loop.ctx.mission.objectives[s.objectiveIndex] : undefined;
+    if (ob?.type === 'escape') {
+      const [x, y] = P(ob.zone.pos.x, ob.zone.pos.y);
+      g.strokeStyle = GOAL_COLORS.escape; g.fillStyle = GOAL_COLORS.escape; g.lineWidth = 1.5;
+      g.globalAlpha = 0.25; g.beginPath(); g.arc(x, y, Math.max(5, ob.zone.radius * k), 0, Math.PI * 2); g.fill();
+      g.globalAlpha = 1; g.beginPath(); g.arc(x, y, Math.max(5, ob.zone.radius * k) + Math.sin(t * 4), 0, Math.PI * 2); g.stroke();
+    } else if (ob?.type === 'chase') {
+      const path = m.paths.find((q) => q.id === ob.pathId);
+      const ex = path && m.points.find((q) => q.id === path.points[path.points.length - 1]);
+      if (ex) {
+        const [x, y] = P(ex.pos.x, ex.pos.y);
+        g.strokeStyle = GOAL_COLORS.boss; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(x - 4, y - 4); g.lineTo(x + 4, y + 4); g.moveTo(x + 4, y - 4); g.lineTo(x - 4, y + 4); g.stroke();
+      }
+    } else if (ob?.type === 'bossRush' && s.bossRush?.obId === ob.id && s.bossRush.uid === null && s.bossRush.nextAt !== null) {
+      const next = ob.stages[s.bossRush.stage];
+      const pos = next && (typeof next.spawnAt === 'string' ? m.points.find((q) => q.id === next.spawnAt)?.pos : next.spawnAt);
+      if (pos) {
+        const [x, y] = P(pos.x, pos.y);
+        g.strokeStyle = GOAL_COLORS.boss; g.lineWidth = 2;
+        g.globalAlpha = 0.5 + 0.5 * Math.sin(t * 6);
+        g.beginPath(); g.arc(x, y, 7, 0, Math.PI * 2); g.stroke();
+        g.globalAlpha = 1;
+      }
+    }
+    // 추격 표적·보스: 다른 유닛보다 크게, 깜빡이는 마름모
+    const marked = ob?.type === 'chase' && s.chase?.obId === ob.id ? s.chase.uid : ob?.type === 'bossRush' && s.bossRush?.obId === ob.id ? s.bossRush.uid : null;
+
     // 유닛
     for (const u of s.units) {
       if (u.hp <= 0) continue;
@@ -82,6 +111,16 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
       g.fillStyle = u.side === 'enemy' ? '#ff5c5c' : u.controller === 'player' ? accent : ALLY_COLOR;
       const r = big ? 4 : 1.6;
       g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+
+    if (marked !== null) {
+      const u = s.units.find((x) => x.uid === marked && x.hp > 0);
+      if (u) {
+        const [x, y] = P(u.pos.x, u.pos.y);
+        const r = 6 + Math.sin(t * 6) * 1.5;
+        g.fillStyle = ob?.type === 'chase' ? GOAL_COLORS.chase : GOAL_COLORS.boss; g.strokeStyle = '#fff'; g.lineWidth = 1;
+        g.beginPath(); g.moveTo(x, y - r); g.lineTo(x + r, y); g.lineTo(x, y + r); g.lineTo(x - r, y); g.closePath(); g.fill(); g.stroke();
+      }
     }
 
     // 곧 올 공세 (등장 지점)

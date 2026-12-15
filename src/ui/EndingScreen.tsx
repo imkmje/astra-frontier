@@ -1,20 +1,27 @@
 /**
  * 결말 화면 (4.65): 7장 마지막 작전을 깬 뒤, 또는 기록 보관소에서 다시 본다.
  * 화면을 누르거나 [다음]으로 한 장씩 넘긴다.
- * 순서: 문이 닫히는 제목 → 세상의 그 뒤(7장) → 주력 사령관의 그 뒤 → 방위대 명부 → 끝.
+ * 순서: 문이 닫히는 제목 → 세상의 그 뒤 → 주력 사령관의 그 뒤 → 방위대 명부 → 끝.
+ * phase 2 면 12장 「갈림길」 뒤의 페이즈 2 결말을 같은 틀로 보여 준다.
  */
 import { useEffect, useState, type CSSProperties } from 'react';
 import { sfx } from '../audio/sfx';
 import { commanders } from '../data/registry';
-import { COMMANDER_EPILOGUE, DEFAULT_EPILOGUE, WORLD_EPILOGUE } from '../data/lore/ending';
+import {
+  COMMANDER_EPILOGUE, DEFAULT_EPILOGUE, WORLD_EPILOGUE,
+  PHASE2_COMMANDER_EPILOGUE, PHASE2_DEFAULT_EPILOGUE, PHASE2_LAST_LINE, PHASE2_WORLD_EPILOGUE,
+} from '../data/lore/ending';
 import { Portrait, WIDE } from './Portrait';
 
-interface Props { commanderId: string; onClose: () => void }
+interface Props { commanderId: string; onClose: () => void; /** 1: 페이즈 1 「봉인」(기본), 2: 페이즈 2 「귀환선」 */ phase?: 1 | 2 }
 
-export function EndingScreen({ commanderId, onClose }: Props) {
+export function EndingScreen({ commanderId, onClose, phase = 1 }: Props) {
   const cmd = commanders.find((c) => c.id === commanderId) ?? commanders[0];
+  const p2 = phase === 2;
+  const WORLD = p2 ? PHASE2_WORLD_EPILOGUE : WORLD_EPILOGUE;
+  const cmdText = p2 ? (PHASE2_COMMANDER_EPILOGUE[cmd.id] ?? PHASE2_DEFAULT_EPILOGUE) : (COMMANDER_EPILOGUE[cmd.id] ?? DEFAULT_EPILOGUE);
   // 0: 제목, 1..N: 세상, N+1: 사령관, N+2: 명부
-  const last = WORLD_EPILOGUE.length + 2;
+  const last = WORLD.length + 2;
   const [step, setStep] = useState(0);
   const next = () => { if (step >= last) { sfx.ui('back'); onClose(); return; } sfx.ui('select'); setStep(step + 1); };
   useEffect(() => {
@@ -26,8 +33,8 @@ export function EndingScreen({ commanderId, onClose }: Props) {
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  const world = step >= 1 && step <= WORLD_EPILOGUE.length ? WORLD_EPILOGUE[step - 1] : null;
-  const isCmd = step === WORLD_EPILOGUE.length + 1;
+  const world = step >= 1 && step <= WORLD.length ? WORLD[step - 1] : null;
+  const isCmd = step === WORLD.length + 1;
   const isRoll = step === last;
 
   return (
@@ -41,9 +48,11 @@ export function EndingScreen({ commanderId, onClose }: Props) {
       <div key={step} className="ending-page" style={{ ...S.page, maxWidth: isCmd ? 1040 : 760 }}>
         {step === 0 && (
           <>
-            <span style={S.kicker}>7장 · 마지막 봉인</span>
-            <h1 style={S.title}>문이 닫혔다</h1>
-            <p style={S.lead}>신호는 다시 들리지 않는다. 그날 문 앞에 섰던 이들의 그 뒤 이야기.</p>
+            <span style={S.kicker}>{p2 ? '12장 · 문을 여는 자' : '7장 · 마지막 봉인'}</span>
+            <h1 style={S.title}>{p2 ? '문이 다시 닫혔다' : '문이 닫혔다'}</h1>
+            <p style={S.lead}>{p2
+              ? '본국 함대는 돌아가고, 남기로 한 사람들은 남았다. 그날 닻 앞에 섰던 이들의 그 뒤 이야기.'
+              : '신호는 다시 들리지 않는다. 그날 문 앞에 섰던 이들의 그 뒤 이야기.'}</p>
           </>
         )}
         {world && (
@@ -61,13 +70,13 @@ export function EndingScreen({ commanderId, onClose }: Props) {
             <div style={{ display: 'grid', gap: 10, minWidth: 0 }}>
               <span style={S.kicker}>그리고, {cmd.name}</span>
               <h2 style={{ ...S.h2, color: cmd.themeColor }}>{cmd.title}</h2>
-              <p style={S.p}>{COMMANDER_EPILOGUE[cmd.id] ?? DEFAULT_EPILOGUE}</p>
+              <p style={S.p}>{cmdText}</p>
             </div>
           </div>
         )}
         {isRoll && (
           <>
-            <span style={S.kicker}>새 개척민 명부</span>
+            <span style={S.kicker}>{p2 ? '일곱째 닻에 새긴 이름' : '새 개척민 명부'}</span>
             <h2 style={S.h2}>제7개척 방위대</h2>
             <ul style={S.roll}>
               {commanders.map((c) => (
@@ -77,8 +86,17 @@ export function EndingScreen({ commanderId, onClose }: Props) {
                 </li>
               ))}
             </ul>
-            <p style={{ ...S.lead, marginTop: 4 }}>그리고 이 행성의 모든 이웃. 페이즈 1 「봉인」 끝.</p>
-            <p style={{ ...S.p, marginTop: 2 }}>몇 해 뒤, 하늘에 본국 함대가 뜬다. 작전 목록에 <b>페이즈 2 「귀환선」</b>이 열렸습니다.</p>
+            {p2 ? (
+              <>
+                <p style={{ ...S.lead, marginTop: 4 }}>그리고 이 별에 남기로 한 연합 사람들. 페이즈 2 「귀환선」 끝.</p>
+                <p style={{ ...S.p, marginTop: 2, textAlign: 'center' }}><b style={{ color: '#f2e3b3' }}>{PHASE2_LAST_LINE.who}</b> 「{PHASE2_LAST_LINE.text}」</p>
+              </>
+            ) : (
+              <>
+                <p style={{ ...S.lead, marginTop: 4 }}>그리고 이 행성의 모든 이웃. 페이즈 1 「봉인」 끝.</p>
+                <p style={{ ...S.p, marginTop: 2 }}>몇 해 뒤, 하늘에 본국 함대가 뜬다. 작전 목록에 <b>페이즈 2 「귀환선」</b>이 열렸습니다.</p>
+              </>
+            )}
           </>
         )}
       </div>

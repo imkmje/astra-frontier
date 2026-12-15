@@ -11,6 +11,7 @@
 import { battleUpgrades, commanderById, unitById } from '../data/registry';
 import type { BattleCtx } from './combat';
 import { emit, sound } from './fx';
+import { bossRushInfo, chaseInfo, goalDone, heroRequired } from './goals';
 import { relicEtherPerSecond } from './relics';
 import { refreshUnitStats, resolveGlobal } from './stats';
 import type { BattleState, BattleUpgradeDef, BonusObjectiveDef, Id, ObjectiveDef, ResourceCost } from './types';
@@ -85,6 +86,7 @@ function objectiveDone(s: BattleState, ob: ObjectiveDef): boolean {
     case 'protect': return false;
     case 'escort': return !!s.convoy?.arrived;
     case 'haul': return (s.haul ?? 0) >= ob.amount;
+    case 'escape': case 'chase': case 'bossRush': return goalDone(s, ob);
   }
 }
 
@@ -122,6 +124,10 @@ export interface ObjectiveStatus {
   detail: string | null;
   /** 지도 위에 표시할 지점 */
   pointId: Id | null;
+  /** 접힌 추적기에서도 보조 설명을 늘 보인다 (남은 시간·체력처럼 계속 봐야 하는 것) */
+  pin?: boolean;
+  /** 위급: 보조 설명을 붉게 */
+  warn?: boolean;
 }
 
 export function objectiveStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus | null {
@@ -161,6 +167,45 @@ export function objectiveStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus
       const lim = ctx.mission.timeLimit;
       const left = lim ? ` · 남은 ${Math.max(0, Math.ceil(lim - s.time))}초` : '';
       return { ...base, progress: Math.min(1, got / ob.amount), detail: `챙긴 보급품 ${got}/${ob.amount}${left}`, pointId: null };
+    }
+    case 'escape': {
+      const got = s.escape?.obId === ob.id ? s.escape.count : 0;
+      const left = Math.max(0, ob.timeLimit - (s.time - s.objectiveStartedAt));
+      const hero = heroRequired(s, ob) ? (s.escape?.obId === ob.id && s.escape.heroOut ? ' · 사령관 철수 완료' : ' · 사령관도 철수해야 함') : '';
+      return {
+        ...base, progress: Math.min(1, got / Math.max(1, ob.need)), pointId: null, pin: true, warn: left <= 15,
+        detail: `철수 ${Math.min(got, ob.need)}/${ob.need}${hero} · 남은 ${Math.ceil(left)}초`,
+      };
+    }
+    case 'chase': {
+      const c = chaseInfo(s, ctx, ob);
+      const exitId = ctx.mission.map.paths.find((p) => p.id === ob.pathId)?.points.slice(-1)[0] ?? null;
+      if (!c.unit) {
+        const done = s.chase?.obId === ob.id && s.chase.down;
+        return { ...base, progress: done ? 1 : 0, pointId: exitId, pin: true, detail: done ? '표적 격파' : `표적이 ${Math.ceil(c.spawnIn)}초 뒤 나타남` };
+      }
+      const hp = c.unit.hp / c.unit.stats.maxHp;
+      const road = c.total > 0 ? Math.round((c.remaining / c.total) * 100) : 0;
+      const warn = c.eta <= (ob.warnSeconds ?? 15);
+      return {
+        ...base, progress: 1 - hp, pointId: exitId, pin: true, warn,
+        detail: `표적 체력 ${Math.ceil(hp * 100)}% · 출구까지 ${road}% (약 ${Math.ceil(c.eta)}초)${warn ? ' · 곧 빠져나감!' : ''}`,
+      };
+    }
+    case 'bossRush': {
+      const b = bossRushInfo(s, ob);
+      const n = ob.stages.length;
+      const shown = Math.min(n, b.stage + 1);
+      if (b.boss) {
+        const hp = b.boss.hp / b.boss.stats.maxHp;
+        return { ...base, progress: (b.stage + 1 - hp) / n, pointId: null, pin: true, detail: `보스 ${shown}/${n} · 체력 ${Math.ceil(hp * 100)}%` };
+      }
+      const sp = ob.stages[b.stage]?.spawnAt;
+      return {
+        ...base, progress: Math.min(1, b.stage / n), pointId: typeof sp === 'string' ? sp : null, pin: true,
+        detail: b.stage >= n ? `보스 ${n}/${n} 격파` : b.nextIn !== null ? `${b.stage === 0 ? '첫 보스' : '다음 보스'}까지 ${Math.ceil(b.nextIn)}초 · ${b.stage}/${n} 격파` : `보스 ${shown}/${n}`,
+        warn: b.nextIn !== null && b.nextIn <= 5,
+      };
     }
     case 'escort': {
       const c = s.convoy;

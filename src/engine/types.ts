@@ -60,7 +60,9 @@ export type StatKey =
   | 'alloyIncome' | 'etherIncome'
   | 'startAlloy' | 'startEther'
   /** 4.85 지휘 궤도 연구 (전역): 영웅 부활 시간·궁극기 충전 속도·궁극기 시작 충전·장치 충전 속도·장치 범위·개척 데이터·경험치 배율 */
-  | 'heroRespawn' | 'ultCharge' | 'ultStart' | 'ultBossCap' | 'mechCharge' | 'mechArea' | 'dataReward' | 'expReward';
+  | 'heroRespawn' | 'ultCharge' | 'ultStart' | 'ultBossCap' | 'mechCharge' | 'mechArea' | 'dataReward' | 'expReward'
+  /** 심연 등반 유물 (전역): 기지가 받는 피해 배율 · 방어 시설 비용 배율 · 적을 쓰러뜨리면 곁의 내 병력이 최대 체력의 이 비율만큼 회복 */
+  | 'baseDamageTaken' | 'defenseCost' | 'killHeal';
 
 /** 버프/디버프 대상 필터. 비어 있으면 "모든 아군 유닛" */
 export interface UnitFilter {
@@ -203,6 +205,8 @@ export interface UnitStats {
   sightRange?: number;
   /** 받는 피해 배율. 데이터에 적지 않는다: 'damageTaken' 수정자로만 바뀐다 (기본 1) */
   damageTaken?: number;
+  /** 11장 방패: 겨눈 쪽(포탑 방향) 좌우 FRONT_GUARD_ARC 안에서 날아온 직격 피해를 이 비율만큼 막는다. 옆·뒤와 범위 피해는 그대로 */
+  frontGuard?: number;
 }
 
 export interface UnitDef {
@@ -472,6 +476,8 @@ export interface HeroState {
   deaths: number;
   /** 4.54 이미 마주쳐 대사를 한 보스 uid */
   met?: number[];
+  /** 철수 목표로 전장을 빠져나갔다 (다시 나오지 않는다) */
+  evacuated?: boolean;
   /** 4.55 다음 분신을 부를 시각 */
   cloneAt?: number;
   /** 4.56 카론: 거둔 넋 수 (클수록 몸이 커지고 세진다) */
@@ -730,7 +736,31 @@ export type ObjectiveDef =
   /** (4.14) 호송: 미션의 수송대(convoy)가 경로 끝에 닿으면 달성. 수송대가 부서지면 패배 */
   | { id: Id; type: 'escort'; label: string }
   /** 5.4 외전 열차 강도: 떨어진 보급 상자를 주워 모은 양이 amount 에 닿으면 달성 */
-  | { id: Id; type: 'haul'; amount: number; label: string };
+  | { id: Id; type: 'haul'; amount: number; label: string }
+  /**
+   * 철수: 내 병력이 철수 지점(zone) 안에 dwell 초(기본 1) 머물면 빛기둥과 함께 전장에서 빠져나가고 수가 세어진다.
+   * need 기 이상 빼내면 달성, 이 목표가 시작된 뒤 timeLimit 초가 지나면 패배.
+   * hero: 주력이 영웅형 사령관이면 그 영웅도 빠져나가야 달성 (영웅이 아닌 사령관이면 무시)
+   */
+  | { id: Id; type: 'escape'; label: string; zone: { pos: Vec2; radius: number }; timeLimit: number; need: number; hero?: boolean; dwell?: number }
+  /**
+   * 추격: 이 목표가 시작되고 delay 초(기본 0) 뒤 경로(pathId) 처음에 도주 표적(unitId)이 나타나 speed(px/초)로 경로 끝(출구)을 향해 달아난다.
+   * 부수면 달성, 출구에 닿으면 패배. escorts 는 표적 곁을 따라 붙는 호위.
+   * warnSeconds: 출구까지 이 초 안쪽으로 남으면 경고 (기본 15)
+   */
+  | { id: Id; type: 'chase'; label: string; unitId: Id; pathId: Id; speed: number; delay?: number; escorts?: GoalSquadDef[]; warnSeconds?: number }
+  /**
+   * 보스 연전: stages 순서대로 보스가 하나씩 나온다. 앞 보스가 쓰러지고 다음 단계의 intermission 초가 지나야 다음 보스가 나온다
+   * (첫 보스는 목표가 시작되고 intermission 초 뒤). 마지막 보스를 쓰러뜨리면 달성.
+   * 보스와 호위는 targetPointId(기본 아군 기지)로 진격한다.
+   */
+  | { id: Id; type: 'bossRush'; label: string; stages: BossStageDef[]; targetPointId?: Id };
+
+/** 목표가 불러내는 병력 묶음 (추격 호위·보스 호위) */
+export interface GoalSquadDef { unitId: Id; count: number }
+
+/** 보스 연전의 한 단계. spawnAt = 지점 id 또는 좌표. intermission = 앞 보스가 쓰러진 뒤 기다리는 초 (첫 단계는 목표 시작부터, 기본 0·이후 8) */
+export interface BossStageDef { unitId: Id; label?: string; escorts?: GoalSquadDef[]; spawnAt: Id | Vec2; intermission?: number }
 
 export type WaveTrigger =
   | { type: 'time'; at: number }                                   // 미션 시작 후 N초
@@ -762,6 +792,11 @@ export interface WaveDef {
   pathSpeed?: number;
   /** 5.4 무전·경보 없이 조용히 나온다 (잦은 작은 웨이브용) */
   quiet?: boolean;
+  /**
+   * 5.10 편을 바꾼 병력: 적이 아니라 내 병력(내가 부리는 병력)으로 나와 targetPointId 쪽으로 공격 이동한다.
+   * 경보·예고·적 지휘 수법·격퇴 보상·정예가 없다. 무전은 radioScript 로 따로 붙인다.
+   */
+  allied?: boolean;
   /** HUD 경고를 몇 초 전부터 띄울지 */
   warningLead: number;
   /** (4.16) 적 지휘 수법. 생략하면 '어려움'에서만 몇몇 웨이브가 자동으로 고른다 */
@@ -839,7 +874,8 @@ export interface MissionDef {
    * (4.14) 호송 작전의 수송대: 경로(pathId) 처음에 아군 수송대가 나타나, 지금 목표가 'escort' 일 때 경로를 따라 나아간다.
    * 가까이(halt) 적이 있으면 멈춰 서고, 곁에 내 병력이 없어도 기다린다 → 함께 가며 길을 열어 줘야 한다. 선택·명령할 수 없다.
    */
-  convoy?: { unitId: Id; pathId: Id; speed: number; halt?: number };
+  convoy?: { unitId: Id; pathId: Id; speed: number; halt?: number;
+    /** 12장 피난: 목적지에 닿으면 수송대가 전장을 떠난다 (그 뒤로는 부서질 걱정이 없다) */ leaveOnArrive?: boolean };
   /** (4.13) 중간 보급: 정한 때(시각 또는 목표 달성 후 N초)에 자원을 한 번 받는다. 긴 작전용 */
   supplies?: Array<{ id: Id; trigger: WaveTrigger; alloy?: number; ether?: number; label: string }>;
   /**
@@ -848,6 +884,16 @@ export interface MissionDef {
    * spotterUnitId 적이 살아 있으면 간격이 spotterMul 배(기본 0.6)로 짧아진다.
    */
   orbitalStrike?: { start: number; interval: number; radius: number; damage: number; warn?: number; spotterUnitId?: Id; spotterMul?: number };
+  /**
+   * 11~12장 새어 나오는 굶주림: start 초부터 interval 마다 center 지점 둘레 range 안에서 병력이 가장 많이 모인 곳에 촉수가 솟는다.
+   * 우리 편과 연합 편을 번갈아 노리고, warn 초 뒤 반지름 radius 안의 병력을 편을 가리지 않고 친다 (연합 병력에는 enemyMul 배).
+   */
+  hungerSeep?: { center: Id; range: number; start: number; interval: number; radius: number; damage: number; warn?: number; enemyMul?: number };
+  /**
+   * 11장 지원군: 정한 때 spawnPointId 에 우리 편 병력이 나타나 targetPointId 쪽으로 싸우며 나아간다 (오텔의 연합 부대 등).
+   * 내가 부리는 병력이 된다. who 가 있으면 그 이름으로 무전 한 줄 (text)
+   */
+  reinforcements?: Array<{ id: Id; trigger: WaveTrigger; spawnPointId: Id; targetPointId: Id; groups: WaveGroupDef[]; label: string; who?: string; text?: string }>;
   /** 5.4 외전: 이 병종이 쓰러지면 그 자리에 보급 상자(값)가 떨어진다. 내 병력·AI 아군이 지나가면 줍는다 */
   loot?: Record<Id, number>;
   /** 5.4 외전: 한 번에 살아 있는 적이 이 수를 넘으면 새 적을 잠시 내보내지 않는다 (기기 부담 줄이기) */
@@ -1103,6 +1149,10 @@ export interface SaveRecords {
   /** (4.15) 원정: 끝까지 해낸 횟수, 한 원정에서 가장 많이 이긴 작전 수 */
   expeditionsDone?: number;
   expeditionBest?: number;
+  /** 심연 등반: 가장 높이 돌파한 층 (전체·사령관별), 끝낸 등반 수 */
+  abyssBest?: number;
+  abyssBestBy?: Record<Id, number>;
+  abyssRuns?: number;
 }
 
 /** 플레이 한 판 기록 (3.18). 저장 크기를 줄이려 짧은 이름을 쓴다 */
@@ -1145,7 +1195,30 @@ export interface SaveDataV1 {
   dailyGoals?: { date: string; progress: Record<Id, number>; done: Id[] };
   /** (4.15) 진행 중인 원정. 끝나거나 실패하면 지운다 */
   expedition?: ExpeditionSave;
+  /** 진행 중인 심연 등반. 끝나면 지운다 */
+  abyss?: AbyssSave;
 }
+
+/** 심연 등반: 층을 하나씩 오른다. 병력·기지 내구가 다음 층으로 이어지고, 유물이 쌓인다 */
+export interface AbyssSave {
+  /** 시작할 때 정한 난수 (작전·변수·유물 후보를 정함) */
+  seed: number;
+  /** 지금 치를 층 (1부터) */
+  floor: number;
+  /** 이번 층 작전 */
+  missionId: Id;
+  /** 지나온 층의 작전 (오래된 것부터) */
+  history: Id[];
+  /** 가진 유물 (고른 순서) */
+  relics: Id[];
+  commanderId: Id;
+  difficulty: Difficulty;
+  /** 다음 층으로 가져갈 것. hp 는 0~1 비율 */
+  carry: { baseHp: number; units: Array<{ defId: Id; hp: number }> };
+  /** 층을 이긴 뒤 아직 유물을 고르지 않았다 */
+  awaitingRelic?: boolean;
+}
+
 
 /** (4.15) 원정: 작전 몇 개를 이어서 치른다. 병력·기지 내구가 다음 작전으로 이어진다 */
 export interface ExpeditionSave {
@@ -1194,7 +1267,7 @@ export type UnitOrder =
   | { type: 'attackMove'; pos: Vec2 }               // 이동하며 마주친 적과 교전
   | { type: 'attack'; targetUid: number }           // 특정 대상 집중 공격
   | { type: 'advance'; pointId: Id; via?: Vec2; viaUntil?: number; holdUntil?: number } // (적 AI) 목표 지점으로 진격. (4.16) via 를 먼저 거치고, holdUntil 까지는 제자리
-  | { type: 'followPath'; pathId: Id; index: number };
+  | { type: 'followPath'; pathId: Id; index: number; /** 경로 이동 속도(px/초). 지정하면 웨이브 속도 대신 (추격 표적) */ speed?: number };
 
 export interface UnitState {
   /** (4.43) 영웅이 날아 내려앉은 출발점과 시각 (렌더러가 비행 연출에 쓴다) */
@@ -1491,6 +1564,9 @@ export interface BattleState {
   relicNext?: Record<Id, number>;
   /** (4.86) 다음 궤도 포격 시각 */
   orbitalNext?: number;
+  /** 11장 새어 나오는 굶주림: 다음 촉수 시각과 다음에 노릴 편 */
+  seepNext?: number;
+  seepFoe?: Side;
   /** 4.81 시설별 마지막으로 본 주인 (빼앗고 빼앗길 때 무전) */
   relicOwner?: Record<Id, Side | null>;
   /** (3.48) 작전 변수: 공세 규모·간격 배율 */
@@ -1552,7 +1628,7 @@ export interface BattleState {
   /** 무전 판단용 기록: 이미 알린 일 */
   radioFlags: Record<string, true>;
   /** (4.14) 호송 수송대 상태 */
-  convoy?: { uid: number; index: number; arrived: boolean; halted: boolean; alone?: boolean };
+  convoy?: { uid: number; index: number; arrived: boolean; halted: boolean; alone?: boolean; /** 목적지에 닿아 전장을 떠났다 (leaveOnArrive) */ gone?: boolean };
   /** 5.4 외전: 땅에 떨어진 보급 상자 */
   crateSeq?: number;
   crates?: Array<{ id: number; pos: Vec2; amount: number; until: number }>;
@@ -1560,6 +1636,14 @@ export interface BattleState {
   haul?: number;
   /** 5.4 외전: 지금 콤보·최고 콤보·마지막 처치 시각 */
   combo?: { n: number; best: number; lastAt: number };
+  /** 철수 목표 상태: 빼낸 수, 영웅이 빠져나갔는가, 유닛별 지점 안에 머문 초 */
+  escape?: { obId: Id; count: number; heroOut: boolean; dwell: Record<number, number> };
+  /** 철수 빛기둥 연출 (화면용, 잠깐 남는다) */
+  evacFx?: Array<{ pos: Vec2; at: number }>;
+  /** 추격 목표 상태: 표적 uid(아직 안 나왔으면 null), 호위 uid, 빠져나갔는가, 쓰러뜨렸는가, 경고했는가 */
+  chase?: { obId: Id; uid: number | null; escorts: number[]; escaped: boolean; down: boolean; warned: boolean };
+  /** 보스 연전 상태: 지금 단계, 살아 있는 보스 uid, 다음 보스가 나오는 시각 */
+  bossRush?: { obId: Id; stage: number; uid: number | null; nextAt: number | null };
   /** 전투 통계: 10초마다 한 번씩 기록 (결과 화면 그래프) */
   timeline: TimelineSample[];
   /** 조종 주체별 상시 수정자 (패시브·연구·레벨 보상·전투 업그레이드를 미리 합친 것) */

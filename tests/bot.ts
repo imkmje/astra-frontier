@@ -10,6 +10,7 @@ import { mechanicOf, toggleSiege } from '../src/engine/mechanics';
 import { autoUnsiege, planMechanic } from '../src/engine/mechanicAI';
 import { aiUlt, ultReady } from '../src/engine/ultimate';
 import { aiHeroRecall } from '../src/engine/hero';
+import { bossRushInfo, chaseInfo } from '../src/engine/goals';
 import { unitById } from '../src/data/registry';
 import type { BattleState, Difficulty } from '../src/engine/types';
 import type { BattleCtx } from '../src/engine/combat';
@@ -41,6 +42,17 @@ export function startBot(r: BotRun): { s: BattleState; ctx: BattleCtx } {
 
 function orderTarget(s: BattleState, ctx: BattleCtx) {
   const obj = ctx.mission.objectives[s.objectiveIndex];
+  // 철수: 철수 지점으로 / 추격: 표적(아직 안 나왔으면 출구) / 보스 연전: 나와 있는 보스
+  if (obj?.type === 'escape') return obj.zone.pos;
+  if (obj?.type === 'chase') {
+    const c = chaseInfo(s, ctx, obj);
+    if (c.unit) return c.unit.pos;
+    if (c.exit) return c.exit;
+  }
+  if (obj?.type === 'bossRush') {
+    const b = bossRushInfo(s, obj).boss;
+    if (b) return b.pos;
+  }
   // (4.14) 호송: 수송대가 다음에 갈 길목으로 앞서 간다
   if (obj?.type === 'escort' && ctx.mission.convoy) {
     const path = ctx.mission.map.paths.find((x) => x.id === ctx.mission.convoy!.pathId);
@@ -86,7 +98,8 @@ export function runBot(s: BattleState, ctx: BattleCtx, seconds: number, opts: { 
         commandMove(s, uids, defending ? th!.pos : orderTarget(s, ctx), true);
       }
     }
-    if (i % 300 === 0 && !defending) {
+    // 움직이는 표적(추격·보스)은 2초마다 다시 쫓는다
+    if ((i % 300 === 0 || (i % 60 === 0 && movingGoal(s, ctx))) && !defending) {
       // 공성 전개 중이고 적이 가까우면 그대로 둔다 (이동 명령은 전개를 풀어 버린다)
       const uids = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && !(u.siegeState !== 'mobile' && enemyNear(s, u, 340))).map((u) => u.uid);
       commandMove(s, uids, orderTarget(s, ctx), true);
@@ -98,6 +111,12 @@ export function runBot(s: BattleState, ctx: BattleCtx, seconds: number, opts: { 
     if (opts.useUlt && i % 30 === 20 && ultReady(s, 'player')) aiUlt(s, ctx, 'player');
     step(s, ctx);
   }
+}
+
+/** 지금 목표가 움직이는 표적을 쫓는 것인가 */
+function movingGoal(s: BattleState, ctx: BattleCtx): boolean {
+  const t = ctx.mission.objectives[s.objectiveIndex]?.type;
+  return t === 'chase' || t === 'bossRush' || t === 'escape';
 }
 
 const enemyNear = (s: BattleState, u: { pos: { x: number; y: number } }, r: number) =>

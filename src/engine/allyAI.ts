@@ -12,6 +12,7 @@
  * - 3.9: 사령관 고유 장치도 1초마다 판단해 쓴다(mechanicAI.planMechanic). 장치 상태는 ally.mechanic 에 따로 둔다.
  */
 import { aiHeroRecall, heroAim, heroLeap, heroUnit } from './hero';
+import { bossRushInfo, chaseInfo } from './goals';
 import { skillById, unitById } from '../data/registry';
 import { scaleEffect } from './areaScale';
 import { planSkill } from './autoplay';
@@ -178,6 +179,8 @@ function think(s: BattleState, ctx: BattleCtx, a: AllyState): void {
       return;
     }
   }
+  // 철수·추격·보스 연전: 목표가 움직이므로 지점 방어보다 먼저 챙긴다
+  if (goalOrders(s, ctx, mine)) return;
   // 4.18: 기지 밖의 내 지점(중계탑·광맥 등)에 적이 몰리면 그쪽을 막는다
   const hot = threatenedPoint(s, ctx);
   // (4.21.1) 한두 기씩 흘려 보내면 차례로 쓰러지므로, 3기 이상 모였을 때만 간다
@@ -193,6 +196,32 @@ function think(s: BattleState, ctx: BattleCtx, a: AllyState): void {
   const players = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
   if (players.length && base && d2(centroid(players), base.pos) > 500 ** 2 && mine.length >= 6) { moveAll(s, mine, centroid(players)); return; }
   moveAll(s, mine, front);
+}
+
+/**
+ * 움직이는 목표에 맞춘 명령. 명령을 내렸으면 true.
+ * - 철수: 철수 지점으로 가서 지점을 지킨다 (AI 아군은 빠져나가지 않고 내 병력이 빠질 때까지 엄호)
+ * - 추격: 도주 표적을 집중 공격 (아직 안 나왔으면 출구 쪽에서 기다린다)
+ * - 보스 연전: 보스가 나와 있으면 보스에게
+ */
+function goalOrders(s: BattleState, ctx: BattleCtx, mine: UnitState[]): boolean {
+  const ob = ctx.mission.objectives[s.objectiveIndex];
+  if (!ob) return false;
+  if (ob.type === 'escape') { moveAll(s, mine, ob.zone.pos); return true; }
+  if (ob.type === 'chase') {
+    const c = chaseInfo(s, ctx, ob);
+    if (!c.unit) { if (c.exit && c.spawnIn > 0) { moveAll(s, mine, c.exit); return true; } return false; }
+    for (const u of mine) {
+      if (u.siegeState !== 'mobile') continue;
+      u.order = { type: 'attack', targetUid: c.unit.uid };
+    }
+    return true;
+  }
+  if (ob.type === 'bossRush') {
+    const b = bossRushInfo(s, ob);
+    if (b.boss && mine.length >= 3) { moveAll(s, mine, b.boss.pos); return true; }
+  }
+  return false;
 }
 
 /** 적이 THREAT_MIN 기 이상 몰렸고, 내(플레이어) 병력이 그보다 적은 내 지점 (기지·출현 지점 제외). 가장 많이 몰린 곳 */

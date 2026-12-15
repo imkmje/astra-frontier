@@ -11,8 +11,9 @@ import { originName } from '../data/origins';
 import { Portrait } from './Portrait';
 import { SkillIcon, paintedIcon } from './SkillIcon';
 import { Icon } from './Icon';
+import { abyssRelicById, floorScale, isBossFloor, rulesAt } from '../data/abyssClimb';
 
-type Tab = 'main' | 'deputy' | 'ally' | 'enemy';
+type Tab = 'main' | 'deputy' | 'ally' | 'enemy' | 'abyss';
 
 interface Props {
   state: BattleState;
@@ -20,6 +21,8 @@ interface Props {
   loadout: Loadout;
   commanderLevel: number;
   allyLevel: number;
+  /** 심연 등반 층이면: 층·난수·가진 유물 (유물 탭을 연다) */
+  abyss?: { floor: number; seed: number; relics: string[] };
   onClose: () => void;
 }
 
@@ -28,12 +31,13 @@ const TAG: Partial<Record<UnitTag, string>> = {
   light: '경장갑', armored: '중장갑', heavy: '초중량', support: '지원', boss: '보스', train: '열차',
 };
 
-export function BattleInfo({ state, mission, loadout, commanderLevel, allyLevel, onClose }: Props) {
+export function BattleInfo({ state, mission, loadout, commanderLevel, allyLevel, abyss, onClose }: Props) {
   const main = commanderById.get(loadout.mainCommanderId);
   const ally = loadout.allyId ? commanderById.get(loadout.allyId) : undefined;
   const dep = deputyById.get(loadout.deputyId);
-  const [tab, setTab] = useState<Tab>('main');
+  const [tab, setTab] = useState<Tab>(abyss ? 'abyss' : 'main');
   const tabs: Array<{ key: Tab; label: string }> = [
+    ...(abyss ? [{ key: 'abyss' as Tab, label: `심연 ${abyss.floor}층` }] : []),
     { key: 'main', label: '내 사령관' },
     ...(dep ? [{ key: 'deputy' as Tab, label: '부관' }] : []),
     ...(ally ? [{ key: 'ally' as Tab, label: 'AI 아군' }] : []),
@@ -64,6 +68,7 @@ export function BattleInfo({ state, mission, loadout, commanderLevel, allyLevel,
             </>
           )}
           {tab === 'enemy' && <EnemyPage state={state} mission={mission} />}
+          {tab === 'abyss' && abyss && <AbyssPage abyss={abyss} />}
         </div>
       </div>
     </div>
@@ -120,6 +125,28 @@ function CommanderPage({ c, level, doctrineId, note }: { c: CommanderDef; level:
       <div style={S.chips}>
         {units.map((u) => <span key={u.id} style={S.chip} title={u.description}><b>{u.name}</b> <em style={S.meta}>{u.description}</em></span>)}
       </div>
+    </>
+  );
+}
+
+/** 심연 등반: 이번 층의 적 강화·작전 변수와 가진 유물 */
+function AbyssPage({ abyss }: { abyss: { floor: number; seed: number; relics: string[] } }) {
+  const sc = floorScale(abyss.floor);
+  const rules = rulesAt(abyss.seed, abyss.floor);
+  const counts = new Map<string, number>();
+  for (const id of abyss.relics) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return (
+    <>
+      <p style={{ ...S.text, margin: '0 0 4px' }}>
+        {abyss.floor}층{isBossFloor(abyss.floor) ? ' (보스 층)' : ''}. 적 체력 +{Math.round((sc.hp - 1) * 100)}%, 공격력 +{Math.round((sc.dmg - 1) * 100)}%.
+      </p>
+      {rules.map((r) => <Row key={r.id} name={r.name} meta="작전 변수" text={r.description} />)}
+      <div style={S.rowHead}><b style={{ fontSize: 15 }}>가진 유물 {abyss.relics.length}개</b></div>
+      {counts.size === 0 && <p style={S.text}>아직 유물이 없습니다. 층을 넘을 때마다 하나씩 고릅니다.</p>}
+      {[...counts.entries()].map(([id, n]) => {
+        const r = abyssRelicById.get(id);
+        return r ? <Row key={id} icon={<span style={{ fontSize: 22, color: '#c9a8ff' }}>{r.glyph}</span>} name={n > 1 ? `${r.name} ×${n}` : r.name} meta={r.short} text={r.text} /> : null;
+      })}
     </>
   );
 }

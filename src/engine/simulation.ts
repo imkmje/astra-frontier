@@ -3,9 +3,11 @@
  * - 고정 시간 간격(STEP)으로만 진행한다. 배속은 호출 횟수로 처리(GameLoop).
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
+import { josa } from './josa';
 import { enemyCapped, updateSideOps } from './sideOps';
 import { updateRelics } from './relics';
 import { updateOrbital } from './orbital';
+import { updateHungerSeep, updateReinforcements } from './phase2Rules';
 import { pairOf } from '../data/pairs';
 import { ARMY_CAP, HERO_ARMY_PENALTY } from './types';
 import { cleanSupplies, sortieSupplyById } from '../data/sortieSupplies';
@@ -42,6 +44,7 @@ import { defenseIdsFor } from '../data/defenses';
 import { gateDetour } from './mechanics';
 import { clearLine, findPath, navOf } from './nav';
 import { nodeEtherPerSecond, updateCapture, updateObjectives, updateUpgrades } from './objectives';
+import { chaseReachedExit, updateGoals } from './goals';
 import { refreshUnitStats, resolveForUnit, resolveGlobal } from './stats';
 import type { TimelineSample, Difficulty, UnitOrder,  BattleState, Controller, Id, Loadout, MapPointDef, MissionDef, PointState, Side, StatModifier,
   UnitState, Vec2, WaveDef, WaveForecast,
@@ -485,7 +488,7 @@ export function waveStartTime(s: BattleState, w: WaveDef): number | null {
     at = done === undefined ? null : done + w.trigger.delay * k;
   }
   // (4.82) 표적 지휘관: 앞 공세와 MARKED_WAVE_GAP 초 이상 떨어뜨린다 (간격이 줄어 공세 2~3개가 한꺼번에 기지에 붙던 문제)
-  if (at !== null && s.marked && !s.dynamicWaves.length && s.waveStartedAt[w.id] === undefined) {
+  if (at !== null && s.marked && !w.allied && !s.dynamicWaves.length && s.waveStartedAt[w.id] === undefined) {
     let last = -Infinity;
     for (const t of Object.values(s.waveStartedAt)) if (t > last) last = t;
     if (last > -Infinity) at = Math.max(at, last + (s.markedWaveGap ?? MARKED_WAVE_GAP));
@@ -518,9 +521,13 @@ export function waveSchedule(w: WaveDef, countMul = 1, elite = false): Array<{ u
 const allWaves = (s: BattleState, ctx: BattleCtx): WaveDef[] =>
   s.dynamicWaves.length ? [...ctx.mission.waves, ...s.dynamicWaves] : ctx.mission.waves;
 
+/** 웨이브 등장표. 5.10 편을 바꾼 병력(allied)은 작전 변수·정예와 상관없이 적힌 그대로 */
+const scheduleOf = (s: BattleState, w: WaveDef) => (w.allied ? waveSchedule(w) : waveSchedule(w, s.waveMods?.count ?? 1, !!s.marked));
+
 function updateWaves(s: BattleState, ctx: BattleCtx): void {
   if (ctx.mission.endless) planEndless(s, ctx);
   for (const w of allWaves(s, ctx)) {
+    if (w.allied) { updateAlliedWave(s, ctx, w); continue; }
     if (s.waveStartedAt[w.id] === undefined) {
       const at = waveStartTime(s, w);
       // 예고 시각을 막 지난 순간 경보 (HUD 경고가 뜨는 때)
@@ -537,7 +544,7 @@ function updateWaves(s: BattleState, ctx: BattleCtx): void {
         radio(s, '관제', tacticRadio(plan.tactic, ctx.pointDefs.get(plan.pointId)?.label ?? '기지'), 'warn');
       }
     }
-    const sched = waveSchedule(w, s.waveMods?.count ?? 1, !!s.marked);
+    const sched = scheduleOf(s, w);
     const elapsed = s.time - s.waveStartedAt[w.id];
     const spawnPt = ctx.pointDefs.get(w.spawnPointId);
     if (!spawnPt) continue;
@@ -553,6 +560,29 @@ function updateWaves(s: BattleState, ctx: BattleCtx): void {
       const u = spawnUnit(s, unitId, 'enemy', 'enemyAI', pos, order, w.id);
       if (u && elite) makeElite(s, u);
     }
+  }
+}
+
+/** 5.10 편을 바꾼 병력: 때가 되면 내 병력으로 나와 목표 지점으로 공격 이동한다 (경보·적 지휘·적 수 상한 없음) */
+function updateAlliedWave(s: BattleState, ctx: BattleCtx, w: WaveDef): void {
+  if (s.waveStartedAt[w.id] === undefined) {
+    const at = waveStartTime(s, w);
+    if (at === null || s.time < at) return;
+    s.waveStartedAt[w.id] = s.time;
+    s.waveSpawned[w.id] = 0;
+    const p = ctx.pointDefs.get(w.spawnPointId);
+    if (p) emit(s, 'ring', p.pos, '#8fe8ff', { life: 0.9, size: 140 });
+    sound(s, 'ready', p?.pos);
+  }
+  const sched = scheduleOf(s, w);
+  const spawnPt = ctx.pointDefs.get(w.spawnPointId);
+  if (!spawnPt) return;
+  const target = w.targetPointId ? ctx.pointDefs.get(w.targetPointId) : undefined;
+  const elapsed = s.time - s.waveStartedAt[w.id];
+  while (s.waveSpawned[w.id] < sched.length && sched[s.waveSpawned[w.id]].at <= elapsed) {
+    const { unitId } = sched[s.waveSpawned[w.id]++];
+    const pos = { x: spawnPt.pos.x + randRange(s, -30, 30), y: spawnPt.pos.y + randRange(s, -30, 30) };
+    spawnUnit(s, unitId, 'player', 'player', pos, target ? { type: 'attackMove', pos: { ...target.pos } } : { type: 'idle' }, w.id);
   }
 }
 
@@ -606,6 +636,7 @@ function updateConvoy(s: BattleState, ctx: BattleCtx, dt: number): void {
     s.convoy = { uid: u.uid, index: 1, arrived: false, halted: false };
     return;
   }
+  if (s.convoy.gone) return;
   const u = s.units.find((x) => x.uid === s.convoy!.uid);
   if (!u || u.hp <= 0) {
     s.outcome = 'defeat';
@@ -628,6 +659,13 @@ function updateConvoy(s: BattleState, ctx: BattleCtx, dt: number): void {
     else {
       s.convoy.arrived = true;
       radio(s, '관제', '수송대가 목적지에 닿았습니다!', 'info');
+      if (cv.leaveOnArrive) {
+        // 12장 피난: 목적지 안으로 들어가 전장을 떠난다
+        s.convoy.gone = true;
+        s.units = s.units.filter((x) => x.uid !== u.uid);
+        (s.evacFx ??= []).push({ pos: { x: u.pos.x, y: u.pos.y }, at: s.time });
+        emit(s, 'ring', u.pos, '#8fe8ff', { life: 0.8, size: u.radius * 4 });
+      }
     }
   }
   if (u.vel.x !== 0 || u.vel.y !== 0) u.facing = rotateToward(u.facing, Math.atan2(u.vel.y, u.vel.x), 6 * dt);
@@ -690,7 +728,7 @@ function updateBosses(s: BattleState, ctx: BattleCtx): void {
 export function forecastWaves(s: BattleState, ctx: BattleCtx, limit = 2): WaveForecast[] {
   const out: WaveForecast[] = [];
   for (const w of allWaves(s, ctx)) {
-    if (s.waveStartedAt[w.id] !== undefined) continue;
+    if (s.waveStartedAt[w.id] !== undefined || w.allied) continue;
     const at = waveStartTime(s, w);
     if (at === null) continue;
     out.push({
@@ -758,8 +796,8 @@ function composeWave(s: BattleState, E: NonNullable<MissionDef['endless']>, n: n
 /** 모든 유닛이 등장했고 살아남은 유닛이 없는 웨이브 = 막은 웨이브 */
 function updateWaveClears(s: BattleState, ctx: BattleCtx): void {
   for (const w of allWaves(s, ctx)) {
-    if (s.waveStartedAt[w.id] === undefined || s.waveClearedAt[w.id] !== undefined) continue;
-    const total = waveSchedule(w, s.waveMods?.count ?? 1, !!s.marked).length;
+    if (w.allied || s.waveStartedAt[w.id] === undefined || s.waveClearedAt[w.id] !== undefined) continue;
+    const total = scheduleOf(s, w).length;
     if ((s.waveSpawned[w.id] ?? 0) < total) continue;
     if (s.units.some((u) => u.waveId === w.id && u.hp > 0)) continue;
     s.waveClearedAt[w.id] = s.time;
@@ -1080,7 +1118,8 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
       if (!path || !next) break;
       const wave = u.waveId ? ctx.mission.waves.find((w) => w.id === u.waveId) : undefined;
       const baseSpeed = unitById.get(u.defId)?.stats.moveSpeed || speed;
-      const v = wave?.pathSpeed !== undefined ? wave.pathSpeed * (speed / baseSpeed) : speed * (wave?.pathSpeedMul ?? 1);
+      const v = o.speed !== undefined ? o.speed * (speed / baseSpeed)
+        : wave?.pathSpeed !== undefined ? wave.pathSpeed * (speed / baseSpeed) : speed * (wave?.pathSpeedMul ?? 1);
       if (moveToward(u, next.pos, v, dt)) {
         if (o.index + 1 < path.points.length) u.order = { ...o, index: o.index + 1 };
         else onPathEnd(s, ctx, u, path.points[0]);
@@ -1096,6 +1135,8 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
 
 /** 경로 끝 도달: 해당 웨이브를 감시하는 요격 목표의 통과 횟수 +1, 재진입 또는 소멸 */
 function onPathEnd(s: BattleState, ctx: BattleCtx, u: UnitState, firstPointId: Id): void {
+  // 추격 표적이 출구에 닿았다: 조용히 사라지고 목표는 실패 (goals.updateChase 가 패배로 끝낸다)
+  if (chaseReachedExit(s, u)) { u.hp = 0; return; }
   const wave = ctx.mission.waves.find((w) => w.id === u.waveId);
   for (const ob of ctx.mission.objectives) {
     if (ob.type === 'intercept' && u.waveId && ob.waveIds.includes(u.waveId)) {
@@ -1290,6 +1331,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateWaves(s, ctx);
   updateRadioScript(s, ctx);
   updateSupplies(s, ctx);
+  updateReinforcements(s, ctx);
   updateBosses(s, ctx);
 
   const units = new Map<number, UnitState>();
@@ -1310,10 +1352,12 @@ export function step(s: BattleState, ctx: BattleCtx): void {
 
   if (s.units.some((u) => u.hp <= 0)) s.units = s.units.filter((u) => u.hp > 0);
   updateConvoy(s, ctx, dt);
+  updateGoals(s, ctx, dt);
   updateWaveClears(s, ctx);
   updateCapture(s, ctx, dt);
   updateRelics(s, ctx);
   updateOrbital(s, ctx);
+  updateHungerSeep(s, ctx);
   updateSideOps(s, ctx, STEP);
   updateObjectives(s, ctx);
   radioWatch(s, ctx, prevObjective);
@@ -1323,7 +1367,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   for (const fc of ctx.mission.failConditions) {
     if (fc.type === 'protect' && (s.points[fc.pointId]?.hp ?? 1) <= 0) {
       s.outcome = 'defeat';
-      s.endReason = `${ctx.pointDefs.get(fc.pointId)?.label ?? '기지'}가 파괴되었습니다`;
+      s.endReason = `${josa(ctx.pointDefs.get(fc.pointId)?.label ?? '기지', '이/가')} 파괴되었습니다`;
       const p = ctx.pointDefs.get(fc.pointId);
       if (p) { explosionFxBig(s, p.pos, p.radius); }
     }

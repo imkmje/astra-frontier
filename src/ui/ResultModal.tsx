@@ -81,8 +81,21 @@ export interface ResultContext {
 }
 
 /** 3.47: 작전 개요와 같은 결 — 결과 띠 + 두 칸(성과·보상 / 전투 흐름) + 큰 버튼 */
-export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, onDone, onEnding }: {
+/** 심연 등반 층 결과: 이겼으면 「n층 돌파」와 계속/끝내기 단추 */
+export interface AbyssResult {
+  /** 돌파한 층 수 */
+  cleared: number;
+  /** 등반이 끝났는가 (졌거나 물러났다) */
+  ended: boolean;
+  /** 끝났을 때 받은, 또는 지금 끝내면 받을 개척 데이터 */
+  bonus: number;
+  onContinue?: () => void;
+  onEnd?: () => void;
+}
+
+export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, onDone, onEnding, abyss }: {
   summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; ctx?: ResultContext; onRetry?: () => void; onDone: () => void;
+  abyss?: AbyssResult;
   /** 4.65 마지막 작전을 이겼을 때만: 결말 보기 */
   onEnding?: () => void;
   /** 4.46 숙련 점수 (만렙 사령관만) */
@@ -93,7 +106,8 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
   const best = summary.prevBestWaves ?? 0;
   const newBest = summary.endless && summary.wavesCleared > best;
   const color = summary.endless ? 'var(--accent)' : summary.outcome === 'victory' ? 'var(--accent)' : summary.outcome === 'defeat' ? 'var(--threat)' : 'var(--ink)';
-  const title = summary.endless ? `${summary.wavesCleared}웨이브 방어` : TITLE[summary.outcome];
+  const climbing = !!abyss && !abyss.ended && summary.outcome === 'victory';
+  const title = summary.endless ? `${summary.wavesCleared}웨이브 방어` : climbing ? `${abyss!.cleared}층 돌파` : TITLE[summary.outcome];
   const partial = summary.outcome !== 'victory' && !summary.endless && !summary.noReward;
   const hasRight = (summary.timeline?.length ?? 0) >= 2 || (summary.outcome === 'victory' && (summary.outro?.length ?? 0) > 0);
   const timeText = (() => { const t = Math.round(summary.time); return t >= 60 ? `${Math.floor(t / 60)}분 ${t % 60}초` : `${t}초`; })();
@@ -111,6 +125,11 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
               </span>
             )}
             {summary.reason && <span style={{ ...R.p, color: summary.endless ? 'var(--ink-dim)' : 'var(--threat)' }}>{summary.reason}</span>}
+            {abyss && (
+              <span style={{ fontWeight: 600, color: abyss.ended ? 'var(--ink-dim)' : '#c9a8ff' }}>
+                {abyss.ended ? `심연 등반 끝, ${abyss.cleared}층 돌파. 등반 보상 개척 데이터 +${abyss.bonus}` : `다음은 ${abyss.cleared + 1}층. 유물을 하나 고르고 오른다`}
+              </span>
+            )}
           </div>
           {ctx && (
             <div style={R.lead}>
@@ -207,9 +226,14 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
         </div>
 
         <footer style={R.foot}>
-          {onRetry && <button className="rs-retry" onClick={() => { sfx.ui('confirm'); onRetry(); }}>같은 편성으로 재도전</button>}
-          {onEnding && <button className="cta rs-done" onClick={() => { sfx.ui('confirm'); onEnding(); }}>결말 보기</button>}
-          <button className={onEnding ? 'rs-retry' : 'cta rs-done'} onClick={() => { sfx.ui('back'); onDone(); }}>정비로 돌아가기</button>
+          {climbing && abyss?.onEnd ? <>
+            <button className="rs-retry" onClick={() => { sfx.ui('back'); abyss.onEnd!(); }}>등반 끝내기 (데이터 +{abyss.bonus})</button>
+            <button className="cta rs-done" onClick={() => { sfx.ui('confirm'); (abyss.onContinue ?? onDone)(); }}>다음 층으로</button>
+          </> : <>
+            {onRetry && <button className="rs-retry" onClick={() => { sfx.ui('confirm'); onRetry(); }}>같은 편성으로 재도전</button>}
+            {onEnding && <button className="cta rs-done" onClick={() => { sfx.ui('confirm'); onEnding(); }}>결말 보기</button>}
+            <button className={onEnding ? 'rs-retry' : 'cta rs-done'} onClick={() => { sfx.ui('back'); onDone(); }}>정비로 돌아가기</button>
+          </>}
         </footer>
       </div>
     </div>

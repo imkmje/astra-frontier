@@ -81,6 +81,9 @@ export function mergeSaves(a: SaveData, b: SaveData, nodes: ResearchNodeDef[]): 
     ...(ra.markedWinsBy || rb.markedWinsBy ? { markedWinsBy: Object.fromEntries([...new Set([...Object.keys(ra.markedWinsBy ?? {}), ...Object.keys(rb.markedWinsBy ?? {})])].map((id) => [id, Math.max(ra.markedWinsBy?.[id] ?? 0, rb.markedWinsBy?.[id] ?? 0)])) } : {}),
     ...(ra.expeditionsDone || rb.expeditionsDone ? { expeditionsDone: Math.max(ra.expeditionsDone ?? 0, rb.expeditionsDone ?? 0) } : {}),
     ...(ra.expeditionBest || rb.expeditionBest ? { expeditionBest: Math.max(ra.expeditionBest ?? 0, rb.expeditionBest ?? 0) } : {}),
+    ...(ra.abyssBest || rb.abyssBest ? { abyssBest: Math.max(ra.abyssBest ?? 0, rb.abyssBest ?? 0) } : {}),
+    ...(ra.abyssRuns || rb.abyssRuns ? { abyssRuns: Math.max(ra.abyssRuns ?? 0, rb.abyssRuns ?? 0) } : {}),
+    ...(ra.abyssBestBy || rb.abyssBestBy ? { abyssBestBy: Object.fromEntries([...new Set([...Object.keys(ra.abyssBestBy ?? {}), ...Object.keys(rb.abyssBestBy ?? {})])].map((id) => [id, Math.max(ra.abyssBestBy?.[id] ?? 0, rb.abyssBestBy?.[id] ?? 0)])) } : {}),
   };
   const achievements: Record<string, string> = { ...b.achievements };
   for (const [id, at] of Object.entries(a.achievements)) if (!achievements[id] || at < achievements[id]) achievements[id] = at;

@@ -11,7 +11,10 @@ import type { CommanderDef, Difficulty, MissionDef, SaveData } from '../engine/t
 import { MissionDetail, type MissionFlag } from './MissionDetail';
 import { Portrait } from './Portrait';
 
-export type OpsKind = 'story' | 'daily' | 'weekly' | 'random' | 'endless' | 'expedition';
+export type OpsKind = 'story' | 'daily' | 'weekly' | 'random' | 'endless' | 'expedition' | 'abyss';
+
+/** (4.17.2) 원정·심연 등반: 목록의 칸, 오른쪽에 보일 카드, 다음 작전, 아래 큰 단추 */
+interface LongRun { sub: string; tag: string; alert?: boolean; locked?: boolean; card: ReactNode; next?: MissionDef; difficulty?: Difficulty; cta: { label: string; disabled: boolean; onClick: () => void } }
 
 interface Props {
   missions: MissionDef[];
@@ -26,7 +29,9 @@ interface Props {
   weekly?: { missionName: string; ruleCount: number; bonusPct: number; done: boolean } | null;
   random: { name?: string; bonusPct: number };
   /** (4.17.2) 원정: 목록의 칸, 오른쪽에 보일 카드, 다음 작전, 아래 큰 단추 */
-  expedition: { sub: string; tag: string; alert?: boolean; card: ReactNode; next?: MissionDef; difficulty?: Difficulty; cta: { label: string; disabled: boolean; onClick: () => void } };
+  expedition: LongRun;
+  /** 심연 등반: 원정과 같은 꼴 */
+  abyss: LongRun;
   onPick: (kind: OpsKind, missionId?: string) => void;
   onBack: () => void;
   onNext: () => void;
@@ -94,6 +99,7 @@ export function OpsScreen(p: Props) {
                 {p.daily && special('daily', undefined, '오늘의 작전', `${p.daily.missionName}, ${p.daily.twistName}`, p.daily.done ? '오늘 보상 받음' : '첫 승리 1.5배')}
                 {p.weekly && special('weekly', undefined, '작전 변수', `${p.weekly.missionName}, 규칙 ${p.weekly.ruleCount}개`, p.weekly.done ? '이번 주 보상 받음' : `첫 승리 +${p.weekly.bonusPct}%`, 'rule')}
                 {special('expedition', undefined, '원정', p.expedition.sub, p.expedition.tag, p.expedition.alert ? 'alert' : undefined)}
+                {special('abyss', undefined, '심연 등반', p.abyss.sub, p.abyss.tag, p.abyss.alert ? 'alert' : p.abyss.locked ? 'locked' : 'abyss')}
                 {special('random', undefined, '무작위 전장', p.random.name ?? '하나를 뽑는다', `보상 +${p.random.bonusPct}%`)}
                 {endless.map((x) => special('endless', x.id, x.name, `최고 ${save.missions[x.id]?.bestWaves ?? 0}웨이브`, '연습'))}
               </div>
@@ -131,15 +137,18 @@ export function OpsScreen(p: Props) {
             </section>
           )}
         </div>
-        {kind === 'expedition' ? (
-          <div className="ops-side">
-            <div className="ops-detail" key="expedition">
-              {p.expedition.card}
-              {p.expedition.next && <div className="ops-exp-mission"><MissionDetail mission={p.expedition.next} save={save} difficulty={p.expedition.difficulty ?? p.difficulty} accent={accent} flags={[]} /></div>}
+        {kind === 'expedition' || kind === 'abyss' ? (() => {
+          const lr = kind === 'abyss' ? p.abyss : p.expedition;
+          return (
+            <div className="ops-side">
+              <div className="ops-detail" key={kind}>
+                {lr.card}
+                {lr.next && <div className="ops-exp-mission"><MissionDetail mission={lr.next} save={save} difficulty={lr.difficulty ?? p.difficulty} accent={accent} flags={[]} /></div>}
+              </div>
+              <button className="cta" data-sfx="open" disabled={p.disabled || lr.cta.disabled} onClick={lr.cta.onClick}>{lr.cta.label}</button>
             </div>
-            <button className="cta" data-sfx="open" disabled={p.disabled || p.expedition.cta.disabled} onClick={p.expedition.cta.onClick}>{p.expedition.cta.label}</button>
-          </div>
-        ) : (
+          );
+        })() : (
           <div className="ops-side">
             <div className="ops-detail" key={`${m.id}-${kind}`}>
               <MissionDetail mission={m} save={save} difficulty={p.difficulty} accent={accent} flags={p.flags} />

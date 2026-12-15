@@ -1,244 +1,441 @@
 /**
  * 5.5 심층족 전용 모양. 사람 몸이 아닌 땅속·심해 괴물.
- * - 오드라(굴의 어미): 흙빛 갑각 + 누런 빛. 굴 파는 벌레들.
- * - 크쉬르(매복 사냥꾼): 검붉은 갑각 + 주황빛. 큰 턱과 가시.
- * - 우르샤(심해 촉수): 검푸른 살 + 옅은 청록빛. 빨판 달린 촉수.
- * 앞이 +x, 위가 +y. 크기는 굽는 단계에서 병종 크기에 맞춘다.
+ * 5.10 전면 개편: 태블릿에서 작게 보여도 사령관마다 한눈에 갈리도록 실루엣과 색을 나눴다.
+ * - 오드라(굴의 어미): 황토빛 돌 갑판(각진 면) + 갑판 틈의 금빛. 낮고 둥글고 묵직한 굴 파는 짐승.
+ * - 크쉬르(매복 사냥꾼): 검붉은 갑각 + 잉걸불 주황빛. 무릎이 몸보다 높은 긴 다리, 앞으로 벌어지는 겹턱, 등가시.
+ * - 우르샤(심해 촉수): 짙은 남빛 매끈한 살 + 얼음빛 발광. 큰 눈, 굽이치는 촉수, 떠 있는 듯한 몸.
+ * 앞이 +x, 위가 +y. 크기는 굽는 단계에서 병종 크기에 맞춘다(위에서 본 가장 긴 폭 기준).
+ * 걸음·자세가 바뀌어도 부품 수와 분할 수는 늘 같아야 자세 사이를 섞을 수 있다 (ph 는 위치·각도에만 쓴다).
+ * 재질은 모두 userData.kit 를 달아 사령관 고유 색을 지킨다. 정점 색은 굽는 단계의 명암 칠하기가 덮어쓰므로 색은 재질 색으로 준다.
  */
 import * as THREE from 'three';
-import { ATTACK_POSE, IDLE_POSE, bumpy, chitin, gait, glowMat, idlePhase, limb, lit, mesh } from './frontierModels';
+import { ATTACK_POSE, IDLE_POSE, chitin, gait, glowMat, idlePhase, lit, mesh } from './frontierModels';
 
 type Build = (ph: number) => THREE.Group;
+type V3 = THREE.Vector3;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-const sphere = (sx: number, sy: number, sz: number, w = 20, h = 14) => new THREE.SphereGeometry(1, w, h).scale(sx, sy, sz);
 const TAU = Math.PI * 2;
+const UP = V(0, 1, 0), FWD = V(1, 0, 0);
 const keep = <T extends THREE.Material>(m: T): T => { m.userData.kit = true; return m; };
-const fang = () => keep(new THREE.MeshStandardMaterial({ color: 0xe8dcb0, roughness: 0.5, metalness: 0.05 }));
-const skin = (hex: number) => keep(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.35, metalness: 0.05 }));
+const skin = (hex: number, rough = 0.35) => keep(new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: 0.05 }));
+/** 돌 갑판: 각진 면(flatShading) → 명암 칠하기가 면마다 밝기를 달리해 깎은 돌처럼 보인다 */
+const stone = (hex: number) => keep(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.88, metalness: 0.02, flatShading: true }));
+const shell = (hex: number) => keep(chitin(hex));
+const glow = (hex: number, k = 2.4) => keep(glowMat(hex, k));
+const ell = (sx: number, sy: number, sz: number, w = 12, h = 8) => new THREE.SphereGeometry(1, w, h).scale(sx, sy, sz);
+/** 반구 껍질(위쪽 반) */
+const dome = (sx: number, sy: number, sz: number, w = 10, h = 4) => new THREE.SphereGeometry(1, w, h, 0, TAU, 0, Math.PI / 2).scale(sx, sy, sz);
+const sw = (ph: number, k = 1, f = 1, o = 0) => (ph >= 0 ? Math.sin(ph * TAU * f + o) * k : 0);
 
-/** 다리 n 쌍 */
-function legs(g: THREE.Object3D, ph: number, xs: number[], hipY: number, hipZ: number, reach: number, kneeUp: number, r: number, mat: THREE.Material, stride: number): void {
-  xs.forEach((hx, i) => {
+/** 두 점을 잇는 가늘어지는 원기둥 (관절 공 없이 가볍게) */
+function seg(g: THREE.Object3D, a: V3, b: V3, r1: number, r2: number, mat: THREE.Material, sides = 6): void {
+  const d = b.clone().sub(a);
+  const m = mesh(new THREE.CylinderGeometry(r2, r1, Math.max(0.001, d.length()), sides, 1), mat);
+  m.position.copy(a).addScaledVector(d, 0.5);
+  m.quaternion.setFromUnitVectors(UP, d.normalize());
+  g.add(m);
+}
+/** 밑동이 base 에 있고 dir 쪽으로 뻗은 뿔·가시·이빨 */
+function spike(g: THREE.Object3D, base: V3, dir: V3, len: number, r: number, mat: THREE.Material, sides = 5, glowing = false): void {
+  const geo = new THREE.ConeGeometry(r, len, sides).translate(0, len / 2, 0);
+  const m = glowing ? lit(geo, mat) : mesh(geo, mat);
+  m.position.copy(base); m.quaternion.setFromUnitVectors(UP, dir.clone().normalize());
+  g.add(m);
+}
+/** 다리 하나: 엉덩이 → 무릎(lift 만큼 위, out 만큼 바깥) → 발끝 */
+function leg(g: THREE.Object3D, hip: V3, foot: V3, lift: number, out: number, r: number, mat: THREE.Material, sides = 6): void {
+  const knee = hip.clone().lerp(foot, 0.42).add(V(0, lift, Math.sign(foot.z || 1) * out));
+  seg(g, hip, knee, r, r * 0.8, mat, sides); seg(g, knee, foot, r * 0.8, r * 0.22, mat, sides);
+  g.add(mesh(ell(r * 0.95, r * 0.95, r * 0.95, 6, 4), mat, knee.x, knee.y, knee.z));
+}
+/** 다리 쌍들: [엉덩이 x, 발 x, 엉덩이 높이, 엉덩이 폭, 발 폭] 마다 좌우 한 쌍. 세발 걸음으로 번갈아 딛는다 */
+function legPairs(g: THREE.Object3D, ph: number, rows: Array<[number, number, number, number, number]>, lift: number, out: number, r: number, mat: THREE.Material, stride: number, sides = 6): void {
+  rows.forEach(([hx, fx, hy, hz, fz], i) => {
     for (const s of [-1, 1]) {
       const [dx, up] = gait(ph, i, s, stride, stride * 0.8);
-      const hip = V(hx, hipY, s * hipZ), foot = V(hx * 1.3 + dx, up, s * reach);
-      const knee = hip.clone().lerp(foot, 0.45).add(V(0, kneeUp, 0));
-      limb(g, hip, knee, r, r * 0.85, mat, 5); limb(g, knee, foot, r * 0.85, r * 0.25, mat, 5);
+      leg(g, V(hx, hy, s * hz), V(fx + dx, up, s * fz), lift, out, r, mat, sides);
     }
   });
 }
-/** 마디 몸통: 앞에서 뒤로 작아지는 둥근 마디 n 개 */
-function body(g: THREE.Group, mats: THREE.Material[], x0: number, y: number, r0: number, n: number, step: number, shrink: number, wob = 0): void {
+/**
+ * 이음매 없는 굽은 관(몸통·촉수·턱): 점들을 지나는 매끈한 곡선, 굵기는 rad(0~1).
+ * flat < 1 이면 위아래로 납작하다. 끝을 가늘게 하면 뚜껑 없이도 닫혀 보인다.
+ */
+function tube(g: THREE.Object3D, pts: V3[], rad: (t: number) => number, mat: THREE.Material, sides = 10, segs = 14, flat = 1, glowing = false): void {
+  const curve = new THREE.CatmullRomCurve3(pts);
+  const geo = new THREE.TubeGeometry(curve, segs, 1, sides, false);
+  const p = geo.attributes.position as THREE.BufferAttribute, c = new THREE.Vector3(), v = new THREE.Vector3();
+  for (let i = 0; i <= segs; i++) {
+    curve.getPointAt(i / segs, c);
+    const r = rad(i / segs);
+    for (let j = 0; j <= sides; j++) {
+      const k = i * (sides + 1) + j;
+      v.fromBufferAttribute(p, k).sub(c).multiplyScalar(r); v.y *= flat; v.add(c);
+      p.setXYZ(k, v.x, v.y, v.z);
+    }
+  }
+  geo.computeVertexNormals();
+  g.add(glowing ? lit(geo, mat) : mesh(geo, mat));
+}
+/** 큰 눈: 흰자 + 빛나는 홍채 + 검은 동공 + 반짝이는 점. dir 쪽을 본다 */
+function eyeball(g: THREE.Object3D, at: V3, r: number, dir: V3, white: THREE.Material, iris: THREE.Material, pupil: THREE.Material, shine: THREE.Material): void {
+  const e = new THREE.Group(); e.position.copy(at); e.quaternion.setFromUnitVectors(FWD, dir.clone().normalize()); g.add(e);
+  const hi = r >= 0.3;
+  e.add(mesh(ell(r, r, r, hi ? 20 : 12, hi ? 14 : 8), white));
+  e.add(lit(ell(r * 0.3, r * 0.66, r * 0.66, hi ? 18 : 12, hi ? 10 : 6), iris, r * 0.78, 0, 0));
+  e.add(mesh(ell(r * 0.2, r * 0.34, r * 0.34, 10, 6), pupil, r * 0.93, 0, 0));
+  e.add(lit(ell(r * 0.1, r * 0.13, r * 0.13, 6, 4), shine, r * 0.98, r * 0.28, r * 0.22));
+}
+
+/* ═════════════ 오드라: 황토빛 돌 갑판, 틈새 금빛 ═════════════ */
+const ODR = { stone: 0x9c7034, stoneDk: 0x6a4824, flesh: 0x4a3424, tooth: 0xeadcb4, glow: 0xffc23a, egg: 0xffd466 };
+const odrMats = () => ({ st: stone(ODR.stone), dk: stone(ODR.stoneDk), fl: skin(ODR.flesh, 0.75), th: skin(ODR.tooth, 0.5), gl: glow(ODR.glow, 1.7) });
+type OdrMats = ReturnType<typeof odrMats>;
+/** 쥐며느리처럼 겹친 돌 띠 갑판 n 장 + 그 사이 금빛 틈. 앞에서 뒤로 작아진다 */
+function bands(g: THREE.Object3D, m: OdrMats, spine: V3[], n: number, w: number, h: number, len: number, shrink = 0.1): void {
   for (let i = 0; i < n; i++) {
-    const r = r0 * Math.pow(shrink, i);
-    g.add(mesh(bumpy(sphere(r * 1.1, r * 0.8, r), 0.05, 3, 5 + i), mats[i % mats.length], x0 - i * step, y + r * 0.1, Math.sin(i * 1.3) * wob));
+    const p = spine[i], k = 1 - i * shrink;
+    const d = mesh(dome(len * k, h * k, w * k, 9, 3), m.st, p.x, p.y - h * 0.18, p.z); d.rotation.z = 0.22; g.add(d);
+    if (i < n - 1) {
+      const q = spine[i + 1], mid = p.clone().lerp(q, 0.5), kk = 1 - (i + 0.5) * shrink;
+      g.add(lit(new THREE.TorusGeometry(w * kk * 0.9, 0.03, 3, 10, Math.PI).rotateY(Math.PI / 2).scale(1, (h / w) * 0.95, 1), m.gl, mid.x - len * 0.15, mid.y - h * 0.12, mid.z));
+    }
   }
 }
-/** 구부러진 촉수: 뿌리에서 끝까지 가늘어지는 마디, 안쪽에 빛 빨판 */
-function tentacle(g: THREE.Group, pts: THREE.Vector3[], r0: number, mat: THREE.Material, sucker?: THREE.Material): void {
-  for (let i = 0; i < pts.length - 1; i++) {
-    const t0 = i / (pts.length - 1), t1 = (i + 1) / (pts.length - 1);
-    limb(g, pts[i], pts[i + 1], Math.max(0.02, r0 * (1 - t0 * 0.85)), Math.max(0.015, r0 * (1 - t1 * 0.85)), mat, 6);
-    if (sucker && i % 2 === 0) g.add(lit(sphere(r0 * 0.3 * (1 - t0 * 0.7), r0 * 0.3 * (1 - t0 * 0.7), r0 * 0.3 * (1 - t0 * 0.7), 6, 4), sucker, pts[i].x, pts[i].y - r0 * 0.6 * (1 - t0), pts[i].z));
-  }
-}
-const sw = (ph: number, k = 1, f = 1) => (ph >= 0 ? Math.sin(ph * TAU * f) * k : 0);
 
-/* ───────────── 오드라: 흙빛 갑각, 누런 빛 ───────────── */
-const ODR = { shell: 0x5a4630, plate: 0x3a2e22, soft: 0x8a6a48, glow: 0xd8c25a };
-
-/** 굴벌레: 낮게 기는 마디 애벌레. 앞에 둥근 이빨 입, 등에 누런 숨구멍 */
+/** 굴벌레: 돌 띠 갑판을 두른 통통한 굴 애벌레. 앞은 둥근 이빨 입에 금빛 목구멍, 짧은 다리로 꿈틀꿈틀 */
 const odrWorm: Build = (ph) => {
-  const g = new THREE.Group(); const sh = chitin(ODR.shell), so = chitin(ODR.soft), gl = glowMat(ODR.glow, 2.4);
-  const y = 0.32 + Math.abs(sw(ph, 0.03, 2));
-  body(g, [sh, so], 0.45, y, 0.34, 5, 0.3, 0.85, ph >= 0 ? 0.05 : 0);
-  g.add(lit(new THREE.CircleGeometry(0.16, 10).rotateY(Math.PI / 2), gl, 0.84, y, 0));
-  for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; const f = mesh(new THREE.ConeGeometry(0.035, 0.16, 4).rotateZ(-Math.PI / 2), fang(), 0.84, y + Math.sin(a) * 0.17, Math.cos(a) * 0.17); g.add(f); }
-  for (let i = 0; i < 4; i++) g.add(lit(sphere(0.05, 0.04, 0.05, 6, 4), gl, 0.15 - i * 0.3, y + 0.28 * Math.pow(0.85, i), 0));
-  legs(g, ph, [0.35, -0.05, -0.45], 0.2, 0.2, 0.38, 0.1, 0.03, sh, 0.19);
+  const g = new THREE.Group(), m = odrMats(), w = ph >= 0 ? ph * TAU : 0, mv = ph >= 0 ? 1 : 0;
+  const spine = Array.from({ length: 6 }, (_, i) => V(0.7 - i * 0.28, 0.42 + Math.sin(w * 2 - i * 1.1) * 0.035 * mv, Math.sin(w - i * 0.9) * 0.05 * mv));
+  tube(g, spine, (t) => 0.06 + 0.26 * Math.pow(Math.sin(Math.PI * (0.08 + 0.86 * t)), 0.45), m.fl, 10, 14, 0.85);
+  bands(g, m, spine, 5, 0.52, 0.52, 0.27, 0.08);
+  // 머리: 돌 투구 + 둥근 입 (금빛 목구멍과 안으로 굽은 이빨 고리)
+  const hy = spine[0].y;
+  g.add(mesh(dome(0.32, 0.4, 0.46, 9, 3).rotateZ(-0.5), m.dk, 0.88, hy - 0.06, 0));
+  g.add(mesh(new THREE.TorusGeometry(0.22, 0.07, 5, 12).rotateY(Math.PI / 2), m.fl, 1.06, hy - 0.04, 0));
+  g.add(lit(new THREE.CircleGeometry(0.19, 12).rotateY(Math.PI / 2), m.gl, 1.05, hy - 0.04, 0));
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * TAU, c = Math.cos(a), s = Math.sin(a);
+    spike(g, V(1.08, hy - 0.04 + s * 0.22, c * 0.22), V(0.6, -s * 0.8, -c * 0.8), 0.17, 0.04, m.th, 4);
+  }
+  legPairs(g, ph, [[0.55, 0.65, 0.3, 0.26, 0.52], [0.2, 0.2, 0.3, 0.28, 0.56], [-0.15, -0.2, 0.3, 0.28, 0.56], [-0.5, -0.6, 0.3, 0.24, 0.5]], 0.12, 0.05, 0.055, m.dk, 0.13, 5);
   return g;
 };
 
-/** 산낭 포격충: 짧은 몸에 크게 부푼 누런 산주머니를 등에 지고, 앞으로 뻗은 대롱 주둥이 */
+/** 산낭 포격충: 땅딸막한 돌 딱정벌레가 등에 커다란 금빛 산주머니를 돌 갈비뼈로 묶어 지고, 주머니 꼭대기 대롱으로 쏘아 올린다 */
 const odrSpitter: Build = (ph) => {
-  const g = new THREE.Group(); const sh = chitin(ODR.plate), so = chitin(ODR.shell), gl = glowMat(ODR.glow, 2.2);
-  const k = 1 + sw(ph, 0.06, 2);
-  g.add(mesh(bumpy(sphere(0.5, 0.32, 0.38), 0.05, 3, 3), so, 0, 0.55, 0));
-  g.add(lit(sphere(0.42 * k, 0.48 * k, 0.4 * k), gl, -0.25, 1.05, 0));
-  for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU; limb(g, V(-0.25, 0.65, 0), V(-0.25 + Math.cos(a) * 0.38 * k, 1.2, Math.sin(a) * 0.38 * k), 0.04, 0.03, sh, 4); }
-  g.add(mesh(sphere(0.24, 0.2, 0.22), sh, 0.5, 0.65, 0));
-  limb(g, V(0.6, 0.7, 0), V(1.0, 0.95, 0), 0.08, 0.05, sh, 6);
-  g.add(lit(sphere(0.06, 0.06, 0.06, 6, 4), gl, 1.02, 0.97, 0));
-  legs(g, ph, [0.3, -0.2], 0.45, 0.22, 0.5, 0.15, 0.04, sh, 0.18);
-  return g;
-};
-
-/** 굴착 거수: 넓적한 등딱지의 두더지 딱정벌레. 앞에 삽 같은 큰 앞발 둘, 머리엔 뿔 하나 */
-const odrDigger: Build = (ph) => {
-  const g = new THREE.Group(); const sh = chitin(ODR.plate), so = chitin(ODR.shell), gl = glowMat(ODR.glow, 2.2);
-  const y = 0.95 + Math.abs(sw(ph, 0.04, 2));
-  g.add(mesh(bumpy(sphere(1.3, 0.7, 1.0), 0.08, 4, 9), sh, -0.1, y, 0));
-  for (let i = 0; i < 4; i++) g.add(mesh(new THREE.TorusGeometry(0.85 - i * 0.12, 0.05, 4, 16, Math.PI).rotateY(Math.PI / 2), so, -0.6 + i * 0.35, y + 0.15, 0));
-  g.add(mesh(bumpy(sphere(0.5, 0.45, 0.55), 0.06, 3, 4), so, 1.1, y - 0.1, 0));
-  g.add(mesh(new THREE.ConeGeometry(0.14, 0.7, 6).rotateZ(-0.6), fang(), 1.45, y + 0.35, 0));
-  for (const s of [-1, 1]) {
-    const dig = sw(ph, 0.25, 2) * s;
-    limb(g, V(0.9, y - 0.2, s * 0.45), V(1.5 + dig * 0.3, 0.35, s * 0.7), 0.16, 0.12, sh, 6);
-    g.add(mesh(new THREE.BoxGeometry(0.15, 0.45, 0.55).rotateZ(0.4), so, 1.62 + dig * 0.3, 0.3, s * 0.72));
-    g.add(lit(sphere(0.07, 0.07, 0.07, 6, 4), gl, 1.4, y + 0.05, s * 0.28));
-  }
-  legs(g, ph, [0.1, -0.8], y - 0.3, 0.55, 1.15, 0.2, 0.13, sh, 0.55);
-  return g;
-};
-
-/** 알집 운반자: 길쭉한 몸 위에 반투명 알 주머니 덩어리를 업은 짐꾼 벌레 */
-const odrEggsac: Build = (ph) => {
-  const g = new THREE.Group(); const sh = chitin(ODR.shell), gl = glowMat(ODR.glow, 1.6), egg = keep(new THREE.MeshStandardMaterial({ color: 0xe8d890, emissive: 0xd8c25a, emissiveIntensity: 0.5, transparent: true, opacity: 0.75, roughness: 0.3 }));
-  const y = 0.8 + Math.abs(sw(ph, 0.04, 2));
-  body(g, [sh], 0.7, y, 0.42, 4, 0.5, 0.9);
-  const k = 1 + sw(ph, 0.05, 1);
-  for (const [x, dy, z, r] of [[0, 0.55, 0.15, 0.38], [-0.45, 0.6, -0.2, 0.4], [-0.9, 0.5, 0.15, 0.34], [-0.3, 0.95, 0, 0.3], [0.3, 0.45, -0.25, 0.26]]) {
-    g.add(lit(sphere(r * k, r * 0.9 * k, r * k, 10, 8), egg, x, y + dy, z));
-    g.add(lit(sphere(r * 0.3, r * 0.3, r * 0.3, 6, 4), gl, x + r * 0.2, y + dy + r * 0.3, z));
-  }
-  legs(g, ph, [0.6, 0.0, -0.6], y - 0.15, 0.35, 0.85, 0.2, 0.06, sh, 0.62);
-  return g;
-};
-
-/** 굴 입구: 땅에 뚫린 둥근 구멍, 가장자리에 들린 흙과 살 주름, 안쪽에서 누런 빛 */
-const odrMouth: Build = (ph) => {
-  const g = new THREE.Group(); const dirt = keep(new THREE.MeshStandardMaterial({ color: 0x5a4630, roughness: 0.95, flatShading: true })), fl = chitin(0x7a4a34), gl = glowMat(ODR.glow, 2.4);
-  g.add(mesh(new THREE.TorusGeometry(1.1, 0.4, 8, 18).rotateX(Math.PI / 2).scale(1, 0.7, 1), dirt, 0, 0.28, 0));
-  g.add(mesh(new THREE.TorusGeometry(0.85, 0.15, 6, 18).rotateX(Math.PI / 2), fl, 0, 0.45, 0));
-  g.add(lit(new THREE.CircleGeometry(0.8, 16).rotateX(-Math.PI / 2), gl, 0, 0.2, 0));
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * TAU, r = 1.45 + (i % 3) * 0.1;
-    g.add(mesh(new THREE.DodecahedronGeometry(0.22 + (i % 2) * 0.08, 0), dirt, Math.cos(a) * r, 0.25, Math.sin(a) * r));
-  }
-  for (let i = 0; i < 5; i++) { const a = i * 1.25 + (ph >= 0 ? ph * TAU * 0.2 : 0); limb(g, V(Math.cos(a) * 0.8, 0.45, Math.sin(a) * 0.8), V(Math.cos(a) * 0.55, 0.9 + (i % 2) * 0.2, Math.sin(a) * 0.55), 0.06, 0.02, fl, 4); }
-  return g;
-};
-
-/* ───────────── 크쉬르: 검붉은 갑각, 주황빛 ───────────── */
-const KSH = { shell: 0x3a1e18, plate: 0x24130f, band: 0x7a3424, glow: 0xff7a4a };
-
-/** 송곳턱: 낮게 웅크린 사냥 벌레. 머리 양옆에 앞으로 굽은 큰 턱 둘 */
-const kshJaw: Build = (ph) => {
-  const g = new THREE.Group(); const sh = chitin(KSH.shell), bd = chitin(KSH.band), gl = glowMat(KSH.glow, 2.6);
-  const y = 0.38 + Math.abs(sw(ph, 0.03, 2));
-  body(g, [sh, bd], 0.1, y, 0.32, 3, 0.35, 0.85);
-  g.add(mesh(sphere(0.26, 0.2, 0.26), sh, 0.45, y + 0.02, 0));
-  const bite = sw(ph, 0.15, 2);
-  for (const s of [-1, 1]) {
-    const pts = [V(0.6, y, s * 0.15), V(0.85, y + 0.02, s * (0.28 + bite * 0.3)), V(1.05, y, s * 0.12)];
-    limb(g, pts[0], pts[1], 0.05, 0.04, fang(), 5); limb(g, pts[1], pts[2], 0.04, 0.01, fang(), 5);
-    g.add(lit(sphere(0.045, 0.045, 0.045, 6, 4), gl, 0.62, y + 0.12, s * 0.12));
-  }
-  legs(g, ph, [0.25, -0.1, -0.45], 0.24, 0.2, 0.42, 0.14, 0.03, sh, 0.19);
-  return g;
-};
-
-/** 가시 투척꾼: 등에 고슴도치처럼 긴 주황 가시 다발, 앞다리 하나를 쳐들어 던질 채비 */
-const kshThrower: Build = (ph) => {
-  const g = new THREE.Group(); const sh = chitin(KSH.shell), bd = chitin(KSH.band), gl = glowMat(KSH.glow, 2.2);
-  const y = 0.6 + Math.abs(sw(ph, 0.03, 2));
-  g.add(mesh(bumpy(sphere(0.48, 0.36, 0.4), 0.05, 3, 2), sh, -0.05, y, 0));
-  g.add(mesh(sphere(0.22, 0.2, 0.22), bd, 0.45, y + 0.05, 0));
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI - Math.PI / 2, tilt = 0.6 + (i % 3) * 0.15;
-    const q = mesh(new THREE.ConeGeometry(0.035, 0.7, 4), i % 2 ? fang() : gl, -0.15 + Math.sin(a) * 0.05, y + 0.45, Math.sin(a) * 0.25);
-    q.rotation.set(Math.sin(a) * 0.5, 0, tilt); g.add(q);
-  }
-  limb(g, V(0.45, y, 0.18), V(0.7, y + 0.5 + sw(ph, 0.08, 1), 0.2), 0.05, 0.03, sh, 5);
-  legs(g, ph, [0.2, -0.25], y - 0.1, 0.22, 0.5, 0.15, 0.04, sh, 0.18);
-  return g;
-};
-
-/** 덫거미: 다리가 긴 납작한 거미. 등에 주황 눈 여럿, 배 끝에 실젖 */
-const kshTrapper: Build = (ph) => {
-  const g = new THREE.Group(); const sh = chitin(KSH.plate), bd = chitin(KSH.band), gl = glowMat(KSH.glow, 2.6);
-  const y = 0.55 + Math.abs(sw(ph, 0.02, 2));
-  g.add(mesh(bumpy(sphere(0.55, 0.38, 0.5), 0.05, 3, 6), bd, -0.4, y + 0.05, 0));
-  g.add(mesh(sphere(0.34, 0.24, 0.32), sh, 0.25, y, 0));
-  for (let i = 0; i < 6; i++) g.add(lit(sphere(0.045, 0.045, 0.045, 6, 4), gl, 0.48, y + 0.1 + (i % 2) * 0.06, (i - 2.5) * 0.06));
-  g.add(lit(sphere(0.1, 0.08, 0.1, 6, 4), gl, -0.95, y, 0));
-  legs(g, ph, [0.45, 0.2, -0.05, -0.3], y + 0.05, 0.2, 0.75, 0.4, 0.03, sh, 0.61);
-  return g;
-};
-
-/** 대턱 거수: 앞이 거의 턱으로 된 육중한 괴수. 위아래로 벌어지는 큰 턱, 어깨에 가시 갑판 */
-const kshMaw: Build = (ph) => {
-  const g = new THREE.Group(); const sh = chitin(KSH.shell), pl = chitin(KSH.plate), gl = glowMat(KSH.glow, 2.4);
-  const y = 1.05 + Math.abs(sw(ph, 0.05, 2));
-  g.add(mesh(bumpy(sphere(1.2, 0.8, 0.9), 0.08, 4, 7), sh, -0.3, y, 0));
-  const open = 0.25 + Math.abs(sw(ph, 0.2, 1));
-  const top = new THREE.Group(); top.position.set(0.7, y + 0.1, 0); top.rotation.z = open; g.add(top);
-  top.add(mesh(sphere(0.75, 0.3, 0.6), pl, 0.55, 0.05, 0));
-  const bot = new THREE.Group(); bot.position.set(0.7, y - 0.1, 0); bot.rotation.z = -open * 0.6; g.add(bot);
-  bot.add(mesh(sphere(0.7, 0.25, 0.55), pl, 0.5, -0.05, 0));
-  for (let i = 0; i < 5; i++) {
-    const z = (i - 2) * 0.22;
-    top.add(mesh(new THREE.ConeGeometry(0.06, 0.3, 4).rotateX(Math.PI), fang(), 0.5 + Math.abs(z) * -0.3 + 0.4, -0.2, z));
-    bot.add(mesh(new THREE.ConeGeometry(0.06, 0.25, 4), fang(), 0.85 - Math.abs(z) * 0.3, 0.15, z));
-  }
-  g.add(lit(sphere(0.35, 0.12, 0.3, 10, 6), gl, 1.1, y, 0));
-  for (let i = 0; i < 4; i++) g.add(mesh(new THREE.ConeGeometry(0.1, 0.55, 5).rotateZ(0.5), pl, 0.1 - i * 0.35, y + 0.75 - i * 0.05, 0));
-  legs(g, ph, [0.3, -0.85], y - 0.3, 0.55, 1.1, 0.2, 0.14, pl, 0.71);
-  return g;
-};
-
-/* ───────────── 우르샤: 검푸른 살, 청록빛 ───────────── */
-const URS = { skin: 0x1e3440, dark: 0x13222c, belly: 0x5a7a88, glow: 0x9fd8e8 };
-
-/** 촉수 유생: 작은 문어. 둥근 머리 아래 짧은 촉수 여섯으로 기어 다닌다 */
-const ursTendril: Build = (ph) => {
-  const g = new THREE.Group(); const sk = skin(URS.skin), gl = glowMat(URS.glow, 2.4);
-  const y = 0.55 + Math.abs(sw(ph, 0.04, 2));
-  g.add(mesh(sphere(0.32, 0.36, 0.3), sk, -0.05, y + 0.1, 0));
-  for (const z of [-1, 1]) g.add(lit(sphere(0.05, 0.06, 0.05, 6, 4), gl, 0.22, y + 0.12, z * 0.12));
-  legs(g, ph, [0.2, -0.05, -0.3], y - 0.15, 0.12, 0.45, -0.1, 0.05, sk, 0.19);
-  return g;
-};
-
-/** 묵액 사출충: 오징어. 원뿔 몸을 앞으로 기울이고 끝에서 청록 먹물을 뿜는다, 아래로 촉수 다리 */
-const ursInker: Build = (ph) => {
-  const g = new THREE.Group(); const sk = skin(URS.dark), bl = skin(URS.belly), gl = glowMat(URS.glow, 2.4);
-  const y = 0.7 + Math.abs(sw(ph, 0.04, 2));
-  const mantle = mesh(new THREE.ConeGeometry(0.32, 1.1, 10).rotateZ(Math.PI / 2 + 0.5), sk, -0.3, y + 0.35, 0); g.add(mantle);
-  for (const s of [-1, 1]) g.add(mesh(sphere(0.25, 0.03, 0.18), bl, -0.75, y + 0.65, s * 0.2));
-  g.add(mesh(sphere(0.25, 0.22, 0.25), bl, 0.2, y + 0.05, 0));
-  for (const z of [-1, 1]) g.add(lit(sphere(0.06, 0.07, 0.06, 6, 4), gl, 0.36, y + 0.1, z * 0.16));
-  g.add(lit(sphere(0.09, 0.09, 0.09, 6, 4), gl, 0.48, y, 0));
-  legs(g, ph, [0.25, 0.0], y - 0.1, 0.15, 0.45, -0.1, 0.045, sk, 0.18);
-  return g;
-};
-
-/** 늪 거수: 진흙 덮인 큰 몸통에서 굵은 촉수 넷이 땅을 짚고, 등에서 가는 촉수가 너울거린다 */
-const ursBog: Build = (ph) => {
-  const g = new THREE.Group(); const sk = skin(URS.skin), mud = keep(new THREE.MeshStandardMaterial({ color: 0x2e3a30, roughness: 0.9, flatShading: true })), gl = glowMat(URS.glow, 2.2);
-  const y = 1.25 + Math.abs(sw(ph, 0.05, 2));
-  g.add(mesh(bumpy(sphere(1.15, 0.85, 1.0), 0.12, 4, 3), mud, -0.1, y, 0));
-  g.add(mesh(sphere(0.55, 0.45, 0.55), sk, 0.85, y - 0.05, 0));
-  for (const z of [-1, 1]) g.add(lit(sphere(0.1, 0.12, 0.1, 8, 6), gl, 1.3, y + 0.05, z * 0.22));
+  const g = new THREE.Group(), m = odrMats();
+  const sac = keep(new THREE.MeshStandardMaterial({ color: 0xffd060, emissive: 0xffa21a, emissiveIntensity: 1.35, roughness: 0.3 }));
+  const y = 0.55 + Math.abs(sw(ph, 0.03, 2)), k = 1 + sw(ph, 0.05, 2);
+  g.add(mesh(ell(0.62, 0.34, 0.5), m.fl, 0, y, 0));
+  g.add(mesh(dome(0.55, 0.4, 0.55, 10, 3), m.st, 0.1, y - 0.05, 0));
+  g.add(mesh(dome(0.32, 0.32, 0.36, 9, 3).rotateZ(-0.45), m.dk, 0.62, y - 0.08, 0));
+  for (const s of [-1, 1]) g.add(lit(ell(0.06, 0.035, 0.05, 6, 4), m.gl, 0.88, y + 0.05, s * 0.15));
+  for (const s of [-1, 1]) spike(g, V(0.9, y - 0.12, s * 0.1), V(1, -0.3, s * 0.3), 0.2, 0.05, m.th, 4);
+  // 산주머니 + 갈비뼈 세 줄
+  const sy = y + 0.55;
+  g.add(mesh(ell(0.5 * k, 0.5 * k, 0.48 * k, 14, 10), sac, -0.2, sy, 0));
   for (let i = 0; i < 3; i++) {
-    const a = (i - 1) * 0.6, t = sw(ph, 0.2, 1) + i;
-    tentacle(g, [V(-0.3, y + 0.6, Math.sin(a) * 0.4), V(-0.5, y + 1.2, Math.sin(a) * 0.6), V(-0.4 + Math.sin(t) * 0.2, y + 1.7, Math.sin(a) * 0.8), V(-0.1 + Math.sin(t) * 0.3, y + 1.9, Math.sin(a) * 0.9)], 0.12, sk, gl);
+    const a = (i - 1) * 0.55;
+    g.add(mesh(new THREE.TorusGeometry(0.52 * k, 0.05, 4, 12, Math.PI).rotateY(a), m.dk, -0.2, sy - 0.05, 0));
   }
-  legs(g, ph, [0.5, -0.6], y - 0.4, 0.55, 1.1, 0.0, 0.17, sk, 0.55);
+  g.add(mesh(new THREE.TorusGeometry(0.5, 0.06, 4, 14).rotateX(Math.PI / 2), m.st, -0.2, sy - 0.1, 0));
+  // 쏘는 대롱: 주머니 꼭대기에서 앞·위로, 끝에 금빛
+  tube(g, [V(-0.25, sy + 0.4, 0), V(-0.1, sy + 0.7, 0), V(0.15, sy + 0.86, 0)], (t) => 0.12 - t * 0.03, m.fl, 8, 6);
+  g.add(mesh(new THREE.TorusGeometry(0.1, 0.035, 4, 10).rotateY(Math.PI / 2).rotateZ(-0.5), m.st, 0.17, sy + 0.87, 0));
+  g.add(lit(ell(0.08, 0.08, 0.08, 8, 6), m.gl, 0.18, sy + 0.88, 0));
+  legPairs(g, ph, [[0.35, 0.55, y - 0.1, 0.3, 0.62], [0.0, 0.0, y - 0.1, 0.32, 0.68], [-0.35, -0.55, y - 0.1, 0.3, 0.62]], 0.16, 0.06, 0.055, m.dk, 0.15, 5);
   return g;
 };
 
-/** 심해 감시안: 공중에 뜬 커다란 눈. 청록 홍채가 앞을 보고, 아래로 가는 촉수가 늘어진다 */
+/** 굴착 거수: 둥근 돌 등딱지가 산처럼 솟은 두더지 괴수. 금빛 틈이 등을 가로지르고, 앞에 삽 같은 큰 앞발 둘 */
+const odrDigger: Build = (ph) => {
+  const g = new THREE.Group(), m = odrMats();
+  const y = 0.8 + Math.abs(sw(ph, 0.04, 2));
+  g.add(mesh(ell(1.25, 0.55, 0.85), m.fl, -0.1, y, 0));
+  // 등딱지: 겹친 큰 돌 반구 넷 (가운데가 가장 높다)
+  const plates: Array<[number, number, number, number]> = [[0.6, 0.55, 0.85, 0.95], [0.05, 0.62, 1.05, 1.1], [-0.5, 0.58, 0.95, 1.05], [-0.95, 0.48, 0.72, 0.85]];
+  plates.forEach(([x, l, h, wd], i) => {
+    const d = mesh(dome(l, h, wd, 11, 4), i % 2 ? m.dk : m.st, x, y - 0.12, 0); d.rotation.z = 0.15; g.add(d);
+    if (i < plates.length - 1) g.add(lit(new THREE.TorusGeometry(wd * 0.93, 0.035, 3, 12, Math.PI).rotateY(Math.PI / 2).scale(1, h / wd * 0.97, 1), m.gl, x - l * 0.62, y - 0.1, 0));
+  });
+  for (let i = 0; i < 3; i++) spike(g, V(0.1 - i * 0.5, y + 0.85 - i * 0.08, 0), V(-0.4, 1, 0), 0.32, 0.1, m.st, 5); // 등마루 돌기
+  // 머리: 낮고 넓은 돌 이마 + 금빛 눈 틈 + 코뿔
+  const hx = 1.15, hy = y - 0.15;
+  g.add(mesh(ell(0.45, 0.36, 0.52), m.fl, hx, hy, 0));
+  g.add(mesh(dome(0.5, 0.42, 0.58, 10, 3).rotateZ(-0.35), m.st, hx + 0.05, hy, 0));
+  for (const s of [-1, 1]) g.add(lit(ell(0.1, 0.035, 0.07, 6, 4), m.gl, hx + 0.42, hy + 0.12, s * 0.25));
+  spike(g, V(hx + 0.4, hy + 0.15, 0), V(1, 0.9, 0), 0.4, 0.12, m.th, 5);
+  // 삽 앞발: 굵은 팔 + 넓적한 돌 삽 + 발톱 셋. 걸을 때 번갈아 파헤친다
+  for (const s of [-1, 1]) {
+    const dig = sw(ph, 1, 1, s > 0 ? 0 : Math.PI);
+    const sh = V(0.85, y - 0.05, s * 0.62), el = V(1.3 + dig * 0.08, y - 0.3, s * 0.9);
+    const pad = V(1.6 + dig * 0.18, 0.64 + Math.max(0, dig) * 0.12, s * 0.95);
+    seg(g, sh, el, 0.2, 0.17, m.dk, 7); seg(g, el, pad, 0.17, 0.14, m.dk, 7);
+    g.add(mesh(ell(0.19, 0.19, 0.19, 7, 5), m.dk, el.x, el.y, el.z));
+    const blade = new THREE.Group(); blade.position.copy(pad); blade.rotation.set(0, 0, -0.55 - dig * 0.15); g.add(blade);
+    blade.add(mesh(ell(0.14, 0.48, 0.48, 8, 5), m.st, 0.05, 0, 0));
+    for (let c = -1; c <= 1; c++) spike(blade, V(0.05, -0.38, c * 0.26), V(0.25, -1, 0), 0.28, 0.07, m.th, 4);
+  }
+  legPairs(g, ph, [[-0.35, -0.3, y - 0.2, 0.6, 1.0], [-0.95, -1.15, y - 0.2, 0.55, 0.9]], 0.15, 0.08, 0.16, m.dk, 0.35, 6);
+  return g;
+};
+
+/** 알집 운반자: 길고 낮은 돌 갑판 몸, 등에 돌 아치 세 개로 묶은 금빛 알 무더기를 지고 다닌다 */
+const odrEggsac: Build = (ph) => {
+  const g = new THREE.Group(), m = odrMats();
+  const egg = keep(new THREE.MeshStandardMaterial({ color: 0xfff0b0, emissive: 0xffc23a, emissiveIntensity: 1.25, roughness: 0.25 }));
+  const w = ph >= 0 ? ph * TAU : 0, mv = ph >= 0 ? 1 : 0;
+  const spine = Array.from({ length: 6 }, (_, i) => V(0.95 - i * 0.42, 0.6 + Math.sin(w * 2 - i) * 0.03 * mv, 0));
+  tube(g, spine, (t) => 0.08 + 0.36 * Math.pow(Math.sin(Math.PI * (0.06 + 0.88 * t)), 0.4), m.fl, 10, 14, 0.8);
+  bands(g, m, spine, 5, 0.52, 0.34, 0.3, 0.06);
+  const hy = spine[0].y;
+  g.add(mesh(dome(0.34, 0.34, 0.42, 9, 3).rotateZ(-0.55), m.dk, 1.2, hy - 0.08, 0));
+  for (const s of [-1, 1]) g.add(lit(ell(0.06, 0.04, 0.05, 6, 4), m.gl, 1.42, hy + 0.06, s * 0.16));
+  for (const s of [-1, 1]) spike(g, V(1.45, hy - 0.1, s * 0.1), V(1, -0.4, s * 0.35), 0.2, 0.045, m.th, 4);
+  // 알 무더기 (숨 쉬듯 부푼다)
+  const k = 1 + sw(ph, 0.05, 1);
+  const eggs: Array<[number, number, number, number]> = [[0.45, 1.0, 0.18, 0.24], [0.1, 1.05, -0.2, 0.27], [-0.25, 1.02, 0.2, 0.28], [-0.6, 0.98, -0.12, 0.25], [-0.15, 1.38, 0, 0.24], [0.3, 1.3, -0.05, 0.2], [-0.5, 1.3, 0.12, 0.2], [-0.95, 0.92, 0.12, 0.2]];
+  for (const [x, ey, z, r] of eggs) g.add(mesh(ell(r * 1.1 * k, r * k, r * k, 10, 7), egg, x, ey + (k - 1) * 0.5, z));
+  for (const x of [0.35, -0.2, -0.75]) g.add(mesh(new THREE.TorusGeometry(0.55, 0.06, 4, 12, Math.PI), m.dk, x, 0.82, 0));
+  legPairs(g, ph, [[0.75, 0.9, 0.48, 0.32, 0.72], [0.3, 0.35, 0.48, 0.34, 0.78], [-0.15, -0.2, 0.48, 0.34, 0.78], [-0.6, -0.8, 0.48, 0.3, 0.7]], 0.18, 0.06, 0.06, m.dk, 0.16, 5);
+  return g;
+};
+
+/** 굴 아가리: 땅이 꽃잎처럼 갈라져 들린 구덩이. 안쪽으로 두 겹 이빨, 바닥 깊이 금빛 목구멍 */
+const odrMouth: Build = (ph) => {
+  const g = new THREE.Group(), m = odrMats();
+  const t = ph >= 0 ? ph * TAU : 0;
+  g.add(mesh(new THREE.CylinderGeometry(1.55, 1.95, 0.3, 14), m.dk, 0, 0.15, 0));
+  g.add(mesh(new THREE.TorusGeometry(1.0, 0.22, 5, 16).rotateX(Math.PI / 2), m.fl, 0, 0.32, 0));
+  g.add(lit(new THREE.CircleGeometry(0.95, 16).rotateX(-Math.PI / 2), m.gl, 0, 0.2, 0));
+  g.add(mesh(ell(0.45, 0.2, 0.45, 10, 6), m.fl, 0, 0.2, 0));
+  g.add(lit(ell(0.28, 0.16, 0.28, 8, 6), m.gl, 0, 0.3, 0));
+  // 갈라져 들린 돌 꽃잎 9 장 (바깥으로 젖혀진다)
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * TAU, open = 0.55 + Math.sin(t + i) * 0.05;
+    const p = new THREE.Group(); p.position.set(Math.cos(a) * 1.25, 0.25, Math.sin(a) * 1.25); p.rotation.set(0, -a, 0); g.add(p);
+    const slab = mesh(ell(0.2, 0.62, 0.42, 6, 4), i % 3 ? m.st : m.dk); p.add(slab);
+    slab.position.set(Math.sin(open) * 0.45, Math.cos(open) * 0.45, 0); slab.rotation.z = -open;
+    p.add(lit(ell(0.05, 0.3, 0.05, 4, 3), m.gl, -0.12, 0.2, 0)); // 꽃잎 밑동 틈의 금빛
+  }
+  // 이빨 두 겹: 안쪽으로 기울어 솟는다
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * TAU, c = Math.cos(a), s = Math.sin(a);
+    spike(g, V(c * 0.98, 0.35, s * 0.98), V(-c * 0.7, 1, -s * 0.7), 0.42, 0.08, m.th, 4);
+    const b = a + TAU / 24;
+    spike(g, V(Math.cos(b) * 0.66, 0.22, Math.sin(b) * 0.66), V(-Math.cos(b) * 0.9, 1, -Math.sin(b) * 0.9), 0.28, 0.06, m.th, 4);
+  }
+  return g;
+};
+
+/* ═════════════ 크쉬르: 검붉은 갑각, 잉걸불 주황빛 ═════════════ */
+const KSH = { shell: 0x2a1210, red: 0x8c2a1a, bone: 0xd8bc94, glow: 0xff6a22 };
+const kshMats = () => ({ sh: shell(KSH.shell), rd: shell(KSH.red), bn: skin(KSH.bone, 0.45), gl: glow(KSH.glow, 1.8) });
+type KshMats = ReturnType<typeof kshMats>;
+/** 등가시 줄: 밑동은 갑각, 끝에 잉걸불 */
+function backSpines(g: THREE.Object3D, m: KshMats, pts: Array<[number, number, number]>, tilt: number): void {
+  for (const [x, y, len] of pts) {
+    spike(g, V(x, y, 0), V(-tilt, 1, 0), len, len * 0.16, m.sh, 5);
+    g.add(lit(ell(len * 0.1, len * 0.16, len * 0.1, 5, 4), m.gl, x - tilt * len * 0.8 / Math.hypot(1, tilt), y + len * 0.8 / Math.hypot(1, tilt), 0));
+  }
+}
+/** 낫 같은 턱 한 짝 (뿌리 → 바깥으로 휘었다가 끝이 안으로) */
+function mandible(g: THREE.Object3D, root: V3, len: number, open: number, s: number, r: number, mat: THREE.Material): void {
+  const z0 = Math.abs(root.z);
+  tube(g, [root, V(root.x + len * 0.4, root.y + len * 0.03, s * (z0 + len * (0.12 + open * 0.45))), V(root.x + len * 0.8, root.y, s * (z0 + len * (0.08 + open * 0.4))), V(root.x + len, root.y - len * 0.04, s * (z0 * 0.5 + len * open * 0.25))], (t) => r * (1 - t * 0.85), mat, 6, 8, 0.7);
+}
+
+/** 송곳턱: 허리가 잘록한 날랜 사냥 벌레. 머리 앞에 겹으로 벌어지는 낫턱(큰 턱 + 안쪽 작은 턱), 등에 짧은 가시 */
+const kshJaw: Build = (ph) => {
+  const g = new THREE.Group(), m = kshMats();
+  const y = 0.5 + Math.abs(sw(ph, 0.03, 2));
+  g.add(mesh(ell(0.55, 0.24, 0.3), m.sh, -0.6, y + 0.08, 0).rotateZ(0.12));    // 배
+  g.add(mesh(ell(0.3, 0.2, 0.22), m.rd, 0.05, y, 0));                          // 가슴
+  g.add(mesh(ell(0.26, 0.18, 0.26), m.sh, 0.45, y - 0.02, 0));                 // 머리
+  for (const s of [-1, 1]) g.add(lit(ell(0.06, 0.05, 0.05, 6, 4), m.gl, 0.6, y + 0.1, s * 0.13));
+  const open = 0.25 + Math.abs(sw(ph, 0.25, 2));
+  for (const s of [-1, 1]) {
+    mandible(g, V(0.62, y - 0.03, s * 0.12), 1.0, open, s, 0.11, m.bn);
+    mandible(g, V(0.62, y - 0.08, s * 0.06), 0.55, open * 0.6, s, 0.06, m.rd);
+  }
+  backSpines(g, m, [[0.05, y + 0.15, 0.32], [-0.35, y + 0.22, 0.38], [-0.7, y + 0.24, 0.34], [-1.0, y + 0.16, 0.26]], 0.7);
+  legPairs(g, ph, [[0.2, 0.75, y - 0.02, 0.12, 0.7], [0.05, 0.05, y - 0.02, 0.14, 0.8], [-0.1, -0.7, y - 0.02, 0.12, 0.72]], 0.5, 0.12, 0.035, m.sh, 0.22, 5);
+  return g;
+};
+
+/** 가시 투척꾼: 등에 부채처럼 펼친 긴 가시 다발(끝마다 잉걸불), 들어 올린 꼬리 끝에 던질 가시 하나 */
+const kshThrower: Build = (ph) => {
+  const g = new THREE.Group(), m = kshMats();
+  const y = 0.6 + Math.abs(sw(ph, 0.03, 2));
+  g.add(mesh(ell(0.5, 0.3, 0.36), m.sh, -0.1, y + 0.05, 0));
+  g.add(mesh(ell(0.26, 0.2, 0.24), m.rd, 0.45, y, 0));
+  for (const s of [-1, 1]) g.add(lit(ell(0.05, 0.045, 0.045, 6, 4), m.gl, 0.66, y + 0.08, s * 0.11));
+  for (const s of [-1, 1]) mandible(g, V(0.62, y - 0.05, s * 0.08), 0.35, 0.15, s, 0.04, m.bn);
+  // 가시 부채: 등 가운데서 위·뒤로, 좌우로 펼쳐진다
+  const quiver = sw(ph, 0.06, 2);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 6 - 0.5) * 1.6, len = 1.0 - Math.abs(a) * 0.25;
+    const base = V(-0.15, y + 0.25, Math.sin(a) * 0.12), dir = V(-0.55, Math.cos(a), Math.sin(a) * 0.9 + quiver);
+    spike(g, base, dir, len, 0.05, m.sh, 5);
+    const tip = base.clone().addScaledVector(dir.normalize(), len * 0.82);
+    g.add(lit(ell(0.045, 0.1, 0.045, 5, 4), m.gl, tip.x, tip.y, tip.z));
+  }
+  // 꼬리: 뒤에서 위로 말려 올라와 앞을 겨누고, 끝에 빛나는 가시
+  const lift = sw(ph, 0.05, 1);
+  tube(g, [V(-0.55, y + 0.05, 0), V(-0.95, y + 0.35, 0), V(-0.95, y + 0.85 + lift, 0), V(-0.7, y + 1.1 + lift, 0)], (t) => 0.11 - t * 0.07, m.rd, 7, 10);
+  spike(g, V(-0.7, y + 1.1 + lift, 0), V(1, 0.15, 0), 0.4, 0.06, m.gl, 5, true);
+  legPairs(g, ph, [[0.3, 0.85, y - 0.05, 0.14, 0.72], [0.1, 0.1, y - 0.05, 0.16, 0.82], [-0.15, -0.7, y - 0.05, 0.14, 0.74]], 0.5, 0.12, 0.038, m.sh, 0.22, 5);
+  return g;
+};
+
+/** 덫꾼: 납작한 숨은 거미. 둥근 배에 잉걸불 무늬, 이마에 눈 여섯, 무릎이 높이 솟은 긴 다리 여덟 */
+const kshTrapper: Build = (ph) => {
+  const g = new THREE.Group(), m = kshMats();
+  const y = 0.55 + Math.abs(sw(ph, 0.02, 2));
+  g.add(mesh(ell(0.4, 0.2, 0.36), m.sh, 0.3, y, 0));
+  g.add(mesh(ell(0.6, 0.45, 0.55, 14, 10), m.rd, -0.55, y + 0.18, 0));
+  // 배 무늬: 잉걸불 갈매기 셋 + 실젖
+  for (let i = 0; i < 3; i++) for (const s of [-1, 1]) {
+    const gx = -0.3 - i * 0.25, b = lit(ell(0.05, 0.03, 0.2, 5, 3), m.gl, gx, y + 0.62 - i * 0.05, s * 0.1); b.rotation.y = s * 0.7; g.add(b);
+  }
+  g.add(lit(ell(0.08, 0.08, 0.08, 6, 4), m.gl, -1.12, y + 0.15, 0));
+  for (let i = 0; i < 6; i++) g.add(lit(ell(0.04, 0.04, 0.04, 5, 4), m.gl, 0.62 - (i % 2) * 0.06, y + 0.12 + (i % 2) * 0.05, (Math.floor(i / 2) - 1) * 0.08));
+  for (const s of [-1, 1]) spike(g, V(0.68, y - 0.05, s * 0.07), V(0.3, -1, 0), 0.22, 0.04, m.bn, 4);
+  legPairs(g, ph, [[0.5, 1.15, y, 0.2, 0.55], [0.38, 0.6, y, 0.24, 0.95], [0.22, -0.15, y, 0.24, 0.98], [0.08, -0.85, y, 0.2, 0.7]], 0.65, 0.15, 0.04, m.sh, 0.2, 5);
+  return g;
+};
+
+/** 아귀: 머리 전체가 네 겹 꽃잎처럼 앞으로 벌어지는 턱인 큰 사냥 괴수. 목구멍엔 잉걸불, 등에 높은 가시 줄 */
+const kshMaw: Build = (ph) => {
+  const g = new THREE.Group(), m = kshMats();
+  const y = 1.05 + Math.abs(sw(ph, 0.04, 2));
+  g.add(mesh(ell(0.85, 0.5, 0.6), m.sh, -1.0, y + 0.12, 0).rotateZ(0.1));    // 배
+  g.add(mesh(ell(0.62, 0.48, 0.58), m.rd, -0.1, y, 0));                       // 가슴
+  g.add(mesh(ell(0.45, 0.45, 0.5), m.sh, 0.45, y, 0));                        // 목
+  // 겹턱: 위턱이 크게 들리고 아래턱은 낮게 깔린다. 두 턱 가장자리에 이빨 고리, 안쪽엔 낫턱 한 쌍, 가운데 잉걸불 목구멍
+  const open = 0.6 + Math.abs(sw(ph, 0.2, 1));
+  const hinge = V(0.65, y + 0.05, 0);
+  g.add(lit(ell(0.55, 0.3, 0.45, 12, 8), m.gl, 1.05, y + 0.02, 0));
+  for (const top of [true, false]) {
+    const jaw = new THREE.Group(); jaw.position.copy(hinge); jaw.rotation.x = top ? 0 : Math.PI; g.add(jaw);
+    const leaf = new THREE.Group(); leaf.rotation.z = top ? open : 0.06 + open * 0.08; jaw.add(leaf);
+    // 오목한 껍데기 판 (볼록한 쪽이 바깥)
+    leaf.add(mesh(dome(1.05, top ? 0.42 : 0.3, 0.72, 12, 4), m.rd, 0.8, 0.04, 0));
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 6 - 0.5) * 2.4;
+      spike(leaf, V(0.8 + Math.cos(a) * 0.92, 0.06, Math.sin(a) * 0.62), V(-0.15 * Math.cos(a), -1, -0.15 * Math.sin(a)), 0.34 - Math.abs(a) * 0.08, 0.07, m.bn, 4);
+    }
+  }
+  for (const s of [-1, 1]) mandible(g, V(0.75, y - 0.05, s * 0.35), 1.05, 0.35 + open * 0.25, s, 0.1, m.bn);
+  backSpines(g, m, [[0.2, y + 0.4, 0.7], [-0.25, y + 0.42, 0.85], [-0.7, y + 0.5, 0.8], [-1.15, y + 0.5, 0.65], [-1.6, y + 0.4, 0.45]], 0.8);
+  legPairs(g, ph, [[0.2, 1.1, y - 0.1, 0.4, 1.35], [-0.15, -0.1, y - 0.1, 0.45, 1.55], [-0.5, -1.2, y - 0.1, 0.4, 1.35]], 0.9, 0.25, 0.08, m.sh, 0.45, 6);
+  return g;
+};
+
+/* ═════════════ 우르샤: 짙은 남빛 매끈한 살, 얼음빛 발광 ═════════════ */
+const URS = { skin: 0x24456e, dark: 0x0e2038, belly: 0x8aa6c0, fin: 0x3a6a96, glow: 0xa8ecff, white: 0xe8f6ff };
+const ursMats = () => ({
+  sk: skin(URS.skin, 0.28), dk: skin(URS.dark, 0.3), bl: skin(URS.belly, 0.4), fn: skin(URS.fin, 0.3), gl: glow(URS.glow, 2.6),
+  wh: skin(URS.white, 0.2), iris: glow(0x7fd8ff, 1.6),
+});
+type UrsMats = ReturnType<typeof ursMats>;
+/** 몸에 박힌 얼음빛 점 */
+function spots(g: THREE.Object3D, m: UrsMats, pts: Array<[number, number, number, number]>): void {
+  for (const [x, y, z, r] of pts) g.add(lit(ell(r, r, r, 6, 4), m.gl, x, y, z));
+}
+/** 걷는 촉수: 몸 밑에서 바깥으로 뻗어 땅을 짚고, 끝은 위로 말린다 */
+function walkArm(g: THREE.Object3D, m: UrsMats, root: V3, a: number, reach: number, r: number, dx: number, up: number, mat: THREE.Material): void {
+  const c = Math.cos(a), s = Math.sin(a);
+  const mid = V(root.x + c * reach * 0.55 + dx * 0.4, root.y * 0.45 + up * 0.5, root.z + s * reach * 0.55);
+  const foot = V(root.x + c * reach + dx, 0.02 + up, root.z + s * reach);
+  const curl = V(root.x + c * reach * 1.2 + dx, 0.12 + up, root.z + s * reach * 1.2);
+  tube(g, [root, mid, foot, curl], (t) => r * (1 - t * 0.8), mat, 7, 10);
+  g.add(lit(ell(r * 0.3, r * 0.3, r * 0.3, 5, 4), m.gl, curl.x, curl.y + r * 0.15, curl.z));
+}
+
+/** 촉수 유생: 머리가 큰 아기 문어. 동그란 두 눈, 얼음빛 점, 짧은 촉수 여섯으로 통통 기어 다닌다 */
+const ursTendril: Build = (ph) => {
+  const g = new THREE.Group(), m = ursMats();
+  const y = 0.62 + Math.abs(sw(ph, 0.04, 2));
+  g.add(mesh(ell(0.44, 0.5, 0.42, 16, 12).rotateZ(0.35), m.sk, -0.15, y + 0.25, 0));
+  g.add(mesh(ell(0.34, 0.26, 0.36, 14, 8), m.bl, 0.08, y - 0.08, 0));
+  for (const s of [-1, 1]) eyeball(g, V(0.28, y + 0.06, s * 0.2), 0.15, V(1, 0.15, s * 0.45), m.wh, m.iris, m.dk, m.gl);
+  spots(g, m, [[-0.3, y + 0.62, 0.12, 0.045], [-0.42, y + 0.5, -0.18, 0.04], [-0.05, y + 0.66, -0.08, 0.035], [-0.55, y + 0.25, 0.22, 0.04]]);
+  for (let i = 0; i < 6; i++) {
+    const a = ((i + 0.5) / 6) * TAU, [dx, up] = gait(ph, i % 3, i < 3 ? 1 : -1, 0.12, 0.1);
+    walkArm(g, m, V(Math.cos(a) * 0.15, y - 0.2, Math.sin(a) * 0.15), a, 0.62, 0.1, dx, up, m.sk);
+  }
+  return g;
+};
+
+/** 묵액 사출충: 오징어. 지느러미 달린 긴 겉몸을 뒤로 세우고, 큰 눈 아래 대롱 끝에 얼음빛 먹물 방울 */
+const ursInker: Build = (ph) => {
+  const g = new THREE.Group(), m = ursMats();
+  const y = 0.6 + Math.abs(sw(ph, 0.04, 2)), sway = sw(ph, 0.05, 1);
+  tube(g, [V(0.15, y + 0.05, 0), V(-0.2, y + 0.35, 0), V(-0.55, y + 0.7, 0), V(-0.85 + sway, y + 1.0, 0)], (t) => 0.06 + 0.28 * Math.pow(Math.sin(Math.PI * (0.25 + 0.75 * t)), 0.6), m.sk, 12, 14);
+  for (const s of [-1, 1]) {
+    const f = mesh(ell(0.34, 0.04, 0.3, 10, 4), m.fn, -0.7 + sway * 0.8, y + 0.85, s * 0.26); f.rotation.set(s * 0.45, 0, 0.75); g.add(f);
+  }
+  spots(g, m, [[-0.1, y + 0.5, 0.22, 0.045], [-0.4, y + 0.75, 0.2, 0.04], [-0.1, y + 0.5, -0.22, 0.045], [-0.4, y + 0.75, -0.2, 0.04], [-0.55 + sway, y + 0.95, 0, 0.045]]);
+  g.add(mesh(ell(0.3, 0.27, 0.32, 14, 8), m.bl, 0.22, y, 0));
+  for (const s of [-1, 1]) eyeball(g, V(0.34, y + 0.1, s * 0.2), 0.15, V(1, 0.1, s * 0.6), m.wh, m.iris, m.dk, m.gl);
+  // 먹물 대롱
+  tube(g, [V(0.35, y - 0.15, 0), V(0.6, y - 0.12, 0), V(0.78, y - 0.02, 0)], (t) => 0.08 - t * 0.02, m.dk, 8, 6);
+  g.add(lit(ell(0.11, 0.11, 0.11, 8, 6), m.gl, 0.84, y + 0.01, 0));
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 5 - 0.5) * 2.6, s = i % 2 ? 1 : -1, [dx, up] = gait(ph, i % 3, s, 0.12, 0.1);
+    walkArm(g, m, V(0.2, y - 0.15, Math.sin(a) * 0.12), a * 0.6, 0.72, 0.1, dx, up, m.sk);
+  }
+  return g;
+};
+
+/** 늪 거수: 넓적한 아귀물고기 같은 큰 몸. 이마에서 늘어진 얼음빛 미끼 등불, 위로 솟은 두 눈, 등지느러미, 굵은 촉수 다리 넷 */
+const ursBog: Build = (ph) => {
+  const g = new THREE.Group(), m = ursMats();
+  const y = 0.88 + Math.abs(sw(ph, 0.05, 2)), bob = sw(ph, 0.08, 1);
+  g.add(mesh(ell(1.2, 0.72, 1.0, 18, 12), m.sk, 0, y + 0.1, 0));
+  g.add(mesh(ell(1.05, 0.42, 0.85, 16, 8), m.bl, 0.12, y - 0.22, 0));
+  // 넓은 입: 어두운 틈과 옅은 입술
+  g.add(mesh(new THREE.TorusGeometry(0.62, 0.06, 4, 14, Math.PI).rotateX(Math.PI / 2).rotateY(Math.PI / 2), m.bl, 0.62, y - 0.08, 0));
+  g.add(mesh(ell(0.12, 0.05, 0.6, 8, 4), m.dk, 1.08, y - 0.06, 0));
+  for (const s of [-1, 1]) eyeball(g, V(0.72, y + 0.62, s * 0.42), 0.22, V(1, 0.35, s * 0.35), m.wh, m.iris, m.dk, m.gl);
+  // 미끼 등불: 이마에서 앞으로 휘어 내려온 줄기 끝의 큰 빛 방울
+  const lure = V(1.62, y + 1.15 + bob, 0);
+  tube(g, [V(0.55, y + 0.75, 0), V(0.85, y + 1.5, 0), V(1.4, y + 1.6 + bob * 0.5, 0), lure], (t) => 0.06 - t * 0.03, m.dk, 6, 10);
+  g.add(lit(ell(0.2, 0.2, 0.2, 10, 8), m.gl, lure.x, lure.y - 0.12, lure.z));
+  // 등지느러미 셋
+  for (let i = 0; i < 3; i++) {
+    const f = mesh(ell(0.32, 0.36 - i * 0.06, 0.04, 10, 6), m.fn, -0.15 - i * 0.42, y + 0.8 - i * 0.08, 0); f.rotation.z = 0.5; g.add(f);
+  }
+  spots(g, m, [[0.2, y + 0.3, 0.92, 0.06], [-0.3, y + 0.35, 0.9, 0.05], [-0.75, y + 0.25, 0.7, 0.05], [0.2, y + 0.3, -0.92, 0.06], [-0.3, y + 0.35, -0.9, 0.05], [-0.75, y + 0.25, -0.7, 0.05]]);
+  // 굵은 촉수 다리 넷
+  ([[0.5, 0.75], [-0.6, 0.7]] as const).forEach(([x, z], i) => {
+    for (const s of [-1, 1]) {
+      const [dx, up] = gait(ph, i, s, 0.3, 0.22);
+      walkArm(g, m, V(x, y - 0.25, s * z * 0.6), s * (x > 0 ? 1.0 : 2.1), 0.95, 0.3, dx, up, m.sk);
+    }
+  });
+  return g;
+};
+
+/** 심해 감시안: 해파리 갓을 쓴 커다란 눈 하나가 둥실 떠 있다. 갓 가장자리 얼음빛 테, 아래로 빛나는 가는 촉수 */
 const ursEye: Build = (ph) => {
-  const g = new THREE.Group(); const sk = skin(URS.dark), white = keep(new THREE.MeshStandardMaterial({ color: 0xd8e4e0, roughness: 0.25 })), gl = glowMat(URS.glow, 3), pupil = keep(new THREE.MeshStandardMaterial({ color: 0x050a0c, roughness: 0.2 }));
-  const y = 1.5 + sw(ph, 0.08, 1);
-  g.add(mesh(sphere(0.55, 0.55, 0.55), white, 0, y, 0));
-  g.add(mesh(sphere(0.6, 0.6, 0.6, 20, 14), sk, -0.18, y, 0));
-  g.add(lit(new THREE.CircleGeometry(0.26, 16).rotateY(Math.PI / 2), gl, 0.555, y, 0));
-  g.add(mesh(new THREE.CircleGeometry(0.1, 12).rotateY(Math.PI / 2), pupil, 0.565, y, 0));
-  for (let i = 0; i < 5; i++) {
-    const a = (i / 5) * TAU, t = sw(ph, 0.15, 1) + i;
-    tentacle(g, [V(-0.2 + Math.cos(a) * 0.25, y - 0.4, Math.sin(a) * 0.25), V(-0.3 + Math.cos(a) * 0.35, y - 0.8, Math.sin(a) * 0.35 + Math.sin(t) * 0.1), V(-0.4 + Math.cos(a) * 0.3, y - 1.2, Math.sin(a) * 0.3)], 0.06, sk);
+  const g = new THREE.Group(), m = ursMats();
+  const y = 1.45 + sw(ph, 0.08, 1), t = ph >= 0 ? ph * TAU : 0;
+  eyeball(g, V(0.08, y, 0), 0.52, V(1, 0.3, 0), m.wh, m.iris, m.dk, m.gl);
+  // 갓: 눈 뒤쪽을 감싸는 둥근 덮개 (위에서 내려다봐도 눈이 보이게 뒤로 젖혔다)
+  const hood = new THREE.Group(); hood.position.set(-0.05, y + 0.02, 0); hood.rotation.z = 1.15; g.add(hood);
+  hood.add(mesh(dome(0.66, 0.6, 0.66, 16, 6), m.sk, 0, 0, 0));
+  hood.add(lit(new THREE.TorusGeometry(0.66, 0.035, 4, 20).rotateX(Math.PI / 2), m.gl, 0, 0.0, 0));
+  hood.add(mesh(dome(0.3, 0.22, 0.3, 10, 3), m.dk, 0, 0.5, 0));
+  spots(hood, m, [[0.2, 0.5, 0.25, 0.04], [-0.3, 0.45, 0.25, 0.04], [0.2, 0.5, -0.25, 0.04], [-0.3, 0.45, -0.25, 0.04]]);
+  // 가는 촉수: 눈 아래에서 늘어져 뒤로 흐른다
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU, c = Math.cos(a) * 0.28, s = Math.sin(a) * 0.28, wv = Math.sin(t + i) * 0.08;
+    const pts = [V(-0.1 + c, y - 0.3, s), V(-0.25 + c, y - 0.7, s * 1.2 + wv), V(-0.45 + c * 0.8, y - 1.05, s * 1.1 - wv), V(-0.65 + c * 0.6, y - 1.3, s)];
+    tube(g, pts, (tt) => 0.075 * (1 - tt * 0.7), m.sk, 6, 8);
+    g.add(lit(ell(0.035, 0.035, 0.035, 5, 4), m.gl, pts[3].x, pts[3].y, pts[3].z));
   }
   return g;
 };
@@ -315,7 +512,7 @@ const ursTentacle: Build = (ph) => {
   body.setIndex(idx); body.computeVertexNormals();
   // 정점 색은 굽는 단계의 명암 칠하기(shadeModel)가 높이 명암으로 다시 칠하므로, 살빛은 재질 색으로 준다
   body.deleteAttribute('color');
-  g.add(mesh(body, skin(0x2a4553)));
+  g.add(mesh(body, skin(0x24456e)));
 
   // 빨판: 안쪽 면에 두 줄, 뿌리에서 끝으로 작아진다. 납작한 살 접시 + 청록 테두리
   const cup = skin(0x7f989c), rim = glowMat(URS.glow, 1.8), hole = keep(new THREE.MeshStandardMaterial({ color: 0x0a1418, roughness: 0.6 }));
@@ -337,6 +534,16 @@ const ursTentacle: Build = (ph) => {
     g.add(mesh(pit.translate(po.x, po.y, po.z), hole));
   }
 
+  // 5.10 등줄기 얼음빛 점: 바깥(등) 면에 한 줄, 뿌리에서 끝으로 작아진다 (개수 고정)
+  const dot = rim;
+  for (let n = 0; n < 10; n++) {
+    const s = 0.12 + (n / 9) * 0.74, f = s * TEN_RINGS, i0 = Math.min(TEN_RINGS - 1, Math.floor(f)), w = f - i0;
+    const c = ctr[i0].clone().lerp(ctr[i0 + 1], w), a0 = ang[i0] + (ang[i0 + 1] - ang[i0]) * w;
+    const at = c.clone().addScaledVector(V(-Math.cos(a0), Math.sin(a0), 0), rad(s) * 0.97);
+    const r = rad(s) * 0.17;
+    g.add(lit(ell(r, r, r, 6, 4), dot, at.x, at.y, at.z));
+  }
+
   // 땅: 진흙 구멍 + 갈라져 들린 땅덩이·돌 (자세와 무관하게 같은 자리)
   const mud = keep(new THREE.MeshStandardMaterial({ color: 0x1a201c, roughness: 0.35 }));
   const dirt = keep(new THREE.MeshStandardMaterial({ color: 0x3a3428, roughness: 0.95, flatShading: true }));
@@ -356,4 +563,6 @@ export const DEEP_MODELS: Record<string, Build> = {
   odr_worm: odrWorm, odr_spitter: odrSpitter, odr_digger: odrDigger, odr_eggsac: odrEggsac, odr_mouth: odrMouth,
   ksh_jaw: kshJaw, ksh_thrower: kshThrower, ksh_trapper: kshTrapper, ksh_maw: kshMaw,
   urs_tendril: ursTendril, urs_inker: ursInker, urs_bog: ursBog, urs_eye: ursEye, urs_tentacle: ursTentacle,
+  // 11장 닻 둘레에서 새어 나온 굶주림의 촉수: 우르샤 촉수 모양을 빌린다
+  hg_tentacle: ursTentacle,
 };

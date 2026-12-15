@@ -32,6 +32,8 @@ export interface BattleSnapshot {
     mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc };
     /** (4.15) 원정 작전 */
     expedition?: boolean;
+    /** 심연 등반 층 (층·난수·가진 유물) */
+    abyss?: { floor: number; seed: number; relics: string[] };
   };
   state: BattleState;
 }

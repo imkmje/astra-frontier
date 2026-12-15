@@ -186,7 +186,32 @@ export function validateRegistry(): ValidationIssue[] {
     for (const p of m.map.paths) p.points.forEach((id) => { if (!pts.has(id)) err(w, `경로 ${p.id}: 지점 '${id}' 없음`); });
     for (const o of [...m.objectives, ...m.failConditions]) {
       if ('pointId' in o && !pts.has(o.pointId)) err(w, `목표 ${o.id}: 지점 '${o.pointId}' 없음`);
-      if (o.type === 'intercept') o.waveIds.forEach((id) => { if (!waves.has(id)) err(w, `목표 ${o.id}: 웨이브 '${id}' 없음`); });
+      if (o.type === 'intercept') o.waveIds.forEach((id) => {
+        if (!waves.has(id)) err(w, `목표 ${o.id}: 웨이브 '${id}' 없음`);
+        else if (m.waves.find((x) => x.id === id)?.allied) err(w, `목표 ${o.id}: 편을 바꾼 웨이브 '${id}' 는 요격 대상이 될 수 없음`);
+      });
+      if (o.type === 'escape' && (o.need < 1 || o.timeLimit <= 0 || o.zone.radius <= 0)) err(w, `목표 ${o.id}: 철수 수·시간·반경은 0보다 커야 함`);
+      if (o.type === 'chase') {
+        if (!paths.has(o.pathId)) err(w, `목표 ${o.id}: 경로 '${o.pathId}' 없음`);
+        if (!unitById.has(o.unitId)) err(w, `목표 ${o.id}: 표적 유닛 '${o.unitId}' 없음`);
+        (o.escorts ?? []).forEach((g) => { if (!unitById.has(g.unitId)) err(w, `목표 ${o.id}: 호위 유닛 '${g.unitId}' 없음`); });
+      }
+      if (o.type === 'bossRush') {
+        if (!o.stages.length) err(w, `목표 ${o.id}: 보스 단계가 없음`);
+        if (o.targetPointId && !pts.has(o.targetPointId)) err(w, `목표 ${o.id}: 진격 지점 '${o.targetPointId}' 없음`);
+        o.stages.forEach((st, i) => {
+          if (!unitById.has(st.unitId)) err(w, `목표 ${o.id}: ${i + 1}단계 보스 '${st.unitId}' 없음`);
+          if (typeof st.spawnAt === 'string' && !pts.has(st.spawnAt)) err(w, `목표 ${o.id}: ${i + 1}단계 출현 지점 '${st.spawnAt}' 없음`);
+          (st.escorts ?? []).forEach((g) => { if (!unitById.has(g.unitId)) err(w, `목표 ${o.id}: 호위 유닛 '${g.unitId}' 없음`); });
+        });
+      }
+    }
+    // 11~12장 규칙: 새어 나오는 굶주림 · 지원군
+    if (m.hungerSeep && !pts.has(m.hungerSeep.center)) err(w, `새어 나오는 굶주림: 지점 '${m.hungerSeep.center}' 없음`);
+    for (const r of m.reinforcements ?? []) {
+      if (!pts.has(r.spawnPointId) || !pts.has(r.targetPointId)) err(w, `지원군 ${r.id}: 지점 없음`);
+      if (r.trigger.type === 'afterObjective' && !objs.has(r.trigger.objectiveId)) err(w, `지원군 ${r.id}: 트리거 목표 '${r.trigger.objectiveId}' 없음`);
+      r.groups.forEach((g) => { if (!unitById.has(g.unitId)) err(w, `지원군 ${r.id}: 유닛 '${g.unitId}' 없음`); });
     }
     for (const wave of m.waves) {
       const ww = `${w}.wave:${wave.id}`;
