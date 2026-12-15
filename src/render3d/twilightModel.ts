@@ -1,7 +1,7 @@
 /**
- * 아스테르의 기함 '트와일라잇' 모형 (길이 약 23, 앞이 +x, 위가 +y).
- * 겹겹의 선체·계단식 장갑판·자잘한 장비(그리블)·지휘탑·쌍열 포탑·날개·격납고·안테나·작은 창,
- * 뒤쪽 큰 엔진 뭉치(노즐 여섯)와 엔진 불꽃, 주위를 도는 호위기 넷.
+ * 아스테르의 기함 '트와일라잇' 모형 (앞이 +x, 위가 +y). 5.5: 전함꼴에서 태양족 모선 「일식 초승달」로.
+ * 검은 초승달 선체가 해를 가린 검은 달(일식)을 품고, 둘레로 빛살이 돈다. 흑금 장갑의 틈에서 금빛이 새고,
+ * 안쪽 벽의 격납 칸에서 금빛 파편꼴 함재기가 떠나 한 바퀴 돌고 돌아온다.
  * 움직이지 않는 부품은 재질마다 한 덩어리로 합쳐 그리기 횟수를 줄인다.
  */
 import * as THREE from 'three';
@@ -15,10 +15,9 @@ export interface Twilight {
   dispose(): void;
 }
 
-const HULL = 0x8c7866, DARK = 0x3a2c26, PLATE = 0xb4a28c, BRONZE = 0x9a7a58, STEEL = 0x5e4e44;
 
 /** 같은 씨앗이면 늘 같은 모양 */
-function rng(seed: number): () => number {
+export function rng(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -30,9 +29,9 @@ function rng(seed: number): () => number {
 }
 
 /** 선체 단면: 윗판(dw) · 허리(w, 높이 m) · 밑판(kw) 의 육각 */
-interface Sec { x: number; top: number; bot: number; dw: number; w: number; kw: number; m: number }
+export interface Sec { x: number; top: number; bot: number; dw: number; w: number; kw: number; m: number }
 
-function loft(secs: Sec[]): THREE.BufferGeometry {
+export function loft(secs: Sec[]): THREE.BufferGeometry {
   const ring = (s: Sec): THREE.Vector3[] => [
     new THREE.Vector3(s.x, s.top, -s.dw), new THREE.Vector3(s.x, s.top, s.dw), new THREE.Vector3(s.x, s.m, s.w),
     new THREE.Vector3(s.x, s.bot, s.kw), new THREE.Vector3(s.x, s.bot, -s.kw), new THREE.Vector3(s.x, s.m, -s.w),
@@ -59,7 +58,7 @@ function loft(secs: Sec[]): THREE.BufferGeometry {
 }
 
 /** 단면 사이를 x 로 보간 */
-function secAt(secs: Sec[], x: number): Sec {
+export function secAt(secs: Sec[], x: number): Sec {
   if (x <= secs[0].x) return secs[0];
   for (let i = 0; i + 1 < secs.length; i++) {
     const a = secs[i], b = secs[i + 1];
@@ -72,7 +71,7 @@ function secAt(secs: Sec[], x: number): Sec {
 }
 
 /** 합칠 조각 모음: 조각마다 색을 꼭짓점에 굽는다 */
-class Bin {
+export class Bin {
   parts: THREE.BufferGeometry[] = [];
   private m = new THREE.Matrix4(); private q = new THREE.Quaternion(); private e = new THREE.Euler(); private s = new THREE.Vector3(1, 1, 1);
   constructor(private rand: () => number, private jitter = 0.06) {}
@@ -90,6 +89,12 @@ class Bin {
     for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     this.parts.push(geo);
+  }
+  /** 이미 색을 구운 조각을 그대로 옮겨 넣는다 */
+  place(g: THREE.BufferGeometry, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0): void {
+    this.m.compose(new THREE.Vector3(x, y, z), this.q.setFromEuler(this.e.set(rx, ry, rz)), this.s);
+    g.applyMatrix4(this.m);
+    this.parts.push(g);
   }
   box(color: number, w: number, h: number, d: number, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0): void {
     this.add(new THREE.BoxGeometry(w, h, d), color, x, y, z, rx, ry, rz);
@@ -116,14 +121,14 @@ class Bin {
 }
 
 /** (x,z) 평면의 다각형을 두께 h 만큼 아래로 민 판 */
-function slab(pts: [number, number][], h: number): THREE.BufferGeometry {
+export function slab(pts: [number, number][], h: number): THREE.BufferGeometry {
   const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, z)));
   const g = new THREE.ExtrudeGeometry(sh, { depth: h, bevelEnabled: false });
   g.rotateX(Math.PI / 2);
   return g;
 }
 
-function gradTex(stops: [number, string][], w = 4, h = 64): THREE.Texture {
+export function gradTex(stops: [number, string][], w = 4, h = 64): THREE.Texture {
   const cv = document.createElement('canvas');
   cv.width = w; cv.height = h;
   const ctx = cv.getContext('2d')!;
@@ -135,7 +140,7 @@ function gradTex(stops: [number, string][], w = 4, h = 64): THREE.Texture {
   return t;
 }
 
-function radialTex(): THREE.Texture {
+export function radialTex(): THREE.Texture {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 64;
   const ctx = cv.getContext('2d')!;
@@ -145,422 +150,262 @@ function radialTex(): THREE.Texture {
   return new THREE.CanvasTexture(cv);
 }
 
-export function buildTwilight(accent: number): Twilight {
-  const root = new THREE.Group();
-  const body = new THREE.Group();
-  body.scale.setScalar(0.88);
-  root.add(body);
-  const rand = rng(7331);
+const BLACK = 0x1f1813, IRON = 0x352a21, DGOLD = 0x7a5c2c, GOLD = 0xc39a45;
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+interface Kit {
+  root: THREE.Group; body: THREE.Group; rand: () => number;
+  A: Bin; G: Bin; S: Bin;
+  armor: THREE.MeshStandardMaterial; glow: THREE.MeshStandardMaterial; sun: THREE.MeshStandardMaterial;
+  hot: THREE.Color; acc: THREE.Color; plumeAlpha: THREE.Texture; halo: THREE.Texture;
+  fx(color: THREE.Color, opacity: number, alphaMap?: THREE.Texture): THREE.MeshBasicMaterial;
+  ticks: ((t: number, flash: number) => void)[];
+  lights: THREE.Mesh[];
+  extra: (() => void)[];
+}
+
+function kit(accent: number, seed: number): Kit {
+  const root = new THREE.Group(), body = new THREE.Group();
+  body.scale.setScalar(0.88); root.add(body);
+  const rand = rng(seed);
   const acc = new THREE.Color(accent);
-  const hot = acc.clone().lerp(new THREE.Color(1, 0.97, 0.9), 0.6);
-
-  // ── 재질 ──
-  const armor = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.55, metalness: 0.55, flatShading: true, fog: false });
-  const glow = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 2.6, roughness: 0.4, fog: false });
-  const win = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffe6c0, emissiveIntensity: 2.4, roughness: 0.4, fog: false });
-  const plumeAlpha = gradTex([[0, '#000'], [0.55, '#333'], [0.88, '#bbb'], [1, '#fff']]);
-  const halo = radialTex();
-  const fxMat = (color: THREE.Color, opacity: number, map?: THREE.Texture, alphaMap?: THREE.Texture) => new THREE.MeshBasicMaterial({
-    color, map: map ?? null, alphaMap: alphaMap ?? null, transparent: true, opacity, blending: THREE.AdditiveBlending,
-    depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide,
-  });
-
-  const A = new Bin(rand), G = new Bin(rand, 0), W = new Bin(rand, 0);
-  const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-
-  // ── 1. 주 선체 (세 겹) ──
-  const H1: Sec[] = [
-    { x: -10, top: 0.9, bot: -1.25, dw: 1.5, w: 2.3, kw: 1.0, m: -0.1 },
-    { x: -6, top: 1.0, bot: -1.6, dw: 1.7, w: 2.6, kw: 1.1, m: -0.15 },
-    { x: 0, top: 0.95, bot: -1.5, dw: 1.6, w: 2.4, kw: 1.0, m: -0.15 },
-    { x: 5, top: 0.8, bot: -1.2, dw: 1.2, w: 1.9, kw: 0.8, m: -0.1 },
-    { x: 9, top: 0.55, bot: -0.8, dw: 0.62, w: 1.1, kw: 0.45, m: -0.05 },
-    { x: 11.6, top: 0.22, bot: -0.32, dw: 0.1, w: 0.28, kw: 0.08, m: -0.02 },
-  ];
-  A.add(loft(H1), HULL);
-  const H2: Sec[] = [
-    { x: -9.4, top: 1.6, bot: 0.85, dw: 1.0, w: 1.38, kw: 1.3, m: 1.15 },
-    { x: 3, top: 1.52, bot: 0.85, dw: 0.92, w: 1.25, kw: 1.2, m: 1.12 },
-    { x: 6.8, top: 1.0, bot: 0.7, dw: 0.3, w: 0.52, kw: 0.5, m: 0.88 },
-  ];
-  A.add(loft(H2), PLATE);
-  const H3: Sec[] = [
-    { x: -8.2, top: 2.25, bot: 1.5, dw: 0.72, w: 1.0, kw: 1.0, m: 1.85 },
-    { x: -2.6, top: 2.12, bot: 1.5, dw: 0.6, w: 0.86, kw: 0.86, m: 1.82 },
-    { x: -1.0, top: 1.62, bot: 1.5, dw: 0.28, w: 0.48, kw: 0.48, m: 1.56 },
-  ];
-  A.add(loft(H3), HULL);
-  // 뱃머리 아래 충각 (용골이 앞으로 뻗음)
-  A.add(loft([
-    { x: 4, top: -0.6, bot: -1.45, dw: 0.5, w: 0.7, kw: 0.3, m: -1.0 },
-    { x: 10.5, top: -0.25, bot: -0.7, dw: 0.25, w: 0.3, kw: 0.12, m: -0.45 },
-    { x: 12.6, top: -0.18, bot: -0.3, dw: 0.04, w: 0.06, kw: 0.03, m: -0.24 },
-  ]), STEEL);
-  // 아래 용골과 배 밑 장갑
-  A.add(loft([
-    { x: -9.2, top: -1.1, bot: -1.75, dw: 0.95, w: 1.0, kw: 0.6, m: -1.4 },
-    { x: 4.5, top: -1.0, bot: -1.6, dw: 0.75, w: 0.8, kw: 0.5, m: -1.3 },
-  ]), DARK);
-
-  // ── 2. 계단식 장갑판 (옆구리 위·아래 두 줄, 어긋나게) ──
-  for (const s of [-1, 1]) {
-    let row = 0;
-    for (let x = -9.4; x < 9.4; x += 1.05, row++) {
-      const sc = secAt(H1, x), hgt = sc.top - sc.m;
-      if (hgt < 0.3) continue;
-      const tilt = Math.atan2(sc.dw - sc.w, hgt);
-      const y = sc.m + hgt * 0.5, z = (sc.w + sc.dw) / 2 + 0.06;
-      const len = 0.92 + (row % 3 === 0 ? 0.08 : 0);
-      A.box(row % 2 ? PLATE : BRONZE, len, hgt * 0.92, 0.1, x + 0.5, y, s * z, s * tilt);
-      // 아래 장갑 (허리 아래 경사면)
-      const lh = sc.m - sc.bot, lt = Math.atan2(sc.w - sc.kw, lh);
-      if (lh > 0.4 && x > -9 && x < 7.5) A.box(row % 2 ? STEEL : DARK, len * 0.95, lh * 0.7, 0.08, x + 0.5, sc.m - lh * 0.42, s * ((sc.w + sc.kw) / 2 + 0.05 + 0.1), s * lt);
-    }
-    // 허리 띠 (가장 넓은 곳에 각진 테) + 불빛 선
-    for (let i = 0; i + 1 < H1.length; i++) {
-      const a = H1[i], b = H1[i + 1];
-      A.strip(DARK, V(a.x, a.m, s * (a.w + 0.05)), V(b.x, b.m, s * (b.w + 0.05)), 0.14, 0.16);
-      if (b.x < 11) G.strip(0, V(a.x, a.m + 0.13, s * (a.w + 0.1)), V(b.x, b.m + 0.13, s * (b.w + 0.1)), 0.05, 0.05);
-    }
-    // 2단 옆선 불빛
-    G.strip(0, V(-9.2, 1.2, s * 1.36), V(3, 1.17, s * 1.27), 0.04, 0.05);
-    // 3단 창 띠
-    G.strip(0, V(-8, 1.9, s * 0.99), V(-2.7, 1.86, s * 0.87), 0.035, 0.05);
-  }
-
-  // ── 3. 작은 창 줄 (1·2단 옆) ──
-  for (const s of [-1, 1]) {
-    for (const [yk, x0, x1] of [[0.32, -9, 8.2], [0.62, -8.6, 6]] as const) {
-      for (let x = x0; x < x1; x += 0.28) {
-        if (rand() < 0.28) continue;
-        const sc = secAt(H1, x), y = sc.m + (sc.top - sc.m) * yk;
-        const z = sc.w + (sc.dw - sc.w) * yk + 0.13;
-        W.box(0xffffff, 0.12, 0.06, 0.03, x, y, s * z, s * Math.atan2(sc.dw - sc.w, sc.top - sc.m));
-      }
-    }
-    for (let x = -9; x < 2.8; x += 0.24) {
-      if (rand() < 0.3) continue;
-      const sc = secAt(H2, x);
-      W.box(0xffffff, 0.1, 0.05, 0.03, x, sc.bot + 0.15, s * (sc.kw + 0.02));
-    }
-  }
-
-  // ── 4. 그리블: 갑판·옆구리의 자잘한 상자 ──
-  const greeble = (n: number, x0: number, x1: number, secs: Sec[], zIn: number, zOutK: number, scale: number) => {
-    for (let i = 0; i < n; i++) {
-      const x = x0 + rand() * (x1 - x0), sc = secAt(secs, x);
-      const zo = sc.dw * zOutK, s = rand() < 0.5 ? -1 : 1;
-      const z = s * (zIn + rand() * Math.max(0, zo - zIn));
-      const w = (0.15 + rand() * 0.5) * scale, d = (0.12 + rand() * 0.35) * scale, h = (0.05 + rand() * 0.2) * scale;
-      const c = [HULL, DARK, PLATE, STEEL, BRONZE][Math.floor(rand() * 5)];
-      A.box(c, w, h, d, x, sc.top + h / 2, z);
-    }
+  const hot = new THREE.Color(0xffd27a).lerp(new THREE.Color(1, 0.97, 0.9), 0.35);
+  return {
+    root, body, rand, A: new Bin(rand, 0.05), G: new Bin(rand, 0), S: new Bin(rand, 0),
+    armor: new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.38, metalness: 0.78, flatShading: true, fog: false }),
+    glow: new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 2.4, roughness: 0.4, fog: false }),
+    sun: new THREE.MeshStandardMaterial({ color: 0xffd27a, emissive: 0xffc457, emissiveIntensity: 2.6, roughness: 0.4, fog: false }),
+    hot, acc, plumeAlpha: gradTex([[0, '#000'], [0.55, '#333'], [0.88, '#bbb'], [1, '#fff']]), halo: radialTex(),
+    fx: (color, opacity, alphaMap) => new THREE.MeshBasicMaterial({ color, alphaMap: alphaMap ?? null, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false, side: THREE.DoubleSide }),
+    ticks: [], lights: [], extra: [],
   };
-  greeble(110, -9.6, 8.6, H1, 1.42, 0.97, 1);   // 1단 갑판 가장자리
-  greeble(70, -9.2, 5.8, H2, 0.05, 0.9, 0.8);   // 2단 윗면
-  greeble(36, -8, -2.8, H3, 0.05, 0.85, 0.7);   // 3단 윗면
-  // 옆구리 배관 (가로 관)
-  for (const s of [-1, 1]) {
-    for (const [y, x0, x1] of [[0.02, -8.8, 6.5], [-0.5, -8, 4]] as const) {
-      const a = secAt(H1, x0), b = secAt(H1, x1);
-      A.strip(STEEL, V(x0, y, s * (Math.max(a.w, 0.3) + 0.02)), V(x1, y, s * (Math.max(b.w, 0.3) + 0.02)), 0.07, 0.07);
-    }
-    // 늑골 같은 세로 보강재
-    for (let x = -9; x < 6; x += 1.5) {
-      const sc = secAt(H1, x);
-      A.box(DARK, 0.12, 0.6, 0.1, x, sc.m - 0.35, s * (sc.w - 0.08), s * Math.atan2(sc.w - sc.kw, sc.m - sc.bot));
-    }
-  }
+}
 
-  // ── 5. 지휘탑 ──
-  const TX = -5.6;
-  A.add(loft([
-    { x: TX - 1.3, top: 3.4, bot: 2.1, dw: 0.5, w: 0.62, kw: 0.6, m: 2.8 },
-    { x: TX + 0.6, top: 3.4, bot: 2.1, dw: 0.42, w: 0.55, kw: 0.6, m: 2.8 },
-    { x: TX + 1.4, top: 2.6, bot: 2.1, dw: 0.25, w: 0.4, kw: 0.45, m: 2.4 },
-  ]), PLATE);
-  // 함교 (양옆으로 날개처럼 튀어나온 판)
-  A.add(loft([
-    { x: TX - 0.9, top: 3.95, bot: 3.35, dw: 0.9, w: 1.25, kw: 0.8, m: 3.7 },
-    { x: TX + 0.5, top: 3.95, bot: 3.35, dw: 0.85, w: 1.2, kw: 0.75, m: 3.7 },
-    { x: TX + 0.95, top: 3.75, bot: 3.4, dw: 0.6, w: 0.9, kw: 0.6, m: 3.62 },
-  ]), HULL);
-  A.add(loft([
-    { x: TX - 0.7, top: 4.45, bot: 3.95, dw: 0.45, w: 0.55, kw: 0.55, m: 4.2 },
-    { x: TX + 0.3, top: 4.4, bot: 3.95, dw: 0.4, w: 0.5, kw: 0.55, m: 4.2 },
-  ]), PLATE);
-  A.box(DARK, 0.6, 0.25, 0.6, TX - 0.3, 4.55, 0);
-  // 함교 창 띠 (앞·옆 여러 줄)
-  for (const [y, z] of [[3.72, 1.24], [3.6, 1.18]] as const) {
-    for (const s of [-1, 1]) W.box(0xffffff, 1.3, 0.05, 0.03, TX - 0.2, y, s * z);
-  }
-  W.add(new THREE.BoxGeometry(0.04, 0.07, 1.7), 0xffffff, TX + 0.88, 3.66, 0, 0, 0, -0.4);
-  W.add(new THREE.BoxGeometry(0.04, 0.06, 0.8), 0xffffff, TX + 0.32, 4.28, 0, 0, 0, -0.2);
-  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) W.box(0xffffff, 1.6, 0.04, 0.03, TX - 0.3, 2.5 + k * 0.22, s * 0.62);
-  // 탑 앞의 감지기 돔과 거리 측정기
-  A.add(new THREE.SphereGeometry(0.32, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), PLATE, TX + 0.2, 4.6, 0.25);
-  A.box(STEEL, 0.3, 0.2, 2.0, TX + 0.1, 4.05, 0);
-  // 안테나 돛대
-  A.add(new THREE.CylinderGeometry(0.04, 0.07, 2.6, 5), DARK, TX - 0.5, 5.9, 0);
-  A.add(new THREE.CylinderGeometry(0.03, 0.05, 1.6, 5), DARK, TX - 0.1, 5.3, 0.3);
-  A.add(new THREE.CylinderGeometry(0.03, 0.05, 1.3, 5), DARK, TX - 0.9, 5.1, -0.3);
-  for (const y of [5.2, 5.75, 6.3]) A.box(DARK, 0.05, 0.05, 0.9 - (y - 5.2) * 0.4, TX - 0.5, y, 0);
-  A.add(new THREE.CylinderGeometry(0.35, 0.35, 0.04, 12), STEEL, TX - 0.5, 5.4, 0, 0.5, 0, 0.3);
-  // 뒤 등지느러미
-  A.add(new THREE.ExtrudeGeometry(new THREE.Shape([V(-10.3, 1.5, 0), V(-7.8, 1.5, 0), V(-8.9, 3.4, 0), V(-9.9, 3.6, 0)].map((v) => new THREE.Vector2(v.x, v.y))), { depth: 0.16, bevelEnabled: false }), HULL, 0, 0, -0.08);
-  G.strip(0, V(-9.9, 3.5, 0), V(-8.85, 3.32, 0), 0.2, 0.06);
+/** 흑금 파편꼴 함재기: 검은 다이아몬드 몸통, 금빛 칼날 날개 둘, 가운데 빛 */
+function shardGeo(rand: () => number): { hull: THREE.BufferGeometry; core: THREE.BufferGeometry } {
+  const b = new Bin(rand, 0.03);
+  const o = new THREE.OctahedronGeometry(0.3, 0); o.scale(2.3, 0.42, 0.62);
+  b.add(o, BLACK);
+  b.add(slab([[0.15, 0.1], [-0.62, 0.62], [-0.38, 0.14]], 0.03), GOLD, 0, 0.04, 0);
+  b.add(slab([[0.15, -0.1], [-0.62, -0.62], [-0.38, -0.14]], 0.03), GOLD, 0, 0.04, 0);
+  b.add(slab([[-0.2, 0], [-0.7, 0.06], [-0.7, -0.06]], 0.02), DGOLD, 0, 0.16, 0, Math.PI / 2, 0, 0);
+  const core = new THREE.OctahedronGeometry(0.12, 0); core.scale(2, 0.8, 0.8); core.translate(0.05, 0.06, 0);
+  return { hull: b.merge(), core };
+}
 
-  // ── 6. 날개 (뒤로 젖힌 큰 판) · 앞 카나드 · 날개 끝 포드 ──
-  for (const s of [-1, 1]) {
-    const wing: [number, number][] = [[-1.2, 2.2], [-7.8, 2.2], [-9.2, 5.6], [-7.2, 5.6]].map(([x, z]) => [x, s * z]) as [number, number][];
-    A.add(slab(wing, 0.24), BRONZE, 0, -0.35, 0);
-    A.add(slab([[-2.2, s * 2.3], [-7.2, s * 2.3], [-8.0, s * 4.6], [-6.6, s * 4.6]], 0.1), PLATE, 0, -0.25, 0);
-    // 날개 위 홈 선과 그리블
-    for (let k = 0; k < 12; k++) {
-      const zz = 2.5 + rand() * 2.6, u = (zz - 2.2) / 3.4;
-      const xl = -1.2 - 6.0 * u - 0.5, xt = -7.8 - 1.4 * u + 0.5, x = xt + rand() * Math.max(0, xl - xt);
-      A.box([DARK, STEEL, HULL][k % 3], 0.2 + rand() * 0.45, 0.08, 0.12 + rand() * 0.25, x, -0.31, s * zz);
-    }
-    G.strip(0, V(-1.3, -0.25, s * 2.25), V(-7.25, -0.25, s * 5.62), 0.05, 0.06);
-    // 끝 포드 (작은 미사일 통)
-    A.tube(STEEL, 0.28, 0.22, 3.4, -7.9, -0.36, s * 5.8, 8);
-    A.add(new THREE.ConeGeometry(0.22, 0.6, 8), PLATE, -5.9, -0.36, s * 5.8, 0, 0, -Math.PI / 2);
-    A.tube(DARK, 0.32, 0.3, 0.5, -9.6, -0.36, s * 5.8, 8);
-    G.add(new THREE.CircleGeometry(0.22, 10), 0, -9.86, -0.36, s * 5.8, 0, -Math.PI / 2, 0);
-    // 카나드
-    A.add(slab([[5.6, s * 1.6], [3.4, s * 1.95], [2.8, s * 3.1], [3.8, s * 3.1]], 0.14), BRONZE, 0, -0.2, 0);
-    G.strip(0, V(5.5, -0.28, s * 1.75), V(3.8, -0.28, s * 3.12), 0.04, 0.05);
-    // 옆 스폰슨 (포탑 받침)
-    for (const x of [-3.4, 1.2]) {
-      const sc = secAt(H1, x);
-      A.box(PLATE, 1.5, 0.34, 0.9, x, sc.top - 0.12, s * (sc.dw + 0.3));
-      A.box(DARK, 1.2, 0.3, 0.5, x, sc.top - 0.45, s * (sc.dw + 0.35), s * 0.5);
-    }
-  }
-
-  // ── 7. 배 밑 격납고 ──
-  A.box(DARK, 3.6, 0.3, 1.5, 1.0, -1.72, 0);
-  A.box(STEEL, 3.9, 0.12, 0.2, 1.0, -1.85, 0.82);
-  A.box(STEEL, 3.9, 0.12, 0.2, 1.0, -1.85, -0.82);
-  G.add(new THREE.PlaneGeometry(3.2, 1.1), 0, 1.0, -1.88, 0, Math.PI / 2, 0, 0);
-  // 옆으로 열린 격납고 문 (위에서도 불빛이 보이도록)
-  for (const s of [-1, 1]) {
-    const sc = secAt(H1, 1.0);
-    A.box(DARK, 2.6, 0.5, 0.1, 1.0, sc.m - 0.45, s * (sc.w - 0.05), s * 0.45);
-    G.box(0, 2.2, 0.3, 0.04, 1.0, sc.m - 0.45, s * (sc.w - 0.0), s * 0.45);
-  }
-
-  // ── 8. 긴 안테나 가시 ──
-  A.tube(DARK, 0.06, 0.02, 2.6, 13.6, -0.24, 0, 5);
-  A.tube(DARK, 0.05, 0.02, 1.8, 11.2, 0.45, 0.35, 5);
-  A.tube(DARK, 0.05, 0.02, 1.8, 11.2, 0.45, -0.35, 5);
-  for (const s of [-1, 1]) {
-    A.strip(DARK, V(-8.6, 2.2, s * 0.5), V(-12.5, 3.3, s * 1.1), 0.05);
-    A.strip(DARK, V(-6.2, 4.3, s * 0.6), V(-7.8, 5.0, s * 1.6), 0.04);
-  }
-
-  // ── 9. 엔진 뭉치 ──
-  const E: Sec[] = [
-    { x: -10.2, top: 1.5, bot: -1.4, dw: 1.7, w: 2.5, kw: 1.3, m: 0.05 },
-    { x: -11.8, top: 1.4, bot: -1.3, dw: 1.6, w: 2.4, kw: 1.2, m: 0.05 },
-  ];
-  A.add(loft(E), STEEL);
-  A.add(loft([
-    { x: -11.8, top: 1.3, bot: -1.2, dw: 1.5, w: 2.3, kw: 1.1, m: 0.05 },
-    { x: -12.2, top: 1.2, bot: -1.1, dw: 1.4, w: 2.2, kw: 1.0, m: 0.05 },
-  ]), DARK);
-  for (const s of [-1, 1]) {
-    for (let k = 0; k < 4; k++) A.box(k % 2 ? DARK : BRONZE, 0.3, 0.9, 0.08, -10.5 - k * 0.38, 0.2, s * 2.5, 0, 0, 0);
-    G.strip(0, V(-10.3, 1.0, s * 2.0), V(-11.8, 0.95, s * 1.95), 0.05, 0.06);
-    A.box(PLATE, 1.6, 0.25, 1.0, -11, 1.6, s * 1.0);
-  }
-  const NOZ: [number, number][] = [];
-  for (const y of [0.6, -0.55]) for (const z of [-1.35, 0, 1.35]) NOZ.push([y, z]);
-  for (const [y, z] of NOZ) {
-    const big = z === 0 ? 1.15 : 1;
-    A.tube(DARK, 0.66 * big, 0.5 * big, 1.1, -12.7, y, z, 12);
-    A.tube(BRONZE, 0.69 * big, 0.68 * big, 0.12, -13.2, y, z, 12);
-    G.add(new THREE.CircleGeometry(0.5 * big, 14), 0, -13.22, y, z, 0, -Math.PI / 2, 0);
-  }
-
-  // ── 합치기 ──
-  const hullMesh = new THREE.Mesh(A.merge(), armor);
-  const glowMesh = new THREE.Mesh(G.merge(), glow);
-  const winMesh = new THREE.Mesh(W.merge(), win);
-  body.add(hullMesh, glowMesh, winMesh);
-
-  // ── 10. 포탑 (쌍열 포, 따로 돈다) ──
-  const tb = new Bin(rand, 0.03);
-  tb.add(new THREE.CylinderGeometry(0.5, 0.58, 0.18, 10), STEEL, 0, 0.09, 0);
-  tb.add(loft([
-    { x: -0.55, top: 0.48, bot: 0.16, dw: 0.32, w: 0.42, kw: 0.42, m: 0.34 },
-    { x: 0.25, top: 0.48, bot: 0.16, dw: 0.3, w: 0.4, kw: 0.42, m: 0.34 },
-    { x: 0.55, top: 0.32, bot: 0.16, dw: 0.24, w: 0.34, kw: 0.36, m: 0.26 },
-  ]), PLATE);
-  tb.box(DARK, 0.3, 0.08, 0.5, -0.3, 0.52, 0);
-  for (const z of [-0.14, 0.14]) { tb.tube(DARK, 0.065, 0.05, 1.5, 1.2, 0.3, z, 6); tb.tube(STEEL, 0.085, 0.085, 0.25, 0.55, 0.3, z, 6); }
-  const turretGeo = tb.merge();
-  const flashGeo = new THREE.SphereGeometry(0.22, 8, 6);
-  const flashMat = fxMat(hot, 1);
-  interface Turret { g: THREE.Group; base: number; amp: number; ph: number; fl: THREE.Mesh[] }
-  const turrets: Turret[] = [];
-  const turret = (x: number, y: number, z: number, s: number, base: number, amp: number, barbette = 0) => {
-    if (barbette > 0) {
-      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.55 * s, 0.62 * s, barbette, 10), armor);
-      // 받침도 꼭짓점 색으로 칠한다
-      const n = m.geometry.getAttribute('position').count, col = new Float32Array(n * 3), c = new THREE.Color(STEEL);
-      for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
-      m.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
-      m.position.set(x, y + barbette / 2, z);
-      body.add(m);
-      y += barbette;
-    }
-    const g = new THREE.Group();
-    g.position.set(x, y, z); g.scale.setScalar(s);
-    g.add(new THREE.Mesh(turretGeo, armor));
-    const fl: THREE.Mesh[] = [];
-    for (const bz of [-0.14, 0.14]) {
-      const f = new THREE.Mesh(flashGeo, flashMat);
-      f.position.set(2.0, 0.3, bz); f.visible = false;
-      g.add(f); fl.push(f);
-    }
-    body.add(g);
-    turrets.push({ g, base, amp, ph: rand() * 6.28, fl });
-  };
-  turret(7.3, secAt(H1, 7.3).top, 0, 1.0, 0, 0.5);
-  turret(4.5, secAt(H2, 4.5).top - 0.05, 0, 1.15, 0, 0.45, 0.25);
-  turret(1.2, H2[1].top, 0, 1.25, 0, 0.4);
-  turret(-2.1, 2.1, 0, 1.15, 0, 0.35, 0.12);
-  turret(-7.0, 2.24, 0, 1.0, Math.PI, 0.4);
-  for (const s of [-1, 1]) {
-    for (const x of [-3.4, 1.2]) {
-      const sc = secAt(H1, x);
-      turret(x, sc.top + 0.05, s * (sc.dw + 0.3), 0.8, s * -0.9, 0.5);
-    }
-  }
-
-  // ── 11. 엔진 불꽃 ──
-  const plumeGeo = new THREE.ConeGeometry(1, 1, 14, 1, true);
-  plumeGeo.translate(0, 0.5, 0); plumeGeo.rotateZ(Math.PI / 2); // 밑동이 0, 끝이 -x
-  const outerMat = fxMat(acc, 0.85, undefined, plumeAlpha);
-  const coreMat = fxMat(acc.clone().lerp(new THREE.Color(1, 0.95, 0.85), 0.4), 0.75, undefined, plumeAlpha);
-  const plumes: { m: THREE.Mesh; len: number; r: number; ph: number }[] = [];
-  for (const [y, z] of NOZ) {
-    const big = z === 0 ? 1.15 : 1;
-    for (const [mat, len, r] of [[outerMat, 5.5 * big, 0.55 * big], [coreMat, 2.6 * big, 0.3 * big]] as const) {
-      const m = new THREE.Mesh(plumeGeo, mat);
-      m.position.set(-13.25, y, z);
-      m.renderOrder = 6;
-      body.add(m);
-      plumes.push({ m, len, r, ph: rand() * 10 });
-    }
-  }
-  // 엔진 뒤 큰 빛무리
-  const haloMat = new THREE.SpriteMaterial({ map: halo, color: acc, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false, opacity: 0.75 });
-  const haloS = new THREE.Sprite(haloMat);
-  haloS.position.set(-13.8, 0, 0); haloS.scale.setScalar(6.5); haloS.renderOrder = 6;
-  body.add(haloS);
-
-  // ── 12. 항해등 ──
-  const lights: THREE.Mesh[] = [];
-  const red = new THREE.MeshBasicMaterial({ color: 0xff4a3a, fog: false, toneMapped: false });
-  const grn = new THREE.MeshBasicMaterial({ color: 0x6dff9a, fog: false, toneMapped: false });
-  const wht = new THREE.MeshBasicMaterial({ color: 0xfff6e8, fog: false, toneMapped: false });
-  const lampGeo = new THREE.SphereGeometry(0.14, 8, 6);
-  const lamp = (m: THREE.Material, x: number, y: number, z: number, s = 1) => {
-    const l = new THREE.Mesh(lampGeo, m); l.position.set(x, y, z); l.scale.setScalar(s); body.add(l); lights.push(l); return l;
-  };
-  lamp(red, -7.3, -0.36, -6.2, 1.3); lamp(grn, -7.3, -0.36, 6.2, 1.3);
-  lamp(wht, TX - 0.5, 7.25, 0); lamp(wht, 14.9, -0.24, 0); lamp(red, -9.9, 3.65, 0);
-  lamp(wht, 2.9, -0.2, -3.15); lamp(wht, 2.9, -0.2, 3.15);
-
-  // ── 13. 호위기 넷 ──
-  const fb = new Bin(rand, 0.03);
-  fb.add(loft([
-    { x: -0.5, top: 0.1, bot: -0.08, dw: 0.08, w: 0.14, kw: 0.06, m: 0 },
-    { x: 0.1, top: 0.12, bot: -0.08, dw: 0.08, w: 0.12, kw: 0.06, m: 0 },
-    { x: 0.6, top: 0.02, bot: -0.02, dw: 0.01, w: 0.02, kw: 0.01, m: 0 },
-  ]), PLATE);
-  fb.add(slab([[0.15, 0.08], [-0.45, 0.6], [-0.55, 0.6], [-0.45, 0.08]], 0.03), BRONZE);
-  fb.add(slab([[0.15, -0.08], [-0.45, -0.6], [-0.55, -0.6], [-0.45, -0.08]], 0.03), BRONZE);
-  fb.box(DARK, 0.3, 0.2, 0.02, -0.38, 0.15, 0, 0, 0, 0.3);
-  fb.box(0xfff0d8, 0.18, 0.05, 0.08, 0.12, 0.12, 0);
-  const fighterGeo = fb.merge();
+/**
+ * 함재기 무리: 격납 입구(p, 나가는 방향 d)마다 경로를 만든다.
+ * 입구 안 → 밖으로 → 배 둘레 큰 고리(반지름 R, 높이 h)를 거의 한 바퀴 → 같은 입구로 돌아와 들어간다.
+ */
+function crafts(k: Kit, bays: { p: THREE.Vector3; d: THREE.Vector3 }[], R: number, h: number, n: number, center = V(0, 0, 0)): void {
+  const { hull, core } = shardGeo(k.rand);
   const trailGeo = new THREE.ConeGeometry(1, 1, 6, 1, true);
   trailGeo.translate(0, 0.5, 0); trailGeo.rotateZ(Math.PI / 2);
-  const trailMat = fxMat(hot, 0.9, undefined, plumeAlpha);
-  const fighters: THREE.Group[] = [];
-  for (let i = 0; i < 4; i++) {
-    const f = new THREE.Group();
-    const hullF = new THREE.Mesh(fighterGeo, armor);
-    const tr = new THREE.Mesh(trailGeo, trailMat);
-    tr.position.x = -0.52; tr.scale.set(2.6, 0.07, 0.07); tr.renderOrder = 6;
-    f.add(hullF, tr);
-    f.scale.setScalar(1.25);
-    root.add(f);
-    fighters.push(f);
+  const trailMat = k.fx(k.hot, 0.9, k.plumeAlpha);
+  const paths = bays.map((b, i) => {
+    const sgn = i % 2 ? 1 : -1;
+    const a0 = Math.atan2(b.d.z, b.d.x);
+    const pts = [b.p.clone().addScaledVector(b.d, -1.2), b.p.clone(), b.p.clone().addScaledVector(b.d, 2.6).setY(b.p.y + b.d.y * 2.6 + 0.4)];
+    for (let j = 1; j <= 6; j++) {
+      const a = a0 + sgn * j * (Math.PI * 2 * 0.78) / 6;
+      pts.push(V(center.x + Math.cos(a) * R, h + Math.sin(j * 1.3 + i) * 1.2, center.z + Math.sin(a) * R));
+    }
+    const back = b.p.clone().addScaledVector(b.d, 6).setY(b.p.y + b.d.y * 6 + 1.2);
+    back.applyAxisAngle(new THREE.Vector3(0, 1, 0), sgn * 0.12);
+    pts.push(back, b.p.clone().addScaledVector(b.d, 2.2), b.p.clone(), b.p.clone().addScaledVector(b.d, -1.2));
+    return new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  });
+  const list = Array.from({ length: n }, (_, i) => {
+    const g = new THREE.Group();
+    const tr = new THREE.Mesh(trailGeo, trailMat); tr.position.x = -0.6; tr.renderOrder = 6;
+    g.add(new THREE.Mesh(hull, k.armor), new THREE.Mesh(core, k.sun), tr);
+    g.scale.setScalar(1.2);
+    k.body.add(g);
+    return { g, tr, path: paths[i % paths.length], ph: (i * 0.618) % 1 };
+  });
+  const pos = V(0, 0, 0), tan = V(0, 0, 0), tan2 = V(0, 0, 0);
+  const PERIOD = 20;
+  k.ticks.push((t) => {
+    for (const c of list) {
+      const p = ((t / PERIOD + c.ph) % 1 + 1) % 1;
+      if (p > 0.93) { c.g.visible = false; continue; }
+      c.g.visible = true;
+      const q = p / 0.93;
+      // 처음엔 빠르게 튀어 나가고, 마지막엔 천천히 들어온다
+      const u = q < 0.08 ? 0.12 * Math.sqrt(q / 0.08) : 0.12 + 0.88 * (1 - (1 - (q - 0.08) / 0.92) ** 1.35);
+      c.path.getPointAt(Math.min(1, u), pos);
+      c.path.getTangentAt(Math.min(1, u), tan);
+      c.path.getTangentAt(Math.min(1, u + 0.01), tan2);
+      c.g.position.copy(pos);
+      const yaw = Math.atan2(-tan.z, tan.x), yaw2 = Math.atan2(-tan2.z, tan2.x);
+      let dy = yaw2 - yaw; if (dy > Math.PI) dy -= Math.PI * 2; if (dy < -Math.PI) dy += Math.PI * 2;
+      c.g.rotation.set(0, yaw, 0, 'YXZ');
+      c.g.rotateZ(Math.asin(Math.max(-1, Math.min(1, tan.y))));
+      c.g.rotateX(Math.max(-0.9, Math.min(0.9, -dy * 9)));
+      c.tr.scale.set((u < 0.12 ? 3.2 : 2.2) + 0.4 * Math.sin(t * 30 + c.ph * 20), 0.07, 0.07);
+    }
+  });
+  k.extra.push(() => { hull.dispose(); core.dispose(); trailGeo.dispose(); });
+}
+
+/** 엔진: 노즐(뒤 -x 로 향함)과 산호빛 불꽃 */
+function engines(k: Kit, x: number, noz: [number, number, number][]): void {
+  const plumeGeo = new THREE.ConeGeometry(1, 1, 14, 1, true);
+  plumeGeo.translate(0, 0.5, 0); plumeGeo.rotateZ(Math.PI / 2);
+  const outer = k.fx(k.acc, 0.85, k.plumeAlpha), coreM = k.fx(k.acc.clone().lerp(new THREE.Color(1, 0.95, 0.85), 0.45), 0.75, k.plumeAlpha);
+  const plumes: { m: THREE.Mesh; len: number; r: number; ph: number }[] = [];
+  for (const [y, z, r] of noz) {
+    k.A.tube(BLACK, r * 1.15, r * 0.95, 1.0, x + 0.5, y, z, 10);
+    k.A.tube(GOLD, r * 1.2, r * 1.2, 0.12, x, y, z, 10);
+    k.G.add(new THREE.CircleGeometry(r * 0.92, 12), 0, x - 0.02, y, z, 0, -Math.PI / 2, 0);
+    for (const [mat, len, rr] of [[outer, 5 * r * 1.9, r * 0.95], [coreM, 2.4 * r * 1.9, r * 0.52]] as const) {
+      const m = new THREE.Mesh(plumeGeo, mat); m.position.set(x - 0.05, y, z); m.renderOrder = 6;
+      k.body.add(m); plumes.push({ m, len, r: rr, ph: k.rand() * 10 });
+    }
   }
-  const SLOT = [[0, 0, 0], [-1.3, 0.35, -1.1], [-1.3, -0.25, 1.1], [-2.6, 0.5, 0.1]];
-
-  root.traverse((o) => { o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; });
-
-  const glows = [glow];
-  const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
-
-  const tick = (t: number, _dt: number, flash: number) => {
-    // 불빛 숨쉬기
-    glow.emissiveIntensity = 1.3 + 0.3 * Math.sin(t * 2.6) + flash * 2.5;
-    win.emissiveIntensity = 2.2 + 0.15 * Math.sin(t * 0.9);
-    // 엔진 불꽃 흔들림
+  k.ticks.push((t, flash) => {
     for (const p of plumes) {
       const f = 1 + 0.09 * Math.sin(t * 37 + p.ph) + 0.06 * Math.sin(t * 23.3 + p.ph * 2) + flash * 0.25;
-      p.m.scale.set(p.len * f, p.r * (0.95 + 0.05 * Math.sin(t * 41 + p.ph)), p.r * (0.95 + 0.05 * Math.sin(t * 41 + p.ph)));
+      p.m.scale.set(p.len * f, p.r, p.r);
     }
-    outerMat.opacity = 0.6 + 0.1 * Math.sin(t * 29) + flash * 0.25;
-    haloMat.opacity = 0.6 + 0.1 * Math.sin(t * 17) + flash * 0.3;
-    // 포탑: 천천히 고개를 돌린다. 지원을 부르면 번갈아 쏜다
-    turrets.forEach((tu, i) => {
-      tu.g.rotation.y = tu.base + Math.sin(t * 0.23 + tu.ph) * tu.amp;
-      const on = flash > 0.08 && ((t * 9 + i * 0.37) % 1) < 0.35;
-      tu.fl.forEach((f, k) => {
-        f.visible = on && (k === 0) === (((t * 9 + i * 0.37) % 1) < 0.18);
-        if (f.visible) f.scale.set(1.6 + flash * 1.6, 0.8 + flash * 0.6, 0.8 + flash * 0.6);
+    outer.opacity = 0.6 + 0.1 * Math.sin(t * 29) + flash * 0.25;
+  });
+}
+
+/** 빛나는 태양 핵 + 빛무리 */
+function sunCore(k: Kit, at: THREE.Vector3, r: number, haloScale: number): THREE.Mesh {
+  const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), k.sun);
+  m.position.copy(at); k.body.add(m);
+  const hm = new THREE.SpriteMaterial({ map: k.halo, color: 0xffc457, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false, opacity: 0.8 });
+  const s = new THREE.Sprite(hm); s.position.copy(at); s.scale.setScalar(haloScale); s.renderOrder = 5;
+  k.body.add(s);
+  k.ticks.push((t, flash) => {
+    k.sun.emissiveIntensity = 2.3 + 0.35 * Math.sin(t * 1.7) + flash * 2.5;
+    hm.opacity = 0.65 + 0.12 * Math.sin(t * 1.3) + flash * 0.3;
+    s.scale.setScalar(haloScale * (1 + 0.04 * Math.sin(t * 2.1) + flash * 0.3));
+  });
+  return m;
+}
+
+function lamp(k: Kit, x: number, y: number, z: number): void {
+  const l = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd27a, fog: false, toneMapped: false }));
+  l.position.set(x, y, z); k.body.add(l); k.lights.push(l);
+}
+
+function finish(k: Kit): Twilight {
+  for (const [bin, mat] of [[k.A, k.armor], [k.G, k.glow], [k.S, k.sun]] as const) if (bin.parts.length) k.body.add(new THREE.Mesh(bin.merge(), mat));
+  k.root.traverse((o) => { o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; });
+  return {
+    root: k.root, glows: [k.glow], lights: k.lights,
+    tick: (t, _dt, flash) => {
+      k.glow.emissiveIntensity = 1.5 + 0.35 * Math.sin(t * 2.6) + flash * 2.5;
+      k.lights.forEach((l, i) => { const ph = (t * 0.7 + i * 0.23) % 1; l.visible = ph < 0.06 || (ph > 0.13 && ph < 0.18); });
+      for (const f of k.ticks) f(t, flash);
+    },
+    dispose: () => {
+      const geos = new Set<THREE.BufferGeometry>(), ms = new Set<THREE.Material>();
+      k.root.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (m.geometry) geos.add(m.geometry);
+        if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => ms.add(x));
       });
-    });
-    // 항해등: 붉은·푸른 등은 느리게, 흰 등은 두 번씩 번쩍
-    lights.forEach((l, i) => {
-      const m = l.material;
-      if (m === wht) { const ph = (t * 0.8 + i * 0.29) % 1; l.visible = ph < 0.05 || (ph > 0.12 && ph < 0.17); }
-      else l.visible = Math.sin(t * 2.2 + i * 1.7) > -0.2;
-    });
-    // 호위기: 함선 둘레 큰 타원을 대형을 지어 돈다
-    const a = t * 0.28;
-    fighters.forEach((f, i) => {
-      const s = SLOT[i];
-      const cx = Math.cos(a) * 15.5, cz = Math.sin(a) * 7.5, cy = 2.2 + Math.sin(a * 2) * 1.3;
-      tmpA.set(-Math.sin(a) * 15.5, Math.cos(a * 2) * 2.6 * 0.28, Math.cos(a) * 7.5).normalize(); // 나아가는 방향
-      tmpB.set(-tmpA.z, 0, tmpA.x); // 옆 방향
-      const wob = Math.sin(t * 1.3 + i * 2) * 0.25;
-      f.position.set(cx + tmpA.x * s[0] + tmpB.x * (s[2] + wob), cy + s[1] + Math.sin(t * 1.7 + i) * 0.15, cz + tmpA.z * s[0] + tmpB.z * (s[2] + wob));
-      f.rotation.set(0, Math.atan2(-tmpA.z, tmpA.x), 0, 'YXZ');
-      f.rotateZ(Math.asin(Math.max(-1, Math.min(1, tmpA.y))));
-      f.rotateX(-0.45);
-      const tr = f.children[1];
-      tr.scale.x = 2.4 + 0.4 * Math.sin(t * 30 + i * 3);
-    });
+      geos.forEach((g) => g.dispose()); ms.forEach((m) => m.dispose());
+      k.extra.forEach((f) => f()); k.plumeAlpha.dispose(); k.halo.dispose();
+    },
   };
+}
 
-  const dispose = () => {
-    const geos = new Set<THREE.BufferGeometry>(), ms = new Set<THREE.Material>();
-    root.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (m.geometry) geos.add(m.geometry);
-      if (m.material) (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => ms.add(x));
-    });
-    for (const g of geos) g.dispose();
-    for (const m of ms) m.dispose();
-    plumeAlpha.dispose(); halo.dispose();
+/** 금빛 틈: 판 위에 빛 줄 */
+const seam = (k: Kit, a: THREE.Vector3, b: THREE.Vector3, w = 0.06) => k.G.strip(0, a, b, w, 0.05);
+
+/** 일식 초승달 모선 */
+export function buildTwilight(accent: number): Twilight {
+  const k = kit(accent, 4202);
+  const { A, G } = k;
+  // 초승달: 바깥 원(반지름 10, 중심 0) 에서 안쪽 원(반지름 8, 중심 x=4) 을 도려낸 모양. 뿔이 앞(+x)
+  const OR = 10, IC = 4, IR = 8;
+  const hx = (OR * OR - IR * IR + IC * IC) / (2 * IC), hz = Math.sqrt(OR * OR - hx * hx);
+  const crescent = (or: number, ic: number, ir: number) => {
+    const sh = new THREE.Shape();
+    const ao = Math.atan2(hz, hx), ai = Math.atan2(hz, hx - ic);
+    sh.absarc(0, 0, or, ao, Math.PI * 2 - ao, false);
+    sh.absarc(ic, 0, ir, Math.PI * 2 - ai, ai, true);
+    return sh;
   };
+  const ext = (sh: THREE.Shape, depth: number, bevel: number) => {
+    const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1, curveSegments: 48 });
+    g.rotateX(Math.PI / 2);
+    return g;
+  };
+  A.add(ext(crescent(OR, IC, IR), 1.4, 0.5), BLACK, 0, 0.7, 0);
+  A.add(ext(crescent(OR - 1.3, IC - 0.6, IR + 0.6), 0.5, 0.25), IRON, 0, 1.35, 0);
+  // 바깥 테의 금 줄, 등 쪽 해살 가시
+  const arc = (r: number, cx: number, a0: number, a1: number, y: number, n: number, f: (a: THREE.Vector3, b: THREE.Vector3) => void) => {
+    for (let i = 0; i < n; i++) {
+      const p = a0 + (a1 - a0) * i / n, q = a0 + (a1 - a0) * (i + 1) / n;
+      f(V(cx + Math.cos(p) * r, y, Math.sin(p) * r), V(cx + Math.cos(q) * r, y, Math.sin(q) * r));
+    }
+  };
+  const ao = Math.atan2(hz, hx);
+  arc(OR + 0.5, 0, ao + 0.05, Math.PI * 2 - ao - 0.05, 0.25, 40, (a, b) => A.strip(GOLD, a, b, 0.16, 0.14));
+  arc(OR - 0.9, 0, ao + 0.15, Math.PI * 2 - ao - 0.15, 1.42, 40, (a, b) => seam(k, a, b, 0.05));
+  for (let i = 0; i < 9; i++) {
+    const a = Math.PI * (0.62 + 0.76 * i / 8), len = i % 2 ? 2.0 : 3.2;
+    const sp = new THREE.ConeGeometry(0.35, len, 4); sp.rotateZ(-Math.PI / 2);
+    A.add(sp, i % 2 ? DGOLD : GOLD, Math.cos(a) * (OR + 0.4 + len / 2), 0.3, Math.sin(a) * (OR + 0.4 + len / 2), 0, -a, 0);
+  }
+  // 안쪽 벽의 격납 칸 불빛 줄
+  const ai = Math.atan2(hz, hx - IC);
+  const bays: { p: THREE.Vector3; d: THREE.Vector3 }[] = [];
+  for (let i = 0; i < 14; i++) {
+    const a = ai + 0.15 + (Math.PI * 2 - 2 * ai - 0.3) * (i + 0.5) / 14;
+    const x = IC + Math.cos(a) * (IR - 0.52), z = Math.sin(a) * (IR - 0.52);
+    G.add(new THREE.PlaneGeometry(0.75, 0.6), 0, x, 0.35, z, 0, -a + Math.PI / 2 + Math.PI, 0);
+  }
+  for (const z of [5.2, -5.2, 3.2, -3.2]) {
+    const x = IC - Math.sqrt(IR * IR - z * z) + 0.4;
+    bays.push({ p: V(x, 0.35, z), d: V(1, 0.05, z * 0.025).normalize() });
+  }
+  // 일식 핵: 검은 달이 해를 가리고, 둘레에 빛 고리(코로나)와 가시 같은 빛살
+  const CXc = -0.6, CYc = 2.0;
+  sunCore(k, V(CXc - 0.5, CYc - 0.3, 0), 2.7, 16);
+  const moon = new THREE.Mesh(new THREE.IcosahedronGeometry(2.85, 2), new THREE.MeshStandardMaterial({ color: 0x0c0908, roughness: 0.3, metalness: 0.6, fog: false }));
+  moon.position.set(CXc + 0.15, CYc + 0.25, 0); k.body.add(moon);
+  k.S.add(new THREE.TorusGeometry(3.05, 0.12, 6, 64), 0, CXc + 0.1, CYc + 0.2, 0, Math.PI / 2 - 0.35, 0, 0);
+  const rays = new THREE.Group(); rays.position.set(CXc, CYc + 0.2, 0); rays.rotation.x = -0.35;
+  const rayMat = k.fx(new THREE.Color(0xffc861), 0.55);
+  for (let i = 0; i < 14; i++) {
+    const len = 1.4 + (i % 3) * 0.9, a = i / 14 * Math.PI * 2;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(len, 0.22), rayMat);
+    m.rotation.set(-Math.PI / 2, 0, a); m.position.set(Math.cos(a) * (3.2 + len / 2), 0, -Math.sin(a) * (3.2 + len / 2));
+    rays.add(m);
+  }
+  k.body.add(rays);
+  k.ticks.push((t, flash) => { rays.rotation.y = t * 0.05; rayMat.opacity = 0.45 + 0.12 * Math.sin(t * 1.9) + flash * 0.4; });
+  // 핵을 붙든 버팀대 셋
+  for (const a of [Math.PI, Math.PI * 0.6, Math.PI * 1.4]) {
+    const ex = IC + Math.cos(a) * (IR + 0.1), ez = Math.sin(a) * (IR + 0.1);
+    A.strip(IRON, V(ex, 1.0, ez), V(CXc + Math.cos(a) * 2.6, CYc - 0.5, Math.sin(a) * 2.6), 0.3, 0.3);
+    seam(k, V(ex, 1.18, ez), V(CXc + Math.cos(a) * 2.7, CYc - 0.32, Math.sin(a) * 2.7), 0.06);
+  }
+  // 뿔 끝 빛
+  for (const s of [-1, 1]) { lamp(k, hx + 0.3, 0.6, s * hz); }
+  engines(k, -10.6, [[0.2, -2.6, 0.45], [0.2, -0.9, 0.55], [0.2, 0.9, 0.55], [0.2, 2.6, 0.45]]);
+  crafts(k, bays, 16, 4.0, 8, V(0, 0, 0));
+  return finish(k);
+}
 
-  return { root, glows, lights, tick, dispose };
+
+/** 보급 상자를 매달고 내려가는 함재기 (트와일라잇의 금빛 파편꼴). 쓰고 나면 dispose */
+export function buildSupplyCraft(accent: number): { root: THREE.Group; trail: THREE.Mesh; dispose(): void } {
+  const k = kit(accent, 99);
+  const { hull, core } = shardGeo(k.rand);
+  const root = new THREE.Group();
+  const tg = new THREE.ConeGeometry(1, 1, 6, 1, true);
+  tg.translate(0, 0.5, 0); tg.rotateZ(Math.PI / 2);
+  const tm = k.fx(k.hot, 0.9, k.plumeAlpha);
+  const trail = new THREE.Mesh(tg, tm);
+  trail.position.x = -0.6; trail.scale.set(2.6, 0.08, 0.08);
+  root.add(new THREE.Mesh(hull, k.armor), new THREE.Mesh(core, k.sun), trail);
+  return { root, trail, dispose: () => { hull.dispose(); core.dispose(); tg.dispose(); tm.dispose(); k.armor.dispose(); k.sun.dispose(); k.glow.dispose(); k.plumeAlpha.dispose(); k.halo.dispose(); } };
 }

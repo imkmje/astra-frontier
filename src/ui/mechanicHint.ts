@@ -78,6 +78,18 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'spring-ready', now: true, title: '물보라 샘 준비 완료', text: '깜빡이는 [물보라 샘]을 누른 뒤, 내 병력이 싸우는 곳을 누르세요. 샘 안의 내 병력은 빨리 달리고 빨리 쏩니다. 안의 적은 느려지고, 몇 초마다 터지는 물보라에 맞아 바깥으로 밀려납니다.' }
         : { key: 'spring-charge', now: false, title: '마렌의 고유 장치: 물보라 샘', text: '[물보라 샘] 막대가 다 차면 싸우는 곳에 샘을 터뜨려 병력을 몰아치게 할 수 있어요. 마렌의 병력은 원래도 발이 빠르고 손이 빠릅니다(물장구 박자).' };
+    case 'burrowNet':
+      return s.mechanic.charge >= 1
+        ? { key: 'net-ready', now: true, title: '지하 갱도 준비 완료', text: '깜빡이는 [지하 갱도]를 누른 뒤, 내 병력 곁의 앞쪽 땅을 누르세요. 굴 입구가 생깁니다(최대 3개). 새로 뽑은 병력은 집결지에서 가장 가까운 입구로 나오고, 입구 곁 병력은 가려는 곳에 더 가까운 입구로 땅속을 건너갑니다.' }
+        : { key: 'net-charge', now: false, title: '오드라의 고유 장치: 지하 갱도', text: '[지하 갱도] 막대가 다 차면 굴 입구를 팔 수 있어요. 입구를 두 개 이상 파 두면 병력이 땅속으로 빠르게 오갑니다. 심층족 병력은 2초 동안 가만히 있으면 땅속에 숨습니다.' };
+    case 'ambushMark':
+      return s.mechanic.charge >= 1
+        ? { key: 'ambush-ready', now: true, title: '매복 표식 준비 완료', text: '깜빡이는 [매복 표식]을 누른 뒤, 적이 지나갈 길목의 내 병력을 누르세요. 그 안의 병력이 곧바로 땅속에 숨고, 적이 다가오면 솟구쳐 첫 공격을 훨씬 세게 넣고 맞은 적을 굳게 합니다.' }
+        : { key: 'ambush-charge', now: false, title: '크쉬르의 고유 장치: 매복 표식', text: '[매복 표식] 막대가 다 차면 병력을 길목에 숨겨 덮치게 할 수 있어요. 크쉬르 병력은 숨어 있다가 하는 첫 공격이 특히 셉니다(+60%). 가만히 2초만 있으면 저절로 숨습니다.' };
+    case 'tentacle':
+      return s.mechanic.charge >= 1
+        ? { key: 'tentacle-ready', now: true, title: '심연 촉수 준비 완료', text: '깜빡이는 [심연 촉수]를 누른 뒤, 큰 적이 있는 곳 가까이를 누르세요. 거대 촉수가 솟아 곁의 가장 큰 적을 4초 감아 묶고, 20초 동안 둘레를 휘두릅니다.' }
+        : { key: 'tentacle-charge', now: false, title: '우르샤의 고유 장치: 심연 촉수', text: '[심연 촉수] 막대가 다 차면 땅에서 거대 촉수를 솟게 할 수 있어요. 우르샤의 병력은 느려지거나 묶인 적을 더 세게 칩니다(+25%). 먹물·늪으로 적을 느리게 해 두세요.' };
     case 'furnace':
       return s.mechanic.charge >= 1
         ? { key: 'furnace-ready', now: true, title: '이동 용광로 준비 완료', text: '깜빡이는 [이동 용광로]를 누른 뒤, 내 병력이 싸우는 곳을 누르세요. 용광로 둘레의 내 병력은 맞힐 때마다 화상을 한 겹 더 쌓고, 둘레 적은 열기에 달아오릅니다. 20초 뒤 터지며 쇳물 웅덩이를 흩뿌립니다.' }

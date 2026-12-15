@@ -52,12 +52,17 @@ export const ORIGINS: Partial<Record<Origin, OriginDef>> = {
     trait: { name: '냉기', description: '병력에게 맞은 적이 2초 동안 15% 느려집니다. 계속 맞으면 겹쳐서 최대 30%까지 느려집니다.' },
     modifiers: (unitIds) => [{ stat: 'chill', op: 'add', value: 0.15, filter: { unitIds } }],
   },
+  심층: {
+    id: '심층', blurb: '땅속 깊이 사는 하나의 거대한 정신. 숨어서 기다렸다가 덮칩니다.',
+    trait: { name: '잠복', description: '병력이 2초 동안 움직이지도 공격하지도 않으면 땅속에 숨습니다. 숨은 병력은 적이 120 안에 와야 노릴 수 있고, 숨은 채 하는 첫 공격은 피해 +30%. 공격하면 1.2초 드러납니다.' },
+    modifiers: (unitIds) => [{ stat: 'burrow', op: 'add', value: 0.3, filter: { unitIds } }],
+  },
 };
 
 export const originOf = (c: CommanderDef): Origin => c.origin ?? '강철';
 /** (3.31) 화면에 보이는 세력 이름. 데이터 속 기원 id(강철·공생 …)는 저장 호환을 위해 그대로 둔다 */
 export const ORIGIN_NAME: Record<Origin, string> = {
-  강철: '개척 연합', 공생: '군체', 위상: '위상', 항성: '태양족', 잔향: '망령', 결정: '위상', 고철: '유랑단', 서리: '서리족',
+  강철: '개척 연합', 공생: '군체', 위상: '위상', 항성: '태양족', 잔향: '망령', 결정: '위상', 고철: '유랑단', 서리: '서리족', 심층: '심층족',
 };
 export const originName = (o: Origin | undefined): string => ORIGIN_NAME[o ?? '강철'];
 export function originModifiers(c: CommanderDef): StatModifier[] {
@@ -108,6 +113,7 @@ export const SYNERGY_BONUS: Partial<Record<Origin, SynergyBonus>> = {
   잔향: { name: '겹친 메아리', description: '병력이 받는 피해 -6%', modifiers: (unitIds) => [{ stat: 'damageTaken', op: 'mul', value: -0.06, filter: { unitIds } }] },
   고철: { name: '공동 폐기장', description: '병력 비용 -6%', modifiers: (unitIds) => [{ stat: 'unitCost', op: 'mul', value: -0.06, filter: { unitIds } }] },
   서리: { name: '혹한 전선', description: '병력 공격 속도 +7%', modifiers: (unitIds) => [{ stat: 'attackCooldown', op: 'mul', value: -0.07, filter: { unitIds } }] },
+  심층: { name: '두꺼운 갑각', description: '병력 장갑 +1', modifiers: (unitIds) => [{ stat: 'armor', op: 'add', value: 1, filter: { unitIds } }] },
 };
 
 export interface SynergyInfo { origin: Origin; count: 1 | 2 | 3; ally: boolean; deputy: boolean }

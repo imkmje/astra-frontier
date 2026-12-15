@@ -385,6 +385,63 @@ const phaseLance: Build = (ph) => {
 };
 
 /** 병종 id → 방어 시설 모양 */
+/* ═════════════════════ 심층: 땅속에서 솟은 아가리 ═════════════════════
+ * 흙빛·검은 갑각·노란 산성. 땅을 찢고 입만 내민 모양. */
+const deep = () => ({
+  dirt: std(0x5a4630, 0.95, 0.02, { flatShading: true }),
+  shell: std(0x2a2620, 0.45, 0.15, { flatShading: true }),
+  flesh: std(0x7a3a2e, 0.6, 0.05),
+  fang: std(0xe8dcb0, 0.5, 0.05),
+  acid: glow(0xd8e04a, 2.4),
+});
+/** 찢긴 흙 둔덕: 가장자리에 흙덩이가 들려 있다 */
+function torn(g: THREE.Object3D, m: ReturnType<typeof deep>, r: number): void {
+  g.add(mesh(new THREE.TorusGeometry(r, r * 0.28, 6, 14).rotateX(Math.PI / 2).scale(1, 0.6, 1), m.dirt, 0, 0.1, 0));
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * TAU + 0.2;
+    const c = mesh(new THREE.DodecahedronGeometry(0.35 + (i % 3) * 0.1, 0), m.dirt, Math.cos(a) * r * 1.25, 0.4, Math.sin(a) * r * 1.25);
+    g.add(c);
+  }
+}
+
+/** 땅굴 아가리(앞): 땅에서 솟은 거대한 턱. 갑각 판 넷이 꽃잎처럼 벌어지고 안쪽에 엄니가 줄지어 있다 */
+const burrowMaw: Build = (ph) => {
+  const m = deep(); const g = new THREE.Group();
+  torn(g, m, 1.6);
+  const open = ph >= 0 ? 0.25 + Math.abs(Math.sin(ph * TAU)) * 0.25 : 0.35;
+  g.add(lit(new THREE.CircleGeometry(1.2, 14).rotateX(-Math.PI / 2), m.acid, 0, 0.15, 0));
+  g.add(mesh(cyl(1.0, 1.4, 12), m.flesh, 0, 0.7, 0));
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * TAU + Math.PI / 4;
+    const petal = new THREE.Group(); petal.position.set(Math.cos(a) * 0.9, 1.2, Math.sin(a) * 0.9);
+    petal.rotation.y = -a; petal.rotation.z = -open;
+    petal.add(mesh(new THREE.SphereGeometry(1, 8, 6, 0, Math.PI, 0, Math.PI / 2).scale(0.5, 2.2, 0.9).rotateZ(-Math.PI / 2).rotateZ(Math.PI / 2), m.shell, 0, 1.0, 0));
+    for (let k = 0; k < 3; k++) {
+      const f = mesh(new THREE.ConeGeometry(0.12, 0.7, 5), m.fang, -0.25, 0.6 + k * 0.6, (k - 1) * 0.35);
+      f.rotation.z = Math.PI / 2; petal.add(f);
+    }
+    g.add(petal);
+  }
+  for (let i = 0; i < 5; i++) { const a = i * 1.3; g.add(lit(new THREE.SphereGeometry(0.09, 6, 4), m.acid, Math.cos(a) * 0.5, 1.5, Math.sin(a) * 0.5)); }
+  return g;
+};
+
+/** 산성 분출구(뒤): 갑각 굴뚝 셋이 엉겨 솟고, 가장 큰 굴뚝이 앞으로 기울어 노란 산을 뿜는다 */
+const acidGeyser: Build = (ph) => {
+  const m = deep(); const g = new THREE.Group();
+  torn(g, m, 1.5);
+  const k = pulse(ph, 0.08);
+  for (const [x, z, h, r, tilt] of [[0, 0, 3.2, 0.75, -0.35], [-0.9, 0.8, 2.0, 0.45, 0.2], [-0.7, -0.9, 1.6, 0.4, 0.15]]) {
+    const c = new THREE.Group(); c.position.set(x, 0.25, z); c.rotation.z = tilt; g.add(c);
+    c.add(mesh(cone(r * 1.3 * k, r * 0.8, h, 9), m.shell, 0, h / 2, 0));
+    for (let i = 0; i < 3; i++) c.add(mesh(new THREE.TorusGeometry(r * (1.1 - i * 0.12), 0.08, 4, 10).rotateX(Math.PI / 2), m.flesh, 0, h * (0.3 + i * 0.25), 0));
+    c.add(lit(new THREE.CircleGeometry(r * 0.7, 10).rotateX(-Math.PI / 2), m.acid, 0, h + 0.01, 0));
+  }
+  const t = P(ph);
+  for (let i = 0; i < 4; i++) { const s = (t + i / 4) % 1; g.add(lit(new THREE.SphereGeometry(0.16 * (1 - s * 0.5), 6, 4), m.acid, 1.1 + s * 1.2, 3.1 + s * 0.6 - s * s * 0.8, Math.sin(i * 2.3) * 0.25)); }
+  return g;
+};
+
 export const DEFENSE_MODELS: Record<string, Build> = {
   df_solarFocus: solarFocus,
   df_beacon: beacon,
@@ -398,4 +455,6 @@ export const DEFENSE_MODELS: Record<string, Build> = {
   df_sporePod: sporePod,
   df_phasePrism: phasePrism,
   df_phaseLance: phaseLance,
+  df_burrowMaw: burrowMaw,
+  df_acidGeyser: acidGeyser,
 };

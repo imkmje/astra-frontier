@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { IDLE_POSE, bumpy, chitin, diveStep, gait, glowMat, idlePhase, limb, lit, mesh, swingAt } from './frontierModels';
 import { BATTERY_MODELS } from './batteryModels';
 import { AGWI_MODELS } from './agwiModels';
+import { DEEP_MODELS } from './deepModels';
 import { lnxDrone, lnxExo, lnxLancer, lnxSuit } from './suitModel';
 import { ATTACK_POSE, veloArcher, veloKnight, veloRider, veloSquire } from './knightModel';
 import { hasHumans, heroFrame, humanPose, type HumanPose } from './humanKit';
@@ -2935,4 +2936,5 @@ export const COMMANDER_MODELS: Record<string, Build> = {
   // 4.38 기원 사령관의 후열 포대 (대형 보행기와 모양이 같던 것)
   ...BATTERY_MODELS,
   ...AGWI_MODELS,
+  ...DEEP_MODELS,
 };

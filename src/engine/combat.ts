@@ -1,4 +1,5 @@
 /** 교전: 대상 탐색 · 포탑 회전 · 사격 · 투사체 · 피해 계산 */
+import { ambushStrike } from './deep';
 import { masteredMechanic } from '../data/mastery';
 import { heroAbsorbPulse, heroCreditKill, isHeroUnit } from './hero';
 import { ultOnKill } from './ultimate';
@@ -422,7 +423,10 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
   u.cooldown = u.stats.attackCooldown;
   u.muzzleFlash = 0.06;
   u.recoil = 1;
-  if (pj.cleave) { cleave(s, u, target, aimAt, pj); return; }
+  // 5.5 잠복: 숨은 채 하는 첫 공격은 더 세고, 매복 표식이면 맞은 적을 묶는다
+  const amb = ambushStrike(s, u);
+  if (amb?.stun) pj = { ...pj, stun: Math.max(pj.stun ?? 0, amb.stun) };
+  if (pj.cleave) { cleave(s, u, target, aimAt, pj, amb?.mul ?? 1); return; }
   const barrel = (def.visual.turret?.length ?? def.visual.size) + 2;
   const from = { x: u.pos.x + Math.cos(u.turretAngle) * barrel, y: u.pos.y + Math.sin(u.turretAngle) * barrel };
   const proj: ProjectileState = {
@@ -434,7 +438,7 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
     target: { x: aimAt.x, y: aimAt.y },
     targetUid: target?.uid ?? null,
     targetPointId: target ? null : u.targetPointId,
-    damage: u.stats.attackDamage,
+    damage: u.stats.attackDamage * (amb?.mul ?? 1),
     siegeMultiplier: u.siegeMul,
     chill: u.stats.chill || undefined,
     shatter: u.stats.shatter || undefined,
@@ -468,7 +472,7 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
 }
 
 /** 4.47 근접 휩쓸기: 앞쪽 부채꼴 안의 적 모두에게 곧바로 피해. 노린 적은 부채꼴 밖이어도 맞는다. 흡혈은 깎은 체력 합으로 */
-function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec2, pj: ProjectileDef): void {
+function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec2, pj: ProjectileDef, ambushMul = 1): void {
   const ctx = cleaveCtx;
   if (!ctx) return;
   const dir = Math.atan2(aimAt.y - u.pos.y, aimAt.x - u.pos.x);
@@ -478,7 +482,7 @@ function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: V
   const hit: UnitState[] = [];
   // 4.77 자르칸: 주먹 수를 세어 어퍼컷이면 더 세게
   const sw = isHeroUnit(u) ? brawlSwing(s, u) : null;
-  const punch = u.stats.attackDamage * (sw?.mul ?? 1);
+  const punch = u.stats.attackDamage * (sw?.mul ?? 1) * ambushMul;
   for (const e of s.units) {
     if (e.side === u.side || e.hp <= 0) continue;
     const isTarget = e === target;

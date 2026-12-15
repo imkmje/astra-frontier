@@ -111,6 +111,16 @@
 - **참고 그림:** `borea` 또는 `linnea`
 - **문구:** `human, white futuristic plate armor with blue indicator lights, fur only at the collar, cold blue light with one warm light source, blurred snowy glacier`
 
+### 심층 (땅속·심해 괴물, 5.5)
+- **기존:** 없음. 오드라·크쉬르·우르샤가 첫 한 벌.
+- **누구:** **사람 아님.** 사람 얼굴·피부·옷 없음. 저그 같은 땅속·심해 괴물의 머리와 어깨.
+- **기원 표식(셋 다 같게):** 흙과 물에 젖은 검은 갑각, 젖은 광택, 몸에 묻은 흙·진흙. 배경은 **땅속 굴·동굴**(뿌리·흙벽), 위쪽 틈에서 떨어지는 따뜻한 호박빛 + 옆에서 오는 측면광.
+- **포인트 색은 사람마다 다르다:** 오드라=누런 황토빛 / 크쉬르=주황 / 우르샤=옅은 얼음빛 흰 푸름(강철 청록과 겹치지 않게 채도 낮게).
+- **머리(서로 겹치지 않게):** 오드라=눈 없는 마디진 거대 애벌레 머리, 둥근 이빨 고리 입은 닫혀 있고 아가미 틈에서 빛 / 크쉬르=길고 좁은 사냥꾼 두개골, 양옆 큰 턱, 작은 주황 눈 여럿 / 우르샤=문어 같은 둥근 외투막 머리, 큰 외눈 하나, 아래로 늘어진 촉수
+- **하지 말 것:** 공포 영화 같은 피범벅, 아르케(곤충 겹눈·촉수 두상)를 닮게 하기, 사람 얼굴.
+- **참고 그림:** `arche` (단, 머리는 따라 하지 않는다고 적는다)
+- **문구:** `non-human subterranean monster, no human features, wet black chitin with mud, [머리 묘사], small [색] bioluminescent glow, blurred underground tunnel cave with roots and dirt walls, warm amber light falling from a crack above`
+
 ## 프롬프트 틀 (Canva generate-image, 세로 4:5)
 
 ```

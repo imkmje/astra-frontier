@@ -18,7 +18,7 @@ import { mechanicOf, mstate, mechanicOwners } from '../engine/mechanics';
 import { DIVE_FALL_START, DIVE_RISE_END } from './units3d';
 import { lookOf } from '../data/skillLooks';
 import { lookBeam, lookStrike, lookZone, lookPulse } from './skillLooks3d';
-import { buildTwilight, type Twilight } from './twilightModel';
+import { buildSupplyCraft, buildTwilight, type Twilight } from './twilightModel';
 
 export const K = 0.1;
 export type Ground = (x: number, z: number) => number;
@@ -1441,6 +1441,8 @@ class CallMark {
   readonly root = new THREE.Group();
   private edge: THREE.Mesh; private dark: THREE.Mesh; private fill: THREE.Mesh; private sweep: THREE.Mesh; private cross: THREE.Mesh[] = [];
   crate: THREE.Mesh | null = null;
+  /** 5.5 보급 상자를 매달고 내려오는 함재기 */
+  craft: ReturnType<typeof buildSupplyCraft> | null = null;
   constructor(readonly x: number, readonly z: number, readonly R: number, readonly kind: keyof typeof SHIP_KIND_COL, readonly from: number, readonly at: number, ground: Ground) {
     const sh = S(), col = SHIP_KIND_COL[kind];
     this.root.position.set(x, ground(x, z) + 0.06, z);
@@ -1534,18 +1536,37 @@ export class ShipVfx {
         if (!v) {
           v = new CallMark(c.x * K, c.y * K, c.r * K, c.kind, c.from, c.at, ground);
           this.marks.set(key, v); this.group.add(v.root);
-          if (v.crate) this.group.add(v.crate);
+          if (v.crate) {
+            this.group.add(v.crate);
+            v.craft = buildSupplyCraft(new THREE.Color(SHIP_KIND_COL.supply).getHex());
+            this.group.add(v.craft.root);
+          }
           this.flash = 1;
         }
         v.tick(t);
         if (v.crate) {
-          // 보급 상자: 함선 배에서 떨어져 표시 가운데로 (끝에 갈수록 빨라진다)
-          const k = clamp01((t - v.from) / Math.max(0.01, v.at - v.from)), e = k * k;
-          const gy = ground(v.x, v.z) + 0.6;
+          // 5.5 보급: 트와일라잇의 함재기가 상자를 매달고 표시 위까지 내려와 떨어뜨리고, 그대로 날아올라 돌아간다
+          const k = clamp01((t - v.from) / Math.max(0.01, v.at - v.from));
+          const gy = ground(v.x, v.z) + 0.6, hy = gy + camD * 0.08, REL = 0.62;
+          const dx = v.x - this.anchor.x, dz = v.z - this.anchor.z;
+          const e = Math.min(1, k / REL), ee = 1 - (1 - e) * (1 - e);
+          const cx = this.anchor.x + dx * ee, cz = this.anchor.z + dz * ee;
+          const cy = k < REL ? this.anchor.y + (hy - this.anchor.y) * ee : hy + (k - REL) * camD * 0.45;
+          const fx = k < REL ? cx : v.x + dx * (k - REL) * 0.8, fz = k < REL ? cz : v.z + dz * (k - REL) * 0.8;
+          if (v.craft) {
+            const c = v.craft.root;
+            c.visible = k < 0.97;
+            c.position.set(fx, cy, fz);
+            c.rotation.set(0, Math.atan2(-dz, dx), 0, 'YXZ');
+            c.rotateZ(k < REL ? -0.35 * (1 - e) : 0.6);
+            c.scale.setScalar(camD * 0.02 * (k > 0.85 ? (1 - k) / 0.15 : 1) + 0.001);
+            v.craft.trail.scale.x = 2.4 + 0.5 * Math.sin(t * 30);
+          }
           v.crate.visible = true;
-          v.crate.position.set(this.anchor.x + (v.x - this.anchor.x) * e, this.anchor.y + (gy - this.anchor.y) * e, this.anchor.z + (v.z - this.anchor.z) * e);
-          v.crate.scale.setScalar(1 + 1.5 * (1 - k));
-          v.crate.rotation.set(t * 2, t * 1.3, 0);
+          if (k < REL) v.crate.position.set(cx, cy - camD * 0.006, cz);
+          else { const f = (k - REL) / (1 - REL); v.crate.position.set(v.x, hy + (gy - hy) * f * f, v.z); }
+          v.crate.scale.setScalar(1);
+          v.crate.rotation.set(k < REL ? 0 : (k - REL) * 6, t * 1.3, 0);
         }
       }
     }
@@ -1554,6 +1575,7 @@ export class ShipVfx {
       this.group.remove(v.root);
       for (const m of mats(v.root)) m.dispose();
       if (v.crate) { this.group.remove(v.crate); v.crate.geometry.dispose(); (v.crate.material as THREE.Material).dispose(); }
+      if (v.craft) { this.group.remove(v.craft.root); v.craft.dispose(); }
       this.marks.delete(key);
     }
   }

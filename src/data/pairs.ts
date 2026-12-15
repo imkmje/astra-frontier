@@ -19,6 +19,16 @@ export interface CommanderPair {
 }
 
 export const COMMANDER_PAIRS: CommanderPair[] = [
+  { id: 'pr_deepHunt', a: 'odra', b: 'kshir', kind: '전우',
+    bond: '굴을 잇는 어미와, 그 굴 끝에서 숨죽이는 사냥꾼.',
+    lines: ['굴은 파 두었다. 기다려라.', '기다린다. …지금.'],
+    trait: { name: '굴 끝의 턱', description: '모든 병력 체력 +4%, 잠복 첫 공격 +10%',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.04 }, { stat: 'burrow', op: 'add', value: 0.1 }] } },
+  { id: 'pr_deepGrip', a: 'kshir', b: 'ursha', kind: '숙적',
+    bond: '먹이를 먼저 문 쪽이 임자라는 사냥꾼과, 한번 잡으면 놓지 않는 촉수.',
+    lines: ['내 먹이다. 손 대지 마라.', '……놓지 않는다.'],
+    trait: { name: '먼저 문 쪽', description: '모든 병력 공격력 +4%, 느려지거나 붙잡힌 적에게 주는 피해 +5%',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.04 }, { stat: 'shatter', op: 'add', value: 0.05 }] } },
   { id: 'pr_lastOut', a: 'logan', b: 'valkyrie07', kind: '전우',
     bond: '맨 먼저 뛰어내리는 사람과 맨 마지막에 빠져나오는 사람.',
     lines: ['07, 이번에도 먼저 내려가겠지. 뒤는 내가 막는다.', '알고 있다. 그래서 뛴다.'],

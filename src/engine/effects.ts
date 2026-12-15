@@ -8,6 +8,8 @@ import { addShake, emit, explosionFx, sound } from './fx';
 import { randRange } from './rng';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
+import { mstate } from './mechanics';
+import { tunnelRecall } from './deep';
 import { matchesFilter, refreshUnitStats } from './stats';
 import { inUltOf, ULT_BOSS_MUL } from './ultPower';
 import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, UnitState, Vec2 } from './types';
@@ -258,6 +260,18 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
         u.hp = Math.min(u.stats.maxHp, u.hp + e.amount * fx.scale);
         emit(s, 'ember', u.pos, '#7dffb0', { count: 3, speed: 40, life: 0.6, size: 2.5 });
       }
+      fx.done = true;
+      return;
+    }
+    case 'mechCharge': {
+      const st = mstate(s, fx.owner ?? 'player');
+      st.charge = Math.min(1, st.charge + e.amount * fx.scale);
+      emit(s, 'ring', fx.pos, '#d8c25a', { life: 0.6, size: 90 });
+      fx.done = true;
+      return;
+    }
+    case 'tunnelRecall': {
+      tunnelRecall(s, ctx, fx.owner ?? 'player', fx.pos, e.delay, Math.round(e.max * fx.scale));
       fx.done = true;
       return;
     }

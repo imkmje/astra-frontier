@@ -51,6 +51,7 @@ export type StatKey =
   | 'lifesteal'            // 흡혈 (4.13 허기 무리): 한 대상 공격으로 깎은 체력의 이 비율만큼 자기 체력을 채운다
   | 'burn'                 // 4.75 화상 (이그나): 맞힌 적에게 화상을 이만큼 겹으로 쌓는다 (최대 5겹, 겹마다 초당 피해)
   | 'chain'                // 4.55 연쇄 베기: 근접 휩쓸기가 맞힌 적에게서 이 수만큼 곁의 다른 적에게 튄다 (절반 피해)
+  | 'burrow'               // 5.5 잠복 (심층족): 2초 동안 가만히 있으면 땅속에 숨고, 숨은 채 하는 첫 공격 피해가 이 비율만큼 더
   | 'buildTime' | 'unitCost'
   | 'skillCooldown' | 'skillEtherCost'
   | 'alloyIncome' | 'etherIncome'
@@ -185,6 +186,8 @@ export interface UnitStats {
   lastStand?: number;
   /** 4.55 연쇄 베기 수 */
   chain?: number;
+  /** 5.5 잠복 첫 공격 보너스 (심층족). 0 이 아니면 가만히 있을 때 땅속에 숨는다 */
+  burrow?: number;
   healRange?: number;
   sightRange?: number;
   /** 받는 피해 배율. 데이터에 적지 않는다: 'damageTaken' 수정자로만 바뀐다 (기본 1) */
@@ -231,6 +234,8 @@ export interface UnitDef {
   merge?: { count: number; into: Id; radius: number };
   /** (3.34) 은신: 적은 이 거리 안에 들어와야 이 유닛을 노릴 수 있다 */
   stealth?: number;
+  /** 5.5 땅을 파고 다닌다: 바위·절벽을 그냥 지나간다 (지상 유닛과는 그대로 부딪친다) */
+  tunneler?: boolean;
   /**
    * (4.24) 기지 돌격: 지나는 길의 병력은 무시하고 기지·거점 구조물을 먼저 친다.
    * 구조물이 사거리 밖이면 사거리 안까지 붙은 적만 상대하고 계속 나아간다 (막아서야 멈춘다).
@@ -267,6 +272,10 @@ export type Effect =
   | { kind: 'buff'; modifiers: StatModifier[]; duration: number; radius?: number /* 생략 시 전역 */ }
   | { kind: 'heal'; amount: number; radius?: number; filter?: UnitFilter }
   | { kind: 'grantResource'; resource: Partial<ResourceCost> }
+  /** 5.5 시전자 고유 장치 충전을 amount 만큼 채운다 (1 = 가득) */
+  | { kind: 'mechCharge'; amount: number }
+  /** 5.5 대이동 (오드라): delay 초 뒤 내 병력 모두(max 기까지)가 고른 곳에서 가장 가까운 굴 입구로 나온다 */
+  | { kind: 'tunnelRecall'; delay: number; max: number }
   /** 공성 모드로 고정된 아군 중 사거리(×rangeMul) 안에 지점이 있는 유닛 모두가 그 지점에 한 발씩 쏜다 */
   | { kind: 'siegeVolley'; damageMul: number; splashRadius: number; rangeMul: number };
 
@@ -373,6 +382,13 @@ export type UltSpecial =
   /** 4.56 망자의 행진(영웅형): 최근 window 초 안에 쓰러진 내 병력(강한 것부터 max 기)이 사령관 곁에 duration 초 동안 맞지 않는 망령으로 돌아온다.
    *  끝날 때 저마다 최대 체력 × burst 만큼 잔향 파동을 터뜨린다 */
   | { kind: 'deadMarch'; window: number; duration: number; max: number; burst: number }
+  /** 5.5 대굴착 (오드라): 고른 곳에 큰 굴 입구가 life 초 동안 열린다 (입구 수 상한에 들지 않음). 지도 위 내 병력 pull 기까지(가까운 것부터) 곧바로 그 굴로 모인다 */
+  | { kind: 'greatBurrow'; life: number; pull: number }
+  /** 5.5 대매복 (크쉬르): 지도 위 내 병력(max 기까지)이 delay 초 동안 땅속으로 사라졌다가 고른 곳(radius)에 솟는다.
+   *  솟는 순간 둘레에 damage 피해·stun 기절, 솟은 병력은 잠복한 채 첫 공격 + bonus */
+  | { kind: 'ambushRise'; delay: number; radius: number; max: number; damage: number; stun: number; bonus: number }
+  /** 5.5 심연의 손아귀 (우르샤): 고른 곳 둘레(radius)에 심연 촉수 count 개가 life 초 동안 솟아, 저마다 곁의 큰 적을 묶는다 */
+  | { kind: 'tentacles'; count: number; radius: number; life: number }
   /** 4.52 고철 거인: 지도 위 잔해를 모두 끌어모아 unitId 거인 1기를 세운다. 잔해 하나마다 체력·공격력·크기가 커진다 (maxWrecks 까지) */
   | { kind: 'scrapGiant'; unitId: Id; life: number; maxWrecks: number; hpPer: number; dmgPer: number; sizePer: number }
   /** 4.52 공간 접기: duration 초 동안 열린 틈. 들어온 적은 throwDist 만큼 엉뚱한 곳(내 기지 반대쪽)으로 튕겨 나가 stun 초 묶이고 피해. 보스·건물은 피해만 */
@@ -559,6 +575,13 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 4.74 물보라 샘 (마렌): 안의 내 병력은 빨라지고, 안의 적은 느려지며 pulseEvery 초마다 물보라에 맞아 바깥으로 밀려난다 */
   | { type: 'tideSpring'; radius: number; recharge: number; duration: number; maxDistance: number; slow: number; pulseEvery: number; pulseDamage: number; push: number; allyModifiers: StatModifier[] }
   | { type: 'hostTakeover'; radius: number; recharge: number; maxDistance: number; maxUnits: number; hpCap: number; duration: number; modifiers: StatModifier[] }
+  /** 5.5 지하 갱도 (오드라): 아군 곁(maxDistance)에 굴 입구(mouthId)를 판다 (maxMouths 개, 넘치면 가장 오래된 것이 무너진다).
+   *  새로 뽑은 병력은 집결지에서 가장 가까운 입구로 나오고, 입구 곁(radius)의 병력은 목표에 더 가까운 입구로 travel 초 만에 건너간다 */
+  | { type: 'burrowNet'; mouthId: Id; recharge: number; maxDistance: number; maxMouths: number; radius: number; travel: number }
+  /** 5.5 매복 표식 (크쉬르): 구역 안의 내 병력이 곧바로 잠복하고, 숨은 채 하는 첫 공격 피해 + bonus, 맞은 적 stun 초 기절 */
+  | { type: 'ambushMark'; radius: number; recharge: number; maxDistance: number; bonus: number; stun: number }
+  /** 5.5 심연 촉수 (우르샤): 아군 곁(maxDistance)에 거대 촉수(unitId)가 솟는다. 솟을 때 둘레(grabRadius)의 가장 큰 적 하나를 bind 초 묶는다 */
+  | { type: 'tentacle'; unitId: Id; recharge: number; maxDistance: number; grabRadius: number; bind: number }
   /** 4.45 레녹스 · 과부하 폭주: 강화복(heroId)이 살아 있으면 출력(charge)이 찬다 — 평소 idleTime 초, 적이 곁(combatRadius)에 있으면 combatTime 초에 가득.
    *  가득 차면 버튼으로 duration 초 폭주: 강화복에 burst 수정자, 평타가 burstProjectile 로 바뀌고 chestEvery 초마다 가장 가까운 적에게 가슴 광선을 자동으로 쏜다.
    *  폭주가 끝나면 overheat 초 과열(heat 수정자) — 그동안 출력은 차지 않는다. */
@@ -598,7 +621,7 @@ export type CommanderMechanic = { name: string; description: string } & (
 export type ShipAction = 'barrage' | 'supply' | 'shield';
 
 /** 사령관 기원 (2.1.0). 출신 기술·생물 계통. 적지 않으면 '강철' */
-export type Origin = '강철' | '공생' | '항성' | '위상' | '잔향' | '결정' | '고철' | '서리';
+export type Origin = '강철' | '공생' | '항성' | '위상' | '잔향' | '결정' | '고철' | '서리' | '심층';
 
 /** 부관 전용 인물을 나중에 추가할 수 있도록 별도 타입도 열어 둔다 */
 export interface DeputyDef extends DeputyProfile {
@@ -962,6 +985,11 @@ export interface MechanicState {
   shipCalls?: Array<{ kind: ShipAction; x: number; y: number; r: number; from: number; at: number }>;
   /** 4.72 돌진 거리 밖을 누르면: 그쪽으로 걸어가다 거리 안에 들면 돌진 (uid 가 있으면 그 적을 따라간다) */
   dashPending?: { x: number; y: number; uid: number | null; until: number } | null;
+  /** 5.5 지하 갱도 입구 유닛 uid (오래된 것부터), 그중 궁극기로 연 것 */
+  mouths?: number[];
+  ultMouths?: number[];
+  /** 5.5 대매복: 땅속으로 사라진 병력이 at 에 (x, y) 둘레로 솟는다 */
+  rise?: { x: number; y: number; at: number; uids: number[]; radius: number; damage: number; stun: number; bonus: number } | null;
   /** 쓰러진 적의 넋 (3.35) */
   remnants?: Array<{ defId: Id; pos: Vec2; at: number }>;
   /** 거대 자석 (3.36): 쓴 횟수와 마지막 결과 (세운 수·끌어온 수·빨아들인 잔해) */
@@ -1213,6 +1241,14 @@ export interface UnitState {
   /** (3.5) 마지막으로 위상 관문을 지난 시각 */
   gateAt?: number;
   /** (1.3) 다음 졸개 낳는 시각 */
+  /** 5.5 잠복 중 (심층족): 땅속에 숨어 있다. 움직이거나 쏘면 풀린다 */
+  burrowed?: boolean;
+  /** 5.5 마지막으로 쏜 시각 (잠복 판정) */
+  firedAt?: number;
+  /** 5.5 매복 표식·대매복: 다음 잠복 첫 공격에 더하는 피해 비율과 기절(초). 쏘면 사라진다 */
+  ambush?: { bonus: number; stun: number };
+  /** 5.5 굴로 이동 중: at 에 (x, y) 로 나온다 */
+  tunnelTo?: { x: number; y: number; at: number };
   /** (3.34) 이 시각까지 숨어 있다: 적은 VEIL_REVEAL 안에서만 노린다 */
   veiledUntil?: number;
   /** 숨었을 때 드러나는 거리 (없으면 VEIL_REVEAL) */

@@ -138,6 +138,23 @@ export const defenses: UnitDef[] = [
     projectile: { style: 'shell', speed: 420, color: '#bfe8ff', trailLength: 8, splashRadius: 60, arc: true, slow: { factor: 0.6, duration: 2.5 } },
     visual: { hull: 'square', size: 15 }, role: 'back',
   },
+  // 5.5 심층족: 땅속에 숨어 지나가는 적을 무는 구멍
+  {
+    id: 'df_burrowMaw', name: '땅굴 아가리',
+    description: '땅속에 숨어 있는 커다란 입. 적이 140 안에 와야 보이고, 가까이 지나가는 적을 물어뜯어 잠깐 묶습니다. 짓는 데 6초.',
+    side: 'player', tags: ['structure', 'bio'], cost: { alloy: 150, ether: 0 }, buildTime: 6, unlockLevel: 1, stealth: 140,
+    stats: { maxHp: 1100, armor: 3, regen: 0.004, moveSpeed: 0, attackDamage: 34, attackCooldown: 1.2, attackRange: 150, targets: ['ground', 'structure'], sightRange: 220 },
+    projectile: { style: 'tracer', speed: 0, color: '#d8c25a', cleave: { radius: 150, arc: 70 }, stun: 0.4 },
+    visual: { hull: 'circle', size: 17 }, role: 'front',
+  },
+  {
+    id: 'df_acidGeyser', name: '산성 분출구',
+    description: '땅속 산성 웅덩이를 멀리 뿜어 올립니다. 맞은 자리 둘레의 적이 장갑을 무시한 피해를 입고 2초 동안 25% 느려집니다. 짓는 데 9초.',
+    side: 'player', tags: ['structure', 'bio'], cost: { alloy: 200, ether: 30 }, buildTime: 9, unlockLevel: 1,
+    stats: { maxHp: 650, armor: 2, regen: 0.004, moveSpeed: 0, attackDamage: 34, attackCooldown: 2.8, attackRange: 420, targets: ['ground', 'structure'], sightRange: 440 },
+    projectile: { style: 'shell', speed: 400, color: '#c8e04a', trailLength: 8, splashRadius: 60, arc: true, armorPierce: 2, slow: { factor: 0.75, duration: 2 } },
+    visual: { hull: 'hexagon', size: 15 }, role: 'back',
+  },
 ];
 
 /** (3.28) 기원별 [건설] 목록. 적혀 있지 않은 기원은 강철(기본) 목록 */
@@ -149,5 +166,6 @@ export const DEFENSE_SETS: Partial<Record<Origin, string[]>> = {
   잔향: ['df_resonator', 'df_echoBattery'],
   고철: ['df_scrapBulwark', 'df_junkRack'],
   서리: ['df_frostSpire', 'df_hailMortar'],
+  심층: ['df_burrowMaw', 'df_acidGeyser'],
 };
 export const defenseIdsFor = (origin: Origin | undefined): string[] => DEFENSE_SETS[origin ?? '강철'] ?? DEFENSE_SETS.강철!;

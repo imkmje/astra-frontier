@@ -246,7 +246,11 @@ function castOne(s: BattleState, ctx: BattleCtx, a: AllyState): void {
     const at = sk.targeting.type === 'global' ? base : plan.pos;
     if (sk.heroLeap) heroLeap(s, ctx, at, 'allyAI');
     const src = sk.fromHero ? heroAim(s, 'allyAI', at, plan.dir) : null;
-    for (const e of sk.effects) startEffect(s, scaleEffect(e, s.areaMul?.allyAI ?? 1), 'player', src?.pos ?? at, src?.dir ?? plan.dir, slot.effectScale ?? 1, sk.id, src?.uid);
+    for (const e of sk.effects) {
+      const fx = startEffect(s, scaleEffect(e, s.areaMul?.allyAI ?? 1), 'player', src?.pos ?? at, src?.dir ?? plan.dir, slot.effectScale ?? 1, sk.id, src?.uid);
+      // 5.5 장치 충전·대이동처럼 '누구의' 것인지 알아야 하는 효과용
+      if (e.kind === 'mechCharge' || e.kind === 'tunnelRecall') fx.owner = 'allyAI';
+    }
     emit(s, 'ring', at, '#9ad8ff', { life: 0.5, size: 60 });
     return;
   }

@@ -75,6 +75,9 @@ export const LIVERIES: Record<string, Livery> = {
   skadi: { id: 'skadi', hull: 0x7e8e9c, dark: 0x343e4a, accent: 0xe6f6ff },          // 서리 사냥꾼: 잿빛 눈, 흰 얼음빛
   igna: { id: 'igna', hull: 0x6e5a4a, dark: 0x2e241e, accent: 0xff7a2e },             // 대장장이: 그을린 쇠, 불빛
   maren: { id: 'maren', hull: 0x9eb2c2, dark: 0x264058, accent: 0x38c8ff },          // 물길잡이: 흰 잠수 장갑, 물빛
+  odra: { id: 'odra', hull: 0x6a5a3e, dark: 0x2a2218, accent: 0xd8c25a },            // 굴의 어미: 흙빛 갑각, 산성 노랑
+  kshir: { id: 'kshir', hull: 0x5e3a30, dark: 0x24140f, accent: 0xff7a4a },          // 겹턱: 검붉은 갑각, 핏빛 주홍
+  ursha: { id: 'ursha', hull: 0x4a5a66, dark: 0x1c242c, accent: 0x9fd8e8 },          // 심연의 손: 깊은 바다 회청, 차가운 백청
   zarkan: { id: 'zarkan', hull: 0x7a5a52, dark: 0x2e2220, accent: 0xff4d5e },        // 맨주먹의 투사: 갑각빛 살, 검붉은 그늘, 진홍 맥동
   halvar: { id: 'halvar', hull: 0x7d8ea4, dark: 0x2e3a4a, accent: 0x7fb0ff },        // 창잡이: 잿빛 강철, 빙하 푸른빛
   aster: { id: 'aster', hull: 0x8c7866, dark: 0x3a2c26, accent: 0xff7b54 },          // 궤도 함장: 그을린 청동 선체, 산호빛 추진기

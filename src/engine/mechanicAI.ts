@@ -10,6 +10,7 @@ import {
 } from './mechanics';
 import type { BattleState, MechanicOwner, UnitState, Vec2 } from './types';
 import { brawlHero, brawlOf, grabPick, useGrab } from './brawl';
+import { ambushTargets, grabTarget, liveMouths } from './deep';
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const centroid = (us: UnitState[]): Vec2 => ({
@@ -284,6 +285,30 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
         if (n >= need && pick('barrage', best)) return true;
       }
       return false;
+    }
+    case 'burrowNet': {
+      if (st.charge < 1) return false;
+      // (5.5) 싸우는 무리 조금 뒤에 굴 입구가 없으면 판다 (가장 가까운 입구가 350 넘게 떨어졌을 때)
+      const fighting = mine.filter((u) => enemyNear(s, u.pos, 360));
+      if (fighting.length < 3) return false;
+      const c = centroid(fighting); const back = { x: c.x - 90, y: c.y };
+      if (liveMouths(s, who).some((o) => d2(o.pos, back) < 350 * 350)) return false;
+      return use(enemyNear(s, back, 140) ? c : back) || use(c);
+    }
+    case 'ambushMark': {
+      if (st.charge < 1) return false;
+      // (5.5) 적이 다가오는데 아직 맞붙지 않은 병력 무리를 그 자리에 잠복시킨다
+      const ready = mine.filter((u) => !enemyNear(s, u.pos, 200) && enemyNear(s, u.pos, 650));
+      if (ready.length < 4) return false;
+      const c = centroid(ready);
+      return ambushTargets(s, c, m.radius, who).length >= 4 && use(c);
+    }
+    case 'tentacle': {
+      if (st.charge < 1) return false;
+      // (5.5) 내 병력 곁의 가장 큰 적을 붙잡는다
+      let best: UnitState | null = null;
+      for (const u of mine) { if (!enemyNear(s, u.pos, 320)) continue; const t = grabTarget(s, u.pos, 320); if (t && (!best || t.stats.maxHp > best.stats.maxHp)) best = t; }
+      return !!best && use(best.pos);
     }
     case 'overdrive': {
       // 출력이 가득 찼고 강화복 곁에 적이 셋 이상(또는 강화복이 위험)이면 폭주

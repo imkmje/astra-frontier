@@ -903,7 +903,7 @@ function travel(s: BattleState, ctx: BattleCtx, u: UnitState, goal: Vec2, speed:
 
 /** 다음에 향할 곳. 곧장 보이면 goal 그대로 */
 function waypoint(s: BattleState, ctx: BattleCtx, u: UnitState, goal: Vec2): Vec2 {
-  if (isAir(u)) return goal;
+  if (isAir(u) || digs(u)) return goal;
   const nav = navOf(ctx.mission);
   if (!nav) return goal;
   let p = u.path;
@@ -1200,7 +1200,7 @@ function centroid(poly: Vec2[]): Vec2 {
 function resolveTerrain(s: BattleState, ctx: BattleCtx): void {
   const { width, height, terrain } = ctx.mission.map;
   for (const u of s.units) {
-    if (u.hp <= 0 || u.order.type === 'followPath' || isAir(u)) continue;
+    if (u.hp <= 0 || u.order.type === 'followPath' || isAir(u) || digs(u)) continue;
     for (const poly of terrain.blockers) {
       const near = closestOnPolygonEdge(u.pos, poly);
       const inside = pointInPolygon(u.pos, poly);
@@ -1328,6 +1328,9 @@ export function isAir(u: UnitState): boolean {
   if (v === undefined) { v = !!unitById.get(u.defId)?.tags.includes('air'); airCache.set(u.defId, v); }
   return v;
 }
+
+/** 5.5 땅을 파고 다니는 병종 (바위를 그냥 지나간다) */
+function digs(u: UnitState): boolean { return !!unitById.get(u.defId)?.tunneler; }
 
 /** 수명이 다한 소환물 제거 (보상 없음) */
 function expireSummons(s: BattleState): void {

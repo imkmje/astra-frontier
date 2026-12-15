@@ -144,11 +144,11 @@ describe('궁극기 (4.48)', () => {
       if (u.atHero) expect(c.hero, c.id).toBeTruthy();
     }
     expect(commanders.filter((c) => c.ultimate).map((c) => c.id).sort()).toEqual(
-      ['arche', 'aster', 'borea', 'bran', 'charon', 'echo', 'grit', 'halvar', 'helia', 'igna', 'ion', 'ironclad', 'lennox', 'linnea', 'logan', 'magna', 'maren', 'morgan', 'nox', 'orr', 'rien', 'selin', 'seraph', 'skadi', 'valkyrie07', 'veil', 'velo', 'vespa', 'zarkan']);
+      ['arche', 'aster', 'borea', 'bran', 'charon', 'echo', 'grit', 'halvar', 'helia', 'igna', 'ion', 'ironclad', 'kshir', 'lennox', 'linnea', 'logan', 'magna', 'maren', 'morgan', 'nox', 'odra', 'orr', 'rien', 'selin', 'seraph', 'skadi', 'ursha', 'valkyrie07', 'veil', 'velo', 'vespa', 'zarkan']);
     // 4.52 궁극기가 없는 사령관이 없다
     expect(commanders.filter((c) => !c.ultimate).map((c) => c.id)).toEqual([]);
     // 고유 장치를 빌려 쓰는 궁극기는 그 사령관의 고유 장치가 맞아야 한다
-    const need: Record<string, string> = { mutate: 'biomass', takeover: 'hostTakeover', echoAll: 'echoClone', eclipse: 'eclipse', hunt: 'iceHunt', nest: 'spawnNest', heartbeat: 'brawl' };
+    const need: Record<string, string> = { mutate: 'biomass', takeover: 'hostTakeover', echoAll: 'echoClone', eclipse: 'eclipse', hunt: 'iceHunt', nest: 'spawnNest', heartbeat: 'brawl', greatBurrow: 'burrowNet', ambushRise: 'ambushMark', tentacles: 'tentacle' };
     const free = new Set(['siegeAll', 'procession', 'stasis', 'carrierPass', 'skyStrike', 'rampage', 'scrapGiant', 'rift', 'phaseStorm', 'deadMarch', 'meteorDive', 'maelstrom', 'firestorm']); // 고유 장치 없이도 도는 것
     for (const c of commanders) if (c.ultimate?.special && !free.has(c.ultimate.special.kind)) expect(c.mechanic?.type, c.id).toBe(need[c.ultimate.special.kind]);
   });
