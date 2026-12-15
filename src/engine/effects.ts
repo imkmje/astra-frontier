@@ -236,6 +236,25 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       }
       return;
     }
+    case 'mark': {
+      // 5.8 표식: 구역 안 적이 받는 피해가 는다 (같은 표식은 겹치지 않고 시간만 새로)
+      const until = s.time + e.duration;
+      const mods = [{ stat: 'damageTaken' as const, op: 'mul' as const, value: e.damageTaken * fx.scale }];
+      for (const u of s.units) {
+        if (u.side === fx.side || u.hp <= 0) continue;
+        if (dist2(u.pos, fx.pos) > (e.radius + u.radius) ** 2) continue;
+        const def = unitById.get(u.defId);
+        if (!def) continue;
+        const have = u.buffs.find((b) => b.key === 'skillMark');
+        if (have) { have.until = Math.max(have.until, until); continue; }
+        u.buffs.push({ modifiers: mods, until, key: 'skillMark' });
+        refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+        emit(s, 'ring', u.pos, color, { life: 0.5, size: u.radius * 2.4 });
+      }
+      emit(s, 'ring', fx.pos, color, { life: 0.8, size: e.radius * 2 });
+      fx.done = true;
+      return;
+    }
     case 'buff': {
       const until = s.time + e.duration;
       for (const u of s.units) {

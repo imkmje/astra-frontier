@@ -64,6 +64,7 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.hp <= 0 || raw <= 0) return;
   // 4.47 버티기 중에는 피해를 받지 않는다
   if (u.invulnUntil !== undefined && s.time < u.invulnUntil) return;
+  u.hurtAt = s.time;
   // 5.2 궁극기 피해: 고정 피해에 더해 최대 체력 비례 피해 (보스는 일정 시간 동안 합쳐 상한)
   if (ultTuning.pct && ultContext() && u.side === 'enemy') raw += ultPctExtra(s, u, raw);
   // 4.50 시간 정지: 받은 피해를 모아 두었다가 풀릴 때 한꺼번에 (ultimate.ts → releaseStasis)
@@ -102,10 +103,24 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
     sound(s, 'duel', u.pos);
     return;
   }
+  // 5.8 부활의 빛 (천인): 전투마다 처음 쓰러질 때 그 자리에서 다시 일어선다
+  if (u.hp - dmg <= 0 && u.stats.revive && !u.revived) {
+    u.revived = true;
+    u.hp = Math.max(1, u.stats.maxHp * Math.min(1, u.stats.revive));
+    u.invulnUntil = s.time + 0.8;
+    u.hitFlash = 0.12;
+    emit(s, 'flash', u.pos, '#fff6dc', { life: 0.3, size: u.radius * 4 });
+    emit(s, 'ring', u.pos, '#ffd77a', { life: 0.8, size: u.radius * 6 });
+    emit(s, 'spark', u.pos, '#ffd77a', { count: 10, speed: 90, life: 0.6, size: 2.5 });
+    return;
+  }
   u.hp -= dmg;
   u.hitFlash = 0.12;
   if (u.hp <= 0) onUnitKilled(s, ctx, u);
 }
+
+/** 5.8 성광 보호막이 다시 차기 시작하는 '안 맞은 시간'(초) */
+export const GRACE_WAIT = 4;
 
 /** (4.13) 흡혈 회복: 최대 체력을 넘지 않는다 */
 export function drainHeal(s: BattleState, u: UnitState | undefined, amount: number): void {
@@ -366,6 +381,8 @@ export function updateWeapons(s: BattleState, ctx: BattleCtx, units: Map<number,
     if (!def) continue;
     // 방어막 재생
     if (u.stats.maxShield && u.stats.shieldRegen) u.shield = Math.min(u.stats.maxShield, u.shield + u.stats.shieldRegen * dt);
+    // 5.8 성광 보호막 (천인): GRACE_WAIT 초 동안 안 맞으면 초당 최대치의 25%씩 다시 찬다
+    if (u.stats.grace && u.stats.maxShield && u.shield < u.stats.maxShield && s.time - (u.hurtAt ?? -99) >= GRACE_WAIT) u.shield = Math.min(u.stats.maxShield, u.shield + u.stats.maxShield * 0.25 * dt);
     // 재생 조직 (공생 기원): 초당 최대 체력의 일정 비율 회복
     if (u.stats.regen && u.hp < u.stats.maxHp && u.stats.regen > 0) u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * u.stats.regen * dt);
     // 4.75 열기 과급: 체력이 조금씩 닳는다 (쓰러뜨리지는 않는다)

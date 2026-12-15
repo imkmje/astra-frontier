@@ -267,6 +267,23 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       }
       return score >= 2 && use(best);
     }
+    case 'descent': {
+      // 5.8 강림: 엑스마키나 곁(maxDistance 안) 적 무리 한가운데. 적 점수(보스 3·중장갑 2) 4 이상이거나,
+      // 다친 아군(체력 60% 미만)이 3기 이상 모인 곳에 적이 2 이상 붙어 있으면 그 자리로 내려앉는다
+      const hero = suitHero(s, m, who);
+      if (!hero || st.charge < 1 || st.descent) return false;
+      const reach = m.maxDistance;
+      const foes = s.units.filter((e) => e.side !== hero.side && e.hp > 0 && d2(e.pos, hero.pos) < reach * reach);
+      let best: Vec2 | null = null, score = 0;
+      for (const t of foes) {
+        let k = 0;
+        for (const e of foes) if (d2(e.pos, t.pos) <= (m.radius + e.radius) ** 2) { const tg = unitById.get(e.defId)?.tags ?? []; k += tg.includes('boss') ? 3 : tg.includes('heavy') ? 2 : 1; }
+        const hurt = s.units.filter((u) => u.side === hero.side && u.hp > 0 && u.hp < u.stats.maxHp * 0.6 && d2(u.pos, t.pos) <= m.radius * m.radius).length;
+        const sc = k + (hurt >= 3 ? 2 : 0);
+        if (sc > score) { score = sc; best = t.pos; }
+      }
+      return score >= 4 && use(best);
+    }
     case 'soulHarvest': {
       // 카론 곁에서, 적과 맞붙은 내 병력 가운데 다 죽어 가는 것(체력 40% 미만)을 바친다.
       // 2기 이상 묶을 수 있거나, 카론이 위태로울 때(체력 55% 미만) 1기라도 바친다

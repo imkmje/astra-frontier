@@ -90,7 +90,7 @@ export function autoUpgrade(s: BattleState): boolean {
 
 /* ───────────── 자동 스킬 ───────────── */
 
-const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley']);
+const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark']);
 
 function autoCast(s: BattleState, ctx: BattleCtx): void {
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);

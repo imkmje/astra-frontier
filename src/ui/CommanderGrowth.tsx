@@ -10,6 +10,7 @@ import { ULT_UNLOCK } from '../engine/types';
 import { APEX_LEVEL, APEX_TITLE, isApex } from '../data/levelsBeyond';
 import { levelFromExp, trainCommander, trainCost, TRAIN_EXP } from '../store/saveManager';
 import { masteryPoints, masteryUsed } from '../data/mastery';
+import { ASC_EXP_PER, ascends, ascensionOf, ascensionTitle, expToNextAscension } from '../data/ascension';
 import { medalOf } from '../data/medals';
 import { originName, originOf } from '../data/origins';
 import { areaLabel, areaMul } from '../engine/areaScale';
@@ -98,7 +99,7 @@ export function CommanderGrowth({ save, cmdId, setCmdId, onCommit, setMsg }: Pro
                 <button key={x.id} className="gr-cmdr" aria-pressed={x.id === c.id} onClick={() => setCmdId(x.id)} style={{ ['--cmdr' as string]: x.themeColor } as CSSProperties}>
                   <Portrait id={x.id} color={x.themeColor} size={40} apex={isApex(l)} />
                   <b>{x.name}</b>
-                  <span className="tnum">Lv.{l}{free > 0 && <i className="mastery-badge inline" aria-label={`숙련 점수 ${free}점 남음`}>+{free}</i>}</span>
+                  <span className="tnum">Lv.{l}{ascends(x.id) && ascensionOf(x.id, e, progression) > 0 && <> · 승천 {ascensionOf(x.id, e, progression)}</>}{free > 0 && <i className="mastery-badge inline" aria-label={`숙련 점수 ${free}점 남음`}>+{free}</i>}</span>
                 </button>
               );
             })}
@@ -113,12 +114,19 @@ export function CommanderGrowth({ save, cmdId, setCmdId, onCommit, setMsg }: Pro
           <div className="cg-id">
             <span className="cg-origin">{originName(originOf(c))}</span>
             <h2>{c.name}</h2>
-            <p>{c.title}</p>
+            <p>{ascends(c.id) ? ascensionTitle(c.id, ascensionOf(c.id, exp, progression)) : c.title}</p>
             <div className="cg-lv">
               <b className="tnum">Lv.{lv}</b>
               <i className="exp-bar" aria-hidden><i style={{ width: `${pct}%` }} /></i>
               <span className="tnum">{full ? '최대 레벨' : `다음 레벨까지 ${(hi - exp).toLocaleString()}`}</span>
             </div>
+            {ascends(c.id) && full && (
+              <div className="cg-lv cg-asc" title="20레벨 뒤 경험치 1000마다 승천 1. 승천마다 엑스마키나 체력·공격력 +2%">
+                <b className="tnum">승천 {ascensionOf(c.id, exp, progression)}</b>
+                <i className="exp-bar" aria-hidden><i style={{ width: `${100 - expToNextAscension(exp, progression) / ASC_EXP_PER * 100}%` }} /></i>
+                <span className="tnum">체력·공격력 +{ascensionOf(c.id, exp, progression) * 2}% · 다음 승천까지 {expToNextAscension(exp, progression).toLocaleString()}</span>
+              </div>
+            )}
             <span className="cg-meta tnum">
               범위 {areaLabel(areaMul(lv, alloc))}
               {medal.tier && <> · 훈장 <b style={{ color: medal.tier.color }}>{medal.tier.name}</b></>}

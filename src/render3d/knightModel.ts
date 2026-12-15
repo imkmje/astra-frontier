@@ -297,13 +297,15 @@ export function veloRider(ph: number): THREE.Group {
 /** 휘두르는 자세가 있는 모델 */
 export const SWING_UNITS = new Set(['vlo_squire', 'vlo_archer', 'vlo_rider']);
 /** 보병이지만 한 명만 크게 그리는 모델 (영웅) */
-export const SOLO_UNITS = new Set(['vlo_knight', 'ion_hero', 'hlv_hero', 'zrk_hero', 'ion_shade', 'cha_hero', 'cha_thrall', 'cha_bonecaster', 'cha_wraith']);
+export const SOLO_UNITS = new Set(['vlo_knight', 'ion_hero', 'hlv_hero', 'zrk_hero', 'ion_shade', 'cha_hero', 'cha_thrall', 'cha_bonecaster', 'cha_wraith', 'exm_hero']);
 /** 4.66 공격할 때 세 단계 자세를 보이는 영웅. 모델은 ph >= ATTACK_POSE 이면 (ph - ATTACK_POSE) 0·⅓·⅔ 단계 자세를 짓는다 */
-export const ATTACK_UNITS = new Set(['ion_hero', 'hlv_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle']);
+export const ATTACK_UNITS = new Set(['ion_hero', 'hlv_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'exm_hero', 'exm_warden', 'exm_cannon']);
 /** 4.67 공격 한 번에 걸리는 시간(초): 빠른 칼날은 짧게, 돌 거인은 묵직하게 */
-export const ATTACK_DUR: Record<string, number> = { ion_hero: 0.36, hlv_hero: 0.48, zrk_hero: 0.3, cha_hero: 0.62, lnx_suit: 0.42, vlo_knight: 0.5, urs_tentacle: 0.7 };
+export const ATTACK_DUR: Record<string, number> = { ion_hero: 0.36, hlv_hero: 0.48, zrk_hero: 0.3, cha_hero: 0.62, lnx_suit: 0.42, vlo_knight: 0.5, urs_tentacle: 0.7,
+  // 엑스마키나: 창 찌르기 · 수호기 철퇴 내려치기 · 포격기 포신 들어 쏘기(묵직하게)
+  exm_hero: 0.42, exm_warden: 0.55, exm_cannon: 0.7 };
 /** 4.67 서 있을 때 숨쉬기 동작이 있는 영웅 (한 바퀴 IDLE_SEC 초) */
-export const IDLE_UNITS = new Set(['ion_hero', 'hlv_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle']);
+export const IDLE_UNITS = new Set(['ion_hero', 'hlv_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'exm_hero']);
 export const IDLE_SEC = 2.4;
 export { ATTACK_POSE, ATTACK_STEPS, IDLE_POSE, IDLE_STEPS } from './frontierModels';
 /** 걸음 한 주기에 나아가는 거리 (모델 단위) */
@@ -321,4 +323,5 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   arc_swarmling: 0.73, arc_spawnling: 0.73, arc_hornbug: 0.87, arc_carrier: 1.08, arc_mother: 1.82,
   bor_colossus: 3.4, brn_colossus: 2.67, ign_giant: 2.4, en_cradle: 1.41, lin_spire: 2.17, mar_spout: 1.04, mag_crab: 0.73,
   mar_serpent: 3.5,   // 떠서 몸을 물결치는 수룡: 땅을 딛지 않으니 눈으로 맞춘 값
+  exm_hero: 1.5, exm_warden: 1.36,   // 엑스마키나: 사람형 몸 걷기(키 ×1.24) · 성문 수호기 두 다리 (모델에서 잰 값)
 };

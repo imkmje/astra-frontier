@@ -121,6 +121,15 @@
 - **참고 그림:** `arche` (단, 머리는 따라 하지 않는다고 적는다)
 - **문구:** `non-human subterranean monster, no human features, wet black chitin with mud, [머리 묘사], small [색] bioluminescent glow, blurred underground tunnel cave with roots and dirt walls, warm amber light falling from a crack above`
 
+### 천인 (하늘 성소의 집행자, 5.8)
+- **기존:** 엑스마키나 한 장. 천인 기원의 첫 사령관.
+- **반드시:** 승인된 시안(`docs/concepts/exmachina_A.webp`, Canva media `MAHdyqq6xYk`)을 generate-image 의 imageReferences 로 넣어 만든다. 글로만 묘사하면 시안과 다른 인물이 나온다(5.8 첫 시도에서 실패).
+- **누구:** **얼굴이 보이지 않는 갑주 존재.** 맨얼굴·피부 없음.
+- **기원 표식:** 얇은 금테의 흰 도자기 갑주, 머리 뒤 **얇은 빛 고리 후광(푸른 흰빛)**, 등 뒤 칼날 깃 날개(푸른 흰빛, 번개처럼 일렁임), 가슴의 빛나는 핵. 배경은 노을 진 폐허 전장, 따뜻한 측면광과 불티.
+- **포인트 색:** 갑주 테는 금색, 빛(날개·후광·핵)은 푸른 흰빛.
+- **하지 말 것:** 디아블로의 티리엘을 닮게 하기(두건, 얼굴 자리의 빛, 천 리본 날개), 새 깃털 날개, 실제 종교 상징.
+- **문구:** `photorealistic cinematic portrait of the exact same character as the reference image ... three-quarter view bust from the chest up ...`
+
 ## 프롬프트 틀 (Canva generate-image, 세로 4:5)
 
 ```

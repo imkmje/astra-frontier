@@ -11,7 +11,7 @@
  * - 스킬은 자동 스킬과 같은 판단(planSkill)으로 1초마다 하나씩 쓴다. 자원 지급 스킬은 쓰지 않는다.
  * - 3.9: 사령관 고유 장치도 1초마다 판단해 쓴다(mechanicAI.planMechanic). 장치 상태는 ally.mechanic 에 따로 둔다.
  */
-import { aiHeroRecall, heroAim, heroLeap } from './hero';
+import { aiHeroRecall, heroAim, heroLeap, heroUnit } from './hero';
 import { skillById, unitById } from '../data/registry';
 import { scaleEffect } from './areaScale';
 import { planSkill } from './autoplay';
@@ -246,6 +246,8 @@ function castOne(s: BattleState, ctx: BattleCtx, a: AllyState): void {
     const at = sk.targeting.type === 'global' ? base : plan.pos;
     if (sk.heroLeap) heroLeap(s, ctx, at, 'allyAI');
     const src = sk.fromHero ? heroAim(s, 'allyAI', at, plan.dir) : null;
+    const caster = heroUnit(s, 'allyAI');
+    if (caster) caster.cast = { id: sk.id, at: s.time };
     for (const e of sk.effects) {
       const fx = startEffect(s, scaleEffect(e, s.areaMul?.allyAI ?? 1), 'player', src?.pos ?? at, src?.dir ?? plan.dir, slot.effectScale ?? 1, sk.id, src?.uid);
       // 5.5 장치 충전·대이동처럼 '누구의' 것인지 알아야 하는 효과용

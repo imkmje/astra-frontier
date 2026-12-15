@@ -97,6 +97,7 @@ export const MECHANIC_SLOT = -1;
 const SIEGE_KEY = 'siege';
 export { MUTATION_KEY };
 import { CRACK_AT as MORPH_CRACK } from './morph';
+import { descentLanding, startDescent, updateDescent } from './exmachina';
 
 /** who 의 사령관 고유 장치 정의 (AI 아군이 없으면 undefined) */
 export function mechanicOf(s: BattleState, who: MechanicOwner = 'player'): CommanderMechanic | undefined {
@@ -147,6 +148,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'tideSpring') return m.radius;
   if (m?.type === 'furnace') return m.radius;
   if (m?.type === 'phaseDash') return m.width;
+  if (m?.type === 'descent') return m.radius;
   if (m?.type === 'soulHarvest') return m.radius;
   if (m?.type === 'burrowNet') return m.radius;
   if (m?.type === 'ambushMark') return m.radius;
@@ -180,6 +182,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'furnace') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   if (m?.type === 'hostTakeover') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && takeoverTargets(s, pos, m, who).length > 0;
   if (m?.type === 'phaseDash') return st.charge >= 1 && dashLanding(s, ctx, m, pos, who) !== null;
+  if (m?.type === 'descent') return st.charge >= 1 && !st.descent && descentLanding(s, ctx, m, pos, who) !== null;
   if (m?.type === 'burrowNet') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'ambushMark') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && ambushTargets(s, pos, m.radius, who).length > 0;
   if (m?.type === 'tentacle') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
@@ -200,6 +203,7 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
   if (!m) return null;
   if (m.type === 'titanCannon') return livingTitans(s, m.unitId, who).map((t) => ({ pos: t.pos, r: m.range }));
   if (m.type === 'phaseDash') { const h = suitHero(s, m, who); return h ? [{ pos: h.pos, r: m.maxDistance }] : []; }
+  if (m.type === 'descent') { const h = suitHero(s, m, who); return h ? [{ pos: h.pos, r: m.maxDistance }] : []; }
   if (m.type === 'soulHarvest') { const h = suitHero(s, m, who); return h ? [{ pos: h.pos, r: m.castRange }] : []; }
   if (m.type === 'orbitalShip') {
     const k = shipPickOf(s, who);
@@ -294,6 +298,15 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     st.charge = 0;
     emit(s, 'ring', pos, GATE_COLOR, { life: 0.9, size: m.radius * 2.6 });
     emit(s, 'spark', pos, GATE_COLOR, { count: 14, speed: 120, life: 0.6, size: 3, drag: 2 });
+    cue();
+    used();
+    return { ok: true };
+  }
+  if (m.type === 'descent') {
+    if (st.charge < 1) return { ok: false, reason: 'charge' };
+    if (!suitHero(s, m, who)) return { ok: false, reason: 'noTarget' };
+    if (st.descent || !startDescent(s, ctx, m, pos, who, st)) return { ok: false, reason: 'range' };
+    st.charge = 0;
     cue();
     used();
     return { ok: true };
@@ -925,6 +938,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'tentacle') recharge(m.recharge);
     if (m.type === 'fieldBuild') { if (!fieldSite(s, who)) recharge(m.recharge); updateFieldBuild(s, m, who, dt); }
     if (m.type === 'phaseDash') { recharge(m.recharge); updateDashWalk(s, ctx, m, who); }
+    if (m.type === 'descent') { if (!st.descent) recharge(m.recharge); updateDescent(s, ctx, m, who, st); }
     if (m.type === 'soulHarvest') recharge(m.recharge);
     if (m.type === 'orbitalShip') updateShip(s, m, who, dt);
     if (m.type === 'overdrive') updateOverdrive(s, ctx, m, who, dt);

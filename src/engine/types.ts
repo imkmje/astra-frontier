@@ -52,6 +52,9 @@ export type StatKey =
   | 'burn'                 // 4.75 화상 (이그나): 맞힌 적에게 화상을 이만큼 겹으로 쌓는다 (최대 5겹, 겹마다 초당 피해)
   | 'chain'                // 4.55 연쇄 베기: 근접 휩쓸기가 맞힌 적에게서 이 수만큼 곁의 다른 적에게 튄다 (절반 피해)
   | 'burrow'               // 5.5 잠복 (심층족): 2초 동안 가만히 있으면 땅속에 숨고, 숨은 채 하는 첫 공격 피해가 이 비율만큼 더
+  | 'revive'               // 5.8 부활의 빛 (천인): 전투마다 처음 쓰러질 때 최대 체력의 이 비율로 다시 일어선다
+  | 'grace'                // 5.8 성광 보호막 (천인): 최대 체력의 이 비율만큼 보호막. 한동안 안 맞으면 다시 찬다
+  | 'halo'                 // 5.8 후광 (천인): 곁(150)의 아군이 받는 피해가 이 비율만큼 준다
   | 'buildTime' | 'unitCost'
   | 'skillCooldown' | 'skillEtherCost'
   | 'alloyIncome' | 'etherIncome'
@@ -172,6 +175,10 @@ export interface UnitStats {
   phaseEvade?: number;
   /** 쓰러질 때 주변에 퍼지는 잔향 파동 (최대 체력 비율). 잔향 기원 */
   echoPulse?: number;
+  /** 5.8 천인: 부활의 빛(체력 비율) · 성광 보호막(최대 체력 비율) · 후광(받는 피해 감소 비율) */
+  revive?: number;
+  grace?: number;
+  halo?: number;
   /** 쓰러질 때 돌려받는 자재 비율. 고철 기원 */
   scrapRefund?: number;
   /** 맞힌 적을 느리게 하는 정도(한 번에). 서리 기원 */
@@ -269,6 +276,8 @@ export type Effect =
   /** 4.50 밀치기/끌기: delay 초 뒤 반지름 안의 적을 distance 만큼 밀어낸다(음수면 가운데로 끌어당김). 보스·건물은 움직이지 않고 묶임만 0.4배 */
   | { kind: 'shove'; radius: number; distance: number; stun?: number; delay?: number }
   | { kind: 'barrier'; radius: number; hp: number; duration: number }
+  /** 5.8 표식: 구역 안 적이 받는 피해가 duration 초 동안 damageTaken 만큼 는다 */
+  | { kind: 'mark'; radius: number; duration: number; damageTaken: number }
   | { kind: 'buff'; modifiers: StatModifier[]; duration: number; radius?: number /* 생략 시 전역 */ }
   | { kind: 'heal'; amount: number; radius?: number; filter?: UnitFilter }
   | { kind: 'grantResource'; resource: Partial<ResourceCost> }
@@ -339,6 +348,7 @@ export type UltRun =
   | { kind: 'rift'; who: 'player' | 'allyAI'; pos: Vec2; r: number; until: number; dur: number; dir: number; throwDist: number; stun: number; damage: number; next: number; hit: Record<number, number> }
   | { kind: 'phaseStorm'; who: 'player' | 'allyAI'; uid: number; center: Vec2; until: number; next: number; radius: number; interval: number; damage: number; splash: number }
   | { kind: 'deadMarch'; who: 'player' | 'allyAI'; uids: number[]; until: number; burst: number }
+  | { kind: 'genesis'; who: 'player' | 'allyAI'; uid: number; start: number; until: number; next: number; interval: number; pillars: number; radius: number; damage: number; heal: number }
   | { kind: 'meteorDive'; who: 'player' | 'allyAI'; uid: number; to: Vec2; land: number; next: number; radius: number; damage: number; freeze: number; push: number; guard?: HeroGuard }
   | { kind: 'firestorm'; who: 'player' | 'allyAI'; from: Vec2; dir: number; dist: number; /** 4.84 지금 자리·쫓는 적 */ pos: Vec2; targetUid: number | null; last: number; retarget: number; speed: number; seek: number; start: number; until: number; next: number; nextPool: number; radius: number; interval: number; damage: number; burn: number; poolEvery: number; poolRadius: number; poolDps: number; poolLife: number }
   | { kind: 'maelstrom'; who: 'player' | 'allyAI'; pos: Vec2; start: number; until: number; next: number; radius: number; interval: number; damage: number; pull: number; slow: number; burstRadius: number; burstDamage: number; throwDist: number; stun: number }
@@ -403,6 +413,8 @@ export type UltSpecial =
   /** 4.77 대맥동 (자르칸, 영웅형): 영웅 곁(pickRadius)의 가장 강한 적을 노려 charge 초 기를 모은다(받는 피해 × (1 - guard), 밀림·기절 면역).
    *  그다음 일격: 노린 적 damage, 둘레(radius) 적 splash(가장자리로 갈수록 절반까지)·바깥으로 push 밀어냄.
    *  투지 1당 피해 × (1 + furyBonus), 쓰면 투지 0. 보스에게는 bossMul 배 */
+  /** 5.8 제네시스 (엑스마키나): 영웅이 떠올라 후광을 펼치고, 전장 곳곳의 적에게 빛기둥을 내린다. 끝나면 아군 회복·부활의 빛 되살림 */
+  | { kind: 'genesis'; duration: number; interval: number; pillars: number; radius: number; damage: number; heal: number }
   | { kind: 'heartbeat'; charge: number; guard: number; pickRadius: number; damage: number; radius: number; splash: number; push: number; furyBonus: number; bossMul: number };
 
 /** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
@@ -568,6 +580,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 5.7 공중 급유선 (세라프): 누르면 급유선(unitId)이 떠서 duration 초 동안 비행 편대의 한가운데를 따라다닌다.
    *  곁(radius)의 아군 비행 병력은 초당 최대 체력의 regen 만큼 회복하고 공격 속도 +attackSpeed. 급유선은 격추될 수 있다 */
   | { type: 'tanker'; unitId: Id; recharge: number; duration: number; radius: number; regen: number; attackSpeed: number }
+  /** 5.8 강림 (엑스마키나): 영웅이 하늘로 솟았다가 고른 곳(maxDistance 안)에 내리꽂힌다. 적은 피해·기절, 아군은 회복 */
+  | { type: 'descent'; heroId: Id; recharge: number; maxDistance: number; rise: number; radius: number; damage: number; stun: number; heal: number }
   | { type: 'magnet'; radius: number; recharge: number; maxDistance: number; turretId: Id; wallId: Id; scrapLife: number;
       baseBuilds: number; piecesPerBuild: number; maxBuilds: number; pullRadius: number; pullDistance: number; stun: number }
   /** 눈보라 (4.8): 아군 곁에 duration 초 동안 눈보라. 안의 적은 이동 속도 × slow, enemyModifiers. 끝날 때 아직 안에 있는 적은 freeze 초 얼어붙는다 */
@@ -633,7 +647,7 @@ export type CommanderMechanic = { name: string; description: string } & (
 export type ShipAction = 'barrage' | 'supply' | 'shield';
 
 /** 사령관 기원 (2.1.0). 출신 기술·생물 계통. 적지 않으면 '강철' */
-export type Origin = '강철' | '공생' | '항성' | '위상' | '잔향' | '결정' | '고철' | '서리' | '심층';
+export type Origin = '강철' | '공생' | '항성' | '위상' | '잔향' | '결정' | '고철' | '서리' | '심층' | '천인';
 
 /** 부관 전용 인물을 나중에 추가할 수 있도록 별도 타입도 열어 둔다 */
 export interface DeputyDef extends DeputyProfile {
@@ -1014,6 +1028,8 @@ export interface MechanicState {
   grabLast?: { n: number; at: number };
   /** 5.7 공중 급유선: 떠 있는 급유선 uid 와 끝나는 시각 */
   tanker?: { uid: number; until: number } | null;
+  /** 5.8 강림: 내려앉는 중인 영웅 uid·자리·내려앉는 시각 */
+  descent?: { uid: number; to: Vec2; land: number; next: number } | null;
 }
 
 export interface AllyState {
@@ -1262,6 +1278,10 @@ export interface UnitState {
   burrowed?: boolean;
   /** 5.5 마지막으로 쏜 시각 (잠복 판정) */
   firedAt?: number;
+  /** 5.8 영웅이 마지막으로 쓴 스킬·궁극기 (그림이 동작을 고른다: id 는 스킬 id 또는 'ult') */
+  cast?: { id: string; at: number };
+  /** 5.8 내리꽂기 높이를 따로 줄 때 (3D 높이 단위, 없으면 DIVE_HEIGHT). 강림은 트와일라잇이 떠 있는 높이까지 솟는다 */
+  diveH?: number;
   /** 5.5 매복 표식·5.6 혈흔 추적: 다음 잠복 첫 공격에 더하는 피해 비율과 기절(초). 쏘면 사라진다 */
   ambush?: { bonus: number; stun: number };
   /** 5.5 굴로 이동 중: at 에 (x, y) 로 나온다 */
@@ -1282,6 +1302,10 @@ export interface UnitState {
   invulnUntil?: number;
   /** 4.47 버티기를 이번 목숨에 이미 썼다 */
   lastStandUsed?: boolean;
+  /** 5.8 부활의 빛을 이미 썼다 */
+  revived?: boolean;
+  /** 5.8 마지막으로 피해를 받은 시각 (성광 보호막 재충전) */
+  hurtAt?: number;
   /** 4.47 근접 휩쓸기를 한 시각 (3D 휘두르기 연출용) */
   swingAt?: number;
   nextSpawnAt?: number;
@@ -1438,6 +1462,8 @@ export interface BattleState {
   ultFallen?: Array<{ defId: Id; hp: number }>;
   /** 4.51 진행 중인 궁극기 동작 (모함 통과·비행 포격·거신 폭주) */
   ultRuns?: UltRun[];
+  /** 5.8 승천 레벨 (엑스마키나: 20레벨 뒤 경험치로 끝없이 오른다). 외형·화면 표시용 */
+  ascension?: Partial<Record<'player' | 'allyAI', number>>;
   /** 4.56 최근에 쓰러진 내 병력 (망자의 행진용, 20초만 기억) */
   graves?: Array<{ defId: Id; who: 'player' | 'allyAI'; at: number; maxHp: number }>;
   /** (4.28) 영웅형 사령관 유닛 */

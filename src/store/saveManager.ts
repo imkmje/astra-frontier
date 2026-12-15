@@ -5,6 +5,7 @@
  */
 import { CURRENT_SAVE_VERSION } from '../engine/types';
 import { researchRewardMul } from '../engine/perks';
+import { ascensionOf } from '../data/ascension';
 import { MASTERY_MAX_POINTS, clampMastery, masteryPoints, masteryUsed, type MasteryAlloc } from '../data/mastery';
 import type {
   SaveRecords,
@@ -821,4 +822,11 @@ export function masteryFor(save: SaveData, commanderId: Id | undefined, progress
   if (!cur?.mastery) return undefined;
   const m = clampMastery(cur.mastery, masteryPoints(cur.exp, progression));
   return masteryUsed(m) ? m : undefined;
+}
+
+/** 5.8 승천 레벨 (주력·AI 아군). 승천하는 사령관만 0 보다 크다 */
+export function ascFor(save: SaveData, mainId: Id | undefined, allyId: Id | undefined, progression: ProgressionDef): { main?: number; ally?: number } | undefined {
+  const of = (id: Id | undefined) => (id ? ascensionOf(id, save.commanders[id]?.exp ?? 0, progression) : 0);
+  const main = of(mainId), ally = allyId && allyId !== mainId ? of(allyId) : 0;
+  return main > 0 || ally > 0 ? { main, ally } : undefined;
 }

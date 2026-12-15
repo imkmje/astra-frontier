@@ -3,6 +3,7 @@
  * (옛 설명) 전투 화면(BattlefieldCanvas)이 붙기 전까지, 데이터가 제대로 읽히는지와
  * 주력/부관 편성 · 세이브 · 업데이트 기록이 동작하는지 확인하는 용도.
  */
+import { ascensionOf } from '../data/ascension';
 import { CountUp } from './CountUp';
 import { originName } from '../data/origins';
 import { Icon } from './Icon';
@@ -18,7 +19,7 @@ import { APP_VERSION, compareSemver } from '../engine/version';
 import {
   loadSave, writeSave, downloadSaveFile, importSaveJson, reconcileSave, markChangelogSeen,
   levelFromExp, expRecipients, applyEndlessResult, applyMissionResult, type LoadResult, type MissionResultOutput,
-  partialRewardRatio, pushRestorePoint, masteryFor, listRestorePoints, readRestorePoint, spendFrontierData,
+  partialRewardRatio, pushRestorePoint, masteryFor, ascFor, listRestorePoints, readRestorePoint, spendFrontierData,
 } from '../store/saveManager';
 import { EXPEDITION_SUPPLY_MUL, affordableSupplies, suppliesPrice } from '../data/sortieSupplies';
 import type { BattleState, Difficulty, Loadout, MissionDef, SaveData } from '../engine/types';
@@ -114,7 +115,7 @@ export default function App() {
     return missions.find((m) => m.mode !== 'endless' && chapterOf(m) > 0 && !isSideOp(m) && !(s0.missions[m.id]?.clears))?.id ?? missions[0]?.id ?? '';
   });
   // 출격 시점의 편성을 고정한다: 전투 중에 기기 연동으로 세이브가 바뀌어도 전투가 다시 시작되지 않게
-  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; daily?: { date: string; twistId: string }; random?: boolean; randomCmdr?: boolean; marked?: boolean; weekly?: { week: string; ruleIds: string[] }; mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc }; expedition?: boolean; carry?: CarryIn; supplies?: string[] } | null>(null);
+  const [battle, setBattle] = useState<{ mission: MissionDef; loadout: Loadout; level: number; unlockAll: boolean; speed: 1 | 2; difficulty: Difficulty; run: number; research: Record<string, number>; allyLevel: number; resume?: BattleState; daily?: { date: string; twistId: string }; random?: boolean; randomCmdr?: boolean; marked?: boolean; weekly?: { week: string; ruleIds: string[] }; mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc }; ascension?: { main?: number; ally?: number }; expedition?: boolean; carry?: CarryIn; supplies?: string[] } | null>(null);
   const [snapshot, setSnapshot] = useState<BattleSnapshot | null>(loadBattleSnapshot);
   // 3.43: 전투 밖(메뉴·편성·브리핑·성장)에서는 메뉴 배경음
   const inBattle = !!battle;
@@ -396,7 +397,8 @@ export default function App() {
       allyLevel: levelFromExp(save.commanders[save.loadout.allyId ?? '']?.exp ?? 0, progression),
       daily: dailyActive && daily ? { date: daily.date, twistId: daily.twist.id } : undefined, random: randomActive || undefined, randomCmdr: randomCmdrOn || undefined, marked: markedOn || undefined,
       weekly: weeklyActive && weekly ? { week: weekly.week, ruleIds: weekly.rules.map((r) => r.id) } : pickedList.length ? { week: '', ruleIds: pickedList.map((r) => r.id) } : undefined,
-      mastery: { main: masteryFor(save, save.loadout.mainCommanderId, progression), ally: masteryFor(save, save.loadout.allyId, progression) } });
+      mastery: { main: masteryFor(save, save.loadout.mainCommanderId, progression), ally: masteryFor(save, save.loadout.allyId, progression) },
+      ascension: ascFor(save, save.loadout.mainCommanderId, save.loadout.allyId, progression) });
   };
 
   /* ── (4.15) 원정 ── */
@@ -422,6 +424,7 @@ export default function App() {
       level: levelFromExp(save.commanders[main]?.exp ?? 0, progression), unlockAll: false, speed: save.settings.defaultSpeed, difficulty: exp.difficulty, run: 0,
       research: save.account.research, allyLevel: levelFromExp(save.commanders[allyId ?? '']?.exp ?? 0, progression),
       mastery: { main: masteryFor(save, main, progression), ally: masteryFor(save, allyId, progression) },
+      ascension: ascFor(save, main, allyId, progression),
       expedition: true, carry: exp.carry, supplies: exp.sortie?.length ? exp.sortie : undefined });
   };
 
@@ -429,7 +432,7 @@ export default function App() {
 
   if (battle) {
     return <Suspense fallback={<BattleLoading mission={battle.mission} commanderId={battle.loadout.mainCommanderId} />}><BattleScreen key={battle.run} unitColor={activeUnitColor(save)} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
-      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random} randomCmdr={battle.randomCmdr} marked={battle.marked} weekly={battle.weekly} mastery={battle.mastery} expedition={battle.expedition} carry={battle.carry} supplies={battle.supplies}
+      commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random} randomCmdr={battle.randomCmdr} marked={battle.marked} weekly={battle.weekly} mastery={battle.mastery} ascension={battle.ascension} expedition={battle.expedition} carry={battle.carry} supplies={battle.supplies}
       prevBestWaves={saveRef.current.missions[battle.mission.id]?.bestWaves ?? 0}
       onFinish={(sum) => { clearBattleSnapshot(); return onFinish(sum); }}
       onRetry={battle.expedition ? undefined : () => {
@@ -572,7 +575,7 @@ export default function App() {
 
         <CommanderPicker commanders={commanders} selectedId={save.loadout.mainCommanderId} randomOn={randomCmdrOn} randomId={randomCmdr}
           randomBonus={Math.round((RANDOM_CMDR_MUL - 1) * 100)} recentIds={[...new Set((save.records?.history ?? []).map((h) => h.c))]}
-          levelOf={(id) => levelFromExp(save.commanders[id]?.exp ?? 0, progression)} freeOf={freeOf} onPick={(id) => pick('main', id)} onRoll={rollCommander} />
+          levelOf={(id) => levelFromExp(save.commanders[id]?.exp ?? 0, progression)} freeOf={freeOf} ascOf={(id) => ascensionOf(id, save.commanders[id]?.exp ?? 0, progression)} onPick={(id) => pick('main', id)} onRoll={rollCommander} />
       </div>
 
       <div className="hq-right">

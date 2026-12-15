@@ -295,6 +295,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '뜨거운 쇳물', describe: (n) => `용광로 폭발 피해 +${pct(0.05 * n)} · 쇳물 웅덩이 피해 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'furnace' ? { ...m, burstDamage: m.burstDamage * (1 + 0.05 * n), poolDps: m.poolDps * (1 + 0.04 * n) } : m) },
   },
+  exmachina: {
+    troops: { name: '도자기 갑주', describe: (n) => `엑스마키나 최대 체력 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['exm_hero'] } }] },
+    command: { name: '잦은 강림', describe: (n) => `강림 충전 -${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'descent' ? { ...m, recharge: m.recharge * (1 - 0.02 * n) } : m) },
+    signature: { name: '무거운 심판', describe: (n) => `강림 피해 +${pct(0.04 * n)} · 회복 +${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'descent' ? { ...m, damage: m.damage * (1 + 0.04 * n), heal: m.heal * (1 + 0.02 * n) } : m) },
+  },
   zarkan: {
     troops: { name: '단단한 혹', describe: (n) => `자르칸 최대 체력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['zrk_hero'] } }] },

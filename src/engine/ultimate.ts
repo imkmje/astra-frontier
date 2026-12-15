@@ -138,6 +138,8 @@ export function castUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner, pos:
   st.uses++;
   st.lastAt = s.time;
   st.burst = 0;
+  const caster = heroUnit(s, who);
+  if (caster) caster.cast = { id: 'ult', at: s.time };
   const k = s.areaMul?.[who] ?? 1;
   // 5.2 소환·강화·조종형은 레벨만큼 키운다 (피해형은 비례 피해가 맡는다: ultPower.ts)
   const mul = ultMulOf(s, who);

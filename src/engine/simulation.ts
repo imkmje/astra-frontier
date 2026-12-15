@@ -14,6 +14,7 @@ import { grantWaveClear, updateAlloyIncome, updateFloatTexts, updateSalvage } fr
 import { commanderById, deputyById, skillById, unitById } from '../data/registry';
 import { perkModifiers, researchModifiers, skillTweakOf } from './perks';
 import { masteryModifiers, type MasteryAlloc } from '../data/mastery';
+import { ascensionModifiers } from '../data/ascension';
 import { areaMul, scaleEffect } from './areaScale';
 import { createAlly, updateAlly } from './allyAI';
 import {
@@ -26,7 +27,7 @@ import { huntHaste } from './deep';
 import { spawnUnit } from './spawn';
 import { planWave, tacticRadio } from './tactics';
 import { updateAutoplay } from './autoplay';
-import { heroAim, heroCastCheck, heroDefOf, heroLeap, updateHeroes } from './hero';
+import { heroAim, heroCastCheck, heroDefOf, heroLeap, heroUnit, updateHeroes } from './hero';
 import { updateBuilds } from './defenses';
 import { doctrineOf } from './doctrine';
 import { radio, radioOnce, radioWatch, radioWave } from './radio';
@@ -77,6 +78,8 @@ export interface BattleSetup {
   carry?: CarryIn;
   /** (4.19) 출격 보급품 id (이 판에만) */
   supplies?: Id[];
+  /** 5.8 승천 레벨 (엑스마키나처럼 승천하는 사령관만): 주력·AI 아군 */
+  ascension?: { main?: number; ally?: number };
 }
 
 /** (4.15) 원정에서 다음 작전으로 넘기는 것. hp 는 0~1 비율 */
@@ -127,10 +130,11 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     ...masteryModifiers(main, setup.mastery?.main), // 3.20 지휘 숙련
     ...cleanSupplies(setup.supplies).flatMap((id) => sortieSupplyById(id)?.mods ?? []), // 4.19 출격 보급품
     ...(pairOf(main.id, loadout.deputyId)?.trait.modifiers ?? []), // 4.81 전우·숙적 합동 특성
+    ...ascensionModifiers(main.id, setup.ascension?.main), // 5.8 승천
   ];
 
   const allyLevel = setup.unlockAll ? 99 : setup.allyLevel ?? 1;
-  const allyMods: StatModifier[] = ally ? [...synMods.ally, ...ally.passive.modifiers, ...perkModifiers(ally, allyLevel), ...research, ...originModifiers(ally), ...masteryModifiers(ally, setup.mastery?.ally),
+  const allyMods: StatModifier[] = ally ? [...synMods.ally, ...ally.passive.modifiers, ...perkModifiers(ally, allyLevel), ...research, ...originModifiers(ally), ...masteryModifiers(ally, setup.mastery?.ally), ...ascensionModifiers(ally.id, setup.ascension?.ally),
     // (4.21.1) 작전 적 강화의 절반만큼 AI 아군도 강해진다 (강화된 작전에서 아군이 초반에 다 쓰러지지 않게)
     ...missionBoostMods(setup.mission, 0.5)] : [];
   const points: Record<Id, PointState> = {};
@@ -273,6 +277,9 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     });
     radio(state, '작전 본부', `${pair.kind} 합동 특성 「${pair.trait.name}」: ${pair.trait.description}.`, 'info');
   }
+  // 5.8 승천 레벨 (외형·화면 표시용; 수치는 위 수정자로 이미 붙었다)
+  const asc = { player: setup.ascension?.main ?? 0, allyAI: ally ? setup.ascension?.ally ?? 0 : 0 };
+  if (asc.player > 0 || asc.allyAI > 0) state.ascension = asc;
   return { state, ctx };
 }
 
@@ -455,6 +462,8 @@ export function castSkill(s: BattleState, ctx: BattleCtx, slotIndex: number, pos
   if (skill.heroLeap) heroLeap(s, ctx, at, 'player');
   const src = skill.fromHero ? heroAim(s, 'player', at, dir) : null;
   for (const e of skill.effects) startEffect(s, scaleEffect(e, k), 'player', src?.pos ?? at, src?.dir ?? dir, slot.effectScale ?? 1, skill.id, src?.uid);
+  const caster = heroUnit(s, 'player');
+  if (caster) caster.cast = { id: skill.id, at: s.time };
   sound(s, 'skill');
   if (skill.fx?.shake) s.shake = Math.min(1, s.shake + skill.fx.shake);
   if (skill.fx?.flash) s.flash = Math.max(s.flash, 0.4);

@@ -92,6 +92,8 @@ interface Props {
   weekly?: { week: string; ruleIds: string[] };
   /** 3.20 지휘 숙련 배분 */
   mastery?: { main?: MasteryAlloc; ally?: MasteryAlloc };
+  /** 5.8 승천 레벨 */
+  ascension?: { main?: number; ally?: number };
   /** 3.36.4 끝없는 전선: 이번 판 전까지의 최고 웨이브 */
   prevBestWaves?: number;
   /** (4.15) 원정 작전: 결과에 살아남은 병력을 담고, 재도전 단추를 숨긴다 */
@@ -110,7 +112,7 @@ interface Props {
 
 type Toast = { text: string; ms: number };
 
-export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, randomCmdr, marked, weekly, mastery, prevBestWaves, expedition, carry, supplies, onFinish, onRetry, onExit, unitColor }: Props) {
+export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, randomCmdr, marked, weekly, mastery, ascension, prevBestWaves, expedition, carry, supplies, onFinish, onRetry, onExit, unitColor }: Props) {
   const themeColor = commanderById.get(loadout.mainCommanderId)?.themeColor ?? '#4fd1e8';
   const twist = daily ? dailyTwistById.get(daily.twistId) : undefined;
   const weeklyKey = weekly ? `${weekly.week}:${weekly.ruleIds.join(',')}` : '';
@@ -118,7 +120,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     const rules = weeklyKey ? weeklyKey.split(':')[1].split(',').map((id) => mutatorById.get(id)).filter((r): r is Mutator => !!r) : [];
     const wk = rules.length ? combineRules(rules) : null;
     const { state, ctx } = createBattle({
-      mission, loadout, theme: { player: unitColor ?? themeColor, enemy: ENEMY_COLOR }, commanderLevel, unlockAll, difficulty, research, allyLevel, mastery,
+      mission, loadout, theme: { player: unitColor ?? themeColor, enemy: ENEMY_COLOR }, commanderLevel, unlockAll, difficulty, research, allyLevel, mastery, ascension,
       extraModifiers: twist || wk || marked ? {
         player: [...(twist?.player ?? []), ...(wk?.extraModifiers.player ?? [])],
         enemyAI: [...(twist?.enemyAI ?? []), ...(wk?.extraModifiers.enemyAI ?? []), ...(marked ? markedEnemyMods() : [])],
@@ -145,7 +147,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     state.auto.mechanic = pref.mechanic === true && mechanicAutoable(state);
     state.auto.upgrade = pref.upgrade === true;
     return l;
-  }, [mission, loadout, themeColor, unitColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, allyLevel, resume, twist, weeklyKey, marked, mastery, carry, supplies]);
+  }, [mission, loadout, themeColor, unitColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, allyLevel, resume, twist, weeklyKey, marked, mastery, ascension, carry, supplies]);
   const [confirming, setConfirming] = useState(false);
   /** 결과가 확정되면 이어 하기 저장을 멈춘다 (보상 두 번 받기 방지) */
   const ended = useRef(false);
@@ -506,6 +508,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : mech?.type === 'tideSpring' ? '샘은 아군 병력이나 아군 지점 근처에만 터뜨릴 수 있습니다'
             : mech?.type === 'furnace' ? '용광로는 아군 병력이나 아군 지점 근처에만 세울 수 있습니다'
             : mech?.type === 'phaseDash' ? `${heroDefOf(s)?.callName ?? '이온'} 곁(빛 원 안)의 땅을 골라야 합니다. ${josa(heroDefOf(s)?.callName ?? '이온', '이/가')} 살아 있어야 하고, 너무 가까운 곳은 안 됩니다`
+            : mech?.type === 'descent' ? '엑스마키나 곁(빛 원 안)의 지나갈 수 있는 땅을 골라야 합니다. 엑스마키나가 살아 있어야 합니다'
             : mech?.type === 'soulHarvest' ? '카론 곁(빛 원 안)에서, 바칠 내 병력(카론·망령 제외)이 있는 곳을 골라야 합니다'
             : mech?.type === 'hostTakeover' ? '내 병력 곁에서, 빼앗을 수 있는 적(보스·시설·아주 큰 적 제외)이 있는 곳을 골라야 합니다'
             : mech?.type === 'iceHunt' ? '사냥터는 아군 병력이나 아군 지점 근처에만 펼칠 수 있습니다'
@@ -608,6 +611,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'tideSpring' ? '샘을 터뜨릴 곳을 누르세요 (아군 근처만). 안의 내 병력은 빨라지고, 적은 물보라에 밀려납니다'
                 : mech.type === 'furnace' ? '용광로를 세울 곳을 누르세요 (아군 근처만). 둘레 내 병력은 화상을 더 쌓고, 적은 열기에 달아오릅니다'
                 : mech.type === 'phaseDash' ? (mech.chill ? `${josa(heroDefOf(s)?.callName ?? '케일', '이/가')} 내달릴 곳을 누르세요. 길 위의 적이 꿰뚫리고 잠깐 얼어붙습니다. 멀면 걸어가서 내달립니다` : '이온이 건너뛸 곳을 누르세요. 길 위의 적이 베이고 잠깐 묶입니다. 멀면 걸어가서 건너뜁니다')
+                : mech.type === 'descent' ? '내려앉을 곳을 누르세요 (엑스마키나 곁의 빛 원 안). 둘레의 적은 멈추고 아군은 회복합니다'
                 : mech.type === 'soulHarvest' ? `바칠 병력이 있는 곳을 누르세요 (카론 곁만). 체력이 적은 것부터 ${mech.maxUnits}기가 넋이 되어 카론을 채우고 적에게 날아갑니다`
                 : mech.type === 'hostTakeover' ? '빼앗을 적이 모인 곳을 누르세요 (아군 근처만). 큰 적부터 잠시 내 병력이 됩니다'
                 : mech.type === 'iceHunt' ? '얼음판을 깔 곳을 누르세요 (아군 근처만). 위의 내 병력은 빨라지고 적은 느려집니다'

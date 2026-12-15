@@ -10,7 +10,7 @@ const STAT: Record<string, string> = {
   moveSpeed: '이동 속도', attackDamage: '공격력', attackCooldown: '공격 속도', attackRange: '사거리',
   siegeDamage: '건물 피해', damageTaken: '받는 피해', healPerSecond: '초당 회복', regen: '재생',
   echoPulse: '잔향 폭발', scrapRefund: '고철 회수', phaseEvade: '위상 회피', chill: '냉기',
-  shatter: '파쇄 피해', burrow: '잠복 첫 공격', lifesteal: '흡혈', buildTime: '생산 시간', unitCost: '병력 비용',
+  shatter: '파쇄 피해', burrow: '잠복 첫 공격', revive: '부활의 빛', grace: '성광 보호막', halo: '후광', lifesteal: '흡혈', buildTime: '생산 시간', unitCost: '병력 비용',
   skillCooldown: '스킬 대기', skillEtherCost: '스킬 에테르', alloyIncome: '자재 수입', etherIncome: '에테르 수입',
   startAlloy: '시작 자재', startEther: '시작 에테르',
 };
@@ -24,7 +24,7 @@ export function modText(m: StatModifier): string {
   const v = m.stat === 'attackCooldown' ? -m.value : m.value;
   if (m.stat === 'regen' && m.op === 'add') return `재생 초당 ${pc(v)}%`;
   if (m.op === 'mul') return `${name} ${v > 0 ? '+' : ''}${pc(v)}%`;
-  const pct = m.stat === 'regen' || m.stat === 'burrow' || m.stat === 'chill' || m.stat === 'shatter' || m.stat === 'lifesteal' || m.stat === 'scrapRefund' || m.stat === 'echoPulse';
+  const pct = m.stat === 'regen' || m.stat === 'burrow' || m.stat === 'revive' || m.stat === 'grace' || m.stat === 'halo' || m.stat === 'chill' || m.stat === 'shatter' || m.stat === 'lifesteal' || m.stat === 'scrapRefund' || m.stat === 'echoPulse';
   return pct ? `${name} +${pc(v)}%` : `${name} ${v > 0 ? '+' : ''}${v}`;
 }
 
@@ -36,6 +36,7 @@ function effectText(e: Effect): string {
     case 'zone': return e.slow ? `지대 감속 ${Math.round(e.slow * 100)}%` : `지대 피해`;
     case 'spawnUnits': return `${unitById.get(e.unitId)?.name ?? '병력'} ${e.count}기`;
     case 'barrier': return `방벽 ${e.hp}`;
+    case 'mark': return `표식 받는 피해 +${Math.round(e.damageTaken * 100)}%`;
     case 'buff': return `${e.modifiers.slice(0, 1).map(modText).join('')} ${e.duration}초`;
     case 'heal': return `치유 ${e.amount}`;
     case 'grantResource': return [e.resource.alloy ? `자재 +${e.resource.alloy}` : '', e.resource.ether ? `에테르 +${e.resource.ether}` : ''].filter(Boolean).join(' ');

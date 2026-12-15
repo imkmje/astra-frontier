@@ -48,10 +48,21 @@ export function updateFormation(s: BattleState, ctx: BattleCtx, dt: number): voi
     const def = unitById.get(src.defId);
     if (!def) continue;
     if (def.aura) applyAura(s, ctx, src, def.aura);
+    // 5.8 후광 (천인 기원 특성): 곁의 아군이 받는 피해가 준다 (여럿이 내뿜어도 하나만)
+    if (src.stats.halo) applyAura(s, ctx, src, haloAura(src.stats.halo));
     if (src.controller === 'player') {
       for (const a of passive) if (!a.sourceFilter || matchesFilter(def, a.sourceFilter)) applyAura(s, ctx, src, a);
     }
   }
+}
+
+/** 5.8 후광 반지름 */
+export const HALO_RADIUS = 150;
+const haloCache = new Map<number, AuraDef>();
+function haloAura(v: number): AuraDef {
+  let a = haloCache.get(v);
+  if (!a) { a = { id: 'originHalo', radius: HALO_RADIUS, includeSelf: true, modifiers: [{ stat: 'damageTaken', op: 'mul', value: -v }] }; haloCache.set(v, a); }
+  return a;
 }
 
 function applyAura(s: BattleState, _ctx: BattleCtx, src: UnitState, a: AuraDef): void {

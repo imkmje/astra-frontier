@@ -24,7 +24,7 @@ export interface OriginKit {
   soldier?: (root: THREE.Object3D, accent: number) => void;
 }
 
-const ORIGIN_TO_KIT: Record<string, KitId> = { 위상: 'phase', 항성: 'stellar', 잔향: 'echo', 고철: 'scrap', 서리: 'frost' };
+const ORIGIN_TO_KIT: Record<string, KitId> = { 위상: 'phase', 항성: 'stellar', 잔향: 'echo', 고철: 'scrap', 서리: 'frost', 천인: 'stellar' };
 const KIT_OF = new Map<string, KitId>(
   commanders.flatMap((c) => (c.origin && ORIGIN_TO_KIT[c.origin] ? [[c.id, ORIGIN_TO_KIT[c.origin]] as const] : [])),
 );

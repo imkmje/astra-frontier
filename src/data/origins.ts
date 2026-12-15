@@ -11,6 +11,8 @@ export interface OriginDef {
   trait: { name: string; description: string };
   /** 그 사령관 병력에 붙일 수치 (unitIds 는 적용할 때 채운다) */
   modifiers: (unitIds: string[]) => StatModifier[];
+  /** 5.8 전장에 나오는 사령관 본인(영웅)에게도 특성을 붙인다 */
+  withHero?: boolean;
 }
 
 export const ORIGINS: Partial<Record<Origin, OriginDef>> = {
@@ -60,16 +62,30 @@ export const ORIGINS: Partial<Record<Origin, OriginDef>> = {
     trait: { name: '잠복', description: '병력이 2초 동안 움직이지도 공격하지도 않으면 땅속에 숨습니다. 숨은 병력은 적이 120 안에 와야 노릴 수 있고, 숨은 채 하는 첫 공격은 피해 +30%. 공격하면 1.2초 드러납니다.' },
     modifiers: (unitIds) => [{ stat: 'burrow', op: 'add', value: 0.3, filter: { unitIds } }],
   },
+  천인: {
+    id: '천인', blurb: '하늘에서 내려온 기계 천사들. 쓰러져도 한 번은 빛으로 다시 일어섭니다.',
+    trait: { name: '부활의 빛 · 성광 · 후광', description: '병력과 사령관이 ① 전투마다 처음 쓰러질 때 체력 30%로 다시 일어서고, ② 최대 체력 10%만큼 성광 보호막을 둘러 4초 동안 안 맞으면 다시 채우며, ③ 곁(150)의 아군이 받는 피해를 5% 줄여 줍니다(후광, 겹치지 않음).' },
+    modifiers: (unitIds) => [
+      { stat: 'revive', op: 'add', value: 0.3, filter: { unitIds } },
+      { stat: 'grace', op: 'add', value: 0.1, filter: { unitIds } },
+      { stat: 'halo', op: 'add', value: 0.05, filter: { unitIds } },
+    ],
+    withHero: true,
+  },
 };
 
 export const originOf = (c: CommanderDef): Origin => c.origin ?? '강철';
 /** (3.31) 화면에 보이는 세력 이름. 데이터 속 기원 id(강철·공생 …)는 저장 호환을 위해 그대로 둔다 */
 export const ORIGIN_NAME: Record<Origin, string> = {
-  강철: '개척 연합', 공생: '군체', 위상: '위상', 항성: '태양족', 잔향: '망령', 결정: '위상', 고철: '유랑단', 서리: '서리족', 심층: '심층족',
+  강철: '개척 연합', 공생: '군체', 위상: '위상', 항성: '태양족', 잔향: '망령', 결정: '위상', 고철: '유랑단', 서리: '서리족', 심층: '심층족', 천인: '천인',
 };
 export const originName = (o: Origin | undefined): string => ORIGIN_NAME[o ?? '강철'];
 export function originModifiers(c: CommanderDef): StatModifier[] {
-  return ORIGINS[originOf(c)]?.modifiers(c.units.map((u) => u.id)) ?? [];
+  const o = ORIGINS[originOf(c)];
+  if (!o) return [];
+  const ids = c.units.map((u) => u.id);
+  if (o.withHero && c.hero) ids.push(c.hero.unit.id);
+  return o.modifiers(ids);
 }
 
 /** 3.36.3: 부관 고르기 — 기원별로 묶는다(ORIGINS 차례). 기원이 없는 전속 부관은 맨 뒤 '전속 부관' 묶음 */
@@ -116,6 +132,7 @@ export const SYNERGY_BONUS: Partial<Record<Origin, SynergyBonus>> = {
   잔향: { name: '겹친 메아리', description: '병력이 받는 피해 -6%', modifiers: (unitIds) => [{ stat: 'damageTaken', op: 'mul', value: -0.06, filter: { unitIds } }] },
   고철: { name: '공동 폐기장', description: '병력 비용 -6%', modifiers: (unitIds) => [{ stat: 'unitCost', op: 'mul', value: -0.06, filter: { unitIds } }] },
   서리: { name: '혹한 전선', description: '병력 공격 속도 +7%', modifiers: (unitIds) => [{ stat: 'attackCooldown', op: 'mul', value: -0.07, filter: { unitIds } }] },
+  천인: { name: '천상 합창', description: '병력 재생 +0.5%(초당 최대 체력의 0.5%)', modifiers: (unitIds) => [{ stat: 'regen', op: 'add', value: 0.005, filter: { unitIds } }] },
   심층: { name: '두꺼운 갑각', description: '병력 장갑 +1', modifiers: (unitIds) => [{ stat: 'armor', op: 'add', value: 1, filter: { unitIds } }] },
 };
 

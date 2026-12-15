@@ -22,7 +22,9 @@ import { DIVE_FALL_START, DIVE_RISE_END } from '../engine/ultRun';
 // mar_serpent: 몸이 길어 위에서 본 폭(=길이)으로 맞추면 작아 보인다 → 몸통 기준으로 잡아 사령관 대표 기갑답게 크게
 const HERO_FOOT: Record<string, number> = { ion_hero: 0.95, hlv_hero: 0.95, zrk_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6,
   // 4.78.1 자르칸 병력: 한 기가 사람 하나라 폭 기준으로 키우면 일반 보병의 두 배 키가 된다 → 키 2.8m 안팎으로
-  zrk_novice: 1.13, zrk_spiker: 1.12, zrk_wrestler: 1.6 };
+  zrk_novice: 1.13, zrk_spiker: 1.12, zrk_wrestler: 1.6,
+  // 엑스마키나: 자르칸 영웅과 같은 몸집 기준 (날개판이 옆으로 넓어도 키로 맞춘다)
+  exm_hero: 1.0 };
 import { ATTACK_DUR, ATTACK_POSE, ATTACK_STEPS, ATTACK_UNITS, IDLE_POSE, IDLE_SEC, IDLE_STEPS, IDLE_UNITS, KNIGHT_STRIDE, SOLO_UNITS, SWING_UNITS } from './knightModel';
 import * as M from '../mockup/models';
 import * as F from './frontierModels';
@@ -39,6 +41,7 @@ import type { UnitDef, UnitState } from '../engine/types';
 import { morphOf } from '../engine/types';
 import { addEmblem } from './emblems';
 import { CRACK_AT, morphPose, type MorphPose } from '../engine/morph';
+import { EXM_CLIPS, EXM_FRAME, EXM_UNITS, attackVariant, castPick, exmFrames, exmPh, hoverPick } from './exmAnim';
 
 export type ModelKind = 'soldier' | 'tank' | 'apc' | 'walker' | 'artillery' | 'turret' | 'air' | 'drone' | 'mite' | 'crusher' | 'wraith';
 /** friend: AI 아군 사령관의 기계 병력 (3.1.1, 테두리·발광 띠가 초록) */
@@ -77,6 +80,7 @@ export const LIVERIES: Record<string, Livery> = {
   maren: { id: 'maren', hull: 0x9eb2c2, dark: 0x264058, accent: 0x38c8ff },          // 물길잡이: 흰 잠수 장갑, 물빛
   odra: { id: 'odra', hull: 0x6a5a3e, dark: 0x2a2218, accent: 0xd8c25a },            // 굴의 어미: 흙빛 갑각, 산성 노랑
   kshir: { id: 'kshir', hull: 0x5e3a30, dark: 0x24140f, accent: 0xff7a4a },          // 겹턱: 검붉은 갑각, 핏빛 주홍
+  exmachina: { id: 'exmachina', hull: 0xf2efe8, dark: 0x3a3a44, accent: 0xffd77a },  // 집행자: 흰 도자기, 금빛 테
   ursha: { id: 'ursha', hull: 0x4a5a66, dark: 0x1c242c, accent: 0x9fd8e8 },          // 심연의 손: 깊은 바다 회청, 차가운 백청
   zarkan: { id: 'zarkan', hull: 0x7a5a52, dark: 0x2e2220, accent: 0xff4d5e },        // 맨주먹의 투사: 갑각빛 살, 검붉은 그늘, 진홍 맥동
   halvar: { id: 'halvar', hull: 0x7d8ea4, dark: 0x2e3a4a, accent: 0x7fb0ff },        // 창잡이: 잿빛 강철, 빙하 푸른빛
@@ -129,7 +133,7 @@ export function diveOffset(u: UnitState, now: number): { x: number; y: number; l
   }
   if (!u.diveFrom || !u.diveTo || u.diveAt === undefined || u.diveLand === undefined || now < u.diveAt || now >= u.diveLand) return null;
   const k = (now - u.diveAt) / Math.max(0.01, u.diveLand - u.diveAt);
-  const f = u.diveFrom, to = u.diveTo, H = DIVE_HEIGHT;
+  const f = u.diveFrom, to = u.diveTo, H = u.diveH ?? DIVE_HEIGHT;
   if (k < 0.06) {
     const c = Math.sin((k / 0.06) * Math.PI);
     return { x: f.x, y: f.y, lift: -0.25 * c, pitch: 0.25 * c, squash: 0.18 * c };
@@ -783,7 +787,7 @@ const ATTACK_FRAME = 100;
 const IDLE_FRAME = 120;
 /** 4.78.1 유성락 자세 (DIVE_FRAME + 0~3) */
 const DIVE_FRAME = 140;
-const DIVE_UNITS = new Set(['hlv_hero']);
+const DIVE_UNITS = new Set(['hlv_hero', 'exm_hero']);
 const WALK_STRIDE: Partial<Record<ModelKind, number>> = { soldier: 1.27, walker: 5.8, mite: 0.88, crusher: 2.8 };
 /** 4.67 공격 단계 경계 (준비·치기는 짧고 거두기는 길게) */
 const ATK_EDGES = [0.1, 0.2, 0.32, 0.5, 0.72];
@@ -791,7 +795,7 @@ const ATK_EDGES = [0.1, 0.2, 0.32, 0.5, 0.72];
 const blendOn = !(typeof location !== 'undefined' && location.search.includes('noblend'));
 const BLEND_SEC = 0.12;
 /** 자세 번호 → 동작 묶음 (같은 묶음 안에서는 바로 섞고, 묶음이 바뀌면 천천히 넘어간다) */
-function clipOf(f: number): number { return f < 0 ? -1 : f < F.WALK_FRAMES ? 0 : f >= DIVE_FRAME ? f : f >= IDLE_FRAME ? IDLE_FRAME : f >= ATTACK_FRAME ? ATTACK_FRAME : f; }
+function clipOf(f: number): number { return f < 0 ? -1 : f < F.WALK_FRAMES ? 0 : f >= EXM_FRAME ? Math.floor(f / 10) * 10 : f >= DIVE_FRAME ? f : f >= IDLE_FRAME ? IDLE_FRAME : f >= ATTACK_FRAME ? ATTACK_FRAME : f; }
 /** 4.79 방향을 부드럽게 따라가는 빠르기 (1/초) */
 const YAW_RATE = 14;
 /** 4.79 쓰러지는 연출 시간(초) */
@@ -826,6 +830,8 @@ export class UnitLayer {
   /** 4.67 영웅 공격: 직전 반동 값 · 공격을 시작한 시각 */
   private lastRecoil = new Map<number, number>();
   private atkAt = new Map<number, number>();
+  /** 5.8 영웅마다 지금까지 한 공격 수 (평타 동작을 돌아가며 고른다) */
+  private atkN = new Map<number, number>();
   /** 4.44.1 떠다니는 기체의 기울기: 앞으로 숙임(pitch)·돌 때 옆으로 눕기(roll)를 부드럽게 따라간다 */
   private tilt = new Map<number, { x: number; y: number; f: number; t: number; pitch: number; roll: number }>();
 
@@ -879,7 +885,7 @@ export class UnitLayer {
     let tpl = this.tpls.get(key);
     if (!tpl) {
       emblemNext = wantsEmblem(kind, variant, lv) && !(sig.startsWith('um:') && SOLO_UNITS.has(sig.slice(3))) ? { lv, backing: variant !== 'bio' } : null;
-      try { tpl = buildTemplate(kind, variant, lv, f === SHOOT_FRAME ? SHOOT_POSE : f >= DIVE_FRAME ? F.DIVE_POSE + (f - DIVE_FRAME) / F.DIVE_STEPS : f >= IDLE_FRAME ? IDLE_POSE + (f - IDLE_FRAME) / IDLE_STEPS : f >= ATTACK_FRAME ? ATTACK_POSE + (f - ATTACK_FRAME) / ATTACK_STEPS : f < 0 ? -1 : f / F.WALK_FRAMES, sig); } finally { emblemNext = null; }
+      try { tpl = buildTemplate(kind, variant, lv, f === SHOOT_FRAME ? SHOOT_POSE : f >= EXM_FRAME ? exmPh(f) : f >= DIVE_FRAME ? F.DIVE_POSE + (f - DIVE_FRAME) / F.DIVE_STEPS : f >= IDLE_FRAME ? IDLE_POSE + (f - IDLE_FRAME) / IDLE_STEPS : f >= ATTACK_FRAME ? ATTACK_POSE + (f - ATTACK_FRAME) / ATTACK_STEPS : f < 0 ? -1 : f / F.WALK_FRAMES, sig); } finally { emblemNext = null; }
       if (f >= 0) tpl.model.footprint = this.tplOf(kind, variant, lv, -1, sig).model.footprint;
       this.tpls.set(key, tpl);
     }
@@ -895,6 +901,8 @@ export class UnitLayer {
     if (ATTACK_UNITS.has(def.id)) for (let i = 0; i < ATTACK_STEPS; i++) fr.push(ATTACK_FRAME + i);
     if (IDLE_UNITS.has(def.id)) for (let i = 0; i < IDLE_STEPS; i++) fr.push(IDLE_FRAME + i);
     if (DIVE_UNITS.has(def.id)) for (let i = 0; i < F.DIVE_STEPS; i++) fr.push(DIVE_FRAME + i);
+    // 5.8 엑스마키나: 평타 두 가지 더 · 스킬 셋 · 제네시스
+    if (EXM_UNITS.has(def.id)) fr.push(...exmFrames());
     return fr;
   }
   /**
@@ -988,11 +996,16 @@ export class UnitLayer {
     if (u.recoil > 0.3 && SWING_UNITS.has(def.id) && unitLook.frontier) return SHOOT_FRAME;
     // 4.78.1 유성락: 솟구침 · 내리꽂기 · 착지 웅크림 · 일어서기
     if (DIVE_UNITS.has(def.id) && unitLook.frontier) { const st = diveStage(u, this.now); if (st >= 0) return DIVE_FRAME + st; }
+    // 5.8 엑스마키나: 제네시스로 떠 있는 동안 · 스킬을 쓴 직후에는 그 동작
+    if (EXM_UNITS.has(def.id) && unitLook.frontier) {
+      const x = hoverPick(u, this.now, t) ?? castPick(u.cast, this.now);
+      if (x) { this.nb = x.b; this.nf = x.f; return x.a; }
+    }
     // 4.66 영웅 공격 동작: 쏘거나 벤 직후 짧은 동안 세 자세를 차례로
     // 4.67: 공격 시작(반동이 새로 튄 순간)부터 시간으로 여섯 단계를 차례로 (준비 → 치기 → 이어 휘두르기 → 거두기)
     if (ATTACK_UNITS.has(def.id) && unitLook.frontier) {
       const prev = this.lastRecoil.get(u.uid) ?? 0;
-      if (u.recoil > prev + 0.2) this.atkAt.set(u.uid, t);
+      if (u.recoil > prev + 0.2) { this.atkAt.set(u.uid, t); this.atkN.set(u.uid, (this.atkN.get(u.uid) ?? -1) + 1); }
       if (k === 0) this.lastRecoil.set(u.uid, u.recoil);
       const at = this.atkAt.get(u.uid);
       const p = at === undefined ? 1 : (t - at) / (ATTACK_DUR[def.id] ?? 0.4);
@@ -1001,8 +1014,11 @@ export class UnitLayer {
         let i = 0; while (i < ATK_EDGES.length && p >= ATK_EDGES[i]) i++;
         // 4.79: 이 단계 안에서 얼마나 왔는지만큼 다음 단계와 섞는다
         const lo = i === 0 ? 0 : ATK_EDGES[i - 1], hi = i < ATK_EDGES.length ? ATK_EDGES[i] : 1;
-        this.nb = ATTACK_FRAME + Math.min(ATTACK_STEPS - 1, i + 1); this.nf = Math.max(0, Math.min(1, (p - lo) / (hi - lo)));
-        return ATTACK_FRAME + i;
+        // 5.8 엑스마키나는 공격마다 찌르기 → 가로 베기 → 내려찍기를 돌아가며
+        const v = EXM_UNITS.has(def.id) ? attackVariant(this.atkN.get(u.uid) ?? 0) : 0;
+        const base = v === 1 ? EXM_CLIPS.sweep.base : v === 2 ? EXM_CLIPS.slam.base : ATTACK_FRAME;
+        this.nb = base + Math.min(ATTACK_STEPS - 1, i + 1); this.nf = Math.max(0, Math.min(1, (p - lo) / (hi - lo)));
+        return base + i;
       }
     }
     const stride = KNIGHT_STRIDE[def.id] ?? WALK_STRIDE[kind];

@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { commanderById, unitById } from '../data/registry';
 import { heroTier } from '../engine/hero';
+import { ascensionRings } from '../data/ascension';
 import type { BattleState } from '../engine/types';
 import type { UnitLayer } from './units3d';
 import { diveOffset } from './units3d';
@@ -32,6 +33,8 @@ function flare(): THREE.Texture {
 class Slot {
   root = new THREE.Group();
   ring: THREE.Mesh; ring2: THREE.Mesh; halo: THREE.Mesh; spark: THREE.Sprite; motes: THREE.Mesh[] = [];
+  /** 5.8 승천 고리 (승천 5마다 하나, 4개까지): 머리 위에 겹겹이 기울어 돈다 */
+  asc: THREE.Mesh[] = [];
   color = '';
   private mats: Array<THREE.MeshBasicMaterial | THREE.SpriteMaterial> = [];
   constructor(scene: THREE.Object3D) {
@@ -47,6 +50,8 @@ class Slot {
     const mg = new THREE.SphereGeometry(0.12, 8, 6);
     for (let i = 0; i < MOTES; i++) { const x = new THREE.Mesh(mg, m()); this.motes.push(x); this.root.add(x); }
     this.root.add(this.ring, this.ring2, this.halo);
+    const ag = new THREE.TorusGeometry(1, 0.045, 6, 56);
+    for (let i = 0; i < 4; i++) { const x = new THREE.Mesh(ag, m()); this.asc.push(x); this.root.add(x); }
     scene.add(this.root);
     scene.add(this.spark);
     this.hide();
@@ -59,7 +64,7 @@ class Slot {
   hide(): void { this.root.visible = false; this.spark.visible = false; }
   dispose(): void {
     this.root.parent?.remove(this.root); this.spark.parent?.remove(this.spark);
-    for (const o of [this.ring, this.ring2, this.halo, ...this.motes.slice(0, 1)]) o.geometry.dispose();
+    for (const o of [this.ring, this.ring2, this.halo, ...this.motes.slice(0, 1), ...this.asc.slice(0, 1)]) o.geometry.dispose();
     for (const m of this.mats) m.dispose();
   }
 }
@@ -77,7 +82,8 @@ export class HeroAuraLayer {
       const u = st && st.uid !== null ? s.units.find((x) => x.uid === st.uid && x.hp > 0) : undefined;
       const tier = st ? heroTier(st.rank) : 0;
       const def = u && unitById.get(u.defId);
-      if (!u || !def || tier === 0) { slot.hide(); return; }
+      const rings = ascensionRings(s.ascension?.[who] ?? 0);
+      if (!u || !def || (tier === 0 && rings === 0)) { slot.hide(); return; }
       const cid = who === 'player' ? s.loadout.mainCommanderId : s.ally?.commanderId;
       slot.paint(commanderById.get(cid ?? '')?.themeColor ?? '#ffd166');
       // 날아가 내려앉는 중이면 화면 속 자리를 따라간다 (units3d 와 같은 곡선)
@@ -96,7 +102,16 @@ export class HeroAuraLayer {
       slot.root.position.set(X, gy, Z);
       // 1단계: 발밑 고리 (2겹, 서로 반대로 천천히 돈다)
       slot.ring.position.y = 0.25; slot.ring.scale.setScalar(R * (1 + 0.04 * pulse)); slot.ring.rotation.z = t * 0.6;
-      (slot.ring.material as THREE.MeshBasicMaterial).opacity = 0.5 + 0.2 * pulse + 0.08 * tier;
+      (slot.ring.material as THREE.MeshBasicMaterial).opacity = tier ? 0.5 + 0.2 * pulse + 0.08 * tier : 0;
+      // 5.8 승천 고리: 머리 위에서 서로 다른 기울기로 돈다
+      slot.asc.forEach((m, k) => {
+        m.visible = k < rings;
+        if (k >= rings) return;
+        m.position.set(0, top * 0.92 + 0.35 + k * 0.32 + 0.08 * Math.sin(t * 1.5 + k), 0);
+        m.rotation.set(Math.PI / 2 + 0.35 * Math.sin(t * 0.6 + k * 1.7), 0.3 * Math.cos(t * 0.5 + k), t * (k % 2 ? -0.5 : 0.5));
+        m.scale.setScalar(Math.max(0.8, R * 0.3) * (1 + k * 0.22));
+        (m.material as THREE.MeshBasicMaterial).opacity = 0.55 + 0.2 * pulse;
+      });
       slot.ring2.position.y = 0.27; slot.ring2.scale.setScalar(R); slot.ring2.rotation.z = -t * 0.9;
       (slot.ring2.material as THREE.MeshBasicMaterial).opacity = tier >= 2 ? 0.55 + 0.2 * pulse : 0;
       // 2단계: 몸 둘레를 나선으로 오르는 빛 알갱이

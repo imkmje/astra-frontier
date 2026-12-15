@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'vitest';
 import { COMMANDER_MODELS as BASE_MODELS } from '../src/render3d/commanderModels';
 import { MODELS as ZARKAN_MODELS } from '../src/render3d/models/zarkan';
+import { MODELS as EXM_MODELS } from '../src/render3d/models/exmachina';
 import { ATTACK_POSE, ATTACK_STEPS, IDLE_POSE, IDLE_STEPS, swingAt } from '../src/render3d/frontierModels';
 import { ATTACK_DUR, ATTACK_UNITS, IDLE_UNITS } from '../src/render3d/knightModel';
 
 /** 4.77: 고도화 모델 파일(models/*.ts)에 든 영웅도 함께 본다 */
-const COMMANDER_MODELS = { ...BASE_MODELS, ...ZARKAN_MODELS };
+const COMMANDER_MODELS = { ...BASE_MODELS, ...ZARKAN_MODELS, ...EXM_MODELS };
 
 describe('4.67 영웅 동작', () => {
   test('공격 흐름: 뒤로 감았다가 끝까지 휘두르고 제자리로', () => {

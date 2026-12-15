@@ -71,9 +71,14 @@ export function resolveUnitStats(
     chain: apply('chain', b.chain),
     burrow: apply('burrow', b.burrow),
     echoPulse: apply('echoPulse', b.echoPulse),
+    revive: apply('revive', b.revive),
+    grace: apply('grace', b.grace),
+    halo: apply('halo', b.halo),
     // 피해 감소가 겹쳐도 무적이 되지 않게 하한 0.25배
     damageTaken: Math.max(0.25, apply('damageTaken', 1)!),
   };
+  // 5.8 성광 보호막 (천인): 최대 체력의 grace 만큼 보호막을 더 두른다
+  if (stats.grace) stats.maxShield = (stats.maxShield ?? 0) + stats.maxHp * stats.grace;
   return { stats, siegeMul: apply('siegeDamage', 1)! };
 }
 
