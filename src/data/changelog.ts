@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.7.1', date: '2026-12-15', kind: 'patch', title: '세라프 장치 그림',
+    changes: [
+      { category: '변경', text: '세라프 「공중 급유선」 버튼에 그림 아이콘이 붙었습니다.' },
+    ],
+  },
+  {
     version: '5.7.0', date: '2026-12-15', kind: 'minor', title: '브란·세라프 고유 장치 · 공생 흡혈',
     changes: [
       { category: '신규', text: "브란 고유 장치 「고철 집게」: 거신 곁에서 부서진 적과 내 기계가 고철 더미로 남습니다. 누르면 거신이 둘레의 더미를 끌어와 몸에 덧대어, 무게 1마다 최대 체력 4%의 보호막(20초, 최대 40%)과 공격력 +3%(10초, 최대 +30%)를 얻습니다. 대기 25초." },
