@@ -19,6 +19,7 @@ import { SHIP_ACTIONS, SHIP_LABEL, setShipPick, shipOf, shipPickOf, activeBlizza
 import type { BattleState } from '../engine/types';
 import { josa } from '../engine/josa';
 import { brawlHero, brawlOf, useGrab } from '../engine/brawl';
+import { airCenter, grabbable, grabGain, grabGiant, liveTanker, useScrapGrab, useTanker } from '../engine/airSalvage';
 import { engineersOf, fieldBatteries, fieldSite } from '../engine/field';
 import { liveMouths } from '../engine/deep';
 
@@ -87,6 +88,38 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
       if (r.reason === 'noTitan') onToast('자르칸이 회복 중입니다. 기지에서 다시 나오면 쓸 수 있습니다');
       else if (r.reason === 'noTarget') onToast('자르칸 곁에 붙잡을 적이 없습니다. 적에게 붙은 뒤 누르세요');
       else onToast(`${Math.ceil(br.wait)}초 뒤에 다시 던질 수 있습니다`);
+    };
+  } else if (m.type === 'scrapGrab') {
+    // 5.7 브란 고철 집게: 충전 · 거신 둘레 고철 무게. 조준 없이 바로 끌어온다
+    const g = grabGiant(s, m);
+    const w = grabbable(s, m).weight;
+    const all = (s.mechanic.scrap ?? []).reduce((a, p) => a + p.n, 0);
+    title = '고철 집게';
+    fill = s.mechanic.charge;
+    ready = !!g && s.mechanic.charge >= 1 && w > 0;
+    sub = !g ? '거신 정비 중' : s.mechanic.charge < 1 ? `충전 ${Math.floor(s.mechanic.charge * 100)}% · 고철 ${w}` : w ? `고철 ${w} · 끌어오기` : all ? `거신 곁에 고철 없음` : '고철 없음';
+    onClick = () => {
+      const r = useScrapGrab(s);
+      if (r.ok) { const gain = grabGain(m, s.mechanic.grabLast?.n ?? 0); onToast(`고철 ${s.mechanic.grabLast?.n ?? 0}을 덧댔습니다! 보호막 ${Math.round(gain.shield * 100)}% · 공격력 +${Math.round(gain.damage * 100)}%`); return; }
+      if (r.reason === 'noTitan') onToast('거신이 정비 중입니다. 기지에서 다시 일어서면 쓸 수 있습니다');
+      else if (r.reason === 'charge') onToast('고철 집게 충전 중입니다');
+      else onToast(all ? `거신 곁(${m.pickRadius} 안)에 고철 더미가 없습니다. 더미 쪽으로 거신을 움직이세요` : '고철 더미가 없습니다. 거신 곁에서 적을 부수면 고철이 남습니다');
+    };
+  } else if (m.type === 'tanker') {
+    // 5.7 세라프 공중 급유선: 떠 있으면 남은 시간, 아니면 충전
+    const t = liveTanker(s);
+    const left = t && s.mechanic.tanker ? Math.max(0, s.mechanic.tanker.until - s.time) : 0;
+    const air = !!airCenter(s, m);
+    title = t ? '급유 중' : '공중 급유선';
+    fill = t ? left / m.duration : s.mechanic.charge;
+    ready = !t && s.mechanic.charge >= 1 && air;
+    sub = t ? `${Math.ceil(left)}초 남음` : s.mechanic.charge < 1 ? `충전 ${Math.floor(s.mechanic.charge * 100)}%` : air ? '띄울 수 있음' : '비행 병력 없음';
+    onClick = () => {
+      const r = useTanker(s);
+      if (r.ok) { onToast(`급유선 출격! ${m.duration}초 동안 곁의 비행 병력 회복 + 공격 속도 +${Math.round(m.attackSpeed * 100)}%`); return; }
+      if (t) onToast('급유선이 이미 떠 있습니다');
+      else if (r.reason === 'noTarget') onToast('비행 병력이 없습니다. 비행 병력을 뽑은 뒤 띄우세요');
+      else onToast('공중 급유선 충전 중입니다');
     };
   } else if (m.type === 'overdrive') {
     const od = overdriveOf(s);
@@ -389,6 +422,8 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'siegeMode' ? '공성 병종을 고른 뒤 버튼을 누르면 전개·해제'
     : m.type === 'duel' ? `벨로 곁에 적이 있을 때 누르면 가장 강한 적(보스·큰 적 먼저)과 ${m.duration}초 결투 (조준 없음). 이기면 대기시간 절반을 돌려받습니다`
     : m.type === 'brawl' ? `자르칸 곁(${m.grabRange} 안)에 적이 있을 때 누르면 가장 큰 적을 붙잡아 적이 가장 많이 모인 쪽으로 던집니다 (조준 없음). 보스는 메칩니다. 버튼의 투지 숫자는 주먹으로 맞힐 때마다 오르고, 궁극기 대맥동을 세게 만듭니다`
+    : m.type === 'scrapGrab' ? `막대가 다 차고 거신 곁(${m.pickRadius} 안)에 고철 더미가 있으면 누르기 (조준 없음). 버튼의 숫자는 지금 끌어올 수 있는 고철 무게입니다`
+    : m.type === 'tanker' ? `막대가 다 차면 눌러서 급유선을 띄우기 (조준 없음). 비행 편대 한가운데에 떠서 ${m.duration}초 동안 따라다닙니다`
     : m.type === 'overdrive' ? `출력 막대가 다 차면 눌러서 ${m.duration}초 폭주 (조준 없음). 적 곁에서 싸우면 빨리 찹니다`
     : m.type === 'phaseDash' ? (m.chill ? `막대가 다 차면 버튼을 누른 뒤 ${c?.hero?.callName ?? ''} 곁(${m.maxDistance} 안)의 한 곳을 누르기. ${josa(c?.hero?.callName ?? '', '이/가')} 그곳까지 내달리며 길 위의 적을 꿰뚫고 얼립니다. 더 먼 곳을 누르면 걸어가다 닿는 거리에서 내달립니다` : `막대가 다 차면 버튼을 누른 뒤 이온 곁(${m.maxDistance} 안)의 한 곳을 누르기. 이온이 그곳으로 건너뛰며 길 위의 적을 벱니다. 더 먼 곳을 누르면 걸어가다 닿는 거리에서 건너뜁니다`)
     : m.type === 'soulHarvest' ? `막대가 다 차면 버튼을 누른 뒤 카론 곁(${m.castRange} 안)의 한 곳을 누르기. 그 둘레의 내 병력 가운데 약한 것부터 ${m.maxUnits}기를 바칩니다`

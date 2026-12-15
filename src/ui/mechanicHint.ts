@@ -125,6 +125,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
     }
     case 'dropBeacon':
       return { key: 'beacon', now: true, title: '발키리의 고유 장치: 강하 지점', text: '깜빡이는 [강하 지점]을 누른 뒤 싸우는 곳 가까이를 누르세요. 거기 신호기가 서고, 새로 뽑은 병력이 기지 대신 그곳으로 곧장 떨어집니다.' };
+    case 'scrapGrab':
+      return { key: 'scrapGrab', now: false, title: `브란의 고유 장치: ${m.name}`, text: `거신 곁에서 적이나 내 기계가 부서지면 그 자리에 고철 더미가 남습니다. [${m.name}] 막대가 차면 눌러 보세요. 거신이 둘레의 더미를 끌어와 몸에 덧대어 보호막을 두르고 잠시 더 세게 칩니다. 무거운 적일수록 고철도 많이 나옵니다.` };
+    case 'tanker':
+      return { key: 'tanker', now: true, title: `세라프의 고유 장치: ${m.name}`, text: `비행 편대가 싸울 때 [${m.name}]을 눌러 보세요. 편대 한가운데에 급유선이 떠서 ${m.duration}초 동안 따라다니며, 곁의 비행 병력을 고치고 더 빨리 쏘게 합니다. 급유선은 싸우지 못하고 격추될 수도 있으니 적 대공 화력이 약할 때 쓰세요.` };
     case 'brawl':
       return { key: 'brawl', now: true, title: `자르칸의 고유 장치: ${m.name}`, text: `자르칸이 주먹으로 적을 맞힐 때마다 투지가 쌓입니다(버튼에 숫자가 보입니다). 투지가 많을수록 주먹이 빨라지고, 궁극기 대맥동도 세집니다. 자르칸이 적에게 붙으면 [${m.name}]를 눌러 보세요. 곁의 가장 큰 적을 붙잡아 적이 몰린 쪽으로 던져, 떨어진 자리의 적을 기절시킵니다.` };
     case 'duel':

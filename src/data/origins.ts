@@ -21,8 +21,11 @@ export const ORIGINS: Partial<Record<Origin, OriginDef>> = {
   },
   공생: {
     id: '공생', blurb: '길들인 군체 생물과 함께 싸웁니다. 상처를 스스로 메웁니다.',
-    trait: { name: '생체 재생', description: '생체 병력이 초당 최대 체력의 0.3%씩 스스로 회복합니다.' },
-    modifiers: () => [{ stat: 'regen', op: 'add', value: 0.003, filter: { tagsAny: ['bio'] } }],
+    trait: { name: '생체 재생', description: '생체 병력이 초당 최대 체력의 0.3%씩 스스로 회복하고, 적에게 입힌 피해의 5%만큼 체력을 되찾습니다(흡혈).' },
+    modifiers: () => [
+      { stat: 'regen', op: 'add', value: 0.003, filter: { tagsAny: ['bio'] } },
+      { stat: 'lifesteal', op: 'add', value: 0.05, filter: { tagsAny: ['bio'] } },
+    ],
   },
   위상: {
     id: '위상', blurb: '공간을 접는 위상 기술. 맞기 직전 몸을 비켜 흘리고, 관문으로 전장을 건너뜁니다.',

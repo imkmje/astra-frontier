@@ -71,6 +71,13 @@ const commander: CommanderDef = {
     special: { kind: 'rampage', duration: 15, grow: 1.7, reach: 30, interval: 0.5, damage: 55, push: 70 },
     fx: { shake: 0.6, flash: true, particles: 'debris', color: '#ff9a3c' },
   },
+  mechanic: {
+    type: 'scrapGrab',
+    name: '고철 집게',
+    description: "거신 '무쇠 어미' 곁(420)에서 부서진 적과 내 기계는 고철 더미로 남습니다(30초 뒤 녹슮). 누르면 거신이 둘레(300)의 더미를 집게로 끌어와 몸에 덧댑니다. 무게 1마다(보통 1, 장갑 2, 중장갑 3) 최대 체력 4%만큼의 보호막을 20초 동안(최대 40%), 공격력 +3%를 10초 동안(최대 +30%) 얻습니다. 대기 25초.",
+    heroId: HERO, recharge: 25, dropRadius: 420, pickRadius: 300, scrapLife: 30,
+    shieldPer: 0.04, shieldCap: 0.4, shieldTime: 20, damagePer: 0.03, damageCap: 0.3, damageTime: 10,
+  },
   passive: {
     id: 'brn_pilotLink',
     name: '조종석 직결',

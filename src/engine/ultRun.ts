@@ -3,7 +3,7 @@
  * castUlt 가 startUltRun 으로 시작하고, updateUlt 가 매 틱 updateUltRuns 를 부른다.
  */
 import { unitById } from '../data/registry';
-import { applyBurn, BURN_COLOR, damageArea, damageUnit, dist2, type BattleCtx } from './combat';
+import { applyBurn, BURN_COLOR, damageArea, damageUnit, dist2, drainHeal, type BattleCtx } from './combat';
 import { startEffect } from './effects';
 import { inUltOf, ULT_BOSS_MUL as BOSS_MUL } from './ultPower';
 import { emit, sound } from './fx';
@@ -28,6 +28,8 @@ const MARCH_COLOR = '#b9a6ff';
 const METEOR_COLOR = '#9fc8ff';
 /** 4.77 대맥동: 기 모으는 동안 받는 피해 줄이기 버프 키 */
 const HEART_GUARD = 'heartGuard';
+/** 5.7.0 대맥동 일격이 깎은 체력 중 자르칸이 되찾는 몫 */
+export const HEART_DRAIN = 0.3;
 /** 4.74 격류 물빛 */
 export const WATER_COLOR = '#38c8ff';
 const isBossOrFixed = (u: UnitState): boolean => {
@@ -230,7 +232,9 @@ function stepHeartbeat(s: BattleState, ctx: BattleCtx, r: Extract<UltRun, { kind
   h.recoil = 1; h.cooldown = Math.max(h.cooldown, 0.4);
   const c = { ...r.at };
   const bossK = (u: UnitState) => (unitById.get(u.defId)?.tags.includes('boss') ? r.bossMul : 1);
-  if (foe) damageUnit(s, ctx, foe, r.damage * r.mul * bossK(foe), h.uid, 999);
+  // 5.7.0 흡혈: 일격으로 깎은 체력의 30%를 자르칸이 되찾는다
+  let dealt = 0;
+  if (foe) { const b = foe.hp; damageUnit(s, ctx, foe, r.damage * r.mul * bossK(foe), h.uid, 999); dealt += Math.max(0, b - Math.max(0, foe.hp)); }
   const { width, height } = ctx.mission.map;
   const nav = navOf(ctx.mission);
   for (const u of s.units) {
@@ -238,7 +242,9 @@ function stepHeartbeat(s: BattleState, ctx: BattleCtx, r: Extract<UltRun, { kind
     const dx = u.pos.x - c.x, dy = u.pos.y - c.y, d = Math.hypot(dx, dy);
     if (d > r.radius + u.radius) continue;
     const edge = Math.min(1, d / r.radius);
+    const before = u.hp;
     damageUnit(s, ctx, u, r.splash * r.mul * (1 - 0.5 * edge) * bossK(u), h.uid);
+    dealt += Math.max(0, before - Math.max(0, u.hp));
     if (u.hp <= 0 || isBossOrFixed(u)) continue;
     const ux = d > 0.5 ? dx / d : Math.cos(u.uid), uy = d > 0.5 ? dy / d : Math.sin(u.uid);
     const push = r.push * (1 - 0.5 * edge);
@@ -246,6 +252,10 @@ function stepHeartbeat(s: BattleState, ctx: BattleCtx, r: Extract<UltRun, { kind
     if (nav && blockedAt(nav, to)) continue;
     u.leapFrom = { ...u.pos }; u.leapAt = s.time;
     u.pos = to; u.path = undefined; u.vel.x = 0; u.vel.y = 0;
+  }
+  if (dealt > 0 && h.hp > 0) {
+    drainHeal(s, h, dealt * HEART_DRAIN);
+    emit(s, 'ember', h.pos, '#ff5a6a', { count: 14, speed: 90, life: 0.8, size: 3, dir: -Math.PI / 2, spread: 1.2 });
   }
   // 묵직한 한 방: 하얀 섬광 · 충격파 고리 셋 · 흙더미 · 히트스톱 · 강한 흔들림
   emit(s, 'flash', c, '#ffffff', { life: 0.3, size: r.radius * 2 });

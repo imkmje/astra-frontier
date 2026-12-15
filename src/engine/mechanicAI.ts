@@ -10,6 +10,7 @@ import {
 } from './mechanics';
 import type { BattleState, MechanicOwner, UnitState, Vec2 } from './types';
 import { brawlHero, brawlOf, grabPick, useGrab } from './brawl';
+import { airCenter, grabbable, grabGiant, liveTanker, useScrapGrab, useTanker } from './airSalvage';
 import { ambushTargets, grabTarget, liveMouths } from './deep';
 import { canPlaceFrame } from './field';
 
@@ -214,6 +215,25 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       const near = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && d2(e.pos, hero.pos) < m.pickRadius ** 2).length;
       if (!tags.includes('boss') && !tags.includes('heavy') && !tags.includes('armored') && near < 3) return false;
       return useDuel(s, who).ok;
+    }
+    case 'scrapGrab': {
+      // 5.7 브란: 무게 3 이상 모였거나, 거신이 다쳤고 하나라도 있으면 끌어온다
+      const g = grabGiant(s, m, who);
+      if (!g || st.charge < 1) return false;
+      const w = grabbable(s, m, who).weight;
+      if (w >= 3 || (w >= 1 && g.hp < g.stats.maxHp * 0.6)) return useScrapGrab(s, who).ok;
+      return false;
+    }
+    case 'tanker': {
+      // 5.7 세라프: 비행 병력 셋 이상이 적과 맞붙었거나, 둘 이상이 다쳤으면 띄운다
+      if (st.charge < 1 || liveTanker(s, who)) return false;
+      const c = airCenter(s, m, who);
+      if (!c) return false;
+      const air = mine.filter((u) => unitById.get(u.defId)?.tags.includes('air') && d2(u.pos, c) < m.radius * m.radius);
+      const hurt = air.filter((u) => u.hp < u.stats.maxHp * 0.7).length;
+      const fight = s.units.some((e) => e.side === 'enemy' && e.hp > 0 && d2(e.pos, c) < 420 * 420);
+      if ((fight && air.length >= 3) || hurt >= 2) return useTanker(s, who).ok;
+      return false;
     }
     case 'brawl': {
       // 4.77 자르칸: 곁에 큰 적(보스·중장갑·장갑)이 있거나, 던질 곳 둘레에 적이 셋 이상 몰려 있으면 잡아 던진다

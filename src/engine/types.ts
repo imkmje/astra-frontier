@@ -560,6 +560,14 @@ export type CommanderMechanic = { name: string; description: string } & (
   | { type: 'raiseDead'; radius: number; maxUnits: number; duration: number; hpFraction: number; remnantLife: number; riseDelay: number; modifiers: StatModifier[] }
   /** 거대 자석 (3.36): 쓰러진 적이 쇳덩이로 남는다(scrapLife 초). 아군 곁 구역의 쇳덩이를 빨아들여 고철 포탑·벽을
    *  baseBuilds + 쇳덩이 piecesPerBuild 개마다 하나씩(최대 maxBuilds) 세우고, 둘레(pullRadius)의 적 중장갑을 끌어와 stun 초 묶는다 */
+  /** 5.7 고철 집게 (브란): 거신 곁(dropRadius)에서 부서진 적·내 기계가 고철 더미로 남는다(scrapLife 초).
+   *  누르면 거신이 둘레(pickRadius)의 더미를 끌어와 장갑으로 덧댄다: 무게 1마다 보호막 최대 체력의 shieldPer(최대 shieldCap, shieldTime 초),
+   *  공격력 +damagePer(최대 damageCap, damageTime 초) */
+  | { type: 'scrapGrab'; heroId: Id; recharge: number; dropRadius: number; pickRadius: number; scrapLife: number;
+      shieldPer: number; shieldCap: number; shieldTime: number; damagePer: number; damageCap: number; damageTime: number }
+  /** 5.7 공중 급유선 (세라프): 누르면 급유선(unitId)이 떠서 duration 초 동안 비행 편대의 한가운데를 따라다닌다.
+   *  곁(radius)의 아군 비행 병력은 초당 최대 체력의 regen 만큼 회복하고 공격 속도 +attackSpeed. 급유선은 격추될 수 있다 */
+  | { type: 'tanker'; unitId: Id; recharge: number; duration: number; radius: number; regen: number; attackSpeed: number }
   | { type: 'magnet'; radius: number; recharge: number; maxDistance: number; turretId: Id; wallId: Id; scrapLife: number;
       baseBuilds: number; piecesPerBuild: number; maxBuilds: number; pullRadius: number; pullDistance: number; stun: number }
   /** 눈보라 (4.8): 아군 곁에 duration 초 동안 눈보라. 안의 적은 이동 속도 × slow, enemyModifiers. 끝날 때 아직 안에 있는 적은 freeze 초 얼어붙는다 */
@@ -1002,6 +1010,10 @@ export interface MechanicState {
   magnetLast?: { builds: number; pulled: number; scrap: number };
   /** 거대 자석 (3.36): 쓰러진 적이 남긴 쇳덩이 (n = 무게: 보통 1, 장갑 2, 중장갑 3) */
   scrap?: Array<{ pos: Vec2; n: number; at: number }>;
+  /** 5.7 고철 집게: 마지막으로 끌어온 무게와 그때 시각 (버튼·안내용) */
+  grabLast?: { n: number; at: number };
+  /** 5.7 공중 급유선: 떠 있는 급유선 uid 와 끝나는 시각 */
+  tanker?: { uid: number; until: number } | null;
 }
 
 export interface AllyState {

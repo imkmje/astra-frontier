@@ -209,6 +209,23 @@ describe('자르칸 (4.77)', () => {
     expect(a.pushed).toBe(true);
   });
 
+  it('5.7.0 대맥동: 일격으로 깎은 체력의 30%를 자르칸이 되찾는다', () => {
+    const { s, ctx, h } = battle();
+    const sp = commanderById.get('zarkan')!.ultimate!.special!;
+    if (sp.kind !== 'heartbeat') throw new Error('sp');
+    const target = dummy(s, h.pos.x + 60, h.pos.y, 'en_infantry', 2e6);
+    h.hp = 100;
+    s.ult!.player!.charge = 1;
+    expect(castUlt(s, ctx, 'player', h.pos).ok).toBe(true);
+    run(s, ctx, sp.charge - 0.1);
+    const before = h.hp;
+    run(s, ctx, 0.4);
+    const dmg = target.stats.maxHp - target.hp;
+    expect(dmg).toBeGreaterThan(sp.damage * 0.9);
+    expect(h.hp - before).toBeGreaterThan(dmg * 0.3 * 0.95);
+    expect(h.hp - before).toBeLessThan(dmg * 0.3 * 1.2 + 50);
+  });
+
   it('대맥동: 보스에게는 70%만 들어간다', () => {
     const { s, ctx, h } = battle();
     const c = commanderById.get('zarkan')!;

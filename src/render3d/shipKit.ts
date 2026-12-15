@@ -16,6 +16,7 @@ export const SHIP_UNITS: Record<string, ShipId> = {
   srp_gunship: 'striker',
   srp_skylance: 'executioner',
   srp_carrier: 'insurgent',
+  srp_tanker: 'insurgent',
 };
 
 interface Loaded { geo: THREE.BufferGeometry; tex: THREE.Texture }

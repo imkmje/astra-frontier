@@ -85,6 +85,7 @@ import { heroGuard, isHeroUnit } from './hero';
 import { updateBrawl, useGrab } from './brawl';
 import { ambushTargets, bloodTrail, digMouth, emergeProduced, greatBurrow, markAmbush, raiseTentacle, raiseTentacles, tunnelDetour, updateBurrow, updateBurrowNet } from './deep';
 import { canPlaceFrame, fieldSite, placeFrame, updateFieldBuild } from './field';
+import { updateScrapGrab, updateTanker, useScrapGrab, useTanker } from './airSalvage';
 
 /** 끝나지 않는 버프의 만료 시각. Infinity 는 저장(JSON)하면 null 이 되어 이어 하기에서 버프가 풀려 버리므로 큰 유한수를 쓴다 */
 export const PERMANENT = 1e9;
@@ -226,6 +227,9 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   const cue = () => { if (mine) sound(s, 'ready'); };
   // 4.77 잡아 던지기: 화면 버튼은 조준 없이 쓰지만, 곳을 주면 그쪽으로 던진다
   if (m.type === 'brawl') { const r = useGrab(s, who, pos); return r.ok ? { ok: true } : { ok: false, reason: r.reason }; }
+  // 5.7 고철 집게 · 공중 급유선: 조준 없이 바로 쓴다
+  if (m.type === 'scrapGrab') return useScrapGrab(s, who);
+  if (m.type === 'tanker') return useTanker(s, who);
   if (m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild') {
     if (st.charge < 1) return { ok: false, reason: 'charge' };
     if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
@@ -926,6 +930,8 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'overdrive') updateOverdrive(s, ctx, m, who, dt);
     if (m.type === 'duel') updateDuel(s, m, who);
     if (m.type === 'brawl') updateBrawl(s, ctx, m, who, dt);
+    if (m.type === 'scrapGrab') updateScrapGrab(s, m, who, dt);
+    if (m.type === 'tanker') updateTanker(s, m, who, dt);
     if (m.type === 'frostSanctum') { if (!activeSanctum(s, who)) recharge(m.recharge); updateSanctum(s, m, who, dt); }
     if (m.type === 'tideSpring') { if (!activeSpring(s, who)) recharge(m.recharge); updateSpring(s, ctx, m, who, dt); }
     if (m.type === 'furnace') { if (!activeFurnace(s, who)) recharge(m.recharge); updateFurnace(s, ctx, m, who, dt); }

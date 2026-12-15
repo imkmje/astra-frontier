@@ -168,6 +168,7 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
       if (who === 'player') s.resources.alloy += back; else if (s.ally) s.ally.alloy += back;
     }
     leaveWreck(s, u, who);
+    if (def.tags.includes('mech') || def.tags.includes('vehicle')) dropGrabScrap(s, u, def, who);
   }
   if (u.side === 'enemy') {
     s.resources.ether += def?.bounty?.ether ?? 0;
@@ -188,6 +189,17 @@ function ownerState(s: BattleState, who: 'player' | 'allyAI') {
   return (s.ally.mechanic ??= { beacon: null, charge: 0 });
 }
 
+/** 5.7 고철 집게 (브란): 거신 곁에서 부서진 적·내 기계가 고철 더미로 남는다 (무게: 보통 1, 장갑 2, 중장갑 3) */
+function dropGrabScrap(s: BattleState, u: UnitState, def: UnitDef, who: 'player' | 'allyAI'): void {
+  const m = ownerCommander(s, who)?.mechanic;
+  if (m?.type !== 'scrapGrab' || u.defId === m.heroId || def.tags.includes('structure')) return;
+  const r2 = m.dropRadius * m.dropRadius;
+  if (!s.units.some((g) => g.defId === m.heroId && g.controller === who && g.hp > 0 && dist2(g.pos, u.pos) <= r2)) return;
+  const r = (ownerState(s, who).scrap ??= []);
+  r.push({ pos: { x: u.pos.x, y: u.pos.y }, n: def.tags.includes('heavy') ? 3 : def.tags.includes('armored') ? 2 : 1, at: s.time });
+  if (r.length > 60) r.shift();
+}
+
 /** 재조립 장치가 있으면, 쓰러진 그 사령관의 생산 병력(소환물 제외)을 잔해로 남긴다 */
 function leaveWreck(s: BattleState, u: UnitState, who: 'player' | 'allyAI'): void {
   const c = ownerCommander(s, who);
@@ -202,6 +214,7 @@ function leaveWreck(s: BattleState, u: UnitState, who: 'player' | 'allyAI'): voi
  *  거대 자석 (3.36): 장치가 magnet 인 쪽마다, 쓰러진 적을 쇳덩이로 남긴다 (무게: 보통 1, 장갑 2, 중장갑 3) */
 function leaveRemnant(s: BattleState, u: UnitState, def: UnitDef): void {
   if (u.echo) return;
+  for (const who of s.ally ? (['player', 'allyAI'] as const) : (['player'] as const)) dropGrabScrap(s, u, def, who);
   for (const who of s.ally ? (['player', 'allyAI'] as const) : (['player'] as const)) {
     if (ownerCommander(s, who)?.mechanic?.type !== 'magnet') continue;
     const r = (ownerState(s, who).scrap ??= []);

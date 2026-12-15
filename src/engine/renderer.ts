@@ -698,6 +698,26 @@ function drawOwnerMechanic(ctx: CanvasRenderingContext2D, s: BattleState, ms: Me
   drawSpring(ctx, s, ms, cid, t);
   drawRemnants(ctx, s, ms, t);
   drawMagnetScrap(ctx, s, ms, t);
+  drawTanker(ctx, s, ms, cid, t);
+}
+
+/** 5.7 공중 급유선: 급유선 둘레에 하늘색 점선 원 (곁의 비행 병력이 급유받는 범위) */
+function drawTanker(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, cid: string, t: number): void {
+  const e = ms.tanker;
+  if (!e || e.until <= s.time) return;
+  const u = s.units.find((x) => x.uid === e.uid && x.hp > 0);
+  if (!u) return;
+  const c = commanderById.get(cid);
+  const m = c && grownMechanic(s, c, cid);
+  const R = m?.type === 'tanker' ? m.radius : 260;
+  const fade = Math.min(1, (e.until - s.time) / 1.5);
+  const g = ctx.createRadialGradient(u.pos.x, u.pos.y, R * 0.1, u.pos.x, u.pos.y, R);
+  g.addColorStop(0, 'rgba(143,216,255,0.16)'); g.addColorStop(1, 'rgba(143,216,255,0)');
+  ctx.globalAlpha = fade; ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(u.pos.x, u.pos.y, R, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#8fd8ff'; ctx.lineWidth = px(1.6); ctx.globalAlpha = 0.6 * fade;
+  dashedCircle(ctx, u.pos.x, u.pos.y, R, 14, t * 18);
+  ctx.globalAlpha = 1;
 }
 
 /** 거대 자석 (3.36): 쓰러진 적이 남긴 쇳덩이 — 녹슨 조각 몇 개 + 노란 점선 테. 녹슬어 갈수록 옅어진다 */

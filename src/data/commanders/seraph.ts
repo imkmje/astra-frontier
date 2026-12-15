@@ -21,6 +21,12 @@ const commander: CommanderDef = {
     special: { kind: 'carrierPass', carrierId: 'srp_carrier', unitId: 'srp_wasp', count: 36, duration: 6, life: 25 },
     fx: { shake: 0.35, particles: 'sparks', color: '#9fd8ff' },
   },
+  mechanic: {
+    type: 'tanker',
+    name: '공중 급유선',
+    description: '누르면 비행 편대 한가운데에 급유선이 떠서 20초 동안 편대를 따라다닙니다. 급유선 곁(260)의 아군 비행 병력은 초당 최대 체력의 2%씩 회복하고 공격 속도가 15% 빨라집니다. 급유선은 싸우지 않으며 격추될 수 있습니다(떨어지면 효과도 끝). 대기 40초.',
+    unitId: 'srp_tanker', recharge: 40, duration: 20, radius: 260, regen: 0.02, attackSpeed: 0.15,
+  },
   passive: {
     id: 'srp_airSupremacy',
     name: '제공권',

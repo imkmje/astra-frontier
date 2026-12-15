@@ -34,6 +34,13 @@ describe('3.5 기원 특성', () => {
     expect(u.stats.regen).toBeCloseTo(0.013, 5);
   });
 
+  it('5.7.0 공생: 생체 병력은 흡혈 5% 를 더 얻는다', () => {
+    const { s, ctx, at } = setup('selin');
+    const u = spawnUnit(s, 'sel_stalker', 'player', 'player', at, { type: 'idle' })!;
+    step(s, ctx);
+    expect(u.stats.lifesteal ?? 0).toBeGreaterThanOrEqual((unitById.get('sel_stalker')!.stats.lifesteal ?? 0) + 0.05 - 1e-9);
+  });
+
   it('위상: 첫 공격은 흘리고, 바로 다음 공격은 맞는다. 8초 뒤 다시 흘린다', () => {
     const { s, ctx, at } = setup('veil');
     const u = spawnUnit(s, 'vel_lancer', 'player', 'player', at, { type: 'idle' })!;
