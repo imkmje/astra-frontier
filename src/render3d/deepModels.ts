@@ -252,17 +252,25 @@ const ursEye: Build = (ph) => {
 const TEN_RINGS = 30, TEN_SIDES = 12, TEN_LEN = 5.4, TEN_SUCK = 16;
 /** 공격 여섯 단계의 젖힘(음수 = 뒤로)과 끝 말림 */
 const TEN_ATK = [
-  { lean: -0.55, curl: 2.2 }, { lean: -0.75, curl: 1.6 }, { lean: 1.15, curl: 0.7 },
-  { lean: 1.45, curl: 1.0 }, { lean: 0.8, curl: 1.8 }, { lean: 0.25, curl: 2.4 },
+  { lean: -0.55, curl: 1.6 },  // 몸을 뒤로 젖히며 치켜든다
+  { lean: -0.95, curl: 0.9 },  // 가장 높이, 가장 뒤로
+  { lean: 1.1, curl: 0.1 },    // 앞으로 휘둘러 내려온다
+  { lean: 1.75, curl: -0.1 },  // 바닥에 철썩 (끝이 땅에 길게 깔린다)
+  { lean: 1.68, curl: 0 },     // 붙은 채 잠깐
+  { lean: 1.0, curl: 1.3 },    // 다시 일어선다
 ];
 const ursTentacle: Build = (ph) => {
   const g = new THREE.Group();
   const atk = ph >= ATTACK_POSE && ph < IDLE_POSE ? ph - ATTACK_POSE : -1;
   const it = idlePhase(ph);
   const t = it >= 0 ? it : ph >= 0 && ph < 1 ? ph * TAU : 0.9;
-  let lean = 0.1 + Math.sin(t) * 0.2, curl = 2.4 + Math.sin(t + 1) * 0.45, wave = ph >= 0 ? 0.26 : 0.1;
-  if (atk >= 0) { const k = TEN_ATK[Math.min(5, Math.round(atk * 6))]; lean = k.lean; curl = k.curl; wave = 0.05; }
+  let lean = 0.1 + Math.sin(t) * 0.1, curl = 2.4 + Math.sin(t + 1) * 0.35, wave = ph >= 0 ? 0.24 : 0.1;
+  const stage = atk >= 0 ? Math.min(5, Math.round(atk * 6)) : -1;
+  if (stage >= 0) { const k = TEN_ATK[stage]; lean = k.lean; curl = k.curl; wave = 0.05; }
+  // 내리치는 단계(2~4)는 뿌리 쪽에서 크게 꺾여 몸 대부분이 바닥에 길게 눕는다
+  const slam = stage >= 2 && stage <= 4;
 
+  const rad = (s: number) => 0.66 * Math.pow(1 - s, 0.85) + 0.035;
   // 줄기 중심선: 위로 솟다가 끝으로 갈수록 앞(+x)으로 휘어 말린다
   const ctr: THREE.Vector3[] = [], ang: number[] = [];
   let x = 0, y = -0.35, th = 0;
@@ -270,12 +278,13 @@ const ursTentacle: Build = (ph) => {
   for (let i = 0; i <= TEN_RINGS; i++) {
     const s = i / TEN_RINGS;
     const tip = Math.max(0, (s - 0.62) / 0.38);
-    th = lean * s * 1.25 + 0.22 * s + Math.sin(s * TAU * 1.15 - t) * wave * s + curl * tip * tip * 1.6;
-    ctr.push(V(x, y, Math.sin(t * 0.5 + s * 2.2) * 0.28 * s * (atk >= 0 ? 0.3 : 1)));
+    th = (slam ? lean * Math.min(1, s / 0.32) : lean * s * 1.25 + 0.22 * s) + Math.sin(s * TAU * 1.15 - t) * wave * s + curl * tip * tip * 1.6;
+    // 내리칠 때 땅 밑으로 파고들지 않게: 땅에 닿은 마디는 바닥을 따라 눕는다
+    const floor = 0.1 + rad(s) * 0.7;
+    ctr.push(V(x, i > 2 ? Math.max(floor, y) : y, Math.sin(t * 0.5 + s * 2.2) * 0.28 * s * (atk >= 0 ? 0.3 : 1)));
     ang.push(th);
     x += Math.sin(th) * ds; y += Math.cos(th) * ds;
   }
-  const rad = (s: number) => 0.66 * Math.pow(1 - s, 0.85) + 0.035;
 
   // 몸통: 고리마다 TEN_SIDES 꼭짓점. 안쪽(휘는 쪽)은 옅은 배 색, 바깥은 짙은 등 색
   const back = new THREE.Color(0x182b35), belly = new THREE.Color(0x7a9aa2), mid = new THREE.Color(0x2c4652);

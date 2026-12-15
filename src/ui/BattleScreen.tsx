@@ -512,6 +512,9 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : mech?.type === 'rewind' ? '되돌릴 병력(다쳤거나 쓰러진 병력)이 있는 곳을 골라야 합니다'
             : mech?.type === 'spawnNest' ? '둥지는 아군 병력이나 아군 지점 근처의 빈 땅에만 심을 수 있습니다'
             : mech?.type === 'echoClone' ? '분신을 낼 내 병력이 있는 곳을 골라야 합니다'
+            : mech?.type === 'burrowNet' ? '굴 입구는 내 병력 곁(빛 원 안)의 지나갈 수 있는 땅에만 팔 수 있습니다'
+            : mech?.type === 'ambushMark' ? '매복 구역은 내 병력 곁(빛 원 안)에, 숨길 내 병력이 있는 곳을 골라야 합니다'
+            : mech?.type === 'tentacle' ? '심연 촉수는 내 병력 곁(빛 원 안)의 땅에만 솟게 할 수 있습니다'
             : '거대 병기의 사거리 안을 골라야 합니다');
         }}
         onSelectionChange={rerender}
@@ -610,6 +613,9 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'rewind' ? '되감을 곳을 누르세요. 그 안의 병력이 몇 초 전 자리·체력으로 돌아갑니다 (하늘색 점)'
                 : mech.type === 'spawnNest' ? '둥지를 심을 곳을 누르세요 (아군 근처만). 점막 위의 내 병력이 빨라지고 회복합니다'
                 : mech.type === 'echoClone' ? '분신을 불러낼 내 병력이 모인 곳을 누르세요'
+                : mech.type === 'burrowNet' ? '굴 입구를 팔 곳을 누르세요 (내 병력 곁만). 입구가 둘 이상이면 병력이 땅속으로 오갑니다'
+                : mech.type === 'ambushMark' ? '매복할 구역을 누르세요 (내 병력 곁만). 안의 내 병력이 땅속에 숨어 첫 공격이 세집니다'
+                : mech.type === 'tentacle' ? '촉수를 솟게 할 곳을 누르세요 (내 병력 곁만). 곁의 가장 큰 적을 감아 묶습니다'
                 : '포탄을 떨어뜨릴 곳을 누르세요 (사거리 안만)'}
             </span>
           </span>
