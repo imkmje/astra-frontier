@@ -48,7 +48,7 @@ export function runJob(j: SimJob): SimRow {
   s.auto.produceSet = [...s.buildable];
   s.auto.skillSet = s.skills.map((k) => k.skillId);
   s.auto.upgrade = true;
-  for (let t = 0; t < 1200 && s.outcome === 'running'; t += 5) runBot(s, ctx, 5, { useUlt: true });
+  for (let t = 0; t < 1200 && s.outcome === 'running'; t += 5) runBot(s, ctx, 5, { useUlt: !process.env.NOULT, noMechanic: !!process.env.NOMECH });
   const b = mission.map.points.find((p) => p.kind === 'playerBase');
   const max = b?.hp ?? 1;
   return { ...j, win: s.outcome === 'victory' ? 1 : 0, base: b ? Math.round(((s.points[b.id]?.hp ?? 0) / max) * 100) / 100 : 0, t: Math.round(s.time) };
