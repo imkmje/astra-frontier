@@ -1,5 +1,5 @@
 /** 교전: 대상 탐색 · 포탑 회전 · 사격 · 투사체 · 피해 계산 */
-import { ambushStrike } from './deep';
+import { ambushStrike, bloodKill, bloodOn, huntDamage } from './deep';
 import { masteredMechanic } from '../data/mastery';
 import { heroAbsorbPulse, heroCreditKill, isHeroUnit } from './hero';
 import { ultOnKill } from './ultimate';
@@ -70,6 +70,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.stasisUntil !== undefined && s.time < u.stasisUntil) { u.stasisBank = (u.stasisBank ?? 0) + raw; u.hitFlash = 0.05; return; }
   // 받는 피해 배율 (로건 진형·엄폐 기갑병 오라 등). 방어막·장갑보다 먼저 적용
   let dmg = raw * (u.stats.damageTaken ?? 1);
+  // 5.6 혈흔 추적: 크쉬르 병력은 표식 붙은 적을 더 세게 친다
+  if (u.blood && attackerUid !== null && attackerUid >= 0 && bloodOn(s, u)) dmg *= huntDamage(s, u, s.units.find((x) => x.uid === attackerUid));
   // 4.47 결투: 결투 상대에게서는 더 세게, 다른 적에게서는 덜 맞는다
   if (u.duel && s.time < u.duel.until) dmg *= attackerUid === u.duel.partner ? u.duel.partnerMul : u.duel.otherMul;
   // 위상 회피 (3.5 위상 기원): 일정 간격마다 큰 공격 한 번을 몸을 비켜 흘린다. 장판처럼 잔피해(5 미만)에는 쓰지 않는다
@@ -126,7 +128,7 @@ export const BURN_POP_DAMAGE = 40;
 function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u));
-  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); }
+  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); }
   // 4.75 화상 5겹으로 쓰러진 적은 터지며 곁으로 불이 옮는다
   if (burning(s, u) >= BURN_MAX) {
     u.burnStacks = 0;

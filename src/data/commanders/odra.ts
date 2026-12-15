@@ -20,8 +20,8 @@ const commander: CommanderDef = {
   order: 30,
   startingSquad: [{ unitId: 'odr_worm', count: 6 }, { unitId: 'odr_spitter', count: 2 }],
   ultimate: {
-    name: '대굴착',
-    description: '고른 곳(반지름 220)의 땅이 꺼지며 피해 160, 적은 1.5초 기절합니다. 그 자리에 30초 동안 큰 굴 입구가 열리고(입구 수 상한에 들지 않음), 지도 위 오드라 병력 20기까지(가까운 것부터)가 곧바로 땅속으로 그 굴에 모여듭니다.',
+    name: '지반 붕락',
+    description: '고른 곳(반지름 220)의 땅이 꺼지며 피해 160, 적은 1.5초 기절합니다. 그 자리에 30초 동안 큰 굴 입구가 열리고(입구 수 상한에 들지 않음), 지도 위 오드라 병력 20기까지(가까운 것부터)가 땅속으로 파고들어 그 굴에 모여듭니다(멀리 있을수록 늦게 닿습니다).',
     targeting: { type: 'point', previewRadius: 220 },
     effects: [
       { kind: 'damageArea', radius: 220, damage: 160, delay: 0.3 },

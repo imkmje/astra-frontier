@@ -11,6 +11,7 @@ import {
 import type { BattleState, MechanicOwner, UnitState, Vec2 } from './types';
 import { brawlHero, brawlOf, grabPick, useGrab } from './brawl';
 import { ambushTargets, grabTarget, liveMouths } from './deep';
+import { canPlaceFrame } from './field';
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const centroid = (us: UnitState[]): Vec2 => ({
@@ -302,6 +303,15 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       if (ready.length < 4) return false;
       const c = centroid(ready);
       return ambushTargets(s, c, m.radius, who).length >= 4 && use(c);
+    }
+    case 'fieldBuild': {
+      if (st.charge < 1 || !canPlaceFrame(s, who)) return false;
+      // (5.6) 싸우는 무리 조금 뒤(내 기지 쪽)에 포대를 세운다. 적이 바로 곁이면 미룬다
+      const fighting = mine.filter((u) => enemyNear(s, u.pos, 420));
+      if (fighting.length < 3) return false;
+      const c = centroid(fighting); const back = { x: c.x - 120, y: c.y };
+      if (enemyNear(s, back, 160)) return false;
+      return use(back);
     }
     case 'tentacle': {
       if (st.charge < 1) return false;

@@ -83,7 +83,8 @@ import { burnArea, startEffect } from './effects';
 import { blockedAt, navOf } from './nav';
 import { heroGuard, isHeroUnit } from './hero';
 import { updateBrawl, useGrab } from './brawl';
-import { ambushRise, ambushTargets, digMouth, emergeProduced, greatBurrow, markAmbush, raiseTentacle, raiseTentacles, tunnelDetour, updateAmbushRise, updateBurrow, updateBurrowNet } from './deep';
+import { ambushTargets, bloodTrail, digMouth, emergeProduced, greatBurrow, markAmbush, raiseTentacle, raiseTentacles, tunnelDetour, updateBurrow, updateBurrowNet } from './deep';
+import { canPlaceFrame, fieldSite, placeFrame, updateFieldBuild } from './field';
 
 /** 끝나지 않는 버프의 만료 시각. Infinity 는 저장(JSON)하면 null 이 되어 이어 하기에서 버프가 풀려 버리므로 큰 유한수를 쓴다 */
 export const PERMANENT = 1e9;
@@ -149,6 +150,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'burrowNet') return m.radius;
   if (m?.type === 'ambushMark') return m.radius;
   if (m?.type === 'tentacle') return m.grabRadius;
+  if (m?.type === 'fieldBuild') return 60;
   if (m?.type === 'orbitalShip') { const k = shipPickOf(s, who); return k === 'barrage' ? m.barrage.spread : m[k].radius; }
   return null;
 }
@@ -180,6 +182,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'burrowNet') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'ambushMark') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && ambushTargets(s, pos, m.radius, who).length > 0;
   if (m?.type === 'tentacle') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
+  if (m?.type === 'fieldBuild') return st.charge >= 1 && canPlaceFrame(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'soulHarvest') return st.charge >= 1 && harvestInRange(s, m, pos, who) && harvestVictims(s, m, pos, who).length > 0;
   if (m?.type === 'orbitalShip') {
     const k = shipPickOf(s, who);
@@ -206,7 +209,7 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
     return zones;
   }
   const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'iceHunt' || m.type === 'magnet' || m.type === 'hostTakeover' || m.type === 'frostSanctum' || m.type === 'tideSpring' || m.type === 'furnace'
-    || m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' ? m.maxDistance : 0;
+    || m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' ? m.maxDistance : 0;
   if (!d) return null;
   const zones = s.units.filter((u) => u.controller === who && u.hp > 0).map((u) => ({ pos: u.pos, r: d }));
   for (const p of ctx.mission.map.points) if (s.points[p.id]?.owner === 'player') zones.push({ pos: p.pos, r: d });
@@ -223,12 +226,13 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   const cue = () => { if (mine) sound(s, 'ready'); };
   // 4.77 잡아 던지기: 화면 버튼은 조준 없이 쓰지만, 곳을 주면 그쪽으로 던진다
   if (m.type === 'brawl') { const r = useGrab(s, who, pos); return r.ok ? { ok: true } : { ok: false, reason: r.reason }; }
-  if (m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle') {
+  if (m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild') {
     if (st.charge < 1) return { ok: false, reason: 'charge' };
     if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
     if (m.type === 'burrowNet' && !digMouth(s, m, pos, who)) return { ok: false, reason: 'none' };
     if (m.type === 'ambushMark' && !markAmbush(s, m, pos, who)) return { ok: false, reason: 'noTarget' };
     if (m.type === 'tentacle' && !raiseTentacle(s, m, pos, who)) return { ok: false, reason: 'none' };
+    if (m.type === 'fieldBuild' && !placeFrame(s, m, pos, who)) return { ok: false, reason: 'none' };
     st.charge = 0;
     cue();
     used();
@@ -741,8 +745,8 @@ export function ultSpecial(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos: 
     emit(s, 'ring', pos, STASIS_COLOR, { life: 1, size: sp.radius * 2 });
     return n;
   }
-  if (sp.kind === 'greatBurrow') return greatBurrow(s, ctx, pos, who, sp.life, sp.pull);
-  if (sp.kind === 'ambushRise') return ambushRise(s, ctx, pos, who, sp);
+  if (sp.kind === 'greatBurrow') return greatBurrow(s, ctx, pos, who, sp);
+  if (sp.kind === 'bloodTrail') return bloodTrail(s, pos, sp);
   if (sp.kind === 'tentacles') return raiseTentacles(s, ctx, pos, who, sp.count, sp.radius, sp.life);
   if (sp.kind === 'nest' && m?.type === 'spawnNest') {
     const nest = spawnUnit(s, m.nestId, 'player', 'defense', pos);
@@ -913,8 +917,9 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'iceHunt') { if (!activeHunt(s, who)) recharge(m.recharge); updateHunt(s, m, who, dt); }
     if (m.type === 'hostTakeover') recharge(m.recharge);
     if (m.type === 'burrowNet') { recharge(m.recharge); updateBurrowNet(s, ctx, m, who, dt); }
-    if (m.type === 'ambushMark') { recharge(m.recharge); updateAmbushRise(s, ctx, who); }
+    if (m.type === 'ambushMark') recharge(m.recharge);
     if (m.type === 'tentacle') recharge(m.recharge);
+    if (m.type === 'fieldBuild') { if (!fieldSite(s, who)) recharge(m.recharge); updateFieldBuild(s, m, who, dt); }
     if (m.type === 'phaseDash') { recharge(m.recharge); updateDashWalk(s, ctx, m, who); }
     if (m.type === 'soulHarvest') recharge(m.recharge);
     if (m.type === 'orbitalShip') updateShip(s, m, who, dt);

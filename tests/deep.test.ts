@@ -5,7 +5,8 @@ import { spawnUnit } from '../src/engine/spawn';
 import { mechanicOf, useMechanicAt } from '../src/engine/mechanics';
 import { planMechanic } from '../src/engine/mechanicAI';
 import { ULT_UNLOCK, castUlt } from '../src/engine/ultimate';
-import { ambushStrike, liveMouths } from '../src/engine/deep';
+import { damageUnit } from '../src/engine/combat';
+import { ambushStrike, liveMouths, tunnelPos } from '../src/engine/deep';
 import { missions, commanders } from '../src/data/registry';
 import type { BattleState } from '../src/engine/types';
 
@@ -130,26 +131,57 @@ describe('심층족 (5.5)', () => {
     }
   });
 
-  it('궁극기: 대굴착은 오래 가는 큰 입구, 대매복은 병력을 땅속으로 불러 솟게, 심연의 손아귀는 촉수 여럿', () => {
+  it('궁극기: 지반 붕락은 오래 가는 큰 입구, 혈흔 추적은 표식 사냥, 심연의 손아귀는 촉수 여럿', () => {
     {
       const { s, ctx, at } = setup('odra', ULT_UNLOCK);
-      spawnUnit(s, 'odr_worm', 'player', 'player', { ...at }, { type: 'idle' });
+      const w = spawnUnit(s, 'odr_worm', 'player', 'player', { x: at.x - 900, y: at.y }, { type: 'idle' })!;
       s.ult!.player!.charge = 1;
-      expect(castUlt(s, ctx, 'player', { x: at.x + 200, y: at.y }).ok).toBe(true);
-      run(s, ctx, 1);
+      const goal = { x: at.x + 200, y: at.y };
+      expect(castUlt(s, ctx, 'player', goal).ok).toBe(true);
+      run(s, ctx, 0.1);
       expect(liveMouths(s).length).toBeGreaterThanOrEqual(1);
+      // 5.6 땅속 이동: 들어간 자리·시각을 적어 두고, 흙더미는 들어간 자리에서 나올 자리로 옮겨 간다. 먼 병력은 늦게 닿는다
+      const tt = w.tunnelTo!;
+      expect(tt.fx).toBeCloseTo(at.x - 900, 0);
+      expect(tt.at - s.time).toBeGreaterThan(1);
+      const p0 = tunnelPos(w, tt.t0!)!, p1 = tunnelPos(w, (tt.t0! + tt.at) / 2)!, p2 = tunnelPos(w, tt.at)!;
+      expect(p0.x).toBeCloseTo(tt.fx!, 0);
+      expect(p1.x).toBeGreaterThan(p0.x);
+      expect(p2.x).toBeCloseTo(tt.x, 0);
+      run(s, ctx, 3);
+      expect(w.tunnelTo).toBeUndefined();
+      expect(w.emergedAt).toBeGreaterThan(0);
+      expect(Math.hypot(w.pos.x - goal.x, w.pos.y - goal.y)).toBeLessThan(300);
+      run(s, ctx, 4); // 나온 뒤 옛 자리로 걸어 돌아가지 않는다
+      expect(Math.hypot(w.pos.x - goal.x, w.pos.y - goal.y)).toBeLessThan(300);
     }
     {
+      // 5.6 혈흔 추적: 표식 붙은 적은 느려지고, 크쉬르 병력은 더 세게 치며, 잡으면 곧바로 다시 숨는다
       const { s, ctx, at } = setup('kshir', ULT_UNLOCK);
-      const us = [0, 1, 2].map((i) => spawnUnit(s, 'ksh_jaw', 'player', 'player', { x: at.x + i * 20, y: at.y }, { type: 'idle' })!);
       const p = { x: at.x + 300, y: at.y };
       const e = spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', p, { type: 'idle' })!;
-      e.stats.maxHp = e.hp = 5000;
+      const far = spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', { x: p.x + 900, y: p.y }, { type: 'idle' })!;
       s.ult!.player!.charge = 1;
       expect(castUlt(s, ctx, 'player', p).ok).toBe(true);
-      run(s, ctx, 4);
-      expect(e.hp).toBeLessThan(5000);
-      expect(us.some((u) => Math.hypot(u.pos.x - p.x, u.pos.y - p.y) < 300)).toBe(true);
+      run(s, ctx, 0.2);
+      expect(e.blood && e.blood.until > s.time).toBe(true);
+      expect(far.blood).toBeUndefined();
+      expect(s.time < e.slowUntil && e.slowFactor <= 0.71).toBe(true);
+      // 피해: 크쉬르 병력이 표식 붙은 적을 치면 1.6배
+      const hunter = spawnUnit(s, 'ksh_jaw', 'player', 'player', { x: p.x - 400, y: p.y }, { type: 'idle' })!;
+      e.stats.maxHp = e.hp = 10000; far.stats.maxHp = far.hp = 10000;
+      e.stats.armor = 0; far.stats.armor = 0;
+      damageUnit(s, ctx, e, 100, hunter.uid);
+      damageUnit(s, ctx, far, 100, hunter.uid);
+      expect(10000 - e.hp).toBeCloseTo((10000 - far.hp) * 1.6, 0);
+      // 잡으면: 그 자리에서 곧바로 땅속으로
+      e.hp = 1;
+      damageUnit(s, ctx, e, 50, hunter.uid);
+      expect(e.hp).toBeLessThanOrEqual(0);
+      expect(hunter.burrowed).toBe(true);
+      // 표식은 15초 뒤 풀린다
+      run(s, ctx, 16);
+      expect(far.blood).toBeUndefined();
     }
     {
       const { s, ctx, at } = setup('ursha', ULT_UNLOCK);

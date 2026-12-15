@@ -19,12 +19,12 @@ const commander: CommanderDef = {
   order: 31,
   startingSquad: [{ unitId: 'ksh_jaw', count: 5 }, { unitId: 'ksh_thrower', count: 2 }],
   ultimate: {
-    name: '대매복',
-    description: '지도 위 크쉬르 병력 24기까지(고른 곳에 가까운 것부터)가 곧바로 땅속으로 사라졌다가, 3초 뒤 고른 곳(반지름 260)에 한꺼번에 솟구칩니다. 솟는 순간 둘레 적에게 피해 140과 1.5초 기절. 솟은 병력은 숨은 채로 있다가 첫 공격 피해 +100%를 더 얹습니다.',
-    targeting: { type: 'point', previewRadius: 260 },
+    name: '혈흔 추적',
+    description: '고른 곳 둘레(반지름 300)의 적 모두에게 15초 동안 피 냄새 표식을 붙입니다. 표식 붙은 적은 30% 느려지고 숨지 못합니다. 크쉬르 병력은 표식 붙은 적에게 50% 빨리 달려들고 피해가 60% 더 셉니다. 표식 붙은 적을 잡은 병력은 그 자리에서 곧바로 다시 땅속에 숨어, 다음 공격도 매복 일격이 됩니다.',
+    targeting: { type: 'point', previewRadius: 300 },
     effects: [],
-    special: { kind: 'ambushRise', delay: 3, radius: 260, max: 24, damage: 140, stun: 1.5, bonus: 1 },
-    fx: { shake: 0.4, particles: 'debris', color: BLOOD },
+    special: { kind: 'bloodTrail', radius: 300, duration: 15, slow: 0.3, haste: 0.5, damage: 0.6 },
+    fx: { shake: 0.25, particles: 'debris', color: BLOOD },
   },
   mechanic: {
     type: 'ambushMark',

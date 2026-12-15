@@ -382,11 +382,12 @@ export type UltSpecial =
   /** 4.56 망자의 행진(영웅형): 최근 window 초 안에 쓰러진 내 병력(강한 것부터 max 기)이 사령관 곁에 duration 초 동안 맞지 않는 망령으로 돌아온다.
    *  끝날 때 저마다 최대 체력 × burst 만큼 잔향 파동을 터뜨린다 */
   | { kind: 'deadMarch'; window: number; duration: number; max: number; burst: number }
-  /** 5.5 대굴착 (오드라): 고른 곳에 큰 굴 입구가 life 초 동안 열린다 (입구 수 상한에 들지 않음). 지도 위 내 병력 pull 기까지(가까운 것부터) 곧바로 그 굴로 모인다 */
+  /** 5.6 지반 붕락 (오드라, 5.5 대굴착): 고른 곳에 큰 굴 입구가 life 초 동안 열린다 (입구 수 상한에 들지 않음).
+   *  지도 위 내 병력 pull 기까지(가까운 것부터) 땅속으로 그 굴로 모인다 */
   | { kind: 'greatBurrow'; life: number; pull: number }
-  /** 5.5 대매복 (크쉬르): 지도 위 내 병력(max 기까지)이 delay 초 동안 땅속으로 사라졌다가 고른 곳(radius)에 솟는다.
-   *  솟는 순간 둘레에 damage 피해·stun 기절, 솟은 병력은 잠복한 채 첫 공격 + bonus */
-  | { kind: 'ambushRise'; delay: number; radius: number; max: number; damage: number; stun: number; bonus: number }
+  /** 5.6 혈흔 추적 (크쉬르): 고른 곳 둘레(radius) 적에게 duration 초 표식. 표식 붙은 적은 slow 만큼 느려지고 숨지 못한다.
+   *  크쉬르 병력은 표식 붙은 적에게 이동 + haste, 피해 + damage. 표식 붙은 적을 잡으면 곧바로 다시 땅속에 숨는다 */
+  | { kind: 'bloodTrail'; radius: number; duration: number; slow: number; haste: number; damage: number }
   /** 5.5 심연의 손아귀 (우르샤): 고른 곳 둘레(radius)에 심연 촉수 count 개가 life 초 동안 솟아, 저마다 곁의 큰 적을 묶는다 */
   | { kind: 'tentacles'; count: number; radius: number; life: number }
   /** 4.52 고철 거인: 지도 위 잔해를 모두 끌어모아 unitId 거인 1기를 세운다. 잔해 하나마다 체력·공격력·크기가 커진다 (maxWrecks 까지) */
@@ -582,6 +583,9 @@ export type CommanderMechanic = { name: string; description: string } & (
   | { type: 'ambushMark'; radius: number; recharge: number; maxDistance: number; bonus: number; stun: number }
   /** 5.5 심연 촉수 (우르샤): 아군 곁(maxDistance)에 거대 촉수(unitId)가 솟는다. 솟을 때 둘레(grabRadius)의 가장 큰 적 하나를 bind 초 묶는다 */
   | { type: 'tentacle'; unitId: Id; recharge: number; maxDistance: number; grabRadius: number; bind: number }
+  /** 5.6 야전 축조 (모르간): 아군 곁(maxDistance)에 비계(frameId)를 세우면 가까운 공병(engineerId) crew 기까지 걸어가 짓는다.
+   *  곁(buildRange)에 붙은 공병 n 기면 buildTime / n^0.8 초에 다 지어 영구 포대(batteryId)가 된다 (maxBatteries 개까지) */
+  | { type: 'fieldBuild'; frameId: Id; batteryId: Id; engineerId: Id; recharge: number; maxDistance: number; buildTime: number; crew: number; buildRange: number; maxBatteries: number }
   /** 4.45 레녹스 · 과부하 폭주: 강화복(heroId)이 살아 있으면 출력(charge)이 찬다 — 평소 idleTime 초, 적이 곁(combatRadius)에 있으면 combatTime 초에 가득.
    *  가득 차면 버튼으로 duration 초 폭주: 강화복에 burst 수정자, 평타가 burstProjectile 로 바뀌고 chestEvery 초마다 가장 가까운 적에게 가슴 광선을 자동으로 쏜다.
    *  폭주가 끝나면 overheat 초 과열(heat 수정자) — 그동안 출력은 차지 않는다. */
@@ -987,9 +991,10 @@ export interface MechanicState {
   dashPending?: { x: number; y: number; uid: number | null; until: number } | null;
   /** 5.5 지하 갱도 입구 유닛 uid (오래된 것부터), 그중 궁극기로 연 것 */
   mouths?: number[];
+  /** 5.6 야전 축조: 짓는 중인 비계(uid)·진행(0~1)·맡은 공병·지금 붙어 일하는 수, 다 지은 포대 (오래된 것부터) */
+  site?: { uid: number; progress: number; crew: number[]; working?: number } | null;
+  batteries?: number[];
   ultMouths?: number[];
-  /** 5.5 대매복: 땅속으로 사라진 병력이 at 에 (x, y) 둘레로 솟는다 */
-  rise?: { x: number; y: number; at: number; uids: number[]; radius: number; damage: number; stun: number; bonus: number } | null;
   /** 쓰러진 적의 넋 (3.35) */
   remnants?: Array<{ defId: Id; pos: Vec2; at: number }>;
   /** 거대 자석 (3.36): 쓴 횟수와 마지막 결과 (세운 수·끌어온 수·빨아들인 잔해) */
@@ -1245,10 +1250,14 @@ export interface UnitState {
   burrowed?: boolean;
   /** 5.5 마지막으로 쏜 시각 (잠복 판정) */
   firedAt?: number;
-  /** 5.5 매복 표식·대매복: 다음 잠복 첫 공격에 더하는 피해 비율과 기절(초). 쏘면 사라진다 */
+  /** 5.5 매복 표식·5.6 혈흔 추적: 다음 잠복 첫 공격에 더하는 피해 비율과 기절(초). 쏘면 사라진다 */
   ambush?: { bonus: number; stun: number };
   /** 5.5 굴로 이동 중: at 에 (x, y) 로 나온다 */
-  tunnelTo?: { x: number; y: number; at: number };
+  tunnelTo?: { x: number; y: number; at: number; /** 5.6 들어간 자리·시각 (화면의 땅속 흙더미 길) */ fx?: number; fy?: number; t0?: number; dustAt?: number };
+  /** 5.6 땅속에서 솟아 나온 시각 (화면에서 땅을 뚫고 올라온다) */
+  emergedAt?: number;
+  /** 5.6 혈흔 추적 표식: until 까지 느려지고(slow) 숨지 못한다. 크쉬르 병력은 이 적에게 빨리 달려들고(haste) 더 세게 친다(damage) */
+  blood?: { until: number; slow: number; haste: number; damage: number };
   /** (3.34) 이 시각까지 숨어 있다: 적은 VEIL_REVEAL 안에서만 노린다 */
   veiledUntil?: number;
   /** 숨었을 때 드러나는 거리 (없으면 VEIL_REVEAL) */

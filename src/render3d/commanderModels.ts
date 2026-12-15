@@ -8,6 +8,7 @@ import { IDLE_POSE, bumpy, chitin, diveStep, gait, glowMat, idlePhase, limb, lit
 import { BATTERY_MODELS } from './batteryModels';
 import { AGWI_MODELS } from './agwiModels';
 import { DEEP_MODELS } from './deepModels';
+import { FIELD_MODELS } from './fieldModels';
 import { lnxDrone, lnxExo, lnxLancer, lnxSuit } from './suitModel';
 import { ATTACK_POSE, veloArcher, veloKnight, veloRider, veloSquire } from './knightModel';
 import { hasHumans, heroFrame, humanPose, type HumanPose } from './humanKit';
@@ -2937,4 +2938,5 @@ export const COMMANDER_MODELS: Record<string, Build> = {
   ...BATTERY_MODELS,
   ...AGWI_MODELS,
   ...DEEP_MODELS,
+  ...FIELD_MODELS,
 };

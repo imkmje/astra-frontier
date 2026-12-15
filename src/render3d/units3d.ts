@@ -187,6 +187,8 @@ const CHILL_TINT = [1.5, 1.85, 2.3] as const;
 const STASIS_TINT = [1.1, 1.35, 2.6] as const;
 /** 4.77 표적 지휘관의 정예: 달군 금빛 */
 const ELITE_TINT = [2.7, 1.75, 0.6] as const;
+/** 5.6 혈흔 추적 표식: 붉게 물든 사냥감 */
+const BLOOD_TINT = [2.6, 0.7, 0.7] as const;
 
 /**
  * 테두리 빛: 비스듬히 보이는 가장자리만 팀 색으로 빛나게 한다 (멀리서도 피아 구분).
@@ -761,6 +763,7 @@ class CocoonLayer {
 }
 
 import { SiegeLayer, siegeAmount, ease as siegeEase } from './siegeKit';
+import { MoundLayer, digState, placeMounds } from './digKit';
 const UP = new THREE.Vector3(0, 1, 0), _one = new THREE.Vector3(1, 1, 1), _m2 = new THREE.Matrix4();
 const FWD_AX = new THREE.Vector3(0, 0, 1), SIDE_AX = new THREE.Vector3(1, 0, 0), _qt = new THREE.Quaternion();
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _off = new THREE.Vector3();
@@ -828,11 +831,16 @@ export class UnitLayer {
 
   private cocoons: CocoonLayer;
   private siege: SiegeLayer;
+  /** 5.6 땅속 이동 흙더미 · 잠복 흙 */
+  private mounds: MoundLayer;
+  /** 5.6 잠복 묻힘 정도 (부드럽게 따라간다) */
+  private sinks = new Map<number, { v: number; t: number }>();
 
   /** owner: 병종 id → 그 병종을 가진 사령관 id (도색 고르기) */
   constructor(private scene: THREE.Object3D, private owner: (defId: string) => string | undefined = () => undefined) {
     this.cocoons = new CocoonLayer(scene);
     this.siege = new SiegeLayer(scene);
+    this.mounds = new MoundLayer(scene);
   }
 
   kindOf(def: UnitDef): { kind: ModelKind; variant: Variant; livery: Livery; sig: string } {
@@ -1038,6 +1046,7 @@ export class UnitLayer {
     for (const p of this.animList) p.begin();
     this.cocoons.begin();
     this.siege.begin();
+    this.mounds.begin();
     if (this.phase.size > units.length * 2 + 64) { // 사라진 유닛의 걸음 기록 정리
       const alive = new Set(units.map((u) => u.uid));
       for (const id of this.phase.keys()) if (!alive.has(id)) { this.phase.delete(id); this.lastT.delete(id); }
@@ -1076,6 +1085,21 @@ export class UnitLayer {
     for (const { u, def, pool, kind } of plan) {
       const tpl = pool.tpl;
       const sc = this.scaleOf(u, def, tpl, kind);
+      // 5.6 땅속: 파고들기·땅 밑 이동(몸은 감추고 흙더미만)·솟구치기·잠복(등만 보이게)
+      let sinkY = 0;
+      if (u.tunnelTo || u.burrowed || u.emergedAt !== undefined || this.sinks.has(u.uid)) {
+        const dg = digState(u, now);
+        let v = dg.sink;
+        if (!dg.fixed) {
+          const prev = this.sinks.get(u.uid) ?? { v: 0, t: now };
+          v = prev.v + (dg.sink - prev.v) * (1 - Math.exp(-Math.max(0, now - prev.t) * 7));
+          if (v < 0.01 && dg.sink === 0) { this.sinks.delete(u.uid); v = 0; } else this.sinks.set(u.uid, { v, t: now });
+        } else this.sinks.set(u.uid, { v, t: now });
+        placeMounds(this.mounds, u, now, Math.max(0.6, tpl.model.footprint * sc * 0.42), ground);
+        if (dg.hide) continue;
+        sinkY = v * tpl.model.height * sc * 0.95;
+      }
+      const tint = (u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? echoTint(u, now) : u.blood && u.blood.until > now ? BLOOD_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined;
       let X = u.pos.x * 0.1, Z = u.pos.y * 0.1, lift = 0;
       // (4.43) 추진 강하: 엔진에서는 곧장 옮겨졌지만 화면에서는 0.45초 동안 포물선을 그리며 날아간다
       if (u.leapFrom && u.leapAt !== undefined && now - u.leapAt < 0.45) {
@@ -1118,11 +1142,11 @@ export class UnitLayer {
           const a = yaw + (i === 0 ? 0 : i === 1 ? 2.3 : -2.3);
           const r = i === 0 ? 0.9 : 1.1;
           const x = X + Math.cos(a) * r * (i === 0 ? 1 : 0.9), z = Z - Math.sin(a) * r;
-          _p.set(x, ground(x, z), z);
+          _p.set(x, ground(x, z) - sinkY, z);
           _q.setFromAxisAngle(UP, tyaw);
           _s.setScalar(sc);
           _m.compose(_p, _q, _s);
-          pool.glow(pool.count, flash, (u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? echoTint(u, now) : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined);
+          pool.glow(pool.count, flash, tint);
           pool.hull.setMatrixAt(pool.count++, _m);
           dr.m[i].copy(_m); dr.pool = pool;
         }
@@ -1148,7 +1172,7 @@ export class UnitLayer {
       }
       // 4.73 유성락: 솟구칠 땐 젖히고, 내리꽂을 땐 창끝을 아래로 크게 숙인다
       if (dv) pitch = dv.pitch;
-      const y = ground(X, Z) + tpl.base + bob + lift + hov;
+      const y = ground(X, Z) + tpl.base + bob + lift + hov - sinkY;
       if (pose?.cocoon) {
         // 고치: 몸 길이·폭·키를 넉넉히 덮는다
         const len = tpl.model.footprint * sc * 0.5;
@@ -1174,7 +1198,7 @@ export class UnitLayer {
       const dr = this.deathRec(u, def, kind, pool, 1);
       dr.m[0].copy(_m);
       if (pool.anim) { const fa = this.frameOf(kind, u, def, t); const w = this.weights(u.uid * 4, pool, fa, this.nb, this.nf, t); pool.blend(pool.count, w); dr.w[0].set(w); }
-      pool.glow(pool.count, flash, pose?.tint ?? ((u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? echoTint(u, now) : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined));
+      pool.glow(pool.count, flash, pose?.tint ?? tint);
       if (pool.turret) {
         // 포탑: 차체 위 pivot 자리에서 절대 방향으로 돈다
         _off.copy(tpl.model.turret!.pivot).multiplyScalar(sc).applyQuaternion(_q);
@@ -1192,6 +1216,7 @@ export class UnitLayer {
     for (const p of this.animList) p.end();
     this.cocoons.end();
     this.siege.end();
+    this.mounds.end();
   }
 
   private stamp = 0;
@@ -1309,5 +1334,6 @@ export class UnitLayer {
     this.animList = []; this.anims.clear(); this.queue = [];
     this.cocoons.dispose();
     this.siege.dispose();
+    this.mounds.dispose();
   }
 }

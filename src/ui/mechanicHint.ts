@@ -90,6 +90,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'tentacle-ready', now: true, title: '심연 촉수 준비 완료', text: '깜빡이는 [심연 촉수]를 누른 뒤, 큰 적이 있는 곳 가까이를 누르세요. 거대 촉수가 솟아 곁의 가장 큰 적을 4초 감아 묶고, 20초 동안 둘레를 휘두릅니다.' }
         : { key: 'tentacle-charge', now: false, title: '우르샤의 고유 장치: 심연 촉수', text: '[심연 촉수] 막대가 다 차면 땅에서 거대 촉수를 솟게 할 수 있어요. 우르샤의 병력은 느려지거나 묶인 적을 더 세게 칩니다(+25%). 먹물·늪으로 적을 느리게 해 두세요.' };
+    case 'fieldBuild':
+      return s.mechanic.charge >= 1
+        ? { key: 'field-ready', now: true, title: '야전 축조 준비 완료', text: '깜빡이는 [야전 축조]를 누른 뒤, 내 병력 곁에서 포대를 세울 땅을 누르세요. 가까운 전투 공병 3기까지가 걸어가 짓습니다. 공병이 많이 붙을수록 빨리 지어지고(1기 12초, 3기 약 5초), 다 지으면 부서질 때까지 남는 포대가 됩니다(최대 2개).' }
+        : { key: 'field-charge', now: false, title: '모르간의 고유 장치: 야전 축조', text: '[야전 축조] 막대가 다 차면 공병이 포대를 지을 수 있어요. 전투 공병이 있어야 하니 공병을 2~3기 뽑아 두세요. 짓는 동안에는 막대가 차지 않습니다.' };
     case 'furnace':
       return s.mechanic.charge >= 1
         ? { key: 'furnace-ready', now: true, title: '이동 용광로 준비 완료', text: '깜빡이는 [이동 용광로]를 누른 뒤, 내 병력이 싸우는 곳을 누르세요. 용광로 둘레의 내 병력은 맞힐 때마다 화상을 한 겹 더 쌓고, 둘레 적은 열기에 달아오릅니다. 20초 뒤 터지며 쇳물 웅덩이를 흩뿌립니다.' }

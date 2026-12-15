@@ -22,6 +22,7 @@ import {
 import { makeBarrierAbsorber, startEffect, updateEffects } from './effects';
 import { emit, sound, updateParticles } from './fx';
 import { randRange } from './rng';
+import { huntHaste } from './deep';
 import { spawnUnit } from './spawn';
 import { planWave, tacticRadio } from './tactics';
 import { updateAutoplay } from './autoplay';
@@ -969,7 +970,9 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
   if (u.buffs.length && inCocoon(u, s.time)) { u.vel.x = 0; u.vel.y = 0; return; }
   // 4.84 귀환 집중: 제자리에 서서 싸우지 않는다 (움직이라는 명령은 updateHeroes 가 받아 취소한다)
   if (u.channelUntil !== undefined && s.time < u.channelUntil && u.order.type === 'idle') { u.vel.x = 0; u.vel.y = 0; u.targetUid = null; return; }
-  const speed = u.stats.moveSpeed * (s.time < u.slowUntil ? u.slowFactor : 1);
+  let speed = u.stats.moveSpeed * (s.time < u.slowUntil ? u.slowFactor : 1);
+  // 5.6 혈흔 추적: 크쉬르 병력은 표식 붙은 적에게 빨리 달려든다
+  if (u.targetUid !== null && u.side === 'player') speed *= huntHaste(s, u, units.get(u.targetUid));
   const o = u.order;
   const engage = (): boolean => {
     // 현재 대상이 사거리 밖이면 접근, 안이면 정지 후 사격. 대상이 있으면 true

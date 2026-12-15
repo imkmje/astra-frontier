@@ -19,6 +19,8 @@ import { SHIP_ACTIONS, SHIP_LABEL, setShipPick, shipOf, shipPickOf, activeBlizza
 import type { BattleState } from '../engine/types';
 import { josa } from '../engine/josa';
 import { brawlHero, brawlOf, useGrab } from '../engine/brawl';
+import { engineersOf, fieldBatteries, fieldSite } from '../engine/field';
+import { liveMouths } from '../engine/deep';
 
 interface Props {
   state: BattleState;
@@ -294,6 +296,33 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
     sub = ready ? `심을 수 있음 · 둥지 ${n}/${m.maxNests}` : `충전 ${Math.floor(s.mechanic.charge * 100)}% · 둥지 ${n}`;
     onClick = () => {
       if (!ready) { onToast('둥지 충전 중입니다. 막대가 다 차면 아군 곁에 둥지를 심을 수 있습니다'); return; }
+      onAim();
+    };
+  } else if (m.type === 'fieldBuild') {
+    // 5.6 야전 축조: 짓는 중이면 진행률, 아니면 충전 · 포대 수
+    const site = fieldSite(s);
+    const nb = fieldBatteries(s).length;
+    const crew = engineersOf(s, m, 'player').length;
+    title = '야전 축조';
+    fill = site ? site.progress : s.mechanic.charge;
+    ready = !site && s.mechanic.charge >= 1 && crew > 0;
+    sub = site ? (site.crew ? `짓는 중 ${Math.floor(site.progress * 100)}% · 공병 ${site.crew}` : `공병 기다리는 중 ${Math.floor(site.progress * 100)}%`)
+      : s.mechanic.charge < 1 ? `충전 ${Math.floor(s.mechanic.charge * 100)}% · 포대 ${nb}/${m.maxBatteries}`
+      : crew ? `세울 수 있음 · 포대 ${nb}/${m.maxBatteries}` : '공병 없음';
+    onClick = () => {
+      if (site) { onToast('짓는 중인 포대가 있습니다. 다 지으면 다시 충전됩니다'); return; }
+      if (s.mechanic.charge < 1) { onToast('야전 축조 충전 중입니다'); return; }
+      if (!crew) { onToast('전투 공병이 없습니다. 공병을 뽑으면 포대를 지을 수 있습니다'); return; }
+      onAim();
+    };
+  } else if (m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle') {
+    // 5.6: 심층족 장치도 충전 막대를 보인다
+    fill = s.mechanic.charge;
+    ready = s.mechanic.charge >= 1;
+    const extra = m.type === 'burrowNet' ? ` · 입구 ${liveMouths(s).length}/${m.maxMouths}` : '';
+    sub = ready ? `쓸 수 있음${extra}` : `충전 ${Math.floor(s.mechanic.charge * 100)}%${extra}`;
+    onClick = () => {
+      if (!ready) { onToast(`${m.name} 충전 중입니다`); return; }
       onAim();
     };
   } else if (m.type === 'reassemble') {

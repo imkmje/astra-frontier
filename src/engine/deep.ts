@@ -8,12 +8,14 @@
  * - 심연 촉수(우르샤): 땅에서 거대 촉수를 솟게 해 큰 적을 묶는다.
  */
 import { unitById } from '../data/registry';
-import { type BattleCtx, damageUnit, dist2 } from './combat';
+import { type BattleCtx, dist2 } from './combat';
 import { emit, sound } from './fx';
 import { randRange } from './rng';
 import { spawnUnit } from './spawn';
 import { blockedAt, navOf } from './nav';
 import { mechanicOf, mstate } from './mechanics';
+import { tunnelPos, tunnelTime } from './tunnel';
+export { DIG_SEC, tunnelPos, tunnelTime } from './tunnel';
 import type { BattleState, CommanderMechanic, MechanicOwner, UnitState, Vec2 } from './types';
 
 export const BURROW_AFTER = 2;
@@ -60,8 +62,18 @@ export function unburrowUnit(s: BattleState, u: UnitState): void {
 export function updateBurrow(s: BattleState, ctx: BattleCtx): void {
   for (const u of s.units) {
     if (u.hp <= 0) continue;
+    if (u.blood) holdBlood(s, u);
     if (u.tunnelTo) {
-      if (s.time < u.tunnelTo.at) continue;
+      const tt = u.tunnelTo;
+      if (s.time < tt.at) {
+        // 땅 밑으로 지나가는 자리에 흙이 들썩인다 (화면의 흙더미와 같은 자리)
+        if (tt.t0 !== undefined && s.time - (tt.dustAt ?? 0) >= 0.25) {
+          tt.dustAt = s.time;
+          const p = tunnelPos(u, s.time);
+          if (p) emit(s, 'debris', p, DEEP_COLOR, { count: 2, speed: 50, life: 0.45, size: 2.2 });
+        }
+        continue;
+      }
       emergeAt(s, ctx, u, u.tunnelTo);
       continue;
     }
@@ -100,7 +112,7 @@ export function bindUnit(s: BattleState, u: UnitState, sec: number, color = TENT
 
 /** 땅속으로 사라져 at 에 to 로 나온다 (그동안 보이지 않고 움직이지 못한다) */
 export function sendUnderground(s: BattleState, u: UnitState, to: Vec2, at: number): void {
-  u.tunnelTo = { x: to.x, y: to.y, at };
+  u.tunnelTo = { x: to.x, y: to.y, at, fx: u.pos.x, fy: u.pos.y, t0: s.time };
   u.burrowed = false;
   u.veiledUntil = at; u.revealAt = 0; u.exposedUntil = 0;
   u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, at);
@@ -113,8 +125,11 @@ export function sendUnderground(s: BattleState, u: UnitState, to: Vec2, at: numb
 
 function emergeAt(s: BattleState, ctx: BattleCtx, u: UnitState, to: Vec2): void {
   u.tunnelTo = undefined;
+  u.emergedAt = s.time;
   if (!blocked(ctx, to)) u.pos = { x: to.x, y: to.y };
   u.path = undefined;
+  // 지키던 자리도 나온 곳으로 (안 그러면 옛 자리로 걸어 돌아간다)
+  if (u.post) u.post = { x: u.pos.x, y: u.pos.y };
   u.veiledUntil = s.time;
   u.revealAt = undefined;
   u.gateAt = s.time;
@@ -198,6 +213,7 @@ export function emergeProduced(s: BattleState, unitId: string, who: MechanicOwne
   const u = spawnUnit(s, unitId, 'player', who, { x: mouth.pos.x + Math.cos(a) * (mouth.radius + 14), y: mouth.pos.y + Math.sin(a) * (mouth.radius + 14) });
   if (!u) return false;
   u.gateAt = s.time;
+  u.emergedAt = s.time;
   emit(s, 'debris', u.pos, DEEP_COLOR, { count: 6, speed: 90, life: 0.45, size: 2.4 });
   emit(s, 'ring', u.pos, MOUTH_COLOR, { life: 0.4, size: u.radius * 2.6 });
   if (goal) u.order = { type: 'attackMove', pos: { x: goal.x + randRange(s, -30, 30), y: goal.y + randRange(s, -30, 30) } };
@@ -249,7 +265,8 @@ export function updateBurrowNet(s: BattleState, _ctx: BattleCtx, m: NetMech, who
     }
     if (!to) continue;
     const a = (u.uid * 2.399) % (Math.PI * 2);
-    sendUnderground(s, u, { x: to.pos.x + Math.cos(a) * (to.radius + 18), y: to.pos.y + Math.sin(a) * (to.radius + 18) }, s.time + m.travel);
+    const exit = { x: to.pos.x + Math.cos(a) * (to.radius + 18), y: to.pos.y + Math.sin(a) * (to.radius + 18) };
+    sendUnderground(s, u, exit, s.time + tunnelTime(u.pos, exit, 900, m.travel));
   }
 }
 
@@ -265,16 +282,20 @@ export function tunnelRecall(s: BattleState, ctx: BattleCtx, who: MechanicOwner,
   return list.length;
 }
 
-/** 5.5 궁극기 대굴착: 큰 입구 + 지도 위 내 병력 pull 기까지(가까운 것부터) 그리로 모인다 */
-export function greatBurrow(s: BattleState, ctx: BattleCtx, pos: Vec2, who: MechanicOwner, life: number, pull: number): number {
+/** 5.6 궁극기 지반 붕락 (5.5 대굴착): 땅이 무너진 자리에 큰 입구가 열리고 (꺼지는 땅의 피해·기절은 궁극기 효과가 맡는다),
+ *  지도 위 내 병력 pull 기까지(가까운 것부터)가 땅속으로 그리로 모인다 (먼 병력일수록 늦게 닿는다) */
+export function greatBurrow(s: BattleState, ctx: BattleCtx, pos: Vec2, who: MechanicOwner, sp: { life: number; pull: number }): number {
   const m = mechanicOf(s, who);
   if (m?.type !== 'burrowNet') return 0;
-  const hole = digMouth(s, m, pos, who, life);
+  const hole = digMouth(s, m, pos, who, sp.life);
   if (!hole) return 0;
   hole.radius *= 1.5;
   const list = s.units.filter((u) => diggable(u, who) && dist2(u.pos, pos) > 220 * 220)
-    .sort((a, b) => dist2(a.pos, pos) - dist2(b.pos, pos)).slice(0, pull);
-  list.forEach((u, i) => sendUnderground(s, u, spotNear(s, ctx, pos, 120 + 5 * Math.sqrt(i), i), s.time + 1 + (i % 4) * 0.15));
+    .sort((a, b) => dist2(a.pos, pos) - dist2(b.pos, pos)).slice(0, sp.pull);
+  list.forEach((u, i) => {
+    const to = spotNear(s, ctx, pos, 120 + 5 * Math.sqrt(i), i);
+    sendUnderground(s, u, to, s.time + tunnelTime(u.pos, to) + (i % 4) * 0.12);
+  });
   return 1 + list.length;
 }
 
@@ -305,39 +326,59 @@ function holdAmbush(s: BattleState, u: UnitState, bonus: number, stun: number): 
   u.ambush = { bonus: Math.max(bonus, u.ambush?.bonus ?? 0), stun: Math.max(stun, u.ambush?.stun ?? 0) };
 }
 
-/** 5.5 궁극기 대매복: 땅속으로 사라진다 (도착은 updateAmbushRise) */
-export function ambushRise(s: BattleState, ctx: BattleCtx, pos: Vec2, who: MechanicOwner,
-  sp: { delay: number; radius: number; max: number; damage: number; stun: number; bonus: number }): number {
-  const list = s.units.filter((u) => diggable(u, who)).sort((a, b) => dist2(a.pos, pos) - dist2(b.pos, pos)).slice(0, sp.max);
-  const at = s.time + sp.delay;
-  list.forEach((u, i) => sendUnderground(s, u, spotNear(s, ctx, pos, sp.radius * 0.75, i), at));
-  mstate(s, who).rise = { x: pos.x, y: pos.y, at, uids: list.map((u) => u.uid), radius: sp.radius, damage: sp.damage, stun: sp.stun, bonus: sp.bonus };
-  emit(s, 'ring', pos, AMBUSH_COLOR, { life: sp.delay, size: sp.radius * 2 });
-  return list.length;
+/* ───────────── 5.6 궁극기 혈흔 추적 (크쉬르) ───────────── */
+
+export const BLOOD_COLOR = '#e0303c';
+/** 표식을 보고 달려드는 사냥꾼: 크쉬르 병력 */
+export const isHunter = (u: UnitState | undefined): boolean => !!u && u.defId.startsWith('ksh_');
+export const bloodOn = (s: BattleState, u: UnitState | undefined): boolean => !!u?.blood && s.time < u.blood.until;
+
+/** 고른 곳 둘레(radius) 적 모두에게 duration 초 동안 피 냄새 표식 */
+export function bloodTrail(s: BattleState, pos: Vec2,
+  sp: { radius: number; duration: number; slow: number; haste: number; damage: number }): number {
+  let n = 0;
+  for (const e of s.units) {
+    if (e.side !== 'enemy' || e.hp <= 0 || isStructure(e) || dist2(e.pos, pos) > (sp.radius + e.radius) ** 2) continue;
+    e.blood = { until: s.time + sp.duration, slow: sp.slow, haste: sp.haste, damage: sp.damage };
+    emit(s, 'ring', e.pos, BLOOD_COLOR, { life: 0.7, size: e.radius * 2.6 });
+    n++;
+  }
+  emit(s, 'ring', pos, BLOOD_COLOR, { life: 1.1, size: sp.radius * 2 });
+  emit(s, 'spark', pos, BLOOD_COLOR, { count: 24, speed: 200, life: 0.8, size: 3 });
+  sound(s, 'boomSmall', pos);
+  return n;
 }
 
-export function updateAmbushRise(s: BattleState, ctx: BattleCtx, who: MechanicOwner): void {
-  const st = mstate(s, who);
-  const r = st.rise;
-  if (!r || s.time < r.at) return;
-  st.rise = null;
-  const pos = { x: r.x, y: r.y };
-  for (const e of s.units) {
-    if (e.side === 'player' || e.hp <= 0 || dist2(e.pos, pos) > (r.radius + e.radius) ** 2) continue;
-    damageUnit(s, ctx, e, r.damage * (isBoss(e) ? 0.7 : 1), null);
-    if (e.hp > 0 && r.stun > 0) bindUnit(s, e, r.stun, AMBUSH_COLOR);
-  }
-  for (const id of r.uids) {
-    const u = s.units.find((x) => x.uid === id && x.hp > 0);
-    if (!u) continue;
-    if (u.tunnelTo) emergeAt(s, ctx, u, u.tunnelTo);
-    holdAmbush(s, u, r.bonus, 0);
-  }
-  emit(s, 'debris', pos, DEEP_COLOR, { count: 30, speed: 220, life: 0.9, size: 4 });
-  emit(s, 'ring', pos, AMBUSH_COLOR, { life: 0.7, size: r.radius * 2.2 });
-  emit(s, 'flash', pos, '#ffcf9a', { life: 0.25, size: r.radius });
-  s.shake = Math.min(1, s.shake + 0.45);
-  sound(s, 'baseHit', pos);
+/** 매 틱: 표식 붙은 적은 느려지고 숨지 못한다 */
+function holdBlood(s: BattleState, u: UnitState): void {
+  if (!u.blood) return;
+  if (s.time >= u.blood.until) { u.blood = undefined; return; }
+  const f = 1 - u.blood.slow;
+  if (!(s.time < u.slowUntil && u.slowFactor <= f)) { u.slowFactor = f; u.slowUntil = s.time + 0.2; }
+  if ((u.veiledUntil ?? 0) > s.time) u.veiledUntil = s.time;
+  if (u.burrowed) unburrowUnit(s, u);
+}
+
+/** 사냥꾼이 표식 붙은 대상을 쫓을 때 이동 속도 배율 */
+export function huntHaste(s: BattleState, u: UnitState, target: UnitState | undefined): number {
+  return isHunter(u) && target && bloodOn(s, target) ? 1 + target.blood!.haste : 1;
+}
+
+/** 사냥꾼이 표식 붙은 적에게 주는 피해 배율 */
+export function huntDamage(s: BattleState, victim: UnitState, attacker: UnitState | undefined): number {
+  return bloodOn(s, victim) && isHunter(attacker) ? 1 + victim.blood!.damage : 1;
+}
+
+/** 표식 붙은 적을 잡은 사냥꾼은 그 자리에서 곧바로 다시 땅속에 숨는다 (다음 공격도 매복 일격) */
+export function bloodKill(s: BattleState, victim: UnitState): void {
+  if (!bloodOn(s, victim) || victim.lastAttacker === null) return;
+  const k = s.units.find((x) => x.uid === victim.lastAttacker);
+  if (!k || k.hp <= 0 || !isHunter(k) || k.tunnelTo) return;
+  k.exposedUntil = 0;
+  k.firedAt = s.time - BURROW_AFTER;
+  k.stillFor = Math.max(k.stillFor, BURROW_AFTER);
+  burrowUnit(s, k);
+  emit(s, 'spark', k.pos, BLOOD_COLOR, { count: 6, speed: 70, life: 0.4, size: 2.4 });
 }
 
 /* ───────────── 심연 촉수 (우르샤) ───────────── */
