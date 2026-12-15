@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.6.2', date: '2026-12-15', kind: 'patch', title: '크쉬르 초상화',
+    changes: [
+      { category: '신규', text: '크쉬르 사진풍 초상화: 땅굴 속, 길고 좁은 사냥꾼 머리와 양옆 큰 턱, 작은 주황 눈 여럿. 우르샤 초상은 그림 도구 사용량이 풀리는 대로 넣는다.' },
+    ],
+  },
+  {
     version: '5.6.1', date: '2026-12-15', kind: 'patch', title: '오드라 초상화',
     changes: [
       { category: '신규', text: '오드라 사진풍 초상화: 땅굴 속, 눈 없는 마디진 머리와 둥근 이빨 고리 입. 크쉬르·우르샤 초상은 그림 도구 사용량이 풀리는 대로 넣는다.' },
