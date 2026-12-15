@@ -148,11 +148,15 @@ export interface ProjectileDef {
   /** 4.47 근접 휩쓸기: 쏘지 않고 곧바로 앞쪽 부채꼴(반지름 radius, 좌우 arc 도) 안의 적 모두를 벤다 */
   /** 4.75 쇳물 탄: 떨어진 자리에 불 웅덩이(반지름 radius, 초당 dps, life 초, 화상 1겹/0.5초) */
   pool?: { radius: number; dps: number; life: number };
-  cleave?: { radius: number; arc: number; /** 4.75 화염 방사: 베는 대신 부채꼴로 불을 뿜는다 (그림·소리만 다름) */ flame?: boolean };
+  cleave?: { radius: number; arc: number; /** 4.75 화염 방사: 베는 대신 부채꼴로 불을 뿜는다 (그림·소리만 다름) */ flame?: boolean;
+    /** 5.9 내리치기: 휘두르기 시작 뒤 이 초가 지나 땅에 닿는 순간 피해가 들어간다 (그 사이 노린 쪽으로 몸을 돌린다) */ delay?: number;
+    /** 5.9 땅에 닿을 때 충격파·흙더미·흔들림 */ slam?: boolean };
   /** 4.77 도발 (자르칸 갑각 씨름꾼): 맞은 적은 이 초 동안 때린 유닛만 노린다 (보스는 제외) */
   taunt?: number;
   /** 4.77 들이받기 (무쇠턱): 맞은 적을 이만큼 뒤로 밀어낸다 (보스·시설 제외, 막힌 곳으로는 밀지 않음) */
   knock?: number;
+  /** 5.9 집중 (심판의 첨탑): 같은 적을 잇달아 쏠 때마다 피해 +step, 최대 +max. 대상을 바꾸면 처음부터 */
+  focusRamp?: { step: number; max: number };
 }
 
 /* ────────────────────────────── 유닛 ────────────────────────────── */
@@ -348,7 +352,11 @@ export type UltRun =
   | { kind: 'rift'; who: 'player' | 'allyAI'; pos: Vec2; r: number; until: number; dur: number; dir: number; throwDist: number; stun: number; damage: number; next: number; hit: Record<number, number> }
   | { kind: 'phaseStorm'; who: 'player' | 'allyAI'; uid: number; center: Vec2; until: number; next: number; radius: number; interval: number; damage: number; splash: number }
   | { kind: 'deadMarch'; who: 'player' | 'allyAI'; uids: number[]; until: number; burst: number }
-  | { kind: 'genesis'; who: 'player' | 'allyAI'; uid: number; start: number; until: number; next: number; interval: number; pillars: number; radius: number; damage: number; heal: number }
+  | { kind: 'genesis'; who: 'player' | 'allyAI'; uid: number; start: number; until: number; next: number; interval: number; pillars: number; radius: number; damage: number; heal: number;
+      /** 그림 전용(결과에 쓰지 않음): 다음 내리치기에 맞을 적 uid — 바닥에 미리 룬 원을 그린다 */
+      aim?: number[];
+      /** 그림 전용: 방금 내리친 빛기둥 자리와 때 */
+      shot?: { at: number; pts: Vec2[] } }
   | { kind: 'meteorDive'; who: 'player' | 'allyAI'; uid: number; to: Vec2; land: number; next: number; radius: number; damage: number; freeze: number; push: number; guard?: HeroGuard }
   | { kind: 'firestorm'; who: 'player' | 'allyAI'; from: Vec2; dir: number; dist: number; /** 4.84 지금 자리·쫓는 적 */ pos: Vec2; targetUid: number | null; last: number; retarget: number; speed: number; seek: number; start: number; until: number; next: number; nextPool: number; radius: number; interval: number; damage: number; burn: number; poolEvery: number; poolRadius: number; poolDps: number; poolLife: number }
   | { kind: 'maelstrom'; who: 'player' | 'allyAI'; pos: Vec2; start: number; until: number; next: number; radius: number; interval: number; damage: number; pull: number; slow: number; burstRadius: number; burstDamage: number; throwDist: number; stun: number }
@@ -1248,6 +1256,9 @@ export interface UnitState {
   burnTick?: number;
   /** 4.75 열기 오라 다음 때 */
   heatAt?: number;
+  /** 5.9 집중: 잇달아 쏜 대상 uid · 그 대상에게 잇달아 쏜 횟수 */
+  focusUid?: number;
+  focusHits?: number;
   /** 계산 완료된 최종 스탯 (modifier 적용 후) */
   stats: UnitStats;
   /** 구조물 대상 피해 배율 (siegeDamage 스탯 결과) */
@@ -1308,6 +1319,10 @@ export interface UnitState {
   hurtAt?: number;
   /** 4.47 근접 휩쓸기를 한 시각 (3D 휘두르기 연출용) */
   swingAt?: number;
+  /** 5.9 내리치기 예약: at 초에 dir 쪽 부채꼴을 친다 */
+  pendingCleave?: { at: number; dir: number; targetUid: number | null; mul: number };
+  /** 5.9 지난 내리치기 방향 */
+  lastSlamDir?: number;
   nextSpawnAt?: number;
   /** (1.3) 낳아 준 유닛 */
   parentUid?: number;

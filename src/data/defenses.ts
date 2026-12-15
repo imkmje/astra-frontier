@@ -155,6 +155,24 @@ export const defenses: UnitDef[] = [
     projectile: { style: 'shell', speed: 400, color: '#c8e04a', trailLength: 8, splashRadius: 60, arc: true, armorPierce: 2, slow: { factor: 0.75, duration: 2 } },
     visual: { hull: 'hexagon', size: 15 }, role: 'back',
   },
+  // 5.9 천인: 흰 도자기와 금테, 푸른 흰빛. 한 적을 끝까지 꿰뚫고 곁의 아군을 지킨다
+  {
+    id: 'df_judgmentSpire', name: '심판의 첨탑',
+    description: '하늘의 빛을 창처럼 모아 적 하나를 꿰뚫습니다. 같은 적을 잇달아 쏠수록 한 발마다 피해가 25%씩 늘어 최대 두 배가 되고, 다른 적으로 바꾸면 처음부터 다시 쌓습니다. 큰 적에 강합니다. 짓는 데 7초.',
+    side: 'player', tags: ['structure', 'armored'], cost: { alloy: 165, ether: 0 }, buildTime: 7, unlockLevel: 1,
+    stats: { maxHp: 800, armor: 3, moveSpeed: 0, attackDamage: 26, attackCooldown: 1.15, attackRange: 320, targets: ['ground', 'structure'], sightRange: 340 },
+    projectile: { style: 'beam', speed: 0, color: '#cfe4ff', focusRamp: { step: 0.25, max: 1 } },
+    visual: { hull: 'diamond', size: 15 }, role: 'front',
+  },
+  {
+    id: 'df_haloSanctum', name: '후광 성소',
+    description: '떠 있는 후광이 주변(반지름 240) 아군을 감싸, 받는 피해를 12% 줄이고 초당 최대 체력의 0.6%씩 아물게 합니다. 스스로는 약하게만 쏩니다. 짓는 데 8초.',
+    side: 'player', tags: ['structure', 'armored'], cost: { alloy: 180, ether: 40 }, buildTime: 8, unlockLevel: 1,
+    stats: { maxHp: 850, armor: 3, moveSpeed: 0, attackDamage: 10, attackCooldown: 1, attackRange: 240, targets: ['ground', 'structure'], sightRange: 280 },
+    projectile: { style: 'beam', speed: 0, color: '#e8f2ff' },
+    aura: { id: 'aura_haloSanctum', radius: 240, modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.12 }, { stat: 'regen', op: 'add', value: 0.006 }] },
+    visual: { hull: 'circle', size: 16 }, role: 'back',
+  },
 ];
 
 /** (3.28) 기원별 [건설] 목록. 적혀 있지 않은 기원은 강철(기본) 목록 */
@@ -167,5 +185,6 @@ export const DEFENSE_SETS: Partial<Record<Origin, string[]>> = {
   고철: ['df_scrapBulwark', 'df_junkRack'],
   서리: ['df_frostSpire', 'df_hailMortar'],
   심층: ['df_burrowMaw', 'df_acidGeyser'],
+  천인: ['df_judgmentSpire', 'df_haloSanctum'],
 };
 export const defenseIdsFor = (origin: Origin | undefined): string[] => DEFENSE_SETS[origin ?? '강철'] ?? DEFENSE_SETS.강철!;

@@ -20,6 +20,7 @@ import { UnitLayer, diveOffset, unitLook } from './units3d';
 import { HeroAuraLayer } from './heroAura';
 import { makeThumbs } from './thumbs';
 import { DiveVfx, FireVfx, ShipVfx, SkillVfx, WaterVfx } from './skillVfx';
+import { GenesisVfx } from './genesisVfx';
 const NO_VFX = typeof location !== 'undefined' && new URLSearchParams(location.search).has('novfx');
 import { masteredMechanic } from '../data/mastery';
 import { scaleMechanic } from '../engine/areaScale';
@@ -243,6 +244,7 @@ export class Battle3D {
     this.scene.add(this.dive.group);
     this.scene.add(this.water.group);
     this.scene.add(this.fire.group);
+    this.scene.add(this.genesis.group);
     this.scene.add(this.ship.group);
     // 병종 → 사령관 (소환물은 id 앞머리로 찾는다: sel_broodling → selin)
     const own = new Map<string, string>();
@@ -919,6 +921,8 @@ export class Battle3D {
   /** 4.74 마렌: 격류 소용돌이 · 물보라 샘 */
   private water = new WaterVfx();
   private fire = new FireVfx();
+  /** 5.8.2 엑스마키나 제네시스: 하늘 후광 · 룬 원 예고 · 빛기둥 · 마무리 반구 */
+  private genesis = new GenesisVfx();
   private ship = new ShipVfx();
   private diveBusy = false;
   private queueThumbs(state: BattleState): void {
@@ -966,6 +970,10 @@ export class Battle3D {
     }
     if (!NO_VFX && (state.ultRuns?.length || this.water.busy() || state.mechanic.spring || state.ally?.mechanic?.spring)) this.water.update(state, this.ground);
     if (!NO_VFX && (state.ultRuns?.length || this.fire.busy() || state.mechanic.furnace || state.ally?.mechanic?.furnace)) this.fire.update(state, this.ground);
+    if (!NO_VFX && (state.ultRuns?.length || this.genesis.busy())) {
+      this.genesis.update(state, this.ground, 0, this.L.heavyFx);
+      if (this.genesis.kick > 0) { this.kick = Math.min(1, this.kick + this.genesis.kick); this.genesis.kick = 0; }
+    }
     // 4.71 아스테르: 하늘의 트와일라잇 · 지원이 내려올 자리
     this.ship.update(state, this.ground, this.camera, realTime);
     this.detectEvents(state);
@@ -1281,6 +1289,7 @@ export class Battle3D {
   dispose(): void {
     this.units.dispose();
     this.heroAura.dispose();
+    this.genesis.dispose();
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.geometry) m.geometry.dispose();

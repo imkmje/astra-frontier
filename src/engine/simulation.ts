@@ -650,7 +650,7 @@ function updateSupplies(s: BattleState, ctx: BattleCtx): void {
 }
 
 /** (1.3) 보스 장치: 졸개 낳기 + 체력 단계별 강화 */
-function updateBosses(s: BattleState): void {
+function updateBosses(s: BattleState, ctx: BattleCtx): void {
   for (const u of s.units) {
     if (u.hp <= 0) continue;
     const def = unitById.get(u.defId);
@@ -672,7 +672,10 @@ function updateBosses(s: BattleState): void {
       u.nextSpawnAt = s.time + sp.interval;
       const alive = s.units.filter((x) => x.hp > 0 && x.parentUid === u.uid).length;
       const mul = def.phases?.slice(0, u.phase ?? 0).reduce((m, p) => m * (p.spawnerMul ?? 1), 1) ?? 1;
-      const n = Math.min(Math.round(sp.count * mul), (sp.maxAlive ?? 99) - alive);
+      let n = Math.min(Math.round(sp.count * mul), (sp.maxAlive ?? 99) - alive);
+      // 5.4 외전 적 수 상한: 보스가 낳는 새끼도 상한을 넘기지 않는다 (진드기 대축제에 보스가 둘)
+      const cap = ctx.mission.enemyCap;
+      if (cap && u.side === 'enemy' && n > 0) n = Math.min(n, cap - s.units.filter((x) => x.side === 'enemy' && x.hp > 0).length);
       for (let i = 0; i < n; i++) {
         const a = (i / Math.max(1, n)) * Math.PI * 2 + randRange(s, 0, 1);
         const c = spawnUnit(s, sp.unitId, u.side, u.controller,
@@ -1287,7 +1290,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateWaves(s, ctx);
   updateRadioScript(s, ctx);
   updateSupplies(s, ctx);
-  updateBosses(s);
+  updateBosses(s, ctx);
 
   const units = new Map<number, UnitState>();
   for (const u of s.units) units.set(u.uid, u);

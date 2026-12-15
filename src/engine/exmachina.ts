@@ -141,11 +141,16 @@ export function startGenesis(s: BattleState, sp: Extract<UltSpecial, { kind: 'ge
   h.slowFactor = 0; h.slowUntil = Math.max(h.slowUntil, until);
   h.cooldown = Math.max(h.cooldown, sp.duration);
   h.vel.x = 0; h.vel.y = 0; h.path = undefined; h.order = { type: 'idle' };
-  (s.ultRuns ??= []).push({ kind: 'genesis', who, uid: h.uid, start: s.time, until, next: s.time + 0.6,
-    interval: sp.interval, pillars: sp.pillars, radius: sp.radius, damage: sp.damage, heal: sp.heal });
+  const r: GenesisRun = { kind: 'genesis', who, uid: h.uid, start: s.time, until, next: s.time + 0.6,
+    interval: sp.interval, pillars: sp.pillars, radius: sp.radius, damage: sp.damage, heal: sp.heal };
+  r.aim = pillarTargets(s, h.side, r.pillars, Math.round((r.next - r.start) / r.interval)).map((u) => u.uid);
+  (s.ultRuns ??= []).push(r);
   emit(s, 'ring', h.pos, EXM_GOLD, { life: 1.2, size: 260 });
   emit(s, 'flash', h.pos, EXM_WHITE, { life: 0.5, size: 160 });
+  // 소리·화면 번쩍임은 난수를 쓰지 않는다 (결과에 닿지 않는 연출만 덧붙인다)
   sound(s, 'thrust', h.pos);
+  sound(s, 'skill', h.pos);
+  s.flash = Math.max(s.flash, 0.25);
   return true;
 }
 
@@ -173,7 +178,9 @@ export function stepGenesis(s: BattleState, ctx: BattleCtx, r: GenesisRun): bool
   r.next = s.time + r.interval;
   // 후광이 퍼진다
   emit(s, 'ring', h.pos, EXM_GOLD, { life: 0.8, size: 200 + round * 30 });
+  const pts: Vec2[] = [];
   for (const t of pillarTargets(s, h.side, r.pillars, round)) {
+    pts.push({ x: t.pos.x, y: t.pos.y });
     damageArea(s, ctx, h.side, t.pos, r.radius, r.damage, 1, h.uid, 0, ULT_BOSS_MUL);
     s.projectiles.push({
       id: s.nextId++, ownerUid: h.uid, side: h.side, from: { ...t.pos }, pos: { ...t.pos }, target: { ...t.pos },
@@ -184,6 +191,10 @@ export function stepGenesis(s: BattleState, ctx: BattleCtx, r: GenesisRun): bool
     emit(s, 'spark', t.pos, EXM_GOLD, { count: 6, speed: 150, life: 0.35, size: 2.5 });
   }
   sound(s, 'boomSmall', h.pos);
+  if (pts.length) sound(s, 'shotRail', pts[0]);
+  // 그림 전용: 방금 내린 자리, 그리고 다음 차례 과녁(바닥 룬 원 예고). 고르는 법은 같고 난수를 쓰지 않는다
+  r.shot = { at: s.time, pts };
+  r.aim = r.next < r.until ? pillarTargets(s, h.side, r.pillars, Math.round((r.next - r.start) / r.interval)).map((u) => u.uid) : [];
   return true;
 }
 
@@ -198,5 +209,8 @@ function endGenesis(s: BattleState, h: UnitState, r: GenesisRun): void {
   }
   emit(s, 'ring', h.pos, EXM_WHITE, { life: 1.2, size: 420 });
   emit(s, 'flash', h.pos, EXM_GOLD, { life: 0.5, size: 220 });
-  s.shake = Math.min(1, s.shake + 0.3);
+  s.shake = Math.min(1, s.shake + 0.45);
+  s.flash = Math.max(s.flash, 0.7);
+  sound(s, 'boomBig', h.pos);
+  sound(s, 'upgrade', h.pos);
 }

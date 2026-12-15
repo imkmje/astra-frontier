@@ -442,6 +442,87 @@ const acidGeyser: Build = (ph) => {
   return g;
 };
 
+/* ═════════════════════ 천인: 흰 도자기와 금테, 떠 있는 후광 ═════════════════════
+ * 엑스마키나와 같은 재질: 반사를 줄이고 스스로 은은히 빛나는 흰 도자기라 어두운 전장에서도 희다. */
+const celestial = () => ({
+  cer: std(0xf4f2ee, 0.34, 0.05, { emissive: 0xfff6e6, emissiveIntensity: 0.16 }),
+  cer2: std(0xdadde4, 0.36, 0.08, { emissive: 0xe8eef8, emissiveIntensity: 0.1 }),
+  gold: std(0xe8c271, 0.3, 0.6, { emissive: 0x6a4a12, emissiveIntensity: 0.35 }),
+  light: glow(0xcfe4ff, 3),
+  soft: glow(0x9fc8ff, 1.8),
+  crystal: glow(0x6fb0ff, 1.3),   // 푸른 흰빛 결정
+  veil: std(0xcfe4ff, 0.3, 0, { emissive: 0x9fc8ff, emissiveIntensity: 0.5, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }),
+});
+
+/** 심판의 첨탑(앞): 육각 흰 받침에서 가늘게 솟는 도자기 기둥, 금띠 셋, 꼭대기 위에 떠서 도는 가는 금빛 후광과 푸른 흰빛 결정 창끝 */
+const judgmentSpire: Build = (ph) => {
+  const m = celestial(); const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(1.6, 1.85, 0.45, 6), m.cer, 0, 0.22, 0));
+  g.add(mesh(new THREE.TorusGeometry(1.62, 0.05, 4, 6).rotateX(Math.PI / 2).rotateY(Math.PI / 6), m.gold, 0, 0.46, 0));
+  g.add(mesh(new THREE.CylinderGeometry(1.05, 1.2, 0.35, 6), m.cer2, 0, 0.62, 0));
+  // 기둥 밑동을 받치는 날개 판 여섯
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU + Math.PI / 6, fin = mesh(box(0.7, 1.3, 0.08), m.cer, Math.cos(a) * 0.55, 1.35, Math.sin(a) * 0.55);
+    fin.rotation.y = -a; g.add(fin);
+    g.add(mesh(box(0.04, 1.3, 0.1), m.gold, Math.cos(a) * 0.9, 1.35, Math.sin(a) * 0.9).rotateY(-a));
+  }
+  // 가는 기둥 + 금띠
+  g.add(mesh(new THREE.CylinderGeometry(0.26, 0.4, 3.4, 8), m.cer, 0, 2.5, 0));
+  for (const [y, r] of [[1.6, 0.39], [2.6, 0.34], [3.6, 0.3]]) g.add(mesh(new THREE.TorusGeometry(r, 0.045, 4, 16).rotateX(Math.PI / 2), m.gold, 0, y, 0));
+  // 기둥에 새긴 푸른 빛 줄
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU; g.add(lit(box(0.03, 2.2, 0.03), m.soft, Math.cos(a) * 0.33, 2.6, Math.sin(a) * 0.33)); }
+  // 꼭대기: 금빛 받침 깃 + 결정 창끝
+  g.add(mesh(cone(0.42, 0.24, 0.3, 8), m.gold, 0, 4.3, 0));
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU + Math.PI / 4, p = mesh(new THREE.ConeGeometry(0.08, 0.6, 4), m.gold, Math.cos(a) * 0.3, 4.6, Math.sin(a) * 0.3); p.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); g.add(p); }
+  const k = pulse(ph, 0.1);
+  g.add(lit(new THREE.OctahedronGeometry(0.32 * k, 0).scale(1, 2.4, 1), m.crystal, 0, 5.05, 0));
+  g.add(lit(new THREE.SphereGeometry(0.12, 8, 6), m.light, 0, 4.5, 0));
+  // 떠 있는 후광: 가는 금고리 + 안쪽 빛고리, 천천히 돈다
+  const spin = P(ph) * TAU * 0.25;
+  const halo = new THREE.Group(); halo.position.set(-0.15, 5.1, 0); halo.rotation.set(0, spin, 0.35); g.add(halo);
+  halo.add(mesh(new THREE.TorusGeometry(0.85, 0.035, 4, 40).rotateX(Math.PI / 2), m.gold, 0, 0, 0));
+  halo.add(lit(new THREE.TorusGeometry(0.78, 0.018, 3, 40).rotateX(Math.PI / 2), m.soft, 0, 0, 0));
+  for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU; halo.add(mesh(new THREE.OctahedronGeometry(0.07, 0), m.gold, Math.cos(a) * 0.85, 0, Math.sin(a) * 0.85)); }
+  disc(g, 2.1, 0x9fc8ff, 6);
+  return g;
+};
+
+/** 후광 성소(뒤·오라): 낮고 둥근 흰 단에 금빛 상감, 가운데 빛 구슬, 그 위에 크게 떠서 도는 후광 둘과 단을 감싸는 옅은 푸른 흰빛 */
+const haloSanctum: Build = (ph) => {
+  const m = celestial(); const g = new THREE.Group();
+  g.add(mesh(new THREE.CylinderGeometry(2.2, 2.4, 0.4, 24), m.cer, 0, 0.2, 0));
+  g.add(mesh(new THREE.TorusGeometry(2.22, 0.05, 4, 40).rotateX(Math.PI / 2), m.gold, 0, 0.41, 0));
+  g.add(mesh(new THREE.CylinderGeometry(1.6, 1.75, 0.3, 24), m.cer2, 0, 0.55, 0));
+  g.add(mesh(new THREE.TorusGeometry(1.62, 0.04, 4, 36).rotateX(Math.PI / 2), m.gold, 0, 0.71, 0));
+  // 단 윗면의 금빛 상감: 바퀴살 여덟과 안쪽 고리
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; g.add(mesh(box(1.0, 0.02, 0.06), m.gold, Math.cos(a) * 1.05, 0.71, Math.sin(a) * 1.05).rotateY(-a)); }
+  g.add(mesh(new THREE.TorusGeometry(0.62, 0.04, 4, 24).rotateX(Math.PI / 2), m.gold, 0, 0.72, 0));
+  // 둘레의 작은 기둥 넷 (금 머리 + 빛 점)
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * TAU + Math.PI / 4, x = Math.cos(a) * 1.85, z = Math.sin(a) * 1.85;
+    g.add(mesh(cyl(0.12, 1.2, 8), m.cer, x, 1.0, z));
+    g.add(mesh(cone(0.18, 0.1, 0.16, 8), m.gold, x, 1.66, z));
+    g.add(lit(new THREE.SphereGeometry(0.08, 8, 6), m.light, x, 1.82, z));
+  }
+  // 가운데 받침과 빛 구슬
+  g.add(mesh(cone(0.55, 0.35, 0.9, 12), m.cer, 0, 1.15, 0));
+  g.add(mesh(new THREE.TorusGeometry(0.4, 0.04, 4, 16).rotateX(Math.PI / 2), m.gold, 0, 1.6, 0));
+  g.add(lit(new THREE.SphereGeometry(0.34 * pulse(ph, 0.12), 16, 12), m.crystal, 0, 1.95, 0));
+  // 크게 떠 있는 후광: 금고리 + 빛고리, 그 안에 엇갈려 도는 작은 고리
+  const spin = P(ph) * TAU * 0.2;
+  const big = new THREE.Group(); big.position.set(0, 2.75, 0); big.rotation.set(0.12, spin, 0); g.add(big);
+  big.add(mesh(new THREE.TorusGeometry(1.55, 0.06, 4, 48).rotateX(Math.PI / 2), m.gold, 0, 0, 0));
+  big.add(lit(new THREE.TorusGeometry(1.42, 0.025, 3, 48).rotateX(Math.PI / 2), m.soft, 0, 0, 0));
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU; big.add(mesh(new THREE.OctahedronGeometry(0.09, 0), m.gold, Math.cos(a) * 1.55, 0, Math.sin(a) * 1.55)); }
+  const small = lit(new THREE.TorusGeometry(0.75, 0.03, 3, 32), m.light, 0, 2.2, 0);
+  small.rotation.set(Math.PI / 2 - 0.45, -spin * 2, 0); g.add(small);
+  // 단을 감싸는 옅은 빛과 넓게 번지는 빛 바닥 (오라)
+  g.add(lit(new THREE.CylinderGeometry(2.0, 2.3, 1.1, 24, 1, true), m.veil, 0, 1.0, 0));
+  disc(g, 2.7, 0xcfe4ff, 32, 0.4);
+  g.add(lit(new THREE.TorusGeometry(2.6, 0.04, 3, 48).rotateX(Math.PI / 2), m.soft, 0, 0.06, 0));
+  return g;
+};
+
 export const DEFENSE_MODELS: Record<string, Build> = {
   df_solarFocus: solarFocus,
   df_beacon: beacon,
@@ -457,4 +538,6 @@ export const DEFENSE_MODELS: Record<string, Build> = {
   df_phaseLance: phaseLance,
   df_burrowMaw: burrowMaw,
   df_acidGeyser: acidGeyser,
+  df_judgmentSpire: judgmentSpire,
+  df_haloSanctum: haloSanctum,
 };

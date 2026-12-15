@@ -147,7 +147,7 @@ export const summons: UnitDef[] = [
     unlockLevel: 1,
     lifetime: 20,
     stats: { maxHp: 2000, armor: 3, moveSpeed: 0, attackDamage: 42, attackCooldown: 1.3, attackRange: 130, sightRange: 240 },
-    projectile: { style: 'tracer', speed: 0, color: '#9fd8e8', cleave: { radius: 130, arc: 180 } },
+    projectile: { style: 'tracer', speed: 0, color: '#9fd8e8', cleave: { radius: 130, arc: 180, delay: 0.22, slam: true } },
     visual: { hull: 'circle', size: 18, locomotion: 'legs' },
     role: 'front',
   },

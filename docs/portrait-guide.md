@@ -111,15 +111,14 @@
 - **참고 그림:** `borea` 또는 `linnea`
 - **문구:** `human, white futuristic plate armor with blue indicator lights, fur only at the collar, cold blue light with one warm light source, blurred snowy glacier`
 
-### 심층 (땅속·심해 괴물, 5.5)
-- **기존:** 없음. 오드라·크쉬르·우르샤가 첫 한 벌.
-- **누구:** **사람 아님.** 사람 얼굴·피부·옷 없음. 저그 같은 땅속·심해 괴물의 머리와 어깨.
-- **기원 표식(셋 다 같게):** 흙과 물에 젖은 검은 갑각, 젖은 광택, 몸에 묻은 흙·진흙. 배경은 **땅속 굴·동굴**(뿌리·흙벽), 위쪽 틈에서 떨어지는 따뜻한 호박빛 + 옆에서 오는 측면광.
-- **포인트 색은 사람마다 다르다:** 오드라=누런 황토빛 / 크쉬르=주황 / 우르샤=옅은 얼음빛 흰 푸름(강철 청록과 겹치지 않게 채도 낮게).
-- **머리(서로 겹치지 않게):** 오드라=눈 없는 마디진 거대 애벌레 머리, 둥근 이빨 고리 입은 닫혀 있고 아가미 틈에서 빛 / 크쉬르=길고 좁은 사냥꾼 두개골, 양옆 큰 턱, 작은 주황 눈 여럿 / 우르샤=문어 같은 둥근 외투막 머리, 큰 외눈 하나, 아래로 늘어진 촉수
-- **하지 말 것:** 공포 영화 같은 피범벅, 아르케(곤충 겹눈·촉수 두상)를 닮게 하기, 사람 얼굴.
-- **참고 그림:** `arche` (단, 머리는 따라 하지 않는다고 적는다)
-- **문구:** `non-human subterranean monster, no human features, wet black chitin with mud, [머리 묘사], small [색] bioluminescent glow, blurred underground tunnel cave with roots and dirt walls, warm amber light falling from a crack above`
+### 심층 (땅속에 사는 하나의 정신, 5.5 · 5.9 다시 그림)
+- **기존:** 오드라·크쉬르·우르샤 (5.9 에 셋 다 새로 그림).
+- **지난 실패(다시 하지 않는다):** 5.5 판 = 애벌레 머리·헬멧 인형("생물로 안 읽힌다"). 5.9 짐승형 = "불쾌한 골짜기, 저렇게 생긴 건 없다". 5.9 사람형 = "심층족인데 너무 사람 같다". 5.9 바위 거인형 = 남자 같고 마블 '씽'을 닮음.
+- **누구:** **사람 체형 + 사람이 아닌 얼굴.** 어깨·목·자세·얼굴 윤곽은 사람처럼(거부감을 줄인다), 그러나 머리카락 대신 갑각 볏/촉수, 눈동자 없는 빛나는 눈, 납작한 콧구멍, 사람이 아닌 피부(흙빛 가죽에 돌 조각, 갑각, 반투명 심해 피부). 성별·나이는 설정을 따르고 프롬프트에 분명히 적는다(오드라는 60~70대 여성 — 남자처럼 보이면 버린다).
+- **기원 표식(셋 다 같게):** 어두운 땅속 배경(굴·동굴·지하 물가), 어깨를 덮는 갑각 망토, 틈에서 새는 은은한 생체 발광, 측면광.
+- **포인트 색과 머리:** 오드라=황토·금빛, 뒤로 넘긴 바위 볏, 금빛 눈, 깊은 주름(기준 그림: Canva MAHdzqsUsiU) / 크쉬르=주황, 입 양옆으로 갈라진 겹턱(다문 채), 검붉은 갑각 피부, 작은 주황 눈 / 우르샤=얼음빛 푸름, 길고 마른 얼굴, 얼음빛 두 눈(외눈은 "혐오스럽다"로 버림), 뒤로 드리운 촉수 두건, 반투명 청회색 피부.
+- **하지 말 것:** 짐승 얼굴·짐승 자세, 맨 사람 얼굴, 바위 덩어리 몸, 피·점액, 투구·가면, 특정 작품 캐릭터 닮기.
+- **문구:** 오드라 그림을 reference 로 넣고 `Photorealistic cinematic film still, three-quarter bust portrait of a non-human humanoid alien [나이·성별] from deep underground, human-like body and face shape but clearly not human: [머리·눈·피부], chitin mantle over the shoulders, faint [색] bioluminescent veins, dark underground background, soft side light. Keep the same photographic style as the reference but do not copy its face or crest. No helmet, no mask, no slime, no text.`
 
 ### 천인 (하늘 성소의 집행자, 5.8)
 - **기존:** 엑스마키나 한 장. 천인 기원의 첫 사령관.

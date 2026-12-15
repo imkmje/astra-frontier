@@ -1465,8 +1465,27 @@ export function renderScreenOverlay(
     ctx.fillStyle = 'rgba(125,255,176,0.12)'; ctx.fillRect(x, y, w, h);
     ctx.strokeStyle = '#7dffb0'; ctx.lineWidth = 1.2; ctx.strokeRect(x + 0.5, y + 0.5, w, h);
   }
+  genesisGlow(ctx, state, vp);
   if (state.flash > 0) {
     ctx.globalAlpha = Math.min(1, state.flash * 0.5);
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, vp.width, vp.height); ctx.globalAlpha = 1;
   }
+}
+
+/** 5.8.2 제네시스(내 영웅) 동안 화면 가장자리에 도는 금빛: 시작에 세게 번졌다가 은은히 남고, 빛기둥이 내릴 때마다 살짝 밝아진다 */
+function genesisGlow(ctx: CanvasRenderingContext2D, state: BattleState, vp: Viewport): void {
+  const r = state.ultRuns?.find((x) => x.kind === 'genesis' && x.who === 'player');
+  if (!r || r.kind !== 'genesis') return;
+  const t = state.time, age = t - r.start, left = r.until - t;
+  const intro = age < 0.25 ? age / 0.25 : Math.max(0, 1 - (age - 0.25) / 0.9);
+  const beat = r.shot ? Math.max(0, 1 - (t - r.shot.at) / 0.3) : 0;
+  const a = Math.min(1, Math.max(0, age / 0.25)) * Math.min(1, Math.max(0, left / 0.3 + 0.2)) * (0.32 + 0.4 * intro + 0.12 * beat);
+  if (a <= 0.01) return;
+  const cx = vp.width / 2, cy = vp.height / 2, R = Math.hypot(cx, cy);
+  const g = ctx.createRadialGradient(cx, cy, R * 0.45, cx, cy, R);
+  g.addColorStop(0, 'rgba(255,215,122,0)');
+  g.addColorStop(0.65, `rgba(255,215,122,${(0.35 * a).toFixed(3)})`);
+  g.addColorStop(1, `rgba(255,236,190,${(0.75 * a).toFixed(3)})`);
+  ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, 0, vp.width, vp.height);
+  if (intro > 0) { ctx.globalAlpha = 0.14 * intro; ctx.fillStyle = '#ffe9b0'; ctx.fillRect(0, 0, vp.width, vp.height); ctx.globalAlpha = 1; }
 }

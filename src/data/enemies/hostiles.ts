@@ -117,6 +117,45 @@ const units: UnitDef[] = [
     visual: { hull: 'capsule', size: 48, color: '#5c1f1a', turret: { length: 40, width: 9, barrels: 4 }, locomotion: 'rail' },
     bounty: { ether: 80, alloy: 250 },
   },
+  {
+    // 외전 「열차 강도」 마지막 손님: 장갑 열차 앞뒤에 붙어 멀리서 포탄을 날린다
+    id: 'en_turretCar',
+    name: '포탑 객차',
+    description: '장갑 열차에 이어 붙인 포대 객차. 지붕의 곡사포로 먼 곳의 병력을 노리고, 맞은 자리 둘레에도 피해를 줍니다.',
+    side: 'enemy',
+    tags: ['vehicle', 'train', 'armored'],
+    cost: { alloy: 0, ether: 0 },
+    buildTime: 0,
+    unlockLevel: 1,
+    stats: { maxHp: 950, armor: 4, moveSpeed: 30, attackDamage: 24, attackCooldown: 2.2, attackRange: 300, targets: ['ground', 'structure'], sightRange: 340 },
+    projectile: { style: 'grenade', speed: 360, color: '#ffb347', splashRadius: 36, arc: true, trailLength: 14 },
+    visual: { hull: 'capsule', size: 22, color: '#5a2a20', turret: { length: 20, width: 6, barrels: 2 }, locomotion: 'rail' },
+    bounty: { ether: 4, alloy: 30 },
+  },
+  {
+    // 외전 「열차 강도」 10분 30초쯤 들어오는 마지막 큰 판. 금고 열차보다 단단하고 되쏜다
+    id: 'en_armoredTrain',
+    name: '장갑 열차 「강철 성채」',
+    description: '잔해 군단이 가장 귀한 짐을 실어 나를 때 쓰는 장갑 열차. 두꺼운 장갑과 보호막을 두르고, 앞뒤의 포탑 객차와 함께 사방으로 포탄을 퍼붓습니다. 체력 50% 아래에서 증기를 뿜으며 장갑을 닫고(받는 피해 -15%) 포탑이 빨라지며, 25% 아래에서는 속도를 올려 달아나려 합니다.',
+    side: 'enemy',
+    tags: ['boss', 'train', 'vehicle', 'heavy', 'armored'],
+    cost: { alloy: 0, ether: 0 },
+    buildTime: 0,
+    unlockLevel: 1,
+    stats: {
+      maxHp: 10500, armor: 7, maxShield: 1000, shieldRegen: 10, moveSpeed: 26,
+      attackDamage: 46, attackCooldown: 1, attackRange: 330, targets: ['ground', 'structure'], sightRange: 440,
+    },
+    projectile: { style: 'shell', speed: 540, color: '#ffc04a', splashRadius: 44, trailLength: 22 },
+    visual: { hull: 'capsule', size: 54, color: '#3e2a24', turret: { length: 44, width: 10, barrels: 4 }, locomotion: 'rail' },
+    bounty: { ether: 100, alloy: 300 },
+    phases: [
+      { belowHp: 0.5, radio: '「강철 성채」가 증기를 뿜으며 장갑을 닫았습니다! 포탑도 빨라졌습니다.',
+        modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.15 }, { stat: 'attackCooldown', op: 'mul', value: -0.25 }] },
+      { belowHp: 0.25, radio: '「강철 성채」가 속도를 올립니다! 달아나기 전에 끝내십시오!',
+        modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.4 }] },
+    ],
+  },
 ];
 
 export default units;

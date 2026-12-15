@@ -8,7 +8,7 @@ import { dropSalvage, salvageValue } from './economy';
 import { commanderById, unitById } from '../data/registry';
 import { randRange } from './rng';
 import { onSideKill } from './sideOps';
-import { deathFx, emit, explosionFx, hitFx, sound } from './fx';
+import { addShake, deathFx, emit, explosionFx, hitFx, sound } from './fx';
 import type { BattleState, Id, MapPointDef, MissionDef, ProjectileDef, ProjectileState, Side, UnitDef, UnitState, Vec2 } from './types';
 import { inCocoon } from './types';
 import { spawnUnit } from './spawn';
@@ -376,6 +376,16 @@ export function updateWeapons(s: BattleState, ctx: BattleCtx, units: Map<number,
     u.hitFlash = Math.max(0, u.hitFlash - dt);
     u.muzzleFlash = Math.max(0, u.muzzleFlash - dt);
     u.recoil = Math.max(0, u.recoil - dt * 4);
+    if (u.pendingCleave && s.time >= u.pendingCleave.at) {
+      const pc = u.pendingCleave; u.pendingCleave = undefined;
+      const pj = unitById.get(u.defId)?.projectile;
+      if (pj?.cleave) {
+        const tg = pc.targetUid === null ? null : units.get(pc.targetUid) ?? null;
+        const R = pj.cleave.radius;
+        const aim = { x: u.pos.x + Math.cos(pc.dir) * R * 0.6, y: u.pos.y + Math.sin(pc.dir) * R * 0.6 };
+        cleave(s, u, tg && tg.hp > 0 ? tg : null, aim, pj, pc.mul);
+      }
+    }
 
     const def = unitById.get(u.defId);
     if (!def) continue;
@@ -458,7 +468,18 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
   // 5.5 잠복: 숨은 채 하는 첫 공격은 더 세고, 매복 표식이면 맞은 적을 묶는다
   const amb = ambushStrike(s, u);
   if (amb?.stun) pj = { ...pj, stun: Math.max(pj.stun ?? 0, amb.stun) };
+  if (pj.cleave?.delay) {
+    // 5.9 내리치기: 노린 쪽으로 돌아 휘두르기 시작, 피해는 땅에 닿는 순간 (updateWeapons 가 푼다)
+    const aimDir = Math.atan2(aimAt.y - u.pos.y, aimAt.x - u.pos.x);
+    const dir = slamDir(s, u, aimDir, pj.cleave.radius);
+    u.facing = u.turretAngle = dir;
+    // 다른 쪽을 내리치면 노린 적은 부채꼴 안에 있을 때만 맞는다 (보이는 대로)
+    const keepTarget = dir === aimDir;
+    u.pendingCleave = { at: s.time + pj.cleave.delay, dir, targetUid: keepTarget ? target?.uid ?? null : null, mul: amb?.mul ?? 1 };
+    return;
+  }
   if (pj.cleave) { cleave(s, u, target, aimAt, pj, amb?.mul ?? 1); return; }
+  const focus = focusMul(u, target, pj);
   const barrel = (def.visual.turret?.length ?? def.visual.size) + 2;
   const from = { x: u.pos.x + Math.cos(u.turretAngle) * barrel, y: u.pos.y + Math.sin(u.turretAngle) * barrel };
   const proj: ProjectileState = {
@@ -470,7 +491,7 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
     target: { x: aimAt.x, y: aimAt.y },
     targetUid: target?.uid ?? null,
     targetPointId: target ? null : u.targetPointId,
-    damage: u.stats.attackDamage * (amb?.mul ?? 1),
+    damage: u.stats.attackDamage * (amb?.mul ?? 1) * focus,
     siegeMultiplier: u.siegeMul,
     chill: u.stats.chill || undefined,
     shatter: u.stats.shatter || undefined,
@@ -496,11 +517,23 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
     });
   }
   sound(s, SHOT_SOUND[pj.style], from);
+  // 5.9 집중이 쌓일수록 포구 빛이 커진다
+  if (focus > 1) emit(s, 'spark', from, '#cfe4ff', { count: 1 + Math.round((focus - 1) * 4), speed: 70, life: 0.3, size: 1.6 + focus });
   // 은신 병종은 쏘는 순간 잠깐 드러난다 (일식 속은 예외: updateEclipse 가 지운다)
   if (def.stealth) u.exposedUntil = s.time + 1.2;
   if (def.tags.includes('heavy') || def.tags.includes('siege')) {
     emit(s, 'smoke', from, '#5a6570', { count: 2, speed: 40, life: 0.6, size: 6, dir: u.turretAngle, spread: 0.8 });
   }
+}
+
+/** 5.9 집중 (심판의 첨탑): 같은 적을 잇달아 쏘면 한 발마다 피해가 step 씩 늘어 최대 1+max 배. 대상이 바뀌면 처음부터 */
+export function focusMul(u: UnitState, target: UnitState | null, pj: ProjectileDef): number {
+  const r = pj.focusRamp;
+  if (!r) return 1;
+  if (!target) { u.focusUid = undefined; u.focusHits = 0; return 1; }
+  u.focusHits = u.focusUid === target.uid ? (u.focusHits ?? 0) + 1 : 0;
+  u.focusUid = target.uid;
+  return 1 + Math.min(r.max, r.step * u.focusHits);
 }
 
 /** 4.47 근접 휩쓸기: 앞쪽 부채꼴 안의 적 모두에게 곧바로 피해. 노린 적은 부채꼴 밖이어도 맞는다. 흡혈은 깎은 체력 합으로 */
@@ -568,10 +601,45 @@ function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: V
     return;
   }
   u.swingAt = s.time;
+  if (pj.cleave!.slam) { slamFx(s, u, dir, R, half, pj.color ?? '#9fd8e8', hit.length); return; }
   const tip = { x: u.pos.x + Math.cos(dir) * R * 0.7, y: u.pos.y + Math.sin(dir) * R * 0.7 };
   emit(s, 'spark', tip, pj.color ?? '#ffb347', { count: 5, speed: 120, life: 0.25, size: 2.2, dir, spread: half });
   sound(s, 'slash', u.pos);
 }
+/** 5.9 내리치기 방향: 지난번과 같은 쪽만 치지 않도록, 둘레에 다른 쪽(70도 넘게 벗어난) 적이 있으면 그쪽을 친다.
+ *  노린 적은 부채꼴 밖이어도 맞으므로 피해를 잃지 않는다 */
+function slamDir(s: BattleState, u: UnitState, aim: number, R: number): number {
+  const last = u.pendingCleave?.dir ?? u.lastSlamDir;
+  let dir = aim;
+  if (last !== undefined && Math.abs(angleDiff(aim, last)) < 1.2) {
+    let best = 0;
+    for (const e of s.units) {
+      if (e.side === u.side || e.hp <= 0 || dist2(e.pos, u.pos) > (R + e.radius) ** 2) continue;
+      const a = Math.atan2(e.pos.y - u.pos.y, e.pos.x - u.pos.x), d = Math.abs(angleDiff(a, last));
+      if (d > 1.2 && d > best) { best = d; dir = a; }
+    }
+  }
+  u.lastSlamDir = dir;
+  return dir;
+}
+
+/** 5.9 내리치기가 땅에 닿을 때: 부채꼴을 따라 흙더미·충격파, 끝자리에 번쩍임, 화면 흔들림 */
+function slamFx(s: BattleState, u: UnitState, dir: number, R: number, half: number, color: string, hits: number): void {
+  const at = (k: number, a = 0) => ({ x: u.pos.x + Math.cos(dir + a) * R * k, y: u.pos.y + Math.sin(dir + a) * R * k });
+  const tip = at(0.72);
+  emit(s, 'flash', tip, '#e8fbff', { life: 0.14, size: R * 0.7 });
+  emit(s, 'ring', tip, color, { life: 0.42, size: R * 0.9 });
+  emit(s, 'ring', u.pos, color, { life: 0.55, size: R * 1.15 });
+  for (const a of [-half * 0.6, 0, half * 0.6]) {
+    const p = at(0.55, a);
+    emit(s, 'debris', p, '#4a4034', { count: 3, speed: 150, life: 0.7, size: 3.2, dir: dir + a, spread: 1.2 });
+    emit(s, 'smoke', p, '#5a564c', { count: 2, speed: 50, life: 1, size: R * 0.22, drag: 1.4, dir: dir + a, spread: 1.6 });
+  }
+  emit(s, 'spark', tip, color, { count: 8, speed: 200, life: 0.3, size: 2.2, dir, spread: half * 2 });
+  addShake(s, hits > 0 ? 0.22 : 0.12);
+  sound(s, 'boomSmall', tip);
+}
+
 /** 4.77 도발: 보스·시설이 아니면 sec 초 동안 by 만 노린다 */
 export function taunt(s: BattleState, e: UnitState, by: UnitState, sec: number): void {
   const t = unitById.get(e.defId)?.tags ?? [];

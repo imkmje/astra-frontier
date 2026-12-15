@@ -87,6 +87,31 @@ const units: UnitDef[] = [
         modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.2 }, { stat: 'moveSpeed', op: 'mul', value: 0.6 }] },
     ],
   },
+  {
+    // 외전 「진드기 대축제」의 마지막 순서 「왕의 행차」. 큰엄마(모태)보다 크고 단단하다
+    id: 'en_festKing',
+    name: '진드기 왕 「축제의 왕」',
+    description: '진드기 대축제의 주인공. 결정 왕관을 쓴 거대한 진드기로, 걸어오는 내내 진드기를 한 무더기씩 불러냅니다. 체력 60% 아래에서 왕관이 빛나며 껍질이 단단해지고(받는 피해 -20%) 더 많이 불러내며, 30% 아래에서는 흥이 올라 빨라집니다.',
+    side: 'enemy',
+    tags: ['boss', 'heavy', 'armored'],
+    cost: { alloy: 0, ether: 0 },
+    buildTime: 0,
+    unlockLevel: 1,
+    stats: {
+      maxHp: 13000, armor: 5, moveSpeed: 24,
+      attackDamage: 56, attackCooldown: 2, attackRange: 220, sightRange: 360,
+    },
+    projectile: { style: 'grenade', speed: 380, color: '#ffd36b', splashRadius: 55, arc: true, trailLength: 20 },
+    visual: { hull: 'hexagon', size: 52, color: '#6a3a8c', turret: { length: 24, width: 14 }, locomotion: 'legs' },
+    bounty: { ether: 90, alloy: 300 },
+    spawner: { unitId: 'en_mite', count: 6, interval: 8, maxAlive: 24 },
+    phases: [
+      { belowHp: 0.6, spawnerMul: 1.5, radio: '축제의 왕이 왕관을 번쩍입니다! 껍질이 단단해지고, 진드기를 더 불러냅니다.',
+        modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.2 }] },
+      { belowHp: 0.3, radio: '축제의 왕이 신이 났습니다! 빨라졌습니다 — 지금 몰아붙이십시오!',
+        modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.25 }, { stat: 'moveSpeed', op: 'mul', value: 0.5 }] },
+    ],
+  },
 ];
 
 export default units;
