@@ -4,7 +4,8 @@
  * 진행 정도는 알 수 없으므로 막대는 오가는 모양(가짜 퍼센트를 보여 주지 않는다).
  */
 import { useEffect, useState } from 'react';
-import { commanderById } from '../data/registry';
+import { commanderById, deputyById } from '../data/registry';
+import { missionFactions } from './missionTags';
 import type { MissionDef } from '../engine/types';
 import { missionKicker } from './MissionDetail';
 import { OriginTag } from './OriginTag';
@@ -22,8 +23,13 @@ export const BATTLE_TIPS = [
   '공세 하나를 끝까지 막으면 격퇴 보급으로 자재를 한 번에 받습니다.',
 ];
 
-export function BattleLoading({ mission, commanderId, failText }: { mission: MissionDef; commanderId: string; failText?: string }) {
+export function BattleLoading({ mission, commanderId, failText, deputyId, allyId }: { mission: MissionDef; commanderId: string; failText?: string; deputyId?: string; allyId?: string }) {
   const c = commanderById.get(commanderId);
+  const dep = deputyId ? deputyById.get(deputyId) : undefined;
+  const ally = allyId ? commanderById.get(allyId) : undefined;
+  // 5.13 주 목표 순서 (목표 이름만 짧게) · 적 세력
+  const goals = mission.mode === 'endless' ? [] : mission.objectives.map((o) => o.label).slice(0, 5);
+  const foes = missionFactions(mission);
   const [tip, setTip] = useState(() => Math.floor(Math.random() * BATTLE_TIPS.length));
   useEffect(() => {
     if (failText) return;
@@ -43,7 +49,17 @@ export function BattleLoading({ mission, commanderId, failText }: { mission: Mis
         <span className="bl-kicker">{missionKicker(mission)}</span>
         <h1>{mission.name}</h1>
         <p>{mission.briefing}</p>
+        {goals.length > 0 && (
+          <ol className="bl-goals" aria-label="주 목표">{goals.map((g, i) => <li key={i}>{g}</li>)}</ol>
+        )}
+        {foes.length > 0 && <span className="bl-foes"><em>맞서는 적</em>{foes.join(', ')}</span>}
         {c && <span className="bl-cmdr">지휘 <b>{c.name}</b> <OriginTag origin={c.origin} color={c.themeColor} />{c.title}</span>}
+        {(dep || ally) && (
+          <span className="bl-team">
+            {dep && <span><Portrait id={dep.id} color={dep.themeColor} size={28} /><em>부관</em><b style={{ color: dep.themeColor }}>{dep.name}</b></span>}
+            {ally && <span><Portrait id={ally.id} color={ally.themeColor} size={28} /><em>아군</em><b style={{ color: ally.themeColor }}>{ally.name}</b></span>}
+          </span>
+        )}
       </div>
       <div className="bl-foot">
         {failText

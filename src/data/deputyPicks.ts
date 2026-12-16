@@ -1,0 +1,35 @@
+/**
+ * 5.13 출격 준비 「추천 부관」: 위키 자동 대전 기록(scripts/wiki/sim.json)에서 사령관마다 점수가 높은 부관 셋.
+ * 기록을 다시 재면 이 파일도 다시 만든다 (scripts/wiki 의 모의전과 같은 값).
+ */
+export const DEPUTY_PICKS: Record<string, string[]> = {
+  arche: ["valkyrie07", "logan", "seraph"],
+  aster: ["valkyrie07", "logan", "veil"],
+  borea: ["morgan", "grit", "rien"],
+  bran: ["igna", "valkyrie07", "ironclad"],
+  charon: ["valkyrie07", "ironclad", "logan"],
+  echo: ["helia", "arche", "bran"],
+  grit: ["selin", "veil", "helia"],
+  halvar: ["igna", "dp_vex", "helia"],
+  helia: ["veil", "rien", "linnea"],
+  igna: ["magna", "borea", "skadi"],
+  ion: ["valkyrie07", "logan", "seraph"],
+  ironclad: ["linnea", "morgan", "orr"],
+  lennox: ["linnea", "igna", "skadi"],
+  linnea: ["valkyrie07", "seraph", "selin"],
+  logan: ["veil", "ion", "dp_vex"],
+  magna: ["logan", "seraph", "borea"],
+  maren: ["valkyrie07", "halvar", "echo"],
+  morgan: ["grit", "helia", "orr"],
+  nox: ["borea", "aster", "maren"],
+  orr: ["valkyrie07", "ironclad", "arche"],
+  rien: ["valkyrie07", "ironclad", "seraph"],
+  selin: ["valkyrie07", "ironclad", "logan"],
+  seraph: ["borea", "echo", "logan"],
+  skadi: ["borea", "magna", "lennox"],
+  valkyrie07: ["logan", "seraph", "veil"],
+  veil: ["valkyrie07", "zarkan", "ion"],
+  velo: ["logan", "seraph", "morgan"],
+  vespa: ["morgan", "veil", "rien"],
+  zarkan: ["ironclad", "nox", "vespa"],
+};

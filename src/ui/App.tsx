@@ -496,7 +496,7 @@ export default function App() {
   if (title) return <TitleScreen version={APP_VERSION} news={changelog[0]?.title} isNew={hasNewUpdate} onStart={() => setTitle(false)} />;
 
   if (battle) {
-    return <Suspense fallback={<BattleLoading mission={battle.mission} commanderId={battle.loadout.mainCommanderId} />}><BattleScreen key={battle.run} unitColor={activeUnitColor(save)} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
+    return <Suspense fallback={<BattleLoading mission={battle.mission} commanderId={battle.loadout.mainCommanderId} deputyId={battle.loadout.deputyId} allyId={battle.loadout.allyId} />}><BattleScreen key={battle.run} unitColor={activeUnitColor(save)} mission={battle.mission} loadout={battle.loadout} difficulty={battle.difficulty} defaultSpeed={battle.speed}
       commanderLevel={battle.level} unlockAll={battle.unlockAll} research={battle.research} allyLevel={battle.allyLevel} resume={battle.resume} daily={battle.daily} random={battle.random} randomCmdr={battle.randomCmdr} marked={battle.marked} weekly={battle.weekly} mastery={battle.mastery} ascension={battle.ascension} expedition={battle.expedition} carry={battle.carry} supplies={battle.supplies} abyss={battle.abyss}
       onAbyssContinue={() => { clearBattleSnapshot(); setBattle(null); setExpMode(false); setAbyssMode(true); setPickOps(true); }}
       onAbyssEnd={() => { clearBattleSnapshot(); setBattle(null); endAbyss(); }}

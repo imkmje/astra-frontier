@@ -22,14 +22,15 @@ import { passiveSummary, skillSummary } from './effectSummary';
 import { introWithCommander } from '../data/lore/commanderLines';
 import { Dialogue } from './Dialogue';
 import { missionKicker, type MissionFlag } from './MissionDetail';
-import { suppliesPrice } from '../data/sortieSupplies';
+import { SORTIE_SUPPLY_MAX, sortieSupplyById, suppliesPrice } from '../data/sortieSupplies';
+import { DEPUTY_PICKS } from '../data/deputyPicks';
 import { MARKED_NAME, MARKED_REWARD_MUL } from '../data/marked';
 import { MAX_PICKED_RULES, mutatorById, mutators, RULE_COUNT_BONUS, rulesBonus, type Mutator } from '../data/weekly';
 import { SupplyPicker } from './SupplyPicker';
 import { josa } from '../engine/josa';
 
 const DIFF_KEY = 'astra-frontier.difficulty';
-type Tab = 'doctrine' | 'deputy' | 'ally' | 'diff' | 'talk';
+type Tab = 'doctrine' | 'deputy' | 'ally' | 'diff' | 'supply' | 'talk';
 
 export function loadDifficulty(): Difficulty {
   try {
@@ -75,6 +76,9 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
   const allyCmdr = commanders.find((c) => c.id === lo.allyId);
   const dep = deputyOptions.find((o) => o.id === lo.deputyId);
   const [tab, setTab] = useState<Tab>('doctrine');
+  // 5.13 부관 목록 거르기: '' = 전체(맨 위에 추천), 그 밖에는 묶음 key
+  const [depFilter, setDepFilter] = useState('');
+  const depPicks = (main ? DEPUTY_PICKS[main.id] ?? [] : []).map((id) => deputyOptions.find((o) => o.id === id)).filter((o): o is (typeof deputyOptions)[number] => !!o && o.id !== lo.mainCommanderId);
   const doctrineName = main ? ((): string => {
     const chosen = save.commanders[main.id]?.doctrine;
     const d = main.doctrines?.find((o) => o.id === chosen && mainLv >= o.unlockLevel);
@@ -84,13 +88,15 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
     { key: 'doctrine', label: '교리', value: doctrineName },
     { key: 'deputy', label: '부관', value: dep?.name ?? '없음' },
     { key: 'ally', label: 'AI 아군', value: allyCmdr?.name ?? '단독' },
-    { key: 'diff', label: '난이도', value: diff.label + (rules?.picked.length ? ` · 변수 ${rules.picked.length}` : '') + (supplies.length ? ` · 보급 ${supplies.length}` : '') },
+    { key: 'diff', label: '난이도', value: diff.label + (rules?.picked.length ? ` · 변수 ${rules.picked.length}` : '') },
+    // 5.13 보급품은 난이도 탭 맨 아래에 숨어 있어 찾기 어려웠다 → 따로 탭
+    { key: 'supply', label: '보급품', value: supplies.length ? `${supplies.length}/${SORTIE_SUPPLY_MAX}, -${suppliesPrice(supplies)}` : '없음' },
     ...(intro.length ? [{ key: 'talk' as Tab, label: '교신', value: `${intro.length}마디` }] : []),
   ];
   return (
     <div className="screen-in" style={{ ...S.root, ['--cmdr' as string]: accent }}>
       <Toast msg={msg} onDone={() => setMsg(null)} ms={3000} />
-      <ScreenHeader title="출격 준비" backLabel="작전으로" onBack={onBack} right={<>난이도 <b>{diff.label}</b>, 보상 {Math.round(diff.rewardMul * 100)}%</>} />
+      <ScreenHeader title="출격 준비" backLabel="작전으로" onBack={onBack} right={<span className="tnum">개척 데이터 <b>{save.account.frontierData - suppliesPrice(supplies)}</b>{supplies.length ? <small style={S.dim}> (보급 -{suppliesPrice(supplies)})</small> : null}</span>} />
 
       <main className="bf-main">
         {/* 5.0.1 왼쪽: 주력 사령관 사진을 크게 깔고, 아래에 작전과 편성 요약 */}
@@ -111,6 +117,13 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
               <b style={{ fontSize: 19, lineHeight: 1.2 }}>{m.name}</b>
               {!endless && <span className="tnum" style={S.dim}>성공하면 경험치 <b style={{ color: 'var(--ink)' }}>{mul(m.rewards.commanderExp)}</b>, 개척 데이터 <b style={{ color: 'var(--ink)' }}>{mul(m.rewards.frontierData)}</b></span>}
               {flags.map((f) => <span key={f.title} style={{ fontSize: 13, color: f.tone }}>{f.title}</span>)}
+            </div>
+            {/* 5.13 편성 요약: 출격 직전에 무엇을 챙겼는지 한 줄로 */}
+            <div className="bf-sum" aria-label="편성 요약">
+              {dep && <span title="부관"><SkillIcon id={dep.skill.id} glyph={dep.skill.glyph} size={20} /><em>부관</em><b style={{ color: dep.themeColor }}>{dep.name}</b></span>}
+              <span title="AI 아군">{allyCmdr ? <Portrait id={allyCmdr.id} color={allyCmdr.themeColor} size={20} /> : null}<em>아군</em><b style={{ color: allyCmdr?.themeColor }}>{allyCmdr?.name ?? '단독'}</b></span>
+              <span title="난이도"><em>난이도</em><b>{diff.label}</b>{rules?.picked.length ? <small>변수 {rules.picked.length}</small> : null}</span>
+              <span title="출격 보급품"><em>보급</em><b>{supplies.length ? supplies.map((id) => sortieSupplyById(id)?.name ?? id).join(', ') : '없음'}</b></span>
             </div>
             {(() => {
               const who = expRecipients(lo, commanders.map((c) => c.id));
@@ -173,11 +186,18 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
 
             </>}
             {tab === 'deputy' && <>
-              <p style={S.note}>부관은 스킬 하나와 패시브 하나를 빌려 준다. 노란 점 세력은 주력과 시너지가 붙는다.</p>
-            <div className="dep-board" role="radiogroup" aria-label="지원 부관">
+              <p style={S.note}>부관은 스킬 하나와 패시브 하나를 빌려 준다. <i className="syn-dot" style={{ position: 'static', display: 'inline-block', marginRight: 4, verticalAlign: 'middle' }} aria-hidden />노란 점 세력은 주력과 시너지가 붙는다.</p>
+            <div className="dep-filter" role="group" aria-label="부관 묶음 고르기">
+              <button aria-pressed={depFilter === ''} onClick={() => setDepFilter('')}>전체</button>
               {groupDeputiesByOrigin(deputyOptions).map((g) => (
+                <button key={g.key} aria-pressed={depFilter === g.key} onClick={() => setDepFilter(g.key)}>{g.label}</button>
+              ))}
+            </div>
+            <div className="dep-board" role="radiogroup" aria-label="지원 부관">
+              {[...(depFilter === '' && depPicks.length ? [{ key: 'picks', label: '추천 (자동 대전 성적 상위)', items: depPicks }] : []),
+                ...groupDeputiesByOrigin(deputyOptions).filter((g) => depFilter === '' || g.key === depFilter)].map((g) => (
                 <div key={g.key} className="dep-group" role="group" aria-label={g.label}>
-                  <span className="dep-label">{g.label}{main && g.key !== 'dedicated' && g.items[0]?.origin === originOf(main) && <i className="syn-dot" aria-hidden />}</span>
+                  <span className="dep-label">{g.label}{main && g.key !== 'dedicated' && g.key !== 'picks' && g.items[0]?.origin === originOf(main) && <i className="syn-dot" aria-hidden />}</span>
                   {g.items.map((d) => {
                     const blocked = lo.mainCommanderId === d.id;
                     return (
@@ -206,11 +226,11 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
 
             </>}
             {tab === 'ally' && <>
-              <p style={S.note}>AI 아군 사령관은 자기 자원으로 병력을 뽑아 함께 싸운다.</p>
+              <p style={S.note}>AI 아군 사령관은 자기 자원으로 병력을 뽑아 함께 싸운다. <i className="syn-dot" style={{ position: 'static', display: 'inline-block', marginRight: 4, verticalAlign: 'middle' }} aria-hidden />노란 점은 주력과 같은 세력(시너지).</p>
             <div className="ally-card" style={{ ['--cmdr' as string]: allyCmdr?.themeColor ?? '#5c6670' }}>
               {allyCmdr
                 ? <Portrait id={allyCmdr.id} color={allyCmdr.themeColor} size={64} />
-                : <span className="ally-solo" aria-hidden>단독</span>}
+                : <span className="ally-solo" aria-hidden>—</span>}
               <div style={{ display: 'grid', gap: 2, minWidth: 0 }}>
                 <span style={S.statK}>{allyCmdr ? '협동 사령관' : '협동 사령관 없음'}</span>
                 {allyCmdr
@@ -223,6 +243,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
               <button role="radio" aria-checked={!lo.allyId} className="ally-pick solo" aria-label="단독 출격" onClick={() => onPick('ally', '')}>단독</button>
               {groupByOrigin(commanders.filter((c) => c.id !== lo.mainCommanderId)).map((g) => (
                 <div key={g.origin} className="ally-group" role="group" aria-label={originName(g.origin)}>
+                  <span className="ally-glabel">{originName(g.origin)}</span>
                   {g.items.map((c) => (
                     <button key={c.id} role="radio" aria-checked={lo.allyId === c.id} className="ally-pick" style={{ ['--cmdr' as string]: c.themeColor }}
                       aria-label={`${c.name}, ${c.title}, ${levelFromExp(save.commanders[c.id]?.exp ?? 0, progression)}레벨`} onClick={() => onPick('ally', c.id)}>
@@ -325,9 +346,11 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
               );
             })()}
 
-            <SupplyPicker supplies={supplies} onSupplies={onSupplies} data={save.account.frontierData} h3Style={S.h3}
-              title="출격 보급품" sub="이번 판만, 환불 없음" />
-
+            </>}
+            {tab === 'supply' && <>
+              <p style={S.note}>개척 데이터로 사서 이번 한 판에만 씁니다. 이기든 지든 돌려받지 않고, 재도전에는 따라가지 않습니다. 금색 줄은 보상형(전투는 그대로, 보상만 늘림, 하나만)입니다.</p>
+              <SupplyPicker supplies={supplies} onSupplies={onSupplies} data={save.account.frontierData} h3Style={S.h3}
+                title="출격 보급품" sub="이번 판만, 환불 없음" />
             </>}
             {tab === 'talk' && intro.length > 0 && <Dialogue lines={intro} />}
           </div>

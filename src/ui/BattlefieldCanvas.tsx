@@ -425,7 +425,7 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
           이 기기에서는 3D 화면이 버거워 보입니다. 끊김이 심하면 설정 → 그래픽 품질에서 '절전'을 고르세요. (눌러서 닫기)
         </button>
       )}
-      {stage === 'loading' && <div style={{ position: 'absolute', inset: 0, zIndex: 40 }}><BattleLoading mission={loop.ctx.mission} commanderId={loop.state.loadout.mainCommanderId} /></div>}
+      {stage === 'loading' && <div style={{ position: 'absolute', inset: 0, zIndex: 40 }}><BattleLoading mission={loop.ctx.mission} commanderId={loop.state.loadout.mainCommanderId} deputyId={loop.state.loadout.deputyId} allyId={loop.state.loadout.allyId} /></div>}
       {stage !== 'ready' && stage !== 'loading' && (
         <div role="status" style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', pointerEvents: 'none', zIndex: 4 }}>
           <div className="cut" style={{ maxWidth: '70%', padding: '14px 20px', background: 'rgba(20,24,28,0.94)', boxShadow: 'inset 0 0 0 1px var(--line)', color: 'var(--ink)', fontSize: 16, lineHeight: 1.5, textAlign: 'center' }}>

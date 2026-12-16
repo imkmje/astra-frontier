@@ -6,6 +6,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './Icon';
 import { ScreenHeader } from './ScreenHeader';
+import { missionBosses, missionFactions, missionTypeLabel } from './missionTags';
 import { CHAPTERS, PHASES, SIDE_CHAPTER, SPECIAL_CHAPTER, chapterLocked, chapterOf, phaseLocked, phaseOf } from '../data/chapters';
 import type { CommanderDef, Difficulty, MissionDef, SaveData } from '../engine/types';
 import { MissionDetail, type MissionFlag } from './MissionDetail';
@@ -49,6 +50,8 @@ export function OpsScreen(p: Props) {
   const endless = missions.filter((x) => x.mode === 'endless');
   const clearsOf = (id: string) => save.missions[id]?.clears ?? 0;
   // 5.0.1 장 탭: 「특별」 + 열린 장. 처음에는 고른 작전의 장을 연다
+  // 5.13 잠긴 페이즈 안내는 한 줄로 줄이고, 누르면 자세히
+  const [phHint, setPhHint] = useState<number | null>(null);
   const [tab, setTab] = useState<number>(() => (kind === 'story' && chapterOf(m) > 0 ? chapterOf(m) : 0));
   // 4.72 무작위 전장을 고르면 뽑힌 작전의 줄을 함께 골라 보여 준다 (그 장 탭으로 옮긴다)
   const randomRow = kind === 'random' ? m.id : null;
@@ -56,8 +59,8 @@ export function OpsScreen(p: Props) {
   useEffect(() => {
     listRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [tab]);
-  const special = (k: OpsKind, id: string | undefined, title: string, sub: string, tag: string, tone?: string) => (
-    <button key={k + (id ?? '')} role="radio" aria-checked={kind === k && (!id || id === m.id)} className="ops-sp" data-tone={tone}
+  const special = (k: OpsKind, id: string | undefined, title: string, sub: string, tag: string, tone?: string, wide?: boolean) => (
+    <button key={k + (id ?? '')} role="radio" aria-checked={kind === k && (!id || id === m.id)} className="ops-sp" data-tone={tone} data-wide={wide || undefined}
       data-sfx="select" onClick={() => p.onPick(k, id)}>
       <b>{title}</b><span>{sub}</span><em>{tag}</em>
     </button>
@@ -83,7 +86,9 @@ export function OpsScreen(p: Props) {
             return (
               <Fragment key={ph?.id ?? 'etc'}>
                 {ph && <span className="ops-tabs-ph" data-locked={shut || undefined}>{ph.name.split(' · ')[1]}</span>}
-                {shut ? <span className="ops-tabs-lock"><Icon name="lock" size={13} />{ph?.lockedHint}</span>
+                {shut ? <button className="ops-tabs-lock" aria-expanded={phHint === ph?.id} title={ph?.lockedHint}
+                    onClick={() => setPhHint((v) => (v === ph?.id ? null : ph?.id ?? null))}>
+                    <Icon name="lock" size={13} />{phHint === ph?.id ? ph?.lockedHint : `${ph?.lockedHint?.split(' ')[0] ?? ''} 끝나면`}</button>
                   : chs.map((ch) => {
                     const ms = missions.filter((x) => chapterOf(x) === ch);
                     const done = ms.filter((x) => clearsOf(x.id) > 0).length;
@@ -107,8 +112,8 @@ export function OpsScreen(p: Props) {
               <div className="ops-sps">
                 {p.daily && special('daily', undefined, '오늘의 작전', `${p.daily.missionName}, ${p.daily.twistName}`, p.daily.done ? '오늘 보상 받음' : '첫 승리 1.5배')}
                 {p.weekly && special('weekly', undefined, '작전 변수', `${p.weekly.missionName}, 규칙 ${p.weekly.ruleCount}개`, p.weekly.done ? '이번 주 보상 받음' : `첫 승리 +${p.weekly.bonusPct}%`, 'rule')}
-                {special('expedition', undefined, '원정', p.expedition.sub, p.expedition.tag, p.expedition.alert ? 'alert' : undefined)}
-                {special('abyss', undefined, '심연 등반', p.abyss.sub, p.abyss.tag, p.abyss.alert ? 'alert' : p.abyss.locked ? 'locked' : 'abyss')}
+                {special('expedition', undefined, '원정', p.expedition.sub, p.expedition.tag, p.expedition.alert ? 'alert' : undefined, true)}
+                {special('abyss', undefined, '심연 등반', p.abyss.sub, p.abyss.tag, p.abyss.alert ? 'alert' : p.abyss.locked ? 'locked' : 'abyss', true)}
                 {special('random', undefined, '무작위 전장', p.random.name ?? '하나를 뽑는다', `보상 +${p.random.bonusPct}%`)}
                 {endless.map((x) => special('endless', x.id, x.name, `최고 ${save.missions[x.id]?.bestWaves ?? 0}웨이브`, '연습'))}
               </div>
@@ -135,7 +140,10 @@ export function OpsScreen(p: Props) {
                         disabled={tabShut && clears <= 0} data-locked={(tabShut && clears <= 0) || undefined}
                         onClick={() => p.onPick('story', x.id)}>
                         <span className="ops-mark tnum" data-done={clears > 0 || undefined}>{clears > 0 ? <Icon name="check" size={16} /> : x.order}</span>
-                        <span className="ops-name">{x.name}</span>
+                        <span className="ops-name"><span className="ops-nm">{x.name}</span>
+                          {(() => { const t = missionTypeLabel(x); const boss = missionBosses(x).length > 0; return (t || boss) ? (
+                            <span className="ops-tags">{t && <i>{t}</i>}{boss && t !== '보스 연전' && <i data-boss>보스</i>}</span>) : null; })()}
+                        </span>
                         <span className="ops-meta tnum">
                           {randomRow === x.id ? <em>무작위로 뽑힘</em> : next ? <em>다음 이야기</em> : clears > 0 ? `${clears}회 성공` : '첫 도전'}
                           <small>Lv.{x.recommendedLevel}</small>
@@ -145,6 +153,17 @@ export function OpsScreen(p: Props) {
                   );
                 })}
               </ol>
+              {/* 5.13 장 요약: 이 장에서 만나는 적과 보스 (넓은 화면에서 목록 아래 빈자리를 채운다) */}
+              {(() => {
+                const fs = [...new Set(list.flatMap(missionFactions))];
+                const bs = [...new Set(list.flatMap(missionBosses))];
+                return fs.length ? (
+                  <dl className="ops-chsum">
+                    <div><dt>만나는 적</dt><dd>{fs.join(', ')}</dd></div>
+                    {bs.length > 0 && <div><dt>보스</dt><dd>{bs.join(', ')}</dd></div>}
+                  </dl>
+                ) : null;
+              })()}
             </section>
           )}
         </div>
