@@ -1,6 +1,5 @@
 /* 15~16장 · 놓지 않는 손 / 선주의 방 + 페이즈 3 결말 */
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { createBattle, step } from '../src/engine/simulation';
 import { killUnit } from '../src/engine/combat';
 import { bossRushInfo } from '../src/engine/goals';
@@ -200,14 +199,36 @@ describe('페이즈 3 결말', () => {
     for (const k of Object.keys(PHASE3_COMMANDER_EPILOGUE)) expect(cids.has(k), k).toBe(true);
   });
 
-  it('15~16장 어디에도 「천인」은 나오지 않는다', () => {
+  it('천인은 가볍게만 (5.14): 관측자가 한 번 말하고, 흰 빛은 마지막에 물러간다. 선주 기록·결말 문장에는 나오지 않는다', () => {
+    const lines = ALL.flatMap((id) => {
+      const m = byId(id);
+      return [...(m.dialogue?.intro ?? []), ...(m.dialogue?.outro ?? []), ...(m.radioScript ?? [])];
+    });
+    const celestial = lines.filter((l) => /천인|흰 빛/.test(l.text) || l.who.includes('천인'));
+    expect(celestial.length).toBeGreaterThanOrEqual(2);
+    expect(celestial.length).toBeLessThanOrEqual(4);
+    expect(lines.filter((l) => l.who === '천인 관측자').length).toBe(1);
+    expect(byId('rootHeart').dialogue!.outro!.some((l) => l.text.includes('흰 빛'))).toBe(true);
+    for (const l of celestial) expect(l.text).not.toMatch(/선주/);
     const texts = [
       JSON.stringify(PHASE3_WORLD_EPILOGUE), JSON.stringify(PHASE3_COMMANDER_EPILOGUE), PHASE3_DEFAULT_EPILOGUE, PHASE3_LAST_LINE.text,
-      ...ALL.map((id) => JSON.stringify(byId(id))),
+      ...ALL.map((id) => byId(id).briefing),
       ...CODEX.filter((e) => e.id.startsWith('p3b_')).map((e) => e.body + e.title),
-      readFileSync('src/data/lore/commanderLinesCh15to16.json', 'utf8'),
     ];
     for (const t of texts) expect(t).not.toContain('천인');
+  });
+
+  it('모든 사령관이 13~16장 처음·끝 대사를 다 가진다 (5.14)', () => {
+    const keys = [13, 14, 15, 16].flatMap((n) => [`ch${n}_start`, `ch${n}_end`] as const);
+    for (const c of commanders) for (const k of keys) {
+      const t = (COMMANDER_LINES[c.id] as Record<string, string> | undefined)?.[k];
+      expect(t && t.length > 0, `${c.id}.${k}`).toBe(true);
+    }
+    // 같은 장 같은 자리에서 두 사령관이 똑같은 말을 하지 않는다
+    for (const k of keys) {
+      const all = commanders.map((c) => COMMANDER_LINES[c.id]?.[k]).filter(Boolean);
+      expect(new Set(all).size, k).toBe(all.length);
+    }
   });
 });
 

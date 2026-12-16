@@ -103,6 +103,9 @@ const mission: MissionDef = {
     { id: 'r8', trigger: { type: 'afterObjective', objectiveId: 'seal', delay: 2 }, who: '모르간', text: '박았어요! 마을 둘레는 이제 안 무너져요. 그런데 아래서 뭐가 계속 긁어요.', tone: 'warn' },
     { id: 'r9', trigger: { type: 'afterObjective', objectiveId: 'seal', delay: 30 }, who: '오드라', text: '…고맙다. 그러나. 아직이다.' },
     { id: 'r10', trigger: { type: 'afterObjective', objectiveId: 'seal', delay: 70 }, who: '룩', text: '구멍 하나 막으니까 들판이 통째로 우네요. 이 행성은 쉬는 날이 없어요.' },
+    // 페이즈 3 천인: 하늘 성소는 내려오지 않고 지켜보기만 한다 (흰 빛 하나). 15장에 한 번 말하고, 16장 끝에 물러간다
+    { id: 'r11', trigger: { type: 'afterObjective', objectiveId: 'seal', delay: 88 }, who: '관제', text: '궤도 쪽에 이상한 반사가 잡힙니다. 마을 위 아주 높은 곳에 흰 빛 하나가 멈춰 있습니다.' },
+    { id: 'r12', trigger: { type: 'afterObjective', objectiveId: 'seal', delay: 102 }, who: '하나', text: '엑스마키나 씨가 그러는데, 천인들의 하늘 성소래요. 땅이 울리니까 내려다보는 거래요. 내려오지는 않는대요.' },
   ],
   dialogue: {
     intro: [

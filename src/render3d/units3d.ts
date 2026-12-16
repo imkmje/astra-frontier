@@ -20,7 +20,7 @@ import { DIVE_FALL_START, DIVE_RISE_END } from '../engine/ultRun';
 
 /** 4.66 영웅 몸집 기준 (작을수록 화면에서 크다) */
 // mar_serpent: 몸이 길어 위에서 본 폭(=길이)으로 맞추면 작아 보인다 → 몸통 기준으로 잡아 사령관 대표 기갑답게 크게
-const HERO_FOOT: Record<string, number> = { ion_hero: 0.95, hlv_hero: 0.95, zrk_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6,
+const HERO_FOOT: Record<string, number> = { ion_hero: 0.95, hlv_hero: 0.95, tr_hero: 0.95, zrk_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6,
   // 4.78.1 자르칸 병력: 한 기가 사람 하나라 폭 기준으로 키우면 일반 보병의 두 배 키가 된다 → 키 2.8m 안팎으로
   zrk_novice: 1.13, zrk_spiker: 1.12, zrk_wrestler: 1.6,
   // 엑스마키나: 자르칸 영웅과 같은 몸집 기준 (날개판이 옆으로 넓어도 키로 맞춘다)
@@ -83,6 +83,7 @@ export const LIVERIES: Record<string, Livery> = {
   kshir: { id: 'kshir', hull: 0x5e3a30, dark: 0x24140f, accent: 0xff7a4a },          // 겹턱: 검붉은 갑각, 핏빛 주홍
   exmachina: { id: 'exmachina', hull: 0xf2efe8, dark: 0x3a3a44, accent: 0xffd77a },  // 집행자: 흰 도자기, 금빛 테
   ursha: { id: 'ursha', hull: 0x4a5a66, dark: 0x1c242c, accent: 0x9fd8e8 },          // 심연의 손: 깊은 바다 회청, 차가운 백청
+  teres: { id: 'teres', hull: 0x7c7466, dark: 0x22201c, accent: 0x8fe0cf },          // 작살잡이: 바랜 뼈·굴 흙빛, 울림 청록
   oyeon: { id: 'oyeon', hull: 0x8a8478, dark: 0x2a2620, accent: 0xc8b27a },          // 종지기: 바랜 삼베 잿빛, 녹슨 청동 금빛
   zarkan: { id: 'zarkan', hull: 0x7a5a52, dark: 0x2e2220, accent: 0xff4d5e },        // 맨주먹의 투사: 갑각빛 살, 검붉은 그늘, 진홍 맥동
   halvar: { id: 'halvar', hull: 0x7d8ea4, dark: 0x2e3a4a, accent: 0x7fb0ff },        // 창잡이: 잿빛 강철, 빙하 푸른빛

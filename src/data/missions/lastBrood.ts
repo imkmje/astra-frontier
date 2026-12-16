@@ -104,6 +104,7 @@ const mission: MissionDef = {
     { id: 'r6', trigger: { type: 'afterObjective', objectiveId: 'hold1', delay: 2 }, who: '관제', text: '기습 길의 근원을 찾았습니다. 동쪽 먹힌 굴 입구입니다. 무너뜨리면 기습이 그칩니다.', tone: 'warn' },
     { id: 'r7', trigger: { type: 'afterObjective', objectiveId: 'hold1', delay: 35 }, who: '모르간', text: '입구 천장을 받친 뿌리를 끊으면 저절로 내려앉아요. 그다음엔 아무도 못 지나가요.' },
     { id: 'r8', trigger: { type: 'afterObjective', objectiveId: 'kill', delay: 2 }, who: '관제', text: '먹힌 굴 입구 붕괴. 그러나 둥지 앞 땅이 크게 울립니다. 마지막 무리입니다.', tone: 'warn' },
+    { id: 'r5b', trigger: { type: 'time', at: 140 }, who: '오연', text: '종을 쳐서 미친 것들을 겁줄 수는 있지. 알 속 아이들은 놀라지 않게 살살 치겠네.' },
     { id: 'r9', trigger: { type: 'afterObjective', objectiveId: 'kill', delay: 50 }, who: '크쉬르', text: '냄새. 많다. …괜찮다. 다. 문다.' },
   ],
   dialogue: {

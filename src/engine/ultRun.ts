@@ -3,7 +3,7 @@
  * castUlt 가 startUltRun 으로 시작하고, updateUlt 가 매 틱 updateUltRuns 를 부른다.
  */
 import { unitById } from '../data/registry';
-import { applyBurn, BURN_COLOR, damageArea, damageUnit, dist2, drainHeal, type BattleCtx } from './combat';
+import { applyBurn, BURN_COLOR, damageArea, damagePoint, damageUnit, dist2, drainHeal, type BattleCtx } from './combat';
 import { startEffect } from './effects';
 import { inUltOf, ULT_BOSS_MUL as BOSS_MUL } from './ultPower';
 import { emit, sound } from './fx';
@@ -162,6 +162,21 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
     emit(s, 'ring', h.pos, BRAWL_COLOR, { life: 0.6, size: 120 });
     return true;
   }
+  if (sp.kind === 'abyssShot') {
+    // 5.14 천 길 아래의 화살 (테레스): 제자리에서 겨누기 시작한다. 방향은 테레스 → 누른 곳 (거의 겹치면 조준선 방향)
+    const h = heroUnit(s, who);
+    if (!h) return true;
+    const dx = pos.x - h.pos.x, dy = pos.y - h.pos.y;
+    const d = dx * dx + dy * dy > 400 ? Math.atan2(dy, dx) : dir;
+    h.facing = d; h.turretAngle = d;
+    h.cooldown = Math.max(h.cooldown, sp.aim + 0.3);
+    h.vel.x = 0; h.vel.y = 0; h.path = undefined; h.order = { type: 'idle' };
+    runs.push({ kind: 'abyssShot', who, uid: h.uid, anchor: { ...h.pos }, dir: d, start: s.time, fire: s.time + sp.aim, next: s.time,
+      width: sp.width * Math.max(1, s.areaMul?.[who] ?? 1), damage: sp.damage, bossMul: sp.bossMul });
+    emit(s, 'ring', h.pos, ABYSS_COLOR, { life: 0.6, size: 110 });
+    sound(s, 'thrust', h.pos);
+    return true;
+  }
   if (sp.kind === 'meteorDive') {
     const h = heroUnit(s, who);
     if (!h) return true;
@@ -181,6 +196,81 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
     emit(s, 'ring', h.pos, METEOR_COLOR, { life: 0.5, size: 90 });
     return true;
   }
+  return false;
+}
+
+/** 5.14 천 길 아래의 화살: 조준선(가늘게 깜빡임)·쏜 화살(굵게 남음) — 그림만, 피해는 따로 */
+const ABYSS_COLOR = '#8fe0cf';
+const ABYSS_AIM: ProjectileDef = { style: 'rail', speed: 0, color: '#ff6a5a', trailLength: 0, splashRadius: 0, linger: 0.22, beamWidth: 0.6 };
+const ABYSS_SHOT: ProjectileDef = { style: 'rail', speed: 0, color: '#eafff8', trailLength: 0, splashRadius: 0, linger: 1.0, beamWidth: 5 };
+
+/** from 에서 dir 쪽으로 지도 끝까지 */
+export function lineToEdge(ctx: BattleCtx, from: Vec2, dir: number): Vec2 {
+  const { width, height } = ctx.mission.map;
+  const cx = Math.cos(dir), cy = Math.sin(dir);
+  let t = Infinity;
+  if (cx > 1e-6) t = Math.min(t, (width - from.x) / cx); else if (cx < -1e-6) t = Math.min(t, -from.x / cx);
+  if (cy > 1e-6) t = Math.min(t, (height - from.y) / cy); else if (cy < -1e-6) t = Math.min(t, -from.y / cy);
+  if (!Number.isFinite(t) || t < 0) t = 0;
+  return { x: from.x + cx * t, y: from.y + cy * t };
+}
+
+function segDist(p: Vec2, a: Vec2, b: Vec2): number {
+  const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy || 1;
+  const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / L));
+  return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t));
+}
+
+/** 5.14 천 길 아래의 화살 한 틱: 겨누기(조준선) → 한 줄로 꿰뚫기. 테레스가 쓰러지면 쏘지 못하고 끝난다 */
+function stepAbyssShot(s: BattleState, ctx: BattleCtx, r: Extract<UltRun, { kind: 'abyssShot' }>, h: UnitState | undefined): boolean {
+  if (!h) return false;
+  const end = lineToEdge(ctx, r.anchor, r.dir);
+  const aim = (def: ProjectileDef) => s.projectiles.push({
+    id: s.nextId++, ownerUid: h.uid, side: 'player', from: { ...r.anchor }, pos: { ...end }, target: { ...end },
+    targetUid: null, targetPointId: null, damage: 0, siegeMultiplier: 1, def, progress: 1, trail: [], impacted: false, fade: 0,
+  });
+  if (s.time < r.fire) {
+    // 버티고 서서 겨눈다 (밀려도 제자리, 쏘지 않는다)
+    h.pos = { ...r.anchor }; h.vel.x = 0; h.vel.y = 0; h.path = undefined; h.order = { type: 'idle' };
+    h.facing = r.dir; h.turretAngle = r.dir;
+    h.cooldown = Math.max(h.cooldown, r.fire - s.time + 0.2);
+    if (s.time >= r.next) {
+      // 남은 시간이 줄수록 조준선이 빨리 깜빡인다
+      const left = (r.fire - s.time) / Math.max(0.01, r.fire - r.start);
+      r.next = s.time + 0.12 + 0.2 * left;
+      aim(ABYSS_AIM);
+      const L = Math.hypot(end.x - r.anchor.x, end.y - r.anchor.y);
+      for (let k = 1; k <= 6; k++) {
+        const f = (k + (1 - left) * 0.5) / 7;
+        emit(s, 'ember', { x: r.anchor.x + (end.x - r.anchor.x) * f, y: r.anchor.y + (end.y - r.anchor.y) * f }, ABYSS_COLOR, { life: 0.35, size: 2.2 + 2 * (1 - left) });
+      }
+      emit(s, 'ring', h.pos, ABYSS_COLOR, { life: 0.3, size: 40 + 50 * (1 - left) });
+      if (L > 0) sound(s, 'shotBeam', h.pos);
+    }
+    return true;
+  }
+  // 쏜다: 선 위의 적 모두 (보스는 bossMul 배), 적 시설 지점은 절반
+  const half = r.width / 2;
+  for (const u of s.units) {
+    if (u.side !== 'enemy' || u.hp <= 0) continue;
+    if (segDist(u.pos, r.anchor, end) > half + u.radius) continue;
+    const boss = unitById.get(u.defId)?.tags.includes('boss');
+    damageUnit(s, ctx, u, r.damage * (boss ? r.bossMul : 1), h.uid, 999);
+    emit(s, 'spark', u.pos, '#eafff8', { count: 5, speed: 150, life: 0.35, size: 2.4 });
+  }
+  for (const p of ctx.mission.map.points) {
+    const st = s.points[p.id];
+    if (!st || st.hp === null || st.hp <= 0 || st.owner !== 'enemy') continue;
+    if (segDist(p.pos, r.anchor, end) <= half + p.radius) damagePoint(s, p.id, r.damage * 0.5, p.pos);
+  }
+  aim(ABYSS_SHOT);
+  h.recoil = 1; h.cooldown = Math.max(h.cooldown, 0.6);
+  emit(s, 'flash', h.pos, '#eafff8', { life: 0.3, size: 120 });
+  emit(s, 'ring', h.pos, ABYSS_COLOR, { life: 0.8, size: 200 });
+  for (let k = 1; k <= 10; k++) emit(s, 'debris', { x: r.anchor.x + (end.x - r.anchor.x) * k / 11, y: r.anchor.y + (end.y - r.anchor.y) * k / 11 }, '#6a5a44', { count: 2, speed: 90, life: 0.6, size: 2.6 });
+  s.shake = Math.min(1, s.shake + 0.55);
+  sound(s, 'shotRail', h.pos);
+  sound(s, 'boomBig', h.pos);
   return false;
 }
 
@@ -365,6 +455,7 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
   if (r.kind === 'genesis') return stepGenesis(s, ctx, r);
   const h = s.units.find((u) => u.uid === r.uid && u.hp > 0);
   if (r.kind === 'heartbeat') return stepHeartbeat(s, ctx, r, h);
+  if (r.kind === 'abyssShot') return stepAbyssShot(s, ctx, r, h);
   if (r.kind === 'meteorDive') {
     if (!h) return false;
     if (s.time < r.land) {

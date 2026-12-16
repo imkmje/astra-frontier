@@ -58,6 +58,7 @@ export type StatKey =
   | 'grace'                // 5.8 성광 보호막 (천인): 최대 체력의 이 비율만큼 보호막. 한동안 안 맞으면 다시 찬다
   | 'halo'                 // 5.8 후광 (천인): 곁(150)의 아군이 받는 피해가 이 비율만큼 준다
   | 'dread'                // 5.13 종지기 (오연): 공포·겁먹음에 걸린 적을 칠 때 피해가 이 비율만큼 더
+  | 'stakeReach'           // 5.14 울림 말뚝 (테레스): 말뚝 곁의 적을 노릴 때 사거리가 이만큼 더
   | 'buildTime' | 'unitCost'
   | 'skillCooldown' | 'skillEtherCost'
   | 'alloyIncome' | 'etherIncome'
@@ -210,6 +211,8 @@ export interface UnitStats {
   burrow?: number;
   /** 5.13 공포·겁먹음에 걸린 적에게 더 주는 피해 비율 (오연) */
   dread?: number;
+  /** 5.14 울림 말뚝 곁(말뚝 둘레)의 적을 노릴 때 더 닿는 사거리 (테레스) */
+  stakeReach?: number;
   healRange?: number;
   sightRange?: number;
   /** 받는 피해 배율. 데이터에 적지 않는다: 'damageTaken' 수정자로만 바뀐다 (기본 1) */
@@ -368,6 +371,12 @@ export type Effect =
       after?: { duration: number; damageTaken: number } }
   /** 5.13 마지막 배웅 (오연): 반지름 안 내 병력 가운데 체력이 below(비율) 아래인 것이 seconds 초 동안 피해를 받지 않는다 */
   | { kind: 'ward'; radius: number; seconds: number; below: number }
+  /** 5.14 작살 꿰기 (테레스): 시작점에서 방향으로 length·폭 width 안의 첫 적에게 damage. 그 적을 시작점 앞으로 끌어오고 stun 초 묶는다 (보스·시설은 끌려오지 않는다) */
+  | { kind: 'harpoon'; length: number; width: number; damage: number; stun: number }
+  /** 5.14 땅울림 경보 (테레스): duration 초 동안 반지름 안 적이 slow 만큼 느려지고 숨지 못한다 (잠복·은신·땅속 보스가 드러난다) */
+  | { kind: 'tremor'; radius: number; duration: number; slow: number }
+  /** 5.14 뼈 산탄 (테레스): 시작점에서 방향으로 부채꼴(반지름 range, 좌우 arc 도) 안 적에게 damage, push 만큼 밀어냄 (보스·시설 제외) */
+  | { kind: 'cone'; range: number; arc: number; damage: number; push?: number }
   | { kind: 'buff'; modifiers: StatModifier[]; duration: number; radius?: number /* 생략 시 전역 */ }
   | { kind: 'heal'; amount: number; radius?: number; filter?: UnitFilter }
   | { kind: 'grantResource'; resource: Partial<ResourceCost> }
@@ -448,7 +457,9 @@ export type UltRun =
   | { kind: 'maelstrom'; who: 'player' | 'allyAI'; pos: Vec2; start: number; until: number; next: number; radius: number; interval: number; damage: number; pull: number; slow: number; burstRadius: number; burstDamage: number; throwDist: number; stun: number }
   /** 4.77 대맥동: 영웅이 anchor 에 서서 start~hit 동안 기를 모으고, hit 때 targetUid(없으면 at)에 일격 */
   | { kind: 'heartbeat'; who: 'player' | 'allyAI'; uid: number; targetUid: number | null; at: Vec2; anchor: Vec2; start: number; hit: number; next: number; beats: number;
-      mul: number; damage: number; radius: number; splash: number; push: number; bossMul: number };
+      mul: number; damage: number; radius: number; splash: number; push: number; bossMul: number }
+  /** 5.14 천 길 아래의 화살 (테레스): 영웅이 anchor 에 서서 dir 쪽을 겨누다가 fire 때 지도 끝까지 한 줄로 꿰뚫는다 */
+  | { kind: 'abyssShot'; who: 'player' | 'allyAI'; uid: number; anchor: Vec2; dir: number; start: number; fire: number; next: number; width: number; damage: number; bossMul: number };
 
 /** 4.49 궁극기 전용 동작. 사령관 자신의 고유 장치 규칙(변이·장악·분신·일식·얼음판·둥지)을 빌려 쓴다 */
 export type UltSpecial =
@@ -509,7 +520,10 @@ export type UltSpecial =
    *  투지 1당 피해 × (1 + furyBonus), 쓰면 투지 0. 보스에게는 bossMul 배 */
   /** 5.8 제네시스 (엑스마키나): 영웅이 떠올라 후광을 펼치고, 전장 곳곳의 적에게 빛기둥을 내린다. 끝나면 아군 회복·부활의 빛 되살림 */
   | { kind: 'genesis'; duration: number; interval: number; pillars: number; radius: number; damage: number; heal: number }
-  | { kind: 'heartbeat'; charge: number; guard: number; pickRadius: number; damage: number; radius: number; splash: number; push: number; furyBonus: number; bossMul: number };
+  | { kind: 'heartbeat'; charge: number; guard: number; pickRadius: number; damage: number; radius: number; splash: number; push: number; furyBonus: number; bossMul: number }
+  /** 5.14 천 길 아래의 화살 (테레스, 영웅형): aim 초 동안 제자리에서 겨눈다(조준선이 보인다). 그다음 영웅 → 누른 곳 방향으로 지도 끝까지
+   *  폭 width 의 한 줄 위 적 모두에게 damage (보스는 bossMul 배) */
+  | { kind: 'abyssShot'; aim: number; width: number; damage: number; bossMul: number };
 
 /** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
 export interface DoctrineDef extends PassiveDef { unlockLevel: number }
@@ -702,6 +716,9 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 5.13 흐느끼는 종 (오연): 충전(recharge)이 차면 아군 곁(maxDistance)에 종(bellId, 부술 수 있는 시설)을 세운다 (maxBells 개, 넘치면 가장 오래된 종이 무너진다).
    *  종을 누르면(또는 장치 버튼) 울려 둘레(radius) 적을 fear 초 공포에 빠뜨린다. 종마다 ringCooldown 초 뒤 다시 울린다 */
   | { type: 'wailingBell'; bellId: Id; recharge: number; maxDistance: number; maxBells: number; radius: number; fear: number; ringCooldown: number }
+  /** 5.14 울림 말뚝 (테레스): 충전(recharge)이 차면 아군 곁(maxDistance)에 말뚝(stakeId, 부술 수 있는 시설)을 박는다 (maxStakes 개, 넘치면 가장 오래된 말뚝이 무너진다).
+   *  말뚝 둘레(radius)의 적은 받는 피해 + vuln, 숨지 못한다(땅속 보스도 솟는다). 영웅의 stakeReach 사거리 보너스도 이 둘레의 적에게만 */
+  | { type: 'echoStake'; stakeId: Id; recharge: number; maxDistance: number; maxStakes: number; radius: number; vuln: number }
   /** 5.5 심연 촉수 (우르샤): 아군 곁(maxDistance)에 거대 촉수(unitId)가 솟는다. 솟을 때 둘레(grabRadius)의 가장 큰 적 하나를 bind 초 묶는다 */
   | { type: 'tentacle'; unitId: Id; recharge: number; maxDistance: number; grabRadius: number; bind: number }
   /** 5.6 야전 축조 (모르간): 아군 곁(maxDistance)에 비계(frameId)를 세우면 가까운 공병(engineerId) crew 기까지 걸어가 짓는다.
@@ -1113,6 +1130,8 @@ export interface MechanicState {
   beacon: Vec2 | null;
   /** 5.13 흐느끼는 종 (오연): 세운 종 uid 와 다시 울릴 수 있는 시각 (오래된 것부터) */
   bells?: Array<{ uid: number; readyAt: number }>;
+  /** 5.14 울림 말뚝 (테레스): 박은 말뚝 uid (오래된 것부터) */
+  stakes?: number[];
   /** 충전량 0~1 (주포·생체량·관문·렌즈·분신·재조립) */
   charge: number;
   /** 고유 장치를 쓴 횟수 (3.4, 처음 써 보기 안내용) */
@@ -1424,6 +1443,9 @@ export interface UnitState {
   /** 5.13 공포 (오연): 이 시각까지 공격을 멈추고 fearFrom 에서 달아난다. 끝나면 겁먹음(받는 피해 +) */
   fearUntil?: number;
   fearFrom?: Vec2;
+  /** 5.14 울림 말뚝 곁: 이 시각까지 받는 피해 × (1 + stakeVuln), 숨지 못한다 */
+  stakedUntil?: number;
+  stakeVuln?: number;
   /** 4.75 화상: 겹 수 · 꺼지는 때 · 다음 피해 때 */
   burnStacks?: number;
   burnUntil?: number;

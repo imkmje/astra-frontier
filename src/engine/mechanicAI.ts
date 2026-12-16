@@ -14,6 +14,7 @@ import { airCenter, grabbable, grabGiant, liveTanker, useScrapGrab, useTanker } 
 import { ambushTargets, grabTarget, liveMouths } from './deep';
 import { canPlaceFrame } from './field';
 import { liveBells, readyBells, ringBell } from './bell';
+import { liveStakes, stakeScore } from './stake';
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const centroid = (us: UnitState[]): Vec2 => ({
@@ -349,6 +350,25 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       const c = centroid(fighting);
       if (liveBells(s, who).some((b) => d2(b.unit.pos, c) < 260 * 260)) return false;
       return use(c) || use(fighting[0].pos);
+    }
+    case 'echoStake': {
+      // (5.14) 울림 말뚝: 보스가 가까우면 보스 곁에 먼저(땅속에 잠기는 보스를 끌어올린다), 아니면 맞붙은 곳의 적 쪽에.
+      // 그 둘레에 이미 말뚝이 서 있으면 아낀다
+      if (st.charge < 1) return false;
+      const stakes = liveStakes(s, who);
+      const covered = (p: Vec2) => stakes.some((k) => d2(k.pos, p) < (m.radius * 0.75) ** 2);
+      const boss = s.units.find((e) => e.side === 'enemy' && e.hp > 0 && unitById.get(e.defId)?.tags.includes('boss')
+        && mine.some((u) => d2(u.pos, e.pos) < 520 * 520));
+      if (boss && !covered(boss.pos)) {
+        const near = mine.reduce((a, b) => (d2(a.pos, boss.pos) <= d2(b.pos, boss.pos) ? a : b));
+        const mid = { x: (near.pos.x + boss.pos.x) / 2, y: (near.pos.y + boss.pos.y) / 2 };
+        if (use(boss.pos) || use(mid)) return true;
+      }
+      const fighting = mine.filter((u) => enemyNear(s, u.pos, 380));
+      if (fighting.length < 2) return false;
+      const p = frontSpot(s, ctx, who, fighting, m.radius);
+      if (!p || covered(p) || stakeScore(s, p, m.radius) < 2) return false;
+      return use(p);
     }
     case 'ambushMark': {
       if (st.charge < 1) return false;

@@ -22,7 +22,7 @@ import { ascensionModifiers } from '../data/ascension';
 import { areaMul, scaleEffect } from './areaScale';
 import { createAlly, updateAlly } from './allyAI';
 import {
-  type BattleCtx, dist2, findEnemyStructure, findNearestEnemy, rotateToward, updatePointTurrets, updateProjectiles, updateWeapons,
+  type BattleCtx, dist2, findEnemyStructure, findNearestEnemy, findStakedEnemy, reachTo, rotateToward, updatePointTurrets, updateProjectiles, updateWeapons,
 } from './combat';
 import { makeBarrierAbsorber, startEffect, updateEffects } from './effects';
 import { emit, sound, updateParticles } from './fx';
@@ -1009,7 +1009,8 @@ function acquire(s: BattleState, ctx: BattleCtx, u: UnitState, range: number, st
       range = Math.min(range, u.stats.attackRange + 20);
     }
   }
-  const e = findNearestEnemy(s, u, range);
+  // 5.14 울림 말뚝: 사거리 안에 적이 없으면 말뚝 곁의 조금 더 먼 적을 노린다 (테레스)
+  const e = findNearestEnemy(s, u, range) ?? (u.stats.stakeReach ? findStakedEnemy(s, u, range) : null);
   u.targetUid = e?.uid ?? null;
   u.targetPointId = null;
   if (!e && structures) {
@@ -1041,7 +1042,7 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
     // 현재 대상이 사거리 밖이면 접근, 안이면 정지 후 사격. 대상이 있으면 true
     const t = u.targetUid !== null ? units.get(u.targetUid) : undefined;
     if (t && t.hp > 0) {
-      if (!inRange(u, t.pos, t.radius)) travel(s, ctx, u, t.pos, speed, dt);
+      if (!inRange(u, t.pos, t.radius + reachTo(s, u, t))) travel(s, ctx, u, t.pos, speed, dt);
       else { u.vel.x = 0; u.vel.y = 0; }
       return true;
     }

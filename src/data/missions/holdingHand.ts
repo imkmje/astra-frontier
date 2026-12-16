@@ -119,6 +119,8 @@ const mission: MissionDef = {
     { id: 'r4', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 20 }, who: '셀린', text: '우르샤는 손을 놓으면 안 된대요. 놓는 순간 위쪽 땅이 다 흔들린대요. 촉수만큼은 꼭 지켜요.' },
     { id: 'r5', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 150 }, who: '우르샤', text: '…무겁다. …그래도.' },
     { id: 'r6', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 220 }, who: '모르간', text: '촉수 대신 붙잡을 버팀대를 짜는 중이에요. 기둥 셋. 시간만 좀 벌어 줘요.' },
+    { id: 'r6b', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 265 }, who: '관제', text: '봉인 둘레가 흔들리자 마을 위 흰 빛이 밝아집니다. 하늘에서도 이쪽을 보고 있습니다.' },
+    { id: 'r6c', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 280 }, who: '천인 관측자', text: '…봉인 아래에 손이 있었는가. 성소는 위만 보았다. 기록한다.' },
     { id: 'r7', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 330 }, who: '룩', text: '수천 해 동안 혼자 저러고 있었다고요? …교대 근무라는 걸 가르쳐 드려야겠네요.' },
     { id: 'r8', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 430 }, who: '로건', text: '우르샤의 촉수가 많이 상했어요. 끝나면 제가 봐도 될까요? 어떻게 감아야 할지는 모르겠지만.' },
     { id: 'r9', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 520 }, who: '우르샤', text: '…혼자. …아니다.', tone: 'good' },

@@ -85,6 +85,7 @@ import { heroGuard, isHeroUnit } from './hero';
 import { updateBrawl, useGrab } from './brawl';
 import { ambushTargets, bloodTrail, digMouth, emergeProduced, greatBurrow, markAmbush, raiseTentacle, raiseTentacles, tunnelDetour, updateBurrow, updateBurrowNet } from './deep';
 import { liveBells, placeBell } from './bell';
+import { placeStake, updateStakes } from './stake';
 import { canPlaceFrame, fieldSite, placeFrame, updateFieldBuild } from './field';
 import { updateScrapGrab, updateTanker, useScrapGrab, useTanker } from './airSalvage';
 
@@ -153,6 +154,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'soulHarvest') return m.radius;
   if (m?.type === 'burrowNet') return m.radius;
   if (m?.type === 'wailingBell') return m.radius;
+  if (m?.type === 'echoStake') return m.radius;
   if (m?.type === 'ambushMark') return m.radius;
   if (m?.type === 'tentacle') return m.grabRadius;
   if (m?.type === 'fieldBuild') return 60;
@@ -187,6 +189,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'descent') return st.charge >= 1 && !st.descent && descentLanding(s, ctx, m, pos, who) !== null;
   if (m?.type === 'burrowNet') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'wailingBell') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
+  if (m?.type === 'echoStake') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'ambushMark') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && ambushTargets(s, pos, m.radius, who).length > 0;
   if (m?.type === 'tentacle') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'fieldBuild') return st.charge >= 1 && canPlaceFrame(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
@@ -217,7 +220,7 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
     return zones;
   }
   const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'iceHunt' || m.type === 'magnet' || m.type === 'hostTakeover' || m.type === 'frostSanctum' || m.type === 'tideSpring' || m.type === 'furnace'
-    || m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' ? m.maxDistance : 0;
+    || m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' || m.type === 'echoStake' ? m.maxDistance : 0;
   if (!d) return null;
   const zones = s.units.filter((u) => u.controller === who && u.hp > 0).map((u) => ({ pos: u.pos, r: d }));
   for (const p of ctx.mission.map.points) if (s.points[p.id]?.owner === 'player') zones.push({ pos: p.pos, r: d });
@@ -237,7 +240,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   // 5.7 고철 집게 · 공중 급유선: 조준 없이 바로 쓴다
   if (m.type === 'scrapGrab') return useScrapGrab(s, who);
   if (m.type === 'tanker') return useTanker(s, who);
-  if (m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell') {
+  if (m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' || m.type === 'echoStake') {
     if (st.charge < 1) return { ok: false, reason: 'charge' };
     if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
     if (m.type === 'burrowNet' && !digMouth(s, m, pos, who)) return { ok: false, reason: 'none' };
@@ -245,6 +248,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     if (m.type === 'tentacle' && !raiseTentacle(s, m, pos, who)) return { ok: false, reason: 'none' };
     if (m.type === 'fieldBuild' && !placeFrame(s, m, pos, who)) return { ok: false, reason: 'none' };
     if (m.type === 'wailingBell' && !placeBell(s, m, pos, who)) return { ok: false, reason: 'none' };
+    if (m.type === 'echoStake' && !placeStake(s, m, pos, who)) return { ok: false, reason: 'none' };
     st.charge = 0;
     cue();
     used();
@@ -941,6 +945,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'ambushMark') recharge(m.recharge);
     if (m.type === 'tentacle') recharge(m.recharge);
     if (m.type === 'wailingBell') { recharge(m.recharge); liveBells(s, who); }
+    if (m.type === 'echoStake') { recharge(m.recharge); updateStakes(s, m, who); }
     if (m.type === 'fieldBuild') { if (!fieldSite(s, who)) recharge(m.recharge); updateFieldBuild(s, m, who, dt); }
     if (m.type === 'phaseDash') { recharge(m.recharge); updateDashWalk(s, ctx, m, who); }
     if (m.type === 'descent') { if (!st.descent) recharge(m.recharge); updateDescent(s, ctx, m, who, st); }

@@ -90,7 +90,7 @@ export function autoUpgrade(s: BattleState): boolean {
 
 /* ───────────── 자동 스킬 ───────────── */
 
-const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear']);
+const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon']);
 
 function autoCast(s: BattleState, ctx: BattleCtx): void {
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
@@ -105,7 +105,10 @@ function autoCast(s: BattleState, ctx: BattleCtx): void {
     if (!sk) continue;
     let plan: Plan | null;
     const hh = sk.fromHero ? heroUnit(s) : null;
-    if (sk.fromHero && hh && sk.targeting.type === 'line') {
+    if (sk.fromHero && hh && sk.effects.some((e) => e.kind === 'harpoon')) {
+      // 5.14 작살 꿰기: 한 놈을 끌어온다 (planSkill 이 맡는다)
+      plan = planSkill(sk, mine, foes, [hh.pos]);
+    } else if (sk.fromHero && hh && sk.targeting.type === 'line') {
       // 5.3 몸에서 뻗는 직선 기술(장풍·광선 등): 실제로 닿는 길이·폭 안의 적만 센다.
       // 전에는 시전 거리(420) 안 적 무리를 노려, 짧은 장풍(260)이 닿기도 전에 헛쓰였다
       plan = planHeroLine(sk.targeting.width, sk.targeting.length, foes, hh.pos);
@@ -160,9 +163,28 @@ export function planHeroLine(w: number, len: number, foes: UnitState[], from: Ve
   return { pos: { x: from.x + Math.cos(best.dir) * len * 0.5, y: from.y + Math.sin(best.dir) * len * 0.5 }, dir: best.dir };
 }
 
+/** 5.14 작살 꿰기: 사령관 유닛에서 닿는(len) 적 가운데 가장 큰 것(보스·중장갑 먼저, 다음 체력). 바로 곁(100 안)은 끌 필요가 없다 */
+export function planHarpoon(len: number, foes: UnitState[], from: Vec2): Plan | null {
+  let best: UnitState | null = null, bs = -1;
+  for (const f of foes) {
+    const dd = d2(f.pos, from);
+    if (dd > (len + f.radius) ** 2 || dd < 100 * 100) continue;
+    if (unitById.get(f.defId)?.tags.includes('structure')) continue;
+    const sc = weight(f) * 1e6 + (f.elite ? 5e5 : 0) + f.stats.maxHp;
+    if (sc > bs) { bs = sc; best = f; }
+  }
+  return best ? { pos: { ...best.pos }, dir: Math.atan2(best.pos.y - from.y, best.pos.x - from.x) } : null;
+}
+
 export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], anchors: Vec2[]): Plan | null {
   const kinds = new Set(sk.effects.map((e) => e.kind));
   const t = sk.targeting;
+  // 5.14 사령관 몸에서 쏘는 작살·산탄 (AI 아군도 같은 규칙): 전장에 나온 사령관 유닛을 기준으로
+  if (kinds.has('harpoon') || kinds.has('cone')) {
+    const hero = mine.find((u) => unitById.get(u.defId)?.tags.includes('hero'));
+    if (!hero || t.type !== 'line') return null;
+    return kinds.has('harpoon') ? planHarpoon(t.length, foes, hero.pos) : planHeroLine(t.width, t.length, foes, hero.pos);
+  }
 
   if (t.type === 'global') {
     if (kinds.has('grantResource')) return { pos: { x: 0, y: 0 }, dir: 0 };

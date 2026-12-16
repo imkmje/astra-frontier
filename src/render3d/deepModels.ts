@@ -753,10 +753,99 @@ const rootHeart: Build = (ph) => {
   return g;
 };
 
+/* ═════════════ 테레스: 바랜 뼈빛 살갗, 굴 흙빛 가죽, 울림 청록 (5.14) ═════════════ */
+const TRS = { hide: 0xa29684, dk: 0x3c352c, bone: 0xe2d6b4, leather: 0x5a4636, glow: 0x8fe0cf };
+const trsMats = () => ({ hd: skin(TRS.hide, 0.7), dk: stone(TRS.dk), bn: skin(TRS.bone, 0.45), lt: skin(TRS.leather, 0.85), gl: glow(TRS.glow, 2.0) });
+type TrsMats = ReturnType<typeof trsMats>;
+/** 눈 없는 머리: 길쭉한 머리통, 눈자리를 가로지르는 흉터 띠, 양옆으로 벌어진 떨림 더듬이(끝에 울림빛) */
+function blindHead(g: THREE.Object3D, m: TrsMats, at: V3, k: number, quiver: number): void {
+  g.add(mesh(ell(0.26 * k, 0.2 * k, 0.2 * k), m.hd, at.x, at.y, at.z));
+  g.add(mesh(ell(0.05 * k, 0.04 * k, 0.21 * k, 8, 4), m.lt, at.x + 0.12 * k, at.y + 0.04 * k, at.z));
+  for (const s of [-1, 1]) {
+    const tip = V(at.x - 0.05 * k, at.y + 0.28 * k + quiver, at.z + s * 0.36 * k);
+    tube(g, [V(at.x, at.y + 0.08 * k, at.z + s * 0.12 * k), V(at.x - 0.02 * k, at.y + 0.22 * k, at.z + s * 0.26 * k), tip], (t) => 0.035 * k * (1 - 0.6 * t), m.hd, 5, 6);
+    g.add(lit(ell(0.04 * k, 0.04 * k, 0.04 * k, 5, 4), m.gl, tip.x, tip.y, tip.z));
+  }
+}
+
+/** 굴 투석병: 몸을 세운 작은 굴 사냥꾼. 한 손에 가죽 투석끈을 빙빙 돌린다 */
+const trsSlinger: Build = (ph) => {
+  const g = new THREE.Group(), m = trsMats();
+  const y = 0.48 + Math.abs(sw(ph, 0.025, 2));
+  g.add(mesh(ell(0.36, 0.2, 0.24), m.hd, -0.15, y + 0.04, 0));
+  const chest = V(0.15, y + 0.4, 0);
+  tube(g, [V(0.0, y + 0.08, 0), V(0.1, y + 0.25, 0), chest], (t) => 0.15 - t * 0.04, m.hd, 8, 6);
+  g.add(mesh(ell(0.16, 0.15, 0.22, 8, 6), m.lt, chest.x - 0.02, chest.y + 0.03, 0));
+  blindHead(g, m, V(chest.x + 0.1, chest.y + 0.24, 0), 0.75, sw(ph, 0.03, 2));
+  const spin = ph * TAU * 2;
+  const hand = V(chest.x + 0.05, chest.y + 0.35, -0.2);
+  seg(g, V(chest.x, chest.y + 0.1, -0.16), hand, 0.045, 0.035, m.hd, 5);
+  const stone2 = V(hand.x + Math.cos(spin) * 0.3, hand.y + 0.05, hand.z + Math.sin(spin) * 0.3);
+  seg(g, hand, stone2, 0.012, 0.012, m.lt, 4);
+  g.add(mesh(ell(0.06, 0.05, 0.06, 6, 4), m.bn, stone2.x, stone2.y, stone2.z));
+  legPairs(g, ph, [[0.1, 0.42, y - 0.04, 0.12, 0.38], [-0.38, -0.66, y - 0.04, 0.12, 0.4]], 0.34, 0.08, 0.04, m.hd, 0.18, 5);
+  return g;
+};
+
+/** 굴 방패꾼: 넓고 낮은 몸, 앞에 굴 짐승 등딱지로 만든 큰 둥근 방패, 등딱지 가장자리를 따라 뼈 가시 */
+const trsShield: Build = (ph) => {
+  const g = new THREE.Group(), m = trsMats();
+  const y = 0.52 + Math.abs(sw(ph, 0.02, 2));
+  g.add(mesh(ell(0.5, 0.3, 0.38), m.hd, -0.15, y + 0.06, 0));
+  g.add(mesh(dome(0.5, 0.3, 0.4, 12, 4), m.dk, -0.15, y + 0.2, 0));
+  blindHead(g, m, V(0.3, y + 0.35, 0), 0.85, sw(ph, 0.02, 2));
+  // 방패: 앞쪽에 세운 납작한 등딱지 (+x 를 향함)
+  const sh = new THREE.SphereGeometry(1, 14, 8, 0, TAU, 0, Math.PI / 2).scale(0.62, 0.16, 0.5).rotateZ(-Math.PI / 2);
+  g.add(mesh(sh, m.dk, 0.55, y + 0.3, 0));
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 6 - 0.5) * 2.6;
+    spike(g, V(0.6, y + 0.3 + Math.cos(a) * 0.55, Math.sin(a) * 0.45), V(0.3, Math.cos(a), Math.sin(a)), 0.16, 0.035, m.bn, 4);
+  }
+  g.add(lit(ell(0.05, 0.12, 0.05, 5, 4), m.gl, 0.72, y + 0.32, 0));
+  legPairs(g, ph, [[0.2, 0.5, y - 0.04, 0.2, 0.55], [-0.15, -0.15, y - 0.04, 0.22, 0.62], [-0.45, -0.75, y - 0.04, 0.2, 0.55]], 0.36, 0.1, 0.05, m.hd, 0.2, 5);
+  return g;
+};
+
+/** 울림 사냥짐승: 낮고 긴 눈 없는 굴 짐승. 머리에서 앞으로 뻗은 넓은 떨림 더듬이, 등을 따라 울림빛 점 */
+const trsBeast: Build = (ph) => {
+  const g = new THREE.Group(), m = trsMats();
+  const y = 0.42 + Math.abs(sw(ph, 0.04, 2));
+  tube(g, [V(-0.85, y + 0.05, 0), V(-0.4, y + 0.12, 0), V(0.1, y + 0.1, 0), V(0.45, y + 0.04, 0)], (t) => 0.2 * (0.6 + Math.sin(t * Math.PI) * 0.5), m.hd, 10, 10, 0.8);
+  g.add(mesh(ell(0.24, 0.14, 0.17), m.hd, 0.6, y + 0.02, 0));
+  const open = 0.2 + Math.abs(sw(ph, 0.15, 2));
+  for (const s of [-1, 1]) mandible(g, V(0.75, y - 0.03, s * 0.06), 0.35, open, s, 0.05, m.bn);
+  for (const s of [-1, 1]) {
+    const tip = V(1.05, y + 0.25 + sw(ph, 0.04, 2), s * 0.45);
+    tube(g, [V(0.65, y + 0.1, s * 0.08), V(0.85, y + 0.22, s * 0.25), tip], (t) => 0.03 * (1 - 0.6 * t), m.hd, 5, 6);
+    g.add(lit(ell(0.04, 0.04, 0.04, 5, 4), m.gl, tip.x, tip.y, tip.z));
+  }
+  for (let i = 0; i < 4; i++) g.add(lit(ell(0.04, 0.03, 0.04, 5, 3), m.gl, -0.6 + i * 0.3, y + 0.2, 0));
+  tube(g, [V(-0.85, y + 0.05, 0), V(-1.2, y + 0.12, 0), V(-1.45, y + 0.25, 0)], (t) => 0.07 * (1 - t), m.hd, 6, 6);
+  legPairs(g, ph, [[0.4, 0.75, y - 0.04, 0.12, 0.42], [-0.1, -0.1, y - 0.04, 0.13, 0.48], [-0.55, -0.9, y - 0.04, 0.12, 0.44]], 0.38, 0.1, 0.035, m.hd, 0.26, 5);
+  return g;
+};
+
+/** 울림 말뚝: 땅에 비스듬히 박힌 굵은 뼈 말뚝. 감은 가죽 끈, 말뚝을 둘러 떨리는 울림빛 고리 둘 */
+const trsStake: Build = (ph) => {
+  const g = new THREE.Group(), m = trsMats();
+  const pulse = ph >= 0 ? (Math.sin(ph * TAU) + 1) * 0.5 : 0.5;
+  seg(g, V(0, 0, 0), V(0.12, 1.5, 0), 0.16, 0.08, m.bn, 7);
+  spike(g, V(0.12, 1.5, 0), V(0.08, 1, 0), 0.3, 0.08, m.bn, 5);
+  g.add(mesh(new THREE.TorusGeometry(0.15, 0.04, 4, 10).rotateX(Math.PI / 2), m.lt, 0.05, 0.75, 0));
+  g.add(mesh(new THREE.TorusGeometry(0.13, 0.035, 4, 10).rotateX(Math.PI / 2), m.lt, 0.07, 1.0, 0));
+  g.add(lit(new THREE.TorusGeometry(0.55 + pulse * 0.15, 0.025, 4, 20).rotateX(Math.PI / 2), m.gl, 0, 0.05, 0));
+  g.add(lit(new THREE.TorusGeometry(0.9 + pulse * 0.2, 0.02, 4, 24).rotateX(Math.PI / 2), m.gl, 0, 0.03, 0));
+  g.add(lit(ell(0.06, 0.06, 0.06, 5, 4), m.gl, 0.14, 1.6, 0));
+  // 박힌 자리의 흙더미
+  g.add(mesh(dome(0.4, 0.15, 0.4, 8, 3), m.dk, 0, 0, 0));
+  return g;
+};
+
 export const DEEP_MODELS: Record<string, Build> = {
   odr_worm: odrWorm, odr_spitter: odrSpitter, odr_digger: odrDigger, odr_eggsac: odrEggsac, odr_mouth: odrMouth,
   ksh_jaw: kshJaw, ksh_thrower: kshThrower, ksh_trapper: kshTrapper, ksh_maw: kshMaw,
   urs_tendril: ursTendril, urs_inker: ursInker, urs_bog: ursBog, urs_eye: ursEye, urs_tentacle: ursTentacle,
+  tr_slinger: trsSlinger, tr_shield: trsShield, tr_beast: trsBeast, tr_stake: trsStake,
   // 11장 닻 둘레에서 새어 나온 굶주림의 촉수: 우르샤 촉수 모양을 빌린다
   hg_tentacle: ursTentacle,
   // 5.11 미친 심층 무리: 같은 모양을 굶주림 색으로

@@ -546,6 +546,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : mech?.type === 'echoClone' ? '분신을 낼 내 병력이 있는 곳을 골라야 합니다'
             : mech?.type === 'burrowNet' ? '굴 입구는 내 병력 곁(빛 원 안)의 지나갈 수 있는 땅에만 팔 수 있습니다'
             : mech?.type === 'ambushMark' ? '매복 구역은 내 병력 곁(빛 원 안)에, 숨길 내 병력이 있는 곳을 골라야 합니다'
+            : mech?.type === 'echoStake' ? '울림 말뚝은 내 병력 곁(빛 원 안)의 지나갈 수 있는 땅에만 박을 수 있습니다'
             : mech?.type === 'wailingBell' ? '흐느끼는 종은 내 병력 곁(빛 원 안)의 지나갈 수 있는 땅에만 세울 수 있습니다'
             : mech?.type === 'tentacle' ? '심연 촉수는 내 병력 곁(빛 원 안)의 땅에만 솟게 할 수 있습니다'
             : mech?.type === 'fieldBuild' ? '포대 비계는 내 병력 곁(빛 원 안)의 땅에, 전투 공병이 있을 때만 세울 수 있습니다 (짓는 중인 비계가 있으면 다 지은 뒤에)'
@@ -652,6 +653,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'echoClone' ? '분신을 불러낼 내 병력이 모인 곳을 누르세요'
                 : mech.type === 'burrowNet' ? '굴 입구를 팔 곳을 누르세요 (내 병력 곁만). 입구가 둘 이상이면 병력이 땅속으로 오갑니다'
                 : mech.type === 'ambushMark' ? '매복할 구역을 누르세요 (내 병력 곁만). 안의 내 병력이 땅속에 숨어 첫 공격이 세집니다'
+                : mech.type === 'echoStake' ? `말뚝을 박을 곳을 누르세요 (내 병력 곁만, 최대 ${mech.maxStakes}개). 둘레의 적은 더 아프게 맞고 숨지 못합니다`
                 : mech.type === 'wailingBell' ? `종을 세울 곳을 누르세요 (내 병력 곁만, 최대 ${mech.maxBells}개). 세운 종을 누르면 울려 둘레의 적이 달아납니다`
                 : mech.type === 'tentacle' ? '촉수를 솟게 할 곳을 누르세요 (내 병력 곁만). 곁의 가장 큰 적을 감아 묶습니다'
                 : mech.type === 'fieldBuild' ? '포대를 지을 곳을 누르세요 (내 병력 곁만). 가까운 공병이 걸어가 짓습니다'
@@ -669,7 +671,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
             <b style={{ color: '#ffd166' }}>궁극기 · {ultDefOf(s, 'player')!.name}</b>
             <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>
-              {ultDefOf(s, 'player')!.targeting.type === 'line' ? '시작점을 누르고 방향으로 끈 뒤 손을 떼면 발동' : '지도에서 쓸 곳을 누른 채 맞추고 손을 떼면 발동'}
+              {ultDefOf(s, 'player')!.special?.kind === 'abyssShot' ? '쏠 쪽을 누른 채 맞추고 손을 떼면 겨누기 시작 (3초 뒤 발사)' : ultDefOf(s, 'player')!.targeting.type === 'line' ? '시작점을 누르고 방향으로 끈 뒤 손을 떼면 발동' : '지도에서 쓸 곳을 누른 채 맞추고 손을 떼면 발동'}
             </span>
           </span>
           <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => setAimingSlot(null)}>조준 취소</button>

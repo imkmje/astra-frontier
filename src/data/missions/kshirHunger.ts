@@ -108,6 +108,7 @@ const mission: MissionDef = {
     { id: 'r2', trigger: { type: 'time', at: 60 }, who: '크쉬르', text: '…냄새. 안다. 같이 사냥했다. 오래전.' },
     { id: 'r3', trigger: { type: 'time', at: 100 }, who: '룩', text: '저 짐승들, 크쉬르의 형제였답니다. 쏘기 전에 한 번만 생각하죠. 그리고 쏩시다. 마을엔 애들이 있으니까.' },
     { id: 'r4', trigger: { type: 'time', at: 240 }, who: '크쉬르', text: '…배고프다. 나도. 하지만. 참는다.', tone: 'warn' },
+    { id: 'r4b', trigger: { type: 'time', at: 270 }, who: '스카디', text: '크쉬르 냄새가 흔들린다. 옆에 서라. 사냥꾼은 혼자 참게 두는 게 아니다.' },
     { id: 'r5', trigger: { type: 'time', at: 300 }, who: '로건', text: '크쉬르, 괜찮아요? 숨이 거칠어요. …물러나 있어도 돼요. 아무도 뭐라 안 해요.' },
     { id: 'r6', trigger: { type: 'time', at: 360 }, who: '크쉬르', text: '…아니. 내가. 끝낸다. 형제들. 배고픈 채로. 두지 않는다.' },
     { id: 'r7', trigger: { type: 'afterObjective', objectiveId: 'hunt', delay: 2 }, who: '오드라', text: '굴이. 무너진다. 아래로. 와라. 길. 열었다.', tone: 'warn' },

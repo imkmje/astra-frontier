@@ -19,6 +19,7 @@ import type { GameLoop } from '../engine/loop';
 import { castSkill, commandAttack, commandMove, heroBoundSlot } from '../engine/simulation';
 import { heroCastCheck, heroDefOf, heroUnit } from '../engine/hero';
 import { ULT_SLOT, castUlt, ultDefOf, ultRadius } from '../engine/ultimate';
+import { lineToEdge } from '../engine/ultRun';
 import { MECHANIC_SLOT, mechanicAimRadius, mechanicPlaceZones, mechanicTargetValid, useMechanicAt } from '../engine/mechanics';
 import { defenseAt, placeDefense, placementProblem } from '../engine/defenses';
 import { bellOwner, ringBell } from '../engine/bell';
@@ -165,6 +166,17 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         const w = toWorld(screen);
         const u = ultDefOf(loop.state, 'player');
         const m = loop.ctx.mission.map;
+        if (u?.targeting.type === 'line' && u.special?.kind === 'abyssShot') {
+          // 5.14 테레스 천 길 아래의 화살: 테레스에서 손가락 쪽으로 지도 끝까지
+          const h = heroUnit(loop.state);
+          const from = h?.pos ?? w;
+          const dir = Math.atan2(w.y - from.y, w.x - from.x);
+          loop.overlay.aim = {
+            pos: { ...from }, dir, targeting: { ...u.targeting, length: Math.max(40, Math.hypot(lineToEdge(loop.ctx, from, dir).x - from.x, lineToEdge(loop.ctx, from, dir).y - from.y)) }, color: '#ff6b5a',
+            valid: !!h && w.x >= 0 && w.y >= 0 && w.x <= m.width && w.y <= m.height,
+          };
+          return;
+        }
         if (u?.targeting.type === 'line') {
           // 4.51 선 궁극기(모함 통과): 끌었다면 끈 곳에서 그 방향으로, 탭이면 기지 → 지점 방향으로 그 지점을 가운데 두고
           const k = loop.state.areaMul?.player ?? 1;

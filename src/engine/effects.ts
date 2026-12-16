@@ -10,6 +10,7 @@ import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
 import { mstate } from './mechanics';
 import { tunnelRecall } from './deep';
+import { coneBlast, ECHO_COLOR, harpoonStrike, tremorTick } from './stake';
 import { addTakenBuff, applyFear, FEAR_COLOR, KNELL_KEY, nearestDread } from './fear';
 import { matchesFilter, refreshUnitStats } from './stats';
 import { inUltOf, ULT_BOSS_MUL } from './ultPower';
@@ -284,6 +285,33 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       }
       emit(s, 'ring', fx.pos, '#efe2b8', { life: 0.8, size: e.radius * 2 });
       fx.done = true;
+      return;
+    }
+    case 'harpoon': {
+      // 5.14 작살 꿰기 (테레스): 선 위 첫 적을 꿰어 끌어온다
+      harpoonStrike(s, ctx, fx.pos, fx.dir, e, fx.scale, (u) => bossK(fx, u), fx.fromUid ?? null);
+      fx.done = true;
+      return;
+    }
+    case 'cone': {
+      // 5.14 뼈 산탄 (테레스): 부채꼴로 흩뿌린다
+      coneBlast(s, ctx, fx.pos, fx.dir, e, fx.scale, (u) => bossK(fx, u), fx.fromUid ?? null);
+      fx.done = true;
+      return;
+    }
+    case 'tremor': {
+      // 5.14 땅울림 경보 (테레스): 0.25초마다 안의 적을 느리게 하고 드러낸다
+      if (fx.ticks === 0) {
+        emit(s, 'ring', fx.pos, ECHO_COLOR, { life: 0.9, size: e.radius * 2 });
+        emit(s, 'debris', fx.pos, '#6a5a44', { count: 14, speed: e.radius * 1.2, life: 0.7, size: 2.6 });
+        addShake(s, 0.15);
+      }
+      while (fx.elapsed >= fx.ticks * 0.25 && fx.ticks * 0.25 < e.duration) {
+        fx.ticks++;
+        tremorTick(s, fx.pos, e.radius, e.slow, 0.4);
+        if (fx.ticks % 4 === 0) emit(s, 'ring', fx.pos, ECHO_COLOR, { life: 0.6, size: e.radius * 2 });
+      }
+      if (fx.elapsed >= e.duration) fx.done = true;
       return;
     }
     case 'buff': {

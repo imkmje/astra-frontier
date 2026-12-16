@@ -83,6 +83,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
     const by = s.units.find((x) => x.uid === attackerUid);
     if (by?.stats.dread) dmg *= 1 + by.stats.dread;
   }
+  // 5.14 울림 말뚝 (테레스): 말뚝 곁의 적은 더 아프게 맞는다
+  if (u.stakedUntil !== undefined && u.stakedUntil > s.time) dmg *= 1 + (u.stakeVuln ?? 0);
   // 4.47 결투: 결투 상대에게서는 더 세게, 다른 적에게서는 덜 맞는다
   if (u.duel && s.time < u.duel.until) dmg *= attackerUid === u.duel.partner ? u.duel.partnerMul : u.duel.otherMul;
   // 위상 회피 (3.5 위상 기원): 일정 간격마다 큰 공격 한 번을 몸을 비켜 흘린다. 장판처럼 잔피해(5 미만)에는 쓰지 않는다
@@ -357,6 +359,25 @@ export function damageArea(
  * 사거리 안 가장 가까운 적. 단, 공격하지 않는 유닛(수리 드론 등)은 최후순위:
  * 사거리 안에 싸우는 유닛이 하나도 없을 때만 노린다. (범위 피해에는 그대로 맞는다)
  */
+/** 5.14 울림 말뚝 (테레스): 말뚝 곁의 적을 노릴 때 더 닿는 사거리 (stakeReach 가 있는 유닛만) */
+export function reachTo(s: BattleState, u: UnitState, t: UnitState | null | undefined): number {
+  return u.stats.stakeReach && t && (t.stakedUntil ?? 0) > s.time ? u.stats.stakeReach : 0;
+}
+
+/** 5.14 말뚝 곁의 적 가운데 사거리(range + stakeReach) 안에서 가장 가까운 것 (숨은 적은 말뚝이 이미 드러냈다) */
+export function findStakedEnemy(s: BattleState, u: UnitState, range: number): UnitState | null {
+  const reach = u.stats.stakeReach ?? 0;
+  if (!reach) return null;
+  let best: UnitState | null = null;
+  let bestD = (range + reach) ** 2;
+  for (const o of s.units) {
+    if (o.side === u.side || o.hp <= 0 || !((o.stakedUntil ?? 0) > s.time)) continue;
+    const d = dist2(o.pos, u.pos) - o.radius * o.radius;
+    if (d < bestD) { bestD = d; best = o; }
+  }
+  return best;
+}
+
 /** 숨은 유닛이 드러나는 거리 (3.34) */
 export const VEIL_REVEAL = 90;
 
@@ -477,7 +498,7 @@ export function updateWeapons(s: BattleState, ctx: BattleCtx, units: Map<number,
     const want = Math.atan2(aimAt.y - u.pos.y, aimAt.x - u.pos.x);
     u.turretAngle = rotateToward(u.turretAngle, want, TURN_RATE * dt);
 
-    const range = u.stats.attackRange + (target ? target.radius : ctx.pointDefs.get(u.targetPointId!)?.radius ?? 0);
+    const range = u.stats.attackRange + (target ? target.radius + reachTo(s, u, target) : ctx.pointDefs.get(u.targetPointId!)?.radius ?? 0);
     if (dist2(aimAt, u.pos) > range * range) continue;
     if (Math.abs(angleDiff(u.turretAngle, want)) > AIM_TOLERANCE || u.cooldown > 0) continue;
 

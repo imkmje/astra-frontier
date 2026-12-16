@@ -86,6 +86,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'bell-ready', now: true, title: '흐느끼는 종 준비 완료', text: '깜빡이는 [종 세우기]를 누른 뒤, 내 병력이 싸우는 곳 가까이를 누르세요. 종이 서면 지도에서 그 종을 직접 누르거나 장치 단추를 눌러 울립니다. 종소리를 들은 적은 겁에 질려 달아나고, 공포가 풀린 뒤에도 한동안 피해를 더 받습니다.' }
         : { key: 'bell-charge', now: false, title: '오연의 고유 장치: 흐느끼는 종', text: '[흐느끼는 종] 막대가 다 차면 싸우는 곳에 장례 종을 세울 수 있어요(최대 2개). 병력을 한꺼번에 몰고 다녀도 괜찮아요. 적이 몰려들면 종을 눌러 울리기만 하면 됩니다.' };
+    case 'echoStake':
+      return s.mechanic.charge >= 1
+        ? { key: 'stake-ready', now: true, title: '울림 말뚝 준비 완료', text: '깜빡이는 [울림 말뚝]을 누른 뒤, 내 병력이 싸우는 곳 앞쪽을 누르세요. 말뚝 둘레의 적은 받는 피해가 늘고, 땅속이나 그늘에 숨지 못합니다. 테레스는 말뚝 곁의 적을 더 멀리서 맞힙니다.' }
+        : { key: 'stake-charge', now: false, title: '테레스의 고유 장치: 울림 말뚝', text: '[울림 말뚝] 막대가 다 차면 싸우는 곳에 뼈 말뚝을 박을 수 있어요(최대 3개). 테레스는 같은 적을 잇달아 맞힐수록 더 세게 박히니, 큰 적 하나를 끝까지 노리게 두세요.' };
     case 'ambushMark':
       return s.mechanic.charge >= 1
         ? { key: 'ambush-ready', now: true, title: '매복 표식 준비 완료', text: '깜빡이는 [매복 표식]을 누른 뒤, 적이 지나갈 길목의 내 병력을 누르세요. 그 안의 병력이 곧바로 땅속에 숨고, 적이 다가오면 솟구쳐 첫 공격을 훨씬 세게 넣고 맞은 적을 굳게 합니다.' }

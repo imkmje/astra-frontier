@@ -183,6 +183,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '긴 종소리', describe: (n) => `종소리 공포 시간 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'wailingBell' ? { ...m, fear: m.fear * (1 + 0.04 * n) } : m) },
   },
+  teres: {
+    troops: { name: '먼 말뚝 울림', describe: (n) => `말뚝 둘레 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'echoStake' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },
+    command: { name: '빠른 깎기', describe: (n) => `울림 말뚝 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'echoStake' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '깊은 떨림', describe: (n) => `말뚝 곁 적이 받는 피해 +${pct(0.01 * n)}`,
+      mechanic: (m, n) => (m.type === 'echoStake' ? { ...m, vuln: m.vuln + 0.01 * n } : m) },
+  },
   ursha: {
     troops: { name: '긴 촉수', describe: (n) => `심연 촉수가 감는 거리 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'tentacle' ? { ...m, grabRadius: m.grabRadius * (1 + 0.03 * n) } : m) },

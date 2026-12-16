@@ -24,6 +24,7 @@ import { airCenter, grabbable, grabGain, grabGiant, liveTanker, useScrapGrab, us
 import { engineersOf, fieldBatteries, fieldSite } from '../engine/field';
 import { liveMouths } from '../engine/deep';
 import { liveBells, readyBells, ringAll } from '../engine/bell';
+import { liveStakes } from '../engine/stake';
 
 interface Props {
   state: BattleState;
@@ -370,6 +371,17 @@ export function MechanicButton({ state: s, selected, aiming, onAim, onToggleSieg
       if (!ready) { onToast(`${m.name} 충전 중입니다`); return; }
       onAim();
     };
+  } else if (m.type === 'echoStake') {
+    // 5.14 테레스: 충전 막대 · 서 있는 말뚝 수
+    const n = liveStakes(s).length;
+    fill = s.mechanic.charge;
+    ready = s.mechanic.charge >= 1;
+    const tag = ` · 말뚝 ${n}/${m.maxStakes}`;
+    sub = ready ? `박을 수 있음${tag}` : `충전 ${Math.floor(s.mechanic.charge * 100)}%${tag}`;
+    onClick = () => {
+      if (!ready) { onToast('울림 말뚝 충전 중입니다'); return; }
+      onAim();
+    };
   } else if (m.type === 'wailingBell') {
     // 5.13 오연: 충전이 차 있으면 종을 세우고, 아니면 울릴 수 있는 종을 모두 울린다 (태블릿에서 종을 직접 눌러도 울림)
     const bells = liveBells(s);
@@ -457,6 +469,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'phaseDash' ? (m.chill ? `막대가 다 차면 버튼을 누른 뒤 ${c?.hero?.callName ?? ''} 곁(${m.maxDistance} 안)의 한 곳을 누르기. ${josa(c?.hero?.callName ?? '', '이/가')} 그곳까지 내달리며 길 위의 적을 꿰뚫고 얼립니다. 더 먼 곳을 누르면 걸어가다 닿는 거리에서 내달립니다` : `막대가 다 차면 버튼을 누른 뒤 이온 곁(${m.maxDistance} 안)의 한 곳을 누르기. 이온이 그곳으로 건너뛰며 길 위의 적을 벱니다. 더 먼 곳을 누르면 걸어가다 닿는 거리에서 건너뜁니다`)
     : m.type === 'descent' ? `막대가 다 차면 버튼을 누른 뒤 엑스마키나 곁(${m.maxDistance} 안)의 한 곳을 누르기. ${m.rise}초 동안 하늘로 솟았다가 그곳에 내리꽂혀 둘레(${m.radius})의 적을 멈추고 아군을 고칩니다`
     : m.type === 'soulHarvest' ? `막대가 다 차면 버튼을 누른 뒤 카론 곁(${m.castRange} 안)의 한 곳을 누르기. 그 둘레의 내 병력 가운데 약한 것부터 ${m.maxUnits}기를 바칩니다`
+    : m.type === 'echoStake' ? `막대가 다 차면 버튼을 누른 뒤 아군 곁(${m.maxDistance} 안)을 눌러 말뚝을 박습니다(최대 ${m.maxStakes}개, 넘치면 가장 오래된 것이 무너짐). 말뚝 둘레(${m.radius})의 적은 받는 피해가 ${Math.round(m.vuln * 100)}% 늘고 숨지 못하며, 테레스는 그 적에게 더 멀리 닿습니다`
     : m.type === 'wailingBell' ? `막대가 다 차면 버튼을 누른 뒤 아군 곁(${m.maxDistance} 안)을 눌러 종을 세웁니다(최대 ${m.maxBells}개). 세운 종을 지도에서 직접 누르거나, 충전 중에 버튼을 누르면 종이 울려 둘레(${m.radius})의 적이 ${m.fear}초 동안 달아납니다. 종마다 ${m.ringCooldown}초 쉽니다`
     : m.type === 'dropBeacon' ? '버튼을 누른 뒤 지도에서 강하 지점을 고르기 (충전 없음)'
     : m.type === 'orbitalShip' ? `버튼을 누르면 화면 위쪽에 ${SHIP_ACTIONS.map((k) => `${SHIP_LABEL[k]}(${m[k].cost})`).join('·')}이 나옵니다. 하나를 고른 뒤 지도를 누르면, 표시된 자리에 잠시 뒤 내려옵니다. 포격은 어디든, 보급·방어막은 아군 곁에만`

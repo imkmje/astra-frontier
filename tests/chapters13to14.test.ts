@@ -287,15 +287,18 @@ describe('기록·대사·업적', () => {
     expect(outroWithCommander(byId('blackMother'), odra)!.at(-2)).toEqual({ who: '오드라', text: COMMANDER_LINES.odra.ch14_end });
   });
 
-  it('지키는 줄거리 원칙: 천인은 나오지 않는다', () => {
-    const texts: string[] = [];
-    for (const id of OURS) {
+  it('줄거리 원칙 (5.14 바뀜): 천인은 내려오지 않고 지켜보기만 한다. 13~14장에는 흰 빛 한 번, 선주와 묶지 않는다', () => {
+    const lines = OURS.flatMap((id) => {
       const m = byId(id);
-      texts.push(m.briefing, ...[...(m.dialogue?.intro ?? []), ...(m.dialogue?.outro ?? []), ...(m.radioScript ?? [])].map((l) => l.text));
-    }
-    for (const v of Object.values(COMMANDER_LINES)) for (const k of ['ch13_start', 'ch13_end', 'ch14_start', 'ch14_end'] as const) if (v[k]) texts.push(v[k]!);
-    texts.push(...CODEX.filter((e) => OURS.includes(e.unlock)).map((e) => e.body));
-    for (const t of texts) expect(t).not.toMatch(/천인/);
+      return [...(m.dialogue?.intro ?? []), ...(m.dialogue?.outro ?? []), ...(m.radioScript ?? [])];
+    });
+    const celestial = lines.filter((l) => /천인|흰 빛/.test(l.text) || l.who.includes('천인'));
+    expect(celestial.length).toBeGreaterThanOrEqual(1);
+    expect(celestial.length).toBeLessThanOrEqual(3);
+    // 천인이 나오는 줄은 선주 이야기와 섞지 않는다 (선주가 어디로 갔는지 짐작하게 하지 않는다)
+    for (const l of celestial) expect(l.text).not.toMatch(/선주/);
+    expect(OURS.map((id) => byId(id).briefing).join(' ')).not.toMatch(/천인/);
+    for (const e of CODEX.filter((x) => OURS.includes(x.unlock))) expect(e.body).not.toMatch(/천인/);
   });
 
   it('13·14장 업적과 보상 색', () => {

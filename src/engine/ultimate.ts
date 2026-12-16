@@ -117,7 +117,7 @@ export function canUlt(s: BattleState, who: MechanicOwner = 'player'): UltCastRe
   const ult = ultDefOf(s, who);
   if (!st || !ult) return { ok: false, reason: 'locked' };
   if (st.charge < 1) return { ok: false, reason: 'charge' };
-  if (ult.atHero || ult.special?.kind === 'meteorDive') { const h = heroUnit(s, who); if (!h || h.hp <= 0) return { ok: false, reason: 'hero' }; }
+  if (ult.atHero || ult.special?.kind === 'meteorDive' || ult.special?.kind === 'abyssShot') { const h = heroUnit(s, who); if (!h || h.hp <= 0) return { ok: false, reason: 'hero' }; }
   // (4.68) 레녹스 비행 포격: 둘레에 적이 하나도 없으면 10초 동안 아무것도 못 쏘고 게이지만 날린다 → 막는다
   if (ult.special?.kind === 'skyStrike') {
     const h = heroUnit(s, who);
@@ -211,6 +211,14 @@ export function aiUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner = 'ally
     if (n >= ULT_AI_MIN * 0.6 || bossNear) castUlt(s, ctx, who, h.pos);
     return;
   }
+  // 5.14 천 길 아래의 화살 (테레스): 테레스에서 지도 끝까지 한 줄 — 그 줄에 가장 많이(보스는 4기로) 걸리는 방향
+  if (ult.special?.kind === 'abyssShot') {
+    const h = heroUnit(s, who);
+    if (!h || h.hp <= 0) return;
+    const aim = abyssAim(h.pos, ult.special.width, foes);
+    if (aim && (aim.score >= ULT_AI_MIN * 0.6 || aim.boss)) castUlt(s, ctx, who, { x: h.pos.x + Math.cos(aim.dir) * 200, y: h.pos.y + Math.sin(aim.dir) * 200 }, aim.dir);
+    return;
+  }
   // 적이 가장 많이 몰린 곳 (후보는 적 자리)
   let best: Vec2 | null = null, bestN = 0;
   for (const c of foes) {
@@ -227,6 +235,25 @@ export function aiUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner = 'ally
     return;
   }
   castUlt(s, ctx, who, best);
+}
+
+/** 5.14 한 줄 궁극기가 가장 많이 맞히는 방향 (후보: 적마다 그쪽 방향). 보스가 걸리면 boss */
+export function abyssAim(from: Vec2, width: number, foes: UnitState[]): { dir: number; score: number; boss: boolean } | null {
+  let best: { dir: number; score: number; boss: boolean } | null = null;
+  for (const c of foes) {
+    const dir = Math.atan2(c.pos.y - from.y, c.pos.x - from.x);
+    const cx = Math.cos(dir), cy = Math.sin(dir);
+    let score = 0, boss = false;
+    for (const f of foes) {
+      const fx = f.pos.x - from.x, fy = f.pos.y - from.y;
+      if (fx * cx + fy * cy < -f.radius) continue;
+      if (Math.abs(fx * -cy + fy * cx) > width / 2 + f.radius) continue;
+      score += weight(f);
+      if ((unitById.get(f.defId)?.tags ?? []).includes('boss')) boss = true;
+    }
+    if (!best || score > best.score) best = { dir, score, boss };
+  }
+  return best;
 }
 
 /** 화면 안내: 해금 레벨 미만이면 잠김, 궁극기가 없는 사령관은 없음 */

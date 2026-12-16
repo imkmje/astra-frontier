@@ -9,8 +9,8 @@ const heroes = commanders.filter((c) => c.hero);
 const hero = (id: string) => commanderById.get(id)!.hero!;
 
 describe('5.12 영웅 단계 완화', () => {
-  it('영웅형 사령관은 여덟이고, 모두 단계 문턱이 다섯 칸으로 차례대로 커진다', () => {
-    expect(heroes.map((c) => c.id).sort()).toEqual(['bran', 'charon', 'exmachina', 'halvar', 'ion', 'lennox', 'velo', 'zarkan']);
+  it('영웅형 사령관은 아홉이고, 모두 단계 문턱이 다섯 칸으로 차례대로 커진다', () => {
+    expect(heroes.map((c) => c.id).sort()).toEqual(['bran', 'charon', 'exmachina', 'halvar', 'ion', 'lennox', 'teres', 'velo', 'zarkan']);
     for (const c of heroes) {
       const k = c.hero!.rankKills;
       expect(k.length).toBe(5);
