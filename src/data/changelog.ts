@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.18.2', date: '2026-12-16', kind: 'patch', title: '오연 초상화 눈 가림',
+    changes: [
+      { category: '변경', text: '오연 초상화에서 빛나는 보랏빛 눈을 없앴습니다. 흰 삼베 면사포가 눈가까지 덮어 얼굴은 윤곽만 비칩니다.' },
+    ],
+  },
+  {
     version: '5.18.1', date: '2026-12-16', kind: 'patch', title: '아우레아 초상화 다시 그림',
     changes: [
       { category: '변경', text: '아우레아 초상화를 다시 그렸습니다. 엑스마키나처럼 얼굴이 보이지 않도록, 금으로 메운 금이 간 상아빛 두건을 깊이 눌러쓰고 두건 안에는 옅은 빛만 남겼습니다.' },
