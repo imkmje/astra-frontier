@@ -34,6 +34,7 @@ import type { KitId } from './originKits';
 import { kitFor } from './originKits';
 import { bake, type BakedModel, type BakedPart } from './bake';
 import { buildMechPose, hasMech, SHOOT_POSE, type MechId } from './mechKit';
+import { bendModel, GEN_ATK_DUR, GEN_ATK_FRAME, GEN_ATK_STEPS, GEN_IDLE_FRAME, genAttackPick, idleWeight, isGenFrame } from './motion';
 import { buildShip, SHIP_UNITS } from './shipKit';
 import { occlude } from './occlusion';
 import { buildKitTurret, TURRET_UNITS } from './turretKit';
@@ -82,6 +83,7 @@ export const LIVERIES: Record<string, Livery> = {
   kshir: { id: 'kshir', hull: 0x5e3a30, dark: 0x24140f, accent: 0xff7a4a },          // 겹턱: 검붉은 갑각, 핏빛 주홍
   exmachina: { id: 'exmachina', hull: 0xf2efe8, dark: 0x3a3a44, accent: 0xffd77a },  // 집행자: 흰 도자기, 금빛 테
   ursha: { id: 'ursha', hull: 0x4a5a66, dark: 0x1c242c, accent: 0x9fd8e8 },          // 심연의 손: 깊은 바다 회청, 차가운 백청
+  oyeon: { id: 'oyeon', hull: 0x8a8478, dark: 0x2a2620, accent: 0xc8b27a },          // 종지기: 바랜 삼베 잿빛, 녹슨 청동 금빛
   zarkan: { id: 'zarkan', hull: 0x7a5a52, dark: 0x2e2220, accent: 0xff4d5e },        // 맨주먹의 투사: 갑각빛 살, 검붉은 그늘, 진홍 맥동
   halvar: { id: 'halvar', hull: 0x7d8ea4, dark: 0x2e3a4a, accent: 0x7fb0ff },        // 창잡이: 잿빛 강철, 빙하 푸른빛
   aster: { id: 'aster', hull: 0x8c7866, dark: 0x3a2c26, accent: 0xff7b54 },          // 궤도 함장: 그을린 청동 선체, 산호빛 추진기
@@ -224,6 +226,8 @@ const STASIS_TINT = [1.1, 1.35, 2.6] as const;
 const ELITE_TINT = [2.7, 1.75, 0.6] as const;
 /** 5.6 혈흔 추적 표식: 붉게 물든 사냥감 */
 const BLOOD_TINT = [2.6, 0.7, 0.7] as const;
+/** 5.13 공포 (오연 종소리): 핏기 가신 잿빛 보라 */
+const FEAR_TINT = [1.7, 1.55, 2.2] as const;
 
 /**
  * 테두리 빛: 비스듬히 보이는 가장자리만 팀 색으로 빛나게 한다 (멀리서도 피아 구분).
@@ -850,7 +854,18 @@ const deathOn = !(typeof location !== 'undefined' && location.search.includes('n
 function lerpAngle(a: number, b: number, k: number): number { let d = b - a; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return a + d * k; }
 
 /** 화면 방향 시안: 유닛 크기 배율 */
-export const unitLook = { scale: 1, allyCool: 0, rim: 0, player: '#3fb4ff', enemy: '#ff6a2a', /** 개척 전선 모델을 쓴다 */ frontier: false };
+export const unitLook = { scale: 1, allyCool: 0, rim: 0, player: '#3fb4ff', enemy: '#ff6a2a', /** 개척 전선 모델을 쓴다 */ frontier: false,
+  /** 5.14 움직임 1차(보통 병력의 공격 동작·숨쉬기·움찔): ?nomotion 이나 화질 '낮음'이면 끈다 */ motion: true };
+
+/**
+ * 5.14 움직임 1차를 받는 병력: 0 없음 · 1 숨쉬기만(휘두르는 기사처럼 제 공격 자세가 있는 것) · 2 공격 동작 + 숨쉬기.
+ * 보병·보행 기갑(사람 모양·다리 기계)만. 영웅처럼 손으로 지은 동작이 있는 병종은 그것을 쓴다.
+ */
+export function genMotionOf(kind: ModelKind, defId: string): 0 | 1 | 2 {
+  if (!unitLook.motion || !unitLook.frontier || (kind !== 'soldier' && kind !== 'walker')) return 0;
+  if (ATTACK_UNITS.has(defId) || IDLE_UNITS.has(defId) || EXM_UNITS.has(defId) || DIVE_UNITS.has(defId)) return 0;
+  return SWING_UNITS.has(defId) ? 1 : 2;
+}
 
 export class UnitLayer {
   private pools = new Map<string, Pool>();
@@ -915,6 +930,14 @@ export class UnitLayer {
     const key = `${kind}:${variant}:${lv.id}:${f}:${sig}`;
     let tpl = this.tpls.get(key);
     if (!tpl) {
+      // 5.14 움직임 1차 자세: 이미 구운 모양을 휘어 만든다 (모델을 새로 짓지 않아 싸다).
+      // 보행 기계의 공격 세 장은 원래 쏘기 자세(팔을 든 모습)에서, 나머지는 서 있는 모양에서
+      if (isGenFrame(f)) {
+        const st = this.tplOf(kind, variant, lv, f < GEN_IDLE_FRAME && mechFor(kind, variant, lv, sig) ? SHOOT_FRAME : -1, sig);
+        tpl = { model: bendModel(st.model, f), base: st.base };
+        this.tpls.set(key, tpl);
+        return tpl;
+      }
       emblemNext = wantsEmblem(kind, variant, lv) && !(sig.startsWith('um:') && SOLO_UNITS.has(sig.slice(3))) ? { lv, backing: variant !== 'bio' } : null;
       try { tpl = buildTemplate(kind, variant, lv, f === SHOOT_FRAME ? SHOOT_POSE : f >= EXM_FRAME ? exmPh(f) : f >= DIVE_FRAME ? F.DIVE_POSE + (f - DIVE_FRAME) / F.DIVE_STEPS : f >= IDLE_FRAME ? IDLE_POSE + (f - IDLE_FRAME) / IDLE_STEPS : f >= ATTACK_FRAME ? ATTACK_POSE + (f - ATTACK_FRAME) / ATTACK_STEPS : f < 0 ? -1 : f / F.WALK_FRAMES, sig); } finally { emblemNext = null; }
       if (f >= 0) tpl.model.footprint = this.tplOf(kind, variant, lv, -1, sig).model.footprint;
@@ -928,7 +951,11 @@ export class UnitLayer {
     const fr = [-1];
     if (!unitLook.frontier) return fr;
     if (KNIGHT_STRIDE[def.id] ?? WALK_STRIDE[kind]) for (let i = 0; i < F.WALK_FRAMES; i++) fr.push(i);
-    if (SWING_UNITS.has(def.id) || mechFor(kind, l.variant, l.livery, l.sig)) fr.push(SHOOT_FRAME);
+    const gen = genMotionOf(kind, def.id);
+    // 5.14: 공격 동작을 받는 보행 기계는 쏘기 한 장 대신 세 장 (아래)
+    if (SWING_UNITS.has(def.id) || (gen !== 2 && mechFor(kind, l.variant, l.livery, l.sig))) fr.push(SHOOT_FRAME);
+    if (gen === 2) for (let i = 0; i < GEN_ATK_STEPS; i++) fr.push(GEN_ATK_FRAME + i);
+    if (gen) fr.push(GEN_IDLE_FRAME);
     if (ATTACK_UNITS.has(def.id)) for (let i = 0; i < ATTACK_STEPS; i++) fr.push(ATTACK_FRAME + i);
     if (IDLE_UNITS.has(def.id)) for (let i = 0; i < IDLE_STEPS; i++) fr.push(IDLE_FRAME + i);
     if (DIVE_UNITS.has(def.id)) for (let i = 0; i < F.DIVE_STEPS; i++) fr.push(DIVE_FRAME + i);
@@ -1012,6 +1039,35 @@ export class UnitLayer {
     return s.w;
   }
 
+  /** 5.14 이 유닛의 자세 묶음이 다 구워져 섞어 그릴 수 있는가 */
+  private readyMemo = new Map<number, { s: number; v: boolean }>();
+  private animReady(kind: ModelKind, def: UnitDef, u: UnitState): boolean {
+    if (!blendOn) return false;
+    // 한 화면에 유닛마다 여러 번 묻는다 (보병은 사람마다) → 한 번만 셈
+    const m = this.readyMemo.get(u.uid);
+    if (m && m.s === this.stamp) return m.v;
+    const v = this.animReady0(kind, def, u);
+    if (m) { m.s = this.stamp; m.v = v; } else this.readyMemo.set(u.uid, { s: this.stamp, v });
+    return v;
+  }
+  private animReady0(kind: ModelKind, def: UnitDef, u: UnitState): boolean {
+    const l = this.look(u, def);
+    const g = this.anims.get(`${kind}:${l.variant}:${l.livery.id}:${l.sig}`);
+    // 서 있는 모양과 새 자세가 한 묶음에 들어 있어야 섞을 수 있다
+    const p = g?.by.get(-1);
+    return !!p && g!.by.get(GEN_IDLE_FRAME) === p;
+  }
+  /** 5.14 맞았을 때 움찔하는 정도 (0~1): 맞은 순간 빠르게 젖혔다가 천천히 돌아온다 */
+  private flinch = new Map<number, { v: number; t: number }>();
+  private flinchOf(u: UnitState, t: number): number {
+    const want = Math.min(1, u.hitFlash / 0.12);
+    let f = this.flinch.get(u.uid);
+    if (!f) { if (want <= 0) return 0; f = { v: 0, t }; this.flinch.set(u.uid, f); }
+    const dt = Math.min(0.1, Math.max(0, t - f.t)); f.t = t;
+    f.v += (want - f.v) * (1 - Math.exp(-dt * (want > f.v ? 40 : 9)));
+    if (want <= 0 && f.v < 0.01) { this.flinch.delete(u.uid); return 0; }
+    return f.v;
+  }
   /** frameOf 가 함께 알려 주는 '다음 자세'와 섞는 비율 (4.79) */
   private nb = -1;
   private nf = 0;
@@ -1054,10 +1110,25 @@ export class UnitLayer {
     }
     const stride = KNIGHT_STRIDE[def.id] ?? WALK_STRIDE[kind];
     if (!unitLook.frontier || !stride) return -1;
+    // 5.14 움직임 1차: 쏜 순간(반동이 새로 튄 때)을 걸을 때도 적어 두고, 서 있으면 공격 동작을 보인다
+    const gen = genMotionOf(kind, def.id);
+    let atkP = -1;
+    if (gen === 2) {
+      const prev = this.lastRecoil.get(u.uid) ?? 0;
+      if (u.recoil > prev + 0.2) this.atkAt.set(u.uid, t);
+      if (k === 0) this.lastRecoil.set(u.uid, u.recoil);
+      const at = this.atkAt.get(u.uid);
+      // 보병 한 조는 사람마다 조금씩 늦게 (셋이 한 몸처럼 움직이지 않게)
+      if (at !== undefined) atkP = (t - at - k * 0.06) / GEN_ATK_DUR[kind as 'soldier' | 'walker'];
+    }
     const v = Math.hypot(u.vel.x, u.vel.y) * 0.1; // m/s
     if (v < 0.15) {
+      // 묶음이 아직 다 구워지지 않았으면 새 자세는 건너뛴다 (전투 중에 자세를 한꺼번에 굽느라 멈칫하지 않게)
+      const ready = gen !== 0 && this.animReady(kind, def, u);
+      if (gen === 2 && ready && atkP >= 0 && atkP < 1) { const r = genAttackPick(atkP); this.nb = r.b; this.nf = r.f; return r.a; }
       // 3.41: 보행 기계는 멈춰서 쏘는 순간 사격 자세
-      if (u.recoil > 0.05) { const l = this.look(u, def); if (mechFor(kind, l.variant, l.livery, l.sig)) return SHOOT_FRAME; }
+      if (gen !== 2 && u.recoil > 0.05) { const l = this.look(u, def); if (mechFor(kind, l.variant, l.livery, l.sig)) return SHOOT_FRAME; }
+      if (ready) { this.nb = GEN_IDLE_FRAME; this.nf = idleWeight(t, u.uid, k); return -1; }
       // 4.67: 영웅은 서 있어도 숨쉬듯 움직인다
       if (IDLE_UNITS.has(def.id)) {
         const q = (((t / IDLE_SEC) + u.uid * 0.37) % 1) * IDLE_STEPS, i = Math.floor(q) % IDLE_STEPS;
@@ -1100,6 +1171,7 @@ export class UnitLayer {
       for (const id of this.tilt.keys()) if (!alive.has(id)) this.tilt.delete(id);
       for (const id of this.yaws.keys()) if (!alive.has(id) && !this.deaths.has(id)) this.yaws.delete(id);
       for (const id of this.blendState.keys()) if (!alive.has(id >> 2) && !this.deaths.has(id >> 2)) this.blendState.delete(id);
+      for (const m of [this.lastRecoil, this.atkAt, this.atkN, this.flinch, this.readyMemo]) for (const id of m.keys()) if (!alive.has(id)) m.delete(id);
     }
     // 1차: 종류별 개수 세기(용량 확보)
     const counts = new Map<Pool, number>();
@@ -1146,7 +1218,7 @@ export class UnitLayer {
         if (dg.hide) continue;
         sinkY = v * tpl.model.height * sc * 0.95;
       }
-      const tint = (u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? echoTint(u, now) : u.blood && u.blood.until > now ? BLOOD_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined;
+      const tint = (u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? echoTint(u, now) : u.blood && u.blood.until > now ? BLOOD_TINT : (u.fearUntil ?? 0) > now ? FEAR_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined;
       let X = u.pos.x * 0.1, Z = u.pos.y * 0.1, lift = 0;
       // (4.43) 추진 강하: 엔진에서는 곧장 옮겨졌지만 화면에서는 0.45초 동안 포물선을 그리며 날아간다
       if (u.leapFrom && u.leapAt !== undefined && now - u.leapAt < 0.45) {
@@ -1178,6 +1250,8 @@ export class UnitLayer {
       const flash = 1 + Math.min(1, u.hitFlash / 0.12) * 2.2;
       const mp = u.buffs.length ? morphOf(u, now) : -1;
       const pose = mp >= 0 ? morphPose(mp) : null;
+      // 5.14 맞으면 움찔 뒤로 젖혀진다 (보병·보행 기갑)
+      const fl = (kind === 'soldier' || kind === 'walker') && unitLook.motion && unitLook.frontier ? this.flinchOf(u, t) : 0;
       if (kind === 'soldier') {
         // 보병 한 기 = 세 명 한 조 (삼각 대형). 사람마다 걸음 박자가 조금씩 다르다
         const { variant, livery, sig } = this.look(u, def);
@@ -1191,6 +1265,7 @@ export class UnitLayer {
           const x = X + Math.cos(a) * r * (i === 0 ? 1 : 0.9), z = Z - Math.sin(a) * r;
           _p.set(x, ground(x, z) - sinkY, z);
           _q.setFromAxisAngle(UP, tyaw);
+          if (fl) _q.multiply(_qt.setFromAxisAngle(FWD_AX, fl * (0.1 - i * 0.02)));
           _s.setScalar(sc);
           _m.compose(_p, _q, _s);
           pool.glow(pool.count, flash, tint);
@@ -1219,6 +1294,7 @@ export class UnitLayer {
       }
       // 4.73 유성락: 솟구칠 땐 젖히고, 내리꽂을 땐 창끝을 아래로 크게 숙인다
       if (dv) pitch = dv.pitch;
+      else if (fl) pitch -= fl * 0.045;
       const y = ground(X, Z) + tpl.base + bob + lift + hov - sinkY;
       if (pose?.cocoon) {
         // 고치: 몸 길이·폭·키를 넉넉히 덮는다
@@ -1369,6 +1445,7 @@ export class UnitLayer {
   forget(uids: Iterable<number>): void {
     for (const id of uids) {
       this.deaths.delete(id); this.phase.delete(id); this.lastT.delete(id); this.tilt.delete(id); this.yaws.delete(id);
+      this.lastRecoil.delete(id); this.atkAt.delete(id); this.atkN.delete(id); this.flinch.delete(id); this.readyMemo.delete(id);
       for (let k = 0; k < 4; k++) this.blendState.delete(id * 4 + k);
     }
   }

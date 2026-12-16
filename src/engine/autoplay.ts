@@ -90,7 +90,7 @@ export function autoUpgrade(s: BattleState): boolean {
 
 /* ───────────── 자동 스킬 ───────────── */
 
-const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark']);
+const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear']);
 
 function autoCast(s: BattleState, ctx: BattleCtx): void {
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
@@ -204,6 +204,12 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
 
   // 방벽·범위 버프·범위 회복: 교전 중인 아군 무리 한가운데
   const radius = t.type === 'point' ? t.previewRadius : 120;
+  // 5.13 마지막 배웅: 곧 쓰러질 병력이 모인 곳 (셋 이상)
+  const ward = sk.effects.find((e) => e.kind === 'ward');
+  if (ward && ward.kind === 'ward') {
+    const c = densest(engaged(mine, foes).filter((u) => u.hp < u.stats.maxHp * ward.below), radius);
+    return c && c.score >= 3 ? { pos: c.pos, dir: 0 } : null;
+  }
   const pool = kinds.has('heal') ? mine.filter((u) => u.hp < u.stats.maxHp * 0.6) : engaged(mine, foes);
   const c = densest(pool, radius);
   return c && c.score >= 4 ? { pos: c.pos, dir: 0 } : null;

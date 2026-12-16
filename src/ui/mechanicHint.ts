@@ -82,6 +82,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'net-ready', now: true, title: '지하 갱도 준비 완료', text: '깜빡이는 [지하 갱도]를 누른 뒤, 내 병력 곁의 앞쪽 땅을 누르세요. 굴 입구가 생깁니다(최대 3개). 새로 뽑은 병력은 집결지에서 가장 가까운 입구로 나오고, 입구 곁 병력은 가려는 곳에 더 가까운 입구로 땅속을 건너갑니다.' }
         : { key: 'net-charge', now: false, title: '오드라의 고유 장치: 지하 갱도', text: '[지하 갱도] 막대가 다 차면 굴 입구를 팔 수 있어요. 입구를 두 개 이상 파 두면 병력이 땅속으로 빠르게 오갑니다. 심층족 병력은 2초 동안 가만히 있으면 땅속에 숨습니다.' };
+    case 'wailingBell':
+      return s.mechanic.charge >= 1
+        ? { key: 'bell-ready', now: true, title: '흐느끼는 종 준비 완료', text: '깜빡이는 [종 세우기]를 누른 뒤, 내 병력이 싸우는 곳 가까이를 누르세요. 종이 서면 지도에서 그 종을 직접 누르거나 장치 단추를 눌러 울립니다. 종소리를 들은 적은 겁에 질려 달아나고, 공포가 풀린 뒤에도 한동안 피해를 더 받습니다.' }
+        : { key: 'bell-charge', now: false, title: '오연의 고유 장치: 흐느끼는 종', text: '[흐느끼는 종] 막대가 다 차면 싸우는 곳에 장례 종을 세울 수 있어요(최대 2개). 병력을 한꺼번에 몰고 다녀도 괜찮아요. 적이 몰려들면 종을 눌러 울리기만 하면 됩니다.' };
     case 'ambushMark':
       return s.mechanic.charge >= 1
         ? { key: 'ambush-ready', now: true, title: '매복 표식 준비 완료', text: '깜빡이는 [매복 표식]을 누른 뒤, 적이 지나갈 길목의 내 병력을 누르세요. 그 안의 병력이 곧바로 땅속에 숨고, 적이 다가오면 솟구쳐 첫 공격을 훨씬 세게 넣고 맞은 적을 굳게 합니다.' }

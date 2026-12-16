@@ -1,5 +1,6 @@
 /** 교전: 대상 탐색 · 포탑 회전 · 사격 · 투사체 · 피해 계산 */
 import { ambushStrike, bloodKill, bloodOn, huntDamage } from './deep';
+import { chainFeared, dreadOn, weakenUnit } from './fear';
 import { masteredMechanic } from '../data/mastery';
 import { heroAbsorbPulse, heroCreditKill, isHeroUnit } from './hero';
 import { ultOnKill } from './ultimate';
@@ -77,6 +78,11 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.stats.frontGuard && attackerUid !== null && attackerUid >= 0) dmg *= 1 - guardedBy(s, u, attackerUid);
   // 5.6 혈흔 추적: 크쉬르 병력은 표식 붙은 적을 더 세게 친다
   if (u.blood && attackerUid !== null && attackerUid >= 0 && bloodOn(s, u)) dmg *= huntDamage(s, u, s.units.find((x) => x.uid === attackerUid));
+  // 5.13 종지기 (오연): 공포·겁먹음에 걸린 적은 dread 가 있는 공격에 더 아프게 맞는다
+  if ((u.fearUntil !== undefined || u.buffs.length) && attackerUid !== null && attackerUid >= 0 && dreadOn(s, u)) {
+    const by = s.units.find((x) => x.uid === attackerUid);
+    if (by?.stats.dread) dmg *= 1 + by.stats.dread;
+  }
   // 4.47 결투: 결투 상대에게서는 더 세게, 다른 적에게서는 덜 맞는다
   if (u.duel && s.time < u.duel.until) dmg *= attackerUid === u.duel.partner ? u.duel.partnerMul : u.duel.otherMul;
   // 위상 회피 (3.5 위상 기원): 일정 간격마다 큰 공격 한 번을 몸을 비켜 흘린다. 장판처럼 잔피해(5 미만)에는 쓰지 않는다
@@ -449,6 +455,8 @@ export function updateWeapons(s: BattleState, ctx: BattleCtx, units: Map<number,
     }
     // 변이 변태 중(고치 속)에는 쏘지 않는다
     if (u.buffs.length && inCocoon(u, s.time)) continue;
+    // 5.13 공포에 질린 적은 쏘지도 고치지도 않는다
+    if (u.fearUntil !== undefined && s.time < u.fearUntil) continue;
 
     // 수리 드론: 가장 많이 다친 아군 수리
     if (u.stats.healPerSecond) {
@@ -820,6 +828,9 @@ function tickBurn(s: BattleState, ctx: BattleCtx, u: UnitState): void {
 
 /** (3.33) 감속·정지 탄: 맞은 유닛에 상태를 건다. 구조물(이동 속도 0)은 정지만 받는다 */
 function hitStatus(s: BattleState, u: UnitState, d: ProjectileDef): void {
+  // 5.13 곡소리·사슬 (오연)
+  if (d.weaken) weakenUnit(s, u, d.weaken.amount, d.weaken.duration);
+  if (d.chainFeared) chainFeared(s, u, d.chainFeared);
   if (d.slow && !(s.time < u.slowUntil && u.slowFactor <= d.slow.factor)) {
     u.slowFactor = d.slow.factor; u.slowUntil = s.time + d.slow.duration;
   }

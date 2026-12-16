@@ -13,6 +13,7 @@ import { brawlHero, brawlOf, grabPick, useGrab } from './brawl';
 import { airCenter, grabbable, grabGiant, liveTanker, useScrapGrab, useTanker } from './airSalvage';
 import { ambushTargets, grabTarget, liveMouths } from './deep';
 import { canPlaceFrame } from './field';
+import { liveBells, readyBells, ringBell } from './bell';
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const centroid = (us: UnitState[]): Vec2 => ({
@@ -332,6 +333,22 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       const c = centroid(fighting); const back = { x: c.x - 90, y: c.y };
       if (liveMouths(s, who).some((o) => d2(o.pos, back) < 350 * 350)) return false;
       return use(enemyNear(s, back, 140) ? c : back) || use(c);
+    }
+    case 'wailingBell': {
+      // (5.13) 흐느끼는 종: 둘레에 적이 셋 이상(보스면 하나) 몰려든 종을 울린다
+      let rang = false;
+      for (const b of readyBells(s, who)) {
+        const foes = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && d2(e.pos, b.pos) < m.radius * m.radius);
+        if (foes.length >= 3 || foes.some((e) => unitById.get(e.defId)?.tags.includes('boss'))) rang = ringBell(s, b.uid, who) || rang;
+      }
+      if (rang) return true;
+      if (st.charge < 1) return false;
+      // 싸우는 무리 한가운데에 종이 없으면 세운다 (가장 가까운 종이 260 넘게 떨어졌을 때)
+      const fighting = mine.filter((u) => enemyNear(s, u.pos, 380));
+      if (fighting.length < 3) return false;
+      const c = centroid(fighting);
+      if (liveBells(s, who).some((b) => d2(b.unit.pos, c) < 260 * 260)) return false;
+      return use(c) || use(fighting[0].pos);
     }
     case 'ambushMark': {
       if (st.charge < 1) return false;

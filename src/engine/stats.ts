@@ -75,6 +75,7 @@ export function resolveUnitStats(
     revive: apply('revive', b.revive),
     grace: apply('grace', b.grace),
     halo: apply('halo', b.halo),
+    dread: apply('dread', b.dread),
     // 피해 감소가 겹쳐도 무적이 되지 않게 하한 0.25배
     damageTaken: Math.max(0.25, apply('damageTaken', 1)!),
   };

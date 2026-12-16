@@ -299,13 +299,15 @@ export const SWING_UNITS = new Set(['vlo_squire', 'vlo_archer', 'vlo_rider']);
 /** 보병이지만 한 명만 크게 그리는 모델 (영웅) */
 export const SOLO_UNITS = new Set(['vlo_knight', 'ion_hero', 'hlv_hero', 'zrk_hero', 'ion_shade', 'cha_hero', 'cha_thrall', 'cha_bonecaster', 'cha_wraith', 'exm_hero']);
 /** 4.66 공격할 때 세 단계 자세를 보이는 영웅. 모델은 ph >= ATTACK_POSE 이면 (ph - ATTACK_POSE) 0·⅓·⅔ 단계 자세를 짓는다 */
-export const ATTACK_UNITS = new Set(['ion_hero', 'hlv_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'exm_warden', 'exm_cannon']);
+export const ATTACK_UNITS = new Set(['ion_hero', 'hlv_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'exm_warden', 'exm_cannon', 'brn_colossus']);
 /** 4.67 공격 한 번에 걸리는 시간(초): 빠른 칼날은 짧게, 돌 거인은 묵직하게 */
 export const ATTACK_DUR: Record<string, number> = { ion_hero: 0.36, hlv_hero: 0.48, zrk_hero: 0.3, cha_hero: 0.62, lnx_suit: 0.42, vlo_knight: 0.5, urs_tentacle: 0.7, hg_tentacle: 0.7, cd_tentacle: 0.7,
   // 엑스마키나: 창 찌르기 · 수호기 철퇴 내려치기 · 포격기 포신 들어 쏘기(묵직하게)
-  exm_hero: 0.42, exm_warden: 0.55, exm_cannon: 0.7 };
+  exm_hero: 0.42, exm_warden: 0.55, exm_cannon: 0.7,
+  // 5.14 브란 거신: 버킷을 감았다 내려찍으며 포를 쏜다 (무겁게)
+  brn_colossus: 0.62 };
 /** 4.67 서 있을 때 숨쉬기 동작이 있는 영웅 (한 바퀴 IDLE_SEC 초) */
-export const IDLE_UNITS = new Set(['ion_hero', 'hlv_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero']);
+export const IDLE_UNITS = new Set(['ion_hero', 'hlv_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'brn_colossus']);
 export const IDLE_SEC = 2.4;
 export { ATTACK_POSE, ATTACK_STEPS, IDLE_POSE, IDLE_STEPS } from './frontierModels';
 /** 걸음 한 주기에 나아가는 거리 (모델 단위) */

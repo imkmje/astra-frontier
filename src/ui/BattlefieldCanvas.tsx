@@ -21,6 +21,7 @@ import { heroCastCheck, heroDefOf, heroUnit } from '../engine/hero';
 import { ULT_SLOT, castUlt, ultDefOf, ultRadius } from '../engine/ultimate';
 import { MECHANIC_SLOT, mechanicAimRadius, mechanicPlaceZones, mechanicTargetValid, useMechanicAt } from '../engine/mechanics';
 import { defenseAt, placeDefense, placementProblem } from '../engine/defenses';
+import { bellOwner, ringBell } from '../engine/bell';
 import type { Camera, Vec2 } from '../engine/types';
 
 const TAP_SLOP = 12;          // 이만큼(px) 움직이면 탭이 아니라 끌기
@@ -360,6 +361,12 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
       // 탭
       const u = pickUnit(ptr.cur);
       const world = toWorld(ptr.cur);
+      // 5.13 오연: 세워 둔 종을 누르면 울린다 (쉬는 중이면 평소 탭처럼)
+      if (u && bellOwner(loop.state, u.uid) === 'player' && ringBell(loop.state, u.uid)) {
+        loop.overlay.markers.push({ pos: { ...u.pos }, age: 0, kind: 'attack' });
+        cbRef.current.onSelectionChange();
+        return;
+      }
       if (u && u.controller === 'player') {
         sel.clear();
         sel.add(u.uid);

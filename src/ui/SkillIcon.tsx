@@ -127,6 +127,26 @@ const ICONS: Record<string, ReactElement> = {
   </>),
 
   /* ── 에코 ── */
+  // 5.13 오연: 조종(종 하나와 퍼지는 울림) · 상복 그림자(두건 아래 표식) · 마지막 배웅(감싼 손 위의 빛)
+  oy_toll: (<>
+    <path d="M24 9c-6 0-9 5-9 11v8l-4 5h26l-4-5v-8c0-6-3-11-9-11Z" {...F} />
+    <path d="M24 9c-6 0-9 5-9 11v8l-4 5h26l-4-5v-8c0-6-3-11-9-11Z" />
+    <path d="M21 37a3 3 0 0 0 6 0M24 6v3" />
+    <path d="M6 18c-2 4-2 8 0 12M42 18c2 4 2 8 0 12M10 21c-1 2-1 4 0 6M38 21c1 2 1 4 0 6" />
+  </>),
+  oy_mourning: (<>
+    <path d="M12 40c0-14 5-26 12-26s12 12 12 26Z" {...F} />
+    <path d="M12 40c0-14 5-26 12-26s12 12 12 26Z" />
+    <path d="M19 26h10M24 21v10" />
+    <path d="M8 40h32" />
+  </>),
+  oy_farewell: (<>
+    <path d="M10 30c4 6 8 9 14 9s10-3 14-9" />
+    <path d="M14 30l-4-6M34 30l4-6" />
+    <circle cx="24" cy="21" r="6" {...F} />
+    <circle cx="24" cy="21" r="6" />
+    <path d="M24 9v3M14 13l2 2M34 13l-2 2" />
+  </>),
   ech_wail: (<>
     <path d="M14 40V20a10 10 0 0 1 20 0v20l-4-3-3 3-3-3-3 3-3-3Z" {...F} />
     <path d="M14 40V20a10 10 0 0 1 20 0v20l-4-3-3 3-3-3-3 3-3-3Z" />
@@ -648,7 +668,7 @@ const ALIAS: Record<string, string> = {
   ves_deputySpore: 'ves_sporeBurst', lin_deputyWard: 'lin_iceWard',
   lgn_deputyGuardWall: 'lgn_guardWall', srp_deputyStrafe: 'srp_strafingRun', mrg_deputyTurret: 'mrg_dropTurrets',
   sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage', brn_deputyStomp: 'brn_stomp', lnx_deputyStrike: 'lnx_dive', vlo_deputyWave: 'vlo_wave', ion_deputySlash: 'ion_slash', cha_deputyToll: 'cha_toll', hlv_deputyThrow: 'hlv_throw', mar_deputyJet: 'mar_jet', ign_deputyBreath: 'ign_breath', zrk_deputyStomp: 'zrk_stomp', odr_deputyQuake: 'odr_quake', ksh_deputyLure: 'ksh_lure', urs_deputyCoil: 'urs_coil', exm_deputyVerdict: 'exm_verdict',
-  ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field',
+  ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field', oy_deputyToll: 'oy_toll',
 };
 const artOf = (id: string) => ICONS[id] ?? ICONS[ALIAS[id] ?? ''];
 

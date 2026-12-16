@@ -32,7 +32,8 @@ export const areaLabel = (mul: number) => `+${Math.round((mul - 1) * 100)}%`;
 export function scaleEffect(e: Effect, k: number): Effect {
   if (!(k > 1.0001)) return e;
   switch (e.kind) {
-    case 'damageArea': case 'zone': case 'barrier': case 'mark': return { ...e, radius: e.radius * k };
+    case 'damageArea': case 'zone': case 'barrier': case 'mark': case 'ward': return { ...e, radius: e.radius * k };
+    case 'fear': return e.global ? e : { ...e, radius: e.radius * k };
     case 'buff': case 'heal': return e.radius === undefined ? e : { ...e, radius: e.radius * k };
     case 'bombardment': return { ...e, spread: e.spread * k, shellRadius: e.shellRadius * k };
     case 'beam': return { ...e, width: e.width * k };

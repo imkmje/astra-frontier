@@ -10,6 +10,7 @@ import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
 import { mstate } from './mechanics';
 import { tunnelRecall } from './deep';
+import { addTakenBuff, applyFear, FEAR_COLOR, KNELL_KEY, nearestDread } from './fear';
 import { matchesFilter, refreshUnitStats } from './stats';
 import { inUltOf, ULT_BOSS_MUL } from './ultPower';
 import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, UnitState, Vec2 } from './types';
@@ -252,6 +253,36 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
         emit(s, 'ring', u.pos, color, { life: 0.5, size: u.radius * 2.4 });
       }
       emit(s, 'ring', fx.pos, color, { life: 0.8, size: e.radius * 2 });
+      fx.done = true;
+      return;
+    }
+    case 'fear': {
+      // 5.13 공포 (오연): 안의 적은 근원(지도 전체면 가장 가까운 내 병력)에서 달아난다. 보스·경로 적은 느려지기만
+      if (fx.elapsed < (e.delay ?? 0)) return;
+      const sec = e.seconds * fx.scale;
+      for (const u of s.units) {
+        if (u.side === fx.side || u.hp <= 0) continue;
+        if (!e.global && dist2(u.pos, fx.pos) > (e.radius + u.radius) ** 2) continue;
+        applyFear(s, u, e.global ? nearestDread(s, u, fx.pos, fx.side) : fx.pos, sec, (e.bossSlow ?? e.seconds) * fx.scale);
+        if (e.after) addTakenBuff(s, u, KNELL_KEY, sec + e.after.duration, e.after.damageTaken);
+      }
+      if (e.global) { s.flash = Math.max(s.flash, 0.3); addShake(s, 0.4); }
+      else emit(s, 'ring', fx.pos, FEAR_COLOR, { life: 0.8, size: e.radius * 2 });
+      emit(s, 'ring', fx.pos, FEAR_COLOR, { life: 1.1, size: (e.global ? 400 : e.radius) * 2.4 });
+      sound(s, 'boomSmall', fx.pos);
+      fx.done = true;
+      return;
+    }
+    case 'ward': {
+      // 5.13 마지막 배웅 (오연): 쓰러지기 직전의 내 병력이 잠깐 피해를 받지 않는다
+      const sec = e.seconds * fx.scale;
+      for (const u of s.units) {
+        if (u.side !== fx.side || u.hp <= 0 || u.hp >= u.stats.maxHp * e.below) continue;
+        if (dist2(u.pos, fx.pos) > (e.radius + u.radius) ** 2) continue;
+        u.invulnUntil = Math.max(u.invulnUntil ?? 0, s.time + sec);
+        emit(s, 'ring', u.pos, '#efe2b8', { life: Math.min(1, sec), size: u.radius * 2.6 });
+      }
+      emit(s, 'ring', fx.pos, '#efe2b8', { life: 0.8, size: e.radius * 2 });
       fx.done = true;
       return;
     }

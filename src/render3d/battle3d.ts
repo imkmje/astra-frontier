@@ -39,6 +39,7 @@ import { FX } from '../mockup/fx';
 import * as M from '../mockup/models';
 import { spawnUnit } from '../engine/spawn';
 import { prewarmList } from './prewarmList';
+import { motionUrlOff } from './motion';
 import { groundRingStyle, renderGroundLayer, renderScreenOverlay } from '../engine/renderer';
 import { commanders, unitById } from '../data/registry';
 import type { BattleState, Camera, MapPointDef, MissionDef, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport } from '../engine/types';
@@ -208,6 +209,8 @@ export class Battle3D {
     UNIT_LIFT.value = bio.unitLift ?? 0.06;
     const L = this.L = LOOKS[currentLook()];
     unitLook.scale = L.unitScale; unitLook.allyCool = L.allyCool; unitLook.rim = L.rim; unitLook.player = L.player; unitLook.enemy = L.enemy; unitLook.frontier = L.towers;
+    // 5.14 움직임 1차(공격 동작·숨쉬기·움찔): 화질 '낮음'이나 ?nomotion 이면 끈다 (자세를 덜 구워 가볍게)
+    unitLook.motion = quality !== 'low' && !motionUrlOff;
     Object.assign(groundRingStyle, { fill: L.ringFill, stroke: L.ringStroke, width: L.ringWidth, player: L.player, enemy: L.enemy });
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.canvas = this.renderer.domElement;

@@ -57,6 +57,7 @@ export type StatKey =
   | 'revive'               // 5.8 부활의 빛 (천인): 전투마다 처음 쓰러질 때 최대 체력의 이 비율로 다시 일어선다
   | 'grace'                // 5.8 성광 보호막 (천인): 최대 체력의 이 비율만큼 보호막. 한동안 안 맞으면 다시 찬다
   | 'halo'                 // 5.8 후광 (천인): 곁(150)의 아군이 받는 피해가 이 비율만큼 준다
+  | 'dread'                // 5.13 종지기 (오연): 공포·겁먹음에 걸린 적을 칠 때 피해가 이 비율만큼 더
   | 'buildTime' | 'unitCost'
   | 'skillCooldown' | 'skillEtherCost'
   | 'alloyIncome' | 'etherIncome'
@@ -161,6 +162,10 @@ export interface ProjectileDef {
   knock?: number;
   /** 5.9 집중 (심판의 첨탑): 같은 적을 잇달아 쏠 때마다 피해 +step, 최대 +max. 대상을 바꾸면 처음부터 */
   focusRamp?: { step: number; max: number };
+  /** 5.13 곡소리 (오연 곡하는 그림자): 맞은 적의 공격력이 duration 초 동안 amount 만큼 준다 (같은 것은 겹치지 않고 시간만 새로) */
+  weaken?: { amount: number; duration: number };
+  /** 5.13 사슬 (오연 사슬 망령): 공포에 질려 달아나는 적을 맞히면 이 초 동안 묶는다 (보스·시설 제외) */
+  chainFeared?: number;
 }
 
 /* ────────────────────────────── 유닛 ────────────────────────────── */
@@ -203,6 +208,8 @@ export interface UnitStats {
   chain?: number;
   /** 5.5 잠복 첫 공격 보너스 (심층족). 0 이 아니면 가만히 있을 때 땅속에 숨는다 */
   burrow?: number;
+  /** 5.13 공포·겁먹음에 걸린 적에게 더 주는 피해 비율 (오연) */
+  dread?: number;
   healRange?: number;
   sightRange?: number;
   /** 받는 피해 배율. 데이터에 적지 않는다: 'damageTaken' 수정자로만 바뀐다 (기본 1) */
@@ -354,6 +361,13 @@ export type Effect =
   | { kind: 'barrier'; radius: number; hp: number; duration: number }
   /** 5.8 표식: 구역 안 적이 받는 피해가 duration 초 동안 damageTaken 만큼 는다 */
   | { kind: 'mark'; radius: number; duration: number; damageTaken: number }
+  /** 5.13 공포 (오연): delay 초 뒤 반지름(global 이면 지도 전체) 안의 적이 seconds 초 동안 공격을 멈추고 달아난다.
+   *  보스·경로를 따라가는 적(열차·수송·추격 표적)은 달아나지 않고 bossSlow 초(없으면 seconds) 동안 느려진다. 시설은 받지 않는다.
+   *  공포가 끝나면 FEAR_SHAKEN 초 동안 겁먹음(받는 피해 +). after: 맞은 적 모두(보스 포함) seconds + after.duration 초 동안 받는 피해 + */
+  | { kind: 'fear'; radius: number; seconds: number; delay?: number; global?: boolean; bossSlow?: number;
+      after?: { duration: number; damageTaken: number } }
+  /** 5.13 마지막 배웅 (오연): 반지름 안 내 병력 가운데 체력이 below(비율) 아래인 것이 seconds 초 동안 피해를 받지 않는다 */
+  | { kind: 'ward'; radius: number; seconds: number; below: number }
   | { kind: 'buff'; modifiers: StatModifier[]; duration: number; radius?: number /* 생략 시 전역 */ }
   | { kind: 'heal'; amount: number; radius?: number; filter?: UnitFilter }
   | { kind: 'grantResource'; resource: Partial<ResourceCost> }
@@ -685,6 +699,9 @@ export type CommanderMechanic = { name: string; description: string } & (
   | { type: 'burrowNet'; mouthId: Id; recharge: number; maxDistance: number; maxMouths: number; radius: number; travel: number }
   /** 5.5 매복 표식 (크쉬르): 구역 안의 내 병력이 곧바로 잠복하고, 숨은 채 하는 첫 공격 피해 + bonus, 맞은 적 stun 초 기절 */
   | { type: 'ambushMark'; radius: number; recharge: number; maxDistance: number; bonus: number; stun: number }
+  /** 5.13 흐느끼는 종 (오연): 충전(recharge)이 차면 아군 곁(maxDistance)에 종(bellId, 부술 수 있는 시설)을 세운다 (maxBells 개, 넘치면 가장 오래된 종이 무너진다).
+   *  종을 누르면(또는 장치 버튼) 울려 둘레(radius) 적을 fear 초 공포에 빠뜨린다. 종마다 ringCooldown 초 뒤 다시 울린다 */
+  | { type: 'wailingBell'; bellId: Id; recharge: number; maxDistance: number; maxBells: number; radius: number; fear: number; ringCooldown: number }
   /** 5.5 심연 촉수 (우르샤): 아군 곁(maxDistance)에 거대 촉수(unitId)가 솟는다. 솟을 때 둘레(grabRadius)의 가장 큰 적 하나를 bind 초 묶는다 */
   | { type: 'tentacle'; unitId: Id; recharge: number; maxDistance: number; grabRadius: number; bind: number }
   /** 5.6 야전 축조 (모르간): 아군 곁(maxDistance)에 비계(frameId)를 세우면 가까운 공병(engineerId) crew 기까지 걸어가 짓는다.
@@ -1094,6 +1111,8 @@ export type MechanicOwner = 'player' | 'allyAI';
 export interface MechanicState {
   /** 강하 신호기 위치 */
   beacon: Vec2 | null;
+  /** 5.13 흐느끼는 종 (오연): 세운 종 uid 와 다시 울릴 수 있는 시각 (오래된 것부터) */
+  bells?: Array<{ uid: number; readyAt: number }>;
   /** 충전량 0~1 (주포·생체량·관문·렌즈·분신·재조립) */
   charge: number;
   /** 고유 장치를 쓴 횟수 (3.4, 처음 써 보기 안내용) */
@@ -1402,6 +1421,9 @@ export interface UnitState {
   diveHoldT?: number;
   /** (4.8) 냉기에 걸린 시각까지 (화면에서 서리 빛으로 보인다) */
   chilledUntil?: number;
+  /** 5.13 공포 (오연): 이 시각까지 공격을 멈추고 fearFrom 에서 달아난다. 끝나면 겁먹음(받는 피해 +) */
+  fearUntil?: number;
+  fearFrom?: Vec2;
   /** 4.75 화상: 겹 수 · 꺼지는 때 · 다음 피해 때 */
   burnStacks?: number;
   burnUntil?: number;

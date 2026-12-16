@@ -175,6 +175,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '깊은 송곳니', describe: (n) => `매복 첫 공격 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'ambushMark' ? { ...m, bonus: m.bonus + 0.03 * n } : m) },
   },
+  oyeon: {
+    troops: { name: '넓은 울림', describe: (n) => `종이 울리는 둘레 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'wailingBell' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },
+    command: { name: '빠른 주조', describe: (n) => `흐느끼는 종 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'wailingBell' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '긴 종소리', describe: (n) => `종소리 공포 시간 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'wailingBell' ? { ...m, fear: m.fear * (1 + 0.04 * n) } : m) },
+  },
   ursha: {
     troops: { name: '긴 촉수', describe: (n) => `심연 촉수가 감는 거리 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'tentacle' ? { ...m, grabRadius: m.grabRadius * (1 + 0.03 * n) } : m) },

@@ -903,6 +903,74 @@ function echDirge(ph: number): THREE.Group {
   return g;
 }
 
+/* ───────────── 오연 (망령 · 종지기): 바랜 삼베 상복, 녹슨 청동, 흐린 금빛 넋 (5.13) ───────────── */
+
+const bronze = () => kitMat(new THREE.MeshStandardMaterial({ color: 0x6a5634, metalness: 0.75, roughness: 0.5, flatShading: true }));
+const hemp = (hex = 0x8a8478) => ghost(hex);
+
+/** 곡하는 그림자: 삼베 두건을 쓴 곡꾼 넋. 얼굴을 감싸 쥔 두 팔 */
+function oyKeener(ph: number): THREE.Group {
+  const g = new THREE.Group(); const y = hoverY(ph, 0.5);
+  const cloth = hemp(), eye = glowMat(0xc8b27a, 3);
+  hooded(g, y, 1.6, 0.42, cloth, eye);
+  for (const z of [-1, 1]) limb(g, V(0.05, y + 0.95, z * 0.3), V(0.32, y + 1.25, z * 0.12), 0.06, 0.04, cloth, 4);
+  return g;
+}
+
+/** 사슬 망령: 어두운 상복 넋, 양손에서 땅으로 늘어진 쇠사슬 */
+function oyChain(ph: number): THREE.Group {
+  const g = new THREE.Group(); const y = hoverY(ph, 0.5);
+  const cloth = hemp(0x5e584c), eye = glowMat(0xefe2b8, 3), iron = obsidian(0x3a3630);
+  hooded(g, y, 1.75, 0.47, cloth, eye);
+  for (const z of [-1, 1]) {
+    limb(g, V(0.05, y + 1.0, z * 0.32), V(0.4, y + 0.7, z * 0.5), 0.07, 0.05, cloth, 4);
+    for (let i = 0; i < 5; i++) {
+      const link = new THREE.TorusGeometry(0.07, 0.022, 4, 8);
+      if (i % 2) link.rotateY(Math.PI / 2);
+      g.add(mesh(link, iron, 0.44 + i * 0.05, y + 0.6 - i * 0.14, z * 0.52));
+    }
+  }
+  return g;
+}
+
+/** 장송 기수: 장대 끝에 길게 늘어진 흰 만장 */
+function oyBearer(ph: number): THREE.Group {
+  const g = new THREE.Group(); const y = hoverY(ph, 0.5);
+  const cloth = hemp(0x7a7468), eye = glowMat(0xc8b27a, 3), wood = obsidian(0x3a2e22);
+  const banner = kitMat(new THREE.MeshStandardMaterial({ color: 0xe8e0cc, emissive: 0xc8b27a, emissiveIntensity: 0.25, roughness: 0.95, side: THREE.DoubleSide }));
+  hooded(g, y, 1.65, 0.44, cloth, eye);
+  limb(g, V(0.2, y, -0.45), V(0.2, y + 2.9, -0.45), 0.04, 0.04, wood, 5);
+  limb(g, V(0.2, y + 2.85, -0.45), V(0.75, y + 2.85, -0.45), 0.03, 0.03, wood, 4);
+  const sway = ph >= 0 ? Math.sin(ph * Math.PI * 2) * 0.12 : 0;
+  const flag = new THREE.PlaneGeometry(0.5, 1.5, 1, 4).translate(0, -0.75, 0);
+  const fp = flag.attributes.position;
+  for (let i = 0; i < fp.count; i++) fp.setZ(i, fp.getZ(i) + Math.sin(-fp.getY(i) * 2.2) * 0.08 + sway * -fp.getY(i));
+  flag.computeVertexNormals();
+  g.add(mesh(flag, banner, 0.5, y + 2.82, -0.45));
+  limb(g, V(0.05, y + 1.0, -0.3), V(0.2, y + 1.3, -0.45), 0.06, 0.04, cloth, 4);
+  return g;
+}
+
+/** 흐느끼는 종: 나무 틀에 매달린 금 간 청동 장례 종, 안에서 흐린 넋빛 */
+function oyBell(): THREE.Group {
+  const g = new THREE.Group();
+  const wood = kitMat(new THREE.MeshStandardMaterial({ color: 0x4a3a28, roughness: 0.95, flatShading: true }));
+  const metal = bronze(), glow = glowMat(0xc8b27a, 2.2), crack = glowMat(0xefe2b8, 2.6);
+  for (const z of [-1, 1]) {
+    g.add(mesh(new THREE.BoxGeometry(0.22, 2.9, 0.22), wood, 0, 1.45, z * 0.95));
+    g.add(mesh(new THREE.BoxGeometry(0.9, 0.18, 0.3), wood, 0, 0.09, z * 0.95));
+  }
+  g.add(mesh(new THREE.BoxGeometry(0.3, 0.26, 2.3), wood, 0, 2.95, 0));
+  g.add(mesh(new THREE.ConeGeometry(0.5, 0.35, 4).rotateY(Math.PI / 4).scale(1, 1, 2.7), wood, 0, 3.25, 0));
+  const b = new THREE.LatheGeometry([new THREE.Vector2(0.02, 0.62), new THREE.Vector2(0.32, 0.58), new THREE.Vector2(0.42, 0.25), new THREE.Vector2(0.5, -0.15), new THREE.Vector2(0.64, -0.42), new THREE.Vector2(0.58, -0.46)], 16);
+  g.add(mesh(b, metal, 0, 2.2, 0));
+  g.add(mesh(new THREE.TorusGeometry(0.6, 0.04, 4, 16).rotateX(Math.PI / 2), metal, 0, 1.78, 0));
+  g.add(lit(new THREE.SphereGeometry(0.2, 8, 6), glow, 0, 1.75, 0));
+  g.add(lit(new THREE.BoxGeometry(0.03, 0.55, 0.03).rotateZ(0.25), crack, 0.47, 2.0, 0.12));
+  g.add(lit(new THREE.BoxGeometry(0.03, 0.3, 0.03).rotateZ(-0.4), crack, 0.5, 1.82, 0.1));
+  return g;
+}
+
 /* ───────────── 마그나 (고철 유랑단): 녹슨 쇳덩이, 빨간 말굽 자석, 노란 경고 띠 ───────────── */
 
 const rust = (hex = 0x6e4e34) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.85, metalness: 0.45, flatShading: true }));
@@ -2919,6 +2987,10 @@ export const COMMANDER_MODELS: Record<string, Build> = {
   ech_reaper: echReaper,
   ech_lantern: echLantern,
   ech_dirge: echDirge,
+  oy_keener: oyKeener,
+  oy_chain: oyChain,
+  oy_bearer: oyBearer,
+  oy_bell: oyBell,
   nox_orb: noxOrb,
   nox_wall: noxWall,
   nox_corona: noxCorona,

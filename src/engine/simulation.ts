@@ -3,6 +3,7 @@
  * - 고정 시간 간격(STEP)으로만 진행한다. 배속은 호출 횟수로 처리(GameLoop).
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
+import { fleeStep, updateFear } from './fear';
 import { josa } from './josa';
 import { enemyCapped, updateSideOps } from './sideOps';
 import { updateRelics } from './relics';
@@ -1029,6 +1030,12 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
   let speed = u.stats.moveSpeed * (s.time < u.slowUntil ? u.slowFactor : 1);
   // 5.6 혈흔 추적: 크쉬르 병력은 표식 붙은 적에게 빨리 달려든다
   if (u.targetUid !== null && u.side === 'player') speed *= huntHaste(s, u, units.get(u.targetUid));
+  // 5.13 공포 (오연): 공격을 멈추고 근원에서 달아난다. 명령은 그대로 두었다가 풀리면 잇는다 (경로 유닛은 느려지기만 해서 여기 오지 않는다)
+  if (u.fearUntil !== undefined && s.time < u.fearUntil && u.order.type !== 'followPath') {
+    fleeStep(s, ctx, u, speed, dt, isAir(u));
+    if (u.vel.x !== 0 || u.vel.y !== 0) u.facing = rotateToward(u.facing, Math.atan2(u.vel.y, u.vel.x), 6 * dt);
+    return;
+  }
   const o = u.order;
   const engage = (): boolean => {
     // 현재 대상이 사거리 밖이면 접근, 안이면 정지 후 사격. 대상이 있으면 true
@@ -1351,6 +1358,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updatePhase3(s, ctx, dt); // 5.11 땅속 길·무너지는 굴·뿌리 번짐 (작전에 없으면 아무것도 안 한다)
   updateFormation(s, ctx, dt);
   updateMechanics(s, ctx, dt);
+  updateFear(s);
   updateUlt(s, ctx, dt);
   updateMerges(s, dt);
   updateWeapons(s, ctx, units, dt);

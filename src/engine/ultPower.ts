@@ -81,6 +81,8 @@ export function scaleUltEffect(e: Effect, mul: number, /** 레벨 × 장 보정 
     case 'buff': return { ...e, duration: e.duration * d };
     case 'zone': return { ...e, duration: e.duration * d };
     case 'freeze': return { ...e, seconds: e.seconds * d };
+    case 'fear': return { ...e, seconds: e.seconds * d, ...(e.bossSlow !== undefined ? { bossSlow: e.bossSlow * d } : {}) };
+    case 'ward': return { ...e, seconds: e.seconds * d };
     case 'spawnUnits': return e.life ? { ...e, life: e.life * d } : e;
     default: return e;
   }
