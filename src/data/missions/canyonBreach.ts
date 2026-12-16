@@ -77,7 +77,7 @@ const mission: MissionDef = {
   ],
   bonusObjectives: [
     { id: 'bCanyonNodes', type: 'holdPoints', pointIds: ['alloyE', 'etherE'], label: '동쪽 광맥·에테르 동시 확보', reward: { commanderExp: 100, frontierData: 15 } },
-    { id: 'bCanyonKills', type: 'kills', count: 55, label: '적 55기 처치', reward: { commanderExp: 80, frontierData: 12 } },
+    { id: 'bCanyonKills', type: 'kills', count: 55, label: '적 55기 처치', reward: { commanderExp: 120, frontierData: 18 } },
     { id: 'bCanyonFast', type: 'finishWithin', seconds: 780, label: '13분 안에 승리', reward: { commanderExp: 130, frontierData: 20 } },
   ],
   rewards: {

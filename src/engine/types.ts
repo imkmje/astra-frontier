@@ -264,8 +264,11 @@ export interface UnitDef {
   creep?: CreepDef;
   /** 5.11 하위 마디를 둘레(range)에 내뻗는다: every 초마다, 그리고/또는 체력 비율(atHp)을 지날 때마다 count 개 */
   sprout?: { unitId: Id; count: number; range: number; every?: number; atHp?: number[]; maxAlive?: number };
-  /** 5.11 굴벌레 보스: every 초마다 under 초 땅속으로 잠겨(노릴 수 없다) 나아가다, 솟을 때 둘레를 무너뜨린다 */
-  submerge?: { every: number; under: number; collapse?: { radius: number; damage: number; warn: number; blockFor?: number } };
+  /**
+   * 5.11 굴벌레 보스: every 초마다 under 초 땅속으로 잠겨(노릴 수 없다) 나아가다, 솟을 때 둘레를 무너뜨린다.
+   * (5.12) rest: 솟은 뒤 이 초 동안 제자리에서 숨을 고른다(경로를 따라 달아나지 않는다). 느린 병력도 따라잡을 틈
+   */
+  submerge?: { every: number; under: number; rest?: number; collapse?: { radius: number; damage: number; warn: number; blockFor?: number } };
   /** 5.11 맥동: every 초마다 warn 초 예고 뒤 둘레 radius 안의 우리 병력에 damage */
   pulse?: { every: number; warn: number; radius: number; damage: number };
 }
@@ -795,7 +798,8 @@ export interface MapDef {
 
 export type ObjectiveDef =
   | { id: Id; type: 'capture'; pointId: Id; label: string }
-  | { id: Id; type: 'holdOut'; duration: number; label: string }
+  /** (5.12) pointId: 버틸 자리(지도 표시·자동 지휘가 그리로 간다). 없으면 기지 앞 */
+  | { id: Id; type: 'holdOut'; duration: number; label: string; pointId?: Id }
   | { id: Id; type: 'destroy'; pointId: Id; label: string }
   /** maxLeaks 회까지 통과 허용, 초과 시 패배. 모든 대상 웨이브 유닛이 처치되면 달성 */
   | { id: Id; type: 'intercept'; waveIds: Id[]; maxLeaks: number; label: string }
@@ -1419,7 +1423,7 @@ export interface UnitState {
   /** (1.3) 보스 단계 (지난 단계 수) */
   phase?: number;
   /** (3.3) 바위를 돌아가는 길: 목표(gx,gy)와 남은 꺾이는 점들 */
-  path?: { gx: number; gy: number; pts: Vec2[] };
+  path?: { gx: number; gy: number; pts: Vec2[]; /** (5.12) 길을 찾을 때 길판의 구멍 표지 */ k?: string };
   /** (3.3) 길을 못 찾았을 때 다시 찾아볼 시각 */
   pathRetryAt?: number;
   /** (3.8) 잔향 분신: 이 시각에 사라진다 */
@@ -1485,6 +1489,8 @@ export interface UnitState {
   /** 5.11 굴벌레 보스: 이 시각까지 땅속에 잠겨 있다 · 다음에 잠길 시각 */
   submergedUntil?: number;
   submergeAt?: number;
+  /** (5.12) 굴벌레 보스: 솟은 뒤 이 시각까지 제자리에서 숨을 고른다 */
+  restUntil?: number;
   /** 5.11 다음 맥동 시각 */
   pulseAt?: number;
   /** 제자리에 멈춰 있은 시간(초) */

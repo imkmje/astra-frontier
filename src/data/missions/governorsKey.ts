@@ -113,7 +113,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bGkFast', type: 'finishWithin', seconds: 840, label: '14분 안에 승리', reward: { commanderExp: 230, frontierData: 36 } },
     { id: 'bGkBase', type: 'baseHpAbove', ratio: 0.6, label: '활주로 전초 내구도 60% 아래로 떨어뜨리지 않기', reward: { commanderExp: 200, frontierData: 32 } },
-    { id: 'bGkKills', type: 'kills', count: 45, label: '적 45기 처치', reward: { commanderExp: 180, frontierData: 28 } },
+    { id: 'bGkKills', type: 'kills', count: 45, label: '적 45기 처치', reward: { commanderExp: 220, frontierData: 34 } },
   ],
   rewards: {
     commanderExp: 2850,

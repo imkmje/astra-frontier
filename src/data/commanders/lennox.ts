@@ -36,14 +36,14 @@ const commander: CommanderDef = {
       buildTime: 0,
       unlockLevel: 1,
       deployMode: 'factory',
-      stats: { maxHp: 1500, armor: 4, moveSpeed: 74, attackDamage: 33, attackCooldown: 0.7, attackRange: 190, sightRange: 360, healPerSecond: 0 },
+      stats: { maxHp: 1700, armor: 4, moveSpeed: 74, attackDamage: 33, attackCooldown: 0.7, attackRange: 190, sightRange: 360, healPerSecond: 0 },
       projectile: { style: 'tracer', speed: 1400, color: '#8ff5e8', trailLength: 16 },
       visual: { hull: 'diamond', size: 9, turret: { length: 8, width: 3 }, locomotion: 'hover' },
       role: 'front',
     },
-    respawnSec: 42,
+    respawnSec: 36,
     castRange: 440,
-    rankKills: [6, 16, 30, 50, 76],
+    rankKills: [5, 12, 23, 38, 57],
     perRank: [{ stat: 'maxHp', op: 'mul', value: 0.07 }, { stat: 'attackDamage', op: 'mul', value: 0.08 }],
     lines: {
       boss: {

@@ -8,6 +8,7 @@ import { createBattle, step } from '../src/engine/simulation';
 import { spawnUnit } from '../src/engine/spawn';
 import { PASSAGE_REUSE, TUNNEL_TRAVEL, creepAt, holeAt } from '../src/engine/phase3Rules';
 import { DEEP_MODELS } from '../src/render3d/deepModels';
+import { blockedAt, findPath, navOf, navWithHoles } from '../src/engine/nav';
 import type { BattleState, CollapseDef, MissionDef, TunnelDef, UnitState, Vec2, WaveDef } from '../src/engine/types';
 import type { BattleCtx } from '../src/engine/combat';
 
@@ -168,6 +169,56 @@ describe('무너지는 굴 (collapse)', () => {
   });
 });
 
+describe('(5.12) 길찾기는 무너져 열린 구멍을 바위처럼 돌아간다', () => {
+  const C: CollapseDef = { id: 'c1', pos: { x: 800, y: 700 }, radius: 110, warn: 0.2, damage: 0, blockFor: 20, at: 0.2 };
+  const segDist = (p: Vec2, a: Vec2, b: Vec2) => {
+    const vx = b.x - a.x, vy = b.y - a.y, l2 = vx * vx + vy * vy || 1;
+    const k = Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / l2));
+    return Math.hypot(p.x - (a.x + vx * k), p.y - (a.y + vy * k));
+  };
+
+  it('구멍 길판: 구멍 칸만 막히고, 바위 길판은 그대로, 구멍마다 표지가 다르다', () => {
+    const m = testMission();
+    const base = navOf(m)!;
+    const n = navWithHoles(m, [{ pos: C.pos as Vec2, radius: 110 }])!;
+    expect(n).not.toBe(base);
+    expect(blockedAt(n, { x: 800, y: 700 })).toBe(true);
+    expect(blockedAt(base, { x: 800, y: 700 })).toBe(false);
+    expect(blockedAt(n, { x: 800, y: 900 })).toBe(false);
+    expect(navWithHoles(m, [])).toBe(base);
+    expect(navWithHoles(m, [{ pos: { x: 600, y: 700 }, radius: 110 }])!.key).not.toBe(n.key);
+    // 막힌 칸을 지나지 않는 길: 꺾이는 점을 이은 선이 구멍 가운데에서 반지름만큼 떨어져 지나간다
+    const from = { x: 560, y: 700 }, to = { x: 1040, y: 700 };
+    const pts = findPath(n, from, to)!;
+    expect(pts.length).toBeGreaterThan(1);
+    let prev = from;
+    for (const q of pts) { expect(segDist({ x: 800, y: 700 }, prev, q)).toBeGreaterThan(100); prev = q; }
+  });
+
+  it('구멍 너머로 보낸 병력은 구멍에 부딪히지 않고 돌아가 닿으며, 구멍이 메워지면 다시 곧장 간다', () => {
+    const { s, ctx } = battle({ collapses: [C] });
+    run(s, ctx, 0.6);
+    expect(holeAt(s, { x: 800, y: 700 })).toBe(true);
+    const goal = { x: 1040, y: 700 };
+    const u = spawnUnit(s, 'ug_lancer', 'player', 'player', { x: 560, y: 700 }, { type: 'move', pos: goal })!;
+    calm(u);
+    let closest = Infinity;
+    for (let i = 0; i < 30 * 20 && d(u.pos, goal) > 12; i++) { step(s, ctx); closest = Math.min(closest, d(u.pos, { x: 800, y: 700 })); }
+    expect(d(u.pos, goal)).toBeLessThan(12);
+    // 밀어내기(가장자리 = 반지름 + 몸집 0.6배)에 걸리지 않을 만큼 떨어져 돌아갔다
+    expect(closest).toBeGreaterThan(110 + u.radius * 0.6 + 2);
+    expect(holeAt(s, { x: 800, y: 700 })).toBe(true);
+    // 구멍이 메워진 뒤: 같은 자리를 곧장 가로지른다
+    run(s, ctx, 20);
+    expect(holeAt(s, { x: 800, y: 700 })).toBe(false);
+    u.pos = { x: 560, y: 700 }; u.order = { type: 'move', pos: goal }; u.path = undefined;
+    let mid = Infinity;
+    for (let i = 0; i < 30 * 20 && d(u.pos, goal) > 12; i++) { step(s, ctx); mid = Math.min(mid, d(u.pos, { x: 800, y: 700 })); }
+    expect(d(u.pos, goal)).toBeLessThan(12);
+    expect(mid).toBeLessThan(30);
+  });
+});
+
 describe('뿌리 번짐 (root creep)', () => {
   it('마디 둘레가 자라 우리 병력을 빨고, 미친 무리를 회복시키며, 마디가 쓰러지면 걷힌다', () => {
     const { s, ctx } = battle();
@@ -241,7 +292,22 @@ describe('미친 심층 무리 · 뿌리 보스', () => {
     };
     const mine = glowOf(DEEP_MODELS.urs_tendril(-1))!, rot = glowOf(DEEP_MODELS.cd_tendril(-1))!;
     expect(mine.b).toBeGreaterThan(mine.r * 0.5); // 얼음빛
-    expect(rot.r).toBeGreaterThan(rot.b * 4);     // 핏빛
+    expect(rot.r).toBeGreaterThan(rot.g * 4);     // 자홍빛: 붉고
+    expect(rot.b).toBeGreaterThan(rot.g * 2);     //          푸른 기가 돈다
+    // (5.12) 크쉬르의 잉걸불(주황: 초록 > 파랑)과 미친 무리의 자홍빛(파랑 > 초록)이 갈린다
+    const ember = glowOf(DEEP_MODELS.ksh_jaw(-1))!, rotJaw = glowOf(DEEP_MODELS.cd_jaw(-1))!;
+    expect(ember.g).toBeGreaterThan(ember.b);
+    expect(rotJaw.b).toBeGreaterThan(rotJaw.g * 2);
+    // 몸빛도: 미친 무리의 몸은 멍든 보랏빛(파랑 > 초록)으로 속에서 희미하게 빛난다
+    const body = (o: THREE.Object3D) => {
+      let c: THREE.MeshStandardMaterial | null = null;
+      o.traverse((x) => { const m = (x as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined; if (!c && m?.isMeshStandardMaterial && m.emissiveIntensity > 0 && m.emissiveIntensity < 1) c = m; });
+      return c as THREE.MeshStandardMaterial | null;
+    };
+    const rotBody = body(DEEP_MODELS.cd_jaw(-1))!;
+    expect(rotBody).toBeTruthy();
+    expect(rotBody.color.b).toBeGreaterThan(rotBody.color.g);
+    expect(rotBody.emissive.b).toBeGreaterThan(rotBody.emissive.g);
   });
 
   it('알집 운반자가 쓰러지면 미친 굴벌레가 쏟아진다', () => {
@@ -271,6 +337,23 @@ describe('미친 심층 무리 · 뿌리 보스', () => {
     expect(me.hp).toBeLessThan(hp);       // 솟는 자리가 무너졌다
     expect(w.hp).toBe(w.stats.maxHp);     // 제 무너뜨림에는 다치지 않는다
     expect(holeAt(s, w.pos)).toBe(true);
+  });
+
+  it('(5.12) 「삼킴」은 솟은 뒤 rest 초 동안 달아나지 않고 숨을 고른다 (느린 병력도 따라잡는다)', () => {
+    const { s, ctx } = battle({ map: { ...testMission().map, paths: [{ id: 'flee', points: ['playerBase', 'spE'] }] } });
+    const def = unitById.get('cd_swallower')!.submerge!;
+    expect(def.rest).toBeGreaterThanOrEqual(5);
+    const w = spawnUnit(s, 'cd_swallower', 'enemy', 'enemyAI', { x: 900, y: 700 }, { type: 'followPath', pathId: 'flee', index: 1, speed: 24 })!;
+    // 잠길 때까지 → 솟을 때까지
+    run(s, ctx, def.every * 0.5 + 0.2);
+    expect(w.submergedUntil).toBeDefined();
+    run(s, ctx, def.under);
+    expect(w.submergedUntil).toBeUndefined();
+    const at = { ...w.pos };
+    run(s, ctx, def.rest! - 0.5);
+    expect(d(w.pos, at)).toBeLessThan(1);  // 제자리
+    run(s, ctx, 2);
+    expect(d(w.pos, at)).toBeGreaterThan(20); // 다시 달아난다
   });
 
   it('「얽힘」은 체력 구간마다 뿌리 마디를 내뻗고, 「검은 젖줄」은 구간마다 번짐이 넓어진다', () => {

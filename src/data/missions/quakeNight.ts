@@ -122,7 +122,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bQnFast', type: 'finishWithin', seconds: 780, label: '13분 안에 승리', reward: { commanderExp: 240, frontierData: 38 } },
     { id: 'bQnBase', type: 'baseHpAbove', ratio: 0.6, label: '마을 내구도 60% 이상 지키며 승리', reward: { commanderExp: 210, frontierData: 34 } },
-    { id: 'bQnKills', type: 'kills', count: 70, label: '적 70기 처치', reward: { commanderExp: 190, frontierData: 32 } },
+    { id: 'bQnKills', type: 'kills', count: 70, label: '적 70기 처치', reward: { commanderExp: 220, frontierData: 36 } },
   ],
   rewards: {
     commanderExp: 2950,

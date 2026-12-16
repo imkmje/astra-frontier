@@ -98,7 +98,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bConvoyClean', type: 'noLeaks', objectiveId: 'convoys', label: '호송대를 한 대도 통과시키지 않기', reward: { commanderExp: 110, frontierData: 19 } },
     { id: 'bSupplyNodes', type: 'holdPoints', pointIds: ['ether1', 'ether2'], label: '에테르 노드 2곳 동시 확보', reward: { commanderExp: 80, frontierData: 12 } },
-    { id: 'bSupplyKills', type: 'kills', count: 55, label: '적 55기 처치', reward: { commanderExp: 80, frontierData: 12 } },
+    { id: 'bSupplyKills', type: 'kills', count: 55, label: '적 55기 처치', reward: { commanderExp: 100, frontierData: 16 } },
   ],
   rewards: {
     commanderExp: 500,

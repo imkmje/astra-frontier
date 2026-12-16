@@ -309,9 +309,9 @@ describe('기록·대사·업적', () => {
 });
 
 describe('봇이 보통 난이도·권장 레벨로 끝까지 깬다', () => {
-  // 사령관·시드는 시험 때마다 같은 결과가 나오도록 고정. 「삼킴」은 공성 전개로 싸우는 아이언클래드와 맞지 않아 로건으로 본다.
-  // 조정 기록 (사령관 10명 × 시드 2판, tests/deepBot.ts): 작전마다 결과를 아래 SUMMARY 에 남긴다.
-  const runs: Array<[string, string, number]> = OURS.map((id) => [id, id === 'swallower' ? 'logan' : 'ironclad', 1]);
+  // 사령관·시드는 시험 때마다 같은 결과가 나오도록 고정. 조정 기록 (사령관 10명 × 시드 2판, tests/deepBot.ts): 작전마다 결과를 아래 SUMMARY 에 남긴다.
+  // (5.12) 「삼킴」이 솟은 뒤 숨을 고르게 되어, 공성 전개로 싸우는 아이언클래드로도 깬다 (전에는 로건으로 봤다)
+  const runs: Array<[string, string, number]> = [...OURS.map((id): [string, string, number] => [id, 'ironclad', 1]), ['swallower', 'logan', 1]];
   for (const [id, cmd, seed] of runs) {
     it(`${id} (${cmd})`, { timeout: 600_000 }, () => {
       const { state: s, ctx } = battle(id, cmd, seed);

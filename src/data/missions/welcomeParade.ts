@@ -105,7 +105,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bWpFast', type: 'finishWithin', seconds: 960, label: '16분 안에 승리', reward: { commanderExp: 180, frontierData: 30 } },
     { id: 'bWpBase', type: 'baseHpAbove', ratio: 0.7, label: '잠깬터 내구도 70% 아래로 떨어뜨리지 않기', reward: { commanderExp: 160, frontierData: 26 } },
-    { id: 'bWpKills', type: 'kills', count: 70, label: '적 70기 처치', reward: { commanderExp: 140, frontierData: 22 } },
+    { id: 'bWpKills', type: 'kills', count: 70, label: '적 70기 처치', reward: { commanderExp: 170, frontierData: 28 } },
   ],
   rewards: {
     commanderExp: 2100,

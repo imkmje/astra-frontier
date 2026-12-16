@@ -613,6 +613,8 @@ export interface MissionResultInput {
   rewardMul?: number;
   /** 달성한 보너스 목표 보상 (승패·비율과 무관하게 전액) */
   bonus?: { commanderExp: number; frontierData: number };
+  /** 5.12 보상형 출격 보급품 배율 (데이터·경험치 따로) */
+  supplyMul?: { data: number; exp: number };
   progression: ProgressionDef;
   now?: Date;
 }
@@ -659,12 +661,13 @@ export function applyMissionResult(save: SaveData, input: MissionResultInput): M
   const baseData = rewards.frontierData + (firstClear ? rewards.firstClearBonus?.frontierData ?? 0 : 0);
   const mul = input.rewardMul ?? 1;
   const rr = researchRewardMul(save.account.research);
-  const gainedFrontierData = Math.round(baseData * ratio * mul * rr.data) + (input.bonus?.frontierData ?? 0);
+  const sm = input.supplyMul ?? { data: 1, exp: 1 };
+  const gainedFrontierData = Math.round(baseData * ratio * mul * rr.data * sm.data) + (input.bonus?.frontierData ?? 0);
 
   const commanders = { ...save.commanders };
   const levelUps: MissionResultOutput['levelUps'] = [];
   input.commanderIds.forEach((id, i) => {
-    const gain = Math.round((baseExp * ratio * mul * rr.exp + (input.bonus?.commanderExp ?? 0)) * (i === 0 ? 1 : DEPUTY_RATIO));
+    const gain = Math.round((baseExp * ratio * mul * rr.exp * sm.exp + (input.bonus?.commanderExp ?? 0)) * (i === 0 ? 1 : DEPUTY_RATIO));
     const cur = commanders[id] ?? { level: 1, exp: 0 };
     const exp = cur.exp + gain;
     const level = Math.max(cur.level, levelFromExp(exp, progression));

@@ -118,7 +118,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bSaFast', type: 'finishWithin', seconds: 960, label: '16분 안에 승리', reward: { commanderExp: 210, frontierData: 34 } },
     { id: 'bSaHold', type: 'holdPoints', pointIds: ['drillN', 'drillS', 'drillE'], label: '굴착 지점 셋을 동시에 쥐기', reward: { commanderExp: 180, frontierData: 30 } },
-    { id: 'bSaKills', type: 'kills', count: 110, label: '적 110기 처치', reward: { commanderExp: 170, frontierData: 28 } },
+    { id: 'bSaKills', type: 'kills', count: 110, label: '적 110기 처치', reward: { commanderExp: 200, frontierData: 32 } },
   ],
   rewards: {
     commanderExp: 2500,

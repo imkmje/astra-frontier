@@ -6,7 +6,7 @@
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './Icon';
 import { ScreenHeader } from './ScreenHeader';
-import { CHAPTERS, PHASES, SIDE_CHAPTER, SPECIAL_CHAPTER, chapterOf, phaseLocked, phaseOf } from '../data/chapters';
+import { CHAPTERS, PHASES, SIDE_CHAPTER, SPECIAL_CHAPTER, chapterLocked, chapterOf, phaseLocked, phaseOf } from '../data/chapters';
 import type { CommanderDef, Difficulty, MissionDef, SaveData } from '../engine/types';
 import { MissionDetail, type MissionFlag } from './MissionDetail';
 import { Portrait } from './Portrait';
@@ -38,6 +38,9 @@ interface Props {
   disabled?: boolean;
 }
 
+/** 받침이 있으면 '을', 없으면 '를' */
+const objParticle = (w: string) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? '을' : '를'; };
+
 export function OpsScreen(p: Props) {
   const { missions, save, mission: m, kind } = p;
   const accent = p.main?.themeColor ?? '#4fd1e8';
@@ -65,6 +68,9 @@ export function OpsScreen(p: Props) {
   const chName = (ch: number) => (CHAPTERS[ch]?.name ?? `${ch}장`).split(' · ');
   const curPh = tab ? phaseOf(tab) : undefined;
   const list = tab ? missions.filter((x) => chapterOf(x) === tab).sort((a, b) => a.order - b.order) : [];
+  // 5.12 장 잠금: 앞 장 마지막 작전을 깨기 전에는 이 장 작전을 고를 수 없다 (보기만 한다)
+  const tabShut = tab > 0 && chapterLocked(tab, missions, clearsOf);
+  const prevLast = tabShut ? missions.filter((x) => chapterOf(x) === tab - 1).sort((a, b) => b.order - a.order)[0] : undefined;
   return (
     <div className="ops screen-in" style={{ ['--cmdr' as string]: accent }}>
       <ScreenHeader title="작전 고르기" onBack={p.onBack}
@@ -83,9 +89,10 @@ export function OpsScreen(p: Props) {
                     const done = ms.filter((x) => clearsOf(x.id) > 0).length;
                     const [num, name] = chName(ch);
                     const label = ch === SPECIAL_CHAPTER ? '특수' : ch === SIDE_CHAPTER ? '외전' : num;
+                    const chShut = chapterLocked(ch, missions, clearsOf);
                     return (
-                      <button key={ch} aria-pressed={tab === ch} title={name} onClick={() => setTab(ch)} data-next={ms.some((x) => x.id === p.nextMissionId) || undefined}>
-                        <span>{label}</span><small className="tnum">{done}/{ms.length}</small>
+                      <button key={ch} aria-pressed={tab === ch} title={chShut ? `${name} · 앞 장을 끝내면 열립니다` : name} onClick={() => setTab(ch)} data-locked={chShut || undefined} data-next={ms.some((x) => x.id === p.nextMissionId) || undefined}>
+                        <span>{chShut ? <Icon name="lock" size={13} /> : null}{label}</span><small className="tnum">{done}/{ms.length}</small>
                       </button>
                     );
                   })}
@@ -117,6 +124,7 @@ export function OpsScreen(p: Props) {
                 <small className="tnum">{list.filter((x) => clearsOf(x.id) > 0).length}/{list.length}</small>
               </h3>
               {CHAPTERS[tab]?.blurb && <p className="ops-blurb">{CHAPTERS[tab]!.blurb}</p>}
+              {tabShut && <p className="ops-blurb ops-chlock"><Icon name="lock" size={14} />{chName(tab - 1)[0]} 마지막 작전 「{prevLast?.name}」{objParticle(prevLast?.name ?? '')} 끝내면 열립니다</p>}
               <ol>
                 {list.map((x) => {
                   const clears = clearsOf(x.id);
@@ -124,6 +132,7 @@ export function OpsScreen(p: Props) {
                   return (
                     <li key={x.id}>
                       <button role="radio" aria-checked={(kind === 'story' || kind === 'random') && x.id === m.id} className="ops-row" data-sfx="select" data-mission={x.id}
+                        disabled={tabShut && clears <= 0} data-locked={(tabShut && clears <= 0) || undefined}
                         onClick={() => p.onPick('story', x.id)}>
                         <span className="ops-mark tnum" data-done={clears > 0 || undefined}>{clears > 0 ? <Icon name="check" size={16} /> : x.order}</span>
                         <span className="ops-name">{x.name}</span>

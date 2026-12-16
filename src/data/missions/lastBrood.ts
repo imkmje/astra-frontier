@@ -124,7 +124,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bLbFast', type: 'finishWithin', seconds: 720, label: '12분 안에 승리', reward: { commanderExp: 250, frontierData: 40 } },
     { id: 'bLbBase', type: 'baseHpAbove', ratio: 0.65, label: '둥지 내구도 65% 이상 지키며 승리', reward: { commanderExp: 230, frontierData: 38 } },
-    { id: 'bLbKills', type: 'kills', count: 70, label: '적 70기 처치', reward: { commanderExp: 200, frontierData: 34 } },
+    { id: 'bLbKills', type: 'kills', count: 70, label: '적 70기 처치', reward: { commanderExp: 240, frontierData: 39 } },
   ],
   rewards: {
     commanderExp: 3200,

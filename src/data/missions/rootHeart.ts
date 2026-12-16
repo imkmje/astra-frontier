@@ -37,7 +37,7 @@ const mission: MissionDef = {
     { id: 'rotW', a: { x: 3050, y: 200 }, b: { x: 950, y: 300 }, radius: 70, travel: 4, side: 'enemy', label: '미친 무리의 굴' },
   ],
   collapses: [
-    { id: 'rimFall', pos: 'pit', radius: 130, warn: 3, damage: 180, blockFor: 7, after: 'rim', at: 30, every: 26, spread: 650, spawnWave: 'holePit' },
+    { id: 'rimFall', pos: 'pit', radius: 130, warn: 3, damage: 180, blockFor: 7, after: 'rim', at: 30, every: 32, spread: 650, spawnWave: 'holePit' },
     { id: 'roof', pos: 'rim', radius: 120, warn: 3, damage: 160, blockFor: 6, after: 'rim', at: 60, every: 34, spread: 380 },
   ],
   map: {
@@ -142,7 +142,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bRhFast', type: 'finishWithin', seconds: 960, label: '16분 안에 승리', reward: { commanderExp: 280, frontierData: 48 } },
     { id: 'bRhBase', type: 'baseHpAbove', ratio: 0.5, label: '진지 내구도 50% 이상 지키며 승리', reward: { commanderExp: 240, frontierData: 40 } },
-    { id: 'bRhKills', type: 'kills', count: 50, label: '적 50기 처치', reward: { commanderExp: 220, frontierData: 36 } },
+    { id: 'bRhKills', type: 'kills', count: 50, label: '적 50기 처치', reward: { commanderExp: 260, frontierData: 44 } },
   ],
   rewards: {
     commanderExp: 4000,

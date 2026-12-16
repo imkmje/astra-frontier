@@ -123,6 +123,12 @@ export function runDeepBot(s: BattleState, ctx: BattleCtx, seconds: number, onSe
       const us = mine();
       sendAll(s, ctx, us.map((u) => u.uid), deepTarget(s, ctx, center(us)));
     }
+    // (5.12) 지키는 중에도 10초마다, 땅속 길을 건너 멈춰 선 병력(입구로 보내면 건너가서 멈춘다)을 다시 기지로 부른다
+    // (전에는 지키기로 바뀔 때 한 번만 불러, 굴을 건넌 병력이 반대쪽 입구에 선 채 기지가 무너지기도 했다)
+    if (i % 300 === 150 && defending) {
+      const idle = mine().filter((u) => u.order.type === 'idle' && d(u.pos, base.pos) > base.radius + 300);
+      if (idle.length) sendAll(s, ctx, idle.map((u) => u.uid), base.pos);
+    }
     if (i % 30 === 15) {
       const m = mechanicOf(s);
       if (m?.type === 'siegeMode') {

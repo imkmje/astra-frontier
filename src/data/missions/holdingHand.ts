@@ -55,7 +55,7 @@ const mission: MissionDef = {
       { id: 'edge', kind: 'relay', pos: { x: 1500, y: 900 }, radius: 95, label: '봉인 가장자리 굴방', captureTime: 16,
         garrison: [{ unitId: 'cd_tentacle', count: 2 }, { unitId: 'cd_inker', count: 3 }, { unitId: 'cd_tendril', count: 8 }, { unitId: 'cd_rootNode', count: 1 }] },
       { id: 'armN', kind: 'waypoint', ally: true, pos: { x: 2100, y: 480 }, radius: 80, label: '우르샤의 촉수 · 북', hp: 11000, turret: { damage: 90, cooldown: 0.9, range: 280 } },
-      { id: 'armC', kind: 'waypoint', ally: true, pos: { x: 2350, y: 900 }, radius: 80, label: '우르샤의 촉수 · 가운데', hp: 14000, turret: { damage: 90, cooldown: 0.9, range: 280 } },
+      { id: 'armC', kind: 'waypoint', ally: true, pos: { x: 2350, y: 900 }, radius: 80, label: '우르샤의 촉수 · 가운데', hp: 18000, turret: { damage: 90, cooldown: 0.9, range: 280 } },
       { id: 'armS', kind: 'waypoint', ally: true, pos: { x: 2100, y: 1320 }, radius: 80, label: '우르샤의 촉수 · 남', hp: 11000, turret: { damage: 90, cooldown: 0.9, range: 280 } },
       { id: 'sealCore', kind: 'waypoint', pos: { x: 2750, y: 900 }, radius: 120, label: '봉인 둘레' },
       { id: 'beastN', kind: 'waypoint', pos: { x: 2950, y: 300 }, radius: 80, label: '북쪽 깊은 굴' },
@@ -102,7 +102,7 @@ const mission: MissionDef = {
     { id: 'h04', label: '남쪽 촉수를 감는 유생', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 110 }, spawnPointId: 'spSE', targetPointId: 'armS', warningLead: 16,
       groups: [{ unitId: 'cd_tendril', count: 8, spawnInterval: 0.3 }, { unitId: 'cd_inker', count: 2, spawnInterval: 0.8 }] },
     { id: 'h05', label: '진지 뒤 굴벌레', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 180 }, spawnPointId: 'spSE', tunnelId: 'rotW', targetPointId: 'playerBase', warningLead: 16,
-      groups: [{ unitId: 'cd_worm', count: 10, spawnInterval: 0.3 }, { unitId: 'cd_eggsac', count: 1 }] },
+      groups: [{ unitId: 'cd_worm', count: 8, spawnInterval: 0.3 }, { unitId: 'cd_eggsac', count: 1 }] },
     { id: 'h06', label: '가운데 촉수로 몰려드는 무리', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 260 }, spawnPointId: 'spE', targetPointId: 'armC', warningLead: 18, tactic: 'muster',
       groups: [{ unitId: 'cd_eye', count: 1 }, { unitId: 'cd_maw', count: 1 }, { unitId: 'cd_jaw', count: 6, spawnInterval: 0.3 }, { unitId: 'cd_thrower', count: 3, spawnInterval: 0.6 }] },
     { id: 'h07', label: '북쪽 촉수를 노리는 산낭', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 360 }, spawnPointId: 'spNE', targetPointId: 'armN', warningLead: 18,
@@ -143,7 +143,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bHhBase', type: 'baseHpAbove', ratio: 0.6, label: '진지 내구도 60% 이상 지키며 승리', reward: { commanderExp: 200, frontierData: 32 } },
     { id: 'bHhFast', type: 'finishWithin', seconds: 900, label: '15분 안에 승리', reward: { commanderExp: 240, frontierData: 40 } },
-    { id: 'bHhKills', type: 'kills', count: 65, label: '적 65기 처치', reward: { commanderExp: 210, frontierData: 34 } },
+    { id: 'bHhKills', type: 'kills', count: 64, label: '적 64기 처치', reward: { commanderExp: 220, frontierData: 36 } },
   ],
   rewards: {
     commanderExp: 3600,

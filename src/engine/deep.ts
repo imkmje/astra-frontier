@@ -30,6 +30,8 @@ export const TENTACLE_COLOR = '#9fd8e8';
 const TUNNEL_REUSE = 4;
 
 type NetMech = Extract<CommanderMechanic, { type: 'burrowNet' }>;
+/** (5.12) 지하 갱도: 진지 둘레 이 안에 적이 있으면 새 병력이 입구 대신 진지 앞으로 나온다 */
+export const HOME_GUARD = 520;
 type MarkMech = Extract<CommanderMechanic, { type: 'ambushMark' }>;
 type TentMech = Extract<CommanderMechanic, { type: 'tentacle' }>;
 
@@ -204,11 +206,13 @@ export function digMouth(s: BattleState, m: NetMech, pos: Vec2, who: MechanicOwn
 }
 
 /** 새로 뽑은 병력: 집결지에서 가장 가까운 입구로 나온다 (집결지가 없으면 가장 새 입구). 입구가 없으면 false */
-export function emergeProduced(s: BattleState, unitId: string, who: MechanicOwner): boolean {
+export function emergeProduced(s: BattleState, unitId: string, who: MechanicOwner, home?: Vec2): boolean {
   const def = unitById.get(unitId);
   if (!def || def.tags.includes('air')) return false;
   const mouths = liveMouths(s, who);
   if (!mouths.length) return false;
+  // (5.12) 둥지가 위험하면 새끼는 둥지를 지킨다: 진지 둘레(HOME_GUARD)에 적이 있으면 입구 대신 진지 앞으로 나온다
+  if (home && s.units.some((e) => e.side === 'enemy' && e.hp > 0 && dist2(e.pos, home) < HOME_GUARD * HOME_GUARD)) return false;
   const goal = who === 'player' ? s.rally : null;
   const mouth = goal ? mouths.reduce((a, b) => (dist2(b.pos, goal) < dist2(a.pos, goal) ? b : a)) : mouths[mouths.length - 1];
   const a = randRange(s, 0, Math.PI * 2);

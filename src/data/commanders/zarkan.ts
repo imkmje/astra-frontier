@@ -45,7 +45,7 @@ const commander: CommanderDef = {
     },
     respawnSec: 40,
     castRange: 420,
-    rankKills: [6, 16, 30, 50, 76],
+    rankKills: [5, 12, 23, 38, 57],
     perRank: [{ stat: 'maxHp', op: 'mul', value: 0.06 }, { stat: 'attackDamage', op: 'mul', value: 0.07 }],
     evolve: [
       { atTier: 2, name: '잔주먹', description: '주먹을 더 잘게 끊어 칩니다. 어퍼컷이 네 번째 대신 세 번째 주먹마다 나갑니다.' },

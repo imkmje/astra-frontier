@@ -25,7 +25,7 @@ const mission: MissionDef = {
     { id: 'rotN', a: { x: 3100, y: 200 }, b: { x: 2000, y: 200 }, radius: 70, travel: 3, side: 'enemy', label: '미친 무리의 굴' },
   ],
   collapses: [
-    { id: 'roof', pos: 'desk', radius: 110, warn: 3, damage: 150, blockFor: 6, at: 120, every: 26, spread: 520, spawnWave: 'holeRoom' },
+    { id: 'roof', pos: 'desk', radius: 110, warn: 3, damage: 150, blockFor: 6, at: 120, every: 32, spread: 520, spawnWave: 'holeRoom' },
   ],
   map: {
     width: 3200,
@@ -42,7 +42,7 @@ const mission: MissionDef = {
     },
     points: [
       { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 문 앞 진지', hp: 11500, turret: { damage: 74, cooldown: 0.8, range: 300 } },
-      { id: 'desk', kind: 'waypoint', ally: true, pos: { x: 2300, y: 900 }, radius: 90, label: '기록 판 · 모르간과 하나', hp: 16000, turret: { damage: 80, cooldown: 0.8, range: 280 } },
+      { id: 'desk', kind: 'waypoint', ally: true, pos: { x: 2300, y: 900 }, radius: 90, label: '기록 판 · 모르간과 하나', hp: 22000, turret: { damage: 80, cooldown: 0.8, range: 280 } },
       { id: 'rootW', kind: 'core', pos: { x: 1850, y: 1250 }, radius: 85, label: '서쪽 뿌리 뭉치', hp: 8000,
         garrison: [{ unitId: 'cd_rootNode', count: 1 }, { unitId: 'cd_spitter', count: 2 }, { unitId: 'cd_worm', count: 5 }] },
       { id: 'rootN', kind: 'core', pos: { x: 2350, y: 380 }, radius: 85, label: '북쪽 뿌리 뭉치', hp: 8500,
@@ -66,7 +66,7 @@ const mission: MissionDef = {
     { id: 'cutN', type: 'destroy', pointId: 'rootN', label: '북쪽 뿌리 뭉치 끊기' },
     { id: 'cutS', type: 'destroy', pointId: 'rootS', label: '남쪽 뿌리 뭉치 끊기' },
     { id: 'cutE', type: 'destroy', pointId: 'rootE', label: '천장을 감은 뿌리 뭉치 끊기' },
-    { id: 'read', type: 'holdOut', duration: 90, label: '하나가 마지막 단을 읽는 동안 기록 판 지키기' },
+    { id: 'read', type: 'holdOut', duration: 90, pointId: 'desk', label: '하나가 마지막 단을 읽는 동안 기록 판 지키기' },
   ],
   failConditions: [
     { id: 'protectBase', type: 'protect', pointId: 'playerBase', label: '방위대 문 앞 진지를 지켜라' },
@@ -132,7 +132,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bFrFast', type: 'finishWithin', seconds: 840, label: '14분 안에 승리', reward: { commanderExp: 240, frontierData: 40 } },
     { id: 'bFrBase', type: 'baseHpAbove', ratio: 0.6, label: '진지 내구도 60% 이상 지키며 승리', reward: { commanderExp: 220, frontierData: 36 } },
-    { id: 'bFrKills', type: 'kills', count: 58, label: '적 58기 처치', reward: { commanderExp: 210, frontierData: 34 } },
+    { id: 'bFrKills', type: 'kills', count: 58, label: '적 58기 처치', reward: { commanderExp: 230, frontierData: 38 } },
   ],
   rewards: {
     commanderExp: 3800,

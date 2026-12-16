@@ -40,7 +40,7 @@ const mission: MissionDef = {
       ],
     },
     points: [
-      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 굴 진지', hp: 11000, turret: { damage: 72, cooldown: 0.8, range: 300 } },
+      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 굴 진지', hp: 12500, turret: { damage: 72, cooldown: 0.8, range: 300 } },
       { id: 'knotN', kind: 'core', pos: { x: 1600, y: 420 }, radius: 90, label: '북쪽 뿌리 매듭', hp: 5200,
         garrison: [{ unitId: 'cd_rootNode', count: 1 }, { unitId: 'cd_spitter', count: 2 }, { unitId: 'cd_worm', count: 5 }] },
       { id: 'knotS', kind: 'core', pos: { x: 1650, y: 1400 }, radius: 90, label: '남쪽 뿌리 매듭', hp: 5200,
@@ -123,7 +123,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bRgFast', type: 'finishWithin', seconds: 840, label: '14분 안에 승리', reward: { commanderExp: 220, frontierData: 36 } },
     { id: 'bRgBase', type: 'baseHpAbove', ratio: 0.6, label: '진지 내구도 60% 이상 지키며 승리', reward: { commanderExp: 210, frontierData: 34 } },
-    { id: 'bRgKills', type: 'kills', count: 65, label: '적 65기 처치', reward: { commanderExp: 200, frontierData: 32 } },
+    { id: 'bRgKills', type: 'kills', count: 65, label: '적 65기 처치', reward: { commanderExp: 220, frontierData: 35 } },
   ],
   rewards: {
     commanderExp: 3500,

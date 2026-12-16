@@ -185,7 +185,7 @@ export function validateRegistry(): ValidationIssue[] {
     }
     for (const p of m.map.paths) p.points.forEach((id) => { if (!pts.has(id)) err(w, `경로 ${p.id}: 지점 '${id}' 없음`); });
     for (const o of [...m.objectives, ...m.failConditions]) {
-      if ('pointId' in o && !pts.has(o.pointId)) err(w, `목표 ${o.id}: 지점 '${o.pointId}' 없음`);
+      if ('pointId' in o && o.pointId !== undefined && !pts.has(o.pointId)) err(w, `목표 ${o.id}: 지점 '${o.pointId}' 없음`);
       if (o.type === 'intercept') o.waveIds.forEach((id) => {
         if (!waves.has(id)) err(w, `목표 ${o.id}: 웨이브 '${id}' 없음`);
         else if (m.waves.find((x) => x.id === id)?.allied) err(w, `목표 ${o.id}: 편을 바꾼 웨이브 '${id}' 는 요격 대상이 될 수 없음`);

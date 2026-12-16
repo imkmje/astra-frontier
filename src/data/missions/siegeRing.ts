@@ -75,7 +75,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bRingBase', type: 'baseHpAbove', ratio: 0.6, label: '본부 내구도 60% 이상 지키며 승리', reward: { commanderExp: 110, frontierData: 18 } },
     { id: 'bRingNodes', type: 'holdPoints', pointIds: ['alloyW', 'alloyE', 'etherN', 'etherS'], label: '광맥·에테르 4곳 동시 확보', reward: { commanderExp: 100, frontierData: 15 } },
-    { id: 'bRingKills', type: 'kills', count: 50, label: '적 50기 처치', reward: { commanderExp: 80, frontierData: 12 } },
+    { id: 'bRingKills', type: 'kills', count: 50, label: '적 50기 처치', reward: { commanderExp: 100, frontierData: 16 } },
   ],
   rewards: {
     commanderExp: 630,

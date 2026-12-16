@@ -12,7 +12,7 @@ const mission: MissionDef = {
   chapter: 13,
   enemyBoost: { hp: 0.1, damage: 0.05 },
   briefing:
-    '마을 광맥 밑에서 거대한 무언가가 광맥을 갉아먹고 있다. 먼저 광맥 둘레를 지키며 버텨라. 광맥이 다 뚫리면 뿌리에 먹힌 거대 굴벌레 「삼킴」이 솟아올라 굴 깊은 곳(동쪽 출구, 붉은 X)으로 달아난다. 「삼킴」은 몇 초마다 땅속으로 잠겨 노릴 수 없게 되고, 솟을 때 그 자리를 무너뜨린다. 붉은 원에서 떨어져 있다가 솟은 뒤에 쳐라. 출구에 닿기 전에 쓰러뜨려야 한다.',
+    '마을 광맥 밑에서 거대한 무언가가 광맥을 갉아먹고 있다. 먼저 광맥 둘레를 지키며 버텨라. 광맥이 다 뚫리면 뿌리에 먹힌 거대 굴벌레 「삼킴」이 솟아올라 굴 깊은 곳(동쪽 출구, 붉은 X)으로 달아난다. 「삼킴」은 몇 초마다 땅속으로 잠겨 노릴 수 없게 되고, 솟을 때 그 자리를 무너뜨린다. 붉은 원에서 떨어져 있다가, 솟은 뒤 잠깐 숨을 고를 때 쳐라. 출구에 닿기 전에 쓰러뜨려야 한다.',
   order: 44,
   recommendedLevel: 18,
   startResources: { alloy: 500, ether: 190 },
@@ -116,7 +116,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bSwFast', type: 'finishWithin', seconds: 660, label: '11분 안에 승리', reward: { commanderExp: 250, frontierData: 40 } },
     { id: 'bSwBase', type: 'baseHpAbove', ratio: 0.6, label: '마을 내구도 60% 이상 지키며 승리', reward: { commanderExp: 210, frontierData: 34 } },
-    { id: 'bSwKills', type: 'kills', count: 35, label: '적 35기 처치', reward: { commanderExp: 190, frontierData: 32 } },
+    { id: 'bSwKills', type: 'kills', count: 35, label: '적 35기 처치', reward: { commanderExp: 230, frontierData: 37 } },
   ],
   rewards: {
     commanderExp: 3100,

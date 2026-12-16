@@ -8,7 +8,7 @@ import { CountUp } from './CountUp';
 import { originName } from '../data/origins';
 import { Icon } from './Icon';
 import { Suspense, lazy, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { chapterOf, isSideOp } from '../data/chapters';
+import { chapterOf, isSideOp, missionOpen } from '../data/chapters';
 import { applyBattleRecords } from '../store/records';
 import { colorUnlocked, unitColorById } from '../data/cosmetics';
 import { doctrineOf } from '../engine/doctrine';
@@ -21,7 +21,7 @@ import {
   levelFromExp, expRecipients, applyEndlessResult, applyMissionResult, type LoadResult, type MissionResultOutput,
   partialRewardRatio, pushRestorePoint, masteryFor, ascFor, listRestorePoints, readRestorePoint, spendFrontierData,
 } from '../store/saveManager';
-import { EXPEDITION_SUPPLY_MUL, affordableSupplies, suppliesPrice } from '../data/sortieSupplies';
+import { EXPEDITION_SUPPLY_MUL, affordableSupplies, suppliesPrice, supplyRewardMul } from '../data/sortieSupplies';
 import type { BattleState, Difficulty, Loadout, MissionDef, SaveData } from '../engine/types';
 import { difficultyOf } from '../engine/difficulty';
 import { BriefingScreen, loadDifficulty, saveDifficulty } from './BriefingScreen';
@@ -257,16 +257,19 @@ export default function App() {
 
   const mainLevel = levelFromExp(save.commanders[save.loadout.mainCommanderId]?.exp ?? 0, progression);
   const today = todayKey();
-  const daily = dailyOperation(today, missions, mainLevel);
+  // 5.12 장 잠금: 오늘의 작전·작전 변수·무작위 전장도 아직 열리지 않은 장의 작전은 뽑지 않는다
+  const clearsOfId = (id: string) => save.missions[id]?.clears ?? 0;
+  const openMissions = unlockAll ? missions : missions.filter((m) => missionOpen(m, missions, clearsOfId));
+  const daily = dailyOperation(today, openMissions, mainLevel);
   const dailyActive = dailyMode && !!daily && daily.mission.id === missionId;
   const thisWeek = weekKey();
-  const weekly = weeklyOperation(thisWeek, missions, mainLevel);
+  const weekly = weeklyOperation(thisWeek, openMissions, mainLevel);
   const weeklyActive = weeklyMode && !dailyActive && !!weekly && weekly.mission.id === missionId;
   const weeklyBonusPct = weekly ? Math.round((combineRules(weekly.rules).rewardMul - 1) * 100) : 0;
   const randomActive = randomMode && !dailyActive && !weeklyActive && !!randomPick && randomPick === missionId;
   /** 무작위 전장: 뽑아 둔 작전이 있으면 그것, 없으면 새로 뽑는다 */
   const rollRandom = () => {
-    const pool = randomPool(missions, mainLevel, (id) => save.missions[id]?.clears ?? 0, unlockAll);
+    const pool = randomPool(openMissions, mainLevel, clearsOfId, unlockAll);
     let id = randomPick && pool.some((m) => m.id === randomPick) ? randomPick : '';
     if (!id) { id = pickRandomMission(pool, Math.random(), missionId)?.id ?? ''; writeRandomPick(id); setRandomPick(id); }
     if (!id) return;
@@ -327,6 +330,7 @@ export default function App() {
         ratio: summary.outcome === 'victory' ? 1 : partialRewardRatio(summary.outcome, summary.progress ?? 0),
         rewardMul: difficultyOf(battle.difficulty).rewardMul * (dailyBonus ? DAILY_REWARD_MUL : 1) * weeklyMul * (battle.random ? RANDOM_REWARD_MUL : 1) * (battle.randomCmdr ? RANDOM_CMDR_MUL : 1) * (battle.marked ? MARKED_REWARD_MUL : 1),
         bonus: summary.bonusReward,
+        supplyMul: battle.expedition ? undefined : supplyRewardMul(battle.supplies),
       });
       reward = { commanderExp: (out.save.commanders[ids[0]]?.exp ?? 0) - before, frontierData: out.gainedFrontierData };
     }
@@ -533,7 +537,7 @@ export default function App() {
     preloadBattle(mission);
     return <OpsScreen missions={missions} save={save} difficulty={difficulty} mission={mission}
       kind={abyssMode ? 'abyss' : expMode ? 'expedition' : dailyActive ? 'daily' : weeklyActive ? 'weekly' : randomActive ? 'random' : mission.mode === 'endless' ? 'endless' : 'story'}
-      nextMissionId={nextMissionId} main={mainCmdr} flags={flags} disabled={errors.length > 0}
+      nextMissionId={nextMissionId} main={mainCmdr} flags={flags} disabled={errors.length > 0 || (!unlockAll && !missionOpen(mission, missions, clearsOfId))}
       daily={daily ? { missionName: daily.mission.name, twistName: daily.twist.name, done: dailyDone === today } : null}
       weekly={weekly ? { missionName: weekly.mission.name, ruleCount: weekly.rules.length, bonusPct: weeklyBonusPct, done: weeklyDone === weekly.week } : null}
       random={{ name: randomPick ? missions.find((m) => m.id === randomPick)?.name : undefined, bonusPct: Math.round((RANDOM_REWARD_MUL - 1) * 100) }}

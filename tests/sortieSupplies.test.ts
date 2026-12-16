@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { commanders, missions } from '../src/data/registry';
 import { createBattle } from '../src/engine/simulation';
-import { cleanSupplies, SORTIE_SUPPLIES, SORTIE_SUPPLY_MAX, suppliesPrice } from '../src/data/sortieSupplies';
+import { cleanSupplies, supplyRewardMul, SORTIE_SUPPLIES, SORTIE_SUPPLY_MAX, suppliesPrice } from '../src/data/sortieSupplies';
 import { createDefaultSave, spendFrontierData } from '../src/store/saveManager';
 import { resolveGlobal } from '../src/engine/stats';
 
@@ -18,12 +18,12 @@ describe('출격 보급품 (4.19)', () => {
     expect(new Set(SORTIE_SUPPLIES.map((x) => x.id)).size).toBe(SORTIE_SUPPLIES.length);
     for (const x of SORTIE_SUPPLIES) {
       expect(x.price).toBeGreaterThan(0);
-      expect((x.mods?.length ?? 0) + (x.extraUnits ?? 0)).toBeGreaterThan(0);
+      expect((x.mods?.length ?? 0) + (x.extraUnits ?? 0) + (x.reward ? 1 : 0)).toBeGreaterThan(0);
     }
   });
 
   it('겹친 것·없는 것을 빼고 최대 개수까지만 센다', () => {
-    expect(cleanSupplies(['ss_stock', 'ss_stock', 'nope', 'ss_stim', 'ss_plating'])).toEqual(['ss_stock', 'ss_stim'].slice(0, SORTIE_SUPPLY_MAX));
+    expect(cleanSupplies(['ss_stock', 'ss_stock', 'nope', 'ss_stim', 'ss_plating', 'ss_fuel'])).toEqual(['ss_stock', 'ss_stim', 'ss_plating'].slice(0, SORTIE_SUPPLY_MAX));
     expect(suppliesPrice(['ss_stock', 'ss_stock'])).toBe(50);
   });
 
@@ -59,5 +59,18 @@ describe('출격 보급품 (4.19)', () => {
       expect(r.save.account.frontierData).toBe(30);
       expect(r.save.account.spent).toBe(70);
     }
+  });
+
+  it('5.12: 15종 · 3개까지 · 보상형은 하나만, 배율이 곱해진다', () => {
+    expect(SORTIE_SUPPLIES.length).toBe(15);
+    expect(SORTIE_SUPPLY_MAX).toBe(3);
+    expect(cleanSupplies(['ss_lootDeal', 'ss_recorder', 'ss_stim'])).toEqual(['ss_lootDeal', 'ss_stim']);
+    expect(supplyRewardMul(['ss_lootDeal'])).toEqual({ data: 1.3, exp: 1 });
+    expect(supplyRewardMul(['ss_recorder', 'ss_stim'])).toEqual({ data: 1, exp: 1.25 });
+  });
+  it('5.12: 새 전투 보급품이 전투 수정자로 들어간다', () => {
+    const sup = make(['ss_baseBrace']);
+    expect(resolveGlobal('baseDamageTaken', 1, sup.state.modifiers.player)).toBeCloseTo(0.75);
+    expect(resolveGlobal('baseDamageTaken', 1, make().state.modifiers.player)).toBe(1);
   });
 });

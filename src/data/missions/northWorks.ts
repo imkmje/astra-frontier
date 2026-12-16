@@ -101,7 +101,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bNwFast', type: 'finishWithin', seconds: 1020, label: '17분 안에 승리', reward: { commanderExp: 180, frontierData: 30 } },
     { id: 'bNwHold', type: 'holdPoints', pointIds: ['pile1', 'pile2', 'pile3'], label: '기초 기둥 셋을 동시에 아군이 쥐기', reward: { commanderExp: 160, frontierData: 26 } },
-    { id: 'bNwKills', type: 'kills', count: 80, label: '적 80기 처치', reward: { commanderExp: 140, frontierData: 22 } },
+    { id: 'bNwKills', type: 'kills', count: 80, label: '적 80기 처치', reward: { commanderExp: 170, frontierData: 28 } },
   ],
   rewards: {
     commanderExp: 2200,

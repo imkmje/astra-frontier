@@ -90,6 +90,27 @@ describe('심층족 (5.5)', () => {
     expect(liveMouths(s).length).toBeLessThanOrEqual(m.maxMouths);
   });
 
+  it('(5.12) 지하 갱도: 새 병력은 입구로 나오지만, 진지 둘레에 적이 있으면 진지 앞으로 나와 둥지를 지킨다', () => {
+    const { s, ctx, at } = setup('odra');
+    const far = { x: at.x + 700, y: at.y };
+    spawnUnit(s, 'odr_digger', 'player', 'player', { x: far.x + 60, y: far.y }, { type: 'idle' });
+    s.mechanic.charge = 1;
+    expect(useMechanicAt(s, ctx, far).ok).toBe(true);
+    const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase')!.pos;
+    const made = () => s.units.filter((u) => u.defId === 'odr_worm' && u.controller === 'player');
+    s.productionQueue.push({ unitId: 'odr_worm', timeLeft: 0.01 });
+    run(s, ctx, 0.2);
+    expect(made()).toHaveLength(1);
+    expect(Math.hypot(made()[0].pos.x - far.x, made()[0].pos.y - far.y)).toBeLessThan(120); // 입구로
+    const foe = spawnUnit(s, 'cd_worm', 'enemy', 'enemyAI', { x: base.x + 300, y: base.y }, { type: 'idle' })!;
+    foe.cooldown = 1e9;
+    s.productionQueue.push({ unitId: 'odr_worm', timeLeft: 0.01 });
+    run(s, ctx, 0.2);
+    expect(made()).toHaveLength(2);
+    const home = made()[1];
+    expect(Math.hypot(home.pos.x - base.x, home.pos.y - base.y)).toBeLessThan(250); // 진지 앞으로
+  });
+
   it('매복 표식: 구역 안 내 병력이 바로 숨고, 처음 치는 적을 기절시킨다', () => {
     const { s, ctx, at } = setup('kshir');
     const m = mechanicOf(s)!;

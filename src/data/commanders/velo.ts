@@ -44,7 +44,7 @@ const commander: CommanderDef = {
     },
     respawnSec: 45,
     castRange: 420,
-    rankKills: [6, 16, 30, 50, 76],
+    rankKills: [5, 12, 23, 38, 57],
     perRank: [{ stat: 'maxHp', op: 'mul', value: 0.07 }, { stat: 'attackDamage', op: 'mul', value: 0.08 }],
     lines: {
       boss: {

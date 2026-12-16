@@ -98,7 +98,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bCvFast', type: 'finishWithin', seconds: 900, label: '15분 안에 승리', reward: { commanderExp: 160, frontierData: 26 } },
     { id: 'bCvBase', type: 'baseHpAbove', ratio: 0.8, label: '보급창 내구도 80% 이상 지키며 승리', reward: { commanderExp: 120, frontierData: 20 } },
-    { id: 'bCvKills', type: 'kills', count: 80, label: '허기 무리 80기 처치', reward: { commanderExp: 110, frontierData: 18 } },
+    { id: 'bCvKills', type: 'kills', count: 80, label: '허기 무리 80기 처치', reward: { commanderExp: 140, frontierData: 23 } },
   ],
   rewards: {
     commanderExp: 1100,

@@ -111,7 +111,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bTcFast', type: 'finishWithin', seconds: 960, label: '16분 안에 승리', reward: { commanderExp: 180, frontierData: 30 } },
     { id: 'bTcBase', type: 'baseHpAbove', ratio: 0.7, label: '요람호 거점 내구도 70% 이상 지키며 승리', reward: { commanderExp: 150, frontierData: 24 } },
-    { id: 'bTcKills', type: 'kills', count: 90, label: '적 90기 처치', reward: { commanderExp: 140, frontierData: 22 } },
+    { id: 'bTcKills', type: 'kills', count: 90, label: '적 90기 처치', reward: { commanderExp: 160, frontierData: 27 } },
   ],
   rewards: {
     commanderExp: 1900,

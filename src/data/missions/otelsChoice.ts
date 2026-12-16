@@ -122,7 +122,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bOcFast', type: 'finishWithin', seconds: 780, label: '13분 안에 승리', reward: { commanderExp: 210, frontierData: 34 } },
     { id: 'bOcBase', type: 'baseHpAbove', ratio: 0.6, label: '계곡 기지 내구도 60% 아래로 떨어뜨리지 않기', reward: { commanderExp: 190, frontierData: 30 } },
-    { id: 'bOcKills', type: 'kills', count: 80, label: '적 80기 처치', reward: { commanderExp: 170, frontierData: 28 } },
+    { id: 'bOcKills', type: 'kills', count: 80, label: '적 80기 처치', reward: { commanderExp: 200, frontierData: 32 } },
   ],
   rewards: {
     commanderExp: 2700,

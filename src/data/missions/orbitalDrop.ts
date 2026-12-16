@@ -114,7 +114,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bOdBase', type: 'baseHpAbove', ratio: 0.6, label: '마을 내구도 60% 아래로 떨어뜨리지 않기', reward: { commanderExp: 210, frontierData: 34 } },
     { id: 'bOdRadar', type: 'holdPoints', pointIds: ['beacon', 'relic_radar'], label: '유도 비컨과 궤도 레이더를 동시에 쥐기', reward: { commanderExp: 190, frontierData: 30 } },
-    { id: 'bOdKills', type: 'kills', count: 70, label: '적 70기 처치', reward: { commanderExp: 170, frontierData: 28 } },
+    { id: 'bOdKills', type: 'kills', count: 70, label: '적 70기 처치', reward: { commanderExp: 200, frontierData: 32 } },
   ],
   rewards: {
     commanderExp: 2650,

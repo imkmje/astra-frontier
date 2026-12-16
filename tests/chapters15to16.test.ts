@@ -213,6 +213,7 @@ describe('페이즈 3 결말', () => {
 
 describe('봇이 보통 난이도·권장 레벨로 끝까지 깬다', () => {
   // 사령관·시드는 시험 때마다 같은 결과가 나오도록 고정. 조정 기록: 작전마다 사령관 10명 × 시드 1판에서 60~70% 승리
+  // (5.12 재조정: 사령관 10명 × 시드 3판에서 작전마다 77~97% 승리)
   const runs: Array<[string, string, number]> = [
     ['kshirHunger', 'ironclad', 1],
     ['rootGrove', 'ironclad', 1],

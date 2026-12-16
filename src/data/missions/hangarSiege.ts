@@ -104,7 +104,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bHangarFast', type: 'finishWithin', seconds: 840, label: '14분 안에 승리', reward: { commanderExp: 160, frontierData: 26 } },
     { id: 'bHangarBase', type: 'baseHpAbove', ratio: 0.5, label: '협곡 입구 기지 내구도 50% 이상 지키며 승리', reward: { commanderExp: 140, frontierData: 24 } },
-    { id: 'bHangarKills', type: 'kills', count: 55, label: '적 55기 처치', reward: { commanderExp: 120, frontierData: 20 } },
+    { id: 'bHangarKills', type: 'kills', count: 55, label: '적 55기 처치', reward: { commanderExp: 150, frontierData: 25 } },
   ],
   rewards: {
     commanderExp: 1160,

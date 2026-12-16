@@ -117,7 +117,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bBmFast', type: 'finishWithin', seconds: 840, label: '14분 안에 승리', reward: { commanderExp: 260, frontierData: 42 } },
     { id: 'bBmBase', type: 'baseHpAbove', ratio: 0.6, label: '진지 내구도 60% 이상 지키며 승리', reward: { commanderExp: 230, frontierData: 38 } },
-    { id: 'bBmKills', type: 'kills', count: 55, label: '적 55기 처치', reward: { commanderExp: 210, frontierData: 36 } },
+    { id: 'bBmKills', type: 'kills', count: 55, label: '적 55기 처치', reward: { commanderExp: 240, frontierData: 40 } },
   ],
   rewards: {
     commanderExp: 3300,

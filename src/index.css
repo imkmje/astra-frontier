@@ -995,3 +995,11 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .title-logo small { font-size: 0.34em; font-weight: 600; letter-spacing: 0.62em; color: #d8c9a2; padding-left: 0.12em; }
 .hq-brand .brand-logo { font-family: 'PortaCaps', 'Times New Roman', serif; font-weight: 700; font-size: 21px; letter-spacing: 0.14em; color: var(--ink); }
 .dossier-over .dossier-name { text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 12px rgba(0,0,0,.6); }
+/* 5.12 장 잠금 */
+.ops-tabs button[data-locked] { opacity: 0.55; }
+.ops-tabs button[data-locked] span { display: inline-flex; align-items: center; gap: 3px; }
+.ops-chlock { display: flex; align-items: center; gap: 6px; color: var(--warn, #f0b54a); }
+.ops-row[data-locked] { cursor: not-allowed; }
+.ops-row[data-locked] > * { opacity: 0.4; }
+.supply-card[data-reward] { box-shadow: inset 3px 0 0 #c9a54a; }
+.supply-card[data-reward][aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent), inset 5px 0 0 #c9a54a; }

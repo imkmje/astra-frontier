@@ -112,7 +112,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bFfFast', type: 'finishWithin', seconds: 960, label: '16분 안에 승리', reward: { commanderExp: 240, frontierData: 40 } },
     { id: 'bFfRadar', type: 'holdPoints', pointIds: ['deck', 'relic_radar'], label: '갑판 입구와 궤도 레이더를 동시에 쥐기', reward: { commanderExp: 210, frontierData: 34 } },
-    { id: 'bFfKills', type: 'kills', count: 70, label: '적 70기 처치', reward: { commanderExp: 190, frontierData: 30 } },
+    { id: 'bFfKills', type: 'kills', count: 70, label: '적 70기 처치', reward: { commanderExp: 220, frontierData: 37 } },
   ],
   rewards: {
     commanderExp: 2800,

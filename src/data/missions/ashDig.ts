@@ -86,7 +86,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bDigFast', type: 'finishWithin', seconds: 780, label: '13분 안에 승리', reward: { commanderExp: 140, frontierData: 22 } },
     { id: 'bDigBase', type: 'baseHpAbove', ratio: 0.6, label: '전진 기지 내구도 60% 이상 지키며 승리', reward: { commanderExp: 110, frontierData: 18 } },
-    { id: 'bDigKills', type: 'kills', count: 60, label: '파수대 60기 처치', reward: { commanderExp: 100, frontierData: 15 } },
+    { id: 'bDigKills', type: 'kills', count: 60, label: '파수대 60기 처치', reward: { commanderExp: 120, frontierData: 20 } },
   ],
   rewards: {
     commanderExp: 880,

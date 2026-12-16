@@ -559,22 +559,30 @@ const ursTentacle: Build = (ph) => {
   return g;
 };
 
-/* ═════════════ 5.11 미친 심층 무리: 같은 몸 + 핏빛 발광 + 검은 뿌리 줄기 ═════════════ */
-/** 굶주림의 색 */
-const ROT = { glow: 0xd01010, glowEm: 0xe00a0a, maroon: 0x2a0508, bone: 0x8a6058, root: 0x0c0507, rootHi: 0x241014 };
+/* ═════════════ 5.11 미친 심층 무리: 같은 몸 + 병든 발광 + 검은 뿌리 줄기 ═════════════ */
+/**
+ * 굶주림의 색. (5.12) 크쉬르의 검붉은 갑각·잉걸불 주황과 헷갈리지 않게, 핏빛 대신 멍든 보랏빛 살 + 자홍빛 발광으로 바꿨다.
+ * vein: 뿌리 줄기 속을 흐르는 자홍빛 핏줄 (몸 위를 기는 줄기가 은은히 빛난다)
+ */
+const ROT = {
+  glow: 0xff2a78, glowEm: 0xff1468, maroon: 0x34103e, bodyEm: 0x3a0a48, bone: 0xa89a78,
+  root: 0x10060f, rootHi: 0x2a0f30, vein: 0xc0187a,
+};
 
-/** 재질 하나를 굶주림 색으로: 발광은 핏빛, 몸은 어둡게 검붉은 쪽으로, 이빨·흰자는 누렇게 바랜 뼈색 */
+/** 재질 하나를 굶주림 색으로: 발광은 자홍빛, 몸은 멍든 보랏빛(안에서 희미하게 빛난다), 이빨·흰자는 누렇게 바랜 뼈색 */
 function rotMat(m: THREE.Material): THREE.Material {
   const s = m as THREE.MeshStandardMaterial;
   if (!s.isMeshStandardMaterial) return m;
   const c = s.clone();
   if (s.emissiveIntensity > 0.5 && s.emissive.getHex() !== 0) {
-    c.color.setHex(ROT.glow); c.emissive.setHex(ROT.glowEm); c.emissiveIntensity = 1.25;
+    c.color.setHex(ROT.glow); c.emissive.setHex(ROT.glowEm); c.emissiveIntensity = 1.4;
     return c;
   }
   const hsl = { h: 0, s: 0, l: 0 }; s.color.getHSL(hsl);
-  if (hsl.l > 0.6) c.color.lerp(new THREE.Color(ROT.bone), 0.6);
-  else c.color.multiplyScalar(0.4).lerp(new THREE.Color(ROT.maroon), 0.68);
+  if (hsl.l > 0.6) { c.color.lerp(new THREE.Color(ROT.bone), 0.7); return c; }
+  c.color.multiplyScalar(0.3).lerp(new THREE.Color(ROT.maroon), 0.82);
+  // 병든 속빛: 어두운 화면에서도 보랏빛 몸이 크쉬르의 검붉은 갑각과 갈린다
+  c.emissive.setHex(ROT.bodyEm); c.emissiveIntensity = 0.55;
   return c;
 }
 
@@ -595,9 +603,10 @@ function rootStreaks(g: THREE.Group, n: number, seed: number): void {
   const targets: THREE.Object3D[] = [];
   g.traverse((o) => { if ((o as THREE.Mesh).isMesh) targets.push(o); });
   const rnd = seeded(seed);
-  const root = keep(new THREE.MeshStandardMaterial({ color: ROT.root, roughness: 0.85, metalness: 0.05 }));
-  const knot = keep(new THREE.MeshStandardMaterial({ color: ROT.glow, emissive: ROT.glowEm, emissiveIntensity: 1.25, roughness: 0.4 }));
-  const R = 0.028 * Math.max(size.x, size.z), K = 6;
+  // (5.12) 뿌리 줄기는 자홍빛 핏줄처럼 은은히 빛난다
+  const root = keep(new THREE.MeshStandardMaterial({ color: ROT.root, emissive: ROT.vein, emissiveIntensity: 0.85, roughness: 0.6, metalness: 0.05 }));
+  const knot = keep(new THREE.MeshStandardMaterial({ color: ROT.glow, emissive: ROT.glowEm, emissiveIntensity: 1.4, roughness: 0.4 }));
+  const R = 0.032 * Math.max(size.x, size.z), K = 6;
   for (let i = 0; i < n; i++) {
     const z0 = box.min.z + size.z * (0.22 + 0.56 * rnd());
     const x0 = box.min.x + size.x * (0.1 + 0.35 * rnd()), x1 = Math.min(box.max.x - size.x * 0.08, x0 + size.x * (0.35 + 0.3 * rnd()));

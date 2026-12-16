@@ -39,3 +39,25 @@ export const PHASES: PhaseDef[] = [
 export const phaseOf = (ch: number) => PHASES.find((p) => p.chapters.includes(ch));
 /** 페이즈가 아직 잠겨 있는가 (앞 페이즈 마지막 작전을 깨지 않았다) */
 export const phaseLocked = (ph: PhaseDef | undefined, clears: (id: string) => number) => !!ph?.unlockMission && clears(ph.unlockMission) <= 0;
+
+/**
+ * 5.12 장 잠금: 이야기 장은 바로 앞 장의 마지막 작전(순서가 가장 큰 것)을 한 번 깨야 열린다.
+ * - 한 번 열린 장의 작전은 모두 고를 수 있다 (장 안에서는 순서를 묶지 않는다).
+ * - 그 장 작전을 이미 하나라도 깬 저장은 그대로 열어 둔다 (예전 저장이 막히지 않게).
+ * - 1장, 특수 작전·외전, 연습(끝없는 전선)은 잠그지 않는다. 페이즈 잠금은 phaseLocked 가 따로 본다.
+ */
+export function chapterLocked(ch: number, missions: Array<{ id: string; chapter?: number; mode?: string; order: number }>, clears: (id: string) => number): boolean {
+  if (ch <= 1 || ch === SPECIAL_CHAPTER || ch === SIDE_CHAPTER || !CHAPTERS[ch]) return false;
+  const inCh = (c: number) => missions.filter((m) => chapterOf(m) === c);
+  if (inCh(ch).some((m) => clears(m.id) > 0)) return false;
+  const prev = inCh(ch - 1);
+  if (!prev.length) return false;
+  const last = prev.reduce((a, b) => (b.order > a.order ? b : a));
+  return clears(last.id) <= 0;
+}
+/** 이야기에서 지금 고를 수 있는 작전인가 (페이즈·장 잠금 둘 다 본다) */
+export function missionOpen(m: { id: string; chapter?: number; mode?: string; order: number }, missions: Array<{ id: string; chapter?: number; mode?: string; order: number }>, clears: (id: string) => number): boolean {
+  if (clears(m.id) > 0) return true;
+  const ch = chapterOf(m);
+  return !phaseLocked(phaseOf(ch), clears) && !chapterLocked(ch, missions, clears);
+}

@@ -125,7 +125,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bFtFast', type: 'finishWithin', seconds: 780, label: '13분 안에 승리', reward: { commanderExp: 240, frontierData: 38 } },
     { id: 'bFtHold', type: 'holdPoints', pointIds: ['mouthA', 'mouthB'], label: '굴 입구 둘을 동시에 쥐기', reward: { commanderExp: 200, frontierData: 32 } },
-    { id: 'bFtKills', type: 'kills', count: 65, label: '적 65기 처치', reward: { commanderExp: 190, frontierData: 32 } },
+    { id: 'bFtKills', type: 'kills', count: 65, label: '적 65기 처치', reward: { commanderExp: 220, frontierData: 35 } },
   ],
   rewards: {
     commanderExp: 3000,

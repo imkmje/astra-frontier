@@ -33,7 +33,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'burrowNet',
     name: '지하 갱도',
-    description: '충전(40초)이 차면 아군 곁(600 안)에 굴 입구를 팝니다(최대 3개, 넘치면 가장 오래된 것이 무너짐). 입구는 땅속에 숨어 있어 적이 120 안에 와야 보입니다. 새로 뽑은 병력은 집결지에서 가장 가까운 입구로 나오고, 입구 곁(160)의 병력은 가려는 곳에 더 가까운 다른 입구로 땅속을 지나 1.5초 만에 건너갑니다.',
+    description: '충전(40초)이 차면 아군 곁(600 안)에 굴 입구를 팝니다(최대 3개, 넘치면 가장 오래된 것이 무너짐). 입구는 땅속에 숨어 있어 적이 120 안에 와야 보입니다. 새로 뽑은 병력은 집결지에서 가장 가까운 입구로 나오고(진지 둘레에 적이 있으면 진지 앞으로 나와 둥지를 지킵니다), 입구 곁(160)의 병력은 가려는 곳에 더 가까운 다른 입구로 땅속을 지나 1.5초 만에 건너갑니다.',
     mouthId: 'odr_mouth',
     recharge: 40,
     maxDistance: 600,
@@ -44,8 +44,8 @@ const commander: CommanderDef = {
   passive: {
     id: 'odr_embrace',
     name: '굴의 품',
-    description: '오드라의 병력 최대 체력 +8%. 굴 입구 곁(160)에서는 초당 최대 체력의 1%씩 상처가 아뭅니다.',
-    modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.08, filter: ODR }],
+    description: '오드라의 병력 최대 체력 +12%. 굴 입구 곁(160)에서는 초당 최대 체력의 1%씩 상처가 아뭅니다.',
+    modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: ODR }],
   },
   doctrines: [
     { id: 'odr_docTunnel', name: '굴 달리기 교리', unlockLevel: 6,

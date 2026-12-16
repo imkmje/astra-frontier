@@ -38,7 +38,7 @@ const seedOf = (id: string) => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0
 export function MapPreview({ mission: m, accent }: { mission: MissionDef; accent: string }) {
   const { width: W, height: H, points, terrain, paths } = m.map;
   const order = new Map<string, number>();
-  m.objectives.forEach((o, i) => { if ('pointId' in o && !order.has(o.pointId)) order.set(o.pointId, i + 1); });
+  m.objectives.forEach((o, i) => { if ('pointId' in o && o.pointId && !order.has(o.pointId)) order.set(o.pointId, i + 1); });
   const pt = new Map(points.map((p) => [p.id, p]));
   const s = W / 60; // 표시 크기 기준
   const [hi, lo, rock, light] = GROUND[terrain.biome ?? 'dust'] ?? GROUND.dust;

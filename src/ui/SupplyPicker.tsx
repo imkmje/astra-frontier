@@ -14,15 +14,18 @@ interface Props {
   /** 제목 옆 작은 설명 (짧게) */
   sub: string;
   h3Style?: CSSProperties;
+  /** 5.12 보상형 보급품을 숨긴다 (원정: 보상이 작전 결과와 따로 정산된다) */
+  noReward?: boolean;
 }
 
 const dim: CSSProperties = { color: 'var(--ink-dim)', fontSize: 13, fontWeight: 400 };
 
 /** 4.31: 한 줄 카드(이름·효과·값)와 제목 줄의 개수·남는 데이터로 줄였다. 긴 안내 문장은 없앴다 */
-export function SupplyPicker({ supplies, onSupplies, data, mul = 1, title, sub, h3Style }: Props) {
+export function SupplyPicker({ supplies, onSupplies, data, mul = 1, title, sub, h3Style, noReward }: Props) {
   const price = (id: string) => (SORTIE_SUPPLIES.find((x) => x.id === id)?.price ?? 0) * mul;
   const used = supplies.reduce((t, id) => t + price(id), 0);
   const full = supplies.length >= SORTIE_SUPPLY_MAX;
+  const rewardTaken = supplies.some((id) => SORTIE_SUPPLIES.find((x) => x.id === id)?.reward);
   return (
     <>
       <h3 style={{ ...h3Style, display: 'flex', alignItems: 'baseline', gap: 8 }}>
@@ -32,11 +35,11 @@ export function SupplyPicker({ supplies, onSupplies, data, mul = 1, title, sub, 
         </small>
       </h3>
       <div className="supply-grid" role="group" aria-label={title}>
-        {SORTIE_SUPPLIES.map((x) => {
+        {SORTIE_SUPPLIES.filter((x) => !(noReward && x.reward)).map((x) => {
           const on = supplies.includes(x.id);
-          const can = on || (!full && used + x.price * mul <= data);
+          const can = on || (!full && used + x.price * mul <= data && !(x.reward && rewardTaken));
           return (
-            <button key={x.id} className="supply-card" aria-pressed={on} disabled={!can} title={x.text}
+            <button key={x.id} className="supply-card" data-reward={x.reward ? true : undefined} aria-pressed={on} disabled={!can} title={x.text}
               onClick={() => onSupplies(on ? supplies.filter((i) => i !== x.id) : [...supplies, x.id])}>
               <span className="supply-txt"><b>{x.name}</b><span>{x.short}</span></span>
               <span className="supply-price tnum">{x.price * mul}</span>

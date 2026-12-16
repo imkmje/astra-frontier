@@ -27,8 +27,8 @@ const mission: MissionDef = {
     // 사냥 중에도 가끔 굴이 흔들린다
     { id: 'early', pos: 'midHall', radius: 120, warn: 3, damage: 140, blockFor: 6, at: 150, every: 50, spread: 320, until: 'hunt' },
     // 철수: 굴 곳곳이 잇달아 무너진다
-    { id: 'fallW', pos: 'midHall', radius: 130, warn: 2.5, damage: 180, blockFor: 8, after: 'hunt', at: 6, every: 9, spread: 520, spawnWave: 'holeWorms' },
-    { id: 'fallE', pos: 'eastHall', radius: 120, warn: 2.5, damage: 180, blockFor: 8, after: 'hunt', at: 10, every: 11, spread: 420 },
+    { id: 'fallW', pos: 'midHall', radius: 130, warn: 2.5, damage: 180, blockFor: 8, after: 'hunt', at: 6, every: 12, spread: 520, spawnWave: 'holeWorms' },
+    { id: 'fallE', pos: 'eastHall', radius: 120, warn: 2.5, damage: 180, blockFor: 8, after: 'hunt', at: 10, every: 14, spread: 420 },
     { id: 'fallExit', pos: 'exitHall', radius: 110, warn: 3, damage: 160, blockFor: 6, after: 'hunt', at: 40, every: 14, spread: 380 },
   ],
   map: {
@@ -69,7 +69,7 @@ const mission: MissionDef = {
   },
   objectives: [
     { id: 'hunt', type: 'intercept', waveIds: ['pack1', 'pack2', 'pack3'], maxLeaks: 8, label: '옛 사냥 무리 셋 막기 (수직굴 통과 8마리까지)' },
-    { id: 'out', type: 'escape', label: '굴이 무너지기 전에 남동쪽 굴로 빠져나가기', zone: { pos: { x: 2750, y: 1500 }, radius: 140 }, timeLimit: 240, need: 12, hero: true },
+    { id: 'out', type: 'escape', label: '굴이 무너지기 전에 남동쪽 굴로 빠져나가기', zone: { pos: { x: 2750, y: 1500 }, radius: 140 }, timeLimit: 300, need: 10, hero: true },
   ],
   failConditions: [
     { id: 'protectBase', type: 'protect', pointId: 'playerBase', label: '방위대 굴 어귀 진지를 지켜라' },
@@ -133,7 +133,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bKhNoLeak', type: 'noLeaks', objectiveId: 'hunt', label: '사냥 무리를 한 마리도 수직굴에 올려 보내지 않기', reward: { commanderExp: 240, frontierData: 40 } },
     { id: 'bKhFast', type: 'finishWithin', seconds: 780, label: '13분 안에 승리', reward: { commanderExp: 220, frontierData: 36 } },
-    { id: 'bKhKills', type: 'kills', count: 65, label: '적 65기 처치', reward: { commanderExp: 200, frontierData: 32 } },
+    { id: 'bKhKills', type: 'kills', count: 65, label: '적 65기 처치', reward: { commanderExp: 230, frontierData: 38 } },
   ],
   rewards: {
     commanderExp: 3450,

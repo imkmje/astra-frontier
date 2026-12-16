@@ -8,7 +8,7 @@ import { enemyCapped, updateSideOps } from './sideOps';
 import { updateRelics } from './relics';
 import { updateOrbital } from './orbital';
 import { updateHungerSeep, updateReinforcements } from './phase2Rules';
-import { arriveByTunnel, updatePhase3 } from './phase3Rules';
+import { arriveByTunnel, navNow, updatePhase3 } from './phase3Rules';
 import { pairOf } from '../data/pairs';
 import { ARMY_CAP, HERO_ARMY_PENALTY } from './types';
 import { cleanSupplies, sortieSupplyById } from '../data/sortieSupplies';
@@ -43,7 +43,7 @@ import { inCocoon } from './types';
 import { originModifiers, originOf, originSynergy, synergyModifiers } from '../data/origins';
 import { defenseIdsFor } from '../data/defenses';
 import { gateDetour } from './mechanics';
-import { clearLine, findPath, navOf } from './nav';
+import { clearLine, findPath } from './nav';
 import { nodeEtherPerSecond, updateCapture, updateObjectives, updateUpgrades } from './objectives';
 import { chaseReachedExit, updateGoals } from './goals';
 import { refreshUnitStats, resolveForUnit, resolveGlobal } from './stats';
@@ -910,8 +910,8 @@ function updateProduction(s: BattleState, ctx: BattleCtx): void {
   if (head.timeLeft > 0) return;
   s.productionQueue.shift();
   // 발키리 강하 신호기가 있으면 기지 대신 신호기 위로 낙하
-  if (tryDropProduced(s, head.unitId)) { sound(s, 'ready'); return; }
   const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase');
+  if (tryDropProduced(s, head.unitId, 'player', base?.pos)) { sound(s, 'ready'); return; }
   if (!base) return;
   const { width, height } = ctx.mission.map;
   // 맵 중앙 방향으로 기지 반경 바깥에 배치 (기지가 중앙에 있으면 사방 무작위)
@@ -960,17 +960,18 @@ function travel(s: BattleState, ctx: BattleCtx, u: UnitState, goal: Vec2, speed:
 /** 다음에 향할 곳. 곧장 보이면 goal 그대로 */
 function waypoint(s: BattleState, ctx: BattleCtx, u: UnitState, goal: Vec2): Vec2 {
   if (isAir(u) || digs(u)) return goal;
-  const nav = navOf(ctx.mission);
-  if (!nav) return goal;
+  // (5.12) 바위에 더해 무너져 열린 구멍도 돌아간다
+  const nav = navNow(s, ctx);
+  if (!nav) { u.path = undefined; return goal; }
   let p = u.path;
-  // 목표가 많이 움직였으면 길을 버린다 (쫓는 적이 움직이는 경우 등)
-  if (p && (Math.abs(p.gx - goal.x) > 48 || Math.abs(p.gy - goal.y) > 48)) { p = undefined; u.path = undefined; }
+  // 목표가 많이 움직였거나, 구멍이 열리고 닫혀 길판이 바뀌었으면 길을 버린다
+  if (p && (Math.abs(p.gx - goal.x) > 48 || Math.abs(p.gy - goal.y) > 48 || p.k !== nav.key)) { p = undefined; u.path = undefined; }
   if (!p) {
     if (clearLine(nav, u.pos, goal)) return goal;
     if (s.time < (u.pathRetryAt ?? 0)) return goal;
     const pts = findPath(nav, u.pos, goal);
     if (!pts) { u.pathRetryAt = s.time + 1; return goal; }
-    p = u.path = { gx: goal.x, gy: goal.y, pts };
+    p = u.path = { gx: goal.x, gy: goal.y, pts, ...(nav.key ? { k: nav.key } : {}) };
   }
   while (p.pts.length && dist2(u.pos, p.pts[0]) < 24 * 24) p.pts.shift();
   // 밀려나서 다음 다음 점이 이미 보이면 건너뛴다 (반 초에 한 번만 본다)
@@ -1121,6 +1122,8 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
       const path = ctx.mission.map.paths.find((p) => p.id === o.pathId);
       const next = path && ctx.pointDefs.get(path.points[o.index]);
       if (!path || !next) break;
+      // (5.12) 굴벌레 보스가 솟은 뒤 숨을 고르는 동안은 달아나지 않는다 (싸우기만 한다)
+      if ((u.restUntil ?? 0) > s.time) { u.vel.x = 0; u.vel.y = 0; break; }
       const wave = u.waveId ? ctx.mission.waves.find((w) => w.id === u.waveId) : undefined;
       const baseSpeed = unitById.get(u.defId)?.stats.moveSpeed || speed;
       const v = o.speed !== undefined ? o.speed * (speed / baseSpeed)

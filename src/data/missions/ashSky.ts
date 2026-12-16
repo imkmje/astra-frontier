@@ -87,7 +87,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bAshFast', type: 'finishWithin', seconds: 780, label: '13분 안에 승리', reward: { commanderExp: 150, frontierData: 24 } },
     { id: 'bAshBase', type: 'baseHpAbove', ratio: 0.6, label: '전진 기지 내구도 60% 이상 지키며 승리', reward: { commanderExp: 120, frontierData: 20 } },
-    { id: 'bAshKills', type: 'kills', count: 60, label: '적 60기 처치', reward: { commanderExp: 110, frontierData: 18 } },
+    { id: 'bAshKills', type: 'kills', count: 60, label: '적 60기 처치', reward: { commanderExp: 140, frontierData: 22 } },
   ],
   rewards: {
     commanderExp: 1080,

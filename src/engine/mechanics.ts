@@ -785,11 +785,11 @@ export function clearBeacon(s: BattleState, who: MechanicOwner = 'player'): void
 /* ───────────── 강하 ───────────── */
 
 /** 생산 완료 시 호출. 강하로 처리했으면 true (기지 앞 배치 생략) */
-export function tryDropProduced(s: BattleState, unitId: Id, who: MechanicOwner = 'player'): boolean {
+export function tryDropProduced(s: BattleState, unitId: Id, who: MechanicOwner = 'player', home?: Vec2): boolean {
   const m = mechanicOf(s, who);
   const def = unitById.get(unitId);
   if (m?.type === 'spawnNest' && def?.tags.includes('bio')) return hatchAtNest(s, unitId, who);
-  if (m?.type === 'burrowNet') return emergeProduced(s, unitId, who);
+  if (m?.type === 'burrowNet') return emergeProduced(s, unitId, who, home);
   const b = mstate(s, who).beacon;
   if (m?.type !== 'dropBeacon' || def?.deployMode !== 'dropPod' || !b) return false;
   const pos = { x: b.x + randRange(s, -40, 40), y: b.y + randRange(s, -40, 40) };

@@ -88,7 +88,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bLandFast', type: 'finishWithin', seconds: 780, label: '13분 안에 승리', reward: { commanderExp: 150, frontierData: 24 } },
     { id: 'bLandBase', type: 'baseHpAbove', ratio: 0.6, label: '굴 어귀 기지 내구도 60% 이상 지키며 승리', reward: { commanderExp: 120, frontierData: 20 } },
-    { id: 'bLandKills', type: 'kills', count: 70, label: '허기 무리 70기 처치', reward: { commanderExp: 110, frontierData: 18 } },
+    { id: 'bLandKills', type: 'kills', count: 70, label: '허기 무리 70기 처치', reward: { commanderExp: 140, frontierData: 22 } },
   ],
   rewards: {
     commanderExp: 1000,

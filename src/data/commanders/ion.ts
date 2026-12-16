@@ -45,7 +45,7 @@ const commander: CommanderDef = {
     },
     respawnSec: 40,
     castRange: 420,
-    rankKills: [6, 14, 26, 42, 64],
+    rankKills: [5, 11, 20, 33, 50],
     perRank: [{ stat: 'maxHp', op: 'mul', value: 0.06 }, { stat: 'attackDamage', op: 'mul', value: 0.08 }],
     evolve: [
       { atTier: 2, name: '연쇄 위상 베기', description: '벤 칼날이 곁(150)의 다른 적 2기에게 튑니다(절반 피해).',

@@ -112,7 +112,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bCradleFast', type: 'finishWithin', seconds: 1200, label: '20분 안에 승리', reward: { commanderExp: 190, frontierData: 32 } },
     { id: 'bCradleBase', type: 'baseHpAbove', ratio: 0.5, label: '본기지 내구도 50% 이상 지키며 승리', reward: { commanderExp: 160, frontierData: 26 } },
-    { id: 'bCradleKills', type: 'kills', count: 58, label: '적 58기 처치', reward: { commanderExp: 150, frontierData: 24 } },
+    { id: 'bCradleKills', type: 'kills', count: 58, label: '적 58기 처치', reward: { commanderExp: 180, frontierData: 29 } },
   ],
   rewards: {
     commanderExp: 1950,

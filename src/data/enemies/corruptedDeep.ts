@@ -212,14 +212,15 @@ const units: UnitDef[] = [
   {
     id: 'cd_swallower',
     name: '뿌리 먹은 굴벌레 「삼킴」',
-    description: '굶주림의 뿌리에 먹힌 거대한 굴벌레. 마을 광맥을 갉아먹고 굴 깊은 곳으로 달아납니다. 몇 초마다 땅속으로 잠겨(그동안은 노릴 수 없다) 나아가다, 솟을 때 둘레를 무너뜨립니다. 붉은 원에서 떨어져 있다가 솟은 뒤에 치십시오. 체력 50% 아래에서 더 자주 잠깁니다.',
+    description: '굶주림의 뿌리에 먹힌 거대한 굴벌레. 마을 광맥을 갉아먹고 굴 깊은 곳으로 달아납니다. 몇 초마다 땅속으로 잠겨(그동안은 노릴 수 없다) 나아가다, 솟을 때 둘레를 무너뜨립니다. 솟은 뒤에는 6초 동안 제자리에서 숨을 고릅니다 — 붉은 원에서 떨어져 있다가 그때 치십시오. 체력 50% 아래에서 더 자주 잠깁니다.',
     side: 'enemy', tags: ['boss', 'bio', 'heavy', 'armored', 'corrupted'], cost: { alloy: 0, ether: 0 }, buildTime: 0, unlockLevel: 1,
     tunneler: true,
     stats: { maxHp: 9000, armor: 4, moveSpeed: 50, attackDamage: 42, attackCooldown: 1.5, attackRange: 130, sightRange: 260 },
     projectile: { style: 'tracer', speed: 0, color: '#ff6a5a', cleave: { radius: 130, arc: 140, delay: 0.3, slam: true } },
     visual: { hull: 'capsule', size: 46, color: DEEP, locomotion: 'legs' },
     bounty: { ether: 120, alloy: 360 },
-    submerge: { every: 16, under: 5, collapse: { radius: 150, damage: 160, warn: 2.5, blockFor: 5 } },
+    // 5.12: 솟은 뒤 6초 숨 고르기 (느린 공성 병력이 따라잡지 못해 아이언클레드로는 못 깨던 것을 고쳤다)
+    submerge: { every: 16, under: 5, rest: 6, collapse: { radius: 150, damage: 160, warn: 2.5, blockFor: 5 } },
     phases: [
       { belowHp: 0.5, radio: '「삼킴」이 몸부림칩니다! 더 깊이, 더 자주 파고듭니다.', modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.1 }] },
     ],
@@ -262,15 +263,15 @@ const units: UnitDef[] = [
   {
     id: 'cd_rootHeart',
     name: '굶주림의 뿌리 심장',
-    description: '선주의 방을 향해 뻗던 굶주림의 뿌리가 모이는 심장. 움직이지 않고, 둘레(600)를 뿌리로 덮으며, 11초마다 크게 부풀어 2.2초 뒤 둘레(420)의 병력을 맥동으로 칩니다. 체력 66%·33% 아래에서 뿌리 마디를 내뻗고 맥동이 빨라집니다. 맥동 전에 원 밖으로 물러났다가 다시 붙으십시오.',
+    description: '선주의 방을 향해 뻗던 굶주림의 뿌리가 모이는 심장. 움직이지 않고, 둘레(500)를 뿌리로 덮으며, 11초마다 크게 부풀어 2.2초 뒤 둘레(420)의 병력을 맥동으로 칩니다. 체력 66%·33% 아래에서 뿌리 마디를 내뻗고 맥동이 빨라집니다. 맥동 전에 원 밖으로 물러났다가 다시 붙으십시오.',
     side: 'enemy', tags: ['boss', 'bio', 'structure', 'heavy', 'armored', 'corrupted'], cost: { alloy: 0, ether: 0 }, buildTime: 0, unlockLevel: 1,
-    stats: { maxHp: 16000, armor: 6, moveSpeed: 0, attackDamage: 60, attackCooldown: 2.2, attackRange: 380, sightRange: 420, targets: ['ground', 'structure'] },
+    stats: { maxHp: 12000, armor: 6, moveSpeed: 0, attackDamage: 60, attackCooldown: 2.2, attackRange: 380, sightRange: 420, targets: ['ground', 'structure'] },
     projectile: { style: 'shell', speed: 620, color: BLOOD, splashRadius: 60, arc: true, trailLength: 12 },
     visual: { hull: 'circle', size: 70, color: ROOT },
     bounty: { ether: 200, alloy: 600 },
-    creep: { maxRadius: 600, grow: 30, drainPct: 0.02, healPct: 0.02, retract: 8 },
-    pulse: { every: 11, warn: 2.2, radius: 420, damage: 180 },
-    sprout: { unitId: 'cd_rootNode', count: 3, atHp: [0.66, 0.33], range: 640, maxAlive: 8 },
+    creep: { maxRadius: 500, grow: 30, drainPct: 0.015, healPct: 0.02, retract: 8 },
+    pulse: { every: 11, warn: 2.2, radius: 420, damage: 160 },
+    sprout: { unitId: 'cd_rootNode', count: 2, atHp: [0.66, 0.33], range: 640, maxAlive: 6 },
     phases: [
       { belowHp: 0.66, radio: '심장이 뿌리를 사방으로 내뻗습니다! 마디를 끊으십시오.', modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.15 }] },
       { belowHp: 0.33, radio: '심장 박동이 빨라집니다! 맥동 사이가 짧아졌습니다. 조금만 더!', modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.2 }] },

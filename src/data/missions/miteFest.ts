@@ -109,8 +109,8 @@ const mission: MissionDef = {
   bonusObjectives: [
     // 처치 목표는 나오는 적의 65% 이하 (작전 규칙)
     // (8분으로 늘리며 기준도 올림. id 는 예전 기록과 이어지도록 그대로 둔다)
-    { id: 'bFest250', type: 'kills', count: 400, label: '진드기 400마리', reward: { commanderExp: 80, frontierData: 14 } },
-    { id: 'bFest450', type: 'kills', count: 800, label: '진드기 800마리', reward: { commanderExp: 130, frontierData: 22 } },
+    { id: 'bFest250', type: 'kills', count: 400, label: '진드기 400마리', reward: { commanderExp: 150, frontierData: 26 } },
+    { id: 'bFest450', type: 'kills', count: 800, label: '진드기 800마리', reward: { commanderExp: 150, frontierData: 26 } },
     { id: 'bFest650', type: 'kills', count: 1300, label: '진드기 1300마리', reward: { commanderExp: 180, frontierData: 30 } },
     { id: 'bFestCombo', type: 'combo', count: 300, label: '연속 처치 300', reward: { commanderExp: 150, frontierData: 26 } },
   ],

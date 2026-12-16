@@ -44,7 +44,7 @@ const commander: CommanderDef = {
     },
     respawnSec: 45,
     castRange: 420,
-    rankKills: [6, 14, 26, 42, 64],
+    rankKills: [5, 11, 20, 33, 50],
     perRank: [{ stat: 'maxHp', op: 'mul', value: 0.06 }, { stat: 'attackDamage', op: 'mul', value: 0.06 }],
     evolve: [
       { atTier: 2, name: '넋 갑주', description: '거둔 넋이 뼈판 사이를 메웁니다: 받는 피해 -12%, 때린 피해의 12%만큼 체력을 채웁니다.',
@@ -209,7 +209,7 @@ const commander: CommanderDef = {
       etherCost: 25,
       unlockLevel: 1,
       targeting: { type: 'point', previewRadius: 120 },
-      effects: [{ kind: 'damageArea', radius: 120, damage: 120, delay: 0.5 }],
+      effects: [{ kind: 'damageArea', radius: 120, damage: 140, delay: 0.5 }],
       fx: { shake: 0.2, particles: 'smoke', color: ASH },
       glyph: '◉',
     },

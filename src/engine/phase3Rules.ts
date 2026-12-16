@@ -18,7 +18,7 @@ import { unitById } from '../data/registry';
 import { type BattleCtx, damageUnit, dist2, killUnit } from './combat';
 import { sendUnderground } from './deep';
 import { emit, sound } from './fx';
-import { blockedAt, navOf } from './nav';
+import { blockedAt, navOf, navWithHoles, type Nav } from './nav';
 import { radioOnce } from './radio';
 import { randRange } from './rng';
 import { spawnUnit } from './spawn';
@@ -283,6 +283,23 @@ function pushOut(s: BattleState, st: Phase3State): void {
   }
 }
 
+/** (5.12) 지금 열려 막힌 구멍들 (길찾기가 바위처럼 돌아간다) */
+export function openHoles(s: BattleState): Phase3Hole[] {
+  const hs = s.p3?.holes;
+  if (!hs?.length) return [];
+  return hs.filter((h) => h.hit && h.openUntil > s.time && h.openUntil > h.hitAt);
+}
+
+let navMemo: { s: BattleState | null; t: number; nav: Nav | null } = { s: null, t: -1, nav: null };
+/** (5.12) 지금 걷는 길찾기에 쓸 길판: 바위 + 열린 구멍. 같은 틱 안에서는 한 번만 만든다 */
+export function navNow(s: BattleState, ctx: BattleCtx): Nav | null {
+  if (!s.p3?.holes.length) return navOf(ctx.mission);
+  if (navMemo.s === s && navMemo.t === s.time) return navMemo.nav;
+  const nav = navWithHoles(ctx.mission, openHoles(s));
+  navMemo = { s, t: s.time, nav };
+  return nav;
+}
+
 /** 이 자리가 지금 무너져 막혀 있는가 */
 export function holeAt(s: BattleState, p: Vec2): boolean {
   return !!s.p3?.holes.some((h) => h.hit && h.openUntil > s.time && h.openUntil > h.hitAt && dist2(p, h.pos) < h.radius * h.radius);
@@ -408,6 +425,10 @@ function updateSubmerge(s: BattleState, u: UnitState, m: SubmergeDef): void {
     u.emergedAt = s.time;
     u.veiledUntil = s.time; u.revealAt = undefined;
     u.submergeAt = s.time + m.every * haste(u);
+    if (m.rest) {
+      u.restUntil = s.time + m.rest;
+      radioOnce(s, `rest:${u.defId}`, '관제', '표적이 솟아올라 숨을 고릅니다! 지금이 칠 때입니다.', 'good');
+    }
     emit(s, 'debris', u.pos, '#4a3a2a', { count: 16, speed: 200, life: 0.8, size: 3.5 });
     return;
   }

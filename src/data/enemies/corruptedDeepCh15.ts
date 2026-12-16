@@ -84,7 +84,7 @@ const units: UnitDef[] = [
     description: '심층족 가운데 가장 큰 굴의 거수였던 것. 몸 곳곳에 뿌리가 박혀 미쳐 버렸습니다. 둘레를 크게 내리쳐 모두 때리고, 몸에서 미친 굴벌레를 쏟아 냅니다. 체력 66%·33% 아래에서 더 사나워집니다.',
     side: 'enemy', tags: [...BOSS], cost: { alloy: 0, ether: 0 }, buildTime: 0, unlockLevel: 1,
     tunneler: true,
-    stats: { maxHp: 10500, armor: 6, moveSpeed: 40, attackDamage: 80, attackCooldown: 1.6, attackRange: 140, sightRange: 300, targets: ['ground', 'structure'] },
+    stats: { maxHp: 9000, armor: 6, moveSpeed: 40, attackDamage: 80, attackCooldown: 1.6, attackRange: 140, sightRange: 300, targets: ['ground', 'structure'] },
     projectile: { style: 'tracer', speed: 0, color: '#ff6a5a', cleave: { radius: 160, arc: 170, delay: 0.35, slam: true } },
     visual: { hull: 'hexagon', size: 50, color: DEEP, locomotion: 'legs' },
     bounty: { ether: 140, alloy: 400 },

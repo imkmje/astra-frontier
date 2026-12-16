@@ -45,7 +45,7 @@ const mission: MissionDef = {
       ],
     },
     points: [
-      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 맨 아래 진지', hp: 11500, turret: { damage: 74, cooldown: 0.8, range: 300 } },
+      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 맨 아래 진지', hp: 13000, turret: { damage: 74, cooldown: 0.8, range: 300 } },
       { id: 'stoneN', kind: 'relay', pos: { x: 1900, y: 380 }, radius: 95, label: '북쪽 돌 장치', captureTime: 14,
         garrison: [{ unitId: 'cd_rootNode', count: 1 }, { unitId: 'cd_thrower', count: 3 }, { unitId: 'cd_jaw', count: 6 }] },
       { id: 'stoneS', kind: 'relay', pos: { x: 1900, y: 1420 }, radius: 95, label: '남쪽 돌 장치', captureTime: 14,
@@ -130,7 +130,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bDdFast', type: 'finishWithin', seconds: 840, label: '14분 안에 승리', reward: { commanderExp: 240, frontierData: 40 } },
     { id: 'bDdHold', type: 'holdPoints', pointIds: ['stoneN', 'stoneS', 'stoneE'], label: '돌 장치 셋을 한꺼번에 쥐고 있기', reward: { commanderExp: 220, frontierData: 36 } },
-    { id: 'bDdKills', type: 'kills', count: 70, label: '적 70기 처치', reward: { commanderExp: 210, frontierData: 34 } },
+    { id: 'bDdKills', type: 'kills', count: 70, label: '적 70기 처치', reward: { commanderExp: 230, frontierData: 38 } },
   ],
   rewards: {
     commanderExp: 3700,

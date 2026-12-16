@@ -5,7 +5,7 @@ import type { CommanderDef, UnitFilter } from '../../engine/types';
  * 정체성: 사령관 본인이 폐기장에서 끌어낸 거대 보행기 '무쇠 어미'를 몰고 전선 한복판에 선다.
  *  - 전투가 시작되면 기지 앞에 거신이 나온다. 쓰러져도 패배가 아니고, 잠시 뒤 기지에서 다시 나온다.
  *  - 주력 스킬은 거신 곁(420)에서만 쓸 수 있다. 거신이 쓰러져 있으면 못 쓴다.
- *  - 거신이 직접 잡은 적 수로 그 판 안에서 단계가 오른다(8·20·40·70·110). 단계마다 체력·공격력 +8%.
+ *  - 거신이 직접 잡은 적 수로 그 판 안에서 단계가 오른다(5.12: 5·12·23·38·57). 단계마다 체력·공격력 +8%.
  * 병력은 거신을 받치는 값싼 보조 위주: 많이 뽑는 맛보다 "주인공 하나를 지키고 키우는" 맛.
  */
 const HERO = 'brn_colossus';
@@ -34,14 +34,14 @@ const commander: CommanderDef = {
       buildTime: 0,
       unlockLevel: 1,
       deployMode: 'factory',
-      stats: { maxHp: 2600, armor: 6, moveSpeed: 46, attackDamage: 46, attackCooldown: 1.05, attackRange: 170, sightRange: 330, healPerSecond: 0 },
+      stats: { maxHp: 2600, armor: 6, moveSpeed: 52, attackDamage: 52, attackCooldown: 1.05, attackRange: 170, sightRange: 330, healPerSecond: 0 },
       projectile: { style: 'shell', speed: 560, color: '#ffc861', trailLength: 12, splashRadius: 48 },
       visual: { hull: 'square', size: 26, turret: { length: 18, width: 7 }, locomotion: 'legs' },
       role: 'front',
     },
     respawnSec: 60,
     castRange: 420,
-    rankKills: [6, 16, 30, 50, 76],
+    rankKills: [5, 12, 23, 38, 57],
     perRank: [{ stat: 'maxHp', op: 'mul', value: 0.08 }, { stat: 'attackDamage', op: 'mul', value: 0.08 }],
     lines: {
       boss: {

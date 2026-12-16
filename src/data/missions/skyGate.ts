@@ -108,7 +108,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bGateFast', type: 'finishWithin', seconds: 1200, label: '20분 안에 승리', reward: { commanderExp: 180, frontierData: 30 } },
     { id: 'bGateBase', type: 'baseHpAbove', ratio: 0.5, label: '원정 기지 내구도 50% 이상 지키며 승리', reward: { commanderExp: 150, frontierData: 25 } },
-    { id: 'bGateKills', type: 'kills', count: 80, label: '적 80기 처치', reward: { commanderExp: 140, frontierData: 22 } },
+    { id: 'bGateKills', type: 'kills', count: 80, label: '적 80기 처치', reward: { commanderExp: 160, frontierData: 28 } },
   ],
   rewards: {
     commanderExp: 1850,

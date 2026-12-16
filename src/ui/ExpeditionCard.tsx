@@ -49,7 +49,7 @@ export function ExpeditionCard({ save, missions, poolSize, commanderName, mainNa
           <li>셋을 모두 이기면 개척 데이터 +{EXPEDITION_BONUS}. 작전마다 받는 보상은 평소와 같다.</li>
         </ul>
         {ready && supplies && onSupplies && (
-          <SupplyPicker supplies={supplies} onSupplies={onSupplies} data={save.account.frontierData} mul={EXPEDITION_SUPPLY_MUL}
+          <SupplyPicker noReward supplies={supplies} onSupplies={onSupplies} data={save.account.frontierData} mul={EXPEDITION_SUPPLY_MUL}
             h3Style={{ margin: '4px 0 0', fontSize: 17 }}
             title="원정 보급품" sub={`세 작전 내내, 값 ${EXPEDITION_SUPPLY_MUL}배, 환불 없음`} />
         )}

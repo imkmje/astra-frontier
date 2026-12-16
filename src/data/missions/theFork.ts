@@ -124,7 +124,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bTfFast', type: 'finishWithin', seconds: 1080, label: '18분 안에 승리', reward: { commanderExp: 260, frontierData: 44 } },
     { id: 'bTfBase', type: 'baseHpAbove', ratio: 0.5, label: '기지 내구도 50% 이상 지키며 승리', reward: { commanderExp: 220, frontierData: 36 } },
-    { id: 'bTfKills', type: 'kills', count: 55, label: '적 55기 처치', reward: { commanderExp: 200, frontierData: 32 } },
+    { id: 'bTfKills', type: 'kills', count: 55, label: '적 55기 처치', reward: { commanderExp: 240, frontierData: 40 } },
   ],
   rewards: {
     commanderExp: 2900,

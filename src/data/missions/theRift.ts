@@ -123,7 +123,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bRfFast', type: 'finishWithin', seconds: 960, label: '16분 안에 승리', reward: { commanderExp: 230, frontierData: 38 } },
     { id: 'bRfBase', type: 'baseHpAbove', ratio: 0.6, label: '전초 내구도 60% 이상 지키며 승리', reward: { commanderExp: 200, frontierData: 32 } },
-    { id: 'bRfKills', type: 'kills', count: 100, label: '적 100기 처치', reward: { commanderExp: 180, frontierData: 30 } },
+    { id: 'bRfKills', type: 'kills', count: 100, label: '적 100기 처치', reward: { commanderExp: 220, frontierData: 35 } },
   ],
   rewards: {
     commanderExp: 2650,

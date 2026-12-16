@@ -17,6 +17,8 @@ export interface Nav {
   rows: number;
   /** 1 = 막힘 */
   blocked: Uint8Array;
+  /** (5.12) 무너진 구멍을 더한 길판이면 그 구멍들의 표지. 길을 이 표지와 함께 기억해, 구멍이 열리고 닫힐 때 다시 찾는다 */
+  key?: string;
 }
 
 const cache = new WeakMap<MissionDef, Nav | null>();
@@ -68,6 +70,39 @@ function build(m: MissionDef): Nav | null {
     }
   }
   return { cols, rows, blocked };
+}
+
+/** (5.12) 무너진 구멍 가장자리에서 이만큼 더 막는다 (몸집 여유. 바위만큼 넓히면 구멍 둘레 싸움터가 너무 좁아진다) */
+export const HOLE_MARGIN = 12;
+const holeCache = new WeakMap<MissionDef, { key: string; nav: Nav }>();
+
+/**
+ * (5.12) 바위 길판에 지금 열린 구멍(원)들을 막힌 칸으로 더한 길판.
+ * 구멍이 없으면 바위 길판 그대로(바위도 없으면 null). 같은 구멍 묶음이면 만들어 둔 것을 다시 쓴다.
+ * 구멍 자리에서만 나오므로 게임 상태에 넣지 않아도 결정론이 깨지지 않는다.
+ */
+export function navWithHoles(m: MissionDef, holes: ReadonlyArray<{ pos: Vec2; radius: number }>): Nav | null {
+  const base = navOf(m);
+  if (!holes.length) return base;
+  const key = holes.map((h) => `${Math.round(h.pos.x)},${Math.round(h.pos.y)},${Math.round(h.radius)}`).join(';');
+  const hit = holeCache.get(m);
+  if (hit && hit.key === key) return hit.nav;
+  const cols = base?.cols ?? Math.ceil(m.map.width / NAV_CELL), rows = base?.rows ?? Math.ceil(m.map.height / NAV_CELL);
+  const blocked = base ? base.blocked.slice() : new Uint8Array(cols * rows);
+  for (const h of holes) {
+    const r = h.radius + HOLE_MARGIN;
+    const c0 = Math.max(0, Math.floor((h.pos.x - r) / NAV_CELL)), c1 = Math.min(cols - 1, Math.floor((h.pos.x + r) / NAV_CELL));
+    const r0 = Math.max(0, Math.floor((h.pos.y - r) / NAV_CELL)), r1 = Math.min(rows - 1, Math.floor((h.pos.y + r) / NAV_CELL));
+    for (let rr = r0; rr <= r1; rr++) {
+      for (let cc = c0; cc <= c1; cc++) {
+        const x = (cc + 0.5) * NAV_CELL - h.pos.x, y = (rr + 0.5) * NAV_CELL - h.pos.y;
+        if (x * x + y * y < r * r) blocked[rr * cols + cc] = 1;
+      }
+    }
+  }
+  const nav: Nav = { cols, rows, blocked, key };
+  holeCache.set(m, { key, nav });
+  return nav;
 }
 
 const cellOf = (n: Nav, x: number, y: number): number => {

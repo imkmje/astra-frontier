@@ -98,7 +98,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bWakeFast', type: 'finishWithin', seconds: 780, label: '13분 안에 승리', reward: { commanderExp: 150, frontierData: 26 } },
     { id: 'bWakeBase', type: 'baseHpAbove', ratio: 0.6, label: '전진 기지 내구도 60% 이상 지키며 승리', reward: { commanderExp: 130, frontierData: 22 } },
-    { id: 'bWakeKills', type: 'kills', count: 60, label: '적 60기 처치', reward: { commanderExp: 110, frontierData: 18 } },
+    { id: 'bWakeKills', type: 'kills', count: 60, label: '적 60기 처치', reward: { commanderExp: 140, frontierData: 24 } },
   ],
   rewards: {
     commanderExp: 1120,

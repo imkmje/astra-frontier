@@ -145,7 +145,7 @@ export function objectiveStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus
     }
     case 'holdOut': {
       const left = Math.max(0, ob.duration - (s.time - s.objectiveStartedAt));
-      return { ...base, progress: 1 - left / ob.duration, detail: `남은 ${Math.ceil(left)}초`, pointId: null };
+      return { ...base, progress: 1 - left / ob.duration, detail: `남은 ${Math.ceil(left)}초`, pointId: ob.pointId ?? null };
     }
     case 'destroy': {
       const st = s.points[ob.pointId];

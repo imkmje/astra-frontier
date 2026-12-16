@@ -132,7 +132,7 @@ const mission: MissionDef = {
   bonusObjectives: [
     { id: 'bDsFast', type: 'finishWithin', seconds: 780, label: '13분 안에 승리', reward: { commanderExp: 250, frontierData: 40 } },
     { id: 'bDsHold', type: 'holdPoints', pointIds: ['g1', 'g2', 'g3', 'g4'], label: '굴 문 넷을 동시에 쥐기', reward: { commanderExp: 220, frontierData: 36 } },
-    { id: 'bDsKills', type: 'kills', count: 70, label: '적 70기 처치', reward: { commanderExp: 200, frontierData: 34 } },
+    { id: 'bDsKills', type: 'kills', count: 70, label: '적 70기 처치', reward: { commanderExp: 240, frontierData: 38 } },
   ],
   rewards: {
     commanderExp: 3150,
