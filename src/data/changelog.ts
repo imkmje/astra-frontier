@@ -21,6 +21,12 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.18.3', date: '2026-12-16', kind: 'patch', title: '테레스 초상화 눈 가림',
+    changes: [
+      { category: '변경', text: '테레스 초상화에서 드러나 있던 젖빛 눈을 가렸습니다. 해진 천 띠가 이제 두 눈을 모두 덮습니다.' },
+    ],
+  },
+  {
     version: '5.18.2', date: '2026-12-16', kind: 'patch', title: '오연 초상화 눈 가림',
     changes: [
       { category: '변경', text: '오연 초상화에서 빛나는 보랏빛 눈을 없앴습니다. 흰 삼베 면사포가 눈가까지 덮어 얼굴은 윤곽만 비칩니다.' },
