@@ -16,7 +16,8 @@ import { autoMechanic } from './mechanicAI';
 import { castSkill, canCast, commandProduce, heroBoundSlot, unitCostOf } from './simulation';
 import { heroDefOf, heroUnit } from './hero';
 import { availableUpgrades, commandUpgrade, pendingRank, upgradeCost } from './objectives';
-import type { BattleState, Effect, SkillDef, UnitState, Vec2 } from './types';
+import type { BattleState, Effect, MechanicOwner, SkillDef, UnitState, Vec2 } from './types';
+import { panFill } from './aurea';
 
 const AUTO_QUEUE = 2;
 const ETHER_RESERVE = 30;
@@ -90,7 +91,7 @@ export function autoUpgrade(s: BattleState): boolean {
 
 /* ───────────── 자동 스킬 ───────────── */
 
-const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon']);
+const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'strip']);
 
 function autoCast(s: BattleState, ctx: BattleCtx): void {
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
@@ -128,7 +129,7 @@ function autoCast(s: BattleState, ctx: BattleCtx): void {
       const h = heroUnit(s);
       if (!h) continue;
       plan = planSkill(sk, mine, foes, [h.pos]);
-    } else plan = planSkill(sk, mine, foes, anchors);
+    } else plan = planSkill(sk, mine, foes, anchors, s);
     if (!plan) continue;
     if (castSkill(s, ctx, i, plan.pos, plan.dir).ok) return; // 한 번에 하나씩 (에테르를 한꺼번에 다 쓰지 않도록)
   }
@@ -176,7 +177,7 @@ export function planHarpoon(len: number, foes: UnitState[], from: Vec2): Plan | 
   return best ? { pos: { ...best.pos }, dir: Math.atan2(best.pos.y - from.y, best.pos.x - from.x) } : null;
 }
 
-export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], anchors: Vec2[]): Plan | null {
+export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], anchors: Vec2[], s?: BattleState, who: MechanicOwner = 'player'): Plan | null {
   const kinds = new Set(sk.effects.map((e) => e.kind));
   const t = sk.targeting;
   // 5.14 사령관 몸에서 쏘는 작살·산탄 (AI 아군도 같은 규칙): 전장에 나온 사령관 유닛을 기준으로
@@ -184,6 +185,17 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
     const hero = mine.find((u) => unitById.get(u.defId)?.tags.includes('hero'));
     if (!hero || t.type !== 'line') return null;
     return kinds.has('harpoon') ? planHarpoon(t.length, foes, hero.pos) : planHeroLine(t.width, t.length, foes, hero.pos);
+  }
+
+  // 5.15 정산 (아우레아): 한쪽 접시가 꽤 찼지만 아직 가득 차지 않았을 때 (가득 차면 장치로 비운다)
+  const settle = sk.effects.find((e) => e.kind === 'settle');
+  if (settle && settle.kind === 'settle') {
+    if (!s) return null;
+    const l = panFill(s, who, 'left'), r = panFill(s, who, 'right');
+    const f = Math.max(l, r);
+    if (f >= 1 - 1e-9 || f < Math.max(settle.min, 0.6)) return null;
+    if (l >= r) return hurtCount(mine) >= 3 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+    return engaged(mine, foes).length >= 3 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
   }
 
   if (t.type === 'global') {
@@ -226,6 +238,13 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
 
   // 방벽·범위 버프·범위 회복: 교전 중인 아군 무리 한가운데
   const radius = t.type === 'point' ? t.previewRadius : 120;
+  // 5.15 무게 옮기기: 크게 다친 병력(둘 이상)과 멀쩡한 병력(둘 이상)이 함께 있는 곳
+  if (kinds.has('equalize')) {
+    const c = densest(engaged(mine, foes).filter((u) => u.hp < u.stats.maxHp * 0.45), radius);
+    if (!c || c.score < 2) return null;
+    const healthy = mine.filter((u) => u.hp > u.stats.maxHp * 0.8 && d2(u.pos, c.pos) <= radius * radius).length;
+    return healthy >= 2 ? { pos: c.pos, dir: 0 } : null;
+  }
   // 5.13 마지막 배웅: 곧 쓰러질 병력이 모인 곳 (셋 이상)
   const ward = sk.effects.find((e) => e.kind === 'ward');
   if (ward && ward.kind === 'ward') {

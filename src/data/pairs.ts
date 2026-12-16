@@ -89,6 +89,11 @@ export const COMMANDER_PAIRS: CommanderPair[] = [
     lines: ['린네아. 창끝이 닿는 곳까지는 내가 맡는다.', '그 너머는 제 얼음이 막을게요. 이번엔 아무도 가라앉지 않아요.'],
     trait: { name: '얼음 성벽', description: '모든 병력 최대 체력 +4%, 받는 피해 -3%',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.04 }, { stat: 'damageTaken', op: 'mul', value: -0.03 }] } },
+  { id: 'pr_verdict', a: 'exmachina', b: 'aurea', kind: '전우',
+    bond: '판결을 집행하는 자와, 그 판결의 무게를 다는 자. 성소에서부터 같은 판결을 나눠 왔다.',
+    lines: ['판결은 내려졌다. 무게를 달아라.', '이미 달았다. 기울지 않는다. 집행하라.'],
+    trait: { name: '판결과 저울', description: '모든 병력 최대 체력 +3%, 공격력 +3%',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.03 }, { stat: 'attackDamage', op: 'mul', value: 0.03 }] } },
 ];
 
 /** 주력·부관 두 사람이 이루는 조합 (없으면 undefined) */

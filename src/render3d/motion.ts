@@ -18,6 +18,8 @@ export const isGenFrame = (f: number) => f >= GEN_ATK_FRAME && f <= GEN_IDLE_FRA
 
 /** 주소 뒤에 ?nomotion 이면 끈다 */
 export const motionUrlOff = typeof location !== 'undefined' && new URLSearchParams(location.search).has('nomotion');
+/** 움직임 2차(차량·비행체 기울기)만 끄려면 ?noride (비교·점검용) */
+export const rideUrlOff = typeof location !== 'undefined' && new URLSearchParams(location.search).has('noride');
 
 /** 공격 한 번에 걸리는 시간(초): 보병은 짧게, 큰 보행 기갑은 묵직하게 */
 export const GEN_ATK_DUR = { soldier: 0.42, walker: 0.6 } as const;
@@ -119,4 +121,84 @@ export function bendModel(m: BakedModel, f: number): BakedModel {
   if (!P) return m;
   const fr = frameOf(m.hull.geo);
   return { ...m, hull: bendHull(m.hull, fr, P), turret: m.turret ? moveTurret(m.turret, fr, P) : undefined };
+}
+
+/* ───────────── 움직임 2차: 차량·비행체 (그리기 행렬만 기울인다) ───────────── */
+
+/**
+ * 차량·비행체 한 대의 몸 기울기 기록. 엔진 상태는 건드리지 않고 화면에서만 쓴다.
+ *  spd: 걸러 낸 빠르기(최고 속도 대비 0~1) · yaw: 지난번 그린 방향 · pitch(+ 앞으로 숙임) · roll(+ 오른쪽으로 기욺) · kick: 쏜 반동(0~1)
+ */
+export interface RideState { t: number; spd: number; yaw: number; pitch: number; roll: number; kick: number }
+
+/**
+ * 몸 기울기 설정.
+ *  spdRate: 빠르기를 거르는 빠르기(1/초) — 엔진은 곧장 최고 속도가 되므로 이것이 '가속'의 모양을 만든다
+ *  accPitch: 출발할 때 젖히고 설 때 숙이는 최대 각(라디안) · spdPitch: 빠를수록 앞으로 숙이는 각(비행체)
+ *  turnRoll: 도는 빠르기(라디안/초) 하나에 기우는 각 · maxRoll: 최대 옆 기울기
+ *  rollSign: +1 = 바깥으로 쏠림(지상 차량의 현가), -1 = 도는 안쪽으로 눕기(비행체)
+ *  tiltRate: 기울기가 따라가는 빠르기(1/초) · kickUp/kickDown: 반동이 튀는/가라앉는 빠르기
+ */
+export interface RideParams { spdRate: number; accPitch: number; spdPitch: number; turnRoll: number; maxRoll: number; rollSign: 1 | -1; tiltRate: number; kickUp: number; kickDown: number }
+export const RIDE_GROUND: RideParams = { spdRate: 2.6, accPitch: 0.12, spdPitch: 0, turnRoll: 0.055, maxRoll: 0.11, rollSign: 1, tiltRate: 7, kickUp: 45, kickDown: 9 };
+export const RIDE_AIR: RideParams = { spdRate: 2, accPitch: 0.06, spdPitch: 0.16, turnRoll: 0.2, maxRoll: 0.5, rollSign: -1, tiltRate: 4.5, kickUp: 45, kickDown: 10 };
+
+/** 쏠 때 몸이 젖혀지는 최대 각(라디안): 지상 차량 · 비행체 */
+export const KICK_TILT = { ground: 0.13, air: 0.06 } as const;
+
+const clampN = (v: number, m: number) => (v < -m ? -m : v > m ? m : v);
+function angDiff(a: number, b: number): number { let d = a - b; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return d; }
+
+export function newRide(t: number, spd: number, yaw: number): RideState { return { t, spd, yaw, pitch: 0, roll: 0, kick: 0 }; }
+
+/**
+ * 한 화면만큼 기울기를 나아가게 한다 (s 를 고친다).
+ * spd: 지금 빠르기(최고 속도 대비, 0~1 남짓) · yaw: 지금 그리는 방향(라디안, 3D 의 y 축 회전) · recoil: 엔진의 반동 값(쏘면 1 → 0)
+ * 모든 값이 지수 꼴로 따라가므로 화면이 몇 장 빠져도 튀지 않는다 (dt 는 0.1초까지만).
+ */
+export function rideStep(s: RideState, t: number, spd: number, yaw: number, recoil: number, P: RideParams): void {
+  const dt = Math.min(0.1, Math.max(0, t - s.t));
+  if (dt < 1e-4) return;
+  s.t = t;
+  const ns = s.spd + (spd - s.spd) * (1 - Math.exp(-dt * P.spdRate));
+  // 걸러 낸 빠르기의 변화 = 가속. 최고 속도로 곧장 올라갈 때 처음 값이 spdRate 이므로 그것으로 나눠 -1~1
+  const acc = clampN((ns - s.spd) / dt / P.spdRate, 1);
+  s.spd = ns;
+  const turn = angDiff(yaw, s.yaw) / dt;   // 3D 방향이 늘면 왼쪽으로 도는 것
+  s.yaw = yaw;
+  const wantP = -acc * P.accPitch + Math.min(1, s.spd) * P.spdPitch;   // 출발: 젖힘(-) · 섬: 숙임(+) · 빠름: 숙임
+  const wantR = clampN(turn * P.turnRoll * (P.rollSign > 0 ? Math.min(1, s.spd * 1.5) : 1), P.maxRoll) * P.rollSign;
+  const k = 1 - Math.exp(-dt * P.tiltRate);
+  s.pitch += (wantP - s.pitch) * k;
+  s.roll += (wantR - s.roll) * k;
+  const r = recoil > 0 ? recoil : 0;
+  s.kick += (r - s.kick) * (1 - Math.exp(-dt * (r > s.kick ? P.kickUp : P.kickDown)));
+}
+
+/**
+ * 반동이 몸을 어느 쪽으로 젖히는지: rel = 포탑(쏘는 쪽) 방향 - 차체 방향.
+ * 앞으로 쏘면 앞이 들리고(pitch -), 옆으로 쏘면 반대쪽으로 기운다.
+ */
+export function kickTilt(kick: number, rel: number, amt: number): { pitch: number; roll: number } {
+  return { pitch: -kick * amt * Math.cos(rel), roll: kick * amt * Math.sin(rel) };
+}
+
+/** 궤도·바퀴의 잔떨림(라디안·높이 비율): 움직일 때만, 유닛마다 박자가 다르다. amp: 궤도 1, 바퀴 0.7 */
+export function treadJitter(t: number, uid: number, spd: number, amp: number): { pitch: number; roll: number; y: number } {
+  const m = Math.min(1, Math.max(0, spd)) * amp;
+  if (m <= 0) return { pitch: 0, roll: 0, y: 0 };
+  const s = uid * 1.37;
+  return {
+    pitch: m * 0.007 * (Math.sin(t * 31 + s) + 0.6 * Math.sin(t * 53.7 + s * 2.1)),
+    roll: m * 0.006 * (Math.sin(t * 27.3 + s * 1.7) + 0.5 * Math.sin(t * 47.1 + s * 0.6)),
+    y: m * 0.004 * Math.sin(t * 39 + s * 3.1),
+  };
+}
+
+/** 떠 있는 비행체의 오르내림(m): 유닛마다 빠르기·박자가 다르고, 빨리 날수록 줄어든다 */
+export function hoverBob(t: number, uid: number, spd: number): number {
+  const seed = (Math.imul(uid, 2654435761) >>> 0) / 4294967296;
+  const period = 2.8 + seed * 1.4;
+  const amp = 0.45 * (1 - 0.65 * Math.min(1, Math.max(0, spd)));
+  return Math.sin((t / period + seed) * Math.PI * 2) * amp + Math.sin((t / (period * 0.43) + seed * 3) * Math.PI * 2) * amp * 0.18;
 }

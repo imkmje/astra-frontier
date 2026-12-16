@@ -34,6 +34,7 @@ export function scaleEffect(e: Effect, k: number): Effect {
   switch (e.kind) {
     case 'damageArea': case 'zone': case 'barrier': case 'mark': case 'ward': return { ...e, radius: e.radius * k };
     case 'fear': return e.global ? e : { ...e, radius: e.radius * k };
+    case 'equalize': case 'strip': return { ...e, radius: e.radius * k };
     case 'buff': case 'heal': return e.radius === undefined ? e : { ...e, radius: e.radius * k };
     case 'bombardment': return { ...e, spread: e.spread * k, shellRadius: e.shellRadius * k };
     case 'beam': return { ...e, width: e.width * k };

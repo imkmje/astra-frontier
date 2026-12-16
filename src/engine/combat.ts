@@ -1,6 +1,7 @@
 /** 교전: 대상 탐색 · 포탑 회전 · 사격 · 투사체 · 피해 계산 */
 import { ambushStrike, bloodKill, bloodOn, huntDamage } from './deep';
 import { chainFeared, dreadOn, weakenUnit } from './fear';
+import { mendNearby, scalesFeed } from './aurea';
 import { masteredMechanic } from '../data/mastery';
 import { heroAbsorbPulse, heroCreditKill, isHeroUnit } from './hero';
 import { ultOnKill } from './ultimate';
@@ -85,6 +86,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   }
   // 5.14 울림 말뚝 (테레스): 말뚝 곁의 적은 더 아프게 맞는다
   if (u.stakedUntil !== undefined && u.stakedUntil > s.time) dmg *= 1 + (u.stakeVuln ?? 0);
+  // 5.15 저울추 수호기 (아우레아): 곁의 다친 아군이 많을수록 덜 맞는다
+  if (u.weightGuard) dmg *= 1 - u.weightGuard;
   // 4.47 결투: 결투 상대에게서는 더 세게, 다른 적에게서는 덜 맞는다
   if (u.duel && s.time < u.duel.until) dmg *= attackerUid === u.duel.partner ? u.duel.partnerMul : u.duel.otherMul;
   // 위상 회피 (3.5 위상 기원): 일정 간격마다 큰 공격 한 번을 몸을 비켜 흘린다. 장판처럼 잔피해(5 미만)에는 쓰지 않는다
@@ -94,11 +97,12 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
     emit(s, 'spark', u.pos, '#7ff0ff', { count: 6, speed: 50, life: 0.35, size: 2.5 });
     return;
   }
+  let absorbed = 0;
   if (u.shield > 0) {
-    const absorbed = Math.min(u.shield, dmg);
+    absorbed = Math.min(u.shield, dmg);
     u.shield -= absorbed;
     dmg -= absorbed;
-    if (dmg <= 0) { u.hitFlash = 0.08; return; }
+    if (dmg <= 0) { u.hitFlash = 0.08; if (s.scalesOn) scalesFeed(s, u, absorbed, attackerUid); return; }
   }
   dmg = Math.max(dmg - Math.max(0, u.stats.armor - pierce), dmg * 0.2);
   // 변이 변태 중: 단단한 고치 껍질이 피해를 70% 막는다 (그 대신 움직이지도 쏘지도 못한다)
@@ -126,6 +130,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
     emit(s, 'spark', u.pos, '#ffd77a', { count: 10, speed: 90, life: 0.6, size: 2.5 });
     return;
   }
+  // 5.15 천칭 (아우레아): 실제로 깎인 양(보호막 포함)을 접시에 올린다
+  if (s.scalesOn) scalesFeed(s, u, absorbed + Math.min(dmg, u.hp), attackerUid);
   u.hp -= dmg;
   u.hitFlash = 0.12;
   if (u.hp <= 0) onUnitKilled(s, ctx, u);
@@ -535,6 +541,8 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
   for (const b of u.buffs) if (b.projectile) pj = b.projectile;
   u.cooldown = u.stats.attackCooldown;
   u.muzzleFlash = 0.06;
+  // 5.15 빛의 서기 (아우레아): 쏠 때마다 곁의 가장 다친 아군을 조금 고친다
+  if (pj.mend) mendNearby(s, u, pj.mend);
   u.recoil = 1;
   // 5.5 잠복: 숨은 채 하는 첫 공격은 더 세고, 매복 표식이면 맞은 적을 묶는다
   const amb = ambushStrike(s, u);

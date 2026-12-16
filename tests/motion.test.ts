@@ -1,9 +1,9 @@
 /* 5.14 움직임 1차: 보통 병력의 공격 동작 · 숨쉬기 · 브란 거신 공격/숨쉬기 */
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { bendModel, GEN_ATK_FRAME, GEN_ATK_STEPS, GEN_IDLE_FRAME, genAttackPick, idleWeight } from '../src/render3d/motion';
+import { bendModel, GEN_ATK_FRAME, GEN_ATK_STEPS, GEN_IDLE_FRAME, genAttackPick, hoverBob, idleWeight, kickTilt, newRide, RIDE_AIR, RIDE_GROUND, rideStep, treadJitter } from '../src/render3d/motion';
 import { bake, setPanels } from '../src/render3d/bake';
-import { UnitLayer, genMotionOf, unitLook } from '../src/render3d/units3d';
+import { UnitLayer, classify, genMotionOf, rideModeOf, unitLook } from '../src/render3d/units3d';
 import { MODELS as BRAN } from '../src/render3d/models/bran_colossus';
 import { ATTACK_POSE, ATTACK_STEPS, IDLE_POSE, IDLE_STEPS } from '../src/render3d/frontierModels';
 import { ATTACK_UNITS, IDLE_UNITS } from '../src/render3d/knightModel';
@@ -134,5 +134,95 @@ describe('브란 거신 공격·숨쉬기 (5.14)', () => {
     const st = box(-1), hit = box(ATTACK_POSE + 2 / ATTACK_STEPS), wind = box(ATTACK_POSE);
     expect(Math.abs(hit.max.x - st.max.x) + Math.abs(wind.max.y - st.max.y)).toBeGreaterThan(0.2);
     for (const b of [hit, wind]) { expect(b.min.y).toBeGreaterThan(-0.2); expect(b.max.y).toBeGreaterThan(5); }
+  });
+});
+
+/* 움직임 2차: 차량·비행체 몸 기울기 */
+describe('차량 몸 기울기', () => {
+  /** spdAt(t)·yawAt(t) 대로 0.016초씩 돌리며 기울기 기록을 모은다 */
+  const run = (P = RIDE_GROUND, T: number, spdAt: (t: number) => number, yawAt: (t: number) => number = () => 0, recAt: (t: number) => number = () => 0) => {
+    const s = newRide(0, 0, yawAt(0));
+    const out: Array<{ t: number; pitch: number; roll: number; kick: number }> = [];
+    for (let t = 0.016; t <= T; t += 0.016) { rideStep(s, t, spdAt(t), yawAt(t), recAt(t), P); out.push({ t, pitch: s.pitch, roll: s.roll, kick: s.kick }); }
+    return out;
+  };
+  it('출발하면 앞이 들렸다가(젖힘) 달리는 동안 제자리로 돌아온다', () => {
+    const r = run(RIDE_GROUND, 4, () => 1);
+    const min = Math.min(...r.map((x) => x.pitch));
+    expect(min).toBeLessThan(-0.03);
+    expect(min).toBeGreaterThanOrEqual(-RIDE_GROUND.accPitch - 1e-9);
+    expect(Math.abs(r[r.length - 1].pitch)).toBeLessThan(0.005);
+  });
+  it('서면 앞으로 숙였다가 돌아온다', () => {
+    const r = run(RIDE_GROUND, 5, (t) => (t < 2.5 ? 1 : 0)).filter((x) => x.t > 2.5);
+    expect(Math.max(...r.map((x) => x.pitch))).toBeGreaterThan(0.03);
+    expect(Math.abs(r[r.length - 1].pitch)).toBeLessThan(0.005);
+  });
+  it('왼쪽으로 돌면 지상 차량은 바깥(오른쪽, +)으로, 비행체는 안쪽(왼쪽, -)으로 기운다', () => {
+    const g = run(RIDE_GROUND, 3, () => 1, (t) => t * 1.2);
+    const a = run(RIDE_AIR, 3, () => 1, (t) => t * 1.2);
+    expect(g[g.length - 1].roll).toBeGreaterThan(0.02);
+    expect(g[g.length - 1].roll).toBeLessThanOrEqual(RIDE_GROUND.maxRoll + 1e-9);
+    expect(a[a.length - 1].roll).toBeLessThan(-0.15);
+    // 오른쪽으로 돌면 반대
+    const a2 = run(RIDE_AIR, 3, () => 1, (t) => -t * 1.2);
+    expect(a2[a2.length - 1].roll).toBeGreaterThan(0.15);
+    // 서 있는 차량이 제자리에서 돌면 거의 기울지 않는다 (현가 쏠림은 빠르기에 비례)
+    const g0 = run(RIDE_GROUND, 3, () => 0, (t) => t * 1.2);
+    expect(Math.abs(g0[g0.length - 1].roll)).toBeLessThan(0.002);
+  });
+  it('방향이 한 번에 크게 바뀌어도(±π 넘김 포함) 기울기는 튀지 않고 한도 안에 있다', () => {
+    const r = run(RIDE_AIR, 3, () => 1, (t) => (t < 1 ? 3.1 : -3.1));
+    let maxStep = 0;
+    for (let i = 1; i < r.length; i++) maxStep = Math.max(maxStep, Math.abs(r[i].roll - r[i - 1].roll), Math.abs(r[i].pitch - r[i - 1].pitch));
+    expect(maxStep).toBeLessThan(0.05);
+    for (const x of r) expect(Math.abs(x.roll)).toBeLessThanOrEqual(RIDE_AIR.maxRoll + 1e-9);
+  });
+  it('비행체는 빨리 날수록 앞으로 숙인다', () => {
+    const r = run(RIDE_AIR, 5, () => 1);
+    expect(r[r.length - 1].pitch).toBeGreaterThan(0.1);
+    const idle = run(RIDE_AIR, 5, () => 0);
+    expect(Math.abs(idle[idle.length - 1].pitch)).toBeLessThan(0.001);
+  });
+  it('쏘면 반동이 빠르게 올라갔다가 천천히 가라앉고, 쏜 쪽 반대로 젖혀진다', () => {
+    // 엔진처럼: 쏘면 1, 초당 4 씩 줄어든다
+    const r = run(RIDE_GROUND, 1.5, () => 0, () => 0, (t) => (t >= 0.5 ? Math.max(0, 1 - (t - 0.5) * 4) : 0));
+    const peak = r.reduce((a, b) => (b.kick > a.kick ? b : a));
+    expect(peak.kick).toBeGreaterThan(0.7);
+    expect(peak.t).toBeLessThan(0.62);
+    expect(r[r.length - 1].kick).toBeLessThan(0.05);
+    const front = kickTilt(1, 0, 0.1), right = kickTilt(1, -Math.PI / 2, 0.1), back = kickTilt(1, Math.PI, 0.1);
+    expect(front.pitch).toBeLessThan(-0.09);          // 앞으로 쏘면 앞이 들린다
+    expect(back.pitch).toBeGreaterThan(0.09);         // 뒤로 쏘면 뒤가 들린다
+    expect(right.roll).toBeLessThan(-0.09);           // 오른쪽으로 쏘면 왼쪽으로 기운다
+  });
+  it('잔떨림은 움직일 때만, 작게', () => {
+    expect(treadJitter(1, 5, 0, 1)).toEqual({ pitch: 0, roll: 0, y: 0 });
+    let mx = 0;
+    for (let t = 0; t < 2; t += 0.01) { const j = treadJitter(t, 5, 1, 1); mx = Math.max(mx, Math.abs(j.pitch), Math.abs(j.roll)); }
+    expect(mx).toBeGreaterThan(0.004); expect(mx).toBeLessThan(0.02);
+  });
+  it('떠 있는 비행체는 유닛마다 박자가 다르게 오르내리고, 빨리 날면 덜 흔들린다', () => {
+    const amp = (spd: number) => { let m = 0; for (let t = 0; t < 10; t += 0.05) m = Math.max(m, Math.abs(hoverBob(t, 9, spd))); return m; };
+    expect(amp(0)).toBeGreaterThan(0.3);
+    expect(amp(1)).toBeLessThan(amp(0) * 0.5);
+    const same = [1, 2, 3, 4, 5, 6].map((u) => hoverBob(2.2, u, 0));
+    expect(new Set(same.map((v) => v.toFixed(2))).size).toBeGreaterThan(3);
+  });
+  it('차량·비행체만 받고, 붙박이 시설·보병은 빼며, 끄면 없다', () => {
+    unitLook.frontier = true; unitLook.motion = true;
+    try {
+      let tanks = 0, air = 0;
+      for (const def of unitById.values()) {
+        const { kind } = classify(def);
+        const m = rideModeOf(kind, def, true);
+        if (def.stats.moveSpeed <= 0 || kind === 'soldier' || kind === 'turret') expect(m).toBe(0);
+        if (kind === 'tank' && def.stats.moveSpeed > 0) { expect(m).toBe(1); tanks++; }
+        if ((kind === 'air' || kind === 'drone') && def.stats.moveSpeed > 0) { expect(m).toBe(2); air++; }
+      }
+      expect(tanks).toBeGreaterThan(0); expect(air).toBeGreaterThan(0);
+      unitLook.motion = false;
+      for (const def of unitById.values()) expect(rideModeOf(classify(def).kind, def, true)).toBe(0);
+    } finally { unitLook.motion = true; unitLook.frontier = false; }
   });
 });

@@ -167,6 +167,8 @@ export interface ProjectileDef {
   weaken?: { amount: number; duration: number };
   /** 5.13 사슬 (오연 사슬 망령): 공포에 질려 달아나는 적을 맞히면 이 초 동안 묶는다 (보스·시설 제외) */
   chainFeared?: number;
+  /** 5.15 빛의 서기 (아우레아): 쏠 때마다 곁(radius)의 가장 다친 아군 하나가 체력 amount 를 되찾는다 */
+  mend?: { amount: number; radius: number };
 }
 
 /* ────────────────────────────── 유닛 ────────────────────────────── */
@@ -247,6 +249,8 @@ export interface UnitDef {
   aura?: AuraDef;
   /** 4.75 열기 오라 (용광로 거인): every 초마다 반지름 안 적에게 화상 1겹 */
   burnAura?: { radius: number; every: number };
+  /** 5.15 저울추 수호기 (아우레아): 곁(radius)의 다친(체력 hurt 비율 아래) 아군 하나마다 받는 피해 -per, 최대 -max */
+  weightGuard?: { radius: number; hurt: number; per: number; max: number };
   /** 전장에 동시에 둘 수 있는 최대 수 (생산 대기 포함). 대형 병기용. 생략 시 제한 없음 */
   maxActive?: number;
   /** 공성 모드 (아이언클레드 고유 장치): 제자리에 고정하는 대신 수정자를 얻는다. 이동 속도는 0 이 된다 */
@@ -377,6 +381,12 @@ export type Effect =
   | { kind: 'tremor'; radius: number; duration: number; slow: number }
   /** 5.14 뼈 산탄 (테레스): 시작점에서 방향으로 부채꼴(반지름 range, 좌우 arc 도) 안 적에게 damage, push 만큼 밀어냄 (보스·시설 제외) */
   | { kind: 'cone'; range: number; arc: number; damage: number; push?: number }
+  /** 5.15 무게 옮기기 (아우레아): 반지름 안 내 병력의 체력 비율을 고르게 나눈 뒤, 저마다 최대 체력의 bonus 만큼 더 되찾는다 */
+  | { kind: 'equalize'; radius: number; bonus: number }
+  /** 5.15 공평한 판 (아우레아): 반지름 안 적의 보호막과 이로운 버프를 걷어 내고, duration 초 동안 보호막이 차지 않고 받는 피해 +damageTaken */
+  | { kind: 'strip'; radius: number; duration: number; damageTaken: number }
+  /** 5.15 정산 (아우레아): 천칭에서 더 찬 접시를 min 비율 이상이면 미리 비운다. 효과 = 찬 비율 × ratio */
+  | { kind: 'settle'; ratio: number; min: number }
   | { kind: 'buff'; modifiers: StatModifier[]; duration: number; radius?: number /* 생략 시 전역 */ }
   | { kind: 'heal'; amount: number; radius?: number; filter?: UnitFilter }
   | { kind: 'grantResource'; resource: Partial<ResourceCost> }
@@ -452,6 +462,7 @@ export type UltRun =
       aim?: number[];
       /** 그림 전용: 방금 내리친 빛기둥 자리와 때 */
       shot?: { at: number; pts: Vec2[] } }
+  | { kind: 'lastScales'; who: 'player' | 'allyAI'; start: number; until: number; stored: number; next: number; mul: number; reach: number; cap: number; bossMul: number }
   | { kind: 'meteorDive'; who: 'player' | 'allyAI'; uid: number; to: Vec2; land: number; next: number; radius: number; damage: number; freeze: number; push: number; guard?: HeroGuard }
   | { kind: 'firestorm'; who: 'player' | 'allyAI'; from: Vec2; dir: number; dist: number; /** 4.84 지금 자리·쫓는 적 */ pos: Vec2; targetUid: number | null; last: number; retarget: number; speed: number; seek: number; start: number; until: number; next: number; nextPool: number; radius: number; interval: number; damage: number; burn: number; poolEvery: number; poolRadius: number; poolDps: number; poolLife: number }
   | { kind: 'maelstrom'; who: 'player' | 'allyAI'; pos: Vec2; start: number; until: number; next: number; radius: number; interval: number; damage: number; pull: number; slow: number; burstRadius: number; burstDamage: number; throwDist: number; stun: number }
@@ -523,7 +534,10 @@ export type UltSpecial =
   | { kind: 'heartbeat'; charge: number; guard: number; pickRadius: number; damage: number; radius: number; splash: number; push: number; furyBonus: number; bossMul: number }
   /** 5.14 천 길 아래의 화살 (테레스, 영웅형): aim 초 동안 제자리에서 겨눈다(조준선이 보인다). 그다음 영웅 → 누른 곳 방향으로 지도 끝까지
    *  폭 width 의 한 줄 위 적 모두에게 damage (보스는 bossMul 배) */
-  | { kind: 'abyssShot'; aim: number; width: number; damage: number; bossMul: number };
+  | { kind: 'abyssShot'; aim: number; width: number; damage: number; bossMul: number }
+  /** 5.15 최후의 저울 (아우레아): duration 초 동안 내 병력이 받은 피해를 모았다가(그대로 맞는다), 끝날 때 mul 배를 내 병력 곁(reach)의 적에게 나눠 준다.
+   *  모으는 양은 cap 까지, 보스는 bossMul 배 */
+  | { kind: 'lastScales'; duration: number; mul: number; reach: number; cap: number; bossMul: number };
 
 /** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
 export interface DoctrineDef extends PassiveDef { unlockLevel: number }
@@ -715,6 +729,10 @@ export type CommanderMechanic = { name: string; description: string } & (
   | { type: 'ambushMark'; radius: number; recharge: number; maxDistance: number; bonus: number; stun: number }
   /** 5.13 흐느끼는 종 (오연): 충전(recharge)이 차면 아군 곁(maxDistance)에 종(bellId, 부술 수 있는 시설)을 세운다 (maxBells 개, 넘치면 가장 오래된 종이 무너진다).
    *  종을 누르면(또는 장치 버튼) 울려 둘레(radius) 적을 fear 초 공포에 빠뜨린다. 종마다 ringCooldown 초 뒤 다시 울린다 */
+  /** 5.15 천칭 (아우레아): 내 병력이 받은 피해는 왼쪽 접시, 준 피해는 오른쪽 접시에 쌓인다 (저마다 capacity 까지).
+   *  왼쪽을 비우면 내 병력 모두 최대 체력의 heal 만큼 회복 + shield 만큼 보호막(shieldSec 초). 오른쪽을 비우면 최대 체력이 가장 큰 적 targets 기에 strike 피해(보스 bossMul 배).
+   *  비운 접시는 rest 초 동안 쌓이지 않는다 */
+  | { type: 'scales'; capacity: number; heal: number; shield: number; shieldSec: number; strike: number; targets: number; bossMul: number; rest: number }
   | { type: 'wailingBell'; bellId: Id; recharge: number; maxDistance: number; maxBells: number; radius: number; fear: number; ringCooldown: number }
   /** 5.14 울림 말뚝 (테레스): 충전(recharge)이 차면 아군 곁(maxDistance)에 말뚝(stakeId, 부술 수 있는 시설)을 박는다 (maxStakes 개, 넘치면 가장 오래된 말뚝이 무너진다).
    *  말뚝 둘레(radius)의 적은 받는 피해 + vuln, 숨지 못한다(땅속 보스도 솟는다). 영웅의 stakeReach 사거리 보너스도 이 둘레의 적에게만 */
@@ -1132,6 +1150,8 @@ export interface MechanicState {
   bells?: Array<{ uid: number; readyAt: number }>;
   /** 5.14 울림 말뚝 (테레스): 박은 말뚝 uid (오래된 것부터) */
   stakes?: number[];
+  /** 5.15 천칭 (아우레아): 왼쪽(받은 피해)·오른쪽(준 피해) 접시, 저마다 다시 쌓이기 시작하는 때 */
+  scales?: { left: number; right: number; leftAt: number; rightAt: number; /** 접시 하나의 크기·쌓이는 배율 (틱마다 장치에서 옮겨 둔다) */ cap: number; mul: number; /** 저울추 수호기를 다시 셀 때 */ guardAt?: number };
   /** 충전량 0~1 (주포·생체량·관문·렌즈·분신·재조립) */
   charge: number;
   /** 고유 장치를 쓴 횟수 (3.4, 처음 써 보기 안내용) */
@@ -1442,6 +1462,8 @@ export interface UnitState {
   chilledUntil?: number;
   /** 5.13 공포 (오연): 이 시각까지 공격을 멈추고 fearFrom 에서 달아난다. 끝나면 겁먹음(받는 피해 +) */
   fearUntil?: number;
+  /** 5.15 저울추 수호기: 지금 받는 피해를 이만큼 줄인다 (곁의 다친 아군 수로 0.5초마다 다시 셈) */
+  weightGuard?: number;
   fearFrom?: Vec2;
   /** 5.14 울림 말뚝 곁: 이 시각까지 받는 피해 × (1 + stakeVuln), 숨지 못한다 */
   stakedUntil?: number;
@@ -1688,6 +1710,8 @@ export interface BattleState {
   ultFallen?: Array<{ defId: Id; hp: number }>;
   /** 4.51 진행 중인 궁극기 동작 (모함 통과·비행 포격·거신 폭주) */
   ultRuns?: UltRun[];
+  /** 5.15 천칭(아우레아)이 전장에 있다: 피해가 날 때 접시를 채운다 */
+  scalesOn?: boolean;
   /** 5.8 승천 레벨 (엑스마키나: 20레벨 뒤 경험치로 끝없이 오른다). 외형·화면 표시용 */
   ascension?: Partial<Record<'player' | 'allyAI', number>>;
   /** 4.56 최근에 쓰러진 내 병력 (망자의 행진용, 20초만 기억) */

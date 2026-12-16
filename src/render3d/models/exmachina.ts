@@ -342,3 +342,6 @@ export const MODELS: Record<string, (ph: number) => THREE.Group> = {
   exm_cannon: cannon,
   exm_altar: altar,
 };
+
+/** 5.15 같은 천인 병력(아우레아)이 같은 도자기·금테 재질과 부품 손질을 쓰도록 내준다 */
+export const CELESTIAL_KIT = { mats, put, sub, rod, flatten, gear, swordPlate, glow, std, loopOf, V, TAU };

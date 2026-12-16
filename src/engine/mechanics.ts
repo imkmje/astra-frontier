@@ -86,6 +86,7 @@ import { updateBrawl, useGrab } from './brawl';
 import { ambushTargets, bloodTrail, digMouth, emergeProduced, greatBurrow, markAmbush, raiseTentacle, raiseTentacles, tunnelDetour, updateBurrow, updateBurrowNet } from './deep';
 import { liveBells, placeBell } from './bell';
 import { placeStake, updateStakes } from './stake';
+import { releaseScales, updateScales } from './aurea';
 import { canPlaceFrame, fieldSite, placeFrame, updateFieldBuild } from './field';
 import { updateScrapGrab, updateTanker, useScrapGrab, useTanker } from './airSalvage';
 
@@ -240,6 +241,8 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   // 5.7 고철 집게 · 공중 급유선: 조준 없이 바로 쓴다
   if (m.type === 'scrapGrab') return useScrapGrab(s, who);
   if (m.type === 'tanker') return useTanker(s, who);
+  // 5.15 천칭: 조준 없이 가득 찬 접시를 비운다
+  if (m.type === 'scales') { const r = releaseScales(s, ctx, who); return r.ok ? { ok: true } : { ok: false, reason: r.reason }; }
   if (m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' || m.type === 'echoStake') {
     if (st.charge < 1) return { ok: false, reason: 'charge' };
     if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
@@ -946,6 +949,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'tentacle') recharge(m.recharge);
     if (m.type === 'wailingBell') { recharge(m.recharge); liveBells(s, who); }
     if (m.type === 'echoStake') { recharge(m.recharge); updateStakes(s, m, who); }
+    if (m.type === 'scales') updateScales(s, m, who);
     if (m.type === 'fieldBuild') { if (!fieldSite(s, who)) recharge(m.recharge); updateFieldBuild(s, m, who, dt); }
     if (m.type === 'phaseDash') { recharge(m.recharge); updateDashWalk(s, ctx, m, who); }
     if (m.type === 'descent') { if (!st.descent) recharge(m.recharge); updateDescent(s, ctx, m, who, st); }

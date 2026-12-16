@@ -13,6 +13,7 @@ import { spawnUnit } from './spawn';
 import { refreshUnitStats } from './stats';
 import { BRAWL_COLOR, brawlOf, setFury } from './brawl';
 import { startGenesis, stepGenesis } from './exmachina';
+import { startLastScales, stepLastScales } from './aurea';
 import type { BattleState, ProjectileDef, MechanicOwner, UltRun, UltSpecial, UnitState, Vec2 } from './types';
 
 /** 유성락 한 번 뛰기의 마디 (화면 연출과 엔진이 함께 쓴다): 0~30% 솟구침 → 30~50% 하늘에서 옮겨 감 → 50~100% 내리꽂힘 */
@@ -42,6 +43,7 @@ const isBossOrFixed = (u: UnitState): boolean => {
 export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos: Vec2, dir: number, who: MechanicOwner, length = 0): boolean {
   const runs = (s.ultRuns ??= []);
   if (sp.kind === 'genesis') { startGenesis(s, sp, who); return true; }
+  if (sp.kind === 'lastScales') { startLastScales(s, sp, who); return true; }
   if (sp.kind === 'carrierPass') {
     const from = { ...pos }, to = { x: pos.x + Math.cos(dir) * length, y: pos.y + Math.sin(dir) * length };
     const c = spawnUnit(s, sp.carrierId, 'player', who, from);
@@ -453,6 +455,7 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
   if (r.kind === 'maelstrom') return stepMaelstrom(s, ctx, r);
   if (r.kind === 'firestorm') return stepFirestorm(s, ctx, r);
   if (r.kind === 'genesis') return stepGenesis(s, ctx, r);
+  if (r.kind === 'lastScales') return stepLastScales(s, ctx, r);
   const h = s.units.find((u) => u.uid === r.uid && u.hp > 0);
   if (r.kind === 'heartbeat') return stepHeartbeat(s, ctx, r, h);
   if (r.kind === 'abyssShot') return stepAbyssShot(s, ctx, r, h);

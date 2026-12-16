@@ -57,6 +57,7 @@ const SPECS: Spec[] = [
   { id: 'kshir', mech: { name: '매복 표식', n: 8 }, sig: { kind: 'kills', n: 160 }, sigName: '겹턱의 잔치', title: '덮치는 그림자' },
   { id: 'exmachina', mech: { name: '강림', n: 8 }, sig: { kind: 'kills', n: 160 }, sigName: '백육십의 판결', title: '집행자' },
   { id: 'ursha', mech: { name: '심연 촉수', n: 8 }, sig: { kind: 'bonus' }, sigName: '놓지 않는 손', title: '심연의 손' },
+  { id: 'aurea', mech: { name: '천칭', n: 10 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '기울지 않은 저울', title: '천칭의 주인' },
   { id: 'oyeon', mech: { name: '흐느끼는 종', n: 10 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '문턱을 넘지 못한 것들', title: '마을의 종지기' },
   { id: 'teres', mech: { name: '울림 말뚝', n: 10 }, sig: { kind: 'kills', n: 150 }, sigName: '천 길 아래까지', title: '눈먼 작살잡이' },
   { id: 'zarkan', mech: { name: '잡아 던지기', n: 8 }, sig: { kind: 'kills', n: 150 }, sigName: '맨주먹 백오십', title: '맨주먹의 투사' },

@@ -175,6 +175,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '깊은 송곳니', describe: (n) => `매복 첫 공격 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'ambushMark' ? { ...m, bonus: m.bonus + 0.03 * n } : m) },
   },
+  aurea: {
+    troops: { name: '맑은 눈금', describe: (n) => `왼쪽 접시 회복 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'scales' ? { ...m, heal: m.heal * (1 + 0.03 * n) } : m) },
+    command: { name: '가벼운 접시', describe: (n) => `천칭 접시 크기 -${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'scales' ? { ...m, capacity: m.capacity * (1 - 0.02 * n) } : m) },
+    signature: { name: '무거운 빛', describe: (n) => `오른쪽 접시 피해 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'scales' ? { ...m, strike: m.strike * (1 + 0.04 * n) } : m) },
+  },
   oyeon: {
     troops: { name: '넓은 울림', describe: (n) => `종이 울리는 둘레 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'wailingBell' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },

@@ -12,6 +12,7 @@ import { mstate } from './mechanics';
 import { tunnelRecall } from './deep';
 import { coneBlast, ECHO_COLOR, harpoonStrike, tremorTick } from './stake';
 import { addTakenBuff, applyFear, FEAR_COLOR, KNELL_KEY, nearestDread } from './fear';
+import { equalizeArea, settleScales, stripArea } from './aurea';
 import { matchesFilter, refreshUnitStats } from './stats';
 import { inUltOf, ULT_BOSS_MUL } from './ultPower';
 import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, UnitState, Vec2 } from './types';
@@ -271,6 +272,24 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       else emit(s, 'ring', fx.pos, FEAR_COLOR, { life: 0.8, size: e.radius * 2 });
       emit(s, 'ring', fx.pos, FEAR_COLOR, { life: 1.1, size: (e.global ? 400 : e.radius) * 2.4 });
       sound(s, 'boomSmall', fx.pos);
+      fx.done = true;
+      return;
+    }
+    case 'equalize': {
+      // 5.15 무게 옮기기 (아우레아)
+      equalizeArea(s, fx.side, fx.pos, e.radius, e.bonus * fx.scale);
+      fx.done = true;
+      return;
+    }
+    case 'strip': {
+      // 5.15 공평한 판 (아우레아)
+      stripArea(s, fx.side, fx.pos, e.radius, e.duration, e.damageTaken * fx.scale);
+      fx.done = true;
+      return;
+    }
+    case 'settle': {
+      // 5.15 정산 (아우레아): 천칭이 없으면 아무 일도 없다
+      settleScales(s, ctx, fx.owner ?? 'player', e.ratio * fx.scale, e.min);
       fx.done = true;
       return;
     }

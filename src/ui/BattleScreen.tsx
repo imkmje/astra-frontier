@@ -742,7 +742,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
               <BuildButton state={s} open={showBuild} aimingId={aimingDefenseId} onToast={setToast}
                 onToggle={() => { setShowUpgrades(false); if (aimingDefenseId) setAimingSlot(null); setShowBuild((v) => !v); }}
                 onPick={(i) => { setShowBuild(false); setRallyMode(false); setAimingSlot(defenseSlot(i)); }} />
-              <MechanicButton state={s} selected={sel} aiming={aimingSlot === MECHANIC_SLOT} hint={!!mechCoach.hint?.now}
+              <MechanicButton state={s} ctx={loop.ctx} selected={sel} aiming={aimingSlot === MECHANIC_SLOT} hint={!!mechCoach.hint?.now}
                 onAim={() => { setRallyMode(false); setAimingSlot((cur) => (cur === MECHANIC_SLOT ? null : MECHANIC_SLOT)); }}
                 onToggleSiege={() => { toggleSiege(s, sel); rerender(); }}
                 onToast={setToast}

@@ -15,6 +15,7 @@ import { ambushTargets, grabTarget, liveMouths } from './deep';
 import { canPlaceFrame } from './field';
 import { liveBells, readyBells, ringBell } from './bell';
 import { liveStakes, stakeScore } from './stake';
+import { heaviestFoes, panFull, releaseScales } from './aurea';
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const centroid = (us: UnitState[]): Vec2 => ({
@@ -334,6 +335,19 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       const c = centroid(fighting); const back = { x: c.x - 90, y: c.y };
       if (liveMouths(s, who).some((o) => d2(o.pos, back) < 350 * 350)) return false;
       return use(enemyNear(s, back, 140) ? c : back) || use(c);
+    }
+    case 'scales': {
+      // (5.15) 천칭: 왼쪽은 내 병력이 여럿 다쳤을 때, 오른쪽은 싸움 중이면 곧바로 비운다
+      let used = false;
+      if (panFull(s, who, 'left')) {
+        const hurt = mine.filter((u) => u.hp < u.stats.maxHp * 0.7);
+        const lost = mine.reduce((a, u) => a + (u.stats.maxHp - u.hp), 0), max = mine.reduce((a, u) => a + u.stats.maxHp, 0);
+        if (hurt.length >= 3 || lost > max * 0.15 || mine.some((u) => u.hp < u.stats.maxHp * 0.3)) used = releaseScales(s, ctx, who, 'left').ok || used;
+      }
+      if (panFull(s, who, 'right') && heaviestFoes(s, 1).length && s.units.some((e) => e.side === 'enemy' && e.hp > 0 && mine.some((u) => d2(u.pos, e.pos) < 600 * 600))) {
+        used = releaseScales(s, ctx, who, 'right').ok || used;
+      }
+      return used;
     }
     case 'wailingBell': {
       // (5.13) 흐느끼는 종: 둘레에 적이 셋 이상(보스면 하나) 몰려든 종을 울린다

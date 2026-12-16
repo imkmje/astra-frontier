@@ -42,6 +42,9 @@ function effectText(e: Effect): string {
     case 'harpoon': return `작살 피해 ${e.damage} · 끌어오기`;
     case 'tremor': return `감속 ${Math.round(e.slow * 100)}% · 숨은 적 드러냄`;
     case 'cone': return `부채꼴 피해 ${e.damage}`;
+    case 'equalize': return `체력 고르게 나눔${e.bonus ? ` · +${Math.round(e.bonus * 100)}%` : ''}`;
+    case 'strip': return `보호막·강화 걷기 · 받는 피해 +${Math.round(e.damageTaken * 100)}%`;
+    case 'settle': return `더 찬 접시 미리 비우기 (${Math.round(e.ratio * 100)}%)`;
     case 'buff': return `${e.modifiers.slice(0, 1).map(modText).join('')} ${e.duration}초`;
     case 'heal': return `치유 ${e.amount}`;
     case 'grantResource': return [e.resource.alloy ? `자재 +${e.resource.alloy}` : '', e.resource.ether ? `에테르 +${e.resource.ether}` : ''].filter(Boolean).join(' ');

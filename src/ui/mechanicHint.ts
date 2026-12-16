@@ -82,6 +82,13 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'net-ready', now: true, title: '지하 갱도 준비 완료', text: '깜빡이는 [지하 갱도]를 누른 뒤, 내 병력 곁의 앞쪽 땅을 누르세요. 굴 입구가 생깁니다(최대 3개). 새로 뽑은 병력은 집결지에서 가장 가까운 입구로 나오고, 입구 곁 병력은 가려는 곳에 더 가까운 입구로 땅속을 건너갑니다.' }
         : { key: 'net-charge', now: false, title: '오드라의 고유 장치: 지하 갱도', text: '[지하 갱도] 막대가 다 차면 굴 입구를 팔 수 있어요. 입구를 두 개 이상 파 두면 병력이 땅속으로 빠르게 오갑니다. 심층족 병력은 2초 동안 가만히 있으면 땅속에 숨습니다.' };
+    case 'scales': {
+      const p = s.mechanic.scales;
+      const full = !!p && (p.left >= p.cap - 1e-6 || p.right >= p.cap - 1e-6);
+      return full
+        ? { key: 'scales-ready', now: true, title: '천칭 접시가 찼습니다', text: '깜빡이는 [천칭] 버튼을 누르세요. 왼쪽 접시(받은 피해)를 비우면 내 병력이 모두 회복하고 보호막을 두르고, 오른쪽 접시(준 피해)를 비우면 가장 무거운 적 셋에게 빛이 내립니다.' }
+        : { key: 'scales-charge', now: false, title: '아우레아의 고유 장치: 천칭', text: '[천칭] 버튼 아래 막대 두 줄을 보세요. 내 병력이 맞으면 왼쪽 접시가, 적을 때리면 오른쪽 접시가 찹니다. 가득 찬 접시는 버튼을 눌러 비웁니다. 천인이라 병력이 전투마다 한 번, 쓰러져도 빛으로 다시 일어섭니다.' };
+    }
     case 'wailingBell':
       return s.mechanic.charge >= 1
         ? { key: 'bell-ready', now: true, title: '흐느끼는 종 준비 완료', text: '깜빡이는 [종 세우기]를 누른 뒤, 내 병력이 싸우는 곳 가까이를 누르세요. 종이 서면 지도에서 그 종을 직접 누르거나 장치 단추를 눌러 울립니다. 종소리를 들은 적은 겁에 질려 달아나고, 공포가 풀린 뒤에도 한동안 피해를 더 받습니다.' }

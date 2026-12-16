@@ -34,7 +34,7 @@ import type { KitId } from './originKits';
 import { kitFor } from './originKits';
 import { bake, type BakedModel, type BakedPart } from './bake';
 import { buildMechPose, hasMech, SHOOT_POSE, type MechId } from './mechKit';
-import { bendModel, GEN_ATK_DUR, GEN_ATK_FRAME, GEN_ATK_STEPS, GEN_IDLE_FRAME, genAttackPick, idleWeight, isGenFrame } from './motion';
+import { bendModel, GEN_ATK_DUR, GEN_ATK_FRAME, GEN_ATK_STEPS, GEN_IDLE_FRAME, genAttackPick, hoverBob, idleWeight, isGenFrame, KICK_TILT, rideUrlOff, kickTilt, newRide, RIDE_AIR, RIDE_GROUND, rideStep, treadJitter, type RideState } from './motion';
 import { buildShip, SHIP_UNITS } from './shipKit';
 import { occlude } from './occlusion';
 import { buildKitTurret, TURRET_UNITS } from './turretKit';
@@ -82,6 +82,7 @@ export const LIVERIES: Record<string, Livery> = {
   odra: { id: 'odra', hull: 0x6a5a3e, dark: 0x2a2218, accent: 0xd8c25a },            // 굴의 어미: 흙빛 갑각, 산성 노랑
   kshir: { id: 'kshir', hull: 0x5e3a30, dark: 0x24140f, accent: 0xff7a4a },          // 겹턱: 검붉은 갑각, 핏빛 주홍
   exmachina: { id: 'exmachina', hull: 0xf2efe8, dark: 0x3a3a44, accent: 0xffd77a },  // 집행자: 흰 도자기, 금빛 테
+  aurea: { id: 'aurea', hull: 0xf4f1ea, dark: 0x3a3e4a, accent: 0xdff1ff },      // 저울지기: 흰 도자기, 가는 금테, 푸른 흰빛
   ursha: { id: 'ursha', hull: 0x4a5a66, dark: 0x1c242c, accent: 0x9fd8e8 },          // 심연의 손: 깊은 바다 회청, 차가운 백청
   teres: { id: 'teres', hull: 0x7c7466, dark: 0x22201c, accent: 0x8fe0cf },          // 작살잡이: 바랜 뼈·굴 흙빛, 울림 청록
   oyeon: { id: 'oyeon', hull: 0x8a8478, dark: 0x2a2620, accent: 0xc8b27a },          // 종지기: 바랜 삼베 잿빛, 녹슨 청동 금빛
@@ -868,6 +869,19 @@ export function genMotionOf(kind: ModelKind, defId: string): 0 | 1 | 2 {
   return SWING_UNITS.has(defId) ? 1 : 2;
 }
 
+/**
+ * 움직임 2차(차량·비행체 몸 기울기)를 받는 병력: 0 없음 · 1 지상 차량(전차·장갑차·자주포) · 2 비행체(공중기·드론·날벌레).
+ * 포탑 없는 부양 장갑차는 4.44.1 의 떠다니는 기울기를 그대로 쓴다. 붙박이 시설은 없다.
+ */
+export function rideModeOf(kind: ModelKind, def: UnitDef, hasTurret: boolean): 0 | 1 | 2 {
+  if (!unitLook.motion || rideUrlOff || !unitLook.frontier || def.stats.moveSpeed <= 0 || def.tags.includes('structure')) return 0;
+  if (kind === 'air' || kind === 'drone' || kind === 'wraith') return 2;
+  if (kind === 'tank' || kind === 'apc' || kind === 'artillery') return def.visual.locomotion === 'hover' && !hasTurret ? 0 : 1;
+  return 0;
+}
+/** 지상 차량의 잔떨림 세기: 궤도가 가장 크고, 부양은 떨지 않는다 */
+const JITTER_AMP: Record<string, number> = { tracks: 1, wheels: 0.7, rail: 0.35, legs: 0.5, foot: 0.5, hover: 0 };
+
 export class UnitLayer {
   private pools = new Map<string, Pool>();
   private kindCache = new Map<string, { kind: ModelKind; variant: Variant; livery: Livery; sig: string }>();
@@ -881,6 +895,8 @@ export class UnitLayer {
   private atkN = new Map<number, number>();
   /** 4.44.1 떠다니는 기체의 기울기: 앞으로 숙임(pitch)·돌 때 옆으로 눕기(roll)를 부드럽게 따라간다 */
   private tilt = new Map<number, { x: number; y: number; f: number; t: number; pitch: number; roll: number }>();
+  /** 움직임 2차: 차량·비행체의 몸 기울기(가속·회전·반동)를 부드럽게 따라간다 */
+  private rides = new Map<number, RideState>();
 
   private cocoons: CocoonLayer;
   private siege: SiegeLayer;
@@ -1172,7 +1188,7 @@ export class UnitLayer {
       for (const id of this.tilt.keys()) if (!alive.has(id)) this.tilt.delete(id);
       for (const id of this.yaws.keys()) if (!alive.has(id) && !this.deaths.has(id)) this.yaws.delete(id);
       for (const id of this.blendState.keys()) if (!alive.has(id >> 2) && !this.deaths.has(id >> 2)) this.blendState.delete(id);
-      for (const m of [this.lastRecoil, this.atkAt, this.atkN, this.flinch, this.readyMemo]) for (const id of m.keys()) if (!alive.has(id)) m.delete(id);
+      for (const m of [this.lastRecoil, this.atkAt, this.atkN, this.flinch, this.readyMemo, this.rides]) for (const id of m.keys()) if (!alive.has(id)) m.delete(id);
     }
     // 1차: 종류별 개수 세기(용량 확보)
     const counts = new Map<Pool, number>();
@@ -1245,7 +1261,19 @@ export class UnitLayer {
       { const k = 1 - Math.exp(-Math.min(0.1, Math.max(0, t - ys.t)) * YAW_RATE); ys.b = lerpAngle(ys.b, -u.facing, k); ys.tr = lerpAngle(ys.tr, -u.turretAngle, k); ys.t = t; }
       const yaw = ys.b;
       const tyaw = ys.tr;
-      const bob = kind === 'air' || kind === 'drone' || kind === 'wraith' ? Math.sin(t * 1.7 + u.uid) * 0.5
+      // 4.51.2 포탑이 없는 기체(강화복·괴물·비행체 등)는 노리는 적이 있으면 몸을 그쪽으로 돌린다.
+      // (전에는 이동 방향만 보고 있어서, 뒤로 물러나며 쏘면 등 뒤로 탄이 나갔다)
+      const byaw = !pool.turret && def.stats.moveSpeed > 0 && (u.targetUid !== null || u.targetPointId) ? tyaw : yaw; // 붙박이 시설은 그대로
+      // 움직임 2차: 차량·비행체의 몸 기울기 기록을 한 화면만큼 나아가게 한다 (화면에서만, 엔진 상태는 그대로)
+      const rm = kind === 'soldier' ? 0 : rideModeOf(kind, def, !!pool.turret);
+      let rd: RideState | undefined;
+      if (rm) {
+        const spd = Math.min(1.5, Math.hypot(u.vel.x, u.vel.y) / Math.max(1, def.stats.moveSpeed));
+        rd = this.rides.get(u.uid);
+        if (!rd) { rd = newRide(t, spd, byaw); this.rides.set(u.uid, rd); }
+        rideStep(rd, t, spd, byaw, u.recoil, rm === 2 ? RIDE_AIR : RIDE_GROUND);
+      }
+      const bob = rd && rm === 2 ? hoverBob(t, u.uid, rd.spd) : kind === 'air' || kind === 'drone' || kind === 'wraith' ? Math.sin(t * 1.7 + u.uid) * 0.5
         : !unitLook.frontier && (kind === 'crusher' || kind === 'mite') ? Math.abs(Math.sin(t * 6 + u.uid)) * 0.06 * sc : 0;
       const recoil = u.recoil * 0.25;
       const flash = 1 + Math.min(1, u.hitFlash / 0.12) * 2.2;
@@ -1277,7 +1305,7 @@ export class UnitLayer {
       }
       // 4.44.1 떠다니는 기체(강화복 등, 포탑 없는 것): 숨 쉬듯 오르내리고, 빨리 날수록 앞으로 숙이며, 돌 때 옆으로 눕는다
       let pitch = 0, roll = 0, hov = 0;
-      if (def.visual.locomotion === 'hover' && !pool.turret) {
+      if (def.visual.locomotion === 'hover' && !pool.turret && rm !== 2) {
         const tl = this.tilt.get(u.uid) ?? { x: u.pos.x, y: u.pos.y, f: u.facing, t, pitch: 0, roll: 0 };
         const dt = t - tl.t;
         if (dt > 0.001) {
@@ -1293,25 +1321,32 @@ export class UnitLayer {
         hov = Math.sin(t * 2.1 + u.uid) * 0.15;
         if (lift > 0) pitch = Math.max(pitch, 0.45 * Math.sin(Math.min(1, (now - (u.leapAt ?? now)) / 0.45) * Math.PI)); // 강하 중엔 크게 숙여 돌진
       }
+      // 4.7.2: 공성 전개 — 몸을 낮추고 버팀다리를 땅에 박는다
+      const sk = def.siege ? siegeEase(siegeAmount(u, def)) : 0;
+      // 움직임 2차: 출발하면 젖히고 서면 숙이며, 돌 때 기울고(차량은 바깥, 비행체는 안쪽), 쏘면 쏜 쪽 반대로 젖혀진다.
+      // 지상 차량은 움직이는 동안 궤도·바퀴가 잘게 떤다. 공성 전개 중에는 버팀다리로 버텨 덜 움직인다
+      let jy = 0;
+      if (rd) {
+        const free = 1 - sk;
+        const kt = kickTilt(rd.kick, pool.turret ? tyaw - byaw : 0, (rm === 2 ? KICK_TILT.air : KICK_TILT.ground) * (1 - sk * 0.6));
+        pitch += rd.pitch * free + kt.pitch; roll += rd.roll * free + kt.roll;
+        const amp = rm === 1 ? (JITTER_AMP[def.visual.locomotion ?? 'tracks'] ?? 0.5) * free : 0;
+        if (amp > 0) { const j = treadJitter(t, u.uid, rd.spd, amp); pitch += j.pitch; roll += j.roll; jy = j.y * tpl.model.height * sc; }
+      }
       // 4.73 유성락: 솟구칠 땐 젖히고, 내리꽂을 땐 창끝을 아래로 크게 숙인다
       if (dv) pitch = dv.pitch;
       else if (fl) pitch -= fl * 0.045;
-      const y = ground(X, Z) + tpl.base + bob + lift + hov - sinkY;
+      const y = ground(X, Z) + tpl.base + bob + lift + hov + jy - sinkY;
       if (pose?.cocoon) {
         // 고치: 몸 길이·폭·키를 넉넉히 덮는다
         const len = tpl.model.footprint * sc * 0.5;
         const h = Math.max(len * 0.75, tpl.model.height * sc * 0.62);
         this.cocoons.add(X, y - 0.05, Z, yaw, len * 1.02, len * 0.66, h, pose.cocoon, t);
       }
-      // 4.7.2: 공성 전개 — 몸을 낮추고 버팀다리를 땅에 박는다
-      const sk = def.siege ? siegeEase(siegeAmount(u, def)) : 0;
       if (sk > 0) {
         const half = tpl.model.footprint * sc * 0.5;
         this.siege.add(X, Z, ground(X, Z), yaw, half, Math.max(0.25, tpl.model.height * sc * 0.22), sk);
       }
-      // 4.51.2 포탑이 없는 기체(강화복·괴물·비행체 등)는 노리는 적이 있으면 몸을 그쪽으로 돌린다.
-      // (전에는 이동 방향만 보고 있어서, 뒤로 물러나며 쏘면 등 뒤로 탄이 나갔다)
-      const byaw = !pool.turret && def.stats.moveSpeed > 0 && (u.targetUid !== null || u.targetPointId) ? tyaw : yaw; // 붙박이 시설은 그대로
       _p.set(X - Math.cos(byaw) * recoil, y - sk * tpl.model.height * sc * 0.08, Z + Math.sin(byaw) * recoil);
       _q.setFromAxisAngle(UP, byaw);
       if (pitch || roll) { _qt.setFromAxisAngle(FWD_AX, -pitch); _q.multiply(_qt); _qt.setFromAxisAngle(SIDE_AX, roll); _q.multiply(_qt); }
@@ -1327,8 +1362,13 @@ export class UnitLayer {
         // 포탑: 차체 위 pivot 자리에서 절대 방향으로 돈다
         _off.copy(tpl.model.turret!.pivot).multiplyScalar(sc).applyQuaternion(_q);
         _q2.setFromAxisAngle(UP, tyaw);
+        // 움직임 2차: 차체가 기울면 포탑도 함께 기운다 (차체 기울기 × 차체 기준 포탑 방향)
+        if (pitch || roll) _q2.setFromAxisAngle(UP, tyaw - byaw).premultiply(_q);
         if (sk > 0) _s.set(sc * (1 + sk * 0.4), sc, sc); // 포신이 앞으로 길어진다
-        _m.compose(_p.add(_off), _q2, _s);
+        _p.add(_off);
+        // 쏘면 포탑·포신이 쏜 반대쪽으로 짧게 밀렸다 돌아온다
+        if (rd && rd.kick > 0.005) { const pb = rd.kick * tpl.model.footprint * sc * 0.045; _p.x -= Math.cos(tyaw) * pb; _p.z += Math.sin(tyaw) * pb; }
+        _m.compose(_p, _q2, _s);
         pool.turret.setMatrixAt(pool.count, _m);
         (dr.tm ??= new THREE.Matrix4()).copy(_m);
       }
@@ -1445,7 +1485,7 @@ export class UnitLayer {
   /** 5.3.1 예열에 쓴 가짜 유닛의 흔적(쓰러지는 연출·걸음 기록)을 지운다 */
   forget(uids: Iterable<number>): void {
     for (const id of uids) {
-      this.deaths.delete(id); this.phase.delete(id); this.lastT.delete(id); this.tilt.delete(id); this.yaws.delete(id);
+      this.deaths.delete(id); this.phase.delete(id); this.lastT.delete(id); this.tilt.delete(id); this.yaws.delete(id); this.rides.delete(id);
       this.lastRecoil.delete(id); this.atkAt.delete(id); this.atkN.delete(id); this.flinch.delete(id); this.readyMemo.delete(id);
       for (let k = 0; k < 4; k++) this.blendState.delete(id * 4 + k);
     }
