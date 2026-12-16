@@ -50,12 +50,12 @@ describe('아우레아 (5.15)', () => {
     expect(pairOf('aurea', 'exmachina')?.kind).toBe('전우');
   });
 
-  it('천칭: 내 병력이 받은 피해는 왼쪽, 내 편이 준 피해는 오른쪽 접시에 쌓이고 3000에서 멈춘다', () => {
+  it('천칭: 내 병력이 받은 피해는 왼쪽, 내 편이 준 피해는 오른쪽 접시에 쌓이고 2600에서 멈춘다', () => {
     const { s, ctx, at } = setup();
     const me = tough(s, spawnUnit(s, 'au_weight', 'player', 'player', { ...at }, idle)!);
     const foe = tough(s, spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', { x: at.x + 300, y: at.y }, idle)!, 50000);
     const p = pansOf(s)!;
-    expect(p.cap).toBe(3000);
+    expect(p.cap).toBe(2600);
     damageUnit(s, ctx, me, 500, foe.uid);
     expect(p.left).toBeGreaterThan(300);
     expect(p.right).toBe(0);
@@ -67,11 +67,11 @@ describe('아우레아 (5.15)', () => {
     damageUnit(s, ctx, foe, 400, null);
     expect(p.right).toBeGreaterThan(1100);
     for (let i = 0; i < 20; i++) damageUnit(s, ctx, foe, 1000, me.uid);
-    expect(p.right).toBe(3000);
+    expect(p.right).toBe(2600);
     expect(mstate(s).charge).toBe(1);
   });
 
-  it('왼쪽 비우기: 내 병력 모두 최대 체력 20% 회복 + 10% 보호막, 그 뒤 8초 동안 쌓이지 않는다', () => {
+  it('왼쪽 비우기: 내 병력 모두 최대 체력 25% 회복 + 10% 보호막, 그 뒤 8초 동안 쌓이지 않는다', () => {
     const { s, ctx, at } = setup();
     const a = spawnUnit(s, 'au_weight', 'player', 'player', { ...at }, idle)!;
     const b = spawnUnit(s, 'au_scribe', 'player', 'player', { x: at.x - 400, y: at.y + 200 }, idle)!;
@@ -82,8 +82,8 @@ describe('아우레아 (5.15)', () => {
     expect(releaseScales(s, ctx, 'player', 'right').ok).toBe(false); // 오른쪽은 비어 있다
     const r = releaseScales(s, ctx);
     expect(r.ok && r.left && !r.right).toBe(true);
-    expect(a.hp / a.stats.maxHp).toBeCloseTo(0.5, 2);
-    expect(b.hp / b.stats.maxHp).toBeCloseTo(0.5, 2);
+    expect(a.hp / a.stats.maxHp).toBeCloseTo(0.55, 2);
+    expect(b.hp / b.stats.maxHp).toBeCloseTo(0.55, 2);
     expect(a.buffs.some((x) => x.key === SCALE_SHIELD_KEY)).toBe(true);
     expect(a.shield).toBeGreaterThanOrEqual(a.stats.maxHp * 0.1 * 0.99);
     expect(p.left).toBe(0);
@@ -104,7 +104,7 @@ describe('아우레아 (5.15)', () => {
     expect(heaviestFoes(s, 3).map((u) => u.uid).sort()).toEqual([boss.uid, ...big.map((u) => u.uid)].sort());
     const hp = (u: UnitState) => u.hp;
     const before = [boss, ...big, small].map(hp);
-    pansOf(s)!.right = 3000;
+    pansOf(s)!.right = 2600;
     const r = releaseScales(s, ctx);
     expect(r.ok && r.right).toBe(true);
     const lost = [boss, ...big, small].map((u, i) => before[i] - u.hp);
@@ -194,10 +194,10 @@ describe('아우레아 (5.15)', () => {
     const p = pansOf(s)!;
     p.left = 600; p.right = 300; // 20%
     expect(settleScales(s, ctx, 'player', 0.7, 0.3)).toBeNull();
-    p.left = 1500; // 50%
+    p.left = 1300; // 50%
     expect(settleScales(s, ctx, 'player', 0.7, 0.3)).toBe('left');
-    // 회복 20% × 0.5 × 0.7 = 7%
-    expect(a.hp / a.stats.maxHp).toBeCloseTo(0.27, 2);
+    // 회복 25% × 0.5 × 0.7 = 8.75%
+    expect(a.hp / a.stats.maxHp).toBeCloseTo(0.2875, 3);
     expect(p.left).toBe(0);
     expect(p.right).toBe(300);
     // 스킬 효과로도 (owner 없으면 플레이어)
@@ -273,7 +273,7 @@ describe('아우레아 (5.15)', () => {
     for (const u of mine) u.hp = u.stats.maxHp * 0.5;
     expect(planMechanic(s, ctx, 'allyAI')).toBe(true);
     expect(p.left).toBe(0);
-    expect(mine[0].hp / mine[0].stats.maxHp).toBeCloseTo(0.7, 2);
+    expect(mine[0].hp / mine[0].stats.maxHp).toBeCloseTo(0.75, 2);
   });
 
   it('플레이어 장치 단추(useMechanicAt)도 조준 없이 비운다, 자동 사용도 같은 판단', () => {

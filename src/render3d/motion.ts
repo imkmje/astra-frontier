@@ -20,6 +20,8 @@ export const isGenFrame = (f: number) => f >= GEN_ATK_FRAME && f <= GEN_IDLE_FRA
 export const motionUrlOff = typeof location !== 'undefined' && new URLSearchParams(location.search).has('nomotion');
 /** 움직임 2차(차량·비행체 기울기)만 끄려면 ?noride (비교·점검용) */
 export const rideUrlOff = typeof location !== 'undefined' && new URLSearchParams(location.search).has('noride');
+/** 움직임 3차(군체·망령·결정체 생동감)만 끄려면 ?nolife (비교·점검용) */
+export const lifeUrlOff = typeof location !== 'undefined' && new URLSearchParams(location.search).has('nolife');
 
 /** 공격 한 번에 걸리는 시간(초): 보병은 짧게, 큰 보행 기갑은 묵직하게 */
 export const GEN_ATK_DUR = { soldier: 0.42, walker: 0.6 } as const;
@@ -201,4 +203,111 @@ export function hoverBob(t: number, uid: number, spd: number): number {
   const period = 2.8 + seed * 1.4;
   const amp = 0.45 * (1 - 0.65 * Math.min(1, Math.max(0, spd)));
   return Math.sin((t / period + seed) * Math.PI * 2) * amp + Math.sin((t / (period * 0.43) + seed * 3) * Math.PI * 2) * amp * 0.18;
+}
+
+/* ───────────── 움직임 3차: 군체·망령·결정체 (그리기 행렬만) ───────────── */
+
+/**
+ * 생동감의 갈래: 0 없음 · 1 군체(꿈틀거림) · 2 망령(물결치듯 떠다님) · 3 결정체(팽이처럼 흔들리며 뜸) · 4 맨몸 투사(걸음 따라 들썩임)
+ * 어느 병종이 어느 갈래인지는 units3d 의 lifeModeOf 가 데이터(모델 종류·기원·외형 꾸밈)로 정한다.
+ */
+export type LifeMode = 0 | 1 | 2 | 3 | 4;
+export const LIFE_HIVE = 1, LIFE_GHOST = 2, LIFE_CRYSTAL = 3, LIFE_GAIT = 4;
+
+/**
+ * 한 유닛의 생동감 기록. 엔진 상태는 건드리지 않고 화면에서만 쓴다.
+ *  spd: 걸러 낸 빠르기(최고 속도 대비 0~1) · yaw: 지난번 그린 방향 · turn: 걸러 낸 도는 빠르기(라디안/초, + 왼쪽)
+ *  ph: 꿈틀거림 위상(라디안, 계속 쌓인다 → 빠르기가 바뀌어도 튀지 않는다) · slow: 큰 몸일수록 느리게(1 = 보통)
+ *  lunge: 공격으로 튀어 나간 정도(0~1) · settle: lunge 를 늦게 따라가는 값 (둘의 차이가 늘어남·찌부러짐)
+ */
+export interface LifeState { t: number; spd: number; yaw: number; turn: number; ph: number; slow: number; lunge: number; settle: number }
+
+/** 이번 화면의 몸 모양: 기울기(라디안) · lift 키 대비 오르내림 · fwd/side 몸길이 대비 앞/옆 밀림 · sx 몸길이 · sy 키 · sz 폭 배율 */
+export interface LifePose { pitch: number; roll: number; yaw: number; lift: number; fwd: number; side: number; sx: number; sy: number; sz: number }
+
+/** 기울기 한도(라디안): 어떤 조합에서도 이보다 더 기울지 않는다 */
+export const LIFE_MAX_TILT = 0.32;
+/** 몸 배율 한도: 늘어나도 22%, 찌부러져도 18% 까지 */
+const clampS = (v: number) => (v < 0.82 ? 0.82 : v > 1.22 ? 1.22 : v);
+/** 꿈틀거림 빠르기(초당 물결 수): 서 있을 때 · 최고 속도로 움직일 때 더해지는 만큼 */
+export const LIFE_HZ = { idle: 0.55, move: 1.9 } as const;
+
+const seedOf = (uid: number) => (Math.imul(uid, 2654435761) >>> 0) / 4294967296;
+
+/** size: 유닛 크기(데이터 visual.size). 큰 몸일수록 느리게 꿈틀거린다 */
+export function newLife(t: number, spd: number, yaw: number, uid: number, size = 10): LifeState {
+  const slow = Math.min(1.2, Math.max(0.45, Math.sqrt(10 / Math.max(1, size))));
+  return { t, spd, yaw, turn: 0, ph: seedOf(uid) * Math.PI * 2, slow, lunge: 0, settle: 0 };
+}
+
+/**
+ * 한 화면만큼 나아가게 한다 (s 를 고친다). 모든 값이 지수 꼴로 따라가므로 화면이 몇 장 빠져도 튀지 않는다 (dt 는 0.1초까지만).
+ * spd: 지금 빠르기(최고 속도 대비) · yaw: 지금 그리는 방향 · recoil: 엔진의 반동 값(공격하면 1 → 0.25초에 0)
+ */
+export function lifeStep(s: LifeState, t: number, spd: number, yaw: number, recoil: number): void {
+  const dt = Math.min(0.1, Math.max(0, t - s.t));
+  if (dt < 1e-4) return;
+  s.t = t;
+  s.spd += (spd - s.spd) * (1 - Math.exp(-dt * 4));
+  const rate = clampN(angDiff(yaw, s.yaw) / dt, 3);
+  s.yaw = yaw;
+  s.turn += (rate - s.turn) * (1 - Math.exp(-dt * 5));
+  s.ph = (s.ph + dt * Math.PI * 2 * (LIFE_HZ.idle + LIFE_HZ.move * Math.min(1, s.spd)) * s.slow) % (Math.PI * 64);
+  const r = recoil > 0 ? recoil : 0;
+  s.lunge += (r - s.lunge) * (1 - Math.exp(-dt * (r > s.lunge ? 16 : 7)));
+  s.settle += (s.lunge - s.settle) * (1 - Math.exp(-dt * 9));
+}
+
+/**
+ * 갈래별 몸 모양 (out 에 담아 돌려준다).
+ * t: 화면 시각 · uid: 유닛 번호(박자 흩기) · gait: 걸음 위상(0~1, 맨몸 투사의 들썩임)
+ */
+export function lifePose(mode: LifeMode, s: LifeState, t: number, uid: number, gait: number, out: LifePose): LifePose {
+  out.pitch = 0; out.roll = 0; out.yaw = 0; out.lift = 0; out.fwd = 0; out.side = 0; out.sx = 1; out.sy = 1; out.sz = 1;
+  if (!mode) return out;
+  const m = Math.min(1, Math.max(0, s.spd));
+  const seed = seedOf(uid), sp = seed * Math.PI * 2;
+  const st = s.lunge - s.settle;      // + 앞으로 늘어남(튀어 나가는 중) · - 찌부러짐(거두는 중)
+  const turnIn = -clampN(s.turn, 2.5); // 도는 안쪽으로 눕는다 (왼쪽으로 돌면 왼쪽으로)
+  if (mode === LIFE_HIVE) {
+    // 몸을 따라 물결이 지나가듯 길어졌다 짧아지고(부피는 그대로), 머리를 좌우로 흔든다. 빨리 기어갈수록 크고 잦다
+    const a = 0.04 + 0.065 * m, w = Math.sin(s.ph);
+    const half = Math.sin(s.ph * 0.5 + sp);
+    out.sx = 1 + a * w; out.sz = 1 - a * 0.6 * w; out.sy = 1 - a * 0.35 * w;
+    out.yaw = (0.035 + 0.085 * m) * half;
+    out.side = 0.025 * m * half;
+    out.roll = turnIn * 0.06 + 0.03 * m * Math.sin(s.ph * 0.5 + sp + 1.3);
+    out.lift = 0.02 * m * Math.abs(w);
+    // 덮치기: 앞으로 튀어 나가며 늘어났다가 거두며 찌부러진다. 머리를 숙여 문다
+    out.fwd = 0.22 * s.lunge;
+    out.sx *= 1 + 0.32 * st; out.sy *= 1 - 0.24 * st; out.sz *= 1 - 0.1 * st;
+    out.pitch = 0.16 * s.lunge;
+  } else if (mode === LIFE_GHOST) {
+    // 느리게 물결치듯 오르내리고 좌우로 일렁인다. 움직이는 쪽으로 몸을 숙이고, 도는 안쪽으로 눕는다
+    const P = 3.2 + seed * 1.6;
+    out.lift = 0.13 * (Math.sin((t / P) * Math.PI * 2 + sp) + 0.3 * Math.sin((t / (P * 0.41)) * Math.PI * 2 + sp * 3));
+    out.roll = 0.085 * Math.sin((t / (P * 1.3)) * Math.PI * 2 + sp * 2) + turnIn * 0.08;
+    out.yaw = 0.07 * Math.sin((t / (P * 1.7)) * Math.PI * 2 + sp * 5);
+    out.side = 0.05 * Math.sin((t / (P * 1.3)) * Math.PI * 2 + sp * 2 + 0.6);
+    out.pitch = 0.15 * m + 0.035 * Math.sin((t / (P * 0.9)) * Math.PI * 2 + sp * 4) + 0.1 * s.lunge;
+    out.fwd = 0.06 * s.lunge;
+  } else if (mode === LIFE_CRYSTAL) {
+    // 팽이가 기울어 돌듯 기운 축이 천천히 돈다(세차). 움직이면 줄어든다. 쏘는 순간 과녁 쪽으로 툭 숙인다
+    const W = 0.1 * (1 - 0.6 * m), om = (t / (2.4 + seed)) * Math.PI * 2 + sp;
+    out.pitch = W * Math.cos(om) + 0.1 * m + 0.3 * s.lunge;
+    out.roll = W * Math.sin(om) + turnIn * 0.06;
+    out.yaw = 0.2 * (1 - 0.6 * m) * Math.sin((t / (6.5 + seed * 2)) * Math.PI * 2 + sp);
+    out.lift = 0.11 * Math.sin((t / (2.9 + seed * 1.2)) * Math.PI * 2 + sp * 3) - 0.04 * s.lunge;
+    out.sx = 1 + 0.12 * st; out.sz = 1 - 0.05 * st;
+  } else {
+    // 맨몸 투사: 걸음마다 몸이 들썩이고, 도는 안쪽으로 눕고, 주먹을 뻗을 때 몸이 앞으로 실린다
+    out.lift = 0.045 * m * (0.5 - 0.5 * Math.cos(gait * Math.PI * 4));
+    out.roll = turnIn * 0.07 + 0.025 * m * Math.sin(gait * Math.PI * 2);
+    out.pitch = 0.06 * m + 0.12 * s.lunge;
+    out.fwd = 0.15 * s.lunge;
+    out.sx = 1 + 0.12 * st; out.sy = 1 - 0.08 * st;
+  }
+  out.pitch = clampN(out.pitch, LIFE_MAX_TILT); out.roll = clampN(out.roll, LIFE_MAX_TILT); out.yaw = clampN(out.yaw, LIFE_MAX_TILT);
+  out.sx = clampS(out.sx); out.sy = clampS(out.sy); out.sz = clampS(out.sz);
+  return out;
 }

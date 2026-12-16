@@ -34,7 +34,8 @@ import type { KitId } from './originKits';
 import { kitFor } from './originKits';
 import { bake, type BakedModel, type BakedPart } from './bake';
 import { buildMechPose, hasMech, SHOOT_POSE, type MechId } from './mechKit';
-import { bendModel, GEN_ATK_DUR, GEN_ATK_FRAME, GEN_ATK_STEPS, GEN_IDLE_FRAME, genAttackPick, hoverBob, idleWeight, isGenFrame, KICK_TILT, rideUrlOff, kickTilt, newRide, RIDE_AIR, RIDE_GROUND, rideStep, treadJitter, type RideState } from './motion';
+import { bendModel, GEN_ATK_DUR, GEN_ATK_FRAME, GEN_ATK_STEPS, GEN_IDLE_FRAME, genAttackPick, hoverBob, idleWeight, isGenFrame, KICK_TILT, rideUrlOff, kickTilt, newRide, RIDE_AIR, RIDE_GROUND, rideStep, treadJitter, type RideState, LIFE_CRYSTAL, LIFE_GAIT, LIFE_GHOST, LIFE_HIVE, lifePose, lifeStep, lifeUrlOff, newLife, type LifeMode, type LifePose, type LifeState } from './motion';
+import { commanders } from '../data/registry';
 import { buildShip, SHIP_UNITS } from './shipKit';
 import { occlude } from './occlusion';
 import { buildKitTurret, TURRET_UNITS } from './turretKit';
@@ -809,6 +810,7 @@ class CocoonLayer {
 import { SiegeLayer, siegeAmount, ease as siegeEase } from './siegeKit';
 import { MoundLayer, digState, placeMounds } from './digKit';
 const UP = new THREE.Vector3(0, 1, 0), _one = new THREE.Vector3(1, 1, 1), _m2 = new THREE.Matrix4();
+const _lp: LifePose = { pitch: 0, roll: 0, yaw: 0, lift: 0, fwd: 0, side: 0, sx: 1, sy: 1, sz: 1 };
 const FWD_AX = new THREE.Vector3(0, 0, 1), SIDE_AX = new THREE.Vector3(1, 0, 0), _qt = new THREE.Quaternion();
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), _off = new THREE.Vector3();
 
@@ -882,6 +884,41 @@ export function rideModeOf(kind: ModelKind, def: UnitDef, hasTurret: boolean): 0
   if (kind === 'tank' || kind === 'apc' || kind === 'artillery') return def.visual.locomotion === 'hover' && !hasTurret ? 0 : 1;
   return 0;
 }
+/** 병종 → 그 병종을 거느린 사령관의 기원 (소환물은 id 앞머리로 찾는다: orr_shardling → 시간 직조자의 위상) */
+let ORIGIN_OF: Map<string, string> | null = null;
+function unitOrigin(id: string): string | undefined {
+  if (!ORIGIN_OF) {
+    ORIGIN_OF = new Map();
+    const pre = new Map<string, string>();
+    for (const c of commanders) for (const u of [...c.units, ...(c.hero ? [c.hero.unit] : [])]) { ORIGIN_OF.set(u.id, c.origin ?? '강철'); pre.set(u.id.split('_')[0], c.origin ?? '강철'); }
+    for (const [p, o] of pre) ORIGIN_OF.set(`${p}_`, o);
+  }
+  return ORIGIN_OF.get(id) ?? ORIGIN_OF.get(`${id.split('_')[0]}_`);
+}
+
+/**
+ * 움직임 3차(생동감)를 받는 병력: 0 없음 · 1 군체 · 2 망령 · 3 결정체 · 4 맨몸 투사 (motion.ts 의 LIFE_*).
+ *  - 생물(작은 벌레·큰 짐승 모델): 기어 다니면 군체(꿈틀거림), 떠다니면 망령(일렁임), 사람 모양 투사(자르칸 병력)는 걸음 들썩임
+ *  - 포탑 없이 떠다니는 기체: 잔향(망령) 기원·echo 꾸밈이면 망령, 위상 기원·phase 꾸밈이면 결정체
+ * 보병·보행 기갑(1차)·차량·비행체(2차)·붙박이 시설·손으로 지은 동작이 있는 영웅은 빼서 겹치지 않게 한다.
+ */
+export function lifeModeOf(kind: ModelKind, def: UnitDef, hasTurret: boolean): LifeMode {
+  if (!unitLook.motion || lifeUrlOff || !unitLook.frontier || def.stats.moveSpeed <= 0 || def.tags.includes('structure')) return 0;
+  if (kind === 'soldier' || kind === 'walker' || kind === 'turret' || rideModeOf(kind, def, hasTurret) !== 0) return 0;
+  if (ATTACK_UNITS.has(def.id) || IDLE_UNITS.has(def.id) || EXM_UNITS.has(def.id) || DIVE_UNITS.has(def.id)) return 0;
+  const loco = def.visual.locomotion;
+  if (kind === 'mite' || kind === 'crusher') {
+    if (loco === 'hover') return LIFE_GHOST;
+    return loco === 'foot' && def.id in KNIGHT_STRIDE ? LIFE_GAIT : LIFE_HIVE;
+  }
+  if (kind === 'apc' && loco === 'hover' && !hasTurret) {
+    const o = def.side === 'enemy' ? undefined : unitOrigin(def.id), kit = def.visual.kit;
+    if (o === '잔향' || kit === 'echo') return LIFE_GHOST;
+    if (o === '위상' || o === '결정' || kit === 'phase') return LIFE_CRYSTAL;
+  }
+  return 0;
+}
+
 /** 지상 차량의 잔떨림 세기: 궤도가 가장 크고, 부양은 떨지 않는다 */
 const JITTER_AMP: Record<string, number> = { tracks: 1, wheels: 0.7, rail: 0.35, legs: 0.5, foot: 0.5, hover: 0 };
 
@@ -900,6 +937,8 @@ export class UnitLayer {
   private tilt = new Map<number, { x: number; y: number; f: number; t: number; pitch: number; roll: number }>();
   /** 움직임 2차: 차량·비행체의 몸 기울기(가속·회전·반동)를 부드럽게 따라간다 */
   private rides = new Map<number, RideState>();
+  /** 움직임 3차: 군체·망령·결정체의 생동감(꿈틀거림·일렁임·흔들림·덮치기)을 부드럽게 따라간다 */
+  private lifes = new Map<number, LifeState>();
 
   private cocoons: CocoonLayer;
   private siege: SiegeLayer;
@@ -1191,7 +1230,7 @@ export class UnitLayer {
       for (const id of this.tilt.keys()) if (!alive.has(id)) this.tilt.delete(id);
       for (const id of this.yaws.keys()) if (!alive.has(id) && !this.deaths.has(id)) this.yaws.delete(id);
       for (const id of this.blendState.keys()) if (!alive.has(id >> 2) && !this.deaths.has(id >> 2)) this.blendState.delete(id);
-      for (const m of [this.lastRecoil, this.atkAt, this.atkN, this.flinch, this.readyMemo, this.rides]) for (const id of m.keys()) if (!alive.has(id)) m.delete(id);
+      for (const m of [this.lastRecoil, this.atkAt, this.atkN, this.flinch, this.readyMemo, this.rides, this.lifes]) for (const id of m.keys()) if (!alive.has(id)) m.delete(id);
     }
     // 1차: 종류별 개수 세기(용량 확보)
     const counts = new Map<Pool, number>();
@@ -1278,9 +1317,20 @@ export class UnitLayer {
         if (!rd) { rd = newRide(t, spd, byaw); this.rides.set(u.uid, rd); }
         rideStep(rd, t, spd, byaw, u.recoil, rm === 2 ? RIDE_AIR : RIDE_GROUND);
       }
+      // 움직임 3차: 군체는 꿈틀거리고, 망령은 일렁이며 떠다니고, 결정체는 팽이처럼 흔들린다 (화면에서만)
+      const lm = rm || kind === 'soldier' ? 0 : lifeModeOf(kind, def, !!pool.turret);
+      let lp: LifePose | null = null;
+      if (lm) {
+        const spd = Math.min(1.5, Math.hypot(u.vel.x, u.vel.y) / Math.max(1, def.stats.moveSpeed));
+        let lf = this.lifes.get(u.uid);
+        if (!lf) { lf = newLife(t, spd, byaw, u.uid, def.visual.size); this.lifes.set(u.uid, lf); }
+        lifeStep(lf, t, spd, byaw, u.recoil);
+        lp = lifePose(lm, lf, t, u.uid, this.phase.get(u.uid) ?? 0, _lp);
+      }
       const bob = rd && rm === 2 ? hoverBob(t, u.uid, rd.spd) : kind === 'air' || kind === 'drone' || kind === 'wraith' ? Math.sin(t * 1.7 + u.uid) * 0.5
         : !unitLook.frontier && (kind === 'crusher' || kind === 'mite') ? Math.abs(Math.sin(t * 6 + u.uid)) * 0.06 * sc : 0;
-      const recoil = u.recoil * 0.25;
+      // 군체·투사는 공격할 때 뒤로 밀리지 않고 앞으로 덮친다 (아래 lp.fwd)
+      const recoil = lm === LIFE_HIVE || lm === LIFE_GAIT ? 0 : u.recoil * 0.25;
       const flash = 1 + Math.min(1, u.hitFlash / 0.12) * 2.2;
       const mp = u.buffs.length ? morphOf(u, now) : -1;
       const pose = mp >= 0 ? morphPose(mp) : null;
@@ -1310,7 +1360,7 @@ export class UnitLayer {
       }
       // 4.44.1 떠다니는 기체(강화복 등, 포탑 없는 것): 숨 쉬듯 오르내리고, 빨리 날수록 앞으로 숙이며, 돌 때 옆으로 눕는다
       let pitch = 0, roll = 0, hov = 0;
-      if (def.visual.locomotion === 'hover' && !pool.turret && rm !== 2) {
+      if (def.visual.locomotion === 'hover' && !pool.turret && rm !== 2 && !lm) {
         const tl = this.tilt.get(u.uid) ?? { x: u.pos.x, y: u.pos.y, f: u.facing, t, pitch: 0, roll: 0 };
         const dt = t - tl.t;
         if (dt > 0.001) {
@@ -1338,10 +1388,18 @@ export class UnitLayer {
         const amp = rm === 1 ? (JITTER_AMP[def.visual.locomotion ?? 'tracks'] ?? 0.5) * free : 0;
         if (amp > 0) { const j = treadJitter(t, u.uid, rd.spd, amp); pitch += j.pitch; roll += j.roll; jy = j.y * tpl.model.height * sc; }
       }
+      let ly = 0, lyaw = 0;
+      if (lp) {
+        pitch += lp.pitch; roll += lp.roll; lyaw = lp.yaw;
+        ly = lp.lift * tpl.model.height * sc;
+        // 앞뒤·옆 밀림은 몸길이에 비례 (앞 = (cos, -sin), 옆 = (sin, cos))
+        const L = tpl.model.footprint * sc, f = lp.fwd * L, sd = lp.side * L;
+        X += Math.cos(byaw) * f + Math.sin(byaw) * sd; Z += -Math.sin(byaw) * f + Math.cos(byaw) * sd;
+      }
       // 4.73 유성락: 솟구칠 땐 젖히고, 내리꽂을 땐 창끝을 아래로 크게 숙인다
       if (dv) pitch = dv.pitch;
       else if (fl) pitch -= fl * 0.045;
-      const y = ground(X, Z) + tpl.base + bob + lift + hov + jy - sinkY;
+      const y = ground(X, Z) + tpl.base + bob + lift + hov + jy + ly - sinkY;
       if (pose?.cocoon) {
         // 고치: 몸 길이·폭·키를 넉넉히 덮는다
         const len = tpl.model.footprint * sc * 0.5;
@@ -1353,9 +1411,10 @@ export class UnitLayer {
         this.siege.add(X, Z, ground(X, Z), yaw, half, Math.max(0.25, tpl.model.height * sc * 0.22), sk);
       }
       _p.set(X - Math.cos(byaw) * recoil, y - sk * tpl.model.height * sc * 0.08, Z + Math.sin(byaw) * recoil);
-      _q.setFromAxisAngle(UP, byaw);
+      _q.setFromAxisAngle(UP, byaw + lyaw);
       if (pitch || roll) { _qt.setFromAxisAngle(FWD_AX, -pitch); _q.multiply(_qt); _qt.setFromAxisAngle(SIDE_AX, roll); _q.multiply(_qt); }
       if (pose) _s.set(sc * pose.body, sc * pose.bodyY, sc * pose.body); else _s.set(sc * (1 + sk * 0.06), sc * (1 - sk * 0.1), sc * (1 + sk * 0.06));
+      if (lp && !pose) _s.set(_s.x * lp.sx, _s.y * lp.sy, _s.z * lp.sz);
       if (dv && dv.squash) _s.set(_s.x * (1 + dv.squash * 0.5), _s.y * (1 - dv.squash), _s.z * (1 + dv.squash * 0.5));
       _m.compose(_p, _q, _s);
       pool.hull.setMatrixAt(pool.count, _m);
@@ -1490,7 +1549,7 @@ export class UnitLayer {
   /** 5.3.1 예열에 쓴 가짜 유닛의 흔적(쓰러지는 연출·걸음 기록)을 지운다 */
   forget(uids: Iterable<number>): void {
     for (const id of uids) {
-      this.deaths.delete(id); this.phase.delete(id); this.lastT.delete(id); this.tilt.delete(id); this.yaws.delete(id); this.rides.delete(id);
+      this.deaths.delete(id); this.phase.delete(id); this.lastT.delete(id); this.tilt.delete(id); this.yaws.delete(id); this.rides.delete(id); this.lifes.delete(id);
       this.lastRecoil.delete(id); this.atkAt.delete(id); this.atkN.delete(id); this.flinch.delete(id); this.readyMemo.delete(id);
       for (let k = 0; k < 4; k++) this.blendState.delete(id * 4 + k);
     }

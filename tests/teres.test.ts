@@ -45,7 +45,7 @@ describe('테레스 (5.14)', () => {
     const u = c.hero!.unit;
     expect(u.id).toBe('tr_hero');
     expect(u.role).toBe('back');
-    expect(u.stats).toMatchObject({ maxHp: 1300, attackDamage: 70, attackCooldown: 1.6, attackRange: 260, stakeReach: 80 });
+    expect(u.stats).toMatchObject({ maxHp: 1550, attackDamage: 80, attackCooldown: 1.6, attackRange: 260, stakeReach: 80 });
     expect(u.projectile.focusRamp).toEqual({ step: 0.1, max: 0.5 });
     expect(c.hero!.respawnSec).toBe(40);
     expect(c.hero!.rankKills).toEqual([5, 11, 20, 33, 50]);
