@@ -4,6 +4,7 @@
  *  - WaveEdgeMarks : 화면 밖에서 곧 올 공세를 화면 가장자리 화살표 + 남은 시간으로
  *  - ObjectiveTracker : 왼쪽 위 주 목표 + 보너스 목표
  */
+import { loadTapAttack } from './movePrefs';
 import { Icon } from './Icon';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { skillById, unitById } from '../data/registry';
@@ -56,6 +57,9 @@ export const PAD_HELP: Record<PadKey, { title: string; text: string }> = {
   upgrade: { title: '업그레이드', text: '자재·에테르로 이번 전투에서만 유지되는 강화를 연구합니다. 연구는 한 번에 하나씩이고, 연구 중에 다른 카드를 누르면 3개까지 예약됩니다(비용은 예약할 때 내고, 취소하면 전액 환불). 진행 막대가 버튼 아래에 보입니다.' },
 };
 
+/** 5.11 설정에서 땅 누르기 기본을 공격 이동으로 바꿨을 때 같은 버튼의 설명 */
+export const PLAIN_MOVE_HELP = { title: '이동', text: '설정에서 땅 누르기 기본을 「공격 이동」으로 해 두었습니다. 그래서 그냥 땅을 누르면 가는 길의 적과 싸우며 갑니다(붉은 표시). 이 버튼을 누른 뒤 지도를 누르면 그때 한 번만 적을 무시하고 이동합니다(초록 표시). 적 사이를 빠져나가거나 물러날 때 쓰세요.' };
+
 const GROUP_LABEL: Record<Group, string> = { all: '전체', front: '전열', back: '후열' };
 /** 4.76 왼쪽 지휘 패드에도 단축키 표시 (HoldButton 이 왼쪽 위 구석에 그린다) */
 const PAD_KEY = { all: 'groupAll', front: 'groupFront', back: 'groupBack' } as const;
@@ -90,13 +94,20 @@ export function SquadPad(p: PadProps) {
         <span>집결지</span>
         <span style={S.sub}>{p.rallySet ? '지정됨' : '기지 앞'}</span>
       </HoldButton>
+      {/* 5.11 기본이 공격 이동이면 이 버튼은 [이동]이 된다 (다음 한 번만 기본의 반대) */}
       <HoldButton className="cbtn cut" style={{ ...S.padBtn, gridColumn: 4, gridRow: '1 / span 2', opacity: p.selected.size ? 1 : 0.45 }} state={p.attackMoving ? 'aim' : undefined} keyId="attackMove"
-        ariaPressed={p.attackMoving} onTap={p.onAttackMove} onHold={() => p.onInfo('attackMove')} ariaLabel="공격 이동">
-        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style={{ color: p.attackMoving ? '#ff7a6a' : 'currentColor' }}>
-          <path d="M3 17 L14 6 M10 5 L15 5 L15 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M4 9 L11 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
-        <span style={{ fontSize: 13, letterSpacing: '-0.03em' }}>공격</span>
+        ariaPressed={p.attackMoving} onTap={p.onAttackMove} onHold={() => p.onInfo('attackMove')} ariaLabel={loadTapAttack() ? '이동' : '공격 이동'}>
+        {loadTapAttack() ? (
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style={{ color: p.attackMoving ? '#7be08a' : 'currentColor' }}>
+            <path d="M3 10 L15 10 M11 6 L15 10 L11 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        ) : (
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" style={{ color: p.attackMoving ? '#ff7a6a' : 'currentColor' }}>
+            <path d="M3 17 L14 6 M10 5 L15 5 L15 10" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            <path d="M4 9 L11 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        )}
+        {!loadTapAttack() && <span style={{ fontSize: 13, letterSpacing: '-0.03em' }}>공격</span>}
         <span style={{ fontSize: 13, letterSpacing: '-0.03em' }}>이동</span>
       </HoldButton>
       <HoldButton className="cbtn cut" style={S.padBtn} keyId="upgrade" ariaPressed={p.upgradesOpen} onTap={p.onUpgrades} onHold={() => p.onInfo('upgrade')} ariaLabel="업그레이드">
@@ -335,7 +346,7 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
     if (target.auto !== undefined) { autoLabel = '자동 사용'; auto = target.auto; }
     pos = { bottom: 156, left: 'clamp(256px, 23vw, 292px)' };
   } else {
-    const h = PAD_HELP[target.key];
+    const h = target.key === 'attackMove' && loadTapAttack() ? PLAIN_MOVE_HELP : PAD_HELP[target.key];
     title = h.title; body = h.text;
     pos = { bottom: 156, left: 'clamp(256px, 23vw, 292px)' };
   }

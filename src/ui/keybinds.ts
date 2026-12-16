@@ -36,7 +36,7 @@ export const KEY_ACTIONS: KeyActionInfo[] = [
   { id: 'groupAll', label: '전체 선택', group: '부대' },
   { id: 'groupFront', label: '전열 선택', group: '부대' },
   { id: 'groupBack', label: '후열 선택', group: '부대' },
-  { id: 'attackMove', label: '공격 이동 (누른 뒤 땅 누르기)', group: '부대' },
+  { id: 'attackMove', label: '공격 이동 / 이동 (기본의 반대, 누른 뒤 땅 누르기)', group: '부대' },
   { id: 'retreat', label: '후퇴', group: '부대' },
   { id: 'rally', label: '집결지 정하기', group: '부대' },
   { id: 'pause', label: '일시정지/계속', group: '화면' },

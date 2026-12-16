@@ -116,9 +116,11 @@
 - **지난 실패(다시 하지 않는다):** 5.5 판 = 애벌레 머리·헬멧 인형("생물로 안 읽힌다"). 5.9 짐승형 = "불쾌한 골짜기, 저렇게 생긴 건 없다". 5.9 사람형 = "심층족인데 너무 사람 같다". 5.9 바위 거인형 = 남자 같고 마블 '씽'을 닮음.
 - **누구:** **사람 체형 + 사람이 아닌 얼굴.** 어깨·목·자세·얼굴 윤곽은 사람처럼(거부감을 줄인다), 그러나 머리카락 대신 갑각 볏/촉수, 눈동자 없는 빛나는 눈, 납작한 콧구멍, 사람이 아닌 피부(흙빛 가죽에 돌 조각, 갑각, 반투명 심해 피부). 성별·나이는 설정을 따르고 프롬프트에 분명히 적는다(오드라는 60~70대 여성 — 남자처럼 보이면 버린다).
 - **기원 표식(셋 다 같게):** 어두운 땅속 배경(굴·동굴·지하 물가), 어깨를 덮는 갑각 망토, 틈에서 새는 은은한 생체 발광, 측면광.
-- **포인트 색과 머리:** 오드라=황토·금빛, 뒤로 넘긴 바위 볏, 금빛 눈, 깊은 주름(기준 그림: Canva MAHdzqsUsiU) / 크쉬르=주황, 입 양옆으로 갈라진 겹턱(다문 채), 검붉은 갑각 피부, 작은 주황 눈 / 우르샤=얼음빛 푸름, 길고 마른 얼굴, 얼음빛 두 눈(외눈은 "혐오스럽다"로 버림), 뒤로 드리운 촉수 두건, 반투명 청회색 피부.
+- **포인트 색과 머리:** 오드라=황토·금빛, 뒤로 넘긴 바위 볏, 금빛 눈, 깊은 주름(기준 그림: Canva MAHdzqsUsiU) / 크쉬르(5.11 다시 그림)=유광 흑적 갑각, 길게 뒤로 뻗은 매끈한 머리, 뺨을 따라 겹겹이 접힌 턱판, 작은 주황 눈(Canva MAHd1uRvF94) / 우르샤(5.11 다시 그림)=늙고 마른 회청색 외계 얼굴, 코 없음, 매끈한 반투명 촉수가 머리카락처럼 등 뒤로 흐르고 끝이 얼음빛으로 빛남, 지하 호수(Canva MAHd15mWQxA).
+- **같은 기원이라도 얼굴 틀을 나눠 쓴다 (5.11):** 5.9 판은 셋 다 오드라 그림을 reference 로 넣어 "오드라에서 파생된 느낌"이 났다. 공생(사람·곤충형이 섞임)처럼 **피부 재질·얼굴 틀·배경 장소를 사람마다 다르게** 한다. 같은 기원 그림을 reference 로 넣지 않는다.
+- **버린 시안:** 우르샤 둥근 문어 머리+입가 촉수 수염+따개비 = "우스꽝스럽다", 젊고 예쁜 요정형 = 오래된 존재답지 않음.
 - **하지 말 것:** 짐승 얼굴·짐승 자세, 맨 사람 얼굴, 바위 덩어리 몸, 피·점액, 투구·가면, 특정 작품 캐릭터 닮기.
-- **문구:** 오드라 그림을 reference 로 넣고 `Photorealistic cinematic film still, three-quarter bust portrait of a non-human humanoid alien [나이·성별] from deep underground, human-like body and face shape but clearly not human: [머리·눈·피부], chitin mantle over the shoulders, faint [색] bioluminescent veins, dark underground background, soft side light. Keep the same photographic style as the reference but do not copy its face or crest. No helmet, no mask, no slime, no text.`
+- **문구:** (reference 없이) `Photorealistic cinematic film still, three-quarter bust portrait of a non-human humanoid alien [나이·성별] from deep underground, human-like body and face shape but clearly not human: [머리·눈·피부], chitin mantle over the shoulders, faint [색] bioluminescent veins, dark underground background, soft side light. Keep the same photographic style as the reference but do not copy its face or crest. No helmet, no mask, no slime, no text.`
 
 ### 천인 (하늘 성소의 집행자, 5.8)
 - **기존:** 엑스마키나 한 장. 천인 기원의 첫 사령관.

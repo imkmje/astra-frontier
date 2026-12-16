@@ -7,7 +7,7 @@ import { ScreenHeader } from './ScreenHeader';
 import { CODEX, CODEX_KINDS, codexUnlocked, type CodexKind } from '../data/lore/codex';
 import { missions } from '../data/registry';
 import type { SaveData } from '../engine/types';
-import { endingUnlocked, phase2EndingUnlocked } from '../data/lore/ending';
+import { endingUnlocked, phase2EndingUnlocked, phase3EndingUnlocked } from '../data/lore/ending';
 import { EndingScreen } from './EndingScreen';
 
 interface Props { save: SaveData; onBack: () => void }
@@ -17,9 +17,10 @@ const missionName = (id: string) => missions.find((m) => m.id === id)?.name ?? i
 export function ArchiveScreen({ save, onBack }: Props) {
   const [kind, setKind] = useState<CodexKind>('세력');
   // 0: 닫힘, 1: 페이즈 1 결말, 2: 페이즈 2 결말
-  const [ending, setEnding] = useState<0 | 1 | 2>(0);
+  const [ending, setEnding] = useState<0 | 1 | 2 | 3>(0);
   const canEnding = endingUnlocked(save.missions);
   const canEnding2 = phase2EndingUnlocked(save.missions);
+  const canEnding3 = phase3EndingUnlocked(save.missions);
   const open = useMemo(() => new Set(CODEX.filter((e) => codexUnlocked(e, save.missions)).map((e) => e.id)), [save.missions]);
   const list = CODEX.filter((e) => e.kind === kind);
   const firstOpen = list.find((e) => open.has(e.id))?.id;
@@ -38,9 +39,10 @@ export function ArchiveScreen({ save, onBack }: Props) {
         right={<>
           {canEnding && <button className="cbtn cut" style={S.endBtn} onClick={() => setEnding(1)}>{canEnding2 ? '페이즈 1 결말' : '결말 다시 보기'}</button>}
           {canEnding2 && <button className="cbtn cut" style={S.endBtn} onClick={() => setEnding(2)}>페이즈 2 결말</button>}
+          {canEnding3 && <button className="cbtn cut" style={S.endBtn} onClick={() => setEnding(3)}>페이즈 3 결말</button>}
           열린 기록 <b className="tnum">{open.size}</b>/ {CODEX.length}
         </>} />
-      {ending > 0 && <EndingScreen commanderId={save.loadout.mainCommanderId} phase={ending === 2 ? 2 : 1} onClose={() => setEnding(0)} />}
+      {ending !== 0 && <EndingScreen commanderId={save.loadout.mainCommanderId} phase={ending} onClose={() => setEnding(0)} />}
       <div style={S.body}>
         <ul style={S.list} aria-label={`${kind} 목록`}>
           {list.map((e) => {

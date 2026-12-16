@@ -64,6 +64,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.hp <= 0 || raw <= 0) return;
   // 4.47 버티기 중에는 피해를 받지 않는다
   if (u.invulnUntil !== undefined && s.time < u.invulnUntil) return;
+  // 5.11 땅속 길을 지나는 중에는 닿지 않는다
+  if (u.passage && u.tunnelTo) return;
   u.hurtAt = s.time;
   // 5.2 궁극기 피해: 고정 피해에 더해 최대 체력 비례 피해 (보스는 일정 시간 동안 합쳐 상한)
   if (ultTuning.pct && ultContext() && u.side === 'enemy') raw += ultPctExtra(s, u, raw);
@@ -199,6 +201,14 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
     if (def.tags.includes('mech') || def.tags.includes('vehicle')) dropGrabScrap(s, u, def, who);
   }
   if (u.side === 'enemy') {
+    // 5.11 적 알집: 쓰러지면 새끼가 쏟아져 하던 일을 잇는다
+    if (def?.deathSpawn && !who) {
+      for (let i = 0; i < def.deathSpawn.count; i++) {
+        const a = (i / def.deathSpawn.count) * Math.PI * 2;
+        const c = spawnUnit(s, def.deathSpawn.unitId, u.side, u.controller, { x: u.pos.x + Math.cos(a) * (u.radius + 8), y: u.pos.y + Math.sin(a) * (u.radius + 8) }, structuredClone(u.order), u.waveId);
+        if (c) c.parentUid = u.uid;
+      }
+    }
     s.resources.ether += def?.bounty?.ether ?? 0;
     // 자재는 잔해로 떨어진다 → 아군이 주워야 들어온다
     dropSalvage(s, ctx, u.pos, salvageValue(def));

@@ -213,8 +213,21 @@ export function validateRegistry(): ValidationIssue[] {
       if (r.trigger.type === 'afterObjective' && !objs.has(r.trigger.objectiveId)) err(w, `지원군 ${r.id}: 트리거 목표 '${r.trigger.objectiveId}' 없음`);
       r.groups.forEach((g) => { if (!unitById.has(g.unitId)) err(w, `지원군 ${r.id}: 유닛 '${g.unitId}' 없음`); });
     }
+    // 5.11 땅 밑 규칙: 땅속 길 · 무너지는 굴
+    const tunnelIds = new Set((m.tunnels ?? []).map((t) => t.id));
+    if (tunnelIds.size !== (m.tunnels ?? []).length) err(w, '땅속 길 id 중복');
+    for (const t of m.tunnels ?? []) if (t.openAfter && !objs.has(t.openAfter)) err(w, `땅속 길 ${t.id}: 여는 목표 '${t.openAfter}' 없음`);
+    (m.collapses ?? []).forEach((c, i) => {
+      const cw = `무너지는 굴 ${c.id ?? i}`;
+      if (typeof c.pos === 'string' && !pts.has(c.pos)) err(w, `${cw}: 지점 '${c.pos}' 없음`);
+      if (c.after && !objs.has(c.after)) err(w, `${cw}: 목표 '${c.after}' 없음`);
+      if (c.until && !objs.has(c.until)) err(w, `${cw}: 목표 '${c.until}' 없음`);
+      if (c.at === undefined && !c.every) err(w, `${cw}: at 이나 every 가 있어야 함`);
+      if (c.spawnWave && !m.waves.some((x) => x.id === c.spawnWave && x.fromCollapse)) err(w, `${cw}: 웨이브 '${c.spawnWave}' 없음 (fromCollapse 웨이브여야 함)`);
+    });
     for (const wave of m.waves) {
       const ww = `${w}.wave:${wave.id}`;
+      if (wave.tunnelId && !tunnelIds.has(wave.tunnelId)) err(ww, `땅속 길 '${wave.tunnelId}' 없음`);
       if (!pts.has(wave.spawnPointId)) err(ww, `spawn '${wave.spawnPointId}' 없음`);
       if (wave.pathId && !paths.has(wave.pathId)) err(ww, `path '${wave.pathId}' 없음`);
       if (wave.targetPointId && !pts.has(wave.targetPointId)) err(ww, `target '${wave.targetPointId}' 없음`);

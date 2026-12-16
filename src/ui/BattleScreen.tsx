@@ -1,4 +1,5 @@
 /** 전투 화면: 캔버스 + 상단 HUD + 왼쪽 지휘 패드·미니맵 + 오른쪽 생산 독. 엔진 루프를 소유한다 */
+import { loadTapAttack } from './movePrefs';
 import { outroWithCommander } from '../data/lore/commanderLines';
 import { MARKED_NAME, markedEnemyMods, markedWaveMods } from '../data/marked';
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from 'react';
@@ -50,7 +51,7 @@ import { spawnUnit } from '../engine/spawn';
 import { CHAPTERS } from '../data/chapters';
 import { type AbyssResult, type BattleSummary, ConfirmExit, ResultScreen } from './ResultModal';
 import { EndingScreen } from './EndingScreen';
-import { ENDING_MISSION, PHASE2_ENDING_MISSION } from '../data/lore/ending';
+import { ENDING_MISSION, PHASE2_ENDING_MISSION, PHASE3_ENDING_MISSION } from '../data/lore/ending';
 import { fmtTime, SkillBar, TopBar } from './TopBar';
 import { Minimap } from './Minimap';
 import { SkillIcon } from './SkillIcon';
@@ -676,8 +677,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           {attackMoving && !aimingSkill && !rallyMode ? (
             <>
               <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                <b style={{ color: '#ff7a6a' }}>공격 이동</b>
-                <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>지도를 누르면 가는 길의 적과 싸우며 그곳으로 갑니다</span>
+                {loadTapAttack() ? <b style={{ color: '#7be08a' }}>이동</b> : <b style={{ color: '#ff7a6a' }}>공격 이동</b>}
+                <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>{loadTapAttack() ? '지도를 누르면 적을 무시하고 그곳으로 갑니다' : '지도를 누르면 가는 길의 적과 싸우며 그곳으로 갑니다'}</span>
               </span>
               <button className="cbtn cut" style={{ minWidth: 72 }} onClick={() => setAttackMoving(false)}>취소</button>
             </>
@@ -853,12 +854,12 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       )}
       {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} mastery={result.mastery} onRetry={expedition || abyss ? undefined : onRetry} onDone={onExit}
         abyss={result.abyss ? { ...result.abyss, onContinue: onAbyssContinue, onEnd: onAbyssEnd } : undefined}
-        onEnding={!endless && (mission.id === ENDING_MISSION || mission.id === PHASE2_ENDING_MISSION) && result.summary.outcome === 'victory' ? () => setEnding(true) : undefined} ctx={{
+        onEnding={!endless && (mission.id === ENDING_MISSION || mission.id === PHASE2_ENDING_MISSION || mission.id === PHASE3_ENDING_MISSION) && result.summary.outcome === 'victory' ? () => setEnding(true) : undefined} ctx={{
         missionName: mission.name, kicker: endless ? '상시 작전' : abyss ? `심연 등반 ${abyss.floor}층` : `${(CHAPTERS[mission.chapter ?? 1]?.name ?? '').replace(' · ', ' ')}, 작전 ${mission.order}`,
         commander: { id: loadout.mainCommanderId, name: commanderById.get(loadout.mainCommanderId)?.name ?? '', color: themeColor },
       }} />}
 
-      {ending && <EndingScreen commanderId={loadout.mainCommanderId} phase={mission.id === PHASE2_ENDING_MISSION ? 2 : 1} onClose={() => setEnding(false)} />}
+      {ending && <EndingScreen commanderId={loadout.mainCommanderId} phase={mission.id === PHASE3_ENDING_MISSION ? 3 : mission.id === PHASE2_ENDING_MISSION ? 2 : 1} onClose={() => setEnding(false)} />}
       <UltCutIn state={s} />
     </div>
   );

@@ -18,6 +18,10 @@ export const CHAPTERS: Record<number, { name: string; blurb: string }> = {
   10: { name: '10장 · 갈라진 연합', blurb: '오텔이 등을 돌리고, 연합이 둘로 갈린다' },
   11: { name: '11장 · 좌표 7', blurb: '하늘문 고리의 일곱째 닻. 봉인이 가장 얇은 곳에 세 세력이 모인다' },
   12: { name: '12장 · 문을 여는 자', blurb: '세베린이 문을 연다. 이 별에 사는 모두가 그 앞을 막아선다' },
+  13: { name: '13장 · 땅울림', blurb: '마을 아래가 흔들린다. 뿌리에 먹혀 미친 심층 무리가 땅을 뚫고 올라온다' },
+  14: { name: '14장 · 굴의 어미', blurb: '오드라를 따라 굴로 내려가, 아직 버티는 마지막 둥지를 지킨다' },
+  15: { name: '15장 · 놓지 않는 손', blurb: '우르샤가 봉인을 붙잡은 채 먹혀 간다. 그 손을 대신 잡는다' },
+  16: { name: '16장 · 선주의 방', blurb: '굴 맨 아래, 선주가 남긴 방. 뿌리의 심장과 마지막 기록' },
   [SPECIAL_CHAPTER]: { name: '특수 작전 · 호송과 돌파', blurb: '이야기 밖의 대형 작전. 수송대를 지키고, 전선을 밀어낸다' },
   [SIDE_CHAPTER]: { name: '외전 · 쉬는 날의 작전', blurb: '정사와는 아무 상관 없는 이야기. 가볍게, 신나게, 조금은 엉뚱하게' },
 };
@@ -28,6 +32,8 @@ export interface PhaseDef { id: number; saga: string; name: string; blurb: strin
 export const PHASES: PhaseDef[] = [
   { id: 1, saga: '하늘문 사가', name: '페이즈 1 · 봉인', blurb: '옛 적들을 잠재우고 하늘문을 다시 봉인한다', chapters: [1, 2, 3, 4, 5, 6, 7] },
   { id: 2, saga: '하늘문 사가', name: '페이즈 2 · 귀환선', blurb: '본국 개척 연합이 도착한다. 문을 열려는 사람들과 맞선다', chapters: [8, 9, 10, 11, 12], unlockMission: 'beyondGate', lockedHint: '7장 「문 너머」를 끝내면 열립니다' },
+  // 5.11 페이즈 3: 추천 레벨 13장 17~18 · 14장 18~19 · 15장 19~20 · 16장 20. 작전이 아직 없는 장은 장 선택 화면에 나오지 않는다
+  { id: 3, saga: '하늘문 사가', name: '페이즈 3 · 땅 밑', blurb: '굶주림의 뿌리가 땅 밑에서 심층족을 먹어 들어간다. 굴로 내려가 뿌리의 심장을 끊는다', chapters: [13, 14, 15, 16], unlockMission: 'theFork', lockedHint: '12장 「갈림길」을 끝내면 열립니다' },
 ];
 /** 장이 속한 페이즈. 이야기 밖(특수 작전·연습)은 undefined */
 export const phaseOf = (ch: number) => PHASES.find((p) => p.chapters.includes(ch));

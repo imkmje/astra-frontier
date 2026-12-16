@@ -1,12 +1,13 @@
 /**
  * 전장 캔버스 + 터치 입력.
- *  한 손가락 탭   : 아군 = 선택 / 적 = 집중 공격 / 빈 땅 = 그냥 이동 (5.8.1: [공격 이동]을 켠 뒤면 공격 이동)
+ *  한 손가락 탭   : 아군 = 선택 / 적 = 집중 공격 / 빈 땅 = 이동 (5.8.1: [공격 이동]을 켠 뒤면 공격 이동. 5.11: 설정에서 기본을 공격 이동으로 바꾸면 반대)
  *  한 손가락 끌기 : 범위 선택
  *  두 손가락      : 화면 이동 + 확대·축소
  *  조준 모드      : 누르는 동안 범위 미리보기, 손을 떼면 발동
  *  지점 고르기    : (집결지 지정 등) 탭한 월드 좌표를 onPick 으로 넘긴다
  * 호버는 쓰지 않는다. 마우스도 같은 Pointer Events 로 동작(PC 테스트용, 휠 = 확대·축소).
  */
+import { loadTapAttack, tapIsAttack } from './movePrefs';
 import { useEffect, useRef, useState } from 'react';
 import { BattleLoading } from './BattleLoading';
 import { skillById, unitById } from '../data/registry';
@@ -367,10 +368,12 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         commandAttack(loop.state, sel, u.uid);
         loop.overlay.markers.push({ pos: { ...u.pos }, age: 0, kind: 'attack' });
       } else if (sel.size) {
-        // 5.8.1 빈 땅 탭은 그냥 이동(적을 무시하고 감). [공격 이동]을 켠 뒤의 탭만 가는 길의 적과 싸운다
-        const atk = cbRef.current.attackMoving;
+        // 5.8.1 빈 땅 탭은 이동(적을 무시하고 감). [공격 이동]을 켠 뒤의 탭만 가는 길의 적과 싸운다
+        // 5.11 기본 동작(설정)을 패드 버튼이 한 번 뒤집는다
+        const toggled = cbRef.current.attackMoving;
+        const atk = tapIsAttack(loadTapAttack(), toggled);
         const held = commandMove(loop.state, sel, world, atk);
-        if (atk) cbRef.current.onAttackMoveDone?.();
+        if (toggled) cbRef.current.onAttackMoveDone?.();
         if (held > 0 && held >= [...sel].filter((id) => loop.state.units.some((x) => x.uid === id && x.hp > 0)).length) cbRef.current.onSiegeHeld?.();
         else loop.overlay.markers.push({ pos: world, age: 0, kind: atk ? 'attack' : 'move' });
       }

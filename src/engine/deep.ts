@@ -77,6 +77,8 @@ export function updateBurrow(s: BattleState, ctx: BattleCtx): void {
       emergeAt(s, ctx, u, u.tunnelTo);
       continue;
     }
+    // 5.11 굴벌레 보스가 땅속에 잠겨 나아가는 중 (phase3Rules 가 맡는다)
+    if (u.submergedUntil !== undefined) continue;
     if (u.burrowed) {
       if (u.stillFor === 0) { unburrowUnit(s, u); continue; }
       u.veiledUntil = Math.max(u.veiledUntil ?? 0, s.time + 0.3);

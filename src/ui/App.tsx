@@ -57,6 +57,7 @@ import { KeyBindPanel } from './KeyBindPanel';
 import { CommanderDossier } from './CommanderDossier';
 import { CommanderPicker } from './CommanderPicker';
 import { LOOKS, currentLook, saveLook, type Look3D } from '../render3d/looks';
+import { loadTapAttack, saveTapAttack } from './movePrefs';
 import { GFX_LABEL, loadFpsMeter, loadGfx, saveFpsMeter, saveGfx, type GfxQuality } from '../store/gfx';
 import type { FinishResult } from './BattleScreen';
 import { sfx, type UiSound } from '../audio/sfx';
@@ -176,6 +177,7 @@ export default function App() {
   const [armDiscard, setArmDiscard] = useState(false);
   const [gfx, setGfx] = useState<GfxQuality>(loadGfx);
   const [fpsMeter, setFpsMeter] = useState<boolean>(loadFpsMeter);
+  const [tapAttack, setTapAttack] = useState<boolean>(loadTapAttack);
   const [dailyDone, setDailyDone] = useState(readDailyDone);
   const [growth, setGrowth] = useState(false);
   const [records, setRecords] = useState(false);
@@ -717,6 +719,14 @@ export default function App() {
             <div className="seg" role="radiogroup" aria-label="초당 장면 수 표시">
               <button role="radio" aria-checked={!fpsMeter} onClick={() => { setFpsMeter(false); saveFpsMeter(false); }}>끔</button>
               <button role="radio" aria-checked={fpsMeter} onClick={() => { setFpsMeter(true); saveFpsMeter(true); }}>켬</button>
+            </div>
+          </div>
+          <h3 className="set-h">조작</h3>
+          <div className="set-row">
+            <div><b>땅 누르기 기본</b><span>{tapAttack ? '빈 땅을 누르면 가는 길의 적과 싸우며 갑니다. 적을 무시하고 가거나 물러날 때는 왼쪽 아래 [이동]이나 [후퇴]를 쓰세요.' : '빈 땅을 누르면 적을 무시하고 그곳으로 갑니다. 싸우며 가려면 왼쪽 아래 [공격 이동]을 누른 뒤 땅을 누르세요.'} 이 기기에만, 바로 적용.</span></div>
+            <div className="seg" role="radiogroup" aria-label="땅 누르기 기본">
+              <button role="radio" aria-checked={!tapAttack} onClick={() => { setTapAttack(false); saveTapAttack(false); }}>이동</button>
+              <button role="radio" aria-checked={tapAttack} onClick={() => { setTapAttack(true); saveTapAttack(true); }}>공격 이동</button>
             </div>
           </div>
           <h3 className="set-h">안내</h3>

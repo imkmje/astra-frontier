@@ -557,6 +557,16 @@ function drawPoint(ctx: CanvasRenderingContext2D, p: MapPointDef, st: PointState
       break;
     }
     default: {
+      // 5.11 우리가 지키는 지점: 우리 색 원과 둘레 점선
+      if (p.ally) {
+        ctx.strokeStyle = oc; ctx.globalAlpha = 0.22; ctx.lineWidth = px(1.2);
+        dashedCircle(ctx, 0, 0, p.radius, 10, 0);
+        ctx.globalAlpha = 0.85 + 0.15 * pulse; ctx.lineWidth = px(2.4);
+        ctx.beginPath(); ctx.arc(0, 0, s * 0.75, 0, TAU); ctx.stroke();
+        ctx.fillStyle = colors(oc).dark; ctx.fill();
+        ctx.globalAlpha = 1; ctx.fillStyle = oc; ctx.beginPath(); ctx.arc(0, 0, s * 0.25, 0, TAU); ctx.fill();
+        break;
+      }
       // defenseLine / waypoint
       ctx.fillStyle = '#5e5c56'; ctx.globalAlpha = 0.6;
       ctx.beginPath(); ctx.arc(0, 0, px(3), 0, TAU); ctx.fill();
@@ -1509,6 +1519,7 @@ export function renderGroundLayer(
   drawGoals(ctx, mission, state, realTime);
   drawBeaconAndDrops(ctx, state, realTime);
   for (const e of state.effects) if (!e.done) drawGroundEffect(ctx, e);
+  drawPhase3(ctx, mission, state, realTime);
 
   const sel = overlay.selected;
   for (const u of state.units) if (sel.has(u.uid)) drawPathHint(ctx, u);
@@ -1556,6 +1567,105 @@ export function renderGroundLayer(
   groundMode = false;
 }
 
+/* ───────────── 5.11 땅 밑 규칙 (바닥에 그린다) ───────────── */
+
+/** 뿌리 번짐 원 하나의 핏줄 (원천마다 같은 모양): 각도·굽이 */
+const veinCache = new Map<number, Array<{ a: number; bend: number; len: number }>>();
+function veinsOf(uid: number): Array<{ a: number; bend: number; len: number }> {
+  let v = veinCache.get(uid);
+  if (!v) {
+    v = Array.from({ length: 9 }, (_, i) => ({ a: (i / 9) * TAU + Math.sin(uid * 7.1 + i) * 0.4, bend: Math.sin(uid * 3.3 + i * 2.1) * 0.5, len: 0.7 + 0.3 * Math.abs(Math.sin(uid + i * 1.7)) }));
+    if (veinCache.size > 200) veinCache.clear();
+    veinCache.set(uid, v);
+  }
+  return v;
+}
+
+/** 뿌리 번짐(검붉은 바닥 + 핏줄) · 땅속 길 입구 · 무너질 예고 원 · 무너진 구멍 · 맥동 예고 */
+function drawPhase3(ctx: CanvasRenderingContext2D, mission: MissionDef, state: BattleState, t: number): void {
+  const st = state.p3;
+  if (!st && !mission.tunnels?.length) return;
+  ctx.save();
+  // 뿌리 번짐
+  for (const e of st?.creeps ?? []) {
+    if (e.r <= 1 || !visible(e.x, e.y, e.r)) continue;
+    const g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, e.r);
+    g.addColorStop(0, 'rgba(40,6,10,0.72)'); g.addColorStop(0.75, 'rgba(70,10,18,0.55)'); g.addColorStop(1, 'rgba(90,14,22,0)');
+    ctx.globalAlpha = 1; ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, TAU); ctx.fill();
+    // 핏줄: 가운데서 바깥으로 굽어 뻗는 가는 줄 (천천히 맥박)
+    ctx.strokeStyle = '#a0182a'; ctx.lineCap = 'round';
+    ctx.globalAlpha = 0.5 + 0.15 * Math.sin(t * 2.4 + e.uid);
+    ctx.lineWidth = Math.max(px(1.2), e.r * 0.012);
+    for (const v of veinsOf(e.uid)) {
+      const L = e.r * v.len, ca = Math.cos(v.a), sa = Math.sin(v.a), cb = Math.cos(v.a + v.bend), sb = Math.sin(v.a + v.bend);
+      ctx.beginPath(); ctx.moveTo(e.x + ca * e.r * 0.08, e.y + sa * e.r * 0.08);
+      ctx.quadraticCurveTo(e.x + ca * L * 0.55, e.y + sa * L * 0.55, e.x + cb * L, e.y + sb * L);
+      ctx.stroke();
+    }
+    // 가장자리: 원천이 살아 있으면 엷게 빛나는 테
+    if (e.alive) {
+      ctx.globalAlpha = 0.35; ctx.strokeStyle = '#ff3a3a'; ctx.lineWidth = px(1.5);
+      ctx.beginPath(); ctx.arc(e.x, e.y, e.r, 0, TAU); ctx.stroke();
+    }
+  }
+  // 땅속 길 입구: 검은 구멍 + 흙빛 테. 적이 쓰는 입구는 붉은 테, 아직 닫힌 입구는 점선
+  for (const tn of mission.tunnels ?? []) {
+    const open = !tn.openAfter || state.objectiveCompletedAt[tn.openAfter] !== undefined;
+    const side = tn.side ?? 'player';
+    const rim = side === 'enemy' ? '#c8403a' : side === 'both' ? '#d89a5a' : '#d8c25a';
+    if (open && side !== 'enemy') {
+      ctx.globalAlpha = 0.28; ctx.strokeStyle = rim; ctx.lineWidth = px(2); ctx.setLineDash([px(6), px(10)]);
+      ctx.beginPath(); ctx.moveTo(tn.a.x, tn.a.y); ctx.lineTo(tn.b.x, tn.b.y); ctx.stroke(); ctx.setLineDash([]);
+    }
+    for (const p of [tn.a, tn.b]) {
+      if (!visible(p.x, p.y, tn.radius)) continue;
+      ctx.globalAlpha = 0.85; ctx.fillStyle = '#0c0806';
+      ctx.beginPath(); ctx.arc(p.x, p.y, tn.radius * 0.5, 0, TAU); ctx.fill();
+      ctx.globalAlpha = open ? 0.9 : 0.45; ctx.strokeStyle = rim; ctx.lineWidth = px(open ? 3 : 2);
+      if (!open) ctx.setLineDash([px(8), px(8)]);
+      ctx.beginPath(); ctx.arc(p.x, p.y, tn.radius, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]);
+      if (open) {
+        const k = (t * 0.7) % 1;
+        ctx.globalAlpha = 0.5 * (1 - k); ctx.lineWidth = px(2);
+        ctx.beginPath(); ctx.arc(p.x, p.y, tn.radius * (1 - k * 0.5), 0, TAU); ctx.stroke();
+      }
+    }
+  }
+  // 무너질 예고 · 무너진 구멍 · 맥동 예고
+  for (const h of st?.holes ?? []) {
+    if (!visible(h.pos.x, h.pos.y, h.radius) || state.time < h.warnAt) continue;
+    const pulse = h.openUntil <= h.hitAt;
+    if (!h.hit) {
+      const k = Math.max(0, Math.min(1, (state.time - h.warnAt) / Math.max(0.1, h.hitAt - h.warnAt)));
+      const blink = 0.55 + 0.45 * Math.sin(t * (8 + k * 10));
+      ctx.globalAlpha = 0.12 + 0.22 * k; ctx.fillStyle = pulse ? '#ff2a3a' : '#ff3a2a';
+      ctx.beginPath(); ctx.arc(h.pos.x, h.pos.y, h.radius, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.6 + 0.4 * blink; ctx.strokeStyle = '#ff4a3a'; ctx.lineWidth = px(3);
+      ctx.beginPath(); ctx.arc(h.pos.x, h.pos.y, h.radius, 0, TAU); ctx.stroke();
+      // 안쪽으로 좁혀 드는 고리: 다 좁혀지면 무너진다
+      ctx.globalAlpha = 0.8; ctx.lineWidth = px(2);
+      ctx.beginPath(); ctx.arc(h.pos.x, h.pos.y, h.radius * (1 - k), 0, TAU); ctx.stroke();
+      continue;
+    }
+    if (pulse) continue;
+    // 구멍: 가장자리가 들쭉날쭉한 검은 원. 막힘이 풀리기 1초 전부터 옅어진다
+    const fade = Math.max(0, Math.min(1, h.openUntil - state.time));
+    ctx.globalAlpha = 0.9 * fade; ctx.fillStyle = '#080404';
+    ctx.beginPath();
+    for (let i = 0; i <= 18; i++) {
+      const a = (i / 18) * TAU, r = h.radius * (0.92 + 0.08 * Math.sin(i * 2.7 + h.pos.x));
+      if (i === 0) ctx.moveTo(h.pos.x + Math.cos(a) * r, h.pos.y + Math.sin(a) * r); else ctx.lineTo(h.pos.x + Math.cos(a) * r, h.pos.y + Math.sin(a) * r);
+    }
+    ctx.fill();
+    ctx.globalAlpha = 0.6 * fade; ctx.strokeStyle = '#5a4030'; ctx.lineWidth = px(3);
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.globalAlpha = 1;
+}
+
 /**
  * 3D 화면 위 2D 덧그림(체력 막대·떠오르는 숫자·끌어 선택 상자·번쩍임).
  * project: 월드 px + 높이(m) → 화면 CSS px (화면 밖이면 null)
@@ -1584,6 +1694,11 @@ export function renderScreenOverlay(
     ctx.strokeText(p.label, sc.x, y);
     ctx.fillStyle = owner ? colors(owner === 'player' ? theme.player : theme.enemy).light : '#c9c3b3';
     ctx.fillText(p.label, sc.x, y);
+    // 5.11 우리가 지키는 지점: 이름 아래 내구도 막대
+    if (p.ally && p.hp && st && st.hp !== null) {
+      const ratio = Math.max(0, st.hp / p.hp);
+      bar(ctx, sc.x, y + 19, 64, 5, ratio, ratio > 0.5 ? '#7dffb0' : ratio > 0.25 ? '#ffd24d' : '#ff5a4a');
+    }
     const ps = pointStatus(p.kind, st);
     if (ps) {
       // 상태 꼬리표: 색 띠 위에 글자 (확보·적 점령·점령 중 n%·미확보)

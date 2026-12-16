@@ -59,7 +59,9 @@ export function OpsScreen(p: Props) {
       <b>{title}</b><span>{sub}</span><em>{tag}</em>
     </button>
   );
-  const groups = [...PHASES.map((ph) => ({ ph, chs: chapters.filter((c) => phaseOf(c)?.id === ph.id) })), { ph: undefined, chs: chapters.filter((c) => !phaseOf(c)) }];
+  // 5.11 작전이 하나도 없는 페이즈(준비 중)는 탭에 띄우지 않는다
+  const groups = [...PHASES.map((ph) => ({ ph, chs: chapters.filter((c) => phaseOf(c)?.id === ph.id) })), { ph: undefined, chs: chapters.filter((c) => !phaseOf(c)) }]
+    .filter((g) => !g.ph || g.chs.length > 0);
   const chName = (ch: number) => (CHAPTERS[ch]?.name ?? `${ch}장`).split(' · ');
   const curPh = tab ? phaseOf(tab) : undefined;
   const list = tab ? missions.filter((x) => chapterOf(x) === tab).sort((a, b) => a.order - b.order) : [];

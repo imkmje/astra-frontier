@@ -3,6 +3,7 @@
  * 각 단계는 실제로 그 조작을 하면 저절로 넘어간다 (읽고 [다음]을 누를 필요 없음).
  * 언제든 [안내 끄기]. 한 번 끝내거나 끄면 다시 나오지 않는다 (정비 화면 설정에서 다시 켤 수 있음).
  */
+import { loadTapAttack } from './movePrefs';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { GameLoop } from '../engine/loop';
 
@@ -33,7 +34,7 @@ const STEPS: Step[] = [
   },
   {
     title: '2. 이동·공격',
-    text: '부대를 고른 채 지도의 빈 곳을 누르면 그리로 갑니다. 가는 길에 만난 적과는 알아서 싸웁니다. 중계탑 A(위쪽 원) 쪽을 눌러 보세요.',
+    get text() { return loadTapAttack() ? '부대를 고른 채 지도의 빈 곳을 누르면 그리로 가면서 가는 길의 적과 싸웁니다(설정: 공격 이동). 적을 무시하고 가려면 왼쪽 아래 [이동]을 누른 뒤 땅을 누르세요. 중계탑 A(위쪽 원) 쪽을 눌러 보세요.' : '부대를 고른 채 지도의 빈 곳을 누르면 그리로 갑니다(적을 무시하고 이동). 가는 길의 적과 싸우며 가려면 왼쪽 아래 [공격 이동]을 누른 뒤 땅을 누르세요. 중계탑 A(위쪽 원) 쪽을 눌러 보세요.'; },
     done: (l, st) => l.state.units.filter((u) => u.controller === 'player' && u.order.type !== 'idle').length > st.moved,
   },
   {

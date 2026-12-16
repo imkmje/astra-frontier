@@ -481,7 +481,7 @@ export class Battle3D {
     const geo = new THREE.CylinderGeometry(1, 1, 1, 28, 1, true).translate(0, 0.5, 0);
     const base: Record<string, number> = { relay: 0xf2f2f2, etherNode: 0xb48cff, alloyNode: 0xe8e4da, core: 0xff7a2f, relic: 0xffd36b };
     for (const p of this.mission.map.points) {
-      if (!(p.kind in base)) continue;
+      if (!(p.kind in base) && !p.ally) continue;
       const x = p.pos.x * S, z = p.pos.y * S;
       const mat = new THREE.ShaderMaterial({ ...BeaconShader, uniforms: THREE.UniformsUtils.clone(BeaconShader.uniforms), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
       const m = new THREE.Mesh(geo, mat);
@@ -489,7 +489,7 @@ export class Battle3D {
       m.scale.set(r, p.kind === 'relay' || p.kind === 'core' || p.kind === 'relic' ? 34 : 20, r);
       m.position.set(x, this.hf.at(x, z) - 0.3, z); m.renderOrder = 6;
       this.scene.add(m);
-      this.beacons.push({ id: p.id, kind: p.kind, mat, base: new THREE.Color(base[p.kind]) });
+      this.beacons.push({ id: p.id, kind: p.kind, mat, base: new THREE.Color(base[p.kind] ?? this.L.player) });
     }
   }
 

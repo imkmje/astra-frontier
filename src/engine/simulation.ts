@@ -8,6 +8,7 @@ import { enemyCapped, updateSideOps } from './sideOps';
 import { updateRelics } from './relics';
 import { updateOrbital } from './orbital';
 import { updateHungerSeep, updateReinforcements } from './phase2Rules';
+import { arriveByTunnel, updatePhase3 } from './phase3Rules';
 import { pairOf } from '../data/pairs';
 import { ARMY_CAP, HERO_ARMY_PENALTY } from './types';
 import { cleanSupplies, sortieSupplyById } from '../data/sortieSupplies';
@@ -145,7 +146,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     points[p.id] = {
       id: p.id,
       // 중계탑은 적이 점거한 상태로 시작 (탈환 미션), 에테르 노드는 중립
-      owner: p.kind === 'playerBase' ? 'player' : p.kind === 'core' || p.kind === 'relay' ? 'enemy' : null,
+      owner: p.kind === 'playerBase' || p.ally ? 'player' : p.kind === 'core' || p.kind === 'relay' ? 'enemy' : null,
       captureProgress: p.kind === 'relay' ? -1 : 0,
       hp: p.hp ?? null,
       hitFlash: 0,
@@ -480,6 +481,8 @@ const basePos = (ctx: BattleCtx): Vec2 =>
 
 /** 웨이브의 시작 시각을 계산 (아직 알 수 없으면 null) */
 export function waveStartTime(s: BattleState, w: WaveDef): number | null {
+  // 5.11 무너지는 굴에서 솟는 웨이브는 스스로 시작하지 않는다
+  if (w.fromCollapse) return s.waveStartedAt[w.id] ?? null;
   const k = s.waveMods?.time ?? 1; // 작전 변수: 공세가 더 일찍(1 미만) 온다
   let at: number | null;
   if (w.trigger.type === 'time') at = w.trigger.at * k;
@@ -559,6 +562,8 @@ function updateWaves(s: BattleState, ctx: BattleCtx): void {
         : advanceOrder(s, w);
       const u = spawnUnit(s, unitId, 'enemy', 'enemyAI', pos, order, w.id);
       if (u && elite) makeElite(s, u);
+      // 5.11 땅속 길로 솟아 나오는 웨이브
+      if (u && w.tunnelId) arriveByTunnel(s, ctx, u, w.tunnelId);
     }
   }
 }
@@ -1340,6 +1345,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   for (const u of s.units) if (u.hp > 0) updateUnitAI(s, ctx, u, units, dt);
   separate(s);
   resolveTerrain(s, ctx);
+  updatePhase3(s, ctx, dt); // 5.11 땅속 길·무너지는 굴·뿌리 번짐 (작전에 없으면 아무것도 안 한다)
   updateFormation(s, ctx, dt);
   updateMechanics(s, ctx, dt);
   updateUlt(s, ctx, dt);

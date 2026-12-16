@@ -559,10 +559,212 @@ const ursTentacle: Build = (ph) => {
   return g;
 };
 
+/* ═════════════ 5.11 미친 심층 무리: 같은 몸 + 핏빛 발광 + 검은 뿌리 줄기 ═════════════ */
+/** 굶주림의 색 */
+const ROT = { glow: 0xd01010, glowEm: 0xe00a0a, maroon: 0x2a0508, bone: 0x8a6058, root: 0x0c0507, rootHi: 0x241014 };
+
+/** 재질 하나를 굶주림 색으로: 발광은 핏빛, 몸은 어둡게 검붉은 쪽으로, 이빨·흰자는 누렇게 바랜 뼈색 */
+function rotMat(m: THREE.Material): THREE.Material {
+  const s = m as THREE.MeshStandardMaterial;
+  if (!s.isMeshStandardMaterial) return m;
+  const c = s.clone();
+  if (s.emissiveIntensity > 0.5 && s.emissive.getHex() !== 0) {
+    c.color.setHex(ROT.glow); c.emissive.setHex(ROT.glowEm); c.emissiveIntensity = 1.25;
+    return c;
+  }
+  const hsl = { h: 0, s: 0, l: 0 }; s.color.getHSL(hsl);
+  if (hsl.l > 0.6) c.color.lerp(new THREE.Color(ROT.bone), 0.6);
+  else c.color.multiplyScalar(0.4).lerp(new THREE.Color(ROT.maroon), 0.68);
+  return c;
+}
+
+/** 위치마다 늘 같은 난수 (자세가 바뀌어도 뿌리가 같은 자리에 돋게) */
+function seeded(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x ^= x + Math.imul(x ^ (x >>> 7), 61 | x); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+}
+
+const _ray = new THREE.Raycaster(), _down = V(0, -1, 0);
+/**
+ * 검은 뿌리 줄기 n 가닥: 몸 위를 위에서 내려다본 자리에 붙여 앞뒤로 기어가게 한다. 가닥마다 핏빛 마디 둘.
+ * 자세마다 부품 수·분할 수가 같도록 맞추지 못한 점은 몸 가운데 높이로 채운다.
+ */
+function rootStreaks(g: THREE.Group, n: number, seed: number): void {
+  g.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(g), size = box.getSize(V(0, 0, 0));
+  const targets: THREE.Object3D[] = [];
+  g.traverse((o) => { if ((o as THREE.Mesh).isMesh) targets.push(o); });
+  const rnd = seeded(seed);
+  const root = keep(new THREE.MeshStandardMaterial({ color: ROT.root, roughness: 0.85, metalness: 0.05 }));
+  const knot = keep(new THREE.MeshStandardMaterial({ color: ROT.glow, emissive: ROT.glowEm, emissiveIntensity: 1.25, roughness: 0.4 }));
+  const R = 0.028 * Math.max(size.x, size.z), K = 6;
+  for (let i = 0; i < n; i++) {
+    const z0 = box.min.z + size.z * (0.22 + 0.56 * rnd());
+    const x0 = box.min.x + size.x * (0.1 + 0.35 * rnd()), x1 = Math.min(box.max.x - size.x * 0.08, x0 + size.x * (0.35 + 0.3 * rnd()));
+    const wig = size.z * (0.05 + 0.06 * rnd()), ph0 = rnd() * TAU;
+    const pts: V3[] = [];
+    for (let k = 0; k < K; k++) {
+      const x = x0 + (x1 - x0) * (k / (K - 1)), z = z0 + Math.sin(ph0 + k * 1.4) * wig;
+      _ray.set(V(x, box.max.y + 1, z), _down);
+      const hit = _ray.intersectObjects(targets, false)[0];
+      const p = hit ? hit.point.clone().add(V(0, R * 0.6, 0)) : V(x, box.min.y + size.y * 0.55, z);
+      if (pts.length && p.distanceTo(pts[pts.length - 1]) < R) p.x += R * 1.5;
+      pts.push(p);
+    }
+    tube(g, pts, (t) => R * (1.1 - 0.7 * t), root, 5, 10);
+    g.add(lit(ell(R * 0.9, R * 0.8, R * 0.9, 6, 4), knot, pts[2].x, pts[2].y + R * 0.4, pts[2].z));
+  }
+}
+
+/** 심층족 모양 하나를 미친 무리로: 재질을 굶주림 색으로 바꾸고 뿌리 줄기를 두른다 (모양은 그대로 다시 쓴다) */
+export function corrupt(build: Build, seed: number, roots = 5, extra?: (g: THREE.Group) => void): Build {
+  return (ph) => {
+    const g = build(ph);
+    const swap = new Map<THREE.Material, THREE.Material>();
+    g.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh || Array.isArray(m.material)) return;
+      let r = swap.get(m.material);
+      if (!r) { r = rotMat(m.material); swap.set(m.material, r); }
+      m.material = r;
+    });
+    extra?.(g);
+    rootStreaks(g, roots, seed);
+    return g;
+  };
+}
+
+/** 등에서 솟은 검은 뿌리 가시 (보스 장식): 몸 위 높이에서 바깥·위로 휜다 */
+const backRoots = (n: number, len: number, seed: number) => (g: THREE.Group): void => {
+  g.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(g), size = box.getSize(V(0, 0, 0));
+  const rnd = seeded(seed), mat = keep(new THREE.MeshStandardMaterial({ color: ROT.rootHi, roughness: 0.8 })), gl = glow(ROT.glow, 1.3);
+  for (let i = 0; i < n; i++) {
+    const x = box.min.x + size.x * (0.2 + 0.6 * (i + 0.5) / n), z = (rnd() - 0.5) * size.z * 0.3, y = box.min.y + size.y * 0.8;
+    const s = i % 2 ? 1 : -1, l = len * (0.7 + 0.5 * rnd());
+    const pts = [V(x, y - l * 0.2, z), V(x - l * 0.1, y + l * 0.35, z + s * l * 0.2), V(x - l * 0.3, y + l * 0.7, z + s * l * 0.45), V(x - l * 0.55, y + l * 0.85, z + s * l * 0.7)];
+    tube(g, pts, (t) => l * 0.08 * (1 - 0.85 * t), mat, 6, 10);
+    g.add(lit(ell(l * 0.06, l * 0.06, l * 0.06, 6, 4), gl, pts[1].x, pts[1].y, pts[1].z));
+  }
+};
+
+/* ═════════════ 5.11 뿌리 구조물·보스 (사람 몸·짐승 몸이 아닌 뿌리 덩어리) ═════════════ */
+const rootMats = () => ({
+  rt: keep(new THREE.MeshStandardMaterial({ color: ROT.root, roughness: 0.82, metalness: 0.05 })),
+  rh: keep(new THREE.MeshStandardMaterial({ color: ROT.rootHi, roughness: 0.75, metalness: 0.05 })),
+  fl: skin(0x4a0e14, 0.45),
+  gl: keep(new THREE.MeshStandardMaterial({ color: ROT.glow, emissive: ROT.glowEm, emissiveIntensity: 1.3, roughness: 0.35 })),
+  mud: keep(new THREE.MeshStandardMaterial({ color: 0x1a0a0c, roughness: 0.95 })),
+});
+type RootMats = ReturnType<typeof rootMats>;
+
+/** 땅에서 솟아 가운데로 모이는 굵은 뿌리 n 가닥 (꼬여 오른다) */
+function rootArch(g: THREE.Object3D, m: RootMats, n: number, reach: number, top: V3, r: number, twist: number, seed: number): void {
+  const rnd = seeded(seed);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU + rnd() * 0.4, d = reach * (0.8 + 0.3 * rnd());
+    const foot = V(Math.cos(a) * d, -0.05, Math.sin(a) * d);
+    const mid = V(Math.cos(a + twist) * d * 0.6, top.y * (0.45 + 0.15 * rnd()), Math.sin(a + twist) * d * 0.6);
+    const hi = V(top.x + Math.cos(a + twist * 2) * r * 2, top.y * 0.85, top.z + Math.sin(a + twist * 2) * r * 2);
+    tube(g, [foot, foot.clone().lerp(mid, 0.5).add(V(0, top.y * 0.12, 0)), mid, hi, top], (t) => r * (1.25 - 0.75 * t), i % 3 ? m.rt : m.rh, 7, 14);
+  }
+}
+/** 핏빛 마디 (숨 쉬듯 부푼다) + 그 위를 감은 검은 실뿌리 */
+function bulb(g: THREE.Object3D, m: RootMats, at: V3, r: number, k: number): void {
+  g.add(mesh(ell(r * k, r * 1.25 * k, r * k, 12, 9), m.fl, at.x, at.y, at.z));
+  g.add(lit(ell(r * 0.75 * k, r * 1.0 * k, r * 0.75 * k, 10, 7), m.gl, at.x, at.y + r * 0.08, at.z));
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * TAU;
+    g.add(mesh(new THREE.TorusGeometry(r * 1.02 * k, r * 0.09, 4, 14).rotateX(Math.PI / 2 + 0.5).rotateY(a), m.rt, at.x, at.y + (i - 1) * r * 0.35, at.z));
+  }
+}
+const breath = (ph: number, k = 0.06) => 1 + (ph >= 0 ? Math.sin(ph * TAU) * k : 0);
+/** 검게 썩은 땅 원판 */
+const mire = (g: THREE.Object3D, m: RootMats, r: number) => g.add(mesh(new THREE.TorusGeometry(r * 0.55, r * 0.12, 4, 18).rotateX(Math.PI / 2).scale(1, 0.4, 1), m.mud, 0, 0.02, 0));
+
+/** 뿌리 마디: 땅에서 솟은 뿌리 여섯 가닥이 핏빛 마디 하나를 받쳐 든다 */
+const rootNode: Build = (ph) => {
+  const g = new THREE.Group(), m = rootMats();
+  mire(g, m, 1.25);
+  const top = V(0, 1.25, 0);
+  rootArch(g, m, 6, 1.05, top, 0.09, 0.7, 11);
+  bulb(g, m, V(0, 1.4, 0), 0.34, breath(ph));
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU + 0.3; spike(g, V(Math.cos(a) * 0.3, 1.55, Math.sin(a) * 0.3), V(Math.cos(a), 0.8, Math.sin(a)), 0.32, 0.05, m.rt, 4); }
+  return g;
+};
+
+/** 뿌리 군락: 마디 셋을 굵은 뿌리 열 가닥이 엉켜 받친다 */
+const rootCluster: Build = (ph) => {
+  const g = new THREE.Group(), m = rootMats();
+  mire(g, m, 1.7);
+  rootArch(g, m, 10, 1.45, V(0, 1.9, 0), 0.12, 0.9, 23);
+  const k = breath(ph);
+  bulb(g, m, V(0, 2.1, 0), 0.42, k);
+  bulb(g, m, V(0.6, 1.25, 0.35), 0.28, breath(ph + 0.33));
+  bulb(g, m, V(-0.5, 1.1, -0.45), 0.26, breath(ph + 0.66));
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU; spike(g, V(Math.cos(a) * 0.9, 0.5, Math.sin(a) * 0.9), V(Math.cos(a) * 0.6, 1, Math.sin(a) * 0.6), 0.55, 0.07, m.rh, 4); }
+  return g;
+};
+
+/** 「얽힘」: 거대한 뿌리 덤불. 땅에서 솟은 뿌리들이 서로 엇갈려 둥근 지붕을 이루고, 안에 핏빛 마디 다섯, 꼭대기에 뿌리 기둥 */
+const rootTangle: Build = (ph) => {
+  const g = new THREE.Group(), m = rootMats();
+  mire(g, m, 2.4);
+  rootArch(g, m, 9, 2.1, V(0, 2.6, 0), 0.16, 1.2, 31);
+  rootArch(g, m, 7, 1.9, V(0.2, 2.2, -0.1), 0.12, -1.0, 37);
+  tube(g, [V(0, 0, 0), V(0.15, 1.2, 0.1), V(-0.1, 2.4, 0), V(0.1, 3.4, -0.1), V(-0.2, 4.1, 0.1)], (t) => 0.3 * (1 - 0.8 * t), m.rh, 9, 16);
+  const k = breath(ph, 0.05);
+  const nodes: Array<[number, number, number, number]> = [[0, 1.3, 0, 0.5], [0.9, 0.9, 0.6, 0.3], [-0.9, 0.95, 0.4, 0.32], [0.5, 1.0, -0.95, 0.3], [-0.2, 2.9, 0.1, 0.28]];
+  nodes.forEach(([x, y, z, r], i) => bulb(g, m, V(x, y, z), r, i % 2 ? breath(ph + 0.5, 0.05) : k));
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; spike(g, V(Math.cos(a) * 1.7, 0.4, Math.sin(a) * 1.7), V(Math.cos(a) * 0.5, 1, Math.sin(a) * 0.5), 0.7, 0.09, m.rt, 4); }
+  return g;
+};
+
+/** 굶주림의 뿌리 심장: 땅에 박힌 굵은 동맥 뿌리 여덟이 받친 거대한 심장. 갈라진 틈과 핏줄이 핏빛으로 빛나며 뛴다 */
+const rootHeart: Build = (ph) => {
+  const g = new THREE.Group(), m = rootMats();
+  mire(g, m, 2.6);
+  const k = 1 + (ph >= 0 ? Math.max(0, Math.sin(ph * TAU)) ** 3 * 0.08 : 0), cy = 2.2;
+  // 동맥 뿌리: 땅에서 심장 아랫면으로
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * TAU + 0.2, d = 2.2 + (i % 2) * 0.3;
+    tube(g, [V(Math.cos(a) * d, -0.05, Math.sin(a) * d), V(Math.cos(a) * d * 0.75, 0.35, Math.sin(a) * d * 0.75), V(Math.cos(a + 0.3) * 0.9, cy - 1.1, Math.sin(a + 0.3) * 0.9), V(Math.cos(a + 0.5) * 0.4, cy - 0.4, Math.sin(a + 0.5) * 0.4)], (t) => 0.26 * (1 - 0.5 * t), i % 2 ? m.rt : m.rh, 8, 14);
+  }
+  // 심장: 살 + 안쪽 빛 + 핏줄 덩굴
+  g.add(mesh(ell(1.15 * k, 1.35 * k, 1.0 * k, 18, 14), m.fl, 0, cy, 0));
+  g.add(lit(ell(1.02 * k, 1.2 * k, 0.88 * k, 14, 10), m.gl, 0.12, cy + 0.05, 0));
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * TAU;
+    const pts = [0, 1, 2, 3, 4].map((j) => { const b = -1.1 + j * 0.55, rr = Math.cos(b * 0.9) * 1.17 * k; return V(Math.cos(a + j * 0.35) * rr, cy + Math.sin(b) * 1.36 * k, Math.sin(a + j * 0.35) * rr * 0.87); });
+    tube(g, pts, () => 0.07, m.rt, 5, 12);
+  }
+  // 꼭대기 판막 둘: 위로 솟은 굵은 관
+  for (const s of [-1, 1]) tube(g, [V(s * 0.35, cy + 1.0, 0), V(s * 0.5, cy + 1.7, s * 0.2), V(s * 0.9, cy + 2.1, s * 0.4)], (t) => 0.28 * (1 - 0.4 * t), m.rh, 9, 10);
+  for (const s of [-1, 1]) g.add(lit(new THREE.CircleGeometry(0.17, 10).rotateX(-Math.PI / 2), m.gl, s * 0.9, cy + 2.12, s * 0.4));
+  return g;
+};
+
 export const DEEP_MODELS: Record<string, Build> = {
   odr_worm: odrWorm, odr_spitter: odrSpitter, odr_digger: odrDigger, odr_eggsac: odrEggsac, odr_mouth: odrMouth,
   ksh_jaw: kshJaw, ksh_thrower: kshThrower, ksh_trapper: kshTrapper, ksh_maw: kshMaw,
   urs_tendril: ursTendril, urs_inker: ursInker, urs_bog: ursBog, urs_eye: ursEye, urs_tentacle: ursTentacle,
   // 11장 닻 둘레에서 새어 나온 굶주림의 촉수: 우르샤 촉수 모양을 빌린다
   hg_tentacle: ursTentacle,
+  // 5.11 미친 심층 무리: 같은 모양을 굶주림 색으로
+  cd_worm: corrupt(odrWorm, 101, 4), cd_spitter: corrupt(odrSpitter, 102), cd_digger: corrupt(odrDigger, 103, 7),
+  cd_eggsac: corrupt(odrEggsac, 104, 6), cd_mouth: corrupt(odrMouth, 105, 6),
+  cd_jaw: corrupt(kshJaw, 106, 4), cd_thrower: corrupt(kshThrower, 107, 4), cd_trapper: corrupt(kshTrapper, 108, 5), cd_maw: corrupt(kshMaw, 109, 7),
+  cd_tendril: corrupt(ursTendril, 110, 4), cd_inker: corrupt(ursInker, 111, 4), cd_bog: corrupt(ursBog, 112, 6), cd_eye: corrupt(ursEye, 113, 4),
+  cd_tentacle: corrupt(ursTentacle, 114, 6),
+  // 뿌리 구조물·보스
+  cd_rootNode: rootNode, cd_rootCluster: rootCluster,
+  cd_swallower: corrupt(odrWorm, 121, 9, backRoots(5, 0.7, 121)),
+  cd_blackMother: corrupt(odrEggsac, 122, 9, backRoots(6, 0.8, 122)),
+  cd_tangle: rootTangle, cd_rootHeart: rootHeart,
+  // 15~16장 보스 연전의 뿌리 짐승 (data/enemies/corruptedDeepCh15.ts)
+  cd15_maw: corrupt(kshMaw, 131, 9, backRoots(5, 0.7, 131)),
+  cd15_bog: corrupt(ursBog, 132, 9, backRoots(5, 0.7, 132)),
+  cd15_digger: corrupt(odrDigger, 133, 9, backRoots(6, 0.7, 133)),
+  cd15_core: rootCluster,
+  cd15_colossus: corrupt(odrDigger, 135, 11, backRoots(8, 0.9, 135)),
 };

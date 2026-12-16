@@ -33,7 +33,9 @@ export type UnitTag =
   /** 생체 (2.1.0 공생 기원): 생체량 변이·재생 대상 */
   | 'bio'
   /** 4.85 전장에 나오는 사령관 본인 (registry 가 영웅 유닛에 붙인다) */
-  | 'hero';
+  | 'hero'
+  /** 5.11 굶주림의 뿌리에 먹힌 것 (미친 심층 무리·뿌리 구조물): 뿌리 번짐 위에서 회복한다 */
+  | 'corrupted';
 
 /** 수정 가능한 스탯 키 */
 export type StatKey =
@@ -258,6 +260,69 @@ export interface UnitDef {
   siegeFocus?: boolean;
   /** (1.3) 보스: 체력이 비율 아래로 떨어지면 영구 강화 + 무전 한 줄. 높은 비율부터 차례로 */
   phases?: Array<{ belowHp: number; modifiers: StatModifier[]; radio?: string; spawnerMul?: number }>;
+  /** 5.11 뿌리 번짐 원천 (engine/phase3Rules.ts): 둘레에 번짐 원이 생겨 커진다. 쓰러지면 걷힌다 */
+  creep?: CreepDef;
+  /** 5.11 하위 마디를 둘레(range)에 내뻗는다: every 초마다, 그리고/또는 체력 비율(atHp)을 지날 때마다 count 개 */
+  sprout?: { unitId: Id; count: number; range: number; every?: number; atHp?: number[]; maxAlive?: number };
+  /** 5.11 굴벌레 보스: every 초마다 under 초 땅속으로 잠겨(노릴 수 없다) 나아가다, 솟을 때 둘레를 무너뜨린다 */
+  submerge?: { every: number; under: number; collapse?: { radius: number; damage: number; warn: number; blockFor?: number } };
+  /** 5.11 맥동: every 초마다 warn 초 예고 뒤 둘레 radius 안의 우리 병력에 damage */
+  pulse?: { every: number; warn: number; radius: number; damage: number };
+}
+
+/** 5.11 뿌리 번짐: maxRadius 까지 grow 초 동안 자란다. 그 위의 우리 병력은 초당 최대 체력의 drainPct 를 잃고, 'corrupted' 적은 healPct 를 회복 */
+export interface CreepDef {
+  maxRadius: number;
+  /** 다 자라는 데 걸리는 초 (기본 20) */
+  grow?: number;
+  /** 기본 0.02 (초당 최대 체력의 2%) */
+  drainPct?: number;
+  /** 기본 0.02 */
+  healPct?: number;
+  /** 원천이 쓰러진 뒤 다 걷히는 데 걸리는 초 (기본 4) */
+  retract?: number;
+  /** 있으면 체력 비율이 이 값들 아래로 떨어질 때마다 한 단계씩 넓어진다 (처음에는 번짐 없음) */
+  steps?: number[];
+}
+
+/** 5.11 땅속 길: 입구 둘(a·b)이 짝. 들어간 병력은 travel 초 뒤 반대쪽 입구로 나온다 */
+export interface TunnelDef {
+  id: Id;
+  a: Vec2;
+  b: Vec2;
+  radius: number;
+  /** 땅속을 지나는 초 (기본 3) */
+  travel?: number;
+  /** 쓸 수 있는 편 (기본 'player') */
+  side?: 'player' | 'enemy' | 'both';
+  /** 이 목표를 이룬 뒤에야 열린다 */
+  openAfter?: Id;
+  label?: string;
+}
+
+/** 5.11 무너지는 굴: warn 초 동안 예고 원이 깜빡인 뒤 안의 유닛(양편)에 damage, blockFor 초 동안 지나갈 수 없다 */
+export interface CollapseDef {
+  id?: Id;
+  /** 자리 (좌표 또는 지점 id) */
+  pos: Vec2 | Id;
+  radius: number;
+  warn: number;
+  damage: number;
+  blockFor: number;
+  /** 예고가 뜨는 시각(초). every 가 있으면 첫 시각 (기본 every) */
+  at?: number;
+  /** 되풀이 간격(초) */
+  every?: number;
+  /** 이 목표를 이룬 뒤 delay 초부터 센다 (at 은 그 뒤로부터의 초) */
+  after?: Id;
+  /** 이 목표를 이루면 더 무너지지 않는다 */
+  until?: Id;
+  /** 되풀이할 때마다 자리를 이 반지름 안에서 흔든다 */
+  spread?: number;
+  /** 'player' 면 우리 병력만 다친다 (기본 'both') */
+  hits?: 'both' | 'player';
+  /** 무너진 구멍에서 이 웨이브(fromCollapse)의 병력이 솟는다 */
+  spawnWave?: Id;
 }
 
 export type UnitRole = 'front' | 'back';
@@ -710,6 +775,8 @@ export interface MapPointDef {
   relic?: RelicKind;
   /** 지점 자체 방어포 (예: 아군 기지). 소유 진영의 적을 자동 사격 */
   turret?: { damage: number; cooldown: number; range: number };
+  /** 5.11 우리가 지키는 지점 (waypoint + hp): 처음부터 우리 것이고, 적이 부수러 온다. failConditions 의 protect 로 묶는다 */
+  ally?: boolean;
 }
 
 /** 열차/수송 궤도 등 정해진 경로 */
@@ -801,6 +868,10 @@ export interface WaveDef {
   warningLead: number;
   /** (4.16) 적 지휘 수법. 생략하면 '어려움'에서만 몇몇 웨이브가 자동으로 고른다 */
   tactic?: WaveTactic;
+  /** 5.11 이 땅속 길(TunnelDef.id)의 a 입구로 들어가 b 입구로 솟아 나온다 */
+  tunnelId?: Id;
+  /** 5.11 스스로는 시작하지 않고, 무너지는 굴(CollapseDef.spawnWave)이 무너질 때 구멍에서 솟는다 */
+  fromCollapse?: boolean;
 }
 
 /** (4.16) weakest = 수비가 얇은 내 지점, flank = 옆으로 돌아오기, muster = 다 모여서 한꺼번에 */
@@ -900,6 +971,10 @@ export interface MissionDef {
   enemyCap?: number;
   /** 5.4 외전: 궁극기 게이지가 이 배수로 찬다 */
   ultChargeMul?: number;
+  /** 5.11 땅속 길 (engine/phase3Rules.ts) */
+  tunnels?: TunnelDef[];
+  /** 5.11 무너지는 굴 */
+  collapses?: CollapseDef[];
   /** 5.4 외전 진드기 대축제: 연속 처치(콤보)를 센다. 마지막 처치 뒤 window 초 안에 다시 잡아야 이어진다 */
   combo?: { window: number };
 }
@@ -1399,6 +1474,19 @@ export interface UnitState {
   nextSpawnAt?: number;
   /** (1.3) 낳아 준 유닛 */
   parentUid?: number;
+  /** 5.11 땅속 길로 지나는 중 (피해를 받지 않는다) */
+  passage?: boolean;
+  /** 5.11 땅속 길을 다시 쓸 수 있는 시각 */
+  passageReadyAt?: number;
+  /** 5.11 내뻗어 준 뿌리 구조물 uid · 다음 내뻗기 시각 · 지난 체력 단계 수 */
+  sproutOf?: number;
+  sproutAt?: number;
+  sproutStage?: number;
+  /** 5.11 굴벌레 보스: 이 시각까지 땅속에 잠겨 있다 · 다음에 잠길 시각 */
+  submergedUntil?: number;
+  submergeAt?: number;
+  /** 5.11 다음 맥동 시각 */
+  pulseAt?: number;
   /** 제자리에 멈춰 있은 시간(초) */
   stillFor: number;
   /** 진형 유지 중 (stillFor ≥ HOLD_SECONDS) */
@@ -1567,6 +1655,8 @@ export interface BattleState {
   /** 11장 새어 나오는 굶주림: 다음 촉수 시각과 다음에 노릴 편 */
   seepNext?: number;
   seepFoe?: Side;
+  /** 5.11 땅 밑 규칙 (땅속 길·무너지는 굴·뿌리 번짐). 화면도 이것을 읽는다 */
+  p3?: Phase3State;
   /** 4.81 시설별 마지막으로 본 주인 (빼앗고 빼앗길 때 무전) */
   relicOwner?: Record<Id, Side | null>;
   /** (3.48) 작전 변수: 공세 규모·간격 배율 */
@@ -1745,3 +1835,15 @@ export const inCocoon = (u: { buffs: Array<{ key?: string; since?: number }> }, 
   const p = morphOf(u, time);
   return p >= 0 && p < 1;
 };
+
+/** 5.11 땅 밑 규칙 상태 */
+export interface Phase3State {
+  /** 무너지는 굴 정의별 다음 예고 시각 (키: id 또는 c<순번>) */
+  next: Record<string, number>;
+  /** 예고 중이거나 뚫려 있는 구멍. hitAt 전 = 예고, hitAt ~ openUntil = 구멍 (blockFor 0 이면 맥동: 구멍 없음) */
+  holes: Array<{ pos: Vec2; radius: number; warnAt: number; hitAt: number; openUntil: number; damage: number; hits: 'both' | 'player'; hit: boolean; spawnWave?: Id; source?: number; follow?: number }>;
+  /** 뿌리 번짐 원: 원천 uid, 자리, 지금 반지름, 최대 반지름, 원천이 살아 있는가 */
+  creeps: Array<{ uid: number; x: number; y: number; r: number; max: number; alive: boolean; drainPct: number; healPct: number; grow: number; retract: number }>;
+  /** 다음 번짐 피해·회복 시각 */
+  creepTickAt: number;
+}
