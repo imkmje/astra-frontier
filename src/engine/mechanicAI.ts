@@ -16,6 +16,7 @@ import { canPlaceFrame } from './field';
 import { liveBells, readyBells, ringBell } from './bell';
 import { liveStakes, stakeScore } from './stake';
 import { heaviestFoes, panFull, releaseScales } from './aurea';
+import { exitUnit, liveTraps, swallowable } from './rift';
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const centroid = (us: UnitState[]): Vec2 => ({
@@ -364,6 +365,36 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       const c = centroid(fighting);
       if (liveBells(s, who).some((b) => d2(b.unit.pos, c) < 260 * 260)) return false;
       return use(c) || use(fighting[0].pos);
+    }
+    case 'riftTrap': {
+      // (5.16) 틈 덫: ① 출구는 내 병력 무리 한가운데(조금 기지 쪽)에 — 무리가 멀리 옮겨 가면 따라 옮긴다 (잠김이 풀리고 12초 뒤부터)
+      //               ② 덫은 다가오는 적과 내 무리 사이, 삼킬 수 있는 적이 둘 이상 몰린 길목에 (이미 열린 덫이 덮는 곳은 아낀다)
+      const army = mine.filter((u) => !unitById.get(u.defId)?.tags.includes('structure'));
+      if (!army.length) return false;
+      const c = centroid(army);
+      const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase')?.pos ?? c;
+      const bl = Math.hypot(base.x - c.x, base.y - c.y) || 1;
+      const home = { x: c.x + ((base.x - c.x) / bl) * Math.min(80, bl), y: c.y + ((base.y - c.y) / bl) * Math.min(80, bl) };
+      const ex = exitUnit(s, who);
+      if ((!ex || d2(ex.pos, c) > 420 * 420) && (st.riftLockUntil ?? -99) + 12 < s.time) {
+        st.riftExitMode = true;
+        const ok = use(home) || use(c);
+        st.riftExitMode = false;
+        if (ok) return true;
+      }
+      if (st.charge < 1) return false;
+      const traps = liveTraps(s, who).filter((t) => t.readyAt <= s.time);
+      const foes = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && !e.riftHeld && army.some((u) => d2(u.pos, e.pos) < 600 * 600));
+      if (!foes.length) return false;
+      const fc = centroid(foes);
+      const lerp = (t: number): Vec2 => ({ x: c.x + (fc.x - c.x) * t, y: c.y + (fc.y - c.y) * t });
+      let best: Vec2 | null = null, bs = 1;
+      for (const p of [lerp(0.45), lerp(0.6), lerp(0.8), fc, ...foes.slice(0, 16).map((e) => e.pos)]) {
+        if (traps.some((t) => d2(t.unit.pos, p) < 90 * 90)) continue;
+        const sc = swallowable(s, p, 170) + swallowable(s, p, m.radius + 12) * 2;
+        if (sc > bs && mechanicTargetValid(s, ctx, p, who)) { bs = sc; best = p; }
+      }
+      return use(best);
     }
     case 'echoStake': {
       // (5.14) 울림 말뚝: 보스가 가까우면 보스 곁에 먼저(땅속에 잠기는 보스를 끌어올린다), 아니면 맞붙은 곳의 적 쪽에.

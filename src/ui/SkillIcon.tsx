@@ -187,6 +187,26 @@ const ICONS: Record<string, ReactElement> = {
     <path d="M6 20l6 4-6 4Z" {...F} />
     <path d="M30 12l5-1-2 4ZM36 22l5 2-5 2ZM30 34l5 3-5 1Z" {...SOLID} />
   </>),
+  // 5.16 미로: 되돌리기(뒤로 휘는 화살과 틈) · 접힌 길(두 틈을 잇는 점선) · 어지럼 파동(소용돌이 물결)
+  mr_rewind: (<>
+    <rect x="28" y="20" width="12" height="12" transform="rotate(45 34 26)" {...F} />
+    <rect x="28" y="20" width="12" height="12" transform="rotate(45 34 26)" />
+    <path d="M26 14C16 10 8 16 8 26" />
+    <path d="M4 22l4 5 5-4" />
+    <path d="M16 38h10" {...DASH} />
+  </>),
+  mr_fold: (<>
+    <rect x="5" y="30" width="10" height="10" transform="rotate(45 10 35)" {...F} />
+    <rect x="5" y="30" width="10" height="10" transform="rotate(45 10 35)" />
+    <rect x="33" y="8" width="10" height="10" transform="rotate(45 38 13)" {...F} />
+    <rect x="33" y="8" width="10" height="10" transform="rotate(45 38 13)" />
+    <path d="M14 31C18 18 26 26 33 17" {...DASH} />
+  </>),
+  mr_dizzy: (<>
+    <path d="M24 24c0-2 2-3 3-2s1 4-2 5-6-1-6-5 4-7 8-7 9 4 8 10-6 10-12 10-12-5-12-12" />
+    <circle cx="24" cy="24" r="3" {...SOLID} />
+    <path d="M8 10l2 2M40 10l-2 2M24 4v3" />
+  </>),
   ech_wail: (<>
     <path d="M14 40V20a10 10 0 0 1 20 0v20l-4-3-3 3-3-3-3 3-3-3Z" {...F} />
     <path d="M14 40V20a10 10 0 0 1 20 0v20l-4-3-3 3-3-3-3 3-3-3Z" />
@@ -708,7 +728,7 @@ const ALIAS: Record<string, string> = {
   ves_deputySpore: 'ves_sporeBurst', lin_deputyWard: 'lin_iceWard',
   lgn_deputyGuardWall: 'lgn_guardWall', srp_deputyStrafe: 'srp_strafingRun', mrg_deputyTurret: 'mrg_dropTurrets',
   sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage', brn_deputyStomp: 'brn_stomp', lnx_deputyStrike: 'lnx_dive', vlo_deputyWave: 'vlo_wave', ion_deputySlash: 'ion_slash', cha_deputyToll: 'cha_toll', hlv_deputyThrow: 'hlv_throw', mar_deputyJet: 'mar_jet', ign_deputyBreath: 'ign_breath', zrk_deputyStomp: 'zrk_stomp', odr_deputyQuake: 'odr_quake', ksh_deputyLure: 'ksh_lure', urs_deputyCoil: 'urs_coil', exm_deputyVerdict: 'exm_verdict',
-  ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field', oy_deputyToll: 'oy_toll', tr_deputyTremor: 'tr_tremor', au_deputyShift: 'au_shift',
+  ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field', oy_deputyToll: 'oy_toll', tr_deputyTremor: 'tr_tremor', au_deputyShift: 'au_shift', mr_deputyDizzy: 'mr_dizzy',
 };
 const artOf = (id: string) => ICONS[id] ?? ICONS[ALIAS[id] ?? ''];
 

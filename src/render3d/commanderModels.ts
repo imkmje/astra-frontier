@@ -337,6 +337,95 @@ function orrColossus(ph: number): THREE.Group {
   return g;
 }
 
+/* ───────────── 미로 (5.16 「틈 장난꾼」): 위상 공통 몸(무광 검은 면 · 별빛 허공 · 청록 솔기) ─────────────
+ * 미로의 병력은 장난감처럼 접힌 공간 조각이다. 정찰기 = 접힌 종이비행기, 사수 = 떠 있는 거울 프리즘, 문지기 = 걸어 다니는 문짝.
+ * 덫 = 바닥에 열린 작은 네모 틈, 출구 = 접힌 문틀. */
+
+/** 바닥에 누운 네모 테: 솔기 막대 넷 (한 변 길이 w) */
+function seamSquare(g: THREE.Group, m: THREE.Material, w: number, y: number, t = 0.06): void {
+  const o = new THREE.Group(); o.position.y = y; o.rotation.y = Math.PI / 4; g.add(o);
+  for (const [x, z, rot] of [[w / 2, 0, 0], [-w / 2, 0, 0], [0, w / 2, 1], [0, -w / 2, 1]] as const) {
+    const b = lit(new THREE.BoxGeometry(t, t, w + t), m, x, 0, z);
+    if (rot) b.rotation.y = Math.PI / 2;
+    o.add(b);
+  }
+}
+
+/** 틈 정찰기: 두 장으로 접힌 검은 종이비행기. 접힌 등줄기에 솔기, 꼬리에 별빛 허공 */
+function mrScout(ph: number): THREE.Group {
+  const P = phaseSet(0x1b2236);
+  const g = new THREE.Group(); const y = hoverY(ph, 0.9);
+  for (const sgn of [-1, 1]) {
+    const w = cutPlane(1.5, 0.9, P); w.position.set(-0.7, y, 0); w.rotation.set(Math.PI / 2 + sgn * 0.35, 0, 0); g.add(w);
+  }
+  g.add(lit(new THREE.BoxGeometry(1.45, 0.03, 0.03), P.seam, 0.02, y + 0.02, 0));
+  g.add(mesh(new THREE.OctahedronGeometry(0.16, 0), P.hole, -0.55, y + 0.06, 0));
+  stars(g, P.star, -0.55, y + 0.06, 0, 0.22, 4, 0.7);
+  const ghost = cutPlane(1.5, 0.9, { ...P, body: echoMat(0.16), seam: echoMat(0.1) }); ghost.position.set(-0.95, y + 0.05, 0.08); ghost.rotation.x = Math.PI / 2; g.add(ghost);
+  return g;
+}
+
+/** 굴절 사수: 썰린 방추 몸 + 앞에 떠 있는 거울 프리즘(빛을 한 번 꺾는다) + 양옆 거울판 */
+function mrRefractor(ph: number): THREE.Group {
+  const P = phaseSet(0x19203a), core = glowMat(0x7fe9ff, 2.6);
+  const g = new THREE.Group(); const y = hoverY(ph, 1.05);
+  const body: Array<[(h: number) => THREE.BufferGeometry, number]> = [[hexP(0.3, 0.12), 0.3], [hexP(0.32, 0.3), 0.32], [hexP(0.1, 0.32), 0.3]];
+  sliced(g, P, body, 0, y - 0.6, 0, 1.25, 0.05, echoMat(0.12));
+  const t = ph >= 0 ? ph * TAU : 0;
+  const prism = new THREE.Group(); prism.position.set(0.62, y + 0.25, 0); prism.rotation.set(0.4, t * 0.25, 0.5); g.add(prism);
+  prism.add(mesh(new THREE.OctahedronGeometry(0.24, 0), P.hole));
+  prism.add(lit(new THREE.OctahedronGeometry(0.27, 0), echoMat(0.22)));
+  prism.add(lit(new THREE.IcosahedronGeometry(0.07, 0), core));
+  for (const sgn of [-1, 1]) foldPlate(g, P, 0.2, 0.15, y + 0.3, sgn * 0.48, sgn * 0.9, 0.2);
+  g.add(lit(new THREE.RingGeometry(0.3, 0.4, 6).rotateX(-Math.PI / 2), core, 0, 0.05, 0));
+  return g;
+}
+
+/** 위상 문지기: 썰린 검은 덩이 위에 세운 두꺼운 문짝. 문 가운데 별빛 허공, 테두리에 솔기 */
+function mrWarden(ph: number): THREE.Group {
+  const P = phaseSet(0x161b2a), core = glowMat(0x7fe9ff, 2.2);
+  const g = new THREE.Group(); const y = hoverY(ph, 0.75);
+  const body: Array<[(h: number) => THREE.BufferGeometry, number]> = [[hexP(0.75, 0.55), 0.7], [hexP(0.7, 0.75), 0.7]];
+  sliced(g, P, body, 0, y - 0.45, 0, 0.9, 0.05, echoMat(0.1));
+  const door = new THREE.Group(); door.position.set(0.55, y + 1.15, 0); g.add(door);
+  door.add(mesh(new THREE.BoxGeometry(0.22, 1.9, 1.3), P.body));
+  door.add(mesh(new THREE.PlaneGeometry(0.85, 1.35).rotateY(Math.PI / 2), voidMat(THREE.DoubleSide), 0.12, 0, 0));
+  for (const [z, h] of [[0.66, 1.92], [-0.66, 1.92]] as const) door.add(lit(new THREE.BoxGeometry(0.24, h, 0.04), P.seam, 0, 0, z));
+  for (const yy of [0.96, -0.96]) door.add(lit(new THREE.BoxGeometry(0.24, 0.04, 1.34), P.seam, 0, yy, 0));
+  for (let i = 0; i < 6; i++) { const a = i * 2.1; door.add(lit(new THREE.OctahedronGeometry(0.03, 0), P.star, 0.13, Math.sin(a) * 0.5, Math.cos(a) * 0.3)); }
+  const t = ph >= 0 ? ph * TAU : 0;
+  for (let i = 0; i < 2; i++) foldPlate(g, P, 0.18, -0.3, y + 1.3 + 0.08 * Math.sin(t + i * 2), (i ? 1 : -1) * 0.55, 0.3, 0.5);
+  g.add(lit(new THREE.RingGeometry(0.62, 0.74, 6).rotateX(-Math.PI / 2), core, 0, 0.05, 0));
+  return g;
+}
+
+/** 틈 덫: 바닥에 열린 작은 네모 틈. 안은 별빛 허공, 테는 청록 솔기 */
+function mrTrap(): THREE.Group {
+  const P = phaseSet(0x141a28);
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.PlaneGeometry(1.3, 1.3).rotateX(-Math.PI / 2).rotateY(Math.PI / 4), voidMat(), 0, 0.04, 0));
+  seamSquare(g, P.seam, 1.35, 0.06);
+  seamSquare(g, echoMat(0.25), 1.75, 0.05, 0.04);
+  stars(g, P.star, 0, 0.08, 0, 0.35, 6, 0.3);
+  return g;
+}
+
+/** 틈 출구: 접힌 문틀. 기둥 둘(썰린 조각)과 상인방 사이로 별빛 허공이 보이고, 옆으로 한 겹 비껴 겹친다 */
+function mrExit(ph: number): THREE.Group {
+  const P = phaseSet(0x161c2c), core = glowMat(0x7fe9ff, 2.4);
+  const g = new THREE.Group();
+  for (const z of [-0.9, 0.9]) sliced(g, P, [[hexP(0.16, 0.2), 0.18], [hexP(0.16, 0.16), 0.17], [hexP(0.12, 0.16), 0.15]], 0, 0, z, 2.6, 0.03);
+  g.add(mesh(new THREE.BoxGeometry(0.34, 0.28, 2.2), P.body, 0, 2.72, 0));
+  g.add(lit(new THREE.BoxGeometry(0.36, 0.04, 2.24), P.seam, 0, 2.58, 0));
+  g.add(mesh(new THREE.PlaneGeometry(1.55, 2.45).rotateY(Math.PI / 2), voidMat(THREE.DoubleSide), 0, 1.28, 0));
+  for (let i = 0; i < 9; i++) { const a = i * 2.4; g.add(lit(new THREE.OctahedronGeometry(0.035, 0), P.star, (i % 2 ? 1 : -1) * 0.03, 1.3 + Math.sin(a) * 0.9, Math.cos(a) * 0.6)); }
+  const ghost = lit(new THREE.BoxGeometry(0.1, 2.7, 2.1), echoMat(0.12), -0.25, 1.35, 0.15); g.add(ghost);
+  const t = ph >= 0 ? ph * TAU : 0;
+  g.add(lit(new THREE.TorusGeometry(0.42, 0.03, 3, 24).rotateY(Math.PI / 2), core, 0.05, 1.3 + 0.05 * Math.sin(t), 0));
+  seamSquare(g, P.seam, 1.6, 0.04);
+  return g;
+}
+
 /* ───────────── 이온 (4.55 → 4.72): 공간을 벤 칼날. 병력은 이온이 벤 틈에서 떨어져 나온 공간 조각 ───────────── */
 
 /** 얇게 썰린 단면 한 장: 검은 삼각 판, 가장자리만 청록으로 빛난다. 길이 방향 = +x */
@@ -3114,6 +3203,11 @@ export const COMMANDER_MODELS: Record<string, Build> = {
   ion_needle: ionNeedle,
   ion_warden: ionWarden,
   ion_shade: ionShade,
+  mr_scout: mrScout,
+  mr_refractor: mrRefractor,
+  mr_warden: mrWarden,
+  mr_trap: mrTrap,
+  mr_exit: mrExit,
   vlo_knight: veloKnight,
   vlo_squire: veloSquire,
   vlo_archer: veloArcher,

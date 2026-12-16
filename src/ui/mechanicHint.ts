@@ -93,6 +93,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'bell-ready', now: true, title: '흐느끼는 종 준비 완료', text: '깜빡이는 [종 세우기]를 누른 뒤, 내 병력이 싸우는 곳 가까이를 누르세요. 종이 서면 지도에서 그 종을 직접 누르거나 장치 단추를 눌러 울립니다. 종소리를 들은 적은 겁에 질려 달아나고, 공포가 풀린 뒤에도 한동안 피해를 더 받습니다.' }
         : { key: 'bell-charge', now: false, title: '오연의 고유 장치: 흐느끼는 종', text: '[흐느끼는 종] 막대가 다 차면 싸우는 곳에 장례 종을 세울 수 있어요(최대 2개). 병력을 한꺼번에 몰고 다녀도 괜찮아요. 적이 몰려들면 종을 눌러 울리기만 하면 됩니다.' };
+    case 'riftTrap':
+      return s.mechanic.charge >= 1
+        ? { key: 'rift-ready', now: true, title: '틈 덫 준비 완료', text: '깜빡이는 [덫 놓기]를 누른 뒤, 적이 지나갈 길목을 누르세요. 밟은 적은 틈에 삼켜졌다가 출구로 굴러 나와 잠깐 어지럽습니다. 출구는 집결지에 두세요. 굴절 사수들이 기다리는 곳이 곧 사격장이 됩니다. 조준 띠의 [출구 옮기기]로 옮길 수 있어요(옮기면 6초 잠김).' }
+        : { key: 'rift-charge', now: false, title: '미로의 고유 장치: 틈 덫', text: '[틈 덫] 막대가 다 차면 길목에 보이지 않는 덫을 놓을 수 있어요(최대 5개). 덫이 삼킨 적은 출구(놓지 않았으면 집결지)로 나옵니다. 출구를 집결지 사격장에 두고, 덫은 적이 오는 길에 깔아 두세요. 큰 적과 보스는 삼키지 못하고 느려지기만 합니다.' };
     case 'echoStake':
       return s.mechanic.charge >= 1
         ? { key: 'stake-ready', now: true, title: '울림 말뚝 준비 완료', text: '깜빡이는 [울림 말뚝]을 누른 뒤, 내 병력이 싸우는 곳 앞쪽을 누르세요. 말뚝 둘레의 적은 받는 피해가 늘고, 땅속이나 그늘에 숨지 못합니다. 테레스는 말뚝 곁의 적을 더 멀리서 맞힙니다.' }

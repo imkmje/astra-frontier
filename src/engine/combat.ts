@@ -88,6 +88,12 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.stakedUntil !== undefined && u.stakedUntil > s.time) dmg *= 1 + (u.stakeVuln ?? 0);
   // 5.15 저울추 수호기 (아우레아): 곁의 다친 아군이 많을수록 덜 맞는다
   if (u.weightGuard) dmg *= 1 - u.weightGuard;
+  // 5.16 굴절 (미로 굴절 사수): 어지러운 적은 더 아프게 맞는다
+  if (u.dazedUntil !== undefined && u.dazedUntil > s.time && attackerUid !== null && attackerUid >= 0) {
+    const by = s.units.find((x) => x.uid === attackerUid);
+    const bonus = by ? unitById.get(by.defId)?.projectile.dazedBonus : undefined;
+    if (bonus) dmg *= 1 + bonus;
+  }
   // 4.47 결투: 결투 상대에게서는 더 세게, 다른 적에게서는 덜 맞는다
   if (u.duel && s.time < u.duel.until) dmg *= attackerUid === u.duel.partner ? u.duel.partnerMul : u.duel.otherMul;
   // 위상 회피 (3.5 위상 기원): 일정 간격마다 큰 공격 한 번을 몸을 비켜 흘린다. 장판처럼 잔피해(5 미만)에는 쓰지 않는다
@@ -393,7 +399,7 @@ export function findNearestEnemy(s: BattleState, u: UnitState, range: number): U
   let passive: UnitState | null = null;
   let passiveD = range * range;
   for (const o of s.units) {
-    if (o.side === u.side || o.hp <= 0) continue;
+    if (o.side === u.side || o.hp <= 0 || o.riftHeld) continue;
     const d = dist2(o.pos, u.pos) - o.radius * o.radius;
     // 숨은 유닛(일식 속·은신 병종)은 가까이 와야 보인다
     if (o.veiledUntil !== undefined && o.veiledUntil > s.time && !(o.exposedUntil !== undefined && o.exposedUntil > s.time)
@@ -484,6 +490,8 @@ export function updateWeapons(s: BattleState, ctx: BattleCtx, units: Map<number,
     if (u.buffs.length && inCocoon(u, s.time)) continue;
     // 5.13 공포에 질린 적은 쏘지도 고치지도 않는다
     if (u.fearUntil !== undefined && s.time < u.fearUntil) continue;
+    // 5.16 틈 속에 삼켜졌거나 큰 미로에서 헤매는 적도 쏘지 않는다
+    if (u.riftHeld || (u.wanderUntil !== undefined && s.time < u.wanderUntil)) continue;
 
     // 수리 드론: 가장 많이 다친 아군 수리
     if (u.stats.healPerSecond) {

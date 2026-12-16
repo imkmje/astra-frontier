@@ -4,6 +4,7 @@
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
 import { fleeStep, updateFear } from './fear';
+import { wanderStep } from './rift';
 import { josa } from './josa';
 import { enemyCapped, updateSideOps } from './sideOps';
 import { updateRelics } from './relics';
@@ -1032,6 +1033,14 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
   // 5.6 혈흔 추적: 크쉬르 병력은 표식 붙은 적에게 빨리 달려든다
   if (u.targetUid !== null && u.side === 'player') speed *= huntHaste(s, u, units.get(u.targetUid));
   // 5.13 공포 (오연): 공격을 멈추고 근원에서 달아난다. 명령은 그대로 두었다가 풀리면 잇는다 (경로 유닛은 느려지기만 해서 여기 오지 않는다)
+  // 5.16 틈 속에 삼켜진 적은 아무것도 하지 않는다 (출구로 나올 때까지)
+  if (u.riftHeld) { u.vel.x = 0; u.vel.y = 0; return; }
+  // 5.16 큰 미로 (미로): 명령을 잃고 헤맨다 (경로 유닛은 느려지기만 해서 여기 오지 않는다)
+  if (u.wanderUntil !== undefined && s.time < u.wanderUntil && u.order.type !== 'followPath') {
+    wanderStep(s, ctx, u, speed, dt, isAir(u));
+    if (u.vel.x !== 0 || u.vel.y !== 0) u.facing = rotateToward(u.facing, Math.atan2(u.vel.y, u.vel.x), 6 * dt);
+    return;
+  }
   if (u.fearUntil !== undefined && s.time < u.fearUntil && u.order.type !== 'followPath') {
     fleeStep(s, ctx, u, speed, dt, isAir(u));
     if (u.vel.x !== 0 || u.vel.y !== 0) u.facing = rotateToward(u.facing, Math.atan2(u.vel.y, u.vel.x), 6 * dt);
@@ -1178,6 +1187,9 @@ function onPathEnd(s: BattleState, ctx: BattleCtx, u: UnitState, firstPointId: I
  * 3.10: 예전엔 모든 유닛 쌍을 비교했다(300기면 4만 5천 쌍). 이제 칸(격자)에 나눠 담고
  * 이웃 칸끼리만 비교한다. 쌍을 처리하는 순서는 예전과 같게(앞 번호부터) 맞춰 결과가 거의 그대로다.
  */
+/** 5.16 몸이 없는 바닥 표시 (미로의 덫·출구) */
+const NO_BODY = new Set(['mr_trap', 'mr_exit']);
+
 function separate(s: BattleState): void {
   const us = s.units;
   const n = us.length;
@@ -1196,7 +1208,8 @@ function separate(s: BattleState): void {
   const grid = new Map<number, number[]>();
   const keyOf = (x: number, y: number) => (Math.floor(x / cell) + 4096) * 8192 + (Math.floor(y / cell) + 4096);
   for (let i = 0; i < n; i++) {
-    if (us[i].hp <= 0) continue;
+    // 5.16 바닥에 깔린 틈(덫·출구)과 틈 속에 삼켜진 적은 몸이 없다
+    if (us[i].hp <= 0 || us[i].riftHeld || NO_BODY.has(us[i].defId)) continue;
     const k = keyOf(us[i].pos.x, us[i].pos.y);
     const b = grid.get(k);
     if (b) b.push(i); else grid.set(k, [i]);
@@ -1204,7 +1217,7 @@ function separate(s: BattleState): void {
   const near: number[] = [];
   for (let i = 0; i < n; i++) {
     const a = us[i];
-    if (a.hp <= 0) continue;
+    if (a.hp <= 0 || a.riftHeld || NO_BODY.has(a.defId)) continue;
     const cx = Math.floor(a.pos.x / cell) + 4096, cy = Math.floor(a.pos.y / cell) + 4096;
     near.length = 0;
     for (let ox = -1; ox <= 1; ox++) for (let oy = -1; oy <= 1; oy++) {

@@ -169,6 +169,8 @@ export interface ProjectileDef {
   chainFeared?: number;
   /** 5.15 빛의 서기 (아우레아): 쏠 때마다 곁(radius)의 가장 다친 아군 하나가 체력 amount 를 되찾는다 */
   mend?: { amount: number; radius: number };
+  /** 5.16 굴절 (미로 굴절 사수): 어지러운(dazed) 적에게 피해 + 이 비율 */
+  dazedBonus?: number;
 }
 
 /* ────────────────────────────── 유닛 ────────────────────────────── */
@@ -387,6 +389,16 @@ export type Effect =
   | { kind: 'strip'; radius: number; duration: number; damageTaken: number }
   /** 5.15 정산 (아우레아): 천칭에서 더 찬 접시를 min 비율 이상이면 미리 비운다. 효과 = 찬 비율 × ratio */
   | { kind: 'settle'; ratio: number; min: number }
+  /** 5.16 되돌리기 (미로): 반지름 안 적을 내 기지 → 그곳 방향(적이 온 쪽)으로 distance 만큼 옮기고 daze 초 어지럽힌다.
+   *  보스·큰 적·경로를 따라가는 적은 옮기지 않고 slow 초 느려진다. 시설은 받지 않는다 */
+  | { kind: 'sendBack'; radius: number; distance: number; daze: number; slow: number }
+  /** 5.16 접힌 길 (미로): 시작점(반지름 radius)에 들어선 내 병력이 length 앞 끝점으로 건너간다. duration 초 동안 열린다 */
+  | { kind: 'foldPath'; length: number; radius: number; duration: number }
+  /** 5.16 어지럼 파동 (미로): 반지름 안 적이 seconds 초 어지러워 움직이지도 쏘지도 못한다 (보스는 0.4배) */
+  | { kind: 'daze'; radius: number; seconds: number }
+  /** 5.16 큰 미로 (미로 궁극기): duration 초 동안 반지름 안 적은 명령을 잃고 헤맨다(쏘지 않음). 보스·경로 적은 느려지기만.
+   *  안의 내 병력은 받는 피해 -guard */
+  | { kind: 'maze'; radius: number; duration: number; guard: number }
   | { kind: 'buff'; modifiers: StatModifier[]; duration: number; radius?: number /* 생략 시 전역 */ }
   | { kind: 'heal'; amount: number; radius?: number; filter?: UnitFilter }
   | { kind: 'grantResource'; resource: Partial<ResourceCost> }
@@ -737,6 +749,11 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 5.14 울림 말뚝 (테레스): 충전(recharge)이 차면 아군 곁(maxDistance)에 말뚝(stakeId, 부술 수 있는 시설)을 박는다 (maxStakes 개, 넘치면 가장 오래된 말뚝이 무너진다).
    *  말뚝 둘레(radius)의 적은 받는 피해 + vuln, 숨지 못한다(땅속 보스도 솟는다). 영웅의 stakeReach 사거리 보너스도 이 둘레의 적에게만 */
   | { type: 'echoStake'; stakeId: Id; recharge: number; maxDistance: number; maxStakes: number; radius: number; vuln: number }
+  /** 5.16 틈 덫 (미로): 충전(recharge)이 차면 아군 곁(maxDistance)에 덫(trapId)을 놓는다 (maxTraps 개, 넘치면 가장 오래된 것이 닫힌다).
+   *  덫(반지름 radius)을 밟은 적을 삼키고(덫마다 capacity 마리, 다 차면 reopen 초 닫힘), 삼킨 적은 출구(exitId)로 나와 daze 초 어지럽다.
+   *  큰 적·보스·경로 적은 삼키지 않고 bigSlow 초 느려진다. 출구를 옮기면 lock 초 동안 내보내지 못하고 쌓아 둔다 */
+  | { type: 'riftTrap'; trapId: Id; exitId: Id; recharge: number; maxDistance: number; maxTraps: number; radius: number; capacity: number;
+      reopen: number; daze: number; bigSlow: number; lock: number }
   /** 5.5 심연 촉수 (우르샤): 아군 곁(maxDistance)에 거대 촉수(unitId)가 솟는다. 솟을 때 둘레(grabRadius)의 가장 큰 적 하나를 bind 초 묶는다 */
   | { type: 'tentacle'; unitId: Id; recharge: number; maxDistance: number; grabRadius: number; bind: number }
   /** 5.6 야전 축조 (모르간): 아군 곁(maxDistance)에 비계(frameId)를 세우면 가까운 공병(engineerId) crew 기까지 걸어가 짓는다.
@@ -1148,6 +1165,14 @@ export interface MechanicState {
   beacon: Vec2 | null;
   /** 5.13 흐느끼는 종 (오연): 세운 종 uid 와 다시 울릴 수 있는 시각 (오래된 것부터) */
   bells?: Array<{ uid: number; readyAt: number }>;
+  /** 5.16 틈 덫 (미로): 놓은 덫 uid · 다시 열리는 시각 · 이번에 삼킨 수 (오래된 것부터) */
+  traps?: Array<{ uid: number; readyAt: number; n: number }>;
+  /** 5.16 출구 (미로): 출구 유닛 uid, 출구를 옮긴 뒤 잠긴 시각까지, 조준이 출구 놓기인가 */
+  riftExit?: number;
+  riftLockUntil?: number;
+  riftExitMode?: boolean;
+  /** 5.16 덫이 삼킨 적 수 (도전 과제·결과 집계) */
+  riftSwallowed?: number;
   /** 5.14 울림 말뚝 (테레스): 박은 말뚝 uid (오래된 것부터) */
   stakes?: number[];
   /** 5.15 천칭 (아우레아): 왼쪽(받은 피해)·오른쪽(준 피해) 접시, 저마다 다시 쌓이기 시작하는 때 */
@@ -1465,6 +1490,16 @@ export interface UnitState {
   /** 5.15 저울추 수호기: 지금 받는 피해를 이만큼 줄인다 (곁의 다친 아군 수로 0.5초마다 다시 셈) */
   weightGuard?: number;
   fearFrom?: Vec2;
+  /** 5.16 틈 덫에 삼켜져 틈 속에 있다 (보이지 않고 맞지 않으며 움직이지 못한다). releaseAt 뒤 출구가 잠겨 있지 않으면 나온다 */
+  riftHeld?: { who: MechanicOwner; releaseAt: number };
+  /** 5.16 어지러움 (미로): 이 시각까지 움직이지도 쏘지도 못한다 (굴절 사수가 더 세게 친다) */
+  dazedUntil?: number;
+  /** 5.16 큰 미로: 이 시각까지 명령을 잃고 헤맨다 (쏘지 않음). wanderDir 쪽으로 걷다가 wanderTurn 에 방향을 바꾼다 */
+  wanderUntil?: number;
+  wanderDir?: number;
+  wanderTurn?: number;
+  /** 5.16 접힌 길로 마지막에 건넌 시각 (곧바로 되건너지 않게) */
+  foldedAt?: number;
   /** 5.14 울림 말뚝 곁: 이 시각까지 받는 피해 × (1 + stakeVuln), 숨지 못한다 */
   stakedUntil?: number;
   stakeVuln?: number;
@@ -1646,6 +1681,8 @@ export interface ActiveEffectState {
   pushed?: number[];
   /** 4.75 기름 웅덩이에 불이 붙어 터진 때(elapsed). 그림이 보도록 잠깐 더 남았다가 사라진다 */
   ignited?: number;
+  /** 5.16 접힌 길의 끝점 (처음 틱에 정한다) */
+  foldTo?: Vec2;
   /** 4.48 궁극기에서 나온 효과 (보스 피해 절반) */
   ult?: boolean;
   /** 4.49 궁극기에서 부른 병력의 주인 (AI 아군 궁극기는 AI 아군 병력으로) */

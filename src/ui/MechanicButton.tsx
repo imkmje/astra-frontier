@@ -28,6 +28,7 @@ import { liveBells, readyBells, ringAll } from '../engine/bell';
 import { liveStakes } from '../engine/stake';
 import { pansOf, releaseScales } from '../engine/aurea';
 import type { BattleCtx } from '../engine/combat';
+import { exitLocked, trapStatus } from '../engine/rift';
 
 interface Props {
   state: BattleState;
@@ -389,6 +390,20 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
       if (!ready) { onToast('울림 말뚝 충전 중입니다'); return; }
       onAim();
     };
+  } else if (m.type === 'riftTrap') {
+    // 5.16 미로: 충전이 차 있으면 덫 놓기, 아니면 출구 옮기기 (조준 띠에서 서로 바꿀 수 있다)
+    const t = trapStatus(s);
+    const canTrap = s.mechanic.charge >= 1;
+    fill = s.mechanic.charge;
+    ready = true;
+    title = canTrap ? '덫 놓기' : '출구 옮기기';
+    const tag = ` · 덫 ${t.open}/${t.total}${t.held ? ` · 틈 속 ${t.held}` : ''}`;
+    sub = canTrap ? `놓을 수 있음${tag}` : exitLocked(s) ? `출구 잠김${tag}` : `충전 ${Math.floor(s.mechanic.charge * 100)}%${tag}`;
+    onClick = () => {
+      s.mechanic.riftExitMode = !canTrap;
+      if (!canTrap) onToast('덫 충전 중입니다. 출구를 옮길 곳을 누르세요 (옮기면 잠깐 잠깁니다)');
+      onAim();
+    };
   } else if (m.type === 'wailingBell') {
     // 5.13 오연: 충전이 차 있으면 종을 세우고, 아니면 울릴 수 있는 종을 모두 울린다 (태블릿에서 종을 직접 눌러도 울림)
     const bells = liveBells(s);
@@ -504,6 +519,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'soulHarvest' ? `막대가 다 차면 버튼을 누른 뒤 카론 곁(${m.castRange} 안)의 한 곳을 누르기. 그 둘레의 내 병력 가운데 약한 것부터 ${m.maxUnits}기를 바칩니다`
     : m.type === 'echoStake' ? `막대가 다 차면 버튼을 누른 뒤 아군 곁(${m.maxDistance} 안)을 눌러 말뚝을 박습니다(최대 ${m.maxStakes}개, 넘치면 가장 오래된 것이 무너짐). 말뚝 둘레(${m.radius})의 적은 받는 피해가 ${Math.round(m.vuln * 100)}% 늘고 숨지 못하며, 테레스는 그 적에게 더 멀리 닿습니다`
     : m.type === 'scales' ? `버튼 아래 막대 두 줄: 가운데에서 왼쪽으로 차는 것이 왼쪽 접시(내 병력이 받은 피해), 오른쪽으로 차는 것이 오른쪽 접시(내 편이 준 피해)입니다. 버튼의 '좌 ○% · 우 ○%'도 같은 뜻입니다. 접시가 가득 차면(${m.capacity}) 버튼을 눌러 비우기 (조준 없음, 둘 다 찼으면 둘 다). 비운 접시는 ${m.rest}초 동안 흐리게 보이며 쌓이지 않습니다`
+    : m.type === 'riftTrap' ? `막대가 다 차면 버튼을 누른 뒤 아군 곁(${m.maxDistance} 안)의 길목을 눌러 덫을 놓습니다(최대 ${m.maxTraps}개). 밟은 적은 삼켜져 출구로 굴러 나와 ${m.daze}초 어지럽습니다(덫마다 ${m.capacity}마리, 다 차면 ${m.reopen}초 닫힘). 큰 적·보스·정해진 길의 적은 느려지기만 합니다. 충전 중에 버튼을 누르거나 조준 띠의 [출구 옮기기]로 출구를 옮깁니다(${m.lock}초 잠김). 출구는 집결지의 사격장에 두세요`
     : m.type === 'wailingBell' ? `막대가 다 차면 버튼을 누른 뒤 아군 곁(${m.maxDistance} 안)을 눌러 종을 세웁니다(최대 ${m.maxBells}개). 세운 종을 지도에서 직접 누르거나, 충전 중에 버튼을 누르면 종이 울려 둘레(${m.radius})의 적이 ${m.fear}초 동안 달아납니다. 종마다 ${m.ringCooldown}초 쉽니다`
     : m.type === 'dropBeacon' ? '버튼을 누른 뒤 지도에서 강하 지점을 고르기 (충전 없음)'
     : m.type === 'orbitalShip' ? `버튼을 누르면 화면 위쪽에 ${SHIP_ACTIONS.map((k) => `${SHIP_LABEL[k]}(${m[k].cost})`).join('·')}이 나옵니다. 하나를 고른 뒤 지도를 누르면, 표시된 자리에 잠시 뒤 내려옵니다. 포격은 어디든, 보급·방어막은 아군 곁에만`

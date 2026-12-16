@@ -87,6 +87,7 @@ import { ambushTargets, bloodTrail, digMouth, emergeProduced, greatBurrow, markA
 import { liveBells, placeBell } from './bell';
 import { placeStake, updateStakes } from './stake';
 import { releaseScales, updateScales } from './aurea';
+import { freeOrphans, placeExit, placeTrap, updateRift } from './rift';
 import { canPlaceFrame, fieldSite, placeFrame, updateFieldBuild } from './field';
 import { updateScrapGrab, updateTanker, useScrapGrab, useTanker } from './airSalvage';
 
@@ -156,6 +157,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'burrowNet') return m.radius;
   if (m?.type === 'wailingBell') return m.radius;
   if (m?.type === 'echoStake') return m.radius;
+  if (m?.type === 'riftTrap') return mstate(s, who).riftExitMode ? 70 : m.radius;
   if (m?.type === 'ambushMark') return m.radius;
   if (m?.type === 'tentacle') return m.grabRadius;
   if (m?.type === 'fieldBuild') return 60;
@@ -191,6 +193,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'burrowNet') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'wailingBell') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'echoStake') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
+  if (m?.type === 'riftTrap') return (st.riftExitMode || st.charge >= 1) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'ambushMark') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && ambushTargets(s, pos, m.radius, who).length > 0;
   if (m?.type === 'tentacle') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'fieldBuild') return st.charge >= 1 && canPlaceFrame(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
@@ -221,7 +224,7 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
     return zones;
   }
   const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'iceHunt' || m.type === 'magnet' || m.type === 'hostTakeover' || m.type === 'frostSanctum' || m.type === 'tideSpring' || m.type === 'furnace'
-    || m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' || m.type === 'echoStake' ? m.maxDistance : 0;
+    || m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' || m.type === 'echoStake' || m.type === 'riftTrap' ? m.maxDistance : 0;
   if (!d) return null;
   const zones = s.units.filter((u) => u.controller === who && u.hp > 0).map((u) => ({ pos: u.pos, r: d }));
   for (const p of ctx.mission.map.points) if (s.points[p.id]?.owner === 'player') zones.push({ pos: p.pos, r: d });
@@ -243,7 +246,15 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'tanker') return useTanker(s, who);
   // 5.15 천칭: 조준 없이 가득 찬 접시를 비운다
   if (m.type === 'scales') { const r = releaseScales(s, ctx, who); return r.ok ? { ok: true } : { ok: false, reason: r.reason }; }
-  if (m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' || m.type === 'echoStake') {
+  // 5.16 미로 출구: 충전 없이 언제든 옮길 수 있다 (옮기면 잠깐 잠긴다)
+  if (m.type === 'riftTrap' && st.riftExitMode) {
+    if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
+    if (!placeExit(s, m, pos, who)) return { ok: false, reason: 'none' };
+    st.riftExitMode = false;
+    used();
+    return { ok: true };
+  }
+  if (m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' || m.type === 'echoStake' || m.type === 'riftTrap') {
     if (st.charge < 1) return { ok: false, reason: 'charge' };
     if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
     if (m.type === 'burrowNet' && !digMouth(s, m, pos, who)) return { ok: false, reason: 'none' };
@@ -252,6 +263,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     if (m.type === 'fieldBuild' && !placeFrame(s, m, pos, who)) return { ok: false, reason: 'none' };
     if (m.type === 'wailingBell' && !placeBell(s, m, pos, who)) return { ok: false, reason: 'none' };
     if (m.type === 'echoStake' && !placeStake(s, m, pos, who)) return { ok: false, reason: 'none' };
+    if (m.type === 'riftTrap' && !placeTrap(s, m, pos, who)) return { ok: false, reason: 'none' };
     st.charge = 0;
     cue();
     used();
@@ -950,6 +962,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'wailingBell') { recharge(m.recharge); liveBells(s, who); }
     if (m.type === 'echoStake') { recharge(m.recharge); updateStakes(s, m, who); }
     if (m.type === 'scales') updateScales(s, m, who);
+    if (m.type === 'riftTrap') { recharge(m.recharge); updateRift(s, ctx, m, who); }
     if (m.type === 'fieldBuild') { if (!fieldSite(s, who)) recharge(m.recharge); updateFieldBuild(s, m, who, dt); }
     if (m.type === 'phaseDash') { recharge(m.recharge); updateDashWalk(s, ctx, m, who); }
     if (m.type === 'descent') { if (!st.descent) recharge(m.recharge); updateDescent(s, ctx, m, who, st); }
@@ -973,6 +986,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'titanCannon' && livingTitans(s, m.unitId, who).length) recharge(m.chargeTime);
   }
   if (cocoons) crackCocoons(s, dt);
+  freeOrphans(s);
 }
 
 /** 변태 중 고치가 갈라지는 순간: 체액이 튀고 소리가 난다 */

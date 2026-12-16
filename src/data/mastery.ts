@@ -191,6 +191,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '긴 종소리', describe: (n) => `종소리 공포 시간 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'wailingBell' ? { ...m, fear: m.fear * (1 + 0.04 * n) } : m) },
   },
+  miro: {
+    troops: { name: '넓은 틈 입구', describe: (n) => `틈 덫이 닿는 둘레 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'riftTrap' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },
+    command: { name: '재빠른 덫 접기', describe: (n) => `틈 덫 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'riftTrap' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '빙글빙글 출구', describe: (n) => `출구로 나온 적이 어지러운 시간 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'riftTrap' ? { ...m, daze: m.daze * (1 + 0.04 * n) } : m) },
+  },
   teres: {
     troops: { name: '먼 말뚝 울림', describe: (n) => `말뚝 둘레 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'echoStake' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },

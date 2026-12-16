@@ -86,6 +86,7 @@ export const LIVERIES: Record<string, Livery> = {
   ursha: { id: 'ursha', hull: 0x4a5a66, dark: 0x1c242c, accent: 0x9fd8e8 },          // 심연의 손: 깊은 바다 회청, 차가운 백청
   teres: { id: 'teres', hull: 0x7c7466, dark: 0x22201c, accent: 0x8fe0cf },          // 작살잡이: 바랜 뼈·굴 흙빛, 울림 청록
   oyeon: { id: 'oyeon', hull: 0x8a8478, dark: 0x2a2620, accent: 0xc8b27a },          // 종지기: 바랜 삼베 잿빛, 녹슨 청동 금빛
+  miro: { id: 'miro', hull: 0x1b2236, dark: 0x0b0e18, accent: 0x7fe9ff },           // 틈 장난꾼: 별빛 검은 몸, 청록 솔기
   zarkan: { id: 'zarkan', hull: 0x7a5a52, dark: 0x2e2220, accent: 0xff4d5e },        // 맨주먹의 투사: 갑각빛 살, 검붉은 그늘, 진홍 맥동
   halvar: { id: 'halvar', hull: 0x7d8ea4, dark: 0x2e3a4a, accent: 0x7fb0ff },        // 창잡이: 잿빛 강철, 빙하 푸른빛
   aster: { id: 'aster', hull: 0x8c7866, dark: 0x3a2c26, accent: 0xff7b54 },          // 궤도 함장: 그을린 청동 선체, 산호빛 추진기
@@ -230,6 +231,8 @@ const ELITE_TINT = [2.7, 1.75, 0.6] as const;
 const BLOOD_TINT = [2.6, 0.7, 0.7] as const;
 /** 5.13 공포 (오연 종소리): 핏기 가신 잿빛 보라 */
 const FEAR_TINT = [1.7, 1.55, 2.2] as const;
+/** 5.16 어지러움·헤매기 (미로): 청록으로 일렁인다 */
+const DAZE_TINT = [1.2, 2.3, 2.6] as const;
 
 /**
  * 테두리 빛: 비스듬히 보이는 가장자리만 팀 색으로 빛나게 한다 (멀리서도 피아 구분).
@@ -1196,6 +1199,8 @@ export class UnitLayer {
     const stamp = ++this.stamp;
     for (const u of units) {
       if (u.hp <= 0) continue;
+      // 5.16 틈 덫에 삼켜진 적은 보이지 않는다 (쓰러지는 연출도 없이)
+      if (u.riftHeld) { this.deaths.delete(u.uid); continue; }
       const def = defs(u.defId);
       if (!def) continue;
       const l = this.look(u, def);
@@ -1235,7 +1240,7 @@ export class UnitLayer {
         if (dg.hide) continue;
         sinkY = v * tpl.model.height * sc * 0.95;
       }
-      const tint = (u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? echoTint(u, now) : u.blood && u.blood.until > now ? BLOOD_TINT : (u.fearUntil ?? 0) > now ? FEAR_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined;
+      const tint = (u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? echoTint(u, now) : u.blood && u.blood.until > now ? BLOOD_TINT : (u.fearUntil ?? 0) > now ? FEAR_TINT : (u.dazedUntil ?? 0) > now || (u.wanderUntil ?? 0) > now ? DAZE_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined;
       let X = u.pos.x * 0.1, Z = u.pos.y * 0.1, lift = 0;
       // (4.43) 추진 강하: 엔진에서는 곧장 옮겨졌지만 화면에서는 0.45초 동안 포물선을 그리며 날아간다
       if (u.leapFrom && u.leapAt !== undefined && now - u.leapAt < 0.45) {

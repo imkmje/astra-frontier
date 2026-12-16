@@ -1307,10 +1307,30 @@ function drawBuildsAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, col: 
   ctx.globalAlpha = 1;
 }
 
+/** 5.16 미로의 덫·출구: 몸 없이 바닥에만 그린다 */
+const RIFT_FLOOR = new Set(['mr_trap', 'mr_exit']);
+
 /** 유닛 아래 바닥 표시 */
 function drawUnitDecals(ctx: CanvasRenderingContext2D, s: BattleState, sel: ReadonlySet<number>): void {
   const showHolding = s.modifiers.player.some((m) => m.whenHolding);
   for (const u of s.units) {
+    if (RIFT_FLOOR.has(u.defId)) {
+      // 5.16 미로의 덫·출구: 바닥에 그린 청록 틈 (닫힌 덫은 흐리게, 잠긴 출구는 점선)
+      if (u.hp <= 0 || !visible(u.pos.x, u.pos.y, 60)) continue;
+      const trap = u.defId === 'mr_trap';
+      const rec = trap ? [...(s.mechanic.traps ?? []), ...(s.ally?.mechanic?.traps ?? [])].find((t) => t.uid === u.uid) : undefined;
+      const open = !trap || !rec || rec.readyAt <= s.time;
+      const locked = !trap && [s.mechanic, s.ally?.mechanic].some((m) => m?.riftExit === u.uid && (m.riftLockUntil ?? 0) > s.time);
+      const r = trap ? 22 : 30;
+      ctx.strokeStyle = '#7fe9ff'; ctx.lineWidth = px(2);
+      ctx.globalAlpha = open ? 0.85 : 0.3;
+      if (locked) ctx.setLineDash([6, 5]);
+      if (trap) ctx.strokeRect(u.pos.x - r, u.pos.y - r, r * 2, r * 2);
+      else { ctx.beginPath(); ctx.arc(u.pos.x, u.pos.y, r, 0, TAU); ctx.stroke(); }
+      ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
+      continue;
+    }
     if (u.controller === 'defense' && visible(u.pos.x, u.pos.y, 60)) {
       // 방어 시설: 네모난 콘크리트 받침
       const r = u.radius + 6;
@@ -1525,7 +1545,7 @@ export function renderGroundLayer(
   for (const u of state.units) if (sel.has(u.uid)) drawPathHint(ctx, u);
   ctx.lineWidth = px(RS.width);
   for (const u of state.units) {
-    if (u.hp <= 0 || !visible(u.pos.x, u.pos.y, 60)) continue;
+    if (u.hp <= 0 || u.riftHeld || RIFT_FLOOR.has(u.defId) || !visible(u.pos.x, u.pos.y, 60)) continue;
     const isSel = sel.has(u.uid);
     const own = u.controller === 'player' || u.controller === 'defense';
     const ally = !own && u.side !== 'enemy';
@@ -1714,7 +1734,7 @@ export function renderScreenOverlay(
   }
   const sel = overlay.selected;
   for (const u of state.units) {
-    if (u.hp <= 0) continue;
+    if (u.hp <= 0 || u.riftHeld || RIFT_FLOOR.has(u.defId)) continue;
     const hasShield = !!u.stats.maxShield;
     const isSel = sel.has(u.uid);
     if (u.hp >= u.stats.maxHp && !isSel && !(hasShield && u.shield < (u.stats.maxShield ?? 0))) continue;

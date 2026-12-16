@@ -11,6 +11,7 @@ import { spawnUnit } from './spawn';
 import { mstate } from './mechanics';
 import { tunnelRecall } from './deep';
 import { coneBlast, ECHO_COLOR, harpoonStrike, tremorTick } from './stake';
+import { dazeArea, foldEnd, foldPathTick, mazeTick, RIFT_COLOR, sendBackArea } from './rift';
 import { addTakenBuff, applyFear, FEAR_COLOR, KNELL_KEY, nearestDread } from './fear';
 import { equalizeArea, settleScales, stripArea } from './aurea';
 import { matchesFilter, refreshUnitStats } from './stats';
@@ -316,6 +317,46 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       // 5.14 뼈 산탄 (테레스): 부채꼴로 흩뿌린다
       coneBlast(s, ctx, fx.pos, fx.dir, e, fx.scale, (u) => bossK(fx, u), fx.fromUid ?? null);
       fx.done = true;
+      return;
+    }
+    case 'sendBack': {
+      // 5.16 되돌리기 (미로): 내 기지 → 그곳 방향(적이 온 쪽)으로 되돌려 보낸다
+      const base = ctx.mission.map.points.find((p) => p.kind === (fx.side === 'player' ? 'playerBase' : 'enemyBase'))?.pos;
+      const dir = base ? Math.atan2(fx.pos.y - base.y, fx.pos.x - base.x) : fx.dir;
+      sendBackArea(s, ctx, fx.pos, dir, e, fx.scale);
+      fx.done = true;
+      return;
+    }
+    case 'daze': {
+      // 5.16 어지럼 파동 (미로)
+      dazeArea(s, fx.pos, e.radius, e.seconds * fx.scale);
+      fx.done = true;
+      return;
+    }
+    case 'foldPath': {
+      // 5.16 접힌 길 (미로): 시작점(fx.pos)에 들어선 내 병력이 끝점으로 건너간다
+      const to = (fx.foldTo ??= foldEnd(ctx, fx.pos, fx.dir, e.length));
+      if (fx.ticks === 0) {
+        emit(s, 'flash', fx.pos, '#dffbff', { life: 0.25, size: e.radius * 1.5 });
+        emit(s, 'flash', to, '#dffbff', { life: 0.25, size: e.radius * 1.5 });
+      }
+      while (fx.elapsed >= fx.ticks * 0.1 && fx.ticks * 0.1 < e.duration * fx.scale) {
+        fx.ticks++;
+        foldPathTick(s, fx.pos, to, e.radius);
+        if (fx.ticks % 6 === 1) { emit(s, 'ring', fx.pos, RIFT_COLOR, { life: 0.6, size: e.radius * 2 }); emit(s, 'ring', to, RIFT_COLOR, { life: 0.6, size: e.radius * 2 }); }
+      }
+      if (fx.elapsed >= e.duration * fx.scale) fx.done = true;
+      return;
+    }
+    case 'maze': {
+      // 5.16 큰 미로 (미로 궁극기): 0.25초마다 안의 적을 헤매게 하고 내 병력을 감싼다
+      if (fx.ticks === 0) { emit(s, 'ring', fx.pos, RIFT_COLOR, { life: 1.1, size: e.radius * 2.2 }); addShake(s, 0.3); }
+      while (fx.elapsed >= fx.ticks * 0.25 && fx.ticks * 0.25 < e.duration) {
+        fx.ticks++;
+        mazeTick(s, fx.pos, e.radius, e.guard, 0.4);
+        if (fx.ticks % 4 === 0) emit(s, 'ring', fx.pos, RIFT_COLOR, { life: 0.7, size: e.radius * 2 });
+      }
+      if (fx.elapsed >= e.duration) fx.done = true;
       return;
     }
     case 'tremor': {

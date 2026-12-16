@@ -547,6 +547,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : mech?.type === 'burrowNet' ? '굴 입구는 내 병력 곁(빛 원 안)의 지나갈 수 있는 땅에만 팔 수 있습니다'
             : mech?.type === 'ambushMark' ? '매복 구역은 내 병력 곁(빛 원 안)에, 숨길 내 병력이 있는 곳을 골라야 합니다'
             : mech?.type === 'echoStake' ? '울림 말뚝은 내 병력 곁(빛 원 안)의 지나갈 수 있는 땅에만 박을 수 있습니다'
+            : mech?.type === 'riftTrap' ? '덫과 출구는 내 병력 곁(빛 원 안)의 지나갈 수 있는 땅에만 놓을 수 있습니다'
             : mech?.type === 'wailingBell' ? '흐느끼는 종은 내 병력 곁(빛 원 안)의 지나갈 수 있는 땅에만 세울 수 있습니다'
             : mech?.type === 'tentacle' ? '심연 촉수는 내 병력 곁(빛 원 안)의 땅에만 솟게 할 수 있습니다'
             : mech?.type === 'fieldBuild' ? '포대 비계는 내 병력 곁(빛 원 안)의 땅에, 전투 공병이 있을 때만 세울 수 있습니다 (짓는 중인 비계가 있으면 다 지은 뒤에)'
@@ -654,12 +655,18 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'burrowNet' ? '굴 입구를 팔 곳을 누르세요 (내 병력 곁만). 입구가 둘 이상이면 병력이 땅속으로 오갑니다'
                 : mech.type === 'ambushMark' ? '매복할 구역을 누르세요 (내 병력 곁만). 안의 내 병력이 땅속에 숨어 첫 공격이 세집니다'
                 : mech.type === 'echoStake' ? `말뚝을 박을 곳을 누르세요 (내 병력 곁만, 최대 ${mech.maxStakes}개). 둘레의 적은 더 아프게 맞고 숨지 못합니다`
+                : mech.type === 'riftTrap' ? (s.mechanic.riftExitMode
+                  ? `출구를 놓을 곳을 누르세요. 삼킨 적이 여기로 굴러 나와 ${mech.daze}초 어지럽습니다. 옮기면 ${mech.lock}초 잠깁니다`
+                  : `덫을 놓을 곳을 누르세요 (내 병력 곁만, 최대 ${mech.maxTraps}개). 적이 지나갈 길목이 좋습니다`)
                 : mech.type === 'wailingBell' ? `종을 세울 곳을 누르세요 (내 병력 곁만, 최대 ${mech.maxBells}개). 세운 종을 누르면 울려 둘레의 적이 달아납니다`
                 : mech.type === 'tentacle' ? '촉수를 솟게 할 곳을 누르세요 (내 병력 곁만). 곁의 가장 큰 적을 감아 묶습니다'
                 : mech.type === 'fieldBuild' ? '포대를 지을 곳을 누르세요 (내 병력 곁만). 가까운 공병이 걸어가 짓습니다'
                 : '포탄을 떨어뜨릴 곳을 누르세요 (사거리 안만)'}
             </span>
           </span>
+          {mech.type === 'riftTrap' && (s.mechanic.riftExitMode ? s.mechanic.charge >= 1 : true) && (
+            <button className="cbtn cut" style={{ minWidth: 112 }} onClick={() => { s.mechanic.riftExitMode = !s.mechanic.riftExitMode; rerender(); }}>{s.mechanic.riftExitMode ? '덫 놓기로' : '출구 옮기기'}</button>
+          )}
           {mech.type === 'dropBeacon' && s.mechanic.beacon && (
             <button className="cbtn cut" style={{ minWidth: 120 }} onClick={() => { clearBeacon(s); setAimingSlot(null); setToast('강하 부대가 다시 기지에서 나옵니다'); }}>기지로 되돌리기</button>
           )}

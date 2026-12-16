@@ -91,7 +91,7 @@ export function autoUpgrade(s: BattleState): boolean {
 
 /* ───────────── 자동 스킬 ───────────── */
 
-const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'strip']);
+const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip']);
 
 function autoCast(s: BattleState, ctx: BattleCtx): void {
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
@@ -185,6 +185,20 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
     const hero = mine.find((u) => unitById.get(u.defId)?.tags.includes('hero'));
     if (!hero || t.type !== 'line') return null;
     return kinds.has('harpoon') ? planHarpoon(t.length, foes, hero.pos) : planHeroLine(t.width, t.length, foes, hero.pos);
+  }
+  // 5.16 접힌 길 (미로): 기지 쪽에서 전선으로 걸어가는 내 병력이 셋 이상 지나갈 자리에 시작점, 전선 조금 앞에 끝점
+  if (kinds.has('foldPath')) {
+    const fp = sk.effects.find((e) => e.kind === 'foldPath');
+    if (t.type !== 'line' || !fp || fp.kind !== 'foldPath') return null;
+    const base = anchors[0];
+    const c = densest(foes.filter((f) => anchors.some((a) => d2(a, f.pos) <= NEAR_FRIENDLY * NEAR_FRIENDLY)), 200);
+    if (!base || !c || c.score < 3) return null;
+    const dist = Math.hypot(c.pos.x - base.x, c.pos.y - base.y);
+    if (dist < fp.length + 260) return null;
+    const dir = Math.atan2(c.pos.y - base.y, c.pos.x - base.x);
+    const entry = { x: c.pos.x - Math.cos(dir) * (fp.length + 160), y: c.pos.y - Math.sin(dir) * (fp.length + 160) };
+    const walkers = mine.filter((u) => u.stats.moveSpeed > 0 && d2(u.pos, entry) < 240 * 240 && (u.order.type === 'move' || u.order.type === 'attackMove'));
+    return walkers.length >= 3 ? { pos: entry, dir } : null;
   }
 
   // 5.15 정산 (아우레아): 한쪽 접시가 꽤 찼지만 아직 가득 차지 않았을 때 (가득 차면 장치로 비운다)

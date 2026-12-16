@@ -105,7 +105,7 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
 
     // 유닛
     for (const u of s.units) {
-      if (u.hp <= 0) continue;
+      if (u.hp <= 0 || u.riftHeld) continue;
       const [x, y] = P(u.pos.x, u.pos.y);
       const big = unitById.get(u.defId)?.tags.includes('boss');
       g.fillStyle = u.side === 'enemy' ? '#ff5c5c' : u.controller === 'player' ? accent : ALLY_COLOR;
