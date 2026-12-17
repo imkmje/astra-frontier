@@ -38,7 +38,7 @@ const commander: CommanderDef = {
       buildTime: 0,
       unlockLevel: 1,
       deployMode: 'factory',
-      stats: { maxHp: 1800, armor: 4, moveSpeed: 78, attackDamage: 30, attackCooldown: 0.6, attackRange: 40, sightRange: 320 },
+      stats: { maxHp: 1710, armor: 4, moveSpeed: 78, attackDamage: 28, attackCooldown: 0.6, attackRange: 40, sightRange: 320 },
       projectile: { style: 'tracer', speed: 0, color: CRIMSON, cleave: { radius: 58, arc: 40 } },
       visual: { hull: 'chevron', size: 9, locomotion: 'foot' },
       role: 'front',

@@ -31,7 +31,7 @@ const mission: MissionDef = {
       ],
     },
     points: [
-      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 공격 기지', hp: 6600, turret: { damage: 38, cooldown: 0.8, range: 260 } },
+      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 공격 기지', hp: 8000, turret: { damage: 50, cooldown: 0.8, range: 280 } },
       { id: 'wallN', kind: 'core', pos: { x: 1650, y: 420 }, radius: 85, label: '북쪽 방벽 발전기', hp: 6500,
         garrison: [{ unitId: 'un_shield', count: 3 }, { unitId: 'un_rifle', count: 6 }, { unitId: 'un_walker', count: 1 }] },
       { id: 'wallS', kind: 'core', pos: { x: 1650, y: 1380 }, radius: 85, label: '남쪽 방벽 발전기', hp: 6500,

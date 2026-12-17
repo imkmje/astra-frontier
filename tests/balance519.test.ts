@@ -1,0 +1,58 @@
+/* 5.19.0 밸런스 패치: 사령관 37명 봇 대전(17작전×3판, 연구 없음/연구 완료 두 번) 근거 */
+import { describe, it, expect } from 'vitest';
+import { commanders, missions, unitById } from '../src/data/registry';
+
+const cmd = (id: string) => commanders.find((c) => c.id === id)!;
+const unit = (c: string, u: string) => cmd(c).units.find((x) => x.id === u)!.stats;
+const heroStats = (c: string) => cmd(c).hero!.unit.stats;
+
+describe('5.19.0 약한 사령관 상향', () => {
+  it('헬리아(55%): 보병·차량·포대·보행기 모두 강해진다', () => {
+    expect(unit('helia', 'hel_ray')).toMatchObject({ maxHp: 210, attackDamage: 16 });
+    expect(unit('helia', 'hel_skiff')).toMatchObject({ maxHp: 360, attackDamage: 19 });
+    expect(unit('helia', 'hel_corona')).toMatchObject({ maxHp: 420, attackDamage: 52 });
+    expect(unit('helia', 'hel_eclipse')).toMatchObject({ maxHp: 1200, attackDamage: 33 });
+  });
+  it('마렌(57%): 병력 강화 + 물보라 샘 충전 20초·피해 55 + 수룡 기갑 값 270/50', () => {
+    expect(unit('maren', 'mar_skiff')).toMatchObject({ maxHp: 600, attackDamage: 23 });
+    expect(unit('maren', 'mar_spout')).toMatchObject({ maxHp: 800, attackDamage: 46 });
+    expect(unit('maren', 'mar_serpent')).toMatchObject({ maxHp: 2500, attackDamage: 62 });
+    expect(cmd('maren').units.find((u) => u.id === 'mar_serpent')!.cost).toEqual({ alloy: 270, ether: 50 });
+    const m = cmd('maren').mechanic!;
+    if (m.type !== 'tideSpring') throw new Error('mech');
+    expect(m.recharge).toBe(20);
+    expect(m.pulseDamage).toBe(55);
+  });
+  it('아르케·오드라·크쉬르·리엔·로건: 주력 병력 체력·공격력 소폭', () => {
+    expect(unit('arche', 'arc_swarmling')).toMatchObject({ maxHp: 180, attackDamage: 9 });
+    expect(unit('arche', 'arc_mother')).toMatchObject({ maxHp: 2800, attackDamage: 44 });
+    expect(unit('odra', 'odr_worm')).toMatchObject({ maxHp: 230, attackDamage: 13 });
+    expect(unit('odra', 'odr_digger')).toMatchObject({ maxHp: 1450, attackDamage: 30 });
+    expect(unit('kshir', 'ksh_jaw')).toMatchObject({ maxHp: 270, attackDamage: 17 });
+    expect(unit('kshir', 'ksh_maw')).toMatchObject({ maxHp: 1750, attackDamage: 64 });
+    expect(unit('rien', 'rie_chorus')).toMatchObject({ maxHp: 430, attackDamage: 41 });
+    expect(unit('logan', 'lgn_bulwarkGuard')).toMatchObject({ maxHp: 320, attackDamage: 10 });
+  });
+});
+
+describe('5.19.0 너무 센 영웅 소폭 하향 (약 5%)', () => {
+  it('카론·할바르·자르칸', () => {
+    expect(heroStats('charon')).toMatchObject({ maxHp: 1900, attackDamage: 32 });
+    expect(heroStats('halvar')).toMatchObject({ maxHp: 1760, attackDamage: 32 });
+    expect(heroStats('zarkan')).toMatchObject({ maxHp: 1710, attackDamage: 28 });
+  });
+});
+
+describe('5.19.0 어려운 작전 셋: 기지가 더 버틴다', () => {
+  const base = (id: string) => missions.find((m) => m.id === id)!.map.points.find((p) => p.kind === 'playerBase')!;
+  it('총독의 열쇠·첫 일제사격·갈증의 탑 기지 내구도와 포탑', () => {
+    expect(base('governorsKey').hp).toBe(8500);
+    expect(base('firstSalvo').hp).toBe(7800);
+    expect(base('thirstTower').hp).toBe(8000);
+    for (const id of ['governorsKey', 'firstSalvo', 'thirstTower']) expect(base(id).turret).toMatchObject({ damage: 50, range: 280 });
+  });
+  it('「목마름」 회복이 느려진다 (최대 체력의 0.3%/초)', () => {
+    const t = unitById.get('un_thirst')!;
+    expect(t.phases![0].modifiers).toEqual([{ stat: 'regen', op: 'add', value: 0.003 }]);
+  });
+});

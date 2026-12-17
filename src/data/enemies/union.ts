@@ -170,7 +170,7 @@ const units: UnitDef[] = [
     spawner: { unitId: 'un_siphon', count: 2, interval: 14, maxAlive: 10 },
     phases: [
       { belowHp: 0.65, spawnerMul: 1.5, radio: '굴착탑이 흡입관을 끝까지 엽니다! 광맥을 빨아 스스로 회복합니다. 몰아쳐서 끊으십시오.',
-        modifiers: [{ stat: 'regen', op: 'add', value: 0.004 }] },
+        modifiers: [{ stat: 'regen', op: 'add', value: 0.003 }] },
       { belowHp: 0.3, spawnerMul: 1.5, radio: '굴착탑 과부하! 드론이 쏟아지고 포격이 빨라집니다. 지금 무너뜨리십시오!',
         modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.35 }, { stat: 'shieldRegen', op: 'mul', value: -1 }] },
     ],

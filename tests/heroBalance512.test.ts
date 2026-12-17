@@ -56,8 +56,8 @@ describe('5.12 영웅 세기 조정', () => {
     expect(st('lennox').maxHp).toBe(1700);
     expect(hero('lennox').respawnSec).toBe(36);
   });
-  it('케일(할바르): 체력 1850 · 부활 36초', () => {
-    expect(st('halvar').maxHp).toBe(1850);
+  it('케일(할바르): 체력 1760 (5.19 1850→1760) · 부활 36초', () => {
+    expect(st('halvar').maxHp).toBe(1760);
     expect(hero('halvar').respawnSec).toBe(36);
   });
   it('엑스마키나: 체력 2000 · 공격력 40 (영웅 가운데 홀로 앞섰다)', () => {

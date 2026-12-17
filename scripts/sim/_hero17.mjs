@@ -14,7 +14,7 @@ if (process.argv[2] === '--worker') {
   }
   const m = await vite.ssrLoadModule('/scripts/sim/_hero17.ts');
   const jobs = [];
-  for (const cmd of process.env.CMDS.split(',')) for (const mission of m.HERO17_MISSIONS) for (const seed of m.HERO17_SEEDS) jobs.push({ cmd, mission, seed, tag: process.env.TAG });
+  for (const cmd of process.env.CMDS.split(',')) for (const mission of m.HERO17_MISSIONS) for (const seed of m.HERO17_SEEDS) jobs.push({ cmd, mission, seed, tag: process.env.TAG, research: process.env.RESEARCH ? JSON.parse(process.env.RESEARCH) : undefined });
   for (const j of jobs.filter((_, i) => i % n === k)) appendFileSync(out, JSON.stringify(m.runHero17(j)) + '\n');
   await vite.close(); process.exit(0);
 }

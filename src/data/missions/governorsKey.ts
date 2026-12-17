@@ -31,7 +31,7 @@ const mission: MissionDef = {
       ],
     },
     points: [
-      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 활주로 전초', hp: 7000, turret: { damage: 40, cooldown: 0.8, range: 260 } },
+      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 활주로 전초', hp: 8500, turret: { damage: 50, cooldown: 0.8, range: 280 } },
       { id: 'gate', kind: 'relay', pos: { x: 1350, y: 900 }, radius: 95, label: '활주로 관문', captureTime: 16,
         garrison: [{ unitId: 'un_shield', count: 4 }, { unitId: 'un_rifle', count: 8 }, { unitId: 'un_walker', count: 2 }, { unitId: 'un_howitzer', count: 2 }] },
       { id: 'shipBay', kind: 'waypoint', pos: { x: 2250, y: 900 }, radius: 80, label: '「철벽」 착지점' },

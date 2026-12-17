@@ -37,7 +37,7 @@ const commander: CommanderDef = {
       unlockLevel: 1,
       deployMode: 'factory',
       // 4.68 지팡이를 든 강령술사 모습에 맞게: 가까이 쓸어 치기 → 멀리서 넋 덩이를 던져 맞은 자리 둘레까지 태운다
-      stats: { maxHp: 2000, armor: 4, moveSpeed: 58, attackDamage: 34, attackCooldown: 1.2, attackRange: 190, sightRange: 340 },
+      stats: { maxHp: 1900, armor: 4, moveSpeed: 58, attackDamage: 32, attackCooldown: 1.2, attackRange: 190, sightRange: 340 },
       projectile: { style: 'tracer', speed: 520, color: ASH, trailLength: 26, splashRadius: 52 },
       visual: { hull: 'hexagon', size: 15, locomotion: 'hover' },
       role: 'front',

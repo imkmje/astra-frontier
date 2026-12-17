@@ -31,7 +31,7 @@ const mission: MissionDef = {
       ],
     },
     points: [
-      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 북부 전초', hp: 6400, turret: { damage: 38, cooldown: 0.8, range: 260 } },
+      { id: 'playerBase', kind: 'playerBase', pos: { x: 280, y: 900 }, radius: 100, label: '방위대 북부 전초', hp: 7800, turret: { damage: 50, cooldown: 0.8, range: 280 } },
       { id: 'nest', kind: 'relay', pos: { x: 1200, y: 900 }, radius: 95, label: '군체 둥지 앞 언덕', captureTime: 12,
         garrison: [{ unitId: 'un_rifle', count: 8 }, { unitId: 'un_spotter', count: 1 }, { unitId: 'un_walker', count: 1 }] },
       { id: 'relic_radar', kind: 'relic', relic: 'radar', pos: { x: 1900, y: 250 }, radius: 75, label: '연합 궤도 레이더', captureTime: 12 },
