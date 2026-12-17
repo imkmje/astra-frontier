@@ -15,7 +15,7 @@ if (process.argv[2] === '--worker') {
   const m = await vite.ssrLoadModule('/scripts/sim/_why.ts');
   const jobs = [];
   const R = JSON.parse(process.env.RESEARCH ?? 'null') ?? undefined;
-  for (const cmd of process.env.CMDS.split(',')) for (const mission of process.env.MISSIONS.split(',')) for (const seed of [1, 2, 3]) jobs.push({ cmd, mission, seed, tag: process.env.TAG, research: R });
+  for (const cmd of process.env.CMDS.split(',')) for (const mission of process.env.MISSIONS.split(',')) for (const seed of [1, 2, 3]) jobs.push({ cmd, mission, seed, tag: process.env.TAG, research: R, fnode: process.env.FNODE, fkinds: JSON.parse(process.env.FKINDS ?? '{}'), level: process.env.LEVEL ? +process.env.LEVEL : undefined });
   for (const j of jobs.filter((_, i) => i % n === k)) appendFileSync(out, JSON.stringify(m.runWhy(j)) + '\n');
   await vite.close(); process.exit(0);
 }

@@ -31,6 +31,7 @@ import { radio } from '../engine/radio';
 import { dailyTwistById } from '../data/daily';
 import { combineRules, mutatorById, type Mutator } from '../data/weekly';
 import { abyssBattleMods, floorScale, rulesAt } from '../data/abyssClimb';
+import { frontierBattleMods, frontierKindById, nodeScale, BOSS_ID, type FrontierBattle } from '../data/frontierMap';
 import type { MasteryAlloc } from '../data/mastery';
 import { defenseAt, defenseSlot } from '../engine/defenses';
 import { bonusReward, cancelUpgrade, commandUpgrade, nodeEtherPerSecond, objectiveStatus } from '../engine/objectives';
@@ -49,7 +50,7 @@ import { actionFor, keys, markKeyboard, typingTarget, type KeyAction } from './k
 import { MECHANIC_SLOT, SHIP_ACTIONS, SHIP_LABEL, clearBeacon, mechanicOf, setShipPick, shipOf, shipPickOf, toggleSiege, useMechanicAt } from '../engine/mechanics';
 import { spawnUnit } from '../engine/spawn';
 import { CHAPTERS } from '../data/chapters';
-import { type AbyssResult, type BattleSummary, ConfirmExit, ResultScreen } from './ResultModal';
+import { type AbyssResult, type BattleSummary, type FrontierResult, ConfirmExit, ResultScreen } from './ResultModal';
 import { EndingScreen } from './EndingScreen';
 import { ENDING_MISSION, PHASE2_ENDING_MISSION, PHASE3_ENDING_MISSION } from '../data/lore/ending';
 import { fmtTime, SkillBar, TopBar } from './TopBar';
@@ -69,6 +70,8 @@ export interface FinishResult {
   mastery?: MasteryGain[];
   /** 심연 등반 층 결과 */
   abyss?: Omit<AbyssResult, 'onContinue' | 'onEnd'>;
+  /** 5.20 개척 지도 지역 결과 */
+  frontier?: Omit<FrontierResult, 'onBack'>;
 }
 export interface MasteryGain { name: string; gained: number; total: number; max: number; toNext: number }
 
@@ -111,6 +114,10 @@ interface Props {
   /** 심연 등반 층을 이긴 뒤 결과 화면 단추: 다음 층으로 / 등반 끝내기 */
   onAbyssContinue?: () => void;
   onAbyssEnd?: () => void;
+  /** 5.20 개척 지도 지역 전투: 지역 id·가진 지역 종류. 적 강화와 지역 이점을 얹는다 */
+  frontier?: FrontierBattle;
+  /** 개척 지도 지역 결과 화면의 「개척 지도로」 */
+  onFrontierBack?: () => void;
   /** 결과 확정(보상 반영). 반환값 = 실제 지급된 보상 + 레벨업 목록 */
   onFinish: (summary: BattleSummary) => FinishResult;
   /** (1.5) 부대 색. 생략 = 사령관 색 */
@@ -122,22 +129,25 @@ interface Props {
 type Toast = { text: string; ms: number };
 export interface AbyssBattle { floor: number; seed: number; relics: string[] }
 
-export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, randomCmdr, marked, weekly, mastery, ascension, prevBestWaves, expedition, carry, supplies, abyss, onAbyssContinue, onAbyssEnd, onFinish, onRetry, onExit, unitColor }: Props) {
+export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, commanderLevel, unlockAll, research, allyLevel, resume, daily, random, randomCmdr, marked, weekly, mastery, ascension, prevBestWaves, expedition, carry, supplies, abyss, onAbyssContinue, onAbyssEnd, frontier, onFrontierBack, onFinish, onRetry, onExit, unitColor }: Props) {
   const themeColor = commanderById.get(loadout.mainCommanderId)?.themeColor ?? '#4fd1e8';
   const twist = daily ? dailyTwistById.get(daily.twistId) : undefined;
   const weeklyKey = weekly ? `${weekly.week}:${weekly.ruleIds.join(',')}` : '';
   const abyssKey = abyss ? `${abyss.floor}:${abyss.seed}:${abyss.relics.join(',')}` : '';
+  const frontierKey = frontier ? `${frontier.nodeId}:${JSON.stringify(frontier.kinds)}` : '';
   const loop = useMemo(() => {
     const rules = weeklyKey ? weeklyKey.split(':')[1].split(',').map((id) => mutatorById.get(id)).filter((r): r is Mutator => !!r) : [];
     const wk = rules.length ? combineRules(rules) : null;
     // 심연 등반: 층 강화·쌓인 작전 변수(적), 유물(내 쪽)
     const ab = abyss ? abyssBattleMods(abyss) : null;
-    const waves = ab?.waveMods ?? wk?.waveMods;
+    // 개척 지도: 열에 따른 적 강화(적), 점령한 지역 이점(내 쪽)
+    const fr = frontier ? frontierBattleMods(frontier) : null;
+    const waves = fr?.waveMods ?? ab?.waveMods ?? wk?.waveMods;
     const { state, ctx } = createBattle({
       mission, loadout, theme: { player: unitColor ?? themeColor, enemy: ENEMY_COLOR }, commanderLevel, unlockAll, difficulty, research, allyLevel, mastery, ascension,
-      extraModifiers: twist || wk || marked || ab ? {
-        player: [...(twist?.player ?? []), ...(wk?.extraModifiers.player ?? []), ...(ab?.player ?? [])],
-        enemyAI: [...(twist?.enemyAI ?? []), ...(wk?.extraModifiers.enemyAI ?? []), ...(marked ? markedEnemyMods() : []), ...(ab?.enemyAI ?? [])],
+      extraModifiers: twist || wk || marked || ab || fr ? {
+        player: [...(twist?.player ?? []), ...(wk?.extraModifiers.player ?? []), ...(ab?.player ?? []), ...(fr?.player ?? [])],
+        enemyAI: [...(twist?.enemyAI ?? []), ...(wk?.extraModifiers.enemyAI ?? []), ...(marked ? markedEnemyMods() : []), ...(ab?.enemyAI ?? []), ...(fr?.enemyAI ?? [])],
       } : undefined,
       waveMods: marked ? markedWaveMods(waves) : waves,
       marked,
@@ -151,6 +161,13 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       const sc = floorScale(abyss.floor);
       const ar = rulesAt(abyss.seed, abyss.floor);
       radio(state, '본부', `심연 ${abyss.floor}층: 적 체력 +${Math.round((sc.hp - 1) * 100)}%, 공격력 +${Math.round((sc.dmg - 1) * 100)}%${ar.length ? `. 작전 변수: ${ar.map((r) => r.name).join(', ')}` : ''}`, 'warn');
+    }
+    if (frontier && !resume) {
+      const sc = nodeScale(frontier.nodeId);
+      const got = Object.entries(frontier.kinds).filter(([, n]) => (n ?? 0) > 0).map(([k, n]) => `${frontierKindById.get(k as never)?.name ?? k} ${n}`);
+      const head = frontier.nodeId === BOSS_ID ? '개척 지도 거점' : '개척 지도';
+      const foe = sc.hp > 1 ? `적 체력 +${Math.round((sc.hp - 1) * 100)}%, 공격력 +${Math.round((sc.dmg - 1) * 100)}%` : '적 강화 없음';
+      radio(state, '본부', `${head}: ${foe}${got.length ? `. 점령지 이점: ${got.join(', ')}` : ''}`, sc.hp > 1 ? 'warn' : 'info');
     }
     if (resume) {
       // 이어 하기: 일시정지 상태로 열어 숨 고를 틈을 준다
@@ -166,7 +183,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     state.auto.mechanic = pref.mechanic === true && mechanicAutoable(state);
     state.auto.upgrade = pref.upgrade === true;
     return l;
-  }, [mission, loadout, themeColor, unitColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, allyLevel, resume, twist, weeklyKey, marked, mastery, ascension, carry, supplies, abyssKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [mission, loadout, themeColor, unitColor, defaultSpeed, commanderLevel, unlockAll, difficulty, research, allyLevel, resume, twist, weeklyKey, marked, mastery, ascension, carry, supplies, abyssKey, frontierKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const [confirming, setConfirming] = useState(false);
   /** 결과가 확정되면 이어 하기 저장을 멈춘다 (보상 두 번 받기 방지) */
   const ended = useRef(false);
@@ -177,7 +194,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
   const [coach, setCoach] = useState(() => mission.order === 1 && !resume && !tutorialDone());
   /** 문제 신고용: 15초마다 찍어 둔 지난 상태 (최근 3개, [0] 이 약 30~45초 전) */
   const history = useRef<BattleState[]>([]);
-  const [result, setResult] = useState<{ summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; mastery?: MasteryGain[]; abyss?: FinishResult['abyss'] } | null>(null);
+  const [result, setResult] = useState<{ summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; mastery?: MasteryGain[]; abyss?: FinishResult['abyss']; frontier?: FinishResult['frontier'] } | null>(null);
   const [ending, setEnding] = useState(false);
   const endless = mission.mode === 'endless';
   const diff = difficultyOf(difficulty);
@@ -236,7 +253,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
 
   // 이어 하기용 자동 저장: 5초마다, 그리고 앱이 백그라운드로 갈 때
   useEffect(() => {
-    const setup = { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, randomCmdr, marked, weekly, mastery, expedition, abyss };
+    const setup = { missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, randomCmdr, marked, weekly, mastery, expedition, abyss, frontier };
     const snap = () => { if (!ended.current) writeBattleSnapshot(setup, loop.state); };
     const t = setInterval(snap, 5000);
     const h = setInterval(() => {
@@ -252,7 +269,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     const onVis = () => {
       if (!document.hidden) return;
       loop.setSpeed(0);
-      if (!ended.current) writeBattleSnapshot({ missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, randomCmdr, marked, weekly, mastery, expedition, abyss }, loop.state);
+      if (!ended.current) writeBattleSnapshot({ missionId: mission.id, loadout, level: commanderLevel, allyLevel, unlockAll, speed: defaultSpeed, difficulty, research, daily, random, randomCmdr, marked, weekly, mastery, expedition, abyss, frontier }, loop.state);
     };
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
@@ -301,7 +318,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     loop.setSpeed(0);
     const summary = makeSummary(outcome);
     const r = onFinish(summary);
-    setResult({ summary: { ...summary, reward: r.reward, achievements: r.achievements }, levelUps: r.levelUps, mastery: r.mastery, abyss: r.abyss });
+    setResult({ summary: { ...summary, reward: r.reward, achievements: r.achievements }, levelUps: r.levelUps, mastery: r.mastery, abyss: r.abyss, frontier: r.frontier });
   };
   // 기지 함락 등 엔진이 판정한 종료
   // (HUD 가 초당 10번 다시 그려지므로, 결과가 바뀔 때만 타이머를 건다. 매번 걸면 타이머가 계속 초기화돼 결과창이 안 뜬다)
@@ -863,10 +880,11 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           </div>
         </div>
       )}
-      {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} mastery={result.mastery} onRetry={expedition || abyss ? undefined : onRetry} onDone={onExit}
+      {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} mastery={result.mastery} onRetry={expedition || abyss || frontier ? undefined : onRetry} onDone={onExit}
         abyss={result.abyss ? { ...result.abyss, onContinue: onAbyssContinue, onEnd: onAbyssEnd } : undefined}
+        frontier={result.frontier ? { ...result.frontier, onBack: onFrontierBack } : undefined}
         onEnding={!endless && (mission.id === ENDING_MISSION || mission.id === PHASE2_ENDING_MISSION || mission.id === PHASE3_ENDING_MISSION) && result.summary.outcome === 'victory' ? () => setEnding(true) : undefined} ctx={{
-        missionName: mission.name, kicker: endless ? '상시 작전' : abyss ? `심연 등반 ${abyss.floor}층` : `${(CHAPTERS[mission.chapter ?? 1]?.name ?? '').replace(' · ', ' ')}, 작전 ${mission.order}`,
+        missionName: mission.name, kicker: endless ? '상시 작전' : abyss ? `심연 등반 ${abyss.floor}층` : frontier ? (frontier.nodeId === BOSS_ID ? '개척 지도 거점' : '개척 지도') : `${(CHAPTERS[mission.chapter ?? 1]?.name ?? '').replace(' · ', ' ')}, 작전 ${mission.order}`,
         commander: { id: loadout.mainCommanderId, name: commanderById.get(loadout.mainCommanderId)?.name ?? '', color: themeColor },
       }} />}
 

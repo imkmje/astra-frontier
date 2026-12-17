@@ -12,7 +12,7 @@ import type { CommanderDef, Difficulty, MissionDef, SaveData } from '../engine/t
 import { MissionDetail, type MissionFlag } from './MissionDetail';
 import { Portrait } from './Portrait';
 
-export type OpsKind = 'story' | 'daily' | 'weekly' | 'random' | 'endless' | 'expedition' | 'abyss';
+export type OpsKind = 'story' | 'daily' | 'weekly' | 'random' | 'endless' | 'expedition' | 'abyss' | 'frontier';
 
 /** (4.17.2) 원정·심연 등반: 목록의 칸, 오른쪽에 보일 카드, 다음 작전, 아래 큰 단추 */
 interface LongRun { sub: string; tag: string; alert?: boolean; locked?: boolean; card: ReactNode; next?: MissionDef; difficulty?: Difficulty; cta: { label: string; disabled: boolean; onClick: () => void } }
@@ -33,6 +33,8 @@ interface Props {
   expedition: LongRun;
   /** 심연 등반: 원정과 같은 꼴 */
   abyss: LongRun;
+  /** 5.20 개척 지도 */
+  frontier: LongRun;
   onPick: (kind: OpsKind, missionId?: string) => void;
   onBack: () => void;
   onNext: () => void;
@@ -114,6 +116,7 @@ export function OpsScreen(p: Props) {
                 {p.weekly && special('weekly', undefined, '작전 변수', `${p.weekly.missionName}, 규칙 ${p.weekly.ruleCount}개`, p.weekly.done ? '이번 주 보상 받음' : `첫 승리 +${p.weekly.bonusPct}%`, 'rule')}
                 {special('expedition', undefined, '원정', p.expedition.sub, p.expedition.tag, p.expedition.alert ? 'alert' : undefined, true)}
                 {special('abyss', undefined, '심연 등반', p.abyss.sub, p.abyss.tag, p.abyss.alert ? 'alert' : p.abyss.locked ? 'locked' : 'abyss', true)}
+                {special('frontier', undefined, '개척 지도', p.frontier.sub, p.frontier.tag, p.frontier.alert ? 'alert' : p.frontier.locked ? 'locked' : 'frontier', true)}
                 {special('random', undefined, '무작위 전장', p.random.name ?? '하나를 뽑는다', `보상 +${p.random.bonusPct}%`)}
                 {endless.map((x) => special('endless', x.id, x.name, `최고 ${save.missions[x.id]?.bestWaves ?? 0}웨이브`, '연습'))}
               </div>
@@ -167,8 +170,8 @@ export function OpsScreen(p: Props) {
             </section>
           )}
         </div>
-        {kind === 'expedition' || kind === 'abyss' ? (() => {
-          const lr = kind === 'abyss' ? p.abyss : p.expedition;
+        {kind === 'expedition' || kind === 'abyss' || kind === 'frontier' ? (() => {
+          const lr = kind === 'abyss' ? p.abyss : kind === 'frontier' ? p.frontier : p.expedition;
           return (
             <div className="ops-side">
               <div className="ops-detail" key={kind}>

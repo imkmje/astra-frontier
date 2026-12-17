@@ -74,6 +74,8 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'ach_abyss10', name: '심연 탐사자', description: '심연 등반에서 10층을 돌파합니다. (보상: 그 사령관에게 칭호 「심연 탐사자」와 초상 테두리)', check: (s) => (s.records?.abyssBest ?? 0) >= 10 },
   { id: 'ach_abyss20', name: '심연 정복자', description: '심연 등반에서 20층을 돌파합니다. (보상: 그 사령관에게 칭호 「심연 정복자」와 초상 테두리)', check: (s) => (s.records?.abyssBest ?? 0) >= 20 },
   { id: 'ach_abyss30', name: '심연의 주인', description: '심연 등반에서 30층을 돌파합니다. (보상: 그 사령관에게 칭호 「심연의 주인」과 초상 테두리)', check: (s) => (s.records?.abyssBest ?? 0) >= 30 },
+  { id: 'ach_frontier', name: '개척 지도 정복', description: '개척 지도에서 맨 끝 거점을 점령합니다. (보상: 부대 색 「개척지」)', check: (s) => (s.records?.frontierConquests ?? 0) >= 1 },
+  { id: 'ach_frontier12', name: '넓은 땅', description: '개척 지도 하나에서 지역 12곳 이상을 점령합니다.', check: (s) => (s.records?.frontierBest ?? 0) >= 12 },
   { id: 'ach_marathon', name: '긴 하루', description: '누적 전투 시간 3시간.', check: (s) => (s.records?.playSeconds ?? 0) >= 3 * 3600 },
 ];
 

@@ -34,6 +34,8 @@ export interface BattleSnapshot {
     expedition?: boolean;
     /** 심연 등반 층 (층·난수·가진 유물) */
     abyss?: { floor: number; seed: number; relics: string[] };
+    /** 5.20 개척 지도 지역 */
+    frontier?: { nodeId: string; kinds: Partial<Record<'mine' | 'spring' | 'yard' | 'watch' | 'fort' | 'lab', number>> };
   };
   state: BattleState;
 }

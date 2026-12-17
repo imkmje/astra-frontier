@@ -2,12 +2,15 @@
 import { missions } from '../../src/data/registry';
 import { createBattle } from '../../src/engine/simulation';
 import { runBot } from '../../tests/bot';
+import { frontierBattleMods } from '../../src/data/frontierMap';
 
-export function runWhy(j: { cmd: string; mission: string; seed: number; research?: Record<string, number> }) {
+export function runWhy(j: { cmd: string; mission: string; seed: number; research?: Record<string, number>; fnode?: string; fkinds?: Record<string, number>; level?: number }) {
+  const fr = j.fnode ? frontierBattleMods({ nodeId: j.fnode, kinds: j.fkinds ?? {} }) : null;
   const mission = missions.find((m) => m.id === j.mission)!;
   const { state: s, ctx } = createBattle({
     mission, loadout: { mainCommanderId: j.cmd, deputyId: 'dp_hana' }, theme: { player: '#fff', enemy: '#f00' },
-    commanderLevel: mission.recommendedLevel, difficulty: 'normal', seed: j.seed, research: j.research ?? {},
+    commanderLevel: j.level ?? mission.recommendedLevel, difficulty: 'normal', seed: j.seed, research: j.research ?? {},
+    ...(fr ? { extraModifiers: { player: fr.player, enemyAI: fr.enemyAI }, waveMods: fr.waveMods } : {}),
   });
   s.auto.produceSet = [...s.buildable];
   s.auto.skillSet = s.skills.map((k) => k.skillId);

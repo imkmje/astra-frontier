@@ -11,12 +11,12 @@ import { runBot } from '../../tests/bot';
 export const HERO17_MISSIONS = ['relayCapture', ...Object.keys(CHAPTER_END)];
 export const HERO17_SEEDS = [1, 2, 3];
 
-export interface HeroJob { cmd: string; mission: string; seed: number; tag?: string; research?: Record<string, number> }
+export interface HeroJob { cmd: string; mission: string; seed: number; tag?: string; research?: Record<string, number>; deputy?: string }
 
 export function runHero17(j: HeroJob) {
   const mission = missions.find((m) => m.id === j.mission)!;
   const { state: s, ctx } = createBattle({
-    mission, loadout: { mainCommanderId: j.cmd, deputyId: 'dp_hana' }, theme: { player: '#fff', enemy: '#f00' },
+    mission, loadout: { mainCommanderId: j.cmd, deputyId: j.deputy ?? 'dp_hana' }, theme: { player: '#fff', enemy: '#f00' },
     commanderLevel: mission.recommendedLevel, difficulty: 'normal', seed: j.seed, research: j.research ?? {},
   });
   s.auto.produceSet = [...s.buildable];

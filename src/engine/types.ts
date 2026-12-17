@@ -1315,6 +1315,10 @@ export interface SaveRecords {
   abyssBest?: number;
   abyssBestBy?: Record<Id, number>;
   abyssRuns?: number;
+  /** 5.20 개척 지도: 끝낸 지도 수, 정복한 수, 한 지도에서 가장 많이 점령한 지역 수 */
+  frontierRuns?: number;
+  frontierConquests?: number;
+  frontierBest?: number;
 }
 
 /** 플레이 한 판 기록 (3.18). 저장 크기를 줄이려 짧은 이름을 쓴다 */
@@ -1359,6 +1363,25 @@ export interface SaveDataV1 {
   expedition?: ExpeditionSave;
   /** 진행 중인 심연 등반. 끝나면 지운다 */
   abyss?: AbyssSave;
+  /** 5.20 진행 중인 개척 지도. 끝나면 지운다 */
+  frontier?: FrontierSave;
+}
+
+/** 5.20 개척 지도: 지역을 점령해 거점까지 간다 */
+export interface FrontierSave {
+  /** 지도를 만든 난수 */
+  seed: number;
+  /** 지역들: 종류(거점은 없음)·땅·작전. 지도를 만들 때 정해 둔다 */
+  nodes: Array<{ id: Id; kind?: 'mine' | 'spring' | 'yard' | 'watch' | 'fort' | 'lab'; biome: string; missionId: Id }>;
+  /** 가진 지역 (본진 'home' 포함, 점령한 순서) */
+  owned: Id[];
+  /** 남은 보급 신호 */
+  signals: number;
+  difficulty: Difficulty;
+  /** 치른 전투 수 */
+  battles: number;
+  /** 지금 치려고 고른 지역 */
+  target?: Id;
 }
 
 /** 심연 등반: 층을 하나씩 오른다. 병력·기지 내구가 다음 층으로 이어지고, 유물이 쌓인다 */

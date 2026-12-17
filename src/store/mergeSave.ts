@@ -83,6 +83,7 @@ export function mergeSaves(a: SaveData, b: SaveData, nodes: ResearchNodeDef[]): 
     ...(ra.expeditionBest || rb.expeditionBest ? { expeditionBest: Math.max(ra.expeditionBest ?? 0, rb.expeditionBest ?? 0) } : {}),
     ...(ra.abyssBest || rb.abyssBest ? { abyssBest: Math.max(ra.abyssBest ?? 0, rb.abyssBest ?? 0) } : {}),
     ...(ra.abyssRuns || rb.abyssRuns ? { abyssRuns: Math.max(ra.abyssRuns ?? 0, rb.abyssRuns ?? 0) } : {}),
+    ...(['frontierRuns', 'frontierConquests', 'frontierBest'] as const).reduce((o, k) => (ra[k] || rb[k] ? { ...o, [k]: Math.max(ra[k] ?? 0, rb[k] ?? 0) } : o), {}),
     ...(ra.abyssBestBy || rb.abyssBestBy ? { abyssBestBy: Object.fromEntries([...new Set([...Object.keys(ra.abyssBestBy ?? {}), ...Object.keys(rb.abyssBestBy ?? {})])].map((id) => [id, Math.max(ra.abyssBestBy?.[id] ?? 0, rb.abyssBestBy?.[id] ?? 0)])) } : {}),
   };
   const achievements: Record<string, string> = { ...b.achievements };

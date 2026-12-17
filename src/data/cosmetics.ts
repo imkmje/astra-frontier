@@ -29,6 +29,7 @@ export const UNIT_COLORS: UnitColorDef[] = [
   { id: 'brood', name: '둥지', color: '#c2564a', achievement: 'ach_ch14' },
   { id: 'grip', name: '버팀대', color: '#7f8f7a', achievement: 'ach_ch15' },
   { id: 'firstroom', name: '첫 방', color: '#d9c7a1', achievement: 'ach_ch16' },
+  { id: 'frontierland', name: '개척지', color: '#e6c27a', achievement: 'ach_frontier' },
   { id: 'crimson', name: '진홍', color: '#ff4d6d', achievement: 'ach_veryHard' },
   // (4.10) 성장 › 부대 색 탭에서 개척 데이터로 산다
   { id: 'frost', name: '서리', color: '#cfeaff', price: 120 },

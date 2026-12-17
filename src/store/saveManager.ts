@@ -11,6 +11,7 @@ import type {
   SaveRecords,
   ExpeditionSave,
   AbyssSave,
+  FrontierSave,
   PlayLog,
   CommanderProgress,
   Id,
@@ -246,6 +247,8 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
     for (const [k, v] of Object.entries(rec.abyssBestBy)) { const n = nonNegInt(v); if (n > 0) ab[k] = n; }
     if (Object.keys(ab).length) records.abyssBestBy = ab;
   }
+  // 5.20 개척 지도 기록
+  for (const k of ['frontierRuns', 'frontierConquests', 'frontierBest'] as const) if (rec && nonNegInt(rec[k]) > 0) records[k] = nonNegInt(rec[k]);
   // (4.77) 표적 지휘관 승리
   if (rec && isRecord(rec.markedWinsBy)) {
     const mw: Record<Id, number> = {};
@@ -274,6 +277,7 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
   // (4.15) 원정: 모양이 어긋나면 버린다 (이어 할 수 없는 원정은 없는 것과 같다)
   const expedition = sanitizeExpedition(o.expedition);
   const abyss = sanitizeAbyss(o.abyss);
+  const frontier = sanitizeFrontier(o.frontier);
 
   return {
     saveVersion: CURRENT_SAVE_VERSION,
@@ -295,6 +299,31 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
     ...(dailyGoals ? { dailyGoals } : {}),
     ...(expedition ? { expedition } : {}),
     ...(abyss ? { abyss } : {}),
+    ...(frontier ? { frontier } : {}),
+  };
+}
+
+const FRONTIER_KIND_IDS = ['mine', 'spring', 'yard', 'watch', 'fort', 'lab'] as const;
+/** 5.20 개척 지도: 모양이 어긋나면 버린다 */
+function sanitizeFrontier(v: unknown): FrontierSave | undefined {
+  if (!isRecord(v) || !Array.isArray(v.nodes) || !Array.isArray(v.owned)) return undefined;
+  const nodes: FrontierSave['nodes'] = [];
+  for (const n of v.nodes.slice(0, 40)) {
+    if (!isRecord(n) || typeof n.id !== 'string' || !n.id || typeof n.missionId !== 'string' || !n.missionId) continue;
+    const kind = FRONTIER_KIND_IDS.find((k) => k === n.kind);
+    nodes.push({ id: n.id, ...(kind ? { kind } : {}), biome: typeof n.biome === 'string' ? n.biome : 'dust', missionId: n.missionId });
+  }
+  if (nodes.length < 3) return undefined;
+  const ids = new Set(nodes.map((n) => n.id));
+  const owned = [...new Set(v.owned.filter((x): x is string => typeof x === 'string' && (x === 'home' || ids.has(x))))];
+  if (!owned.includes('home')) owned.unshift('home');
+  const signals = nonNegInt(v.signals);
+  if (signals < 1) return undefined;
+  return {
+    seed: nonNegInt(v.seed), nodes, owned, signals: Math.min(9, signals),
+    difficulty: v.difficulty === 'easy' || v.difficulty === 'hard' || v.difficulty === 'veryHard' ? v.difficulty : 'normal',
+    battles: nonNegInt(v.battles),
+    ...(typeof v.target === 'string' && ids.has(v.target) ? { target: v.target } : {}),
   };
 }
 

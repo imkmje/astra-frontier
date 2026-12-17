@@ -82,6 +82,17 @@ export interface ResultContext {
 
 /** 3.47: 작전 개요와 같은 결 — 결과 띠 + 두 칸(성과·보상 / 전투 흐름) + 큰 버튼 */
 /** 심연 등반 층 결과: 이겼으면 「n층 돌파」와 계속/끝내기 단추 */
+/** 5.20 개척 지도 지역 전투 결과 */
+export interface FrontierResult {
+  /** 한 줄 알림 (점령·신호 잃음·정복·끝) */
+  text: string;
+  /** 지도가 끝났는가 */
+  ended: boolean;
+  good: boolean;
+  /** 지도로 돌아가기 */
+  onBack?: () => void;
+}
+
 export interface AbyssResult {
   /** 돌파한 층 수 */
   cleared: number;
@@ -93,9 +104,10 @@ export interface AbyssResult {
   onEnd?: () => void;
 }
 
-export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, onDone, onEnding, abyss }: {
+export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, onDone, onEnding, abyss, frontier }: {
   summary: BattleSummary; levelUps: Array<{ name: string; from: number; to: number }>; ctx?: ResultContext; onRetry?: () => void; onDone: () => void;
   abyss?: AbyssResult;
+  frontier?: FrontierResult;
   /** 4.65 마지막 작전을 이겼을 때만: 결말 보기 */
   onEnding?: () => void;
   /** 4.46 숙련 점수 (만렙 사령관만) */
@@ -125,6 +137,9 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
               </span>
             )}
             {summary.reason && <span style={{ ...R.p, color: summary.endless ? 'var(--ink-dim)' : 'var(--threat)' }}>{summary.reason}</span>}
+            {frontier && (
+              <span style={{ fontWeight: 600, color: frontier.good ? '#e6c27a' : 'var(--ink-dim)' }}>{frontier.text}</span>
+            )}
             {abyss && (
               <span style={{ fontWeight: 600, color: abyss.ended ? 'var(--ink-dim)' : '#c9a8ff' }}>
                 {abyss.ended ? `심연 등반 끝, ${abyss.cleared}층 돌파. 등반 보상 개척 데이터 +${abyss.bonus}` : `다음은 ${abyss.cleared + 1}층. 유물을 하나 고르고 오른다`}
@@ -229,6 +244,9 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
           {climbing && abyss?.onEnd ? <>
             <button className="rs-retry" onClick={() => { sfx.ui('back'); abyss.onEnd!(); }}>등반 끝내기 (데이터 +{abyss.bonus})</button>
             <button className="cta rs-done" onClick={() => { sfx.ui('confirm'); (abyss.onContinue ?? onDone)(); }}>다음 층으로</button>
+          </> : frontier && !frontier.ended && frontier.onBack ? <>
+            <button className="rs-retry" onClick={() => { sfx.ui('back'); onDone(); }}>정비로 돌아가기</button>
+            <button className="cta rs-done" onClick={() => { sfx.ui('confirm'); frontier.onBack!(); }}>개척 지도로</button>
           </> : <>
             {onRetry && <button className="rs-retry" onClick={() => { sfx.ui('confirm'); onRetry(); }}>같은 편성으로 재도전</button>}
             {onEnding && <button className="cta rs-done" onClick={() => { sfx.ui('confirm'); onEnding(); }}>결말 보기</button>}
