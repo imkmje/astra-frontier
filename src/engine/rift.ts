@@ -6,17 +6,19 @@
  *   큰 적(중장갑·덩치 큰 적)·보스·경로를 따라가는 적(열차·요격·추격 표적)은 삼키지 않고 bigSlow 초 느려진다 (경로·집계를 깨지 않게).
  *   시설은 받지 않는다.
  * - 출구: 플레이어가 놓는 한 곳 (놓지 않았으면 집결지·기지 앞). 출구를 옮기면 lock 초 동안 내보내지 못하고 틈 속에 쌓아 둔다.
- * - 되돌리기·접힌 길·어지럼 파동·큰 미로 효과 (effects.ts 가 부른다), 헤매기 걸음 (simulation.updateUnitAI 가 부른다).
+ * - 되돌리기·접힌 길·어지럼 파동 효과 (effects.ts 가 부른다).
+ * - 5.21 궁극기 접힌 저편: 둘레의 적을 다른 차원으로 보냈다가(틈 속에 넣는 것과 같은 riftHeld) 정한 시간 뒤 출구(또는 제자리)로 돌려보낸다.
+ *   돌아올 때 최대 체력 일부를 잃고, 그만큼 남지 않은 적은 쓰러진다. 돌려보내기는 장치와 상관없이 매 틱 updateBanished 가 맡는다.
  */
 import { unitById } from '../data/registry';
 import type { BattleCtx } from './combat';
-import { dist2 } from './combat';
-import { fearKind, keyedBuff } from './fear';
+import { dist2, killUnit } from './combat';
+import { addTakenBuff, fearKind } from './fear';
 import { emit, sound } from './fx';
 import { mechanicOf, mstate } from './mechanics';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
-import type { BattleState, CommanderMechanic, MechanicOwner, UnitState, Vec2 } from './types';
+import type { BattleState, CommanderMechanic, Effect, MechanicOwner, UnitState, Vec2 } from './types';
 
 export type RiftMech = Extract<CommanderMechanic, { type: 'riftTrap' }>;
 /** 위상 청록 · 틈 속 남빛 */
@@ -25,8 +27,10 @@ export const RIFT_DARK = '#15265a';
 export const DAZE_COLOR = '#bff6ff';
 /** 삼킨 적이 틈 속을 지나는 시간 (출구가 잠겨 있지 않을 때) */
 export const RIFT_TRANSIT = 0.4;
-/** 큰 미로 안 내 병력 버프 이름 */
-export const MAZE_GUARD_KEY = 'mazeGuard';
+/** 접힌 저편에 걸린 큰 적·보스의 받는 피해 버프 이름 */
+export const BANISH_REND_KEY = 'banishRend';
+/** 접힌 저편 소용돌이 연출 시간 (초) */
+export const BANISH_FX_TIME = 1.4;
 
 const tagsOf = (u: UnitState) => unitById.get(u.defId)?.tags ?? [];
 
@@ -157,33 +161,37 @@ export function placeExit(s: BattleState, m: RiftMech, pos: Vec2, who: MechanicO
 
 /** 지금 틈 속에 갇혀 있는 적 (who 의 덫이 삼킨 것) */
 export const heldFoes = (s: BattleState, who: MechanicOwner = 'player'): UnitState[] =>
-  s.units.filter((u) => u.hp > 0 && u.riftHeld?.who === who);
+  s.units.filter((u) => u.hp > 0 && u.riftHeld?.who === who && !u.riftHeld.banish);
 
-/** 적 하나를 삼킨다 */
-function swallow(s: BattleState, u: UnitState, who: MechanicOwner, at: Vec2): void {
-  u.riftHeld = { who, releaseAt: s.time + RIFT_TRANSIT };
+/** 적 하나를 삼킨다 (releaseAt: 틈 속에서 나올 수 있는 때) */
+function swallow(s: BattleState, u: UnitState, who: MechanicOwner, at: Vec2, releaseAt = s.time + RIFT_TRANSIT): void {
+  u.riftHeld = { who, releaseAt };
   u.invulnUntil = Math.max(u.invulnUntil ?? 0, 1e9);
   u.veiledUntil = 1e9; u.revealAt = 0; u.exposedUntil = 0;
   u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, 1e9);
   u.cooldown = Math.max(u.cooldown, 1e9);
   u.targetUid = null; u.targetPointId = null; u.chaseUid = null;
   u.path = undefined; u.vel.x = 0; u.vel.y = 0;
-  u.fearUntil = undefined; u.fearFrom = undefined; u.wanderUntil = undefined;
+  u.fearUntil = undefined; u.fearFrom = undefined;
   emit(s, 'flash', at, '#dffbff', { life: 0.15, size: u.radius * 3 });
   emit(s, 'ring', at, RIFT_COLOR, { life: 0.4, size: u.radius * 3 });
 }
 
-/** 틈 속의 적을 출구로 내보낸다 (i 번째: 둘레에 고르게 흩어 놓는다) */
-function release(s: BattleState, ctx: BattleCtx, u: UnitState, at: Vec2, m: RiftMech, i: number): void {
+/** 출구 둘레 i 번째 자리 (고르게 흩어 놓는다. 막힌 곳이면 가운데로 당긴다) */
+function exitSpot(ctx: BattleCtx, u: UnitState, at: Vec2, i: number): Vec2 {
   const nav = navOf(ctx.mission);
   const { width, height } = ctx.mission.map;
-  let to = { ...at };
   for (const r of [26 + (i % 3) * 14, 18, 0]) {
     const a = i * 2.399 + u.uid * 0.7;
     const p = { x: Math.max(8, Math.min(width - 8, at.x + Math.cos(a) * r)), y: Math.max(8, Math.min(height - 8, at.y + Math.sin(a) * r)) };
     if (nav && blockedAt(nav, p) && r > 0) continue;
-    to = p; break;
+    return p;
   }
+  return { ...at };
+}
+
+/** 틈 속의 적을 to 에 내려놓는다 (다시 보이고 맞고 움직인다) */
+function unhold(s: BattleState, u: UnitState, to: Vec2): void {
   u.riftHeld = undefined;
   u.pos = to; u.path = undefined; u.vel.x = 0; u.vel.y = 0;
   u.invulnUntil = s.time; u.veiledUntil = s.time; u.revealAt = undefined;
@@ -191,6 +199,12 @@ function release(s: BattleState, ctx: BattleCtx, u: UnitState, at: Vec2, m: Rift
   // 지키던 자리가 있는 적(수비대)은 그 자리를 잊는다 (곧장 걸어 돌아가지 않게)
   if (u.post) u.post = { ...to };
   u.gateAt = s.time;
+}
+
+/** 틈 속의 적을 출구로 내보낸다 (i 번째: 둘레에 고르게 흩어 놓는다) */
+function release(s: BattleState, ctx: BattleCtx, u: UnitState, at: Vec2, m: RiftMech, i: number): void {
+  const to = exitSpot(ctx, u, at, i);
+  unhold(s, u, to);
   dazeUnit(s, u, m.daze);
   emit(s, 'flash', to, '#dffbff', { life: 0.15, size: u.radius * 3 });
 }
@@ -241,7 +255,7 @@ export function updateRift(s: BattleState, ctx: BattleCtx, m: RiftMech, who: Mec
 /** 장치 주인이 사라져도(시험·저장 등) 틈 속에 갇힌 적이 영영 남지 않게: who 의 장치가 없으면 곧바로 풀어 준다 */
 export function freeOrphans(s: BattleState): void {
   for (const u of s.units) {
-    if (!u.riftHeld || u.hp <= 0) continue;
+    if (!u.riftHeld || u.hp <= 0 || u.riftHeld.banish) continue;
     if (riftMech(s, u.riftHeld.who)) continue;
     u.riftHeld = undefined;
     u.invulnUntil = s.time; u.veiledUntil = s.time; u.slowUntil = s.time; u.slowFactor = 1; u.cooldown = 0;
@@ -327,55 +341,6 @@ export function foldPathTick(s: BattleState, from: Vec2, to: Vec2, radius: numbe
   return n;
 }
 
-/** 큰 미로 한 틱: 안의 적은 헤매고(보스·경로 적은 느려짐), 안의 내 병력은 덜 다친다 */
-export function mazeTick(s: BattleState, at: Vec2, radius: number, guard: number, hold: number): void {
-  for (const u of s.units) {
-    if (u.hp <= 0 || u.riftHeld) continue;
-    if (dist2(u.pos, at) > (radius + u.radius) ** 2) continue;
-    if (u.side === 'player') {
-      if (u.controller === 'defense' && u.stats.moveSpeed <= 0 && tagsOf(u).includes('structure') && (u.invulnUntil ?? 0) > 1e8) continue;
-      keyedBuff(s, u, MAZE_GUARD_KEY, hold, [{ stat: 'damageTaken', op: 'mul', value: -guard }]);
-      continue;
-    }
-    const k = fearKind(u);
-    if (!k) continue;
-    if (k === 'slow') { riftSlow(s, u, hold); continue; }
-    if ((u.wanderUntil ?? 0) <= s.time) {
-      u.wanderDir = ((u.uid * 137 + Math.floor(s.time)) % 628) / 100;
-      u.wanderTurn = s.time + 0.8 + (u.uid % 5) * 0.15;
-      u.targetUid = null; u.targetPointId = null; u.chaseUid = null; u.path = undefined;
-    }
-    u.wanderUntil = s.time + hold;
-  }
-}
-
-/** 지금 헤매는 중인가 */
-export const isWandering = (s: BattleState, u: UnitState): boolean => (u.wanderUntil ?? 0) > s.time;
-
-/** 헤매는 적의 한 걸음: 정한 쪽으로 천천히 걷다가 때때로(또는 막히면) 방향을 바꾼다 */
-export function wanderStep(s: BattleState, ctx: BattleCtx, u: UnitState, speed: number, dt: number, air: boolean): void {
-  if (s.time >= (u.wanderTurn ?? 0)) {
-    u.wanderDir = (u.wanderDir ?? 0) + 1.3 + ((u.uid * 31 + Math.floor(s.time * 10)) % 200) / 100;
-    u.wanderTurn = s.time + 0.9 + ((u.uid * 7) % 5) * 0.12;
-  }
-  u.targetUid = null; u.targetPointId = null;
-  const nav = air ? null : navOf(ctx.mission);
-  const { width, height } = ctx.mission.map;
-  const v = speed * 0.55, look = Math.max(24, v * 0.6);
-  for (const off of [0, 1.2, -1.2, 2.4, -2.4, Math.PI]) {
-    const a = (u.wanderDir ?? 0) + off;
-    const cx = Math.cos(a), cy = Math.sin(a);
-    const p = { x: u.pos.x + cx * look, y: u.pos.y + cy * look };
-    if (p.x < 10 || p.y < 10 || p.x > width - 10 || p.y > height - 10) continue;
-    if (nav && blockedAt(nav, p)) continue;
-    if (off !== 0) u.wanderDir = a;
-    u.vel.x = cx * v; u.vel.y = cy * v;
-    u.pos.x += cx * v * dt; u.pos.y += cy * v * dt;
-    return;
-  }
-  u.vel.x = 0; u.vel.y = 0;
-}
-
 /** AI 판단용: 이 자리 둘레(r)에 삼킬 수 있는 적 수 */
 export function swallowable(s: BattleState, p: Vec2, r: number): number {
   let n = 0;
@@ -388,3 +353,95 @@ export const trapStatus = (s: BattleState, who: MechanicOwner = 'player') => {
   const traps = liveTraps(s, who);
   return { total: traps.length, open: traps.filter((t) => t.readyAt <= s.time).length, held: heldFoes(s, who).length, locked: exitLocked(s, who) };
 };
+
+/* ───────────── 5.21 궁극기: 접힌 저편 ───────────── */
+
+export type BanishEffect = Extract<Effect, { kind: 'banish' }>;
+
+/** 접힌 저편이 이 적을 어떻게 다루는가: 보냄 / 큰 적(느려지고 더 아프게 맞음) / 받지 않음(시설·이미 틈 속) */
+export function banishKind(s: BattleState, u: UnitState): 'banish' | 'big' | null {
+  if (u.side !== 'enemy' || u.hp <= 0 || u.riftHeld) return null;
+  const tags = tagsOf(u);
+  if (tags.includes('structure') || u.stats.moveSpeed <= 0) return null;
+  // 보스·큰 적, 그리고 사라지면 길·목표가 꼬이는 적(열차·땅속을 지나는 적·추격 표적)은 보내지 않는다
+  if (tags.includes('boss') || tags.includes('train') || isBigFoe(u) || u.tunnelTo || u.submergedUntil !== undefined || s.chase?.uid === u.uid) return 'big';
+  return 'banish';
+}
+
+/** AI 판단용: 이 자리 둘레(r)에 보낼 수 있는 적 수와 큰 적 수 */
+export function banishable(s: BattleState, p: Vec2, r: number): { n: number; big: number } {
+  let n = 0, big = 0;
+  for (const e of s.units) {
+    if (e.side !== 'enemy' || e.hp <= 0 || dist2(e.pos, p) > (r + e.radius) ** 2) continue;
+    const k = banishKind(s, e);
+    if (k === 'banish') n++; else if (k === 'big') big++;
+  }
+  return { n, big };
+}
+
+/** 접힌 저편: 둘레의 적을 보내고(가까운 순 max 기), 큰 적·보스는 느리게 하고 더 아프게 맞게 한다. 빨려 든 적의 자리(그림용)를 돌려준다 */
+export function banishArea(s: BattleState, at: Vec2, e: BanishEffect, who: MechanicOwner): Array<{ x: number; y: number; r: number }> {
+  const near: Array<{ u: UnitState; d: number }> = [];
+  for (const u of s.units) {
+    if (u.side !== 'enemy' || u.hp <= 0) continue;
+    const d = dist2(u.pos, at);
+    if (d > (e.radius + u.radius) ** 2) continue;
+    const k = banishKind(s, u);
+    if (k === 'big') {
+      riftSlow(s, u, e.bossSec, 1 - e.bossSlow);
+      addTakenBuff(s, u, BANISH_REND_KEY, e.bossSec, e.bossTaken);
+      emit(s, 'ring', u.pos, RIFT_DARK, { life: 0.8, size: u.radius * 3 });
+    } else if (k === 'banish') near.push({ u, d });
+  }
+  near.sort((a, b) => a.d - b.d || a.u.uid - b.u.uid);
+  const daze = riftMech(s, who)?.daze ?? e.daze;
+  const pulled: Array<{ x: number; y: number; r: number }> = [];
+  for (const { u } of near.slice(0, Math.max(0, Math.floor(e.max)))) {
+    pulled.push({ x: u.pos.x, y: u.pos.y, r: u.radius });
+    const from = { ...u.pos };
+    swallow(s, u, who, u.pos, s.time + e.duration);
+    u.riftHeld!.banish = { from, hpLoss: e.hpLoss, daze, toExit: u.order.type !== 'followPath' };
+    emit(s, 'spark', from, RIFT_COLOR, { count: 3, speed: 60, life: 0.4, size: 2, dir: Math.atan2(at.y - from.y, at.x - from.x), spread: 0.5 });
+  }
+  if (who === 'player' && pulled.length) { const st = mstate(s, who); st.banished = (st.banished ?? 0) + pulled.length; }
+  emit(s, 'flash', at, '#dffbff', { life: 0.3, size: e.radius * 0.8 });
+  emit(s, 'ring', at, RIFT_COLOR, { life: 1.0, size: e.radius * 2.2 });
+  emit(s, 'ring', at, RIFT_DARK, { life: 1.2, size: e.radius * 1.2 });
+  sound(s, 'boomBig', at);
+  return pulled;
+}
+
+/** 지금 다른 차원에 가 있는 적 (who 가 보낸 것. 생략하면 모두) */
+export const banishedFoes = (s: BattleState, who?: MechanicOwner): UnitState[] =>
+  s.units.filter((u) => u.hp > 0 && !!u.riftHeld?.banish && (who === undefined || u.riftHeld.who === who));
+
+/** 매 틱 (장치와 상관없이): 때가 된 적을 출구(또는 제자리)로 돌려보낸다. 체력을 잃고, 모자라면 쓰러진다 */
+export function updateBanished(s: BattleState, ctx: BattleCtx): void {
+  let n = 0;
+  const bursts = new Map<string, { at: Vec2; n: number }>();
+  for (const u of s.units) {
+    const h = u.riftHeld;
+    if (!h?.banish || u.hp <= 0 || h.releaseAt > s.time) continue;
+    const b = h.banish;
+    const ex = b.toExit ? exitUnit(s, h.who) : null;
+    const to = ex ? exitSpot(ctx, u, ex.pos, n) : { ...b.from };
+    n++;
+    unhold(s, u, to);
+    if (ex) {
+      const k = `${ex.uid}`;
+      const g = bursts.get(k) ?? { at: { ...ex.pos }, n: 0 };
+      g.n++; bursts.set(k, g);
+    } else emit(s, 'ring', to, RIFT_COLOR, { life: 0.5, size: u.radius * 3.5 });
+    emit(s, 'flash', to, '#dffbff', { life: 0.18, size: u.radius * 3 });
+    const loss = u.stats.maxHp * b.hpLoss;
+    if (u.hp <= loss + 1e-6) killUnit(s, ctx, u);
+    else { u.hp -= loss; u.hitFlash = 0.12; dazeUnit(s, u, b.daze); }
+  }
+  if (!n) return;
+  for (const g of bursts.values()) {
+    emit(s, 'flash', g.at, '#dffbff', { life: 0.25, size: 90 });
+    emit(s, 'ring', g.at, RIFT_COLOR, { life: 0.8, size: 120 + g.n * 6 });
+    emit(s, 'spark', g.at, RIFT_COLOR, { count: Math.min(24, 6 + g.n * 2), speed: 160, life: 0.5, size: 2.5 });
+  }
+  sound(s, 'boomSmall', bursts.size ? [...bursts.values()][0].at : undefined);
+}

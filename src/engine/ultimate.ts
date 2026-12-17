@@ -19,6 +19,7 @@ import { resolveGlobal } from './stats';
 import { inUltOf, isDamageUlt, scaleUltEffect, scaleUltSpecial, ultMulOf, ultPowerOf } from './ultPower';
 import { ULT_BURST_S, ULT_UNLOCK } from './types';
 import type { BattleState, CommanderDef, MechanicOwner, UltState, UltimateDef, UnitState, Vec2 } from './types';
+import { banishable } from './rift';
 
 export { ULT_UNLOCK };
 /** 조준 중인 '칸' 번호: 고유 장치(-1)·방어 시설(-10 이하)과 겹치지 않게 */
@@ -185,6 +186,8 @@ export function ultRadius(ult: UltimateDef): number {
   return r || 200;
 }
 
+/** 5.21 접힌 저편 자동 사용: 기지에서 이만큼 안의 적 떼는 더 쳐 준다 */
+const BANISH_HOME_R = 600;
 /** 이 정도는 몰려 있어야 아낀 궁극기를 쓴다 (보스·중장갑은 4기로 친다) */
 export const ULT_AI_MIN = 10;
 /** 영웅형 궁극기를 쓸지 볼 때 영웅 둘레 반경 */
@@ -217,6 +220,23 @@ export function aiUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner = 'ally
     if (!h || h.hp <= 0) return;
     const aim = abyssAim(h.pos, ult.special.width, foes);
     if (aim && (aim.score >= ULT_AI_MIN * 0.6 || aim.boss)) castUlt(s, ctx, who, { x: h.pos.x + Math.cos(aim.dir) * 200, y: h.pos.y + Math.sin(aim.dir) * 200 }, aim.dir);
+    return;
+  }
+  // 5.21 접힌 저편 (미로): 보낼 수 있는 적이 가장 많은 곳 (한 번에 보내는 수까지만 세고, 큰 적·보스는 2기로). 이미 보내진 적은 세지 않는다.
+  // 기지에 달라붙은 적 떼는 더 쳐 주고(1.5배) 적어도 쓴다: 보내 두면 기지가 숨 돌리고, 돌아올 땐 출구(내 병력 곁)로 나온다
+  const ban = ult.effects.find((e) => e.kind === 'banish');
+  if (ban?.kind === 'banish') {
+    const r = ban.radius * (s.areaMul?.[who] ?? 1);
+    const home = ctx.mission.map.points.find((p) => p.kind === 'playerBase')?.pos;
+    let at: Vec2 | null = null, top = 0, need = ULT_AI_MIN * 0.7;
+    for (const c of foes) {
+      if (c.riftHeld) continue;
+      const b = banishable(s, c.pos, r);
+      const nearHome = !!home && (c.pos.x - home.x) ** 2 + (c.pos.y - home.y) ** 2 < BANISH_HOME_R * BANISH_HOME_R;
+      const sc = (Math.min(b.n, ban.max) + b.big * 2) * (nearHome ? 1.5 : 1);
+      if (sc > top) { top = sc; at = c.pos; need = nearHome ? ULT_AI_MIN * 0.6 : ULT_AI_MIN * 0.7; }
+    }
+    if (at && top >= need) castUlt(s, ctx, who, at);
     return;
   }
   // 적이 가장 많이 몰린 곳 (후보는 적 자리)

@@ -396,9 +396,12 @@ export type Effect =
   | { kind: 'foldPath'; length: number; radius: number; duration: number }
   /** 5.16 어지럼 파동 (미로): 반지름 안 적이 seconds 초 어지러워 움직이지도 쏘지도 못한다 (보스는 0.4배) */
   | { kind: 'daze'; radius: number; seconds: number }
-  /** 5.16 큰 미로 (미로 궁극기): duration 초 동안 반지름 안 적은 명령을 잃고 헤맨다(쏘지 않음). 보스·경로 적은 느려지기만.
-   *  안의 내 병력은 받는 피해 -guard */
-  | { kind: 'maze'; radius: number; duration: number; guard: number }
+  /** 5.21 접힌 저편 (미로 궁극기): 반지름 안 적을 가까운 순으로 max 기까지 duration 초 동안 다른 차원으로 보낸다
+   *  (전장에서 사라짐: 움직이지도 쏘지도 맞지도 않는다. 죽은 것으로 치지 않는다).
+   *  돌아올 때 최대 체력의 hpLoss 만큼 잃고(그만큼 남지 않았으면 쓰러진다 = 내 처치) daze 초 어지럽다 (주인의 틈 덫 어지럼이 있으면 그것).
+   *  주인의 출구가 놓여 있으면 출구로, 아니면 제자리로 (정해진 길을 따라가는 적은 늘 제자리로).
+   *  보스·큰 적·열차·땅속 적·추격 표적은 보내지 못하고 bossSec 초 동안 bossSlow 만큼 느려지고 받는 피해 + bossTaken */
+  | { kind: 'banish'; radius: number; duration: number; max: number; hpLoss: number; daze: number; bossSec: number; bossSlow: number; bossTaken: number }
   | { kind: 'buff'; modifiers: StatModifier[]; duration: number; radius?: number /* 생략 시 전역 */ }
   | { kind: 'heal'; amount: number; radius?: number; filter?: UnitFilter }
   | { kind: 'grantResource'; resource: Partial<ResourceCost> }
@@ -1173,6 +1176,8 @@ export interface MechanicState {
   riftExitMode?: boolean;
   /** 5.16 덫이 삼킨 적 수 (도전 과제·결과 집계) */
   riftSwallowed?: number;
+  /** 5.21 접힌 저편(궁극기)으로 보낸 적 수 */
+  banished?: number;
   /** 5.14 울림 말뚝 (테레스): 박은 말뚝 uid (오래된 것부터) */
   stakes?: number[];
   /** 5.15 천칭 (아우레아): 왼쪽(받은 피해)·오른쪽(준 피해) 접시, 저마다 다시 쌓이기 시작하는 때 */
@@ -1514,13 +1519,13 @@ export interface UnitState {
   weightGuard?: number;
   fearFrom?: Vec2;
   /** 5.16 틈 덫에 삼켜져 틈 속에 있다 (보이지 않고 맞지 않으며 움직이지 못한다). releaseAt 뒤 출구가 잠겨 있지 않으면 나온다 */
-  riftHeld?: { who: MechanicOwner; releaseAt: number };
+  riftHeld?: {
+    who: MechanicOwner; releaseAt: number;
+    /** 5.21 접힌 저편 (궁극기)으로 보내졌다: releaseAt 에 출구(toExit 이고 출구가 놓여 있으면) 또는 from 으로 돌아와 최대 체력 hpLoss 를 잃고 daze 초 어지럽다 */
+    banish?: { from: Vec2; hpLoss: number; daze: number; toExit: boolean };
+  };
   /** 5.16 어지러움 (미로): 이 시각까지 움직이지도 쏘지도 못한다 (굴절 사수가 더 세게 친다) */
   dazedUntil?: number;
-  /** 5.16 큰 미로: 이 시각까지 명령을 잃고 헤맨다 (쏘지 않음). wanderDir 쪽으로 걷다가 wanderTurn 에 방향을 바꾼다 */
-  wanderUntil?: number;
-  wanderDir?: number;
-  wanderTurn?: number;
   /** 5.16 접힌 길로 마지막에 건넌 시각 (곧바로 되건너지 않게) */
   foldedAt?: number;
   /** 5.14 울림 말뚝 곁: 이 시각까지 받는 피해 × (1 + stakeVuln), 숨지 못한다 */
@@ -1706,6 +1711,8 @@ export interface ActiveEffectState {
   ignited?: number;
   /** 5.16 접힌 길의 끝점 (처음 틱에 정한다) */
   foldTo?: Vec2;
+  /** 5.21 접힌 저편: 빨려 들어간 적의 자리·크기 (그림용: 소용돌이로 빨려 드는 모습) */
+  pulled?: Array<{ x: number; y: number; r: number }>;
   /** 4.48 궁극기에서 나온 효과 (보스 피해 절반) */
   ult?: boolean;
   /** 4.49 궁극기에서 부른 병력의 주인 (AI 아군 궁극기는 AI 아군 병력으로) */

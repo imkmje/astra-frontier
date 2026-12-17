@@ -87,7 +87,7 @@ import { ambushTargets, bloodTrail, digMouth, emergeProduced, greatBurrow, markA
 import { liveBells, placeBell } from './bell';
 import { placeStake, updateStakes } from './stake';
 import { releaseScales, updateScales } from './aurea';
-import { freeOrphans, placeExit, placeTrap, updateRift } from './rift';
+import { freeOrphans, placeExit, placeTrap, updateBanished, updateRift } from './rift';
 import { canPlaceFrame, fieldSite, placeFrame, updateFieldBuild } from './field';
 import { updateScrapGrab, updateTanker, useScrapGrab, useTanker } from './airSalvage';
 
@@ -986,6 +986,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'titanCannon' && livingTitans(s, m.unitId, who).length) recharge(m.chargeTime);
   }
   if (cocoons) crackCocoons(s, dt);
+  updateBanished(s, ctx); // 5.21 접힌 저편: 장치가 없어도 때가 되면 돌아온다
   freeOrphans(s);
 }
 

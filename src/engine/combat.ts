@@ -490,8 +490,8 @@ export function updateWeapons(s: BattleState, ctx: BattleCtx, units: Map<number,
     if (u.buffs.length && inCocoon(u, s.time)) continue;
     // 5.13 공포에 질린 적은 쏘지도 고치지도 않는다
     if (u.fearUntil !== undefined && s.time < u.fearUntil) continue;
-    // 5.16 틈 속에 삼켜졌거나 큰 미로에서 헤매는 적도 쏘지 않는다
-    if (u.riftHeld || (u.wanderUntil !== undefined && s.time < u.wanderUntil)) continue;
+    // 5.16 틈 속에 삼켜진(5.21 다른 차원으로 보내진) 적도 쏘지 않는다
+    if (u.riftHeld) continue;
 
     // 수리 드론: 가장 많이 다친 아군 수리
     if (u.stats.healPerSecond) {

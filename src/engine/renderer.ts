@@ -17,6 +17,7 @@ import type {
 import { commanderById, skillById, unitById } from '../data/registry';
 import { lookOf } from '../data/skillLooks';
 import { resolveGlobal } from './stats';
+import { BANISH_FX_TIME } from './rift';
 import { underHud } from './types';
 
 
@@ -673,6 +674,48 @@ function drawGroundEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): 
       dashedCircle(ctx, x, y, fx.radius, 14, -F.t * 25);
       ctx.globalAlpha = 0.3 * a; ctx.lineWidth = px(1);
       ctx.beginPath(); ctx.arc(x, y, fx.radius * (0.55 + 0.1 * Math.sin(F.t * 3)), 0, TAU); ctx.stroke();
+      ctx.globalAlpha = 1;
+      break;
+    }
+    case 'banish': {
+      // 5.21 접힌 저편 (미로 궁극기): 남빛 소용돌이가 돌며 오므라들고, 빨려 드는 적의 그림자가 나선을 따라 가운데로 작아진다
+      const T = BANISH_FX_TIME, age = e.elapsed;
+      const k = Math.min(1, age / 0.15) * Math.max(0, Math.min(1, (T - age) / 0.5));
+      if (k <= 0) break;
+      const R = fx.radius * (1 - 0.55 * Math.min(1, age / T));
+      const g = ctx.createRadialGradient(x, y, 0, x, y, R);
+      g.addColorStop(0, 'rgba(6,10,40,0.75)'); g.addColorStop(0.45, 'rgba(21,38,90,0.4)'); g.addColorStop(1, 'rgba(127,233,255,0)');
+      ctx.globalAlpha = k; ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, R, 0, TAU); ctx.fill();
+      const spin = F.t * 5 + age * 4;
+      ctx.lineCap = 'round';
+      for (let arm = 0; arm < 5; arm++) {
+        ctx.strokeStyle = arm % 2 ? '#dffbff' : '#7fe9ff';
+        ctx.lineWidth = px(arm % 2 ? 1.6 : 2.8);
+        ctx.globalAlpha = k * (arm % 2 ? 0.6 : 0.45);
+        ctx.beginPath();
+        for (let i = 0; i <= 20; i++) {
+          const f = i / 20, a = arm * (TAU / 5) - spin + f * 3.6, rr = R * (0.06 + 0.94 * f);
+          const qx = x + Math.cos(a) * rr, qy = y + Math.sin(a) * rr;
+          if (i) ctx.lineTo(qx, qy); else ctx.moveTo(qx, qy);
+        }
+        ctx.stroke();
+      }
+      ctx.lineCap = 'butt';
+      const pt = Math.min(1, age / 0.7);
+      if (e.pulled && pt < 1) {
+        const ease = pt * pt;
+        for (const p of e.pulled) {
+          const dx = p.x - x, dy = p.y - y, d0 = Math.hypot(dx, dy), a0 = Math.atan2(dy, dx) - ease * 2.4;
+          const qx = x + Math.cos(a0) * d0 * (1 - ease), qy = y + Math.sin(a0) * d0 * (1 - ease);
+          const r = Math.max(0.5, p.r * (1 - ease));
+          ctx.globalAlpha = 0.85 * (1 - pt); ctx.fillStyle = F.enemy;
+          ctx.beginPath(); ctx.arc(qx, qy, r, 0, TAU); ctx.fill();
+          ctx.globalAlpha = 0.9 * (1 - pt); ctx.strokeStyle = '#dffbff'; ctx.lineWidth = px(1.4);
+          ctx.stroke();
+        }
+      }
+      edgeRing(ctx, x, y, R, '#7fe9ff', k * 0.8);
       ctx.globalAlpha = 1;
       break;
     }

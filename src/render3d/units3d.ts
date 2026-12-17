@@ -1279,7 +1279,7 @@ export class UnitLayer {
         if (dg.hide) continue;
         sinkY = v * tpl.model.height * sc * 0.95;
       }
-      const tint = (u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? echoTint(u, now) : u.blood && u.blood.until > now ? BLOOD_TINT : (u.fearUntil ?? 0) > now ? FEAR_TINT : (u.dazedUntil ?? 0) > now || (u.wanderUntil ?? 0) > now ? DAZE_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined;
+      const tint = (u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? echoTint(u, now) : u.blood && u.blood.until > now ? BLOOD_TINT : (u.fearUntil ?? 0) > now ? FEAR_TINT : (u.dazedUntil ?? 0) > now ? DAZE_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined;
       let X = u.pos.x * 0.1, Z = u.pos.y * 0.1, lift = 0;
       // (4.43) 추진 강하: 엔진에서는 곧장 옮겨졌지만 화면에서는 0.45초 동안 포물선을 그리며 날아간다
       if (u.leapFrom && u.leapAt !== undefined && now - u.leapAt < 0.45) {

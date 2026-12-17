@@ -173,7 +173,7 @@ const commander: CommanderDef = {
       id: 'v07_supplyDrop',
       name: '보급 강하',
       description: '궤도에서 보급 컨테이너를 투하해 즉시 자재 100과 에테르 15를 확보합니다.',
-      cooldown: 75,
+      cooldown: 90,
       etherCost: 0,
       unlockLevel: 1,
       targeting: { type: 'global' },

@@ -11,7 +11,7 @@ import { spawnUnit } from './spawn';
 import { mstate } from './mechanics';
 import { tunnelRecall } from './deep';
 import { coneBlast, ECHO_COLOR, harpoonStrike, tremorTick } from './stake';
-import { dazeArea, foldEnd, foldPathTick, mazeTick, RIFT_COLOR, sendBackArea } from './rift';
+import { BANISH_FX_TIME, banishArea, dazeArea, foldEnd, foldPathTick, RIFT_COLOR, sendBackArea } from './rift';
 import { addTakenBuff, applyFear, FEAR_COLOR, KNELL_KEY, nearestDread } from './fear';
 import { equalizeArea, settleScales, stripArea } from './aurea';
 import { matchesFilter, refreshUnitStats } from './stats';
@@ -348,15 +348,15 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       if (fx.elapsed >= e.duration * fx.scale) fx.done = true;
       return;
     }
-    case 'maze': {
-      // 5.16 큰 미로 (미로 궁극기): 0.25초마다 안의 적을 헤매게 하고 내 병력을 감싼다
-      if (fx.ticks === 0) { emit(s, 'ring', fx.pos, RIFT_COLOR, { life: 1.1, size: e.radius * 2.2 }); addShake(s, 0.3); }
-      while (fx.elapsed >= fx.ticks * 0.25 && fx.ticks * 0.25 < e.duration) {
-        fx.ticks++;
-        mazeTick(s, fx.pos, e.radius, e.guard, 0.4);
-        if (fx.ticks % 4 === 0) emit(s, 'ring', fx.pos, RIFT_COLOR, { life: 0.7, size: e.radius * 2 });
+    case 'banish': {
+      // 5.21 접힌 저편 (미로 궁극기): 처음 틱에 둘레의 적을 다른 차원으로 보낸다. 돌려보내기는 rift.updateBanished.
+      // 효과는 소용돌이 연출 동안만 남는다
+      if (fx.ticks === 0) {
+        fx.ticks = 1;
+        fx.pulled = banishArea(s, fx.pos, e, fx.owner ?? 'player');
+        addShake(s, 0.3);
       }
-      if (fx.elapsed >= e.duration) fx.done = true;
+      if (fx.elapsed >= BANISH_FX_TIME) fx.done = true;
       return;
     }
     case 'tremor': {

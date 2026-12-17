@@ -1,13 +1,13 @@
-/* 5.16: 미로 (위상 · 틈 장난꾼) — 틈 덫 · 출구 · 되돌리기 · 접힌 길 · 어지럼 파동 · 큰 미로 */
+/* 5.16: 미로 (위상 · 틈 장난꾼) — 틈 덫 · 출구 · 되돌리기 · 접힌 길 · 어지럼 파동 · (5.21) 궁극기 접힌 저편 */
 import { describe, it, expect } from 'vitest';
 import { createBattle, step } from '../src/engine/simulation';
 import { spawnUnit } from '../src/engine/spawn';
 import { mechanicOf, mstate, useMechanicAt } from '../src/engine/mechanics';
 import { planMechanic } from '../src/engine/mechanicAI';
-import { ULT_UNLOCK, castUlt } from '../src/engine/ultimate';
-import { damageUnit } from '../src/engine/combat';
+import { ULT_UNLOCK, aiUlt, castUlt } from '../src/engine/ultimate';
+import { damageUnit, findNearestEnemy } from '../src/engine/combat';
 import { keyedBuff } from '../src/engine/fear';
-import { exitPos, exitUnit, heldFoes, isDazed, isWandering, liveTraps, MAZE_GUARD_KEY } from '../src/engine/rift';
+import { BANISH_REND_KEY, banishedFoes, exitPos, exitUnit, heldFoes, isDazed, liveTraps } from '../src/engine/rift';
 import { startEffect } from '../src/engine/effects';
 import { missions, commanders, commanderById } from '../src/data/registry';
 import type { BattleState, MissionDef, UnitState } from '../src/engine/types';
@@ -29,7 +29,7 @@ const tough = (s: BattleState, u: UnitState, hp = 5000) => { keyedBuff(s, u, 'te
 const foe = (s: BattleState, id: string, x: number, y: number) => tough(s, spawnUnit(s, id, 'enemy', 'enemyAI', { x, y }, { type: 'idle' })!);
 
 describe('미로 (5.16)', () => {
-  it('데이터: 위상 기원, 틈 덫 장치, 병력 셋, 궁극기 큰 미로, 순서 37', () => {
+  it('데이터: 위상 기원, 틈 덫 장치, 병력 셋, 궁극기 접힌 저편, 순서 37', () => {
     const c = commanderById.get('miro')!;
     expect(c.origin).toBe('위상');
     expect(c.title).toBe('틈 장난꾼');
@@ -37,7 +37,8 @@ describe('미로 (5.16)', () => {
     expect(c.hero).toBeUndefined();
     expect(c.mechanic?.type).toBe('riftTrap');
     expect(c.units.map((u) => u.id)).toEqual(['mr_scout', 'mr_refractor', 'mr_warden']);
-    expect(c.ultimate?.effects[0]?.kind).toBe('maze');
+    expect(c.ultimate?.name).toBe('접힌 저편');
+    expect(c.ultimate?.effects[0]?.kind).toBe('banish');
     expect(commanders.filter((x) => x.order === c.order)).toHaveLength(1);
   });
 
@@ -194,27 +195,179 @@ describe('미로 (5.16)', () => {
     expect((boss.dazedUntil ?? 0) - s.time).toBeLessThan((a.dazedUntil ?? 0) - s.time);
   });
 
-  it('궁극기 큰 미로: 안의 적은 헤매고 쏘지 않으며(보스는 느려짐), 내 병력은 덜 다친다', () => {
+  const ultOf = () => { const e = commanderById.get('miro')!.ultimate!.effects[0]; if (e.kind !== 'banish') throw new Error('ult'); return e; };
+  const castAt = (s: BattleState, ctx: Parameters<typeof step>[1], p: { x: number; y: number }) => { s.ult!.player!.charge = 1; expect(castUlt(s, ctx, 'player', p).ok).toBe(true); };
+
+  it('궁극기 접힌 저편: 둘레의 적을 가까운 순으로 20기까지 보낸다. 보내진 적은 맞지도 쏘지도 노려지지도 않는다', () => {
     const { s, ctx, at } = setup(ULT_UNLOCK);
-    const me = spawnUnit(s, 'mr_warden', 'player', 'player', { ...at }, { type: 'idle' })!;
-    const e = tough(s, spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', { x: at.x + 120, y: at.y }, { type: 'idle' })!);
-    e.stats.attackDamage = 20;
-    const boss = spawnUnit(s, 'en_hiveMother', 'enemy', 'enemyAI', { x: at.x - 150, y: at.y }, { type: 'idle' })!;
+    const E = ultOf();
+    expect(E.max).toBe(20);
+    const me = spawnUnit(s, 'mr_refractor', 'player', 'player', { x: at.x - 360, y: at.y }, { type: 'idle' })!;
+    // 25기를 가운데에서 점점 멀어지게 (모두 반지름 안)
+    const foes = Array.from({ length: 25 }, (_, i) => foe(s, 'en_infantry', at.x + Math.cos(i * 2.4) * (20 + i * 8), at.y + Math.sin(i * 2.4) * (20 + i * 8)));
+    const out = foe(s, 'en_infantry', at.x + E.radius + 80, at.y);
+    castAt(s, ctx, at);
+    run(s, ctx, 0.05);
+    const gone = foes.filter((f) => f.riftHeld?.banish);
+    expect(gone).toHaveLength(20);
+    expect(foes.slice(0, 20).every((f) => f.riftHeld?.banish)).toBe(true); // 가까운 20기
+    expect(foes.slice(20).some((f) => f.riftHeld)).toBe(false);
+    expect(out.riftHeld).toBeUndefined();
+    expect(banishedFoes(s)).toHaveLength(20);
+    expect(heldFoes(s)).toHaveLength(0); // 덫이 삼킨 적과 따로 센다
+    expect(mstate(s).banished).toBe(20);
+    // 맞지 않고, 노려지지 않는다
+    const g = gone[0]; const hp = g.hp; damageUnit(s, ctx, g, 999, me.uid); expect(g.hp).toBe(hp);
+    for (const f of foes.slice(20)) f.hp = 0;
+    out.hp = 0;
+    expect(findNearestEnemy(s, me, 5000)).toBeNull();
+    // 죽은 것으로 치지 않는다
+    expect(gone.every((f) => f.hp > 0)).toBe(true);
+  });
+
+  it('6초 뒤 돌아오며 최대 체력의 45%를 잃고 1.5초 어지럽다. 출구가 없으면 제자리로', () => {
+    const { s, ctx, at } = setup(ULT_UNLOCK);
+    const E = ultOf();
+    const e = foe(s, 'en_infantry', at.x + 60, at.y + 30);
+    const p0 = { ...e.pos };
+    castAt(s, ctx, at);
+    run(s, ctx, 0.05);
+    expect(e.riftHeld?.banish).toBeTruthy();
+    run(s, ctx, E.duration - 0.3);
+    expect(e.riftHeld?.banish).toBeTruthy(); // 아직
+    run(s, ctx, 0.4);
+    expect(e.riftHeld).toBeUndefined();
+    expect(exitUnit(s)).toBeNull();
+    expect(d(e.pos, p0)).toBeLessThan(1);
+    expect(e.hp).toBeCloseTo(e.stats.maxHp * (1 - E.hpLoss), 0);
+    expect(isDazed(s, e)).toBe(true);
+    expect((e.dazedUntil ?? 0) - s.time).toBeGreaterThan(1.2);
+    expect(e.invulnUntil).toBeLessThanOrEqual(s.time);
+    run(s, ctx, 1.6);
+    expect(isDazed(s, e)).toBe(false);
+  });
+
+  it('남은 체력이 45% 이하인 적은 돌아오지 못하고 쓰러진다 (내 처치)', () => {
+    const { s, ctx, at } = setup(ULT_UNLOCK);
+    const E = ultOf();
+    const weak = foe(s, 'en_infantry', at.x + 40, at.y);
+    const ok = foe(s, 'en_infantry', at.x - 40, at.y);
+    weak.hp = weak.stats.maxHp * 0.3;
+    ok.hp = ok.stats.maxHp * 0.5;
+    castAt(s, ctx, at);
+    const k0 = s.kills;
+    run(s, ctx, E.duration + 0.2);
+    expect(weak.hp).toBeLessThanOrEqual(0);
+    expect(ok.hp).toBeCloseTo(ok.stats.maxHp * (0.5 - E.hpLoss), 0);
+    expect(s.kills).toBe(k0 + 1);
+  });
+
+  it('출구가 놓여 있으면 출구로 돌아온다. 정해진 길을 따라가는 적은 늘 제자리로', () => {
+    const base = missions.find((x) => x.id === 'relayCapture')!;
+    const mission = { ...base, map: { ...base.map, paths: [{ id: 'run', points: ['spE', 'playerBase'] }] } } as MissionDef;
+    const { s, ctx, at } = setup(ULT_UNLOCK, mission);
+    spawnUnit(s, 'mr_scout', 'player', 'player', { ...at }, { type: 'idle' });
+    mstate(s).riftExitMode = true;
+    const ex = { x: at.x - 120, y: at.y + 60 };
+    expect(useMechanicAt(s, ctx, ex).ok).toBe(true);
+    const tgt = { x: at.x + 400, y: at.y };
+    const e = foe(s, 'en_infantry', tgt.x + 30, tgt.y);
+    const runner = tough(s, spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', { x: tgt.x - 30, y: tgt.y }, { type: 'followPath', pathId: 'run', index: 1 })!);
+    const r0 = { ...runner.pos };
+    castAt(s, ctx, tgt);
+    run(s, ctx, 0.05);
+    expect(e.riftHeld?.banish?.toExit).toBe(true);
+    expect(runner.riftHeld?.banish?.toExit).toBe(false);
+    run(s, ctx, ultOf().duration + 0.1);
+    expect(e.riftHeld).toBeUndefined();
+    expect(d(e.pos, ex)).toBeLessThan(60);
+    expect(runner.riftHeld).toBeUndefined();
+    expect(d(runner.pos, r0)).toBeLessThan(20);
+    expect(runner.order.type).toBe('followPath');
+  });
+
+  it('보스·큰 적은 보내지 못하고 6초 동안 50% 느려지며 받는 피해 +20%', () => {
+    const { s, ctx, at } = setup(ULT_UNLOCK);
+    const E = ultOf();
+    const boss = spawnUnit(s, 'en_hiveMother', 'enemy', 'enemyAI', { x: at.x + 80, y: at.y }, { type: 'idle' })!;
     boss.stats.attackDamage = 0;
+    const big = foe(s, 'en_crusher', at.x - 80, at.y);
+    const taken0 = big.stats.damageTaken ?? 1;
+    castAt(s, ctx, at);
+    run(s, ctx, 0.05);
+    for (const u of [boss, big]) {
+      expect(u.riftHeld).toBeUndefined();
+      expect(u.slowFactor).toBeCloseTo(1 - E.bossSlow, 5);
+      expect(u.slowUntil - s.time).toBeGreaterThan(E.bossSec - 0.3);
+      expect(u.buffs.some((b) => b.key === BANISH_REND_KEY)).toBe(true);
+    }
+    expect(big.stats.damageTaken ?? 1).toBeCloseTo(taken0 * (1 + E.bossTaken), 5);
+    run(s, ctx, E.bossSec + 0.3);
+    expect(big.buffs.some((b) => b.key === BANISH_REND_KEY && b.until > s.time)).toBe(false);
+  });
+
+  it('저장했다 불러와도(상태 JSON 그대로) 보내진 적은 제때 돌아온다', () => {
+    const { s, ctx, at } = setup(ULT_UNLOCK);
+    const e = foe(s, 'en_infantry', at.x + 50, at.y);
+    const uid = e.uid;
+    castAt(s, ctx, at);
+    run(s, ctx, 2);
+    const s2 = JSON.parse(JSON.stringify(s)) as BattleState;
+    const e2 = s2.units.find((u) => u.uid === uid)!;
+    expect(e2.riftHeld?.banish).toBeTruthy();
+    run(s2, ctx, ultOf().duration - 2 + 0.2);
+    expect(e2.riftHeld).toBeUndefined();
+    expect(e2.hp).toBeCloseTo(e2.stats.maxHp * (1 - ultOf().hpLoss), 0);
+  });
+
+  it('전투가 끝나도 문제없다: 보내진 채로 남을 뿐', () => {
+    const { s, ctx, at } = setup(ULT_UNLOCK);
+    const e = foe(s, 'en_infantry', at.x + 50, at.y);
+    castAt(s, ctx, at);
+    run(s, ctx, 0.1);
+    s.outcome = 'victory';
+    for (let i = 0; i < 30 * 8; i++) step(s, ctx);
+    expect(e.hp).toBeGreaterThan(0);
+  });
+
+  it('자동 궁극기(봇·AI 아군): 보낼 수 있는 적이 가장 많은 곳에 쓴다', () => {
+    const { s, ctx, at } = setup(ULT_UNLOCK);
+    // 한쪽엔 작은 적 9기, 다른 쪽엔 큰 적 2기 + 작은 적 2기
+    const many = Array.from({ length: 9 }, (_, i) => foe(s, 'en_infantry', at.x + 600 + (i % 3) * 20, at.y + Math.floor(i / 3) * 20));
+    foe(s, 'en_crusher', at.x - 300, at.y); foe(s, 'en_crusher', at.x - 320, at.y + 30);
+    foe(s, 'en_infantry', at.x - 300, at.y + 60); foe(s, 'en_infantry', at.x - 330, at.y + 60);
     s.ult!.player!.charge = 1;
-    expect(castUlt(s, ctx, 'player', at).ok).toBe(true);
-    run(s, ctx, 0.3);
-    expect(isWandering(s, e)).toBe(true);
-    expect(isWandering(s, boss)).toBe(false);
-    expect(boss.slowFactor).toBeLessThan(1);
-    expect(me.buffs.some((b) => b.key === MAZE_GUARD_KEY)).toBe(true);
-    const hp = me.hp;
-    run(s, ctx, 3);
-    expect(me.lastAttacker).not.toBe(e.uid); // 헤매는 적은 쏘지 않는다
-    expect(e.targetUid).toBeNull();
-    void hp;
-    run(s, ctx, 6);
-    expect(isWandering(s, e)).toBe(false);
+    aiUlt(s, ctx, 'player');
+    run(s, ctx, 0.05);
+    expect(many.every((f) => f.riftHeld?.banish)).toBe(true);
+    // 적이 적으면 아낀다
+    const { s: t, ctx: tc, at: ta } = setup(ULT_UNLOCK);
+    [0, 1, 2].forEach((i) => foe(t, 'en_infantry', ta.x + i * 20, ta.y));
+    t.ult!.player!.charge = 1;
+    aiUlt(t, tc, 'player');
+    expect(t.ult!.player!.charge).toBe(1);
+  });
+
+  it('AI 아군 미로의 궁극기: 보내진 적은 AI 아군 출구로 돌아온다', () => {
+    const mission = missions.find((x) => x.id === 'relayCapture')!;
+    const { state: s, ctx } = createBattle({
+      mission, loadout: { mainCommanderId: 'ironclad', deputyId: 'dp_hana', allyId: 'miro' }, theme: { player: '#4fd1e8', enemy: '#ff5c5c' },
+      commanderLevel: 5, allyLevel: ULT_UNLOCK,
+    });
+    s.units = [];
+    const at = { x: 620, y: 700 };
+    spawnUnit(s, 'mr_refractor', 'player', 'allyAI', { ...at }, { type: 'idle' });
+    mstate(s, 'allyAI').riftExitMode = true;
+    const ex = { x: at.x - 80, y: at.y + 40 };
+    expect(useMechanicAt(s, ctx, ex, 'allyAI').ok).toBe(true);
+    const foes = Array.from({ length: 10 }, (_, i) => foe(s, 'en_infantry', at.x + 500 + (i % 4) * 20, at.y + Math.floor(i / 4) * 20));
+    expect(s.ult?.allyAI).toBeTruthy();
+    s.ult!.allyAI!.charge = 1;
+    aiUlt(s, ctx, 'allyAI');
+    run(s, ctx, 0.05);
+    expect(foes.every((f) => f.riftHeld?.banish && f.riftHeld.who === 'allyAI')).toBe(true);
+    run(s, ctx, 6.2);
+    expect(foes.every((f) => !f.riftHeld && d(f.pos, ex) < 80)).toBe(true);
   });
 
   it('AI 아군 미로: 출구를 놓고, 다가오는 적 앞에 덫을 깐다', () => {

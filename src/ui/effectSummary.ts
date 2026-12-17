@@ -48,7 +48,7 @@ function effectText(e: Effect): string {
     case 'sendBack': return `적 되돌려 보내기 ${e.distance} · 어지럼 ${e.daze}초`;
     case 'foldPath': return `내 병력 건너보내기 ${e.length} · ${e.duration}초`;
     case 'daze': return `어지럼 ${e.seconds}초`;
-    case 'maze': return `헤매기 ${e.duration}초 · 내 병력 받는 피해 -${Math.round(e.guard * 100)}%`;
+    case 'banish': return `다른 차원으로 ${e.duration}초 (최대 ${e.max}기) · 돌아오며 최대 체력 -${Math.round(e.hpLoss * 100)}%`;
     case 'buff': return `${e.modifiers.slice(0, 1).map(modText).join('')} ${e.duration}초`;
     case 'heal': return `치유 ${e.amount}`;
     case 'grantResource': return [e.resource.alloy ? `자재 +${e.resource.alloy}` : '', e.resource.ether ? `에테르 +${e.resource.ether}` : ''].filter(Boolean).join(' ');

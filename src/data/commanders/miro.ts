@@ -20,10 +20,10 @@ const commander: CommanderDef = {
   order: 37,
   startingSquad: [{ unitId: 'mr_scout', count: 4 }, { unitId: 'mr_refractor', count: 2 }],
   ultimate: {
-    name: '큰 미로',
-    description: '고른 곳 둘레(280)를 8초 동안 거대한 미로로 접습니다. 안의 적은 명령을 잃고 이리저리 헤매며 쏘지 못하고(보스·경로를 따라가는 적은 느려지기만), 안의 내 병력은 받는 피해가 15% 줄어듭니다.',
-    targeting: { type: 'point', previewRadius: 280 },
-    effects: [{ kind: 'maze', radius: 280, duration: 8, guard: 0.15 }],
+    name: '접힌 저편',
+    description: '고른 곳 둘레(260)의 적을 가까운 순으로 20기까지 6초 동안 다른 차원으로 보냅니다. 보내진 적은 전장에서 사라져 움직이지도 쏘지도 맞지도 않습니다. 6초 뒤 출구(놓지 않았으면 제자리)로 돌아오며 최대 체력의 45%를 잃고 1.5초 동안 어지럽습니다. 남은 체력이 45% 이하인 적은 돌아오지 못하고 쓰러집니다. 보스·큰 적은 보내지 못하는 대신 6초 동안 50% 느려지고 받는 피해가 20% 늘어납니다.',
+    targeting: { type: 'point', previewRadius: 260 },
+    effects: [{ kind: 'banish', radius: 260, duration: 6, max: 20, hpLoss: 0.45, daze: 1.5, bossSec: 6, bossSlow: 0.5, bossTaken: 0.2 }],
     fx: { shake: 0.35, flash: true, particles: 'energy', color: CYAN },
   },
   mechanic: {
