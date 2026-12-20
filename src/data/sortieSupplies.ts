@@ -312,6 +312,16 @@ export const SORTIE_SUPPLIES: SortieSupplyDef[] = [
     mods: [{ stat: 'revive', op: 'add', value: 0.3, filter: P }] },
 ];
 
+/** 5.28.1 보급품 고르기 화면의 갈래 (모든 보급품이 꼭 한 갈래에 든다, tests/sortieSupplies) */
+export const SUPPLY_GROUPS: { id: string; name: string; ids: Id[] }[] = [
+  { id: 'attack', name: '공격', ids: ['ss_stim', 'ss_trigger', 'ss_scope', 'ss_breach', 'ss_reinforce', 'ss_fuel'] },
+  { id: 'guard', name: '생존·기지', ids: ['ss_plating', 'ss_vital', 'ss_veil', 'ss_medic', 'ss_triage', 'ss_baseBrace', 'ss_fortKit'] },
+  { id: 'skill', name: '스킬·장치', ids: ['ss_capacitor', 'ss_ultWarm', 'ss_ultCell', 'ss_mechAmp', 'ss_mechLens', 'ss_heroBeacon'] },
+  { id: 'eco', name: '자원', ids: ['ss_stock', 'ss_drill', 'ss_etherTap', 'ss_bargain', 'ss_rapidBuild', 'ss_bounty', 'ss_scrapNet'] },
+  { id: 'reward', name: '보상', ids: ['ss_lootDeal', 'ss_recorder'] },
+  { id: 'special', name: '특수', ids: ['ss_pUltCore', 'ss_pProto', 'ss_pRevive'] },
+];
+
 const baseById = new Map(SORTIE_SUPPLIES.map((s) => [s.id, s]));
 
 /** 등급을 고를 수 있는지 (보상형·특수 보급품은 일반 등급뿐) */

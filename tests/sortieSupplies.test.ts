@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { commanders, missions } from '../src/data/registry';
 import { createBattle, priciestBuildable } from '../src/engine/simulation';
 import { killUnit } from '../src/engine/combat';
-import { cleanSupplies, supplyRewardMul, SORTIE_SUPPLIES, SORTIE_SUPPLY_MAX, suppliesPrice } from '../src/data/sortieSupplies';
+import { cleanSupplies, supplyRewardMul, SORTIE_SUPPLIES, SUPPLY_GROUPS, SORTIE_SUPPLY_MAX, suppliesPrice } from '../src/data/sortieSupplies';
 import { createDefaultSave, spendFrontierData } from '../src/store/saveManager';
 import { resolveGlobal } from '../src/engine/stats';
 
@@ -15,6 +15,17 @@ const make = (supplies?: string[]) => createBattle({
 const mine = (a: ReturnType<typeof make>) => a.state.units.filter((u) => u.controller === 'player').length;
 
 describe('출격 보급품 (4.19)', () => {
+  it('5.28.1 보급품마다 고르기 화면의 갈래가 꼭 하나 있다', () => {
+    const all = SUPPLY_GROUPS.flatMap((g) => g.ids);
+    expect(new Set(all).size).toBe(all.length);
+    expect(all.slice().sort()).toEqual(SORTIE_SUPPLIES.map((x) => x.id).sort());
+    for (const g of SUPPLY_GROUPS) for (const id of g.ids) {
+      const x = SORTIE_SUPPLIES.find((d) => d.id === id)!;
+      expect(!!x.special, id).toBe(g.id === 'special');
+      expect(!!x.reward, id).toBe(g.id === 'reward');
+    }
+  });
+
   it('목록: id 가 겹치지 않고 값이 양수, 효과가 하나 이상', () => {
     expect(new Set(SORTIE_SUPPLIES.map((x) => x.id)).size).toBe(SORTIE_SUPPLIES.length);
     for (const x of SORTIE_SUPPLIES) {
