@@ -545,48 +545,66 @@ export function pulseShow(e: ActiveEffectState, ground: Ground, radius: number):
   };
 }
 
-/* ───── 헬리아 집광 렌즈 ───── */
+/* ───── 헬리아 집광 렌즈 ─────
+ * 5.29.1 다듬기: 렌즈를 병력보다 높이(궤도 거울처럼) 작게 띄우고, 빛 원뿔은 렌즈에서 땅의 원(반지름 R)으로 퍼진다.
+ * 전에는 원뿔이 뒤집혀 넓은 쪽이 하늘에 떠 회색 원판처럼 보였고, 낮고 큰 금빛 고리가 병력을 덮었다. */
 class LensVis {
   root = new THREE.Group();
   private lens = new THREE.Group();
-  private glass: THREE.Mesh; private rim: THREE.Mesh; private rim2: THREE.Mesh;
-  private cone: THREE.Mesh; private pool: THREE.Mesh; private shaft: THREE.Mesh;
+  private glass: THREE.Mesh; private rim: THREE.Mesh; private rim2: THREE.Mesh; private petals: THREE.Mesh[] = [];
+  private cone: THREE.Mesh; private pool: THREE.Mesh; private core: THREE.Mesh; private shaft: THREE.Mesh;
+  private motes: THREE.Mesh[] = [];
   /** 0 → 1 로 자라며 나타나고, 사라질 때는 1 → 0 */
   grow = 0; dying = false;
-  /** 다 내려온 뒤 흐른 시간: 자리를 잡으면 유리면을 거의 투명하게 해 아래 유닛을 가리지 않는다 (4.42.2) */
-  private settled = 0;
   constructor(public x: number, public z: number, private R: number, ground: Ground) {
-    const sh = S(); const gold = new THREE.Color(0xffd75e);
+    const sh = S(); const gold = new THREE.Color(0xffd75e); const pale = new THREE.Color(0xfff2c0);
     this.root.position.set(x, ground(x, z), z);
-    this.glass = new THREE.Mesh(sh.disc, glowMat(new THREE.Color(0xfff2c0), sh.soft));
-    this.rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 6, 48).rotateX(Math.PI / 2), glowMat(gold, null, THREE.FrontSide));
-    this.rim2 = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.025, 6, 48).rotateX(Math.PI / 2), glowMat(gold, null, THREE.FrontSide));
+    this.glass = new THREE.Mesh(sh.disc, glowMat(pale, sh.soft));
+    this.rim = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 6, 48).rotateX(Math.PI / 2), glowMat(gold, null, THREE.FrontSide));
+    this.rim2 = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.025, 6, 48).rotateX(Math.PI / 2), glowMat(gold, null, THREE.FrontSide));
     this.lens.add(this.glass, this.rim, this.rim2);
-    this.cone = new THREE.Mesh(sh.cone, glowMat(gold, sh.fade));
-    this.cone.rotation.x = Math.PI; // 넓은 쪽이 아래
+    // 렌즈 둘레의 거울 조각 셋 (궤도 거울)
+    for (let i = 0; i < 3; i++) {
+      const m = new THREE.Mesh(sh.plane, glowMat(gold.clone().lerp(pale, 0.4), sh.soft));
+      const a = (i * Math.PI * 2) / 3;
+      m.position.set(Math.cos(a) * 1.75, 0, Math.sin(a) * 1.75); m.rotation.set(-Math.PI / 2, 0, -a); m.scale.set(0.9, 0.45, 1);
+      this.petals.push(m); this.lens.add(m);
+    }
+    this.cone = new THREE.Mesh(sh.cone, glowMat(gold, sh.fade)); // 꼭짓점이 렌즈, 넓은 쪽이 땅
     this.pool = new THREE.Mesh(sh.disc, glowMat(gold, sh.soft)); this.pool.position.y = 0.06;
-    this.shaft = new THREE.Mesh(sh.col, glowMat(new THREE.Color(0xfff2c0), sh.fade));
-    this.root.add(this.lens, this.cone, this.pool, this.shaft);
+    this.core = new THREE.Mesh(sh.disc, glowMat(pale, sh.soft)); this.core.position.y = 0.08;
+    this.shaft = new THREE.Mesh(sh.col, glowMat(pale, sh.fade));
+    this.root.add(this.lens, this.cone, this.pool, this.core, this.shaft);
+    // 렌즈에서 땅으로 천천히 떨어지는 빛 알갱이
+    for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(sh.ball, glowMat(pale, null, THREE.FrontSide)); this.motes.push(m); this.root.add(m); }
   }
   tick(dt: number, t: number): boolean {
     this.grow = this.dying ? Math.max(0, this.grow - dt / 0.6) : Math.min(1, this.grow + dt / 1.4);
     const g = easeOut(this.grow), R = this.R;
-    this.settled = this.grow >= 1 && !this.dying ? this.settled + dt : Math.max(0, this.settled - dt * 3);
-    const st = easeOut(clamp01(this.settled / 0.8));
-    const H = 9 + (1 - g) * 22;                                   // 렌즈가 하늘에서 내려온다
-    this.lens.position.y = H; this.lens.scale.setScalar(Math.max(0.01, R * (0.45 - 0.13 * st) * g));
-    this.lens.rotation.y = t * 0.4; this.rim2.rotation.z = Math.sin(t * 0.7) * 0.15;
-    (this.glass.material as THREE.MeshBasicMaterial).opacity = (0.32 - 0.26 * st) * g;
-    (this.rim.material as THREE.MeshBasicMaterial).opacity = (0.95 - 0.25 * st) * g;
-    (this.rim2.material as THREE.MeshBasicMaterial).opacity = (0.6 - 0.3 * st) * g;
-    // 렌즈에서 바닥으로 퍼지는 빛 원뿔: 다 자란 뒤에 내려온다
+    const H = Math.max(9, R * 0.6) + (1 - g) * 20;                 // 렌즈는 병력보다 한참 위에서 내려와 멈춘다
+    const lr = Math.max(0.01, R * 0.2 * g);
+    this.lens.position.y = H; this.lens.scale.setScalar(lr);
+    this.lens.rotation.y = t * 0.35; this.rim2.rotation.z = Math.sin(t * 0.7) * 0.12;
+    (this.glass.material as THREE.MeshBasicMaterial).opacity = 0.35 * g;
+    (this.rim.material as THREE.MeshBasicMaterial).opacity = 0.9 * g;
+    (this.rim2.material as THREE.MeshBasicMaterial).opacity = 0.45 * g;
+    this.petals.forEach((m, i) => { (m.material as THREE.MeshBasicMaterial).opacity = (0.45 + 0.2 * Math.sin(t * 1.6 + i * 2.1)) * g; });
+    // 빛 원뿔: 렌즈가 자리를 잡은 뒤 땅으로 퍼진다
     const c = clamp01((this.grow - 0.35) / 0.65);
-    this.cone.position.y = H; this.cone.scale.set(R * c, H * c, R * c);
-    (this.cone.material as THREE.MeshBasicMaterial).opacity = (0.07 + 0.025 * Math.sin(t * 2)) * c * (1 - 0.4 * st);
-    this.pool.scale.setScalar(Math.max(0.01, R * c)); (this.pool.material as THREE.MeshBasicMaterial).opacity = 0.16 * c;
+    this.cone.position.y = H; this.cone.scale.set(Math.max(0.01, R * c), H, Math.max(0.01, R * c));
+    (this.cone.material as THREE.MeshBasicMaterial).opacity = (0.08 + 0.02 * Math.sin(t * 2)) * c;
+    this.pool.scale.setScalar(Math.max(0.01, R * 1.05 * c)); (this.pool.material as THREE.MeshBasicMaterial).opacity = (0.13 + 0.03 * Math.sin(t * 1.3)) * c;
+    this.core.scale.setScalar(Math.max(0.01, R * 0.45 * c)); (this.core.material as THREE.MeshBasicMaterial).opacity = 0.1 * c;
     // 렌즈 위로 하늘에서 내려오는 가는 빛줄기
-    this.shaft.position.y = H; this.shaft.scale.set(R * 0.06 * g, 30, R * 0.06 * g);
-    (this.shaft.material as THREE.MeshBasicMaterial).opacity = 0.28 * g;
+    this.shaft.position.y = H; this.shaft.scale.set(lr * 0.35, 40, lr * 0.35);
+    (this.shaft.material as THREE.MeshBasicMaterial).opacity = 0.3 * g;
+    this.motes.forEach((m, i) => {
+      const ph = (t * 0.22 + i / this.motes.length) % 1;               // 0 = 렌즈, 1 = 땅
+      const a = i * 2.39996 + t * 0.15, rr = R * 0.85 * ph * (0.35 + 0.65 * ((i * 0.618) % 1));
+      m.position.set(Math.cos(a) * rr, H * (1 - ph) + 0.3, Math.sin(a) * rr);
+      m.scale.setScalar(Math.max(0.01, R * 0.018));
+      (m.material as THREE.MeshBasicMaterial).opacity = 0.8 * c * Math.sin(ph * Math.PI);
+    });
     return !(this.dying && this.grow <= 0);
   }
 }

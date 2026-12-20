@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.29.1',
+    date: '2026-12-20',
+    kind: 'patch',
+    title: '헬리아 집광 렌즈 그림 다듬기',
+    changes: [
+      { category: '수정', text: '헬리아 「집광 렌즈」의 빛 원뿔이 거꾸로 붙어, 넓은 쪽이 하늘에 떠서 흐린 회색 원판처럼 보이던 문제를 고쳤습니다. 이제 렌즈에서 땅의 원으로 빛이 퍼집니다.' },
+      { category: '변경', text: '집광 렌즈를 병력보다 높이 작게 띄우고 둘레에 궤도 거울 조각 셋을 달았습니다. 낮고 큰 금빛 고리가 병력을 덮지 않습니다. 렌즈에서 땅으로 빛 알갱이가 천천히 내려옵니다.' },
+      { category: '기술', text: '심연 등반이 다음 날 앱을 다시 열거나 다른 기기와 맞출 때도 그대로 남는지 확인하는 자동 점검을 더했습니다.' },
+    ],
+  },
+  {
     version: '5.29.0',
     date: '2026-12-20',
     kind: 'minor',
