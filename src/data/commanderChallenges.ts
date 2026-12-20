@@ -59,6 +59,7 @@ const SPECS: Spec[] = [
   { id: 'ursha', mech: { name: '심연 촉수', n: 8 }, sig: { kind: 'bonus' }, sigName: '놓지 않는 손', title: '심연의 손' },
   { id: 'aurea', mech: { name: '천칭', n: 10 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '기울지 않은 저울', title: '천칭의 주인' },
   { id: 'oyeon', mech: { name: '흐느끼는 종', n: 10 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '문턱을 넘지 못한 것들', title: '마을의 종지기' },
+  { id: 'volkova', mech: { name: '집결', n: 8 }, sig: { kind: 'kills', n: 150 }, sigName: '흩어진 백오십', title: '떼의 두뇌' },
   { id: 'evan', mech: { name: '결정화 연쇄', n: 8 }, sig: { kind: 'kills', n: 150 }, sigName: '결정 숲', title: '마지막 소대장' },
   { id: 'miro', mech: { name: '틈 덫', n: 12 }, sig: { kind: 'kills', n: 150 }, sigName: '길 잃은 백오십', title: '미로의 주인' },
   { id: 'teres', mech: { name: '울림 말뚝', n: 10 }, sig: { kind: 'kills', n: 150 }, sigName: '천 길 아래까지', title: '눈먼 작살잡이' },

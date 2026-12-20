@@ -199,6 +199,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '단단한 결정', describe: (n) => `결정화 연쇄 겹마다 피해 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'crystalChain' ? { ...m, perStack: m.perStack * (1 + 0.04 * n) } : m) },
   },
+  volkova: {
+    troops: { name: '긴 집결', describe: (n) => `집결 구조체가 머무는 시간 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'droneSwarm' ? { ...m, duration: m.duration * (1 + 0.03 * n) } : m) },
+    command: { name: '빠른 집결', describe: (n) => `집결 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'droneSwarm' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '촘촘한 구조체', describe: (n) => `집결 구조체 체력·공격력 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'droneSwarm' ? { ...m, power: m.power * (1 + 0.04 * n) } : m) },
+  },
   miro: {
     troops: { name: '넓은 틈 입구', describe: (n) => `틈 덫이 닿는 둘레 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'riftTrap' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },

@@ -230,6 +230,20 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
     return null;
   }
 
+  // 5.22 표적 분석 (볼코바): 내 병력 곁의 가장 큰 적 하나 (보스·중장갑이거나 체력 1500 이상일 때만)
+  const mk = sk.effects.find((e) => e.kind === 'mark');
+  if (mk && mk.kind === 'mark' && mk.single) {
+    let best: UnitState | null = null, bs = -1;
+    for (const f of foes) {
+      if (!anchors.some((a) => d2(a, f.pos) <= NEAR_FRIENDLY * NEAR_FRIENDLY)) continue;
+      if (weight(f) < 3 && f.stats.maxHp < 1500) continue;
+      if (f.buffs.some((b) => b.key === 'vkAnalyze' && b.until > (s?.time ?? 0) + 2)) continue;
+      const sc = weight(f) * 1e6 + f.stats.maxHp;
+      if (sc > bs) { bs = sc; best = f; }
+    }
+    return best ? { pos: { ...best.pos }, dir: 0 } : null;
+  }
+
   if ([...kinds].some((k) => OFFENSIVE.has(k))) {
     const radius = t.type === 'point' ? t.previewRadius : t.width * 1.2;
     // 일제 포격은 공성 중인 아군의 사거리 안 적만 대상

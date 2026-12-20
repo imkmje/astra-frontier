@@ -109,6 +109,21 @@ export const COMMANDER_PAIRS: CommanderPair[] = [
     lines: ['에반, 이번엔 다 같이 돌아오는 거다.', '…알겠습니다, 대장님. 우리— 제 소대, 대열 유지.'],
     trait: { name: '옛 대열', description: '모든 병력 받는 피해 -4%, 사거리 +3%',
       modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.04 }, { stat: 'attackRange', op: 'mul', value: 0.03 }] } },
+  { id: 'pr_losingPeople', a: 'evan', b: 'volkova', kind: '전우',
+    bond: '하나는 군체에게, 하나는 기계에게 사람을 조금씩 잃어 가는 둘.',
+    lines: ['볼코바. 오늘 당신, 몇 기나 남았나.', '사천백열두 기. 어제보다 셋 줄었군. 당신 갑각은 어제보다 2밀리미터. 흥미롭군, 우리 둘 다.'],
+    trait: { name: '사람으로 남기', description: '모든 병력 받는 피해 -3%, 공격력 +3%',
+      modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.03 }, { stat: 'attackDamage', op: 'mul', value: 0.03 }] } },
+  { id: 'pr_wornVsBecome', a: 'lennox', b: 'volkova', kind: '숙적',
+    bond: '기계를 입고 날아다니는 발명가와, 기계가 되어 버린 연구자. 서로의 설계가 영 못마땅하다.',
+    lines: ['볼코바 박사, 드론 수천 기? 과하잖아. 잘 만든 한 벌이면 충분한데.', '한 벌은 한 번 부서지면 끝이지. 일곱 번째 판이라고 했나. 흥미롭군. 다시 해 봐.'],
+    trait: { name: '설계 경쟁', description: '기계(기계 보행·차량·드론) 병력 공격력 +4%, 이동 속도 +3%',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.04, filter: { tagsAny: ['mech', 'vehicle', 'drone'] } }, { stat: 'moveSpeed', op: 'mul', value: 0.03, filter: { tagsAny: ['mech', 'vehicle', 'drone'] } }] } },
+  { id: 'pr_fieldNotes', a: 'selin', b: 'volkova', kind: '전우',
+    bond: '군체를 아이처럼 돌보는 생물학자와, 스스로 떼가 되어 버린 신경 연구자. 서로의 관찰 기록을 바꿔 읽는다.',
+    lines: ['볼코바 박사님, 군체도 서로의 신호로 한 몸처럼 움직여요. 박사님 드론들처럼요.', '그렇다면 나는 군체에 가까운 셈이군. 기록해 두지. 관찰 대상 1번, 나.'],
+    trait: { name: '바꿔 읽은 기록', description: '모든 병력 재생 초당 +0.2%, 스킬 재사용 -5%',
+      modifiers: [{ stat: 'regen', op: 'add', value: 0.002 }, { stat: 'skillCooldown', op: 'mul', value: -0.05 }] } },
 ];
 
 /** 주력·부관 두 사람이 이루는 조합 (없으면 undefined) */

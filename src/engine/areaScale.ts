@@ -36,6 +36,7 @@ export function scaleEffect(e: Effect, k: number): Effect {
     case 'fear': return e.global ? e : { ...e, radius: e.radius * k };
     case 'equalize': case 'strip': return { ...e, radius: e.radius * k };
     case 'sendBack': case 'daze': case 'banish': case 'foldPath': return { ...e, radius: e.radius * k };
+    case 'droneStorm': return { ...e, reach: e.reach * k };
     case 'sporeStorm': return { ...e, passRadius: e.passRadius * k, spreadRadius: e.spreadRadius * k };
     case 'buff': case 'heal': return e.radius === undefined ? e : { ...e, radius: e.radius * k };
     case 'bombardment': return { ...e, spread: e.spread * k, shellRadius: e.shellRadius * k };

@@ -1733,6 +1733,13 @@ function drawPhase3(ctx: CanvasRenderingContext2D, mission: MissionDef, state: B
  * 3D 화면 위 2D 덧그림(체력 막대·떠오르는 숫자·끌어 선택 상자·번쩍임).
  * project: 월드 px + 높이(m) → 화면 CSS px (화면 밖이면 null)
  */
+/** 5.22 집결 중이면 그 쪽 병력의 드론은 떠나 있다 (그림용: 상태를 바꾸지 않는다) */
+function swarmAway(state: BattleState, who: 'player' | 'allyAI'): boolean {
+  const st = who === 'player' ? state.mechanic : state.ally?.mechanic;
+  if (!st || st.swarmUid === undefined) return false;
+  return state.units.some((x) => x.uid === st.swarmUid && x.hp > 0);
+}
+
 export function renderScreenOverlay(
   ctx: CanvasRenderingContext2D, state: BattleState, mission: MissionDef, zoom: number, theme: RenderTheme, vp: Viewport, overlay: RenderOverlay,
   project: (x: number, y: number, h: number) => { x: number; y: number } | null,
@@ -1810,6 +1817,53 @@ export function renderScreenOverlay(
       const w = Math.max(18, Math.min(60, u.radius * 1.6));
       bar(ctx, s.x, s.y - (u.stats.maxShield ? 11 : 6), w, 2.8, Math.min(1, c.n / 10), c.n >= 10 ? '#ffd28a' : '#e0a040');
     }
+  }
+  // 5.22 흩어진 몸 (볼코바): 병력 곁을 도는 작은 각진 드론(희미한 청록 날개)과 짧은 레이저 선
+  if (state.droneZaps?.length) {
+    ctx.lineCap = 'round';
+    for (const z of state.droneZaps) {
+      const k = 1 - (state.time - z.at) / 0.18;
+      if (k <= 0) continue;
+      const a = project(z.ax, z.ay, 1.4), b = project(z.bx, z.by, 0.8);
+      if (!a || !b) continue;
+      ctx.globalAlpha = (z.big ? 0.75 : 0.5) * k;
+      ctx.strokeStyle = z.big ? '#bff6ff' : '#5fe3ff';
+      ctx.lineWidth = z.big ? 1.6 : 1.1;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+  {
+    let away: Record<string, boolean> | null = null;
+    const storm = state.droneStorm && state.time < state.droneStorm.until ? state.droneStorm : null;
+    for (const u of state.units) {
+      const n0 = u.stats.drone;
+      if (!n0 || u.hp <= 0 || u.riftHeld) continue;
+      away ??= { player: swarmAway(state, 'player'), allyAI: swarmAway(state, 'allyAI') };
+      if (away[u.controller]) continue;
+      const n = Math.min(6, Math.floor(n0) * (storm && storm.owner === u.controller ? 3 : 1));
+      if (n <= 0) continue;
+      const c = project(u.pos.x, u.pos.y, topOf(u) * 0.8);
+      if (!c || c.x < -30 || c.y < -30 || c.x > vp.width + 30 || c.y > vp.height + 30) continue;
+      const R = Math.max(9, u.radius * zoom * 1.1);
+      const sz = Math.max(2.2, Math.min(4, zoom * 3));
+      ctx.fillStyle = '#5fe3ff';
+      ctx.globalAlpha = 0.55;
+      for (let i = 0; i < n; i++) {
+        const a = state.time * 1.6 + (u.uid % 7) + (i / n) * Math.PI * 2;
+        const x = c.x + Math.cos(a) * R, y = c.y + Math.sin(a) * R * 0.45 - Math.sin(state.time * 3 + i) * 2;
+        // 각진 날개: 진행 방향(접선)을 향한 납작한 갈매기꼴
+        const dx = -Math.sin(a), dy = Math.cos(a) * 0.45;
+        const L = Math.hypot(dx, dy) || 1, fx = dx / L, fy = dy / L;
+        ctx.beginPath();
+        ctx.moveTo(x + fx * sz * 1.4, y + fy * sz * 1.4);
+        ctx.lineTo(x - fx * sz - fy * sz, y - fy * sz + fx * sz);
+        ctx.lineTo(x - fx * sz * 0.4, y - fy * sz * 0.4);
+        ctx.lineTo(x - fx * sz + fy * sz, y - fy * sz - fx * sz);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
   }
   if (state.floatTexts.length) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';

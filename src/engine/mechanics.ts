@@ -89,6 +89,7 @@ import { placeStake, updateStakes } from './stake';
 import { releaseScales, updateScales } from './aurea';
 import { freeOrphans, placeExit, placeTrap, updateBanished, updateRift } from './rift';
 import { releaseChain, updateChain } from './corrode';
+import { assembleSwarm, swarmUnit } from './drones';
 import { canPlaceFrame, fieldSite, placeFrame, updateFieldBuild } from './field';
 import { updateScrapGrab, updateTanker, useScrapGrab, useTanker } from './airSalvage';
 
@@ -161,6 +162,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'riftTrap') return mstate(s, who).riftExitMode ? 70 : m.radius;
   if (m?.type === 'ambushMark') return m.radius;
   if (m?.type === 'tentacle') return m.grabRadius;
+  if (m?.type === 'droneSwarm') return 110;
   if (m?.type === 'fieldBuild') return 60;
   if (m?.type === 'orbitalShip') { const k = shipPickOf(s, who); return k === 'barrage' ? m.barrage.spread : m[k].radius; }
   return null;
@@ -197,6 +199,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'riftTrap') return (st.riftExitMode || st.charge >= 1) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'ambushMark') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && ambushTargets(s, pos, m.radius, who).length > 0;
   if (m?.type === 'tentacle') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
+  if (m?.type === 'droneSwarm') return st.charge >= 1 && !swarmUnit(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'fieldBuild') return st.charge >= 1 && canPlaceFrame(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'soulHarvest') return st.charge >= 1 && harvestInRange(s, m, pos, who) && harvestVictims(s, m, pos, who).length > 0;
   if (m?.type === 'orbitalShip') {
@@ -225,7 +228,7 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
     return zones;
   }
   const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'iceHunt' || m.type === 'magnet' || m.type === 'hostTakeover' || m.type === 'frostSanctum' || m.type === 'tideSpring' || m.type === 'furnace'
-    || m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' || m.type === 'echoStake' || m.type === 'riftTrap' ? m.maxDistance : 0;
+    || m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' || m.type === 'echoStake' || m.type === 'riftTrap' || m.type === 'droneSwarm' ? m.maxDistance : 0;
   if (!d) return null;
   const zones = s.units.filter((u) => u.controller === who && u.hp > 0).map((u) => ({ pos: u.pos, r: d }));
   for (const p of ctx.mission.map.points) if (s.points[p.id]?.owner === 'player') zones.push({ pos: p.pos, r: d });
@@ -257,7 +260,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     used();
     return { ok: true };
   }
-  if (m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' || m.type === 'echoStake' || m.type === 'riftTrap') {
+  if (m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' || m.type === 'echoStake' || m.type === 'riftTrap' || m.type === 'droneSwarm') {
     if (st.charge < 1) return { ok: false, reason: 'charge' };
     if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
     if (m.type === 'burrowNet' && !digMouth(s, m, pos, who)) return { ok: false, reason: 'none' };
@@ -267,6 +270,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     if (m.type === 'wailingBell' && !placeBell(s, m, pos, who)) return { ok: false, reason: 'none' };
     if (m.type === 'echoStake' && !placeStake(s, m, pos, who)) return { ok: false, reason: 'none' };
     if (m.type === 'riftTrap' && !placeTrap(s, m, pos, who)) return { ok: false, reason: 'none' };
+    if (m.type === 'droneSwarm' && !assembleSwarm(s, m, pos, who)) return { ok: false, reason: 'none' };
     st.charge = 0;
     cue();
     used();
@@ -966,6 +970,8 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'echoStake') { recharge(m.recharge); updateStakes(s, m, who); }
     if (m.type === 'scales') updateScales(s, m, who);
     if (m.type === 'crystalChain') { recharge(m.recharge); updateChain(s, who); }
+    // 5.22 집결 (볼코바): 구조체가 모여 있는 동안은 충전하지 않는다
+    if (m.type === 'droneSwarm' && !swarmUnit(s, who)) recharge(m.recharge);
     if (m.type === 'riftTrap') { recharge(m.recharge); updateRift(s, ctx, m, who); }
     if (m.type === 'fieldBuild') { if (!fieldSite(s, who)) recharge(m.recharge); updateFieldBuild(s, m, who, dt); }
     if (m.type === 'phaseDash') { recharge(m.recharge); updateDashWalk(s, ctx, m, who); }

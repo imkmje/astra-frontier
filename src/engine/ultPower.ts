@@ -86,6 +86,7 @@ export function scaleUltEffect(e: Effect, mul: number, /** 레벨 × 장 보정 
     // 5.21 접힌 저편: 보내는 시간·깎는 체력은 그대로, 큰 적에게 거는 시간만 늘어난다
     case 'banish': return { ...e, bossSec: e.bossSec * d };
     case 'sporeStorm': return { ...e, duration: e.duration * d };
+    case 'droneStorm': return { ...e, duration: e.duration * d };
     case 'daze': return { ...e, seconds: e.seconds * d };
     case 'spawnUnits': return e.life ? { ...e, life: e.life * d } : e;
     default: return e;

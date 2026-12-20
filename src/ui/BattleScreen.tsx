@@ -567,6 +567,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : mech?.type === 'riftTrap' ? '덫과 출구는 내 병력 곁(빛 원 안)의 지나갈 수 있는 땅에만 놓을 수 있습니다'
             : mech?.type === 'wailingBell' ? '흐느끼는 종은 내 병력 곁(빛 원 안)의 지나갈 수 있는 땅에만 세울 수 있습니다'
             : mech?.type === 'tentacle' ? '심연 촉수는 내 병력 곁(빛 원 안)의 땅에만 솟게 할 수 있습니다'
+            : mech?.type === 'droneSwarm' ? '드론은 내 병력 곁(빛 원 안)의 지나갈 수 있는 땅에만 모을 수 있습니다 (이미 모여 있으면 흩어진 뒤에)'
             : mech?.type === 'fieldBuild' ? '포대 비계는 내 병력 곁(빛 원 안)의 땅에, 전투 공병이 있을 때만 세울 수 있습니다 (짓는 중인 비계가 있으면 다 지은 뒤에)'
             : '거대 병기의 사거리 안을 골라야 합니다');
         }}
@@ -677,6 +678,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                   : `덫을 놓을 곳을 누르세요 (내 병력 곁만, 최대 ${mech.maxTraps}개). 적이 지나갈 길목이 좋습니다`)
                 : mech.type === 'wailingBell' ? `종을 세울 곳을 누르세요 (내 병력 곁만, 최대 ${mech.maxBells}개). 세운 종을 누르면 울려 둘레의 적이 달아납니다`
                 : mech.type === 'tentacle' ? '촉수를 솟게 할 곳을 누르세요 (내 병력 곁만). 곁의 가장 큰 적을 감아 묶습니다'
+                : mech.type === 'droneSwarm' ? `드론을 모을 곳을 누르세요 (내 병력 곁만). ${mech.duration}초 동안 드론 떼 구조체가 그곳에서 싸웁니다`
                 : mech.type === 'fieldBuild' ? '포대를 지을 곳을 누르세요 (내 병력 곁만). 가까운 공병이 걸어가 짓습니다'
                 : '포탄을 떨어뜨릴 곳을 누르세요 (사거리 안만)'}
             </span>

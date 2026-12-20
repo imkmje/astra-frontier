@@ -15,6 +15,7 @@ import { BANISH_FX_TIME, banishArea, dazeArea, foldEnd, foldPathTick, RIFT_COLOR
 import { addTakenBuff, applyFear, FEAR_COLOR, KNELL_KEY, nearestDread } from './fear';
 import { equalizeArea, settleScales, stripArea } from './aurea';
 import { AMBER, corrodedFoes, detonateAll, startStorm } from './corrode';
+import { startDroneStorm, stormVolley } from './drones';
 import { matchesFilter, refreshUnitStats } from './stats';
 import { inUltOf, ULT_BOSS_MUL } from './ultPower';
 import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, UnitState, Vec2 } from './types';
@@ -34,6 +35,20 @@ export function startEffect(
 export { ULT_BOSS_MUL };
 const isBoss = (u: UnitState): boolean => !!unitById.get(u.defId)?.tags.includes('boss');
 const bossK = (fx: ActiveEffectState, u: UnitState): number => (fx.ult && isBoss(u) ? ULT_BOSS_MUL : 1);
+
+/** 5.22 표적 분석 버프 이름 */
+export const ANALYZE_KEY = 'vkAnalyze';
+/** 5.22 표적 분석: 둘레(r) 안 가장 큰 적 (보스 먼저, 다음 최대 체력) */
+export function biggestFoe(s: BattleState, side: Side, pos: Vec2, r: number): UnitState | null {
+  let best: UnitState | null = null, bs = -1;
+  for (const u of s.units) {
+    if (u.side === side || u.hp <= 0 || u.riftHeld) continue;
+    if (dist2(u.pos, pos) > (r + u.radius) ** 2) continue;
+    const sc = (isBoss(u) ? 1e7 : 0) + u.stats.maxHp;
+    if (sc > bs) { bs = sc; best = u; }
+  }
+  return best;
+}
 
 /** 4.75 기름 웅덩이는 깔린 뒤 이만큼 지나야 불이 붙는다 (깔리는 모습이 보이게) */
 export const IGNITE_ARM = 0.6;
@@ -245,6 +260,20 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       // 5.8 표식: 구역 안 적이 받는 피해가 는다 (같은 표식은 겹치지 않고 시간만 새로)
       const until = s.time + e.duration;
       const mods = [{ stat: 'damageTaken' as const, op: 'mul' as const, value: e.damageTaken * fx.scale }];
+      // 5.22 표적 분석 (볼코바): 구역 안 가장 큰 적 하나만 (보스 먼저, 다음 최대 체력). 다른 표식과 따로 겹친다
+      if (e.single) {
+        const t = biggestFoe(s, fx.side, fx.pos, e.radius);
+        if (t) {
+          const def = unitById.get(t.defId);
+          const have = t.buffs.find((b) => b.key === ANALYZE_KEY);
+          if (have) have.until = Math.max(have.until, until);
+          else if (def) { t.buffs.push({ modifiers: mods, until, key: ANALYZE_KEY }); refreshUnitStats(t, def, s.modifiers[t.controller], s.time); }
+          emit(s, 'ring', t.pos, color, { life: 0.7, size: t.radius * 3 });
+          emit(s, 'spark', t.pos, color, { count: 8, speed: 70, life: 0.5, size: 2.2 });
+        }
+        fx.done = true;
+        return;
+      }
       for (const u of s.units) {
         if (u.side === fx.side || u.hp <= 0) continue;
         if (dist2(u.pos, fx.pos) > (e.radius + u.radius) ** 2) continue;
@@ -362,6 +391,17 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
         emit(s, 'flash', fx.pos, AMBER, { life: 0.3, size: 120 });
         fx.done = true;
       }
+      return;
+    }
+    case 'droneStorm': {
+      // 5.22 군집 폭풍 (볼코바 궁극기): 드론 사격 mul 배를 걸고, interval 초마다 드론 떼가 보이는 적들에게 흩어져 날아간다
+      const own = fx.owner ?? 'player';
+      if (fx.ticks === 0) { startDroneStorm(s, e.duration, e.mul, own); s.flash = Math.max(s.flash, 0.25); }
+      while (fx.elapsed >= fx.ticks * e.interval && fx.ticks * e.interval < e.duration) {
+        fx.ticks++;
+        stormVolley(s, ctx, own, fx.side, e.bolts, e.boltDamage * fx.scale, e.reach, (u) => bossK(fx, u));
+      }
+      if (fx.elapsed >= e.duration) fx.done = true;
       return;
     }
     case 'banish': {

@@ -4,6 +4,7 @@
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
 import { fleeStep, updateFear } from './fear';
+import { updateDrones } from './drones';
 import { josa } from './josa';
 import { enemyCapped, updateSideOps } from './sideOps';
 import { updateRelics } from './relics';
@@ -1369,6 +1370,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateUlt(s, ctx, dt);
   updateMerges(s, dt);
   updateWeapons(s, ctx, units, dt);
+  updateDrones(s, ctx, units); // 5.22 흩어진 몸 (볼코바): 병력에 붙은 드론이 함께 쏜다
   updatePointTurrets(s, ctx, dt);
   updateProjectiles(s, ctx, units, dt, makeBarrierAbsorber(s));
   updateEffects(s, ctx, dt, controllerOfSide);

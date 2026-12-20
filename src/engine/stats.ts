@@ -78,6 +78,7 @@ export function resolveUnitStats(
     dread: apply('dread', b.dread),
     stakeReach: apply('stakeReach', b.stakeReach),
     corrode: apply('corrode', b.corrode),
+    drone: apply('drone', b.drone),
     // 피해 감소가 겹쳐도 무적이 되지 않게 하한 0.25배
     damageTaken: Math.max(0.25, apply('damageTaken', 1)!),
   };

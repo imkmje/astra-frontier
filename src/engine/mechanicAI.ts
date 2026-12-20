@@ -18,6 +18,7 @@ import { liveStakes, stakeScore } from './stake';
 import { heaviestFoes, panFull, releaseScales } from './aurea';
 import { exitUnit, liveTraps, swallowable } from './rift';
 import { corrodedFoes, corrodeStacks, releaseChain } from './corrode';
+import { swarmUnit } from './drones';
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const centroid = (us: UnitState[]): Vec2 => ({
@@ -445,6 +446,23 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       const c = centroid(fighting); const back = { x: c.x - 120, y: c.y };
       if (enemyNear(s, back, 160)) return false;
       return use(back);
+    }
+    case 'droneSwarm': {
+      // (5.22) 집결: 충전이 찼고 구조체가 없으면, 내 병력 곁에서 적이 가장 많이 몰린 곳(보스·중장갑 3배)에 모은다.
+      // 맞붙은 내 병력이 둘 이상이고 그곳 적 점수가 4 이상(또는 보스)일 때만
+      if (st.charge < 1 || swarmUnit(s, who)) return false;
+      const fighting = mine.filter((u) => enemyNear(s, u.pos, 420));
+      if (fighting.length < 2) return false;
+      const foes = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && fighting.some((u) => d2(u.pos, e.pos) < 500 * 500));
+      const wt = (e: UnitState) => { const tg = unitById.get(e.defId)?.tags; return tg?.includes('boss') || tg?.includes('heavy') ? 3 : 1; };
+      let best: Vec2 | null = null, bs = 0;
+      for (const c of foes.slice(0, 40)) {
+        if (!mechanicTargetValid(s, ctx, c.pos, who)) continue;
+        let sc = 0;
+        for (const e of foes) if (d2(e.pos, c.pos) < 200 * 200) sc += wt(e);
+        if (sc > bs) { bs = sc; best = c.pos; }
+      }
+      return bs >= 4 && use(best);
     }
     case 'tentacle': {
       if (st.charge < 1) return false;

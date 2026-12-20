@@ -111,6 +111,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'ambush-ready', now: true, title: '매복 표식 준비 완료', text: '깜빡이는 [매복 표식]을 누른 뒤, 적이 지나갈 길목의 내 병력을 누르세요. 그 안의 병력이 곧바로 땅속에 숨고, 적이 다가오면 솟구쳐 첫 공격을 훨씬 세게 넣고 맞은 적을 굳게 합니다.' }
         : { key: 'ambush-charge', now: false, title: '크쉬르의 고유 장치: 매복 표식', text: '[매복 표식] 막대가 다 차면 병력을 길목에 숨겨 덮치게 할 수 있어요. 크쉬르 병력은 숨어 있다가 하는 첫 공격이 특히 셉니다(+60%). 가만히 2초만 있으면 저절로 숨습니다.' };
+    case 'droneSwarm':
+      return s.mechanic.charge >= 1 && s.mechanic.swarmUid === undefined
+        ? { key: 'swarm-ready', now: true, title: '집결 준비 완료', text: '깜빡이는 [집결]을 누른 뒤, 내 병력 곁에서 적이 몰려 있는 곳을 누르세요. 병력에 붙은 드론이 모두 날아가 거대한 구조체가 되어 18초 동안 싸웁니다. 병력이 많을수록(드론이 많을수록) 구조체가 크고 셉니다.' }
+        : { key: 'swarm-charge', now: false, title: '볼코바의 고유 장치: 집결', text: '볼코바의 기계 병력마다 작은 드론 둘이 따라다니며 함께 쏩니다. [집결] 막대가 다 차면 드론을 한 곳에 모아 거대한 구조체를 만들 수 있어요. 모여 있는 동안에는 병력의 드론이 쏘지 않으니, 큰 싸움이 붙은 곳에 쓰세요.' };
     case 'tentacle':
       return s.mechanic.charge >= 1
         ? { key: 'tentacle-ready', now: true, title: '심연 촉수 준비 완료', text: '깜빡이는 [심연 촉수]를 누른 뒤, 큰 적이 있는 곳 가까이를 누르세요. 거대 촉수가 솟아 곁의 가장 큰 적을 4초 감아 묶고, 20초 동안 둘레를 휘두릅니다.' }

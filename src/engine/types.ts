@@ -59,6 +59,7 @@ export type StatKey =
   | 'halo'                 // 5.8 후광 (천인): 곁(150)의 아군이 받는 피해가 이 비율만큼 준다
   | 'dread'                // 5.13 종지기 (오연): 공포·겁먹음에 걸린 적을 칠 때 피해가 이 비율만큼 더
   | 'stakeReach'           // 5.14 울림 말뚝 (테레스): 말뚝 곁의 적을 노릴 때 사거리가 이만큼 더
+  | 'drone'                // 5.22 흩어진 몸 (볼코바): 병력에 붙어 함께 쏘는 드론 수 (드론마다 1초에 DRONE_HIT 피해)
   | 'corrode'              // 5.21 잠식 탄 (에반): 맞힌 적에게 잠식을 이만큼 겹으로 쌓는다 (최대 10겹, 가득 차면 받는 피해 +15%)
   | 'buildTime' | 'unitCost'
   | 'skillCooldown' | 'skillEtherCost'
@@ -220,6 +221,8 @@ export interface UnitStats {
   stakeReach?: number;
   /** 5.21 잠식 탄 (에반): 한 대마다 쌓는 잠식 겹 (0.5 = 두 대에 한 겹) */
   corrode?: number;
+  /** 5.22 흩어진 몸 (볼코바): 병력에 붙어 함께 쏘는 드론 수 */
+  drone?: number;
   healRange?: number;
   sightRange?: number;
   /** 받는 피해 배율. 데이터에 적지 않는다: 'damageTaken' 수정자로만 바뀐다 (기본 1) */
@@ -372,7 +375,7 @@ export type Effect =
   | { kind: 'shove'; radius: number; distance: number; stun?: number; delay?: number }
   | { kind: 'barrier'; radius: number; hp: number; duration: number }
   /** 5.8 표식: 구역 안 적이 받는 피해가 duration 초 동안 damageTaken 만큼 는다 */
-  | { kind: 'mark'; radius: number; duration: number; damageTaken: number }
+  | { kind: 'mark'; radius: number; duration: number; damageTaken: number; /** 5.22 표적 분석 (볼코바): 구역 안 가장 큰 적 하나만 */ single?: boolean }
   /** 5.13 공포 (오연): delay 초 뒤 반지름(global 이면 지도 전체) 안의 적이 seconds 초 동안 공격을 멈추고 달아난다.
    *  보스·경로를 따라가는 적(열차·수송·추격 표적)은 달아나지 않고 bossSlow 초(없으면 seconds) 동안 느려진다. 시설은 받지 않는다.
    *  공포가 끝나면 FEAR_SHAKEN 초 동안 겁먹음(받는 피해 +). after: 맞은 적 모두(보스 포함) seconds + after.duration 초 동안 받는 피해 + */
@@ -408,6 +411,9 @@ export type Effect =
   /** 5.21 포자 폭풍의 기억 (에반 궁극기): duration 초 동안 내 편이 쌓는 잠식이 mul 배, 잠식된 적이 쓰러지면 그 겹을 곁(passRadius)의 적에게 모두 옮긴다.
    *  끝날 때 지도 위 잠식된 적이 모두 터진다 (겹 × perStack 피해, 겹의 절반이 곁 spreadRadius 의 적에게 번짐) */
   | { kind: 'sporeStorm'; duration: number; mul: number; passRadius: number; perStack: number; spreadRadius: number }
+  /** 5.22 군집 폭풍 (볼코바 궁극기): duration 초 동안 병력에 붙은 드론의 사격이 mul 배. interval 초마다 드론 bolts 발이
+   *  내 병력 곁(reach)에 보이는 적들에게 흩어져 날아가 발마다 boltDamage 피해 */
+  | { kind: 'droneStorm'; duration: number; mul: number; interval: number; bolts: number; boltDamage: number; reach: number }
   | { kind: 'buff'; modifiers: StatModifier[]; duration: number; radius?: number /* 생략 시 전역 */ }
   | { kind: 'heal'; amount: number; radius?: number; filter?: UnitFilter }
   | { kind: 'grantResource'; resource: Partial<ResourceCost> }
@@ -764,6 +770,9 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 5.21 결정화 연쇄 (에반): 충전(recharge)이 차면 조준 없이 누른다. 잠식된 적이 모두 터져 겹 × perStack 피해를 받고,
    *  그 겹의 spreadRatio 만큼이 곁(spreadRadius)의 다른 적에게 번진다 (번진 겹은 이번에 터지지 않는다) */
   | { type: 'crystalChain'; recharge: number; perStack: number; spreadRadius: number; spreadRatio: number }
+  /** 5.22 집결 (볼코바): 충전(recharge)이 차면 아군 곁(maxDistance)의 한 곳에 모든 드론이 모여 구조체(unitId)가 되어 duration 초 싸운다.
+   *  크기 = 드론 수(minDrones~maxDrones) ÷ 12 × power 배 (체력·공격력). 모여 있는 동안 병력의 드론은 쏘지 않는다 */
+  | { type: 'droneSwarm'; unitId: Id; recharge: number; maxDistance: number; duration: number; minDrones: number; maxDrones: number; power: number }
   | { type: 'riftTrap'; trapId: Id; exitId: Id; recharge: number; maxDistance: number; maxTraps: number; radius: number; capacity: number;
       reopen: number; daze: number; bigSlow: number; lock: number }
   /** 5.5 심연 촉수 (우르샤): 아군 곁(maxDistance)에 거대 촉수(unitId)가 솟는다. 솟을 때 둘레(grabRadius)의 가장 큰 적 하나를 bind 초 묶는다 */
@@ -1190,6 +1199,9 @@ export interface MechanicState {
   /** 5.21 결정화 연쇄 (에반): 지금까지 터뜨린 적 수 · 충전이 가득 찬 때 */
   chainBursts?: number;
   chainFullAt?: number;
+  /** 5.22 집결 (볼코바): 지금 모여 있는 구조체 uid · 그 크기(드론 수) */
+  swarmUid?: number;
+  swarmDrones?: number;
   /** 5.14 울림 말뚝 (테레스): 박은 말뚝 uid (오래된 것부터) */
   stakes?: number[];
   /** 5.15 천칭 (아우레아): 왼쪽(받은 피해)·오른쪽(준 피해) 접시, 저마다 다시 쌓이기 시작하는 때 */
@@ -1797,6 +1809,12 @@ export interface BattleState {
   corrodeOn?: boolean;
   /** 5.21 포자 폭풍의 기억 (에반 궁극기): 이 시각까지 잠식이 mul 배로 쌓이고, 쓰러진 적의 겹이 곁(pass)으로 옮는다 */
   corrodeStorm?: { until: number; mul: number; pass: number };
+  /** 5.22 군집 폭풍 (볼코바 궁극기): 이 시각까지 owner 병력의 드론 사격이 mul 배 */
+  droneStorm?: { until: number; mul: number; owner: MechanicOwner };
+  /** 5.22 드론 레이저 그림 (짧게 남는 선). 엔진 계산에는 쓰지 않는다 */
+  droneZaps?: Array<{ ax: number; ay: number; bx: number; by: number; at: number; big?: boolean }>;
+  /** 5.22 드론 사격 다음 차례 */
+  droneNext?: number;
   /** 5.8 승천 레벨 (엑스마키나: 20레벨 뒤 경험치로 끝없이 오른다). 외형·화면 표시용 */
   ascension?: Partial<Record<'player' | 'allyAI', number>>;
   /** 4.56 최근에 쓰러진 내 병력 (망자의 행진용, 20초만 기억) */
