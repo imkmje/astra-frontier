@@ -90,6 +90,7 @@ import { placeStake, updateStakes } from './stake';
 import { releaseScales, updateScales } from './aurea';
 import { freeOrphans, placeExit, placeTrap, updateBanished, updateRift } from './rift';
 import { releaseChain, updateChain } from './corrode';
+import { updateRegenCocoons } from './selinDoc';
 import { assembleSwarm, swarmUnit } from './drones';
 import { netOn, releaseNet } from './nerve';
 import { pickRail, railStartValid, updateRailway } from './railway';
@@ -107,6 +108,7 @@ const SIEGE_KEY = 'siege';
 export { MUTATION_KEY };
 import { CRACK_AT as MORPH_CRACK } from './morph';
 import { descentLanding, startDescent, updateDescent } from './exmachina';
+import { arcDocOf, creepMods, creepRadiusOf, hatchEggs, nestBroodCap } from './archeDoc';
 
 /** who 의 사령관 고유 장치 정의 (AI 아군이 없으면 undefined) */
 export function mechanicOf(s: BattleState, who: MechanicOwner = 'player'): CommanderMechanic | undefined {
@@ -1010,6 +1012,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'titanCannon' && livingTitans(s, m.unitId, who).length) recharge(m.chargeTime);
   }
   if (cocoons) crackCocoons(s, dt);
+  if (s.selDoc === 'cocoon') updateRegenCocoons(s, dt);
   updateBanished(s, ctx); // 5.21 접힌 저편: 장치가 없어도 때가 되면 돌아온다
   freeOrphans(s);
 }
@@ -1510,9 +1513,8 @@ const CREEP_KEY = 'creep';
 type NestMech = Extract<CommanderMechanic, { type: 'spawnNest' }>;
 
 /** 둥지 점막 반지름 (3.36.3): 심은 뒤 creepGrow 초 동안 creepStart → creepRadius 로 넓어진다 */
-export function nestCreepRadius(m: NestMech, nest: { spawnedAt: number }, time: number): number {
-  const k = m.creepGrow > 0 ? Math.min(1, Math.max(0, (time - nest.spawnedAt) / m.creepGrow)) : 1;
-  return m.creepStart + (m.creepRadius - m.creepStart) * k;
+export function nestCreepRadius(m: NestMech, nest: { spawnedAt: number }, time: number, advance = false): number {
+  return creepRadiusOf(m, nest, time, advance); // 아르케 「점막 전진」 교리면 더 번진다 (archeDoc)
 }
 
 /** who 의 살아 있는 둥지 uid (오래된 것부터). 죽은 둥지는 목록에서 뺀다 */
@@ -1547,20 +1549,23 @@ function updateNests(s: BattleState, m: NestMech, who: MechanicOwner, dt: number
     if (s.time < n.nextSpawnAt) continue;
     n.nextSpawnAt = s.time + m.spawnEvery;
     const alive = s.units.filter((x) => x.hp > 0 && x.parentUid === n.uid).length;
-    if (alive >= m.broodPerNest) continue;
+    if (alive >= nestBroodCap(s, m, who)) continue;
     const a = randRange(s, 0, Math.PI * 2);
     const c = spawnUnit(s, m.broodId, 'player', who, { x: n.pos.x + Math.cos(a) * (n.radius + 12), y: n.pos.y + Math.sin(a) * (n.radius + 12) });
     if (c) { c.parentUid = n.uid; emit(s, 'spark', c.pos, NEST_COLOR, { count: 4, speed: 50, life: 0.35, size: 2 }); }
   }
   // 점막: 0.25초마다 안팎을 다시 본다 (들어가고 나갈 때만 스탯을 다시 계산)
+  if (who === 'player') hatchEggs(s); // 아르케 「알 낳기」 교리
   if (Math.floor(s.time * 4) === Math.floor((s.time - dt) * 4)) return;
-  const r2s = nests.map((n) => nestCreepRadius(m, n, s.time) ** 2);
+  const adv = arcDocOf(s, who) === 'creep';
+  const mods = creepMods(s, m, who);
+  const r2s = nests.map((n) => nestCreepRadius(m, n, s.time, adv) ** 2);
   for (const u of s.units) {
     if (u.controller !== who || u.hp <= 0) continue;
     const inside = nests.some((n, i) => dist2(u.pos, n.pos) <= r2s[i]);
     const has = u.buffs.some((b) => b.key === CREEP_KEY);
     if (inside === has) continue;
-    if (inside) u.buffs.push({ key: CREEP_KEY, until: PERMANENT, modifiers: m.modifiers });
+    if (inside) u.buffs.push({ key: CREEP_KEY, until: PERMANENT, modifiers: mods });
     else u.buffs = u.buffs.filter((b) => b.key !== CREEP_KEY);
     const def = unitById.get(u.defId);
     if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);

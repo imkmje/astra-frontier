@@ -6,6 +6,7 @@
 import { fleeStep, updateFear } from './fear';
 import { updateDrones } from './drones';
 import { updateBranDoc } from './branDoc';
+import { QUEEN_CAP, arcDoctrine } from './archeDoc';
 import { updateNerve } from './nerve';
 import { josa } from './josa';
 import { enemyCapped, updateSideOps } from './sideOps';
@@ -46,6 +47,7 @@ import { updateFormation } from './auras';
 import { deferIfSieged, tryDropProduced, updateMechanics, updateMerges } from './mechanics';
 import { initUlt, updateUlt } from './ultimate';
 import { inCocoon } from './types';
+import { SEL_DOC_OF } from './selinDoc';
 import { originModifiers, originOf, originSynergy, synergyModifiers } from '../data/origins';
 import { defenseIdsFor } from '../data/defenses';
 import { gateDetour } from './mechanics';
@@ -164,6 +166,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     missionId: mission.id,
     loadout: { ...loadout, doctrineId: doctrine?.id },
     ...(main.id === 'bran' && doctrine?.id === 'brn_docBond' ? { brnShieldOn: true } : {}), // 5.29 어미의 방패 교리
+    ...(main.id === 'selin' && doctrine && SEL_DOC_OF[doctrine.id] ? { selDoc: SEL_DOC_OF[doctrine.id] } : {}), // 셀린 교리 (selinDoc.ts)
     time: 0,
     outcome: 'running',
     endReason: null,
@@ -874,15 +877,17 @@ export type ProduceResult = { ok: true } | { ok: false; reason: 'locked' | 'queu
  */
 export { ARMY_CAP, HERO_ARMY_PENALTY };
 export function armyCap(s: BattleState): number {
-  return ARMY_CAP - (heroDefOf(s) ? HERO_ARMY_PENALTY : 0);
+  const cap = ARMY_CAP - (heroDefOf(s) ? HERO_ARMY_PENALTY : 0);
+  return arcDoctrine(s) === 'queen' ? Math.round(cap * QUEEN_CAP) : cap; // 아르케 「여왕 개체」 교리
 }
 /** 상한에 드는 내 병력: 영웅(사령관 유닛)·분신·시간 정해진 소환물은 빼고 센다 */
 export function armyCount(s: BattleState): number {
   const hero = s.heroes?.player?.uid ?? null;
+  const queen = arcDoctrine(s) === 'queen'; // 아르케 「여왕 개체」: 생산한 산란충 떼(수명 있음)도 상한에 든다
   let n = 0;
   for (const u of s.units) {
     if (u.controller !== 'player' || u.hp <= 0 || u.echo || u.expireAt !== undefined || u.uid === hero) continue;
-    if (unitById.get(u.defId)?.lifetime) continue;
+    if (unitById.get(u.defId)?.lifetime && !(queen && u.parentUid === undefined && s.buildable.includes(u.defId))) continue;
     n++;
   }
   return n;

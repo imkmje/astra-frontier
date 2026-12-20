@@ -1717,6 +1717,8 @@ export interface UnitState {
   lastStandUsed?: boolean;
   /** 5.8 부활의 빛을 이미 썼다 */
   revived?: boolean;
+  /** 셀린 고치 재생 교리: 마지막으로 고치가 된 시각 (한 병력은 SEL_COCOON_AGAIN 초에 한 번) */
+  selCocoonAt?: number;
   /** 출격 보급품 「충격 흡수판」을 이미 썼다 */
   sortieGuard?: boolean;
   /** 5.8 마지막으로 피해를 받은 시각 (성광 보호막 재충전) */
@@ -1906,6 +1908,10 @@ export interface BattleState {
   corrodeOn?: boolean;
   /** 5.29 어미의 방패 교리 (브란): 켜져 있으면 damageUnit 이 거신 곁 병력의 피해를 나눈다 */
   brnShieldOn?: boolean;
+  /** 셀린 교리 (플레이어 주력만): 고치 재생 · 급성 변이 · 포식 재생 (selinDoc.ts) */
+  selDoc?: 'cocoon' | 'surge' | 'feast';
+  /** 셀린 교리 셈 (시험·측정용): 고치가 된 수 · 포식 회복 수 */
+  selStats?: { cocoons: number; feasts: number };
   /** 5.21 포자 폭풍의 기억 (에반 궁극기): 이 시각까지 잠식이 mul 배로 쌓이고, 쓰러진 적의 겹이 곁(pass)으로 옮는다 */
   corrodeStorm?: { until: number; mul: number; pass: number };
   /** 5.29 브란 교리: 거신 uid·마지막 자리, 짓밟기 판정(다음 시각·걸음 시작점·적마다 밟힌 때), 긴급 탈출 조종석, 셈(밟은 수·살린 조종석·대신 받은 피해) */
@@ -1933,6 +1939,8 @@ export interface BattleState {
   droneHunt?: number;
   /** 레녹스 「낙하 충격」 교리: 곧 내려찍을 자리 (at 시각에 터진다) */
   lxDrops?: Array<{ at: number; x: number; y: number; uid: number }>;
+  /** 아르케 「알 낳기」 교리: 쓰러진 병력이 남긴 알 (at 에 새끼가 깬다) */
+  arcEggs?: Array<{ x: number; y: number; at: number; born: number }>;
   /** 5.8 승천 레벨 (엑스마키나: 20레벨 뒤 경험치로 끝없이 오른다). 외형·화면 표시용 */
   ascension?: Partial<Record<'player' | 'allyAI', number>>;
   /** 출격 보급품 고급·최상급 규칙 (sortieFx.ts) */
@@ -2127,10 +2135,21 @@ export function morphOf(u: { buffs: Array<{ key?: string; since?: number }> }, t
   }
   return -1;
 }
-/** 고치 속에 있어 행동할 수 없는가 */
-export const inCocoon = (u: { buffs: Array<{ key?: string; since?: number }> }, time: number): boolean => {
+/** 셀린 고치 재생 교리의 고치 버프 key · 고치에 머무는 시간(초) */
+export const SEL_COCOON_KEY = 'selCocoon';
+export const SEL_COCOON_SEC = 3;
+/** 고치 재생 진행도: -1 = 고치 아님, 0~1 = 고치 속 */
+export function regenCocoonOf(u: { buffs: Array<{ key?: string; since?: number; until?: number }> }, time: number): number {
+  for (const b of u.buffs) {
+    if (b.key !== SEL_COCOON_KEY || b.since === undefined || (b.until ?? 0) <= time) continue;
+    return Math.min(1, Math.max(0, (time - b.since) / SEL_COCOON_SEC));
+  }
+  return -1;
+}
+/** 고치 속에 있어 행동할 수 없는가 (변이 변태 · 고치 재생) */
+export const inCocoon = (u: { buffs: Array<{ key?: string; since?: number; until?: number }> }, time: number): boolean => {
   const p = morphOf(u, time);
-  return p >= 0 && p < 1;
+  return (p >= 0 && p < 1) || regenCocoonOf(u, time) >= 0;
 };
 
 /** 5.11 땅 밑 규칙 상태 */

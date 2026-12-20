@@ -64,3 +64,24 @@ export function morphPose(p: number): MorphPose {
   };
 }
 
+
+/**
+ * 셀린 고치 재생 교리: 같은 고치를 짓고 → 맥박 치다가 → 갈라지고 나오지만, 몸은 원래 크기·색으로 돌아온다
+ * (변이체였으면 변이체 크기·색). 갓 나온 몸은 초록빛으로 잠깐 빛난다 (새 살).
+ */
+export function regenPose(p: number, mutant: boolean): MorphPose {
+  const m = morphPose(Math.min(0.999, Math.max(0, p)));
+  const base = mutant ? MUTANT_SCALE : 1;
+  const tint0: [number, number, number] = mutant ? [...MUTANT_TINT] : [1, 1, 1];
+  if (p < CRACK_AT) {
+    return { ...m, body: m.body * base, bodyY: m.bodyY * base, tint: [m.tint[0] * tint0[0], m.tint[1] * tint0[1], m.tint[2] * tint0[2]] };
+  }
+  const e = (p - CRACK_AT) / (1 - CRACK_AT);
+  const body = base * (0.86 + 0.14 * easeOut(e) + 0.12 * Math.sin(Math.PI * e));
+  const glow = (1 - e) * (1 - e);
+  return {
+    ...m,
+    body, bodyY: base * 0.7 + (body - base * 0.7) * easeOut(clamp01(e * 1.6)),
+    tint: [tint0[0] * (1 + 0.4 * glow), tint0[1] * (1 + 1.4 * glow), tint0[2] * (1 + 0.3 * glow)],
+  };
+}

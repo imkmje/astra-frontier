@@ -40,9 +40,9 @@ import { buildShip, SHIP_UNITS } from './shipKit';
 import { occlude } from './occlusion';
 import { buildKitTurret, TURRET_UNITS } from './turretKit';
 import type { UnitDef, UnitState, Vec2 } from '../engine/types';
-import { morphOf } from '../engine/types';
+import { morphOf, regenCocoonOf } from '../engine/types';
 import { addEmblem } from './emblems';
-import { CRACK_AT, morphPose, type MorphPose } from '../engine/morph';
+import { CRACK_AT, morphPose, regenPose, type MorphPose } from '../engine/morph';
 import { EXM_CLIPS, EXM_FRAME, EXM_UNITS, attackVariant, castPick, exmFrames, exmPh, hoverPick } from './exmAnim';
 
 export type ModelKind = 'soldier' | 'tank' | 'apc' | 'walker' | 'artillery' | 'turret' | 'air' | 'drone' | 'mite' | 'crusher' | 'wraith';
@@ -1339,7 +1339,9 @@ export class UnitLayer {
       const recoil = lm === LIFE_HIVE || lm === LIFE_GAIT ? 0 : u.recoil * 0.25;
       const flash = 1 + Math.min(1, u.hitFlash / 0.12) * 2.2;
       const mp = u.buffs.length ? morphOf(u, now) : -1;
-      const pose = mp >= 0 ? morphPose(mp) : null;
+      // 셀린 고치 재생 교리: 같은 고치 그림으로 감쌌다가 원래 몸으로 나온다
+      const rp = u.buffs.length ? regenCocoonOf(u, now) : -1;
+      const pose = rp >= 0 ? regenPose(rp, mp >= 1) : mp >= 0 ? morphPose(mp) : null;
       // 5.14 맞으면 움찔 뒤로 젖혀진다 (보병·보행 기갑)
       const fl = (kind === 'soldier' || kind === 'walker') && unitLook.motion && unitLook.frontier ? this.flinchOf(u, t) : 0;
       if (kind === 'soldier') {

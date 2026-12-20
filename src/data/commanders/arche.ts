@@ -55,15 +55,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'unitCost', op: 'mul', value: -0.08, filter: BIO }, { stat: 'buildTime', op: 'mul', value: -0.1, filter: BIO }],
   },
   doctrines: [
-    { id: 'arc_docTide', name: '물결 교리', unlockLevel: 6,
-      description: '왕성한 번식 대신: 생체 병력의 이동 속도가 12% 빨라집니다. 점막까지 겹치면 전장을 휩씁니다.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.12, filter: BIO }] },
-    { id: 'arc_docCarapace', name: '껍질 교리', unlockLevel: 10,
-      description: '왕성한 번식 대신: 생체 병력의 최대 체력이 12% 늘고, 초당 0.4%씩 스스로 회복합니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: BIO }, { stat: 'regen', op: 'add', value: 0.004, filter: BIO }] },
-    { id: 'arc_docBloom', name: '개화 교리', unlockLevel: 15,
-      description: '왕성한 번식 대신: 생체 병력이 초당 최대 체력의 0.8%를 되찾고, 받는 피해가 6% 줄어듭니다. 적게 낳아 오래 굴립니다.',
-      modifiers: [{ stat: 'regen', op: 'add', value: 0.008, filter: BIO }, { stat: 'damageTaken', op: 'mul', value: -0.06, filter: BIO }] },
+    // 교리 개편: 수치 대신 군체를 굴리는 방식이 바뀐다 (규칙은 engine/archeDoc.ts, id 로 갈라 넣는다)
+    { id: 'arc_docTide', name: '알 낳기', unlockLevel: 6,
+      description: '왕성한 번식 대신: 쓰러진 생체 병력(새끼·소환물 제외)이 그 자리에 알을 남깁니다. 8초 뒤 새끼 산란충 2마리가 깨어납니다 (알은 한 번에 6개, 알에서 깬 새끼는 10마리까지).',
+      modifiers: [] },
+    { id: 'arc_docCarapace', name: '점막 전진', unlockLevel: 10,
+      description: '왕성한 번식 대신: 둥지 점막이 다 넓어진 뒤에도 60초 동안 더 번져 1.5배(320 → 480)까지 넓어집니다. 점막 위 내 병력은 공격 속도 +15%.',
+      modifiers: [] },
+    { id: 'arc_docBloom', name: '여왕 개체', unlockLevel: 15,
+      description: '왕성한 번식 대신: 낳을 수 있는 병력이 30% 줄어듭니다. 병력 상한 60 → 42기(산란충 떼도 셉니다), 둥지마다 새끼 3 → 2마리. 그 대신 생체 병력이 1.5배 크게 태어나고 최대 체력·공격력이 35% 늘어납니다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.35, filter: BIO }, { stat: 'attackDamage', op: 'mul', value: 0.35, filter: BIO }] },
   ],
   units: [
     {

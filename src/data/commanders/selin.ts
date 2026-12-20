@@ -52,18 +52,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'regen', op: 'add', value: 0.01, filter: BIO }],
   },
   doctrines: [
-    { id: 'sel_docPredation', name: '포식 교리', unlockLevel: 6,
-      description: '재생 조직 대신: 생체 병력의 공격력이 12%, 이동 속도가 8% 늘어납니다. 오래 버티기보다 빨리 물어뜯는 쪽.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.12, filter: BIO }, { stat: 'moveSpeed', op: 'mul', value: 0.08, filter: BIO }] },
-    { id: 'sel_docSwarm', name: '군체 교리', unlockLevel: 10,
-      description: '재생 조직 대신: 생체 병력의 비용이 10%, 생산 시간이 15% 줄어듭니다. 생체 병력은 초당 0.5%만 회복합니다.',
-      modifiers: [
-        { stat: 'unitCost', op: 'mul', value: -0.1, filter: BIO }, { stat: 'buildTime', op: 'mul', value: -0.15, filter: BIO },
-        { stat: 'regen', op: 'add', value: 0.005, filter: BIO },
-      ] },
-    { id: 'sel_docSymbiosis', name: '공생 교리', unlockLevel: 15,
-      description: '재생 조직 대신: 생체 병력이 한 대상을 칠 때 깎은 체력의 12%만큼 자기 체력을 채웁니다.',
-      modifiers: [{ stat: 'lifesteal', op: 'add', value: 0.12, filter: BIO }] },
+    // 셋 다 수정자가 없다: 재생 조직이 꺼지고 엔진이 규칙을 처리한다 (src/engine/selinDoc.ts)
+    { id: 'sel_docPredation', name: '고치 재생 교리', unlockLevel: 6,
+      description: '재생 조직 대신: 생체 병력의 체력이 25% 아래로 떨어지면(쓰러질 한 방이어도) 3초 동안 고치가 됩니다. 고치 속에서는 피해를 받지 않고(적이 노리지도 않습니다) 최대 체력의 50%를 되찾지만, 움직이거나 공격하지 못합니다. 잠깐 사는 소환물은 고치가 되지 않습니다. 한 병력은 40초에 한 번만.',
+      modifiers: [] },
+    { id: 'sel_docSwarm', name: '급성 변이 교리', unlockLevel: 10,
+      description: '재생 조직 대신: 초당 1% 회복이 없는 대신, 생체량이 2배 빨리 쌓여 생체량 변이를 훨씬 자주 쓸 수 있습니다.',
+      modifiers: [] },
+    { id: 'sel_docSymbiosis', name: '포식 재생 교리', unlockLevel: 15,
+      description: '재생 조직 대신: 초당 1% 회복이 없습니다. 그 대신 적을 쓰러뜨린 생체 병력이 최대 체력의 45%를 되찾고, 3초 동안 이동 속도 +30%, 공격 속도 +15%.',
+      modifiers: [] },
   ],
   units: [
     {

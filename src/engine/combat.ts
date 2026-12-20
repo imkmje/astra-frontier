@@ -16,6 +16,8 @@ import type { BattleState, Id, MapPointDef, MissionDef, ProjectileDef, Projectil
 import { inCocoon } from './types';
 import { escortAbsorb } from './drones';
 import { motherShield } from './branDoc';
+import { biomassMul, cocoonCatch, feastOnKill, inRegenCocoon } from './selinDoc';
+import { layEgg } from './archeDoc';
 import { spawnUnit } from './spawn';
 import { sortieBlocksHit, sortieOnKill, sortieOnLoss } from './sortieFx';
 import { brawlLanded, brawlSwing } from './brawl';
@@ -132,6 +134,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   dmg = Math.max(dmg - Math.max(0, u.stats.armor - pierce), dmg * 0.2);
   // 변이 변태 중: 단단한 고치 껍질이 피해를 70% 막는다 (그 대신 움직이지도 쏘지도 못한다)
   if (u.buffs.length && inCocoon(u, s.time)) dmg *= 0.3;
+  // 셀린 고치 재생 교리: 생체 병력이 체력 25% 아래로 떨어지면 3초 고치 (맞지 않고 체력을 되찾는다)
+  if (s.selDoc === 'cocoon' && cocoonCatch(s, u, dmg)) return;
   // 4.47 버티기: 체력 25% 아래로 처음 떨어지는 순간 그 자리에서 멈추고 잠깐 무적
   const floor = u.stats.maxHp * 0.25;
   if (u.stats.lastStand && !u.lastStandUsed && u.hp - dmg < floor) {
@@ -197,7 +201,7 @@ export const BURN_POP_DAMAGE = 40;
 function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u));
-  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (u.corrode) corrodeOnDeath(s, u); }
+  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (u.corrode) corrodeOnDeath(s, u); if (s.selDoc === 'feast') feastOnKill(s, u); }
   // 출격 보급품 고급·최상급 규칙 (처치·손실)
   if (s.sortieFx) { if (u.side === 'enemy') sortieOnKill(s, u, def); else if (u.controller === 'player') sortieOnLoss(s, u, def); }
   // 4.75 화상 5겹으로 쓰러진 적은 터지며 곁으로 불이 옮는다
@@ -219,6 +223,7 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
       heroAbsorbPulse(s, who, u.pos);
     }
     if (u.echo) return;
+    layEgg(s, u); // 아르케 「알 낳기」 교리
     // 4.56 망자의 행진: 최근에 쓰러진 내 병력을 기억한다 (사령관 유닛·건물·소환물 제외, 20초)
     if (def.cost && !def.tags.includes('structure') && !isHeroUnit(u) && def.lifetime === undefined) {
       const g = (s.graves ??= []);
@@ -340,8 +345,9 @@ export function gainBiomass(s: BattleState, dead: UnitState, enemyMaxHp: number)
     const near = s.units.some((a) => a.controller === who && a.hp > 0 && dist2(a.pos, dead.pos) <= r2
       && (unitById.get(a.defId)?.tags.includes('bio') ?? false));
     if (!near) continue;
-    st.charge = Math.min(1, st.charge + enemyMaxHp / m.capacity * resolveGlobal('mechCharge', 1, s.modifiers[who]));
-    emit(s, 'spark', dead.pos, '#c58cff', { count: 5, speed: 60, life: 0.5, size: 3 });
+    st.charge = Math.min(1, st.charge + enemyMaxHp / m.capacity * resolveGlobal('mechCharge', 1, s.modifiers[who]) * biomassMul(s, who));
+    // 급성 변이 교리: 생체량이 2배로 튄다
+    emit(s, 'spark', dead.pos, '#c58cff', { count: biomassMul(s, who) > 1 ? 10 : 5, speed: biomassMul(s, who) > 1 ? 90 : 60, life: 0.5, size: 3 });
   }
 }
 
@@ -427,6 +433,8 @@ export function findNearestEnemy(s: BattleState, u: UnitState, range: number): U
     // 숨은 유닛(일식 속·은신 병종)은 가까이 와야 보인다
     if (o.veiledUntil !== undefined && o.veiledUntil > s.time && !(o.exposedUntil !== undefined && o.exposedUntil > s.time)
       && d > (o.revealAt ?? VEIL_REVEAL) ** 2) continue;
+    // 셀린 고치 재생 교리: 고치는 표적으로 고르지 않는다 (맞지 않는 고치가 적을 붙잡아 기지를 지키는 미끼가 되지 않게)
+    if (s.selDoc === 'cocoon' && o.selCocoonAt !== undefined && inRegenCocoon(s, o)) continue;
     if (o.stats.attackDamage <= 0) {
       if (d < passiveD) { passiveD = d; passive = o; }
     } else if (d < bestD) { bestD = d; best = o; }

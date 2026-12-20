@@ -2,6 +2,7 @@
 import { unitById } from '../data/registry';
 import { resolveUnitStats } from './stats';
 import { ultContext } from './ultPower';
+import { queenSize } from './archeDoc';
 import type { BattleState, Controller, Id, Side, UnitOrder, UnitState, Vec2 } from './types';
 
 export function spawnUnit(
@@ -32,6 +33,7 @@ export function spawnUnit(
     stats, siegeMul, buffs: ultBuff ? [ultBuff] : [], stillFor: 0, holding: false, siegeState: 'mobile', siegeTimer: 0, pendingOrder: null, retargetAt: 0, lastAttacker: null, waveId,
   };
   if (def.stealth) { u.veiledUntil = 1e9; u.revealAt = def.stealth; }
+  queenSize(s, u, def.tags.includes('bio')); // 아르케 「여왕 개체」 교리
   s.units.push(u);
   return u;
 }

@@ -19,6 +19,7 @@ import { lookOf } from '../data/skillLooks';
 import { resolveGlobal } from './stats';
 import { BANISH_FX_TIME } from './rift';
 import { EJECT_SURVIVE, SHIELD_R } from './branDoc';
+import { ARC_EGG_COLOR, EGG_HATCH, arcDoctrine, creepGrowing, creepRadiusOf } from './archeDoc';
 import { underHud } from './types';
 
 
@@ -917,6 +918,7 @@ function drawBeaconAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, t: nu
   if (s.ally?.mechanic) owners.push([s.ally.mechanic, s.ally.commanderId, F.ally]);
   for (const [ms, cid, oc] of owners) drawOwnerMechanic(ctx, s, ms, cid, oc, t);
   drawMaelstroms(ctx, s, t);
+  drawEggs(ctx, s, t);
   const col = F.player;
   drawBuildsAndDrops(ctx, s, col);
 }
@@ -1231,6 +1233,35 @@ function drawRewindGhosts(ctx: CanvasRenderingContext2D, s: BattleState, ms: Mec
 /** 점막용 고정 난수 (둥지마다 같은 모양이 유지되게) */
 const hash01 = (a: number, b: number) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
 
+/** 아르케 「알 낳기」 교리: 쓰러진 자리의 알. 깰 때가 가까울수록 부풀고 빨리 맥동한다 */
+function drawEggs(ctx: CanvasRenderingContext2D, s: BattleState, t: number): void {
+  const eggs = s.arcEggs;
+  if (!eggs?.length) return;
+  for (const e of eggs) {
+    if (!visible(e.x, e.y, 30)) continue;
+    const k = Math.min(1, Math.max(0, 1 - (e.at - s.time) / EGG_HATCH)); // 0 → 1 (깰 때)
+    const pop = Math.min(1, (s.time - e.born) / 0.4);
+    const beat = 0.5 + 0.5 * Math.sin(t * (3 + k * 9) + e.x);
+    const rw = (7 + k * 3 + beat * k * 1.5) * pop, rh = rw * 1.3;
+    // 끈적한 점액 자국
+    ctx.globalAlpha = 0.5; ctx.fillStyle = '#2e2810';
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + rh * 0.3, rw * 1.7, rw * 1.1, 0, 0, TAU); ctx.fill();
+    // 알 껍질: 젖은 상아빛, 안쪽에 연두빛이 비친다
+    ctx.globalAlpha = 0.95; ctx.fillStyle = '#c9c08a';
+    ctx.beginPath(); ctx.ellipse(e.x, e.y, rw, rh, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.35 + 0.45 * k * beat; ctx.fillStyle = ARC_EGG_COLOR;
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + rh * 0.1, rw * 0.6, rh * 0.62, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.8; ctx.strokeStyle = '#4a3a2a'; ctx.lineWidth = px(1.2);
+    ctx.beginPath(); ctx.ellipse(e.x, e.y, rw, rh, 0, 0, TAU); ctx.stroke();
+    // 깰 즈음: 금이 간다
+    if (k > 0.7) {
+      ctx.globalAlpha = 0.9; ctx.strokeStyle = '#2a2014'; ctx.lineWidth = px(1);
+      ctx.beginPath(); ctx.moveTo(e.x - rw * 0.5, e.y - rh * 0.2); ctx.lineTo(e.x - rw * 0.1, e.y + rh * 0.05); ctx.lineTo(e.x + rw * 0.25, e.y - rh * 0.3); ctx.lineTo(e.x + rw * 0.55, e.y - rh * 0.05); ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
 /**
  * 산란 둥지 점막 (3.32 → 4.46 → 4.77 다시 그림): 둥지 뿌리에서 번져 나간 균사 매트.
  * - 색: 보라빛 살갗을 버리고, 젖은 흙빛(암갈·올리브)에 연두 핏줄이 비치는 균사 막
@@ -1242,15 +1273,16 @@ function drawCreep(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicSt
   const c = commanderById.get(cid);
   const m = c && grownMechanic(s, c, cid);
   const nm = m?.type === 'spawnNest' ? m : undefined;
+  const adv = cid === s.loadout.mainCommanderId && arcDoctrine(s) === 'creep'; // 아르케 「점막 전진」 교리
   for (const id of ms.nests) {
     const n = s.units.find((u) => u.uid === id && u.hp > 0);
     if (!n) continue;
     // 3.36.3: 심을 때 1.5초 동안 첫 크기로 돋고, 그 뒤 천천히 넓어진다
     const pop = Math.min(1, (s.time - n.spawnedAt) / 1.5);
-    const r = (nm ? nm.creepStart + (nm.creepRadius - nm.creepStart) * Math.min(1, Math.max(0, (s.time - n.spawnedAt) / nm.creepGrow)) : 170) * pop; // mechanics.nestCreepRadius 와 같은 식
+    const r = (nm ? creepRadiusOf(nm, n, s.time, adv) : 170) * pop; // mechanics.nestCreepRadius 와 같은 식
     if (r < 4) continue;
     const cx = n.pos.x, cy = n.pos.y;
-    const growing = nm ? (s.time - n.spawnedAt) < nm.creepGrow : false;
+    const growing = nm ? creepGrowing(nm, n, s.time, adv) : false;
     // 굽이치는 윤곽: 둥지마다 다른 물결 몇 개를 겹친다 (효과 범위 r 과 거의 맞도록 평균 1.0)
     const p1 = hash01(id, 1) * TAU, p2 = hash01(id, 2) * TAU, p3 = hash01(id, 3) * TAU;
     const edge = (a: number) => r * (0.97 + 0.06 * Math.sin(3 * a + p1) + 0.035 * Math.sin(5 * a + p2) + 0.018 * Math.sin(9 * a + p3) + 0.008 * Math.sin(t * 0.9 + a * 4));
