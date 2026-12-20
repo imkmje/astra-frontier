@@ -220,6 +220,24 @@ const ICONS: Record<string, ReactElement> = {
     <path d="M24 14l7 4v8l-7 4-7-4v-8Z" />
     <path d="M24 22v8M17 18l7 4 7-4" />
   </>),
+  // 5.24 로코: 석탄 투척(불붙은 석탄 덩이와 불꽃) · 기적 소리(기적 고동과 퍼지는 소리 고리) · 비상 제동(제동 손잡이와 멈춤 막대)
+  lc_coal: (<>
+    <path d="M14 30l6-6 8 2 5 6-3 8H17Z" {...F} />
+    <path d="M14 30l6-6 8 2 5 6-3 8H17Z" />
+    <path d="M22 22c-2-4 1-7 3-10 1 3 4 5 2 9M30 24c1-3 4-4 5-7 1 3 1 6-2 8" />
+    <path d="M10 40h28" {...DASH} />
+  </>),
+  lc_whistle: (<>
+    <path d="M18 12h6v20h-6Z" {...F} />
+    <path d="M18 12h6v20h-6ZM16 32h10M21 32v6M21 12V7" />
+    <path d="M29 16a8 8 0 0 1 0 12M33 12a14 14 0 0 1 0 20" />
+  </>),
+  lc_brake: (<>
+    <circle cx="24" cy="26" r="13" {...F} />
+    <circle cx="24" cy="26" r="13" />
+    <path d="M24 26L33 11M31 8l5 3" />
+    <path d="M15 26h18" {...SOLID} />
+  </>),
   // 5.23 실라: 거미줄 투척(던져 펼쳐진 거미줄) · 신경 자극(실로 이어진 셋을 타는 번개) · 고치 감싸기(실 띠를 감은 고치)
   sl_webThrow: (<>
     <path d="M24 8l13.9 8v16L24 40l-13.9-8V16Z" {...F} />
@@ -789,7 +807,7 @@ const ALIAS: Record<string, string> = {
   ves_deputySpore: 'ves_sporeBurst', lin_deputyWard: 'lin_iceWard',
   lgn_deputyGuardWall: 'lgn_guardWall', srp_deputyStrafe: 'srp_strafingRun', mrg_deputyTurret: 'mrg_dropTurrets',
   sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage', brn_deputyStomp: 'brn_stomp', lnx_deputyStrike: 'lnx_dive', vlo_deputyWave: 'vlo_wave', ion_deputySlash: 'ion_slash', cha_deputyToll: 'cha_toll', hlv_deputyThrow: 'hlv_throw', mar_deputyJet: 'mar_jet', ign_deputyBreath: 'ign_breath', zrk_deputyStomp: 'zrk_stomp', odr_deputyQuake: 'odr_quake', ksh_deputyLure: 'ksh_lure', urs_deputyCoil: 'urs_coil', exm_deputyVerdict: 'exm_verdict',
-  ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field', oy_deputyToll: 'oy_toll', tr_deputyTremor: 'tr_tremor', au_deputyShift: 'au_shift', mr_deputyDizzy: 'mr_dizzy', ev_deputyGrenade: 'ev_sporeGrenade', sl_deputyWeb: 'sl_webThrow', vk_deputyAnalyze: 'vk_analyze',
+  ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field', oy_deputyToll: 'oy_toll', tr_deputyTremor: 'tr_tremor', au_deputyShift: 'au_shift', mr_deputyDizzy: 'mr_dizzy', ev_deputyGrenade: 'ev_sporeGrenade', sl_deputyWeb: 'sl_webThrow', lc_deputyCoal: 'lc_coal', vk_deputyAnalyze: 'vk_analyze',
 };
 const artOf = (id: string) => ICONS[id] ?? ICONS[ALIAS[id] ?? ''];
 

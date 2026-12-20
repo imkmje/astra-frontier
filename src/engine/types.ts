@@ -61,6 +61,8 @@ export type StatKey =
   | 'stakeReach'           // 5.14 울림 말뚝 (테레스): 말뚝 곁의 적을 노릴 때 사거리가 이만큼 더
   | 'nerveLink'            // 5.23 신경 실 (실라): 곁의 내 병력과 실 하나로 이어질 때마다 받는 피해가 이 비율만큼 준다 (실 4가닥까지)
   | 'nerveReach'           // 5.23 신경 실 (실라): 실이 닿는 거리에 이만큼 더 (기본 160)
+  | 'steamRepair'          // 5.24 증기 정비 (로코): 깔린 선로 곁의 병력이 초당 최대 체력의 이 비율만큼 고쳐진다
+  | 'steamReach'           // 5.24 증기 정비 (로코): 선로에서 고쳐지는 거리에 이만큼 더 (기본 150)
   | 'drone'                // 5.22 흩어진 몸 (볼코바): 병력에 붙어 함께 쏘는 드론 수 (드론마다 1초에 DRONE_HIT 피해)
   | 'corrode'              // 5.21 잠식 탄 (에반): 맞힌 적에게 잠식을 이만큼 겹으로 쌓는다 (최대 10겹, 가득 차면 받는 피해 +15%)
   | 'buildTime' | 'unitCost'
@@ -175,6 +177,8 @@ export interface ProjectileDef {
   mend?: { amount: number; radius: number };
   /** 5.16 굴절 (미로 굴절 사수): 어지러운(dazed) 적에게 피해 + 이 비율 */
   dazedBonus?: number;
+  /** 5.24 갈고리 (로코 증기 기중기): 맞은 적 하나를 쏜 쪽으로 이만큼 끌어온다 (보스·시설·열차 제외, 막힌 곳으로는 끌지 않음) */
+  hook?: number;
 }
 
 /* ────────────────────────────── 유닛 ────────────────────────────── */
@@ -229,6 +233,10 @@ export interface UnitStats {
   nerveLink?: number;
   /** 5.23 신경 실 (실라): 실이 기본(160)보다 더 닿는 거리 (거대 직조충 100) */
   nerveReach?: number;
+  /** 5.24 증기 정비 (로코): 선로 곁에서 초당 최대 체력의 이 비율만큼 고쳐진다 */
+  steamRepair?: number;
+  /** 5.24 증기 정비 (로코): 고쳐지는 거리(기본 150)에 이만큼 더 */
+  steamReach?: number;
   healRange?: number;
   sightRange?: number;
   /** 받는 피해 배율. 데이터에 적지 않는다: 'damageTaken' 수정자로만 바뀐다 (기본 1) */
@@ -511,7 +519,10 @@ export type UltRun =
   | { kind: 'heartbeat'; who: 'player' | 'allyAI'; uid: number; targetUid: number | null; at: Vec2; anchor: Vec2; start: number; hit: number; next: number; beats: number;
       mul: number; damage: number; radius: number; splash: number; push: number; bossMul: number }
   /** 5.14 천 길 아래의 화살 (테레스): 영웅이 anchor 에 서서 dir 쪽을 겨누다가 fire 때 지도 끝까지 한 줄로 꿰뚫는다 */
-  | { kind: 'abyssShot'; who: 'player' | 'allyAI'; uid: number; anchor: Vec2; dir: number; start: number; fire: number; next: number; width: number; damage: number; bossMul: number };
+  | { kind: 'abyssShot'; who: 'player' | 'allyAI'; uid: number; anchor: Vec2; dir: number; start: number; fire: number; next: number; width: number; damage: number; bossMul: number }
+  /** 5.24 폭주 기관차 (로코): from 에서 to 로 start~until 동안 달리며 길 위(폭 width)의 적을 한 번씩 들이받고, 끝에서 터진다 */
+  | { kind: 'runawayTrain'; who: 'player' | 'allyAI'; uid: number | null; from: Vec2; to: Vec2; start: number; until: number; width: number; ramDamage: number; push: number;
+      blastRadius: number; blastDamage: number; bossMul: number; hit: number[]; next: number };
 
 /** 4.49 궁극기 전용 동작. 사령관 자신의 고유 장치 규칙(변이·장악·분신·일식·얼음판·둥지)을 빌려 쓴다 */
 export type UltSpecial =
@@ -578,7 +589,10 @@ export type UltSpecial =
   | { kind: 'abyssShot'; aim: number; width: number; damage: number; bossMul: number }
   /** 5.15 최후의 저울 (아우레아): duration 초 동안 내 병력이 받은 피해를 모았다가(그대로 맞는다), 끝날 때 mul 배를 내 병력 곁(reach)의 적에게 나눠 준다.
    *  모으는 양은 cap 까지, 보스는 bossMul 배 */
-  | { kind: 'lastScales'; duration: number; mul: number; reach: number; cap: number; bossMul: number };
+  | { kind: 'lastScales'; duration: number; mul: number; reach: number; cap: number; bossMul: number }
+  /** 5.24 폭주 기관차 (로코): 조준한 선(길이 = targeting.length)을 기관차(unitId)가 duration 초 동안 내달린다.
+   *  길 위(폭 width)의 적은 한 번씩 ramDamage 피해를 받고 옆으로 push 만큼 튕겨 나간다(보스·시설 제외). 끝에서 터져 반지름 blastRadius 에 blastDamage. 보스는 bossMul 배 */
+  | { kind: 'runawayTrain'; unitId: Id; duration: number; width: number; ramDamage: number; push: number; blastRadius: number; blastDamage: number; bossMul: number };
 
 /** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
 export interface DoctrineDef extends PassiveDef { unlockLevel: number }
@@ -788,6 +802,10 @@ export type CommanderMechanic = { name: string; description: string } & (
    *  크기 = 드론 수(minDrones~maxDrones) ÷ 12 × power 배 (체력·공격력). 모여 있는 동안 병력의 드론은 쏘지 않는다 */
   /** 5.23 번개 그물 (실라): 충전(recharge)이 차면 조준 없이 누른다. duration 초 동안 모든 신경 실이 번개가 되어, 실 위(폭 width)의 적이 초당 dps 피해를 받는다 */
   | { type: 'lightningNet'; recharge: number; duration: number; dps: number; width: number }
+  /** 5.24 선로 깔기 (로코): 충전(recharge)이 차면 두 점을 골라 선로를 깐다(첫 점은 아군 곁 maxDistance 안, 길이 maxLength 까지, 넘으면 잘림).
+   *  선로는 하나뿐(새로 깔면 옛것은 걷힘), duration 초 뒤 걷힌다. 무장 열차(trainId)가 선로 위를 초당 trainSpeed 로 오가며 쏜다.
+   *  선로 곁(buffWidth)의 내 병력은 이동 속도 +speedBuff */
+  | { type: 'railway'; trainId: Id; recharge: number; maxDistance: number; maxLength: number; duration: number; trainSpeed: number; speedBuff: number; buffWidth: number }
   | { type: 'droneSwarm'; unitId: Id; recharge: number; maxDistance: number; duration: number; minDrones: number; maxDrones: number; power: number }
   | { type: 'riftTrap'; trapId: Id; exitId: Id; recharge: number; maxDistance: number; maxTraps: number; radius: number; capacity: number;
       reopen: number; daze: number; bigSlow: number; lock: number }
@@ -1219,6 +1237,9 @@ export interface MechanicState {
   swarmUid?: number;
   /** 5.23 번개 그물 (실라): 충전이 가득 찬 때 (봇이 너무 오래 놀리지 않게) */
   netFullAt?: number;
+  /** 5.24 선로 깔기 (로코): 두 점 가운데 먼저 고른 시작점 (조준 중) · 충전이 가득 찬 때 (봇) */
+  railFrom?: Vec2;
+  railFullAt?: number;
   swarmDrones?: number;
   /** 5.14 울림 말뚝 (테레스): 박은 말뚝 uid (오래된 것부터) */
   stakes?: number[];
@@ -1836,6 +1857,8 @@ export interface BattleState {
   nerve?: Partial<Record<MechanicOwner, NerveNet>>;
   /** 5.23 신경 실을 다시 잇는 다음 때 */
   nerveNext?: number;
+  /** 5.24 선로 깔기 (로코): 쪽마다 깔린 선로 하나와 그 위를 오가는 열차 */
+  rails?: Partial<Record<MechanicOwner, RailTrack>>;
   /** 5.22 드론 레이저 그림 (짧게 남는 선). 엔진 계산에는 쓰지 않는다 */
   droneZaps?: Array<{ ax: number; ay: number; bx: number; by: number; at: number; big?: boolean; /** 쏜 병력 (3D 레이저가 그 병력의 드론에서 나간다) */ u?: number }>;
   /** 5.22 드론 사격 다음 차례 */
@@ -2063,4 +2086,20 @@ export interface NerveNet {
   syncMul?: number;
   /** 번개 그물이 맞힌 적 수 (도전 과제·결과 집계) */
   netHits?: number;
+}
+
+/** 5.24 선로 깔기 (로코): 깔린 선로 하나 */
+export interface RailTrack {
+  /** 그림이 다시 깔 때를 알아채는 번호 */
+  id: number;
+  a: Vec2;
+  b: Vec2;
+  /** 이 때 걷힌다 */
+  until: number;
+  /** 오가는 열차 uid (부서졌으면 null) · 선로 위 자리(0=a, 1=b) · 가는 쪽(+1 a→b, -1 b→a) */
+  trainUid: number | null;
+  at: number;
+  heading: 1 | -1;
+  /** 선로 곁 강화·정비를 다시 거는 다음 때 */
+  next: number;
 }

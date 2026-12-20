@@ -19,7 +19,9 @@ import type { GameLoop } from '../engine/loop';
 import { castSkill, commandAttack, commandMove, heroBoundSlot } from '../engine/simulation';
 import { heroCastCheck, heroDefOf, heroUnit } from '../engine/hero';
 import { ULT_SLOT, castUlt, ultDefOf, ultRadius } from '../engine/ultimate';
-import { lineToEdge } from '../engine/ultRun';
+import { lineToEdge, rayInside } from '../engine/ultRun';
+import { mechanicOf } from '../engine/mechanics';
+import { clampTrack, layTrack, RAIL_MIN, railStartValid } from '../engine/railway';
 import { MECHANIC_SLOT, mechanicAimRadius, mechanicPlaceZones, mechanicTargetValid, useMechanicAt } from '../engine/mechanics';
 import { defenseAt, placeDefense, placementProblem } from '../engine/defenses';
 import { bellOwner, ringBell } from '../engine/bell';
@@ -84,7 +86,8 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
   const [stage, setStage] = useState<'loading' | 'ready' | 'nogl' | 'fail' | 'lost'>('loading');
 
   // 조준 모드 해제 시 미리보기 제거
-  useEffect(() => { if (aimingSlot === null) loop.overlay.aim = null; }, [aimingSlot, loop]);
+  // 5.24 선로 깔기: 조준을 그만두면 골라 둔 시작점도 잊는다
+  useEffect(() => { if (aimingSlot === null) { loop.overlay.aim = null; loop.state.mechanic.railFrom = undefined; } }, [aimingSlot, loop]);
 
   useEffect(() => {
     const canvas = ref.current!;
@@ -177,6 +180,18 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
           };
           return;
         }
+        if (u?.targeting.type === 'line' && u.special?.kind === 'runawayTrain') {
+          // 5.24 폭주 기관차: 끌었다면 끈 곳에서 그 방향으로, 탭이면 누른 곳에서 터지도록 기지 쪽에서 달려온다 (지도 안에서만)
+          const moved = dist2(screen, start) > TAP_SLOP * TAP_SLOP;
+          const s0 = toWorld(start);
+          const from0 = moved ? s0 : (m.points.find((p) => p.kind === 'playerBase')?.pos ?? w);
+          const dir = Math.atan2(w.y - from0.y, w.x - from0.x);
+          const inside = w.x >= 0 && w.y >= 0 && w.x <= m.width && w.y <= m.height;
+          const len = moved ? Math.min(u.targeting.length, rayInside(s0, dir, m.width, m.height)) : Math.min(u.targeting.length, rayInside(w, dir + Math.PI, m.width, m.height));
+          const pos = moved ? s0 : { x: w.x - Math.cos(dir) * len, y: w.y - Math.sin(dir) * len };
+          loop.overlay.aim = { pos, dir, targeting: { ...u.targeting, length: Math.max(40, len) }, color: '#ffd36b', valid: inside && len >= 150 };
+          return;
+        }
         if (u?.targeting.type === 'line') {
           // 4.51 선 궁극기(모함 통과): 끌었다면 끈 곳에서 그 방향으로, 탭이면 기지 → 지점 방향으로 그 지점을 가운데 두고
           const k = loop.state.areaMul?.player ?? 1;
@@ -200,6 +215,29 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
       if (slot === MECHANIC_SLOT) {
         // 고유 장치 조준: 반경 미리보기 + 놓을 수 있는 곳인지 색으로
         const w = toWorld(screen);
+        const mm = mechanicOf(loop.state);
+        if (mm?.type === 'railway') {
+          // 5.24 선로 깔기: 시작점을 골랐거나 끄는 중이면 시작점 → 손가락까지 선로 미리보기 (길이는 최대 길이에서 잘림)
+          const st = loop.state.mechanic;
+          const moved = dist2(screen, start) > TAP_SLOP * TAP_SLOP;
+          const from = st.railFrom ?? (moved ? toWorld(start) : null);
+          if (from) {
+            const map = loop.ctx.mission.map;
+            const c = clampTrack(from, w, mm.maxLength, map.width, map.height);
+            const len = Math.hypot(c.b.x - c.a.x, c.b.y - c.a.y);
+            loop.overlay.aim = {
+              pos: c.a, dir: Math.atan2(c.b.y - c.a.y, c.b.x - c.a.x), targeting: { type: 'line', length: Math.max(1, len), width: mm.buffWidth * 2 },
+              color: loop.ctx.theme.player, valid: (st.railFrom ? st.charge >= 1 : railStartValid(loop.state, loop.ctx, from)) && len >= RAIL_MIN,
+            };
+            return;
+          }
+          loop.overlay.aim = {
+            pos: w, dir: 0, targeting: { type: 'point', previewRadius: 40 },
+            color: loop.ctx.theme.player, valid: railStartValid(loop.state, loop.ctx, w),
+            zones: mechanicPlaceZones(loop.state, loop.ctx) ?? undefined, unionZones: true,
+          };
+          return;
+        }
         loop.overlay.aim = {
           pos: w, dir: 0, targeting: { type: 'point', previewRadius: mechanicAimRadius(loop.state) ?? 60 },
           color: loop.ctx.theme.player, valid: mechanicTargetValid(loop.state, loop.ctx, w),
@@ -337,7 +375,22 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
           return;
         }
         if (aimRef.current === ULT_SLOT) {
-          const r = castUlt(loop.state, loop.ctx, 'player', aim.pos, aim.dir);
+          const ru = ultDefOf(loop.state, 'player');
+          const r = castUlt(loop.state, loop.ctx, 'player', aim.pos, aim.dir, ru?.special?.kind === 'runawayTrain' && aim.targeting.type === 'line' ? aim.targeting.length : undefined);
+          cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');
+          return;
+        }
+        if (aimRef.current === MECHANIC_SLOT && mechanicOf(loop.state)?.type === 'railway') {
+          // 5.24 선로 깔기: 끌었으면 한 번에 두 점, 아니면 누를 때마다 시작점 → 끝점
+          const st = loop.state.mechanic;
+          if (aim.targeting.type === 'line') {
+            const end = { x: aim.pos.x + Math.cos(aim.dir) * aim.targeting.length, y: aim.pos.y + Math.sin(aim.dir) * aim.targeting.length };
+            const r = st.railFrom ? useMechanicAt(loop.state, loop.ctx, end) : layTrack(loop.state, loop.ctx, aim.pos, end);
+            cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');
+            return;
+          }
+          const r = useMechanicAt(loop.state, loop.ctx, aim.pos);
+          if (r.ok && r.pending) { cbRef.current.onSelectionChange(); return; } // 시작점만 정했다: 조준을 이어 간다
           cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');
           return;
         }

@@ -180,6 +180,8 @@ export class Battle3D {
   // 강하 포드 (발키리 신호기·스킬 증원)
   private pods: THREE.InstancedMesh;
   private crateMesh: THREE.InstancedMesh | null = null;
+  /** 5.24 로코 선로: 쪽마다 지금 깔린 선로 그림 (선로 번호가 바뀌면 다시 깐다) */
+  private trackGfx: Partial<Record<'player' | 'allyAI', { id: number; group: THREE.Group }>> = {};
   private podsSeen = new Set<object>();
   private podsNow = new Set<object>();
   // 방벽 스킬: 반투명 반구
@@ -731,6 +733,52 @@ export class Battle3D {
     }
   }
 
+  /** 5.24 로코 선로: 깔린 선로마다 침목·레일을 한 번 짓고(인스턴스 둘), 걷히면 치운다. 꺼질 무렵 깜빡인다 */
+  private updateTracks(state: BattleState): void {
+    for (const who of ['player', 'allyAI'] as const) {
+      const tr = state.rails?.[who];
+      const live = tr && tr.until > state.time ? tr : null;
+      const have = this.trackGfx[who];
+      if (have && (!live || have.id !== live.id)) {
+        this.scene.remove(have.group);
+        have.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { m.geometry.dispose(); (m.material as THREE.Material).dispose(); } });
+        delete this.trackGfx[who];
+      }
+      if (!live) continue;
+      if (!this.trackGfx[who]) {
+        const group = new THREE.Group();
+        const ax = live.a.x * S, az = live.a.y * S, dx = live.b.x * S - ax, dz = live.b.y * S - az;
+        const len = Math.hypot(dx, dz) || 1;
+        const rot = -Math.atan2(dz, dx), nx = -dz / len, nz = dx / len;
+        const nSl = Math.max(2, Math.ceil(len / 1.7)), nBar = Math.max(1, Math.ceil(len / 3));
+        const sleepers = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 0.2, 3.4), new THREE.MeshStandardMaterial({ color: 0x3a2e24, roughness: 0.95 }), nSl + 1);
+        const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.24, 0.24), new THREE.MeshStandardMaterial({ color: 0xa8aeb4, roughness: 0.3, metalness: 0.85 }), nBar * 2);
+        const o = new THREE.Object3D();
+        for (let i = 0; i <= nSl; i++) {
+          const X = ax + (dx * i) / nSl, Z = az + (dz * i) / nSl;
+          o.position.set(X, this.hf.at(X, Z) + 0.1, Z); o.rotation.set(0, rot, 0); o.scale.set(1, 1, 1); o.updateMatrix();
+          sleepers.setMatrixAt(i, o.matrix);
+        }
+        let k = 0;
+        for (let i = 0; i < nBar; i++) {
+          const tt = (i + 0.5) / nBar, X = ax + dx * tt, Z = az + dz * tt;
+          for (const side of [-1.1, 1.1]) {
+            const x = X + nx * side, z = Z + nz * side;
+            o.position.set(x, this.hf.at(x, z) + 0.32, z); o.rotation.set(0, rot, 0); o.scale.set(len / nBar + 0.05, 1, 1); o.updateMatrix();
+            bars.setMatrixAt(k++, o.matrix);
+          }
+        }
+        sleepers.receiveShadow = true; bars.castShadow = true;
+        group.add(sleepers, bars);
+        this.scene.add(group);
+        this.trackGfx[who] = { id: live.id, group };
+      }
+      // 걷히기 5초 전부터 깜빡여 알린다
+      const left = live.until - state.time;
+      this.trackGfx[who]!.group.visible = left > 5 || Math.floor(left * 4) % 2 === 0;
+    }
+  }
+
   /** 5.4 외전 보급 상자: 둥실 떠서 천천히 돈다. 사라지기 5초 전부터 깜빡인다 */
   private drawCrates(state: BattleState, t: number): void {
     const list = state.crates ?? [];
@@ -989,6 +1037,7 @@ export class Battle3D {
     if (state.droneZaps?.length) this.drawZaps(state);
     this.drawPods(state, theme);
     if (this.crateMesh) this.drawCrates(state, realTime);
+    if (state.rails || this.trackGfx.player || this.trackGfx.allyAI) this.updateTracks(state);
     let nd = 0;
     for (const e of state.effects) {
       if (!NO_VFX || e.done || e.effect.kind !== 'barrier' || nd >= this.domes.length) continue; // 새 연출이 막을 그린다

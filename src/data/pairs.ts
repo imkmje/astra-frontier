@@ -134,6 +134,16 @@ export const COMMANDER_PAIRS: CommanderPair[] = [
     lines: ['…에반. 아직 들리지? 내가 짠 실이야. 너도 이어져 있어.', '들린다. 그래서 안다. 네 실이 어디서 끊기는지.'],
     trait: { name: '엉킨 실', description: '모든 병력 공격력 +4%, 공격 속도 +3%',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.04 }, { stat: 'attackCooldown', op: 'mul', value: -0.03 }] } },
+  { id: 'pr_engineRoom', a: 'loco', b: 'grit', kind: '전우',
+    bond: '사십 년 기관차를 몬 늙은 기관사와, 그 기관차를 고쳐 주는 폐기장 정비공. 할아버지와 손녀처럼 투덜대며 붙어 다닌다.',
+    lines: ['그리트, 화실 문짝이 또 덜컹거린다. 네가 고친 지 사흘밖에 안 됐는데.', '할아버지가 사흘 내내 한계까지 달렸잖아! 기차가 비명을 질러도 몰라요?'],
+    trait: { name: '기관실 정비', description: '기계·차량 병력 최대 체력 +5%, 재생 초당 +0.2%',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.05, filter: { tagsAny: ['mech', 'vehicle'] } }, { stat: 'regen', op: 'add', value: 0.002, filter: { tagsAny: ['mech', 'vehicle'] } }] } },
+  { id: 'pr_scrapPrice', a: 'loco', b: 'magna', kind: '숙적',
+    bond: '제 기관차를 끝까지 고철로 넘기지 않는 기관사와, 그 기관차에 값을 매겨 둔 고물상 두목.',
+    lines: ['영감님, 그 기관차 아직도 안 파쇼? 값은 넉넉히 쳐 드린다니까.', '내가 숨 쉬는 동안은 고철 아니야. 그 자석 이 선로 근처에 들이대지 마라.'],
+    trait: { name: '흥정 없는 화물', description: '병력 비용 -3%, 모든 병력 이동 속도 +4%',
+      modifiers: [{ stat: 'unitCost', op: 'mul', value: -0.03 }, { stat: 'moveSpeed', op: 'mul', value: 0.04 }] } },
 ];
 
 /** 주력·부관 두 사람이 이루는 조합 (없으면 undefined) */

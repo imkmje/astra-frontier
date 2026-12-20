@@ -93,6 +93,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'bell-ready', now: true, title: '흐느끼는 종 준비 완료', text: '깜빡이는 [종 세우기]를 누른 뒤, 내 병력이 싸우는 곳 가까이를 누르세요. 종이 서면 지도에서 그 종을 직접 누르거나 장치 단추를 눌러 울립니다. 종소리를 들은 적은 겁에 질려 달아나고, 공포가 풀린 뒤에도 한동안 피해를 더 받습니다.' }
         : { key: 'bell-charge', now: false, title: '오연의 고유 장치: 흐느끼는 종', text: '[흐느끼는 종] 막대가 다 차면 싸우는 곳에 장례 종을 세울 수 있어요(최대 2개). 병력을 한꺼번에 몰고 다녀도 괜찮아요. 적이 몰려들면 종을 눌러 울리기만 하면 됩니다.' };
+    case 'railway':
+      return s.mechanic.charge >= 1
+        ? { key: 'rail-ready', now: true, title: '선로 깔기 준비 완료', text: '깜빡이는 [선로 깔기]를 누른 뒤, 지도에서 두 점을 차례로 누르세요(또는 한 번에 끄세요). 첫 점은 내 병력 곁이어야 합니다. 싸움줄을 따라 깔면 무장 열차가 앞줄을 오가며 쏘고, 기지에서 전선 쪽으로 깔면 병력이 60% 빨리 달려갑니다.' }
+        : { key: 'rail-charge', now: false, title: '로코의 고유 장치: 선로 깔기', text: '[선로 깔기] 막대가 다 차면 선로를 깔 수 있어요(한 번에 하나, 45초). 선로 위를 무장 열차가 오가며 곁의 적을 쏘고, 선로 곁 150 안의 내 병력은 증기로 조금씩 고쳐집니다.' };
     case 'lightningNet': {
       const n = (s.nerve?.player?.edges.length ?? 0) / 2;
       return s.mechanic.charge >= 1 && n > 0

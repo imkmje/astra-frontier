@@ -89,6 +89,7 @@ export const LIVERIES: Record<string, Livery> = {
   oyeon: { id: 'oyeon', hull: 0x8a8478, dark: 0x2a2620, accent: 0xc8b27a },          // 종지기: 바랜 삼베 잿빛, 녹슨 청동 금빛
   miro: { id: 'miro', hull: 0x1b2236, dark: 0x0b0e18, accent: 0x7fe9ff },           // 틈 장난꾼: 별빛 검은 몸, 청록 솔기
   volkova: { id: 'volkova', hull: 0x3c4046, dark: 0x16181b, accent: 0x5fe3ff },     // 군집 의식 연구자: 무광 짙은 회색 강철, 청록 신호등
+  loco: { id: 'loco', hull: 0x4a4038, dark: 0x1e1c1a, accent: 0xff8a3a },           // 궤도 기관사: 그을린 철판, 화실 주황빛
   silla: { id: 'silla', hull: 0x1a191e, dark: 0x0a0a0c, accent: 0xf2ecdc },         // 신경 직조자: 검은 윤기 갑각, 진주빛 신경
   evan: { id: 'evan', hull: 0x3a3630, dark: 0x121110, accent: 0xe0a040 },           // 잠식된 소대장: 바랜 군복 위 검은 갑각, 호박 결정
   zarkan: { id: 'zarkan', hull: 0x7a5a52, dark: 0x2e2220, accent: 0xff4d5e },        // 맨주먹의 투사: 갑각빛 살, 검붉은 그늘, 진홍 맥동

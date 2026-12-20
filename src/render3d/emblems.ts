@@ -135,6 +135,12 @@ export const EMBLEMS: Record<string, Draw> = {
   // 장례 종: 종 몸통 + 종 입 테 + 추 + 양옆으로 퍼지는 울림 두 겹 (5.13 오연)
   oyeon: () => [poly([[-0.14, 0.62], [0.14, 0.62], [0.26, 0.4], [0.32, -0.05], [0.44, -0.3], [-0.44, -0.3], [-0.32, -0.05], [-0.26, 0.4]]), bar(0, -0.36, 1.0, 0.1), disc(0.1, 0, -0.52), arc(0.82, 0.72, -0.7, 0.7), arc(0.82, 0.72, Math.PI - 0.7, Math.PI + 0.7), arc(1.0, 0.92, -0.5, 0.5), arc(1.0, 0.92, Math.PI - 0.5, Math.PI + 0.5)],
   // 세로로 꽂힌 뼈 작살 + 작살촉 + 땅에 퍼지는 울림 두 겹 (5.14 테레스)
+  // 기관차 동륜: 바퀴 테 + 바큇살 여덟 + 허브 + 균형추 반달 + 아래 레일 (5.24 로코)
+  loco: () => [
+    ring(0.86, 0.72, 0, 0.12), disc(0.16, 0, 0.12), arc(0.62, 0.4, 0.25 * Math.PI, 0.75 * Math.PI, 0, 0.12),
+    ...Array.from({ length: 8 }, (_, i) => bar(Math.cos((i * Math.PI) / 4) * 0.42, 0.12 + Math.sin((i * Math.PI) / 4) * 0.42, 0.5, 0.06, (i * Math.PI) / 4)),
+    bar(0, -0.88, 1.8, 0.1),
+  ],
   // 거미줄: 육각 실 고리 둘 + 바큇살 여섯 + 가운데 작은 거미 몸 (5.23 실라)
   silla: () => {
     const hex = (r: number): Array<[number, number]> => Array.from({ length: 6 }, (_, i) => [Math.cos(Math.PI / 6 + (i * Math.PI) / 3) * r, Math.sin(Math.PI / 6 + (i * Math.PI) / 3) * r] as [number, number]);

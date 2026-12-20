@@ -191,6 +191,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '긴 종소리', describe: (n) => `종소리 공포 시간 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'wailingBell' ? { ...m, fear: m.fear * (1 + 0.04 * n) } : m) },
   },
+  loco: {
+    troops: { name: '긴 선로', describe: (n) => `선로 최대 길이 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'railway' ? { ...m, maxLength: m.maxLength * (1 + 0.03 * n) } : m) },
+    command: { name: '빠른 부설', describe: (n) => `선로 깔기 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'railway' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '긴 운행', describe: (n) => `선로가 남는 시간 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'railway' ? { ...m, duration: m.duration * (1 + 0.04 * n) } : m) },
+  },
   silla: {
     troops: { name: '굵은 번개', describe: (n) => `번개 그물의 폭 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'lightningNet' ? { ...m, width: m.width * (1 + 0.03 * n) } : m) },

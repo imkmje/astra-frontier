@@ -2745,6 +2745,140 @@ function slWeaver(ph: number): THREE.Group {
   return g;
 }
 
+/* ───────────── 로코 (5.24 「궤도 기관사」): 그을린 철판·리벳, 놋쇠 띠, 화실의 주황 불빛, 하얀 증기 ───────────── */
+const LC_FIRE = 0xff8a3a;
+const lcIron = (hex = 0x3a3632) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.7, metalness: 0.6, flatShading: true }));
+const lcBrass = () => kitMat(new THREE.MeshStandardMaterial({ color: 0xb08a3e, roughness: 0.35, metalness: 0.85 }));
+const lcCloth = (hex: number) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.95, metalness: 0 }));
+/** 철도원: 작업복 바지·조끼·모자. 돌려주는 값 = 손 높이 */
+function lcWorker(g: THREE.Group, ph: number, coat: number, cap: number): number {
+  const cloth = lcCloth(coat), dark = lcCloth(0x24201c), skin = paint(0xb48a68), hat = lcCloth(cap);
+  const [dx] = gait(ph, 0, 1, 0.2, 0.1);
+  const y = ph >= 0 ? Math.abs(Math.sin(ph * TAU)) * 0.03 : 0;
+  for (const s of [-1, 1]) {
+    const foot = V(s * dx, 0.07, s * 0.15);
+    limb(g, V(0, 0.76 + y, s * 0.13), foot.clone().add(V(0, 0.08, 0)), 0.1, 0.08, cloth, 5);
+    g.add(mesh(boxG(0.3, 0.12, 0.15), dark, foot.x + 0.05, 0.06, foot.z));
+  }
+  g.add(mesh(boxG(0.38, 0.56, 0.46), cloth, 0, 1.08 + y, 0));                                  // 몸통
+  g.add(mesh(boxG(0.4, 0.3, 0.48), dark, 0, 1.2 + y, 0));                                     // 조끼
+  rivets(g, lcBrass(), V(0.21, 1.3 + y, -0.08), V(0.21, 1.1 + y, -0.08), 3, 0.022);           // 놋쇠 단추
+  g.add(mesh(sphere(0.15, 0.16, 0.14, 12, 8), skin, 0.02, 1.52 + y, 0));                      // 머리
+  g.add(mesh(cylG(0.17, 0.1, 12), hat, 0, 1.64 + y, 0));                                      // 모자
+  g.add(mesh(boxG(0.16, 0.025, 0.26), hat, 0.12, 1.6 + y, 0));                                // 모자 챙
+  return 1.15 + y;
+}
+/** 화부: 그을린 작업복, 달군 석탄이 담긴 삽 */
+function lcStoker(ph: number): THREE.Group {
+  const g = new THREE.Group();
+  const hy = lcWorker(g, ph, 0x4a3a2c, 0x2a2622);
+  const sw = ph >= 0 ? Math.sin(ph * TAU * 2) : 0;
+  const tip = V(0.75, hy - 0.2 + sw * 0.08, 0.12);
+  for (const s of [-1, 1]) limb(g, V(0, hy + 0.15, s * 0.26), V(0.38, hy - 0.05, s * 0.12), 0.07, 0.06, lcCloth(0x4a3a2c), 5);
+  limb(g, V(0.1, hy + 0.05, 0.12), tip, 0.03, 0.03, lcCloth(0x6a4a2a), 5);                  // 삽 자루
+  g.add(mesh(boxG(0.26, 0.04, 0.22), lcIron(0x5a5450), tip.x + 0.1, tip.y, tip.z));             // 삽날
+  g.add(lit(bumpy(sphere(0.08, 0.05, 0.08, 8, 6), 0.02, 3, 2), glowMat(LC_FIRE, 3.2), tip.x + 0.1, tip.y + 0.05, tip.z)); // 달군 석탄
+  return g;
+}
+/** 신호수: 붉은 깃발과 신호 등, 허리에 신호탄 총 */
+function lcSignal(ph: number): THREE.Group {
+  const g = new THREE.Group();
+  const hy = lcWorker(g, ph, 0x2e3a4a, 0x8a2a22);
+  limb(g, V(0, hy + 0.15, -0.26), V(0.2, hy + 0.55, -0.32), 0.07, 0.06, lcCloth(0x2e3a4a), 5); // 치켜든 팔
+  g.add(mesh(cylG(0.018, 0.8, 6), lcIron(), 0.22, hy + 0.9, -0.33));                          // 깃대
+  g.add(mesh(boxG(0.02, 0.24, 0.34), lcCloth(0xb8302a), 0.22, hy + 1.18, -0.16));               // 깃발
+  limb(g, V(0, hy + 0.15, 0.26), V(0.42, hy + 0.1, 0.22), 0.07, 0.06, lcCloth(0x2e3a4a), 5);
+  g.add(mesh(boxG(0.22, 0.08, 0.06), lcIron(0x2a2622), 0.55, hy + 0.12, 0.22));                 // 신호탄 총
+  g.add(lit(sphere(0.06, 0.07, 0.06, 8, 6), glowMat(0xffd36b, 3), 0.1, hy - 0.2, 0.3));        // 허리 신호 등
+  return g;
+}
+/** 장갑 객차: 철판을 겹겹이 덧댄 객차, 창문 틈 기관총, 바퀴 여덟 */
+function lcRailcar(): THREE.Group {
+  const g = new THREE.Group();
+  const iron = lcIron(0x4a4038), dark = lcIron(0x2a2622), brass = lcBrass();
+  wheels(g, [-0.9, -0.3, 0.3, 0.9], 0.55, 0.26);
+  g.add(mesh(boxG(2.5, 0.16, 1.1), dark, 0, 0.5, 0));                                        // 바닥 틀
+  g.add(mesh(boxG(2.4, 0.9, 1.0), iron, 0, 1.02, 0));                                        // 객차
+  g.add(mesh(boxG(2.5, 0.12, 1.12), dark, 0, 1.52, 0));                                      // 지붕
+  for (const s of [-1, 1]) {
+    patch(g, lcIron(0x5a4c40), -0.5, 1.0, s * 0.52, 0.9, 0.6, 0.05, 0.04);                   // 덧댄 판
+    patch(g, lcIron(0x3e3630), 0.55, 1.05, s * 0.52, 0.8, 0.5, 0.05, -0.05);
+    for (const x of [-0.8, 0, 0.8]) g.add(lit(boxG(0.22, 0.05, 0.02), glowMat(LC_FIRE, 2.2), x, 1.24, s * 0.53)); // 창문 틈
+    rivets(g, brass, V(-1.15, 0.7, s * 0.52), V(1.15, 0.7, s * 0.52), 8, 0.03);
+  }
+  g.add(mesh(boxG(0.4, 0.3, 0.4), dark, 0.6, 1.72, 0));                                       // 지붕 기관총 둥지
+  barrel(g, 0.75, 1.75, 0, 0.5, 0.04, dark, false);
+  return g;
+}
+/** 증기 기중기: 무한궤도 받침, 보일러를 단 조종실, 길게 뻗은 팔 끝의 갈고리 */
+function lcCrane(ph: number): THREE.Group {
+  const g = new THREE.Group();
+  const iron = lcIron(0x4a4038), dark = lcIron(0x2a2622), brass = lcBrass(), fire = glowMat(LC_FIRE, 2.8);
+  for (const s of [-1, 1]) g.add(mesh(rbox(2.4, 0.5, 0.45, 0.12), dark, 0, 0.3, s * 0.65));       // 무한궤도
+  g.add(mesh(boxG(1.8, 0.3, 1.0), iron, 0, 0.65, 0));
+  g.add(mesh(cylG(0.62, 0.2, 20), dark, 0, 0.88, 0));                                          // 회전판
+  g.add(mesh(boxG(1.2, 0.9, 1.0), iron, -0.3, 1.4, 0));                                       // 조종실
+  g.add(mesh(cylG(0.32, 0.9, 16).rotateZ(Math.PI / 2), lcIron(0x2e2a26), -0.6, 2.05, 0));     // 보일러
+  g.add(mesh(cylG(0.1, 0.6, 10), dark, -0.85, 2.5, 0));                                        // 굴뚝
+  g.add(lit(boxG(0.04, 0.22, 0.4), fire, 0.31, 1.3, 0));                                       // 화실 문 불빛
+  for (let i = 0; i < 3; i++) g.add(mesh(new THREE.TorusGeometry(0.33, 0.03, 6, 16).rotateY(Math.PI / 2), brass, -0.9 + i * 0.3, 2.05, 0)); // 놋쇠 띠
+  // 팔: 비스듬히 위로 길게, 끝에서 줄과 갈고리가 늘어진다 (흔들림)
+  const base = V(0.2, 1.7, 0), tip = V(2.4, 3.1, 0);
+  for (const s of [-1, 1]) limb(g, base.clone().add(V(0, 0, s * 0.18)), tip.clone().add(V(0, 0, s * 0.06)), 0.07, 0.05, iron, 4);
+  for (let i = 1; i < 6; i++) { const p = base.clone().lerp(tip, i / 6); g.add(mesh(boxG(0.04, 0.04, 0.36 - i * 0.04), dark, p.x, p.y, 0)); }
+  const sway = ph >= 0 ? Math.sin(ph * TAU) * 0.12 : 0;
+  const hook = V(2.4 + sway, 1.6, 0);
+  limb(g, tip, hook, 0.015, 0.015, dark, 4);                                                    // 줄
+  g.add(mesh(new THREE.TorusGeometry(0.16, 0.05, 6, 12, Math.PI * 1.4).rotateZ(Math.PI * 0.8), lcIron(0x6a6460), hook.x, hook.y - 0.18, 0)); // 갈고리
+  return g;
+}
+/** 증기 기관차 몸 (무장 열차·폭주 기관차 공용): 보일러·굴뚝·조종실·배장기·동륜. hot 이면 보일러가 시뻘겋게 달아오른다 */
+function lcLoco(g: THREE.Group, ph: number, o: { hot?: boolean; armor?: boolean }): void {
+  const iron = lcIron(0x3a3430), dark = lcIron(0x1e1c1a), brass = lcBrass(), fire = glowMat(LC_FIRE, o.hot ? 4.2 : 2.6);
+  const boiler = o.hot ? kitMat(new THREE.MeshStandardMaterial({ color: 0x5a2a18, roughness: 0.5, metalness: 0.5, emissive: 0xff4a1a, emissiveIntensity: 0.9 })) : lcIron(0x2e2a26);
+  // 바퀴: 큰 동륜 셋 + 앞 작은 바퀴 (굴러가는 연결봉)
+  const turn = ph >= 0 ? ph * TAU * 2 : 0;
+  for (const s of [-1, 1]) {
+    for (const x of [-0.9, -0.2, 0.5]) {
+      g.add(mesh(cylG(0.36, 0.12, 16).rotateX(Math.PI / 2), dark, x, 0.36, s * 0.62));
+      g.add(mesh(cylG(0.12, 0.14, 8).rotateX(Math.PI / 2), brass, x, 0.36, s * 0.64));
+    }
+    g.add(mesh(cylG(0.2, 0.12, 12).rotateX(Math.PI / 2), dark, 1.3, 0.22, s * 0.58));
+    g.add(mesh(boxG(1.45, 0.06, 0.04), lcIron(0x8a8480), -0.2 + Math.cos(turn) * 0.12, 0.36 + Math.sin(turn) * 0.12, s * 0.7)); // 연결봉
+  }
+  g.add(mesh(boxG(3.4, 0.18, 1.1), dark, 0, 0.72, 0));                                         // 바닥 틀
+  g.add(mesh(cylG(0.5, 2.3, 20).rotateZ(Math.PI / 2), boiler, 0.35, 1.25, 0));                  // 보일러
+  g.add(mesh(cylG(0.52, 0.1, 20).rotateZ(Math.PI / 2), dark, 1.52, 1.25, 0));                   // 연기실 문
+  g.add(lit(cylG(0.12, 0.06, 12).rotateZ(Math.PI / 2), glowMat(0xffe7b0, 3), 1.57, 1.45, 0));    // 전조등
+  for (const x of [-0.5, 0.2, 0.9]) g.add(mesh(new THREE.TorusGeometry(0.51, 0.035, 6, 20).rotateY(Math.PI / 2), brass, x, 1.25, 0)); // 놋쇠 띠
+  g.add(mesh(new THREE.CylinderGeometry(0.2, 0.13, 0.7, 12), dark, 1.15, 1.95, 0));             // 굴뚝
+  g.add(mesh(sphere(0.16, 0.12, 0.16, 12, 8), brass, 0.4, 1.8, 0));                             // 증기 돔
+  g.add(mesh(boxG(1.0, 1.25, 1.15), iron, -1.2, 1.4, 0));                                      // 조종실
+  g.add(mesh(boxG(1.15, 0.1, 1.3), dark, -1.2, 2.07, 0));                                      // 조종실 지붕
+  for (const s of [-1, 1]) g.add(lit(boxG(0.4, 0.3, 0.02), fire, -1.2, 1.55, s * 0.58));       // 조종실 창 (화실 불빛)
+  // 배장기: 앞으로 뾰족한 쐐기
+  g.add(mesh(new THREE.ConeGeometry(0.62, 0.55, 4).rotateZ(-Math.PI / 2).rotateX(Math.PI / 4).scale(1, 0.55, 1), lcIron(0x5a5450), 1.85, 0.5, 0));
+  if (o.armor) {
+    // 덧댄 장갑판과 리벳, 지붕 위 기관포 두 문
+    for (const s of [-1, 1]) {
+      patch(g, lcIron(0x4e443a), 0.35, 1.2, s * 0.56, 2.1, 0.5, 0.05, 0.02);
+      rivets(g, brass, V(-0.65, 1.42, s * 0.59), V(1.35, 1.42, s * 0.59), 7, 0.03);
+      patch(g, lcIron(0x4e443a), -1.2, 1.2, s * 0.6, 1.0, 0.7, 0.05, -0.03);
+    }
+    for (const x of [-1.2, 0.0]) {
+      g.add(mesh(cylG(0.22, 0.2, 12), dark, x, x < -1 ? 2.22 : 1.85, 0));
+      barrel(g, x + 0.1, x < -1 ? 2.27 : 1.9, 0, 0.6, 0.05, dark, false);
+    }
+  }
+  if (o.hot) {
+    // 터질 듯 달아오른 화실·틈새 불빛, 굴뚝 끝 불꽃
+    g.add(lit(cylG(0.15, 0.15, 10), glowMat(0xffb347, 4.5), 1.15, 2.35, 0));
+    for (const x of [-0.4, 0.3, 1.0]) g.add(lit(new THREE.TorusGeometry(0.515, 0.012, 4, 20).rotateY(Math.PI / 2), glowMat(0xffcf7a, 4), x + 0.12, 1.25, 0));
+  }
+}
+function lcTrain(ph: number): THREE.Group { const g = new THREE.Group(); lcLoco(g, ph, { armor: true }); return g; }
+function lcRunaway(ph: number): THREE.Group { const g = new THREE.Group(); lcLoco(g, ph, { hot: true }); return g; }
+
 /* ───────────── 아이언클레드 (포격 기갑): 올리브 장갑, 주황 표시등 ───────────── */
 const IC: Livery = { hull: 0x7d7f5c, dark: 0x3e4034, trim: 0xa39a72, glow: 0xf0a03c };
 
@@ -3729,6 +3863,12 @@ export const COMMANDER_MODELS: Record<string, Build> = {
   sl_webber: slWebber,
   sl_cocoon: slCocoon,
   sl_weaver: slWeaver,
+  lc_stoker: lcStoker,
+  lc_signal: lcSignal,
+  lc_railcar: () => lcRailcar(),
+  lc_crane: lcCrane,
+  lc_train: lcTrain,
+  lc_runaway: lcRunaway,
   vlo_knight: veloKnight,
   vlo_squire: veloSquire,
   vlo_archer: veloArcher,

@@ -8,7 +8,7 @@
  * - AI 아군은 가득 차면 적이 많이 몰린 곳(또는 사령관 유닛 곁)에 쓴다.
  */
 import { commanderById, unitById } from '../data/registry';
-import { dropDive, holdDive, startUltRun, updateDiveHold, updateUltRuns } from './ultRun';
+import { dropDive, holdDive, rayInside, startUltRun, updateDiveHold, updateUltRuns } from './ultRun';
 import { scaleEffect } from './areaScale';
 import { startEffect } from './effects';
 import { emit, sound } from './fx';
@@ -128,7 +128,7 @@ export function canUlt(s: BattleState, who: MechanicOwner = 'player'): UltCastRe
   return { ok: true };
 }
 
-export function castUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner, pos: Vec2, dir = 0): UltCastResult {
+export function castUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner, pos: Vec2, dir = 0, /** 5.24 선 궁극기를 이보다 짧게 (폭주 기관차: 끝점을 맞추려고) */ len?: number): UltCastResult {
   const check = canUlt(s, who);
   if (!check.ok) return check;
   const st = s.ult![who]!;
@@ -153,7 +153,7 @@ export function castUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner, pos:
       fx.owner = who;
     }
     const sp = ult.special && grow ? scaleUltSpecial(ult.special, mul) : ult.special;
-    if (sp && !startUltRun(s, ctx, sp, at, dir, who, ult.targeting.type === 'line' ? ult.targeting.length : 0)) ultSpecial(s, ctx, sp, at, who);
+    if (sp && !startUltRun(s, ctx, sp, at, dir, who, ult.targeting.type === 'line' ? Math.min(ult.targeting.length, len ?? Infinity) : 0)) ultSpecial(s, ctx, sp, at, who);
   });
   sound(s, 'ult');
   emit(s, 'ring', at, ULT_COLOR, { life: 0.9, size: 260 });
@@ -247,6 +247,30 @@ export function aiUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner = 'ally
     if (n > bestN) { bestN = n; best = c.pos; }
   }
   if (!best || bestN < ULT_AI_MIN) return;
+  if (ult.targeting.type === 'line' && ult.special?.kind === 'runawayTrain') {
+    // 5.24 폭주 기관차 (로코): 기지 쪽에서 달려와 몰린 곳에서 터지게 (끝점 = 몰린 곳)
+    const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase')?.pos ?? best;
+    // 들이받을 적이 가장 많은 쪽에서 달려오게 (16방향, 기지 쪽을 조금 더 쳐준다). 달릴 길이 300 이상만
+    const { width, height } = ctx.mission.map;
+    const toBase = Math.atan2(best.y - base.y, best.x - base.x);
+    const half = ult.special.width / 2;
+    let pick: { dir: number; L: number; sc: number } | null = null;
+    for (let i = 0; i < 16; i++) {
+      const dir = toBase + (i * Math.PI) / 8;
+      const L = Math.min(ult.targeting.length, rayInside(best, dir + Math.PI, width, height));
+      if (L < 300) continue;
+      const ux = Math.cos(dir), uy = Math.sin(dir), fx = best.x - ux * L, fy = best.y - uy * L;
+      let sc = (i === 0 ? 2 : 0) + L / 300;
+      for (const f of foes) {
+        const px = f.pos.x - fx, py = f.pos.y - fy, al = px * ux + py * uy;
+        if (al >= 0 && al <= L && Math.abs(px * -uy + py * ux) <= half + f.radius) sc += weight(f);
+      }
+      if (!pick || sc > pick.sc) pick = { dir, L, sc };
+    }
+    if (!pick) return;
+    castUlt(s, ctx, who, { x: best.x - Math.cos(pick.dir) * pick.L, y: best.y - Math.sin(pick.dir) * pick.L }, pick.dir, pick.L);
+    return;
+  }
   if (ult.targeting.type === 'line') {
     // 선 궁극기: 기지 → 몰린 곳 방향으로, 그곳을 가운데 두고 지나간다
     const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase')?.pos ?? best;

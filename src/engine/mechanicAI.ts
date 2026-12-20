@@ -20,6 +20,7 @@ import { exitUnit, liveTraps, swallowable } from './rift';
 import { corrodedFoes, corrodeStacks, releaseChain } from './corrode';
 import { swarmUnit } from './drones';
 import { edgeCount, foesNearNet, netOn, releaseNet } from './nerve';
+import { layTrack, railDist2, railStartValid, trackOf, trainOf } from './railway';
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const centroid = (us: UnitState[]): Vec2 => ({
@@ -352,6 +353,37 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       const waited = st.chainFullAt !== undefined && s.time - st.chainFullAt > 10;
       if (deep >= 5 || total >= 40 || boss || (waited && total >= 12)) return releaseChain(s, ctx, who).ok;
       return false;
+    }
+    case 'railway': {
+      // (5.24) 선로 깔기: 맞붙은 내 병력(둘 이상)과 적 무리 사이, 내 쪽으로 조금 치우친 곳에 싸움줄을 따라(가로질러) 760 길이로 깐다.
+      // 열차가 싸움줄을 오가며 쏘고, 앞줄 병력은 증기로 고쳐진다. 지금 선로가 싸움에서 멀거나(300 넘게) 곧 걷히거나(12초 안) 열차가 부서졌을 때만 다시 깐다.
+      // 싸움이 없으면 가득 찬 채 10초 기다린 뒤, 병력 무리에서 가장 가까운 적 쪽으로 700 깔아 진군을 빠르게 한다
+      if (st.charge < 1) return false;
+      const army = mine.filter((u) => !unitById.get(u.defId)?.tags.includes('train'));
+      if (!army.length) return false;
+      const cur = trackOf(s, who);
+      const fighting = army.filter((u) => enemyNear(s, u.pos, 450));
+      const tryLay = (a: Vec2, b: Vec2): boolean => {
+        if (railStartValid(s, ctx, a, who) && layTrack(s, ctx, a, b, who).ok) return true;
+        return railStartValid(s, ctx, b, who) && layTrack(s, ctx, b, a, who).ok;
+      };
+      if (fighting.length >= 2) {
+        const foes = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && fighting.some((u) => d2(u.pos, e.pos) < 500 * 500));
+        if (!foes.length) return false;
+        const mc = centroid(fighting), fc = centroid(foes);
+        if (cur && trainOf(s, who) && cur.until - s.time > 12 && railDist2(fc, cur.a, cur.b) < 300 * 300) return false;
+        const dir = Math.atan2(fc.y - mc.y, fc.x - mc.x);
+        const c = { x: mc.x + (fc.x - mc.x) * 0.35, y: mc.y + (fc.y - mc.y) * 0.35 };
+        const px = -Math.sin(dir) * 380, py = Math.cos(dir) * 380;
+        return tryLay({ x: c.x - px, y: c.y - py }, { x: c.x + px, y: c.y + py }) || tryLay(mc, { x: mc.x + px * 2, y: mc.y + py * 2 });
+      }
+      if (cur || st.railFullAt === undefined || s.time - st.railFullAt < 10) return false;
+      const ac = centroid(army);
+      let near: UnitState | null = null, nd = Infinity;
+      for (const e of s.units) if (e.side === 'enemy' && e.hp > 0) { const d = d2(e.pos, ac); if (d < nd) { nd = d; near = e; } }
+      if (!near || nd < 300 * 300) return false;
+      const dir = Math.atan2(near.pos.y - ac.y, near.pos.x - ac.x);
+      return tryLay(ac, { x: ac.x + Math.cos(dir) * 700, y: ac.y + Math.sin(dir) * 700 });
     }
     case 'lightningNet': {
       // (5.23) 번개 그물: 실 위(30 안)에 적이 다섯 이상이거나, 실이 많고(8가닥 이상) 실 곁(120 안)에 적이 셋 이상이면 켠다.

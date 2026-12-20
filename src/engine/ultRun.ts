@@ -54,6 +54,24 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
     runs.push({ kind: 'carrierPass', who, from, to, start: s.time, until: s.time + sp.duration, dropped: 0, count: sp.count, unitId: sp.unitId, life: sp.life, carrier: c?.uid ?? null });
     return true;
   }
+  if (sp.kind === 'runawayTrain') {
+    // 5.24 폭주 기관차 (로코): 지도 안으로 들인 선을 따라 달린다 (시작점이 지도 밖이면 끝점 쪽으로 당긴다)
+    const { width, height } = ctx.mission.map;
+    const fit = (p: Vec2) => ({ x: Math.max(12, Math.min(width - 12, p.x)), y: Math.max(12, Math.min(height - 12, p.y)) });
+    const from = fit(pos);
+    const L = Math.min(length, rayInside(from, dir, width, height));
+    const to = { x: from.x + Math.cos(dir) * L, y: from.y + Math.sin(dir) * L };
+    const c = spawnUnit(s, sp.unitId, 'player', who, { ...from });
+    if (c) {
+      c.expireAt = s.time + sp.duration + 0.1; c.invulnUntil = s.time + sp.duration + 0.1;
+      c.facing = Math.atan2(to.y - from.y, to.x - from.x); c.turretAngle = c.facing;
+    }
+    runs.push({ kind: 'runawayTrain', who, uid: c?.uid ?? null, from, to, start: s.time, until: s.time + sp.duration, width: sp.width, ramDamage: sp.ramDamage, push: sp.push,
+      blastRadius: sp.blastRadius, blastDamage: sp.blastDamage, bossMul: sp.bossMul, hit: [], next: s.time });
+    emit(s, 'smoke', from, '#e8e4dc', { count: 10, speed: 80, life: 1.4, size: 18, drag: 1 });
+    sound(s, 'boomSmall', from);
+    return true;
+  }
   if (sp.kind === 'skyStrike') {
     const h = heroUnit(s, who);
     if (!h) return true;
@@ -407,6 +425,7 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
     }
     return k < 1;
   }
+  if (r.kind === 'runawayTrain') return stepRunaway(s, ctx, r);
   if (r.kind === 'rift') {
     if (s.time >= r.until) { emit(s, 'ring', r.pos, '#c9a6ff', { life: 0.6, size: r.r * 2 }); return false; }
     if (s.time < r.next) return true;
@@ -752,4 +771,71 @@ export function updateDiveHold(s: BattleState): void {
     const h = heroUnit(s, who);
     if (h?.diveHold !== undefined && s.time - h.diveHold > DIVE_HOLD_MAX) dropDive(s, who);
   }
+}
+
+/** 5.24 폭주 기관차 (로코): 한 틱. 길 위의 적을 한 번씩 들이받아 옆으로 튕기고, 끝에 닿으면 크게 터진다 */
+function stepRunaway(s: BattleState, ctx: BattleCtx, r: Extract<UltRun, { kind: 'runawayTrain' }>): boolean {
+  const dur = Math.max(0.01, r.until - r.start);
+  const k = Math.min(1, (s.time - r.start) / dur);
+  const dx = r.to.x - r.from.x, dy = r.to.y - r.from.y, len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len, uy = dy / len;
+  const at = { x: r.from.x + dx * k, y: r.from.y + dy * k };
+  const c = r.uid !== null ? s.units.find((u) => u.uid === r.uid && u.hp > 0) : undefined;
+  if (c) { c.pos.x = at.x; c.pos.y = at.y; c.vel.x = ux * len / dur; c.vel.y = uy * len / dur; c.facing = Math.atan2(uy, ux); c.order = { type: 'idle' }; c.path = undefined; c.targetUid = null; }
+  // 연기·불티 꼬리
+  if (s.time >= r.next) {
+    r.next = s.time + 0.08;
+    emit(s, 'smoke', at, '#4d4842', { count: 2, speed: 40, life: 1.4, size: 16, drag: 1, dir: Math.atan2(-uy, -ux), spread: 1 });
+    emit(s, 'spark', at, '#ffcf7a', { count: 4, speed: 200, life: 0.35, size: 2, dir: Math.atan2(-uy, -ux), spread: 2.2 });
+    emit(s, 'ember', at, '#ff9a3c', { count: 2, speed: 90, life: 0.7, size: 2.5 });
+  }
+  // 들이받기: 기관차 앞뒤 지금까지 지난 길 위의 적
+  const { width, height } = ctx.mission.map;
+  const nav = navOf(ctx.mission);
+  const half = r.width / 2;
+  for (const u of s.units) {
+    if (u.side !== 'enemy' || u.hp <= 0 || u.riftHeld || r.hit.includes(u.uid)) continue;
+    const px = u.pos.x - r.from.x, py = u.pos.y - r.from.y;
+    const along = px * ux + py * uy;
+    if (along < -u.radius || along > len * k + 30 + u.radius) continue;
+    const side = px * -uy + py * ux;
+    if (Math.abs(side) > half + u.radius) continue;
+    r.hit.push(u.uid);
+    damageUnit(s, ctx, u, r.ramDamage * (unitById.get(u.defId)?.tags.includes('boss') ? r.bossMul : 1), null, 999);
+    emit(s, 'spark', u.pos, '#ffcf7a', { count: 6, speed: 220, life: 0.3, size: 2.2 });
+    if (u.hp <= 0 || isBossOrFixed(u) || unitById.get(u.defId)?.tags.includes('train')) continue;
+    // 옆으로 튕겨 나간다 (기관차의 왼쪽·오른쪽 가운데 가까운 쪽)
+    const sgn = side >= 0 ? 1 : -1;
+    for (const f of [1, 0.6, 0.3]) {
+      const to = { x: Math.max(8, Math.min(width - 8, u.pos.x - uy * sgn * r.push * f + ux * 20)), y: Math.max(8, Math.min(height - 8, u.pos.y + ux * sgn * r.push * f + uy * 20)) };
+      if (nav && blockedAt(nav, to)) continue;
+      u.leapFrom = { ...u.pos }; u.leapAt = s.time;
+      u.pos = to; u.path = undefined; u.vel.x = 0; u.vel.y = 0;
+      break;
+    }
+  }
+  if (k < 1) return true;
+  // 끝: 보일러가 터진다
+  damageArea(s, ctx, 'player', r.to, r.blastRadius, r.blastDamage, 1, null, 999, r.bossMul);
+  emit(s, 'flash', r.to, '#ffffff', { life: 0.3, size: r.blastRadius * 1.6 });
+  emit(s, 'ring', r.to, '#ff9a3c', { life: 0.7, size: r.blastRadius * 2 });
+  emit(s, 'ring', r.to, '#ffe0a0', { life: 0.45, size: r.blastRadius * 1.2 });
+  emit(s, 'spark', r.to, '#ffcf7a', { count: 30, speed: 420, life: 0.6, size: 2.6 });
+  emit(s, 'ember', r.to, '#ff9a3c', { count: 18, speed: 220, life: 1.2, size: 3 });
+  emit(s, 'debris', r.to, '#5e534a', { count: 16, speed: 260, life: 1.1, size: 4 });
+  emit(s, 'smoke', r.to, '#3f3a36', { count: 10, speed: 70, life: 2.4, size: r.blastRadius * 0.4, drag: 0.8 });
+  sound(s, 'boomBig', r.to);
+  s.shake = Math.min(1, s.shake + 0.7);
+  s.flash = Math.max(s.flash, 0.45);
+  if (c) c.hp = 0;
+  return false;
+}
+
+/** 5.24 from 에서 dir 쪽으로 지도(가장자리 12 안) 안에 머무는 가장 긴 거리 */
+export function rayInside(from: Vec2, dir: number, width: number, height: number): number {
+  const cx = Math.cos(dir), cy = Math.sin(dir);
+  let L = Infinity;
+  if (cx > 1e-6) L = Math.min(L, (width - 12 - from.x) / cx); else if (cx < -1e-6) L = Math.min(L, (12 - from.x) / cx);
+  if (cy > 1e-6) L = Math.min(L, (height - 12 - from.y) / cy); else if (cy < -1e-6) L = Math.min(L, (12 - from.y) / cy);
+  return Math.max(0, L);
 }

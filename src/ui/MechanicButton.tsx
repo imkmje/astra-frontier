@@ -14,6 +14,7 @@
  *  아우레아    : 천칭 — 왼쪽(받은 피해)·오른쪽(준 피해) 접시 두 막대, 가득 찬 접시를 눌러 비움
  *  에반        : 결정화 연쇄 — 충전 막대, 다 차면 눌러(조준 없음) 잠식된 적을 모두 터뜨림
  *  실라        : 번개 그물 — 충전 막대, 다 차면 눌러(조준 없음) 6초 동안 모든 신경 실을 번개로 바꿈
+ *  로코        : 선로 깔기 — 충전 막대 · 선로 남은 시간, 다 차면 두 점을 골라 선로를 깔고 무장 열차를 달리게 함
  *  볼코바      : 집결 — 충전 막대 · 드론 수, 다 차면 아군 곁 한 곳을 골라 드론을 모아 구조체로. 모여 있는 동안은 남은 시간
  */
 import type { CSSProperties } from 'react';
@@ -35,6 +36,7 @@ import { exitLocked, trapStatus } from '../engine/rift';
 import { corrodedFoes, releaseChain, totalCorrode } from '../engine/corrode';
 import { edgeCount, netOn, releaseNet } from '../engine/nerve';
 import { droneCount, swarmUnit } from '../engine/drones';
+import { trackOf, trainOf } from '../engine/railway';
 
 interface Props {
   state: BattleState;
@@ -462,6 +464,20 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
       if (!ready) { onToast(`집결 충전 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`); return; }
       onAim();
     };
+  } else if (m.type === 'railway') {
+    // 5.24 로코 선로 깔기: 충전 막대. 선로가 깔려 있으면 남은 시간·열차 상태도 함께
+    const t = trackOf(s, 'player');
+    const left = t ? Math.ceil(t.until - s.time) : 0;
+    const train = t ? trainOf(s, 'player') : null;
+    title = m.name;
+    fill = s.mechanic.charge;
+    ready = s.mechanic.charge >= 1;
+    const tail = t ? ` · 선로 ${left}초${train ? '' : ' (열차 부서짐)'}` : '';
+    sub = ready ? `깔 수 있음${tail}` : `충전 ${Math.floor(s.mechanic.charge * 100)}%${tail}`;
+    onClick = () => {
+      if (!ready) { onToast(`선로 깔기 충전 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)${t ? `. 지금 선로는 ${left}초 남았습니다` : ''}`); return; }
+      onAim();
+    };
   } else if (m.type === 'lightningNet') {
     // 5.23 실라 번개 그물: 충전 막대 + 이어진 실 수. 조준 없이 바로 켠다
     const n = edgeCount(s);
@@ -576,6 +592,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'scales' ? `버튼 아래 막대 두 줄: 가운데에서 왼쪽으로 차는 것이 왼쪽 접시(내 병력이 받은 피해), 오른쪽으로 차는 것이 오른쪽 접시(내 편이 준 피해)입니다. 버튼의 '좌 ○% · 우 ○%'도 같은 뜻입니다. 접시가 가득 차면(${m.capacity}) 버튼을 눌러 비우기 (조준 없음, 둘 다 찼으면 둘 다). 비운 접시는 ${m.rest}초 동안 흐리게 보이며 쌓이지 않습니다`
     : m.type === 'lightningNet' ? `막대가 다 차면 버튼을 누르기 (조준 없음). ${m.duration}초 동안 지금 이어진 모든 신경 실이 번개가 되어, 실 위를 지나거나 실에 걸친 적이 초당 ${Math.round(m.dps)} 피해를 받습니다. 신경 실은 서로 160 안에 있는 내 병력끼리 저절로 이어지며(거대 직조충은 260), 실 한 가닥마다 받는 피해가 줄어듭니다(4가닥까지). 병력을 적이 지나갈 길목에 벌려 세우면 그물이 넓어집니다`
     : m.type === 'crystalChain' ? `막대가 다 차면 버튼을 누르기 (조준 없음). 지도 위 잠식된 적이 모두 결정으로 터져 겹마다 ${Math.round(m.perStack)} 피해를 받고(보스는 60%), 겹의 절반이 곁(${Math.round(m.spreadRadius)})의 다른 적에게 번집니다. 잠식은 에반의 병력이 칠 때마다 1겹씩(최대 10) 쌓이고, 10겹이면 받는 피해 +15%, 8초 동안 안 맞으면 사라집니다`
+    : m.type === 'railway' ? `막대가 다 차면 버튼을 누른 뒤 지도에서 두 점을 차례로 누르기(또는 한 번에 끌기). 첫 점은 아군 곁(${m.maxDistance} 안)이어야 하고, 선로는 ${Math.round(m.maxLength)}까지 깔립니다(더 멀면 잘림). 선로는 ${Math.round(m.duration)}초 동안 남고 하나뿐이라, 새로 깔면 옛것은 걷힙니다. 무장 열차가 그 위를 오가며 곁(160)의 적을 쏘고(부서질 수 있음), 선로 위·곁(${m.buffWidth})의 내 병력은 이동 속도 +${Math.round(m.speedBuff * 100)}%. 증기 정비로 선로 곁(150)의 병력은 조금씩 고쳐집니다. 싸움줄을 따라 깔면 열차가 앞줄을 오가며 쏘고, 기지에서 전선 쪽으로 깔면 병력이 빨리 달려갑니다`
     : m.type === 'droneSwarm' ? `막대가 다 차면 버튼을 누른 뒤 아군 곁(${m.maxDistance} 안)의 한 곳을 누르기. 모든 병력의 드론이 그곳에 모여 ${m.duration}초 동안 구조체로 싸웁니다. 드론이 많을수록 크고 셉니다(적어도 드론 ${m.minDrones}기 크기). 모여 있는 동안 병력의 드론은 쏘지 않고, 구조체가 흩어지거나 부서지면 돌아옵니다. 버튼의 숫자는 지금 병력에 붙은 드론 수입니다`
     : m.type === 'riftTrap' ? `막대가 다 차면 버튼을 누른 뒤 아군 곁(${m.maxDistance} 안)의 길목을 눌러 덫을 놓습니다(최대 ${m.maxTraps}개). 밟은 적은 삼켜져 출구로 굴러 나와 ${m.daze}초 어지럽습니다(덫마다 ${m.capacity}마리, 다 차면 ${m.reopen}초 닫힘). 큰 적·보스·정해진 길의 적은 느려지기만 합니다. 충전 중에 버튼을 누르거나 조준 띠의 [출구 옮기기]로 출구를 옮깁니다(${m.lock}초 잠김). 출구는 집결지의 사격장에 두세요`
     : m.type === 'wailingBell' ? `막대가 다 차면 버튼을 누른 뒤 아군 곁(${m.maxDistance} 안)을 눌러 종을 세웁니다(최대 ${m.maxBells}개). 세운 종을 지도에서 직접 누르거나, 충전 중에 버튼을 누르면 종이 울려 둘레(${m.radius})의 적이 ${m.fear}초 동안 달아납니다. 종마다 ${m.ringCooldown}초 쉽니다`

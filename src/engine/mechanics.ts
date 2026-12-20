@@ -91,6 +91,7 @@ import { freeOrphans, placeExit, placeTrap, updateBanished, updateRift } from '.
 import { releaseChain, updateChain } from './corrode';
 import { assembleSwarm, swarmUnit } from './drones';
 import { netOn, releaseNet } from './nerve';
+import { pickRail, railStartValid, updateRailway } from './railway';
 import { canPlaceFrame, fieldSite, placeFrame, updateFieldBuild } from './field';
 import { updateScrapGrab, updateTanker, useScrapGrab, useTanker } from './airSalvage';
 
@@ -132,7 +133,7 @@ export function mechanicOwners(s: BattleState): MechanicOwner[] {
 export const ownerOf = (u: UnitState): MechanicOwner | null =>
   u.controller === 'player' || u.controller === 'allyAI' ? u.controller : null;
 
-export type MechanicResult = { ok: true } | { ok: false; reason: 'none' | 'range' | 'charge' | 'noTitan' | 'noTarget' };
+export type MechanicResult = { ok: true; /** 5.24 선로 깔기: 시작점만 정했다 (조준을 이어 간다) */ pending?: boolean } | { ok: false; reason: 'none' | 'range' | 'charge' | 'noTitan' | 'noTarget' };
 
 /** 조준 미리보기 반경 (조준이 필요 없는 장치면 null) */
 export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player'): number | null {
@@ -164,6 +165,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'ambushMark') return m.radius;
   if (m?.type === 'tentacle') return m.grabRadius;
   if (m?.type === 'droneSwarm') return 110;
+  if (m?.type === 'railway') return 40;
   if (m?.type === 'fieldBuild') return 60;
   if (m?.type === 'orbitalShip') { const k = shipPickOf(s, who); return k === 'barrage' ? m.barrage.spread : m[k].radius; }
   return null;
@@ -200,6 +202,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'riftTrap') return (st.riftExitMode || st.charge >= 1) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'ambushMark') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && ambushTargets(s, pos, m.radius, who).length > 0;
   if (m?.type === 'tentacle') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
+  if (m?.type === 'railway') return st.railFrom ? st.charge >= 1 : railStartValid(s, ctx, pos, who);
   if (m?.type === 'droneSwarm') return st.charge >= 1 && !swarmUnit(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'fieldBuild') return st.charge >= 1 && canPlaceFrame(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'soulHarvest') return st.charge >= 1 && harvestInRange(s, m, pos, who) && harvestVictims(s, m, pos, who).length > 0;
@@ -217,6 +220,7 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
   const m = mechanicOf(s, who);
   if (!m) return null;
   if (m.type === 'titanCannon') return livingTitans(s, m.unitId, who).map((t) => ({ pos: t.pos, r: m.range }));
+  if (m.type === 'railway' && mstate(s, who).railFrom) return null; // 5.24 시작점을 고른 뒤엔 끝점은 어디든
   if (m.type === 'phaseDash') { const h = suitHero(s, m, who); return h ? [{ pos: h.pos, r: m.maxDistance }] : []; }
   if (m.type === 'descent') { const h = suitHero(s, m, who); return h ? [{ pos: h.pos, r: m.maxDistance }] : []; }
   if (m.type === 'soulHarvest') { const h = suitHero(s, m, who); return h ? [{ pos: h.pos, r: m.castRange }] : []; }
@@ -229,7 +233,7 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
     return zones;
   }
   const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'iceHunt' || m.type === 'magnet' || m.type === 'hostTakeover' || m.type === 'frostSanctum' || m.type === 'tideSpring' || m.type === 'furnace'
-    || m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' || m.type === 'echoStake' || m.type === 'riftTrap' || m.type === 'droneSwarm' ? m.maxDistance : 0;
+    || m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' || m.type === 'echoStake' || m.type === 'riftTrap' || m.type === 'droneSwarm' || m.type === 'railway' ? m.maxDistance : 0;
   if (!d) return null;
   const zones = s.units.filter((u) => u.controller === who && u.hp > 0).map((u) => ({ pos: u.pos, r: d }));
   for (const p of ctx.mission.map.points) if (s.points[p.id]?.owner === 'player') zones.push({ pos: p.pos, r: d });
@@ -255,6 +259,8 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'crystalChain') { const r = releaseChain(s, ctx, who); return r.ok ? { ok: true } : { ok: false, reason: r.reason }; }
   // 5.23 번개 그물 (실라): 조준 없이 모든 실을 번개로 바꾼다
   if (m.type === 'lightningNet') { const r = releaseNet(s, who); return r.ok ? { ok: true } : { ok: false, reason: r.reason }; }
+  // 5.24 선로 깔기 (로코): 첫 번째로 누르면 시작점, 두 번째로 누르면 그 점까지 선로
+  if (m.type === 'railway') { const r = pickRail(s, ctx, pos, who); return r.ok ? ('pending' in r ? { ok: true, pending: true } : { ok: true }) : { ok: false, reason: r.reason }; }
   // 5.16 미로 출구: 충전 없이 언제든 옮길 수 있다 (옮기면 잠깐 잠긴다)
   if (m.type === 'riftTrap' && st.riftExitMode) {
     if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
@@ -977,6 +983,8 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'lightningNet' && !netOn(s, who)) recharge(m.recharge);
     // 5.22 집결 (볼코바): 구조체가 모여 있는 동안은 충전하지 않는다
     if (m.type === 'droneSwarm' && !swarmUnit(s, who)) recharge(m.recharge);
+    // 5.24 선로 깔기 (로코): 열차를 선로 위로 옮기고 선로 곁 강화·증기 정비
+    if (m.type === 'railway') { recharge(m.recharge); updateRailway(s, ctx, m, who, dt); }
     if (m.type === 'riftTrap') { recharge(m.recharge); updateRift(s, ctx, m, who); }
     if (m.type === 'fieldBuild') { if (!fieldSite(s, who)) recharge(m.recharge); updateFieldBuild(s, m, who, dt); }
     if (m.type === 'phaseDash') { recharge(m.recharge); updateDashWalk(s, ctx, m, who); }
@@ -1575,7 +1583,7 @@ function blockedAtPos(ctx: BattleCtx, pos: Vec2): boolean {
   return !!n && blockedAt(n, pos);
 }
 
-function nearFriendly(s: BattleState, ctx: BattleCtx, pos: Vec2, maxDist: number, who: MechanicOwner = 'player'): boolean {
+export function nearFriendly(s: BattleState, ctx: BattleCtx, pos: Vec2, maxDist: number, who: MechanicOwner = 'player'): boolean {
   const r2 = maxDist * maxDist;
   if (s.units.some((u) => u.controller === who && u.hp > 0 && dist2(u.pos, pos) <= r2)) return true;
   return ctx.mission.map.points.some((p) => s.points[p.id]?.owner === 'player' && dist2(p.pos, pos) <= r2);

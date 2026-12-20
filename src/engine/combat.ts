@@ -761,6 +761,24 @@ export function knockBack(s: BattleState, ctx: BattleCtx, e: UnitState, from: Ve
   }
 }
 
+/** 5.24 갈고리: to 쪽으로 dist 만큼 끌어온다 (to 의 70 앞까지만. 보스·시설·열차·붙박이 제외, 막힌 곳으로는 끌지 않음) */
+export function hookPull(s: BattleState, ctx: BattleCtx, e: UnitState, to: Vec2, dist: number): void {
+  const t = unitById.get(e.defId)?.tags ?? [];
+  if (t.includes('boss') || t.includes('structure') || t.includes('train') || e.stats.moveSpeed <= 0) return;
+  const dx = to.x - e.pos.x, dy = to.y - e.pos.y, d = Math.hypot(dx, dy) || 1;
+  const pull = Math.min(dist, d - 70 - e.radius);
+  if (pull <= 4) return;
+  const nav = navOf(ctx.mission);
+  for (const k of [1, 0.6, 0.3]) {
+    const p = { x: e.pos.x + (dx / d) * pull * k, y: e.pos.y + (dy / d) * pull * k };
+    if (nav && blockedAt(nav, p)) continue;
+    e.leapFrom = { ...e.pos }; e.leapAt = s.time;
+    e.pos = p; e.path = undefined; e.vel.x = 0; e.vel.y = 0;
+    emit(s, 'spark', p, '#c9c2b4', { count: 4, speed: 90, life: 0.3, size: 2 });
+    return;
+  }
+}
+
 /** 연쇄 베기가 튀는 거리·피해 비율 (4.55) */
 const CHAIN_RANGE = 150;
 const CHAIN_MUL = 0.5;
@@ -919,6 +937,8 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
     if (p.lifesteal) drainHeal(s, units.get(p.ownerUid), (before - Math.max(0, t.hp)) * p.lifesteal);
     hitFx(s, t.pos, color, p.damage >= 40);
     if (t.hp > 0) { hitStatus(s, t, p.def); if (p.chill) applyChill(s, t, p.chill); if (p.burn) applyBurn(s, t, p.burn); }
+    // 5.24 갈고리 (로코 증기 기중기): 맞은 적을 쏜 쪽으로 끌어온다
+    if (t.hp > 0 && p.def.hook) hookPull(s, ctx, t, units.get(p.ownerUid)?.pos ?? p.from, p.def.hook);
   } else {
     emit(s, 'spark', p.target, '#8a96a3', { count: 2, speed: 80, life: 0.2, size: 1.5 });
   }
