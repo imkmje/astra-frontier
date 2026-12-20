@@ -48,6 +48,7 @@ import { TutorialCoach, tutorialDone } from './TutorialCoach';
 import { MechanicCoach, useMechanicCoach } from './MechanicCoach';
 import { actionFor, keys, markKeyboard, typingTarget, type KeyAction } from './keybinds';
 import { MECHANIC_SLOT, SHIP_ACTIONS, SHIP_LABEL, clearBeacon, mechanicOf, setShipPick, shipOf, shipPickOf, toggleSiege, useMechanicAt } from '../engine/mechanics';
+import { verdictCharges } from '../engine/verdict';
 import { spawnUnit } from '../engine/spawn';
 import { CHAPTERS } from '../data/chapters';
 import { type AbyssResult, type BattleSummary, type FrontierResult, ConfirmExit, ResultScreen } from './ResultModal';
@@ -568,6 +569,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : mech?.type === 'wailingBell' ? '흐느끼는 종은 내 병력 곁(빛 원 안)의 지나갈 수 있는 땅에만 세울 수 있습니다'
             : mech?.type === 'tentacle' ? '심연 촉수는 내 병력 곁(빛 원 안)의 땅에만 솟게 할 수 있습니다'
             : mech?.type === 'railway' ? (s.mechanic.railFrom ? '선로가 너무 짧습니다. 시작점에서 조금 더 먼 곳을 고르세요' : `선로의 첫 점은 내 병력 곁(빛 원 안, ${mech.maxDistance} 안)의 지나갈 수 있는 땅이어야 합니다`)
+            : mech?.type === 'verdict' ? (verdictCharges(s) < 1 ? '모아 둔 판결이 없습니다. 판결 칸이 차면 다시 쓰세요'
+              : `판결을 쓸 적을 눌러야 합니다 (내 병력 곁 ${mech.maxDistance} 안의 적, 시설 제외). 이미 판결이 기입된 적에게는 다시 쓸 수 없습니다`)
             : mech?.type === 'droneSwarm' ? '드론은 내 병력 곁(빛 원 안)의 지나갈 수 있는 땅에만 모을 수 있습니다 (이미 모여 있으면 흩어진 뒤에)'
             : mech?.type === 'fieldBuild' ? '포대 비계는 내 병력 곁(빛 원 안)의 땅에, 전투 공병이 있을 때만 세울 수 있습니다 (짓는 중인 비계가 있으면 다 지은 뒤에)'
             : '거대 병기의 사거리 안을 골라야 합니다');
@@ -682,6 +685,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'railway' ? (s.mechanic.railFrom
                   ? `선로가 끝날 곳을 누르세요 (${Math.round(mech.maxLength)}까지, 더 멀면 잘림). 무장 열차가 그 사이를 오갑니다`
                   : '선로가 시작될 곳을 누르세요 (내 병력 곁만). 끌어서 두 점을 한 번에 고를 수도 있습니다')
+                : mech.type === 'verdict' ? `판결을 쓸 적을 누르세요 (내 병력 곁만, 남은 판결 ${verdictCharges(s)}). ${mech.duration}초 뒤 최대 체력의 ${Math.round(mech.pct * 100)}%를 잃습니다. 체력 많은 적에게 쓰세요`
                 : mech.type === 'droneSwarm' ? `드론을 모을 곳을 누르세요 (내 병력 곁만). ${mech.duration}초 동안 드론 떼 구조체가 그곳에서 싸웁니다`
                 : mech.type === 'fieldBuild' ? '포대를 지을 곳을 누르세요 (내 병력 곁만). 가까운 공병이 걸어가 짓습니다'
                 : '포탄을 떨어뜨릴 곳을 누르세요 (사거리 안만)'}
@@ -701,7 +705,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
             <b style={{ color: '#ffd166' }}>궁극기 · {ultDefOf(s, 'player')!.name}</b>
             <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>
-              {ultDefOf(s, 'player')!.special?.kind === 'abyssShot' ? '쏠 쪽을 누른 채 맞추고 손을 떼면 겨누기 시작 (3초 뒤 발사)' : ultDefOf(s, 'player')!.special?.kind === 'runawayTrain' ? '터뜨릴 곳을 누르면 기지 쪽에서 달려옵니다. 끌면 끈 곳에서 그 방향으로 달립니다' : ultDefOf(s, 'player')!.targeting.type === 'line' ? '시작점을 누르고 방향으로 끈 뒤 손을 떼면 발동' : '지도에서 쓸 곳을 누른 채 맞추고 손을 떼면 발동'}
+              {ultDefOf(s, 'player')!.special?.kind === 'abyssShot' ? '쏠 쪽을 누른 채 맞추고 손을 떼면 겨누기 시작 (3초 뒤 발사)' : ultDefOf(s, 'player')!.special?.kind === 'runawayTrain' ? '터뜨릴 곳을 누르면 기지 쪽에서 달려옵니다. 끌면 끈 곳에서 그 방향으로 달립니다' : ultDefOf(s, 'player')!.special?.kind === 'verdictReading' ? '판결문을 읽을 곳을 누른 채 맞추고 손을 떼면 발동 (큰 원 안의 적 모두에게 판결)' : ultDefOf(s, 'player')!.targeting.type === 'line' ? '시작점을 누르고 방향으로 끈 뒤 손을 떼면 발동' : '지도에서 쓸 곳을 누른 채 맞추고 손을 떼면 발동'}
             </span>
           </span>
           <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => setAimingSlot(null)}>조준 취소</button>

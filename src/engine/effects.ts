@@ -15,6 +15,7 @@ import { BANISH_FX_TIME, banishArea, dazeArea, foldEnd, foldPathTick, RIFT_COLOR
 import { addTakenBuff, applyFear, FEAR_COLOR, keyedBuff, KNELL_KEY, nearestDread } from './fear';
 import { equalizeArea, settleScales, stripArea } from './aurea';
 import { AMBER, corrodedFoes, detonateAll, startStorm } from './corrode';
+import { evidenceArea } from './verdict';
 import { startDroneStorm, stormVolley } from './drones';
 import { PEARL, PEARL_GOLD, startSync } from './nerve';
 import { matchesFilter, refreshUnitStats } from './stats';
@@ -311,6 +312,12 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
     case 'equalize': {
       // 5.15 무게 옮기기 (아우레아)
       equalizeArea(s, fx.side, fx.pos, e.radius, e.bonus * fx.scale);
+      fx.done = true;
+      return;
+    }
+    case 'evidence': {
+      // 5.31 증거 제출 (카논): 구역 안 적에게 증거
+      evidenceArea(s, fx.pos, e.radius, e.stacks);
       fx.done = true;
       return;
     }

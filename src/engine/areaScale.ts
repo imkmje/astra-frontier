@@ -71,6 +71,8 @@ export function scaleMechanic(m: CommanderMechanic, k: number): CommanderMechani
     if (m.type === 'crystalChain') o.spreadRadius = m.spreadRadius * k;
     // 5.23 번개 그물: 실 위 번개의 폭
     if (m.type === 'lightningNet') o.width = m.width * k;
+    // 5.31 판결 기입: 판결이 옮겨 가는 거리
+    if (m.type === 'verdict') o.transferRadius = m.transferRadius * k;
     // 4.71 궤도 함선: 세 지원의 반경은 한 겹 안에 있다
     if (m.type === 'orbitalShip') {
       o.barrage = { ...m.barrage, spread: m.barrage.spread * k };

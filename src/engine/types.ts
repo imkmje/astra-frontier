@@ -63,6 +63,9 @@ export type StatKey =
   | 'nerveReach'           // 5.23 신경 실 (실라): 실이 닿는 거리에 이만큼 더 (기본 160)
   | 'steamRepair'          // 5.24 증기 정비 (로코): 깔린 선로 곁의 병력이 초당 최대 체력의 이 비율만큼 고쳐진다
   | 'steamReach'           // 5.24 증기 정비 (로코): 선로에서 고쳐지는 거리에 이만큼 더 (기본 150)
+  | 'verdictRecord'        // 5.31 기록 보존 (카논, 전역): 판결이 내려진 뒤 5초 안에 그 적이 쓰러지면 판결 기입 충전을 이 비율만큼 돌려받는다
+  | 'verdictPct'           // 5.31 엄벌 교리 (카논, 전역): 판결 기입이 깎는 최대 체력 비율에 이만큼 더 (보스는 절반)
+  | 'verdictEvidence'      // 5.31 증거 우선 교리 (카논, 전역): 증거 한 겹이 더하는 최대 체력 비율에 이만큼 더
   | 'drone'                // 5.22 흩어진 몸 (볼코바): 병력에 붙어 함께 쏘는 드론 수 (드론마다 1초에 DRONE_HIT 피해)
   | 'corrode'              // 5.21 잠식 탄 (에반): 맞힌 적에게 잠식을 이만큼 겹으로 쌓는다 (최대 10겹, 가득 차면 받는 피해 +15%)
   | 'buildTime' | 'unitCost'
@@ -222,6 +225,8 @@ export interface ProjectileDef {
   dazedBonus?: number;
   /** 5.24 갈고리 (로코 증기 기중기): 맞은 적 하나를 쏜 쪽으로 이만큼 끌어온다 (보스·시설·열차 제외, 막힌 곳으로는 끌지 않음) */
   hook?: number;
+  /** 5.31 봉인 서기 (카논): 맞은 적에게 증거를 이만큼 겹으로 쌓는다 (최대 5겹, 겹마다 8초) */
+  evidence?: number;
 }
 
 /* ────────────────────────────── 유닛 ────────────────────────────── */
@@ -316,6 +321,10 @@ export interface UnitDef {
   burnAura?: { radius: number; every: number };
   /** 5.15 저울추 수호기 (아우레아): 곁(radius)의 다친(체력 hurt 비율 아래) 아군 하나마다 받는 피해 -per, 최대 -max */
   weightGuard?: { radius: number; hurt: number; per: number; max: number };
+  /** 5.31 인장 수호자 (카논): 판결이 기입된 적이 near 안에 있으면 받는 피해 -reduce */
+  verdictGuard?: { near: number; reduce: number };
+  /** 5.31 낭독 사제 (카논): 판결이 기입된 적이 near 안에 있으면 곁(radius)의 내 편 공격력 +damage */
+  verdictAura?: { radius: number; near: number; damage: number };
   /** 전장에 동시에 둘 수 있는 최대 수 (생산 대기 포함). 대형 병기용. 생략 시 제한 없음 */
   maxActive?: number;
   /** 공성 모드 (아이언클레드 고유 장치): 제자리에 고정하는 대신 수정자를 얻는다. 이동 속도는 0 이 된다 */
@@ -448,6 +457,8 @@ export type Effect =
   | { kind: 'cone'; range: number; arc: number; damage: number; push?: number }
   /** 5.15 무게 옮기기 (아우레아): 반지름 안 내 병력의 체력 비율을 고르게 나눈 뒤, 저마다 최대 체력의 bonus 만큼 더 되찾는다 */
   | { kind: 'equalize'; radius: number; bonus: number }
+  /** 5.31 증거 제출 (카논): 반지름 안 적에게 증거를 stacks 겹 쌓는다 (최대 5겹, 8초) */
+  | { kind: 'evidence'; radius: number; stacks: number }
   /** 5.15 공평한 판 (아우레아): 반지름 안 적의 보호막과 이로운 버프를 걷어 내고, duration 초 동안 보호막이 차지 않고 받는 피해 +damageTaken */
   | { kind: 'strip'; radius: number; duration: number; damageTaken: number }
   /** 5.15 정산 (아우레아): 천칭에서 더 찬 접시를 min 비율 이상이면 미리 비운다. 효과 = 찬 비율 × ratio */
@@ -635,7 +646,10 @@ export type UltSpecial =
   | { kind: 'lastScales'; duration: number; mul: number; reach: number; cap: number; bossMul: number }
   /** 5.24 폭주 기관차 (로코): 조준한 선(길이 = targeting.length)을 기관차(unitId)가 duration 초 동안 내달린다.
    *  길 위(폭 width)의 적은 한 번씩 ramDamage 피해를 받고 옆으로 push 만큼 튕겨 나간다(보스·시설 제외). 끝에서 터져 반지름 blastRadius 에 blastDamage. 보스는 bossMul 배 */
-  | { kind: 'runawayTrain'; unitId: Id; duration: number; width: number; ramDamage: number; push: number; blastRadius: number; blastDamage: number; bossMul: number };
+  | { kind: 'runawayTrain'; unitId: Id; duration: number; width: number; ramDamage: number; push: number; blastRadius: number; blastDamage: number; bossMul: number }
+  /** 5.31 판결문 낭독 (카논): 고른 곳 반지름 radius 안 적 모두에게 duration 초 판결을 기입한다(받는 피해 +vuln).
+   *  끝날 때 최대 체력의 pct(보스 bossPct)를 잃고, 보스·정예가 아닌 적 가운데 체력이 execute 비율 아래로 남은 것은 곧바로 쓰러진다 */
+  | { kind: 'verdictReading'; radius: number; duration: number; vuln: number; pct: number; bossPct: number; execute: number };
 
 /** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
 export interface DoctrineDef extends PassiveDef { unlockLevel: number }
@@ -849,6 +863,11 @@ export type CommanderMechanic = { name: string; description: string } & (
    *  선로는 하나뿐(새로 깔면 옛것은 걷힘), duration 초 뒤 걷힌다. 무장 열차(trainId)가 선로 위를 초당 trainSpeed 로 오가며 쏜다.
    *  선로 곁(buffWidth)의 내 병력은 이동 속도 +speedBuff */
   | { type: 'railway'; trainId: Id; recharge: number; maxDistance: number; maxLength: number; duration: number; trainSpeed: number; speedBuff: number; buffWidth: number }
+  /** 5.31 판결 기입 (카논): 충전(recharge)마다 한 번, maxCharges 번까지 모아 둔다. 누른 곳 pickRadius 안의 가장 가까운 적 하나(아군 곁 maxDistance 안, 시설 제외)에
+   *  duration 초 판결을 기입한다(적마다 하나). 그동안 받는 피해 +vuln. 끝나면 최대 체력의 pct(보스 bossPct)를 잃는다.
+   *  그때 쌓인 증거 한 겹마다 +evidencePer (evidenceMax 겹까지, 보스는 evidenceBossMul 배). 판결이 내려지기 전에 쓰러지면 남은 시간째 transferRadius 안의 가장 가까운 다른 적에게 옮겨 간다 */
+  | { type: 'verdict'; recharge: number; maxCharges: number; maxDistance: number; pickRadius: number; duration: number; vuln: number; pct: number; bossPct: number;
+      evidencePer: number; evidenceMax: number; evidenceBossMul: number; transferRadius: number }
   | { type: 'droneSwarm'; unitId: Id; recharge: number; maxDistance: number; duration: number; minDrones: number; maxDrones: number; power: number }
   | { type: 'riftTrap'; trapId: Id; exitId: Id; recharge: number; maxDistance: number; maxTraps: number; radius: number; capacity: number;
       reopen: number; daze: number; bigSlow: number; lock: number }
@@ -1286,6 +1305,11 @@ export interface MechanicState {
   /** 5.24 선로 깔기 (로코): 두 점 가운데 먼저 고른 시작점 (조준 중) · 충전이 가득 찬 때 (봇) */
   railFrom?: Vec2;
   railFullAt?: number;
+  /** 5.31 판결 기입 (카논): 모아 둔 판결 수 (charge 는 다음 판결까지의 충전, 가득 모였으면 1) */
+  verdictCharges?: number;
+  /** 5.31 판결 기입: 이 쪽이 내린 판결 수 · 판결 뒤 쓰러진 적 수 (도전 과제·결과 집계) */
+  verdictsLanded?: number;
+  verdictKills?: number;
   swarmDrones?: number;
   /** 5.14 울림 말뚝 (테레스): 박은 말뚝 uid (오래된 것부터) */
   stakes?: number[];
@@ -1652,6 +1676,11 @@ export interface UnitState {
   stakeVuln?: number;
   /** 5.21 잠식 (에반): 쌓인 겹(최대 10)과 마지막으로 쌓인 때. 8초 동안 다시 맞지 않으면 모두 사라진다 */
   corrode?: { n: number; at: number };
+  /** 5.31 증거 (카논): 쌓인 겹(최대 5)과 마지막으로 쌓인 때. 8초 동안 새로 쌓이지 않으면 모두 사라진다 */
+  evidence?: { n: number; at: number };
+  /** 5.31 판결 기입 (카논): 판결이 내려진 때와 내린 쪽 (그 뒤 5초 안에 쓰러지면 기록 보존) */
+  verdictAt?: number;
+  verdictWho?: MechanicOwner;
   /** 4.75 화상: 겹 수 · 꺼지는 때 · 다음 피해 때 */
   burnStacks?: number;
   burnUntil?: number;
@@ -1931,6 +1960,14 @@ export interface BattleState {
   nerveNext?: number;
   /** 5.24 선로 깔기 (로코): 쪽마다 깔린 선로 하나와 그 위를 오가는 열차 */
   rails?: Partial<Record<MechanicOwner, RailTrack>>;
+  /** 5.31 판결 기입 (카논): 지금 기입된 판결들 (적마다 하나) */
+  verdicts?: VerdictMark[];
+  /** 5.31 판결이 내려진 자리 그림 (짧게 남는다). 엔진 계산에는 쓰지 않는다 */
+  verdictHits?: Array<{ x: number; y: number; at: number; uid: number; big: boolean; ult?: boolean; boss?: boolean }>;
+  /** 5.31 판결문 낭독 (궁극기): 읽은 자리·반지름·때 (그림만) */
+  verdictReading?: { x: number; y: number; r: number; at: number; until: number };
+  /** 5.31 판결 기입 병력 오라(인장 수호자·낭독 사제)를 다시 셀 때 */
+  verdictAuraAt?: number;
   /** 5.22 드론 레이저 그림 (짧게 남는 선). 엔진 계산에는 쓰지 않는다 */
   droneZaps?: Array<{ ax: number; ay: number; bx: number; by: number; at: number; big?: boolean; /** 쏜 병력 (3D 레이저가 그 병력의 드론에서 나간다) */ u?: number }>;
   /** 5.22 드론 사격 다음 차례 */
@@ -2193,4 +2230,30 @@ export interface RailTrack {
   heading: 1 | -1;
   /** 선로 곁 강화·정비를 다시 거는 다음 때 */
   next: number;
+}
+
+/** 5.31 판결 기입 (카논): 적 하나에 기입된 판결 */
+export interface VerdictMark {
+  /** 그림이 알아채는 번호 */
+  id: number;
+  /** 기입된 적 (옮겨 가면 바뀐다) */
+  uid: number;
+  who: MechanicOwner;
+  start: number;
+  /** 이 때 판결이 내려진다 */
+  until: number;
+  /** 받는 피해 + 비율 */
+  vuln: number;
+  /** 내려질 때 잃는 최대 체력 비율 (보스 bossPct) */
+  pct: number;
+  bossPct: number;
+  /** 증거 한 겹마다 더하는 비율 · 상한 겹 · 보스 배율 (궁극기 판결은 없음) */
+  evidence?: { per: number; max: number; bossMul: number };
+  /** 궁극기 판결: 내려진 뒤 체력이 이 비율 아래로 남은 적(보스·정예 제외)은 곧바로 쓰러진다 */
+  execute?: number;
+  ult?: boolean;
+  /** 판결이 내려지기 전에 쓰러지면 이 거리 안의 다른 적에게 옮겨 간다 */
+  reach: number;
+  /** 옮겨 온 자리와 때 (그림이 빛줄기를 긋는다) */
+  moved?: { x: number; y: number; at: number };
 }

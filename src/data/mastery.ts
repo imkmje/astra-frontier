@@ -199,6 +199,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '긴 운행', describe: (n) => `선로가 남는 시간 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'railway' ? { ...m, duration: m.duration * (1 + 0.04 * n) } : m) },
   },
+  canon: {
+    troops: { name: '무거운 판결', describe: (n) => `판결이 깎는 체력 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'verdict' ? { ...m, pct: m.pct * (1 + 0.03 * n), bossPct: m.bossPct * (1 + 0.03 * n) } : m) },
+    command: { name: '빠른 기입', describe: (n) => `판결 기입 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'verdict' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '끈질긴 판결', describe: (n) => `판결이 옮겨 가는 거리 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'verdict' ? { ...m, transferRadius: m.transferRadius * (1 + 0.04 * n) } : m) },
+  },
   silla: {
     troops: { name: '굵은 번개', describe: (n) => `번개 그물의 폭 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'lightningNet' ? { ...m, width: m.width * (1 + 0.03 * n) } : m) },

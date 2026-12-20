@@ -14,6 +14,7 @@
  *  아우레아    : 천칭 — 왼쪽(받은 피해)·오른쪽(준 피해) 접시 두 막대, 가득 찬 접시를 눌러 비움
  *  에반        : 결정화 연쇄 — 충전 막대, 다 차면 눌러(조준 없음) 잠식된 적을 모두 터뜨림
  *  실라        : 번개 그물 — 충전 막대, 다 차면 눌러(조준 없음) 6초 동안 모든 신경 실을 번개로 바꿈
+ *  카논        : 판결 기입 — 판결 칸 둘(모아 둔 판결 수) · 다음 판결까지 충전 막대, 누른 뒤 판결을 쓸 적을 누름
  *  로코        : 선로 깔기 — 충전 막대 · 선로 남은 시간, 다 차면 두 점을 골라 선로를 깔고 무장 열차를 달리게 함
  *  볼코바      : 집결 — 충전 막대 · 드론 수, 다 차면 아군 곁 한 곳을 골라 드론을 모아 구조체로. 모여 있는 동안은 남은 시간
  */
@@ -38,6 +39,7 @@ import { corrodedFoes, releaseChain, totalCorrode } from '../engine/corrode';
 import { edgeCount, netOn, releaseNet } from '../engine/nerve';
 import { droneCount, swarmUnit } from '../engine/drones';
 import { trackOf, trainOf } from '../engine/railway';
+import { verdictCharges } from '../engine/verdict';
 
 interface Props {
   state: BattleState;
@@ -65,6 +67,8 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
   let onClick = onAim;
   /** 5.15 천칭: 두 접시 막대 (0~1) */
   let pans: { l: number; r: number; restL: boolean; restR: boolean } | null = null;
+  /** 5.31 판결 기입: 모아 둔 판결 칸 */
+  let pips: { n: number; max: number } | null = null;
 
   if (m.type === 'orbitalShip') {
     const sh = shipOf(s)!;
@@ -487,6 +491,19 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
       if (!ready) { onToast(`선로 깔기 충전 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)${t ? `. 지금 선로는 ${left}초 남았습니다` : ''}`); return; }
       onAim();
     };
+  } else if (m.type === 'verdict') {
+    // 5.31 카논 판결 기입: 판결 칸(모아 둔 수) + 다음 판결까지의 충전 막대
+    const n = verdictCharges(s, 'player');
+    const live = s.verdicts?.filter((v) => v.who === 'player').length ?? 0;
+    pips = { n, max: m.maxCharges };
+    ready = n >= 1;
+    fill = n >= m.maxCharges ? 1 : s.mechanic.charge;
+    const tail = live ? ` · 기입 ${live}` : '';
+    sub = n >= m.maxCharges ? `판결 ${n}/${m.maxCharges}${tail}` : `판결 ${n}/${m.maxCharges} · ${Math.floor(s.mechanic.charge * 100)}%${tail}`;
+    onClick = () => {
+      if (!ready) { onToast(`판결을 모으는 중입니다 (다음 판결 ${Math.floor(s.mechanic.charge * 100)}%)`); return; }
+      onAim();
+    };
   } else if (m.type === 'lightningNet') {
     // 5.23 실라 번개 그물: 충전 막대 + 이어진 실 수. 조준 없이 바로 켠다
     const n = edgeCount(s);
@@ -557,6 +574,14 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
         <span className="tnum" style={{ fontSize: 11, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
       </>)}
       {fill !== null && <span className="hud-bar" style={{ ...S.bar, width: `${fill * 100}%` }} />}
+      {pips && (
+        // 5.31 판결 칸: 모아 둔 판결은 금빛으로 찬 마름모, 빈 칸은 테두리만
+        <span aria-hidden style={S.pips}>
+          {Array.from({ length: pips.max }, (_, i) => (
+            <span key={i} style={{ ...S.pip, background: i < pips!.n ? '#f2d27a' : 'transparent', boxShadow: i < pips!.n ? '0 0 5px #f2d27a' : undefined }} />
+          ))}
+        </span>
+      )}
       {pans && (<>
         {/* 5.15 천칭: 가운데 금 눈금에서 왼쪽 접시는 왼쪽으로, 오른쪽 접시는 오른쪽으로 찬다 */}
         <span aria-hidden className="hud-bar" style={{ ...S.bar, left: 'auto', right: '50%', height: 4, width: `${pans.l * 50}%`, background: 'var(--accent)', opacity: pans.restL ? 0.45 : 1 }} />
@@ -576,6 +601,8 @@ const S = {
   row: { display: 'flex', alignItems: 'center', gap: 7 },
   col: { display: 'grid', gap: 1, justifyItems: 'start' },
   art: { width: 34, height: 34, borderRadius: 7, objectFit: 'cover', flex: 'none', transition: 'filter 0.2s' },
+  pips: { position: 'absolute', top: 4, left: 5, display: 'flex', gap: 4 },
+  pip: { width: 7, height: 7, transform: 'rotate(45deg)', border: '1px solid #f2d27a' },
   autoTag: { position: 'absolute', top: 2, right: 3, fontSize: 10, fontWeight: 800, lineHeight: 1, padding: '2px 4px', color: '#14150f', background: 'var(--accent)' },
 } satisfies Record<string, CSSProperties>;
 
@@ -602,6 +629,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'scales' ? `버튼 아래 막대 두 줄: 가운데에서 왼쪽으로 차는 것이 왼쪽 접시(내 병력이 받은 피해), 오른쪽으로 차는 것이 오른쪽 접시(내 편이 준 피해)입니다. 버튼의 '좌 ○% · 우 ○%'도 같은 뜻입니다. 접시가 가득 차면(${m.capacity}) 버튼을 눌러 비우기 (조준 없음, 둘 다 찼으면 둘 다). 비운 접시는 ${m.rest}초 동안 흐리게 보이며 쌓이지 않습니다`
     : m.type === 'lightningNet' ? `막대가 다 차면 버튼을 누르기 (조준 없음). ${m.duration}초 동안 지금 이어진 모든 신경 실이 번개가 되어, 실 위를 지나거나 실에 걸친 적이 초당 ${Math.round(m.dps)} 피해를 받습니다. 신경 실은 서로 160 안에 있는 내 병력끼리 저절로 이어지며(거대 직조충은 260), 실 한 가닥마다 받는 피해가 줄어듭니다(4가닥까지). 병력을 적이 지나갈 길목에 벌려 세우면 그물이 넓어집니다`
     : m.type === 'crystalChain' ? `막대가 다 차면 버튼을 누르기 (조준 없음). 지도 위 잠식된 적이 모두 결정으로 터져 겹마다 ${Math.round(m.perStack)} 피해를 받고(보스는 60%), 겹의 절반이 곁(${Math.round(m.spreadRadius)})의 다른 적에게 번집니다. 잠식은 에반의 병력이 칠 때마다 1겹씩(최대 10) 쌓이고, 10겹이면 받는 피해 +15%, 8초 동안 안 맞으면 사라집니다`
+    : m.type === 'verdict' ? `버튼 왼쪽 위 마름모가 모아 둔 판결입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 판결이 있을 때 버튼을 누른 뒤 판결을 쓸 적을 누르기(아군 곁 ${m.maxDistance} 안, 누른 곳에서 가장 가까운 적, 시설 제외). ${m.duration}초 동안 그 적이 받는 피해가 ${Math.round(m.vuln * 100)}% 늘고, 시간이 다 되면 최대 체력의 ${Math.round(m.pct * 100)}%(보스 ${Math.round(m.bossPct * 100)}%)를 잃습니다. 봉인 서기·증거 제출이 쌓은 증거 한 겹마다 ${Math.round(m.evidencePer * 100)}%p 더(${m.evidenceMax}겹까지, 보스 절반). 판결이 내려지기 전에 그 적이 쓰러지면 곁(${Math.round(m.transferRadius)})의 다른 적에게 옮겨 갑니다. 체력 많은 큰 적에게 쓰고, 봉인 서기로 증거를 먼저 쌓아 두면 좋습니다`
     : m.type === 'railway' ? `막대가 다 차면 버튼을 누른 뒤 지도에서 두 점을 차례로 누르기(또는 한 번에 끌기). 첫 점은 아군 곁(${m.maxDistance} 안)이어야 하고, 선로는 ${Math.round(m.maxLength)}까지 깔립니다(더 멀면 잘림). 선로는 ${Math.round(m.duration)}초 동안 남고 하나뿐이라, 새로 깔면 옛것은 걷힙니다. 무장 열차가 그 위를 오가며 곁(160)의 적을 쏘고(부서질 수 있음), 선로 위·곁(${m.buffWidth})의 내 병력은 이동 속도 +${Math.round(m.speedBuff * 100)}%. 증기 정비로 선로 곁(150)의 병력은 조금씩 고쳐집니다. 싸움줄을 따라 깔면 열차가 앞줄을 오가며 쏘고, 기지에서 전선 쪽으로 깔면 병력이 빨리 달려갑니다`
     : m.type === 'droneSwarm' ? `막대가 다 차면 버튼을 누른 뒤 아군 곁(${m.maxDistance} 안)의 한 곳을 누르기. 모든 병력의 드론이 그곳에 모여 ${m.duration}초 동안 구조체로 싸웁니다. 드론이 많을수록 크고 셉니다(적어도 드론 ${m.minDrones}기 크기). 모여 있는 동안 병력의 드론은 쏘지 않고, 구조체가 흩어지거나 부서지면 돌아옵니다. 버튼의 숫자는 지금 병력에 붙은 드론 수입니다`
     : m.type === 'riftTrap' ? `막대가 다 차면 버튼을 누른 뒤 아군 곁(${m.maxDistance} 안)의 길목을 눌러 덫을 놓습니다(최대 ${m.maxTraps}개). 밟은 적은 삼켜져 출구로 굴러 나와 ${m.daze}초 어지럽습니다(덫마다 ${m.capacity}마리, 다 차면 ${m.reopen}초 닫힘). 큰 적·보스·정해진 길의 적은 느려지기만 합니다. 충전 중에 버튼을 누르거나 조준 띠의 [출구 옮기기]로 출구를 옮깁니다(${m.lock}초 잠김). 출구는 집결지의 사격장에 두세요`

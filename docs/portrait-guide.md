@@ -123,13 +123,14 @@
 - **문구:** (reference 없이) `Photorealistic cinematic film still, three-quarter bust portrait of a non-human humanoid alien [나이·성별] from deep underground, human-like body and face shape but clearly not human: [머리·눈·피부], chitin mantle over the shoulders, faint [색] bioluminescent veins, dark underground background, soft side light. Keep the same photographic style as the reference but do not copy its face or crest. No helmet, no mask, no slime, no text.`
 
 ### 천인 (하늘 성소의 집행자, 5.8)
-- **기존:** 엑스마키나 한 장. 천인 기원의 첫 사령관.
+- **기존:** 엑스마키나·아우레아·카논.
 - **반드시:** 승인된 시안(`docs/concepts/exmachina_A.webp`, Canva media `MAHdyqq6xYk`)을 generate-image 의 imageReferences 로 넣어 만든다. 글로만 묘사하면 시안과 다른 인물이 나온다(5.8 첫 시도에서 실패).
 - **누구:** **얼굴이 보이지 않는 갑주 존재.** 맨얼굴·피부 없음.
 - **기원 표식:** 얇은 금테의 흰 도자기 갑주, 머리 뒤 **얇은 빛 고리 후광(푸른 흰빛)**, 등 뒤 칼날 깃 날개(푸른 흰빛, 번개처럼 일렁임), 가슴의 빛나는 핵. 배경은 노을 진 폐허 전장, 따뜻한 측면광과 불티.
 - **포인트 색:** 갑주 테는 금색, 빛(날개·후광·핵)은 푸른 흰빛.
 - **아우레아(5.18.1 다시 그림, 둘째 천인):** 사용자 요청으로 엑스마키나처럼 **눈코입이 보이지 않게** 바꿨다. 금으로 메운 금(킨츠기)이 간 상아빛 **깊은 두건**을 앞으로 푹 눌러써서 두건 안은 그림자와 옅은 푸른 흰빛뿐, 얼굴·피부 없음. 두건 뒤 푸른 흰빛 후광 고리, 흰 도자기 갑주와 높은 깃, 배경은 거대한 놋쇠 저울이 걸린 성소 회랑(Canva MAHd7bzakBg, 앞 그림 MAHd4bCT_0U 와 엑스마키나 시안 MAHdyqq6xYk 를 reference 로). 5.16 판의 '금 간 도자기 얼굴 + 초승달 관'은 버렸다.
-- **천인의 머리는 얼굴을 가린다:** 엑스마키나 = 투구, 아우레아 = 두건. 다음 천인은 이 둘과 다른 가림(가면·면사포·빛 덩어리 등)을 쓴다.
+- **카논(5.31, 셋째 천인):** 눈코입 없는 매끈한 상아빛 **도자기 가면**(머리 전체), 표면에 가는 금빛 글씨 결. 머리 뒤 푸른 흰빛 후광 고리, 어깨 뒤로 떠 있는 두루마리, 가슴 핵. 배경은 두루마리 서가와 놋쇠 등이 걸린 성소 기록실(Canva MAHeR25hJG0, 엑스마키나 시안 MAHdyqq6xYk·아우레아 MAHd7bzakBg 를 reference 로).
+- **천인의 머리는 얼굴을 가린다:** 엑스마키나 = 투구, 아우레아 = 두건, 카논 = 글씨 새긴 매끈한 가면. 다음 천인은 이 셋과 다른 가림(면사포·빛 덩어리 등)을 쓴다.
 - **하지 말 것:** 특정 게임 천사(티리엘·말티엘 등)를 그대로 닮게 하기 — 두건은 아우레아에게 허용하되 천 리본 날개·해골 가면 같은 그 작품 고유 장식은 넣지 않는다. 새 깃털 날개, 실제 종교 상징.
 - **문구:** `photorealistic cinematic portrait of the exact same character as the reference image ... three-quarter view bust from the chest up ...`
 

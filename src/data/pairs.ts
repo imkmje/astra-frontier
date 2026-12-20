@@ -144,6 +144,21 @@ export const COMMANDER_PAIRS: CommanderPair[] = [
     lines: ['영감님, 그 기관차 아직도 안 파쇼? 값은 넉넉히 쳐 드린다니까.', '내가 숨 쉬는 동안은 고철 아니야. 그 자석 이 선로 근처에 들이대지 마라.'],
     trait: { name: '흥정 없는 화물', description: '병력 비용 -3%, 모든 병력 이동 속도 +4%',
       modifiers: [{ stat: 'unitCost', op: 'mul', value: -0.03 }, { stat: 'moveSpeed', op: 'mul', value: 0.04 }] } },
+  { id: 'pr_courtWeigh', a: 'canon', b: 'aurea', kind: '전우',
+    bond: '판결문을 쓰는 서기관과, 그 판결의 무게를 다는 저울지기. 성소 법정에서 나란히 앉아 온 두 자리.',
+    lines: ['기록을 넘긴다. 달아라.', '이미 달았다. 네 글씨는 기울지 않는다.'],
+    trait: { name: '적힌 무게', description: '모든 병력 최대 체력 +3%, 받는 피해 -3%',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.03 }, { stat: 'damageTaken', op: 'mul', value: -0.03 }] } },
+  { id: 'pr_courtExecute', a: 'canon', b: 'exmachina', kind: '전우',
+    bond: '판결문에 서명하는 서기관과, 서명이 마르기 전에 창을 드는 집행자.',
+    lines: ['판결문이다. 서명했다.', '받았다. 집행한다.'],
+    trait: { name: '서명과 집행', description: '모든 병력 공격력 +4%, 스킬 재사용 -3%',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.04 }, { stat: 'skillCooldown', op: 'mul', value: -0.03 }] } },
+  { id: 'pr_unwritten', a: 'canon', b: 'miro', kind: '숙적',
+    bond: '모든 것을 적어 두는 서기관과, 적어 둔 길마다 접어 버리는 장난꾸러기. 카논의 장부에서 미로의 칸은 늘 고쳐 쓴 자국투성이다.',
+    lines: ['미로. 어제 네가 접은 길 열한 개. 전부 기록했다.', '열두 개거든? 하나는 네 장부 위에 접었어. 찾아봐.'],
+    trait: { name: '고쳐 쓴 장부', description: '모든 병력 공격력 +4%, 이동 속도 +3%',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.04 }, { stat: 'moveSpeed', op: 'mul', value: 0.03 }] } },
 ];
 
 /** 주력·부관 두 사람이 이루는 조합 (없으면 undefined) */

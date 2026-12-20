@@ -21,6 +21,7 @@ import { corrodedFoes, corrodeStacks, releaseChain } from './corrode';
 import { swarmUnit } from './drones';
 import { edgeCount, foesNearNet, netOn, releaseNet } from './nerve';
 import { layTrack, railDist2, railStartValid, trackOf, trainOf } from './railway';
+import { verdictCandidates } from './verdict';
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const centroid = (us: UnitState[]): Vec2 => ({
@@ -353,6 +354,16 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       const waited = st.chainFullAt !== undefined && s.time - st.chainFullAt > 10;
       if (deep >= 5 || total >= 40 || boss || (waited && total >= 12)) return releaseChain(s, ctx, who).ok;
       return false;
+    }
+    case 'verdict': {
+      // (5.31) 판결 기입: 닿는 적 가운데 최대 체력이 가장 큰 보스 아닌 적 (보스뿐이면 보스). 판결이 모이는 대로 쓴다
+      if ((st.verdictCharges ?? 0) < 1) return false;
+      const cands = verdictCandidates(s, ctx, m, who);
+      if (!cands.length) return false;
+      const small = cands.filter((e) => !unitById.get(e.defId)?.tags.includes('boss'));
+      const pool = small.length ? small : cands;
+      const pick = pool.reduce((a, b) => (b.stats.maxHp > a.stats.maxHp || (b.stats.maxHp === a.stats.maxHp && b.uid < a.uid) ? b : a));
+      return useMechanicAt(s, ctx, pick.pos, who).ok;
     }
     case 'railway': {
       // (5.24) 선로 깔기: 맞붙은 내 병력(둘 이상)과 적 무리 사이, 내 쪽으로 조금 치우친 곳에 싸움줄을 따라(가로질러) 760 길이로 깐다.

@@ -93,6 +93,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'bell-ready', now: true, title: '흐느끼는 종 준비 완료', text: '깜빡이는 [종 세우기]를 누른 뒤, 내 병력이 싸우는 곳 가까이를 누르세요. 종이 서면 지도에서 그 종을 직접 누르거나 장치 단추를 눌러 울립니다. 종소리를 들은 적은 겁에 질려 달아나고, 공포가 풀린 뒤에도 한동안 피해를 더 받습니다.' }
         : { key: 'bell-charge', now: false, title: '오연의 고유 장치: 흐느끼는 종', text: '[흐느끼는 종] 막대가 다 차면 싸우는 곳에 장례 종을 세울 수 있어요(최대 2개). 병력을 한꺼번에 몰고 다녀도 괜찮아요. 적이 몰려들면 종을 눌러 울리기만 하면 됩니다.' };
+    case 'verdict':
+      return (s.mechanic.verdictCharges ?? 0) >= 1
+        ? { key: 'verdict-ready', now: true, title: '판결 기입 준비 완료', text: '깜빡이는 [판결 기입]을 누른 뒤, 체력이 많은 적을 누르세요. 10초 동안 그 적은 더 아프게 맞고, 시간이 다 되면 최대 체력의 25%를 한꺼번에 잃습니다. 봉인 서기가 먼저 쏘아 증거를 쌓아 두면 판결이 더 무겁습니다.' }
+        : { key: 'verdict-charge', now: false, title: '카논의 고유 장치: 판결 기입', text: '[판결 기입] 버튼 왼쪽 위 마름모가 차면 판결을 쓸 수 있어요(25초마다 하나, 둘까지 모아 둠). 판결이 내려진 뒤 5초 안에 그 적이 쓰러지면 충전을 조금 돌려받습니다.' };
     case 'railway':
       return s.mechanic.charge >= 1
         ? { key: 'rail-ready', now: true, title: '선로 깔기 준비 완료', text: '깜빡이는 [선로 깔기]를 누른 뒤, 지도에서 두 점을 차례로 누르세요(또는 한 번에 끄세요). 첫 점은 내 병력 곁이어야 합니다. 싸움줄을 따라 깔면 무장 열차가 앞줄을 오가며 쏘고, 기지에서 전선 쪽으로 깔면 병력이 60% 빨리 달려갑니다.' }

@@ -3,6 +3,7 @@ import { ambushStrike, bloodKill, bloodOn, huntDamage } from './deep';
 import { chainFeared, dreadOn, weakenUnit } from './fear';
 import { mendNearby, scalesFeed } from './aurea';
 import { corrodeMul, corrodeOnDeath, corrodeOnHit } from './corrode';
+import { addEvidence, verdictMul, verdictOnDeath } from './verdict';
 import { masteredMechanic } from '../data/mastery';
 import { heroAbsorbPulse, heroCreditKill, isHeroUnit } from './hero';
 import { ultOnKill } from './ultimate';
@@ -99,6 +100,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.stakedUntil !== undefined && u.stakedUntil > s.time) dmg *= 1 + (u.stakeVuln ?? 0);
   // 5.21 잠식 (에반): 10겹 가득 찬 적은 누구에게 맞든 더 아프게 맞는다
   if (u.corrode) dmg *= corrodeMul(s, u);
+  // 5.31 판결 기입 (카논): 판결이 기입된 적은 누구에게 맞든 더 아프게 맞는다
+  if (s.verdicts) dmg *= verdictMul(s, u);
   // 5.15 저울추 수호기 (아우레아): 곁의 다친 아군이 많을수록 덜 맞는다
   if (u.weightGuard) dmg *= 1 - u.weightGuard;
   // 5.23 신경 실 (실라): 이어진 실 가닥마다 덜 맞는다
@@ -201,7 +204,7 @@ export const BURN_POP_DAMAGE = 40;
 function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u));
-  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (u.corrode) corrodeOnDeath(s, u); if (s.selDoc === 'feast') feastOnKill(s, u); }
+  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (u.corrode) corrodeOnDeath(s, u); if (s.selDoc === 'feast') feastOnKill(s, u); if (s.verdicts || u.verdictAt !== undefined) verdictOnDeath(s, u); }
   // 출격 보급품 고급·최상급 규칙 (처치·손실)
   if (s.sortieFx) { if (u.side === 'enemy') sortieOnKill(s, u, def); else if (u.controller === 'player') sortieOnLoss(s, u, def); }
   // 4.75 화상 5겹으로 쓰러진 적은 터지며 곁으로 불이 옮는다
@@ -963,6 +966,8 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
     if (t.hp > 0) { hitStatus(s, t, p.def); if (p.chill) applyChill(s, t, p.chill); if (p.burn) applyBurn(s, t, p.burn); }
     // 5.24 갈고리 (로코 증기 기중기): 맞은 적을 쏜 쪽으로 끌어온다
     if (t.hp > 0 && p.def.hook) hookPull(s, ctx, t, units.get(p.ownerUid)?.pos ?? p.from, p.def.hook);
+    // 5.31 봉인 서기 (카논): 맞은 적에게 증거
+    if (t.hp > 0 && p.def.evidence && p.side !== t.side) addEvidence(s, t, p.def.evidence);
   } else {
     emit(s, 'spark', p.target, '#8a96a3', { count: 2, speed: 80, life: 0.2, size: 1.5 });
   }

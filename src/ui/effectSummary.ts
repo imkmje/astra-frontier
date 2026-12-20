@@ -43,7 +43,8 @@ function effectText(e: Effect): string {
     case 'tremor': return `감속 ${Math.round(e.slow * 100)}% · 숨은 적 드러냄`;
     case 'cone': return `부채꼴 피해 ${e.damage}`;
     case 'equalize': return `체력 고르게 나눔${e.bonus ? ` · +${Math.round(e.bonus * 100)}%` : ''}`;
-    case 'strip': return `보호막·강화 걷기 · 받는 피해 +${Math.round(e.damageTaken * 100)}%`;
+    case 'strip': return e.damageTaken > 0 ? `보호막·강화 걷기 · 받는 피해 +${Math.round(e.damageTaken * 100)}%` : '보호막·강화 걷기 · 보호막이 다시 차지 않음';
+    case 'evidence': return `증거 ${e.stacks}겹`;
     case 'settle': return `더 찬 접시 미리 비우기 (${Math.round(e.ratio * 100)}%)`;
     case 'sendBack': return `적 되돌려 보내기 ${e.distance} · 어지럼 ${e.daze}초`;
     case 'foldPath': return `내 병력 건너보내기 ${e.length} · ${e.duration}초`;

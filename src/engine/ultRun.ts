@@ -14,6 +14,7 @@ import { refreshUnitStats } from './stats';
 import { BRAWL_COLOR, brawlOf, setFury } from './brawl';
 import { startGenesis, stepGenesis } from './exmachina';
 import { startLastScales, stepLastScales } from './aurea';
+import { readVerdict } from './verdict';
 import type { BattleState, ProjectileDef, MechanicOwner, UltRun, UltSpecial, UnitState, Vec2 } from './types';
 
 /** 유성락 한 번 뛰기의 마디 (화면 연출과 엔진이 함께 쓴다): 0~30% 솟구침 → 30~50% 하늘에서 옮겨 감 → 50~100% 내리꽂힘 */
@@ -52,6 +53,11 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
       c.facing = dir; c.turretAngle = dir;
     }
     runs.push({ kind: 'carrierPass', who, from, to, start: s.time, until: s.time + sp.duration, dropped: 0, count: sp.count, unitId: sp.unitId, life: sp.life, carrier: c?.uid ?? null });
+    return true;
+  }
+  if (sp.kind === 'verdictReading') {
+    // 5.31 판결문 낭독 (카논): 판결을 기입만 한다. 내려지는 것은 verdict.updateVerdicts 가 (궁극기 맥락 밖에서) 맡는다
+    readVerdict(s, sp, pos, who);
     return true;
   }
   if (sp.kind === 'runawayTrain') {

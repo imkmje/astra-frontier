@@ -94,6 +94,7 @@ import { updateRegenCocoons } from './selinDoc';
 import { assembleSwarm, swarmUnit } from './drones';
 import { netOn, releaseNet } from './nerve';
 import { pickRail, railStartValid, updateRailway } from './railway';
+import { markVerdict, updateVerdictMech, updateVerdicts, verdictTarget } from './verdict';
 import { canPlaceFrame, fieldSite, placeFrame, updateFieldBuild } from './field';
 import { updateScrapGrab, updateTanker, useScrapGrab, useTanker } from './airSalvage';
 
@@ -169,6 +170,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'tentacle') return m.grabRadius;
   if (m?.type === 'droneSwarm') return 110;
   if (m?.type === 'railway') return 40;
+  if (m?.type === 'verdict') return m.pickRadius;
   if (m?.type === 'fieldBuild') return 60;
   if (m?.type === 'orbitalShip') { const k = shipPickOf(s, who); return k === 'barrage' ? m.barrage.spread : m[k].radius; }
   return null;
@@ -206,6 +208,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'ambushMark') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && ambushTargets(s, pos, m.radius, who).length > 0;
   if (m?.type === 'tentacle') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'railway') return st.railFrom ? st.charge >= 1 : railStartValid(s, ctx, pos, who);
+  if (m?.type === 'verdict') return (st.verdictCharges ?? 0) >= 1 && verdictTarget(s, ctx, m, pos, who) !== null;
   if (m?.type === 'droneSwarm') return st.charge >= 1 && !swarmUnit(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'fieldBuild') return st.charge >= 1 && canPlaceFrame(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'soulHarvest') return st.charge >= 1 && harvestInRange(s, m, pos, who) && harvestVictims(s, m, pos, who).length > 0;
@@ -236,7 +239,7 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
     return zones;
   }
   const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'iceHunt' || m.type === 'magnet' || m.type === 'hostTakeover' || m.type === 'frostSanctum' || m.type === 'tideSpring' || m.type === 'furnace'
-    || m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' || m.type === 'echoStake' || m.type === 'riftTrap' || m.type === 'droneSwarm' || m.type === 'railway' ? m.maxDistance : 0;
+    || m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' || m.type === 'echoStake' || m.type === 'riftTrap' || m.type === 'droneSwarm' || m.type === 'railway' || m.type === 'verdict' ? m.maxDistance : 0;
   if (!d) return null;
   const zones = s.units.filter((u) => u.controller === who && u.hp > 0).map((u) => ({ pos: u.pos, r: d }));
   for (const p of ctx.mission.map.points) if (s.points[p.id]?.owner === 'player') zones.push({ pos: p.pos, r: d });
@@ -264,6 +267,8 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'lightningNet') { const r = releaseNet(s, who); return r.ok ? { ok: true } : { ok: false, reason: r.reason }; }
   // 5.24 선로 깔기 (로코): 첫 번째로 누르면 시작점, 두 번째로 누르면 그 점까지 선로
   if (m.type === 'railway') { const r = pickRail(s, ctx, pos, who); return r.ok ? ('pending' in r ? { ok: true, pending: true } : { ok: true }) : { ok: false, reason: r.reason }; }
+  // 5.31 판결 기입 (카논): 누른 곳 곁의 적 하나에 판결을 쓴다 (모아 둔 판결 하나)
+  if (m.type === 'verdict') { const r = markVerdict(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); used(); return { ok: true }; }
   // 5.16 미로 출구: 충전 없이 언제든 옮길 수 있다 (옮기면 잠깐 잠긴다)
   if (m.type === 'riftTrap' && st.riftExitMode) {
     if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
@@ -988,6 +993,8 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'droneSwarm' && !swarmUnit(s, who)) recharge(m.recharge);
     // 5.24 선로 깔기 (로코): 열차를 선로 위로 옮기고 선로 곁 강화·증기 정비
     if (m.type === 'railway') { recharge(m.recharge); updateRailway(s, ctx, m, who, dt); }
+    // 5.31 판결 기입 (카논): 다 찬 충전은 판결 하나로 (최대 maxCharges 개까지 모아 둔다)
+    if (m.type === 'verdict') { if ((st.verdictCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateVerdictMech(s, m, who); }
     if (m.type === 'riftTrap') { recharge(m.recharge); updateRift(s, ctx, m, who); }
     if (m.type === 'fieldBuild') { if (!fieldSite(s, who)) recharge(m.recharge); updateFieldBuild(s, m, who, dt); }
     if (m.type === 'phaseDash') { recharge(m.recharge); updateDashWalk(s, ctx, m, who); }
@@ -1014,6 +1021,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
   if (cocoons) crackCocoons(s, dt);
   if (s.selDoc === 'cocoon') updateRegenCocoons(s, dt);
   updateBanished(s, ctx); // 5.21 접힌 저편: 장치가 없어도 때가 되면 돌아온다
+  if (s.verdicts || s.verdictHits || s.verdictReading) updateVerdicts(s, ctx); // 5.31 판결 (궁극기 판결은 장치가 없어도 내려진다)
   freeOrphans(s);
 }
 

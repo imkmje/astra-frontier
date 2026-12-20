@@ -62,7 +62,7 @@ export const ultBossCapOf = (s: BattleState, who: MechanicOwner | undefined): nu
 /** inUlt 를 이 쪽(플레이어·AI 아군) 설정으로 */
 export const inUltOf = <T>(s: BattleState, who: MechanicOwner | undefined, fn: () => T): T => inUlt(ultPowerOf(s, who), fn, ultBossCapOf(s, who));
 
-const DAMAGE_SPECIALS = new Set(['skyStrike', 'rampage', 'rift', 'phaseStorm', 'meteorDive', 'firestorm', 'maelstrom', 'heartbeat', 'genesis', 'abyssShot', 'lastScales', 'runawayTrain']);
+const DAMAGE_SPECIALS = new Set(['skyStrike', 'rampage', 'rift', 'phaseStorm', 'meteorDive', 'firestorm', 'maelstrom', 'heartbeat', 'genesis', 'abyssShot', 'lastScales', 'runawayTrain', 'verdictReading']);
 
 /** 피해형 궁극기인가 (적을 직접 때리는 효과가 있다) */
 export function isDamageUlt(u: UltimateDef): boolean {
