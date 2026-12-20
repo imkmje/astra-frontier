@@ -67,6 +67,11 @@ describe('볼코바 (5.22)', () => {
     expect(h0 - e.hp).toBeLessThanOrEqual(DRONE_HIT * 2 * 5);
     // 그림용 레이저 선이 남는다
     expect(s.droneZaps).toBeDefined();
+    // 5.24 레이저마다 쏜 병력이 적혀 있어, 3D 화면이 그 병력 위 드론에서 선을 그린다
+    let seen = false;
+    for (let i = 0; i < 40 && !seen; i++) { run(s, ctx, 0.05); seen = (s.droneZaps ?? []).length > 0; }
+    expect(seen).toBe(true);
+    expect(s.droneZaps!.every((z) => z.u === me.uid)).toBe(true);
   });
 
   it('집결: 드론 수만큼 큰 구조체가 생기고(적어도 8기 크기), 모여 있는 동안 드론은 쏘지 않으며 충전도 멈춘다. 흩어지면 돌아온다', () => {

@@ -42,6 +42,7 @@ import { prewarmList } from './prewarmList';
 import { motionUrlOff } from './motion';
 import { groundRingStyle, renderGroundLayer, renderScreenOverlay } from '../engine/renderer';
 import { commanders, unitById } from '../data/registry';
+import { DroneFlock } from './droneFlock';
 import type { BattleState, Camera, MapPointDef, MissionDef, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport } from '../engine/types';
 
 const BASE = import.meta.env.BASE_URL + 'assets3d/';
@@ -137,6 +138,8 @@ export class Battle3D {
   private sun: THREE.DirectionalLight;
   private hf: Heightfield;
   private fx: FX;
+  /** 5.24 볼코바 드론 (3D) */
+  private drones = new DroneFlock();
   private units: UnitLayer;
   private heroAura: HeroAuraLayer;
   private fog: THREE.FogExp2;
@@ -267,6 +270,7 @@ export class Battle3D {
     const podGeo = new THREE.ConeGeometry(0.9, 3.2, 8).rotateX(Math.PI).translate(0, 1.6, 0);
     this.pods = new THREE.InstancedMesh(podGeo, new THREE.MeshStandardMaterial({ color: 0xd8d6d0, roughness: 0.4, metalness: 0.6 }), 48);
     this.pods.castShadow = true; this.pods.frustumCulled = false; this.pods.count = 0; this.scene.add(this.pods);
+    this.scene.add(this.drones.group);
     if (mission.loot) {
       const crateMat = new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: 0.45, metalness: 0.55, emissive: 0x6b4a10, emissiveIntensity: 0.8 });
       this.crateMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(2, 1.6, 2), crateMat, 64);
@@ -981,6 +985,8 @@ export class Battle3D {
     this.ship.update(state, this.ground, this.camera, realTime);
     this.detectEvents(state);
     this.drawShots(state);
+    this.drones.update(state, this.ground, (u) => this.topOf(u), realTime);
+    if (state.droneZaps?.length) this.drawZaps(state);
     this.drawPods(state, theme);
     if (this.crateMesh) this.drawCrates(state, realTime);
     let nd = 0;
@@ -1184,6 +1190,26 @@ export class Battle3D {
     for (let k = 0; k < 2; k++) { const j = i + k * 3; C[j] = c.r * ka; C[j + 1] = c.g * ka; C[j + 2] = c.b * ka; }
     for (let k = 2; k < 4; k++) { const j = i + k * 3; C[j] = c.r * kb; C[j + 1] = c.g * kb; C[j + 2] = c.b * kb; }
     this.nSeg++;
+  }
+
+  private zapC = new THREE.Color(0x5fe3ff);
+  private zapBig = new THREE.Color(0xbff6ff);
+  /** 드론 레이저: 쏜 병력의 드론 하나에서 적 몸통으로. 짧게 번쩍이고 맞은 자리에 작은 빛 */
+  private drawZaps(state: BattleState): void {
+    for (const z of state.droneZaps ?? []) {
+      const k = 1 - (state.time - z.at) / 0.18;
+      if (k <= 0) continue;
+      const bx = z.bx * S, bz = z.by * S, by = this.hf.at(bx, bz) + 1.2;
+      const spots = z.u !== undefined ? this.drones.spots.get(z.u) : undefined;
+      let ax: number, ay: number, az: number;
+      if (spots?.length) {
+        const p = spots[Math.floor(z.at * 997) % spots.length];
+        ax = p.x; ay = p.y; az = p.z;
+      } else { ax = z.ax * S; az = z.ay * S; ay = this.hf.at(ax, az) + 3; }
+      const c = z.big ? this.zapBig : this.zapC;
+      this.seg(ax, ay, az, bx, by, bz, c, 2.4 * k, 3.2 * k, z.big ? 0.32 : 0.2);
+      if (k > 0.6) this.fx.glow.add({ x: bx, y: by, z: bz, life: 0.06, s0: z.big ? 1.6 : 1, s1: 0.4, r: c.r, g: c.g, b: c.b, a: 1.1 });
+    }
   }
 
   private drawShots(state: BattleState): void {

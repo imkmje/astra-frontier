@@ -68,10 +68,10 @@ export function stormMul(s: BattleState, who: MechanicOwner | null): number {
 }
 
 /** 레이저 선 하나 (그림 전용) */
-export function zap(s: BattleState, a: Vec2, b: Vec2, big = false): void {
+export function zap(s: BattleState, a: Vec2, b: Vec2, big = false, uid?: number): void {
   const z = (s.droneZaps ??= []);
   if (z.length >= ZAP_MAX) return;
-  z.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y, at: s.time, ...(big ? { big } : {}) });
+  z.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y, at: s.time, ...(big ? { big } : {}), ...(uid !== undefined ? { u: uid } : {}) });
 }
 
 /** 매 틱 (simulation.step): DRONE_EVERY 초마다 병력의 드론이 쏜다. 절반씩 엇갈려 쏜다 (uid 홀짝) */
@@ -92,7 +92,7 @@ export function updateDrones(s: BattleState, ctx: BattleCtx, units: Map<number, 
     const reach = u.stats.attackRange + DRONE_REACH + t.radius;
     if (dist2(u.pos, t.pos) > reach * reach) continue;
     damageUnit(s, ctx, t, DRONE_HIT * n * stormMul(s, own), u.uid, DRONE_PIERCE);
-    zap(s, u.pos, t.pos);
+    zap(s, u.pos, t.pos, false, u.uid);
   }
 }
 
@@ -107,7 +107,7 @@ export function assembleSwarm(s: BattleState, m: Pick<SwarmMech, 'unitId' | 'dur
   let shown = 0;
   for (const u of s.units) {
     if (u.controller !== who || u.hp <= 0 || !u.stats.drone || shown >= 24) continue;
-    zap(s, u.pos, pos); shown++;
+    zap(s, u.pos, pos, false, u.uid); shown++;
   }
   const c = spawnUnit(s, m.unitId, 'player', who, pos);
   if (!c) return null;
@@ -161,7 +161,7 @@ export function stormVolley(s: BattleState, ctx: BattleCtx, owner: MechanicOwner
     const t = foes[i % foes.length];
     if (t.hp <= 0) continue;
     const from = mine[Math.floor(rand(s) * mine.length)];
-    zap(s, from.pos, t.pos, true);
+    zap(s, from.pos, t.pos, true, from.uid);
     damageUnit(s, ctx, t, dmg * bossK(t), from.uid, DRONE_PIERCE);
     hit++;
   }

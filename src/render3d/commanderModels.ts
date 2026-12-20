@@ -12,6 +12,7 @@ import { FIELD_MODELS } from './fieldModels';
 import { lnxDrone, lnxExo, lnxLancer, lnxSuit } from './suitModel';
 import { ATTACK_POSE, veloArcher, veloKnight, veloRider, veloSquire } from './knightModel';
 import { hasHumans, heroFrame, humanPose, type HumanPose } from './humanKit';
+import { eyePodGeos } from './droneFlock';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
 type Build = (ph: number) => THREE.Group;
@@ -2237,107 +2238,286 @@ function vkHeavy(ph: number): THREE.Group {
   return g;
 }
 
-/* ───────────── 에반 (5.21 「잠식된 소대장」): 감염된 정찰 소대. 바랜 군복 위로 검은 윤기 갑각이 덮이고, 호박 결정이 돋는다 ───────────── */
+/* ───────────── 에반 (5.21 「잠식된 소대장」, 모델 다시 지음): 감염된 정찰 소대.
+ * 사람 몸이 군체에 먹혀 "변한" 모습: 한쪽 어깨·팔이 검붉은 살덩이와 검은 윤기 갑각으로 부풀고, 헬멧은 쪼개져 안에서 살이 밀고 나온다.
+ * 결정은 보석이 아니라 굳은 수액: 살에서 돋은 둥글고 반투명한 호박빛 물집이 안에서부터 은은히 빛난다.
+ * 바랜 올리브 군복·멜빵·헬멧 테 한 조각씩은 남겨 "옛 군인"임을 알아보게 한다 ───────────── */
 const EVL: Livery = { hull: 0x4e4a3c, dark: 0x1c1a16, trim: 0x6a6450, glow: 0xe0a040 };
-/** 검은 윤기 갑각 (군체가 덮은 자리) */
-const husk = (hex = 0x0e0d0c) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.16, metalness: 0.42 }));
-const amberGlow = () => glowMat(0xe0a040, 2.3);
+/** 에반 병력 재질 한 벌 (모두 제 색을 지킨다) */
+function evKit() {
+  const std = (o: THREE.MeshStandardMaterialParameters) => kitMat(new THREE.MeshStandardMaterial(o));
+  return {
+    cloth: std({ color: 0x5a5a3e, roughness: 0.95, metalness: 0.02 }),                 // 바랜 올리브 군복
+    strap: std({ color: 0x3b2f22, roughness: 0.8, metalness: 0.05 }),                  // 가죽 멜빵·허리띠
+    boot: std({ color: 0x24201b, roughness: 0.75, metalness: 0.1 }),
+    helm: steel(EVL.hull),                                                             // 헬멧 테
+    gun: steel(EVL.dark),
+    husk: std({ color: 0x17111a, roughness: 0.16, metalness: 0.35 }),                  // 검은 윤기 갑각
+    flesh: std({ color: 0x5a2a24, roughness: 0.55, metalness: 0.04 }),                 // 검붉은 살덩이
+    flesh2: std({ color: 0x3c1f30, roughness: 0.5, metalness: 0.04 }),                 // 보랏빛 검은 살
+    membrane: std({ color: 0x5a2838, emissive: 0x2a0810, emissiveIntensity: 0.3, roughness: 0.3, metalness: 0.02 }), // 부푼 포자낭 껍질
+    sap: std({ color: 0xa65a22, emissive: 0x7a3410, emissiveIntensity: 0.55, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.74 }), // 굳은 수액
+    core: glowMat(0xe0903a, 2.0),                                                      // 수액 안쪽 빛
+  };
+}
+type EvKit = ReturnType<typeof evKit>;
+/** 모서리 둥근 상자 (작은 부품은 마디를 줄여 가볍게) */
+const evBox = (x: number, y: number, z: number, r: number, seg = 1) => new RoundedBoxGeometry(x, y, z, seg, r);
+/** 걷기 위상: 0~1 만 걸음으로 보고, 나머지(멈춤·다른 자세)는 가만히 */
+const evWalk = (ph: number) => (ph >= 0 && ph < 1 ? ph : -1);
+/** 숨쉬듯 부풀었다 줄었다 */
+const evBreath = (w: number, a = 0.06, k = 1) => (w >= 0 ? 1 + Math.sin(w * TAU * k) * a : 1);
 
-/** 호박 결정 무더기: (x,y,z) 에서 가는 팔면체 n 개가 바깥쪽으로 비스듬히 돋는다 */
-function amberCluster(g: THREE.Group, x: number, y: number, z: number, n: number, size: number, seed = 0): void {
-  const m = amberGlow();
-  for (let i = 0; i < n; i++) {
-    const a = seed + i * 2.39996, tilt = 0.35 + (i % 3) * 0.22;
-    const len = size * (0.7 + ((i * 7 + seed * 3) % 5) * 0.12);
-    const c = lit(new THREE.OctahedronGeometry(1, 0).scale(len * 0.26, len, len * 0.26), m, x + Math.cos(a) * size * 0.2, y, z + Math.sin(a) * size * 0.2);
-    c.rotation.set(Math.sin(a) * tilt, 0, -Math.cos(a) * tilt);
-    g.add(c);
+/** 굳은 수액 물집 하나: 둥글고 반투명한 껍질 + 안쪽에서 빛나는 심 */
+function sapBead(g: THREE.Group, K: EvKit, x: number, y: number, z: number, r: number, sq = 0.88): void {
+  const big = r > 0.12;
+  g.add(mesh(sphere(r, r * sq, r, big ? 14 : 12, big ? 10 : 8), K.sap, x, y, z));
+  g.add(lit(sphere(r * 0.5, r * 0.45, r * 0.5, 8, 5), K.core, x, y - r * 0.08, z));
+}
+/** 물집 무더기: 큰 것 하나에 작은 것들이 붙어 자란다 */
+function sapCluster(g: THREE.Group, K: EvKit, x: number, y: number, z: number, n: number, r: number, seed = 0): void {
+  sapBead(g, K, x, y, z, r);
+  for (let i = 1; i < n; i++) {
+    const a = seed + i * 2.4, k = 0.62 - i * 0.08;
+    sapBead(g, K, x + Math.cos(a) * r * 0.95, y - r * 0.25 + (i % 2) * r * 0.2, z + Math.sin(a) * r * 0.95, r * k);
   }
 }
-/** 몸 표면에 반쯤 묻힌 울퉁불퉁한 갑각 판 */
-function huskPatch(g: THREE.Group, m: THREE.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number, seed = 0): void {
-  g.add(mesh(bumpy(sphere(sx, sy, sz, 14, 10), Math.min(sx, sy, sz) * 0.18, 3, seed), m, x, y, z));
+/** 울퉁불퉁한 살덩이 */
+function fleshLump(g: THREE.Group, m: THREE.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number, seed = 0, s = 1, amp = 0.2, f?: number): THREE.Mesh {
+  const big = sx > 0.5, rAvg = (sx + sy + sz) / 3;
+  const o = mesh(bumpy(sphere(sx * s, sy * s, sz * s, big ? 22 : 14, big ? 16 : 10), amp, f ?? 3.2 / rAvg, seed), m, x, y, z); g.add(o); return o;
 }
-/** 감염된 병사 공통: 군복 병사 위에 갑각(어깨·팔·등)과 결정, 바이저 대신 호박빛 눈 */
-function infected(g: THREE.Group, ph: number, opt: { bulk?: number; seed?: number } = {}): void {
-  trooper(g, ph, EVL, { bulk: opt.bulk, pack: 'plain' });
-  const h = husk(), b = opt.bulk ?? 1, sd = opt.seed ?? 0;
-  huskPatch(g, h, 0.0, 1.58, -0.3 * b, 0.2 * b, 0.16, 0.2 * b, 3 + sd);            // 왼 어깨를 덮은 갑각
-  huskPatch(g, h, -0.12, 1.3, 0.05, 0.16, 0.34, 0.3 * b, 7 + sd);                  // 등에서 번진 갑각
-  huskPatch(g, h, -0.02, 1.8, -0.06, 0.14, 0.12, 0.13, 11 + sd);                   // 헬멧 반쪽을 먹은 갑각
-  amberCluster(g, -0.08, 1.92, -0.1, 3, 0.2, 1 + sd);                              // 헬멧 뒤로 돋은 결정
-  amberCluster(g, -0.02, 1.62, -0.38 * b, 3, 0.16, 4 + sd);                        // 어깨 결정
-  g.add(lit(sphere(0.03, 0.025, 0.03, 6, 4), amberGlow(), 0.17, 1.8, -0.05));       // 갑각 틈으로 보이는 호박빛 눈
+/** 점들을 부드럽게 잇는 살 관·핏줄 */
+function fleshTube(g: THREE.Group, m: THREE.Material, pts: THREE.Vector3[], r: number, seg = 12, radial = 6): void {
+  g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), seg, r, radial), m));
+}
+/** 갑각 판: 살 위로 솟은 반쪽 껍데기. n 방향(바깥)으로 엎어 놓는다 */
+function huskShell(g: THREE.Group, m: THREE.Material, p: THREE.Vector3, n: THREE.Vector3, sx: number, sy: number, sz: number, spin = 0): void {
+  const o = mesh(new THREE.SphereGeometry(1, 14, 7, 0, TAU, 0, Math.PI / 2).scale(sx, sy, sz), m);
+  o.position.copy(p); o.quaternion.setFromUnitVectors(V(0, 1, 0), n.clone().normalize());
+  o.rotateY(spin); g.add(o);
+}
+/** a→b 팔다리를 따라 덮인 갑각 판 (바깥쪽 out 으로 조금 비켜) */
+function shellAlong(g: THREE.Group, m: THREE.Material, a: THREE.Vector3, b: THREE.Vector3, r: number, out: THREE.Vector3): void {
+  const d = b.clone().sub(a), len = d.length();
+  const o = mesh(bumpy(sphere(r, len * 0.42, r * 0.8, 12, 8), 0.06, 5, len * 10), m);
+  o.position.copy(a).addScaledVector(d, 0.5).addScaledVector(out.clone().normalize(), r * 0.35);
+  o.quaternion.setFromUnitVectors(V(0, 1, 0), d.normalize()); g.add(o);
+}
+/** 두 다리 (군복 바지 + 군화). 왼다리(-z) 정강이는 갑각에 먹혔다. stride·lift 는 걸음 폭·발 드는 높이 */
+function evLegs(g: THREE.Group, K: EvKit, w: number, hx: number, hy: number, hz: number, L: number, stride: number, lift: number, bend = V(1, 0, 0)): void {
+  for (const s of [-1, 1]) {
+    const [dx, up] = gait(w, 0, s, stride, lift);
+    const hip = V(hx, hy, s * hz), ankle = V(hx + dx, 0.1 + up, s * (hz + 0.02));
+    const knee = joint(hip, ankle, L, L, bend);
+    limb(g, hip, knee, 0.1, 0.088, K.cloth, 6);
+    limb(g, knee, ankle, 0.085, 0.066, s < 0 ? K.husk : K.cloth, 6);
+    g.add(mesh(evBox(0.28, 0.12, 0.14, 0.04), K.boot, ankle.x + 0.05, up + 0.06, ankle.z));
+    if (s < 0) fleshLump(g, K.flesh, knee.x, knee.y, knee.z, 0.12, 0.13, 0.11, 5);   // 무릎을 덮은 살덩이
+  }
+}
+/** 쪼개진 헬멧 머리: 오른쪽(+z)은 헬멧 반쪽과 테가 남고, 왼쪽(-z)은 살이 밀고 나와 수액 물집이 맺혔다 */
+function evHead(g: THREE.Group, K: EvKit, x: number, y: number, z: number, tilt = 0): void {
+  const h = new THREE.Group(); h.position.set(x, y, z); h.rotation.z = tilt; g.add(h);
+  h.add(mesh(sphere(0.13, 0.15, 0.13, 16, 12), K.flesh2, 0.02, 0, 0));                                   // 머리 (살)
+  const helm = mesh(new THREE.SphereGeometry(0.178, 16, 8, 0, Math.PI * 1.05, 0, Math.PI * 0.55), K.helm, 0, 0.02, 0.01);
+  helm.rotation.x = 0.22; h.add(helm);                                                                     // 남은 헬멧 반쪽 (비뚤어짐)
+  const rim = mesh(new THREE.TorusGeometry(0.18, 0.022, 6, 14, Math.PI * 1.05).rotateX(Math.PI / 2), K.helm, 0, 0.0, 0.01);
+  rim.rotation.x = 0.22; h.add(rim);                                                                       // 헬멧 테
+  fleshLump(h, K.flesh, -0.03, 0.08, -0.08, 0.09, 0.13, 0.085, 13);                                        // 헬멧을 쪼개고 나온 살
+  huskShell(h, K.husk, V(-0.07, 0.15, -0.05), V(-0.4, 1, -0.6), 0.1, 0.06, 0.08);
+  sapBead(h, K, -0.03, 0.19, -0.11, 0.06);                                                                 // 정수리 수액 물집
+  sapBead(h, K, 0.1, 0.03, -0.09, 0.04);                                                                   // 눈자리를 덮은 물집
+  h.add(lit(sphere(0.028, 0.022, 0.028, 6, 4), K.core, 0.135, 0.01, 0.06));                                // 남은 눈의 호박빛
 }
 
-/** 잠식 소총병: 팔에 결정이 엉겨 붙은 채 아직 소총을 든다 */
+/** 감염된 병사 윗몸 (서 있는 자세): 군복 상의·멜빵, 부푼 왼어깨(-z), 등에 번진 살과 물집. 돌려주는 값 = 왼·오른 어깨 자리 */
+function evTorso(g: THREE.Group, K: EvKit, w: number, b = 1, seed = 0): { L: THREE.Vector3; R: THREE.Vector3 } {
+  const br = evBreath(w, 0.05, 2);
+  g.add(mesh(evBox(0.34 * b, 0.3, 0.4 * b, 0.07), K.cloth, 0, 0.98, 0));                                  // 허리
+  g.add(mesh(evBox(0.37 * b, 0.07, 0.43 * b, 0.02), K.strap, 0, 1.08, 0));                                // 허리띠
+  g.add(mesh(evBox(0.12, 0.14, 0.1, 0.03), K.strap, 0.17 * b, 1.02, 0.13 * b));                           // 탄입대
+  g.add(mesh(evBox(0.4 * b, 0.52, 0.48 * b, 0.1, 2), K.cloth, 0.02, 1.34, 0));                               // 군복 상의
+  const st = mesh(boxG(0.03, 0.72, 0.075), K.strap, 0.225 * b, 1.33, 0); st.rotation.x = 0.62; g.add(st); // 가슴을 가로지른 멜빵
+  g.add(mesh(new THREE.SphereGeometry(0.15 * b, 14, 8, 0, TAU, 0, Math.PI / 2).scale(1.1, 0.75, 1), K.cloth, 0, 1.55, 0.27 * b)); // 오른 어깨 (군복 그대로)
+  // 왼어깨: 살덩이로 부풀고 검은 갑각 판이 겹쳐 돋았다
+  fleshLump(g, K.flesh, -0.02, 1.56, -0.3 * b, 0.25 * b, 0.23, 0.23 * b, 21 + seed, br);
+  huskShell(g, K.husk, V(0.02, 1.68, -0.3 * b), V(0.15, 1, -0.35), 0.2 * b, 0.13, 0.17 * b, 0.4);
+  huskShell(g, K.husk, V(-0.12, 1.6, -0.42 * b), V(-0.3, 0.6, -1), 0.14, 0.09, 0.12, 1.2);
+  fleshLump(g, K.flesh2, -0.08, 1.36, -0.2 * b, 0.17, 0.3, 0.15, 27 + seed);                              // 가슴·옆구리로 번진 살
+  sapCluster(g, K, -0.12, 1.76, -0.36 * b, 3, 0.085, seed);                                               // 어깨 물집
+  // 등: 찢긴 배낭을 살이 집어삼켰다
+  g.add(mesh(evBox(0.17, 0.34, 0.32 * b, 0.05), K.cloth, -0.3 * b, 1.3, 0.08));
+  fleshLump(g, K.flesh, -0.3 * b, 1.46, -0.1, 0.16, 0.2, 0.2 * b, 33 + seed, br);
+  sapCluster(g, K, -0.38 * b, 1.55, -0.06, 3, 0.07, seed + 2);
+  limb(g, V(0.02, 1.6, 0), V(0.04, 1.72, 0), 0.07, 0.065, K.flesh2, 6);                                  // 목
+  return { L: V(0, 1.53, -0.33 * b), R: V(0.02, 1.52, 0.27 * b) };
+}
+/** 군복 그대로인 오른팔: 어깨 → 손 */
+function evArm(g: THREE.Group, K: EvKit, sh: THREE.Vector3, hand: THREE.Vector3, L: number, bend: THREE.Vector3): void {
+  const el = joint(sh, hand, L, L, bend);
+  limb(g, sh, el, 0.075, 0.068, K.cloth, 6); limb(g, el, hand, 0.066, 0.055, K.cloth, 6);
+  g.add(mesh(sphere(0.06, 0.055, 0.055, 10, 8), K.boot, hand.x, hand.y, hand.z));                       // 장갑
+}
+/** 부푼 왼팔: 살덩이 위팔, 갑각 판이 덮인 아래팔, 팔꿈치 물집. 돌려주는 값 = 팔꿈치 */
+function evSwollenArm(g: THREE.Group, K: EvKit, sh: THREE.Vector3, hand: THREE.Vector3, L1: number, L2: number, bend: THREE.Vector3, k = 1): THREE.Vector3 {
+  const el = joint(sh, hand, L1, L2, bend);
+  limb(g, sh, el, 0.14 * k, 0.11 * k, K.flesh, 7); limb(g, el, hand, 0.11 * k, 0.075 * k, K.flesh2, 7);
+  shellAlong(g, K.husk, sh, el, 0.11 * k, V(0, 0.4, -1));
+  shellAlong(g, K.husk, el, hand, 0.09 * k, V(0, 0.6, -1));
+  sapBead(g, K, el.x - 0.04, el.y + 0.02, el.z - 0.08 * k, 0.06 * k);
+  return el;
+}
+
+/** 잠식 소총병: 아직 소총을 든다. 총열을 받친 왼팔은 살덩이로 부풀어 총과 반쯤 엉겨 붙었다 */
 function evRifle(ph: number): THREE.Group {
-  const g = new THREE.Group(); infected(g, ph);
-  const grip = V(0.42, 1.28, 0.12); gunArms(g, EVL, grip);
-  g.add(mesh(rbox(0.85, 0.13, 0.1, 0.03), steel(EVL.dark), 0.6, 1.3, 0.12));                     // 총몸
-  g.add(mesh(rbox(0.2, 0.2, 0.08, 0.03), steel(EVL.trim), 0.44, 1.2, 0.12));                     // 탄창
-  g.add(mesh(cylG(0.025, 0.3, 10).rotateZ(-Math.PI / 2), steel(EVL.dark), 1.15, 1.32, 0.12));     // 총열
-  huskPatch(g, husk(), 0.3, 1.3, -0.24, 0.16, 0.1, 0.1, 13);                                       // 왼팔을 감싼 갑각
-  amberCluster(g, 0.32, 1.34, -0.28, 4, 0.18, 2);                                                  // 팔에 엉겨 붙은 결정
-  amberCluster(g, 0.7, 1.4, 0.12, 2, 0.1, 5);                                                      // 총에까지 번진 결정
+  const g = new THREE.Group(), K = evKit(), w = evWalk(ph);
+  evLegs(g, K, w, 0, 0.84, 0.15, 0.41, 0.2, 0.1);
+  const S = evTorso(g, K, w);
+  evHead(g, K, 0.05, 1.8, 0, -0.08);
+  // 소총
+  g.add(mesh(evBox(0.85, 0.13, 0.1, 0.03), K.gun, 0.6, 1.3, 0.12));                                       // 총몸
+  g.add(mesh(evBox(0.2, 0.2, 0.08, 0.03), K.helm, 0.44, 1.2, 0.12));                                       // 탄창
+  g.add(mesh(cylG(0.025, 0.3, 10).rotateZ(-Math.PI / 2), K.gun, 1.15, 1.32, 0.12));                       // 총열
+  evArm(g, K, S.R, V(0.36, 1.27, 0.14), 0.3, V(-0.4, -1, 0.6));                                            // 방아쇠 손
+  evSwollenArm(g, K, S.L, V(0.68, 1.3, 0.08), 0.4, 0.42, V(-0.2, -1, -0.8));                               // 총열을 받친 부푼 팔
+  // 손과 총이 살로 엉겨 붙었다: 총몸을 감싼 살덩이, 총열을 타고 뻗은 살 가닥
+  fleshLump(g, K.flesh, 0.7, 1.3, 0.1, 0.15, 0.11, 0.11, 41);
+  fleshTube(g, K.flesh2, [V(0.78, 1.33, 0.12), V(0.9, 1.35, 0.13), V(1.04, 1.335, 0.12)], 0.022, 6, 5);
+  sapBead(g, K, 0.72, 1.41, 0.08, 0.05);
   return g;
 }
-/** 잠식 돌격병: 총을 버리고 몸을 숙인 채 갑각 발톱으로 달려든다 */
+
+/** 잠식 돌격병: 등이 굽고 몸을 낮춘 반짐승. 길게 늘어난 갑각 발톱 팔로 땅을 짚으며 네발로 달린다 */
 function evCharger(ph: number): THREE.Group {
-  const out = new THREE.Group(); const g = new THREE.Group(); out.add(g);
-  infected(g, ph, { seed: 5 });
-  g.rotation.z = -0.28; g.position.x = -0.15;
-  const h = husk(), lunge = ph >= 0 ? Math.sin(ph * TAU * 2) * 0.12 : 0;
+  const g = new THREE.Group(), K = evKit(), w = evWalk(ph), br = evBreath(w, 0.05, 2);
+  const bob = w >= 0 ? Math.abs(Math.sin(w * TAU)) * 0.04 : 0;
+  evLegs(g, K, w, -0.34, 0.8, 0.16, 0.42, 0.2, 0.12, V(1, 0.3, 0));
+  // 굽은 등: 골반 P → 가슴 C 로 앞으로 기운 몸통
+  const P = V(-0.32, 0.9 + bob, 0), C = V(0.22, 1.24 + bob, 0), M = P.clone().lerp(C, 0.5);
+  const a = Math.atan2(C.y - P.y, C.x - P.x), n = V(-Math.sin(a), Math.cos(a), 0);
+  const torso = mesh(evBox(0.66, 0.36, 0.44, 0.1, 2), K.cloth, M.x, M.y, 0); torso.rotation.z = a; g.add(torso);   // 찢긴 군복 상의
+  const st = mesh(boxG(0.66, 0.06, 0.46), K.strap, M.x - 0.12, M.y - 0.08, 0); st.rotation.z = a; g.add(st);     // 허리띠
+  fleshLump(g, K.flesh2, M.x + 0.05, M.y - 0.12, 0, 0.32, 0.16, 0.2, 51);                                      // 늘어진 배
+  // 등뼈를 따라 솟은 갑각 혹과 수액 물집
+  huskShell(g, K.husk, M.clone().addScaledVector(n, 0.12), n, 0.3, 0.26 * br, 0.4, Math.PI / 2);
+  huskShell(g, K.husk, C.clone().addScaledVector(n, 0.1).add(V(-0.02, 0, 0)), n.clone().add(V(0.3, 0, 0)), 0.22, 0.18, 0.32, Math.PI / 2);
+  huskShell(g, K.husk, P.clone().addScaledVector(n, 0.12).add(V(0.02, 0, 0)), n.clone().add(V(-0.4, 0, 0)), 0.2, 0.15, 0.3, Math.PI / 2);
+  const ridge = M.clone().addScaledVector(n, 0.36);
+  sapBead(g, K, ridge.x - 0.18, ridge.y - 0.08, 0.03, 0.08);
+  sapBead(g, K, ridge.x + 0.02, ridge.y + 0.02, -0.04, 0.1);
+  sapBead(g, K, ridge.x + 0.2, ridge.y + 0.06, 0.05, 0.065);
+  fleshLump(g, K.flesh, C.x - 0.02, C.y + 0.08, -0.25, 0.24, 0.22, 0.22, 57, br);                             // 부푼 왼어깨
+  // 낮게 내민 머리
+  limb(g, C, V(0.46, 1.22 + bob, 0), 0.08, 0.07, K.flesh2, 6);
+  evHead(g, K, 0.52, 1.2 + bob, 0, -0.5);
+  for (const s of [-1, 1]) g.add(mesh(new THREE.ConeGeometry(0.025, 0.16, 5).rotateZ(-Math.PI / 2 - 0.7), K.husk, 0.66, 1.08 + bob, s * 0.05)); // 벌어진 턱 갑각
+  // 긴 갑각 팔: 어깨 → 팔꿈치(바깥 뒤로) → 손목, 손끝 발톱 셋이 땅을 짚는다 (반대쪽 다리와 함께 움직인다)
   for (const s of [-1, 1]) {
-    const sh = V(0.02, 1.5, s * 0.3), el = V(0.35, 1.25, s * 0.36), hand = V(0.72 + (s > 0 ? lunge : -lunge), 1.05, s * 0.3);
-    limb(g, sh, el, 0.08, 0.075, h, 8); limb(g, el, hand, 0.075, 0.06, h, 8);
-    for (const dz of [-0.06, 0, 0.06]) g.add(mesh(new THREE.ConeGeometry(0.03, 0.26, 5).rotateZ(-Math.PI / 2 - 0.3), h, hand.x + 0.12, hand.y - 0.03, hand.z + dz)); // 갑각 발톱
+    const [dx, up] = gait(w, 1, s, 0.2, 0.12);
+    const sh = V(0.2, 1.28 + bob, s * 0.28), wr = V(0.6 + dx, 0.2 + up, s * 0.36);
+    const el = joint(sh, wr, 0.55, 0.62, V(-0.4, 0.3, s));
+    if (s < 0) { limb(g, sh, el, 0.13, 0.1, K.flesh, 7); shellAlong(g, K.husk, sh, el, 0.1, V(0, 0.5, -1)); sapBead(g, K, el.x - 0.03, el.y + 0.04, el.z - 0.08, 0.06); }
+    else { limb(g, sh, el, 0.08, 0.075, K.cloth, 6); shellAlong(g, K.husk, sh, el, 0.07, V(0, 0.5, 1)); }
+    limb(g, el, wr, 0.095, 0.06, K.husk, 6);                                                                 // 길게 늘어난 갑각 아래팔
+    g.add(mesh(new THREE.ConeGeometry(0.05, 0.22, 6).rotateZ(Math.PI / 2 + 0.6), K.husk, el.x - 0.08, el.y + 0.05, el.z)); // 팔꿈치 가시
+    for (const dz of [-0.07, 0, 0.07]) limb(g, wr, V(wr.x + 0.22, up, wr.z + dz * 1.4), 0.04, 0.006, K.husk, 5); // 발톱
   }
-  for (let i = 0; i < 4; i++) g.add(lit(new THREE.ConeGeometry(0.05, 0.28 - i * 0.03, 5), amberGlow(), -0.3 + i * 0.03, 1.55 - i * 0.12, 0)); // 등줄기 결정
-  huskPatch(g, h, -0.22, 1.2, 0, 0.18, 0.4, 0.34, 17);
-  return out;
-}
-/** 포자 화염병: 등의 연료통에 포자 덩이가 자라 빛나고, 두 손으로 화염 방사기를 든다 */
-function evFlamer(ph: number): THREE.Group {
-  const g = new THREE.Group(); infected(g, ph, { bulk: 1.12, seed: 9 });
-  const sac = kitMat(new THREE.MeshStandardMaterial({ color: 0xc89040, emissive: 0xe0a040, emissiveIntensity: 0.8, roughness: 0.5, transparent: true, opacity: 0.88 }));
-  const breathe = ph >= 0 ? 1 + Math.sin(ph * TAU) * 0.05 : 1;
-  for (const s of [-1, 1]) {
-    g.add(mesh(cylG(0.13, 0.62, 14), steel(EVL.trim), -0.42, 1.3, s * 0.15));                    // 연료통
-    g.add(mesh(bumpy(sphere(0.13 * breathe, 0.12 * breathe, 0.13 * breathe, 12, 8), 0.03, 3, 20 + s), sac, -0.45, 1.66, s * 0.15)); // 통을 뚫고 자란 포자 덩이
-  }
-  huskPatch(g, husk(), -0.5, 1.15, 0, 0.12, 0.2, 0.3, 23);
-  const grip = V(0.42, 1.2, 0.1); gunArms(g, EVL, grip, 1.12);
-  g.add(mesh(cylG(0.06, 0.9, 12).rotateZ(-Math.PI / 2), steel(EVL.dark), 0.75, 1.22, 0.1));      // 방사관
-  g.add(mesh(new THREE.CylinderGeometry(0.1, 0.07, 0.16, 12).rotateZ(-Math.PI / 2), steel(EVL.trim), 1.22, 1.22, 0.1)); // 노즐
-  g.add(lit(sphere(0.06, 0.06, 0.06, 8, 6), amberGlow(), 1.32, 1.22, 0.1));                        // 점화 불씨
-  limb(g, V(-0.42, 1.1, 0.1), V(0.3, 1.12, 0.12), 0.025, 0.025, steel(EVL.dark), 6);               // 연료 호스
   return g;
 }
-/** 결정 거수 「옛 수송차」: 여섯 바퀴 장갑 수송차를 군체가 집어삼켰다. 차체를 뒤덮은 갑각, 지붕을 뚫은 결정, 앞으로 뻗은 결정 앞발 */
-function evHulk(ph: number): THREE.Group {
-  const g = new THREE.Group(); const hull = steel(EVL.hull), dark = steel(EVL.dark), h = husk();
-  wheelSet(g, [-1.1, 0, 1.1], 0.78, 0.36, EVL);
-  g.add(mesh(rbox(3.0, 0.75, 1.45, 0.14), hull, 0, 0.95, 0));                                       // 차체
-  g.add(mesh(rbox(0.7, 0.55, 1.3, 0.12).translate(0, 0, 0), hull, 1.25, 1.15, 0));                 // 경사진 앞머리
-  g.add(mesh(rbox(1.7, 0.42, 1.3, 0.1), dark, -0.35, 1.5, 0));                                      // 병실 지붕
-  panelLines(g, steel(EVL.trim), -1.2, 0.9, 1.33, 1.46, 4);
-  for (const s of [-1, 1]) g.add(lit(boxG(0.03, 0.1, 0.22), amberGlow(), 1.6, 1.2, s * 0.45));   // 깨진 전조등 사이로 새는 호박빛
-  // 갑각에 먹힌 자리: 차체 뒤쪽 절반과 지붕
-  huskPatch(g, h, -0.8, 1.3, 0.3, 0.8, 0.55, 0.55, 31);
-  huskPatch(g, h, -0.6, 1.55, -0.35, 0.7, 0.45, 0.45, 37);
-  huskPatch(g, h, 0.3, 1.7, 0.1, 0.5, 0.3, 0.45, 41);
-  huskPatch(g, h, -1.4, 0.9, 0, 0.35, 0.6, 0.7, 43);
-  amberCluster(g, -0.4, 2.0, 0.1, 6, 0.55, 3);                                                     // 지붕을 뚫은 결정
-  amberCluster(g, 0.5, 1.95, -0.3, 4, 0.38, 8);
-  amberCluster(g, -1.2, 1.5, 0.55, 3, 0.3, 12);
-  // 결정 앞발: 차체 앞에서 땅을 짚는 갑각 다리 둘, 끝에 결정 덩이
-  const stomp = ph >= 0 ? Math.max(0, Math.sin(ph * TAU)) * 0.25 : 0;
-  for (const s of [-1, 1]) {
-    const a = V(1.1, 1.45, s * 0.55), b = V(1.8, 1.3 + (s > 0 ? stomp : 0), s * 0.75), c = V(2.15, 0.15 + (s > 0 ? stomp : 0), s * 0.7);
-    limb(g, a, b, 0.17, 0.14, h, 8); limb(g, b, c, 0.14, 0.1, h, 8);
-    amberCluster(g, c.x, c.y + 0.1, c.z, 4, 0.28, 6 + s);
+
+/** 포자 화염병: 등의 연료통이 있던 자리에 숨 쉬는 커다란 포자낭이 자랐다. 살 관이 포자낭에서 화염 방사기 노즐까지 이어진다 */
+function evFlamer(ph: number): THREE.Group {
+  const g = new THREE.Group(), K = evKit(), w = evWalk(ph), b = 1.1;
+  const br = evBreath(w, 0.08, 1);
+  evLegs(g, K, w, 0, 0.84, 0.16, 0.41, 0.18, 0.1);
+  const S = evTorso(g, K, w, b, 9);
+  evHead(g, K, 0.05, 1.8, 0, -0.05);
+  // 포자낭: 숨 쉬듯 부푼다. 껍질에 수액 반점, 위에 포자를 뿜는 구멍
+  const sx = -0.5, sy = 1.48;
+  fleshLump(g, K.membrane, sx, sy, 0, 0.32, 0.4, 0.36, 61, br, 0.1);
+  for (const a of [-2.2, -1.1, 0, 1.1, 2.2]) {                                                            // 껍질 위로 불거진 핏줄
+    const pt = (t: number) => V(sx - Math.sin(t) * Math.cos(a) * 0.33 * br, sy + Math.cos(t) * 0.41 * br, Math.sin(t) * Math.sin(a) * 0.37 * br);
+    fleshTube(g, K.flesh2, [0.3, 0.9, 1.5, 2.1, 2.7].map(pt), 0.018, 10, 4);
   }
+  fleshLump(g, K.flesh2, sx + 0.05, sy - 0.32, 0, 0.24, 0.16, 0.3, 63);                                    // 등에 붙은 뿌리
+  for (const [dy, a] of [[0.12, 0.6], [-0.08, 2.1], [0.2, -1.2], [-0.15, -2.6]] as const) {
+    sapBead(g, K, sx - Math.cos(a) * 0.3 * br, sy + dy * br, Math.sin(a) * 0.33 * br, 0.07);
+  }
+  g.add(mesh(new THREE.TorusGeometry(0.08, 0.035, 6, 12).rotateX(Math.PI / 2), K.flesh, sx, sy + 0.4 * br, 0)); // 포자 구멍 테
+  g.add(lit(sphere(0.07, 0.04, 0.07, 10, 6), K.core, sx, sy + 0.4 * br, 0));
+  // 옛 연료통 하나가 반쯤 먹힌 채 남았다, 어깨에 걸린 멜빵
+  const tank = mesh(cylG(0.11, 0.5, 14), K.helm, sx + 0.08, 1.2, 0.28); tank.rotation.x = 0.35; g.add(tank);
+  for (const s of [-1, 1]) limb(g, V(0.08, 1.58, s * 0.2), V(-0.32, 1.7, s * 0.18), 0.025, 0.025, K.strap, 4);
+  // 화염 방사기 + 포자낭에서 노즐까지 이어진 살 관
+  g.add(mesh(cylG(0.06, 0.85, 12).rotateZ(-Math.PI / 2), K.gun, 0.75, 1.22, 0.1));                       // 방사관
+  g.add(mesh(new THREE.CylinderGeometry(0.1, 0.07, 0.16, 12).rotateZ(-Math.PI / 2), K.helm, 1.2, 1.22, 0.1)); // 노즐
+  g.add(lit(sphere(0.06, 0.06, 0.06, 8, 6), K.core, 1.31, 1.22, 0.1));                                      // 점화 불씨
+  const tube = [V(sx + 0.1, 1.15, 0.2), V(-0.25, 0.98, 0.32), V(0.12, 1.02, 0.3), V(0.38, 1.15, 0.14), V(0.95, 1.29, 0.1)];
+  fleshTube(g, K.flesh2, tube, 0.045, 20, 8);
+  for (let i = 1; i < 4; i++) g.add(mesh(sphere(0.062 * br, 0.062 * br, 0.062 * br, 10, 6), K.flesh, tube[i].x, tube[i].y, tube[i].z)); // 관 마디 (숨 쉬며 부푼다)
+  evArm(g, K, S.R, V(0.4, 1.2, 0.14), 0.32, V(-0.4, -1, 0.6));
+  evSwollenArm(g, K, S.L, V(0.72, 1.22, 0.06), 0.42, 0.42, V(-0.2, -1, -0.8), 1.08);
+  fleshLump(g, K.flesh, 0.74, 1.22, 0.08, 0.14, 0.12, 0.12, 67);                                             // 방사관을 감싼 살
+  return g;
+}
+
+/** 결정 거수 「옛 수송차」: 수송차 뒤쪽 절반을 거대한 살덩이와 갑각이 집어삼켰다. 바퀴는 몇 개만 땅에서 들린 채 남고,
+ *  마디진 갑각 다리 여섯으로 기어간다. 앞다리 끝은 굳은 수액 덩이(내리찍는 앞발), 등에는 커다란 수액 물집 */
+function evHulk(ph: number): THREE.Group {
+  const g = new THREE.Group(), K = evKit(), w = evWalk(ph);
+  const hull = steel(EVL.hull), dark = steel(EVL.dark), br = evBreath(w, 0.05, 1);
+  const bob = w >= 0 ? Math.abs(Math.sin(w * TAU)) * 0.05 : 0;
+  const b = new THREE.Group(); b.position.y = bob; g.add(b);
+  // 남은 앞머리: 운전칸·경사 앞판·깨진 전조등
+  b.add(mesh(evBox(1.5, 0.75, 1.45, 0.14, 2), hull, 0.75, 1.12, 0));
+  const nose = mesh(evBox(0.62, 0.5, 1.36, 0.12, 2), hull, 1.52, 1.04, 0); nose.rotation.z = -0.45; b.add(nose);
+  b.add(mesh(evBox(0.5, 0.36, 1.3, 0.08), dark, 0.75, 1.6, 0));                                           // 운전칸 지붕
+  b.add(mesh(boxG(0.04, 0.1, 1.0), dark, 1.01, 1.6, 0));                                                  // 창 틈
+  panelLines(b, steel(EVL.trim), 0.1, 1.3, 1.5, 1.46, 3);
+  b.add(lit(boxG(0.04, 0.1, 0.22), K.core, 1.72, 1.08, 0.45));                                           // 깨진 전조등에서 새는 호박빛
+  b.add(mesh(boxG(0.04, 0.12, 0.24), dark, 1.72, 1.08, -0.45));
+  // 들린 채 남은 앞바퀴 둘(하나는 축이 꺾였다), 살에 박힌 옆바퀴 하나
+  for (const [x, y, z, tilt] of [[1.05, 0.55, 0.78, 0], [1.05, 0.5, -0.8, 0.35], [-0.95, 0.85, 0.95, -0.5]] as const) {
+    const wh = new THREE.Group(); wh.position.set(x, y, z); wh.rotation.x = tilt; b.add(wh);
+    wh.add(mesh(new THREE.TorusGeometry(0.26, 0.11, 8, 14), rubber(), 0, 0, 0));
+    wh.add(mesh(cylG(0.18, 0.18, 14).rotateX(Math.PI / 2), dark, 0, 0, 0));
+  }
+  // 차체 뒤쪽을 삼킨 살덩이: 큰 덩이 하나에 작은 혹들이 엉겨 붙고, 운전칸 지붕과 옆구리까지 흘러내렸다
+  fleshLump(b, K.flesh, -0.72, 1.28, 0, 1.32, 0.82, 0.95, 71, br, 0.2, 2.6);
+  fleshLump(b, K.flesh2, -0.15, 1.5, 0.5, 0.55, 0.45, 0.42, 73, br, 0.22, 3);
+  fleshLump(b, K.flesh2, -1.0, 1.4, -0.55, 0.6, 0.5, 0.45, 74, br, 0.22, 3);
+  fleshLump(b, K.flesh, 0.42, 1.68, -0.2, 0.5, 0.3, 0.55, 75);                                          // 지붕으로 기어오른 살
+  fleshLump(b, K.flesh2, 0.62, 1.3, 0.66, 0.32, 0.36, 0.18, 76);                                        // 옆구리로 흘러내린 살
+  fleshLump(b, K.flesh2, -1.62, 1.0, 0, 0.5, 0.55, 0.7, 77, 1, 0.22, 3);
+  // 등의 겹 갑각판 (앞에서 뒤로 겹쳐 덮였다)
+  for (let i = 0; i < 4; i++) {
+    const x = 0.28 - i * 0.55;
+    huskShell(b, K.husk, V(x, 1.9 + Math.sin((i / 3) * Math.PI) * 0.12, 0), V(0.3, 1, 0), 0.4, 0.3, 0.78 - Math.abs(i - 1.5) * 0.08, Math.PI / 2);
+  }
+  huskShell(b, K.husk, V(-0.55, 1.45, 0.86), V(0, 0.25, 1), 0.55, 0.16, 0.36);
+  huskShell(b, K.husk, V(-0.75, 1.5, -0.86), V(0, 0.25, -1), 0.6, 0.16, 0.36);
+  // 갑각판 틈으로 비어져 나온 커다란 수액 물집 (숨 쉬듯 조금 부푼다)
+  sapCluster(b, K, -0.45, 2.12, 0.6, 3, 0.26 * br, 1);
+  sapCluster(b, K, -1.1, 2.05, -0.58, 3, 0.22 * br, 4);
+  sapBead(b, K, 0.25, 2.02, -0.58, 0.15);
+  sapBead(b, K, -1.85, 1.55, 0.35, 0.16);
+  sapBead(b, K, 0.5, 1.55, 0.86, 0.1);
+  // 마디진 갑각 다리 여섯 (세 쌍, 세발 걸음): 무릎을 높이 세운 게 다리
+  [0.7, -0.35, -1.35].forEach((hx, i) => {
+    for (const s of [-1, 1]) {
+      const [dx, up] = gait(w, i, s, 0.28, 0.24);
+      const hip = V(hx, 1.15 + bob, s * 0.72), foot = V(hx * 1.3 + 0.15 + dx, up, s * 1.55);
+      const knee = V(hx * 1.1 + 0.05 + dx * 0.5, 1.72 + bob + up * 0.4, s * 1.08);                           // 무릎은 몸보다 높이
+      const th = i === 0 ? 0.15 : 0.12;
+      limb(g, hip, knee, th, th * 0.85, K.husk, 5);
+      limb(g, knee, foot, th * 0.85, i === 0 ? th * 0.55 : 0.035, K.husk, 5);
+      const r = mesh(new THREE.TorusGeometry(th * 0.78, 0.03, 5, 12), K.flesh, 0, 0, 0);                    // 무릎 아래 마디 테
+      r.position.copy(knee.clone().lerp(foot, 0.3)); r.quaternion.setFromUnitVectors(V(0, 0, 1), foot.clone().sub(knee).normalize()); g.add(r);
+      g.add(mesh(new THREE.ConeGeometry(0.05, 0.26, 6).rotateZ(0.4), K.husk, knee.x - 0.04, knee.y + 0.12, knee.z)); // 무릎 가시
+      if (i === 0) sapBead(g, K, foot.x + 0.02, foot.y + 0.12, foot.z, 0.13);                                 // 수액 덩이 앞발
+    }
+  });
   return g;
 }
 
@@ -2349,24 +2529,13 @@ const vkGlow = (k = 2.6) => glowMat(0x5fe3ff, k);
 
 /** 작은 각진 날개 드론 하나: 앞이 뾰족한 납작한 갈매기꼴 + 가운데 청록 눈 */
 function wingDrone(g: THREE.Object3D, x: number, y: number, z: number, sc: number, yaw = 0): void {
-  const sh = new THREE.Shape([new THREE.Vector2(0.5, 0), new THREE.Vector2(-0.35, 0.45), new THREE.Vector2(-0.15, 0), new THREE.Vector2(-0.35, -0.45)]);
-  const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: false }).rotateX(-Math.PI / 2).scale(sc, sc, sc);
-  const d = mesh(geo, matte(VKL.trim), x, y, z); d.rotation.y = yaw; g.add(d);
-  g.add(lit(boxG(0.08 * sc, 0.05 * sc, 0.08 * sc), vkGlow(3), x, y + 0.05 * sc, z));
+  const q = podGeo(sc * 1.4);
+  const h = mesh(q.hull, matte(VKL.dark), x, y, z); h.rotation.set(0, yaw, -0.3); g.add(h);
+  const e = lit(q.glow, vkGlow(3), x, y, z); e.rotation.set(0, yaw, -0.3); g.add(e);
+  const r = mesh(q.spin, matte(VKL.trim), x, y, z); r.rotation.set(0, yaw, 0.4); g.add(r);
 }
-/** 각진 판 n 장을 둘레(r)에 흩어 붙인다 (구조체·둥지 공용). 결정론적으로 기울인다 */
-function plates(g: THREE.Object3D, m: THREE.Material, cx: number, cy: number, cz: number, rx: number, ry: number, rz: number, n: number, size: number, seed = 0, jitter = 0): void {
-  for (let i = 0; i < n; i++) {
-    const u = ((i * 0.618 + seed * 0.137) % 1), v = ((i * 0.381 + seed * 0.29) % 1);
-    const th = u * TAU, ph = Math.acos(1 - 2 * v);
-    const nx = Math.sin(ph) * Math.cos(th), ny = Math.cos(ph), nz = Math.sin(ph) * Math.sin(th);
-    const k = 1 + jitter * Math.sin(i * 1.7 + seed);
-    const sz = size * (0.7 + ((i * 7 + seed) % 5) * 0.12);
-    const pl = mesh(new THREE.TetrahedronGeometry(sz, 0).scale(1, 0.35, 1), m, cx + nx * rx * k, cy + ny * ry * k, cz + nz * rz * k);
-    pl.rotation.set(th, ph, (i % 3) * 0.7);
-    g.add(pl);
-  }
-}
+const podCache = new Map<number, ReturnType<typeof eyePodGeos>>();
+const podGeo = (sc: number) => { let q = podCache.get(sc); if (!q) podCache.set(sc, (q = eyePodGeos(sc))); return q; };
 
 /** 의체 보병: 장갑을 벗긴 의체 골격 병사. 등뼈를 따라 청록 신호등, 머리 위 짧은 안테나 */
 function vkFrame(ph: number): THREE.Group {
@@ -2450,28 +2619,54 @@ function vkProto(ph: number): THREE.Group {
   }
   return g;
 }
-/** 드론 떼 구조체: 수백 장의 작은 각진 판이 맞물린 거대한 웅크린 형체. 가운데에서 청록 빛이 새고, 판이 조금씩 떨린다 */
+/** 드론 떼 구조체 「헤일로 문」: 마디로 끊긴 거대한 고리가 천천히 돌고, 가운데에 눈 핵이 떠 있다.
+ *  - 고리는 뒤로 크게 누워 있어, 옆을 볼 때도 위에서 내려다보면 납작한 기둥이 아니라 타원으로 보인다
+ *  - 칼날 받침 셋이 땅에 박혀 고리를 떠받친다
+ *  - 눈알 포드 드론이 고리 둘레를 소용돌이친다 (한 주기에 한 칸: 처음과 이어진다) */
 function vkSwarm(ph: number): THREE.Group {
-  const g = new THREE.Group(); const plate = matte(VKL.hull), dark = matte(VKL.dark), glow = vkGlow(3);
-  const j = ph >= 0 ? 0.04 * Math.sin(ph * TAU * 2) : 0;
-  const y = 1.9;
-  g.add(lit(new THREE.OctahedronGeometry(0.55, 0).scale(1.2, 1, 1), glow, 0, y, 0));                             // 빛나는 핵
-  plates(g, plate, 0, y, 0, 1.15, 1.0, 1.0, 70, 0.32, 1, j);                                                     // 몸통 껍질
-  plates(g, dark, 0.95, y + 0.6, 0, 0.45, 0.4, 0.45, 18, 0.22, 3, j);                                            // 머리 쪽 덩이
-  for (const s of [-1, 1]) {
-    plates(g, plate, 0.4, y - 0.2, s * 1.25, 0.4, 0.55, 0.35, 16, 0.22, 5 + s, j);                                 // 어깨
-    plates(g, dark, 0.9, 0.7, s * 1.35, 0.3, 0.6, 0.3, 14, 0.2, 9 + s, j);                                         // 앞팔 (땅을 짚는)
-    plates(g, dark, -0.6, 0.6, s * 0.7, 0.35, 0.6, 0.3, 12, 0.2, 13 + s, j);                                       // 뒷다리
+  const g = new THREE.Group(); const P = vkPlate(), E = vkEdge();
+  const y = 3.7 + (ph >= 0 ? 0.12 * Math.sin(ph * TAU) : 0), R = 2.6, LEAN = 0.75;
+  const gate = new THREE.Group(); gate.position.set(0, y, 0); gate.rotation.z = LEAN; g.add(gate);
+  // 고리 마디 열 개 (한 주기에 한 칸 돈다)
+  const spin = ph >= 0 ? ph * TAU / 10 : 0;
+  for (let k = 0; k < 10; k++) {
+    const a0 = k * TAU / 10 + spin, len = TAU / 10 * 0.8;
+    const put = (m: THREE.Mesh) => { m.rotation.set(0, Math.PI / 2, a0); gate.add(m); };
+    put(mesh(new THREE.TorusGeometry(R, 0.32, 4, 6, len).scale(1, 1, 1.6), P));
+    put(mesh(new THREE.TorusGeometry(R + 0.36, 0.05, 4, 6, len), E));
+    put(lit(new THREE.TorusGeometry(R - 0.34, 0.035, 4, 8, len), vkGlow(2.6)));
   }
-  g.add(lit(boxG(0.08, 0.1, 0.6), glow, 1.35, y + 0.62, 0));                                                     // 눈줄
-  // 아직 다 붙지 않고 둘레를 도는 날개 드론 여섯
-  for (let i = 0; i < 6; i++) {
-    const a = i * (TAU / 6) + (ph >= 0 ? ph * TAU : 0);
-    wingDrone(g, Math.cos(a) * 2.0, y + 0.9 + (i % 2) * 0.5, Math.sin(a) * 2.0, 0.42, -a);
+  // 안쪽 가는 고리: 반대로 돈다
+  const inner = mesh(new THREE.TorusGeometry(R - 0.7, 0.04, 4, 48), E); inner.rotation.set(0, Math.PI / 2, -spin * 2); gate.add(inner);
+  for (let k = 0; k < 6; k++) { const a = k * TAU / 6 - spin * 2; gate.add(lit(new THREE.OctahedronGeometry(0.09, 0), vkGlow(3), 0, Math.sin(a) * (R - 0.7), Math.cos(a) * (R - 0.7))); }
+  // 눈 핵
+  gate.add(mesh(new THREE.OctahedronGeometry(0.9, 0).scale(0.45, 1.2, 1.2), P));
+  gate.add(mesh(new THREE.TorusGeometry(0.75, 0.08, 6, 6).rotateY(Math.PI / 2), E, 0.5, 0, 0));
+  gate.add(lit(new THREE.SphereGeometry(0.5, 20, 14).scale(0.3, 1, 1), vkGlow(3.6), 0.58, 0, 0));
+  gate.add(lit(new THREE.SphereGeometry(0.14, 10, 8).scale(0.5, 1, 1), vkGlow(6), 0.74, 0, 0));
+  // 소용돌이 드론
+  const rot = ph >= 0 ? ph * TAU / 14 : 0;
+  for (let i = 0; i < 14; i++) { const a = i * TAU / 14 - rot, r = R + 0.9 + (i % 2) * 0.35; podAt(gate, Math.sin(i * 1.3) * 0.8, Math.sin(a) * r, Math.cos(a) * r, Math.PI / 2 * (i % 2 ? 1 : -1), 0.9, 0); }
+  // 칼날 받침 셋: 땅에서 고리 아래쪽으로 모인다
+  const low = V(Math.sin(LEAN) * R * 0.85, y - Math.cos(LEAN) * R * 0.85, 0);
+  for (let k = 0; k < 3; k++) {
+    const a = k * TAU / 3 + Math.PI / 3, foot = V(Math.cos(a) * 1.9, 0, Math.sin(a) * 1.9), top = V(low.x + Math.cos(a) * 0.5, low.y, Math.sin(a) * 0.5);
+    limb(g, foot, top, 0.16, 0.24, P, 4);
+    limb(g, foot.clone().setY(0.25), top.clone().setY(top.y - 0.1), 0.03, 0.03, vkGlow(2.4), 4);
+    g.add(mesh(new THREE.ConeGeometry(0.3, 0.5, 4).rotateX(Math.PI), E, foot.x, 0.25, foot.z));
   }
+  g.add(lit(new THREE.TorusGeometry(2.0, 0.04, 4, 48).rotateX(Math.PI / 2), vkGlow(1.6), 0, 0.06, 0));
   return g;
 }
 
+/* ── 볼코바 집결 구조체 재료 ── */
+const vkPlate = () => kitMat(new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: 0.35, metalness: 0.85 }));
+const vkEdge = () => kitMat(new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.3, metalness: 0.9 }));
+function podAt(g: THREE.Object3D, x: number, y: number, z: number, yaw: number, sc = 1, pitch = -0.2): void {
+  const q = podGeo(sc);
+  const d = mesh(q.hull, vkPlate(), x, y, z); d.rotation.set(0, yaw, pitch); g.add(d);
+  const l = lit(q.glow, vkGlow(4), x, y, z); l.rotation.set(0, yaw, pitch); g.add(l);
+}
 /* ───────────── 실라 (5.23 「신경 직조자」): 검은 윤기 갑각 거미 떼. 마디마다 진주빛 신경이 비치고, 실샘에서 빛나는 실이 늘어진다 ───────────── */
 const slShell = () => chitin(0x121116);
 const slPlate = () => chitin(0x24222a);

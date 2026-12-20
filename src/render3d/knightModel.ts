@@ -321,7 +321,7 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   vlo_squire: 1.05, vlo_archer: 1.05, lnx_exo: 0.76,
   zrk_novice: 1.1, zrk_spiker: 1.07, zrk_wrestler: 1.36, zrk_ironjaw: 1.31,
   sel_spitter: 0.73, sel_broodmother: 0.57, sel_behemoth: 0.75, sel_broodling: 0.52,
-  ev_charger: 0.65,
+  ev_rifle: 0.89, ev_charger: 0.95, ev_flamer: 0.8, ev_hulk: 1.31,   // 에반 다시 지음: 모델에서 잰 값
   sl_cocoon: 0.66,
   sl_weaver: 0.92,
   ves_larva: 0.34, ves_host: 0.86, ves_queen: 1.55,

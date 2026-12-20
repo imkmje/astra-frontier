@@ -1837,7 +1837,7 @@ export interface BattleState {
   /** 5.23 신경 실을 다시 잇는 다음 때 */
   nerveNext?: number;
   /** 5.22 드론 레이저 그림 (짧게 남는 선). 엔진 계산에는 쓰지 않는다 */
-  droneZaps?: Array<{ ax: number; ay: number; bx: number; by: number; at: number; big?: boolean }>;
+  droneZaps?: Array<{ ax: number; ay: number; bx: number; by: number; at: number; big?: boolean; /** 쏜 병력 (3D 레이저가 그 병력의 드론에서 나간다) */ u?: number }>;
   /** 5.22 드론 사격 다음 차례 */
   droneNext?: number;
   /** 5.8 승천 레벨 (엑스마키나: 20레벨 뒤 경험치로 끝없이 오른다). 외형·화면 표시용 */
