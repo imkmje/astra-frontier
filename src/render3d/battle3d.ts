@@ -20,6 +20,7 @@ import { UnitLayer, diveOffset, unitLook } from './units3d';
 import { HeroAuraLayer } from './heroAura';
 import { makeThumbs } from './thumbs';
 import { DiveVfx, FireVfx, ShipVfx, SkillVfx, WaterVfx } from './skillVfx';
+import { MechVfx } from './mechVfx';
 import { GenesisVfx } from './genesisVfx';
 import { makeUltVfx } from './ultfx';
 import type { UltVfx } from './ultfx/types';
@@ -253,13 +254,14 @@ export class Battle3D {
     this.scene.add(this.vfx.group);
     this.scene.add(this.dive.group);
     this.scene.add(this.water.group);
+    this.scene.add(this.mech.group);
     this.scene.add(this.fire.group);
     this.scene.add(this.genesis.group);
     for (const v of this.ultVfx) this.scene.add(v.group);
     this.scene.add(this.ship.group);
     // 5.27.1 연출 묶음은 그림자를 드리우지 않는다 (아래 placePoints 의 일괄 그림자 켜기에서 뺀다).
     // 빛 판(네모 평면)이 그림자를 드리우면 궁극기 둘레 땅에 어둡고 빗금진 네모가 깔린다.
-    for (const g of [this.fx.group, this.vfx.group, this.dive.group, this.water.group, this.fire.group, this.genesis.group, this.ship.group, ...this.ultVfx.map((v) => v.group)]) g.userData.noShadow = true;
+    for (const g of [this.fx.group, this.vfx.group, this.dive.group, this.water.group, this.fire.group, this.genesis.group, this.ship.group, this.mech.group, ...this.ultVfx.map((v) => v.group)]) g.userData.noShadow = true;
     // 병종 → 사령관 (소환물은 id 앞머리로 찾는다: sel_broodling → selin)
     const own = new Map<string, string>();
     const prefix = new Map<string, string>();
@@ -999,6 +1001,8 @@ export class Battle3D {
   /** 5.26 사령관별 궁극기·고유 장치 입체 연출 */
   private ultVfx: UltVfx[] = makeUltVfx();
   private ship = new ShipVfx();
+  /** 5.30 눈보라·빙판 사냥터·서리 성소·결투장·일식 입체 연출 */
+  private mech = new MechVfx();
   private diveBusy = false;
   private queueThumbs(state: BattleState): void {
     if (state.time < 0.5) return;
@@ -1044,6 +1048,7 @@ export class Battle3D {
       this.diveBusy = this.dive.group.children.length > 0;
     }
     if (!NO_VFX && (state.ultRuns?.length || this.water.busy() || state.mechanic.spring || state.ally?.mechanic?.spring)) this.water.update(state, this.ground);
+    if (!NO_VFX && (this.mech.busy() || MechVfx.wants(state))) this.mech.update(state, this.ground);
     if (!NO_VFX && (state.ultRuns?.length || this.fire.busy() || state.mechanic.furnace || state.ally?.mechanic?.furnace)) this.fire.update(state, this.ground);
     if (!NO_VFX && (state.ultRuns?.length || this.genesis.busy())) {
       this.genesis.update(state, this.ground, 0, this.L.heavyFx);
