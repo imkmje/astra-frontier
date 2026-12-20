@@ -21,6 +21,8 @@ import { HeroAuraLayer } from './heroAura';
 import { makeThumbs } from './thumbs';
 import { DiveVfx, FireVfx, ShipVfx, SkillVfx, WaterVfx } from './skillVfx';
 import { GenesisVfx } from './genesisVfx';
+import { makeUltVfx } from './ultfx';
+import type { UltVfx } from './ultfx/types';
 const NO_VFX = typeof location !== 'undefined' && new URLSearchParams(location.search).has('novfx');
 import { masteredMechanic } from '../data/mastery';
 import { scaleMechanic } from '../engine/areaScale';
@@ -253,6 +255,7 @@ export class Battle3D {
     this.scene.add(this.water.group);
     this.scene.add(this.fire.group);
     this.scene.add(this.genesis.group);
+    for (const v of this.ultVfx) this.scene.add(v.group);
     this.scene.add(this.ship.group);
     // 병종 → 사령관 (소환물은 id 앞머리로 찾는다: sel_broodling → selin)
     const own = new Map<string, string>();
@@ -978,6 +981,8 @@ export class Battle3D {
   private fire = new FireVfx();
   /** 5.8.2 엑스마키나 제네시스: 하늘 후광 · 룬 원 예고 · 빛기둥 · 마무리 반구 */
   private genesis = new GenesisVfx();
+  /** 5.26 사령관별 궁극기·고유 장치 입체 연출 */
+  private ultVfx: UltVfx[] = makeUltVfx();
   private ship = new ShipVfx();
   private diveBusy = false;
   private queueThumbs(state: BattleState): void {
@@ -1029,11 +1034,19 @@ export class Battle3D {
       this.genesis.update(state, this.ground, 0, this.L.heavyFx);
       if (this.genesis.kick > 0) { this.kick = Math.min(1, this.kick + this.genesis.kick); this.genesis.kick = 0; }
     }
+    if (!NO_VFX && this.ultVfx.length) {
+      const ctx = { ground: this.ground, camera: this.camera, realTime, heavy: this.L.heavyFx, topOf: (u: UnitState) => this.topOf(u) };
+      for (const v of this.ultVfx) {
+        v.update(state, ctx);
+        if (v.kick > 0) { this.kick = Math.min(1, this.kick + v.kick); v.kick = 0; }
+      }
+    }
     // 4.71 아스테르: 하늘의 트와일라잇 · 지원이 내려올 자리
     this.ship.update(state, this.ground, this.camera, realTime);
     this.detectEvents(state);
     this.drawShots(state);
     this.drones.update(state, this.ground, (u) => this.topOf(u), realTime);
+    for (const tr of this.drones.trails) this.seg(tr[0], tr[1], tr[2], tr[3], tr[4], tr[5], this.zapC, 0.6 * tr[6], 4 * tr[6], 0.3);
     if (state.droneZaps?.length) this.drawZaps(state);
     this.drawPods(state, theme);
     if (this.crateMesh) this.drawCrates(state, realTime);
@@ -1368,6 +1381,7 @@ export class Battle3D {
     this.units.dispose();
     this.heroAura.dispose();
     this.genesis.dispose();
+    for (const v of this.ultVfx) v.dispose();
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.geometry) m.geometry.dispose();

@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { ATTACK_POSE as ATK, IDLE_POSE as IDL, gait, glowMat, idlePhase, lit, mesh, swingAt } from './frontierModels';
 import { kitOf, seg, type Kit } from './suitModel';
+import { frontRib, onFront, shieldBody, shieldRim, type ShieldForm } from './shieldKit';
 
 /** units3d 의 SHOOT_POSE 와 같은 값 (휘두르는 순간) */
 export const SWING_POSE = 2;
@@ -211,12 +212,32 @@ export function veloSquire(ph: number): THREE.Group {
   const hip = 0.92, lean = swing ? 0.12 : 0;
   const [shR, shL] = body(g, ph, k, { hip, thigh: 0.09, shin: 0.07, chest: 1.05, lean });
   helm(g, neckOf(hip, lean), k, 0.95, 1);
-  // 방패: 위가 넓고 아래가 뾰족한 육각 판, 청동 안판, 가운데 세로 열선
-  const at = V(0.36, 1.05, -0.22);
-  arm(g, shL, at.clone().add(V(-0.07, 0, 0.05)), k, 0.055, V(0, -0.06, -0.04));
-  g.add(mesh(slab([[-0.2, 0.36], [0.2, 0.36], [0.24, 0.1], [0.12, -0.3], [0, -0.42], [-0.12, -0.3], [-0.24, 0.1]], 0.05).rotateY(-Math.PI / 2), k.armor, at.x, at.y, at.z));
-  g.add(mesh(slab([[-0.16, 0.3], [0.16, 0.3], [0.19, 0.1], [0.09, -0.25], [0, -0.34], [-0.09, -0.25], [-0.19, 0.1]], 0.02).rotateY(-Math.PI / 2), k.plate, at.x + 0.03, at.y, at.z));
-  g.add(lit(new THREE.BoxGeometry(0.012, 0.5, 0.02), k.seam, at.x + 0.045, at.y, at.z));
+  // 방패: 위가 평평하고 아래가 뾰족한 문장형(히터) 방패. 흑철 판이 가로로 휘고, 도드라진 청동 테 · 위 띠 ·
+  // 가운데 청동 불꽃 문양(속에 불씨빛) · 문양 아래로 내려가는 능선 · 테의 징
+  const at = V(0.38, 1.05, -0.22);
+  arm(g, shL, at.clone().add(V(-0.09, 0, 0.05)), k, 0.055, V(0, -0.06, -0.04));
+  const S = new THREE.Group(); S.position.copy(at); S.rotation.y = 0.12; g.add(S);
+  const W = 0.235, R = 0.5, tip = Math.sqrt(R * R - (R - W) ** 2);
+  const f: ShieldForm = {
+    v0: -tip, v1: 0.36, thick: 0.045, rows: 12, cols: 4,
+    hw: (v) => v >= 0 ? W : Math.max(0, Math.sqrt(R * R - v * v) - (R - W)),
+    bulge: (u, v) => 0.06 * (1 - (u / W) ** 2) + 0.015 * (1 - ((v + 0.03) / 0.42) ** 2),
+  };
+  S.add(mesh(shieldBody(f, 0.012), k.armor));
+  S.add(mesh(shieldRim(f, 0.032, 0.02, 0.008), k.plate));
+  S.add(mesh(frontRib(f, [[-W + 0.03, 0.235], [W - 0.03, 0.235]], 0.045, 0.014), k.plate));             // 위 띠
+  for (const u of [-0.12, 0, 0.12]) S.add(onFront(f, mesh(new THREE.SphereGeometry(0.016, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2).rotateZ(-Math.PI / 2), k.plate), u, 0.3, 0.004));
+  S.add(mesh(frontRib(f, [[0, -0.16], [0, -0.36]], 0.03, 0.016), k.plate));                             // 아래 능선
+  // 불꽃 문양: 청동 바깥 불꽃 + 속의 불씨빛 불꽃
+  const flame = (sc: number) => new THREE.Shape([V2(0, -0.11), V2(0.07, -0.07), V2(0.085, 0.0), V2(0.05, 0.06), V2(0.055, 0.1), V2(0.02, 0.07), V2(0, 0.14), V2(-0.03, 0.06), V2(-0.06, 0.09), V2(-0.08, 0.01), V2(-0.065, -0.07)].map((p) => p.multiplyScalar(sc)));
+  const relief = (sc: number, d: number) => new THREE.ExtrudeGeometry(flame(sc), { depth: d, bevelEnabled: true, bevelSize: 0.008 * sc, bevelThickness: 0.006, bevelSegments: 1 }).rotateY(Math.PI / 2);
+  S.add(onFront(f, mesh(relief(1.15, 0.014), k.plate), 0, 0.03, -0.004));
+  S.add(onFront(f, lit(relief(0.6, 0.016), k.seam), 0, 0.015, 0.004));
+  // 테의 징 · 긁힌 자국
+  for (const [u, v] of [[-0.2, 0.33], [0.2, 0.33], [-0.205, -0.02], [0.205, -0.02], [-0.12, -0.27], [0.12, -0.27]] as const)
+    S.add(onFront(f, mesh(new THREE.SphereGeometry(0.013, 6, 4, 0, Math.PI * 2, 0, Math.PI / 2).rotateZ(-Math.PI / 2), k.plate), u, v, 0.014));
+  for (const [a, b] of [[[0.08, 0.17], [0.16, 0.1]], [[-0.15, -0.08], [-0.09, -0.15]]] as const)
+    S.add(mesh(frontRib(f, [a as [number, number], b as [number, number]], 0.008, 0.002), k.under));
   const hand = swing ? V(0.45, 1.15, 0.05) : V(0.2, 0.92, 0.28);
   const dir = swing ? V(0.7, 0.1, -0.7) : V(0.55, 0.75, 0.1);
   arm(g, shR, hand, k, 0.055, V(-0.04, -0.06, 0.04));
@@ -297,7 +318,7 @@ export function veloRider(ph: number): THREE.Group {
 /** 휘두르는 자세가 있는 모델 */
 export const SWING_UNITS = new Set(['vlo_squire', 'vlo_archer', 'vlo_rider']);
 /** 보병이지만 한 명만 크게 그리는 모델 (영웅) */
-export const SOLO_UNITS = new Set(['vlo_knight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'ion_shade', 'cha_hero', 'cha_thrall', 'cha_bonecaster', 'cha_wraith', 'exm_hero']);
+export const SOLO_UNITS = new Set(['vlo_knight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'ion_shade', 'cha_hero', 'cha_thrall', 'cha_bonecaster', 'cha_wraith', 'exm_hero', 'v07_heavyDropper']);
 /** 4.66 공격할 때 세 단계 자세를 보이는 영웅. 모델은 ph >= ATTACK_POSE 이면 (ph - ATTACK_POSE) 0·⅓·⅔ 단계 자세를 짓는다 */
 export const ATTACK_UNITS = new Set(['ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'exm_warden', 'exm_cannon', 'brn_colossus']);
 /** 4.67 공격 한 번에 걸리는 시간(초): 빠른 칼날은 짧게, 돌 거인은 묵직하게 */
@@ -327,6 +348,7 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   ves_larva: 0.34, ves_host: 0.86, ves_queen: 1.55,
   arc_swarmling: 0.73, arc_spawnling: 0.73, arc_hornbug: 0.87, arc_carrier: 1.08, arc_mother: 1.82,
   bor_colossus: 3.4, brn_colossus: 2.67, ign_giant: 2.4, en_cradle: 1.41, lin_spire: 2.17, mar_spout: 1.04, mag_crab: 0.73,
+  bor_lancer: 1.67, lgn_coverMech: 1.55,   // 새 다리 보행기 다시 지음 (모델에서 잰 값)
   mar_serpent: 3.5,   // 떠서 몸을 물결치는 수룡: 땅을 딛지 않으니 눈으로 맞춘 값
   exm_hero: 1.5, exm_warden: 1.36,   // 엑스마키나: 사람형 몸 걷기(키 ×1.24) · 성문 수호기 두 다리 (모델에서 잰 값)
   // 5.10 심층족 새 모양 (모델에서 잰 값)
@@ -341,4 +363,6 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   cd15_maw: 1.91, cd15_bog: 1.29, cd15_digger: 1.15, cd15_colossus: 1.15,
   cd_tendril: 0.53, cd_inker: 0.51, cd_bog: 1.29,
   cd_swallower: 0.61, cd_blackMother: 0.73,
+  // 5.26 사람 쪽 보행기 다시 지음: 딛는 걸음으로 바꿔 발이 미끄러지지 않게 (모델에서 잰 값)
+  vk_proto: 1.67, icl_siegeWalker: 1.44, v07_heavyDropper: 0.79,
 };

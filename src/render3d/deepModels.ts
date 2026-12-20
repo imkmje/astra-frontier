@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { ATTACK_POSE, IDLE_POSE, chitin, gait, glowMat, idlePhase, lit, mesh } from './frontierModels';
+import { frontPlate, frontPoint, frontRib, shieldBody, shieldRim, type ShieldForm } from './shieldKit';
 
 type Build = (ph: number) => THREE.Group;
 type V3 = THREE.Vector3;
@@ -787,21 +788,42 @@ const trsSlinger: Build = (ph) => {
   return g;
 };
 
-/** 굴 방패꾼: 넓고 낮은 몸, 앞에 굴 짐승 등딱지로 만든 큰 둥근 방패, 등딱지 가장자리를 따라 뼈 가시 */
+/**
+ * 굴 방패꾼: 넓고 낮은 몸, 앞에 굴 짐승 등딱지로 만든 큰 방패. 둥글게 부푼 검은 등딱지가 마디 다섯으로 겹쳐 있고
+ * 마디 끝마다 뼈 능선, 가장자리는 짐승 가죽 테와 바깥으로 휜 뼈 가시, 마디 가운데마다 울림빛 점.
+ */
 const trsShield: Build = (ph) => {
   const g = new THREE.Group(), m = trsMats();
   const y = 0.52 + Math.abs(sw(ph, 0.02, 2));
   g.add(mesh(ell(0.5, 0.3, 0.38), m.hd, -0.15, y + 0.06, 0));
   g.add(mesh(dome(0.5, 0.3, 0.4, 12, 4), m.dk, -0.15, y + 0.2, 0));
   blindHead(g, m, V(0.3, y + 0.35, 0), 0.85, sw(ph, 0.02, 2));
-  // 방패: 앞쪽에 세운 납작한 등딱지 (+x 를 향함)
-  const sh = new THREE.SphereGeometry(1, 14, 8, 0, TAU, 0, Math.PI / 2).scale(0.62, 0.16, 0.5).rotateZ(-Math.PI / 2);
-  g.add(mesh(sh, m.dk, 0.55, y + 0.3, 0));
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 6 - 0.5) * 2.6;
-    spike(g, V(0.6, y + 0.3 + Math.cos(a) * 0.55, Math.sin(a) * 0.45), V(0.3, Math.cos(a), Math.sin(a)), 0.16, 0.035, m.bn, 4);
+  // 방패 (+x 를 향함): 아래가 조금 좁은 달걀꼴, 가로·세로로 둥글게 부푼 등딱지
+  const S = new THREE.Group(); S.position.set(0.44, y + 0.3, 0); S.rotation.z = -0.06; g.add(S);
+  const H0 = -0.55, H1 = 0.62, W = 0.48;
+  const hw = (v: number) => { const t = (v - (H0 + H1) / 2) / ((H1 - H0) / 2); return W * Math.pow(Math.max(0, 1 - t * t), 0.62) * (1 - 0.12 * Math.max(0, -t)); };
+  const f: ShieldForm = { v0: H0, v1: H1, thick: 0.07, rows: 14, cols: 6, hw, bulge: (u, v) => 0.17 * (1 - (u / W) ** 2) * (1 - ((v - 0.04) / 0.7) ** 2) };
+  S.add(mesh(shieldBody(f, 0.02), m.dk));
+  S.add(mesh(shieldRim(f, 0.045, 0.028, 0.012), m.bn));
+  const seam = glow(TRS.glow, 1.5);
+  // 겹친 마디: 위에서 아래로 덮어 내려오는 판 다섯, 아래 끝마다 뼈 능선
+  const cuts = [0.5, 0.26, 0.02, -0.22, -0.42];
+  cuts.forEach((lo, i) => {
+    const hi = i === 0 ? H1 - 0.05 : cuts[i - 1] + 0.03;
+    const sub = { v0: lo, v1: hi, thick: 0.03, rows: 3, cols: 6, hw: (v: number) => Math.max(0, hw(v) - 0.06), lift: 0.006 * i };
+    S.add(mesh(frontPlate(f, sub, 0.012), m.dk));
+    const w0 = Math.max(0, hw(lo) - 0.08), line: Array<[number, number]> = [];
+    for (let k = 0; k <= 8; k++) { const u = -w0 + (2 * w0 * k) / 8; line.push([u, lo + 0.02 + 0.03 * (1 - (u / (w0 || 1)) ** 2)]); }
+    S.add(mesh(frontRib(f, line, 0.026, 0.018, 0.03 + 0.006 * i), m.hd));
+    // 마디 사이 틈에서 새는 울림빛 (가운데 쪽만)
+    S.add(lit(frontRib(f, line.slice(2, 7).map(([u, v]) => [u, v + 0.028] as [number, number]), 0.012, 0.004, 0.03 + 0.006 * i), seam));
+  });
+  // 가장자리 뼈 가시: 위·옆을 따라 바깥으로 (아래쪽엔 없음)
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 8 - 0.5) * 3.4, v = 0.04 + Math.cos(a) * 0.56, u = Math.sin(a) * 0.98 * hw(v);
+    const len = i % 2 ? 0.14 : 0.22;
+    spike(S, frontPoint(f, u, v, -0.02), V(0.35, Math.cos(a), Math.sin(a)), len, 0.04, m.bn, 5);
   }
-  g.add(lit(ell(0.05, 0.12, 0.05, 5, 4), m.gl, 0.72, y + 0.32, 0));
   legPairs(g, ph, [[0.2, 0.5, y - 0.04, 0.2, 0.55], [-0.15, -0.15, y - 0.04, 0.22, 0.62], [-0.45, -0.75, y - 0.04, 0.2, 0.55]], 0.36, 0.1, 0.05, m.hd, 0.2, 5);
   return g;
 };

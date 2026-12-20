@@ -20,7 +20,7 @@ document.body.appendChild(r.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc9a988);
 scene.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
 const sun = new THREE.DirectionalLight(0xffe2c0, 4.5); sun.position.set(-60, 80, 40); sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60 }); scene.add(sun);
+sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04; Object.assign(sun.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60 }); scene.add(sun);
 scene.add(new THREE.HemisphereLight(0xb0c0d8, 0x6a5040, 0.5));
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshStandardMaterial({ color: 0xb98a5c, roughness: 1 }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -58,6 +58,11 @@ if (q.get('turrets')) {
 if (q.get('suit')) {
   const { SUIT_DRAFTS } = await import('./suitDrafts');
   items.splice(0, items.length, ...SUIT_DRAFTS.map(([k, b]) => [k, () => b()] as [string, (ph?: number) => THREE.Object3D]));
+}
+// ?mech=1 : 사람 쪽 보행기 새 생김새 시안
+if (q.get('mech')) {
+  const { MECH_DRAFTS } = await import('./mechDrafts');
+  items.splice(0, items.length, ...MECH_DRAFTS.map(([k, b]) => [k, () => b()] as [string, (ph?: number) => THREE.Object3D]));
 }
 // ?knight=1 : 벨로 결투 기사 시안 (4.47)
 if (q.get('knight')) {

@@ -44,6 +44,12 @@ export class DroneFlock {
   private q = new THREE.Quaternion();
   private e = new THREE.Euler(0, 0, 0, 'YXZ');
   private one = new THREE.Vector3(1, 1, 1);
+  /** 5.26 집결·해산 비행: 병력 곁 ↔ 구조체 사이를 드론이 빛 꼬리를 끌며 날아간다 */
+  private flights: Flight[] = [];
+  private wasAway = { player: false, allyAI: false };
+  private gate: Record<'player' | 'allyAI', THREE.Vector3 | null> = { player: null, allyAI: null };
+  /** 이번 프레임 비행 꼬리 (battle3d 가 빛줄기로 그린다): [ax, ay, az, bx, by, bz, 세기] */
+  readonly trails: number[][] = [];
 
   constructor() {
     const hullMat = new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: 0.38, metalness: 0.75 });
@@ -64,11 +70,14 @@ export class DroneFlock {
     const storm = state.droneStorm && state.time < state.droneStorm.until ? state.droneStorm : null;
     let away: Record<string, boolean> | null = null;
     let c = 0;
+    this.trails.length = 0;
+    const returning = new Set<number>();
+    c = this.updateFlights(state, ground, topOf, t, c, returning);
     for (const u of state.units) {
       const n0 = u.stats.drone;
       if (!n0 || u.hp <= 0 || u.riftHeld) continue;
       away ??= { player: swarmAway(state, 'player'), allyAI: swarmAway(state, 'allyAI') };
-      if (away[u.controller]) continue;
+      if (away[u.controller] || returning.has(u.uid)) continue;
       const fast = !!storm && storm.owner === u.controller;
       const n = Math.min(DRONES_PER_UNIT, Math.floor(n0) * (fast ? 3 : 1));
       if (n <= 0 || c + n > MAX) continue;
@@ -106,7 +115,90 @@ export class DroneFlock {
     this.hull.count = c; this.glow.count = c; this.ring.count = c;
     for (const im of [this.hull, this.glow, this.ring]) im.instanceMatrix.needsUpdate = true;
   }
+
+  /** 병력 머리 위 n 기 가운데 i 번째 드론이 평소 도는 자리 */
+  private home(u: UnitState, i: number, n: number, t: number, ground: (x: number, z: number) => number, topOf: (u: UnitState) => number, out: THREE.Vector3): THREE.Vector3 {
+    const X = u.pos.x * S, Z = u.pos.y * S;
+    const R = Math.max(1.8, u.radius * S * 1.5), w = 1.5 * (u.uid % 2 ? 1 : -1);
+    const a = t * w + (u.uid % 7) + (i / n) * Math.PI * 2;
+    return out.set(X + Math.cos(a) * R, ground(X, Z) + topOf(u) + 1.3 + (i % 2) * 0.35, Z + Math.sin(a) * R);
+  }
+
+  /** 집결이 시작·끝나는 순간을 잡아 비행을 만들고, 날고 있는 드론을 그린다. 돌려주는 값 = 쓴 칸 수 */
+  private updateFlights(state: BattleState, ground: (x: number, z: number) => number, topOf: (u: UnitState) => number, t: number, c: number, returning: Set<number>): number {
+    for (const who of ['player', 'allyAI'] as const) {
+      const st = who === 'player' ? state.mechanic : state.ally?.mechanic;
+      const sw = st?.swarmUid !== undefined ? state.units.find((x) => x.uid === st.swarmUid && x.hp > 0) : undefined;
+      if (sw) {
+        const X = sw.pos.x * S, Z = sw.pos.y * S;
+        (this.gate[who] ??= new THREE.Vector3()).set(X, ground(X, Z) + topOf(sw) * 0.55, Z);
+      }
+      const now = !!sw;
+      if (now !== this.wasAway[who]) {
+        const g = this.gate[who];
+        if (g) {
+          let made = 0;
+          for (const u of state.units) {
+            if (u.controller !== who || u.hp <= 0 || !u.stats.drone || u.riftHeld) continue;
+            const n = Math.min(DRONES_PER_UNIT, Math.floor(u.stats.drone));
+            for (let i = 0; i < n && made < FLIGHT_MAX; i++, made++) {
+              const p = this.home(u, i, n, t, ground, topOf, new THREE.Vector3());
+              const off = new THREE.Vector3(Math.sin(u.uid * 3.1 + i * 2.3), Math.cos(u.uid * 1.7 + i * 1.9), Math.sin(u.uid + i * 4.1)).multiplyScalar(1.6);
+              const delay = (made % 12) * 0.04;
+              this.flights.push(now
+                ? { a: p, b: g.clone().add(off), t0: t + delay, dur: 0.75 + (i % 3) * 0.08, uid: -1, i, n, curl: (i % 2 ? 1 : -1) }
+                : { a: g.clone().add(off), b: p, t0: t + delay, dur: 0.85 + (i % 3) * 0.08, uid: u.uid, i, n, curl: (i % 2 ? 1 : -1) });
+            }
+          }
+        }
+        this.wasAway[who] = now;
+        if (!now) this.gate[who] = null;
+      }
+    }
+    if (!this.flights.length) return c;
+    const pos = new THREE.Vector3(), prev = new THREE.Vector3(), tgt = new THREE.Vector3();
+    const live: Flight[] = [];
+    for (const f of this.flights) {
+      const e0 = (t - f.t0) / f.dur;
+      if (e0 >= 1) continue;
+      live.push(f);
+      if (f.uid >= 0) returning.add(f.uid);
+      if (e0 < 0) {
+        if (f.uid >= 0) continue;   // 아직 떠나지 않은 드론은 제자리 (모이기 전)
+      }
+      const e = Math.max(0, e0);
+      // 돌아가는 드론은 움직이는 병력을 따라간다
+      let b = f.b;
+      if (f.uid >= 0) { const u = state.units.find((x) => x.uid === f.uid && x.hp > 0); if (u) b = this.home(u, f.i, f.n, t, ground, topOf, tgt); }
+      const at = (k: number, o: THREE.Vector3) => {
+        const s2 = k * k * (3 - 2 * k);
+        o.lerpVectors(f.a, b, s2);
+        const arc = Math.sin(Math.PI * k);
+        o.y += arc * 3.2;
+        o.x += arc * f.curl * 1.4 * (b.z - f.a.z) * 0.08;
+        o.z -= arc * f.curl * 1.4 * (b.x - f.a.x) * 0.08;
+        return o;
+      };
+      at(e, pos); at(Math.max(0, e - 0.14), prev);
+      if (c >= MAX) continue;
+      const dx = pos.x - prev.x, dz = pos.z - prev.z, dy = pos.y - prev.y;
+      this.e.set(0, -Math.atan2(dz, dx), Math.atan2(dy, Math.hypot(dx, dz) || 1e-3));
+      this.q.setFromEuler(this.e);
+      this.m.compose(pos, this.q, this.one);
+      this.hull.setMatrixAt(c, this.m); this.glow.setMatrixAt(c, this.m);
+      this.er.set(Math.PI / 2, t * 6 + f.i, 0); this.qr.setFromEuler(this.er);
+      this.m.compose(pos, this.qr, this.one); this.ring.setMatrixAt(c, this.m);
+      c++;
+      if (e > 0.02) this.trails.push([prev.x, prev.y, prev.z, pos.x, pos.y, pos.z, Math.sin(Math.PI * e)]);
+    }
+    this.flights = live;
+    return c;
+  }
 }
+
+interface Flight { a: THREE.Vector3; b: THREE.Vector3; t0: number; dur: number; uid: number; i: number; n: number; curl: number }
+/** 한 번에 날아가는 드론 수 상한 */
+const FLIGHT_MAX = 72;
 
 /** 그 쪽 드론이 집결 구조체로 떠나 있는가 */
 export function swarmAway(state: BattleState, who: 'player' | 'allyAI'): boolean {
