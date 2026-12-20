@@ -19,6 +19,7 @@ import { heaviestFoes, panFull, releaseScales } from './aurea';
 import { exitUnit, liveTraps, swallowable } from './rift';
 import { corrodedFoes, corrodeStacks, releaseChain } from './corrode';
 import { swarmUnit } from './drones';
+import { edgeCount, foesNearNet, netOn, releaseNet } from './nerve';
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const centroid = (us: UnitState[]): Vec2 => ({
@@ -350,6 +351,20 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       const boss = foes.some((e) => corrodeStacks(s, e) >= 8 && unitById.get(e.defId)?.tags.includes('boss'));
       const waited = st.chainFullAt !== undefined && s.time - st.chainFullAt > 10;
       if (deep >= 5 || total >= 40 || boss || (waited && total >= 12)) return releaseChain(s, ctx, who).ok;
+      return false;
+    }
+    case 'lightningNet': {
+      // (5.23) 번개 그물: 실 위(30 안)에 적이 다섯 이상이거나, 실이 많고(8가닥 이상) 실 곁(120 안)에 적이 셋 이상이면 켠다.
+      // 가득 찬 채 8초 넘게 기다렸으면 실 곁(80 안)에 적이 둘만 있어도 켠다 (충전을 놀리지 않게)
+      if (st.charge < 1 || netOn(s, who)) return false;
+      if (st.netFullAt === undefined) st.netFullAt = s.time;
+      const waited = s.time - st.netFullAt > 8;
+      const on = foesNearNet(s, who, 30);
+      if (on >= 5 || (edgeCount(s, who) >= 8 && foesNearNet(s, who, 120) >= 3) || (waited && foesNearNet(s, who, 80) >= 2)) {
+        const ok = releaseNet(s, who).ok;
+        if (ok) st.netFullAt = undefined;
+        return ok;
+      }
       return false;
     }
     case 'scales': {

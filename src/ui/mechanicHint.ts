@@ -93,6 +93,12 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'bell-ready', now: true, title: '흐느끼는 종 준비 완료', text: '깜빡이는 [종 세우기]를 누른 뒤, 내 병력이 싸우는 곳 가까이를 누르세요. 종이 서면 지도에서 그 종을 직접 누르거나 장치 단추를 눌러 울립니다. 종소리를 들은 적은 겁에 질려 달아나고, 공포가 풀린 뒤에도 한동안 피해를 더 받습니다.' }
         : { key: 'bell-charge', now: false, title: '오연의 고유 장치: 흐느끼는 종', text: '[흐느끼는 종] 막대가 다 차면 싸우는 곳에 장례 종을 세울 수 있어요(최대 2개). 병력을 한꺼번에 몰고 다녀도 괜찮아요. 적이 몰려들면 종을 눌러 울리기만 하면 됩니다.' };
+    case 'lightningNet': {
+      const n = (s.nerve?.player?.edges.length ?? 0) / 2;
+      return s.mechanic.charge >= 1 && n > 0
+        ? { key: 'net-ready', now: true, title: '번개 그물 준비 완료', text: `깜빡이는 [번개 그물]을 누르세요(조준 없음). 지금 이어진 신경 실 ${n}가닥이 6초 동안 번개로 타올라, 실 위를 지나는 적을 태웁니다. 적이 내 병력 사이로 파고들 때 누를수록 셉니다.` }
+        : { key: 'net-charge', now: false, title: '실라의 고유 장치: 번개 그물', text: '서로 160 안에 있는 내 병력은 저절로 진주빛 신경 실로 이어지고, 실 한 가닥마다 덜 맞습니다(4가닥까지). [번개 그물] 막대가 다 차면 눌러서 모든 실을 번개로 바꾸세요. 병력을 너무 뭉치지 말고 조금 벌려 세우면 그물이 넓어집니다.' };
+    }
     case 'crystalChain': {
       const n = s.units.filter((u) => u.side === 'enemy' && u.hp > 0 && (u.corrode?.n ?? 0) >= 1 && s.time - (u.corrode?.at ?? -99) < 8).length;
       return s.mechanic.charge >= 1 && n > 0

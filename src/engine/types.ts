@@ -59,6 +59,8 @@ export type StatKey =
   | 'halo'                 // 5.8 후광 (천인): 곁(150)의 아군이 받는 피해가 이 비율만큼 준다
   | 'dread'                // 5.13 종지기 (오연): 공포·겁먹음에 걸린 적을 칠 때 피해가 이 비율만큼 더
   | 'stakeReach'           // 5.14 울림 말뚝 (테레스): 말뚝 곁의 적을 노릴 때 사거리가 이만큼 더
+  | 'nerveLink'            // 5.23 신경 실 (실라): 곁의 내 병력과 실 하나로 이어질 때마다 받는 피해가 이 비율만큼 준다 (실 4가닥까지)
+  | 'nerveReach'           // 5.23 신경 실 (실라): 실이 닿는 거리에 이만큼 더 (기본 160)
   | 'drone'                // 5.22 흩어진 몸 (볼코바): 병력에 붙어 함께 쏘는 드론 수 (드론마다 1초에 DRONE_HIT 피해)
   | 'corrode'              // 5.21 잠식 탄 (에반): 맞힌 적에게 잠식을 이만큼 겹으로 쌓는다 (최대 10겹, 가득 차면 받는 피해 +15%)
   | 'buildTime' | 'unitCost'
@@ -223,6 +225,10 @@ export interface UnitStats {
   corrode?: number;
   /** 5.22 흩어진 몸 (볼코바): 병력에 붙어 함께 쏘는 드론 수 */
   drone?: number;
+  /** 5.23 신경 실 (실라): 실 한 가닥마다 받는 피해 감소 비율 */
+  nerveLink?: number;
+  /** 5.23 신경 실 (실라): 실이 기본(160)보다 더 닿는 거리 (거대 직조충 100) */
+  nerveReach?: number;
   healRange?: number;
   sightRange?: number;
   /** 받는 피해 배율. 데이터에 적지 않는다: 'damageTaken' 수정자로만 바뀐다 (기본 1) */
@@ -413,6 +419,14 @@ export type Effect =
   | { kind: 'sporeStorm'; duration: number; mul: number; passRadius: number; perStack: number; spreadRadius: number }
   /** 5.22 군집 폭풍 (볼코바 궁극기): duration 초 동안 병력에 붙은 드론의 사격이 mul 배. interval 초마다 드론 bolts 발이
    *  내 병력 곁(reach)에 보이는 적들에게 흩어져 날아가 발마다 boltDamage 피해 */
+  /** 5.23 거미줄 투척 (실라): 반지름 안 적이 seconds 초 동안 그 자리에 묶인다(움직이지 못함, 공격은 함). 보스는 0.4배 */
+  | { kind: 'web'; radius: number; seconds: number }
+  /** 5.23 신경 자극 (실라): 지금 신경 실로 이어진 내 병력의 공격 속도가 duration 초 동안 attackSpeed 만큼 빨라진다 */
+  | { kind: 'nerveSpur'; duration: number; attackSpeed: number }
+  /** 5.23 고치 감싸기 (실라): 체력 비율이 가장 낮은 내 병력 count 기에 최대 체력의 shield 만큼 보호막(duration 초) */
+  | { kind: 'cocoonWrap'; count: number; shield: number; duration: number }
+  /** 5.23 전 군체 동기화 (실라 궁극기): duration 초 동안 내 병력이 거리와 상관없이 모두 이어지고(실 감소 최대), 번개 그물이 mul 배 피해로 켜진다 */
+  | { kind: 'hiveSync'; duration: number; mul: number }
   | { kind: 'droneStorm'; duration: number; mul: number; interval: number; bolts: number; boltDamage: number; reach: number }
   | { kind: 'buff'; modifiers: StatModifier[]; duration: number; radius?: number /* 생략 시 전역 */ }
   | { kind: 'heal'; amount: number; radius?: number; filter?: UnitFilter }
@@ -772,6 +786,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   | { type: 'crystalChain'; recharge: number; perStack: number; spreadRadius: number; spreadRatio: number }
   /** 5.22 집결 (볼코바): 충전(recharge)이 차면 아군 곁(maxDistance)의 한 곳에 모든 드론이 모여 구조체(unitId)가 되어 duration 초 싸운다.
    *  크기 = 드론 수(minDrones~maxDrones) ÷ 12 × power 배 (체력·공격력). 모여 있는 동안 병력의 드론은 쏘지 않는다 */
+  /** 5.23 번개 그물 (실라): 충전(recharge)이 차면 조준 없이 누른다. duration 초 동안 모든 신경 실이 번개가 되어, 실 위(폭 width)의 적이 초당 dps 피해를 받는다 */
+  | { type: 'lightningNet'; recharge: number; duration: number; dps: number; width: number }
   | { type: 'droneSwarm'; unitId: Id; recharge: number; maxDistance: number; duration: number; minDrones: number; maxDrones: number; power: number }
   | { type: 'riftTrap'; trapId: Id; exitId: Id; recharge: number; maxDistance: number; maxTraps: number; radius: number; capacity: number;
       reopen: number; daze: number; bigSlow: number; lock: number }
@@ -1201,6 +1217,8 @@ export interface MechanicState {
   chainFullAt?: number;
   /** 5.22 집결 (볼코바): 지금 모여 있는 구조체 uid · 그 크기(드론 수) */
   swarmUid?: number;
+  /** 5.23 번개 그물 (실라): 충전이 가득 찬 때 (봇이 너무 오래 놀리지 않게) */
+  netFullAt?: number;
   swarmDrones?: number;
   /** 5.14 울림 말뚝 (테레스): 박은 말뚝 uid (오래된 것부터) */
   stakes?: number[];
@@ -1541,6 +1559,9 @@ export interface UnitState {
   fearUntil?: number;
   /** 5.15 저울추 수호기: 지금 받는 피해를 이만큼 줄인다 (곁의 다친 아군 수로 0.5초마다 다시 셈) */
   weightGuard?: number;
+  /** 5.23 신경 실 (실라): 이어진 실 가닥 수(최대 4)와 그만큼 줄어드는 받는 피해 비율 */
+  nerveLinks?: number;
+  nerveGuard?: number;
   fearFrom?: Vec2;
   /** 5.16 틈 덫에 삼켜져 틈 속에 있다 (보이지 않고 맞지 않으며 움직이지 못한다). releaseAt 뒤 출구가 잠겨 있지 않으면 나온다 */
   riftHeld?: {
@@ -1811,6 +1832,10 @@ export interface BattleState {
   corrodeStorm?: { until: number; mul: number; pass: number };
   /** 5.22 군집 폭풍 (볼코바 궁극기): 이 시각까지 owner 병력의 드론 사격이 mul 배 */
   droneStorm?: { until: number; mul: number; owner: MechanicOwner };
+  /** 5.23 신경 실 (실라): 쪽마다 지금 이어진 실(uid 짝을 납작하게)과 번개 그물·동기화 상태 */
+  nerve?: Partial<Record<MechanicOwner, NerveNet>>;
+  /** 5.23 신경 실을 다시 잇는 다음 때 */
+  nerveNext?: number;
   /** 5.22 드론 레이저 그림 (짧게 남는 선). 엔진 계산에는 쓰지 않는다 */
   droneZaps?: Array<{ ax: number; ay: number; bx: number; by: number; at: number; big?: boolean }>;
   /** 5.22 드론 사격 다음 차례 */
@@ -2023,4 +2048,19 @@ export interface Phase3State {
   creeps: Array<{ uid: number; x: number; y: number; r: number; max: number; alive: boolean; drainPct: number; healPct: number; grow: number; retract: number }>;
   /** 다음 번짐 피해·회복 시각 */
   creepTickAt: number;
+}
+
+/** 5.23 신경 실 (실라): 한 쪽(플레이어·AI 아군)의 실과 번개 그물 */
+export interface NerveNet {
+  /** 이어진 실: [uidA, uidB, uidA, uidB, ...] */
+  edges: number[];
+  /** 번개 그물이 켜져 있는 때까지 · 초당 피해 · 폭 */
+  netUntil?: number;
+  netDps?: number;
+  netWidth?: number;
+  /** 전 군체 동기화 (궁극기): 이 때까지 모두 이어지고 번개가 mul 배 */
+  syncUntil?: number;
+  syncMul?: number;
+  /** 번개 그물이 맞힌 적 수 (도전 과제·결과 집계) */
+  netHits?: number;
 }

@@ -87,6 +87,7 @@ export function scaleUltEffect(e: Effect, mul: number, /** 레벨 × 장 보정 
     case 'banish': return { ...e, bossSec: e.bossSec * d };
     case 'sporeStorm': return { ...e, duration: e.duration * d };
     case 'droneStorm': return { ...e, duration: e.duration * d };
+    case 'hiveSync': return { ...e, duration: e.duration * d };
     case 'daze': return { ...e, seconds: e.seconds * d };
     case 'spawnUnits': return e.life ? { ...e, life: e.life * d } : e;
     default: return e;

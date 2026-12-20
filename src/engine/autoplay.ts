@@ -91,7 +91,7 @@ export function autoUpgrade(s: BattleState): boolean {
 
 /* ───────────── 자동 스킬 ───────────── */
 
-const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip']);
+const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web']);
 
 function autoCast(s: BattleState, ctx: BattleCtx): void {
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
@@ -225,7 +225,9 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
         return n >= 2 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
       }
     }
-    if (kinds.has('heal')) return hurtCount(mine) >= 3 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+    if (kinds.has('heal') || kinds.has('cocoonWrap')) return hurtCount(mine) >= 3 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+    // 5.23 신경 자극 (실라): 실로 이어진 병력이 다섯 넘게 맞붙었을 때
+    if (kinds.has('nerveSpur')) return engaged(mine.filter((u) => (u.nerveLinks ?? 0) > 0), foes).length >= 5 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     if (kinds.has('buff') || kinds.has('spawnUnits')) return engaged(mine, foes).length >= 5 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     return null;
   }

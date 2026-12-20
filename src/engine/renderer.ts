@@ -1733,6 +1733,68 @@ function drawPhase3(ctx: CanvasRenderingContext2D, mission: MissionDef, state: B
  * 3D 화면 위 2D 덧그림(체력 막대·떠오르는 숫자·끌어 선택 상자·번쩍임).
  * project: 월드 px + 높이(m) → 화면 CSS px (화면 밖이면 null)
  */
+/** 5.23 신경 실 그림: 그리는 가닥 수 상한 (평소 · 번개) */
+const NERVE_DRAW_MAX = 90;
+const NERVE_BOLT_MAX = 140;
+/** 그림용 흔들림 (같은 때·같은 가닥이면 같은 값) */
+const jit = (a: number, b: number): number => { const v = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return v - Math.floor(v) - 0.5; };
+function drawNerve(
+  ctx: CanvasRenderingContext2D, state: BattleState, vp: Viewport,
+  project: (x: number, y: number, h: number) => { x: number; y: number } | null,
+): void {
+  const nets = state.nerve;
+  if (!nets) return;
+  let byUid: Map<number, UnitState> | null = null;
+  const off = (p: { x: number; y: number }) => p.x < -60 || p.y < -60 || p.x > vp.width + 60 || p.y > vp.height + 60;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const who of ['player', 'allyAI'] as const) {
+    const net = nets[who];
+    if (!net || !net.edges.length) continue;
+    byUid ??= new Map(state.units.filter((u) => u.hp > 0).map((u) => [u.uid, u]));
+    const sync = (net.syncUntil ?? -1) > state.time;
+    const live = sync || (net.netUntil ?? -1) > state.time;
+    const e = net.edges;
+    const max = (live ? NERVE_BOLT_MAX : NERVE_DRAW_MAX) * 2;
+    const frame = Math.floor(state.time * 18);
+    for (let i = 0, drawn = 0; i < e.length && drawn < max; i += 2) {
+      const ua = byUid.get(e[i]), ub = byUid.get(e[i + 1]);
+      if (!ua || !ub) continue;
+      const a = project(ua.pos.x, ua.pos.y, 0.6), b = project(ub.pos.x, ub.pos.y, 0.6);
+      if (!a || !b || (off(a) && off(b))) continue;
+      drawn += 2;
+      if (!live) {
+        // 평소: 가는 진주빛 실 한 올 (살짝 처진 곡선)
+        ctx.globalAlpha = 0.16;
+        ctx.strokeStyle = '#f4f0e6';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y);
+        ctx.quadraticCurveTo((a.x + b.x) / 2, (a.y + b.y) / 2 + 4, b.x, b.y);
+        ctx.stroke();
+        continue;
+      }
+      // 번개: 마디 다섯의 꺾인 선. 아래에 옅은 금빛 테, 위에 밝은 진주빛 심
+      const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1;
+      const nx = -dy / L, ny = dx / L, amp = Math.min(9, 3 + L * 0.06);
+      const pts: Array<[number, number]> = [[a.x, a.y]];
+      for (let k = 1; k < 5; k++) {
+        const t = k / 5, o = jit(frame + i, k) * 2 * amp;
+        pts.push([a.x + dx * t + nx * o, a.y + dy * t + ny * o]);
+      }
+      pts.push([b.x, b.y]);
+      const path = () => { ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k][0], pts[k][1]); ctx.stroke(); };
+      ctx.globalAlpha = sync ? 0.32 : 0.24;
+      ctx.strokeStyle = '#ffd98a';
+      ctx.lineWidth = sync ? 5 : 4;
+      path();
+      ctx.globalAlpha = 0.92;
+      ctx.strokeStyle = (frame + i) % 7 === 0 ? '#ffffff' : '#f6f2e8';
+      ctx.lineWidth = sync ? 1.9 : 1.5;
+      path();
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
 /** 5.22 집결 중이면 그 쪽 병력의 드론은 떠나 있다 (그림용: 상태를 바꾸지 않는다) */
 function swarmAway(state: BattleState, who: 'player' | 'allyAI'): boolean {
   const st = who === 'player' ? state.mechanic : state.ally?.mechanic;
@@ -1865,6 +1927,8 @@ export function renderScreenOverlay(
     }
     ctx.globalAlpha = 1;
   }
+  // 5.23 신경 실 (실라): 평소엔 아주 옅은 진주빛 실, 번개 그물·동기화 중엔 금빛 테를 두른 진주빛 번개
+  if (state.nerve) drawNerve(ctx, state, vp, project);
   if (state.floatTexts.length) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     for (const f of state.floatTexts) {

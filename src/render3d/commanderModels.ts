@@ -2472,6 +2472,84 @@ function vkSwarm(ph: number): THREE.Group {
   return g;
 }
 
+/* ───────────── 실라 (5.23 「신경 직조자」): 검은 윤기 갑각 거미 떼. 마디마다 진주빛 신경이 비치고, 실샘에서 빛나는 실이 늘어진다 ───────────── */
+const slShell = () => chitin(0x121116);
+const slPlate = () => chitin(0x24222a);
+const pearlGlow = (k = 2.2) => glowMat(0xf2ecdc, k);
+/** 거미 몸: 앞몸(머리가슴) + 뒷몸(배), 배 위에 진주빛 신경 무늬, 앞몸에 눈 여럿, 다리 네 쌍 */
+function spiderBody(g: THREE.Group, ph: number, o: { size: number; y: number; abdomen?: number; stride?: number; seed?: number }): void {
+  const k = o.size, y = o.y, ab = o.abdomen ?? 1, sh = slShell(), pl = slPlate(), gl = pearlGlow();
+  g.add(mesh(bumpy(sphere(0.55 * k, 0.32 * k, 0.45 * k), 0.06 * k, 4, 3 + (o.seed ?? 0)), sh, 0.35 * k, y, 0));             // 머리가슴
+  g.add(mesh(bumpy(sphere(0.75 * k * ab, 0.55 * k * ab, 0.6 * k * ab, 18, 12), 0.05 * k, 3, 5 + (o.seed ?? 0)), sh, -0.6 * k * ab, y + 0.15 * k, 0)); // 배
+  g.add(mesh(sphere(0.5 * k * ab, 0.12 * k, 0.4 * k * ab, 14, 8), pl, -0.6 * k * ab, y + 0.58 * k * ab, 0));               // 등판
+  // 배 위 신경 무늬: 가운데 줄 하나와 갈래 셋
+  g.add(lit(new THREE.CylinderGeometry(0.025 * k, 0.025 * k, 0.9 * k * ab, 6).rotateZ(Math.PI / 2), gl, -0.6 * k * ab, y + 0.68 * k * ab, 0));
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
+    const b = new THREE.CylinderGeometry(0.018 * k, 0.018 * k, 0.32 * k * ab, 5).rotateX(Math.PI / 2).rotateY(s * 0.6);
+    g.add(lit(b, gl, (-0.25 - i * 0.3) * k * ab, y + 0.62 * k * ab, s * 0.16 * k * ab));
+  }
+  // 눈: 앞쪽에 작은 진주빛 점 여섯
+  for (const [dx, dy, dz] of [[0.82, 0.12, 0.08], [0.82, 0.12, -0.08], [0.76, 0.2, 0.16], [0.76, 0.2, -0.16], [0.7, 0.26, 0.05], [0.7, 0.26, -0.05]]) {
+    g.add(lit(sphere(0.035 * k, 0.035 * k, 0.035 * k, 6, 4), gl, dx * k, y + dy * k, dz * k));
+  }
+  // 턱
+  for (const s of [-1, 1]) g.add(mesh(new THREE.ConeGeometry(0.05 * k, 0.22 * k, 5).rotateZ(-Math.PI / 2 - 0.5), pl, 0.92 * k, y - 0.1 * k, s * 0.07 * k));
+  // 실샘에서 땅으로 늘어진 빛나는 실 한 올
+  g.add(lit(new THREE.CylinderGeometry(0.012 * k, 0.012 * k, y + 0.1 * k, 4), pearlGlow(1.6), -1.3 * k * ab, (y + 0.1 * k) / 2, 0));
+  legs(g, ph, [0.55 * k, 0.4 * k, 0.2 * k, 0.02 * k], y, 0.3 * k, 1.15 * k, 0.75 * k, 0.045 * k, sh, o.stride ?? 0.2);
+}
+
+/** 실뜨기 거미: 작고 다리가 긴 날랜 거미 */
+function slSpinner(ph: number): THREE.Group {
+  const g = new THREE.Group();
+  const bob = ph >= 0 ? Math.abs(Math.sin(ph * Math.PI * 4)) * 0.06 : 0;
+  spiderBody(g, ph, { size: 0.8, y: 0.55 + bob, abdomen: 0.85, stride: 0.22 });
+  return g;
+}
+/** 거미줄 사수: 배가 크게 부풀고 실샘이 뒤로 길게 뻗어 실 뭉치를 쏜다 */
+function slWebber(ph: number): THREE.Group {
+  const g = new THREE.Group();
+  const y = 0.7 + (ph >= 0 ? Math.abs(Math.sin(ph * Math.PI * 2)) * 0.04 : 0);
+  spiderBody(g, ph, { size: 0.9, y, abdomen: 1.2, seed: 2 });
+  // 위로 치켜든 실샘 포신과 끝에 맺힌 실 뭉치
+  limb(g, V(-1.1, y + 0.55, 0), V(-0.9, y + 1.05, 0), 0.1, 0.06, slPlate(), 6);
+  limb(g, V(-0.9, y + 1.05, 0), V(-0.4, y + 1.25, 0), 0.06, 0.05, slPlate(), 6);
+  g.add(lit(bumpy(sphere(0.13, 0.13, 0.13, 10, 8), 0.03, 4, 4), pearlGlow(2.4), -0.32, y + 1.27, 0));
+  return g;
+}
+/** 고치 수호충: 둥글고 낮은 거미가 등에 두꺼운 실 고치를 짊어졌다 */
+function slCocoon(ph: number): THREE.Group {
+  const g = new THREE.Group();
+  const y = 0.75 + (ph >= 0 ? Math.abs(Math.sin(ph * Math.PI * 2)) * 0.03 : 0);
+  spiderBody(g, ph, { size: 1.05, y, abdomen: 1, seed: 4, stride: 0.16 });
+  const silk = kitMat(new THREE.MeshStandardMaterial({ color: 0xd8d2c2, roughness: 0.9, metalness: 0, emissive: 0x5a5444, emissiveIntensity: 0.4 }));
+  const c = mesh(bumpy(sphere(0.62, 0.5, 0.55, 18, 12), 0.05, 6, 11), silk, -0.45, y + 0.9, 0);
+  g.add(c);
+  // 고치를 감은 실 띠
+  for (let i = 0; i < 4; i++) g.add(mesh(new THREE.TorusGeometry(1, 0.03, 4, 18).rotateY(Math.PI / 2).scale(1, 0.48 - Math.abs(i - 1.5) * 0.08, 0.53 - Math.abs(i - 1.5) * 0.08), silk, -0.8 + i * 0.24, y + 0.9, 0));
+  g.add(lit(sphere(0.16, 0.12, 0.14, 10, 6), pearlGlow(1.4), -0.45, y + 1.3, 0));     // 고치 속에서 비치는 빛
+  // 앞을 막는 갑각 앞다리 한 쌍
+  for (const s of [-1, 1]) { limb(g, V(0.7, y, s * 0.3), V(1.15, y + 0.35, s * 0.45), 0.08, 0.06, slShell(), 6); limb(g, V(1.15, y + 0.35, s * 0.45), V(1.45, 0.1, s * 0.4), 0.06, 0.02, slShell(), 6); }
+  return g;
+}
+/** 거대 직조충: 집채만 한 거미. 등에 실을 감는 진주빛 실패 기둥 둘, 다리 끝마다 실이 늘어진다 */
+function slWeaver(ph: number): THREE.Group {
+  const g = new THREE.Group();
+  const y = 1.7 + (ph >= 0 ? Math.abs(Math.sin(ph * Math.PI * 2)) * 0.06 : 0);
+  spiderBody(g, ph, { size: 2.1, y, abdomen: 1.1, seed: 7, stride: 0.3 });
+  const gl = pearlGlow(2.6), pl = slPlate();
+  for (const s of [-1, 1]) {
+    g.add(mesh(new THREE.CylinderGeometry(0.12, 0.16, 0.9, 8), pl, -1.0, y + 1.6, s * 0.45));
+    g.add(lit(new THREE.TorusGeometry(0.2, 0.05, 6, 16).rotateX(Math.PI / 2), gl, -1.0, y + 1.75, s * 0.45));
+    g.add(lit(new THREE.TorusGeometry(0.2, 0.05, 6, 16).rotateX(Math.PI / 2), gl, -1.0, y + 1.5, s * 0.45));
+  }
+  // 두 실패 사이에 걸린 신경 실
+  g.add(lit(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 4).rotateX(Math.PI / 2), gl, -1.0, y + 1.95, 0));
+  // 다리 끝에서 늘어진 실 몇 올
+  for (const [x, z] of [[1.9, 2.0], [1.2, -2.2], [-0.5, 2.3], [0.3, -2.3]]) g.add(lit(new THREE.CylinderGeometry(0.015, 0.015, 0.9, 4), pearlGlow(1.5), x, 0.45, z));
+  return g;
+}
+
 /* ───────────── 아이언클레드 (포격 기갑): 올리브 장갑, 주황 표시등 ───────────── */
 const IC: Livery = { hull: 0x7d7f5c, dark: 0x3e4034, trim: 0xa39a72, glow: 0xf0a03c };
 
@@ -3452,6 +3530,10 @@ export const COMMANDER_MODELS: Record<string, Build> = {
   ev_charger: evCharger,
   ev_flamer: evFlamer,
   ev_hulk: evHulk,
+  sl_spinner: slSpinner,
+  sl_webber: slWebber,
+  sl_cocoon: slCocoon,
+  sl_weaver: slWeaver,
   vlo_knight: veloKnight,
   vlo_squire: veloSquire,
   vlo_archer: veloArcher,

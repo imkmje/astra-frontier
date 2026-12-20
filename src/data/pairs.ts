@@ -124,6 +124,16 @@ export const COMMANDER_PAIRS: CommanderPair[] = [
     lines: ['볼코바 박사님, 군체도 서로의 신호로 한 몸처럼 움직여요. 박사님 드론들처럼요.', '그렇다면 나는 군체에 가까운 셈이군. 기록해 두지. 관찰 대상 1번, 나.'],
     trait: { name: '바꿔 읽은 기록', description: '모든 병력 재생 초당 +0.2%, 스킬 재사용 -5%',
       modifiers: [{ stat: 'regen', op: 'add', value: 0.002 }, { stat: 'skillCooldown', op: 'mul', value: -0.05 }] } },
+  { id: 'pr_motherThread', a: 'arche', b: 'silla', kind: '전우',
+    bond: '군체의 어미와, 어미의 목소리를 온 군체에 실어 나르는 실.',
+    lines: ['실라… 우리의 말을 멀리까지 전해 줘. 오래된 정원의 노래도.', '…다 이어 둘게. 어미의 목소리, 하나도 끊기지 않게.'],
+    trait: { name: '어미의 신경망', description: '생체 병력 받는 피해 -4%, 이동 속도 +4%',
+      modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.04, filter: { tagsAny: ['bio'] } }, { stat: 'moveSpeed', op: 'mul', value: 0.04, filter: { tagsAny: ['bio'] } }] } },
+  { id: 'pr_wovenVoice', a: 'evan', b: 'silla', kind: '숙적',
+    bond: '머릿속에 군체의 목소리를 짜 넣은 거미와, 그 실을 끝내 끊어 내려는 소대장.',
+    lines: ['…에반. 아직 들리지? 내가 짠 실이야. 너도 이어져 있어.', '들린다. 그래서 안다. 네 실이 어디서 끊기는지.'],
+    trait: { name: '엉킨 실', description: '모든 병력 공격력 +4%, 공격 속도 +3%',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.04 }, { stat: 'attackCooldown', op: 'mul', value: -0.03 }] } },
 ];
 
 /** 주력·부관 두 사람이 이루는 조합 (없으면 undefined) */

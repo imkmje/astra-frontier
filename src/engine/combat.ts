@@ -93,6 +93,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.corrode) dmg *= corrodeMul(s, u);
   // 5.15 저울추 수호기 (아우레아): 곁의 다친 아군이 많을수록 덜 맞는다
   if (u.weightGuard) dmg *= 1 - u.weightGuard;
+  // 5.23 신경 실 (실라): 이어진 실 가닥마다 덜 맞는다
+  if (u.nerveGuard) dmg *= 1 - u.nerveGuard;
   // 5.16 굴절 (미로 굴절 사수): 어지러운 적은 더 아프게 맞는다
   if (u.dazedUntil !== undefined && u.dazedUntil > s.time && attackerUid !== null && attackerUid >= 0) {
     const by = s.units.find((x) => x.uid === attackerUid);

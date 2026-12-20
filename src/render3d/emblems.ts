@@ -135,6 +135,16 @@ export const EMBLEMS: Record<string, Draw> = {
   // 장례 종: 종 몸통 + 종 입 테 + 추 + 양옆으로 퍼지는 울림 두 겹 (5.13 오연)
   oyeon: () => [poly([[-0.14, 0.62], [0.14, 0.62], [0.26, 0.4], [0.32, -0.05], [0.44, -0.3], [-0.44, -0.3], [-0.32, -0.05], [-0.26, 0.4]]), bar(0, -0.36, 1.0, 0.1), disc(0.1, 0, -0.52), arc(0.82, 0.72, -0.7, 0.7), arc(0.82, 0.72, Math.PI - 0.7, Math.PI + 0.7), arc(1.0, 0.92, -0.5, 0.5), arc(1.0, 0.92, Math.PI - 0.5, Math.PI + 0.5)],
   // 세로로 꽂힌 뼈 작살 + 작살촉 + 땅에 퍼지는 울림 두 겹 (5.14 테레스)
+  // 거미줄: 육각 실 고리 둘 + 바큇살 여섯 + 가운데 작은 거미 몸 (5.23 실라)
+  silla: () => {
+    const hex = (r: number): Array<[number, number]> => Array.from({ length: 6 }, (_, i) => [Math.cos(Math.PI / 6 + (i * Math.PI) / 3) * r, Math.sin(Math.PI / 6 + (i * Math.PI) / 3) * r] as [number, number]);
+    const hexRing = (r1: number, r0: number) => poly(hex(r1), [hex(r0).reverse()]);
+    return [
+      hexRing(0.95, 0.87), hexRing(0.6, 0.53),
+      ...Array.from({ length: 6 }, (_, i) => bar(Math.cos(Math.PI / 6 + (i * Math.PI) / 3) * 0.52, Math.sin(Math.PI / 6 + (i * Math.PI) / 3) * 0.52, 0.84, 0.07, Math.PI / 6 + (i * Math.PI) / 3)),
+      disc(0.17, 0, -0.04), disc(0.11, 0, 0.2),
+    ];
+  },
   // 소대장 계급 갈매기 둘 위로 돋아난 호박 결정 셋 (5.21 에반)
   evan: () => [
     chevron(-0.35, 0.8, 0.22, 0.42), chevron(-0.78, 0.8, 0.22, 0.42),

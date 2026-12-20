@@ -50,6 +50,10 @@ function effectText(e: Effect): string {
     case 'daze': return `어지럼 ${e.seconds}초`;
     case 'banish': return `다른 차원으로 ${e.duration}초 (최대 ${e.max}기) · 돌아오며 최대 체력 -${Math.round(e.hpLoss * 100)}%`;
     case 'droneStorm': return `군집 폭풍 ${e.duration}초 · 드론 사격 ${e.mul}배 · ${e.interval}초마다 ${e.bolts}발`;
+    case 'web': return `묶기 ${e.seconds}초`;
+    case 'nerveSpur': return `이어진 병력 공격 속도 +${Math.round(e.attackSpeed * 100)}% ${e.duration}초`;
+    case 'cocoonWrap': return `약한 병력 ${e.count}기 보호막 ${Math.round(e.shield * 100)}% ${e.duration}초`;
+    case 'hiveSync': return `전 군체 동기화 ${e.duration}초 · 번개 그물 ${e.mul}배`;
     case 'sporeStorm': return `포자 폭풍 ${e.duration}초 · 잠식 ${e.mul}배 · 끝나면 모두 터짐`;
     case 'buff': return `${e.modifiers.slice(0, 1).map(modText).join('')} ${e.duration}초`;
     case 'heal': return `치유 ${e.amount}`;

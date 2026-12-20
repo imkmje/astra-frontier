@@ -12,10 +12,11 @@ import { mstate } from './mechanics';
 import { tunnelRecall } from './deep';
 import { coneBlast, ECHO_COLOR, harpoonStrike, tremorTick } from './stake';
 import { BANISH_FX_TIME, banishArea, dazeArea, foldEnd, foldPathTick, RIFT_COLOR, sendBackArea } from './rift';
-import { addTakenBuff, applyFear, FEAR_COLOR, KNELL_KEY, nearestDread } from './fear';
+import { addTakenBuff, applyFear, FEAR_COLOR, keyedBuff, KNELL_KEY, nearestDread } from './fear';
 import { equalizeArea, settleScales, stripArea } from './aurea';
 import { AMBER, corrodedFoes, detonateAll, startStorm } from './corrode';
 import { startDroneStorm, stormVolley } from './drones';
+import { PEARL, PEARL_GOLD, startSync } from './nerve';
 import { matchesFilter, refreshUnitStats } from './stats';
 import { inUltOf, ULT_BOSS_MUL } from './ultPower';
 import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, UnitState, Vec2 } from './types';
@@ -391,6 +392,61 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
         emit(s, 'flash', fx.pos, AMBER, { life: 0.3, size: 120 });
         fx.done = true;
       }
+      return;
+    }
+    case 'web': {
+      // 5.23 거미줄 투척 (실라): 반지름 안 적을 그 자리에 묶는다 (공격은 한다). 보스·시설은 0.4배
+      for (const u of s.units) {
+        if (u.side === fx.side || u.hp <= 0 || u.riftHeld) continue;
+        if (dist2(u.pos, fx.pos) > (e.radius + u.radius) ** 2) continue;
+        const sec = e.seconds * fx.scale * (isBoss(u) || (unitById.get(u.defId)?.stats.moveSpeed ?? 0) <= 0 ? 0.4 : 1);
+        u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, s.time + sec);
+        emit(s, 'ring', u.pos, PEARL, { life: Math.min(1, sec), size: u.radius * 2.4 });
+      }
+      emit(s, 'ring', fx.pos, PEARL, { life: 0.7, size: e.radius * 2 });
+      emit(s, 'spark', fx.pos, PEARL_GOLD, { count: 14, speed: e.radius * 1.6, life: 0.45, size: 1.8, drag: 3 });
+      sound(s, 'boomSmall');
+      fx.done = true;
+      return;
+    }
+    case 'nerveSpur': {
+      // 5.23 신경 자극 (실라): 지금 실로 이어진 내 병력만 빨라진다
+      const own = fx.owner ?? controllerOfSide(fx.side);
+      for (const u of s.units) {
+        if (u.controller !== own || u.hp <= 0 || !u.nerveLinks) continue;
+        keyedBuff(s, u, 'slSpur', e.duration, [{ stat: 'attackCooldown', op: 'mul', value: -e.attackSpeed * fx.scale }]);
+        emit(s, 'spark', u.pos, PEARL_GOLD, { count: 2, speed: 50, life: 0.5, size: 1.8 });
+      }
+      s.flash = Math.max(s.flash, 0.12);
+      fx.done = true;
+      return;
+    }
+    case 'cocoonWrap': {
+      // 5.23 고치 감싸기 (실라): 체력 비율이 가장 낮은 내 병력 count 기에 보호막
+      const own = fx.owner ?? controllerOfSide(fx.side);
+      const pool = s.units.filter((u) => u.controller === own && u.hp > 0 && !unitById.get(u.defId)?.tags.includes('structure'))
+        .sort((a, b) => a.hp / a.stats.maxHp - b.hp / b.stats.maxHp || a.uid - b.uid).slice(0, e.count);
+      for (const u of pool) {
+        const sh = u.stats.maxHp * e.shield * fx.scale;
+        const had = u.buffs.find((b) => b.key === 'slCocoon');
+        if (had) had.until = s.time + e.duration;
+        else keyedBuff(s, u, 'slCocoon', e.duration, [{ stat: 'maxShield', op: 'add', value: sh }]);
+        u.shield = Math.min(u.stats.maxShield ?? 0, u.shield + sh);
+        emit(s, 'ring', u.pos, PEARL, { life: 0.8, size: u.radius * 2.8 });
+        emit(s, 'spark', u.pos, PEARL, { count: 5, speed: 40, life: 0.6, size: 1.6, drag: 2 });
+      }
+      fx.done = true;
+      return;
+    }
+    case 'hiveSync': {
+      // 5.23 전 군체 동기화 (실라 궁극기): 모두 잇고 번개 그물을 mul 배로 켠다 (번개는 nerve.updateNerve 가 친다)
+      const own = fx.owner ?? 'player';
+      if (fx.ticks === 0) { startSync(s, own, e.duration, e.mul * fx.scale); s.flash = Math.max(s.flash, 0.35); addShake(s, 0.25); }
+      while (fx.elapsed >= fx.ticks && fx.ticks < e.duration) {
+        fx.ticks++;
+        for (const u of s.units) if (u.controller === own && u.hp > 0 && u.nerveLinks && (u.uid + fx.ticks) % 4 === 0) emit(s, 'spark', u.pos, PEARL_GOLD, { count: 1, speed: 40, life: 0.5, size: 2 });
+      }
+      if (fx.elapsed >= e.duration) fx.done = true;
       return;
     }
     case 'droneStorm': {

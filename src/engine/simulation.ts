@@ -5,6 +5,7 @@
  */
 import { fleeStep, updateFear } from './fear';
 import { updateDrones } from './drones';
+import { updateNerve } from './nerve';
 import { josa } from './josa';
 import { enemyCapped, updateSideOps } from './sideOps';
 import { updateRelics } from './relics';
@@ -1371,6 +1372,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateMerges(s, dt);
   updateWeapons(s, ctx, units, dt);
   updateDrones(s, ctx, units); // 5.22 흩어진 몸 (볼코바): 병력에 붙은 드론이 함께 쏜다
+  updateNerve(s, ctx); // 5.23 신경 실 (실라): 곁의 병력을 잇고, 번개 그물이 켜져 있으면 실 위의 적을 친다
   updatePointTurrets(s, ctx, dt);
   updateProjectiles(s, ctx, units, dt, makeBarrierAbsorber(s));
   updateEffects(s, ctx, dt, controllerOfSide);

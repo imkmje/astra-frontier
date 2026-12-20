@@ -191,6 +191,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '긴 종소리', describe: (n) => `종소리 공포 시간 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'wailingBell' ? { ...m, fear: m.fear * (1 + 0.04 * n) } : m) },
   },
+  silla: {
+    troops: { name: '굵은 번개', describe: (n) => `번개 그물의 폭 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'lightningNet' ? { ...m, width: m.width * (1 + 0.03 * n) } : m) },
+    command: { name: '빠른 직조', describe: (n) => `번개 그물 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'lightningNet' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '타는 신경', describe: (n) => `번개 그물 초당 피해 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'lightningNet' ? { ...m, dps: m.dps * (1 + 0.04 * n) } : m) },
+  },
   evan: {
     troops: { name: '넓은 번짐', describe: (n) => `결정화 연쇄가 번지는 둘레 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'crystalChain' ? { ...m, spreadRadius: m.spreadRadius * (1 + 0.03 * n) } : m) },
