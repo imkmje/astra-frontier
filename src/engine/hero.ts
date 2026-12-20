@@ -9,6 +9,7 @@ import { commanderById, commanders, unitById } from '../data/registry';
 import type { BattleCtx } from './combat';
 import { emit, sound } from './fx';
 import { radio } from './radio';
+import { dropPoint, lxDocOf, queueDrop } from './lennoxDoc';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
 import { refreshUnitStats, resolveGlobal } from './stats';
@@ -167,6 +168,12 @@ export function updateHeroes(s: BattleState, ctx: BattleCtx): void {
     applyRank(s, u, def, st.rank);
     if (st.souls) applySouls(s, who, u, st.souls);
     emit(s, 'ring', u.pos, '#ffd166', { life: 0.7, size: 120 });
+    // 레녹스 「낙하 충격」 교리: 싸우고 있는 내 병력 곁으로 곧장 떨어져 내려찍는다
+    if (lxDocOf(s, who) === 'drop') {
+      const to = dropPoint(s, u.pos, u.uid);
+      if (to) { u.leapFrom = { ...u.pos }; u.leapAt = s.time; u.pos = to; }
+      queueDrop(s, u, u.pos);
+    }
   }
 }
 
@@ -266,6 +273,7 @@ export function heroLeap(s: BattleState, ctx: BattleCtx, pos: Vec2, who: HeroOwn
   u.leapFrom = from;
   u.leapAt = s.time;
   sound(s, 'thrust', from);
+  if (lxDocOf(s, who) === 'drop') queueDrop(s, u, to);
   return true;
 }
 
@@ -397,6 +405,7 @@ function finishHeroRecall(s: BattleState, ctx: BattleCtx, who: HeroOwner): void 
   emit(s, 'ring', h.pos, color, { life: 0.8, size: 130 });
   emit(s, 'flash', h.pos, color, { life: 0.35, size: h.radius * 4 });
   sound(s, 'thrust', h.pos);
+  if (lxDocOf(s, who) === 'drop') queueDrop(s, h, h.pos);
 }
 
 /**

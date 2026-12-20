@@ -13,7 +13,6 @@ const HERO = 'lnx_suit';
 const IDS = ['lnx_exo', 'lnx_drone', 'lnx_lancer'];
 const MINE: UnitFilter = { unitIds: IDS };
 const ME: UnitFilter = { unitIds: [HERO] };
-const ALL: UnitFilter = { unitIds: [...IDS, HERO] };
 
 const commander: CommanderDef = {
   id: 'lennox',
@@ -97,15 +96,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'regen', op: 'add', value: 0.006, filter: ME }, { stat: 'skillCooldown', op: 'mul', value: -0.08 }],
   },
   doctrines: [
-    { id: 'lnx_docSquad', name: '시제품 보급 교리', unlockLevel: 6,
-      description: '가슴 반응로 대신: 레녹스 병력의 공격력 +12%, 최대 체력 +10%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.12, filter: MINE }, { stat: 'maxHp', op: 'mul', value: 0.1, filter: MINE }] },
-    { id: 'lnx_docShowoff', name: '과시 비행 교리', unlockLevel: 10,
-      description: '가슴 반응로 대신: 강화복 이동 속도 +15%, 공격 속도 +15%. 대신 스스로 고치지 않습니다.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.15, filter: ME }, { stat: 'attackCooldown', op: 'mul', value: -0.15, filter: ME }] },
-    { id: 'lnx_docTeam', name: '한 팀 교리', unlockLevel: 15,
-      description: '가슴 반응로 대신: 강화복과 병력 모두 받는 피해 -8%, 공격력 +6%.',
-      modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.08, filter: ALL }, { stat: 'attackDamage', op: 'mul', value: 0.06, filter: ALL }] },
+    // 교리 규칙은 엔진 src/engine/lennoxDoc.ts (id 로 갈라 넣는다)
+    { id: 'lnx_docSquad', name: '과열 운전 교리', unlockLevel: 6,
+      description: '가슴 반응로 대신: 과부하 폭주가 저절로 끝나지 않습니다. 켜 둔 16초 동안 열이 차며 폭주 세기가 0.6배에서 1.7배까지 커집니다(공격력·공격 속도). 다시 누르면 식히며, 찬 열만큼 체력을 고치고(최대 20%) 열만큼만 과열됩니다(최대 5초). 열이 가득 차면 3초 멈춰 선 뒤 5초 과열됩니다.',
+      modifiers: [] },
+    { id: 'lnx_docShowoff', name: '무인 편대 교리', unlockLevel: 10,
+      description: '가슴 반응로 대신: 강화복 곁을 무인기 4기가 따라다니며 강화복이 노리는 적을 함께 쏩니다(1기당 1초에 5 피해, 장갑 3 무시). 과부하 폭주 동안은 4기가 더 붙습니다.',
+      modifiers: [] },
+    { id: 'lnx_docTeam', name: '낙하 충격 교리', unlockLevel: 15,
+      description: '가슴 반응로 대신: 강화복이 내려앉을 때(추진 강하·귀환·다시 출격) 둘레 120을 내려찍어 90 피해를 주고 조금 밀쳐내며 0.8초 묶습니다(보스는 피해만). 내려앉은 뒤 3초 동안 강화복이 받는 피해 -40%. 다시 출격할 때는 기지가 아니라 싸우고 있는 병력 곁으로 곧장 떨어집니다.',
+      modifiers: [] },
   ],
   units: [
     {

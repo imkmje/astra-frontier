@@ -12,6 +12,7 @@
  *   도전 과제: 양쪽을 모두 (먼저 이룬 날짜).
  */
 import type { MissionRecord, ResearchNodeDef, SaveData } from '../engine/types';
+import { deepSpent } from '../data/deepResearch';
 
 function researchSpent(research: Record<string, number>, nodes: ResearchNodeDef[]): number {
   let sum = 0;
@@ -19,7 +20,8 @@ function researchSpent(research: Record<string, number>, nodes: ResearchNodeDef[
     const rank = research[n.id] ?? 0;
     for (let r = 0; r < rank; r++) sum += n.costPerRank[r] ?? 0;
   }
-  return sum;
+  // 심화 연구(같은 칸에 단계로 둔다): 값이 공식이라 따로 센다
+  return sum + deepSpent(research);
 }
 
 function mergeMission(a: MissionRecord | undefined, b: MissionRecord | undefined): MissionRecord {

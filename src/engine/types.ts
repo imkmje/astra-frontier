@@ -72,7 +72,9 @@ export type StatKey =
   /** 4.85 지휘 궤도 연구 (전역): 영웅 부활 시간·궁극기 충전 속도·궁극기 시작 충전·장치 충전 속도·장치 범위·개척 데이터·경험치 배율 */
   | 'heroRespawn' | 'ultCharge' | 'ultStart' | 'ultBossCap' | 'mechCharge' | 'mechArea' | 'dataReward' | 'expReward'
   /** 심연 등반 유물 (전역): 기지가 받는 피해 배율 · 방어 시설 비용 배율 · 적을 쓰러뜨리면 곁의 내 병력이 최대 체력의 이 비율만큼 회복 */
-  | 'baseDamageTaken' | 'defenseCost' | 'killHeal';
+  | 'baseDamageTaken' | 'defenseCost' | 'killHeal'
+  /** 출격 보급품 「현상금 계약」 (전역): 적을 쓰러뜨렸을 때 떨어지는 잔해 자재·에테르 배율 */
+  | 'killBounty';
 
 /** 버프/디버프 대상 필터. 비어 있으면 "모든 아군 유닛" */
 export interface UnitFilter {
@@ -96,6 +98,47 @@ export interface StatModifier {
   durationAfterSpawn?: number;
   /** true 면 유닛이 "진형 유지" 중일 때만 유효: 제자리에 HOLD_SECONDS 이상 멈춰 있을 때 */
   whenHolding?: boolean;
+  /** 출격 보급품의 시간 한정 수정자 표시 (끝나면 이 표시로 골라 뺀다) */
+  tag?: string;
+}
+
+/**
+ * 출격 보급품 고급·최상급의 규칙 (sortieFx.ts). 전부 상태(state)만 보고 정해진 대로 움직인다.
+ * - timed: from~until 초 사이에만 내 편 수정자를 건다 (전역 능력치 포함)
+ * - onKill: 적이 쓰러지면 쓰러뜨린 병력(또는 모든 병력)에 sec 초 버프. tagsAny 가 있으면 그런 적일 때만
+ * - killRes: 처치마다 자원 · killEvery: n 처치마다 자원·전체 회복
+ * - lowHp: 체력이 below 비율 아래인 병력에만 수정자
+ * - bigHit: 병력마다 처음 받는, 최대 체력 ratio 이상의 큰 피해 한 번을 무효로
+ * - onWave: 적 공세가 시작될 때마다 (병력·버프·궁극기·장치·자원·보호막·생산 완성)
+ * - baseLow: 기지 내구가 처음 below 아래로 떨어질 때 한 번
+ * - pulse: every 초마다 (자원·회복·기지 수리)
+ * - onLoss: 내 병력이 쓰러질 때 (곁 회복·처음 몇 기 비용 환불)
+ * - onUlt: 궁극기를 쓸 때 모든 병력 버프 · onSkill: 스킬을 쓸 때 다른 스킬 대기 줄임
+ * - start: 스킬이 준비된 채·장치가 가득 찬 채 시작
+ */
+export type SortieBuff = { sec: number; mods: StatModifier[] };
+export type SortieRule =
+  | { kind: 'timed'; from?: number; until?: number; mods: StatModifier[]; say?: string }
+  | { kind: 'onKill'; to: 'killer' | 'all'; tagsAny?: UnitTag[]; sec: number; mods: StatModifier[] }
+  | { kind: 'killRes'; alloy?: number; ether?: number }
+  | { kind: 'killEvery'; n: number; alloy?: number; ether?: number; heal?: number; say: string }
+  | { kind: 'lowHp'; below: number; mods: StatModifier[] }
+  | { kind: 'bigHit'; ratio: number }
+  | { kind: 'onWave'; units?: number; buff?: SortieBuff; gbuff?: SortieBuff; ult?: number; mech?: number; alloy?: number; ether?: number; shieldFill?: boolean; rush?: number }
+  | { kind: 'baseLow'; below: number; elite?: number; buff?: SortieBuff; ult?: number; baseHeal?: number; say: string }
+  | { kind: 'pulse'; every: number; alloy?: number; ether?: number; heal?: number; who?: 'army' | 'defense'; baseHeal?: number; say?: string }
+  | { kind: 'onLoss'; heal?: number; refundFirst?: number }
+  | { kind: 'onUlt'; sec: number; mods: StatModifier[] }
+  | { kind: 'onSkill'; cdCut: number }
+  | { kind: 'start'; skillsReady?: boolean; mechFull?: boolean };
+
+/** 출격 보급품 규칙의 진행 상태 (규칙 번호별) */
+export interface SortieFxState {
+  rules: SortieRule[];
+  /** 규칙 번호 → 켜짐·다음 시각·횟수 등 (규칙마다 뜻이 다르다) */
+  n: Record<number, number>;
+  /** 공세 때 건 시간 한정 전역 수정자: tag → 끝나는 시각 */
+  timed?: Record<string, number>;
 }
 
 /**
@@ -1232,6 +1275,9 @@ export interface MechanicState {
   banished?: number;
   /** 5.21 결정화 연쇄 (에반): 지금까지 터뜨린 적 수 · 충전이 가득 찬 때 */
   chainBursts?: number;
+  /** 5.28 포자 폭발 교리 (에반): 터진 횟수 · 숙주화 교리: 일어난 감염 병사 수 */
+  sporeBursts?: number;
+  hostsRaised?: number;
   chainFullAt?: number;
   /** 5.22 집결 (볼코바): 지금 모여 있는 구조체 uid · 그 크기(드론 수) */
   swarmUid?: number;
@@ -1278,7 +1324,9 @@ export interface MechanicState {
   /** 4.75 이동 용광로: 자리·끝나는 때·다음 열기 */
   furnace?: { x: number; y: number; until: number; next: number } | null;
   /** 4.45 과부하 폭주: 폭주가 끝나는 시각, 과열이 끝나는 시각, 다음 가슴 광선 시각 */
-  overdrive?: { until: number; heatUntil: number; beamAt: number };
+  overdrive?: { until: number; heatUntil: number; beamAt: number;
+    /** 레녹스 「과열 운전」 교리: 켠 시각(열 = 지난 초 ÷ HEAT_SEC) · 지금 걸린 세기 · 열이 가득 차 멈춰 선 끝 시각 */
+    start?: number; k?: number; stallUntil?: number };
   /** 4.47 결투: 지금 결투(없으면 null), 다음에 쓸 수 있는 시각, 이긴 횟수 */
   duel?: { heroUid: number; targetUid: number; center: Vec2; until: number } | null;
   duelReadyAt?: number;
@@ -1583,6 +1631,11 @@ export interface UnitState {
   /** 5.23 신경 실 (실라): 이어진 실 가닥 수(최대 4)와 그만큼 줄어드는 받는 피해 비율 */
   nerveLinks?: number;
   nerveGuard?: number;
+  /** 5.27 볼코바 교리 (요격망·자폭 드론): 드론마다 남은 체력 · 다시 생기는 때 (부서지거나 터진 드론). 그 교리 병력에만 있다 */
+  droneHp?: number[];
+  droneBack?: number[];
+  /** 요격망 막기 불꽃 마지막 때 (그림 아끼기) */
+  droneFxAt?: number;
   fearFrom?: Vec2;
   /** 5.16 틈 덫에 삼켜져 틈 속에 있다 (보이지 않고 맞지 않으며 움직이지 못한다). releaseAt 뒤 출구가 잠겨 있지 않으면 나온다 */
   riftHeld?: {
@@ -1664,6 +1717,8 @@ export interface UnitState {
   lastStandUsed?: boolean;
   /** 5.8 부활의 빛을 이미 썼다 */
   revived?: boolean;
+  /** 출격 보급품 「충격 흡수판」을 이미 썼다 */
+  sortieGuard?: boolean;
   /** 5.8 마지막으로 피해를 받은 시각 (성광 보호막 재충전) */
   hurtAt?: number;
   /** 4.47 근접 휩쓸기를 한 시각 (3D 휘두르기 연출용) */
@@ -1849,8 +1904,19 @@ export interface BattleState {
   scalesOn?: boolean;
   /** 5.21 잠식 탄을 쏘는 병력이 전장에 있다 (없으면 피해마다 공격자를 찾지 않는다) */
   corrodeOn?: boolean;
+  /** 5.29 어미의 방패 교리 (브란): 켜져 있으면 damageUnit 이 거신 곁 병력의 피해를 나눈다 */
+  brnShieldOn?: boolean;
   /** 5.21 포자 폭풍의 기억 (에반 궁극기): 이 시각까지 잠식이 mul 배로 쌓이고, 쓰러진 적의 겹이 곁(pass)으로 옮는다 */
   corrodeStorm?: { until: number; mul: number; pass: number };
+  /** 5.29 브란 교리: 거신 uid·마지막 자리, 짓밟기 판정(다음 시각·걸음 시작점·적마다 밟힌 때), 긴급 탈출 조종석, 셈(밟은 수·살린 조종석·대신 받은 피해) */
+  brnDoc?: {
+    heroUid: number | null; lastPos?: Vec2; next: number; stepFrom?: Vec2; hit: Record<number, number>; pruneAt?: number;
+    pod?: { uid: number; until: number }; fxAt?: number; chargeAt?: number; charges?: number; stomps: number; saved: number; shared: number;
+  };
+  /** 5.28 표적 감염 교리 (에반): 지금 잠식을 쌓고 있는 단 하나의 적과 마지막으로 쌓은 때 */
+  evMark?: { uid: number; at: number };
+  /** 5.28 숙주화 교리 (에반): 잠식이 가득 찬 채 쓰러져 곧 내 편 감염 병사로 일어날 자리 */
+  evHosts?: Array<{ defId: Id; pos: Vec2; at: number }>;
   /** 5.22 군집 폭풍 (볼코바 궁극기): 이 시각까지 owner 병력의 드론 사격이 mul 배 */
   droneStorm?: { until: number; mul: number; owner: MechanicOwner };
   /** 5.23 신경 실 (실라): 쪽마다 지금 이어진 실(uid 짝을 납작하게)과 번개 그물·동기화 상태 */
@@ -1863,8 +1929,14 @@ export interface BattleState {
   droneZaps?: Array<{ ax: number; ay: number; bx: number; by: number; at: number; big?: boolean; /** 쏜 병력 (3D 레이저가 그 병력의 드론에서 나간다) */ u?: number }>;
   /** 5.22 드론 사격 다음 차례 */
   droneNext?: number;
+  /** 5.27 군집 사냥 교리 (볼코바): 플레이어 드론이 몰려간 적 uid */
+  droneHunt?: number;
+  /** 레녹스 「낙하 충격」 교리: 곧 내려찍을 자리 (at 시각에 터진다) */
+  lxDrops?: Array<{ at: number; x: number; y: number; uid: number }>;
   /** 5.8 승천 레벨 (엑스마키나: 20레벨 뒤 경험치로 끝없이 오른다). 외형·화면 표시용 */
   ascension?: Partial<Record<'player' | 'allyAI', number>>;
+  /** 출격 보급품 고급·최상급 규칙 (sortieFx.ts) */
+  sortieFx?: SortieFxState;
   /** 4.56 최근에 쓰러진 내 병력 (망자의 행진용, 20초만 기억) */
   graves?: Array<{ defId: Id; who: 'player' | 'allyAI'; at: number; maxHp: number }>;
   /** (4.28) 영웅형 사령관 유닛 */

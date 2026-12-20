@@ -21,6 +21,7 @@ import type { CSSProperties } from 'react';
 import { commanderById, unitById } from '../data/registry';
 import { HoldButton } from './HoldButton';
 import { paintedIcon } from './SkillIcon';
+import { lxDoctrine } from '../engine/lennoxDoc';
 import { SHIP_ACTIONS, SHIP_LABEL, setShipPick, shipOf, shipPickOf, activeBlizzard, activeEclipse, activeHunt, activeSanctum, activeSpring, activeFurnace, liveNests, mechanicOf, raisedUnits, siegeSummary, overdriveOf, suitHero, useOverdrive, duelOf, useDuel } from '../engine/mechanics';
 import type { BattleState } from '../engine/types';
 import { josa } from '../engine/josa';
@@ -148,8 +149,16 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     fill = od.active > 0 ? od.active / m.duration : od.heat > 0 ? 1 - od.heat / m.overheat : od.charge;
     sub = !hero ? '강화복 정비 중' : od.active > 0 ? `${Math.ceil(od.active)}초 남음` : od.heat > 0 ? `${Math.ceil(od.heat)}초 식는 중`
       : ready ? '폭주 준비 완료' : `출력 ${Math.floor(od.charge * 100)}%`;
+    // 과열 운전 교리: 켜 둔 동안 막대 = 열, 다시 누르면 식힌다
+    if (od.level !== undefined) {
+      if (od.active > 0) {
+        title = '과열 운전'; ready = true; fill = od.level;
+        sub = `열 ${Math.floor(od.level * 100)}% · 눌러서 식히기`;
+      } else if ((od.stall ?? 0) > 0) { title = '과열 정지'; sub = `${Math.ceil(od.stall!)}초 멈춤`; }
+    }
     onClick = () => {
       const r = useOverdrive(s);
+      if (r.ok && od.level !== undefined) { onToast(od.active > 0 ? '폭주를 식힙니다' : '과열 운전 시작! 오래 끌수록 세지지만, 열이 가득 차면 멈춰 섭니다'); return; }
       if (r.ok) { onToast(`과부하 폭주! ${m.duration}초 동안 광선 연사 + 가슴 광선 자동 발사`); return; }
       if (r.reason === 'noTitan') onToast('강화복이 정비 중입니다. 기지에서 다시 나오면 쓸 수 있습니다');
       else if (od.active > 0) onToast('이미 폭주 중입니다');
@@ -584,7 +593,8 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'brawl' ? `자르칸 곁(${m.grabRange} 안)에 적이 있을 때 누르면 가장 큰 적을 붙잡아 적이 가장 많이 모인 쪽으로 던집니다 (조준 없음). 보스는 메칩니다. 버튼의 투지 숫자는 주먹으로 맞힐 때마다 오르고, 궁극기 대맥동을 세게 만듭니다`
     : m.type === 'scrapGrab' ? `막대가 다 차고 거신 곁(${m.pickRadius} 안)에 고철 더미가 있으면 누르기 (조준 없음). 버튼의 숫자는 지금 끌어올 수 있는 고철 무게입니다`
     : m.type === 'tanker' ? `막대가 다 차면 눌러서 급유선을 띄우기 (조준 없음). 비행 편대 한가운데에 떠서 ${m.duration}초 동안 따라다닙니다`
-    : m.type === 'overdrive' ? `출력 막대가 다 차면 눌러서 ${m.duration}초 폭주 (조준 없음). 적 곁에서 싸우면 빨리 찹니다`
+    : m.type === 'overdrive' ? (lxDoctrine(s) === 'heat' ? '출력 막대가 다 차면 눌러서 폭주, 다시 누르면 식힘 (과열 운전 교리). 열이 가득 차면 강화복이 멈춰 섭니다'
+      : `출력 막대가 다 차면 눌러서 ${m.duration}초 폭주 (조준 없음). 적 곁에서 싸우면 빨리 찹니다`)
     : m.type === 'phaseDash' ? (m.chill ? `막대가 다 차면 버튼을 누른 뒤 ${c?.hero?.callName ?? ''} 곁(${m.maxDistance} 안)의 한 곳을 누르기. ${josa(c?.hero?.callName ?? '', '이/가')} 그곳까지 내달리며 길 위의 적을 꿰뚫고 얼립니다. 더 먼 곳을 누르면 걸어가다 닿는 거리에서 내달립니다` : `막대가 다 차면 버튼을 누른 뒤 이온 곁(${m.maxDistance} 안)의 한 곳을 누르기. 이온이 그곳으로 건너뛰며 길 위의 적을 벱니다. 더 먼 곳을 누르면 걸어가다 닿는 거리에서 건너뜁니다`)
     : m.type === 'descent' ? `막대가 다 차면 버튼을 누른 뒤 엑스마키나 곁(${m.maxDistance} 안)의 한 곳을 누르기. ${m.rise}초 동안 하늘로 솟았다가 그곳에 내리꽂혀 둘레(${m.radius})의 적을 멈추고 아군을 고칩니다`
     : m.type === 'soulHarvest' ? `막대가 다 차면 버튼을 누른 뒤 카론 곁(${m.castRange} 안)의 한 곳을 누르기. 그 둘레의 내 병력 가운데 약한 것부터 ${m.maxUnits}기를 바칩니다`

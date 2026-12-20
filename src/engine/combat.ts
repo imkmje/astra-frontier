@@ -2,7 +2,7 @@
 import { ambushStrike, bloodKill, bloodOn, huntDamage } from './deep';
 import { chainFeared, dreadOn, weakenUnit } from './fear';
 import { mendNearby, scalesFeed } from './aurea';
-import { corrodeMul, corrodeOnHit, corrodePassOn } from './corrode';
+import { corrodeMul, corrodeOnDeath, corrodeOnHit } from './corrode';
 import { masteredMechanic } from '../data/mastery';
 import { heroAbsorbPulse, heroCreditKill, isHeroUnit } from './hero';
 import { ultOnKill } from './ultimate';
@@ -14,7 +14,10 @@ import { onSideKill } from './sideOps';
 import { addShake, deathFx, emit, explosionFx, hitFx, sound } from './fx';
 import type { BattleState, Id, MapPointDef, MissionDef, ProjectileDef, ProjectileState, Side, UnitDef, UnitState, Vec2 } from './types';
 import { inCocoon } from './types';
+import { escortAbsorb } from './drones';
+import { motherShield } from './branDoc';
 import { spawnUnit } from './spawn';
+import { sortieBlocksHit, sortieOnKill, sortieOnLoss } from './sortieFx';
 import { brawlLanded, brawlSwing } from './brawl';
 import { resolveGlobal } from './stats';
 import { blockedAt, navOf } from './nav';
@@ -71,7 +74,10 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.passage && u.tunnelTo) return;
   u.hurtAt = s.time;
   // 5.21 잠식 탄 (에반): 맞힌 쪽이 잠식 탄을 쏘면 겹을 쌓는다
-  if (s.corrodeOn && attackerUid !== null && attackerUid >= 0) corrodeOnHit(s, u, attackerUid);
+  if (s.corrodeOn && attackerUid !== null && attackerUid >= 0) {
+    corrodeOnHit(s, ctx, u, attackerUid);
+    if (u.hp <= 0) return; // 5.28 포자 폭발에 이미 쓰러졌다
+  }
   // 5.2 궁극기 피해: 고정 피해에 더해 최대 체력 비례 피해 (보스는 일정 시간 동안 합쳐 상한)
   if (ultTuning.pct && ultContext() && u.side === 'enemy') raw += ultPctExtra(s, u, raw);
   // 4.50 시간 정지: 받은 피해를 모아 두었다가 풀릴 때 한꺼번에 (ultimate.ts → releaseStasis)
@@ -95,6 +101,10 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.weightGuard) dmg *= 1 - u.weightGuard;
   // 5.23 신경 실 (실라): 이어진 실 가닥마다 덜 맞는다
   if (u.nerveGuard) dmg *= 1 - u.nerveGuard;
+  // 5.27 요격망 교리 (볼코바): 곁의 드론이 피해 일부를 대신 맞는다
+  if (u.droneHp) dmg = escortAbsorb(s, u, dmg);
+  // 5.29 어미의 방패 교리 (브란): 거신 곁의 내 병력이 받는 피해 일부를 거신이 대신 받는다
+  if (s.brnShieldOn && u.side === 'player') dmg = motherShield(s, ctx, u, dmg);
   // 5.16 굴절 (미로 굴절 사수): 어지러운 적은 더 아프게 맞는다
   if (u.dazedUntil !== undefined && u.dazedUntil > s.time && attackerUid !== null && attackerUid >= 0) {
     const by = s.units.find((x) => x.uid === attackerUid);
@@ -110,6 +120,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
     emit(s, 'spark', u.pos, '#7ff0ff', { count: 6, speed: 50, life: 0.35, size: 2.5 });
     return;
   }
+  // 출격 보급품 「충격 흡수판」: 병력마다 처음 받는 큰 피해 한 번을 무효로
+  if (s.sortieFx && sortieBlocksHit(s, u, dmg)) return;
   let absorbed = 0;
   if (u.shield > 0) {
     absorbed = Math.min(u.shield, dmg);
@@ -185,7 +197,9 @@ export const BURN_POP_DAMAGE = 40;
 function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u));
-  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (s.corrodeStorm) corrodePassOn(s, u); }
+  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (u.corrode) corrodeOnDeath(s, u); }
+  // 출격 보급품 고급·최상급 규칙 (처치·손실)
+  if (s.sortieFx) { if (u.side === 'enemy') sortieOnKill(s, u, def); else if (u.controller === 'player') sortieOnLoss(s, u, def); }
   // 4.75 화상 5겹으로 쓰러진 적은 터지며 곁으로 불이 옮는다
   if (burning(s, u) >= BURN_MAX) {
     u.burnStacks = 0;
@@ -236,9 +250,11 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
         if (c) c.parentUid = u.uid;
       }
     }
-    s.resources.ether += def?.bounty?.ether ?? 0;
+    // 출격 보급품 「현상금 계약」: 처치 보상 배율 (기본 1)
+    const bk = resolveGlobal('killBounty', 1, s.modifiers.player);
+    s.resources.ether += Math.round((def?.bounty?.ether ?? 0) * bk);
     // 자재는 잔해로 떨어진다 → 아군이 주워야 들어온다
-    dropSalvage(s, ctx, u.pos, salvageValue(def));
+    dropSalvage(s, ctx, u.pos, Math.round(salvageValue(def) * bk));
     gainBiomass(s, u, def?.stats.maxHp ?? 0);
     if (def) leaveRemnant(s, u, def);
     killHeal(s, u);

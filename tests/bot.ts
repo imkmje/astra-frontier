@@ -26,6 +26,8 @@ export interface BotRun {
   unlockAll?: boolean;
   /** 고유 장치를 쓰지 않는다 (예전 봇과 비교용) */
   noMechanic?: boolean;
+  /** 출격 보급품 id (등급이 붙을 수 있다) */
+  supplies?: string[];
 }
 
 export function startBot(r: BotRun): { s: BattleState; ctx: BattleCtx } {
@@ -33,7 +35,7 @@ export function startBot(r: BotRun): { s: BattleState; ctx: BattleCtx } {
   if (!mission) throw new Error(`미션 없음: ${r.missionId}`);
   const { state: s, ctx } = createBattle({
     mission, loadout: { mainCommanderId: r.main, deputyId: r.deputy }, theme: { player: '#4fd1e8', enemy: '#ff5c5c' },
-    commanderLevel: r.level ?? 1, difficulty: r.difficulty ?? 'normal', seed: r.seed, research: r.research, unlockAll: r.unlockAll,
+    commanderLevel: r.level ?? 1, difficulty: r.difficulty ?? 'normal', seed: r.seed, research: r.research, unlockAll: r.unlockAll, supplies: r.supplies,
   });
   s.auto.produceSet = [...s.buildable];
   s.auto.skillSet = s.skills.map((k) => k.skillId);

@@ -348,7 +348,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
 
             </>}
             {tab === 'supply' && <>
-              <p style={S.note}>개척 데이터로 사서 이번 한 판에만 씁니다. 이기든 지든 돌려받지 않고, 재도전에는 따라가지 않습니다. 금색 줄은 보상형(전투는 그대로, 보상만 늘림, 하나만)입니다.</p>
+              <p style={S.note}>개척 데이터로 사서 이번 한 판에만 씁니다. 이기든 지든 돌려받지 않고, 재도전에는 따라가지 않습니다. 금색 줄은 보상형(전투는 그대로, 보상만 늘림, 하나만), 고른 보급품은 밑에서 등급(일반·고급·최상급)을 고를 수 있고, 등급마다 효과가 다릅니다(일반은 단순 수치, 고급은 조건이 붙는 효과, 최상급은 특별한 발동 효과). 보랏빛 칸은 특수 보급품(판을 크게 바꿈, 하나만)입니다.</p>
               <SupplyPicker supplies={supplies} onSupplies={onSupplies} data={save.account.frontierData} h3Style={S.h3}
                 title="출격 보급품" sub="이번 판만, 환불 없음" />
             </>}

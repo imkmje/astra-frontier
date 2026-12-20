@@ -7,6 +7,7 @@
  * - 효과는 스킬 효과(Effect)를 그대로 쓴다. 궁극기에서 나온 효과는 보스에게 피해 절반, 얼리기는 0.4배(effects.ts).
  * - AI 아군은 가득 차면 적이 많이 몰린 곳(또는 사령관 유닛 곁)에 쓴다.
  */
+import { sortieOnUlt } from './sortieFx';
 import { commanderById, unitById } from '../data/registry';
 import { dropDive, holdDive, rayInside, startUltRun, updateDiveHold, updateUltRuns } from './ultRun';
 import { scaleEffect } from './areaScale';
@@ -155,6 +156,7 @@ export function castUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner, pos:
     const sp = ult.special && grow ? scaleUltSpecial(ult.special, mul) : ult.special;
     if (sp && !startUltRun(s, ctx, sp, at, dir, who, ult.targeting.type === 'line' ? Math.min(ult.targeting.length, len ?? Infinity) : 0)) ultSpecial(s, ctx, sp, at, who);
   });
+  if (who === 'player' && s.sortieFx) sortieOnUlt(s); // 출격 보급품 「궁극 고양」
   sound(s, 'ult');
   emit(s, 'ring', at, ULT_COLOR, { life: 0.9, size: 260 });
   s.shake = Math.min(1, s.shake + (ult.fx?.shake ?? 0.4));

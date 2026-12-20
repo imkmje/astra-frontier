@@ -8,7 +8,8 @@ import { ScreenHeader } from './ScreenHeader';
 import { useState, type CSSProperties } from 'react';
 import { commanders, missionById, progression, researchNodes } from '../data/registry';
 import type { SaveData } from '../engine/types';
-import { purchaseResearch, buyUnitColor } from '../store/saveManager';
+import { purchaseResearch, purchaseDeepResearch, buyUnitColor } from '../store/saveManager';
+import { DEEP_MAX_LEVEL, DEEP_RESEARCH, deepCost, deepEffectLabel, deepOpen, deepSpent } from '../data/deepResearch';
 import { UNIT_COLORS } from '../data/cosmetics';
 import { CommanderGrowth } from './CommanderGrowth';
 import { freeMastery } from '../data/mastery';
@@ -40,9 +41,19 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
     setBought((b) => ({ id, n: (b?.n ?? 0) + 1 }));
     setMsg(`${node.name} ${(save.account.research[id] ?? 0) + 1}단계 연구 완료`);
   };
+  const buyDeep = (id: string) => {
+    const def = DEEP_RESEARCH.find((d) => d.id === id);
+    if (!def) return;
+    const r = purchaseDeepResearch(save, def);
+    if (!r.ok) { setMsg(r.message, 'bad'); return; }
+    onCommit(r.save);
+    setBought((b) => ({ id, n: (b?.n ?? 0) + 1 }));
+    setMsg(`${def.name} ${(save.account.research[id] ?? 0) + 1}단계 연구 완료`);
+  };
 
   const freeTotal = commanders.reduce((n, c) => { const p = save.commanders[c.id]; return n + (p ? freeMastery(p.exp, p.mastery, progression) : 0); }, 0);
-  const spent = researchNodes.reduce((a, n) => a + n.costPerRank.slice(0, save.account.research[n.id] ?? 0).reduce((x, y) => x + y, 0), 0);
+  const spent = researchNodes.reduce((a, n) => a + n.costPerRank.slice(0, save.account.research[n.id] ?? 0).reduce((x, y) => x + y, 0), 0)
+    + deepSpent(save.account.research);
 
   return (
     <div className="screen-in" style={S.root}>
@@ -109,6 +120,41 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
               </section>
             );
           })}
+          <section style={{ display: 'grid', gap: 8 }}>
+            <h3 style={{ margin: '14px 0 0', fontSize: 17 }}>심화 연구 <small style={{ color: 'var(--ink-dim)', fontWeight: 400, fontSize: 13 }}>갈래를 끝까지 올리면 열린다. 단계에 끝이 없고, 올릴수록 값은 오르고 오르는 폭은 준다</small></h3>
+            <ul className="gr-list">
+              {DEEP_RESEARCH.map((d) => {
+                const level = save.account.research[d.id] ?? 0;
+                const max = level >= DEEP_MAX_LEVEL;
+                const open = deepOpen(d, save.account.research);
+                const cost = deepCost(level);
+                const can = open && !max && data >= cost;
+                const need = researchNodes.find((x) => x.id === d.requires.nodeId);
+                return (
+                  <li key={bought?.id === d.id ? `${d.id}-${bought.n}` : d.id} className={[max ? 'max' : !open ? 'locked' : '', bought?.id === d.id ? 'just' : ''].join(' ').trim() || undefined}>
+                    <div className="gr-name gr-name-ic">
+                      {(() => { const ic = paintedIcon(d.id) ? d.id : paintedIcon(d.requires.nodeId) ? d.requires.nodeId : null; return ic ? <SkillIcon id={ic} size={44} muted={!open} /> : <span className="gr-ic-empty" aria-hidden />; })()}
+                      <span className="gr-name-txt">
+                        <b>{d.name}</b>
+                        <span className="gr-deep-lv tnum">{level > 0 ? `${level}단계` : '아직 0단계'}</span>
+                      </span>
+                    </div>
+                    <p>
+                      {d.text.replace('{v}', '')}{level > 0
+                        ? <><b className="tnum" style={{ color: 'var(--accent)' }}>{deepEffectLabel(d, level)}</b>
+                          {!max && <span className="tnum" style={{ color: 'var(--ink-dim)' }}>, 다음 단계 {deepEffectLabel(d, level + 1)}</span>}</>
+                        : <span className="tnum">{deepEffectLabel(d, 1)} <span style={{ color: 'var(--ink-dim)' }}>(1단계)</span></span>}
+                      {!open && <em>먼저 {need?.name ?? d.requires.nodeId} {d.requires.rank}단계</em>}
+                    </p>
+                    <button className={can ? 'can' : undefined} data-sfx="buy" disabled={!can} onClick={() => buyDeep(d.id)}
+                      aria-label={max ? `${d.name} 최대 단계` : `${d.name} ${level + 1}단계 연구, 데이터 ${cost}`}>
+                      {max ? '완료' : <><span>{level + 1}단계</span><b className="tnum">{cost}</b></>}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         </main>
       ) : tab === 'shop' ? (
         <ShopTab save={save} onCommit={onCommit} setMsg={setMsg} />

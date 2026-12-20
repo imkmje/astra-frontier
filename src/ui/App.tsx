@@ -21,6 +21,7 @@ import {
   levelFromExp, expRecipients, applyEndlessResult, applyMissionResult, type LoadResult, type MissionResultOutput,
   partialRewardRatio, pushRestorePoint, masteryFor, ascFor, listRestorePoints, readRestorePoint, spendFrontierData,
 } from '../store/saveManager';
+import { DEEP_RESEARCH } from '../data/deepResearch';
 import { EXPEDITION_SUPPLY_MUL, affordableSupplies, suppliesPrice, supplyRewardMul } from '../data/sortieSupplies';
 import type { BattleState, Difficulty, Loadout, MissionDef, SaveData } from '../engine/types';
 import { difficultyOf } from '../engine/difficulty';
@@ -105,7 +106,7 @@ const chapterMissionIds: Record<number, string[]> = {};
 for (const m of missions) { const ch = chapterOf(m); if (ch > 0) (chapterMissionIds[ch] ??= []).push(m.id); }
 const ctx = {
   commanderIds,
-  researchNodeIds: researchNodes.map((r) => r.id),
+  researchNodeIds: [...researchNodes.map((r) => r.id), ...DEEP_RESEARCH.map((d) => d.id)],
   extraDeputyIds: deputyOptions.map((d) => d.id).filter((id) => !commanderIds.includes(id)),
   mainCommanderId: commanderIds[0] ?? '',
   deputyId: deputyOptions.find((d) => d.id !== commanderIds[0])?.id ?? '',

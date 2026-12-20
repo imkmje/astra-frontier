@@ -5,6 +5,8 @@
  *             칼날 자리에서 용암 균열이 둘레(210)까지 갈라져 퍼진다.
  *  · 이어짐 : 원 안은 끓는 쇳물 웅덩이: 검게 굳은 껍질 사이로 쇳물 빛이 일렁이고, 거품이 터지며 불티가 피어오른다.
  *             검은 그 자리에 꽂힌 채 달아올라 있다. 벨로 몸 둘레에는 열기 오라(발밑 불 고리 · 일렁이는 불꽃 · 불티)가 따라다닌다.
+ *  (5.27.1) 꽂는 순간의 무게감: 검이 높은 하늘에서 빛 꼬리를 끌며 떨어지고, 박히는 순간 흰 섬광 · 땅을 훑는 충격 고리 ·
+ *             흙먼지 고리 · 튀는 불티. 균열은 처음에 확 달아올랐다가 은은히 맥동한다. 바닥 덮개(쇳물·껍질)는 옅게.
  *  · 식음   : 장판이 끝나면 쇳물 빛이 꺼지며 검은 껍질만 잠깐 남고, 검은 불티로 흩어진다.
  *
  * 엔진을 확인한 것: 궁극기 장판(zone)은 fromUid 없이 쓴 자리(영웅 자리)에 놓여 움직이지 않는다 → 원·검은 꽂은 자리에 남는다.
@@ -18,7 +20,7 @@ import { heroUnit } from '../../engine/hero';
 import { K, clamp01, easeOut } from '../skillVfx';
 import type { UltVfx, VfxCtx } from './types';
 import { Clock, Sparks, softDot } from './sparks';
-import { GroundDecal, Sprites, canvasTex, hash } from './kitB';
+import { Beams, GroundDecal, Sprites, bandTex, canvasTex, hash } from './kitB';
 import { ZoneCasts, placeDecal, type DCast } from './dKit';
 
 const TAIL = 1.8;
@@ -26,11 +28,14 @@ const DROP = 0.35;            // 검이 떨어지기 시작하는 때 (엔진 �
 const HIT = 0.55;             // 꽂히는 때
 const CRACK_T = 0.8;          // 균열이 가장자리까지 가는 시간
 const SWORD_K = 1.7;          // 검 크기
+const DROP_H = 26;            // 검이 떨어지기 시작하는 높이(m)
+const DUST = new THREE.Color(0.42, 0.36, 0.32);
 const MOLTEN = new THREE.Color(1.0, 0.45, 0.08);
 const HOT = new THREE.Color(1.4, 0.95, 0.35);
 const DEEP = new THREE.Color(0.9, 0.2, 0.04);
 const P_EMBER = new THREE.Color(1.7, 0.75, 0.2);
 const P_SPARK = new THREE.Color(1.8, 1.3, 0.6);
+const WHITE_HOT = new THREE.Color(1.5, 1.35, 1.1);
 
 function rnd(seed: number): () => number { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
 
@@ -96,9 +101,10 @@ function crustTex(): THREE.Texture | null {
 }
 
 function rimTex(): THREE.Texture | null {
-  return canvasTex(256, (g, c) => {
+  return canvasTex(512, (g, c) => {
     const gr = g.createRadialGradient(c, c, c * 0.6, c, c, c);
-    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.78, 'rgba(255,255,255,0.12)'); gr.addColorStop(0.93, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.97, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    // 얇은 고리: 바깥 가장자리는 완전히 투명 (네모 판이 보이지 않게)
+    gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.86, 'rgba(255,255,255,0.05)'); gr.addColorStop(0.95, 'rgba(255,255,255,0.3)'); gr.addColorStop(0.968, 'rgba(255,255,255,1)'); gr.addColorStop(0.98, 'rgba(255,255,255,0.3)'); gr.addColorStop(0.993, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     g.fillStyle = gr; g.fillRect(0, 0, c * 2, c * 2);
   });
 }
@@ -143,22 +149,23 @@ function buildSword(steel: THREE.Material, glow: THREE.Material): { root: THREE.
 
 class Rig {
   readonly root = new THREE.Group();
-  readonly crack: GroundDecal; readonly pool: GroundDecal; readonly crust: GroundDecal; readonly rim: GroundDecal; readonly aura: GroundDecal;
+  readonly crack: GroundDecal; readonly pool: GroundDecal; readonly crust: GroundDecal; readonly rim: GroundDecal; readonly aura: GroundDecal; readonly shock: GroundDecal;
   readonly sword: THREE.Group;
-  k: Record<'crack' | 'pool' | 'crust' | 'rim' | 'aura', Key> = { crack: undefined, pool: undefined, crust: undefined, rim: undefined, aura: undefined };
+  k: Record<'crack' | 'pool' | 'crust' | 'rim' | 'aura' | 'shock', Key> = { crack: undefined, pool: undefined, crust: undefined, rim: undefined, aura: undefined, shock: undefined };
   constructor(tx: Record<string, THREE.Texture | null>, steel: THREE.Material, glow: THREE.Material) {
     this.crust = new GroundDecal(tx.crust, new THREE.Color(1, 1, 1), false, 24, 4);
     this.pool = new GroundDecal(tx.pool, DEEP.clone(), true, 24, 5);
     this.crack = new GroundDecal(tx.crack, MOLTEN.clone(), true, 28, 5);
     this.rim = new GroundDecal(tx.rim, MOLTEN.clone(), true, 28, 5);
     this.aura = new GroundDecal(tx.rim, HOT.clone(), true, 10, 6);
+    this.shock = new GroundDecal(tx.rim, HOT.clone(), true, 24, 6);
     this.sword = buildSword(steel, glow).root;
-    this.root.add(this.crust.mesh, this.pool.mesh, this.crack.mesh, this.rim.mesh, this.aura.mesh, this.sword);
+    this.root.add(this.crust.mesh, this.pool.mesh, this.crack.mesh, this.rim.mesh, this.aura.mesh, this.shock.mesh, this.sword);
     this.root.visible = false;
   }
-  reset(): void { this.root.visible = false; this.k = { crack: undefined, pool: undefined, crust: undefined, rim: undefined, aura: undefined }; }
+  reset(): void { this.root.visible = false; this.k = { crack: undefined, pool: undefined, crust: undefined, rim: undefined, aura: undefined, shock: undefined }; }
   dispose(): void {
-    this.crust.dispose(); this.pool.dispose(); this.crack.dispose(); this.rim.dispose(); this.aura.dispose();
+    this.crust.dispose(); this.pool.dispose(); this.crack.dispose(); this.rim.dispose(); this.aura.dispose(); this.shock.dispose();
     this.sword.traverse((o) => { if (o.userData.ownGeo) (o as THREE.Mesh).geometry.dispose(); });
   }
 }
@@ -166,7 +173,7 @@ class Rig {
 export function makeVeloUlt(): UltVfx {
   const group = new THREE.Group();
   group.visible = false;
-  const tx = { crack: crackTex(), pool: poolTex(), crust: crustTex(), rim: rimTex(), bubble: bubbleTex(), flame: flameTex(), dot: softDot() };
+  const tx = { crack: crackTex(), pool: poolTex(), crust: crustTex(), rim: rimTex(), bubble: bubbleTex(), flame: flameTex(), dot: softDot(), band: bandTex() };
   // 검 재질은 두 벌이 같이 쓴다 (두 궁극기가 동시에 서로 다른 밝기일 일은 드물어 함께 고친다)
   const steel = new THREE.MeshStandardMaterial({ color: 0x6a5c52, emissive: 0xff5a14, emissiveIntensity: 0.2, roughness: 0.4, metalness: 0.6, transparent: true, opacity: 1 });
   const glow = new THREE.MeshBasicMaterial({ color: HOT.clone(), transparent: true, opacity: 1, toneMapped: false, fog: false });
@@ -174,9 +181,12 @@ export function makeVeloUlt(): UltVfx {
   for (const r of rigs) group.add(r.root);
   const bubbles = new Sprites(40, tx.bubble, true, true, 6, true);
   const flames = new Sprites(40, tx.flame, false, true, 7);
-  const glows = new Sprites(8, tx.dot, false, true, 6);
-  const sparks = new Sparks(260, tx.dot, true);
-  group.add(bubbles.mesh, flames.mesh, glows.mesh, sparks.mesh);
+  const glows = new Sprites(12, tx.dot, false, true, 6);
+  const sparks = new Sparks(300, tx.dot, true);
+  // 흙먼지: 보통 섞기 (밝은 눈밭에서도 보이는 어두운 먼지)
+  const dust = new Sparks(80, tx.dot, false);
+  const trails = new Beams(4, tx.band, true, 7);
+  group.add(bubbles.mesh, flames.mesh, glows.mesh, sparks.mesh, dust.mesh, trails.mesh);
   const casts = new ZoneCasts('ult_velo', TAIL);
   const clock = new Clock();
 
@@ -191,7 +201,7 @@ export function makeVeloUlt(): UltVfx {
     const swordOn = el >= DROP && cool < 1;
     rig.sword.visible = swordOn;
     if (swordOn) {
-      const drop = (1 - fall * fall) * 10;
+      const drop = (1 - fall * fall) * DROP_H;
       // 병력(2m 안팎)보다 큰 낙인 검: 위에서 내려다봐도 칼자루·날밑이 보이게 키우고 화면 쪽으로 조금 기울인다
       rig.sword.scale.setScalar(SWORD_K);
       rig.sword.position.set(c.x, gy - 0.9 * SWORD_K + drop, c.z);
@@ -200,38 +210,63 @@ export function makeVeloUlt(): UltVfx {
       steel.emissiveIntensity = 0.1 + 0.25 * heat;
       steel.opacity = 1 - clamp01((after - 0.6) / 0.6);
       (glow as THREE.MeshBasicMaterial).opacity = heat * steel.opacity;
-      // 검 밑동의 빛
-      glows.add(c.x, gy + 1.2, c.z, 8 + 2 * Math.sin(ctx.realTime * 4), HOT, 0.55 * heat * (fall >= 1 ? 1 : 0.3));
+      // 검 밑동의 빛 (꽂힌 뒤 은은하게)
+      glows.add(c.x, gy + 1.2, c.z, 6 + 1.5 * Math.sin(ctx.realTime * 4), HOT, 0.4 * heat * (fall >= 1 ? 1 : 0.2));
+      // 떨어지는 동안: 검 뒤로 하늘까지 빛 꼬리
+      if (fall < 1) trails.add(c.x, gy + drop + 4, c.z, c.x, gy + drop + 4 + 10 + 14 * fall, c.z, 1.1, HOT, 0.9 * (0.4 + 0.6 * fall));
     }
+    // ── 꽂히는 순간의 무게: 흰 섬광 · 땅을 훑는 충격 고리 ──
+    const sinceHit = el - HIT;
+    if (sinceHit >= 0 && sinceHit < 0.5 && after < 0) {
+      const fk = Math.max(0, 1 - sinceHit / 0.2);
+      // 화면을 보는 판이 땅에 반쯤 묻히지 않게 판 크기만큼 띄운다
+      const fs = R * 0.8 * (0.7 + 0.5 * (1 - fk));
+      glows.add(c.x, gy + fs * 0.3, c.z, fs, WHITE_HOT, fk * fk * 1.4);
+      glows.add(c.x, gy + R * 0.12, c.z, R * 0.4, HOT, 0.9 * Math.max(0, 1 - sinceHit / 0.45));
+      if (sinceHit < 0.12) trails.add(c.x, gy, c.z, c.x, gy + 30, c.z, 3 * (1 - sinceHit / 0.12) + 0.5, WHITE_HOT, 0.9 * (1 - sinceHit / 0.12));
+    }
+    if (sinceHit >= 0 && sinceHit < 0.6) {
+      const sr = R * (0.08 + 1.0 * easeOut(clamp01(sinceHit / 0.45)));
+      rig.k.shock = placeDecal(rig.shock, rig.k.shock, c.x, c.z, Math.round(sr * 2) / 2, 0, 1.5 * clamp01(1 - sinceHit / 0.55), ctx.ground, 0.3);
+    } else { rig.shock.hide(); rig.k.shock = undefined; }
     // 꽂히는 순간
     if (el >= HIT && !c.once.has('hit')) {
       c.once.add('hit');
-      vfx.kick += 0.55;
-      const n = ctx.heavy ? 70 : 32;
+      vfx.kick += 0.8;
+      const n = ctx.heavy ? 90 : 40;
       for (let i = 0; i < n; i++) {
-        const a = Math.random() * 6.283, up = 0.3 + Math.random() * 0.8, sp = 6 + Math.random() * 16;
-        sparks.emit(c.x, gy + 0.5, c.z, Math.cos(a) * sp * (1 - up * 0.5), sp * up, Math.sin(a) * sp * (1 - up * 0.5), 0.6 + Math.random() * 0.7, 0.3 + Math.random() * 0.3, Math.random() < 0.4 ? P_SPARK : P_EMBER, 1.3, 18, 0.6, 1.8);
+        const a = Math.random() * 6.283, up = 0.3 + Math.random() * 0.8, sp = 8 + Math.random() * 20;
+        sparks.emit(c.x, gy + 0.5, c.z, Math.cos(a) * sp * (1 - up * 0.5), sp * up, Math.sin(a) * sp * (1 - up * 0.5), 0.5 + Math.random() * 0.7, 0.22 + Math.random() * 0.26, Math.random() < 0.45 ? P_SPARK : P_EMBER, 1.4, 22, 0.6, 2.2);
+      }
+      // 낮게 깔려 퍼지는 흙먼지 고리
+      const nd = ctx.heavy ? 40 : 20;
+      for (let i = 0; i < nd; i++) {
+        const a = (i / nd) * 6.283 + Math.random() * 0.2, sp = 9 + Math.random() * 6;
+        dust.emit(c.x + Math.cos(a) * 1.5, gy + 0.6, c.z + Math.sin(a) * 1.5, Math.cos(a) * sp, 0.6 + Math.random() * 1.2, Math.sin(a) * sp, 0.9 + Math.random() * 0.5, 2.4 + Math.random() * 1.6, DUST, 1, 0, 2.2, 0);
       }
     }
     // ── 땅: 균열이 퍼지고 쇳물이 고인다 ──
     const spread = easeOut(clamp01((el - HIT) / CRACK_T));
     const pulse = 0.85 + 0.15 * Math.sin(ctx.realTime * 2.4 + c.id);
     const glowK = after < 0 ? live : 1 - cool;
-    rig.k.crack = placeDecal(rig.crack, rig.k.crack, c.x, c.z, Math.max(0.1, Math.round(R * spread * 4) / 4), hash(c.id, 1) * 6, (1.15 + 0.5 * Math.max(0, 1 - (el - HIT) / 0.6)) * glowK * pulse * (spread > 0 ? 1 : 0), ctx.ground, 0.24);
+    // 균열: 갈라지는 동안 하얗게 달아올랐다가(1.7) 가라앉아 천천히 숨쉬듯 맥동한다(0.5~0.85)
+    const flare = Math.max(0, 1 - (el - HIT) / 0.9);
+    const breathe = 0.68 + 0.17 * Math.sin(ctx.realTime * 2.2 + c.id);
+    rig.k.crack = placeDecal(rig.crack, rig.k.crack, c.x, c.z, Math.max(0.1, Math.round(R * spread * 4) / 4), hash(c.id, 1) * 6, (breathe + 1.0 * flare * flare) * glowK * (spread > 0 ? 1 : 0), ctx.ground, 0.24);
     const poolK = clamp01((el - HIT - 0.3) / 1.2);
-    rig.k.pool = placeDecal(rig.pool, rig.k.pool, c.x, c.z, R * 0.98, hash(c.id, 2) * 6, 0.85 * poolK * glowK * (0.8 + 0.2 * Math.sin(ctx.realTime * 1.7)), ctx.ground, 0.2);
-    rig.k.crust = placeDecal(rig.crust, rig.k.crust, c.x, c.z, R * 0.98, hash(c.id, 3) * 6, 0.7 * poolK * (after < 0 ? 1 : 1 - clamp01((after - 0.6) / 1.2)), ctx.ground, 0.17);
+    rig.k.pool = placeDecal(rig.pool, rig.k.pool, c.x, c.z, R * 0.92, hash(c.id, 2) * 6, 0.3 * poolK * glowK * (0.8 + 0.2 * Math.sin(ctx.realTime * 1.7)), ctx.ground, 0.2);
+    rig.k.crust = placeDecal(rig.crust, rig.k.crust, c.x, c.z, R * 0.92, hash(c.id, 3) * 6, 0.38 * poolK * (after < 0 ? 1 : 1 - clamp01((after - 0.6) / 1.2)), ctx.ground, 0.17);
     const rimOn = after < 0 ? clamp01((el - HIT) / 0.5) : clamp01(1 - after / 0.6);
-    rig.k.rim = placeDecal(rig.rim, rig.k.rim, c.x, c.z, R, 0, 0.6 * rimOn * pulse, ctx.ground, 0.26);
+    rig.k.rim = placeDecal(rig.rim, rig.k.rim, c.x, c.z, R, 0, 0.5 * rimOn * pulse, ctx.ground, 0.26);
     // 거품 · 불티
     if (after < 0 && poolK > 0) {
-      const nb = ctx.heavy ? 16 : 8;
+      const nb = ctx.heavy ? 10 : 5;
       for (let i = 0; i < nb; i++) {
         const ph = (t * (0.6 + 0.5 * hash(i, 4)) + hash(i, 5)) % 1;
         const cyc = Math.floor(t * (0.6 + 0.5 * hash(i, 4)) + hash(i, 5));
         const a = hash(i, cyc) * 6.283, rr = R * 0.9 * Math.sqrt(hash(i + 50, cyc));
         const x = c.x + Math.cos(a) * rr, z = c.z + Math.sin(a) * rr;
-        bubbles.add(x, ctx.ground(x, z) + 0.3, z, 0.4 + 1.6 * ph, HOT, (1 - ph) * 0.9 * poolK, 0);
+        bubbles.add(x, ctx.ground(x, z) + 0.3, z, 0.4 + 1.2 * ph, HOT, (1 - ph) * 0.6 * poolK, 0);
         if (ph > 0.9 && Math.random() < 0.5) sparks.emit(x, ctx.ground(x, z) + 0.3, z, (Math.random() - 0.5) * 1.5, 3 + Math.random() * 3, (Math.random() - 0.5) * 1.5, 0.6, 0.25, P_EMBER, 1.2, 8, 0.3, 1);
       }
       const rate = (ctx.heavy ? 18 : 7) * dt;
@@ -273,22 +308,22 @@ export function makeVeloUlt(): UltVfx {
     group, kick: 0,
     update(s: BattleState, ctx: VfxCtx) {
       const list = casts.scan(s);
-      if (!list.length && !sparks.live && !group.visible) { clock.reset(); return; }
+      if (!list.length && !sparks.live && !dust.live && !group.visible) { clock.reset(); return; }
       const t = s.time;
       const dt = clock.step(t);
       group.visible = true;
-      bubbles.begin(ctx.camera); flames.begin(ctx.camera); glows.begin(ctx.camera);
+      bubbles.begin(ctx.camera); flames.begin(ctx.camera); glows.begin(ctx.camera); trails.begin(ctx.camera);
       const on = [false, false];
       for (const c of list) { on[c.slot] = true; drawCast(s, c, rigs[c.slot], t, dt, ctx); }
       for (let i = 0; i < 2; i++) if (!on[i]) rigs[i].reset();
-      bubbles.end(); flames.end(); glows.end();
-      sparks.tick(dt, ctx.camera);
-      if (!list.length && !sparks.live) group.visible = false;
+      bubbles.end(); flames.end(); glows.end(); trails.end();
+      sparks.tick(dt, ctx.camera); dust.tick(dt, ctx.camera);
+      if (!list.length && !sparks.live && !dust.live) group.visible = false;
     },
     dispose() {
       for (const r of rigs) r.dispose();
       steel.dispose(); glow.dispose();
-      bubbles.dispose(); flames.dispose(); glows.dispose(); sparks.dispose();
+      bubbles.dispose(); flames.dispose(); glows.dispose(); sparks.dispose(); dust.dispose(); trails.dispose();
       for (const k of Object.values(tx)) k?.dispose();
     },
   };

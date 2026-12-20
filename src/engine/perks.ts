@@ -3,6 +3,7 @@
  * 주력 사령관과 AI 아군 사령관이 같은 규칙으로 쓴다.
  */
 import { researchNodes } from '../data/registry';
+import { deepModifiers } from '../data/deepResearch';
 import type { CommanderDef, Id, StatModifier } from './types';
 
 /** 도달한 레벨까지의 보상 목록 */
@@ -22,12 +23,14 @@ export function skillTweakOf(c: CommanderDef, level: number, skillId: Id): { coo
   return { cooldownMul, effectScale };
 }
 
-/** 계정 연구: 랭크마다 수정자 한 벌 */
-export const researchModifiers = (research: Record<Id, number> | undefined): StatModifier[] =>
-  researchNodes.flatMap((n) => {
+/** 계정 연구: 랭크마다 수정자 한 벌 + 심화 연구(갈래마다 하나, 줄어드는 곡선) */
+export const researchModifiers = (research: Record<Id, number> | undefined): StatModifier[] => [
+  ...researchNodes.flatMap((n) => {
     const rank = Math.min(n.maxRank, research?.[n.id] ?? 0);
     return Array.from({ length: rank }, () => n.modifiersPerRank).flat();
-  });
+  }),
+  ...deepModifiers(research),
+];
 
 /** 4.85 보상 연구(데이터 수집·전투 기록): 작전 보상 배율 */
 export function researchRewardMul(research: Record<Id, number> | undefined): { data: number; exp: number } {

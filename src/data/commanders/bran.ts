@@ -85,15 +85,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.1, filter: ME }, { stat: 'regen', op: 'add', value: 0.005, filter: ME }],
   },
   doctrines: [
-    { id: 'brn_docCrew', name: '정비반 교리', unlockLevel: 6,
-      description: '조종석 직결 대신: 브란의 보조 병력 최대 체력 +15%, 땜장이 드론 수리량 +30%.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.15, filter: MINE }, { stat: 'healPerSecond', op: 'mul', value: 0.3, filter: { unitIds: ['brn_tinker'] } }] },
-    { id: 'brn_docRampage', name: '폭주 교리', unlockLevel: 10,
-      description: '조종석 직결 대신: 거신의 공격 속도 +15%, 이동 속도 +10%. 대신 스스로 고치지 않습니다.',
-      modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.15, filter: ME }, { stat: 'moveSpeed', op: 'mul', value: 0.1, filter: ME }] },
-    { id: 'brn_docBond', name: '혈맹 교리', unlockLevel: 15,
-      description: '조종석 직결 대신: 거신과 보조 병력 모두 공격력 +8%, 받는 피해 -6%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08, filter: ALL }, { stat: 'damageTaken', op: 'mul', value: -0.06, filter: ALL }] },
+    // 5.29 교리 개편: 수치 대신 거신을 쓰는 방식이 바뀐다 (규칙은 engine/branDoc.ts)
+    { id: 'brn_docCrew', name: '짓밟기 교리', unlockLevel: 6,
+      description: '조종석 직결 대신: 걷는 거신이 발밑의 작은 적(보스·건물·중장갑·비행 제외)을 밟아 40 피해를 주고 0.6초 넘어뜨리며 밀어 냅니다. 싸우는 중 곁에 작은 적이 둘 이상 모이면 4초마다 그쪽으로 크게 내디디며 길 위의 적을 모두 밟습니다.',
+      modifiers: [] },
+    { id: 'brn_docRampage', name: '긴급 탈출 교리', unlockLevel: 10,
+      description: '조종석 직결 대신: 거신이 쓰러지면 브란이 조종석에서 튀어나와 기지로 달립니다(체력 380, 싸우지 못함). 기지에 닿거나 12초 버티면 거신의 남은 부활 대기가 65% 줄어듭니다. 도중에 쓰러지면 평소대로 기다립니다.',
+      modifiers: [] },
+    { id: 'brn_docBond', name: '어미의 방패 교리', unlockLevel: 15,
+      description: '조종석 직결 대신: 거신 둘레(230) 안의 내 병력이 받는 피해 30%를 거신이 대신 받습니다(거신 장갑은 통하지 않음). 그 대신 거신 최대 체력 +12%. 거신 곁에 병력을 모아 싸우세요.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: ME }] },
   ],
   units: [
     {

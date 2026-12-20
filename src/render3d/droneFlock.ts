@@ -9,12 +9,17 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { BattleState, UnitState } from '../engine/types';
 import { S } from './terrain3d';
+import { HUNT_RANGE, dronesUp, vkDoctrine } from '../engine/drones';
 
 const MAX = 480;
 /** 드론 크기 배율 (몸통 폭 약 1m) */
 const SIZE = 1.9;
 /** 한 병력에 그리는 드론 최대 수 */
 export const DRONES_PER_UNIT = 6;
+/** 레녹스 무인 편대: 강화복 · 그리는 최대 수 · 크기 배율 */
+const WING_HOST = 'lnx_suit';
+const WING_MAX = 8;
+const WING_SCALE = 0.6;
 
 const clean = (gs: THREE.BufferGeometry[]) => mergeGeometries(gs.map((g) => { const n = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal') n.deleteAttribute(k); n.computeVertexNormals(); return n; }))!;
 /** 눈알 포드: 매끈한 검은 달걀 몸통 + 앞(+x) 청록 렌즈 눈 + 몸에서 떨어져 떠 도는 얇은 테(spin). 폭 약 0.55(테 0.85) × sc */
@@ -44,12 +49,16 @@ export class DroneFlock {
   private q = new THREE.Quaternion();
   private e = new THREE.Euler(0, 0, 0, 'YXZ');
   private one = new THREE.Vector3(1, 1, 1);
+  private small = new THREE.Vector3(WING_SCALE, WING_SCALE, WING_SCALE);
   /** 5.26 집결·해산 비행: 병력 곁 ↔ 구조체 사이를 드론이 빛 꼬리를 끌며 날아간다 */
   private flights: Flight[] = [];
   private wasAway = { player: false, allyAI: false };
   private gate: Record<'player' | 'allyAI', THREE.Vector3 | null> = { player: null, allyAI: null };
   /** 이번 프레임 비행 꼬리 (battle3d 가 빛줄기로 그린다): [ax, ay, az, bx, by, bz, 세기] */
   readonly trails: number[][] = [];
+  /** 5.27 군집 사냥 교리: 병력마다 드론 떼가 도는 중심 (병력 ↔ 표적 사이를 부드럽게 오간다) */
+  private centers = new Map<number, THREE.Vector3>();
+  private lastT = 0;
 
   constructor() {
     const hullMat = new THREE.MeshStandardMaterial({ color: 0x2c3036, roughness: 0.38, metalness: 0.75 });
@@ -73,17 +82,41 @@ export class DroneFlock {
     this.trails.length = 0;
     const returning = new Set<number>();
     c = this.updateFlights(state, ground, topOf, t, c, returning);
+    // 5.27 볼코바 교리: 요격망·자폭은 부서지거나 터진 드론을 빼고, 군집 사냥은 드론이 표적 둘레로 몰려간다
+    const doc = vkDoctrine(state);
+    const prey = doc === 'hunt' && state.droneHunt !== undefined ? state.units.find((x) => x.uid === state.droneHunt && x.hp > 0) : undefined;
+    const dt = Math.min(0.1, Math.max(0, t - this.lastT)); this.lastT = t;
+    const ease = 1 - Math.exp(-dt * 4);
     for (const u of state.units) {
       const n0 = u.stats.drone;
-      if (!n0 || u.hp <= 0 || u.riftHeld) continue;
+      if (!n0 || u.hp <= 0 || u.riftHeld) { if (doc === 'hunt') this.centers.delete(u.uid); continue; }
       away ??= { player: swarmAway(state, 'player'), allyAI: swarmAway(state, 'allyAI') };
       if (away[u.controller] || returning.has(u.uid)) continue;
       const fast = !!storm && storm.owner === u.controller;
-      const n = Math.min(DRONES_PER_UNIT, Math.floor(n0) * (fast ? 3 : 1));
+      const mineDoc = doc && u.controller === 'player';
+      const up = mineDoc && doc !== 'hunt' ? dronesUp(state, u) : Math.floor(n0);
+      // 레녹스 「무인 편대」 교리: 강화복 둘레를 작은 무인기들이 어깨 높이로 넓게 돈다 (최대 WING_MAX 기)
+      const wing = u.defId === WING_HOST;
+      const n = Math.min(wing ? WING_MAX : DRONES_PER_UNIT, up * (fast ? 3 : 1));
       if (n <= 0 || c + n > MAX) continue;
-      const X = u.pos.x * S, Z = u.pos.y * S;
-      const top = topOf(u);
-      const R = Math.max(1.8, u.radius * S * 1.5) * (fast ? 1.35 : 1);
+      let X = u.pos.x * S, Z = u.pos.y * S;
+      let top = wing ? topOf(u) * 0.55 : topOf(u);
+      let R = wing ? 3.4 : Math.max(1.8, u.radius * S * 1.5) * (fast ? 1.35 : 1);
+      const sc = wing ? this.small : this.one;
+      if (mineDoc && doc === 'hunt') {
+        const dx = prey ? prey.pos.x - u.pos.x : 0, dy = prey ? prey.pos.y - u.pos.y : 0;
+        const go = !!prey && dx * dx + dy * dy <= HUNT_RANGE * HUNT_RANGE;
+        const tx = go ? prey!.pos.x * S : X, tz = go ? prey!.pos.y * S : Z;
+        let cen = this.centers.get(u.uid);
+        if (!cen) { cen = new THREE.Vector3(X, 0, Z); this.centers.set(u.uid, cen); }
+        cen.x += (tx - cen.x) * ease; cen.z += (tz - cen.z) * ease;
+        const far = Math.hypot(cen.x - X, cen.z - Z);
+        if (far > 0.5) {
+          X = cen.x; Z = cen.z;
+          // 표적 둘레에 넓게 퍼져 돈다 (병력마다 높이·반지름이 조금씩 다르다)
+          if (go) { top = topOf(prey!) * 0.6 + (u.uid % 3) * 0.5; R = Math.max(2.2, prey!.radius * S * 1.4) * (1 + (u.uid % 4) * 0.12); }
+        }
+      }
       const w = (fast ? 2.6 : 1.5) * (u.uid % 2 ? 1 : -1);          // 병력마다 도는 방향이 다르다
       const base = ground(X, Z) + top + 1.3;
       const arr: THREE.Vector3[] = [];
@@ -99,14 +132,14 @@ export class DroneFlock {
         this.e.set(0, yaw - 0.5 * Math.sign(w), -0.35 + 0.06 * Math.sin(t * 2 + i));
         this.q.setFromEuler(this.e);
         const p = this.pool.pop() ?? new THREE.Vector3();
-        this.m.compose(this.eye.set(x, y, z), this.q, this.one);
+        this.m.compose(this.eye.set(x, y, z), this.q, sc);
         this.hull.setMatrixAt(c, this.m); this.glow.setMatrixAt(c, this.m);
         // 레이저 시작점 = 렌즈 눈
-        p.set(0.25 * SIZE, 0, 0).applyQuaternion(this.q).add(this.eye); arr.push(p);
+        p.set(0.25 * SIZE * sc.x, 0, 0).applyQuaternion(this.q).add(this.eye); arr.push(p);
         // 떠 도는 테: 몸과 따로 기울어 돈다
         this.er.set(0.5 + 0.2 * Math.sin(t + i), t * 2.2 + i, 0.3);
         this.qr.setFromEuler(this.er);
-        this.m.compose(this.eye, this.qr, this.one);
+        this.m.compose(this.eye, this.qr, sc);
         this.ring.setMatrixAt(c, this.m);
         c++;
       }

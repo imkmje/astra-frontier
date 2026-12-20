@@ -82,6 +82,7 @@ import { refreshUnitStats, resolveGlobal } from './stats';
 import { burnArea, startEffect } from './effects';
 import { blockedAt, navOf } from './nav';
 import { heroGuard, isHeroUnit } from './hero';
+import { HEAT_COLOR, HEAT_SEC, STALL_SEC, VENT_HEAL, VENT_MIN, WING, WING_OD, heatK, landSuitDrops, lxDocOf, scaleMods, setWing, stallSuit } from './lennoxDoc';
 import { updateBrawl, useGrab } from './brawl';
 import { ambushTargets, bloodTrail, digMouth, emergeProduced, greatBurrow, markAmbush, raiseTentacle, raiseTentacles, tunnelDetour, updateBurrow, updateBurrowNet } from './deep';
 import { liveBells, placeBell } from './bell';
@@ -1809,10 +1810,33 @@ export function suitHero(s: BattleState, m: Pick<OdMech, 'heroId'>, who: Mechani
 }
 
 /** 지금 상태: 폭주 남은 초, 과열 남은 초, 출력(0~1) */
-export function overdriveOf(s: BattleState, who: MechanicOwner = 'player'): { active: number; heat: number; charge: number } {
+export function overdriveOf(s: BattleState, who: MechanicOwner = 'player'): { active: number; heat: number; charge: number; level?: number; stall?: number } {
   const st = mstate(s, who);
   const od = st.overdrive;
-  return { active: Math.max(0, (od?.until ?? 0) - s.time), heat: Math.max(0, (od?.heatUntil ?? 0) - s.time), charge: st.charge };
+  const out = { active: Math.max(0, (od?.until ?? 0) - s.time), heat: Math.max(0, (od?.heatUntil ?? 0) - s.time), charge: st.charge };
+  // 과열 운전 교리: 켜 둔 동안의 열(0~1)과 멈춰 선 남은 초
+  if (lxDocOf(s, who) !== 'heat') return out;
+  return { ...out, level: od?.start !== undefined && out.active > 0 ? Math.min(1, (s.time - od.start) / HEAT_SEC) : 0, stall: Math.max(0, (od?.stallUntil ?? 0) - s.time) };
+}
+
+/** 과열 운전 교리: 켜 둔 폭주를 식힌다 (그때 열만큼만 과열) */
+function ventOverdrive(s: BattleState, m: OdMech, who: MechanicOwner, full: boolean): void {
+  const st = mstate(s, who);
+  const od = st.overdrive!;
+  const lv = Math.min(1, (s.time - (od.start ?? s.time)) / HEAT_SEC);
+  od.until = s.time;
+  od.heatUntil = s.time + (full ? STALL_SEC + m.overheat : Math.max(VENT_MIN, m.overheat * lv));
+  od.start = undefined; od.k = undefined;
+  const hero = suitHero(s, m, who);
+  if (!hero) return;
+  hero.buffs = hero.buffs.filter((b) => b.key !== OD_KEY);
+  if (full) { od.stallUntil = s.time + STALL_SEC; stallSuit(s, hero); }
+  else {
+    hero.hp = Math.min(hero.stats.maxHp, hero.hp + hero.stats.maxHp * VENT_HEAL * lv);
+    emit(s, 'smoke', hero.pos, '#dfe6ea', { count: 10, speed: 90, life: 0.9, size: hero.radius * 1.1, drag: 1.5 });
+    emit(s, 'ring', hero.pos, '#9ff5e6', { life: 0.5, size: hero.radius * 5 });
+    sound(s, 'thrust', hero.pos);
+  }
 }
 
 /** 폭주 켜기. 출력이 덜 찼거나 강화복이 없으면 실패 */
@@ -1823,11 +1847,20 @@ export function useOverdrive(s: BattleState, who: MechanicOwner = 'player'): Mec
   const hero = suitHero(s, m, who);
   if (!hero) return { ok: false, reason: 'noTitan' };
   const od = overdriveOf(s, who);
+  const doc = lxDocOf(s, who);
+  // 과열 운전: 켜 둔 동안 다시 누르면 식힌다
+  if (doc === 'heat' && od.active > 0) { ventOverdrive(s, m, who, false); return { ok: true }; }
   if (od.active > 0 || od.heat > 0 || st.charge < 1) return { ok: false, reason: 'charge' };
   st.charge = 0;
-  st.overdrive = { until: s.time + m.duration, heatUntil: s.time + m.duration + m.overheat, beamAt: s.time + 0.4 };
+  if (doc === 'heat') {
+    // 저절로 끝나지 않는다 (열이 가득 차면 updateOverdrive 가 멈춰 세운다)
+    st.overdrive = { until: s.time + 1e6, heatUntil: s.time + 1e6, beamAt: s.time + 0.4, start: s.time, k: heatK(0) };
+    setOdBuff(s, hero, OD_KEY, st.overdrive.until, scaleMods(m.burst, heatK(0)), m.burstProjectile);
+  } else {
+    st.overdrive = { until: s.time + m.duration, heatUntil: s.time + m.duration + m.overheat, beamAt: s.time + 0.4 };
+    setOdBuff(s, hero, OD_KEY, st.overdrive.until, m.burst, m.burstProjectile);
+  }
   st.uses = (st.uses ?? 0) + 1;
-  setOdBuff(s, hero, OD_KEY, st.overdrive.until, m.burst, m.burstProjectile);
   emit(s, 'ring', hero.pos, SUIT_COLOR, { life: 0.5, size: hero.radius * 7 });
   emit(s, 'spark', hero.pos, SUIT_COLOR, { count: 18, speed: 200, life: 0.5, size: 3, drag: 2 });
   sound(s, 'suitShift', hero.pos);
@@ -1847,7 +1880,23 @@ function updateOverdrive(s: BattleState, ctx: BattleCtx, m: OdMech, who: Mechani
   const od = st.overdrive;
   const active = !!od && s.time < od.until;
   const heat = !!od && !active && s.time < od.heatUntil;
-  if (!hero) return;
+  const doc = lxDocOf(s, who);
+  if (doc === 'drop') landSuitDrops(s, ctx);
+  if (!hero) {
+    // 과열 운전: 강화복이 쓰러지면 켜 둔 폭주도 꺼진다 (과열 없이)
+    if (active && od!.start !== undefined) { od!.until = s.time; od!.heatUntil = s.time; od!.start = undefined; od!.k = undefined; }
+    return;
+  }
+  // 무인 편대: 강화복 곁 무인기 (폭주 동안 더 붙는다)
+  if (doc === 'wing') setWing(s, hero, WING + (active ? WING_OD : 0));
+  if (active && od!.start !== undefined) {
+    // 과열 운전: 열만큼 세진다. 가득 차면 멈춰 선다
+    const lv = (s.time - od!.start) / HEAT_SEC;
+    if (lv >= 1) { ventOverdrive(s, m, who, true); return; }
+    const k = Math.round(heatK(lv) * 20) / 20;
+    if (k !== od!.k || !hero.buffs.some((b) => b.key === OD_KEY)) { od!.k = k; setOdBuff(s, hero, OD_KEY, od!.until, scaleMods(m.burst, k), m.burstProjectile); }
+    if (lv > 0.75 && Math.floor(s.time * 6) !== Math.floor((s.time - dt) * 6)) emit(s, 'ember', hero.pos, HEAT_COLOR, { count: 2, speed: 90, life: 0.5, size: 2.6, dir: -Math.PI / 2, spread: 1.2 });
+  }
   if (active) {
     // 다시 나온 강화복에도 폭주를 입힌다
     if (!hero.buffs.some((b) => b.key === OD_KEY)) setOdBuff(s, hero, OD_KEY, od!.until, m.burst, m.burstProjectile);

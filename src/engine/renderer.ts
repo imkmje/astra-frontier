@@ -18,6 +18,7 @@ import { commanderById, skillById, unitById } from '../data/registry';
 import { lookOf } from '../data/skillLooks';
 import { resolveGlobal } from './stats';
 import { BANISH_FX_TIME } from './rift';
+import { EJECT_SURVIVE, SHIELD_R } from './branDoc';
 import { underHud } from './types';
 
 
@@ -640,6 +641,9 @@ function drawParticleAdditive(ctx: CanvasRenderingContext2D, q: ParticleState, a
 
 /* ───────────────────────── 효과 ───────────────────────── */
 
+/** 5.27.1 바닥까지 입체 연출(ultfx)이 그리는 궁극기: 바닥층은 노란 채움·점선 원을 덧칠하지 않는다 (화면이 노랗게 덮이던 문제) */
+const ULT_3D_FLOOR = new Set(['ult_helia', 'ult_velo']);
+
 function drawGroundEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): void {
   const fx = e.effect;
   const x = e.pos.x, y = e.pos.y;
@@ -653,6 +657,13 @@ function drawGroundEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): 
       // 5.27 궁극기의 지연 폭발은 그 궁극기 색으로, 옅게 (헬리아 태양 아래 파란 원이 깔리던 문제)
       const ultCol = e.ult && e.sourceSkillId ? commanderById.get(e.sourceSkillId.slice(4))?.ultimate?.fx?.color : undefined;
       const dc = ultCol ?? col, k = ultCol ? 0.45 : 1;
+      if (e.ult && ULT_3D_FLOOR.has(e.sourceSkillId ?? '')) {
+        // 끝 폭발 범위만 가는 선 하나로 알린다 (채움 없음)
+        ctx.globalAlpha = 0.16 + 0.2 * t; ctx.strokeStyle = dc; ctx.lineWidth = px(1.2);
+        ctx.beginPath(); ctx.arc(x, y, fx.radius, 0, TAU); ctx.stroke();
+        ctx.globalAlpha = 1;
+        break;
+      }
       ctx.fillStyle = dc; ctx.globalAlpha = (0.07 + 0.1 * t) * k;
       ctx.beginPath(); ctx.arc(x, y, fx.radius, 0, TAU); ctx.fill();
       ctx.globalAlpha = (0.18 + 0.2 * t) * k; // 카운트다운 채움
@@ -664,6 +675,7 @@ function drawGroundEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): 
     }
     case 'zone': {
       if (fx.burn || fx.ignite) break; // 4.75 불·기름 웅덩이는 3D 가 바닥에 납작하게 그린다
+      if (e.ult && ULT_3D_FLOOR.has(e.sourceSkillId ?? '')) break; // 5.27.1 입체 연출이 얇은 빛 고리로 범위를 그린다
       if (fx.spin) break; // 4.48: 회전 베기는 3D 연출이 제 바닥 원을 그린다 (보라 원이 겹쳐 보이던 문제)
       const left = fx.duration - e.elapsed;
       const a = Math.min(1, left / 0.6, e.elapsed / 0.2 + 0.2);
@@ -1883,6 +1895,64 @@ export function renderScreenOverlay(
       if (!s || s.x < -40 || s.y < -40 || s.x > vp.width + 40 || s.y > vp.height + 40) continue;
       const w = Math.max(18, Math.min(60, u.radius * 1.6));
       bar(ctx, s.x, s.y - (u.stats.maxShield ? 11 : 6), w, 2.8, Math.min(1, c.n / 10), c.n >= 10 ? '#ffd28a' : '#e0a040');
+    }
+    // 5.28 표적 감염 교리: 지금 잠식을 쌓는 단 하나의 적에 호박빛 조준 고리 (돌며 좁아진다)
+    const mk = state.evMark;
+    if (mk && state.loadout.doctrineId === 'ev_docSpray' && state.time - mk.at < 2) {
+      const u = state.units.find((x) => x.uid === mk.uid);
+      const p = u && u.hp > 0 ? project(u.pos.x, u.pos.y, topOf(u) * 0.5) : null;
+      if (u && p) {
+        const r = Math.max(12, Math.min(40, u.radius * 1.5)) * (1.15 - 0.15 * Math.sin(state.time * 6));
+        const a0 = state.time * 2.4;
+        ctx.save();
+        ctx.strokeStyle = '#ffb347'; ctx.lineWidth = 2; ctx.globalAlpha = 0.9; ctx.lineCap = 'round';
+        for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(p.x, p.y, r, a0 + i * Math.PI / 2, a0 + i * Math.PI / 2 + 0.9); ctx.stroke(); }
+        ctx.restore();
+      }
+    }
+  }
+  // 5.29 브란 교리: 어미의 방패 — 거신 둘레 땅에 옅은 황동빛 원 (대신 맞는 동안 밝게) · 긴급 탈출 — 달리는 조종사에 고리와 남은 시간 막대
+  const bd = state.brnDoc;
+  if (bd && state.loadout.mainCommanderId === 'bran') {
+    const doc = state.loadout.doctrineId;
+    if (doc === 'brn_docBond' && bd.heroUid !== null) {
+      const h = state.units.find((x) => x.uid === bd.heroUid && x.hp > 0);
+      if (h) {
+        const hot = state.time - (bd.fxAt ?? -9) < 0.4;
+        ctx.save();
+        ctx.strokeStyle = '#e8b04a'; ctx.lineWidth = hot ? 2 : 1.4; ctx.globalAlpha = hot ? 0.55 : 0.22; ctx.setLineDash([7, 6]);
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i <= 40; i++) {
+          const a = (i / 40) * Math.PI * 2 + state.time * 0.15;
+          const q = project(h.pos.x + Math.cos(a) * SHIELD_R, h.pos.y + Math.sin(a) * SHIELD_R, 1);
+          if (!q) { started = false; continue; }
+          if (!started) { ctx.moveTo(q.x, q.y); started = true; } else ctx.lineTo(q.x, q.y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    if (doc === 'brn_docRampage' && bd.pod) {
+      const u = state.units.find((x) => x.uid === bd.pod!.uid && x.hp > 0);
+      const q = u ? project(u.pos.x, u.pos.y, topOf(u) * 0.5) : null;
+      if (u && q) {
+        const r = 16 + 3 * Math.sin(state.time * 8);
+        ctx.save();
+        ctx.strokeStyle = '#ffd48a'; ctx.lineWidth = 2; ctx.globalAlpha = 0.85;
+        ctx.beginPath(); ctx.arc(q.x, q.y, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+        const top = project(u.pos.x, u.pos.y, topOf(u));
+        const left = Math.max(0, bd.pod.until - state.time);
+        if (top) {
+          bar(ctx, top.x, top.y + 5.5, 26, 2.6, left / EJECT_SURVIVE, '#e8b04a');
+          ctx.save();
+          ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+          ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(14,16,19,0.85)'; ctx.fillStyle = '#ffd48a';
+          ctx.strokeText('브란 탈출', top.x, top.y - 4); ctx.fillText('브란 탈출', top.x, top.y - 4);
+          ctx.restore();
+        }
+      }
     }
   }
   // 5.22 볼코바 드론·레이저는 3D 장면(render3d/droneFlock)이 그린다

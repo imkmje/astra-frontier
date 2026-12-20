@@ -5,6 +5,7 @@
  */
 import { fleeStep, updateFear } from './fear';
 import { updateDrones } from './drones';
+import { updateBranDoc } from './branDoc';
 import { updateNerve } from './nerve';
 import { josa } from './josa';
 import { enemyCapped, updateSideOps } from './sideOps';
@@ -15,6 +16,8 @@ import { arriveByTunnel, navNow, updatePhase3 } from './phase3Rules';
 import { pairOf } from '../data/pairs';
 import { ARMY_CAP, HERO_ARMY_PENALTY } from './types';
 import { cleanSupplies, sortieSupplyById } from '../data/sortieSupplies';
+import { initSortieFx, priciestBuildable, sortieOnSkill, sortieOnWave, updateSortieFx } from './sortieFx';
+export { priciestBuildable } from './sortieFx';
 import { ELITE_DAMAGE, ELITE_HP, ELITE_TWO_AT, MARKED_WAVE_GAP } from '../data/marked';
 import { grantWaveClear, updateAlloyIncome, updateFloatTexts, updateSalvage } from './economy';
 import { commanderById, deputyById, skillById, unitById } from '../data/registry';
@@ -160,6 +163,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
   const state: BattleState = {
     missionId: mission.id,
     loadout: { ...loadout, doctrineId: doctrine?.id },
+    ...(main.id === 'bran' && doctrine?.id === 'brn_docBond' ? { brnShieldOn: true } : {}), // 5.29 어미의 방패 교리
     time: 0,
     outcome: 'running',
     endReason: null,
@@ -253,7 +257,16 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     const k = squad.length + i;
     spawnUnit(state, extraId, 'player', 'player', { x: base.pos.x + base.radius + 40 + Math.floor(k / 3) * 34, y: base.pos.y + ((k % 3) - 1) * 34 });
   }
+  // 고급 보급품 '시제 기체 투입': 지금 뽑을 수 있는 병종 가운데 가장 비싼 것을 더 세운다
+  const elite = cleanSupplies(setup.supplies).reduce((t, id) => t + (sortieSupplyById(id)?.eliteUnits ?? 0), 0);
+  const eliteId = elite > 0 ? priciestBuildable(state.buildable) : null;
+  if (eliteId) for (let i = 0; i < elite; i++) {
+    const k = squad.length + extra + i;
+    spawnUnit(state, eliteId, 'player', 'player', { x: base.pos.x + base.radius + 40 + Math.floor(k / 3) * 34, y: base.pos.y + ((k % 3) - 1) * 34 });
+  }
   if (setup.carry) applyCarry(state, base, setup.carry);
+  // 출격 보급품 고급·최상급 규칙
+  initSortieFx(state, cleanSupplies(setup.supplies).flatMap((id) => sortieSupplyById(id)?.rules ?? []));
   // (4.28) 영웅형 사령관: 첫 틱에 기지 앞에 나온다
   if (main.hero || ally?.hero) {
     state.heroes = {};
@@ -464,6 +477,7 @@ export function castSkill(s: BattleState, ctx: BattleCtx, slotIndex: number, pos
   const at = skill.targeting.type === 'global' ? basePos(ctx) : pos;
   s.resources.ether -= skillEtherCost(s, slotIndex);
   slot.cooldownLeft = skill.cooldown * (slot.cooldownMul ?? 1) * resolveGlobal('skillCooldown', 1, s.modifiers.player);
+  if (s.sortieFx) sortieOnSkill(s, slotIndex); // 출격 보급품 「연쇄 회로」
   slot.cooldownTotal = slot.cooldownLeft;
   const k = s.areaMul?.player ?? 1;
   if (skill.heroLeap) heroLeap(s, ctx, at, 'player');
@@ -541,6 +555,7 @@ function updateWaves(s: BattleState, ctx: BattleCtx): void {
       if (at === null || s.time < at) continue;
       s.waveStartedAt[w.id] = s.time;
       if (!w.quiet) { sound(s, 'wave'); radioWave(s, ctx, w); }
+      if (s.sortieFx) sortieOnWave(s, ctx);
       s.waveSpawned[w.id] = 0;
       // (4.16) 적 지휘: 수법을 정하고 무전으로 알린다
       const sch = waveSchedule(w, s.waveMods?.count ?? 1, !!s.marked);
@@ -1349,12 +1364,14 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateAutoplay(s, ctx, dt);
   updateAlly(s, ctx, dt);
   updateHeroes(s, ctx);
+  updateBranDoc(s, ctx); // 5.29 브란 교리: 짓밟기·긴급 탈출
   for (const sk of s.skills) sk.cooldownLeft = Math.max(0, sk.cooldownLeft - dt);
   for (const p of Object.values(s.points)) p.hitFlash = Math.max(0, p.hitFlash - dt);
 
   updateWaves(s, ctx);
   updateRadioScript(s, ctx);
   updateSupplies(s, ctx);
+  updateSortieFx(s, ctx, dt);
   updateReinforcements(s, ctx);
   updateBosses(s, ctx);
 

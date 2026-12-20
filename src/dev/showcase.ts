@@ -103,11 +103,14 @@ const asBaked = (src: THREE.Object3D): THREE.Object3D => {
 // ?fit=1 : 게임처럼 병종 크기(visual.size)에 맞춰 키운다 (위에서 본 폭 = 크기 × 0.34m)
 const fit = !!q.get('fit');
 const { unitById } = fit ? await import('../data/registry') : { unitById: new Map() };
+// 보병(사람)은 게임에서 폭이 아니라 고정 배율(실제 사람 크기)로 그린다 → 여기서도 같게 (좁고 긴 몸이 부풀어 보이지 않게)
+const { classify } = fit ? await import('../render3d/units3d') : { classify: undefined };
 list.forEach(([key, make], i) => {
   const o = baked ? asBaked(make()) : make();
   if (fit) {
-    const size = (unitById.get(key) as { visual?: { size: number } } | undefined)?.visual?.size;
-    if (size) { const b = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()); o.scale.setScalar((size * 0.34) / Math.max(0.5, b.x, b.z)); }
+    const def = unitById.get(key) as (import('../engine/types').UnitDef) | undefined, size = def?.visual?.size;
+    if (def && classify && classify(def).kind === 'soldier') o.scale.setScalar(1.25);
+    else if (size) { const b = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()); o.scale.setScalar((size * 0.34) / Math.max(0.5, b.x, b.z)); }
   } o.position.set((i % cols - (cols - 1) / 2) * gap, 0, (Math.floor(i / cols) - (Math.ceil(list.length / cols) - 1) / 2) * gap);
   o.rotation.y = Number(q.get('rot') ?? 0.6); scene.add(o);
 });

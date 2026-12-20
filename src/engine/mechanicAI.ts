@@ -521,7 +521,13 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     case 'overdrive': {
       // 출력이 가득 찼고 강화복 곁에 적이 셋 이상(또는 강화복이 위험)이면 폭주
       const hero = suitHero(s, m, who);
-      if (!hero || mstate(s, who).charge < 1 || overdriveOf(s, who).heat > 0) return false;
+      const od = overdriveOf(s, who);
+      // 과열 운전 교리: 열이 HEAT_VENT 넘게 차거나 곁에 적이 없으면 식힌다 (멈춰 서기 전에)
+      if (hero && od.level !== undefined && od.active > 0) {
+        const fight = s.units.some((e) => e.side === 'enemy' && e.hp > 0 && d2(e.pos, hero.pos) < 400 ** 2);
+        return (od.level >= HEAT_VENT || (!fight && od.level > 0.25)) && useOverdrive(s, who).ok;
+      }
+      if (!hero || mstate(s, who).charge < 1 || od.heat > 0) return false;
       const near = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && d2(e.pos, hero.pos) < 300 ** 2).length;
       if (near < 3 && !(near >= 1 && hero.hp < hero.stats.maxHp * 0.5)) return false;
       return useOverdrive(s, who).ok;
@@ -529,6 +535,9 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
   }
   return false;
 }
+
+/** 과열 운전 교리: AI 가 폭주를 식히는 열 */
+export const HEAT_VENT = 0.85;
 
 /** 공성 병종: 멈춰 있고 적이 사거리 가까이 오면 전개 (AI 아군 · 자동 장치 공용) */
 export function autoSiege(s: BattleState, mine: UnitState[], who: MechanicOwner): void {

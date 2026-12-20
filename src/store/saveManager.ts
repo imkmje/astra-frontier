@@ -6,6 +6,7 @@
 import { CURRENT_SAVE_VERSION } from '../engine/types';
 import { researchRewardMul } from '../engine/perks';
 import { ascensionOf } from '../data/ascension';
+import { DEEP_MAX_LEVEL, deepCost, deepOpen, type DeepResearchDef } from '../data/deepResearch';
 import { MASTERY_MAX_POINTS, clampMastery, masteryPoints, masteryUsed, type MasteryAlloc } from '../data/mastery';
 import type {
   SaveRecords,
@@ -761,6 +762,19 @@ export function purchaseResearch(save: SaveData, node: ResearchNodeDef): Purchas
         research: { ...save.account.research, [node.id]: rank + 1 },
       },
     },
+  };
+}
+
+/** 심화 연구 한 단계: 궤도 연구 갈래를 끝까지 올린 뒤에 열리고, 단계마다 값이 오른다 */
+export function purchaseDeepResearch(save: SaveData, def: DeepResearchDef): PurchaseResult {
+  const level = save.account.research[def.id] ?? 0;
+  if (level >= DEEP_MAX_LEVEL) return { ok: false, reason: 'maxRank', message: '이미 최대 단계입니다.' };
+  if (!deepOpen(def, save.account.research)) return { ok: false, reason: 'requires', message: '아직 열리지 않은 연구입니다.' };
+  const cost = deepCost(level);
+  if (save.account.frontierData < cost) return { ok: false, reason: 'cost', message: `개척 데이터가 부족합니다. (필요 ${cost})` };
+  return {
+    ok: true,
+    save: { ...save, account: { ...save.account, frontierData: save.account.frontierData - cost, research: { ...save.account.research, [def.id]: level + 1 } } },
   };
 }
 

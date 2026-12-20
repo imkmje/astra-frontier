@@ -257,6 +257,9 @@ export class Battle3D {
     this.scene.add(this.genesis.group);
     for (const v of this.ultVfx) this.scene.add(v.group);
     this.scene.add(this.ship.group);
+    // 5.27.1 연출 묶음은 그림자를 드리우지 않는다 (아래 placePoints 의 일괄 그림자 켜기에서 뺀다).
+    // 빛 판(네모 평면)이 그림자를 드리우면 궁극기 둘레 땅에 어둡고 빗금진 네모가 깔린다.
+    for (const g of [this.fx.group, this.vfx.group, this.dive.group, this.water.group, this.fire.group, this.genesis.group, this.ship.group, ...this.ultVfx.map((v) => v.group)]) g.userData.noShadow = true;
     // 병종 → 사령관 (소환물은 id 앞머리로 찾는다: sel_broodling → selin)
     const own = new Map<string, string>();
     const prefix = new Map<string, string>();
@@ -832,7 +835,19 @@ export class Battle3D {
         }
       }
     }
-    this.scene.traverse((o) => { const mm = o as THREE.Mesh; if (mm.isMesh && !(mm as unknown as THREE.InstancedMesh).isInstancedMesh) { mm.castShadow = true; mm.receiveShadow = true; } });
+    // 땅에 놓인 것들에 그림자를 켠다. 연출 묶음(userData.noShadow)과 반투명 판은 건너뛴다:
+    // 그림자 지도는 투명도를 모르므로 둥근 빛 그림이 그려진 네모 판이 통째로 네모 그림자를 드리운다.
+    const shade = (o: THREE.Object3D): void => {
+      if (o.userData.noShadow) return;
+      const mm = o as THREE.Mesh;
+      if (mm.isMesh && !(mm as unknown as THREE.InstancedMesh).isInstancedMesh) {
+        const mats = Array.isArray(mm.material) ? mm.material : [mm.material];
+        const see = mats.some((m) => m.transparent || m.blending === THREE.AdditiveBlending);
+        mm.castShadow = !see; mm.receiveShadow = true;
+      }
+      for (const c of o.children) shade(c);
+    };
+    shade(this.scene);
   }
 
   /* ───────────── 카메라 · 좌표 변환 ───────────── */

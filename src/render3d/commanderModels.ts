@@ -4264,6 +4264,7 @@ export const COMMANDER_MODELS: Record<string, Build> = {
   lnx_drone: lnxDrone,
   lnx_lancer: () => lnxLancer(),
   brn_rigger: brnRigger,
+  brn_pod: brnRigger, // 5.29 긴급 탈출: 조종석에서 튀어나온 브란 (작업복 차림)
   brn_tinker: brnTinker,
   brn_scout: () => brnScout(),
   brn_mortar: () => brnMortar(),

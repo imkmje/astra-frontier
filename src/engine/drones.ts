@@ -74,6 +74,129 @@ export function zap(s: BattleState, a: Vec2, b: Vec2, big = false, uid?: number)
   z.push({ ax: a.x, ay: a.y, bx: b.x, by: b.y, at: s.time, ...(big ? { big } : {}), ...(uid !== undefined ? { u: uid } : {}) });
 }
 
+/** 5.27 볼코바 교리 (플레이어 주력 병력만). 기본 패시브면 null */
+export type VkDoc = 'escort' | 'hunt' | 'bomb';
+const DOC_OF: Record<string, VkDoc> = { vk_docEscort: 'escort', vk_docSwarm: 'hunt', vk_docMend: 'bomb' };
+export function vkDoctrine(s: BattleState): VkDoc | null {
+  return DOC_OF[s.loadout.doctrineId ?? ''] ?? null;
+}
+/** 이 병력에 교리가 걸리는가 (플레이어 주력이 볼코바 교리를 끼웠을 때 그 쪽 병력만) */
+function docOf(s: BattleState, u: UnitState): VkDoc | null {
+  return u.controller === 'player' ? vkDoctrine(s) : null;
+}
+
+/** 요격망: 곁 병력이 받는 피해 중 이만큼을 드론이 대신 맞는다 · 드론 체력 · 부서지면 다시 생기기까지(초) */
+export const ESCORT_SHARE = 0.5;
+export const ESCORT_HP = 130;
+export const ESCORT_BACK = 10;
+/** 군집 사냥: 몰려간 드론의 피해 배율 · 병력에서 이만큼 안의 표적에만 몰려간다 */
+export const HUNT_MUL = 1.3;
+export const HUNT_RANGE = 450;
+/** 자폭 드론: 적이 이만큼(병력 몸 가장자리부터) 붙으면 돌진 · 폭발 피해 · 반지름 · 다시 생기기까지(초) */
+export const BOMB_TRIGGER = 60;
+export const BOMB_DMG = 65;
+export const BOMB_RADIUS = 55;
+export const BOMB_BACK = 15;
+
+/** 지금 살아 있는(부서지거나 터지지 않은) 드론 수. 다시 생길 때가 된 드론은 여기서 되살린다 */
+export function dronesUp(s: BattleState, u: UnitState): number {
+  const n = Math.floor(u.stats.drone ?? 0);
+  if (!u.droneBack) return n;
+  let down = 0;
+  for (let i = 0; i < u.droneBack.length; i++) if (u.droneBack[i] > s.time) down++;
+  return Math.max(0, n - down);
+}
+/** 드론 칸을 병력의 드론 수에 맞춘다 (교리 병력만) */
+function slots(u: UnitState, n: number, hp: number): void {
+  const back = (u.droneBack ??= []);
+  while (back.length < n) back.push(0);
+  if (back.length > n) back.length = n;
+  if (hp > 0) {
+    const h = (u.droneHp ??= []);
+    while (h.length < n) h.push(hp);
+    if (h.length > n) h.length = n;
+  }
+}
+
+/**
+ * 요격망 (combat.damageUnit 에서 장갑·방어막 전에 부른다): 살아 있는 드론 하나가 피해의 ESCORT_SHARE 를 대신 맞는다.
+ * 드론 체력이 다하면 부서져 ESCORT_BACK 초 뒤 다시 생긴다. 돌려주는 값 = 병력이 받을 나머지 피해
+ */
+export function escortAbsorb(s: BattleState, u: UnitState, dmg: number): number {
+  const h = u.droneHp, back = u.droneBack;
+  if (!h || !back || dmg <= 0 || u.side !== 'player' || !dronesHome(s, u)) return dmg;
+  for (let i = 0; i < h.length; i++) {
+    if (back[i] > s.time) continue;
+    if (h[i] <= 0) h[i] = ESCORT_HP;              // 다시 생긴 드론
+    const take = Math.min(h[i], dmg * ESCORT_SHARE);
+    h[i] -= take;
+    if (h[i] <= 0.001) {
+      h[i] = 0; back[i] = s.time + ESCORT_BACK;
+      emit(s, 'spark', u.pos, DRONE_COLOR, { count: 8, speed: 110, life: 0.4, size: 2.2, drag: 2 });
+      emit(s, 'flash', u.pos, '#dffaff', { life: 0.12, size: u.radius * 2.5 });
+    } else if (s.time - (u.droneFxAt ?? -9) > 0.35) {
+      u.droneFxAt = s.time;
+      emit(s, 'ring', u.pos, DRONE_COLOR, { life: 0.25, size: u.radius * 2.6 });
+    }
+    return dmg - take;
+  }
+  return dmg;
+}
+
+const bossOf = (u: UnitState): boolean => !!unitById.get(u.defId)?.tags.includes('boss');
+
+/** 군집 사냥 표적: 지금 표적이 살아 있고 닿으면 그대로, 아니면 드론 병력이 노리는 적 중 보스 우선, 체력이 가장 높은 적 */
+function huntTarget(s: BattleState, units: Map<number, UnitState>): UnitState | null {
+  const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0 && u.stats.drone && !u.riftHeld);
+  if (!mine.length) return null;
+  const r2 = HUNT_RANGE * HUNT_RANGE;
+  const near = (t: UnitState) => mine.some((u) => dist2(u.pos, t.pos) <= r2);
+  const cur = s.droneHunt !== undefined ? units.get(s.droneHunt) : undefined;
+  if (cur && cur.hp > 0 && !cur.riftHeld && near(cur)) return cur;
+  let best: UnitState | null = null, bestBoss = false;
+  for (const u of mine) {
+    if (u.targetUid === null) continue;
+    const t = units.get(u.targetUid);
+    if (!t || t.hp <= 0 || t.side === u.side || t.riftHeld) continue;
+    const reach = u.stats.attackRange + DRONE_REACH + t.radius;
+    if (dist2(u.pos, t.pos) > reach * reach) continue;
+    const b = bossOf(t);
+    if (!best || (b && !bestBoss) || (b === bestBoss && (t.hp > best.hp || (t.hp === best.hp && t.uid < best.uid)))) { best = t; bestBoss = b; }
+  }
+  s.droneHunt = best?.uid;
+  return best;
+}
+
+/** 자폭 드론: 병력 곁에 붙은 적 하나에게 드론 하나가 돌진해 터진다 */
+function bombStrike(s: BattleState, ctx: BattleCtx, u: UnitState): void {
+  const n = Math.floor(u.stats.drone ?? 0);
+  slots(u, n, 0);
+  const back = u.droneBack!;
+  const i = back.findIndex((b) => b <= s.time);
+  if (i < 0) return;
+  let foe: UnitState | null = null, fd = Infinity;
+  for (const e of s.units) {
+    if (e.side === u.side || e.hp <= 0 || e.riftHeld) continue;
+    const r = u.radius + e.radius + BOMB_TRIGGER;
+    const d = dist2(u.pos, e.pos);
+    if (d <= r * r && d < fd) { foe = e; fd = d; }
+  }
+  if (!foe) return;
+  back[i] = s.time + BOMB_BACK;
+  const at = { x: foe.pos.x, y: foe.pos.y };
+  zap(s, u.pos, at, true, u.uid);
+  const r2 = BOMB_RADIUS * BOMB_RADIUS;
+  for (const e of s.units) {
+    if (e.side === u.side || e.hp <= 0 || e.riftHeld) continue;
+    const rr = BOMB_RADIUS + e.radius;
+    if (dist2(at, e.pos) <= Math.max(r2, rr * rr)) damageUnit(s, ctx, e, BOMB_DMG, u.uid, DRONE_PIERCE);
+  }
+  emit(s, 'ring', at, DRONE_COLOR, { life: 0.35, size: BOMB_RADIUS * 1.2 });
+  emit(s, 'spark', at, '#9ff0ff', { count: 8, speed: 140, life: 0.35, size: 2.2, drag: 2 });
+  emit(s, 'flash', at, '#bff6ff', { life: 0.1, size: BOMB_RADIUS * 0.6 });
+  sound(s, 'boomSmall', at);
+}
+
 /** 매 틱 (simulation.step): DRONE_EVERY 초마다 병력의 드론이 쏜다. 절반씩 엇갈려 쏜다 (uid 홀짝) */
 export function updateDrones(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>): void {
   if (s.droneZaps?.length) s.droneZaps = s.droneZaps.filter((z) => s.time - z.at < ZAP_LIFE);
@@ -82,16 +205,40 @@ export function updateDrones(s: BattleState, ctx: BattleCtx, units: Map<number, 
   s.droneNext = s.time + half;
   const parity = Math.round(s.time / half) % 2;
   const away = { player: !!swarmUnit(s, 'player'), allyAI: !!swarmUnit(s, 'allyAI') };
+  const vk = vkDoctrine(s);
+  const hunt = vk === 'hunt' && !away.player ? huntTarget(s, units) : null;
+  if (vk !== 'hunt') s.droneHunt = undefined;
   for (const u of s.units) {
-    const n = u.stats.drone;
-    if (!n || u.hp <= 0 || u.uid % 2 !== parity || u.targetUid === null || u.riftHeld) continue;
+    const n0 = u.stats.drone;
+    if (!n0 || u.hp <= 0 || u.uid % 2 !== parity || u.riftHeld) continue;
     const own = ownerOf(u);
     if (own && away[own]) continue;
+    const doc = docOf(s, u);
+    const sm = stormMul(s, own);
+    if (doc === 'escort' || doc === 'bomb') {
+      slots(u, Math.floor(n0), doc === 'escort' ? ESCORT_HP : 0);
+      if (doc === 'bomb') bombStrike(s, ctx, u);
+      // 군집 폭풍 동안은 불어난 드론(배율 - 1)만큼 함께 쏜다
+      if (sm <= 1) continue;
+    }
+    if (doc === 'hunt') {
+      // 싸우고 있는 병력(표적이 닿는 곳에 있는)의 드론만 몰려간다
+      if (!hunt || u.targetUid === null || dist2(u.pos, hunt.pos) > HUNT_RANGE * HUNT_RANGE) continue;
+      const own0 = units.get(u.targetUid);
+      const r0 = u.stats.attackRange + DRONE_REACH + (own0?.radius ?? 0);
+      if (!own0 || own0.hp <= 0 || dist2(u.pos, own0.pos) > r0 * r0) continue;
+      damageUnit(s, ctx, hunt, DRONE_HIT * HUNT_MUL * Math.floor(n0) * sm, u.uid, DRONE_PIERCE);
+      zap(s, hunt.pos, hunt.pos, false, u.uid);
+      continue;
+    }
+    if (u.targetUid === null) continue;
     const t = units.get(u.targetUid);
     if (!t || t.hp <= 0 || t.side === u.side) continue;
     const reach = u.stats.attackRange + DRONE_REACH + t.radius;
     if (dist2(u.pos, t.pos) > reach * reach) continue;
-    damageUnit(s, ctx, t, DRONE_HIT * n * stormMul(s, own), u.uid, DRONE_PIERCE);
+    const n = doc ? dronesUp(s, u) : n0;
+    if (n <= 0) continue;
+    damageUnit(s, ctx, t, DRONE_HIT * n * (doc ? sm - 1 : sm), u.uid, DRONE_PIERCE);
     zap(s, u.pos, t.pos, false, u.uid);
   }
 }

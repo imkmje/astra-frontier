@@ -6,6 +6,8 @@ import { masteryPoints } from '../src/data/mastery';
 import { APEX_LEVEL, ULT_EFFECT_SCALE, isApex } from '../src/data/levelsBeyond';
 import { skillTweakOf, perkModifiers } from '../src/engine/perks';
 import { levelFromExp, reconcileSave, sanitizeSave } from '../src/store/saveManager';
+import { readFileSync, readdirSync } from 'node:fs';
+const ENGINE_SRC = readdirSync('src/engine').filter((f) => f.endsWith('.ts')).map((f) => readFileSync(`src/engine/${f}`, 'utf8')).join('\n');
 
 describe('만렙 20 (4.25)', () => {
   it('레벨표는 20까지, 한 칸씩 늘어난다', () => {
@@ -28,7 +30,8 @@ describe('만렙 20 (4.25)', () => {
     for (const c of commanders) {
       const d = (c.doctrines ?? []).filter((x) => x.unlockLevel === 15);
       expect(d, c.id).toHaveLength(1);
-      expect(d[0].modifiers.length).toBeGreaterThan(0);
+      // 수치 없이 엔진이 직접 처리하는 교리(5.28 개편)는 엔진 코드에 그 id 가 있어야 한다
+      if (d[0].modifiers.length === 0) expect(ENGINE_SRC, d[0].id).toContain(`${d[0].id}:`);
       expect(d[0].description).toContain('대신');
     }
   });

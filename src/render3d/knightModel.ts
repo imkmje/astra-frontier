@@ -343,8 +343,7 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   zrk_novice: 1.1, zrk_spiker: 1.07, zrk_wrestler: 1.36, zrk_ironjaw: 1.31,
   sel_spitter: 0.73, sel_broodmother: 0.57, sel_behemoth: 0.75, sel_broodling: 0.52,
   ev_rifle: 0.89, ev_charger: 0.95, ev_flamer: 0.8, ev_hulk: 1.31,   // 에반 다시 지음: 모델에서 잰 값
-  sl_cocoon: 0.66,
-  sl_weaver: 0.92,
+  sl_spinner: 0.55, sl_webber: 0.49, sl_cocoon: 0.64, sl_weaver: 0.94,   // 실라 거미 다시 지음 (딛는 걸음: 보폭 × 크기 ÷ 딛는 비율)
   ves_larva: 0.34, ves_host: 0.86, ves_queen: 1.55,
   arc_swarmling: 0.73, arc_spawnling: 0.73, arc_hornbug: 0.87, arc_carrier: 1.08, arc_mother: 1.82,
   bor_colossus: 3.4, brn_colossus: 2.67, ign_giant: 2.4, en_cradle: 1.41, lin_spire: 2.17, mar_spout: 1.04, mag_crab: 0.73,
@@ -366,4 +365,9 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   // 5.26 사람 쪽 보행기 다시 지음: 딛는 걸음으로 바꿔 발이 미끄러지지 않게 (모델에서 잰 값)
   vk_proto: 1.67, icl_siegeWalker: 1.44, v07_heavyDropper: 0.79,
   vk_warden: 1.4, vk_beam: 0.69,   // 볼코바 떠 있는 마디형 다시 지음 (딛는 걸음: 보폭 ÷ 딛는 비율)
+  brn_rigger: 0.806, brn_pod: 0.806,   // 브란 굴착 인부 다시 지음 (딛는 걸음: 0.5 ÷ 0.62) · 긴급 탈출 조종사도 같은 몸
+  mrg_sentry: 1.33, mrg_bastion: 0.76,   // 모르간 보행기 다시 지음 (딛는 걸음: 보폭 ÷ 딛는 비율)
+  // 사람 보병 다시 지음 (체형마다 다른 걸음: 보폭 ÷ 딛는 비율)
+  v07_shockRifleman: 1.167, v07_orbitalSniper: 0.909, bor_rifle: 0.968, ska_hunter: 1.727, mar_diver: 0.774, lc_stoker: 0.806,
+  grt_hulk: 2.1,   // 그리트 고철 거인 다시 지음 (딛는 걸음: 1.3 ÷ 0.62)
 };
