@@ -4,7 +4,7 @@
  * - 등반이 없으면: 규칙 설명과 최고 기록 (시작은 화면 아래 큰 단추)
  * - 등반 중이면: 이번 층 카드(적 강화·작전 변수·보스), 이어 가는 병력·기지, 가진 유물 한 줄, 유물 고르기 또는 등반 끝내기
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   ABYSS_BASE_MEND, ABYSS_BOSS_EVERY, ABYSS_DMG_STEP, ABYSS_HP_STEP, ABYSS_RULE_EVERY, ABYSS_TIERS, ABYSS_UNLOCK_TEXT,
   abyssBonus, abyssRelicById, floorScale, isBossFloor, relicChoices, ruleCountAt, rulesAt, type AbyssRelic,
@@ -28,6 +28,8 @@ interface Props {
   commanderName: (id: string) => string;
   onPickRelic: (id: string) => void;
   onAbandon: () => void;
+  /** 5.23.1 출격 전 부관·AI 아군 고르기 줄 */
+  squad?: ReactNode;
 }
 
 const pct = (k: number) => `+${Math.round((k - 1) * 100)}%`;
@@ -51,7 +53,7 @@ export function RelicRow({ relics, label = '가진 유물' }: { relics: string[]
   );
 }
 
-export function AbyssCard({ save, missions, unlocked, mainName, difficulty, commanderName, onPickRelic, onAbandon }: Props) {
+export function AbyssCard({ save, missions, unlocked, mainName, difficulty, commanderName, onPickRelic, onAbandon, squad }: Props) {
   const [arm, setArm] = useState(false);
   const run = save.abyss;
   const best = save.records?.abyssBest ?? 0;
@@ -116,6 +118,7 @@ export function AbyssCard({ save, missions, unlocked, mainName, difficulty, comm
           ))}
         </div>
       ) : null}
+      {!run.awaitingRelic && squad}
       <div className="hq-exp-act">
         <span className="ops-exp-next">{run.awaitingRelic ? '유물을 고르면 다음 층으로 갈 수 있다.' : `지금 끝내면 개척 데이터 +${abyssBonus(cleared)}`}</span>
         <button className={arm ? 'hq-exp-quit armed' : 'hq-exp-quit'} onClick={() => { if (arm) { setArm(false); onAbandon(); } else setArm(true); }}>

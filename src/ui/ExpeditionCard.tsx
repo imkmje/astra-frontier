@@ -3,7 +3,7 @@
  * - 원정이 없으면: 설명과 "원정 시작" (깬 작전이 3개 이상일 때)
  * - 진행 중이면: 세 작전의 진행, 기지 내구·데려갈 병력, 그리고 보급 고르기 또는 다음 작전 출격
  */
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { EXPEDITION_BONUS, EXPEDITION_LEN, supplyChoices } from '../data/expedition';
 import { EXPEDITION_SUPPLY_MUL, sortieSupplyById } from '../data/sortieSupplies';
 import { SupplyPicker } from './SupplyPicker';
@@ -23,6 +23,8 @@ interface Props {
   onSupply: (id: string) => void;
   onLaunch: () => void;
   onAbandon: () => void;
+  /** 5.23.1 출격 전 부관·AI 아군 고르기 줄 */
+  squad?: ReactNode;
   /** (4.17.2) 작전 고르기 화면 안에서: 시작·출격은 화면 아래 큰 단추가 맡는다 */
   inOps?: boolean;
   /** (4.21) 원정 시작 때 살 출격 보급품 */
@@ -30,7 +32,7 @@ interface Props {
   onSupplies?: (ids: string[]) => void;
 }
 
-export function ExpeditionCard({ save, missions, poolSize, commanderName, mainName, difficulty, disabled, onStart, onSupply, onLaunch, onAbandon, inOps, supplies, onSupplies }: Props) {
+export function ExpeditionCard({ save, missions, poolSize, commanderName, mainName, difficulty, disabled, onStart, onSupply, onLaunch, onAbandon, inOps, supplies, onSupplies, squad }: Props) {
   const [arm, setArm] = useState(false);
   const exp = save.expedition;
   const best = save.records?.expeditionBest ?? 0;
@@ -101,7 +103,8 @@ export function ExpeditionCard({ save, missions, poolSize, commanderName, mainNa
             </button>
           ))}
         </div>
-      ) : (
+      ) : (<>
+        {squad}
         <div className="hq-exp-act">
           {!inOps && <button className="hq-exp-go" disabled={!next || disabled} onClick={onLaunch}>{next ? `「${next.name}」 출격` : '작전을 찾을 수 없다'}</button>}
           {inOps && <span className="ops-exp-next">다음 작전: <b>{next?.name ?? '알 수 없음'}</b></span>}
@@ -109,7 +112,7 @@ export function ExpeditionCard({ save, missions, poolSize, commanderName, mainNa
             {arm ? '정말 포기' : '포기'}
           </button>
         </div>
-      )}
+      </>)}
     </section>
   );
 }

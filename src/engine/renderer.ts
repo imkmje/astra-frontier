@@ -1802,6 +1802,15 @@ function swarmAway(state: BattleState, who: 'player' | 'allyAI'): boolean {
   return state.units.some((x) => x.uid === st.swarmUid && x.hp > 0);
 }
 
+/** 5.23.1 설정 「가득 찬 체력 막대 숨기기」: 켜면 골라 놓은 병력도 체력·보호막이 가득 차 있으면 막대를 그리지 않는다 */
+let hideFullHp = false;
+export function setHideFullHp(on: boolean): void { hideFullHp = on; }
+/** 체력 막대를 그릴지: 다친 병력, 보호막이 깎인 병력, (설정이 꺼져 있으면) 골라 놓은 병력 */
+export function showsHpBar(u: Pick<UnitState, 'hp' | 'shield' | 'stats'>, selected: boolean, hideFull = hideFullHp): boolean {
+  const hurt = u.hp < u.stats.maxHp || (!!u.stats.maxShield && u.shield < u.stats.maxShield);
+  return hurt || (selected && !hideFull);
+}
+
 export function renderScreenOverlay(
   ctx: CanvasRenderingContext2D, state: BattleState, mission: MissionDef, zoom: number, theme: RenderTheme, vp: Viewport, overlay: RenderOverlay,
   project: (x: number, y: number, h: number) => { x: number; y: number } | null,
@@ -1848,8 +1857,7 @@ export function renderScreenOverlay(
   for (const u of state.units) {
     if (u.hp <= 0 || u.riftHeld || RIFT_FLOOR.has(u.defId)) continue;
     const hasShield = !!u.stats.maxShield;
-    const isSel = sel.has(u.uid);
-    if (u.hp >= u.stats.maxHp && !isSel && !(hasShield && u.shield < (u.stats.maxShield ?? 0))) continue;
+    if (!showsHpBar(u, sel.has(u.uid))) continue;
     const s = project(u.pos.x, u.pos.y, topOf(u));
     if (!s || s.x < -40 || s.y < -40 || s.x > vp.width + 40 || s.y > vp.height + 40) continue;
     const w = Math.max(18, Math.min(60, u.radius * 1.6));

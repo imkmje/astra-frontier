@@ -56,12 +56,14 @@ function writePickedRules(ids: string[]) { try { localStorage.setItem(PICKED_RUL
 const readWeeklyDone = () => { try { return localStorage.getItem(WEEKLY_KEY) ?? ''; } catch { return ''; } };
 import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
 import { SoundPanel } from './SoundPanel';
+import { SquadPicker } from './SquadPicker';
 import { KeyBindPanel } from './KeyBindPanel';
 import { CommanderDossier } from './CommanderDossier';
 import { CommanderPicker } from './CommanderPicker';
 import { LOOKS, currentLook, saveLook, type Look3D } from '../render3d/looks';
 import { loadTapAttack, saveTapAttack } from './movePrefs';
-import { GFX_LABEL, loadFpsMeter, loadGfx, saveFpsMeter, saveGfx, type GfxQuality } from '../store/gfx';
+import { GFX_LABEL, loadFpsMeter, loadGfx, loadHideFullHp, saveFpsMeter, saveGfx, saveHideFullHp, type GfxQuality } from '../store/gfx';
+import { setHideFullHp } from '../engine/renderer';
 import type { FinishResult } from './BattleScreen';
 import { sfx, type UiSound } from '../audio/sfx';
 import { ScreenLoading } from './ScreenLoading';
@@ -183,6 +185,8 @@ export default function App() {
   const [armDiscard, setArmDiscard] = useState(false);
   const [gfx, setGfx] = useState<GfxQuality>(loadGfx);
   const [fpsMeter, setFpsMeter] = useState<boolean>(loadFpsMeter);
+  const [hideHp, setHideHp] = useState<boolean>(() => { const v = loadHideFullHp(); setHideFullHp(v); return v; });
+  const pickHideHp = (on: boolean) => { setHideHp(on); saveHideFullHp(on); setHideFullHp(on); };
   const [tapAttack, setTapAttack] = useState<boolean>(loadTapAttack);
   const [dailyDone, setDailyDone] = useState(readDailyDone);
   const [growth, setGrowth] = useState(false);
@@ -239,6 +243,22 @@ export default function App() {
     } else if (id !== lo.mainCommanderId) {
       lo.deputyId = id;
     }
+    commit({ ...save, loadout: lo });
+  };
+
+  /** 5.23.1 편성 정리: 원정·심연에서 고른 부관·AI 아군이 일반 출격의 주력과 같으면 비켜 준다 */
+function soundLoadout(lo: Loadout): Loadout {
+  const m = lo.mainCommanderId;
+  const out = { ...lo };
+  if (out.deputyId === m) out.deputyId = deputyOptions.find((d) => d.id !== m)?.id ?? '';
+  if (out.allyId === m) delete out.allyId;
+  return out;
+}
+
+/** 5.23.1 원정·심연·개척 지도의 편성 줄: 그 판의 주력(편성의 주력과 다를 수 있다)만 피해서 부관·AI 아군을 바꾼다 */
+  const pickSquad = (role: 'deputy' | 'ally', id: string) => {
+    const lo = { ...save.loadout };
+    if (role === 'ally') { if (id) lo.allyId = id; else delete lo.allyId; } else lo.deputyId = id;
     commit({ ...save, loadout: lo });
   };
 
@@ -451,7 +471,7 @@ export default function App() {
     if (paid.ok && supplies) commit(paid.save);
     discardSnapshot();
     setBriefing(false); setPickOps(false);
-    setBattle({ mission, supplies, loadout: { ...save.loadout, doctrineId: save.commanders[save.loadout.mainCommanderId]?.doctrine }, level: mainLevel, unlockAll, speed: save.settings.defaultSpeed, difficulty, run: 0, research: save.account.research,
+    setBattle({ mission, supplies, loadout: { ...soundLoadout(save.loadout), doctrineId: save.commanders[save.loadout.mainCommanderId]?.doctrine }, level: mainLevel, unlockAll, speed: save.settings.defaultSpeed, difficulty, run: 0, research: save.account.research,
       allyLevel: levelFromExp(save.commanders[save.loadout.allyId ?? '']?.exp ?? 0, progression),
       daily: dailyActive && daily ? { date: daily.date, twistId: daily.twist.id } : undefined, random: randomActive || undefined, randomCmdr: randomCmdrOn || undefined, marked: markedOn || undefined,
       weekly: weeklyActive && weekly ? { week: weekly.week, ruleIds: weekly.rules.map((r) => r.id) } : pickedList.length ? { week: '', ruleIds: pickedList.map((r) => r.id) } : undefined,
@@ -601,7 +621,8 @@ export default function App() {
 
   if (pickOps && frontierMap && save.frontier) {
     return <FrontierScreen run={save.frontier} missions={missions} mainName={mainCmdr?.name ?? ''} accent={mainCmdr?.themeColor ?? '#4fd1e8'} disabled={errors.length > 0}
-      onBack={() => setFrontierMap(false)} onAttack={launchFrontier} onAbandon={endFrontier} />;
+      onBack={() => setFrontierMap(false)} onAttack={launchFrontier} onAbandon={endFrontier}
+      squad={<SquadPicker save={save} mainId={save.loadout.mainCommanderId} onPick={pickSquad} />} />;
   }
 
   if (pickOps && mission) {
@@ -626,7 +647,8 @@ export default function App() {
             mainName={mainCmdr?.name ?? ''} commanderName={(id) => commanderById.get(id)?.name ?? id}
             onStart={startExp} onLaunch={launchExp}
             onSupply={(id) => save.expedition && commit({ ...save, expedition: pickSupply(save.expedition, id) })}
-            onAbandon={() => save.expedition && commit(closeExpedition(save, save.expedition.stage, false))} />,
+            onAbandon={() => save.expedition && commit(closeExpedition(save, save.expedition.stage, false))}
+            squad={ex ? <SquadPicker save={save} mainId={ex.commanderId} onPick={pickSquad} /> : undefined} />,
           cta: !ex ? { label: ready ? (expSupplyOk.length ? `원정 시작 (데이터 -${suppliesPrice(expSupplyOk) * EXPEDITION_SUPPLY_MUL})` : '원정 시작') : '아직 열리지 않음', disabled: !ready, onClick: startExp }
             : ex.awaitingSupply ? { label: '보급을 먼저 고르세요', disabled: true, onClick: () => {} }
             : { label: `「${next?.name ?? ''}」 출격`, disabled: !next, onClick: launchExp },
@@ -643,7 +665,8 @@ export default function App() {
           card: <AbyssCard save={save} missions={missions} unlocked={abyssOpen} difficulty={difficulty}
             mainName={mainCmdr?.name ?? ''} commanderName={(id) => commanderById.get(id)?.name ?? id}
             onPickRelic={(id) => save.abyss && commit({ ...save, abyss: pickRelic(save.abyss, id) })}
-            onAbandon={endAbyss} />,
+            onAbandon={endAbyss}
+            squad={run ? <SquadPicker save={save} mainId={run.commanderId} onPick={pickSquad} /> : undefined} />,
           cta: !run ? { label: abyssOpen ? '등반 시작' : '아직 열리지 않음', disabled: !abyssOpen || abyssMissions.length === 0, onClick: startAbyssRun }
             : run.awaitingRelic ? { label: '유물을 먼저 고르세요', disabled: true, onClick: () => {} }
             : { label: `${run.floor}층 「${next?.name ?? ''}」 출격`, disabled: !next, onClick: launchAbyss },
@@ -807,6 +830,13 @@ export default function App() {
             <div className="seg" role="radiogroup" aria-label="초당 장면 수 표시">
               <button role="radio" aria-checked={!fpsMeter} onClick={() => { setFpsMeter(false); saveFpsMeter(false); }}>끔</button>
               <button role="radio" aria-checked={fpsMeter} onClick={() => { setFpsMeter(true); saveFpsMeter(true); }}>켬</button>
+            </div>
+          </div>
+          <div className="set-row">
+            <div><b>가득 찬 체력 막대</b><span>{hideHp ? '체력이 가득 찬 병력은 골라 놓아도 체력 막대를 숨깁니다. 다치면 바로 나타납니다.' : '골라 놓은 병력은 체력이 가득 차 있어도 체력 막대를 보여 줍니다.'} 이 기기에만, 바로 적용.</span></div>
+            <div className="seg" role="radiogroup" aria-label="가득 찬 체력 막대">
+              <button role="radio" aria-checked={!hideHp} onClick={() => pickHideHp(false)}>보이기</button>
+              <button role="radio" aria-checked={hideHp} onClick={() => pickHideHp(true)}>숨기기</button>
             </div>
           </div>
           <h3 className="set-h">조작</h3>

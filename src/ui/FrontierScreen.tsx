@@ -4,7 +4,7 @@
  * - 오른쪽: 고른 지역(이점·작전·땅·적 세기)과 「공격」 단추, 아래에 남은 보급 신호·모은 이점·지도 포기.
  * 지역 원은 손가락으로 누르기 쉽게 화면에서 46px 넘게 그린다 (누르는 칸은 더 넓다).
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { ScreenHeader } from './ScreenHeader';
 import { BIOME_NAME } from './MapPreview';
 import { paintedIcon } from './SkillIcon';
@@ -22,6 +22,8 @@ interface Props {
   disabled?: boolean;
   onBack: () => void;
   onAttack: (nodeId: string) => void;
+  /** 5.23.1 공격 전 부관·AI 아군 고르기 줄 */
+  squad?: ReactNode;
   onAbandon: () => void;
 }
 
@@ -46,7 +48,7 @@ export function frontierNodeName(id: string, kind?: string): string {
   return `${colOf(id)}열 ${rowOf(id) ? '아랫길' : '윗길'} ${frontierKindById.get(kind as never)?.name ?? ''}`.trim();
 }
 
-export function FrontierScreen({ run, missions, mainName, accent, disabled, onBack, onAttack, onAbandon }: Props) {
+export function FrontierScreen({ run, missions, mainName, accent, disabled, onBack, onAttack, onAbandon, squad }: Props) {
   const open = useMemo(() => new Set(attackable(run)), [run]);
   const owned = new Set(run.owned);
   const [sel, setSel] = useState<string>(() => run.target && open.has(run.target) ? run.target : [...open][0] ?? BOSS_ID);
@@ -110,6 +112,7 @@ export function FrontierScreen({ run, missions, mainName, accent, disabled, onBa
                 <dt>적 세기</dt><dd className="tnum">{sc.hp > 1 ? `체력 +${Math.round((sc.hp - 1) * 100)}%, 공격력 +${Math.round((sc.dmg - 1) * 100)}%` : '강화 없음'}</dd>
               </dl>
             </>}
+            {open.has(sel) && squad}
             <button className="cta" data-sfx="open" disabled={disabled || !open.has(sel) || !m} onClick={() => onAttack(sel)}>
               {open.has(sel) ? `${mainName}${ro(mainName)} 공격` : owned.has(sel) ? '이미 점령함' : '이어진 지역을 먼저 점령'}
             </button>

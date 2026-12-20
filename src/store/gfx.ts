@@ -37,3 +37,12 @@ export function loadFpsMeter(): boolean {
 export function saveFpsMeter(on: boolean): void {
   try { localStorage.setItem(KEYFPS, on ? '1' : '0'); } catch { /* 무시 */ }
 }
+
+/** 5.23.1 체력이 가득 찬 병력은 골라 놓아도 체력 막대를 숨긴다. 기기에만 저장 */
+const KEYHP = 'astra-frontier.hideFullHp';
+export function loadHideFullHp(): boolean {
+  try { return localStorage.getItem(KEYHP) === '1'; } catch { return false; }
+}
+export function saveHideFullHp(on: boolean): void {
+  try { localStorage.setItem(KEYHP, on ? '1' : '0'); } catch { /* 무시 */ }
+}
