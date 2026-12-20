@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.30.1',
+    date: '2026-12-20',
+    kind: 'patch',
+    title: '바닥 그림을 입체로: 아르케 알 · 그리트 잔해',
+    changes: [
+      { category: '변경', text: '아르케 「알 낳기」 교리의 알이 바닥 그림이 아니라 입체 알로 놓입니다. 깰 때가 다가오면 부풀고 속이 연두빛으로 맥동합니다.' },
+      { category: '변경', text: '그리트 「재조립」의 잔해 자리에 고철 조각 무더기가 쌓입니다. 오래된 잔해일수록 작게 가라앉습니다.' },
+    ],
+  },
+  {
     version: '5.30.0',
     date: '2026-12-20',
     kind: 'minor',

@@ -20,7 +20,8 @@ import { UnitLayer, diveOffset, unitLook } from './units3d';
 import { HeroAuraLayer } from './heroAura';
 import { makeThumbs } from './thumbs';
 import { DiveVfx, FireVfx, ShipVfx, SkillVfx, WaterVfx } from './skillVfx';
-import { MechVfx } from './mechVfx';
+import { MechVfx, PileVfx } from './mechVfx';
+import { EGG_HATCH } from '../engine/archeDoc';
 import { GenesisVfx } from './genesisVfx';
 import { makeUltVfx } from './ultfx';
 import type { UltVfx } from './ultfx/types';
@@ -255,6 +256,7 @@ export class Battle3D {
     this.scene.add(this.dive.group);
     this.scene.add(this.water.group);
     this.scene.add(this.mech.group);
+    this.scene.add(this.pile.group);
     this.scene.add(this.fire.group);
     this.scene.add(this.genesis.group);
     for (const v of this.ultVfx) this.scene.add(v.group);
@@ -1003,6 +1005,8 @@ export class Battle3D {
   private ship = new ShipVfx();
   /** 5.30 눈보라·빙판 사냥터·서리 성소·결투장·일식 입체 연출 */
   private mech = new MechVfx();
+  /** 5.30.1 아르케 알 · 그리트 잔해 입체 모양 */
+  private pile = new PileVfx(EGG_HATCH);
   private diveBusy = false;
   private queueThumbs(state: BattleState): void {
     if (state.time < 0.5) return;
@@ -1049,6 +1053,7 @@ export class Battle3D {
     }
     if (!NO_VFX && (state.ultRuns?.length || this.water.busy() || state.mechanic.spring || state.ally?.mechanic?.spring)) this.water.update(state, this.ground);
     if (!NO_VFX && (this.mech.busy() || MechVfx.wants(state))) this.mech.update(state, this.ground);
+    this.pile.update(state, this.ground);
     if (!NO_VFX && (state.ultRuns?.length || this.fire.busy() || state.mechanic.furnace || state.ally?.mechanic?.furnace)) this.fire.update(state, this.ground);
     if (!NO_VFX && (state.ultRuns?.length || this.genesis.busy())) {
       this.genesis.update(state, this.ground, 0, this.L.heavyFx);

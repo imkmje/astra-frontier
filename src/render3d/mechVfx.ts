@@ -217,3 +217,81 @@ export class MechVfx {
     }
   }
 }
+
+/* ───── 5.30.1 바닥 그림만 있던 것들의 입체 모양 ─────
+ *  - 아르케 「알 낳기」 교리의 알: 젖은 상아빛 알, 깰 때가 다가오면 부풀고 속이 연두빛으로 맥동한다
+ *  - 그리트 「재조립」 잔해: 쓰러진 자리의 고철 조각 무더기, 오래될수록 가라앉는다
+ * 수가 많을 수 있어 한 번에 그리는 묶음(InstancedMesh)으로 그린다. */
+const EGG_MAX = 24, WRECK_MAX = 48, WRECK_BITS = 3;
+const dummy = new THREE.Object3D();
+const tint = new THREE.Color();
+
+export class PileVfx {
+  readonly group = new THREE.Group();
+  private eggs: THREE.InstancedMesh;
+  private bits: THREE.InstancedMesh;
+  constructor(private hatch: number) {
+    const eggMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0, emissive: new THREE.Color(0x6dff3a), emissiveIntensity: 0 });
+    this.eggs = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10).scale(1, 1.3, 1), eggMat, EGG_MAX);
+    this.eggs.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(EGG_MAX * 3), 3);
+    const bitMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, metalness: 0.3, emissive: new THREE.Color(0xff7a1a), emissiveIntensity: 0.25 });
+    this.bits = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.5, 0.7), bitMat, WRECK_MAX * WRECK_BITS);
+    this.bits.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(WRECK_MAX * WRECK_BITS * 3), 3);
+    for (const m of [this.eggs, this.bits]) { m.count = 0; m.frustumCulled = false; m.castShadow = true; this.group.add(m); }
+  }
+  static wants(s: BattleState): boolean {
+    if (s.arcEggs?.length) return true;
+    for (const who of mechanicOwners(s)) if (mstate(s, who).wrecks?.length) return true;
+    return false;
+  }
+  update(s: BattleState, ground: Ground): void {
+    const t = s.time;
+    // 알
+    let n = 0;
+    let glow = 0;
+    for (const e of s.arcEggs ?? []) {
+      if (n >= EGG_MAX) break;
+      const k = clamp01(1 - (e.at - t) / this.hatch);                   // 0 → 1 (깰 때)
+      const pop = easeOut(clamp01((t - e.born) / 0.4));
+      const beat = 0.5 + 0.5 * Math.sin(t * (3 + k * 9) + e.x);
+      const r = (0.42 + k * 0.16 + beat * k * 0.08) * pop;
+      const x = e.x * K, z = e.y * K;
+      dummy.position.set(x, ground(x, z) + r * 1.15, z);
+      dummy.rotation.set(Math.sin(e.x) * 0.25, e.y, Math.cos(e.y) * 0.25);
+      dummy.scale.setScalar(Math.max(0.001, r));
+      dummy.updateMatrix(); this.eggs.setMatrixAt(n, dummy.matrix);
+      tint.setRGB(0.79, 0.75, 0.54).lerp(new THREE.Color(0.5, 0.8, 0.3), 0.35 * k * beat);
+      this.eggs.setColorAt(n, tint);
+      glow = Math.max(glow, k * beat);
+      n++;
+    }
+    this.eggs.count = n;
+    (this.eggs.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.04 + 0.22 * glow;
+    this.eggs.instanceMatrix.needsUpdate = true; if (this.eggs.instanceColor) this.eggs.instanceColor.needsUpdate = true;
+    // 고철 잔해
+    let b = 0;
+    for (const who of mechanicOwners(s)) {
+      for (const w of mstate(s, who).wrecks ?? []) {
+        if (b >= WRECK_MAX * WRECK_BITS) break;
+        const age = t - w.at;
+        const fade = Math.max(0.35, 1 - age / 60);
+        const x0 = w.pos.x * K, z0 = w.pos.y * K;
+        for (let i = 0; i < WRECK_BITS; i++) {
+          const a = w.at * 3.1 + i * 2.2, d = 0.25 + i * 0.4;
+          const x = x0 + Math.cos(a) * d, z = z0 + Math.sin(a) * d;
+          const sz = (1.25 - i * 0.28) * fade;
+          dummy.position.set(x, ground(x, z) + sz * 0.22, z);
+          dummy.rotation.set(Math.sin(a) * 0.5, a, Math.cos(a * 1.7) * 0.4);
+          dummy.scale.setScalar(Math.max(0.001, sz));
+          dummy.updateMatrix(); this.bits.setMatrixAt(b, dummy.matrix);
+          tint.setRGB(0.26, 0.24, 0.22).multiplyScalar(0.8 + 0.4 * ((i * 0.37) % 1));
+          this.bits.setColorAt(b, tint);
+          b++;
+        }
+      }
+    }
+    this.bits.count = b;
+    (this.bits.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.05 + 0.04 * Math.sin(t * 3);
+    this.bits.instanceMatrix.needsUpdate = true; if (this.bits.instanceColor) this.bits.instanceColor.needsUpdate = true;
+  }
+}
