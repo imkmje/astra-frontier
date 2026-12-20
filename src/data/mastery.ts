@@ -191,6 +191,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '긴 종소리', describe: (n) => `종소리 공포 시간 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'wailingBell' ? { ...m, fear: m.fear * (1 + 0.04 * n) } : m) },
   },
+  evan: {
+    troops: { name: '넓은 번짐', describe: (n) => `결정화 연쇄가 번지는 둘레 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'crystalChain' ? { ...m, spreadRadius: m.spreadRadius * (1 + 0.03 * n) } : m) },
+    command: { name: '빠른 결정화', describe: (n) => `결정화 연쇄 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'crystalChain' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '단단한 결정', describe: (n) => `결정화 연쇄 겹마다 피해 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'crystalChain' ? { ...m, perStack: m.perStack * (1 + 0.04 * n) } : m) },
+  },
   miro: {
     troops: { name: '넓은 틈 입구', describe: (n) => `틈 덫이 닿는 둘레 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'riftTrap' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },

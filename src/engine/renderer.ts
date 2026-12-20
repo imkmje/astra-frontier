@@ -1800,6 +1800,17 @@ export function renderScreenOverlay(
     if (left < 3 && Math.floor(state.time * 6) % 2 === 1) continue;
     bar(ctx, s.x, s.y + 5.5, w, 2.6, left / total, left < 3 ? '#ff7a5c' : ECHO_RING);
   }
+  // 5.21 잠식 (에반): 적 머리 위 호박색 막대 (10겹이면 밝게)
+  if (state.corrodeOn) {
+    for (const u of state.units) {
+      const c = u.corrode;
+      if (u.hp <= 0 || u.side !== 'enemy' || !c || c.n < 1 || state.time - c.at >= 8) continue;
+      const s = project(u.pos.x, u.pos.y, topOf(u));
+      if (!s || s.x < -40 || s.y < -40 || s.x > vp.width + 40 || s.y > vp.height + 40) continue;
+      const w = Math.max(18, Math.min(60, u.radius * 1.6));
+      bar(ctx, s.x, s.y - (u.stats.maxShield ? 11 : 6), w, 2.8, Math.min(1, c.n / 10), c.n >= 10 ? '#ffd28a' : '#e0a040');
+    }
+  }
   if (state.floatTexts.length) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     for (const f of state.floatTexts) {

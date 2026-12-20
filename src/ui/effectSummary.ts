@@ -10,7 +10,7 @@ const STAT: Record<string, string> = {
   moveSpeed: '이동 속도', attackDamage: '공격력', attackCooldown: '공격 속도', attackRange: '사거리',
   siegeDamage: '건물 피해', damageTaken: '받는 피해', healPerSecond: '초당 회복', regen: '재생',
   echoPulse: '잔향 폭발', scrapRefund: '고철 회수', phaseEvade: '위상 회피', chill: '냉기',
-  shatter: '파쇄 피해', burrow: '잠복 첫 공격', revive: '부활의 빛', grace: '성광 보호막', halo: '후광', dread: '겁먹은 적 피해', stakeReach: '말뚝 곁 사거리', lifesteal: '흡혈', buildTime: '생산 시간', unitCost: '병력 비용',
+  shatter: '파쇄 피해', burrow: '잠복 첫 공격', revive: '부활의 빛', grace: '성광 보호막', halo: '후광', dread: '겁먹은 적 피해', stakeReach: '말뚝 곁 사거리', corrode: '잠식 겹', lifesteal: '흡혈', buildTime: '생산 시간', unitCost: '병력 비용',
   skillCooldown: '스킬 대기', skillEtherCost: '스킬 에테르', alloyIncome: '자재 수입', etherIncome: '에테르 수입',
   startAlloy: '시작 자재', startEther: '시작 에테르',
 };
@@ -49,6 +49,7 @@ function effectText(e: Effect): string {
     case 'foldPath': return `내 병력 건너보내기 ${e.length} · ${e.duration}초`;
     case 'daze': return `어지럼 ${e.seconds}초`;
     case 'banish': return `다른 차원으로 ${e.duration}초 (최대 ${e.max}기) · 돌아오며 최대 체력 -${Math.round(e.hpLoss * 100)}%`;
+    case 'sporeStorm': return `포자 폭풍 ${e.duration}초 · 잠식 ${e.mul}배 · 끝나면 모두 터짐`;
     case 'buff': return `${e.modifiers.slice(0, 1).map(modText).join('')} ${e.duration}초`;
     case 'heal': return `치유 ${e.amount}`;
     case 'grantResource': return [e.resource.alloy ? `자재 +${e.resource.alloy}` : '', e.resource.ether ? `에테르 +${e.resource.ether}` : ''].filter(Boolean).join(' ');

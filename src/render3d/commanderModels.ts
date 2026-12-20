@@ -2237,6 +2237,110 @@ function vkHeavy(ph: number): THREE.Group {
   return g;
 }
 
+/* ───────────── 에반 (5.21 「잠식된 소대장」): 감염된 정찰 소대. 바랜 군복 위로 검은 윤기 갑각이 덮이고, 호박 결정이 돋는다 ───────────── */
+const EVL: Livery = { hull: 0x4e4a3c, dark: 0x1c1a16, trim: 0x6a6450, glow: 0xe0a040 };
+/** 검은 윤기 갑각 (군체가 덮은 자리) */
+const husk = (hex = 0x0e0d0c) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.16, metalness: 0.42 }));
+const amberGlow = () => glowMat(0xe0a040, 2.3);
+
+/** 호박 결정 무더기: (x,y,z) 에서 가는 팔면체 n 개가 바깥쪽으로 비스듬히 돋는다 */
+function amberCluster(g: THREE.Group, x: number, y: number, z: number, n: number, size: number, seed = 0): void {
+  const m = amberGlow();
+  for (let i = 0; i < n; i++) {
+    const a = seed + i * 2.39996, tilt = 0.35 + (i % 3) * 0.22;
+    const len = size * (0.7 + ((i * 7 + seed * 3) % 5) * 0.12);
+    const c = lit(new THREE.OctahedronGeometry(1, 0).scale(len * 0.26, len, len * 0.26), m, x + Math.cos(a) * size * 0.2, y, z + Math.sin(a) * size * 0.2);
+    c.rotation.set(Math.sin(a) * tilt, 0, -Math.cos(a) * tilt);
+    g.add(c);
+  }
+}
+/** 몸 표면에 반쯤 묻힌 울퉁불퉁한 갑각 판 */
+function huskPatch(g: THREE.Group, m: THREE.Material, x: number, y: number, z: number, sx: number, sy: number, sz: number, seed = 0): void {
+  g.add(mesh(bumpy(sphere(sx, sy, sz, 14, 10), Math.min(sx, sy, sz) * 0.18, 3, seed), m, x, y, z));
+}
+/** 감염된 병사 공통: 군복 병사 위에 갑각(어깨·팔·등)과 결정, 바이저 대신 호박빛 눈 */
+function infected(g: THREE.Group, ph: number, opt: { bulk?: number; seed?: number } = {}): void {
+  trooper(g, ph, EVL, { bulk: opt.bulk, pack: 'plain' });
+  const h = husk(), b = opt.bulk ?? 1, sd = opt.seed ?? 0;
+  huskPatch(g, h, 0.0, 1.58, -0.3 * b, 0.2 * b, 0.16, 0.2 * b, 3 + sd);            // 왼 어깨를 덮은 갑각
+  huskPatch(g, h, -0.12, 1.3, 0.05, 0.16, 0.34, 0.3 * b, 7 + sd);                  // 등에서 번진 갑각
+  huskPatch(g, h, -0.02, 1.8, -0.06, 0.14, 0.12, 0.13, 11 + sd);                   // 헬멧 반쪽을 먹은 갑각
+  amberCluster(g, -0.08, 1.92, -0.1, 3, 0.2, 1 + sd);                              // 헬멧 뒤로 돋은 결정
+  amberCluster(g, -0.02, 1.62, -0.38 * b, 3, 0.16, 4 + sd);                        // 어깨 결정
+  g.add(lit(sphere(0.03, 0.025, 0.03, 6, 4), amberGlow(), 0.17, 1.8, -0.05));       // 갑각 틈으로 보이는 호박빛 눈
+}
+
+/** 잠식 소총병: 팔에 결정이 엉겨 붙은 채 아직 소총을 든다 */
+function evRifle(ph: number): THREE.Group {
+  const g = new THREE.Group(); infected(g, ph);
+  const grip = V(0.42, 1.28, 0.12); gunArms(g, EVL, grip);
+  g.add(mesh(rbox(0.85, 0.13, 0.1, 0.03), steel(EVL.dark), 0.6, 1.3, 0.12));                     // 총몸
+  g.add(mesh(rbox(0.2, 0.2, 0.08, 0.03), steel(EVL.trim), 0.44, 1.2, 0.12));                     // 탄창
+  g.add(mesh(cylG(0.025, 0.3, 10).rotateZ(-Math.PI / 2), steel(EVL.dark), 1.15, 1.32, 0.12));     // 총열
+  huskPatch(g, husk(), 0.3, 1.3, -0.24, 0.16, 0.1, 0.1, 13);                                       // 왼팔을 감싼 갑각
+  amberCluster(g, 0.32, 1.34, -0.28, 4, 0.18, 2);                                                  // 팔에 엉겨 붙은 결정
+  amberCluster(g, 0.7, 1.4, 0.12, 2, 0.1, 5);                                                      // 총에까지 번진 결정
+  return g;
+}
+/** 잠식 돌격병: 총을 버리고 몸을 숙인 채 갑각 발톱으로 달려든다 */
+function evCharger(ph: number): THREE.Group {
+  const out = new THREE.Group(); const g = new THREE.Group(); out.add(g);
+  infected(g, ph, { seed: 5 });
+  g.rotation.z = -0.28; g.position.x = -0.15;
+  const h = husk(), lunge = ph >= 0 ? Math.sin(ph * TAU * 2) * 0.12 : 0;
+  for (const s of [-1, 1]) {
+    const sh = V(0.02, 1.5, s * 0.3), el = V(0.35, 1.25, s * 0.36), hand = V(0.72 + (s > 0 ? lunge : -lunge), 1.05, s * 0.3);
+    limb(g, sh, el, 0.08, 0.075, h, 8); limb(g, el, hand, 0.075, 0.06, h, 8);
+    for (const dz of [-0.06, 0, 0.06]) g.add(mesh(new THREE.ConeGeometry(0.03, 0.26, 5).rotateZ(-Math.PI / 2 - 0.3), h, hand.x + 0.12, hand.y - 0.03, hand.z + dz)); // 갑각 발톱
+  }
+  for (let i = 0; i < 4; i++) g.add(lit(new THREE.ConeGeometry(0.05, 0.28 - i * 0.03, 5), amberGlow(), -0.3 + i * 0.03, 1.55 - i * 0.12, 0)); // 등줄기 결정
+  huskPatch(g, h, -0.22, 1.2, 0, 0.18, 0.4, 0.34, 17);
+  return out;
+}
+/** 포자 화염병: 등의 연료통에 포자 덩이가 자라 빛나고, 두 손으로 화염 방사기를 든다 */
+function evFlamer(ph: number): THREE.Group {
+  const g = new THREE.Group(); infected(g, ph, { bulk: 1.12, seed: 9 });
+  const sac = kitMat(new THREE.MeshStandardMaterial({ color: 0xc89040, emissive: 0xe0a040, emissiveIntensity: 0.8, roughness: 0.5, transparent: true, opacity: 0.88 }));
+  const breathe = ph >= 0 ? 1 + Math.sin(ph * TAU) * 0.05 : 1;
+  for (const s of [-1, 1]) {
+    g.add(mesh(cylG(0.13, 0.62, 14), steel(EVL.trim), -0.42, 1.3, s * 0.15));                    // 연료통
+    g.add(mesh(bumpy(sphere(0.13 * breathe, 0.12 * breathe, 0.13 * breathe, 12, 8), 0.03, 3, 20 + s), sac, -0.45, 1.66, s * 0.15)); // 통을 뚫고 자란 포자 덩이
+  }
+  huskPatch(g, husk(), -0.5, 1.15, 0, 0.12, 0.2, 0.3, 23);
+  const grip = V(0.42, 1.2, 0.1); gunArms(g, EVL, grip, 1.12);
+  g.add(mesh(cylG(0.06, 0.9, 12).rotateZ(-Math.PI / 2), steel(EVL.dark), 0.75, 1.22, 0.1));      // 방사관
+  g.add(mesh(new THREE.CylinderGeometry(0.1, 0.07, 0.16, 12).rotateZ(-Math.PI / 2), steel(EVL.trim), 1.22, 1.22, 0.1)); // 노즐
+  g.add(lit(sphere(0.06, 0.06, 0.06, 8, 6), amberGlow(), 1.32, 1.22, 0.1));                        // 점화 불씨
+  limb(g, V(-0.42, 1.1, 0.1), V(0.3, 1.12, 0.12), 0.025, 0.025, steel(EVL.dark), 6);               // 연료 호스
+  return g;
+}
+/** 결정 거수 「옛 수송차」: 여섯 바퀴 장갑 수송차를 군체가 집어삼켰다. 차체를 뒤덮은 갑각, 지붕을 뚫은 결정, 앞으로 뻗은 결정 앞발 */
+function evHulk(ph: number): THREE.Group {
+  const g = new THREE.Group(); const hull = steel(EVL.hull), dark = steel(EVL.dark), h = husk();
+  wheelSet(g, [-1.1, 0, 1.1], 0.78, 0.36, EVL);
+  g.add(mesh(rbox(3.0, 0.75, 1.45, 0.14), hull, 0, 0.95, 0));                                       // 차체
+  g.add(mesh(rbox(0.7, 0.55, 1.3, 0.12).translate(0, 0, 0), hull, 1.25, 1.15, 0));                 // 경사진 앞머리
+  g.add(mesh(rbox(1.7, 0.42, 1.3, 0.1), dark, -0.35, 1.5, 0));                                      // 병실 지붕
+  panelLines(g, steel(EVL.trim), -1.2, 0.9, 1.33, 1.46, 4);
+  for (const s of [-1, 1]) g.add(lit(boxG(0.03, 0.1, 0.22), amberGlow(), 1.6, 1.2, s * 0.45));   // 깨진 전조등 사이로 새는 호박빛
+  // 갑각에 먹힌 자리: 차체 뒤쪽 절반과 지붕
+  huskPatch(g, h, -0.8, 1.3, 0.3, 0.8, 0.55, 0.55, 31);
+  huskPatch(g, h, -0.6, 1.55, -0.35, 0.7, 0.45, 0.45, 37);
+  huskPatch(g, h, 0.3, 1.7, 0.1, 0.5, 0.3, 0.45, 41);
+  huskPatch(g, h, -1.4, 0.9, 0, 0.35, 0.6, 0.7, 43);
+  amberCluster(g, -0.4, 2.0, 0.1, 6, 0.55, 3);                                                     // 지붕을 뚫은 결정
+  amberCluster(g, 0.5, 1.95, -0.3, 4, 0.38, 8);
+  amberCluster(g, -1.2, 1.5, 0.55, 3, 0.3, 12);
+  // 결정 앞발: 차체 앞에서 땅을 짚는 갑각 다리 둘, 끝에 결정 덩이
+  const stomp = ph >= 0 ? Math.max(0, Math.sin(ph * TAU)) * 0.25 : 0;
+  for (const s of [-1, 1]) {
+    const a = V(1.1, 1.45, s * 0.55), b = V(1.8, 1.3 + (s > 0 ? stomp : 0), s * 0.75), c = V(2.15, 0.15 + (s > 0 ? stomp : 0), s * 0.7);
+    limb(g, a, b, 0.17, 0.14, h, 8); limb(g, b, c, 0.14, 0.1, h, 8);
+    amberCluster(g, c.x, c.y + 0.1, c.z, 4, 0.28, 6 + s);
+  }
+  return g;
+}
+
 /* ───────────── 아이언클레드 (포격 기갑): 올리브 장갑, 주황 표시등 ───────────── */
 const IC: Livery = { hull: 0x7d7f5c, dark: 0x3e4034, trim: 0xa39a72, glow: 0xf0a03c };
 
@@ -3208,6 +3312,10 @@ export const COMMANDER_MODELS: Record<string, Build> = {
   mr_warden: mrWarden,
   mr_trap: mrTrap,
   mr_exit: mrExit,
+  ev_rifle: evRifle,
+  ev_charger: evCharger,
+  ev_flamer: evFlamer,
+  ev_hulk: evHulk,
   vlo_knight: veloKnight,
   vlo_squire: veloSquire,
   vlo_archer: veloArcher,

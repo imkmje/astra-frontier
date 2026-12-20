@@ -144,7 +144,7 @@ describe('궁극기 (4.48)', () => {
       if (u.atHero) expect(c.hero, c.id).toBeTruthy();
     }
     expect(commanders.filter((c) => c.ultimate).map((c) => c.id).sort()).toEqual(
-      ['arche', 'aster', 'aurea', 'borea', 'bran', 'charon', 'echo', 'exmachina', 'grit', 'halvar', 'helia', 'igna', 'ion', 'ironclad', 'kshir', 'lennox', 'linnea', 'logan', 'magna', 'maren', 'miro', 'morgan', 'nox', 'odra', 'orr', 'oyeon', 'rien', 'selin', 'seraph', 'skadi', 'teres', 'ursha', 'valkyrie07', 'veil', 'velo', 'vespa', 'zarkan']);
+      ['arche', 'aster', 'aurea', 'borea', 'bran', 'charon', 'echo', 'evan', 'exmachina', 'grit', 'halvar', 'helia', 'igna', 'ion', 'ironclad', 'kshir', 'lennox', 'linnea', 'logan', 'magna', 'maren', 'miro', 'morgan', 'nox', 'odra', 'orr', 'oyeon', 'rien', 'selin', 'seraph', 'skadi', 'teres', 'ursha', 'valkyrie07', 'veil', 'velo', 'vespa', 'zarkan']);
     // 4.52 궁극기가 없는 사령관이 없다
     expect(commanders.filter((c) => !c.ultimate).map((c) => c.id)).toEqual([]);
     // 고유 장치를 빌려 쓰는 궁극기는 그 사령관의 고유 장치가 맞아야 한다

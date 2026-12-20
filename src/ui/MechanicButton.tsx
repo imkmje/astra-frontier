@@ -12,6 +12,7 @@
  *  아스테르    : 트와일라잇 동력 — 동력 막대, 누르면 위쪽 띠에서 지원(포격·보급·방어막)을 고르고 지도를 찍음
  *  오연        : 흐느끼는 종 — 충전이 차면 종을 세우고, 아니면 세운 종을 울림
  *  아우레아    : 천칭 — 왼쪽(받은 피해)·오른쪽(준 피해) 접시 두 막대, 가득 찬 접시를 눌러 비움
+ *  에반        : 결정화 연쇄 — 충전 막대, 다 차면 눌러(조준 없음) 잠식된 적을 모두 터뜨림
  */
 import type { CSSProperties } from 'react';
 import { commanderById, unitById } from '../data/registry';
@@ -29,6 +30,7 @@ import { liveStakes } from '../engine/stake';
 import { pansOf, releaseScales } from '../engine/aurea';
 import type { BattleCtx } from '../engine/combat';
 import { exitLocked, trapStatus } from '../engine/rift';
+import { corrodedFoes, releaseChain, totalCorrode } from '../engine/corrode';
 
 interface Props {
   state: BattleState;
@@ -421,6 +423,21 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
       const wait = Math.ceil(Math.min(...bells.map((b) => b.readyAt - s.time)));
       onToast(`종이 아직 떨리고 있습니다. ${wait}초 뒤에 다시 울릴 수 있습니다`);
     };
+  } else if (m.type === 'crystalChain') {
+    // 5.21 에반 결정화 연쇄: 충전 막대 + 잠식된 적 수. 조준 없이 바로 터뜨린다
+    const n = corrodedFoes(s).length;
+    const total = Math.floor(totalCorrode(s));
+    fill = s.mechanic.charge;
+    ready = s.mechanic.charge >= 1 && n > 0;
+    title = m.name;
+    sub = s.mechanic.charge < 1 ? `충전 ${Math.floor(s.mechanic.charge * 100)}% · 잠식 ${n}` : n ? `잠식된 적 ${n} · 겹 ${total}` : '잠식된 적 없음';
+    onClick = () => {
+      if (!ctx) return;
+      const r = releaseChain(s, ctx);
+      if (r.ok) { onToast(`결정화 연쇄! 잠식된 적 ${r.n}기가 터졌습니다. 겹의 절반이 곁으로 번집니다`); return; }
+      if (r.reason === 'charge') onToast(`결정화 연쇄 충전 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`);
+      else onToast('잠식된 적이 없습니다. 에반의 병력이 적을 칠 때마다 잠식이 쌓입니다');
+    };
   } else if (m.type === 'scales') {
     // 5.15 아우레아 천칭: 두 접시를 따로 보이고, 가득 찬 접시를 누르면 비운다 (둘 다 찼으면 둘 다)
     const p = pansOf(s);
@@ -519,6 +536,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'soulHarvest' ? `막대가 다 차면 버튼을 누른 뒤 카론 곁(${m.castRange} 안)의 한 곳을 누르기. 그 둘레의 내 병력 가운데 약한 것부터 ${m.maxUnits}기를 바칩니다`
     : m.type === 'echoStake' ? `막대가 다 차면 버튼을 누른 뒤 아군 곁(${m.maxDistance} 안)을 눌러 말뚝을 박습니다(최대 ${m.maxStakes}개, 넘치면 가장 오래된 것이 무너짐). 말뚝 둘레(${m.radius})의 적은 받는 피해가 ${Math.round(m.vuln * 100)}% 늘고 숨지 못하며, 테레스는 그 적에게 더 멀리 닿습니다`
     : m.type === 'scales' ? `버튼 아래 막대 두 줄: 가운데에서 왼쪽으로 차는 것이 왼쪽 접시(내 병력이 받은 피해), 오른쪽으로 차는 것이 오른쪽 접시(내 편이 준 피해)입니다. 버튼의 '좌 ○% · 우 ○%'도 같은 뜻입니다. 접시가 가득 차면(${m.capacity}) 버튼을 눌러 비우기 (조준 없음, 둘 다 찼으면 둘 다). 비운 접시는 ${m.rest}초 동안 흐리게 보이며 쌓이지 않습니다`
+    : m.type === 'crystalChain' ? `막대가 다 차면 버튼을 누르기 (조준 없음). 지도 위 잠식된 적이 모두 결정으로 터져 겹마다 ${Math.round(m.perStack)} 피해를 받고(보스는 60%), 겹의 절반이 곁(${Math.round(m.spreadRadius)})의 다른 적에게 번집니다. 잠식은 에반의 병력이 칠 때마다 1겹씩(최대 10) 쌓이고, 10겹이면 받는 피해 +15%, 8초 동안 안 맞으면 사라집니다`
     : m.type === 'riftTrap' ? `막대가 다 차면 버튼을 누른 뒤 아군 곁(${m.maxDistance} 안)의 길목을 눌러 덫을 놓습니다(최대 ${m.maxTraps}개). 밟은 적은 삼켜져 출구로 굴러 나와 ${m.daze}초 어지럽습니다(덫마다 ${m.capacity}마리, 다 차면 ${m.reopen}초 닫힘). 큰 적·보스·정해진 길의 적은 느려지기만 합니다. 충전 중에 버튼을 누르거나 조준 띠의 [출구 옮기기]로 출구를 옮깁니다(${m.lock}초 잠김). 출구는 집결지의 사격장에 두세요`
     : m.type === 'wailingBell' ? `막대가 다 차면 버튼을 누른 뒤 아군 곁(${m.maxDistance} 안)을 눌러 종을 세웁니다(최대 ${m.maxBells}개). 세운 종을 지도에서 직접 누르거나, 충전 중에 버튼을 누르면 종이 울려 둘레(${m.radius})의 적이 ${m.fear}초 동안 달아납니다. 종마다 ${m.ringCooldown}초 쉽니다`
     : m.type === 'dropBeacon' ? '버튼을 누른 뒤 지도에서 강하 지점을 고르기 (충전 없음)'

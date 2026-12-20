@@ -59,6 +59,7 @@ export type StatKey =
   | 'halo'                 // 5.8 후광 (천인): 곁(150)의 아군이 받는 피해가 이 비율만큼 준다
   | 'dread'                // 5.13 종지기 (오연): 공포·겁먹음에 걸린 적을 칠 때 피해가 이 비율만큼 더
   | 'stakeReach'           // 5.14 울림 말뚝 (테레스): 말뚝 곁의 적을 노릴 때 사거리가 이만큼 더
+  | 'corrode'              // 5.21 잠식 탄 (에반): 맞힌 적에게 잠식을 이만큼 겹으로 쌓는다 (최대 10겹, 가득 차면 받는 피해 +15%)
   | 'buildTime' | 'unitCost'
   | 'skillCooldown' | 'skillEtherCost'
   | 'alloyIncome' | 'etherIncome'
@@ -217,6 +218,8 @@ export interface UnitStats {
   dread?: number;
   /** 5.14 울림 말뚝 곁(말뚝 둘레)의 적을 노릴 때 더 닿는 사거리 (테레스) */
   stakeReach?: number;
+  /** 5.21 잠식 탄 (에반): 한 대마다 쌓는 잠식 겹 (0.5 = 두 대에 한 겹) */
+  corrode?: number;
   healRange?: number;
   sightRange?: number;
   /** 받는 피해 배율. 데이터에 적지 않는다: 'damageTaken' 수정자로만 바뀐다 (기본 1) */
@@ -402,6 +405,9 @@ export type Effect =
    *  주인의 출구가 놓여 있으면 출구로, 아니면 제자리로 (정해진 길을 따라가는 적은 늘 제자리로).
    *  보스·큰 적·열차·땅속 적·추격 표적은 보내지 못하고 bossSec 초 동안 bossSlow 만큼 느려지고 받는 피해 + bossTaken */
   | { kind: 'banish'; radius: number; duration: number; max: number; hpLoss: number; daze: number; bossSec: number; bossSlow: number; bossTaken: number }
+  /** 5.21 포자 폭풍의 기억 (에반 궁극기): duration 초 동안 내 편이 쌓는 잠식이 mul 배, 잠식된 적이 쓰러지면 그 겹을 곁(passRadius)의 적에게 모두 옮긴다.
+   *  끝날 때 지도 위 잠식된 적이 모두 터진다 (겹 × perStack 피해, 겹의 절반이 곁 spreadRadius 의 적에게 번짐) */
+  | { kind: 'sporeStorm'; duration: number; mul: number; passRadius: number; perStack: number; spreadRadius: number }
   | { kind: 'buff'; modifiers: StatModifier[]; duration: number; radius?: number /* 생략 시 전역 */ }
   | { kind: 'heal'; amount: number; radius?: number; filter?: UnitFilter }
   | { kind: 'grantResource'; resource: Partial<ResourceCost> }
@@ -755,6 +761,9 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 5.16 틈 덫 (미로): 충전(recharge)이 차면 아군 곁(maxDistance)에 덫(trapId)을 놓는다 (maxTraps 개, 넘치면 가장 오래된 것이 닫힌다).
    *  덫(반지름 radius)을 밟은 적을 삼키고(덫마다 capacity 마리, 다 차면 reopen 초 닫힘), 삼킨 적은 출구(exitId)로 나와 daze 초 어지럽다.
    *  큰 적·보스·경로 적은 삼키지 않고 bigSlow 초 느려진다. 출구를 옮기면 lock 초 동안 내보내지 못하고 쌓아 둔다 */
+  /** 5.21 결정화 연쇄 (에반): 충전(recharge)이 차면 조준 없이 누른다. 잠식된 적이 모두 터져 겹 × perStack 피해를 받고,
+   *  그 겹의 spreadRatio 만큼이 곁(spreadRadius)의 다른 적에게 번진다 (번진 겹은 이번에 터지지 않는다) */
+  | { type: 'crystalChain'; recharge: number; perStack: number; spreadRadius: number; spreadRatio: number }
   | { type: 'riftTrap'; trapId: Id; exitId: Id; recharge: number; maxDistance: number; maxTraps: number; radius: number; capacity: number;
       reopen: number; daze: number; bigSlow: number; lock: number }
   /** 5.5 심연 촉수 (우르샤): 아군 곁(maxDistance)에 거대 촉수(unitId)가 솟는다. 솟을 때 둘레(grabRadius)의 가장 큰 적 하나를 bind 초 묶는다 */
@@ -1178,6 +1187,9 @@ export interface MechanicState {
   riftSwallowed?: number;
   /** 5.21 접힌 저편(궁극기)으로 보낸 적 수 */
   banished?: number;
+  /** 5.21 결정화 연쇄 (에반): 지금까지 터뜨린 적 수 · 충전이 가득 찬 때 */
+  chainBursts?: number;
+  chainFullAt?: number;
   /** 5.14 울림 말뚝 (테레스): 박은 말뚝 uid (오래된 것부터) */
   stakes?: number[];
   /** 5.15 천칭 (아우레아): 왼쪽(받은 피해)·오른쪽(준 피해) 접시, 저마다 다시 쌓이기 시작하는 때 */
@@ -1531,6 +1543,8 @@ export interface UnitState {
   /** 5.14 울림 말뚝 곁: 이 시각까지 받는 피해 × (1 + stakeVuln), 숨지 못한다 */
   stakedUntil?: number;
   stakeVuln?: number;
+  /** 5.21 잠식 (에반): 쌓인 겹(최대 10)과 마지막으로 쌓인 때. 8초 동안 다시 맞지 않으면 모두 사라진다 */
+  corrode?: { n: number; at: number };
   /** 4.75 화상: 겹 수 · 꺼지는 때 · 다음 피해 때 */
   burnStacks?: number;
   burnUntil?: number;
@@ -1779,6 +1793,10 @@ export interface BattleState {
   ultRuns?: UltRun[];
   /** 5.15 천칭(아우레아)이 전장에 있다: 피해가 날 때 접시를 채운다 */
   scalesOn?: boolean;
+  /** 5.21 잠식 탄을 쏘는 병력이 전장에 있다 (없으면 피해마다 공격자를 찾지 않는다) */
+  corrodeOn?: boolean;
+  /** 5.21 포자 폭풍의 기억 (에반 궁극기): 이 시각까지 잠식이 mul 배로 쌓이고, 쓰러진 적의 겹이 곁(pass)으로 옮는다 */
+  corrodeStorm?: { until: number; mul: number; pass: number };
   /** 5.8 승천 레벨 (엑스마키나: 20레벨 뒤 경험치로 끝없이 오른다). 외형·화면 표시용 */
   ascension?: Partial<Record<'player' | 'allyAI', number>>;
   /** 4.56 최근에 쓰러진 내 병력 (망자의 행진용, 20초만 기억) */

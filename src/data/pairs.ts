@@ -94,6 +94,21 @@ export const COMMANDER_PAIRS: CommanderPair[] = [
     lines: ['판결은 내려졌다. 무게를 달아라.', '이미 달았다. 기울지 않는다. 집행하라.'],
     trait: { name: '판결과 저울', description: '모든 병력 최대 체력 +3%, 공격력 +3%',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.03 }, { stat: 'attackDamage', op: 'mul', value: 0.03 }] } },
+  { id: 'pr_slowCure', a: 'selin', b: 'evan', kind: '전우',
+    bond: '잠식을 늦추려는 학자와, 그 학자에게 하루하루를 맡긴 소대장.',
+    lines: ['에반, 오늘 갑각은 어제보다 덜 번졌어요. 무리하지 마세요.', '확인. 오늘도 내 발로 걷는다.'],
+    trait: { name: '늦춰진 잠식', description: '생체 병력 재생 초당 +0.3%, 받는 피해 -3%',
+      modifiers: [{ stat: 'regen', op: 'add', value: 0.003, filter: { tagsAny: ['bio'] } }, { stat: 'damageTaken', op: 'mul', value: -0.03, filter: { tagsAny: ['bio'] } }] } },
+  { id: 'pr_ripeHost', a: 'vespa', b: 'evan', kind: '숙적',
+    bond: '좋은 숙주를 알아보는 여왕과, 아직 제 몸을 내줄 생각이 없는 소대장.',
+    lines: ['그 갑각, 참 잘 자랐네요. 다 익으면 제가 가져갈게요.', '아직 내 몸이다. 손대면 쏜다.'],
+    trait: { name: '탐나는 숙주', description: '모든 병력 흡혈 +4%, 공격력 +3%',
+      modifiers: [{ stat: 'lifesteal', op: 'add', value: 0.04 }, { stat: 'attackDamage', op: 'mul', value: 0.03 }] } },
+  { id: 'pr_oldLine', a: 'logan', b: 'evan', kind: '전우',
+    bond: '정찰 소대를 내보냈던 옛 상관과, 혼자 돌아온 소대장.',
+    lines: ['에반, 이번엔 다 같이 돌아오는 거다.', '…알겠습니다, 대장님. 우리— 제 소대, 대열 유지.'],
+    trait: { name: '옛 대열', description: '모든 병력 받는 피해 -4%, 사거리 +3%',
+      modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.04 }, { stat: 'attackRange', op: 'mul', value: 0.03 }] } },
 ];
 
 /** 주력·부관 두 사람이 이루는 조합 (없으면 undefined) */

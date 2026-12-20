@@ -88,6 +88,7 @@ import { liveBells, placeBell } from './bell';
 import { placeStake, updateStakes } from './stake';
 import { releaseScales, updateScales } from './aurea';
 import { freeOrphans, placeExit, placeTrap, updateBanished, updateRift } from './rift';
+import { releaseChain, updateChain } from './corrode';
 import { canPlaceFrame, fieldSite, placeFrame, updateFieldBuild } from './field';
 import { updateScrapGrab, updateTanker, useScrapGrab, useTanker } from './airSalvage';
 
@@ -246,6 +247,8 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'tanker') return useTanker(s, who);
   // 5.15 천칭: 조준 없이 가득 찬 접시를 비운다
   if (m.type === 'scales') { const r = releaseScales(s, ctx, who); return r.ok ? { ok: true } : { ok: false, reason: r.reason }; }
+  // 5.21 결정화 연쇄 (에반): 조준 없이 잠식된 적을 모두 터뜨린다
+  if (m.type === 'crystalChain') { const r = releaseChain(s, ctx, who); return r.ok ? { ok: true } : { ok: false, reason: r.reason }; }
   // 5.16 미로 출구: 충전 없이 언제든 옮길 수 있다 (옮기면 잠깐 잠긴다)
   if (m.type === 'riftTrap' && st.riftExitMode) {
     if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
@@ -962,6 +965,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'wailingBell') { recharge(m.recharge); liveBells(s, who); }
     if (m.type === 'echoStake') { recharge(m.recharge); updateStakes(s, m, who); }
     if (m.type === 'scales') updateScales(s, m, who);
+    if (m.type === 'crystalChain') { recharge(m.recharge); updateChain(s, who); }
     if (m.type === 'riftTrap') { recharge(m.recharge); updateRift(s, ctx, m, who); }
     if (m.type === 'fieldBuild') { if (!fieldSite(s, who)) recharge(m.recharge); updateFieldBuild(s, m, who, dt); }
     if (m.type === 'phaseDash') { recharge(m.recharge); updateDashWalk(s, ctx, m, who); }

@@ -14,6 +14,7 @@ import { coneBlast, ECHO_COLOR, harpoonStrike, tremorTick } from './stake';
 import { BANISH_FX_TIME, banishArea, dazeArea, foldEnd, foldPathTick, RIFT_COLOR, sendBackArea } from './rift';
 import { addTakenBuff, applyFear, FEAR_COLOR, KNELL_KEY, nearestDread } from './fear';
 import { equalizeArea, settleScales, stripArea } from './aurea';
+import { AMBER, corrodedFoes, detonateAll, startStorm } from './corrode';
 import { matchesFilter, refreshUnitStats } from './stats';
 import { inUltOf, ULT_BOSS_MUL } from './ultPower';
 import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, UnitState, Vec2 } from './types';
@@ -346,6 +347,21 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
         if (fx.ticks % 6 === 1) { emit(s, 'ring', fx.pos, RIFT_COLOR, { life: 0.6, size: e.radius * 2 }); emit(s, 'ring', to, RIFT_COLOR, { life: 0.6, size: e.radius * 2 }); }
       }
       if (fx.elapsed >= e.duration * fx.scale) fx.done = true;
+      return;
+    }
+    case 'sporeStorm': {
+      // 5.21 포자 폭풍의 기억 (에반 궁극기): 폭풍을 걸고, 1초마다 잠식된 적 곁에 포자가 일렁이다가, 끝날 때 모두 터뜨린다
+      if (fx.ticks === 0) { startStorm(s, e.duration, e.mul, e.passRadius); s.flash = Math.max(s.flash, 0.3); }
+      while (fx.elapsed >= fx.ticks && fx.ticks < e.duration) {
+        fx.ticks++;
+        for (const u of corrodedFoes(s, 3).slice(0, 24)) emit(s, 'smoke', u.pos, '#9a7a40', { count: 1, speed: 30, life: 1.2, size: 10, drag: 1 });
+      }
+      if (fx.elapsed >= e.duration) {
+        if (s.corrodeStorm) s.corrodeStorm = undefined;
+        detonateAll(s, ctx, fx.side, e.perStack * fx.scale, e.spreadRadius, 0.5);
+        emit(s, 'flash', fx.pos, AMBER, { life: 0.3, size: 120 });
+        fx.done = true;
+      }
       return;
     }
     case 'banish': {

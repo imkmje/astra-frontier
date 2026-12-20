@@ -36,6 +36,7 @@ export function scaleEffect(e: Effect, k: number): Effect {
     case 'fear': return e.global ? e : { ...e, radius: e.radius * k };
     case 'equalize': case 'strip': return { ...e, radius: e.radius * k };
     case 'sendBack': case 'daze': case 'banish': case 'foldPath': return { ...e, radius: e.radius * k };
+    case 'sporeStorm': return { ...e, passRadius: e.passRadius * k, spreadRadius: e.spreadRadius * k };
     case 'buff': case 'heal': return e.radius === undefined ? e : { ...e, radius: e.radius * k };
     case 'bombardment': return { ...e, spread: e.spread * k, shellRadius: e.shellRadius * k };
     case 'beam': return { ...e, width: e.width * k };
@@ -64,6 +65,8 @@ export function scaleMechanic(m: CommanderMechanic, k: number): CommanderMechani
   if (!v) {
     const o = { ...m } as Record<string, unknown>;
     for (const f of ['radius', 'impactRadius', 'creepStart', 'creepRadius', 'burstRadius'] as const) if (typeof o[f] === 'number') o[f] = (o[f] as number) * k;
+    // 5.21 결정화 연쇄: 번지는 둘레
+    if (m.type === 'crystalChain') o.spreadRadius = m.spreadRadius * k;
     // 4.71 궤도 함선: 세 지원의 반경은 한 겹 안에 있다
     if (m.type === 'orbitalShip') {
       o.barrage = { ...m.barrage, spread: m.barrage.spread * k };

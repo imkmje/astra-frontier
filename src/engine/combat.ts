@@ -2,6 +2,7 @@
 import { ambushStrike, bloodKill, bloodOn, huntDamage } from './deep';
 import { chainFeared, dreadOn, weakenUnit } from './fear';
 import { mendNearby, scalesFeed } from './aurea';
+import { corrodeMul, corrodeOnHit, corrodePassOn } from './corrode';
 import { masteredMechanic } from '../data/mastery';
 import { heroAbsorbPulse, heroCreditKill, isHeroUnit } from './hero';
 import { ultOnKill } from './ultimate';
@@ -69,6 +70,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   // 5.11 땅속 길을 지나는 중에는 닿지 않는다
   if (u.passage && u.tunnelTo) return;
   u.hurtAt = s.time;
+  // 5.21 잠식 탄 (에반): 맞힌 쪽이 잠식 탄을 쏘면 겹을 쌓는다
+  if (s.corrodeOn && attackerUid !== null && attackerUid >= 0) corrodeOnHit(s, u, attackerUid);
   // 5.2 궁극기 피해: 고정 피해에 더해 최대 체력 비례 피해 (보스는 일정 시간 동안 합쳐 상한)
   if (ultTuning.pct && ultContext() && u.side === 'enemy') raw += ultPctExtra(s, u, raw);
   // 4.50 시간 정지: 받은 피해를 모아 두었다가 풀릴 때 한꺼번에 (ultimate.ts → releaseStasis)
@@ -86,6 +89,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   }
   // 5.14 울림 말뚝 (테레스): 말뚝 곁의 적은 더 아프게 맞는다
   if (u.stakedUntil !== undefined && u.stakedUntil > s.time) dmg *= 1 + (u.stakeVuln ?? 0);
+  // 5.21 잠식 (에반): 10겹 가득 찬 적은 누구에게 맞든 더 아프게 맞는다
+  if (u.corrode) dmg *= corrodeMul(s, u);
   // 5.15 저울추 수호기 (아우레아): 곁의 다친 아군이 많을수록 덜 맞는다
   if (u.weightGuard) dmg *= 1 - u.weightGuard;
   // 5.16 굴절 (미로 굴절 사수): 어지러운 적은 더 아프게 맞는다
@@ -178,7 +183,7 @@ export const BURN_POP_DAMAGE = 40;
 function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u));
-  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); }
+  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (s.corrodeStorm) corrodePassOn(s, u); }
   // 4.75 화상 5겹으로 쓰러진 적은 터지며 곁으로 불이 옮는다
   if (burning(s, u) >= BURN_MAX) {
     u.burnStacks = 0;

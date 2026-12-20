@@ -17,6 +17,7 @@ import { liveBells, readyBells, ringBell } from './bell';
 import { liveStakes, stakeScore } from './stake';
 import { heaviestFoes, panFull, releaseScales } from './aurea';
 import { exitUnit, liveTraps, swallowable } from './rift';
+import { corrodedFoes, corrodeStacks, releaseChain } from './corrode';
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const centroid = (us: UnitState[]): Vec2 => ({
@@ -336,6 +337,19 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       const c = centroid(fighting); const back = { x: c.x - 90, y: c.y };
       if (liveMouths(s, who).some((o) => d2(o.pos, back) < 350 * 350)) return false;
       return use(enemyNear(s, back, 140) ? c : back) || use(c);
+    }
+    case 'crystalChain': {
+      // (5.21) 결정화 연쇄: 5겹 넘게 잠식된 적이 다섯 이상이거나 겹 합이 40 이상, 보스가 8겹 넘게 잠식됐으면 터뜨린다.
+      // 가득 찬 채 10초 넘게 기다렸으면 겹 합 12 만 넘어도 터뜨린다 (충전을 놀리지 않게)
+      if (st.charge < 1) return false;
+      const foes = corrodedFoes(s);
+      if (!foes.length) return false;
+      const deep = foes.filter((e) => corrodeStacks(s, e) >= 5).length;
+      const total = foes.reduce((a, e) => a + corrodeStacks(s, e), 0);
+      const boss = foes.some((e) => corrodeStacks(s, e) >= 8 && unitById.get(e.defId)?.tags.includes('boss'));
+      const waited = st.chainFullAt !== undefined && s.time - st.chainFullAt > 10;
+      if (deep >= 5 || total >= 40 || boss || (waited && total >= 12)) return releaseChain(s, ctx, who).ok;
+      return false;
     }
     case 'scales': {
       // (5.15) 천칭: 왼쪽은 내 병력이 여럿 다쳤을 때, 오른쪽은 싸움 중이면 곧바로 비운다
