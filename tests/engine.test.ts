@@ -105,7 +105,7 @@ describe('AI 아군 (0.10)', () => {
       expect(findBroken(r.s)).toBeNull();
       expect(r.s.ally).not.toBeNull();
       expect(seen).toBe(true);
-    });
+    }, 30000); // 혼자 돌면 3~4초지만 다른 작업과 겹치면 5초를 넘을 수 있다
   }
   it('아군은 주력과 같은 사령관이면 생기지 않는다', () => {
     const r = startBotWithAlly(missions[0].id, commanders[0].id, commanders[1].id, commanders[0].id);

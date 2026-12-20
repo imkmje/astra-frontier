@@ -650,11 +650,14 @@ function drawGroundEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): 
       if (delay <= 0 || e.elapsed >= delay) return;
       const t = e.elapsed / delay;
       const pulse = 0.6 + 0.4 * Math.sin(F.t * 12);
-      ctx.fillStyle = col; ctx.globalAlpha = 0.07 + 0.1 * t;
+      // 5.27 궁극기의 지연 폭발은 그 궁극기 색으로, 옅게 (헬리아 태양 아래 파란 원이 깔리던 문제)
+      const ultCol = e.ult && e.sourceSkillId ? commanderById.get(e.sourceSkillId.slice(4))?.ultimate?.fx?.color : undefined;
+      const dc = ultCol ?? col, k = ultCol ? 0.45 : 1;
+      ctx.fillStyle = dc; ctx.globalAlpha = (0.07 + 0.1 * t) * k;
       ctx.beginPath(); ctx.arc(x, y, fx.radius, 0, TAU); ctx.fill();
-      ctx.globalAlpha = 0.18 + 0.2 * t; // 카운트다운 채움
+      ctx.globalAlpha = (0.18 + 0.2 * t) * k; // 카운트다운 채움
       ctx.beginPath(); ctx.arc(x, y, fx.radius * t, 0, TAU); ctx.fill();
-      ctx.globalAlpha = 0.5 + 0.4 * pulse; ctx.strokeStyle = col; ctx.lineWidth = px(2);
+      ctx.globalAlpha = (0.5 + 0.4 * pulse) * (ultCol ? 0.7 : 1); ctx.strokeStyle = dc; ctx.lineWidth = px(2);
       dashedCircle(ctx, x, y, fx.radius, 12, -F.t * 20);
       ctx.globalAlpha = 1;
       break;

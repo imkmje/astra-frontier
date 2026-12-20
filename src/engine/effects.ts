@@ -143,7 +143,8 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
           if (u.side === fx.side || u.hp <= 0) continue;
           if (dist2(u.pos, fx.pos) > (e.radius + u.radius) ** 2) continue;
           damageUnit(s, ctx, u, e.damagePerTick * fx.scale * bossK(fx, u), fx.fromUid ?? null);
-          if (e.slow) { u.slowFactor = 1 - e.slow; u.slowUntil = s.time + e.tickInterval + 0.05; }
+          // 5.27 더 센 느려짐·묶임(속도 0)이 걸려 있으면 덮어쓰지 않는다 (우르샤 촉수 묶임이 진창에 풀리던 버그)
+          if (e.slow && !(s.time < u.slowUntil && u.slowFactor <= 1 - e.slow)) { u.slowFactor = 1 - e.slow; u.slowUntil = s.time + e.tickInterval + 0.05; }
           if (e.burn && u.hp > 0) applyBurn(s, u, e.burn);
         }
         if (e.burn) emit(s, 'ember', { x: fx.pos.x + randRange(s, -e.radius, e.radius) * 0.6, y: fx.pos.y + randRange(s, -e.radius, e.radius) * 0.6 }, BURN_COLOR, { count: 2, speed: 40, life: 0.6, size: 3, dir: -Math.PI / 2, spread: 1 });

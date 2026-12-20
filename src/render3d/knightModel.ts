@@ -365,4 +365,5 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   cd_swallower: 0.61, cd_blackMother: 0.73,
   // 5.26 사람 쪽 보행기 다시 지음: 딛는 걸음으로 바꿔 발이 미끄러지지 않게 (모델에서 잰 값)
   vk_proto: 1.67, icl_siegeWalker: 1.44, v07_heavyDropper: 0.79,
+  vk_warden: 1.4, vk_beam: 0.69,   // 볼코바 떠 있는 마디형 다시 지음 (딛는 걸음: 보폭 ÷ 딛는 비율)
 };

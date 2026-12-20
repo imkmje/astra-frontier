@@ -89,7 +89,15 @@ export function mergeSaves(a: SaveData, b: SaveData, nodes: ResearchNodeDef[]): 
   const achievements: Record<string, string> = { ...b.achievements };
   for (const [id, at] of Object.entries(a.achievements)) if (!achievements[id] || at < achievements[id]) achievements[id] = at;
 
-  return {
+  // (5.27) 심연 등반 진행: 통째로 '나중 쪽'을 따르면, 등반하지 않은 기기에서 설정만 바꿔도
+  // 진행 중인 등반이 지워져 1층으로 돌아갔다. 끝낸 횟수(abyssRuns)가 가장 많은 쪽들 가운데 더 높이 오른 등반을 남긴다.
+  // (끝낸 횟수가 더 적은 쪽의 등반은 다른 기기에서 이미 끝난 등반이므로 되살리지 않는다)
+  const runsOf = (s: SaveData) => s.records?.abyssRuns ?? 0;
+  const maxRuns = Math.max(runsOf(a), runsOf(b));
+  const climbs = [newer, newer === a ? b : a].filter((s) => runsOf(s) === maxRuns && s.abyss).map((s) => s.abyss!);
+  const abyss = climbs.length ? climbs.reduce((x, y) => (y.floor > x.floor ? y : x)) : undefined;
+
+  const merged: SaveData = {
     ...newer,
     records,
     achievements,
@@ -98,6 +106,8 @@ export function mergeSaves(a: SaveData, b: SaveData, nodes: ResearchNodeDef[]): 
     commanders,
     missions,
   };
+  if (abyss) merged.abyss = abyss; else delete merged.abyss;
+  return merged;
 }
 
 /**

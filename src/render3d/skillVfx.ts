@@ -591,7 +591,13 @@ class LensVis {
   }
 }
 
+/** 5.27 묶음 E: 공용 바닥 원 대신 전용 연출(ultfx/veilUlt·urshaUlt·magnaUlt)이 그리는 궁극기 */
+const ULT_OWN_FLOOR_E = new Set(['ult_veil', 'ult_ursha', 'ult_magna']);
+
 /* ───── 묶음 ───── */
+/** 5.27 묶음 D: 공용 장판·폭발 연출 대신 ultfx 전용 연출이 그리는 궁극기 */
+const ULT_OWN_D = new Set(['ult_helia', 'ult_borea', 'ult_velo']);
+
 export class SkillVfx {
   readonly group = new THREE.Group();
   private shows = new Map<number, { show: Show; after: number; seen: boolean }>();
@@ -628,6 +634,10 @@ export class SkillVfx {
   }
 
   private make(e: ActiveEffectState, ground: Ground): Show | null {
+    // 5.27 묶음 E: 이 궁극기들은 ultfx 의 전용 연출이 바닥(범위 테두리 포함)까지 그린다
+    if (e.ult && e.sourceSkillId && ULT_OWN_FLOOR_E.has(e.sourceSkillId)) return null;
+    // 5.27 묶음 D: 이 궁극기들은 ultfx 전용 연출(heliaUlt·boreaUlt·veloUlt)이 장판·폭발과 바닥 테두리까지 그린다
+    if (e.ult && (e.effect.kind === 'zone' || e.effect.kind === 'damageArea') && ULT_OWN_D.has(e.sourceSkillId ?? '')) return null;
     switch (e.effect.kind) {
       // 4.75.1 사령관 개념에 맞춘 계열 연출이 있으면 그것을, 없으면 공용 연출
       case 'damageArea': return (e.ult ? null : lookStrike(e, ground, lookOf(e.sourceSkillId))) ?? strikeShow(e, ground);

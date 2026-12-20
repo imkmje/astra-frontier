@@ -3,7 +3,10 @@ import type { UltVfx } from './types';
 import { LIST_A } from './listA';
 import { LIST_B } from './listB';
 import { LIST_C } from './listC';
+import { LIST_D } from './listD';
+import { LIST_E } from './listE';
+import { LIST_F } from './listF';
 
 export function makeUltVfx(): UltVfx[] {
-  return [...LIST_A, ...LIST_B, ...LIST_C].map((mk) => mk());
+  return [...LIST_A, ...LIST_B, ...LIST_C, ...LIST_D, ...LIST_E, ...LIST_F].map((mk) => mk());
 }
