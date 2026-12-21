@@ -68,6 +68,10 @@ export type StatKey =
   | 'tempoEncore'          // 5.32 앙코르 (토니카, 전역): 토니카 병력이 쓰러질 때마다 포르티시모 막대가 이 비율만큼 찬다
   | 'tempoAccent'          // 5.32 강세 교리 (토니카, 전역): 강박 공격 배율에 이만큼 더
   | 'tempoFf'              // 5.32 포르티시모 (토니카, 전역): 포르티시모 막대가 차는 빠르기 배율
+  | 'forgeLegacy'          // 5.33 유산 (포르낙스, 전역): 벼린 병력이 쓰러지면 그 병력에 쓴 별 조각을 이 비율만큼 돌려받는다
+  | 'forgeGain'            // 5.33 불티 교리 (포르낙스, 전역): 별 조각을 얻는 양 배율
+  | 'forgeCost'            // 5.33 항성로 교리 (포르낙스, 전역): 벼리기 값 배율
+  | 'anvilShare'           // 5.33 모루 교리 (포르낙스, 전역): 모루 수호자가 대신 받는 몫에 이만큼 더
   | 'verdictEvidence'      // 5.31 증거 우선 교리 (카논, 전역): 증거 한 겹이 더하는 최대 체력 비율에 이만큼 더
   | 'drone'                // 5.22 흩어진 몸 (볼코바): 병력에 붙어 함께 쏘는 드론 수 (드론마다 1초에 DRONE_HIT 피해)
   | 'corrode'              // 5.21 잠식 탄 (에반): 맞힌 적에게 잠식을 이만큼 겹으로 쌓는다 (최대 10겹, 가득 차면 받는 피해 +15%)
@@ -329,6 +333,8 @@ export interface UnitDef {
   /** 5.32 토니카 박자 공격: 강박(그 마디 첫 박)이 걸린 공격만 달라진다.
    *  wave = 음파가 일직선으로 꿰뚫어 pierce 기까지(폭 width) · sweep = 앞쪽 반원(반지름 radius, 좌우 arc 도) 휩쓸기 · drum = 강박에만 친다 */
   tempo?: { kind: 'wave'; pierce: number; width: number } | { kind: 'sweep'; radius: number; arc: number } | { kind: 'drum' };
+  /** 5.33 모루 수호자 (포르낙스): 받는 피해 -reduce, 곁(radius) 같은 편 병력이 받는 피해의 share 를 대신 받는다 */
+  anvilGuard?: { radius: number; share: number; reduce: number };
   /** 5.31 낭독 사제 (카논): 판결이 기입된 적이 near 안에 있으면 곁(radius)의 내 편 공격력 +damage */
   verdictAura?: { radius: number; near: number; damage: number };
   /** 전장에 동시에 둘 수 있는 최대 수 (생산 대기 포함). 대형 병기용. 생략 시 제한 없음 */
@@ -471,6 +477,12 @@ export type Effect =
   | { kind: 'hush'; radius: number; seconds: number; bossMul: number }
   /** 5.32 돌림노래 (토니카): 다음에 쓰는 스킬이 delay 초 뒤 같은 곳에서 power 세기로 한 번 더 울린다 */
   | { kind: 'round'; delay: number; power: number }
+  /** 5.33 담금질 (포르낙스): duration 초 동안 반지름 안 내 병력의 받는 피해 -reduce. 끝날 때 안의 적에게 damage */
+  | { kind: 'quench'; radius: number; duration: number; reduce: number; damage: number }
+  /** 5.33 별똥 망치 (포르낙스): delay 초 뒤 반지름 안 적에게 damage. 이것으로 쓰러진 적은 별 조각을 곱절로 떨군다 */
+  | { kind: 'starHammer'; radius: number; damage: number; delay: number }
+  /** 5.33 불씨 나누기 (포르낙스): 누른 곳 곁(pick)의 벼린 병력 하나를 골라, 그 곁(radius)의 내 병력이 duration 초 동안 그 단계의 절반(내림)만큼 벼림 단계를 더 얻는다 */
+  | { kind: 'forgeShare'; pick: number; radius: number; duration: number }
   /** 5.15 공평한 판 (아우레아): 반지름 안 적의 보호막과 이로운 버프를 걷어 내고, duration 초 동안 보호막이 차지 않고 받는 피해 +damageTaken */
   | { kind: 'strip'; radius: number; duration: number; damageTaken: number }
   /** 5.15 정산 (아우레아): 천칭에서 더 찬 접시를 min 비율 이상이면 미리 비운다. 효과 = 찬 비율 × ratio */
@@ -592,7 +604,10 @@ export type UltRun =
   /** 5.32 레퀴엠 (토니카): start~until 동안 박(beat 번호)마다 지도 위 적 모두에게 damage. 쓰러진 적은 음표가 되어 곁(noteRadius)의 내 병력에 보호막 */
   | { kind: 'requiem'; who: 'player' | 'allyAI'; start: number; until: number; beat: number; damage: number; bossMul: number; noteRadius: number; noteShield: number; shieldCap: number;
       /** 그림 전용: 음표가 된 자리와 때 · 마지막으로 울린 때 */
-      notes: Array<{ x: number; y: number; at: number }>; lastAt: number };
+      notes: Array<{ x: number; y: number; at: number }>; lastAt: number }
+  /** 5.33 초신성 단조 (포르낙스): start~until 동안 내 병력 모두 벼림 단계 +tiers. 끝날 때 가장 높은 단계의 병력이 터져 radius 안 적에게 단계 × perTier (보스 × bossMul) */
+  | { kind: 'supernova'; who: 'player' | 'allyAI'; start: number; until: number; tiers: number; radius: number; perTier: number; bossMul: number;
+      /** 터진 자리·단계·때 (그림 전용) */ burst?: { x: number; y: number; tier: number; at: number; uid: number } };
 
 /** 4.49 궁극기 전용 동작. 사령관 자신의 고유 장치 규칙(변이·장악·분신·일식·얼음판·둥지)을 빌려 쓴다 */
 export type UltSpecial =
@@ -668,7 +683,10 @@ export type UltSpecial =
   | { kind: 'verdictReading'; radius: number; duration: number; vuln: number; pct: number; bossPct: number; execute: number }
   /** 5.32 레퀴엠 (토니카): duration 초 동안 모든 박이 강박. 박마다 지도 위 적 모두에게 damage (보스 bossMul 배).
    *  그동안 쓰러진 적은 음표가 되어 곁(noteRadius)의 내 병력에 보호막 noteShield (병력마다 shieldCap 까지) */
-  | { kind: 'requiem'; duration: number; damage: number; bossMul: number; noteRadius: number; noteShield: number; shieldCap: number };
+  | { kind: 'requiem'; duration: number; damage: number; bossMul: number; noteRadius: number; noteShield: number; shieldCap: number }
+  /** 5.33 초신성 단조 (포르낙스): duration 초 동안 내 병력 모두 벼림 단계 +tiers (강화만, 태양핵 부활은 빼고).
+   *  끝날 때 가장 높은 단계의 병력이 터져 radius 안 적에게 단계 × perTier (보스 × bossMul). 터진 병력은 살아남는다 */
+  | { kind: 'supernova'; duration: number; tiers: number; radius: number; perTier: number; bossMul: number };
 
 /** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
 export interface DoctrineDef extends PassiveDef { unlockLevel: number }
@@ -894,6 +912,12 @@ export type CommanderMechanic = { name: string; description: string } & (
       allegro: { attackSpeed: number; taken: number };
       adagio: { taken: number; slow: number; regen: number };
       fortissimo: { charge: number; beats: number; radius: number; damage: number } }
+  /** 5.33 별의 용광로 (포르낙스): 내 병력 곁(shardRange)에서 쓰러진 적이 별 조각을 떨군다(보통 shards.normal · 정예 elite · 보스 boss).
+   *  버튼을 누르고 내 병력 하나를 누르면 forgeTime 초 동안 그 자리에서 벼려져(맞지 않음) 단계가 하나 오른다. n 단계로 올리는 값은 costPer × n 조각. 단계 상한 없음.
+   *  단계마다 최대 체력 +hp · 공격력 +damage (처음 값에 더하기). armorTier 단계부터 받는 피해 -armor, flareTier 단계부터 공격마다 맞은 곳 둘레(flareRadius)에 그 피해의 flareMul 불꽃,
+   *  coreTier 단계부터 쓰러질 때 한 번 최대 체력의 coreRevive 로 다시 일어선다 */
+  | { type: 'forge'; shardRange: number; shards: { normal: number; elite: number; boss: number }; costPer: number; forgeTime: number;
+      perTier: { hp: number; damage: number }; armorTier: number; armor: number; flareTier: number; flareRadius: number; flareMul: number; coreTier: number; coreRevive: number }
   | { type: 'droneSwarm'; unitId: Id; recharge: number; maxDistance: number; duration: number; minDrones: number; maxDrones: number; power: number }
   | { type: 'riftTrap'; trapId: Id; exitId: Id; recharge: number; maxDistance: number; maxTraps: number; radius: number; capacity: number;
       reopen: number; daze: number; bigSlow: number; lock: number }
@@ -1342,6 +1366,10 @@ export interface MechanicState {
   tempoFfLeft?: number;
   tempoBeat?: number;
   tempoLast?: { at: number; strong: boolean; beat: number };
+  /** 5.33 별의 용광로 (포르낙스): 모은 별 조각 · 벼린 횟수 · 이번 판 가장 높이 오른 단계 */
+  forgeShards?: number;
+  forgeCount?: number;
+  forgeMaxTier?: number;
   swarmDrones?: number;
   /** 5.14 울림 말뚝 (테레스): 박은 말뚝 uid (오래된 것부터) */
   stakes?: number[];
@@ -1720,6 +1748,15 @@ export interface UnitState {
   hushUntil?: number;
   /** 5.32 크레셴도 (토니카): 쌓인 박 수 · 박마다 받는 피해 + · 상한 · 풀리는 때 */
   crescendo?: { n: number; per: number; max: number; until: number };
+  /** 5.33 별의 용광로 (포르낙스): 벼린 단계 · 그 병력에 쓴 별 조각 · 벼려지는 중이면 끝나는 때 · 태양핵 부활을 썼는가 */
+  forgeTier?: number;
+  forgeSpent?: number;
+  forgeUntil?: number;
+  forgeRevived?: boolean;
+  /** 5.33 지금 걸려 있는 벼림 단계 (제 단계 + 불씨 나누기 + 초신성 단조). 강화 버프를 다시 걸 때 비교한다 */
+  forgeEff?: number;
+  /** 5.33 불씨 나누기로 받은 단계와 끝나는 때 */
+  forgeShare?: { tiers: number; until: number };
   /** 4.75 화상: 겹 수 · 꺼지는 때 · 다음 피해 때 */
   burnStacks?: number;
   burnUntil?: number;
@@ -2015,6 +2052,13 @@ export interface BattleState {
   roundArm?: Partial<Record<MechanicOwner, { power: number; at: number; delay?: number }>>;
   /** 5.32 돌림노래: 다시 울릴 스킬들 (때가 되면 같은 자리에서 power 세기로) */
   roundQueue?: Array<{ at: number; who: MechanicOwner; skillId: Id; effects: Effect[]; pos: Vec2; dir: number; scale: number }>;
+  /** 5.33 포르낙스 그림 (짧게 남는다): 벼리기·별 조각·불꽃·망치·담금질 끝·불씨 나누기 자리. 엔진 계산에는 쓰지 않는다 */
+  forgeFx?: Array<{ x: number; y: number; at: number; kind: 'forge' | 'shard' | 'flare' | 'hammer' | 'quench' | 'share' | 'core'; r: number; n?: number; uid?: number }>;
+  /** 5.33 벼림·모루가 쓰이는 판인가 (피해 계산에서 빨리 건너뛰려고) */
+  forgeOn?: boolean;
+  anvilOn?: boolean;
+  /** 5.33 별똥 망치가 지금 때리는 중 (그 피해로 쓰러진 적은 조각 곱절) */
+  forgeDouble?: boolean;
   /** 5.22 드론 레이저 그림 (짧게 남는 선). 엔진 계산에는 쓰지 않는다 */
   droneZaps?: Array<{ ax: number; ay: number; bx: number; by: number; at: number; big?: boolean; /** 쏜 병력 (3D 레이저가 그 병력의 드론에서 나간다) */ u?: number }>;
   /** 5.22 드론 사격 다음 차례 */

@@ -237,6 +237,26 @@ const ICONS: Record<string, ReactElement> = {
     <path d="M30 8l6 6-16 16-8 2 2-8ZM27 11l6 6" />
     <path d="M10 40c4-4 7 2 10-1s5-3 8 0 6 1 10-2" />
   </>),
+  // 5.33 포르낙스: 담금질(물결 위 김과 쇠막대) · 별똥 망치(빛 꼬리를 끌며 떨어지는 망치) · 불씨 나누기(가운데 해에서 둘레로 나뉘는 불씨 셋)
+  fx_quench: (<>
+    <path d="M10 22h28" />
+    <rect x="16" y="16" width="16" height="6" {...F} />
+    <path d="M8 32c4-3 6 3 10 0s6 3 10 0 6 3 10 0" />
+    <path d="M18 12c-2-3 2-4 0-7M26 12c-2-3 2-4 0-7M34 12c-2-3 2-4 0-7" {...DASH} />
+  </>),
+  fx_hammer: (<>
+    <path d="M8 8l12 12M12 6l12 12" {...DASH} />
+    <rect x="22" y="20" width="14" height="9" transform="rotate(45 29 24.5)" {...F} />
+    <path d="M27 31l-6 9" />
+    <circle cx="36" cy="38" r="3" {...SOLID} />
+  </>),
+  fx_share: (<>
+    <circle cx="24" cy="24" r="6" {...F} />
+    <circle cx="24" cy="10" r="2.5" {...SOLID} />
+    <circle cx="11" cy="32" r="2.5" {...SOLID} />
+    <circle cx="37" cy="32" r="2.5" {...SOLID} />
+    <path d="M24 18v-5M19 27l-6 4M29 27l6 4" />
+  </>),
   // 5.32 토니카: 크레셴도(점점 벌어지는 두 줄과 커지는 고리) · 쉼표(쉼표 갈고리와 멈춘 고리) · 돌림노래(뒤따르는 두 음표와 되도는 화살)
   tn_crescendo: (<>
     <path d="M8 24L40 12M8 24L40 36" />
@@ -842,7 +862,7 @@ const ALIAS: Record<string, string> = {
   ves_deputySpore: 'ves_sporeBurst', lin_deputyWard: 'lin_iceWard',
   lgn_deputyGuardWall: 'lgn_guardWall', srp_deputyStrafe: 'srp_strafingRun', mrg_deputyTurret: 'mrg_dropTurrets',
   sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage', brn_deputyStomp: 'brn_stomp', lnx_deputyStrike: 'lnx_dive', vlo_deputyWave: 'vlo_wave', ion_deputySlash: 'ion_slash', cha_deputyToll: 'cha_toll', hlv_deputyThrow: 'hlv_throw', mar_deputyJet: 'mar_jet', ign_deputyBreath: 'ign_breath', zrk_deputyStomp: 'zrk_stomp', odr_deputyQuake: 'odr_quake', ksh_deputyLure: 'ksh_lure', urs_deputyCoil: 'urs_coil', exm_deputyVerdict: 'exm_verdict',
-  ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field', oy_deputyToll: 'oy_toll', tr_deputyTremor: 'tr_tremor', au_deputyShift: 'au_shift', mr_deputyDizzy: 'mr_dizzy', ev_deputyGrenade: 'ev_sporeGrenade', sl_deputyWeb: 'sl_webThrow', lc_deputyCoal: 'lc_coal', cn_deputyEvidence: 'cn_evidence', tn_deputyRest: 'tn_rest', vk_deputyAnalyze: 'vk_analyze',
+  ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field', oy_deputyToll: 'oy_toll', tr_deputyTremor: 'tr_tremor', au_deputyShift: 'au_shift', mr_deputyDizzy: 'mr_dizzy', ev_deputyGrenade: 'ev_sporeGrenade', sl_deputyWeb: 'sl_webThrow', lc_deputyCoal: 'lc_coal', cn_deputyEvidence: 'cn_evidence', tn_deputyRest: 'tn_rest', fx_deputyHammer: 'fx_hammer', vk_deputyAnalyze: 'vk_analyze',
 };
 const artOf = (id: string) => ICONS[id] ?? ICONS[ALIAS[id] ?? ''];
 

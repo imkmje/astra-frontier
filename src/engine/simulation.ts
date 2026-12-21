@@ -32,6 +32,7 @@ import {
 } from './combat';
 import { makeBarrierAbsorber, startEffect, updateEffects } from './effects';
 import { roundOnCast } from './tempo';
+import { shareSource } from './forge';
 import { emit, sound, updateParticles } from './fx';
 import { randRange } from './rng';
 import { huntHaste } from './deep';
@@ -479,6 +480,9 @@ export function castSkill(s: BattleState, ctx: BattleCtx, slotIndex: number, pos
     if (h !== 'ok') return { ok: false, reason: h === 'hero' ? 'hero' : 'far' };
   }
   const at = skill.targeting.type === 'global' ? basePos(ctx) : pos;
+  // 5.33 불씨 나누기 (포르낙스): 누른 곳 곁에 2단계 이상 벼린 내 병력이 있어야 쓴다 (헛쓰지 않게)
+  const share = skill.effects.find((e) => e.kind === 'forgeShare');
+  if (share?.kind === 'forgeShare' && (shareSource(s, 'player', at, share.pick)?.forgeTier ?? 0) < 2) return { ok: false, reason: 'range' };
   s.resources.ether -= skillEtherCost(s, slotIndex);
   slot.cooldownLeft = skill.cooldown * (slot.cooldownMul ?? 1) * resolveGlobal('skillCooldown', 1, s.modifiers.player);
   if (s.sortieFx) sortieOnSkill(s, slotIndex); // 출격 보급품 「연쇄 회로」
@@ -1054,6 +1058,8 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
   if (u.buffs.length && inCocoon(u, s.time)) { u.vel.x = 0; u.vel.y = 0; return; }
   // 4.84 귀환 집중: 제자리에 서서 싸우지 않는다 (움직이라는 명령은 updateHeroes 가 받아 취소한다)
   if (u.channelUntil !== undefined && s.time < u.channelUntil && u.order.type === 'idle') { u.vel.x = 0; u.vel.y = 0; u.targetUid = null; return; }
+  // 5.33 벼려지는 중 (포르낙스): 그 자리에 선다. 명령은 그대로 두었다가 다 벼려지면 잇는다
+  if (u.forgeUntil !== undefined && s.time < u.forgeUntil) { u.vel.x = 0; u.vel.y = 0; return; }
   let speed = u.stats.moveSpeed * (s.time < u.slowUntil ? u.slowFactor : 1);
   // 5.6 혈흔 추적: 크쉬르 병력은 표식 붙은 적에게 빨리 달려든다
   if (u.targetUid !== null && u.side === 'player') speed *= huntHaste(s, u, units.get(u.targetUid));

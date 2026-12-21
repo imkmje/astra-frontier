@@ -96,6 +96,7 @@ import { netOn, releaseNet } from './nerve';
 import { pickRail, railStartValid, updateRailway } from './railway';
 import { markVerdict, updateVerdictMech, updateVerdicts, verdictTarget } from './verdict';
 import { updateRound, updateTempo } from './tempo';
+import { FORGE_PICK, forgeAt, forgeCostOf, forgeTargetAt, updateForge } from './forge';
 import { canPlaceFrame, fieldSite, placeFrame, updateFieldBuild } from './field';
 import { updateScrapGrab, updateTanker, useScrapGrab, useTanker } from './airSalvage';
 
@@ -172,6 +173,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'droneSwarm') return 110;
   if (m?.type === 'railway') return 40;
   if (m?.type === 'verdict') return m.pickRadius;
+  if (m?.type === 'forge') return FORGE_PICK;
   if (m?.type === 'fieldBuild') return 60;
   if (m?.type === 'orbitalShip') { const k = shipPickOf(s, who); return k === 'barrage' ? m.barrage.spread : m[k].radius; }
   return null;
@@ -210,6 +212,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'tentacle') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'railway') return st.railFrom ? st.charge >= 1 : railStartValid(s, ctx, pos, who);
   if (m?.type === 'verdict') return (st.verdictCharges ?? 0) >= 1 && verdictTarget(s, ctx, m, pos, who) !== null;
+  if (m?.type === 'forge') { const u = forgeTargetAt(s, pos, who); return !!u && (st.forgeShards ?? 0) + 1e-9 >= forgeCostOf(s, who, m, u); }
   if (m?.type === 'droneSwarm') return st.charge >= 1 && !swarmUnit(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'fieldBuild') return st.charge >= 1 && canPlaceFrame(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'soulHarvest') return st.charge >= 1 && harvestInRange(s, m, pos, who) && harvestVictims(s, m, pos, who).length > 0;
@@ -270,6 +273,8 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'railway') { const r = pickRail(s, ctx, pos, who); return r.ok ? ('pending' in r ? { ok: true, pending: true } : { ok: true }) : { ok: false, reason: r.reason }; }
   // 5.31 판결 기입 (카논): 누른 곳 곁의 적 하나에 판결을 쓴다 (모아 둔 판결 하나)
   if (m.type === 'verdict') { const r = markVerdict(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); used(); return { ok: true }; }
+  // 5.33 별의 용광로 (포르낙스): 누른 곳 곁의 내 병력 하나를 벼린다 (조각이 모자라면 charge)
+  if (m.type === 'forge') { const r = forgeAt(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason === 'shards' ? 'charge' : r.reason === 'none' ? 'none' : 'noTarget' }; cue(); return { ok: true }; }
   // 5.32 박자 (토니카): 지도를 눌러 쓰지 않는다 (악장은 위쪽 띠에서 고른다)
   if (m.type === 'tempo') return { ok: false, reason: 'noTarget' };
   // 5.16 미로 출구: 충전 없이 언제든 옮길 수 있다 (옮기면 잠깐 잠긴다)
@@ -1000,6 +1005,8 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'verdict') { if ((st.verdictCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateVerdictMech(s, m, who); }
     // 5.32 박자 (토니카): 악장 바꾸기 충전 · 포르티시모 막대 · 지나간 박마다 강박과 악장
     if (m.type === 'tempo') { recharge(m.recharge); updateTempo(s, ctx, m, who, dt); }
+    // 5.33 별의 용광로 (포르낙스): 충전은 없다 (별 조각). 다 벼려진 병력의 단계 · 걸린 단계 강화
+    if (m.type === 'forge') updateForge(s, ctx, m, who);
     if (m.type === 'riftTrap') { recharge(m.recharge); updateRift(s, ctx, m, who); }
     if (m.type === 'fieldBuild') { if (!fieldSite(s, who)) recharge(m.recharge); updateFieldBuild(s, m, who, dt); }
     if (m.type === 'phaseDash') { recharge(m.recharge); updateDashWalk(s, ctx, m, who); }

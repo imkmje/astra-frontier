@@ -17,6 +17,7 @@ import { equalizeArea, settleScales, stripArea } from './aurea';
 import { AMBER, corrodedFoes, detonateAll, startStorm } from './corrode';
 import { evidenceArea } from './verdict';
 import { armRound, crescendoTick, hushArea } from './tempo';
+import { hammerTick, quenchTick, shareFire } from './forge';
 import { startDroneStorm, stormVolley } from './drones';
 import { PEARL, PEARL_GOLD, startSync } from './nerve';
 import { matchesFilter, refreshUnitStats } from './stats';
@@ -319,6 +320,23 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
     case 'crescendo': {
       // 5.32 크레셴도 (토니카): 박마다 안의 적이 받는 피해가 한 겹씩 쌓인다
       crescendoTick(s, fx, e);
+      return;
+    }
+    case 'quench': {
+      // 5.33 담금질 (포르낙스): 구역 안 내 병력은 덜 맞고, 끝날 때 불길
+      quenchTick(s, ctx, fx, e);
+      return;
+    }
+    case 'starHammer': {
+      // 5.33 별똥 망치 (포르낙스): 떨어지는 쇳덩이. 쓰러뜨린 적은 별 조각 곱절
+      hammerTick(s, ctx, fx, e);
+      return;
+    }
+    case 'forgeShare': {
+      // 5.33 불씨 나누기 (포르낙스): 벼린 병력의 절반 단계를 곁의 병력에
+      const own = fx.owner ?? controllerOfSide(fx.side);
+      if (own === 'player' || own === 'allyAI') shareFire(s, own, fx.pos, e, fx.scale);
+      fx.done = true;
       return;
     }
     case 'hush': {

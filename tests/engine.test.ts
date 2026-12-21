@@ -495,7 +495,7 @@ describe('2.2: 공생 기원 셀린', () => {
     expect(commanders.find((c) => c.id === 'charon')?.origin).toBe('잔향');
     for (const id of ['odra', 'kshir', 'ursha']) expect(commanders.find((c) => c.id === id)?.origin).toBe('심층');
     expect(commanders.find((c) => c.id === 'exmachina')?.origin).toBe('천인');
-    expect(commanders.filter((c) => !['selin', 'arche', 'orr', 'nox', 'echo', 'magna', 'veil', 'grit', 'bran', 'helia', 'rien', 'borea', 'skadi', 'vespa', 'linnea', 'velo', 'ion', 'charon', 'halvar', 'aster', 'maren', 'igna', 'zarkan', 'odra', 'kshir', 'ursha', 'exmachina', 'oyeon', 'teres', 'aurea', 'miro', 'evan', 'silla', 'loco', 'canon', 'tonica'].includes(c.id)).every((c) => (c.origin ?? '강철') === '강철')).toBe(true);
+    expect(commanders.filter((c) => !['selin', 'arche', 'orr', 'nox', 'echo', 'magna', 'veil', 'grit', 'bran', 'helia', 'rien', 'borea', 'skadi', 'vespa', 'linnea', 'velo', 'ion', 'charon', 'halvar', 'aster', 'maren', 'igna', 'zarkan', 'odra', 'kshir', 'ursha', 'exmachina', 'oyeon', 'teres', 'aurea', 'miro', 'evan', 'silla', 'loco', 'canon', 'tonica', 'fornax'].includes(c.id)).every((c) => (c.origin ?? '강철') === '강철')).toBe(true);
   });
 
   it('재생 조직: 다친 생체 병력이 스스로 회복하고, 생체가 아닌 병력은 회복하지 않는다', () => {

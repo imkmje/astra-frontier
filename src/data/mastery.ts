@@ -207,6 +207,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '끈질긴 판결', describe: (n) => `판결이 옮겨 가는 거리 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'verdict' ? { ...m, transferRadius: m.transferRadius * (1 + 0.04 * n) } : m) },
   },
+  fornax: {
+    troops: { name: '단단한 담금', describe: (n) => `벼림 단계마다 최대 체력 +${pct(0.01 * n)}p`,
+      mechanic: (m, n) => (m.type === 'forge' ? { ...m, perTier: { ...m.perTier, hp: m.perTier.hp + 0.01 * n } } : m) },
+    command: { name: '넓은 거둠', describe: (n) => `별 조각을 거두는 거리 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'forge' ? { ...m, shardRange: m.shardRange * (1 + 0.04 * n) } : m) },
+    signature: { name: '센 플레어', describe: (n) => `플레어 불꽃 둘레 +${pct(0.05 * n)}`,
+      mechanic: (m, n) => (m.type === 'forge' ? { ...m, flareRadius: m.flareRadius * (1 + 0.05 * n) } : m) },
+  },
   tonica: {
     troops: { name: '센 강박', describe: (n) => `강박 공격 +${pct(0.01 * n)}p`,
       mechanic: (m, n) => (m.type === 'tempo' ? { ...m, accent: m.accent + 0.01 * n } : m) },

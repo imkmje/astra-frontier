@@ -17,6 +17,7 @@ const UPGRADED: Record<string, (ph: number) => THREE.Group> = Object.assign({},
 const COMMANDER_MODELS = { ...BASE_MODELS, ...UPGRADED };
 import { DEFENSE_MODELS } from './defenseModels';
 import { DIVE_FALL_START, DIVE_RISE_END } from '../engine/ultRun';
+import { forgeScale } from '../engine/forge';
 
 /** 4.66 영웅 몸집 기준 (작을수록 화면에서 크다) */
 // mar_serpent: 몸이 길어 위에서 본 폭(=길이)으로 맞추면 작아 보인다 → 몸통 기준으로 잡아 사령관 대표 기갑답게 크게
@@ -89,6 +90,7 @@ export const LIVERIES: Record<string, Livery> = {
   oyeon: { id: 'oyeon', hull: 0x8a8478, dark: 0x2a2620, accent: 0xc8b27a },          // 종지기: 바랜 삼베 잿빛, 녹슨 청동 금빛
   miro: { id: 'miro', hull: 0x1b2236, dark: 0x0b0e18, accent: 0x7fe9ff },           // 틈 장난꾼: 별빛 검은 몸, 청록 솔기
   volkova: { id: 'volkova', hull: 0x3c4046, dark: 0x16181b, accent: 0x5fe3ff },     // 군집 의식 연구자: 무광 짙은 회색 강철, 청록 신호등
+  fornax: { id: 'fornax', hull: 0x2a2420, dark: 0x0e0b09, accent: 0xffc85a },      // 별의 대장장이: 검게 그을린 별쇠, 쇳물 금빛
   tonica: { id: 'tonica', hull: 0x6f7f84, dark: 0x1c2428, accent: 0x7fe0d0 },     // 합창 지휘자: 바랜 잿빛 연미복, 잿빛 청록 메아리
   canon: { id: 'canon', hull: 0xf4f1ea, dark: 0x3a3e4a, accent: 0xf2d27a },      // 율법 서기관: 흰 도자기, 금 인장빛
   loco: { id: 'loco', hull: 0x4a4038, dark: 0x1e1c1a, accent: 0xff8a3a },           // 궤도 기관사: 그을린 철판, 화실 주황빛
@@ -234,6 +236,9 @@ const CHILL_TINT = [1.5, 1.85, 2.3] as const;
 const STASIS_TINT = [1.1, 1.35, 2.6] as const;
 /** 4.77 표적 지휘관의 정예: 달군 금빛 */
 const ELITE_TINT = [2.7, 1.75, 0.6] as const;
+/** 5.33 포르낙스 벼림: 단계가 오를수록 쇳물 금빛으로 더 밝게 (10단계에서 다 밝아진다) */
+const FORGE_TINTS: Array<readonly [number, number, number]> = Array.from({ length: 11 }, (_, i) => [1 + 0.17 * i, 1 + 0.1 * i, 1 + 0.02 * i] as const);
+const forgeTint = (n: number) => FORGE_TINTS[Math.max(0, Math.min(10, n))];
 /** 5.6 혈흔 추적 표식: 붉게 물든 사냥감 */
 const BLOOD_TINT = [2.6, 0.7, 0.7] as const;
 /** 5.13 공포 (오연 종소리): 핏기 가신 잿빛 보라 */
@@ -1219,8 +1224,10 @@ export class UnitLayer {
   /** 한 유닛의 화면 배율(모델 좌표 → m) */
   scaleOf(u: UnitState, def: UnitDef, tpl: Template, kind: ModelKind): number {
     const want = u.radius * 0.1 * 2 * LOOK * unitLook.scale; // m
-    if (kind === 'soldier') return 1.25 * unitLook.scale;   // 보병은 실제 사람 크기 (대신 셋이 한 조)
-    return want / Math.max(0.5, tpl.model.footprint) * (def.tags.includes('boss') ? 1.15 : 1);
+    // 5.33 포르낙스 벼림: 단계마다 몸집 +8% (그림 전용)
+    const fk = u.forgeEff ? forgeScale(u) : 1;
+    if (kind === 'soldier') return 1.25 * unitLook.scale * fk;   // 보병은 실제 사람 크기 (대신 셋이 한 조)
+    return want / Math.max(0.5, tpl.model.footprint) * (def.tags.includes('boss') ? 1.15 : 1) * fk;
   }
 
   /** t: 화면 시각(걸음·흔들림) · now: 전투 시각(변이 변태 진행) */
@@ -1287,7 +1294,7 @@ export class UnitLayer {
         if (dg.hide) continue;
         sinkY = v * tpl.model.height * sc * 0.95;
       }
-      const tint = (u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? echoTint(u, now) : u.blood && u.blood.until > now ? BLOOD_TINT : (u.fearUntil ?? 0) > now ? FEAR_TINT : (u.dazedUntil ?? 0) > now ? DAZE_TINT : u.corrode && u.corrode.n >= 10 && now - u.corrode.at < 8 ? CORRODE_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined;
+      const tint = (u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? echoTint(u, now) : u.blood && u.blood.until > now ? BLOOD_TINT : (u.fearUntil ?? 0) > now ? FEAR_TINT : (u.dazedUntil ?? 0) > now ? DAZE_TINT : u.corrode && u.corrode.n >= 10 && now - u.corrode.at < 8 ? CORRODE_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : u.forgeEff ? forgeTint(u.forgeEff) : undefined;
       let X = u.pos.x * 0.1, Z = u.pos.y * 0.1, lift = 0;
       // (4.43) 추진 강하: 엔진에서는 곧장 옮겨졌지만 화면에서는 0.45초 동안 포물선을 그리며 날아간다
       if (u.leapFrom && u.leapAt !== undefined && now - u.leapAt < 0.45) {

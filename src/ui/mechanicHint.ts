@@ -97,6 +97,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return (s.mechanic.verdictCharges ?? 0) >= 1
         ? { key: 'verdict-ready', now: true, title: '판결 기입 준비 완료', text: '깜빡이는 [판결 기입]을 누른 뒤, 체력이 많은 적을 누르세요. 10초 동안 그 적은 더 아프게 맞고, 시간이 다 되면 최대 체력의 25%를 한꺼번에 잃습니다. 봉인 서기가 먼저 쏘아 증거를 쌓아 두면 판결이 더 무겁습니다.' }
         : { key: 'verdict-charge', now: false, title: '카논의 고유 장치: 판결 기입', text: '[판결 기입] 버튼 왼쪽 위 마름모가 차면 판결을 쓸 수 있어요(20초마다 하나, 둘까지 모아 둠). 판결이 내려진 뒤 5초 안에 그 적이 쓰러지면 충전을 조금 돌려받습니다.' };
+    case 'forge':
+      return (s.mechanic.forgeShards ?? 0) >= m.costPer
+        ? { key: 'forge-ready', now: true, title: '벼리기 준비 완료', text: `별 조각이 ${m.costPer}개 넘게 모였어요. [별의 용광로]를 누른 뒤 키우고 싶은 내 병력을 누르세요. 버튼을 길게 누르면 알아서 골라 벼립니다. 같은 병력을 여러 번 벼릴수록 크고 단단해집니다.` }
+        : { key: 'forge-charge', now: false, title: '포르낙스의 고유 장치: 별의 용광로', text: '내 병력 곁에서 적이 쓰러지면 별 조각이 생깁니다(정예 3, 보스 10). 조각이 모이면 내 병력 하나를 골라 벼려 키울 수 있어요. 1단계 10조각, 2단계 20조각…' };
     case 'tempo':
       return s.mechanic.charge >= 1
         ? { key: 'tempo-ready', now: true, title: '악장 바꾸기 준비 완료', text: '깜빡이는 [악장 바꾸기]를 누르면 위쪽에 악장 단추가 나옵니다. 몰아칠 때는 알레그로(공격 속도 +20%), 버틸 때는 아다지오(받는 피해 -20%, 조금씩 회복). 포르티시모 막대가 다 차 있으면 그것도 고를 수 있어요.' }

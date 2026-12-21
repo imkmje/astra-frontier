@@ -8,7 +8,7 @@ import { createBattle } from '../../src/engine/simulation';
 import { runBot } from '../../tests/bot';
 
 export interface SimJob { kind: 'dep' | 'fac'; cmd: string; dep: string; mission: string; seed: number; faction?: string }
-export interface SimRow extends SimJob { win: 0 | 1; base: number; t: number }
+export interface SimRow extends SimJob { win: 0 | 1; base: number; t: number; maxTier?: number }
 
 const RES: Record<string, number> = {};
 // 비교용: SIM_NO_COMMAND=1 이면 지휘 궤도 연구를 끄고, SIM_CMD_ON=id,id 면 그 연구만 켠다
@@ -51,5 +51,5 @@ export function runJob(j: SimJob): SimRow {
   for (let t = 0; t < 1200 && s.outcome === 'running'; t += 5) runBot(s, ctx, 5, { useUlt: !process.env.NOULT, noMechanic: !!process.env.NOMECH });
   const b = mission.map.points.find((p) => p.kind === 'playerBase');
   const max = b?.hp ?? 1;
-  return { ...j, win: s.outcome === 'victory' ? 1 : 0, base: b ? Math.round(((s.points[b.id]?.hp ?? 0) / max) * 100) / 100 : 0, t: Math.round(s.time) };
+  return { ...j, win: s.outcome === 'victory' ? 1 : 0, base: b ? Math.round(((s.points[b.id]?.hp ?? 0) / max) * 100) / 100 : 0, t: Math.round(s.time), ...(s.mechanic.forgeMaxTier ? { maxTier: s.mechanic.forgeMaxTier } : {}) };
 }

@@ -92,7 +92,7 @@ export function autoUpgrade(s: BattleState): boolean {
 
 /* ───────────── 자동 스킬 ───────────── */
 
-const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush']);
+const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush', 'starHammer']);
 
 function autoCast(s: BattleState, ctx: BattleCtx): void {
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
@@ -245,6 +245,21 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
       if (f.buffs.some((b) => b.key === 'vkAnalyze' && b.until > (s?.time ?? 0) + 2)) continue;
       const sc = weight(f) * 1e6 + f.stats.maxHp;
       if (sc > bs) { bs = sc; best = f; }
+    }
+    return best ? { pos: { ...best.pos }, dir: 0 } : null;
+  }
+
+  // 5.33 불씨 나누기 (포르낙스): 2단계 이상 벼린 병력 곁(나누는 둘레)에 맞붙은 내 병력이 셋 이상일 때, (절반 단계 × 받을 병력 수)가 가장 큰 곳
+  const share = sk.effects.find((e) => e.kind === 'forgeShare');
+  if (share && share.kind === 'forgeShare') {
+    const fight = engaged(mine, foes);
+    let best: UnitState | null = null, bs = 0;
+    for (const u of mine) {
+      const half = Math.floor((u.forgeTier ?? 0) / 2);
+      if (half < 1) continue;
+      const n = fight.filter((f) => f !== u && d2(f.pos, u.pos) <= share.radius * share.radius).length;
+      if (n < 3) continue;
+      if (half * n > bs) { bs = half * n; best = u; }
     }
     return best ? { pos: { ...best.pos }, dir: 0 } : null;
   }

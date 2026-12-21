@@ -22,6 +22,7 @@ import { swarmUnit } from './drones';
 import { edgeCount, foesNearNet, netOn, releaseNet } from './nerve';
 import { layTrack, railDist2, railStartValid, trackOf, trainOf } from './railway';
 import { verdictCandidates } from './verdict';
+import { autoForgeTarget, forgeCostOf, forgeUnit } from './forge';
 import { fortissimoReady, movementOf, playFortissimo, switchMovement, tonicaUnits, type Movement } from './tempo';
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
@@ -371,6 +372,13 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       const worth = (e: UnitState): number => e.stats.maxHp * (unitById.get(e.defId)?.tags.includes('boss') ? m.bossPct : m.pct);
       const pick = pool.reduce((a, b) => (worth(b) > worth(a) || (worth(b) === worth(a) && b.uid < a.uid) ? b : a));
       return useMechanicAt(s, ctx, pick.pos, who).ok;
+    }
+    case 'forge': {
+      // (5.33) 별의 용광로: 조각이 모이는 대로, 살아 있는 병력 가운데 단계가 가장 높은 것을 벼린다(없으면 모루 수호자, 그다음 가장 비싼 병력).
+      // 한 병력을 계속 키우므로 그 병력의 다음 단계 값이 모일 때까지 기다린다
+      const u = autoForgeTarget(s, who, true);
+      if (!u || (st.forgeShards ?? 0) + 1e-9 < forgeCostOf(s, who, m, u)) return false;
+      return forgeUnit(s, u, who).ok;
     }
     case 'tempo': {
       // (5.32) 박자: 포르티시모가 차 있고 토니카 병력 곁(반지름)에 적이 넷 이상(보스·중장갑은 4기로) 몰렸으면 울린다.

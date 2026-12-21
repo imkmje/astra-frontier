@@ -39,6 +39,7 @@ export function scaleEffect(e: Effect, k: number): Effect {
     case 'droneStorm': return { ...e, reach: e.reach * k };
     case 'web': return { ...e, radius: e.radius * k };
     case 'crescendo': case 'hush': return { ...e, radius: e.radius * k };
+    case 'quench': case 'starHammer': case 'forgeShare': return { ...e, radius: e.radius * k };
     case 'sporeStorm': return { ...e, passRadius: e.passRadius * k, spreadRadius: e.spreadRadius * k };
     case 'buff': case 'heal': return e.radius === undefined ? e : { ...e, radius: e.radius * k };
     case 'bombardment': return { ...e, spread: e.spread * k, shellRadius: e.shellRadius * k };

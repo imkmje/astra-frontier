@@ -47,6 +47,9 @@ function effectText(e: Effect): string {
     case 'evidence': return `증거 ${e.stacks}겹`;
     case 'crescendo': return `박마다 받는 피해 +${Math.round(e.per * 100)}% (최대 +${Math.round(e.max * 100)}%) ${e.duration}초`;
     case 'hush': return `공격 못 함 ${e.seconds}초${e.bossMul < 1 ? ` (보스 ${Math.round(e.seconds * e.bossMul * 10) / 10}초)` : ''}`;
+    case 'quench': return `내 병력 받는 피해 -${Math.round(e.reduce * 100)}% ${e.duration}초 · 끝날 때 피해 ${e.damage}`;
+    case 'starHammer': return `피해 ${e.damage} · 쓰러뜨린 적 별 조각 곱절`;
+    case 'forgeShare': return `벼린 병력 단계의 절반을 곁(${e.radius})에 ${e.duration}초`;
     case 'round': return `다음 스킬 ${Math.round(e.power * 100)}% 세기로 한 번 더 (${e.delay}초 뒤)`;
     case 'settle': return `더 찬 접시 미리 비우기 (${Math.round(e.ratio * 100)}%)`;
     case 'sendBack': return `적 되돌려 보내기 ${e.distance} · 어지럼 ${e.daze}초`;

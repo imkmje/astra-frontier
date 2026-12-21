@@ -14,6 +14,7 @@
  *  아우레아    : 천칭 — 왼쪽(받은 피해)·오른쪽(준 피해) 접시 두 막대, 가득 찬 접시를 눌러 비움
  *  에반        : 결정화 연쇄 — 충전 막대, 다 차면 눌러(조준 없음) 잠식된 적을 모두 터뜨림
  *  실라        : 번개 그물 — 충전 막대, 다 차면 눌러(조준 없음) 6초 동안 모든 신경 실을 번개로 바꿈
+ *  포르낙스    : 별의 용광로 — 모은 별 조각 수 · 다음 벼림 값 막대, 누른 뒤 벼릴 내 병력을 누름. 길게 누르면 알아서 골라 벼림
  *  카논        : 판결 기입 — 판결 칸 둘(모아 둔 판결 수) · 다음 판결까지 충전 막대, 누른 뒤 판결을 쓸 적을 누름
  *  로코        : 선로 깔기 — 충전 막대 · 선로 남은 시간, 다 차면 두 점을 골라 선로를 깔고 무장 열차를 달리게 함
  *  볼코바      : 집결 — 충전 막대 · 드론 수, 다 차면 아군 곁 한 곳을 골라 드론을 모아 구조체로. 모여 있는 동안은 남은 시간
@@ -40,6 +41,7 @@ import { edgeCount, netOn, releaseNet } from '../engine/nerve';
 import { droneCount, swarmUnit } from '../engine/drones';
 import { trackOf, trainOf } from '../engine/railway';
 import { verdictCharges } from '../engine/verdict';
+import { autoForge, autoForgeTarget, forgeCostOf, shardsOf } from '../engine/forge';
 import { beatInBar, fortissimoReady, MOVEMENT_LABEL, movementOf, requiemOf, roundArmed } from '../engine/tempo';
 
 interface Props {
@@ -66,6 +68,10 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
   let ready = true;
   let fill: number | null = null;
   let onClick = onAim;
+  /** 길게 누르기: 보통은 설명 카드, 5.33 포르낙스는 알아서 골라 벼리기 */
+  let onHold = onInfo;
+  /** 5.33 별 조각 수 (버튼 왼쪽 위 별 옆) */
+  let shardTag: string | null = null;
   /** 5.15 천칭: 두 접시 막대 (0~1) */
   let pans: { l: number; r: number; restL: boolean; restR: boolean } | null = null;
   /** 5.31 판결 기입: 모아 둔 판결 칸 */
@@ -507,6 +513,26 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
       if (!ready) { onToast(`판결을 모으는 중입니다 (다음 판결 ${Math.floor(s.mechanic.charge * 100)}%)`); return; }
       onAim();
     };
+  } else if (m.type === 'forge') {
+    // 5.33 포르낙스 별의 용광로: 별 조각 수 + 다음 벼림(알아서 고를 병력) 값까지 찬 막대. 누르면 벼릴 병력을 고르고, 길게 누르면 알아서 벼린다
+    const n = shardsOf(s, 'player');
+    const u = autoForgeTarget(s, 'player');
+    const cost = u ? forgeCostOf(s, 'player', m, u) : m.costPer;
+    shardTag = `${Math.floor(n)}`;
+    ready = n + 1e-9 >= m.costPer && !!u;
+    fill = Math.min(1, n / Math.max(1, cost));
+    title = `별 조각 ${Math.floor(n)}`;
+    sub = u ? `다음 ${cost} · ${(u.forgeTier ?? 0) + 1}단계` : '벼릴 병력 없음';
+    onClick = () => {
+      if (!u) { onToast('벼릴 내 병력이 없습니다'); return; }
+      if (n + 1e-9 < m.costPer) { onToast(`별 조각이 모자랍니다 (${Math.floor(n)}/${m.costPer}). 내 병력 곁에서 적이 쓰러지면 조각이 생깁니다`); return; }
+      onAim();
+    };
+    onHold = () => {
+      const r = autoForge(s, 'player');
+      if (r.ok) { onToast(`${unitById.get(u!.defId)?.name ?? '병력'} ${(u!.forgeTier ?? 0) + 1}단계로 벼립니다`); return; }
+      onToast(r.reason === 'shards' ? `별 조각이 모자랍니다 (${Math.floor(n)}/${cost})` : '벼릴 병력이 없습니다');
+    };
   } else if (m.type === 'tempo') {
     // 5.32 토니카 박자: 왼쪽 위 네 점(한 마디, 첫 점이 강박) + 악장 바꾸기 충전 막대. 누르면 위쪽 띠에서 악장·포르티시모를 고른다
     const mv = movementOf(s, 'player');
@@ -571,7 +597,7 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
 
   const art = paintedIcon(`mech_${s.loadout.mainCommanderId}`);
   return (
-    <HoldButton className={`cbtn cut${hint && !aiming ? ' hint-pulse' : ''}`} ariaPressed={aiming} onTap={onClick} onHold={onInfo} keyId="mechanic" ariaLabel={`${m.name}: ${title}${s.auto.mechanic ? ', 자동 사용 중' : ''}. 길게 누르면 설명`}
+    <HoldButton className={`cbtn cut${hint && !aiming ? ' hint-pulse' : ''}`} ariaPressed={aiming} onTap={onClick} onHold={onHold} keyId="mechanic" ariaLabel={`${m.name}: ${title}${s.auto.mechanic ? ', 자동 사용 중' : ''}. 길게 누르면 ${m.type === 'forge' ? '알아서 벼리기' : '설명'}`}
       style={{
         ...S.btn,
         opacity: ready ? 1 : 0.75,
@@ -598,6 +624,12 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
           {Array.from({ length: pips.max }, (_, i) => (
             <span key={i} style={{ ...S.pip, background: i < pips!.n ? '#f2d27a' : 'transparent', boxShadow: i < pips!.n ? '0 0 5px #f2d27a' : undefined }} />
           ))}
+        </span>
+      )}
+      {shardTag !== null && (
+        // 5.33 별 조각: 왼쪽 위 작은 금빛 별
+        <span aria-hidden style={{ ...S.pips, gap: 2, alignItems: 'center' }}>
+          <span style={{ color: '#ffc85a', fontSize: 11, lineHeight: 1, textShadow: '0 0 5px #ff8a30' }}>★</span>
         </span>
       )}
       {beats && (
@@ -657,6 +689,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'scales' ? `버튼 아래 막대 두 줄: 가운데에서 왼쪽으로 차는 것이 왼쪽 접시(내 병력이 받은 피해), 오른쪽으로 차는 것이 오른쪽 접시(내 편이 준 피해)입니다. 버튼의 '좌 ○% · 우 ○%'도 같은 뜻입니다. 접시가 가득 차면(${m.capacity}) 버튼을 눌러 비우기 (조준 없음, 둘 다 찼으면 둘 다). 비운 접시는 ${m.rest}초 동안 흐리게 보이며 쌓이지 않습니다`
     : m.type === 'lightningNet' ? `막대가 다 차면 버튼을 누르기 (조준 없음). ${m.duration}초 동안 지금 이어진 모든 신경 실이 번개가 되어, 실 위를 지나거나 실에 걸친 적이 초당 ${Math.round(m.dps)} 피해를 받습니다. 신경 실은 서로 160 안에 있는 내 병력끼리 저절로 이어지며(거대 직조충은 260), 실 한 가닥마다 받는 피해가 줄어듭니다(4가닥까지). 병력을 적이 지나갈 길목에 벌려 세우면 그물이 넓어집니다`
     : m.type === 'crystalChain' ? `막대가 다 차면 버튼을 누르기 (조준 없음). 지도 위 잠식된 적이 모두 결정으로 터져 겹마다 ${Math.round(m.perStack)} 피해를 받고(보스는 60%), 겹의 절반이 곁(${Math.round(m.spreadRadius)})의 다른 적에게 번집니다. 잠식은 에반의 병력이 칠 때마다 1겹씩(최대 10) 쌓이고, 10겹이면 받는 피해 +15%, 8초 동안 안 맞으면 사라집니다`
+    : m.type === 'forge' ? `내 병력 곁(${Math.round(m.shardRange)} 안)에서 적이 쓰러지면 별 조각이 생깁니다(보통 ${m.shards.normal}, 정예 ${m.shards.elite}, 보스 ${m.shards.boss}). 버튼에 모은 조각 수가 보이고, 막대는 다음 벼림 값까지 얼마나 찼는지입니다. 버튼을 누른 뒤 벼릴 내 병력을 누르세요. 그 병력이 ${m.forgeTime}초 동안 그 자리에서 벼려지고(그동안 맞지 않음) 단계가 하나 오릅니다. n 단계 값은 ${m.costPer} × n 조각이고, 단계에는 끝이 없습니다. 단계마다 최대 체력 +${Math.round(m.perTier.hp * 100)}%, 공격력 +${Math.round(m.perTier.damage * 100)}%. ${m.armorTier}단계부터 받는 피해 -${Math.round(m.armor * 100)}%, ${m.flareTier}단계부터 공격마다 맞은 곳 둘레(${Math.round(m.flareRadius)})에 ${Math.round(m.flareMul * 100)}% 불꽃, ${m.coreTier}단계부터 쓰러지면 한 번 체력 ${Math.round(m.coreRevive * 100)}%로 다시 일어섭니다. 머리 위 별이 단계입니다(큰 별 하나 = 5단계). 버튼을 길게 누르거나 조준 띠의 [알아서 고르기]를 누르면 단계가 가장 높은 병력(없으면 가장 비싼 병력)을 벼립니다. 한 병력을 꾸준히 키우면 영웅이 됩니다`
     : m.type === 'tempo' ? `누를 것 없이 박자가 흐릅니다. 버튼 왼쪽 위 네 점이 한 마디(3초)이고, 큰 첫 점이 강박입니다. 강박마다 내 병력 모두의 다음 공격이 ${Math.round((m.accent - 1) * 100)}% 세집니다. 막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 눌러 위쪽 띠에서 악장을 고르세요: 알레그로(공격 속도 +${Math.round(m.allegro.attackSpeed * 100)}%, 받는 피해 +${Math.round(m.allegro.taken * 100)}%) 또는 아다지오(받는 피해 -${Math.round(m.adagio.taken * 100)}%, 이동 속도 -${Math.round(m.adagio.slow * 100)}%, 초당 체력 ${Math.round(m.adagio.regen * 1000) / 10}% 회복). 포르티시모는 따로 ${Math.round(m.fortissimo.charge)}초에 차고, 울리면 ${m.fortissimo.beats}박 동안 박마다 토니카 병력 곁(${Math.round(m.fortissimo.radius)})의 적이 ${Math.round(m.fortissimo.damage)} 피해를 받습니다. 적이 토니카 병력 곁에 몰렸을 때 쓰세요`
     : m.type === 'verdict' ? `버튼 왼쪽 위 마름모가 모아 둔 판결입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 판결이 있을 때 버튼을 누른 뒤 판결을 쓸 적을 누르기(아군 곁 ${m.maxDistance} 안, 누른 곳에서 가장 가까운 적, 시설 제외). ${m.duration}초 동안 그 적이 받는 피해가 ${Math.round(m.vuln * 100)}% 늘고, 시간이 다 되면 최대 체력의 ${Math.round(m.pct * 100)}%(보스 ${Math.round(m.bossPct * 100)}%)를 잃습니다. 봉인 서기·증거 제출이 쌓은 증거 한 겹마다 ${Math.round(m.evidencePer * 100)}%p 더(${m.evidenceMax}겹까지, 보스 절반). 판결이 내려지기 전에 그 적이 쓰러지면 곁(${Math.round(m.transferRadius)})의 다른 적에게 옮겨 갑니다. 체력 많은 큰 적에게 쓰고, 봉인 서기로 증거를 먼저 쌓아 두면 좋습니다`
     : m.type === 'railway' ? `막대가 다 차면 버튼을 누른 뒤 지도에서 두 점을 차례로 누르기(또는 한 번에 끌기). 첫 점은 아군 곁(${m.maxDistance} 안)이어야 하고, 선로는 ${Math.round(m.maxLength)}까지 깔립니다(더 멀면 잘림). 선로는 ${Math.round(m.duration)}초 동안 남고 하나뿐이라, 새로 깔면 옛것은 걷힙니다. 무장 열차가 그 위를 오가며 곁(160)의 적을 쏘고(부서질 수 있음), 선로 위·곁(${m.buffWidth})의 내 병력은 이동 속도 +${Math.round(m.speedBuff * 100)}%. 증기 정비로 선로 곁(150)의 병력은 조금씩 고쳐집니다. 싸움줄을 따라 깔면 열차가 앞줄을 오가며 쏘고, 기지에서 전선 쪽으로 깔면 병력이 빨리 달려갑니다`

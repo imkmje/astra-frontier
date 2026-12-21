@@ -16,6 +16,7 @@ import { startGenesis, stepGenesis } from './exmachina';
 import { startLastScales, stepLastScales } from './aurea';
 import { readVerdict } from './verdict';
 import { startRequiem, stepRequiem } from './tempo';
+import { startSupernova, stepSupernova } from './forge';
 import type { BattleState, ProjectileDef, MechanicOwner, UltRun, UltSpecial, UnitState, Vec2 } from './types';
 
 /** 유성락 한 번 뛰기의 마디 (화면 연출과 엔진이 함께 쓴다): 0~30% 솟구침 → 30~50% 하늘에서 옮겨 감 → 50~100% 내리꽂힘 */
@@ -57,6 +58,7 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
     return true;
   }
   if (sp.kind === 'requiem') { startRequiem(s, sp, who); return true; }
+  if (sp.kind === 'supernova') { startSupernova(s, sp, who); return true; }
   if (sp.kind === 'verdictReading') {
     // 5.31 판결문 낭독 (카논): 판결을 기입만 한다. 내려지는 것은 verdict.updateVerdicts 가 (궁극기 맥락 밖에서) 맡는다
     readVerdict(s, sp, pos, who);
@@ -484,6 +486,7 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
   if (r.kind === 'genesis') return stepGenesis(s, ctx, r);
   if (r.kind === 'lastScales') return stepLastScales(s, ctx, r);
   if (r.kind === 'requiem') return stepRequiem(s, ctx, r);
+  if (r.kind === 'supernova') return stepSupernova(s, ctx, r);
   const h = s.units.find((u) => u.uid === r.uid && u.hp > 0);
   if (r.kind === 'heartbeat') return stepHeartbeat(s, ctx, r, h);
   if (r.kind === 'abyssShot') return stepAbyssShot(s, ctx, r, h);

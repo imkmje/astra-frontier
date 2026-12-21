@@ -50,6 +50,7 @@ import { actionFor, keys, markKeyboard, typingTarget, type KeyAction } from './k
 import { MOVEMENT_LABEL, fortissimoReady, movementOf, playFortissimo, switchMovement } from '../engine/tempo';
 import { MECHANIC_SLOT, SHIP_ACTIONS, SHIP_LABEL, clearBeacon, mechanicOf, setShipPick, shipOf, shipPickOf, toggleSiege, useMechanicAt } from '../engine/mechanics';
 import { verdictCharges } from '../engine/verdict';
+import { autoForge, autoForgeTarget, forgeCostOf, shardsOf } from '../engine/forge';
 import { spawnUnit } from '../engine/spawn';
 import { CHAPTERS } from '../data/chapters';
 import { type AbyssResult, type BattleSummary, type FrontierResult, ConfirmExit, ResultScreen } from './ResultModal';
@@ -541,10 +542,12 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           if (wasUlt) { setToast('지도 안쪽을 골라야 합니다'); return; }
           setToast(wasDefense ? '기지나 아군 지점 근처의 빈 땅에만, 다른 시설과 조금 떨어뜨려 지을 수 있습니다'
             : !wasMechanic ? (heroDefOf(s) && aimingSlot !== null && heroBoundSlot(s, aimingSlot)
-              ? '주력 스킬은 사령관 곁(노란 원 안)에서만 쓸 수 있습니다' : '그 지점에는 사용할 수 없습니다')
+              ? '주력 스킬은 사령관 곁(노란 원 안)에서만 쓸 수 있습니다'
+              : aimingSlot !== null && s.skills[aimingSlot]?.skillId === 'fx_share' ? '2단계 이상 벼린 내 병력을 바로 눌러야 합니다' : '그 지점에는 사용할 수 없습니다')
             : mech?.type === 'orbitalShip' ? (shipPickOf(s) === 'barrage' ? '동력이 모자랍니다. 막대가 더 차면 다시 부르세요'
               : `${SHIP_LABEL[shipPickOf(s)]}은 아군 병력이나 아군 지점 근처(빛 원 안)에만 내릴 수 있습니다`)
             : mech?.type === 'tempo' ? '악장은 위쪽 띠의 단추로 고릅니다. 충전이 다 차야 바꿀 수 있습니다'
+            : mech?.type === 'forge' ? '벼릴 내 병력을 바로 눌러야 합니다. 별 조각이 모자라면 벼릴 수 없습니다 (n 단계 값은 10 × n)'
             : mech?.type === 'dropBeacon' ? '신호기는 아군 병력이나 아군 지점 근처에만 놓을 수 있습니다'
             : mech?.type === 'biomass' ? '아직 변이하지 않은 생체 병력이 있는 곳을 골라야 합니다'
             : mech?.type === 'phaseGate' ? '관문은 아군 병력이나 아군 지점 근처의 빈 땅에만 세울 수 있습니다'
@@ -718,12 +721,25 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'railway' ? (s.mechanic.railFrom
                   ? `선로가 끝날 곳을 누르세요 (${Math.round(mech.maxLength)}까지, 더 멀면 잘림). 무장 열차가 그 사이를 오갑니다`
                   : '선로가 시작될 곳을 누르세요 (내 병력 곁만). 끌어서 두 점을 한 번에 고를 수도 있습니다')
+                : mech.type === 'forge' ? `벼릴 내 병력을 누르세요 (별 조각 ${Math.floor(shardsOf(s))}). 2초 동안 벼려집니다`
                 : mech.type === 'verdict' ? `판결을 쓸 적을 누르세요 (내 병력 곁만, 남은 판결 ${verdictCharges(s)}). ${mech.duration}초 뒤 최대 체력의 ${Math.round(mech.pct * 100)}%를 잃습니다. 체력 많은 적에게 쓰세요`
                 : mech.type === 'droneSwarm' ? `드론을 모을 곳을 누르세요 (내 병력 곁만). ${mech.duration}초 동안 드론 떼 구조체가 그곳에서 싸웁니다`
                 : mech.type === 'fieldBuild' ? '포대를 지을 곳을 누르세요 (내 병력 곁만). 가까운 공병이 걸어가 짓습니다'
                 : '포탄을 떨어뜨릴 곳을 누르세요 (사거리 안만)'}
             </span>
           </span>
+          {mech.type === 'forge' && (() => {
+            // 5.33 알아서 고르기: 단계가 가장 높은 병력, 없으면 가장 비싼 병력 (버튼을 길게 눌러도 같다)
+            const u = autoForgeTarget(s, 'player');
+            const cost = u ? forgeCostOf(s, 'player', mech, u) : 0;
+            const can = !!u && shardsOf(s) + 1e-9 >= cost;
+            return (
+              <button className="cbtn cut" style={{ minWidth: 112, opacity: can ? 1 : 0.5 }} disabled={!can}
+                onClick={() => { const r = autoForge(s, 'player'); setAimingSlot(null); setToast(r.ok ? `${josa(unitById.get(u!.defId)?.name ?? '병력', '을/를')} 벼립니다 (${(u!.forgeTier ?? 0) + 1}단계)` : '지금은 벼릴 수 없습니다'); }}>
+                알아서 고르기{u ? ` (${cost})` : ''}
+              </button>
+            );
+          })()}
           {mech.type === 'riftTrap' && (s.mechanic.riftExitMode ? s.mechanic.charge >= 1 : true) && (
             <button className="cbtn cut" style={{ minWidth: 112 }} onClick={() => { s.mechanic.riftExitMode = !s.mechanic.riftExitMode; rerender(); }}>{s.mechanic.riftExitMode ? '덫 놓기로' : '출구 옮기기'}</button>
           )}

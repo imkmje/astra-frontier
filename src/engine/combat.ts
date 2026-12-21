@@ -4,6 +4,7 @@ import { chainFeared, dreadOn, weakenUnit } from './fear';
 import { mendNearby, scalesFeed } from './aurea';
 import { corrodeMul, corrodeOnDeath, corrodeOnHit } from './corrode';
 import { addEvidence, verdictMul, verdictOnDeath } from './verdict';
+import { anvilGuard, forgeCore, forgeFlare, forgeOnKill, forgeOnLoss } from './forge';
 import { crescendoMul, tempoOnLoss, drumReady, hushed, markDrum, markSweep, requiemOnKill, takeAccent, waveStrike } from './tempo';
 import { masteredMechanic } from '../data/mastery';
 import { heroAbsorbPulse, heroCreditKill, isHeroUnit } from './hero';
@@ -77,6 +78,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   // 5.11 땅속 길을 지나는 중에는 닿지 않는다
   if (u.passage && u.tunnelTo) return;
   u.hurtAt = s.time;
+  // 5.33 플레어 (포르낙스 6단계 이상): 맞은 곳 둘레의 다른 적에게 불꽃
+  if (s.forgeOn && attackerUid !== null && attackerUid >= 0 && u.side === 'enemy') forgeFlare(s, ctx, u, raw, attackerUid);
   // 5.21 잠식 탄 (에반): 맞힌 쪽이 잠식 탄을 쏘면 겹을 쌓는다
   if (s.corrodeOn && attackerUid !== null && attackerUid >= 0) {
     corrodeOnHit(s, ctx, u, attackerUid);
@@ -113,6 +116,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.droneHp) dmg = escortAbsorb(s, u, dmg);
   // 5.29 어미의 방패 교리 (브란): 거신 곁의 내 병력이 받는 피해 일부를 거신이 대신 받는다
   if (s.brnShieldOn && u.side === 'player') dmg = motherShield(s, ctx, u, dmg);
+  // 5.33 모루 수호자 (포르낙스): 자신은 덜 맞고, 곁의 아군이 받는 피해 일부를 대신 받는다
+  if (s.anvilOn && u.side === 'player') dmg = anvilGuard(s, ctx, u, dmg);
   // 5.16 굴절 (미로 굴절 사수): 어지러운 적은 더 아프게 맞는다
   if (u.dazedUntil !== undefined && u.dazedUntil > s.time && attackerUid !== null && attackerUid >= 0) {
     const by = s.units.find((x) => x.uid === attackerUid);
@@ -154,6 +159,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
     sound(s, 'duel', u.pos);
     return;
   }
+  // 5.33 태양핵 (포르낙스 9단계 이상): 한 번 다시 일어선다
+  if (u.hp - dmg <= 0 && (u.forgeTier ?? 0) > 0 && !u.forgeRevived && forgeCore(s, u)) return;
   // 5.8 부활의 빛 (천인): 전투마다 처음 쓰러질 때 그 자리에서 다시 일어선다
   if (u.hp - dmg <= 0 && u.stats.revive && !u.revived) {
     u.revived = true;
@@ -207,8 +214,9 @@ export const BURN_POP_DAMAGE = 40;
 function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u));
-  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (u.corrode) corrodeOnDeath(s, u); if (s.selDoc === 'feast') feastOnKill(s, u); if (s.verdicts || u.verdictAt !== undefined) verdictOnDeath(s, u); if (s.ultRuns?.length) requiemOnKill(s, u); }
+  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (u.corrode) corrodeOnDeath(s, u); if (s.selDoc === 'feast') feastOnKill(s, u); if (s.verdicts || u.verdictAt !== undefined) verdictOnDeath(s, u); if (s.ultRuns?.length) requiemOnKill(s, u); if (s.forgeOn) forgeOnKill(s, u); }
   if (u.side !== 'enemy' && def?.tempo) tempoOnLoss(s, u);
+  if (u.side !== 'enemy' && u.forgeSpent) forgeOnLoss(s, u);
   // 출격 보급품 고급·최상급 규칙 (처치·손실)
   if (s.sortieFx) { if (u.side === 'enemy') sortieOnKill(s, u, def); else if (u.controller === 'player') sortieOnLoss(s, u, def); }
   // 4.75 화상 5겹으로 쓰러진 적은 터지며 곁으로 불이 옮는다
@@ -532,6 +540,8 @@ export function updateWeapons(s: BattleState, ctx: BattleCtx, units: Map<number,
     if (u.riftHeld) continue;
     // 5.32 쉼표 (토니카): 걸린 동안은 공격하지 못한다
     if (u.hushUntil !== undefined && hushed(s, u)) continue;
+    // 5.33 벼려지는 중 (포르낙스): 그 자리에서 쏘지 않는다
+    if (u.forgeUntil !== undefined && s.time < u.forgeUntil) continue;
 
     // 수리 드론: 가장 많이 다친 아군 수리
     if (u.stats.healPerSecond) {
