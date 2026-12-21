@@ -33,6 +33,7 @@ import {
 import { makeBarrierAbsorber, startEffect, updateEffects } from './effects';
 import { roundOnCast } from './tempo';
 import { shareSource } from './forge';
+import { lightIdOf } from './janu';
 import { emit, sound, updateParticles } from './fx';
 import { randRange } from './rng';
 import { huntHaste } from './deep';
@@ -112,10 +113,11 @@ export function carryOut(s: BattleState, ctx: BattleCtx): { baseHp: number; unit
   const max = base?.hp ?? 0;
   const cur = base ? s.points[base.id]?.hp ?? max : 0;
   const units = s.units
-    .filter((u) => u.side === 'player' && u.controller === 'player' && u.hp > 0 && s.buildable.includes(u.defId))
+    // 5.34 야누: 그늘의 층에 서 있던 병력은 짝(생산 병종)으로 데려간다. 궁극기로 나와 있던 쌍둥이·그림자는 빼고
+    .filter((u) => u.side === 'player' && u.controller === 'player' && u.hp > 0 && !u.echo && u.jnOutOf === undefined && s.buildable.includes(lightIdOf(u.defId)))
     .sort((a, b) => b.stats.maxHp - a.stats.maxHp)
     .slice(0, CARRY_UNIT_CAP)
-    .map((u) => ({ defId: u.defId, hp: Math.round((u.hp / u.stats.maxHp) * 100) / 100 }));
+    .map((u) => ({ defId: lightIdOf(u.defId), hp: Math.round((u.hp / u.stats.maxHp) * 100) / 100 }));
   return { baseHp: max > 0 ? Math.max(0, Math.min(1, cur / max)) : 1, units };
 }
 
@@ -903,7 +905,8 @@ export function armyCount(s: BattleState): number {
 
 /** 전장 + 생산 대기열에 있는 이 병종의 수 (maxActive 판정용) */
 export function activeCount(s: BattleState, unitId: Id): number {
-  return s.units.filter((u) => u.defId === unitId && u.controller === 'player' && u.hp > 0).length
+  // 5.34 야누: 그늘의 층에 선 병력도 짝(생산 병종)으로 센다. 궁극기로 나온 쌍둥이는 세지 않는다
+  return s.units.filter((u) => lightIdOf(u.defId) === unitId && u.jnOutOf === undefined && !(u.echo && u.defId !== unitId) && u.controller === 'player' && u.hp > 0).length
     + s.productionQueue.filter((q) => q.unitId === unitId).length
     + s.drops.filter((d) => d.unitId === unitId).length;
 }

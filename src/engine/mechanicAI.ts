@@ -23,6 +23,7 @@ import { edgeCount, foesNearNet, netOn, releaseNet } from './nerve';
 import { layTrack, railDist2, railStartValid, trackOf, trainOf } from './railway';
 import { verdictCandidates } from './verdict';
 import { autoForgeTarget, forgeCostOf, forgeUnit } from './forge';
+import { shiftWanted, useShift } from './janu';
 import { fortissimoReady, movementOf, playFortissimo, switchMovement, tonicaUnits, type Movement } from './tempo';
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
@@ -372,6 +373,11 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       const worth = (e: UnitState): number => e.stats.maxHp * (unitById.get(e.defId)?.tags.includes('boss') ? m.bossPct : m.pct);
       const pick = pool.reduce((a, b) => (worth(b) > worth(a) || (worth(b) === worth(a) && b.uid < a.uid) ? b : a));
       return useMechanicAt(s, ctx, pick.pos, who).ok;
+    }
+    case 'phaseShift': {
+      // (5.34) 층 바꾸기: 앞에 선 몸들이 지쳤거나(평균 체력 50% 아래, 숨은 몸이 더 넉넉), 곁의 적이 대부분 근접인데 그늘의 층 · 대부분 원거리인데 빛의 층이면 바꾼다
+      if (st.charge < 1 || !shiftWanted(s, who)) return false;
+      return useShift(s, ctx, who).ok;
     }
     case 'forge': {
       // (5.33) 별의 용광로: 조각이 모이는 대로, 살아 있는 병력 가운데 단계가 가장 높은 것을 벼린다(없으면 모루 수호자, 그다음 가장 비싼 병력).

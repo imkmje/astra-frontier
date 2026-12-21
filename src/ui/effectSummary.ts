@@ -50,6 +50,9 @@ function effectText(e: Effect): string {
     case 'quench': return `내 병력 받는 피해 -${Math.round(e.reduce * 100)}% ${e.duration}초 · 끝날 때 피해 ${e.damage}`;
     case 'starHammer': return `피해 ${e.damage} · 쓰러뜨린 적 별 조각 곱절`;
     case 'forgeShare': return `벼린 병력 단계의 절반을 곁(${e.radius})에 ${e.duration}초`;
+    case 'layerSwap': return `곁(${e.radius})의 내 병력 층 바꾸기`;
+    case 'overlap': return `숨은 쌍둥이 그림자 ${e.max}기까지 ${e.duration}초 (공격력 ${Math.round(e.damageMul * 100)}%)`;
+    case 'refuge': return `체력 ${Math.round(e.hpBelow * 100)}% 아래 병력 ${e.duration}초 피신 · 초당 ${Math.round(e.regen * 100)}% 회복`;
     case 'round': return `다음 스킬 ${Math.round(e.power * 100)}% 세기로 한 번 더 (${e.delay}초 뒤)`;
     case 'settle': return `더 찬 접시 미리 비우기 (${Math.round(e.ratio * 100)}%)`;
     case 'sendBack': return `적 되돌려 보내기 ${e.distance} · 어지럼 ${e.daze}초`;

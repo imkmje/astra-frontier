@@ -2,6 +2,8 @@ import type { UltVfx } from './types';
 import { makeCanonUlt } from './canonUlt';
 import { makeTonicaUlt } from './tonicaUlt';
 import { makeFornaxUlt } from './fornaxUlt';
+import { makeJanuUlt } from './januUlt';
 
-/** 묶음 G: 카논 「판결 기입」 · 「판결문 낭독」, 토니카 「박자」 · 「레퀴엠」, 포르낙스 「별의 용광로」 · 「초신성 단조」 */
-export const LIST_G: Array<() => UltVfx> = [makeCanonUlt, makeTonicaUlt, makeFornaxUlt];
+/** 묶음 G: 카논 「판결 기입」 · 「판결문 낭독」, 토니카 「박자」 · 「레퀴엠」, 포르낙스 「별의 용광로」 · 「초신성 단조」,
+ *  야누 「층 바꾸기」 · 「두 세계의 행군」 */
+export const LIST_G: Array<() => UltVfx> = [makeCanonUlt, makeTonicaUlt, makeFornaxUlt, makeJanuUlt];

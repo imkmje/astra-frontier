@@ -8,6 +8,7 @@
  * - 글로우/그라데이션은 스프라이트로 캐시하고 'lighter' 합성으로 겹친다. shadowBlur/filter 미사용.
  * - 색 문자열 파싱 결과와 레일 Path2D 도 캐시. 프레임 중 객체 할당을 최소화한다.
  */
+import { layerOfDef } from './janu';
 import { masteredMechanic } from '../data/mastery';
 import { scaleMechanic } from './areaScale';
 import type {
@@ -1886,13 +1887,17 @@ export function renderScreenOverlay(
   for (const u of state.units) {
     if (u.hp <= 0 || u.riftHeld || RIFT_FLOOR.has(u.defId)) continue;
     const hasShield = !!u.stats.maxShield;
-    if (!showsHpBar(u, sel.has(u.uid))) continue;
+    // 5.34 야누 쌍둥이: 숨은 몸이 다쳐 있으면(회복 중) 막대를 보인다
+    const tw = u.twin && !u.twin.dead && u.twin.out === undefined ? u.twin : null;
+    if (!showsHpBar(u, sel.has(u.uid)) && !(tw && tw.hp < tw.maxHp - 0.5)) continue;
     const s = project(u.pos.x, u.pos.y, topOf(u));
     if (!s || s.x < -40 || s.y < -40 || s.x > vp.width + 40 || s.y > vp.height + 40) continue;
     const w = Math.max(18, Math.min(60, u.radius * 1.6));
     const ratio = u.hp / u.stats.maxHp;
     bar(ctx, s.x, s.y, w, 3.5, ratio, ratio > 0.5 ? '#7dffb0' : ratio > 0.25 ? '#ffd24d' : '#ff5a4a');
     if (hasShield) bar(ctx, s.x, s.y - 6, w, 2.8, u.shield / (u.stats.maxShield as number), '#5fe6ff');
+    // 5.34 숨은 몸 체력: 체력 막대 바로 아래 얇은 막대 (빛의 층 청록 · 그늘의 층 자홍)
+    if (tw) bar(ctx, s.x, s.y + 5, w, 2, tw.hp / Math.max(1, tw.maxHp), layerOfDef(tw.defId) === 'shade' ? '#ff6ad5' : '#7fe9ff');
   }
   // 5.4.1 분신: 남은 시간 막대 (은백색, 3초 남으면 깜박임). 체력 막대 바로 아래
   for (const u of state.units) {

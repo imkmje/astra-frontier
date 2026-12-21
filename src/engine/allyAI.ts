@@ -281,7 +281,7 @@ function castOne(s: BattleState, ctx: BattleCtx, a: AllyState): void {
     for (const e of sk.effects) {
       const fx = startEffect(s, scaleEffect(e, s.areaMul?.allyAI ?? 1), 'player', src?.pos ?? at, src?.dir ?? plan.dir, slot.effectScale ?? 1, sk.id, src?.uid);
       // 5.5 장치 충전·대이동처럼 '누구의' 것인지 알아야 하는 효과용
-      if (e.kind === 'mechCharge' || e.kind === 'tunnelRecall' || e.kind === 'settle' || e.kind === 'round' || e.kind === 'forgeShare') fx.owner = 'allyAI';
+      if (e.kind === 'mechCharge' || e.kind === 'tunnelRecall' || e.kind === 'settle' || e.kind === 'round' || e.kind === 'forgeShare' || e.kind === 'layerSwap' || e.kind === 'overlap' || e.kind === 'refuge') fx.owner = 'allyAI';
     }
     // 5.32 돌림노래 (토니카): 준비되어 있으면 두 마디 뒤 한 번 더
     roundOnCast(s, 'allyAI', sk, sk.effects.map((e) => scaleEffect(e, s.areaMul?.allyAI ?? 1)), src?.pos ?? at, src?.dir ?? plan.dir, slot.effectScale ?? 1);

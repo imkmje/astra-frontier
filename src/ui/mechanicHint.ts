@@ -97,6 +97,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return (s.mechanic.verdictCharges ?? 0) >= 1
         ? { key: 'verdict-ready', now: true, title: '판결 기입 준비 완료', text: '깜빡이는 [판결 기입]을 누른 뒤, 체력이 많은 적을 누르세요. 10초 동안 그 적은 더 아프게 맞고, 시간이 다 되면 최대 체력의 25%를 한꺼번에 잃습니다. 봉인 서기가 먼저 쏘아 증거를 쌓아 두면 판결이 더 무겁습니다.' }
         : { key: 'verdict-charge', now: false, title: '카논의 고유 장치: 판결 기입', text: '[판결 기입] 버튼 왼쪽 위 마름모가 차면 판결을 쓸 수 있어요(20초마다 하나, 둘까지 모아 둠). 판결이 내려진 뒤 5초 안에 그 적이 쓰러지면 충전을 조금 돌려받습니다.' };
+    case 'phaseShift':
+      return s.mechanic.charge >= 1
+        ? { key: 'shift-ready', now: true, title: '층 바꾸기 준비 완료', text: '깜빡이는 [층 바꾸기]를 누르세요(조준 없음). 내 병력 모두가 그 자리에서 숨어 있던 쌍둥이와 바뀌고, 바뀌는 순간 곁의 적에게 위상 파열 피해를 줍니다. 앞에 선 몸이 지쳤을 때 바꾸면, 쉬던 몸이 싸우고 지친 몸이 쉽니다.' }
+        : { key: 'shift-charge', now: false, title: '야누의 고유 장치: 층 바꾸기', text: '야누의 병력은 하나를 뽑으면 한 쌍입니다. 체력 막대 아래 얇은 막대가 숨어 있는 쌍둥이의 체력이에요(숨은 몸은 맞지 않고 조금씩 회복). 적이 가까이 달려들면 빛의 층(근접), 멀리서 쏘면 그늘의 층(원거리)으로 바꾸세요. 첫 사용은 전투 시작 10초 뒤, 그다음은 20초마다입니다.' };
     case 'forge':
       return (s.mechanic.forgeShards ?? 0) >= m.costPer
         ? { key: 'forge-ready', now: true, title: '벼리기 준비 완료', text: `별 조각이 ${m.costPer}개 넘게 모였어요. [별의 용광로]를 누른 뒤 키우고 싶은 내 병력을 누르세요. 버튼을 길게 누르면 알아서 골라 벼립니다. 같은 병력을 여러 번 벼릴수록 크고 단단해집니다.` }

@@ -97,6 +97,7 @@ import { pickRail, railStartValid, updateRailway } from './railway';
 import { markVerdict, updateVerdictMech, updateVerdicts, verdictTarget } from './verdict';
 import { updateRound, updateTempo } from './tempo';
 import { FORGE_PICK, forgeAt, forgeCostOf, forgeTargetAt, updateForge } from './forge';
+import { updateJanu, updateRefuge, useShift } from './janu';
 import { canPlaceFrame, fieldSite, placeFrame, updateFieldBuild } from './field';
 import { updateScrapGrab, updateTanker, useScrapGrab, useTanker } from './airSalvage';
 
@@ -267,6 +268,8 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'scales') { const r = releaseScales(s, ctx, who); return r.ok ? { ok: true } : { ok: false, reason: r.reason }; }
   // 5.21 결정화 연쇄 (에반): 조준 없이 잠식된 적을 모두 터뜨린다
   if (m.type === 'crystalChain') { const r = releaseChain(s, ctx, who); return r.ok ? { ok: true } : { ok: false, reason: r.reason }; }
+  // 5.34 층 바꾸기 (야누): 조준 없이 내 쌍둥이 병력 모두 층을 바꾼다
+  if (m.type === 'phaseShift') { const r = useShift(s, ctx, who); return r.ok ? { ok: true } : { ok: false, reason: r.reason }; }
   // 5.23 번개 그물 (실라): 조준 없이 모든 실을 번개로 바꾼다
   if (m.type === 'lightningNet') { const r = releaseNet(s, who); return r.ok ? { ok: true } : { ok: false, reason: r.reason }; }
   // 5.24 선로 깔기 (로코): 첫 번째로 누르면 시작점, 두 번째로 누르면 그 점까지 선로
@@ -1007,6 +1010,8 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'tempo') { recharge(m.recharge); updateTempo(s, ctx, m, who, dt); }
     // 5.33 별의 용광로 (포르낙스): 충전은 없다 (별 조각). 다 벼려진 병력의 단계 · 걸린 단계 강화
     if (m.type === 'forge') updateForge(s, ctx, m, who);
+    // 5.34 층 바꾸기 (야누): 충전 · 쌍둥이 붙이기 · 숨은 몸 회복
+    if (m.type === 'phaseShift') { recharge(m.recharge); updateJanu(s, ctx, m, who, dt); }
     if (m.type === 'riftTrap') { recharge(m.recharge); updateRift(s, ctx, m, who); }
     if (m.type === 'fieldBuild') { if (!fieldSite(s, who)) recharge(m.recharge); updateFieldBuild(s, m, who, dt); }
     if (m.type === 'phaseDash') { recharge(m.recharge); updateDashWalk(s, ctx, m, who); }
@@ -1033,6 +1038,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
   if (cocoons) crackCocoons(s, dt);
   if (s.selDoc === 'cocoon') updateRegenCocoons(s, dt);
   updateBanished(s, ctx); // 5.21 접힌 저편: 장치가 없어도 때가 되면 돌아온다
+  updateRefuge(s, dt); // 5.34 피신 (야누 · 부관 스킬): 숨어 있는 동안 회복, 돌아오면 표시
   if (s.verdicts || s.verdictHits || s.verdictReading) updateVerdicts(s, ctx); // 5.31 판결 (궁극기 판결은 장치가 없어도 내려진다)
   if (s.roundQueue || s.tempoFx) updateRound(s); // 5.32 돌림노래 (장치가 없어도: 부관·다른 사령관 스킬도 다시 울린다)
   freeOrphans(s);

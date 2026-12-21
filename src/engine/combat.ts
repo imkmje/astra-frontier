@@ -5,6 +5,7 @@ import { mendNearby, scalesFeed } from './aurea';
 import { corrodeMul, corrodeOnDeath, corrodeOnHit } from './corrode';
 import { addEvidence, verdictMul, verdictOnDeath } from './verdict';
 import { anvilGuard, forgeCore, forgeFlare, forgeOnKill, forgeOnLoss } from './forge';
+import { januFall } from './janu';
 import { crescendoMul, tempoOnLoss, drumReady, hushed, markDrum, markSweep, requiemOnKill, takeAccent, waveStrike } from './tempo';
 import { masteredMechanic } from '../data/mastery';
 import { heroAbsorbPulse, heroCreditKill, isHeroUnit } from './hero';
@@ -159,6 +160,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
     sound(s, 'duel', u.pos);
     return;
   }
+  // 5.34 야누 쌍둥이: 전장에 선 몸이 쓰러지면 숨은 몸이 그 자리에 나와 계속 싸운다
+  if (u.hp - dmg <= 0 && u.twin && s.januOn && januFall(s, u)) return;
   // 5.33 태양핵 (포르낙스 9단계 이상): 한 번 다시 일어선다
   if (u.hp - dmg <= 0 && (u.forgeTier ?? 0) > 0 && !u.forgeRevived && forgeCore(s, u)) return;
   // 5.8 부활의 빛 (천인): 전투마다 처음 쓰러질 때 그 자리에서 다시 일어선다

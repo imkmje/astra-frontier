@@ -44,7 +44,7 @@ const index = <T extends { id: Id }>(list: T[]) => new Map(list.map((x) => [x.id
 
 // 4.85 영웅 유닛에 'hero' 꼬리표 (지휘 궤도 연구가 영웅만 골라 키운다)
 for (const c of commanders) if (c.hero && !c.hero.unit.tags.includes('hero')) c.hero.unit.tags.push('hero');
-export const unitById = index([...commanders.flatMap((c) => [...c.units, ...(c.hero ? [c.hero.unit] : [])]), ...enemyUnits, ...defenses, ...summons]);
+export const unitById = index([...commanders.flatMap((c) => [...c.units, ...(c.hero ? [c.hero.unit] : []), ...(c.twinUnits ?? [])]), ...enemyUnits, ...defenses, ...summons]);
 export const skillById = index([
   ...commanders.flatMap((c) => [...c.skills, c.deputy.skill]),
   ...deputyOnly.map((d) => d.skill),
@@ -80,6 +80,7 @@ export function validateRegistry(): ValidationIssue[] {
   for (const c of commanders) {
     claim(c.id, `commander:${c.id}`);
     c.units.forEach((u) => claim(u.id, `${c.id}.units`));
+    (c.twinUnits ?? []).forEach((u) => claim(u.id, `${c.id}.twinUnits`));
     c.skills.forEach((s) => claim(s.id, `${c.id}.skills`));
     claim(c.deputy.skill.id, `${c.id}.deputy.skill`);
     claim(c.passive.id, `${c.id}.passive`);

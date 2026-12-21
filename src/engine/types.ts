@@ -68,6 +68,8 @@ export type StatKey =
   | 'tempoEncore'          // 5.32 앙코르 (토니카, 전역): 토니카 병력이 쓰러질 때마다 포르티시모 막대가 이 비율만큼 찬다
   | 'tempoAccent'          // 5.32 강세 교리 (토니카, 전역): 강박 공격 배율에 이만큼 더
   | 'tempoFf'              // 5.32 포르티시모 (토니카, 전역): 포르티시모 막대가 차는 빠르기 배율
+  | 'jnRest'               // 5.34 쉬는 쪽 (야누, 전역): 숨은 몸이 초당 되찾는 최대 체력 비율에 이만큼 더
+  | 'jnBurst'              // 5.34 파열 교리 (야누, 전역): 층을 바꿀 때 위상 파열 피해에 이만큼 더
   | 'forgeLegacy'          // 5.33 유산 (포르낙스, 전역): 벼린 병력이 쓰러지면 그 병력에 쓴 별 조각을 이 비율만큼 돌려받는다
   | 'forgeGain'            // 5.33 불티 교리 (포르낙스, 전역): 별 조각을 얻는 양 배율
   | 'forgeCost'            // 5.33 항성로 교리 (포르낙스, 전역): 벼리기 값 배율
@@ -335,6 +337,8 @@ export interface UnitDef {
   tempo?: { kind: 'wave'; pierce: number; width: number } | { kind: 'sweep'; radius: number; arc: number } | { kind: 'drum' };
   /** 5.33 모루 수호자 (포르낙스): 받는 피해 -reduce, 곁(radius) 같은 편 병력이 받는 피해의 share 를 대신 받는다 */
   anvilGuard?: { radius: number; share: number; reduce: number };
+  /** 5.34 야누 쌍둥이 병력: 짝(twin) 병종과 이 병종의 층(light = 빛의 층, 앞에 선 몸 · shade = 그늘의 층, 숨은 몸). taken = 이 몸이 받는 피해 -비율 */
+  phasePair?: { twin: Id; layer: 'light' | 'shade'; taken?: number };
   /** 5.31 낭독 사제 (카논): 판결이 기입된 적이 near 안에 있으면 곁(radius)의 내 편 공격력 +damage */
   verdictAura?: { radius: number; near: number; damage: number };
   /** 전장에 동시에 둘 수 있는 최대 수 (생산 대기 포함). 대형 병기용. 생략 시 제한 없음 */
@@ -483,6 +487,12 @@ export type Effect =
   | { kind: 'starHammer'; radius: number; damage: number; delay: number }
   /** 5.33 불씨 나누기 (포르낙스): 누른 곳 곁(pick)의 벼린 병력 하나를 골라, 그 곁(radius)의 내 병력이 duration 초 동안 그 단계의 절반(내림)만큼 벼림 단계를 더 얻는다 */
   | { kind: 'forgeShare'; pick: number; radius: number; duration: number }
+  /** 5.34 부분 전환 (야누): 반지름 안 내 병력만 그 자리에서 쌍둥이와 층을 바꾼다 (고유 장치 충전과 상관없음) */
+  | { kind: 'layerSwap'; radius: number }
+  /** 5.34 겹침 (야누): 반지름 안 내 병력의 숨은 쌍둥이가 duration 초 동안 맞지 않는 그림자로 함께 나와 damageMul 공격력으로 싸운다 (max 기까지) */
+  | { kind: 'overlap'; radius: number; duration: number; max: number; damageMul: number }
+  /** 5.34 피신 (야누): 반지름 안 체력 hpBelow 아래 내 병력이 duration 초 동안 사라져(맞지 않음) 초당 regen 회복한 뒤 그 자리로 돌아온다 */
+  | { kind: 'refuge'; radius: number; hpBelow: number; duration: number; regen: number }
   /** 5.15 공평한 판 (아우레아): 반지름 안 적의 보호막과 이로운 버프를 걷어 내고, duration 초 동안 보호막이 차지 않고 받는 피해 +damageTaken */
   | { kind: 'strip'; radius: number; duration: number; damageTaken: number }
   /** 5.15 정산 (아우레아): 천칭에서 더 찬 접시를 min 비율 이상이면 미리 비운다. 효과 = 찬 비율 × ratio */
@@ -607,7 +617,11 @@ export type UltRun =
       notes: Array<{ x: number; y: number; at: number }>; lastAt: number }
   /** 5.33 초신성 단조 (포르낙스): start~until 동안 내 병력 모두 벼림 단계 +tiers. 끝날 때 가장 높은 단계의 병력이 터져 radius 안 적에게 단계 × perTier (보스 × bossMul) */
   | { kind: 'supernova'; who: 'player' | 'allyAI'; start: number; until: number; tiers: number; radius: number; perTier: number; bossMul: number;
-      /** 터진 자리·단계·때 (그림 전용) */ burst?: { x: number; y: number; tier: number; at: number; uid: number } };
+      /** 터진 자리·단계·때 (그림 전용) */ burst?: { x: number; y: number; tier: number; at: number; uid: number } }
+  /** 5.34 두 세계의 행군 (야누): start~until 동안 숨은 쌍둥이가 진짜 병력으로 나와 싸우고(out: 나온 쌍둥이 uid), 내 병력 모두 공격력 +damage.
+   *  끝나면 쌍둥이는 그때 체력 그대로 숨은 층으로 돌아간다 */
+  | { kind: 'twoWorlds'; who: 'player' | 'allyAI'; start: number; until: number; damage: number; max: number;
+      /** 나온 쌍둥이 uid · 그 짝 uid · 짝의 병종 · 짝의 최대 체력 */ out: Array<{ t: number; p: number; pDef: Id; pMax: number }>; ended?: boolean };
 
 /** 4.49 궁극기 전용 동작. 사령관 자신의 고유 장치 규칙(변이·장악·분신·일식·얼음판·둥지)을 빌려 쓴다 */
 export type UltSpecial =
@@ -686,7 +700,10 @@ export type UltSpecial =
   | { kind: 'requiem'; duration: number; damage: number; bossMul: number; noteRadius: number; noteShield: number; shieldCap: number }
   /** 5.33 초신성 단조 (포르낙스): duration 초 동안 내 병력 모두 벼림 단계 +tiers (강화만, 태양핵 부활은 빼고).
    *  끝날 때 가장 높은 단계의 병력이 터져 radius 안 적에게 단계 × perTier (보스 × bossMul). 터진 병력은 살아남는다 */
-  | { kind: 'supernova'; duration: number; tiers: number; radius: number; perTier: number; bossMul: number };
+  | { kind: 'supernova'; duration: number; tiers: number; radius: number; perTier: number; bossMul: number }
+  /** 5.34 두 세계의 행군 (야누): duration 초 동안 숨은 쌍둥이(최대 max 기)가 진짜 병력으로 나와 싸운다(맞는다). 내 병력 모두 공격력 +damage.
+   *  끝나면 쌍둥이는 그때 체력 그대로 숨은 층으로 돌아간다 (쓰러진 쪽은 쓰러진 대로) */
+  | { kind: 'twoWorlds'; duration: number; damage: number; max: number };
 
 /** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
 export interface DoctrineDef extends PassiveDef { unlockLevel: number }
@@ -801,6 +818,8 @@ export interface CommanderDef {
   mechanic?: CommanderMechanic;
   /** (4.28) 영웅형: 사령관 본인이 전장에 유닛으로 나온다 (hero.ts) */
   hero?: HeroDef;
+  /** 5.34 야누: 생산 목록에 나오지 않는 쌍둥이 병종 (숨은 몸). 병종 색인·필터에만 들어간다 */
+  twinUnits?: UnitDef[];
   /** 기원 (생략 시 '강철') */
   origin?: Origin;
   /** 4.48 궁극기 */
@@ -916,6 +935,9 @@ export type CommanderMechanic = { name: string; description: string } & (
    *  버튼을 누르고 내 병력 하나를 누르면 forgeTime 초 동안 그 자리에서 벼려져(맞지 않음) 단계가 하나 오른다. n 단계로 올리는 값은 costPer × n 조각. 단계 상한 없음.
    *  단계마다 최대 체력 +hp · 공격력 +damage (처음 값에 더하기). armorTier 단계부터 받는 피해 -armor, flareTier 단계부터 공격마다 맞은 곳 둘레(flareRadius)에 그 피해의 flareMul 불꽃,
    *  coreTier 단계부터 쓰러질 때 한 번 최대 체력의 coreRevive 로 다시 일어선다 */
+  /** 5.34 층 바꾸기 (야누): 충전(recharge 초, 전투 시작 firstUse 초 뒤 첫 사용)이 차면 버튼을 눌러(조준 없음) 내 쌍둥이 병력 모두가 그 자리에서 짝과 바뀐다.
+   *  숨은 몸은 맞지 않고 초당 최대 체력의 hiddenRegen 을 되찾는다. 바꾸는 순간 병력마다 둘레(burstRadius)의 적에게 burstDamage (같은 적은 burstMax 번까지) */
+  | { type: 'phaseShift'; recharge: number; firstUse: number; hiddenRegen: number; burstRadius: number; burstDamage: number; burstMax: number }
   | { type: 'forge'; shardRange: number; shards: { normal: number; elite: number; boss: number }; costPer: number; forgeTime: number;
       perTier: { hp: number; damage: number }; armorTier: number; armor: number; flareTier: number; flareRadius: number; flareMul: number; coreTier: number; coreRevive: number }
   | { type: 'droneSwarm'; unitId: Id; recharge: number; maxDistance: number; duration: number; minDrones: number; maxDrones: number; power: number }
@@ -1370,6 +1392,10 @@ export interface MechanicState {
   forgeShards?: number;
   forgeCount?: number;
   forgeMaxTier?: number;
+  /** 5.34 층 바꾸기 (야누): 첫 충전을 앞당겼는가 · 바꾼 횟수 · 마지막으로 바꾼 때 */
+  jnPrimed?: boolean;
+  jnSwaps?: number;
+  jnLastAt?: number;
   swarmDrones?: number;
   /** 5.14 울림 말뚝 (테레스): 박은 말뚝 uid (오래된 것부터) */
   stakes?: number[];
@@ -1757,6 +1783,12 @@ export interface UnitState {
   forgeEff?: number;
   /** 5.33 불씨 나누기로 받은 단계와 끝나는 때 */
   forgeShare?: { tiers: number; until: number };
+  /** 5.34 야누 쌍둥이: 숨은 몸 (병종 · 체력 · 최대 체력 · 쓰러졌는가 · 궁극기로 나와 있으면 그 병력 uid) */
+  twin?: { defId: Id; hp: number; maxHp: number; dead?: boolean; out?: number };
+  /** 5.34 두 세계의 행군으로 나온 쌍둥이: 짝(숨은 몸의 주인) uid */
+  jnOutOf?: number;
+  /** 5.34 피신 (야누): until 까지 사라져 있고 초당 regen 회복 */
+  jnRefuge?: { until: number; regen: number };
   /** 4.75 화상: 겹 수 · 꺼지는 때 · 다음 피해 때 */
   burnStacks?: number;
   burnUntil?: number;
@@ -2059,6 +2091,10 @@ export interface BattleState {
   anvilOn?: boolean;
   /** 5.33 별똥 망치가 지금 때리는 중 (그 피해로 쓰러진 적은 조각 곱절) */
   forgeDouble?: boolean;
+  /** 5.34 야누 그림 (짧게 남는다): 층 바꾸기·위상 파열·겹침·피신·쌍둥이 나옴 자리. 엔진 계산에는 쓰지 않는다 */
+  januFx?: Array<{ x: number; y: number; at: number; kind: 'swap' | 'burst' | 'overlap' | 'refuge' | 'back' | 'twin' | 'fall'; r: number; layer?: 'light' | 'shade'; uid?: number }>;
+  /** 5.34 쌍둥이 병력이 있는 판인가 (피해 계산에서 빨리 건너뛰려고) */
+  januOn?: boolean;
   /** 5.22 드론 레이저 그림 (짧게 남는 선). 엔진 계산에는 쓰지 않는다 */
   droneZaps?: Array<{ ax: number; ay: number; bx: number; by: number; at: number; big?: boolean; /** 쏜 병력 (3D 레이저가 그 병력의 드론에서 나간다) */ u?: number }>;
   /** 5.22 드론 사격 다음 차례 */

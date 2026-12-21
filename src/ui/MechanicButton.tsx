@@ -14,6 +14,7 @@
  *  아우레아    : 천칭 — 왼쪽(받은 피해)·오른쪽(준 피해) 접시 두 막대, 가득 찬 접시를 눌러 비움
  *  에반        : 결정화 연쇄 — 충전 막대, 다 차면 눌러(조준 없음) 잠식된 적을 모두 터뜨림
  *  실라        : 번개 그물 — 충전 막대, 다 차면 눌러(조준 없음) 6초 동안 모든 신경 실을 번개로 바꿈
+ *  야누        : 층 바꾸기 — 충전 막대 · 왼쪽 위 지금 층(빛/그늘) 표시, 다 차면 눌러(조준 없음) 내 쌍둥이 병력 모두 층을 바꿈
  *  포르낙스    : 별의 용광로 — 모은 별 조각 수 · 다음 벼림 값 막대, 누른 뒤 벼릴 내 병력을 누름. 길게 누르면 알아서 골라 벼림
  *  카논        : 판결 기입 — 판결 칸 둘(모아 둔 판결 수) · 다음 판결까지 충전 막대, 누른 뒤 판결을 쓸 적을 누름
  *  로코        : 선로 깔기 — 충전 막대 · 선로 남은 시간, 다 차면 두 점을 골라 선로를 깔고 무장 열차를 달리게 함
@@ -42,6 +43,7 @@ import { droneCount, swarmUnit } from '../engine/drones';
 import { trackOf, trainOf } from '../engine/railway';
 import { verdictCharges } from '../engine/verdict';
 import { autoForge, autoForgeTarget, forgeCostOf, shardsOf } from '../engine/forge';
+import { mainLayer, swappable, useShift, worldsOf } from '../engine/janu';
 import { beatInBar, fortissimoReady, MOVEMENT_LABEL, movementOf, requiemOf, roundArmed } from '../engine/tempo';
 
 interface Props {
@@ -72,6 +74,8 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
   let onHold = onInfo;
   /** 5.33 별 조각 수 (버튼 왼쪽 위 별 옆) */
   let shardTag: string | null = null;
+  /** 5.34 야누: 지금 더 많이 서 있는 층 (버튼 왼쪽 위 '빛' · '그늘') */
+  let layerTag: 'light' | 'shade' | null = null;
   /** 5.15 천칭: 두 접시 막대 (0~1) */
   let pans: { l: number; r: number; restL: boolean; restR: boolean } | null = null;
   /** 5.31 판결 기입: 모아 둔 판결 칸 */
@@ -513,6 +517,22 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
       if (!ready) { onToast(`판결을 모으는 중입니다 (다음 판결 ${Math.floor(s.mechanic.charge * 100)}%)`); return; }
       onAim();
     };
+  } else if (m.type === 'phaseShift') {
+    // 5.34 야누 층 바꾸기: 충전 막대 + 왼쪽 위 지금 층. 다 차면 눌러(조준 없음) 내 쌍둥이 병력 모두 바꾼다
+    const n = swappable(s, 'player').length;
+    layerTag = mainLayer(s, 'player');
+    fill = s.mechanic.charge;
+    ready = s.mechanic.charge >= 1 && n > 0;
+    title = m.name;
+    sub = s.mechanic.charge < 1 ? `충전 ${Math.floor(s.mechanic.charge * 100)}%` : n ? `바꿀 병력 ${n}` : '바꿀 병력 없음';
+    if (worldsOf(s, 'player')) sub = '두 세계의 행군 중';
+    onClick = () => {
+      if (!ctx) return;
+      const r = useShift(s, ctx, 'player');
+      if (r.ok) { onToast(`층을 바꿨습니다. ${r.n}기가 ${mainLayer(s, 'player') === 'shade' ? '그늘의 층(원거리)' : '빛의 층(근접)'}으로 섰습니다`); return; }
+      if (r.reason === 'charge') onToast(`층 바꾸기 충전 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`);
+      else onToast('바꿀 병력이 없습니다. 숨은 쌍둥이가 살아 있는 야누의 병력만 바꿀 수 있습니다');
+    };
   } else if (m.type === 'forge') {
     // 5.33 포르낙스 별의 용광로: 별 조각 수 + 다음 벼림(알아서 고를 병력) 값까지 찬 막대. 누르면 벼릴 병력을 고르고, 길게 누르면 알아서 벼린다
     const n = shardsOf(s, 'player');
@@ -601,7 +621,7 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
       style={{
         ...S.btn,
         opacity: ready ? 1 : 0.75,
-        ...(s.auto.mechanic ? { paddingTop: 12 } : {}),
+        ...(s.auto.mechanic || layerTag ? { paddingTop: 12 } : {}),
       }} state={aiming ? 'aim' : ready && (fill !== null || pans) ? 'ready' : undefined}>
       {s.auto.mechanic && <span aria-hidden style={S.autoTag}>자동</span>}
       {art ? (
@@ -630,6 +650,13 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
         // 5.33 별 조각: 왼쪽 위 작은 금빛 별
         <span aria-hidden style={{ ...S.pips, gap: 2, alignItems: 'center' }}>
           <span style={{ color: '#ffc85a', fontSize: 11, lineHeight: 1, textShadow: '0 0 5px #ff8a30' }}>★</span>
+        </span>
+      )}
+      {layerTag && (
+        // 5.34 지금 층: 빛(청록) · 그늘(자홍)
+        <span aria-hidden style={{ ...S.pips, top: 2, fontSize: 10, fontWeight: 800, lineHeight: 1, padding: '1px 4px', borderRadius: 3,
+          color: '#0c0f16', background: layerTag === 'light' ? '#7fe9ff' : '#ff6ad5', boxShadow: `0 0 6px ${layerTag === 'light' ? '#7fe9ff' : '#ff6ad5'}` }}>
+          {layerTag === 'light' ? '빛' : '그늘'}
         </span>
       )}
       {beats && (
@@ -689,6 +716,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'scales' ? `버튼 아래 막대 두 줄: 가운데에서 왼쪽으로 차는 것이 왼쪽 접시(내 병력이 받은 피해), 오른쪽으로 차는 것이 오른쪽 접시(내 편이 준 피해)입니다. 버튼의 '좌 ○% · 우 ○%'도 같은 뜻입니다. 접시가 가득 차면(${m.capacity}) 버튼을 눌러 비우기 (조준 없음, 둘 다 찼으면 둘 다). 비운 접시는 ${m.rest}초 동안 흐리게 보이며 쌓이지 않습니다`
     : m.type === 'lightningNet' ? `막대가 다 차면 버튼을 누르기 (조준 없음). ${m.duration}초 동안 지금 이어진 모든 신경 실이 번개가 되어, 실 위를 지나거나 실에 걸친 적이 초당 ${Math.round(m.dps)} 피해를 받습니다. 신경 실은 서로 160 안에 있는 내 병력끼리 저절로 이어지며(거대 직조충은 260), 실 한 가닥마다 받는 피해가 줄어듭니다(4가닥까지). 병력을 적이 지나갈 길목에 벌려 세우면 그물이 넓어집니다`
     : m.type === 'crystalChain' ? `막대가 다 차면 버튼을 누르기 (조준 없음). 지도 위 잠식된 적이 모두 결정으로 터져 겹마다 ${Math.round(m.perStack)} 피해를 받고(보스는 60%), 겹의 절반이 곁(${Math.round(m.spreadRadius)})의 다른 적에게 번집니다. 잠식은 에반의 병력이 칠 때마다 1겹씩(최대 10) 쌓이고, 10겹이면 받는 피해 +15%, 8초 동안 안 맞으면 사라집니다`
+    : m.type === 'phaseShift' ? `야누의 병력은 하나를 뽑으면 한 쌍입니다: 앞에 선 몸(빛의 층, 근접·방어)과 숨은 몸(그늘의 층, 원거리). 숨은 몸은 맞지 않고 초당 최대 체력의 ${Math.round(m.hiddenRegen * 1000) / 10}%를 되찾으며, 체력 막대 아래 얇은 막대가 숨은 몸의 체력입니다(청록 = 빛, 자홍 = 그늘). 막대가 다 차면(${Math.round(m.recharge)}초, 첫 사용은 전투 시작 ${Math.round(m.firstUse)}초 뒤) 버튼을 누르기 (조준 없음). 내 쌍둥이 병력 모두가 그 자리에서 짝과 바뀌고, 병력마다 둘레(${Math.round(m.burstRadius)})의 적에게 위상 파열 ${Math.round(m.burstDamage)} 피해(같은 적은 ${m.burstMax}번까지). 버튼 왼쪽 위 '빛'·'그늘'이 지금 더 많이 서 있는 층입니다. 앞에 선 몸이 지쳤을 때, 또는 적이 가까이 달려들면 빛, 멀리서 쏘면 그늘로 바꾸세요. 한쪽 몸이 쓰러지면 남은 몸이 그 자리에 나와 계속 싸웁니다`
     : m.type === 'forge' ? `내 병력 곁(${Math.round(m.shardRange)} 안)에서 적이 쓰러지면 별 조각이 생깁니다(보통 ${m.shards.normal}, 정예 ${m.shards.elite}, 보스 ${m.shards.boss}). 버튼에 모은 조각 수가 보이고, 막대는 다음 벼림 값까지 얼마나 찼는지입니다. 버튼을 누른 뒤 벼릴 내 병력을 누르세요. 그 병력이 ${m.forgeTime}초 동안 그 자리에서 벼려지고(그동안 맞지 않음) 단계가 하나 오릅니다. n 단계 값은 ${m.costPer} × n 조각이고, 단계에는 끝이 없습니다. 단계마다 최대 체력 +${Math.round(m.perTier.hp * 100)}%, 공격력 +${Math.round(m.perTier.damage * 100)}%. ${m.armorTier}단계부터 받는 피해 -${Math.round(m.armor * 100)}%, ${m.flareTier}단계부터 공격마다 맞은 곳 둘레(${Math.round(m.flareRadius)})에 ${Math.round(m.flareMul * 100)}% 불꽃, ${m.coreTier}단계부터 쓰러지면 한 번 체력 ${Math.round(m.coreRevive * 100)}%로 다시 일어섭니다. 머리 위 별이 단계입니다(큰 별 하나 = 5단계). 버튼을 길게 누르거나 조준 띠의 [알아서 고르기]를 누르면 단계가 가장 높은 병력(없으면 가장 비싼 병력)을 벼립니다. 한 병력을 꾸준히 키우면 영웅이 됩니다`
     : m.type === 'tempo' ? `누를 것 없이 박자가 흐릅니다. 버튼 왼쪽 위 네 점이 한 마디(3초)이고, 큰 첫 점이 강박입니다. 강박마다 내 병력 모두의 다음 공격이 ${Math.round((m.accent - 1) * 100)}% 세집니다. 막대가 다 차면(${Math.round(m.recharge)}초) 버튼을 눌러 위쪽 띠에서 악장을 고르세요: 알레그로(공격 속도 +${Math.round(m.allegro.attackSpeed * 100)}%, 받는 피해 +${Math.round(m.allegro.taken * 100)}%) 또는 아다지오(받는 피해 -${Math.round(m.adagio.taken * 100)}%, 이동 속도 -${Math.round(m.adagio.slow * 100)}%, 초당 체력 ${Math.round(m.adagio.regen * 1000) / 10}% 회복). 포르티시모는 따로 ${Math.round(m.fortissimo.charge)}초에 차고, 울리면 ${m.fortissimo.beats}박 동안 박마다 토니카 병력 곁(${Math.round(m.fortissimo.radius)})의 적이 ${Math.round(m.fortissimo.damage)} 피해를 받습니다. 적이 토니카 병력 곁에 몰렸을 때 쓰세요`
     : m.type === 'verdict' ? `버튼 왼쪽 위 마름모가 모아 둔 판결입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 판결이 있을 때 버튼을 누른 뒤 판결을 쓸 적을 누르기(아군 곁 ${m.maxDistance} 안, 누른 곳에서 가장 가까운 적, 시설 제외). ${m.duration}초 동안 그 적이 받는 피해가 ${Math.round(m.vuln * 100)}% 늘고, 시간이 다 되면 최대 체력의 ${Math.round(m.pct * 100)}%(보스 ${Math.round(m.bossPct * 100)}%)를 잃습니다. 봉인 서기·증거 제출이 쌓은 증거 한 겹마다 ${Math.round(m.evidencePer * 100)}%p 더(${m.evidenceMax}겹까지, 보스 절반). 판결이 내려지기 전에 그 적이 쓰러지면 곁(${Math.round(m.transferRadius)})의 다른 적에게 옮겨 갑니다. 체력 많은 큰 적에게 쓰고, 봉인 서기로 증거를 먼저 쌓아 두면 좋습니다`

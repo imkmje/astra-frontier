@@ -19,6 +19,7 @@ import { availableUpgrades, commandUpgrade, pendingRank, upgradeCost } from './o
 import type { BattleState, Effect, MechanicOwner, SkillDef, UnitState, Vec2 } from './types';
 import { panFill } from './aurea';
 import { roundArmed } from './tempo';
+import { overlapSpot, partialSpot, refugeSpot } from './janu';
 
 const AUTO_QUEUE = 2;
 const ETHER_RESERVE = 30;
@@ -247,6 +248,16 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
       if (sc > bs) { bs = sc; best = f; }
     }
     return best ? { pos: { ...best.pos }, dir: 0 } : null;
+  }
+
+  // 5.34 야누: 부분 전환(지친 쌍둥이 병력 둘 이상) · 겹침(맞붙은 쌍둥이 병력 넷 이상) · 피신(적 곁의 다친 병력 둘 이상)
+  const jn = sk.effects.find((e) => e.kind === 'layerSwap' || e.kind === 'overlap' || e.kind === 'refuge');
+  if (jn) {
+    if (!s) return null;
+    const pos = jn.kind === 'layerSwap' ? partialSpot(s, who, jn.radius)
+      : jn.kind === 'overlap' ? overlapSpot(s, who, jn.radius)
+      : jn.kind === 'refuge' ? refugeSpot(s, who, jn.radius, jn.hpBelow) : null;
+    return pos ? { pos, dir: 0 } : null;
   }
 
   // 5.33 불씨 나누기 (포르낙스): 2단계 이상 벼린 병력 곁(나누는 둘레)에 맞붙은 내 병력이 셋 이상일 때, (절반 단계 × 받을 병력 수)가 가장 큰 곳

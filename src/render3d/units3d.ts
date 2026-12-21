@@ -90,6 +90,7 @@ export const LIVERIES: Record<string, Livery> = {
   oyeon: { id: 'oyeon', hull: 0x8a8478, dark: 0x2a2620, accent: 0xc8b27a },          // 종지기: 바랜 삼베 잿빛, 녹슨 청동 금빛
   miro: { id: 'miro', hull: 0x1b2236, dark: 0x0b0e18, accent: 0x7fe9ff },           // 틈 장난꾼: 별빛 검은 몸, 청록 솔기
   volkova: { id: 'volkova', hull: 0x3c4046, dark: 0x16181b, accent: 0x5fe3ff },     // 군집 의식 연구자: 무광 짙은 회색 강철, 청록 신호등
+  janu: { id: 'janu', hull: 0x161b2a, dark: 0x080a12, accent: 0x7fe9ff },          // 평행 분대장: 별빛 허공 검은 면, 청록 솔기 (그늘 쪽은 자홍)
   fornax: { id: 'fornax', hull: 0x2a2420, dark: 0x0e0b09, accent: 0xffc85a },      // 별의 대장장이: 검게 그을린 별쇠, 쇳물 금빛
   tonica: { id: 'tonica', hull: 0x6f7f84, dark: 0x1c2428, accent: 0x7fe0d0 },     // 합창 지휘자: 바랜 잿빛 연미복, 잿빛 청록 메아리
   canon: { id: 'canon', hull: 0xf4f1ea, dark: 0x3a3e4a, accent: 0xf2d27a },      // 율법 서기관: 흰 도자기, 금 인장빛

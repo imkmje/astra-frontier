@@ -18,6 +18,7 @@ import { AMBER, corrodedFoes, detonateAll, startStorm } from './corrode';
 import { evidenceArea } from './verdict';
 import { armRound, crescendoTick, hushArea } from './tempo';
 import { hammerTick, quenchTick, shareFire } from './forge';
+import { januEffect } from './janu';
 import { startDroneStorm, stormVolley } from './drones';
 import { PEARL, PEARL_GOLD, startSync } from './nerve';
 import { matchesFilter, refreshUnitStats } from './stats';
@@ -336,6 +337,13 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       // 5.33 불씨 나누기 (포르낙스): 벼린 병력의 절반 단계를 곁의 병력에
       const own = fx.owner ?? controllerOfSide(fx.side);
       if (own === 'player' || own === 'allyAI') shareFire(s, own, fx.pos, e, fx.scale);
+      fx.done = true;
+      return;
+    }
+    case 'layerSwap': case 'overlap': case 'refuge': {
+      // 5.34 야누: 부분 전환 · 겹침 · 피신 (누구의 병력인지는 fx.owner)
+      const own = fx.owner ?? controllerOfSide(fx.side);
+      if (own === 'player' || own === 'allyAI') januEffect(s, ctx, fx, own);
       fx.done = true;
       return;
     }

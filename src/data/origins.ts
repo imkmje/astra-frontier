@@ -84,6 +84,8 @@ export function originModifiers(c: CommanderDef): StatModifier[] {
   const o = ORIGINS[originOf(c)];
   if (!o) return [];
   const ids = c.units.map((u) => u.id);
+  // 5.34 야누: 숨은 쌍둥이 병종도 같은 기원 특성을 받는다
+  for (const u of c.twinUnits ?? []) ids.push(u.id);
   if (o.withHero && c.hero) ids.push(c.hero.unit.id);
   return o.modifiers(ids);
 }
@@ -157,8 +159,8 @@ export function synergyModifiers(info: SynergyInfo, main: CommanderDef, ally: Co
   if (info.count < 2) return { player: [], ally: [] };
   const k = info.count === 3 ? 2 : 1.5;
   const bonus = info.count === 3 ? SYNERGY_BONUS[info.origin] : undefined;
-  const player = [...traitExtra(main, k), ...(bonus?.modifiers(main.units.map((u) => u.id)) ?? [])];
-  const allyMods = info.count === 3 && ally ? [...traitExtra(ally, 2), ...(bonus?.modifiers(ally.units.map((u) => u.id)) ?? []).filter((m) => m.stat !== 'skillCooldown')] : [];
+  const player = [...traitExtra(main, k), ...(bonus?.modifiers([...main.units, ...(main.twinUnits ?? [])].map((u) => u.id)) ?? [])];
+  const allyMods = info.count === 3 && ally ? [...traitExtra(ally, 2), ...(bonus?.modifiers([...ally.units, ...(ally.twinUnits ?? [])].map((u) => u.id)) ?? []).filter((m) => m.stat !== 'skillCooldown')] : [];
   return { player, ally: allyMods };
 }
 
