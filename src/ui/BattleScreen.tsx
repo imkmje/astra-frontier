@@ -6,6 +6,7 @@ import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } 
 import { HeroButton } from './HeroButton';
 import { heroDefOf } from '../engine/hero';
 import { josa } from '../engine/josa';
+import { fxDoctrine } from '../engine/fornaxDoc';
 import { commanderById, skillById, unitById } from '../data/registry';
 import { GameLoop } from '../engine/loop';
 import {
@@ -730,7 +731,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'railway' ? (s.mechanic.railFrom
                   ? `선로가 끝날 곳을 누르세요 (${Math.round(mech.maxLength)}까지, 더 멀면 잘림). 무장 열차가 그 사이를 오갑니다`
                   : '선로가 시작될 곳을 누르세요 (내 병력 곁만). 끌어서 두 점을 한 번에 고를 수도 있습니다')
-                : mech.type === 'forge' ? `벼릴 내 병력을 누르세요 (별 조각 ${Math.floor(shardsOf(s))}). 2초 동안 벼려집니다`
+                : mech.type === 'forge' ? (fxDoctrine(s) === 'army' ? `누르면 군 전체가 한 단계 벼려집니다 (별 조각 ${Math.floor(shardsOf(s))})` : `벼릴 내 병력을 누르세요 (별 조각 ${Math.floor(shardsOf(s))}). ${fxDoctrine(s) === 'last' ? '바로 벼려집니다' : '2초 동안 벼려집니다'}`)
                 : mech.type === 'shed' ? `허물을 벗길 곳을 누르세요 (남은 탈피 ${shedCharges(s)}, 지도 위 허물 ${liveHusks(s).length}). 빛 원 안의 체력 절반 아래 내 병력이 체력 ${Math.round(mech.healTo * 100)}%로 일어서고, 그 자리에 적을 끄는 허물이 남습니다`
                 : mech.type === 'mirror' ? `거울판을 세울 곳을 누르세요 (내 병력 곁, 남은 ${mirrorCharges(s)}). 적 궁수·포병 쪽 아군 바로 앞이 좋습니다`
                 : mech.type === 'garden' ? `씨앗을 심을 곳을 누르세요 (내 병력 곁만, 남은 씨앗 ${seedCharges(s)}, 식물 ${plantsOf(s, 'player', false).length}/${mech.maxPlants}). 아군 전열 바로 뒤에 심으면 싹이 아물게 하고, 덤불이 적을 붙잡고, 나무가 열매를 던집니다`

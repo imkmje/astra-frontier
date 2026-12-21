@@ -15,6 +15,7 @@ import { keyedBuff } from './fear';
 import { emit, sound } from './fx';
 import { mechanicOf, mechanicOwners, mstate } from './mechanics';
 import { refreshUnitStats, resolveGlobal } from './stats';
+import { DEBT_EACH, DEBT_MUL, DEBT_RAYS, LOAD_ATK, LOAD_DRAIN, LOAD_GUARD, LOAD_KEY, LOAD_STEPS, SHARE_MIN, SHARE_PART, SHARE_R, auDocOf, auTally } from './aureaDoc';
 import type { BattleState, CommanderMechanic, MechanicOwner, MechanicState, ProjectileDef, UltRun, UltSpecial, UnitState } from './types';
 
 export type ScalesMech = Extract<CommanderMechanic, { type: 'scales' }>;
@@ -81,6 +82,11 @@ export function scalesFeed(s: BattleState, u: UnitState, amount: number, attacke
   const who: MechanicOwner | null = u.controller === 'player' ? 'player' : u.controller === 'allyAI' ? 'allyAI' : null;
   if (!who) return;
   addPan(s, who, 'left', amount);
+  // 아우레아 「빚 받아 내기」 교리: 누가 쳤는지 장부에 적는다
+  if (who === 'player' && attackerUid !== null && attackerUid >= 0 && auDocOf(s, who) === 'debt') {
+    const d = (s.auDebt ??= {});
+    d[attackerUid] = (d[attackerUid] ?? 0) + amount;
+  }
   if (s.ultRuns) for (const r of s.ultRuns) if (r.kind === 'lastScales' && r.who === who && s.time < r.until) r.stored = Math.min(r.cap, r.stored + amount);
 }
 
@@ -93,6 +99,7 @@ export function updateScales(s: BattleState, m: ScalesMech, who: MechanicOwner):
   p.mul = resolveGlobal('mechCharge', 1, s.modifiers[who]);
   st.charge = Math.min(1, Math.max(p.left, p.right) / p.cap);
   s.scalesOn = true;
+  if (auDocOf(s, who) === 'load') loadWeight(s, who, p);
   // 저울추 수호기: 0.5초마다 곁의 다친 아군을 센다
   if (s.time < (p.guardAt ?? 0)) return;
   p.guardAt = s.time + 0.5;
@@ -111,7 +118,8 @@ export function updateScales(s: BattleState, m: ScalesMech, who: MechanicOwner):
 }
 
 /** 왼쪽 접시 효과: who 의 병력 모두 회복 + 보호막 (k = 세기 배율) */
-function releaseLeft(s: BattleState, m: ScalesMech, who: MechanicOwner, k: number): number {
+function releaseLeft(s: BattleState, ctx: BattleCtx, m: ScalesMech, who: MechanicOwner, k: number): number {
+  if (auDocOf(s, who) === 'debt') return collectDebts(s, ctx, m, who, k);
   let n = 0;
   for (const u of s.units) {
     if (u.controller !== who || u.hp <= 0 || isStructure(u)) continue;
@@ -169,11 +177,12 @@ export function releaseScales(s: BattleState, ctx: BattleCtx, who: MechanicOwner
   const m = scalesMech(s, who);
   const p = pansOf(s, who);
   if (!m || !p) return { ok: false, reason: 'none' };
+  if (auDocOf(s, who) === 'load') return { ok: false, reason: 'charge' }; // 「무게 싣기」: 접시를 비우지 않는다 (정산만)
   const wantL = (pan ?? 'left') === 'left' && panFull(s, who, 'left');
   let wantR = (pan ?? 'right') === 'right' && panFull(s, who, 'right');
   if (!wantL && !wantR) return { ok: false, reason: 'charge' };
   if (wantR && !heaviestFoes(s, 1).length) { wantR = false; if (!wantL) return { ok: false, reason: 'noTarget' }; }
-  if (wantL) { releaseLeft(s, m, who, 1); p.left = 0; p.leftAt = s.time + m.rest; }
+  if (wantL) { releaseLeft(s, ctx, m, who, 1); p.left = 0; p.leftAt = s.time + m.rest; }
   if (wantR) { releaseRight(s, ctx, m, 1); p.right = 0; p.rightAt = s.time + m.rest; }
   afterRelease(s, who, p);
   return { ok: true, left: wantL, right: wantR };
@@ -204,7 +213,7 @@ export function settleScales(s: BattleState, ctx: BattleCtx, who: MechanicOwner,
   const f = pan === 'left' ? fl : fr;
   if (f < min - 1e-9) return null;
   const k = Math.min(1, f) * ratio;
-  if (pan === 'left') { releaseLeft(s, m, who, k); p.left = 0; }
+  if (pan === 'left') { releaseLeft(s, ctx, m, who, k); p.left = 0; }
   else { releaseRight(s, ctx, m, k); p.right = 0; }
   // 정산은 흔들림이 짧다 (rest 의 절반)
   if (pan === 'left') p.leftAt = s.time + m.rest / 2; else p.rightAt = s.time + m.rest / 2;
@@ -325,3 +334,88 @@ export function stepLastScales(s: BattleState, ctx: BattleCtx, r: LastScalesRun)
 
 /** 시험용: 지금 장치를 가진 쪽 가운데 천칭을 가진 쪽 */
 export const scalesOwners = (s: BattleState): MechanicOwner[] => mechanicOwners(s).filter((w) => !!scalesMech(s, w));
+
+/* ───────────── 교리 (aureaDoc.ts) ───────────── */
+
+/** 짐 나눠 지기: 수호기가 아닌 내 병력의 피해 일부를 곁의 가장 가까운 저울추 수호기가 대신 받는다. 남은 피해를 돌려준다 */
+export function shareWeight(s: BattleState, ctx: BattleCtx, u: UnitState, dmg: number): number {
+  if (dmg <= 0 || u.controller !== 'player' || u.defId === 'au_weight' || isStructure(u)) return dmg;
+  let g: UnitState | null = null, gd = Infinity;
+  for (const a of s.units) {
+    if (a.defId !== 'au_weight' || a.controller !== 'player' || a.hp <= a.stats.maxHp * SHARE_MIN) continue;
+    const d = dist2(a.pos, u.pos);
+    if (d < gd && d <= (SHARE_R + u.radius) ** 2) { gd = d; g = a; }
+  }
+  if (!g) return dmg;
+  const take = dmg * SHARE_PART;
+  damageUnit(s, ctx, g, take, null); // 수호기의 장갑·덜 맞기가 그대로 든다
+  addPan(s, 'player', 'left', take); // 대신 진 짐은 왼쪽 접시에 한 번 더
+  auTally(s, 'shared', take);
+  if (s.time - (s.auShareFx ?? -9) > 0.2) {
+    s.auShareFx = s.time;
+    for (let k = 1; k <= 2; k++) emit(s, 'ember', { x: u.pos.x + (g.pos.x - u.pos.x) * k / 3, y: u.pos.y + (g.pos.y - u.pos.y) * k / 3 }, SCALES_GOLD, { life: 0.35, size: 2.4 });
+    emit(s, 'ring', g.pos, SCALES_GOLD, { life: 0.3, size: g.radius * 2.8 });
+  }
+  return dmg - take;
+}
+
+/** 빚 받아 내기: 왼쪽 접시 무게를 빚진 적에게 빚진 만큼 나눠 돌려준다. 장부는 비운다 */
+function collectDebts(s: BattleState, ctx: BattleCtx, m: ScalesMech, who: MechanicOwner, k: number): number {
+  const p = pansOf(s, who);
+  const book = s.auDebt ?? {};
+  s.auDebt = {};
+  const debtors: Array<{ e: UnitState; d: number }> = [];
+  for (const e of s.units) {
+    const d = book[e.uid];
+    if (d && e.side === 'enemy' && e.hp > 0) debtors.push({ e, d });
+  }
+  if (!p || !debtors.length) return 0;
+  const total = Math.min(p.cap, p.left) * DEBT_MUL * k;
+  const sum = debtors.reduce((a, x) => a + x.d, 0);
+  debtors.sort((a, b) => b.d - a.d || a.e.uid - b.e.uid);
+  quiet++;
+  try {
+    debtors.forEach(({ e, d }, i) => {
+      const dmg = Math.min(d * DEBT_EACH, (total * d) / sum) * (isBoss(e) ? m.bossMul : 1);
+      damageUnit(s, ctx, e, dmg, null);
+      if (i < DEBT_RAYS) ray(s, e);
+      else emit(s, 'spark', e.pos, SCALES_GOLD, { count: 4, speed: 90, life: 0.3, size: 2.2 });
+    });
+  } finally { quiet--; }
+  sound(s, 'shotRail', debtors[0].e.pos);
+  auTally(s, 'debtors', debtors.length);
+  return debtors.length;
+}
+
+/** 무게 싣기: 접시가 조금씩 빠지고, 찬 만큼 내 병력에 공격력 · 덜 맞기를 싣는다 (0.5초마다) */
+function loadWeight(s: BattleState, who: MechanicOwner, p: Pans): void {
+  const dt = s.time - (p.loadT ?? s.time);
+  p.loadT = s.time;
+  if (dt > 0) { p.left = Math.max(0, p.left - p.cap * LOAD_DRAIN * dt); p.right = Math.max(0, p.right - p.cap * LOAD_DRAIN * dt); }
+  if (s.time < (p.loadAt ?? 0)) return;
+  p.loadAt = s.time + 0.5;
+  const fl = Math.round(Math.min(1, p.left / p.cap) * LOAD_STEPS) / LOAD_STEPS;
+  const fr = Math.round(Math.min(1, p.right / p.cap) * LOAD_STEPS) / LOAD_STEPS;
+  const mods = [
+    ...(fr > 0 ? [{ stat: 'attackDamage' as const, op: 'mul' as const, value: fr * LOAD_ATK }] : []),
+    ...(fl > 0 ? [{ stat: 'damageTaken' as const, op: 'mul' as const, value: -fl * LOAD_GUARD }] : []),
+  ];
+  const glow = Math.floor(s.time * 2) % 3 === 0;
+  for (const u of s.units) {
+    if (u.controller !== who || u.hp <= 0 || isStructure(u)) continue;
+    const had = u.buffs.find((b) => b.key === LOAD_KEY);
+    const same = had && had.modifiers.length === mods.length && had.modifiers.every((x, i) => x.stat === mods[i].stat && x.value === mods[i].value);
+    if (same) { had.until = s.time + 0.8; }
+    else {
+      u.buffs = u.buffs.filter((b) => b.key !== LOAD_KEY);
+      if (mods.length) u.buffs.push({ key: LOAD_KEY, until: s.time + 0.8, modifiers: mods });
+      const def = unitById.get(u.defId);
+      if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+    }
+    // 실린 무게: 오른쪽은 금빛, 왼쪽은 흰빛 불씨가 몸 위로 떠오른다
+    if (glow && (fr >= 0.5 || fl >= 0.5) && (u.uid + Math.floor(s.time * 2)) % 2 === 0) {
+      emit(s, 'ember', u.pos, fr >= fl ? SCALES_GOLD : SCALES_LIGHT, { count: 1 + Math.round(Math.max(fr, fl)), speed: 26, life: 0.7, size: 2.2, dir: -Math.PI / 2, spread: 0.6 });
+    }
+  }
+  if (fr + fl > 0) auTally(s, 'loadSec', 0.5 * (fr + fl) / 2);
+}

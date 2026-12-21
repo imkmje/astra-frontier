@@ -84,6 +84,7 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
         : { key: 'net-charge', now: false, title: '오드라의 고유 장치: 지하 갱도', text: '[지하 갱도] 막대가 다 차면 굴 입구를 팔 수 있어요. 입구를 두 개 이상 파 두면 병력이 땅속으로 빠르게 오갑니다. 심층족 병력은 2초 동안 가만히 있으면 땅속에 숨습니다.' };
     case 'scales': {
       const p = s.mechanic.scales;
+      if (s.loadout.doctrineId === 'au_docVerdict') return { key: 'scales-load', now: false, title: '무게 싣기 교리', text: '천칭 접시를 비우지 않습니다. 접시가 찬 만큼 내 병력이 세지고(오른쪽: 공격력, 왼쪽: 덜 맞기), 싸움을 멈추면 접시가 조금씩 빠집니다.' };
       const full = !!p && (p.left >= p.cap - 1e-6 || p.right >= p.cap - 1e-6);
       return full
         ? { key: 'scales-ready', now: true, title: '천칭 접시가 찼습니다', text: '깜빡이는 [천칭] 버튼을 누르세요. 왼쪽 접시(받은 피해)를 비우면 내 병력이 모두 회복하고 보호막을 두르고, 오른쪽 접시(준 피해)를 비우면 가장 무거운 적 셋에게 빛이 내립니다.' }
@@ -110,6 +111,7 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
         ? { key: 'mirror-ready', now: true, title: '거울판 준비 완료', text: '깜빡이는 [거울판]을 누른 뒤, 적 궁수·포병이 쏘아 대는 쪽 아군 바로 앞을 누르세요. 거울판 곁의 아군을 노린 화살과 포탄은 거울판이 대신 받아 쏜 적에게 돌려보냅니다. 내 궁수와 성상이 거울판 곁의 적을 쏘면 빛이 한 번 더 튑니다.' }
         : { key: 'mirror-charge', now: false, title: '세실리아의 고유 장치: 거울판', text: '[거울판] 버튼 왼쪽 위 칸이 모아 둔 거울판이에요(15초마다 하나, 둘까지). 거울판은 30초 서 있고, 금이 다섯 번 가면 깨집니다. 금이 많이 갔으면 [거울 닦기]로 지울 수 있어요.' };
     case 'verdict':
+      if (s.loadout.doctrineId === 'cn_docEvidence') return { key: 'verdict-auto', now: false, title: '즉결 심판 교리', text: '판결을 손으로 쓰지 않습니다. 봉인 서기와 증거 제출로 적에게 증거를 5겹 쌓으면 그 적에게 8초마다 하나씩 저절로 판결이 기입됩니다(한 번에 둘까지).' };
       return (s.mechanic.verdictCharges ?? 0) >= 1
         ? { key: 'verdict-ready', now: true, title: '판결 기입 준비 완료', text: '깜빡이는 [판결 기입]을 누른 뒤, 체력이 많은 적을 누르세요. 10초 동안 그 적은 더 아프게 맞고, 시간이 다 되면 최대 체력의 25%를 한꺼번에 잃습니다. 봉인 서기가 먼저 쏘아 증거를 쌓아 두면 판결이 더 무겁습니다.' }
         : { key: 'verdict-charge', now: false, title: '카논의 고유 장치: 판결 기입', text: '[판결 기입] 버튼 왼쪽 위 마름모가 차면 판결을 쓸 수 있어요(20초마다 하나, 둘까지 모아 둠). 판결이 내려진 뒤 5초 안에 그 적이 쓰러지면 충전을 조금 돌려받습니다.' };

@@ -57,15 +57,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'verdictRecord', op: 'add', value: 0.3 }],
   },
   doctrines: [
-    { id: 'cn_docSevere', name: '엄벌 교리', unlockLevel: 6,
-      description: '기록 보존 대신: 판결이 내려질 때 잃는 최대 체력이 5%p 더 큽니다(보스는 2.5%p).',
-      modifiers: [{ stat: 'verdictPct', op: 'add', value: 0.05 }] },
-    { id: 'cn_docSwift', name: '속기 교리', unlockLevel: 10,
-      description: '기록 보존 대신: 판결 기입 충전이 25% 빨라지고, 판결 뒤 쓰러진 적이 돌려주는 충전은 10%입니다.',
-      modifiers: [{ stat: 'mechCharge', op: 'mul', value: 0.25 }, { stat: 'verdictRecord', op: 'add', value: 0.1 }] },
-    { id: 'cn_docEvidence', name: '증거 우선 교리', unlockLevel: 15,
-      description: '기록 보존 대신: 증거 한 겹이 판결에 더하는 몫이 3%p가 되고(보스는 절반), 카논의 병력 공격력 +5%.',
-      modifiers: [{ stat: 'verdictEvidence', op: 'add', value: 0.01 }, { stat: 'attackDamage', op: 'mul', value: 0.05, filter: MINE }] },
+    // 교리 개편: 수치 대신 판결을 쓰는 방식이 바뀐다 (규칙은 engine/canonDoc.ts · verdict.ts, id 로 갈라 넣는다)
+    { id: 'cn_docSevere', name: '접근 금지', unlockLevel: 6,
+      description: '기록 보존 대신: 판결이 기입된 적은 판결이 내려질 때까지 40% 느려지고 공격력이 30% 줄어듭니다(보스는 절반). 기지로 밀려드는 큰 적을 붙잡아 두세요. 그 대신 판결이 내려질 때 잃는 최대 체력이 10%p 적습니다(25% → 15%, 보스 12% → 7%).',
+      modifiers: [] },
+    { id: 'cn_docSwift', name: '공범 처벌', unlockLevel: 10,
+      description: '기록 보존 대신: 판결이 내려질 때 그 적 곁(160)의 다른 적들도 같은 판결의 절반을 받습니다(증거 몫 빼고, 보스는 보스 몫의 절반). 뭉친 적 한가운데에 판결을 쓰세요. 그 대신 판결 충전이 20% 느려집니다.',
+      modifiers: [{ stat: 'mechCharge', op: 'mul', value: -0.2 }] },
+    { id: 'cn_docEvidence', name: '즉결 심판', unlockLevel: 15,
+      description: '기록 보존 대신: 판결을 손으로 쓰지 않습니다(판결이 모이지 않음). 그 대신 증거가 5겹 쌓인 적에게 8초마다 하나씩 저절로 판결이 기입됩니다(한 번에 둘까지, 6초 뒤 내려짐). 저절로 쓴 판결은 증거를 다 써서 최대 체력 15%(보스 7%)만 덜어 냅니다. 봉인 서기와 증거 제출로 증거를 쌓으세요.',
+      modifiers: [] },
   ],
   units: [
     {

@@ -48,15 +48,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'maxShield', op: 'add', value: 15, filter: MINE }],
   },
   doctrines: [
-    { id: 'hel_docBurn', name: '작열 교리', unlockLevel: 6,
-      description: '광휘 대신: 헬리아 병력의 공격력이 8% 늘어납니다.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08, filter: MINE }] },
-    { id: 'hel_docHalo', name: '후광 교리', unlockLevel: 10,
-      description: '광휘 대신: 헬리아 병력의 보호막 회복이 초당 4 더 빠릅니다.',
-      modifiers: [{ stat: 'shieldRegen', op: 'add', value: 4, filter: MINE }] },
-    { id: 'hel_docZenith', name: '천정 교리', unlockLevel: 15,
-      description: '광휘 대신: 헬리아 병력의 사거리 +8%, 공격 속도 +6%.',
-      modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.08, filter: MINE }, { stat: 'attackCooldown', op: 'mul', value: -0.06, filter: MINE }] },
+    // 교리 개편: 수치 대신 집광 렌즈 빛의 원이 하는 일이 바뀐다 (규칙은 engine/heliaDoc.ts, id 로 갈라 넣는다)
+    { id: 'hel_docBurn', name: '한낮 진지 교리', unlockLevel: 6,
+      description: '광휘 대신: 빛의 원이 한자리에 머물수록 넓어집니다. 옮긴 직후에는 반지름 132(보통의 60%)로 좁지만, 10초마다 22씩 넓어져 80초 뒤 308(140%)까지 커집니다. 다시 옮기면 처음처럼 좁아집니다. 싸울 자리를 정해 버티세요.',
+      modifiers: [] },
+    { id: 'hel_docHalo', name: '타오르는 초점 교리', unlockLevel: 10,
+      description: '광휘 대신: 빛을 한 점에 모아, 원 안의 내 병력을 강하게 하는 대신 원 안의 적을 태웁니다(초당 30 피해, 보스 절반). 원은 반지름 143(보통의 65%)으로 좁아지고, 충전이 18초에서 8초로 빨라져 자주 옮길 수 있습니다. 적 무리 위로 초점을 옮기세요.',
+      modifiers: [] },
+    { id: 'hel_docZenith', name: '행군하는 빛 교리', unlockLevel: 15,
+      description: '광휘 대신: 렌즈를 손으로 옮길 수 없는 대신, 빛의 원이 내 병력 무리(싸우는 병력이 셋 이상이면 그 무리)를 저절로 따라다닙니다(초당 90). 그 대신 원이 반지름 165(보통의 75%)로 좁아집니다.',
+      modifiers: [] },
   ],
   units: [
     {

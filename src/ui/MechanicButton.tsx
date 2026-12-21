@@ -33,6 +33,10 @@ import { lxDoctrine } from '../engine/lennoxDoc';
 import { fortOn, sanctumAlwaysCharges } from '../engine/linneaDoc';
 import { echButtonSub, echRaiseMech } from '../engine/echoDoc';
 import { oyBellMech, oyDoctrine } from '../engine/oyeonDoc';
+import { duelLabel } from '../engine/veloDoc';
+import { helDoctrine } from '../engine/heliaDoc';
+import { noxDoctrine } from '../engine/noxDoc';
+import { fxDoctrine } from '../engine/fornaxDoc';
 import { SHIP_ACTIONS, SHIP_LABEL, setShipPick, shipOf, shipPickOf, activeBlizzard, activeEclipse, activeHunt, activeSanctum, activeSpring, activeFurnace, liveNests, mechanicOf, raisedUnits, siegeSummary, overdriveOf, suitHero, useOverdrive, duelOf, useDuel } from '../engine/mechanics';
 import type { BattleState } from '../engine/types';
 import { josa } from '../engine/josa';
@@ -111,13 +115,18 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
   } else if (m.type === 'duel') {
     const du = duelOf(s);
     const hero = suitHero(s, m);
-    title = du.active > 0 ? '결투 중' : '결투 선포';
+    const lb = duelLabel(s, m); // 벨로 교리: 도발 · 연속 결투 · 사냥 선포
+    title = du.active > 0 ? (lb.title === '사냥 선포' ? '사냥 중' : '결투 중') : lb.title;
     ready = !!hero && du.active <= 0 && du.wait <= 0;
-    fill = du.active > 0 ? du.active / m.duration : 1 - du.wait / m.cooldown;
+    fill = du.active > 0 ? du.active / lb.dur : 1 - Math.min(1, du.wait / lb.cd);
     sub = !hero ? '벨로 회복 중' : du.active > 0 ? `${Math.ceil(du.active)}초 남음` : ready ? `준비 · 승리 ${du.wins}` : `${Math.ceil(du.wait)}초 뒤`;
     onClick = () => {
       const r = useDuel(s);
-      if (r.ok) { const t = duelOf(s).target; onToast(`결투 선포! 상대: ${t ? unitById.get(t.defId)?.name ?? '적' : '적'}. 쓰러뜨리면 체력 회복과 사기 상승`); return; }
+      if (r.ok) {
+        const t = duelOf(s).target, nm = t ? unitById.get(t.defId)?.name ?? '적' : '적';
+        onToast(lb.title === '도발' ? '도발! 곁의 적이 벨로만 노립니다' : lb.title === '사냥 선포' ? `사냥 선포! 표적: ${nm}. 모든 병력이 더 세게 칩니다` : `결투 선포! 상대: ${nm}. 쓰러뜨리면 ${lb.title === '연속 결투' ? '곧바로 다음 상대와 결투' : '체력 회복과 사기 상승'}`);
+        return;
+      }
       if (r.reason === 'noTitan') onToast('벨로가 회복 중입니다. 기지에서 다시 나오면 쓸 수 있습니다');
       else if (r.reason === 'noTarget') onToast('벨로 곁에 결투할 적이 없습니다. 적에게 다가간 뒤 누르세요');
       else if (du.active > 0) onToast('이미 결투 중입니다');
@@ -277,11 +286,13 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
       onAim();
     };
   } else if (m.type === 'solarLens') {
-    title = '렌즈 옮기기';
-    fill = s.mechanic.charge;
-    ready = s.mechanic.charge >= 1;
-    sub = ready ? '옮길 수 있음' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
+    const hd = helDoctrine(s); // 헬리아 교리: 타오르는 초점은 적을 태우고, 행군하는 빛은 저절로 따라간다
+    title = hd === 'march' ? '행군하는 빛' : hd === 'burn' ? '초점 옮기기' : '렌즈 옮기기';
+    fill = hd === 'march' ? 1 : s.mechanic.charge;
+    ready = hd !== 'march' && s.mechanic.charge >= 1;
+    sub = hd === 'march' ? '무리를 따라감' : ready ? '옮길 수 있음' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
     onClick = () => {
+      if (hd === 'march') { onToast('빛의 원이 내 병력 무리를 저절로 따라다닙니다'); return; }
       if (!ready) { onToast('렌즈 충전 중입니다. 막대가 다 차면 빛의 원을 옮길 수 있습니다'); return; }
       onAim();
     };
@@ -307,11 +318,14 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
       onAim();
     };
   } else if (m.type === 'eclipse') {
-    const e = activeEclipse(s);
-    title = '일식';
-    fill = e ? (e.until - s.time) / m.duration : s.mechanic.charge;
+    // 녹스 교리: 기나긴 밤은 끝나지 않고(충전이 차면 옮긴다), 새벽 섬광·그늘 사냥은 지속이 다르다
+    const nd = noxDoctrine(s), night = nd === 'night';
+    const live = activeEclipse(s);
+    const e = night ? null : live;
+    title = nd === 'hunt' ? '그늘 사냥' : '일식';
+    fill = e ? (e.until - s.time) / (e.from !== undefined ? e.until - e.from : m.duration) : s.mechanic.charge;
     ready = !e && s.mechanic.charge >= 1;
-    sub = e ? `어둠 ${Math.ceil(e.until - s.time)}초` : ready ? '드리울 수 있음' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
+    sub = e ? `어둠 ${Math.ceil(e.until - s.time)}초` : ready ? (live ? '옮길 수 있음' : '드리울 수 있음') : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
     onClick = () => {
       if (e) { onToast('일식이 이미 드리워져 있습니다. 끝나면 다시 충전됩니다'); return; }
       if (!ready) { onToast('일식 충전 중입니다'); return; }
@@ -612,7 +626,9 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     ready = n + 1e-9 >= m.costPer && !!u;
     fill = Math.min(1, n / Math.max(1, cost));
     title = `별 조각 ${Math.floor(n)}`;
-    sub = u ? `다음 ${cost} · ${(u.forgeTier ?? 0) + 1}단계` : '벼릴 병력 없음';
+    const army = fxDoctrine(s) === 'army'; // 포르낙스 「두루 벼리기」 교리: 군 단계
+    const nextTier = army ? (s.mechanic.forgeArmy ?? 0) + 1 : (u?.forgeTier ?? 0) + 1;
+    sub = u ? `다음 ${cost} · ${army ? '군 ' : ''}${nextTier}단계` : '벼릴 병력 없음';
     onClick = () => {
       if (!u) { onToast('벼릴 내 병력이 없습니다'); return; }
       if (n + 1e-9 < m.costPer) { onToast(`별 조각이 모자랍니다 (${Math.floor(n)}/${m.costPer}). 내 병력 곁에서 적이 쓰러지면 조각이 생깁니다`); return; }
@@ -620,7 +636,7 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     };
     onHold = () => {
       const r = autoForge(s, 'player');
-      if (r.ok) { onToast(`${unitById.get(u!.defId)?.name ?? '병력'} ${(u!.forgeTier ?? 0) + 1}단계로 벼립니다`); return; }
+      if (r.ok) { onToast(army ? `군 전체를 ${nextTier}단계로 벼렸습니다` : `${unitById.get(u!.defId)?.name ?? '병력'} ${nextTier}단계로 벼립니다`); return; }
       onToast(r.reason === 'shards' ? `별 조각이 모자랍니다 (${Math.floor(n)}/${cost})` : '벼릴 병력이 없습니다');
     };
   } else if (m.type === 'tempo') {

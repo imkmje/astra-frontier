@@ -13,7 +13,6 @@ const HERO = 'vlo_knight';
 const IDS = ['vlo_squire', 'vlo_archer', 'vlo_rider'];
 const MINE: UnitFilter = { unitIds: IDS };
 const ME: UnitFilter = { unitIds: [HERO] };
-const ALL: UnitFilter = { unitIds: [...IDS, HERO] };
 const EMBER = '#ffb347';
 
 const commander: CommanderDef = {
@@ -97,15 +96,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.08, filter: ME }, { stat: 'armor', op: 'add', value: 1, filter: MINE }],
   },
   doctrines: [
-    { id: 'vlo_docRetinue', name: '시종단 교리', unlockLevel: 6,
-      description: '기사의 맹세 대신: 벨로 병력의 최대 체력 +12%, 공격력 +8%.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: MINE }, { stat: 'attackDamage', op: 'mul', value: 0.08, filter: MINE }] },
-    { id: 'vlo_docBlade', name: '달군 칼날 교리', unlockLevel: 10,
-      description: '기사의 맹세 대신: 벨로 공격력 +18%, 흡혈 +5%p. 대신 받는 피해가 줄지 않습니다.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.18, filter: ME }, { stat: 'lifesteal', op: 'add', value: 0.05, filter: ME }] },
-    { id: 'vlo_docOrder', name: '기사단 교리', unlockLevel: 15,
-      description: '기사의 맹세 대신: 벨로와 병력 모두 받는 피해 -6%, 이동 속도 +8%.',
-      modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.06, filter: ALL }, { stat: 'moveSpeed', op: 'mul', value: 0.08, filter: ALL }] },
+    // 교리 개편: 수치 대신 「결투 선포」 버튼이 하는 일이 바뀐다 (규칙은 engine/veloDoc.ts, id 로 갈라 넣는다)
+    { id: 'vlo_docRetinue', name: '방패 서약 교리', unlockLevel: 6,
+      description: '기사의 맹세 대신: 결투 선포가 도발로 바뀝니다. 누르면 벨로 곁(220)의 적(보스 제외)이 모두 5초 동안 벨로만 노리고, 그동안 벨로가 받는 피해가 25% 줄어듭니다. 대기 45초 → 40초. 그 대신 결투의 이득(상대에게 두 배 피해, 승리 보상)은 없습니다. 벨로가 맞는 동안 병력이 치게 하세요.',
+      modifiers: [] },
+    { id: 'vlo_docBlade', name: '연속 결투 교리', unlockLevel: 10,
+      description: '기사의 맹세 대신: 결투가 12초에서 6초로 짧아집니다. 상대를 쓰러뜨리면 쉬지 않고 곁의 다음 적과 곧바로 결투를 잇고, 이길 때마다 체력 10%를 되찾습니다. 그 대신 승리의 큰 회복(30%)·대기시간 반환·사기 상승이 없고, 사슬이 끊기면 30초를 쉽니다.',
+      modifiers: [] },
+    { id: 'vlo_docOrder', name: '사냥 선포 교리', unlockLevel: 15,
+      description: '기사의 맹세 대신: 벨로가 혼자 결투하지 않고, 곁(320)의 가장 센 적에게 12초 동안 낙인을 찍습니다. 낙인 찍힌 적은 내 모든 병력에게 1.5배로 맞고, 그 곁(300)의 내 병력이 모두 그 적을 노립니다. 쓰러뜨리면 곁의 아군 모두 체력 15%를 되찾고 사기가 오릅니다. 그 대신 벨로는 다른 적에게 덜 맞지 않습니다.',
+      modifiers: [] },
   ],
   units: [
     {

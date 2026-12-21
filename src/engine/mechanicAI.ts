@@ -26,8 +26,12 @@ import { PULL_MORE, magDocOf, pullAllTargets } from './magnaDoc';
 import { orrDocOf } from './orrDoc';
 import { ionDocOf } from './ionDoc';
 import { chaDocOf, pourSpot } from './charonDoc';
+import { helDocOf, lensSpot } from './heliaDoc';
 import { layTrack, railDist2, railStartValid, trackOf, trainOf } from './railway';
 import { verdictCandidates } from './verdict';
+import { auDocOf } from './aureaDoc';
+import { ACC_PART, accomplices, cnDocOf } from './canonDoc';
+import { exmDocOf, savePlan } from './exmachinaDoc';
 import { autoForgeTarget, forgeCostOf, forgeUnit } from './forge';
 import { shiftWanted, useShift } from './janu';
 import { planAvalanche } from './avalanche';
@@ -212,6 +216,7 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     }
     case 'phaseGate': case 'solarLens': {
       if (st.charge < 1) return false;
+      if (m.type === 'solarLens' && helDocOf(s, who)) return use(lensSpot(s, who, st, m.radius)); // 헬리아 교리: 머무르거나 · 적 무리에 · 옮기지 않음
       // 적과 맞붙은 병력이 있으면 그 무리 가운데, 없으면 병력 전체 가운데
       const fighting = mine.filter((u) => enemyNear(s, u.pos, 320));
       return use(centroid(fighting.length >= 3 ? fighting : mine));
@@ -303,6 +308,8 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       // 다친 아군(체력 60% 미만)이 3기 이상 모인 곳에 적이 2 이상 붙어 있으면 그 자리로 내려앉는다
       const hero = suitHero(s, m, who);
       if (!hero || st.charge < 1 || st.descent) return false;
+      // 엑스마키나 「구원 강림」 교리: 다친 아군이 모인 싸움터가 먼저, 없으면 평소처럼 적 무리로
+      if (exmDocOf(s, who) === 'save' && use(savePlan(s, hero, m.maxDistance, m.radius))) return true;
       const reach = m.maxDistance;
       const foes = s.units.filter((e) => e.side !== hero.side && e.hp > 0 && d2(e.pos, hero.pos) < reach * reach);
       let best: Vec2 | null = null, score = 0;
@@ -392,7 +399,10 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       const near = raiders.length ? raiders : cands;
       const healthy = near.filter((e) => e.hp > e.stats.maxHp * 0.3);
       const pool = healthy.length ? healthy : near;
-      const worth = (e: UnitState): number => e.stats.maxHp * (unitById.get(e.defId)?.tags.includes('boss') ? m.bossPct : m.pct);
+      const one = (e: UnitState): number => e.stats.maxHp * (unitById.get(e.defId)?.tags.includes('boss') ? m.bossPct : m.pct);
+      // 카논 「공범 처벌」 교리: 곁에 함께 벌받을 적이 많은 쪽
+      const acc = cnDocOf(s, who) === 'accomplice';
+      const worth = (e: UnitState): number => one(e) + (acc ? accomplices(s, e).reduce((a, x) => a + one(x) * ACC_PART, 0) : 0);
       const pick = pool.reduce((a, b) => (worth(b) > worth(a) || (worth(b) === worth(a) && b.uid < a.uid) ? b : a));
       return useMechanicAt(s, ctx, pick.pos, who).ok;
     }
@@ -493,7 +503,11 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     case 'scales': {
       // (5.15) 천칭: 왼쪽은 내 병력이 여럿 다쳤을 때, 오른쪽은 싸움 중이면 곧바로 비운다
       let used = false;
-      if (panFull(s, who, 'left')) {
+      const auDoc = auDocOf(s, who); // 아우레아 교리: 무게 싣기는 비우지 않고, 빚 받아 내기는 빚진 적이 살아 있으면 곧바로
+      if (auDoc === 'load') return false;
+      if (auDoc === 'debt' && panFull(s, who, 'left')) {
+        if (s.units.some((e) => e.side === 'enemy' && e.hp > 0 && (s.auDebt?.[e.uid] ?? 0) > 0)) used = releaseScales(s, ctx, who, 'left').ok;
+      } else if (panFull(s, who, 'left')) {
         const hurt = mine.filter((u) => u.hp < u.stats.maxHp * 0.7);
         const lost = mine.reduce((a, u) => a + (u.stats.maxHp - u.hp), 0), max = mine.reduce((a, u) => a + u.stats.maxHp, 0);
         if (hurt.length >= 3 || lost > max * 0.15 || mine.some((u) => u.hp < u.stats.maxHp * 0.3)) used = releaseScales(s, ctx, who, 'left').ok || used;

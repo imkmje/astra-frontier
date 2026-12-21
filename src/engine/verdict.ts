@@ -16,6 +16,7 @@ import { keyedBuff } from './fear';
 import { emit, sound } from './fx';
 import { mechanicOf, mstate, nearFriendly } from './mechanics';
 import { resolveGlobal } from './stats';
+import { ACC_PART, AUTO_BOSS, AUTO_GAP, AUTO_MAX, AUTO_PCT, AUTO_SEC, AUTO_STACKS, HOLD_LESS, accomplices, cnDocOf, cnTally, holdMarked } from './canonDoc';
 import type { BattleState, CommanderMechanic, MechanicOwner, MechanicState, UltSpecial, UnitState, VerdictMark, Vec2 } from './types';
 
 export type VerdictMech = Extract<CommanderMechanic, { type: 'verdict' }>;
@@ -132,7 +133,32 @@ export function addVerdictCharge(s: BattleState, who: MechanicOwner, amount: num
 
 /** 매 틱 (mechanics.updateMechanicsTick, 충전을 올린 뒤) */
 export function updateVerdictMech(s: BattleState, m: VerdictMech, who: MechanicOwner): void {
+  if (cnDocOf(s, who) === 'auto') { autoVerdicts(s, m, who); return; }
   settle(mstate(s, who), m.maxCharges);
+}
+
+/** 카논 「즉결 심판」 교리: 충전은 모이지 않고, 증거가 가득 쌓인 적에게 저절로 판결을 쓴다 (0.25초마다, 무거운 적부터) */
+function autoVerdicts(s: BattleState, m: VerdictMech, who: MechanicOwner): void {
+  const st = mstate(s, who);
+  st.verdictCharges = 0; st.charge = 0;
+  if (s.time < (st.autoVerdictAt ?? 0)) return;
+  st.autoVerdictAt = s.time + 0.25;
+  if (s.time < (st.autoVerdictNext ?? 0)) return;
+  let live = (s.verdicts ?? []).filter((x) => x.auto && x.who === who).length;
+  if (live >= AUTO_MAX) return;
+  const ready = s.units.filter((u) => markable(s, u) && evidenceStacks(s, u) >= AUTO_STACKS - 1e-9)
+    .sort((a, b) => b.stats.maxHp - a.stats.maxHp || a.uid - b.uid);
+  for (const u of ready) {
+    if (live >= AUTO_MAX) break;
+    inscribe(s, u, {
+      who, start: s.time, until: s.time + AUTO_SEC, vuln: m.vuln, pct: AUTO_PCT, bossPct: AUTO_BOSS, auto: true, // 증거는 기입하는 데 쓰였으니 몫이 없다
+      reach: m.transferRadius,
+    });
+    live++;
+    st.autoVerdictNext = s.time + AUTO_GAP; // 다음 즉결은 잠시 뒤 (한 번에 하나씩)
+    cnTally(s, 'auto');
+    break;
+  }
 }
 
 /** 판결 하나를 기입한다 */
@@ -151,6 +177,8 @@ function inscribe(s: BattleState, u: UnitState, mk: Omit<VerdictMark, 'id' | 'ui
 export function markVerdict(s: BattleState, ctx: BattleCtx, pos: Vec2, who: MechanicOwner = 'player'): { ok: true; uid: number } | { ok: false; reason: 'none' | 'charge' | 'range' | 'noTarget' } {
   const m = verdictMech(s, who);
   if (!m) return { ok: false, reason: 'none' };
+  const doc = cnDocOf(s, who); // 카논 교리 (canonDoc.ts)
+  if (doc === 'auto') return { ok: false, reason: 'charge' };
   const st = mstate(s, who);
   const have = st.verdictCharges ?? 0;
   if (have < 1) return { ok: false, reason: 'charge' };
@@ -159,8 +187,9 @@ export function markVerdict(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Mech
   if (have >= m.maxCharges) st.charge = 0; // 가득 모였던 동안 멈춰 있던 충전을 다시 시작한다
   st.verdictCharges = have - 1;
   const mods = s.modifiers[who] ?? [];
-  const bonus = resolveGlobal('verdictPct', 0, mods);
+  const bonus = resolveGlobal('verdictPct', 0, mods) - (doc === 'hold' ? HOLD_LESS : 0);
   inscribe(s, t, {
+    ...(doc === 'hold' ? { hold: true } : doc === 'accomplice' ? { accomplice: true } : {}),
     who, start: s.time, until: s.time + m.duration, vuln: m.vuln, pct: m.pct + bonus, bossPct: m.bossPct + bonus / 2,
     evidence: { per: m.evidencePer + resolveGlobal('verdictEvidence', 0, mods), max: m.evidenceMax, bossMul: m.evidenceBossMul },
     reach: m.transferRadius,
@@ -184,6 +213,20 @@ function land(s: BattleState, ctx: BattleCtx, mk: VerdictMark, u: UnitState): vo
     st.verdictsLanded = (st.verdictsLanded ?? 0) + 1;
   }
   const maxHp = Number.isFinite(u.stats.maxHp) ? u.stats.maxHp : 0;
+  // 카논 「공범 처벌」 교리: 곁의 다른 적도 같은 판결의 일부를 받는다 (증거 몫 빼고)
+  if (mk.accomplice) {
+    const near = accomplices(s, u);
+    for (const e of near) {
+      const mh = Number.isFinite(e.stats.maxHp) ? e.stats.maxHp : 0;
+      const esh = e.shield;
+      e.shield = 0;
+      damageUnit(s, ctx, e, mh * (isBoss(e) ? mk.bossPct : mk.pct) * ACC_PART, null, 999);
+      if (e.hp > 0) e.shield = esh;
+      emit(s, 'spark', at, VERDICT_GOLD, { count: 3, speed: 260, life: 0.3, size: 2, dir: Math.atan2(e.pos.y - at.y, e.pos.x - at.x), spread: 0.08 });
+      emit(s, 'ring', e.pos, VERDICT_GOLD, { life: 0.4, size: e.radius * 3 });
+    }
+    cnTally(s, 'accomplice', near.length);
+  }
   const sh = u.shield;
   u.shield = 0;
   damageUnit(s, ctx, u, maxHp * pct, null, 999);
@@ -252,6 +295,7 @@ export function updateVerdicts(s: BattleState, ctx: BattleCtx): void {
   // 인장 수호자 · 낭독 사제: 기입된 적이 곁에 있는가 (0.25초마다)
   if (!s.verdicts?.length || s.time < (s.verdictAuraAt ?? 0)) return;
   s.verdictAuraAt = s.time + AURA_EVERY;
+  holdMarked(s, s.verdicts); // 카논 「접근 금지」 교리
   const marked = s.verdicts.map((m) => s.units.find((x) => x.uid === m.uid)).filter((x): x is UnitState => !!x && x.hp > 0);
   const near = (p: Vec2, r: number) => marked.some((e) => dist2(e.pos, p) <= (r + e.radius) ** 2);
   for (const u of s.units) {

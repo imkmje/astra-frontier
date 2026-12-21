@@ -141,6 +141,9 @@ import { TRAIL_R, dropTrail, skaDoctrine, trapStep } from './skadiDoc';
 import { docMechanic } from './docMechanic';
 import { dashChain } from './halvarDoc';
 import { fortMove, fortOn, marchSanctum, sanctumAlwaysCharges } from './linneaDoc';
+import { CHAIN_DUR, CHAIN_HEAL, CHAIN_REST, HUNT_PICK as VLO_HUNT_PICK, guardShout, huntTick, startHunt, vloDocOf } from './veloDoc';
+import { burnLens, lensAimRadius, lensBuffs, lensMovable, lensMoved, lensRechargeMul, lensTick } from './heliaDoc';
+import { castEclipse, dawnBurst, followEclipse, huntMark, noxAlwaysCharge, noxDocOf, noxRadius, noxRechargeMul } from './noxDoc';
 
 /** who 의 사령관 고유 장치 정의 (AI 아군이 없으면 undefined) */
 export function mechanicOf(s: BattleState, who: MechanicOwner = 'player'): CommanderMechanic | undefined {
@@ -180,11 +183,11 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'biomass') return m.radius;
   if (m?.type === 'phaseGate') return m.radius;
   if (m?.type === 'reassemble') return m.radius;
-  if (m?.type === 'solarLens') return m.radius;
+  if (m?.type === 'solarLens') return lensAimRadius(s, who, m.radius); // 헬리아 교리는 반지름이 다르다 (옮긴 직후 반지름)
   if (m?.type === 'echoClone') return m.radius;
   if (m?.type === 'spawnNest') return m.creepStart;
   if (m?.type === 'rewind') return m.radius;
-  if (m?.type === 'eclipse') return m.radius;
+  if (m?.type === 'eclipse') return noxRadius(s, who, m.radius); // 녹스 교리는 반지름이 다르다
   if (m?.type === 'blizzard') return m.radius;
   if (m?.type === 'iceHunt') return m.radius;
   if (m?.type === 'magnet') return m.radius;
@@ -225,7 +228,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'biomass') return st.charge >= 1 && mutableIn(s, pos, m.radius, who).length > 0;
   if (m?.type === 'phaseGate') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'reassemble') return st.charge >= 1 && wrecksIn(s, pos, m.radius, who).length > 0;
-  if (m?.type === 'solarLens') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
+  if (m?.type === 'solarLens') return st.charge >= 1 && lensMovable(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who); // 헬리아 「행군하는 빛」 교리는 옮길 수 없다
   if (m?.type === 'echoClone') return st.charge >= 1 && echoSources(s, pos, m.radius, who).length > 0;
   if (m?.type === 'spawnNest') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'rewind') {
@@ -497,6 +500,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     if (st.charge < 1) return { ok: false, reason: 'charge' };
     if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
     st.lens = { x: pos.x, y: pos.y };
+    lensMoved(s, st, who); // 헬리아 교리 (heliaDoc.ts)
     st.charge = 0;
     emit(s, 'flash', pos, SUN_COLOR, { life: 0.3, size: m.radius * 1.4 });
     emit(s, 'ring', pos, SUN_COLOR, { life: 0.8, size: m.radius * 2.2 });
@@ -520,9 +524,9 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'eclipse') {
     if (st.charge < 1) return { ok: false, reason: 'charge' };
     if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
-    st.eclipse = { x: pos.x, y: pos.y, until: s.time + m.duration };
+    st.eclipse = castEclipse(s, who, pos, m.radius, m.duration); // 녹스 교리 (noxDoc.ts)
     st.charge = 0;
-    emit(s, 'ring', pos, ECLIPSE_COLOR, { life: 0.9, size: m.radius * 2.2 });
+    emit(s, 'ring', pos, ECLIPSE_COLOR, { life: 0.9, size: (st.eclipse.r ?? m.radius) * 2.2 });
     emit(s, 'smoke', pos, '#1a1622', { count: 14, speed: 90, life: 1.6, size: 26, drag: 1 });
     cue();
     used();
@@ -1082,7 +1086,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
       recharge(m.recharge * magRechargeMul(s, who)); // 마그나 「끌어모으기」 교리: 충전이 빠르다
       if (st.scrap?.length && st.scrap[0].at + m.scrapLife < s.time) st.scrap = st.scrap.filter((p) => p.at + m.scrapLife >= s.time);
     }
-    if (m.type === 'eclipse') { if (!activeEclipse(s, who)) recharge(m.recharge); updateEclipse(s, m, who, dt); }
+    if (m.type === 'eclipse') { if (!activeEclipse(s, who) || noxAlwaysCharge(s, who)) recharge(m.recharge * noxRechargeMul(s, who)); updateEclipse(s, ctx, m, who, dt); } // 녹스 교리: 기나긴 밤은 늘 충전, 새벽 섬광은 빠르게
     if (m.type === 'blizzard') { if (!activeBlizzard(s, who)) recharge(m.recharge); updateBlizzard(s, m, who, dt); if (who === 'player') borTick(s, dt); } // 보레아 「얼음 참호」 교리
     if (m.type === 'iceHunt') { if (!activeHunt(s, who) || (who === 'player' && skaDoctrine(s) === 'trap')) recharge(m.recharge); updateHunt(s, m, who, dt); } // 덫 사냥 교리: 깔린 동안에도 충전
     if (m.type === 'hostTakeover') recharge(m.recharge * hostRechargeMul(s, who)); // 베스파 「길들인 숙주」 교리: 더 오래
@@ -1284,14 +1288,17 @@ type LensMech = Extract<CommanderMechanic, { type: 'solarLens' }>;
 function updateLens(s: BattleState, ctx: BattleCtx, m: LensMech, dt: number, who: MechanicOwner): void {
   const st = mstate(s, who);
   if (st.lens === undefined) st.lens = baseGate(ctx, who);
-  if (st.charge < 1) st.charge = Math.min(1, st.charge + dt / m.recharge);
+  if (st.charge < 1) st.charge = Math.min(1, st.charge + dt / (m.recharge * lensRechargeMul(s, who)));
+  const R = lensTick(s, st, who, m.radius, dt); // 헬리아 교리: 머물수록 넓어지거나 · 좁게 태우거나 · 무리를 따라간다
   // 0.25초마다 원 안팎을 다시 본다 (들어가고 나갈 때만 스탯을 다시 계산)
   if (Math.floor(s.time * 4) === Math.floor((s.time - dt) * 4)) return;
   const L = st.lens;
-  const r2 = m.radius * m.radius;
+  const r2 = R * R;
+  const buffs = lensBuffs(s, who);
+  if (!buffs && L) burnLens(s, ctx, L, R); // 「타오르는 초점」: 원 안의 적을 태운다
   for (const u of s.units) {
     if (u.controller !== who || u.hp <= 0) continue;
-    const inside = !!L && dist2(u.pos, L) <= r2;
+    const inside = buffs && !!L && dist2(u.pos, L) <= r2;
     const has = u.buffs.some((b) => b.key === LENS_KEY);
     if (inside === has) continue;
     if (inside) u.buffs.push({ key: LENS_KEY, until: PERMANENT, modifiers: m.modifiers });
@@ -1496,25 +1503,34 @@ const ECL_FOE = 'eclipseE';
 type EclipseMech = Extract<CommanderMechanic, { type: 'eclipse' }>;
 
 /** 지금 드리운 일식 (없거나 끝났으면 null) */
-export function activeEclipse(s: BattleState, who: MechanicOwner = 'player'): { x: number; y: number; until: number } | null {
+export function activeEclipse(s: BattleState, who: MechanicOwner = 'player'): NonNullable<MechanicState['eclipse']> | null {
   const e = mstate(s, who).eclipse;
   return e && e.until > s.time ? e : null;
 }
 
-function updateEclipse(s: BattleState, m: EclipseMech, who: MechanicOwner, dt: number): void {
+function updateEclipse(s: BattleState, ctx: BattleCtx, m: EclipseMech, who: MechanicOwner, dt: number): void {
+  const st = mstate(s, who);
+  if (st.eclipse) followEclipse(s, st.eclipse); // 녹스 「그늘 사냥」 교리: 어둠이 적을 따라간다
   if (Math.floor(s.time * 4) === Math.floor((s.time - dt) * 4)) return;
   const e = activeEclipse(s, who);
-  const st = mstate(s, who);
-  if (!e && st.eclipse) st.eclipse = null;
+  const doc = noxDocOf(s, who);
+  if (!e && st.eclipse) {
+    if (doc === 'dawn') dawnBurst(s, ctx, st.eclipse, st.eclipse.r ?? m.radius); // 「새벽 섬광」: 끝나는 순간 햇빛이 터진다
+    st.eclipse = null;
+  }
   if (st.ultEclipse && st.ultEclipse.until <= s.time) st.ultEclipse = null;
-  const zones = zoneList(e, m.radius, st.ultEclipse);
+  const R = e?.r ?? m.radius;
+  const zones = zoneList(e, R, st.ultEclipse);
+  // 「그늘 사냥」: 사냥 원에는 내 병력이 숨지 못한다 (궁극기 일식은 그대로). 원 안의 적은 더 아프게 맞는다
+  const allyZones = doc === 'hunt' ? zoneList(null, 0, st.ultEclipse) : zones;
+  if (doc === 'hunt') huntMark(s, e, R);
   for (const u of s.units) {
     if (u.hp <= 0) continue;
     const mine = u.controller === who;
     const foe = u.side === 'enemy';
     if (!mine && !foe) continue;
     const key = mine ? ECL_ALLY : ECL_FOE;
-    const inside = inZones(u.pos, zones);
+    const inside = inZones(u.pos, mine ? allyZones : zones);
     if (inside && mine) { u.veiledUntil = Math.max(u.veiledUntil ?? 0, s.time + 0.4); u.revealAt = Math.min(u.revealAt ?? m.reveal, m.reveal); u.exposedUntil = 0; }
     const has = u.buffs.some((b) => b.key === key);
     if (inside === has) continue;
@@ -2151,9 +2167,19 @@ export function useDuel(s: BattleState, who: MechanicOwner = 'player'): Mechanic
   const hero = suitHero(s, m, who);
   if (!hero) return { ok: false, reason: 'noTitan' };
   if (st.duel || s.time < (st.duelReadyAt ?? 0)) return { ok: false, reason: 'charge' };
-  const foe = duelPick(s, hero, m);
+  // 벨로 교리 (veloDoc.ts): 방패 서약은 도발, 사냥 선포는 낙인, 연속 결투는 짧은 결투
+  const doc = vloDocOf(s, who);
+  if (doc === 'guard') return guardShout(s, hero, st) ? { ok: true } : { ok: false, reason: 'noTarget' };
+  const foe = duelPick(s, hero, doc === 'hunt' ? { pickRadius: VLO_HUNT_PICK } : m);
   if (!foe) return { ok: false, reason: 'noTarget' };
-  const until = s.time + m.duration;
+  if (doc === 'hunt') { startHunt(s, st, hero, foe, m); return { ok: true }; }
+  openDuel(s, st, m, hero, foe, doc === 'chain' ? CHAIN_DUR : m.duration);
+  if (doc === 'chain') st.duelReadyAt = s.time + CHAIN_DUR + CHAIN_REST;
+  return { ok: true };
+}
+
+function openDuel(s: BattleState, st: MechanicState, m: DuelMech, hero: UnitState, foe: UnitState, dur: number): void {
+  const until = s.time + dur;
   st.duel = { heroUid: hero.uid, targetUid: foe.uid, center: { x: (hero.pos.x + foe.pos.x) / 2, y: (hero.pos.y + foe.pos.y) / 2 }, until };
   st.duelReadyAt = s.time + m.cooldown;
   st.uses = (st.uses ?? 0) + 1;
@@ -2164,7 +2190,21 @@ export function useDuel(s: BattleState, who: MechanicOwner = 'player'): Mechanic
   emit(s, 'ring', st.duel.center, DUEL_COLOR, { life: 0.7, size: m.arenaRadius * 2 });
   emit(s, 'spark', foe.pos, DUEL_COLOR, { count: 14, speed: 160, life: 0.5, size: 3, drag: 2 });
   sound(s, 'duel', hero.pos);
-  return { ok: true };
+}
+
+/** 결투 승리: 곁의 아군 사기 상승 (공격 속도) */
+function duelRally(s: BattleState, m: DuelMech, at: Vec2, side: UnitState['side']): void {
+  const r2 = m.rallyRadius ** 2;
+  for (const u of s.units) {
+    if (u.side !== side || u.hp <= 0 || dist2(u.pos, at) > r2) continue;
+    u.buffs = u.buffs.filter((b) => b.key !== DUEL_RALLY);
+    u.buffs.push({ key: DUEL_RALLY, until: s.time + m.rallyDuration, modifiers: m.rally });
+    const def = unitById.get(u.defId);
+    if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+  }
+  emit(s, 'ring', at, DUEL_COLOR, { life: 0.8, size: m.rallyRadius * 2 });
+  emit(s, 'spark', at, '#fff1c2', { count: 24, speed: 220, life: 0.6, size: 3, drag: 2 });
+  sound(s, 'duel', at);
 }
 
 function endDuel(st: MechanicState, hero: UnitState | undefined, foe: UnitState | undefined): void {
@@ -2177,9 +2217,20 @@ function updateDuel(s: BattleState, m: DuelMech, who: MechanicOwner): void {
   const st = mstate(s, who);
   const d = st.duel;
   if (!d) return;
+  const doc = vloDocOf(s, who);
+  if (d.hunt) { huntTick(s, m, who, st, (at) => duelRally(s, m, at, 'player')); return; } // 벨로 「사냥 선포」 교리
   const hero = s.units.find((u) => u.uid === d.heroUid && u.hp > 0);
   const foe = s.units.find((u) => u.uid === d.targetUid && u.hp > 0);
   if (!hero) { endDuel(st, undefined, foe); return; }
+  if (!foe && doc === 'chain') {
+    // 벨로 「연속 결투」 교리: 조금 회복하고 곧바로 다음 상대와 (없으면 사슬이 끊긴다)
+    endDuel(st, hero, undefined);
+    st.duelWins = (st.duelWins ?? 0) + 1;
+    hero.hp = Math.min(hero.stats.maxHp, hero.hp + hero.stats.maxHp * CHAIN_HEAL);
+    const next = duelPick(s, hero, m);
+    if (next) { openDuel(s, st, m, hero, next, CHAIN_DUR); st.duelReadyAt = s.time + CHAIN_DUR + CHAIN_REST; (s.docTally ??= {}).chain = (s.docTally.chain ?? 0) + 1; }
+    return;
+  }
   if (!foe) {
     // 이겼다: 체력 회복 · 대기시간 돌려받기 · 곁의 아군 사기 상승
     endDuel(st, hero, undefined);
@@ -2187,17 +2238,7 @@ function updateDuel(s: BattleState, m: DuelMech, who: MechanicOwner): void {
     hero.hp = Math.min(hero.stats.maxHp, hero.hp + hero.stats.maxHp * m.winHeal);
     const left = Math.max(0, (st.duelReadyAt ?? 0) - s.time);
     st.duelReadyAt = s.time + left * (1 - m.winRefund);
-    const r2 = m.rallyRadius ** 2;
-    for (const u of s.units) {
-      if (u.side !== hero.side || u.hp <= 0 || dist2(u.pos, hero.pos) > r2) continue;
-      u.buffs = u.buffs.filter((b) => b.key !== DUEL_RALLY);
-      u.buffs.push({ key: DUEL_RALLY, until: s.time + m.rallyDuration, modifiers: m.rally });
-      const def = unitById.get(u.defId);
-      if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
-    }
-    emit(s, 'ring', hero.pos, DUEL_COLOR, { life: 0.8, size: m.rallyRadius * 2 });
-    emit(s, 'spark', hero.pos, '#fff1c2', { count: 24, speed: 220, life: 0.6, size: 3, drag: 2 });
-    sound(s, 'duel', hero.pos);
+    duelRally(s, m, hero.pos, hero.side);
     return;
   }
   // 시간이 다 됐거나 상대가 결투장 밖으로 달아나면 끝

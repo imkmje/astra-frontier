@@ -43,15 +43,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'shieldRegen', op: 'mul', value: 0.25, filter: NOX }],
   },
   doctrines: [
-    { id: 'nox_docAmbush', name: '매복 교리', unlockLevel: 6,
-      description: '황혼의 막 대신: 녹스의 병력 공격력이 10% 늘어납니다. 숨어서 먼저 칩니다.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: NOX }] },
-    { id: 'nox_docUmbra', name: '본그림자 교리', unlockLevel: 10,
-      description: '황혼의 막 대신: 녹스의 병력 최대 보호막 +20%.',
-      modifiers: [{ stat: 'maxShield', op: 'mul', value: 0.2, filter: NOX }] },
-    { id: 'nox_docEclipse', name: '개기 교리', unlockLevel: 15,
-      description: '황혼의 막 대신: 녹스의 병력 최대 체력 +10%, 받는 피해 -6%.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.1, filter: NOX }, { stat: 'damageTaken', op: 'mul', value: -0.06, filter: NOX }] },
+    // 교리 개편: 수치 대신 일식이 드리우는 방식이 바뀐다 (규칙은 engine/noxDoc.ts, id 로 갈라 넣는다)
+    { id: 'nox_docAmbush', name: '기나긴 밤 교리', unlockLevel: 6,
+      description: '황혼의 막 대신: 일식이 끝나지 않고, 다음 일식을 드리울 때까지 그 자리에 남습니다. 충전은 일식이 떠 있는 동안에도 찹니다(다시 드리우면 어둠이 그리로 옮겨 갑니다). 그 대신 어둠의 반지름이 240에서 204로 좁아집니다. 지킬 자리를 어둠으로 덮어 두세요.',
+      modifiers: [] },
+    { id: 'nox_docUmbra', name: '새벽 섬광 교리', unlockLevel: 10,
+      description: '황혼의 막 대신: 일식이 14초에서 7초로 짧아지고, 충전이 25초에서 19초로 빨라집니다. 일식이 끝나는 순간 가둬 둔 햇빛이 터져 원 안의 적에게 60 피해(보스 절반)를 주고 0.5초 동안 공격을 멈추게 합니다. 적 무리 위에 드리우세요.',
+      modifiers: [] },
+    { id: 'nox_docEclipse', name: '그늘 사냥 교리', unlockLevel: 15,
+      description: '황혼의 막 대신: 어둠이 땅이 아니라 적에게 드리웁니다. 놓은 곳 곁에서 가장 센 적(보스 > 중장갑 > 장갑)을 14초 동안 따라다니고, 그 둘레(반지름 192)의 적은 사거리 -35%에 더해 받는 피해가 30% 늘어납니다. 그 대신 내 병력은 그 어둠에 숨지 못하고 보호막도 빨리 차지 않습니다(궁극기 개기 일식은 그대로).',
+      modifiers: [] },
   ],
   units: [
     {

@@ -165,15 +165,17 @@ function eclipse(x: number, z: number, R: number, ground: Ground): Vis {
 const MAKERS: Record<Kind, (x: number, z: number, R: number, ground: Ground) => Vis> = { blizzard, hunt, sanctum, duel, eclipse };
 
 /** 상태에서 장치 하나를 읽어 (자리 · 반지름 · 남은 시간 · 지속) 을 돌려준다 */
-function read(s: BattleState, who: ReturnType<typeof mechanicOwners>[number], kind: Kind): { x: number; y: number; R: number; until: number; dur: number } | null {
+function read(s: BattleState, who: ReturnType<typeof mechanicOwners>[number], kind: Kind): { x: number; y: number; R: number; until: number; dur: number; move?: boolean } | null {
   const ms = mstate(s, who), m = mechanicOf(s, who);
   if (!m) return null;
   switch (kind) {
     case 'blizzard': { const e = ms.blizzard; return m.type === 'blizzard' && e ? { x: e.x, y: e.y, R: m.radius, until: e.until, dur: m.duration } : null; }
     case 'hunt': { const e = ms.hunt; return m.type === 'iceHunt' && e ? { x: e.x, y: e.y, R: m.radius, until: e.until, dur: m.duration } : null; }
     case 'sanctum': { const e = ms.sanctum; return m.type === 'frostSanctum' && e ? { x: e.x, y: e.y, R: m.radius, until: e.until, dur: m.duration } : null; }
-    case 'duel': { const e = ms.duel; return m.type === 'duel' && e ? { x: e.center.x, y: e.center.y, R: m.arenaRadius, until: e.until, dur: m.duration } : null; }
-    case 'eclipse': { const e = ms.eclipse; return m.type === 'eclipse' && e ? { x: e.x, y: e.y, R: m.radius, until: e.until, dur: m.duration } : null; }
+    case 'duel': { const e = ms.duel; return m.type === 'duel' && e && !e.hunt ? { // 벨로 「사냥 선포」 낙인은 결투장을 세우지 않는다
+      x: e.center.x, y: e.center.y, R: m.arenaRadius, until: e.until, dur: m.duration } : null; }
+    // 녹스 교리: 반지름(r)·지속(from)이 다르고, 「그늘 사냥」은 적을 따라 움직인다(move)
+    case 'eclipse': { const e = ms.eclipse; return m.type === 'eclipse' && e ? { x: e.x, y: e.y, R: e.r ?? m.radius, until: e.until, dur: e.from !== undefined ? e.until - e.from : m.duration, move: e.from !== undefined } : null; }
   }
 }
 

@@ -892,7 +892,7 @@ function drawLens(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicSta
   if (!L) return;
   const c = commanderById.get(cid);
   const m = c && grownMechanic(s, c, cid);
-  const R = m?.type === 'solarLens' ? m.radius : 170;
+  const R = ms.lensR ?? (m?.type === 'solarLens' ? m.radius : 170); // 헬리아 교리: 반지름이 다르다
   const col = '#ffd75e';
   ctx.globalCompositeOperation = 'lighter';
   drawGlow(ctx, L.x, L.y, R, col, 0.16 + 0.04 * Math.sin(t * 2));
@@ -1031,7 +1031,8 @@ function drawEclipse(ctx: CanvasRenderingContext2D, s: BattleState, ms: Mechanic
   const c = commanderById.get(cid);
   const m = c && grownMechanic(s, c, cid);
   const e = ms.eclipse;
-  if (e && e.until > s.time) paintEclipse(ctx, s, e, m?.type === 'eclipse' ? m.radius : 190, m?.type === 'eclipse' ? m.duration : 14, t);
+  // 녹스 교리: 반지름(r)·지속(from)이 다를 수 있다
+  if (e && e.until > s.time) paintEclipse(ctx, s, e, e.r ?? (m?.type === 'eclipse' ? m.radius : 190), e.from !== undefined ? e.until - e.from : m?.type === 'eclipse' ? m.duration : 14, t);
   const u = ms.ultEclipse;
   if (u && u.until > s.time) paintEclipse(ctx, s, u, u.r, u.dur, t);
 }
@@ -1100,7 +1101,7 @@ function paintHunt(ctx: CanvasRenderingContext2D, s: BattleState, e: { x: number
 /** 4.48 결투장: 두 결투자 사이 중심의 주황 고리 + 서로를 잇는 점선. 남은 2초는 깜빡인다 */
 function drawDuel(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicState, cid: string, t: number): void {
   const d = ms.duel;
-  if (!d || d.until <= s.time) return;
+  if (!d || d.until <= s.time || d.hunt) return; // 벨로 「사냥 선포」 낙인은 결투장이 없다
   const c = commanderById.get(cid);
   const m = c && grownMechanic(s, c, cid);
   const R = m?.type === 'duel' ? m.arenaRadius : 150;

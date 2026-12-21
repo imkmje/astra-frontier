@@ -52,15 +52,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.06, filter: MINE }],
   },
   doctrines: [
-    { id: 'au_docLedger', name: '장부 교리', unlockLevel: 6,
-      description: '공정한 무게 대신: 아우레아의 병력 공격력 +10%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: MINE }] },
-    { id: 'au_docMercy', name: '자비 교리', unlockLevel: 10,
-      description: '공정한 무게 대신: 아우레아의 병력 재생 +0.4%(초당 최대 체력의 0.4%), 받는 피해 -5%.',
-      modifiers: [{ stat: 'regen', op: 'add', value: 0.004, filter: MINE }, { stat: 'damageTaken', op: 'mul', value: -0.05, filter: MINE }] },
-    { id: 'au_docVerdict', name: '평결 교리', unlockLevel: 15,
-      description: '공정한 무게 대신: 아우레아의 병력 공격력 +6%, 공격 속도 +6%, 최대 체력 +4%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.06, filter: MINE }, { stat: 'attackCooldown', op: 'mul', value: -0.057, filter: MINE }, { stat: 'maxHp', op: 'mul', value: 0.04, filter: MINE }] },
+    // 교리 개편: 수치 대신 천칭을 굴리는 방식이 바뀐다 (규칙은 engine/aurea.ts · aureaDoc.ts, id 로 갈라 넣는다)
+    { id: 'au_docLedger', name: '짐 나눠 지기', unlockLevel: 6,
+      description: '공정한 무게 대신: 내 병력이 받는 피해의 30%를 곁(170)의 가장 가까운 저울추 수호기가 대신 받습니다(그 수호기 체력이 40% 넘을 때). 대신 진 피해는 왼쪽 접시에 한 번 더 쌓이고, 저울추 수호기 최대 체력이 25% 늘어납니다. 그 대신 수호기가 다 쓰러지면 아무도 짐을 받아 주지 않습니다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.25, filter: { unitIds: ['au_weight'] } }] },
+    { id: 'au_docMercy', name: '빚 받아 내기', unlockLevel: 10,
+      description: '공정한 무게 대신: 왼쪽 접시를 비우면 회복·보호막 대신, 접시가 차는 동안 내 병력을 친 적들에게 접시 무게의 1.5배를 친 만큼 나눠 빛으로 돌려줍니다(보스 70%). 많이 친 적일수록 크게 맞습니다.',
+      modifiers: [] },
+    { id: 'au_docVerdict', name: '무게 싣기', unlockLevel: 15,
+      description: '공정한 무게 대신: 천칭 접시를 비울 수 없고(정산만 됩니다), 찬 만큼 내 병력에 실립니다. 오른쪽이 가득이면 공격력 +30%, 왼쪽이 가득이면 받는 피해 -25%. 접시는 초마다 4%씩 빠지니 쉬지 않고 싸워야 합니다.',
+      modifiers: [] },
   ],
   units: [
     {

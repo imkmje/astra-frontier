@@ -1039,7 +1039,8 @@ export class Battle3D {
       const c = cid ? commanderById.get(cid) : undefined;
       const m = c && masteredMechanic(c, state.mastery?.[who]);
       const g = m && scaleMechanic(m, state.areaMul?.[who] ?? 1);
-      return g && g.type === 'solarLens' ? g.radius : null;
+      const lr = who === 'player' ? state.mechanic.lensR : undefined; // 헬리아 교리: 반지름이 다르다
+      return g && g.type === 'solarLens' ? lr ?? g.radius : null;
     });
     // 4.70.1 유성락: 떨어질 자리 · 꼬리 · 착지 충격파
     if (!NO_VFX && (state.ultRuns?.length || this.diveBusy)) {

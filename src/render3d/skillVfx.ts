@@ -556,7 +556,7 @@ class LensVis {
   private motes: THREE.Mesh[] = [];
   /** 0 → 1 로 자라며 나타나고, 사라질 때는 1 → 0 */
   grow = 0; dying = false;
-  constructor(public x: number, public z: number, private R: number, ground: Ground) {
+  constructor(public x: number, public z: number, public R: number, ground: Ground) {
     const sh = S(); const gold = new THREE.Color(0xffd75e); const pale = new THREE.Color(0xfff2c0);
     this.root.position.set(x, ground(x, z), z);
     this.glass = new THREE.Mesh(sh.disc, glowMat(pale, sh.soft));
@@ -677,7 +677,9 @@ export class SkillVfx {
       const cur = list.find((v) => !v.dying);
       if (L && R) {
         const x = L.x * K, z = L.y * K;
-        if (!cur || Math.hypot(cur.x - x, cur.z - z) > 0.5) {
+        if (cur) cur.R = R * K; // 헬리아 「한낮 진지」 교리: 머물수록 넓어진다
+        if (cur && mstate(s, who).lensFollow) { cur.x = x; cur.z = z; cur.root.position.set(x, ground(x, z), z); } // 「행군하는 빛」: 무리를 따라 미끄러진다
+        else if (!cur || Math.hypot(cur.x - x, cur.z - z) > 0.5) {
           if (cur) cur.dying = true;                  // 옛 자리는 접히듯 사라진다
           const v = new LensVis(x, z, R * K, ground);
           list.push(v); this.group.add(v.root);

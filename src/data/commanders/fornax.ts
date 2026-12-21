@@ -59,15 +59,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'forgeLegacy', op: 'add', value: 0.5 }],
   },
   doctrines: [
-    { id: 'fx_docSpark', name: '불티 교리', unlockLevel: 6,
-      description: '유산 대신: 쓰러진 적이 떨구는 별 조각이 25% 늘어납니다.',
-      modifiers: [{ stat: 'forgeGain', op: 'mul', value: 0.25 }] },
-    { id: 'fx_docAnvil', name: '모루 교리', unlockLevel: 10,
-      description: '유산 대신: 모루 수호자의 최대 체력 +15%, 곁의 아군 대신 받는 몫이 20%에서 30%로 늘어납니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.15, filter: { unitIds: ['fx_anvil'] } }, { stat: 'anvilShare', op: 'add', value: 0.1 }] },
-    { id: 'fx_docFurnace', name: '항성로 교리', unlockLevel: 15,
-      description: '유산 대신: 벼리는 값이 20% 싸집니다.',
-      modifiers: [{ stat: 'forgeCost', op: 'mul', value: -0.2 }] },
+    // 교리 개편: 수치 대신 별의 용광로로 무엇을 벼리는지가 바뀐다 (규칙은 engine/fornaxDoc.ts, id 로 갈라 넣는다)
+    { id: 'fx_docSpark', name: '대물림 교리', unlockLevel: 6,
+      description: '유산 대신: 벼린 병력이 쓰러지면, 곁(350)의 내 병력 가운데 가장 값진 병력이 그 벼림 단계에서 하나 뺀 만큼을 이어받습니다(이어받는 쪽 단계가 더 낮을 때만). 그 대신 쓰러진 병력에 들인 별 조각은 돌려받지 않습니다. 쇠는 다음 병사에게 넘어갑니다.',
+      modifiers: [] },
+    { id: 'fx_docAnvil', name: '마지막 불꽃 교리', unlockLevel: 10,
+      description: '유산 대신: 벼리기가 2초 걸리지 않고 곧바로 끝납니다(싸우던 병력이 멈추지 않는 대신 그동안 맞지 않는 보호도 없습니다). 벼린 병력이 쓰러지면 터져, 둘레(150)의 적에게 벼림 단계 × 60 피해(보스 절반)를 줍니다. 그 대신 들인 별 조각은 돌려받지 않습니다.',
+      modifiers: [] },
+    { id: 'fx_docFurnace', name: '두루 벼리기 교리', unlockLevel: 15,
+      description: '유산 대신: 병력 하나가 아니라 군 전체를 벼립니다. 벼릴 때마다 군 단계가 하나 올라, 내 병력 모두(나중에 나올 병력도)가 단계마다 최대 체력 +6%·공격력 +4%를 얻습니다. 값은 보통의 3배(1단계 30, 2단계 60, …). 그 대신 병력 하나를 키울 수 없어 3·6·9단계 특전이 없고, 불씨 나누기는 군 단계의 절반을 나눠 줍니다.',
+      modifiers: [] },
   ],
   units: [
     {

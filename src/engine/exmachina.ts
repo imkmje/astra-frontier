@@ -11,6 +11,7 @@ import { emit, sound } from './fx';
 import { heroUnit } from './hero';
 import { blockedAt, navOf } from './nav';
 import { ULT_BOSS_MUL } from './ultPower';
+import { escortLanding, exmDocOf, saveLanding, SAVE_HIT } from './exmachinaDoc';
 import type { BattleState, CommanderMechanic, MechanicOwner, ProjectileDef, UltRun, UltSpecial, UnitState, Vec2 } from './types';
 
 export const EXM_GOLD = '#ffd77a';
@@ -97,13 +98,18 @@ function landDescent(s: BattleState, ctx: BattleCtx, m: DescentMech, h: UnitStat
   h.pos = { ...to }; h.path = undefined; h.vel.x = 0; h.vel.y = 0; h.order = { type: 'idle' };
   h.post = { ...to }; h.chaseUid = null;
   h.recoil = 1;
-  damageArea(s, ctx, h.side, to, m.radius, m.damage, 1, h.uid, 0, ULT_BOSS_MUL);
+  // 엑스마키나 교리 (exmachinaDoc.ts): 구원 강림은 적에게 약하고 아군을 살리며, 끝없는 집행은 아군을 고치지 않는다
+  const doc = exmDocOf(s, who);
+  const from = h.diveFrom ? { ...h.diveFrom } : { ...to };
+  damageArea(s, ctx, h.side, to, m.radius, m.damage * (doc === 'save' ? SAVE_HIT : 1), 1, h.uid, 0, ULT_BOSS_MUL);
+  if (doc === 'save') saveLanding(s, to, m.radius, h);
   for (const u of s.units) {
     if (u.hp <= 0) continue;
     const r = m.radius + u.radius;
     if ((u.pos.x - to.x) ** 2 + (u.pos.y - to.y) ** 2 > r * r) continue;
     if (u.side === h.side) {
       // 아군: 최대 체력의 heal 만큼 되찾는다
+      if (doc === 'save' || doc === 'chain') continue;
       if (u.hp < u.stats.maxHp) {
         u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * m.heal);
         emit(s, 'ember', u.pos, EXM_GOLD, { count: 3, speed: 40, life: 0.6, size: 2.5 });
@@ -112,6 +118,7 @@ function landDescent(s: BattleState, ctx: BattleCtx, m: DescentMech, h: UnitStat
     }
     if (isFixed(u)) continue;
     if (!isBoss(u)) knockBack(s, ctx, u, to, DESCENT_KNOCK);
+    if (doc === 'save') continue; // 구원 강림: 밀어내기만 하고 멈추지 않는다
     const sec = m.stun * (isBoss(u) ? 0.4 : 1);
     u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, s.time + sec);
     u.cooldown = Math.max(u.cooldown, sec);
@@ -127,7 +134,7 @@ function landDescent(s: BattleState, ctx: BattleCtx, m: DescentMech, h: UnitStat
   s.shake = Math.min(1, s.shake + 0.8);
   s.flash = Math.max(s.flash, 0.35);
   sound(s, 'boomBig', to);
-  void who;
+  if (doc === 'escort') escortLanding(s, ctx, from, to, who);
 }
 
 /* ───────────── 제네시스 ───────────── */

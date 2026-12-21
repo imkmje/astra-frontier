@@ -1479,6 +1479,9 @@ export interface MechanicState {
   railFullAt?: number;
   /** 5.31 판결 기입 (카논): 모아 둔 판결 수 (charge 는 다음 판결까지의 충전, 가득 모였으면 1) */
   verdictCharges?: number;
+  /** 카논 「즉결 심판」 교리: 다음에 증거를 살필 때 */
+  autoVerdictAt?: number;
+  autoVerdictNext?: number;
   /** 5.31 판결 기입: 이 쪽이 내린 판결 수 · 판결 뒤 쓰러진 적 수 (도전 과제·결과 집계) */
   verdictsLanded?: number;
   verdictKills?: number;
@@ -1494,6 +1497,8 @@ export interface MechanicState {
   tempoLast?: { at: number; strong: boolean; beat: number };
   /** 5.33 별의 용광로 (포르낙스): 모은 별 조각 · 벼린 횟수 · 이번 판 가장 높이 오른 단계 */
   forgeShards?: number;
+  /** 포르낙스 「두루 벼리기」 교리: 군 단계 (fornaxDoc.ts) */
+  forgeArmy?: number;
   forgeCount?: number;
   forgeMaxTier?: number;
   /** 5.34 층 바꾸기 (야누): 첫 충전을 앞당겼는가 · 바꾼 횟수 · 마지막으로 바꾼 때 */
@@ -1523,7 +1528,7 @@ export interface MechanicState {
   /** 테레스 「사냥감 몰이」 교리: 지금 사냥감 uid */
   trPrey?: number;
   /** 5.15 천칭 (아우레아): 왼쪽(받은 피해)·오른쪽(준 피해) 접시, 저마다 다시 쌓이기 시작하는 때 */
-  scales?: { left: number; right: number; leftAt: number; rightAt: number; /** 접시 하나의 크기·쌓이는 배율 (틱마다 장치에서 옮겨 둔다) */ cap: number; mul: number; /** 저울추 수호기를 다시 셀 때 */ guardAt?: number };
+  scales?: { left: number; right: number; leftAt: number; rightAt: number; /** 접시 하나의 크기·쌓이는 배율 (틱마다 장치에서 옮겨 둔다) */ cap: number; mul: number; /** 저울추 수호기를 다시 셀 때 */ guardAt?: number; /** 아우레아 「무게 싣기」 교리: 지난 틱 시각 · 다음 싣기 */ loadT?: number; loadAt?: number };
   /** 충전량 0~1 (주포·생체량·관문·렌즈·분신·재조립) */
   charge: number;
   /** 고유 장치를 쓴 횟수 (3.4, 처음 써 보기 안내용) */
@@ -1535,6 +1540,10 @@ export interface MechanicState {
   vlGateUid?: number;
   /** 집광 렌즈 자리 (3.7) */
   lens?: Vec2 | null;
+  /** 헬리아 교리 (heliaDoc.ts): 렌즈를 옮긴 때 · 지금 반지름 · 무리를 따라가는가 (그림이 읽는다) */
+  lensAt?: number;
+  lensR?: number;
+  lensFollow?: boolean;
   /** 재조립을 기다리는 병력 잔해 (3.6) */
   wrecks?: Array<{ defId: Id; pos: Vec2; at: number; /** 그리트 「재기동」 교리: 이때 저절로 일어선다 */ rise?: number; /** 「고철 지뢰」 교리: 이때 터진다 */ boom?: number }>;
   /** 산란 둥지 유닛 uid (3.32, 오래된 것부터) */
@@ -1546,7 +1555,8 @@ export interface MechanicState {
   /** 이온 「잇단 베기」 교리: 연달아 다시 찬 돌진 수 */
   ionChain?: number;
   /** 일식 자리와 끝나는 시각 (3.34) */
-  eclipse?: { x: number; y: number; until: number } | null;
+  /** from·r·follow: 녹스 교리 (noxDoc.ts) — 드리운 때 · 반지름 · 따라가는 적 */
+  eclipse?: { x: number; y: number; until: number; from?: number; r?: number; follow?: number } | null;
   /** 4.49 궁극기 일식 (지도 전체, 고유 장치 일식과 따로 겹친다) */
   ultEclipse?: { x: number; y: number; until: number; r: number; dur: number } | null;
   /** 눈보라 자리와 끝나는 시각 (4.8) */
@@ -1567,7 +1577,8 @@ export interface MechanicState {
     /** 레녹스 「과열 운전」 교리: 켠 시각(열 = 지난 초 ÷ HEAT_SEC) · 지금 걸린 세기 · 열이 가득 차 멈춰 선 끝 시각 */
     start?: number; k?: number; stallUntil?: number };
   /** 4.47 결투: 지금 결투(없으면 null), 다음에 쓸 수 있는 시각, 이긴 횟수 */
-  duel?: { heroUid: number; targetUid: number; center: Vec2; until: number } | null;
+  /** hunt: 벨로 「사냥 선포」 교리의 낙인 (veloDoc.ts) */
+  duel?: { heroUid: number; targetUid: number; center: Vec2; until: number; hunt?: boolean } | null;
   duelReadyAt?: number;
   duelWins?: number;
   /** 4.77 자르칸 투지 · 마지막으로 때린 때 · 연속기 주먹 수 · 잡아 던지기 다음 때 · 날아가는 중인 적(at 에 떨어진다) */
@@ -1932,6 +1943,8 @@ export interface UnitState {
   noExpire?: boolean;
   /** 카론 「망령 무리」 교리: 잔향 파동 자리에서 일어난 망령 */
   chaHost?: boolean;
+  /** 포르낙스 「두루 벼리기」 교리: 이 병력에 걸린 군 단계 */
+  forgeArmyEff?: number;
   /** 로코 「돌격 열차」 교리: 열차에 마지막으로 들이받힌 때 */
   ramHitAt?: number;
   /** 5.33 지금 걸려 있는 벼림 단계 (제 단계 + 불씨 나누기 + 초신성 단조). 강화 버프를 다시 걸 때 비교한다 */
@@ -2259,6 +2272,9 @@ export interface BattleState {
   scalesOn?: boolean;
   /** 5.21 잠식 탄을 쏘는 병력이 전장에 있다 (없으면 피해마다 공격자를 찾지 않는다) */
   corrodeOn?: boolean;
+  /** 아우레아 「빚 받아 내기」 교리: 적 uid → 내 병력에게 준 피해 (왼쪽 접시를 비우면 지운다) · 「짐 나눠 지기」 그림 간격 */
+  auDebt?: Record<number, number>;
+  auShareFx?: number;
   /** 5.29 어미의 방패 교리 (브란): 켜져 있으면 damageUnit 이 거신 곁 병력의 피해를 나눈다 */
   brnShieldOn?: boolean;
   /** 셀린 교리 (플레이어 주력만): 고치 재생 · 급성 변이 · 포식 재생 (selinDoc.ts) */
@@ -2670,6 +2686,10 @@ export interface VerdictMark {
   reach: number;
   /** 옮겨 온 자리와 때 (그림이 빛줄기를 긋는다) */
   moved?: { x: number; y: number; at: number };
+  /** 카논 교리 (canonDoc.ts): 접근 금지(느려지고 약해짐) · 공범 처벌(곁의 적도 절반) · 즉결 심판(증거로 저절로 기입) */
+  hold?: boolean;
+  accomplice?: boolean;
+  auto?: boolean;
 }
 
 /** 5.35 그리다 눈덩이 하나. 크기 = min(maxR, r0 + rolled / growEvery) + bonus (growEvery 0 이면 자라지 않는다) */

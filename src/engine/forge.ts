@@ -16,6 +16,7 @@ import { type BattleCtx, damageArea, damageUnit, dist2 } from './combat';
 import { emit, sound } from './fx';
 import { mechanicOf, mstate } from './mechanics';
 import { refreshUnitStats, resolveGlobal } from './stats';
+import { ARMY_COST, applyArmy, armyTier, fxDocLoss, fxDocOf, raiseArmy } from './fornaxDoc';
 import type { ActiveEffectState, BattleState, CommanderMechanic, Effect, MechanicOwner, StatModifier, UltRun, UltSpecial, UnitState, Vec2 } from './types';
 
 export type ForgeMech = Extract<CommanderMechanic, { type: 'forge' }>;
@@ -58,8 +59,9 @@ export function tierCost(s: BattleState, who: MechanicOwner, m: ForgeMech, nextT
   return Math.max(1, Math.round(m.costPer * nextTier * resolveGlobal('forgeCost', 1, s.modifiers[who] ?? [])));
 }
 
-/** 이 병력을 한 단계 더 벼리는 값 */
-export const forgeCostOf = (s: BattleState, who: MechanicOwner, m: ForgeMech, u: UnitState): number => tierCost(s, who, m, (u.forgeTier ?? 0) + 1);
+/** 이 병력을 한 단계 더 벼리는 값 (포르낙스 「두루 벼리기」 교리: 군 단계를 하나 더 올리는 값) */
+export const forgeCostOf = (s: BattleState, who: MechanicOwner, m: ForgeMech, u: UnitState): number =>
+  fxDocOf(s, who) === 'army' ? tierCost(s, who, m, armyTier(mstate(s, who)) + 1) * ARMY_COST : tierCost(s, who, m, (u.forgeTier ?? 0) + 1);
 
 /** 벼리는 중인가 */
 export const forging = (s: BattleState, u: UnitState): boolean => u.forgeUntil !== undefined && s.time < u.forgeUntil;
@@ -123,9 +125,11 @@ export function forgeUnit(s: BattleState, u: UnitState, who: MechanicOwner = 'pl
   st.forgeShards = Math.max(0, (st.forgeShards ?? 0) - cost);
   st.forgeCount = (st.forgeCount ?? 0) + 1;
   if (who === 'player') st.uses = (st.uses ?? 0) + 1;
+  const doc = fxDocOf(s, who);
+  if (doc === 'army') { raiseArmy(s, st, who, u); return { ok: true }; } // 「두루 벼리기」: 군 전체가 한 단계
   u.forgeSpent = (u.forgeSpent ?? 0) + cost;
-  u.forgeUntil = s.time + m.forgeTime;
-  u.invulnUntil = Math.max(u.invulnUntil ?? 0, u.forgeUntil);
+  u.forgeUntil = s.time + (doc === 'last' ? 0 : m.forgeTime); // 「마지막 불꽃」: 멈추지 않고 곧바로 (무적도 없음)
+  if (doc !== 'last') u.invulnUntil = Math.max(u.invulnUntil ?? 0, u.forgeUntil);
   u.vel.x = 0; u.vel.y = 0;
   u.pendingCleave = undefined;
   pushFx(s, { x: u.pos.x, y: u.pos.y, at: s.time, kind: 'forge', r: u.radius * 3, n: (u.forgeTier ?? 0) + 1, uid: u.uid });
@@ -198,8 +202,10 @@ export function updateForge(s: BattleState, _ctx: BattleCtx, m: ForgeMech, who: 
   s.anvilOn = true;
   const st = mstate(s, who);
   const ub = ultBonus(s, who);
+  const army = fxDocOf(s, who) === 'army';
   for (const u of s.units) {
     if (u.controller !== who || u.hp <= 0) continue;
+    if (army) applyArmy(s, st, u); // 포르낙스 「두루 벼리기」 교리
     if (u.forgeUntil !== undefined && s.time >= u.forgeUntil) {
       u.forgeUntil = undefined;
       u.forgeTier = (u.forgeTier ?? 0) + 1;
@@ -241,10 +247,11 @@ export function forgeOnKill(s: BattleState, dead: UnitState): void {
 }
 
 /** 벼린 병력이 쓰러졌다: 유산만큼 조각을 돌려받는다 */
-export function forgeOnLoss(s: BattleState, u: UnitState): void {
+export function forgeOnLoss(s: BattleState, u: UnitState, ctx: BattleCtx | null = null): void {
   const who = u.controller;
   if ((who !== 'player' && who !== 'allyAI') || !u.forgeSpent) return;
   if (!forgeMech(s, who)) return;
+  fxDocLoss(s, ctx, u); // 포르낙스 교리: 대물림 · 마지막 불꽃
   const k = resolveGlobal('forgeLegacy', 0, s.modifiers[who] ?? []);
   if (k <= 0) return;
   const st = mstate(s, who);
@@ -378,8 +385,9 @@ export function hammerTick(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState
 /** 불씨 나누기의 근원: 누른 곳 곁(pick)의 벼린 병력 가운데 단계가 가장 높은 것 */
 export function shareSource(s: BattleState, who: MechanicOwner, pos: Vec2, pick: number): UnitState | null {
   let best: UnitState | null = null;
+  const army = fxDocOf(s, who) === 'army' && armyTier(mstate(s, who)) >= 2; // 「두루 벼리기」: 군 단계를 나눠 준다 (아무 병력이나 근원)
   for (const u of s.units) {
-    if (u.controller !== who || u.hp <= 0 || (u.forgeTier ?? 0) < 1) continue;
+    if (u.controller !== who || u.hp <= 0 || ((u.forgeTier ?? 0) < 1 && !(army && !isStructure(u)))) continue;
     if (dist2(u.pos, pos) > (pick + u.radius) ** 2) continue;
     if (!best || (u.forgeTier ?? 0) > (best.forgeTier ?? 0) || ((u.forgeTier ?? 0) === (best.forgeTier ?? 0) && dist2(u.pos, pos) < dist2(best.pos, pos))) best = u;
   }
@@ -390,7 +398,7 @@ export function shareSource(s: BattleState, who: MechanicOwner, pos: Vec2, pick:
 export function shareFire(s: BattleState, who: MechanicOwner, pos: Vec2, e: Extract<Effect, { kind: 'forgeShare' }>, scale = 1): number {
   const src = shareSource(s, who, pos, e.pick);
   if (!src) return 0;
-  const tiers = Math.floor((src.forgeTier ?? 0) / 2);
+  const tiers = Math.floor((fxDocOf(s, who) === 'army' ? armyTier(mstate(s, who)) : src.forgeTier ?? 0) / 2);
   if (tiers < 1) return 0;
   const until = s.time + e.duration * scale;
   let n = 0;

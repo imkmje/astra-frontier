@@ -95,15 +95,19 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08, filter: ME }, { stat: 'maxHp', op: 'mul', value: 0.05, filter: ALL }],
   },
   doctrines: [
-    { id: 'exm_docChoir', name: '성가대 교리', unlockLevel: 6,
-      description: '집행의 서약 대신: 병력 공격 속도 +8%, 재생 +0.5%(초당 최대 체력의 0.5%).',
-      modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.074, filter: MINE }, { stat: 'regen', op: 'add', value: 0.005, filter: MINE }] },
-    { id: 'exm_docJudge', name: '심판 교리', unlockLevel: 10,
-      description: '집행의 서약 대신: 엑스마키나 공격력 +14%, 공격 속도 +8%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.14, filter: ME }, { stat: 'attackCooldown', op: 'mul', value: -0.074, filter: ME }] },
-    { id: 'exm_docSanctum', name: '성역 교리', unlockLevel: 15,
-      description: '집행의 서약 대신: 엑스마키나와 병력 모두 받는 피해 -7%, 장갑 +1.',
-      modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.07, filter: ALL }, { stat: 'armor', op: 'add', value: 1, filter: ALL }] },
+    // 교리 개편: 수치 대신 강림을 쓰는 방식이 바뀐다 (규칙은 engine/exmachinaDoc.ts, id 로 갈라 넣는다)
+    { id: 'exm_docChoir', name: '구원 강림', unlockLevel: 6,
+      description: '집행의 서약 대신: 강림이 아군을 살리러 내려앉습니다. 둘레(180)의 아군은 최대 체력 40%를 되찾고 4초 동안 받는 피해가 30% 줄며, 20초 안에 쓰러진 내 병력 둘이 착지 곁에 체력 50%로 되살아납니다. 그 대신 적에게는 피해가 절반이고 멈추게 하지 못합니다.',
+      modifiers: [] },
+    { id: 'exm_docJudge', name: '끝없는 집행', unlockLevel: 10,
+      description: '집행의 서약 대신: 엑스마키나가 적을 쓰러뜨릴 때마다 강림 충전이 8%(정예 20%, 보스 40%) 찹니다. 쉬지 않고 내리꽂으세요. 그 대신 강림이 아군을 고치지 않고, 엑스마키나가 받는 피해가 15% 늘어납니다.',
+      modifiers: [{ stat: 'damageTaken', op: 'mul', value: 0.15, filter: ME }] },
+    { id: 'exm_docSanctum', name: '수행 드론', unlockLevel: 15,
+      description: '집행의 서약 대신: 강림할 때 엑스마키나 곁(450)의 계시 드론이 모두 함께 내려앉아 착지 둘레에 둘러서고, 저마다 둘레(60)에 피해 60을 줍니다. 계시 드론 최대 체력 +25%. 그 대신 강림 충전이 20% 느려집니다.',
+      modifiers: [
+        { stat: 'mechCharge', op: 'mul', value: -0.2 },
+        { stat: 'maxHp', op: 'mul', value: 0.25, filter: { unitIds: ['exm_drone'] } },
+      ] },
   ],
   units: [
     {

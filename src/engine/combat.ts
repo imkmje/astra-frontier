@@ -2,7 +2,8 @@
 import { ambushStrike, bloodKill, bloodOn, huntDamage } from './deep';
 import { addTakenBuff, chainFeared, dreadOn, weakenUnit } from './fear';
 import { POLLEN_KEY, ancientFall } from './garden';
-import { mendNearby, scalesFeed } from './aurea';
+import { mendNearby, scalesFeed, shareWeight } from './aurea';
+import { exmOnKill } from './exmachinaDoc';
 import { corrodeMul, corrodeOnDeath, corrodeOnHit } from './corrode';
 import { addEvidence, verdictMul, verdictOnDeath } from './verdict';
 import { anvilGuard, forgeCore, forgeFlare, forgeOnKill, forgeOnLoss } from './forge';
@@ -149,6 +150,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.droneHp) dmg = escortAbsorb(s, u, dmg);
   // 5.29 어미의 방패 교리 (브란): 거신 곁의 내 병력이 받는 피해 일부를 거신이 대신 받는다
   if (s.brnShieldOn && u.side === 'player') dmg = motherShield(s, ctx, u, dmg);
+  // 아우레아 「짐 나눠 지기」 교리: 곁의 저울추 수호기가 피해 일부를 대신 받는다
+  if (u.side === 'player' && s.loadout.doctrineId === 'au_docLedger' && s.scalesOn) dmg = shareWeight(s, ctx, u, dmg);
   // 5.33 모루 수호자 (포르낙스): 자신은 덜 맞고, 곁의 아군이 받는 피해 일부를 대신 받는다
   if (s.anvilOn && u.side === 'player') dmg = anvilGuard(s, ctx, u, dmg);
   // 세라프 「후방 타격」 교리: 비행 병력이 사거리 긴 적을 더 세게 친다
@@ -263,11 +266,11 @@ export const BURN_POP_DAMAGE = 40;
 function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u));
-  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (u.corrode) corrodeOnDeath(s, u); if (s.selDoc === 'feast') feastOnKill(s, u); if (s.loadout.mainCommanderId === 'skadi') driveOnKill(s, u); if (s.loadout.mainCommanderId === 'halvar') callOnKill(s, ctx, u); if (s.verdicts || u.verdictAt !== undefined) verdictOnDeath(s, u); if (s.ultRuns?.length) requiemOnKill(s, u); if (s.loadout.doctrineId === 'tn_docForte') clapOnKill(s, u); if (s.forgeOn) forgeOnKill(s, u); ionCutKill(s, u); }
+  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (u.corrode) corrodeOnDeath(s, u); if (s.selDoc === 'feast') feastOnKill(s, u); if (s.loadout.mainCommanderId === 'skadi') driveOnKill(s, u); if (s.loadout.mainCommanderId === 'halvar') callOnKill(s, ctx, u); if (s.verdicts || u.verdictAt !== undefined) verdictOnDeath(s, u); if (s.ultRuns?.length) requiemOnKill(s, u); if (s.loadout.doctrineId === 'tn_docForte') clapOnKill(s, u); if (s.forgeOn) forgeOnKill(s, u); ionCutKill(s, u); if (s.loadout.doctrineId === 'exm_docJudge') exmOnKill(s, u); }
   if (u.side !== 'enemy' && def?.tempo) tempoOnLoss(s, u);
   if (u.side === 'enemy' && s.loadout.mainCommanderId === 'kshir') chainKill(s, u); // 크쉬르 「연이은 사냥」 교리
   if (u.defId === 'odr_mouth') mouthFall(s, ctx, u); // 오드라 「굴 요새」 교리: 부서진 입구 둘레 땅이 꺼진다
-  if (u.side !== 'enemy' && u.forgeSpent) forgeOnLoss(s, u);
+  if (u.side !== 'enemy' && u.forgeSpent) forgeOnLoss(s, u, ctx);
   // 5.36 걸어 다니는 고목 (루엔): 쓰러진 자리에 싹 하나
   if (u.side !== 'enemy' && def?.deathSprout) ancientFall(s, u);
   // 출격 보급품 고급·최상급 규칙 (처치·손실)
