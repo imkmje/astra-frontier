@@ -27,6 +27,9 @@ import { forgeScale, forgeStage } from '../engine/forge';
 const HERO_FOOT: Record<string, number> = { ion_hero: 0.95, hlv_hero: 0.95, tr_hero: 0.95, zrk_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6,
   // 4.78.1 자르칸 병력: 한 기가 사람 하나라 폭 기준으로 키우면 일반 보병의 두 배 키가 된다 → 키 2.8m 안팎으로
   zrk_novice: 1.13, zrk_spiker: 1.12, zrk_wrestler: 1.6,
+  // 케흐트 병력: 두 다리로 선 사람 형태. 한 기가 한 사람이라 폭이 아니라 키로 맞춘다 (허물도 같은 크기)
+  kt_crab: 1.05, kt_thrower: 1.05, kt_giant: 1.7, kt_giant_l1: 1.7, kt_giant_l2: 1.7,
+  kt_husk_crab: 1.05, kt_husk_small: 1.05, kt_husk_thrower: 1.05, kt_husk_giant: 1.7, kt_husk_wall: 1.7,
   // 엑스마키나: 자르칸 영웅과 같은 몸집 기준 (날개판이 옆으로 넓어도 키로 맞춘다)
   exm_hero: 1.0,
   // 그리다 설산 거인: 혼자 크게, 키가 보병(사람 크기 ×1.25)의 약 1.7배 (크기 15 → 배율 약 1.5)
@@ -381,7 +384,9 @@ export function wantsEmblem(kind: ModelKind, variant: Variant, lv: Livery): bool
   return emblemsOn && variant !== 'enemy' && lv !== DEFAULT_LIVERY && kind !== 'soldier' && kind !== 'mite';
 }
 /** 5.36 문장을 붙이지 않는 사령관 병력 모델 (루엔의 식물: 꼭대기에 문장 판이 얹히면 잎·봉오리를 가린다) */
-const NO_EMBLEM = new Set(['ru_sprout', 'ru_bush', 'ru_tree']);
+const NO_EMBLEM = new Set(['ru_sprout', 'ru_bush', 'ru_tree',
+  // 케흐트 거구: 문장이 머리 위에 떠서 얼굴을 가린다
+  'kt_giant', 'kt_giant_l1', 'kt_giant_l2', 'kt_husk_giant', 'kt_husk_wall']);
 /** 변이체 모델을 짓는 중인가 (buildTemplate 이 스스로를 다시 부를 때 넘겨 받는다) */
 let mutantNext = false;
 /** 벼림 겉모습 단계 (0 = 없음) · 전용 모양(FORGED)이 이미 부품을 붙였는가 */

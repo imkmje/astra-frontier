@@ -359,6 +359,7 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   urs_tendril: 0.53, urs_inker: 0.51, urs_bog: 1.29,
   // 5.14 테레스 (모델에서 잰 값)
   tr_hero: 1.35, tr_slinger: 0.82, tr_shield: 0.87, tr_beast: 1.13,
+  kt_crab: 1.0, kt_thrower: 1.133, kt_giant: 1.212, kt_giant_l1: 1.212, kt_giant_l2: 1.212,   // 케흐트 사람 형태로 다시 지음 (딛는 걸음: 보폭 ÷ 딛는 비율)
   gd_giant: 1.27,   // 그리다 설산 거인 (혼자 크게 그린다 → 병종 공용 값 대신 모델 값)
   // 5.11 오염된 심층족: 같은 몸에 뿌리만 덮었으니 원래 값을 그대로 쓴다
   cd_worm: 0.61, cd_spitter: 0.68, cd_digger: 1.15, cd_eggsac: 0.73,
