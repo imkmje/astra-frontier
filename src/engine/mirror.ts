@@ -19,6 +19,7 @@ import { emit, sound } from './fx';
 import { mechanicOf, mstate, nearFriendly } from './mechanics';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
+import { docPlate, fenceTick, shardBurst } from './ceciliaDoc';
 import type { ActiveEffectState, BattleState, CommanderMechanic, Effect, MechanicOwner, MechanicState, MirrorPlate, StatModifier, UltRun, UltSpecial, UnitState, Vec2 } from './types';
 
 export type MirrorMech = Extract<CommanderMechanic, { type: 'mirror' }>;
@@ -85,8 +86,9 @@ export function platesOf(s: BattleState, who?: MechanicOwner): UnitState[] {
 export const cracksLeft = (u: UnitState): number => (u.mirror ? Math.max(0, u.mirror.max - u.mirror.cracks) : 0);
 
 /** 거울판을 깨뜨린다 (금이 다 갔거나, 넘쳐서 가장 오래된 것) */
-function shatter(s: BattleState, u: UnitState): void {
+function shatter(s: BattleState, u: UnitState, ctx: BattleCtx | null = null): void {
   if (u.hp <= 0) return;
+  shardBurst(s, ctx, u); // 세실리아 「거울 파편」 교리: 깨지며 터진다
   u.hp = 0;
   u.expireAt = s.time;
   emit(s, 'spark', u.pos, MIRROR_SILVER, { count: 14, speed: 150, life: 0.6, size: 2.6 });
@@ -117,10 +119,11 @@ export function placeMirror(s: BattleState, ctx: BattleCtx | null, pos: Vec2, wh
     perSec: m.perSec, dazzle: m.dazzle, dazzleSlow: m.dazzleSlow, winAt: -99, winN: 0,
   };
   u.expireAt = s.time + duration;
+  docPlate(s, u, who); // 세실리아 교리: 성벽(사라지지 않음) · 파편(짧게 서고 터짐) · 울타리(이어짐)
   u.facing = u.turretAngle = faceOf(s, ctx, pos);
   s.mirrorOn = true;
   const mine = platesOf(s, who);
-  while (mine.length > m.maxPlates) shatter(s, mine.shift()!);
+  while (mine.length > m.maxPlates) shatter(s, mine.shift()!, ctx);
   const st = mstate(s, who);
   st.mirrorsPlaced = (st.mirrorsPlaced ?? 0) + 1;
   emit(s, 'ring', pos, MIRROR_LIGHT, { life: 0.7, size: m.guard * 2 });
@@ -166,11 +169,12 @@ export function isRanged(u: UnitState | undefined | null): boolean {
 }
 
 /** at 곁(guard + r) 가장 가까운 거울판 */
-function plateNear(s: BattleState, at: Vec2, r: number): UnitState | null {
+function plateNear(s: BattleState, at: Vec2, r: number, use: 'guard' | 'boost' = 'boost'): UnitState | null {
   let best: UnitState | null = null, bd = Infinity;
   for (const u of s.units) {
     const m = u.mirror;
     if (!m || u.hp <= 0) continue;
+    if (use === 'guard' ? m.fence : m.boost <= 0) continue; // 세실리아 교리: 울타리는 대신 받지 않고, 성벽은 세게 하지 않는다
     const d = dist2(u.pos, at);
     if (d > (m.guard + r) ** 2) continue;
     if (d < bd || (d === bd && best && u.uid < best.uid)) { bd = d; best = u; }
@@ -181,7 +185,7 @@ function plateNear(s: BattleState, at: Vec2, r: number): UnitState | null {
 /** 적의 원거리 공격이 거울판 곁의 내 편을 노리면, 그 공격을 받을 거울판 (fire 가 표적을 바꾼다) */
 export function mirrorIntercept(s: BattleState, shooter: UnitState, target: UnitState): UnitState | null {
   if (!s.mirrorOn || shooter.side !== 'enemy' || target.side !== 'player' || target.mirror || !isRanged(shooter)) return null;
-  return plateNear(s, target.pos, target.radius);
+  return plateNear(s, target.pos, target.radius, 'guard');
 }
 
 /** 눈부심: sec 초 동안 이동 속도 -slow, 공격 속도 -slow (보스는 절반) */
@@ -217,7 +221,7 @@ export function mirrorStruck(s: BattleState, ctx: BattleCtx, u: UnitState, raw: 
     pushFx(s, { ax: u.pos.x, ay: u.pos.y, bx: a.pos.x, by: a.pos.y, at: s.time, kind: 'dazzle', r: a.radius * 2.5 });
     emit(s, 'spark', a.pos, '#ffffff', { count: 6, speed: 90, life: 0.35, size: 2.2 });
   }
-  if (m.cracks >= m.max) shatter(s, u);
+  if (m.cracks >= m.max) shatter(s, u, ctx);
   else syncHp(u);
 }
 
@@ -304,6 +308,7 @@ export function updateMirrors(s: BattleState, ctx: BattleCtx): void {
     const m = u.mirror;
     if (!m || u.hp <= 0) continue;
     if (u.expireAt !== undefined && s.time >= u.expireAt) continue;
+    if (m.shardAt !== undefined && s.time >= m.shardAt) { shatter(s, u, ctx); continue; } // 「거울 파편」: 시간이 다하면 터진다
     any = true;
     syncHp(u);
     if (m.flareAt !== undefined && s.time >= m.flareAt && m.flare) {
@@ -317,6 +322,7 @@ export function updateMirrors(s: BattleState, ctx: BattleCtx): void {
     }
   }
   s.mirrorOn = any;
+  if (any) fenceTick(s, ctx); // 세실리아 「빛 울타리」 교리
 }
 
 /* ───────────── 스킬 효과 ───────────── */

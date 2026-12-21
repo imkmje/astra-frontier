@@ -43,15 +43,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'shatter', op: 'add', value: 0.25, filter: URS }],
   },
   doctrines: [
-    { id: 'urs_docMire', name: '진창 교리', unlockLevel: 6,
-      description: '붙잡힘 대신: 우르샤의 병력 최대 체력 +10%, 장갑 +1.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.1, filter: URS }, { stat: 'armor', op: 'add', value: 1, filter: URS }] },
-    { id: 'urs_docReach', name: '긴 손 교리', unlockLevel: 10,
-      description: '붙잡힘 대신: 우르샤의 병력 사거리 +10%, 공격 속도 +6%.',
-      modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.1, filter: URS }, { stat: 'attackCooldown', op: 'mul', value: -0.06, filter: URS }] },
-    { id: 'urs_docCrush', name: '조이기 교리', unlockLevel: 15,
-      description: '붙잡힘 대신 더 센 붙잡힘: 느려졌거나 묶인 적에게 피해 +40%.',
-      modifiers: [{ stat: 'shatter', op: 'add', value: 0.4, filter: URS }] },
+    // 셋 다 붙잡힘(느려진 적에게 피해 +25%)을 내려놓고, 붙잡는 방식이 바뀐다 (src/engine/urshaDoc.ts)
+    { id: 'urs_docMire', name: '진창 깔기 교리', unlockLevel: 6,
+      description: '붙잡힘 대신: 1.5초 넘게 가만히 선 우르샤 병력의 발밑(90)이 진창이 되어, 그 안에 들어온 적이 35% 느려집니다. 느려진 적에게 더 주는 피해는 없습니다. 자리를 잡고 버티면 적이 빠져나가지 못합니다.',
+      modifiers: [] },
+    { id: 'urs_docReach', name: '끌어당기는 손 교리', unlockLevel: 10,
+      description: '붙잡힘 대신: 우르샤 병력에게 맞은 적이 친 병력 쪽으로 22만큼 끌려옵니다(큰 적은 절반, 보스·시설은 끌리지 않음, 한 적은 0.4초에 한 번). 느려진 적에게 더 주는 피해는 없습니다. 뒤에 숨은 적을 앞으로 끌어내세요.',
+      modifiers: [] },
+    { id: 'urs_docCrush', name: '떠도는 촉수 교리', unlockLevel: 15,
+      description: '붙잡힘 대신: 심연 촉수가 감은 적이 쓰러지거나 풀리면 1초 뒤 땅속으로 들어가, 둘레 450 안의 다른 큰 적 곁에 다시 솟아 3초 감습니다(촉수가 사라질 때까지 계속, 궁극기 촉수도). 느려진 적에게 더 주는 피해는 없습니다.',
+      modifiers: [] },
   ],
   units: [
     {

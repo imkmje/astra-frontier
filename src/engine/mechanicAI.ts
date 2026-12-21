@@ -13,7 +13,9 @@ import { brawlHero, brawlOf, grabPick, useGrab } from './brawl';
 import { airCenter, grabbable, grabGiant, liveTanker, useScrapGrab, useTanker } from './airSalvage';
 import { ambushTargets, grabTarget, liveMouths } from './deep';
 import { canPlaceFrame } from './field';
+import { spotExtra } from './ironcladDoc';
 import { liveBells, readyBells, ringBell } from './bell';
+import { oyBellMech } from './oyeonDoc';
 import { liveStakes, stakeScore } from './stake';
 import { heaviestFoes, panFull, releaseScales } from './aurea';
 import { exitUnit, liveTraps, swallowable } from './rift';
@@ -21,6 +23,9 @@ import { corrodedFoes, corrodeStacks, releaseChain } from './corrode';
 import { swarmUnit } from './drones';
 import { edgeCount, foesNearNet, netOn, releaseNet } from './nerve';
 import { PULL_MORE, magDocOf, pullAllTargets } from './magnaDoc';
+import { orrDocOf } from './orrDoc';
+import { ionDocOf } from './ionDoc';
+import { chaDocOf, pourSpot } from './charonDoc';
 import { layTrack, railDist2, railStartValid, trackOf, trainOf } from './railway';
 import { verdictCandidates } from './verdict';
 import { autoForgeTarget, forgeCostOf, forgeUnit } from './forge';
@@ -180,6 +185,13 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     }
     case 'rewind': {
       if (st.charge < 1) return false;
+      // 오르 교리: 시간 고리·앞당긴 시간은 싸우는 병력이 가장 많이 모인 곳에
+      if (orrDocOf(s, who) === 'loop' || orrDocOf(s, who) === 'haste') {
+        const fighting = mine.filter((u) => enemyNear(s, u.pos, 300));
+        let best: Vec2 | null = null, n = 0;
+        for (const u of fighting) { const k = fighting.filter((o) => (o.pos.x - u.pos.x) ** 2 + (o.pos.y - u.pos.y) ** 2 <= m.radius * m.radius).length; if (k > n) { n = k; best = u.pos; } }
+        return n >= 5 && use(best);
+      }
       // 쓰러졌거나 크게 다친 병력이 가장 많이 걸리는 곳 (쓰러진 병력은 두 배로 친다)
       const alive = new Map(s.units.filter((u) => u.hp > 0).map((u) => [u.uid, u] as const));
       const score = (p: Vec2) => rewindTargets(s, p, m, who).reduce((t, [uid, , , , hp]) => {
@@ -269,7 +281,7 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       // 이온 곁(돌진 거리 안)의 적 가운데, 돌진 길(폭 width)에 가장 많이 걸리는 끝점. 보스는 적 3기 몫.
       // 2기 이상 걸리거나 보스를 노릴 수 있을 때 그 적 바로 뒤로 건너뛴다
       const hero = suitHero(s, m, who);
-      if (!hero || st.charge < 1) return false;
+      if (!hero || st.charge < 1 || ionDocOf(s, who) === 'guard') return false; // 이온 「호위 검」 교리: 저절로 나간다
       const reach = m.maxDistance;
       const foes = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && d2(e.pos, hero.pos) < reach * reach && d2(e.pos, hero.pos) > 60 * 60);
       let best: Vec2 | null = null, score = 0;
@@ -308,6 +320,7 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       // 2기 이상 묶을 수 있거나, 카론이 위태로울 때(체력 55% 미만) 1기라도 바친다
       const hero = suitHero(s, m, who);
       if (!hero || st.charge < 1) return false;
+      if (chaDocOf(s, who) === 'pour') return use(pourSpot(s, 'player', m.castRange)); // 카론 「넋 쏟기」 교리: 넋이 넉넉하고 적이 몰린 곳
       const reach = m.castRange;
       const hurt = s.units.filter((u) => u.controller === who && u.hp > 0 && !u.echo && u.uid !== hero.uid && u.hp < u.stats.maxHp * 0.4
         && d2(u.pos, hero.pos) < reach * reach
@@ -493,8 +506,9 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     case 'wailingBell': {
       // (5.13) 흐느끼는 종: 둘레에 적이 셋 이상(보스면 하나) 몰려든 종을 울린다
       let rang = false;
+      const bellR = oyBellMech(s, who, m).radius; // 오연 「상여 행렬」 교리: 종소리가 더 멀리 닿는다
       for (const b of readyBells(s, who)) {
-        const foes = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && d2(e.pos, b.pos) < m.radius * m.radius);
+        const foes = s.units.filter((e) => e.side === 'enemy' && e.hp > 0 && d2(e.pos, b.pos) < bellR * bellR);
         if (foes.length >= 3 || foes.some((e) => unitById.get(e.defId)?.tags.includes('boss'))) rang = ringBell(s, b.uid, who) || rang;
       }
       if (rang) return true;
@@ -643,7 +657,7 @@ export function autoUnsiege(s: BattleState, mine: UnitState[], who: MechanicOwne
   const ids: number[] = [];
   for (const u of mine) {
     if (u.siegeState !== 'sieged') { u.siegeIdle = 0; continue; }
-    const reach = u.stats.attackRange + 60;
+    const reach = u.stats.attackRange + 60 + spotExtra(s, u); // 아이언클레드 「관측 사격」 교리: 관측된 먼 적
     const busy = !!u.targetPointId || foes.some((f) => d2(f.pos, u.pos) <= reach * reach);
     u.siegeIdle = busy ? 0 : (u.siegeIdle ?? 0) + 1;
     if (u.siegeIdle >= AUTO_UNSIEGE_SECONDS) ids.push(u.uid);

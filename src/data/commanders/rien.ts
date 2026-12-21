@@ -46,15 +46,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.08, filter: MINE }],
   },
   doctrines: [
-    { id: 'rie_docRequiem', name: '진혼 교리', unlockLevel: 6,
-      description: '잔상 대신: 잔향 파동이 최대 체력의 25%에서 45%로 커집니다.',
-      modifiers: [{ stat: 'echoPulse', op: 'add', value: 0.2, filter: MINE }] },
-    { id: 'rie_docChorus', name: '합창 교리', unlockLevel: 10,
-      description: '잔상 대신: 리엔 병력의 최대 체력이 10% 늘어납니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.1, filter: MINE }] },
-    { id: 'rie_docOverture', name: '서곡 교리', unlockLevel: 15,
-      description: '잔상 대신: 리엔의 병력 공격력 +8%, 사거리 +6%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08, filter: MINE }, { stat: 'attackRange', op: 'mul', value: 0.06, filter: MINE }] },
+    // 교리 개편: 수치 대신 잔향 분신이 하는 일이 바뀐다 (규칙은 engine/rienDoc.ts, id 로 갈라 넣는다)
+    { id: 'rie_docRequiem', name: '남는 메아리 교리', unlockLevel: 6,
+      description: '잔상 대신: 잔향 분신이 15초 뒤 사라지지 않고 쓰러질 때까지 남습니다. 그 대신 분신은 본체보다 25% 느리게 걸어 병력 뒤로 처집니다(사거리 +15%). 한 번에 8기까지, 넘으면 가장 오래된 분신부터 흩어집니다. 지킬 곳에 분신을 쌓아 두세요.',
+      modifiers: [] },
+    { id: 'rie_docChorus', name: '겹울림 교리', unlockLevel: 10,
+      description: '잔상 대신: 잔향 분신이 병력마다 둘씩 나옵니다(최대 20기). 분신은 25% 빠르게 달려들지만 15초가 아니라 7초만 싸우고 사라집니다. 맞붙는 순간에 맞춰 짧고 굵게 수를 세 배로 만드세요.',
+      modifiers: [] },
+    { id: 'rie_docOverture', name: '마지막 메아리 교리', unlockLevel: 15,
+      description: '잔상 대신: 리엔 병력이 쓰러지면 그 자리에서 분신 하나가 곧바로 일어나 12초 동안 더 싸웁니다(분신 규칙과 같음: 체력 절반, 공격력 60%). 그 대신 잔향 분신 충전이 30초에서 60초로 느려집니다.',
+      modifiers: [] },
   ],
   units: [
     {

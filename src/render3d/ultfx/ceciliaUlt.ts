@@ -7,6 +7,7 @@
  *  · 반사     : 거울판에서 쏜 적에게 곧은 흰 빛줄기. 튕김은 푸른 빛줄기, 성상의 세 갈래도 같다.
  *  · 빛 모으기: 판마다 빛이 모이다가(작아지는 고리) 터질 때 흰 고리와 빛 기둥.
  *  · 깨짐     : 은빛 조각이 사방으로 튄다.
+ *  · 빛 울타리: (교리) 이어진 거울판 사이에 가슴 높이로 일렁이는 푸른 흰 빛줄기.
  *  · 만화경   : 하늘 높이 크게 도는 만화경 무늬(여섯 겹 대칭 꽃잎 고리), 적 사이를 튀는 빛줄기.
  * 글자는 쓰지 않는다.
  */
@@ -17,6 +18,7 @@ import { S } from '../terrain3d';
 import { Sprites, Beams, softDot, bandTex, hash, smooth, disposeTex, lookPoint } from './kitB';
 import { Clock, Sparks } from './sparks';
 import { thinRing } from './fKit';
+import { FENCE_RANGE } from '../../engine/ceciliaDoc';
 
 const WHITE = new THREE.Color(1.8, 1.9, 2.0);
 const BLUE = new THREE.Color(0xcfe6ff);
@@ -99,6 +101,18 @@ export function makeCeciliaUlt(): UltVfx {
           at(0.8, 0, pa);
           glows.add(pa.x + nx * 0.2, pa.y, pa.z + nz * 0.2, 1.5 + k2 * 3, BLUE_HOT, 0.4 + k2 * 0.8);
         }
+      }
+
+      // ── 세실리아 「빛 울타리」 교리: 이어진 거울판 사이의 빛줄기 (판 가슴 높이, 가늘게 일렁인다) ──
+      const fence = plates.filter((u) => u.mirror!.fence);
+      for (let i = 0; i < fence.length; i++) for (let j = i + 1; j < fence.length; j++) {
+        const a = fence[i], b = fence[j];
+        if ((a.pos.x - b.pos.x) ** 2 + (a.pos.y - b.pos.y) ** 2 > FENCE_RANGE * FENCE_RANGE) continue;
+        const ax = a.pos.x * S, az = a.pos.y * S, bx = b.pos.x * S, bz = b.pos.y * S;
+        const ya = ctx.ground(ax, az) + 1.4, yb = ctx.ground(bx, bz) + 1.4;
+        const wob = 0.8 + 0.2 * Math.sin(t * 9 + a.uid + b.uid);
+        beams.add(ax, ya, az, bx, yb, bz, 0.42 * wob, BLUE_HOT, 0.9);
+        beams.add(ax, ya, az, bx, yb, bz, 0.12, WHITE, 1.1);
       }
 
       // ── 일어난 일 ──

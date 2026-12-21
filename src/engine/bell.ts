@@ -9,6 +9,7 @@ import { applyFear, FEAR_COLOR } from './fear';
 import { emit, sound } from './fx';
 import { mechanicOf, mstate } from './mechanics';
 import { spawnUnit } from './spawn';
+import { oyBellMech, oyFreeze, oyOnPlace } from './oyeonDoc';
 import type { BattleState, CommanderMechanic, MechanicOwner, UnitState, Vec2 } from './types';
 
 export type BellMech = Extract<CommanderMechanic, { type: 'wailingBell' }>;
@@ -16,7 +17,7 @@ export const BELL_COLOR = '#c8b27a';
 
 function bellMech(s: BattleState, who: MechanicOwner): BellMech | null {
   const m = mechanicOf(s, who);
-  return m?.type === 'wailingBell' ? m : null;
+  return m?.type === 'wailingBell' ? oyBellMech(s, who, m) : null; // 오연 교리가 바꾼 수치
 }
 
 /** 서 있는 종 (무너진 종은 목록에서 지운다) */
@@ -48,9 +49,11 @@ export function bellOwner(s: BattleState, uid: number): MechanicOwner | null {
 }
 
 /** 종을 세운다. 넘치면 가장 오래된 종이 무너진다 */
-export function placeBell(s: BattleState, m: BellMech, pos: Vec2, who: MechanicOwner): UnitState | null {
+export function placeBell(s: BattleState, mech: BellMech, pos: Vec2, who: MechanicOwner): UnitState | null {
+  const m = oyBellMech(s, who, mech); // 오연 교리: 종 수·반경이 바뀐다
   const bell = spawnUnit(s, m.bellId, 'player', 'defense', pos);
   if (!bell) return null;
+  oyOnPlace(s, bell, who); // 「파수 종」·「상여 행렬」: 단단한 종
   const st = mstate(s, who);
   liveBells(s, who);
   // 막 세운 종은 곧바로 울릴 수 있다
@@ -78,7 +81,7 @@ export function ringBell(s: BattleState, uid: number, who: MechanicOwner = 'play
   for (const u of s.units) {
     if (u.side === 'player' || u.hp <= 0) continue;
     if (dist2(u.pos, bell.pos) > (m.radius + u.radius) ** 2) continue;
-    applyFear(s, u, bell.pos, m.fear);
+    if (!oyFreeze(s, u, who)) applyFear(s, u, bell.pos, m.fear); // 「얼어붙는 종」: 달아나지 않고 얼어붙는다
   }
   emit(s, 'ring', bell.pos, FEAR_COLOR, { life: 0.9, size: m.radius * 2 });
   emit(s, 'ring', bell.pos, BELL_COLOR, { life: 1.3, size: m.radius * 2.6 });

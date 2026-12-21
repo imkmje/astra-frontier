@@ -73,4 +73,47 @@ const mrgBattery: Build = () => {
   return g;
 };
 
-export const FIELD_MODELS: Record<string, Build> = { mrg_frame: mrgFrame, mrg_battery: mrgBattery };
+/** 모르간 「자주 포대」 교리: 야전 포대의 쌍열 포를 궤도 차대에 얹었다 */
+const mrgMobileBattery: Build = () => {
+  const g = new THREE.Group();
+  const olive = metal(0x5f7a5a), dark = metal(0x2c3430), steel = metal(0x8a948e), tread = metal(0x24282a);
+  for (const z of [-0.62, 0.62]) {                              // 궤도 두 줄 · 바퀴
+    g.add(mesh(box(2.0, 0.42, 0.34), tread, 0, 0.24, z));
+    for (const x of [-0.7, -0.23, 0.23, 0.7]) g.add(mesh(cyl(0.16, 0.38, 10).rotateX(Math.PI / 2), steel, x, 0.24, z));
+  }
+  g.add(mesh(box(1.8, 0.3, 1.0), dark, 0, 0.55, 0));             // 차대
+  g.add(mesh(box(0.5, 0.22, 0.9), olive, -0.7, 0.78, 0));         // 엔진 칸
+  g.add(mesh(cyl(0.55, 0.26, 14), olive, 0.1, 0.83, 0));          // 회전 받침
+  g.add(mesh(box(0.9, 0.38, 0.8), olive, 0.05, 1.12, 0));
+  g.add(mesh(box(0.1, 0.62, 1.05), olive, 0.5, 1.15, 0).rotateZ(-0.18));   // 방패판
+  for (const z of [-0.18, 0.18]) {
+    g.add(mesh(cyl(0.08, 1.35, 10).rotateZ(Math.PI / 2), dark, 1.15, 1.16, z));
+    g.add(mesh(cyl(0.12, 0.2, 10).rotateZ(Math.PI / 2), steel, 1.8, 1.16, z));
+  }
+  g.add(mesh(box(0.42, 0.24, 0.42), dark, -0.45, 1.32, 0));       // 탄약통
+  g.add(lit(new THREE.BoxGeometry(0.1, 0.06, 0.28), glowMat(0x9cff9c, 2.6), 0.05, 1.3, 0.42));
+  return g;
+};
+
+/** 모르간 「야전 수리소」 교리: 바닥판 · 정비 기중기 · 공구 상자 · 초록 정비등 */
+const mrgDepot: Build = () => {
+  const g = new THREE.Group();
+  const olive = metal(0x5f7a5a), dark = metal(0x2c3430), steel = metal(0x8a948e), yel = metal(0xd6b23a);
+  sandbags(g, 1.2, 1, Math.PI * 0.2, Math.PI * 1.8);
+  g.add(mesh(cyl(1.0, 0.2, 16), dark, 0, 0.1, 0));
+  g.add(mesh(box(1.1, 0.5, 0.8), olive, -0.2, 0.45, 0));          // 정비 칸
+  g.add(mesh(box(0.5, 0.3, 0.5), yel, 0.55, 0.35, -0.45));         // 공구 상자
+  g.add(mesh(box(0.4, 0.25, 0.4), steel, 0.6, 0.32, 0.42));
+  g.add(mesh(cyl(0.09, 1.5, 8), steel, -0.45, 1.2, 0));            // 기중기 기둥 · 팔 · 갈고리
+  const arm = mesh(box(1.3, 0.08, 0.08), yel, 0.15, 1.92, 0); arm.rotation.z = -0.12; g.add(arm);
+  g.add(mesh(cyl(0.02, 0.5, 4), dark, 0.75, 1.6, 0));
+  g.add(mesh(box(0.14, 0.1, 0.14), dark, 0.75, 1.32, 0));
+  // 초록 정비등 (십자)
+  const glow = glowMat(0x7dffb0, 3);
+  g.add(lit(box(0.42, 0.1, 0.12), glow, -0.2, 0.75, 0));
+  g.add(lit(box(0.12, 0.1, 0.42), glow, -0.2, 0.75, 0));
+  g.add(lit(new THREE.SphereGeometry(0.08, 8, 6), glowMat(0x7dffb0, 4), -0.45, 1.98, 0));
+  return g;
+};
+
+export const FIELD_MODELS: Record<string, Build> = { mrg_frame: mrgFrame, mrg_battery: mrgBattery, mrg_mobileBattery: mrgMobileBattery, mrg_depot: mrgDepot };

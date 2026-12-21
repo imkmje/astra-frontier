@@ -13,7 +13,6 @@ const HERO = 'hlv_hero';
 const IDS = ['hlv_spear', 'hlv_javelin', 'hlv_shield'];
 const MINE: UnitFilter = { unitIds: IDS };
 const ME: UnitFilter = { unitIds: [HERO] };
-const ALL: UnitFilter = { unitIds: [...IDS, HERO] };
 const ICE = '#7fb0ff';
 
 const commander: CommanderDef = {
@@ -94,15 +93,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: ME }, { stat: 'attackRange', op: 'mul', value: 0.1, filter: MINE }],
   },
   doctrines: [
-    { id: 'hlv_docWall', name: '창벽 교리', unlockLevel: 6,
-      description: '긴 창 대신: 케일 병력의 최대 체력 +12%, 받는 피해 -5%.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: MINE }, { stat: 'damageTaken', op: 'mul', value: -0.05, filter: MINE }] },
-    { id: 'hlv_docHunt', name: '선봉 교리', unlockLevel: 10,
-      description: '긴 창 대신: 케일 공격력 +18%, 이동 속도 +10%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.18, filter: ME }, { stat: 'moveSpeed', op: 'mul', value: 0.1, filter: ME }] },
-    { id: 'hlv_docFrost', name: '혹한 창진 교리', unlockLevel: 15,
-      description: '긴 창 대신: 케일과 병력 모두 공격력 +6%, 느려진 적에게 주는 피해 +15%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.06, filter: ALL }, { stat: 'shatter', op: 'add', value: 0.15, filter: ALL }] },
+    // 셋 다 수정자가 없다: 긴 창이 꺼지고 엔진이 규칙을 바꾼다 (src/engine/halvarDoc.ts)
+    { id: 'hlv_docWall', name: '창 울타리 교리', unlockLevel: 6,
+      description: '긴 창 대신: 창잡이·방패 전사가 2초 동안 제자리에 서 있으면 창을 땅에 박고 울타리를 칩니다. 울타리를 친 병력은 받는 피해 -20%, 사거리 +30%이고, 곁(100)으로 다가온 적은 창에 걸려 40% 느려집니다. 움직이면 울타리가 풀립니다. 그 대신 케일 공격력 +10%, 병력 사거리 +10%가 없습니다.',
+      modifiers: [] },
+    { id: 'hlv_docHunt', name: '연속 돌격 교리', unlockLevel: 10,
+      description: '긴 창 대신: 빙창 돌격으로 적을 하나라도 쓰러뜨리면 충전이 곧바로 다시 찹니다(잇달아 3번까지). 그 대신 돌격 충전이 15초 → 20초로 느려지고, 돌격 뒤 받는 피해가 줄지 않습니다. 약한 적 무리를 꿰뚫으며 내달리세요.',
+      modifiers: [] },
+    { id: 'hlv_docFrost', name: '마을의 부름 교리', unlockLevel: 15,
+      description: '긴 창 대신: 창잡이를 공장에서 만들 수 없습니다. 그 대신 내 병력이 적을 6기 쓰러뜨릴 때마다 창잡이 2기가 케일 곁으로 달려옵니다(케일이 쓰러져 있으면 기지로, 살아 있는 창잡이 14기까지). 싸울수록 마을 사람들이 모여듭니다.',
+      modifiers: [] },
   ],
   units: [
     {

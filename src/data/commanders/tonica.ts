@@ -51,15 +51,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'tempoEncore', op: 'add', value: 0.05 }],
   },
   doctrines: [
-    { id: 'tn_docChorus', name: '합창 교리', unlockLevel: 6,
-      description: '앙코르 대신: 합창 망령의 최대 체력이 12%, 공격력이 6% 늘어납니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: { unitIds: ['tn_choir'] } }, { stat: 'attackDamage', op: 'mul', value: 0.06, filter: { unitIds: ['tn_choir'] } }] },
-    { id: 'tn_docAccent', name: '강세 교리', unlockLevel: 10,
-      description: '앙코르 대신: 강박 공격이 10%p 더 세집니다(+35% → +45%).',
-      modifiers: [{ stat: 'tempoAccent', op: 'add', value: 0.1 }] },
-    { id: 'tn_docForte', name: '포르테 교리', unlockLevel: 15,
-      description: '앙코르 대신: 포르티시모 막대가 30% 빨리 차고, 토니카의 병력 공격력 +5%.',
-      modifiers: [{ stat: 'tempoFf', op: 'mul', value: 0.3 }, { stat: 'attackDamage', op: 'mul', value: 0.05, filter: MINE }] },
+    // 교리 개편: 수치 대신 박자가 하는 일이 바뀐다 (규칙은 engine/tonicaDoc.ts, id 로 갈라 넣는다)
+    { id: 'tn_docChorus', name: '자장가 교리', unlockLevel: 6,
+      description: '앙코르 대신: 강박이 다음 공격을 세게 하지 않습니다(강박 공격 모양만 남음). 그 대신 강박마다 토니카 병력 곁(190)의 적이 1.5초 동안 이동·공격 속도가 30% 느려지고(보스는 절반), 내 병력은 최대 체력의 2%를 되찾습니다.',
+      modifiers: [] },
+    { id: 'tn_docAccent', name: '점점 빠르게 교리', unlockLevel: 10,
+      description: '앙코르 대신: 아다지오를 쓸 수 없습니다(알레그로 고정). 그 대신 강박마다, 한 마디 안에 공격한 토니카 병력이 있으면 한 겹이 쌓입니다(겹마다 내 병력 공격 속도 +4%, 이동 속도 +3%, 5겹까지). 한 마디 동안 아무도 공격하지 않으면 모두 풀립니다.',
+      modifiers: [] },
+    { id: 'tn_docForte', name: '박수갈채 교리', unlockLevel: 15,
+      description: '앙코르 대신: 포르티시모 막대가 시간으로 차지 않습니다. 적을 쓰러뜨릴 때마다 3%(중장갑 6%, 보스 30%) 찹니다. 다 차면 저절로 울리고, 8박이 아니라 16박 동안 이어집니다.',
+      modifiers: [] },
   ],
   units: [
     {

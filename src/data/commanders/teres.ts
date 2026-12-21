@@ -13,7 +13,6 @@ const HERO = 'tr_hero';
 const IDS = ['tr_slinger', 'tr_shield', 'tr_beast'];
 const MINE: UnitFilter = { unitIds: IDS };
 const ME: UnitFilter = { unitIds: [HERO] };
-const ALL: UnitFilter = { unitIds: [...IDS, HERO] };
 const BONE = '#e2d6b4';
 const ECHO = '#8fe0cf';
 
@@ -93,15 +92,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: ME }, { stat: 'attackRange', op: 'mul', value: 0.08, filter: MINE }],
   },
   doctrines: [
-    { id: 'tr_docBurrow', name: '굴 지킴 교리', unlockLevel: 6,
-      description: '굴 사냥법 대신: 테레스 병력의 최대 체력 +12%, 받는 피해 -5%.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: MINE }, { stat: 'damageTaken', op: 'mul', value: -0.05, filter: MINE }] },
-    { id: 'tr_docSilence', name: '고요 교리', unlockLevel: 10,
-      description: '굴 사냥법 대신: 테레스 공격력 +16%, 사거리 +8%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.16, filter: ME }, { stat: 'attackRange', op: 'mul', value: 0.08, filter: ME }] },
-    { id: 'tr_docPack', name: '사냥 무리 교리', unlockLevel: 15,
-      description: '굴 사냥법 대신: 테레스와 병력 모두 공격력 +6%, 이동 속도 +8%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.06, filter: ALL }, { stat: 'moveSpeed', op: 'mul', value: 0.08, filter: ALL }] },
+    // 교리 개편: 수치 대신 울림 말뚝과 꿰뚫는 집중을 쓰는 방식이 바뀐다 (규칙은 engine/teresDoc.ts, id 로 갈라 넣는다)
+    { id: 'tr_docBurrow', name: '말뚝 울타리 교리', unlockLevel: 6,
+      description: '굴 사냥법 대신: 말뚝을 4개까지 박습니다. 말뚝 둘레의 적은 더 아프게 맞지 않는 대신 35% 느려집니다(보스는 절반). 말뚝 둘레의 내 병력은 받는 피해 -15%. 지킬 길목에 말뚝을 박으세요.',
+      modifiers: [] },
+    { id: 'tr_docSilence', name: '사냥감 몰이 교리', unlockLevel: 10,
+      description: '굴 사냥법 대신: 테레스가 같은 적을 두 번 잇달아 맞히면 그 적이 사냥감이 됩니다. 곁의 내 병력이 모두 사냥감에게 달려들고, 사냥감은 받는 피해 +15%. 사냥감이 쓰러지면 테레스의 꿰뚫는 집중이 처음으로 돌아가지 않고 다음 적에게 이어집니다.',
+      modifiers: [] },
+    { id: 'tr_docPack', name: '짐승 굴 교리', unlockLevel: 15,
+      description: '굴 사냥법 대신: 말뚝마다 울림 사냥짐승 한 마리가 굴에서 나와 말뚝 곁(200)을 지킵니다. 쓰러지면 14초 뒤 다시 나오고, 말뚝이 무너지면 함께 돌아갑니다. 그 대신 말뚝 둘레의 적이 더 아프게 맞지 않습니다.',
+      modifiers: [] },
   ],
   units: [
     {

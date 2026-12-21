@@ -59,8 +59,10 @@ export function makeKechtUlt(): UltVfx {
       const fxs = (state.huskFx ?? []).filter((f) => t - f.at <= 1.4 && t >= f.at);
       const husks = state.husks ?? [];
       const runs = (state.ultRuns ?? []).filter((r): r is ShedRun => r.kind === 'greatShed');
+      // 껍질 두르기 교리: 껍질 보호막을 두른 병력
+      const shells = state.ktDoc ? state.units.filter((u) => u.ktShell && u.hp > 0) : [];
       // 끝난 대탈피도 금이 사라질 때까지 그린다 (엔진은 독 2배가 끝나면 지운다 → 시작 때를 기억한다)
-      if (!clouds0.length && !fxs.length && !husks.length && !runs.length && sparks.live === 0 && chips.live === 0 && !lastRun) {
+      if (!clouds0.length && !fxs.length && !husks.length && !runs.length && !shells.length && sparks.live === 0 && chips.live === 0 && !lastRun) {
         if (group.visible) group.visible = false;
         if (seen.size > 300) seen.clear();
         return;
@@ -76,6 +78,20 @@ export function makeKechtUlt(): UltVfx {
         const k = Math.min(1, left / 2) * (h.ult ? 0.5 : 0.35);
         rings.add(x, g + 0.12, z, 150 * 2 * S, LIME, k * 0.14, t * 0.15 + h.uid);
         glows.add(x, g + 0.1, z, 2.2, LIME, k);
+      }
+
+      // ── 껍질 두르기 교리: 몸에 두른 껍질 (바랜 껍질빛 테 두 겹과 둘레를 도는 조각, 남은 양만큼 짙게) ──
+      for (const u of shells) {
+        const sh = u.ktShell!;
+        const x = u.pos.x * S, z = u.pos.y * S, g = ctx.ground(x, z);
+        const R = u.radius * S * 2.3;
+        const k = Math.min(1, (sh.until - t) / 1.5) * (0.45 + 0.55 * Math.min(1, u.shield / Math.max(1, u.stats.maxHp * 0.3)));
+        rings.add(x, g + 0.25, z, R * 2, PALE, 0.9 * k, t * 0.4 + u.uid);
+        rings.add(x, g + 0.3, z, R * 1.55, LIME, 0.35 * k, -t * 0.6);
+        for (let i = 0; i < 5; i++) {
+          const a = (i / 5) * Math.PI * 2 + t * 0.8 + u.uid;
+          glows.add(x + Math.cos(a) * R * 0.95, g + 0.6 + 0.3 * Math.sin(t * 2 + i), z + Math.sin(a) * R * 0.95, 0.7, PALE, 0.7 * k);
+        }
       }
 
       // ── 독 가루 구름 ──

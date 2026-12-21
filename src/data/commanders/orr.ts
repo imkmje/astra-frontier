@@ -40,15 +40,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.08, filter: ORR }],
   },
   doctrines: [
-    { id: 'orr_docStill', name: '정지 교리', unlockLevel: 6,
-      description: '어긋난 시간 대신: 오르의 병력 사거리가 10% 늘어납니다. 멈춘 적을 멀리서 칩니다.',
-      modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.1, filter: ORR }] },
-    { id: 'orr_docLattice', name: '격자 교리', unlockLevel: 10,
-      description: '어긋난 시간 대신: 오르의 병력 최대 체력 +7%, 장갑 +1.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.07, filter: ORR }, { stat: 'armor', op: 'add', value: 1, filter: ORR }] },
-    { id: 'orr_docRewind', name: '역행 교리', unlockLevel: 15,
-      description: '어긋난 시간 대신: 모든 스킬 재사용 -10%, 에테르 비용 -10%.',
-      modifiers: [{ stat: 'skillCooldown', op: 'mul', value: -0.1 }, { stat: 'skillEtherCost', op: 'mul', value: -0.1 }] },
+    // 교리 개편: 수치 대신 되감기 지대가 하는 일이 바뀐다 (규칙은 engine/orrDoc.ts, id 로 갈라 넣는다)
+    { id: 'orr_docStill', name: '시간 고리 교리', unlockLevel: 6,
+      description: '어긋난 시간 대신: 되감기 지대가 바로 되감지 않고, 그 자리에 10초 동안 시간 고리를 남깁니다(반경 230). 고리 안에서 쓰러질 내 병력은 쓰러지지 않고 5초 전 체력(최소 30%)으로 되돌아갑니다(병력마다 한 번, 고리마다 6기까지, 소환물 제외). 그 대신 충전이 45초에서 55초로 느려집니다.',
+      modifiers: [] },
+    { id: 'orr_docLattice', name: '앞당긴 시간 교리', unlockLevel: 10,
+      description: '어긋난 시간 대신: 되감기 지대가 시간을 앞당깁니다. 안의 내 병력은 공격 대기가 곧바로 풀리고 6초 동안 공격 속도 +50%, 이동 속도 +25%. 끝나면 빌린 시간을 갚느라 4초 동안 공격 속도가 20% 느려집니다. 되감기·되살리기는 없고, 충전은 45초에서 30초로 빨라집니다.',
+      modifiers: [] },
+    { id: 'orr_docRewind', name: '깨진 시간 교리', unlockLevel: 15,
+      description: '어긋난 시간 대신: 쓰러진 오르 병력이 시간 파편으로 갈라져 20초 더 싸웁니다(포획기 1 · 차원 닻 2 · 시간 거상 4, 분열체는 2에서 3으로). 그 대신 되감기 지대가 쓰러진 병력을 되살리지 못합니다(살아 있는 병력만 되감습니다).',
+      modifiers: [] },
   ],
   units: [
     {

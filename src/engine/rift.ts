@@ -19,6 +19,7 @@ import { mechanicOf, mstate } from './mechanics';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
 import type { BattleState, CommanderMechanic, Effect, MechanicOwner, UnitState, Vec2 } from './types';
+import { BACK_DAZE, ROAM_CD, ROAM_TRAPS, backSpot, hoardLoss, hoardReady, isRoamScout, mrDocOf, mrTally, roamPick } from './miroDoc';
 
 export type RiftMech = Extract<CommanderMechanic, { type: 'riftTrap' }>;
 /** 위상 청록 · 틈 속 남빛 */
@@ -103,7 +104,8 @@ export function placeTrap(s: BattleState, m: RiftMech, pos: Vec2, who: MechanicO
   const st = mstate(s, who);
   liveTraps(s, who);
   st.traps = [...(st.traps ?? []), { uid: trap.uid, readyAt: s.time, n: 0 }];
-  while (st.traps.length > m.maxTraps) {
+  const max = mrDocOf(s, who) === 'roam' ? ROAM_TRAPS : m.maxTraps; // 미로 「떠도는 덫」 교리: 땅에 놓는 덫이 적다
+  while (st.traps.length > max) {
     const old = st.traps.shift()!;
     const u = s.units.find((x) => x.uid === old.uid);
     if (u) { u.expireAt = s.time; emit(s, 'ring', u.pos, RIFT_COLOR, { life: 0.5, size: m.radius * 1.4 }); }
@@ -165,7 +167,7 @@ export const heldFoes = (s: BattleState, who: MechanicOwner = 'player'): UnitSta
 
 /** 적 하나를 삼킨다 (releaseAt: 틈 속에서 나올 수 있는 때) */
 function swallow(s: BattleState, u: UnitState, who: MechanicOwner, at: Vec2, releaseAt = s.time + RIFT_TRANSIT): void {
-  u.riftHeld = { who, releaseAt };
+  u.riftHeld = { who, releaseAt, trap: { x: at.x, y: at.y }, since: s.time };
   u.invulnUntil = Math.max(u.invulnUntil ?? 0, 1e9);
   u.veiledUntil = 1e9; u.revealAt = 0; u.exposedUntil = 0;
   u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, 1e9);
@@ -237,18 +239,76 @@ export function updateRift(s: BattleState, ctx: BattleCtx, m: RiftMech, who: Mec
       }
     }
   }
+  const doc = mrDocOf(s, who);
+  // 미로 「떠도는 덫」 교리: 틈 정찰기가 가까운 적 하나를 삼킨다
+  if (doc === 'roam') roamSwallow(s, who);
   // 틈 속의 적: 잠겨 있지 않으면 출구로
   const held = heldFoes(s, who);
-  if (!held.length || exitLocked(s, who)) return;
+  if (!held.length) return;
+  // 미로 「돌려보내기」 교리: 출구가 아니라 덫에서 기지 반대쪽 먼 곳으로 (출구가 잠겨 있어도)
+  if (doc === 'back') { sendBackHeld(s, ctx, held); return; }
+  if (exitLocked(s, who)) return;
+  // 미로 「모아 뱉기」 교리: 모일 때까지 기다렸다 한꺼번에, 짓눌려 나온다
+  if (doc === 'hoard' && !hoardReady(s, held)) return;
   const at = exitPos(s, ctx, who);
   let i = 0;
+  const out: UnitState[] = [];
   for (const u of held) {
-    if (u.riftHeld!.releaseAt > s.time) continue;
+    if (u.riftHeld!.releaseAt > s.time && doc !== 'hoard') continue;
     release(s, ctx, u, at, m, i++);
+    out.push(u);
   }
   if (i) {
     emit(s, 'ring', at, RIFT_COLOR, { life: 0.7, size: 90 });
     sound(s, 'boomSmall', at);
+  }
+  if (doc === 'hoard' && out.length) crushHoard(s, ctx, out, at);
+}
+
+/** 「돌려보내기」: 때가 된 적을 덫에서 기지 반대쪽으로 뱉는다 (더 오래 어지럽다) */
+function sendBackHeld(s: BattleState, ctx: BattleCtx, held: UnitState[]): void {
+  for (const u of held) {
+    const h = u.riftHeld!;
+    if (h.releaseAt > s.time) continue;
+    const from = h.trap ?? { ...u.pos };
+    const to = backSpot(ctx, from, u);
+    unhold(s, u, to);
+    dazeUnit(s, u, BACK_DAZE);
+    emit(s, 'flash', to, '#dffbff', { life: 0.15, size: u.radius * 3 });
+    emit(s, 'ring', to, RIFT_DARK, { life: 0.6, size: u.radius * 3.4 });
+    mrTally(s, 'sentBack');
+  }
+}
+
+/** 「모아 뱉기」: 함께 나온 적이 짓눌려 최대 체력을 잃는다 (모자라면 쓰러진다) */
+function crushHoard(s: BattleState, ctx: BattleCtx, out: UnitState[], at: Vec2): void {
+  const loss = hoardLoss(out.length);
+  for (const u of out) {
+    const dmg = u.stats.maxHp * loss;
+    if (u.hp <= dmg + 1e-6) killUnit(s, ctx, u);
+    else { u.hp -= dmg; u.hitFlash = 0.12; }
+  }
+  mrTally(s, 'hoardOut', out.length);
+  mrTally(s, 'hoardBursts');
+  emit(s, 'flash', at, '#dffbff', { life: 0.3, size: 80 + out.length * 8 });
+  emit(s, 'ring', at, RIFT_DARK, { life: 0.9, size: 100 + out.length * 12 });
+  emit(s, 'spark', at, RIFT_COLOR, { count: Math.min(28, 6 + out.length * 3), speed: 180, life: 0.55, size: 2.6 });
+  sound(s, 'boomBig', at);
+}
+
+/** 「떠도는 덫」: 쉬고 있지 않은 틈 정찰기마다 가까운 적 하나를 삼킨다 */
+function roamSwallow(s: BattleState, who: MechanicOwner): void {
+  const st = mstate(s, who);
+  const pulse = Math.round(s.time * 30) % 40 === 0;
+  for (const u of s.units) {
+    if (!isRoamScout(u, who) || (u.mrRoamAt ?? 0) > s.time) continue;
+    const e = roamPick(s, u, (x) => swallowKind(x) === 'swallow');
+    if (!e) { if (pulse) emit(s, 'ring', u.pos, RIFT_COLOR, { life: 0.4, size: u.radius * 2.4 }); continue; }
+    emit(s, 'spark', u.pos, RIFT_COLOR, { count: 4, speed: 140, life: 0.3, size: 2, dir: Math.atan2(e.pos.y - u.pos.y, e.pos.x - u.pos.x), spread: 0.2 });
+    swallow(s, e, who, e.pos);
+    if (who === 'player') st.riftSwallowed = (st.riftSwallowed ?? 0) + 1;
+    u.mrRoamAt = s.time + ROAM_CD;
+    mrTally(s, 'roam');
   }
 }
 

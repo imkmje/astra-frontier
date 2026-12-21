@@ -109,15 +109,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.06, filter: MINE }],
   },
   doctrines: [
-    { id: 'jn_docBurst', name: '파열 교리', unlockLevel: 6,
-      description: '교대 대신: 층을 바꿀 때 터지는 위상 파열 피해가 20에서 35로 늘어납니다.',
-      modifiers: [{ stat: 'jnBurst', op: 'add', value: 15 }] },
-    { id: 'jn_docLight', name: '빛의 교리', unlockLevel: 10,
-      description: '교대 대신: 빛의 층 병력(창병·방패병·거신)의 최대 체력 +8%, 받는 피해 -6%.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.08, filter: { unitIds: LIGHT } }, { stat: 'damageTaken', op: 'mul', value: -0.06, filter: { unitIds: LIGHT } }] },
-    { id: 'jn_docShade', name: '그늘의 교리', unlockLevel: 15,
-      description: '교대 대신: 그늘의 층 병력(사수·포격수·그림자 거신)의 공격력 +10%, 사거리 +5%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: { unitIds: SHADE } }, { stat: 'attackRange', op: 'mul', value: 0.05, filter: { unitIds: SHADE } }] },
+    // 교리 개편: 수치 대신 쌍둥이가 일하는 방식이 바뀐다 (규칙은 engine/januDoc.ts, id 로 갈라 넣는다)
+    { id: 'jn_docBurst', name: '번갈아 서기 교리', unlockLevel: 6,
+      description: '교대 대신: 지친 몸이 혼자서 숨은 짝과 바뀝니다. 앞에 선 몸의 체력이 40% 아래로 떨어지고 숨은 몸이 70% 넘게 남아 있으면, 그 병력만 저절로 층을 바꿉니다(병력마다 6초에 한 번, 위상 파열도 터짐). 새로 나선 몸은 3초 동안 받는 피해 -30%, 그늘의 몸(원거리)이면 한 걸음(70) 물러나 섭니다. 그 대신 층 바꾸기 버튼 충전이 20초에서 25초로 느려집니다.',
+      modifiers: [] },
+    { id: 'jn_docLight', name: '파열 돌격 교리', unlockLevel: 10,
+      description: '교대 대신: 층을 바꾸면 빛의 층 몸(창병·방패병·거신)은 곁(200)의 가장 가까운 적 바로 앞으로 뛰어들어 터지고, 그늘의 층 몸은 적에게서 70 물러나 섭니다. 위상 파열 피해 20 → 35, 충전 20초 → 14초. 그 대신 숨은 몸이 거의 쉬지 못합니다(회복 초당 3% → 1%).',
+      modifiers: [] },
+    { id: 'jn_docShade', name: '겹친 몸 교리', unlockLevel: 15,
+      description: '교대 대신: 숨은 몸이 다른 층에서 함께 싸웁니다. 앞에 선 몸이 겨눈 적을 숨은 몸의 무기로 함께 칩니다(숨은 몸 공격력의 40%). 앞에 선 몸이 받는 피해의 30%는 숨은 몸이 나눠 받습니다. 그 대신 숨은 몸은 쉬지 못하고(회복 없음), 층을 바꿔도 위상 파열이 일지 않습니다.',
+      modifiers: [] },
   ],
   units: [
     {

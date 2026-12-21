@@ -87,7 +87,7 @@ import { FLEET_COMBAT, astDocOf, updateAstDoc } from './asterDoc';
 import { HEAT_COLOR, HEAT_SEC, STALL_SEC, VENT_HEAL, VENT_MIN, WING, WING_OD, heatK, landSuitDrops, lxDocOf, scaleMods, setWing, stallSuit } from './lennoxDoc';
 import { updateBrawl, useGrab } from './brawl';
 import { ambushTargets, bloodTrail, digMouth, emergeProduced, greatBurrow, markAmbush, raiseTentacle, raiseTentacles, tunnelDetour, updateBurrow, updateBurrowNet } from './deep';
-import { liveBells, placeBell } from './bell';
+import { liveBells, placeBell, ringBell } from './bell';
 import { placeStake, updateStakes } from './stake';
 import { releaseScales, updateScales } from './aurea';
 import { freeOrphans, placeExit, placeTrap, updateBanished, updateRift } from './rift';
@@ -98,11 +98,20 @@ import { netOn, releaseNet } from './nerve';
 import { grtDocOf, grtRechargeMul, mineWrecks, riseWrecks } from './gritDoc';
 import { pickRail, railStartValid, trackOf, updateRailway } from './railway';
 import { ferryProduced } from './locoDoc';
+import { gateSkipUnit, leapArmy, pickWarden, veilGateTick, vlDocOf, vlExitBuff, vlRechargeMul } from './veilDoc';
+import { POUR_RECHARGE, chaDocOf, guardAura, pourReady, pourSouls } from './charonDoc';
+import { ccRechargeMul } from './ceciliaDoc';
+import { oyBellMech, updateOyDoc } from './oyeonDoc';
+import { echOnRaise, echRaiseMech, updateBombs, updateGather } from './echoDoc';
+import { rieAfterClone, rieCloneLife, rieCloneMods, rieDocOf, rieRechargeMul } from './rienDoc';
 import { PULL_DIST, PULL_MORE, PULL_STUN, buildGolems, fortify, magDocOf, magRechargeMul, mergeBlocked, pullAllTargets, pullHurt } from './magnaDoc';
 import { markVerdict, updateVerdictMech, updateVerdicts, verdictTarget } from './verdict';
 import { updateRound, updateTempo } from './tempo';
 import { FORGE_PICK, forgeAt, forgeCostOf, forgeTargetAt, updateForge } from './forge';
 import { updateJanu, updateRefuge, useShift } from './janu';
+import { jnRechargeMul } from './januDoc';
+import { GUARD_RADIUS, chargeAfterDash, guardPick, guardStrike, ionDashDamageMul, ionDashGuard, ionDocOf, ionRechargeMul } from './ionDoc';
+import { hasteTargets, hasteZone, openLoop, orrDocOf, orrDocTick, orrRechargeMul } from './orrDoc';
 import { avalancheValid, updateAvalancheMech, updateSnowballs, useAvalanche } from './avalanche';
 import { shedValid, updateHusks, updateShedMech, useShed } from './shed';
 import { mirrorValid, updateMirrorMech, updateMirrors, useMirror } from './mirror';
@@ -123,6 +132,15 @@ import { CRACK_AT as MORPH_CRACK } from './morph';
 import { descentLanding, startDescent, updateDescent } from './exmachina';
 import { arcDocOf, creepMods, creepRadiusOf, hatchEggs, nestBroodCap } from './archeDoc';
 import { hostRechargeMul, onHostTaken } from './vespaDoc';
+import { borStormDuration, borStormFreeze, borStormMove, borTick } from './boreaDoc';
+import { WHIRL_PULL, marAllyBuff, marPulseAlly, marPulseFx, marPulseMode, marPulseMul, marTick } from './marenDoc';
+import { forwardDeploy, titanChargeTime, updateLoganDoc } from './loganDoc';
+import { updateMorganDoc } from './morganDoc';
+import { siegeMods, siegeSwitched, siegeTimeMul, updateIroncladDoc } from './ironcladDoc';
+import { TRAIL_R, dropTrail, skaDoctrine, trapStep } from './skadiDoc';
+import { docMechanic } from './docMechanic';
+import { dashChain } from './halvarDoc';
+import { fortMove, fortOn, marchSanctum, sanctumAlwaysCharges } from './linneaDoc';
 
 /** who 의 사령관 고유 장치 정의 (AI 아군이 없으면 undefined) */
 export function mechanicOf(s: BattleState, who: MechanicOwner = 'player'): CommanderMechanic | undefined {
@@ -132,7 +150,9 @@ export function mechanicOf(s: BattleState, who: MechanicOwner = 'player'): Comma
   const m = masteredMechanic(c, s.mastery?.[who]);
   // 3.45 범위 성장: 레벨·숙련만큼 장치 반경이 넓어진다
   // 4.85 장치 증폭 연구: 장치 반경만 더 넓힌다
-  return m && scaleMechanic(m, (s.areaMul?.[who] ?? 1) * resolveGlobal('mechArea', 1, s.modifiers[who]));
+  const g = m && scaleMechanic(m, (s.areaMul?.[who] ?? 1) * resolveGlobal('mechArea', 1, s.modifiers[who]));
+  // 서리족 교리(스카디·케일·린네아)가 장치 수치를 바꾼 사본 (src/engine/docMechanic.ts)
+  return g && docMechanic(s, who, g);
 }
 
 /** who 의 장치 상태. AI 아군 것은 예전 저장에 없을 수 있어 처음 볼 때 만든다 */
@@ -176,7 +196,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'descent') return m.radius;
   if (m?.type === 'soulHarvest') return m.radius;
   if (m?.type === 'burrowNet') return m.radius;
-  if (m?.type === 'wailingBell') return m.radius;
+  if (m?.type === 'wailingBell') return oyBellMech(s, who, m).radius; // 오연 「상여 행렬」 교리: 더 넓다
   if (m?.type === 'echoStake') return m.radius;
   if (m?.type === 'riftTrap') return mstate(s, who).riftExitMode ? 70 : m.radius;
   if (m?.type === 'ambushMark') return m.radius;
@@ -208,7 +228,12 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'solarLens') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   if (m?.type === 'echoClone') return st.charge >= 1 && echoSources(s, pos, m.radius, who).length > 0;
   if (m?.type === 'spawnNest') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
-  if (m?.type === 'rewind') return st.charge >= 1 && rewindTargets(s, pos, m, who).length > 0;
+  if (m?.type === 'rewind') {
+    const od = orrDocOf(s, who); // 오르 교리: 시간 고리는 아군 곁 어디든, 앞당긴 시간은 병력이 있는 곳
+    if (od === 'loop') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.radius, who) && !blockedAtPos(ctx, pos);
+    if (od === 'haste') return st.charge >= 1 && hasteTargets(s, pos, m.radius, who).length > 0;
+    return st.charge >= 1 && rewindTargets(s, pos, m, who).length > 0;
+  }
   if (m?.type === 'eclipse') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   if (m?.type === 'blizzard') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
   if (m?.type === 'iceHunt') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who);
@@ -234,7 +259,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'forge') { const u = forgeTargetAt(s, pos, who); return !!u && (st.forgeShards ?? 0) + 1e-9 >= forgeCostOf(s, who, m, u); }
   if (m?.type === 'droneSwarm') return st.charge >= 1 && !swarmUnit(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'fieldBuild') return st.charge >= 1 && canPlaceFrame(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
-  if (m?.type === 'soulHarvest') return st.charge >= 1 && harvestInRange(s, m, pos, who) && harvestVictims(s, m, pos, who).length > 0;
+  if (m?.type === 'soulHarvest') return st.charge >= 1 && harvestInRange(s, m, pos, who) && (chaDocOf(s, who) === 'pour' ? pourReady(s, 'player') : harvestVictims(s, m, pos, who).length > 0); // 카론 「넋 쏟기」 교리: 넋만 있으면
   if (m?.type === 'orbitalShip') {
     const k = shipPickOf(s, who);
     if ((st.shipPower ?? 0) < m[k].cost) return false;
@@ -375,11 +400,18 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'phaseGate') {
     if (st.charge < 1) return { ok: false, reason: 'charge' };
     if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
+    // 베일 「수호기 관문」 교리: 땅에 세우지 않고 곁의 수호기를 관문으로 고른다 (veilDoc.ts)
+    if (vlDocOf(s, who) === 'warden') {
+      if (!pickWarden(s, st, pos, who)) return { ok: false, reason: 'noTarget' };
+      st.charge = 0; cue(); used();
+      return { ok: true };
+    }
     const gates = st.gates ?? [];
     const old = gates[1];
     if (old) emit(s, 'ring', old, GATE_COLOR, { life: 0.5, size: m.radius * 2 });
     st.gates = [gates[0] ?? baseGate(ctx), { x: pos.x, y: pos.y }];
     st.charge = 0;
+    if (vlDocOf(s, who) === 'leap') leapArmy(s, ctx, pos, who); // 베일 「집결 도약」 교리
     emit(s, 'ring', pos, GATE_COLOR, { life: 0.9, size: m.radius * 2.6 });
     emit(s, 'spark', pos, GATE_COLOR, { count: 14, speed: 120, life: 0.6, size: 3, drag: 2 });
     cue();
@@ -412,8 +444,9 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     st.dashPending = null;
     const land = dashLanding(s, ctx, m, pos, who);
     if (!land) return { ok: false, reason: 'range' };
-    phaseDash(s, ctx, m, h, land);
-    st.charge = 0;
+    const kills = phaseDash(s, ctx, m, h, land, who);
+    st.charge = chargeAfterDash(s, st, who, kills, h); // 이온 「잇단 베기」 교리: 쓰러뜨렸으면 곧바로 다시 찬다
+    dashChain(s, who, h, kills); // 케일 「연속 돌격」 교리: 쓰러뜨리면 다시 찬다
     cue();
     used();
     return { ok: true };
@@ -423,6 +456,11 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     const h = suitHero(s, m, who);
     if (!h) return { ok: false, reason: 'noTitan' };
     if (!harvestInRange(s, m, pos, who)) return { ok: false, reason: 'range' };
+    if (chaDocOf(s, who) === 'pour') { // 카론 「넋 쏟기」 교리: 병력을 바치지 않고 넋을 쏟는다
+      if (!pourSouls(s, ctx, 'player', h, pos)) return { ok: false, reason: 'noTarget' };
+      st.charge = 0; cue(); used();
+      return { ok: true };
+    }
     const victims = harvestVictims(s, m, pos, who);
     if (!victims.length) return { ok: false, reason: 'noTarget' };
     soulHarvest(s, ctx, m, h, pos, victims);
@@ -444,7 +482,11 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
     if (st.charge < 1) return { ok: false, reason: 'charge' };
     const src = echoSources(s, pos, m.radius, who).slice(0, m.maxClones);
     if (!src.length) return { ok: false, reason: 'range' };
-    cloneUnits(s, src, m.modifiers, m.duration, who);
+    // 리엔 교리: 남는 메아리는 사라지지 않고, 겹울림은 병력마다 둘씩 (rienDoc.ts)
+    const rMods = rieCloneMods(s, who, m.modifiers), rLife = rieCloneLife(s, who, m.duration);
+    const made = cloneUnits(s, src, rMods, rLife, who);
+    if (rieDocOf(s, who) === 'chorus') made.push(...cloneUnits(s, src, rMods, rLife, who, Math.PI));
+    rieAfterClone(s, made, who);
     st.charge = 0;
     emit(s, 'ring', pos, ECHO_COLOR, { life: 0.9, size: m.radius * 2 });
     cue();
@@ -489,6 +531,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'frostSanctum') {
     if (st.charge < 1) return { ok: false, reason: 'charge' };
     if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
+    if (fortOn(s, who)) fortMove(s, m, st.sanctum); // 린네아 「얼음 요새」 교리: 옮겨 세우면 옛 자리의 적이 얼어붙는다
     st.sanctum = { x: pos.x, y: pos.y, until: s.time + m.duration };
     st.charge = 0;
     emit(s, 'ring', pos, SANCTUM_COLOR, { life: 0.8, size: m.radius * 2.2 });
@@ -545,7 +588,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'blizzard') {
     if (st.charge < 1) return { ok: false, reason: 'charge' };
     if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
-    st.blizzard = { x: pos.x, y: pos.y, until: s.time + m.duration };
+    st.blizzard = { x: pos.x, y: pos.y, until: s.time + borStormDuration(s, who, m.duration) }; // 보레아 「눈보라 행군」 교리: 오래 간다
     st.charge = 0;
     emit(s, 'ring', pos, BLIZZARD_COLOR, { life: 0.9, size: m.radius * 2.2 });
     emit(s, 'smoke', pos, '#dff4ff', { count: 16, speed: 110, life: 1.4, size: 22, drag: 1 });
@@ -555,6 +598,17 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   }
   if (m.type === 'rewind') {
     if (st.charge < 1) return { ok: false, reason: 'charge' };
+    // 오르 교리 (orrDoc): 시간 고리를 펴거나, 시간을 앞당긴다
+    const od = orrDocOf(s, who);
+    if (od === 'loop' || od === 'haste') {
+      if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
+      if (od === 'loop') openLoop(s, pos, m.radius); else hasteZone(s, pos, m.radius, who);
+      st.charge = 0;
+      cue();
+      used();
+      return { ok: true };
+    }
+    const maxRevive = od === 'shatter' ? 0 : m.maxRevive; // 「깨진 시간」: 쓰러진 병력은 되살리지 못한다
     const list = rewindTargets(s, pos, m, who);
     if (!list.length) return { ok: false, reason: 'range' };
     let revived = 0;
@@ -567,7 +621,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
         u.shield = Math.min(u.stats.maxShield ?? 0, Math.max(u.shield, sh));
         u.slowUntil = 0;
       } else {
-        if (revived >= m.maxRevive || !at) continue;
+        if (revived >= maxRevive || !at) continue;
         const c = spawnUnit(s, defId, 'player', who, at);
         if (!c) continue;
         c.hp = Math.min(c.stats.maxHp, hp); c.shield = Math.min(c.stats.maxShield ?? 0, sh);
@@ -673,9 +727,10 @@ export function takeOver(s: BattleState, ctx: BattleCtx, targets: UnitState[], m
   return n;
 }
 
-function cloneUnits(s: BattleState, src: UnitState[], modifiers: StatModifier[], duration: number, who: MechanicOwner): void {
+function cloneUnits(s: BattleState, src: UnitState[], modifiers: StatModifier[], duration: number, who: MechanicOwner, angOff = 0): UnitState[] {
+  const made: UnitState[] = [];
   for (const o of src) {
-    const a = (o.uid * 2.399) % (Math.PI * 2);
+    const a = (o.uid * 2.399) % (Math.PI * 2) + angOff;
     const at = { x: o.pos.x + Math.cos(a) * (o.radius * 2 + 8), y: o.pos.y + Math.sin(a) * (o.radius * 2 + 8) };
     const c = spawnUnit(s, o.defId, 'player', who, at, o.order.type === 'idle' ? { type: 'idle' } : { ...o.order });
     if (!c) continue;
@@ -685,7 +740,9 @@ function cloneUnits(s: BattleState, src: UnitState[], modifiers: StatModifier[],
     if (def) refreshUnitStats(c, def, s.modifiers[who], s.time);
     c.hp = c.stats.maxHp; c.shield = c.stats.maxShield ?? 0;
     emit(s, 'ring', at, ECHO_COLOR, { life: 0.45, size: c.radius * 3 });
+    made.push(c);
   }
+  return made;
 }
 
 export const STASIS_COLOR = '#a8c8ff';
@@ -876,6 +933,7 @@ export function tryDropProduced(s: BattleState, unitId: Id, who: MechanicOwner =
   if (m?.type === 'spawnNest' && def?.tags.includes('bio')) return hatchAtNest(s, unitId, who);
   if (m?.type === 'burrowNet') return emergeProduced(s, unitId, who, home);
   if (m?.type === 'railway') return ferryProduced(s, unitId, who, home, trackOf(s, who)); // 로코 「수송 열차」 교리
+  if (m?.type === 'titanCannon' && who === 'player' && forwardDeploy(s, unitId, home)) return true; // 로건 「전진 거점」 교리
   const b = mstate(s, who).beacon;
   // 발키리 교리 (일제 강하·직격 강하): 플레이어 주력만
   if (who === 'player' && m?.type === 'dropBeacon' && def?.deployMode === 'dropPod' && vkDoctrine(s) && vkDropProduced(s, m, unitId)) return true;
@@ -968,18 +1026,20 @@ function updateSiege(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (u.siegeState === 'mobile' || u.siegeState === 'sieged') continue;
     u.vel.x = 0; u.vel.y = 0;
     u.cooldown = Math.max(u.cooldown, 0.1); // 전환 중에는 쏘지 못함
-    u.siegeTimer -= dt;
+    u.siegeTimer -= dt / siegeTimeMul(s, u); // 아이언클레드 「급속 전개」 교리: 빨리 펴고 접는다
     if (u.siegeTimer > 0) continue;
     const def = unitById.get(u.defId);
     if (!def?.siege) { u.siegeState = 'mobile'; continue; }
     if (u.siegeState === 'deploying') {
       u.siegeState = 'sieged';
-      u.buffs.push({ key: SIEGE_KEY, until: PERMANENT, modifiers: [...def.siege.modifiers, { stat: 'moveSpeed', op: 'mul', value: -1 }] });
+      u.buffs.push({ key: SIEGE_KEY, until: PERMANENT, modifiers: [...siegeMods(s, u, def), { stat: 'moveSpeed', op: 'mul', value: -1 }] });
+      siegeSwitched(s, u, true);
       emit(s, 'ring', u.pos, ctx.theme.player, { life: 0.5, size: u.radius * 2.6 });
       sound(s, 'baseHit', u.pos);
     } else {
       u.siegeState = 'mobile';
       if (u.pendingOrder) { u.order = u.pendingOrder; u.pendingOrder = null; }
+      siegeSwitched(s, u, false);
     }
     refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
   }
@@ -1002,6 +1062,7 @@ export function updateMechanics(s: BattleState, ctx: BattleCtx, dt: number): voi
 
 function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
   updateSiege(s, ctx, dt); // 공성 상태는 장치가 없어도(부관 등) 안전하게 진행
+  updateIroncladDoc(s); // 아이언클레드 교리: 정찰차 관측
   updateBurrow(s, ctx); // 5.5 잠복·굴 이동은 장치와 상관없이 (기원 특성)
   landDrops(s, ctx);
   let cocoons = false;
@@ -1013,22 +1074,22 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'biomass') cocoons = true;
     if (m.type === 'phaseGate') updateGates(s, ctx, m, dt, who);
     if (m.type === 'solarLens') updateLens(s, ctx, m, dt, who);
-    if (m.type === 'echoClone') recharge(m.recharge);
+    if (m.type === 'echoClone') recharge(m.recharge * rieRechargeMul(s, who)); // 리엔 「마지막 메아리」 교리: 더 오래
     if (m.type === 'spawnNest') { recharge(m.recharge); updateNests(s, m, who, dt); }
-    if (m.type === 'rewind') { recharge(m.recharge); recordHistory(s, m, who, dt); }
-    if (m.type === 'raiseDead') updateRaise(s, m, who);
+    if (m.type === 'rewind') { recharge(m.recharge * orrRechargeMul(s, who)); recordHistory(s, m, who, dt); if (who === 'player') orrDocTick(s, dt); } // 오르 교리 (orrDoc)
+    if (m.type === 'raiseDead') { if (!updateGather(s, who)) updateRaise(s, echRaiseMech(s, who, m), who); updateBombs(s, ctx, who); } // 에코 교리 (echoDoc.ts)
     if (m.type === 'magnet') {
       recharge(m.recharge * magRechargeMul(s, who)); // 마그나 「끌어모으기」 교리: 충전이 빠르다
       if (st.scrap?.length && st.scrap[0].at + m.scrapLife < s.time) st.scrap = st.scrap.filter((p) => p.at + m.scrapLife >= s.time);
     }
     if (m.type === 'eclipse') { if (!activeEclipse(s, who)) recharge(m.recharge); updateEclipse(s, m, who, dt); }
-    if (m.type === 'blizzard') { if (!activeBlizzard(s, who)) recharge(m.recharge); updateBlizzard(s, m, who, dt); }
-    if (m.type === 'iceHunt') { if (!activeHunt(s, who)) recharge(m.recharge); updateHunt(s, m, who, dt); }
+    if (m.type === 'blizzard') { if (!activeBlizzard(s, who)) recharge(m.recharge); updateBlizzard(s, m, who, dt); if (who === 'player') borTick(s, dt); } // 보레아 「얼음 참호」 교리
+    if (m.type === 'iceHunt') { if (!activeHunt(s, who) || (who === 'player' && skaDoctrine(s) === 'trap')) recharge(m.recharge); updateHunt(s, m, who, dt); } // 덫 사냥 교리: 깔린 동안에도 충전
     if (m.type === 'hostTakeover') recharge(m.recharge * hostRechargeMul(s, who)); // 베스파 「길들인 숙주」 교리: 더 오래
     if (m.type === 'burrowNet') { recharge(m.recharge); updateBurrowNet(s, ctx, m, who, dt); }
     if (m.type === 'ambushMark') recharge(m.recharge);
     if (m.type === 'tentacle') recharge(m.recharge);
-    if (m.type === 'wailingBell') { recharge(m.recharge); liveBells(s, who); }
+    if (m.type === 'wailingBell') { recharge(m.recharge); updateOyDoc(s, ctx, who, dt, liveBells(s, who), (uid) => ringBell(s, uid, who), oyBellMech(s, who, m).radius); } // 오연 교리 (oyeonDoc.ts)
     if (m.type === 'echoStake') { recharge(m.recharge); updateStakes(s, m, who); }
     if (m.type === 'scales') updateScales(s, m, who);
     if (m.type === 'crystalChain') { recharge(m.recharge); updateChain(s, who); }
@@ -1045,28 +1106,32 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     // 5.33 별의 용광로 (포르낙스): 충전은 없다 (별 조각). 다 벼려진 병력의 단계 · 걸린 단계 강화
     if (m.type === 'forge') updateForge(s, ctx, m, who);
     // 5.34 층 바꾸기 (야누): 충전 · 쌍둥이 붙이기 · 숨은 몸 회복
-    if (m.type === 'phaseShift') { recharge(m.recharge); updateJanu(s, ctx, m, who, dt); }
+    if (m.type === 'phaseShift') { recharge(m.recharge * jnRechargeMul(s, who)); updateJanu(s, ctx, m, who, dt); } // 야누 교리: 충전 빠르기 (januDoc)
     // 5.35 눈사태 (그리다): 다 찬 충전은 눈덩이 하나로 (maxCharges 개까지 모아 둔다)
     if (m.type === 'avalanche') { if ((st.snowCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateAvalancheMech(s, m, who); }
     // 5.38 탈피 (케흐트): 다 찬 충전은 탈피 하나로 (maxCharges 개까지 모아 둔다)
     if (m.type === 'shed') { if ((st.shedCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateShedMech(s, m, who); }
     // 5.37 거울판 (세실리아): 다 찬 충전은 거울판 하나로 (maxCharges 개까지 모아 둔다)
-    if (m.type === 'mirror') { if ((st.mirrorCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateMirrorMech(s, m, who); }
+    if (m.type === 'mirror') { if ((st.mirrorCharges ?? 0) < m.maxCharges) recharge(m.recharge / ccRechargeMul(s, who)); updateMirrorMech(s, m, who); } // 세실리아 「거울 파편」 교리: 충전이 빠르다
     // 5.36 씨앗 심기 (루엔): 다 찬 충전은 씨앗 하나로 (maxCharges 개까지 모아 둔다)
     if (m.type === 'garden') { if ((st.seedCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateGardenMech(s, m, who); }
     if (m.type === 'riftTrap') { recharge(m.recharge); updateRift(s, ctx, m, who); }
-    if (m.type === 'fieldBuild') { if (!fieldSite(s, who)) recharge(m.recharge); updateFieldBuild(s, m, who, dt); }
-    if (m.type === 'phaseDash') { recharge(m.recharge); updateDashWalk(s, ctx, m, who); }
+    if (m.type === 'fieldBuild') {
+      if (!fieldSite(s, who)) recharge(m.recharge);
+      updateFieldBuild(s, m, who, dt);
+      if (who === 'player') updateMorganDoc(s, ctx, dt); // 모르간 교리: 지뢰 · 수리소
+    }
+    if (m.type === 'phaseDash') { recharge(m.recharge * ionRechargeMul(s, who)); updateDashWalk(s, ctx, m, who); if (ionDocOf(s, who) === 'guard') guardAuto(s, ctx, m, who); } // 이온 교리 (ionDoc)
     if (m.type === 'descent') { if (!st.descent) recharge(m.recharge); updateDescent(s, ctx, m, who, st); }
-    if (m.type === 'soulHarvest') recharge(m.recharge);
+    if (m.type === 'soulHarvest') { recharge(m.recharge * (chaDocOf(s, who) === 'pour' ? POUR_RECHARGE : 1)); if (chaDocOf(s, who) === 'undying') guardAura(s, 'player'); } // 카론 교리: 넋 쏟기는 충전이 빠르고, 꺼지지 않는 넋은 곁의 병력을 지킨다
     if (m.type === 'orbitalShip') updateShip(s, m, who, dt);
     if (m.type === 'overdrive') updateOverdrive(s, ctx, m, who, dt);
     if (m.type === 'duel') updateDuel(s, m, who);
     if (m.type === 'brawl') updateBrawl(s, ctx, m, who, dt);
     if (m.type === 'scrapGrab') updateScrapGrab(s, m, who, dt);
     if (m.type === 'tanker') updateTanker(s, m, who, dt);
-    if (m.type === 'frostSanctum') { if (!activeSanctum(s, who)) recharge(m.recharge); updateSanctum(s, m, who, dt); }
-    if (m.type === 'tideSpring') { if (!activeSpring(s, who)) recharge(m.recharge); updateSpring(s, ctx, m, who, dt); }
+    if (m.type === 'frostSanctum') { if (!activeSanctum(s, who) || sanctumAlwaysCharges(s, who)) recharge(m.recharge); updateSanctum(s, m, who, dt); } // 얼음 요새·행진 성소 교리: 서 있어도 충전
+    if (m.type === 'tideSpring') { if (!activeSpring(s, who)) recharge(m.recharge); updateSpring(s, ctx, m, who, dt); if (who === 'player') marTick(s, dt); } // 마렌 「물길」 교리
     if (m.type === 'furnace') { if (!activeFurnace(s, who)) recharge(m.recharge); updateFurnace(s, ctx, m, who, dt); }
     if (m.type === 'reassemble') {
       recharge(m.recharge * grtRechargeMul(s, who)); // 그리트 「재기동」 교리: 충전이 느리다
@@ -1077,12 +1142,16 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
         st.wrecks = st.wrecks.filter((w) => w.at + m.wreckLife >= s.time);
       }
     }
-    if (m.type === 'titanCannon' && livingTitans(s, m.unitId, who).length) recharge(m.chargeTime);
+    if (m.type === 'titanCannon') {
+      // 로건 교리 (주력만): 성채 진격은 진격 중에만 충전, 성채 방벽·진격의 매 틱 규칙
+      if (livingTitans(s, m.unitId, who).length) recharge(who === 'player' ? titanChargeTime(s, m.chargeTime) : m.chargeTime);
+      if (who === 'player') updateLoganDoc(s);
+    }
   }
   if (cocoons) crackCocoons(s, dt);
   if (s.selDoc === 'cocoon') updateRegenCocoons(s, dt);
   updateBanished(s, ctx); // 5.21 접힌 저편: 장치가 없어도 때가 되면 돌아온다
-  if (s.husks?.length || s.poisonClouds?.length || s.units.some((u) => u.defId === 'kt_thrower' || u.defId === 'kt_giant')) updateHusks(s, ctx, dt); // 5.38 케흐트 허물 · 독 가루 · 투척수 · 거구 (장치가 없어도)
+  if (s.husks?.length || s.poisonClouds?.length || s.ktDoc || s.units.some((u) => u.defId === 'kt_thrower' || u.defId === 'kt_giant')) updateHusks(s, ctx, dt); // 5.38 케흐트 허물 · 독 가루 · 투척수 · 거구 (장치가 없어도)
   if (s.mirrorOn || s.kaleido || s.mirrorFx?.length) updateMirrors(s, ctx); // 5.37 세실리아 거울판 · 만화경 (장치가 없어도: 부관 스킬 거울판)
   updateSnowballs(s, ctx, dt); // 5.35 그리다 눈덩이 · 산악 보병 · 눈더미 (장치가 없어도: AI 아군·부관 스킬)
   updateGarden(s, ctx, dt); // 5.36 루엔 식물 · 고목 뿌리 (장치가 없어도: 부관 스킬·고목의 싹)
@@ -1139,6 +1208,7 @@ export function gateDetour(s: BattleState, u: UnitState, goal: Vec2): Vec2 | nul
   if (mechanicOf(s, who)?.type === 'burrowNet') return tunnelDetour(s, u, goal, who);
   const pair = gatePair(s, who);
   if (!pair || !gateUser(u, who) || s.time < (u.gateAt ?? -99) + GATE_REUSE) return null;
+  if (vlDocOf(s, who) === 'leap' || gateSkipUnit(s, mstate(s, who), u, who)) return null; // 베일 교리: 걸어서 건너지 않는다
   const direct = Math.sqrt(dist2(u.pos, goal));
   if (direct < 400) return null;
   for (const [a, b] of [pair, [pair[1], pair[0]] as [Vec2, Vec2]]) {
@@ -1154,12 +1224,13 @@ const GATE_REUSE = 4;
 function updateGates(s: BattleState, ctx: BattleCtx, m: GateMech, dt: number, who: MechanicOwner): void {
   const st = mstate(s, who);
   if (!st.gates?.length) st.gates = [baseGate(ctx, who)];
-  if (st.charge < 1) st.charge = Math.min(1, st.charge + dt / m.recharge);
+  if (st.charge < 1) st.charge = Math.min(1, st.charge + dt / (m.recharge * vlRechargeMul(s, who)));
+  if (veilGateTick(s, ctx, st, who, dt) === 'skip') return; // 베일 교리 (veilDoc.ts)
   const pair = gatePair(s, who);
   if (!pair) return;
   const r2 = m.radius * m.radius;
   for (const u of s.units) {
-    if (!gateUser(u, who) || s.time < (u.gateAt ?? -99) + Math.max(GATE_REUSE, m.cooldown)) continue;
+    if (!gateUser(u, who) || s.time < (u.gateAt ?? -99) + Math.max(GATE_REUSE, m.cooldown) || gateSkipUnit(s, st, u, who)) continue;
     const goal = orderGoal(s, u);
     if (!goal) continue;
     for (const [a, b] of [pair, [pair[1], pair[0]] as [Vec2, Vec2]]) {
@@ -1170,7 +1241,7 @@ function updateGates(s: BattleState, ctx: BattleCtx, m: GateMech, dt: number, wh
       const ang = (u.uid * 2.399) % (Math.PI * 2);
       u.pos = { x: b.x + Math.cos(ang) * m.radius * 0.6, y: b.y + Math.sin(ang) * m.radius * 0.6 };
       u.path = undefined; u.gateAt = s.time;
-      if (m.exitBuff) {
+      if (m.exitBuff && vlExitBuff(s, who)) {
         u.buffs = u.buffs.filter((b) => b.key !== GATE_BUFF);
         u.buffs.push({ key: GATE_BUFF, until: s.time + m.exitBuff.duration, modifiers: m.exitBuff.modifiers });
         const def = unitById.get(u.defId);
@@ -1403,6 +1474,7 @@ function updateRaise(s: BattleState, m: RaiseMech, who: MechanicOwner): void {
     if (def) refreshUnitStats(c, def, s.modifiers[who], s.time);
     c.hp = c.stats.maxHp * m.hpFraction; c.shield = c.stats.maxShield ?? 0;
     c.facing = c.turretAngle = 0;
+    echOnRaise(s, c, who); // 에코 「망자의 돌격」 교리: 터질 망령
     room--;
     emit(s, 'ring', r.pos, ECHO_COLOR, { life: 0.6, size: c.radius * 3.2 });
     emit(s, 'smoke', r.pos, '#4a3e66', { count: 5, speed: 50, life: 1.1, size: c.radius, drag: 1 });
@@ -1469,8 +1541,10 @@ function updateBlizzard(s: BattleState, m: BlizzardMech, who: MechanicOwner, dt:
   const st = mstate(s, who);
   const e = st.blizzard;
   if (!e) return;
+  if (e.until > s.time) borStormMove(s, who, e, dt); // 보레아 「눈보라 행군」 교리: 무리를 따라 움직인다
   const r2 = m.radius * m.radius;
   const ended = e.until <= s.time;
+  const freeze = borStormFreeze(s, who, m.freeze); // 얼려 부수기·눈보라 행군 교리: 끝날 때 얼지 않는다
   const tick = ended || Math.floor(s.time * 4) !== Math.floor((s.time - dt) * 4);
   if (!tick) return;
   for (const u of s.units) {
@@ -1483,11 +1557,11 @@ function updateBlizzard(s: BattleState, m: BlizzardMech, who: MechanicOwner, dt:
       u.chilledUntil = s.time + 0.35;
     }
     // 끝나는 순간 아직 안에 있던 적은 얼어붙는다
-    if (ended && dist2(u.pos, e) <= r2 && m.freeze > 0) {
-      u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, s.time + m.freeze);
-      u.cooldown = Math.max(u.cooldown, m.freeze);
-      u.chilledUntil = s.time + m.freeze;
-      emit(s, 'ring', u.pos, BLIZZARD_COLOR, { life: Math.min(1, m.freeze), size: u.radius * 2.6 });
+    if (ended && dist2(u.pos, e) <= r2 && freeze > 0) {
+      u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, s.time + freeze);
+      u.cooldown = Math.max(u.cooldown, freeze);
+      u.chilledUntil = s.time + freeze;
+      emit(s, 'ring', u.pos, BLIZZARD_COLOR, { life: Math.min(1, freeze), size: u.radius * 2.6 });
     }
     const has = u.buffs.some((b) => b.key === BLZ_FOE);
     if (inside === has) continue;
@@ -1512,16 +1586,21 @@ export function activeHunt(s: BattleState, who: MechanicOwner = 'player'): { x: 
 
 function updateHunt(s: BattleState, m: HuntMech, who: MechanicOwner, dt: number): void {
   const st = mstate(s, who);
-  if (!st.hunt && !st.ultHunt) return;
+  // 스카디 교리: 덫 사냥(처음 밟은 적이 얼어붙는다) · 썰매 길(질주차가 남긴 얼음 길도 얼음판)
+  const doc = who === 'player' ? skaDoctrine(s) : null;
+  if (doc === 'sled') dropTrail(s);
+  if (!st.hunt && !st.ultHunt && doc !== 'sled') return;
   const ending = (st.hunt && st.hunt.until <= s.time) || (st.ultHunt && st.ultHunt.until <= s.time);
   if (Math.floor(s.time * 4) === Math.floor((s.time - dt) * 4) && !ending) return;
   const e = activeHunt(s, who);
   if (st.ultHunt && st.ultHunt.until <= s.time) st.ultHunt = null;
   const zones = zoneList(e, m.radius, st.ultHunt);
+  if (doc === 'sled') for (const p of s.skaTrail ?? []) zones.push({ x: p.x, y: p.y, r2: TRAIL_R * TRAIL_R });
   for (const u of s.units) {
     if (u.hp <= 0) continue;
     const inside = inZones(u.pos, zones);
     if (u.side === 'enemy') {
+      if (doc === 'trap' && inside && e) trapStep(s, u, e, m.radius, m.slow);
       if (inside && u.stats.moveSpeed > 0) {
         const cur = s.time < u.slowUntil ? u.slowFactor : 1;
         if (cur > m.slow) u.slowFactor = m.slow;
@@ -1735,6 +1814,7 @@ function updateSanctum(s: BattleState, m: SanctumMech, who: MechanicOwner, dt: n
   const e = st.sanctum;
   if (!e) return;
   const ended = e.until <= s.time;
+  if (!ended) marchSanctum(s, e, m.radius, who, dt); // 린네아 「행진 성소」 교리: 병력 무리를 따라 걷는다
   if (!ended && Math.floor(s.time * 4) === Math.floor((s.time - dt) * 4)) return;
   const r2 = m.radius * m.radius;
   for (const u of s.units) {
@@ -1790,6 +1870,8 @@ function updateSpring(s: BattleState, ctx: BattleCtx, m: SpringMech, who: Mechan
   const r2 = m.radius * m.radius;
   const { width, height } = ctx.mission.map;
   const nav = navOf(ctx.mission);
+  // 마렌 교리: 맑은 샘(물보라가 내 병력을 고친다) · 소용돌이(가운데로 끌어당기고 더 아프다, 내 병력은 빨라지지 않는다)
+  const mode = marPulseMode(s, who), pmul = marPulseMul(s, who), allyBuff = marAllyBuff(s, who);
   for (const u of s.units) {
     if (u.hp <= 0) continue;
     const inside = !ended && dist2(u.pos, e) <= r2;
@@ -1800,28 +1882,31 @@ function updateSpring(s: BattleState, ctx: BattleCtx, m: SpringMech, who: Mechan
         if (cur > m.slow) u.slowFactor = m.slow;
         u.slowUntil = Math.max(u.slowUntil, s.time + 0.35);
       }
-      if (!pulse) continue;
+      if (!pulse || mode === 'none') continue;
       const boss = unitById.get(u.defId)?.tags.includes('boss');
-      damageUnit(s, ctx, u, m.pulseDamage * (boss ? 0.5 : 1), null, 0);
+      damageUnit(s, ctx, u, m.pulseDamage * (boss ? 0.5 : 1) * pmul, null, 0);
       const def = unitById.get(u.defId);
       if (boss || def?.tags.includes('structure') || u.stats.moveSpeed <= 0) continue;
       const dx = u.pos.x - e.x, dy = u.pos.y - e.y;
       const d = Math.hypot(dx, dy);
       const ux = d > 0.5 ? dx / d : Math.cos(u.uid * 2.399), uy = d > 0.5 ? dy / d : Math.sin(u.uid * 2.399);
-      const to = { x: Math.max(4, Math.min(width - 4, u.pos.x + ux * m.push)), y: Math.max(4, Math.min(height - 4, u.pos.y + uy * m.push)) };
+      const shove = mode === 'pull' ? -Math.min(WHIRL_PULL, Math.max(0, d - 20)) : m.push;
+      const to = { x: Math.max(4, Math.min(width - 4, u.pos.x + ux * shove)), y: Math.max(4, Math.min(height - 4, u.pos.y + uy * shove)) };
       if (nav && blockedAt(nav, to)) continue;
       u.pos = to; u.path = undefined; u.vel.x = 0; u.vel.y = 0;
       continue;
     }
     if (u.controller !== who) continue;
+    if (pulse && inside) marPulseAlly(s, who, u);
     const has = u.buffs.some((b) => b.key === SPRING_ALLY);
-    if (inside === has) continue;
-    if (inside) u.buffs.push({ key: SPRING_ALLY, until: PERMANENT, modifiers: m.allyModifiers });
+    if ((inside && allyBuff) === has) continue;
+    if (inside && allyBuff) u.buffs.push({ key: SPRING_ALLY, until: PERMANENT, modifiers: m.allyModifiers });
     else u.buffs = u.buffs.filter((b) => b.key !== SPRING_ALLY);
     const def = unitById.get(u.defId);
     if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
   }
   if (pulse) {
+    marPulseFx(s, who, e, m.radius);
     emit(s, 'ring', e, SPRING_COLOR, { life: 0.7, size: m.radius * 2 });
     emit(s, 'spark', e, '#e6fbff', { count: 14, speed: 170, life: 0.6, size: 2.5 });
     sound(s, 'boomSmall', e);
@@ -2185,14 +2270,33 @@ function updateDashWalk(s: BattleState, ctx: BattleCtx, m: DashMech, who: Mechan
   const land = dashLanding(s, ctx, m, p, who);
   stop();
   if (!land) { h.order = { type: 'idle' }; return; }
-  phaseDash(s, ctx, m, h, land);
-  st.charge = 0;
+  const kills = phaseDash(s, ctx, m, h, land, who);
+  st.charge = chargeAfterDash(s, st, who, kills, h);
+  dashChain(s, who, h, kills); // 케일 「연속 돌격」 교리
   if (who === 'player') { st.uses = (st.uses ?? 0) + 1; sound(s, 'ready'); }
 }
 
-/** 지나온 길(폭 width)의 적을 베고 묶는다 */
-function phaseDash(s: BattleState, ctx: BattleCtx, m: DashMech, h: UnitState, land: Vec2): void {
+/** 이온 「호위 검」 교리: 충전이 차 있으면 크게 다친 내 병력 곁으로 저절로 건너가 둘레의 적을 벤다 */
+function guardAuto(s: BattleState, ctx: BattleCtx, m: DashMech, who: MechanicOwner): void {
+  const st = mstate(s, who);
+  if (st.charge < 1 || st.dashPending || Math.floor(s.time * 4) === Math.floor((s.time - 1 / 30) * 4)) return;
+  const h = suitHero(s, m, who);
+  if (!h) return;
+  const ally = guardPick(s, h, m.maxDistance);
+  if (!ally) return;
+  const far = (ally.pos.x - h.pos.x) ** 2 + (ally.pos.y - h.pos.y) ** 2 > (GUARD_RADIUS * 0.5) ** 2;
+  const land = far ? dashLanding(s, ctx, m, ally.pos, who) : null;
+  if (land) phaseDash(s, ctx, m, h, land, who);
+  guardStrike(s, h, m.damage, m.stun, (e, dmg) => damageUnit(s, ctx, e, dmg, h.uid, 0));
+  st.charge = 0;
+  if (who === 'player') st.uses = (st.uses ?? 0) + 1;
+}
+
+/** 지나온 길(폭 width)의 적을 베고 묶는다. 쓰러뜨린 수 */
+function phaseDash(s: BattleState, ctx: BattleCtx, m: DashMech, h: UnitState, land: Vec2, who: MechanicOwner = 'player'): number {
   const from = { ...h.pos };
+  const dmgMul = ionDashDamageMul(s, who); // 이온 「잇단 베기」 교리: 돌진 피해가 약하다
+  let kills = 0;
   const vx = land.x - from.x, vy = land.y - from.y;
   const len2 = vx * vx + vy * vy || 1;
   const half = m.width / 2;
@@ -2202,8 +2306,8 @@ function phaseDash(s: BattleState, ctx: BattleCtx, m: DashMech, h: UnitState, la
     const t = Math.max(0, Math.min(1, ((e.pos.x - from.x) * vx + (e.pos.y - from.y) * vy) / len2));
     const cx = from.x + vx * t, cy = from.y + vy * t;
     if ((e.pos.x - cx) ** 2 + (e.pos.y - cy) ** 2 > (half + e.radius) ** 2) continue;
-    damageUnit(s, ctx, e, m.damage, h.uid, 0);
-    if (e.hp <= 0) continue;
+    damageUnit(s, ctx, e, m.damage * dmgMul, h.uid, 0);
+    if (e.hp <= 0) { kills++; continue; }
     const boss = unitById.get(e.defId)?.tags.includes('boss');
     const stun = m.stun * (boss ? DASH_BOSS_STUN : 1);
     e.slowFactor = 0; e.slowUntil = Math.max(e.slowUntil, s.time + stun); e.cooldown = Math.max(e.cooldown, stun);
@@ -2218,8 +2322,9 @@ function phaseDash(s: BattleState, ctx: BattleCtx, m: DashMech, h: UnitState, la
   h.order = { type: 'idle' }; h.post = { ...land }; h.chaseUid = null;   // 4.70 내달린 자리를 새 초소로 (예전 자리로 걸어 돌아가지 않게)
   h.leapFrom = from; h.leapAt = s.time;
   const a = Math.atan2(vy, vx); h.facing = a; h.turretAngle = a;
-  heroGuard(s, h, m.guard);
+  if (ionDashGuard(s, who)) heroGuard(s, h, m.guard); // 「잇단 베기」 교리는 돌진 뒤 덜 맞지 않는다
   sound(s, 'slash', land);
+  return kills;
 }
 
 /* ───────────── 4.56 영혼 수확 (카론) ───────────── */

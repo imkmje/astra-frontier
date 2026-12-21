@@ -49,15 +49,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'phaseEvade', op: 'add', value: -2, filter: MR }, { stat: 'moveSpeed', op: 'mul', value: 0.05, filter: MR }],
   },
   doctrines: [
-    { id: 'mr_docLure', name: '미끼 교리', unlockLevel: 6,
-      description: '틈새 걸음 대신: 미로의 병력 이동 속도 +12%. 적을 덫 쪽으로 끌고 다닙니다.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.12, filter: MR }] },
-    { id: 'mr_docMirror', name: '거울 교리', unlockLevel: 10,
-      description: '틈새 걸음 대신: 미로의 병력 공격력 +8%, 사거리 +5%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08, filter: MR }, { stat: 'attackRange', op: 'mul', value: 0.05, filter: MR }] },
-    { id: 'mr_docLabyrinth', name: '미궁 교리', unlockLevel: 15,
-      description: '틈새 걸음 대신: 미로의 병력 최대 체력 +8%, 받는 피해 -5%.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.08, filter: MR }, { stat: 'damageTaken', op: 'mul', value: -0.05, filter: MR }] },
+    // 교리 개편: 수치 대신 틈 덫이 삼킨 적을 다루는 방식이 바뀐다 (규칙은 engine/miroDoc.ts · rift.ts, id 로 갈라 넣는다)
+    { id: 'mr_docLure', name: '돌려보내기 교리', unlockLevel: 6,
+      description: '틈새 걸음 대신: 덫에 삼킨 적을 출구로 보내지 않고, 덫에서 기지 반대쪽으로 480 떨어진 곳에 뱉습니다. 나온 적은 2.5초 동안 어지럽습니다. 내 사격장으로 오지 않는 대신 먼 길을 다시 걸어와야 합니다. 버티는 싸움에 알맞습니다.',
+      modifiers: [] },
+    { id: 'mr_docMirror', name: '떠도는 덫 교리', unlockLevel: 10,
+      description: '틈새 걸음 대신: 틈 정찰기마다 작은 틈을 싣고 다닙니다. 12초마다 가까운(150) 적 하나를 삼켜 출구로 보냅니다(덫이 삼키지 못하는 큰 적·보스는 못 삼킴). 그 대신 땅에 놓는 덫은 2개까지입니다.',
+      modifiers: [] },
+    { id: 'mr_docLabyrinth', name: '모아 뱉기 교리', unlockLevel: 15,
+      description: '틈새 걸음 대신: 삼킨 적을 곧바로 내보내지 않고 틈 속에 모아 둡니다. 6마리가 모이거나 처음 삼킨 지 8초가 지나면 한꺼번에 출구로 뱉고, 좁은 틈에 짓눌린 적은 함께 나온 수 × 5%(최대 40%)만큼 최대 체력을 잃습니다. 그 대신 한 무리가 한꺼번에 쏟아져 나옵니다.',
+      modifiers: [] },
   ],
   units: [
     {

@@ -15,6 +15,8 @@ import { spawnUnit } from './spawn';
 import { blockedAt, navOf } from './nav';
 import { mechanicOf, mstate } from './mechanics';
 import { tunnelPos, tunnelTime } from './tunnel';
+import { onEmerge, onMouthDug, surpriseStrike, travelMul } from './odraDoc';
+import { burrowAfter, onMark } from './kshirDoc';
 export { DIG_SEC, tunnelPos, tunnelTime } from './tunnel';
 import type { BattleState, CommanderMechanic, MechanicOwner, UnitState, Vec2 } from './types';
 
@@ -88,14 +90,15 @@ export function updateBurrow(s: BattleState, ctx: BattleCtx): void {
       continue;
     }
     if (!(u.stats.burrow ?? 0)) continue;
-    if (u.stillFor >= BURROW_AFTER && s.time - (u.firedAt ?? -99) >= BURROW_AFTER && s.time >= (u.exposedUntil ?? 0)) burrowUnit(s, u);
+    const after = burrowAfter(s, u); // 크쉬르 교리: 숨 고르기·사냥터는 더 빨리 숨는다 (사냥터에서는 쏜 뒤 기다리지 않는다)
+    if (u.stillFor >= after.still && s.time - (u.firedAt ?? -99) >= after.fire && s.time >= (u.exposedUntil ?? 0)) burrowUnit(s, u);
   }
 }
 
 /** 쏘는 순간 (combat.fire·cleave): 숨어 있었으면 첫 공격 배율·기절을 돌려주고 드러난다 */
 export function ambushStrike(s: BattleState, u: UnitState): { mul: number; stun: number } | null {
   u.firedAt = s.time;
-  if (!u.burrowed) return null;
+  if (!u.burrowed) return surpriseStrike(s, u); // 오드라 「굴 기습」 교리: 땅속에서 막 나왔으면 매복 일격
   const r = { mul: 1 + (u.stats.burrow ?? 0) + (u.ambush?.bonus ?? 0), stun: u.ambush?.stun ?? 0 };
   unburrowUnit(s, u);
   u.exposedUntil = s.time + BURROW_EXPOSE;
@@ -137,6 +140,7 @@ function emergeAt(s: BattleState, ctx: BattleCtx, u: UnitState, to: Vec2): void 
   u.veiledUntil = s.time;
   u.revealAt = undefined;
   u.gateAt = s.time;
+  onEmerge(s, u); // 오드라 「굴 기습」 교리
   emit(s, 'debris', u.pos, DEEP_COLOR, { count: 8, speed: 120, life: 0.5, size: 2.8 });
   emit(s, 'ring', u.pos, MOUTH_COLOR, { life: 0.4, size: u.radius * 2.6 });
 }
@@ -182,6 +186,7 @@ export function liveMouths(s: BattleState, who: MechanicOwner = 'player'): UnitS
 export function digMouth(s: BattleState, m: NetMech, pos: Vec2, who: MechanicOwner, life?: number): UnitState | null {
   const mouth = spawnUnit(s, m.mouthId, 'player', 'defense', pos);
   if (!mouth) return null;
+  onMouthDug(s, mouth, who); // 오드라 교리: 굴 요새(입구 체력)·굴 둥지(깨는 때)
   const st = mstate(s, who);
   liveMouths(s, who);
   st.mouths = [...(st.mouths ?? []), mouth.uid];
@@ -220,6 +225,7 @@ export function emergeProduced(s: BattleState, unitId: string, who: MechanicOwne
   if (!u) return false;
   u.gateAt = s.time;
   u.emergedAt = s.time;
+  onEmerge(s, u); // 오드라 「굴 기습」 교리
   emit(s, 'debris', u.pos, DEEP_COLOR, { count: 6, speed: 90, life: 0.45, size: 2.4 });
   emit(s, 'ring', u.pos, MOUTH_COLOR, { life: 0.4, size: u.radius * 2.6 });
   if (goal) u.order = { type: 'attackMove', pos: { x: goal.x + randRange(s, -30, 30), y: goal.y + randRange(s, -30, 30) } };
@@ -272,7 +278,7 @@ export function updateBurrowNet(s: BattleState, _ctx: BattleCtx, m: NetMech, who
     if (!to) continue;
     const a = (u.uid * 2.399) % (Math.PI * 2);
     const exit = { x: to.pos.x + Math.cos(a) * (to.radius + 18), y: to.pos.y + Math.sin(a) * (to.radius + 18) };
-    sendUnderground(s, u, exit, s.time + tunnelTime(u.pos, exit, 900, m.travel));
+    sendUnderground(s, u, exit, s.time + tunnelTime(u.pos, exit, 900, m.travel * travelMul(s, who)));
   }
 }
 
@@ -316,6 +322,7 @@ export function ambushTargets(s: BattleState, pos: Vec2, radius: number, who: Me
 export function markAmbush(s: BattleState, m: MarkMech, pos: Vec2, who: MechanicOwner): number {
   const list = ambushTargets(s, pos, m.radius, who);
   for (const u of list) holdAmbush(s, u, m.bonus, m.stun);
+  onMark(s, pos, who); // 크쉬르 「사냥터」 교리
   emit(s, 'ring', pos, AMBUSH_COLOR, { life: 0.9, size: m.radius * 2 });
   emit(s, 'debris', pos, DEEP_COLOR, { count: 14, speed: 120, life: 0.6, size: 3 });
   return list.length;

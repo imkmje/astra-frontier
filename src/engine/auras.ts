@@ -8,6 +8,7 @@
  *   내뿜는 유닛이 떠나거나 죽으면 버프가 곧 만료되어 사라진다.
  */
 import { activePassive } from './doctrine';
+import { mouthAura } from './odraDoc';
 import { commanderById, deputyById, unitById } from '../data/registry';
 import type { BattleCtx } from './combat';
 import { matchesFilter, refreshUnitStats } from './stats';
@@ -47,7 +48,7 @@ export function updateFormation(s: BattleState, ctx: BattleCtx, dt: number): voi
     if (src.hp <= 0) continue;
     const def = unitById.get(src.defId);
     if (!def) continue;
-    if (def.aura) applyAura(s, ctx, src, def.aura);
+    if (def.aura) { const a = def.aura.id === 'odr_mouthAura' ? mouthAura(s, src, def.aura) : def.aura; if (a) applyAura(s, ctx, src, a); } // 오드라 교리: 굴 입구 오라
     // 5.8 후광 (천인 기원 특성): 곁의 아군이 받는 피해가 준다 (여럿이 내뿜어도 하나만)
     if (src.stats.halo) applyAura(s, ctx, src, haloAura(src.stats.halo));
     if (src.controller === 'player') {

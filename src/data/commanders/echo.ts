@@ -43,15 +43,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.06, filter: ECH }],
   },
   doctrines: [
-    { id: 'ech_docHaunt', name: '빙의 교리', unlockLevel: 6,
-      description: '끝나지 않는 장송 대신: 에코의 병력 이동 속도 +10%.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.1, filter: ECH }] },
-    { id: 'ech_docVigil', name: '밤샘 교리', unlockLevel: 10,
-      description: '끝나지 않는 장송 대신: 에코의 병력 최대 체력 +12%.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: ECH }] },
-    { id: 'ech_docLament', name: '애가 교리', unlockLevel: 15,
-      description: '끝나지 않는 장송 대신: 잔향 파동이 최대 체력의 25%에서 40%로 커지고, 에코의 병력 최대 체력 +5%.',
-      modifiers: [{ stat: 'echoPulse', op: 'add', value: 0.15, filter: ECH }, { stat: 'maxHp', op: 'mul', value: 0.05, filter: ECH }] },
+    // 교리 개편: 수치 대신 쓰러진 적의 넋이 하는 일이 바뀐다 (규칙은 engine/echoDoc.ts, id 로 갈라 넣는다)
+    { id: 'ech_docHaunt', name: '넋 거두기 교리', unlockLevel: 6,
+      description: '끝나지 않는 장송 대신: 쓰러진 적이 망령으로 일어나지 않습니다. 그 대신 넋이 곁(300 안)에서 가장 다친 에코 병력에게 날아가, 그 적 최대 체력의 40%만큼(받는 병력 최대 체력의 30%까지) 체력을 채워 줍니다. 오래 버티는 싸움에서 병력을 지키세요.',
+      modifiers: [] },
+    { id: 'ech_docVigil', name: '망자의 돌격 교리', unlockLevel: 10,
+      description: '끝나지 않는 장송 대신: 넋이 0.3초 만에 일어나고 망령이 동시에 8기까지 섭니다. 망령은 공격력이 줄지 않고 30% 빠르지만 20초가 아니라 8초만 싸우고, 쓰러지거나 사라질 때 둘레(75)의 적에게 자기 최대 체력의 25% 피해를 주며 터집니다.',
+      modifiers: [] },
+    { id: 'ech_docLament', name: '넋 모으기 교리', unlockLevel: 15,
+      description: '끝나지 않는 장송 대신: 넋이 하나씩 일어나지 않고 모입니다(40초까지 기다림). 넋이 4개 모일 때마다 그 가운데 가장 강했던 적이 큰 망령으로 일어나 체력 가득(최대 체력 +50%), 공격력 +15%로 30초 동안 싸웁니다. 큰 망령은 동시에 2기까지.',
+      modifiers: [] },
   ],
   units: [
     {

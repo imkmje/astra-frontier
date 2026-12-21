@@ -11,6 +11,9 @@
 import { layerOfDef } from './janu';
 import { masteredMechanic } from '../data/mastery';
 import { scaleMechanic } from './areaScale';
+import { docMechanic } from './docMechanic';
+import { TRAIL_LIFE, TRAIL_R } from './skadiDoc';
+import { mailFrac } from './linneaDoc';
 import type {
   ActiveEffectState, BattleState, MechanicState, MapPointDef, MissionDef, ParticleState,
   PointState, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport,
@@ -22,7 +25,13 @@ import { BANISH_FX_TIME } from './rift';
 import { EJECT_SURVIVE, SHIELD_R } from './branDoc';
 import { EGG_HATCH, arcDoctrine, creepGrowing, creepRadiusOf } from './archeDoc';
 import { slDoctrine } from './sillaDoc';
+import { drawOdraDoc } from './odraDoc';
+import { drawUrshaDoc } from './urshaDoc';
+import { drawKshirDoc } from './kshirDoc';
+import { drawBoreaDoc } from './boreaDoc';
+import { drawMarenDoc } from './marenDoc';
 import { vesDoctrine } from './vespaDoc';
+import { LG_COLOR, MARCH_R, marchingCitadels } from './loganDoc';
 import { underHud } from './types';
 
 
@@ -873,7 +882,8 @@ function drawGates(ctx: CanvasRenderingContext2D, ms: MechanicState, t: number):
 function grownMechanic(s: BattleState, c: Parameters<typeof masteredMechanic>[0], cid: string) {
   const who = cid === s.loadout.mainCommanderId ? 'player' : 'allyAI';
   const m = masteredMechanic(c, s.mastery?.[who]);
-  return m && scaleMechanic(m, (s.areaMul?.[who] ?? 1) * resolveGlobal('mechArea', 1, s.modifiers[who]));
+  const g = m && scaleMechanic(m, (s.areaMul?.[who] ?? 1) * resolveGlobal('mechArea', 1, s.modifiers[who]));
+  return g && docMechanic(s, who, g); // 서리족 교리가 바꾼 장치 수치
 }
 
 /** 집광 렌즈 (3.7): 금빛 원 + 안쪽으로 모이는 빛살 */
@@ -922,6 +932,9 @@ function drawBeaconAndDrops(ctx: CanvasRenderingContext2D, s: BattleState, t: nu
   for (const [ms, cid, oc] of owners) drawOwnerMechanic(ctx, s, ms, cid, oc, t);
   drawMaelstroms(ctx, s, t);
   drawEggs(ctx, s, t);
+  drawMines(ctx, s, t);
+  drawSpotted(ctx, s, t);
+  drawMarch(ctx, s, t);
   const col = F.player;
   drawBuildsAndDrops(ctx, s, col);
 }
@@ -952,7 +965,11 @@ function drawOwnerMechanic(ctx: CanvasRenderingContext2D, s: BattleState, ms: Me
   drawDuel(ctx, s, ms, cid, t);
   drawHunt(ctx, s, ms, cid, t);
   drawSanctum(ctx, s, ms, cid, t);
+  if (ms === s.mechanic && s.loadout.mainCommanderId === 'halvar') drawHlvBrace(ctx, s);
+  if (ms === s.mechanic && s.loadout.mainCommanderId === 'linnea') drawLinMail(ctx, s);
   drawSpring(ctx, s, ms, cid, t);
+  if (cid === s.loadout.mainCommanderId && cid === 'borea') drawBoreaDoc(ctx, s, px); // 보레아 「얼음 참호」 교리
+  if (cid === s.loadout.mainCommanderId && cid === 'maren') drawMarenDoc(ctx, s, px, t); // 마렌 「물길」 교리
   drawRemnants(ctx, s, ms, t);
   drawMagnetScrap(ctx, s, ms, t);
   drawTanker(ctx, s, ms, cid, t);
@@ -1046,6 +1063,19 @@ function drawHunt(ctx: CanvasRenderingContext2D, s: BattleState, ms: MechanicSta
   const u = ms.ultHunt;
   // 지도 전체를 덮으므로 훨씬 옅게 (화면이 하얗게 바래지 않게)
   if (u && u.until > s.time) paintHunt(ctx, s, u, u.r, u.dur, t, 0.35);
+  // 스카디 「썰매 길」 교리: 질주차가 남긴 얼음 길 (옅은 얼음 원이 이어지고, 녹아 갈수록 옅어진다)
+  if (ms === s.mechanic && s.skaTrail?.length) {
+    for (const p of s.skaTrail) {
+      const left = p.until - s.time;
+      if (left <= 0) continue;
+      const k = Math.min(1, left / 1.2) * Math.min(1, (TRAIL_LIFE - left) / 0.2 + 0.3);
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, TRAIL_R);
+      g.addColorStop(0, 'rgba(235,248,255,0.2)'); g.addColorStop(0.75, 'rgba(205,234,255,0.12)'); g.addColorStop(1, 'rgba(205,234,255,0)');
+      ctx.globalAlpha = k; ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(p.x, p.y, TRAIL_R, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
 }
 function paintHunt(ctx: CanvasRenderingContext2D, s: BattleState, e: { x: number; y: number; until: number }, R: number, dur: number, t: number, fade = 1): void {
   const k = fade * Math.min(1, (s.time - (e.until - dur)) / 0.4) * Math.min(1, (e.until - s.time) / 0.8);
@@ -1118,6 +1148,48 @@ function drawBlizzard(ctx: CanvasRenderingContext2D, s: BattleState, ms: Mechani
     const a = (i * 2.399) + t * (0.6 + (i % 5) * 0.12), rr = R * (0.15 + ((i * 37) % 80) / 100);
     ctx.globalAlpha = k * (0.35 + 0.4 * ((i % 3) / 2));
     ctx.beginPath(); ctx.arc(e.x + Math.cos(a) * rr, e.y + Math.sin(a) * rr, px(1.6 + (i % 3)), 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** 케일 「창 울타리」 교리: 울타리를 친 창잡이·방패 전사 앞에 땅에 박힌 얼음 창 세 자루 (바라보는 쪽으로 비스듬히) */
+function drawHlvBrace(ctx: CanvasRenderingContext2D, s: BattleState): void {
+  let n = 0;
+  ctx.strokeStyle = '#d8e8ff'; ctx.lineWidth = px(2.2); ctx.lineCap = 'round';
+  for (const u of s.units) {
+    if (!u.hlvBraced || u.hp <= 0 || n > 60) continue;
+    n++;
+    const f = u.facing;
+    ctx.globalAlpha = 0.9;
+    for (let i = -1; i <= 1; i++) {
+      const a = f + i * 0.55;
+      const r0 = u.radius * 0.9, r1 = u.radius + 24 - Math.abs(i) * 5;
+      ctx.beginPath(); ctx.moveTo(u.pos.x + Math.cos(a) * r0, u.pos.y + Math.sin(a) * r0);
+      ctx.lineTo(u.pos.x + Math.cos(a) * r1, u.pos.y + Math.sin(a) * r1); ctx.stroke();
+    }
+    ctx.globalAlpha = 0.35; ctx.beginPath(); ctx.arc(u.pos.x, u.pos.y, u.radius + 10, f - 1, f + 1); ctx.stroke();
+  }
+  ctx.globalAlpha = 1; ctx.lineCap = 'butt';
+}
+
+/** 린네아 「서리 갑옷」 교리: 얼음 갑옷이 쌓인 병력 둘레의 청록 육각 테 (갑옷이 두꺼울수록 진하고 굵다) */
+function drawLinMail(ctx: CanvasRenderingContext2D, s: BattleState): void {
+  let n = 0;
+  ctx.strokeStyle = '#bff8ec';
+  for (const u of s.units) {
+    if (!u.linMail || u.hp <= 0 || n > 80) continue;
+    const f = mailFrac(u);
+    if (f < 0.05) continue;
+    n++;
+    const r = u.radius + 5;
+    ctx.globalAlpha = 0.25 + 0.5 * f; ctx.lineWidth = px(0.8 + 1.4 * f);
+    ctx.beginPath();
+    for (let i = 0; i <= 6; i++) {
+      const a = (i / 6) * TAU + 0.52;
+      const x = u.pos.x + Math.cos(a) * r, y = u.pos.y + Math.sin(a) * r;
+      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.stroke();
   }
   ctx.globalAlpha = 1;
 }
@@ -1235,6 +1307,61 @@ function drawRewindGhosts(ctx: CanvasRenderingContext2D, s: BattleState, ms: Mec
 
 /** 점막용 고정 난수 (둥지마다 같은 모양이 유지되게) */
 const hash01 = (a: number, b: number) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+
+/** 로건 「성채 진격」 교리: 진격 중인 바위성채 둘레(효과 범위)에 흐르는 파란 점선 고리 */
+function drawMarch(ctx: CanvasRenderingContext2D, s: BattleState, t: number): void {
+  const list = marchingCitadels(s);
+  if (!list.length) return;
+  for (const c of list) {
+    if (!visible(c.pos.x, c.pos.y, MARCH_R + 20)) continue;
+    ctx.globalAlpha = 0.07; ctx.fillStyle = LG_COLOR;
+    ctx.beginPath(); ctx.arc(c.pos.x, c.pos.y, MARCH_R, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.6; ctx.strokeStyle = LG_COLOR; ctx.lineWidth = px(2);
+    dashedCircle(ctx, c.pos.x, c.pos.y, MARCH_R, 24, -t * 40);
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** 아이언클레드 「관측 사격」 교리: 정찰차가 관측한 적 둘레의 주황 조준 꺾쇠 */
+function drawSpotted(ctx: CanvasRenderingContext2D, s: BattleState, t: number): void {
+  if (s.loadout.mainCommanderId !== 'ironclad' || s.loadout.doctrineId !== 'ic_docArtillery') return;
+  ctx.strokeStyle = '#f0a03c'; ctx.lineWidth = px(1.6);
+  for (const u of s.units) {
+    if (u.side !== 'enemy' || u.hp <= 0 || !((u.spottedUntil ?? 0) > s.time)) continue;
+    if (!visible(u.pos.x, u.pos.y, 40)) continue;
+    const r = u.radius + 6 + Math.sin(t * 6 + u.uid) * 1.5, k = r * 0.45;
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      const x = u.pos.x + sx * r, y = u.pos.y + sy * r;
+      ctx.moveTo(x - sx * k, y); ctx.lineTo(x, y); ctx.lineTo(x, y - sy * k);
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+/** 모르간 「지뢰 매설」 교리: 땅에 묻힌 지뢰. 반쯤 묻힌 원판과 깜빡이는 초록 신관 (묻은 직후 1초는 노랑) */
+function drawMines(ctx: CanvasRenderingContext2D, s: BattleState, t: number): void {
+  const mines = s.mgMines;
+  if (!mines?.length) return;
+  for (const m of mines) {
+    if (!visible(m.x, m.y, 20)) continue;
+    const pop = Math.min(1, (s.time - m.born) / 0.3);
+    const armed = s.time >= m.at;
+    const r = 7 * pop;
+    ctx.globalAlpha = 0.45; ctx.fillStyle = '#2a261c';
+    ctx.beginPath(); ctx.ellipse(m.x, m.y + 1, r * 1.5, r * 1.05, 0, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.95; ctx.fillStyle = '#4d5a48';
+    ctx.beginPath(); ctx.ellipse(m.x, m.y, r, r * 0.72, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#1e241c'; ctx.lineWidth = px(1);
+    ctx.beginPath(); ctx.ellipse(m.x, m.y, r, r * 0.72, 0, 0, TAU); ctx.stroke();
+    const blink = armed ? 0.35 + 0.65 * Math.max(0, Math.sin(t * 5 + m.x * 0.3)) : 1;
+    ctx.globalAlpha = blink; ctx.fillStyle = armed ? '#7ee08a' : '#ffd25a';
+    ctx.beginPath(); ctx.arc(m.x, m.y - 0.5, 1.8 * pop, 0, TAU); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+}
 
 /** 아르케 「알 낳기」 교리: 쓰러진 자리의 알. 깰 때가 가까울수록 부풀고 빨리 맥동한다 */
 function drawEggs(ctx: CanvasRenderingContext2D, s: BattleState, t: number): void {
@@ -2056,6 +2183,9 @@ export function renderScreenOverlay(
   // 5.23 신경 실 (실라): 평소엔 아주 옅은 진주빛 실, 번개 그물·동기화 중엔 금빛 테를 두른 진주빛 번개
   if (state.nerve) drawNerve(ctx, state, vp, project);
   if (state.loadout.mainCommanderId === 'silla' && slDoctrine(state) === 'hook') drawSlHooks(ctx, state, vp, project);
+  if (state.loadout.mainCommanderId === 'odra') drawOdraDoc(ctx, state, vp.width, vp.height, project); // 오드라 교리: 굴 요새 테두리·굴 둥지 고리
+  if (state.loadout.mainCommanderId === 'ursha') drawUrshaDoc(ctx, state, vp.width, vp.height, project); // 우르샤 「진창 깔기」 교리
+  if (state.loadout.mainCommanderId === 'kshir') drawKshirDoc(ctx, state, vp.width, vp.height, project); // 크쉬르 「사냥터」 교리
   if (state.loadout.mainCommanderId === 'vespa' && vesDoctrine(state) === 'tame') drawTamed(ctx, state, vp, project, topOf);
   if (state.floatTexts.length) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';

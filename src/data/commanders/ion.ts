@@ -14,7 +14,6 @@ const HERO = 'ion_hero';
 const IDS = ['ion_shard', 'ion_needle', 'ion_warden'];
 const MINE: UnitFilter = { unitIds: IDS };
 const ME: UnitFilter = { unitIds: [HERO] };
-const ALL: UnitFilter = { unitIds: [...IDS, HERO] };
 const EDGE = '#7fe9ff';
 
 const commander: CommanderDef = {
@@ -95,15 +94,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: ME }, { stat: 'attackCooldown', op: 'mul', value: -0.074, filter: MINE }],
   },
   doctrines: [
-    { id: 'ion_docSwarm', name: '조각 떼 교리', unlockLevel: 6,
-      description: '갈라진 결 대신: 이온 병력의 최대 체력 +12%, 이동 속도 +8%.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: MINE }, { stat: 'moveSpeed', op: 'mul', value: 0.08, filter: MINE }] },
-    { id: 'ion_docEdge', name: '벼린 결 교리', unlockLevel: 10,
-      description: '갈라진 결 대신: 이온 공격력 +18%, 최대 체력 +8%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.18, filter: ME }, { stat: 'maxHp', op: 'mul', value: 0.08, filter: ME }] },
-    { id: 'ion_docLattice', name: '공명 격자 교리', unlockLevel: 15,
-      description: '갈라진 결 대신: 이온과 병력 모두 공격력 +7%, 받는 피해 -5%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.07, filter: ALL }, { stat: 'damageTaken', op: 'mul', value: -0.05, filter: ALL }] },
+    // 교리 개편: 수치 대신 위상 돌진과 이온의 칼이 하는 일이 바뀐다 (규칙은 engine/ionDoc.ts, id 로 갈라 넣는다)
+    { id: 'ion_docSwarm', name: '호위 검 교리', unlockLevel: 6,
+      description: '갈라진 결 대신: 위상 돌진이 저절로 나갑니다. 충전이 차 있을 때 이온 곁(420)의 내 병력이 체력 40% 아래로 적에게 붙들려 있으면, 이온이 그 곁으로 건너가 둘레(130)의 적을 베고(90) 묶습니다. 내려선 곳 둘레(160)의 내 병력은 4초 동안 받는 피해 -30%. 그 대신 충전이 14초에서 20초로 느려집니다.',
+      modifiers: [] },
+    { id: 'ion_docEdge', name: '잇단 베기 교리', unlockLevel: 10,
+      description: '갈라진 결 대신: 위상 돌진으로 지나온 길에서 적이 하나라도 쓰러지면 충전이 곧바로 다시 찹니다(연달아 3번까지, 그다음은 보통 충전). 그 대신 돌진 피해가 90에서 70으로 줄고, 돌진 뒤 받는 피해 감소가 없습니다.',
+      modifiers: [] },
+    { id: 'ion_docLattice', name: '베어 낸 조각 교리', unlockLevel: 15,
+      description: '갈라진 결 대신: 이온이 적을 두 번 쓰러뜨릴 때마다 벤 공간에서 칼날 조각 하나가 떨어져 나와 30초 동안 싸웁니다(동시에 10기까지, 병력 상한에 들지 않음). 굴절 바늘·결 수호체는 에테르 값의 4분의 3을 자재로 대신 냅니다(에테르: 바늘 10 → 3, 수호체 25 → 6). 그 대신 칼날 조각을 공장에서 뽑을 수 없습니다.',
+      modifiers: [] },
   ],
   units: [
     {

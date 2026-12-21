@@ -826,6 +826,10 @@ export interface HeroState {
   cloneAt?: number;
   /** 4.56 카론: 거둔 넋 수 (클수록 몸이 커지고 세진다) */
   souls?: number;
+  /** 카론 「꺼지지 않는 넋」 교리: 다시 버틸 수 있는 시각 */
+  chaUndyingAt?: number;
+  /** 카론 「꺼지지 않는 넋」 교리: 넋 보호를 다시 걸 때 */
+  chaGuardAt?: number;
   /** 4.82 귀환을 다시 쓸 수 있는 시각 */
   recallAt?: number;
   /** 4.84 귀환 집중이 끝나는 시각 (그때 기지로 돌아간다). 움직이라고 명령하면 취소 */
@@ -1482,6 +1486,10 @@ export interface MechanicState {
   tempoMove?: 'allegro' | 'adagio';
   tempoFf?: number;
   tempoFfLeft?: number;
+  /** 토니카 「점점 빠르게」 교리: 쌓인 겹 */
+  tnPace?: number;
+  /** 세실리아 「빛 울타리」 교리: 다음 빛줄기 피해 때 */
+  ccFenceAt?: number;
   tempoBeat?: number;
   tempoLast?: { at: number; strong: boolean; beat: number };
   /** 5.33 별의 용광로 (포르낙스): 모은 별 조각 · 벼린 횟수 · 이번 판 가장 높이 오른 단계 */
@@ -1512,6 +1520,8 @@ export interface MechanicState {
   swarmDrones?: number;
   /** 5.14 울림 말뚝 (테레스): 박은 말뚝 uid (오래된 것부터) */
   stakes?: number[];
+  /** 테레스 「사냥감 몰이」 교리: 지금 사냥감 uid */
+  trPrey?: number;
   /** 5.15 천칭 (아우레아): 왼쪽(받은 피해)·오른쪽(준 피해) 접시, 저마다 다시 쌓이기 시작하는 때 */
   scales?: { left: number; right: number; leftAt: number; rightAt: number; /** 접시 하나의 크기·쌓이는 배율 (틱마다 장치에서 옮겨 둔다) */ cap: number; mul: number; /** 저울추 수호기를 다시 셀 때 */ guardAt?: number };
   /** 충전량 0~1 (주포·생체량·관문·렌즈·분신·재조립) */
@@ -1520,6 +1530,9 @@ export interface MechanicState {
   uses?: number;
   /** 위상 관문 자리 (최대 2개) */
   gates?: Vec2[];
+  /** 베일 「수호기 관문」 교리: 장치로 고른 수호기 · 지금 관문이 된 수호기 */
+  vlWarden?: number;
+  vlGateUid?: number;
   /** 집광 렌즈 자리 (3.7) */
   lens?: Vec2 | null;
   /** 재조립을 기다리는 병력 잔해 (3.6) */
@@ -1530,6 +1543,8 @@ export interface MechanicState {
   ultNests?: number[];
   /** 되감기용 기록 (3.33): 0.5초마다 내 병력 [uid, 병종, x, y, 체력, 보호막] */
   hist?: Array<{ t: number; u: Array<[number, Id, number, number, number, number]> }>;
+  /** 이온 「잇단 베기」 교리: 연달아 다시 찬 돌진 수 */
+  ionChain?: number;
   /** 일식 자리와 끝나는 시각 (3.34) */
   eclipse?: { x: number; y: number; until: number } | null;
   /** 4.49 궁극기 일식 (지도 전체, 고유 장치 일식과 따로 겹친다) */
@@ -1541,7 +1556,8 @@ export interface MechanicState {
   /** 4.49 궁극기 얼음판 (지도 전체) */
   ultHunt?: { x: number; y: number; until: number; r: number; dur: number } | null;
   /** 4.23 린네아 얼음 성소 */
-  sanctum?: { x: number; y: number; until: number } | null;
+  /** tx·ty: 린네아 「행진 성소」 교리가 걸어가는 곳 */
+  sanctum?: { x: number; y: number; until: number; tx?: number; ty?: number } | null;
   /** 4.74 물보라 샘: 자리·끝나는 때·다음 물보라 */
   spring?: { x: number; y: number; until: number; next: number } | null;
   /** 4.75 이동 용광로: 자리·끝나는 때·다음 열기 */
@@ -1574,6 +1590,8 @@ export interface MechanicState {
   ultMouths?: number[];
   /** 쓰러진 적의 넋 (3.35) */
   remnants?: Array<{ defId: Id; pos: Vec2; at: number }>;
+  /** 에코 「망자의 돌격」 교리: 쓰러지거나 사라질 때 터질 망령 (마지막 자리·최대 체력) */
+  echBombs?: Array<{ uid: number; pos: Vec2; hp: number }>;
   /** 거대 자석 (3.36): 쓴 횟수와 마지막 결과 (세운 수·끌어온 수·빨아들인 잔해) */
   magnetUses?: number;
   magnetLast?: { builds: number; pulled: number; scrap: number };
@@ -1863,16 +1881,31 @@ export interface UnitState {
   /** 5.16 틈 덫에 삼켜져 틈 속에 있다 (보이지 않고 맞지 않으며 움직이지 못한다). releaseAt 뒤 출구가 잠겨 있지 않으면 나온다 */
   riftHeld?: {
     who: MechanicOwner; releaseAt: number;
+    /** 미로 교리: 삼킨 덫 자리(「돌려보내기」) · 삼킨 때(「모아 뱉기」) */
+    trap?: Vec2; since?: number;
     /** 5.21 접힌 저편 (궁극기)으로 보내졌다: releaseAt 에 출구(toExit 이고 출구가 놓여 있으면) 또는 from 으로 돌아와 최대 체력 hpLoss 를 잃고 daze 초 어지럽다 */
     banish?: { from: Vec2; hpLoss: number; daze: number; toExit: boolean };
   };
   /** 5.16 어지러움 (미로): 이 시각까지 움직이지도 쏘지도 못한다 (굴절 사수가 더 세게 친다) */
   dazedUntil?: number;
+  /** 미로 「떠도는 덫」 교리: 틈 정찰기가 다시 적을 삼킬 수 있는 때 */
+  mrRoamAt?: number;
+  /** 베일 「후송 관문」 교리: 기지 관문 속에서 회복하는 중 · 마지막으로 물러난 때 */
+  vlMend?: boolean;
+  vlMendAt?: number;
   /** 5.16 접힌 길로 마지막에 건넌 시각 (곧바로 되건너지 않게) */
   foldedAt?: number;
   /** 5.14 울림 말뚝 곁: 이 시각까지 받는 피해 × (1 + stakeVuln), 숨지 못한다 */
   stakedUntil?: number;
+  /** 아이언클레드 「관측 사격」 교리: 정찰차가 관측한 적 (이 시각까지) */
+  spottedUntil?: number;
   stakeVuln?: number;
+  /** 테레스 「사냥감 몰이」 교리: 노리던 적이 쓰러져 넘겨받을 집중 겹 (영웅) */
+  trCarry?: number;
+  /** 테레스 「짐승 굴」 교리: 말뚝이 내보낸 사냥짐승 uid · 다시 내보낼 때 (말뚝) / 지키는 말뚝 uid (사냥짐승) */
+  trBeast?: number;
+  trDenAt?: number;
+  trDen?: number;
   /** 5.21 잠식 (에반): 쌓인 겹(최대 10)과 마지막으로 쌓인 때. 8초 동안 다시 맞지 않으면 모두 사라진다 */
   corrode?: { n: number; at: number };
   /** 5.31 증거 (카논): 쌓인 겹(최대 5)과 마지막으로 쌓인 때. 8초 동안 새로 쌓이지 않으면 모두 사라진다 */
@@ -1897,6 +1930,8 @@ export interface UnitState {
   grtRisen?: boolean;
   /** 마그나 「고철 요새」 교리: 수명이 다해도 무너지지 않는 소환 시설 */
   noExpire?: boolean;
+  /** 카론 「망령 무리」 교리: 잔향 파동 자리에서 일어난 망령 */
+  chaHost?: boolean;
   /** 로코 「돌격 열차」 교리: 열차에 마지막으로 들이받힌 때 */
   ramHitAt?: number;
   /** 5.33 지금 걸려 있는 벼림 단계 (제 단계 + 불씨 나누기 + 초신성 단조). 강화 버프를 다시 걸 때 비교한다 */
@@ -1909,6 +1944,13 @@ export interface UnitState {
   jnOutOf?: number;
   /** 5.34 피신 (야누): until 까지 사라져 있고 초당 regen 회복 */
   jnRefuge?: { until: number; regen: number };
+  /** 야누 「번갈아 서기」 교리: 마지막으로 혼자 짝과 바꾼 때 · 「겹친 몸」 교리: 숨은 몸의 다음 공격까지 */
+  jnTurnAt?: number;
+  /** 오르 「앞당긴 시간」 교리: 빌린 시간을 갚기 시작할 때 */
+  orrDebtAt?: number;
+  /** 이온 「베어 낸 조각」 교리: 이온의 칼에서 떨어져 나온 칼날 조각 */
+  ionCut?: boolean;
+  jnStrikeCd?: number;
   /** 5.35 산악 보병: 다음에 작은 눈덩이를 굴릴 때 · 지금 말려 있는 눈덩이 id */
   snowAt?: number;
   snowBall?: number;
@@ -1916,6 +1958,11 @@ export interface UnitState {
   husk?: HuskShape;
   ktTossAt?: number;
   ktLayers?: number;
+  /** 자르칸 「제자 가르치기」 교리: 제자가 센 주먹 수 */
+  zkCombo?: number;
+  /** 케흐트 「껍질 두르기」 교리: 몸에 두른 껍질 보호막 (사라지는 때 · 남은 양) · 「허물 분신」 교리: 허물에서 일어난 분신 */
+  ktShell?: { until: number; amt: number };
+  ktClone?: boolean;
   /** 5.37 거울판 (세실리아): 이 유닛이 거울판이면 그 규칙과 금 수. 엔진은 체력 대신 금을 센다 */
   mirror?: MirrorPlate;
   /** 5.36 루엔 식물: 누구의 것인가 · 자라기 시작한 때(단계는 지금 - born 으로 정한다) · 나무 시간 더한 초 · 상한에 세지 않는가 · 다음 열매 때 */
@@ -1926,10 +1973,30 @@ export interface UnitState {
   burnTick?: number;
   /** 이그나 「들불」 교리: 이 적이 다음에 곁으로 불을 옮길 수 있는 때 */
   ignSpreadAt?: number;
+  /** 보레아 「얼음 참호」 교리: 0.25초 전 자리 · 제자리에 서 있은 시간 */
+  borLX?: number;
+  borLY?: number;
+  borStill?: number;
+  /** 보레아 「얼려 부수기」 교리: 이 적이 다시 얼어붙을 수 있는 때 */
+  borFreezeAt?: number;
+  /** 마렌 「물길」 교리: 0.25초 전 자리 */
+  marLX?: number;
+  marLY?: number;
   /** 베스파 교리로 빼앗은 숙주: 숙주 갈아타기(hop) · 길들인 숙주(tame, 시간이 다해도 풀리지 않는다) */
   vesHost?: 'hop' | 'tame';
   /** 실라 「얽어매기」 교리: 이 적에게 걸린 실 [병력 uid, 끝나는 때, ...] */
   slHooks?: number[];
+  /** 스카디 「덫 사냥」 교리: 이 적을 얼린 얼음판 (그 얼음판의 until 값. 얼음판 하나에 한 번만 얼린다) */
+  skaTrap?: number;
+  /** 스카디 「덫 사냥」 교리: 얼음이 풀리는 때 */
+  skaThaw?: number;
+  /** 스카디 「썰매 길」 교리: 이 질주차가 다음에 얼음 길을 남길 때 */
+  skaTrailAt?: number;
+  /** 케일 「창 울타리」 교리: 마지막으로 움직인 때 · 울타리를 쳤는가 */
+  hlvStillAt?: number;
+  hlvBraced?: boolean;
+  /** 린네아 「서리 갑옷」 교리: 넘친 회복이 쌓인 얼음 갑옷 (피해를 먼저 막는다) */
+  linMail?: number;
   /** 4.75 열기 오라 다음 때 */
   heatAt?: number;
   /** 5.9 집중: 잇달아 쏜 대상 uid · 그 대상에게 잇달아 쏜 횟수 */
@@ -1975,6 +2042,16 @@ export interface UnitState {
   tunnelTo?: { x: number; y: number; at: number; /** 5.6 들어간 자리·시각 (화면의 땅속 흙더미 길) */ fx?: number; fy?: number; t0?: number; dustAt?: number };
   /** 5.6 땅속에서 솟아 나온 시각 (화면에서 땅을 뚫고 올라온다) */
   emergedAt?: number;
+  /** 오드라 「굴 기습」 교리: 이 때까지의 첫 공격이 매복 일격 */
+  odrSurprise?: number;
+  /** 오드라 「굴 둥지」 교리: (입구) 다음에 굴벌레가 깨는 때 · (굴벌레) 입구에서 깬 것 */
+  odrHatchAt?: number;
+  odrHatched?: boolean;
+  /** 우르샤 「떠도는 촉수」 교리: (촉수) 다음에 옮겨 갈 수 있는 때 · 옮겨 간 횟수 */
+  ursHopAt?: number;
+  ursHops?: number;
+  /** 우르샤 「끌어당기는 손」 교리: (적) 다시 끌려올 수 있는 때 */
+  ursPullAt?: number;
   /** 5.6 혈흔 추적 표식: until 까지 느려지고(slow) 숨지 못한다. 크쉬르 병력은 이 적에게 빨리 달려들고(haste) 더 세게 친다(damage) */
   blood?: { until: number; slow: number; haste: number; damage: number };
   /** (3.34) 이 시각까지 숨어 있다: 적은 VEIL_REVEAL 안에서만 노린다 */
@@ -2234,6 +2311,8 @@ export interface BattleState {
   januOn?: boolean;
   /** 5.35 그리다 눈덩이: 굴러가는 눈덩이들 */
   snowballs?: Snowball[];
+  /** 마렌 「물길」 교리: 젖은 칸(칸 번호 → 마르는 때) */
+  marWet?: Record<number, number>;
   /** 5.35 그리다 그림 (짧게 남는다): 부서짐·급속 동결·걷어차기·풀려남·보스에 막힘. 엔진 계산에는 쓰지 않는다 */
   snowFx?: Array<{ x: number; y: number; at: number; kind: 'crash' | 'burst' | 'kick' | 'release' | 'boss' | 'stop'; r: number }>;
   /** 5.38 케흐트 허물: 지도 위 허물 (오래된 것부터) */
@@ -2265,6 +2344,38 @@ export interface BattleState {
   slShareFx?: number;
   /** 그리트·로코·마그나 교리: 횟수 세기 (시험·측정용) */
   docTally?: Record<string, number>;
+  /** 크쉬르 「사냥터」 교리: 매복 표식 자리에 남은 사냥터 */
+  kshGrounds?: Array<{ x: number; y: number; r: number; until: number }>;
+  /** 자르칸 교리 기록: 맞받아치기로 마지막 투지 오른 때 · 그 횟수 · 투지 폭발 횟수 · 제자 어퍼컷 횟수 */
+  zkDoc?: { struckAt: number; struck: number; bursts: number; pupil: number };
+  /** 루엔 「산울타리」 교리: 이번 틱 이어진 덤불 쌍 (uid). 그림이 읽는다 */
+  ruHedges?: Array<[number, number]>;
+  /** 루엔 「깨어나는 숲」 교리: 나무에서 깨어난 고목 수 */
+  ruWoke?: number;
+  /** 케흐트 교리 기록: 두른 껍질 · 깨진 껍질 · 굴러간 허물 · 일어난 분신 수 */
+  ktDoc?: { shells: number; broken: number; rolled: number; clones: number };
+  /** 로건 「성채 방벽」 교리: 성채 uid → 편 방벽 효과 id / 깨진 뒤 다시 펼 수 있는 시각 */
+  lgWalls?: Record<number, number>;
+  lgWallRest?: Record<number, number>;
+  /** 로건 「성채 진격」 교리: 성채 uid → 마지막으로 움직인 시각 */
+  lgMoved?: Record<number, number>;
+  /** 모르간 「지뢰 매설」 교리: 묻힌 지뢰 (at 부터 밟히면 터진다) · 공병 uid → 다음에 묻을 시각 · 터진 수 */
+  mgMines?: Array<{ x: number; y: number; at: number; born: number }>;
+  mgLay?: Record<number, number>;
+  mgMineHits?: number;
+  /** 스카디 「썰매 길」 교리: 질주차가 남긴 얼음 길 조각 */
+  skaTrail?: Array<{ x: number; y: number; until: number }>;
+  /** 케일 「마을의 부름」 교리: 다음 창잡이까지 모은 처치 수 · 지금까지 달려온 창잡이 수 */
+  hlvKills?: number;
+  hlvCalled?: number;
+  /** 케일 「연속 돌격」 교리: 잇달아 다시 찬 돌격 수 */
+  hlvChain?: number;
+  /** 케일 「연속 돌격」 교리: 가장 길게 이어진 연속 돌격 (측정용) */
+  hlvChainMax?: number;
+  /** 오르 「시간 고리」 교리: 펼쳐 둔 고리 (안에서 쓰러질 병력을 되돌린다. used 는 이미 되돌린 병력 uid) */
+  /** 이온 「베어 낸 조각」 교리: 이온이 쓰러뜨린 수 */
+  ionCuts?: number;
+  orrLoops?: Array<{ x: number; y: number; r: number; until: number; left: number; used: number[] }>;
   /** 5.8 승천 레벨 (엑스마키나: 20레벨 뒤 경험치로 끝없이 오른다). 외형·화면 표시용 */
   ascension?: Partial<Record<'player' | 'allyAI', number>>;
   /** 출격 보급품 고급·최상급 규칙 (sortieFx.ts) */
@@ -2587,6 +2698,8 @@ export interface Snowball {
   /** 걷어차였는가 · 지나간 눈더미 */
   kicked?: boolean;
   drifts?: number[];
+  /** 그리다 「연쇄 눈사태」 교리: 갈라져 나온 갈래 (다시 갈라지지 않는다) */
+  child?: boolean;
   /** 굴린 때 · 그림용 구름 각도 */
   at: number;
   spin: number;
@@ -2603,6 +2716,10 @@ export interface Husk {
   until: number;
   /** 대탈피가 쏟아 낸 것: 상한에 들지 않는다 */
   ult?: boolean;
+  /** 케흐트 「허물 분신」 교리: 벗은 병종 · 벗은 때 · 「허물 진격」 교리: 굴러가기 시작했는가 */
+  src?: Id;
+  at?: number;
+  rolled?: boolean;
 }
 
 /** 5.38 케흐트 독 가루: until 까지 반지름 r 안 적에게 초당 dps (0.25초마다) */
@@ -2625,4 +2742,7 @@ export interface MirrorPlate {
   /** 빛 모으기: 이 때 터진다 (그 피해·둘레) */
   flareAt?: number;
   flare?: { radius: number; damage: number };
+  /** 세실리아 「거울 파편」 교리: 이 때 저절로 깨지며 터진다 · 「빛 울타리」 교리: 다른 거울판과 빛줄기로 이어진다 */
+  shardAt?: number;
+  fence?: boolean;
 }

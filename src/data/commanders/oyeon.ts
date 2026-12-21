@@ -44,15 +44,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'dread', op: 'add', value: 0.25, filter: OY }],
   },
   doctrines: [
-    { id: 'oy_docVigil', name: '밤샘 교리', unlockLevel: 6,
-      description: '종지기의 곡 대신: 오연의 병력 최대 체력 +12%.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: OY }] },
-    { id: 'oy_docShroud', name: '상복 교리', unlockLevel: 10,
-      description: '종지기의 곡 대신: 오연의 병력 공격력 +8%, 공포에 질렸거나 겁먹은 적에게는 10% 더.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08, filter: OY }, { stat: 'dread', op: 'add', value: 0.1, filter: OY }] },
-    { id: 'oy_docKnell', name: '조종 교리', unlockLevel: 15,
-      description: '종지기의 곡 대신: 공포에 질렸거나 겁먹은 적에게 주는 피해 +30%, 오연의 병력 이동 속도 +6%.',
-      modifiers: [{ stat: 'dread', op: 'add', value: 0.3, filter: OY }, { stat: 'moveSpeed', op: 'mul', value: 0.06, filter: OY }] },
+    // 교리 개편: 수치 대신 흐느끼는 종이 하는 일이 바뀐다 (규칙은 engine/oyeonDoc.ts, id 로 갈라 넣는다)
+    { id: 'oy_docVigil', name: '파수 종 교리', unlockLevel: 6,
+      description: '종지기의 곡 대신: 종이 둘레에 적이 들어오면 누르지 않아도 저절로 울립니다. 종을 4개까지 세울 수 있고 종 체력이 두 배입니다. 그 대신 공포가 2.5초에서 2초로 짧고, 종마다 12초 쉽니다. 길목마다 종을 세워 지키세요.',
+      modifiers: [] },
+    { id: 'oy_docShroud', name: '얼어붙는 종 교리', unlockLevel: 10,
+      description: '종지기의 곡 대신: 종소리를 들은 적이 달아나지 않고 2초 동안 그 자리에 얼어붙어 움직이지도 쏘지도 못하며, 곧바로 겁먹습니다(받는 피해 +15%, 12초). 보스와 경로를 따라가는 적은 그대로 느려지기만 합니다. 적을 흩지 말고 붙잡아 두들기세요.',
+      modifiers: [] },
+    { id: 'oy_docKnell', name: '상여 행렬 교리', unlockLevel: 15,
+      description: '종지기의 곡 대신: 종을 하나만 세울 수 있지만, 세운 종(체력 두 배)이 오연의 병력 무리를 따라 걸어갑니다. 종 곁(200 안)의 오연 병력은 받는 피해가 15% 줄고, 종소리가 둘레 160에서 200까지 닿으며 종이 25초가 아니라 14초 쉽니다. 종을 앞세워 함께 밀고 나가세요.',
+      modifiers: [] },
   ],
   units: [
     {

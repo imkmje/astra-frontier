@@ -18,6 +18,7 @@ import { mechanicOf, mstate } from './mechanics';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
 import { refreshUnitStats } from './stats';
+import { CLONE_HEAL_TO, ktDocOf, ktDoctrine, marchHusks, markClone, riseClones, updateShells, wearShell } from './kechtDoc';
 import type { ActiveEffectState, BattleState, CommanderMechanic, Husk, HuskShape, MechanicOwner, MechanicState, UltRun, UltSpecial, UnitState, Vec2 } from './types';
 
 export type ShedMech = Extract<CommanderMechanic, { type: 'shed' }>;
@@ -152,8 +153,9 @@ export function poisonMul(s: BattleState, who: MechanicOwner): number {
 /** 한 병력이 허물을 벗는다: 체력이 healTo 까지(또는 heal 만큼 더), 빨라짐, 자리에 허물 (leave 가 false 면 허물 없음) */
 export function shedUnit(s: BattleState, u: UnitState, who: MechanicOwner, m: ShedMech, opts: { heal?: number; healTo?: number; leave?: boolean } = {}): UnitState | null {
   const max = u.stats.maxHp;
+  const doc = ktDocOf(s, who);
   if (opts.heal !== undefined) u.hp = Math.min(max, u.hp + max * opts.heal);
-  else u.hp = Math.max(u.hp, max * (opts.healTo ?? m.healTo));
+  else u.hp = Math.max(u.hp, max * Math.min(opts.healTo ?? m.healTo, doc === 'clone' ? CLONE_HEAL_TO : 1)); // 케흐트 「허물 분신」 교리: 새 몸 일부는 허물 쪽으로
   if (m.haste > 0) keyedBuff(s, u, HASTE_KEY, m.hasteFor, [{ stat: 'moveSpeed', op: 'mul', value: m.haste }]);
   const st = mstate(s, who);
   st.shedCount = (st.shedCount ?? 0) + 1;
@@ -161,9 +163,13 @@ export function shedUnit(s: BattleState, u: UnitState, who: MechanicOwner, m: Sh
   emit(s, 'debris', u.pos, HUSK_PALE, { count: 6, speed: 70, life: 0.5, size: 2.4 });
   pushFx(s, { x: u.pos.x, y: u.pos.y, at: s.time, kind: 'shed', r: u.radius, uid: u.uid });
   if (opts.leave === false) return null;
+  // 케흐트 「껍질 두르기」 교리: 허물을 벗어 두지 않고 몸에 두른다
+  if (doc === 'shell') { wearShell(s, u, max * m.huskHp); return null; }
   // 허물은 병력이 서 있던 자리에서 조금 뒤 (병력은 그대로 앞으로 나아간다)
   const back = { x: u.pos.x - Math.cos(u.facing) * u.radius * 0.6, y: u.pos.y - Math.sin(u.facing) * u.radius * 0.6 };
-  return placeHusk(s, who, back, max * m.huskHp, m.huskLife, SHAPE[u.defId] ?? 'crab', u.radius);
+  const h = placeHusk(s, who, back, max * m.huskHp, m.huskLife, SHAPE[u.defId] ?? 'crab', u.radius);
+  if (h && doc === 'clone') cloneFrom(s, h, u.defId); // 케흐트 「허물 분신」 교리
+  return h;
 }
 
 /** 반지름 안 체력 hpBelow 아래 내 병력 (가까운 것부터) */
@@ -200,6 +206,9 @@ export function useShed(s: BattleState, pos: Vec2, who: MechanicOwner = 'player'
 
 /** 매 틱 (장치가 없어도: AI 아군·부관 스킬): 허물 살피기 · 적 끌기 · 독 가루 · 투척수 · 거구 껍질 */
 export function updateHusks(s: BattleState, ctx: BattleCtx, dt: number): void {
+  const doc = ktDoctrine(s);
+  if (doc === 'shell') updateShells(s, (at) => addCloud(s, 'player', at, rulesOf(s, 'player'))); // 케흐트 「껍질 두르기」 교리
+  if (doc && s.husks?.length) docHusks(s, ctx, doc, dt);
   if (s.husks?.length) {
     for (const h of [...s.husks]) {
       const u = s.units.find((x) => x.uid === h.uid);
@@ -213,9 +222,35 @@ export function updateHusks(s: BattleState, ctx: BattleCtx, dt: number): void {
   if (s.units.some((u) => u.hp > 0 && (u.defId === 'kt_thrower' || u.defId === 'kt_giant'))) unitTraits(s, dt);
 }
 
+/** 케흐트 교리: 허물 진격(굴러가 닿으면 깨짐) · 허물 분신(오래 버틴 허물이 일어섬) */
+function docHusks(s: BattleState, ctx: BattleCtx, doc: 'shell' | 'march' | 'clone', dt: number): void {
+  const list = s.husks!;
+  if (doc === 'march') {
+    for (const u of marchHusks(s, ctx, list, dt)) {
+      const h = list.find((x) => x.uid === u.uid);
+      u.hp = 0;
+      if (h) breakHusk(s, h, u.radius);
+    }
+  } else if (doc === 'clone') {
+    for (const h of riseClones(s, list)) {
+      const u = s.units.find((x) => x.uid === h.uid);
+      if (u) u.expireAt = s.time;
+      pushFx(s, { x: h.x, y: h.y, at: s.time, kind: 'fade', r: u?.radius ?? 10 });
+      if (s.husks) s.husks = s.husks.filter((x) => x !== h);
+    }
+  }
+}
+
+/** 허물 분신 교리: 막 세운 허물에 원래 병종을 적는다 (placeHusk 가 넣은 마지막 것) */
+function cloneFrom(s: BattleState, hu: UnitState, src: string): void {
+  const h = s.husks?.find((x) => x.uid === hu.uid);
+  if (h) markClone(h, src, s.time);
+}
+
 /** 둘레(lure)의 적은 가장 가까운 허물만 노린다 (보스·시설 제외). 다른 도발이 걸려 있으면 건드리지 않는다 */
 function lure(s: BattleState): void {
-  const husks = (s.husks ?? []).map((h) => ({ h, u: s.units.find((x) => x.uid === h.uid && x.hp > 0) })).filter((x) => x.u) as Array<{ h: Husk; u: UnitState }>;
+  const march = ktDoctrine(s) === 'march'; // 케흐트 「허물 진격」 교리: 내 허물은 적을 끌지 않는다
+  const husks = (s.husks ?? []).filter((h) => !(march && h.who === 'player')).map((h) => ({ h, u: s.units.find((x) => x.uid === h.uid && x.hp > 0) })).filter((x) => x.u) as Array<{ h: Husk; u: UnitState }>;
   if (!husks.length) return;
   for (const e of s.units) {
     if (e.side !== 'enemy' || e.hp <= 0 || isBoss(e) || tagsOf(e).includes('structure') || e.riftHeld) continue;
@@ -283,7 +318,12 @@ function unitTraits(s: BattleState, _dt: number): void {
         const m = rulesOf(s, who);
         u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * L.heal);
         const back = { x: u.pos.x - Math.cos(u.facing) * u.radius * 0.7, y: u.pos.y - Math.sin(u.facing) * u.radius * 0.7 };
-        placeHusk(s, who, back, u.stats.maxHp * m.huskHp, m.huskLife, 'giant', u.radius * 0.9);
+        const kd = ktDocOf(s, who);
+        if (kd === 'shell') wearShell(s, u, u.stats.maxHp * m.huskHp); // 케흐트 「껍질 두르기」: 껍질도 몸에 두른다
+        else {
+          const hh = placeHusk(s, who, back, u.stats.maxHp * m.huskHp, m.huskLife, 'giant', u.radius * 0.9);
+          if (hh && kd === 'clone' && !u.echo) cloneFrom(s, hh, u.defId); // 분신의 껍질은 다시 분신이 되지 않는다
+        }
         pushFx(s, { x: u.pos.x, y: u.pos.y, at: s.time, kind: 'layer', r: u.radius, uid: u.uid });
         emit(s, 'debris', u.pos, HUSK_PALE, { count: 12, speed: 120, life: 0.7, size: 3 });
         emit(s, 'ring', u.pos, SHED_GREEN, { life: 0.6, size: u.radius * 3 });

@@ -16,6 +16,7 @@ import { emit, sound } from './fx';
 import { mechanicOf, mstate } from './mechanics';
 import { spawnUnit } from './spawn';
 import { refreshUnitStats, resolveGlobal, resolveUnitStats } from './stats';
+import { dashMove, jnBurstAdd, jnDocOf, jnRestMul, turned, turnWanted, twinStrike } from './januDoc';
 import type { ActiveEffectState, BattleState, CommanderMechanic, Effect, Id, MechanicOwner, UltRun, UltSpecial, UnitDef, UnitState, Vec2 } from './types';
 
 export type ShiftMech = Extract<CommanderMechanic, { type: 'phaseShift' }>;
@@ -115,7 +116,7 @@ const BURST_DEFAULT = { burstRadius: 80, burstDamage: 20, burstMax: 3 };
  * 한 병력을 짝과 바꾼다. hits: 이번 바꾸기에서 적마다 맞은 파열 수 (같은 적 burstMax 번까지).
  * 바꿨으면 true
  */
-export function swapUnit(s: BattleState, ctx: BattleCtx, u: UnitState, hits: Map<number, number>, who: MechanicOwner): boolean {
+export function swapUnit(s: BattleState, ctx: BattleCtx, u: UnitState, hits: Map<number, number>, who: MechanicOwner, burst = true): boolean {
   if (u.hp <= 0 || !twinReady(u) || u.riftHeld || u.echo || u.jnOutOf !== undefined) return false;
   const tw = u.twin!;
   const tdef = defOf(tw.defId);
@@ -126,9 +127,14 @@ export function swapUnit(s: BattleState, ctx: BattleCtx, u: UnitState, hits: Map
   const layer = tdef.phasePair?.layer ?? 'light';
   pushFx(s, { x: u.pos.x, y: u.pos.y, at: s.time, kind: 'swap', r: u.radius * 3, layer, uid: u.uid });
   emit(s, 'ring', u.pos, layer === 'light' ? JANU_CYAN : JANU_MAGENTA, { life: 0.45, size: u.radius * 4 });
+  // 야누 교리 (januDoc): 「파열 돌격」은 빛의 몸이 적 앞으로 뛰어들고 그늘의 몸이 물러선다. 「겹친 몸」은 파열이 없다
+  const doc = jnDocOf(s, who);
+  if (doc === 'dash') { dashMove(s, ctx, u, layer); pushFx(s, { x: u.pos.x, y: u.pos.y, at: s.time, kind: 'swap', r: u.radius * 3, layer, uid: u.uid }); }
+  const add = jnBurstAdd(s, who);
+  if (!burst || add === null) return true;
   // 위상 파열
   const m = shiftMech(s, who) ?? BURST_DEFAULT;
-  const dmg = burstOf(s, who, m);
+  const dmg = burstOf(s, who, m) + add;
   const R = m.burstRadius;
   let any = false;
   for (const e of s.units) {
@@ -191,7 +197,7 @@ export function mainLayer(s: BattleState, who: MechanicOwner = 'player'): 'light
 }
 
 /** 숨은 몸이 초당 되찾는 비율 */
-export const restRate = (s: BattleState, who: MechanicOwner, m: ShiftMech): number => m.hiddenRegen + resolveGlobal('jnRest', 0, s.modifiers[who] ?? []);
+export const restRate = (s: BattleState, who: MechanicOwner, m: ShiftMech): number => (m.hiddenRegen + resolveGlobal('jnRest', 0, s.modifiers[who] ?? [])) * jnRestMul(s, who);
 
 /** 매 틱 (mechanics.updateMechanicsTick): 쌍둥이 붙이기 · 숨은 몸 회복 · 첫 충전 앞당기기 */
 export function updateJanu(s: BattleState, _ctx: BattleCtx, m: ShiftMech, who: MechanicOwner, dt: number): void {
@@ -203,9 +209,15 @@ export function updateJanu(s: BattleState, _ctx: BattleCtx, m: ShiftMech, who: M
     st.charge = Math.max(st.charge, 1 - m.firstUse / m.recharge);
   }
   const rate = restRate(s, who, m);
+  const doc = jnDocOf(s, who);
   for (const u of s.units) {
     if (u.controller !== who || u.hp <= 0) continue;
     if (!u.twin) { if (!initTwin(s, u)) continue; }
+    // 야누 교리: 「번갈아 서기」 지친 몸이 혼자 짝과 바뀐다 · 「겹친 몸」 숨은 몸이 함께 친다
+    if (doc && isPairUnit(u) && twinReady(u) && !u.riftHeld) {
+      if (doc === 'turn' && turnWanted(s, u) && swapUnit(s, _ctx, u, new Map(), who)) turned(s, _ctx, u);
+      else if (doc === 'twin') twinStrike(s, _ctx, u, dt, (t, dmg) => damageUnit(s, _ctx, t, dmg, u.uid));
+    }
     const tw = u.twin!;
     if (tw.dead || tw.out !== undefined || tw.hp >= tw.maxHp) continue;
     tw.hp = Math.min(tw.maxHp, tw.hp + tw.maxHp * rate * dt);

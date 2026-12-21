@@ -62,15 +62,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'shatter', op: 'add', value: 0.08, filter: MINE }],
   },
   doctrines: [
-    { id: 'gd_docMountain', name: '산악 교리', unlockLevel: 6,
-      description: '얼음 깨기 대신: 산악 보병의 최대 체력이 12%, 공격력이 8% 늘어납니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: { unitIds: ['gd_infantry'] } }, { stat: 'attackDamage', op: 'mul', value: 0.08, filter: { unitIds: ['gd_infantry'] } }] },
-    { id: 'gd_docSling', name: '투석 교리', unlockLevel: 10,
-      description: '얼음 깨기 대신: 서리 투석병의 사거리가 10%, 공격 속도가 8% 늘어납니다.',
-      modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.1, filter: { unitIds: ['gd_slinger'] } }, { stat: 'attackCooldown', op: 'mul', value: -0.08, filter: { unitIds: ['gd_slinger'] } }] },
-    { id: 'gd_docGiant', name: '거인 교리', unlockLevel: 15,
-      description: '얼음 깨기 대신: 설산 거인의 최대 체력이 15% 늘고 장갑이 1 오릅니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.15, filter: { unitIds: ['gd_giant'] } }, { stat: 'armor', op: 'add', value: 1, filter: { unitIds: ['gd_giant'] } }] },
+    // 수정자는 거인 눈덩이의 충전 느려짐뿐: 규칙은 엔진이 눈덩이에 붙인다 (src/engine/gridaDoc.ts)
+    { id: 'gd_docMountain', name: '눈 둔덕 교리', unlockLevel: 6,
+      description: '얼음 깨기 대신: 눈사태 눈덩이가 멈추거나 부서진 자리에 눈 둔덕이 16초 남습니다(눈덩이 크기 + 70). 안의 적은 이동 속도 -45%, 안의 내 병력은 받는 피해 -35%. 지나가는 눈덩이는 둔덕에서 더 커집니다. 그 대신 눈덩이가 800까지만 굴러갑니다. 가까이 굴려 진지를 쌓으세요.',
+      modifiers: [] },
+    { id: 'gd_docSling', name: '연쇄 눈사태 교리', unlockLevel: 10,
+      description: '얼음 깨기 대신: 눈사태 눈덩이가 150 넘게 굴러간 뒤 멈추거나 부서지면 작은 눈덩이 둘(최대 반지름 65, 거리 560, 3기까지 말아 넣음)로 갈라져 계속 굴러갑니다. 바위에 부서지면 양옆으로 튑니다. 그 대신 말렸던 적이 풀려날 때 얼어붙지 않습니다. 쉬지 않고 굴려 몰아붙이세요.',
+      modifiers: [] },
+    { id: 'gd_docGiant', name: '거인 눈덩이 교리', unlockLevel: 15,
+      description: '얼음 깨기 대신: 설산 거인이 7초마다 앞(600 안)의 적 무리 쪽으로 눈덩이를 직접 굴립니다(반지름 40 → 80, 거리 700, 4기까지 말아 넣음). 그 대신 산악 보병은 작은 눈덩이를 굴리지 않고, 눈사태 충전이 10% 느립니다. 거인을 앞세우세요.',
+      modifiers: [{ stat: 'mechCharge', op: 'mul', value: -0.1 }] },
   ],
   units: [
     {

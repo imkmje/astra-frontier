@@ -18,6 +18,7 @@ import { type BattleCtx, applyChill, damageUnit, dist2 } from './combat';
 import { addShake, emit, sound } from './fx';
 import { mechanicOf, mstate } from './mechanics';
 import { blockedAt, navOf } from './nav';
+import { GIANT_DMG, GIANT_EVERY, GIANT_HELD, GIANT_MAX_R, GIANT_R0, GIANT_REACH, GIANT_SIGHT, CHAIN_HELD, CHAIN_REACH, gdGiantReady, gdInfantryRolls, gdMoundGuard, gdOnBallEnd, gdReach, gdRelease } from './gridaDoc';
 import type { ActiveEffectState, BattleState, CommanderMechanic, Effect, MechanicOwner, MechanicState, Snowball, UltRun, UltSpecial, UnitState, Vec2 } from './types';
 
 export type AvalancheMech = Extract<CommanderMechanic, { type: 'avalanche' }>;
@@ -181,7 +182,7 @@ export function useAvalanche(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Mec
   const st = mstate(s, who);
   const have = st.snowCharges ?? 0;
   if (have < 1) return { ok: false, reason: 'charge' };
-  const balls = rollToward(s, ctx, pos, who, m, { from });
+  const balls = rollToward(s, ctx, pos, who, m, { from, reach: gdReach(s, who, m.reach) }); // 그리다 「눈 둔덕」 교리: 짧게 구른다
   if (!balls.length) return { ok: false, reason: 'noTarget' };
   if (have >= m.maxCharges) st.charge = 0; // 가득 모였던 동안 멈춰 있던 충전을 다시 시작한다
   st.snowCharges = have - 1;
@@ -253,7 +254,7 @@ function releaseAll(s: BattleState, ctx: BattleCtx, b: Snowball, freeze: number)
 /** 눈덩이가 끝난다: 멈춤(stop) · 부서짐(crash, 냉기 폭발) · 보스에 막힘(boss) */
 function endBall(s: BattleState, ctx: BattleCtx, b: Snowball, how: 'stop' | 'crash' | 'boss'): void {
   const r = ballRadius(b);
-  releaseAll(s, ctx, b, b.release);
+  releaseAll(s, ctx, b, gdRelease(s, b)); // 그리다 「연쇄 눈사태」 교리: 얼지 않는다
   if (how === 'crash' && b.crashRadius > 0) {
     const R = b.crashRadius;
     for (const u of [...s.units]) {
@@ -271,6 +272,16 @@ function endBall(s: BattleState, ctx: BattleCtx, b: Snowball, how: 'stop' | 'cra
   }
   if (b.kind === 'big') pushFx(s, { x: b.x, y: b.y, at: s.time, kind: how === 'crash' ? 'crash' : how === 'boss' ? 'boss' : 'stop', r: how === 'crash' ? b.crashRadius : r });
   b.reach = -1; // 표시: 끝났다
+  // 그리다 교리: 눈 둔덕이 남거나(눈 둔덕), 작은 눈덩이 둘로 갈라진다(연쇄 눈사태)
+  for (const [dir, cr] of gdOnBallEnd(s, b, r, how)) {
+    addBall(s, b.who, {
+      kind: 'big', x: b.x + Math.cos(dir) * (r * 0.6), y: b.y + Math.sin(dir) * (r * 0.6), dir, reach: CHAIN_REACH,
+      speed: b.speed, rolled: 0, r0: cr, maxR: cr, growEvery: 0, bonus: 0, dmgLo: b.dmgLo, dmgHi: b.dmgHi, capR: b.capR,
+      maxHeld: CHAIN_HELD, heldDps: b.heldDps, release: b.release, push: b.push * 0.6,
+      bossDamage: b.bossDamage * 0.5, crashRadius: b.crashRadius * 0.6, crashDamage: b.crashDamage * 0.6, frozenMul: b.frozenMul,
+      held: [], hit: [], spin: 0, child: true, kicked: true, // 갈래는 새 눈덩이: 방금 풀려난 적도 다시 말아 넣는다
+    });
+  }
 }
 
 /** 가장 가까운 적 무리 쪽 (공에서 700 안, 둘레 150 안 적이 가장 많은 적, 같으면 가까운 쪽). 없으면 null */
@@ -291,8 +302,9 @@ function clusterDir(s: BattleState, b: Snowball): number | null {
 function infantryRolls(s: BattleState): void {
   for (const u of s.units) {
     if (u.hp <= 0 || (u.controller !== 'player' && u.controller !== 'allyAI') || u.riftHeld) continue;
+    if (gdGiantReady(s, u)) { giantRoll(s, u); continue; } // 그리다 「거인 눈덩이」 교리
     const sr = unitById.get(u.defId)?.snowRoll;
-    if (!sr) continue;
+    if (!sr || !gdInfantryRolls(s, u)) continue; // 「거인 눈덩이」 교리: 산악 보병은 굴리지 않는다
     if (u.snowAt === undefined) { u.snowAt = s.time + sr.every * 0.5; continue; }
     if (s.time < u.snowAt) continue;
     let best: UnitState | null = null, bd = (sr.range * 0.8) ** 2;
@@ -313,9 +325,35 @@ function infantryRolls(s: BattleState): void {
   }
 }
 
+/** 그리다 「거인 눈덩이」 교리: 설산 거인이 앞의 적 무리 쪽으로 눈덩이를 직접 굴린다 (적이 멀면 1초 뒤 다시 본다) */
+function giantRoll(s: BattleState, g: UnitState): void {
+  let best: UnitState | null = null, bn = 0, bd = Infinity;
+  const foes = s.units.filter((f) => f.side === 'enemy' && f.hp > 0 && !isAir(f) && !f.riftHeld && f.snowBall === undefined && dist2(f.pos, g.pos) <= GIANT_SIGHT * GIANT_SIGHT);
+  for (const c of foes) {
+    let n = 0;
+    for (const f of foes) if (dist2(f.pos, c.pos) <= 150 * 150) n++;
+    const d = dist2(c.pos, g.pos);
+    if (n > bn || (n === bn && d < bd)) { bn = n; bd = d; best = c; }
+  }
+  if (!best) { g.snowAt = s.time + 1; return; }
+  g.snowAt = s.time + GIANT_EVERY;
+  const m = avalancheMech(s, 'player') ?? SNOW_DEFAULT;
+  const dir = Math.atan2(best.pos.y - g.pos.y, best.pos.x - g.pos.x);
+  const at = { x: g.pos.x + Math.cos(dir) * (g.radius + GIANT_R0), y: g.pos.y + Math.sin(dir) * (g.radius + GIANT_R0) };
+  addBall(s, 'player', {
+    ...fromMech(m, GIANT_MAX_R), r0: GIANT_R0, capR: GIANT_MAX_R, dmgHi: GIANT_DMG, maxHeld: GIANT_HELD,
+    kind: 'big', x: at.x, y: at.y, dir, reach: GIANT_REACH, kicked: true,
+  });
+  g.facing = dir;
+  pushFx(s, { x: at.x, y: at.y, at: s.time, kind: 'kick', r: GIANT_R0 });
+  emit(s, 'smoke', at, SNOW_WHITE, { count: 6, speed: 50, life: 0.7, size: 10, drag: 2 });
+  sound(s, 'slash', at);
+}
+
 /** 매 틱 (mechanics.updateMechanicsTick, 장치와 상관없이): 산악 보병 눈덩이 · 굴러가는 눈덩이 · 눈더미 */
 export function updateSnowballs(s: BattleState, ctx: BattleCtx, dt: number): void {
   infantryRolls(s);
+  if (Math.floor(s.time * 4) !== Math.floor((s.time - dt) * 4)) gdMoundGuard(s); // 그리다 「눈 둔덕」 교리
   if (s.snowFx?.length && s.time - s.snowFx[0].at > 3) s.snowFx = s.snowFx.filter((f) => s.time - f.at <= 3);
   updateDrifts(s);
   const list = s.snowballs;
@@ -537,7 +575,7 @@ export function planAvalanche(s: BattleState, ctx: BattleCtx, who: MechanicOwner
   if (!m) return false;
   const n = snowCharges(s, who);
   if (n < 1) return false;
-  const aim = avalancheAim(s, ctx, who, m.reach, n >= m.maxCharges ? 2 : 3);
+  const aim = avalancheAim(s, ctx, who, gdReach(s, who, m.reach), n >= m.maxCharges ? 2 : 3);
   if (!aim) return false;
   return useAvalanche(s, ctx, aim.pos, who).ok;
 }

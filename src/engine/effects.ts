@@ -2,6 +2,7 @@
  * 효과 실행기 — 스킬 데이터의 Effect 를 kind 별로 처리한다.
  * 새 사령관 스킬은 기존 kind 조합으로 만들고, 정말 새로운 동작이 필요할 때만 여기에 kind 를 추가한다.
  */
+import { addMail, mailOn } from './linneaDoc';
 import { skillById, unitById } from '../data/registry';
 import { type BattleCtx, applyBurn, BURN_COLOR, burning, damageArea, damageUnit, dist2, knockBack } from './combat';
 import { addShake, emit, explosionFx, sound } from './fx';
@@ -589,7 +590,9 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
         if (e.radius !== undefined && dist2(u.pos, fx.pos) > e.radius ** 2) continue;
         const def = unitById.get(u.defId);
         if (e.filter && (!def || !matchesFilter(def, e.filter))) continue;
+        const over = u.hp + e.amount * fx.scale - u.stats.maxHp;
         u.hp = Math.min(u.stats.maxHp, u.hp + e.amount * fx.scale);
+        if (over > 0 && u.controller === 'player' && mailOn(s)) addMail(s, u, over); // 린네아 「서리 갑옷」 교리
         emit(s, 'ember', u.pos, '#7dffb0', { count: 3, speed: 40, life: 0.6, size: 2.5 });
       }
       fx.done = true;

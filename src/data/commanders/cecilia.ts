@@ -59,15 +59,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.06, filter: { unitIds: ['cc_archer', 'cc_statue'] } }],
   },
   doctrines: [
-    { id: 'cc_docShield', name: '방패 교리', unlockLevel: 6,
-      description: '곧은 빛 대신: 거울 방패병의 최대 체력이 12% 늘고 장갑이 1 오릅니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: { unitIds: ['cc_shield'] } }, { stat: 'armor', op: 'add', value: 1, filter: { unitIds: ['cc_shield'] } }] },
-    { id: 'cc_docArcher', name: '궁수 교리', unlockLevel: 10,
-      description: '곧은 빛 대신: 반사 궁수의 공격력이 10%, 공격 속도가 6% 늘어납니다.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: { unitIds: ['cc_archer'] } }, { stat: 'attackCooldown', op: 'mul', value: -0.06, filter: { unitIds: ['cc_archer'] } }] },
-    { id: 'cc_docStatue', name: '성상 교리', unlockLevel: 15,
-      description: '곧은 빛 대신: 빛 기둥 성상의 최대 체력이 15%, 사거리가 8% 늘어납니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.15, filter: { unitIds: ['cc_statue'] } }, { stat: 'attackRange', op: 'mul', value: 0.08, filter: { unitIds: ['cc_statue'] } }] },
+    // 교리 개편: 수치 대신 거울판이 하는 일이 바뀐다 (규칙은 engine/ceciliaDoc.ts, id 로 갈라 넣는다)
+    { id: 'cc_docShield', name: '거울 성벽 교리', unlockLevel: 6,
+      description: '곧은 빛 대신: 거울판이 30초 뒤 사라지지 않고 깨질 때까지 섭니다. 금은 여덟 번까지 견디고, 지키는 둘레가 90에서 130으로 넓어집니다. 그 대신 내 편 원거리 공격을 세게 하거나 튕기지 않습니다.',
+      modifiers: [] },
+    { id: 'cc_docArcher', name: '거울 파편 교리', unlockLevel: 10,
+      description: '곧은 빛 대신: 거울판이 10초만 서고 금 두 번이면 깨집니다. 깨지거나 시간이 다하면 파편이 터져 둘레(150)의 적에게 110 피해를 주고 2초 동안 눈부시게 합니다. 거울판이 15초가 아니라 10초마다 모입니다.',
+      modifiers: [] },
+    { id: 'cc_docStatue', name: '빛 울타리 교리', unlockLevel: 15,
+      description: '곧은 빛 대신: 거울판끼리(420 안) 빛줄기로 이어집니다. 빛줄기에 닿은 적은 초당 40 피해(장갑 무시)를 받고 느려집니다. 그 대신 거울판이 적 원거리 공격을 대신 받아 되돌리지 않습니다.',
+      modifiers: [] },
   ],
   units: [
     {

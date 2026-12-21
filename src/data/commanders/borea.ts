@@ -46,15 +46,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: BOR }],
   },
   doctrines: [
-    { id: 'bor_docDeep', name: '깊은 냉기 교리', unlockLevel: 6,
-      description: '혹한 단련 대신: 냉기가 한 번에 더 세게 듭니다(맞을 때마다 20% 느려짐, 최대 30%는 그대로).',
-      modifiers: [{ stat: 'chill', op: 'add', value: 0.05, filter: BOR }] },
-    { id: 'bor_docWinter', name: '긴 겨울 교리', unlockLevel: 10,
-      description: '혹한 단련 대신: 보레아의 병력 최대 체력 +15%. 오래 버티며 묶어 둡니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.15, filter: BOR }] },
-    { id: 'bor_docAvalanche', name: '눈사태 교리', unlockLevel: 15,
-      description: '혹한 단련 대신: 보레아의 병력이 느려진 적을 칠 때 피해가 20% 커집니다. 묶어 두고 부숩니다.',
-      modifiers: [{ stat: 'shatter', op: 'add', value: 0.2, filter: BOR }] },
+    // 수정자는 눈보라 행군의 반지름 줄임뿐: 규칙은 엔진에 있다 (src/engine/boreaDoc.ts)
+    { id: 'bor_docDeep', name: '얼음 참호 교리', unlockLevel: 6,
+      description: '혹한 단련 대신: 보레아의 병력이 2초 넘게 제자리에 서 있으면 발밑이 얼어붙어 장갑 +2, 사거리 +10%. 그 대신 참호에서 움직이기 시작하면 언 발을 빼느라 1.2초 동안 이동 속도 -40%. 자리를 잡고 버티세요.',
+      modifiers: [] },
+    { id: 'bor_docWinter', name: '얼려 부수기 교리', unlockLevel: 10,
+      description: '혹한 단련 대신: 보레아의 병력이 냉기가 가득 찬(30% 느려진) 적을 맞히면 그 적이 1.2초 얼어붙습니다(같은 적은 6초에 한 번, 보스 제외). 얼어붙은 적을 직접 맞히면 얼음이 깨지며 피해가 2배가 되고 얼음은 풀립니다. 그 대신 눈보라가 끝날 때 적이 얼어붙지 않습니다.',
+      modifiers: [] },
+    { id: 'bor_docAvalanche', name: '눈보라 행군 교리', unlockLevel: 15,
+      description: '혹한 단련 대신: 눈보라가 곁(450)의 내 병력 무리를 따라 움직이고(초당 80, 가까운 적 쪽으로 조금 앞서), 1.5배 오래 갑니다(15초). 그 대신 눈보라 반지름이 20% 작고 끝날 때 적이 얼어붙지 않습니다. 눈보라를 앞세워 밀고 나가세요.',
+      modifiers: [{ stat: 'mechArea', op: 'mul', value: -0.2 }] },
   ],
   units: [
     {

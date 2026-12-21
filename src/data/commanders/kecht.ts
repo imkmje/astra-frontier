@@ -58,15 +58,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'regen', op: 'add', value: 0.004, filter: MINE }],
   },
   doctrines: [
-    { id: 'kt_docCarapace', name: '갑각 교리', unlockLevel: 6,
-      description: '새 살 대신: 껍질 갑각병의 최대 체력이 12% 늘고 장갑이 1 오릅니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: { unitIds: ['kt_crab'] } }, { stat: 'armor', op: 'add', value: 1, filter: { unitIds: ['kt_crab'] } }] },
-    { id: 'kt_docThrow', name: '투척 교리', unlockLevel: 10,
-      description: '새 살 대신: 허물 투척수의 사거리가 10%, 공격 속도가 8% 늘어납니다.',
-      modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.1, filter: { unitIds: ['kt_thrower'] } }, { stat: 'attackCooldown', op: 'mul', value: -0.08, filter: { unitIds: ['kt_thrower'] } }] },
-    { id: 'kt_docLayers', name: '겹껍질 교리', unlockLevel: 15,
-      description: '새 살 대신: 겹껍질 거구의 최대 체력이 15% 늘고 장갑이 1 오릅니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.15, filter: { unitIds: ['kt_giant'] } }, { stat: 'armor', op: 'add', value: 1, filter: { unitIds: ['kt_giant'] } }] },
+    // 교리 개편: 수치 대신 허물을 쓰는 방식이 바뀐다 (규칙은 engine/kechtDoc.ts, id 로 갈라 넣는다)
+    { id: 'kt_docCarapace', name: '껍질 두르기', unlockLevel: 6,
+      description: '새 살 대신: 탈피한 병력이 허물을 벗어 두지 않고 몸에 두릅니다. 허물 체력만큼(최대 체력의 30%) 12초 동안 보호막이 생기고, 보호막이 깨지면 그 자리에 독 가루가 퍼집니다. 겹껍질 거구가 벗는 껍질도 보호막이 됩니다. 그 대신 탈피로는 적을 끄는 미끼 허물이 남지 않습니다.',
+      modifiers: [] },
+    { id: 'kt_docThrow', name: '허물 진격', unlockLevel: 10,
+      description: '새 살 대신: 내 허물이 적을 끌어들이지 않고, 곁(320)의 가장 가까운 적에게 천천히 굴러가 닿으면 터져 독 가루를 뿜습니다. 그 대신 허물 곁 병력을 지켜 주지 못합니다. 투척수가 던진 허물과 허물 벽도 굴러갑니다.',
+      modifiers: [] },
+    { id: 'kt_docLayers', name: '허물 분신', unlockLevel: 15,
+      description: '새 살 대신: 탈피해도 체력이 60%가 아니라 50%까지만 차오릅니다. 그 대신 벗은 허물이 5초 동안 깨지지 않으면 그 병력 모양의 분신으로 일어나 20초 동안 싸웁니다(체력 절반, 공격력 -40%, 동시에 6기까지, 병력 상한에 들지 않음). 겹껍질 거구가 벗는 껍질도 분신이 됩니다.',
+      modifiers: [] },
   ],
   units: [
     {

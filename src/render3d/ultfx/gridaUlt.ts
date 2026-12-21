@@ -144,6 +144,16 @@ export function makeGridaUlt(): UltVfx {
         const x = e.pos.x * S, z = e.pos.y * S, g = ctx.ground(x, z), R = fx.radius * S;
         rings.add(x, g + 0.15, z, R * 2, SNOW, 0.5, t * 0.2);
         frost.add(x, g + 0.08, z, R * 2.1, FROST, 0.3);
+        if (e.sourceSkillId === 'gd_mound') {
+          // 그리다 「눈 둔덕」 교리: 가장자리에 낮게 쌓인 눈 둔덕 (무너지기 직전 옅어진다)
+          const left = fx.duration - e.elapsed, fade = Math.min(1, left / 1.5) * Math.min(1, e.elapsed / 0.4);
+          const n = ctx.heavy ? 12 : 8;
+          for (let i = 0; i < n; i++) {
+            const a = (i / n) * Math.PI * 2 + e.id, bx = x + Math.cos(a) * R * 0.85, bz = z + Math.sin(a) * R * 0.85;
+            clouds.add(bx, ctx.ground(bx, bz) + 0.6, bz, R * 0.32, SNOW, 0.75 * fade, a);
+          }
+          frost.add(x, g + 0.1, z, R * 1.7, SNOW, 0.35 * fade);
+        }
         if (hash(Math.floor(t * 30), e.id) < (ctx.heavy ? 0.7 : 0.35)) {
           const a = hash(t * 11, 1) * Math.PI * 2, rr = Math.sqrt(hash(t * 5, 2)) * R;
           sparks.emit(x + Math.cos(a) * rr, g + 6 + hash(t, 4) * 4, z + Math.sin(a) * rr, 0.4, -2.5, 0.3, 2.2, 0.35, SNOW, 1, 0, 0.2, 0);

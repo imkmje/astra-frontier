@@ -48,15 +48,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: ODR }],
   },
   doctrines: [
-    { id: 'odr_docTunnel', name: '굴 달리기 교리', unlockLevel: 6,
-      description: '굴의 품 대신: 오드라의 병력 이동 속도 +10%, 공격 속도 +6%.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.1, filter: ODR }, { stat: 'attackCooldown', op: 'mul', value: -0.06, filter: ODR }] },
-    { id: 'odr_docShell', name: '갑각 교리', unlockLevel: 10,
-      description: '굴의 품 대신: 오드라의 병력 장갑 +2.',
-      modifiers: [{ stat: 'armor', op: 'add', value: 2, filter: ODR }] },
-    { id: 'odr_docBrood', name: '군락 교리', unlockLevel: 15,
-      description: '굴의 품 대신: 오드라의 병력 공격력 +10%, 최대 체력 +4%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: ODR }, { stat: 'maxHp', op: 'mul', value: 0.04, filter: ODR }] },
+    // 셋 다 굴의 품(체력 +12%·입구 곁 아묾)을 내려놓고, 굴 입구가 하는 일이 바뀐다 (src/engine/odraDoc.ts)
+    { id: 'odr_docTunnel', name: '굴 둥지 교리', unlockLevel: 6,
+      description: '굴의 품 대신: 내가 판 굴 입구마다 20초에 한 번 굴벌레 1마리가 깨어 나와 집결지로 갑니다(이렇게 깬 굴벌레는 모두 합쳐 6마리까지). 그 대신 병력 체력 +12%와 입구 곁 아묾이 없습니다. 입구를 오래 지킬수록 병력이 불어납니다.',
+      modifiers: [] },
+    { id: 'odr_docShell', name: '굴 기습 교리', unlockLevel: 10,
+      description: '굴의 품 대신: 땅속을 지나 나온 병력(굴 건너기·대이동·지반 붕락, 입구에서 나온 새 병력)은 나온 뒤 5초 안의 첫 공격이 매복 일격이 됩니다(피해 +70%, 맞은 적 0.6초 기절). 굴을 건너는 시간도 절반입니다. 그 대신 병력 체력 +12%와 입구 곁 아묾이 없습니다.',
+      modifiers: [] },
+    { id: 'odr_docBrood', name: '굴 요새 교리', unlockLevel: 15,
+      description: '굴의 품 대신: 굴 입구 곁(160)의 병력은 받는 피해 -25%, 초당 최대 체력의 2%씩 아뭅니다. 입구 체력이 2배이고, 적에게 부서지면 둘레(180) 땅이 꺼져 적에게 피해 120·1초 기절. 그 대신 병력 체력 +12%가 없어 입구에서 멀어지면 약합니다.',
+      modifiers: [] },
   ],
   units: [
     {

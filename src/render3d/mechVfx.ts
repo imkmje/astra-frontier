@@ -195,10 +195,13 @@ export class MechVfx {
       for (const kind of Object.keys(MAKERS) as Kind[]) {
         const e = read(s, who, kind);
         if (!e || e.until <= t) continue;
-        const key = `${who}:${kind}:${Math.round(e.x)}:${Math.round(e.y)}:${Math.round(e.until * 10)}`;
+        // 보레아 「눈보라 행군」·린네아 「행진 성소」 교리: 눈보라·성소가 움직이므로 자리는 열쇠에 넣지 않고 매번 옮긴다
+        const key = `${who}:${kind}:${Math.round(e.until * 10)}`;
         seen.add(key);
         let v = this.live.get(key);
         if (!v) { v = MAKERS[kind](e.x * K, e.y * K, e.R * K, ground); this.live.set(key, v); this.group.add(v.root); }
+        else if (kind === 'blizzard') { const x = e.x * K, z = e.y * K; if (v.root.position.x !== x || v.root.position.z !== z) v.root.position.set(x, ground(x, z), z); }
+        else if (Math.abs(v.root.position.x - e.x * K) > 1e-3 || Math.abs(v.root.position.z - e.y * K) > 1e-3) v.root.position.set(e.x * K, ground(e.x * K, e.y * K), e.y * K);
         const left = e.until - t;
         const k = clamp01((t - (e.until - e.dur)) / 0.5) * clamp01(left / 0.6);
         v.tick(t, k, left);

@@ -12,7 +12,6 @@ const HERO = 'cha_hero';
 const IDS = ['cha_thrall', 'cha_bonecaster', 'cha_ossuary'];
 const MINE: UnitFilter = { unitIds: IDS };
 const ME: UnitFilter = { unitIds: [HERO] };
-const ALL: UnitFilter = { unitIds: [...IDS, HERO] };
 const ASH = '#c4b8e8';
 
 const commander: CommanderDef = {
@@ -99,15 +98,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'echoPulse', op: 'add', value: 0.1, filter: MINE }, { stat: 'attackDamage', op: 'mul', value: 0.08, filter: ME }],
   },
   doctrines: [
-    { id: 'cha_docHost', name: '망자 무리 교리', unlockLevel: 6,
-      description: '망자의 무게 대신: 카론 병력의 최대 체력 +10%, 이동 속도 +6%.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.1, filter: MINE }, { stat: 'moveSpeed', op: 'mul', value: 0.06, filter: MINE }] },
-    { id: 'cha_docBone', name: '뼈 갑주 교리', unlockLevel: 10,
-      description: '망자의 무게 대신: 카론 최대 체력 +15%, 장갑 +1.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.15, filter: ME }, { stat: 'armor', op: 'add', value: 1, filter: ME }] },
-    { id: 'cha_docToll', name: '조종 교리', unlockLevel: 15,
-      description: '망자의 무게 대신: 카론과 병력 모두 공격력 +6%, 카론 병력의 잔향 파동 +5%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.06, filter: ALL }, { stat: 'echoPulse', op: 'add', value: 0.05, filter: MINE }] },
+    // 교리 개편: 수치 대신 거둔 넋을 어디에 쓰는지가 바뀐다 (규칙은 engine/charonDoc.ts, id 로 갈라 넣는다)
+    { id: 'cha_docHost', name: '망령 무리 교리', unlockLevel: 6,
+      description: '망자의 무게 대신: 곁에서 잔향 파동이 터져도 카론이 넋을 거두어 커지지 않습니다. 그 대신 그 자리에서 수행 망령 하나가 일어나 8초 동안 함께 싸웁니다(한 번에 6기까지). 카론은 늘 처음 크기 그대로입니다.',
+      modifiers: [] },
+    { id: 'cha_docBone', name: '넋 쏟기 교리', unlockLevel: 10,
+      description: '망자의 무게 대신: 영혼 수확이 내 병력을 바치지 않습니다. 그 대신 거둔 넋을 모두 쏟아, 누른 곳 둘레(240)의 적에게 넋 하나마다 넋 탄환(피해 70)을 날리고 카론은 넋 하나마다 최대 체력 2%를 되찾습니다. 넋이 3개 이상 있어야 하고, 쏟은 만큼 카론은 작아집니다. 충전 22초 → 18초. 잔향 파동 +10%는 그대로.',
+      modifiers: [{ stat: 'echoPulse', op: 'add', value: 0.1, filter: MINE }] },
+    { id: 'cha_docToll', name: '꺼지지 않는 넋 교리', unlockLevel: 15,
+      description: '망자의 무게 대신: 카론 곁(320)의 내 병력은 넋 하나마다 받는 피해가 0.75% 줄어듭니다(최대 15%). 카론이 쓰러질 피해를 받을 때 넋이 4개 이상이면 쓰러지지 않고 넋을 모두 태워, 넋 하나마다 최대 체력 5%로 다시 일어서고 곁(200)의 적에게 넋 하나마다 14 피해(15초에 한 번). 그 대신 정말 쓰러지면 넋을 모두 잃습니다. 잔향 파동 +10%는 그대로.',
+      modifiers: [{ stat: 'echoPulse', op: 'add', value: 0.1, filter: MINE }] },
   ],
   units: [
     {

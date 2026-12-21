@@ -20,6 +20,7 @@ import { mechanicOf, mstate } from './mechanics';
 import { blockedAt, navOf } from './nav';
 import { refreshUnitStats } from './stats';
 import type { BattleState, CommanderMechanic, MechanicOwner, StatModifier, UnitState, Vec2 } from './types';
+import { BURST_AT, counterTaunt, docTrail, furyBurst, furyStepMods, furyStepsOf, zrkDocOf } from './zarkanDoc';
 
 export type BrawlMech = Extract<CommanderMechanic, { type: 'brawl' }>;
 export const BRAWL_COLOR = '#ff4d5e';
@@ -75,10 +76,12 @@ export function furyModifiers(m: BrawlMech, fury: number): StatModifier[] {
 function applyFury(s: BattleState, h: UnitState, m: BrawlMech, fury: number): void {
   const want = Math.floor(Math.max(0, fury) / m.furyStep);
   const cur = h.buffs.find((b) => b.key === BRAWL_FURY);
-  const had = cur ? Math.round((1 / (1 + (cur.modifiers[0]?.value ?? 0)) - 1) / m.furySpeed) : 0;
+  const had = cur ? furyStepsOf(cur.modifiers, m.furySpeed) : 0;
   if (want === had) return;
   h.buffs = h.buffs.filter((b) => b.key !== BRAWL_FURY);
-  if (want > 0) h.buffs.push({ key: BRAWL_FURY, until: 1e9, modifiers: furyModifiers(m, fury) });
+  // 자르칸 「맞받아치기」 교리: 투지가 공격 속도 대신 받는 피해를 줄인다
+  const who = h.controller === 'allyAI' ? 'allyAI' : 'player';
+  if (want > 0) h.buffs.push({ key: BRAWL_FURY, until: 1e9, modifiers: furyStepMods(zrkDocOf(s, who), want, m.furySpeed) });
   const def = unitById.get(h.defId);
   if (def) refreshUnitStats(h, def, s.modifiers[h.controller], s.time);
 }
@@ -91,6 +94,15 @@ export function setFury(s: BattleState, who: MechanicOwner, value: number): void
   st.fury = Math.max(0, Math.min(m.furyMax, value));
   const h = brawlHero(s, m, who);
   if (h) applyFury(s, h, m, st.fury);
+}
+
+/** 투지를 n 만큼 올린다 (맞받아치기 교리: 맞을 때). 못 때린 시간도 새로 센다 */
+export function addFury(s: BattleState, who: MechanicOwner, n: number): void {
+  const m = mechanicOf(s, who);
+  if (m?.type !== 'brawl') return;
+  const st = mstate(s, who);
+  st.furyAt = s.time;
+  setFury(s, who, (st.fury ?? 0) + n);
 }
 
 /* ───────────── 주먹 (combat.cleave 가 부른다) ───────────── */
@@ -121,6 +133,8 @@ export function brawlLanded(s: BattleState, ctx: BattleCtx, u: UnitState, sw: Br
       applyFury(s, u, m, st.fury);
       emit(s, 'ring', u.pos, BRAWL_COLOR, { life: 0.35, size: u.radius * 3 });
     }
+    // 자르칸 「투지 폭발」 교리: 투지가 BURST_AT 의 배수(20 · 40)에 이를 때마다 터진다 (투지는 그대로)
+    if (Math.floor(st.fury / BURST_AT) > Math.floor(before / BURST_AT) && zrkDocOf(s, who) === 'burst') furyBurst(s, ctx, u);
   }
   if (sw.uppercut) {
     for (const e of hit) {
@@ -136,6 +150,7 @@ export function brawlLanded(s: BattleState, ctx: BattleCtx, u: UnitState, sw: Br
       emit(s, 'ring', hit[0].pos, BRAWL_COLOR, { life: 0.4, size: 46 });
       sound(s, 'boomSmall', u.pos);
     }
+    if (zrkDocOf(s, who) === 'counter') counterTaunt(s, u, hit); // 자르칸 「맞받아치기」 교리
   }
   // 4.77 권풍: 맞은 적 뒤쪽으로 주먹 바람이 튄다
   if (tierOf(s, who) >= 3 && m.waveRadius > 0) {
@@ -252,6 +267,7 @@ export function updateBrawl(s: BattleState, ctx: BattleCtx, m: BrawlMech, who: M
   }
   // 다시 나온 영웅에게도 지금 투지만큼 버프를 건다
   if (h && !h.buffs.some((b) => b.key === BRAWL_FURY) && (st.fury ?? 0) >= m.furyStep) applyFury(s, h, m, st.fury ?? 0);
+  if (h && who === 'player') docTrail(s, h, st.fury ?? 0); // 자르칸 교리 그림 (방어 고리·폭주 불티)
   // 던진 적: 날려 보내고, 떨어지는 순간 둘레를 친다
   if (!st.throws?.length) return;
   st.throws = st.throws.filter((t) => {

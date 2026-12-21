@@ -7,10 +7,15 @@ import { corrodeMul, corrodeOnDeath, corrodeOnHit } from './corrode';
 import { addEvidence, verdictMul, verdictOnDeath } from './verdict';
 import { anvilGuard, forgeCore, forgeFlare, forgeOnKill, forgeOnLoss } from './forge';
 import { januFall } from './janu';
+import { twinShare } from './januDoc';
+import { loopCatch, orrShatter } from './orrDoc';
+import { ionCutKill } from './ionDoc';
 import { kaleidoBounce, mirrorBoost, mirrorBounce, mirrorIntercept, mirrorStruck, shieldReflect, splashBoost } from './mirror';
 import { crescendoMul, tempoOnLoss, drumReady, hushed, markDrum, markSweep, requiemOnKill, takeAccent, waveStrike } from './tempo';
 import { masteredMechanic } from '../data/mastery';
 import { heroAbsorbPulse, heroCreditKill, isHeroUnit } from './hero';
+import { undyingCatch } from './charonDoc';
+import { clapOnKill } from './tonicaDoc';
 import { ultOnKill } from './ultimate';
 import { RELIC_TURRET } from './relics';
 import { dropSalvage, salvageValue } from './economy';
@@ -24,18 +29,30 @@ import { escortAbsorb } from './drones';
 import { motherShield } from './branDoc';
 import { biomassMul, cocoonCatch, feastOnKill, inRegenCocoon } from './selinDoc';
 import { layEgg } from './archeDoc';
+import { mouthFall } from './odraDoc';
+import { ursPullHit } from './urshaDoc';
+import { chainKill } from './kshirDoc';
+import { borAfterHit, borBreakMul } from './boreaDoc';
+import { driveOnKill } from './skadiDoc';
+import { callOnKill } from './halvarDoc';
+import { addMail, mailAbsorb, mailOn } from './linneaDoc';
 import { shareTarget, vesHop } from './vespaDoc';
 import { hookOnFire, hookTaken, sharePain } from './sillaDoc';
 import { burnDamageMul, burnPops, burnTimeFor, meltArmor, meltTaken, onBurnStack, onBurnTick, smotherCooldownMul } from './ignaDoc';
 import { riseAt, wearWreck } from './gritDoc';
 import { spawnUnit } from './spawn';
 import { sortieBlocksHit, sortieOnKill, sortieOnLoss } from './sortieFx';
-import { brawlLanded, brawlSwing } from './brawl';
+import { addFury, brawlLanded, brawlSwing } from './brawl';
+import { pupilSwing, pupilUppercut, zrkStruck } from './zarkanDoc';
 import { resolveGlobal } from './stats';
 import { blockedAt, navOf } from './nav';
 import { ULT_BOSS_PCT_CAP, ULT_BOSS_PCT_WINDOW, ULT_PCT_HIT_CAP, ULT_PCT_PER, ultContext, ultTuning } from './ultPower';
 import { recallCatch } from './valkyrieDoc';
 import { rearMul } from './seraphDoc';
+import { shellLanded, spotReach } from './ironcladDoc';
+import { takeCarry } from './teresDoc';
+import { rieLastEcho } from './rienDoc';
+import { harvestSoul } from './echoDoc';
 
 /** 시뮬레이션 실행 중 바뀌지 않는 참조 정보 */
 export interface BattleCtx {
@@ -89,6 +106,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   // 5.11 땅속 길을 지나는 중에는 닿지 않는다
   if (u.passage && u.tunnelTo) return;
   u.hurtAt = s.time;
+  // 자르칸 「맞받아치기」 교리: 자르칸이 맞으면 투지가 쌓인다
+  if (u.defId === 'zrk_hero' && attackerUid !== null && attackerUid >= 0) zrkStruck(s, u, addFury);
   // 5.33 플레어 (포르낙스 6단계 이상): 맞은 곳 둘레의 다른 적에게 불꽃
   if (s.forgeOn && attackerUid !== null && attackerUid >= 0 && u.side === 'enemy') forgeFlare(s, ctx, u, raw, attackerUid);
   // 5.21 잠식 탄 (에반): 맞힌 쪽이 잠식 탄을 쏘면 겹을 쌓는다
@@ -151,6 +170,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   }
   // 출격 보급품 「충격 흡수판」: 병력마다 처음 받는 큰 피해 한 번을 무효로
   if (s.sortieFx && sortieBlocksHit(s, u, dmg)) return;
+  // 린네아 「서리 갑옷」 교리: 넘친 회복으로 쌓인 얼음 갑옷이 먼저 막는다
+  if (u.linMail) { dmg = mailAbsorb(s, u, dmg); if (dmg <= 0) { u.hitFlash = 0.08; return; } }
   let absorbed = 0;
   if (u.shield > 0) {
     absorbed = Math.min(u.shield, dmg);
@@ -180,7 +201,11 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   }
   // 발키리 「궤도 회수」 교리: 강하 병력이 크게 다치면 쓰러지는 대신 궤도로 끌어올린다
   if (u.side === 'player' && s.loadout.doctrineId === 'vk_docOrbital' && recallCatch(s, u, dmg)) return;
+  // 카론 「꺼지지 않는 넋」 교리: 넋을 태워 쓰러지지 않는다
+  if (u.hp - dmg <= 0 && u.side === 'player' && s.loadout.doctrineId === 'cha_docToll' && undyingCatch(s, ctx, u, dmg)) return;
   // 5.34 야누 쌍둥이: 전장에 선 몸이 쓰러지면 숨은 몸이 그 자리에 나와 계속 싸운다
+  if (s.orrLoops?.length && u.side === 'player' && loopCatch(s, u, dmg)) return; // 오르 「시간 고리」 교리
+  if (u.twin && s.januOn && u.side === 'player') dmg = twinShare(s, u, dmg); // 야누 「겹친 몸」 교리: 숨은 몸이 나눠 받는다
   if (u.hp - dmg <= 0 && u.twin && s.januOn && januFall(s, u)) return;
   // 5.33 태양핵 (포르낙스 9단계 이상): 한 번 다시 일어선다
   if (u.hp - dmg <= 0 && (u.forgeTier ?? 0) > 0 && !u.forgeRevived && forgeCore(s, u)) return;
@@ -238,8 +263,10 @@ export const BURN_POP_DAMAGE = 40;
 function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u));
-  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (u.corrode) corrodeOnDeath(s, u); if (s.selDoc === 'feast') feastOnKill(s, u); if (s.verdicts || u.verdictAt !== undefined) verdictOnDeath(s, u); if (s.ultRuns?.length) requiemOnKill(s, u); if (s.forgeOn) forgeOnKill(s, u); }
+  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (u.corrode) corrodeOnDeath(s, u); if (s.selDoc === 'feast') feastOnKill(s, u); if (s.loadout.mainCommanderId === 'skadi') driveOnKill(s, u); if (s.loadout.mainCommanderId === 'halvar') callOnKill(s, ctx, u); if (s.verdicts || u.verdictAt !== undefined) verdictOnDeath(s, u); if (s.ultRuns?.length) requiemOnKill(s, u); if (s.loadout.doctrineId === 'tn_docForte') clapOnKill(s, u); if (s.forgeOn) forgeOnKill(s, u); ionCutKill(s, u); }
   if (u.side !== 'enemy' && def?.tempo) tempoOnLoss(s, u);
+  if (u.side === 'enemy' && s.loadout.mainCommanderId === 'kshir') chainKill(s, u); // 크쉬르 「연이은 사냥」 교리
+  if (u.defId === 'odr_mouth') mouthFall(s, ctx, u); // 오드라 「굴 요새」 교리: 부서진 입구 둘레 땅이 꺼진다
   if (u.side !== 'enemy' && u.forgeSpent) forgeOnLoss(s, u);
   // 5.36 걸어 다니는 고목 (루엔): 쓰러진 자리에 싹 하나
   if (u.side !== 'enemy' && def?.deathSprout) ancientFall(s, u);
@@ -266,6 +293,8 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
     if (u.echo) return;
     layEgg(s, u); // 아르케 「알 낳기」 교리
     vesHop(s, ctx, u); // 베스파 「숙주 갈아타기」 교리
+    orrShatter(s, u, who); // 오르 「깨진 시간」 교리
+    rieLastEcho(s, u); // 리엔 「마지막 메아리」 교리
     // 4.56 망자의 행진: 최근에 쓰러진 내 병력을 기억한다 (사령관 유닛·건물·소환물 제외, 20초)
     if (def.cost && !def.tags.includes('structure') && !isHeroUnit(u) && def.lifetime === undefined) {
       const g = (s.graves ??= []);
@@ -372,6 +401,7 @@ function leaveRemnant(s: BattleState, u: UnitState, def: UnitDef): void {
     // 3.36.2 패시브: 그 사령관 병력 곁에서 쓰러진 적만 넋이 된다
     const r2 = rm.radius * rm.radius;
     if (!s.units.some((a) => a.controller === who && a.hp > 0 && dist2(a.pos, u.pos) <= r2)) continue;
+    if (harvestSoul(s, u.pos, u.stats.maxHp, who)) continue; // 에코 「넋 거두기」 교리: 넋이 다친 병력을 채운다
     const r = (ownerState(s, who).remnants ??= []);
     r.push({ defId: u.defId, pos: { x: u.pos.x, y: u.pos.y }, at: s.time });
     if (r.length > 40) r.shift();
@@ -446,7 +476,8 @@ export function damageArea(
  */
 /** 5.14 울림 말뚝 (테레스): 말뚝 곁의 적을 노릴 때 더 닿는 사거리 (stakeReach 가 있는 유닛만) */
 export function reachTo(s: BattleState, u: UnitState, t: UnitState | null | undefined): number {
-  return u.stats.stakeReach && t && (t.stakedUntil ?? 0) > s.time ? u.stats.stakeReach : 0;
+  if (u.stats.stakeReach && t && (t.stakedUntil ?? 0) > s.time) return u.stats.stakeReach;
+  return u.siegeState === 'sieged' && t?.spottedUntil !== undefined ? spotReach(s, u, t) : 0; // 아이언클레드 「관측 사격」 교리
 }
 
 /** 5.14 말뚝 곁의 적 가운데 사거리(range + stakeReach) 안에서 가장 가까운 것 (숨은 적은 말뚝이 이미 드러냈다) */
@@ -475,8 +506,9 @@ export function findNearestEnemy(s: BattleState, u: UnitState, range: number): U
     if (o.side === u.side || o.hp <= 0 || o.riftHeld) continue;
     const d = dist2(o.pos, u.pos) - o.radius * o.radius;
     // 숨은 유닛(일식 속·은신 병종)은 가까이 와야 보인다
+    // revealAt 0 은 붙어 서도 보이지 않는다 (미로의 틈 덫 위에 큰 적이 올라서서 맞지 않는 덫을 끝없이 때리며 멈추지 않게)
     if (o.veiledUntil !== undefined && o.veiledUntil > s.time && !(o.exposedUntil !== undefined && o.exposedUntil > s.time)
-      && d > (o.revealAt ?? VEIL_REVEAL) ** 2) continue;
+      && (o.revealAt === 0 || d > (o.revealAt ?? VEIL_REVEAL) ** 2)) continue;
     // 셀린 고치 재생 교리: 고치는 표적으로 고르지 않는다 (맞지 않는 고치가 적을 붙잡아 기지를 지키는 미끼가 되지 않게)
     if (s.selDoc === 'cocoon' && o.selCocoonAt !== undefined && inRegenCocoon(s, o)) continue;
     if (o.stats.attackDamage <= 0) {
@@ -553,6 +585,8 @@ export function updateWeapons(s: BattleState, ctx: BattleCtx, units: Map<number,
     if (u.stats.regen && u.hp < u.stats.maxHp && u.stats.regen > 0) u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * u.stats.regen * dt);
     // 4.75 열기 과급: 체력이 조금씩 닳는다 (쓰러뜨리지는 않는다)
     else if (u.stats.regen && u.stats.regen < 0 && u.hp > 1) u.hp = Math.max(1, u.hp + u.stats.maxHp * u.stats.regen * dt);
+    // 린네아 「서리 갑옷」 교리: 체력이 가득 찼으면 회복이 얼음 갑옷으로 쌓인다
+    else if (u.stats.regen && u.stats.regen > 0 && u.controller === 'player' && mailOn(s)) addMail(s, u, u.stats.maxHp * u.stats.regen * dt);
     if (u.burnUntil !== undefined) { tickBurn(s, ctx, u); if (u.hp <= 0) continue; }
     // 4.75 열기 오라: 곁의 적이 달아오른다
     if (def.burnAura && s.time >= (u.heatAt ?? 0)) {
@@ -715,7 +749,8 @@ export function focusMul(u: UnitState, target: UnitState | null, pj: ProjectileD
   const r = pj.focusRamp;
   if (!r) return 1;
   if (!target) { u.focusUid = undefined; u.focusHits = 0; return 1; }
-  u.focusHits = u.focusUid === target.uid ? (u.focusHits ?? 0) + 1 : 0;
+  const carry = u.trCarry !== undefined && u.focusUid !== target.uid ? takeCarry(u) : undefined; // 테레스 「사냥감 몰이」 교리
+  u.focusHits = u.focusUid === target.uid ? (u.focusHits ?? 0) + 1 : carry ?? 0;
   u.focusUid = target.uid;
   return 1 + Math.min(r.max, r.step * u.focusHits);
 }
@@ -731,7 +766,9 @@ function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: V
   const hit: UnitState[] = [];
   // 4.77 자르칸: 주먹 수를 세어 어퍼컷이면 더 세게
   const sw = isHeroUnit(u) ? brawlSwing(s, u) : null;
-  const punch = u.stats.attackDamage * (sw?.mul ?? 1) * ambushMul;
+  // 자르칸 「제자 가르치기」 교리: 자르칸 곁의 근접 병력도 주먹을 센다 (0 이면 제자 아님)
+  const pupil = sw || u.side !== 'player' ? 0 : pupilSwing(s, u);
+  const punch = u.stats.attackDamage * (sw?.mul ?? 1) * (pupil || 1) * ambushMul;
   for (const e of s.units) {
     if (e.side === u.side || e.hp <= 0) continue;
     const isTarget = e === target;
@@ -751,6 +788,7 @@ function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: V
     }
   }
   if (sw) brawlLanded(s, ctx, u, sw, hit, dir, punch);
+  if (pupil > 1) pupilUppercut(s, u, hit);
   // 5.37 만화경 (세실리아): 내 편 근접 공격도 곁의 다른 적에게 한 번 튄다
   if (s.kaleido && u.side === 'player' && hit.length) kaleidoBounce(s, ctx, punch, hit[0], u.uid, new Set(hit.map((e) => e.uid)));
   // 4.55 연쇄 베기: 벤 자리에서 곁의 다른 적에게 chain 번 튄다 (한 번에 절반 피해, 같은 적은 한 번만)
@@ -1009,11 +1047,13 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
     const mt = units.get(p.targetUid);
     if (mt?.mirror) { if (mt.hp > 0) { damageUnit(s, ctx, mt, p.damage, p.ownerUid); hitFx(s, mt.pos, '#e8eef8', false); } return; }
   }
+  if (p.side === 'player') ursPullHit(s, ctx, units, p); // 우르샤 「끌어당기는 손」 교리: 맞은 적이 친 쪽으로 끌려온다
   if (splash > 0) {
     // 5.37 거울판 곁에 떨어진 내 편 범위 탄은 더 세다
     const sm = s.mirrorOn && p.side === 'player' ? splashBoost(s, units.get(p.ownerUid), p.target) : 1;
     damageArea(s, ctx, p.side, p.target, splash, p.damage * sm, p.siegeMultiplier, p.ownerUid, p.def.armorPierce ?? 0);
     explosionFx(s, p.target, splash, color);
+    if (p.side === 'player' && s.loadout.mainCommanderId === 'ironclad') shellLanded(s, units.get(p.ownerUid), p.target); // 아이언클레드 「탄막 사격」 교리
     // 4.75 쇳물 탄: 떨어진 자리에 불 웅덩이
     if (p.def.pool) {
       const z = p.def.pool;
@@ -1021,7 +1061,8 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
     }
     if (p.def.slow || p.def.stun || p.chill || p.burn) {
       const r2 = splash * splash;
-      for (const u of s.units) if (u.side !== p.side && u.hp > 0 && dist2(u.pos, p.target) <= r2) { hitStatus(s, u, p.def); if (p.chill) applyChill(s, u, p.chill); if (p.burn) applyBurn(s, u, p.burn); }
+      const bo = s.loadout.mainCommanderId === 'borea' && p.side === 'player' ? units.get(p.ownerUid) : undefined; // 보레아 「얼려 부수기」 교리
+      for (const u of s.units) if (u.side !== p.side && u.hp > 0 && dist2(u.pos, p.target) <= r2) { hitStatus(s, u, p.def); if (p.chill) applyChill(s, u, p.chill); if (p.burn) applyBurn(s, u, p.burn); if (bo) borAfterHit(s, u, bo); }
     }
     return;
   }
@@ -1034,7 +1075,9 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
   // 유도하지 않는 탄: 착탄 지점에 대상이 아직 있어야 명중 (빠른 유닛은 회피 가능)
   if (t && t.hp > 0 && dist2(t.pos, p.target) <= (t.radius + 10) ** 2) {
     // (4.9) 파쇄: 느려졌거나 얼어 있는 적에게 더 큰 피해
-    const shat = p.shatter && s.time < t.slowUntil && t.slowFactor < 1 ? 1 + p.shatter : 1;
+    let shat = p.shatter && s.time < t.slowUntil && t.slowFactor < 1 ? 1 + p.shatter : 1;
+    const bo = s.loadout.mainCommanderId === 'borea' && p.side === 'player' ? units.get(p.ownerUid) : undefined; // 보레아 「얼려 부수기」 교리: 얼음이 깨진다
+    if (bo) shat *= borBreakMul(s, t, bo);
     if (shat > 1) emit(s, 'spark', t.pos, '#dff4ff', { count: 3, speed: 90, life: 0.25, size: 2 });
     const before = t.hp;
     // 5.37 거울판 (세실리아): 거울판 곁의 적을 맞힌 내 편 원거리 공격은 더 세고, 곁의 다른 적에게 튄다
@@ -1048,7 +1091,7 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
     // (4.13) 흡혈: 깎은 체력(방어막 제외)만큼 쏜 유닛이 회복
     if (p.lifesteal) drainHeal(s, units.get(p.ownerUid), (before - Math.max(0, t.hp)) * p.lifesteal);
     hitFx(s, t.pos, color, p.damage >= 40);
-    if (t.hp > 0) { hitStatus(s, t, p.def); if (p.chill) applyChill(s, t, p.chill); if (p.burn) applyBurn(s, t, p.burn); }
+    if (t.hp > 0) { hitStatus(s, t, p.def); if (p.chill) applyChill(s, t, p.chill); if (p.burn) applyBurn(s, t, p.burn); if (bo) borAfterHit(s, t, bo); }
     // 5.24 갈고리 (로코 증기 기중기): 맞은 적을 쏜 쪽으로 끌어온다
     if (t.hp > 0 && p.def.hook) hookPull(s, ctx, t, units.get(p.ownerUid)?.pos ?? p.from, p.def.hook);
     // 5.31 봉인 서기 (카논): 맞은 적에게 증거

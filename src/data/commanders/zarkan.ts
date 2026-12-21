@@ -106,15 +106,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08, filter: ME }, { stat: 'regen', op: 'add', value: 0.005, filter: ALL }],
   },
   doctrines: [
-    { id: 'zrk_docDojo', name: '수련장 교리', unlockLevel: 6,
-      description: '혹의 맥박 대신: 자르칸 병력의 최대 체력 +12%, 공격 속도 +6%.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: MINE }, { stat: 'attackCooldown', op: 'mul', value: -0.057, filter: MINE }] },
-    { id: 'zrk_docBlood', name: '혈투 교리', unlockLevel: 10,
-      description: '혹의 맥박 대신: 자르칸 공격력 +12%, 흡혈 +8%p(깎은 체력의 8%를 되찾음).',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.12, filter: ME }, { stat: 'lifesteal', op: 'add', value: 0.08, filter: ME }] },
-    { id: 'zrk_docArena', name: '투기장 교리', unlockLevel: 15,
-      description: '혹의 맥박 대신: 자르칸과 병력 모두 받는 피해 -6%, 공격력 +6%.',
-      modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.06, filter: ALL }, { stat: 'attackDamage', op: 'mul', value: 0.06, filter: ALL }] },
+    // 교리 개편: 수치 대신 싸우는 방식이 바뀐다 (규칙은 engine/zarkanDoc.ts, id 로 갈라 넣는다)
+    { id: 'zrk_docDojo', name: '맞받아치기', unlockLevel: 6,
+      description: '혹의 맥박 대신: 투지가 맞을 때도 쌓입니다(적에게 맞을 때마다 +1). 그 대신 투지가 공격 속도를 올리지 않고, 투지 10마다 자르칸이 받는 피해가 6% 줄어듭니다(투지 50이면 -30%). 어퍼컷을 맞은 적과 곁(120)의 적은 3초 동안 자르칸만 노립니다(보스 제외).',
+      modifiers: [] },
+    { id: 'zrk_docBlood', name: '투지 폭발', unlockLevel: 10,
+      description: '혹의 맥박 대신: 투지가 20과 40에 이를 때마다 저절로 터집니다. 둘레(150)의 적이 자르칸 공격력의 5배 피해를 받고 1초 기절하며(보스는 짧게) 밀려납니다. 터지고 나면 6초 동안 폭주해 공격 속도 +40%, 이동 속도 +20%. 투지는 그대로 남지만, 4초 못 때리면 줄어드니 쉬지 않고 싸워야 다시 터집니다.',
+      modifiers: [] },
+    { id: 'zrk_docArena', name: '제자 가르치기', unlockLevel: 15,
+      description: '혹의 맥박 대신: 자르칸 곁(280)의 수련생·씨름꾼·무쇠턱도 주먹을 세어 네 번째마다 어퍼컷을 날립니다(피해 2배, 0.4초 기절, 보스는 짧게). 가르치느라 자르칸 공격력은 10% 줄어듭니다.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: -0.1, filter: ME }] },
   ],
   units: [
     {

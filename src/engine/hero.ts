@@ -6,6 +6,7 @@
  * 주력('player')과 AI 아군('allyAI')이 같은 규칙을 쓰고, 상태는 s.heroes 에 따로 둔다.
  */
 import { commanderById, commanders, unitById } from '../data/registry';
+import { chaDocOf, raiseHost, soulsAfterDeath } from './charonDoc';
 import type { BattleCtx } from './combat';
 import { emit, sound } from './fx';
 import { radio } from './radio';
@@ -155,7 +156,7 @@ export function updateHeroes(s: BattleState, ctx: BattleCtx): void {
       st.deaths++;
       st.uid = null;
       // 4.56 카론: 쓰러지면 거둔 넋의 절반을 잃는다
-      if (st.souls) st.souls = Math.floor(st.souls / 2);
+      if (st.souls) st.souls = soulsAfterDeath(s, who, st.souls); // 카론 「꺼지지 않는 넋」 교리: 모두 잃는다
       st.respawnAt = s.time + respawnSecOf(def, levelOf(s, who)) * resolveGlobal('heroRespawn', 1, s.modifiers[who] ?? []);
       continue;
     }
@@ -310,6 +311,8 @@ export function heroAbsorbPulse(s: BattleState, who: HeroOwner, pos: Vec2): void
   const st = s.heroes?.[who];
   if (!h || !st) return;
   if ((h.pos.x - pos.x) ** 2 + (h.pos.y - pos.y) ** 2 > m.growRange * m.growRange) return;
+  // 카론 「망령 무리」 교리: 커지는 대신 그 자리에서 망령이 일어난다
+  if (chaDocOf(s, who) === 'host') { raiseHost(s, null, who, pos, h); return; }
   const n = Math.min(m.growMax, (st.souls ?? 0) + 1);
   // 넋이 카론에게 빨려 드는 꼬리
   for (let k = 1; k <= 3; k++) emit(s, 'ember', { x: pos.x + (h.pos.x - pos.x) * k / 4, y: pos.y + (h.pos.y - pos.y) * k / 4 }, '#b9a6ff', { life: 0.45, size: 3 });

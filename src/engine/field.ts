@@ -9,6 +9,7 @@ import { dist2 } from './combat';
 import { emit, sound } from './fx';
 import { mechanicOf, mstate } from './mechanics';
 import { spawnUnit } from './spawn';
+import { builtOf } from './morganDoc';
 import type { BattleState, CommanderMechanic, MechanicOwner, UnitState, Vec2 } from './types';
 
 export type FieldMech = Extract<CommanderMechanic, { type: 'fieldBuild' }>;
@@ -102,7 +103,9 @@ export function updateFieldBuild(s: BattleState, m: FieldMech, who: MechanicOwne
   frame.expireAt = s.time;
   frame.hp = 0;
   st.site = null;
-  const gun = spawnUnit(s, m.batteryId, 'player', 'defense', pos);
+  // 모르간 교리: 자주 포대(움직이는 포대) · 야전 수리소
+  const built = builtOf(s, who, m.batteryId);
+  const gun = spawnUnit(s, built.id, 'player', built.controller, pos);
   for (const u of crew) { u.order = { type: 'idle' }; u.post = { x: u.pos.x, y: u.pos.y }; }
   if (!gun) return;
   const list = fieldBatteries(s, who);

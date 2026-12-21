@@ -16,6 +16,7 @@ import { emit, sound } from './fx';
 import { mechanicOf, mstate } from './mechanics';
 import { startEffect } from './effects';
 import { refreshUnitStats, resolveGlobal } from './stats';
+import { CLAP_BEATS, LULL_ACCENT, applyPace, clapAuto, lullabyBeat, paceBeat, tnDocOf } from './tonicaDoc';
 import type { ActiveEffectState, BattleState, CommanderMechanic, Effect, MechanicOwner, SkillDef, StatModifier, UltRun, UltSpecial, UnitState, Vec2 } from './types';
 
 export type TempoMech = Extract<CommanderMechanic, { type: 'tempo' }>;
@@ -107,6 +108,7 @@ export function switchMovement(s: BattleState, k: Movement, who: MechanicOwner =
   if (!m) return { ok: false, reason: 'none' };
   const st = mstate(s, who);
   if (movementOf(s, who) === k) return { ok: false, reason: 'same' };
+  if (k === 'adagio' && tnDocOf(s, who) === 'pace') return { ok: false, reason: 'same' }; // 토니카 「점점 빠르게」 교리: 알레그로 고정
   if (st.charge < 1) return { ok: false, reason: 'charge' };
   st.charge = 0;
   st.tempoMove = k;
@@ -128,7 +130,7 @@ export function playFortissimo(s: BattleState, who: MechanicOwner = 'player'): {
   if (!fortissimoReady(s, who)) return { ok: false, reason: 'charge' };
   const st = mstate(s, who);
   st.tempoFf = 0;
-  st.tempoFfLeft = m.fortissimo.beats;
+  st.tempoFfLeft = tnDocOf(s, who) === 'clap' ? CLAP_BEATS : m.fortissimo.beats; // 토니카 「박수갈채」 교리: 더 오래 울린다
   if (who === 'player') st.uses = (st.uses ?? 0) + 1;
   sound(s, 'skill');
   return { ok: true };
@@ -144,7 +146,9 @@ export function tonicaUnits(s: BattleState, who: MechanicOwner): UnitState[] {
 /** 매 틱 (mechanics.updateMechanicsTick): 포르티시모 막대, 지나간 박마다 onBeat */
 export function updateTempo(s: BattleState, ctx: BattleCtx, m: TempoMech, who: MechanicOwner, dt: number): void {
   const st = mstate(s, who);
-  if (!(st.tempoFfLeft ?? 0)) st.tempoFf = Math.min(1, (st.tempoFf ?? 0) + (dt / m.fortissimo.charge) * resolveGlobal('tempoFf', 1, s.modifiers[who] ?? []));
+  const doc = tnDocOf(s, who);
+  if (doc === 'clap') clapAuto(s, who); // 토니카 「박수갈채」 교리: 처치로만 차고, 다 차면 저절로 울린다
+  else if (!(st.tempoFfLeft ?? 0)) st.tempoFf = Math.min(1, (st.tempoFf ?? 0) + (dt / m.fortissimo.charge) * resolveGlobal('tempoFf', 1, s.modifiers[who] ?? []));
   const now = beatIndex(s.time);
   if (st.tempoBeat === undefined || st.tempoBeat > now) { st.tempoBeat = now - 1; }
   // 오래 멈췄다 이어 하는 경우에도 한 틱에 두 박까지만 (밀린 박을 한꺼번에 치지 않는다)
@@ -157,6 +161,9 @@ function onBeat(s: BattleState, ctx: BattleCtx, m: TempoMech, who: MechanicOwner
   const strong = strongBeat(s, who, beat);
   st.tempoLast = { at: s.time, strong, beat };
   applyMovement(s, m, who);
+  const doc = tnDocOf(s, who);
+  if (doc === 'pace') { if (strong) paceBeat(s, who); applyPace(s, who); } // 토니카 「점점 빠르게」 교리
+  if (strong && doc === 'lull') lullabyBeat(s, who); // 토니카 「자장가」 교리
   if (strong) {
     const acc = accentOf(s, m, who);
     for (const u of s.units) {
@@ -196,7 +203,8 @@ function fortissimoPulse(s: BattleState, ctx: BattleCtx, m: TempoMech, who: Mech
 }
 
 /** 강박 배율 (강세 교리만큼 더) */
-export const accentOf = (s: BattleState, m: TempoMech, who: MechanicOwner): number => m.accent + resolveGlobal('tempoAccent', 0, s.modifiers[who] ?? []);
+export const accentOf = (s: BattleState, m: TempoMech, who: MechanicOwner): number =>
+  tnDocOf(s, who) === 'lull' ? LULL_ACCENT : m.accent + resolveGlobal('tempoAccent', 0, s.modifiers[who] ?? []); // 토니카 「자장가」 교리: 세지지 않고 모양만
 
 /** 토니카 병력이 쓰러졌다 (combat.onUnitKilled): 앙코르만큼 포르티시모 막대가 찬다 */
 export function tempoOnLoss(s: BattleState, u: UnitState): void {

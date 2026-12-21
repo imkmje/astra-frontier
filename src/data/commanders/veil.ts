@@ -44,15 +44,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.08, filter: MINE }],
   },
   doctrines: [
-    { id: 'vel_docShear', name: '절단 교리', unlockLevel: 6,
-      description: '접힌 걸음 대신: 베일의 병력 공격력이 10% 늘어납니다.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: MINE }] },
-    { id: 'vel_docVeil', name: '장막 교리', unlockLevel: 10,
-      description: '접힌 걸음 대신: 위상 회피 간격이 8초에서 5초로 줄어듭니다.',
-      modifiers: [{ stat: 'phaseEvade', op: 'add', value: -3, filter: MINE }] },
-    { id: 'vel_docMirage', name: '신기루 교리', unlockLevel: 15,
-      description: '접힌 걸음 대신: 베일의 병력 공격 속도 +10%, 받는 피해 -5%.',
-      modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.1, filter: MINE }, { stat: 'damageTaken', op: 'mul', value: -0.05, filter: MINE }] },
+    // 교리 개편: 수치 대신 위상 관문을 쓰는 방식이 바뀐다 (규칙은 engine/veilDoc.ts, id 로 갈라 넣는다)
+    { id: 'vel_docShear', name: '후송 관문 교리', unlockLevel: 6,
+      description: '접힌 걸음 대신: 앞 관문 곁(260)에서 체력이 25% 아래로 떨어진 내 병력이 기지 관문 속으로 물러납니다. 관문 속에서는 싸우지도 맞지도 않고 매초 최대 체력의 4%씩 회복해, 90%가 차면 앞 관문으로 다시 나갑니다(한꺼번에 4기까지, 한 병력은 30초에 한 번). 그 대신 관문을 건넌 병력의 공격 속도가 빨라지지 않습니다.',
+      modifiers: [] },
+    { id: 'vel_docVeil', name: '집결 도약 교리', unlockLevel: 10,
+      description: '접힌 걸음 대신: 병력이 관문으로 걸어 들어가 건너지 않습니다. 그 대신 앞 관문을 세우는 순간, 싸우고 있지 않은 먼(450 넘게) 지상 병력이 모두 그곳으로 한꺼번에 건너가고, 관문 둘레(150)의 적은 피해 90을 입고 0.5초 묶입니다. 관문 충전이 22초에서 27초로 느려집니다.',
+      modifiers: [] },
+    { id: 'vel_docMirage', name: '수호기 관문 교리', unlockLevel: 15,
+      description: '접힌 걸음 대신: 앞 관문을 땅에 세우지 않습니다. 위상 수호기 하나가 걸어 다니는 앞 관문이 되어, 기지 관문으로 들어간 병력이 그 수호기 곁으로 건너갑니다(장치로 고른 수호기, 고르지 않았으면 가장 앞에 선 수호기). 관문 수호기는 받는 피해 -35%, 수호기 비용 -25%. 수호기가 없으면 앞 관문도 없습니다.',
+      modifiers: [{ stat: 'unitCost', op: 'mul', value: -0.25, filter: { unitIds: ['vel_warden'] } }] },
   ],
   units: [
     {

@@ -61,15 +61,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.06, filter: MINE, whenHolding: true }],
   },
   doctrines: [
-    { id: 'ru_docPrune', name: '가지치기 교리', unlockLevel: 6,
-      description: '서두르지 않는 걸음 대신: 가지치기병의 최대 체력이 12%, 공격력이 8% 늘어납니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: { unitIds: ['ru_pruner'] } }, { stat: 'attackDamage', op: 'mul', value: 0.08, filter: { unitIds: ['ru_pruner'] } }] },
-    { id: 'ru_docPollen', name: '꽃가루 교리', unlockLevel: 10,
-      description: '서두르지 않는 걸음 대신: 꽃가루 사수의 사거리가 10%, 공격 속도가 8% 늘어납니다.',
-      modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.1, filter: { unitIds: ['ru_pollen'] } }, { stat: 'attackCooldown', op: 'mul', value: -0.08, filter: { unitIds: ['ru_pollen'] } }] },
-    { id: 'ru_docAncient', name: '고목 교리', unlockLevel: 15,
-      description: '서두르지 않는 걸음 대신: 걸어 다니는 고목의 최대 체력이 15% 늘고 장갑이 1 오릅니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.15, filter: { unitIds: ['ru_ancient'] } }, { stat: 'armor', op: 'add', value: 1, filter: { unitIds: ['ru_ancient'] } }] },
+    // 교리 개편: 수치 대신 정원을 가꾸는 방식이 바뀐다 (규칙은 engine/ruenDoc.ts, id 로 갈라 넣는다)
+    { id: 'ru_docPrune', name: '산울타리', unlockLevel: 6,
+      description: '서두르지 않는 걸음 대신: 식물이 나무로 자라지 않고, 싹(10초) 뒤 덤불로 50초를 살고, 덤불 가시가 3배(초당 30)입니다. 서로 300 안에 있는 덤불끼리 가시 울타리로 이어져, 울타리 줄을 지나는 적은 60% 느려지고 초당 40 가시 피해를 받습니다. 열매와 나무 회복은 없습니다. 거름 주기는 덤불의 남은 시간을 늘립니다.',
+      modifiers: [] },
+    { id: 'ru_docPollen', name: '씨 퍼뜨리기', unlockLevel: 10,
+      description: '서두르지 않는 걸음 대신: 식물이 2배 빨리 자라고 그만큼 빨리 시듭니다(싹 5초 · 덤불 5초 · 나무 20초). 나무가 시들 때 씨앗 하나가 싸움이 벌어진 곳(아군 전열 바로 뒤)으로 날아가 저절로 심깁니다. 정원이 병력을 따라 앞으로 번집니다.',
+      modifiers: [] },
+    { id: 'ru_docAncient', name: '깨어나는 숲', unlockLevel: 15,
+      description: '서두르지 않는 걸음 대신: 걸어 다니는 고목을 생산할 수 없습니다. 그 대신 나무가 시들 때(40초를 다 살거나 새 씨앗에 밀려날 때) 뿌리를 뽑고 걸어 다니는 고목으로 일어나 25초 동안 싸웁니다(한꺼번에 둘까지, 병력 상한에 들지 않고, 쓰러져도 싹을 남기지 않습니다).',
+      modifiers: [] },
   ],
   units: [
     {

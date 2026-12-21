@@ -49,15 +49,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.12, filter: MAR }, { stat: 'attackCooldown', op: 'mul', value: -0.08, filter: MAR }],
   },
   doctrines: [
-    { id: 'mar_docCurrent', name: '물살 교리', unlockLevel: 6,
-      description: '물장구 박자 대신: 마렌의 병력 공격력 +10%, 사거리 +6%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: MAR }, { stat: 'attackRange', op: 'mul', value: 0.06, filter: MAR }] },
-    { id: 'mar_docTide', name: '밀물 교리', unlockLevel: 10,
-      description: '물장구 박자 대신: 모든 아군 병력 이동 속도 +10%, 공격 속도 +6%.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.1 }, { stat: 'attackCooldown', op: 'mul', value: -0.06 }] },
-    { id: 'mar_docDeep', name: '깊은 바다 교리', unlockLevel: 15,
-      description: '물장구 박자 대신: 마렌의 병력 최대 체력 +18%, 장갑 +1.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.18, filter: MAR }, { stat: 'armor', op: 'add', value: 1, filter: MAR }] },
+    // 수정자는 물길의 샘 충전 느려짐뿐: 규칙은 엔진이 물보라 샘에 붙인다 (src/engine/marenDoc.ts)
+    { id: 'mar_docCurrent', name: '맑은 샘 교리', unlockLevel: 6,
+      description: '물장구 박자 대신: 물보라 샘의 물보라가 적을 치고 밀어내는 대신 안의 내 병력을 고칩니다(2.5초마다 최대 체력의 6%). 안의 적이 느려지고 내 병력이 빨라지는 것은 그대로입니다. 그 대신 물보라에 피해와 밀어내기가 없습니다. 샘을 쉼터 삼아 버티세요.',
+      modifiers: [] },
+    { id: 'mar_docTide', name: '소용돌이 교리', unlockLevel: 10,
+      description: '물장구 박자 대신: 물보라가 적을 바깥으로 밀어내지 않고 가운데로 끌어당기며(45), 피해가 40% 큽니다(77). 그 대신 샘 안의 내 병력이 빨라지지 않습니다. 적을 한데 모아 물기둥 포격으로 쓸어 내세요.',
+      modifiers: [] },
+    { id: 'mar_docDeep', name: '물길 교리', unlockLevel: 15,
+      description: '물장구 박자 대신: 마렌의 병력이 달려간 자리에 물길이 4초 남습니다. 물길 위의 마렌 병력은 이동 속도 +20%, 공격 속도 +12%, 물길에 들어선 적은 25% 느려집니다. 그 대신 물보라 샘 충전이 절반 속도입니다. 멈추지 말고 휘저으며 싸우세요.',
+      modifiers: [{ stat: 'mechCharge', op: 'mul', value: -0.5 }] },
   ],
   units: [
     {

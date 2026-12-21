@@ -27,6 +27,7 @@ import { MECHANIC_SLOT, mechanicAimRadius, mechanicPlaceZones, mechanicTargetVal
 import { defenseAt, placeDefense, placementProblem } from '../engine/defenses';
 import { bellOwner, ringBell } from '../engine/bell';
 import type { Camera, Vec2 } from '../engine/types';
+import { gdReach } from '../engine/gridaDoc';
 
 const TAP_SLOP = 12;          // 이만큼(px) 움직이면 탭이 아니라 끌기
 const TOUCH_PAD = 16;         // 손가락 오차 보정: 유닛 판정 반경에 더하는 화면 px
@@ -223,7 +224,7 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
           const from = launchFrom(loop.state, loop.ctx, w, 'player');
           if (from) {
             loop.overlay.aim = {
-              pos: from, dir: Math.atan2(w.y - from.y, w.x - from.x), targeting: { type: 'line', length: mm.reach, width: mm.startRadius * 2 },
+              pos: from, dir: Math.atan2(w.y - from.y, w.x - from.x), targeting: { type: 'line', length: gdReach(loop.state, 'player', mm.reach), width: mm.startRadius * 2 }, // 눈 둔덕 교리: 짧다
               color: loop.ctx.theme.player, valid: mechanicTargetValid(loop.state, loop.ctx, w),
             };
             return;

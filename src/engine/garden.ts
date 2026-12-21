@@ -21,6 +21,7 @@ import { mechanicOf, mstate, nearFriendly } from './mechanics';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
 import { refreshUnitStats, resolveUnitStats } from './stats';
+import { HEDGE_DPS, HEDGE_SLOW, HEDGE_W, awaken, docRule, hedgeLinks, ruDocOf, ruDoctrine, segDist2, spreadFx, woodsBuildable } from './ruenDoc';
 import type { ActiveEffectState, BattleState, CommanderMechanic, MechanicOwner, MechanicState, ProjectileDef, UltRun, UltSpecial, UnitState, Vec2 } from './types';
 
 export type GardenMech = Extract<CommanderMechanic, { type: 'garden' }>;
@@ -59,7 +60,7 @@ export function gardenMech(s: BattleState, who: MechanicOwner): GardenMech | nul
   return m?.type === 'garden' ? m : null;
 }
 /** 이 쪽 식물의 규칙 (장치가 없으면 기본값) */
-export const ruleOf = (s: BattleState, who: MechanicOwner): GardenMech => gardenMech(s, who) ?? GARDEN_DEFAULT;
+export const ruleOf = (s: BattleState, who: MechanicOwner): GardenMech => docRule(s, who, gardenMech(s, who) ?? GARDEN_DEFAULT); // 루엔 교리가 자라는 시간을 바꾼다
 
 function pushFx(s: BattleState, f: NonNullable<BattleState['ruFx']>[number]): void {
   const list = (s.ruFx ??= []);
@@ -139,7 +140,11 @@ export function plantSeed(s: BattleState, pos: Vec2, who: MechanicOwner, free = 
   if (!free) {
     const m = ruleOf(s, who);
     const mine = plantsOf(s, who, false).sort((a, b) => a.uid - b.uid);
-    for (let i = 0; i < mine.length - m.maxPlants; i++) wither(s, mine[i]);
+    for (let i = 0; i < mine.length - m.maxPlants; i++) {
+      const tree = stageOf(s, mine[i], m) === 2;
+      wither(s, mine[i]);
+      if (tree && ruDocOf(s, who) === 'woods') awaken(s, mine[i]); // 루엔 「깨어나는 숲」: 밀려난 나무도 고목으로 일어선다
+    }
     const st = mstate(s, who);
     st.seedsPlanted = (st.seedsPlanted ?? 0) + 1;
   }
@@ -183,7 +188,7 @@ export function useSeed(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Mechanic
 /** 고목이 쓰러질 때 (combat.onUnitKilled): 그 자리에 싹 하나 */
 export function ancientFall(s: BattleState, u: UnitState): void {
   const who = u.controller === 'player' || u.controller === 'allyAI' ? u.controller : null;
-  if (!who || u.echo) return;
+  if (!who || u.echo || u.expireAt !== undefined) return; // 깨어나는 숲 교리로 잠깐 일어선 고목은 싹을 남기지 않는다
   plantSeed(s, u.pos, who, true);
 }
 
@@ -196,6 +201,9 @@ export function ancientFall(s: BattleState, u: UnitState): void {
 export function updateGarden(s: BattleState, ctx: BattleCtx, dt: number): void {
   if (s.ruFx?.length && s.time - s.ruFx[0].at > 3) s.ruFx = s.ruFx.filter((f) => s.time - f.at <= 3);
   rootAncients(s);
+  const doc = ruDoctrine(s);
+  if (doc === 'woods') woodsBuildable(s); // 루엔 「깨어나는 숲」 교리: 고목은 나무에서만 깨어난다
+  if (s.ruHedges?.length) s.ruHedges = [];
   let plants: UnitState[] | null = null;
   for (const u of s.units) if (u.ruPlant && u.hp > 0) (plants ??= []).push(u);
   if (!plants) return;
@@ -205,7 +213,12 @@ export function updateGarden(s: BattleState, ctx: BattleCtx, dt: number): void {
   const thorn = new Map<number, { slow: number; dps: number }>();
   for (const p of plants) {
     const m = ruleOf(s, p.ruPlant!.who);
-    if (lifeLeft(s, p, m) <= 0) { wither(s, p); continue; }
+    if (lifeLeft(s, p, m) <= 0) {
+      const ripe = stageOf(s, p, m) === 2;
+      wither(s, p);
+      if (ripe) ripeEnd(s, ctx, p);
+      continue;
+    }
     syncStage(s, p, m);
     const st = PLANT_IDS.indexOf(p.defId as typeof PLANT_IDS[number]);
     if (st === 0 || st === 2) {
@@ -240,6 +253,21 @@ export function updateGarden(s: BattleState, ctx: BattleCtx, dt: number): void {
       pushFx(s, { x: p.pos.x, y: p.pos.y, at: s.time, kind: 'fruit', r: m.fruitSplash });
     }
   }
+  // 루엔 「산울타리」 교리: 가까운 덤불끼리 가시 울타리로 이어진다
+  if (doc === 'hedge') {
+    const bushes = plants.filter((p) => p.hp > 0 && p.ruPlant!.who === 'player' && p.defId === PLANT_IDS[1]);
+    const links = hedgeLinks(bushes);
+    if (links.length) {
+      s.ruHedges = links.map(([a, b]) => [a.uid, b.uid]);
+      for (const e of s.units) {
+        if (e.side !== 'enemy' || e.hp <= 0 || e.riftHeld || isAir(e)) continue;
+        const w = (HEDGE_W / 2 + e.radius) ** 2;
+        if (!links.some(([a, b]) => segDist2(e.pos, a.pos, b.pos) <= w)) continue;
+        const have = thorn.get(e.uid);
+        thorn.set(e.uid, { slow: Math.max(have?.slow ?? 0, HEDGE_SLOW), dps: Math.max(have?.dps ?? 0, HEDGE_DPS) });
+      }
+    }
+  }
   for (const [uid, rate] of heal) {
     const a = s.units.find((x) => x.uid === uid);
     if (a) a.hp = Math.min(a.stats.maxHp, a.hp + a.stats.maxHp * rate * dt);
@@ -253,6 +281,17 @@ export function updateGarden(s: BattleState, ctx: BattleCtx, dt: number): void {
     }
     damageUnit(s, ctx, e, t.dps * dt, null, 999);
   }
+}
+
+/** 나무가 제 수명을 다해 시들었다: 루엔 교리 (씨 퍼뜨리기: 씨앗이 싸움 곁으로 · 깨어나는 숲: 고목으로 일어선다) */
+function ripeEnd(s: BattleState, ctx: BattleCtx, p: UnitState): void {
+  const who = p.ruPlant!.who;
+  const doc = ruDocOf(s, who);
+  if (doc === 'woods') { awaken(s, p); return; }
+  if (doc !== 'spread') return;
+  const to = seedSpot(s, ctx, who) ?? { ...p.pos };
+  spreadFx(s, p.pos, to);
+  plantSeed(s, to, who);
 }
 
 /** 걸어 다니는 고목: 오래 멈춰 있으면 뿌리를 내리고(장갑 +), 움직이면 풀린다 */
@@ -294,6 +333,14 @@ export function fertilizeTarget(s: BattleState, who: MechanicOwner, pos: Vec2, p
 export function growPlant(s: BattleState, p: UnitState, extend: number): void {
   const m = ruleOf(s, p.ruPlant!.who);
   const st = stageOf(s, p, m);
+  // 루엔 「산울타리」 교리: 덤불은 더 자라지 않고 남은 시간이 는다
+  if (st === 1 && ruDocOf(s, p.ruPlant!.who) === 'hedge') {
+    p.ruPlant!.extra += extend;
+    pushFx(s, { x: p.pos.x, y: p.pos.y, at: s.time, kind: 'grow', r: p.radius * 3, stage: 1 });
+    emit(s, 'ring', p.pos, LEAF, { life: 0.6, size: p.radius * 6 });
+    emit(s, 'spark', p.pos, LEAF, { count: 10, speed: 50, life: 0.7, size: 2.6, dir: -Math.PI / 2, spread: 1.6 });
+    return;
+  }
   if (st === 0) p.ruPlant!.born = s.time - m.sproutTime;
   else if (st === 1) p.ruPlant!.born = s.time - m.sproutTime - m.bushTime;
   else {
@@ -452,10 +499,12 @@ export function transplantSpot(s: BattleState, ctx: BattleCtx | null, who: Mecha
 /* ───────────── 궁극기: 한철 ───────────── */
 
 export function startSeason(s: BattleState, sp: Extract<UltSpecial, { kind: 'fullSeason' }>, who: MechanicOwner): void {
+  const hedge = ruDocOf(s, who) === 'hedge';
   for (const p of plantsOf(s, who)) {
     const m = ruleOf(s, who);
-    p.ruPlant!.born = s.time - m.sproutTime - m.bushTime;
-    p.ruPlant!.extra = sp.treeTime - m.treeTime;
+    // 루엔 「산울타리」 교리: 나무 대신 모두 갓 자란 덤불로
+    p.ruPlant!.born = s.time - m.sproutTime - (hedge ? 0 : m.bushTime);
+    p.ruPlant!.extra = hedge ? 0 : sp.treeTime - m.treeTime;
     p.ruPlant!.fruitAt = s.time + 0.3;
     syncStage(s, p, m);
     p.hp = p.stats.maxHp;

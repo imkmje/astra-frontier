@@ -13,6 +13,7 @@ import { mechanicOf, mstate } from './mechanics';
 import { spawnUnit } from './spawn';
 import { blockedAt, navOf } from './nav';
 import type { BattleState, CommanderMechanic, MechanicOwner, ProjectileDef, UnitState, Vec2 } from './types';
+import { FENCE_MAX, fenceGuard, fenceSlow, trDocOf, updateTeresDoc } from './teresDoc';
 
 export type StakeMech = Extract<CommanderMechanic, { type: 'echoStake' }>;
 /** 바랜 뼈빛 · 울림빛 */
@@ -49,7 +50,8 @@ export function placeStake(s: BattleState, m: StakeMech, pos: Vec2, who: Mechani
   const st = mstate(s, who);
   liveStakes(s, who);
   st.stakes = [...(st.stakes ?? []), stake.uid];
-  while (st.stakes.length > m.maxStakes) {
+  const max = trDocOf(s, who) === 'fence' ? FENCE_MAX : m.maxStakes; // 테레스 「말뚝 울타리」 교리: 더 많이 박는다
+  while (st.stakes.length > max) {
     const id = st.stakes.shift()!;
     const old = s.units.find((u) => u.uid === id);
     if (old) { old.expireAt = s.time; emit(s, 'debris', old.pos, STAKE_COLOR, { count: 8, speed: 80, life: 0.7, size: 2.6 }); }
@@ -80,7 +82,9 @@ export function revealFoe(s: BattleState, u: UnitState, sec: number): void {
 /** 매 틱: 말뚝 둘레의 적에게 표시를 걸고 드러낸다 */
 export function updateStakes(s: BattleState, m: StakeMech, who: MechanicOwner): void {
   const stakes = liveStakes(s, who);
+  updateTeresDoc(s, stakes, who); // 테레스 교리 (teresDoc.ts)
   if (!stakes.length) return;
+  const doc = trDocOf(s, who);
   const pulse = Math.round(s.time * 30) % 45 === 0;
   for (const k of stakes) if (pulse) emit(s, 'ring', k.pos, ECHO_COLOR, { life: 0.8, size: m.radius * 2 });
   for (const e of s.units) {
@@ -88,11 +92,15 @@ export function updateStakes(s: BattleState, m: StakeMech, who: MechanicOwner): 
     let near = false;
     for (const k of stakes) if (dist2(k.pos, e.pos) <= (m.radius + e.radius) ** 2) { near = true; break; }
     if (!near) continue;
-    // 두 테레스(주력·AI 아군)의 말뚝이 겹치면 더 센 쪽
-    e.stakeVuln = isStaked(s, e) ? Math.max(e.stakeVuln ?? 0, m.vuln) : m.vuln;
+    // 「말뚝 울타리」 교리: 더 아프게 맞지 않고 느려진다
+    if (doc === 'fence') fenceSlow(s, e, STAKE_HOLD);
+    // 두 테레스(주력·AI 아군)의 말뚝이 겹치면 더 센 쪽 (「말뚝 울타리」·「짐승 굴」 교리는 더 아프게 맞지 않는다)
+    const vuln = doc === 'den' || doc === 'fence' ? 0 : m.vuln;
+    e.stakeVuln = isStaked(s, e) ? Math.max(e.stakeVuln ?? 0, vuln) : vuln;
     e.stakedUntil = s.time + STAKE_HOLD;
     revealFoe(s, e, STAKE_HOLD + 0.1);
   }
+  if (doc === 'fence') fenceGuard(s, stakes, m.radius);
 }
 
 /** AI 판단용: 이 자리 둘레(r)의 적 점수 (보스·중장갑 3) */

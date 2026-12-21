@@ -43,15 +43,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'burrow', op: 'add', value: 0.3, filter: KSH }],
   },
   doctrines: [
-    { id: 'ksh_docRush', name: '돌격 교리', unlockLevel: 6,
-      description: '덮침 대신: 크쉬르 병력 이동 속도 +12%, 공격력 +5%.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.12, filter: KSH }, { stat: 'attackDamage', op: 'mul', value: 0.05, filter: KSH }] },
-    { id: 'ksh_docHunger', name: '굶주림 교리', unlockLevel: 10,
-      description: '덮침 대신: 크쉬르 병력이 한 대상을 칠 때 깎은 체력의 12%만큼 자기 체력을 채웁니다.',
-      modifiers: [{ stat: 'lifesteal', op: 'add', value: 0.12, filter: KSH }] },
-    { id: 'ksh_docDeep', name: '깊은 사냥 교리', unlockLevel: 15,
-      description: '덮침 대신 더 센 덮침: 잠복 첫 공격 피해 +30% → +80%.',
-      modifiers: [{ stat: 'burrow', op: 'add', value: 0.5, filter: KSH }] },
+    // 셋 다 덮침(잠복 첫 공격 +30% 더)을 내려놓고(첫 공격은 기원 특성 +30% 만), 숨는 방식이 바뀐다 (src/engine/kshirDoc.ts)
+    { id: 'ksh_docRush', name: '숨 고르기 교리', unlockLevel: 6,
+      description: '덮침 대신: 크쉬르 병력이 1초만 가만히 있어도 땅속에 숨고(보통 2초), 숨어 있는 동안 초당 최대 체력의 3%씩 상처가 아뭅니다. 그 대신 잠복 첫 공격은 +30%뿐입니다. 치고 빠져 숨었다가 다시 덮치세요.',
+      modifiers: [] },
+    { id: 'ksh_docHunger', name: '연이은 사냥 교리', unlockLevel: 10,
+      description: '덮침 대신: 크쉬르 병력이 적을 쓰러뜨리면 그 자리에서 곧바로 다시 땅속에 숨어, 다음 공격도 매복 일격이 됩니다. 그 대신 잠복 첫 공격은 +30%뿐입니다. 약한 적부터 끊어 먹으며 숨은 채 사냥을 잇습니다.',
+      modifiers: [] },
+    { id: 'ksh_docDeep', name: '사냥터 교리', unlockLevel: 15,
+      description: '덮침 대신: 매복 표식 자리가 20초 동안 사냥터(반지름 230)로 남습니다. 사냥터 안의 크쉬르 병력은 0.6초만 멈춰도 숨고, 공격한 뒤에도 곧 다시 숨어 거듭 매복 일격을 합니다. 그 대신 잠복 첫 공격은 +30%뿐입니다. 적을 사냥터로 끌어들이세요.',
+      modifiers: [] },
   ],
   units: [
     {

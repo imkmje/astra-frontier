@@ -51,6 +51,7 @@ import { MOVEMENT_LABEL, fortissimoReady, movementOf, playFortissimo, switchMove
 import { MECHANIC_SLOT, SHIP_ACTIONS, SHIP_LABEL, clearBeacon, mechanicOf, setShipPick, shipOf, shipPickOf, toggleSiege, useMechanicAt } from '../engine/mechanics';
 import { verdictCharges } from '../engine/verdict';
 import { snowCharges } from '../engine/avalanche';
+import { gdReach } from '../engine/gridaDoc';
 import { liveHusks, shedCharges } from '../engine/shed';
 import { mirrorCharges } from '../engine/mirror';
 import { plantsOf, seedCharges } from '../engine/garden';
@@ -565,7 +566,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : mech?.type === 'furnace' ? '용광로는 아군 병력이나 아군 지점 근처에만 세울 수 있습니다'
             : mech?.type === 'phaseDash' ? `${heroDefOf(s)?.callName ?? '이온'} 곁(빛 원 안)의 땅을 골라야 합니다. ${josa(heroDefOf(s)?.callName ?? '이온', '이/가')} 살아 있어야 하고, 너무 가까운 곳은 안 됩니다`
             : mech?.type === 'descent' ? '엑스마키나 곁(빛 원 안)의 지나갈 수 있는 땅을 골라야 합니다. 엑스마키나가 살아 있어야 합니다'
-            : mech?.type === 'soulHarvest' ? '카론 곁(빛 원 안)에서, 바칠 내 병력(카론·망령 제외)이 있는 곳을 골라야 합니다'
+            : mech?.type === 'soulHarvest' ? (s.loadout.doctrineId === 'cha_docBone' ? '카론 곁(빛 원 안)을 골라야 하고, 거둔 넋이 3개 이상 있어야 합니다' : '카론 곁(빛 원 안)에서, 바칠 내 병력(카론·망령 제외)이 있는 곳을 골라야 합니다')
             : mech?.type === 'hostTakeover' ? '내 병력 곁에서, 빼앗을 수 있는 적(보스·시설·아주 큰 적 제외)이 있는 곳을 골라야 합니다'
             : mech?.type === 'iceHunt' ? '사냥터는 아군 병력이나 아군 지점 근처에만 펼칠 수 있습니다'
             : mech?.type === 'rewind' ? '되돌릴 병력(다쳤거나 쓰러진 병력)이 있는 곳을 골라야 합니다'
@@ -646,9 +647,9 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'stretch' }}>
             {(['allegro', 'adagio', 'fortissimo'] as const).map((k) => {
               const cur = movementOf(s, 'player');
-              const can = k === 'fortissimo' ? fortissimoReady(s, 'player') : s.mechanic.charge >= 1 && cur !== k;
+              const can = k === 'fortissimo' ? fortissimoReady(s, 'player') : s.mechanic.charge >= 1 && cur !== k && !(k === 'adagio' && s.loadout.doctrineId === 'tn_docAccent'); // 「점점 빠르게」 교리: 알레그로 고정
               const note = k === 'allegro' ? `공격 속도 +${Math.round(mech.allegro.attackSpeed * 100)}% · 받는 피해 +${Math.round(mech.allegro.taken * 100)}%`
-                : k === 'adagio' ? `받는 피해 -${Math.round(mech.adagio.taken * 100)}% · 느려짐 · 회복`
+                : k === 'adagio' ? (s.loadout.doctrineId === 'tn_docAccent' ? '점점 빠르게 교리: 쓸 수 없음' : `받는 피해 -${Math.round(mech.adagio.taken * 100)}% · 느려짐 · 회복`)
                 : fortissimoReady(s, 'player') ? `${mech.fortissimo.beats}박 동안 곁의 적에게 피해` : `충전 ${Math.floor((s.mechanic.tempoFf ?? 0) * 100)}%`;
               return (
                 <button key={k} className="cbtn cut" disabled={!can} aria-pressed={cur === k}
@@ -712,7 +713,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'furnace' ? '용광로를 세울 곳을 누르세요 (아군 근처만). 둘레 내 병력은 화상을 더 쌓고, 적은 열기에 달아오릅니다'
                 : mech.type === 'phaseDash' ? (mech.chill ? `${josa(heroDefOf(s)?.callName ?? '케일', '이/가')} 내달릴 곳을 누르세요. 길 위의 적이 꿰뚫리고 잠깐 얼어붙습니다. 멀면 걸어가서 내달립니다` : '이온이 건너뛸 곳을 누르세요. 길 위의 적이 베이고 잠깐 묶입니다. 멀면 걸어가서 건너뜁니다')
                 : mech.type === 'descent' ? '내려앉을 곳을 누르세요 (엑스마키나 곁의 빛 원 안). 둘레의 적은 멈추고 아군은 회복합니다'
-                : mech.type === 'soulHarvest' ? `바칠 병력이 있는 곳을 누르세요 (카론 곁만). 체력이 적은 것부터 ${mech.maxUnits}기가 넋이 되어 카론을 채우고 적에게 날아갑니다`
+                : mech.type === 'soulHarvest' ? (s.loadout.doctrineId === 'cha_docBone' ? '넋을 쏟을 적 무리를 누르세요 (카론 곁만). 거둔 넋이 모두 넋 탄환이 되어 날아가고, 카론은 작아집니다' : `바칠 병력이 있는 곳을 누르세요 (카론 곁만). 체력이 적은 것부터 ${mech.maxUnits}기가 넋이 되어 카론을 채우고 적에게 날아갑니다`)
                 : mech.type === 'hostTakeover' ? '빼앗을 적이 모인 곳을 누르세요 (아군 근처만). 큰 적부터 잠시 내 병력이 됩니다'
                 : mech.type === 'iceHunt' ? '얼음판을 깔 곳을 누르세요 (아군 근처만). 위의 내 병력은 빨라지고 적은 느려집니다'
                 : mech.type === 'rewind' ? '되감을 곳을 누르세요. 그 안의 병력이 몇 초 전 자리·체력으로 돌아갑니다 (하늘색 점)'
@@ -733,7 +734,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'shed' ? `허물을 벗길 곳을 누르세요 (남은 탈피 ${shedCharges(s)}, 지도 위 허물 ${liveHusks(s).length}). 빛 원 안의 체력 절반 아래 내 병력이 체력 ${Math.round(mech.healTo * 100)}%로 일어서고, 그 자리에 적을 끄는 허물이 남습니다`
                 : mech.type === 'mirror' ? `거울판을 세울 곳을 누르세요 (내 병력 곁, 남은 ${mirrorCharges(s)}). 적 궁수·포병 쪽 아군 바로 앞이 좋습니다`
                 : mech.type === 'garden' ? `씨앗을 심을 곳을 누르세요 (내 병력 곁만, 남은 씨앗 ${seedCharges(s)}, 식물 ${plantsOf(s, 'player', false).length}/${mech.maxPlants}). 아군 전열 바로 뒤에 심으면 싹이 아물게 하고, 덤불이 적을 붙잡고, 나무가 열매를 던집니다`
-                : mech.type === 'avalanche' ? `눈덩이를 굴릴 쪽을 누르세요 (남은 눈덩이 ${snowCharges(s)}${s.mechanic.snowSplit ? ', 경보: 셋으로 갈라짐' : ''}). 그쪽에 가장 가까운 내 병력 앞에서 ${Math.round(mech.reach)}까지 굴러가며 커집니다. 적이 몰린 길로 굴리세요`
+                : mech.type === 'avalanche' ? `눈덩이를 굴릴 쪽을 누르세요 (남은 눈덩이 ${snowCharges(s)}${s.mechanic.snowSplit ? ', 경보: 셋으로 갈라짐' : ''}). 그쪽에 가장 가까운 내 병력 앞에서 ${Math.round(gdReach(s, 'player', mech.reach))}까지 굴러가며 커집니다. 적이 몰린 길로 굴리세요`
                 : mech.type === 'verdict' ? `판결을 쓸 적을 누르세요 (내 병력 곁만, 남은 판결 ${verdictCharges(s)}). ${mech.duration}초 뒤 최대 체력의 ${Math.round(mech.pct * 100)}%를 잃습니다. 체력 많은 적에게 쓰세요`
                 : mech.type === 'droneSwarm' ? `드론을 모을 곳을 누르세요 (내 병력 곁만). ${mech.duration}초 동안 드론 떼 구조체가 그곳에서 싸웁니다`
                 : mech.type === 'fieldBuild' ? '포대를 지을 곳을 누르세요 (내 병력 곁만). 가까운 공병이 걸어가 짓습니다'

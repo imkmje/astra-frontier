@@ -37,7 +37,7 @@ export function makeRuenUlt(): UltVfx {
   const puff = puffTex(5);
 
   const rings = new Sprites(220, ring, true, true, 6);
-  const pads = new Sprites(160, dot, true, true, 5);
+  const pads = new Sprites(420, dot, true, true, 5); // 산울타리 교리의 울타리 줄까지
   const glows = new Sprites(260, dot, false, true, 8);
   const haze = new Sprites(90, puff, false, true, 7);
   const sparks = new Sparks(1400, dot, true);
@@ -87,6 +87,25 @@ export function makeRuenUlt(): UltVfx {
             const a = hash(t * 7, p.uid) * Math.PI * 2, rr = Math.sqrt(hash(p.uid, t * 3)) * (st === 2 ? 4 : 1.5);
             sparks.emit(x + Math.cos(a) * rr, g + (st === 2 ? 5 : 1) + hash(t, p.uid) * 2, z + Math.sin(a) * rr,
               Math.cos(a) * 0.4, 0.6 + hash(t * 2, p.uid) * 0.8, Math.sin(a) * 0.4, 2.2, 0.32, DUST, 1, -0.1, 0.3, 0);
+          }
+        }
+      }
+
+      // ── 산울타리 교리: 이어진 덤불 사이의 가시 울타리 (흙빛 띠 위로 가시 점이 줄지어 선다) ──
+      if (state.ruHedges?.length) {
+        for (const [ua, ub] of state.ruHedges) {
+          const a = plants.find((p) => p.uid === ua), b = plants.find((p) => p.uid === ub);
+          if (!a || !b) continue;
+          const ax = a.pos.x * S, az = a.pos.y * S, bx = b.pos.x * S, bz = b.pos.y * S;
+          const len = Math.hypot(bx - ax, bz - az);
+          const rot = Math.atan2(bz - az, bx - ax);
+          const n = Math.max(2, Math.ceil(len / 1.5));
+          for (let i = 1; i < n; i++) {
+            const k = i / n, x = ax + (bx - ax) * k, z = az + (bz - az) * k, g = ctx.ground(x, z);
+            pads.add(x, g + 0.09, z, 2.6, SOIL, 0.22, rot, 2.2);
+            const wob = Math.sin(i * 1.7 + ua) * 0.5;
+            pads.add(x - Math.sin(rot) * wob, g + 0.13, z + Math.cos(rot) * wob, 0.9, THORN, 0.55 + 0.2 * Math.sin(t * 2 + i), rot + i, 1.8);
+            if (i % 3 === 0) pads.add(x, g + 0.14, z, 0.7, LEAF, 0.6, rot);
           }
         }
       }

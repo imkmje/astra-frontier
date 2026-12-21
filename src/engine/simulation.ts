@@ -61,9 +61,15 @@ import { chaseReachedExit, updateGoals } from './goals';
 import { refreshUnitStats, resolveForUnit, resolveGlobal } from './stats';
 import { vkPending } from './valkyrieDoc';
 import { rearTarget, srInit, updateSrDoc } from './seraphDoc';
+import { updateOdraDoc } from './odraDoc';
+import { updateUrshaDoc } from './urshaDoc';
+import { updateKshirDoc } from './kshirDoc';
+import { hlvInit, updateHlvDoc } from './halvarDoc';
+import { ION_ETHER_SWAP, ionEtherFree, ionInit } from './ionDoc';
 import type { TimelineSample, Difficulty, UnitOrder,  BattleState, Controller, Id, Loadout, MapPointDef, MissionDef, PointState, Side, StatModifier,
   UnitState, Vec2, WaveDef, WaveForecast,
 } from './types';
+import { findSpottedEnemy } from './ironcladDoc';
 
 export const STEP = 1 / 30;
 const STAT_REFRESH = 0.5;
@@ -117,7 +123,7 @@ export function carryOut(s: BattleState, ctx: BattleCtx): { baseHp: number; unit
   const cur = base ? s.points[base.id]?.hp ?? max : 0;
   const units = s.units
     // 5.34 야누: 그늘의 층에 서 있던 병력은 짝(생산 병종)으로 데려간다. 궁극기로 나와 있던 쌍둥이·그림자는 빼고
-    .filter((u) => u.side === 'player' && u.controller === 'player' && u.hp > 0 && !u.echo && u.jnOutOf === undefined && s.buildable.includes(lightIdOf(u.defId)))
+    .filter((u) => u.side === 'player' && u.controller === 'player' && u.hp > 0 && !u.echo && u.jnOutOf === undefined && u.trDen === undefined && s.buildable.includes(lightIdOf(u.defId)))
     .sort((a, b) => b.stats.maxHp - a.stats.maxHp)
     .slice(0, CARRY_UNIT_CAP)
     .map((u) => ({ defId: lightIdOf(u.defId), hp: Math.round((u.hp / u.stats.maxHp) * 100) / 100 }));
@@ -311,6 +317,8 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
   const asc = { player: setup.ascension?.main ?? 0, allyAI: ally ? setup.ascension?.ally ?? 0 : 0 };
   if (asc.player > 0 || asc.allyAI > 0) state.ascension = asc;
   srInit(state); // 세라프 「드론 사출」 교리: 말벌 드론을 생산 목록에서 뺀다
+  hlvInit(state); // 케일 「마을의 부름」 교리: 창잡이를 생산 목록에서 뺀다
+  ionInit(state); // 이온 「베어 낸 조각」 교리: 칼날 조각을 생산 목록에서 뺀다
   return { state, ctx };
 }
 
@@ -881,6 +889,7 @@ export function unitCostOf(s: BattleState, unitId: Id): { alloy: number; ether: 
   const def = unitById.get(unitId);
   if (!def) return { alloy: 0, ether: 0 };
   const mul = resolveForUnit('unitCost', 1, s.modifiers.player, def);
+  if (ionEtherFree(s, unitId)) return { alloy: Math.round((def.cost.alloy + def.cost.ether * ION_ETHER_SWAP) * mul), ether: Math.round(def.cost.ether * (1 - ION_ETHER_SWAP) * mul) }; // 이온 「베어 낸 조각」 교리
   return { alloy: Math.round(def.cost.alloy * mul), ether: Math.round(def.cost.ether * mul) };
 }
 
@@ -1051,7 +1060,8 @@ function acquire(s: BattleState, ctx: BattleCtx, u: UnitState, range: number, st
   // 5.14 울림 말뚝: 사거리 안에 적이 없으면 말뚝 곁의 조금 더 먼 적을 노린다 (테레스)
   // 세라프 「후방 타격」 교리: 비행 병력은 사거리 긴 적을 먼저 노린다
   const rear = u.controller === 'player' && s.loadout.doctrineId === 'sr_docCombined' ? rearTarget(s, u, range) : null;
-  const e = rear ?? findNearestEnemy(s, u, range) ?? (u.stats.stakeReach ? findStakedEnemy(s, u, range) : null);
+  const e = rear ?? findNearestEnemy(s, u, range) ?? (u.stats.stakeReach ? findStakedEnemy(s, u, range) : null)
+    ?? (u.siegeState === 'sieged' ? findSpottedEnemy(s, u, range) : null); // 아이언클레드 「관측 사격」 교리
   u.targetUid = e?.uid ?? null;
   u.targetPointId = null;
   if (!e && structures) {
@@ -1383,6 +1393,10 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateSalvage(s);
   updateFloatTexts(s, dt);
   updateSrDoc(s, ctx, dt); // 세라프 교리: 교대 비행·드론 사출
+  updateOdraDoc(s); // 오드라 「굴 둥지」 교리: 입구에서 굴벌레가 깬다
+  updateUrshaDoc(s, ctx, dt); // 우르샤 교리: 진창 깔기·떠도는 촉수
+  updateKshirDoc(s, dt); // 크쉬르 교리: 숨 고르기 아묾·사냥터 정리
+  updateHlvDoc(s, dt); // 케일 교리: 창 울타리·마을의 부름
   s.resources.ether += ((ctx.mission.baseEtherPerSecond ?? 0) * resolveGlobal('etherIncome', 1, s.modifiers.player)
     + nodeEtherPerSecond(s, ctx)) * dt;
   updateProduction(s, ctx);

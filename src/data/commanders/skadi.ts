@@ -46,15 +46,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'shatter', op: 'add', value: 0.3, filter: SKA }],
   },
   doctrines: [
-    { id: 'ska_docPack', name: '무리 사냥 교리', unlockLevel: 6,
-      description: '파쇄 대신: 스카디의 병력 이동 속도 +15%, 공격력 +8%.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.15, filter: SKA }, { stat: 'attackDamage', op: 'mul', value: 0.08, filter: SKA }] },
-    { id: 'ska_docSplinter', name: '얼음 쪼개기 교리', unlockLevel: 10,
-      description: '파쇄 대신 더 센 파쇄: 느려졌거나 얼어붙은 적에게 주는 피해가 50% 커집니다.',
-      modifiers: [{ stat: 'shatter', op: 'add', value: 0.5, filter: SKA }] },
-    { id: 'ska_docHowl', name: '울부짖음 교리', unlockLevel: 15,
-      description: '파쇄 대신: 스카디의 병력 공격 속도 +14%, 맞은 적이 느려집니다(냉기 +10%).',
-      modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.14, filter: SKA }, { stat: 'chill', op: 'add', value: 0.1, filter: SKA }] },
+    // 셋 다 수정자가 없다: 파쇄가 꺼지고 엔진이 빙판 사냥터 규칙을 바꾼다 (src/engine/skadiDoc.ts)
+    { id: 'ska_docPack', name: '덫 사냥 교리', unlockLevel: 6,
+      description: '파쇄 대신: 빙판 사냥터가 덫이 됩니다. 얼음판이 9초 → 14초 남고(깔려 있는 동안에도 충전), 얼음판을 처음 밟은 적은 2초 동안 발이 얼어붙습니다(보스는 0.6초, 얼음판 하나에 한 번). 그 대신 얼음판 위 내 병력은 빨라지지 않습니다(공격 속도 +20%만). 적이 올 길목에 미리 까세요.',
+      modifiers: [] },
+    { id: 'ska_docSplinter', name: '몰이 사냥 교리', unlockLevel: 10,
+      description: '파쇄 대신: 스카디의 병력이 적을 쓰러뜨리면 그 곁(220)의 스카디 병력이 4초 동안 이동 속도 +25%, 공격 속도 +15%. 빙판 사냥터 충전도 1.2초씩 앞당겨집니다. 그 대신 느려진 적에게 더 아프게 치지 못합니다. 쉬지 않고 몰아 사냥하세요.',
+      modifiers: [] },
+    { id: 'ska_docHowl', name: '썰매 길 교리', unlockLevel: 15,
+      description: '파쇄 대신: 빙판 질주차가 달린 자리에 얼음 길(반지름 60)이 5초 동안 남습니다. 얼음 길도 빙판 사냥터와 같아서 내 병력은 빨라지고 적은 미끄러져 느려집니다. 그 대신 빙판 사냥터 충전이 22초 → 30초로 느려지고, 느려진 적에게 더 아프게 치지 못합니다. 질주차를 앞세워 길을 내세요.',
+      modifiers: [] },
   ],
   units: [
     {

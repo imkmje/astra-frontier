@@ -28,7 +28,11 @@ import type { CSSProperties } from 'react';
 import { commanderById, unitById } from '../data/registry';
 import { HoldButton } from './HoldButton';
 import { paintedIcon } from './SkillIcon';
+import { vlDoctrine } from '../engine/veilDoc';
 import { lxDoctrine } from '../engine/lennoxDoc';
+import { fortOn, sanctumAlwaysCharges } from '../engine/linneaDoc';
+import { echButtonSub, echRaiseMech } from '../engine/echoDoc';
+import { oyBellMech, oyDoctrine } from '../engine/oyeonDoc';
 import { SHIP_ACTIONS, SHIP_LABEL, setShipPick, shipOf, shipPickOf, activeBlizzard, activeEclipse, activeHunt, activeSanctum, activeSpring, activeFurnace, liveNests, mechanicOf, raisedUnits, siegeSummary, overdriveOf, suitHero, useOverdrive, duelOf, useDuel } from '../engine/mechanics';
 import type { BattleState } from '../engine/types';
 import { josa } from '../engine/josa';
@@ -254,10 +258,11 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     };
   } else if (m.type === 'phaseGate') {
     const placed = (s.mechanic.gates?.length ?? 0) >= 2;
-    title = placed ? '관문 옮기기' : '위상 관문';
+    const wardenGate = vlDoctrine(s) === 'warden'; // 베일 「수호기 관문」 교리: 땅에 세우지 않고 수호기를 고른다
+    title = wardenGate ? '관문 수호기 고르기' : placed ? '관문 옮기기' : '위상 관문';
     fill = s.mechanic.charge;
     ready = s.mechanic.charge >= 1;
-    sub = ready ? (placed ? '옮길 수 있음' : '세울 수 있음') : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
+    sub = ready ? (wardenGate ? '수호기 곁을 누르세요' : placed ? '옮길 수 있음' : '세울 수 있음') : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
     onClick = () => {
       if (!ready) { onToast('관문 충전 중입니다. 막대가 다 차면 세우거나 옮길 수 있습니다'); return; }
       onAim();
@@ -284,11 +289,13 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     // 3.36.2 패시브: 누를 필요 없이 저절로 일어난다. 버튼은 지금 서 있는 망령 수만 보여 준다
     const up = raisedUnits(s).length;
     const n = s.mechanic.remnants?.length ?? 0;
+    const em = echRaiseMech(s, 'player', m); // 에코 교리가 바꾼 수치
+    const doc = echButtonSub(s);
     title = '망령 일으키기';
-    fill = up / m.maxUnits;
+    fill = doc ? doc.fill : up / em.maxUnits;
     ready = false;
-    sub = `망령 ${up}/${m.maxUnits}${n ? ` · 넋 ${n}` : ''}`;
-    onClick = () => onToast(`자동 장치입니다. 에코 병력 곁에서 쓰러진 적은 잠시 뒤 저절로 망령으로 일어나 ${Math.round(m.duration)}초 동안 함께 싸웁니다 (동시에 ${m.maxUnits}기까지)`);
+    sub = doc ? doc.sub : `망령 ${up}/${em.maxUnits}${n ? ` · 넋 ${n}` : ''}`;
+    onClick = () => onToast(doc ? doc.toast : `자동 장치입니다. 에코 병력 곁에서 쓰러진 적은 잠시 뒤 저절로 망령으로 일어나 ${Math.round(em.duration)}초 동안 함께 싸웁니다 (동시에 ${em.maxUnits}기까지)`);
   } else if (m.type === 'magnet') {
     const n = (s.mechanic.scrap ?? []).reduce((a, p) => a + p.n, 0);
     title = '거대 자석';
@@ -312,12 +319,16 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     };
   } else if (m.type === 'frostSanctum') {
     const e = activeSanctum(s);
+    const fort = fortOn(s, 'player'); // 린네아 「얼음 요새」 교리: 닫히지 않고, 충전이 차면 옮겨 세운다
+    const again = sanctumAlwaysCharges(s, 'player'); // 얼음 요새·행진 성소 교리: 서 있는 동안에도 충전
     title = '얼음 성소';
-    fill = e ? (e.until - s.time) / m.duration : s.mechanic.charge;
-    ready = !e && s.mechanic.charge >= 1;
-    sub = e ? `성소 ${Math.ceil(e.until - s.time)}초` : ready ? '세울 수 있음' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
+    fill = e && !again ? (e.until - s.time) / m.duration : s.mechanic.charge;
+    ready = (!e || again) && s.mechanic.charge >= 1;
+    sub = fort && e ? (ready ? '옮길 수 있음' : `요새 · 충전 ${Math.floor(s.mechanic.charge * 100)}%`)
+      : again && e ? (ready ? '다시 세울 수 있음' : `성소 ${Math.ceil(e.until - s.time)}초 · 충전 ${Math.floor(s.mechanic.charge * 100)}%`)
+      : e ? `성소 ${Math.ceil(e.until - s.time)}초` : ready ? '세울 수 있음' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
     onClick = () => {
-      if (e) { onToast('얼음 성소가 이미 서 있습니다. 닫히면 다시 충전됩니다'); return; }
+      if (e && !again) { onToast('얼음 성소가 이미 서 있습니다. 닫히면 다시 충전됩니다'); return; }
       if (!ready) { onToast('얼음 성소 충전 중입니다'); return; }
       onAim();
     };
@@ -454,11 +465,11 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     fill = s.mechanic.charge;
     ready = canPlace || ringable > 0;
     title = canPlace ? '종 세우기' : ringable ? '종 울리기' : m.name;
-    const tag = ` · 종 ${bells.length}/${m.maxBells}`;
+    const tag = ` · 종 ${bells.length}/${oyBellMech(s, 'player', m).maxBells}`; // 오연 교리가 바꾼 종 수
     sub = canPlace ? `세울 수 있음${tag}` : ringable ? `울릴 종 ${ringable}${tag}` : `충전 ${Math.floor(s.mechanic.charge * 100)}%${tag}`;
     onClick = () => {
       if (canPlace) { onAim(); return; }
-      if (ringable) { const n = ringAll(s); onToast(`종 ${n}개가 울렸습니다. 둘레의 적이 겁에 질려 달아납니다`); return; }
+      if (ringable) { const n = ringAll(s); onToast(`종 ${n}개가 울렸습니다. ${oyDoctrine(s) === 'freeze' ? '둘레의 적이 그 자리에 얼어붙습니다' : '둘레의 적이 겁에 질려 달아납니다'}`); return; }
       if (!bells.length) { onToast('흐느끼는 종 충전 중입니다'); return; }
       const wait = Math.ceil(Math.min(...bells.map((b) => b.readyAt - s.time)));
       onToast(`종이 아직 떨리고 있습니다. ${wait}초 뒤에 다시 울릴 수 있습니다`);
