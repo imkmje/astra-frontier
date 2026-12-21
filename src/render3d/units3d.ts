@@ -98,6 +98,7 @@ export const LIVERIES: Record<string, Livery> = {
   miro: { id: 'miro', hull: 0x1b2236, dark: 0x0b0e18, accent: 0x7fe9ff },           // 틈 장난꾼: 별빛 검은 몸, 청록 솔기
   volkova: { id: 'volkova', hull: 0x3c4046, dark: 0x16181b, accent: 0x5fe3ff },     // 군집 의식 연구자: 무광 짙은 회색 강철, 청록 신호등
   grida: { id: 'grida', hull: 0xe8eef4, dark: 0x2a3644, accent: 0x5fb8ff },         // 눈사태 장군: 하얀 판금, 푸른 표시등
+  kecht: { id: 'kecht', hull: 0x3c4424, dark: 0x1c1f12, accent: 0x9cc456 },         // 허물 벗는 자: 이끼빛 갑각, 바랜 껍질, 연둣빛 새 살
   janu: { id: 'janu', hull: 0x161b2a, dark: 0x080a12, accent: 0x7fe9ff },          // 평행 분대장: 별빛 허공 검은 면, 청록 솔기 (그늘 쪽은 자홍)
   fornax: { id: 'fornax', hull: 0x2a2420, dark: 0x0e0b09, accent: 0xffc85a },      // 별의 대장장이: 검게 그을린 별쇠, 쇳물 금빛
   tonica: { id: 'tonica', hull: 0x6f7f84, dark: 0x1c2428, accent: 0x7fe0d0 },     // 합창 지휘자: 바랜 잿빛 연미복, 잿빛 청록 메아리
@@ -1059,6 +1060,9 @@ export class UnitLayer {
   look(u: UnitState, def: UnitDef): { kind: ModelKind; variant: Variant; livery: Livery; sig: string } {
     const k = this.kindOf(def);
     const r = u.controller === 'allyAI' && k.variant === 'ally' ? { ...k, variant: 'friend' as Variant } : k;
+    // 5.38 케흐트: 허물은 벗은 병력 모양 그대로의 빈 껍질, 껍질을 벗은 겹껍질 거구는 겹이 줄어든 모양
+    if (u.husk) return { ...r, sig: `um:kt_husk_${u.husk}` };
+    if (u.ktLayers && u.defId === 'kt_giant') return { ...r, sig: `um:kt_giant_l${Math.min(2, u.ktLayers)}` };
     // 3.43: 고치를 깨고 나온 변이체는 가시·혹이 돋은 다른 모델
     const m = mutantLook(u, this.now) ? { ...r, sig: MUTANT_SIG + r.sig } : r;
     // 벼림 겉모습: 단계(1~3)마다 부품을 덧붙여 미리 구운 다른 모양 (색 덧칠이 아니라서 냉기·공포 색에 덮이지 않는다)

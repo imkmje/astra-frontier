@@ -237,6 +237,34 @@ const ICONS: Record<string, ReactElement> = {
     <path d="M30 8l6 6-16 16-8 2 2-8ZM27 11l6 6" />
     <path d="M10 40c4-4 7 2 10-1s5-3 8 0 6 1 10-2" />
   </>),
+  // 5.38 케흐트: 독 껍질(금 간 빈 껍질에서 피어오르는 독 가루) · 허물 벽(나란히 선 세 껍질) · 껍질 굳히기(겹친 육각 껍질판) · 허물 벗기기(빈 껍질에서 빠져나오는 몸)
+  kt_venom: (<>
+    <path d="M12 38c0-12 5-22 12-22s12 10 12 22Z" {...F} />
+    <path d="M12 38c0-12 5-22 12-22s12 10 12 22ZM20 18l3 8-4 6M28 20l-2 7 4 5" />
+    <circle cx="16" cy="9" r="3" {...DASH} />
+    <circle cx="27" cy="6" r="2.5" {...DASH} />
+    <circle cx="35" cy="11" r="3" {...DASH} />
+    <path d="M6 42h36" />
+  </>),
+  kt_wall: (<>
+    <path d="M6 40V20c0-5 3-8 6-8s6 3 6 8v20M18 40V16c0-5 3-8 6-8s6 3 6 8v24M30 40V20c0-5 3-8 6-8s6 3 6 8v20" />
+    <path d="M18 40V16c0-5 3-8 6-8s6 3 6 8v24Z" {...F} />
+    <path d="M9 24h6M21 22h6M33 24h6" {...DASH} />
+    <path d="M3 42h42" />
+  </>),
+  kt_harden: (<>
+    <path d="M24 6 39 15v18L24 42 9 33V15Z" {...F} />
+    <path d="M24 6 39 15v18L24 42 9 33V15Z" />
+    <path d="M24 14 32 19v10l-8 5-8-5V19Z" />
+    <path d="M24 6v8M39 15l-7 4M39 33l-7-4M24 42v-8M9 33l7-4M9 15l7 4" {...DASH} />
+  </>),
+  kt_deputyShed: (<>
+    <path d="M8 40c0-10 3-18 9-18s9 8 9 18" {...DASH} />
+    <path d="M24 40c0-12 4-20 10-20s10 8 10 20Z" {...F} />
+    <path d="M24 40c0-12 4-20 10-20s10 8 10 20" />
+    <circle cx="34" cy="13" r="4" />
+    <path d="M19 30l6-3M18 36l6-2" />
+  </>),
   // 5.35 그리다: 눈더미 쌓기(언덕 위 눈더미와 굴러드는 눈덩이) · 눈사태 경보(셋으로 갈라지는 눈덩이) · 급속 동결(얼음 결정 속 눈덩이) · 작은 눈사태(비탈을 구르는 눈덩이)
   gd_drift: (<>
     <path d="M5 38c6-10 12-14 19-14s13 4 19 14Z" {...F} />
@@ -909,7 +937,7 @@ const ALIAS: Record<string, string> = {
   ves_deputySpore: 'ves_sporeBurst', lin_deputyWard: 'lin_iceWard',
   lgn_deputyGuardWall: 'lgn_guardWall', srp_deputyStrafe: 'srp_strafingRun', mrg_deputyTurret: 'mrg_dropTurrets',
   sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage', brn_deputyStomp: 'brn_stomp', lnx_deputyStrike: 'lnx_dive', vlo_deputyWave: 'vlo_wave', ion_deputySlash: 'ion_slash', cha_deputyToll: 'cha_toll', hlv_deputyThrow: 'hlv_throw', mar_deputyJet: 'mar_jet', ign_deputyBreath: 'ign_breath', zrk_deputyStomp: 'zrk_stomp', odr_deputyQuake: 'odr_quake', ksh_deputyLure: 'ksh_lure', urs_deputyCoil: 'urs_coil', exm_deputyVerdict: 'exm_verdict',
-  ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field', oy_deputyToll: 'oy_toll', tr_deputyTremor: 'tr_tremor', au_deputyShift: 'au_shift', mr_deputyDizzy: 'mr_dizzy', ev_deputyGrenade: 'ev_sporeGrenade', sl_deputyWeb: 'sl_webThrow', lc_deputyCoal: 'lc_coal', cn_deputyEvidence: 'cn_evidence', tn_deputyRest: 'tn_rest', fx_deputyHammer: 'fx_hammer', jn_deputyRefuge: 'jn_refuge', gd_deputyRoll: 'mech_grida', vk_deputyAnalyze: 'vk_analyze',
+  ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field', oy_deputyToll: 'oy_toll', tr_deputyTremor: 'tr_tremor', au_deputyShift: 'au_shift', mr_deputyDizzy: 'mr_dizzy', ev_deputyGrenade: 'ev_sporeGrenade', sl_deputyWeb: 'sl_webThrow', lc_deputyCoal: 'lc_coal', cn_deputyEvidence: 'cn_evidence', tn_deputyRest: 'tn_rest', fx_deputyHammer: 'fx_hammer', jn_deputyRefuge: 'jn_refuge', gd_deputyRoll: 'mech_grida', kt_deputyShed: 'mech_kecht', vk_deputyAnalyze: 'vk_analyze',
 };
 const artOf = (id: string) => ICONS[id] ?? ICONS[ALIAS[id] ?? ''];
 

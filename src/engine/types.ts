@@ -343,6 +343,10 @@ export interface UnitDef {
   snowRoll?: { every: number; radius: number; damage: number; range: number };
   /** 5.35 설산 거인 (그리다): 곁(radius)을 지나는 내 눈덩이를 걷어차 가장 가까운 적 무리 쪽으로 틀고 크기 +grow 비율 (눈덩이마다 한 번) */
   snowKick?: { radius: number; grow: number };
+  /** 5.38 허물 투척수 (케흐트): every 초마다 노리는 적 쪽 앞(dist)에 작은 허물(체력 hp, life 초)을 던진다 (교전 중일 때만, 허물 상한에 든다) */
+  huskToss?: { every: number; hp: number; life: number; dist: number };
+  /** 5.38 겹껍질 거구 (케흐트): 체력이 at 의 각 비율 아래로 처음 떨어질 때마다 껍질 하나를 벗고(허물이 남는다) 최대 체력의 heal 만큼 회복 (각 한 번) */
+  layerShed?: { at: number[]; heal: number };
   /** 5.31 낭독 사제 (카논): 판결이 기입된 적이 near 안에 있으면 곁(radius)의 내 편 공격력 +damage */
   verdictAura?: { radius: number; near: number; damage: number };
   /** 전장에 동시에 둘 수 있는 최대 수 (생산 대기 포함). 대형 병기용. 생략 시 제한 없음 */
@@ -505,6 +509,12 @@ export type Effect =
   | { kind: 'snowBurst'; radius: number; damage: number; freeze: number }
   /** 5.35 작은 눈사태 (그리다 부관): 누른 쪽으로 눈덩이 하나 (최대 반지름 maxRadius, 거리 reach, 말아 넣기 maxHeld 기까지) */
   | { kind: 'snowLaunch'; radius: number; maxRadius: number; reach: number; maxHeld: number }
+  /** 5.38 독 껍질 (케흐트): 이 쪽의 지금 있는 허물이 모두 그 자리에서 터진다 (허물마다 독 가루) */
+  | { kind: 'huskBurst' }
+  /** 5.38 허물 벽 (케흐트): 누른 곳에 큰 허물 count 개(체력 hp, life 초)를 spacing 간격으로 일렬로 세운다 (가장 가까운 내 병력과 적 사이를 가로막게) */
+  | { kind: 'huskWall'; count: number; hp: number; life: number; spacing: number; radius: number }
+  /** 5.38 허물 벗기기 (케흐트 부관): 반지름 안 체력 hpBelow 아래 내 병력이 허물을 벗는다 (체력 healTo 까지, 허물이 남는다) */
+  | { kind: 'shedArea'; radius: number; hpBelow: number; healTo: number }
   /** 5.15 공평한 판 (아우레아): 반지름 안 적의 보호막과 이로운 버프를 걷어 내고, duration 초 동안 보호막이 차지 않고 받는 피해 +damageTaken */
   | { kind: 'strip'; radius: number; duration: number; damageTaken: number }
   /** 5.15 정산 (아우레아): 천칭에서 더 찬 접시를 min 비율 이상이면 미리 비운다. 효과 = 찬 비율 × ratio */
@@ -635,6 +645,8 @@ export type UltRun =
   /** 5.35 대눈사태 (그리다): start~until 동안 from 에서 dir 쪽으로 폭 width 의 눈 벽이 dist 만큼 쓸고 나간다. 닿은 적(hit) damage, 밀려나며 freeze 초 얼어붙음 */
   | { kind: 'avalancheWall'; who: 'player' | 'allyAI'; start: number; until: number; from: Vec2; dir: number; width: number; dist: number;
       damage: number; bossMul: number; freeze: number; push: number; hit: number[] }
+  /** 5.38 대탈피 (케흐트): start~until 동안 이 쪽 허물의 독 가루 피해 × poisonMul. front = 허물이 쏟아진 곳 (그림용) */
+  | { kind: 'greatShed'; who: 'player' | 'allyAI'; start: number; until: number; poisonMul: number; front: Vec2; dir: number }
   | { kind: 'twoWorlds'; who: 'player' | 'allyAI'; start: number; until: number; damage: number; max: number;
       /** 나온 쌍둥이 uid · 그 짝 uid · 짝의 병종 · 짝의 최대 체력 */ out: Array<{ t: number; p: number; pDef: Id; pMax: number }>; ended?: boolean };
 
@@ -721,7 +733,10 @@ export type UltSpecial =
   | { kind: 'twoWorlds'; duration: number; damage: number; max: number }
   /** 5.35 대눈사태 (그리다): 아군 뒤쪽에서 폭 width 의 눈 벽이 누른 쪽으로 duration 초 동안 dist 만큼 쓸고 나간다.
    *  닿은 적 damage (보스 bossMul 배), 밀려나며(push) freeze 초 얼어붙음 (보스는 냉기만). 끝나면 눈사태 충전이 가득 찬다 */
-  | { kind: 'avalancheWall'; duration: number; width: number; dist: number; damage: number; bossMul: number; freeze: number; push: number };
+  | { kind: 'avalancheWall'; duration: number; width: number; dist: number; damage: number; bossMul: number; freeze: number; push: number }
+  /** 5.38 대탈피 (케흐트): 내 병력 모두가 체력과 상관없이 허물을 벗고 최대 체력의 heal 만큼 회복한다(최대치는 넘지 않음).
+   *  전선(아군 무리 앞)에 허물 husks 개(체력 huskHp, life 초, 상한 무시)가 쏟아지고, poisonFor 초 동안 허물 독 가루 피해 × poisonMul */
+  | { kind: 'greatShed'; heal: number; husks: number; huskHp: number; life: number; poisonMul: number; poisonFor: number };
 
 /** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
 export interface DoctrineDef extends PassiveDef { unlockLevel: number }
@@ -963,6 +978,12 @@ export type CommanderMechanic = { name: string; description: string } & (
    *  이미 얼어붙은 적을 말면 그 적이 받는 눈덩이 피해 × frozenMul */
   | { type: 'avalanche'; recharge: number; maxCharges: number; reach: number; speed: number; startRadius: number; growEvery: number; maxRadius: number;
       damage: number; maxDamage: number; maxHeld: number; heldDps: number; release: number; push: number; bossDamage: number; crashRadius: number; crashDamage: number; frozenMul: number }
+  /** 5.38 탈피 (케흐트): recharge 초마다 하나, maxCharges 개까지 모아 둔다. 지점을 누르면 반지름 radius 안 체력 hpBelow 아래 내 병력이 허물을 벗는다:
+   *  체력이 최대 체력의 healTo 까지 차오르고(넘으면 그대로) hasteFor 초 동안 이동 속도 +haste. 벗은 자리마다 허물(체력 = 그 병력 최대 체력 × huskHp, huskLife 초)이 남는다
+   *  (지도 전체 maxHusks 개, 넘으면 오래된 것부터 사라짐). 둘레 lure 안의 적은 허물을 먼저 친다(보스 제외).
+   *  허물이 깨지면 둘레 poisonRadius 에 poisonFor 초 동안 초당 poisonDps 독 가루 */
+  | { type: 'shed'; recharge: number; maxCharges: number; radius: number; hpBelow: number; healTo: number; haste: number; hasteFor: number;
+      huskHp: number; huskLife: number; maxHusks: number; lure: number; poisonRadius: number; poisonDps: number; poisonFor: number }
   | { type: 'forge'; shardRange: number; shards: { normal: number; elite: number; boss: number }; costPer: number; forgeTime: number;
       perTier: { hp: number; damage: number }; armorTier: number; armor: number; flareTier: number; flareRadius: number; flareMul: number; coreTier: number; coreRevive: number }
   | { type: 'droneSwarm'; unitId: Id; recharge: number; maxDistance: number; duration: number; minDrones: number; maxDrones: number; power: number }
@@ -1426,6 +1447,10 @@ export interface MechanicState {
   snowSplit?: { count: number; spread: number; maxRadius: number };
   snowRolled?: number;
   snowHeldTotal?: number;
+  /** 5.38 탈피 (케흐트): 모아 둔 탈피 · 허물을 벗긴 병력 수(누적) · 깨진 허물 수(누적) */
+  shedCharges?: number;
+  shedCount?: number;
+  huskBroken?: number;
   swarmDrones?: number;
   /** 5.14 울림 말뚝 (테레스): 박은 말뚝 uid (오래된 것부터) */
   stakes?: number[];
@@ -1822,6 +1847,10 @@ export interface UnitState {
   /** 5.35 산악 보병: 다음에 작은 눈덩이를 굴릴 때 · 지금 말려 있는 눈덩이 id */
   snowAt?: number;
   snowBall?: number;
+  /** 5.38 케흐트: 허물(미끼)이면 그 모양 · 투척수가 다음에 허물을 던질 때 · 겹껍질 거구가 벗은 껍질 수(0~2) */
+  husk?: HuskShape;
+  ktTossAt?: number;
+  ktLayers?: number;
   /** 4.75 화상: 겹 수 · 꺼지는 때 · 다음 피해 때 */
   burnStacks?: number;
   burnUntil?: number;
@@ -2132,6 +2161,12 @@ export interface BattleState {
   snowballs?: Snowball[];
   /** 5.35 그리다 그림 (짧게 남는다): 부서짐·급속 동결·걷어차기·풀려남·보스에 막힘. 엔진 계산에는 쓰지 않는다 */
   snowFx?: Array<{ x: number; y: number; at: number; kind: 'crash' | 'burst' | 'kick' | 'release' | 'boss' | 'stop'; r: number }>;
+  /** 5.38 케흐트 허물: 지도 위 허물 (오래된 것부터) */
+  husks?: Husk[];
+  /** 5.38 케흐트 독 가루 구름 */
+  poisonClouds?: PoisonCloud[];
+  /** 5.38 케흐트 그림 (짧게 남는다): 허물 벗음·깨짐·사라짐·껍질 벗음. 엔진 계산에는 쓰지 않는다 */
+  huskFx?: Array<{ x: number; y: number; at: number; kind: 'shed' | 'break' | 'fade' | 'layer' | 'toss'; r: number; uid?: number }>;
   /** 5.22 드론 레이저 그림 (짧게 남는 선). 엔진 계산에는 쓰지 않는다 */
   droneZaps?: Array<{ ax: number; ay: number; bx: number; by: number; at: number; big?: boolean; /** 쏜 병력 (3D 레이저가 그 병력의 드론에서 나간다) */ u?: number }>;
   /** 5.22 드론 사격 다음 차례 */
@@ -2451,4 +2486,24 @@ export interface Snowball {
   /** 굴린 때 · 그림용 구름 각도 */
   at: number;
   spin: number;
+}
+
+/** 5.38 케흐트 허물 모양: 병력 모양 그대로 벗겨진 빈 껍질 (crab 갑각병 · thrower 투척수 · giant 거구 · small 던진 작은 허물 · wall 허물 벽) */
+export type HuskShape = 'crab' | 'thrower' | 'giant' | 'small' | 'wall';
+
+/** 5.38 케흐트 허물 하나 (부서질 수 있는 미끼). 자리는 깨졌을 때 독 가루를 놓으려고 따로 적어 둔다 */
+export interface Husk {
+  uid: number;
+  who: MechanicOwner;
+  x: number; y: number;
+  until: number;
+  /** 대탈피가 쏟아 낸 것: 상한에 들지 않는다 */
+  ult?: boolean;
+}
+
+/** 5.38 케흐트 독 가루: until 까지 반지름 r 안 적에게 초당 dps (0.25초마다) */
+export interface PoisonCloud {
+  x: number; y: number; r: number; dps: number;
+  at: number; until: number; next: number;
+  who: MechanicOwner;
 }

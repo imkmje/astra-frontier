@@ -53,6 +53,9 @@ function effectText(e: Effect): string {
     case 'layerSwap': return `곁(${e.radius})의 내 병력 층 바꾸기`;
     case 'overlap': return `숨은 쌍둥이 그림자 ${e.max}기까지 ${e.duration}초 (공격력 ${Math.round(e.damageMul * 100)}%)`;
     case 'refuge': return `체력 ${Math.round(e.hpBelow * 100)}% 아래 병력 ${e.duration}초 피신 · 초당 ${Math.round(e.regen * 100)}% 회복`;
+    case 'huskBurst': return '내 허물이 모두 터짐 (허물마다 독 가루)';
+    case 'huskWall': return `큰 허물 ${e.count}개 일렬 (체력 ${e.hp}, ${e.life}초)`;
+    case 'shedArea': return `체력 ${Math.round(e.hpBelow * 100)}% 아래 병력 허물 벗기 (체력 ${Math.round(e.healTo * 100)}%까지)`;
     case 'snowDrift': return `눈더미 ${e.duration}초 · 지나가는 눈덩이 +${e.grow} · 적 이동 -${Math.round(e.slow * 100)}%`;
     case 'snowSplit': return `다음 눈덩이 ${e.count}갈래 (±${e.spread}°, 최대 반지름 ${e.maxRadius})`;
     case 'snowBurst': return `굴러가는 눈덩이 터뜨리기 · 피해 ${e.damage} × 크기 · 말린 적 ${e.freeze}초 얼림`;

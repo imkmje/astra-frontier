@@ -14,6 +14,7 @@
  *  아우레아    : 천칭 — 왼쪽(받은 피해)·오른쪽(준 피해) 접시 두 막대, 가득 찬 접시를 눌러 비움
  *  에반        : 결정화 연쇄 — 충전 막대, 다 차면 눌러(조준 없음) 잠식된 적을 모두 터뜨림
  *  실라        : 번개 그물 — 충전 막대, 다 차면 눌러(조준 없음) 6초 동안 모든 신경 실을 번개로 바꿈
+ *  케흐트      : 탈피 — 탈피 칸 둘(모아 둔 수) · 다음 탈피까지 충전 막대 · 지도 위 허물 수, 누른 뒤 다친 병력이 모인 곳을 누름
  *  그리다      : 눈사태 — 눈덩이 칸 둘(모아 둔 수) · 다음 눈덩이까지 충전 막대, 누른 뒤 굴릴 쪽을 누름
  *  야누        : 층 바꾸기 — 충전 막대 · 왼쪽 위 지금 층(빛/그늘) 표시, 다 차면 눌러(조준 없음) 내 쌍둥이 병력 모두 층을 바꿈
  *  포르낙스    : 별의 용광로 — 모은 별 조각 수 · 다음 벼림 값 막대, 누른 뒤 벼릴 내 병력을 누름. 길게 누르면 알아서 골라 벼림
@@ -46,6 +47,7 @@ import { verdictCharges } from '../engine/verdict';
 import { autoForge, autoForgeTarget, forgeCostOf, shardsOf } from '../engine/forge';
 import { mainLayer, swappable, useShift, worldsOf } from '../engine/janu';
 import { ballsOf, snowCharges } from '../engine/avalanche';
+import { liveHusks, shedCharges } from '../engine/shed';
 import { beatInBar, fortissimoReady, MOVEMENT_LABEL, movementOf, requiemOf, roundArmed } from '../engine/tempo';
 
 interface Props {
@@ -519,6 +521,19 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
       if (!ready) { onToast(`판결을 모으는 중입니다 (다음 판결 ${Math.floor(s.mechanic.charge * 100)}%)`); return; }
       onAim();
     };
+  } else if (m.type === 'shed') {
+    // 5.38 케흐트 탈피: 탈피 칸(모아 둔 수) + 다음 탈피까지의 충전 막대 + 지도 위 허물 수
+    const n = shedCharges(s, 'player');
+    const husks = liveHusks(s, 'player').length;
+    pips = { n, max: m.maxCharges, color: '#c8f07a' };
+    ready = n >= 1;
+    fill = n >= m.maxCharges ? 1 : s.mechanic.charge;
+    const tail = husks ? ` · 허물 ${husks}` : '';
+    sub = n >= m.maxCharges ? `탈피 ${n}/${m.maxCharges}${tail}` : `탈피 ${n}/${m.maxCharges} · ${Math.floor(s.mechanic.charge * 100)}%${tail}`;
+    onClick = () => {
+      if (!ready) { onToast(`탈피를 모으는 중입니다 (다음 탈피 ${Math.floor(s.mechanic.charge * 100)}%)`); return; }
+      onAim();
+    };
   } else if (m.type === 'avalanche') {
     // 5.35 그리다 눈사태: 눈덩이 칸(모아 둔 수) + 다음 눈덩이까지의 충전 막대
     const n = snowCharges(s, 'player');
@@ -731,6 +746,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'scales' ? `버튼 아래 막대 두 줄: 가운데에서 왼쪽으로 차는 것이 왼쪽 접시(내 병력이 받은 피해), 오른쪽으로 차는 것이 오른쪽 접시(내 편이 준 피해)입니다. 버튼의 '좌 ○% · 우 ○%'도 같은 뜻입니다. 접시가 가득 차면(${m.capacity}) 버튼을 눌러 비우기 (조준 없음, 둘 다 찼으면 둘 다). 비운 접시는 ${m.rest}초 동안 흐리게 보이며 쌓이지 않습니다`
     : m.type === 'lightningNet' ? `막대가 다 차면 버튼을 누르기 (조준 없음). ${m.duration}초 동안 지금 이어진 모든 신경 실이 번개가 되어, 실 위를 지나거나 실에 걸친 적이 초당 ${Math.round(m.dps)} 피해를 받습니다. 신경 실은 서로 160 안에 있는 내 병력끼리 저절로 이어지며(거대 직조충은 260), 실 한 가닥마다 받는 피해가 줄어듭니다(4가닥까지). 병력을 적이 지나갈 길목에 벌려 세우면 그물이 넓어집니다`
     : m.type === 'crystalChain' ? `막대가 다 차면 버튼을 누르기 (조준 없음). 지도 위 잠식된 적이 모두 결정으로 터져 겹마다 ${Math.round(m.perStack)} 피해를 받고(보스는 60%), 겹의 절반이 곁(${Math.round(m.spreadRadius)})의 다른 적에게 번집니다. 잠식은 에반의 병력이 칠 때마다 1겹씩(최대 10) 쌓이고, 10겹이면 받는 피해 +15%, 8초 동안 안 맞으면 사라집니다`
+    : m.type === 'shed' ? `버튼 왼쪽 위 칸이 모아 둔 탈피입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 탈피가 있을 때 버튼을 누른 뒤 다친 병력이 모인 곳을 누르기: 빛 원(${Math.round(m.radius)}) 안의 체력 ${Math.round(m.hpBelow * 100)}% 아래 내 병력이 허물을 벗고 체력이 최대 체력의 ${Math.round(m.healTo * 100)}%까지 차오릅니다(넘으면 그대로, ${m.hasteFor}초 동안 이동 +${Math.round(m.haste * 100)}%). 벗은 자리마다 허물이 남습니다(체력은 그 병력의 ${Math.round(m.huskHp * 100)}%, ${m.huskLife}초, 지도 전체 ${m.maxHusks}개). 둘레(${m.lure})의 적은 허물을 먼저 칩니다(보스 제외). 허물이 깨지면 둘레(${m.poisonRadius})에 독 가루가 ${m.poisonFor}초 동안 초당 ${Math.round(m.poisonDps)} 피해. 버튼의 '허물 ○'이 지도 위 허물 수입니다`
     : m.type === 'avalanche' ? `버튼 왼쪽 위 칸이 모아 둔 눈덩이입니다(${m.maxCharges}개까지, ${Math.round(m.recharge)}초마다 하나). 눈덩이가 있을 때 버튼을 누른 뒤 굴릴 쪽을 누르기: 그쪽에 가장 가까운 내 병력 앞에서 눈덩이가 굴러갑니다(최대 ${Math.round(m.reach)}). 반지름 ${m.startRadius}에서 ${m.growEvery} 굴러갈 때마다 1씩 커지고(최대 ${m.maxRadius}), 닿은 적은 ${m.damage}~${Math.round(m.maxDamage)} 피해. 일반·경량 적은 ${m.maxHeld}기까지 말려 들어가 초당 ${Math.round(m.heldDps)} 피해를 받다가, 멈추거나 부서지면 ${m.release}초 얼어붙은 채 풀려납니다. 정예·중장갑은 밀리고, 보스는 눈덩이를 멈춥니다(보스 피해 ${m.bossDamage} × 크기/${m.maxRadius}). 바위에 부딪히면 둘레 ${m.crashRadius}에 냉기 폭발(${m.crashDamage}). 이미 얼어붙은 적을 말면 피해 ${m.frozenMul}배. 멀리 있는 적 무리를 노리면 가는 동안 커집니다`
     : m.type === 'phaseShift' ? `야누의 병력은 하나를 뽑으면 한 쌍입니다: 앞에 선 몸(빛의 층, 근접·방어)과 숨은 몸(그늘의 층, 원거리). 숨은 몸은 맞지 않고 초당 최대 체력의 ${Math.round(m.hiddenRegen * 1000) / 10}%를 되찾으며, 체력 막대 아래 얇은 막대가 숨은 몸의 체력입니다(청록 = 빛, 자홍 = 그늘). 막대가 다 차면(${Math.round(m.recharge)}초, 첫 사용은 전투 시작 ${Math.round(m.firstUse)}초 뒤) 버튼을 누르기 (조준 없음). 내 쌍둥이 병력 모두가 그 자리에서 짝과 바뀌고, 병력마다 둘레(${Math.round(m.burstRadius)})의 적에게 위상 파열 ${Math.round(m.burstDamage)} 피해(같은 적은 ${m.burstMax}번까지). 버튼 왼쪽 위 '빛'·'그늘'이 지금 더 많이 서 있는 층입니다. 앞에 선 몸이 지쳤을 때, 또는 적이 가까이 달려들면 빛, 멀리서 쏘면 그늘로 바꾸세요. 한쪽 몸이 쓰러지면 남은 몸이 그 자리에 나와 계속 싸웁니다`
     : m.type === 'forge' ? `내 병력 곁(${Math.round(m.shardRange)} 안)에서 적이 쓰러지면 별 조각이 생깁니다(보통 ${m.shards.normal}, 정예 ${m.shards.elite}, 보스 ${m.shards.boss}). 버튼에 모은 조각 수가 보이고, 막대는 다음 벼림 값까지 얼마나 찼는지입니다. 버튼을 누른 뒤 벼릴 내 병력을 누르세요. 그 병력이 ${m.forgeTime}초 동안 그 자리에서 벼려지고(그동안 맞지 않음) 단계가 하나 오릅니다. n 단계 값은 ${m.costPer} × n 조각이고, 단계에는 끝이 없습니다. 단계마다 최대 체력 +${Math.round(m.perTier.hp * 100)}%, 공격력 +${Math.round(m.perTier.damage * 100)}%. ${m.armorTier}단계부터 받는 피해 -${Math.round(m.armor * 100)}%, ${m.flareTier}단계부터 공격마다 맞은 곳 둘레(${Math.round(m.flareRadius)})에 ${Math.round(m.flareMul * 100)}% 불꽃, ${m.coreTier}단계부터 쓰러지면 한 번 체력 ${Math.round(m.coreRevive * 100)}%로 다시 일어섭니다. 머리 위 별이 단계입니다(큰 별 하나 = 5단계). 버튼을 길게 누르거나 조준 띠의 [알아서 고르기]를 누르면 단계가 가장 높은 병력(없으면 가장 비싼 병력)을 벼립니다. 한 병력을 꾸준히 키우면 영웅이 됩니다`

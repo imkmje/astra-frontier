@@ -1410,8 +1410,8 @@ function drawUnitDecals(ctx: CanvasRenderingContext2D, s: BattleState, sel: Read
       ctx.globalAlpha = 1;
       continue;
     }
-    if (u.controller === 'defense' && visible(u.pos.x, u.pos.y, 60)) {
-      // 방어 시설: 네모난 콘크리트 받침
+    if (u.controller === 'defense' && !u.husk && visible(u.pos.x, u.pos.y, 60)) {
+      // 방어 시설 (케흐트 허물은 받침 없이 땅에 그대로 놓인다): 네모난 콘크리트 받침
       const r = u.radius + 6;
       ctx.globalAlpha = 0.9; ctx.fillStyle = '#33312b'; ctx.fillRect(u.pos.x - r, u.pos.y - r, r * 2, r * 2);
       ctx.globalAlpha = 0.7; ctx.strokeStyle = F.player; ctx.lineWidth = px(1.5); ctx.strokeRect(u.pos.x - r, u.pos.y - r, r * 2, r * 2);

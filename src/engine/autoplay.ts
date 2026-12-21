@@ -21,6 +21,7 @@ import { panFill } from './aurea';
 import { roundArmed } from './tempo';
 import { overlapSpot, partialSpot, refugeSpot } from './janu';
 import { burstWanted, splitWanted } from './avalanche';
+import { burstWantedHusk, shedSpot, wallSpot } from './shed';
 
 const AUTO_QUEUE = 2;
 const ETHER_RESERVE = 30;
@@ -232,6 +233,8 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
     // 5.23 신경 자극 (실라): 실로 이어진 병력이 다섯 넘게 맞붙었을 때
     // 5.32 돌림노래 (토니카): 맞붙은 병력이 넷 이상이고 아직 준비되지 않았을 때 (다음 스킬이 한 번 더 울린다)
     // 5.35 눈사태 경보 · 급속 동결 (그리다): 굴릴 눈덩이와 굴러갈 길에 적이 넉넉할 때 · 굴러가는 눈덩이에 적이 말렸거나 몰렸을 때
+    // 5.38 독 껍질 (케흐트): 허물 둘레에 적이 다섯 이상
+    if (kinds.has('huskBurst')) return s && burstWantedHusk(s, who) ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     if (kinds.has('snowSplit')) return s && splitWanted(s, who) ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     const sb = sk.effects.find((e) => e.kind === 'snowBurst');
     if (sb?.kind === 'snowBurst') return s && burstWanted(s, who, sb.radius) ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
@@ -262,6 +265,14 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
     const pos = jn.kind === 'layerSwap' ? partialSpot(s, who, jn.radius)
       : jn.kind === 'overlap' ? overlapSpot(s, who, jn.radius)
       : jn.kind === 'refuge' ? refugeSpot(s, who, jn.radius, jn.hpBelow) : null;
+    return pos ? { pos, dir: 0 } : null;
+  }
+
+  // 5.38 허물 벽 · 허물 벗기기 (케흐트): 몰려오는 적 무리(넷 이상) 앞 · 체력 절반 아래 병력이 둘 이상 몰린 곳
+  const kt = sk.effects.find((e) => e.kind === 'huskWall' || e.kind === 'shedArea');
+  if (kt) {
+    if (!s) return null;
+    const pos = kt.kind === 'huskWall' ? wallSpot(s, who) : kt.kind === 'shedArea' ? shedSpot(s, who, kt.radius, kt.hpBelow, 2) : null;
     return pos ? { pos, dir: 0 } : null;
   }
 

@@ -8,10 +8,10 @@ import { useState } from 'react';
 import { ILLUSTRATED, IllustratedPortrait } from './IllustratedPortrait';
 
 export const PHOTO = new Set(['ire', 'ironclad', 'lennox', 'valkyrie07', 'logan', 'seraph', 'morgan', 'selin', 'arche', 'orr', 'nox', 'echo', 'magna',
-  'veil', 'grit', 'helia', 'rien', 'dp_hana', 'dp_rook', 'dp_vex', 'borea', 'skadi', 'vespa', 'linnea', 'ctrl', 'cradle', 'bran', 'velo', 'ion', 'charon', 'halvar', 'zarkan', 'aster', 'maren', 'igna', 'odra', 'kshir', 'ursha', 'exmachina', 'oyeon', 'teres', 'aurea', 'miro', 'evan', 'silla', 'volkova', 'loco', 'canon', 'tonica', 'fornax', 'janu', 'grida']);
+  'veil', 'grit', 'helia', 'rien', 'dp_hana', 'dp_rook', 'dp_vex', 'borea', 'skadi', 'vespa', 'linnea', 'ctrl', 'cradle', 'bran', 'velo', 'ion', 'charon', 'halvar', 'zarkan', 'aster', 'maren', 'igna', 'odra', 'kshir', 'ursha', 'exmachina', 'oyeon', 'teres', 'aurea', 'miro', 'evan', 'silla', 'volkova', 'loco', 'canon', 'tonica', 'fornax', 'janu', 'grida', 'kecht']);
 
 /** 4.57: 가로로 넓힌 초상(public/portraits/wide/<id>.webp, 16:9). 전투 불러오기 화면과 궁극기 띠에 쓴다 */
-export const WIDE = new Set(['arche', 'borea', 'charon', 'halvar', 'ion', 'ironclad', 'lennox', 'logan', 'morgan', 'selin', 'seraph', 'valkyrie07', 'canon', 'aurea', 'exmachina', 'helia', 'miro', 'tonica', 'fornax', 'janu', 'grida']);
+export const WIDE = new Set(['arche', 'borea', 'charon', 'halvar', 'ion', 'ironclad', 'lennox', 'logan', 'morgan', 'selin', 'seraph', 'valkyrie07', 'canon', 'aurea', 'exmachina', 'helia', 'miro', 'tonica', 'fornax', 'janu', 'grida', 'kecht']);
 
 /** 4.17.3: 대화·무전에서 이름만 있는 인물 → 초상 id (관제·본부는 같은 관제관) */
 export const NPC_PORTRAIT: Record<string, { id: string; color: string }> = {
