@@ -318,7 +318,9 @@ export function veloRider(ph: number): THREE.Group {
 /** 휘두르는 자세가 있는 모델 */
 export const SWING_UNITS = new Set(['vlo_squire', 'vlo_archer', 'vlo_rider']);
 /** 보병이지만 한 명만 크게 그리는 모델 (영웅) */
-export const SOLO_UNITS = new Set(['vlo_knight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'ion_shade', 'cha_hero', 'cha_thrall', 'cha_bonecaster', 'cha_wraith', 'exm_hero', 'v07_heavyDropper']);
+export const SOLO_UNITS = new Set(['vlo_knight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'ion_shade', 'cha_hero', 'cha_thrall', 'cha_bonecaster', 'cha_wraith', 'exm_hero', 'v07_heavyDropper',
+  // 그리다 설산 거인: 세 명 한 조가 아니라 한 명을 크게 (보병 키의 약 1.7배)
+  'gd_giant']);
 /** 4.66 공격할 때 세 단계 자세를 보이는 영웅. 모델은 ph >= ATTACK_POSE 이면 (ph - ATTACK_POSE) 0·⅓·⅔ 단계 자세를 짓는다 */
 export const ATTACK_UNITS = new Set(['ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'exm_warden', 'exm_cannon', 'brn_colossus']);
 /** 4.67 공격 한 번에 걸리는 시간(초): 빠른 칼날은 짧게, 돌 거인은 묵직하게 */
@@ -356,6 +358,7 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   urs_tendril: 0.53, urs_inker: 0.51, urs_bog: 1.29,
   // 5.14 테레스 (모델에서 잰 값)
   tr_hero: 1.35, tr_slinger: 0.82, tr_shield: 0.87, tr_beast: 1.13,
+  gd_giant: 1.27,   // 그리다 설산 거인 (혼자 크게 그린다 → 병종 공용 값 대신 모델 값)
   // 5.11 오염된 심층족: 같은 몸에 뿌리만 덮었으니 원래 값을 그대로 쓴다
   cd_worm: 0.61, cd_spitter: 0.68, cd_digger: 1.15, cd_eggsac: 0.73,
   cd_jaw: 0.95, cd_thrower: 0.95, cd_trapper: 0.87, cd_maw: 1.91,

@@ -2,9 +2,11 @@
  * 그리다 부대 (서리족: 설산 꼭대기 마을의 산사람들). 다른 서리족과 한 집안(눈빛 흰 판금 · 흰 털 · 시린 하늘빛)이되,
  * 그리다 부대는 털이 깃에만 있고 몸은 매끈한 하얀 판금, 가슴·어깨에 푸른 표시등.
  *  - gd_infantry 산악 보병: 보통 체격. 둥근 흰 판금 흉갑과 어깨판, 털 깃, 얼굴 가리개 투구(푸른 눈띠), 오른손 얼음 도끼, 등에 작은 눈삽.
- *  - gd_slinger 서리 투석병: 가는 체격. 짧은 판금 조끼에 털 깃 두건, 오른손을 머리 위로 들어 가죽 끈에 매단 얼음 덩이를 돌린다. 허리에 얼음 덩이 주머니.
+ *  - gd_slinger 서리 투석병: 보병보다 가는 체격. 흰 판금 대신 시린 남회색 천 저고리와 등 털 망토, 뾰족한 두건(판금은 왼 어깨에만).
+ *    오른손을 머리 위로 높이 들어 가죽 끈에 매단 큰 얼음 덩이를 돌린다(도는 자리에 옅은 얼음 고리 → 위에서 보면 머리 위 고리). 허리에 얼음 덩이 주머니.
  *  - gd_giant 설산 거인: 크고 넓은 하얀 판금 거인. 팔다리를 따라 기계 보조 장비(검은 버팀대·관절 원통)가 붙었고, 등에 동력통 둘(푸른 창).
  *    털은 깃에만. 두 손으로 큰 망치를 든다.
+ *  - 설산 거인은 세 명 한 조가 아니라 한 명을 크게 그린다 (보병 키의 약 1.7배, units3d HERO_FOOT).
  * 앞이 +x, 위가 +y. ph: 0~1 걷기 위상, 음수 = 서 있기. 자세가 바뀌어도 부품 수·꼭짓점 수는 늘 같다.
  */
 import * as THREE from 'three';
@@ -68,34 +70,51 @@ function infantry(ph: number): THREE.Group {
 /* ─────────────── 서리 투석병 ─────────────── */
 function slinger(ph: number): THREE.Group {
   const g = new THREE.Group();
-  const white = plate(0xe6edf4), cloth = fur(0x9fb2c4), pelt = fur(0xf0efea), dark = iron(0x323e4c), rope = fur(0x6a5a48), crys = ice();
+  // 보병(흰 판금)과 한눈에 갈리게: 몸은 시린 남회색 천·털 망토, 흰 판금은 어깨 한쪽과 팔뚝에만
+  const white = plate(0xe6edf4), cloth = fur(0x7f97ae), cloak = fur(0x5c7189), pelt = fur(0xf0efea), dark = iron(0x323e4c), rope = fur(0x6a5a48), crys = ice();
   const glow = glowMat(BLUE, 2.6), hot = glowMat(0xbfe8ff, 2.8);
+  const trail = kitMat(new THREE.MeshStandardMaterial({ color: 0xd8f2ff, emissive: 0x8fd4ff, emissiveIntensity: 0.9, transparent: true, opacity: 0.45, depthWrite: false, roughness: 0.3 }));
   const walk = ph >= 0 && ph < 1;
   const bob = bobOf(ph, 0.035), hipY = 0.92 + bob;
-  legs(g, ph, { hipY, hipZ: 0.11, footZ: 0.13, L1: 0.47, L2: 0.46, w: 0.07, stride: 0.75, duty: 0.58, lift: 0.16, thigh: cloth, shin: white, boot: pelt, boot3: [0.27, 0.12, 0.14] });
+  legs(g, ph, { hipY, hipZ: 0.09, footZ: 0.11, L1: 0.47, L2: 0.46, w: 0.058, stride: 0.75, duty: 0.58, lift: 0.16, thigh: cloth, shin: cloth, boot: pelt, boot3: [0.25, 0.1, 0.13] });
   const up = upperBody(g, ph, hipY, -0.12, 0.09);
-  // 가는 몸통: 천 저고리 + 짧은 판금 조끼 + 허리 얼음 덩이 주머니
-  up.add(mesh(hull([[oval(7, 0.12, 0.15), -0.12], [oval(7, 0.14, 0.17), 0.12]]), cloth));
-  up.add(mesh(hull([[oval(8, 0.13, 0.16), 0.12], [oval(8, 0.17, 0.2, 1.1), 0.38], [oval(8, 0.14, 0.18), 0.56], [oval(8, 0.08, 0.11), 0.64]]), white));
-  up.add(lit(new THREE.BoxGeometry(0.03, 0.04, 0.05), glow, 0.18, 0.4, 0));
-  up.add(mesh(new THREE.BoxGeometry(0.18, 0.04, 0.34), dark, 0.0, 0.12, 0));                                                          // 허리띠
-  up.add(mesh(new THREE.SphereGeometry(1, 7, 5).scale(0.08, 0.08, 0.07), rope, 0.04, 0.04, -0.17));
-  for (let i = 0; i < 3; i++) up.add(mesh(new THREE.OctahedronGeometry(0.03, 0), crys, 0.02 + i * 0.03, 0.12, -0.17 + (i - 1) * 0.03));
-  // 털 깃 두건 · 눈 가리개 (푸른 빛)
-  up.add(mesh(new THREE.TorusGeometry(0.12, 0.065, 3, 9).rotateX(Math.PI / 2), pelt, 0, 0.64, 0));
-  up.add(mesh(hull([[oval(7, 0.13, 0.13), 0.66], [oval(7, 0.14, 0.14), 0.82], [oval(7, 0.08, 0.09, 0.8, 1.2), 0.96]]), cloth, -0.02, 0, 0));
-  up.add(lit(new THREE.BoxGeometry(0.03, 0.03, 0.15), glow, 0.12, 0.84, 0));
-  // 오른손(+z): 머리 위로 들어 가죽 끈을 돌린다 (끈 끝에 얼음 덩이)
+  // 가는 몸통: 천 저고리 (보병보다 확실히 좁다) + 가죽 띠 + 허리 얼음 덩이 주머니
+  up.add(mesh(hull([[oval(7, 0.1, 0.12), -0.12], [oval(7, 0.12, 0.14), 0.12]]), cloth));
+  up.add(mesh(hull([[oval(8, 0.11, 0.13), 0.12], [oval(8, 0.14, 0.16, 1.1), 0.38], [oval(8, 0.12, 0.15), 0.56], [oval(8, 0.07, 0.09), 0.64]]), cloth));
+  up.add(mesh(new THREE.BoxGeometry(0.03, 0.5, 0.05).rotateX(0.55), rope, 0.12, 0.36, 0));                                              // 가슴을 가로지르는 가죽 띠
+  up.add(lit(new THREE.BoxGeometry(0.03, 0.04, 0.05), glow, 0.15, 0.42, -0.04));
+  up.add(mesh(new THREE.BoxGeometry(0.16, 0.04, 0.3), dark, 0.0, 0.12, 0));                                                            // 허리띠
+  up.add(mesh(new THREE.SphereGeometry(1, 7, 5).scale(0.08, 0.08, 0.07), rope, 0.04, 0.04, -0.16));
+  for (let i = 0; i < 3; i++) up.add(mesh(new THREE.OctahedronGeometry(0.03, 0), crys, 0.02 + i * 0.03, 0.12, -0.16 + (i - 1) * 0.03));
+  // 등의 털 망토: 어깨에서 허리 아래까지 늘어진다 (뒤로 펄럭)
+  const flap = walk ? Math.sin(ph * TAU * 2) * 0.03 : 0;
+  up.add(mesh(hull([[[[-0.02, 0.18], [-0.12, 0.17], [-0.14, 0], [-0.12, -0.17], [-0.02, -0.18]], 0.6, 1], [[[-0.12, 0.2], [-0.24 - flap, 0.18], [-0.26 - flap, 0], [-0.24 - flap, -0.18], [-0.12, -0.2]], -0.1, 1]]), cloak));
+  // 흰 판금은 왼 어깨에만 (작은 푸른 등)
+  up.add(mesh(hull([[oval(7, 0.1, 0.09), 0], [oval(7, 0.07, 0.065), 0.09]]), white, 0, 0.56, -0.19));
+  up.add(lit(new THREE.BoxGeometry(0.035, 0.02, 0.02), glow, 0.07, 0.62, -0.2));
+  // 털 깃 + 뾰족한 두건 (꼭대기가 뒤로 처진다) + 얼굴 가리개 눈띠
+  up.add(mesh(new THREE.TorusGeometry(0.11, 0.06, 3, 9).rotateX(Math.PI / 2), pelt, 0, 0.64, 0));
+  up.add(mesh(hull([[oval(8, 0.13, 0.13), 0.64], [oval(8, 0.135, 0.135), 0.8], [oval(8, 0.09, 0.08, 0.8, 1.2), 0.94], [[[-0.14, 0.02], [-0.16, 0], [-0.14, -0.02]], 1.06]]), cloak, -0.02, 0, 0));
+  up.add(mesh(prism([[0.0, 0.06], [0.1, 0.04], [0.12, -0.06], [0.0, -0.08]], 0.17, 0.012), dark, 0.03, 0.8, 0));
+  up.add(lit(new THREE.BoxGeometry(0.03, 0.025, 0.14), glow, 0.14, 0.83, 0));
+  // 오른손(+z)을 머리 위로 높이 들어 가죽 끈을 크게 돌린다: 끈 끝 얼음 덩이 + 도는 자리에 옅은 얼음 고리
   const spin = walk ? ph * TAU * 2 : 0.8;
-  const hand = V(0.08, 1.95 + bob, 0.22);
-  const stone = V(hand.x + Math.cos(spin) * 0.34, hand.y + 0.05, hand.z + Math.sin(spin) * 0.34);
-  tube(g, hand, stone, 0.008, 0.008, rope, 3);
-  g.add(mesh(new THREE.IcosahedronGeometry(0.07, 0), crys, stone.x, stone.y, stone.z));
-  g.add(lit(new THREE.IcosahedronGeometry(0.04, 0), hot, stone.x, stone.y, stone.z));
+  const hand = V(0.02, 2.02 + bob, 0.16);
+  const R = 0.62;
+  const stone = V(hand.x + Math.cos(spin) * R, hand.y + 0.06, hand.z + Math.sin(spin) * R);
+  tube(g, hand, stone, 0.01, 0.01, rope, 3);
+  g.add(mesh(new THREE.IcosahedronGeometry(0.11, 0), crys, stone.x, stone.y, stone.z));
+  g.add(lit(new THREE.IcosahedronGeometry(0.06, 0), hot, stone.x, stone.y, stone.z));
+  g.add(lit(new THREE.TorusGeometry(R, 0.022, 3, 28).rotateX(Math.PI / 2), trail, hand.x, hand.y + 0.06, hand.z));
+  // 얼음 꼬리: 덩이 뒤로 작은 얼음 조각 셋 (도는 방향 반대쪽)
+  for (let i = 1; i <= 3; i++) {
+    const a = spin - i * 0.32;
+    g.add(mesh(new THREE.OctahedronGeometry(0.045 - i * 0.009, 0), crys, hand.x + Math.cos(a) * R, hand.y + 0.06, hand.z + Math.sin(a) * R));
+  }
   up.updateMatrixWorld(true);
-  arm(g, w2(up, 0, 0.56, 0.2), hand, 0.3, 0.32, V(-0.2, 0.2, 1), 0.05, white, cloth, pelt, 0.055);
+  arm(g, w2(up, 0, 0.56, 0.17), hand, 0.32, 0.34, V(-0.2, 0.2, 1), 0.045, cloth, white, pelt, 0.05);
   // 왼손: 앞으로 뻗어 겨눈다
-  arm(g, w2(up, 0, 0.56, -0.2), V(0.5, 1.4 + bob, -0.12), 0.3, 0.32, V(-0.2, -1, -0.6), 0.05, white, cloth, pelt, 0.055);
+  arm(g, w2(up, 0, 0.56, -0.17), V(0.5, 1.4 + bob, -0.12), 0.3, 0.32, V(-0.2, -1, -0.6), 0.045, cloth, white, pelt, 0.05);
   return g;
 }
 

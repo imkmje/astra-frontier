@@ -15,9 +15,12 @@ import { COMMANDER_MODELS as BASE_MODELS } from './commanderModels';
 const UPGRADED: Record<string, (ph: number) => THREE.Group> = Object.assign({},
   ...Object.values(import.meta.glob<{ MODELS?: Record<string, (ph: number) => THREE.Group> }>('./models/*.ts', { eager: true })).map((m) => m.MODELS ?? {}));
 const COMMANDER_MODELS = { ...BASE_MODELS, ...UPGRADED };
+/** 벼림 단계(1~3)별 전용 모양: models/*.ts 가 `export const FORGED: Record<병종 id, (ph, stage) => Group>` 를 내면 쓴다 */
+const FORGED: Record<string, (ph: number, stage: number) => THREE.Group> = Object.assign({},
+  ...Object.values(import.meta.glob<{ FORGED?: Record<string, (ph: number, stage: number) => THREE.Group> }>('./models/*.ts', { eager: true })).map((m) => m.FORGED ?? {}));
 import { DEFENSE_MODELS } from './defenseModels';
 import { DIVE_FALL_START, DIVE_RISE_END } from '../engine/ultRun';
-import { forgeScale } from '../engine/forge';
+import { forgeScale, forgeStage } from '../engine/forge';
 
 /** 4.66 영웅 몸집 기준 (작을수록 화면에서 크다) */
 // mar_serpent: 몸이 길어 위에서 본 폭(=길이)으로 맞추면 작아 보인다 → 몸통 기준으로 잡아 사령관 대표 기갑답게 크게
@@ -25,7 +28,11 @@ const HERO_FOOT: Record<string, number> = { ion_hero: 0.95, hlv_hero: 0.95, tr_h
   // 4.78.1 자르칸 병력: 한 기가 사람 하나라 폭 기준으로 키우면 일반 보병의 두 배 키가 된다 → 키 2.8m 안팎으로
   zrk_novice: 1.13, zrk_spiker: 1.12, zrk_wrestler: 1.6,
   // 엑스마키나: 자르칸 영웅과 같은 몸집 기준 (날개판이 옆으로 넓어도 키로 맞춘다)
-  exm_hero: 1.0 };
+  exm_hero: 1.0,
+  // 그리다 설산 거인: 혼자 크게, 키가 보병(사람 크기 ×1.25)의 약 1.7배 (크기 15 → 배율 약 1.5)
+  gd_giant: 3.4,
+  // 포르낙스 불씨 사수: 큰 활 때문에 위에서 본 폭이 넓어 몸이 작아지던 것 → 몸 기준으로
+  fx_ember: 0.8 };
 import { ATTACK_DUR, ATTACK_POSE, ATTACK_STEPS, ATTACK_UNITS, IDLE_POSE, IDLE_SEC, IDLE_STEPS, IDLE_UNITS, KNIGHT_STRIDE, SOLO_UNITS, SWING_UNITS } from './knightModel';
 import * as M from '../mockup/models';
 import * as F from './frontierModels';
@@ -238,9 +245,6 @@ const CHILL_TINT = [1.5, 1.85, 2.3] as const;
 const STASIS_TINT = [1.1, 1.35, 2.6] as const;
 /** 4.77 표적 지휘관의 정예: 달군 금빛 */
 const ELITE_TINT = [2.7, 1.75, 0.6] as const;
-/** 5.33 포르낙스 벼림: 단계가 오를수록 쇳물 금빛으로 더 밝게 (10단계에서 다 밝아진다) */
-const FORGE_TINTS: Array<readonly [number, number, number]> = Array.from({ length: 11 }, (_, i) => [1 + 0.17 * i, 1 + 0.1 * i, 1 + 0.02 * i] as const);
-const forgeTint = (n: number) => FORGE_TINTS[Math.max(0, Math.min(10, n))];
 /** 5.6 혈흔 추적 표식: 붉게 물든 사냥감 */
 const BLOOD_TINT = [2.6, 0.7, 0.7] as const;
 /** 5.13 공포 (오연 종소리): 핏기 가신 잿빛 보라 */
@@ -352,7 +356,10 @@ interface Template { model: BakedModel; base: number /* 바닥에서 띄우는 �
  * 3.41: 인간 쪽 보병·보행 기갑은 Quaternius 보행 기계 모델(뼈대 동작)로 그린다.
  * 기원 전용 모델·사령관 전용/대표 기체·생체는 그대로.
  */
-export function mechFor(kind: ModelKind, variant: Variant, lv: Livery, sig: string): MechId | null {
+/** 벼림 겉모습 앞머리(fgN|)를 뗀 모델 열쇠 */
+const plainSig = (sig: string): string => (sig.startsWith('fg') && sig[3] === '|' ? sig.slice(4) : sig);
+export function mechFor(kind: ModelKind, variant: Variant, lv: Livery, sig0: string): MechId | null {
+  const sig = plainSig(sig0);
   if (!unitLook.frontier || variant === 'bio') return null;
   if (kind !== 'soldier' && kind !== 'walker') return null;
   if (sig.startsWith('um:') || sig in SIGNATURES || sig.startsWith('\u0000')) return null;
@@ -372,6 +379,9 @@ export function wantsEmblem(kind: ModelKind, variant: Variant, lv: Livery): bool
 }
 /** 변이체 모델을 짓는 중인가 (buildTemplate 이 스스로를 다시 부를 때 넘겨 받는다) */
 let mutantNext = false;
+/** 벼림 겉모습 단계 (0 = 없음) · 전용 모양(FORGED)이 이미 부품을 붙였는가 */
+let forgeNext = 0;
+let forgeOwn = false;
 /** 굽기 전에 변이체면 가시·혹을 덧붙인다 */
 /** (4.13) 적 세력 색을 기본 모델 위에 덧칠한다 (기원 틀이 없는 모양일 때) */
 let toneNext: ((m: THREE.Material) => THREE.Material) | null = null;
@@ -383,6 +393,10 @@ function bakeM(root: THREE.Object3D, opts: Parameters<typeof bake>[1] = {}): Bak
   if (toneNext) {
     const tone = toneNext, base0 = opts.recolor;
     opts = { ...opts, recolor: (m) => tone(base0 ? base0(m) : m) };
+  }
+  if (forgeNext) {
+    if (!forgeOwn) addForgeParts(root, forgeNext);
+    if (forgeNext >= 3) { const b0 = opts.recolor; opts = { ...opts, recolor: (m) => heatTone(b0 ? b0(m) : m.clone()) }; }
   }
   if (!mutantNext) return bake(root, opts);
   addMutantParts(root);
@@ -398,6 +412,57 @@ function bakeM(root: THREE.Object3D, opts: Parameters<typeof bake>[1] = {}): Bak
     return c;
   } });
 }
+/** 벼림 겉모습 모델 열쇠 앞머리 (단계 1~3) */
+const FORGE_SIG = ['', 'fg1|', 'fg2|', 'fg3|'] as const;
+/** 벼림 3단계: 빛나지 않는 몸 재질을 붉게 달군다 (스스로 빛 → 색 덧칠에 덮이지 않는다) */
+const HEAT_BODY = new THREE.Color(0x7a2a12);
+function heatTone(m: THREE.Material): THREE.Material {
+  const c = m as THREE.MeshStandardMaterial;
+  if (!('emissive' in c) || (c.emissiveIntensity > 1 && c.emissive.getHex() !== 0)) return c;
+  c.color.lerp(HEAT_BODY, 0.3);
+  c.emissive.setHex(0xff260a); c.emissiveIntensity = Math.max(c.emissiveIntensity * 0.5, 0.13);
+  return c;
+}
+/** 벼림 부품 재질 (색 바꾸기를 받지 않게 kit) */
+let forgeMats: { band: THREE.MeshStandardMaterial; molten: THREE.MeshStandardMaterial; spark: THREE.MeshStandardMaterial; core: THREE.MeshStandardMaterial } | null = null;
+/**
+ * 벼림 겉모습 (전용 모양이 없는 병력): 모양 상자를 기준으로 붙인다. 몸집 계산에서 빠지게 decor 로 묶는다.
+ * 1 몸 위쪽을 감는 금빛 띠 · 2 몸 아래쪽 쇳물 띠 + 머리 위 불티 · 3 머리 위 불꽃 셋
+ */
+function addForgeParts(root: THREE.Object3D, stage: number): void {
+  const kit = <T extends THREE.Material>(m: T): T => { m.userData.kit = true; return m; };
+  forgeMats ??= {
+    band: kit(new THREE.MeshStandardMaterial({ color: 0xffd068, emissive: 0xffb43a, emissiveIntensity: 0.55, roughness: 0.2, metalness: 1 })),
+    molten: kit(new THREE.MeshStandardMaterial({ color: 0xff7a26, emissive: 0xff7a26, emissiveIntensity: 2.6, roughness: 0.4 })),
+    spark: kit(new THREE.MeshStandardMaterial({ color: 0xffc040, emissive: 0xffc040, emissiveIntensity: 3.6, roughness: 0.4 })),
+    core: kit(new THREE.MeshStandardMaterial({ color: 0xffd070, emissive: 0xffd070, emissiveIntensity: 3.2, roughness: 0.4 })),
+  };
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+  const r = Math.max(sz.x, sz.z) * 0.42, h = sz.y;
+  const deco = new THREE.Group(); deco.userData.decor = true;
+  const band = (y: number, rr: number, t: number, m: THREE.Material) => {
+    const o = new THREE.Mesh(new THREE.TorusGeometry(rr, t, 4, 20).rotateX(Math.PI / 2), m); o.position.set(c.x, y, c.z); deco.add(o);
+  };
+  band(box.min.y + h * 0.72, r, r * 0.06, forgeMats.band);
+  if (stage >= 2) {
+    band(box.min.y + h * 0.4, r * 0.95, r * 0.035, forgeMats.molten);
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.4, rr = r * (0.15 + (i % 3) * 0.12);
+      const o = new THREE.Mesh(new THREE.OctahedronGeometry(r * (0.04 + (i % 3) * 0.02), 0), i % 2 ? forgeMats.spark : forgeMats.core);
+      o.position.set(c.x + Math.cos(a) * rr, box.max.y + h * (0.06 + ((i * 5) % 7) * 0.035), c.z + Math.sin(a) * rr); deco.add(o);
+    }
+  }
+  if (stage >= 3) {
+    for (let i = 0; i < 3; i++) {
+      const a = i * TAU_ / 3, o = new THREE.Mesh(new THREE.ConeGeometry(r * 0.12, h * 0.22, 6), forgeMats.molten);
+      o.position.set(c.x + Math.cos(a) * r * 0.25, box.max.y + h * 0.06, c.z + Math.sin(a) * r * 0.25); deco.add(o);
+    }
+  }
+  root.add(deco);
+}
+const TAU_ = Math.PI * 2;
 // 적의 붉은빛·주황빛과 헷갈리지 않게 진분홍(마젠타)
 const MUTANT_BODY = new THREE.Color(0xd8329e);
 /** 변이체 부품 재질: 뼈 가시(상아빛) · 빛나는 혹(금빛). 색 바꾸기를 받지 않게 mutant 표시 */
@@ -481,6 +546,11 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
     toneNext = voidTone;
     try { return buildTemplate(kind, variant, lv, ph, ''); } finally { toneNext = null; }
   }
+  // 벼림 겉모습: 단계를 넘겨 받아 원래 모델을 짓고 부품을 덧붙여 굽는다
+  if (sig.startsWith('fg') && sig[3] === '|') {
+    const prev = forgeNext; forgeNext = Number(sig[2]) || 0;
+    try { return buildTemplate(kind, variant, lv, ph, sig.slice(4)); } finally { forgeNext = prev; forgeOwn = false; }
+  }
   // 3.43: 변이체 — 원래 모델을 지은 뒤 가시·혹을 덧붙여 굽는다
   if (sig.startsWith(MUTANT_SIG)) {
     mutantNext = true;
@@ -517,7 +587,10 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
   }
   // 3.32: 사령관 전용 병력 모델 (병종 id 로 고른다)
   if (sig.startsWith('um:') && unitLook.frontier) {
-    const build = COMMANDER_MODELS[sig.slice(3)] ?? DEFENSE_MODELS[sig.slice(3)];
+    const own = forgeNext ? FORGED[sig.slice(3)] : undefined;
+    const fsg = forgeNext;
+    const build = own ? (ph: number) => own(ph, fsg) : COMMANDER_MODELS[sig.slice(3)] ?? DEFENSE_MODELS[sig.slice(3)];
+    forgeOwn = !!own;
     if (build) {
       const base = recolorFor(variant, lv);
       // 제 색을 지켜야 하는 재질(userData.kit: 흑요석·결정)은 아군 공통 보정을 건너뛴다
@@ -987,7 +1060,10 @@ export class UnitLayer {
     const k = this.kindOf(def);
     const r = u.controller === 'allyAI' && k.variant === 'ally' ? { ...k, variant: 'friend' as Variant } : k;
     // 3.43: 고치를 깨고 나온 변이체는 가시·혹이 돋은 다른 모델
-    return mutantLook(u, this.now) ? { ...r, sig: MUTANT_SIG + r.sig } : r;
+    const m = mutantLook(u, this.now) ? { ...r, sig: MUTANT_SIG + r.sig } : r;
+    // 벼림 겉모습: 단계(1~3)마다 부품을 덧붙여 미리 구운 다른 모양 (색 덧칠이 아니라서 냉기·공포 색에 덮이지 않는다)
+    const fs = u.forgeEff ? forgeStage(u.forgeEff) : 0;
+    return fs ? { ...m, sig: FORGE_SIG[fs] + m.sig } : m;
   }
   private now = 0;
 
@@ -1012,7 +1088,8 @@ export class UnitLayer {
         this.tpls.set(key, tpl);
         return tpl;
       }
-      emblemNext = wantsEmblem(kind, variant, lv) && !(sig.startsWith('um:') && SOLO_UNITS.has(sig.slice(3))) ? { lv, backing: variant !== 'bio' } : null;
+      const ps = plainSig(sig);
+      emblemNext = wantsEmblem(kind, variant, lv) && !(ps.startsWith('um:') && SOLO_UNITS.has(ps.slice(3))) ? { lv, backing: variant !== 'bio' } : null;
       try { tpl = buildTemplate(kind, variant, lv, f === SHOOT_FRAME ? SHOOT_POSE : f >= EXM_FRAME ? exmPh(f) : f >= DIVE_FRAME ? F.DIVE_POSE + (f - DIVE_FRAME) / F.DIVE_STEPS : f >= IDLE_FRAME ? IDLE_POSE + (f - IDLE_FRAME) / IDLE_STEPS : f >= ATTACK_FRAME ? ATTACK_POSE + (f - ATTACK_FRAME) / ATTACK_STEPS : f < 0 ? -1 : f / F.WALK_FRAMES, sig); } finally { emblemNext = null; }
       if (f >= 0) tpl.model.footprint = this.tplOf(kind, variant, lv, -1, sig).model.footprint;
       this.tpls.set(key, tpl);
@@ -1296,7 +1373,7 @@ export class UnitLayer {
         if (dg.hide) continue;
         sinkY = v * tpl.model.height * sc * 0.95;
       }
-      const tint = (u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? echoTint(u, now) : u.blood && u.blood.until > now ? BLOOD_TINT : (u.fearUntil ?? 0) > now ? FEAR_TINT : (u.dazedUntil ?? 0) > now ? DAZE_TINT : u.corrode && u.corrode.n >= 10 && now - u.corrode.at < 8 ? CORRODE_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : u.forgeEff ? forgeTint(u.forgeEff) : undefined;
+      const tint = (u.stasisUntil ?? 0) > now ? STASIS_TINT : u.infested ? INFEST_TINT : u.echo ? echoTint(u, now) : u.blood && u.blood.until > now ? BLOOD_TINT : (u.fearUntil ?? 0) > now ? FEAR_TINT : (u.dazedUntil ?? 0) > now ? DAZE_TINT : u.corrode && u.corrode.n >= 10 && now - u.corrode.at < 8 ? CORRODE_TINT : (u.chilledUntil ?? 0) > now ? CHILL_TINT : u.elite ? ELITE_TINT : undefined;
       let X = u.pos.x * 0.1, Z = u.pos.y * 0.1, lift = 0;
       // (4.43) 추진 강하: 엔진에서는 곧장 옮겨졌지만 화면에서는 0.45초 동안 포물선을 그리며 날아간다
       if (u.leapFrom && u.leapAt !== undefined && now - u.leapAt < 0.45) {

@@ -43,6 +43,10 @@ if (humans) items.splice(0, items.length, ...humans.split(',').map((s) => [s, ()
   for (const b of ['hand_r', 'hand_l', 'Head', 'spine_03', 'lowerarm_r']) { const ax = new THREE.AxesHelper(0.3); ax.applyMatrix4(p.bone(b)); body.add(ax); }
   return g;
 }] as [string, (ph?: number) => THREE.Object3D]));
+// &stage=1~3 : 벼림 겉모습 단계 모양(FORGED)으로 본다
+const FORGED: Record<string, (ph: number, stage: number) => THREE.Group> = Object.assign({}, ...Object.values(import.meta.glob<{ FORGED?: Record<string, (ph: number, stage: number) => THREE.Group> }>('../render3d/models/*.ts', { eager: true })).map((m) => m.FORGED ?? {}));
+const stage = Number(q.get('stage') ?? 0);
+if (stage) for (const [k, f] of Object.entries(FORGED)) UPGRADED[k] = (ph) => f(ph, stage);
 if (cmd) items.splice(0, items.length, ...Object.entries({ ...COMMANDER_MODELS, ...UPGRADED, ...DEFENSE_MODELS }).filter(([k]) => cmd.split(',').some((c) => k.startsWith(c))).map(([k, b]) => [k, (ph?: number) => b(ph ?? -1)] as [string, (ph?: number) => THREE.Object3D]));
 // ?ships=1 : 공개 우주선 모델(4.33)을 예전 수송선 옆에 놓고 본다
 if (q.get('ships')) {

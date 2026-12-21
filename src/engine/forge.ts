@@ -3,7 +3,7 @@
  * - 고유 장치 「별의 용광로」(forge): 내 병력 곁(shardRange)에서 쓰러진 적이 별 조각을 떨군다 (보통 1 · 정예 3 · 보스 10).
  *   버튼을 누르고 내 병력 하나를 누르면, 그 병력이 그 자리에서 forgeTime 초 동안 벼려진다(그동안 맞지 않고 움직이지 않는다).
  *   다 벼려지면 벼림 단계가 하나 오른다. n 단계로 올리는 값은 costPer × n 조각. 단계에는 상한이 없다.
- *   단계마다 최대 체력 +hp, 공격력 +damage (처음 값에 더하기), 몸집 +8%(그림).
+ *   단계마다 최대 체력 +hp, 공격력 +damage (처음 값에 더하기). 겉모습은 forgeStage 세 단계(그림).
  *   3단계 「항성 갑주」 받는 피해 -armor · 6단계 「플레어」 공격마다 맞은 곳 둘레에 불꽃 · 9단계 「태양핵」 쓰러지면 한 번 다시 일어선다.
  *   버튼을 길게 누르면 알아서 고른다: 살아 있는 병력 가운데 단계가 가장 높은 것, 없으면 가장 비싼 것.
  * - 패시브 「유산」: 벼린 병력이 쓰러지면 그 병력에 쓴 조각의 절반을 돌려받는다.
@@ -25,9 +25,11 @@ type SupernovaRun = Extract<UltRun, { kind: 'supernova' }>;
 export const FORGE_GOLD = '#ffc85a';
 export const FORGE_MOLTEN = '#ff7a2a';
 export const FORGE_WHITE = '#fff2d0';
-/** 몸집이 단계마다 커지는 비율 (그림 전용) · 그림으로는 이 단계까지만 커진다 (화면이 가려지지 않게) */
-export const FORGE_SCALE_PER = 0.08;
-export const FORGE_SCALE_MAX_TIER = 15;
+/** 벼림 겉모습 단계 (그림 전용): 0 없음 · 1 (1~3단계) 어깨 금빛 띠 · 2 (4~6) 쇳물 빛·불티 · 3 (7~) 달궈진 몸·무기 불꽃·몸집 +10% */
+export type ForgeStage = 0 | 1 | 2 | 3;
+export const forgeStage = (n: number | undefined): ForgeStage => (!n || n < 1 ? 0 : n <= 3 ? 1 : n <= 6 ? 2 : 3);
+/** 겉모습 단계별 몸집 배율 (그림 전용) */
+export const FORGE_STAGE_SCALE: readonly number[] = [1, 1, 1, 1.1];
 /** 버튼을 누른 곳에서 병력을 고르는 거리 */
 export const FORGE_PICK = 70;
 const BUFF_KEY = 'fxForge';
@@ -185,8 +187,8 @@ function applyTier(s: BattleState, m: ForgeMech, u: UnitState, n: number): void 
   if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
 }
 
-/** 그림용 몸집 배율 */
-export const forgeScale = (u: UnitState): number => 1 + FORGE_SCALE_PER * Math.min(FORGE_SCALE_MAX_TIER, u.forgeEff ?? 0);
+/** 그림용 몸집 배율 (7단계부터 +10%) */
+export const forgeScale = (u: Pick<UnitState, 'forgeEff'>): number => FORGE_STAGE_SCALE[forgeStage(u.forgeEff)];
 
 /* ───────────── 매 틱 ───────────── */
 

@@ -93,7 +93,8 @@ export function makeFornaxUlt(): UltVfx {
         const n = u.forgeEff ?? 0;
         if (n <= 0) continue;
         const k = Math.min(1, n / 10);
-        glows.add(x, g + 0.4, z, 2.2 + 1.6 * k + u.radius * S * 1.4, MOLTEN, 0.22 + 0.4 * k);
+        // 몸에 붙는 벼림 부품(units3d)이 단계를 보여 주므로 발밑 빛은 옅게 (화면이 하얗게 번지지 않게)
+        glows.add(x, g + 0.4, z, 2.2 + 1.6 * k + u.radius * S * 1.4, MOLTEN, 0.12 + 0.22 * k);
         rings.add(x, g + 0.08, z, (u.radius * S * 2.6 + 1.2) * (1 + 0.05 * Math.min(n, 15)), GOLD, 0.25 + 0.35 * k + 0.1 * Math.sin(t * 3 + u.uid), t * 0.4);
         drawStars(u, x, z, ctx.topOf(u) + 0.9, n);
       }
