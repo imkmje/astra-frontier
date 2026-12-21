@@ -59,6 +59,8 @@ import { clearLine, findPath } from './nav';
 import { nodeEtherPerSecond, updateCapture, updateObjectives, updateUpgrades } from './objectives';
 import { chaseReachedExit, updateGoals } from './goals';
 import { refreshUnitStats, resolveForUnit, resolveGlobal } from './stats';
+import { vkPending } from './valkyrieDoc';
+import { rearTarget, srInit, updateSrDoc } from './seraphDoc';
 import type { TimelineSample, Difficulty, UnitOrder,  BattleState, Controller, Id, Loadout, MapPointDef, MissionDef, PointState, Side, StatModifier,
   UnitState, Vec2, WaveDef, WaveForecast,
 } from './types';
@@ -308,6 +310,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
   // 5.8 승천 레벨 (외형·화면 표시용; 수치는 위 수정자로 이미 붙었다)
   const asc = { player: setup.ascension?.main ?? 0, allyAI: ally ? setup.ascension?.ally ?? 0 : 0 };
   if (asc.player > 0 || asc.allyAI > 0) state.ascension = asc;
+  srInit(state); // 세라프 「드론 사출」 교리: 말벌 드론을 생산 목록에서 뺀다
   return { state, ctx };
 }
 
@@ -903,7 +906,7 @@ export function armyCount(s: BattleState): number {
     if (unitById.get(u.defId)?.lifetime && !(queen && u.parentUid === undefined && s.buildable.includes(u.defId))) continue;
     n++;
   }
-  return n;
+  return n + vkPending(s); // 발키리 교리: 궤도에 올라가 있거나 모여 있는 병력도 센다
 }
 
 /** 전장 + 생산 대기열에 있는 이 병종의 수 (maxActive 판정용) */
@@ -1046,7 +1049,9 @@ function acquire(s: BattleState, ctx: BattleCtx, u: UnitState, range: number, st
     }
   }
   // 5.14 울림 말뚝: 사거리 안에 적이 없으면 말뚝 곁의 조금 더 먼 적을 노린다 (테레스)
-  const e = findNearestEnemy(s, u, range) ?? (u.stats.stakeReach ? findStakedEnemy(s, u, range) : null);
+  // 세라프 「후방 타격」 교리: 비행 병력은 사거리 긴 적을 먼저 노린다
+  const rear = u.controller === 'player' && s.loadout.doctrineId === 'sr_docCombined' ? rearTarget(s, u, range) : null;
+  const e = rear ?? findNearestEnemy(s, u, range) ?? (u.stats.stakeReach ? findStakedEnemy(s, u, range) : null);
   u.targetUid = e?.uid ?? null;
   u.targetPointId = null;
   if (!e && structures) {
@@ -1377,6 +1382,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateAlloyIncome(s, ctx, dt);
   updateSalvage(s);
   updateFloatTexts(s, dt);
+  updateSrDoc(s, ctx, dt); // 세라프 교리: 교대 비행·드론 사출
   s.resources.ether += ((ctx.mission.baseEtherPerSecond ?? 0) * resolveGlobal('etherIncome', 1, s.modifiers.player)
     + nodeEtherPerSecond(s, ctx)) * dt;
   updateProduction(s, ctx);
@@ -1461,7 +1467,7 @@ function digs(u: UnitState): boolean { return !!unitById.get(u.defId)?.tunneler;
 function expireSummons(s: BattleState): void {
   for (const u of s.units) {
     const life = unitById.get(u.defId)?.lifetime;
-    if (u.hp > 0 && ((life !== undefined && s.time - u.spawnedAt >= life) || (u.expireAt !== undefined && s.time >= u.expireAt))) {
+    if (u.hp > 0 && ((life !== undefined && !u.noExpire && s.time - u.spawnedAt >= life) || (u.expireAt !== undefined && s.time >= u.expireAt))) { // noExpire: 마그나 「고철 요새」 교리
       u.hp = 0;
       emit(s, 'ring', u.pos, '#9ad8ff', { life: 0.5, size: 30 });
     }

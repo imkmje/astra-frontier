@@ -31,7 +31,7 @@ describe('만렙 20 (4.25)', () => {
       const d = (c.doctrines ?? []).filter((x) => x.unlockLevel === 15);
       expect(d, c.id).toHaveLength(1);
       // 수치 없이 엔진이 직접 처리하는 교리(5.28 개편)는 엔진 코드에 그 id 가 있어야 한다
-      if (d[0].modifiers.length === 0) expect(ENGINE_SRC, d[0].id).toContain(`${d[0].id}:`);
+      if (d[0].modifiers.length === 0) expect(ENGINE_SRC.includes(`${d[0].id}:`) || ENGINE_SRC.includes(`'${d[0].id}'`), d[0].id).toBe(true);
       expect(d[0].description).toContain('대신');
     }
   });

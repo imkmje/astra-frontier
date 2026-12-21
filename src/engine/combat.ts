@@ -24,12 +24,18 @@ import { escortAbsorb } from './drones';
 import { motherShield } from './branDoc';
 import { biomassMul, cocoonCatch, feastOnKill, inRegenCocoon } from './selinDoc';
 import { layEgg } from './archeDoc';
+import { shareTarget, vesHop } from './vespaDoc';
+import { hookOnFire, hookTaken, sharePain } from './sillaDoc';
+import { burnDamageMul, burnPops, burnTimeFor, meltArmor, meltTaken, onBurnStack, onBurnTick, smotherCooldownMul } from './ignaDoc';
+import { riseAt, wearWreck } from './gritDoc';
 import { spawnUnit } from './spawn';
 import { sortieBlocksHit, sortieOnKill, sortieOnLoss } from './sortieFx';
 import { brawlLanded, brawlSwing } from './brawl';
 import { resolveGlobal } from './stats';
 import { blockedAt, navOf } from './nav';
 import { ULT_BOSS_PCT_CAP, ULT_BOSS_PCT_WINDOW, ULT_PCT_HIT_CAP, ULT_PCT_PER, ultContext, ultTuning } from './ultPower';
+import { recallCatch } from './valkyrieDoc';
+import { rearMul } from './seraphDoc';
 
 /** 시뮬레이션 실행 중 바뀌지 않는 참조 정보 */
 export interface BattleCtx {
@@ -117,12 +123,17 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.weightGuard) dmg *= 1 - u.weightGuard;
   // 5.23 신경 실 (실라): 이어진 실 가닥마다 덜 맞는다
   if (u.nerveGuard) dmg *= 1 - u.nerveGuard;
+  // 실라 교리: 아픔 나누기(실 건너 곁 병력이 나눠 받는다) · 얽어매기(실이 걸린 적은 더 아프게)
+  if (u.nerveLinks) dmg = sharePain(s, u, dmg);
+  if (u.slHooks) dmg *= hookTaken(s, u);
   // 5.27 요격망 교리 (볼코바): 곁의 드론이 피해 일부를 대신 맞는다
   if (u.droneHp) dmg = escortAbsorb(s, u, dmg);
   // 5.29 어미의 방패 교리 (브란): 거신 곁의 내 병력이 받는 피해 일부를 거신이 대신 받는다
   if (s.brnShieldOn && u.side === 'player') dmg = motherShield(s, ctx, u, dmg);
   // 5.33 모루 수호자 (포르낙스): 자신은 덜 맞고, 곁의 아군이 받는 피해 일부를 대신 받는다
   if (s.anvilOn && u.side === 'player') dmg = anvilGuard(s, ctx, u, dmg);
+  // 세라프 「후방 타격」 교리: 비행 병력이 사거리 긴 적을 더 세게 친다
+  if (u.side === 'enemy' && attackerUid !== null && attackerUid >= 0 && s.loadout.doctrineId === 'sr_docCombined') dmg *= rearMul(s, u, attackerUid);
   // 5.16 굴절 (미로 굴절 사수): 어지러운 적은 더 아프게 맞는다
   if (u.dazedUntil !== undefined && u.dazedUntil > s.time && attackerUid !== null && attackerUid >= 0) {
     const by = s.units.find((x) => x.uid === attackerUid);
@@ -147,7 +158,10 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
     dmg -= absorbed;
     if (dmg <= 0) { u.hitFlash = 0.08; if (s.scalesOn) scalesFeed(s, u, absorbed, attackerUid); return; }
   }
-  dmg = Math.max(dmg - Math.max(0, u.stats.armor - pierce), dmg * 0.2);
+  // 이그나 「쇠 녹이기」 교리: 화상 겹만큼 장갑이 녹고 더 아프게 맞는다
+  const melt = u.burnUntil !== undefined ? burning(s, u) : 0;
+  if (melt) dmg *= meltTaken(s, u, melt);
+  dmg = Math.max(dmg - Math.max(0, u.stats.armor - pierce - (melt ? meltArmor(s, u, melt) : 0)), dmg * 0.2);
   // 변이 변태 중: 단단한 고치 껍질이 피해를 70% 막는다 (그 대신 움직이지도 쏘지도 못한다)
   if (u.buffs.length && inCocoon(u, s.time)) dmg *= 0.3;
   // 셀린 고치 재생 교리: 생체 병력이 체력 25% 아래로 떨어지면 3초 고치 (맞지 않고 체력을 되찾는다)
@@ -164,6 +178,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
     sound(s, 'duel', u.pos);
     return;
   }
+  // 발키리 「궤도 회수」 교리: 강하 병력이 크게 다치면 쓰러지는 대신 궤도로 끌어올린다
+  if (u.side === 'player' && s.loadout.doctrineId === 'vk_docOrbital' && recallCatch(s, u, dmg)) return;
   // 5.34 야누 쌍둥이: 전장에 선 몸이 쓰러지면 숨은 몸이 그 자리에 나와 계속 싸운다
   if (u.hp - dmg <= 0 && u.twin && s.januOn && januFall(s, u)) return;
   // 5.33 태양핵 (포르낙스 9단계 이상): 한 번 다시 일어선다
@@ -202,6 +218,7 @@ export const GRACE_WAIT = 4;
 
 /** (4.13) 흡혈 회복: 최대 체력을 넘지 않는다 */
 export function drainHeal(s: BattleState, u: UnitState | undefined, amount: number): void {
+  if (u && u.hp > 0 && amount > 0) u = shareTarget(s, u); // 베스파 「생기 나누기」 교리: 곁의 가장 다친 병력에게
   if (!u || u.hp <= 0 || amount <= 0 || u.hp >= u.stats.maxHp) return;
   u.hp = Math.min(u.stats.maxHp, u.hp + amount);
   if (amount >= 4) emit(s, 'spark', u.pos, '#c58bff', { count: 2, speed: 40, life: 0.3, size: 2 });
@@ -229,7 +246,7 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   // 출격 보급품 고급·최상급 규칙 (처치·손실)
   if (s.sortieFx) { if (u.side === 'enemy') sortieOnKill(s, u, def); else if (u.controller === 'player') sortieOnLoss(s, u, def); }
   // 4.75 화상 5겹으로 쓰러진 적은 터지며 곁으로 불이 옮는다
-  if (burning(s, u) >= BURN_MAX) {
+  if (burning(s, u) >= BURN_MAX && burnPops(s, u)) { // 이그나 「열기 장막」 교리: 터지지 않는다
     u.burnStacks = 0;
     const side: Side = u.side === 'enemy' ? 'player' : 'enemy';
     damageArea(s, ctx, side, u.pos, BURN_POP_RADIUS, BURN_POP_DAMAGE, 0.5);
@@ -248,6 +265,7 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
     }
     if (u.echo) return;
     layEgg(s, u); // 아르케 「알 낳기」 교리
+    vesHop(s, ctx, u); // 베스파 「숙주 갈아타기」 교리
     // 4.56 망자의 행진: 최근에 쓰러진 내 병력을 기억한다 (사령관 유닛·건물·소환물 제외, 20초)
     if (def.cost && !def.tags.includes('structure') && !isHeroUnit(u) && def.lifetime === undefined) {
       const g = (s.graves ??= []);
@@ -329,8 +347,10 @@ function leaveWreck(s: BattleState, u: UnitState, who: 'player' | 'allyAI'): voi
   const c = ownerCommander(s, who);
   if (c?.mechanic?.type !== 'reassemble' || u.parentUid !== undefined) return;
   if (!c.units.some((d) => d.id === u.defId)) return;
+  if (wearWreck(s, u, who)) return; // 그리트 「고철 껴입기」 교리: 곁 병력이 잔해를 덧대 입는다
   const w = (ownerState(s, who).wrecks ??= []);
-  w.push({ defId: u.defId, pos: { x: u.pos.x, y: u.pos.y }, at: s.time });
+  const rise = riseAt(s, u, who); // 그리트 「재기동」 교리
+  w.push({ defId: u.defId, pos: { x: u.pos.x, y: u.pos.y }, at: s.time, ...(rise !== undefined ? { rise } : {}) });
   if (w.length > 40) w.shift();
 }
 
@@ -609,6 +629,8 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
   let pj = def.projectile;
   for (const b of u.buffs) if (b.projectile) pj = b.projectile;
   u.cooldown = u.stats.attackCooldown;
+  if (u.burnUntil !== undefined) u.cooldown *= smotherCooldownMul(s, u, burning(s, u)); // 이그나 「열기 장막」 교리
+  hookOnFire(s, u, target); // 실라 「얽어매기」 교리
   u.muzzleFlash = 0.06;
   // 5.15 빛의 서기 (아우레아): 쏠 때마다 곁의 가장 다친 아군을 조금 고친다
   if (pj.mend) mendNearby(s, u, pj.mend);
@@ -941,7 +963,8 @@ export function applyBurn(s: BattleState, u: UnitState, n: number): void {
   const live = u.burnUntil !== undefined && s.time < u.burnUntil ? (u.burnStacks ?? 0) : 0;
   u.burnStacks = Math.min(BURN_MAX, live + Math.max(1, Math.round(n)));
   if (!live) u.burnTick = s.time + BURN_TICK;
-  u.burnUntil = s.time + BURN_TIME;
+  u.burnUntil = s.time + burnTimeFor(s, u, BURN_TIME); // 이그나 「들불」 교리: 빨리 꺼진다
+  onBurnStack(s, u, live, u.burnStacks);
 }
 export function burning(s: BattleState, u: UnitState): number {
   return u.burnUntil !== undefined && s.time < u.burnUntil ? (u.burnStacks ?? 0) : 0;
@@ -954,7 +977,10 @@ function tickBurn(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   u.burnTick = (u.burnTick ?? s.time) + BURN_TICK;
   const n = u.burnStacks ?? 0;
   if (n <= 0) return;
-  damageUnit(s, ctx, u, BURN_DPS * n * BURN_TICK, null, 999);
+  damageUnit(s, ctx, u, BURN_DPS * n * BURN_TICK * burnDamageMul(s, u), null, 999);
+  // 이그나 교리: 열기 장막(느려짐)·쇠 녹이기(쇳물)·들불(곁으로 옮는다)
+  const spread = u.hp > 0 ? onBurnTick(s, u, n) : null;
+  if (spread) applyBurn(s, spread, 1);
   emit(s, 'ember', u.pos, n >= BURN_MAX ? '#ffd24a' : BURN_COLOR, { count: 1 + (n >> 1), speed: 30, life: 0.5, size: 2 + n * 0.4, dir: -Math.PI / 2, spread: 1.2 });
 }
 

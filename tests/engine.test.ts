@@ -299,13 +299,12 @@ describe('1.4: 사령관 교리', () => {
   }).state;
 
   it('레벨이 모자라면 기본 패시브, 되면 교리로 바뀐다', () => {
+    const base = commanders.find((c) => c.id === 'valkyrie07')!.passive.modifiers;
     const low = make('valkyrie07', 'vk_docOrbital', 5);
     expect(low.loadout.doctrineId).toBeUndefined();
-    expect(low.modifiers.player.some((m) => m.stat === 'skillCooldown' && m.value === -0.2)).toBe(false);
+    for (const m of base) expect(low.modifiers.player.filter((x) => x === m).length).toBe(1);
     const ok = make('valkyrie07', 'vk_docOrbital', 6);
     expect(ok.loadout.doctrineId).toBe('vk_docOrbital');
-    expect(ok.modifiers.player.some((m) => m.stat === 'skillCooldown' && m.value === -0.2)).toBe(true);
-    const base = commanders.find((c) => c.id === 'valkyrie07')!.passive.modifiers;
     for (const m of base) expect(ok.modifiers.player.filter((x) => x === m).length).toBe(0);
   });
 

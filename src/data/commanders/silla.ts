@@ -44,15 +44,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'nerveLink', op: 'add', value: 0.04 }],
   },
   doctrines: [
-    { id: 'sl_docWide', name: '넓은 그물 교리', unlockLevel: 6,
-      description: '신경 실 대신: 실이 60 더 멀리(220) 닿지만, 실 한 가닥마다 받는 피해가 3%만 줄어듭니다(최대 -12%).',
-      modifiers: [{ stat: 'nerveLink', op: 'add', value: 0.03 }, { stat: 'nerveReach', op: 'add', value: 60 }] },
-    { id: 'sl_docThick', name: '굵은 실 교리', unlockLevel: 10,
-      description: '신경 실 대신: 실 한 가닥마다 받는 피해가 5% 줄지만(최대 -20%), 실라의 병력 공격력 -10%.',
-      modifiers: [{ stat: 'nerveLink', op: 'add', value: 0.05 }, { stat: 'attackDamage', op: 'mul', value: -0.1, filter: SL }] },
-    { id: 'sl_docPulse', name: '맥박 교리', unlockLevel: 15,
-      description: '신경 실 대신: 실 한 가닥마다 받는 피해가 2%만 줄지만(최대 -8%), 실을 타고 흐르는 맥박에 실라의 병력 공격 속도 +12%.',
-      modifiers: [{ stat: 'nerveLink', op: 'add', value: 0.02 }, { stat: 'attackCooldown', op: 'mul', value: -0.12, filter: SL }] },
+    // 셋 다 실은 그대로 잇고, 실이 하는 일이 바뀐다 (src/engine/sillaDoc.ts)
+    { id: 'sl_docWide', name: '아픔 나누기 교리', unlockLevel: 6,
+      description: '신경 실 대신: 실 가닥마다 덜 맞는 효과가 없습니다. 그 대신 실로 이어진 병력이 맞으면 피해의 절반을 실 건너 곁의 병력들이 나눠 받고, 실을 건너는 동안 그 몫의 4분의 1이 사라집니다(체력 30% 아래인 병력은 나눠 받지 않음). 한 병력에 몰린 공격을 무리가 함께 버팁니다.',
+      modifiers: [{ stat: 'nerveLink', op: 'add', value: 0.04 }] },
+    { id: 'sl_docThick', name: '얽어매기 교리', unlockLevel: 10,
+      description: '신경 실 대신: 실 가닥마다 덜 맞는 효과가 없습니다. 그 대신 실라의 병력이 공격한 적에게 실이 3초 걸립니다. 서로 다른 병력의 실이 한 가닥 걸릴 때마다 그 적은 누구에게 맞든 피해 +6%, 이동 속도 -8%(5가닥까지, 피해 +30%·이동 -40%). 한 적을 여럿이 함께 노리세요.',
+      modifiers: [{ stat: 'nerveLink', op: 'add', value: 0.04 }] },
+    { id: 'sl_docPulse', name: '번개 실 교리', unlockLevel: 15,
+      description: '신경 실 대신: 실에 늘 약한 번개가 흘러 실 위를 지나거나 걸친 적이 초당 10 피해를 받습니다(장갑 4 무시). 실이 60 더 멀리(220) 닿지만, 실 한 가닥마다 받는 피해는 2%만 줄어듭니다(최대 -8%). 병력을 넓게 펼쳐 울타리를 치세요.',
+      modifiers: [{ stat: 'nerveLink', op: 'add', value: 0.02 }, { stat: 'nerveReach', op: 'add', value: 60 }] },
   ],
   units: [
     {

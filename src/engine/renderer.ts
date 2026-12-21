@@ -21,6 +21,8 @@ import { resolveGlobal } from './stats';
 import { BANISH_FX_TIME } from './rift';
 import { EJECT_SURVIVE, SHIELD_R } from './branDoc';
 import { EGG_HATCH, arcDoctrine, creepGrowing, creepRadiusOf } from './archeDoc';
+import { slDoctrine } from './sillaDoc';
+import { vesDoctrine } from './vespaDoc';
 import { underHud } from './types';
 
 
@@ -1789,6 +1791,7 @@ function drawNerve(
     byUid ??= new Map(state.units.filter((u) => u.hp > 0).map((u) => [u.uid, u]));
     const sync = (net.syncUntil ?? -1) > state.time;
     const live = sync || (net.netUntil ?? -1) > state.time;
+    const hum = !live && who === 'player' && slDoctrine(state) === 'pulse'; // 번개 실 교리: 늘 약한 번개
     const e = net.edges;
     const max = (live ? NERVE_BOLT_MAX : NERVE_DRAW_MAX) * 2;
     const frame = Math.floor(state.time * 18);
@@ -1798,6 +1801,15 @@ function drawNerve(
       const a = project(ua.pos.x, ua.pos.y, 0.6), b = project(ub.pos.x, ub.pos.y, 0.6);
       if (!a || !b || (off(a) && off(b))) continue;
       drawn += 2;
+      if (hum) {
+        // 번개 실 교리: 옅은 금빛 테 위로 진주빛 실이 가늘게 떨린다
+        const o = jit(frame + i, 1) * 3;
+        ctx.globalAlpha = 0.16; ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo((a.x + b.x) / 2 + o, (a.y + b.y) / 2 + o, b.x, b.y); ctx.stroke();
+        ctx.globalAlpha = (frame + i) % 5 === 0 ? 0.75 : 0.42; ctx.strokeStyle = '#f6f2e8'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.quadraticCurveTo((a.x + b.x) / 2 + o, (a.y + b.y) / 2 + o, b.x, b.y); ctx.stroke();
+        continue;
+      }
       if (!live) {
         // 평소: 가는 진주빛 실 한 올 (살짝 처진 곡선)
         ctx.globalAlpha = 0.16;
@@ -1829,6 +1841,66 @@ function drawNerve(
     }
   }
   ctx.globalAlpha = 1;
+}
+
+/** 실라 「얽어매기」 교리: 적에게 걸린 실 (친 병력 → 적, 진주빛 팽팽한 선). 적 곁에 가닥 수만큼 작은 매듭 */
+function drawSlHooks(
+  ctx: CanvasRenderingContext2D, state: BattleState, vp: Viewport,
+  project: (x: number, y: number, h: number) => { x: number; y: number } | null,
+): void {
+  let byUid: Map<number, UnitState> | null = null;
+  let drawn = 0;
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (const u of state.units) {
+    const h = u.slHooks;
+    if (!h?.length || u.hp <= 0 || drawn > 80) continue;
+    const q = project(u.pos.x, u.pos.y, 0.8);
+    if (!q || q.x < -60 || q.y < -60 || q.x > vp.width + 60 || q.y > vp.height + 60) continue;
+    byUid ??= new Map(state.units.filter((x) => x.hp > 0 && x.controller === 'player').map((x) => [x.uid, x]));
+    let n = 0;
+    for (let i = 0; i < h.length; i += 2) {
+      const left = h[i + 1] - state.time;
+      if (left <= 0) continue;
+      const a = byUid.get(h[i]);
+      const p = a ? project(a.pos.x, a.pos.y, 0.6) : null;
+      if (!p) continue;
+      n++; drawn++;
+      ctx.globalAlpha = 0.25 + 0.4 * Math.min(1, left / 1.5);
+      ctx.strokeStyle = '#f4f0e6'; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
+    }
+    if (n > 0) {
+      // 걸린 가닥 수만큼 적 둘레에 작은 진주빛 매듭
+      const k = Math.min(5, n);
+      ctx.globalAlpha = 0.9; ctx.fillStyle = '#f4f0e6';
+      for (let j = 0; j < k; j++) {
+        const ang = state.time * 1.5 + (j / k) * Math.PI * 2;
+        ctx.beginPath(); ctx.arc(q.x + Math.cos(ang) * 11, q.y + Math.sin(ang) * 6, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+  ctx.restore();
+}
+
+/** 베스파 「길들인 숙주」 교리: 풀리지 않는 숙주 머리 위에 분홍 고리 (넘쳐서 곧 풀리는 숙주는 깜박인다) */
+function drawTamed(
+  ctx: CanvasRenderingContext2D, state: BattleState, vp: Viewport,
+  project: (x: number, y: number, h: number) => { x: number; y: number } | null,
+  topOf: (u: UnitState) => number,
+): void {
+  ctx.save();
+  ctx.strokeStyle = '#ff8fc8'; ctx.lineWidth = 1.6;
+  for (const u of state.units) {
+    if (u.hp <= 0 || u.vesHost !== 'tame') continue;
+    if (u.expireAt !== undefined && Math.floor(state.time * 6) % 2 === 1) continue;
+    const q = project(u.pos.x, u.pos.y, topOf(u) + 0.4);
+    if (!q || q.x < -40 || q.y < -40 || q.x > vp.width + 40 || q.y > vp.height + 40) continue;
+    const r = Math.max(7, Math.min(16, u.radius * 0.7));
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath(); ctx.ellipse(q.x, q.y - 4, r, r * 0.4, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.restore();
 }
 
 /** 5.22 집결 중이면 그 쪽 병력의 드론은 떠나 있다 (그림용: 상태를 바꾸지 않는다) */
@@ -1983,6 +2055,8 @@ export function renderScreenOverlay(
   // 5.22 볼코바 드론·레이저는 3D 장면(render3d/droneFlock)이 그린다
   // 5.23 신경 실 (실라): 평소엔 아주 옅은 진주빛 실, 번개 그물·동기화 중엔 금빛 테를 두른 진주빛 번개
   if (state.nerve) drawNerve(ctx, state, vp, project);
+  if (state.loadout.mainCommanderId === 'silla' && slDoctrine(state) === 'hook') drawSlHooks(ctx, state, vp, project);
+  if (state.loadout.mainCommanderId === 'vespa' && vesDoctrine(state) === 'tame') drawTamed(ctx, state, vp, project, topOf);
   if (state.floatTexts.length) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     for (const f of state.floatTexts) {

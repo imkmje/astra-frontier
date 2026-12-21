@@ -53,15 +53,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.06, filter: MAG }],
   },
   doctrines: [
-    { id: 'mag_docHaul', name: '견인 교리', unlockLevel: 6,
-      description: '고물상 장부 대신: 마그나의 병력 이동 속도 +10%.',
-      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.1, filter: MAG }] },
-    { id: 'mag_docForge', name: '용광로 교리', unlockLevel: 10,
-      description: '고물상 장부 대신: 마그나의 병력 공격력 +8%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08, filter: MAG }] },
-    { id: 'mag_docMagnet', name: '강자성 교리', unlockLevel: 15,
-      description: '고물상 장부 대신: 고철 회수가 15%에서 30%로 늘고, 마그나의 병력 장갑 +1.',
-      modifiers: [{ stat: 'scrapRefund', op: 'add', value: 0.15, filter: MAG }, { stat: 'armor', op: 'add', value: 1, filter: MAG }] },
+    // 교리 개편: 수치 대신 거대 자석이 하는 일이 바뀐다 (규칙은 engine/magnaDoc.ts, id 로 갈라 넣는다)
+    { id: 'mag_docHaul', name: '고철 요새 교리', unlockLevel: 6,
+      description: '고물상 장부 대신: 자석이 세운 고철 포탑·벽이 40초 뒤 무너지지 않고 부서질 때까지 남습니다(한 번에 6개까지, 넘으면 가장 오래된 것부터 무너짐). 그 대신 적 중장갑을 끌어오지 않습니다. 한자리에 요새를 쌓아 올리세요.',
+      modifiers: [] },
+    { id: 'mag_docForge', name: '끌어모으기 교리', unlockLevel: 10,
+      description: '고물상 장부 대신: 자석이 아무것도 세우지 않습니다. 그 대신 둘레(320)의 적을 모두(보스·시설 제외) 가운데로 끌어와 1.5초 묶고, 40 + 빨아들인 쇳덩이 무게마다 8(최대 +160) 피해를 줍니다. 충전 40초 → 28초. 뭉친 적을 압착 기중기와 고철 낙하로 짓누르세요.',
+      modifiers: [] },
+    { id: 'mag_docMagnet', name: '거인 조립 교리', unlockLevel: 15,
+      description: '고물상 장부 대신: 자석이 포탑·벽 대신 고철 거인을 세웁니다(1기, 쇳덩이 무게 12마다 1기 더, 최대 2기). 거인은 체력 70%로 서서 15초 동안 싸우고 무너집니다. 그 대신 고물 게가 5기 모여도 합쳐지지 않고, 자석 충전이 40초에서 48초로 느려집니다.',
+      modifiers: [] },
   ],
   units: [
     {

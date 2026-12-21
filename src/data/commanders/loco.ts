@@ -48,17 +48,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'steamRepair', op: 'add', value: 0.005 }],
   },
   doctrines: [
-    { id: 'lc_docWide', name: '넓은 증기 교리', unlockLevel: 6,
-      description: '증기 정비 대신: 선로에서 250 안까지 고쳐지지만, 초당 최대 체력의 0.35%만 되찾습니다.',
-      modifiers: [{ stat: 'steamRepair', op: 'add', value: 0.0035 }, { stat: 'steamReach', op: 'add', value: 100 }] },
-    { id: 'lc_docArmored', name: '장갑 열차 교리', unlockLevel: 10,
-      description: '증기 정비 대신: 선로 곁 정비가 초당 0.3%로 줄지만, 무장 열차의 최대 체력 +40%, 공격력 +25%.',
-      modifiers: [{ stat: 'steamRepair', op: 'add', value: 0.003 },
-        { stat: 'maxHp', op: 'mul', value: 0.4, filter: { unitIds: ['lc_train'] } }, { stat: 'attackDamage', op: 'mul', value: 0.25, filter: { unitIds: ['lc_train'] } }] },
-    { id: 'lc_docExpress', name: '급행 교리', unlockLevel: 15,
-      description: '증기 정비 대신: 선로 곁 정비가 초당 0.25%로 줄지만, 로코의 병력 이동 속도 +8%, 공격 속도 +8%.',
-      modifiers: [{ stat: 'steamRepair', op: 'add', value: 0.0025 },
-        { stat: 'moveSpeed', op: 'mul', value: 0.08, filter: LC }, { stat: 'attackCooldown', op: 'mul', value: -0.08, filter: LC }] },
+    // 교리 개편: 수치 대신 선로와 열차를 쓰는 방식이 바뀐다 (규칙은 engine/locoDoc.ts, id 로 갈라 넣는다)
+    { id: 'lc_docWide', name: '열차포 교리', unlockLevel: 6,
+      description: '증기 정비 대신: 무장 열차가 오가지 않고 선로 한가운데로 가 멈춰 서서 포대가 됩니다(사거리 160 → 240). 선로 곁(150)의 내 병력은 받는 피해 -10%. 그 대신 선로 곁 이동 속도는 빨라지지 않습니다. 지킬 곳에 선로를 까세요.',
+      modifiers: [] },
+    { id: 'lc_docArmored', name: '돌격 열차 교리', unlockLevel: 10,
+      description: '증기 정비 대신: 무장 열차가 쏘지 않고 1.6배 빠르게 달리며 길을 막는 적을 들이받습니다. 130 피해를 주고 선로 옆으로 밀쳐 0.5초 넘어뜨립니다(보스·시설은 피해만, 같은 적은 1.5초에 한 번). 적 무리를 가로질러 선로를 까세요.',
+      modifiers: [] },
+    { id: 'lc_docExpress', name: '수송 열차 교리', unlockLevel: 15,
+      description: '증기 정비 대신: 선로가 깔려 있는 동안 새로 뽑은 병력이 기지가 아니라 선로의 먼 끝(기지에서 먼 쪽)에서 열차에서 내립니다. 선로를 싸움터 가까이 깔아 두면 병력이 곧장 앞줄에 닿습니다.',
+      modifiers: [] },
   ],
   units: [
     {

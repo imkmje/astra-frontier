@@ -20,6 +20,7 @@ import { exitUnit, liveTraps, swallowable } from './rift';
 import { corrodedFoes, corrodeStacks, releaseChain } from './corrode';
 import { swarmUnit } from './drones';
 import { edgeCount, foesNearNet, netOn, releaseNet } from './nerve';
+import { PULL_MORE, magDocOf, pullAllTargets } from './magnaDoc';
 import { layTrack, railDist2, railStartValid, trackOf, trainOf } from './railway';
 import { verdictCandidates } from './verdict';
 import { autoForgeTarget, forgeCostOf, forgeUnit } from './forge';
@@ -29,6 +30,7 @@ import { planShed } from './shed';
 import { planMirror } from './mirror';
 import { planGarden } from './garden';
 import { fortissimoReady, movementOf, playFortissimo, switchMovement, tonicaUnits, type Movement } from './tempo';
+import { astDoctrine } from './asterDoc';
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const centroid = (us: UnitState[]): Vec2 => ({
@@ -145,8 +147,9 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       const fighting = mine.filter((u) => enemyNear(s, u.pos, 320));
       if (fighting.length < 3) return false;
       let best: Vec2 | null = null, n = -1;
+      const pullAll = magDocOf(s, who) === 'pull'; // 마그나 「끌어모으기」 교리: 끌려올 적이 많은 곳
       for (const u of fighting) {
-        const k = scrapIn(s, u.pos, m.radius, who).reduce((a, p) => a + p.n, 0) + magnetPullable(s, u.pos, m.pullRadius).length * 3;
+        const k = scrapIn(s, u.pos, m.radius, who).reduce((a, p) => a + p.n, 0) + (pullAll ? pullAllTargets(s, u.pos, m.pullRadius + PULL_MORE).length * 2 : magnetPullable(s, u.pos, m.pullRadius).length * 3);
         if (k > n) { n = k; best = u.pos; }
       }
       return use(best) || use(centroid(fighting));
@@ -326,6 +329,8 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       if (power >= m.shield.cost && fighting.length >= 4 && fighting.some((u) => u.hp < u.stats.maxHp * 0.5) && !s.effects.some((e) => e.effect.kind === 'barrier' && e.side === 'player' && !e.done)) {
         if (pick('shield', centroid(fighting))) return true;
       }
+      // 아스테르 「함선 증원」 교리: 방어막 말고는 동력을 아껴 증원을 부른다
+      if (who === 'player' && astDoctrine(s) === 'fleet') return false;
       if (power >= m.supply.cost && hurt.length >= 3) {
         let best: Vec2 | null = null, n = 0;
         for (const u of hurt) { const k = hurt.filter((o) => d2(o.pos, u.pos) < m.supply.radius ** 2).length; if (k > n) { n = k; best = u.pos; } }

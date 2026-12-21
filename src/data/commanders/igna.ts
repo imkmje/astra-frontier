@@ -52,15 +52,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.08, filter: IGN }, { stat: 'attackDamage', op: 'mul', value: 0.06, filter: IGN }],
   },
   doctrines: [
-    { id: 'ign_docBellows', name: '풀무 교리', unlockLevel: 6,
-      description: '달군 쇠 대신: 이그나의 병력 공격 속도 +10%.',
-      modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.1, filter: IGN }] },
-    { id: 'ign_docSpread', name: '번지는 불 교리', unlockLevel: 10,
-      description: '달군 쇠 대신: 모든 아군 병력이 맞힌 적에게 화상 1겹을 쌓습니다. 이그나의 병력 공격력 -6%.',
-      modifiers: [{ stat: 'burn', op: 'add', value: 1 }, { stat: 'attackDamage', op: 'mul', value: -0.06, filter: IGN }] },
-    { id: 'ign_docAnvil', name: '모루 교리', unlockLevel: 15,
-      description: '달군 쇠 대신: 이그나의 병력 최대 체력 +18%, 장갑 +1.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.18, filter: IGN }, { stat: 'armor', op: 'add', value: 1, filter: IGN }] },
+    // 셋 다 수정자가 없다: 달군 쇠가 꺼지고 엔진이 화상 규칙을 바꾼다 (src/engine/ignaDoc.ts)
+    { id: 'ign_docBellows', name: '열기 장막 교리', unlockLevel: 6,
+      description: '달군 쇠 대신: 화상 입은 적은 숨이 막혀 겹마다 이동 속도 -6%, 공격 속도 -6%(5겹이면 -30%). 그 대신 화상 5겹으로 쓰러진 적이 터지지 않아 곁으로 불이 옮지 않습니다. 넓게 불을 붙여 적을 붙잡아 두세요.',
+      modifiers: [] },
+    { id: 'ign_docSpread', name: '들불 교리', unlockLevel: 10,
+      description: '달군 쇠 대신: 화상 3겹 이상 타는 적은 1초마다 곁(90)의 적 하나(화상이 가장 적은 것)에게 불을 1겹 옮깁니다. 옮겨붙은 불도 다시 번집니다. 그 대신 화상이 빨리 꺼집니다(다시 맞지 않으면 3초 → 2초). 쉬지 않고 몰아붙이세요.',
+      modifiers: [] },
+    { id: 'ign_docAnvil', name: '쇠 녹이기 교리', unlockLevel: 15,
+      description: '달군 쇠 대신: 화상이 적의 쇠를 녹여 겹마다 장갑 -1, 받는 피해 +4%(5겹이면 장갑 -5, 피해 +20%). 누가 치든 통합니다. 그 대신 화상 자체 피해는 절반입니다. 두꺼운 기갑과 보스를 녹이세요.',
+      modifiers: [] },
   ],
   units: [
     {

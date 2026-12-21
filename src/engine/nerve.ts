@@ -13,6 +13,7 @@ import { type BattleCtx, damageUnit } from './combat';
 import { addShake, emit, sound } from './fx';
 import { mechanicOf, mstate } from './mechanics';
 import type { BattleState, CommanderMechanic, MechanicOwner, NerveNet, UnitState } from './types';
+import { guardMul, pulseDps } from './sillaDoc';
 
 export type NetMech = Extract<CommanderMechanic, { type: 'lightningNet' }>;
 
@@ -184,10 +185,11 @@ export function updateNerve(s: BattleState, ctx: BattleCtx): void {
     const sync = syncOn(s, who);
     const { edges, links } = linkNodes(nodes, sync);
     net.edges = edges;
+    const gm = guardMul(s, who); // 실라 교리: 아픔 나누기·얽어매기는 덜 맞는 효과가 없다
     for (const u of nodes) {
       const n = links.get(u.uid) ?? 0;
       u.nerveLinks = n || undefined;
-      u.nerveGuard = n ? n * (u.stats.nerveLink ?? 0) : undefined;
+      u.nerveGuard = n && gm ? n * (u.stats.nerveLink ?? 0) * gm : undefined;
     }
     // 실이 끊긴 병력(실라의 병력이 아니게 됐거나 틈에 갇힘)은 감소를 잃는다
     if (had) for (const u of s.units) if (u.controller === who && u.nerveGuard && !links.has(u.uid)) { u.nerveGuard = undefined; u.nerveLinks = undefined; }
@@ -199,6 +201,10 @@ export function updateNerve(s: BattleState, ctx: BattleCtx): void {
       const width = net.netWidth ?? m?.width ?? 18;
       const mul = sync ? (net.syncMul ?? 2) : 1;
       zapNet(s, ctx, who, dps * NERVE_EVERY * mul, width);
+    } else if (net.edges.length) {
+      // 실라 「번개 실」 교리: 실이 늘 약한 번개를 띤다
+      const hum = pulseDps(s, who);
+      if (hum > 0) zapNet(s, ctx, who, hum * NERVE_EVERY, netMech(s, who)?.width ?? 18);
     }
     if (net.syncUntil !== undefined && s.time >= net.syncUntil + 1) { net.syncUntil = undefined; net.syncMul = undefined; }
   }

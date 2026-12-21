@@ -82,6 +82,8 @@ import { refreshUnitStats, resolveGlobal } from './stats';
 import { burnArea, startEffect } from './effects';
 import { blockedAt, navOf } from './nav';
 import { heroGuard, isHeroUnit } from './hero';
+import { updateVkDoc, vkDoctrine, vkDropProduced, vkLanded } from './valkyrieDoc';
+import { FLEET_COMBAT, astDocOf, updateAstDoc } from './asterDoc';
 import { HEAT_COLOR, HEAT_SEC, STALL_SEC, VENT_HEAL, VENT_MIN, WING, WING_OD, heatK, landSuitDrops, lxDocOf, scaleMods, setWing, stallSuit } from './lennoxDoc';
 import { updateBrawl, useGrab } from './brawl';
 import { ambushTargets, bloodTrail, digMouth, emergeProduced, greatBurrow, markAmbush, raiseTentacle, raiseTentacles, tunnelDetour, updateBurrow, updateBurrowNet } from './deep';
@@ -93,7 +95,10 @@ import { releaseChain, updateChain } from './corrode';
 import { updateRegenCocoons } from './selinDoc';
 import { assembleSwarm, swarmUnit } from './drones';
 import { netOn, releaseNet } from './nerve';
-import { pickRail, railStartValid, updateRailway } from './railway';
+import { grtDocOf, grtRechargeMul, mineWrecks, riseWrecks } from './gritDoc';
+import { pickRail, railStartValid, trackOf, updateRailway } from './railway';
+import { ferryProduced } from './locoDoc';
+import { PULL_DIST, PULL_MORE, PULL_STUN, buildGolems, fortify, magDocOf, magRechargeMul, mergeBlocked, pullAllTargets, pullHurt } from './magnaDoc';
 import { markVerdict, updateVerdictMech, updateVerdicts, verdictTarget } from './verdict';
 import { updateRound, updateTempo } from './tempo';
 import { FORGE_PICK, forgeAt, forgeCostOf, forgeTargetAt, updateForge } from './forge';
@@ -117,6 +122,7 @@ export { MUTATION_KEY };
 import { CRACK_AT as MORPH_CRACK } from './morph';
 import { descentLanding, startDescent, updateDescent } from './exmachina';
 import { arcDocOf, creepMods, creepRadiusOf, hatchEggs, nestBroodCap } from './archeDoc';
+import { hostRechargeMul, onHostTaken } from './vespaDoc';
 
 /** who 의 사령관 고유 장치 정의 (AI 아군이 없으면 undefined) */
 export function mechanicOf(s: BattleState, who: MechanicOwner = 'player'): CommanderMechanic | undefined {
@@ -643,7 +649,7 @@ function mutateUnits(s: BattleState, targets: UnitState[], modifiers: StatModifi
   }
 }
 
-function takeOver(s: BattleState, ctx: BattleCtx, targets: UnitState[], modifiers: StatModifier[], duration: number, who: MechanicOwner): number {
+export function takeOver(s: BattleState, ctx: BattleCtx, targets: UnitState[], modifiers: StatModifier[], duration: number, who: MechanicOwner, hop = false): number {
   let n = 0;
   for (const e of targets) {
     const ratio = Math.max(0.05, e.hp / Math.max(1, e.stats.maxHp));
@@ -659,6 +665,7 @@ function takeOver(s: BattleState, ctx: BattleCtx, targets: UnitState[], modifier
     const def = unitById.get(c.defId);
     if (def) refreshUnitStats(c, def, s.modifiers[who], s.time);
     c.hp = c.stats.maxHp * ratio; c.shield = 0;
+    if (who === 'player') onHostTaken(s, c, hop); // 베스파 교리: 숙주 갈아타기·길들인 숙주
     emit(s, 'ring', at, HOST_COLOR, { life: 0.6, size: c.radius * 3.4 });
     emit(s, 'smoke', at, '#7a2a55', { count: 6, speed: 60, life: 1, size: c.radius, drag: 1 });
     n++;
@@ -868,7 +875,10 @@ export function tryDropProduced(s: BattleState, unitId: Id, who: MechanicOwner =
   const def = unitById.get(unitId);
   if (m?.type === 'spawnNest' && def?.tags.includes('bio')) return hatchAtNest(s, unitId, who);
   if (m?.type === 'burrowNet') return emergeProduced(s, unitId, who, home);
+  if (m?.type === 'railway') return ferryProduced(s, unitId, who, home, trackOf(s, who)); // 로코 「수송 열차」 교리
   const b = mstate(s, who).beacon;
+  // 발키리 교리 (일제 강하·직격 강하): 플레이어 주력만
+  if (who === 'player' && m?.type === 'dropBeacon' && def?.deployMode === 'dropPod' && vkDoctrine(s) && vkDropProduced(s, m, unitId)) return true;
   if (m?.type !== 'dropBeacon' || def?.deployMode !== 'dropPod' || !b) return false;
   const pos = { x: b.x + randRange(s, -40, 40), y: b.y + randRange(s, -40, 40) };
   s.drops.push({ unitId, pos, at: s.time + m.dropDelay, total: m.dropDelay, ...(who === 'player' ? {} : { who }) });
@@ -876,6 +886,9 @@ export function tryDropProduced(s: BattleState, unitId: Id, who: MechanicOwner =
 }
 
 function landDrops(s: BattleState, ctx: BattleCtx): void {
+  // 발키리 교리: 궤도에 올라간 병사·모인 일제 강하를 내린다
+  const vm = mechanicOf(s, 'player');
+  if (vm?.type === 'dropBeacon' && vkDoctrine(s)) updateVkDoc(s, ctx, vm);
   if (!s.drops.length) return;
   const keep: typeof s.drops = [];
   for (const d of s.drops) {
@@ -893,6 +906,7 @@ function landDrops(s: BattleState, ctx: BattleCtx): void {
     if (!u) continue;
     damageArea(s, ctx, 'player', pos, m.impactRadius, m.impactDamage, 1, u.uid);
     explosionFx(s, pos, m.impactRadius, ctx.theme.player);
+    if (d.vk) vkLanded(s, ctx, d, u);
   }
   s.drops = keep;
 }
@@ -1004,13 +1018,13 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'rewind') { recharge(m.recharge); recordHistory(s, m, who, dt); }
     if (m.type === 'raiseDead') updateRaise(s, m, who);
     if (m.type === 'magnet') {
-      recharge(m.recharge);
+      recharge(m.recharge * magRechargeMul(s, who)); // 마그나 「끌어모으기」 교리: 충전이 빠르다
       if (st.scrap?.length && st.scrap[0].at + m.scrapLife < s.time) st.scrap = st.scrap.filter((p) => p.at + m.scrapLife >= s.time);
     }
     if (m.type === 'eclipse') { if (!activeEclipse(s, who)) recharge(m.recharge); updateEclipse(s, m, who, dt); }
     if (m.type === 'blizzard') { if (!activeBlizzard(s, who)) recharge(m.recharge); updateBlizzard(s, m, who, dt); }
     if (m.type === 'iceHunt') { if (!activeHunt(s, who)) recharge(m.recharge); updateHunt(s, m, who, dt); }
-    if (m.type === 'hostTakeover') recharge(m.recharge);
+    if (m.type === 'hostTakeover') recharge(m.recharge * hostRechargeMul(s, who)); // 베스파 「길들인 숙주」 교리: 더 오래
     if (m.type === 'burrowNet') { recharge(m.recharge); updateBurrowNet(s, ctx, m, who, dt); }
     if (m.type === 'ambushMark') recharge(m.recharge);
     if (m.type === 'tentacle') recharge(m.recharge);
@@ -1055,7 +1069,9 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'tideSpring') { if (!activeSpring(s, who)) recharge(m.recharge); updateSpring(s, ctx, m, who, dt); }
     if (m.type === 'furnace') { if (!activeFurnace(s, who)) recharge(m.recharge); updateFurnace(s, ctx, m, who, dt); }
     if (m.type === 'reassemble') {
-      recharge(m.recharge);
+      recharge(m.recharge * grtRechargeMul(s, who)); // 그리트 「재기동」 교리: 충전이 느리다
+      if (st.wrecks?.length && grtDocOf(s, who) === 'rise') st.wrecks = riseWrecks(s, who, st.wrecks);
+      if (st.wrecks?.length && grtDocOf(s, who) === 'mine') st.wrecks = mineWrecks(s, ctx, st.wrecks, dt); // 「고철 지뢰」 교리
       // 오래된 잔해는 녹슬어 사라진다
       if (st.wrecks?.length && st.wrecks[0].at + m.wreckLife < s.time) {
         st.wrecks = st.wrecks.filter((w) => w.at + m.wreckLife >= s.time);
@@ -1266,10 +1282,12 @@ function fireMagnet(s: BattleState, ctx: BattleCtx, m: MagnetMech, pos: Vec2, wh
     if (who === 'player') gain(s, 'salvage', amount, pos); else if (s.ally) s.ally.alloy += amount;
   }
   // 2) 고철 포탑·벽: 가운데와 뒤쪽에 포탑, 적 쪽 앞줄에 벽
-  const n = magnetBuilds(m, scrap);
+  //    마그나 교리: 끌어모으기는 아무것도, 거인 조립은 포탑·벽 대신 고철 거인을 세운다 (magnaDoc.ts)
+  const doc = magDocOf(s, who);
+  const n = doc === 'pull' || doc === 'golem' ? 0 : magnetBuilds(m, scrap);
   const foe = nearestFoe(s, pos);
   const face = foe ? Math.atan2(foe.pos.y - pos.y, foe.pos.x - pos.x) : 0;
-  let builds = 0;
+  let builds = doc === 'golem' ? buildGolems(s, pos, scrap, face, who, (p) => blockedAtPos(ctx, p)) : 0;
   for (let i = 0; i < n; i++) {
     const wall = i % 2 === 1;
     const k = Math.floor(i / 2);
@@ -1282,25 +1300,30 @@ function fireMagnet(s: BattleState, ctx: BattleCtx, m: MagnetMech, pos: Vec2, wh
     const u = spawnUnit(s, wall ? m.wallId : m.turretId, 'player', 'defense', at);
     if (!u) continue;
     u.facing = u.turretAngle = face;
+    if (doc === 'fort') fortify(s, u); // 「고철 요새」: 무너지지 않는다
     builds++;
     emit(s, 'smoke', at, '#5a4a3a', { count: 5, speed: 60, life: 1, size: u.radius, drag: 1 });
     emit(s, 'spark', at, MAGNET_COLOR, { count: 8, speed: 120, life: 0.5, size: 3, drag: 2 });
   }
-  // 3) 적 중장갑을 끌어와 묶는다
+  // 3) 적 중장갑을 끌어와 묶는다 (「고철 요새」는 끌지 않고, 「끌어모으기」는 둘레의 적을 모두 끌어와 다치게 한다)
   let pulled = 0;
-  for (const u of magnetPullable(s, pos, m.pullRadius)) {
+  const pullR = doc === 'pull' ? m.pullRadius + PULL_MORE : m.pullRadius;
+  const targets = doc === 'fort' ? [] : doc === 'pull' ? pullAllTargets(s, pos, pullR) : magnetPullable(s, pos, m.pullRadius);
+  const pullDist = doc === 'pull' ? PULL_DIST : m.pullDistance, stun = doc === 'pull' ? PULL_STUN : m.stun;
+  for (const u of targets) {
     const dx = pos.x - u.pos.x, dy = pos.y - u.pos.y;
     const d = Math.sqrt(dx * dx + dy * dy) || 1;
-    const step = Math.min(m.pullDistance, Math.max(0, d - m.radius * 0.35));
+    const step = Math.min(pullDist, Math.max(0, d - m.radius * 0.35));
     const to = { x: u.pos.x + (dx / d) * step, y: u.pos.y + (dy / d) * step };
     if (step > 0 && !blockedAtPos(ctx, to)) { emit(s, 'ring', u.pos, MAGNET_COLOR, { life: 0.35, size: u.radius * 2 }); u.pos = to; u.path = undefined; }
-    u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, s.time + m.stun);
-    u.cooldown = Math.max(u.cooldown, m.stun);
+    u.slowFactor = 0; u.slowUntil = Math.max(u.slowUntil, s.time + stun);
+    u.cooldown = Math.max(u.cooldown, stun);
     u.vel.x = 0; u.vel.y = 0;
-    emit(s, 'ring', u.pos, MAGNET_COLOR, { life: Math.min(1, m.stun), size: u.radius * 2.6 });
+    emit(s, 'ring', u.pos, MAGNET_COLOR, { life: Math.min(1, stun), size: u.radius * 2.6 });
     pulled++;
   }
-  emit(s, 'ring', pos, MAGNET_COLOR, { life: 0.9, size: m.pullRadius * 2 });
+  if (doc === 'pull') pullHurt(s, ctx, targets, scrap);
+  emit(s, 'ring', pos, MAGNET_COLOR, { life: 0.9, size: pullR * 2 });
   emit(s, 'ring', pos, MAGNET_COLOR, { life: 0.6, size: m.radius * 2 });
   emit(s, 'flash', pos, '#fff2c0', { life: 0.2, size: m.radius });
   return { builds, pulled, scrap };
@@ -1328,7 +1351,7 @@ export function updateMerges(s: BattleState, dt: number): void {
     if (u.hp <= 0 || used.has(u.uid) || u.echo) continue;
     const def = unitById.get(u.defId);
     const mg = def?.merge;
-    if (!mg || (u.controller !== 'player' && u.controller !== 'allyAI')) continue;
+    if (!mg || (u.controller !== 'player' && u.controller !== 'allyAI') || mergeBlocked(s, u)) continue; // 마그나 「거인 조립」 교리: 게가 합쳐지지 않는다
     const r2 = mg.radius * mg.radius;
     const group = s.units
       .filter((o) => o.defId === u.defId && o.controller === u.controller && o.hp > 0 && !o.echo && !used.has(o.uid) && dist2(o.pos, u.pos) <= r2)
@@ -2295,9 +2318,12 @@ function updateShip(s: BattleState, m: ShipMech, who: MechanicOwner, dt: number)
     if (s.units.some((e) => e.side === 'enemy' && e.hp > 0 && dist2(e.pos, u.pos) < r2)) { fighting = true; break; }
   }
   const before = st.shipPower ?? 0;
-  st.shipPower = Math.min(m.maxPower, before + dt * (m.rate + (fighting ? m.combatRate : 0)));
+  // 아스테르 「함선 증원」 교리: 싸울 때 절반만 더 빨리 찬다
+  const combat = fighting ? m.combatRate * (astDocOf(s, who) === 'fleet' ? FLEET_COMBAT : 1) : 0;
+  st.shipPower = Math.min(m.maxPower, before + dt * (m.rate + combat));
   st.charge = st.shipPower / m.maxPower;
   if (who === 'player' && before < m.maxPower && st.shipPower >= m.maxPower) sound(s, 'ready');
+  updateAstDoc(s, m, who); // 아스테르 교리: 동력을 저절로 쓰는 곳
   const calls = st.shipCalls;
   if (!calls?.length) return;
   const due = calls.filter((c) => c.at <= s.time);

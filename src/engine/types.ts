@@ -1523,7 +1523,7 @@ export interface MechanicState {
   /** 집광 렌즈 자리 (3.7) */
   lens?: Vec2 | null;
   /** 재조립을 기다리는 병력 잔해 (3.6) */
-  wrecks?: Array<{ defId: Id; pos: Vec2; at: number }>;
+  wrecks?: Array<{ defId: Id; pos: Vec2; at: number; /** 그리트 「재기동」 교리: 이때 저절로 일어선다 */ rise?: number; /** 「고철 지뢰」 교리: 이때 터진다 */ boom?: number }>;
   /** 산란 둥지 유닛 uid (3.32, 오래된 것부터) */
   nests?: number[];
   /** 4.49 그중 궁극기로 솟은 둥지 (둥지 수 상한에 들지 않는다) */
@@ -1892,6 +1892,13 @@ export interface UnitState {
   forgeSpent?: number;
   forgeUntil?: number;
   forgeRevived?: boolean;
+  /** 그리트 「고철 껴입기」 교리: 덧대 입은 잔해 수 (장갑 +) · 「재기동」 교리: 한 번 다시 일어선 병력 */
+  grtPlates?: number;
+  grtRisen?: boolean;
+  /** 마그나 「고철 요새」 교리: 수명이 다해도 무너지지 않는 소환 시설 */
+  noExpire?: boolean;
+  /** 로코 「돌격 열차」 교리: 열차에 마지막으로 들이받힌 때 */
+  ramHitAt?: number;
   /** 5.33 지금 걸려 있는 벼림 단계 (제 단계 + 불씨 나누기 + 초신성 단조). 강화 버프를 다시 걸 때 비교한다 */
   forgeEff?: number;
   /** 5.33 불씨 나누기로 받은 단계와 끝나는 때 */
@@ -1917,6 +1924,12 @@ export interface UnitState {
   burnStacks?: number;
   burnUntil?: number;
   burnTick?: number;
+  /** 이그나 「들불」 교리: 이 적이 다음에 곁으로 불을 옮길 수 있는 때 */
+  ignSpreadAt?: number;
+  /** 베스파 교리로 빼앗은 숙주: 숙주 갈아타기(hop) · 길들인 숙주(tame, 시간이 다해도 풀리지 않는다) */
+  vesHost?: 'hop' | 'tame';
+  /** 실라 「얽어매기」 교리: 이 적에게 걸린 실 [병력 uid, 끝나는 때, ...] */
+  slHooks?: number[];
   /** 4.75 열기 오라 다음 때 */
   heatAt?: number;
   /** 5.9 집중: 잇달아 쏜 대상 uid · 그 대상에게 잇달아 쏜 횟수 */
@@ -2246,6 +2259,12 @@ export interface BattleState {
   lxDrops?: Array<{ at: number; x: number; y: number; uid: number }>;
   /** 아르케 「알 낳기」 교리: 쓰러진 병력이 남긴 알 (at 에 새끼가 깬다) */
   arcEggs?: Array<{ x: number; y: number; at: number; born: number }>;
+  /** 베스파 「생기 나누기」 교리: 다음에 불빛을 그려도 되는 때 (너무 잦지 않게) */
+  vesShareFx?: number;
+  /** 실라 「아픔 나누기」 교리: 다음에 불빛을 그려도 되는 때 */
+  slShareFx?: number;
+  /** 그리트·로코·마그나 교리: 횟수 세기 (시험·측정용) */
+  docTally?: Record<string, number>;
   /** 5.8 승천 레벨 (엑스마키나: 20레벨 뒤 경험치로 끝없이 오른다). 외형·화면 표시용 */
   ascension?: Partial<Record<'player' | 'allyAI', number>>;
   /** 출격 보급품 고급·최상급 규칙 (sortieFx.ts) */
@@ -2276,7 +2295,23 @@ export interface BattleState {
   /** (4.83) 작전이 정한 표적 지휘관 공세 간격 */
   markedWaveGap?: number;
   /** 낙하 중인 강하 포드 (who: 누구의 신호기로 내리는가, 없으면 플레이어) */
-  drops: Array<{ unitId: Id; pos: Vec2; at: number; total: number; who?: MechanicOwner }>;
+  drops: Array<{ unitId: Id; pos: Vec2; at: number; total: number; who?: MechanicOwner;
+    /** 발키리 교리로 떨어지는 포드 (valkyrieDoc.ts): 궤도 회수·일제 강하·직격 강하. cd = 궤도 회수를 다시 쓸 수 있는 시각 */
+    vk?: 'recall' | 'wave' | 'strike'; cd?: number }>;
+  /** 발키리 「궤도 회수」 교리: 궤도에 올라가 있는 병사 (at 에 포드가 떨어지기 시작) */
+  vkOrbit?: Array<{ unitId: Id; at: number; cd: number }>;
+  /** 발키리 「일제 강하」 교리: 궤도에 모인 병력과 첫 병력이 모이기 시작한 시각 */
+  vkHold?: { units: Id[]; since: number };
+  /** 아스테르 교리: 전면 포격 다음 포탄 시각 · 함선 증원이 내려앉을 자리 */
+  astDoc?: { next: number; drops?: Array<{ x: number; y: number; at: number }> };
+  /** 아스테르 교리 집계 (시험·측정용) */
+  astStats?: { covers?: number; shells?: number; reinf?: number };
+  /** 세라프 「드론 사출」 교리: 사출하는 기체 uid → 다음 사출 시각 (next: 시계 정리 시각) */
+  srLaunch?: { next: number; at?: Record<number, number> };
+  /** 세라프 교리 집계 (시험·측정용) */
+  srStats?: { relays?: number; launched?: number };
+  /** 발키리 교리 집계 (시험·측정용) */
+  vkStats?: { recalled?: number; waves?: number; strikes?: number; struck?: number };
   /** (3.28) [건설]에서 고를 수 있는 방어 시설 (주력 사령관 기원별) */
   defenseIds?: Id[];
   /** 자동 생산·자동 스킬 (autoplay.ts). 목록이 비어 있으면 꺼진 것 */
@@ -2492,10 +2527,10 @@ export interface RailTrack {
   b: Vec2;
   /** 이 때 걷힌다 */
   until: number;
-  /** 오가는 열차 uid (부서졌으면 null) · 선로 위 자리(0=a, 1=b) · 가는 쪽(+1 a→b, -1 b→a) */
+  /** 오가는 열차 uid (부서졌으면 null) · 선로 위 자리(0=a, 1=b) · 가는 쪽(+1 a→b, -1 b→a, 0 멈춤: 로코 「열차포」 교리) */
   trainUid: number | null;
   at: number;
-  heading: 1 | -1;
+  heading: 1 | -1 | 0;
   /** 선로 곁 강화·정비를 다시 거는 다음 때 */
   next: number;
 }

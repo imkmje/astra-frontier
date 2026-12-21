@@ -12,6 +12,7 @@ import { unitById } from '../data/registry';
 import type { BattleCtx } from './combat';
 import { addShake, emit, sound } from './fx';
 import { keyedBuff } from './fear';
+import { parkTrain, railGuard, railSpeedOn, trainDocTick, trainSpeedMul } from './locoDoc';
 import { mechanicOf, mstate, nearFriendly } from './mechanics';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
@@ -155,7 +156,7 @@ export function pickRail(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Mechani
 }
 
 /** 매 틱 (mechanics.updateMechanicsTick): 열차를 선로 위로 옮기고, RAIL_EVERY 초마다 선로 곁 강화·정비 */
-export function updateRailway(s: BattleState, _ctx: BattleCtx, m: RailMech, who: MechanicOwner, dt: number): void {
+export function updateRailway(s: BattleState, ctx: BattleCtx, m: RailMech, who: MechanicOwner, dt: number): void {
   const st = mstate(s, who);
   if (st.charge >= 1 && st.railFullAt === undefined) st.railFullAt = s.time;
   const rails = s.rails;
@@ -171,15 +172,20 @@ export function updateRailway(s: BattleState, _ctx: BattleCtx, m: RailMech, who:
   const train = t.trainUid !== null ? s.units.find((u) => u.uid === t.trainUid) : undefined;
   if (!train || train.hp <= 0) t.trainUid = null;
   else {
-    t.at += (t.heading * m.trainSpeed * dt) / len;
-    if (t.at >= 1) { t.at = 1; t.heading = -1; emit(s, 'smoke', t.b, STEAM, { count: 2, speed: 30, life: 1, size: 10, drag: 1 }); }
-    else if (t.at <= 0) { t.at = 0; t.heading = 1; emit(s, 'smoke', t.a, STEAM, { count: 2, speed: 30, life: 1, size: 10, drag: 1 }); }
+    const speed = m.trainSpeed * trainSpeedMul(s, who); // 로코 「돌격 열차」 교리: 더 빨리
+    if (!parkTrain(s, who, t, speed, len, dt)) { // 로코 「열차포」 교리: 한가운데로 가서 선다
+      if (t.heading === 0) t.heading = 1;
+      t.at += (t.heading * speed * dt) / len;
+      if (t.at >= 1) { t.at = 1; t.heading = -1; emit(s, 'smoke', t.b, STEAM, { count: 2, speed: 30, life: 1, size: 10, drag: 1 }); }
+      else if (t.at <= 0) { t.at = 0; t.heading = 1; emit(s, 'smoke', t.a, STEAM, { count: 2, speed: 30, life: 1, size: 10, drag: 1 }); }
+    }
     const dx = (t.b.x - t.a.x) / len, dy = (t.b.y - t.a.y) / len;
     train.pos.x = t.a.x + (t.b.x - t.a.x) * t.at;
     train.pos.y = t.a.y + (t.b.y - t.a.y) * t.at;
-    train.vel.x = dx * t.heading * m.trainSpeed; train.vel.y = dy * t.heading * m.trainSpeed;
-    train.facing = Math.atan2(dy * t.heading, dx * t.heading);
+    train.vel.x = dx * t.heading * speed; train.vel.y = dy * t.heading * speed;
+    if (t.heading !== 0) train.facing = Math.atan2(dy * t.heading, dx * t.heading);
     train.path = undefined;
+    trainDocTick(s, ctx, who, t, train);
     // 굴뚝 연기 (가끔)
     if (Math.floor(s.time * 4) !== Math.floor((s.time - dt) * 4)) emit(s, 'smoke', train.pos, '#5b5650', { count: 1, speed: 25, life: 1.3, size: 9, drag: 1 });
   }
@@ -192,6 +198,7 @@ export function updateRailway(s: BattleState, _ctx: BattleCtx, m: RailMech, who:
 function railPulse(s: BattleState, m: RailMech, who: MechanicOwner, t: RailTrack): void {
   const x0 = Math.min(t.a.x, t.b.x), x1 = Math.max(t.a.x, t.b.x), y0 = Math.min(t.a.y, t.b.y), y1 = Math.max(t.a.y, t.b.y);
   const pad = Math.max(m.buffWidth, REPAIR_REACH + 200);
+  const speedOn = railSpeedOn(s, who);
   for (const u of s.units) {
     if (u.controller !== who || u.hp <= 0 || u.uid === t.trainUid) continue;
     const { x, y } = u.pos;
@@ -199,7 +206,8 @@ function railPulse(s: BattleState, m: RailMech, who: MechanicOwner, t: RailTrack
     const d2 = railDist2(u.pos, t.a, t.b);
     // 선로 위·곁: 이동 속도 + (붙박이·시설 제외)
     const w = m.buffWidth + u.radius;
-    if (d2 <= w * w && u.stats.moveSpeed > 0 && !unitById.get(u.defId)?.tags.includes('structure')) {
+    railGuard(s, who, u, d2, RAIL_EVERY * 2 + 0.05); // 로코 「열차포」 교리: 선로 곁 받는 피해 감소
+    if (speedOn && d2 <= w * w && u.stats.moveSpeed > 0 && !unitById.get(u.defId)?.tags.includes('structure')) {
       keyedBuff(s, u, RAIL_BUFF, RAIL_EVERY * 2 + 0.05, [{ stat: 'moveSpeed', op: 'mul', value: m.speedBuff }]);
     }
     // 증기 정비

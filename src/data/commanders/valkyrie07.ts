@@ -38,15 +38,16 @@ const commander: CommanderDef = {
     ],
   },
   doctrines: [
-    { id: 'vk_docOrbital', name: '궤도 화력 교리', unlockLevel: 6,
-      description: '강하 돌입 대신: 모든 스킬의 재사용 시간과 에테르 비용이 20% 줄어듭니다. 스킬을 자주 쓰는 운영용.',
-      modifiers: [{ stat: 'skillCooldown', op: 'mul', value: -0.2 }, { stat: 'skillEtherCost', op: 'mul', value: -0.2 }] },
-    { id: 'vk_docVeteran', name: '정예 강하 교리', unlockLevel: 10,
-      description: '강하 돌입 대신: 강하 부대의 최대 체력이 20%, 장갑이 1 늘어납니다. 착지 직후가 아니라 끝까지 버티는 쪽.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.2, filter: { tagsAny: ['dropTroop'] } }, { stat: 'armor', op: 'add', value: 1, filter: { tagsAny: ['dropTroop'] } }] },
-    { id: 'vk_docSpear', name: '창끝 교리', unlockLevel: 15,
-      description: '강하 돌입 대신: 모든 아군 공격력 +8%, 병력 비용 -6%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08 }, { stat: 'unitCost', op: 'mul', value: -0.06 }] },
+    // 교리 규칙은 엔진 src/engine/valkyrieDoc.ts (id 로 갈라 넣는다)
+    { id: 'vk_docOrbital', name: '궤도 회수 교리', unlockLevel: 6,
+      description: '강하 돌입 대신: 드랍포드 병종(충격 소총병·궤도 저격수·중장 강하병)이 체력 30% 아래로 떨어질 만큼 맞으면 쓰러지지 않고 궤도로 끌어올려집니다. 10초 뒤 신호기(없으면 기지 앞)에 체력을 다 채워 다시 떨어집니다. 한 병사는 50초에 한 번만.',
+      modifiers: [] },
+    { id: 'vk_docVeteran', name: '일제 강하 교리', unlockLevel: 10,
+      description: '강하 돌입 대신: 생산한 드랍포드 병종이 하나씩 내리지 않고 궤도에 모입니다. 4기가 모이거나 첫 병력이 14초 기다리면 신호기(없으면 기지 앞)에 한꺼번에 떨어지고, 함께 떨어진 병력은 12초 동안 공격 속도 30%·이동 속도 30% 빨라집니다.',
+      modifiers: [] },
+    { id: 'vk_docSpear', name: '직격 강하 교리', unlockLevel: 15,
+      description: '강하 돌입 대신: 생산한 드랍포드가 신호기 둘레(450)에서 적이 가장 많이 모인 곳 위로 떨어집니다. 착지할 때 둘레 90에 피해 110을 주고 0.7초 묶습니다(보스는 피해만). 그 대신 거칠게 내린 병력은 최대 체력의 25%를 잃은 채 싸우기 시작합니다.',
+      modifiers: [] },
   ],
   units: [
     {

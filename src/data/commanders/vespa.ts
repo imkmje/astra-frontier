@@ -47,15 +47,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'lifesteal', op: 'add', value: 0.15, filter: VES }],
   },
   doctrines: [
-    { id: 'ves_docSwarm', name: '떼 기생 교리', unlockLevel: 6,
-      description: '기생 흡수 대신: 베스파의 병력 공격 속도 +12%, 이동 속도 +8%.',
-      modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.12, filter: VES }, { stat: 'moveSpeed', op: 'mul', value: 0.08, filter: VES }] },
-    { id: 'ves_docGorge', name: '포만 교리', unlockLevel: 10,
-      description: '기생 흡수 대신 더 센 흡수: 깎은 체력의 25%를 빨아들입니다.',
-      modifiers: [{ stat: 'lifesteal', op: 'add', value: 0.25, filter: VES }] },
-    { id: 'ves_docHive', name: '벌집 교리', unlockLevel: 15,
-      description: '기생 흡수 대신: 베스파의 병력 최대 체력 +12%, 병력 비용 -6%.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: VES }, { stat: 'unitCost', op: 'mul', value: -0.06, filter: VES }] },
+    // 기생 흡수 대신. 규칙은 엔진이 doctrineId 로 갈라 처리한다 (src/engine/vespaDoc.ts)
+    { id: 'ves_docSwarm', name: '생기 나누기 교리', unlockLevel: 6,
+      description: '기생 흡수 대신: 베스파의 병력이 깎은 체력의 18%를 빨아들이되, 자기 대신 곁(220)에서 가장 다친 베스파 병력에게 보냅니다(자기가 가장 다쳤으면 자기). 뒤에서 쏘는 독침 사수가 앞줄을 먹여 살립니다.',
+      modifiers: [{ stat: 'lifesteal', op: 'add', value: 0.18, filter: VES }] },
+    { id: 'ves_docGorge', name: '숙주 갈아타기 교리', unlockLevel: 10,
+      description: '기생 흡수 대신: 흡수가 없습니다. 그 대신 베스파의 병력이 쓰러지면 기생체가 곁(150)의 가장 단단한 작은 적(원래 최대 체력 700 이하, 보스·건물 제외)으로 옮아가 12초 동안 그 몸을 빼앗아 싸웁니다. 이렇게 빼앗은 숙주는 동시에 6기까지. 깊이 파고드세요.',
+      modifiers: [] },
+    { id: 'ves_docHive', name: '길들인 숙주 교리', unlockLevel: 15,
+      description: '기생 흡수 대신: 흡수가 없습니다. 그 대신 숙주 장악·군락 점령으로 빼앗은 숙주가 시간이 다해도 풀리지 않고 쓰러질 때까지 내 편으로 싸웁니다(한 번에 4기까지, 넘치면 가장 오래된 숙주가 풀립니다). 숙주 장악 충전은 1.5배 오래 걸립니다. 단단한 적을 골라 길들이세요.',
+      modifiers: [] },
   ],
   units: [
     {

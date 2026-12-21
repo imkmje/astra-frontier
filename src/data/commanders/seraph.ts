@@ -37,15 +37,16 @@ const commander: CommanderDef = {
     ],
   },
   doctrines: [
-    { id: 'sr_docCarrier', name: '중장 비행 교리', unlockLevel: 6,
-      description: '제공권 대신: 공중 아군의 최대 체력이 15%, 장갑이 1 늘어납니다. 빠르기보다 오래 떠 있는 쪽.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.15, filter: { tagsAny: ['air'] } }, { stat: 'armor', op: 'add', value: 1, filter: { tagsAny: ['air'] } }] },
-    { id: 'sr_docCombined', name: '제병 협동 교리', unlockLevel: 10,
-      description: '제공권 대신: 모든 아군의 공격력이 8%, 에테르 수입이 10% 늘어납니다.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.08 }, { stat: 'etherIncome', op: 'mul', value: 0.1 }] },
-    { id: 'sr_docAce', name: '에이스 교리', unlockLevel: 15,
-      description: '제공권 대신: 공중 아군의 공격력 +10%, 사거리 +8%.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: { tagsAny: ['air'] } }, { stat: 'attackRange', op: 'mul', value: 0.08, filter: { tagsAny: ['air'] } }] },
+    // 교리 규칙은 엔진 src/engine/seraphDoc.ts (id 로 갈라 넣는다)
+    { id: 'sr_docCarrier', name: '교대 비행 교리', unlockLevel: 6,
+      description: '제공권 대신: 비행 병력이 체력 35% 아래로 떨어지면 싸움에서 빠져 급유선 곁(떠 있으면)이나 기지로 돌아갑니다. 돌아가는 동안 50% 빨라지고 받는 피해가 30% 줄며, 닿으면 초당 최대 체력의 10%씩 고친 뒤 편대로 다시 날아갑니다. 하늘정원은 빠지지 않습니다.',
+      modifiers: [] },
+    { id: 'sr_docCombined', name: '후방 타격 교리', unlockLevel: 10,
+      description: '제공권 대신: 비행 병력이 앞의 적을 넘어 뒤에서 쏘는 적(사거리 200 이상·고치는 적, 보스와 시설 빼고)을 먼저 노리고, 그런 적에게 주는 피해가 30% 늘어납니다. 그 대신 비행 병력이 받는 피해가 10% 늘어납니다.',
+      modifiers: [{ stat: 'damageTaken', op: 'mul', value: 0.1, filter: { tagsAny: ['air'] } }] },
+    { id: 'sr_docAce', name: '드론 사출 교리', unlockLevel: 15,
+      description: '제공권 대신: 말벌 드론을 공장에서 만들 수 없습니다. 그 대신 강습 건십이 12초마다 1기(건십마다 2기까지), 하늘정원이 7초마다 2기(10기까지) 말벌 드론을 내보냅니다. 내보낸 드론은 모두 14기까지이고 40초 동안 싸우고 돌아갑니다. 하늘정원 비용 -25%, 생산 시간 -30%.',
+      modifiers: [{ stat: 'unitCost', op: 'mul', value: -0.25, filter: { unitIds: ['srp_carrier'] } }, { stat: 'buildTime', op: 'mul', value: -0.3, filter: { unitIds: ['srp_carrier'] } }] },
   ],
   units: [
     {

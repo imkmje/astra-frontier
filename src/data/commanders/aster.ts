@@ -51,15 +51,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.06, filter: AST }],
   },
   doctrines: [
-    { id: 'ast_docGunnery', name: '포술 교리', unlockLevel: 6,
-      description: '궤도 엄호 대신: 아스테르의 병력 공격력이 10% 늘어납니다.',
-      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: AST }] },
-    { id: 'ast_docHull', name: '선체 교리', unlockLevel: 10,
-      description: '궤도 엄호 대신: 아스테르의 병력 최대 체력 +12%.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: AST }] },
-    { id: 'ast_docFleet', name: '함대 교리', unlockLevel: 15,
-      description: '궤도 엄호 대신: 아스테르의 병력 최대 보호막 +15%, 사거리 +6%.',
-      modifiers: [{ stat: 'maxShield', op: 'mul', value: 0.15, filter: AST }, { stat: 'attackRange', op: 'mul', value: 0.06, filter: AST }] },
+    // 교리 규칙은 엔진 src/engine/asterDoc.ts (id 로 갈라 넣는다). 셋 다 동력을 저절로 쓰는 곳을 정한다
+    { id: 'ast_docGunnery', name: '긴급 차폐 교리', unlockLevel: 6,
+      description: '궤도 엄호 대신: 내 병력이 체력 35% 아래로 떨어지면 트와일라잇이 동력 6을 저절로 써서 그 병력에게 최대 체력 40%만큼 보호막을 6초 동안 씌웁니다. 한 병력은 25초에 한 번. 동력이 모자라면 씌우지 못합니다.',
+      modifiers: [] },
+    { id: 'ast_docHull', name: '전면 포격 교리', unlockLevel: 10,
+      description: '궤도 엄호 대신: 내 병력 곁(380)에 적이 있으면 트와일라잇이 2초마다 동력 6을 저절로 써서, 적이 가장 많이 모인 곳에 포탄 한 발(둘레 65, 피해 75)을 떨어뜨립니다. 그 대신 싸우는 동안에는 동력이 거의 모이지 않습니다.',
+      modifiers: [] },
+    { id: 'ast_docFleet', name: '함선 증원 교리', unlockLevel: 15,
+      description: '궤도 엄호 대신: 동력이 가득 차면(100) 트와일라잇이 동력을 모두 써서 싸우는 병력 곁에 방패 기체 2기·관측기 1기·함상 박격포 1기를 내려보냅니다(45초 동안 싸우고 돌아감). 그 대신 싸울 때 동력이 절반만 더 빨리 찹니다.',
+      modifiers: [] },
   ],
   units: [
     {

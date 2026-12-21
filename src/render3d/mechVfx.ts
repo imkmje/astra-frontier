@@ -277,8 +277,11 @@ export class PileVfx {
         const age = t - w.at;
         const fade = Math.max(0.35, 1 - age / 60);
         const x0 = w.pos.x * K, z0 = w.pos.y * K;
+        // 그리트 「재기동」 교리: 일어설 때가 다가오면 쇳조각이 떨며 한데 모인다
+        //   「고철 지뢰」 교리: 불이 붙은 잔해는 터지기 전에 떤다
+        const rk = w.rise !== undefined ? clamp01(1 - (w.rise - t) / Math.max(0.1, w.rise - w.at)) : w.boom !== undefined ? 0.4 + 0.6 * clamp01(1 - (w.boom - t) / 0.6) : 0;
         for (let i = 0; i < WRECK_BITS; i++) {
-          const a = w.at * 3.1 + i * 2.2, d = i === 0 ? 0 : 0.35 + i * 0.32;
+          const a = w.at * 3.1 + i * 2.2 + rk * Math.sin(t * 34 + i * 1.7) * 0.25, d = (i === 0 ? 0 : 0.35 + i * 0.32) * (1 - rk * 0.6);
           const x = x0 + Math.cos(a) * d, z = z0 + Math.sin(a) * d;
           const sz = (i === 0 ? 1.9 : 1.45 - i * 0.22) * fade; // (5.31.1) 눈 위에서 잘 안 보여 키움
           dummy.position.set(x, ground(x, z) + sz * (i === 0 ? 0.3 : 0.2), z);

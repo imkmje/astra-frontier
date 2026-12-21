@@ -43,15 +43,16 @@ const commander: CommanderDef = {
     modifiers: [{ stat: 'unitCost', op: 'mul', value: -0.1, filter: MINE }],
   },
   doctrines: [
-    { id: 'grt_docSalvage', name: '전리품 교리', unlockLevel: 6,
-      description: '덧댄 장갑 대신: 고철 회수가 15%에서 30%로 늘어납니다.',
-      modifiers: [{ stat: 'scrapRefund', op: 'add', value: 0.15, filter: MINE }] },
-    { id: 'grt_docOverbuilt', name: '과적 교리', unlockLevel: 10,
-      description: '덧댄 장갑 대신: 그리트 병력의 최대 체력이 12% 늘어납니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: MINE }] },
-    { id: 'grt_docRivet', name: '리벳 교리', unlockLevel: 15,
-      description: '덧댄 장갑 대신: 그리트의 병력 장갑 +2, 최대 체력 +6%. 싸지 않아도 질깁니다.',
-      modifiers: [{ stat: 'armor', op: 'add', value: 2, filter: MINE }, { stat: 'maxHp', op: 'mul', value: 0.06, filter: MINE }] },
+    // 교리 개편: 수치 대신 잔해를 쓰는 방식이 바뀐다 (규칙은 engine/gritDoc.ts, id 로 갈라 넣는다)
+    { id: 'grt_docSalvage', name: '고철 껴입기 교리', unlockLevel: 6,
+      description: '덧댄 장갑 대신: 내 병력이 쓰러지면 곁(150)의 병력 가운데 가장 다친 하나가 쓸 만한 판을 떼어 덧대 입습니다. 최대 체력의 35%를 되찾고 장갑 +1(한 병력에 +4까지, 쓰러질 때까지). 잔해는 그대로 남습니다. 뭉쳐 싸울수록 질겨집니다.',
+      modifiers: [] },
+    { id: 'grt_docOverbuilt', name: '고철 지뢰 교리', unlockLevel: 10,
+      description: '덧댄 장갑 대신: 쓰러진 병력의 잔해에 적이 다가오면 0.6초 뒤 터집니다. 둘레(90)의 적에게 80 + 그 병력 자재 값의 80% 피해(고철 돌격병 124, 고철 거인 256, 보스는 절반). 터진 잔해는 사라져 재조립에 쓸 수 없습니다. 물러서며 적을 잔해 위로 끌어들이세요.',
+      modifiers: [] },
+    { id: 'grt_docRivet', name: '재기동 교리', unlockLevel: 15,
+      description: '덧댄 장갑 대신: 쓰러진 병력은 잔해로 남았다가 5초 뒤 그 자리에서 체력 30%로 저절로 다시 일어섭니다. 한 번 일어선 병력은 다시 일어서지 않습니다. 그 대신 재조립 충전이 35초에서 70초로 느려집니다.',
+      modifiers: [] },
   ],
   units: [
     {
