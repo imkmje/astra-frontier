@@ -53,6 +53,7 @@ import { verdictCharges } from '../engine/verdict';
 import { snowCharges } from '../engine/avalanche';
 import { liveHusks, shedCharges } from '../engine/shed';
 import { mirrorCharges } from '../engine/mirror';
+import { plantsOf, seedCharges } from '../engine/garden';
 import { autoForge, autoForgeTarget, forgeCostOf, shardsOf } from '../engine/forge';
 import { spawnUnit } from '../engine/spawn';
 import { CHAPTERS } from '../data/chapters';
@@ -579,6 +580,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : mech?.type === 'railway' ? (s.mechanic.railFrom ? '선로가 너무 짧습니다. 시작점에서 조금 더 먼 곳을 고르세요' : `선로의 첫 점은 내 병력 곁(빛 원 안, ${mech.maxDistance} 안)의 지나갈 수 있는 땅이어야 합니다`)
             : mech?.type === 'shed' ? (shedCharges(s) < 1 ? '모아 둔 탈피가 없습니다. 탈피 칸이 차면 다시 쓰세요' : `빛 원(${Math.round(mech.radius)}) 안에 체력 절반 아래인 내 병력이 없습니다. 다친 병력이 모인 곳을 누르세요`)
             : mech?.type === 'mirror' ? (mirrorCharges(s) < 1 ? '모아 둔 거울판이 없습니다. 거울판 칸이 차면 다시 세우세요' : `거울판은 내 병력 곁(빛 원 안, ${mech.maxDistance} 안)의 지나갈 수 있는 땅에만 세울 수 있습니다`)
+            : mech?.type === 'garden' ? (seedCharges(s) < 1 ? '모아 둔 씨앗이 없습니다. 씨앗 칸이 차면 다시 심으세요' : '씨앗은 내 병력 곁(빛 원 안)의 지나갈 수 있는 땅에만 심을 수 있습니다')
             : mech?.type === 'avalanche' ? (snowCharges(s) < 1 ? '모아 둔 눈덩이가 없습니다. 눈덩이 칸이 차면 다시 굴리세요' : '눈덩이를 굴릴 내 병력이 없습니다. 병력을 먼저 내보내세요')
             : mech?.type === 'verdict' ? (verdictCharges(s) < 1 ? '모아 둔 판결이 없습니다. 판결 칸이 차면 다시 쓰세요'
               : `판결을 쓸 적을 눌러야 합니다 (내 병력 곁 ${mech.maxDistance} 안의 적, 시설 제외). 이미 판결이 기입된 적에게는 다시 쓸 수 없습니다`)
@@ -730,6 +732,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'forge' ? `벼릴 내 병력을 누르세요 (별 조각 ${Math.floor(shardsOf(s))}). 2초 동안 벼려집니다`
                 : mech.type === 'shed' ? `허물을 벗길 곳을 누르세요 (남은 탈피 ${shedCharges(s)}, 지도 위 허물 ${liveHusks(s).length}). 빛 원 안의 체력 절반 아래 내 병력이 체력 ${Math.round(mech.healTo * 100)}%로 일어서고, 그 자리에 적을 끄는 허물이 남습니다`
                 : mech.type === 'mirror' ? `거울판을 세울 곳을 누르세요 (내 병력 곁, 남은 ${mirrorCharges(s)}). 적 궁수·포병 쪽 아군 바로 앞이 좋습니다`
+                : mech.type === 'garden' ? `씨앗을 심을 곳을 누르세요 (내 병력 곁만, 남은 씨앗 ${seedCharges(s)}, 식물 ${plantsOf(s, 'player', false).length}/${mech.maxPlants}). 아군 전열 바로 뒤에 심으면 싹이 아물게 하고, 덤불이 적을 붙잡고, 나무가 열매를 던집니다`
                 : mech.type === 'avalanche' ? `눈덩이를 굴릴 쪽을 누르세요 (남은 눈덩이 ${snowCharges(s)}${s.mechanic.snowSplit ? ', 경보: 셋으로 갈라짐' : ''}). 그쪽에 가장 가까운 내 병력 앞에서 ${Math.round(mech.reach)}까지 굴러가며 커집니다. 적이 몰린 길로 굴리세요`
                 : mech.type === 'verdict' ? `판결을 쓸 적을 누르세요 (내 병력 곁만, 남은 판결 ${verdictCharges(s)}). ${mech.duration}초 뒤 최대 체력의 ${Math.round(mech.pct * 100)}%를 잃습니다. 체력 많은 적에게 쓰세요`
                 : mech.type === 'droneSwarm' ? `드론을 모을 곳을 누르세요 (내 병력 곁만). ${mech.duration}초 동안 드론 떼 구조체가 그곳에서 싸웁니다`

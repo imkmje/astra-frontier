@@ -97,6 +97,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return (s.mechanic.shedCharges ?? 0) >= 1
         ? { key: 'shed-ready', now: true, title: '탈피 준비 완료', text: '깜빡이는 [탈피]를 누른 뒤, 체력이 절반 아래로 떨어진 내 병력이 모인 곳을 누르세요. 다친 병력이 허물을 벗고 새 몸으로 일어서며, 벗은 자리에 빈 껍질이 남습니다. 곁의 적은 그 껍질을 먼저 물고, 껍질이 깨지면 독 가루가 퍼집니다.' }
         : { key: 'shed-charge', now: false, title: '케흐트의 고유 장치: 탈피', text: '[탈피] 버튼 왼쪽 위 칸이 모아 둔 탈피예요(30초마다 하나, 둘까지). 병력이 다쳐도 서두르지 마세요. 여럿이 함께 다쳤을 때 한 번에 벗기면 허물도 여럿 남아 적을 붙잡아 둡니다. [독 껍질]로 허물을 한꺼번에 터뜨릴 수도 있어요.' };
+    case 'garden':
+      return (s.mechanic.seedCharges ?? 0) >= 1
+        ? { key: 'seed-ready', now: true, title: '씨앗 심기 준비 완료', text: '깜빡이는 [씨앗 심기]를 누른 뒤, 내 병력이 싸우는 곳 바로 뒤의 땅을 누르세요. 싹은 곁의 아군을 아물게 하고, 10초 뒤 덤불이 되어 적의 발을 붙잡고, 다시 10초 뒤 나무가 되어 열매를 던집니다. 미리 심어 둘수록 크게 자라 있습니다.' }
+        : { key: 'seed-charge', now: false, title: '루엔의 고유 장치: 씨앗 심기', text: '[씨앗 심기] 버튼 왼쪽 위 칸이 모아 둔 씨앗이에요(12초마다 하나, 둘까지). 식물은 넷까지 살아 있고, 시간이 지나면 싹 → 덤불 → 나무로 자랍니다. 가지치기병은 식물 곁에서 더 빨리 칩니다.' };
     case 'avalanche':
       return (s.mechanic.snowCharges ?? 0) >= 1
         ? { key: 'snow-ready', now: true, title: '눈사태 준비 완료', text: '깜빡이는 [눈사태]를 누른 뒤, 적이 몰려 있는 쪽을 누르세요. 그쪽에 가장 가까운 내 병력 앞에서 눈덩이가 굴러갑니다. 멀리 굴러갈수록 커지고, 작은 적은 말려 들어갔다가 얼어붙은 채 풀려납니다. 보스에게 부딪히면 멈추니, 보스 앞의 졸병 무리를 노리세요.' }

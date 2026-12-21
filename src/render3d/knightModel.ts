@@ -345,6 +345,7 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   zrk_novice: 1.1, zrk_spiker: 1.07, zrk_wrestler: 1.36, zrk_ironjaw: 1.31,
   sel_spitter: 0.73, sel_broodmother: 0.57, sel_behemoth: 0.75, sel_broodling: 0.52,
   ev_rifle: 0.89, ev_charger: 0.95, ev_flamer: 0.8, ev_hulk: 1.31,   // 에반 다시 지음: 모델에서 잰 값
+  ru_pruner: 0.9, ru_pollen: 1.4, ru_ancient: 1.38,   // 5.36 루엔 (딛는 걸음: 보폭 ÷ 딛는 비율)
   sl_spinner: 0.55, sl_webber: 0.49, sl_cocoon: 0.64, sl_weaver: 0.94,   // 실라 거미 다시 지음 (딛는 걸음: 보폭 × 크기 ÷ 딛는 비율)
   ves_larva: 0.34, ves_host: 0.86, ves_queen: 1.55,
   arc_swarmling: 0.73, arc_spawnling: 0.73, arc_hornbug: 0.87, arc_carrier: 1.08, arc_mother: 1.82,

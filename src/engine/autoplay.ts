@@ -23,6 +23,7 @@ import { overlapSpot, partialSpot, refugeSpot } from './janu';
 import { burstWanted, splitWanted } from './avalanche';
 import { burstWantedHusk, shedSpot, wallSpot } from './shed';
 import { flareWanted, mirrorSpot, polishWanted } from './mirror';
+import { fertilizeSpot, seedSpot, transplantSpot } from './garden';
 
 const AUTO_QUEUE = 2;
 const ETHER_RESERVE = 30;
@@ -96,7 +97,7 @@ export function autoUpgrade(s: BattleState): boolean {
 
 /* ───────────── 자동 스킬 ───────────── */
 
-const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush', 'starHammer', 'snowDrift', 'snowLaunch', 'glare']);
+const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush', 'starHammer', 'snowDrift', 'snowLaunch', 'glare', 'ruSnare']);
 
 function autoCast(s: BattleState, ctx: BattleCtx): void {
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
@@ -283,6 +284,14 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
   if (kt) {
     if (!s) return null;
     const pos = kt.kind === 'huskWall' ? wallSpot(s, who) : kt.kind === 'shedArea' ? shedSpot(s, who, kt.radius, kt.hpBelow, 2) : null;
+    return pos ? { pos, dir: 0 } : null;
+  }
+
+  // 5.36 루엔: 거름 주기(싸움 곁 덤불·싹, 곧 시들 나무) · 옮겨 심기(싸움에서 먼 식물을 전열 뒤로) · 씨앗 한 줌(전열 바로 뒤)
+  const ru = sk.effects.find((e) => e.kind === 'ruFertilize' || e.kind === 'ruTransplant' || e.kind === 'ruSeed');
+  if (ru) {
+    if (!s) return null;
+    const pos = ru.kind === 'ruFertilize' ? fertilizeSpot(s, who) : ru.kind === 'ruTransplant' ? transplantSpot(s, null, who) : seedSpot(s, null, who);
     return pos ? { pos, dir: 0 } : null;
   }
 

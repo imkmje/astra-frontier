@@ -207,6 +207,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '끈질긴 판결', describe: (n) => `판결이 옮겨 가는 거리 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'verdict' ? { ...m, transferRadius: m.transferRadius * (1 + 0.04 * n) } : m) },
   },
+  ruen: {
+    troops: { name: '깊은 뿌리', describe: (n) => `싹·나무 회복 +${pct(0.05 * n)}`,
+      mechanic: (m, n) => (m.type === 'garden' ? { ...m, sproutHeal: m.sproutHeal * (1 + 0.05 * n), treeHeal: m.treeHeal * (1 + 0.05 * n) } : m) },
+    command: { name: '빠른 싹', describe: (n) => `씨앗 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'garden' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '굵은 열매', describe: (n) => `나무 열매 피해 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'garden' ? { ...m, fruitDamage: m.fruitDamage * (1 + 0.04 * n) } : m) },
+  },
   grida: {
     troops: { name: '단단한 눈', describe: (n) => `말린 적이 받는 초당 피해 +${pct(0.05 * n)}`,
       mechanic: (m, n) => (m.type === 'avalanche' ? { ...m, heldDps: m.heldDps * (1 + 0.05 * n) } : m) },

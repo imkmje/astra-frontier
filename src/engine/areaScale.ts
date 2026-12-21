@@ -45,6 +45,7 @@ export function scaleEffect(e: Effect, k: number): Effect {
     case 'shedArea': return { ...e, radius: e.radius * k };
     case 'huskWall': return { ...e, radius: e.radius * k, spacing: e.spacing * k };
     case 'mirrorFlare': case 'glare': case 'mirrorPlace': return { ...e, radius: e.radius * k };
+    case 'ruSnare': return { ...e, radius: e.radius * k };
     case 'sporeStorm': return { ...e, passRadius: e.passRadius * k, spreadRadius: e.spreadRadius * k };
     case 'buff': case 'heal': return e.radius === undefined ? e : { ...e, radius: e.radius * k };
     case 'bombardment': return { ...e, spread: e.spread * k, shellRadius: e.shellRadius * k };
@@ -80,6 +81,8 @@ export function scaleMechanic(m: CommanderMechanic, k: number): CommanderMechani
     if (m.type === 'lightningNet') o.width = m.width * k;
     // 5.31 판결 기입: 판결이 옮겨 가는 거리
     if (m.type === 'verdict') o.transferRadius = m.transferRadius * k;
+    // 5.36 씨앗 심기: 싹·나무 회복 둘레와 덤불 가시 둘레
+    if (m.type === 'garden') { o.healRadius = m.healRadius * k; o.thornRadius = m.thornRadius * k; }
     // 5.32 박자: 포르티시모 음파가 닿는 둘레
     if (m.type === 'tempo') o.fortissimo = { ...m.fortissimo, radius: m.fortissimo.radius * k };
     // 4.71 궤도 함선: 세 지원의 반경은 한 겹 안에 있다

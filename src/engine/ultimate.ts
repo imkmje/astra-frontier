@@ -241,6 +241,13 @@ export function aiUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner = 'ally
     if (at && top >= need) castUlt(s, ctx, who, at);
     return;
   }
+  // 5.36 한철 (루엔): 지도 전체 꽃가루 폭풍 — 내 병력 곁(350)에 적이 넉넉히(보스·중장갑은 4기로) 몰렸을 때
+  if (ult.special?.kind === 'fullSeason') {
+    const mine = s.units.filter((u) => u.controller === who && u.hp > 0 && u.stats.moveSpeed > 0);
+    const near = foes.reduce((a, f) => a + (!unitById.get(f.defId)?.tags.includes('structure') && mine.some((u) => (u.pos.x - f.pos.x) ** 2 + (u.pos.y - f.pos.y) ** 2 <= 350 * 350) ? weight(f) : 0), 0);
+    if (near >= ULT_AI_MIN * 1.2) castUlt(s, ctx, who, { x: 0, y: 0 });
+    return;
+  }
   // 5.32 레퀴엠 (토니카): 지도 위 적 모두에게 울린다 — 지도 위 적이 넉넉히(보스·중장갑은 4기로) 있으면
   if (ult.special?.kind === 'requiem') {
     const total = foes.reduce((a, f) => a + (unitById.get(f.defId)?.tags.includes('structure') ? 0 : weight(f)), 0);

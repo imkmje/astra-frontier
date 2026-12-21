@@ -1,6 +1,7 @@
 /** 교전: 대상 탐색 · 포탑 회전 · 사격 · 투사체 · 피해 계산 */
 import { ambushStrike, bloodKill, bloodOn, huntDamage } from './deep';
-import { chainFeared, dreadOn, weakenUnit } from './fear';
+import { addTakenBuff, chainFeared, dreadOn, weakenUnit } from './fear';
+import { POLLEN_KEY, ancientFall } from './garden';
 import { mendNearby, scalesFeed } from './aurea';
 import { corrodeMul, corrodeOnDeath, corrodeOnHit } from './corrode';
 import { addEvidence, verdictMul, verdictOnDeath } from './verdict';
@@ -223,6 +224,8 @@ function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (u.corrode) corrodeOnDeath(s, u); if (s.selDoc === 'feast') feastOnKill(s, u); if (s.verdicts || u.verdictAt !== undefined) verdictOnDeath(s, u); if (s.ultRuns?.length) requiemOnKill(s, u); if (s.forgeOn) forgeOnKill(s, u); }
   if (u.side !== 'enemy' && def?.tempo) tempoOnLoss(s, u);
   if (u.side !== 'enemy' && u.forgeSpent) forgeOnLoss(s, u);
+  // 5.36 걸어 다니는 고목 (루엔): 쓰러진 자리에 싹 하나
+  if (u.side !== 'enemy' && def?.deathSprout) ancientFall(s, u);
   // 출격 보급품 고급·최상급 규칙 (처치·손실)
   if (s.sortieFx) { if (u.side === 'enemy') sortieOnKill(s, u, def); else if (u.controller === 'player') sortieOnLoss(s, u, def); }
   // 4.75 화상 5겹으로 쓰러진 적은 터지며 곁으로 불이 옮는다
@@ -960,6 +963,8 @@ function hitStatus(s: BattleState, u: UnitState, d: ProjectileDef): void {
   // 5.13 곡소리·사슬 (오연)
   if (d.weaken) weakenUnit(s, u, d.weaken.amount, d.weaken.duration);
   if (d.chainFeared) chainFeared(s, u, d.chainFeared);
+  // 5.36 꽃가루 (루엔 꽃가루 사수): 받는 피해 + (겹치지 않고 시간만 새로)
+  if (d.pollen) addTakenBuff(s, u, POLLEN_KEY, d.pollen.duration, d.pollen.taken);
   if (d.slow && !(s.time < u.slowUntil && u.slowFactor <= d.slow.factor)) {
     u.slowFactor = d.slow.factor; u.slowUntil = s.time + d.slow.duration;
   }

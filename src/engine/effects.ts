@@ -22,6 +22,7 @@ import { januEffect } from './janu';
 import { snowEffect } from './avalanche';
 import { shedEffect } from './shed';
 import { mirrorEffect } from './mirror';
+import { gardenEffect } from './garden';
 import { startDroneStorm, stormVolley } from './drones';
 import { PEARL, PEARL_GOLD, startSync } from './nerve';
 import { matchesFilter, refreshUnitStats } from './stats';
@@ -359,6 +360,12 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       // 5.37 세실리아: 빛 모으기 · 거울 닦기 · 눈부심 · 거울판 세우기 (누구의 거울판인지는 fx.owner)
       const own = fx.owner ?? controllerOfSide(fx.side);
       mirrorEffect(s, ctx, fx, own === 'player' || own === 'allyAI' ? own : null);
+      return;
+    }
+    case 'ruFertilize': case 'ruSnare': case 'ruTransplant': case 'ruSeed': {
+      // 5.36 루엔: 거름 주기 · 덩굴 그물 · 옮겨 심기 · 씨앗 한 줌 (누구의 식물인지는 fx.owner)
+      const own = fx.owner ?? controllerOfSide(fx.side);
+      gardenEffect(s, ctx, fx, own === 'player' || own === 'allyAI' ? own : null);
       return;
     }
     case 'layerSwap': case 'overlap': case 'refuge': {

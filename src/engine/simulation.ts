@@ -32,6 +32,7 @@ import {
 } from './combat';
 import { makeBarrierAbsorber, startEffect, updateEffects } from './effects';
 import { roundOnCast } from './tempo';
+import { gardenSkillOk } from './garden';
 import { shareSource } from './forge';
 import { lightIdOf } from './janu';
 import { emit, sound, updateParticles } from './fx';
@@ -485,6 +486,8 @@ export function castSkill(s: BattleState, ctx: BattleCtx, slotIndex: number, pos
   // 5.33 불씨 나누기 (포르낙스): 누른 곳 곁에 2단계 이상 벼린 내 병력이 있어야 쓴다 (헛쓰지 않게)
   const share = skill.effects.find((e) => e.kind === 'forgeShare');
   if (share?.kind === 'forgeShare' && (shareSource(s, 'player', at, share.pick)?.forgeTier ?? 0) < 2) return { ok: false, reason: 'range' };
+  // 5.36 거름 주기·옮겨 심기·씨앗 한 줌 (루엔): 줄 식물·옮길 식물·심을 땅이 있어야 쓴다 (헛쓰지 않게)
+  if (skill.effects.some((e) => (e.kind === 'ruFertilize' || e.kind === 'ruTransplant' || e.kind === 'ruSeed') && !gardenSkillOk(s, ctx, e.kind, at, 'player', e.kind === 'ruFertilize' ? e.pick * (s.areaMul?.player ?? 1) : undefined))) return { ok: false, reason: 'range' };
   s.resources.ether -= skillEtherCost(s, slotIndex);
   slot.cooldownLeft = skill.cooldown * (slot.cooldownMul ?? 1) * resolveGlobal('skillCooldown', 1, s.modifiers.player);
   if (s.sortieFx) sortieOnSkill(s, slotIndex); // 출격 보급품 「연쇄 회로」

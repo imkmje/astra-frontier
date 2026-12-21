@@ -64,6 +64,10 @@ function effectText(e: Effect): string {
     case 'mirrorPolish': return `거울판 금 모두 지우기 · 서 있는 시간 +${e.extend}초`;
     case 'glare': return `적 공격 속도 -${Math.round(e.slow * 100)}% ${e.duration}초`;
     case 'mirrorPlace': return `거울판 하나 ${e.duration}초`;
+    case 'ruFertilize': return `식물 하나 한 단계 자람 (나무면 +${e.extend}초)`;
+    case 'ruSnare': return `덩굴로 묶기 ${e.duration}초 (보스 제외)`;
+    case 'ruTransplant': return '가장 많이 자란 식물 옮겨 심기';
+    case 'ruSeed': return '싹 하나 심기';
     case 'round': return `다음 스킬 ${Math.round(e.power * 100)}% 세기로 한 번 더 (${e.delay}초 뒤)`;
     case 'settle': return `더 찬 접시 미리 비우기 (${Math.round(e.ratio * 100)}%)`;
     case 'sendBack': return `적 되돌려 보내기 ${e.distance} · 어지럼 ${e.daze}초`;

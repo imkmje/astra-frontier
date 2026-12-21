@@ -236,6 +236,8 @@ export interface ProjectileDef {
   hook?: number;
   /** 5.31 봉인 서기 (카논): 맞은 적에게 증거를 이만큼 겹으로 쌓는다 (최대 5겹, 겹마다 8초) */
   evidence?: number;
+  /** 5.36 꽃가루 (루엔 꽃가루 사수): 맞은 적은 duration 초 동안 받는 피해 +taken (겹치지 않고 시간만 새로) */
+  pollen?: { duration: number; taken: number };
 }
 
 /* ────────────────────────────── 유닛 ────────────────────────────── */
@@ -351,6 +353,10 @@ export interface UnitDef {
   rangedReflect?: number;
   /** 5.37 빛 기둥 성상 (세실리아): 거울판 곁의 적을 맞히면 광선이 이 수만큼 갈라져 다른 적에게 튄다 (보통 원거리 공격은 1) */
   mirrorSplit?: number;
+  /** 5.36 걸어 다니는 고목 (루엔): after 초 멈춰 있으면 뿌리를 내려 장갑 +armor (움직이면 풀린다) */
+  rootArmor?: { after: number; armor: number };
+  /** 5.36 걸어 다니는 고목 (루엔): 쓰러지면 그 자리에 싹 하나 (식물 상한에 세지 않는다) */
+  deathSprout?: boolean;
   /** 5.31 낭독 사제 (카논): 판결이 기입된 적이 near 안에 있으면 곁(radius)의 내 편 공격력 +damage */
   verdictAura?: { radius: number; near: number; damage: number };
   /** 전장에 동시에 둘 수 있는 최대 수 (생산 대기 포함). 대형 병기용. 생략 시 제한 없음 */
@@ -527,6 +533,14 @@ export type Effect =
   | { kind: 'glare'; radius: number; duration: number; slow: number }
   /** 5.37 거울판 세우기 (세실리아 부관): 누른 곳에 거울판 하나를 duration 초 동안 세운다 */
   | { kind: 'mirrorPlace'; radius: number; duration: number }
+  /** 5.36 거름 주기 (루엔): 누른 곳에서 pick 안의 가장 가까운 내 식물이 한 단계 자란다 (나무면 남은 시간 +extend 초) */
+  | { kind: 'ruFertilize'; pick: number; extend: number }
+  /** 5.36 덩굴 그물 (루엔): 반지름 안 적이 duration 초 동안 묶인다 (움직이지 못함, 보스 제외) */
+  | { kind: 'ruSnare'; radius: number; duration: number }
+  /** 5.36 옮겨 심기 (루엔): 가장 많이 자란 내 식물(같으면 누른 곳에서 가장 먼 것) 하나를 누른 곳으로 옮긴다 (단계·체력 그대로) */
+  | { kind: 'ruTransplant'; radius: number }
+  /** 5.36 씨앗 한 줌 (루엔 부관): 누른 곳에 싹 하나를 심는다 */
+  | { kind: 'ruSeed'; radius: number }
   /** 5.15 공평한 판 (아우레아): 반지름 안 적의 보호막과 이로운 버프를 걷어 내고, duration 초 동안 보호막이 차지 않고 받는 피해 +damageTaken */
   | { kind: 'strip'; radius: number; duration: number; damageTaken: number }
   /** 5.15 정산 (아우레아): 천칭에서 더 찬 접시를 min 비율 이상이면 미리 비운다. 효과 = 찬 비율 × ratio */
@@ -662,7 +676,9 @@ export type UltRun =
   /** 5.37 만화경 (세실리아): start~until 동안 내 편 공격이 range 안의 다른 적에게 한 번 튀어 mul 피해 */
   | { kind: 'kaleidoscope'; who: 'player' | 'allyAI'; start: number; until: number; range: number; mul: number }
   | { kind: 'twoWorlds'; who: 'player' | 'allyAI'; start: number; until: number; damage: number; max: number;
-      /** 나온 쌍둥이 uid · 그 짝 uid · 짝의 병종 · 짝의 최대 체력 */ out: Array<{ t: number; p: number; pDef: Id; pMax: number }>; ended?: boolean };
+      /** 나온 쌍둥이 uid · 그 짝 uid · 짝의 병종 · 짝의 최대 체력 */ out: Array<{ t: number; p: number; pDef: Id; pMax: number }>; ended?: boolean }
+  /** 5.36 한철 (루엔): start~until 동안 지도 전체 꽃가루 폭풍. 적 이동 -slow, 받는 피해 +taken, 내 병력 초당 최대 체력 heal 회복 */
+  | { kind: 'fullSeason'; who: 'player' | 'allyAI'; start: number; until: number; slow: number; taken: number; heal: number };
 
 /** 4.49 궁극기 전용 동작. 사령관 자신의 고유 장치 규칙(변이·장악·분신·일식·얼음판·둥지)을 빌려 쓴다 */
 export type UltSpecial =
@@ -752,7 +768,10 @@ export type UltSpecial =
    *  전선(아군 무리 앞)에 허물 husks 개(체력 huskHp, life 초, 상한 무시)가 쏟아지고, poisonFor 초 동안 허물 독 가루 피해 × poisonMul */
   | { kind: 'greatShed'; heal: number; husks: number; huskHp: number; life: number; poisonMul: number; poisonFor: number }
   /** 5.37 만화경 (세실리아): duration 초 동안 내 편(플레이어 쪽) 모든 공격이 range 안의 다른 적 하나에게 한 번 튀어 mul 피해. 시작할 때 내 거울판의 금이 모두 지워진다 */
-  | { kind: 'kaleidoscope'; duration: number; range: number; mul: number };
+  | { kind: 'kaleidoscope'; duration: number; range: number; mul: number }
+  /** 5.36 한철 (루엔): 모든 내 식물이 곧바로 나무가 되고 나무 시간이 treeTime 초로 새로 찬다. duration 초 동안 지도 전체 꽃가루 폭풍
+   *  (적 이동 속도 -slow, 받는 피해 +taken, 내 병력 초당 최대 체력 heal 회복) */
+  | { kind: 'fullSeason'; duration: number; treeTime: number; slow: number; taken: number; heal: number };
 
 /** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
 export interface DoctrineDef extends PassiveDef { unlockLevel: number }
@@ -1007,6 +1026,14 @@ export type CommanderMechanic = { name: string; description: string } & (
    *  · 내 편 원거리 공격이 거울판 둘레(guard) 안의 적을 맞히면 피해 +boost, bounceRange 안의 다른 적에게 한 번 튀어 bounceMul (거울판마다 초당 perSec 번) */
   | { type: 'mirror'; unitId: Id; recharge: number; maxCharges: number; maxPlates: number; maxDistance: number; duration: number; cracks: number;
       guard: number; boost: number; bounceRange: number; bounceMul: number; perSec: number; dazzle: number; dazzleSlow: number }
+  /** 5.36 씨앗 심기 (루엔): recharge 초마다 씨앗 하나, maxCharges 개까지 모아 둔다. 내 병력 곁(maxDistance)의 땅을 누르면 씨앗을 심는다
+   *  (동시에 maxPlants 그루까지, 넘치면 가장 오래된 식물이 시든다). 식물은 시간에 따라 자란다:
+   *  싹(sproutTime 초, 둘레 healRadius 아군 초당 최대 체력 sproutHeal 회복) → 덤불(bushTime 초, 둘레 thornRadius 적 이동 -thornSlow, 초당 thornDps 가시)
+   *  → 나무(treeTime 초, fruitEvery 초마다 fruitRange 안 적에게 열매 fruitDamage (둘레 fruitSplash), 둘레 healRadius 아군 초당 treeHeal 회복) → 시들어 사라짐.
+   *  식물은 적이 칠 수 있다(공격하지 않는 것으로 보아 나중에 노린다). 체력은 단계마다 병종(ru_sprout·ru_bush·ru_tree)이 정한다 */
+  | { type: 'garden'; recharge: number; maxCharges: number; maxPlants: number; maxDistance: number; sproutTime: number; bushTime: number; treeTime: number;
+      healRadius: number; sproutHeal: number; treeHeal: number; thornRadius: number; thornSlow: number; thornDps: number;
+      fruitEvery: number; fruitRange: number; fruitDamage: number; fruitSplash: number }
   | { type: 'forge'; shardRange: number; shards: { normal: number; elite: number; boss: number }; costPer: number; forgeTime: number;
       perTier: { hp: number; damage: number }; armorTier: number; armor: number; flareTier: number; flareRadius: number; flareMul: number; coreTier: number; coreRevive: number }
   | { type: 'droneSwarm'; unitId: Id; recharge: number; maxDistance: number; duration: number; minDrones: number; maxDrones: number; power: number }
@@ -1479,6 +1506,9 @@ export interface MechanicState {
   mirrorsPlaced?: number;
   mirrorReflects?: number;
   mirrorBounces?: number;
+  /** 5.36 씨앗 심기 (루엔): 모아 둔 씨앗 · 심은 수 */
+  seedCharges?: number;
+  seedsPlanted?: number;
   swarmDrones?: number;
   /** 5.14 울림 말뚝 (테레스): 박은 말뚝 uid (오래된 것부터) */
   stakes?: number[];
@@ -1881,6 +1911,8 @@ export interface UnitState {
   ktLayers?: number;
   /** 5.37 거울판 (세실리아): 이 유닛이 거울판이면 그 규칙과 금 수. 엔진은 체력 대신 금을 센다 */
   mirror?: MirrorPlate;
+  /** 5.36 루엔 식물: 누구의 것인가 · 자라기 시작한 때(단계는 지금 - born 으로 정한다) · 나무 시간 더한 초 · 상한에 세지 않는가 · 다음 열매 때 */
+  ruPlant?: { who: MechanicOwner; born: number; extra: number; free?: boolean; fruitAt: number };
   /** 4.75 화상: 겹 수 · 꺼지는 때 · 다음 피해 때 */
   burnStacks?: number;
   burnUntil?: number;
@@ -2202,6 +2234,8 @@ export interface BattleState {
   kaleido?: { until: number; range: number; mul: number };
   /** 5.37 세실리아 그림 (짧게 남는다): 되돌림·튕김(빛줄기 a→b) · 빛 모으기 · 깨짐 · 닦기 · 눈부심. 엔진 계산에는 쓰지 않는다 */
   mirrorFx?: Array<{ ax: number; ay: number; bx: number; by: number; at: number; kind: 'reflect' | 'bounce' | 'kaleido' | 'flare' | 'charge' | 'shatter' | 'polish' | 'glare' | 'dazzle'; r: number }>;
+  /** 5.36 루엔 그림 (짧게 남는다): 심기·자람·시듦·꺾임·덩굴·옮김·한꺼번에 핌·열매. 엔진 계산에는 쓰지 않는다 */
+  ruFx?: Array<{ x: number; y: number; at: number; kind: 'plant' | 'grow' | 'wither' | 'fall' | 'snare' | 'move' | 'bloom' | 'fruit'; r: number; stage?: number }>;
   /** 5.22 드론 레이저 그림 (짧게 남는 선). 엔진 계산에는 쓰지 않는다 */
   droneZaps?: Array<{ ax: number; ay: number; bx: number; by: number; at: number; big?: boolean; /** 쏜 병력 (3D 레이저가 그 병력의 드론에서 나간다) */ u?: number }>;
   /** 5.22 드론 사격 다음 차례 */

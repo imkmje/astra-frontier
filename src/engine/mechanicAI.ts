@@ -27,6 +27,7 @@ import { shiftWanted, useShift } from './janu';
 import { planAvalanche } from './avalanche';
 import { planShed } from './shed';
 import { planMirror } from './mirror';
+import { planGarden } from './garden';
 import { fortissimoReady, movementOf, playFortissimo, switchMovement, tonicaUnits, type Movement } from './tempo';
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
@@ -380,6 +381,9 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     case 'shed':
       // (5.38) 탈피: 체력 절반 아래 병력이 여럿(셋, 가득 모였으면 둘) 몰린 곳. 거구가 크게 다쳤으면 그것만으로도
       return planShed(s, who);
+    case 'garden':
+      // (5.36) 씨앗 심기: 씨앗이 있으면 아군 전열 바로 뒤, 싸움 곁에 심는다 (곁에 식물이 있으면 옆으로). 가득 찼으면 싸움 전에도 무리 곁에
+      return planGarden(s, ctx, who);
     case 'avalanche':
       // (5.35) 눈사태: 모아 둔 눈덩이가 있으면 굴러갈 길에 적이 가장 많이 걸리는 쪽으로 (500 넘게 떨어진 무리를 우선). 가득 모였으면 덜 몰려도 굴린다
       return planAvalanche(s, ctx, who);

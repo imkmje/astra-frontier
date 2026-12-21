@@ -60,6 +60,7 @@ const SPECS: Spec[] = [
   { id: 'aurea', mech: { name: '천칭', n: 10 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '기울지 않은 저울', title: '천칭의 주인' },
   { id: 'oyeon', mech: { name: '흐느끼는 종', n: 10 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '문턱을 넘지 못한 것들', title: '마을의 종지기' },
   { id: 'volkova', mech: { name: '집결', n: 8 }, sig: { kind: 'kills', n: 150 }, sigName: '흩어진 백오십', title: '떼의 두뇌' },
+  { id: 'ruen', mech: { name: '씨앗 심기', n: 10 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '시들지 않은 정원', title: '정원사' },
   { id: 'grida', mech: { name: '눈사태', n: 10 }, sig: { kind: 'kills', n: 150 }, sigName: '눈 속의 백오십', title: '눈사태 장군' },
   { id: 'kecht', mech: { name: '탈피', n: 10 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '깨지지 않은 새 살', title: '허물 벗는 자' },
   { id: 'cecilia', mech: { name: '거울판', n: 12 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '되돌아간 빛', title: '성소의 문지기' },

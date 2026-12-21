@@ -100,6 +100,7 @@ export const LIVERIES: Record<string, Livery> = {
   grida: { id: 'grida', hull: 0xe8eef4, dark: 0x2a3644, accent: 0x5fb8ff },         // 눈사태 장군: 하얀 판금, 푸른 표시등
   kecht: { id: 'kecht', hull: 0x3c4424, dark: 0x1c1f12, accent: 0x9cc456 },         // 허물 벗는 자: 이끼빛 갑각, 바랜 껍질, 연둣빛 새 살
   cecilia: { id: 'cecilia', hull: 0xf2efe8, dark: 0x2a3040, accent: 0xcfe6ff },     // 거울 기사: 흰 도자기 · 은빛 거울, 푸른 흰빛
+  ruen: { id: 'ruen', hull: 0x2e3a22, dark: 0x1c2316, accent: 0xffc24a },          // 정원사: 이끼빛 갑각·나무껍질, 호박빛 꽃가루
   janu: { id: 'janu', hull: 0x161b2a, dark: 0x080a12, accent: 0x7fe9ff },          // 평행 분대장: 별빛 허공 검은 면, 청록 솔기 (그늘 쪽은 자홍)
   fornax: { id: 'fornax', hull: 0x2a2420, dark: 0x0e0b09, accent: 0xffc85a },      // 별의 대장장이: 검게 그을린 별쇠, 쇳물 금빛
   tonica: { id: 'tonica', hull: 0x6f7f84, dark: 0x1c2428, accent: 0x7fe0d0 },     // 합창 지휘자: 바랜 잿빛 연미복, 잿빛 청록 메아리
@@ -379,6 +380,8 @@ const emblemsOn = !(typeof location !== 'undefined' && location.search.includes(
 export function wantsEmblem(kind: ModelKind, variant: Variant, lv: Livery): boolean {
   return emblemsOn && variant !== 'enemy' && lv !== DEFAULT_LIVERY && kind !== 'soldier' && kind !== 'mite';
 }
+/** 5.36 문장을 붙이지 않는 사령관 병력 모델 (루엔의 식물: 꼭대기에 문장 판이 얹히면 잎·봉오리를 가린다) */
+const NO_EMBLEM = new Set(['ru_sprout', 'ru_bush', 'ru_tree']);
 /** 변이체 모델을 짓는 중인가 (buildTemplate 이 스스로를 다시 부를 때 넘겨 받는다) */
 let mutantNext = false;
 /** 벼림 겉모습 단계 (0 = 없음) · 전용 모양(FORGED)이 이미 부품을 붙였는가 */
@@ -1094,7 +1097,7 @@ export class UnitLayer {
         return tpl;
       }
       const ps = plainSig(sig);
-      emblemNext = wantsEmblem(kind, variant, lv) && !(ps.startsWith('um:') && SOLO_UNITS.has(ps.slice(3))) ? { lv, backing: variant !== 'bio' } : null;
+      emblemNext = wantsEmblem(kind, variant, lv) && !(ps.startsWith('um:') && (SOLO_UNITS.has(ps.slice(3)) || NO_EMBLEM.has(ps.slice(3)))) ? { lv, backing: variant !== 'bio' } : null;
       try { tpl = buildTemplate(kind, variant, lv, f === SHOOT_FRAME ? SHOOT_POSE : f >= EXM_FRAME ? exmPh(f) : f >= DIVE_FRAME ? F.DIVE_POSE + (f - DIVE_FRAME) / F.DIVE_STEPS : f >= IDLE_FRAME ? IDLE_POSE + (f - IDLE_FRAME) / IDLE_STEPS : f >= ATTACK_FRAME ? ATTACK_POSE + (f - ATTACK_FRAME) / ATTACK_STEPS : f < 0 ? -1 : f / F.WALK_FRAMES, sig); } finally { emblemNext = null; }
       if (f >= 0) tpl.model.footprint = this.tplOf(kind, variant, lv, -1, sig).model.footprint;
       this.tpls.set(key, tpl);

@@ -1,4 +1,7 @@
-import type { UnitDef } from '../engine/types';
+import type { AuraDef, UnitDef } from '../engine/types';
+
+/** 5.36 루엔 식물 곁의 가지치기병: 공격 속도 +15% (여러 식물이 있어도 하나만) */
+const RU_PRUNE: AuraDef = { id: 'ru_prune', radius: 200, modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.15, filter: { unitIds: ['ru_pruner'] } }] };
 
 /** 스킬로만 불러내는 병종 (생산 목록에 나오지 않는다, 1.1.0) */
 export const summons: UnitDef[] = [
@@ -452,6 +455,55 @@ export const summons: UnitDef[] = [
     stats: { maxHp: 500, armor: 0, moveSpeed: 0, attackDamage: 0, attackCooldown: 1, attackRange: 0, sightRange: 200 },
     projectile: { style: 'bullet', speed: 600, color: '#e8eef8', trailLength: 0 },
     visual: { hull: 'diamond', size: 12 },
+    role: 'front',
+  },
+  // 5.36 루엔 식물: 씨앗 심기로 심고, 시간에 따라 싹 → 덤불 → 나무로 병종이 바뀐다 (garden.ts). 곁(200)의 가지치기병은 공격 속도 +15%
+  {
+    id: 'ru_sprout',
+    name: '싹',
+    description: '루엔이 심은 씨앗에서 막 돋은 싹. 둘레(160)의 아군이 초당 최대 체력의 1.5%를 되찾습니다. 10초 뒤 덤불이 됩니다. 스스로 싸우지 않고, 적에게 꺾일 수 있습니다.',
+    side: 'player',
+    tags: ['structure'],
+    cost: { alloy: 0, ether: 0 },
+    buildTime: 0,
+    unlockLevel: 1,
+    lifetime: 3600,
+    stats: { maxHp: 150, armor: 0, moveSpeed: 0, attackDamage: 0, attackCooldown: 1, attackRange: 0, sightRange: 320 },
+    projectile: { style: 'shell', speed: 360, color: '#f5b83d', trailLength: 0 },
+    aura: RU_PRUNE,
+    visual: { hull: 'diamond', size: 7 },
+    role: 'front',
+  },
+  {
+    id: 'ru_bush',
+    name: '덤불',
+    description: '가시가 돋은 덤불. 둘레(180)의 적은 30% 느려지고 초당 10 가시 피해를 받습니다. 10초 뒤 나무가 됩니다. 적에게 꺾일 수 있습니다.',
+    side: 'player',
+    tags: ['structure'],
+    cost: { alloy: 0, ether: 0 },
+    buildTime: 0,
+    unlockLevel: 1,
+    lifetime: 3600,
+    stats: { maxHp: 400, armor: 0, moveSpeed: 0, attackDamage: 0, attackCooldown: 1, attackRange: 0, sightRange: 320 },
+    projectile: { style: 'shell', speed: 360, color: '#f5b83d', trailLength: 0 },
+    aura: RU_PRUNE,
+    visual: { hull: 'diamond', size: 11 },
+    role: 'front',
+  },
+  {
+    id: 'ru_tree',
+    name: '나무',
+    description: '호박빛 열매가 달린 작은 나무. 2초마다 320 안의 적에게 열매를 던져 45 피해(둘레 60)를 주고, 둘레(160)의 아군을 초당 1% 아물게 합니다. 40초 뒤 시들어 사라집니다. 적에게 꺾일 수 있습니다.',
+    side: 'player',
+    tags: ['structure'],
+    cost: { alloy: 0, ether: 0 },
+    buildTime: 0,
+    unlockLevel: 1,
+    lifetime: 3600,
+    stats: { maxHp: 900, armor: 0, moveSpeed: 0, attackDamage: 0, attackCooldown: 1, attackRange: 0, sightRange: 320 },
+    projectile: { style: 'shell', speed: 360, color: '#f5b83d', trailLength: 0 },
+    aura: RU_PRUNE,
+    visual: { hull: 'diamond', size: 14 },
     role: 'front',
   },
 ];

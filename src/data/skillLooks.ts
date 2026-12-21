@@ -11,7 +11,7 @@ export type SkillLook = 'flame' | 'water' | 'ice' | 'rift' | 'solar' | 'echo' | 
 
 const BY_COMMANDER: Record<string, SkillLook> = {
   valkyrie07: 'tech', ironclad: 'tech', logan: 'tech', seraph: 'tech', morgan: 'tech', lennox: 'tech', aster: 'tech', volkova: 'tech',
-  selin: 'spore', arche: 'spore', vespa: 'spore', evan: 'spore', silla: 'spore',
+  selin: 'spore', arche: 'spore', vespa: 'spore', evan: 'spore', silla: 'spore', ruen: 'spore',
   veil: 'rift', orr: 'rift', ion: 'rift', miro: 'rift', janu: 'rift',
   grit: 'scrap', magna: 'scrap', bran: 'scrap', loco: 'scrap', igna: 'flame',
   helia: 'solar', nox: 'solar', velo: 'solar', fornax: 'solar',

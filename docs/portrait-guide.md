@@ -44,12 +44,12 @@
 - **문구:** `human soldier, dark grey matte tactical plate armor with scratches, a few small cyan indicator lights, blurred military base at dusk with warm amber dust`
 
 ### 공생 (군체)
-- **기존:** 셀린·아르케·베스파·자르칸
+- **기존:** 셀린·아르케·베스파·자르칸·루엔
 - **누구:** 사람과 비인간이 섞인다. 사람(셀린·베스파·자르칸)은 진짜 얼굴, 아르케는 곤충형 외계 얼굴.
 - **옷:** 검은 **생체 갑피**(딱정벌레 껍질·비늘 결, 젖은 광택). 몸에 핏줄처럼 번진 빛 줄기.
 - **포인트 색은 사람마다 다르다:** 셀린=보라, 아르케=황록, 베스파=분홍, 자르칸=핏빛 빨강. 새 사령관은 **아직 안 쓴 색**(예: 호박, 청록은 피함 → 강철과 겹침)을 고른다.
 - **배경:** 둥지 벽, 알집·고치가 늘어선 유기질 동굴, 따뜻한 호박빛. (셀린만 개척 기지 안 — 사람 출신이라서)
-- **이미 쓴 머리:** 셀린=짧은 갈색 머리 / 아르케=곤충 두상·겹눈·촉수 / 베스파=검은 단발·차가운 눈 / 자르칸=짧은 검은 머리·수염·씩 웃음·어깨 가시
+- **이미 쓴 머리:** 셀린=짧은 갈색 머리 / 아르케=곤충 두상·겹눈·촉수 / 베스파=검은 단발·차가운 눈 / 자르칸=짧은 검은 머리·수염·씩 웃음·어깨 가시 / 루엔(5.38)=마흔 줄 남성, 민머리·짧은 잿빛 수염·차분한 눈, 어깨에 노란 들꽃이 핀 검은 생체 갑피, 호박빛 햇살이 드는 고목 숲(Canva MAHeWgdLJtA, 넓은 판 MAHeW-wcHlw)
 - **하지 말 것:** 끈적한 괴물 공포물, 얼굴 전체를 덮는 점액.
 - **참고 그림:** `selin`(사람) 또는 `arche`(비인간)
 - **문구:** `black glossy bio-organic carapace armor with chitin scales, glowing veins of [색] light, blurred hive nest wall with egg sacs, warm amber glow`
