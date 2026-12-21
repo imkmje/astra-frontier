@@ -101,6 +101,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return (s.mechanic.snowCharges ?? 0) >= 1
         ? { key: 'snow-ready', now: true, title: '눈사태 준비 완료', text: '깜빡이는 [눈사태]를 누른 뒤, 적이 몰려 있는 쪽을 누르세요. 그쪽에 가장 가까운 내 병력 앞에서 눈덩이가 굴러갑니다. 멀리 굴러갈수록 커지고, 작은 적은 말려 들어갔다가 얼어붙은 채 풀려납니다. 보스에게 부딪히면 멈추니, 보스 앞의 졸병 무리를 노리세요.' }
         : { key: 'snow-charge', now: false, title: '그리다의 고유 장치: 눈사태', text: '[눈사태] 버튼 왼쪽 위 칸이 모아 둔 눈덩이예요(25초마다 하나, 둘까지). 멀리 떨어진 적 무리를 향해 굴리면 가는 동안 커져서 더 세게 부딪힙니다. 설산 거인 곁을 지나가게 하면 거인이 걷어차 더 키워 줍니다.' };
+    case 'mirror':
+      return (s.mechanic.mirrorCharges ?? 0) >= 1
+        ? { key: 'mirror-ready', now: true, title: '거울판 준비 완료', text: '깜빡이는 [거울판]을 누른 뒤, 적 궁수·포병이 쏘아 대는 쪽 아군 바로 앞을 누르세요. 거울판 곁의 아군을 노린 화살과 포탄은 거울판이 대신 받아 쏜 적에게 돌려보냅니다. 내 궁수와 성상이 거울판 곁의 적을 쏘면 빛이 한 번 더 튑니다.' }
+        : { key: 'mirror-charge', now: false, title: '세실리아의 고유 장치: 거울판', text: '[거울판] 버튼 왼쪽 위 칸이 모아 둔 거울판이에요(15초마다 하나, 둘까지). 거울판은 30초 서 있고, 금이 다섯 번 가면 깨집니다. 금이 많이 갔으면 [거울 닦기]로 지울 수 있어요.' };
     case 'verdict':
       return (s.mechanic.verdictCharges ?? 0) >= 1
         ? { key: 'verdict-ready', now: true, title: '판결 기입 준비 완료', text: '깜빡이는 [판결 기입]을 누른 뒤, 체력이 많은 적을 누르세요. 10초 동안 그 적은 더 아프게 맞고, 시간이 다 되면 최대 체력의 25%를 한꺼번에 잃습니다. 봉인 서기가 먼저 쏘아 증거를 쌓아 두면 판결이 더 무겁습니다.' }

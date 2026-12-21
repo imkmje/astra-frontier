@@ -26,6 +26,7 @@ import { autoForgeTarget, forgeCostOf, forgeUnit } from './forge';
 import { shiftWanted, useShift } from './janu';
 import { planAvalanche } from './avalanche';
 import { planShed } from './shed';
+import { planMirror } from './mirror';
 import { fortissimoReady, movementOf, playFortissimo, switchMovement, tonicaUnits, type Movement } from './tempo';
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
@@ -382,6 +383,9 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     case 'avalanche':
       // (5.35) 눈사태: 모아 둔 눈덩이가 있으면 굴러갈 길에 적이 가장 많이 걸리는 쪽으로 (500 넘게 떨어진 무리를 우선). 가득 모였으면 덜 몰려도 굴린다
       return planAvalanche(s, ctx, who);
+    case 'mirror':
+      // (5.37) 거울판: 모아 둔 것이 있으면 적 원거리 병력이 가장 많은 쪽 아군 앞에 (가득 모였으면 덜 몰려도)
+      return planMirror(s, ctx, who);
     case 'phaseShift': {
       // (5.34) 층 바꾸기: 앞에 선 몸들이 지쳤거나(평균 체력 50% 아래, 숨은 몸이 더 넉넉), 곁의 적이 대부분 근접인데 그늘의 층 · 대부분 원거리인데 빛의 층이면 바꾼다
       if (st.charge < 1 || !shiftWanted(s, who)) return false;

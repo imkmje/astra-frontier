@@ -18,7 +18,7 @@ const BY_COMMANDER: Record<string, SkillLook> = {
   rien: 'echo', echo: 'echo', charon: 'echo', oyeon: 'echo', tonica: 'echo', teres: 'spore',
   borea: 'ice', skadi: 'ice', linnea: 'ice', halvar: 'ice', grida: 'ice', zarkan: 'spore', maren: 'water',
   odra: 'spore', kshir: 'spore', ursha: 'water', kecht: 'spore',
-  exmachina: 'solar', aurea: 'solar', canon: 'solar',
+  exmachina: 'solar', aurea: 'solar', canon: 'solar', cecilia: 'solar',
 };
 /** 사령관 계열과 다른 스킬 */
 const BY_SKILL: Record<string, SkillLook> = {

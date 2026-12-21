@@ -223,6 +223,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '질긴 허물', describe: (n) => `허물 체력 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'shed' ? { ...m, huskHp: m.huskHp * (1 + 0.04 * n) } : m) },
   },
+  cecilia: {
+    troops: { name: '오래 서는 거울', describe: (n) => `거울판이 서 있는 시간 +${n}초`,
+      mechanic: (m, n) => (m.type === 'mirror' ? { ...m, duration: m.duration + n } : m) },
+    command: { name: '빠른 거울 세우기', describe: (n) => `거울판 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'mirror' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '맑은 반사', describe: (n) => `거울판 곁 아군 원거리 피해 +${2 * n}%p`,
+      mechanic: (m, n) => (m.type === 'mirror' ? { ...m, boost: m.boost + 0.02 * n } : m) },
+  },
   janu: {
     troops: { name: '깊은 쉼', describe: (n) => `숨은 몸 회복 +${(0.1 * n).toFixed(1)}%p`,
       mechanic: (m, n) => (m.type === 'phaseShift' ? { ...m, hiddenRegen: m.hiddenRegen + 0.001 * n } : m) },

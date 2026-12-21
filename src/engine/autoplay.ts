@@ -22,6 +22,7 @@ import { roundArmed } from './tempo';
 import { overlapSpot, partialSpot, refugeSpot } from './janu';
 import { burstWanted, splitWanted } from './avalanche';
 import { burstWantedHusk, shedSpot, wallSpot } from './shed';
+import { flareWanted, mirrorSpot, polishWanted } from './mirror';
 
 const AUTO_QUEUE = 2;
 const ETHER_RESERVE = 30;
@@ -95,7 +96,7 @@ export function autoUpgrade(s: BattleState): boolean {
 
 /* ───────────── 자동 스킬 ───────────── */
 
-const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush', 'starHammer', 'snowDrift', 'snowLaunch']);
+const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush', 'starHammer', 'snowDrift', 'snowLaunch', 'glare']);
 
 function autoCast(s: BattleState, ctx: BattleCtx): void {
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
@@ -205,6 +206,11 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
     return walkers.length >= 3 ? { pos: entry, dir } : null;
   }
 
+  // 5.37 거울판 세우기 (세실리아 부관): 적 원거리 병력이 많은 쪽 아군 앞
+  if (kinds.has('mirrorPlace')) {
+    const at = s ? mirrorSpot(s, null, who, 3) : null;
+    return at ? { pos: at, dir: 0 } : null;
+  }
   // 5.15 정산 (아우레아): 한쪽 접시가 꽤 찼지만 아직 가득 차지 않았을 때 (가득 차면 장치로 비운다)
   const settle = sk.effects.find((e) => e.kind === 'settle');
   if (settle && settle.kind === 'settle') {
@@ -238,6 +244,10 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
     if (kinds.has('snowSplit')) return s && splitWanted(s, who) ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     const sb = sk.effects.find((e) => e.kind === 'snowBurst');
     if (sb?.kind === 'snowBurst') return s && burstWanted(s, who, sb.radius) ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+    // 5.37 빛 모으기 · 거울 닦기 (세실리아): 거울판 곁에 적이 몰렸을 때 · 금이 갔거나 곧 사라질 거울판 곁에 적이 있을 때
+    const mf = sk.effects.find((e) => e.kind === 'mirrorFlare');
+    if (mf?.kind === 'mirrorFlare') return s && flareWanted(s, who, mf.radius) ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+    if (kinds.has('mirrorPolish')) return s && polishWanted(s, who) ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     if (kinds.has('round')) return s && !roundArmed(s, who) && engaged(mine, foes).length >= 4 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     if (kinds.has('nerveSpur')) return engaged(mine.filter((u) => (u.nerveLinks ?? 0) > 0), foes).length >= 5 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     if (kinds.has('buff') || kinds.has('spawnUnits')) return engaged(mine, foes).length >= 5 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;

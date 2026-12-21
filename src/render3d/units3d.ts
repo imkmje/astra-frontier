@@ -99,6 +99,7 @@ export const LIVERIES: Record<string, Livery> = {
   volkova: { id: 'volkova', hull: 0x3c4046, dark: 0x16181b, accent: 0x5fe3ff },     // 군집 의식 연구자: 무광 짙은 회색 강철, 청록 신호등
   grida: { id: 'grida', hull: 0xe8eef4, dark: 0x2a3644, accent: 0x5fb8ff },         // 눈사태 장군: 하얀 판금, 푸른 표시등
   kecht: { id: 'kecht', hull: 0x3c4424, dark: 0x1c1f12, accent: 0x9cc456 },         // 허물 벗는 자: 이끼빛 갑각, 바랜 껍질, 연둣빛 새 살
+  cecilia: { id: 'cecilia', hull: 0xf2efe8, dark: 0x2a3040, accent: 0xcfe6ff },     // 거울 기사: 흰 도자기 · 은빛 거울, 푸른 흰빛
   janu: { id: 'janu', hull: 0x161b2a, dark: 0x080a12, accent: 0x7fe9ff },          // 평행 분대장: 별빛 허공 검은 면, 청록 솔기 (그늘 쪽은 자홍)
   fornax: { id: 'fornax', hull: 0x2a2420, dark: 0x0e0b09, accent: 0xffc85a },      // 별의 대장장이: 검게 그을린 별쇠, 쇳물 금빛
   tonica: { id: 'tonica', hull: 0x6f7f84, dark: 0x1c2428, accent: 0x7fe0d0 },     // 합창 지휘자: 바랜 잿빛 연미복, 잿빛 청록 메아리

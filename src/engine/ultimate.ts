@@ -256,6 +256,15 @@ export function aiUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner = 'ally
     if (fighting >= 6 || total >= ULT_AI_MIN) castUlt(s, ctx, who, { x: 0, y: 0 });
     return;
   }
+  // 5.37 만화경 (세실리아): 내 편 공격이 모두 튄다 — 맞붙은 내 병력이 여섯 이상이거나, 싸움판(내 병력 곁 300)에 적이 넉넉히 있으면
+  if (ult.special?.kind === 'kaleidoscope') {
+    const mine = s.units.filter((u) => u.controller === who && u.hp > 0 && !u.echo && !unitById.get(u.defId)?.tags.includes('structure'));
+    const near = foes.filter((f) => mine.some((u) => (u.pos.x - f.pos.x) ** 2 + (u.pos.y - f.pos.y) ** 2 <= 300 * 300));
+    const fighting = mine.filter((u) => near.some((f) => (u.pos.x - f.pos.x) ** 2 + (u.pos.y - f.pos.y) ** 2 <= 300 * 300)).length;
+    const total = near.reduce((a, f) => a + weight(f), 0);
+    if (fighting >= 6 || total >= ULT_AI_MIN) castUlt(s, ctx, who, { x: 0, y: 0 });
+    return;
+  }
   // 5.33 초신성 단조 (포르낙스): 내 병력 모두 강해진다 — 맞붙은 내 병력이 여섯 이상이거나, 싸움판(내 병력 곁 300)에 적이 넉넉히 있으면
   if (ult.special?.kind === 'supernova') {
     const mine = s.units.filter((u) => u.controller === who && u.hp > 0 && !unitById.get(u.defId)?.tags.includes('structure'));

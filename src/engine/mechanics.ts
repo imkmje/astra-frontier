@@ -100,6 +100,7 @@ import { FORGE_PICK, forgeAt, forgeCostOf, forgeTargetAt, updateForge } from './
 import { updateJanu, updateRefuge, useShift } from './janu';
 import { avalancheValid, updateAvalancheMech, updateSnowballs, useAvalanche } from './avalanche';
 import { shedValid, updateHusks, updateShedMech, useShed } from './shed';
+import { mirrorValid, updateMirrorMech, updateMirrors, useMirror } from './mirror';
 import { canPlaceFrame, fieldSite, placeFrame, updateFieldBuild } from './field';
 import { updateScrapGrab, updateTanker, useScrapGrab, useTanker } from './airSalvage';
 
@@ -179,6 +180,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'forge') return FORGE_PICK;
   if (m?.type === 'avalanche') return m.startRadius;
   if (m?.type === 'shed') return m.radius;
+  if (m?.type === 'mirror') return m.guard;
   if (m?.type === 'fieldBuild') return 60;
   if (m?.type === 'orbitalShip') { const k = shipPickOf(s, who); return k === 'barrage' ? m.barrage.spread : m[k].radius; }
   return null;
@@ -219,6 +221,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'verdict') return (st.verdictCharges ?? 0) >= 1 && verdictTarget(s, ctx, m, pos, who) !== null;
   if (m?.type === 'avalanche') return avalancheValid(s, ctx, pos, who);
   if (m?.type === 'shed') return shedValid(s, pos, who);
+  if (m?.type === 'mirror') return mirrorValid(s, ctx, pos, who);
   if (m?.type === 'forge') { const u = forgeTargetAt(s, pos, who); return !!u && (st.forgeShards ?? 0) + 1e-9 >= forgeCostOf(s, who, m, u); }
   if (m?.type === 'droneSwarm') return st.charge >= 1 && !swarmUnit(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'fieldBuild') return st.charge >= 1 && canPlaceFrame(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
@@ -250,7 +253,7 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
     return zones;
   }
   const d = m.type === 'dropBeacon' || m.type === 'phaseGate' || m.type === 'solarLens' || m.type === 'spawnNest' || m.type === 'eclipse' || m.type === 'blizzard' || m.type === 'iceHunt' || m.type === 'magnet' || m.type === 'hostTakeover' || m.type === 'frostSanctum' || m.type === 'tideSpring' || m.type === 'furnace'
-    || m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' || m.type === 'echoStake' || m.type === 'riftTrap' || m.type === 'droneSwarm' || m.type === 'railway' || m.type === 'verdict' ? m.maxDistance : 0;
+    || m.type === 'burrowNet' || m.type === 'ambushMark' || m.type === 'tentacle' || m.type === 'fieldBuild' || m.type === 'wailingBell' || m.type === 'echoStake' || m.type === 'riftTrap' || m.type === 'droneSwarm' || m.type === 'railway' || m.type === 'verdict' || m.type === 'mirror' ? m.maxDistance : 0;
   if (!d) return null;
   const zones = s.units.filter((u) => u.controller === who && u.hp > 0).map((u) => ({ pos: u.pos, r: d }));
   for (const p of ctx.mission.map.points) if (s.points[p.id]?.owner === 'player') zones.push({ pos: p.pos, r: d });
@@ -288,6 +291,8 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'avalanche') { const r = useAvalanche(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   // 5.38 탈피 (케흐트): 누른 곳 둘레의 다친 내 병력이 허물을 벗는다 (모아 둔 것 하나)
   if (m.type === 'shed') { const r = useShed(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
+  // 5.37 거울판 (세실리아): 누른 곳에 거울판 (모아 둔 것 하나)
+  if (m.type === 'mirror') { const r = useMirror(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   // 5.32 박자 (토니카): 지도를 눌러 쓰지 않는다 (악장은 위쪽 띠에서 고른다)
   if (m.type === 'tempo') return { ok: false, reason: 'noTarget' };
   // 5.16 미로 출구: 충전 없이 언제든 옮길 수 있다 (옮기면 잠깐 잠긴다)
@@ -1026,6 +1031,8 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'avalanche') { if ((st.snowCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateAvalancheMech(s, m, who); }
     // 5.38 탈피 (케흐트): 다 찬 충전은 탈피 하나로 (maxCharges 개까지 모아 둔다)
     if (m.type === 'shed') { if ((st.shedCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateShedMech(s, m, who); }
+    // 5.37 거울판 (세실리아): 다 찬 충전은 거울판 하나로 (maxCharges 개까지 모아 둔다)
+    if (m.type === 'mirror') { if ((st.mirrorCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateMirrorMech(s, m, who); }
     if (m.type === 'riftTrap') { recharge(m.recharge); updateRift(s, ctx, m, who); }
     if (m.type === 'fieldBuild') { if (!fieldSite(s, who)) recharge(m.recharge); updateFieldBuild(s, m, who, dt); }
     if (m.type === 'phaseDash') { recharge(m.recharge); updateDashWalk(s, ctx, m, who); }
@@ -1053,6 +1060,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
   if (s.selDoc === 'cocoon') updateRegenCocoons(s, dt);
   updateBanished(s, ctx); // 5.21 접힌 저편: 장치가 없어도 때가 되면 돌아온다
   if (s.husks?.length || s.poisonClouds?.length || s.units.some((u) => u.defId === 'kt_thrower' || u.defId === 'kt_giant')) updateHusks(s, ctx, dt); // 5.38 케흐트 허물 · 독 가루 · 투척수 · 거구 (장치가 없어도)
+  if (s.mirrorOn || s.kaleido || s.mirrorFx?.length) updateMirrors(s, ctx); // 5.37 세실리아 거울판 · 만화경 (장치가 없어도: 부관 스킬 거울판)
   updateSnowballs(s, ctx, dt); // 5.35 그리다 눈덩이 · 산악 보병 · 눈더미 (장치가 없어도: AI 아군·부관 스킬)
   updateRefuge(s, dt); // 5.34 피신 (야누 · 부관 스킬): 숨어 있는 동안 회복, 돌아오면 표시
   if (s.verdicts || s.verdictHits || s.verdictReading) updateVerdicts(s, ctx); // 5.31 판결 (궁극기 판결은 장치가 없어도 내려진다)

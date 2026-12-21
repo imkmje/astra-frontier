@@ -347,6 +347,10 @@ export interface UnitDef {
   huskToss?: { every: number; hp: number; life: number; dist: number };
   /** 5.38 겹껍질 거구 (케흐트): 체력이 at 의 각 비율 아래로 처음 떨어질 때마다 껍질 하나를 벗고(허물이 남는다) 최대 체력의 heal 만큼 회복 (각 한 번) */
   layerShed?: { at: number[]; heal: number };
+  /** 5.37 거울 방패병 (세실리아): 받는 적 원거리 공격 피해의 이 비율을 쏜 적에게 되돌린다 */
+  rangedReflect?: number;
+  /** 5.37 빛 기둥 성상 (세실리아): 거울판 곁의 적을 맞히면 광선이 이 수만큼 갈라져 다른 적에게 튄다 (보통 원거리 공격은 1) */
+  mirrorSplit?: number;
   /** 5.31 낭독 사제 (카논): 판결이 기입된 적이 near 안에 있으면 곁(radius)의 내 편 공격력 +damage */
   verdictAura?: { radius: number; near: number; damage: number };
   /** 전장에 동시에 둘 수 있는 최대 수 (생산 대기 포함). 대형 병기용. 생략 시 제한 없음 */
@@ -515,6 +519,14 @@ export type Effect =
   | { kind: 'huskWall'; count: number; hp: number; life: number; spacing: number; radius: number }
   /** 5.38 허물 벗기기 (케흐트 부관): 반지름 안 체력 hpBelow 아래 내 병력이 허물을 벗는다 (체력 healTo 까지, 허물이 남는다) */
   | { kind: 'shedArea'; radius: number; hpBelow: number; healTo: number }
+  /** 5.37 빛 모으기 (세실리아): 내 거울판이 모두 delay 초 뒤 둘레(radius)의 적에게 damage */
+  | { kind: 'mirrorFlare'; delay: number; radius: number; damage: number }
+  /** 5.37 거울 닦기 (세실리아): 내 거울판의 금을 모두 지우고 남은 시간 +extend 초 */
+  | { kind: 'mirrorPolish'; extend: number }
+  /** 5.37 눈부심 (세실리아): 반지름 안 적의 공격 속도 -slow 를 duration 초 (보스는 절반) */
+  | { kind: 'glare'; radius: number; duration: number; slow: number }
+  /** 5.37 거울판 세우기 (세실리아 부관): 누른 곳에 거울판 하나를 duration 초 동안 세운다 */
+  | { kind: 'mirrorPlace'; radius: number; duration: number }
   /** 5.15 공평한 판 (아우레아): 반지름 안 적의 보호막과 이로운 버프를 걷어 내고, duration 초 동안 보호막이 차지 않고 받는 피해 +damageTaken */
   | { kind: 'strip'; radius: number; duration: number; damageTaken: number }
   /** 5.15 정산 (아우레아): 천칭에서 더 찬 접시를 min 비율 이상이면 미리 비운다. 효과 = 찬 비율 × ratio */
@@ -647,6 +659,8 @@ export type UltRun =
       damage: number; bossMul: number; freeze: number; push: number; hit: number[] }
   /** 5.38 대탈피 (케흐트): start~until 동안 이 쪽 허물의 독 가루 피해 × poisonMul. front = 허물이 쏟아진 곳 (그림용) */
   | { kind: 'greatShed'; who: 'player' | 'allyAI'; start: number; until: number; poisonMul: number; front: Vec2; dir: number }
+  /** 5.37 만화경 (세실리아): start~until 동안 내 편 공격이 range 안의 다른 적에게 한 번 튀어 mul 피해 */
+  | { kind: 'kaleidoscope'; who: 'player' | 'allyAI'; start: number; until: number; range: number; mul: number }
   | { kind: 'twoWorlds'; who: 'player' | 'allyAI'; start: number; until: number; damage: number; max: number;
       /** 나온 쌍둥이 uid · 그 짝 uid · 짝의 병종 · 짝의 최대 체력 */ out: Array<{ t: number; p: number; pDef: Id; pMax: number }>; ended?: boolean };
 
@@ -736,7 +750,9 @@ export type UltSpecial =
   | { kind: 'avalancheWall'; duration: number; width: number; dist: number; damage: number; bossMul: number; freeze: number; push: number }
   /** 5.38 대탈피 (케흐트): 내 병력 모두가 체력과 상관없이 허물을 벗고 최대 체력의 heal 만큼 회복한다(최대치는 넘지 않음).
    *  전선(아군 무리 앞)에 허물 husks 개(체력 huskHp, life 초, 상한 무시)가 쏟아지고, poisonFor 초 동안 허물 독 가루 피해 × poisonMul */
-  | { kind: 'greatShed'; heal: number; husks: number; huskHp: number; life: number; poisonMul: number; poisonFor: number };
+  | { kind: 'greatShed'; heal: number; husks: number; huskHp: number; life: number; poisonMul: number; poisonFor: number }
+  /** 5.37 만화경 (세실리아): duration 초 동안 내 편(플레이어 쪽) 모든 공격이 range 안의 다른 적 하나에게 한 번 튀어 mul 피해. 시작할 때 내 거울판의 금이 모두 지워진다 */
+  | { kind: 'kaleidoscope'; duration: number; range: number; mul: number };
 
 /** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
 export interface DoctrineDef extends PassiveDef { unlockLevel: number }
@@ -984,6 +1000,13 @@ export type CommanderMechanic = { name: string; description: string } & (
    *  허물이 깨지면 둘레 poisonRadius 에 poisonFor 초 동안 초당 poisonDps 독 가루 */
   | { type: 'shed'; recharge: number; maxCharges: number; radius: number; hpBelow: number; healTo: number; haste: number; hasteFor: number;
       huskHp: number; huskLife: number; maxHusks: number; lure: number; poisonRadius: number; poisonDps: number; poisonFor: number }
+  /** 5.37 거울판 (세실리아): recharge 초마다 하나, maxCharges 개까지 모아 둔다. 누른 곳(내 병력 곁 maxDistance 안)에 거울판(unitId)을 세운다.
+   *  동시에 maxPlates 장(넘치면 가장 오래된 것이 깨진다), duration 초 동안 선다. 금이 cracks 번 가면 깨진다.
+   *  · 거울판 둘레(guard) 안의 내 편을 노린 적 원거리 공격은 거울판이 대신 받고(금 1) 같은 피해를 쏜 적에게 되돌린다.
+   *  · 근접으로 거울판을 친 적은 금 1, 그 적은 dazzle 초 동안 이동·공격 속도 -dazzleSlow.
+   *  · 내 편 원거리 공격이 거울판 둘레(guard) 안의 적을 맞히면 피해 +boost, bounceRange 안의 다른 적에게 한 번 튀어 bounceMul (거울판마다 초당 perSec 번) */
+  | { type: 'mirror'; unitId: Id; recharge: number; maxCharges: number; maxPlates: number; maxDistance: number; duration: number; cracks: number;
+      guard: number; boost: number; bounceRange: number; bounceMul: number; perSec: number; dazzle: number; dazzleSlow: number }
   | { type: 'forge'; shardRange: number; shards: { normal: number; elite: number; boss: number }; costPer: number; forgeTime: number;
       perTier: { hp: number; damage: number }; armorTier: number; armor: number; flareTier: number; flareRadius: number; flareMul: number; coreTier: number; coreRevive: number }
   | { type: 'droneSwarm'; unitId: Id; recharge: number; maxDistance: number; duration: number; minDrones: number; maxDrones: number; power: number }
@@ -1451,6 +1474,11 @@ export interface MechanicState {
   shedCharges?: number;
   shedCount?: number;
   huskBroken?: number;
+  /** 5.37 거울판 (세실리아): 모아 둔 거울판 · 세운 수 · 되돌린 공격 수 · 튕긴 공격 수 */
+  mirrorCharges?: number;
+  mirrorsPlaced?: number;
+  mirrorReflects?: number;
+  mirrorBounces?: number;
   swarmDrones?: number;
   /** 5.14 울림 말뚝 (테레스): 박은 말뚝 uid (오래된 것부터) */
   stakes?: number[];
@@ -1851,6 +1879,8 @@ export interface UnitState {
   husk?: HuskShape;
   ktTossAt?: number;
   ktLayers?: number;
+  /** 5.37 거울판 (세실리아): 이 유닛이 거울판이면 그 규칙과 금 수. 엔진은 체력 대신 금을 센다 */
+  mirror?: MirrorPlate;
   /** 4.75 화상: 겹 수 · 꺼지는 때 · 다음 피해 때 */
   burnStacks?: number;
   burnUntil?: number;
@@ -2167,6 +2197,11 @@ export interface BattleState {
   poisonClouds?: PoisonCloud[];
   /** 5.38 케흐트 그림 (짧게 남는다): 허물 벗음·깨짐·사라짐·껍질 벗음. 엔진 계산에는 쓰지 않는다 */
   huskFx?: Array<{ x: number; y: number; at: number; kind: 'shed' | 'break' | 'fade' | 'layer' | 'toss'; r: number; uid?: number }>;
+  /** 5.37 세실리아 거울판이 서 있는가 (피해 계산에서 빨리 건너뛰려고) · 만화경이 걸려 있는 동안 (끝나는 때, 튀는 거리, 배율) */
+  mirrorOn?: boolean;
+  kaleido?: { until: number; range: number; mul: number };
+  /** 5.37 세실리아 그림 (짧게 남는다): 되돌림·튕김(빛줄기 a→b) · 빛 모으기 · 깨짐 · 닦기 · 눈부심. 엔진 계산에는 쓰지 않는다 */
+  mirrorFx?: Array<{ ax: number; ay: number; bx: number; by: number; at: number; kind: 'reflect' | 'bounce' | 'kaleido' | 'flare' | 'charge' | 'shatter' | 'polish' | 'glare' | 'dazzle'; r: number }>;
   /** 5.22 드론 레이저 그림 (짧게 남는 선). 엔진 계산에는 쓰지 않는다 */
   droneZaps?: Array<{ ax: number; ay: number; bx: number; by: number; at: number; big?: boolean; /** 쏜 병력 (3D 레이저가 그 병력의 드론에서 나간다) */ u?: number }>;
   /** 5.22 드론 사격 다음 차례 */
@@ -2506,4 +2541,19 @@ export interface PoisonCloud {
   x: number; y: number; r: number; dps: number;
   at: number; until: number; next: number;
   who: MechanicOwner;
+}
+
+/** 5.37 세실리아 거울판 하나 (거울판 유닛에 붙는다) */
+export interface MirrorPlate {
+  who: MechanicOwner;
+  /** 간 금 수 · 깨지는 금 수 */
+  cracks: number;
+  max: number;
+  guard: number; boost: number; bounceRange: number; bounceMul: number; perSec: number; dazzle: number; dazzleSlow: number;
+  /** 이번 1초 창이 열린 때 · 그 안에 튕긴 수 */
+  winAt: number;
+  winN: number;
+  /** 빛 모으기: 이 때 터진다 (그 피해·둘레) */
+  flareAt?: number;
+  flare?: { radius: number; damage: number };
 }

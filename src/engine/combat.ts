@@ -6,6 +6,7 @@ import { corrodeMul, corrodeOnDeath, corrodeOnHit } from './corrode';
 import { addEvidence, verdictMul, verdictOnDeath } from './verdict';
 import { anvilGuard, forgeCore, forgeFlare, forgeOnKill, forgeOnLoss } from './forge';
 import { januFall } from './janu';
+import { kaleidoBounce, mirrorBoost, mirrorBounce, mirrorIntercept, mirrorStruck, shieldReflect, splashBoost } from './mirror';
 import { crescendoMul, tempoOnLoss, drumReady, hushed, markDrum, markSweep, requiemOnKill, takeAccent, waveStrike } from './tempo';
 import { masteredMechanic } from '../data/mastery';
 import { heroAbsorbPulse, heroCreditKill, isHeroUnit } from './hero';
@@ -74,6 +75,8 @@ export function ultPctExtra(s: BattleState, u: UnitState, raw: number): number {
 export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: number, attackerUid: number | null = null, pierce = 0): void {
   if (attackerUid !== null && attackerUid >= 0) u.lastAttacker = attackerUid;
   if (u.hp <= 0 || raw <= 0) return;
+  // 5.37 거울판 (세실리아): 체력 대신 금을 센다 (원거리는 되돌리고, 근접은 눈부시게)
+  if (u.mirror) { mirrorStruck(s, ctx, u, raw, attackerUid); return; }
   // 4.47 버티기 중에는 피해를 받지 않는다
   if (u.invulnUntil !== undefined && s.time < u.invulnUntil) return;
   // 5.11 땅속 길을 지나는 중에는 닿지 않는다
@@ -631,6 +634,8 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
     return;
   }
   if (pj.cleave) { cleave(s, u, target, aimAt, pj, hitMul); return; }
+  // 5.37 거울판 (세실리아): 거울판 곁의 내 편을 노린 적 원거리 공격은 거울판으로 날아간다
+  if (s.mirrorOn && target && u.side === 'enemy') { const mp = mirrorIntercept(s, u, target); if (mp) { target = mp; aimAt = mp.pos; } }
   const focus = focusMul(u, target, pj);
   const barrel = (def.visual.turret?.length ?? def.visual.size) + 2;
   const from = { x: u.pos.x + Math.cos(u.turretAngle) * barrel, y: u.pos.y + Math.sin(u.turretAngle) * barrel };
@@ -721,6 +726,8 @@ function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: V
     }
   }
   if (sw) brawlLanded(s, ctx, u, sw, hit, dir, punch);
+  // 5.37 만화경 (세실리아): 내 편 근접 공격도 곁의 다른 적에게 한 번 튄다
+  if (s.kaleido && u.side === 'player' && hit.length) kaleidoBounce(s, ctx, punch, hit[0], u.uid, new Set(hit.map((e) => e.uid)));
   // 4.55 연쇄 베기: 벤 자리에서 곁의 다른 적에게 chain 번 튄다 (한 번에 절반 피해, 같은 적은 한 번만)
   const chains = Math.floor(u.stats.chain ?? 0);
   if (chains > 0 && hit.length) {
@@ -966,8 +973,15 @@ function hitStatus(s: BattleState, u: UnitState, d: ProjectileDef): void {
 function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p: ProjectileState): void {
   const color = p.def.color ?? (p.side === 'player' ? ctx.theme.player : ctx.theme.enemy);
   const splash = p.def.splashRadius ?? 0;
+  // 5.37 거울판 (세실리아): 거울판으로 날아간 적 공격은 거울판만 맞는다 (범위 탄도 퍼지지 않는다)
+  if (s.mirrorOn && p.side === 'enemy' && p.targetUid !== null) {
+    const mt = units.get(p.targetUid);
+    if (mt?.mirror) { if (mt.hp > 0) { damageUnit(s, ctx, mt, p.damage, p.ownerUid); hitFx(s, mt.pos, '#e8eef8', false); } return; }
+  }
   if (splash > 0) {
-    damageArea(s, ctx, p.side, p.target, splash, p.damage, p.siegeMultiplier, p.ownerUid, p.def.armorPierce ?? 0);
+    // 5.37 거울판 곁에 떨어진 내 편 범위 탄은 더 세다
+    const sm = s.mirrorOn && p.side === 'player' ? splashBoost(s, units.get(p.ownerUid), p.target) : 1;
+    damageArea(s, ctx, p.side, p.target, splash, p.damage * sm, p.siegeMultiplier, p.ownerUid, p.def.armorPierce ?? 0);
     explosionFx(s, p.target, splash, color);
     // 4.75 쇳물 탄: 떨어진 자리에 불 웅덩이
     if (p.def.pool) {
@@ -992,7 +1006,14 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
     const shat = p.shatter && s.time < t.slowUntil && t.slowFactor < 1 ? 1 + p.shatter : 1;
     if (shat > 1) emit(s, 'spark', t.pos, '#dff4ff', { count: 3, speed: 90, life: 0.25, size: 2 });
     const before = t.hp;
-    damageUnit(s, ctx, t, p.damage * shat, p.ownerUid, p.def.armorPierce ?? 0);
+    // 5.37 거울판 (세실리아): 거울판 곁의 적을 맞힌 내 편 원거리 공격은 더 세고, 곁의 다른 적에게 튄다
+    const owner = units.get(p.ownerUid);
+    const mh = s.mirrorOn && p.side === 'player' ? mirrorBoost(s, owner, t) : null;
+    damageUnit(s, ctx, t, p.damage * shat * (mh?.mul ?? 1), p.ownerUid, p.def.armorPierce ?? 0);
+    if (mh) mirrorBounce(s, ctx, p.damage, t, mh, owner);
+    if (s.kaleido && p.side === 'player') kaleidoBounce(s, ctx, p.damage, t, p.ownerUid);
+    // 5.37 거울 방패병: 받은 적 원거리 공격 일부를 되돌린다
+    if (p.side === 'enemy' && t.side === 'player' && unitById.get(t.defId)?.rangedReflect) shieldReflect(s, ctx, t, owner, p.damage * shat);
     // (4.13) 흡혈: 깎은 체력(방어막 제외)만큼 쏜 유닛이 회복
     if (p.lifesteal) drainHeal(s, units.get(p.ownerUid), (before - Math.max(0, t.hp)) * p.lifesteal);
     hitFx(s, t.pos, color, p.damage >= 40);

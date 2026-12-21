@@ -440,4 +440,18 @@ export const summons: UnitDef[] = [
     visual: { hull: 'circle', size: 9, locomotion: 'foot' },
     role: 'back',
   },
+  {
+    id: 'cc_mirror',
+    name: '거울판',
+    description: '세실리아가 땅에 세운 키 큰 은빛 거울판(금테). 둘레(90) 안의 내 편을 노린 적 원거리 공격을 대신 받아 쏜 적에게 되돌리고, 근접으로 친 적은 눈부시게 합니다. 내 편 원거리 공격이 거울판 곁의 적을 맞히면 더 세고 다른 적에게 한 번 튑니다. 금이 다섯 번 가면 깨집니다. 스스로 싸우지 않습니다.',
+    side: 'player',
+    tags: ['structure'],
+    cost: { alloy: 0, ether: 0 },
+    buildTime: 0,
+    unlockLevel: 1,
+    stats: { maxHp: 500, armor: 0, moveSpeed: 0, attackDamage: 0, attackCooldown: 1, attackRange: 0, sightRange: 200 },
+    projectile: { style: 'bullet', speed: 600, color: '#e8eef8', trailLength: 0 },
+    visual: { hull: 'diamond', size: 12 },
+    role: 'front',
+  },
 ];

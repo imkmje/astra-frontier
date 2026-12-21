@@ -62,6 +62,7 @@ const SPECS: Spec[] = [
   { id: 'volkova', mech: { name: '집결', n: 8 }, sig: { kind: 'kills', n: 150 }, sigName: '흩어진 백오십', title: '떼의 두뇌' },
   { id: 'grida', mech: { name: '눈사태', n: 10 }, sig: { kind: 'kills', n: 150 }, sigName: '눈 속의 백오십', title: '눈사태 장군' },
   { id: 'kecht', mech: { name: '탈피', n: 10 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '깨지지 않은 새 살', title: '허물 벗는 자' },
+  { id: 'cecilia', mech: { name: '거울판', n: 12 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '되돌아간 빛', title: '성소의 문지기' },
   { id: 'janu', mech: { name: '층 바꾸기', n: 10 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '두 겹의 방패', title: '두 세계의 분대장' },
   { id: 'fornax', mech: { name: '별의 용광로', n: 10 }, sig: { kind: 'kills', n: 150 }, sigName: '거둔 별빛 백오십', title: '별의 대장장이' },
   { id: 'tonica', mech: { name: '악장 바꾸기', n: 10 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '끊기지 않은 연주', title: '마지막 지휘자' },

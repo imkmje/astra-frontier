@@ -60,6 +60,10 @@ function effectText(e: Effect): string {
     case 'snowSplit': return `다음 눈덩이 ${e.count}갈래 (±${e.spread}°, 최대 반지름 ${e.maxRadius})`;
     case 'snowBurst': return `굴러가는 눈덩이 터뜨리기 · 피해 ${e.damage} × 크기 · 말린 적 ${e.freeze}초 얼림`;
     case 'snowLaunch': return `눈덩이 하나 굴리기 (적 ${e.maxHeld}기까지 말기)`;
+    case 'mirrorFlare': return `거울판마다 ${e.delay}초 뒤 둘레 ${e.radius}에 ${e.damage} 피해`;
+    case 'mirrorPolish': return `거울판 금 모두 지우기 · 서 있는 시간 +${e.extend}초`;
+    case 'glare': return `적 공격 속도 -${Math.round(e.slow * 100)}% ${e.duration}초`;
+    case 'mirrorPlace': return `거울판 하나 ${e.duration}초`;
     case 'round': return `다음 스킬 ${Math.round(e.power * 100)}% 세기로 한 번 더 (${e.delay}초 뒤)`;
     case 'settle': return `더 찬 접시 미리 비우기 (${Math.round(e.ratio * 100)}%)`;
     case 'sendBack': return `적 되돌려 보내기 ${e.distance} · 어지럼 ${e.daze}초`;

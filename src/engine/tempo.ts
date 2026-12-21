@@ -329,7 +329,7 @@ export function updateRound(s: BattleState): void {
     q.splice(q.indexOf(r), 1);
     for (const e of r.effects) {
       const fx = startEffect(s, e, 'player', r.pos, r.dir, r.scale, r.skillId);
-      if (e.kind === 'mechCharge' || e.kind === 'tunnelRecall' || e.kind === 'settle' || e.kind === 'round' || e.kind === 'forgeShare' || e.kind === 'layerSwap' || e.kind === 'overlap' || e.kind === 'refuge' || e.kind === 'snowSplit' || e.kind === 'snowBurst' || e.kind === 'snowLaunch' || e.kind === 'huskBurst' || e.kind === 'huskWall' || e.kind === 'shedArea') fx.owner = r.who;
+      if (e.kind === 'mechCharge' || e.kind === 'tunnelRecall' || e.kind === 'settle' || e.kind === 'round' || e.kind === 'forgeShare' || e.kind === 'layerSwap' || e.kind === 'overlap' || e.kind === 'refuge' || e.kind === 'snowSplit' || e.kind === 'snowBurst' || e.kind === 'snowLaunch' || e.kind === 'huskBurst' || e.kind === 'huskWall' || e.kind === 'shedArea' || e.kind === 'mirrorFlare' || e.kind === 'mirrorPolish' || e.kind === 'mirrorPlace') fx.owner = r.who;
     }
     pushFx(s, { x: r.pos.x, y: r.pos.y, at: s.time, kind: 'round', r: 120 });
     emit(s, 'ring', r.pos, NOTE_GOLD, { life: 0.6, size: 200 });

@@ -21,6 +21,7 @@ import { hammerTick, quenchTick, shareFire } from './forge';
 import { januEffect } from './janu';
 import { snowEffect } from './avalanche';
 import { shedEffect } from './shed';
+import { mirrorEffect } from './mirror';
 import { startDroneStorm, stormVolley } from './drones';
 import { PEARL, PEARL_GOLD, startSync } from './nerve';
 import { matchesFilter, refreshUnitStats } from './stats';
@@ -352,6 +353,12 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       // 5.35 그리다: 눈더미 · 눈사태 경보 · 급속 동결 · 작은 눈사태 (누구의 눈덩이인지는 fx.owner)
       const own = fx.owner ?? controllerOfSide(fx.side);
       snowEffect(s, ctx, fx, own === 'player' || own === 'allyAI' ? own : null);
+      return;
+    }
+    case 'mirrorFlare': case 'mirrorPolish': case 'glare': case 'mirrorPlace': {
+      // 5.37 세실리아: 빛 모으기 · 거울 닦기 · 눈부심 · 거울판 세우기 (누구의 거울판인지는 fx.owner)
+      const own = fx.owner ?? controllerOfSide(fx.side);
+      mirrorEffect(s, ctx, fx, own === 'player' || own === 'allyAI' ? own : null);
       return;
     }
     case 'layerSwap': case 'overlap': case 'refuge': {
