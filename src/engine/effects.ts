@@ -16,6 +16,7 @@ import { addTakenBuff, applyFear, FEAR_COLOR, keyedBuff, KNELL_KEY, nearestDread
 import { equalizeArea, settleScales, stripArea } from './aurea';
 import { AMBER, corrodedFoes, detonateAll, startStorm } from './corrode';
 import { evidenceArea } from './verdict';
+import { armRound, crescendoTick, hushArea } from './tempo';
 import { startDroneStorm, stormVolley } from './drones';
 import { PEARL, PEARL_GOLD, startSync } from './nerve';
 import { matchesFilter, refreshUnitStats } from './stats';
@@ -312,6 +313,25 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
     case 'equalize': {
       // 5.15 무게 옮기기 (아우레아)
       equalizeArea(s, fx.side, fx.pos, e.radius, e.bonus * fx.scale);
+      fx.done = true;
+      return;
+    }
+    case 'crescendo': {
+      // 5.32 크레셴도 (토니카): 박마다 안의 적이 받는 피해가 한 겹씩 쌓인다
+      crescendoTick(s, fx, e);
+      return;
+    }
+    case 'hush': {
+      // 5.32 쉼표 (토니카): 안의 적이 잠깐 공격하지 못한다
+      hushArea(s, fx.side, fx.pos, e.radius, e.seconds * fx.scale, e.bossMul);
+      fx.done = true;
+      return;
+    }
+    case 'round': {
+      // 5.32 돌림노래 (토니카): 다음 스킬을 한 번 더 울릴 준비
+      const own = fx.owner ?? controllerOfSide(fx.side);
+      if (own === 'player' || own === 'allyAI') armRound(s, own, e.power * fx.scale, e.delay);
+      emit(s, 'ring', fx.pos, '#ffe6a0', { life: 0.6, size: 120 });
       fx.done = true;
       return;
     }

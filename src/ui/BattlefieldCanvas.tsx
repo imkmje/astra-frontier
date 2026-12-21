@@ -216,6 +216,7 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         // 고유 장치 조준: 반경 미리보기 + 놓을 수 있는 곳인지 색으로
         const w = toWorld(screen);
         const mm = mechanicOf(loop.state);
+        if (mm?.type === 'tempo') { loop.overlay.aim = null; return; } // 5.32 악장 바꾸기는 위쪽 띠에서 고른다: 땅에 원을 그리지 않는다
         if (mm?.type === 'railway') {
           // 5.24 선로 깔기: 시작점을 골랐거나 끄는 중이면 시작점 → 손가락까지 선로 미리보기 (길이는 최대 길이에서 잘림)
           const st = loop.state.mechanic;
@@ -366,6 +367,8 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
 
       // 조준 → 발동
       if (aimRef.current !== null) {
+        // 5.32 악장 고르기 띠가 열린 채 땅을 누르면 조용히 닫는다
+        if (aimRef.current === MECHANIC_SLOT && mechanicOf(loop.state)?.type === 'tempo') { cbRef.current.onAimDone('cast'); return; }
         const aim = loop.overlay.aim;
         if (!aim || !aim.valid) { cbRef.current.onAimDone('fail'); return; }
         const defId = defenseAt(aimRef.current, loop.state);

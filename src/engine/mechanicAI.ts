@@ -22,6 +22,7 @@ import { swarmUnit } from './drones';
 import { edgeCount, foesNearNet, netOn, releaseNet } from './nerve';
 import { layTrack, railDist2, railStartValid, trackOf, trainOf } from './railway';
 import { verdictCandidates } from './verdict';
+import { fortissimoReady, movementOf, playFortissimo, switchMovement, tonicaUnits, type Movement } from './tempo';
 
 const d2 = (a: Vec2, b: Vec2) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 const centroid = (us: UnitState[]): Vec2 => ({
@@ -370,6 +371,31 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       const worth = (e: UnitState): number => e.stats.maxHp * (unitById.get(e.defId)?.tags.includes('boss') ? m.bossPct : m.pct);
       const pick = pool.reduce((a, b) => (worth(b) > worth(a) || (worth(b) === worth(a) && b.uid < a.uid) ? b : a));
       return useMechanicAt(s, ctx, pick.pos, who).ok;
+    }
+    case 'tempo': {
+      // (5.32) 박자: 포르티시모가 차 있고 토니카 병력 곁(반지름)에 적이 넷 이상(보스·중장갑은 4기로) 몰렸으면 울린다.
+      // 악장: 맞붙은 병력 가운데 크게 다친(체력 55% 아래) 것이 40% 넘으면 아다지오, 15% 아래로 돌아오면(또는 싸움이 없으면) 알레그로
+      let did = false;
+      if (fortissimoReady(s, who)) {
+        const R = m.fortissimo.radius, tn = tonicaUnits(s, who);
+        let w = 0;
+        for (const e of s.units) {
+          if (e.side !== 'enemy' || e.hp <= 0 || !tn.some((u) => d2(u.pos, e.pos) <= (R + e.radius) ** 2)) continue;
+          const t = unitById.get(e.defId)?.tags ?? [];
+          w += t.includes('boss') || t.includes('heavy') ? 4 : 1;
+        }
+        if (w >= 4) did = playFortissimo(s, who).ok;
+      }
+      if (st.charge < 1) return did;
+      const fighting = mine.filter((u) => enemyNear(s, u.pos, 300));
+      const hurt = fighting.filter((u) => u.hp < u.stats.maxHp * 0.55).length;
+      const cur = movementOf(s, who);
+      let want: Movement = cur;
+      if (fighting.length < 2) want = 'allegro';
+      else if (hurt / fighting.length >= 0.4) want = 'adagio';
+      else if (hurt / fighting.length <= 0.15) want = 'allegro';
+      if (want !== cur) did = switchMovement(s, want, who).ok || did;
+      return did;
     }
     case 'railway': {
       // (5.24) 선로 깔기: 맞붙은 내 병력(둘 이상)과 적 무리 사이, 내 쪽으로 조금 치우친 곳에 싸움줄을 따라(가로질러) 760 길이로 깐다.

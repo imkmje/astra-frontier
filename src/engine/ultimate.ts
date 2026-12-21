@@ -241,6 +241,12 @@ export function aiUlt(s: BattleState, ctx: BattleCtx, who: MechanicOwner = 'ally
     if (at && top >= need) castUlt(s, ctx, who, at);
     return;
   }
+  // 5.32 레퀴엠 (토니카): 지도 위 적 모두에게 울린다 — 지도 위 적이 넉넉히(보스·중장갑은 4기로) 있으면
+  if (ult.special?.kind === 'requiem') {
+    const total = foes.reduce((a, f) => a + (unitById.get(f.defId)?.tags.includes('structure') ? 0 : weight(f)), 0);
+    if (total >= ULT_AI_MIN * 1.5) castUlt(s, ctx, who, { x: 0, y: 0 });
+    return;
+  }
   // 적이 가장 많이 몰린 곳 (후보는 적 자리)
   let best: Vec2 | null = null, bestN = 0;
   for (const c of foes) {

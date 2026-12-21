@@ -207,6 +207,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '끈질긴 판결', describe: (n) => `판결이 옮겨 가는 거리 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'verdict' ? { ...m, transferRadius: m.transferRadius * (1 + 0.04 * n) } : m) },
   },
+  tonica: {
+    troops: { name: '센 강박', describe: (n) => `강박 공격 +${pct(0.01 * n)}p`,
+      mechanic: (m, n) => (m.type === 'tempo' ? { ...m, accent: m.accent + 0.01 * n } : m) },
+    command: { name: '빠른 악장', describe: (n) => `악장 바꾸기 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'tempo' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '넓은 포르티시모', describe: (n) => `포르티시모 음파 둘레 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'tempo' ? { ...m, fortissimo: { ...m.fortissimo, radius: m.fortissimo.radius * (1 + 0.04 * n) } } : m) },
+  },
   silla: {
     troops: { name: '굵은 번개', describe: (n) => `번개 그물의 폭 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'lightningNet' ? { ...m, width: m.width * (1 + 0.03 * n) } : m) },

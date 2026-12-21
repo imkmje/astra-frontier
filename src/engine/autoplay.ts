@@ -18,6 +18,7 @@ import { heroDefOf, heroUnit } from './hero';
 import { availableUpgrades, commandUpgrade, pendingRank, upgradeCost } from './objectives';
 import type { BattleState, Effect, MechanicOwner, SkillDef, UnitState, Vec2 } from './types';
 import { panFill } from './aurea';
+import { roundArmed } from './tempo';
 
 const AUTO_QUEUE = 2;
 const ETHER_RESERVE = 30;
@@ -91,7 +92,7 @@ export function autoUpgrade(s: BattleState): boolean {
 
 /* ───────────── 자동 스킬 ───────────── */
 
-const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web']);
+const OFFENSIVE = new Set<Effect['kind']>(['damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush']);
 
 function autoCast(s: BattleState, ctx: BattleCtx): void {
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
@@ -227,6 +228,8 @@ export function planSkill(sk: SkillDef, mine: UnitState[], foes: UnitState[], an
     }
     if (kinds.has('heal') || kinds.has('cocoonWrap')) return hurtCount(mine) >= 3 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     // 5.23 신경 자극 (실라): 실로 이어진 병력이 다섯 넘게 맞붙었을 때
+    // 5.32 돌림노래 (토니카): 맞붙은 병력이 넷 이상이고 아직 준비되지 않았을 때 (다음 스킬이 한 번 더 울린다)
+    if (kinds.has('round')) return s && !roundArmed(s, who) && engaged(mine, foes).length >= 4 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     if (kinds.has('nerveSpur')) return engaged(mine.filter((u) => (u.nerveLinks ?? 0) > 0), foes).length >= 5 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     if (kinds.has('buff') || kinds.has('spawnUnits')) return engaged(mine, foes).length >= 5 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     return null;

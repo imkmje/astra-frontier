@@ -65,6 +65,9 @@ export type StatKey =
   | 'steamReach'           // 5.24 증기 정비 (로코): 선로에서 고쳐지는 거리에 이만큼 더 (기본 150)
   | 'verdictRecord'        // 5.31 기록 보존 (카논, 전역): 판결이 내려진 뒤 5초 안에 그 적이 쓰러지면 판결 기입 충전을 이 비율만큼 돌려받는다
   | 'verdictPct'           // 5.31 엄벌 교리 (카논, 전역): 판결 기입이 깎는 최대 체력 비율에 이만큼 더 (보스는 절반)
+  | 'tempoEncore'          // 5.32 앙코르 (토니카, 전역): 토니카 병력이 쓰러질 때마다 포르티시모 막대가 이 비율만큼 찬다
+  | 'tempoAccent'          // 5.32 강세 교리 (토니카, 전역): 강박 공격 배율에 이만큼 더
+  | 'tempoFf'              // 5.32 포르티시모 (토니카, 전역): 포르티시모 막대가 차는 빠르기 배율
   | 'verdictEvidence'      // 5.31 증거 우선 교리 (카논, 전역): 증거 한 겹이 더하는 최대 체력 비율에 이만큼 더
   | 'drone'                // 5.22 흩어진 몸 (볼코바): 병력에 붙어 함께 쏘는 드론 수 (드론마다 1초에 DRONE_HIT 피해)
   | 'corrode'              // 5.21 잠식 탄 (에반): 맞힌 적에게 잠식을 이만큼 겹으로 쌓는다 (최대 10겹, 가득 차면 받는 피해 +15%)
@@ -323,6 +326,9 @@ export interface UnitDef {
   weightGuard?: { radius: number; hurt: number; per: number; max: number };
   /** 5.31 인장 수호자 (카논): 판결이 기입된 적이 near 안에 있으면 받는 피해 -reduce */
   verdictGuard?: { near: number; reduce: number };
+  /** 5.32 토니카 박자 공격: 강박(그 마디 첫 박)이 걸린 공격만 달라진다.
+   *  wave = 음파가 일직선으로 꿰뚫어 pierce 기까지(폭 width) · sweep = 앞쪽 반원(반지름 radius, 좌우 arc 도) 휩쓸기 · drum = 강박에만 친다 */
+  tempo?: { kind: 'wave'; pierce: number; width: number } | { kind: 'sweep'; radius: number; arc: number } | { kind: 'drum' };
   /** 5.31 낭독 사제 (카논): 판결이 기입된 적이 near 안에 있으면 곁(radius)의 내 편 공격력 +damage */
   verdictAura?: { radius: number; near: number; damage: number };
   /** 전장에 동시에 둘 수 있는 최대 수 (생산 대기 포함). 대형 병기용. 생략 시 제한 없음 */
@@ -459,6 +465,12 @@ export type Effect =
   | { kind: 'equalize'; radius: number; bonus: number }
   /** 5.31 증거 제출 (카논): 반지름 안 적에게 증거를 stacks 겹 쌓는다 (최대 5겹, 8초) */
   | { kind: 'evidence'; radius: number; stacks: number }
+  /** 5.32 크레셴도 (토니카): duration 초 동안 반지름 안 적이 박마다 받는 피해 +per 씩 쌓는다 (최대 +max) */
+  | { kind: 'crescendo'; radius: number; duration: number; per: number; max: number }
+  /** 5.32 쉼표 (토니카): 반지름 안 적이 seconds 초 동안 공격하지 못한다 (보스는 × bossMul) */
+  | { kind: 'hush'; radius: number; seconds: number; bossMul: number }
+  /** 5.32 돌림노래 (토니카): 다음에 쓰는 스킬이 delay 초 뒤 같은 곳에서 power 세기로 한 번 더 울린다 */
+  | { kind: 'round'; delay: number; power: number }
   /** 5.15 공평한 판 (아우레아): 반지름 안 적의 보호막과 이로운 버프를 걷어 내고, duration 초 동안 보호막이 차지 않고 받는 피해 +damageTaken */
   | { kind: 'strip'; radius: number; duration: number; damageTaken: number }
   /** 5.15 정산 (아우레아): 천칭에서 더 찬 접시를 min 비율 이상이면 미리 비운다. 효과 = 찬 비율 × ratio */
@@ -576,7 +588,11 @@ export type UltRun =
   | { kind: 'abyssShot'; who: 'player' | 'allyAI'; uid: number; anchor: Vec2; dir: number; start: number; fire: number; next: number; width: number; damage: number; bossMul: number }
   /** 5.24 폭주 기관차 (로코): from 에서 to 로 start~until 동안 달리며 길 위(폭 width)의 적을 한 번씩 들이받고, 끝에서 터진다 */
   | { kind: 'runawayTrain'; who: 'player' | 'allyAI'; uid: number | null; from: Vec2; to: Vec2; start: number; until: number; width: number; ramDamage: number; push: number;
-      blastRadius: number; blastDamage: number; bossMul: number; hit: number[]; next: number };
+      blastRadius: number; blastDamage: number; bossMul: number; hit: number[]; next: number }
+  /** 5.32 레퀴엠 (토니카): start~until 동안 박(beat 번호)마다 지도 위 적 모두에게 damage. 쓰러진 적은 음표가 되어 곁(noteRadius)의 내 병력에 보호막 */
+  | { kind: 'requiem'; who: 'player' | 'allyAI'; start: number; until: number; beat: number; damage: number; bossMul: number; noteRadius: number; noteShield: number; shieldCap: number;
+      /** 그림 전용: 음표가 된 자리와 때 · 마지막으로 울린 때 */
+      notes: Array<{ x: number; y: number; at: number }>; lastAt: number };
 
 /** 4.49 궁극기 전용 동작. 사령관 자신의 고유 장치 규칙(변이·장악·분신·일식·얼음판·둥지)을 빌려 쓴다 */
 export type UltSpecial =
@@ -649,7 +665,10 @@ export type UltSpecial =
   | { kind: 'runawayTrain'; unitId: Id; duration: number; width: number; ramDamage: number; push: number; blastRadius: number; blastDamage: number; bossMul: number }
   /** 5.31 판결문 낭독 (카논): 고른 곳 반지름 radius 안 적 모두에게 duration 초 판결을 기입한다(받는 피해 +vuln).
    *  끝날 때 최대 체력의 pct(보스 bossPct)를 잃고, 보스·정예가 아닌 적 가운데 체력이 execute 비율 아래로 남은 것은 곧바로 쓰러진다 */
-  | { kind: 'verdictReading'; radius: number; duration: number; vuln: number; pct: number; bossPct: number; execute: number };
+  | { kind: 'verdictReading'; radius: number; duration: number; vuln: number; pct: number; bossPct: number; execute: number }
+  /** 5.32 레퀴엠 (토니카): duration 초 동안 모든 박이 강박. 박마다 지도 위 적 모두에게 damage (보스 bossMul 배).
+   *  그동안 쓰러진 적은 음표가 되어 곁(noteRadius)의 내 병력에 보호막 noteShield (병력마다 shieldCap 까지) */
+  | { kind: 'requiem'; duration: number; damage: number; bossMul: number; noteRadius: number; noteShield: number; shieldCap: number };
 
 /** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
 export interface DoctrineDef extends PassiveDef { unlockLevel: number }
@@ -868,6 +887,13 @@ export type CommanderMechanic = { name: string; description: string } & (
    *  그때 쌓인 증거 한 겹마다 +evidencePer (evidenceMax 겹까지, 보스는 evidenceBossMul 배). 판결이 내려지기 전에 쓰러지면 남은 시간째 transferRadius 안의 가장 가까운 다른 적에게 옮겨 간다 */
   | { type: 'verdict'; recharge: number; maxCharges: number; maxDistance: number; pickRadius: number; duration: number; vuln: number; pct: number; bossPct: number;
       evidencePer: number; evidenceMax: number; evidenceBossMul: number; transferRadius: number }
+  /** 5.32 박자 (토니카): 전투 내내 박(0.75초)이 흐르고 네 박이 한 마디. 마디 첫 박(강박)마다 내 병력의 다음 공격 × accent.
+   *  악장 바꾸기(recharge 초마다): 알레그로(공격 속도 + · 받는 피해 +) ↔ 아다지오(받는 피해 - · 이동 속도 - · 회복).
+   *  포르티시모: charge 초에 다 차면 beats 박 동안 박마다 토니카 병력 곁(radius)의 적에게 damage (적마다 한 번) */
+  | { type: 'tempo'; recharge: number; accent: number;
+      allegro: { attackSpeed: number; taken: number };
+      adagio: { taken: number; slow: number; regen: number };
+      fortissimo: { charge: number; beats: number; radius: number; damage: number } }
   | { type: 'droneSwarm'; unitId: Id; recharge: number; maxDistance: number; duration: number; minDrones: number; maxDrones: number; power: number }
   | { type: 'riftTrap'; trapId: Id; exitId: Id; recharge: number; maxDistance: number; maxTraps: number; radius: number; capacity: number;
       reopen: number; daze: number; bigSlow: number; lock: number }
@@ -1310,6 +1336,12 @@ export interface MechanicState {
   /** 5.31 판결 기입: 이 쪽이 내린 판결 수 · 판결 뒤 쓰러진 적 수 (도전 과제·결과 집계) */
   verdictsLanded?: number;
   verdictKills?: number;
+  /** 5.32 박자 (토니카): 지금 악장 · 포르티시모 충전(0~1) · 남은 포르티시모 박 · 마지막으로 친 박 번호와 때(그림·단추용) */
+  tempoMove?: 'allegro' | 'adagio';
+  tempoFf?: number;
+  tempoFfLeft?: number;
+  tempoBeat?: number;
+  tempoLast?: { at: number; strong: boolean; beat: number };
   swarmDrones?: number;
   /** 5.14 울림 말뚝 (테레스): 박은 말뚝 uid (오래된 것부터) */
   stakes?: number[];
@@ -1681,6 +1713,13 @@ export interface UnitState {
   /** 5.31 판결 기입 (카논): 판결이 내려진 때와 내린 쪽 (그 뒤 5초 안에 쓰러지면 기록 보존) */
   verdictAt?: number;
   verdictWho?: MechanicOwner;
+  /** 5.32 강박 (토니카): 다음 공격에 곱하는 배율 (쏘면 사라진다) · 팀파니가 칠 수 있는 때(강박 직후) */
+  accent?: number;
+  drumUntil?: number;
+  /** 5.32 쉼표 (토니카): 이 때까지 공격하지 못한다 */
+  hushUntil?: number;
+  /** 5.32 크레셴도 (토니카): 쌓인 박 수 · 박마다 받는 피해 + · 상한 · 풀리는 때 */
+  crescendo?: { n: number; per: number; max: number; until: number };
   /** 4.75 화상: 겹 수 · 꺼지는 때 · 다음 피해 때 */
   burnStacks?: number;
   burnUntil?: number;
@@ -1871,6 +1910,8 @@ export interface ActiveEffectState {
   ult?: boolean;
   /** 4.49 궁극기에서 부른 병력의 주인 (AI 아군 궁극기는 AI 아군 병력으로) */
   owner?: MechanicOwner;
+  /** 5.32 크레셴도: 마지막으로 센 박 번호 */
+  beat?: number;
 }
 
 export interface PointState {
@@ -1968,6 +2009,12 @@ export interface BattleState {
   verdictReading?: { x: number; y: number; r: number; at: number; until: number };
   /** 5.31 판결 기입 병력 오라(인장 수호자·낭독 사제)를 다시 셀 때 */
   verdictAuraAt?: number;
+  /** 5.32 토니카 박자 그림 (짧게 남는다): 강박 공격·포르티시모·쉼표·음표 자리. 엔진 계산에는 쓰지 않는다 */
+  tempoFx?: Array<{ x: number; y: number; at: number; kind: 'wave' | 'sweep' | 'drum' | 'ff' | 'hush' | 'note' | 'round'; r: number; dir?: number; len?: number }>;
+  /** 5.32 돌림노래 (토니카): 다음 스킬을 한 번 더 울릴 준비 (쪽마다) */
+  roundArm?: Partial<Record<MechanicOwner, { power: number; at: number; delay?: number }>>;
+  /** 5.32 돌림노래: 다시 울릴 스킬들 (때가 되면 같은 자리에서 power 세기로) */
+  roundQueue?: Array<{ at: number; who: MechanicOwner; skillId: Id; effects: Effect[]; pos: Vec2; dir: number; scale: number }>;
   /** 5.22 드론 레이저 그림 (짧게 남는 선). 엔진 계산에는 쓰지 않는다 */
   droneZaps?: Array<{ ax: number; ay: number; bx: number; by: number; at: number; big?: boolean; /** 쏜 병력 (3D 레이저가 그 병력의 드론에서 나간다) */ u?: number }>;
   /** 5.22 드론 사격 다음 차례 */

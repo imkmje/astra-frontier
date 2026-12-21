@@ -159,6 +159,21 @@ export const COMMANDER_PAIRS: CommanderPair[] = [
     lines: ['미로. 어제 네가 접은 길 열한 개. 전부 기록했다.', '열두 개거든? 하나는 네 장부 위에 접었어. 찾아봐.'],
     trait: { name: '고쳐 쓴 장부', description: '모든 병력 공격력 +4%, 이동 속도 +3%',
       modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.04 }, { stat: 'moveSpeed', op: 'mul', value: 0.03 }] } },
+  { id: 'pr_tollAndTempo', a: 'tonica', b: 'oyeon', kind: '전우',
+    bond: '마을의 장례 종을 놓지 못한 종지기와, 지휘봉을 놓지 못한 지휘자. 둘 다 소리가 멈추는 것을 두려워한다.',
+    lines: ['종지기님, 종을 네 박째에 쳐 주시겠어요? 강박은 제가 맡겠습니다.', '허허, 종에 박자를 맞추라니. 그래, 그리하세.'],
+    trait: { name: '종과 지휘봉', description: '모든 병력 받는 피해 -3%, 공격 속도 +3%',
+      modifiers: [{ stat: 'damageTaken', op: 'mul', value: -0.03 }, { stat: 'attackCooldown', op: 'mul', value: -0.03 }] } },
+  { id: 'pr_echoChoir', a: 'tonica', b: 'rien', kind: '전우',
+    bond: '메아리를 너무 오래 들은 연구자와, 메아리가 된 악단의 지휘자. 리엔의 녹음 속에서 토니카는 자기 악단의 마지막 화음을 찾아냈다.',
+    lines: ['리엔 씨, 녹음 속 그 화음. 셋째 마디가 반 박 늦습니다.', '반 박… 늦어요… 다시 들어 볼게요… 들어 볼게요.'],
+    trait: { name: '되살린 화음', description: '모든 병력 공격력 +4%, 최대 체력 +2%',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.04 }, { stat: 'maxHp', op: 'mul', value: 0.02 }] } },
+  { id: 'pr_offBeat', a: 'tonica', b: 'loco', kind: '숙적',
+    bond: '박자에 목숨을 거는 지휘자와, 아무 때나 기적을 울리는 늙은 기관사. 로코의 기적은 언제나 박자 밖에서 울린다.',
+    lines: ['기관사님. 기적은 강박에. 부탁드린 지 오늘로 열한 번째입니다.', '기적은 기차가 울고 싶을 때 우는 거야. 박자는 무슨.'],
+    trait: { name: '엇박', description: '모든 병력 이동 속도 +4%, 공격력 +3%',
+      modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.04 }, { stat: 'attackDamage', op: 'mul', value: 0.03 }] } },
 ];
 
 /** 주력·부관 두 사람이 이루는 조합 (없으면 undefined) */

@@ -47,6 +47,7 @@ import { AllyButton } from './AllyButton';
 import { TutorialCoach, tutorialDone } from './TutorialCoach';
 import { MechanicCoach, useMechanicCoach } from './MechanicCoach';
 import { actionFor, keys, markKeyboard, typingTarget, type KeyAction } from './keybinds';
+import { MOVEMENT_LABEL, fortissimoReady, movementOf, playFortissimo, switchMovement } from '../engine/tempo';
 import { MECHANIC_SLOT, SHIP_ACTIONS, SHIP_LABEL, clearBeacon, mechanicOf, setShipPick, shipOf, shipPickOf, toggleSiege, useMechanicAt } from '../engine/mechanics';
 import { verdictCharges } from '../engine/verdict';
 import { spawnUnit } from '../engine/spawn';
@@ -543,6 +544,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
               ? '주력 스킬은 사령관 곁(노란 원 안)에서만 쓸 수 있습니다' : '그 지점에는 사용할 수 없습니다')
             : mech?.type === 'orbitalShip' ? (shipPickOf(s) === 'barrage' ? '동력이 모자랍니다. 막대가 더 차면 다시 부르세요'
               : `${SHIP_LABEL[shipPickOf(s)]}은 아군 병력이나 아군 지점 근처(빛 원 안)에만 내릴 수 있습니다`)
+            : mech?.type === 'tempo' ? '악장은 위쪽 띠의 단추로 고릅니다. 충전이 다 차야 바꿀 수 있습니다'
             : mech?.type === 'dropBeacon' ? '신호기는 아군 병력이나 아군 지점 근처에만 놓을 수 있습니다'
             : mech?.type === 'biomass' ? '아직 변이하지 않은 생체 병력이 있는 곳을 골라야 합니다'
             : mech?.type === 'phaseGate' ? '관문은 아군 병력이나 아군 지점 근처의 빈 땅에만 세울 수 있습니다'
@@ -622,6 +624,37 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>점선 구역 안을 누르면 그 자리에 짓습니다</span>
           </span>
           <button className="cbtn cut" style={{ minWidth: 96 }} onClick={() => setAimingSlot(null)}>건설 취소</button>
+        </div>
+      ) : aimingMechanic && mech.type === 'tempo' ? (
+        /* 5.32 토니카 악장 바꾸기: 알레그로 · 아다지오 · 포르티시모 중 하나를 누른다 (땅은 누르지 않는다) */
+        <div className="cut" style={{ ...S.aimBar, flexDirection: 'column', alignItems: 'stretch', gap: 6, padding: '8px 8px 8px 14px', whiteSpace: 'normal' }}>
+          <span style={{ minWidth: 0 }}>
+            <b style={{ color: 'var(--accent)' }}>악장 바꾸기 · 지금 {MOVEMENT_LABEL[movementOf(s, 'player')]}</b>
+            <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>몰아칠 때는 알레그로, 버틸 때는 아다지오. 포르티시모는 막대가 다 차야 울립니다</span>
+          </span>
+          <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'stretch' }}>
+            {(['allegro', 'adagio', 'fortissimo'] as const).map((k) => {
+              const cur = movementOf(s, 'player');
+              const can = k === 'fortissimo' ? fortissimoReady(s, 'player') : s.mechanic.charge >= 1 && cur !== k;
+              const note = k === 'allegro' ? `공격 속도 +${Math.round(mech.allegro.attackSpeed * 100)}% · 받는 피해 +${Math.round(mech.allegro.taken * 100)}%`
+                : k === 'adagio' ? `받는 피해 -${Math.round(mech.adagio.taken * 100)}% · 느려짐 · 회복`
+                : fortissimoReady(s, 'player') ? `${mech.fortissimo.beats}박 동안 곁의 적에게 피해` : `충전 ${Math.floor((s.mechanic.tempoFf ?? 0) * 100)}%`;
+              return (
+                <button key={k} className="cbtn cut" disabled={!can} aria-pressed={cur === k}
+                  style={{ minWidth: 112, minHeight: 48, flex: '1 1 0', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 1, opacity: can ? 1 : 0.45,
+                    boxShadow: cur === k ? 'inset 0 0 0 2px var(--accent)' : undefined }}
+                  onClick={() => {
+                    const ok = (k === 'fortissimo' ? playFortissimo(s, 'player') : switchMovement(s, k, 'player')).ok;
+                    setAimingSlot(null);
+                    if (!ok) setToast('지금은 고를 수 없습니다');
+                  }}>
+                  <span style={{ fontSize: 14, fontWeight: 700, color: cur === k ? 'var(--accent)' : undefined }}>{k === 'fortissimo' ? '포르티시모' : MOVEMENT_LABEL[k]}</span>
+                  <span className="tnum" style={{ fontSize: 11, color: 'var(--ink-dim)' }}>{note}</span>
+                </button>
+              );
+            })}
+            <button className="cbtn cut" style={{ minWidth: 96, minHeight: 48 }} onClick={() => setAimingSlot(null)}>취소</button>
+          </span>
         </div>
       ) : aimingMechanic && mech.type === 'orbitalShip' ? (
         /* 4.71 트와일라잇: 지원 고르기 + 무엇을 누르면 되는지 */

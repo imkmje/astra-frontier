@@ -31,6 +31,7 @@ import {
   type BattleCtx, dist2, findEnemyStructure, findNearestEnemy, findStakedEnemy, reachTo, rotateToward, updatePointTurrets, updateProjectiles, updateWeapons,
 } from './combat';
 import { makeBarrierAbsorber, startEffect, updateEffects } from './effects';
+import { roundOnCast } from './tempo';
 import { emit, sound, updateParticles } from './fx';
 import { randRange } from './rng';
 import { huntHaste } from './deep';
@@ -485,7 +486,10 @@ export function castSkill(s: BattleState, ctx: BattleCtx, slotIndex: number, pos
   const k = s.areaMul?.player ?? 1;
   if (skill.heroLeap) heroLeap(s, ctx, at, 'player');
   const src = skill.fromHero ? heroAim(s, 'player', at, dir) : null;
-  for (const e of skill.effects) startEffect(s, scaleEffect(e, k), 'player', src?.pos ?? at, src?.dir ?? dir, slot.effectScale ?? 1, skill.id, src?.uid);
+  const effs = skill.effects.map((e) => scaleEffect(e, k));
+  for (const e of effs) startEffect(s, e, 'player', src?.pos ?? at, src?.dir ?? dir, slot.effectScale ?? 1, skill.id, src?.uid);
+  // 5.32 돌림노래 (토니카): 준비되어 있으면 두 마디 뒤 같은 곳에서 한 번 더
+  roundOnCast(s, 'player', skill, effs, src?.pos ?? at, src?.dir ?? dir, slot.effectScale ?? 1);
   const caster = heroUnit(s, 'player');
   if (caster) caster.cast = { id: skill.id, at: s.time };
   sound(s, 'skill');

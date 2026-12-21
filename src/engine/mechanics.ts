@@ -95,6 +95,7 @@ import { assembleSwarm, swarmUnit } from './drones';
 import { netOn, releaseNet } from './nerve';
 import { pickRail, railStartValid, updateRailway } from './railway';
 import { markVerdict, updateVerdictMech, updateVerdicts, verdictTarget } from './verdict';
+import { updateRound, updateTempo } from './tempo';
 import { canPlaceFrame, fieldSite, placeFrame, updateFieldBuild } from './field';
 import { updateScrapGrab, updateTanker, useScrapGrab, useTanker } from './airSalvage';
 
@@ -269,6 +270,8 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'railway') { const r = pickRail(s, ctx, pos, who); return r.ok ? ('pending' in r ? { ok: true, pending: true } : { ok: true }) : { ok: false, reason: r.reason }; }
   // 5.31 판결 기입 (카논): 누른 곳 곁의 적 하나에 판결을 쓴다 (모아 둔 판결 하나)
   if (m.type === 'verdict') { const r = markVerdict(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); used(); return { ok: true }; }
+  // 5.32 박자 (토니카): 지도를 눌러 쓰지 않는다 (악장은 위쪽 띠에서 고른다)
+  if (m.type === 'tempo') return { ok: false, reason: 'noTarget' };
   // 5.16 미로 출구: 충전 없이 언제든 옮길 수 있다 (옮기면 잠깐 잠긴다)
   if (m.type === 'riftTrap' && st.riftExitMode) {
     if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
@@ -995,6 +998,8 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'railway') { recharge(m.recharge); updateRailway(s, ctx, m, who, dt); }
     // 5.31 판결 기입 (카논): 다 찬 충전은 판결 하나로 (최대 maxCharges 개까지 모아 둔다)
     if (m.type === 'verdict') { if ((st.verdictCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateVerdictMech(s, m, who); }
+    // 5.32 박자 (토니카): 악장 바꾸기 충전 · 포르티시모 막대 · 지나간 박마다 강박과 악장
+    if (m.type === 'tempo') { recharge(m.recharge); updateTempo(s, ctx, m, who, dt); }
     if (m.type === 'riftTrap') { recharge(m.recharge); updateRift(s, ctx, m, who); }
     if (m.type === 'fieldBuild') { if (!fieldSite(s, who)) recharge(m.recharge); updateFieldBuild(s, m, who, dt); }
     if (m.type === 'phaseDash') { recharge(m.recharge); updateDashWalk(s, ctx, m, who); }
@@ -1022,6 +1027,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
   if (s.selDoc === 'cocoon') updateRegenCocoons(s, dt);
   updateBanished(s, ctx); // 5.21 접힌 저편: 장치가 없어도 때가 되면 돌아온다
   if (s.verdicts || s.verdictHits || s.verdictReading) updateVerdicts(s, ctx); // 5.31 판결 (궁극기 판결은 장치가 없어도 내려진다)
+  if (s.roundQueue || s.tempoFx) updateRound(s); // 5.32 돌림노래 (장치가 없어도: 부관·다른 사령관 스킬도 다시 울린다)
   freeOrphans(s);
 }
 

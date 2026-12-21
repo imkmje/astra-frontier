@@ -45,6 +45,9 @@ function effectText(e: Effect): string {
     case 'equalize': return `체력 고르게 나눔${e.bonus ? ` · +${Math.round(e.bonus * 100)}%` : ''}`;
     case 'strip': return e.damageTaken > 0 ? `보호막·강화 걷기 · 받는 피해 +${Math.round(e.damageTaken * 100)}%` : '보호막·강화 걷기 · 보호막이 다시 차지 않음';
     case 'evidence': return `증거 ${e.stacks}겹`;
+    case 'crescendo': return `박마다 받는 피해 +${Math.round(e.per * 100)}% (최대 +${Math.round(e.max * 100)}%) ${e.duration}초`;
+    case 'hush': return `공격 못 함 ${e.seconds}초${e.bossMul < 1 ? ` (보스 ${Math.round(e.seconds * e.bossMul * 10) / 10}초)` : ''}`;
+    case 'round': return `다음 스킬 ${Math.round(e.power * 100)}% 세기로 한 번 더 (${e.delay}초 뒤)`;
     case 'settle': return `더 찬 접시 미리 비우기 (${Math.round(e.ratio * 100)}%)`;
     case 'sendBack': return `적 되돌려 보내기 ${e.distance} · 어지럼 ${e.daze}초`;
     case 'foldPath': return `내 병력 건너보내기 ${e.length} · ${e.duration}초`;

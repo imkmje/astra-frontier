@@ -144,12 +144,12 @@ describe('궁극기 (4.48)', () => {
       if (u.atHero) expect(c.hero, c.id).toBeTruthy();
     }
     expect(commanders.filter((c) => c.ultimate).map((c) => c.id).sort()).toEqual(
-      ['arche', 'aster', 'aurea', 'borea', 'bran', 'canon', 'charon', 'echo', 'evan', 'exmachina', 'grit', 'halvar', 'helia', 'igna', 'ion', 'ironclad', 'kshir', 'lennox', 'linnea', 'loco', 'logan', 'magna', 'maren', 'miro', 'morgan', 'nox', 'odra', 'orr', 'oyeon', 'rien', 'selin', 'seraph', 'silla', 'skadi', 'teres', 'ursha', 'valkyrie07', 'veil', 'velo', 'vespa', 'volkova', 'zarkan']);
+      ['arche', 'aster', 'aurea', 'borea', 'bran', 'canon', 'charon', 'echo', 'evan', 'exmachina', 'grit', 'halvar', 'helia', 'igna', 'ion', 'ironclad', 'kshir', 'lennox', 'linnea', 'loco', 'logan', 'magna', 'maren', 'miro', 'morgan', 'nox', 'odra', 'orr', 'oyeon', 'rien', 'selin', 'seraph', 'silla', 'skadi', 'teres', 'tonica', 'ursha', 'valkyrie07', 'veil', 'velo', 'vespa', 'volkova', 'zarkan']);
     // 4.52 궁극기가 없는 사령관이 없다
     expect(commanders.filter((c) => !c.ultimate).map((c) => c.id)).toEqual([]);
     // 고유 장치를 빌려 쓰는 궁극기는 그 사령관의 고유 장치가 맞아야 한다
     const need: Record<string, string> = { mutate: 'biomass', takeover: 'hostTakeover', echoAll: 'echoClone', eclipse: 'eclipse', hunt: 'iceHunt', nest: 'spawnNest', heartbeat: 'brawl', greatBurrow: 'burrowNet', tentacles: 'tentacle' };
-    const free = new Set(['abyssShot', 'siegeAll', 'procession', 'stasis', 'carrierPass', 'skyStrike', 'rampage', 'scrapGiant', 'rift', 'phaseStorm', 'deadMarch', 'meteorDive', 'maelstrom', 'firestorm', 'bloodTrail', 'genesis', 'lastScales', 'runawayTrain', 'verdictReading']); // 고유 장치 없이도 도는 것
+    const free = new Set(['abyssShot', 'siegeAll', 'procession', 'stasis', 'carrierPass', 'skyStrike', 'rampage', 'scrapGiant', 'rift', 'phaseStorm', 'deadMarch', 'meteorDive', 'maelstrom', 'firestorm', 'bloodTrail', 'genesis', 'lastScales', 'runawayTrain', 'verdictReading', 'requiem']); // 고유 장치 없이도 도는 것
     for (const c of commanders) if (c.ultimate?.special && !free.has(c.ultimate.special.kind)) expect(c.mechanic?.type, c.id).toBe(need[c.ultimate.special.kind]);
   });
 

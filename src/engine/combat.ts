@@ -4,6 +4,7 @@ import { chainFeared, dreadOn, weakenUnit } from './fear';
 import { mendNearby, scalesFeed } from './aurea';
 import { corrodeMul, corrodeOnDeath, corrodeOnHit } from './corrode';
 import { addEvidence, verdictMul, verdictOnDeath } from './verdict';
+import { crescendoMul, tempoOnLoss, drumReady, hushed, markDrum, markSweep, requiemOnKill, takeAccent, waveStrike } from './tempo';
 import { masteredMechanic } from '../data/mastery';
 import { heroAbsorbPulse, heroCreditKill, isHeroUnit } from './hero';
 import { ultOnKill } from './ultimate';
@@ -102,6 +103,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.corrode) dmg *= corrodeMul(s, u);
   // 5.31 판결 기입 (카논): 판결이 기입된 적은 누구에게 맞든 더 아프게 맞는다
   if (s.verdicts) dmg *= verdictMul(s, u);
+  // 5.32 크레셴도 (토니카): 박마다 쌓인 만큼 누구에게 맞든 더 아프게 맞는다
+  if (u.crescendo) dmg *= crescendoMul(s, u);
   // 5.15 저울추 수호기 (아우레아): 곁의 다친 아군이 많을수록 덜 맞는다
   if (u.weightGuard) dmg *= 1 - u.weightGuard;
   // 5.23 신경 실 (실라): 이어진 실 가닥마다 덜 맞는다
@@ -204,7 +207,8 @@ export const BURN_POP_DAMAGE = 40;
 function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u));
-  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (u.corrode) corrodeOnDeath(s, u); if (s.selDoc === 'feast') feastOnKill(s, u); if (s.verdicts || u.verdictAt !== undefined) verdictOnDeath(s, u); }
+  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (u.corrode) corrodeOnDeath(s, u); if (s.selDoc === 'feast') feastOnKill(s, u); if (s.verdicts || u.verdictAt !== undefined) verdictOnDeath(s, u); if (s.ultRuns?.length) requiemOnKill(s, u); }
+  if (u.side !== 'enemy' && def?.tempo) tempoOnLoss(s, u);
   // 출격 보급품 고급·최상급 규칙 (처치·손실)
   if (s.sortieFx) { if (u.side === 'enemy') sortieOnKill(s, u, def); else if (u.controller === 'player') sortieOnLoss(s, u, def); }
   // 4.75 화상 5겹으로 쓰러진 적은 터지며 곁으로 불이 옮는다
@@ -526,6 +530,8 @@ export function updateWeapons(s: BattleState, ctx: BattleCtx, units: Map<number,
     if (u.fearUntil !== undefined && s.time < u.fearUntil) continue;
     // 5.16 틈 속에 삼켜진(5.21 다른 차원으로 보내진) 적도 쏘지 않는다
     if (u.riftHeld) continue;
+    // 5.32 쉼표 (토니카): 걸린 동안은 공격하지 못한다
+    if (u.hushUntil !== undefined && hushed(s, u)) continue;
 
     // 수리 드론: 가장 많이 다친 아군 수리
     if (u.stats.healPerSecond) {
@@ -549,6 +555,8 @@ export function updateWeapons(s: BattleState, ctx: BattleCtx, units: Map<number,
     const range = u.stats.attackRange + (target ? target.radius + reachTo(s, u, target) : ctx.pointDefs.get(u.targetPointId!)?.radius ?? 0);
     if (dist2(aimAt, u.pos) > range * range) continue;
     if (Math.abs(angleDiff(u.turretAngle, want)) > AIM_TOLERANCE || u.cooldown > 0) continue;
+    // 5.32 팀파니 거상 (토니카): 강박 직후에만 친다
+    if (def.tempo?.kind === 'drum' && !drumReady(s, u)) continue;
 
     const live = target && target.hp > 0 ? target : null;
     fire(s, u, live, live ? leadAim(u, live, unitById.get(u.defId)?.projectile.speed ?? 0) : aimAt);
@@ -589,6 +597,16 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
   // 5.5 잠복: 숨은 채 하는 첫 공격은 더 세고, 매복 표식이면 맞은 적을 묶는다
   const amb = ambushStrike(s, u);
   if (amb?.stun) pj = { ...pj, stun: Math.max(pj.stun ?? 0, amb.stun) };
+  // 5.32 강박 (토니카): 강박이 걸린 공격은 더 세고, 토니카 병력은 강박 공격 모양이 달라진다
+  const acc = u.accent !== undefined ? takeAccent(u) : 1;
+  const strong = acc !== 1;
+  const hitMul = (amb?.mul ?? 1) * acc;
+  const tp = def.tempo;
+  if (tp?.kind === 'drum') u.drumUntil = undefined;
+  if (strong && tp?.kind === 'sweep' && pj.cleave) {
+    pj = { ...pj, cleave: { ...pj.cleave, radius: tp.radius, arc: tp.arc } };
+    markSweep(s, u, Math.atan2(aimAt.y - u.pos.y, aimAt.x - u.pos.x), tp.radius);
+  }
   if (pj.cleave?.delay) {
     // 5.9 내리치기: 노린 쪽으로 돌아 휘두르기 시작, 피해는 땅에 닿는 순간 (updateWeapons 가 푼다)
     const aimDir = Math.atan2(aimAt.y - u.pos.y, aimAt.x - u.pos.x);
@@ -596,10 +614,10 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
     u.facing = u.turretAngle = dir;
     // 다른 쪽을 내리치면 노린 적은 부채꼴 안에 있을 때만 맞는다 (보이는 대로)
     const keepTarget = dir === aimDir;
-    u.pendingCleave = { at: s.time + pj.cleave.delay, dir, targetUid: keepTarget ? target?.uid ?? null : null, mul: amb?.mul ?? 1 };
+    u.pendingCleave = { at: s.time + pj.cleave.delay, dir, targetUid: keepTarget ? target?.uid ?? null : null, mul: hitMul };
     return;
   }
-  if (pj.cleave) { cleave(s, u, target, aimAt, pj, amb?.mul ?? 1); return; }
+  if (pj.cleave) { cleave(s, u, target, aimAt, pj, hitMul); return; }
   const focus = focusMul(u, target, pj);
   const barrel = (def.visual.turret?.length ?? def.visual.size) + 2;
   const from = { x: u.pos.x + Math.cos(u.turretAngle) * barrel, y: u.pos.y + Math.sin(u.turretAngle) * barrel };
@@ -612,7 +630,7 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
     target: { x: aimAt.x, y: aimAt.y },
     targetUid: target?.uid ?? null,
     targetPointId: target ? null : u.targetPointId,
-    damage: u.stats.attackDamage * (amb?.mul ?? 1) * focus,
+    damage: u.stats.attackDamage * hitMul * focus,
     siegeMultiplier: u.siegeMul,
     chill: u.stats.chill || undefined,
     shatter: u.stats.shatter || undefined,
@@ -638,6 +656,8 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
     });
   }
   sound(s, SHOT_SOUND[pj.style], from);
+  if (strong && tp?.kind === 'wave' && cleaveCtx) waveStrike(s, cleaveCtx, u, target, aimAt, tp, proj.damage);
+  if (tp?.kind === 'drum') markDrum(s, aimAt, pj.splashRadius ?? 60);
   // 5.9 집중이 쌓일수록 포구 빛이 커진다
   if (focus > 1) emit(s, 'spark', from, '#cfe4ff', { count: 1 + Math.round((focus - 1) * 4), speed: 70, life: 0.3, size: 1.6 + focus });
   // 은신 병종은 쏘는 순간 잠깐 드러난다 (일식 속은 예외: updateEclipse 가 지운다)
