@@ -356,13 +356,19 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
       return false;
     }
     case 'verdict': {
-      // (5.31) 판결 기입: 닿는 적 가운데 최대 체력이 가장 큰 보스 아닌 적 (보스뿐이면 보스). 판결이 모이는 대로 쓴다
+      // (5.31) 판결 기입: 닿는 적 가운데 판결로 깎을 체력(최대 체력 × 비율, 보스는 보스 비율)이 가장 큰 적.
+      // 곧 쓰러질 적(체력 30% 아래)은 판결이 옮겨 가 버리니 뒤로 미룬다. 판결이 모이는 대로 쓴다
       if ((st.verdictCharges ?? 0) < 1) return false;
       const cands = verdictCandidates(s, ctx, m, who);
       if (!cands.length) return false;
-      const small = cands.filter((e) => !unitById.get(e.defId)?.tags.includes('boss'));
-      const pool = small.length ? small : cands;
-      const pick = pool.reduce((a, b) => (b.stats.maxHp > a.stats.maxHp || (b.stats.maxHp === a.stats.maxHp && b.uid < a.uid) ? b : a));
+      // (5.31.1) 내 기지(700 안)를 치는 적이 있으면 그쪽부터 — 기지를 지키는 것이 먼저다
+      const home = who === 'player' ? ctx.mission.map.points.find((p) => p.kind === 'playerBase')?.pos : undefined;
+      const raiders = home ? cands.filter((e) => d2(e.pos, home) < 700 * 700) : [];
+      const near = raiders.length ? raiders : cands;
+      const healthy = near.filter((e) => e.hp > e.stats.maxHp * 0.3);
+      const pool = healthy.length ? healthy : near;
+      const worth = (e: UnitState): number => e.stats.maxHp * (unitById.get(e.defId)?.tags.includes('boss') ? m.bossPct : m.pct);
+      const pick = pool.reduce((a, b) => (worth(b) > worth(a) || (worth(b) === worth(a) && b.uid < a.uid) ? b : a));
       return useMechanicAt(s, ctx, pick.pos, who).ok;
     }
     case 'railway': {

@@ -49,13 +49,13 @@ describe('카논 (5.31)', () => {
     const c = commanderById.get('canon')!;
     expect([c.name, c.title, c.origin, c.order]).toEqual(['카논', '율법 서기관', '천인', 42]);
     expect(c.units.map((u) => [u.id, u.cost.alloy, u.cost.ether, u.unlockLevel])).toEqual([
-      ['cn_scribe', 90, 0, 1], ['cn_warden', 160, 20, 1], ['cn_reader', 180, 60, 3]]);
+      ['cn_scribe', 90, 0, 1], ['cn_warden', 150, 10, 1], ['cn_reader', 180, 60, 3]]);
     const m = c.mechanic!;
     if (m.type !== 'verdict') throw new Error('mech');
-    expect([m.recharge, m.maxCharges, m.duration, m.vuln, m.pct, m.bossPct, m.evidencePer, m.evidenceMax, m.transferRadius]).toEqual([25, 2, 10, 0.2, 0.25, 0.1, 0.02, 5, 300]);
+    expect([m.recharge, m.maxCharges, m.duration, m.vuln, m.pct, m.bossPct, m.evidencePer, m.evidenceMax, m.transferRadius]).toEqual([20, 2, 10, 0.2, 0.25, 0.12, 0.02, 5, 300]);
     expect(c.ultimate?.special?.kind).toBe('verdictReading');
     expect(c.skills.map((k) => [k.id, k.cooldown, k.etherCost, k.unlockLevel])).toEqual([
-      ['cn_evidence', 18, 20, 1], ['cn_noTolerance', 26, 25, 3], ['cn_sign', 35, 30, 4]]);
+      ['cn_evidence', 18, 15, 1], ['cn_noTolerance', 26, 25, 3], ['cn_sign', 35, 30, 4]]);
     expect(c.doctrines?.map((d) => d.unlockLevel)).toEqual([6, 10, 15]);
     expect(c.levels.slice(0, 10).map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
   });
@@ -72,7 +72,7 @@ describe('카논 (5.31)', () => {
     expect(da / db).toBeCloseTo(1.2, 3);
   });
 
-  it('10초 뒤 판결: 최대 체력 25% (보스 10%), 보호막 무시', () => {
+  it('10초 뒤 판결: 최대 체력 25% (보스 12%), 보호막 무시', () => {
     const { s, ctx, at } = setup();
     mine(s, at.x, at.y);
     const a = foe(s, at.x + 200, at.y);
@@ -88,7 +88,7 @@ describe('카논 (5.31)', () => {
     expect(markOf(s, a)).toBeUndefined();
     expect(a.stats.maxHp - a.hp).toBeCloseTo(a.stats.maxHp * 0.25, 0);
     expect(a.shield).toBe(800);
-    expect(bossHp - B.hp).toBeCloseTo(B.stats.maxHp * 0.1, -1);
+    expect(bossHp - B.hp).toBeCloseTo(B.stats.maxHp * 0.12, -1);
     expect(s.verdictHits?.length).toBe(2);
   });
 
@@ -108,7 +108,7 @@ describe('카논 (5.31)', () => {
     run(s, ctx, 5.2);
     expect(a.stats.maxHp - a.hp).toBeCloseTo(a.stats.maxHp * 0.31, 0);
     expect(b.stats.maxHp - b.hp).toBeCloseTo(b.stats.maxHp * 0.35, 0);
-    expect(bossHp - B.hp).toBeCloseTo(B.stats.maxHp * 0.14, -1);
+    expect(bossHp - B.hp).toBeCloseTo(B.stats.maxHp * 0.16, -1);
     expect(evidenceStacks(s, a)).toBe(0);
   });
 
@@ -140,16 +140,16 @@ describe('카논 (5.31)', () => {
     expect(near.stats.maxHp - near.hp).toBeCloseTo(near.stats.maxHp * 0.25, 0);
   });
 
-  it('충전: 25초에 하나, 둘까지 모아 둔다. 적마다 판결은 하나', () => {
+  it('충전: 20초에 하나, 둘까지 모아 둔다. 적마다 판결은 하나', () => {
     const { s, ctx, at } = setup(1);
     mine(s, at.x, at.y);
     const a = foe(s, at.x + 200, at.y), b = foe(s, at.x + 200, at.y + 200);
     mstate(s).verdictCharges = 0; mstate(s).charge = 0;
-    run(s, ctx, 24.5);
+    run(s, ctx, 19.5);
     expect(verdictCharges(s)).toBe(0);
     run(s, ctx, 1);
     expect(verdictCharges(s)).toBe(1);
-    run(s, ctx, 25);
+    run(s, ctx, 20);
     expect(verdictCharges(s)).toBe(2);
     run(s, ctx, 30);
     expect(verdictCharges(s)).toBe(2);
@@ -275,6 +275,18 @@ describe('카논 (5.31)', () => {
     mstate(s2).verdictCharges = 1;
     expect(planMechanic(s2, c2, 'player')).toBe(true);
     expect(markOf(s2, B)).toBeTruthy();
+  });
+
+  it('봇 (5.31.1): 내 기지(700 안)를 치는 적이 있으면 더 단단한 먼 적보다 그쪽을 먼저', () => {
+    const { s, ctx, base } = setup();
+    const b = base.pos;
+    mine(s, b.x + 900, b.y);
+    const raider = foe(s, b.x + 500, b.y, 2000);
+    const big = foe(s, b.x + 1250, b.y, 9000);
+    mstate(s).verdictCharges = 1;
+    expect(planMechanic(s, ctx, 'player')).toBe(true);
+    expect(markOf(s, raider)).toBeTruthy();
+    expect(markOf(s, big)).toBeUndefined();
   });
 
   it('부관: 사본 보관(공격력 +3%)과 약한 증거 제출', () => {

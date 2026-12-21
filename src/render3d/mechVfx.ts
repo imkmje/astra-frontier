@@ -129,11 +129,11 @@ function duel(x: number, z: number, R: number, ground: Ground): Vis {
     tick(t, k, left) {
       const blink = left < 2 ? 0.55 + 0.45 * Math.sin(t * 18) : 1;
       const g = easeOut(k);
-      op(fence, 0.16 * g * blink); fence.rotation.y = t * 0.3;
+      op(fence, 0.24 * g * blink); fence.rotation.y = t * 0.3;
       pillars.forEach((m, i) => {
         const h = R * (0.45 + 0.06 * Math.sin(t * 2 + i * 1.3)) * g;
-        m.scale.set(R * 0.025, Math.max(0.01, h), R * 0.025);
-        op(m, 0.55 * g * blink);
+        m.scale.set(R * 0.04, Math.max(0.01, h), R * 0.04);
+        op(m, 0.7 * g * blink);
       });
     },
   };
@@ -143,21 +143,21 @@ function duel(x: number, z: number, R: number, ground: Ground): Vis {
 function eclipse(x: number, z: number, R: number, ground: Ground): Vis {
   const sh = S(); const root = new THREE.Group(); root.position.set(x, ground(x, z), z);
   const amber = new THREE.Color(0xffb04a);
-  const H = Math.max(10, R * 0.75);
+  const H = Math.max(7, R * 0.5); // (5.31.1) 너무 높으면 화면 위로 잘려 낮춘다
   const disc = new THREE.Mesh(sh.disc, new THREE.MeshBasicMaterial({ color: 0x07050c, transparent: true, opacity: 0, depthWrite: false, fog: false, side: THREE.DoubleSide }));
-  disc.position.y = H; root.add(disc);
-  const corona = new THREE.Mesh(sh.disc, glowMat(amber, sh.soft)); corona.position.y = H - 0.05; root.add(corona);
-  const halo = new THREE.Mesh(new THREE.TorusGeometry(1, 0.04, 6, 64).rotateX(Math.PI / 2), glowMat(amber, null)); halo.position.y = H; root.add(halo);
+  disc.position.y = H; disc.renderOrder = 8; root.add(disc);
+  const corona = new THREE.Mesh(sh.disc, glowMat(amber, sh.soft)); corona.position.y = H - 0.05; corona.renderOrder = 7; root.add(corona); // 더하기 빛이 검은 원반 위에 덮이지 않게 먼저, 바닥 그림 층(4)보다는 뒤에 그린다
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(1, 0.04, 6, 64).rotateX(Math.PI / 2), glowMat(amber, null)); halo.position.y = H; halo.renderOrder = 9; root.add(halo);
   const gloom = new THREE.Mesh(sh.col, new THREE.MeshBasicMaterial({ color: 0x0b0814, map: sh.fade, transparent: true, opacity: 0, depthWrite: false, fog: false, side: THREE.DoubleSide }));
   gloom.scale.set(R, H, R); root.add(gloom);
   return {
     root,
     tick(t, k) {
       const g = easeOut(k), r = R * 0.16;
-      disc.scale.setScalar(Math.max(0.01, r * g)); mat(disc).opacity = 0.95 * g;
-      corona.scale.setScalar(Math.max(0.01, r * (1.9 + 0.15 * Math.sin(t * 2.2)) * g)); op(corona, 0.75 * g);
+      disc.scale.setScalar(Math.max(0.01, r * 1.12 * g)); mat(disc).opacity = g;
+      corona.scale.setScalar(Math.max(0.01, r * (2.1 + 0.15 * Math.sin(t * 2.2)) * g)); op(corona, 0.5 * g);
       halo.scale.setScalar(Math.max(0.01, r * 1.08 * g)); op(halo, 0.9 * g);
-      mat(gloom).opacity = 0.18 * g;
+      mat(gloom).opacity = 0.24 * g;
     },
   };
 }
@@ -222,7 +222,7 @@ export class MechVfx {
  *  - 아르케 「알 낳기」 교리의 알: 젖은 상아빛 알, 깰 때가 다가오면 부풀고 속이 연두빛으로 맥동한다
  *  - 그리트 「재조립」 잔해: 쓰러진 자리의 고철 조각 무더기, 오래될수록 가라앉는다
  * 수가 많을 수 있어 한 번에 그리는 묶음(InstancedMesh)으로 그린다. */
-const EGG_MAX = 24, WRECK_MAX = 48, WRECK_BITS = 3;
+const EGG_MAX = 24, WRECK_MAX = 48, WRECK_BITS = 4;
 const dummy = new THREE.Object3D();
 const tint = new THREE.Color();
 
@@ -277,21 +277,22 @@ export class PileVfx {
         const fade = Math.max(0.35, 1 - age / 60);
         const x0 = w.pos.x * K, z0 = w.pos.y * K;
         for (let i = 0; i < WRECK_BITS; i++) {
-          const a = w.at * 3.1 + i * 2.2, d = 0.25 + i * 0.4;
+          const a = w.at * 3.1 + i * 2.2, d = i === 0 ? 0 : 0.35 + i * 0.32;
           const x = x0 + Math.cos(a) * d, z = z0 + Math.sin(a) * d;
-          const sz = (1.25 - i * 0.28) * fade;
-          dummy.position.set(x, ground(x, z) + sz * 0.22, z);
+          const sz = (i === 0 ? 1.9 : 1.45 - i * 0.22) * fade; // (5.31.1) 눈 위에서 잘 안 보여 키움
+          dummy.position.set(x, ground(x, z) + sz * (i === 0 ? 0.3 : 0.2), z);
           dummy.rotation.set(Math.sin(a) * 0.5, a, Math.cos(a * 1.7) * 0.4);
           dummy.scale.setScalar(Math.max(0.001, sz));
           dummy.updateMatrix(); this.bits.setMatrixAt(b, dummy.matrix);
-          tint.setRGB(0.26, 0.24, 0.22).multiplyScalar(0.8 + 0.4 * ((i * 0.37) % 1));
+          if (i % 2) tint.setRGB(0.34, 0.17, 0.08); else tint.setRGB(0.12, 0.11, 0.1); // 녹슨 판과 검은 쇳덩이를 번갈아
+          tint.multiplyScalar(0.85 + 0.3 * ((i * 0.37) % 1));
           this.bits.setColorAt(b, tint);
           b++;
         }
       }
     }
     this.bits.count = b;
-    (this.bits.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.05 + 0.04 * Math.sin(t * 3);
+    (this.bits.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.12 + 0.08 * Math.sin(t * 3); // 식어 가는 불씨
     this.bits.instanceMatrix.needsUpdate = true; if (this.bits.instanceColor) this.bits.instanceColor.needsUpdate = true;
   }
 }

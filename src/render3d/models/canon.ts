@@ -2,14 +2,14 @@
  * 카논 부대 (천인: 법정의 세 번째 자리, 율법 서기관의 종들). 앞이 +x, 위가 +y.
  * 엑스마키나·아우레아 부대와 한 집안: 유약 바른 흰 도자기 · 금 테두리. 빛은 짙은 금빛(판결의 빛).
  * - 봉인 서기: 떠 있는 짧은 서기. 두건과 거울 가면, 옆구리에 말린 두루마리, 오른손에 금 인장 도장.
- * - 인장 수호자: 떠 있는 큰 원통 인장. 밑면에 빛나는 인장 무늬, 옆에 넓은 판 방패 둘, 위에 금 손잡이.
+ * - 인장 수호자: 넓은 어깨받이의 육중한 수호자. 왼팔에 커다란 둥근 인장 방패, 오른손에 금 도장 망치.
  * - 낭독 사제: 키 큰 사제가 두 손으로 펼친 긴 두루마리를 앞에 들고 읽는다. 머리 위 이중 금 고리.
  * 모두 떠 있어 다리가 없다. ph(0~1)의 sin/cos 로만 오르내린다.
  */
 import * as THREE from 'three';
 import { CELESTIAL_KIT as K } from './exmachina';
 
-const { put, sub, flatten, gear, swordPlate, glow, loopOf, TAU, V } = K;
+const { put, sub, flatten, swordPlate, glow, loopOf, TAU, V } = K;
 /** 판결의 금빛 */
 const verdictLight = () => glow(0xf2d27a, 2.4);
 const L2 = (pts: Array<[number, number]>) => pts.map(([x, y]) => new THREE.Vector2(x, y));
@@ -69,32 +69,53 @@ function warden(ph: number): THREE.Group {
   const m = K.mats(), lb = verdictLight(), u = loopOf(ph), a = u * TAU;
   const atk = ph >= 3 && ph < 5 ? 1 : 0;
   const root = new THREE.Group();
-  const W = sub(root, 0, 0.75 + Math.sin(a) * 0.05 + atk * 0.12, 0, 0, 0, Math.sin(a) * 0.02);
-  // 큰 원통 인장 몸: 아래로 조금 퍼진 도자기 원통 + 금 띠
-  put(W, new THREE.LatheGeometry(L2([[0.02, 1.0], [0.42, 0.98], [0.46, 0.9], [0.48, 0.1], [0.56, 0.02], [0.56, -0.1], [0.02, -0.12]]), 20), m.cer, 0, 0, 0);
-  for (const [y, r] of [[0.9, 0.465], [0.5, 0.49], [0.04, 0.57]] as const) put(W, new THREE.TorusGeometry(r, 0.028, 4, 24).rotateX(Math.PI / 2), m.gold, 0, y, 0);
-  // 밑면의 빛나는 인장 무늬 (원 + 십자 + 작은 원)
-  put(W, new THREE.RingGeometry(0.3, 0.42, 24).rotateX(Math.PI / 2), lb, 0, -0.125, 0);
-  put(W, new THREE.BoxGeometry(0.6, 0.01, 0.05), lb, 0, -0.125, 0);
-  put(W, new THREE.BoxGeometry(0.05, 0.01, 0.6), lb, 0, -0.125, 0);
-  // 앞면: 세로 빛 틈과 눈
-  put(W, new THREE.BoxGeometry(0.04, 0.5, 0.08), lb, 0.48, 0.5, 0);
-  put(W, new THREE.SphereGeometry(0.07, 10, 8), lb, 0.46, 0.8, 0);
-  // 위의 금 손잡이 (도장 손잡이)
-  put(W, new THREE.CylinderGeometry(0.12, 0.2, 0.22, 12), m.gold, 0, 1.1, 0);
-  put(W, new THREE.SphereGeometry(0.15, 12, 8), m.gold, 0, 1.28, 0);
-  put(W, new THREE.TorusGeometry(0.1, 0.02, 4, 12).rotateX(Math.PI / 2), lb, 0, 1.28, 0);
-  // 양옆 넓은 판 방패: 칼날판 둘을 겹쳐 세운다
+  const B = sub(root, 0, 0.5 + Math.sin(a) * 0.05, 0, 0, 0, -0.05 + atk * 0.06);
+  // 넓고 묵직한 옷자락 (아래 빔) + 금 테 셋
+  put(B, new THREE.LatheGeometry(L2([[0.46, 0], [0.44, 0.12], [0.36, 0.55], [0.3, 0.85], [0.33, 1.0], [0.24, 1.14]]), 14), m.cer, 0, 0, 0);
+  for (const [y, r] of [[0.01, 0.46], [0.5, 0.375], [0.86, 0.305]] as const) put(B, new THREE.TorusGeometry(r, 0.026, 4, 18).rotateX(Math.PI / 2), m.gold, 0, y, 0);
+  put(B, new THREE.SphereGeometry(0.2, 10, 8), lb, 0, 0.12, 0);
+  // 가슴의 금 인장 핵
+  put(B, new THREE.CylinderGeometry(0.11, 0.11, 0.04, 14).rotateZ(Math.PI / 2), m.gold, 0.3, 0.92, 0);
+  put(B, new THREE.CircleGeometry(0.08, 14).rotateY(Math.PI / 2), lb, 0.323, 0.92, 0);
+  // 큰 어깨받이 둘 (둥근 판 + 금 테)
   for (const s of [-1, 1]) {
-    const g = sub(W, 0.1, 0.25, s * 0.64, 0, s * 0.15, 0);
-    put(g, new THREE.BoxGeometry(0.5, 0.8, 0.05), m.cer2, 0, 0.2, 0);
-    put(g, new THREE.BoxGeometry(0.54, 0.05, 0.06), m.gold, 0, 0.6, 0);
-    put(g, new THREE.BoxGeometry(0.54, 0.05, 0.06), m.gold, 0, -0.2, 0);
-    put(g, new THREE.BoxGeometry(0.08, 0.3, 0.06), lb, 0, 0.2, s * 0.01);
-    swordPlate(sub(g, 0.25, 0.2, 0, 0, 0, -Math.PI / 2), 0.35, 0.1, m);
+    const P = sub(B, 0, 1.08, s * 0.3, s * 0.35, 0, 0);
+    put(P, new THREE.SphereGeometry(1, 12, 8, 0, TAU, 0, Math.PI / 2).scale(0.2, 0.14, 0.2), m.cer2, 0, 0, 0);
+    put(P, new THREE.TorusGeometry(0.2, 0.02, 3, 16).rotateX(Math.PI / 2), m.gold, 0, 0.005, 0);
   }
-  // 아래 천천히 도는 톱니
-  gear(sub(root, 0, 0.3, 0, -Math.PI / 2, 0, 0), 0.4, 0.02, 12, u * (TAU / 12), m.gold, m.gold);
+  // 목깃과 투구: 매끈한 가면, 이마에서 뒤로 넘어가는 금 볏
+  put(B, new THREE.CylinderGeometry(0.17, 0.22, 0.12, 12), m.cer2, 0, 1.18, 0);
+  put(B, new THREE.SphereGeometry(1, 12, 9).scale(0.14, 0.17, 0.13), m.cer, 0, 1.38, 0);
+  put(B, new THREE.SphereGeometry(1, 10, 7, -0.9, 1.8).scale(0.142, 0.13, 0.132), m.mirror, 0.005, 1.36, 0);
+  put(B, new THREE.BoxGeometry(0.3, 0.05, 0.03), m.gold, -0.02, 1.53, 0, 0, 0, -0.25);
+  put(B, new THREE.BoxGeometry(0.02, 0.025, 0.14), lb, 0.135, 1.39, 0);
+  // 왼팔(z-): 커다란 둥근 인장 방패를 앞에 세운다 — 쏠 때 앞으로 밀어낸다
+  const shx = 0.42 + atk * 0.1;
+  const Sh = sub(B, shx, 0.72, -0.2, 0, 0.25, 0);
+  put(Sh, new THREE.CylinderGeometry(0.42, 0.42, 0.07, 28).rotateZ(Math.PI / 2), m.cer, 0, 0, 0);
+  put(Sh, new THREE.TorusGeometry(0.42, 0.035, 4, 28).rotateY(Math.PI / 2), m.gold, 0, 0, 0);
+  put(Sh, new THREE.TorusGeometry(0.28, 0.018, 3, 24).rotateY(Math.PI / 2), m.gold, 0.04, 0, 0);
+  put(Sh, new THREE.RingGeometry(0.15, 0.22, 24).rotateY(Math.PI / 2), lb, 0.041, 0, 0);
+  put(Sh, new THREE.BoxGeometry(0.01, 0.5, 0.04), lb, 0.041, 0, 0);
+  put(Sh, new THREE.BoxGeometry(0.01, 0.04, 0.5), lb, 0.041, 0, 0);
+  put(Sh, new THREE.SphereGeometry(0.06, 8, 6), m.gold, 0.06, 0, 0);
+  for (let i = 0; i < 8; i++) { const t = (i / 8) * TAU; put(Sh, new THREE.SphereGeometry(0.025, 5, 4), m.gold, 0.04, Math.cos(t) * 0.36, Math.sin(t) * 0.36); }
+  const S0 = V(0.05, 1.02, -0.3), d0 = V(shx - 0.05, 0.78, -0.22).sub(S0);
+  const arm0 = put(B, new THREE.CylinderGeometry(0.1, 0.06, d0.length(), 8, 1, true), m.cer2, 0, 0, 0);
+  arm0.position.copy(S0).addScaledVector(d0, 0.5); arm0.quaternion.setFromUnitVectors(V(0, 1, 0), d0.clone().normalize());
+  // 오른팔(z+): 큰 금 도장 망치를 쥐고, 쏠 때 내리찍는다
+  const hand = V(0.3 + atk * 0.08, 0.95 - atk * 0.15, 0.34);
+  const S1 = V(0.02, 1.02, 0.3), d1 = hand.clone().sub(S1);
+  const arm1 = put(B, new THREE.CylinderGeometry(0.1, 0.06, d1.length(), 8, 1, true), m.cer2, 0, 0, 0);
+  arm1.position.copy(S1).addScaledVector(d1, 0.5); arm1.quaternion.setFromUnitVectors(V(0, 1, 0), d1.clone().normalize());
+  const Hm = sub(B, hand.x, hand.y, hand.z, 0, 0, -0.35 - atk * 1.0);
+  put(Hm, new THREE.CylinderGeometry(0.025, 0.03, 0.55, 6), m.gold, 0, 0.15, 0);
+  put(Hm, new THREE.CylinderGeometry(0.11, 0.11, 0.16, 12), m.gold, 0, 0.45, 0);
+  put(Hm, new THREE.CircleGeometry(0.09, 12).rotateX(Math.PI / 2), lb, 0, 0.531, 0);
+  put(Hm, new THREE.TorusGeometry(0.11, 0.015, 3, 14).rotateX(Math.PI / 2), m.cer, 0, 0.45, 0);
+  // 등 뒤 넓은 칼날 깃 넷과 작은 후광
+  for (const [s, k] of [[-1, 0], [1, 0], [-1, 1], [1, 1]] as const) swordPlate(sub(B, -0.22, 1.05, s * 0.14, s * (0.55 + k * 0.3), 0, 0.3 + k * 0.2), 0.5 - k * 0.12, 0.1, m);
+  put(sub(B, -0.12, 1.42, 0, 0, 0, Math.PI / 2 - 0.25), new THREE.TorusGeometry(0.24, 0.012, 3, 22), m.light, 0, 0, 0);
   return flatten(root);
 }
 

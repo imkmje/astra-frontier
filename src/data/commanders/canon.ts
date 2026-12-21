@@ -5,7 +5,7 @@ import type { CommanderDef, UnitFilter } from '../../engine/types';
  * 정체성: 성소 법정의 셋째 자리. 아우레아가 무게를 달고, 엑스마키나가 집행한다면, 카논은 판결문을 쓴다.
  *   흰 도자기 몸에 가는 금 테두리, 눈을 가린 매끈한 가면, 허리에 두루마리 통과 인장, 손에는 빛의 철필.
  *   말이 적고 선언으로만 말한다. "기록되었다." "이 이름은 지워지지 않는다."
- *  - 고유 장치 「판결 기입」: 적 하나에 판결을 쓴다(두 번까지 모아 둠). 10초 동안 받는 피해 +20%, 끝나면 최대 체력 25%(보스 10%)를 잃는다.
+ *  - 고유 장치 「판결 기입」: 적 하나에 판결을 쓴다(두 번까지 모아 둠). 10초 동안 받는 피해 +20%, 끝나면 최대 체력 25%(보스 12%)를 잃는다.
  *    봉인 서기·증거 제출이 쌓은 「증거」 한 겹마다 +2%p(5겹까지, 보스 절반). 판결이 내려지기 전에 쓰러지면 곁의 적에게 옮겨 간다.
  *  - 궁극기 「판결문 낭독」: 넓은 곳의 적 모두에게 판결. 8초 뒤 최대 체력 30%(보스 12%), 체력 30% 아래로 남은 적(보스·정예 제외)은 그대로 쓰러진다.
  * 병력은 성소 법정의 서기들: 봉인 서기 · 인장 수호자 · 낭독 사제.
@@ -36,15 +36,15 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'verdict',
     name: '판결 기입',
-    description: '25초마다 판결이 하나 모이고, 둘까지 모아 둡니다. 판결을 쓸 적을 누르면(아군 곁 650 안, 시설 제외) 10초 동안 그 적이 받는 피해가 20% 늘고, 시간이 다 되면 판결이 내려져 최대 체력의 25%(보스 10%)를 잃습니다. 그때 그 적에게 쌓인 증거 한 겹마다 2%p가 더해집니다(5겹까지, 보스는 절반). 판결은 적마다 하나뿐이고, 내려지기 전에 그 적이 쓰러지면 남은 시간째 곁(300)의 가장 가까운 다른 적에게 옮겨 갑니다.',
-    recharge: 25,
+    description: '20초마다 판결이 하나 모이고, 둘까지 모아 둡니다. 판결을 쓸 적을 누르면(아군 곁 650 안, 시설 제외) 10초 동안 그 적이 받는 피해가 20% 늘고, 시간이 다 되면 판결이 내려져 최대 체력의 25%(보스 12%)를 잃습니다. 그때 그 적에게 쌓인 증거 한 겹마다 2%p가 더해집니다(5겹까지, 보스는 절반). 판결은 적마다 하나뿐이고, 내려지기 전에 그 적이 쓰러지면 남은 시간째 곁(300)의 가장 가까운 다른 적에게 옮겨 갑니다.',
+    recharge: 20,
     maxCharges: 2,
     maxDistance: 650,
     pickRadius: 70,
     duration: 10,
     vuln: 0.2,
     pct: 0.25,
-    bossPct: 0.1,
+    bossPct: 0.12,
     evidencePer: 0.02,
     evidenceMax: 5,
     evidenceBossMul: 0.5,
@@ -71,15 +71,15 @@ const commander: CommanderDef = {
     {
       id: 'cn_scribe',
       name: '봉인 서기',
-      description: '봉인된 두루마리를 옆구리에 낀 천인 서기. 빛의 철필로 글자를 써서 쏘아 보냅니다. 맞은 적에게는 증거가 한 겹씩 쌓입니다(최대 5겹, 8초). 증거가 쌓인 적에게 판결이 내려지면 더 무겁습니다.',
+      description: '봉인된 두루마리를 옆구리에 낀 천인 서기. 빛의 철필로 글자를 써서 쏘아 보냅니다(갑옷 2 무시). 맞은 적에게는 증거가 한 겹씩 쌓입니다(최대 5겹, 8초). 증거가 쌓인 적에게 판결이 내려지면 더 무겁습니다.',
       side: 'player',
       tags: ['infantry', 'light'],
       cost: { alloy: 90, ether: 0 },
       buildTime: 5,
       unlockLevel: 1,
       deployMode: 'factory',
-      stats: { maxHp: 170, armor: 0, moveSpeed: 62, attackDamage: 13, attackCooldown: 0.9, attackRange: 200, sightRange: 280 },
-      projectile: { style: 'tracer', speed: 640, color: INK, trailLength: 12, evidence: 1 },
+      stats: { maxHp: 185, armor: 0, moveSpeed: 62, attackDamage: 14, attackCooldown: 0.9, attackRange: 200, sightRange: 280 },
+      projectile: { style: 'tracer', speed: 640, color: INK, trailLength: 12, evidence: 1, armorPierce: 2 },
       visual: { hull: 'chevron', size: 9, locomotion: 'hover' },
       role: 'back',
     },
@@ -89,11 +89,11 @@ const commander: CommanderDef = {
       description: '커다란 두루마리 방패를 앞세운 법정의 문지기. 앞줄을 막아서고 방패 끝으로 앞을 쓸어 칩니다. 판결이 기입된 적이 곁(250)에 있으면 받는 피해가 15% 줄어듭니다.',
       side: 'player',
       tags: ['mech', 'armored'],
-      cost: { alloy: 160, ether: 20 },
-      buildTime: 8,
+      cost: { alloy: 150, ether: 10 },
+      buildTime: 7,
       unlockLevel: 1,
       deployMode: 'factory',
-      stats: { maxHp: 720, armor: 3, moveSpeed: 52, attackDamage: 18, attackCooldown: 1.2, attackRange: 50, sightRange: 260 },
+      stats: { maxHp: 820, armor: 3, moveSpeed: 52, attackDamage: 18, attackCooldown: 1.2, attackRange: 50, sightRange: 260 },
       projectile: { style: 'tracer', speed: 0, color: GOLD, cleave: { radius: 50, arc: 40 } },
       verdictGuard: { near: 250, reduce: 0.15 },
       visual: { hull: 'square', size: 11, locomotion: 'hover' },
@@ -102,16 +102,16 @@ const commander: CommanderDef = {
     {
       id: 'cn_reader',
       name: '낭독 사제',
-      description: '판결문을 소리 내어 읽는 사제. 멀리서 빛줄기를 쏘고, 판결이 기입된 적이 곁(300)에 있으면 둘레(220)의 내 편 공격력이 12% 늘어납니다.',
+      description: '판결문을 소리 내어 읽는 사제. 멀리서 빛줄기를 쏘고, 판결이 기입된 적이 곁(300)에 있으면 둘레(220)의 내 편 공격력이 15% 늘어납니다.',
       side: 'player',
       tags: ['infantry', 'support'],
       cost: { alloy: 180, ether: 60 },
       buildTime: 9,
       unlockLevel: 3,
       deployMode: 'factory',
-      stats: { maxHp: 360, armor: 1, moveSpeed: 58, attackDamage: 18, attackCooldown: 1.1, attackRange: 220, sightRange: 300 },
+      stats: { maxHp: 400, armor: 1, moveSpeed: 58, attackDamage: 20, attackCooldown: 1.1, attackRange: 220, sightRange: 300 },
       projectile: { style: 'beam', speed: 0, color: LIGHT },
-      verdictAura: { radius: 220, near: 300, damage: 0.12 },
+      verdictAura: { radius: 220, near: 300, damage: 0.15 },
       visual: { hull: 'diamond', size: 10, locomotion: 'hover' },
       role: 'back',
     },
@@ -122,7 +122,7 @@ const commander: CommanderDef = {
       name: '증거 제출',
       description: '봉인된 증거 묶음을 던져 펼칩니다. 지정한 곳(반지름 150)의 적에게 40 피해를 주고 증거를 3겹 쌓습니다(최대 5겹, 8초).',
       cooldown: 18,
-      etherCost: 20,
+      etherCost: 15,
       unlockLevel: 1,
       targeting: { type: 'point', previewRadius: 150 },
       effects: [

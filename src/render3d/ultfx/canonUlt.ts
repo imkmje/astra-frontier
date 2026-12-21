@@ -79,7 +79,7 @@ export function makeCanonUlt(): UltVfx {
   const sigils = new Sprites(MARK_MAX + 32, sigilTex, false, true, 9);
   const floor = new Sprites(MARK_MAX * ARC_DOTS, dot, false, true, 7);
   const rings = new Sprites(MARK_MAX + 32, ring, true, true, 6);
-  const glows = new Sprites(64, dot, false, true, 8);
+  const glows = new Sprites(MARK_MAX + 64, dot, false, true, 8);
   const beams = new Beams(MARK_MAX + 32, band, true, 8);
   const sparks = new Sparks(600, dot, true);
   group.add(reading.mesh, readRing.mesh, rings.mesh, floor.mesh, beams.mesh, sigils.mesh, glows.mesh, sparks.mesh);
@@ -116,14 +116,15 @@ export function makeCanonUlt(): UltVfx {
         const blink = last ? 0.7 + 0.6 * Math.abs(Math.sin(t * (8 + (2 - left) * 6))) : 1;
         const k = (m.ult ? 1.1 : 1.3) * blink * (last ? 1.4 : 1);
         const bob = Math.sin(t * 2.2 + m.id) * 0.12;
-        sigils.add(x, g + top + 0.9 + bob, z, Math.max(1.1, w * 0.9) * (last ? 1.08 : 1), last ? GOLD_HOT : GOLD, k, t * 0.8 + m.id);
+        sigils.add(x, g + top + 1.4 + bob, z, Math.max(2.1, w * 1.35) * (last ? 1.12 : 1), last ? GOLD_HOT : GOLD, k, t * 0.8 + m.id);
+        glows.add(x, g + top + 1.4 + bob, z, Math.max(2.6, w * 1.6), GOLD, 0.35 * blink);
         // 점 고리: 남은 비율만큼 점이 켜진다 (위에서 시계 방향으로 꺼진다)
         const lit = Math.ceil(frac * ARC_DOTS - 1e-6);
-        const R = w * 0.85;
+        const R = Math.max(1.4, w * 0.95);
         for (let i = 0; i < ARC_DOTS; i++) {
           const a = -Math.PI / 2 + (i / ARC_DOTS) * Math.PI * 2;
           const on = i < lit;
-          floor.add(x + Math.cos(a) * R, g + 0.25, z + Math.sin(a) * R, on ? 0.42 : 0.24, on ? (last ? GOLD_HOT : GOLD) : GOLD, on ? 1.2 * blink : 0.2);
+          floor.add(x + Math.cos(a) * R, g + 0.25, z + Math.sin(a) * R, on ? 0.55 : 0.3, on ? (last ? GOLD_HOT : GOLD) : GOLD, on ? 1.2 * blink : 0.2);
         }
         rings.add(x, g + 0.12, z, R * 2.2, GOLD, 0.45 * blink, t * 0.5);
         // 옮겨 왔다: 쓰러진 자리 → 새 과녁 빛 실
