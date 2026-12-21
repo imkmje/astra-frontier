@@ -339,6 +339,10 @@ export interface UnitDef {
   anvilGuard?: { radius: number; share: number; reduce: number };
   /** 5.34 야누 쌍둥이 병력: 짝(twin) 병종과 이 병종의 층(light = 빛의 층, 앞에 선 몸 · shade = 그늘의 층, 숨은 몸). taken = 이 몸이 받는 피해 -비율 */
   phasePair?: { twin: Id; layer: 'light' | 'shade'; taken?: number };
+  /** 5.35 산악 보병 (그리다): every 초마다 앞의 적 쪽으로 작은 눈덩이(반지름 radius 고정, 피해 damage, 말아 넣기 없음)를 range 까지 굴린다 */
+  snowRoll?: { every: number; radius: number; damage: number; range: number };
+  /** 5.35 설산 거인 (그리다): 곁(radius)을 지나는 내 눈덩이를 걷어차 가장 가까운 적 무리 쪽으로 틀고 크기 +grow 비율 (눈덩이마다 한 번) */
+  snowKick?: { radius: number; grow: number };
   /** 5.31 낭독 사제 (카논): 판결이 기입된 적이 near 안에 있으면 곁(radius)의 내 편 공격력 +damage */
   verdictAura?: { radius: number; near: number; damage: number };
   /** 전장에 동시에 둘 수 있는 최대 수 (생산 대기 포함). 대형 병기용. 생략 시 제한 없음 */
@@ -493,6 +497,14 @@ export type Effect =
   | { kind: 'overlap'; radius: number; duration: number; max: number; damageMul: number }
   /** 5.34 피신 (야누): 반지름 안 체력 hpBelow 아래 내 병력이 duration 초 동안 사라져(맞지 않음) 초당 regen 회복한 뒤 그 자리로 돌아온다 */
   | { kind: 'refuge'; radius: number; hpBelow: number; duration: number; regen: number }
+  /** 5.35 눈더미 쌓기 (그리다): duration 초 동안 반지름 안에 눈더미. 지나가는 내 눈덩이 반지름 +grow (더미마다 한 번), 안의 적 이동 속도 -slow */
+  | { kind: 'snowDrift'; radius: number; duration: number; grow: number; slow: number }
+  /** 5.35 눈사태 경보 (그리다): 다음 눈덩이가 count 개로 갈라져 부채꼴(±spread 도)로 굴러간다. 갈래마다 최대 반지름 maxRadius */
+  | { kind: 'snowSplit'; count: number; spread: number; maxRadius: number }
+  /** 5.35 급속 동결 (그리다): 지금 굴러가는 내 눈덩이가 모두 그 자리에서 터진다. 반지름 radius, 피해 damage × (크기/90), 말려 있던 적은 freeze 초 얼어붙는다 */
+  | { kind: 'snowBurst'; radius: number; damage: number; freeze: number }
+  /** 5.35 작은 눈사태 (그리다 부관): 누른 쪽으로 눈덩이 하나 (최대 반지름 maxRadius, 거리 reach, 말아 넣기 maxHeld 기까지) */
+  | { kind: 'snowLaunch'; radius: number; maxRadius: number; reach: number; maxHeld: number }
   /** 5.15 공평한 판 (아우레아): 반지름 안 적의 보호막과 이로운 버프를 걷어 내고, duration 초 동안 보호막이 차지 않고 받는 피해 +damageTaken */
   | { kind: 'strip'; radius: number; duration: number; damageTaken: number }
   /** 5.15 정산 (아우레아): 천칭에서 더 찬 접시를 min 비율 이상이면 미리 비운다. 효과 = 찬 비율 × ratio */
@@ -620,6 +632,9 @@ export type UltRun =
       /** 터진 자리·단계·때 (그림 전용) */ burst?: { x: number; y: number; tier: number; at: number; uid: number } }
   /** 5.34 두 세계의 행군 (야누): start~until 동안 숨은 쌍둥이가 진짜 병력으로 나와 싸우고(out: 나온 쌍둥이 uid), 내 병력 모두 공격력 +damage.
    *  끝나면 쌍둥이는 그때 체력 그대로 숨은 층으로 돌아간다 */
+  /** 5.35 대눈사태 (그리다): start~until 동안 from 에서 dir 쪽으로 폭 width 의 눈 벽이 dist 만큼 쓸고 나간다. 닿은 적(hit) damage, 밀려나며 freeze 초 얼어붙음 */
+  | { kind: 'avalancheWall'; who: 'player' | 'allyAI'; start: number; until: number; from: Vec2; dir: number; width: number; dist: number;
+      damage: number; bossMul: number; freeze: number; push: number; hit: number[] }
   | { kind: 'twoWorlds'; who: 'player' | 'allyAI'; start: number; until: number; damage: number; max: number;
       /** 나온 쌍둥이 uid · 그 짝 uid · 짝의 병종 · 짝의 최대 체력 */ out: Array<{ t: number; p: number; pDef: Id; pMax: number }>; ended?: boolean };
 
@@ -703,7 +718,10 @@ export type UltSpecial =
   | { kind: 'supernova'; duration: number; tiers: number; radius: number; perTier: number; bossMul: number }
   /** 5.34 두 세계의 행군 (야누): duration 초 동안 숨은 쌍둥이(최대 max 기)가 진짜 병력으로 나와 싸운다(맞는다). 내 병력 모두 공격력 +damage.
    *  끝나면 쌍둥이는 그때 체력 그대로 숨은 층으로 돌아간다 (쓰러진 쪽은 쓰러진 대로) */
-  | { kind: 'twoWorlds'; duration: number; damage: number; max: number };
+  | { kind: 'twoWorlds'; duration: number; damage: number; max: number }
+  /** 5.35 대눈사태 (그리다): 아군 뒤쪽에서 폭 width 의 눈 벽이 누른 쪽으로 duration 초 동안 dist 만큼 쓸고 나간다.
+   *  닿은 적 damage (보스 bossMul 배), 밀려나며(push) freeze 초 얼어붙음 (보스는 냉기만). 끝나면 눈사태 충전이 가득 찬다 */
+  | { kind: 'avalancheWall'; duration: number; width: number; dist: number; damage: number; bossMul: number; freeze: number; push: number };
 
 /** (1.4) 교리 = 해금 레벨이 붙은 패시브 */
 export interface DoctrineDef extends PassiveDef { unlockLevel: number }
@@ -938,6 +956,13 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 5.34 층 바꾸기 (야누): 충전(recharge 초, 전투 시작 firstUse 초 뒤 첫 사용)이 차면 버튼을 눌러(조준 없음) 내 쌍둥이 병력 모두가 그 자리에서 짝과 바뀐다.
    *  숨은 몸은 맞지 않고 초당 최대 체력의 hiddenRegen 을 되찾는다. 바꾸는 순간 병력마다 둘레(burstRadius)의 적에게 burstDamage (같은 적은 burstMax 번까지) */
   | { type: 'phaseShift'; recharge: number; firstUse: number; hiddenRegen: number; burstRadius: number; burstDamage: number; burstMax: number }
+  /** 5.35 눈사태 (그리다): recharge 초마다 하나, maxCharges 개까지 모아 둔다. 누른 쪽으로 아군 무리 앞에서 눈덩이가 굴러간다(최대 reach, 초당 speed).
+   *  반지름 startRadius 에서 growEvery 굴러갈 때마다 +1, maxRadius 까지. 닿은 적 피해 damage → 크기 비례 maxDamage.
+   *  일반·경량 적은 maxHeld 기까지 말려 들어가(못 움직이고 못 쏨, 초당 heldDps) 풀려날 때 release 초 얼어붙는다.
+   *  정예·중장갑은 push 만큼 밀리고 냉기. 보스는 눈덩이를 멈추고 bossDamage × (크기/maxRadius) 피해. 바위·지형에 부딪히면 crashRadius 냉기 폭발(crashDamage).
+   *  이미 얼어붙은 적을 말면 그 적이 받는 눈덩이 피해 × frozenMul */
+  | { type: 'avalanche'; recharge: number; maxCharges: number; reach: number; speed: number; startRadius: number; growEvery: number; maxRadius: number;
+      damage: number; maxDamage: number; maxHeld: number; heldDps: number; release: number; push: number; bossDamage: number; crashRadius: number; crashDamage: number; frozenMul: number }
   | { type: 'forge'; shardRange: number; shards: { normal: number; elite: number; boss: number }; costPer: number; forgeTime: number;
       perTier: { hp: number; damage: number }; armorTier: number; armor: number; flareTier: number; flareRadius: number; flareMul: number; coreTier: number; coreRevive: number }
   | { type: 'droneSwarm'; unitId: Id; recharge: number; maxDistance: number; duration: number; minDrones: number; maxDrones: number; power: number }
@@ -1396,6 +1421,11 @@ export interface MechanicState {
   jnPrimed?: boolean;
   jnSwaps?: number;
   jnLastAt?: number;
+  /** 5.35 눈사태 (그리다): 모아 둔 눈덩이 · 경보가 걸려 있는가(다음 눈덩이가 갈라진다: 갈래 수·각도·최대 반지름) · 굴린 수 · 말아 넣은 적 수 */
+  snowCharges?: number;
+  snowSplit?: { count: number; spread: number; maxRadius: number };
+  snowRolled?: number;
+  snowHeldTotal?: number;
   swarmDrones?: number;
   /** 5.14 울림 말뚝 (테레스): 박은 말뚝 uid (오래된 것부터) */
   stakes?: number[];
@@ -1789,6 +1819,9 @@ export interface UnitState {
   jnOutOf?: number;
   /** 5.34 피신 (야누): until 까지 사라져 있고 초당 regen 회복 */
   jnRefuge?: { until: number; regen: number };
+  /** 5.35 산악 보병: 다음에 작은 눈덩이를 굴릴 때 · 지금 말려 있는 눈덩이 id */
+  snowAt?: number;
+  snowBall?: number;
   /** 4.75 화상: 겹 수 · 꺼지는 때 · 다음 피해 때 */
   burnStacks?: number;
   burnUntil?: number;
@@ -2095,6 +2128,10 @@ export interface BattleState {
   januFx?: Array<{ x: number; y: number; at: number; kind: 'swap' | 'burst' | 'overlap' | 'refuge' | 'back' | 'twin' | 'fall'; r: number; layer?: 'light' | 'shade'; uid?: number }>;
   /** 5.34 쌍둥이 병력이 있는 판인가 (피해 계산에서 빨리 건너뛰려고) */
   januOn?: boolean;
+  /** 5.35 그리다 눈덩이: 굴러가는 눈덩이들 */
+  snowballs?: Snowball[];
+  /** 5.35 그리다 그림 (짧게 남는다): 부서짐·급속 동결·걷어차기·풀려남·보스에 막힘. 엔진 계산에는 쓰지 않는다 */
+  snowFx?: Array<{ x: number; y: number; at: number; kind: 'crash' | 'burst' | 'kick' | 'release' | 'boss' | 'stop'; r: number }>;
   /** 5.22 드론 레이저 그림 (짧게 남는 선). 엔진 계산에는 쓰지 않는다 */
   droneZaps?: Array<{ ax: number; ay: number; bx: number; by: number; at: number; big?: boolean; /** 쏜 병력 (3D 레이저가 그 병력의 드론에서 나간다) */ u?: number }>;
   /** 5.22 드론 사격 다음 차례 */
@@ -2383,4 +2420,35 @@ export interface VerdictMark {
   reach: number;
   /** 옮겨 온 자리와 때 (그림이 빛줄기를 긋는다) */
   moved?: { x: number; y: number; at: number };
+}
+
+/** 5.35 그리다 눈덩이 하나. 크기 = min(maxR, r0 + rolled / growEvery) + bonus (growEvery 0 이면 자라지 않는다) */
+export interface Snowball {
+  id: number;
+  who: MechanicOwner;
+  /** big = 고유 장치·부관 스킬 · small = 산악 보병 */
+  kind: 'big' | 'small';
+  x: number; y: number;
+  dir: number;
+  speed: number;
+  rolled: number;
+  reach: number;
+  r0: number; maxR: number; growEvery: number;
+  /** 걷어차기·눈더미로 더한 반지름 */
+  bonus: number;
+  /** 접촉 피해: 반지름 r0 일 때 dmgLo, capR 일 때 dmgHi (사이는 곧게, dmgHi 위로는 오르지 않는다) */
+  dmgLo: number; dmgHi: number; capR: number;
+  maxHeld: number; heldDps: number; release: number; push: number;
+  /** 보스 피해 = bossDamage × (크기 / capR) · 부서질 때 냉기 폭발 반지름·피해 (0 이면 없음) */
+  bossDamage: number; crashRadius: number; crashDamage: number; frozenMul: number;
+  /** 말려 있는 적 (uid · 받는 눈덩이 피해 배율) */
+  held: Array<{ uid: number; mul: number }>;
+  /** 이미 부딪힌 적 */
+  hit: number[];
+  /** 걷어차였는가 · 지나간 눈더미 */
+  kicked?: boolean;
+  drifts?: number[];
+  /** 굴린 때 · 그림용 구름 각도 */
+  at: number;
+  spin: number;
 }

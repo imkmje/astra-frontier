@@ -93,6 +93,10 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
       return s.mechanic.charge >= 1
         ? { key: 'bell-ready', now: true, title: '흐느끼는 종 준비 완료', text: '깜빡이는 [종 세우기]를 누른 뒤, 내 병력이 싸우는 곳 가까이를 누르세요. 종이 서면 지도에서 그 종을 직접 누르거나 장치 단추를 눌러 울립니다. 종소리를 들은 적은 겁에 질려 달아나고, 공포가 풀린 뒤에도 한동안 피해를 더 받습니다.' }
         : { key: 'bell-charge', now: false, title: '오연의 고유 장치: 흐느끼는 종', text: '[흐느끼는 종] 막대가 다 차면 싸우는 곳에 장례 종을 세울 수 있어요(최대 2개). 병력을 한꺼번에 몰고 다녀도 괜찮아요. 적이 몰려들면 종을 눌러 울리기만 하면 됩니다.' };
+    case 'avalanche':
+      return (s.mechanic.snowCharges ?? 0) >= 1
+        ? { key: 'snow-ready', now: true, title: '눈사태 준비 완료', text: '깜빡이는 [눈사태]를 누른 뒤, 적이 몰려 있는 쪽을 누르세요. 그쪽에 가장 가까운 내 병력 앞에서 눈덩이가 굴러갑니다. 멀리 굴러갈수록 커지고, 작은 적은 말려 들어갔다가 얼어붙은 채 풀려납니다. 보스에게 부딪히면 멈추니, 보스 앞의 졸병 무리를 노리세요.' }
+        : { key: 'snow-charge', now: false, title: '그리다의 고유 장치: 눈사태', text: '[눈사태] 버튼 왼쪽 위 칸이 모아 둔 눈덩이예요(25초마다 하나, 둘까지). 멀리 떨어진 적 무리를 향해 굴리면 가는 동안 커져서 더 세게 부딪힙니다. 설산 거인 곁을 지나가게 하면 거인이 걷어차 더 키워 줍니다.' };
     case 'verdict':
       return (s.mechanic.verdictCharges ?? 0) >= 1
         ? { key: 'verdict-ready', now: true, title: '판결 기입 준비 완료', text: '깜빡이는 [판결 기입]을 누른 뒤, 체력이 많은 적을 누르세요. 10초 동안 그 적은 더 아프게 맞고, 시간이 다 되면 최대 체력의 25%를 한꺼번에 잃습니다. 봉인 서기가 먼저 쏘아 증거를 쌓아 두면 판결이 더 무겁습니다.' }

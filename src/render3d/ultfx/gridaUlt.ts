@@ -1,0 +1,201 @@
+/**
+ * 그리다 고유 장치 「눈사태」 · 스킬 · 궁극기 「대눈사태」 입체 연출 (그림만)
+ * 읽는 값: state.snowballs (굴러가는 눈덩이), state.snowFx (부서짐·터짐·차기·풀려남·보스에 막힘·멈춤),
+ *          state.effects 의 눈더미 구역, state.ultRuns 의 대눈사태(눈 벽).
+ *
+ *  · 눈덩이   : 하얀 공이 굴러가는 쪽으로 돌며 커진다. 뒤로 눈가루가 날린다. 말린 적은 엔진이 공 겉에 붙여 두므로 반쯤 박혀 보인다.
+ *  · 부서짐   : 흰 고리와 눈가루가 사방으로 튄다. 급속 동결은 푸른 얼음 고리가 더해진다.
+ *  · 눈더미   : 구역 바닥에 옅은 흰 고리와 눈송이가 내린다.
+ *  · 대눈사태 : 내 군대 뒤에서 넓은 흰 눈 벽이 밀려 나가고, 앞에는 눈가루 구름, 지나간 자리에는 서리가 남는다.
+ * 글자는 쓰지 않는다.
+ */
+import * as THREE from 'three';
+import type { BattleState, UltRun } from '../../engine/types';
+import type { UltVfx, VfxCtx } from './types';
+import { S } from '../terrain3d';
+import { Sprites, softDot, hash, smooth, disposeTex } from './kitB';
+import { Clock, Sparks } from './sparks';
+import { thinRing, puffTex } from './fKit';
+import { ballRadius, wallFront } from '../../engine/avalanche';
+
+const SNOW = new THREE.Color(0xf4f8ff);
+const SNOW_HOT = new THREE.Color(1.6, 1.7, 1.8);
+const ICE = new THREE.Color(0xbfe8ff);
+const ICE_HOT = new THREE.Color(0.9, 1.5, 2.2);
+const FROST = new THREE.Color(0x9fd8ff);
+const MAX_BALLS = 48;
+const SHOW = 0.9;
+/** 그림 공 반지름 / 엔진 반지름 */
+const VIS = 0.62;
+
+type WallRun = Extract<UltRun, { kind: 'avalancheWall' }>;
+
+export function makeGridaUlt(): UltVfx {
+  const group = new THREE.Group();
+  group.visible = false;
+  const ring = thinRing(0.08);
+  const dot = softDot();
+  const puff = puffTex(3);
+
+  // 눈덩이: 울퉁불퉁한 공 하나를 여러 개 찍는다
+  const ballGeo = new THREE.IcosahedronGeometry(1, 2);
+  const pos = ballGeo.getAttribute('position');
+  for (let i = 0; i < pos.count; i++) {
+    const k = 1 + (hash(i, 7) - 0.5) * 0.12;
+    pos.setXYZ(i, pos.getX(i) * k, pos.getY(i) * k, pos.getZ(i) * k);
+  }
+  ballGeo.computeVertexNormals();
+  const ballMat = new THREE.MeshStandardMaterial({ color: 0xd6e2ee, roughness: 0.9, metalness: 0, emissive: 0x4a6a88, emissiveIntensity: 0.12, flatShading: true });
+  const balls = new THREE.InstancedMesh(ballGeo, ballMat, MAX_BALLS);
+  balls.count = 0; balls.frustumCulled = false; balls.castShadow = true;
+
+  const rings = new Sprites(160, ring, true, true, 6);
+  const frost = new Sprites(400, dot, true, true, 5);
+  const clouds = new Sprites(220, puff, false, false, 7);
+  const glows = new Sprites(80, dot, false, true, 8);
+  const sparks = new Sparks(900, dot, true);
+  group.add(balls, frost.mesh, rings.mesh, clouds.mesh, glows.mesh, sparks.mesh);
+
+  const clock = new Clock();
+  const burst = new Set<string>();
+  const m4 = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const axis = new THREE.Vector3();
+  const p3 = new THREE.Vector3();
+  const sc = new THREE.Vector3();
+
+  const vfx: UltVfx = {
+    group, kick: 0,
+    update(state: BattleState, ctx: VfxCtx): void {
+      const t = state.time;
+      const dt = clock.step(t);
+      const list = state.snowballs ?? [];
+      const fxs = state.snowFx ?? [];
+      const walls = (state.ultRuns ?? []).filter((r): r is WallRun => r.kind === 'avalancheWall');
+      const zones = state.effects.filter((e) => e.effect.kind === 'snowDrift' && !e.done);
+      if (!list.length && !fxs.length && !walls.length && !zones.length && sparks.live === 0) {
+        if (group.visible) group.visible = false;
+        if (burst.size > 200) burst.clear();
+        return;
+      }
+      group.visible = true;
+      for (const sp of [rings, frost, clouds, glows]) sp.begin(ctx.camera);
+
+      // ── 눈덩이 ──
+      let n = 0;
+      for (const b of list) {
+        if (n >= MAX_BALLS) break;
+        // 말린 적이 공 가운데에서 0.55r 에 붙으므로, 그림 공은 조금 작게 그려 겉에 반쯤 박혀 보이게 한다
+        const r = ballRadius(b) * S * VIS;
+        const x = b.x * S, z = b.y * S, g = ctx.ground(x, z);
+        const dx = Math.cos(b.dir), dz = Math.sin(b.dir);
+        // 굴러가는 쪽의 옆을 축으로 돈다
+        axis.set(dz, 0, -dx).normalize();
+        q.setFromAxisAngle(axis, -(b.rolled * S) / Math.max(0.2, r));
+        m4.compose(p3.set(x, g + r * 0.92, z), q, sc.set(r, r, r));
+        balls.setMatrixAt(n++, m4);
+        // 바닥 그림자 겸 눈 자국
+        frost.add(x, g + 0.08, z, r * 2.6, FROST, 0.2);
+        // 눈가루 꼬리
+        const rate = (b.kind === 'small' ? 0.35 : 0.8) * (ctx.heavy ? 1 : 0.5);
+        if (hash(Math.floor(t * 60), b.id) < rate) {
+          const a = hash(t * 17, b.id) * Math.PI * 2, sp = 1 + hash(b.id, t * 5) * 2.5;
+          sparks.emit(x - dx * r * 0.9 + Math.cos(a) * r * 0.4, g + r * (0.2 + hash(t, b.id) * 0.8), z - dz * r * 0.9 + Math.sin(a) * r * 0.4,
+            -dx * 3 + Math.cos(a) * sp, 1.5 + hash(t * 3, b.id) * 2.5, -dz * 3 + Math.sin(a) * sp, 0.8, 0.35 + r * 0.15, SNOW, 1, -1.5, 1.2, 0);
+        }
+        if (b.held.length) glows.add(x, g + r, z, r * 2.2, ICE, 0.12);
+      }
+      balls.count = n;
+      balls.instanceMatrix.needsUpdate = true;
+
+      // ── 일어난 일 ──
+      for (const f of fxs) {
+        const age = t - f.at;
+        if (age < 0 || age > 1.6) continue;
+        const x = f.x * S, z = f.y * S, g = ctx.ground(x, z), R = Math.max(1, f.r * S);
+        const k = 1 - age / 1.6, grow = smooth(Math.min(1, age / 0.5));
+        const big = f.kind === 'crash' || f.kind === 'burst' || f.kind === 'boss';
+        if (f.kind === 'kick') {
+          rings.add(x, g + 0.2, z, R * 1.2 * (0.5 + grow), SNOW_HOT, 1.1 * k, 0);
+        } else if (f.kind === 'release' || f.kind === 'stop') {
+          rings.add(x, g + 0.2, z, R * 2 * (0.4 + 0.6 * grow), ICE, 0.9 * k, 0);
+        } else {
+          rings.add(x, g + 0.2, z, R * 2 * grow, SNOW_HOT, 1.4 * k, 0);
+          if (f.kind === 'burst') rings.add(x, g + 0.22, z, R * 2 * grow * 0.75, ICE_HOT, 1.3 * k, 0);
+          frost.add(x, g + 0.1, z, R * 2.2, FROST, 0.6 * k);
+          if (age < 0.3) glows.add(x, g + 1.5, z, R * 1.2, SNOW_HOT, 1.2 * (1 - age / 0.3));
+        }
+        const key = `${f.kind}:${f.at}:${f.x | 0}:${f.y | 0}`;
+        if (!burst.has(key)) {
+          burst.add(key);
+          if (big) vfx.kick = Math.max(vfx.kick, f.kind === 'boss' ? 0.3 : 0.18);
+          const cnt = (big ? 60 : 18) * (ctx.heavy ? 1 : 0.5);
+          for (let j = 0; j < cnt; j++) {
+            const a = hash(j, f.at) * Math.PI * 2, sp = (big ? 6 : 3) + hash(f.at, j) * (big ? 12 : 5);
+            sparks.emit(x, g + 1, z, Math.cos(a) * sp, 3 + hash(j, 3) * (big ? 10 : 5), Math.sin(a) * sp, 1.0, big ? 0.7 : 0.45,
+              j % 3 ? SNOW : ICE_HOT, 1, 12, 0.8, 0.4);
+          }
+        }
+      }
+
+      // ── 눈더미 구역 ──
+      for (const e of zones) {
+        const fx = e.effect as Extract<typeof e.effect, { kind: 'snowDrift' }>;
+        const x = e.pos.x * S, z = e.pos.y * S, g = ctx.ground(x, z), R = fx.radius * S;
+        rings.add(x, g + 0.15, z, R * 2, SNOW, 0.5, t * 0.2);
+        frost.add(x, g + 0.08, z, R * 2.1, FROST, 0.3);
+        if (hash(Math.floor(t * 30), e.id) < (ctx.heavy ? 0.7 : 0.35)) {
+          const a = hash(t * 11, 1) * Math.PI * 2, rr = Math.sqrt(hash(t * 5, 2)) * R;
+          sparks.emit(x + Math.cos(a) * rr, g + 6 + hash(t, 4) * 4, z + Math.sin(a) * rr, 0.4, -2.5, 0.3, 2.2, 0.35, SNOW, 1, 0, 0.2, 0);
+        }
+      }
+
+      // ── 대눈사태: 흰 눈 벽 ──
+      for (const w of walls) {
+        const age = t - w.start;
+        const front = wallFront(state, w);
+        const dx = Math.cos(w.dir), dz = Math.sin(w.dir);
+        const nx = -dz, nz = dx;
+        const fade = t > w.until ? Math.max(0, 1 - (t - w.until) / SHOW) : Math.min(1, age / 0.3);
+        if (fade <= 0) continue;
+        const half = (w.width / 2) * S;
+        const cx = (w.from.x + Math.cos(w.dir) * front) * S, cz = (w.from.y + Math.sin(w.dir) * front) * S;
+        const steps = ctx.heavy ? 16 : 10;
+        for (let i = 0; i <= steps; i++) {
+          const off = (i / steps - 0.5) * 2 * half;
+          const x = cx + nx * off, z = cz + nz * off, g = ctx.ground(x, z);
+          const wob = Math.sin(t * 3 + i * 1.7);
+          // 벽 몸통 (여러 겹 눈 구름)
+          for (let h = 0; h < 3; h++) {
+            clouds.add(x - dx * h * 1.5, g + 1.5 + h * 2.2 + wob * 0.3, z - dz * h * 1.5, 6 + h * 1.5 + hash(i, h) * 2, SNOW, 0.9 * fade, t * 0.3 + i + h);
+          }
+          // 앞쪽 눈가루 구름
+          clouds.add(x + dx * 3, g + 1 + hash(i, 9) * 1.5, z + dz * 3, 4 + wob, ICE, 0.6 * fade, -t * 0.5 + i);
+          // 지나간 자리 서리 (뒤로 길게)
+          for (let j = 1; j <= 6; j++) {
+            const back = (front / 6) * j * S;
+            if (back > front * S) break;
+            const fxx = x - dx * back, fzz = z - dz * back;
+            frost.add(fxx, ctx.ground(fxx, fzz) + 0.07, fzz, 7, FROST, 0.4 * fade, i + j);
+          }
+          if (hash(Math.floor(t * 40), i) < (ctx.heavy ? 0.5 : 0.25)) {
+            sparks.emit(x + dx * 2, g + 2 + hash(t, i) * 5, z + dz * 2, dx * (6 + hash(i, t) * 6), 2 + hash(t * 2, i) * 4, dz * (6 + hash(i, t) * 6), 0.9, 0.6, SNOW, 1, 4, 0.6, 0.3);
+          }
+        }
+        const key = `wall:${w.start}`;
+        if (!burst.has(key)) { burst.add(key); vfx.kick = Math.max(vfx.kick, 0.4); }
+        else if (age < 6) vfx.kick = Math.max(vfx.kick, 0.08);
+      }
+
+      for (const sp of [rings, frost, clouds, glows]) sp.end();
+      sparks.tick(dt, ctx.camera);
+    },
+    dispose(): void {
+      for (const sp of [rings, frost, clouds, glows]) sp.dispose();
+      sparks.dispose();
+      ballGeo.dispose(); ballMat.dispose(); balls.dispose();
+      disposeTex(ring, dot, puff);
+    },
+  };
+  return vfx;
+}

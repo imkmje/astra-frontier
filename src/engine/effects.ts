@@ -19,6 +19,7 @@ import { evidenceArea } from './verdict';
 import { armRound, crescendoTick, hushArea } from './tempo';
 import { hammerTick, quenchTick, shareFire } from './forge';
 import { januEffect } from './janu';
+import { snowEffect } from './avalanche';
 import { startDroneStorm, stormVolley } from './drones';
 import { PEARL, PEARL_GOLD, startSync } from './nerve';
 import { matchesFilter, refreshUnitStats } from './stats';
@@ -338,6 +339,12 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       const own = fx.owner ?? controllerOfSide(fx.side);
       if (own === 'player' || own === 'allyAI') shareFire(s, own, fx.pos, e, fx.scale);
       fx.done = true;
+      return;
+    }
+    case 'snowDrift': case 'snowSplit': case 'snowBurst': case 'snowLaunch': {
+      // 5.35 그리다: 눈더미 · 눈사태 경보 · 급속 동결 · 작은 눈사태 (누구의 눈덩이인지는 fx.owner)
+      const own = fx.owner ?? controllerOfSide(fx.side);
+      snowEffect(s, ctx, fx, own === 'player' || own === 'allyAI' ? own : null);
       return;
     }
     case 'layerSwap': case 'overlap': case 'refuge': {

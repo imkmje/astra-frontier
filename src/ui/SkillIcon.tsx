@@ -237,6 +237,35 @@ const ICONS: Record<string, ReactElement> = {
     <path d="M30 8l6 6-16 16-8 2 2-8ZM27 11l6 6" />
     <path d="M10 40c4-4 7 2 10-1s5-3 8 0 6 1 10-2" />
   </>),
+  // 5.35 그리다: 눈더미 쌓기(언덕 위 눈더미와 굴러드는 눈덩이) · 눈사태 경보(셋으로 갈라지는 눈덩이) · 급속 동결(얼음 결정 속 눈덩이) · 작은 눈사태(비탈을 구르는 눈덩이)
+  gd_drift: (<>
+    <path d="M5 38c6-10 12-14 19-14s13 4 19 14Z" {...F} />
+    <path d="M5 38c6-10 12-14 19-14s13 4 19 14M3 40h42" />
+    <path d="M14 30c3-2 6-3 10-3" {...DASH} />
+    <circle cx="11" cy="16" r="5" />
+    <path d="M18 16h6M17 11l4-2" />
+  </>),
+  gd_alarm: (<>
+    <circle cx="10" cy="34" r="5" {...F} />
+    <circle cx="10" cy="34" r="5" />
+    <circle cx="36" cy="12" r="5" />
+    <circle cx="40" cy="26" r="5" />
+    <circle cx="34" cy="39" r="5" />
+    <path d="M15 32 31 14M15 34h20M15 36l15 2" {...DASH} />
+  </>),
+  gd_flash: (<>
+    <circle cx="24" cy="24" r="9" {...F} />
+    <circle cx="24" cy="24" r="9" />
+    <path d="M24 3v8M24 37v8M3 24h8M37 24h8M9 9l6 6M33 33l6 6M39 9l-6 6M15 33l-6 6" />
+    <path d="M21 3l3 3 3-3M21 45l3-3 3 3M3 21l3 3-3 3M45 21l-3 3 3 3" />
+  </>),
+  gd_deputyRoll: (<>
+    <path d="M4 14 44 40" />
+    <path d="M4 18v26h40" {...F} />
+    <circle cx="28" cy="25" r="7" {...F} />
+    <circle cx="28" cy="25" r="7" />
+    <path d="M10 15l6 4M14 13l5 3" {...DASH} />
+  </>),
   // 5.34 야누: 부분 전환(원 안에서 위아래로 엇갈리는 두 화살) · 피신(점선 문틀 속으로 사라지는 몸) · 겹침(반쯤 겹쳐 어긋난 두 몸)
   jn_partial: (<>
     <circle cx="24" cy="24" r="15" {...DASH} />
@@ -880,7 +909,7 @@ const ALIAS: Record<string, string> = {
   ves_deputySpore: 'ves_sporeBurst', lin_deputyWard: 'lin_iceWard',
   lgn_deputyGuardWall: 'lgn_guardWall', srp_deputyStrafe: 'srp_strafingRun', mrg_deputyTurret: 'mrg_dropTurrets',
   sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage', brn_deputyStomp: 'brn_stomp', lnx_deputyStrike: 'lnx_dive', vlo_deputyWave: 'vlo_wave', ion_deputySlash: 'ion_slash', cha_deputyToll: 'cha_toll', hlv_deputyThrow: 'hlv_throw', mar_deputyJet: 'mar_jet', ign_deputyBreath: 'ign_breath', zrk_deputyStomp: 'zrk_stomp', odr_deputyQuake: 'odr_quake', ksh_deputyLure: 'ksh_lure', urs_deputyCoil: 'urs_coil', exm_deputyVerdict: 'exm_verdict',
-  ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field', oy_deputyToll: 'oy_toll', tr_deputyTremor: 'tr_tremor', au_deputyShift: 'au_shift', mr_deputyDizzy: 'mr_dizzy', ev_deputyGrenade: 'ev_sporeGrenade', sl_deputyWeb: 'sl_webThrow', lc_deputyCoal: 'lc_coal', cn_deputyEvidence: 'cn_evidence', tn_deputyRest: 'tn_rest', fx_deputyHammer: 'fx_hammer', jn_deputyRefuge: 'jn_refuge', vk_deputyAnalyze: 'vk_analyze',
+  ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field', oy_deputyToll: 'oy_toll', tr_deputyTremor: 'tr_tremor', au_deputyShift: 'au_shift', mr_deputyDizzy: 'mr_dizzy', ev_deputyGrenade: 'ev_sporeGrenade', sl_deputyWeb: 'sl_webThrow', lc_deputyCoal: 'lc_coal', cn_deputyEvidence: 'cn_evidence', tn_deputyRest: 'tn_rest', fx_deputyHammer: 'fx_hammer', jn_deputyRefuge: 'jn_refuge', gd_deputyRoll: 'mech_grida', vk_deputyAnalyze: 'vk_analyze',
 };
 const artOf = (id: string) => ICONS[id] ?? ICONS[ALIAS[id] ?? ''];
 

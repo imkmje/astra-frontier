@@ -98,6 +98,7 @@ import { markVerdict, updateVerdictMech, updateVerdicts, verdictTarget } from '.
 import { updateRound, updateTempo } from './tempo';
 import { FORGE_PICK, forgeAt, forgeCostOf, forgeTargetAt, updateForge } from './forge';
 import { updateJanu, updateRefuge, useShift } from './janu';
+import { avalancheValid, updateAvalancheMech, updateSnowballs, useAvalanche } from './avalanche';
 import { canPlaceFrame, fieldSite, placeFrame, updateFieldBuild } from './field';
 import { updateScrapGrab, updateTanker, useScrapGrab, useTanker } from './airSalvage';
 
@@ -175,6 +176,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'railway') return 40;
   if (m?.type === 'verdict') return m.pickRadius;
   if (m?.type === 'forge') return FORGE_PICK;
+  if (m?.type === 'avalanche') return m.startRadius;
   if (m?.type === 'fieldBuild') return 60;
   if (m?.type === 'orbitalShip') { const k = shipPickOf(s, who); return k === 'barrage' ? m.barrage.spread : m[k].radius; }
   return null;
@@ -213,6 +215,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'tentacle') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'railway') return st.railFrom ? st.charge >= 1 : railStartValid(s, ctx, pos, who);
   if (m?.type === 'verdict') return (st.verdictCharges ?? 0) >= 1 && verdictTarget(s, ctx, m, pos, who) !== null;
+  if (m?.type === 'avalanche') return avalancheValid(s, ctx, pos, who);
   if (m?.type === 'forge') { const u = forgeTargetAt(s, pos, who); return !!u && (st.forgeShards ?? 0) + 1e-9 >= forgeCostOf(s, who, m, u); }
   if (m?.type === 'droneSwarm') return st.charge >= 1 && !swarmUnit(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'fieldBuild') return st.charge >= 1 && canPlaceFrame(s, who) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
@@ -278,6 +281,8 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'verdict') { const r = markVerdict(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); used(); return { ok: true }; }
   // 5.33 별의 용광로 (포르낙스): 누른 곳 곁의 내 병력 하나를 벼린다 (조각이 모자라면 charge)
   if (m.type === 'forge') { const r = forgeAt(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason === 'shards' ? 'charge' : r.reason === 'none' ? 'none' : 'noTarget' }; cue(); return { ok: true }; }
+  // 5.35 눈사태 (그리다): 누른 쪽으로 눈덩이 (모아 둔 것 하나)
+  if (m.type === 'avalanche') { const r = useAvalanche(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   // 5.32 박자 (토니카): 지도를 눌러 쓰지 않는다 (악장은 위쪽 띠에서 고른다)
   if (m.type === 'tempo') return { ok: false, reason: 'noTarget' };
   // 5.16 미로 출구: 충전 없이 언제든 옮길 수 있다 (옮기면 잠깐 잠긴다)
@@ -1012,6 +1017,8 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'forge') updateForge(s, ctx, m, who);
     // 5.34 층 바꾸기 (야누): 충전 · 쌍둥이 붙이기 · 숨은 몸 회복
     if (m.type === 'phaseShift') { recharge(m.recharge); updateJanu(s, ctx, m, who, dt); }
+    // 5.35 눈사태 (그리다): 다 찬 충전은 눈덩이 하나로 (maxCharges 개까지 모아 둔다)
+    if (m.type === 'avalanche') { if ((st.snowCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateAvalancheMech(s, m, who); }
     if (m.type === 'riftTrap') { recharge(m.recharge); updateRift(s, ctx, m, who); }
     if (m.type === 'fieldBuild') { if (!fieldSite(s, who)) recharge(m.recharge); updateFieldBuild(s, m, who, dt); }
     if (m.type === 'phaseDash') { recharge(m.recharge); updateDashWalk(s, ctx, m, who); }
@@ -1038,6 +1045,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
   if (cocoons) crackCocoons(s, dt);
   if (s.selDoc === 'cocoon') updateRegenCocoons(s, dt);
   updateBanished(s, ctx); // 5.21 접힌 저편: 장치가 없어도 때가 되면 돌아온다
+  updateSnowballs(s, ctx, dt); // 5.35 그리다 눈덩이 · 산악 보병 · 눈더미 (장치가 없어도: AI 아군·부관 스킬)
   updateRefuge(s, dt); // 5.34 피신 (야누 · 부관 스킬): 숨어 있는 동안 회복, 돌아오면 표시
   if (s.verdicts || s.verdictHits || s.verdictReading) updateVerdicts(s, ctx); // 5.31 판결 (궁극기 판결은 장치가 없어도 내려진다)
   if (s.roundQueue || s.tempoFx) updateRound(s); // 5.32 돌림노래 (장치가 없어도: 부관·다른 사령관 스킬도 다시 울린다)

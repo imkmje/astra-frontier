@@ -207,6 +207,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '끈질긴 판결', describe: (n) => `판결이 옮겨 가는 거리 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'verdict' ? { ...m, transferRadius: m.transferRadius * (1 + 0.04 * n) } : m) },
   },
+  grida: {
+    troops: { name: '단단한 눈', describe: (n) => `말린 적이 받는 초당 피해 +${pct(0.05 * n)}`,
+      mechanic: (m, n) => (m.type === 'avalanche' ? { ...m, heldDps: m.heldDps * (1 + 0.05 * n) } : m) },
+    command: { name: '빠른 눈 모으기', describe: (n) => `눈사태 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'avalanche' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '큰 눈덩이', describe: (n) => `눈덩이 최대 피해 +${pct(0.04 * n)}`,
+      mechanic: (m, n) => (m.type === 'avalanche' ? { ...m, maxDamage: m.maxDamage * (1 + 0.04 * n) } : m) },
+  },
   janu: {
     troops: { name: '깊은 쉼', describe: (n) => `숨은 몸 회복 +${(0.1 * n).toFixed(1)}%p`,
       mechanic: (m, n) => (m.type === 'phaseShift' ? { ...m, hiddenRegen: m.hiddenRegen + 0.001 * n } : m) },

@@ -53,6 +53,10 @@ function effectText(e: Effect): string {
     case 'layerSwap': return `곁(${e.radius})의 내 병력 층 바꾸기`;
     case 'overlap': return `숨은 쌍둥이 그림자 ${e.max}기까지 ${e.duration}초 (공격력 ${Math.round(e.damageMul * 100)}%)`;
     case 'refuge': return `체력 ${Math.round(e.hpBelow * 100)}% 아래 병력 ${e.duration}초 피신 · 초당 ${Math.round(e.regen * 100)}% 회복`;
+    case 'snowDrift': return `눈더미 ${e.duration}초 · 지나가는 눈덩이 +${e.grow} · 적 이동 -${Math.round(e.slow * 100)}%`;
+    case 'snowSplit': return `다음 눈덩이 ${e.count}갈래 (±${e.spread}°, 최대 반지름 ${e.maxRadius})`;
+    case 'snowBurst': return `굴러가는 눈덩이 터뜨리기 · 피해 ${e.damage} × 크기 · 말린 적 ${e.freeze}초 얼림`;
+    case 'snowLaunch': return `눈덩이 하나 굴리기 (적 ${e.maxHeld}기까지 말기)`;
     case 'round': return `다음 스킬 ${Math.round(e.power * 100)}% 세기로 한 번 더 (${e.delay}초 뒤)`;
     case 'settle': return `더 찬 접시 미리 비우기 (${Math.round(e.ratio * 100)}%)`;
     case 'sendBack': return `적 되돌려 보내기 ${e.distance} · 어지럼 ${e.daze}초`;

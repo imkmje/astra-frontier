@@ -22,6 +22,7 @@ import { ULT_SLOT, castUlt, ultDefOf, ultRadius } from '../engine/ultimate';
 import { lineToEdge, rayInside } from '../engine/ultRun';
 import { mechanicOf } from '../engine/mechanics';
 import { clampTrack, layTrack, RAIL_MIN, railStartValid } from '../engine/railway';
+import { launchFrom, useAvalanche } from '../engine/avalanche';
 import { MECHANIC_SLOT, mechanicAimRadius, mechanicPlaceZones, mechanicTargetValid, useMechanicAt } from '../engine/mechanics';
 import { defenseAt, placeDefense, placementProblem } from '../engine/defenses';
 import { bellOwner, ringBell } from '../engine/bell';
@@ -217,6 +218,17 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         const w = toWorld(screen);
         const mm = mechanicOf(loop.state);
         if (mm?.type === 'tempo') { loop.overlay.aim = null; return; } // 5.32 악장 바꾸기는 위쪽 띠에서 고른다: 땅에 원을 그리지 않는다
+        if (mm?.type === 'avalanche') {
+          // 5.35 눈사태: 굴러갈 길 (손가락에 가장 가까운 내 병력 앞 → 손가락 쪽, 최대 거리까지)
+          const from = launchFrom(loop.state, loop.ctx, w, 'player');
+          if (from) {
+            loop.overlay.aim = {
+              pos: from, dir: Math.atan2(w.y - from.y, w.x - from.x), targeting: { type: 'line', length: mm.reach, width: mm.startRadius * 2 },
+              color: loop.ctx.theme.player, valid: mechanicTargetValid(loop.state, loop.ctx, w),
+            };
+            return;
+          }
+        }
         if (mm?.type === 'railway') {
           // 5.24 선로 깔기: 시작점을 골랐거나 끄는 중이면 시작점 → 손가락까지 선로 미리보기 (길이는 최대 길이에서 잘림)
           const st = loop.state.mechanic;
@@ -394,6 +406,14 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
           }
           const r = useMechanicAt(loop.state, loop.ctx, aim.pos);
           if (r.ok && r.pending) { cbRef.current.onSelectionChange(); return; } // 시작점만 정했다: 조준을 이어 간다
+          cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');
+          return;
+        }
+        if (aimRef.current === MECHANIC_SLOT && mechanicOf(loop.state)?.type === 'avalanche' && aim.targeting.type === 'line') {
+          // 5.35 눈사태: 보인 길 그대로 (시작점 → 그 방향)
+          const to = { x: aim.pos.x + Math.cos(aim.dir) * aim.targeting.length, y: aim.pos.y + Math.sin(aim.dir) * aim.targeting.length };
+          const r = useAvalanche(loop.state, loop.ctx, to, 'player', aim.pos);
+          if (r.ok) loop.state.sounds.push({ kind: 'ready' });
           cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');
           return;
         }
