@@ -19,7 +19,7 @@ import { lookOf } from '../data/skillLooks';
 import { resolveGlobal } from './stats';
 import { BANISH_FX_TIME } from './rift';
 import { EJECT_SURVIVE, SHIELD_R } from './branDoc';
-import { ARC_EGG_COLOR, EGG_HATCH, arcDoctrine, creepGrowing, creepRadiusOf } from './archeDoc';
+import { EGG_HATCH, arcDoctrine, creepGrowing, creepRadiusOf } from './archeDoc';
 import { underHud } from './types';
 
 
@@ -1243,21 +1243,9 @@ function drawEggs(ctx: CanvasRenderingContext2D, s: BattleState, t: number): voi
     const pop = Math.min(1, (s.time - e.born) / 0.4);
     const beat = 0.5 + 0.5 * Math.sin(t * (3 + k * 9) + e.x);
     const rw = (7 + k * 3 + beat * k * 1.5) * pop, rh = rw * 1.3;
-    // 끈적한 점액 자국
-    ctx.globalAlpha = 0.5; ctx.fillStyle = '#2e2810';
-    ctx.beginPath(); ctx.ellipse(e.x, e.y + rh * 0.3, rw * 1.7, rw * 1.1, 0, 0, TAU); ctx.fill();
-    // 알 껍질: 젖은 상아빛, 안쪽에 연두빛이 비친다
-    ctx.globalAlpha = 0.95; ctx.fillStyle = '#c9c08a';
-    ctx.beginPath(); ctx.ellipse(e.x, e.y, rw, rh, 0, 0, TAU); ctx.fill();
-    ctx.globalAlpha = 0.35 + 0.45 * k * beat; ctx.fillStyle = ARC_EGG_COLOR;
-    ctx.beginPath(); ctx.ellipse(e.x, e.y + rh * 0.1, rw * 0.6, rh * 0.62, 0, 0, TAU); ctx.fill();
-    ctx.globalAlpha = 0.8; ctx.strokeStyle = '#4a3a2a'; ctx.lineWidth = px(1.2);
-    ctx.beginPath(); ctx.ellipse(e.x, e.y, rw, rh, 0, 0, TAU); ctx.stroke();
-    // 깰 즈음: 금이 간다
-    if (k > 0.7) {
-      ctx.globalAlpha = 0.9; ctx.strokeStyle = '#2a2014'; ctx.lineWidth = px(1);
-      ctx.beginPath(); ctx.moveTo(e.x - rw * 0.5, e.y - rh * 0.2); ctx.lineTo(e.x - rw * 0.1, e.y + rh * 0.05); ctx.lineTo(e.x + rw * 0.25, e.y - rh * 0.3); ctx.lineTo(e.x + rw * 0.55, e.y - rh * 0.05); ctx.stroke();
-    }
+    // 끈적한 점액 자국만 바닥에 그린다 (5.31.2: 알 자체는 입체 알 mechVfx.PileVfx 가 그린다 — 바닥의 상아빛 알 그림이 노란 받침처럼 보였다)
+    ctx.globalAlpha = 0.4 + 0.15 * k * beat; ctx.fillStyle = '#1c1a0a';
+    ctx.beginPath(); ctx.ellipse(e.x, e.y + rh * 0.3, rw * 1.25, rw * 0.8, 0, 0, TAU); ctx.fill();
   }
   ctx.globalAlpha = 1;
 }

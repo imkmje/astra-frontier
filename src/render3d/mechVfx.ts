@@ -231,7 +231,8 @@ export class PileVfx {
   private eggs: THREE.InstancedMesh;
   private bits: THREE.InstancedMesh;
   constructor(private hatch: number) {
-    const eggMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0, emissive: new THREE.Color(0x6dff3a), emissiveIntensity: 0 });
+    // (5.31.2) 빛나는 사탕처럼 보이던 것을 고쳐, 젖은 막이 낀 어두운 생체 알로: 바탕을 어둡게, 표면은 매끈하게, 빛은 깰 때만
+    const eggMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0, clearcoat: 0.7, clearcoatRoughness: 0.15, emissive: new THREE.Color(0x3c8a22), emissiveIntensity: 0 });
     this.eggs = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10).scale(1, 1.3, 1), eggMat, EGG_MAX);
     this.eggs.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(EGG_MAX * 3), 3);
     const bitMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, metalness: 0.3, emissive: new THREE.Color(0xff7a1a), emissiveIntensity: 0.25 });
@@ -260,13 +261,13 @@ export class PileVfx {
       dummy.rotation.set(Math.sin(e.x) * 0.25, e.y, Math.cos(e.y) * 0.25);
       dummy.scale.setScalar(Math.max(0.001, r));
       dummy.updateMatrix(); this.eggs.setMatrixAt(n, dummy.matrix);
-      tint.setRGB(0.79, 0.75, 0.54).lerp(new THREE.Color(0.5, 0.8, 0.3), 0.35 * k * beat);
+      tint.setRGB(0.26, 0.22, 0.13).lerp(new THREE.Color(0.22, 0.36, 0.12), 0.4 * k * beat); // 칙칙한 상아·이끼빛
       this.eggs.setColorAt(n, tint);
       glow = Math.max(glow, k * beat);
       n++;
     }
     this.eggs.count = n;
-    (this.eggs.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.04 + 0.22 * glow;
+    (this.eggs.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.1 + 0.18 * glow * glow; // 갓 낳은 알은 빛이 없고, 깰 때가 되어야 속이 맥동한다
     this.eggs.instanceMatrix.needsUpdate = true; if (this.eggs.instanceColor) this.eggs.instanceColor.needsUpdate = true;
     // 고철 잔해
     let b = 0;

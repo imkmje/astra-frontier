@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.31.2',
+    date: '2026-12-21',
+    kind: 'patch',
+    title: '아르케 알 다듬기 · 가로 초상화 추가',
+    changes: [
+      { category: '변경', text: '아르케 알: 사탕처럼 밝던 알을 젖은 막이 낀 칙칙한 생체 알로 바꿨습니다. 알 밑에 깔리던 노란 받침을 없애고 어두운 점액 자국만 남겼으며, 깰 때가 가까워야 속이 연두빛으로 맥동합니다.' },
+      { category: '신규', text: '가로 초상화: 엑스마키나·헬리아·미로가 불러오기 화면과 첫 화면에서 넓은 그림으로 나옵니다.' },
+      { category: '수정', text: '벨로 결투장: 실제 결투를 걸어 기둥과 울타리가 또렷하게 보이는지 확인했습니다.' },
+    ],
+  },
+  {
     version: '5.31.1',
     date: '2026-12-21',
     kind: 'patch',
