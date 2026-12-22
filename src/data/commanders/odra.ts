@@ -63,7 +63,7 @@ const commander: CommanderDef = {
     {
       id: 'odr_worm',
       name: '굴벌레',
-      description: '마디진 몸으로 땅을 헤집고 다니는 작은 벌레. 싸고 빠르며, 떼로 달라붙어 물어뜯습니다.',
+      description: '굵은 두 팔로 땅을 끌어당기며 돌 부리로 파고드는 작은 심층 생물. 싸고 빠르며, 떼로 달라붙어 물어뜯습니다.',
       side: 'player',
       tags: ['bio', 'light'],
       cost: { alloy: 45, ether: 0 },
@@ -78,7 +78,7 @@ const commander: CommanderDef = {
     {
       id: 'odr_spitter',
       name: '산낭 포격충',
-      description: '등에 산성 주머니를 단 생물. 뒤에서 산성을 뿜어 장갑을 녹이며, 튄 산성이 곁의 적에게도 묻습니다.',
+      description: '세 다리 위에 산성 주머니를 얹은 생물. 뒤에서 산성을 뿜어 장갑을 녹이며, 튄 산성이 곁의 적에게도 묻습니다.',
       side: 'player',
       tags: ['bio', 'light'],
       cost: { alloy: 85, ether: 0 },
@@ -93,7 +93,7 @@ const commander: CommanderDef = {
     {
       id: 'odr_digger',
       name: '굴착 거수',
-      description: '갈퀴 앞발로 바위를 파고 지나가는 거대한 굴착 짐승. 바위·절벽에 막히지 않고 곧장 나아가 앞에서 버팁니다.',
+      description: '돌 삽 같은 두 손으로 바위를 파고 지나가는 거대한 굴착 거수. 바위·절벽에 막히지 않고 곧장 나아가 앞에서 버팁니다.',
       side: 'player',
       tags: ['bio', 'heavy', 'armored'],
       cost: { alloy: 175, ether: 15 },
@@ -109,7 +109,7 @@ const commander: CommanderDef = {
     {
       id: 'odr_eggsac',
       name: '알집 운반자',
-      description: '등에 알집을 잔뜩 짊어진 느린 짐승. 싸우지 않고 버티다, 쓰러지면 알집이 터지며 굴벌레 4마리가 쏟아집니다. 한 번에 2기까지.',
+      description: '등의 돌 울타리 안에 알집을 잔뜩 품은 느린 거구. 싸우지 않고 버티다, 쓰러지면 알집이 터지며 굴벌레 4마리가 쏟아집니다. 한 번에 2기까지.',
       side: 'player',
       tags: ['bio', 'heavy'],
       cost: { alloy: 140, ether: 20 },

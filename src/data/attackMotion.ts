@@ -28,6 +28,8 @@ export const CLOSE_UNITS: Record<string, number> = {
   // 아르케·셀린·베스파
   arc_swarmling: 0.4, arc_spawnling: 0.4, arc_hornbug: 0.7, arc_carrier: 0.6, arc_mother: 0.9, sel_stalker: 0.45, sel_spitter: 0.65, sel_behemoth: 0.8, sel_broodmother: 0.6, sel_broodling: 0.4,
   ves_larva: 0.4, ves_stinger: 0.6, ves_host: 0.7, ves_queen: 0.85,
+  // 5.66 오드라 (미친 심층 무리도 같은 몸)
+  odr_worm: 0.4, odr_spitter: 0.7, odr_digger: 0.75, odr_eggsac: 0.6, cd_worm: 0.4, cd_spitter: 0.7, cd_digger: 0.75, cd_eggsac: 0.6, cd_swallower: 0.8, cd_blackMother: 0.9, cd15_digger: 0.8, cd15_colossus: 0.95,
 };
 /** 4.67 공격 한 번에 걸리는 시간(초): 빠른 칼날은 짧게, 돌 거인은 묵직하게 */
 export const ATTACK_DUR: Record<string, number> = { ...CLOSE_UNITS, cv_ember: 0.7, fp_orden: 0.7, en_coldMote: 0.45, en_coldHusk: 0.85, en_sunHand: 1.05, fp_echo: 0.6, en_lastKnight: 0.7, ion_hero: 0.36, hlv_hero: 0.48, tr_hero: 0.55, zrk_hero: 0.3, cha_hero: 0.62, lnx_suit: 0.42, vlo_knight: 0.5, urs_tentacle: 0.7, hg_tentacle: 0.7, cd_tentacle: 0.7,

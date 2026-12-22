@@ -55,7 +55,7 @@ const units: UnitDef[] = [
   {
     id: 'cd_eggsac',
     name: '미친 알집 운반자',
-    description: '핏빛 알집을 잔뜩 진 느린 짐승. 싸우지 않지만, 쓰러지면 알집이 터지며 미친 굴벌레 4마리가 쏟아집니다. 멀리서 터뜨리십시오.',
+    description: '핏빛 알집을 잔뜩 진 느린 거구. 싸우지 않지만, 쓰러지면 알집이 터지며 미친 굴벌레 4마리가 쏟아집니다. 멀리서 터뜨리십시오.',
     side: 'enemy', tags: [...CD, 'heavy'], cost: { alloy: 0, ether: 0 }, buildTime: 0, unlockLevel: 1,
     deathSpawn: { unitId: 'cd_worm', count: 4 },
     stats: { maxHp: 950, armor: 2, moveSpeed: 52, attackDamage: 0, attackCooldown: 1, attackRange: 0, sightRange: 220 },

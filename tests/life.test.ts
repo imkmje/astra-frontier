@@ -137,9 +137,9 @@ describe('어느 병력이 받나', () => {
         }
       }
       const has = (m: number, id: string) => expect(got.get(m) ?? [], `${m}:${id}`).toContain(id);
-      has(LIFE_HIVE, 'odr_worm'); has(LIFE_HIVE, 'odr_digger'); has(LIFE_HIVE, 'odr_spitter');
-      // 5.62~5.65 네발짐승으로 바뀐 병력은 꿈틀거리지 않고 걸음에 맞춰 출렁인다
-      for (const id of ['arc_swarmling', 'sel_broodling', 'ves_larva', 'en_mite', 'en_maw', 'en_hiveMother', 'ksh_jaw', 'sl_spinner']) has(LIFE_GAIT, id);
+      has(LIFE_HIVE, 'urs_tendril'); has(LIFE_HIVE, 'urs_bog'); has(LIFE_HIVE, 'urs_inker');
+      // 5.62~5.66 외계 생물로 바뀐 병력은 꿈틀거리지 않고 걸음에 맞춰 출렁인다
+      for (const id of ['arc_swarmling', 'sel_broodling', 'ves_larva', 'en_mite', 'en_maw', 'en_hiveMother', 'ksh_jaw', 'sl_spinner', 'odr_worm', 'odr_digger']) has(LIFE_GAIT, id);
       has(LIFE_GHOST, 'ech_dirge'); has(LIFE_GHOST, 'oy_bearer'); has(LIFE_GHOST, 'en_siphon'); has(LIFE_GHOST, 'cd_eye');
       has(LIFE_CRYSTAL, 'orr_shard'); has(LIFE_CRYSTAL, 'ion_needle'); has(LIFE_CRYSTAL, 'orr_shardling'); has(LIFE_CRYSTAL, 'ion_shade');
       has(LIFE_GAIT, 'zrk_novice');
@@ -158,7 +158,7 @@ const unit = (uid: number, defId: string, x = 100): UnitState => ({
 } as unknown as UnitState);
 
 describe('그리기에 붙이기', () => {
-  it('군체 벌레는 서 있어도 몸 길이가 바뀌고, 끄면 그대로다 (엔진 상태는 안 건드린다)', () => {
+  it('꿈틀거리는 생물은 서 있어도 몸 길이가 바뀌고, 끄면 그대로다 (엔진 상태는 안 건드린다)', () => {
     (globalThis as { document?: unknown }).document ??= { createElement: () => ({ getContext: () => ({ createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }), putImageData() {} }) }) };
     setPanels(false);
     const lens = (on: boolean) => {
@@ -167,7 +167,7 @@ describe('그리기에 붙이기', () => {
         const scene = new THREE.Scene();
         const L = new UnitLayer(scene);
         const defs = (id: string) => unitById.get(id);
-        const u = unit(11, 'odr_worm');
+        const u = unit(11, 'urs_tendril');
         const before = JSON.stringify(u);
         const out: number[] = [];
         for (let t = 0; t < 2; t += 0.1) {

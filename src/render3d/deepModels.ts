@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import { ATTACK_POSE, IDLE_POSE, gait, glowMat, idlePhase, lit, mesh } from './frontierModels';
 import { KSHIR_BEASTS } from './models/kshir';
+import { ODRA_ALIENS } from './models/odra';
 import { frontPlate, frontPoint, frontRib, shieldBody, shieldRim, type ShieldForm } from './shieldKit';
 
 type Build = (ph: number) => THREE.Group;
@@ -91,118 +92,6 @@ function eyeball(g: THREE.Object3D, at: V3, r: number, dir: V3, white: THREE.Mat
 /* ═════════════ 오드라: 황토빛 돌 갑판, 틈새 금빛 ═════════════ */
 const ODR = { stone: 0x9c7034, stoneDk: 0x6a4824, flesh: 0x4a3424, tooth: 0xeadcb4, glow: 0xffc23a, egg: 0xffd466 };
 const odrMats = () => ({ st: stone(ODR.stone), dk: stone(ODR.stoneDk), fl: skin(ODR.flesh, 0.75), th: skin(ODR.tooth, 0.5), gl: glow(ODR.glow, 1.7) });
-type OdrMats = ReturnType<typeof odrMats>;
-/** 쥐며느리처럼 겹친 돌 띠 갑판 n 장 + 그 사이 금빛 틈. 앞에서 뒤로 작아진다 */
-function bands(g: THREE.Object3D, m: OdrMats, spine: V3[], n: number, w: number, h: number, len: number, shrink = 0.1): void {
-  for (let i = 0; i < n; i++) {
-    const p = spine[i], k = 1 - i * shrink;
-    const d = mesh(dome(len * k, h * k, w * k, 9, 3), m.st, p.x, p.y - h * 0.18, p.z); d.rotation.z = 0.22; g.add(d);
-    if (i < n - 1) {
-      const q = spine[i + 1], mid = p.clone().lerp(q, 0.5), kk = 1 - (i + 0.5) * shrink;
-      g.add(lit(new THREE.TorusGeometry(w * kk * 0.9, 0.03, 3, 10, Math.PI).rotateY(Math.PI / 2).scale(1, (h / w) * 0.95, 1), m.gl, mid.x - len * 0.15, mid.y - h * 0.12, mid.z));
-    }
-  }
-}
-
-/** 굴벌레: 돌 띠 갑판을 두른 통통한 굴 애벌레. 앞은 둥근 이빨 입에 금빛 목구멍, 짧은 다리로 꿈틀꿈틀 */
-const odrWorm: Build = (ph) => {
-  const g = new THREE.Group(), m = odrMats(), w = ph >= 0 ? ph * TAU : 0, mv = ph >= 0 ? 1 : 0;
-  const spine = Array.from({ length: 6 }, (_, i) => V(0.7 - i * 0.28, 0.42 + Math.sin(w * 2 - i * 1.1) * 0.035 * mv, Math.sin(w - i * 0.9) * 0.05 * mv));
-  tube(g, spine, (t) => 0.06 + 0.26 * Math.pow(Math.sin(Math.PI * (0.08 + 0.86 * t)), 0.45), m.fl, 10, 14, 0.85);
-  bands(g, m, spine, 5, 0.52, 0.52, 0.27, 0.08);
-  // 머리: 돌 투구 + 둥근 입 (금빛 목구멍과 안으로 굽은 이빨 고리)
-  const hy = spine[0].y;
-  g.add(mesh(dome(0.32, 0.4, 0.46, 9, 3).rotateZ(-0.5), m.dk, 0.88, hy - 0.06, 0));
-  g.add(mesh(new THREE.TorusGeometry(0.22, 0.07, 5, 12).rotateY(Math.PI / 2), m.fl, 1.06, hy - 0.04, 0));
-  g.add(lit(new THREE.CircleGeometry(0.19, 12).rotateY(Math.PI / 2), m.gl, 1.05, hy - 0.04, 0));
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * TAU, c = Math.cos(a), s = Math.sin(a);
-    spike(g, V(1.08, hy - 0.04 + s * 0.22, c * 0.22), V(0.6, -s * 0.8, -c * 0.8), 0.17, 0.04, m.th, 4);
-  }
-  legPairs(g, ph, [[0.55, 0.65, 0.3, 0.26, 0.52], [0.2, 0.2, 0.3, 0.28, 0.56], [-0.15, -0.2, 0.3, 0.28, 0.56], [-0.5, -0.6, 0.3, 0.24, 0.5]], 0.12, 0.05, 0.055, m.dk, 0.13, 5);
-  return g;
-};
-
-/** 산낭 포격충: 땅딸막한 돌 딱정벌레가 등에 커다란 금빛 산주머니를 돌 갈비뼈로 묶어 지고, 주머니 꼭대기 대롱으로 쏘아 올린다 */
-const odrSpitter: Build = (ph) => {
-  const g = new THREE.Group(), m = odrMats();
-  const sac = keep(new THREE.MeshStandardMaterial({ color: 0xffd060, emissive: 0xffa21a, emissiveIntensity: 1.35, roughness: 0.3 }));
-  const y = 0.55 + Math.abs(sw(ph, 0.03, 2)), k = 1 + sw(ph, 0.05, 2);
-  g.add(mesh(ell(0.62, 0.34, 0.5), m.fl, 0, y, 0));
-  g.add(mesh(dome(0.55, 0.4, 0.55, 10, 3), m.st, 0.1, y - 0.05, 0));
-  g.add(mesh(dome(0.32, 0.32, 0.36, 9, 3).rotateZ(-0.45), m.dk, 0.62, y - 0.08, 0));
-  for (const s of [-1, 1]) g.add(lit(ell(0.06, 0.035, 0.05, 6, 4), m.gl, 0.88, y + 0.05, s * 0.15));
-  for (const s of [-1, 1]) spike(g, V(0.9, y - 0.12, s * 0.1), V(1, -0.3, s * 0.3), 0.2, 0.05, m.th, 4);
-  // 산주머니 + 갈비뼈 세 줄
-  const sy = y + 0.55;
-  g.add(mesh(ell(0.5 * k, 0.5 * k, 0.48 * k, 14, 10), sac, -0.2, sy, 0));
-  for (let i = 0; i < 3; i++) {
-    const a = (i - 1) * 0.55;
-    g.add(mesh(new THREE.TorusGeometry(0.52 * k, 0.05, 4, 12, Math.PI).rotateY(a), m.dk, -0.2, sy - 0.05, 0));
-  }
-  g.add(mesh(new THREE.TorusGeometry(0.5, 0.06, 4, 14).rotateX(Math.PI / 2), m.st, -0.2, sy - 0.1, 0));
-  // 쏘는 대롱: 주머니 꼭대기에서 앞·위로, 끝에 금빛
-  tube(g, [V(-0.25, sy + 0.4, 0), V(-0.1, sy + 0.7, 0), V(0.15, sy + 0.86, 0)], (t) => 0.12 - t * 0.03, m.fl, 8, 6);
-  g.add(mesh(new THREE.TorusGeometry(0.1, 0.035, 4, 10).rotateY(Math.PI / 2).rotateZ(-0.5), m.st, 0.17, sy + 0.87, 0));
-  g.add(lit(ell(0.08, 0.08, 0.08, 8, 6), m.gl, 0.18, sy + 0.88, 0));
-  legPairs(g, ph, [[0.35, 0.55, y - 0.1, 0.3, 0.62], [0.0, 0.0, y - 0.1, 0.32, 0.68], [-0.35, -0.55, y - 0.1, 0.3, 0.62]], 0.16, 0.06, 0.055, m.dk, 0.15, 5);
-  return g;
-};
-
-/** 굴착 거수: 둥근 돌 등딱지가 산처럼 솟은 두더지 괴수. 금빛 틈이 등을 가로지르고, 앞에 삽 같은 큰 앞발 둘 */
-const odrDigger: Build = (ph) => {
-  const g = new THREE.Group(), m = odrMats();
-  const y = 0.8 + Math.abs(sw(ph, 0.04, 2));
-  g.add(mesh(ell(1.25, 0.55, 0.85), m.fl, -0.1, y, 0));
-  // 등딱지: 겹친 큰 돌 반구 넷 (가운데가 가장 높다)
-  const plates: Array<[number, number, number, number]> = [[0.6, 0.55, 0.85, 0.95], [0.05, 0.62, 1.05, 1.1], [-0.5, 0.58, 0.95, 1.05], [-0.95, 0.48, 0.72, 0.85]];
-  plates.forEach(([x, l, h, wd], i) => {
-    const d = mesh(dome(l, h, wd, 11, 4), i % 2 ? m.dk : m.st, x, y - 0.12, 0); d.rotation.z = 0.15; g.add(d);
-    if (i < plates.length - 1) g.add(lit(new THREE.TorusGeometry(wd * 0.93, 0.035, 3, 12, Math.PI).rotateY(Math.PI / 2).scale(1, h / wd * 0.97, 1), m.gl, x - l * 0.62, y - 0.1, 0));
-  });
-  for (let i = 0; i < 3; i++) spike(g, V(0.1 - i * 0.5, y + 0.85 - i * 0.08, 0), V(-0.4, 1, 0), 0.32, 0.1, m.st, 5); // 등마루 돌기
-  // 머리: 낮고 넓은 돌 이마 + 금빛 눈 틈 + 코뿔
-  const hx = 1.15, hy = y - 0.15;
-  g.add(mesh(ell(0.45, 0.36, 0.52), m.fl, hx, hy, 0));
-  g.add(mesh(dome(0.5, 0.42, 0.58, 10, 3).rotateZ(-0.35), m.st, hx + 0.05, hy, 0));
-  for (const s of [-1, 1]) g.add(lit(ell(0.1, 0.035, 0.07, 6, 4), m.gl, hx + 0.42, hy + 0.12, s * 0.25));
-  spike(g, V(hx + 0.4, hy + 0.15, 0), V(1, 0.9, 0), 0.4, 0.12, m.th, 5);
-  // 삽 앞발: 굵은 팔 + 넓적한 돌 삽 + 발톱 셋. 걸을 때 번갈아 파헤친다
-  for (const s of [-1, 1]) {
-    const dig = sw(ph, 1, 1, s > 0 ? 0 : Math.PI);
-    const sh = V(0.85, y - 0.05, s * 0.62), el = V(1.3 + dig * 0.08, y - 0.3, s * 0.9);
-    const pad = V(1.6 + dig * 0.18, 0.64 + Math.max(0, dig) * 0.12, s * 0.95);
-    seg(g, sh, el, 0.2, 0.17, m.dk, 7); seg(g, el, pad, 0.17, 0.14, m.dk, 7);
-    g.add(mesh(ell(0.19, 0.19, 0.19, 7, 5), m.dk, el.x, el.y, el.z));
-    const blade = new THREE.Group(); blade.position.copy(pad); blade.rotation.set(0, 0, -0.55 - dig * 0.15); g.add(blade);
-    blade.add(mesh(ell(0.14, 0.48, 0.48, 8, 5), m.st, 0.05, 0, 0));
-    for (let c = -1; c <= 1; c++) spike(blade, V(0.05, -0.38, c * 0.26), V(0.25, -1, 0), 0.28, 0.07, m.th, 4);
-  }
-  legPairs(g, ph, [[-0.35, -0.3, y - 0.2, 0.6, 1.0], [-0.95, -1.15, y - 0.2, 0.55, 0.9]], 0.15, 0.08, 0.16, m.dk, 0.35, 6);
-  return g;
-};
-
-/** 알집 운반자: 길고 낮은 돌 갑판 몸, 등에 돌 아치 세 개로 묶은 금빛 알 무더기를 지고 다닌다 */
-const odrEggsac: Build = (ph) => {
-  const g = new THREE.Group(), m = odrMats();
-  const egg = keep(new THREE.MeshStandardMaterial({ color: 0xfff0b0, emissive: 0xffc23a, emissiveIntensity: 1.25, roughness: 0.25 }));
-  const w = ph >= 0 ? ph * TAU : 0, mv = ph >= 0 ? 1 : 0;
-  const spine = Array.from({ length: 6 }, (_, i) => V(0.95 - i * 0.42, 0.6 + Math.sin(w * 2 - i) * 0.03 * mv, 0));
-  tube(g, spine, (t) => 0.08 + 0.36 * Math.pow(Math.sin(Math.PI * (0.06 + 0.88 * t)), 0.4), m.fl, 10, 14, 0.8);
-  bands(g, m, spine, 5, 0.52, 0.34, 0.3, 0.06);
-  const hy = spine[0].y;
-  g.add(mesh(dome(0.34, 0.34, 0.42, 9, 3).rotateZ(-0.55), m.dk, 1.2, hy - 0.08, 0));
-  for (const s of [-1, 1]) g.add(lit(ell(0.06, 0.04, 0.05, 6, 4), m.gl, 1.42, hy + 0.06, s * 0.16));
-  for (const s of [-1, 1]) spike(g, V(1.45, hy - 0.1, s * 0.1), V(1, -0.4, s * 0.35), 0.2, 0.045, m.th, 4);
-  // 알 무더기 (숨 쉬듯 부푼다)
-  const k = 1 + sw(ph, 0.05, 1);
-  const eggs: Array<[number, number, number, number]> = [[0.45, 1.0, 0.18, 0.24], [0.1, 1.05, -0.2, 0.27], [-0.25, 1.02, 0.2, 0.28], [-0.6, 0.98, -0.12, 0.25], [-0.15, 1.38, 0, 0.24], [0.3, 1.3, -0.05, 0.2], [-0.5, 1.3, 0.12, 0.2], [-0.95, 0.92, 0.12, 0.2]];
-  for (const [x, ey, z, r] of eggs) g.add(mesh(ell(r * 1.1 * k, r * k, r * k, 10, 7), egg, x, ey + (k - 1) * 0.5, z));
-  for (const x of [0.35, -0.2, -0.75]) g.add(mesh(new THREE.TorusGeometry(0.55, 0.06, 4, 12, Math.PI), m.dk, x, 0.82, 0));
-  legPairs(g, ph, [[0.75, 0.9, 0.48, 0.32, 0.72], [0.3, 0.35, 0.48, 0.34, 0.78], [-0.15, -0.2, 0.48, 0.34, 0.78], [-0.6, -0.8, 0.48, 0.3, 0.7]], 0.18, 0.06, 0.06, m.dk, 0.16, 5);
-  return g;
-};
-
 /** 굴 아가리: 땅이 꽃잎처럼 갈라져 들린 구덩이. 안쪽으로 두 겹 이빨, 바닥 깊이 금빛 목구멍 */
 const odrMouth: Build = (ph) => {
   const g = new THREE.Group(), m = odrMats();
@@ -507,9 +396,9 @@ function rootStreaks(g: THREE.Group, n: number, seed: number): void {
   g.traverse((o) => { if ((o as THREE.Mesh).isMesh) targets.push(o); });
   const rnd = seeded(seed);
   // (5.12) 뿌리 줄기는 자홍빛 핏줄처럼 은은히 빛난다
-  const root = keep(new THREE.MeshStandardMaterial({ color: ROT.root, emissive: ROT.vein, emissiveIntensity: 0.85, roughness: 0.6, metalness: 0.05 }));
+  const root = keep(new THREE.MeshStandardMaterial({ color: ROT.root, emissive: ROT.vein, emissiveIntensity: 0.42, roughness: 0.6, metalness: 0.05 }));
   const knot = keep(new THREE.MeshStandardMaterial({ color: ROT.glow, emissive: ROT.glowEm, emissiveIntensity: 1.4, roughness: 0.4 }));
-  const R = 0.032 * Math.max(size.x, size.z), K = 6;
+  const R = 0.021 * Math.max(size.x, size.z), K = 6;
   for (let i = 0; i < n; i++) {
     const z0 = box.min.z + size.z * (0.22 + 0.56 * rnd());
     const x0 = box.min.x + size.x * (0.1 + 0.35 * rnd()), x1 = Math.min(box.max.x - size.x * 0.08, x0 + size.x * (0.35 + 0.3 * rnd()));
@@ -520,6 +409,7 @@ function rootStreaks(g: THREE.Group, n: number, seed: number): void {
       _ray.set(V(x, box.max.y + 1, z), _down);
       const hit = _ray.intersectObjects(targets, false)[0];
       const p = hit ? hit.point.clone().add(V(0, R * 0.6, 0)) : V(x, box.min.y + size.y * 0.55, z);
+      if (pts.length) { const q = pts[pts.length - 1].y, d = size.y * 0.16; p.y = Math.min(q + d, Math.max(q - d, p.y)); } // 껍질에서 다리로 떨어질 때 기둥처럼 꺾여 서지 않게
       if (pts.length && p.distanceTo(pts[pts.length - 1]) < R) p.x += R * 1.5;
       pts.push(p);
     }
@@ -766,27 +656,27 @@ const trsStake: Build = (ph) => {
 };
 
 export const DEEP_MODELS: Record<string, Build> = {
-  odr_worm: odrWorm, odr_spitter: odrSpitter, odr_digger: odrDigger, odr_eggsac: odrEggsac, odr_mouth: odrMouth,
+  odr_worm: ODRA_ALIENS.worm, odr_spitter: ODRA_ALIENS.spitter, odr_digger: ODRA_ALIENS.digger, odr_eggsac: ODRA_ALIENS.eggsac, odr_mouth: odrMouth,
   ksh_jaw: KSHIR_BEASTS.jaw, ksh_thrower: KSHIR_BEASTS.thrower, ksh_trapper: KSHIR_BEASTS.trapper, ksh_maw: KSHIR_BEASTS.maw,
   urs_tendril: ursTendril, urs_inker: ursInker, urs_bog: ursBog, urs_eye: ursEye, urs_tentacle: ursTentacle,
   tr_slinger: trsSlinger, tr_shield: trsShield, tr_beast: trsBeast, tr_stake: trsStake,
   // 11장 닻 둘레에서 새어 나온 굶주림의 촉수: 우르샤 촉수 모양을 빌린다
   hg_tentacle: ursTentacle,
   // 5.11 미친 심층 무리: 같은 모양을 굶주림 색으로
-  cd_worm: corrupt(odrWorm, 101, 4), cd_spitter: corrupt(odrSpitter, 102), cd_digger: corrupt(odrDigger, 103, 7),
-  cd_eggsac: corrupt(odrEggsac, 104, 6), cd_mouth: corrupt(odrMouth, 105, 6),
+  cd_worm: corrupt(ODRA_ALIENS.worm, 101, 4), cd_spitter: corrupt(ODRA_ALIENS.spitter, 102), cd_digger: corrupt(ODRA_ALIENS.digger, 103, 7),
+  cd_eggsac: corrupt(ODRA_ALIENS.eggsac, 104, 6), cd_mouth: corrupt(odrMouth, 105, 6),
   cd_jaw: corrupt(KSHIR_BEASTS.jaw, 106, 4), cd_thrower: corrupt(KSHIR_BEASTS.thrower, 107, 4), cd_trapper: corrupt(KSHIR_BEASTS.trapper, 108, 5), cd_maw: corrupt(KSHIR_BEASTS.maw, 109, 7),
   cd_tendril: corrupt(ursTendril, 110, 4), cd_inker: corrupt(ursInker, 111, 4), cd_bog: corrupt(ursBog, 112, 6), cd_eye: corrupt(ursEye, 113, 4),
   cd_tentacle: corrupt(ursTentacle, 114, 6),
   // 뿌리 구조물·보스
   cd_rootNode: rootNode, cd_rootCluster: rootCluster,
-  cd_swallower: corrupt(odrWorm, 121, 9, backRoots(5, 0.7, 121)),
-  cd_blackMother: corrupt(odrEggsac, 122, 9, backRoots(6, 0.8, 122)),
+  cd_swallower: corrupt(ODRA_ALIENS.worm, 121, 9, backRoots(5, 0.7, 121)),
+  cd_blackMother: corrupt(ODRA_ALIENS.eggsac, 122, 9, backRoots(6, 0.8, 122)),
   cd_tangle: rootTangle, cd_rootHeart: rootHeart,
   // 15~16장 보스 연전의 뿌리 짐승 (data/enemies/corruptedDeepCh15.ts)
   cd15_maw: corrupt(KSHIR_BEASTS.maw, 131, 9, backRoots(5, 0.7, 131)),
   cd15_bog: corrupt(ursBog, 132, 9, backRoots(5, 0.7, 132)),
-  cd15_digger: corrupt(odrDigger, 133, 9, backRoots(6, 0.7, 133)),
+  cd15_digger: corrupt(ODRA_ALIENS.digger, 133, 9, backRoots(6, 0.7, 133)),
   cd15_core: rootCluster,
-  cd15_colossus: corrupt(odrDigger, 135, 11, backRoots(8, 0.9, 135)),
+  cd15_colossus: corrupt(ODRA_ALIENS.digger, 135, 11, backRoots(8, 0.9, 135)),
 };

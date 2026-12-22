@@ -90,15 +90,18 @@ export function column(ph0: number, m: AlienMats, o: { tall?: number; fat?: numb
   const b = new THREE.Group(); b.position.copy(c[1]); b.rotation.z = -L * 0.6; g.add(b);
   return { g, b, h, k, a, br, c, y, top: V(-0.2 * F, 0.1, 0) };
 }
-/** 거구. arm 'blade' 낫 기둥 · 'club' 뭉툭한 기둥. low 몸을 낮추는 정도. 걸음 0.6 ÷ 0.64 */
-export function hulk(ph0: number, m: AlienMats, o: { arm?: 'blade' | 'club'; y?: number; wide?: number; elbow?: number } = {}): Alien {
+/** 거구. arm 'blade' 낫 기둥 · 'club' 뭉툭한 기둥 · 'spade' 넓적한 삽손. low 몸을 낮추는 정도. 걸음 0.6 ÷ 0.64 */
+export function hulk(ph0: number, m: AlienMats, o: { arm?: 'blade' | 'club' | 'spade'; y?: number; wide?: number; elbow?: number } = {}): Alien {
   const { k, ph, a, br, walk } = pose(ph0), g = new THREE.Group(), y = (o.y ?? 1.05) + (walk ? 0.03 * Math.cos(a * 2) : 0) + br * 0.025, dx = k.n(0, -0.16, 0.24), W = o.wide ?? 1, E = o.elbow ?? 1, S = y / 1.05;
   for (const s of [-1, 1]) {
     const [px, up] = step(ph, s > 0 ? 0.35 : 0.85, 0.6, 0.12, 0.64), hip = V(-0.68 + dx * 0.4, y - 0.12, s * 0.28 * W), toe = V(-0.78 + px, up + 0.08, s * 0.48 * W), kn = joint(hip, toe, 0.5 * S, 0.48 * S, V(1, 0, s * 0.6));
     flesh(g, [hip, kn, toe], [0.28, 0.22, 0.12], m.flesh, 7); g.add(mesh(new THREE.CylinderGeometry(0.13, 0.2, 0.14, 6), m.shell, toe.x, toe.y, toe.z));
     const [qx, qu] = step(ph, s > 0 ? 0 : 0.5, 0.6, 0.2, 0.64), sh = V(0.24 + dx, y + 0.1, s * 0.4 * W), el = V(0.4 + dx + k.n(qx * 0.3, 0, 0.3), y + k.n(0.5, 0.9, 0.42) * E, s * 0.86 * W), tip = V(k.n(0.7 + qx, 0.55, 1.4), k.n(0.03 + qu, 0.95 * S, 0.05), s * k.n(0.82, 1.05, 0.6) * W);
     if (o.arm === 'club') { const e2 = el.clone().lerp(tip, 0.5).add(V(0.08, -0.02, s * 0.06)), f = tip.clone().add(V(0, 0.16, 0)); flesh(g, [sh, el, e2, f], [0.32, 0.25, 0.2, 0.25], m.flesh, 8); g.add(mesh(new THREE.CylinderGeometry(0.26, 0.31, 0.22, 7), m.shell, f.x, f.y - 0.06, f.z)); for (const q of [-0.6, 0, 0.6]) g.add(mesh(new THREE.ConeGeometry(0.08, 0.3, 4).rotateZ(-Math.PI / 2 - 0.2).rotateY(-q), m.blade, f.x + 0.32 * Math.cos(q), f.y - 0.08, f.z + 0.3 * Math.sin(q))); }
-    else { flesh(g, [sh, sh.clone().lerp(el, 0.6).add(V(-0.05, 0.08, 0)), el], [0.34, 0.27, 0.2], m.flesh, 8); scythe(g, [el.clone().add(V(-0.12, 0.1, 0)), el.clone().lerp(tip, 0.4).add(V(0.24, 0.08, s * 0.05)), tip], 0.32, m.shell, m.tip, 0.34); }
+    else if (o.arm === 'spade') { // 바위를 파는 넓적한 돌 삽손
+      const w = el.clone().lerp(tip, 0.55).add(V(0.02, 0.02, 0)); flesh(g, [sh, el, w], [0.33, 0.27, 0.2], m.flesh, 8); const q = new THREE.Group(); q.position.copy(w); q.rotation.set(s * -0.15, 0, Math.atan2(tip.y - w.y, tip.x - w.x)); g.add(q); const L = w.distanceTo(tip);
+      q.add(mesh(new THREE.IcosahedronGeometry(1, 1).scale(L * 0.62, 0.15, 0.4), m.shell, L * 0.42, 0, 0)); for (const z of [-0.26, 0, 0.26]) scythe(q, [V(L * 0.6, 0, z), V(L * 0.92, 0.03, z * 1.15), V(L * 1.12 - Math.abs(z) * 0.3, -0.02, z * 1.1)], 0.1, m.blade, m.blade, 0.8);
+    } else { flesh(g, [sh, sh.clone().lerp(el, 0.6).add(V(-0.05, 0.08, 0)), el], [0.34, 0.27, 0.2], m.flesh, 8); scythe(g, [el.clone().add(V(-0.12, 0.1, 0)), el.clone().lerp(tip, 0.4).add(V(0.24, 0.08, s * 0.05)), tip], 0.32, m.shell, m.tip, 0.34); }
     plate(g, el.x - 0.04, el.y - 0.02, el.z, 0.32, 0.3, 0.3, 0.5, m.shell, m.rim, -s * 0.5);
   }
   const b = new THREE.Group(); b.position.set(dx, y, 0); b.rotation.z = k.n(0.03, 0.16, -0.14); g.add(b);

@@ -324,12 +324,13 @@ export function veloRider(ph: number): THREE.Group {
 }
 
 export { ATTACK_DUR, CLOSE_UNITS };
-/** 5.62 네발짐승으로 다시 지은 병력: 꿈틀거림(벌레·애벌레 움직임) 대신 걸음 들썩임을 받는다 */
+/** 5.65~5.66 외계 생물로 다시 지은 병력: 꿈틀거림(벌레·애벌레 움직임) 대신 걸음 들썩임을 받는다 */
 export const BEAST_UNITS = new Set(['ksh_jaw', 'ksh_thrower', 'ksh_trapper', 'ksh_maw', 'cd_jaw', 'cd_thrower', 'cd_trapper', 'cd_maw', 'cd15_maw',
   'sl_spinner', 'sl_webber', 'sl_cocoon', 'sl_weaver',
   'en_mite', 'en_spitter', 'en_carapace', 'en_hiveMother', 'en_festKing', 'en_leech', 'en_maw', 'en_brood', 'en_abyss',
   'arc_swarmling', 'arc_spawnling', 'arc_hornbug', 'arc_carrier', 'arc_mother', 'sel_stalker', 'sel_spitter', 'sel_broodmother', 'sel_behemoth', 'sel_broodling',
-  'ves_larva', 'ves_stinger', 'ves_host', 'ves_queen']);
+  'ves_larva', 'ves_stinger', 'ves_host', 'ves_queen',
+  'odr_worm', 'cd_worm', 'cd_swallower', 'odr_spitter', 'cd_spitter', 'odr_digger', 'cd_digger', 'cd15_digger', 'cd15_colossus', 'odr_eggsac', 'cd_eggsac', 'cd_blackMother']);
 /** 휘두르는 자세가 있는 모델 */
 export const SWING_UNITS = new Set(['vlo_squire', 'vlo_archer', 'vlo_rider', 'en_hollowGuard', 'en_hollowArcher', 'en_hollowRider']);
 /** 보병이지만 한 명만 크게 그리는 모델 (영웅) */
@@ -367,7 +368,7 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   mar_serpent: 3.5,   // 떠서 몸을 물결치는 수룡: 땅을 딛지 않으니 눈으로 맞춘 값
   exm_hero: 1.5, exm_warden: 1.36,   // 엑스마키나: 사람형 몸 걷기(키 ×1.24) · 성문 수호기 두 다리 (모델에서 잰 값)
   // 5.10 심층족 새 모양 (모델에서 잰 값)
-  odr_worm: 0.61, odr_spitter: 0.68, odr_digger: 1.15, odr_eggsac: 0.73,
+  odr_worm: 1.0, odr_spitter: 1.0, odr_digger: 0.9375, odr_eggsac: 0.9375,
   ksh_jaw: 1.2, ksh_thrower: 0.7, ksh_trapper: 0.9375, ksh_maw: 0.9375,
   urs_tendril: 0.53, urs_inker: 0.51, urs_bog: 1.29,
   // 5.14 테레스 (모델에서 잰 값)
@@ -379,11 +380,11 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   gd_giant: 1.27,   // 그리다 설산 거인 (혼자 크게 그린다 → 병종 공용 값 대신 모델 값)
   en_mite: 1.2, en_spitter: 0.7, en_carapace: 0.9375, en_hiveMother: 1.0, en_festKing: 1.2, en_leech: 1.2, en_maw: 1.2, en_brood: 0.9375, en_abyss: 1.0,   // 5.64 결정 군체·허기 무리 (보폭 ÷ 딛는 비율)
   // 5.11 오염된 심층족: 같은 몸에 뿌리만 덮었으니 원래 값을 그대로 쓴다
-  cd_worm: 0.61, cd_spitter: 0.68, cd_digger: 1.15, cd_eggsac: 0.73,
+  cd_worm: 1.0, cd_spitter: 1.0, cd_digger: 0.9375, cd_eggsac: 0.9375,
   cd_jaw: 1.2, cd_thrower: 0.7, cd_trapper: 0.9375, cd_maw: 0.9375,
-  cd15_maw: 0.9375, cd15_bog: 1.29, cd15_digger: 1.15, cd15_colossus: 1.15,
+  cd15_maw: 0.9375, cd15_bog: 1.29, cd15_digger: 0.9375, cd15_colossus: 0.9375,
   cd_tendril: 0.53, cd_inker: 0.51, cd_bog: 1.29,
-  cd_swallower: 0.61, cd_blackMother: 0.73,
+  cd_swallower: 1.0, cd_blackMother: 0.9375,
   // 5.26 사람 쪽 보행기 다시 지음: 딛는 걸음으로 바꿔 발이 미끄러지지 않게 (모델에서 잰 값)
   vk_proto: 1.67, icl_siegeWalker: 1.44, v07_heavyDropper: 0.79,
   vk_warden: 1.4, vk_beam: 0.69,   // 볼코바 떠 있는 마디형 다시 지음 (딛는 걸음: 보폭 ÷ 딛는 비율)
