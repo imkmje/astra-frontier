@@ -244,3 +244,31 @@ export function buildBridgeControl(): TowerKit {
   });
   return { root, glow: K.glow, pose(o, t, run) { arms.forEach((a) => { a.rotation.z = mix(-0.55, -0.05, o); }); wheel.rotation.z = t * 0.8 * run + o * 2; } };
 }
+
+/** 5.47 기록석: 닫힌 두 판돌이 벌어지며 가운데 글돌이 떠오른다 */
+export function buildRecord(): TowerKit {
+  const K = new Kit(), root = new THREE.Group(), b = plinth(6, 1);
+  K.steel.color.setHex(0x7a86a4); K.dark.color.setHex(0x343c52); K.trim.color.setHex(0xb89a5c);
+  b.d.push(new THREE.CylinderGeometry(0.42, 0.56, 0.42, 6).translate(0, 0.42, 0)); K.part(root, b);
+  const leaf = [-1, 1].map((s) => K.part(root, {
+    s: [new THREE.BoxGeometry(0.16, 1.25, 0.6).translate(0, 0.62, 0)], d: [new THREE.BoxGeometry(0.2, 0.12, 0.68).translate(0, 0.06, 0)], y: [new THREE.BoxGeometry(0.19, 0.06, 0.64).translate(0, 1.2, 0)],
+    l: [0, 1, 2].map((i) => new THREE.BoxGeometry(0.02, 0.7 - i * 0.14, 0.045).translate(-s * 0.09, 0.66 + i * 0.05, (i - 1) * 0.16)),
+  }));
+  const heart = K.part(root, { s: [new THREE.OctahedronGeometry(0.3).scale(0.55, 1.7, 0.9)], l: [new THREE.TorusGeometry(0.46, 0.025, 5, 28).rotateX(Math.PI / 2), new THREE.BoxGeometry(0.36, 0.05, 0.05), new THREE.BoxGeometry(0.05, 0.62, 0.5).scale(1, 1, 1.06)] });
+  return { root, glow: K.glow, pose(o, t, run) { leaf.forEach((g, i) => { const s = i ? 1 : -1; g.position.set(s * mix(0.13, 0.5, o), 0.55, 0); g.rotation.z = -s * mix(0, 0.34, o); }); heart.position.y = mix(1.05, 1.95, o) + Math.sin(t * 1.4) * 0.05 * run; heart.rotation.y = t * 0.6 * run; heart.scale.setScalar(mix(0.55, 1, o)); } };
+}
+
+/** 5.47 붙드는 자리: 바닥에 새긴 손자국을 돌 손 둘이 감싸고, 차지하면 손을 모아 빛 기둥을 받친다 */
+export function buildHandhold(): TowerKit {
+  const K = new Kit(), root = new THREE.Group(), b = plinth(8, 1.05);
+  K.steel.color.setHex(0x8f96a8); K.dark.color.setHex(0x3c4254); K.trim.color.setHex(0xc8a05a);
+  b.l.push(new THREE.TorusGeometry(0.52, 0.03, 5, 28).rotateX(Math.PI / 2).translate(0, 0.3, 0)); K.part(root, b);
+  const hands = [0, 1].map((i) => {
+    const hub = new THREE.Group(); hub.rotation.y = i * Math.PI; root.add(hub);
+    const s: THREE.BufferGeometry[] = [new THREE.CylinderGeometry(0.15, 0.2, 0.5, 8).translate(0, 0.2, 0), new THREE.BoxGeometry(0.16, 0.44, 0.52).translate(0, 0.62, 0), beam(V(0, 0.5, 0.26), V(-0.2, 0.86, 0.42), 0.12, 0.13)];
+    [-0.19, -0.065, 0.065, 0.19].forEach((z, k) => { const h = k === 0 || k === 3 ? 0.36 : 0.46; s.push(beam(V(0, 0.82, z), V(-0.06, 0.82 + h * 0.55, z * 1.1), 0.13, 0.105), beam(V(-0.06, 0.8 + h * 0.55, z * 1.1), V(-0.24, 0.82 + h, z * 1.1), 0.11, 0.095)); });
+    const g = K.part(hub, { s, d: [new THREE.CylinderGeometry(0.24, 0.27, 0.2, 8)], y: [new THREE.CylinderGeometry(0.215, 0.215, 0.07, 8).translate(0, 0.34, 0)] }); g.position.set(0.66, 0.26, 0); return g;
+  });
+  const light = K.part(root, { l: [new THREE.CylinderGeometry(0.07, 0.07, 1.5, 8).translate(0, 0.75, 0), new THREE.OctahedronGeometry(0.2).translate(0, 1.65, 0)] }); light.position.y = 0.25;
+  return { root, glow: K.glow, pose(o, t, run) { hands.forEach((g) => { g.rotation.z = mix(-0.75, 0.3, o); }); light.scale.set(mix(0.4, 1 + Math.sin(t * 2.2) * 0.08 * run, o), mix(0.12, 1, o), mix(0.4, 1, o)); } };
+}

@@ -1,0 +1,128 @@
+import type { MissionDef } from '../../engine/types';
+
+/**
+ * 19장 둘째 작전 (5.47): 우리는 문이다. 선주가 스스로 문이 되어 버텨 왔다. 문 둘레의 「붙드는 자리」 넷에 병력을 세워 함께 붙든다.
+ * 규칙: strain (engine/fieldWorks.ts). 파수대가 이번에는 우리 편으로 온다. 이야기 기준: docs/story/phase4-ch17-20.md
+ */
+const mission: MissionDef = {
+  id: 'weAreGate',
+  name: '우리는 문이다',
+  chapter: 19,
+  order: 61,
+  recommendedLevel: 20,
+  enemyBoost: { hp: 0.5, damage: 0.35 },
+  briefing:
+    '회랑 끝에 하늘문의 안쪽 면이 서 있다. 두드리던 이들은 문 너머가 아니라 문 안에 있었다. 문이 지쳐 놓치기 직전이다. 문 둘레에 빛나는 자리가 넷 있다. 두 곳 이상을 차지하고 있으면 문의 힘이 차고, 모자라면 빠진다. 0이 되면 문을 놓친다. 거대한 손이 문을 움켜쥐면 세 곳이 필요하다. 손을 죽이려 하지 말고, 놓게 하라.',
+  startResources: { alloy: 680, ether: 300 },
+  baseAlloyPerSecond: 10,
+  baseEtherPerSecond: 2.6,
+  strain: { after: 'holdE', need: 2, bossNeed: 3, start: 60, fall: 0.4, rise: 0.4 },
+  map: {
+    width: 2900,
+    height: 1700,
+    terrain: {
+      contourSeed: 1933,
+      biome: 'deepgate',
+      blockers: [
+        [{ x: 880, y: 720 }, { x: 1080, y: 720 }, { x: 1080, y: 880 }, { x: 880, y: 880 }],
+        [{ x: 1820, y: 720 }, { x: 2020, y: 720 }, { x: 2020, y: 880 }, { x: 1820, y: 880 }],
+        [{ x: 290, y: 1230 }, { x: 510, y: 1230 }, { x: 510, y: 1390 }, { x: 290, y: 1390 }],
+        [{ x: 2390, y: 1230 }, { x: 2610, y: 1230 }, { x: 2610, y: 1390 }, { x: 2390, y: 1390 }],
+        [{ x: 300, y: 300 }, { x: 520, y: 300 }, { x: 520, y: 460 }, { x: 300, y: 460 }],
+        [{ x: 2380, y: 300 }, { x: 2600, y: 300 }, { x: 2600, y: 460 }, { x: 2380, y: 460 }],
+      ],
+    },
+    points: [
+      { id: 'playerBase', kind: 'playerBase', pos: { x: 1450, y: 1480 }, radius: 95, label: '문 앞 진지', hp: 13500, turret: { damage: 96, cooldown: 0.8, range: 300 } },
+      { id: 'gripSW', kind: 'relic', relic: 'handhold', pos: { x: 660, y: 1050 }, radius: 75, label: '왼쪽 아래 붙드는 자리', captureTime: 9,
+        garrison: [{ unitId: 'en_coldHusk', count: 1 }, { unitId: 'en_coldMote', count: 6 }] },
+      { id: 'gripSE', kind: 'relic', relic: 'handhold', pos: { x: 2240, y: 1050 }, radius: 75, label: '오른쪽 아래 붙드는 자리', captureTime: 9,
+        garrison: [{ unitId: 'en_coldHusk', count: 1 }, { unitId: 'en_voice', count: 2 }, { unitId: 'en_coldMote', count: 5 }] },
+      { id: 'gripNW', kind: 'relic', relic: 'handhold', pos: { x: 860, y: 480 }, radius: 75, label: '왼쪽 위 붙드는 자리', captureTime: 9,
+        garrison: [{ unitId: 'en_coldHusk', count: 1 }, { unitId: 'en_voice', count: 2 }] },
+      { id: 'gripNE', kind: 'relic', relic: 'handhold', pos: { x: 2040, y: 480 }, radius: 75, label: '오른쪽 위 붙드는 자리', captureTime: 9,
+        garrison: [{ unitId: 'en_coldHusk', count: 1 }, { unitId: 'en_voice', count: 2 }] },
+      { id: 'front', kind: 'waypoint', pos: { x: 1450, y: 760 }, radius: 90, label: '문 앞' },
+      { id: 'gate', kind: 'waypoint', prop: 'gate', pos: { x: 1450, y: 40 }, radius: 120, label: '하늘문 안쪽' },
+      { id: 'alloyW', kind: 'alloyNode', pos: { x: 1020, y: 1350 }, radius: 60, label: '진지 옆 광맥', captureTime: 6, alloyPerSecond: 2.8 },
+      { id: 'etherE', kind: 'etherNode', pos: { x: 1880, y: 1350 }, radius: 60, label: '진지 옆 고인 빛', captureTime: 6, etherPerSecond: 1.9 },
+      { id: 'etherC', kind: 'etherNode', pos: { x: 1450, y: 1040 }, radius: 60, label: '홈이 모이는 곳', captureTime: 9, etherPerSecond: 2.1 },
+      { id: 'alloyN', kind: 'alloyNode', pos: { x: 260, y: 770 }, radius: 60, label: '벽 밑 광맥', captureTime: 9, alloyPerSecond: 3.1 },
+      { id: 'mouth', kind: 'spawn', pos: { x: 1450, y: 190 }, radius: 60, direction: 'north', label: '문틈' },
+      { id: 'spW', kind: 'spawn', pos: { x: 70, y: 1000 }, radius: 50, direction: 'west' },
+      { id: 'spE', kind: 'spawn', pos: { x: 2830, y: 1000 }, radius: 50, direction: 'east' },
+    ],
+    paths: [],
+  },
+  objectives: [
+    { id: 'holdW', type: 'capture', pointId: 'gripSW', label: '왼쪽 자리 붙들기' },
+    { id: 'holdE', type: 'capture', pointId: 'gripSE', label: '오른쪽 자리 붙들기' },
+    { id: 'breath', type: 'holdOut', duration: 170, pointId: 'front', label: '선주가 숨을 고르는 동안 함께 붙들기' },
+    { id: 'hand', type: 'bossRush', label: '문을 움켜쥔 「해였던 손」 놓게 하기', targetPointId: 'front',
+      stages: [{ unitId: 'en_sunHand', label: '문을 움켜쥔 「해였던 손」', spawnAt: 'mouth', intermission: 20, escorts: [{ unitId: 'en_coldHusk', count: 2 }, { unitId: 'en_coldMote', count: 6 }] }] },
+  ],
+  failConditions: [{ id: 'protectBase', type: 'protect', pointId: 'playerBase', label: '문 앞 진지를 지켜라' }],
+  supplies: [
+    { id: 's1', trigger: { type: 'time', at: 110 }, alloy: 380, ether: 180, label: '회당 보급' },
+    { id: 's2', trigger: { type: 'afterObjective', objectiveId: 'holdE', delay: 5 }, alloy: 520, ether: 220, label: '문 앞 보급' },
+    { id: 's3', trigger: { type: 'afterObjective', objectiveId: 'breath', delay: 5 }, alloy: 560, ether: 240, label: '뒤따라온 보급' },
+  ],
+  reinforcements: [
+    { id: 'g1', trigger: { type: 'afterObjective', objectiveId: 'holdE', delay: 22 }, spawnPointId: 'playerBase', targetPointId: 'gripSW', label: '파수대', groups: [{ unitId: 'en_colossus', count: 2 }, { unitId: 'en_spear', count: 3 }],
+      who: '파수대', text: '「명령. 놓치게 하지 마라. 너희도. 같은 명령인가. …함께. 선다.」' },
+    { id: 'g2', trigger: { type: 'afterObjective', objectiveId: 'breath', delay: 12 }, spawnPointId: 'playerBase', targetPointId: 'front', label: '선주의 메아리와 파수대', groups: [{ unitId: 'fp_echo', count: 5 }, { unitId: 'en_colossus', count: 2 }],
+      who: '선주', text: '「…팔이 가볍다. …이런 날이 올 줄은 몰랐다. …우리의 그림자를 보낸다.」' },
+  ],
+  waves: [
+    { id: 'g01', label: '문틈으로 떨어진 불똥', trigger: { type: 'time', at: 50 }, spawnPointId: 'mouth', targetPointId: 'playerBase', warningLead: 16,
+      groups: [{ unitId: 'en_coldMote', count: 12, spawnInterval: 0.3 }] },
+    { id: 'g02', label: '서쪽 벽을 넘은 손', trigger: { type: 'time', at: 130 }, spawnPointId: 'spW', targetPointId: 'gripSW', warningLead: 16,
+      groups: [{ unitId: 'en_grasp', count: 2, spawnInterval: 1.5 }, { unitId: 'en_coldMote', count: 8, spawnInterval: 0.3 }] },
+    { id: 'g03', label: '왼쪽 자리를 흔드는 껍데기', trigger: { type: 'afterObjective', objectiveId: 'holdE', delay: 28 }, spawnPointId: 'spW', targetPointId: 'gripSW', warningLead: 16,
+      groups: [{ unitId: 'en_coldHusk', count: 2, spawnInterval: 1.5 }, { unitId: 'en_coldMote', count: 8, spawnInterval: 0.3 }] },
+    { id: 'g04', label: '오른쪽 자리를 흔드는 목소리', trigger: { type: 'afterObjective', objectiveId: 'holdE', delay: 75 }, spawnPointId: 'spE', targetPointId: 'gripSE', warningLead: 16,
+      groups: [{ unitId: 'en_grasp', count: 2, spawnInterval: 1.5 }, { unitId: 'en_voice', count: 4, spawnInterval: 0.8 }] },
+    { id: 'g05', label: '문틈으로 밀려드는 식은 해', trigger: { type: 'afterObjective', objectiveId: 'holdE', delay: 122 }, spawnPointId: 'mouth', targetPointId: 'playerBase', warningLead: 18, tactic: 'muster',
+      groups: [{ unitId: 'en_coldHusk', count: 3, spawnInterval: 1.4 }, { unitId: 'en_coldMote', count: 12, spawnInterval: 0.25 }] },
+    { id: 'g06', label: '왼쪽을 노리는 무리', trigger: { type: 'afterObjective', objectiveId: 'breath', delay: 65 }, spawnPointId: 'spW', targetPointId: 'gripSW', warningLead: 16,
+      groups: [{ unitId: 'en_coldHusk', count: 2, spawnInterval: 1.4 }, { unitId: 'en_coldMote', count: 8, spawnInterval: 0.3 }] },
+    { id: 'g07', label: '오른쪽을 노리는 무리', trigger: { type: 'afterObjective', objectiveId: 'breath', delay: 115 }, spawnPointId: 'spE', targetPointId: 'gripSE', warningLead: 16,
+      groups: [{ unitId: 'en_grasp', count: 2, spawnInterval: 1.4 }, { unitId: 'en_voice', count: 3, spawnInterval: 0.8 }] },
+  ],
+  radioScript: [
+    { id: 'r1', trigger: { type: 'time', at: 4 }, who: '모르간', text: '문설주가 조각이 아니에요. 사람 모양이에요. 팔로 고리를 받치고 있어요. 전부 다요.' },
+    { id: 'r2', trigger: { type: 'afterObjective', objectiveId: 'holdW', delay: 6 }, who: '선주', text: '「…누구냐. …이 무게를, 나누어 드는 이는.」' },
+    { id: 'r3', trigger: { type: 'afterObjective', objectiveId: 'holdE', delay: 12 }, who: '우르샤', text: '…나도. …오래. …혼자였다. …이제. 같이.' },
+    { id: 'r4', trigger: { type: 'afterObjective', objectiveId: 'holdE', delay: 55 }, who: '하나', text: '물었어요. 왜 두드렸냐고요. 「놓칠 것 같아서. 놓치기 전에 알려야 해서.」래요.' },
+    { id: 'r5', trigger: { type: 'afterObjective', objectiveId: 'holdE', delay: 105 }, who: '선주', text: '「…우리가 굶겼다. 그래서 우리가 막았다. …미안하다는 말은 문에 새길 수 없었다.」' },
+    { id: 'r6', trigger: { type: 'afterObjective', objectiveId: 'breath', delay: 4 }, who: '관제', text: '문틈이 벌어집니다. 무언가가 문을 움켜쥐고 있습니다. 20초 뒤 도착. 붙드는 자리를 세 곳으로 늘리십시오.', tone: 'warn' },
+    { id: 'r7', trigger: { type: 'afterObjective', objectiveId: 'breath', delay: 34 }, who: '아귀', text: '…돌려줘. …돌려줘. …돌려줘.', tone: 'warn' },
+    { id: 'r8', trigger: { type: 'afterObjective', objectiveId: 'breath', delay: 48 }, who: '헬리아', text: '저 갈라진 틈의 빛을 보시오. 제단에서 본 불씨와 같소. 저것은… 우리 해의 손이오.' },
+  ],
+  dialogue: {
+    intro: [
+      { who: '하나', text: '소리가 나는 데는 여기예요. 문 너머가 아니에요. 문이에요. 문이 두드리고 있어요.' },
+      { who: '선주', text: '「우리는 떠나지 않았다. 우리는 ― 문이다.」' },
+      { who: '이레 선장', text: '…그랬군. 문을 닫을 자물쇠가 없었던 게야. 그래서 스스로 자물쇠가 됐어.' },
+      { who: '룩', text: '세른이 그랬지요. 「놓치게 하지 마라.」 우리한테 한 말이 아니었습니다. 부탁이었습니다.' },
+      { who: '관제', text: '문의 힘이 계속 떨어지고 있습니다. 문 둘레에 손자국처럼 빛나는 자리가 넷. 저기에 서면 무게를 나눌 수 있을 것 같습니다.' },
+    ],
+    outro: [
+      { who: '관제', text: '손이 문을 놓았습니다. 부서진 게 아닙니다. 물러났습니다.' },
+      { who: '선주', text: '「…고맙다. 우리는 천 년을 미안해하며 막았다. 막는 것은 갚는 것이 아니더라.」' },
+      { who: '헬리아', text: '그대들이 우리를 굶겼소. 그리고 우리를 받아 주었소. …용서는 내가 정할 일이 아니오. 저 해가 정할 일이오.' },
+      { who: '하나', text: '아귀는 이제껏 배고프다고만 한 게 아니에요. 돌려 달라고 했어요. 그럼… 돌려주면 되잖아요.' },
+      { who: '녹스', text: '불씨는 우리 손에 있도다. 빛은 문에 있도다. 남은 것은 돌려줄 길이니라.' },
+      { who: '이레 선장', text: '빛을 돌려주면 이 문은 꺼진다. 저들도 함께겠지. …먼저 물어보자. 저들에게.' },
+      { who: '관제', text: '19장 작전 완료. 문은 방위대와 파수대가 번갈아 붙듭니다. 오늘 밤, 두드리는 소리는 들리지 않습니다.' },
+    ],
+  },
+  bonusObjectives: [
+    { id: 'bWgFast', type: 'finishWithin', seconds: 840, label: '14분 안에 승리', reward: { commanderExp: 350, frontierData: 62 } },
+    { id: 'bWgAll', type: 'holdPoints', pointIds: ['gripSW', 'gripSE', 'gripNW', 'gripNE'], label: '붙드는 자리 네 곳을 한꺼번에 차지하기', reward: { commanderExp: 330, frontierData: 57 } },
+    { id: 'bWgKills', type: 'kills', count: 54, label: '적 54기 처치', reward: { commanderExp: 330, frontierData: 57 } },
+  ],
+  rewards: { commanderExp: 5400, frontierData: 840, firstClearBonus: { commanderExp: 3050, frontierData: 520 } },
+};
+
+export default mission;

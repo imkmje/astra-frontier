@@ -11,6 +11,7 @@
 - 5.44.0: 새 전장 요소 넷(다리·거울탑·벽·빛바람, engine/fieldWorks.ts)과 외전 「거울 협곡」. ②번 끝. 17장부터 이야기 작전에 쓴다.
 - 5.45.0: 17장 「두드리는 소리」 작전 셋, 새 지형 하늘문 회랑(biome `corridor`, airy = 허공), 보스 세른(en_warden). 이야기 뼈대는 docs/story/phase4-ch17-20.md.
 - 5.46.0: 18장 「꺼진 해」 작전 셋, 새 지형 거울 도시 폐허(biome `suncity`, 켠 거울탑만큼 밝아짐 = mission.daylight), 적 「빈 갑옷」과 보스 카르 오르덴(en_lastKnight).
+- 5.47.0: 19장 「우리는 문이다」 작전 둘, 새 지형 회랑 깊은 곳(biome `deepgate`, field/hall.ts), 새 규칙 「문 붙들기」(mission.strain), 적 「식은 해」와 보스 해였던 손(en_sunHand). 사용자 결정: 꺼진 해가 곧 아귀다.
 
 사용자 지시: 다음 업데이트는 새 이야기. 주안점 = 전장 그래픽 개선 · 전장 요소 다양화 · 전장 오브젝트 그래픽 개선 · 탄탄한 이야기.
 세계관은 `docs/world-bible.md`, 앞 이야기는 `docs/story/phase3-ch13-16.md` 를 따른다.

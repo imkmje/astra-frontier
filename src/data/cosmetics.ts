@@ -30,6 +30,7 @@ export const UNIT_COLORS: UnitColorDef[] = [
   { id: 'grip', name: '버팀대', color: '#7f8f7a', achievement: 'ach_ch15' },
   { id: 'firstroom', name: '첫 방', color: '#d9c7a1', achievement: 'ach_ch16' },
   { id: 'corridor', name: '회랑', color: '#6f86d8', achievement: 'ach_ch17' },
+  { id: 'recordstone', name: '기록석', color: '#8fb0ff', achievement: 'ach_ch19' },
   { id: 'sunspark', name: '불씨', color: '#ffb04a', achievement: 'ach_ch18' },
   { id: 'frontierland', name: '개척지', color: '#e6c27a', achievement: 'ach_frontier' },
   { id: 'crimson', name: '진홍', color: '#ff4d6d', achievement: 'ach_veryHard' },

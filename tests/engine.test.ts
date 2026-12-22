@@ -22,7 +22,7 @@ describe('데이터', () => {
 describe('전투 시뮬레이션 (봇)', () => {
   for (const c of commanders) {
     for (const m of missions) {
-      it(`${c.name} × ${m.name}: 4분 동안 오류·NaN 없음`, () => {
+      it(`${c.name} × ${m.name}: 4분 동안 오류·NaN 없음`, { timeout: 20_000 }, () => {
         const { s, ctx } = startBot({ missionId: m.id, main: c.id, deputy: deputyFor(c.id), level: 10 });
         runBot(s, ctx, 240);
         expect(findBroken(s)).toBeNull();

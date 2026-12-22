@@ -37,7 +37,7 @@ import { LOOKS, currentLook, type LookDef } from './looks';
 import * as F from './frontierModels';
 import * as P from './props3d';
 import { FieldDress, type DressAmount } from './field/dress';
-import { buildExtractor, buildRadar, buildRelay, buildTurretControl, type TowerKit, buildBridgeControl, buildMirror } from './field/towers';
+import { buildExtractor, buildRadar, buildRelay, buildTurretControl, type TowerKit, buildBridgeControl, buildMirror, buildRecord, buildHandhold } from './field/towers';
 import { buildAlloyNode, buildEtherNode, type NodeKit } from './field/nodes';
 import { bake } from './bake';
 import { BIOMES, type BiomeDef } from './biomes';
@@ -633,8 +633,8 @@ export class Battle3D {
   /** 5.43 신호탑·점령 시설: 접혀 있다가 차지하면 펼쳐진다 */
   private placeKit(p: MapPointDef): void {
     const x = p.pos.x * S, z = p.pos.y * S, y = this.hf.at(x, z), R = Math.max(4, p.radius * S * 0.5);
-    const kit = p.kind === 'relay' ? buildRelay() : p.relic === 'extractor' ? buildExtractor() : p.relic === 'turretControl' ? buildTurretControl() : p.relic === 'mirror' ? buildMirror(this.mirrorFace(p)) : p.relic === 'bridgeControl' ? buildBridgeControl() : buildRadar();
-    kit.root.scale.setScalar(R * (p.kind === 'relay' ? 1.08 : 1)); kit.root.position.set(x, y - 0.1, z); kit.root.rotation.y = p.relic === 'mirror' || p.relic === 'bridgeControl' ? 0 : p.pos.x * 0.013;
+    const kit = p.kind === 'relay' ? buildRelay() : p.relic === 'extractor' ? buildExtractor() : p.relic === 'turretControl' ? buildTurretControl() : p.relic === 'record' ? buildRecord() : p.relic === 'handhold' ? buildHandhold() : p.relic === 'mirror' ? buildMirror(this.mirrorFace(p)) : p.relic === 'bridgeControl' ? buildBridgeControl() : buildRadar();
+    kit.root.scale.setScalar(R * (p.kind === 'relay' ? 1.08 : 1)); kit.root.position.set(x, y - 0.1, z); kit.root.rotation.y = p.relic && ['mirror', 'bridgeControl', 'record', 'handhold'].includes(p.relic) ? 0 : p.pos.x * 0.013;
     this.scene.add(kit.root);
     let light: THREE.PointLight | null = null;
     if (this.Q.smallLights) { light = new THREE.PointLight(0xffffff, 30, R * 7, 1.6); light.position.set(x, y + R * 2.4, z); this.scene.add(light); }
@@ -666,6 +666,14 @@ export class Battle3D {
     this.day += Math.max(-dt * 0.35, Math.min(dt * 0.35, goal - this.day));
     const k = this.day; this.sun.intensity = this.sunK * (0.36 + 0.74 * k); this.sun.color.setHex(0x9db2e6).lerp(DAY_GOLD.setHex(this.bio.sun.color), Math.min(1, k * 1.4));
     this.hemi.intensity = this.bio.hemi.k * this.L.hemi * (0.85 + 0.35 * k); this.fog.color.setHex(this.bio.fog).lerp(DAY_GOLD.setHex(0x8a7a5c), k * 0.75);
+  }
+
+  /** 5.47 깨운 기록석·문의 힘만큼 회당이 밝아진다 */
+  private updateHall(state: BattleState, dt: number): void {
+    const own = (k: string) => { const l = this.mission.map.points.filter((p) => p.relic === k); return l.length ? l.filter((p) => state.points[p.id]?.owner === 'player').length / l.length : 0; };
+    const goal = this.mission.strain ? (state.fw?.hold !== undefined ? state.fw.hold / 100 : 0.25 + own('handhold') * 0.4) : own('record');
+    this.day += Math.max(-dt * 0.3, Math.min(dt * 0.3, goal - this.day));
+    this.sun.intensity = this.sunK * (0.62 + 0.5 * this.day); this.hemi.intensity = this.bio.hemi.k * this.L.hemi * (0.85 + 0.35 * this.day);
   }
 
   private updateNodes(state: BattleState, t: number, dt: number): void {
@@ -1134,7 +1142,7 @@ export class Battle3D {
     if (this.towers.length) this.updateTowers(state, realTime, dt);
     if (this.nodes.length) this.updateNodes(state, realTime, dt);
     this.works?.update(state, dt);
-    if (this.bio.city) this.updateDay(state, dt);
+    if (this.bio.city) this.updateDay(state, dt); else if (this.bio.hall) this.updateHall(state, dt);
     this.dress?.update(realTime, this.sun.target.position, (vp.height * this.pixelRatio) / (2 * Math.tan((VFOV * Math.PI) / 360)), this.day);
     this.adapt(realTime);
     this.frame++;

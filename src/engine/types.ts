@@ -1134,14 +1134,26 @@ export interface FieldWorksState {
   beamAt: number;
   /** 5.46 우리가 켠 거울탑 수 (daylight 작전) */
   lit?: number;
+  /** 5.47 문이 버티는 힘 0~100 (strain 작전). 붙들 자리를 처음 다 차지한 뒤부터 움직인다 */
+  hold?: number;
+  /** 5.47 지금 붙든 자리 수 · 필요한 자리 수 */
+  held?: number;
+  need?: number;
+  /** 버티는 힘이 30 아래로 떨어진 경고를 했는가 */
+  holdWarned?: boolean;
 }
+/**
+ * 5.47 문 붙들기: 'handhold' 자리를 need 곳 이상 차지하고 있으면 문의 힘이 차고, 모자라면 모자란 곳마다 빠진다. 0 이 되면 진다.
+ * after 목표를 이룬 뒤부터 센다. 보스가 살아 있는 동안에는 bossNeed 곳이 필요하다.
+ */
+export interface StrainDef { after: Id; need: number; bossNeed?: number; start: number; fall: number; rise: number }
 
-export type Biome = 'dust' | 'steppe' | 'canyon' | 'crystal' | 'hive' | 'shadow' | 'ash' | 'ice' | 'jungle' | 'volcano' | 'corridor' | 'suncity';
+export type Biome = 'dust' | 'steppe' | 'canyon' | 'crystal' | 'hive' | 'shadow' | 'ash' | 'ice' | 'jungle' | 'volcano' | 'corridor' | 'suncity' | 'deepgate';
 
 export type MapPointKind = 'playerBase' | 'spawn' | 'relay' | 'etherNode' | 'alloyNode' | 'core' | 'defenseLine' | 'waypoint' | 'relic';
 /** 4.81 점령형 중립 시설: 고대 에테르 추출기 · 자동 포탑 제어소 · 궤도 레이더 */
-/** 5.44 거울탑(links 로 이은 탑끼리 빛길) · 다리 장치 */
-export type RelicKind = 'extractor' | 'turretControl' | 'radar' | 'mirror' | 'bridgeControl';
+/** 5.44 거울탑(links 로 이은 탑끼리 빛길) · 다리 장치 · 5.47 기록석(이야기와 지원군) · 붙드는 자리(strain) */
+export type RelicKind = 'extractor' | 'turretControl' | 'radar' | 'mirror' | 'bridgeControl' | 'record' | 'handhold';
 
 export interface MapPointDef {
   id: Id;
@@ -1164,7 +1176,7 @@ export interface MapPointDef {
   /** 4.81 kind 'relic' 일 때 시설 종류 */
   relic?: RelicKind;
   /** 5.46 지점에 세우는 큰 조형물 (꺼진 해) */
-  prop?: 'deadSun';
+  prop?: 'deadSun' | 'gate';
   /** 5.44 거울탑: 빛길로 이어질 수 있는 탑들 (한쪽에만 적어도 된다) */
   links?: Id[];
   /** 지점 자체 방어포 (예: 아군 기지). 소유 진영의 적을 자동 사격 */
@@ -1370,6 +1382,8 @@ export interface MissionDef {
   winds?: WindDef[];
   /** 5.46 켠 거울탑 하나마다 적이 받는 피해가 이만큼 는다 (0.05 = 5%). 화면도 그만큼 밝아진다 */
   daylight?: number;
+  /** 5.47 문 붙들기 */
+  strain?: StrainDef;
   /** 5.11 땅속 길 (engine/phase3Rules.ts) */
   tunnels?: TunnelDef[];
   /** 5.11 무너지는 굴 */

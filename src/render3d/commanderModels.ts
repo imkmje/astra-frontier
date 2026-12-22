@@ -8,6 +8,7 @@ import { IDLE_POSE, bumpy, chitin, diveStep, gait, glowMat, idlePhase, limb, lit
 import { BATTERY_MODELS } from './batteryModels';
 import { AGWI_MODELS } from './agwiModels';
 import { wardenModel } from './wardenModel';
+import { coldHusk, coldMote, firstEcho, sunHand } from './coldsunModels';
 import { hollowArcher, hollowGuard, hollowRider, lanternCart, lastKnight } from './hollowModels';
 import { DEEP_MODELS } from './deepModels';
 import { FIELD_MODELS } from './fieldModels';
@@ -4325,6 +4326,7 @@ export const COMMANDER_MODELS: Record<string, Build> = {
   en_warden: wardenModel,
   en_hollowGuard: hollowGuard, en_hollowArcher: hollowArcher, en_hollowRider: hollowRider, en_lastKnight: lastKnight,
   cv_lantern: () => lanternCart(),
+  en_coldMote: coldMote, en_coldHusk: coldHusk, en_sunHand: sunHand, fp_echo: firstEcho,
   ...DEEP_MODELS,
   ...FIELD_MODELS,
 };

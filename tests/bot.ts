@@ -10,6 +10,7 @@ import { mechanicOf, toggleSiege } from '../src/engine/mechanics';
 import { autoUnsiege, planMechanic } from '../src/engine/mechanicAI';
 import { aiUlt, ultReady } from '../src/engine/ultimate';
 import { aiHeroRecall } from '../src/engine/hero';
+import { looseHolds } from '../src/engine/fieldWorks';
 import { bossRushInfo, chaseInfo } from '../src/engine/goals';
 import { unitById } from '../src/data/registry';
 import type { BattleState, Difficulty } from '../src/engine/types';
@@ -44,6 +45,14 @@ export function startBot(r: BotRun): { s: BattleState; ctx: BattleCtx } {
 
 function orderTarget(s: BattleState, ctx: BattleCtx) {
   const obj = ctx.mission.objectives[s.objectiveIndex];
+  // 5.47 문의 힘이 반 아래로 빠지면 빼앗긴 자리부터 되찾는다
+  if (s.fw?.hold !== undefined && s.fw.hold < 55 && (s.fw.held ?? 0) < (s.fw.need ?? 0)) {
+    const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0), at = looseHolds(s, ctx.mission);
+    if (mine.length && at.length) {
+      const cx = mine.reduce((a, u) => a + u.pos.x, 0) / mine.length, cy = mine.reduce((a, u) => a + u.pos.y, 0) / mine.length;
+      return at.sort((a, b) => Math.hypot(a.pos.x - cx, a.pos.y - cy) - Math.hypot(b.pos.x - cx, b.pos.y - cy))[0].pos;
+    }
+  }
   // 철수: 철수 지점으로 / 추격: 표적(아직 안 나왔으면 출구) / 보스 연전: 나와 있는 보스
   if (obj?.type === 'escape') return obj.zone.pos;
   if (obj?.type === 'chase') {

@@ -325,13 +325,13 @@ export function veloRider(ph: number): THREE.Group {
 /** 휘두르는 자세가 있는 모델 */
 export const SWING_UNITS = new Set(['vlo_squire', 'vlo_archer', 'vlo_rider', 'en_hollowGuard', 'en_hollowArcher', 'en_hollowRider']);
 /** 보병이지만 한 명만 크게 그리는 모델 (영웅) */
-export const SOLO_UNITS = new Set(['vlo_knight', 'en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'ion_shade', 'cha_hero', 'cha_thrall', 'cha_bonecaster', 'cha_wraith', 'exm_hero', 'v07_heavyDropper',
+export const SOLO_UNITS = new Set(['en_coldMote', 'fp_echo', 'vlo_knight', 'en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'ion_shade', 'cha_hero', 'cha_thrall', 'cha_bonecaster', 'cha_wraith', 'exm_hero', 'v07_heavyDropper',
   // 그리다 설산 거인: 세 명 한 조가 아니라 한 명을 크게 (보병 키의 약 1.7배)
   'gd_giant']);
 /** 4.66 공격할 때 세 단계 자세를 보이는 영웅. 모델은 ph >= ATTACK_POSE 이면 (ph - ATTACK_POSE) 0·⅓·⅔ 단계 자세를 짓는다 */
-export const ATTACK_UNITS = new Set(['en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'exm_warden', 'exm_cannon', 'brn_colossus', 'ru_ancient']);
+export const ATTACK_UNITS = new Set(['en_coldMote', 'en_coldHusk', 'en_sunHand', 'fp_echo', 'en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'exm_warden', 'exm_cannon', 'brn_colossus', 'ru_ancient']);
 /** 4.67 공격 한 번에 걸리는 시간(초): 빠른 칼날은 짧게, 돌 거인은 묵직하게 */
-export const ATTACK_DUR: Record<string, number> = { en_lastKnight: 0.7, ion_hero: 0.36, hlv_hero: 0.48, tr_hero: 0.55, zrk_hero: 0.3, cha_hero: 0.62, lnx_suit: 0.42, vlo_knight: 0.5, urs_tentacle: 0.7, hg_tentacle: 0.7, cd_tentacle: 0.7,
+export const ATTACK_DUR: Record<string, number> = { en_coldMote: 0.45, en_coldHusk: 0.85, en_sunHand: 1.05, fp_echo: 0.6, en_lastKnight: 0.7, ion_hero: 0.36, hlv_hero: 0.48, tr_hero: 0.55, zrk_hero: 0.3, cha_hero: 0.62, lnx_suit: 0.42, vlo_knight: 0.5, urs_tentacle: 0.7, hg_tentacle: 0.7, cd_tentacle: 0.7,
   // 엑스마키나: 창 찌르기 · 수호기 철퇴 내려치기 · 포격기 포신 들어 쏘기(묵직하게)
   exm_hero: 0.42, exm_warden: 0.55, exm_cannon: 0.7,
   // 5.14 브란 거신: 버킷을 감았다 내려찍으며 포를 쏜다 (무겁게)
@@ -339,7 +339,7 @@ export const ATTACK_DUR: Record<string, number> = { en_lastKnight: 0.7, ion_hero
   // 걸어 다니는 고목: 팔을 높이 감았다가 앞을 쓸어 내린다
   ru_ancient: 0.8 };
 /** 4.67 서 있을 때 숨쉬기 동작이 있는 영웅 (한 바퀴 IDLE_SEC 초) */
-export const IDLE_UNITS = new Set(['en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'brn_colossus', 'ru_ancient']);
+export const IDLE_UNITS = new Set(['en_coldMote', 'en_coldHusk', 'en_sunHand', 'fp_echo', 'en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'brn_colossus', 'ru_ancient']);
 export const IDLE_SEC = 2.4;
 export { ATTACK_POSE, ATTACK_STEPS, IDLE_POSE, IDLE_STEPS } from './frontierModels';
 /** 걸음 한 주기에 나아가는 거리 (모델 단위) */
@@ -350,6 +350,7 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   // 영웅
   hlv_hero: 1.4, ion_hero: 5.4, zrk_hero: 1.6, cha_hero: 1.9, vlo_knight: 1.05, vlo_rider: 1.37,
   en_warden: 2.4, // 17장 보스 세른
+  en_coldHusk: 2.18, fp_echo: 0.56, en_coldMote: 1.29, en_sunHand: 2.6, // 19장 식은 해 · 선주의 메아리
   en_hollowGuard: 1.05, en_hollowArcher: 1.05, en_hollowRider: 1.37, en_lastKnight: 1.05, // 18장 빈 갑옷 (벨로 기사단과 같은 걸음)
   // 사령관 병력
   vlo_squire: 1.05, vlo_archer: 1.05, lnx_exo: 0.76,

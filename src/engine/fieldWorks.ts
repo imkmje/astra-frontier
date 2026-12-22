@@ -18,7 +18,7 @@ import { keyedBuff } from './fear';
 import { emit, sound } from './fx';
 import { josa } from './josa';
 import { radio } from './radio';
-import type { BattleState, FieldGate, FieldWorksState, MapPointDef, MissionDef, StatModifier, UnitState, Vec2, WindDef, WindRun } from './types';
+import type { BattleState, FieldGate, FieldWorksState, MapPointDef, MissionDef, StatModifier, StrainDef, UnitState, Vec2, WindDef, WindRun } from './types';
 
 /** 빛길 절반 너비 · 초당 회복(최대 체력 비율) · 적 이동 속도 */
 export const BEAM_HALF = 60;
@@ -101,7 +101,34 @@ export function updateFieldWorks(s: BattleState, ctx: BattleCtx): void {
   syncField(s, ctx);
   if (ctx.mission.winds?.length) updateWinds(s, ctx, ctx.mission.winds);
   updateBeams(s, ctx);
+  if (ctx.mission.strain) updateStrain(s, ctx, ctx.mission.strain);
   if (ctx.mission.daylight) fwOf(s).lit = ctx.mission.map.points.filter((p) => p.relic === 'mirror' && s.points[p.id]?.owner === 'player').length;
+}
+
+/* ── 5.47 문 붙들기 ── */
+export const HOLD_WARN = 30;
+const TICK = 1 / 30;
+/** 붙들 자리 가운데 우리 것이 아닌 곳 */
+export const looseHolds = (s: BattleState, m: MissionDef): MapPointDef[] => m.map.points.filter((p) => p.relic === 'handhold' && s.points[p.id]?.owner !== 'player');
+
+function updateStrain(s: BattleState, ctx: BattleCtx, d: StrainDef): void {
+  const fw = fwOf(s), total = ctx.mission.map.points.filter((p) => p.relic === 'handhold').length;
+  fw.held = total - looseHolds(s, ctx.mission).length;
+  const boss = d.bossNeed && s.units.some((u) => u.side === 'enemy' && u.hp > 0 && unitById.get(u.defId)?.tags.includes('boss'));
+  const need = boss ? d.bossNeed! : d.need;
+  if (s.objectiveCompletedAt[d.after] === undefined) { fw.need = need; return; }
+  if (fw.hold === undefined) {
+    fw.hold = d.start;
+    radio(s, '작전 본부', `문의 힘이 버티기 시작했습니다. 빛나는 자리를 ${need}곳 이상 붙들고 있으면 힘이 차고, 모자라면 빠집니다. 0이 되면 문을 놓칩니다.`, 'info');
+  }
+  if (need > (fw.need ?? need)) radio(s, '작전 본부', `손이 문을 움켜쥐었습니다. 이제 ${need}곳을 붙들어야 문이 버팁니다.`, 'warn');
+  fw.need = need;
+  fw.hold = Math.max(0, Math.min(100, fw.hold + TICK * (fw.held >= need ? d.rise * (fw.held - need + 1) : -d.fall * (need - fw.held))));
+  if (fw.hold < HOLD_WARN && !fw.holdWarned) {
+    fw.holdWarned = true; sound(s, 'warn', ctx.mission.map.points.find((p) => p.prop === 'gate')?.pos);
+    radio(s, '작전 본부', '문이 버티는 힘이 얼마 남지 않았습니다. 빼앗긴 자리부터 되찾으십시오.', 'warn');
+  } else if (fw.hold > HOLD_WARN + 20) fw.holdWarned = false;
+  if (fw.hold <= 0 && s.outcome === 'running') { s.outcome = 'defeat'; s.endReason = '문을 붙들지 못했습니다. 빛나는 자리를 더 많이 지켜야 합니다.'; }
 }
 
 const walks = (u: UnitState) => u.hp > 0 && !u.tunnelTo && u.stats.moveSpeed > 0 && !unitById.get(u.defId)?.tags.includes('air');
@@ -292,11 +319,14 @@ export function fieldNotes(m: MissionDef): Array<{ name: string; desc: string }>
   if (g.some((q) => q.kind === 'bridge')) out.push(FIELD_TEXT.bridge);
   if (m.map.points.some((p) => p.relic === 'mirror')) out.push(FIELD_TEXT.mirror);
   if (m.daylight) out.push({ name: '도시의 빛', desc: `차지한 거울탑 하나마다 도시가 밝아지고, 모든 적이 받는 피해가 ${Math.round(m.daylight * 100)}%씩 늘어납니다. 탑을 빼앗기면 그만큼 다시 어두워집니다.` });
+  if (m.map.points.some((p) => p.relic === 'record')) out.push(FIELD_TEXT.record);
+  if (m.strain) out.push({ name: '문 붙들기', desc: `문 둘레의 빛나는 자리를 ${m.strain.need}곳 이상 차지하고 있으면 문의 힘이 차오르고, 모자라면 빠집니다. 0이 되면 집니다.${m.strain.bossNeed ? ` 보스가 나와 있는 동안에는 ${m.strain.bossNeed}곳이 필요합니다.` : ''} 네 곳을 다 지키면 더 빨리 찹니다.` });
   if (g.some((q) => q.kind === 'wall')) out.push(FIELD_TEXT.wall);
   if (m.winds?.length) out.push(FIELD_TEXT.wind);
   return out;
 }
 export const FIELD_TEXT = {
+  record: { name: '기록석', desc: '차지하면 선주가 남긴 기록이 깨어나고, 그 안에 머물던 선주의 메아리가 우리 편으로 나와 함께 싸웁니다.' },
   bridge: { name: '이어지는 다리', desc: `다리 장치를 차지하면 골짜기에 다리가 이어지고, 적이 빼앗으면 ${BRIDGE_WARN}초 뒤 끊깁니다. 이어진 다리는 적도 건넙니다.` },
   mirror: { name: '거울탑', desc: `이어진 두 탑을 모두 차지하면 사이에 빛길이 놓입니다. 빛길 위의 아군은 초당 체력 ${Math.round(BEAM_HEAL * 100)}%를 회복하고 적은 ${Math.round(-BEAM_SLOW * 100)}% 느려집니다(보스 제외). 적이 두 탑을 가지면 거꾸로 됩니다.` },
   wall: { name: '부서지는 벽', desc: '병력을 고르고 벽을 누르면 부숩니다. 지름길이 열리지만 적도 그 길로 옵니다. 부수지 않고 돌아가도 됩니다.' },

@@ -53,6 +53,7 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'ach_ch15', name: '놓지 않는 손', description: '15장 작전을 모두 한 번 이상 성공합니다. (보상: 부대 색 「버팀대」)', check: (s, f) => cleared(s, f.chapterMissions[15] ?? []) },
   { id: 'ach_ch16', name: '이어 쓰는 사람', description: '16장 작전을 모두 한 번 이상 성공합니다. (보상: 부대 색 「첫 방」)', check: (s, f) => cleared(s, f.chapterMissions[16] ?? []) },
   { id: 'ach_ch17', name: '두드리는 소리', description: '17장 작전을 모두 한 번 이상 성공합니다. (보상: 부대 색 「회랑」)', check: (s, f) => cleared(s, f.chapterMissions[17] ?? []) },
+  { id: 'ach_ch19', name: '함께 붙든 문', description: '19장 작전을 모두 한 번 이상 성공합니다. (보상: 부대 색 「기록석」)', check: (s, f) => cleared(s, f.chapterMissions[19] ?? []) },
   { id: 'ach_ch18', name: '해의 불씨', description: '18장 작전을 모두 한 번 이상 성공합니다. (보상: 부대 색 「불씨」)', check: (s, f) => cleared(s, f.chapterMissions[18] ?? []) },
   { id: 'ach_hard', name: '강철 의지', description: '어려움 이상 난이도로 작전을 성공합니다. (보상: 부대 색 「강철」)', check: (_, f) => f.victory && (f.difficulty === 'hard' || f.difficulty === 'veryHard') && !f.endless },
   { id: 'ach_veryHard', name: '한계 너머', description: '매우 어려움 난이도로 작전을 성공합니다. (보상: 부대 색 「진홍」)', check: (_, f) => f.victory && f.difficulty === 'veryHard' && !f.endless },

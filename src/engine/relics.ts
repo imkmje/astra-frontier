@@ -25,6 +25,10 @@ export const RELICS: Record<RelicKind, RelicSpec> = {
     desc: '이어진 거울탑 둘을 한쪽이 모두 가지면 사이에 빛길이 놓입니다. 빛길 위에서 가진 쪽 병력은 초당 체력 2%를 회복하고, 상대는 30% 느려집니다(보스 제외).' },
   bridgeControl: { name: '다리 장치', short: '다리 장치', color: '#8fe0c8',
     desc: '아군이 차지하면 끊긴 다리가 이어집니다. 적이 빼앗으면 3초 뒤 다시 끊깁니다.' },
+  record: { name: '기록석', short: '기록석', color: '#9fc4ff',
+    desc: '선주의 기록을 담은 돌. 처음 차지하면 선주의 메아리가 우리 편으로 나옵니다.' },
+  handhold: { name: '붙드는 자리', short: '붙드는 자리', color: '#ffd9a0',
+    desc: '문을 함께 붙드는 자리입니다. 많이 지킬수록 문이 버티는 힘이 차고, 모자라면 빠집니다.' },
 };
 
 export const RELIC_BUFF_KEY = 'relicExtractor';
@@ -59,7 +63,7 @@ export function updateRelics(s: BattleState, ctx: BattleCtx): void {
   if (!list.length) return;
   if (!s.relicOwner) {
     s.relicOwner = {};
-    radio(s, '작전 본부', `전장에 중립 시설이 있습니다: ${[...new Set(list.map((p) => RELICS[p.relic].name))].join(', ')}. 병력을 세워 점령하면 힘을 빌릴 수 있고, 적이 차지하면 적이 그 힘을 씁니다.`, 'info');
+    if (!list.every((p) => p.relic === 'handhold' || p.relic === 'record')) radio(s, '작전 본부', `전장에 중립 시설이 있습니다: ${[...new Set(list.map((p) => RELICS[p.relic].name))].join(', ')}. 병력을 세워 점령하면 힘을 빌릴 수 있고, 적이 차지하면 적이 그 힘을 씁니다.`, 'info');
   }
   for (const p of list) {
     const owner = s.points[p.id]?.owner ?? null;
@@ -69,7 +73,7 @@ export function updateRelics(s: BattleState, ctx: BattleCtx): void {
       seen[p.id] = owner;
       const R = RELICS[p.relic];
       if (owner === 'player') radio(s, R.name, `확보했습니다. ${R.desc}`, 'good');
-      else if (owner === 'enemy') radio(s, R.name, p.relic === 'bridgeControl' ? '적에게 넘어갔습니다. 되찾으면 다리를 다시 이을 수 있습니다.' : `적에게 넘어갔습니다. 이제 적이 이 시설의 힘을 씁니다. 되찾으십시오.`, 'warn');
+      else if (owner === 'enemy') radio(s, R.name, p.relic === 'handhold' ? '적이 자리를 차지했습니다. 되찾아야 문의 무게를 다시 나눌 수 있습니다.' : p.relic === 'record' ? '적이 기록석을 덮으려 합니다. 되찾으십시오.' : p.relic === 'bridgeControl' ? '적에게 넘어갔습니다. 되찾으면 다리를 다시 이을 수 있습니다.' : `적에게 넘어갔습니다. 이제 적이 이 시설의 힘을 씁니다. 되찾으십시오.`, 'warn');
       else if (was === 'player') radio(s, R.name, '빼앗기고 있습니다. 시설의 힘이 끊겼습니다.', 'warn');
     }
     if (!owner) continue;

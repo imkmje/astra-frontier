@@ -80,6 +80,7 @@ describe('오연 (5.13)', () => {
     expect(applyFear(s, boss, at, 2.5)).toBe('slow');
     expect(boss.fearUntil).toBeUndefined();
     expect(boss.slowFactor).toBeLessThan(1);
+    expect(isShaken(s, boss)).toBe(true); // 5.47 달아나지 않는 대신 곧바로 겁먹는다: 종지기의 곡이 보스에게도 통한다
     const bell = spawnUnit(s, 'oy_bell', 'player', 'defense', { ...at })!;
     expect(applyFear(s, bell, at, 2)).toBeNull();
     run(s, ctx, 0.2);

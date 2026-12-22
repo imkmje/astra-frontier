@@ -12,6 +12,7 @@
  * - 3.9: 사령관 고유 장치도 1초마다 판단해 쓴다(mechanicAI.planMechanic). 장치 상태는 ally.mechanic 에 따로 둔다.
  */
 import { aiHeroRecall, heroAim, heroLeap, heroUnit } from './hero';
+import { looseHolds } from './fieldWorks';
 import { bossRushInfo, chaseInfo } from './goals';
 import { skillById, unitById } from '../data/registry';
 import { scaleEffect } from './areaScale';
@@ -208,6 +209,11 @@ function think(s: BattleState, ctx: BattleCtx, a: AllyState): void {
 function goalOrders(s: BattleState, ctx: BattleCtx, mine: UnitState[]): boolean {
   const ob = ctx.mission.objectives[s.objectiveIndex];
   if (!ob) return false;
+  // 5.47 문의 힘이 빠지는 중이면 가장 가까운 빼앗긴 자리부터 되찾는다
+  if (s.fw?.hold !== undefined && (s.fw.held ?? 0) < (s.fw.need ?? 0) && mine.length) {
+    const c = centroid(mine), at = looseHolds(s, ctx.mission).sort((a, b) => d2(a.pos, c) - d2(b.pos, c))[0];
+    if (at) { moveAll(s, mine, at.pos); return true; }
+  }
   if (ob.type === 'escape') { moveAll(s, mine, ob.zone.pos); return true; }
   if (ob.type === 'chase') {
     const c = chaseInfo(s, ctx, ob);

@@ -915,7 +915,7 @@ const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _p = new THREE.
 /** 화면에 보이는 크기 = 판정 반경 × 이 배율 (판정 원보다 조금 크게 그려야 손가락 아래에서도 보인다) */
 const LOOK = 1.7;
 /** 발자국이 좁고 키가 큰 몸은 너비에 맞추면 너무 커진다: 그림만 줄인다 (판정 크기는 그대로) */
-const SLENDER: Record<string, number> = { en_lastKnight: 0.52 };
+const SLENDER: Record<string, number> = { en_lastKnight: 0.52, fp_echo: 0.5, en_coldMote: 0.8 };
 /**
  * 걷는 병종의 보폭: 걸음 한 주기(왼발·오른발 한 번씩)에 몸이 나아가는 거리(모델 단위).
  * 화면 배율로 나눠 걸음 빠르기를 정하므로, 디딘 발이 땅에서 미끄러지지 않는다.

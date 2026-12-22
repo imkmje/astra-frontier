@@ -131,6 +131,14 @@ export interface ObjectiveStatus {
 }
 
 export function objectiveStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus | null {
+  const st = baseStatus(s, ctx), fw = s.fw;
+  // 5.47 문 붙들기: 어느 목표에서든 문의 힘을 늘 함께 보인다
+  if (!st || fw?.hold === undefined) return st;
+  const low = (fw.held ?? 0) < (fw.need ?? 0);
+  return { ...st, pin: true, warn: st.warn || fw.hold < 30, detail: `문의 힘 ${Math.ceil(fw.hold)}%${low ? '▼' : '▲'} · 자리 ${fw.held}/${fw.need}${st.detail ? ` · ${st.detail}` : ''}` };
+}
+
+function baseStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus | null {
   const obs = ctx.mission.objectives;
   if (!obs.length) return null;
   const i = Math.min(s.objectiveIndex, obs.length - 1);

@@ -28,10 +28,11 @@ const GROUND: Record<Biome, [string, string, string, string]> = {
   ash: ['#6c6c6c', '#262626', '#585858', '#f0f0f0'], ice: ['#a9bccd', '#4a5a6c', '#8090a2', '#ffffff'],
   jungle: ['#4e7458', '#1a2a1f', '#4a6650', '#f0ffe8'], volcano: ['#7a4436', '#2a1410', '#5c3026', '#ffd6b8'],
   corridor: ['#5a6690', '#10142a', '#4a547a', '#dfe6ff'], suncity: ['#9c8452', '#2a2418', '#7c6840', '#ffe6b0'],
+  deepgate: ['#56648c', '#0e1226', '#48547a', '#ffe2b0'],
 };
 export const BIOME_NAME: Record<Biome, string> = {
   dust: '마른 황무지', steppe: '초원', canyon: '붉은 협곡', crystal: '결정 평원', hive: '군체 둥지', shadow: '그림자 협곡',
-  ash: '잿빛 고원', ice: '얼음 행성', jungle: '외계 밀림', volcano: '화산 지대', corridor: '하늘문 회랑', suncity: '거울 도시 폐허',
+  ash: '잿빛 고원', ice: '얼음 행성', jungle: '외계 밀림', volcano: '화산 지대', corridor: '하늘문 회랑', suncity: '거울 도시 폐허', deepgate: '회랑 깊은 곳',
 };
 
 /** 정해진 씨앗으로 같은 지도는 늘 같은 무늬 */

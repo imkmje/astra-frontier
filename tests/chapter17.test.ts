@@ -100,7 +100,7 @@ describe('기록·대사·업적', () => {
   });
 
   it('17장은 단서만 준다: 뒤 장의 비밀을 미리 말하지 않는다', () => {
-    const t = [...IDS.map((id) => JSON.stringify(byId(id))), ...CODEX.filter((e) => e.id.startsWith('p4_')).map((e) => e.body), ...commanders.map((c) => JSON.stringify([COMMANDER_LINES[c.id]?.ch17_start, COMMANDER_LINES[c.id]?.ch17_end]))].join(' ');
+    const t = [...IDS.map((id) => JSON.stringify(byId(id))), ...CODEX.filter((e) => e.id.startsWith('p4_') && IDS.includes(e.unlock)).map((e) => e.body), ...commanders.map((c) => JSON.stringify([COMMANDER_LINES[c.id]?.ch17_start, COMMANDER_LINES[c.id]?.ch17_end]))].join(' ');
     expect(t).not.toMatch(/선주가 (곧 )?문|굶겼|훔친 빛|훔쳤/);
     expect(t).toContain('돌려줘');
   });

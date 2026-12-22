@@ -1,7 +1,7 @@
 /**
  * 5.13 공포 (오연 · 종지기). 망령 가운데 오연만 죽은 이를 부리지 않고 산 것을 겁준다.
  * - 공포에 걸린 적은 fearUntil 까지 공격을 멈추고 fearFrom 에서 곧장 멀어진다 (simulation.updateUnitAI 가 fleeStep 을 부른다).
- * - 보스와 경로를 따라가는 적(열차·요격 웨이브·추격 표적)은 달아나지 않고 느려지기만 한다.
+ * - 보스와 경로를 따라가는 적(열차·요격 웨이브·추격 표적)은 달아나지 않고 느려지며, 곧바로 겁먹는다 (5.47).
  *   경로·통과 집계·추격 목표가 깨지지 않게 경로 유닛의 명령은 건드리지 않는다.
  * - 시설(이동 속도 0)은 받지 않는다.
  * - 공포가 끝나면 FEAR_SHAKEN 초 동안 「겁먹음」: 받는 피해 +FEAR_SHAKEN_TAKEN (표식과 같은 받는 피해 버프).
@@ -46,6 +46,7 @@ export function applyFear(s: BattleState, u: UnitState, from: Vec2, sec: number,
   if (k === 'slow') {
     // 이미 더 세게 느려졌거나 묶여 있으면 그대로 둔다 (얼음·묶기를 늘이지 않게)
     if (!(s.time < u.slowUntil && u.slowFactor <= FEAR_SLOW)) { u.slowFactor = FEAR_SLOW; u.slowUntil = s.time + slowSec; }
+    addTakenBuff(s, u, SHAKEN_KEY, FEAR_SHAKEN, FEAR_SHAKEN_TAKEN);
     emit(s, 'ring', u.pos, FEAR_COLOR, { life: 0.5, size: u.radius * 2.4 });
     return 'slow';
   }

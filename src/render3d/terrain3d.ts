@@ -52,12 +52,17 @@ export class Heightfield {
   readonly airy: boolean;
   /** 5.46 언덕·산 대신 집이 들어서는 평평한 도시 */
   readonly city: boolean;
+  /** 5.47 회랑 깊은 곳: 언덕 대신 비석과 벽이 서는 평평한 회당. 홈은 문(gx, gz)으로 모인다 */
+  readonly hall: boolean;
+  readonly gx: number; readonly gz: number;
 
   /** rich: 5.42 꾸민 지형 — 언덕이 절벽처럼 가파르고 위가 평평하며, 거점 사이에 길이 난다 */
   constructor(mission: MissionDef, readonly rich = false) {
     const m = mission.map;
     const seed = m.terrain.contourSeed % 97;
-    this.airy = m.terrain.biome === 'corridor'; this.city = m.terrain.biome === 'suncity';
+    this.airy = m.terrain.biome === 'corridor'; this.city = m.terrain.biome === 'suncity'; this.hall = m.terrain.biome === 'deepgate';
+    const door = m.points.find((p) => p.prop === 'gate'); this.gx = door ? door.pos.x * S : m.width * S + 24; this.gz = door ? door.pos.y * S - 3 : (m.height * S) / 2;
+    const level = this.city || this.hall;
     this.w = m.width * S; this.d = m.height * S;
     this.nx = Math.ceil((this.w + MARGIN * 2) / CELL) + 1;
     this.nz = Math.ceil((this.d + MARGIN * 2) / CELL) + 1;
@@ -75,11 +80,11 @@ export class Heightfield {
     const roads = rich ? trailSegs(mission, [...polys, ...(m.terrain.chasms ?? []).map((p) => p.map((v) => ({ x: v.x * S, y: v.y * S })))]) : [];
     for (let iz = 0; iz < this.nz; iz++) for (let ix = 0; ix < this.nx; ix++) {
       const x = this.x0 + ix * CELL, z = this.z0 + iz * CELL;
-      let h = (fbm(x * 0.012 + seed, z * 0.012 - seed * 0.7) - 0.5) * (this.city ? 1.4 : 3.2);
+      let h = (fbm(x * 0.012 + seed, z * 0.012 - seed * 0.7) - 0.5) * (level ? 1.4 : 3.2);
       h += (fbm(x * 0.05, z * 0.05, 3) - 0.5) * 1.1;
       // 지형 장애물 → 바위 언덕
       let rk = 0;
-      if (!this.city) for (const poly of polys) {
+      if (!level) for (const poly of polys) {
         const dd = polyDist(x, z, poly);
         if (dd > 14) continue;
         if (rich) {
@@ -99,7 +104,7 @@ export class Heightfield {
       if (this.airy) {
         const k = smooth(1, 6, out + (fbm(x * 0.07, z * 0.07, 3) - 0.5) * 7);
         if (k > 0) { h -= k * 34; rk = Math.max(rk, smooth(0, 0.3, k)); }
-      } else if (!this.city && out > -12) {
+      } else if (!level && out > -12) {
         const k = smooth(-12, 40, out + (fbm(x * 0.04, z * 0.04, 3) - 0.5) * 18);
         h += k * (14 + fbm(x * 0.02 + 9, z * 0.02, 4) * 26);
         rk = Math.max(rk, smooth(0.2, 0.6, k));
@@ -306,10 +311,11 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       vec3 col = c0 * w.x + c1 * w.y + c2 * w.z + c3 * w.w;
       col *= mix(0.8, 1.12, macro);
       col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, 0.62) * vec3(0.98, 0.97, 1.0);
-      ${hf.airy || hf.city ? `
+      ${hf.airy || hf.city || hf.hall ? `
       // 5.45 빛이 흐르던 홈: 바깥(동쪽)에서 시작해 문 쪽(서쪽)으로 모이는 곧은 홈. 안쪽은 그을렸고 가장자리에만 마른 빛이 남았다
-      float gv = (vWorldXZ.y - ${(hf.d / 2).toFixed(1)}) / mix(0.42, 1.0, smoothstep(22.0, ${(hf.w * 0.62).toFixed(1)}, vWorldXZ.x)) / 23.0 + 0.5;
-      float gd = abs(fract(gv) - 0.5) * 23.0, gx = vWorldXZ.x * 0.62;
+      ${hf.hall ? `vec2 gp = vWorldXZ - vec2(${hf.gx.toFixed(1)}, ${hf.gz.toFixed(1)}); float gr = length(gp), gv = atan(gp.y, gp.x) * 5.411 + 0.5;
+      float gd = abs(fract(gv) - 0.5) * max(gr, 24.0) / 5.411 + smoothstep(26.0, 17.0, gr) * 2.0, gx = gr * 0.62;` : `float gv = (vWorldXZ.y - ${(hf.d / 2).toFixed(1)}) / mix(0.42, 1.0, smoothstep(22.0, ${(hf.w * 0.62).toFixed(1)}, vWorldXZ.x)) / 23.0 + 0.5;
+      float gd = abs(fract(gv) - 0.5) * 23.0, gx = vWorldXZ.x * 0.62;`}
       float groove = (1.0 - smoothstep(0.82, 0.96, gd)) * smoothstep(0.03, 0.12, abs(fract(gx * 0.12 + floor(gv) * 0.37) - 0.5)) * (1.0 - smoothstep(0.1, 0.4, vSplat.y));
       float grooveRim = smoothstep(0.82, 0.94, gd) * (1.0 - smoothstep(1.05, 1.25, gd)) * (1.0 - smoothstep(0.1, 0.4, vSplat.y));` : ''}
       ${rich ? `
@@ -318,7 +324,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       float relief = dot(vec4(dot(c0, LUM), dot(c1, LUM), dot(c2, LUM), dot(c3, LUM)), w) / dot(texMean, w) - 1.0;
       col = mix(col, col * trailTint, smoothstep(0.15, 0.7, vTrail)); // 다져진 길 색
       col *= clamp(1.0 + fine * 0.2 + relief * 0.25, 0.45, 1.7) * cloudShade(vWorldXZ);` : ''}
-      ${hf.airy || hf.city ? 'col *= mix(1.0, 0.3, groove); col = mix(col, col * 1.5, grooveRim * 0.7);' : ''}
+      ${hf.airy || hf.city || hf.hall ? 'col *= mix(1.0, 0.3, groove); col = mix(col, col * 1.5, grooveRim * 0.7);' : ''}
       diffuseColor.rgb *= col * groundTint;
       diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), diffuseColor.rgb, groundSat);
     `)
@@ -327,7 +333,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       // 용암 줄기: 넷째 재질 구역 안에서, 큰 무늬 밝기의 등고선을 따라 가는 가는 줄만 빛난다
       float lvN = texture2D(tD0, vWorldXZ * 0.0031 + 0.61).g + texture2D(tD0, vWorldXZ * 0.0009 - 0.2).g;
       float lvRidge = 1.0 - abs(fract(lvN * 3.0) - 0.5) * 2.0;
-      ${hf.airy || hf.city ? 'totalEmissiveRadiance += vec3(1.0, 0.78, 0.42) * groove * smoothstep(0.5, 0.0, gd) * (0.10 + 0.14 * smoothstep(0.86, 1.0, sin(vWorldXZ.x * 0.09 + fieldTime * 0.7 + floor(gv) * 2.1)));' : ''}
+      ${hf.airy || hf.city || hf.hall ? 'totalEmissiveRadiance += vec3(1.0, 0.78, 0.42) * groove * smoothstep(0.5, 0.0, gd) * (0.10 + 0.14 * smoothstep(0.86, 1.0, sin(vWorldXZ.x * 0.09 + fieldTime * 0.7 + floor(gv) * 2.1)));' : ''}
       ${rich ? `
       // 5.43 갈라진 틈: 휘어진 두 물결이 만나는 가는 선. 길·바위에는 없고, 둘레 땅도 은은히 달아오른다
       vec2 lq = vWorldXZ * 0.055 + vec2(sin(vWorldXZ.y * 0.09), sin(vWorldXZ.x * 0.08 + 1.0)) * 0.7 + (hgt.xw - 0.3) * 0.35;
