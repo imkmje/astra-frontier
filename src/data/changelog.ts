@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.79.0',
+    date: '2026-12-22',
+    kind: 'minor',
+    title: '병력 카드 그림',
+    changes: [
+      { category: '변경', text: '생산 단추의 병력 그림을 새로 찍었습니다. 부품끼리 드리우는 그늘과 발밑 그림자가 생겨 납작하던 그림이 묵직한 덩어리로 보입니다.' },
+      { category: '변경', text: '병력을 덮고 있던 둥근 부대 표식을 카드 그림에서는 뺐습니다. 전장에서는 그대로 보입니다.' },
+      { category: '변경', text: '두 배 크기로 그린 뒤 줄여, 총열과 뿔처럼 가는 부분의 계단 현상이 줄었습니다.' },
+    ],
+  },
+  {
     version: '5.78.0',
     date: '2026-12-22',
     kind: 'minor',
