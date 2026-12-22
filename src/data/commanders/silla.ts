@@ -59,7 +59,7 @@ const commander: CommanderDef = {
     {
       id: 'sl_spinner',
       name: '실뜨기 거미',
-      description: '손바닥만 한 다리로 땅을 튀듯 달리는 작은 거미. 싸고 빠르며, 달려든 자리마다 신경 실을 한 올씩 늘어뜨립니다.',
+      description: '긴 낫 팔로 땅을 짚으며 튀듯 달리는 작은 군체. 머리 뒤로 신경 실을 길게 끌고 다닙니다. 싸고 빠르며, 달려든 자리마다 신경 실을 한 올씩 늘어뜨립니다.',
       side: 'player',
       tags: ['infantry', 'light', 'bio'],
       cost: { alloy: 55, ether: 0 },
@@ -74,7 +74,7 @@ const commander: CommanderDef = {
     {
       id: 'sl_webber',
       name: '거미줄 사수',
-      description: '배 끝의 실샘으로 끈적한 실 뭉치를 멀리 쏘는 거미. 맞은 적은 실에 엉겨 1.5초 동안 40% 느려집니다.',
+      description: '머리에서 가로로 벌어진 뼈 활로 끈적한 실 뭉치를 멀리 쏘는 군체. 맞은 적은 실에 엉겨 1.5초 동안 40% 느려집니다.',
       side: 'player',
       tags: ['infantry', 'light', 'bio'],
       cost: { alloy: 110, ether: 15 },
@@ -89,7 +89,7 @@ const commander: CommanderDef = {
     {
       id: 'sl_cocoon',
       name: '고치 수호충',
-      description: '등에 두꺼운 실 고치를 짊어진 둥근 거미. 고치가 갑옷이 되어 단단하고, 앞줄에서 적을 붙잡아 둡니다.',
+      description: '온몸에 두꺼운 실 고치를 감은 거구. 고치가 갑옷이 되어 단단하고, 앞줄에서 적을 붙잡아 둡니다.',
       side: 'player',
       tags: ['infantry', 'bio', 'armored'],
       cost: { alloy: 130, ether: 20 },
@@ -104,7 +104,7 @@ const commander: CommanderDef = {
     {
       id: 'sl_weaver',
       name: '거대 직조충',
-      description: '군체의 신경망을 짜는 거대한 거미. 여덟 다리 끝에서 실을 뽑아 둘레 병력을 260 거리까지 이어 주고, 앞다리로 곁의 적을 한꺼번에 내리찍습니다.',
+      description: '군체의 신경망을 짜는, 세 다리로 선 거대한 생물. 등에 솟은 두 뼈 기둥 사이에 베틀처럼 건 실을 뽑아 둘레 병력을 260 거리까지 이어 주고, 육중한 다리로 곁의 적을 한꺼번에 내리찍습니다.',
       side: 'player',
       tags: ['bio', 'heavy', 'armored'],
       cost: { alloy: 340, ether: 80 },

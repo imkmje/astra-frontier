@@ -23,7 +23,7 @@ import { DIVE_FALL_START, DIVE_RISE_END } from '../engine/ultRun';
 import { forgeScale, forgeStage } from '../engine/forge';
 
 /** 떠 있는 높이 (새로 지은 비행 기체) */
-const FLY_BASE: Record<string, number> = { en_mender: 5, en_swarmDrone: 4.4, un_siphon: 5, un_gunship: 6.5 };
+const FLY_BASE: Record<string, number> = { en_wraith: 10, en_mender: 5, en_swarmDrone: 4.4, un_siphon: 5, un_gunship: 6.5 };
 /** 4.66 영웅 몸집 기준 (작을수록 화면에서 크다) */
 // mar_serpent: 몸이 길어 위에서 본 폭(=길이)으로 맞추면 작아 보인다 → 몸통 기준으로 잡아 사령관 대표 기갑답게 크게
 const HERO_FOOT: Record<string, number> = { en_juggernaut: 6.4, ug_bulwark: 5.2, un_governor: 4.9, en_crusher: 4.3, en_bulwark: 4.3, en_lancer: 3.5, en_artillery: 4.2, un_walker: 4, ot_walker: 4, en_colossus: 4.1, en_obelisk: 4.4, en_archon: 9, un_flagship: 11.5, un_thirst: 10.5, un_gateEngine: 9.5, un_drill: 4.6, brn_mortar: 2.7, ug_hammer: 6.2, ion_hero: 0.95, hlv_hero: 0.95, tr_hero: 0.95, zrk_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6,
@@ -33,14 +33,14 @@ const HERO_FOOT: Record<string, number> = { en_juggernaut: 6.4, ug_bulwark: 5.2,
   kt_crab: 1.05, kt_thrower: 1.05, kt_giant: 1.7, kt_giant_l1: 1.7, kt_giant_l2: 1.7,
   kt_husk_crab: 1.05, kt_husk_small: 1.05, kt_husk_thrower: 1.05, kt_husk_giant: 1.7, kt_husk_wall: 1.7,
   // 테레스의 굴 사람들 (5.51 사람 모양으로 다시 지음): 역시 키로 맞춘다
-  tr_slinger: 1.0, tr_shield: 1.35, tr_beast: 1.5,
+  tr_slinger: 1.0, tr_shield: 1.35, tr_beast: 1.5, ksh_jaw: 2.05, cd_jaw: 2.05, sl_weaver: 4.5, en_siphon: 3.0, en_abyss: 6.3, en_festKing: 4.4, en_hiveMother: 6.3, en_brood: 4.3, sel_behemoth: 3.6, arc_mother: 3.7, en_carapace: 2.9, ves_queen: 3.4,
   // 엑스마키나: 자르칸 영웅과 같은 몸집 기준 (날개판이 옆으로 넓어도 키로 맞춘다)
   exm_hero: 1.0,
   // 그리다 설산 거인: 혼자 크게, 키가 보병(사람 크기 ×1.25)의 약 1.7배 (크기 15 → 배율 약 1.5)
   gd_giant: 3.4,
   // 포르낙스 불씨 사수: 큰 활 때문에 위에서 본 폭이 넓어 몸이 작아지던 것 → 몸 기준으로
   fx_ember: 0.8 };
-import { ATTACK_DUR, ATTACK_POSE, ATTACK_STEPS, ATTACK_UNITS, CLOSE_UNITS, IDLE_POSE, IDLE_SEC, IDLE_STEPS, IDLE_UNITS, KNIGHT_STRIDE, SOLO_UNITS, SWING_UNITS } from './knightModel';
+import { ATTACK_DUR, ATTACK_POSE, ATTACK_STEPS, ATTACK_UNITS, BEAST_UNITS, CLOSE_UNITS, IDLE_POSE, IDLE_SEC, IDLE_STEPS, IDLE_UNITS, KNIGHT_STRIDE, SOLO_UNITS, SWING_UNITS } from './knightModel';
 import * as M from '../mockup/models';
 import * as F from './frontierModels';
 import { SIGNATURES, SOLDIER_SIGS } from './signatures';
@@ -390,7 +390,7 @@ export function wantsEmblem(kind: ModelKind, variant: Variant, lv: Livery): bool
   return emblemsOn && variant !== 'enemy' && lv !== DEFAULT_LIVERY && kind !== 'soldier' && kind !== 'mite';
 }
 /** 5.36 문장을 붙이지 않는 사령관 병력 모델 (루엔의 식물: 꼭대기에 문장 판이 얹히면 잎·봉오리를 가린다) */
-const NO_EMBLEM = new Set(['ru_sprout', 'ru_bush', 'ru_tree',
+const NO_EMBLEM = new Set(['ksh_maw', 'arc_carrier', 'arc_mother', 'sel_broodmother', 'sel_behemoth', 'ves_queen', 'sl_webber', 'sl_cocoon', 'sl_weaver', 'ru_sprout', 'ru_bush', 'ru_tree',
   // 케흐트 거구: 문장이 머리 위에 떠서 얼굴을 가린다
   'kt_giant', 'kt_giant_l1', 'kt_giant_l2', 'kt_husk_giant', 'kt_husk_wall']);
 /** 변이체 모델을 짓는 중인가 (buildTemplate 이 스스로를 다시 부를 때 넘겨 받는다) */
@@ -1013,11 +1013,11 @@ function unitOrigin(id: string): string | undefined {
 export function lifeModeOf(kind: ModelKind, def: UnitDef, hasTurret: boolean): LifeMode {
   if (!unitLook.motion || lifeUrlOff || !unitLook.frontier || def.stats.moveSpeed <= 0 || def.tags.includes('structure')) return 0;
   if (kind === 'soldier' || kind === 'walker' || kind === 'turret' || rideModeOf(kind, def, hasTurret) !== 0) return 0;
-  if (!(def.id in CLOSE_UNITS) && (ATTACK_UNITS.has(def.id) || IDLE_UNITS.has(def.id) || EXM_UNITS.has(def.id) || DIVE_UNITS.has(def.id))) return 0;
+  if (!(def.id in CLOSE_UNITS) && !BEAST_UNITS.has(def.id) && (ATTACK_UNITS.has(def.id) || IDLE_UNITS.has(def.id) || EXM_UNITS.has(def.id) || DIVE_UNITS.has(def.id))) return 0;
   const loco = def.visual.locomotion;
   if (kind === 'mite' || kind === 'crusher') {
     if (loco === 'hover') return LIFE_GHOST;
-    return loco === 'foot' && def.id in KNIGHT_STRIDE ? LIFE_GAIT : LIFE_HIVE;
+    return BEAST_UNITS.has(def.id) || (loco === 'foot' && def.id in KNIGHT_STRIDE) ? LIFE_GAIT : LIFE_HIVE;
   }
   if (kind === 'apc' && loco === 'hover' && !hasTurret) {
     const o = def.side === 'enemy' ? undefined : unitOrigin(def.id), kit = def.visual.kit;

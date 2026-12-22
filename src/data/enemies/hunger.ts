@@ -24,7 +24,7 @@ const units: UnitDef[] = [
   {
     id: 'en_maw',
     name: '아가리 포식자',
-    description: '사람 셋 크기의 턱 달린 짐승. 앞장서 달려들어 크게 물고, 물 때마다 많이 회복합니다. 멀리서 녹이십시오.',
+    description: '몸 앞쪽이 통째로 턱인, 사람 셋 크기의 포식자. 앞장서 달려들어 크게 물고, 물 때마다 많이 회복합니다. 멀리서 녹이십시오.',
     side: 'enemy',
     tags: ['bio', 'armored'],
     cost: { alloy: 0, ether: 0 },

@@ -51,11 +51,12 @@ const BLUNT = new Set(['vlo_squire', 'zrk_novice', 'zrk_wrestler', 'zrk_ironjaw'
 const CLOSE = new Set(['v07_jumpAssaulter', 'ech_reaper', 'ech_shade', 'mag_crab', 'mag_golem', 'bor_lancer', 'oy_chain', 'tr_beast', 'mr_warden', 'ev_charger', 'vk_warden', 'lc_stoker',
   'jn_spear', 'gd_infantry', 'ru_pruner', 'kt_crab', 'en_grasp', 'en_colossus',
   'arc_swarmling', 'arc_spawnling', 'arc_mother', 'sel_stalker', 'sel_behemoth', 'sel_broodling', 'sl_spinner', 'sl_cocoon', 'ev_hulk',
-  'en_mite', 'en_carapace', 'en_leech', 'en_maw', 'en_rammer']);
+  'en_mite', 'en_carapace', 'en_leech', 'en_maw', 'en_rammer',
+  'ksh_jaw', 'ksh_maw', 'cd_jaw', 'cd_maw', 'cd15_maw']);
 /** 광선으로 적혀 있지만 불을 뿜는 병력 */
 export const FLAME = new Set(['mrg_flameTank']);
 /** 손으로 던지거나 무릿매로 날리는 병력 */
-const THROWN = new Set(['hlv_javelin', 'gd_slinger', 'cha_bonecaster', 'ign_tosser', 'tr_slinger', 'kt_thrower', 'zrk_spiker']);
+const THROWN = new Set(['hlv_javelin', 'gd_slinger', 'cha_bonecaster', 'ign_tosser', 'tr_slinger', 'kt_thrower', 'zrk_spiker', 'ksh_thrower', 'cd_thrower', 'sl_webber']);
 
 export const isClose = (def: UnitDef): boolean => (!!def.projectile.cleave && !def.projectile.cleave.flame) || CLOSE.has(def.id);
 export const isThrown = (def: UnitDef): boolean => THROWN.has(def.id);

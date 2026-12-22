@@ -86,7 +86,7 @@ const commander: CommanderDef = {
     {
       id: 'arc_hornbug',
       name: '산성 뿔벌레',
-      description: '뿔 끝에 모은 산을 멀리 쏘는 후열 생체 병력. 산이 장갑 7을 녹여 무시하고, 맞은 자리 둘레에도 튑니다.',
+      description: '활처럼 휜 엄니 사이에 모은 산을 멀리 쏘는 후열 생체 병력. 산이 장갑 7을 녹여 무시하고, 맞은 자리 둘레에도 튑니다.',
       side: 'player',
       tags: ['infantry', 'light', 'bio'],
       cost: { alloy: 85, ether: 10 },
@@ -101,7 +101,7 @@ const commander: CommanderDef = {
     {
       id: 'arc_carrier',
       name: '운반수',
-      description: '넓은 등에 새끼들을 업고 다니는 짐승. 곁(140 안)의 생체 병력이 이동 속도 +20%로 함께 달리고, 쓰러지면 등에 업은 새끼 산란충 4마리가 쏟아집니다.',
+      description: '넓은 등에 새끼들을 업고 다니는 거구. 곁(140 안)의 생체 병력이 이동 속도 +20%로 함께 달리고, 쓰러지면 등에 업은 새끼 산란충 4마리가 쏟아집니다.',
       side: 'player',
       tags: ['bio', 'support', 'armored'],
       cost: { alloy: 140, ether: 15 },

@@ -58,7 +58,7 @@ const commander: CommanderDef = {
     {
       id: 'ksh_jaw',
       name: '송곳턱',
-      description: '송곳 같은 턱을 가진 날쌘 사냥 짐승. 빠르게 달려들어 물어뜯습니다.',
+      description: '몸길이만 한 덫 턱을 앞세운 날쌘 사냥꾼. 빠르게 달려들어 물어뜯습니다.',
       side: 'player',
       tags: ['bio', 'light'],
       cost: { alloy: 55, ether: 0 },
@@ -73,7 +73,7 @@ const commander: CommanderDef = {
     {
       id: 'ksh_thrower',
       name: '가시 투척꾼',
-      description: '등의 가시를 뽑아 멀리 던지는 짐승. 숨어 있다가 첫 가시를 깊이 박아 넣고, 가시가 터지며 곁의 적도 벱니다.',
+      description: '등에 부채처럼 돋은 가시를 튕겨 멀리 던지는 심층 생물. 숨어 있다가 첫 가시를 깊이 박아 넣고, 가시가 터지며 곁의 적도 벱니다.',
       side: 'player',
       tags: ['bio', 'light'],
       cost: { alloy: 90, ether: 0 },
@@ -88,7 +88,7 @@ const commander: CommanderDef = {
     {
       id: 'ksh_trapper',
       name: '덫거미',
-      description: '느릿느릿 자리를 잡고 땅속에 숨는 거미 짐승. 지나가는 적에게 끈끈한 실을 쏘아 0.8초 묶습니다.',
+      description: '느릿느릿 자리를 잡고 땅속에 숨는 납작한 심층 생물. 지나가는 적에게 끈끈한 실을 쏘아 0.8초 묶습니다.',
       side: 'player',
       tags: ['bio', 'heavy'],
       cost: { alloy: 100, ether: 10 },

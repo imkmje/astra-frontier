@@ -62,7 +62,7 @@ const commander: CommanderDef = {
     {
       id: 'ves_larva',
       name: '기생 유충',
-      description: '손바닥만 한 몸에 날카로운 입을 단 유충. 싸고 빠르며, 가까이 달라붙어 물어뜯습니다.',
+      description: '몸보다 턱이 먼저 자란 작은 기생체. 싸고 빠르며, 가까이 달라붙어 물어뜯습니다.',
       side: 'player',
       tags: ['bio', 'light'],
       cost: { alloy: 45, ether: 0 },
@@ -77,7 +77,7 @@ const commander: CommanderDef = {
     {
       id: 'ves_stinger',
       name: '독침 사수',
-      description: '꼬리 끝의 독침을 멀리 쏘아 붙이는 날벌레 모양 생물. 뒤에서 한 대상을 꾸준히 찌릅니다.',
+      description: '등 위로 휘어 올린 꼬리 끝의 독침을 멀리 쏘는 기생체. 뒤에서 한 대상을 꾸준히 찌릅니다.',
       side: 'player',
       tags: ['bio', 'light'],
       cost: { alloy: 80, ether: 0 },
@@ -92,7 +92,7 @@ const commander: CommanderDef = {
     {
       id: 'ves_host',
       name: '숙주 거수',
-      description: '몸속에 유충 떼를 품은 커다란 숙주. 앞에서 버티다 쓰러지면 배가 터지며 기생 유충 3마리가 쏟아집니다.',
+      description: '양 옆구리 주머니에 유충 떼를 품은 커다란 숙주. 앞에서 버티다 쓰러지면 주머니가 터지며 기생 유충 3마리가 쏟아집니다.',
       side: 'player',
       tags: ['bio', 'heavy'],
       cost: { alloy: 170, ether: 15 },

@@ -324,6 +324,12 @@ export function veloRider(ph: number): THREE.Group {
 }
 
 export { ATTACK_DUR, CLOSE_UNITS };
+/** 5.62 네발짐승으로 다시 지은 병력: 꿈틀거림(벌레·애벌레 움직임) 대신 걸음 들썩임을 받는다 */
+export const BEAST_UNITS = new Set(['ksh_jaw', 'ksh_thrower', 'ksh_trapper', 'ksh_maw', 'cd_jaw', 'cd_thrower', 'cd_trapper', 'cd_maw', 'cd15_maw',
+  'sl_spinner', 'sl_webber', 'sl_cocoon', 'sl_weaver',
+  'en_mite', 'en_spitter', 'en_carapace', 'en_hiveMother', 'en_festKing', 'en_leech', 'en_maw', 'en_brood', 'en_abyss',
+  'arc_swarmling', 'arc_spawnling', 'arc_hornbug', 'arc_carrier', 'arc_mother', 'sel_stalker', 'sel_spitter', 'sel_broodmother', 'sel_behemoth', 'sel_broodling',
+  'ves_larva', 'ves_stinger', 'ves_host', 'ves_queen']);
 /** 휘두르는 자세가 있는 모델 */
 export const SWING_UNITS = new Set(['vlo_squire', 'vlo_archer', 'vlo_rider', 'en_hollowGuard', 'en_hollowArcher', 'en_hollowRider']);
 /** 보병이지만 한 명만 크게 그리는 모델 (영웅) */
@@ -333,7 +339,7 @@ export const SOLO_UNITS = new Set(['cv_ember', 'fp_orden', 'en_coldMote', 'fp_ec
 /** 4.66 공격할 때 세 단계 자세를 보이는 영웅. 모델은 ph >= ATTACK_POSE 이면 (ph - ATTACK_POSE) 0·⅓·⅔ 단계 자세를 짓는다 */
 export const ATTACK_UNITS = new Set([...Object.keys(CLOSE_UNITS), 'cv_ember', 'fp_orden', 'en_coldMote', 'en_coldHusk', 'en_sunHand', 'fp_echo', 'en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'exm_warden', 'exm_cannon', 'brn_colossus', 'ru_ancient']);
 /** 4.67 서 있을 때 숨쉬기 동작이 있는 영웅 (한 바퀴 IDLE_SEC 초) */
-export const IDLE_UNITS = new Set(['cv_ember', 'fp_orden', 'en_coldMote', 'en_coldHusk', 'en_sunHand', 'fp_echo', 'en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'brn_colossus', 'ru_ancient']);
+export const IDLE_UNITS = new Set([...BEAST_UNITS, 'cv_ember', 'fp_orden', 'en_coldMote', 'en_coldHusk', 'en_sunHand', 'fp_echo', 'en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'brn_colossus', 'ru_ancient']);
 export const IDLE_SEC = 2.4;
 export { ATTACK_POSE, ATTACK_STEPS, IDLE_POSE, IDLE_STEPS } from './frontierModels';
 /** 걸음 한 주기에 나아가는 거리 (모델 단위) */
@@ -350,19 +356,19 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   // 사령관 병력
   vlo_squire: 1.05, vlo_archer: 1.05, lnx_exo: 0.76,
   zrk_novice: 1.1, zrk_spiker: 1.07, zrk_wrestler: 1.36, zrk_ironjaw: 1.31,
-  sel_spitter: 0.73, sel_broodmother: 0.57, sel_behemoth: 0.75, sel_broodling: 0.52,
+  sel_stalker: 1.2, sel_spitter: 0.7, sel_broodmother: 1.0, sel_behemoth: 0.9375, sel_broodling: 1.2,   // 5.65 외계 생물 (보폭 ÷ 딛는 비율)
   ev_rifle: 0.89, ev_charger: 0.95, ev_flamer: 0.8, ev_hulk: 1.31,   // 에반 다시 지음: 모델에서 잰 값
   ru_pruner: 0.9, ru_pollen: 1.4, ru_ancient: 1.38,   // 5.36 루엔 (딛는 걸음: 보폭 ÷ 딛는 비율)
-  sl_spinner: 0.55, sl_webber: 0.49, sl_cocoon: 0.64, sl_weaver: 0.94,   // 실라 거미 다시 지음 (딛는 걸음: 보폭 × 크기 ÷ 딛는 비율)
-  ves_larva: 0.34, ves_host: 0.86, ves_queen: 1.55,
-  arc_swarmling: 0.73, arc_spawnling: 0.73, arc_hornbug: 0.87, arc_carrier: 1.08, arc_mother: 1.82,
+  sl_spinner: 1.2, sl_webber: 0.7, sl_cocoon: 0.9375, sl_weaver: 1.0,   // 실라 외계 생물 (딛는 걸음: 보폭 ÷ 딛는 비율)
+  ves_larva: 1.2, ves_stinger: 1.2, ves_host: 0.9375, ves_queen: 0.7,
+  arc_swarmling: 1.2, arc_spawnling: 1.2, arc_hornbug: 0.7, arc_carrier: 0.9375, arc_mother: 0.9375,
   bor_colossus: 3.4, brn_colossus: 2.67, ign_giant: 2.4, en_cradle: 1.41, lin_spire: 2.17, mar_spout: 1.04, mag_crab: 0.72, mag_golem: 1.53,
   bor_lancer: 1.67, lgn_coverMech: 1.55,   // 새 다리 보행기 다시 지음 (모델에서 잰 값)
   mar_serpent: 3.5,   // 떠서 몸을 물결치는 수룡: 땅을 딛지 않으니 눈으로 맞춘 값
   exm_hero: 1.5, exm_warden: 1.36,   // 엑스마키나: 사람형 몸 걷기(키 ×1.24) · 성문 수호기 두 다리 (모델에서 잰 값)
   // 5.10 심층족 새 모양 (모델에서 잰 값)
   odr_worm: 0.61, odr_spitter: 0.68, odr_digger: 1.15, odr_eggsac: 0.73,
-  ksh_jaw: 0.95, ksh_thrower: 0.95, ksh_trapper: 0.87, ksh_maw: 1.91,
+  ksh_jaw: 1.2, ksh_thrower: 0.7, ksh_trapper: 0.9375, ksh_maw: 0.9375,
   urs_tendril: 0.53, urs_inker: 0.51, urs_bog: 1.29,
   // 5.14 테레스 (모델에서 잰 값)
   // 5.52 차량: 바퀴 둘레의 1/3(2πr÷3), 무한궤도는 판 한 칸
@@ -371,10 +377,11 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   tr_hero: 1.35, tr_slinger: 1.2, tr_shield: 1.06, tr_beast: 1.32,
   kt_crab: 1.0, kt_thrower: 1.133, kt_giant: 1.212, kt_giant_l1: 1.212, kt_giant_l2: 1.212,   // 케흐트 사람 형태로 다시 지음 (딛는 걸음: 보폭 ÷ 딛는 비율)
   gd_giant: 1.27,   // 그리다 설산 거인 (혼자 크게 그린다 → 병종 공용 값 대신 모델 값)
+  en_mite: 1.2, en_spitter: 0.7, en_carapace: 0.9375, en_hiveMother: 1.0, en_festKing: 1.2, en_leech: 1.2, en_maw: 1.2, en_brood: 0.9375, en_abyss: 1.0,   // 5.64 결정 군체·허기 무리 (보폭 ÷ 딛는 비율)
   // 5.11 오염된 심층족: 같은 몸에 뿌리만 덮었으니 원래 값을 그대로 쓴다
   cd_worm: 0.61, cd_spitter: 0.68, cd_digger: 1.15, cd_eggsac: 0.73,
-  cd_jaw: 0.95, cd_thrower: 0.95, cd_trapper: 0.87, cd_maw: 1.91,
-  cd15_maw: 1.91, cd15_bog: 1.29, cd15_digger: 1.15, cd15_colossus: 1.15,
+  cd_jaw: 1.2, cd_thrower: 0.7, cd_trapper: 0.9375, cd_maw: 0.9375,
+  cd15_maw: 0.9375, cd15_bog: 1.29, cd15_digger: 1.15, cd15_colossus: 1.15,
   cd_tendril: 0.53, cd_inker: 0.51, cd_bog: 1.29,
   cd_swallower: 0.61, cd_blackMother: 0.73,
   // 5.26 사람 쪽 보행기 다시 지음: 딛는 걸음으로 바꿔 발이 미끄러지지 않게 (모델에서 잰 값)

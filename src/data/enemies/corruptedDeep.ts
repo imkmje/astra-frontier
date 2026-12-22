@@ -81,7 +81,7 @@ const units: UnitDef[] = [
   {
     id: 'cd_jaw',
     name: '미친 송곳턱',
-    description: '허기를 참지 못하게 된 사냥 짐승. 아주 빠르게 달려들어 물어뜯고, 문 만큼 제 상처를 메웁니다.',
+    description: '허기를 참지 못하게 된 심층 사냥꾼. 아주 빠르게 달려들어 물어뜯고, 문 만큼 제 상처를 메웁니다.',
     side: 'enemy', tags: [...CD, 'light'], cost: { alloy: 0, ether: 0 }, buildTime: 0, unlockLevel: 1,
     stats: { maxHp: 260, armor: 0, moveSpeed: 96, attackDamage: 18, attackCooldown: 0.6, attackRange: 100, sightRange: 260, lifesteal: 0.15 },
     projectile: { style: 'bullet', speed: 760, color: BLOOD, trailLength: 6, splashRadius: 0 },
@@ -103,7 +103,7 @@ const units: UnitDef[] = [
   {
     id: 'cd_trapper',
     name: '미친 덫거미',
-    description: '끈끈한 실을 쏘아 병력을 0.6초 묶는 거미 짐승. 묶인 사이 무리가 몰려듭니다.',
+    description: '끈끈한 실을 쏘아 병력을 0.6초 묶는 납작한 심층 생물. 묶인 사이 무리가 몰려듭니다.',
     side: 'enemy', tags: [...CD, 'heavy'], cost: { alloy: 0, ether: 0 }, buildTime: 0, unlockLevel: 1,
     stats: { maxHp: 560, armor: 2, moveSpeed: 46, attackDamage: 22, attackCooldown: 2.2, attackRange: 160, sightRange: 260 },
     projectile: { style: 'tracer', speed: 700, color: '#ffb0a0', trailLength: 12, splashRadius: 0, stun: 0.6 },

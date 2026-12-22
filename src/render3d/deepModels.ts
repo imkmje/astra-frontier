@@ -2,14 +2,15 @@
  * 5.5 심층족 전용 모양. 사람 몸이 아닌 땅속·심해 괴물.
  * 5.10 전면 개편: 태블릿에서 작게 보여도 사령관마다 한눈에 갈리도록 실루엣과 색을 나눴다.
  * - 오드라(굴의 어미): 황토빛 돌 갑판(각진 면) + 갑판 틈의 금빛. 낮고 둥글고 묵직한 굴 파는 짐승.
- * - 크쉬르(매복 사냥꾼): 검붉은 갑각 + 잉걸불 주황빛. 무릎이 몸보다 높은 긴 다리, 앞으로 벌어지는 겹턱, 등가시.
+ * - 크쉬르(매복 사냥꾼): 검붉은 가죽 + 잉걸불 주황빛. 뿔과 엄니가 달린 네발 사냥짐승 (5.62, models/kshir.ts).
  * - 우르샤(심해 촉수): 짙은 남빛 매끈한 살 + 얼음빛 발광. 큰 눈, 굽이치는 촉수, 떠 있는 듯한 몸.
  * 앞이 +x, 위가 +y. 크기는 굽는 단계에서 병종 크기에 맞춘다(위에서 본 가장 긴 폭 기준).
  * 걸음·자세가 바뀌어도 부품 수와 분할 수는 늘 같아야 자세 사이를 섞을 수 있다 (ph 는 위치·각도에만 쓴다).
  * 재질은 모두 userData.kit 를 달아 사령관 고유 색을 지킨다. 정점 색은 굽는 단계의 명암 칠하기가 덮어쓰므로 색은 재질 색으로 준다.
  */
 import * as THREE from 'three';
-import { ATTACK_POSE, IDLE_POSE, chitin, gait, glowMat, idlePhase, lit, mesh } from './frontierModels';
+import { ATTACK_POSE, IDLE_POSE, gait, glowMat, idlePhase, lit, mesh } from './frontierModels';
+import { KSHIR_BEASTS } from './models/kshir';
 import { frontPlate, frontPoint, frontRib, shieldBody, shieldRim, type ShieldForm } from './shieldKit';
 
 type Build = (ph: number) => THREE.Group;
@@ -21,7 +22,6 @@ const keep = <T extends THREE.Material>(m: T): T => { m.userData.kit = true; ret
 const skin = (hex: number, rough = 0.35) => keep(new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: 0.05 }));
 /** 돌 갑판: 각진 면(flatShading) → 명암 칠하기가 면마다 밝기를 달리해 깎은 돌처럼 보인다 */
 const stone = (hex: number) => keep(new THREE.MeshStandardMaterial({ color: hex, roughness: 0.88, metalness: 0.02, flatShading: true }));
-const shell = (hex: number) => keep(chitin(hex));
 const glow = (hex: number, k = 2.4) => keep(glowMat(hex, k));
 const ell = (sx: number, sy: number, sz: number, w = 12, h = 8) => new THREE.SphereGeometry(1, w, h).scale(sx, sy, sz);
 /** 반구 껍질(위쪽 반) */
@@ -230,109 +230,11 @@ const odrMouth: Build = (ph) => {
   return g;
 };
 
-/* ═════════════ 크쉬르: 검붉은 갑각, 잉걸불 주황빛 ═════════════ */
-const KSH = { shell: 0x2a1210, red: 0x8c2a1a, bone: 0xd8bc94, glow: 0xff6a22 };
-const kshMats = () => ({ sh: shell(KSH.shell), rd: shell(KSH.red), bn: skin(KSH.bone, 0.45), gl: glow(KSH.glow, 1.8) });
-type KshMats = ReturnType<typeof kshMats>;
-/** 등가시 줄: 밑동은 갑각, 끝에 잉걸불 */
-function backSpines(g: THREE.Object3D, m: KshMats, pts: Array<[number, number, number]>, tilt: number): void {
-  for (const [x, y, len] of pts) {
-    spike(g, V(x, y, 0), V(-tilt, 1, 0), len, len * 0.16, m.sh, 5);
-    g.add(lit(ell(len * 0.1, len * 0.16, len * 0.1, 5, 4), m.gl, x - tilt * len * 0.8 / Math.hypot(1, tilt), y + len * 0.8 / Math.hypot(1, tilt), 0));
-  }
-}
 /** 낫 같은 턱 한 짝 (뿌리 → 바깥으로 휘었다가 끝이 안으로) */
 function mandible(g: THREE.Object3D, root: V3, len: number, open: number, s: number, r: number, mat: THREE.Material): void {
   const z0 = Math.abs(root.z);
   tube(g, [root, V(root.x + len * 0.4, root.y + len * 0.03, s * (z0 + len * (0.12 + open * 0.45))), V(root.x + len * 0.8, root.y, s * (z0 + len * (0.08 + open * 0.4))), V(root.x + len, root.y - len * 0.04, s * (z0 * 0.5 + len * open * 0.25))], (t) => r * (1 - t * 0.85), mat, 6, 8, 0.7);
 }
-
-/** 송곳턱: 허리가 잘록한 날랜 사냥 벌레. 머리 앞에 겹으로 벌어지는 낫턱(큰 턱 + 안쪽 작은 턱), 등에 짧은 가시 */
-const kshJaw: Build = (ph) => {
-  const g = new THREE.Group(), m = kshMats();
-  const y = 0.5 + Math.abs(sw(ph, 0.03, 2));
-  g.add(mesh(ell(0.55, 0.24, 0.3), m.sh, -0.6, y + 0.08, 0).rotateZ(0.12));    // 배
-  g.add(mesh(ell(0.3, 0.2, 0.22), m.rd, 0.05, y, 0));                          // 가슴
-  g.add(mesh(ell(0.26, 0.18, 0.26), m.sh, 0.45, y - 0.02, 0));                 // 머리
-  for (const s of [-1, 1]) g.add(lit(ell(0.06, 0.05, 0.05, 6, 4), m.gl, 0.6, y + 0.1, s * 0.13));
-  const open = 0.25 + Math.abs(sw(ph, 0.25, 2));
-  for (const s of [-1, 1]) {
-    mandible(g, V(0.62, y - 0.03, s * 0.12), 1.0, open, s, 0.11, m.bn);
-    mandible(g, V(0.62, y - 0.08, s * 0.06), 0.55, open * 0.6, s, 0.06, m.rd);
-  }
-  backSpines(g, m, [[0.05, y + 0.15, 0.32], [-0.35, y + 0.22, 0.38], [-0.7, y + 0.24, 0.34], [-1.0, y + 0.16, 0.26]], 0.7);
-  legPairs(g, ph, [[0.2, 0.75, y - 0.02, 0.12, 0.7], [0.05, 0.05, y - 0.02, 0.14, 0.8], [-0.1, -0.7, y - 0.02, 0.12, 0.72]], 0.5, 0.12, 0.035, m.sh, 0.22, 5);
-  return g;
-};
-
-/** 가시 투척꾼: 등에 부채처럼 펼친 긴 가시 다발(끝마다 잉걸불), 들어 올린 꼬리 끝에 던질 가시 하나 */
-const kshThrower: Build = (ph) => {
-  const g = new THREE.Group(), m = kshMats();
-  const y = 0.6 + Math.abs(sw(ph, 0.03, 2));
-  g.add(mesh(ell(0.5, 0.3, 0.36), m.sh, -0.1, y + 0.05, 0));
-  g.add(mesh(ell(0.26, 0.2, 0.24), m.rd, 0.45, y, 0));
-  for (const s of [-1, 1]) g.add(lit(ell(0.05, 0.045, 0.045, 6, 4), m.gl, 0.66, y + 0.08, s * 0.11));
-  for (const s of [-1, 1]) mandible(g, V(0.62, y - 0.05, s * 0.08), 0.35, 0.15, s, 0.04, m.bn);
-  // 가시 부채: 등 가운데서 위·뒤로, 좌우로 펼쳐진다
-  const quiver = sw(ph, 0.06, 2);
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 6 - 0.5) * 1.6, len = 1.0 - Math.abs(a) * 0.25;
-    const base = V(-0.15, y + 0.25, Math.sin(a) * 0.12), dir = V(-0.55, Math.cos(a), Math.sin(a) * 0.9 + quiver);
-    spike(g, base, dir, len, 0.05, m.sh, 5);
-    const tip = base.clone().addScaledVector(dir.normalize(), len * 0.82);
-    g.add(lit(ell(0.045, 0.1, 0.045, 5, 4), m.gl, tip.x, tip.y, tip.z));
-  }
-  // 꼬리: 뒤에서 위로 말려 올라와 앞을 겨누고, 끝에 빛나는 가시
-  const lift = sw(ph, 0.05, 1);
-  tube(g, [V(-0.55, y + 0.05, 0), V(-0.95, y + 0.35, 0), V(-0.95, y + 0.85 + lift, 0), V(-0.7, y + 1.1 + lift, 0)], (t) => 0.11 - t * 0.07, m.rd, 7, 10);
-  spike(g, V(-0.7, y + 1.1 + lift, 0), V(1, 0.15, 0), 0.4, 0.06, m.gl, 5, true);
-  legPairs(g, ph, [[0.3, 0.85, y - 0.05, 0.14, 0.72], [0.1, 0.1, y - 0.05, 0.16, 0.82], [-0.15, -0.7, y - 0.05, 0.14, 0.74]], 0.5, 0.12, 0.038, m.sh, 0.22, 5);
-  return g;
-};
-
-/** 덫꾼: 납작한 숨은 거미. 둥근 배에 잉걸불 무늬, 이마에 눈 여섯, 무릎이 높이 솟은 긴 다리 여덟 */
-const kshTrapper: Build = (ph) => {
-  const g = new THREE.Group(), m = kshMats();
-  const y = 0.55 + Math.abs(sw(ph, 0.02, 2));
-  g.add(mesh(ell(0.4, 0.2, 0.36), m.sh, 0.3, y, 0));
-  g.add(mesh(ell(0.6, 0.45, 0.55, 14, 10), m.rd, -0.55, y + 0.18, 0));
-  // 배 무늬: 잉걸불 갈매기 셋 + 실젖
-  for (let i = 0; i < 3; i++) for (const s of [-1, 1]) {
-    const gx = -0.3 - i * 0.25, b = lit(ell(0.05, 0.03, 0.2, 5, 3), m.gl, gx, y + 0.62 - i * 0.05, s * 0.1); b.rotation.y = s * 0.7; g.add(b);
-  }
-  g.add(lit(ell(0.08, 0.08, 0.08, 6, 4), m.gl, -1.12, y + 0.15, 0));
-  for (let i = 0; i < 6; i++) g.add(lit(ell(0.04, 0.04, 0.04, 5, 4), m.gl, 0.62 - (i % 2) * 0.06, y + 0.12 + (i % 2) * 0.05, (Math.floor(i / 2) - 1) * 0.08));
-  for (const s of [-1, 1]) spike(g, V(0.68, y - 0.05, s * 0.07), V(0.3, -1, 0), 0.22, 0.04, m.bn, 4);
-  legPairs(g, ph, [[0.5, 1.15, y, 0.2, 0.55], [0.38, 0.6, y, 0.24, 0.95], [0.22, -0.15, y, 0.24, 0.98], [0.08, -0.85, y, 0.2, 0.7]], 0.65, 0.15, 0.04, m.sh, 0.2, 5);
-  return g;
-};
-
-/** 아귀: 머리 전체가 네 겹 꽃잎처럼 앞으로 벌어지는 턱인 큰 사냥 괴수. 목구멍엔 잉걸불, 등에 높은 가시 줄 */
-const kshMaw: Build = (ph) => {
-  const g = new THREE.Group(), m = kshMats();
-  const y = 1.05 + Math.abs(sw(ph, 0.04, 2));
-  g.add(mesh(ell(0.85, 0.5, 0.6), m.sh, -1.0, y + 0.12, 0).rotateZ(0.1));    // 배
-  g.add(mesh(ell(0.62, 0.48, 0.58), m.rd, -0.1, y, 0));                       // 가슴
-  g.add(mesh(ell(0.45, 0.45, 0.5), m.sh, 0.45, y, 0));                        // 목
-  // 겹턱: 위턱이 크게 들리고 아래턱은 낮게 깔린다. 두 턱 가장자리에 이빨 고리, 안쪽엔 낫턱 한 쌍, 가운데 잉걸불 목구멍
-  const open = 0.6 + Math.abs(sw(ph, 0.2, 1));
-  const hinge = V(0.65, y + 0.05, 0);
-  g.add(lit(ell(0.55, 0.3, 0.45, 12, 8), m.gl, 1.05, y + 0.02, 0));
-  for (const top of [true, false]) {
-    const jaw = new THREE.Group(); jaw.position.copy(hinge); jaw.rotation.x = top ? 0 : Math.PI; g.add(jaw);
-    const leaf = new THREE.Group(); leaf.rotation.z = top ? open : 0.06 + open * 0.08; jaw.add(leaf);
-    // 오목한 껍데기 판 (볼록한 쪽이 바깥)
-    leaf.add(mesh(dome(1.05, top ? 0.42 : 0.3, 0.72, 12, 4), m.rd, 0.8, 0.04, 0));
-    for (let i = 0; i < 7; i++) {
-      const a = (i / 6 - 0.5) * 2.4;
-      spike(leaf, V(0.8 + Math.cos(a) * 0.92, 0.06, Math.sin(a) * 0.62), V(-0.15 * Math.cos(a), -1, -0.15 * Math.sin(a)), 0.34 - Math.abs(a) * 0.08, 0.07, m.bn, 4);
-    }
-  }
-  for (const s of [-1, 1]) mandible(g, V(0.75, y - 0.05, s * 0.35), 1.05, 0.35 + open * 0.25, s, 0.1, m.bn);
-  backSpines(g, m, [[0.2, y + 0.4, 0.7], [-0.25, y + 0.42, 0.85], [-0.7, y + 0.5, 0.8], [-1.15, y + 0.5, 0.65], [-1.6, y + 0.4, 0.45]], 0.8);
-  legPairs(g, ph, [[0.2, 1.1, y - 0.1, 0.4, 1.35], [-0.15, -0.1, y - 0.1, 0.45, 1.55], [-0.5, -1.2, y - 0.1, 0.4, 1.35]], 0.9, 0.25, 0.08, m.sh, 0.45, 6);
-  return g;
-};
 
 /* ═════════════ 우르샤: 짙은 남빛 매끈한 살, 얼음빛 발광 ═════════════ */
 const URS = { skin: 0x24456e, dark: 0x0e2038, belly: 0x8aa6c0, fin: 0x3a6a96, glow: 0xa8ecff, white: 0xe8f6ff };
@@ -865,7 +767,7 @@ const trsStake: Build = (ph) => {
 
 export const DEEP_MODELS: Record<string, Build> = {
   odr_worm: odrWorm, odr_spitter: odrSpitter, odr_digger: odrDigger, odr_eggsac: odrEggsac, odr_mouth: odrMouth,
-  ksh_jaw: kshJaw, ksh_thrower: kshThrower, ksh_trapper: kshTrapper, ksh_maw: kshMaw,
+  ksh_jaw: KSHIR_BEASTS.jaw, ksh_thrower: KSHIR_BEASTS.thrower, ksh_trapper: KSHIR_BEASTS.trapper, ksh_maw: KSHIR_BEASTS.maw,
   urs_tendril: ursTendril, urs_inker: ursInker, urs_bog: ursBog, urs_eye: ursEye, urs_tentacle: ursTentacle,
   tr_slinger: trsSlinger, tr_shield: trsShield, tr_beast: trsBeast, tr_stake: trsStake,
   // 11장 닻 둘레에서 새어 나온 굶주림의 촉수: 우르샤 촉수 모양을 빌린다
@@ -873,7 +775,7 @@ export const DEEP_MODELS: Record<string, Build> = {
   // 5.11 미친 심층 무리: 같은 모양을 굶주림 색으로
   cd_worm: corrupt(odrWorm, 101, 4), cd_spitter: corrupt(odrSpitter, 102), cd_digger: corrupt(odrDigger, 103, 7),
   cd_eggsac: corrupt(odrEggsac, 104, 6), cd_mouth: corrupt(odrMouth, 105, 6),
-  cd_jaw: corrupt(kshJaw, 106, 4), cd_thrower: corrupt(kshThrower, 107, 4), cd_trapper: corrupt(kshTrapper, 108, 5), cd_maw: corrupt(kshMaw, 109, 7),
+  cd_jaw: corrupt(KSHIR_BEASTS.jaw, 106, 4), cd_thrower: corrupt(KSHIR_BEASTS.thrower, 107, 4), cd_trapper: corrupt(KSHIR_BEASTS.trapper, 108, 5), cd_maw: corrupt(KSHIR_BEASTS.maw, 109, 7),
   cd_tendril: corrupt(ursTendril, 110, 4), cd_inker: corrupt(ursInker, 111, 4), cd_bog: corrupt(ursBog, 112, 6), cd_eye: corrupt(ursEye, 113, 4),
   cd_tentacle: corrupt(ursTentacle, 114, 6),
   // 뿌리 구조물·보스
@@ -882,7 +784,7 @@ export const DEEP_MODELS: Record<string, Build> = {
   cd_blackMother: corrupt(odrEggsac, 122, 9, backRoots(6, 0.8, 122)),
   cd_tangle: rootTangle, cd_rootHeart: rootHeart,
   // 15~16장 보스 연전의 뿌리 짐승 (data/enemies/corruptedDeepCh15.ts)
-  cd15_maw: corrupt(kshMaw, 131, 9, backRoots(5, 0.7, 131)),
+  cd15_maw: corrupt(KSHIR_BEASTS.maw, 131, 9, backRoots(5, 0.7, 131)),
   cd15_bog: corrupt(ursBog, 132, 9, backRoots(5, 0.7, 132)),
   cd15_digger: corrupt(odrDigger, 133, 9, backRoots(6, 0.7, 133)),
   cd15_core: rootCluster,

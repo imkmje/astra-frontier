@@ -8,7 +8,7 @@ const units: UnitDef[] = [
   {
     id: 'en_mite',
     name: '결정 진드기',
-    description: '바닥을 기어 다니며 떼로 덤비는 작은 군체. 빠르지만 아주 약합니다.',
+    description: '결정 낫으로 땅을 짚고 내달리며 떼로 덤비는 작은 군체. 빠르지만 아주 약합니다.',
     side: 'enemy',
     tags: ['light'],
     cost: { alloy: 0, ether: 0 },
