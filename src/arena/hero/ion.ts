@@ -6,8 +6,8 @@ import type { Mats } from './velo';
 import type { Moves } from './actor';
 
 export function ion(f: Forge, m: Mats): void {
-  const bolt = { freq: 5.5, w: 0.03, color: 0x4ff0dc, glow: 5, spread: 0.55, dark: 0.7 };
-  const night = m({ color: 0x0a0f16, kind: 'void', rough: 0.22, metal: 0.4, freq: 20, bump: 0.5, crack: bolt }), shell = m({ color: 0x121a26, kind: 'void', rough: 0.14, metal: 0.7, freq: 30, bump: 0.4, coat: 1 }), edge = m({ color: 0x66f7ea, kind: 'glow', glow: 3.4 }), white = m({ color: 0xe6fffb, kind: 'glow', glow: 6 }), glass = m({ color: 0x9ff8ee, kind: 'glow', glow: 1.7, opacity: 0.5 });
+  const bolt = { freq: 5.5, w: 0.03, color: 0x3fe0d0, glow: 2.4, spread: 0.45, dark: 0.7 };
+  const night = m({ color: 0x0a0f16, kind: 'void', rough: 0.22, metal: 0.4, freq: 20, bump: 0.5, crack: bolt }), shell = m({ color: 0x121a26, kind: 'void', rough: 0.14, metal: 0.7, freq: 30, bump: 0.4, coat: 1 }), edge = m({ color: 0x66f7ea, kind: 'glow', glow: 2 }), white = m({ color: 0xe6fffb, kind: 'glow', glow: 3.6 }), glass = m({ color: 0x9ff8ee, kind: 'glow', glow: 0.8, opacity: 0.4 });
   const T = { w: 0.0045, h: 0.001, mat: edge }, P = { mat: shell, trim: T, th: 0.012 }; f.suit(night, night); const K = new Kit(f), g = f.fig;
   K.chest({ ...P, pec: 0.022, ridge: 0, out: [[0, 0.5], [0.04, 0.56], [0.12, 0.6], [0.165, 0.5], [0.2, 0.38], [0.15, 0.3], [0.07, 0.28], [0.03, 0.36], [0, 0.4]] }); K.spine({ ...P, out: [[0, 0.62], [0.06, 0.58], [0.14, 0.56], [0.17, 0.44], [0.1, 0.32], [0.03, 0.22], [0, 0.08]] });
   f.part(sweep([[0, 1.36, 0.155], [0, 1.27, 0.135], [0, 1.16, 0.115]], [[0.004, 0.012], [0.008, 0.02], [0.002, 0.006]], { seg: 14, up: [0, 0, 1] }), white, 'spine_02');
@@ -38,6 +38,6 @@ export const ionMoves: Moves = {
     ion_mark: { keys: [[0, 'spellIn', 0.1], [0.2, 'spellShoot', 0], [0.34, 'kneel', 0.7], [0.7, 'kneel', 0.8], [1.1, 'swordIdle', 0]], heat: () => 2 },
     ult: { whole: true, keys: [[0, 'swordDash', 0.1], [0.2, 'swordDash', 0.45], [2.8, 'swordDash', 0.6], [3.0, 'jumpLand', 0.1], [3.3, 'jumpLand', 0.3], [3.75, 'jumpLand', 1.1]], sway: (t) => ({ yaw: t < 2.9 ? t * 15 : 0 }), trail: [[0.1, 3]], heat: () => 3 },
   },
-  clothLooks: [{ color: 0x0b131d, kind: 'void', rough: 0.4, metal: 0.2, freq: 18, bump: 0.5, crack: { freq: 3.4, w: 0.02, color: 0x4ff0dc, glow: 4, spread: 0.6, dark: 0.8 } }],
+  clothLooks: [{ color: 0x0b131d, kind: 'void', rough: 0.4, metal: 0.2, freq: 18, bump: 0.5, crack: { freq: 3.4, w: 0.02, color: 0x3fe0d0, glow: 1.8, spread: 0.45, dark: 0.8 } }],
   cloth: [{ bone: 'spine_03', look: 0, len: 1.12, rows: 10, flare: 2.1, wind: 1.3, stiff: 0.1, drop: [0, -1, -0.2], hem: (u) => 0.7 + 0.3 * Math.abs(Math.sin(u * 8.2 + 0.5)), top: [[-0.21, 1.5, -0.09], [-0.14, 1.515, -0.14], [-0.05, 1.52, -0.17], [0.05, 1.52, -0.17], [0.14, 1.515, -0.14], [0.21, 1.5, -0.09]] }],
 };

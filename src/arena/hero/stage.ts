@@ -1,9 +1,9 @@
 /** 영웅 모형 하나를 살아 움직이는 물체로: 재질·뼈·그물을 묶는다 */
 import * as THREE from 'three';
 import type { Figure } from './rig';
-import type { Live } from './paint';
+import type { Live, Look } from './paint';
 
-export interface Suit { fig: Figure; geo: THREE.BufferGeometry; mats: (live: Live) => THREE.Material[]; tris: number }
+export interface Suit { fig: Figure; geo: THREE.BufferGeometry; mats: (live: Live) => THREE.Material[]; tris: number; looks?: Look[] }
 export interface Doll { root: THREE.Group; mesh: THREE.SkinnedMesh; bones: THREE.Bone[]; live: Live }
 
 export function dollOf(s: Suit, live: Live): Doll {

@@ -13,6 +13,7 @@ import { teres, teresMoves } from './teres';
 import { zarkan, zarkanMoves } from './zarkan';
 import { exma, exmaMoves } from './exma';
 import { bran, branMoves } from './bran';
+import { SOLDIERS } from './soldiers';
 import { velo, veloMoves, type Mats } from './velo';
 
 export interface Design { frame: Frame; build: (f: Forge, m: Mats) => void; moves: Moves; /** 화면 속 키(m) */ tall: number }
@@ -27,12 +28,14 @@ export const DESIGNS: Record<string, Design> = {
   exm_hero: { frame: { sex: 'f', bones: { thigh: [1.1, 0.96], calf: [1.12, 0.96], upperarm: [1.06, 1], lowerarm: [1.04, 0.95] } }, build: exma, moves: exmaMoves, tall: 9.9 },
   brn_colossus: { frame: { bones: { clavicle: [1.35, 1.1], upperarm: [0.95, 1], lowerarm: [1.02, 1], thigh: [0.82, 1], calf: [0.86, 1], neck_01: [0.55, 1], Head: [1, 0.7] } }, build: bran, moves: branMoves, tall: 11.6 },
 };
+/** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
+export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];
 const made = new Map<string, Suit>();
 /** 한 벌을 짓는다 (한 번 지으면 나눠 쓴다) */
 export function suitOf(R: Rig, id: string, fine = 1): Suit {
   const key = `${id}|${fine}`, old = made.get(key); if (old) return old;
-  const D = DESIGNS[id], fig = figureOf(R, D.frame), looks: Array<[THREE.Material, Look]> = [], f = new Forge(fig, fine);
+  const D = designOf(id), fig = figureOf(R, D.frame), looks: Array<[THREE.Material, Look]> = [], f = new Forge(fig, fine);
   D.build(f, (l) => { const m = new THREE.MeshBasicMaterial(); looks.push([m, l]); return m; });
   const { geo, mats, tris } = f.done(), order = mats.map((m) => looks.find(([q]) => q === m)![1]);
-  const s: Suit = { fig, geo, tris, mats: (live: Live) => order.map((l) => paint(l, live)) }; made.set(key, s); return s;
+  const s: Suit = { fig, geo, tris, looks: order, mats: (live: Live) => order.map((l) => paint(l, live)) }; made.set(key, s); return s;
 }

@@ -1075,7 +1075,7 @@ export class UnitLayer {
     if (!k) {
       let c = classify(def);
       // 4.47 영웅 기사: 보병이지만 세 명 한 조가 아니라 한 명을 크게
-      if (SOLO_UNITS.has(def.id) && c.kind === 'soldier') c = { ...c, kind: 'walker' };
+      if ((SOLO_UNITS.has(def.id) || bodyMotion.set?.owns?.(def.id)) && c.kind === 'soldier') c = { ...c, kind: 'walker' };
       const own = this.owner(def.id);
       k = { ...c, livery: c.variant === 'enemy' ? DEFAULT_LIVERY : (own && LIVERIES[own]) || DEFAULT_LIVERY, sig: def.id in UPGRADED ? `um:${def.id}` : def.id in SHIP_UNITS && c.variant !== 'enemy' ? `ship:${def.id}` : def.id in TURRET_UNITS ? `tur:${def.id}` : def.visual.kit && c.variant === 'enemy' ? `${ENEMY_KIT}${def.visual.kit}${def.visual.tone ? `:${def.visual.tone}` : ''}` : def.id in COMMANDER_MODELS || def.id in DEFENSE_MODELS ? `um:${def.id}` : def.id in SIGNATURES ? def.id : c.kind === 'soldier' && own && own in SOLDIER_SIGS && c.variant !== 'enemy' ? `cmd:${own}` : '' };
       this.kindCache.set(def.id, k);

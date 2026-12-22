@@ -18,6 +18,11 @@ class BloomOnly extends UnrealBloomPass {
     const hp = this.materialHighPassFilter;
     hp.fragmentShader = hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', 'vec4 texel = texture2D( tDiffuse, vUv ); if (!(dot(texel.rgb, vec3(1.0)) < 1e4)) texel = vec4(0.0);');
   }
+  /** 번질 빛의 밝기에 상한을 둔다 (아레나만 쓴다): 폭발 하나가 화면을 하얗게 덮거나 번짐의 네모난 끝이 드러나지 않는다 */
+  cap(max: number, strength: number): void {
+    const hp = this.materialHighPassFilter; this.strength = strength;
+    hp.fragmentShader = hp.fragmentShader.replace('texel = vec4(0.0);', `texel = vec4(0.0); texel.rgb *= ${max.toFixed(2)} / max(${max.toFixed(2)}, max(texel.r, max(texel.g, texel.b)));`); hp.needsUpdate = true;
+  }
   /** 빛 번짐은 흐릿해도 티가 안 나므로 낮은 해상도로 계산한다 */
   setSize(w: number, h: number): void { super.setSize(Math.max(1, Math.round(w * this.part)), Math.max(1, Math.round(h * this.part))); }
   private readonly fs = new FullScreenQuad();

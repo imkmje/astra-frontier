@@ -27,6 +27,7 @@
 | hdri/horn-koppe_snow, mossy_forest, kiara_9_dusk, industrial_sunset_02, kloofendal_misty_morning, mpumalanga_veld (지도별 하늘 빛, 1k) | Poly Haven | CC0 | https://polyhaven.com/hdris |
 | mechs/leela, mike, george (보행 기계 모델·동작, 'Animated Mech Pack' Flat Colors glTF) | Quaternius | CC0 | https://quaternius.com/packs/animatedmech.html |
 | humans/ual.bin (영웅 사람형 몸·동작: 'Universal Animation Library' 1·2 의 마네킹 몸을 줄이고 필요한 자세만 구움, scripts/models/bakeHumans.mjs) | Quaternius | CC0 | https://quaternius.com/packs/universalanimationlibrary.html |
+| arena/rig.bin, troops.bin (아레나 영웅·병사의 뼈대와 동작 38가지: 'Universal Animation Library' 1·2. 갑옷·무기 모양은 직접 만듦, scripts/models/bakeArenaTroops.mjs) | Quaternius | CC0 | https://quaternius.com/packs/universalanimationlibrary.html |
 | hdri/dry_cracked_lake_1k.hdr (하늘 빛) | Poly Haven | CC0 | https://polyhaven.com/a/dry_cracked_lake |
 | audio/menu_theme.mp3 (메뉴 배경음 「Eclipse Legion」, 112kbps 로 다시 압축·앞뒤 부드럽게) | Vitalezzz | CC0 | https://opengameart.org/content/eclipse-legion |
 | audio/battle_1.mp3 (전투 배경음 「The Final Frontier」, 96kbps·소리 크기 맞춤) | Vitalezzz | CC0 | https://opengameart.org/content/the-final-frontier |

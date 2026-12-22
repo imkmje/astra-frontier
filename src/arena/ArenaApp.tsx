@@ -11,6 +11,7 @@ import { BEASTS, LEVELS, atFountain, bodyOf, buy, canShop, inSky, kindOf, seen, 
 import { createArena, towersLeft } from './sim';
 import { ArenaView, SIGHTS, savedSight, type Sight } from './view';
 import { arenaTally } from '../store/arenaRecords';
+import { Showcase } from './hero/showcase';
 import { logOf, readArenaLogs, recordArena, syncArena } from './record';
 
 const face = (k: string) => `./portraits/${k}.webp`;
@@ -37,6 +38,7 @@ export function ArenaApp() {
 
 function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setHero: (k: HeroKey) => void; level: Level; setLevel: (l: Level) => void; onStart: () => void }) {
   const h = HEROES[hero];
+  const stage = useRef<Showcase | null>(null);
   const [logs, setLogs] = useState(readArenaLogs);
   const [list, setList] = useState(false);
   const [news, setNews] = useState(false);
@@ -61,14 +63,15 @@ function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setH
             </button>
           ))}
         </div>
+        <Podium hero={hero} stage={stage} />
         <section className="ar-info" style={vars({ '--hero': h.color })}>
           <p>{h.blurb}</p>
           <ul>
             {h.skills.map((s, i) => (
-              <li key={s.id}>
+              <li key={s.id}><button aria-label={`${s.name} 시범 보기`} onClick={() => { sfx.ui('select'); stage.current?.play(i === 3 ? 'ult' : s.icon); }}>
                 <SkillIcon id={s.icon} size={ICON} />
-                <div><b>{s.name}</b><small>{i === 3 ? '궁극기, ' : ''}레벨 {UNLOCK[i]}부터, {AIM_WORD[s.aim]}, 대기 {s.cd}초</small><span>{s.desc}</span></div>
-              </li>
+                <span className="ar-sk"><b>{s.name}</b><small>{i === 3 ? '궁극기, ' : ''}레벨 {UNLOCK[i]}부터, {AIM_WORD[s.aim]}, 대기 {s.cd}초</small><span>{s.desc}</span></span>
+              </button></li>
             ))}
           </ul>
           <div className="ar-level" role="radiogroup" aria-label="난이도">{(Object.keys(LEVELS) as Level[]).map((l) => <button key={l} role="radio" aria-checked={l === level} className={l === level ? 'on' : ''} onClick={() => { sfx.ui('select'); setLevel(l); }}>{LEVELS[l].name}</button>)}<span>{LEVELS[level].note}</span></div>
@@ -101,6 +104,21 @@ function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setH
         </div></div>
       )}
     </main>
+  );
+}
+
+/** 가운데 입체 무대. 입체 화면을 못 쓰면 초상화를 보여 준다 */
+function Podium({ hero, stage }: { hero: HeroKey; stage: { current: Showcase | null } }) {
+  const cv = useRef<HTMLCanvasElement>(null), [up, setUp] = useState(false), x = useRef<number | null>(null), h = HEROES[hero];
+  useEffect(() => { if (!canUse3D() || !cv.current) return; let s: Showcase; try { s = new Showcase(cv.current); } catch { return; } s.onReady = () => setUp(true); stage.current = s; return () => { stage.current = null; s.dispose(); }; }, [stage]);
+  useEffect(() => { stage.current?.show(h.unitId, h.color); }, [h, stage]);
+  const end = () => { x.current = null; stage.current?.grab(false); };
+  return (
+    <div className="ar-podium" style={vars({ '--hero': h.color })}>
+      {!up && <img src={face(hero)} alt="" draggable={false} />}
+      <canvas ref={cv} aria-label={`${h.name} 입체 모습. 끌면 돌아갑니다`} onPointerDown={(e) => { x.current = e.clientX; e.currentTarget.setPointerCapture(e.pointerId); stage.current?.grab(true); }} onPointerMove={(e) => { if (x.current === null) return; stage.current?.drag(e.clientX - x.current); x.current = e.clientX; }} onPointerUp={end} onPointerCancel={end} />
+      <div><h2>{h.name}</h2><p>{h.role}</p></div>
+    </div>
   );
 }
 

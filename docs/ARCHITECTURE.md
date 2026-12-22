@@ -67,6 +67,8 @@ src/ui/          React 화면 (버튼·HUD). 캔버스 그리기는 engine/rende
 - `audio.ts` 스킬·상황 소리. 규칙은 `cue()` 로 이름만 `ArenaState.cues` 에 적고 화면이 낸다. 새 스킬을 만들면 `SKILL_SOUND` 에도 한 줄 넣는다(시험이 빠진 것을 잡는다).
 - `motions.ts` 영웅의 스킬·죽음 자세와 흐름. 자세는 `render3d/bodyMotion.ts` 가 이미 구운 공격 자세를 휘어(무릎은 두 마디로 풀어 발을 땅에 붙인다) 만들고, 자세 사이마다 이음 자세를 저절로 하나씩 더 굽는다. `bodyMotion.set` 은 아레나를 열 때만 켜지므로 본편 병력 그림은 그대로다. 켜져 있으면 공격 자세의 궤적 빛은 떼어 모든 자세의 구조를 같게 한다.
 - `citadel.ts` 본진·포탑 모형(단계별로 무너짐), `scenery.ts` 옛길·등불·유적·별문·들꽃, `shapes.ts` 둘이 함께 쓰는 모양 도구(물레·갈비·상자, 재질별 합치기). 재질 사진은 `public/assets3d/arena/` (Poly Haven CC0: marble_01, stone_wall_05, metal_plate_02, medieval_blocks_05 를 512px 로 줄임).
+- `hero/` 새 모형과 동작 (0.8.0). `rig.ts` 뼈대와 동작 38가지(`public/assets3d/arena/rig.bin`), `forge.ts`·`bits.ts`·`kit.ts` 갑옷을 깎는 도구, `paint.ts` 재질, `cloth.ts` 망토, `actor.ts` 동작 잇기, 영웅마다 파일 하나, `index.ts` 명단. `showcase.ts` 는 영웅 고르기 무대.
+- `hero/soldiers.ts` 병사 설계 → `scripts/models/bakeArenaTroops.mjs` 로 가볍게 줄여 `troops.bin` 에 굽는다 (**설계를 고치면 다시 구워야 한다**). `troops.ts` 가 동작을 표로 구워 같은 병사를 한 번에 그린다. `beasts.ts` 는 여섯 다리 괴수. `troupe.ts` 가 본편 그림 층의 `bodyMotion` 갈고리에 이들을 끼운다. 본편은 갈고리가 비어 있어 그대로다.
 - `items.ts` 아이템 · `grass.ts` 풀숲 모형 · `version.ts` 아레나만의 판 번호와 업데이트 기록(본편 번호와 따로 센다).
 - 시야: `look()` 이 0.1초마다 편마다 보이는 상대 uid 를 `vis` 에 적는다. 노리기(`seen`)·컴퓨터 판단·그리기가 모두 이것을 본다. 괴수는 엔진에 중립 편이 없어 `side: 'enemy'` 로 두되 `kind: 'beast'` 로 가려낸다(`living` 은 빼고 `preyOf` 는 넣는다).
 - 주소에 `?auto` 를 붙이면 내 영웅도 컴퓨터가 움직인다(시험용).
