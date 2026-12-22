@@ -19,6 +19,7 @@ import { solidOf } from '../engine/fieldWorks';
 import { FieldWorks3D, hasWorks } from './field/works';
 import { rockSkin } from './field/rocks';
 import { buildTerrainMesh, Heightfield, loadTerrainTextures, S, type DecalUniforms } from './terrain3d';
+import { thumpOf } from './heavyHit';
 import { UnitLayer, diveOffset, unitLook } from './units3d';
 import { HeroAuraLayer } from './heroAura';
 import { makeThumbs } from './thumbs';
@@ -1159,6 +1160,13 @@ export class Battle3D {
     this.frame++;
     const t0 = performance.now();
     this.units.update(state.units, (id) => unitById.get(id), this.ground, realTime, state.time);
+    // 5.59 묵직한 한 방: 화면 안에서 터졌을 때만 살짝 흔들린다 (겹쳐도 THUMP_MAX 까지)
+    const th = this.units.thump;
+    if (th.k > 0) {
+      const dx = th.x * 10 - cam.x, dy = th.z * 10 - cam.y;
+      if (Math.abs(dx) < vp.width / 2 / cam.zoom && Math.abs(dy) < vp.height / 2 / cam.zoom) this.kick = Math.max(this.kick, thumpOf(th.k));
+      th.k = 0;
+    }
     this.heroAura.update(state, this.units, this.ground, realTime);
     this.queueThumbs(state);
     if (!NO_VFX) this.vfx.update(state, this.ground, (who) => {

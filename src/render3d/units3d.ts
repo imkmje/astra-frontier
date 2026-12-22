@@ -49,6 +49,8 @@ import type { KitId } from './originKits';
 import { kitFor } from './originKits';
 import { bake, type BakedModel, type BakedPart } from './bake';
 import { buildMechPose, hasMech, SHOOT_POSE, type MechId } from './mechKit';
+import { LAND_AT } from '../data/attackMotion';
+import { HITCH_HOLD, hitchClock, JOLT_DUR, joltPush } from './heavyHit';
 import { bendModel, GEN_ATK_DUR, GEN_ATK_FRAME, GEN_ATK_STEPS, GEN_IDLE_FRAME, genAttackPick, hoverBob, idleWeight, isGenFrame, KICK_TILT, rideUrlOff, kickTilt, newRide, RIDE_AIR, RIDE_GROUND, rideStep, treadJitter, type RideState, LIFE_CRYSTAL, LIFE_GAIT, LIFE_GHOST, LIFE_HIVE, lifePose, lifeStep, lifeUrlOff, newLife, type LifeMode, type LifePose, type LifeState } from './motion';
 import { commanders } from '../data/registry';
 import { buildShip, SHIP_UNITS } from './shipKit';
@@ -1231,6 +1233,10 @@ export class UnitLayer {
   }
   /** 5.14 맞았을 때 움찔하는 정도 (0~1): 맞은 순간 빠르게 젖혔다가 천천히 돌아온다 */
   private flinch = new Map<number, { v: number; t: number }>();
+  /** 5.59 이번 공격이 묵직하게 들어갔으면 닿은 자세에서 멈칫할 시간(초) */
+  private hitchOf(u: UnitState): number { return unitLook.motion && u.hitchAt !== undefined && Math.abs(this.now - u.hitchAt) < 0.6 ? HITCH_HOLD : 0; }
+  /** 5.59 이번 화면에서 새로 터진 묵직한 한 방의 세기 (battle3d 가 읽고 비운다) */
+  thump = { k: 0, x: 0, z: 0 };
   private flinchOf(u: UnitState, t: number): number {
     const want = Math.min(1, u.hitFlash / 0.12);
     let f = this.flinch.get(u.uid);
@@ -1268,7 +1274,8 @@ export class UnitLayer {
       if (k === 0) this.lastRecoil.set(u.uid, u.recoil);
       const at = this.atkAt.get(u.uid);
       // 보병 한 조는 셋이 조금씩 어긋나게 친다
-      const p = at === undefined ? 1 : (t - at - k * 0.07) / (ATTACK_DUR[def.id] ?? 0.4);
+      const dur = ATTACK_DUR[def.id] ?? 0.4;
+      const p = at === undefined ? 1 : hitchClock(t - at - k * 0.07, dur * LAND_AT, this.hitchOf(u)) / dur;
       if (p >= 0 && p < 1) {
         // 준비·치기는 짧고 거두기는 길게 (시간을 고르게 나누지 않는다)
         let i = 0; while (i < ATK_EDGES.length && p >= ATK_EDGES[i]) i++;
@@ -1415,6 +1422,17 @@ export class UnitLayer {
       // 4.70 유성락: 제자리에서 하늘 높이 솟구쳤다가(화면 밖) 떨어질 자리 위로 옮겨 가 내려꽂힌다
       const dv = diveOffset(u, now);
       if (dv) { X = dv.x * 0.1; Z = dv.y * 0.1; lift += dv.lift; }
+      // 5.59 묵직하게 맞으면 맞은 방향으로 짧게 밀렸다 돌아온다 (건물은 버틴다)
+      let jp = 0;
+      if (u.jolt && now >= u.jolt.at && now < u.jolt.at + JOLT_DUR && unitLook.motion) {
+        const e = now - u.jolt.at;
+        if (e < 0.05 && u.jolt.k > this.thump.k) { this.thump.k = u.jolt.k; this.thump.x = X; this.thump.z = Z; }
+        if (def.stats.moveSpeed > 0 && !def.tags.includes('structure')) {
+          jp = joltPush(e) * u.jolt.k;
+          const far = Math.min(1.1, tpl.model.footprint * sc * 0.22) * jp;
+          X += Math.cos(u.jolt.dir) * far; Z += Math.sin(u.jolt.dir) * far;
+        }
+      }
       // 4.79 방향은 곧장 꺾지 않고 짧은 시간에 걸쳐 돌아간다
       let ys = this.yaws.get(u.uid);
       if (!ys) { ys = { b: -u.facing, tr: -u.turretAngle, t }; this.yaws.set(u.uid, ys); }
@@ -1517,6 +1535,8 @@ export class UnitLayer {
       // 4.73 유성락: 솟구칠 땐 젖히고, 내리꽂을 땐 창끝을 아래로 크게 숙인다
       if (dv) pitch = dv.pitch;
       else if (fl) pitch -= fl * 0.045;
+      // 5.59 앞에서 맞으면 뒤로, 뒤에서 맞으면 앞으로 젖혀진다
+      if (jp && !dv) pitch -= jp * 0.13 * -Math.cos(u.jolt!.dir + byaw);
       const y = ground(X, Z) + tpl.base + bob + lift + hov + jy + ly - sinkY;
       if (pose?.cocoon) {
         // 고치: 몸 길이·폭·키를 넉넉히 덮는다

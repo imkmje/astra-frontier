@@ -2,7 +2,7 @@
  * 5.57 맞는 소리 표: 무엇으로 쳤나(무기) × 무엇이 맞았나(몸 재질).
  * 병종마다 적지 않고 태그로 정한 뒤, 태그만으로는 틀리는 것만 이름으로 바로잡는다.
  */
-import type { HitMaterial, HitWeapon, UnitDef } from '../engine/types';
+import type { DeathBody, HitMaterial, HitWeapon, SoundKind, UnitDef } from '../engine/types';
 
 /** 이름 앞머리로 정하는 재질 (위상 종족은 결정, 잔향·망령은 유령, 파수대는 돌) */
 const BY_PREFIX: ReadonlyArray<readonly [string, HitMaterial]> = [
@@ -52,15 +52,45 @@ const CLOSE = new Set(['v07_jumpAssaulter', 'ech_reaper', 'ech_shade', 'mag_crab
   'jn_spear', 'gd_infantry', 'ru_pruner', 'kt_crab', 'en_grasp', 'en_colossus',
   'arc_swarmling', 'arc_spawnling', 'arc_mother', 'sel_stalker', 'sel_behemoth', 'sel_broodling', 'sl_spinner', 'sl_cocoon', 'ev_hulk',
   'en_mite', 'en_carapace', 'en_leech', 'en_maw', 'en_rammer']);
+/** 광선으로 적혀 있지만 불을 뿜는 병력 */
+export const FLAME = new Set(['mrg_flameTank']);
 /** 손으로 던지거나 무릿매로 날리는 병력 */
 const THROWN = new Set(['hlv_javelin', 'gd_slinger', 'cha_bonecaster', 'ign_tosser', 'tr_slinger', 'kt_thrower', 'zrk_spiker']);
 
 export const isClose = (def: UnitDef): boolean => (!!def.projectile.cleave && !def.projectile.cleave.flame) || CLOSE.has(def.id);
 export const isThrown = (def: UnitDef): boolean => THROWN.has(def.id);
 
+/** 활을 쏘는 병력 */
+const BOW = new Set(['vlo_archer', 'en_hollowArcher', 'cc_archer']);
+/** 생체이지만 총을 든 병력 */
+const GUN = new Set(['ev_rifle', 'mar_diver']);
+/** 생체이지만 사람 모습인 병력: 짐승 소리를 내지 않는다 */
+const HUMAN = new Set(['zrk_novice', 'zrk_wrestler', 'zrk_spiker', 'zrk_hero', 'tr_hero', 'tr_slinger', 'tr_shield', 'mar_diver', 'ev_rifle', 'ev_charger', 'ev_flamer', 'ru_pruner', 'au_scribe', 'cn_reader']);
+const WOOD = new Set(['ru_ancient', 'ru_sprout', 'ru_bush', 'ru_tree', 'ru_pollen']);
+
+const creature = (def: UnitDef): boolean => materialOf(def) === 'flesh' && (def.tags.includes('bio') || !def.tags.includes('infantry')) && !HUMAN.has(def.id);
+
+/** 쏘는 소리: 탄 모양만으로 정하던 것을 누가 얼마나 센 것을 쏘는지까지 본다 (5.60) */
+export function shotOf(def: UnitDef, style: UnitDef['projectile']['style'], base: SoundKind): SoundKind {
+  if (style === 'beam' || style === 'rail' || style === 'missile') return base;
+  if (BOW.has(def.id)) return 'shotBow';
+  const m = materialOf(def), dmg = def.stats.attackDamage, small = style === 'bullet' || style === 'tracer';
+  if (m === 'flesh' && !GUN.has(def.id) && creature(def) && (small || style === 'grenade')) return 'shotSpit';
+  if (small) return m === 'crystal' || m === 'ghost' || m === 'stone' ? 'shotShard' : dmg >= 40 ? 'shotSniper' : base;
+  return dmg >= 46 ? 'shotCannon' : base;
+}
+
+/** 쓰러진 몸 (5.60). 기계는 undefined: 본래의 쇠 부서지는 소리 */
+export function deathBodyOf(def: UnitDef): DeathBody | undefined {
+  const m = materialOf(def);
+  if (m === 'metal' || def.id === 'un_gateEngine') return undefined;
+  if (m !== 'flesh') return m;
+  return WOOD.has(def.id) ? 'wood' : creature(def) ? 'beast' : 'human';
+}
+
 export function weaponOf(def: UnitDef | undefined, style: UnitDef['projectile']['style']): HitWeapon {
   if (def) {
-    if (def.projectile.cleave?.flame) return 'beam';
+    if (def.projectile.cleave?.flame || FLAME.has(def.id)) return 'beam';
     if (isClose(def)) return BLUNT.has(def.id) || def.projectile.cleave?.slam ? 'blunt' : 'blade';
   }
   return style === 'beam' ? 'beam' : style === 'shell' || style === 'grenade' || style === 'missile' ? 'shell' : 'bullet';

@@ -1,7 +1,9 @@
 /** 연출용 파티클·흔들림. 시뮬레이션 상태에 쌓이므로 일시정지하면 함께 멈춘다 */
 import { rand } from './rng';
-import { materialOf, weaponOf } from '../data/combatSound';
-import type { BattleState, ParticleKind, SoundKind, UnitDef, Vec2 } from './types';
+import { landDelay } from '../data/attackMotion';
+import { FLAME, isClose, isThrown, materialOf, shotOf, weaponOf, deathBodyOf } from '../data/combatSound';
+import { unitById } from '../data/registry';
+import type { BattleState, HitMaterial, ParticleKind, SoundKind, UnitDef, UnitState, Vec2 } from './types';
 
 const MAX_PARTICLES = 700;
 
@@ -15,9 +17,37 @@ export function sound(s: BattleState, kind: SoundKind, pos?: Vec2): void {
 /** 이보다 한 번에 많이 깎으면 묵직한 타격 */
 export const BIG_HIT = 40;
 /** 5.57 맞는 소리. 총격전에서 수십 개가 쏟아져도 경보·폭발을 밀어내지 않게, 줄이 반 넘게 차면 넣지 않는다 */
-export function hitSound(s: BattleState, by: UnitDef | undefined, style: UnitDef['projectile']['style'], to: UnitDef | undefined, pos: Vec2, damage: number): void {
-  if (!to || s.sounds.length >= MAX_SOUNDS / 2) return;
-  s.sounds.push({ kind: 'hit', pos: { x: pos.x, y: pos.y }, hit: { w: weaponOf(by, style), m: materialOf(to), big: damage >= BIG_HIT } });
+export function hitSound(s: BattleState, by: UnitDef | undefined, style: UnitDef['projectile']['style'], to: UnitDef | HitMaterial | undefined, pos: Vec2, damage: number): void {
+  const lead = isLead(by) || (typeof to !== 'string' && isLead(to));
+  if (!to || s.sounds.length >= (lead ? MAX_SOUNDS : MAX_SOUNDS / 2)) return;
+  s.sounds.push({
+    kind: 'hit', pos: { x: pos.x, y: pos.y }, hit: { w: weaponOf(by, style), m: typeof to === 'string' ? to : materialOf(to), big: damage >= BIG_HIT },
+    ...(by && isClose(by) ? { delay: landDelay(by.id) } : {}), ...(lead ? { lead } : {}),
+  });
+}
+
+/**
+ * 5.59 묵직한 한 방의 흔적: 맞은 쪽은 맞은 방향으로 움찔 밀리고, 몸으로 친 쪽은 닿은 자세에서 잠깐 멈칫한다.
+ * 화면(units3d)만 읽는다. 자리·속도·피해는 건드리지 않고 난수도 쓰지 않으므로 전투 결과는 같다.
+ */
+export function heavyMark(s: BattleState, by: UnitState | undefined, to: UnitState, from: Vec2, damage: number): void {
+  if (damage < BIG_HIT) return;
+  const def = by && unitById.get(by.defId), close = !!def && isClose(def), at = s.time + (close ? landDelay(def.id) : 0);
+  // 같은 피해라도 덩치가 큰 적은 덜 밀린다
+  const k = Math.min(1, 0.3 + damage / 260) * Math.min(1, 0.35 + (damage / Math.max(1, to.stats.maxHp)) * 3);
+  if (!to.jolt || s.time - to.jolt.at > 0.15 || k > to.jolt.k) to.jolt = { at, dir: Math.atan2(to.pos.y - from.y, to.pos.x - from.x), k };
+  if (close) by!.hitchAt = at;
+}
+
+/** 5.58 공격을 시작하는 소리: 몸으로 치면 바람 가르는 소리, 던지면 던지는 소리, 불을 뿜으면 불길. 나머지는 총성 */
+export function attackSound(s: BattleState, by: UnitDef, shot: SoundKind, pos: Vec2, cleaves = false, style = by.projectile.style): void {
+  if (by.projectile.cleave?.flame || FLAME.has(by.id)) sound(s, 'flame', pos);
+  else if (by.tempo?.kind === 'drum') sound(s, 'drum', pos);
+  else if (cleaves || isClose(by)) {
+    if (s.sounds.length >= MAX_SOUNDS) return;
+    s.sounds.push({ kind: 'swing', pos: { x: pos.x, y: pos.y }, hit: { w: weaponOf(by, by.projectile.style), m: materialOf(by), big: by.tags.includes('heavy') || by.tags.includes('armored') } });
+  } else sound(s, isThrown(by) ? 'toss' : shotOf(by, style, shot), pos);
+  if (isLead(by)) s.sounds[s.sounds.length - 1].lead = true;
 }
 
 export function emit(
@@ -45,8 +75,8 @@ export function hitFx(s: BattleState, pos: Vec2, color: string, heavy: boolean):
 }
 
 /** 폭발 (스플래시·스킬) */
-export function explosionFx(s: BattleState, pos: Vec2, radius: number, color: string): void {
-  sound(s, radius >= 90 ? 'boomBig' : 'boomSmall', pos);
+export function explosionFx(s: BattleState, pos: Vec2, radius: number, color: string, quiet = false): void {
+  if (!quiet) sound(s, radius >= 90 ? 'boomBig' : 'boomSmall', pos);
   emit(s, 'flash', pos, '#ffffff', { life: 0.18, size: radius * 1.2 });
   emit(s, 'ring', pos, color, { life: 0.45, size: radius });
   emit(s, 'spark', pos, color, { count: 10, speed: 320, life: 0.35, size: 2 });
@@ -55,9 +85,15 @@ export function explosionFx(s: BattleState, pos: Vec2, radius: number, color: st
   addShake(s, Math.min(0.6, radius / 300));
 }
 
+/** 5.61 소리를 먼저 들려줄 병력: 보스와 영웅 */
+const isLead = (d: UnitDef | undefined): boolean => !!d && (d.tags.includes('boss') || d.tags.includes('hero'));
+
 /** 유닛 파괴 */
-export function deathFx(s: BattleState, pos: Vec2, size: number, color: string): void {
+export function deathFx(s: BattleState, pos: Vec2, size: number, color: string, def?: UnitDef): void {
+  const body = def && deathBodyOf(def);
   sound(s, size >= 14 ? 'deathBig' : 'deathSmall', pos);
+  if (body) s.sounds[s.sounds.length - 1].body = body;
+  if (isLead(def)) s.sounds[s.sounds.length - 1].lead = true;
   emit(s, 'flash', pos, '#ffffff', { life: 0.15, size: size * 3 });
   emit(s, 'debris', pos, color, { count: Math.min(10, 3 + Math.round(size / 3)), speed: 140, life: 0.8, size: 3 });
   emit(s, 'smoke', pos, '#4a545e', { count: 3, speed: 20, life: 1.4, size: size, drag: 1 });

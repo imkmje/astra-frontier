@@ -23,7 +23,8 @@ import { dropSalvage, salvageValue } from './economy';
 import { commanderById, unitById } from '../data/registry';
 import { randRange } from './rng';
 import { onSideKill } from './sideOps';
-import { BIG_HIT, hitSound, addShake, deathFx, emit, explosionFx, hitFx, sound } from './fx';
+import { FLAME } from '../data/combatSound';
+import { attackSound, BIG_HIT, heavyMark, hitSound, addShake, deathFx, emit, explosionFx, hitFx, sound } from './fx';
 import type { BattleState, Id, MapPointDef, MissionDef, ProjectileDef, ProjectileState, Side, UnitDef, UnitState, Vec2 } from './types';
 import { inCocoon } from './types';
 import { escortAbsorb } from './drones';
@@ -267,7 +268,7 @@ export const BURN_POP_DAMAGE = 40;
 
 function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
-  deathFx(s, u.pos, u.radius, unitColor(ctx, u));
+  deathFx(s, u.pos, u.radius, unitColor(ctx, u), unitById.get(u.defId));
   if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (u.corrode) corrodeOnDeath(s, u); if (s.selDoc === 'feast') feastOnKill(s, u); if (s.loadout.mainCommanderId === 'skadi') driveOnKill(s, u); if (s.loadout.mainCommanderId === 'halvar') callOnKill(s, ctx, u); if (s.verdicts || u.verdictAt !== undefined) verdictOnDeath(s, u); if (s.ultRuns?.length) requiemOnKill(s, u); if (s.loadout.doctrineId === 'tn_docForte') clapOnKill(s, u); if (s.forgeOn) forgeOnKill(s, u); ionCutKill(s, u); if (s.loadout.doctrineId === 'exm_docJudge') exmOnKill(s, u); }
   if (u.side !== 'enemy' && def?.tempo) tempoOnLoss(s, u);
   if (u.side === 'enemy' && s.loadout.mainCommanderId === 'kshir') chainKill(s, u); // 크쉬르 「연이은 사냥」 교리
@@ -695,6 +696,7 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
     u.facing = u.turretAngle = dir;
     // 다른 쪽을 내리치면 노린 적은 부채꼴 안에 있을 때만 맞는다 (보이는 대로)
     const keepTarget = dir === aimDir;
+    attackSound(s, def, 'slash', u.pos, true); // 5.58 크게 감아 내리는 바람 소리
     u.pendingCleave = { at: s.time + pj.cleave.delay, dir, targetUid: keepTarget ? target?.uid ?? null : null, mul: hitMul };
     return;
   }
@@ -738,7 +740,7 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
       target: { x: aimAt.x + Math.cos(ang) * r, y: aimAt.y + Math.sin(ang) * r },
     });
   }
-  sound(s, SHOT_SOUND[pj.style], from);
+  attackSound(s, def, SHOT_SOUND[pj.style], from, false, pj.style);
   if (strong && tp?.kind === 'wave' && cleaveCtx) waveStrike(s, cleaveCtx, u, target, aimAt, tp, proj.damage);
   if (tp?.kind === 'drum') markDrum(s, aimAt, pj.splashRadius ?? 60);
   // 5.9 집중이 쌓일수록 포구 빛이 커진다
@@ -795,7 +797,8 @@ function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: V
   }
   // 5.57 맞는 소리는 휘두름 한 번에 하나 (여럿이 맞아도 노린 적, 없으면 처음 맞은 적의 재질로)
   const felt = target && hit.includes(target) ? target : hit[0];
-  if (felt) hitSound(s, unitById.get(u.defId), pj.style, unitById.get(felt.defId), felt.pos, punch);
+  if (!felt && u.targetPointId && !target) hitSound(s, unitById.get(u.defId), pj.style, 'metal', aimAt, punch); // 구조물
+  if (felt) { hitSound(s, unitById.get(u.defId), pj.style, unitById.get(felt.defId), felt.pos, punch); heavyMark(s, u, felt, u.pos, punch); }
   if (sw) brawlLanded(s, ctx, u, sw, hit, dir, punch);
   if (pupil > 1) pupilUppercut(s, u, hit);
   // 5.37 만화경 (세실리아): 내 편 근접 공격도 곁의 다른 적에게 한 번 튄다
@@ -830,14 +833,14 @@ function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: V
     const mouth = { x: u.pos.x + Math.cos(dir) * (u.radius + 4), y: u.pos.y + Math.sin(dir) * (u.radius + 4) };
     emit(s, 'ember', mouth, pj.color ?? BURN_COLOR, { count: 7, speed: R * 2.4, life: 0.4, size: 3.2, dir, spread: half * 1.6, drag: 2 });
     emit(s, 'ember', mouth, '#ffe08a', { count: 3, speed: R * 1.6, life: 0.3, size: 2.2, dir, spread: half });
-    sound(s, 'shotBeam', u.pos);
+    attackSound(s, unitById.get(u.defId)!, 'shotBeam', u.pos);
     return;
   }
   u.swingAt = s.time;
   if (pj.cleave!.slam) { slamFx(s, u, dir, R, half, pj.color ?? '#9fd8e8', hit.length); return; }
   const tip = { x: u.pos.x + Math.cos(dir) * R * 0.7, y: u.pos.y + Math.sin(dir) * R * 0.7 };
   emit(s, 'spark', tip, pj.color ?? '#ffb347', { count: 5, speed: 120, life: 0.25, size: 2.2, dir, spread: half });
-  sound(s, 'slash', u.pos);
+  attackSound(s, unitById.get(u.defId)!, 'slash', u.pos, true);
 }
 /** 5.9 내리치기 방향: 지난번과 같은 쪽만 치지 않도록, 둘레에 다른 쪽(70도 넘게 벗어난) 적이 있으면 그쪽을 친다.
  *  노린 적은 부채꼴 밖이어도 맞으므로 피해를 잃지 않는다 */
@@ -1067,10 +1070,11 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
     damageArea(s, ctx, p.side, p.target, splash, p.damage * sm, p.siegeMultiplier, p.ownerUid, p.def.armorPierce ?? 0);
     if (crack > 1 && aimed && aimed.hp > 0) damageUnit(s, ctx, aimed, p.damage * sm * (crack - 1), p.ownerUid, p.def.armorPierce ?? 0);
     if (drink) drainHeal(s, units.get(p.ownerUid), Math.max(0, ...drink.map(([u, hp]) => hp - Math.max(0, u.hp))) * p.lifesteal!);
-    explosionFx(s, p.target, splash, color);
+    const byId = units.get(p.ownerUid)?.defId ?? '';
+    explosionFx(s, p.target, splash, color, FLAME.has(byId)); // 불길은 터지지 않는다 (5.58)
     // 5.57 폭발음 위에, 노린 적이 실제로 맞았으면 그 몸이 울리는 소리
     const struck = p.targetUid !== null ? units.get(p.targetUid) : undefined;
-    if (struck && struck.hurtAt === s.time) hitSound(s, unitById.get(units.get(p.ownerUid)?.defId ?? ''), p.def.style, unitById.get(struck.defId), struck.pos, p.damage);
+    if (struck && struck.hurtAt === s.time) { hitSound(s, unitById.get(byId), p.def.style, unitById.get(struck.defId), struck.pos, p.damage); heavyMark(s, units.get(p.ownerUid), struck, p.from, p.damage); }
     if (p.side === 'player' && s.loadout.mainCommanderId === 'ironclad') shellLanded(s, units.get(p.ownerUid), p.target); // 아이언클레드 「탄막 사격」 교리
     // 4.75 쇳물 탄: 떨어진 자리에 불 웅덩이
     if (p.def.pool) {
@@ -1088,6 +1092,7 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
   if (p.targetPointId) {
     damagePoint(s, p.targetPointId, p.damage * p.siegeMultiplier, ctx.pointDefs.get(p.targetPointId)?.pos);
     hitFx(s, p.target, color, false);
+    hitSound(s, unitById.get(units.get(p.ownerUid)?.defId ?? ''), p.def.style, 'metal', p.target, p.damage);
     return;
   }
   const t = p.targetUid !== null ? units.get(p.targetUid) : undefined;
@@ -1111,6 +1116,7 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
     if (p.lifesteal) drainHeal(s, units.get(p.ownerUid), (before - Math.max(0, t.hp)) * p.lifesteal);
     hitFx(s, t.pos, color, p.damage >= BIG_HIT);
     hitSound(s, unitById.get(owner?.defId ?? ''), p.def.style, unitById.get(t.defId), t.pos, p.damage * shat);
+    heavyMark(s, owner, t, p.from, p.damage * shat);
     if (t.hp > 0) { hitStatus(s, t, p.def); if (p.chill) applyChill(s, t, p.chill); if (p.burn) applyBurn(s, t, p.burn); if (bo) borAfterHit(s, t, bo); }
     // 5.24 갈고리 (로코 증기 기중기): 맞은 적을 쏜 쪽으로 끌어온다
     if (t.hp > 0 && p.def.hook) hookPull(s, ctx, t, units.get(p.ownerUid)?.pos ?? p.from, p.def.hook);

@@ -1,12 +1,33 @@
 /** 5.57 맞는 소리: 병종마다 재질·무기가 알맞은가, 소리 파일이 빠짐없이 있는가 */
 import { existsSync, readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
-import { isClose, isThrown, materialOf, weaponOf } from '../src/data/combatSound';
-import { unitById } from '../src/data/registry';
-import { hitSound } from '../src/engine/fx';
-import type { BattleState } from '../src/engine/types';
+import { deathBodyOf, shotOf, isClose, isThrown, materialOf, weaponOf } from '../src/data/combatSound';
+import { landDelay } from '../src/data/attackMotion';
+import { missions, unitById } from '../src/data/registry';
+import { heavyMark, hitSound } from '../src/engine/fx';
+import { crowdGain, DUCK, hasRoom, rankOf, ROOM } from '../src/audio/priority';
+import { HITCH_HOLD, hitchClock, JOLT_DUR, joltPush, THUMP_MAX, thumpOf } from '../src/render3d/heavyHit';
+import { createBattle, step } from '../src/engine/simulation';
+import { spawnUnit } from '../src/engine/spawn';
+import type { BattleState, SoundEvent, UnitState } from '../src/engine/types';
 
 const def = (id: string) => unitById.get(id)!;
+
+/** 한 기를 샌드백 앞에 세우고 sec 초 동안 난 소리 */
+const bout = (id: string, foe = 'un_ironwall', gap = 0, sec = 5, main = 'logan', hp = 1e6): SoundEvent[] => {
+  const { state: s, ctx } = createBattle({ mission: missions[0], loadout: { mainCommanderId: main, deputyId: 'dp_hana', allyId: null },
+    theme: { player: '#fff', enemy: '#f00' }, commanderLevel: 5, allyLevel: 5 });
+  s.auto.produceSet = []; s.auto.skillSet = [];
+  const c = ctx.mission.map.points.find((p) => p.kind === 'playerBase')!.pos;
+  s.units = [];
+  const u = spawnUnit(s, id, 'player', 'player', { x: c.x + 200, y: c.y }, { type: 'idle' })!, e = spawnUnit(s, foe, 'enemy', 'enemyAI', { x: c.x + 200 + (gap || u.radius + def(foe).visual.size), y: c.y }, { type: 'idle' })!;
+  for (const x of [u, e]) if (!s.units.includes(x)) s.units.push(x);
+  e.stats.maxHp = e.hp = hp; e.stats.attackDamage = 0; e.stats.attackRange = 0; e.stats.moveSpeed = 0; e.cooldown = 1e9;
+  const out: SoundEvent[] = [];
+  for (let i = 0; i < sec * 30; i++) { s.sounds.length = 0; step(s, ctx); out.push(...s.sounds); }
+  return out;
+};
+const bout2 = (id: string, foe: string) => bout(id, foe, 0, 5, 'logan', 40);
 
 describe('맞는 소리', () => {
   it('재질: 기계는 쇠, 생물은 살, 위상은 결정, 파수대는 돌, 망령은 유령', () => {
@@ -35,5 +56,84 @@ describe('맞는 소리', () => {
     for (let i = 0; i < 200; i++) hitSound(s, def('icl_railTank'), 'rail', def('un_rifle'), { x: 0, y: 0 }, 130);
     expect(s.sounds.length).toBe(24);
     expect(s.sounds[0].hit).toEqual({ w: 'bullet', m: 'flesh', big: true });
+  });
+
+  const kinds = (l: SoundEvent[]) => new Set(l.map((e) => e.kind));
+
+  it('몸으로 치면 휘두르는 소리와 맞는 소리가 짝을 이루고, 총성·광선 소리는 나지 않는다', () => {
+    for (const id of ['ech_reaper', 'bor_lancer', 'mag_golem', 'lc_stoker', 'gd_infantry', 'vlo_knight', 'hlv_shield', 'arc_swarmling']) {
+      const l = bout(id), k = kinds(l);
+      expect(k.has('swing'), id).toBe(true); expect(k.has('hit'), id).toBe(true);
+      for (const x of ['shotLight', 'shotHeavy', 'shotRail', 'shotBeam', 'slash'] as const) expect(k.has(x), `${id} ${x}`).toBe(false);
+      const hits = l.filter((e) => e.kind === 'hit' && (e.hit!.w === 'blade' || e.hit!.w === 'blunt'));
+      expect(hits.length, id).toBeGreaterThan(0);
+      for (const h of hits) expect(h.delay, id).toBeCloseTo(landDelay(id), 5);
+    }
+  });
+  it('던지는 병력은 던지는 소리, 불을 뿜는 병력은 불길, 팀파니 거상은 북소리', () => {
+    expect(kinds(bout('hlv_javelin', 'un_ironwall', 150)).has('toss')).toBe(true);
+    expect(kinds(bout('hlv_javelin', 'un_ironwall', 150)).has('shotLight')).toBe(false);
+    for (const id of ['mrg_flameTank', 'ign_flamer', 'ev_flamer']) { const k = kinds(bout(id)); expect(k.has('flame'), id).toBe(true); expect(k.has('shotBeam'), id).toBe(false); expect(k.has('boomSmall'), id).toBe(false); }
+    expect(kinds(bout('tn_timpani', 'un_ironwall', 150, 8, 'tonica')).has('drum')).toBe(true);
+    expect(kinds(bout('v07_shockRifleman', 'un_ironwall', 100)).has('shotLight')).toBe(true);
+  });
+  it('빗나가면 휘두르는 소리만 난다: 맞은 것이 없으면 맞는 소리도 없다', () => {
+    const l = bout('vlo_squire', 'un_ironwall', 600, 2);
+    expect(l.some((e) => e.kind === 'hit' && e.hit!.w === 'blunt')).toBe(false);
+  });
+});
+
+describe('묵직한 한 방 (5.59)', () => {
+  it('동작 시계는 닿는 순간까지 그대로 가고, 잠깐 멈췄다가 거꾸로 가지 않고 이어진다', () => {
+    let prev = -1;
+    for (let e = 0; e < 0.6; e += 0.005) { const c = hitchClock(e, 0.1, HITCH_HOLD); expect(c).toBeGreaterThanOrEqual(prev); expect(e - c).toBeLessThanOrEqual(HITCH_HOLD + 1e-9); prev = c; }
+    expect(hitchClock(0.08, 0.1, HITCH_HOLD)).toBe(0.08); expect(hitchClock(0.15, 0.1, HITCH_HOLD)).toBe(0.1); expect(hitchClock(0.5, 0.1, 0)).toBe(0.5);
+  });
+  it('밀림은 0에서 시작해 0으로 끝나고 1을 넘지 않으며, 흔들림에는 한도가 있다', () => {
+    expect(joltPush(-0.01)).toBe(0); expect(joltPush(JOLT_DUR)).toBe(0); expect(joltPush(0.04)).toBeCloseTo(1);
+    for (let e = 0; e < JOLT_DUR; e += 0.01) { expect(joltPush(e)).toBeGreaterThanOrEqual(0); expect(joltPush(e)).toBeLessThanOrEqual(1); }
+    expect(thumpOf(0.3)).toBe(0); expect(thumpOf(9)).toBe(THUMP_MAX);
+  });
+  it('작은 피해에는 표시가 없고, 표시는 자리·체력·난수를 바꾸지 않는다', () => {
+    const u = (id: string, x: number) => ({ defId: id, pos: { x, y: 0 }, stats: { maxHp: 200 }, hp: 200 }) as unknown as UnitState;
+    const s = { time: 5, rng: 7 } as unknown as BattleState, a = u('vlo_knight', 0), b = u('en_mite', 30);
+    heavyMark(s, a, b, a.pos, 10); expect(b.jolt).toBeUndefined(); expect(a.hitchAt).toBeUndefined();
+    heavyMark(s, a, b, a.pos, 100); expect(b.jolt!.dir).toBeCloseTo(0); expect(b.jolt!.at).toBeCloseTo(5 + landDelay('vlo_knight')); expect(a.hitchAt).toBe(b.jolt!.at);
+    expect(b.pos).toEqual({ x: 30, y: 0 }); expect(b.hp).toBe(200); expect((s as unknown as { rng: number }).rng).toBe(7);
+  });
+});
+
+describe('쏘는 소리·쓰러지는 소리 (5.60)', () => {
+  it('병력에 어울리는 발사음을 고른다', () => {
+    const shot = (id: string) => { const d = def(id), st = d.projectile.style; return shotOf(d, st, st === 'shell' || st === 'grenade' ? 'shotHeavy' : 'shotLight'); };
+    expect(shot('v07_shockRifleman')).toBe('shotLight'); expect(shot('v07_orbitalSniper')).toBe('shotSniper'); expect(shot('vlo_archer')).toBe('shotBow');
+    expect(shot('en_spitter')).toBe('shotSpit'); expect(shot('jn_archer')).toBe('shotShard'); expect(shot('exm_cannon')).toBe('shotCannon'); expect(shot('icl_siegeWalker')).toBe('shotHeavy');
+    expect(shot('ev_rifle')).toBe('shotLight');
+  });
+  it('사람은 짐승 소리를, 기계는 살 소리를 내지 않는다', () => {
+    for (const id of ['v07_shockRifleman', 'zrk_hero', 'tr_hero', 'ru_pruner', 'un_rifle']) expect(deathBodyOf(def(id)), id).toBe('human');
+    for (const id of ['icl_siegeWalker', 'un_walker', 'un_gateEngine']) expect(deathBodyOf(def(id)), id).toBeUndefined();
+    expect(deathBodyOf(def('en_spitter'))).toBe('beast'); expect(deathBodyOf(def('en_mite'))).toBe('crystal'); expect(deathBodyOf(def('ru_ancient'))).toBe('wood'); expect(deathBodyOf(def('oy_keener'))).toBe('ghost');
+  });
+  it('쓰러질 때 몸 종류가 소리에 실린다', () => {
+    const l = bout2('vlo_knight', 'en_mite'); expect(l.some((e) => (e.kind === 'deathSmall' || e.kind === 'deathBig') && e.body === 'crystal')).toBe(true);
+  });
+});
+
+describe('소리 우선순위 (5.61)', () => {
+  it('경고·궁극기 → 보스·영웅 → 큰 폭발 → 보통 → 자잘한 총성 순서다', () => {
+    const r = [rankOf({ kind: 'warn' }), rankOf({ kind: 'shotLight', lead: true }), rankOf({ kind: 'boomBig' }), rankOf({ kind: 'shotHeavy' }), rankOf({ kind: 'shotLight' })];
+    expect(r).toEqual([0, 1, 2, 3, 4]);
+    expect(rankOf({ kind: 'hit', hit: { w: 'blade', m: 'metal', big: true } })).toBe(2); expect(rankOf({ kind: 'hit', hit: { w: 'bullet', m: 'metal', big: false } })).toBe(4);
+  });
+  it('붐비면 아래 등급부터 막히고, 알림은 언제나 난다', () => {
+    expect(ROOM[4]).toBeLessThan(ROOM[3]); expect(ROOM[3]).toBeLessThan(ROOM[2]); expect(ROOM[2]).toBeLessThan(ROOM[1]);
+    expect(hasRoom(4, 20)).toBe(false); expect(hasRoom(1, 20)).toBe(true); expect(hasRoom(0, 999)).toBe(true);
+    expect(crowdGain(4, 0)).toBe(1); expect(crowdGain(4, 18)).toBeCloseTo(0.55); expect(crowdGain(2, 18)).toBe(1);
+    for (const d of Object.values(DUCK)) { expect(d!.to).toBeGreaterThan(0.3); expect(d!.hold).toBeLessThan(2); }
+  });
+  it('보스와 영웅의 공격·맞는 소리에는 앞세우는 표시가 붙는다', () => {
+    const l = bout('vlo_knight'); expect(l.filter((e) => e.kind === 'swing' && e.lead).length).toBeGreaterThan(0); expect(l.filter((e) => e.kind === 'hit' && e.lead).length).toBeGreaterThan(0);
+    expect(bout('vlo_squire').some((e) => e.kind === 'swing' && e.lead)).toBe(false);
   });
 });

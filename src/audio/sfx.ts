@@ -19,7 +19,8 @@
  * - 같은 소리가 한꺼번에 몰리면(총격전) 짧은 시간에 몇 번까지만 낸다.
  * - 전투 배경음(3.44): 녹음된 공개 곡(Vitalezzz, CC0) 여러 곡을 판마다 번갈아 튼다. 적이 많을수록 조금 커진다(intensity).
  */
-import type { HitSound, SoundEvent, SoundKind } from '../engine/types';
+import type { DeathBody, HitSound, SoundEvent, SoundKind } from '../engine/types';
+import { crowdGain, DUCK, GLOBAL, hasRoom, rankOf, type Rank } from './priority';
 
 export type UiSound = 'tap' | 'select' | 'open' | 'back' | 'confirm' | 'buy';
 
@@ -44,10 +45,10 @@ const LIMIT: Record<SoundKind, { max: number; window: number }> = {
   slash: { max: 3, window: 0.12 }, duel: { max: 1, window: 0.8 },
   ult: { max: 1, window: 1.5 },
   hit: { max: 4, window: 0.08 },
+  swing: { max: 3, window: 0.1 }, toss: { max: 2, window: 0.12 }, flame: { max: 1, window: 0.28 }, drum: { max: 1, window: 0.15 },
+  shotSniper: { max: 2, window: 0.15 }, shotCannon: { max: 2, window: 0.18 }, shotBow: { max: 3, window: 0.1 }, shotShard: { max: 3, window: 0.1 }, shotSpit: { max: 3, window: 0.12 },
 };
 
-/** 화면 전체에 들리는 알림음 (거리와 무관) */
-const GLOBAL: ReadonlySet<SoundKind> = new Set<SoundKind>(['ult', 'skill', 'warn', 'wave', 'ready', 'captureWin', 'captureLose', 'upgrade', 'baseHit']);
 
 /* ───────────── 합성 도구 ───────────── */
 
@@ -125,6 +126,15 @@ const RECIPES: Record<SoundKind, Recipe> = {
   duel: (a, t, v) => { a.tone('sine', 520, 500, t, 1.2, 0.25 * v); a.tone('sine', 1040, 1000, t, 0.8, 0.08 * v); },
   suitShift: (a, t, v) => { a.tone('square', 220, 330, t, 0.12, 0.06 * v); a.tone('sine', 90, 50, t + 0.2, 0.15, 0.3 * v); },
   hit: (a, t, v) => { a.hiss('bandpass', 1800, 700, t, 0.05, 0.12 * v, 1); },
+  swing: (a, t, v) => { a.hiss('bandpass', 500, 1400, t, 0.12, 0.1 * v, 1.5); },
+  toss: (a, t, v) => { a.hiss('bandpass', 700, 1600, t, 0.14, 0.08 * v, 1.5); },
+  flame: (a, t, v) => { a.hiss('lowpass', 1800, 700, t, 0.4, 0.2 * v); },
+  drum: (a, t, v) => { a.tone('sine', 120, 52, t, 0.4, 0.5 * v); },
+  shotSniper: (a, t, v) => { a.hiss('bandpass', 2600, 700, t, 0.16, 0.35 * v, 0.9); a.tone('sine', 190, 60, t, 0.14, 0.3 * v); },
+  shotCannon: (a, t, v) => { a.hiss('lowpass', 1100, 110, t, 0.4, 0.5 * v); a.tone('sine', 95, 32, t, 0.4, 0.55 * v); },
+  shotBow: (a, t, v) => { a.hiss('bandpass', 900, 2200, t, 0.12, 0.08 * v, 1.5); },
+  shotShard: (a, t, v) => { a.tone('sine', 1700, 1250, t, 0.14, 0.05 * v); },
+  shotSpit: (a, t, v) => { a.hiss('bandpass', 700, 260, t, 0.14, 0.16 * v, 1.2); },
   // 4.48 궁극기: 낮게 깔리는 쿵 + 빨려 드는 바람 + 위로 솟는 금속 울림
   ult: (a, t, v) => {
     a.hiss('lowpass', 300, 2400, t, 0.6, 0.18 * v);
@@ -145,6 +155,10 @@ const SAMPLES: Partial<Record<SoundKind, { n: number; gain: number; rate?: numbe
   // 4.44.1 레녹스: 추진기 분사(Kenney thrusterFire) · 모드 전환 철컥(hf 기계음 + AudioPapkin 로봇 기계음)
   thrust: { n: 2, gain: 0.5 }, suitShift: { n: 2, gain: 0.45 },
   slash: { n: 2, gain: 0.4 }, duel: { n: 2, gain: 0.55 },
+  // 5.58 던지기 · 불길 · 큰북 (휘두르기는 무기별로 갈라 playSwing 이 낸다)
+  toss: { n: 3, gain: 0.22, rate: 0.9 }, flame: { n: 3, gain: 0.3 }, drum: { n: 2, gain: 0.6 },
+  // 5.60 저격 · 대포 · 활 · 결정 탄 · 생물 탄
+  shotSniper: { n: 3, gain: 0.34 }, shotCannon: { n: 3, gain: 0.5 }, shotBow: { n: 2, gain: 0.2 }, shotShard: { n: 3, gain: 0.13 }, shotSpit: { n: 3, gain: 0.24 },
 };
 
 /* ───────────── 맞는 소리 (5.57) ───────────── */
@@ -158,22 +172,25 @@ const cap = (m: string) => m[0].toUpperCase() + m.slice(1);
 const HIT_FILES: Record<string, number> = {
   hitMetal: 4, hitMetalBig: 3, hitFlesh: 4, hitFleshBig: 3, hitCrystal: 4, hitCrystalBig: 2, hitStone: 4, hitStoneBig: 2, hitGhost: 3, hitGhostBig: 2,
   layBlade: 3, layBlunt: 3,
+  // 5.58 휘두르는 바람: 가벼운 것 · 칼날 · 무거운 것
+  swingLight: 3, swingBlade: 3, swingHeavy: 3,
+  // 5.60 쓰러지는 몸
+  dieHuman: 3, dieBeast: 3, dieWood: 2, dieCrystal: 3, dieStone: 3, dieGhost: 3,
 };
 /** 재질별 크기. 유리·쇠처럼 높은 소리는 귀에 더 크게 들리므로 낮춘다 */
 const MAT_GAIN: Record<HitSound['m'], number> = { metal: 0.3, flesh: 0.42, crystal: 0.24, stone: 0.36, ghost: 0.34 };
+/** 쓰러지는 소리 크기 (5.60). 짐승 소리는 자주 들으면 거슬리므로 낮춘다 */
+const DIE_GAIN: Record<DeathBody, number> = { human: 0.4, beast: 0.26, wood: 0.3, crystal: 0.22, stone: 0.34, ghost: 0.3 };
 /** 무기별: 재질 소리 크기 · 빠르기(높이) · 겹치는 층. 총알은 작고 가볍게 — 가장 자주 나므로 */
 const WEAPON: Record<HitSound['w'], { mat: number; rate: number; layer?: { file?: string; gain?: number; synth?: Recipe } }> = {
   bullet: { mat: 0.55, rate: 1.18 },
   shell: { mat: 0.8, rate: 0.85, layer: { synth: (a, t, v) => { a.tone('sine', 95, 40, t, 0.22, 0.3 * v); } } },
   beam: { mat: 0.4, rate: 0.95, layer: { synth: (a, t, v) => { a.hiss('highpass', 4200, 2400, t, 0.16, 0.05 * v, 0.8); } } },
-  blade: { mat: 0.7, rate: 1.08, layer: { file: 'layBlade', gain: 0.2 } },
-  blunt: { mat: 0.8, rate: 0.9, layer: { file: 'layBlunt', gain: 0.6 } },
+  blade: { mat: 1, rate: 1.08, layer: { file: 'layBlade', gain: 0.32 } },
+  blunt: { mat: 1.1, rate: 0.9, layer: { file: 'layBlunt', gain: 0.95 } },
 };
 /** 같은 무기·재질이 이 초 안에 또 나면 버린다. 총알은 더 드물게 (연사가 겹쳐 지직거리지 않게) */
 const HIT_GAP: Record<HitSound['w'], number> = { bullet: 0.09, beam: 0.12, shell: 0.08, blade: 0.06, blunt: 0.06 };
-/** 한꺼번에 울리는 효과음 수 한도. 넘으면 자잘한 소리부터 내지 않는다 */
-const VOICES = 28;
-const MINOR: ReadonlySet<SoundKind> = new Set<SoundKind>(['hit', 'shotLight', 'shotBeam', 'deathSmall', 'slash']);
 
 const SFX_DIR = `${import.meta.env.BASE_URL}audio/sfx/`;
 
@@ -195,6 +212,11 @@ const SPACE: Partial<Record<SoundKind, { send: number; body?: Recipe }>> = {
   baseHit: { send: 0.35, body: (a, t, v) => { a.tone('sine', 70, 40, t, 0.3, 0.35 * v); } },
   skill: { send: 0.45 }, wave: { send: 0.5 }, captureWin: { send: 0.35 }, captureLose: { send: 0.35 }, upgrade: { send: 0.3 },
   thrust: { send: 0.35, body: (a, t, v) => { a.tone('sine', 70, 40, t, 0.5, 0.3 * v); } }, suitShift: { send: 0.25 },
+  shotSniper: { send: 0.4, body: (a, t, v) => { a.tone('sine', 150, 50, t, 0.2, 0.25 * v); } },
+  shotCannon: { send: 0.42, body: (a, t, v) => { a.tone('sine', 88, 32, t, 0.45, 0.45 * v); } },
+  shotBow: { send: 0.1, body: (a, t, v) => { a.tone('triangle', 240, 170, t, 0.07, 0.16 * v); } },   // 시위가 튕기는 소리
+  shotShard: { send: 0.28 }, shotSpit: { send: 0.1, body: (a, t, v) => { a.hiss('bandpass', 620, 240, t, 0.1, 0.12 * v, 1.2); } },
+  toss: { send: 0.08 }, flame: { send: 0.18 }, drum: { send: 0.45, body: (a, t, v) => { a.tone('sine', 92, 44, t, 0.5, 0.4 * v); } },
   slash: { send: 0.15 }, duel: { send: 0.5 }, ult: { send: 0.7 },
 };
 
@@ -222,7 +244,7 @@ class Sfx {
   private masterGain: GainNode | null = null;
   private sfxGain: GainNode | null = null;
   private musicGain: GainNode | null = null;
-  private recent = new Map<SoundKind, number[]>();
+  private recent = new Map<string, number[]>();
   private music: Track | null = null;
   private buffers = new Map<string, AudioBuffer[]>();
   /** 5.57 지금 울리고 있는 효과음 수 */
@@ -230,6 +252,8 @@ class Sfx {
   private hitAt = new Map<string, number>();
   /** 4.43 잔향 보내기 입구 */
   private verbIn: GainNode | null = null;
+  /** 5.61 전장 소리만 지나는 길. 경고·궁극기가 울리는 동안 이 길만 잠깐 낮춘다 */
+  private field: GainNode | null = null;
   prefs: SoundPrefs = loadPrefs();
 
   /** 첫 터치에 부른다. 이후에는 아무 일도 안 함 */
@@ -266,6 +290,7 @@ class Sfx {
     const tame = ctx.createBiquadFilter(); tame.type = 'highshelf'; tame.frequency.value = 7000; tame.gain.value = -4;
     const body = ctx.createBiquadFilter(); body.type = 'peaking'; body.frequency.value = 260; body.Q.value = 0.8; body.gain.value = 2.5;
     this.sfxGain.disconnect(); this.sfxGain.connect(tame).connect(body).connect(this.masterGain);
+    this.field = ctx.createGain(); this.field.connect(this.sfxGain);
     this.ctx = ctx;
     this.kit = new AudioCtxKit(ctx, this.sfxGain, noise);
     this.applyPrefs();
@@ -277,7 +302,7 @@ class Sfx {
     void this.loadSamples();
   }
 
-  /** 녹음 효과음을 받아 둔다 (75개, 모두 합쳐 약 640KB). 실패한 것은 합성음으로 남는다 */
+  /** 녹음 효과음을 받아 둔다 (123개, 모두 합쳐 약 860KB). 실패한 것은 합성음으로 남는다 */
   private async loadSamples(): Promise<void> {
     const ctx = this.ctx;
     if (!ctx) return;
@@ -334,6 +359,7 @@ class Sfx {
   /** 전투 엔진이 쌓아 둔 소리들을 재생 */
   playEvents(events: SoundEvent[], listener: Listener): void {
     if (!this.kit || !this.ctx || this.prefs.muted || this.ctx.state !== 'running') return;
+    const list: Array<{ e: SoundEvent; rank: Rank; vol: number; pan: number; far: number }> = [];
     for (const e of events) {
       let vol = 1;
       let pan = 0;
@@ -349,9 +375,36 @@ class Sfx {
         pan = Math.max(-1, Math.min(1, dx / R)) * 0.7;
         far = Math.min(1, dist / (R * 2));
       }
-      if (e.hit) this.playHit(e.hit, vol, pan, far);
-      else this.play(e.kind, vol, pan, far);
+      list.push({ e, rank: rankOf(e), vol, pan, far });
     }
+    // 5.61 중요한 소리부터, 같은 등급이면 가까운 것부터 자리를 차지한다
+    list.sort((a, b) => a.rank - b.rank || a.far - b.far);
+    for (const { e, rank, vol: v0, pan, far } of list) {
+      if (!hasRoom(rank, this.voices)) break; // 아래 등급은 자리가 더 적다
+      const vol = v0 * crowdGain(rank, this.voices);
+      if (e.kind === 'swing' && e.hit) this.playSwing(e.hit, vol, pan, far, e.lead);
+      else if (e.kind === 'hit' && e.hit) this.playHit(e.hit, vol, pan, far, e.delay, e.lead);
+      else this.play(e.kind, vol, pan, far, e.body, e.lead);
+    }
+  }
+
+  /** 종류별 동시 재생 제한을 넘지 않았으면 자리를 잡고 true. 보스·영웅은 자기 몫을 따로 센다 */
+  private take(kind: SoundKind, lead?: boolean): boolean {
+    const now = this.ctx!.currentTime, lim = LIMIT[kind], key = lead ? `${kind}!` : kind;
+    const times = (this.recent.get(key) ?? []).filter((t) => now - t < lim.window);
+    if (times.length >= lim.max) return false;
+    times.push(now); this.recent.set(key, times);
+    return true;
+  }
+
+  /** 5.61 알림이 울리는 동안 전장 소리를 살짝 낮췄다가 되돌린다 */
+  private duck(kind: SoundKind): void {
+    const d = DUCK[kind];
+    if (!d || !this.field || !this.ctx) return;
+    const g = this.field.gain, now = this.ctx.currentTime;
+    g.cancelScheduledValues(now);
+    g.setTargetAtTime(d.to, now, 0.04);
+    g.setTargetAtTime(1, now + d.hold, 0.25);
   }
 
   /**
@@ -359,53 +412,62 @@ class Sfx {
    * 4.43: 소리마다 작은 길을 만든다 — [녹음 + 몸통 합성음] → 먼 소리일수록 높은 소리를 깎는 필터 → 좌우 → 바로 듣기 / 잔향 보내기.
    * 멀리서 난 소리는 먹먹하고 울림이 더 많아 '저 멀리서' 들린다.
    */
-  play(kind: SoundKind, vol = 1, pan = 0, far = 0): void {
-    if (!this.kit || !this.ctx || this.prefs.muted || (this.voices >= VOICES && MINOR.has(kind))) return;
-    const now = this.ctx.currentTime;
-    const lim = LIMIT[kind];
-    const times = (this.recent.get(kind) ?? []).filter((t) => now - t < lim.window);
-    if (times.length >= lim.max) return;
-    times.push(now);
-    this.recent.set(kind, times);
+  play(kind: SoundKind, vol = 1, pan = 0, far = 0, body?: DeathBody, lead?: boolean): void {
+    if (!this.kit || !this.ctx || this.prefs.muted) return;
+    if (!this.take(kind, lead)) return;
+    this.duck(kind);
+    if (body) {
+      // 5.60 쓰러지는 몸: 큰 것은 더 낮고 크게, 울림도 길게
+      const big = kind === 'deathBig';
+      this.route(pan, far, big ? 0.4 : 0.18, (kit, t, input) => {
+        if (!this.playFile(`die${cap(body)}`, t, vol * DIE_GAIN[body] * (big ? 1.5 : 1), big ? 0.72 : 1, input)) RECIPES[kind](kit, t, vol);
+        if (big) kit.tone('sine', 78, 32, t, 0.5, 0.3 * vol * (1 - far * 0.6));
+      });
+      return;
+    }
     const sp = SPACE[kind];
     this.route(pan, far, sp?.send ?? 0, (kit, t, input) => {
       if (!this.playSample(kind, t, vol, input)) RECIPES[kind](kit, t, vol);
       sp?.body?.(kit, t, vol * 0.6 * (1 - far * 0.6));   // 4.44 새 녹음에 무게가 있어 몸통음을 줄였다. 몸통음은 멀면 줄인다 (낮은 소리는 멀리서 덜 느껴짐)
-    });
+    }, 0, GLOBAL.has(kind));
   }
 
   /** 5.57 맞는 소리 하나: 재질 녹음 + 무기 층 */
-  playHit(h: HitSound, vol = 1, pan = 0, far = 0): void {
-    if (!this.kit || !this.ctx || this.prefs.muted || (this.voices >= VOICES && !h.big)) return;
+  playHit(h: HitSound, vol = 1, pan = 0, far = 0, delay = 0, lead?: boolean): void {
+    if (!this.kit || !this.ctx || this.prefs.muted) return;
     const now = this.ctx.currentTime, key = `${h.w}${h.m}`, W = WEAPON[h.w];
-    if (now - (this.hitAt.get(key) ?? -1) < HIT_GAP[h.w]) return;
-    const lim = LIMIT.hit, times = (this.recent.get('hit') ?? []).filter((t) => now - t < lim.window);
-    if (times.length >= lim.max) return;
+    if (!lead && now - (this.hitAt.get(key) ?? -1) < HIT_GAP[h.w]) return;
+    if (!this.take('hit', lead)) return;
     this.hitAt.set(key, now);
-    times.push(now);
-    this.recent.set('hit', times);
     this.route(pan, far, h.big ? 0.3 : 0.12, (kit, t, input) => {
       const heavy = h.big && h.w !== 'bullet';
       const mat = this.playFile(`hit${cap(h.m)}${heavy ? 'Big' : ''}`, t, vol * MAT_GAIN[h.m] * W.mat * (heavy ? 1.35 : 1), W.rate, input);
       if (!mat) RECIPES.hit(kit, t, vol);
-      if (W.layer?.file) this.playFile(W.layer.file, t, vol * W.layer.gain! * (heavy ? 1.2 : 0.7), 1, input);
+      if (W.layer?.file) this.playFile(W.layer.file, t, vol * W.layer.gain! * (heavy ? 1.2 : 0.8), 1, input);
       W.layer?.synth?.(kit, t, vol * (1 - far * 0.6));
-    });
+    }, delay);
+  }
+
+  /** 5.58 휘두르는 바람 소리. h 는 휘두르는 쪽: 무거운 몸이면 낮고 크게, 가벼우면 짧고 얇게 */
+  private playSwing(h: HitSound, vol: number, pan: number, far: number, lead?: boolean): void {
+    if (!this.ctx || this.prefs.muted || !this.take('swing', lead)) return;
+    const [file, gain] = h.w === 'blunt' ? (h.big ? ['swingHeavy', 0.44] as const : ['swingLight', 0.3] as const) : h.big ? ['swingBlade', 0.27] as const : ['swingLight', 0.26] as const;
+    this.route(pan, far, 0.08, (kit, t, input) => { if (!this.playFile(file, t, vol * gain, 1, input)) RECIPES.swing(kit, t, vol); });
   }
 
   /** 소리 길 하나를 깔고 그 위에 소리를 얹는다: 거리 → 좌우 → 바로 듣기 / 잔향 */
-  private route(pan: number, far: number, verb: number, put: (kit: AudioCtxKit, t: number, input: AudioNode) => void): void {
+  private route(pan: number, far: number, verb: number, put: (kit: AudioCtxKit, t: number, input: AudioNode) => void, delay = 0, global = false): void {
     const ctx = this.ctx!, kit = this.kit!, out = kit.out;
     const input = ctx.createGain();
     const air = ctx.createBiquadFilter(); air.type = 'lowpass'; air.frequency.value = 16000 - 12500 * far; air.Q.value = 0.5;
     input.connect(air);
     let tail: AudioNode = air;
     if (pan !== 0 && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; tail.connect(p); tail = p; }
-    tail.connect(out);
+    tail.connect(global || !this.field ? out : this.field);
     let send: GainNode | null = null;
     if (verb && this.verbIn) { send = ctx.createGain(); send.gain.value = Math.min(1, verb * (1 + far * 1.2)); tail.connect(send).connect(this.verbIn); }
     kit.out = input;
-    put(kit, ctx.currentTime + 0.005, input);
+    put(kit, ctx.currentTime + 0.005 + delay, input);
     kit.out = out;
     this.voices++;
     setTimeout(() => { this.voices--; }, 350);   // 귀에 또렷이 들리는 동안만 센다 (꼬리 여운은 빼고)

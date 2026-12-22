@@ -1927,6 +1927,10 @@ export interface UnitState {
   hitFlash: number;
   muzzleFlash: number;
   recoil: number;
+  /** 5.59 묵직하게 맞은 순간(전투 시각)·밀리는 방향·세기(0~1). 화면에서만 쓴다: 전투 계산은 읽지 않는다 */
+  jolt?: { at: number; dir: number; k: number };
+  /** 5.59 묵직하게 친 순간: 무기가 닿은 자세에서 아주 잠깐 멈칫한다 (화면에서만 쓴다) */
+  hitchAt?: number;
   /** 감속 장판 등: 이 시각까지 이동속도 × slowFactor */
   slowUntil: number;
   slowFactor: number;
@@ -2661,7 +2665,13 @@ export type SoundKind =
   | 'skill' | 'warn' | 'wave' | 'ready' | 'captureWin' | 'captureLose' | 'upgrade'
   | 'thrust' | 'suitShift' | 'slash' | 'duel' | 'ult'
   /** 5.57 맞는 소리: hit 에 적힌 무기 × 재질로 낸다 */
-  | 'hit';
+  | 'hit'
+  /** 5.58 휘두르는 바람 소리 · 던지는 소리 · 불길 · 큰북 */
+  | 'swing' | 'toss' | 'flame' | 'drum'
+  /** 5.60 저격 · 대포 · 활 · 결정(유령) 탄 · 생물이 뱉는 탄 */
+  | 'shotSniper' | 'shotCannon' | 'shotBow' | 'shotShard' | 'shotSpit';
+/** 5.60 쓰러질 때 나는 소리의 몸 종류. 기계는 본래의 쓰러지는 소리를 쓴다 */
+export type DeathBody = 'human' | 'beast' | 'wood' | 'crystal' | 'stone' | 'ghost';
 
 /** 5.57 무엇으로 쳤나 */
 export type HitWeapon = 'bullet' | 'shell' | 'beam' | 'blade' | 'blunt';
@@ -2670,7 +2680,7 @@ export type HitMaterial = 'metal' | 'flesh' | 'crystal' | 'stone' | 'ghost';
 export interface HitSound { w: HitWeapon; m: HitMaterial; big: boolean }
 
 /** pos 가 없으면 화면 전체에 들리는 알림음 */
-export interface SoundEvent { kind: SoundKind; pos?: Vec2; hit?: HitSound }
+export interface SoundEvent { kind: SoundKind; pos?: Vec2; hit?: HitSound; /** 5.58 이만큼(초) 뒤에 낸다: 몸으로 치는 병력은 무기가 닿아 보이는 순간에 맞춘다 */ delay?: number; /** 5.60 쓰러진 몸 (deathSmall·deathBig 에만) */ body?: DeathBody; /** 5.61 보스·영웅이 내는(맞는) 소리: 붐벼도 먼저 들린다 */ lead?: true }
 
 /** 생체량 변이 버프 key */
 export const MUTATION_KEY = 'mutation';
