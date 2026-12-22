@@ -358,12 +358,12 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   // 사령관 병력
   vlo_squire: 1.05, vlo_archer: 1.05, lnx_exo: 0.76,
   zrk_novice: 1.1, zrk_spiker: 1.07, zrk_wrestler: 1.36, zrk_ironjaw: 1.31,
-  sel_stalker: 1.2, sel_spitter: 0.7, sel_broodmother: 1.0, sel_behemoth: 0.9375, sel_broodling: 1.2,   // 5.65 외계 생물 (보폭 ÷ 딛는 비율)
+  sel_stalker: 1.2, sel_spitter: 0.7, sel_broodmother: 1.0, sel_behemoth: 0.9375, sel_broodling: 0.6,   // 5.65 외계 생물 (보폭 ÷ 딛는 비율)
   ev_rifle: 0.89, ev_charger: 0.95, ev_flamer: 0.8, ev_hulk: 1.31,   // 에반 다시 지음: 모델에서 잰 값
   ru_pruner: 0.9, ru_pollen: 1.4, ru_ancient: 1.38,   // 5.36 루엔 (딛는 걸음: 보폭 ÷ 딛는 비율)
-  sl_spinner: 1.2, sl_webber: 0.7, sl_cocoon: 0.9375, sl_weaver: 1.0,   // 실라 외계 생물 (딛는 걸음: 보폭 ÷ 딛는 비율)
-  ves_larva: 1.2, ves_stinger: 1.2, ves_host: 0.9375, ves_queen: 0.7,
-  arc_swarmling: 1.2, arc_spawnling: 1.2, arc_hornbug: 0.7, arc_carrier: 0.9375, arc_mother: 0.9375,
+  sl_spinner: 1.4, sl_webber: 0.7, sl_cocoon: 0.9375, sl_weaver: 1.0,   // 실라 외계 생물 (딛는 걸음: 보폭 ÷ 딛는 비율)
+  ves_larva: 1.2, ves_stinger: 1.4, ves_host: 0.9375, ves_queen: 0.7,
+  arc_swarmling: 0.88, arc_spawnling: 0.88, arc_hornbug: 0.7, arc_carrier: 0.9375, arc_mother: 0.9375,
   bor_colossus: 3.4, brn_colossus: 2.67, ign_giant: 2.4, en_cradle: 1.41, lin_spire: 2.17, mar_spout: 1.04, mag_crab: 0.72, mag_golem: 1.53,
   bor_lancer: 1.67, lgn_coverMech: 1.55,   // 새 다리 보행기 다시 지음 (모델에서 잰 값)
   mar_serpent: 3.5,   // 떠서 몸을 물결치는 수룡: 땅을 딛지 않으니 눈으로 맞춘 값

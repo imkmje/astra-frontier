@@ -1,6 +1,7 @@
 /**
  * 5.65 외계 생물 뼈대. 지구 동물의 틀(네 발·목·주둥이)도 벌레의 틀(더듬이·겹눈·가는 여섯 다리)도 쓰지 않는다.
- * 네 가지 몸: runner(두 다리 + 땅을 짚는 낫 팔) · column(두 다리와 꼬리로 선 기둥) · hulk(거대한 앞기둥 둘) · tripod(세 다리 탑).
+ * 몸: runner(두 다리 + 땅을 짚는 낫 팔) · column(두 다리와 꼬리로 선 기둥) · hulk(거대한 앞기둥 둘) · tripod(세 다리 탑)
+ * · 5.70 strider(높은 두 다리) · gulper(통째로 입) · slither(다리 없이 미끄러짐).
  * 머리와 등은 부르는 쪽에서 h·b 에 붙인다. 앞이 +x, 위가 +y. 자세가 바뀌어도 부품·꼭짓점 수는 같다.
  */
 import * as THREE from 'three';
@@ -109,16 +110,50 @@ export function hulk(ph0: number, m: AlienMats, o: { arm?: 'blade' | 'club' | 's
   const h = new THREE.Group(); h.position.set(0.8, -0.02, 0); h.rotation.z = k.n(br * 0.04, 0.12, -0.12); b.add(h);
   return { g, b, h, k, a, br, top: V(-0.2, 0.55, 0) };
 }
-/** 세 다리 탑. 공격은 앞다리 하나를 치켜들었다가 앞으로 내리찍는다. slim 다리 가늘기 · y 몸 높이. 걸음 0.7 ÷ 0.7 */
-export function tripod(ph0: number, m: AlienMats, o: { y?: number; slim?: number; span?: number; body?: number; spike?: number } = {}): Alien {
+/** 세 다리 탑. 공격은 앞다리 하나를 치켜들었다가 앞으로 내리찍는다. slim 다리 가늘기 · y 몸 높이 · pace 보폭. 걸음 pace ÷ 0.7 */
+export function tripod(ph0: number, m: AlienMats, o: { y?: number; slim?: number; span?: number; body?: number; spike?: number; pace?: number } = {}): Alien {
   const { k, ph, a, br, walk } = pose(ph0), g = new THREE.Group(), Y = o.y ?? 1.75, F = o.slim ?? 1, R = o.span ?? 1.35, D = o.body ?? 0.8, y = Y + (walk ? 0.04 * Math.cos(a * 3) : 0) + br * 0.035 + k.n(0, 0.2, -0.26) * (Y / 1.75), dx = k.n(0, -0.16, 0.28);
-  for (let i = 0; i < 3; i++) { const t = ((i + 0.5) / 3) * TAU, d = V(Math.cos(t), 0, Math.sin(t)), [px, up] = step(ph, i / 3, 0.7, 0.24, 0.7), sl = i === 0 ? 1 : 0, hip = V(d.x * D * 0.35 + dx, y, d.z * D * 0.35), toe = V(d.x * R + px + sl * k.n(0, 0.1, 0.55), up + 0.07 + sl * k.n(0, 0.62 * Y, 0), d.z * R * (1 - sl * k.n(0, 0, 0.35))), kn = joint(hip, toe, 0.6 * Y, 0.78 * Y, V(d.x, 0.7, d.z));
+  for (let i = 0; i < 3; i++) { const t = ((i + 0.5) / 3) * TAU, d = V(Math.cos(t), 0, Math.sin(t)), [px, up] = step(ph, i / 3, o.pace ?? 0.7, 0.24 * ((o.pace ?? 0.7) / 0.7), 0.7), sl = i === 0 ? 1 : 0, hip = V(d.x * D * 0.35 + dx, y, d.z * D * 0.35), toe = V(d.x * R + px + sl * k.n(0, 0.1, 0.55), up + 0.07 + sl * k.n(0, 0.62 * Y, 0), d.z * R * (1 - sl * k.n(0, 0, 0.35))), kn = joint(hip, toe, 0.6 * Y, 0.78 * Y, V(d.x, 0.7, d.z));
     flesh(g, [hip, kn, kn.clone().lerp(toe, 0.55).addScaledVector(d, 0.05), toe], [0.42 * F, 0.32 * F, 0.19 * F, 0.12 * F], m.flesh, 8); plate(g, kn.x, kn.y - 0.03, kn.z, 0.4 * F, 0.36 * F, 0.38 * F, -0.4, m.shell, m.rim, -t); if (o.spike !== 0) scythe(g, [kn, kn.clone().add(V(d.x * 0.26, 0.42, d.z * 0.26)), kn.clone().add(V(d.x * 0.12, 0.95 * (o.spike ?? 1), d.z * 0.12))], 0.15 * F, m.shell, m.tip, 0.5);
     for (const q of [-0.7, 0, 0.7]) { const e = d.clone().applyAxisAngle(V(0, 1, 0), q); scythe(g, [toe, toe.clone().addScaledVector(e, 0.24 * F).add(V(0, 0.05, 0)), toe.clone().addScaledVector(e, 0.5 * F).setY(toe.y - 0.05)], 0.1 * F, m.blade, m.blade, 0.6); } }
   const b = new THREE.Group(); b.position.set(dx, y, 0); b.rotation.z = k.n(0, 0.12, -0.2); g.add(b);
   b.add(mesh(new THREE.IcosahedronGeometry(D, 1).scale(1, 0.78, 1), m.flesh)); flesh(b, [V(0, -0.4 * D, 0), V(0, -0.95 * D, 0), V(-0.05, Math.max(-1.55 * D, 0.35 - Y), 0.04 * Math.sin(a))], [0.55 * D, 0.32 * D, 0.01], m.dark, 8);
   const h = new THREE.Group(); h.position.set(D * 0.98, 0, 0); b.add(h);
   return { g, b, h, k, a, br, top: V(0, D * 0.6, 0) };
+}
+/** 높은 두 다리: 작은 몸을 긴 다리 위에 얹고 성큼성큼 걷는다. 팔은 아래로 늘어뜨린 칼. leg 키 · thin 가늘기 · arm 칼 길이(0 이면 없음). 걸음 0.7 ÷ 0.5 */
+export function strider(ph0: number, m: AlienMats, o: { leg?: number; thin?: number; arm?: number } = {}): Alien {
+  const { k, ph, a, br, walk } = pose(ph0), g = new THREE.Group(), H = o.leg ?? 1, F = o.thin ?? 1, A = o.arm ?? 1, dx = k.n(0, -0.16, 0.26), y = 1.02 * H + (walk ? 0.05 * Math.cos(a * 2) : 0) + br * 0.025 + k.n(0, 0.05, -0.16);
+  for (const s of [-1, 1]) {
+    const [px, up] = step(ph, s > 0 ? 0 : 0.5, 0.7, 0.24, 0.5), hip = V(-0.06 + dx, y, s * 0.13), toe = V(0.02 + px, up + 0.04, s * 0.2), hock = V(toe.x - 0.3, toe.y + 0.46 * H, s * 0.23), kn = joint(hip, hock, 0.42 * H, 0.4 * H, V(1, 0.2, s * 0.4));
+    flesh(g, [hip, kn, hock, toe], [0.15 * F, 0.11 * F, 0.05 * F, 0.04 * F], m.flesh, 5); claw(g, toe, 0.1, m.blade); scythe(g, [hock.clone().add(V(0.03, -0.06, 0)), hock.clone().add(V(-0.1, 0.1, 0)), hock.clone().add(V(-0.2, 0.32, 0))], 0.06 * F, m.shell);
+    if (A) { const sh = V(0.2 + dx, y + 0.1, s * 0.14), el = V(k.n(0.3, 0.02, 0.6) + dx, y + k.n(-0.16, 0.42, 0.08), s * k.n(0.32, 0.36, 0.22)), tip = V(k.n(0.46, 0.2, 1.22) + dx, y + k.n(-0.2 - 0.5 * A, 0.5 + 0.5 * A, -0.28), s * k.n(0.24, 0.36, 0.08)); flesh(g, [sh, el], [0.09 * F, 0.055 * F], m.flesh, 5, 1); scythe(g, [el, el.clone().lerp(tip, 0.45).add(V(k.n(0.1, -0.08, 0.06), k.n(0, 0.06, 0.12), 0)), tip], 0.1, m.shell, m.tip); }
+  }
+  const b = new THREE.Group(); b.position.set(dx, y, 0); b.rotation.z = k.n(0.1 + 0.03 * br, 0.3, -0.24); g.add(b);
+  flesh(b, [V(-0.44, -0.02, 0), V(-0.2, 0.04, 0), V(0.08, 0.1, 0), V(0.3, 0.2, 0)], [0.05, 0.17 * F, 0.2 * F, 0.1 * F], m.flesh, 7);
+  const h = new THREE.Group(); h.position.set(0.32, 0.22, 0); h.rotation.z = k.n(-0.12 + br * 0.05, 0.2, -0.05); b.add(h);
+  return { g, b, h, k, a, br, top: V(-0.05, 0.2 * F, 0) };
+}
+/** 입 몸: 몸통이 통째로 위아래로 벌어지는 입이다. 굵은 두 발로 콩콩 뛴다. h 는 위턱(등), size 몸 크기. 걸음 0.44 ÷ 0.5 */
+export function gulper(ph0: number, m: AlienMats, o: { size?: number; teeth?: number } = {}): Alien {
+  const { k, ph, a, br, walk } = pose(ph0), g = new THREE.Group(), R = 0.4 * (o.size ?? 1), n = o.teeth ?? 4, dx = k.n(0, -0.16, 0.3), y = 0.52 + (walk ? 0.08 * Math.abs(Math.sin(a)) : 0) + br * 0.02 + k.n(0, -0.06, 0.12);
+  for (const s of [-1, 1]) { const [px, up] = step(ph, s > 0 ? 0 : 0.5, 0.44, 0.16, 0.5), toe = V(0.04 + px, up + 0.05, s * 0.26), hip = V(-0.1 + dx, y - 0.06, s * 0.2), kn = V((hip.x + toe.x) / 2 + 0.1, (y + toe.y) * 0.52, s * 0.36); flesh(g, [hip, kn, toe], [0.17, 0.13, 0.09], m.flesh, 6); claw(g, toe, 0.12, m.blade); }
+  const b = new THREE.Group(); b.position.set(dx - R * 0.7, y, 0); b.rotation.z = k.n(0.12 + 0.02 * br, 0.3, -0.1); g.add(b);
+  const open = k.n(0.26 + 0.04 * br + (walk ? 0.05 * Math.cos(a * 2) : 0), 0.62, 0.05);
+  b.add(lit(new THREE.IcosahedronGeometry(1, 1).scale(R * 0.62, R * 0.42, R * 0.62), m.glow, R * 0.55, 0, 0));
+  const jaw = (up: number) => { const j = new THREE.Group(); j.rotation.z = up * open; b.add(j); const G = new THREE.SphereGeometry(1, 9, 4, 0, TAU, 0, Math.PI / 2).scale(R * 1.3, R * (up > 0 ? 0.95 : 0.7), R), p = G.attributes.position; for (let i = 0; i < p.count; i++) if (p.getX(i) > 0) p.setZ(i, p.getZ(i) * (1 - 0.35 * p.getX(i) / (R * 1.3))); if (up < 0) G.rotateX(Math.PI); G.computeVertexNormals(); j.add(mesh(G, up > 0 ? m.shell : m.flesh, R * 0.8, 0, 0));
+    for (let i = 0; i < n; i++) { const t = ((i + 0.5) / n - 0.5) * 2.1; j.add(mesh(new THREE.ConeGeometry(R * 0.1, R * (up > 0 ? 0.42 : 0.34), 4).rotateX(up > 0 ? Math.PI : 0), m.blade, R * (0.8 + 1.2 * Math.cos(t)), -up * R * 0.13, R * 0.72 * Math.sin(t))); } return j; };
+  const h = jaw(1); jaw(-1);
+  return { g, b, h, k, a, br, top: V(R * 0.6, R * 0.95, 0) };
+}
+/** 미끄러지는 몸: 다리가 없다. 뒤는 바닥을 끌고 앞은 고리처럼 일으켜 세웠다가 내리꽂는다. rear 세운 높이 · len 끌리는 길이 · fat 굵기. c = 몸의 점들 */
+export function slither(ph0: number, m: AlienMats, o: { rear?: number; len?: number; fat?: number } = {}): Alien & { c: V3[] } {
+  const { k, a, br, walk } = pose(ph0), g = new THREE.Group(), E = o.rear ?? 1, L = o.len ?? 1, F = o.fat ?? 1, w = (i: number) => (walk ? 0.13 * Math.sin(a - i * 1.1) : 0.09 * Math.sin(i * 1.7)) + 0.02 * br * i, q = k.n(0, -0.26, 0.42);
+  const c = [V(0.3 + q * 1.5, 0.92 * E + br * 0.03 + k.n(0, 0.12, -0.5 * E), 0), V(0.04 + q * 1.1, 1.0 * E + br * 0.025 + k.n(0, 0.08, -0.36 * E), w(0.4) * 0.4), V(-0.16 + q * 0.5, 0.56 * E, w(1) * 0.6), V(0.02, 0.16 * F, w(1.6) * 0.6), V(-0.36 * L, 0.13 * F, w(2.4)), V(-0.8 * L, 0.09 * F, w(3.2)), V(-1.2 * L, 0.03, w(4))];
+  flesh(g, c, [0.12 * F, 0.15 * F, 0.17 * F, 0.2 * F, 0.17 * F, 0.1 * F, 0.008], m.flesh, 7);
+  const h = new THREE.Group(); h.position.copy(c[0]); h.rotation.z = k.n(-0.3 + 0.05 * br, 0.25, -0.5); g.add(h);
+  const b = new THREE.Group(); b.position.copy(c[1]); b.rotation.z = -q * 0.8; g.add(b);
+  return { g, b, h, k, a, br, c, top: V(-0.1, 0.1, 0) };
 }
 /** 늘어진 실촉수 */
 export function strands(b: THREE.Object3D, at: V3[], len: number, r: number, m: THREE.Material, a: number, br: number): void {

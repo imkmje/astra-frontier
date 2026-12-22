@@ -4,7 +4,7 @@
  */
 import * as THREE from 'three';
 import { TAU, V, lit, mesh } from '../shapeKit';
-import { alienMats, column, crest, flesh, hulk, plate, ringMaw, runner, scythe, strands, trap, tripod, vent, type AlienMats } from '../alienKit';
+import { alienMats, column, crest, flesh, gulper, hulk, plate, ringMaw, runner, scythe, slither, strands, strider, trap, tripod, vent, type AlienMats } from '../alienKit';
 
 const arche = () => alienMats(0x333d26, 0x5c6a38, 0x7f7746, 0x4f4a2c, 0xe6dcb0, 0xc6f04a, 1.3);
 const selin = () => alienMats(0x382a4e, 0x6a5688, 0x7c6790, 0x4d3f60, 0xe8dcec, 0xd08cff, 1.5);
@@ -13,9 +13,9 @@ const drop = (g: THREE.Object3D, x: number, y: number, z: number, r: number, m: 
 
 /* ───────────── 아르케 ───────────── */
 function swarmling(ph: number): THREE.Group {
-  const m = arche(), A = runner(ph, m, { lite: true, arm: 0.8, bulk: 1.15, tail: 0.6 }), { h, k } = A; crest(h, k, m, 0, 0.18, 0);
-  for (const s of [-1, 1]) scythe(h, [V(0.0, -0.05, s * 0.13), V(0.3, -0.1, s * 0.26), V(0.44, 0.16, s * 0.2)], 0.055, m.blade); drop(h, 0.16, -0.09, 0, k.n(0.05, 0.09, 0.03), m);
-  for (let i = 0; i < 2; i++) plate(A.b, 0.06 - i * 0.24, 0.12, 0, 0.17, 0.17, 0.2 - i * 0.04, 0.2, m.shell); return A.g;
+  const m = arche(), A = gulper(ph, m), { b, h } = A;
+  for (const s of [-1, 1]) scythe(b, [V(0.2, -0.06, s * 0.36), V(0.62, -0.12, s * 0.5), V(0.92, 0.22, s * 0.36)], 0.09, m.blade);
+  for (let i = 0; i < 3; i++) scythe(h, [V(0.42 - i * 0.2, 0.34 - i * 0.05, 0), V(0.26 - i * 0.2, 0.56 - i * 0.06, 0), V(0.02 - i * 0.2, 0.64 - i * 0.08, 0)], 0.12, m.rim, m.blade, 0.5); return A.g;
 }
 /** 산성 뿔벌레: 머리가 있어야 할 자리에 활처럼 휜 엄니 두 쌍, 그 사이에 떠 있는 산 방울 */
 function hornbug(ph: number): THREE.Group {
@@ -42,7 +42,9 @@ function mother(ph: number): THREE.Group {
 
 /* ───────────── 셀린 ───────────── */
 function broodling(ph: number): THREE.Group {
-  const m = selin(), A = runner(ph, m, { lite: true, arm: 0.85, bulk: 0.9, tail: 1.2 }); crest(A.h, A.k, m, 0, 0.15, 0.3); scythe(A.h, [V(0.1, 0.1, 0), V(-0.2, 0.36, 0), V(-0.55, 0.4, 0)], 0.09, m.shell, m.blade); drop(A.b, -0.1, 0.17, 0, 0.06, m); return A.g;
+  const m = selin(), A = tripod(ph, m, { y: 0.62, span: 0.52, slim: 0.36, body: 0.27, spike: 0, pace: 0.42 }); drop(A.b, 0, 0.2, 0, 0.15, m);
+  // 머리 대신 포자 하나를 감싼 칼날 꽃받침
+  for (let i = 0; i < 4; i++) { const t = ((i + 0.5) / 4) * TAU, c = Math.cos(t), s = Math.sin(t), o = A.k.n(0.28 + 0.03 * A.br, 0.44, 0.16); scythe(A.b, [V(c * 0.18, 0.06, s * 0.18), V(c * (0.16 + o), 0.34, s * (0.16 + o)), V(c * o * 0.7, 0.8, s * o * 0.7)], 0.12, m.shell, m.blade); } return A.g;
 }
 /** 추적충: 짚는 낫 말고도 어깨 위에 칼날 두 쌍을 접고 달린다. 덮칠 때 모두 앞으로 펴진다 */
 function stalker(ph: number): THREE.Group {
@@ -72,17 +74,15 @@ function behemoth(ph: number): THREE.Group {
 }
 
 /* ───────────── 베스파 ───────────── */
-/** 휘어 올라 앞을 겨누는 독침 꼬리 */
-function sting(b: THREE.Object3D, at: THREE.Vector3, L: number, c: number, r: number, m: AlienMats): void {
-  const p = [at, at.clone().add(V(-0.5 * L, 0.28 * L, 0)), at.clone().add(V((-0.56 + c * 0.35) * L, 0.92 * L, 0)), at.clone().add(V((-0.08 + c * 0.85) * L, (1.2 - Math.abs(c) * 0.3) * L, 0)), at.clone().add(V((0.26 + c) * L, (1.0 - c * 0.35) * L, 0))]; flesh(b, p, [r * 1.3, r * 1.1, r * 0.85, r * 0.7, r * 1.15], m.flesh, 7);
-  const e = p[4], d = V(0.8 + c * 0.2, -0.4 - c * 0.5, 0).normalize(); plate(b, e.x, e.y, 0, r * 2, r * 1.5, r * 1.6, Math.atan2(d.y, d.x), m.shell); scythe(b, [e, e.clone().addScaledVector(d, 0.26 * L).add(V(0.02, 0.03, 0)), e.clone().addScaledVector(d, 0.56 * L)], r * 0.8, m.glow, m.glow, 0.7);
-}
 function larva(ph: number): THREE.Group {
-  const m = vespa(), A = runner(ph, m, { lite: true, arm: 0.7, bulk: 1.05, tail: 0.1 }); trap(A.h, -0.04, A.k.n(0.22, 0.95, 0.02), 0.42, 0.22, m, 2); drop(A.h, 0.02, 0, 0, 0.08, m); plate(A.b, 0.12, 0.1, 0, 0.24, 0.18, 0.22, 0, m.shell); plate(A.b, -0.18, 0.12, 0, 0.18, 0.16, 0.18, 0.2, m.shell);
-  scythe(A.b, [V(-0.5, 0.16, 0), V(-0.72, 0.4, 0), V(-0.56, 0.68, 0)], 0.07, m.flesh, m.glow, 0.7); return A.g;
+  const m = vespa(), A = slither(ph, m, { rear: 0.8, len: 0.62, fat: 1.15 }), { h, b, k, br } = A; trap(h, 0, k.n(0.25 + 0.04 * br, 0.95, 0.02), 0.4, 0.22, m, 2); drop(h, 0.06, 0, 0, 0.1, m);
+  // 양옆으로 활짝 편 두건
+  for (const s of [-1, 1]) for (let i = 0; i < 2; i++) scythe(b, [V(0.04, 0.08 - i * 0.24, s * 0.06), V(-0.02, 0.12 - i * 0.26, s * 0.36), V(-0.12, 0.34 - i * 0.42, s * 0.6)], 0.2 - i * 0.05, m.shell, m.rim, 0.3); return A.g;
 }
 function stinger(ph: number): THREE.Group {
-  const m = vespa(), A = runner(ph, m, { arm: 0.75, bulk: 1.25, tail: 0.05, y: 0.6 }), { b, h, k, br, a } = A; sting(b, V(-0.42, 0.12, 0), 1.0, k.n(0.05 * Math.sin(a) + 0.05 * br, -0.35, 0.62), 0.11, m);
+  const m = vespa(), A = strider(ph, m, { leg: 0.95, thin: 1.3, arm: 0 }), { b, h, k, br, a } = A;
+  // 가슴 아래에 창처럼 뻗은 독침 하나와 뿌리의 독주머니
+  { const u = k.n(0.02 * Math.sin(a) + 0.03 * br, -0.34, 0.4); flesh(b, [V(-0.34 + u, -0.16, 0), V(0.0 + u, -0.2, 0), V(0.36 + u, -0.14, 0), V(0.66 + u, -0.08, 0)], [0.05, 0.15, 0.11, 0.07], m.flesh, 8); drop(b, -0.3, 0.1, 0, 0.2, m); scythe(b, [V(0.58 + u, -0.1, 0), V(0.98 + u, -0.03, 0), V(1.42 + u, -0.05, 0)], 0.1, m.shell, m.glow, 0.7); }
   h.add(lit(new THREE.BoxGeometry(0.05, 0.035, 0.24), m.glow, 0.13, 0.02, 0)); plate(h, -0.14, 0.02, 0, 0.26, 0.2, 0.24, -0.1, m.shell, m.rim); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) scythe(h, [V(-0.12, 0.06, s * 0.12), V(-0.3 - i * 0.04, 0.24 - i * 0.12, s * (0.3 + i * 0.05)), V(-0.62, 0.34 - i * 0.2, s * (0.4 + i * 0.07))], 0.05, m.shell, m.blade); return A.g;
 }
 function host(ph: number): THREE.Group {

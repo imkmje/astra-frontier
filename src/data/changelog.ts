@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.70.0',
+    date: '2026-12-22',
+    kind: 'minor',
+    title: '윤곽으로 알아보기',
+    changes: [
+      { category: '변경', text: '비슷비슷하던 작은 외계 병력 일곱의 몸을 새로 지어, 멀리서 윤곽만 봐도 구별됩니다. 결정 진드기, 허기 유충, 실라·아르케·셀린·베스파의 작은 병력이 해당합니다.' },
+      { category: '변경', text: '새 몸 세 가지가 생겼습니다: 긴 두 다리로 성큼성큼 걷는 몸, 통째로 벌어지는 입, 다리 없이 미끄러지는 몸.' },
+      { category: '변경', text: '미친 심층 무리를 감은 뿌리의 쨍한 분홍빛을 가라앉혀, 몸의 모양이 더 잘 보입니다.' },
+    ],
+  },
+  {
     version: '5.69.0',
     date: '2026-12-22',
     kind: 'minor',

@@ -59,7 +59,7 @@ const commander: CommanderDef = {
     {
       id: 'sl_spinner',
       name: '실뜨기 거미',
-      description: '긴 낫 팔로 땅을 짚으며 튀듯 달리는 작은 군체. 머리 뒤로 신경 실을 길게 끌고 다닙니다. 싸고 빠르며, 달려든 자리마다 신경 실을 한 올씩 늘어뜨립니다.',
+      description: '긴 두 다리로 성큼성큼 내달리는 작은 군체. 머리 뒤로 신경 실을 길게 끌고 다닙니다. 싸고 빠르며, 달려든 자리마다 신경 실을 한 올씩 늘어뜨립니다.',
       side: 'player',
       tags: ['infantry', 'light', 'bio'],
       cost: { alloy: 55, ether: 0 },

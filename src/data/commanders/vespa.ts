@@ -77,7 +77,7 @@ const commander: CommanderDef = {
     {
       id: 'ves_stinger',
       name: '독침 사수',
-      description: '등 위로 휘어 올린 꼬리 끝의 독침을 멀리 쏘는 기생체. 뒤에서 한 대상을 꾸준히 찌릅니다.',
+      description: '가슴 아래로 창처럼 뻗은 독침을 멀리 쏘는 기생체. 뒤에서 한 대상을 꾸준히 찌릅니다.',
       side: 'player',
       tags: ['bio', 'light'],
       cost: { alloy: 80, ether: 0 },

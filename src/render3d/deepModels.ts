@@ -246,7 +246,7 @@ const ursTentacle: Build = (ph) => {
  */
 const ROT = {
   glow: 0xff2a78, glowEm: 0xff1468, maroon: 0x34103e, bodyEm: 0x3a0a48, bone: 0xa89a78,
-  root: 0x10060f, rootHi: 0x2a0f30, vein: 0xc0187a,
+  root: 0x10060f, rootHi: 0x2a0f30, vein: 0xc0187a, streak: 0x7a1c5c,
 };
 
 /** 재질 하나를 굶주림 색으로: 발광은 자홍빛, 몸은 멍든 보랏빛(안에서 희미하게 빛난다), 이빨·흰자는 누렇게 바랜 뼈색 */
@@ -284,8 +284,8 @@ function rootStreaks(g: THREE.Group, n: number, seed: number): void {
   g.traverse((o) => { if ((o as THREE.Mesh).isMesh) targets.push(o); });
   const rnd = seeded(seed);
   // (5.12) 뿌리 줄기는 자홍빛 핏줄처럼 은은히 빛난다
-  const root = keep(new THREE.MeshStandardMaterial({ color: ROT.root, emissive: ROT.vein, emissiveIntensity: 0.42, roughness: 0.6, metalness: 0.05 }));
-  const knot = keep(new THREE.MeshStandardMaterial({ color: ROT.glow, emissive: ROT.glowEm, emissiveIntensity: 1.4, roughness: 0.4 }));
+  const root = keep(new THREE.MeshStandardMaterial({ color: ROT.root, emissive: ROT.streak, emissiveIntensity: 0.34, roughness: 0.6, metalness: 0.05 }));
+  const knot = keep(new THREE.MeshStandardMaterial({ color: ROT.glow, emissive: ROT.glowEm, emissiveIntensity: 0.7, roughness: 0.4 }));
   const R = 0.021 * Math.max(size.x, size.z), K = 6;
   for (let i = 0; i < n; i++) {
     const z0 = box.min.z + size.z * (0.22 + 0.56 * rnd());
@@ -328,9 +328,10 @@ export function corrupt(build: Build, seed: number, roots = 5, extra?: (g: THREE
 const backRoots = (n: number, len: number, seed: number) => (g: THREE.Group): void => {
   g.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(g), size = box.getSize(V(0, 0, 0));
-  const rnd = seeded(seed), mat = keep(new THREE.MeshStandardMaterial({ color: ROT.rootHi, roughness: 0.8 })), gl = glow(ROT.glow, 1.3);
+  const body: THREE.Object3D[] = []; g.traverse((o) => { if ((o as THREE.Mesh).isMesh) body.push(o); });
+  const rnd = seeded(seed), mat = keep(new THREE.MeshStandardMaterial({ color: ROT.rootHi, roughness: 0.8 })), gl = glow(ROT.glow, 0.8);
   for (let i = 0; i < n; i++) {
-    const x = box.min.x + size.x * (0.2 + 0.6 * (i + 0.5) / n), z = (rnd() - 0.5) * size.z * 0.3, y = box.min.y + size.y * 0.8;
+    const x = box.min.x + size.x * (0.2 + 0.6 * (i + 0.5) / n), z = (rnd() - 0.5) * size.z * 0.3, at = (_ray.set(V(x, box.max.y + 1, z), _down), _ray.intersectObjects(body, false)[0]), y = at ? at.point.y : box.min.y + size.y * 0.6; // 등에 붙여 세운다
     const s = i % 2 ? 1 : -1, l = len * (0.7 + 0.5 * rnd());
     const pts = [V(x, y - l * 0.2, z), V(x - l * 0.1, y + l * 0.35, z + s * l * 0.2), V(x - l * 0.3, y + l * 0.7, z + s * l * 0.45), V(x - l * 0.55, y + l * 0.85, z + s * l * 0.7)];
     tube(g, pts, (t) => l * 0.08 * (1 - 0.85 * t), mat, 6, 10);
@@ -554,7 +555,7 @@ export const DEEP_MODELS: Record<string, Build> = {
   cd_worm: corrupt(ODRA_ALIENS.worm, 101, 4), cd_spitter: corrupt(ODRA_ALIENS.spitter, 102), cd_digger: corrupt(ODRA_ALIENS.digger, 103, 7),
   cd_eggsac: corrupt(ODRA_ALIENS.eggsac, 104, 6), cd_mouth: corrupt(odrMouth, 105, 6),
   cd_jaw: corrupt(KSHIR_BEASTS.jaw, 106, 4), cd_thrower: corrupt(KSHIR_BEASTS.thrower, 107, 4), cd_trapper: corrupt(KSHIR_BEASTS.trapper, 108, 5), cd_maw: corrupt(KSHIR_BEASTS.maw, 109, 7),
-  cd_tendril: corrupt(URSHA_ALIENS.tendril, 110, 4), cd_inker: corrupt(URSHA_ALIENS.inker, 111, 4), cd_bog: corrupt(URSHA_ALIENS.bog, 112, 6), cd_eye: corrupt(URSHA_ALIENS.eye, 113, 4),
+  cd_tendril: corrupt(URSHA_ALIENS.tendril, 110, 0), cd_inker: corrupt(URSHA_ALIENS.inker, 111, 4), cd_bog: corrupt(URSHA_ALIENS.bog, 112, 6), cd_eye: corrupt(URSHA_ALIENS.eye, 113, 4),
   cd_tentacle: corrupt(ursTentacle, 114, 6),
   // 뿌리 구조물·보스
   cd_rootNode: rootNode, cd_rootCluster: rootCluster,

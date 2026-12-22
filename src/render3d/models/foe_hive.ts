@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { glowMat } from '../frontierModels';
 import { TAU, V, hullX, kitMat, lit, mesh, ngon } from '../shapeKit';
 import { hideMat, horn } from '../beastKit';
-import { alienMats, column, crest, flesh, hulk, plate, ringMaw, runner, scythe, strands, trap, tripod, type AlienMats } from '../alienKit';
+import { alienMats, column, crest, flesh, hulk, plate, ringMaw, runner, scythe, slither, strands, trap, tripod, type AlienMats } from '../alienKit';
 
 const hive = () => { const m = alienMats(0x2c2036, 0x54406a, 0x744a6c, 0x43283f, 0xd9cbd6, 0xc890ff, 1.5); return { ...m, tip: kitMat(new THREE.MeshStandardMaterial({ color: 0x9a68dc, emissive: 0x5a28ac, emissiveIntensity: 0.55, roughness: 0.2, flatShading: true })), acid: kitMat(glowMat(0xa6ec4c, 1.3)), gold: hideMat(0xf0bf4a, 0.3, 0.7) }; };
 const hunger = () => ({ ...alienMats(0x20243a, 0x3c4562, 0x3a3f5c, 0x1a1d30, 0xc4ced8, 0x8fc8ff, 1.7), orb: kitMat(glowMat(0x6fa8e8, 0.9)) });
@@ -17,8 +17,9 @@ const shard = (g: THREE.Object3D, at: THREE.Vector3, d: THREE.Vector3, len: numb
 
 /* ───────────── 결정 군체 ───────────── */
 function mite(ph: number): THREE.Group {
-  const m = hive(), A = runner(ph, m, { lite: true, arm: 1.05 }); crest(A.h, A.k, m, 0.56);
-  for (let i = 0; i < 3; i++) shard(A.b, V(0.08 - i * 0.2, 0.17, 0), V(-0.75, 1, 0), 0.24 - i * 0.03, 0.07, m); return A.g;
+  const m = hive(), A = runner(ph, m, { lite: true, arm: 1.05, tail: 0.1 }); crest(A.h, A.k, m, 0.3);
+  // 등에서 부챗살로 솟은 결정 다섯: 멀리서도 이 윤곽으로 알아본다
+  for (let i = 0; i < 5; i++) { const t = (i - 2) * 0.42; shard(A.b, V(-0.1 - Math.abs(t) * 0.05, 0.14, t * 0.16), V(-0.45, 1, t * 1.1), 0.74 - Math.abs(t) * 0.3, 0.12, m); } return A.g;
 }
 function spitter(ph: number): THREE.Group {
   const m = hive(), A = column(ph, m), { h, k, br } = A, op = k.n(0.58 + 0.08 * br, 1.1, 0.75);
@@ -73,8 +74,8 @@ function cage(b: THREE.Object3D, m: H, x: number, y: number, R: number, n: numbe
 }
 const ribs = (b: THREE.Object3D, m: AlienMats, xs: number[], w: number, y: number, r: number) => { for (const x of xs) for (const s of [-1, 1]) horn(b, [V(x, y + w * 0.8, s * w * 0.25), V(x + r, y + w * 0.3, s * w), V(x + r * 2, y - w * 0.4, s * w * 0.85), V(x + r * 3, y - w * 0.7, s * w * 0.3)], r, m.blade, 4); };
 function leech(ph: number): THREE.Group {
-  const m = hunger(), A = runner(ph, m, { lite: true, arm: 0.7, bulk: 0.8, tail: 1.5 }); ringMaw(A.h, 0.06, 0.02, A.k.n(0.11, 0.17, 0.09), m, 5);
-  for (const s of [-1, 1]) scythe(A.h, [V(-0.08, 0.12, s * 0.08), V(-0.2, 0.36, s * 0.16), V(0.02, 0.56, s * 0.12)], 0.06, m.blade); ribs(A.b, m, [0.02, -0.16], 0.21, 0.02, 0.02); return A.g;
+  const m = hunger(), A = slither(ph, m, { rear: 0.86, len: 1.05 }); ringMaw(A.h, 0.08, 0, A.k.n(0.15, 0.24, 0.12), m, 6);
+  for (let i = 1; i < 5; i++) { const p = A.c[i], r = 0.3 - i * 0.02; for (const s of [-1, 1]) scythe(A.g, [V(p.x - 0.04, p.y + (i > 2 ? 0.12 : 0.02), p.z + s * 0.08), V(p.x - 0.16, p.y + 0.1, p.z + s * r), V(p.x + 0.02, p.y - (i > 2 ? 0.02 : 0.1), p.z + s * (r + 0.06))], 0.045, m.blade); } return A.g;
 }
 /** 아가리 포식자: 몸통 앞절반이 통째로 턱이다 */
 function gaper(ph: number): THREE.Group {

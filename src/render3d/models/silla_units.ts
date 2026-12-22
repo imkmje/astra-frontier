@@ -3,14 +3,14 @@ import * as THREE from 'three';
 import { glowMat } from '../frontierModels';
 import { TAU, V, kitMat, lit, mesh } from '../shapeKit';
 import { hideMat, thread } from '../beastKit';
-import { alienMats, column, crest, flesh, hulk, plate, runner, scythe, strands, tripod } from '../alienKit';
+import { alienMats, column, crest, flesh, hulk, plate, scythe, strands, strider, tripod } from '../alienKit';
 
 const mats = () => ({ ...alienMats(0x4a4560, 0x8a86a2, 0x6f6a84, 0x454158, 0xe6e0ea, 0xe8e0ff, 1.0), silk: hideMat(0xdcd5e2, 0.7), gold: kitMat(glowMat(0xffcf70, 1.3)) });
 
 function spinner(ph: number): THREE.Group {
-  const m = mats(), A = runner(ph, m, { arm: 1.2, bulk: 0.75, tail: 1.1 }), { b, h, k, a, br } = A; crest(h, k, m, 0, 0.13, 0.3);
+  const m = mats(), A = strider(ph, m, { leg: 1.12, thin: 0.72, arm: 1.15 }), { b, h, k, a, br } = A; crest(h, k, m, 0, 0.13, 0.3);
   // 머리 뒤로 끌리는 신경 실 다섯 가닥과 실이 지나는 등고리
-  for (let i = 0; i < 5; i++) { const z = (i - 2) * 0.06, w = 0.06 * Math.sin(a + i) + 0.03 * br; thread(b, [V(0.3, 0.14, z), V(-0.1, 0.36, z * 1.6), V(-0.55, 0.46 + w, z * 2.6), V(-1.05, 0.36 - w, z * 3.6)], 0.012, m.glow); }
+  for (let i = 0; i < 5; i++) { const z = (i - 2) * 0.06, w = 0.06 * Math.sin(a + i) + 0.03 * br; thread(b, [V(0.3, 0.3, z), V(-0.1, 0.46, z * 1.6), V(-0.55, 0.36 + w, z * 2.6), V(-1.0, 0.02 - w, z * 3.6)], 0.012, m.glow); }
   for (const [x, r] of [[0.02, 0.2], [-0.26, 0.17]] as const) b.add(mesh(new THREE.TorusGeometry(r, 0.03, 5, 12).rotateY(Math.PI / 2), m.blade, x, 0.2, 0)); return A.g;
 }
 /** 거미줄 사수: 머리 대신 가로로 벌어진 뼈 활. 시위에 실 뭉치를 메겨 쏜다 */
@@ -37,5 +37,5 @@ function weaver(ph: number): THREE.Group {
   strands(b, [V(0.1, -0.3, 0.2), V(0.1, -0.3, -0.2), V(-0.2, -0.3, 0)], 0.7, 0.06, m.flesh, a, br); flesh(b, [V(0.2, 0, 0), V(0.5, -0.02, 0)], [0.2, 0.14], m.flesh, 7, 1); return A.g;
 }
 /** 걸음: 한 주기에 몸이 나아가는 거리 = 보폭 ÷ 딛는 비율 (knightModel KNIGHT_STRIDE 에 넣는 값) */
-export const SILLA_STRIDE = { sl_spinner: 1.2, sl_webber: 0.7, sl_cocoon: 0.9375, sl_weaver: 1.0 } as const;
+export const SILLA_STRIDE = { sl_spinner: 1.4, sl_webber: 0.7, sl_cocoon: 0.9375, sl_weaver: 1.0 } as const;
 export const MODELS: Record<string, (ph: number) => THREE.Group> = { sl_spinner: spinner, sl_webber: webber, sl_cocoon: cocoon, sl_weaver: weaver };
