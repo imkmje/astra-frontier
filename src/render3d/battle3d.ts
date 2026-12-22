@@ -400,6 +400,9 @@ export class Battle3D {
     return n;
   }
 
+  /** 미리 그린 가짜 병력을 잊는다. 부르지 않으면 첫 장면에서 그들이 터진 것으로 보고 연기를 낸다 (아레나가 쓴다) */
+  settle(): void { this.alive.clear(); this.aliveNext.clear(); this.muzzlePrev.clear(); }
+
   /* ───────────── 배치 ───────────── */
 
   private scatterRocks(boulder: THREE.Object3D, rock: THREE.Object3D, tree: THREE.Object3D): void {
