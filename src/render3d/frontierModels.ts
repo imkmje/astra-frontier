@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import * as M from '../mockup/models';
+import { dressKit } from './surfaces';
 
 const glowMat = (hex: number, k = 2.6) => new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: k, roughness: 0.4 });
 
@@ -316,9 +317,14 @@ export function buildTurret(): M.Vehicle {
 export function buildBase(): { root: THREE.Group } {
   const root = new THREE.Group();
   const m = mats();
-  const con = M.paint(M.PAL.concrete, { rough: 0.92, metal: 0, repeat: 0.6 });
-  const hullM = M.paint(0xa3a9ae, { rough: 0.5, metal: 0.35 });
+  const con = new THREE.MeshStandardMaterial({ color: 0x8d8b84, roughness: 0.92, metalness: 0 }); con.userData.surface = 'slab';
+  const hullM = M.paint(0xb0b6ba, { rough: 0.5, metal: 0.35 });
   root.add(mesh(top(chamfer(42, 34, 3), 0.35), con, 0, 0, 0));
+  // 5.80 바닥판 둘레의 낮은 턱: 흙에서 바닥이 칼로 자른 듯 솟지 않게 한 단 낮춘다
+  root.add(mesh(top(chamfer(45.5, 37.5, 4), 0.14, 0.3), m.dark, 0, -0.06, 0));
+  // 본부 앞마당: 짙은 바닥띠와 구역 표시
+  for (const z of [-2.2, 6.2]) root.add(mesh(box(24, 0.03, 0.22), m.dark, 1, 0.44, z));
+  for (const x of [-10.5, -8.5, 13, 15]) root.add(lit(box(0.18, 0.02, 3), m.warn, x, 0.45, 9.5));
   // 바닥 길 표시
   for (let i = -3; i <= 3; i++) root.add(lit(box(1.6, 0.02, 0.25), m.warn, i * 3.4, 0.45, 2));
 
@@ -351,6 +357,17 @@ export function buildBase(): { root: THREE.Group } {
   for (const [x, z] of [[9, -10], [13, -8], [12.5, 2.5]] as const) {
     root.add(mesh(box(1.4, 0.7, 1.1), m.dark, x, 5.75, z));
     root.add(mesh(cyl(0.4, 0.15, 10), m.steel, x, 6.2, z));
+  }
+  // 5.80 태양 전지판 두 줄과 세워 둔 차량 두 대: 빈 마당에 사람 사는 흔적
+  for (let i = 0; i < 4; i++) {
+    root.add(mesh(cyl(0.1, 1.1, 6), m.steel, -14.5 + i * 3.1, 0.9, 13.4));
+    root.add(mesh(box(2.7, 0.1, 1.9), m.glass, -14.5 + i * 3.1, 1.5, 13.4).rotateX(-0.45));
+  }
+  for (const [x, z, a] of [[15.5, 9.6, 0.1], [11, 12.6, -0.5]] as const) {
+    const car = new THREE.Group(); car.position.set(x, 0.42, z); car.rotation.y = a; root.add(car);
+    car.add(mesh(side([[-1.7, 0.4], [1.7, 0.4], [1.8, 1], [0.8, 1.15], [0.4, 1.8], [-1.6, 1.8], [-1.7, 1]], 1.7), hullM));
+    car.add(mesh(box(0.5, 0.45, 1.5), m.glass, 0.62, 1.42, 0));
+    for (const s of [-1, 1]) for (const w of [-1.05, 1.1]) car.add(mesh(cyl(0.45, 0.35, 10).rotateX(Math.PI / 2), m.dark, w, 0.42, s * 0.85));
   }
   // 화물 상자 더미
   const crate = (x: number, z: number, h: number) => {
@@ -408,6 +425,7 @@ export function buildBase(): { root: THREE.Group } {
     }
   };
   wall(-21, -17, 21, -17); wall(-21, 17, 21, 17); wall(-21, -17, -21, 17); wall(21, -17, 21, 17, [21, 4]);
+  dressKit(root, 26);
   return { root };
 }
 

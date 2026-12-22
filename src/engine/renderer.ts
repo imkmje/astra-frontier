@@ -1726,6 +1726,33 @@ export const groundRingStyle = { fill: 0.04, stroke: 0.26, width: 1.8, player: '
 /** 5.4.1 분신 고리·남은 시간 막대 색 (은백색) */
 const ECHO_RING = '#ffcf5a';
 
+/** 고리 그림에서 고리가 놓인 반지름 (그림 절반 길이를 1 로) */
+const RING_R = 0.8;
+const rings = new Map<string, HTMLCanvasElement | null>();
+/** 5.80 발밑 고리 그림: 색·모양마다 한 번 그려 두고 돌려 쓴다 (병력마다 선을 새로 긋지 않아 더 가볍다) */
+export function ringSprite(color: string, kind: 'own' | 'ally' | 'foe'): HTMLCanvasElement | null {
+  const key = color + kind, had = rings.get(key);
+  if (had !== undefined) return had;
+  const N = 128, H = N / 2, r = H * RING_R, cv = typeof document === 'undefined' ? null : document.createElement('canvas'), g = cv?.getContext('2d') ?? null;
+  if (!cv || !g) { rings.set(key, null); return null; }
+  cv.width = cv.height = N; g.translate(H, H); g.fillStyle = g.strokeStyle = color; g.lineJoin = 'round';
+  // 안쪽 빛: 색은 하나로 칠하고 투명도만 그러데이션으로 깎는다 (색 문자열 모양에 기대지 않게)
+  g.globalAlpha = 0.2; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.globalAlpha = 1;
+  const fade = g.createRadialGradient(0, 0, r * 0.45, 0, 0, r); fade.addColorStop(0, 'rgba(0,0,0,0.92)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = fade; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
+  g.globalCompositeOperation = 'source-over'; g.fillStyle = color;
+  const n = kind === 'own' ? 1 : kind === 'foe' ? 4 : 10, gap = kind === 'own' ? 0 : kind === 'foe' ? 0.24 : 0.22;
+  g.lineWidth = kind === 'foe' ? 6 : 5;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU + (kind === 'foe' ? Math.PI / 4 : 0);
+    g.beginPath(); g.arc(0, 0, r, a + gap / 2, a + TAU / n - gap / 2); g.stroke();
+    if (kind === 'foe') { g.beginPath(); for (const [q, w] of [[-0.13, r - 2], [0, r - 13], [0.13, r - 2]] as const) g.lineTo(Math.cos(a + Math.PI / 4 + q) * w, Math.sin(a + Math.PI / 4 + q) * w); g.closePath(); g.fill(); }
+  }
+  // 향한 쪽 화살촉
+  g.beginPath(); g.moveTo(r + 11, 0); g.lineTo(r + 1, -9); g.lineTo(r + 1, 9); g.closePath(); g.fill();
+  rings.set(key, cv); return cv;
+}
+
 export function renderGroundLayer(
   ctx: CanvasRenderingContext2D, state: BattleState, mission: MissionDef,
   rect: { x: number; y: number; w: number; h: number }, cw: number, ch: number, zoom: number,
@@ -1762,11 +1789,11 @@ export function renderGroundLayer(
     const ally = !own && u.side !== 'enemy';
     const c = isSel ? SELECT_COLOR : RS.tint?.(u) ?? (u.side === 'enemy' ? F.enemy : own ? F.player : F.ally);
     const rr = u.radius + 4;
-    ctx.strokeStyle = c; ctx.fillStyle = c;
-    ctx.globalAlpha = isSel ? Math.max(0.16, RS.fill) : RS.fill; ctx.beginPath(); ctx.arc(u.pos.x, u.pos.y, rr, 0, TAU); ctx.fill();
-    ctx.globalAlpha = isSel ? 0.95 : u.side === 'enemy' ? Math.max(0.4, RS.stroke) : RS.stroke;
-    // AI 아군: 점선 고리 (색을 못 가려도 모양으로 구분)
-    if (ally && !isSel) { ctx.setLineDash([rr * 0.5, rr * 0.35]); ctx.stroke(); ctx.setLineDash([]); } else ctx.stroke();
+    // 5.80 속이 찬 원판 대신 가장자리에서 안으로 옅어지는 고리. 몸이 향한 쪽에 작은 화살촉이 붙는다
+    // 색을 못 가려도 모양으로 구분된다: 내 병력 이어진 고리, AI 아군 끊긴 고리, 적 네 귀가 벌어지고 톱니가 난 고리
+    const im = ringSprite(c, isSel ? 'own' : u.side === 'enemy' ? 'foe' : ally ? 'ally' : 'own'), R = rr / RING_R;
+    ctx.globalAlpha = isSel ? 1 : Math.min(1, (u.side === 'enemy' ? Math.max(0.4, RS.stroke) : RS.stroke) * 1.15);
+    if (im) { ctx.save(); ctx.translate(u.pos.x, u.pos.y); ctx.rotate(u.facing); ctx.drawImage(im, -R, -R, R * 2, R * 2); ctx.restore(); }
     // 5.4.1 분신(리엔·에코·카론 등, 시간이 지나면 사라지는 병력): 은백색 잔점 고리를 한 겹 더
     if (u.echo && !u.infested && u.side !== 'enemy') {
       const er = rr + 3;
