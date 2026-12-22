@@ -21,7 +21,6 @@ import {
   levelFromExp, expRecipients, applyEndlessResult, applyMissionResult, type LoadResult, type MissionResultOutput,
   partialRewardRatio, pushRestorePoint, masteryFor, ascFor, listRestorePoints, readRestorePoint, spendFrontierData,
 } from '../store/saveManager';
-import { DEEP_RESEARCH } from '../data/deepResearch';
 import { EXPEDITION_SUPPLY_MUL, affordableSupplies, suppliesPrice, supplyRewardMul } from '../data/sortieSupplies';
 import type { BattleState, Difficulty, Loadout, MissionDef, SaveData } from '../engine/types';
 import { difficultyOf } from '../engine/difficulty';
@@ -55,6 +54,7 @@ function readPickedRules(): string[] {
 }
 function writePickedRules(ids: string[]) { try { localStorage.setItem(PICKED_RULES_KEY, JSON.stringify(ids)); } catch { /* 무시 */ } }
 const readWeeklyDone = () => { try { return localStorage.getItem(WEEKLY_KEY) ?? ''; } catch { return ''; } };
+import { saveCtx } from '../store/saveCtx';
 import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
 import { SoundPanel } from './SoundPanel';
 import { SquadPicker } from './SquadPicker';
@@ -104,15 +104,7 @@ const activeUnitColor = (save: SaveData) => {
 };
 const chapterMissionIds: Record<number, string[]> = {};
 for (const m of missions) { const ch = chapterOf(m); if (ch > 0) (chapterMissionIds[ch] ??= []).push(m.id); }
-const ctx = {
-  commanderIds,
-  researchNodeIds: [...researchNodes.map((r) => r.id), ...DEEP_RESEARCH.map((d) => d.id)],
-  extraDeputyIds: deputyOptions.map((d) => d.id).filter((id) => !commanderIds.includes(id)),
-  mainCommanderId: commanderIds[0] ?? '',
-  deputyId: deputyOptions.find((d) => d.id !== commanderIds[0])?.id ?? '',
-  maxLevel: progression.maxCommanderLevel,
-  expTable: progression.expToReachLevel,
-};
+const ctx = saveCtx;
 
 export default function App() {
   const [initial] = useState<LoadResult>(() => loadSave(ctx));

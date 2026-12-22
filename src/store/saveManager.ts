@@ -4,6 +4,8 @@
  * - localStorage 가 막혀 있어도(사생활 보호 모드/용량 초과) 예외 대신 결과 객체를 돌려준다.
  */
 import { CURRENT_SAVE_VERSION } from '../engine/types';
+import type { ArenaLog } from '../engine/types';
+import { sanitizeArenaLog, withArenaLogs } from './arenaRecords';
 import { researchRewardMul } from '../engine/perks';
 import { ascensionOf } from '../data/ascension';
 import { DEEP_MAX_LEVEL, deepCost, deepOpen, type DeepResearchDef } from '../data/deepResearch';
@@ -262,6 +264,8 @@ export function sanitizeSave(input: unknown, maxLevel = DEFAULT_MAX_LEVEL): Save
     records.history = rec.history.filter((l): l is PlayLog => isRecord(l) && typeof l.at === 'string' && typeof l.m === 'string' && typeof l.c === 'string'
       && OUT.includes(l.o as string) && DIFF.includes(l.d as string) && [l.t, l.b, l.k, l.u].every((x) => typeof x === 'number' && Number.isFinite(x))).slice(0, 300);
   }
+  const arena = rec ? sanitizeArenaLog(rec.arena) : [];
+  if (arena.length) records.arena = arena;
   const achievements: Record<Id, string> = {};
   if (isRecord(o.achievements)) for (const [k, v] of Object.entries(o.achievements)) if (typeof v === 'string') achievements[k] = v;
 
@@ -515,12 +519,20 @@ export function loadSave(ctx: LoadCtx): LoadResult {
 
 export type WriteResult = { ok: true; save: SaveData } | { ok: false; error: string };
 
-/** 저장. updatedAt 을 갱신한 새 객체를 돌려준다 */
-export function writeSave(save: SaveData): WriteResult {
+/** 저장된 세이브에 있는 아레나 전적 (못 읽으면 없음) */
+function storedArena(storage: Storage): ArenaLog[] {
+  try { return sanitizeArenaLog(JSON.parse(storage.getItem(SAVE_KEY) ?? 'null')?.records?.arena); } catch { return []; }
+}
+
+/**
+ * 저장. updatedAt 을 갱신한 새 객체를 돌려준다 (keepStamp: 저장 시각을 그대로 둔다).
+ * 본편을 켜 둔 채 다른 탭에서 아레나를 하면 본편은 새 전적을 모른다. 덮어써 지우지 않도록 저장된 전적과 합친다.
+ */
+export function writeSave(save: SaveData, opts?: { keepStamp?: boolean }): WriteResult {
   if (writeBlocked) return { ok: false, error: '더 새로운 버전의 세이브가 있어 저장하지 않습니다.' };
   const storage = getStorage();
   if (!storage) return { ok: false, error: '브라우저 저장소를 사용할 수 없습니다.' };
-  const stamped: SaveData = { ...save, updatedAt: new Date().toISOString() };
+  const stamped: SaveData = { ...withArenaLogs(save, storedArena(storage)), updatedAt: opts?.keepStamp ? save.updatedAt : new Date().toISOString() };
   try {
     storage.setItem(SAVE_KEY, JSON.stringify(stamped));
     return { ok: true, save: stamped };

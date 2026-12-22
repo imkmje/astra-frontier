@@ -2,6 +2,7 @@
  * 기록 화면 (1.5.0): 누적 기록 · 미션별 최고 기록 · 도전 과제 · 부대 색.
  * 부대 색은 도전 과제를 이루면 풀린다. 고른 색은 다음 전투부터 내 병력에 쓰인다.
  */
+import { arenaTally } from '../store/arenaRecords';
 import { CHALLENGE_MEDAL, nextServiceMedal, serviceMedalsAt } from '../data/serviceMedals';
 import { APEX_TITLE, isApex } from '../data/levelsBeyond';
 import { medalOf } from '../data/medals';
@@ -109,10 +110,26 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
               </div>
             ))}
             <CommanderChallenges save={save} />
+            <ArenaSummary save={save} />
           </section>
         </div>
       </div>
     </div>
+  );
+}
+
+/** 외전 아레나 전적 한눈에 (한 판도 안 했으면 보이지 않는다) */
+function ArenaSummary({ save }: { save: SaveData }) {
+  const logs = save.records?.arena ?? [];
+  if (!logs.length) return null;
+  const t = arenaTally(logs), all = t.get('')!;
+  return (
+    <>
+      <h3 style={S.h3}>외전 아레나 <small style={S.dim}>최근 {all.n}판, {all.w}승</small></h3>
+      {commanders.filter((c) => t.has(c.id)).map((c) => (
+        <div key={c.id} style={S.row}><span style={{ flex: 1 }}>{c.name}</span><span className="tnum" style={S.dim}>{t.get(c.id)!.n}판 {t.get(c.id)!.w}승</span></div>
+      ))}
+    </>
   );
 }
 

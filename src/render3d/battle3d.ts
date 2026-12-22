@@ -491,7 +491,7 @@ export class Battle3D {
     const geo = new THREE.CylinderGeometry(1, 1, 1, 28, 1, true).translate(0, 0.5, 0);
     const base: Record<string, number> = { relay: 0xf2f2f2, etherNode: 0xb48cff, alloyNode: 0xe8e4da, core: 0xff7a2f, relic: 0xffd36b };
     for (const p of this.mission.map.points) {
-      if (!(p.kind in base) && !p.ally) continue;
+      if ((!(p.kind in base) && !p.ally) || p.bare) continue;
       const x = p.pos.x * S, z = p.pos.y * S;
       const mat = new THREE.ShaderMaterial({ ...BeaconShader, uniforms: THREE.UniformsUtils.clone(BeaconShader.uniforms), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
       const m = new THREE.Mesh(geo, mat);
@@ -889,6 +889,7 @@ export class Battle3D {
     const fit = (o: THREE.Object3D, r: number, span: number) => { o.scale.setScalar((r * S * 2) / span); };
     for (const p of this.mission.map.points) {
       const x = p.pos.x * S, z = p.pos.y * S, y = this.hf.at(x, z);
+      if (p.bare) continue;
       if (p.kind === 'playerBase') {
         const kit = this.L.towers ? F.buildBase() : M.buildBase(); fit(kit.root, p.radius, this.L.towers ? 40 : 36); kit.root.position.set(x, y, z); kit.root.rotation.y = 0.5; this.scene.add(kit.root);
       } else if (p.kind === 'core') {
@@ -1198,6 +1199,20 @@ export class Battle3D {
     P.update += (t1 - t0 - P.update) * a; P.decal += (t2 - t1 - P.decal) * a; P.gl += (t3 - t2 - P.gl) * a; P.overlay += (t4 - t3 - P.overlay) * a;
   }
 
+  /** 밖에서 만든 건물을 땅에 맞춰 세운다 (외전 아레나의 본진) */
+  /** 죽지 않았지만 지금은 그리지 않는 병력 (외전 아레나의 시야). 사라질 때 폭발을 띄우지 않는다 */
+  hidden = new Set<number>();
+  /** 지도 1px 이 장면에서 차지하는 길이 */
+  readonly unit = S;
+  stand(o: THREE.Object3D, x: number, y: number): void { o.position.set(x * S, this.hf.at(x * S, y * S), y * S); this.scene.add(o); }
+  /** 장면 좌표에 연기·불꽃·불티 하나 */
+  puff(kind: 'smoke' | 'fire' | 'spark', x: number, y: number, z: number, k: number): void {
+    const r = () => Math.random() - 0.5;
+    if (kind === 'smoke') this.fx.smoke.add({ x, y, z, vx: r() * 1.6, vy: 2.4 + Math.random() * 1.6, vz: r() * 1.6, drag: 0.5, rise: 0.6, life: 1.8 + Math.random(), s0: 1.6 * k, s1: 5.5 * k, r: 0.2, g: 0.18, b: 0.18, a: 0.6 });
+    else if (kind === 'fire') this.fx.glow.add({ x, y, z, vx: r(), vy: 3 + Math.random() * 2, vz: r(), drag: 1.2, life: 0.5 + Math.random() * 0.4, s0: 2.6 * k, s1: 0.8 * k, r: 1, g: 0.5, b: 0.16, a: 0.9 });
+    else this.fx.glow.add({ x, y, z, vx: r() * 16, vy: 3 + Math.random() * 7, vz: r() * 16, drag: 1.4, life: 0.7 + Math.random() * 0.5, s0: 0.8 * k, s1: 0.2, r: 1, g: 0.8, b: 0.45, a: 1.2 });
+  }
+
   private topOf(u: UnitState): number {
     const def = unitById.get(u.defId);
     return def ? this.units.topOf(u, def) : 3;
@@ -1304,7 +1319,7 @@ export class Battle3D {
       this.muzzlePrev.set(u.uid, u.muzzleFlash);
     }
     for (const [uid, d] of this.alive) {
-      if (next.has(uid)) continue;
+      if (next.has(uid) || this.hidden.has(uid)) continue;
       this.muzzlePrev.delete(uid);
       const X = d.x * S, Z = d.y * S;
       this.tmpA.set(X, this.hf.at(X, Z) + (d.air ? 6 : 0), Z);

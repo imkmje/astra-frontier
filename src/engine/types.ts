@@ -1193,6 +1193,8 @@ export interface MapPointDef {
   relic?: RelicKind;
   /** 5.46 지점에 세우는 큰 조형물 (꺼진 해) */
   prop?: 'deadSun' | 'gate';
+  /** 기지·핵 모형과 빛기둥을 세우지 않는다 (외전 아레나는 본진을 따로 만들어 세운다) */
+  bare?: boolean;
   /** 5.44 거울탑: 빛길로 이어질 수 있는 탑들 (한쪽에만 적어도 된다) */
   links?: Id[];
   /** 지점 자체 방어포 (예: 아군 기지). 소유 진영의 적을 자동 사격 */
@@ -1761,6 +1763,18 @@ export interface SaveRecords {
   frontierRuns?: number;
   frontierConquests?: number;
   frontierBest?: number;
+  /** 외전 아레나 전적: 최근 판부터 최대 300판 */
+  arena?: ArenaLog[];
+}
+
+/** 외전 아레나 한 판 */
+export interface ArenaLog {
+  /** 끝난 시각 (ISO) · 맵 · 영웅 · 이겼나 */
+  at: string; m: Id; c: Id; w: boolean;
+  /** 걸린 시간(초) · 처치 · 쓰러짐 · 도움 · 레벨 */
+  t: number; k: number; d: number; s: number; l: number;
+  /** 난이도 (0.2.0 부터. 없으면 보통) */
+  g?: 'easy' | 'normal' | 'hard';
 }
 
 /** 플레이 한 판 기록 (3.18). 저장 크기를 줄이려 짧은 이름을 쓴다 */
