@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { gait, glowMat, lit, mesh } from './frontierModels';
 import { ATTACK_POSE, ATTACK_STEPS, IDLE_POSE, idlePhase } from './frontierModels';
+import { bodyMotion } from './bodyMotion';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const kit = <T extends THREE.Material>(m: T): T => { m.userData.kit = true; return m; };
@@ -92,6 +93,7 @@ function sleek(k: Kit, opt: { fins?: 'blade' | 'jet' | 'none'; lean?: number; he
     seg(body, el, hd, 0.055, 0.06, k);
     body.add(mesh(rb(0.08, 0.06, 0.08, 0.015), k.under).translateX(hd.x - 0.02).translateY(hd.y - 0.04).translateZ(hd.z));
     if (aiming) {
+      const n0 = body.children.length;
       // 손바닥 포구 빛 + 쏜 순간의 섬광 고리
       body.add(lit(new THREE.CylinderGeometry(0.05, 0.05, 0.02, 14).rotateZ(Math.PI / 2), glowMat(0xeafffd, 5), hd.x + 0.05, hd.y, hd.z));
       if (charge) body.add(lit(new THREE.SphereGeometry(0.075, 12, 10), glowMat(0x9ff8ee, 3), hd.x + 0.09, hd.y, hd.z));   // 모이는 빛
@@ -100,6 +102,9 @@ function sleek(k: Kit, opt: { fins?: 'blade' | 'jet' | 'none'; lean?: number; he
         body.add(lit(new THREE.TorusGeometry(r, 0.018, 6, 20).rotateY(Math.PI / 2), glowMat(0x9ff8ee, 3.5), hd.x + 0.16, hd.y, hd.z));
         body.add(lit(new THREE.ConeGeometry(r * 0.7, 0.3, 10).rotateZ(-Math.PI / 2), glowMat(0xdffffb, 4), hd.x + 0.24, hd.y, hd.z));
       }
+      // 이어 그리기(아레나): 번쩍임은 빼고 불꽃은 늘 달아 모든 자세의 구조를 같게
+      for (const o of body.children.slice(n0)) o.userData.trail = true;
+      if (bodyMotion.set) jet(body, V(hd.x - 0.03, hd.y - 0.08, hd.z), V(-0.55, -1, 0), 0.035, 0.1, k.flame);
     } else jet(body, V(hd.x - 0.03, hd.y - 0.08, hd.z), V(-0.55, -1, 0), 0.035, 0.28, k.flame);
   }
   // 머리: 좁고 날카로운 투구 + 가는 눈빛

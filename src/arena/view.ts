@@ -9,6 +9,7 @@ import { loadGfx } from '../store/gfx';
 import { Citadel } from './citadel';
 import { Grass } from './grass';
 import { ARENA_MISSION, BASE_BREAKS, BUSHES, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
+import { armMotions } from './motions';
 import { cue, playCues } from './audio';
 import { STEP, THEME, stepArena, towersLeft } from './sim';
 import { autoAim, bodyOf, canCast, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, stunned, unitOf, type ArenaState } from './rules';
@@ -38,11 +39,12 @@ export class ArenaView {
   private attackUntil = 0;
   onLost: (() => void) | null = null;
   private b3d: Battle3D | null = null;
+  private warmed: number[] = [];
   private raf = 0; private last = 0; private acc = 0; private real = 0; private fails = 0; private shook = 0;
   private top: CanvasRenderingContext2D;
   private subs = new Set<() => void>();
   /** 본진과 포탑 모형. uid 로 찾고, 무너진 뒤에도 잔해로 남는다 */
-  private works: Array<{ uid: number; model: Citadel; max: number }> = [];
+  private works: Array<{ uid: number; model: Citadel; max: number; cd?: number }> = [];
   private grass: Grass[] = [];
   private hud = 0;
   private endAt = -1;
@@ -54,6 +56,7 @@ export class ArenaView {
   async start(alive: () => boolean): Promise<void> {
     const gfx = loadGfx();
     const { Battle3D } = await import('../render3d/battle3d');
+    armMotions();
     const b3 = await Battle3D.create(ARENA_MISSION, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal');
     if (!alive()) { b3.dispose(); return; }
     this.b3d = b3;
@@ -76,6 +79,8 @@ export class ArenaView {
       ['en_carapace', 'enemy', 'enemyAI'], ['en_spitter', 'enemy', 'enemyAI'], ['cd_maw', 'enemy', 'enemyAI'],
     ] as const) spawnUnit(warm, id, side, ctl, { x: 600, y: 500 });
     try { await b3.prewarm(warm, this.cam, this.vp, this.overlay, THEME); } catch (e) { console.warn('[아레나] 예열 실패', e); }
+    // 미리 그린 병력이 사라지는 것을 쓰러진 것으로 보고 연기를 내지 않게 한다
+    this.warmed = warm.units.map((u) => u.uid).filter((id) => !this.a.b.units.some((u) => u.uid === id));
     if (!alive()) return;
     this.last = performance.now();
     const frame = (now: number) => {
@@ -189,7 +194,8 @@ export class ArenaView {
     const back = this.glide();
     try {
       // 포탑은 따로 세운 모형이 대신하므로 병력 그림에서는 뺀다. 우리 편이 못 보는 적도 그리지 않는다
-      const all = b.units, hid = this.b3d?.hidden; hid?.clear();
+      const all = b.units, hid = this.b3d?.hidden; hid?.clear(); for (const id of this.warmed) hid?.add(id);
+      this.warmed = [];
       b.units = all.filter((u) => { if (kindOf(a, u) === 'tower') return false; if (seen(a, 'player', u)) return true; hid?.add(u.uid); return false; });
       try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); } finally { b.units = all; }
       this.draw();
@@ -210,6 +216,8 @@ export class ArenaView {
     for (const w of this.works) {
       const c = w.model, u = unitOf(this.a, w.uid), o = c.root.position;
       if (u && u.hitFlash > 0.1) c.hit();
+      if (u && u.cooldown > (w.cd ?? 0) + 0.3) c.fire();
+      w.cd = u?.cooldown;
       c.update(u ? baseStage(u.hp, w.max) : 4, dt, this.real, (kind, x, y, z, k) => b3.puff(kind, o.x + x, o.y + y, o.z + z, k));
     }
   }

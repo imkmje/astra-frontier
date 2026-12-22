@@ -486,7 +486,7 @@ function ionHero(ph: number): THREE.Group {
     tear.rotation.y = -arcLen / 2 + 0.3 - S.sw * 0.8; tear.rotation.z = 0.15; fig.add(tear);
     const voidM = kitMat(new THREE.MeshBasicMaterial({ color: 0x02040a }));
     const gap = mesh(new THREE.TorusGeometry(1.0, 0.008 + 0.02 * S.arc, 3, 28, arcLen * 0.9).rotateX(Math.PI / 2), voidM, 0.05, shY - 0.14, 0);
-    gap.rotation.copy(tear.rotation); fig.add(gap);
+    gap.rotation.copy(tear.rotation); tear.userData.trail = gap.userData.trail = true; fig.add(gap);
   }
   // 허리 뒤로 흘러내리는 얇은 판 두 장 (걸을 때 뒤로 날린다)
   for (const s of [-1, 1]) {
@@ -694,7 +694,7 @@ function halvarHero(ph: number): THREE.Group {
     const trail = lit(new THREE.ConeGeometry(0.05 + 0.08 * S.arc, 0.9 * S.arc + 0.2, 6).rotateZ(Math.PI / 2), ice, 0, 0, 0);
     trail.position.copy(tip.clone().sub(dir.clone().multiplyScalar(0.45 * S.arc + 0.1)));
     trail.quaternion.setFromUnitVectors(V(-1, 0, 0), dir); fig.add(trail);
-    fig.add(lit(new THREE.TorusGeometry(0.16 + 0.12 * S.arc, 0.015, 3, 16).rotateY(Math.PI / 2), rune, tip.x, tip.y, tip.z));
+    const halo = lit(new THREE.TorusGeometry(0.16 + 0.12 * S.arc, 0.015, 3, 16).rotateY(Math.PI / 2), rune, tip.x, tip.y, tip.z); trail.userData.trail = halo.userData.trail = true; fig.add(halo);
   }
   // 내리꽂을 때: 창끝 아래로 서리 꼬리 · 착지 순간 창이 박힌 자리에 얼음 고리
   if (dv === 1) {
@@ -872,7 +872,7 @@ function teresHero(ph: number): THREE.Group {
     const trail = lit(new THREE.ConeGeometry(0.04 + 0.06 * S.arc, 0.8 * S.arc + 0.2, 6).rotateZ(Math.PI / 2), echo, 0, 0, 0);
     trail.position.copy(tip.clone().sub(dir.clone().multiplyScalar(0.4 * S.arc + 0.1)));
     trail.quaternion.setFromUnitVectors(V(-1, 0, 0), dir); fig.add(trail);
-    fig.add(lit(new THREE.TorusGeometry(0.12 + 0.1 * S.arc, 0.012, 3, 14).rotateY(Math.PI / 2), echo, tip.x, tip.y, tip.z));
+    const halo = lit(new THREE.TorusGeometry(0.12 + 0.1 * S.arc, 0.012, 3, 14).rotateY(Math.PI / 2), echo, tip.x, tip.y, tip.z); trail.userData.trail = halo.userData.trail = true; fig.add(halo);
   }
   // 땅: 울림 고리 (영웅 표시)
   g.add(lit(new THREE.RingGeometry(0.55, 0.68, 10).rotateX(-Math.PI / 2), core, 0, 0.04, 0));
@@ -3846,7 +3846,7 @@ function ionHeroBody(ph: number): THREE.Group | null {
     const tear = lit(new THREE.TorusGeometry(1.15, 0.012 + 0.03 * S.arc, 3, 28, arcLen).rotateX(Math.PI / 2), eye, 0.1, y, 0);
     tear.rotation.y = -arcLen / 2 + 0.3 - S.sw * 0.8; tear.rotation.z = 0.12; g.add(tear);
     const gap = mesh(new THREE.TorusGeometry(1.15, 0.008 + 0.02 * S.arc, 3, 28, arcLen * 0.9).rotateX(Math.PI / 2), kitMat(new THREE.MeshBasicMaterial({ color: 0x02040a })), 0.1, y - 0.04, 0);
-    gap.rotation.copy(tear.rotation); g.add(gap);
+    gap.rotation.copy(tear.rotation); tear.userData.trail = gap.userData.trail = true; g.add(gap);
   }
   g.add(lit(new THREE.RingGeometry(0.55, 0.68, 6).rotateX(-Math.PI / 2), core, 0, 0.04, 0));
   return g;

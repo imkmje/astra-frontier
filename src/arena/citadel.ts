@@ -180,6 +180,9 @@ export class Citadel {
 
   /** 맞았을 때 번쩍 */
   hit(): void { this.flash = 1; }
+  /** 불덩이를 쏘는 순간: 해가 확 밝아지며 오므라들었다 부푼다 */
+  fire(): void { this.flash = 1.6; this.kick = 1; }
+  private kick = 0;
 
   /** r: 남은 체력 비율의 단계, quick: 무너지는 움직임 없이 바로 그 모습으로 */
   update(stage: number, dt: number, time: number, puff: Puff | null): void {
@@ -217,6 +220,7 @@ export class Citadel {
     this.orb.position.y += ((this.stage === 4 ? 1.2 : y + Math.sin(time * 1.3) * 0.18) - this.orb.position.y) * Math.min(1, dt * 2.6);
     const beat = bare ? 0.5 + 0.5 * Math.sin(time * 9) : 0.5 + 0.5 * Math.sin(time * 1.8);
     this.orb.scale.setScalar(this.stage === 4 ? Math.max(0.001, this.orb.scale.x - dt * 1.2) : (bare && this.side === 'player' && this.kind === 'base' ? 1.25 : 1) + beat * (bare ? 0.12 : 0.03));
+    this.kick = Math.max(0, this.kick - dt * 3); if (this.stage < 4) this.orb.scale.multiplyScalar(1 - 0.45 * this.kick * this.kick + 0.18 * Math.sin(this.kick * Math.PI));
     m.emissive.copy(this.base).lerp(this.hot, bare ? beat * 0.7 : 0.1); m.emissiveIntensity = (bare ? 2.4 + beat * 2.6 : 2.6) + this.flash * 2;
     this.light.position.y = this.orb.position.y; this.light.intensity = this.stage === 4 ? 0 : 200 + beat * (bare ? 260 : 50) + this.flash * 200;
     // 2단계부터 연기, 3단계부터 불길

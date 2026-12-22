@@ -64,6 +64,7 @@ import type { UnitDef, UnitState, Vec2 } from '../engine/types';
 import { morphOf, regenCocoonOf } from '../engine/types';
 import { addEmblem } from './emblems';
 import { CRACK_AT, morphPose, regenPose, type MorphPose } from '../engine/morph';
+import { bodyMotion, POSE_FRAME, poseModel } from './bodyMotion';
 import { EXM_CLIPS, EXM_FRAME, EXM_UNITS, attackVariant, castPick, exmFrames, exmPh, hoverPick } from './exmAnim';
 
 export type ModelKind = 'soldier' | 'tank' | 'apc' | 'walker' | 'artillery' | 'turret' | 'air' | 'drone' | 'mite' | 'crusher' | 'wraith';
@@ -406,6 +407,8 @@ let forgeOwn = false;
 /** (4.13) 적 세력 색을 기본 모델 위에 덧칠한다 (기원 틀이 없는 모양일 때) */
 let toneNext: ((m: THREE.Material) => THREE.Material) | null = null;
 function bakeM(root: THREE.Object3D, opts: Parameters<typeof bake>[1] = {}): BakedModel {
+  // 이어 그리기: 공격 자세에만 붙는 궤적 빛을 떼어 모든 자세의 구조를 같게 한다 (아레나는 궤적을 따로 그린다)
+  if (bodyMotion.set) { const cut: THREE.Object3D[] = []; root.traverse((o) => { if (o.userData.trail) cut.push(o); }); for (const o of cut) o.removeFromParent(); }
   // 4.39 사령관 문장 (초상화의 상징을 윗면에)
   if (emblemNext && unitLook.frontier) addEmblem(root, opts.turret, emblemNext.lv.id, emblemNext.lv.accent, emblemNext.backing);
   // 4.36 틈새 그늘: 부품 맞닿은 곳·밑동을 어둡게 (모델 지을 때 한 번)
@@ -963,7 +966,7 @@ export function deathStyle(kind: ModelKind, def: UnitDef): DeathStyle {
   if (kind === 'soldier' || kind === 'walker') return def.tags.includes('bio') && kind === 'walker' ? 2 : 1;
   return 3;
 }
-interface DeathRec { pool: Pool; n: number; m: THREE.Matrix4[]; tm: THREE.Matrix4 | null; w: Float32Array[]; style: DeathStyle; seen: number; at: number; side: number }
+interface DeathRec { id: string; pool: Pool; n: number; m: THREE.Matrix4[]; tm: THREE.Matrix4 | null; w: Float32Array[]; style: DeathStyle; seen: number; at: number; side: number; /** 발 디딘 높이 · 쓰러지기 시작한 높이와 방향 */ floor: number; y?: number; yaw?: number }
 const _dm = new THREE.Matrix4(), _dq = new THREE.Quaternion(), _dp = new THREE.Vector3(), _ds = new THREE.Vector3(), _dq2 = new THREE.Quaternion();
 const DEATH_AX = new THREE.Vector3(1, 0, 0), DEATH_AX2 = new THREE.Vector3(0, 0, 1);
 /** 쓰러지는 연출을 끄려면 주소 뒤에 ?nodeath */
@@ -1116,6 +1119,13 @@ export class UnitLayer {
         return tpl;
       }
       const ps = plainSig(sig);
+      if (f >= POSE_FRAME) {
+        const id = ps.slice(3), P = bodyMotion.set!.poses(id)![f - POSE_FRAME], src = this.tplOf(kind, variant, lv, P.src, sig);
+        tpl = { model: poseModel(src.model, this.tplOf(kind, variant, lv, -1, sig).model, P, bodyMotion.set!.build(id), P.to === undefined ? undefined : this.tplOf(kind, variant, lv, P.to, sig).model), base: src.base };
+        tpl.model.footprint = this.tplOf(kind, variant, lv, -1, sig).model.footprint;
+        this.tpls.set(key, tpl);
+        return tpl;
+      }
       emblemNext = wantsEmblem(kind, variant, lv) && !(ps.startsWith('um:') && (SOLO_UNITS.has(ps.slice(3)) || NO_EMBLEM.has(ps.slice(3)))) ? { lv, backing: variant !== 'bio' } : null;
       try { tpl = buildTemplate(kind, variant, lv, f === SHOOT_FRAME ? SHOOT_POSE : f >= EXM_FRAME ? exmPh(f) : f >= DIVE_FRAME ? F.DIVE_POSE + (f - DIVE_FRAME) / F.DIVE_STEPS : f >= IDLE_FRAME ? IDLE_POSE + (f - IDLE_FRAME) / IDLE_STEPS : f >= ATTACK_FRAME ? ATTACK_POSE + (f - ATTACK_FRAME) / ATTACK_STEPS : f < 0 ? -1 : f / F.WALK_FRAMES, sig); } finally { emblemNext = null; }
       if (f >= 0) tpl.model.footprint = this.tplOf(kind, variant, lv, -1, sig).model.footprint;
@@ -1139,6 +1149,7 @@ export class UnitLayer {
     if (DIVE_UNITS.has(def.id)) for (let i = 0; i < F.DIVE_STEPS; i++) fr.push(DIVE_FRAME + i);
     // 5.8 엑스마키나: 평타 두 가지 더 · 스킬 셋 · 제네시스
     if (EXM_UNITS.has(def.id)) fr.push(...exmFrames());
+    bodyMotion.set?.poses(def.id)?.forEach((_, i) => fr.push(POSE_FRAME + i));
     return fr;
   }
   /**
@@ -1198,8 +1209,8 @@ export class UnitLayer {
   private animList: Pool[] = [];
   private anims = new Map<string, { kind: ModelKind; l: { variant: Variant; livery: Livery; sig: string }; frames: number[]; next: number; by: Map<number, Pool> } | null>();
   /** 4.79 유닛(보병은 한 사람)마다 지금 섞고 있는 자세 영향값 — 동작이 바뀔 때 0.15초에 걸쳐 넘어간다 */
-  private blendState = new Map<number, { w: Float32Array; from: Float32Array; at: number; clip: number; pool: Pool }>();
-  private _tw = new Float32Array(64);
+  private blendState = new Map<number, { w: Float32Array; from: Float32Array; at: number; clip: number; pool: Pool; soft?: Float32Array; last?: number }>();
+  private _tw = new Float32Array(128);
   /** 원하는 자세(a,b,f)를 영향값으로 바꾸고, 동작이 바뀌었으면 이전 모습에서 부드럽게 넘긴다 */
   private weights(key: number, p: Pool, a: number, b: number, f: number, t: number): Float32Array {
     const an = p.anim!, n = an.frames.length;
@@ -1207,13 +1218,19 @@ export class UnitLayer {
     // 다음 자세가 다른 묶음에 있으면(구조가 달라) 섞지 않는다
     const ia = an.idx.get(a) ?? 0, ib = an.idx.get(b) ?? ia;
     tw[ia] += 1 - f; tw[ib] += f;
-    const clip = clipOf(a);
+    const clip = this.nc ?? clipOf(a), sec = bodyMotion.set ? (this.nc === undefined && a >= ATTACK_FRAME && a < POSE_FRAME ? 0.1 : bodyMotion.set.blendSec) : BLEND_SEC;
     let s = this.blendState.get(key);
     if (!s || s.pool !== p) { s = { w: new Float32Array(n), from: new Float32Array(n), at: -1, clip, pool: p }; s.w.set(tw.subarray(0, n)); this.blendState.set(key, s); return s.w; }
     if (clip !== s.clip) { s.from.set(s.w); s.at = t; s.clip = clip; }
-    const k = s.at < 0 ? 1 : Math.min(1, (t - s.at) / BLEND_SEC);
+    const k = s.at < 0 ? 1 : Math.min(1, (t - s.at) / sec);
     if (k >= 1) { s.at = -1; s.w.set(tw.subarray(0, n)); }
     else { const e = k * k * (3 - 2 * k); for (let i = 0; i < n; i++) s.w[i] = s.from[i] + (tw[i] - s.from[i]) * e; }
+    // 이어 그리기: 자세가 바뀌는 꺾인 자리를 한 번 더 둥글린다 (아레나)
+    if (bodyMotion.set) {
+      const o = (s.soft ??= s.w.slice()), q = 1 - Math.exp(-Math.min(0.1, Math.max(0, t - (s.last ?? t))) / 0.03); s.last = t;
+      for (let i = 0; i < n; i++) o[i] += (s.w[i] - o[i]) * q;
+      return o;
+    }
     return s.w;
   }
 
@@ -1253,6 +1270,8 @@ export class UnitLayer {
   /** frameOf 가 함께 알려 주는 '다음 자세'와 섞는 비율 (4.79) */
   private nb = -1;
   private nf = 0;
+  /** 스킬 동작이면 그 동작 번호 (동작이 바뀔 때 섞어 넘기려고) */
+  private nc: number | undefined;
   /** 걷는 중이면 자세 번호, 아니면 -1. rate: 1m 갈 때 걸음 주기 수. this.nb·this.nf 에 다음 자세와 섞는 비율도 남긴다 */
   private frameOf(kind: ModelKind, u: UnitState, def: UnitDef, t: number, k = 0): number {
     const r = this.frameOf0(kind, u, def, t, k);
@@ -1260,7 +1279,9 @@ export class UnitLayer {
     return r;
   }
   private frameOf0(kind: ModelKind, u: UnitState, def: UnitDef, t: number, k = 0): number {
-    this.nb = -2;
+    this.nb = -2; this.nc = undefined;
+    const mv = bodyMotion.set?.pick(u, this.now);
+    if (mv) { this.nb = mv.b; this.nf = mv.f; this.nc = mv.clip; return mv.a; }
     // 4.47 칼을 휘두르는 순간(근접 베기)은 걷든 서든 휘두르는 자세
     if (u.recoil > 0.3 && SWING_UNITS.has(def.id) && unitLook.frontier) return SHOOT_FRAME;
     // 4.78.1 유성락: 솟구침 · 내리꽂기 · 착지 웅크림 · 일어서기
@@ -1383,8 +1404,9 @@ export class UnitLayer {
     // 4.79 이번에 사라진 유닛 → 쓰러지는 연출 시작. 다 끝난 것은 지운다
     for (const [uid, dr] of this.deaths) {
       if (dr.seen === stamp) continue;
+      if (this.hidden?.has(uid)) { this.deaths.delete(uid); this.blendState.delete(uid * 4); continue; } // 숨은 것이지 쓰러진 것이 아니다
       if (dr.at < 0) { if (dr.style === 0 || !deathOn) { this.deaths.delete(uid); continue; } dr.at = t; }
-      if (t - dr.at > DEATH_SEC) { this.deaths.delete(uid); this.blendState.delete(uid * 4); this.blendState.delete(uid * 4 + 1); this.blendState.delete(uid * 4 + 2); this.yaws.delete(uid); continue; }
+      if (t - dr.at > (bodyMotion.set?.deathSec ?? DEATH_SEC)) { this.deaths.delete(uid); this.blendState.delete(uid * 4); this.blendState.delete(uid * 4 + 1); this.blendState.delete(uid * 4 + 2); this.yaws.delete(uid); continue; }
       counts.set(dr.pool, (counts.get(dr.pool) ?? 0) + dr.n);
     }
     for (const [pool, n] of counts) pool.ensure(n);
@@ -1541,6 +1563,8 @@ export class UnitLayer {
       else if (fl) pitch -= fl * 0.045;
       // 5.59 앞에서 맞으면 뒤로, 뒤에서 맞으면 앞으로 젖혀진다
       if (jp && !dv) pitch -= jp * 0.13 * -Math.cos(u.jolt!.dir + byaw);
+      const sway = bodyMotion.set?.pick(u, now)?.sway;
+      if (sway) { X += Math.cos(byaw) * sway.fwd; Z -= Math.sin(byaw) * sway.fwd; lift += sway.up; pitch += sway.pitch; }
       const y = ground(X, Z) + tpl.base + bob + lift + hov + jy + ly - sinkY;
       if (pose?.cocoon) {
         // 고치: 몸 길이·폭·키를 넉넉히 덮는다
@@ -1553,7 +1577,7 @@ export class UnitLayer {
         this.siege.add(X, Z, ground(X, Z), yaw, half, Math.max(0.25, tpl.model.height * sc * 0.22), sk);
       }
       _p.set(X - Math.cos(byaw) * recoil, y - sk * tpl.model.height * sc * 0.08, Z + Math.sin(byaw) * recoil);
-      _q.setFromAxisAngle(UP, byaw + lyaw);
+      _q.setFromAxisAngle(UP, byaw + lyaw + (sway?.yaw ?? 0));
       if (pitch || roll) { _qt.setFromAxisAngle(FWD_AX, -pitch); _q.multiply(_qt); _qt.setFromAxisAngle(SIDE_AX, roll); _q.multiply(_qt); }
       if (pose) _s.set(sc * pose.body, sc * pose.bodyY, sc * pose.body); else _s.set(sc * (1 + sk * 0.06), sc * (1 - sk * 0.1), sc * (1 + sk * 0.06));
       if (lp && !pose) _s.set(_s.x * lp.sx, _s.y * lp.sy, _s.z * lp.sz);
@@ -1561,7 +1585,7 @@ export class UnitLayer {
       _m.compose(_p, _q, _s);
       pool.hull.setMatrixAt(pool.count, _m);
       const dr = this.deathRec(u, def, kind, pool, 1);
-      dr.m[0].copy(_m);
+      dr.m[0].copy(_m); dr.floor = ground(X, Z) + tpl.base;
       if (pool.anim) { const fa = this.frameOf(kind, u, def, t); const w = this.weights(u.uid * 4, pool, fa, this.nb, this.nf, t); pool.blend(pool.count, w); dr.w[0].set(w); }
       pool.glow(pool.count, flash, pose?.tint ?? tint);
       if (pool.turret) {
@@ -1590,6 +1614,8 @@ export class UnitLayer {
   }
 
   private stamp = 0;
+  /** 살아 있지만 보이지 않는 병력 (풀숲에 숨음). 쓰러지는 연출을 하지 않는다 */
+  hidden: ReadonlySet<number> | null = null;
   private deaths = new Map<number, DeathRec>();
   private yaws = new Map<number, { b: number; tr: number; t: number }>();
   /** 유닛마다 마지막으로 그린 모습을 적어 둔다 (사라지면 이 모습에서 쓰러진다) */
@@ -1597,7 +1623,7 @@ export class UnitLayer {
     let dr = this.deaths.get(u.uid);
     if (!dr || dr.n !== n) {
       const len = pool.anim?.frames.length ?? 0;
-      dr = { pool, n, m: Array.from({ length: n }, () => new THREE.Matrix4()), tm: null, w: Array.from({ length: n }, () => new Float32Array(len)), style: deathStyle(kind, def), seen: this.stamp, at: -1, side: (u.uid % 2) * 2 - 1 };
+      dr = { id: def.id, pool, n, m: Array.from({ length: n }, () => new THREE.Matrix4()), tm: null, w: Array.from({ length: n }, () => new Float32Array(len)), style: deathStyle(kind, def), seen: this.stamp, at: -1, floor: 0, side: (u.uid % 2) * 2 - 1 };
       this.deaths.set(u.uid, dr);
     }
     if (dr.pool !== pool) { dr.pool = pool; const len = pool.anim?.frames.length ?? 0; if (dr.w[0].length !== len) dr.w = dr.w.map(() => new Float32Array(len)); }
@@ -1606,10 +1632,22 @@ export class UnitLayer {
   }
   /** 쓰러지는 한 장면: 마지막 모습을 기울이고·낮추고·어둡게 */
   private drawDeath(dr: DeathRec, t: number): void {
-    const k = Math.min(1, (t - dr.at) / DEATH_SEC);
-    const p = dr.pool;
-    const fall = 1 - (1 - Math.min(1, k / 0.55)) ** 2;      // 앞 55% 동안 넘어진다 (처음엔 빠르게)
-    const sink = Math.max(0, (k - 0.55) / 0.45);             // 남은 시간 동안 땅으로 가라앉는다
+    const set = bodyMotion.set, k = Math.min(1, (t - dr.at) / (set?.deathSec ?? DEATH_SEC));
+    const p = dr.pool, pose = p.anim && set?.death(dr.id, k), ia = pose ? p.anim!.idx.get(pose.a) : undefined;
+    // 앞 55% 동안 넘어진다 (처음엔 빠르게). 아레나는 천천히 기울다 털썩 쓰러져 잠시 누웠다가 가라앉는다
+    const q = Math.min(1, k / 0.3), fall = !set ? 1 - (1 - Math.min(1, k / 0.55)) ** 2 : q * q * (1 + 0.12 * Math.sin(Math.min(1, Math.max(0, (k - 0.3) / 0.12)) * Math.PI) * -1);
+    const sink = Math.max(0, set ? (k - 0.78) / 0.22 : (k - 0.55) / 0.45);             // 남은 시간 동안 땅으로 가라앉는다
+    if (pose && ia !== undefined) {
+      // 쓰러지는 자세가 있는 영웅: 마지막 모습에서 무릎이 꺾이고 쓰러지는 자세로 넘어간다
+      const n = p.anim!.frames.length, ib = p.anim!.idx.get(pose.b) ?? ia, tw = this._tw; tw.fill(0, 0, n); tw[ia] += 1 - pose.f; tw[ib] += pose.f;
+      const e = Math.min(1, k / 0.06); for (let i = 0; i < n; i++) tw[i] = dr.w[0][i] * (1 - e) + tw[i] * e;
+      dr.m[0].decompose(_dp, _dq, _ds);
+      if (dr.y === undefined) { _dq2.copy(_dq); const yaw = 2 * Math.atan2(_dq2.y, _dq2.w); dr.yaw = yaw; dr.y = _dp.y; }
+      const g = dr.floor + 0.02, drop = Math.min(1, k / 0.12); _dp.y = dr.y! + (g - dr.y!) * drop * drop - sink * sink * 0.5 * _ds.y;
+      _dq.setFromAxisAngle(UP, dr.yaw!); _dm.compose(_dp, _dq, _ds);
+      const idx = p.count; p.hull.setMatrixAt(idx, _dm); p.blend(idx, tw); p.glow(idx, 1 - 0.5 * Math.min(1, k * 1.6), undefined); p.count++;
+      return;
+    }
     const dark = 1 - 0.55 * Math.min(1, k * 2);
     for (let i = 0; i < dr.n; i++) {
       dr.m[i].decompose(_dp, _dq, _ds);

@@ -6,6 +6,7 @@
  * 걸음은 ph(0~1)의 sin/cos 만 써서 8칸으로 나눠도 끊김 없이 돈다. 멈춤은 ph -1.
  */
 import * as THREE from 'three';
+import { bodyMotion } from '../bodyMotion';
 import { strikeOf, type Strike } from '../strike';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ATTACK_POSE, IDLE_POSE, idlePhase, swingAt } from '../frontierModels';
@@ -266,7 +267,7 @@ function heroBody(ph: number): THREE.Group | null {
   }
   // 주먹이 닿는 순간: 왼손 잽(0장)·오른손 크로스(2장) 앞으로 진홍 충격 고리
   const hitArc = atkStep === 0 ? 0.6 : atkStep === 2 ? 1 : atkStep === 3 ? 0.55 : 0;
-  if (hitArc > 0) {
+  if (hitArc > 0 && !bodyMotion.set) {   // 이어 그리기(아레나)에선 자세마다 구조가 같아야 한다
     const sd = atkStep === 0 ? 'l' : 'r';
     const hd = P.at(`hand_${sd}`), dir = hd.clone().sub(P.at(`lowerarm_${sd}`)).normalize();
     const tip = hd.clone().addScaledVector(dir, 0.3), S = { arc: hitArc };

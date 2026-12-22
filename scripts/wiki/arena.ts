@@ -3,7 +3,7 @@ import { HERO_KEYS, HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type ArenaSkill }
 import { BUILD, ITEMS, SELL, SLOTS, TRAIT_TEXT, itemById, statText, type Item } from '../../src/arena/items';
 import { ARENA_MISSION, BASE_BREAKS, BASE_NAME, BUSHES, CAMPS, CORE_POS, MAP_H, MAP_W, TOWER_POS } from '../../src/arena/map';
 import { BEASTS, LEVELS, RECALL, XP_RANGE, xpNeed } from '../../src/arena/rules';
-import { CORE, TOWER, TROOPS, WAVE_EVERY, WAVE_FIRST } from '../../src/arena/sim';
+import { CORE, CORE_SPLASH, TOWER, TROOPS, WAVE_EVERY, WAVE_FIRST } from '../../src/arena/sim';
 import { ARENA_CHANGELOG, ARENA_VERSION } from '../../src/arena/version';
 
 const e = (s: string | number) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -84,7 +84,7 @@ ${heroes.map((h) => hero(h, face(h))).join('')}
 <p class="sub">병사는 시작 ${WAVE_FIRST}초 뒤 처음 나오고 ${WAVE_EVERY}초마다 다시 나옵니다. 포탑 보상은 부순 편 영웅 모두가 받습니다.</p>
 </div>
 <div class="soft"><div class="w"><h2 id="rules">규칙</h2><div class="two"><ul><li><b>레벨</b>은 ${MAX_LEVEL}까지입니다. 레벨 1에서 2로는 경험치 ${xpNeed(1)}, 9에서 10으로는 ${xpNeed(9)}이 듭니다.</li><li><b>골드</b>는 가만히 있어도 10초에 16씩 들어옵니다.</li><li><b>병사 경험치</b>는 ${XP_RANGE} 안에 있는 우리 편이 나눠 갖습니다. 골드는 마지막 일격을 넣은 영웅이 다 받고, 곁에 있던 영웅은 35%를 받습니다.</li><li><b>영웅 처치</b>는 190골드가 바탕이고, 나보다 레벨이 높은 적이면 더, 낮으면 덜 받습니다. 거든 영웅은 절반을 받고, 첫 처치에는 80이 더 붙습니다.</li><li><b>쓰러지면</b> 6초에 레벨마다 2.2초와 지난 시간 1분마다 1초(최대 12초)를 더해 기다립니다.</li></ul>
-<ul><li><b>귀환</b>은 ${RECALL}초 동안 가만히 있어야 합니다. 움직이거나 공격하거나 맞으면 끊깁니다.</li><li><b>본진</b>에서는 1초에 체력 13%를 되찾습니다. 밖에서는 6초 동안 맞지 않으면 1초에 0.8%씩 찹니다.</li><li><b>포탑</b>은 같은 영웅을 이어 때릴수록 아파져 최대 2.4배까지 오릅니다. 병사를 앞세우세요.</li><li><b>3분이 지나면</b> 건물이 받는 피해가 1분마다 50%씩 늘어 판이 끝없이 늘어지지 않습니다.</li><li><b>방어력</b> 100이면 받는 피해가 절반입니다. 50이면 3분의 2가 됩니다.</li></ul></div>
+<ul><li><b>귀환</b>은 ${RECALL}초 동안 가만히 있어야 합니다. 움직이거나 공격하거나 맞으면 끊깁니다.</li><li><b>본진</b>에서는 1초에 체력 13%를 되찾습니다. 밖에서는 6초 동안 맞지 않으면 1초에 0.8%씩 찹니다.</li><li><b>포탑</b>은 같은 영웅을 이어 때릴수록 아파져 최대 2.4배까지 오릅니다. 병사를 앞세우세요.</li><li><b>본진</b>도 싸웁니다. 포탑보다 멀리 닿는 불덩이가 터지며 반경 ${CORE_SPLASH} 안의 적까지 절반의 피해를 줍니다. 같은 영웅을 이어 때리면 최대 2배까지 아파집니다.</li><li><b>3분이 지나면</b> 건물이 받는 피해가 1분마다 50%씩 늘어 판이 끝없이 늘어지지 않습니다.</li><li><b>방어력</b> 100이면 받는 피해가 절반입니다. 50이면 3분의 2가 됩니다.</li></ul></div>
 <h2 id="levels">난이도</h2><p>적 컴퓨터에게만 듣습니다. 우리 편 컴퓨터는 늘 보통입니다.</p>${table(['난이도', '설명', '생각하는 간격', '바닥 예고를 피할 확률', '적에게 저절로 들어오는 골드', '내가 받는 피해'], Object.values(LEVELS).map((l) => [l.name, l.note, `${l.think}초`, `${l.dodge * 10}%`, `${Math.round(l.income * 100)}%`, `${l.dmg * 100}%`]))}
 </div></div>
 <div class="w log"><h2 id="log">업데이트 기록</h2>${ARENA_CHANGELOG.map((v) => `<h3>${v.version} ${e(v.title)} <small>${v.date}</small></h3><ul>${v.changes.map((c) => `<li><b>${c.category}</b>${e(c.text)}</li>`).join('')}</ul>`).join('')}<p>&nbsp;</p></div></main>

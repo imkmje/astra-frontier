@@ -6,6 +6,7 @@ import { BUILD, ITEMS, itemById, nextBuy, priceOf } from '../src/arena/items';
 import { ARENA_CHANGELOG } from '../src/arena/version';
 import { ARENA_MISSION, BUSHES, CAMPS, CORE_POS, TOWER_POS, baseStage } from '../src/arena/map';
 import { autoAim, bodyOf, buy, cast, give, guarded, hurt, look, recall, RECALL, seen, sell, stun, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState } from '../src/arena/rules';
+import { KITS, pickDeath, pickMotion, poseList } from '../src/arena/motions';
 import { createArena, stepArena, towersLeft } from '../src/arena/sim';
 import { unitById } from '../src/data/registry';
 import { existsSync } from 'node:fs';
@@ -254,4 +255,40 @@ describe('아레나', () => {
     expect(a.heroes.every((h) => Number.isFinite(h.gold) && h.level >= 3)).toBe(true);
     expect(a.b.units.every((u) => Number.isFinite(u.pos.x) && Number.isFinite(u.hp))).toBe(true);
   }, 60000);
+
+  it('본진은 포탑보다 멀리 닿는 불덩이로 다가온 영웅과 곁의 적까지 때리고, 이어 맞을수록 아프다', () => {
+    const a = createArena({ hero: 'velo', seed: 3 }); idle(a);
+    for (const u of a.b.units) if (kindOf(a, u) === 'tower') u.hp = 0;
+    const me = bodyOf(a, a.heroes[0])!, pal = bodyOf(a, a.heroes[1])!, c = a.cores.enemy;
+    const hold = () => { me.pos = { x: c.pos.x - 390, y: c.pos.y }; pal.pos = { x: c.pos.x - 420, y: c.pos.y + 45 }; };
+    for (const u of [me, pal]) u.stats.maxHp = u.hp = 90000;
+    const hits: number[] = []; let was = me.hp;
+    for (let i = 0; i < 240; i++) { hold(); stepArena(a); if (was - me.hp > 40) hits.push(was - me.hp); was = me.hp; }
+    expect(hits.length).toBeGreaterThan(4);
+    expect(hits[3]).toBeGreaterThan(hits[0] * 1.3);
+    expect(pal.hp).toBeLessThan(pal.stats.maxHp);
+  });
+
+  it('스킬 동작: 모든 자세가 이어지고, 끝나면 놓아 주며, 쓰러지는 자세가 있다', () => {
+    for (const k of HERO_KEYS) {
+      const id = HEROES[k].unitId, n = poseList(id).length;
+      expect(KITS[id], id).toBeDefined();
+      for (const [c, clip] of Object.entries(KITS[id].clips)) {
+        const end = clip.keys[clip.keys.length - 1][0], u = { defId: id, cast: { id: c, at: 0 }, vel: { x: 0, y: 0 } } as never as Parameters<typeof pickMotion>[0];
+        let last: Map<number, number> | null = null;
+        for (let t = 0; t < end; t += 0.005) {
+          const q = pickMotion(u, t)!; expect(q, `${id} ${c} ${t}`).not.toBeNull();
+          for (const f of [q.a, q.b]) expect(f === -1 || (f >= 400 && f < 400 + n)).toBe(true);
+          const w = new Map<number, number>(); w.set(q.a, 1 - q.f); w.set(q.b, (w.get(q.b) ?? 0) + q.f);
+          // 한 순간에 자세가 튀지 않는다
+          if (last) for (const f of new Set([...w.keys(), ...last.keys()])) expect(Math.abs((w.get(f) ?? 0) - (last.get(f) ?? 0))).toBeLessThan(0.35);
+          last = w;
+        }
+        expect(pickMotion(u, end + 0.01)).toBeNull();
+        // 스킬 그림 이름과 짝이 맞아야 실제로 나온다
+        expect(c === 'ult' || HEROES[k].skills.some((s) => s.icon === c), `${id} ${c}`).toBe(true);
+      }
+      expect(pickDeath(id, 0.5)).not.toBeNull();
+    }
+  });
 });

@@ -483,11 +483,11 @@ export function strike(a: ArenaState, u: UnitState, t: UnitState): boolean {
   if (me?.items.includes('repeater') && ++me.volley % 4 === 0) dmg += 70;
   // 테레스: 같은 상대를 이어 맞힐수록 깊이 박힌다 (한 번에 8%, 40% 까지)
   if (me?.def.key === 'teres') { me.combo = me.comboUid === t.uid ? Math.min(5, me.combo + 1) : 0; me.comboUid = t.uid; dmg *= 1 + 0.08 * me.combo; }
-  if (i.kind === 'tower') {
-    // 포탑: 같은 상대를 이어 때릴수록 아프다
+  if (solidKind(i.kind)) {
+    // 포탑·본진: 같은 상대를 이어 때릴수록 아프다
     i.ramp = i.rampUid === t.uid ? Math.min(4, (i.ramp ?? 0) + 1) : 0; i.rampUid = t.uid;
     const k = kindOf(a, t);
-    if (k === 'hero') dmg *= 1 + 0.35 * i.ramp;
+    if (k === 'hero') dmg *= 1 + (i.kind === 'core' ? 0.25 : 0.35) * i.ramp;
   }
   if (def.projectile.cleave || def.projectile.speed <= 0 && def.projectile.style !== 'beam') {
     u.swingAt = b.time;
@@ -501,6 +501,14 @@ export function strike(a: ArenaState, u: UnitState, t: UnitState): boolean {
     id: b.nextId++, ownerUid: u.uid, side: u.side, from, pos: { ...from }, target: { ...t.pos }, targetUid: t.uid, targetPointId: null,
     damage: dmg, siegeMultiplier: 1, def: { ...def.projectile, speed: Math.max(560, def.projectile.speed) }, progress: def.projectile.style === 'beam' ? 1 : 0, trail: [], impacted: false, fade: 0,
   };
+  if (solidKind(i.kind)) {
+    // 건물은 꼭대기의 해에서 불덩이를 떨어뜨린다 (높이·크기는 citadel.ts 모형에 맞춘다)
+    const core = i.kind === 'core', blue = u.side === 'player';
+    p.from = { ...u.pos }; p.pos = { ...u.pos };
+    p.def = { ...p.def, style: 'shell', arc: false, speed: core ? 620 : 760, color: blue ? '#ffd36b' : '#ff6a3a', orb: core ? 2.4 : 1.1, fromY: core ? (blue ? 14.6 : 8.6) : 8.8, splashRadius: core ? i.splash : 0 };
+    b.projectiles.push(p); cue(a, core ? 'coreShot' : 'towerShot', u.pos);
+    return true;
+  }
   b.projectiles.push(p);
   attackSound(b, def, SHOT[def.projectile.style] ?? 'shotLight', from, false, def.projectile.style);
   return true;

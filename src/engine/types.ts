@@ -203,6 +203,8 @@ export interface ProjectileDef {
   arc?: boolean;          // 포물선 (포탄/수류탄)
   /** 4.67 그림 전용: 쏘는 자리 높이(m). 하늘에 떠서 쏘는 레녹스 궁극기 광선 */
   fromY?: number;
+  /** 그림 전용(아레나): 이 크기(m)의 빛덩이로 날아간다. 포탑과 본진의 불덩이 */
+  orb?: number;
   /** 4.68 그림 전용: 광선이 맞은 뒤 남는 시간(초, 기본 0.14)과 굵기 배수(기본 1) */
   linger?: number;
   beamWidth?: number;

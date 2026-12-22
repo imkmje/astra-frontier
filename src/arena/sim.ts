@@ -28,7 +28,10 @@ export const TROOPS: Record<'melee' | 'ranged' | 'siege', { def: Record<Side, st
 /** 포탑 모습: 멀리서도 편이 갈리게 서로 다른 것을 쓴다 */
 const TOWER_LOOK: Record<Side, string> = { player: 'df_turret', enemy: 'un_deckBattery' };
 export const TOWER = { hp: 2100, atk: 125, cd: 0.95, range: 255, body: 26 };
-export const CORE = { hp: 3800, atk: 120, cd: 1.1, range: 250 };
+/** 본진도 싸운다: 포탑보다 멀리, 터지는 불덩이로 */
+export const CORE = { hp: 3800, atk: 140, cd: 1.15, range: 330 };
+/** 불덩이가 터지는 넓이 */
+export const CORE_SPLASH = 80;
 
 export interface ArenaSetup { hero: HeroKey; seed?: number; /** 시험용: 내 영웅도 컴퓨터가 움직인다 */ auto?: boolean; level?: Level; /** 모의전용: 양쪽 구성을 따로 정한다 */ teams?: Record<Side, HeroKey[]> }
 
@@ -57,7 +60,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
       const t = addUnit(a, TOWER_LOOK[side], side, ctl, p, { kind: 'tower', hero: null, armor: 40, xp: 0, gold: 0, splash: 0, tier, ramp: 0 }, { ...TOWER, hp: TOWER.hp * (tier ? 1.15 : 1), speed: 0 });
       t.facing = t.turretAngle = side === 'player' ? 0 : Math.PI;
     });
-    const c = addUnit(a, 'df_turret', side, ctl, CORE_POS[side], { kind: 'core', hero: null, armor: 40, xp: 0, gold: 0, splash: 0 }, { ...CORE, speed: 0, body: CORE_RADIUS });
+    const c = addUnit(a, 'df_turret', side, ctl, CORE_POS[side], { kind: 'core', hero: null, armor: 40, xp: 0, gold: 0, splash: CORE_SPLASH, ramp: 0 }, { ...CORE, speed: 0, body: CORE_RADIUS });
     b.units.pop();
     cores[side] = c;
     const pt = b.points[side === 'player' ? 'coreBlue' : 'coreRed'];

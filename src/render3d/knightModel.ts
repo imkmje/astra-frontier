@@ -193,6 +193,7 @@ export function veloKnight(ph: number): THREE.Group {
     if (S.arc > 0) {   // 불씨 궤적: 맞는 순간 가장 길고 굵다
       const len = (0.35 + 0.45 * S.arc) * Math.PI, w = 0.03 + 0.07 * S.arc;
       const trail = lit(new THREE.RingGeometry(1.4, 1.4 + w, 28, 1, 0.45 * Math.PI - len - S.sw * 0.5, len).rotateX(-Math.PI / 2), glowMat(EMBER, 0.5 + 0.8 * S.arc), 0.2, 1.45, 0);
+      trail.userData.trail = true;
       (trail.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
       g.add(trail);
     }

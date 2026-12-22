@@ -1114,6 +1114,7 @@ export class Battle3D {
     this.adapt(realTime);
     this.frame++;
     const t0 = performance.now();
+    this.units.hidden = this.hidden;
     this.units.update(state.units, (id) => unitById.get(id), this.ground, realTime, state.time);
     // 5.59 묵직한 한 방: 화면 안에서 터졌을 때만 살짝 흔들린다 (겹쳐도 THUMP_MAX 까지)
     const th = this.units.thump;
@@ -1420,6 +1421,17 @@ export class Battle3D {
       const lift = d.arc ? Math.sin(p.progress * Math.PI) * dist * 0.22 : 0;
       const y = this.hf.at(x, z) + 1.6 * (1 - p.progress) + 0.8 * p.progress + lift;
       if (!p.impacted) next.set(p.id, { x: p.target.x, y: p.target.y, splash: d.splashRadius ?? 0, style: d.style, color });
+      if (d.orb) {
+        // 꼭대기에서 떨어지는 불덩이: 겹친 빛 셋 + 불티 꼬리
+        if (p.impacted) continue;
+        const k = p.progress, oy = (h: number, q: number) => h * (1 - q * q) + 1.4 * q * q, Y = this.hf.at(x, z) + oy(d.fromY ?? 1.6, k), R = d.orb;
+        const kb = Math.max(0, k - 0.09), yb = this.hf.at(x, z) + oy(d.fromY ?? 1.6, kb), L = Math.min(dist * 0.09, 5);
+        seg(x - ux * L, yb, z - uz * L, x, Y, z, c, 0, 1.6, R * 0.5);
+        this.fx.glow.add({ x, y: Y, z, life: 0.12, s0: R * 4, s1: R * 1.6, r: c.r, g: c.g, b: c.b, a: 0.8 });
+        this.fx.glow.add({ x, y: Y, z, life: 0.1, s0: R * 2.2, s1: R * 0.8, r: 1, g: 0.95, b: 0.8, a: 1.4 });
+        if (Math.random() < 0.8) this.fx.glow.add({ x: x - ux * R, y: Y, z: z - uz * R, life: 0.35, s0: R * 1.3, s1: 0.1, r: c.r, g: c.g, b: c.b, a: 0.7 });
+        continue;
+      }
       switch (d.style) {
         case 'bullet': case 'tracer': {
           const L = d.style === 'tracer' ? 2.2 : 1.2;

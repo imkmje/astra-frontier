@@ -65,6 +65,7 @@ src/ui/          React 화면 (버튼·HUD). 캔버스 그리기는 engine/rende
 - `heroes.ts` 영웅 수치 · `map.ts` 전장 · `rules.ts` 피해·보상·스킬 · `ai.ts` 컴퓨터 영웅의 판단 · `sim.ts` 한 걸음 · `citadel.ts` 본진·포탑 모형(체력 단계별로 무너짐) · `view.ts` 카메라와 덧그림 · `ArenaApp.tsx` 화면.
 - `moves.ts` 0.3.0 부터 들어온 영웅의 스킬과 이어지는 궁극기(`ArenaState.runs`). 원작 궁극기 그림은 `b.ultRuns` 에 피해 0 으로 넣어 그대로 빌려 쓰고, 끝나면 여기서 뺀다. 컴퓨터가 스킬을 언제 쓰는지는 `heroes.ts` 의 `use` 가 정한다.
 - `audio.ts` 스킬·상황 소리. 규칙은 `cue()` 로 이름만 `ArenaState.cues` 에 적고 화면이 낸다. 새 스킬을 만들면 `SKILL_SOUND` 에도 한 줄 넣는다(시험이 빠진 것을 잡는다).
+- `motions.ts` 영웅의 스킬·죽음 자세와 흐름. 자세는 `render3d/bodyMotion.ts` 가 이미 구운 공격 자세를 휘어(무릎은 두 마디로 풀어 발을 땅에 붙인다) 만들고, 자세 사이마다 이음 자세를 저절로 하나씩 더 굽는다. `bodyMotion.set` 은 아레나를 열 때만 켜지므로 본편 병력 그림은 그대로다. 켜져 있으면 공격 자세의 궤적 빛은 떼어 모든 자세의 구조를 같게 한다.
 - `items.ts` 아이템 · `grass.ts` 풀숲 모형 · `version.ts` 아레나만의 판 번호와 업데이트 기록(본편 번호와 따로 센다).
 - 시야: `look()` 이 0.1초마다 편마다 보이는 상대 uid 를 `vis` 에 적는다. 노리기(`seen`)·컴퓨터 판단·그리기가 모두 이것을 본다. 괴수는 엔진에 중립 편이 없어 `side: 'enemy'` 로 두되 `kind: 'beast'` 로 가려낸다(`living` 은 빼고 `preyOf` 는 넣는다).
 - 주소에 `?auto` 를 붙이면 내 영웅도 컴퓨터가 움직인다(시험용).
