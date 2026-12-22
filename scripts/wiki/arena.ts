@@ -71,7 +71,7 @@ footer{background:var(--band);color:#dfe3f2;padding:22px 0;font-size:14px}footer
 <header><div class="w"><h1>포르타 아스트라: 아레나 위키</h1><p>「포르타 아스트라」의 사령관들이 3대3으로 겨루는 외전입니다. 정사와는 이어지지 않습니다. 아래 숫자는 모두 ${ARENA_VERSION} 판의 것입니다.</p></div></header>
 <nav aria-label="차례"><div class="w"><a href="#map">맵</a><a href="#classes">병과</a><a href="#heroes">영웅</a><a href="#items">아이템</a><a href="#beasts">괴수</a><a href="#troops">병사와 건물</a><a href="#rules">규칙</a><a href="#levels">난이도</a><a href="#log">업데이트 기록</a></div></nav>
 <main><div class="w">
-<div class="win"><div><b>이기는 법</b>바깥, 안쪽, 본진 포탑을 차례로 부수고 적의 본진 ${BASE_NAME.enemy}을 무너뜨립니다.</div><div><b>강해지는 법</b>병사·괴수·적 영웅을 잡아 레벨을 올리고, 골드로 아이템을 삽니다.</div><div><b>숨는 법</b>풀숲에 들어가면 바로 곁이나 같은 풀숲의 적에게만 보입니다. 공격하면 잠깐 드러납니다.</div></div>
+<div class="win"><div><b>이기는 법</b>바깥, 안쪽, 본진 포탑을 차례로 부수고 적의 본진 ${BASE_NAME.enemy}을 무너뜨립니다. 20분이 지나면 「균열 범람」으로 양쪽의 맨 앞 건물이 같은 빠르기로 타들어 갑니다.</div><div><b>강해지는 법</b>병사·괴수·적 영웅을 잡아 레벨을 올리고, 골드로 아이템을 삽니다.</div><div><b>숨는 법</b>풀숲에 들어가면 바로 곁이나 같은 풀숲의 적에게만 보입니다. 공격하면 잠깐 드러납니다.</div></div>
 <h2 id="map">맵 「${ARENA_MISSION.name}」</h2><p>${e(ARENA_MISSION.briefing)}입니다. 왼쪽이 우리 본진 ${BASE_NAME.player}, 오른쪽이 적의 본진 ${BASE_NAME.enemy}입니다. 좌우가 거울처럼 같습니다.</p>
 ${mapArt()}
 <p>본진과 포탑은 남은 체력이 ${BASE_BREAKS.map((b) => `${b * 100}%`).join(', ')} 아래로 떨어질 때마다 모습이 한 단계씩 무너집니다. 본진은 외벽, 탑, 핵 순서로 드러납니다.</p>

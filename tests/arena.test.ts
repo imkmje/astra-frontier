@@ -6,7 +6,7 @@ import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type HeroKey } from '../src/arena
 import { BUILD, ITEMS, itemById, nextBuy, priceOf } from '../src/arena/items';
 import { ARENA_CHANGELOG } from '../src/arena/version';
 import { ARENA_MISSION, BUSHES, CAMPS, CORE_POS, MAP_W, POSTS, TOWER_POS, baseStage } from '../src/arena/map';
-import { autoAim, bodyOf, buy, cast, classOn, give, guarded, hurt, look, recall, RECALL, seen, sell, stun, tend, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState } from '../src/arena/rules';
+import { autoAim, bodyOf, buy, cast, classOn, give, guarded, hurt, look, recall, RECALL, seen, sell, stun, tend, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState, flood } from '../src/arena/rules';
 import { KITS, gaitOf, pickDeath, pickMotion, poseList } from '../src/arena/motions';
 import { createArena, stepArena, towersLeft } from '../src/arena/sim';
 import { unitById } from '../src/data/registry';
@@ -257,6 +257,12 @@ describe('아레나', () => {
     expect(a.heroes.every((h) => Number.isFinite(h.gold) && h.level >= 3)).toBe(true);
     expect(a.b.units.every((u) => Number.isFinite(u.pos.x) && Number.isFinite(u.hp))).toBe(true);
   }, 60000);
+
+  it('균열 범람: 20분부터 맨 앞 건물이 타들어 가고, 건물을 더 남긴 쪽이 24분 안에 이긴다', () => {
+    const a = createArena({ hero: 'velo', seed: 5, auto: true }), T = (s: 'player' | 'enemy') => a.b.units.filter((u) => u.side === s && u.hp > 0 && a.info.get(u.uid)?.kind === 'tower').sort((x, y) => a.info.get(x.uid)!.tier! - a.info.get(y.uid)!.tier!);
+    const lost = T('enemy')[0]; lost.hp = 0; a.b.time = 1199; const burn = (s: number) => { for (let i = 0; i < s * 30 && !a.winner; i++) { a.b.time += 1 / 30; flood(a); } };
+    const p0 = T('player')[0].hp; burn(0.9); expect(T('player')[0].hp).toBe(p0); burn(3); expect(T('player')[0].hp).toBeLessThan(p0); burn(230); expect(a.winner).toBe('player'); expect(a.b.time).toBeLessThan(1440);
+  });
 
   it('본진은 포탑보다 멀리 닿는 불덩이로 다가온 영웅과 곁의 적까지 때리고, 이어 맞을수록 아프다', () => {
     const a = createArena({ hero: 'velo', seed: 3 }); idle(a);

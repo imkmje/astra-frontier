@@ -302,6 +302,18 @@ function pop(a: ArenaState, pos: Vec2, text: string, tone: Popup['tone'], big = 
 /** 3분이 지나면 건물이 갈수록 물러진다: 판이 끝없이 늘어지지 않게 (1분마다 +50%) */
 export const siegeTime = (t: number): number => 1 + 0.5 * Math.max(0, t / 60 - 3);
 
+/** 균열 범람: 이때부터 양쪽의 맨 앞 건물이 같은 빠르기로 타들어 간다. 건물을 더 남긴 쪽이 이기고, 판은 24분 안에 끝난다 */
+export const FLOOD = { at: 1200, sec: 50 };
+export function flood(a: ArenaState): void {
+  const t = a.b.time; if (a.winner || t < FLOOD.at - 60) return;
+  const s = Math.floor(t); if (s === Math.floor(t - STEP)) return;
+  if (s === FLOOD.at - 60) { say(a, '1분 뒤 균열이 넘칩니다', null); cue(a, 'giant'); }
+  if (s === FLOOD.at) { say(a, '균열이 넘칩니다. 양쪽의 맨 앞 건물이 타들어 갑니다', null); cue(a, 'giant'); }
+  if (s < FLOOD.at) return;
+  const front = (side: Side) => towersOf(a, side).sort((x, y) => (a.info.get(x.uid)?.tier ?? 0) - (a.info.get(y.uid)?.tier ?? 0))[0] ?? a.cores[side];
+  for (const u of [front('player'), front('enemy')]) { hurt(a, u, u.stats.maxHp / FLOOD.sec, { hero: null, uid: null, burn: true }); emit(a.b, 'ember', u.pos, '#ff7a3a', { count: 8, speed: 90, life: 1, size: 3.4 }); emit(a.b, 'smoke', u.pos, '#2a2422', { count: 2, speed: 40, life: 1.4, size: 14 }); }
+}
+
 /* ───────────── 피해와 처치 ───────────── */
 
 /** 귀환을 시작한다. 싸우는 중이거나 이미 본진이면 못 한다 */
@@ -330,14 +342,14 @@ export function tend(a: ArenaState, h: HeroSt): void {
   emit(a.b, 'ring', u.pos, h.def.color, { life: 0.8, size: 70 });
 }
 
-export interface HitFrom { hero: number | null; uid: number | null; basic?: boolean; pos?: Vec2 }
+export interface HitFrom { hero: number | null; uid: number | null; basic?: boolean; pos?: Vec2; /** 균열 범람에 타는 피해: 줄거나 늘지 않는다 */ burn?: true }
 
 export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): number {
   const b = a.b, i = a.info.get(t.uid);
   if (t.hp <= 0 || !i || a.winner || guarded(a, t)) return 0;
   const src = from.hero !== null ? a.heroes[from.hero] : null;
   const who = i.kind === 'hero' && i.hero !== null ? a.heroes[i.hero] : null;
-  let dmg = raw * (100 / (100 + i.armor * (1 - (src?.gear.pen ?? 0))));
+  let dmg = from.burn ? raw : raw * (100 / (100 + i.armor * (1 - (src?.gear.pen ?? 0))));
   if (who) {
     if (b.time < who.wardUntil) dmg *= 0.6;
     if (who.me && !who.ai && (src || from.uid !== null)) dmg *= LEVELS[a.level].dmg;
@@ -349,7 +361,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   }
   if (src?.def.cls === 'marksman' && from.basic && focused(a, src)) dmg *= 1 + CLASS_RULE.marksman.dmg;
   if (src?.def.cls === 'controller' && b.time < t.slowUntil && t.slowFactor < 1) dmg *= 1 + CLASS_RULE.controller.dmg;
-  if (i.kind === 'tower' || i.kind === 'core') {
+  if (!from.burn && (i.kind === 'tower' || i.kind === 'core')) {
     // 병사 없이 혼자 건물을 치면 거의 안 들어간다 (몰래 부수기 막기)
     let escort = false;
     for (const u of living(a, other(t.side))) { const k = a.info.get(u.uid)?.kind; if (k !== 'hero' && k !== 'tower' && k !== 'core' && d2(u.pos, t.pos) < 330 * 330) { escort = true; break; } }
