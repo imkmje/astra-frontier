@@ -3,6 +3,7 @@
  * 왼쪽: 종류별 목록(잠긴 항목은 어느 작전에서 열리는지만 보인다). 오른쪽: 고른 항목 본문.
  */
 import { useMemo, useState, type CSSProperties } from 'react';
+import { FieldPhoto } from './FieldPhoto';
 import { ScreenHeader } from './ScreenHeader';
 import { CODEX, CODEX_KINDS, codexUnlocked, type CodexKind } from '../data/lore/codex';
 import { missions } from '../data/registry';
@@ -64,11 +65,14 @@ export function ArchiveScreen({ save, onBack }: Props) {
         <article className="cut" style={S.page} aria-live="polite">
           {cur && open.has(cur.id)
             ? <>
-                <span style={S.kind}>{cur.kind}</span>
-                <h2 style={S.h2}>{cur.title}</h2>
-                {cur.body.split('\n\n').map((p, i) => <p key={i} style={S.p}>{p}</p>)}
+                <header className="cx-head">
+                  <FieldPhoto id={cur.unlock === 'start' ? missions[0].id : cur.unlock} />
+                  <div><span style={S.kind}>{cur.kind}</span><h2 style={S.h2}>{cur.title}</h2></div>
+                  {cur.unlock !== 'start' && <small>「{missionName(cur.unlock)}」에서 얻은 기록</small>}
+                </header>
+                <div className="cx-body">{cur.body.split('\n\n').map((p, i) => <p key={i} style={S.p}>{p}</p>)}</div>
               </>
-            : <p style={{ ...S.p, color: 'var(--ink-dim)' }}>아직 열린 기록이 없다. 이야기 작전을 깨면 이곳에 기록이 하나씩 쌓인다.</p>}
+            : <p style={{ ...S.p, padding: 28, color: 'var(--ink-dim)' }}>아직 열린 기록이 없다. 이야기 작전을 깨면 이곳에 기록이 하나씩 쌓인다.</p>}
         </article>
       </div>
     </div>
@@ -80,11 +84,11 @@ const S = {
   endBtn: { minHeight: 44, padding: '0 14px', marginRight: 12, fontWeight: 600 },
   body: { flex: 1, minHeight: 0, display: 'grid', gridTemplateColumns: 'minmax(240px, 0.8fr) minmax(0, 2fr)', gap: 20, padding: '16px 20px 20px' },
   list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 6, alignContent: 'start', overflowY: 'auto', touchAction: 'pan-y', minHeight: 0 },
-  item: { width: '100%', display: 'grid', gap: 2, justifyItems: 'start', textAlign: 'left', minHeight: 52, padding: '8px 14px' },
+  item: { width: '100%', display: 'grid', gap: 2, justifyItems: 'start', alignContent: 'center', textAlign: 'left', minHeight: 52, padding: '8px 14px' },
   itemTitle: { fontSize: 15, fontWeight: 600 },
   dim: { color: 'var(--ink-dim)', fontSize: 12 },
-  page: { minHeight: 0, overflowY: 'auto', touchAction: 'pan-y', background: 'var(--panel)', padding: '22px 28px 28px', maxWidth: 760 },
+  page: { minHeight: 0, overflowY: 'auto', touchAction: 'pan-y', background: 'var(--panel)', padding: 0 },
   kind: { fontSize: 13, color: 'var(--ink-dim)' },
-  h2: { margin: '4px 0 14px', fontSize: 24 },
-  p: { margin: '0 0 14px', fontSize: 16, lineHeight: 1.75, color: '#ddd6c4', whiteSpace: 'pre-line', wordBreak: 'keep-all' },
+  h2: { margin: '2px 0 0', fontSize: 30, lineHeight: 1.2 },
+  p: { margin: '0 0 14px', fontSize: 17, lineHeight: 1.8, color: '#ddd6c4', whiteSpace: 'pre-line', wordBreak: 'keep-all' },
 } satisfies Record<string, CSSProperties>;

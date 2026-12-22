@@ -3,6 +3,7 @@
  * 왼쪽 = 작전 목록(특수 작전, 장별 이야기 작전), 오른쪽 = 고른 작전의 설명. 오른쪽 아래 「출격 준비」.
  * 지도 대신 목록을 쓰는 까닭: 이름·진행·권장 레벨을 한눈에 훑고, 손가락으로 줄을 누르는 편이 빠르다.
  */
+import { FieldPhoto } from './FieldPhoto';
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Icon } from './Icon';
 import { ScreenHeader } from './ScreenHeader';
@@ -57,6 +58,15 @@ export function OpsScreen(p: Props) {
   const [tab, setTab] = useState<number>(() => (kind === 'story' && chapterOf(m) > 0 ? chapterOf(m) : 0));
   // 4.72 무작위 전장을 고르면 뽑힌 작전의 줄을 함께 골라 보여 준다 (그 장 탭으로 옮긴다)
   const randomRow = kind === 'random' ? m.id : null;
+  // 5.67 장을 누르면 그 장의 작전 하나도 함께 골라, 오른쪽 지도가 다른 작전으로 남아 있지 않게 한다
+  const openChapter = (ch: number) => {
+    setTab(ch);
+    if (kind === 'story' && chapterOf(m) === ch) return;
+    if (chapterLocked(ch, missions, clearsOf)) return;
+    const ms = missions.filter((x) => chapterOf(x) === ch).sort((a, b) => a.order - b.order);
+    const to = ms.find((x) => x.id === p.nextMissionId) ?? ms.find((x) => clearsOf(x.id) <= 0) ?? ms[0];
+    if (to) p.onPick('story', to.id);
+  };
   useEffect(() => { if (randomRow) setTab(chapterOf(m)); }, [randomRow]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     listRef.current?.querySelector<HTMLElement>('[aria-checked="true"]')?.scrollIntoView({ block: 'nearest' });
@@ -98,7 +108,7 @@ export function OpsScreen(p: Props) {
                     const label = ch === SPECIAL_CHAPTER ? '특수' : ch === SIDE_CHAPTER ? '외전' : num;
                     const chShut = chapterLocked(ch, missions, clearsOf);
                     return (
-                      <button key={ch} aria-pressed={tab === ch} title={chShut ? `${name} · 앞 장을 끝내면 열립니다` : name} onClick={() => setTab(ch)} data-locked={chShut || undefined} data-next={ms.some((x) => x.id === p.nextMissionId) || undefined}>
+                      <button key={ch} aria-pressed={tab === ch} title={chShut ? `${name} · 앞 장을 끝내면 열립니다` : name} onClick={() => openChapter(ch)} data-locked={chShut || undefined} data-next={ms.some((x) => x.id === p.nextMissionId) || undefined}>
                         <span>{chShut ? <Icon name="lock" size={13} /> : null}{label}</span><small className="tnum">{done}/{ms.length}</small>
                       </button>
                     );
@@ -127,7 +137,8 @@ export function OpsScreen(p: Props) {
                 const [pnum, pname] = curPh.name.split(' · ');
                 return <header className="ops-phase"><small>{curPh.saga} · {pnum} {pname}</small><span>{curPh.blurb}</span></header>;
               })()}
-              <h3 className="ops-ch">
+              <h3 className="ops-ch" data-photo={(list[0] && !tabShut) || undefined}>
+                {list[0] && !tabShut && <FieldPhoto id={list[0].id} />}
                 <span><small>{tab === SPECIAL_CHAPTER ? '특수' : tab === SIDE_CHAPTER ? '외전' : chName(tab)[0]}</small>{chName(tab)[1] ?? chName(tab)[0]}</span>
                 <small className="tnum">{list.filter((x) => clearsOf(x.id) > 0).length}/{list.length}</small>
               </h3>
@@ -142,6 +153,7 @@ export function OpsScreen(p: Props) {
                       <button role="radio" aria-checked={(kind === 'story' || kind === 'random') && x.id === m.id} className="ops-row" data-sfx="select" data-mission={x.id}
                         disabled={tabShut && clears <= 0} data-locked={(tabShut && clears <= 0) || undefined}
                         onClick={() => p.onPick('story', x.id)}>
+                        {tabShut && clears <= 0 ? <span className="fphoto" aria-hidden /> : <FieldPhoto id={x.id} />}
                         <span className="ops-mark tnum" data-done={clears > 0 || undefined}>{clears > 0 ? <Icon name="check" size={16} /> : x.order}</span>
                         <span className="ops-name"><span className="ops-nm">{x.name}</span>
                           {(() => { const t = missionTypeLabel(x); const boss = missionBosses(x).length > 0; return (t || boss) ? (

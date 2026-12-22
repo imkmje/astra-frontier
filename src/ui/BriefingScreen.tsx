@@ -5,6 +5,7 @@
  *       편성은 이름표 대신 초상화 줄로 줄여 한 화면에 더 많이 보이게.
  */
 import { originName } from '../data/origins';
+import { FieldPhoto } from './FieldPhoto';
 import { ScreenHeader } from './ScreenHeader';
 import { useState, type CSSProperties } from 'react';
 import { Toast, toast, type ToastMsg } from './Toast';
@@ -113,6 +114,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
               </div>
             )}
             <div className="bf-mission">
+              <FieldPhoto id={m.id} />
               <span style={S.statK}>{missionKicker(m)}</span>
               <b style={{ fontSize: 19, lineHeight: 1.2 }}>{m.name}</b>
               {!endless && <span className="tnum" style={S.dim}>성공하면 경험치 <b style={{ color: 'var(--ink)' }}>{mul(m.rewards.commanderExp)}</b>, 개척 데이터 <b style={{ color: 'var(--ink)' }}>{mul(m.rewards.frontierData)}</b></span>}
@@ -163,26 +165,27 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
               return (
                 <>
                   <h3 style={S.h3}>교리 <small style={S.dim}>기본 패시브 대신 하나</small></h3>
-                  <div style={{ ...S.chips, gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }} role="radiogroup" aria-label="교리">
+                  <div className="doc-cards" role="radiogroup" aria-label="교리">
                     {opts.map((o) => {
                       const locked = mainLv < o.unlockLevel;
                       const on = o.id === active.id;
                       return (
-                        <button key={o.id || 'base'} className="cbtn cut" role="radio" aria-checked={on} disabled={locked}
-                          onClick={() => onPick('doctrine', o.id)}
-                          style={{ ...S.chip, minHeight: 52, opacity: locked ? 0.45 : 1, boxShadow: on ? `inset 0 0 0 2px ${main.themeColor}` : undefined }}>
-                          <b style={{ fontSize: 14 }}>{o.name}</b>
-                          <span style={S.dim}>{locked ? `Lv.${o.unlockLevel}에 해금` : o.id ? '교리' : '기본 패시브'}</span>
+                        <button key={o.id || 'base'} className="doc-card" role="radio" aria-checked={on} disabled={locked}
+                          onClick={() => onPick('doctrine', o.id)}>
+                          <span className="doc-top"><b>{o.name}</b><small>{locked ? `Lv.${o.unlockLevel}에 해금` : on ? '사용 중' : o.id ? '교리' : '기본 패시브'}</small></span>
+                          <span className="doc-txt">{o.description}</span>
                         </button>
                       );
                     })}
                   </div>
-                  <p style={S.note}><b style={{ color: 'var(--ink)' }}>{active.name}</b>: {active.description}</p>
                 </>
               );
             })()}
             {main && !(main.doctrines?.length) && <p style={S.note}>패시브 <b style={{ color: 'var(--ink)' }}>{main.passive.name}</b>: {main.passive.description}</p>}
-            {main?.mechanic && <p style={S.note}>고유 장치 <b style={{ color: main.themeColor }}>{main.mechanic.name}</b>: {main.mechanic.description}</p>}
+            {main?.mechanic && <div className="doc-mech">
+              <h3 style={S.h3}>고유 장치 <span style={{ color: main.themeColor }}>{main.mechanic.name}</span></h3>
+              <p style={S.note}>{main.mechanic.description}</p>
+            </div>}
 
             </>}
             {tab === 'deputy' && <>

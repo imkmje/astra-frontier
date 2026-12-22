@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.67.0',
+    date: '2026-12-22',
+    kind: 'minor',
+    title: '전장이 보이는 메뉴',
+    changes: [
+      { category: '변경', text: '작전 고르기에 작전 65곳의 실제 전장 사진을 넣었습니다. 아직 잠긴 장의 사진은 보이지 않습니다.' },
+      { category: '수정', text: '장을 누르면 오른쪽 지도와 설명도 그 장의 작전으로 함께 바뀝니다. 전에는 먼저 골랐던 작전이 그대로 남아 있었습니다.' },
+      { category: '변경', text: '출격 준비의 교리를 카드로 바꾸어, 하나씩 누르지 않아도 설명을 나란히 비교할 수 있습니다.' },
+      { category: '변경', text: '기록 보관소의 글마다 그 기록을 얻은 전장의 사진이 함께 나오고, 글자를 조금 키웠습니다.' },
+    ],
+  },
+  {
     version: '5.66.0',
     date: '2026-12-22',
     kind: 'minor',
