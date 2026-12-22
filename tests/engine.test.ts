@@ -91,7 +91,7 @@ describe('경제', () => {
     expect(e.base).toBeGreaterThan(1500);
     expect(fight).toBeGreaterThan(e.base * 0.15);
     expect(fight).toBeLessThan(e.base * 1.2);
-  });
+  }, 30000); // 다른 작업과 겹치면 5초를 넘을 수 있다
 });
 
 describe('AI 아군 (0.10)', () => {

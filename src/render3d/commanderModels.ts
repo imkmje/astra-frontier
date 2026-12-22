@@ -4,6 +4,7 @@
  * 빛나는 부분(glowMat)은 굽는 단계에서 사령관 강조색으로 바뀐다.
  */
 import * as THREE from 'three';
+import { strikeOf } from './strike';
 import { IDLE_POSE, bumpy, chitin, diveStep, gait, glowMat, idlePhase, limb, lit, mesh, swingAt } from './frontierModels';
 import { BATTERY_MODELS } from './batteryModels';
 import { AGWI_MODELS } from './agwiModels';
@@ -388,12 +389,13 @@ function mrRefractor(ph: number): THREE.Group {
 }
 
 /** 위상 문지기: 썰린 검은 덩이 위에 세운 두꺼운 문짝. 문 가운데 별빛 허공, 테두리에 솔기 */
-function mrWarden(ph: number): THREE.Group {
+function mrWarden(ph0: number): THREE.Group {
+  const k = strikeOf(ph0), ph = k.ph;
   const P = phaseSet(0x161b2a), core = glowMat(0x7fe9ff, 2.2);
   const g = new THREE.Group(); const y = hoverY(ph, 0.75);
   const body: Array<[(h: number) => THREE.BufferGeometry, number]> = [[hexP(0.75, 0.55), 0.7], [hexP(0.7, 0.75), 0.7]];
   sliced(g, P, body, 0, y - 0.45, 0, 0.9, 0.05, echoMat(0.1));
-  const door = new THREE.Group(); door.position.set(0.55, y + 1.15, 0); g.add(door);
+  const door = new THREE.Group(); door.position.set(0.55 + k.n(0, -0.28, 0.75), y + 1.15 + k.n(0, 0.16, -0.12), 0); door.rotation.z = k.n(0, 0.34, -0.38); g.add(door);   // 문짝을 뒤로 젖혔다가 앞으로 밀어 친다
   door.add(mesh(new THREE.BoxGeometry(0.22, 1.9, 1.3), P.body));
   door.add(mesh(new THREE.PlaneGeometry(0.85, 1.35).rotateY(Math.PI / 2), voidMat(THREE.DoubleSide), 0.12, 0, 0));
   for (const [z, h] of [[0.66, 1.92], [-0.66, 1.92]] as const) door.add(lit(new THREE.BoxGeometry(0.24, h, 0.04), P.seam, 0, 0, z));
@@ -2100,11 +2102,11 @@ function raptorLeg(g: THREE.Group, ph: number, s: number, o: RaptorLegOpt): void
  * 앞에는 뾰족한 감지 머리(눈 틈 하나), 등에는 뒤로 누운 얼음 지느러미, 오른쪽 옆구리 아래로 빛 고리를 두른 긴 얼음 창.
  */
 function borLancer(ph: number): THREE.Group {
-  const g = new THREE.Group();
+  const g = new THREE.Group(), k = strikeOf(ph); ph = k.ph;
   const armor = snow(0xc8d6e2), mid = snow(0x8699ab), frame = snow(0x36414d), jnt = snow(0x1e252d), glow = glowMat(0x9fd8ff, 2.8), iceM = ice(0xbfe8ff);
   const p = ph >= 0 ? ph * TAU : 0, walk = ph >= 0;
   const y = 1.98 + (walk ? Math.cos(2 * p) * 0.05 : 0);
-  const body = new THREE.Group(); body.position.set(0, y, 0); body.rotation.set(walk ? Math.sin(p) * 0.03 : 0, 0, -0.1 + (walk ? Math.sin(2 * p) * 0.015 : 0)); g.add(body);
+  const body = new THREE.Group(); body.position.set(k.n(0, -0.16, 0.26), y - k.on * 0.08, 0); body.rotation.set(walk ? Math.sin(p) * 0.03 : 0, 0, k.n(-0.1, 0.06, -0.2) + (walk ? Math.sin(2 * p) * 0.015 : 0)); g.add(body);
   // 뼈대 쐐기 + 등 장갑 + 옆 장갑 (밝은 판이 어두운 뼈대를 덮는다)
   body.add(mesh(chamfer([[0.95, 0.02], [0.4, 0.32], [-0.5, 0.36], [-0.95, 0.12], [-0.78, -0.22], [0.3, -0.28]], 0.74, 0.06), frame));
   body.add(mesh(chamfer([[0.88, 0.13], [0.28, 0.42], [-0.55, 0.45], [-0.9, 0.27], [-0.38, 0.23], [0.32, 0.19]], 0.5, 0.05), armor));
@@ -2124,11 +2126,11 @@ function borLancer(ph: number): THREE.Group {
   // 꼬리 날 (균형추)
   body.add(mesh(chamfer([[-0.82, 0.24], [-1.16, 0.42], [-1.2, 0.35], [-0.88, 0.02]], 0.14, 0.03), mid));
   // 오른쪽 옆구리 아래 얼음 창: 받침 → 대 → 빛 고리 셋 → 얼음 창날
-  const lz = 0.5;
+  const lz = 0.5, lance = new THREE.Group(); lance.position.x = k.n(0, -0.42, 0.6); body.add(lance);   // 창을 뒤로 당겼다가 길게 찌른다
   body.add(mesh(chamfer([[0.5, 0], [0.22, 0.1], [-0.42, 0.08], [-0.46, -0.11], [0.36, -0.13]], 0.17, 0.03), mid, 0, -0.24, lz));
-  strut(body, V(0.3, -0.26, lz), V(1.42, -0.3, lz), 0.05, 0.04, frame);
-  for (let i = 0; i < 3; i++) body.add(lit(new THREE.TorusGeometry(0.085 - i * 0.008, 0.016, 6, 16).rotateY(Math.PI / 2), glow, 0.7 + i * 0.27, -0.28 - i * 0.01, lz));
-  body.add(mesh(new THREE.OctahedronGeometry(0.12, 0).scale(3.1, 1, 0.8), iceM, 1.64, -0.31, lz));
+  strut(lance, V(0.3, -0.26, lz), V(1.42, -0.3, lz), 0.05, 0.04, frame);
+  for (let i = 0; i < 3; i++) lance.add(lit(new THREE.TorusGeometry(0.085 - i * 0.008, 0.016, 6, 16).rotateY(Math.PI / 2), glow, 0.7 + i * 0.27, -0.28 - i * 0.01, lz));
+  lance.add(mesh(new THREE.OctahedronGeometry(0.12, 0).scale(3.1, 1, 0.8), iceM, 1.64, -0.31, lz));
   // 새 다리 둘
   const plate: P2[] = [[-0.12, 0.2], [0.65, 0.16], [1.02, 0.03], [0.88, -0.12], [0.08, -0.18]];
   for (const s of [-1, 1]) raptorLeg(g, ph, s, { hip: V(-0.1, y - 0.2, s * 0.52), footX: 0.12, thigh: 0.84, shin: 0.88, meta: 0.62, stride: 0.38, lift: 0.22, plate, plateW: 0.24, r: 0.095, toe: 0.42, toeW: 0.09, armor, mid, frame, joint: jnt, glow });
@@ -2642,6 +2644,7 @@ function evRifle(ph: number): THREE.Group {
 
 /** 잠식 돌격병: 등이 굽고 몸을 낮춘 반짐승. 길게 늘어난 갑각 발톱 팔로 땅을 짚으며 네발로 달린다 */
 function evCharger(ph: number): THREE.Group {
+  const k = strikeOf(ph); ph = k.ph;
   const g = new THREE.Group(), K = evKit(), w = evWalk(ph), br = evBreath(w, 0.05, 2);
   const bob = w >= 0 ? Math.abs(Math.sin(w * TAU)) * 0.04 : 0;
   evLegs(g, K, w, -0.34, 0.8, 0.16, 0.42, 0.2, 0.12, V(1, 0.3, 0));
@@ -2667,13 +2670,13 @@ function evCharger(ph: number): THREE.Group {
   // 긴 갑각 팔: 어깨 → 팔꿈치(바깥 뒤로) → 손목, 손끝 발톱 셋이 땅을 짚는다 (반대쪽 다리와 함께 움직인다)
   for (const s of [-1, 1]) {
     const [dx, up] = gait(w, 1, s, 0.2, 0.12);
-    const sh = V(0.2, 1.28 + bob, s * 0.28), wr = V(0.6 + dx, 0.2 + up, s * 0.36);
+    const sh = V(0.2, 1.28 + bob, s * 0.28), wr = k.v(V(0.6 + dx, 0.2 + up, s * 0.36), V(0.12, 1.9, s * 0.5), V(1.02, 0.6, s * 0.14), V(0.95, 1.6, s * 0.34)), tipd = k.v(V(0.22, -0.2, 0), V(0.16, 0.24, 0), V(0.2, -0.16, 0));
     const el = joint(sh, wr, 0.55, 0.62, V(-0.4, 0.3, s));
     if (s < 0) { limb(g, sh, el, 0.13, 0.1, K.flesh, 7); shellAlong(g, K.husk, sh, el, 0.1, V(0, 0.5, -1)); sapBead(g, K, el.x - 0.03, el.y + 0.04, el.z - 0.08, 0.06); }
     else { limb(g, sh, el, 0.08, 0.075, K.cloth, 6); shellAlong(g, K.husk, sh, el, 0.07, V(0, 0.5, 1)); }
     limb(g, el, wr, 0.095, 0.06, K.husk, 6);                                                                 // 길게 늘어난 갑각 아래팔
     g.add(mesh(new THREE.ConeGeometry(0.05, 0.22, 6).rotateZ(Math.PI / 2 + 0.6), K.husk, el.x - 0.08, el.y + 0.05, el.z)); // 팔꿈치 가시
-    for (const dz of [-0.07, 0, 0.07]) limb(g, wr, V(wr.x + 0.22, up, wr.z + dz * 1.4), 0.04, 0.006, K.husk, 5); // 발톱
+    for (const dz of [-0.07, 0, 0.07]) limb(g, wr, V(wr.x + tipd.x, wr.y + tipd.y, wr.z + dz * 1.4), 0.04, 0.006, K.husk, 5); // 발톱
   }
   return g;
 }

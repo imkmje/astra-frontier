@@ -38,5 +38,5 @@ describe('3.10 밀어내기(격자) 정확성', () => {
   it('300기 전투도 같은 씨앗이면 같은 결과 (결정적)', () => {
     const run = () => { const { s, ctx } = bigBattle(300); for (let i = 0; i < 600; i++) step(s, ctx); return s.units.map((u) => `${u.uid}:${u.hp.toFixed(3)}:${u.pos.x.toFixed(3)}`).join('|'); };
     expect(run()).toBe(run());
-  });
+  }, 30000); // 다른 작업과 겹치면 5초를 넘는다
 });

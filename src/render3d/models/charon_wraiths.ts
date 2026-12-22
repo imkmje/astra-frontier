@@ -6,6 +6,7 @@
  * (수행 망령 cha_wraith 는 묶인 망자를 조금 크게 그린다)
  */
 import * as THREE from 'three';
+import { strikeOf } from '../strike';
 import { arm, chain, charonPal, flatten, grp, hood, mantle, put, robe, rod, tube, V, wraithPhase, type WraithPal } from '../wraithKit';
 
 const kit = <T extends THREE.Material>(m: T): T => { m.userData.kit = true; return m; };
@@ -38,10 +39,10 @@ function shackle(p: THREE.Object3D, m: THREE.Material, c: THREE.Vector3, r: numb
 
 /** 묶인 망자 */
 function thrall(ph: number): THREE.Group {
-  const { moving, t, bob } = wraithPhase(ph);
+  const k = strikeOf(ph), { moving, t, bob } = wraithPhase(k.ph);
   const P = charonPal(), iron = ironM();
   const root = new THREE.Group();
-  const b = grp(root, 0, 0.3 + bob, 0, 0, 0, -0.12);                   // 앞으로 굽은 몸
+  const b = grp(root, k.on * 0.16 * k.lunge, 0.3 + bob + k.n(0, 0.1, -0.06), 0, 0, 0, k.n(-0.12, 0.14, -0.42));                   // 앞으로 굽은 몸
   const top = 1.08, hem = 0.62;
   robe(b, P, { top, hem, rSh: 0.18, rHem: 0.2, strips: 6, len: 0.62, trail: 0.4, open: 0.9, hunch: 0.08, seed: 4 }, t, moving);
   ribs(b, P, 0.14, top - 0.14, 0.12, 4, 0.065);
@@ -54,8 +55,8 @@ function thrall(ph: number): THREE.Group {
   // 갈퀴 손 둘을 앞으로 뻗는다 (걸을 땐 엇갈려 허우적댄다)
   for (const s of [-1, 1]) {
     const sw = moving ? Math.sin(t + (s > 0 ? 0 : Math.PI)) * 0.08 : 0;
-    const wr = V(0.46 + sw, top - 0.36 + sw * 0.4, s * 0.22);
-    arm(b, P, V(0.0, top - 0.08, s * 0.15), V(0.22 + sw * 0.5, top - 0.3, s * 0.27), wr, 0.045, { dir: V(1, -0.25, s * 0.1), size: 0.14, curl: 0.9, n: 3, spread: 1.4 });
+    const wr = k.v(V(0.46 + sw, top - 0.36 + sw * 0.4, s * 0.22), V(0.1, top + 0.34, s * 0.34), V(0.56, top - 0.5, s * 0.08), V(0.52, top + 0.2, s * 0.24));   // 두 팔을 쳐들었다가 할퀴어 내린다
+    arm(b, P, V(0.0, top - 0.08, s * 0.15), k.v(V(0.22 + sw * 0.5, top - 0.3, s * 0.27), V(0.04, top + 0.06, s * 0.4), V(0.3, top - 0.3, s * 0.24)), wr, 0.045, { dir: k.v(V(1, -0.25, s * 0.1), V(0.4, 1, s * 0.2), V(0.7, -1, -s * 0.2)), size: 0.14 + 0.05 * k.on, curl: k.n(0.9, 0.2, 1.1), n: 3, spread: 1.4 });
     shackle(b, iron, wr.clone().add(V(-0.06, 0.01, 0)), 0.04, V(1, -0.2, 0));
   }
   return root;
@@ -63,10 +64,11 @@ function thrall(ph: number): THREE.Group {
 
 /** 뼈 투척자 */
 function bonecaster(ph: number): THREE.Group {
+  const k = strikeOf(ph); ph = k.ph;
   const { moving, t, bob } = wraithPhase(ph);
   const P = charonPal();
   const root = new THREE.Group();
-  const b = grp(root, 0, 0.36 + bob, 0);
+  const b = grp(root, k.n(0, -0.12, 0.16), 0.36 + bob, 0); b.rotation.set(0, k.n(0, -0.45, 0.45), k.n(0, 0.14, -0.28));
   const top = 1.32, hem = 0.78;
   robe(b, P, { top, hem, rSh: 0.17, rHem: 0.19, strips: 6, len: 0.78, trail: 0.36, open: 0.7, seed: 5 }, t, moving);
   ribs(b, P, 0.13, top - 0.16, 0.11, 4, 0.065);
@@ -79,21 +81,23 @@ function bonecaster(ph: number): THREE.Group {
   }
   // 오른손(+z): 휜 갈비뼈 창을 머리 위로 쳐들었다 (걸을 땐 살짝 들썩)
   const lift = moving ? Math.sin(t) * 0.04 : 0;
-  const wr = V(-0.04, top + 0.5 + lift, 0.24);
-  arm(b, P, V(0.0, top - 0.1, 0.16), V(-0.1, top + 0.18, 0.3), wr, 0.045, { dir: V(0.1, 1, 0), up: V(1, 0, 0), size: 0.13, curl: 1.2, n: 3 });
-  tube(b, [V(-0.42, wr.y + 0.06, 0.24), V(-0.04, wr.y + 0.13, 0.24), V(0.34, wr.y + 0.1, 0.24), V(0.6, wr.y - 0.02, 0.24)], 0.028, P.bone, 14, 5, 0.85);
-  put(b, new THREE.SphereGeometry(0.045, 8, 6), P.bone, -0.42, wr.y + 0.06, 0.24);
+  const wr = k.v(V(-0.04, top + 0.5 + lift, 0.24), V(-0.38, top + 0.34, 0.34), V(0.62, top - 0.12, 0.06), V(0.16, top + 0.52, 0.22)), el = k.v(V(-0.1, top + 0.18, 0.3), V(-0.3, top + 0.02, 0.36), V(0.32, top - 0.12, 0.2), V(-0.02, top + 0.22, 0.32));
+  const left = 1 - 0.97 * k.n(0, 0, 1, 0), tilt = k.n(0, 0.35, -0.6), q = (x: number, y: number) => V(wr.x + (x * Math.cos(tilt) - y * Math.sin(tilt)) * left, wr.y + 0.1 + (x * Math.sin(tilt) + y * Math.cos(tilt)) * left, wr.z);   // 던지면 뼈창이 손을 떠난다
+  arm(b, P, V(0.0, top - 0.1, 0.16), el, wr, 0.045, { dir: V(0.1, 1, 0), up: V(1, 0, 0), size: 0.13, curl: 1.2, n: 3 });
+  tube(b, [q(-0.38, -0.04), q(0, 0.03), q(0.38, 0), q(0.64, -0.12)], 0.028 * left, P.bone, 14, 5, 0.85);
+  { const e = q(-0.38, -0.04); put(b, new THREE.SphereGeometry(0.045 * left, 8, 6), P.bone, e.x, e.y, e.z); }
   // 왼손(-z): 앞으로 뻗어 겨눈다
   arm(b, P, V(0.0, top - 0.1, -0.16), V(0.2, top - 0.2, -0.28), V(0.44, top - 0.1, -0.24), 0.045, { dir: V(1, 0.1, 0), size: 0.13, curl: 0.25, n: 3, spread: 1.4 });
   return root;
 }
 
 /** 납골 거수 */
-function ossuary(ph: number): THREE.Group {
+function ossuary(ph0: number): THREE.Group {
+  const k = strikeOf(ph0), ph = k.ph;
   const { moving, t, bob } = wraithPhase(ph);
   const P = charonPal(), iron = ironM();
   const root = new THREE.Group();
-  const b = grp(root, 0, 0.25 + bob, 0, 0, 0, -0.1);
+  const b = grp(root, k.lunge * 0.15, 0.25 + bob, 0, 0, 0, k.n(-0.1, 0.16, -0.42));
   const top = 1.85, hem = 1.0;
   robe(b, P, { top, hem, rSh: 0.42, rHem: 0.44, strips: 8, len: 1.05, trail: 0.4, open: 0.8, hunch: 0.18, depth: 0.85, seed: 6 }, t, moving);
   ribs(b, P, 0.3, top - 0.3, 0.27, 5, 0.13);
@@ -121,7 +125,7 @@ function ossuary(ph: number): THREE.Group {
   // 길고 큰 갈퀴 팔: 앞으로 늘어뜨려 땅을 긁듯이
   for (const s of [-1, 1]) {
     const sw = moving ? Math.sin(t + (s > 0 ? 0 : Math.PI)) * 0.1 : 0;
-    arm(b, P, V(0.08, top - 0.14, s * 0.38), V(0.4 + sw * 0.5, top - 0.55, s * 0.56), V(0.74 + sw, top - 0.92, s * 0.5), 0.08, { dir: V(0.7, -0.7, 0), size: 0.28, curl: 0.8, n: 3, spread: 1.3 });
+    arm(b, P, V(0.08, top - 0.14, s * 0.38), k.v(V(0.4 + sw * 0.5, top - 0.55, s * 0.56), V(0.12, top + 0.3, s * 0.62), V(0.62, top - 0.4, s * 0.4)), k.v(V(0.74 + sw, top - 0.92, s * 0.5), V(-0.02, top + 0.85, s * 0.42), V(1.12, top - 1.15, s * 0.14), V(0.85, top + 0.45, s * 0.34)), 0.08, { dir: V(0.7, -0.7, 0), size: 0.28, curl: 0.8, n: 3, spread: 1.3 });
   }
   // 허리에 매단 해골 둘
   skull(b, P, 0.36, hem + 0.05, 0.22, 0.08, 0.3); skull(b, P, 0.38, hem - 0.04, -0.12, 0.075, -0.2);

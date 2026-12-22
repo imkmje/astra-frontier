@@ -37,6 +37,7 @@ export function frostMats(look: FrostLook = FROST_HALVAR) {
 export type FrostMats = ReturnType<typeof frostMats>;
 
 export interface FrostOpts {
+  /** 공격할 때: 발 앞뒤로 벌리기(오른발 앞) · 몸통 비틀기(+ 오른어깨가 앞으로) */ split?: number; twist?: number;
   /** 어깨·몸통 너비 배율 (방패 전사 1.15) */ build?: number;
   /** 머리: 털 두건 · 결정 볏 투구 · 얼음 뿔 두건 */ head?: 'hood' | 'helm' | 'horns';
   /** 망토 길이 (0 = 어깨 망토만, 1 = 무릎까지) */ cloak?: number;
@@ -69,7 +70,7 @@ export function frostBody(g: THREE.Group, ph: number, o: FrostOpts = {}, look: F
   // ── 다리: 가죽 바지 넓적다리 · 털 감은 장화 · 정강이 얼음 덧판
   for (const s of [-1, 1]) {
     const [dx, lift] = step(ph, s > 0 ? 0 : 0.5, STRIDE, 0.15, DUTY);
-    const hip = V(-0.02, hipY - 0.05, s * 0.13 * B), foot = V(0.03 + dx, lift, s * 0.15 * B);
+    const hip = V(-0.02, hipY - 0.05, s * 0.13 * B), foot = V(0.03 + dx + s * (o.split ?? 0), lift, s * 0.15 * B);
     const ankle = foot.clone().add(V(-0.05, 0.13, 0));
     const knee = joint(hip, ankle, 0.45, 0.43, V(1, 0, 0));
     strut(g, hip, knee, taper(0.085 * B, 0.065), 0.15 * B, leather, AX);
@@ -82,7 +83,7 @@ export function frostBody(g: THREE.Group, ph: number, o: FrostOpts = {}, look: F
     ft.rotation.z = -lift * 0.8; g.add(ft);
   }
   // ── 몸통 틀
-  const up = new THREE.Group(); up.position.set(0, hipY, 0); up.rotation.set(sway * 0.04, sway * 0.07, -(o.lean ?? 0.05)); g.add(up);
+  const up = new THREE.Group(); up.position.set(0, hipY, 0); up.rotation.set(sway * 0.04, sway * 0.07 + (o.twist ?? 0), -(o.lean ?? 0.05)); g.add(up);
   // 골반: 가죽 허리 + 쇠 버클 띠 + 앞뒤로 늘어진 털 허리 자락
   const PEL: P2[] = [[0.13, 0], [0.07, 0.18], [-0.12, 0.17], [-0.15, 0], [-0.12, -0.17], [0.07, -0.18]];
   up.add(mesh(hull([[PEL, -0.12, 0.85 * B], [PEL, 0.08, 1 * B]]), leather));

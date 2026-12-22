@@ -10,6 +10,7 @@
  * 벼림 부품은 decor 로 묶어 몸집 기준(위에서 본 폭)을 바꾸지 않는다. 자세가 바뀌어도 부품·꼭짓점 수는 같다.
  */
 import * as THREE from 'three';
+import { strikeOf } from '../strike';
 import { AX, AY, AZ, TAU, V, aim, cut, hotMat, hull, joint, kitMat, lit, mesh, ring, rod, seam, seg, strut, type P2 } from '../formKit';
 
 const std = (color: number, roughness: number, metalness: number, extra: THREE.MeshStandardMaterialParameters = {}) =>
@@ -124,9 +125,9 @@ function forgeParts(g: THREE.Object3D, M: FM, stage: number, a: ForgeAnchors): v
 
 /* ─────────────── 견습 단조병 ─────────────── */
 function apprentice(ph: number, stage = 0): THREE.Group {
-  const g = new THREE.Group(); const M = mats();
+  const g = new THREE.Group(); const M = mats(); const k = strikeOf(ph); ph = k.ph;
   const bob = ph >= 0 ? Math.sin(ph * TAU) * 0.03 : 0;
-  const up = new THREE.Group(); up.position.y = bob; g.add(up);
+  const up = new THREE.Group(); up.position.set(k.n(0, -0.06, 0.14), bob, 0); up.rotation.z = k.n(0, 0.12, -0.2); g.add(up);
   hoverBase(up, M, 0.25, 0.27, 0.24, 0.5);
   // 다부진 통 가슴: 아래 좁고 위가 넓은 깎인 몸통 + 앞 가슴판 + 배 금띠
   const CH: P2[] = [[0.17, 0], [0.13, 0.2], [0, 0.27], [-0.13, 0.22], [-0.17, 0], [-0.13, -0.22], [0, -0.27], [0.13, -0.2]];
@@ -151,7 +152,7 @@ function apprentice(ph: number, stage = 0): THREE.Group {
   sunHead(up, M, 0.03, 1.13, 0.12, 5);
   // 망치: 두 손으로 자루를 쥐고 머리 위로 들어 올렸다 (몸보다 긴 자루 · 몸 폭보다 넓은 머리). 걸으면 조금 흔든다
   const sw = ph >= 0 ? Math.sin(ph * TAU) * 0.08 : 0;
-  const ham = new THREE.Group(); ham.position.set(0.02, 1.12, 0); ham.rotation.z = 0.2 + sw; up.add(ham);
+  const ham = new THREE.Group(); ham.position.copy(k.v(V(0.02, 1.12, 0), V(-0.08, 1.16, 0), V(0.34, 0.82, 0), V(0.22, 1.18, 0))); ham.rotation.z = k.n(0.2 + sw, 0.85, -1.85, -0.35); up.add(ham);
   ham.add(mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.82, 6), M.wood, 0, 0.12, 0));
   for (const y of [-0.12, 0.0]) ham.add(mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.05, 6), M.leather, 0, y, 0));
   ham.add(mesh(new THREE.CylinderGeometry(0.04, 0.03, 0.06, 6), M.gold, 0, -0.29, 0));
@@ -244,9 +245,9 @@ function ember(ph: number, stage = 0): THREE.Group {
 
 /* ─────────────── 모루 수호자 ─────────────── */
 function anvil(ph: number, stage = 0): THREE.Group {
-  const g = new THREE.Group(); const M = mats();
+  const g = new THREE.Group(); const M = mats(); const k = strikeOf(ph); ph = k.ph;
   const bob = ph >= 0 ? Math.sin(ph * TAU) * 0.025 : 0;
-  const up = new THREE.Group(); up.position.y = bob; g.add(up);
+  const up = new THREE.Group(); up.position.set(k.n(0, -0.14, 0.24), bob, 0); up.rotation.z = k.n(0, 0.1, -0.12); g.add(up);
   hoverBase(up, M, 0.36, 0.44, 0.2, 0.44);
   // 낮고 넓은 몸: 옆으로 넓은 깎인 몸통, 앞에 두꺼운 가슴판, 리벳 줄
   const CH: P2[] = [[0.2, 0], [0.16, 0.36], [0.02, 0.46], [-0.16, 0.38], [-0.22, 0], [-0.16, -0.38], [0.02, -0.46], [0.16, -0.36]];
@@ -265,7 +266,7 @@ function anvil(ph: number, stage = 0): THREE.Group {
   }
   // 모루 방패: 몸보다 넓은 모루를 앞세웠다. 윗면(위에서 보이는 면)은 넓고 평평, 한쪽(+z)으로 뿔이 뻗는다
   const sx = 0.46, sy = 0.16;   // 모루 바닥 앞 자리 · 바닥 높이 (낮게)
-  const A = new THREE.Group(); A.position.set(sx, sy, 0); A.rotation.z = -0.06; up.add(A);
+  const A = new THREE.Group(); A.position.set(sx + k.n(0, -0.06, 0.2), sy + k.n(0, 0.1, 0.02), 0); A.rotation.z = k.n(-0.06, 0.16, -0.16); up.add(A);
   // 받침 (아래 넓은 발) → 허리 → 윗판
   A.add(mesh(hull([[ngon(0.15, 0.34, 4, Math.PI / 4), 0], [ngon(0.13, 0.3, 4, Math.PI / 4), 0.1], [ngon(0.08, 0.2, 4, Math.PI / 4), 0.2]]), M.iron));
   A.add(mesh(hull([[ngon(0.08, 0.2, 4, Math.PI / 4), 0.2], [ngon(0.07, 0.16, 4, Math.PI / 4), 0.36], [ngon(0.11, 0.3, 4, Math.PI / 4), 0.46]]), M.plate));

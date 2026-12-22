@@ -6,6 +6,7 @@
  * 걸음은 ph(0~1)의 sin/cos 만 써서 8칸으로 나눠도 끊김 없이 돈다. 멈춤은 ph -1.
  */
 import * as THREE from 'three';
+import { strikeOf, type Strike } from '../strike';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ATTACK_POSE, IDLE_POSE, idlePhase, swingAt } from '../frontierModels';
 import { hasHumans, heroFrame, humanPose, type BodyShape } from '../humanKit';
@@ -83,11 +84,13 @@ interface Body {
   fistR: number;      // 주먹 크기
   shellBack: boolean; // 등 갑각
   bandage: boolean;
+  /** 잽 대신 팔매질 (가시 투척꾼) */ toss?: boolean;
 }
 
 /** 사람형 격투가. ph: 걸음 0~1 · ATTACK_POSE+ 공격 · IDLE_POSE+ 숨쉬기 · -1 멈춤 */
-function fighter(ph: number, b: Body, extra?: (fig: THREE.Group, m: Mats, shY: number, t: number) => void): THREE.Group {
+function fighter(ph: number, b: Body, extra?: (fig: THREE.Group, m: Mats, shY: number, t: number, right: THREE.Vector3, k: Strike) => void): THREE.Group {
   const m = mats();
+  const k = strikeOf(ph); let right = V(0.42, 0, 0);
   const atk = ph >= ATTACK_POSE && ph < IDLE_POSE ? ph - ATTACK_POSE : -1;
   const S = atk >= 0 ? swingAt(atk) : null, a = S ? 1 - S.rest : 0;
   const it = idlePhase(ph), walking = ph >= 0 && ph < ATTACK_POSE;
@@ -142,13 +145,14 @@ function fighter(ph: number, b: Body, extra?: (fig: THREE.Group, m: Mats, shY: n
     let hand: THREE.Vector3;
     if (S) {
       hand = s < 0
-        ? V(0.34 + Math.max(0, jab) * 0.62 - Math.max(0, -jab) * 0.3, shY - 0.04, -0.12)
+        ? b.toss ? k.v(V(0.42, guardY, -0.2 * b.bulk), V(-0.32, shY + 0.34, -0.42), V(0.92, shY - 0.08, -0.1), V(0.3, shY + 0.5, -0.32)) : V(0.34 + Math.max(0, jab) * 0.62 - Math.max(0, -jab) * 0.3, shY - 0.04, -0.12)
         : V(0.36, guardY + 0.02, 0.18);
     } else if (walking) {
       hand = V(0.32 + Math.sin(t + (s > 0 ? Math.PI : 0)) * 0.08, guardY - 0.05, s * 0.24 * b.bulk);
     } else {
       hand = V(0.34 + (s < 0 ? 0.08 : 0), guardY, s * 0.2 * b.bulk);
     }
+    if (s < 0) right = hand;
     const el = sh.clone().lerp(hand, 0.5).add(V(-0.12, -0.2, s * 0.12));
     put(fig, new THREE.SphereGeometry(1, 10, 8).scale(0.17 * b.bulk, 0.15, 0.17 * b.bulk), b.shellBack ? m.shell : m.skin, sh.x, sh.y, sh.z);
     rod(fig, sh, el, 0.11 * b.bulk, 0.1 * b.bulk, m.skin, 10);
@@ -160,12 +164,12 @@ function fighter(ph: number, b: Body, extra?: (fig: THREE.Group, m: Mats, shY: n
     fist(fig, hand.clone().add(V(0.06, 0, 0)), b.fistR, m, beat);
   }
   // 잽이 닿는 순간: 주먹 앞으로 진홍 충격 고리
-  if (S && S.arc > 0 && jab > 0) {
-    const tip = V(0.34 + jab * 0.62 + b.fistR * 1.4, shY - 0.04, -0.12);
-    put(fig, new THREE.TorusGeometry(0.1 + 0.14 * S.arc, 0.02, 4, 16).rotateY(Math.PI / 2), m.pulse, tip.x, tip.y, tip.z);
-    put(fig, new THREE.ConeGeometry(0.06 * S.arc + 0.02, 0.3 * S.arc + 0.1, 6).rotateZ(Math.PI / 2), m.soft, tip.x - 0.1, tip.y, tip.z);
+  { // 부품 수가 늘 같도록, 닿지 않을 때는 주먹 속에 아주 작게 접어 둔다
+    const arc = S && !b.toss && jab > 0 ? S.arc : 0, tip = right.clone().add(V(b.fistR * 1.4 * Math.sign(arc), 0, 0));
+    put(fig, new THREE.TorusGeometry(0.02 + 0.22 * arc, 0.002 + 0.018 * arc, 4, 16).rotateY(Math.PI / 2), m.pulse, tip.x, tip.y, tip.z);
+    put(fig, new THREE.ConeGeometry(0.08 * arc + 0.002, 0.4 * arc + 0.004, 6).rotateZ(Math.PI / 2), m.soft, tip.x - 0.1, tip.y, tip.z);
   }
-  extra?.(fig, m, shY, t);
+  extra?.(fig, m, shY, t, right, k);
   return root;
 }
 
@@ -297,10 +301,11 @@ function hero(ph: number): THREE.Group {
 const novice = (ph: number) => flatten(fighter(ph, { scale: 0.72, bulk: 1.0, fistR: 0.12, shellBack: false, bandage: true }));
 
 function spiker(ph: number): THREE.Group {
-  return flatten(fighter(ph, { scale: 0.7, bulk: 0.9, fistR: 0.09, shellBack: false, bandage: false }, (fig, m, shY, t) => {
+  return flatten(fighter(ph, { scale: 0.7, bulk: 0.9, fistR: 0.09, shellBack: false, bandage: false, toss: true }, (fig, m, shY, t, right, k) => {
     // 등에 멘 뼈 가시 다발 + 오른손에 든 가시 하나
     for (let i = 0; i < 4; i++) put(fig, new THREE.ConeGeometry(0.03, 0.5, 5), m.wrap, -0.24, shY + 0.05 + i * 0.02, -0.12 + i * 0.08, 0, 0, -0.35 + i * 0.05);
-    put(fig, new THREE.ConeGeometry(0.028, 0.42, 5).rotateZ(-Math.PI / 2), m.soft, 0.62, shY + 0.02 + 0.02 * Math.sin(t), -0.22);
+    const left = 1 - 0.97 * k.n(0, 0, 1, 0);   // 던지면 가시가 손을 떠난다
+    put(fig, new THREE.ConeGeometry(0.028 * left, 0.42 * left, 5).rotateZ(-Math.PI / 2), m.soft, right.x + 0.2 * left, right.y + 0.07 + 0.01 * Math.sin(t), right.z - 0.02, 0, 0, k.n(0, 0.4, -0.3));
     put(fig, new THREE.TorusGeometry(0.2, 0.025, 4, 12).rotateX(Math.PI / 2), m.leather, -0.02, shY - 0.2, 0);   // 가시 띠
   }));
 }

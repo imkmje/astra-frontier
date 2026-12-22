@@ -5,6 +5,7 @@
  * - 혼불 등롱: 끝이 갈고리로 휜 장대에 흔들리는 등을 매달고, 다른 손으로 길을 가리킨다.
  */
 import * as THREE from 'three';
+import { strikeOf } from '../strike';
 import { arm, echoPal, flatten, grp, hood, mantle, put, robe, rod, tube, V, wraithPhase } from '../wraithKit';
 
 const kit = <T extends THREE.Material>(m: T): T => { m.userData.kit = true; return m; };
@@ -47,11 +48,11 @@ function mourner(ph: number): THREE.Group {
 
 /** 수확자 */
 function reaper(ph: number): THREE.Group {
-  const { moving, t, bob } = wraithPhase(ph);
+  const k = strikeOf(ph), { moving, t, bob } = wraithPhase(k.ph);
   const P = echoPal(), shaftM = iron();
   const blade = kit(new THREE.MeshStandardMaterial({ color: 0x9ab8b0, roughness: 0.3, metalness: 0.8 }));
   const root = new THREE.Group();
-  const b = grp(root, 0, 0.48 + bob, 0, 0, 0, moving ? -0.08 : 0);    // 달릴 땐 앞으로 기운다
+  const b = grp(root, k.on * 0.15 * k.lunge, 0.48 + bob, 0, 0, k.n(0, -0.45, 0.5), k.n(moving ? -0.08 : 0, 0.12, -0.26));    // 달릴 땐 앞으로 기운다
   const top = 1.5, hem = 0.92;
   robe(b, P, { top, hem, rSh: 0.19, rHem: 0.22, strips: 7, len: 1.05, trail: 0.6, seed: 2 }, t, moving);
   mantle(b, P.cloth2, top - 0.02, 0.3, 0.4, 0.82, 6, 1.1);
@@ -59,8 +60,12 @@ function reaper(ph: number): THREE.Group {
   // 낫: 몸 오른쪽(+z)에 비스듬히 세운 긴 자루, 꼭대기에서 앞으로 휘어 내려오는 날
   const z = 0.34, sw = moving ? Math.sin(t) * 0.03 : 0;
   const a = V(-0.3, 0.05, z), c = V(0.06 + sw, 2.45, z);
-  tube(b, [a, a.clone().lerp(c, 0.5).add(V(-0.05, 0, 0)), c], 0.028, shaftM, 10, 5);
-  const head = grp(b, c.x, c.y, z, 0, 0, -0.25);
+  // 공격: 낫을 통째로 어깨 뒤로 젖혔다가 앞으로 크게 거둔다 (손 자리를 축으로 돈다)
+  const pv = k.v(V(-0.12, 1.25, z), V(-0.1, 1.45, z), V(0.36, 1.05, 0.12), V(0.3, 1.4, 0.3)), turn = k.n(0, 0.6, -1.3);
+  const S = grp(b, pv.x, pv.y, pv.z, k.n(0, 0.25, -0.45), 0, turn), hold = (q: THREE.Vector3) => { S.updateMatrix(); return q.sub(V(-0.12, 1.25, z)).applyMatrix4(S.matrix); };
+  const W = grp(S, 0.12, -1.25, -z);
+  tube(W, [a, a.clone().lerp(c, 0.5).add(V(-0.05, 0, 0)), c], 0.028, shaftM, 10, 5);
+  const head = grp(W, c.x, c.y, z, 0, 0, -0.25);
   put(head, new THREE.CylinderGeometry(0.045, 0.045, 0.12, 6).rotateZ(Math.PI / 2), shaftM, 0.02, 0, 0);
   const L = 0.82;
   const sh = new THREE.Shape();
@@ -71,8 +76,8 @@ function reaper(ph: number): THREE.Group {
   put(head, new THREE.ExtrudeGeometry(ed, { depth: 0.03, bevelEnabled: false, curveSegments: 10 }).translate(0, 0, -0.015), P.eye);
   // 두 손으로 자루를 쥔다 (오른손 위, 왼손 아래)
   const grip = (f: number) => a.clone().lerp(c, f);
-  arm(b, P, V(0.0, top - 0.1, 0.2), V(0.12, top - 0.3, 0.32), grip(0.62).add(V(0.02, 0, -0.04)), 0.05, { dir: V(0, 0, 1), up: V(1, 0, 0), size: 0.13, curl: 1.1 });
-  arm(b, P, V(0.0, top - 0.1, -0.2), V(0.22, top - 0.55, -0.12), grip(0.38).add(V(0.04, 0, -0.06)), 0.05, { dir: V(0.2, 0, 1), up: V(1, 0, 0), size: 0.13, curl: 1.1 });
+  arm(b, P, V(0.0, top - 0.1, 0.2), k.v(V(0.12, top - 0.3, 0.32), V(-0.02, top - 0.12, 0.44), V(0.3, top - 0.2, 0.32)), hold(grip(0.62).add(V(0.02, 0, -0.04))), 0.05, { dir: V(0, 0, 1), up: V(1, 0, 0), size: 0.13, curl: 1.1 });
+  arm(b, P, V(0.0, top - 0.1, -0.2), V(0.22, top - 0.55, -0.12), hold(grip(0.38).add(V(0.04, 0, -0.06))), 0.05, { dir: V(0.2, 0, 1), up: V(1, 0, 0), size: 0.13, curl: 1.1 });
   return flatten(root);
 }
 

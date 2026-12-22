@@ -328,10 +328,23 @@ export const SWING_UNITS = new Set(['vlo_squire', 'vlo_archer', 'vlo_rider', 'en
 export const SOLO_UNITS = new Set(['cv_ember', 'fp_orden', 'en_coldMote', 'fp_echo', 'vlo_knight', 'en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'ion_shade', 'cha_hero', 'cha_thrall', 'cha_bonecaster', 'cha_wraith', 'exm_hero', 'v07_heavyDropper',
   // 그리다 설산 거인: 세 명 한 조가 아니라 한 명을 크게 (보병 키의 약 1.7배)
   'gd_giant']);
+/**
+ * 5.49 가까이서 싸우는 병력: 무기에 맞는 공격 동작이 있고(strike.ts), 서 있을 때 숨쉬기·떠다니는 일렁임은 병종 공용 것을 그대로 쓴다.
+ * 값은 공격 한 번에 걸리는 시간(초): 가벼운 갈퀴·칼은 짧게, 큰 망치·주먹은 길게
+ */
+export const CLOSE_UNITS: Record<string, number> = {
+  hlv_spear: 0.5, hlv_shield: 0.55, gd_infantry: 0.55, gd_giant: 0.85, lc_stoker: 0.6, cc_shield: 0.5, v07_jumpAssaulter: 0.45,
+  cha_thrall: 0.5, cha_wraith: 0.5, ech_reaper: 0.65, ech_shade: 0.45, oy_chain: 0.7, tn_string: 0.55,
+  vk_warden: 0.6, bor_lancer: 0.55, mag_crab: 0.5, mag_golem: 0.85, en_colossus: 0.95,
+  // 5.51 던지는 병력 · 치는 병력
+  hlv_javelin: 0.7, gd_slinger: 0.7, cha_bonecaster: 0.7, ign_tosser: 0.75, tr_slinger: 0.65, kt_thrower: 0.7, zrk_spiker: 0.65,
+  tr_shield: 0.6, tr_beast: 0.45, kt_crab: 0.5, kt_giant: 0.9, zrk_novice: 0.45, zrk_wrestler: 0.6, ru_pruner: 0.55,
+  jn_spear: 0.5, jn_shield: 0.6, jn_titan: 0.8, ug_hammer: 0.75, en_archon: 1.0, mr_warden: 0.6, ion_warden: 0.6, cha_ossuary: 0.8, en_grasp: 0.9, au_weight: 0.6, fx_apprentice: 0.6, fx_anvil: 0.65, ev_charger: 0.45, tn_timpani: 0.5,
+};
 /** 4.66 공격할 때 세 단계 자세를 보이는 영웅. 모델은 ph >= ATTACK_POSE 이면 (ph - ATTACK_POSE) 0·⅓·⅔ 단계 자세를 짓는다 */
-export const ATTACK_UNITS = new Set(['cv_ember', 'fp_orden', 'en_coldMote', 'en_coldHusk', 'en_sunHand', 'fp_echo', 'en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'exm_warden', 'exm_cannon', 'brn_colossus', 'ru_ancient']);
+export const ATTACK_UNITS = new Set([...Object.keys(CLOSE_UNITS), 'cv_ember', 'fp_orden', 'en_coldMote', 'en_coldHusk', 'en_sunHand', 'fp_echo', 'en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'exm_warden', 'exm_cannon', 'brn_colossus', 'ru_ancient']);
 /** 4.67 공격 한 번에 걸리는 시간(초): 빠른 칼날은 짧게, 돌 거인은 묵직하게 */
-export const ATTACK_DUR: Record<string, number> = { cv_ember: 0.7, fp_orden: 0.7, en_coldMote: 0.45, en_coldHusk: 0.85, en_sunHand: 1.05, fp_echo: 0.6, en_lastKnight: 0.7, ion_hero: 0.36, hlv_hero: 0.48, tr_hero: 0.55, zrk_hero: 0.3, cha_hero: 0.62, lnx_suit: 0.42, vlo_knight: 0.5, urs_tentacle: 0.7, hg_tentacle: 0.7, cd_tentacle: 0.7,
+export const ATTACK_DUR: Record<string, number> = { ...CLOSE_UNITS, cv_ember: 0.7, fp_orden: 0.7, en_coldMote: 0.45, en_coldHusk: 0.85, en_sunHand: 1.05, fp_echo: 0.6, en_lastKnight: 0.7, ion_hero: 0.36, hlv_hero: 0.48, tr_hero: 0.55, zrk_hero: 0.3, cha_hero: 0.62, lnx_suit: 0.42, vlo_knight: 0.5, urs_tentacle: 0.7, hg_tentacle: 0.7, cd_tentacle: 0.7,
   // 엑스마키나: 창 찌르기 · 수호기 철퇴 내려치기 · 포격기 포신 들어 쏘기(묵직하게)
   exm_hero: 0.42, exm_warden: 0.55, exm_cannon: 0.7,
   // 5.14 브란 거신: 버킷을 감았다 내려찍으며 포를 쏜다 (무겁게)
@@ -347,6 +360,7 @@ export { ATTACK_POSE, ATTACK_STEPS, IDLE_POSE, IDLE_STEPS } from './frontierMode
 /** 4.80.2: 손으로 짐작하던 값을 모델에서 실제로 잰 값으로 바꿨다 (tests/gaitStride.test.ts 가 발이 땅을 미는 거리를 재서 대조).
  *  여기 없으면 병종 공용 값(units3d WALK_STRIDE)을 쓴다. 공용 값이 모델과 크게 다르면 여기에 넣는다. */
 export const KNIGHT_STRIDE: Record<string, number> = {
+  ug_shield: 1.03, en_crusher: 2.5, en_bulwark: 2.26, en_lancer: 3.17, en_artillery: 1.77, un_walker: 2.83, ot_walker: 2.83, en_colossus: 2.18, en_juggernaut: 2.34, ug_bulwark: 2.5, un_governor: 2.9, // 5.50 적 병력
   // 영웅
   hlv_hero: 1.4, ion_hero: 5.4, zrk_hero: 1.6, cha_hero: 1.9, vlo_knight: 1.05, vlo_rider: 1.37,
   en_warden: 2.4, // 17장 보스 세른
@@ -361,7 +375,7 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   sl_spinner: 0.55, sl_webber: 0.49, sl_cocoon: 0.64, sl_weaver: 0.94,   // 실라 거미 다시 지음 (딛는 걸음: 보폭 × 크기 ÷ 딛는 비율)
   ves_larva: 0.34, ves_host: 0.86, ves_queen: 1.55,
   arc_swarmling: 0.73, arc_spawnling: 0.73, arc_hornbug: 0.87, arc_carrier: 1.08, arc_mother: 1.82,
-  bor_colossus: 3.4, brn_colossus: 2.67, ign_giant: 2.4, en_cradle: 1.41, lin_spire: 2.17, mar_spout: 1.04, mag_crab: 0.73,
+  bor_colossus: 3.4, brn_colossus: 2.67, ign_giant: 2.4, en_cradle: 1.41, lin_spire: 2.17, mar_spout: 1.04, mag_crab: 0.72, mag_golem: 1.53,
   bor_lancer: 1.67, lgn_coverMech: 1.55,   // 새 다리 보행기 다시 지음 (모델에서 잰 값)
   mar_serpent: 3.5,   // 떠서 몸을 물결치는 수룡: 땅을 딛지 않으니 눈으로 맞춘 값
   exm_hero: 1.5, exm_warden: 1.36,   // 엑스마키나: 사람형 몸 걷기(키 ×1.24) · 성문 수호기 두 다리 (모델에서 잰 값)
@@ -370,7 +384,10 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   ksh_jaw: 0.95, ksh_thrower: 0.95, ksh_trapper: 0.87, ksh_maw: 1.91,
   urs_tendril: 0.53, urs_inker: 0.51, urs_bog: 1.29,
   // 5.14 테레스 (모델에서 잰 값)
-  tr_hero: 1.35, tr_slinger: 0.82, tr_shield: 0.87, tr_beast: 1.13,
+  // 5.52 차량: 바퀴 둘레의 1/3(2πr÷3), 무한궤도는 판 한 칸
+  en_raider: 1.047, un_tanker: 1.089, un_howitzer: 0.42, ug_lancer: 0.42, en_escortCar: 0.67, en_cargoCar: 0.67, en_turretCar: 0.67, cv_hauler: 1.173, cv_evac: 0.88,
+  ska_lance: 0.42, bor_mortar: 0.42, mrg_mobileBattery: 0.42, en_rammer: 0.42, mag_coil: 1.0, brn_mortar: 1.1, lc_signal: 0.97, ug_hammer: 0.42, ug_hawkeye: 0.42, un_bridgehead: 0.77, en_archon: 1.74, en_spear: 1.2, en_obelisk: 0.97, mrg_sapper: 1.1,
+  tr_hero: 1.35, tr_slinger: 1.2, tr_shield: 1.06, tr_beast: 1.32,
   kt_crab: 1.0, kt_thrower: 1.133, kt_giant: 1.212, kt_giant_l1: 1.212, kt_giant_l2: 1.212,   // 케흐트 사람 형태로 다시 지음 (딛는 걸음: 보폭 ÷ 딛는 비율)
   gd_giant: 1.27,   // 그리다 설산 거인 (혼자 크게 그린다 → 병종 공용 값 대신 모델 값)
   // 5.11 오염된 심층족: 같은 몸에 뿌리만 덮었으니 원래 값을 그대로 쓴다

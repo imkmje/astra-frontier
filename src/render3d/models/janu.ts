@@ -6,6 +6,7 @@
  *  - 그늘의 층 (자홍 솔기): 가늘고 긴 포신. 위상 사수(가는 장총) · 결정 포격수(긴 결정 포) · 그림자 거신(가는 탑과 도는 고리).
  */
 import * as THREE from 'three';
+import { strikeOf } from '../strike';
 import { TAU, V, kitMat, lit, mesh, rod } from '../formKit';
 
 const CYAN = 0x7fe9ff;
@@ -85,18 +86,20 @@ function footRing(g: THREE.Group, L: Look, r: number): void {
 
 /** 위상 창병: 곧게 선 썰린 몸 + 앞으로 내민 긴 창(결정 창끝) */
 function spear(ph: number): THREE.Group {
+  const k = strikeOf(ph); ph = k.ph;
   const L = look(CYAN);
   const g = new THREE.Group(); const y = hoverY(ph, 0.35);
-  const b = new THREE.Group(); g.add(b);
+  const b = new THREE.Group(); b.position.x = k.n(0, -0.08, 0.2); b.rotation.set(0, k.n(0, -0.4, 0.3), k.n(0, 0.08, -0.16)); g.add(b);
+  const sx = k.n(0, -0.38, 0.55);   // 창을 당겼다 찌른다
   b.add(slicedBody(L, [[0.16, 0.08], [0.2, 0.16], [0.22, 0.2]], y, 1.0, 0.025));
   head(b, L, y + 1.15, 0.12);
   // 어깨 판 (곧은 수평)
   b.add(mesh(new THREE.BoxGeometry(0.12, 0.05, 0.58), L.body, 0, y + 0.93, 0));
   b.add(lit(new THREE.BoxGeometry(0.13, 0.012, 0.6), L.seam, 0, y + 0.96, 0));
   // 긴 창: 몸 앞을 가로질러 앞으로 (+x)
-  rod(b, V(-0.35, y + 0.7, 0.22), V(1.0, y + 0.78, 0.22), 0.022, 0.02, L.body, 6);
-  b.add(lit(new THREE.OctahedronGeometry(0.09, 0).scale(2.2, 0.7, 0.7), L.crystal, 1.12, y + 0.79, 0.22));
-  b.add(lit(new THREE.BoxGeometry(0.5, 0.012, 0.012), L.seam, 0.65, y + 0.77, 0.22));
+  rod(b, V(-0.35 + sx, y + 0.7, 0.22), V(1.0 + sx, y + 0.78, 0.22), 0.022, 0.02, L.body, 6);
+  b.add(lit(new THREE.OctahedronGeometry(0.09, 0).scale(2.2, 0.7, 0.7), L.crystal, 1.12 + sx, y + 0.79, 0.22));
+  b.add(lit(new THREE.BoxGeometry(0.5, 0.012, 0.012), L.seam, 0.65 + sx, y + 0.77, 0.22));
   ghost(g, b, CYAN, -0.14);
   footRing(g, L, 0.32);
   return g;
@@ -104,19 +107,20 @@ function spear(ph: number): THREE.Group {
 
 /** 결정 방패병: 넓은 몸 + 앞에 세운 큰 육각 결정 방패 + 짧은 결정 칼 */
 function shield(ph: number): THREE.Group {
+  const k = strikeOf(ph); ph = k.ph;
   const L = look(CYAN);
   const g = new THREE.Group(); const y = hoverY(ph, 0.3);
-  const b = new THREE.Group(); g.add(b);
+  const b = new THREE.Group(); b.position.x = k.n(0, -0.12, 0.2); b.rotation.z = k.n(0, 0.12, -0.2); g.add(b);
   b.add(slicedBody(L, [[0.26, 0.14], [0.32, 0.26], [0.3, 0.32]], y, 1.05, 0.03));
   head(b, L, y + 1.2, 0.13);
   // 큰 결정 방패: 세로로 긴 육각 판을 앞(+x)에 세웠다
-  const sh = new THREE.Group(); sh.position.set(0.42, y + 0.62, 0); b.add(sh);
+  const sh = new THREE.Group(); sh.position.set(k.n(0.42, 0.32, 0.72), y + 0.62, 0); b.add(sh);
   sh.add(lit(new THREE.CylinderGeometry(0.48, 0.48, 0.08, 6).scale(1, 1, 1.25).rotateZ(Math.PI / 2), L.crystal));
   sh.add(mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 6).scale(1, 1, 1.25).rotateZ(Math.PI / 2), L.body, -0.05, 0, 0));
   sh.add(lit(new THREE.TorusGeometry(0.5, 0.02, 3, 6).scale(1, 1.25, 1).rotateY(Math.PI / 2), L.seam, 0.05, 0, 0));
   stars(sh, L.star, 0.06, 0, 0, 0.22, 4, 0.5);
   // 짧은 결정 칼 (방패 옆)
-  rod(b, V(0.15, y + 0.5, -0.4), V(0.55, y + 0.35, -0.48), 0.02, 0.012, L.seam, 5, true);
+  rod(b, k.v(V(0.15, y + 0.5, -0.4), V(0.0, y + 0.8, -0.5), V(0.45, y + 0.55, -0.45)), k.v(V(0.55, y + 0.35, -0.48), V(-0.2, y + 1.18, -0.55), V(0.95, y + 0.5, -0.3)), 0.02, 0.012, L.seam, 5, true);
   ghost(g, b, CYAN, 0.16);
   footRing(g, L, 0.48);
   return g;
@@ -124,13 +128,14 @@ function shield(ph: number): THREE.Group {
 
 /** 위상 거신: 크게 썰린 네 조각 몸 + 양쪽 무거운 결정 주먹 + 머리 위 뜬 판 */
 function titan(ph: number): THREE.Group {
+  const k = strikeOf(ph); ph = k.ph;
   const L = look(CYAN, 0x141826);
   const g = new THREE.Group(); const y = hoverY(ph, 0.45);
-  const b = new THREE.Group(); g.add(b);
+  const b = new THREE.Group(); b.rotation.set(0, k.n(0, -0.45, 0.5), k.n(0, 0.08, -0.2)); g.add(b);
   b.add(slicedBody(L, [[0.5, 0.32], [0.62, 0.5], [0.7, 0.62], [0.5, 0.7]], y, 2.2, 0.05));
   head(b, L, y + 2.45, 0.22);
   for (const s of [-1, 1]) {
-    const sh = V(0.05, y + 1.9, s * 0.75), el = V(0.35, y + 1.25, s * 0.9), fi = V(0.7, y + 0.75, s * 0.8);
+    const sh = V(0.05, y + 1.9, s * 0.75), el = s > 0 ? k.v(V(0.35, y + 1.25, 0.9), V(-0.3, y + 1.6, 1.3), V(0.7, y + 1.45, 0.75)) : V(0.35, y + 1.25, -0.9), fi = s > 0 ? k.v(V(0.7, y + 0.75, 0.8), V(-0.45, y + 1.7, 1.85), V(1.3, y + 1.15, 0.15), V(0.7, y + 1.45, 1.5)) : k.v(V(0.7, y + 0.75, -0.8), V(0.8, y + 0.95, -0.7), V(0.45, y + 0.8, -0.95));
     b.add(mesh(new THREE.OctahedronGeometry(0.22, 0), L.body, sh.x, sh.y, sh.z));
     rod(b, sh, el, 0.11, 0.09, L.body, 6);
     rod(b, el, fi, 0.09, 0.08, L.body, 6);

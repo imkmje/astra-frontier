@@ -7,6 +7,7 @@
  * 앞이 +x, 위가 +y. ph: 0~1 걷기 위상, 음수 = 서 있기. 자세가 바뀌어도 부품 수·꼭짓점 수는 늘 같다.
  */
 import * as THREE from 'three';
+import { strikeOf } from '../strike';
 import { glowMat } from '../frontierModels';
 import { facePlate, hull, kitMat, lit, mesh, prism, rivet, tube } from '../shapeKit';
 import { TAU, V, arm, bobOf, legs, oval, upperBody, w2 } from '../trooperKit';
@@ -26,12 +27,12 @@ function mats() {
 }
 
 function stoker(ph: number): THREE.Group {
-  const g = new THREE.Group(); const M = mats();
+  const g = new THREE.Group(), k = strikeOf(ph); ph = k.ph; const M = mats();
   const walk = ph >= 0 && ph < 1;
   const bob = bobOf(ph, 0.035), hipY = 0.76 + bob;
   // 짧고 굵은 다리, 무거운 장화
-  legs(g, ph, { hipY, hipZ: 0.15, footZ: 0.18, L1: 0.38, L2: 0.36, w: 0.1, stride: 0.5, duty: 0.62, lift: 0.12, thigh: M.suit, shin: M.suit2, boot: M.boot, boot3: [0.32, 0.16, 0.14] });
-  const up = upperBody(g, ph, hipY, -0.22, 0.09);
+  legs(g, ph, { hipY, hipZ: 0.15, footZ: 0.18, L1: 0.38, L2: 0.36, w: 0.1, stride: 0.5, duty: 0.62, lift: 0.12, thigh: M.suit, shin: M.suit2, boot: M.boot, boot3: [0.32, 0.16, 0.14], split: k.on * (0.08 + 0.14 * k.lunge) });
+  const up = upperBody(g, ph, hipY, k.n(-0.22, -0.02, -0.42), 0.09); up.rotation.y += k.n(0, -0.6, 0.55);
   // 몸통: 배가 나오고 어깨가 넓은 덩어리 (가슴 반폭 0.3)
   up.add(mesh(hull([[oval(8, 0.17, 0.21), -0.06], [oval(8, 0.2, 0.24), 0.1]]), M.suit2));
   up.add(mesh(hull([[oval(8, 0.2, 0.24), 0.1], [oval(8, 0.23, 0.28, 1.1), 0.3], [oval(8, 0.2, 0.31), 0.5], [oval(8, 0.13, 0.22), 0.6]]), M.suit));
@@ -57,7 +58,10 @@ function stoker(ph: number): THREE.Group {
   // 큰 삽: 왼손(뒤 z-)이 자루 끝, 오른손(z+)이 자루 가운데. 삽날이 앞 아래를 향하고, 걸을 때 출렁인다
   const sw = walk ? Math.sin(ph * TAU * 2) * 0.05 : 0;
   up.updateMatrixWorld(true);
-  const butt = V(0.0, 0.98 + bob, -0.12), tip = V(0.5, 0.74 + bob + sw, 0.12);
+  // 공격: 삽을 오른어깨 뒤로 들어 올렸다가 앞으로 후려친다
+  const butt = k.v(V(0.0, 0.98 + bob, -0.12), V(0.14, 1.12, 0.06), V(0.26, 1.0, 0.0), V(0.28, 1.22, 0.1));
+  const tip = k.v(V(0.5, 0.74 + bob + sw, 0.12), V(-0.24, 1.5, 0.42), V(0.78, 0.82, -0.16), V(0.62, 1.66, 0.3));
+  tip.sub(butt).setLength(0.61).add(butt);
   tube(g, butt, tip, 0.026, 0.026, M.wood, 5);
   g.add(mesh(new THREE.BoxGeometry(0.1, 0.035, 0.1), M.wood, butt.x - 0.02, butt.y + 0.01, butt.z));                           // 손잡이 가로대
   const blade = new THREE.Group(); blade.position.copy(tip); blade.lookAt(tip.clone().add(tip.clone().sub(butt))); g.add(blade);

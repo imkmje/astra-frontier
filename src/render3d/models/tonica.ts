@@ -6,6 +6,7 @@
  * - 팀파니 거상: 큰 망령이 앞에 놋쇠 큰북 둘을 두고 양손에 북채를 쥐었다. 북면이 은은히 빛난다.
  */
 import * as THREE from 'three';
+import { strikeOf } from '../strike';
 import { boneMat, bellGeo, bob, clothMat, cyc, figure, glowMat, grp, hand, metalMat, put, rod, sleeve, TAU, V, veilMat, voidMat } from '../spectreKit';
 
 const TN = { cloth: 0x6c7a80, mantle: 0x46535a, teal: 0x7fe0d0, pale: 0xe6fff8, brass: 0xb59a5a, wood: 0x4a3626 };
@@ -43,12 +44,13 @@ function choir(ph: number): THREE.Group {
 
 /** 현의 기사 */
 function string(ph: number): THREE.Group {
+  const k = strikeOf(ph); ph = k.ph;
   const m = mats(), u = cyc(ph), moving = ph >= 0;
   const L = 1.2;
   const cloth = clothMat(0x5e6c72, 0x6f8890, 0.28), mantle = clothMat(0x3c474e, 0x50646c, 0.24);
   const wood = metalMat(TN.wood, 0.2, 0.7), brass = metalMat(TN.brass, 0.85, 0.35);
-  const f = figure({ ph, base: 0.66 + bob(ph) * 0.06, len: L, maxDrop: 0.42, rs: 0.26, rh: 0.32, hoodR: 0.19, cloth, mantle, core: m.core, dark: m.dark, eye: glowMat(TN.teal, 2.1), nStrips: 6, stripLen: 0.5, lean: 0.12, headTilt: -0.08, mantleLen: 0.42, peak: 0.95, seed: 13 });
-  const { body } = f;
+  const f = figure({ ph, base: 0.66 + bob(ph) * 0.06, len: L, maxDrop: 0.42, rs: 0.26, rh: 0.32, hoodR: 0.19, cloth, mantle, core: m.core, dark: m.dark, eye: glowMat(TN.teal, 2.1), nStrips: 6, stripLen: 0.5, lean: k.n(0.12, 0, 0.3), headTilt: -0.08, mantleLen: 0.42, peak: 0.95, seed: 13 });
+  const { body } = f; body.position.x += k.on * 0.16 * k.lunge; body.rotation.y = k.n(0, -0.6, 0.6);
   // 등에 멘 부서진 첼로 몸통 (두 겹 타원 + 줄 넷)
   const C = grp(body, -0.3, L - 0.35, 0, 0, 0, 0.18);
   put(C, new THREE.SphereGeometry(1, 12, 8).scale(0.06, 0.34, 0.2), wood, 0, 0.05, 0);
@@ -57,10 +59,10 @@ function string(ph: number): THREE.Group {
   for (let i = 0; i < 4; i++) put(C, new THREE.BoxGeometry(0.008, 1.0, 0.006), glowMat(TN.pale, 1.5), 0.07, 0.35, -0.045 + i * 0.03, false);
   // 오른손(+z): 긴 활을 칼처럼 앞으로. 걸을 때 살짝 흔든다
   const sw = moving ? Math.sin(u * TAU) * 0.15 : 0;
-  const sR = f.shoulder(1), wR = V(0.36, L - 0.45, 0.32);
-  sleeve(body, sR, V(0.16, L - 0.35, 0.38), wR, 0.065, cloth);
+  const sR = f.shoulder(1), wR = k.v(V(0.36, L - 0.45, 0.32), V(-0.14, L + 0.16, 0.44), V(0.5, L - 0.5, 0.0), V(0.46, L + 0.02, 0.3));   // 활을 어깨 뒤로 들었다 비스듬히 벤다
+  sleeve(body, sR, k.v(V(0.16, L - 0.35, 0.38), V(-0.06, L - 0.1, 0.46), V(0.28, L - 0.28, 0.26)), wR, 0.065, cloth);
   hand(body, wR, V(1, 0.2, 0), 0.14, m.bone, 0.3, 0.8);
-  const B = grp(body, wR.x, wR.y, wR.z, 0, 0, -0.55 + sw);
+  const B = grp(body, wR.x, wR.y, wR.z, 0, k.n(0, 0, 0.5), k.n(-0.55 + sw, 2.1, -0.75, 0.5));
   rod(B, V(0, 0, 0), V(0.95, 0, 0), 0.016, 0.012, wood, 5);
   put(B, new THREE.BoxGeometry(0.9, 0.006, 0.012), glowMat(TN.teal, 2.2), 0.47, -0.05, 0, false);
   put(B, new THREE.BoxGeometry(0.06, 0.07, 0.03), brass, 0.02, -0.03, 0);
@@ -73,6 +75,7 @@ function string(ph: number): THREE.Group {
 
 /** 팀파니 거상 */
 function timpani(ph: number): THREE.Group {
+  const k = strikeOf(ph); ph = k.ph;
   const m = mats(), u = cyc(ph), moving = ph >= 0;
   const L = 1.55;
   const cloth = clothMat(0x58656b, 0x68808a, 0.26), mantle = clothMat(0x36414a, 0x4a5c66, 0.22);
@@ -94,11 +97,11 @@ function timpani(ph: number): THREE.Group {
   // 두 손에 북채: 걸을 때는 내리고, 서 있을 때는 들었다
   const lift = moving ? 0.05 + Math.max(0, Math.sin(u * TAU)) * 0.1 : 0.2;
   for (const s of [-1, 1] as const) {
-    const sh = f.shoulder(s), wr = V(0.5, L - 0.55 + lift, s * 0.42);
-    sleeve(body, sh, V(0.24, L - 0.4, s * 0.5), wr, 0.08, cloth);
+    const sh = f.shoulder(s), wr = k.v(V(0.5, L - 0.55 + lift, s * 0.42), V(0.34, L + 0.22, s * 0.5), V(0.56, L - 0.5, s * 0.42)), tip = wr.clone().add(k.v(V(0.33, -0.29 - lift, 0), V(0.12, 0.42, 0), V(0.3, -0.36, 0), V(0.4, 0.1, 0)));   // 두 북채를 높이 들었다 함께 내려친다
+    sleeve(body, sh, k.v(V(0.24, L - 0.4, s * 0.5), V(0.12, L - 0.02, s * 0.62), V(0.26, L - 0.4, s * 0.5)), wr, 0.08, cloth);
     hand(body, wr, V(1, -0.3, 0), 0.17, m.bone, 0.3, 0.8);
-    rod(body, wr, V(wr.x + 0.32, wr.y - 0.28 - lift, wr.z), 0.018, 0.016, wood, 5);
-    put(body, new THREE.SphereGeometry(0.06, 8, 6), glowMat(TN.teal, 2.0), wr.x + 0.33, wr.y - 0.29 - lift, wr.z, false);
+    rod(body, wr, tip, 0.018, 0.016, wood, 5);
+    put(body, new THREE.SphereGeometry(0.06, 8, 6), glowMat(TN.teal, 2.0), tip.x, tip.y, tip.z, false);
   }
   // 등 뒤 높이 솟은 금빛 박자 고리 둘
   const H = grp(body, -0.12, L + 0.7, 0, 0, u * TAU, 0);

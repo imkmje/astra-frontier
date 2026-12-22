@@ -9,6 +9,7 @@
  * 앞이 +x, 위가 +y. ph: 0~1 걷기 위상, 음수 = 서 있기. 자세가 바뀌어도 부품 수·꼭짓점 수는 늘 같다.
  */
 import * as THREE from 'three';
+import { strikeOf } from '../strike';
 import { ATTACK_POSE, IDLE_POSE, bumpy, idlePhase, swingAt } from '../frontierModels';
 import { hull, joint, kitMat, lit, mesh, prism, tube } from '../shapeKit';
 import { TAU, V, arm, bobOf, legs, oval, upperBody, w2 } from '../trooperKit';
@@ -74,11 +75,12 @@ function spiral(c: THREE.Vector3, rx: number, rz: number, y0: number, y1: number
 /* ───────────── 가지치기병 ───────────── */
 /** 낮고 다부진 몸: 짧고 굵은 다리, 넓은 어깨, 둥근 등딱지(겹 판 셋)에 덩굴이 감겼다. 몸만 한 큰 낫을 두 손으로 비껴 든다 */
 function pruner(ph: number): THREE.Group {
+ const k = strikeOf(ph); ph = k.ph;
   const g = new THREE.Group(), K = ruKit(), walk = walking(ph);
   const bob = bobOf(ph, 0.025), hipY = 0.54 + bob;
   legs(g, ph, { hipY, hipZ: 0.22, footZ: 0.3, L1: 0.3, L2: 0.28, w: 0.11, stride: 0.56, duty: 0.62, lift: 0.11,
     thigh: K.flesh, shin: K.shell, boot: K.bark, knee: K.shell2, boot3: [0.34, 0.2, 0.13] });
-  const up = upperBody(g, ph, hipY, -0.22, 0.05);
+  const up = upperBody(g, ph, hipY, k.n(-0.22, -0.05, -0.36), 0.05); up.rotation.y += k.n(0, -0.55, 0.55);
   // 허리 살과 넓은 몸통 (앞이 조금 둥글다)
   up.add(mesh(hull([[oval(9, 0.2, 0.26), -0.06], [oval(9, 0.26, 0.34, 1.05), 0.12]]), K.flesh));
   up.add(mesh(hull([[oval(10, 0.25, 0.33), 0.1], [oval(10, 0.3, 0.42, 1.1), 0.34], [oval(10, 0.26, 0.4), 0.52], [oval(10, 0.15, 0.24), 0.62]]), K.shell));
@@ -107,7 +109,7 @@ function pruner(ph: number): THREE.Group {
   up.updateMatrixWorld(true);
   // 큰 낫: 자루는 몸을 비스듬히 가로지르고, 날은 머리 위에서 앞으로 크게 굽어 내려온다 (휘두르는 무게가 보이게)
   const sw = walk ? Math.sin(ph * TAU) * 0.06 : 0;
-  const scythe = new THREE.Group(); scythe.userData.decor = true; scythe.position.set(0.18, 0.72 + bob, 0.05); scythe.rotation.z = -0.15 + sw; g.add(scythe);
+  const scythe = new THREE.Group(); scythe.userData.decor = true; scythe.position.copy(k.v(V(0.18, 0.72 + bob, 0.05), V(0.02, 0.86, 0.26), V(0.34, 0.66, -0.06))); scythe.rotation.set(0, k.n(0, -1.15, 1.0), k.n(-0.15 + sw, 0.2, -0.45)); g.add(scythe);
   tube(scythe, V(-0.62, -0.58, 0.18), V(0.28, 0.82, -0.06), 0.028, 0.032, K.bark, 6);
   for (const t of [0.15, 0.55, 0.9]) {                                                                      // 자루를 감은 덩굴 마디
     const p = V(-0.62, -0.58, 0.18).lerp(V(0.28, 0.82, -0.06), t);

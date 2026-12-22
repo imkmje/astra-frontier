@@ -8,6 +8,7 @@
  * 모두 떠 있어 다리가 없다. ph(0~1)의 sin/cos 로만 오르내리고, 서 있을 때는 보기 좋은 한 순간.
  */
 import * as THREE from 'three';
+import { strikeOf } from '../strike';
 import { CELESTIAL_KIT as K } from './exmachina';
 
 const { put, sub, flatten, gear, swordPlate, glow, std, loopOf, TAU, V } = K;
@@ -16,10 +17,11 @@ const pale = () => glow(0xdff1ff, 2.6);
 
 /* ═════════════ 저울추 수호기 ═════════════ */
 
-function weight(ph: number): THREE.Group {
+function weight(ph0: number): THREE.Group {
+  const k = strikeOf(ph0), ph = k.ph;
   const m = K.mats(), lb = pale(), u = loopOf(ph), a = u * TAU;
   const root = new THREE.Group();
-  const W = sub(root, 0, 0.95 + Math.sin(a) * 0.05, 0, 0, 0, Math.sin(a) * 0.03);
+  const W = sub(root, k.n(0, -0.12, 0.3), 0.95 + Math.sin(a) * 0.05 + k.n(0, 0.35, 0.02), 0, 0, 0, Math.sin(a) * 0.03 + k.n(0, 0.4, -0.85));   // 들렸다가 제 무게로 앞을 내리누른다
   // 거꾸로 선 저울추 몸: 위가 좁고 아래가 넓은 도자기 덩이 + 밑판
   const body = new THREE.LatheGeometry([
     new THREE.Vector2(0.02, 1.05), new THREE.Vector2(0.24, 1.0), new THREE.Vector2(0.34, 0.75), new THREE.Vector2(0.5, 0.35),

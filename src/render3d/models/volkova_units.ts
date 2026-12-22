@@ -8,6 +8,7 @@
  * 앞이 +x, 위가 +y. ph: 0~1 걷기 위상, 음수 = 서 있기. 자세가 바뀌어도 부품 수·꼭짓점 수는 늘 같다(자세 섞기).
  */
 import * as THREE from 'three';
+import { strikeOf } from '../strike';
 import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
 import { glowMat } from '../frontierModels';
 
@@ -114,11 +115,11 @@ function shieldPlate(M: ReturnType<typeof mats>, W: number, H: number): THREE.Gr
   return p;
 }
 function warden(ph: number): THREE.Group {
-  const g = new THREE.Group(); const M = mats(); const { P, E, plate, glow, hot } = M;
+  const g = new THREE.Group(), k = strikeOf(ph); ph = k.ph; const M = mats(); const { P, E, plate, glow, hot } = M;
   const walk = ph >= 0 && ph < 1;
   const STRIDE = 0.84, DUTY = 0.6;
   const y = 1.74 + (walk ? 0.05 * Math.cos(ph * TAU * 2) : 0);
-  const body = new THREE.Group(); body.position.set(0, y, 0); g.add(body);
+  const body = new THREE.Group(); body.position.set(k.n(0, -0.14, 0.24), y - k.on * 0.06, 0); body.rotation.z = k.n(0, 0.12, -0.16); g.add(body);
   // 몸통: 검은 용골 위에 밝은 육각 장갑, 짙은 덮개판, 마디 사이 빛 이음줄
   const HEX: P2[] = [[0.36, 0], [0.18, 0.4], [-0.3, 0.42], [-0.46, 0], [-0.3, -0.42], [0.18, -0.4]];
   body.add(mesh(hull([[HEX, -0.5, 0.5], [HEX, -0.2, 0.86]]), P));
@@ -135,7 +136,9 @@ function warden(ph: number): THREE.Group {
   }
   // 앞의 방패판 셋: 반원으로 둘러 떠 있다 (가운데 큰 판, 양옆이 충격 팔을 겸한 판). 걸을 때 따로따로 살짝 출렁인다
   const plates: Array<[number, number, number, number, number]> = [[0, 0.84, 0.3, 1.36, -0.18], [-0.95, 0.74, 0.25, 1.06, -0.12], [0.95, 0.74, 0.25, 1.06, -0.12]];
-  plates.forEach(([a, R, W, H, yc], i) => {
+  // 공격: 세 판을 몸쪽으로 당겼다가 앞으로 모아 밀쳐 낸다
+  plates.forEach(([a0, R0, W, H, yc], i) => {
+    const a = k.n(a0, a0 * 1.15, a0 * 0.62), R = k.n(R0, R0 * 0.74, R0 + (i ? 0.5 : 0.42));
     const sp = shieldPlate(M, W, H);
     sp.position.set(R * Math.cos(a), yc + (walk ? 0.035 * Math.sin(ph * TAU * 2 + i * 2.1) : 0), R * Math.sin(a));
     sp.rotation.set(0, -a, 0.12); body.add(sp);

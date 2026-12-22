@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { TAU, V, X, Z, cut, joint, mesh, prism, seg, step, strut, type P2 } from './shapeKit';
 
 export interface LegSpec {
+  /** 공격할 때 앞뒤로 벌려 딛기 (오른발 앞) */ split?: number;
   /** 엉덩이 높이 (출렁임 포함) */
   hipY: number;
   hipX?: number;
@@ -33,7 +34,7 @@ export function legs(g: THREE.Object3D, ph: number, s: LegSpec): void {
   const [bl, bw, bh] = s.boot3 ?? [0.3, 0.12, 0.11];
   for (const k of [-1, 1]) {
     const [dx, up] = step(ph, k > 0 ? 0 : (s.off ?? 0.5), s.stride, s.lift, s.duty);
-    const hip = V(s.hipX ?? -0.02, s.hipY, k * s.hipZ), foot = V((s.footX ?? 0.03) + dx, up, k * s.footZ);
+    const hip = V(s.hipX ?? -0.02, s.hipY, k * s.hipZ), foot = V((s.footX ?? 0.03) + dx + k * (s.split ?? 0), up, k * s.footZ);
     const ankle = foot.clone().add(V(-0.03, bh * 0.95, 0));
     const knee = joint(hip, ankle, s.L1, s.L2, X);
     const [t0, t1] = cut(hip, knee, 0.02);

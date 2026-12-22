@@ -9,6 +9,7 @@
  * 앞이 +x, 위가 +y. ph: 0~1 걷기 위상, 음수·1 이상 = 서 있기. 자세가 바뀌어도 부품 수·꼭짓점 수는 늘 같다 (ph 는 위치·각도에만 쓴다).
  */
 import * as THREE from 'three';
+import { strikeOf } from '../strike';
 import { glowMat } from '../frontierModels';
 import { hull, kitMat, lit, mesh, prism, type P2 } from '../shapeKit';
 import { TAU, V, arm, bobOf, legs, oval, upperBody, w2 } from '../trooperKit';
@@ -42,10 +43,10 @@ function pauldron(up: THREE.Object3D, m: Mats, y: number, z: number, s: number, 
 
 /* ─────────────── 껍질 갑각병 ─────────────── */
 function guard(ph: number): THREE.Group {
-  const g = new THREE.Group(), m = mats();
+  const g = new THREE.Group(), m = mats(); const k = strikeOf(ph); ph = k.ph;
   const bob = bobOf(ph, 0.03), hipY = 0.82 + bob;
-  legs(g, ph, { hipY, hipZ: 0.15, footZ: 0.18, L1: 0.41, L2: 0.4, w: 0.1, stride: 0.62, duty: 0.62, lift: 0.12, thigh: m.cl2, shin: m.st2, boot: m.st3, knee: m.st, boot3: [0.32, 0.18, 0.16] });
-  const up = upperBody(g, ph, hipY, -0.08);
+  legs(g, ph, { hipY, hipZ: 0.15, footZ: 0.18, L1: 0.41, L2: 0.4, w: 0.1, stride: 0.62, duty: 0.62, lift: 0.12, thigh: m.cl2, shin: m.st2, boot: m.st3, knee: m.st, boot3: [0.32, 0.18, 0.16], split: k.on * 0.12 });
+  const up = upperBody(g, ph, hipY, k.n(-0.08, 0.04, -0.3)); up.rotation.y += k.n(0, -0.5, 0.5);
   // 허리 껍질 치마 · 넓은 흉갑 (겹판 둘) · 허리띠
   up.add(mesh(hull([[oval(8, 0.18, 0.23), 0.1], [oval(8, 0.25, 0.3), -0.18]]), m.st3));
   up.add(mesh(hull([[oval(8, 0.18, 0.23), 0.06], [oval(8, 0.25, 0.31, 1.1), 0.36], [oval(8, 0.2, 0.27), 0.58], [oval(8, 0.12, 0.15), 0.66]]), m.cl));
@@ -61,14 +62,14 @@ function guard(ph: number): THREE.Group {
   helm(up, m, 0.02, 0.84, 1.05, 0);
   up.updateMatrixWorld(true);
   // 오른손: 크게 두른 돌주먹 (걸으면 앞뒤로)
-  const fist = V(0.34 + wave(ph, 0.1), 0.98 + bob, 0.36);
+  const fist = k.v(V(0.34 + wave(ph, 0.1), 0.98 + bob, 0.36), V(-0.28, 1.12, 0.42), V(0.82, 1.12, 0.1));
   arm(g, w2(up, 0, 0.54, 0.32), fist, 0.3, 0.32, V(-0.3, -1, 0.6), 0.085, m.cl, m.st2, m.st3, 0.09);
   g.add(mesh(new THREE.DodecahedronGeometry(0.17, 0).scale(1.15, 0.95, 1), m.st, fist.x + 0.05, fist.y, fist.z));
   for (let i = -1; i <= 1; i++) g.add(mesh(new THREE.ConeGeometry(0.035, 0.1, 4).rotateZ(-Math.PI / 2), m.st3, fist.x + 0.25, fist.y + 0.02, fist.z + i * 0.075));
   // 왼팔: 앞을 가리는 둥근 껍질 방패 (겹판 + 가운데 혹)
-  const hold = V(0.32, 1.08 + bob, -0.24);
+  const hold = k.v(V(0.32, 1.08 + bob, -0.24), V(0.42, 1.1, -0.06), V(0.14, 1.06, -0.4));
   arm(g, w2(up, 0, 0.54, -0.32), hold, 0.3, 0.32, V(-0.3, -1, -0.6), 0.085, m.cl, m.st2, m.st3, 0.09);
-  const sh = new THREE.Group(); sh.position.set(0.46, 1.02 + bob, -0.2); sh.rotation.set(0, 0.2, -0.18 + wave(ph, 0.03)); g.add(sh);
+  const sh = new THREE.Group(); sh.position.set(hold.x + 0.14, hold.y - 0.06, hold.z + 0.04); sh.rotation.set(0, 0.2, -0.18 + wave(ph, 0.03)); g.add(sh);
   const disc = (r0: number, r1: number, d: number, n: number) => new THREE.CylinderGeometry(r1, r0, d, n).rotateZ(-Math.PI / 2);
   sh.add(mesh(disc(0.42, 0.38, 0.06, 9), m.st3));
   sh.add(mesh(disc(0.35, 0.28, 0.06, 9), m.st, 0.05, 0, 0));
@@ -79,10 +80,10 @@ function guard(ph: number): THREE.Group {
 
 /* ─────────────── 허물 투척수 ─────────────── */
 function thrower(ph: number): THREE.Group {
-  const g = new THREE.Group(), m = mats();
+  const g = new THREE.Group(), m = mats(); const k = strikeOf(ph); ph = k.ph;
   const bob = bobOf(ph, 0.035), hipY = 0.94 + bob;
-  legs(g, ph, { hipY, hipZ: 0.09, footZ: 0.11, L1: 0.48, L2: 0.47, w: 0.058, stride: 0.68, duty: 0.6, lift: 0.15, thigh: m.cl2, shin: m.cl, boot: m.st3, knee: m.st2, boot3: [0.26, 0.1, 0.12] });
-  const up = upperBody(g, ph, hipY, -0.1, 0.09);
+  legs(g, ph, { hipY, hipZ: 0.09, footZ: 0.11, L1: 0.48, L2: 0.47, w: 0.058, stride: 0.68, duty: 0.6, lift: 0.15, thigh: m.cl2, shin: m.cl, boot: m.st3, knee: m.st2, boot3: [0.26, 0.1, 0.12], split: -k.on * 0.16 });
+  const up = upperBody(g, ph, hipY, k.n(-0.1, 0.12, -0.36), 0.09); up.rotation.y += k.n(0, -0.45, 0.5);
   // 가는 몸통 + 허리 아래로 늘어진 천 + 가슴의 작은 껍질판 하나
   up.add(mesh(hull([[oval(7, 0.11, 0.13), 0.08], [oval(7, 0.17, 0.19), -0.3]]), m.cl));
   up.add(mesh(hull([[oval(8, 0.11, 0.13), 0.06], [oval(8, 0.14, 0.17, 1.1), 0.36], [oval(8, 0.12, 0.16), 0.56], [oval(8, 0.07, 0.09), 0.64]]), m.cl2));
@@ -105,12 +106,12 @@ function thrower(ph: number): THREE.Group {
   pauldron(up, m, 0.55, 0.2, -1, 0.12, 0.1, 1);
   up.updateMatrixWorld(true);
   // 던지는 팔: 머리 위 뒤로 젖히고 돌 껍질 조각을 쥐었다
-  const hand = V(-0.26 + wave(ph, 0.05), 1.98 + bob, 0.3);
+  const hand = k.v(V(-0.26 + wave(ph, 0.05), 1.98 + bob, 0.3), V(-0.46, 1.78, 0.42), V(0.74, 1.34, 0.04), V(0.1, 2.06, 0.24)), left = 1 - 0.97 * k.n(0, 0, 1, 0);   // 던지면 껍질 조각이 손을 떠난다
   arm(g, w2(up, 0, 0.55, 0.18), hand, 0.33, 0.35, V(-0.3, 0.3, 1), 0.05, m.cl2, m.st2, m.st3, 0.055);
-  const sl = mesh(prism([[-0.2, -0.05], [0.0, -0.13], [0.24, 0.0], [0.04, 0.13], [-0.16, 0.09]], 0.07, 0.018), m.st, hand.x + 0.02, hand.y + 0.1, hand.z); sl.rotation.set(0.5, 0.2, 0.4); g.add(sl);
-  g.add(lit(new THREE.OctahedronGeometry(0.05, 0), m.gl, hand.x + 0.03, hand.y + 0.11, hand.z + 0.05));
+  const sl = mesh(prism([[-0.2, -0.05], [0.0, -0.13], [0.24, 0.0], [0.04, 0.13], [-0.16, 0.09]], 0.07, 0.018), m.st, hand.x + 0.02, hand.y + 0.1, hand.z); sl.rotation.set(0.5, 0.2, 0.4); sl.scale.setScalar(left); g.add(sl);
+  g.add(lit(new THREE.OctahedronGeometry(0.05 * left, 0), m.gl, hand.x + 0.03, hand.y + 0.11, hand.z + 0.05));
   // 앞으로 뻗어 겨누는 왼손
-  arm(g, w2(up, 0, 0.55, -0.18), V(0.48, 1.42 + bob, -0.16), 0.32, 0.34, V(-0.2, -1, -0.6), 0.05, m.cl2, m.st2, m.st3, 0.055);
+  arm(g, w2(up, 0, 0.55, -0.18), k.v(V(0.48, 1.42 + bob, -0.16), V(0.5, 1.62, -0.05), V(-0.04, 1.15, -0.4)), 0.32, 0.34, V(-0.2, -1, -0.6), 0.05, m.cl2, m.st2, m.st3, 0.055);
   return g;
 }
 
@@ -118,10 +119,10 @@ function thrower(ph: number): THREE.Group {
 /** layers: 남은 바깥 껍질 수 (2 = 처음, 1 = 한 겹 벗음, 0 = 두 겹 벗음). 벗은 겹은 몸 속에 아주 작게 접어 부품 수를 지킨다 */
 function giantOf(layers: number) {
   return (ph: number): THREE.Group => {
-    const g = new THREE.Group(), m = mats();
-    const bob = bobOf(ph, 0.05), hipY = 1.16 + bob;
-    legs(g, ph, { hipY, hipZ: 0.27, footZ: 0.33, L1: 0.58, L2: 0.56, w: 0.17, stride: 0.8, duty: 0.66, lift: 0.14, thigh: m.cl2, shin: m.st2, boot: m.st3, knee: m.st, boot3: [0.48, 0.3, 0.24] });
-    const up = upperBody(g, ph, hipY, -0.14, 0.05);
+    const g = new THREE.Group(), m = mats(); const k = strikeOf(ph); ph = k.ph;
+    const bob = bobOf(ph, 0.05), hipY = 1.16 + bob - k.on * 0.08;
+    legs(g, ph, { hipY, hipZ: 0.27, footZ: 0.33, L1: 0.58, L2: 0.56, w: 0.17, stride: 0.8, duty: 0.66, lift: 0.14, thigh: m.cl2, shin: m.st2, boot: m.st3, knee: m.st, boot3: [0.48, 0.3, 0.24], split: k.on * 0.1 });
+    const up = upperBody(g, ph, hipY, k.n(-0.14, 0.14, -0.46), 0.05);
     // 속몸: 허리 껍질 · 연둣빛 새 살이 비치는 큰 몸통
     up.add(mesh(hull([[oval(9, 0.3, 0.38), 0.16], [oval(9, 0.38, 0.46), -0.26]]), m.st3));
     up.add(mesh(hull([[oval(9, 0.25, 0.31), 0.1], [oval(9, 0.31, 0.41, 1.1), 0.46], [oval(9, 0.36, 0.52, 1.05), 0.8], [oval(9, 0.27, 0.38), 0.98], [oval(9, 0.14, 0.18), 1.08]]), m.fl));
@@ -160,7 +161,7 @@ function giantOf(layers: number) {
     up.updateMatrixWorld(true);
     // 바위 주먹 둘: 무릎 높이까지 늘어뜨려 번갈아 흔든다
     for (const s of [-1, 1]) {
-      const fist = V(0.42 + s * wave(ph, 0.16), 0.92 + bob, s * 0.74);
+      const fist = k.v(V(0.42 + s * wave(ph, 0.16), 0.92 + bob, s * 0.74), V(-0.2, 2.75, s * 0.46), V(1.22, 0.98, s * 0.34), V(0.72, 2.6, s * 0.4));   // 두 바위 주먹을 들어 함께 내려친다
       arm(g, w2(up, 0, 0.86, s * 0.52), fist, 0.58, 0.56, V(-0.5, -0.4, s), 0.15, m.fl, m.st2, m.st3, 0.15);
       const r = mesh(new THREE.DodecahedronGeometry(0.29, 0).scale(1.1, 0.95, 0.95), m.st, fist.x + 0.06, fist.y - 0.04, fist.z); r.rotation.y = s * 0.4; g.add(r);
       g.add(lit(new THREE.TorusGeometry(0.17, 0.022, 3, 12).rotateX(Math.PI / 2), m.gl, fist.x, fist.y + 0.24, fist.z));

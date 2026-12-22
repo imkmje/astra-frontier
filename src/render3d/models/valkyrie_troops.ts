@@ -10,6 +10,7 @@
  * 앞이 +x, 위가 +y. ph: 0~1 걷기 위상, 음수 = 서 있기. 자세가 바뀌어도 부품 수·꼭짓점 수는 늘 같다.
  */
 import * as THREE from 'three';
+import { strikeOf } from '../strike';
 import { glowMat } from '../frontierModels';
 import { facePlate, hull, kitMat, lit, mesh, prism, strut, type P2 } from '../shapeKit';
 import { TAU, V, X, arm, bobOf, legs, oval, upperBody, w2 } from '../trooperKit';
@@ -131,21 +132,22 @@ function sniper(ph: number): THREE.Group {
 
 /* ─────────────── 점프 강습병 ─────────────── */
 function jumper(ph: number): THREE.Group {
+  const k = strikeOf(ph); ph = k.ph;
   const out = new THREE.Group(); const M = mats(); const { plate, plate2, dark, trim, glow, hot, fire } = M;
   const walk = ph >= 0 && ph < 1, a = walk ? ph * TAU : 0;
-  const g = new THREE.Group(); g.position.y = 0.27 + (walk ? Math.sin(a) * 0.05 : 0); g.rotation.z = -0.22; out.add(g);
+  const g = new THREE.Group(); g.position.set(k.on * 0.2 * k.lunge, 0.27 + (walk ? Math.sin(a) * 0.05 : 0) + k.n(0, 0.12, -0.04), 0); g.rotation.z = k.n(-0.22, -0.02, -0.42); out.add(g);
   // 떠서 접은 다리: 무릎이 앞으로, 발끝이 뒤로 처진다 (걸을 때 살짝 휘젓는다)
   for (const s of [-1, 1]) {
-    const k = walk ? Math.sin(a + (s > 0 ? 0 : Math.PI)) * 0.06 : 0;
-    const hip = V(-0.02, 0.95, s * 0.16), ankle = V(-0.28 + k, 0.24, s * 0.2);
-    const knee = V(0.2 + k * 0.5, 0.58, s * 0.19);
+    const kick = walk ? Math.sin(a + (s > 0 ? 0 : Math.PI)) * 0.06 : 0;
+    const hip = V(-0.02, 0.95, s * 0.16), ankle = V(-0.28 + kick, 0.24, s * 0.2);
+    const knee = V(0.2 + kick * 0.5, 0.58, s * 0.19);
     strut(g, hip, knee, [[0, 0.07], [0.15, 0.1], [0.8, 0.09], [1, 0.06], [1, -0.06], [0.8, -0.09], [0.15, -0.1], [0, -0.07]], 0.18, plate2, X);
     g.add(mesh(new THREE.OctahedronGeometry(0.08, 0).scale(1.2, 1, 0.9), trim, knee.x + 0.04, knee.y, knee.z));
     strut(g, knee, ankle, [[0, 0.07], [0.2, 0.09], [0.85, 0.07], [1, 0.05], [1, -0.05], [0.85, -0.06], [0.2, -0.07], [0, -0.06]], 0.15, plate, X);
     const ft = mesh(prism([[0.12, 0], [0.06, 0.1], [-0.16, 0.1], [-0.18, 0]], 0.14, 0.02), dark, ankle.x, ankle.y - 0.1, ankle.z);
     ft.rotation.z = -0.9; g.add(ft);
   }
-  const up = new THREE.Group(); up.position.set(0, 0.95, 0); g.add(up);
+  const up = new THREE.Group(); up.position.set(0, 0.95, 0); up.rotation.y = k.n(0, 0.55, -0.5); g.add(up);
   // 넓은 몸통: 가슴 반폭 0.27, 앞이 뾰족한 쐐기 흉갑
   up.add(mesh(hull([[oval(6, 0.14, 0.19), -0.08], [oval(6, 0.15, 0.21), 0.08]]), dark));
   up.add(mesh(hull([[oval(8, 0.14, 0.2), 0.08], [oval(8, 0.2, 0.27, 1.3), 0.38], [oval(8, 0.2, 0.28, 1.2), 0.58], [oval(8, 0.12, 0.17), 0.7]]), plate));
@@ -172,13 +174,13 @@ function jumper(ph: number): THREE.Group {
   }
   // 산탄총 (오른손 z+) · 빛 칼날 (왼손 z-)
   up.updateMatrixWorld(true); g.updateMatrixWorld(true);
-  const gunHand = V(0.44, 0.42, 0.3), bladeHand = V(0.4, 0.34, -0.36);
+  const gunHand = V(0.44, 0.42, 0.3), bladeHand = k.v(V(0.4, 0.34, -0.36), V(0.02, 0.86, -0.46), V(0.46, 0.2, -0.04), V(0.46, 0.7, -0.34));   // 왼손 빛 칼날로 내리벤다
   arm(up, V(0, 0.6, 0.3), gunHand, 0.3, 0.3, V(-0.4, -1, 0.6), 0.065, plate2, plate, dark, 0.075);
   arm(up, V(0, 0.6, -0.3), bladeHand, 0.3, 0.3, V(-0.4, -1, -0.6), 0.065, plate2, plate, dark, 0.075);
   up.add(mesh(prism([[-0.1, -0.05], [0.3, -0.05], [0.32, 0.06], [0.02, 0.07], [-0.12, 0.02]], 0.12, 0.02), dark, gunHand.x - 0.02, gunHand.y + 0.03, gunHand.z));
   up.add(mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 6).rotateZ(-Math.PI / 2), trim, gunHand.x + 0.36, gunHand.y + 0.03, gunHand.z));
   up.add(lit(new THREE.CircleGeometry(0.035, 6).rotateY(Math.PI / 2), fire, gunHand.x + 0.43, gunHand.y + 0.03, gunHand.z));
-  strut(up, bladeHand.clone().add(V(0.03, 0, 0)), bladeHand.clone().add(V(0.36, -0.12, 0)), [[0, -0.02], [0, 0.03], [0.8, 0.035], [1, 0], [0.85, -0.03]], 0.02, glow, V(0, 1, 0), 0.004);
+  strut(up, bladeHand.clone().add(k.v(V(0.03, 0, 0), V(0, 0.03, 0), V(0.02, -0.02, 0))), bladeHand.clone().add(k.v(V(0.36, -0.12, 0), V(-0.12, 0.42, -0.06), V(0.34, -0.24, 0.16), V(0.36, 0.26, 0))), [[0, -0.02], [0, 0.03], [0.8, 0.035], [1, 0], [0.85, -0.03]], 0.02, glow, V(0, 1, 0), 0.004);
   return out;
 }
 

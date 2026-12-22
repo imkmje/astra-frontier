@@ -14,7 +14,7 @@ import { COMMANDER_MODELS as BASE_MODELS } from './commanderModels';
  */
 const UPGRADED: Record<string, (ph: number) => THREE.Group> = Object.assign({},
   ...Object.values(import.meta.glob<{ MODELS?: Record<string, (ph: number) => THREE.Group> }>('./models/*.ts', { eager: true })).map((m) => m.MODELS ?? {}));
-const COMMANDER_MODELS = { ...BASE_MODELS, ...UPGRADED };
+export const COMMANDER_MODELS = { ...BASE_MODELS, ...UPGRADED };
 /** 벼림 단계(1~3)별 전용 모양: models/*.ts 가 `export const FORGED: Record<병종 id, (ph, stage) => Group>` 를 내면 쓴다 */
 const FORGED: Record<string, (ph: number, stage: number) => THREE.Group> = Object.assign({},
   ...Object.values(import.meta.glob<{ FORGED?: Record<string, (ph: number, stage: number) => THREE.Group> }>('./models/*.ts', { eager: true })).map((m) => m.FORGED ?? {}));
@@ -22,21 +22,25 @@ import { DEFENSE_MODELS } from './defenseModels';
 import { DIVE_FALL_START, DIVE_RISE_END } from '../engine/ultRun';
 import { forgeScale, forgeStage } from '../engine/forge';
 
+/** 떠 있는 높이 (새로 지은 비행 기체) */
+const FLY_BASE: Record<string, number> = { en_mender: 5, en_swarmDrone: 4.4, un_siphon: 5, un_gunship: 6.5 };
 /** 4.66 영웅 몸집 기준 (작을수록 화면에서 크다) */
 // mar_serpent: 몸이 길어 위에서 본 폭(=길이)으로 맞추면 작아 보인다 → 몸통 기준으로 잡아 사령관 대표 기갑답게 크게
-const HERO_FOOT: Record<string, number> = { ion_hero: 0.95, hlv_hero: 0.95, tr_hero: 0.95, zrk_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6,
+const HERO_FOOT: Record<string, number> = { en_juggernaut: 6.4, ug_bulwark: 5.2, un_governor: 4.9, en_crusher: 4.3, en_bulwark: 4.3, en_lancer: 3.5, en_artillery: 4.2, un_walker: 4, ot_walker: 4, en_colossus: 4.1, en_obelisk: 4.4, en_archon: 9, un_flagship: 11.5, un_thirst: 10.5, un_gateEngine: 9.5, un_drill: 4.6, brn_mortar: 2.7, ug_hammer: 6.2, ion_hero: 0.95, hlv_hero: 0.95, tr_hero: 0.95, zrk_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6,
   // 4.78.1 자르칸 병력: 한 기가 사람 하나라 폭 기준으로 키우면 일반 보병의 두 배 키가 된다 → 키 2.8m 안팎으로
   zrk_novice: 1.13, zrk_spiker: 1.12, zrk_wrestler: 1.6,
   // 케흐트 병력: 두 다리로 선 사람 형태. 한 기가 한 사람이라 폭이 아니라 키로 맞춘다 (허물도 같은 크기)
   kt_crab: 1.05, kt_thrower: 1.05, kt_giant: 1.7, kt_giant_l1: 1.7, kt_giant_l2: 1.7,
   kt_husk_crab: 1.05, kt_husk_small: 1.05, kt_husk_thrower: 1.05, kt_husk_giant: 1.7, kt_husk_wall: 1.7,
+  // 테레스의 굴 사람들 (5.51 사람 모양으로 다시 지음): 역시 키로 맞춘다
+  tr_slinger: 1.0, tr_shield: 1.35, tr_beast: 1.5,
   // 엑스마키나: 자르칸 영웅과 같은 몸집 기준 (날개판이 옆으로 넓어도 키로 맞춘다)
   exm_hero: 1.0,
   // 그리다 설산 거인: 혼자 크게, 키가 보병(사람 크기 ×1.25)의 약 1.7배 (크기 15 → 배율 약 1.5)
   gd_giant: 3.4,
   // 포르낙스 불씨 사수: 큰 활 때문에 위에서 본 폭이 넓어 몸이 작아지던 것 → 몸 기준으로
   fx_ember: 0.8 };
-import { ATTACK_DUR, ATTACK_POSE, ATTACK_STEPS, ATTACK_UNITS, IDLE_POSE, IDLE_SEC, IDLE_STEPS, IDLE_UNITS, KNIGHT_STRIDE, SOLO_UNITS, SWING_UNITS } from './knightModel';
+import { ATTACK_DUR, ATTACK_POSE, ATTACK_STEPS, ATTACK_UNITS, CLOSE_UNITS, IDLE_POSE, IDLE_SEC, IDLE_STEPS, IDLE_UNITS, KNIGHT_STRIDE, SOLO_UNITS, SWING_UNITS } from './knightModel';
 import * as M from '../mockup/models';
 import * as F from './frontierModels';
 import { SIGNATURES, SOLDIER_SIGS } from './signatures';
@@ -606,14 +610,15 @@ function buildTemplate(kind: ModelKind, variant: Variant, lv: Livery, ph = -1, s
       // 제 색을 지켜야 하는 재질(userData.kit: 흑요석·결정)은 아군 공통 보정을 건너뛴다
       const recolor = (m: THREE.Material): THREE.Material => (m.userData.kit || !base ? m.clone() : base(m));
       const g = build(ph); F.shadeChitin(g); F.shadeModel(g);
-      const model = bakeM(g, { recolor });
+      // 5.52 도는 포탑이 있는 차량은 모델이 userData 에 포탑·포구를 적어 둔다
+      const model = bakeM(g, { recolor, turret: g.userData.turret as THREE.Object3D | undefined, muzzle: g.userData.muzzle as THREE.Object3D | undefined });
       // 4.47 혼자 크게 그리는 사람 모양(기사): 위에서 본 폭이 좁으니 키로 몸집을 잡는다
       if (SOLO_UNITS.has(sig.slice(3))) model.footprint = 0.8;
       // 4.66 영웅: 일반 병력보다 확실히 크게 (위에서 본 폭 기준을 줄이면 화면에서 커진다)
       const heroFoot = HERO_FOOT[sig.slice(3)]; if (heroFoot) model.footprint = heroFoot;
       // 기원 방어 시설: 기본 포탑처럼 키를 기준으로 몸집을 잡는다
       if (sig.slice(3) in DEFENSE_MODELS) model.footprint = Math.max(model.footprint, model.height * 0.75);
-      return { model, base: 0 };
+      return { model, base: FLY_BASE[sig.slice(3)] ?? 0 };
     }
   }
   const mech = mechFor(kind, variant, lv, sig);
@@ -970,6 +975,7 @@ export const unitLook = { scale: 1, allyCool: 0, rim: 0, player: '#3fb4ff', enem
  */
 export function genMotionOf(kind: ModelKind, defId: string): 0 | 1 | 2 {
   if (!unitLook.motion || !unitLook.frontier || (kind !== 'soldier' && kind !== 'walker')) return 0;
+  if (defId in CLOSE_UNITS) return 1;
   if (ATTACK_UNITS.has(defId) || IDLE_UNITS.has(defId) || EXM_UNITS.has(defId) || DIVE_UNITS.has(defId)) return 0;
   return SWING_UNITS.has(defId) ? 1 : 2;
 }
@@ -1005,7 +1011,7 @@ function unitOrigin(id: string): string | undefined {
 export function lifeModeOf(kind: ModelKind, def: UnitDef, hasTurret: boolean): LifeMode {
   if (!unitLook.motion || lifeUrlOff || !unitLook.frontier || def.stats.moveSpeed <= 0 || def.tags.includes('structure')) return 0;
   if (kind === 'soldier' || kind === 'walker' || kind === 'turret' || rideModeOf(kind, def, hasTurret) !== 0) return 0;
-  if (ATTACK_UNITS.has(def.id) || IDLE_UNITS.has(def.id) || EXM_UNITS.has(def.id) || DIVE_UNITS.has(def.id)) return 0;
+  if (!(def.id in CLOSE_UNITS) && (ATTACK_UNITS.has(def.id) || IDLE_UNITS.has(def.id) || EXM_UNITS.has(def.id) || DIVE_UNITS.has(def.id))) return 0;
   const loco = def.visual.locomotion;
   if (kind === 'mite' || kind === 'crusher') {
     if (loco === 'hover') return LIFE_GHOST;
@@ -1261,7 +1267,8 @@ export class UnitLayer {
       if (u.recoil > prev + 0.2) { this.atkAt.set(u.uid, t); this.atkN.set(u.uid, (this.atkN.get(u.uid) ?? -1) + 1); }
       if (k === 0) this.lastRecoil.set(u.uid, u.recoil);
       const at = this.atkAt.get(u.uid);
-      const p = at === undefined ? 1 : (t - at) / (ATTACK_DUR[def.id] ?? 0.4);
+      // 보병 한 조는 셋이 조금씩 어긋나게 친다
+      const p = at === undefined ? 1 : (t - at - k * 0.07) / (ATTACK_DUR[def.id] ?? 0.4);
       if (p >= 0 && p < 1) {
         // 준비·치기는 짧고 거두기는 길게 (시간을 고르게 나누지 않는다)
         let i = 0; while (i < ATK_EDGES.length && p >= ATK_EDGES[i]) i++;
@@ -1433,13 +1440,13 @@ export class UnitLayer {
         const spd = Math.min(1.5, Math.hypot(u.vel.x, u.vel.y) / Math.max(1, def.stats.moveSpeed));
         let lf = this.lifes.get(u.uid);
         if (!lf) { lf = newLife(t, spd, byaw, u.uid, def.visual.size); this.lifes.set(u.uid, lf); }
-        lifeStep(lf, t, spd, byaw, u.recoil);
+        lifeStep(lf, t, spd, byaw, def.id in CLOSE_UNITS ? 0 : u.recoil); // 제 공격 동작이 있으면 반동으로 밀리지 않는다
         lp = lifePose(lm, lf, t, u.uid, this.phase.get(u.uid) ?? 0, _lp);
       }
       const bob = rd && rm === 2 ? hoverBob(t, u.uid, rd.spd) : kind === 'air' || kind === 'drone' || kind === 'wraith' ? Math.sin(t * 1.7 + u.uid) * 0.5
         : !unitLook.frontier && (kind === 'crusher' || kind === 'mite') ? Math.abs(Math.sin(t * 6 + u.uid)) * 0.06 * sc : 0;
       // 군체·투사는 공격할 때 뒤로 밀리지 않고 앞으로 덮친다 (아래 lp.fwd)
-      const recoil = lm === LIFE_HIVE || lm === LIFE_GAIT ? 0 : u.recoil * 0.25;
+      const recoil = lm === LIFE_HIVE || lm === LIFE_GAIT || def.id in CLOSE_UNITS ? 0 : u.recoil * 0.25;
       const flash = 1 + Math.min(1, u.hitFlash / 0.12) * 2.2;
       const mp = u.buffs.length ? morphOf(u, now) : -1;
       // 셀린 고치 재생 교리: 같은 고치 그림으로 감쌌다가 원래 몸으로 나온다

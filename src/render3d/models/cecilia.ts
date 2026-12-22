@@ -14,6 +14,7 @@
  * 걸음·흔들림은 ph(0~1)의 sin/cos 만 써서 끊김 없이 돈다. 자세가 바뀌어도 부품·꼭짓점 수는 늘 같다.
  */
 import * as THREE from 'three';
+import { strikeOf } from '../strike';
 import { CELESTIAL_KIT as K } from './exmachina';
 
 const { put, sub, flatten, swordPlate, glow, std, loopOf, TAU, V } = K;
@@ -55,11 +56,12 @@ function mirrorHelm(p: THREE.Object3D, m: Mats, x: number, y: number, r: number,
 /* ═════════════ 거울 방패병 ═════════════ */
 
 function shield(ph: number): THREE.Group {
+  const k = strikeOf(ph); ph = k.ph;
   const m = mats(), u = loopOf(ph), a = u * TAU;
   const walk = ph >= 0 && ph < 1;
   const root = new THREE.Group();
   // 사람 체형 기사. 땅 위에 살짝 떠서(천인 집안) 짧은 갑주 치마 아래로 푸른 빛이 샌다
-  const B = sub(root, 0, 0.16 + Math.sin(a) * 0.03, 0, 0, 0, -0.04);
+  const B = sub(root, k.on * 0.14 * k.lunge, 0.16 + Math.sin(a) * 0.03, 0, 0, k.n(0, -0.5, 0.5), k.n(-0.04, 0.06, -0.24));
   // 갑주 치마: 허리에서 아래로 조금 퍼지는 판 (종처럼 넓지 않게) + 아래 금 테 + 앞 금 띠
   put(B, new THREE.LatheGeometry(L2([[0.25, 0], [0.24, 0.08], [0.2, 0.34], [0.17, 0.48], [0.18, 0.54]]), 14), m.cer, 0, 0, 0);
   put(B, new THREE.TorusGeometry(0.25, 0.018, 4, 18).rotateX(Math.PI / 2), m.gold, 0, 0.01, 0);
@@ -101,10 +103,10 @@ function shield(ph: number): THREE.Group {
   put(B, new THREE.TorusGeometry(0.055, 0.012, 3, 12).rotateZ(Math.PI / 2), m.gold, 0.1, 0.66, -0.29);
   // 오른팔(z+): 짧은 칼. 걸을 때 앞뒤로 흔든다
   const sw = walk ? Math.sin(a) * 0.1 : 0;
-  const hand = V(0.22 + sw, 0.56, 0.3);
+  const hand = k.v(V(0.22 + sw, 0.56, 0.3), V(-0.1, 0.98, 0.42), V(0.44, 0.5, 0.06), V(0.4, 0.92, 0.32));   // 어깨 뒤로 들었다 비스듬히 벤다
   sleeve(B, V(0.0, 0.84, 0.27), hand, 0.065, 0.05, m.cer);
   put(B, new THREE.SphereGeometry(0.05, 8, 6), m.gold, hand.x, hand.y, hand.z);
-  const Sw = sub(B, hand.x, hand.y, hand.z, 0, 0, -1.0 - sw);
+  const Sw = sub(B, hand.x, hand.y, hand.z, k.n(0, 0.3, -0.5), 0, k.n(-1.0 - sw, 0.7, -1.95));
   swordPlate(Sw, 0.42, 0.07, m);
   return flatten(root);
 }

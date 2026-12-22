@@ -6,6 +6,7 @@
  *  - 장송 기수: 긴 장대 끝 가로대에 찢어진 만장과 작은 청동 종을 단 기수.
  */
 import * as THREE from 'three';
+import { strikeOf } from '../strike';
 import { boneMat, clothMat, cyc, figure, glowMat, grp, hand, metalMat, put, ribbon, rod, sleeve, TAU, V, veilMat, voidMat, bellGeo, bob } from '../spectreKit';
 
 const OY = { cloth: 0x7c8794, mantle: 0x515a66, gold: 0xc8b27a, pale: 0xefe2b8, bronze: 0x6a5634 };
@@ -41,25 +42,30 @@ function keener(ph: number): THREE.Group {
 
 /** 사슬 망령 */
 function chain(ph: number): THREE.Group {
+  const k = strikeOf(ph); ph = k.ph;
   const m = mats(), u = cyc(ph), moving = ph >= 0;
   const cloth = clothMat(0x6e737a, 0x7a838c, 0.26), mantle = clothMat(0x4c5058, 0x5c626c, 0.24);
   const iron = metalMat(0x3a3630, 0.7, 0.45), link = glowMat(0xe6d39a, 1.6);
   const L = 1.15;
-  const f = figure({ ph, base: 0.62 + bob(ph) * 0.06, len: L, maxDrop: 0.4, rs: 0.27, rh: 0.32, hoodR: 0.19, cloth, mantle, core: m.core, dark: m.dark, eye: glowMat(0xffc860, 1.9), nStrips: 6, stripLen: 0.5, lean: 0.2, headTilt: -0.12, mantleLen: 0.42, peak: 0.9, seed: 3 });
-  const { body } = f;
+  const f = figure({ ph, base: 0.62 + bob(ph) * 0.06, len: L, maxDrop: 0.4, rs: 0.27, rh: 0.32, hoodR: 0.19, cloth, mantle, core: m.core, dark: m.dark, eye: glowMat(0xffc860, 1.9), nStrips: 6, stripLen: 0.5, lean: k.n(0.2, 0.02, 0.4), headTilt: -0.12, mantleLen: 0.42, peak: 0.9, seed: 3 });
+  const { body } = f; body.position.x += k.on * 0.14 * k.lunge; body.rotation.y = k.n(0, -0.5, 0.45);
   // 목 쇠고리
   put(body, new THREE.TorusGeometry(0.16, 0.035, 4, 12).rotateX(Math.PI / 2), iron, 0.03, L + 0.05, 0);
   const swing = moving ? Math.sin(u * TAU) : 0;
   for (const s of [-1, 1] as const) {
-    const sh = f.shoulder(s), el = V(0.16, L - 0.4, s * 0.36), wr = V(0.36 + 0.03 * s * swing, L - 0.62, s * 0.38);
+    // 공격: 오른팔(+z)로 사슬을 머리 뒤로 돌렸다가 앞으로 채찍처럼 내리친다. 왼팔은 뒤로 빠진다
+    const hit = s > 0, el0 = V(0.16, L - 0.4, s * 0.36), wr0 = V(0.36 + 0.03 * s * swing, L - 0.62, s * 0.38);
+    const sh = f.shoulder(s), el = hit ? k.v(el0, V(-0.08, L + 0.02, 0.44), V(0.3, L - 0.2, 0.3)) : k.v(el0, V(0.24, L - 0.32, -0.34), V(0.02, L - 0.42, -0.4));
+    const wr = hit ? k.v(wr0, V(-0.2, L + 0.36, 0.4), V(0.62, L - 0.36, 0.16), V(0.36, L + 0.34, 0.32)) : k.v(wr0, V(0.5, L - 0.36, -0.3), V(0.08, L - 0.72, -0.46));
     sleeve(body, sh, el, wr, 0.065, cloth);
     hand(body, wr, V(0.5, -1, 0), 0.15, m.bone, 0.5, 0.6);
     put(body, new THREE.TorusGeometry(0.075, 0.03, 4, 10).rotateZ(Math.PI / 2).rotateY(0.3), iron, wr.x - 0.03, wr.y + 0.03, wr.z);
     // 사슬: 손목 족쇄에서 땅으로 늘어졌다가 뒤로 끌린다 (몸 기울기와 무관하게 바깥 좌표로)
-    const wrW = wr.clone().applyAxisAngle(V(0, 0, 1), body.rotation.z).add(body.position);
+    body.updateMatrix(); const wrW = wr.clone().applyMatrix4(body.matrix);
     const drag = moving ? 0.1 * Math.sin(u * TAU + (s > 0 ? 0 : Math.PI)) : 0;
     const p0 = wrW, p1 = V(wrW.x - 0.15, 0.25, s * 0.46), p2 = V(-0.35 + drag, 0.05, s * 0.5), p3 = V(-0.95 + drag, 0.04, s * 0.42);
-    const curve = new THREE.CatmullRomCurve3([p0, p1, p2, p3]);
+    const at = (x: number, y: number, z: number) => V(wrW.x + x, Math.max(0.05, wrW.y + y), wrW.z + z);
+    const curve = new THREE.CatmullRomCurve3(!hit ? [p0, p1, p2, p3] : [p0, k.v(p1, at(-0.45, 0.25, 0.1), at(0.45, -0.02, -0.08), at(-0.1, 0.5, 0)), k.v(p2, at(-1.0, 0.1, 0.1), at(0.95, -0.3, -0.18), at(0.15, 1.0, 0)), k.v(p3, at(-1.4, -0.4, 0), at(1.4, -0.85, -0.25), at(0.75, 1.15, 0))]);
     const N = 15;
     for (let i = 0; i < N; i++) {
       const t = (i + 0.5) / N, p = curve.getPointAt(t), d = curve.getTangentAt(t);

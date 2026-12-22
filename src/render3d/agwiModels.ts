@@ -7,6 +7,7 @@
  * 앞이 +x, 위가 +y. 크기는 굽는 단계에서 병종 크기에 맞춘다.
  */
 import * as THREE from 'three';
+import { strikeOf } from './strike';
 import { bumpy, chitin, gait, glowMat, limb, lit, mesh } from './frontierModels';
 
 type Build = (ph: number) => THREE.Group;
@@ -32,9 +33,9 @@ function rift(g: THREE.Group, r: number, seed = 0): void {
 }
 
 /** 손가락 하나: 마디 셋, 안쪽으로 굽고 끝에 뼈 발톱 */
-function finger(g: THREE.Group, base: THREE.Vector3, dir: THREE.Vector3, len: number, r: number, curl: number, skin: THREE.Material, claw: THREE.Material): void {
+function finger(g: THREE.Group, base: THREE.Vector3, dir: THREE.Vector3, len: number, r: number, curl: number, skin: THREE.Material, claw: THREE.Material, bend = new THREE.Vector3(1, 0, 0)): void {
   let p = base.clone(), d = dir.clone().normalize();
-  const bend = new THREE.Vector3(1, 0, 0); // 앞(+x)으로 굽는다
+  // 앞(+x)으로 굽는다
   for (let i = 0; i < 3; i++) {
     const seg = len * (i === 0 ? 0.42 : i === 1 ? 0.33 : 0.25);
     const q = p.clone().add(d.clone().multiplyScalar(seg));
@@ -47,26 +48,28 @@ function finger(g: THREE.Group, base: THREE.Vector3, dir: THREE.Vector3, len: nu
 }
 
 /** 아귀의 손: 틈에서 솟은 팔뚝 + 앞을 향한 손바닥 + 굽은 손가락 다섯 */
-function agwiGrasp(ph: number): THREE.Group {
+function agwiGrasp(ph0: number): THREE.Group {
+  const k = strikeOf(ph0), ph = k.ph;
   const g = new THREE.Group();
   const skin = flesh(0x5a1f22), dark = flesh(0x2a0e10), claw = bone();
   const sw = ph >= 0 ? Math.sin(ph * Math.PI * 2) : 0;
-  const lean = sw * 0.12, curl = 0.28 + (ph >= 0 ? Math.abs(sw) * 0.12 : 0);
+  const lean = sw * 0.12, curl = k.n(0.28 + (ph >= 0 ? Math.abs(sw) * 0.12 : 0), 0.05, 0.75);
   rift(g, 1.1);
   // 팔뚝: 땅에서 비스듬히 솟아 앞으로 기운다
-  const elbow = V(-0.2, 0, 0), wrist = V(0.35 + lean, 1.9, 0);
+  const elbow = V(-0.2, 0, 0), wrist = k.v(V(0.35 + lean, 1.9, 0), V(-0.35, 2.05, 0), V(1.0, 1.55, 0));
   limb(g, elbow, wrist, 0.55, 0.3, dark, 8);
-  for (const s of [-1, 1]) limb(g, V(-0.1, 0.3, s * 0.3), V(0.3 + lean, 1.7, s * 0.2), 0.09, 0.06, skin, 5); // 힘줄
-  for (let i = 0; i < 4; i++) g.add(mesh(sphere(0.12, 0.08, 0.12, 8, 6), ember(2), -0.05 + i * 0.12 + lean * i * 0.2, 0.5 + i * 0.35, (i % 2 ? 1 : -1) * 0.34)); // 갈라진 살 틈의 불빛
+  for (const s of [-1, 1]) limb(g, V(-0.1, 0.3, s * 0.3), V(wrist.x - 0.05, wrist.y - 0.2, s * 0.2), 0.09, 0.06, skin, 5); // 힘줄
+  for (let i = 0; i < 4; i++) g.add(mesh(sphere(0.12, 0.08, 0.12, 8, 6), ember(2), -0.05 + i * (wrist.x + 0.13) * 0.25, 0.5 + i * (wrist.y - 0.5) * 0.25, (i % 2 ? 1 : -1) * 0.34)); // 갈라진 살 틈의 불빛
   // 손바닥: 넓적한 덩어리 (앞을 본다)
-  const palm = V(0.6 + lean, 2.45, 0);
+  const palm = k.v(V(0.6 + lean, 2.45, 0), V(-0.35, 2.62, 0), V(1.5, 1.55, 0));   // 활짝 폈다가 앞으로 덮쳐 움켜쥔다
+  const tip = k.n(0, 0.25, -1.25), dir = (x: number, y: number, z: number) => V(x, y, z).applyAxisAngle(V(0, 0, 1), tip), at = (x: number, y: number, z: number) => dir(x, y, z).add(palm);
   g.add(mesh(bumpy(sphere(0.24, 0.6, 0.62, 18, 12), 0.04, 4, 3), skin, palm.x, palm.y, palm.z));
   g.add(lit(sphere(0.12, 0.2, 0.26, 10, 8), ember(2.4), palm.x + 0.38, palm.y - 0.05, 0)); // 손바닥 가운데 갈라진 눈
   // 손가락 넷 + 엄지
   [-0.42, -0.14, 0.14, 0.42].forEach((z, i) => {
-    finger(g, V(palm.x + 0.05, palm.y + 0.5, z), V(0.1, 1, z * 0.45), 1.35 + (i === 1 || i === 2 ? 0.25 : 0), 0.16, curl, skin, claw);
+    finger(g, at(0.05, 0.5, z), dir(0.1, 1, z * 0.45), 1.35 + (i === 1 || i === 2 ? 0.25 : 0), 0.16, curl, skin, claw, dir(1, 0, 0));
   });
-  finger(g, V(palm.x + 0.08, palm.y - 0.15, 0.55), V(0.35, 0.8, 0.7), 0.95, 0.16, curl * 0.8, skin, claw);
+  finger(g, at(0.08, -0.15, 0.55), dir(0.35, 0.8, 0.7), 0.95, 0.16, curl * 0.8, skin, claw, dir(1, 0, 0));
   return g;
 }
 

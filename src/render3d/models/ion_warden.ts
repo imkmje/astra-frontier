@@ -7,6 +7,7 @@
  * 앞이 +x, 위가 +y. 떠 있는 기체라 ph 는 위아래 흔들림에만 쓴다 (부품 수는 늘 같다).
  */
 import * as THREE from 'three';
+import { strikeOf } from '../strike';
 import { type P2, TAU, V, kitMat, lit, mesh, prism, seam, topPlate } from '../formKit';
 
 const SEAM = 0x7fe9ff;
@@ -47,7 +48,8 @@ function plate(G: THREE.Group, M: Mats, w: number, h: number, t: number, cut: nu
   if (echo) { const e = lit(prism(PLATE.map(([z, y]) => [z * w * 1.08, (y + 0.5) * h * 1.04] as P2), t * 0.6, 0).rotateY(Math.PI / 2), M.echo); e.position.set(0.05, -h * 0.02, w * 0.28); G.add(e); }
 }
 
-function warden(ph: number): THREE.Group {
+function warden(ph0: number): THREE.Group {
+  const k = strikeOf(ph0), ph = k.ph;
   const g = new THREE.Group(), M = mats();
   const y = 0.62 + (ph >= 0 ? Math.sin(ph * TAU) * 0.06 : 0);
   // ── 가운데 몸: 세 조각으로 썰려 어긋난 검은 기둥 (육각), 틈마다 허공·솔기 고리·별
@@ -83,7 +85,8 @@ function warden(ph: number): THREE.Group {
     for (let i = 0; i <= 8; i++) { const t = i / 8; outer.push(bez([0.1, s * 0.92], [1.25, s * 1.35], [2.02, s * 0.3], t)); inner.push(bez([0.25, s * 0.74], [1.15, s * 1.0], [2.02, s * 0.3], t)); }
     const blade = outer.concat(inner.slice(0, 8).reverse());
     const spine = inner.slice(0, 8).map(([x, z]) => [x, z] as P2).concat(inner.slice(0, 7).reverse().map(([x, z]) => [x - 0.02, z * 0.86 + s * 0.05] as P2));
-    const B = new THREE.Group(); B.position.y = y + 0.4; B.rotation.z = -0.08; g.add(B);
+    const B = new THREE.Group(); B.position.y = y + 0.4; B.rotation.set(0, -s * k.n(0, 0.95, -0.5), -0.08);   // 양 칼날을 활짝 벌렸다가 가위처럼 모아 벤다
+    g.add(B);
     B.add(lit(topPlate(s > 0 ? blade : blade.slice().reverse(), 0.035, 0), M.seam));
     B.add(mesh(topPlate(s > 0 ? spine.slice().reverse() : spine, 0.08, 0.01).translate(0, -0.02, 0), M.body));
     B.add(mesh(new THREE.OctahedronGeometry(0.13, 0).scale(1.5, 0.7, 0.8), M.face, 0.15, 0.02, s * 0.84));   // 칼날 뿌리 마디
