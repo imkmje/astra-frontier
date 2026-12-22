@@ -86,7 +86,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   charon: {
     key: 'charon', unitId: 'cha_hero', name: '카론', role: '전선 제어', color: '#c4b8e8',
     blurb: '넋의 거인. 단단한 몸으로 앞에 서서 적을 묶고, 쓰러진 병사의 넋을 다시 일으킵니다.',
-    melee: false, hp: 1090, hpUp: 120, atk: 56, atkUp: 4.9, armor: 36, armorUp: 4, speed: 116, range: 165, atkCd: 1.15, lifesteal: 0, splash: 48, body: 12,
+    melee: false, hp: 1075, hpUp: 118, atk: 55, atkUp: 4.8, armor: 36, armorUp: 4, speed: 116, range: 165, atkCd: 1.15, lifesteal: 0, splash: 48, body: 12,
     skills: [
       { id: 'toll', icon: 'cha_toll', name: '조종 울림', desc: '고른 자리에 넋의 종소리를 내리꽂습니다.', aim: 'point', range: 320, size: 120, cd: 8.5, dmg: 126 },
       { id: 'chains', use: 'hold', icon: 'cha_chains', name: '넋 사슬', desc: '고른 자리의 적을 1.2초 동안 묶어 움직이지도 공격하지도 못하게 합니다.', aim: 'point', range: 290, size: 105, cd: 14, dmg: 75 },
@@ -130,12 +130,12 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   zarkan: {
     key: 'zarkan', unitId: 'zrk_hero', name: '자르칸', role: '격투가', color: '#ff4d5e',
     blurb: '맨주먹으로 바짝 붙어 싸웁니다. 네 번째 주먹마다 적을 올려쳐 잠깐 멈추고, 때린 만큼 버팁니다.',
-    melee: true, hp: 1140, hpUp: 128, atk: 59, atkUp: 6.1, armor: 35, armorUp: 4.1, speed: 134, range: 62, atkCd: 0.6, lifesteal: 0.1, splash: 0, body: 10,
+    melee: true, hp: 1180, hpUp: 134, atk: 63, atkUp: 6.6, armor: 35, armorUp: 4.1, speed: 134, range: 62, atkCd: 0.6, lifesteal: 0.1, splash: 0, body: 10,
     skills: [
       { id: 'palm', icon: 'zrk_palm', name: '장풍', desc: '넓은 바람을 내질러 길 위의 적을 맞히고 멀리 밀어냅니다.', aim: 'dir', range: 270, size: 110, cd: 8, dmg: 125 },
       { id: 'grab', use: 'dash', icon: 'zrk_stomp', name: '잡아 던지기', desc: '고른 자리로 뛰어들어 가장 가까운 적을 붙잡고, 달려온 쪽으로 메어쳐 0.9초 동안 묶습니다.', aim: 'point', range: 260, size: 70, cd: 13, dmg: 120 },
       { id: 'boil', use: 'buff', icon: 'zrk_boil', name: '끓는 피', desc: '6초 동안 공격 속도가 40%, 흡혈이 12%, 이동 속도가 12% 늘어납니다.', aim: 'self', range: 0, size: 60, cd: 16, dmg: 0 },
-      { id: 'heart', use: 'kill', icon: 'ult_zarkan', name: '대맥동', desc: '0.9초 동안 기를 모아 한 적에게 온 힘을 꽂고 둘레까지 터뜨립니다. 모으는 동안 받는 피해가 절반이며, 준 피해의 30%를 회복합니다.', aim: 'point', range: 240, size: 170, cd: 70, dmg: 430 },
+      { id: 'heart', use: 'kill', icon: 'ult_zarkan', name: '대맥동', desc: '0.9초 동안 기를 모아 한 적에게 온 힘을 꽂고 둘레까지 터뜨립니다. 모으는 동안 받는 피해가 절반이며, 준 피해의 30%를 회복합니다.', aim: 'point', range: 240, size: 170, cd: 65, dmg: 460 },
     ],
   },
   exmachina: {

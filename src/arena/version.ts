@@ -3,6 +3,12 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '0.4.1', date: '2026-12-22', title: '자르칸 손보기',
+    changes: [
+      { category: '밸런스', text: '컴퓨터끼리 붙인 모의전에서 자주 지던 자르칸의 체력과 공격력, 「대맥동」을 올리고, 자주 이기던 카론을 조금 낮췄습니다.' },
+    ],
+  },
+  {
     version: '0.4.0', date: '2026-12-22', title: '주먹과 날개와 고철',
     changes: [
       { category: '신규', text: '새 영웅 자르칸: 바짝 붙어 때리는 격투가입니다. 「잡아 던지기」로 적을 붙잡아 뒤로 메어칩니다.' },
