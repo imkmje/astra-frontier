@@ -3,6 +3,15 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '0.4.0', date: '2026-12-22', title: '주먹과 날개와 고철',
+    changes: [
+      { category: '신규', text: '새 영웅 자르칸: 바짝 붙어 때리는 격투가입니다. 「잡아 던지기」로 적을 붙잡아 뒤로 메어칩니다.' },
+      { category: '신규', text: '새 영웅 엑스마키나: 우리 편을 고치고 지키는 수호 전사입니다. 「강림」으로 하늘에서 내려와 싸움을 엽니다.' },
+      { category: '신규', text: '새 영웅 브란: 거신을 타고 앞에 서는 가장 단단한 영웅입니다. 「무쇠 어미 폭주」 동안 몸집이 커집니다.' },
+      { category: '밸런스', text: '아홉 영웅의 체력과 공격력을 서로 맞게 조금씩 고쳤습니다.' },
+    ],
+  },
+  {
     version: '0.3.0', date: '2026-12-22', title: '창과 틈과 작살',
     changes: [
       { category: '신규', text: '새 영웅 케일: 긴 얼음 창으로 먼저 찌르는 앞줄 전사입니다. 「유성락」으로 하늘에서 내리꽂힙니다.' },

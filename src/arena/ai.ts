@@ -117,15 +117,15 @@ export function think(a: ArenaState, h: HeroSt): void {
   /* 4. 싸움: 이길 만하고, 적 포탑 아래로 끌려가지 않을 때 */
   const okAt = (p: Vec2) => { const t = enemyTowerAt(a, h, p, -20); return !t || shielded(a, h, t); };
   const prey = near.filter((f) => f.d < 430 && (okAt(f.u.pos) || (f === finish && hp > 0.6))).sort((p, q) => (p.u.hp + p.d * 1.6) - (q.u.hp + q.d * 1.6))[0];
-  const brave = power > danger * (h.def.melee ? 0.82 : 0.78) * K.brave || !!finish;
+  const brave = power > danger * (vanguard(h) ? 0.82 : 0.78) * K.brave || !!finish;
   if (prey) useSkills(a, h, u, near, false);
   if (prey && brave) {
     h.attack = true; h.focus = prey.u.uid;
     const want = u.stats.attackRange + prey.u.radius + u.radius;
-    if (h.def.melee || prey.d > want - 6) { if (prey.d > want * 0.8) go(prey.u.pos, 4); }
+    if (vanguard(h) || prey.d > want - 6) { if (prey.d > want * 0.8) go(prey.u.pos, 4); }
     else {
       // 멀리서 쏘는 영웅은 거리를 벌리며 옆걸음
-      const close = near[0], keep = h.def.range > 200 ? 170 : 110;
+      const close = near[0], keep = h.def.range > 200 ? 170 : vanguard(h) ? 0 : 110;
       if (close.d < keep) away(close.u.pos, 0.35);
       else { const w = Math.atan2(prey.u.pos.y - u.pos.y, prey.u.pos.x - u.pos.x) + Math.PI / 2 * br.strafe; h.move = { x: Math.cos(w) * 0.55, y: Math.sin(w) * 0.55 }; }
     }
@@ -155,7 +155,7 @@ export function think(a: ArenaState, h: HeroSt): void {
   }
   if (best) {
     h.attack = true; h.focus = best.uid;
-    if (!inReach(u, best)) go(best.pos); else if (!h.def.melee && dist(best.pos, u.pos) < 90) away(best.pos, 0.6);
+    if (!inReach(u, best)) go(best.pos); else if (!vanguard(h) && dist(best.pos, u.pos) < 90) away(best.pos, 0.6);
     sweep(a, h, u);
     return;
   }
@@ -163,7 +163,7 @@ export function think(a: ArenaState, h: HeroSt): void {
   /* 7. 줄 따라가기: 우리 병사 바로 뒤. 병사가 없으면 우리 포탑 앞에서 기다린다 */
   const mine = towersOf(a, side).map((t) => t.pos.x * dir);
   let front = (mine.length ? Math.max(...mine) : home.x * dir) + 90;
-  for (const m of a.b.units) if (m.side === side && soldier(kindOf(a, m))) front = Math.max(front, m.pos.x * dir - (h.def.melee ? 30 : 110));
+  for (const m of a.b.units) if (m.side === side && soldier(kindOf(a, m))) front = Math.max(front, m.pos.x * dir - (vanguard(h) ? 30 : 110));
   let gx = front * dir;
   // 병사 없이 적 포탑 앞을 어슬렁거리지 않는다
   for (const t of [...towersOf(a, foeSide), a.cores[foeSide]]) if (t.hp > 0 && !shielded(a, h, t)) { const lim = t.pos.x * dir - t.stats.attackRange - t.radius - 60; if (gx * dir > lim) gx = lim * dir; }
@@ -203,6 +203,8 @@ const lead = (a: ArenaState, t: UnitState, sec: number, miss: number): Vec2 => {
 };
 
 /** 적 영웅에게 스킬. 한 번 쓰면 잠깐 쉰다 */
+/** 앞줄에 서는 영웅: 근접이거나, 멀리 쏘아도 몸이 아주 단단한 영웅(브란) */
+const vanguard = (h: HeroSt): boolean => h.def.melee || h.def.hp >= 1200;
 function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: HeroSt; u: UnitState; d: number }>, fleeing: boolean): void {
   const b = a.b, br = h.brain, K = skillOf(a, h);
   if (b.time < br.castAt || !near.length) return;
@@ -211,13 +213,14 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
   for (const i of [3, 0, 1, 2]) {
     if (!canCast(a, h, i)) continue;
     const s = h.def.skills[i];
-    const hit = near.filter((f) => f.d < s.range + (s.aim === 'point' ? s.size * 0.5 : 0));
+    const hit = s.use === 'buff' ? near : near.filter((f) => f.d < Math.max(s.range, s.use === 'mass' ? 200 : 0) + (s.aim === 'point' ? s.size * 0.5 : 0));
     if (!hit.length) continue;
     const t = weak.find((f) => hit.includes(f)) ?? hit[0];
     const thin = t.u.hp / t.u.stats.maxHp;
     switch (s.use) {
-      case 'mass': if (hit.filter((f) => f.d < s.range * 0.75).length < (thin < 0.5 ? 1 : 2)) continue; break;
+      case 'mass': if (hit.filter((f) => f.d < Math.max(160, s.range * 0.75)).length < (thin < 0.5 ? 1 : 2)) continue; break;
       case 'line': if (thin > 0.55 || fleeing || near[0].d < 160) continue; break;
+      case 'kill': if (thin > 0.65 || fleeing) continue; break;
       case 'call': if (t.d > 330) continue; break;
       case 'close': if (t.d > s.size * 0.85) continue; break;
       case 'aid': if (u.hp / u.stats.maxHp > 0.6) continue; break;
@@ -225,7 +228,7 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
       case 'dash': {
         if (fleeing) continue;
         // 뛰어드는 스킬은 끝낼 수 있거나 우리가 우세할 때만, 포탑 아래로는 안 뛴다
-        const good = thin < (h.def.melee ? 0.7 : 0.3) && u.hp / u.stats.maxHp > 0.45;
+        const good = thin < (vanguard(h) ? 0.7 : 0.3) && u.hp / u.stats.maxHp > 0.45;
         if (!good || t.d < 90 || enemyTowerAt(a, h, t.u.pos, 0)) continue;
         break;
       }

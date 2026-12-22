@@ -12,7 +12,7 @@ import { spawnUnit } from '../engine/spawn';
 import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, SoundKind, UnitState, Vec2 } from '../engine/types';
 import { HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type HeroKey } from './heroes';
 import { gearOf, itemById, nextBuy, priceOf, SELL, SLOTS, type Gear, type Item } from './items';
-import { updateRuns, useMove, type Run } from './moves';
+import { push, updateRuns, useMove, type Run } from './moves';
 import { BASE_NAME, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, CORE_POS, FOUNTAIN_R, MAP_H, MAP_W } from './map';
 
 export type Kind = 'hero' | 'melee' | 'ranged' | 'siege' | 'tower' | 'core' | 'wraith' | 'beast';
@@ -73,7 +73,7 @@ export interface HeroSt {
 
 export interface Boost { id: string; until: number; taken?: number; atk?: number; aspd?: number; speed?: number; steal?: number }
 /** 효과(원작 모양)에 딸린 아레나 정보 */
-interface FxInfo { hero: number; uid: number; dmg: number; slow?: number; slowFor?: number; stun?: number; /** 맞은 적이 드러나는 시간 */ show?: number; hit: Set<number>; next: number }
+interface FxInfo { hero: number; uid: number; dmg: number; slow?: number; slowFor?: number; stun?: number; /** 맞은 적이 드러나는 시간 */ show?: number; /** 맞은 적이 밀려나는 거리 */ push?: number; hit: Set<number>; next: number }
 interface Swing { at: number; uid: number; target: number; dmg: number }
 
 export interface Popup { pos: Vec2; text: string; tone: 'deal' | 'take' | 'gold' | 'heal'; at: number; big: boolean }
@@ -521,6 +521,7 @@ export function updateSwings(a: ArenaState): void {
     if (t && d2(t.pos, u.pos) < (reach(u, t) + 40) ** 2) {
       hurt(a, t, w.dmg, src);
       if (i.hero !== null && a.heroes[i.hero].def.key === 'halvar' && t.hp > 0) slow(a, t, 0.2, 1); // 케일의 창에 찔리면 느려진다
+      if (i.hero !== null && a.heroes[i.hero].def.key === 'zarkan' && ++a.heroes[i.hero].combo % 4 === 0 && t.hp > 0) { stun(a, t, 0.45); emit(b, 'ring', t.pos, '#ff4d5e', { life: 0.35, size: 50 }); } // 자르칸의 네 번째 주먹은 올려친다
       hitSound(b, def, pj.style, unitById.get(t.defId) ?? 'metal', t.pos, w.dmg); heavyMark(b, u, t, u.pos, w.dmg);
       emit(b, 'spark', t.pos, pj.color ?? '#ffb347', { count: 5, speed: 130, life: 0.25, size: 2.2 });
     } else emit(b, 'spark', tip, pj.color ?? '#ffb347', { count: 3, speed: 90, life: 0.2, size: 2 });
@@ -561,7 +562,7 @@ export function startFx(a: ArenaState, h: HeroSt, u: UnitState, effect: Effect, 
     ...(more.follow ? { fromUid: u.uid } : {}), ...(more.ult ? { ult: true as const, owner: 'player' as const } : {}),
   };
   a.b.effects.push(e);
-  a.fx.set(e.id, { hero: h.id, uid: u.uid, dmg: more.dmg ?? 0, slow: more.slow, slowFor: more.slowFor, stun: more.stun, show: more.show, hit: new Set(), next: 0 });
+  a.fx.set(e.id, { hero: h.id, uid: u.uid, dmg: more.dmg ?? 0, slow: more.slow, slowFor: more.slowFor, stun: more.stun, show: more.show, push: more.push, hit: new Set(), next: 0 });
   return e;
 }
 
@@ -665,7 +666,7 @@ export function updateFx(a: ArenaState, dt: number): void {
     if (!x) { e.done = true; continue; }
     e.elapsed += dt;
     const h = a.heroes[x.hero], from: HitFrom = { hero: x.hero, uid: x.uid };
-    const mark = (u: UnitState) => { if (x.show) a.info.get(u.uid)!.shownUntil = b.time + x.show; if (x.stun) stun(a, u, x.stun); else if (x.slow) slow(a, u, x.slow, x.slowFor ?? 1); };
+    const mark = (u: UnitState) => { if (x.push) push(a, u, e.pos, x.push); if (x.show) a.info.get(u.uid)!.shownUntil = b.time + x.show; if (x.stun) stun(a, u, x.stun); else if (x.slow) slow(a, u, x.slow, x.slowFor ?? 1); };
     if (e.fromUid !== undefined) { const o = unitOf(a, e.fromUid); if (o) { e.pos.x = o.pos.x; e.pos.y = o.pos.y; } else { e.done = true; continue; } }
     if (k.kind === 'damageArea') {
       if (e.elapsed < (k.delay ?? 0)) continue;

@@ -2,12 +2,12 @@
  * 아레나 영웅 (1단계: 벨로 · 레녹스 · 카론).
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran';
 /**
  * 컴퓨터가 스킬을 쓰는 때: poke 닿으면 · hold 묶기(병사에게는 아낀다) · close 바로 곁 · dash 끝낼 수 있을 때 뛰어들고 쫓기면 달아난다
- * · mass 둘 넘게 모였거나 약해졌을 때 · line 멀리 있거나 약해졌을 때 · call 곁에 있을 때 · buff 싸움이 붙을 때 · aid 다쳤을 때
+ * · mass 둘 넘게 모였거나 약해졌을 때 · line 멀리 있거나 약해졌을 때 · kill 한 방에 끝낼 만할 때 · call 곁에 있을 때 · buff 싸움이 붙을 때 · aid 다쳤을 때
  */
-export type Use = 'poke' | 'hold' | 'close' | 'dash' | 'mass' | 'line' | 'call' | 'buff' | 'aid';
+export type Use = 'poke' | 'hold' | 'close' | 'dash' | 'mass' | 'line' | 'kill' | 'call' | 'buff' | 'aid';
 /** 조준 방식: self 제자리 · point 땅 한 곳 · dir 한 방향 */
 export type Aim = 'self' | 'point' | 'dir';
 
@@ -64,7 +64,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   velo: {
     key: 'velo', unitId: 'vlo_knight', name: '벨로', role: '근접 전사', color: '#ffb347',
     blurb: '달군 대검으로 앞쪽을 휩쓸고, 벤 만큼 체력을 되찾습니다. 파고들어 싸우는 영웅입니다.',
-    melee: true, hp: 1050, hpUp: 116, atk: 70, atkUp: 6.5, armor: 34, armorUp: 4, speed: 128, range: 66, atkCd: 0.95, lifesteal: 0.12, splash: 0, body: 10,
+    melee: true, hp: 1050, hpUp: 117, atk: 71, atkUp: 6.5, armor: 34, armorUp: 4, speed: 128, range: 66, atkCd: 0.95, lifesteal: 0.12, splash: 0, body: 10,
     skills: [
       { id: 'leap', use: 'dash', icon: 'vlo_leap', name: '돌진 내려찍기', desc: '고른 자리로 뛰어들어 내려찍고, 맞은 적을 1초 동안 느리게 합니다.', aim: 'point', range: 260, size: 95, cd: 11, dmg: 119 },
       { id: 'spin', use: 'close', icon: 'vlo_spin', name: '회전 베기', desc: '3초 동안 움직이며 둘레를 베고, 그동안 받는 피해가 25% 줄어듭니다.', aim: 'self', range: 100, size: 100, cd: 12, dmg: 25, hits: 10 },
@@ -86,7 +86,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   charon: {
     key: 'charon', unitId: 'cha_hero', name: '카론', role: '전선 제어', color: '#c4b8e8',
     blurb: '넋의 거인. 단단한 몸으로 앞에 서서 적을 묶고, 쓰러진 병사의 넋을 다시 일으킵니다.',
-    melee: false, hp: 1110, hpUp: 122, atk: 57, atkUp: 5, armor: 36, armorUp: 4, speed: 116, range: 165, atkCd: 1.15, lifesteal: 0, splash: 48, body: 12,
+    melee: false, hp: 1090, hpUp: 120, atk: 56, atkUp: 4.9, armor: 36, armorUp: 4, speed: 116, range: 165, atkCd: 1.15, lifesteal: 0, splash: 48, body: 12,
     skills: [
       { id: 'toll', icon: 'cha_toll', name: '조종 울림', desc: '고른 자리에 넋의 종소리를 내리꽂습니다.', aim: 'point', range: 320, size: 120, cd: 8.5, dmg: 126 },
       { id: 'chains', use: 'hold', icon: 'cha_chains', name: '넋 사슬', desc: '고른 자리의 적을 1.2초 동안 묶어 움직이지도 공격하지도 못하게 합니다.', aim: 'point', range: 290, size: 105, cd: 14, dmg: 75 },
@@ -97,7 +97,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   halvar: {
     key: 'halvar', unitId: 'hlv_hero', name: '케일', role: '창 전사', color: '#7fb0ff',
     blurb: '긴 얼음 창으로 칼보다 먼저 찌르고, 찔린 적을 느리게 합니다. 뛰어들어 여럿을 얼리는 앞줄 영웅입니다.',
-    melee: true, hp: 1110, hpUp: 123, atk: 67, atkUp: 6, armor: 36, armorUp: 4, speed: 126, range: 84, atkCd: 0.95, lifesteal: 0.06, splash: 0, body: 10,
+    melee: true, hp: 1095, hpUp: 121, atk: 66, atkUp: 6, armor: 36, armorUp: 4, speed: 126, range: 84, atkCd: 0.95, lifesteal: 0.06, splash: 0, body: 10,
     skills: [
       { id: 'throw', icon: 'hlv_throw', name: '빙창 투척', desc: '얼음 창을 던져 길 위의 적을 모두 꿰뚫고, 1.5초 동안 느리게 합니다.', aim: 'dir', range: 400, size: 60, cd: 8, dmg: 122 },
       { id: 'sweep', use: 'close', icon: 'hlv_sweep', name: '서리 휩쓸기', desc: '창대로 둘레를 크게 휩쓸어 맞은 적을 0.9초 동안 얼립니다.', aim: 'self', range: 120, size: 120, cd: 13, dmg: 90 },
@@ -119,12 +119,45 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   teres: {
     key: 'teres', unitId: 'tr_hero', name: '테레스', role: '저격수', color: '#8fe0cf',
     blurb: '뼈 작살을 누구보다 멀리 던집니다. 같은 적을 이어 맞힐수록 피해가 8%씩, 40%까지 늘어납니다.',
-    melee: false, hp: 880, hpUp: 92, atk: 92, atkUp: 9, armor: 24, armorUp: 3.2, speed: 122, range: 250, atkCd: 1.3, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 880, hpUp: 92, atk: 89, atkUp: 8.7, armor: 24, armorUp: 3.2, speed: 122, range: 250, atkCd: 1.3, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'harpoon', use: 'hold', icon: 'tr_harpoon', name: '작살 꿰기', desc: '밧줄 달린 작살로 처음 맞은 적을 앞까지 끌어당겨 0.7초 동안 묶습니다.', aim: 'dir', range: 380, size: 44, cd: 13, dmg: 100 },
       { id: 'scatter', icon: 'tr_scatter', name: '뼈 산탄', desc: '앞쪽 부채꼴로 뼈 조각을 흩뿌려 맞은 적을 밀어냅니다. 파고든 적을 떼어 낼 때 좋습니다.', aim: 'dir', range: 240, size: 35, cone: true, cd: 9, dmg: 118 },
       { id: 'tremor', icon: 'tr_tremor', name: '땅울림 경보', desc: '넓은 자리의 땅을 울려 2.5초 동안 느리게 합니다. 풀숲에 숨은 적도 5초 동안 드러납니다.', aim: 'point', range: 420, size: 170, cd: 14, dmg: 60 },
       { id: 'abyss', use: 'line', icon: 'ult_teres', name: '천 길 아래의 화살', desc: '1.3초 동안 멈춰 겨눈 뒤 맵 끝까지 꿰뚫는 한 발을 쏩니다. 겨누다가 묶이면 끊깁니다.', aim: 'dir', range: 1200, size: 70, cd: 75, dmg: 330 },
+    ],
+  },
+  zarkan: {
+    key: 'zarkan', unitId: 'zrk_hero', name: '자르칸', role: '격투가', color: '#ff4d5e',
+    blurb: '맨주먹으로 바짝 붙어 싸웁니다. 네 번째 주먹마다 적을 올려쳐 잠깐 멈추고, 때린 만큼 버팁니다.',
+    melee: true, hp: 1140, hpUp: 128, atk: 59, atkUp: 6.1, armor: 35, armorUp: 4.1, speed: 134, range: 62, atkCd: 0.6, lifesteal: 0.1, splash: 0, body: 10,
+    skills: [
+      { id: 'palm', icon: 'zrk_palm', name: '장풍', desc: '넓은 바람을 내질러 길 위의 적을 맞히고 멀리 밀어냅니다.', aim: 'dir', range: 270, size: 110, cd: 8, dmg: 125 },
+      { id: 'grab', use: 'dash', icon: 'zrk_stomp', name: '잡아 던지기', desc: '고른 자리로 뛰어들어 가장 가까운 적을 붙잡고, 달려온 쪽으로 메어쳐 0.9초 동안 묶습니다.', aim: 'point', range: 260, size: 70, cd: 13, dmg: 120 },
+      { id: 'boil', use: 'buff', icon: 'zrk_boil', name: '끓는 피', desc: '6초 동안 공격 속도가 40%, 흡혈이 12%, 이동 속도가 12% 늘어납니다.', aim: 'self', range: 0, size: 60, cd: 16, dmg: 0 },
+      { id: 'heart', use: 'kill', icon: 'ult_zarkan', name: '대맥동', desc: '0.9초 동안 기를 모아 한 적에게 온 힘을 꽂고 둘레까지 터뜨립니다. 모으는 동안 받는 피해가 절반이며, 준 피해의 30%를 회복합니다.', aim: 'point', range: 240, size: 170, cd: 70, dmg: 430 },
+    ],
+  },
+  exmachina: {
+    key: 'exmachina', unitId: 'exm_hero', name: '엑스마키나', role: '수호 전사', color: '#ffd77a',
+    blurb: '하늘에서 내려와 적을 심판하고 곁의 우리 편을 고칩니다. 함께 뭉쳐 싸울수록 강합니다.',
+    melee: true, hp: 1090, hpUp: 120, atk: 67, atkUp: 6, armor: 35, armorUp: 4, speed: 124, range: 74, atkCd: 1, lifesteal: 0.04, splash: 0, body: 11,
+    skills: [
+      { id: 'verdict', use: 'hold', icon: 'exm_verdict', name: '판결', desc: '고른 자리에 빛의 칼을 떨어뜨려 맞은 적을 0.6초 동안 묶습니다.', aim: 'point', range: 370, size: 78, cd: 9, dmg: 115 },
+      { id: 'sanctum', use: 'aid', icon: 'exm_sanctum', name: '성역', desc: '둘레의 우리 편과 자신의 체력을 채우고, 5초 동안 영웅이 받는 피해를 20% 줄입니다.', aim: 'self', range: 200, size: 200, cd: 16, dmg: 0 },
+      { id: 'descent', use: 'dash', icon: 'mech_exmachina', name: '강림', desc: '날아올라 고른 자리에 내려앉으며 둘레의 적을 밀어내고 0.6초 동안 묶습니다.', aim: 'point', range: 330, size: 110, cd: 15, dmg: 100 },
+      { id: 'genesis', use: 'mass', icon: 'ult_exmachina', name: '제네시스', desc: '3.6초 동안 하늘에 떠서 둘레의 적에게 빛기둥을 다섯 차례 내립니다. 끝나면 둘레의 우리 영웅이 체력의 20%를 되찾습니다.', aim: 'self', range: 400, size: 400, cd: 75, dmg: 92, hits: 5 },
+    ],
+  },
+  bran: {
+    key: 'bran', unitId: 'brn_colossus', name: '브란', role: '거신', color: '#e8b04a',
+    blurb: '고철 거신에 올라탄 가장 단단한 영웅입니다. 느리지만 포탄이 넓게 터지고, 앞에 서서 길을 엽니다.',
+    melee: false, hp: 1300, hpUp: 150, atk: 92, atkUp: 7.8, armor: 41, armorUp: 4.6, speed: 118, range: 175, atkCd: 1.2, lifesteal: 0, splash: 46, body: 16,
+    skills: [
+      { id: 'stomp', use: 'close', icon: 'brn_stomp', name: '내려찍기', desc: '발을 굴러 둘레의 적을 0.7초 동안 묶습니다.', aim: 'self', range: 130, size: 130, cd: 10, dmg: 118 },
+      { id: 'furnace', icon: 'brn_furnace', name: '용광로 분사', desc: '2초 동안 앞으로 쇳물을 뿜습니다. 뿜는 동안 걸음이 느려집니다.', aim: 'dir', range: 270, size: 76, cd: 9, dmg: 32, hits: 10 },
+      { id: 'overdrive', use: 'buff', icon: 'brn_overdrive', name: '과부하 가동', desc: '7초 동안 공격력이 25%, 이동 속도가 10% 늘고 받는 피해가 20% 줄어듭니다.', aim: 'self', range: 0, size: 70, cd: 18, dmg: 0 },
+      { id: 'rampage', use: 'mass', icon: 'mech_bran', name: '무쇠 어미 폭주', desc: '7초 동안 몸집이 커져 둘레의 적을 짓밟고 밀어냅니다. 받는 피해가 30% 줄고 걸음이 빨라집니다.', aim: 'self', range: 130, size: 130, cd: 75, dmg: 66, hits: 14 },
     ],
   },
 };

@@ -175,6 +175,19 @@ describe('아레나', () => {
     a.heroes[3].cds[3] = 0; run(a, 2); me.pos = { x: foe.pos.x - 420, y: 500 }; a.b.projectiles = []; const hp = me.hp; cast(a, a.heroes[3], 3, me.pos); run(a, 0.3); stun(a, foe, 0.5); run(a, 0.1); expect(a.runs.length).toBe(0); run(a, 1.5); expect(me.hp).toBeGreaterThanOrEqual(hp);
   });
 
+  it('잡아 던지기는 등 뒤로 메치고, 장풍은 밀고, 성역은 고치고, 폭주는 끝나면 몸집이 돌아온다', () => {
+    const at = (k: 'zarkan' | 'exmachina' | 'bran') => {
+      const a = createArena({ hero: k, seed: 33, teams: { player: [k, 'velo', 'charon'], enemy: ['velo', 'lennox', 'charon'] } }); idle(a);
+      const h = a.heroes[0], me = bodyOf(a, h)!, foe = bodyOf(a, a.heroes[3])!; h.level = 10;
+      me.pos = { x: 1100, y: 500 }; foe.pos = { x: 1300, y: 500 }; me.stats.maxHp = foe.stats.maxHp = 9000; me.hp = foe.hp = 5000; look(a);
+      return { a, h, me, foe };
+    };
+    const z = at('zarkan'); cast(z.a, z.h, 1, z.foe.pos); expect(z.foe.pos.x).toBeLessThan(z.me.pos.x);
+    const w = at('zarkan'); cast(w.a, w.h, 0, w.foe.pos); run(w.a, 0.5); expect(w.foe.pos.x).toBeGreaterThan(1340);
+    const e = at('exmachina'); e.me.hp = 500; cast(e.a, e.h, 1, e.me.pos); expect(e.me.hp).toBeGreaterThan(650); expect(e.h.boosts[0].taken).toBe(0.2);
+    const g = at('bran'), r = g.me.radius; cast(g.a, g.h, 3, g.me.pos); expect(g.me.radius).toBeGreaterThan(r); run(g.a, 7.5); expect(g.me.radius).toBe(r);
+  });
+
   it('무작위 편성에는 앞줄과 먼 거리 영웅이 하나씩은 들고, 한 편에 같은 영웅이 없다', () => {
     for (let seed = 1; seed <= 40; seed++) for (const side of ['player', 'enemy'] as const) {
       const t = createArena({ hero: 'ion', seed }).heroes.filter((h) => h.side === side).map((h) => h.def);
