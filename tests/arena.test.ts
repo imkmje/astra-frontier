@@ -4,7 +4,7 @@ import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK } from '../src/arena/heroes';
 import { BUILD, ITEMS, itemById, nextBuy, priceOf } from '../src/arena/items';
 import { ARENA_CHANGELOG } from '../src/arena/version';
 import { ARENA_MISSION, BUSHES, CAMPS, CORE_POS, TOWER_POS, baseStage } from '../src/arena/map';
-import { bodyOf, buy, cast, give, guarded, hurt, look, recall, RECALL, seen, sell, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState } from '../src/arena/rules';
+import { bodyOf, buy, cast, give, guarded, hurt, look, recall, RECALL, seen, sell, stun, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState } from '../src/arena/rules';
 import { createArena, stepArena, towersLeft } from '../src/arena/sim';
 import { unitById } from '../src/data/registry';
 import { existsSync } from 'node:fs';
@@ -149,6 +149,37 @@ describe('아레나', () => {
   it('풀숲과 괴수 자리는 양쪽이 거울처럼 같다', () => {
     const W = ARENA_MISSION.map.width, has = (l: Array<{ x: number; y: number }>, p: { x: number; y: number }) => l.some((q) => q.x === W - p.x && q.y === p.y);
     expect(BUSHES.every((b) => has(BUSHES, b))).toBe(true); expect(CAMPS.every((c) => has(CAMPS.map((x) => x.pos), c.pos))).toBe(true);
+  });
+
+  it('모든 영웅: 스킬 넷이 다 나가고, 앞의 적 영웅에게 피해가 들어가고, 뒤에 남는 것이 없다', () => {
+    for (const k of HERO_KEYS) for (let n = 0; n < 4; n++) {
+      const a = createArena({ hero: k, seed: 31, teams: { player: [k, 'velo', 'charon'], enemy: ['velo', 'lennox', 'charon'] } }); idle(a);
+      const h = a.heroes[0], me = bodyOf(a, h)!, foe = bodyOf(a, a.heroes[3])!, s = h.def.skills[n];
+      expect(existsSync(`src/assets/icons/${s.icon}.webp`), s.icon).toBe(true);
+      h.level = 10; me.pos = { x: 1250, y: 500 }; foe.pos = { x: 1310, y: 500 }; me.stats.maxHp = me.hp = 9000; foe.stats.maxHp = foe.hp = 9000; look(a);
+      expect(cast(a, h, n, foe.pos), `${k} ${s.id}`).toBe(true); expect(cast(a, h, n, foe.pos)).toBe(false);
+      run(a, 6);
+      if (s.dmg) expect(foe.hp, `${k} ${s.id}`).toBeLessThan(8995);
+      run(a, 5);
+      expect(a.runs.length).toBe(0); expect(a.b.ultRuns?.length ?? 0).toBe(0); expect(inSky(a, me)).toBe(false); expect(h.boosts.length).toBe(0);
+    }
+  });
+
+  it('유성락은 떠 있는 동안 맞지 않고 내려앉아 얼린다. 천 길 아래의 화살은 묶이면 끊긴다', () => {
+    const a = createArena({ hero: 'halvar', seed: 32, teams: { player: ['halvar', 'velo', 'charon'], enemy: ['teres', 'lennox', 'charon'] } }); idle(a);
+    const h = a.heroes[0], me = bodyOf(a, h)!, foe = bodyOf(a, a.heroes[3])!; h.level = a.heroes[3].level = 10;
+    me.pos = { x: 1100, y: 500 }; foe.pos = { x: 1400, y: 500 }; me.stats.maxHp = me.hp = foe.stats.maxHp = foe.hp = 9000;
+    cast(a, h, 3, foe.pos); run(a, 0.5); expect(hurt(a, me, 100, from(3, null))).toBe(0);
+    cast(a, a.heroes[3], 3, me.pos); expect(a.runs.length).toBe(2);
+    run(a, 1.25); expect(me.pos.x).toBeGreaterThan(1380); expect(foe.hp).toBeLessThan(9000); expect(me.hp).toBe(me.stats.maxHp); // 화살은 이미 떠난 자리를 지난다
+    a.heroes[3].cds[3] = 0; run(a, 2); me.pos = { x: foe.pos.x - 420, y: 500 }; a.b.projectiles = []; const hp = me.hp; cast(a, a.heroes[3], 3, me.pos); run(a, 0.3); stun(a, foe, 0.5); run(a, 0.1); expect(a.runs.length).toBe(0); run(a, 1.5); expect(me.hp).toBeGreaterThanOrEqual(hp);
+  });
+
+  it('무작위 편성에는 앞줄과 먼 거리 영웅이 하나씩은 들고, 한 편에 같은 영웅이 없다', () => {
+    for (let seed = 1; seed <= 40; seed++) for (const side of ['player', 'enemy'] as const) {
+      const t = createArena({ hero: 'ion', seed }).heroes.filter((h) => h.side === side).map((h) => h.def);
+      expect(new Set(t).size).toBe(3); expect(t.some((d) => d.hp >= 1050)).toBe(true); expect(t.some((d) => !d.melee)).toBe(true);
+    }
   });
 
   it('아레나 판 번호는 새것이 앞이고 거꾸로 가지 않는다', () => {

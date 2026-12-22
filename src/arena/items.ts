@@ -65,6 +65,9 @@ export const BUILD: Record<HeroKey, string[]> = {
   velo: ['bloodsaw', 'gale', 'titanheart', 'starblade', 'bulwark', 'thornmail'],
   lennox: ['amplifier', 'gale', 'hourglass', 'piercer', 'repeater', 'bulwark'],
   charon: ['titanheart', 'gale', 'hourglass', 'amplifier', 'bulwark', 'thornmail'],
+  halvar: ['bloodsaw', 'gale', 'titanheart', 'hourglass', 'bulwark', 'thornmail'],
+  ion: ['bloodsaw', 'gale', 'starblade', 'piercer', 'repeater', 'bulwark'],
+  teres: ['starblade', 'gale', 'repeater', 'piercer', 'bloodsaw', 'bulwark'],
 };
 /** 다음에 살 것: 추천 완성품을 바로 살 수 있으면 그것, 아니면 모자란 재료. 다 갖췄으면 null */
 export function nextBuy(key: HeroKey, own: string[], gold: number): Item | null {

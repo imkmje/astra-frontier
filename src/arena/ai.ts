@@ -42,7 +42,7 @@ export function think(a: ArenaState, h: HeroSt): void {
   if (rand(b) < 0.12) br.strafe = -br.strafe;
   h.attack = false; h.focus = null; h.move = { x: 0, y: 0 };
   if (atFountain(a, h)) { autoBuy(a, h); br.shop = false; }
-  if (stunned(a, u) || inSky(a, u)) return;
+  if (stunned(a, u) || inSky(a, u) || b.time < h.holdUntil) return;
 
   const side = h.side, dir = dirOf(side), foeSide = other(side), hp = u.hp / u.stats.maxHp;
   const home = CORE_POS[side];
@@ -81,7 +81,7 @@ export function think(a: ArenaState, h: HeroSt): void {
     if (!chaser && !tower && dist(u.pos, home) > 700 && b.time - h.lastHurt > 2 && recall(a, h)) return;
     if (chaser && chaser.d < 300) {
       // 쫓기면 뛰어서 벗어나거나 묶는다
-      const esc = h.def.skills.findIndex((s) => s.id === 'dive' || s.id === 'leap');
+      const esc = h.def.skills.findIndex((s) => s.use === 'dash');
       if (esc >= 0 && canCast(a, h, esc)) cast(a, h, esc, { x: u.pos.x - dir * 300, y: u.pos.y + (LANE_Y - u.pos.y) * 0.3 });
       else useSkills(a, h, u, near, true);
     }
@@ -125,7 +125,7 @@ export function think(a: ArenaState, h: HeroSt): void {
     if (h.def.melee || prey.d > want - 6) { if (prey.d > want * 0.8) go(prey.u.pos, 4); }
     else {
       // 멀리서 쏘는 영웅은 거리를 벌리며 옆걸음
-      const close = near[0], keep = h.def.key === 'lennox' ? 170 : 110;
+      const close = near[0], keep = h.def.range > 200 ? 170 : 110;
       if (close.d < keep) away(close.u.pos, 0.35);
       else { const w = Math.atan2(prey.u.pos.y - u.pos.y, prey.u.pos.x - u.pos.x) + Math.PI / 2 * br.strafe; h.move = { x: Math.cos(w) * 0.55, y: Math.sin(w) * 0.55 }; }
     }
@@ -190,7 +190,7 @@ function hunt(a: ArenaState, h: HeroSt, u: UnitState, near: number, pals: number
   h.attack = true; h.focus = best.uid;
   if (!inReach(u, best)) go(best.pos, 4);
   if (a.b.time >= br.castAt) for (const i of [2, 0, 1]) {
-    const s = h.def.skills[i]; if (s.id === 'dive' || !canCast(a, h, i) || dist(best.pos, u.pos) > (s.aim === 'self' ? s.size : s.range)) continue;
+    const s = h.def.skills[i]; if (s.use === 'dash' || !canCast(a, h, i) || dist(best.pos, u.pos) > (s.aim === 'self' ? s.size : s.range)) continue;
     if (cast(a, h, i, best.pos)) { br.castAt = a.b.time + 1.2; break; }
   }
   return true;
@@ -214,14 +214,18 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     const hit = near.filter((f) => f.d < s.range + (s.aim === 'point' ? s.size * 0.5 : 0));
     if (!hit.length) continue;
     const t = weak.find((f) => hit.includes(f)) ?? hit[0];
-    switch (s.id) {
-      case 'brand': case 'sky': if (hit.filter((f) => f.d < s.range * 0.75).length < (t.u.hp / t.u.stats.maxHp < 0.5 ? 1 : 2)) continue; break;
-      case 'march': if (t.d > 330) continue; break;
-      case 'spin': if (t.d > 85) continue; break;
-      case 'leap': case 'dive': {
+    const thin = t.u.hp / t.u.stats.maxHp;
+    switch (s.use) {
+      case 'mass': if (hit.filter((f) => f.d < s.range * 0.75).length < (thin < 0.5 ? 1 : 2)) continue; break;
+      case 'line': if (thin > 0.55 || fleeing || near[0].d < 160) continue; break;
+      case 'call': if (t.d > 330) continue; break;
+      case 'close': if (t.d > s.size * 0.85) continue; break;
+      case 'aid': if (u.hp / u.stats.maxHp > 0.6) continue; break;
+      case 'buff': if (fleeing || t.d > u.stats.attackRange + 90) continue; break;
+      case 'dash': {
         if (fleeing) continue;
         // 뛰어드는 스킬은 끝낼 수 있거나 우리가 우세할 때만, 포탑 아래로는 안 뛴다
-        const good = t.u.hp / t.u.stats.maxHp < (s.id === 'leap' ? 0.7 : 0.3) && u.hp / u.stats.maxHp > 0.45;
+        const good = thin < (h.def.melee ? 0.7 : 0.3) && u.hp / u.stats.maxHp > 0.45;
         if (!good || t.d < 90 || enemyTowerAt(a, h, t.u.pos, 0)) continue;
         break;
       }
@@ -237,7 +241,7 @@ function sweep(a: ArenaState, h: HeroSt, u: UnitState): void {
   const mob = a.b.units.filter((m) => m.side !== h.side && m.hp > 0 && soldier(kindOf(a, m)) && seen(a, h.side, m));
   for (const i of [0, 1, 2]) {
     const s = h.def.skills[i];
-    if (!canCast(a, h, i) || s.id === 'leap' || s.id === 'dive' || s.id === 'chains') continue;
+    if (!canCast(a, h, i) || s.use === 'dash' || s.use === 'hold' || s.use === 'buff' || s.use === 'aid') continue;
     let best: UnitState | null = null, n = 2;
     if (s.aim === 'self') n = mob.filter((m) => dist(m.pos, u.pos) < s.size).length;
     else for (const c of mob) {

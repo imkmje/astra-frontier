@@ -24,9 +24,9 @@ ${CAMPS.map((c) => `<circle cx="${c.pos.x}" cy="${c.pos.y}" r="${c.kind === 'gia
 <g class="lb">${CAMPS.map((c) => c.kind === 'giant' ? `<text x="${c.pos.x}" y="${c.pos.y + 84}">${BEASTS.giant.name}</text>` : `<text x="${c.pos.x + (c.side === 'player' ? -38 : 38)}" y="${c.pos.y + 12}" style="text-anchor:${c.side === 'player' ? 'end' : 'start'}">${BEASTS[c.kind].name}</text>`).join('')}</g></svg>`;
 }
 
-const total = (s: ArenaSkill, l: number) => Math.round(s.dmg * (1 + 0.1 * (l - 1)));
+const total = (s: ArenaSkill, l: number): number => Math.round(s.dmg * (1 + 0.1 * (l - 1)));
 const skill = (s: ArenaSkill, i: number) => `<li>${icon(s.icon)}<div><h4>${e(s.name)}${i === 3 ? ' <small>궁극기</small>' : ''}</h4><p>${e(s.desc)}</p>
-<dl><div><dt>열리는 레벨</dt><dd>${UNLOCK[i]}</dd></div><div><dt>쓰는 법</dt><dd>${AIM[s.aim]}</dd></div><div><dt>대기</dt><dd>${s.cd}초</dd></div>${s.aim === 'self' ? '' : `<div><dt>거리</dt><dd>${s.range}</dd></div>`}<div><dt>${s.aim === 'dir' ? '폭' : '반지름'}</dt><dd>${s.size}</dd></div>
+<dl><div><dt>열리는 레벨</dt><dd>${UNLOCK[i]}</dd></div><div><dt>쓰는 법</dt><dd>${AIM[s.aim]}</dd></div><div><dt>대기</dt><dd>${s.cd}초</dd></div>${s.aim === 'self' ? '' : `<div><dt>거리</dt><dd>${s.range}</dd></div>`}<div><dt>${s.cone ? '벌어진 각도' : s.aim === 'dir' ? '폭' : '반지름'}</dt><dd>${s.cone ? `좌우 ${s.size}도` : s.size}</dd></div>
 ${s.dmg ? `<div><dt>피해 (레벨 ${LV.join(' / ')})</dt><dd>${LV.map((l) => total(s, l)).join(' / ')}${s.hits ? `, 최대 ${s.hits}번` : ''}</dd></div>` : ''}</dl></div></li>`;
 const hero = (h: ArenaHero, portrait: string) => `<article class="hero" id="hero-${h.key}" style="--h:${h.color}"><figure><img src="portraits/${portrait}.webp" alt="${e(h.name)} 초상" loading="lazy"></figure><div class="ab"><h3>${e(h.name)} <small>${e(h.role)}</small></h3><p>${e(h.blurb)}</p>
 ${table(['능력', ...LV.map((l) => `레벨 ${l}`)], [['체력', ...LV.map((l) => at(h.hp, h.hpUp, l))], ['공격력', ...LV.map((l) => at(h.atk, h.atkUp, l))], ['방어력', ...LV.map((l) => at(h.armor, h.armorUp, l))]]).replace(' class="stack"', '')}

@@ -3,7 +3,8 @@ import { createBattle, STEP } from '../engine/simulation';
 import { updateParticles } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
 import type { Side, UnitState, Vec2 } from '../engine/types';
-import { HERO_KEYS, type HeroKey } from './heroes';
+import { rand } from '../engine/rng';
+import { HEROES, HERO_KEYS, type HeroKey } from './heroes';
 import { ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, LANE_Y, MAP_H, MAP_W, TOWER_POS, dirOf } from './map';
 import { pickTarget, think } from './ai';
 import {
@@ -36,9 +37,16 @@ export function createArena(setup: ArenaSetup): ArenaState {
   b.units = []; b.skills = []; b.radio = []; b.sounds = []; b.buildable = [];
   b.modifiers = { player: [], allyAI: [], enemyAI: [], defense: [] };
   b.ult = undefined;
-  const a = { b, ctx, heroes: [], info: new Map(), fx: new Map(), swings: [], aggro: new Map(), fallen: [], popups: [], feed: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
-  const rest = HERO_KEYS.filter((k) => k !== setup.hero);
-  const team = (s: Side) => setup.teams?.[s] ?? [setup.hero, ...rest];
+  const a = { b, ctx, heroes: [], info: new Map(), fx: new Map(), swings: [], runs: [], aggro: new Map(), fallen: [], popups: [], feed: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
+  // 나머지 자리는 무작위. 앞에 설 영웅과 멀리서 싸울 영웅이 적어도 하나씩은 들게 한다
+  const draw = (first: HeroKey[]): HeroKey[] => {
+    for (let n = 0; ; n++) {
+      const pool = HERO_KEYS.filter((k) => !first.includes(k)), out = [...first];
+      while (out.length < 3) out.push(...pool.splice(Math.floor(rand(b) * pool.length), 1));
+      if (n > 20 || (out.some((k) => HEROES[k].hp >= 1050) && out.some((k) => !HEROES[k].melee))) return out;
+    }
+  };
+  const team = (s: Side) => setup.teams?.[s] ?? draw(s === 'player' ? [setup.hero] : []);
   a.heroes = team('player').map((k, i) => newHero(i, k, 'player', i === 0, i > 0 || !!setup.auto))
     .concat(team('enemy').map((k, i) => newHero(i + 3, k, 'enemy', false, true)));
   const cores = {} as ArenaState['cores'];
@@ -123,7 +131,7 @@ function heroStep(a: ArenaState, u: UnitState, dt: number): void {
   const h = heroOf(a, u), b = a.b;
   if (!h) return;
   u.vel.x = u.vel.y = 0;
-  if (stunned(a, u) || inSky(a, u) || a.winner) return;
+  if (stunned(a, u) || inSky(a, u) || a.winner || b.time < h.holdUntil) return;
   if (h.recallAt) { u.turretAngle = u.facing; return; }
   let mx = h.move.x, my = h.move.y;
   const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }

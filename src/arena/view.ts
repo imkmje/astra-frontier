@@ -241,6 +241,11 @@ export class ArenaView {
     const to = this.aimPoint()!;
     if (s.aim === 'point') { if (this.circle(to, s.size)) { g.fillStyle = fill; g.fill(); g.strokeStyle = line; g.lineWidth = 2.5; g.stroke(); } return; }
     const w = Math.atan2(to.y - u.pos.y, to.x - u.pos.x), c = Math.cos(w), n = Math.sin(w), k = s.size / 2, r = s.range;
+    if (s.cone) {
+      const half = s.size * Math.PI / 180, fan = Array.from({ length: 9 }, (_, i) => w - half + half * i / 4).map((q) => ({ x: u.pos.x + Math.cos(q) * r, y: u.pos.y + Math.sin(q) * r }));
+      if (this.poly([{ ...u.pos }, ...fan])) { g.fillStyle = fill; g.fill(); g.strokeStyle = line; g.lineWidth = 2.5; g.stroke(); }
+      return;
+    }
     if (this.poly([{ x: u.pos.x - n * k, y: u.pos.y + c * k }, { x: u.pos.x - n * k + c * r, y: u.pos.y + c * k + n * r }, { x: u.pos.x + n * k + c * r, y: u.pos.y - c * k + n * r }, { x: u.pos.x + n * k, y: u.pos.y - c * k }])) {
       g.fillStyle = fill; g.fill(); g.strokeStyle = line; g.lineWidth = 2.5; g.stroke();
     }

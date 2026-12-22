@@ -3,6 +3,15 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '0.3.0', date: '2026-12-22', title: '창과 틈과 작살',
+    changes: [
+      { category: '신규', text: '새 영웅 케일: 긴 얼음 창으로 먼저 찌르는 앞줄 전사입니다. 「유성락」으로 하늘에서 내리꽂힙니다.' },
+      { category: '신규', text: '새 영웅 이온: 공간을 건너뛰어 약한 적부터 베는 암살자입니다. 「위상 폭풍」 동안에는 공격받지 않습니다.' },
+      { category: '신규', text: '새 영웅 테레스: 누구보다 멀리 작살을 던지는 저격수입니다. 「땅울림 경보」로 풀숲에 숨은 적을 드러냅니다.' },
+      { category: '변경', text: '함께 싸울 우리 편 둘과 적 셋이 판마다 무작위로 정해집니다. 앞에 설 영웅과 멀리서 싸울 영웅은 늘 하나 넘게 들어갑니다.' },
+    ],
+  },
+  {
     version: '0.2.0', date: '2026-12-22', title: '숨고, 사고, 사냥하고',
     changes: [
       { category: '신규', text: '풀숲과 시야: 우리 편이 보지 못하는 적은 화면과 지도에서 사라집니다. 풀숲에 들어가면 바로 곁에 오거나 같은 풀숲에 든 적에게만 보이고, 공격하면 잠깐 드러납니다.' },
