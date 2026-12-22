@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.46.1',
+    date: '2026-12-22',
+    kind: 'patch',
+    title: '걸어 다니는 고목 공격 동작 고침',
+    changes: [
+      { category: '수정', text: '루엔의 「걸어 다니는 고목」이 때릴 때 팔은 가만히 있고 몸만 뒤로 젖혀지던 것을 고쳤습니다. 이제 팔을 높이 감았다가 앞을 크게 쓸어 내립니다. 서 있을 때는 천천히 숨을 쉽니다.' },
+    ],
+  },
+  {
     version: '5.46.0',
     date: '2026-12-22',
     kind: 'minor',

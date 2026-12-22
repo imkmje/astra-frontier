@@ -9,7 +9,7 @@
  * 앞이 +x, 위가 +y. ph: 0~1 걷기 위상, 음수 = 서 있기. 자세가 바뀌어도 부품 수·꼭짓점 수는 늘 같다.
  */
 import * as THREE from 'three';
-import { bumpy } from '../frontierModels';
+import { ATTACK_POSE, IDLE_POSE, bumpy, idlePhase, swingAt } from '../frontierModels';
 import { hull, joint, kitMat, lit, mesh, prism, tube } from '../shapeKit';
 import { TAU, V, arm, bobOf, legs, oval, upperBody, w2 } from '../trooperKit';
 import { step } from '../shapeKit';
@@ -225,9 +225,34 @@ function rootBundle(g: THREE.Object3D, a: THREE.Vector3, b: THREE.Vector3, r: nu
     g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 8, r * 0.55, 6), k % 2 ? m2 : m1));
   }
 }
+/** 굽은 팔·손가락 관: 둘레의 방향을 n 에 맞춰 고정한다 (TubeGeometry 는 자세마다 둘레가 돌아가, 자세를 섞을 때 팔이 꼬이거나 가늘어진다) */
+function limbGeo(pts: THREE.Vector3[], r: number, n: THREE.Vector3, segs = 8, radial = 8): THREE.BufferGeometry {
+  const geo = new THREE.CylinderGeometry(1, 1, 1, radial, segs, false), p = geo.attributes.position as THREE.BufferAttribute;
+  const curve = new THREE.CatmullRomCurve3(pts), v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    const u = Math.min(1, Math.max(0, p.getY(i) + 0.5)), t = curve.getTangent(u);
+    const a = n.clone().addScaledVector(t, -n.dot(t)).normalize(), b = a.clone().cross(t);
+    v.copy(curve.getPoint(u)).addScaledVector(a, p.getX(i) * r).addScaledVector(b, p.getZ(i) * r);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  geo.computeVertexNormals(); return geo;
+}
+/** 후려치기 여섯 단계의 손 자리 [오른손(후려치는 팔), 왼손(균형)] 과 몸의 숙임·비틂.
+ *  팔을 어깨 뒤로 높이 감았다가 → 앞을 비스듬히 쓸어내려 → 반대쪽 무릎 앞까지 넘긴다. 발은 땅을 움켜쥔 채 움직이지 않는다 */
+const AN_HIT: Array<{ hit: [number, number, number]; off: [number, number, number]; lean: number; yaw: number }> = [
+  { hit: [-0.55, 2.95, 1.0], off: [0.75, 1.35, -0.7], lean: 0.08, yaw: -0.5 },
+  { hit: [0.6, 2.95, 0.95], off: [0.45, 1.1, -0.9], lean: -0.16, yaw: -0.05 },
+  { hit: [1.35, 1.25, 0.35], off: [-0.1, 1.0, -1.0], lean: -0.36, yaw: 0.35 },
+  { hit: [1.05, 0.8, -0.45], off: [-0.35, 1.05, -0.95], lean: -0.34, yaw: 0.55 },
+  { hit: [1.0, 0.8, -0.4], off: [-0.3, 1.0, -0.95], lean: -0.3, yaw: 0.5 },
+  { hit: [1.0, 0.8, -0.4], off: [-0.3, 1.0, -0.95], lean: -0.3, yaw: 0.5 },
+];
 function ancient(ph: number): THREE.Group {
   const g = new THREE.Group(), K = ruKit(), walk = walking(ph);
-  const bob = bobOf(ph, 0.04), hipY = AN.hipY + bob;
+  const hitting = ph >= ATTACK_POSE && ph < IDLE_POSE, S0 = hitting ? swingAt(ph - ATTACK_POSE) : null;
+  const A = hitting ? AN_HIT[Math.min(5, Math.max(0, Math.round((ph - ATTACK_POSE) * 6)))] : null;
+  const go = S0 ? 1 - S0.rest : 0, it = idlePhase(ph), br = it >= 0 ? Math.sin(it) : 0;   // go: 공격 자세의 세기(거둘수록 0) · br: 숨
+  const bob = S0 ? -0.13 * S0.lunge * go : it >= 0 ? 0.012 * br : bobOf(ph, 0.04), hipY = AN.hipY + bob;
   // 다리: 엉덩이 → 무릎 → 발목을 뿌리 세 가닥이 감아 잇고, 발은 뿌리 여섯 갈래가 땅을 움켜쥔다
   for (const k of [-1, 1]) {
     const [dx, upY] = step(ph, k > 0 ? 0 : 0.5, AN.stride, AN.lift, AN.duty);
@@ -245,7 +270,8 @@ function ancient(ph: number): THREE.Group {
       g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([ankle.clone().add(V(0, -0.02, 0)), mid, tip]), 6, 0.05, 5), i % 2 ? K.bark2 : K.bark));
     }
   }
-  const up = upperBody(g, ph, hipY, -0.1, 0.05);
+  const up = upperBody(g, ph, hipY, -0.1 + (A ? (A.lean + 0.1) * go : 0.014 * br), 0.05);
+  if (A) { up.rotation.y = A.yaw * go; up.updateMatrixWorld(true); }
   // 줄기 몸: 위로 가늘어지며 비틀린 원통 (허리 0.5 → 목 0.3), 위 끝이 옹이 머리
   up.add(mesh(trunkGeo(0.5, 0.3, 1.55, 0.7, 9, 1.3), K.bark, 0, -0.15, 0));
   up.add(mesh(trunkGeo(0.3, 0.12, 0.5, 0.5, 7, 2.1, 14, 4), K.bark2, 0.05, 1.38, 0));                             // 머리 (줄기 끝 옹이)
@@ -281,18 +307,25 @@ function ancient(ph: number): THREE.Group {
   const sw = walk ? Math.sin(ph * TAU) : 0;
   for (const s of [-1, 1]) {
     const S = w2(up, 0.02, 1.25, s * 0.42);
-    const H = V(0.62 - s * sw * 0.18, 0.9 + bob, s * 0.82);
-    const el = joint(S, H, 0.62, 0.6, V(-0.6, -0.5, s));
+    const H = V(0.62 - s * sw * 0.18, 0.9 + bob + br * 0.02, s * 0.82), pole = V(-0.6, -0.5, s);
+    const reach = V(0.22, -0.32, 0), side = V(0, 0, s);                                                              // 손가락이 뻗는 쪽·벌어지는 쪽
+    if (A) {
+      H.lerp(V(...(s > 0 ? A.hit : A.off)), go);
+      if (s > 0) pole.lerp(V(-0.5, 0.25, 1), go);
+      const d = H.clone().sub(S); if (d.length() > 1.19) H.copy(S).addScaledVector(d.normalize(), 1.19);             // 팔 길이를 넘지 않게
+    }
+    const el = joint(S, H, 0.62, 0.6, pole), plane = H.clone().sub(S).cross(pole).normalize();
+    if (A && s > 0) { reach.lerp(H.clone().sub(el).normalize().multiplyScalar(0.44), go); side.lerp(plane.clone().multiplyScalar(-1), go).normalize(); }
     const bend = (a: THREE.Vector3, b: THREE.Vector3, k: number) => a.clone().lerp(b, 0.5).add(V(0, k, s * 0.05));
-    vine(g, K.bark, [S, bend(S, el, 0.06), el], 0.15, 8, 8);
-    vine(g, K.bark2, [el, bend(el, H, 0.05), H], 0.11, 8, 8);
+    g.add(mesh(limbGeo([S, bend(S, el, 0.06), el], 0.15, plane), K.bark));
+    g.add(mesh(limbGeo([el, bend(el, H, 0.05), H], 0.11, plane), K.bark2));
     g.add(mesh(lump(0.15, 0.13, 0.15, 50 + s, 0.22), K.bark, el.x - 0.04, el.y, el.z));                             // 팔꿈치 옹이
     g.add(mesh(lump(0.17, 0.13, 0.15, 54 + s, 0.22), K.bark, S.x, S.y + 0.04, S.z));                                // 어깨 옹이
     g.add(mesh(lump(0.12, 0.11, 0.12, 56 + s, 0.2), K.bark2, H.x, H.y, H.z));                                       // 손목 마디
     for (let i = 0; i < 3; i++) {
-      const tip = H.clone().add(V(0.22, -0.32, s * (i - 1) * 0.13));
-      const mid = H.clone().lerp(tip, 0.5).add(V(0.06, 0.03, s * (i - 1) * 0.03));
-      g.add(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([H, mid, tip]), 6, 0.04, 5), K.bark));
+      const tip = H.clone().add(reach).addScaledVector(side, (i - 1) * 0.13);
+      const mid = H.clone().lerp(tip, 0.5).add(V(0.06, 0.03, 0)).addScaledVector(side, (i - 1) * 0.03);
+      g.add(mesh(limbGeo([H, mid, tip], 0.04, side, 6, 5), K.bark));
     }
     tube(g, H, H.clone().add(V(0.18, 0.02, -s * 0.16)), 0.04, 0.015, K.bark2, 5);                                    // 엄지 가지
     tube(g, el, el.clone().add(V(-0.25, 0.32, s * 0.12)), 0.04, 0.012, K.bark2, 5);                                  // 팔꿈치에서 돋은 잔가지
