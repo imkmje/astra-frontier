@@ -3,6 +3,7 @@ import { createBattle, STEP } from '../engine/simulation';
 import { updateParticles } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
 import type { Side, UnitState, Vec2 } from '../engine/types';
+import { cue } from './audio';
 import { rand } from '../engine/rng';
 import { HEROES, HERO_KEYS, type HeroKey } from './heroes';
 import { ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, LANE_Y, MAP_H, MAP_W, TOWER_POS, dirOf } from './map';
@@ -37,7 +38,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   b.units = []; b.skills = []; b.radio = []; b.sounds = []; b.buildable = [];
   b.modifiers = { player: [], allyAI: [], enemyAI: [], defense: [] };
   b.ult = undefined;
-  const a = { b, ctx, heroes: [], info: new Map(), fx: new Map(), swings: [], runs: [], aggro: new Map(), fallen: [], popups: [], feed: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
+  const a = { b, ctx, heroes: [], info: new Map(), fx: new Map(), swings: [], runs: [], cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
   // 나머지 자리는 무작위. 앞에 설 영웅과 멀리서 싸울 영웅이 적어도 하나씩은 들게 한다
   const draw = (first: HeroKey[]): HeroKey[] => {
     for (let n = 0; ; n++) {
@@ -165,7 +166,7 @@ function camps(a: ArenaState): void {
         { hp: B.hp + B.hpMin * min, atk: B.atk * (1 + 0.05 * min), cd: B.cd, range: B.range, speed: 110, body: B.body });
       u.facing = u.turretAngle = Math.PI / 2;
     }
-    if (kind === 'giant') say(a, `${B.name}가 나타났습니다`, null);
+    if (kind === 'giant') { say(a, `${B.name}가 나타났습니다`, null); cue(a, 'giant'); }
   });
 }
 /** 괴수: 맞기 전에는 가만있고, 자리에서 멀어지면 돌아가 회복한다 */
@@ -241,6 +242,8 @@ function towerStep(a: ArenaState, u: UnitState): void {
       if (s < score) { score = s; t = e; }
     }
   }
+  // 포탑이 나를 노리기 시작하면 경고한다
+  if (t && t.uid !== u.targetUid && t.uid === a.heroes[0].uid) cue(a, 'aimed', undefined, true);
   u.targetUid = t?.uid ?? null;
   if (t) strike(a, u, t);
 }

@@ -11,6 +11,7 @@ import { rand } from '../engine/rng';
 import { spawnUnit } from '../engine/spawn';
 import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, SoundKind, UnitState, Vec2 } from '../engine/types';
 import { HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type HeroKey } from './heroes';
+import { cue, type Cue } from './audio';
 import { gearOf, itemById, nextBuy, priceOf, SELL, SLOTS, type Gear, type Item } from './items';
 import { push, updateRuns, useMove, type Run } from './moves';
 import { BASE_NAME, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, CORE_POS, FOUNTAIN_R, MAP_H, MAP_W } from './map';
@@ -99,6 +100,8 @@ export interface ArenaState {
   /** 그 편 눈에 보이는 상대편·괴수 uid (0.1초마다 다시 살핀다) */
   vis: Record<Side, Set<number>>; visAt: number;
   camps: Array<{ left: number; at: number }>;
+  /** 이번에 낼 아레나 소리 (화면이 꺼내 간다) */
+  cues: Cue[];
   /** 이어지는 궁극기 */
   runs: Run[];
   level: Level;
@@ -278,6 +281,7 @@ export function recall(a: ArenaState, h: HeroSt): boolean {
   const u = bodyOf(a, h);
   if (!u || a.winner || h.recallAt || stunned(a, u) || inSky(a, u) || atFountain(a, h) || a.b.time - h.lastHurt < 1) return false;
   h.recallAt = a.b.time + RECALL; h.attack = false;
+  if (h.me) cue(a, 'recall', u.pos, true);
   return true;
 }
 /** 괴수의 힘과 귀환을 시간에 맞춰 챙긴다 */
@@ -291,7 +295,7 @@ export function tend(a: ArenaState, h: HeroSt): void {
   if (!u || stunned(a, u) || h.attack || Math.hypot(h.move.x, h.move.y) > 0.08) { h.recallAt = 0; return; }
   if (rand(a.b) < 0.25) emit(a.b, 'ember', u.pos, h.def.color, { count: 2, speed: 40, life: 0.7, size: 2.4 });
   if (now < h.recallAt) return;
-  h.recallAt = 0;
+  h.recallAt = 0; if (h.me) cue(a, 'recallDone', undefined, true);
   emit(a.b, 'ring', u.pos, h.def.color, { life: 0.7, size: 70 });
   const c = CORE_POS[h.side]; u.pos = { x: c.x + (h.side === 'player' ? 1 : -1) * 120, y: c.y + (h.id % 3 - 1) * 70 };
   emit(a.b, 'ring', u.pos, h.def.color, { life: 0.8, size: 70 });
@@ -373,7 +377,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
     // 여럿이 나누면 한 사람 몫은 줄지만 합은 조금 는다
     const share = near.length ? i.xp * (1 + 0.25 * (near.length - 1)) / near.length : 0;
     for (const h of near) give(a, h, share, src === h ? i.gold : i.gold * 0.35);
-    if (src && src.side !== t.side) { src.cs++; if (src.me) pop(a, t.pos, `+${i.gold}`, 'gold'); }
+    if (src && src.side !== t.side) { src.cs++; if (src.me) { pop(a, t.pos, `+${i.gold}`, 'gold'); cue(a, 'gold', undefined, true); } }
     return;
   }
   if (i.kind === 'tower') {
@@ -401,15 +405,17 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   const killer = src ?? (recent.length ? a.heroes[recent[0][0]] : null);
   v.hurtBy.clear();
   const worth = Math.max(100, 190 + 22 * (v.level - (killer?.level ?? v.level)));
+  if (v.me) cue(a, 'myDeath', undefined, true);
   if (killer) {
     killer.kills++;
     const first = !a.firstBlood; a.firstBlood = true;
+    if (!v.me) cue(a, killer.me ? (first ? 'first' : 'kill') : v.side === 'enemy' ? 'allyKill' : 'allyDown', undefined, killer.me);
     give(a, killer, 60 + 22 * v.level, worth + (first ? 80 : 0));
     if (killer.me) pop(a, t.pos, `+${worth + (first ? 80 : 0)}`, 'gold', true);
     for (const [id] of recent) if (id !== killer.id) { a.heroes[id].assists++; give(a, a.heroes[id], 40 + 14 * v.level, worth * 0.5); }
     say(a, `${first ? '첫 처치! ' : ''}${tag(killer)} → ${tag(v)}`, killer.side);
-  } else say(a, `${tag(v)} 쓰러짐${from.uid !== null && a.info.get(from.uid)?.kind === 'tower' ? ' (포탑)' : ''}`, other(v.side));
-  sound(b, v.side === 'enemy' ? 'captureWin' : 'captureLose');
+  } else if (!v.me) cue(a, v.side === 'enemy' ? 'allyKill' : 'allyDown');
+  if (!killer) say(a, `${tag(v)} 쓰러짐${from.uid !== null && a.info.get(from.uid)?.kind === 'tower' ? ' (포탑)' : ''}`, other(v.side));
 }
 /** 괴수를 잡았다: 잡은 영웅이 보상을, 거수는 온 편이 */
 function slain(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null): void {
@@ -417,7 +423,7 @@ function slain(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null): vo
   if (--c.left <= 0) c.at = a.b.time + B.again;
   if (!src) return;
   const team = a.heroes.filter((h) => h.side === src.side);
-  if (kind === 'giant') { for (const h of team) give(a, h, i.xp, i.gold); say(a, `${src.side === 'player' ? '우리 편이' : '적이'} ${B.name}를 쓰러뜨렸습니다`, src.side); sound(a.b, src.side === 'player' ? 'captureWin' : 'captureLose'); explosionFx(a.b, t.pos, 140, '#c79bff'); }
+  if (kind === 'giant') { for (const h of team) give(a, h, i.xp, i.gold); say(a, `${src.side === 'player' ? '우리 편이' : '적이'} ${B.name}를 쓰러뜨렸습니다`, src.side); cue(a, src.side === 'player' ? 'giantWin' : 'giantLose'); explosionFx(a.b, t.pos, 140, '#c79bff'); }
   else {
     give(a, src, i.xp, i.gold);
     // 곁에서 거든 우리 편도 경험치를 조금 얻는다
@@ -521,7 +527,7 @@ export function updateSwings(a: ArenaState): void {
     if (t && d2(t.pos, u.pos) < (reach(u, t) + 40) ** 2) {
       hurt(a, t, w.dmg, src);
       if (i.hero !== null && a.heroes[i.hero].def.key === 'halvar' && t.hp > 0) slow(a, t, 0.2, 1); // 케일의 창에 찔리면 느려진다
-      if (i.hero !== null && a.heroes[i.hero].def.key === 'zarkan' && ++a.heroes[i.hero].combo % 4 === 0 && t.hp > 0) { stun(a, t, 0.45); emit(b, 'ring', t.pos, '#ff4d5e', { life: 0.35, size: 50 }); } // 자르칸의 네 번째 주먹은 올려친다
+      if (i.hero !== null && a.heroes[i.hero].def.key === 'zarkan' && ++a.heroes[i.hero].combo % 4 === 0 && t.hp > 0) { stun(a, t, 0.45); cue(a, 'uppercut', t.pos, a.heroes[i.hero].me); emit(b, 'ring', t.pos, '#ff4d5e', { life: 0.35, size: 50 }); } // 자르칸의 네 번째 주먹은 올려친다
       hitSound(b, def, pj.style, unitById.get(t.defId) ?? 'metal', t.pos, w.dmg); heavyMark(b, u, t, u.pos, w.dmg);
       emit(b, 'spark', t.pos, pj.color ?? '#ffb347', { count: 5, speed: 130, life: 0.25, size: 2.2 });
     } else emit(b, 'spark', tip, pj.color ?? '#ffb347', { count: 3, speed: 90, life: 0.2, size: 2 });
@@ -586,6 +592,39 @@ export function canCast(a: ArenaState, h: HeroSt, i: number): boolean {
 }
 
 /** 스킬을 쓴다. at 은 노린 땅 (self 는 무시) */
+/** 자동 조준: 가장 많이 맞는 자리나 방향을 고른다. 영웅은 병사 여섯 몫. 닿는 적이 없으면 가까운 적 쪽으로, 아무도 없으면 보는 쪽 */
+export function autoAim(a: ArenaState, h: HeroSt, i: number): Vec2 {
+  const u = bodyOf(a, h)!, s = h.def.skills[i], ahead = { x: u.pos.x + Math.cos(u.facing) * s.range * 0.8, y: u.pos.y + Math.sin(u.facing) * s.range * 0.8 };
+  if (s.aim === 'self') return ahead;
+  const foes = [...preyOf(a, h.side)].filter((e) => !guarded(a, e) && !inSky(a, e) && seen(a, h.side, e))
+    .map((e) => ({ x: e.pos.x + e.vel.x * 0.25, y: e.pos.y + e.vel.y * 0.25, r: e.radius, w: heroOf(a, e) ? 6 : kindOf(a, e) === 'beast' ? 0.9 : 1 }));
+  const far = (p: Vec2) => Math.hypot(p.x - u.pos.x, p.y - u.pos.y);
+  const spots: Vec2[] = foes.map((f) => ({ x: f.x, y: f.y }));
+  // 두 적의 가운데도 후보로 본다 (둘 다 자리 안에 들어올 때만)
+  if (s.aim === 'point') for (let p = 0; p < foes.length; p++) for (let q = p + 1; q < foes.length; q++) {
+    const f = foes[p], g = foes[q]; if (Math.hypot(f.x - g.x, f.y - g.y) < s.size * 2) spots.push({ x: (f.x + g.x) / 2, y: (f.y + g.y) / 2 });
+  }
+  let best: Vec2 | null = null, top = 0;
+  for (const p of spots) {
+    const l = far(p); if (l > s.range + (s.aim === 'point' ? s.size * 0.6 : 0)) continue;
+    // 사거리 끝을 조금 넘는 자리는 실제로 떨어질 곳으로 당겨 셈한다
+    const k = Math.min(1, s.range / Math.max(1, l)), c = { x: u.pos.x + (p.x - u.pos.x) * k, y: u.pos.y + (p.y - u.pos.y) * k }, dir = Math.atan2(p.y - u.pos.y, p.x - u.pos.x);
+    let v = 0;
+    for (const f of foes) {
+      const dx = f.x - u.pos.x, dy = f.y - u.pos.y, d = Math.hypot(dx, dy);
+      const off = Math.atan2(Math.sin(Math.atan2(dy, dx) - dir), Math.cos(Math.atan2(dy, dx) - dir));
+      const hit = s.aim === 'point' ? Math.hypot(f.x - c.x, f.y - c.y) <= s.size
+        : d <= s.range && (s.cone ? Math.abs(off) <= s.size * Math.PI / 180 : Math.abs(off) < Math.PI / 2 && Math.abs(Math.sin(off) * d) <= s.size / 2 + f.r * 0.5);
+      if (hit) v += f.w;
+    }
+    v -= l * 0.0005; // 같은 값이면 가까운 쪽
+    if (v > top) { top = v; best = c; }
+  }
+  if (best) return best;
+  // 뛰어드는 스킬은 달아날 때도 쓰므로 닿지 않는 적에게는 끌려가지 않는다
+  if (s.use !== 'dash') { const n = foes.filter((f) => far(f) < s.range + 350).sort((p, q) => far(p) - far(q))[0]; if (n) return { x: n.x, y: n.y }; }
+  return ahead;
+}
 export function cast(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   const u = bodyOf(a, h);
   if (!u || !canCast(a, h, i)) return false;
@@ -599,7 +638,8 @@ export function cast(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   h.cds[i] = sk.cd * (1 - h.gear.haste);
   h.recallAt = 0; a.info.get(u.uid)!.shownUntil = b.time + 1.5;
   u.cast = { id: i === 3 ? 'ult' : sk.icon, at: b.time };
-  if (i === 3) { sound(b, 'ult'); say(a, `${tag(h)}: ${sk.name}`, h.side); } else sound(b, 'skill', u.pos);
+  cue(a, `s:${sk.id}`, u.pos, h.me);
+  if (i === 3) { say(a, `${tag(h)}: ${sk.name}`, h.side); }
   switch (sk.id) {
     default: useMove(a, h, u, sk, p, dir, D); break;
     case 'leap': case 'dive': {
@@ -719,6 +759,7 @@ export function spawnHero(a: ArenaState, h: HeroSt): void {
   const u = addUnit(a, h.def.unitId, h.side, ctl, pos, { kind: 'hero', hero: h.id, armor: heroArmor(h), xp: 0, gold: 0, splash: h.def.splash },
     { hp: heroHp(h), atk: heroAtk(h), cd: h.def.atkCd, range: h.def.range, speed: h.def.speed, body: h.def.body });
   h.uid = u.uid; h.respawnAt = 0; h.hurtBy.clear(); h.brain.mode = 'lane';
+  if (h.me && a.b.time > 1) cue(a, 'respawn', undefined, true);
   if (h.me && a.b.heroes?.player) a.b.heroes.player.uid = u.uid;
   refreshHero(a, h);
   emit(a.b, 'ring', pos, h.def.color, { life: 0.8, size: 70 });

@@ -30,6 +30,8 @@ const DEFAULT_PREFS: SoundPrefs = { master: 0.8, sfx: 0.8, music: 0.45, muted: f
 
 export interface Listener { x: number; y: number; halfWidth: number }
 
+/** 아레나처럼 바깥에서 지은 소리. f: 녹음 파일 하나를 (이름, 때, 크기, 높이)로 겹친다 */
+export type Custom = (kit: AudioCtxKit, at: number, vol: number, f: (name: string, at: number, gain: number, rate: number) => void) => void;
 type Recipe = (a: AudioCtxKit, at: number, vol: number) => void;
 
 /** 종류별 동시 재생 제한: window 초 안에 max 번까지 */
@@ -52,7 +54,7 @@ const LIMIT: Record<SoundKind, { max: number; window: number }> = {
 
 /* ───────────── 합성 도구 ───────────── */
 
-class AudioCtxKit {
+export class AudioCtxKit {
   constructor(public ctx: AudioContext, public out: AudioNode, private noise: AudioBuffer) {}
 
   /** 소리 크기 봉투: 0 → peak (attack 초) → 0 (decay 초) */
@@ -432,6 +434,12 @@ class Sfx {
     }, 0, GLOBAL.has(kind));
   }
 
+  /** 바깥에서 지은 소리를 낸다. lead: 전장 소리에 묻히지 않게 (알림·내 영웅) */
+  custom(play: Custom, vol: number, pan: number, far: number, send: number, lead: boolean): void {
+    if (!this.kit || !this.ctx || this.prefs.muted || this.ctx.state !== 'running' || (!lead && !hasRoom(2, this.voices))) return;
+    this.route(pan, far, send, (kit, t, input) => play(kit, t, vol, (name, at, gain, rate) => { this.playFile(name, at, gain, rate, input); }), 0, lead);
+  }
+
   /** 5.57 맞는 소리 하나: 재질 녹음 + 무기 층 */
   playHit(h: HitSound, vol = 1, pan = 0, far = 0, delay = 0, lead?: boolean): void {
     if (!this.kit || !this.ctx || this.prefs.muted) return;
@@ -537,6 +545,8 @@ class Sfx {
     this.menu?.fadeOut();
   }
 
+  /** 배경음 빠르기 (1 이 보통). 판이 막바지로 갈 때 조금 당긴다 */
+  setTempo(rate: number): void { this.music?.setRate(rate); }
   /** 0~1: 전투가 격할수록 배경음이 조금 커진다 */
   setIntensity(x: number): void { this.music?.setLevel(BATTLE_LEVEL * (0.8 + 0.3 * Math.max(0, Math.min(1, x)))); }
 }
@@ -585,6 +595,7 @@ class Track {
     this.level = level;
     if (this.on) this.gain.gain.setTargetAtTime(level, this.ctx.currentTime, 1.5);
   }
+  setRate(rate: number): void { if (this.el.playbackRate !== rate) this.el.playbackRate = rate; }
   /** 재생이 막혀 있었으면 다시 건다 (손이 닿을 때 불린다) */
   resume(): void {
     if (this.on && this.el.paused) this.el.play().catch(() => { /* 아직 허락 전: 다음 터치에 다시 */ });

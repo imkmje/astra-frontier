@@ -1,0 +1,102 @@
+/**
+ * 아레나만의 소리: 영웅 스킬 36가지와 상황 알림.
+ * 본편 녹음 효과음(f)과 그 자리에서 합성한 소리(k)를 겹쳐 만든다. 새로 받아 온 소리는 없다.
+ * 규칙(rules.ts·moves.ts)은 cue() 로 이름만 적고, 화면(view.ts)이 playCues() 로 낸다.
+ */
+import { sfx, type Custom, type Listener } from '../audio/sfx';
+import type { Vec2 } from '../engine/types';
+
+export type CueId = 'gold' | 'kill' | 'first' | 'allyKill' | 'allyDown' | 'myDeath' | 'respawn' | 'recall' | 'recallDone' | 'aimed' | 'lowHp' | 'giant' | 'giantWin' | 'giantLose' | 'uppercut';
+export interface Cue { id: CueId | `s:${string}`; pos?: Vec2; /** 내 영웅의 소리: 더 또렷하게 */ mine?: boolean }
+export function cue(a: { cues: Cue[] }, id: Cue['id'], pos?: Vec2, mine?: boolean): void { if (a.cues.length < 32) a.cues.push({ id, pos: pos && { ...pos }, mine }); }
+
+interface Def { play: Custom; /** 잔향 0~1 */ send: number; /** 이 초 안에는 다시 내지 않는다 */ gap: number }
+const S = (play: Custom, send = 0.35, gap = 0.12): Def => ({ play, send, gap });
+
+export const SKILL_SOUND: Record<string, Def> = {
+  /* 벨로: 달군 쇠와 불 */
+  leap: S((k, t, v, f) => { f('swingHeavy', t, 0.5 * v, 0.85); f('flame', t + 0.1, 0.3 * v, 0.9); k.tone('sine', 120, 45, t + 0.4, 0.4, 0.4 * v); f('boomSmall', t + 0.4, 0.35 * v, 0.8); }),
+  spin: S((k, t, v, f) => { for (let i = 0; i < 4; i++) f('swingBlade', t + i * 0.28, 0.34 * v, 0.85 + i * 0.05); k.hiss('lowpass', 900, 1800, t, 1.1, 0.14 * v); }),
+  wave: S((k, t, v, f) => { f('slash', t, 0.45 * v, 0.85); f('flame', t + 0.05, 0.4 * v, 1.1); k.hiss('bandpass', 700, 2600, t, 0.4, 0.2 * v, 1.2); }),
+  brand: S((k, t, v, f) => { f('slash', t, 0.5 * v, 0.6); f('boomBig', t + 0.3, 0.5 * v, 0.75); f('flame', t + 0.35, 0.5 * v, 0.7); k.tone('sine', 70, 30, t + 0.3, 1.4, 0.6 * v); k.tone('sawtooth', 147, 110, t + 0.3, 1.1, 0.06 * v); }, 0.6),
+  /* 레녹스: 추진기와 광선 */
+  unibeam: S((k, t, v, f) => { k.tone('sawtooth', 110, 440, t, 0.25, 0.08 * v); k.tone('sine', 220, 208, t + 0.2, 1.3, 0.2 * v, undefined, 0.05); k.tone('sawtooth', 330, 322, t + 0.2, 1.3, 0.05 * v, undefined, 0.05); f('shotBeam', t + 0.2, 0.3 * v, 0.7); }),
+  swarm: S((k, t, v, f) => { for (let i = 0; i < 5; i++) f('shotMissile', t + i * 0.09, 0.22 * v, 0.95 + i * 0.06); k.hiss('bandpass', 600, 2200, t, 0.5, 0.12 * v, 1.5); }),
+  dive: S((k, t, v, f) => { f('thrust', t, 0.7 * v, 1.2); k.hiss('bandpass', 500, 3000, t, 0.35, 0.18 * v, 1.2); f('boomSmall', t + 0.42, 0.35 * v, 0.9); }),
+  sky: S((k, t, v, f) => { f('suitShift', t, 0.6 * v, 0.9); f('thrust', t + 0.12, 0.9 * v, 0.8); k.tone('sine', 60, 110, t + 0.1, 1.2, 0.4 * v, undefined, 0.2); k.arp('triangle', [330, 440, 660], t + 0.2, 0.12, 0.7, 0.08 * v); }, 0.6),
+  /* 카론: 종과 넋 */
+  toll: S((k, t, v) => { for (const [m, g] of [[1, 0.3], [2.01, 0.12], [2.76, 0.09], [5.4, 0.03]] as const) k.tone('sine', 196 * m, 195 * m, t, 1.6 / Math.sqrt(m), g * v); k.hiss('lowpass', 500, 120, t, 0.3, 0.2 * v); }, 0.7),
+  chains: S((k, t, v, f) => { for (let i = 0; i < 5; i++) f('hitMetal', t + i * 0.07, 0.26 * v, 0.7 + i * 0.07); k.tone('sawtooth', 90, 60, t, 0.5, 0.08 * v); }, 0.45),
+  ashfall: S((k, t, v, f) => { k.hiss('bandpass', 2400, 500, t, 0.9, 0.22 * v, 0.9); f('dieGhost', t, 0.32 * v, 0.7); k.tone('sine', 110, 70, t, 0.7, 0.25 * v); }, 0.6),
+  march: S((k, t, v, f) => { for (let i = 0; i < 3; i++) { k.tone('sine', 98, 97, t + i * 0.45, 1.5, 0.4 * v); k.tone('sine', 270, 268, t + i * 0.45, 0.9, 0.1 * v); } f('dieGhost', t + 0.2, 0.5 * v, 0.6); f('dieGhost', t + 0.7, 0.4 * v, 0.75); }, 0.8),
+  /* 케일: 얼음 */
+  throw: S((k, t, v, f) => { f('toss', t, 0.4 * v, 0.8); f('shotShard', t + 0.03, 0.28 * v, 0.9); k.tone('sine', 1900, 900, t, 0.3, 0.06 * v); }),
+  sweep: S((k, t, v, f) => { f('swingHeavy', t, 0.5 * v, 1); f('hitCrystalBig', t + 0.33, 0.36 * v, 0.9); k.hiss('highpass', 3500, 6000, t + 0.3, 0.45, 0.07 * v); }, 0.45),
+  charge: S((k, t, v, f) => { k.hiss('bandpass', 600, 3400, t, 0.35, 0.24 * v, 1.2); f('swingBlade', t, 0.4 * v, 0.9); f('hitCrystal', t + 0.12, 0.3 * v, 1.1); k.tone('sine', 140, 60, t + 0.1, 0.35, 0.3 * v); }),
+  meteor: S((k, t, v, f) => { f('thrust', t, 0.7 * v, 0.9); k.hiss('bandpass', 400, 3200, t, 0.7, 0.2 * v, 1); k.tone('sine', 1400, 180, t + 0.85, 0.85, 0.09 * v, undefined, 0.2); f('boomBig', t + 1.7, 0.8 * v, 0.8); f('dieCrystal', t + 1.72, 0.45 * v, 0.7); k.tone('sine', 70, 26, t + 1.7, 1.2, 0.7 * v); }, 0.65),
+  /* 이온: 틈이 찢긴다 */
+  slash: S((k, t, v, f) => { f('swingBlade', t, 0.45 * v, 1.2); k.tone('sawtooth', 2600, 320, t, 0.18, 0.09 * v); k.tone('sine', 520, 130, t, 0.3, 0.2 * v); }),
+  phase: S((k, t, v, f) => { k.tone('sine', 220, 1500, t, 0.16, 0.18 * v); k.tone('sine', 1500, 180, t + 0.16, 0.22, 0.16 * v); f('swingLight', t + 0.1, 0.4 * v, 1.3); }, 0.45),
+  fold: S((k, t, v, f) => { k.tone('triangle', 880, 110, t, 0.5, 0.18 * v, undefined, 0.03); k.tone('triangle', 886, 116, t, 0.5, 0.12 * v, undefined, 0.03); k.hiss('bandpass', 3000, 300, t, 0.45, 0.12 * v, 3); f('slash', t + 1.2, 0.45 * v, 1.2); }, 0.5),
+  storm: S((k, t, v, f) => { k.tone('sine', 110, 55, t, 0.9, 0.5 * v); k.tone('sawtooth', 220, 1760, t, 0.4, 0.07 * v); for (let i = 0; i < 11; i++) f('swingBlade', t + 0.2 + i * 0.25, 0.3 * v, 1.05 + (i % 3) * 0.14); }, 0.6),
+  /* 테레스: 뼈와 땅울림 */
+  harpoon: S((k, t, v, f) => { f('shotBow', t, 0.6 * v, 0.6); f('toss', t, 0.4 * v, 0.7); k.tone('triangle', 200, 90, t, 0.25, 0.3 * v); k.hiss('bandpass', 1400, 2600, t + 0.12, 0.3, 0.08 * v, 4); }),
+  scatter: S((k, t, v, f) => { for (let i = 0; i < 4; i++) f('dieWood', t + i * 0.03, 0.24 * v, 1.1 + i * 0.12); k.hiss('lowpass', 1500, 250, t, 0.25, 0.3 * v); k.tone('sine', 130, 50, t, 0.25, 0.35 * v); }),
+  tremor: S((k, t, v, f) => { for (let i = 0; i < 3; i++) k.tone('sine', 74 - i * 8, 34, t + i * 0.22, 0.45, (0.5 - i * 0.1) * v); f('drum', t, 0.6 * v, 0.7); f('hitStone', t + 0.1, 0.3 * v, 0.6); }, 0.6),
+  abyss: S((k, t, v, f) => { k.tone('sine', 55, 165, t, 1.3, 0.45 * v, undefined, 0.5); k.tone('triangle', 220, 660, t, 1.3, 0.07 * v, undefined, 0.6); f('shotSniper', t + 1.3, 0.75 * v, 0.6); f('boomSmall', t + 1.3, 0.5 * v, 0.6); k.tone('sine', 90, 28, t + 1.3, 1, 0.6 * v); }, 0.7),
+  /* 자르칸: 주먹과 심장 */
+  palm: S((k, t, v, f) => { f('swingHeavy', t, 0.6 * v, 0.9); k.hiss('lowpass', 2200, 260, t, 0.4, 0.4 * v); k.tone('sine', 150, 48, t, 0.3, 0.4 * v); }),
+  grab: S((k, t, v, f) => { f('swingLight', t, 0.45 * v, 0.8); f('layBlunt', t + 0.12, 0.8 * v, 0.8); f('hitFleshBig', t + 0.3, 0.55 * v, 0.8); k.tone('sine', 110, 38, t + 0.3, 0.35, 0.5 * v); }),
+  boil: S((k, t, v, f) => { for (const d of [0, 0.16, 0.5, 0.66]) k.tone('sine', 88, 44, t + d, 0.18, 0.5 * v); f('flame', t + 0.1, 0.3 * v, 0.8); k.tone('sawtooth', 82, 123, t, 0.8, 0.07 * v, undefined, 0.2); }),
+  heart: S((k, t, v, f) => { for (const [d, g] of [[0, 0.4], [0.13, 0.3], [0.42, 0.5], [0.53, 0.35], [0.75, 0.6]] as const) k.tone('sine', 84, 40, t + d, 0.16, g * v); f('boomBig', t + 0.9, 0.85 * v, 0.7); f('layBlunt', t + 0.9, 1 * v, 0.6); k.tone('sine', 66, 24, t + 0.9, 1.3, 0.75 * v); }, 0.65),
+  /* 엑스마키나: 맑은 화음 */
+  verdict: S((k, t, v, f) => { k.tone('sine', 1568, 392, t, 0.42, 0.12 * v); k.tone('triangle', 784, 784, t + 0.42, 0.7, 0.1 * v); f('hitMetalBig', t + 0.43, 0.36 * v, 1.2); k.tone('sine', 100, 40, t + 0.43, 0.4, 0.4 * v); }, 0.55),
+  sanctum: S((k, t, v) => { k.arp('sine', [523, 659, 784, 1047], t, 0.09, 1.1, 0.13 * v); k.tone('triangle', 262, 262, t, 1.4, 0.1 * v, undefined, 0.15); }, 0.75),
+  descent: S((k, t, v, f) => { f('swingHeavy', t, 0.5 * v, 0.7); k.tone('triangle', 392, 784, t, 0.6, 0.1 * v, undefined, 0.1); k.tone('sine', 1200, 200, t + 0.6, 0.45, 0.08 * v); f('boomSmall', t + 1.05, 0.4 * v, 0.8); }, 0.55),
+  genesis: S((k, t, v, f) => { for (const [n, d] of [[262, 0], [330, 0.05], [392, 0.1], [523, 0.15], [784, 0.2]] as const) { k.tone('triangle', n, n, t + d, 2.2, 0.075 * v, undefined, 0.3); k.tone('sine', n * 1.003, n, t + d, 2.2, 0.05 * v, undefined, 0.3); } k.tone('sine', 65, 65, t, 2, 0.4 * v, undefined, 0.3); f('swingHeavy', t, 0.4 * v, 0.6); }, 0.85),
+  /* 브란: 쇳덩이와 용광로 */
+  stomp: S((k, t, v, f) => { f('suitShift', t, 0.4 * v, 0.6); f('hitMetalBig', t + 0.28, 0.5 * v, 0.6); f('boomSmall', t + 0.28, 0.45 * v, 0.7); k.tone('sine', 84, 30, t + 0.28, 0.6, 0.6 * v); }, 0.45),
+  furnace: S((k, t, v, f) => { f('flame', t, 0.6 * v, 0.7); f('flame', t + 0.5, 0.55 * v, 0.75); f('flame', t + 1, 0.5 * v, 0.7); k.hiss('lowpass', 700, 1500, t, 1.8, 0.28 * v); k.tone('sawtooth', 62, 58, t, 1.7, 0.07 * v, undefined, 0.15); }),
+  overdrive: S((k, t, v, f) => { f('suitShift', t, 0.6 * v, 0.7); k.tone('sawtooth', 55, 165, t, 0.9, 0.12 * v, undefined, 0.1); k.tone('square', 110, 330, t + 0.1, 0.8, 0.03 * v, undefined, 0.1); k.hiss('highpass', 3000, 5200, t + 0.55, 0.5, 0.1 * v); }),
+  rampage: S((k, t, v, f) => { f('suitShift', t, 0.7 * v, 0.5); k.tone('sawtooth', 70, 140, t, 0.9, 0.14 * v, undefined, 0.1); k.tone('sawtooth', 71, 143, t, 0.9, 0.1 * v, undefined, 0.1); f('boomBig', t + 0.5, 0.7 * v, 0.65); f('hitMetalBig', t + 0.5, 0.5 * v, 0.5); k.tone('sine', 60, 24, t + 0.5, 1.2, 0.7 * v); }, 0.55),
+};
+
+export const CUE_SOUND: Record<CueId, Def> = {
+  gold: S((k, t, v) => { k.tone('sine', 1319, 1319, t, 0.07, 0.1 * v); k.tone('sine', 1976, 1976, t + 0.05, 0.16, 0.09 * v); }, 0.1, 0.06),
+  kill: S((k, t, v, f) => { f('duel', t, 0.35 * v, 1.2); k.arp('triangle', [392, 587, 784, 1175], t, 0.07, 0.35, 0.15 * v); k.tone('sine', 98, 49, t, 0.5, 0.45 * v); }, 0.45, 0.3),
+  first: S((k, t, v, f) => { f('duel', t, 0.4 * v, 1); k.arp('triangle', [392, 523, 659, 784, 1047], t, 0.08, 0.5, 0.15 * v); k.tone('sine', 131, 131, t + 0.4, 0.9, 0.3 * v); }, 0.6, 1),
+  allyKill: S((k, t, v) => k.arp('triangle', [523, 784], t, 0.09, 0.28, 0.11 * v), 0.3, 0.3),
+  allyDown: S((k, t, v) => k.arp('triangle', [440, 311], t, 0.12, 0.32, 0.11 * v), 0.3, 0.3),
+  myDeath: S((k, t, v) => { k.tone('sine', 196, 65, t, 1.1, 0.4 * v); k.arp('triangle', [392, 311, 233, 156], t, 0.16, 0.55, 0.11 * v); k.hiss('lowpass', 900, 100, t, 0.9, 0.22 * v); }, 0.6, 1),
+  respawn: S((k, t, v) => { k.tone('sine', 131, 262, t, 0.6, 0.25 * v, undefined, 0.1); k.arp('sine', [392, 523, 784], t + 0.1, 0.1, 0.5, 0.12 * v); }, 0.6, 1),
+  recall: S((k, t, v) => { k.tone('sine', 196, 392, t, 1.6, 0.16 * v, undefined, 0.4); k.tone('triangle', 294, 588, t, 1.6, 0.06 * v, undefined, 0.5); }, 0.6, 0.5),
+  recallDone: S((k, t, v) => { k.hiss('bandpass', 500, 4000, t, 0.35, 0.16 * v, 1.2); k.arp('sine', [587, 880, 1175], t + 0.08, 0.06, 0.45, 0.11 * v); }, 0.6, 0.5),
+  aimed: S((k, t, v) => { k.tone('square', 740, 740, t, 0.09, 0.05 * v); k.tone('square', 740, 740, t + 0.14, 0.09, 0.05 * v); k.tone('sine', 370, 370, t, 0.26, 0.14 * v); }, 0.1, 3),
+  lowHp: S((k, t, v) => { k.tone('sine', 82, 42, t, 0.16, 0.5 * v); k.tone('sine', 76, 40, t + 0.17, 0.18, 0.36 * v); k.tone('triangle', 164, 90, t, 0.1, 0.1 * v); }, 0.1, 0.9),
+  giant: S((k, t, v, f) => { f('dieBeast', t, 0.7 * v, 0.5); k.tone('sawtooth', 78, 52, t, 1.1, 0.12 * v, undefined, 0.15); f('drum', t, 0.6 * v, 0.7); }, 0.7, 2),
+  giantWin: S((k, t, v, f) => { f('drum', t, 0.6 * v, 0.8); k.arp('triangle', [330, 440, 554, 659], t, 0.1, 0.5, 0.14 * v); }, 0.5, 1),
+  giantLose: S((k, t, v, f) => { f('drum', t, 0.6 * v, 0.7); k.arp('triangle', [440, 370, 294], t, 0.13, 0.45, 0.12 * v); }, 0.5, 1),
+  uppercut: S((k, t, v, f) => { f('layBlunt', t, 0.7 * v, 0.8); k.tone('sine', 120, 260, t, 0.16, 0.25 * v); }, 0.2, 0.2),
+};
+
+const last = new Map<string, number>();
+/** 모인 소리를 낸다. 멀리서 난 것은 작고 먹먹하게, 화면 밖 멀리는 내지 않는다 */
+export function playCues(list: Cue[], at: Listener, now: number): void {
+  // 내 소리부터 자리를 차지한다
+  list.sort((p, q) => +!!q.mine - +!!p.mine);
+  for (const c of list) {
+    const skill = c.id.startsWith('s:'), d = skill ? SKILL_SOUND[c.id.slice(2)] : CUE_SOUND[c.id as CueId], key = c.id + (c.mine ? '!' : '');
+    if (!d) continue;
+    const before = last.get(key);
+    if (before !== undefined && now >= before && now - before < d.gap) continue;
+    let vol = c.mine || !skill ? 1 : 0.62, pan = 0, far = 0;
+    if (c.pos && !c.mine) {
+      const dx = c.pos.x - at.x, l = Math.hypot(dx, c.pos.y - at.y), R = at.halfWidth;
+      if (l > R) vol *= Math.max(0, 1 - (l - R) / (R * 1.2));
+      if (vol < 0.05) continue;
+      pan = Math.max(-1, Math.min(1, dx / R)) * 0.7; far = Math.min(1, l / (R * 2));
+    }
+    last.set(key, now);
+    sfx.custom(d.play, vol, pan, far, d.send, !!c.mine || !skill);
+  }
+}

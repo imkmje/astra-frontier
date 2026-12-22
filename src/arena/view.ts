@@ -9,11 +9,15 @@ import { loadGfx } from '../store/gfx';
 import { Citadel } from './citadel';
 import { Grass } from './grass';
 import { ARENA_MISSION, BASE_BREAKS, BUSHES, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
-import { STEP, THEME, stepArena } from './sim';
-import { bodyOf, canCast, cast, dist, guarded, heroOf, inSky, kindOf, preyOf, RECALL, recall, seen, stunned, unitOf, type ArenaState } from './rules';
+import { cue, playCues } from './audio';
+import { STEP, THEME, stepArena, towersLeft } from './sim';
+import { autoAim, bodyOf, canCast, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, stunned, unitOf, type ArenaState } from './rules';
 
-/** 화면 가로에 담을 전장 폭(지도 px). 너무 좁으면 적이 안 보이고 너무 넓으면 손가락보다 작다 */
-const VIEW_W = 1060;
+/** 화면 가로에 담을 전장 폭(지도 px). 너무 좁으면 적이 안 보이고 너무 넓으면 손가락보다 작다. 멈춤 창에서 고른다 */
+export const SIGHTS = { near: { name: '가까이', w: 1060 }, mid: { name: '보통', w: 1430 }, far: { name: '멀리', w: 1700 } } as const;
+export type Sight = keyof typeof SIGHTS;
+const SIGHT_KEY = 'astra-arena.sight';
+export const savedSight = (): Sight => { try { const v = localStorage.getItem(SIGHT_KEY); return v === 'near' || v === 'far' ? v : 'mid'; } catch { return 'mid'; } };
 const WILD = '#e6c15a', BLUE = '#58b7ff', RED = '#ff6a4d', MINE = '#7be08a';
 
 export interface AimInput { slot: number; x: number; y: number; cancel: boolean }
@@ -23,6 +27,9 @@ export class ArenaView {
   vp: Viewport = { width: 1, height: 1, dpr: 1 };
   overlay: RenderOverlay = { selected: new Set(), dragBox: null, aim: null, markers: [] };
   paused = false;
+  private sight: Sight = savedSight();
+  private span: number = SIGHTS[this.sight].w;
+  setSight(s: Sight): void { this.sight = s; try { localStorage.setItem(SIGHT_KEY, s); } catch { /* 이번만 */ } }
   aim: AimInput | null = null;
   /** 조이스틱·글쇠 (길이 0~1) */
   stick: Vec2 = { x: 0, y: 0 };
@@ -73,7 +80,7 @@ export class ArenaView {
     this.last = performance.now();
     const frame = (now: number) => {
       this.raf = requestAnimationFrame(frame);
-      if (now - this.last < 1000 / 64) return;
+      if (now - this.last < 1000 / 70) return;
       const dt = Math.min(0.1, (now - this.last) / 1000);
       this.last = now;
       this.tick(dt);
@@ -93,39 +100,69 @@ export class ArenaView {
     this.b3d?.resize(r.width, r.height, dpr);
   }
 
+  /** 작은 지도를 누르고 있으면 보는 자리 */
+  glance: Vec2 | null = null;
   private get mag(): number { return this.b3d?.viewMag ?? 1; }
-  private follow(k: number): void {
+  private follow(k: number, dt = 0): void {
     const me = bodyOf(this.a, this.a.heroes[0]);
     let to = me?.pos ?? { x: this.cam.x, y: this.cam.y };
+    // 쓰러져 기다리는 동안에는 조이스틱으로 전장을 둘러본다
+    if (!me && dt) to = { x: this.cam.x + this.stick.x * 950 * dt / k, y: this.cam.y + this.stick.y * 950 * dt / k };
+    if (this.glance) to = this.glance;
     // 끝난 뒤에는 무너진 핵을 비춘다
     if (this.a.winner) to = this.a.cores[this.a.winner === 'player' ? 'enemy' : 'player'].pos;
-    const zoom = Math.max(this.vp.width / VIEW_W, this.vp.height / 860) / this.mag;
-    this.cam = clampCamera({ x: this.cam.x + (to.x + (me && !this.a.winner ? 50 : 0) - this.cam.x) * k, y: this.cam.y + (to.y - this.cam.y) * k, zoom }, MAP_W, MAP_H, this.vp, this.b3d?.maxZoom ?? 2.4, this.mag);
+    this.span += (SIGHTS[this.sight].w - this.span) * k;
+    const zoom = Math.max(this.vp.width / this.span, this.vp.height / (this.span * 0.81)) / this.mag;
+    this.cam = clampCamera({ x: this.cam.x + (to.x + (me && !this.glance && !this.a.winner ? 50 : 0) - this.cam.x) * k, y: this.cam.y + (to.y - this.cam.y) * k, zoom }, MAP_W, MAP_H, this.vp, this.b3d?.maxZoom ?? 2.4, this.mag);
   }
 
   goHome(): boolean { return recall(this.a, this.a.heroes[0]); }
   pressAttack(on: boolean): void { this.attackHeld = on; if (on) this.attackUntil = this.a.b.time + 0.35; }
 
-  /** 짧게 누르면 알아서 노린다: 닿는 적 영웅 → 가까운 적 → 보는 쪽 */
+  /** 짧게 누르면 알아서 적을 노린다 */
   quickCast(i: number): boolean {
-    const h = this.a.heroes[0], u = bodyOf(this.a, h);
-    if (!u) return false;
-    const s = h.def.skills[i];
-    let best: UnitState | null = null, score = Infinity;
-    if (s.aim !== 'self') for (const e of preyOf(this.a, 'player')) {
-      if (guarded(this.a, e) || !seen(this.a, 'player', e)) continue;
-      const d = dist(e.pos, u.pos); if (d > s.range + (s.aim === 'point' ? s.size * 0.6 : 0)) continue;
-      const k = d + (heroOf(this.a, e) ? 0 : 1000); if (k < score) { score = k; best = e; }
-    }
-    const to = best ? { x: best.pos.x + best.vel.x * 0.25, y: best.pos.y + best.vel.y * 0.25 } : { x: u.pos.x + Math.cos(u.facing) * s.range * 0.8, y: u.pos.y + Math.sin(u.facing) * s.range * 0.8 };
-    return cast(this.a, h, i, to);
+    const h = this.a.heroes[0];
+    return !!bodyOf(this.a, h) && cast(this.a, h, i, autoAim(this.a, h, i));
   }
+  /** 이만큼(약 24px)보다 덜 끌었으면 손이 살짝 밀린 것으로 보고 자동 조준한다 */
+  private loose(m: AimInput): boolean { return Math.hypot(m.x, m.y) < 0.28; }
   /** 끌어서 놓으면 조준한 곳으로 */
   aimPoint(): Vec2 | null {
     const u = bodyOf(this.a, this.a.heroes[0]);
     if (!u || !this.aim) return null;
     const r = this.a.heroes[0].def.skills[this.aim.slot].range;
+    if (this.loose(this.aim)) { // 아직 안 끌었으면 자동으로 노릴 자리를 미리 보여 준다
+      const p = autoAim(this.a, this.a.heroes[0], this.aim.slot), l = dist(p, u.pos), k = Math.min(1, r / Math.max(1, l));
+      return { x: u.pos.x + (p.x - u.pos.x) * k, y: u.pos.y + (p.y - u.pos.y) * k };
+    }
     return { x: u.pos.x + this.aim.x * r, y: u.pos.y + this.aim.y * r };
+  }
+
+  /** 규칙은 1초에 30번만 셈하므로, 바로 앞 자리를 적어 두고 그 사이를 이어 그린다. 그냥 그리면 걸을 때 두두둑 끊긴다 */
+  private was = new Map<object, { x: number; y: number; f: number }>();
+  private keep(): void {
+    const b = this.a.b; this.was.clear();
+    for (const u of b.units) this.was.set(u, { x: u.pos.x, y: u.pos.y, f: u.facing });
+    for (const p of b.projectiles) this.was.set(p, { x: p.pos.x, y: p.pos.y, f: 0 });
+    for (const e of b.effects) this.was.set(e, { x: e.pos.x, y: e.pos.y, f: 0 });
+  }
+  /** 이어 그릴 자리로 잠깐 옮긴다. 돌려준 함수를 부르면 되돌린다 (규칙이 보는 값은 바뀌지 않는다) */
+  private glide(): () => void {
+    const b = this.a.b, k = Math.min(1, this.acc / STEP), back: Array<() => void> = [], time = b.time;
+    const slip = (o: { pos: Vec2 }) => {
+      const w = this.was.get(o), p = o.pos; if (!w) return;
+      const dx = p.x - w.x, dy = p.y - w.y;
+      if ((!dx && !dy) || dx * dx + dy * dy > 60 * 60) return; // 건너뛴 자리는 잇지 않는다
+      o.pos = { x: w.x + dx * k, y: w.y + dy * k }; back.push(() => { o.pos = p; });
+    };
+    for (const u of b.units) {
+      slip(u);
+      const w = this.was.get(u), f = u.facing; if (!w || w.f === f) continue;
+      u.facing = w.f + Math.atan2(Math.sin(f - w.f), Math.cos(f - w.f)) * k; back.push(() => { u.facing = f; });
+    }
+    b.projectiles.forEach(slip); b.effects.forEach(slip);
+    b.time += Math.min(this.acc, STEP); back.push(() => { b.time = time; });
+    return () => { for (const r of back) r(); };
   }
 
   private tick(dt: number): void {
@@ -135,15 +172,21 @@ export class ArenaView {
       if (!me.ai) { me.move = { ...this.stick }; me.attack = this.attackHeld || b.time < this.attackUntil; }
       this.acc += dt * (a.winner ? 0.5 : 1);
       let n = 0;
-      while (this.acc >= STEP && n < 4) { stepArena(a); this.acc -= STEP; n++; }
+      while (this.acc >= STEP && n < 4) { this.keep(); stepArena(a); this.acc -= STEP; n++; }
       if (n === 4) this.acc = 0;
       if (a.winner && this.endAt < 0) { this.endAt = this.real; sfx.stopMusic(); sfx.jingle(a.winner === 'player'); }
-      this.follow(1 - Math.exp(-dt * 7));
+      const back = this.glide(); this.follow(1 - Math.exp(-dt * 7), dt); back();
     }
     if (b.sounds.length) { const ev = b.sounds; b.sounds = []; sfx.playEvents(ev, { x: this.cam.x, y: this.cam.y, halfWidth: this.vp.width / 2 / (this.cam.zoom * this.mag) }); }
+    const mine = bodyOf(a, me);
+    if (!this.paused && mine && !a.winner && mine.hp < mine.stats.maxHp * 0.25 && b.time - me.lastHurt < 5) cue(a, 'lowHp', undefined, true);
+    if (a.cues.length) { const c = a.cues; a.cues = []; playCues(c, { x: this.cam.x, y: this.cam.y, halfWidth: this.vp.width / 2 / (this.cam.zoom * this.mag) }, this.real); }
+    // 어느 편이든 안쪽 포탑이 무너지면 음악을 조금 당긴다
+    sfx.setTempo(towersLeft(a, 'player') === 0 || towersLeft(a, 'enemy') === 0 ? 1.08 : 1);
     // 여럿이 한꺼번에 터뜨리는 판이라 원작보다 화면 흔들림을 줄인다
     this.shook = b.shake; b.shake *= 0.35;
     if (!this.paused) this.moveWorks(dt);
+    const back = this.glide();
     try {
       // 포탑은 따로 세운 모형이 대신하므로 병력 그림에서는 뺀다. 우리 편이 못 보는 적도 그리지 않는다
       const all = b.units, hid = this.b3d?.hidden; hid?.clear();
@@ -155,7 +198,7 @@ export class ArenaView {
       if (++this.fails === 1) console.error('[아레나] 그리기 실패', e);
       if (this.fails > 30) { cancelAnimationFrame(this.raf); this.onLost?.(); }
     }
-    b.shake = this.shook;
+    back(); b.shake = this.shook;
     this.hud += dt;
     if (this.hud >= 0.1) { this.hud = 0; for (const f of this.subs) f(); }
   }
@@ -297,7 +340,7 @@ export class ArenaView {
     const m = this.aim; this.aim = null;
     if (!m || m.cancel) return;
     const h = this.a.heroes[0];
-    if (Math.hypot(m.x, m.y) < 0.12) { this.quickCast(m.slot); return; }
+    if (this.loose(m)) { this.quickCast(m.slot); return; }
     const u = bodyOf(this.a, h); if (!u) return;
     const r = h.def.skills[m.slot].range;
     cast(this.a, h, m.slot, { x: u.pos.x + m.x * r, y: u.pos.y + m.y * r });

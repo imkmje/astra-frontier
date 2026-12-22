@@ -1,10 +1,11 @@
 /** 외전 「포르타 아스트라: 아레나」 규칙 시험 */
+import { SKILL_SOUND } from '../src/arena/audio';
 import { describe, expect, it } from 'vitest';
 import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK } from '../src/arena/heroes';
 import { BUILD, ITEMS, itemById, nextBuy, priceOf } from '../src/arena/items';
 import { ARENA_CHANGELOG } from '../src/arena/version';
 import { ARENA_MISSION, BUSHES, CAMPS, CORE_POS, TOWER_POS, baseStage } from '../src/arena/map';
-import { bodyOf, buy, cast, give, guarded, hurt, look, recall, RECALL, seen, sell, stun, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState } from '../src/arena/rules';
+import { autoAim, bodyOf, buy, cast, give, guarded, hurt, look, recall, RECALL, seen, sell, stun, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState } from '../src/arena/rules';
 import { createArena, stepArena, towersLeft } from '../src/arena/sim';
 import { unitById } from '../src/data/registry';
 import { existsSync } from 'node:fs';
@@ -193,6 +194,29 @@ describe('아레나', () => {
       const t = createArena({ hero: 'ion', seed }).heroes.filter((h) => h.side === side).map((h) => h.def);
       expect(new Set(t).size).toBe(3); expect(t.some((d) => d.hp >= 1050)).toBe(true); expect(t.some((d) => !d.melee)).toBe(true);
     }
+  });
+
+  it('범위 스킬은 짧게 누르면 적이 가장 많이 맞는 자리를 노리고, 닿지 않으면 적 쪽을 본다', () => {
+    const a = createArena({ hero: 'charon', seed: 41, teams: { player: ['charon', 'velo', 'lennox'], enemy: ['velo', 'lennox', 'halvar'] } }); idle(a);
+    const h = a.heroes[0], u = bodyOf(a, h)!, [p, q, r] = [3, 4, 5].map((i) => bodyOf(a, a.heroes[i])!); h.level = 10;
+    a.b.units = [u, p, q, r]; u.pos = { x: 1300, y: 500 }; u.facing = Math.PI;
+    p.pos = { x: 1300, y: 220 }; q.pos = { x: 1500, y: 500 }; r.pos = { x: 1600, y: 560 };
+    for (const e of [p, q, r]) e.vel = { x: 0, y: 0 };
+    a.vis.player = new Set([p, q, r].map((e) => e.uid));
+    const at = autoAim(a, h, 0), R = h.def.skills[0].size;
+    for (const e of [q, r]) expect(Math.hypot(e.pos.x - at.x, e.pos.y - at.y)).toBeLessThanOrEqual(R);
+    p.pos = q.pos = r.pos = { x: 1800, y: 500 };
+    expect(autoAim(a, h, 0).x).toBeGreaterThan(u.pos.x); // 등지고 있어도 적 쪽으로
+  });
+
+  it('스킬마다 제 소리가 있고, 규칙이 알맞은 때에 소리를 적는다', () => {
+    for (const k of HERO_KEYS) for (const s of HEROES[k].skills) expect(SKILL_SOUND[s.id], `${k} ${s.id}`).toBeTruthy();
+    const a = createArena({ hero: 'velo', seed: 40, teams: { player: ['velo', 'lennox', 'charon'], enemy: ['velo', 'lennox', 'charon'] } }); idle(a);
+    const h = a.heroes[0], ids = () => { const c = a.cues.map((x) => x.id); a.cues = []; return c; };
+    a.cues = []; h.level = 10; cast(a, h, 1, bodyOf(a, h)!.pos); expect(ids()).toContain('s:spin');
+    hurt(a, bodyOf(a, a.heroes[3])!, 1e6, from(0, null)); expect(ids()).toContain('first');
+    hurt(a, bodyOf(a, h)!, 1e6, from(4, null)); expect(ids()).toContain('myDeath');
+    a.cues = []; while (h.uid === null) stepArena(a); expect(ids()).toContain('respawn');
   });
 
   it('아레나 판 번호는 새것이 앞이고 거꾸로 가지 않는다', () => {

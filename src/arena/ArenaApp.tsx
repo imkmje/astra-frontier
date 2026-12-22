@@ -7,9 +7,9 @@ import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type HeroKey } from './heroes';
 import { ARENA_MISSION, BUSHES, CAMPS, MAP_H, MAP_W } from './map';
 import { ITEMS, SLOTS, TRAIT_TEXT, itemById, nextBuy, priceOf, SELL, statText, type Item } from './items';
 import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
-import { BEASTS, LEVELS, atFountain, bodyOf, buy, canShop, inSky, kindOf, seen, sell, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
+import { BEASTS, LEVELS, atFountain, bodyOf, buy, canShop, inSky, kindOf, seen, sell, skillMul, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
 import { createArena, towersLeft } from './sim';
-import { ArenaView } from './view';
+import { ArenaView, SIGHTS, savedSight, type Sight } from './view';
 import { arenaTally } from '../store/arenaRecords';
 import { logOf, readArenaLogs, recordArena, syncArena } from './record';
 
@@ -40,13 +40,15 @@ function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setH
   const [logs, setLogs] = useState(readArenaLogs);
   const [list, setList] = useState(false);
   const [news, setNews] = useState(false);
+  const [snd, setSnd] = useState(false);
+  useEffect(() => { sfx.startMenuMusic(); return () => sfx.stopMenuMusic(); }, []);
   // 다른 기기에서 한 판도 보이게 들어올 때 한 번 맞춘다
   useEffect(() => { let on = true; void syncArena().then((r) => { if (on && r === 'ok') setLogs(readArenaLogs()); }); return () => { on = false; }; }, []);
   const tally = arenaTally(logs), all = tally.get('')!, one = tally.get(hero);
   return (
     <main className="ar-pick">
       <header>
-        <h1>포르타 아스트라: 아레나 <button className="ar-ver" onClick={() => { sfx.ui('open'); setNews(true); }}>{ARENA_VERSION} 업데이트 기록</button></h1>
+        <h1>포르타 아스트라: 아레나 <button className="ar-ver" onClick={() => { sfx.ui('open'); setNews(true); }}>{ARENA_VERSION} 업데이트 기록</button><button className="ar-ver" onClick={() => { sfx.ui('open'); setSnd(true); }}>소리 조절</button></h1>
         <p>3대3으로 길 하나를 두고 겨룹니다. 포탑 둘을 차례로 부수고 적의 본진 나이트폴을 무너뜨리면 이깁니다.</p>
         <p className="ar-map"><b>{ARENA_MISSION.name}</b> {ARENA_MISSION.briefing}</p>
       </header>
@@ -74,7 +76,7 @@ function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setH
           <button className="ar-start" onClick={onStart}>{josa(h.name, '으로/로')} 시작</button>
         </section>
       </div>
-      <footer>왼쪽을 끌면 걷고, 오른쪽 큰 단추로 공격합니다. 스킬은 짧게 누르면 알아서 노리고, 누른 채 끌면 직접 조준합니다.</footer>
+      <footer>왼쪽을 끌면 걷고, 오른쪽 큰 단추로 공격합니다. 스킬은 짧게 누르면 알아서 노리고, 누른 채 끌면 직접 조준합니다. 꾹 누르고 있으면 설명이 나옵니다.</footer>
       {list && (
         <div className="ar-modal" onClick={() => setList(false)}><div className="ar-result" role="dialog" aria-label="전적" onClick={(e) => e.stopPropagation()}>
           <h2>전적</h2>
@@ -83,6 +85,12 @@ function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setH
             <tbody>{logs.map((l) => <tr key={l.at + l.c}><td><img src={face(l.c)} alt="" /><span>{HEROES[l.c as HeroKey]?.name ?? l.c}</span></td><td>{LEVELS[l.g ?? 'normal'].name}</td><td className={l.w ? 'win' : 'lose'}>{l.w ? '승리' : '패배'}</td><td>{l.k} / {l.d} / {l.s}</td><td>{l.l}</td><td>{clock(l.t)}</td><td>{new Date(l.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}</td></tr>)}</tbody>
           </table></div>
           <div className="ar-row"><button className="ar-btn main" onClick={() => setList(false)}>닫기</button></div>
+        </div></div>
+      )}
+      {snd && (
+        <div className="ar-modal" onClick={() => setSnd(false)}><div role="dialog" aria-label="소리 조절" onClick={(e) => e.stopPropagation()}>
+          <h2>소리 조절</h2><Volume />
+          <button className="ar-btn main" onClick={() => setSnd(false)}>닫기</button>
         </div></div>
       )}
       {news && (
@@ -140,7 +148,7 @@ function Match({ hero, level, onAgain, onLeave }: { hero: HeroKey; level: Level;
         <>
           <Stick view={view} />
           <TopBar a={a} onMenu={() => pause(true)} />
-          <Mini a={a} />
+          <Mini a={a} view={view} />
           <Allies a={a} />
           <Feed a={a} />
           <Low a={a} />
@@ -148,7 +156,7 @@ function Match({ hero, level, onAgain, onLeave }: { hero: HeroKey; level: Level;
           <Pad view={view} />
           <Dead h={a.heroes[0]} a={a} />
           {shop && !menu && !a.winner && <Shop a={a} onClose={() => { sfx.ui('back'); setShop(false); }} />}
-          {menu && !a.winner && <Menu onResume={() => pause(false)} onAgain={onAgain} onLeave={onLeave} />}
+          {menu && !a.winner && <Menu view={view} onResume={() => pause(false)} onAgain={onAgain} onLeave={onLeave} />}
           {view.endedFor > 2.2 && <Result a={a} onAgain={onAgain} onLeave={onLeave} />}
         </>
       )}
@@ -205,35 +213,73 @@ function Stick({ view }: { view: ArenaView }) {
   );
 }
 
+/** 꾹 누른 스킬의 설명. 피해는 지금 레벨과 아이템까지 셈한 값이다 */
+function Tip({ h, slot }: { h: HeroSt; slot: number }) {
+  const s = h.def.skills[slot], d = Math.round(s.dmg * skillMul(h)), cd = s.cd * (1 - h.gear.haste);
+  return (
+    <div className="ar-tip" role="tooltip" style={vars({ '--hero': h.def.color })}>
+      <h3>{s.name}{slot === 3 && <small>궁극기</small>}{!skillOpen(h, slot) && <small>레벨 {UNLOCK[slot]}에 열림</small>}</h3>
+      <p>{s.desc}</p>
+      <dl>
+        {d > 0 && <div><dt>피해</dt><dd>{d}{s.hits ? `, 최대 ${s.hits}번` : ''}</dd></div>}
+        <div><dt>쓰는 법</dt><dd>{AIM_WORD[s.aim]}</dd></div>
+        {s.aim !== 'self' && <div><dt>거리</dt><dd>{s.range}</dd></div>}
+        <div><dt>대기</dt><dd>{Number(cd.toFixed(1))}초</dd></div>
+      </dl>
+    </div>
+  );
+}
+
 /** 오른손: 공격 단추와 스킬 넷 */
 function Pad({ view }: { view: ArenaView }) {
   const a = view.a, h = a.heroes[0], u = bodyOf(a, h);
   const [aiming, setAiming] = useState<{ slot: number; id: number; x: number; y: number } | null>(null);
+  const [tip, setTip] = useState<number | null>(null);
   const [bad, setBad] = useState(false);
+  // 손가락 하나가 누르고 있는 스킬. ready 면 떼는 순간 나간다
+  const hold = useRef<{ slot: number; id: number; x: number; y: number; ready: boolean; told: boolean; timer: number; t: number } | null>(null);
+  useEffect(() => () => { if (hold.current) clearTimeout(hold.current.timer); }, []);
   const open = (i: number) => skillOpen(h, i);
   const off = !u || stunned(a, u) || inSky(a, u);
+  const press = (e: PE<HTMLButtonElement>, slot: number, ready: boolean) => {
+    if (hold.current) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const p = { slot, id: e.pointerId, x: e.clientX, y: e.clientY, ready, told: false, timer: 0, t: e.timeStamp };
+    // 움직이지 않고 꾹 누르면 설명을 띄운다. 이때 떼면 스킬은 나가지 않는다
+    p.timer = window.setTimeout(() => { p.told = true; setTip(slot); setAiming(null); view.aim = ready ? { slot, x: 0, y: 0, cancel: true } : null; }, 400);
+    hold.current = p;
+    if (ready) { view.aim = { slot, x: 0, y: 0, cancel: false }; setAiming(p); }
+  };
   const drag = (e: PE<HTMLButtonElement>) => {
-    if (!aiming || e.pointerId !== aiming.id || !view.aim) return;
-    let dx = (e.clientX - aiming.x) / 85, dy = (e.clientY - aiming.y) / 85; const l = Math.hypot(dx, dy);
+    const p = hold.current;
+    if (!p || e.pointerId !== p.id) return;
+    let dx = (e.clientX - p.x) / 85, dy = (e.clientY - p.y) / 85; const l = Math.hypot(dx, dy);
+    if (l * 85 > 14) { clearTimeout(p.timer); if (p.told) { p.told = false; setTip(null); if (p.ready) setAiming(p); } } else if (p.told) return;
+    if (!p.ready) return;
     if (l > 1) { dx /= l; dy /= l; }
     // 취소 자리: 스킬 단추 위쪽의 취소 칸으로 끌어 놓는다
     const box = document.querySelector('.ar-cancel')?.getBoundingClientRect();
     const cancel = !!box && e.clientX > box.left - 10 && e.clientX < box.right + 10 && e.clientY > box.top - 10 && e.clientY < box.bottom + 10;
-    view.aim = { slot: aiming.slot, x: dx, y: dy, cancel }; setBad(cancel);
+    view.aim = { slot: p.slot, x: dx, y: dy, cancel }; setBad(cancel);
   };
   const drop = (e: PE<HTMLButtonElement>, keep: boolean) => {
-    if (!aiming || e.pointerId !== aiming.id) return;
-    if (keep) view.release(); else view.aim = null;
-    setAiming(null); setBad(false);
+    const p = hold.current;
+    if (!p || e.pointerId !== p.id) return;
+    clearTimeout(p.timer); hold.current = null;
+    // 화면이 버벅여 설명이 늦게 뜬 경우: 실제로 짧게 눌렀으면 스킬을 쓴다
+    if (p.told && e.timeStamp - p.t < 380) { p.told = false; if (view.aim) view.aim.cancel = false; }
+    if (keep && p.ready && !p.told) view.release(); else view.aim = null;
+    setAiming(null); setTip(null); setBad(false);
   };
   return (
     <div className="ar-pad">
       <div className={`ar-cancel${aiming ? ' on' : ''}${bad ? ' hot' : ''}`} aria-hidden={!aiming}>여기로 끌면 취소</div>
+      {tip !== null && <Tip h={h} slot={tip} />}
       {h.def.skills.map((s, i) => {
         const cd = h.cds[i], ready = open(i) && cd <= 0 && !off;
         return (
           <button key={s.id} className={`ar-skill s${i}${ready ? ' ready' : ''}${aiming?.slot === i ? ' hold' : ''}`} aria-label={s.name}
-            onPointerDown={(e) => { if (!open(i) || cd > 0.3 || off || aiming) return; e.currentTarget.setPointerCapture(e.pointerId); view.aim = { slot: i, x: 0, y: 0, cancel: false }; setAiming({ slot: i, id: e.pointerId, x: e.clientX, y: e.clientY }); }}
+            onPointerDown={(e) => press(e, i, open(i) && cd <= 0.3 && !off)}
             onPointerMove={drag} onPointerUp={(e) => drop(e, true)} onPointerCancel={(e) => drop(e, false)}>
             <SkillIcon id={s.icon} size={ICON} />
             {open(i) && cd > 0 && <><i style={{ background: `conic-gradient(transparent ${(1 - cd / s.cd) * 360}deg, rgba(8,10,12,0.62) 0)` }} /><b>{cd > 1 ? Math.ceil(cd) : cd.toFixed(1)}</b></>}
@@ -264,7 +310,9 @@ function TopBar({ a, onMenu }: { a: ArenaState; onMenu: () => void }) {
   );
 }
 
-function Mini({ a }: { a: ArenaState }) {
+function Mini({ a, view }: { a: ArenaState; view: ArenaView }) {
+  // 누르고 있는 동안 그 자리를 본다
+  const look = (e: PE<HTMLCanvasElement>) => { const r = e.currentTarget.getBoundingClientRect(); view.glance = { x: (e.clientX - r.left) / r.width * MAP_W, y: (e.clientY - r.top) / r.height * MAP_H }; };
   const ref = useRef<HTMLCanvasElement>(null), W = 210, H = 52;
   useEffect(() => {
     const c = ref.current, g = c?.getContext('2d'); if (!c || !g) return;
@@ -287,7 +335,7 @@ function Mini({ a }: { a: ArenaState }) {
       g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.stroke();
     }
   });
-  return <canvas ref={ref} className="ar-mini" style={{ width: W, height: H }} aria-label="전장 지도" />;
+  return <canvas ref={ref} className="ar-mini" style={{ width: W, height: H }} aria-label="전장 지도" onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); look(e); }} onPointerMove={(e) => { if (view.glance) look(e); }} onPointerUp={() => { view.glance = null; }} onPointerCancel={() => { view.glance = null; }} />;
 }
 
 function Allies({ a }: { a: ArenaState }) {
@@ -379,16 +427,27 @@ function Shop({ a, onClose }: { a: ArenaState; onClose: () => void }) {
 
 function Dead({ h, a }: { h: HeroSt; a: ArenaState }) {
   if (h.uid !== null || a.winner) return null;
-  return <div className="ar-dead"><b>{Math.max(0, Math.ceil(h.respawnAt - a.b.time))}</b><span>초 뒤 본진에서 다시 나옵니다. 지금 상점을 쓸 수 있습니다</span></div>;
+  return <div className="ar-dead"><b>{Math.max(0, Math.ceil(h.respawnAt - a.b.time))}</b><span>초 뒤 본진에서 다시 나옵니다. 왼쪽을 끌면 전장을 둘러봅니다</span></div>;
 }
 
-function Menu({ onResume, onAgain, onLeave }: { onResume: () => void; onAgain: () => void; onLeave: () => void }) {
-  const [mute, setMute] = useState(sfx.prefs.muted);
+/** 효과음과 음악 크기, 모두 끄기 */
+function Volume() {
+  const [p, set] = useState(sfx.prefs);
+  const put = (v: Partial<typeof p>) => { sfx.setPrefs(v); set({ ...sfx.prefs }); };
+  const bar = (k: 'sfx' | 'music', name: string) => (
+    <label className="ar-vol"><span>{name}</span><input type="range" min="0" max="1" step="0.05" value={p[k]} disabled={p.muted} onChange={(e) => put({ [k]: Number(e.target.value) })} onPointerUp={() => { if (k === 'sfx') sfx.ui('select'); }} /><b>{Math.round(p[k] * 100)}</b></label>
+  );
+  return <>{bar('sfx', '효과음')}{bar('music', '음악')}<button className="ar-btn" onClick={() => put({ muted: !p.muted })}>소리 {p.muted ? '켜기' : '모두 끄기'}</button></>;
+}
+
+function Menu({ view, onResume, onAgain, onLeave }: { view: ArenaView; onResume: () => void; onAgain: () => void; onLeave: () => void }) {
+  const [sight, setSight] = useState<Sight>(savedSight);
   return (
     <div className="ar-modal"><div role="dialog" aria-label="잠시 멈춤">
       <h2>잠시 멈춤</h2>
       <button className="ar-btn main" onClick={onResume}>계속하기</button>
-      <button className="ar-btn" onClick={() => { sfx.setPrefs({ muted: !mute }); setMute(!mute); }}>소리 {mute ? '켜기' : '끄기'}</button>
+      <div className="ar-sight" role="radiogroup" aria-label="시야"><span>시야</span>{(Object.keys(SIGHTS) as Sight[]).map((s) => <button key={s} role="radio" aria-checked={s === sight} className={s === sight ? 'on' : ''} onClick={() => { sfx.ui('select'); setSight(s); view.setSight(s); }}>{SIGHTS[s].name}</button>)}</div>
+      <Volume />
       <button className="ar-btn" onClick={onAgain}>처음부터 다시</button>
       <button className="ar-btn" onClick={onLeave}>영웅 고르기로 나가기</button>
     </div></div>
