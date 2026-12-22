@@ -18,13 +18,15 @@ import { loadTroops, Troops } from './hero/troops';
 import { Troupe } from './hero/troupe';
 import { cue, playCues } from './audio';
 import { STEP, THEME, stepArena, towersLeft } from './sim';
-import { autoAim, bodyOf, canCast, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, stunned, unitOf, type ArenaState } from './rules';
+import { autoAim, bodyOf, canCast, forgeOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, stunned, unitOf, type ArenaState } from './rules';
 
 /** 화면 가로에 담을 전장 폭(지도 px). 너무 좁으면 적이 안 보이고 너무 넓으면 손가락보다 작다. 멈춤 창에서 고른다 */
 export const SIGHTS = { near: { name: '가까이', w: 1060 }, mid: { name: '보통', w: 1430 }, far: { name: '멀리', w: 1700 } } as const;
 export type Sight = keyof typeof SIGHTS;
 const SIGHT_KEY = 'astra-arena.sight';
 export const savedSight = (): Sight => { try { const v = localStorage.getItem(SIGHT_KEY); return v === 'near' || v === 'far' ? v : 'mid'; } catch { return 'mid'; } };
+/** 카논이 적은 증거와 다가오는 판결 */
+const proofWord = (a: ArenaState, u: UnitState): string => { const p = a.info.get(u.uid)?.proof; return !p ? '' : p.due ? '판결' : a.b.time - p.at < PROOF.keep ? `증거 ${p.n}` : ''; };
 const WILD = '#e6c15a', BLUE = '#58b7ff', RED = '#ff6a4d', MINE = '#7be08a';
 
 export interface AimInput { slot: number; x: number; y: number; cancel: boolean }
@@ -65,7 +67,7 @@ export class ArenaView {
     const gfx = loadGfx();
     const { Battle3D } = await import('../render3d/battle3d');
     // 뼈대를 못 읽으면 예전 모형으로 그린다
-    try { const [rig, troops] = await Promise.all([loadRig(), loadTroops()]), fine = gfx === 'high' ? 1 : gfx === 'saver' ? 0.4 : 0.65, t = new Troupe(rig, fine, [new Troops(rig, troops), new Den(fine)]); t.stunned = (u) => stunned(this.a, u); t.tintOf = (u) => (u.side === 'player' ? 0x58b7ff : 0xff5a3c); await t.ready(this.a.heroes.map((h) => h.def.unitId)); this.troupe = t; } catch (e) { console.warn('[아레나] 새 영웅 모형을 못 읽음', e); }
+    try { const [rig, troops] = await Promise.all([loadRig(), loadTroops()]), fine = gfx === 'high' ? 1 : gfx === 'saver' ? 0.4 : 0.65, t = new Troupe(rig, fine, [new Troops(rig, troops), new Den(fine)]); t.stunned = (u) => stunned(this.a, u); t.moodOf = (u) => { const h = heroOf(this.a, u); return !h ? { size: 1, heat: 1, sink: 0 } : { size: 1 + 0.022 * forgeOf(h), heat: 1 + 0.12 * forgeOf(h), sink: h.hideUntil > this.a.b.time ? 1 : 0 }; }; t.tintOf = (u) => (u.side === 'player' ? 0x58b7ff : 0xff5a3c); await t.ready(this.a.heroes.map((h) => h.def.unitId)); this.troupe = t; } catch (e) { console.warn('[아레나] 새 영웅 모형을 못 읽음', e); }
     armMotions(this.troupe?.hooks);
     const b3 = await Battle3D.create(ARENA_MISSION, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal');
     if (!alive()) { b3.dispose(); return; }
@@ -329,7 +331,7 @@ export class ArenaView {
       for (let v = 300; v < u.stats.maxHp; v += 300) g.fillRect(x + w * v / u.stats.maxHp, y, 1, 7);
       g.font = "700 13px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = '#fff';
       g.fillText(String(h.level), x - 11, y + 6);
-      const word = stunned(a, u) ? '묶임' : a.b.time < u.slowUntil ? '느려짐' : h.recallAt ? '귀환 중' : h.side === 'player' && bushAt(u.pos) >= 0 && !a.vis.enemy.has(u.uid) ? '숨음' : '';
+      const word = stunned(a, u) ? '묶임' : a.b.time < u.slowUntil ? '느려짐' : h.recallAt ? '귀환 중' : h.hideUntil > a.b.time ? '매복' : h.side === 'player' && bushAt(u.pos) >= 0 && !a.vis.enemy.has(u.uid) ? '숨음' : proofWord(a, u) || (h.forge || h.nova ? `벼림 ${forgeOf(h)}` : '');
       g.font = "600 13px 'Pretendard Variable', Pretendard, sans-serif"; g.lineWidth = 3; g.strokeStyle = 'rgba(10,12,14,0.85)';
       const name = word ? `${h.def.name} · ${word}` : h.def.name;
       g.fillStyle = word ? '#ffd15c' : '#f3eee0'; g.strokeText(name, foot.x - 9, y - 12); g.fillText(name, foot.x - 9, y - 12);

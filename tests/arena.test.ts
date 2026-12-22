@@ -6,7 +6,7 @@ import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type HeroKey } from '../src/arena
 import { BUILD, ITEMS, itemById, nextBuy, priceOf } from '../src/arena/items';
 import { ARENA_CHANGELOG } from '../src/arena/version';
 import { ARENA_MISSION, BUSHES, CAMPS, CORE_POS, MAP_W, POSTS, TOWER_POS, baseStage } from '../src/arena/map';
-import { autoAim, bodyOf, buy, cast, classOn, give, guarded, hurt, look, recall, RECALL, seen, sell, stun, tend, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState, flood } from '../src/arena/rules';
+import { autoAim, bodyOf, buy, cast, classOn, give, guarded, hurt, look, recall, RECALL, seen, sell, slow, stun, accuse, forgeOf, tend, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState, flood } from '../src/arena/rules';
 import { KITS, gaitOf, pickDeath, pickMotion, poseList } from '../src/arena/motions';
 import { createArena, stepArena, towersLeft } from '../src/arena/sim';
 import { unitById } from '../src/data/registry';
@@ -16,6 +16,8 @@ const run = (a: ArenaState, sec: number) => { const to = a.b.time + sec; while (
 /** 판단하지 않는 허수아비로 */
 const idle = (a: ArenaState) => { for (const h of a.heroes) { h.ai = false; h.move = { x: 0, y: 0 }; h.attack = false; } a.nextWave = 1e9; };
 const from = (hero: number, uid: number | null) => ({ hero, uid });
+/** 나와 적 셋을 가운데에 가까이 세운 판 */
+const duo = (me: HeroKey, mates: HeroKey[] = ['velo', 'lennox']) => { const a = createArena({ hero: me, seed: 9, teams: { player: [me, ...mates], enemy: ['halvar', 'bran', 'velo'] } }); run(a, 0.2); idle(a); a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core'].includes(kindOf(a, u)!)); a.heroes.forEach((h, i) => { give(a, h, 1e4, 0); const u = bodyOf(a, h)!; u.pos = { x: MAP_W / 2 + (i < 3 ? -60 * i : 110 + 50 * (i - 3)), y: 500 + (i % 3) * 30 }; }); const u = bodyOf(a, a.heroes[0])!; return { a, h: a.heroes[0], u, foes: a.heroes.slice(3).map((h) => bodyOf(a, h)!), mate: bodyOf(a, a.heroes[1])! }; };
 
 describe('아레나', () => {
   it('3대3으로 시작하고, 원작 시작 병력은 섞이지 않는다', () => {
@@ -259,12 +261,51 @@ describe('아레나', () => {
   }, 60000);
 
   it('지휘형 사령관 다섯: 추격 표시, 되돌림, 북돋움과 고침, 끌어모으기, 강하가 뜻대로 된다', () => {
-    const duo = (me: HeroKey, mates: HeroKey[] = ['velo', 'lennox']) => { const a = createArena({ hero: me, seed: 9, teams: { player: [me, ...mates], enemy: ['halvar', 'bran', 'velo'] } }); run(a, 0.2); idle(a); a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core'].includes(kindOf(a, u)!)); a.heroes.forEach((h, i) => { give(a, h, 1e4, 0); const u = bodyOf(a, h)!; u.pos = { x: MAP_W / 2 + (i < 3 ? -60 * i : 110 + 50 * (i - 3)), y: 500 + (i % 3) * 30 }; }); const u = bodyOf(a, a.heroes[0])!; return { a, h: a.heroes[0], u, foes: a.heroes.slice(3).map((h) => bodyOf(a, h)!), mate: bodyOf(a, a.heroes[1])! }; };
     const s = duo('skadi'); expect(cast(s.a, s.h, 3, s.u.pos)).toBe(true); for (const f of s.foes) { expect(s.a.info.get(f.uid)!.shownUntil).toBeGreaterThan(s.a.b.time + 6); expect(f.slowFactor).toBeLessThan(1); }
     const c = duo('cecilia'); cast(c.a, c.h, 2, c.u.pos); const hp = c.foes[0].hp, took = hurt(c.a, c.u, 200, from(3, c.foes[0].uid)); expect(hp - c.foes[0].hp).toBeGreaterThan(0); expect(hp - c.foes[0].hp).toBeLessThan(took * 0.36);
     const t = duo('tonica'); const sp = t.mate.stats.moveSpeed; cast(t.a, t.h, 1, t.u.pos); expect(t.mate.stats.moveSpeed).toBeGreaterThan(sp * 1.1); t.mate.hp = 300; cast(t.a, t.h, 3, t.u.pos); run(t.a, 5.5); expect(t.mate.hp).toBeGreaterThan(300 + t.mate.stats.maxHp * 0.12); expect(t.a.b.ultRuns?.length ?? 0).toBe(0);
     const w = duo('ursha'), mid = { x: MAP_W / 2 + 160, y: 530 }; const far = Math.max(...w.foes.map((f) => Math.hypot(f.pos.x - mid.x, f.pos.y - mid.y))); cast(w.a, w.h, 1, mid); run(w.a, 0.8); for (const f of w.foes) expect(Math.hypot(f.pos.x - mid.x, f.pos.y - mid.y)).toBeLessThan(Math.max(50, far)); expect(w.a.props.length).toBe(5); run(w.a, 2); expect(w.a.props.length).toBe(0);
     const v = duo('valkyrie07'), to = { x: v.u.pos.x + 200, y: 520 }; cast(v.a, v.h, 2, to); run(v.a, 0.5); expect(hurt(v.a, v.u, 100, from(3, v.foes[0].uid))).toBe(0); run(v.a, 0.9); expect(Math.abs(v.u.pos.x - to.x)).toBeLessThan(60); expect(v.foes.some((f) => f.hp < f.stats.maxHp)).toBe(true);
+  });
+
+  it('포르낙스: 적을 잡아 벼리면 커지고, 여섯 단계에서 멈추며, 쓰러지면 한 단계 식는다', () => {
+    const { a, h, u, foes } = duo('fornax'), hp = u.stats.maxHp, atk = u.stats.attackDamage;
+    foes[0].hp = 1; hurt(a, foes[0], 50, from(0, u.uid)); expect(h.forge).toBe(1);
+    foes[1].hp = 1; hurt(a, foes[1], 50, from(0, u.uid)); expect(h.forge).toBe(2); expect(h.shards).toBe(0); expect(u.stats.maxHp).toBeGreaterThan(hp); expect(u.stats.attackDamage).toBeGreaterThan(atk);
+    h.shards = 1000; foes[2].hp = 1; hurt(a, foes[2], 50, from(0, u.uid)); expect(h.forge).toBe(6); expect(h.shards).toBe(0);
+    cast(a, h, 3, u.pos); expect(forgeOf(h)).toBe(8); run(a, 6.2); expect(forgeOf(h)).toBe(6);
+    hurt(a, u, 99999, from(3, null)); expect(h.forge).toBe(5);
+  });
+
+  it('그리다: 눈덩이는 멀리 구를수록 아프고, 급속 동결이 터뜨리며, 느려진 적은 더 아프다', () => {
+    const roll = (x: number) => { const { a, h, u, foes } = duo('grida'), f = foes[0]; f.pos = { x: u.pos.x + x, y: u.pos.y }; for (const o of foes.slice(1)) o.pos.y = 900; const hp = f.hp; cast(a, h, 0, f.pos); run(a, 2); expect(a.b.snowballs?.length ?? 0).toBe(0); return hp - f.hp; };
+    expect(roll(400)).toBeGreaterThan(roll(200) * 1.1);
+    const { a, h, u, foes } = duo('grida'), far = foes[2]; far.pos = { x: u.pos.x + 260, y: u.pos.y }; for (const o of foes.slice(0, 2)) o.pos.y = 900;
+    cast(a, h, 0, far.pos); run(a, 0.45); const hp = far.hp; cast(a, h, 2, u.pos); expect(far.hp).toBeLessThan(hp); run(a, 0.1); expect(a.b.snowballs?.length ?? 0).toBe(0);
+    const f = foes[0]; f.slowUntil = 0; const x = hurt(a, f, 100, from(0, u.uid)); slow(a, f, 0.3, 2); expect(hurt(a, f, 100, from(0, u.uid)) / x).toBeCloseTo(1.08, 1);
+  });
+
+  it('크쉬르: 땅속에 숨으면 떨어진 적은 못 보고, 맞거나 때리면 들킨다. 첫 평타가 더 아프다', () => {
+    const { a, h, u, foes } = duo('kshir'); for (const f of foes) f.pos = { x: u.pos.x + 360, y: 500 + 20 * foes.indexOf(f) };
+    look(a); expect(seen(a, 'enemy', u)).toBe(true);
+    cast(a, h, 1, u.pos); run(a, 0.3); expect(seen(a, 'enemy', u)).toBe(false); expect(seen(a, 'player', u)).toBe(true); expect(a.props.some((p) => p.uid === u.uid)).toBe(true);
+    foes[0].pos = { x: u.pos.x + 85, y: u.pos.y }; run(a, 0.12); expect(seen(a, 'enemy', u)).toBe(true);
+    for (const f of foes) f.pos.x = u.pos.x + 360; run(a, 1.4); expect(seen(a, 'enemy', u)).toBe(false);
+    hurt(a, u, 10, from(3, foes[0].uid)); run(a, 0.2); expect(seen(a, 'enemy', u)).toBe(true);
+    const f = foes[0]; f.pos = { x: u.pos.x + 50, y: u.pos.y }; const hp = f.hp; h.attack = true; run(a, 0.5); h.attack = false; expect(f.hp).toBeLessThan(hp); expect(h.hideUntil).toBe(0);
+  });
+
+  it('카논: 증거 네 장이면 판결이 내려지고, 카논이 먼저 쓰러지면 없던 일이 된다', () => {
+    const one = (die: boolean) => { const { a, h, u, foes } = duo('canon'), f = foes[0]; for (const o of foes.slice(1)) o.pos.y = 900; accuse(a, h, f, 3); expect(a.b.verdicts?.length ?? 0).toBe(0); accuse(a, h, f, 1); expect(a.b.verdicts!.length).toBe(1); const hp = f.hp; if (die) hurt(a, u, 99999, from(3, null)); run(a, 2.7); expect(a.b.verdicts!.length).toBe(0); expect(a.info.get(f.uid)!.proof).toBeUndefined(); return (hp - f.hp) / f.stats.maxHp; };
+    expect(one(false)).toBeGreaterThan(0.08); expect(one(true)).toBeLessThanOrEqual(0);
+  });
+
+  it('오르: 되감기는 잃은 체력만 되돌리고, 멈춘 적은 피해가 쌓였다가 풀릴 때 터진다', () => {
+    const { a, h, u, mate } = duo('orr'); run(a, 1); mate.hp = u.hp = 500; run(a, 0.1); const low = mate.hp;
+    cast(a, h, 2, u.pos); expect(mate.hp - low).toBeGreaterThan(200); expect(mate.hp - low).toBeLessThan(mate.stats.maxHp * 0.36);
+    run(a, 5); const full = mate.hp; h.cds = h.cds.map(() => 0); cast(a, h, 2, u.pos); expect(mate.hp - full).toBeLessThan(1);
+    const z = duo('orr'), f = z.foes[0]; cast(z.a, z.h, 3, f.pos); const hp = f.hp; expect(f.stasisUntil).toBeGreaterThan(z.a.b.time + 1); expect(hurt(z.a, f, 200, from(1, z.mate.uid))).toBe(0); expect(f.hp).toBe(hp);
+    run(z.a, 1.6); expect(hp - f.hp).toBeGreaterThan(150); expect(z.a.info.get(f.uid)!.still).toBeUndefined();
   });
 
   it('균열 범람: 20분부터 맨 앞 건물이 타들어 가고, 건물을 더 남긴 쪽이 24분 안에 이긴다', () => {

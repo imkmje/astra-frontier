@@ -73,7 +73,7 @@ export class Actor {
   private clip(n: string) { const c = this.R.clips.get(n); if (!c) throw new Error(`동작 없음 ${n}`); return c; }
 
   /** now: 규칙의 시각 · t: 화면 시각 · dead: 쓰러진 지 몇 초 (살아 있으면 -1) */
-  update(u: UnitState | null, p: Place, now: number, t: number, o: { flash?: number; dead?: number; stun?: boolean; cast?: { id: string; at: number } | null } = {}): void {
+  update(u: UnitState | null, p: Place, now: number, t: number, o: { flash?: number; heat?: number; dead?: number; stun?: boolean; cast?: { id: string; at: number } | null } = {}): void {
     const { M, R, st, doll } = this, L = this.last, dt = L ? Math.min(0.1, Math.max(0, t - L.t)) : 0, k = p.tall / this.unit, dead = o.dead ?? -1;
     if (this.seen >= 0 && t - this.seen > 0.4) { for (const c of this.cloth) c.reset(); for (const r of this.trails) r.clear(); } this.seen = t; this.group.visible = true; this.isDead = dead >= 0;
     // 빠르기: 실제로 옮겨 간 거리에서
@@ -113,7 +113,7 @@ export class Actor {
     if (this.pt[0] > 0.01 && dead < 0) this.level(this.pt, yaw);
     if (M.grip && two > 0.01 && dead < 0) this.hold(M.grip, two);
     // 5) 망토와 칼 궤적
-    const V = doll.live; V.uTime.value = t; V.uFlash.value = o.flash ?? 0; V.uHeat.value += (heat * (dead >= 0 ? Math.max(0.05, 1 - dead) : 1) - V.uHeat.value) * (1 - Math.exp(-dt * 10));
+    const V = doll.live; V.uTime.value = t; V.uFlash.value = o.flash ?? 0; V.uHeat.value += (heat * (o.heat ?? 1) * (dead >= 0 ? Math.max(0.05, 1 - dead) : 1) - V.uHeat.value) * (1 - Math.exp(-dt * 10));
     if (this.cloth.length && dt > 0) {
       const caps: Capsule[] = this.caps.map(([a, b, r]) => ({ a: this.bone(a).clone(), b: this.bone(b).clone(), r: r * k })); _e.set(-fx * (0.6 + this.speed * 0.9) + this.wind.x, 0, -fz * (0.6 + this.speed * 0.9) + this.wind.z);
       M.cloth!.forEach((c, i) => this.cloth[i].step(this.bindTo(c.bone), k, dt, t + i, caps, _e));

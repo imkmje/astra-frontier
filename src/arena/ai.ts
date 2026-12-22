@@ -81,7 +81,7 @@ export function think(a: ArenaState, h: HeroSt): void {
     if (!chaser && !tower && dist(u.pos, home) > 700 && b.time - h.lastHurt > 2 && recall(a, h)) return;
     if (chaser && chaser.d < 300) {
       // 쫓기면 뛰어서 벗어나거나 묶는다
-      const esc = h.def.skills.findIndex((s) => s.use === 'dash');
+      const esc = h.def.skills.findIndex((s) => s.use === 'dash' || s.use === 'hide');
       if (esc >= 0 && canCast(a, h, esc)) cast(a, h, esc, { x: u.pos.x - dir * 300, y: u.pos.y + (LANE_Y - u.pos.y) * 0.3 });
       else useSkills(a, h, u, near, true);
     }
@@ -93,7 +93,7 @@ export function think(a: ArenaState, h: HeroSt): void {
   for (const e of b.effects) {
     if (e.side === side || e.done) continue;
     const k = e.effect;
-    const r = k.kind === 'damageArea' ? k.radius : k.kind === 'zone' ? k.radius : 0;
+    const r = k.kind === 'damageArea' || k.kind === 'starHammer' || k.kind === 'snowDrift' ? k.radius : k.kind === 'zone' ? k.radius : 0;
     if (r > 0 && d2(e.pos, u.pos) < (r + u.radius) ** 2) {
       if (k.kind === 'zone' && h.def.melee && hp > 0.5 && !k.spin) continue;
       if ((e.id * 7 + h.id * 13) % 10 < K.dodge) {
@@ -190,7 +190,7 @@ function hunt(a: ArenaState, h: HeroSt, u: UnitState, near: number, pals: number
   h.attack = true; h.focus = best.uid;
   if (!inReach(u, best)) go(best.pos, 4);
   if (a.b.time >= br.castAt) for (const i of [2, 0, 1]) {
-    const s = h.def.skills[i]; if (s.use === 'dash' || !canCast(a, h, i) || dist(best.pos, u.pos) > (s.aim === 'self' ? s.size : s.range)) continue;
+    const s = h.def.skills[i]; if (s.use === 'dash' || s.use === 'hide' || s.use === 'aid' || !canCast(a, h, i) || dist(best.pos, u.pos) > (s.aim === 'self' ? s.size : s.range)) continue;
     if (cast(a, h, i, best.pos)) { br.castAt = a.b.time + 1.2; break; }
   }
   return true;
@@ -202,18 +202,24 @@ const lead = (a: ArenaState, t: UnitState, sec: number, miss: number): Vec2 => {
   return { x: t.pos.x + t.vel.x * sec * k + (rand(a.b) - 0.5) * miss, y: t.pos.y + t.vel.y * sec * k + (rand(a.b) - 0.5) * miss };
 };
 
-/** 적 영웅에게 스킬. 한 번 쓰면 잠깐 쉰다 */
+/** 되감을 만한가: 나나 곁의 우리 영웅이 지난 4초 동안 최대 체력의 22% 넘게 잃었다 */
+function lost(a: ArenaState, h: HeroSt, r: number): boolean {
+  const me = bodyOf(a, h)!;
+  return a.heroes.some((o) => { const v = o.side === h.side ? bodyOf(a, o) : null; return !!v && dist(v.pos, me.pos) < r && v.hp < v.stats.maxHp * 0.6 && Math.max(0, ...o.past.map((p) => p.hp)) - v.hp > v.stats.maxHp * 0.22; });
+}
 /** 앞줄에 서는 영웅: 근접이거나, 멀리 쏘아도 몸이 아주 단단한 영웅(브란) */
 const vanguard = (h: HeroSt): boolean => h.def.melee || h.def.hp >= 1200;
+/** 적 영웅에게 스킬. 한 번 쓰면 잠깐 쉰다 */
 function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: HeroSt; u: UnitState; d: number }>, fleeing: boolean): void {
   const b = a.b, br = h.brain, K = skillOf(a, h);
   if (b.time < br.castAt || !near.length) return;
+  if (h.hideUntil > b.time + 0.8 && near[0].d > 90 && !fleeing) return; // 숨어 다가가는 동안에는 스킬로 들키지 않는다
   const done = () => { br.castAt = b.time + (0.55 + rand(b) * 0.7) * K.wait; };
   const weak = [...near].sort((p, q) => p.u.hp - q.u.hp);
   for (const i of [3, 0, 1, 2]) {
     if (!canCast(a, h, i)) continue;
     const s = h.def.skills[i];
-    const hit = s.use === 'buff' ? near : near.filter((f) => f.d < Math.max(s.range, s.use === 'mass' ? 200 : 0) + (s.aim === 'point' ? s.size * 0.5 : 0));
+    const hit = s.use === 'buff' || s.use === 'aid' || s.use === 'hide' ? near : near.filter((f) => f.d < Math.max(s.range, s.use === 'mass' ? 200 : 0) + (s.aim === 'point' ? s.size * 0.5 : 0));
     if (!hit.length) continue;
     const t = weak.find((f) => hit.includes(f)) ?? hit[0];
     const thin = t.u.hp / t.u.stats.maxHp;
@@ -223,8 +229,10 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
       case 'kill': if (thin > 0.65 || fleeing) continue; break;
       case 'call': if (t.d > 330) continue; break;
       case 'close': if (t.d > s.size * 0.85) continue; break;
-      case 'aid': if (u.hp / u.stats.maxHp > 0.6) continue; break;
+      case 'aid': if (s.id === 'rewind') { if (!lost(a, h, s.range)) continue; break; } if (u.hp / u.stats.maxHp > 0.6) continue; break;
       case 'buff': if (fleeing || t.d > u.stats.attackRange + 90) continue; break;
+      // 숨기: 아직 붙지 않았을 때 몰래 다가간다
+      case 'hide': if (t.d < 130 || t.d > 460 || fleeing || u.hp / u.stats.maxHp < 0.5 || (thin > 0.8 && near.length > 1) || enemyTowerAt(a, h, t.u.pos, 0)) continue; break;
       case 'dash': {
         if (fleeing) continue;
         // 뛰어드는 스킬은 끝낼 수 있거나 우리가 우세할 때만, 포탑 아래로는 안 뛴다
@@ -244,7 +252,7 @@ function sweep(a: ArenaState, h: HeroSt, u: UnitState): void {
   const mob = a.b.units.filter((m) => m.side !== h.side && m.hp > 0 && soldier(kindOf(a, m)) && seen(a, h.side, m));
   for (const i of [0, 1, 2]) {
     const s = h.def.skills[i];
-    if (!canCast(a, h, i) || s.use === 'dash' || s.use === 'hold' || s.use === 'buff' || s.use === 'aid') continue;
+    if (!canCast(a, h, i) || s.use === 'dash' || s.use === 'hold' || s.use === 'buff' || s.use === 'aid' || s.use === 'hide') continue;
     let best: UnitState | null = null, n = 2;
     if (s.aim === 'self') n = mob.filter((m) => dist(m.pos, u.pos) < s.size).length;
     else for (const c of mob) {

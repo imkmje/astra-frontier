@@ -84,6 +84,31 @@ export const SKILL_SOUND: Record<string, Def> = {
   orbital: S((k, t, v, f) => { for (let i = 0; i < 4; i++) k.tone('square', 1175, 1175, t + i * 0.2, 0.05, 0.03 * v); k.tone('sine', 180, 720, t + 0.3, 0.6, 0.08 * v, undefined, 0.4); f('shotBeam', t + 0.88, 0.6 * v, 0.6); f('boomBig', t + 0.9, 0.6 * v, 0.85); k.hiss('bandpass', 3600, 500, t + 0.88, 0.6, 0.2 * v, 0.9); }, 0.6),
   podraid: S((k, t, v, f) => { f('thrust', t, 0.8 * v, 0.85); k.hiss('bandpass', 300, 2600, t + 0.45, 0.6, 0.26 * v, 0.9); f('boomBig', t + 1.05, 0.6 * v, 0.9); f('hitMetalBig', t + 1.06, 0.45 * v, 0.6); }, 0.5),
   company: S((k, t, v, f) => { k.tone('square', 587, 587, t, 0.12, 0.05 * v); k.tone('square', 784, 784, t + 0.14, 0.16, 0.05 * v); for (let i = 0; i < 8; i++) { k.hiss('bandpass', 400, 2400, t + 0.1 + i * 0.2, 0.42, 0.13 * v, 1); f(i % 2 ? 'boomSmall' : 'boomBig', t + 0.55 + i * 0.2, 0.42 * v, 0.85 + (i % 3) * 0.08); f('hitMetalBig', t + 0.56 + i * 0.2, 0.2 * v, 0.6); } }, 0.6),
+  /* 포르낙스: 모루와 쇳물 */
+  starhammer: S((k, t, v, f) => { f('swingHeavy', t, 0.4 * v, 0.7); k.hiss('lowpass', 2400, 300, t + 0.15, 0.45, 0.2 * v); f('hitMetalBig', t + 0.6, 0.6 * v, 0.6); f('boomSmall', t + 0.6, 0.5 * v, 0.8); f('flame', t + 0.65, 0.35 * v, 0.8); }),
+  quench: S((k, t, v, f) => { k.hiss('highpass', 5200, 1800, t, 1.1, 0.16 * v); f('hitMetal', t, 0.3 * v, 0.6); k.tone('sine', 90, 60, t, 0.8, 0.2 * v); }, 0.5),
+  share: S((k, t, v, f) => { f('flame', t, 0.4 * v, 1.2); for (const [i, n] of [392, 494, 587].entries()) k.tone('triangle', n, n, t + i * 0.09, 0.6, 0.09 * v, undefined, 0.02); f('hitMetal', t, 0.25 * v, 1.1); }, 0.5),
+  supernova: S((k, t, v, f) => { for (let i = 0; i < 3; i++) f('hitMetalBig', t + i * 0.32, (0.4 + i * 0.1) * v, 0.55 + i * 0.08); f('flame', t + 0.3, 0.6 * v, 0.6); k.tone('sawtooth', 55, 165, t + 0.3, 1.8, 0.07 * v); k.tone('sine', 60, 140, t + 0.3, 1.8, 0.35 * v); }, 0.6),
+  /* 그리다: 구르는 눈과 얼음 */
+  avalanche: S((k, t, v, f) => { k.hiss('lowpass', 300, 1100, t, 1.3, 0.34 * v); k.tone('sine', 62, 44, t, 1.2, 0.34 * v); f('hitStone', t, 0.4 * v, 0.6); }),
+  drift: S((k, t, v, f) => { k.hiss('lowpass', 1800, 420, t, 0.8, 0.26 * v); f('layBlunt', t, 0.4 * v, 0.6); }),
+  flash: S((k, t, v, f) => { f('hitCrystalBig', t, 0.6 * v, 0.8); f('dieCrystal', t + 0.06, 0.35 * v, 1.2); k.hiss('highpass', 3000, 7000, t, 0.35, 0.18 * v); }),
+  snowwall: S((k, t, v, f) => { k.tone('sine', 40, 34, t, 2.2, 0.6 * v); k.hiss('lowpass', 260, 1500, t, 1.8, 0.42 * v); f('boomBig', t, 0.5 * v, 0.6); f('hitCrystalBig', t + 0.4, 0.3 * v, 0.6); }, 0.6),
+  /* 크쉬르: 흙과 발톱, 짐승의 숨 */
+  rend: S((k, t, v, f) => { f('swingBlade', t, 0.5 * v, 0.7); f('hitStone', t + 0.08, 0.5 * v, 0.8); k.hiss('bandpass', 500, 1500, t + 0.05, 0.35, 0.22 * v, 1); }),
+  burrow: S((k, t, v, f) => { f('hitStone', t, 0.4 * v, 0.55); k.hiss('lowpass', 700, 160, t, 0.7, 0.32 * v); k.tone('sine', 85, 38, t, 0.6, 0.3 * v); }),
+  lure: S((k, t, v, f) => { k.tone('sine', 520, 230, t, 0.7, 0.16 * v); k.tone('triangle', 545, 240, t + 0.02, 0.7, 0.1 * v); f('dieBeast', t + 0.35, 0.35 * v, 1.4); }),
+  bloodhunt: S((k, t, v, f) => { f('dieBeast', t, 0.65 * v, 0.6); k.tone('sawtooth', 98, 52, t, 1.3, 0.1 * v); for (let i = 0; i < 4; i++) f('drum', t + 0.3 + i * 0.26, 0.45 * v, 0.7); }, 0.6),
+  /* 카논: 깃펜과 판결 */
+  evidence: S((k, t, v, f) => { k.hiss('highpass', 4200, 6500, t, 0.12, 0.12 * v); k.hiss('highpass', 5200, 3800, t + 0.14, 0.14, 0.12 * v); k.tone('triangle', 784, 784, t + 0.42, 0.7, 0.14 * v); f('hitCrystal', t + 0.44, 0.4 * v, 0.8); }),
+  objection: S((k, t, v, f) => { f('hitMetalBig', t + 0.3, 0.5 * v, 0.75); k.tone('sine', 196, 196, t + 0.3, 1, 0.24 * v); k.tone('triangle', 392, 390, t + 0.3, 0.9, 0.1 * v); }),
+  sign: S((k, t, v, f) => { k.hiss('highpass', 5000, 7000, t, 0.24, 0.1 * v); for (const [i, n] of [523, 659, 784].entries()) k.tone('sine', n, n, t + 0.14 + i * 0.07, 0.8, 0.1 * v, undefined, 0.02); f('hitCrystal', t + 0.3, 0.2 * v, 1.3); }, 0.5),
+  reading: S((k, t, v, f) => { for (let i = 0; i < 3; i++) { k.tone('sine', 147, 146, t + i * 0.52, 0.9, 0.3 * v); k.tone('triangle', 440, 438, t + i * 0.52, 0.7, 0.08 * v); } f('hitMetalBig', t + 1.58, 0.55 * v, 0.55); f('boomBig', t + 1.6, 0.5 * v, 0.8); }, 0.6),
+  /* 오르: 태엽과 거꾸로 감기는 소리 */
+  stasis: S((k, t, v, f) => { for (let i = 0; i < 6; i++) k.tone('square', 1400 - i * 60, 1300 - i * 60, t + i * i * 0.028, 0.03, 0.05 * v); k.tone('sine', 330, 110, t, 1.1, 0.24 * v); f('hitCrystal', t, 0.25 * v, 0.6); }),
+  haste: S((k, t, v, f) => { for (let i = 0; i < 9; i++) k.tone('square', 1200 + i * 60, 1200 + i * 60, t + 0.55 * Math.sqrt(i / 9), 0.025, 0.05 * v); k.tone('sine', 260, 780, t, 0.6, 0.18 * v); f('suitShift', t, 0.2 * v, 1.5); }, 0.5),
+  rewind: S((k, t, v, f) => { k.hiss('bandpass', 500, 4200, t, 0.55, 0.22 * v, 1.4); k.tone('triangle', 180, 900, t, 0.55, 0.16 * v, undefined, 0.3); k.tone('sine', 880, 880, t + 0.55, 0.6, 0.14 * v); f('hitCrystal', t + 0.55, 0.3 * v, 1.2); }, 0.5),
+  timestop: S((k, t, v, f) => { f('hitMetalBig', t, 0.6 * v, 0.4); k.tone('sine', 440, 40, t, 1.4, 0.4 * v); k.tone('triangle', 660, 55, t, 1.2, 0.12 * v); for (let i = 0; i < 4; i++) k.tone('square', 1100, 1100, t + 0.5 + i * 0.36, 0.03, 0.05 * v); f('hitCrystalBig', t + 0.05, 0.35 * v, 0.5); }, 0.6),
 };
 
 export const CUE_SOUND: Record<CueId, Def> = {

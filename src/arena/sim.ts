@@ -146,7 +146,7 @@ function heroStep(a: ArenaState, u: UnitState, dt: number): void {
   const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
   const still = l < 0.08;
   // 사람: 공격을 누르면 조금 먼 적에게도 다가간다. 가만히 서 있으면 닿는 적을 알아서 친다
-  const t = h.attack || (still && !h.ai) ? pickTarget(a, h, u, h.attack && still ? 170 : 0) : null;
+  const t = h.attack || (still && !h.ai && h.hideUntil <= a.b.time) ? pickTarget(a, h, u, h.attack && still ? 170 : 0) : null;
   let hitting = false;
   if (t) {
     if (inReach(u, t)) { if (u.cooldown <= 0 && b.time >= h.beamUntil) strike(a, u, t); hitting = true; }
@@ -295,7 +295,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
   for (const side of SIDES) { const c = a.cores[side]; c.cooldown = Math.max(0, c.cooldown - dt); if (c.hp > 0) towerStep(a, c); const p = b.points[side === 'player' ? 'coreBlue' : 'coreRed']; p.hitFlash = Math.max(0, p.hitFlash - dt); }
   separate(a);
   flood(a); updateSwings(a); updateShots(a, dt); updateFx(a, dt);
-  if (b.ultRuns?.length) b.ultRuns = b.ultRuns.filter((r) => !('until' in r) || b.time < r.until);
+  if (b.ultRuns?.length) b.ultRuns = b.ultRuns.filter((r) => !('until' in r) || b.time < r.until + (r.kind === 'avalancheWall' ? 0.9 : 0)); // 눈 벽은 흩어지는 동안 더 보인다
   if (b.units.some((u) => u.hp <= 0)) { for (const u of b.units) if (u.hp <= 0) a.aggro.delete(u.uid); b.units = b.units.filter((u) => u.hp > 0); }
   a.fallen = a.fallen.filter((f) => b.time - f.at < FALLEN_KEEP);
   a.popups = a.popups.filter((p) => b.time - p.at < 1);

@@ -3,14 +3,14 @@
  * 원작의 영웅형 사령관 아홉과, 0.10.0 부터 지휘형 사령관(유닛이 없던 이들은 몸을 새로 만들었다: born).
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
  * 컴퓨터가 스킬을 쓰는 때: poke 닿으면 · hold 묶기(병사에게는 아낀다) · close 바로 곁 · dash 끝낼 수 있을 때 뛰어들고 쫓기면 달아난다
- * · mass 둘 넘게 모였거나 약해졌을 때 · line 멀리 있거나 약해졌을 때 · kill 한 방에 끝낼 만할 때 · call 곁에 있을 때 · buff 싸움이 붙을 때 · aid 다쳤을 때
+ * · mass 둘 넘게 모였거나 약해졌을 때 · line 멀리 있거나 약해졌을 때 · kill 한 방에 끝낼 만할 때 · call 곁에 있을 때 · buff 싸움이 붙을 때 · aid 다쳤을 때 · hide 몰래 다가가거나 달아날 때
  */
-export type Use = 'poke' | 'hold' | 'close' | 'dash' | 'mass' | 'line' | 'kill' | 'call' | 'buff' | 'aid';
+export type Use = 'poke' | 'hold' | 'close' | 'dash' | 'mass' | 'line' | 'kill' | 'call' | 'buff' | 'aid' | 'hide';
 /** 조준 방식: self 제자리 · point 땅 한 곳 · dir 한 방향 */
 export type Aim = 'self' | 'point' | 'dir';
 
@@ -57,7 +57,7 @@ export interface ArenaHero {
   lifesteal: number;
   /** 평타가 번지는 반지름 (0 = 한 명) */
   splash: number;
-  /** 화면에서 보이는 몸 크기 */
+  /** 몸의 반지름: 맞는 크기이자 닿는 거리에 더해진다 */
   body: number;
   skills: [ArenaSkill, ArenaSkill, ArenaSkill, ArenaSkill];
 }
@@ -158,7 +158,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   bran: {
     key: 'bran', unitId: 'brn_colossus', name: '브란', role: '거신', cls: 'bulwark', color: '#e8b04a',
     blurb: '고철 거신에 올라탄 가장 단단한 영웅입니다. 느리지만 포탄이 넓게 터지고, 앞에 서서 길을 엽니다.',
-    melee: false, hp: 1380, hpUp: 150, atk: 98, atkUp: 7.8, armor: 41, armorUp: 4.6, speed: 118, range: 175, atkCd: 1.2, lifesteal: 0, splash: 46, body: 16,
+    melee: false, hp: 1380, hpUp: 150, atk: 98, atkUp: 7.8, armor: 41, armorUp: 4.6, speed: 118, range: 175, atkCd: 1.2, lifesteal: 0, splash: 46, body: 20,
     skills: [
       { id: 'stomp', use: 'close', icon: 'brn_stomp', name: '내려찍기', desc: '발을 굴러 둘레의 적을 0.7초 동안 묶습니다.', aim: 'self', range: 130, size: 130, cd: 10, dmg: 118 },
       { id: 'furnace', icon: 'brn_furnace', name: '용광로 분사', desc: '2초 동안 앞으로 쇳물을 뿜습니다. 뿜는 동안 걸음이 느려집니다.', aim: 'dir', range: 270, size: 76, cd: 9, dmg: 32, hits: 10 },
@@ -219,6 +219,61 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'orbital', use: 'poke', icon: 'v07_orbitalLaser', name: '궤도 레이저 사격', desc: '0.9초 뒤 고른 자리에 궤도에서 굵은 빛줄기가 내리꽂힙니다. 늦지만 아픕니다.', aim: 'point', range: 420, size: 85, cd: 12, dmg: 180 },
       { id: 'podraid', use: 'dash', icon: 'v07_podRaid', name: '드랍포드 급습', desc: '강하 포드를 타고 고른 자리로 떨어집니다. 뜬 동안은 맞지 않고, 떨어진 자리의 적은 0.6초 동안 묶입니다.', aim: 'point', range: 330, size: 95, cd: 17, dmg: 100 },
       { id: 'company', use: 'mass', icon: 'ult_valkyrie07', name: '전 중대 강하', desc: '넓은 자리에 빈 강하 포드 여덟이 연달아 떨어져 부딪힌 적을 다치게 합니다.', aim: 'point', range: 430, size: 150, cd: 76, dmg: 118, hits: 8 },
+    ],
+  },
+  fornax: {
+    key: 'fornax', unitId: 'fnx_hero', born: { style: 'tracer', speed: 0 }, name: '포르낙스', role: '별의 대장장이', cls: 'vanguard', color: '#ff9a3c',
+    blurb: '큰 망치로 앞줄을 두드립니다. 「벼림」: 적을 쓰러뜨려 별 조각을 모으면 여섯 단계까지 몸이 커지고, 한 단계마다 공격력 4.5%와 최대 체력 3%를 얻습니다. 쓰러지면 한 단계 식습니다.',
+    melee: true, hp: 1260, hpUp: 146, atk: 72, atkUp: 6.7, armor: 41, armorUp: 4.8, speed: 126, range: 80, atkCd: 1, lifesteal: 0.06, splash: 0, body: 12,
+    skills: [
+      { id: 'starhammer', icon: 'fx_hammer', name: '별똥 망치', desc: '고른 자리에 달군 쇳덩이를 떨어뜨리고, 맞은 적을 1초 동안 느리게 합니다.', aim: 'point', range: 330, size: 115, cd: 8, dmg: 148 },
+      { id: 'quench', use: 'close', icon: 'fx_quench', name: '담금질', desc: '3초 동안 받는 피해가 35% 줄고, 끝나는 순간 둘레로 뜨거운 김을 터뜨립니다.', aim: 'self', range: 140, size: 150, cd: 12, dmg: 145 },
+      { id: 'share', use: 'buff', icon: 'fx_share', name: '불씨 나누기', desc: '6초 동안 자신과 곁의 우리 영웅이 공격력 12%를 더 얻습니다. 벼림 한 단계마다 1%씩 더 나눕니다.', aim: 'self', range: 300, size: 300, cd: 16, dmg: 0 },
+      { id: 'supernova', use: 'mass', icon: 'ult_fornax', name: '초신성 단조', desc: '6초 동안 몸을 여덟 단계까지 벼리고 걸음이 15% 빨라집니다. 끝나는 순간 둘레를 크게 터뜨립니다.', aim: 'self', range: 210, size: 220, cd: 74, dmg: 380 },
+    ],
+  },
+  grida: {
+    key: 'grida', unitId: 'grd_hero', born: { style: 'tracer', speed: 0 }, name: '그리다', role: '눈사태 장군', cls: 'bulwark', color: '#a8dcff',
+    blurb: '눈덩이를 굴려 전선을 통째로 밀어냅니다. 「얼음 깨기」: 느려지거나 묶인 적에게 주는 모든 피해가 8% 늘어납니다.',
+    melee: true, hp: 1280, hpUp: 141, atk: 60, atkUp: 5.7, armor: 42, armorUp: 4.7, speed: 121, range: 74, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
+    skills: [
+      { id: 'avalanche', icon: 'mech_grida', name: '눈사태', desc: '눈덩이를 굴려 부딪힌 적을 밀고 느리게 합니다. 멀리 구를수록, 눈더미를 지날수록 커지고 아픕니다.', aim: 'dir', range: 430, size: 90, cd: 8.5, dmg: 145 },
+      { id: 'drift', icon: 'gd_drift', name: '눈더미 쌓기', desc: '고른 자리에 5초 동안 눈더미를 쌓아, 안에 든 적을 계속 느리게 합니다.', aim: 'point', range: 300, size: 130, cd: 12, dmg: 16, hits: 10 },
+      { id: 'flash', use: 'close', icon: 'gd_flash', name: '급속 동결', desc: '둘레의 적을 0.8초 동안 얼립니다. 굴러가던 내 눈덩이도 그 자리에서 터져 둘레를 얼립니다.', aim: 'self', range: 130, size: 130, cd: 13, dmg: 95 },
+      { id: 'snowwall', use: 'mass', icon: 'ult_grida', name: '대눈사태', desc: '고른 쪽으로 넓은 눈 벽을 밀어 보냅니다. 휩쓸린 적은 밀려나며 1.1초 동안 얼어붙습니다.', aim: 'dir', range: 600, size: 300, cd: 76, dmg: 290 },
+    ],
+  },
+  kshir: {
+    key: 'kshir', unitId: 'ksh_hero', born: { style: 'tracer', speed: 0 }, name: '크쉬르', role: '겹턱의 사냥꾼', cls: 'hunter', color: '#e0303c',
+    blurb: '땅속에 숨어 다가가 솟구쳐 뭅니다. 「피 냄새」: 준 피해의 일부를 체력으로 되찾습니다. 들키면 오래 버티지 못합니다.',
+    melee: true, hp: 1110, hpUp: 122, atk: 77, atkUp: 7, armor: 33, armorUp: 4.2, speed: 131, range: 66, atkCd: 0.82, lifesteal: 0.16, splash: 0, body: 10,
+    skills: [
+      { id: 'rend', icon: 'ksh_rend', name: '땅 가르기', desc: '발톱으로 땅을 갈라 한 줄에 선 적을 모두 할큅니다.', aim: 'dir', range: 300, size: 80, cd: 7.5, dmg: 140 },
+      { id: 'burrow', use: 'hide', icon: 'mech_kshir', name: '매복', desc: '5초 동안 땅속에 숨어 25% 빨리 움직입니다. 포탑이나 바짝 붙은 적에게만 보이며, 나오는 첫 평타는 두 배, 스킬은 40% 더 아픕니다.', aim: 'self', range: 0, size: 60, cd: 13, dmg: 0 },
+      { id: 'lure', use: 'hold', icon: 'ksh_lure', name: '미끼 울음', desc: '고른 자리에서 울음을 울려 둘레의 적을 가운데로 끌어모으고 0.4초 동안 묶습니다.', aim: 'point', range: 290, size: 130, cd: 13, dmg: 95 },
+      { id: 'bloodhunt', use: 'mass', icon: 'ult_kshir', name: '혈흔 추적', desc: '고른 자리의 적에게 8초 동안 피의 표식을 남깁니다. 그동안 크쉬르는 25% 빨라지고 표식 붙은 적을 25% 더 아프게 물며, 표식 붙은 영웅이 쓰러지면 체력을 되찾고 다시 숨습니다.', aim: 'point', range: 380, size: 190, cd: 72, dmg: 225 },
+    ],
+  },
+  canon: {
+    key: 'canon', unitId: 'cn_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '카논', role: '율법 서기관', cls: 'controller', color: '#f2d27a',
+    blurb: '죄를 적어 두었다가 한꺼번에 묻습니다. 「판결 기입」: 평타와 스킬로 증거 네 장이 쌓인 영웅은 2.5초 뒤 최대 체력의 10%를 잃습니다.',
+    melee: false, hp: 960, hpUp: 105, atk: 58, atkUp: 5.4, armor: 27, armorUp: 3.5, speed: 119, range: 190, atkCd: 1.05, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'evidence', icon: 'cn_evidence', name: '증거 제출', desc: '고른 자리를 빛으로 내려찍고, 맞은 적에게 증거 두 장을 적습니다.', aim: 'point', range: 340, size: 105, cd: 8, dmg: 122 },
+      { id: 'objection', icon: 'cn_noTolerance', name: '묵인 불가', desc: '넓은 자리의 적을 2초 동안 느리게 하고 증거 한 장을 적습니다. 숨은 적도 5초 동안 드러납니다.', aim: 'point', range: 360, size: 150, cd: 12, dmg: 72 },
+      { id: 'sign', use: 'buff', icon: 'cn_sign', name: '서명', desc: '4초 동안 자신과 곁의 우리 영웅이 받는 피해가 18% 줄어듭니다.', aim: 'self', range: 300, size: 300, cd: 15, dmg: 0 },
+      { id: 'reading', use: 'mass', icon: 'ult_canon', name: '판결문 낭독', desc: '고른 자리에 판결문을 펼쳐 적을 느리게 합니다. 1.6초 뒤 그 안에 남은 적은 피해를 받고, 영웅은 최대 체력의 10%를 더 잃습니다.', aim: 'point', range: 390, size: 210, cd: 76, dmg: 170 },
+    ],
+  },
+  orr: {
+    key: 'orr', unitId: 'orr_hero', born: { style: 'tracer', speed: 760, trail: 14 }, name: '오르', role: '시간 직조자', cls: 'support', color: '#5fe0d0',
+    blurb: '시간을 늦추고, 당기고, 되감습니다. 다친 우리 편을 몇 초 전으로 돌려놓아 싸움을 다시 시작하게 합니다.',
+    melee: false, hp: 910, hpUp: 98, atk: 50, atkUp: 4.8, armor: 26, armorUp: 3.4, speed: 121, range: 195, atkCd: 0.88, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'stasis', icon: 'orr_stasis', name: '정지장', desc: '고른 자리의 시간을 4초 동안 늦춥니다. 안에 든 적은 계속 다치고 40% 느려집니다.', aim: 'point', range: 330, size: 115, cd: 10, dmg: 24, hits: 8 },
+      { id: 'haste', use: 'buff', icon: 'orr_haste', name: '시간 가속', desc: '5초 동안 자신과 곁의 우리 영웅이 걸음 15%, 공격 속도 15%를 더 얻습니다.', aim: 'self', range: 320, size: 320, cd: 14, dmg: 0 },
+      { id: 'rewind', use: 'aid', icon: 'mech_orr', name: '되감기', desc: '자신과 가장 다친 우리 영웅의 체력을 지난 4초 가운데 가장 많던 때로 되돌립니다 (최대 체력의 28%까지). 오르는 4초 전 자리로 돌아갑니다.', aim: 'self', range: 340, size: 340, cd: 23, dmg: 0 },
+      { id: 'timestop', use: 'mass', icon: 'ult_orr', name: '시간 정지', desc: '고른 자리의 적을 멈춥니다. 영웅은 1.25초, 병사와 괴수는 3초입니다. 멈춘 동안 받은 피해는 쌓였다가 풀릴 때 20% 더 아프게 터집니다.', aim: 'point', range: 370, size: 190, cd: 78, dmg: 150 },
     ],
   },
 };

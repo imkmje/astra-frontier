@@ -18,6 +18,11 @@ import { cecilia, ceciliaMoves } from './cecilia';
 import { tonica, tonicaMoves } from './tonica';
 import { ursha, urshaMoves } from './ursha';
 import { valkyrie, valkyrieMoves } from './valkyrie';
+import { fornax, fornaxMoves } from './fornax';
+import { grida, gridaMoves } from './grida';
+import { kshir, kshirMoves } from './kshir';
+import { canon, canonMoves } from './canon';
+import { orr, orrMoves } from './orr';
 import { reshape, type Habit, type Shape } from './physique';
 import { SOLDIERS } from './soldiers';
 import { velo, veloMoves, type Mats } from './velo';
@@ -52,6 +57,16 @@ export const DESIGNS: Record<string, Design> = {
     shape: { clavicle: [1.04, 0.95], spine_01: [1.06, 0.82], spine_02: [1.06, 0.86], spine_03: [1.02, 0.96], neck_01: [1.15, 0.95], upperarm: [1.14, 0.94], lowerarm: [1.2, 0.94], hand: [1.15, 1.15], thigh: [1.08, 0.94], calf: [1.1, 0.92], Head: [1, 0.96] }, habit: { hunch: 0.2, arms: 0.08, spread: 0.06 } },
   v07_hero: { frame: { sex: 'f', bones: { upperarm: [1.06, 1.12], lowerarm: [1.05, 1.12], thigh: [1.07, 1.1], calf: [1.1, 1.12] } }, build: valkyrie, moves: valkyrieMoves, tall: 9.2,
     shape: { clavicle: [1.08, 1.05], pelvis: [1, 1.06], spine_01: [0.98, 1.08], spine_02: [0.98, 1.1], spine_03: [1, 1.12], upperarm: [0.95, 1.08], lowerarm: [0.96, 1.08], thigh: [0.94, 1.1], calf: [0.93, 1.1], Head: [1, 1.02] }, habit: { arms: 0.05, spread: 0.07 } },
+  fnx_hero: { frame: { bones: { upperarm: [0.98, 1.2], lowerarm: [1, 1.22], hand: [1.1, 1.1], thigh: [0.86, 1.2], calf: [0.88, 1.2], neck_01: [0.7, 1.1], spine_02: [1, 1.12], spine_03: [1, 1.16] } }, build: fornax, moves: fornaxMoves, tall: 11.5,
+    shape: { clavicle: [1.16, 1.08], pelvis: [1, 1.24], spine_01: [1, 1.32], spine_02: [1, 1.28], spine_03: [1.02, 1.24], upperarm: [1, 1.16], lowerarm: [1.02, 1.18], hand: [1.1, 1.12], thigh: [0.96, 1.16], calf: [0.95, 1.18], foot: [1.05, 1.1], Head: [1, 1.06] }, habit: { spread: 0.14, arms: 0.14 } },
+  grd_hero: { frame: { sex: 'f', bones: { upperarm: [1, 1.12], lowerarm: [1.02, 1.12], thigh: [1, 1.1], calf: [1, 1.12], spine_03: [1, 1.05] } }, build: grida, moves: gridaMoves, tall: 10.3,
+    shape: { clavicle: [1.12, 1.06], pelvis: [1, 1.12], spine_01: [0.98, 1.14], spine_02: [0.98, 1.14], spine_03: [1, 1.14, 1.08], upperarm: [0.98, 1.1], lowerarm: [1, 1.1], thigh: [0.97, 1.08], calf: [0.97, 1.1], Head: [1, 1] }, habit: { spread: 0.08, arms: 0.08 } },
+  ksh_hero: { frame: { bones: { upperarm: [1.14, 0.96], lowerarm: [1.2, 0.96], hand: [1.1, 1.05], thigh: [1.04, 0.96], calf: [1.06, 0.94], neck_01: [1.15, 0.9], spine_01: [1, 0.86] } }, build: kshir, moves: kshirMoves, tall: 9.6,
+    shape: { clavicle: [1.12, 0.98], pelvis: [1, 0.92], spine_01: [1.02, 0.82], spine_02: [1.02, 0.9], spine_03: [1.02, 1.06, 1.12], neck_01: [1.2, 0.94], upperarm: [1.16, 0.96], lowerarm: [1.24, 0.98], hand: [1.15, 1.12], thigh: [1, 0.98], calf: [1.02, 0.94], Head: [1, 1.04] }, habit: { hunch: 0.42, arms: 0.16, spread: 0.12 } },
+  cn_hero: { frame: { bones: { upperarm: [1.04, 0.94], lowerarm: [1.06, 0.92], thigh: [1.08, 0.94], calf: [1.1, 0.94], neck_01: [1.3, 0.8] } }, build: canon, moves: canonMoves, tall: 11,
+    shape: { clavicle: [1.02, 0.96], spine_01: [1.04, 0.88], spine_02: [1.04, 0.9], spine_03: [1.02, 0.98], neck_01: [1.2, 0.9], upperarm: [1.04, 0.94], lowerarm: [1.06, 0.92], thigh: [1.1, 0.92], calf: [1.12, 0.92], Head: [1, 0.94] }, habit: { hunch: -0.04 } },
+  orr_hero: { frame: { bones: { upperarm: [1.06, 0.92], lowerarm: [1.08, 0.9], thigh: [1.06, 0.92], calf: [1.08, 0.9] } }, build: orr, moves: orrMoves, tall: 10.6,
+    shape: { clavicle: [0.98, 0.95], spine_01: [1.02, 0.9], spine_02: [1.02, 0.9], spine_03: [1.02, 0.96], upperarm: [1.06, 0.92], lowerarm: [1.08, 0.92], thigh: [1.06, 0.94], calf: [1.08, 0.92], Head: [1, 1] }, habit: { hunch: 0.06 } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];

@@ -2,14 +2,17 @@
  * 0.3.0 부터 들어온 영웅의 스킬과, 여러 걸음에 걸쳐 이어지는 궁극기.
  * 그림은 원작 연출(state.ultRuns 를 읽는 층)을 그대로 쓰고, 피해와 규칙은 여기서 정한다.
  */
+import { STEP } from '../engine/simulation';
 import { DESCENT_HEIGHT } from '../engine/exmachina';
 import { emit, explosionFx, sound } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
 import { rand } from '../engine/rng';
-import type { Side, UltRun, UnitState, Vec2 } from '../engine/types';
+import { BLOOD_COLOR } from '../engine/deep';
+import { ballRadius, wallFront } from '../engine/avalanche';
+import type { Side, Snowball, UltRun, UnitState, Vec2, VerdictMark } from '../engine/types';
 import type { ArenaSkill } from './heroes';
 import { ARENA_MISSION, MAP_H, MAP_W } from './map';
-import { blast, boost, d2, dist, guarded, hurt, kindOf, leap, living, preyOf, slow, startFx, stun, stunned, unitOf, type ArenaState, type HeroSt, type HitFrom } from './rules';
+import { PROOF, blast, boost, burrow, refreshHero, forgeOf, d2, dist, guarded, hurt, kindOf, leap, living, preyOf, slow, startFx, stun, stunned, unitOf, type ArenaState, type HeroSt, type HitFrom } from './rules';
 
 type Of<K extends UltRun['kind']> = Extract<UltRun, { kind: K }>;
 export type Run =
@@ -21,6 +24,10 @@ export type Run =
   | { kind: 'heart'; hero: number; uid: number; at: number; target: number | null; dmg: number; size: number; vis: Of<'heartbeat'> }
   | { kind: 'kaleido'; hero: number; uid: number; until: number; next: number; dmg: number; size: number; vis?: Of<'kaleidoscope'> }
   | { kind: 'requiem'; hero: number; uid: number; until: number; next: number; dmg: number; size: number; vis: Of<'requiem'> }
+  | { kind: 'nova'; hero: number; uid: number; until: number; next: number; dmg: number; size: number; vis?: undefined }
+  | { kind: 'ball'; hero: number; uid: number; ball: Snowball; dmg: number; reach: number; vis?: undefined }
+  | { kind: 'wall'; hero: number; uid: number; dmg: number; vis: Of<'avalancheWall'> }
+  | { kind: 'verdict'; hero: number; uid: number; mark: VerdictMark; vis?: undefined }
   | { kind: 'rampage'; hero: number; uid: number; until: number; next: number; dmg: number; size: number; radius: number; vis?: undefined };
 
 const inMap = (p: Vec2): boolean => { const nav = navOf(ARENA_MISSION); return p.x > 40 && p.y > 40 && p.x < MAP_W - 40 && p.y < MAP_H - 40 && !(nav && blockedAt(nav, p)); };
@@ -53,7 +60,18 @@ type Mirror = NonNullable<ArenaState['b']['mirrorFx']>[number]['kind'];
 export function mirrorFx(b: ArenaState['b'], p: Vec2, q: Vec2, kind: Mirror, r = 40): void { (b.mirrorFx ??= []).push({ ax: p.x, ay: p.y, bx: q.x, by: q.y, at: b.time, kind, r }); }
 type Tempo = NonNullable<ArenaState['b']['tempoFx']>[number]['kind'];
 const tempoFx = (b: ArenaState['b'], p: Vec2, kind: Tempo, r: number): void => { (b.tempoFx ??= []).push({ x: p.x, y: p.y, at: b.time, kind, r }); };
-const prop = (a: ArenaState, kind: 'tentacle' | 'pod' | 'laser', pos: Vec2, after: number, stay: number, size: number, color: string): void => { a.props.push({ kind, pos: { ...pos }, at: a.b.time + after, until: a.b.time + after + stay, size, seed: rand(a.b), color }); };
+type Forge = NonNullable<ArenaState['b']['forgeFx']>[number]['kind'];
+/** 원작 포르낙스의 쇳물 연출 */
+export const forgeFx = (b: ArenaState['b'], p: Vec2, kind: Forge, r: number, n?: number): void => { (b.forgeFx ??= []).push({ x: p.x, y: p.y, at: b.time, kind, r, n }); };
+const snowFx = (b: ArenaState['b'], p: Vec2, kind: NonNullable<ArenaState['b']['snowFx']>[number]['kind'], r: number): void => { (b.snowFx ??= []).push({ x: p.x, y: p.y, at: b.time, kind, r }); };
+/** 원작 카논의 판결 기둥 */
+export const verdictAt = (b: ArenaState['b'], u: UnitState): void => { (b.verdictHits ??= []).push({ x: u.pos.x, y: u.pos.y, at: b.time, uid: u.uid, big: true }); };
+/** 판결을 적는다: 잠시 뒤 최대 체력의 일부를 잃는다. 카논이 먼저 쓰러지면 없던 일이 된다 */
+export function sentence(a: ArenaState, h: HeroSt, t: UnitState): void {
+  const b = a.b, now = b.time, mark: VerdictMark = { id: b.nextId++, uid: t.uid, who: h.me ? 'player' : 'allyAI', start: now, until: now + PROOF.wait, vuln: 0, pct: PROOF.share, bossPct: 0, reach: 0 };
+  (b.verdicts ??= []).push(mark); a.runs.push({ kind: 'verdict', hero: h.id, uid: h.uid!, mark }); sound(b, 'shotRail', t.pos);
+}
+const prop = (a: ArenaState, kind: 'tentacle' | 'pod' | 'laser' | 'clock', pos: Vec2, after: number, stay: number, size: number, color: string, uid?: number): void => { a.props.push({ kind, uid, pos: { ...pos }, at: a.b.time + after, until: a.b.time + after + stay, size, seed: rand(a.b), color }); };
 /** 곁의 우리 영웅들 (자신도) */
 const friends = (a: ArenaState, u: UnitState, r: number): Array<[HeroSt, UnitState]> => a.heroes.flatMap((h): Array<[HeroSt, UnitState]> => { const v = h.side === u.side ? unitOf(a, h.uid) : null; return v && v.hp > 0 && dist(v.pos, u.pos) <= r ? [[h, v]] : []; });
 const trail = (a: ArenaState, p: Vec2, q: Vec2, color: string, n = 8): void => { for (let k = 0; k <= n; k++) emit(a.b, 'ember', { x: p.x + (q.x - p.x) * k / n, y: p.y + (q.y - p.y) * k / n }, color, { count: 1, speed: 20, life: 0.4, size: 3 }); };
@@ -286,6 +304,82 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
         startFx(a, h, u, { kind: 'damageArea', radius: 78, damage: D, delay: at }, q, dir, sk.icon, { dmg: D, slow: 0.25, slowFor: 0.8 }); prop(a, 'pod', q, at - 0.55, 2.4, 1, col);
       }
       break;
+    /* 포르낙스 */
+    case 'starhammer': startFx(a, h, u, { kind: 'starHammer', radius: sk.size, damage: D, delay: 0.6 }, p, dir, sk.icon, { dmg: D, slow: 0.35, slowFor: 1 }); break;
+    case 'quench': startFx(a, h, u, { kind: 'quench', radius: sk.size, duration: 3, reduce: 0.35, damage: D }, u.pos, dir, sk.icon, { dmg: D, follow: true }); boost(a, h, 'quench', 3, { taken: 0.35 }); emit(b, 'smoke', u.pos, '#dfe8f0', { count: 8, speed: 60, life: 1.1, size: 13 }); break;
+    case 'share':
+      for (const [o, v] of friends(a, u, sk.size)) { boost(a, o, 'share', 6, { atk: 0.12 + 0.01 * forgeOf(h) }); forgeFx(b, v.pos, 'core', 24); }
+      forgeFx(b, u.pos, 'share', sk.size);
+      break;
+    case 'supernova':
+      h.nova = true; refreshHero(a, h); boost(a, h, 'supernova', 6, { speed: 0.15 });
+      a.runs.push({ kind: 'nova', hero: h.id, uid: u.uid, until: now + 6, next: now + 0.6, dmg: D, size: sk.size });
+      forgeFx(b, u.pos, 'core', 80); forgeFx(b, u.pos, 'share', 120); emit(b, 'ember', u.pos, col, { count: 24, speed: 130, life: 1, size: 3.4 }); b.shake = Math.max(b.shake, 0.25);
+      break;
+    /* 그리다 */
+    case 'avalanche': {
+      const ball: Snowball = { id: b.nextId++, who, kind: 'big', x: u.pos.x + Math.cos(dir) * 26, y: u.pos.y + Math.sin(dir) * 26, dir, speed: 330, rolled: 0, reach: sk.range, r0: 20, maxR: 50, growEvery: sk.range / 30, bonus: 0, dmgLo: 0, dmgHi: 0, capR: 50, maxHeld: 0, heldDps: 0, release: 0, push: 0, bossDamage: 0, crashRadius: 0, crashDamage: 0, frozenMul: 1, held: [], hit: [], drifts: [], at: now, spin: 0 };
+      (b.snowballs ??= []).push(ball); a.runs.push({ kind: 'ball', hero: h.id, uid: u.uid, ball, dmg: D, reach: sk.range }); snowFx(b, u.pos, 'kick', 40);
+      break;
+    }
+    case 'drift': startFx(a, h, u, { kind: 'snowDrift', radius: sk.size, duration: 5, grow: 0, slow: 0.35 }, p, dir, sk.icon, { dmg: D, slow: 0.35, slowFor: 0.7 }); emit(b, 'smoke', p, '#eaf4fb', { count: 9, speed: 70, life: 1.1, size: 14 }); break;
+    case 'flash':
+      blast(a, u.side, u.pos, sk.size, D, from, (t) => stun(a, t, 0.8)); snowFx(b, u.pos, 'burst', sk.size); sound(b, 'boomSmall', u.pos);
+      for (const r of a.runs) if (r.kind === 'ball' && r.hero === h.id) { const c = { x: r.ball.x, y: r.ball.y }, R = ballRadius(r.ball) + 85; blast(a, u.side, c, R, D, from, (t) => stun(a, t, 1)); snowFx(b, c, 'burst', R); r.ball.rolled = r.reach * 9; }
+      break;
+    case 'snowwall': {
+      const vis: Of<'avalancheWall'> = { kind: 'avalancheWall', who, start: now, until: now + 1.6, from: { x: u.pos.x - Math.cos(dir) * 20, y: u.pos.y - Math.sin(dir) * 20 }, dir, width: sk.size, dist: sk.range, damage: 0, bossMul: 1, freeze: 0, push: 0, hit: [] };
+      (b.ultRuns ??= []).push(vis); a.runs.push({ kind: 'wall', hero: h.id, uid: u.uid, dmg: D, vis }); sound(b, 'boomBig', u.pos); b.shake = Math.max(b.shake, 0.35);
+      break;
+    }
+    /* 크쉬르 */
+    case 'rend':
+      startFx(a, h, u, { kind: 'beam', width: sk.size, length: sk.range, damagePerSecond: D, duration: 0.3, wave: true }, u.pos, dir, sk.icon, { dmg: D });
+      for (let k = 1; k < 8; k++) emit(b, 'debris', ahead(u, dir, sk.range * k / 7), '#6e5546', { count: 4, speed: 150, life: 0.6, size: 3.5 });
+      break;
+    case 'burrow': burrow(a, h, u, 5); break;
+    case 'lure':
+      startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.45 }, p, dir, sk.icon, { dmg: D, pull: true, stun: 0.4 });
+      for (let k = 0; k < 3; k++) emit(b, 'ring', p, col, { life: 0.45 + k * 0.12, size: sk.size * 2 * (1 - k * 0.25) });
+      break;
+    case 'bloodhunt':
+      b.ult = { ...b.ult, [who]: { ...b.ult?.[who], commanderId: 'kshir', lastAt: now } } as typeof b.ult; emit(b, 'ring', p, BLOOD_COLOR, { life: 0.9, size: sk.size * 2 });
+      blast(a, u.side, p, sk.size, D, from, (t) => { if (solid(a, t)) return; t.blood = { until: now + 8, slow: 0, haste: 0, damage: 0 }; a.info.get(t.uid)!.shownUntil = now + 8; slow(a, t, 0.3, 1.5); });
+      boost(a, h, 'bloodhunt', 8, { speed: 0.25, aspd: 0.15 }); sound(b, 'boomBig', p);
+      break;
+    /* 카논 */
+    case 'evidence': startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.45 }, p, dir, sk.icon, { dmg: D, proof: 2 }); break;
+    case 'objection': startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.35 }, p, dir, sk.icon, { dmg: D, proof: 1, slow: 0.35, slowFor: 2, show: 5 }); break;
+    case 'sign':
+      for (const [o, v] of friends(a, u, sk.size)) { boost(a, o, 'sign', 4, { taken: 0.18 }); emit(b, 'ring', v.pos, col, { life: 0.8, size: 70 }); emit(b, 'ember', v.pos, '#fff4d2', { count: 6, speed: 50, life: 0.8, size: 2.6 }); }
+      emit(b, 'ring', u.pos, col, { life: 0.9, size: sk.size * 2 });
+      break;
+    case 'reading':
+      b.verdictReading = { x: p.x, y: p.y, r: sk.size, at: now, until: now + 1.6 };
+      blast(a, u.side, p, sk.size, 0, from, (t) => slow(a, t, 0.4, 1.6));
+      startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 1.6 }, p, dir, sk.icon, { dmg: D, share: PROOF.share }); b.shake = Math.max(b.shake, 0.2);
+      break;
+    /* 오르 */
+    case 'stasis': startFx(a, h, u, { kind: 'zone', radius: sk.size, duration: 4, tickInterval: 0.5, damagePerTick: D, slow: 0.4 }, p, dir, sk.icon, { dmg: D, slow: 0.4, slowFor: 0.7 }); prop(a, 'clock', p, 0, 4.1, sk.size, col); break;
+    case 'haste':
+      for (const [o, v] of friends(a, u, sk.size)) { boost(a, o, 'haste', 5, { speed: 0.15, aspd: 0.15 }); prop(a, 'clock', v.pos, 0, 1.1, 34, col, v.uid); }
+      emit(b, 'ring', u.pos, col, { life: 0.8, size: sk.size * 2 });
+      break;
+    case 'rewind': {
+      const hurtOf = ([o, v]: [HeroSt, UnitState]) => Math.min(v.stats.maxHp * 0.28, Math.max(0, ...o.past.map((q) => q.hp)) - v.hp), mates = friends(a, u, sk.size).filter(([o]) => o !== h).sort((x, y) => hurtOf(y) - hurtOf(x));
+      for (const [o, v] of [[h, u] as [HeroSt, UnitState], ...mates.slice(0, 1)]) { const by = hurtOf([o, v]); if (by > 0) mend(a, v, by, '#bffcf2'); prop(a, 'clock', v.pos, 0, 1.2, 46, col, v.uid); emit(b, 'flash', v.pos, '#bffcf2', { life: 0.3, size: 90 }); }
+      const old = h.past[0]; if (old && inMap(old)) { trail(a, u.pos, old, col, 12); u.leapFrom = { ...u.pos }; u.leapAt = now; u.pos = { x: old.x, y: old.y }; }
+      h.past = [];
+      break;
+    }
+    case 'timestop':
+      for (const t of [...preyOf(a, u.side)]) {
+        if (solid(a, t) || guarded(a, t) || d2(t.pos, p) > (sk.size + t.radius) ** 2) continue;
+        const sec = kindOf(a, t) === 'hero' ? 1.25 : 3, i = a.info.get(t.uid)!, raw = D * (100 / (100 + i.armor));
+        stun(a, t, sec); t.stasisUntil = now + sec; i.still = { until: now + sec, bank: raw / 1.2, from }; if (kindOf(a, t) === 'hero') prop(a, 'clock', t.pos, 0, sec, 40, col, t.uid);
+      }
+      prop(a, 'clock', p, 0, 3, sk.size, col); emit(b, 'ring', p, col, { life: 1, size: sk.size * 2 }); emit(b, 'flash', p, '#bffcf2', { life: 0.35, size: sk.size * 1.4 }); b.shake = Math.max(b.shake, 0.3);
+      break;
   }
 }
 
@@ -295,8 +389,45 @@ export function updateRuns(a: ArenaState): void {
   const b = a.b, now = b.time;
   a.runs = a.runs.filter((r) => {
     const h = a.heroes[r.hero], u = unitOf(a, r.uid), from: HitFrom = { hero: r.hero, uid: r.uid };
-    const end = (): boolean => { if (r.vis) b.ultRuns = b.ultRuns?.filter((v) => v !== r.vis); return false; };
+    const end = (): boolean => { if (r.kind === 'ball') b.snowballs = b.snowballs?.filter((v) => v !== r.ball); if (r.kind === 'verdict') { b.verdicts = b.verdicts?.filter((v) => v !== r.mark); const i = a.info.get(r.mark.uid); if (i) i.proof = undefined; } if (r.vis) b.ultRuns = b.ultRuns?.filter((v) => v !== r.vis); return false; };
     if (!u) return end();
+    if (r.kind === 'nova') {
+      if (now < r.until) { if (now >= r.next) { r.next = now + 0.5; forgeFx(b, u.pos, 'flare', 46); emit(b, 'ember', u.pos, h.def.color, { count: 5, speed: 90, life: 0.7, size: 3 }); } return true; }
+      h.nova = false; refreshHero(a, h);
+      blast(a, u.side, u.pos, r.size, r.dmg, from, (t) => push(a, t, u.pos, 60)); explosionFx(b, u.pos, r.size, h.def.color); forgeFx(b, u.pos, 'hammer', r.size); forgeFx(b, u.pos, 'core', r.size); b.shake = Math.max(b.shake, 0.5); sound(b, 'boomBig', u.pos);
+      return end();
+    }
+    if (r.kind === 'ball') {
+      const s = r.ball, cx = Math.cos(s.dir), cy = Math.sin(s.dir), step = s.speed * STEP;
+      if (s.rolled >= r.reach || !inMap({ x: s.x + cx * 10, y: s.y + cy * 10 })) { if (s.rolled < r.reach * 2) { snowFx(b, s, 'crash', ballRadius(s) + 20); sound(b, 'boomSmall', s); } return end(); }
+      s.x += cx * step; s.y += cy * step; s.rolled += step; s.spin += step / Math.max(8, ballRadius(s));
+      for (const e of b.effects) if (e.effect.kind === 'snowDrift' && e.side === u.side && !s.drifts!.includes(e.id) && d2(e.pos, s) < e.effect.radius ** 2) { s.drifts!.push(e.id); s.bonus += 12; }
+      const R = ballRadius(s);
+      for (const t of [...preyOf(a, u.side)]) {
+        if (s.hit.includes(t.uid) || d2(t.pos, s) > (R * 0.8 + t.radius) ** 2) continue;
+        s.hit.push(t.uid); hurt(a, t, r.dmg * (0.75 + 0.015 * (R - 20)), from);
+        if (t.hp > 0) { slow(a, t, 0.4, 1.4); push(a, t, { x: t.pos.x - cx * 20, y: t.pos.y - cy * 20 }, 55); }
+        emit(b, 'debris', t.pos, '#eaf4fb', { count: 8, speed: 170, life: 0.6, size: 3 });
+      }
+      return true;
+    }
+    if (r.kind === 'wall') {
+      const w = r.vis; if (now > w.until + 0.9) return end();
+      if (now > w.until + 0.05) return true;
+      const front = wallFront(b, w), cx = Math.cos(w.dir), cy = Math.sin(w.dir);
+      for (const t of [...preyOf(a, u.side)]) {
+        const dx = t.pos.x - w.from.x, dy = t.pos.y - w.from.y, al = dx * cx + dy * cy;
+        if (w.hit.includes(t.uid) || al < -t.radius || al > front + t.radius || Math.abs(dy * cx - dx * cy) > w.width / 2 + t.radius) continue;
+        w.hit.push(t.uid); hurt(a, t, r.dmg, from); if (t.hp > 0) { push(a, t, { x: t.pos.x - cx * 20, y: t.pos.y - cy * 20 }, 85); stun(a, t, 1.1); }
+      }
+      return true;
+    }
+    if (r.kind === 'verdict') {
+      const t = unitOf(a, r.mark.uid); if (!t) return end();
+      if (now < r.mark.until) return true;
+      verdictAt(b, t); hurt(a, t, kindOf(a, t) === 'hero' ? t.stats.maxHp * PROOF.share : 90 + 14 * h.level, { ...from, pure: true }); sound(b, 'boomSmall', t.pos);
+      return end();
+    }
     if (r.kind === 'storm') {
       if (now >= r.until) return end();
       if (now < r.next) return true;
