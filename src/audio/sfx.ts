@@ -19,7 +19,7 @@
  * - 같은 소리가 한꺼번에 몰리면(총격전) 짧은 시간에 몇 번까지만 낸다.
  * - 전투 배경음(3.44): 녹음된 공개 곡(Vitalezzz, CC0) 여러 곡을 판마다 번갈아 튼다. 적이 많을수록 조금 커진다(intensity).
  */
-import type { SoundEvent, SoundKind } from '../engine/types';
+import type { HitSound, SoundEvent, SoundKind } from '../engine/types';
 
 export type UiSound = 'tap' | 'select' | 'open' | 'back' | 'confirm' | 'buy';
 
@@ -43,6 +43,7 @@ const LIMIT: Record<SoundKind, { max: number; window: number }> = {
   thrust: { max: 1, window: 0.3 }, suitShift: { max: 1, window: 0.4 },
   slash: { max: 3, window: 0.12 }, duel: { max: 1, window: 0.8 },
   ult: { max: 1, window: 1.5 },
+  hit: { max: 4, window: 0.08 },
 };
 
 /** 화면 전체에 들리는 알림음 (거리와 무관) */
@@ -123,6 +124,7 @@ const RECIPES: Record<SoundKind, Recipe> = {
   slash: (a, t, v) => { a.tone('sawtooth', 900, 200, t, 0.12, 0.05 * v); },
   duel: (a, t, v) => { a.tone('sine', 520, 500, t, 1.2, 0.25 * v); a.tone('sine', 1040, 1000, t, 0.8, 0.08 * v); },
   suitShift: (a, t, v) => { a.tone('square', 220, 330, t, 0.12, 0.06 * v); a.tone('sine', 90, 50, t + 0.2, 0.15, 0.3 * v); },
+  hit: (a, t, v) => { a.hiss('bandpass', 1800, 700, t, 0.05, 0.12 * v, 1); },
   // 4.48 궁극기: 낮게 깔리는 쿵 + 빨려 드는 바람 + 위로 솟는 금속 울림
   ult: (a, t, v) => {
     a.hiss('lowpass', 300, 2400, t, 0.6, 0.18 * v);
@@ -144,6 +146,35 @@ const SAMPLES: Partial<Record<SoundKind, { n: number; gain: number; rate?: numbe
   thrust: { n: 2, gain: 0.5 }, suitShift: { n: 2, gain: 0.45 },
   slash: { n: 2, gain: 0.4 }, duel: { n: 2, gain: 0.55 },
 };
+
+/* ───────────── 맞는 소리 (5.57) ───────────── */
+
+/**
+ * 맞는 소리 = [맞은 몸이 울리는 녹음] + [무기가 닿는 느낌].
+ * 무기 다섯 × 재질 다섯 = 스물다섯 가지를 파일로 다 두지 않고, 재질 녹음 위에 무기 층을 겹쳐 만든다.
+ * 녹음 출처와 다듬은 방법은 scripts/audio/build_hits.py 의 표에 있다 (모두 CC0).
+ */
+const cap = (m: string) => m[0].toUpperCase() + m.slice(1);
+const HIT_FILES: Record<string, number> = {
+  hitMetal: 4, hitMetalBig: 3, hitFlesh: 4, hitFleshBig: 3, hitCrystal: 4, hitCrystalBig: 2, hitStone: 4, hitStoneBig: 2, hitGhost: 3, hitGhostBig: 2,
+  layBlade: 3, layBlunt: 3,
+};
+/** 재질별 크기. 유리·쇠처럼 높은 소리는 귀에 더 크게 들리므로 낮춘다 */
+const MAT_GAIN: Record<HitSound['m'], number> = { metal: 0.3, flesh: 0.42, crystal: 0.24, stone: 0.36, ghost: 0.34 };
+/** 무기별: 재질 소리 크기 · 빠르기(높이) · 겹치는 층. 총알은 작고 가볍게 — 가장 자주 나므로 */
+const WEAPON: Record<HitSound['w'], { mat: number; rate: number; layer?: { file?: string; gain?: number; synth?: Recipe } }> = {
+  bullet: { mat: 0.55, rate: 1.18 },
+  shell: { mat: 0.8, rate: 0.85, layer: { synth: (a, t, v) => { a.tone('sine', 95, 40, t, 0.22, 0.3 * v); } } },
+  beam: { mat: 0.4, rate: 0.95, layer: { synth: (a, t, v) => { a.hiss('highpass', 4200, 2400, t, 0.16, 0.05 * v, 0.8); } } },
+  blade: { mat: 0.7, rate: 1.08, layer: { file: 'layBlade', gain: 0.2 } },
+  blunt: { mat: 0.8, rate: 0.9, layer: { file: 'layBlunt', gain: 0.6 } },
+};
+/** 같은 무기·재질이 이 초 안에 또 나면 버린다. 총알은 더 드물게 (연사가 겹쳐 지직거리지 않게) */
+const HIT_GAP: Record<HitSound['w'], number> = { bullet: 0.09, beam: 0.12, shell: 0.08, blade: 0.06, blunt: 0.06 };
+/** 한꺼번에 울리는 효과음 수 한도. 넘으면 자잘한 소리부터 내지 않는다 */
+const VOICES = 28;
+const MINOR: ReadonlySet<SoundKind> = new Set<SoundKind>(['hit', 'shotLight', 'shotBeam', 'deathSmall', 'slash']);
+
 const SFX_DIR = `${import.meta.env.BASE_URL}audio/sfx/`;
 
 /**
@@ -193,7 +224,10 @@ class Sfx {
   private musicGain: GainNode | null = null;
   private recent = new Map<SoundKind, number[]>();
   private music: Track | null = null;
-  private buffers = new Map<SoundKind, AudioBuffer[]>();
+  private buffers = new Map<string, AudioBuffer[]>();
+  /** 5.57 지금 울리고 있는 효과음 수 */
+  private voices = 0;
+  private hitAt = new Map<string, number>();
   /** 4.43 잔향 보내기 입구 */
   private verbIn: GainNode | null = null;
   prefs: SoundPrefs = loadPrefs();
@@ -243,13 +277,14 @@ class Sfx {
     void this.loadSamples();
   }
 
-  /** 녹음 효과음을 받아 둔다 (28개, 모두 합쳐 약 200KB). 실패한 것은 합성음으로 남는다 */
+  /** 녹음 효과음을 받아 둔다 (75개, 모두 합쳐 약 640KB). 실패한 것은 합성음으로 남는다 */
   private async loadSamples(): Promise<void> {
     const ctx = this.ctx;
     if (!ctx) return;
-    await Promise.all(Object.entries(SAMPLES).map(async ([kind, def]) => {
+    const files = [...Object.entries(SAMPLES).map(([k, d]) => [k, d!.n] as const), ...Object.entries(HIT_FILES)];
+    await Promise.all(files.map(async ([kind, n]) => {
       const list: AudioBuffer[] = [];
-      for (let i = 0; i < def!.n; i++) {
+      for (let i = 0; i < n; i++) {
         try {
           const r = await fetch(`${SFX_DIR}${kind}_${i}.mp3`);
           if (!r.ok) continue;
@@ -258,20 +293,24 @@ class Sfx {
           list.push(await new Promise<AudioBuffer>((ok, no) => ctx.decodeAudioData(raw, ok, no)));
         } catch { /* 이 파일은 건너뛴다 */ }
       }
-      if (list.length) this.buffers.set(kind as SoundKind, list);
+      if (list.length) this.buffers.set(kind, list);
     }));
   }
 
   /** 녹음 효과음으로 낼 수 있으면 내고 true */
   private playSample(kind: SoundKind, at: number, vol: number, out: AudioNode): boolean {
-    const list = this.buffers.get(kind);
     const def = SAMPLES[kind];
-    if (!list?.length || !def || !this.ctx) return false;
+    return !!def && this.playFile(kind, at, def.gain * vol, def.rate ?? 1, out);
+  }
+
+  private playFile(name: string, at: number, gain: number, rate: number, out: AudioNode): boolean {
+    const list = this.buffers.get(name);
+    if (!list?.length || !this.ctx) return false;
     const src = this.ctx.createBufferSource();
     src.buffer = list[Math.floor(Math.random() * list.length)];
-    src.playbackRate.value = (def.rate ?? 1) * (0.93 + Math.random() * 0.14);
+    src.playbackRate.value = rate * (0.93 + Math.random() * 0.14);
     const g = this.ctx.createGain();
-    g.gain.value = def.gain * vol;
+    g.gain.value = gain;
     src.connect(g).connect(out);
     src.start(at);
     src.onended = () => g.disconnect();
@@ -310,7 +349,8 @@ class Sfx {
         pan = Math.max(-1, Math.min(1, dx / R)) * 0.7;
         far = Math.min(1, dist / (R * 2));
       }
-      this.play(e.kind, vol, pan, far);
+      if (e.hit) this.playHit(e.hit, vol, pan, far);
+      else this.play(e.kind, vol, pan, far);
     }
   }
 
@@ -320,16 +360,42 @@ class Sfx {
    * 멀리서 난 소리는 먹먹하고 울림이 더 많아 '저 멀리서' 들린다.
    */
   play(kind: SoundKind, vol = 1, pan = 0, far = 0): void {
-    if (!this.kit || !this.ctx || this.prefs.muted) return;
-    const ctx = this.ctx, now = ctx.currentTime;
+    if (!this.kit || !this.ctx || this.prefs.muted || (this.voices >= VOICES && MINOR.has(kind))) return;
+    const now = this.ctx.currentTime;
     const lim = LIMIT[kind];
     const times = (this.recent.get(kind) ?? []).filter((t) => now - t < lim.window);
     if (times.length >= lim.max) return;
     times.push(now);
     this.recent.set(kind, times);
-    const out = this.kit.out;
     const sp = SPACE[kind];
-    // 소리 길
+    this.route(pan, far, sp?.send ?? 0, (kit, t, input) => {
+      if (!this.playSample(kind, t, vol, input)) RECIPES[kind](kit, t, vol);
+      sp?.body?.(kit, t, vol * 0.6 * (1 - far * 0.6));   // 4.44 새 녹음에 무게가 있어 몸통음을 줄였다. 몸통음은 멀면 줄인다 (낮은 소리는 멀리서 덜 느껴짐)
+    });
+  }
+
+  /** 5.57 맞는 소리 하나: 재질 녹음 + 무기 층 */
+  playHit(h: HitSound, vol = 1, pan = 0, far = 0): void {
+    if (!this.kit || !this.ctx || this.prefs.muted || (this.voices >= VOICES && !h.big)) return;
+    const now = this.ctx.currentTime, key = `${h.w}${h.m}`, W = WEAPON[h.w];
+    if (now - (this.hitAt.get(key) ?? -1) < HIT_GAP[h.w]) return;
+    const lim = LIMIT.hit, times = (this.recent.get('hit') ?? []).filter((t) => now - t < lim.window);
+    if (times.length >= lim.max) return;
+    this.hitAt.set(key, now);
+    times.push(now);
+    this.recent.set('hit', times);
+    this.route(pan, far, h.big ? 0.3 : 0.12, (kit, t, input) => {
+      const heavy = h.big && h.w !== 'bullet';
+      const mat = this.playFile(`hit${cap(h.m)}${heavy ? 'Big' : ''}`, t, vol * MAT_GAIN[h.m] * W.mat * (heavy ? 1.35 : 1), W.rate, input);
+      if (!mat) RECIPES.hit(kit, t, vol);
+      if (W.layer?.file) this.playFile(W.layer.file, t, vol * W.layer.gain! * (heavy ? 1.2 : 0.7), 1, input);
+      W.layer?.synth?.(kit, t, vol * (1 - far * 0.6));
+    });
+  }
+
+  /** 소리 길 하나를 깔고 그 위에 소리를 얹는다: 거리 → 좌우 → 바로 듣기 / 잔향 */
+  private route(pan: number, far: number, verb: number, put: (kit: AudioCtxKit, t: number, input: AudioNode) => void): void {
+    const ctx = this.ctx!, kit = this.kit!, out = kit.out;
     const input = ctx.createGain();
     const air = ctx.createBiquadFilter(); air.type = 'lowpass'; air.frequency.value = 16000 - 12500 * far; air.Q.value = 0.5;
     input.connect(air);
@@ -337,12 +403,12 @@ class Sfx {
     if (pan !== 0 && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; tail.connect(p); tail = p; }
     tail.connect(out);
     let send: GainNode | null = null;
-    if (sp && this.verbIn) { send = ctx.createGain(); send.gain.value = Math.min(1, sp.send * (1 + far * 1.2)); tail.connect(send).connect(this.verbIn); }
-    const t = now + 0.005;
-    this.kit.out = input;
-    if (!this.playSample(kind, t, vol, input)) RECIPES[kind](this.kit, t, vol);
-    sp?.body?.(this.kit, t, vol * 0.6 * (1 - far * 0.6));   // 4.44 새 녹음에 무게가 있어 몸통음을 줄였다. 몸통음은 멀면 줄인다 (낮은 소리는 멀리서 덜 느껴짐)
-    this.kit.out = out;
+    if (verb && this.verbIn) { send = ctx.createGain(); send.gain.value = Math.min(1, verb * (1 + far * 1.2)); tail.connect(send).connect(this.verbIn); }
+    kit.out = input;
+    put(kit, ctx.currentTime + 0.005, input);
+    kit.out = out;
+    this.voices++;
+    setTimeout(() => { this.voices--; }, 350);   // 귀에 또렷이 들리는 동안만 센다 (꼬리 여운은 빼고)
     setTimeout(() => { input.disconnect(); air.disconnect(); send?.disconnect(); if (tail !== air) tail.disconnect(); }, 3000);
   }
 

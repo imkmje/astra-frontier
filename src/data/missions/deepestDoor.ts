@@ -105,7 +105,7 @@ const mission: MissionDef = {
   ],
   radioScript: [
     { id: 'r1', trigger: { type: 'time', at: 3 }, who: '관제', text: '굴 맨 아래 도착. 천장 균열이 계속 넓어집니다. 무너지는 자리를 표시하겠습니다.', tone: 'warn' },
-    { id: 'r2', trigger: { type: 'time', at: 30 }, who: '모르간', text: '돌 장치 셋이 문 빗장이에요. 셋이 같이 돌아야 열려. 하나라도 놓치면 처음부터야.' },
+    { id: 'r2', trigger: { type: 'time', at: 30 }, who: '모르간', text: '돌 장치 셋이 문 빗장이에요. 셋이 같이 돌아야 열려요. 하나라도 놓치면 처음부터예요.' },
     { id: 'r3', trigger: { type: 'time', at: 100 }, who: '오드라', text: '천장. 받친다. 오래는. 못 한다.', tone: 'warn' },
     { id: 'r4', trigger: { type: 'afterObjective', objectiveId: 'capN', delay: 3 }, who: '하나', text: '장치 하나 돌아가요! 문 너머에서… 바람 소리가 나요. 땅 밑인데요.' },
     { id: 'r5', trigger: { type: 'afterObjective', objectiveId: 'capS', delay: 3 }, who: '셀린', text: '장치 무늬가 우르샤 촉수 무늬랑 같아요. 처음부터 이어져 있던 거예요.' },
@@ -117,14 +117,14 @@ const mission: MissionDef = {
     intro: [
       { who: '관제', text: '굴 맨 아래입니다. 뿌리가 모두 이 문을 향해 뻗어 있습니다.' },
       { who: '오드라', text: '여기. 우리가. 태어난. 곳. 기억. 흐리다.' },
-      { who: '모르간', text: '선주가 만든 문이야. 닻 일곱 개랑 같은 손이 깎았어. 이건 내가 열 수 있어.' },
-      { who: '로건', text: '천장이 언제 내려앉을지 몰라요. 다친 병력은 바로 뒤로 빼 주세요.' },
+      { who: '모르간', text: '선주가 만든 문이에요. 닻 일곱 개랑 같은 손이 깎았어요. 이건 제가 열 수 있어요.' },
+      { who: '로건', text: '천장이 언제 내려앉을지 몰라. 다친 병력은 바로 뒤로 빼라.' },
     ],
     outro: [
       { who: '관제', text: '선주의 방 문이 열렸습니다. 안쪽 공기는 차갑고, 마릅니다.' },
       { who: '하나', text: '벽마다 글자가 있어요. 닻에 새겨진 그 글씨예요. …읽을 수 있을 것 같아요.' },
       { who: '오드라', text: '들어가라. 우리는. 문을. 받친다.' },
-      { who: '모르간', text: '근데 방 안쪽까지 뿌리가 감겨 있어. 읽으려면 그것부터 걷어 내야겠다.' },
+      { who: '모르간', text: '그런데 방 안쪽까지 뿌리가 감겨 있어요. 읽으려면 그것부터 걷어 내야겠네요.' },
     ],
   },
   bonusObjectives: [

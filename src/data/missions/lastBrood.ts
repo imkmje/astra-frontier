@@ -100,7 +100,7 @@ const mission: MissionDef = {
     { id: 'r2', trigger: { type: 'time', at: 20 }, who: '셀린', text: '알을 하나 짚어 봤어요. 따뜻해요. 살아 있어요. 아직은.' },
     { id: 'r3', trigger: { type: 'time', at: 70 }, who: '하나', text: '북쪽 굴에서 땅을 파는 소리가 다가와요! 먹힌 굴로 기습해요!', tone: 'warn' },
     { id: 'r4', trigger: { type: 'time', at: 110 }, who: '오드라', text: '아이들. 깨지 마라. 아직. …아직.' },
-    { id: 'r5', trigger: { type: 'time', at: 170 }, who: '로건', text: '알 몇 개가 금이 갔어요. 셀린 씨랑 흙으로 덮어 두고 있어요. 조금만 더 버텨 주세요.' },
+    { id: 'r5', trigger: { type: 'time', at: 170 }, who: '로건', text: '알 몇 개에 금이 갔다. 셀린이랑 흙으로 덮어 두고 있어. 조금만 더 버텨 다오.' },
     { id: 'r6', trigger: { type: 'afterObjective', objectiveId: 'hold1', delay: 2 }, who: '관제', text: '기습 길의 근원을 찾았습니다. 동쪽 먹힌 굴 입구입니다. 무너뜨리면 기습이 그칩니다.', tone: 'warn' },
     { id: 'r7', trigger: { type: 'afterObjective', objectiveId: 'hold1', delay: 35 }, who: '모르간', text: '입구 천장을 받친 뿌리를 끊으면 저절로 내려앉아요. 그다음엔 아무도 못 지나가요.' },
     { id: 'r8', trigger: { type: 'afterObjective', objectiveId: 'kill', delay: 2 }, who: '관제', text: '먹힌 굴 입구 붕괴. 그러나 둥지 앞 땅이 크게 울립니다. 마지막 무리입니다.', tone: 'warn' },

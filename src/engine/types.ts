@@ -2659,10 +2659,18 @@ export type SoundKind =
   | 'shotLight' | 'shotHeavy' | 'shotRail' | 'shotBeam' | 'shotMissile'
   | 'boomSmall' | 'boomBig' | 'deathSmall' | 'deathBig' | 'baseHit'
   | 'skill' | 'warn' | 'wave' | 'ready' | 'captureWin' | 'captureLose' | 'upgrade'
-  | 'thrust' | 'suitShift' | 'slash' | 'duel' | 'ult';
+  | 'thrust' | 'suitShift' | 'slash' | 'duel' | 'ult'
+  /** 5.57 맞는 소리: hit 에 적힌 무기 × 재질로 낸다 */
+  | 'hit';
+
+/** 5.57 무엇으로 쳤나 */
+export type HitWeapon = 'bullet' | 'shell' | 'beam' | 'blade' | 'blunt';
+/** 5.57 무엇이 맞았나 (몸 재질) */
+export type HitMaterial = 'metal' | 'flesh' | 'crystal' | 'stone' | 'ghost';
+export interface HitSound { w: HitWeapon; m: HitMaterial; big: boolean }
 
 /** pos 가 없으면 화면 전체에 들리는 알림음 */
-export interface SoundEvent { kind: SoundKind; pos?: Vec2 }
+export interface SoundEvent { kind: SoundKind; pos?: Vec2; hit?: HitSound }
 
 /** 생체량 변이 버프 key */
 export const MUTATION_KEY = 'mutation';

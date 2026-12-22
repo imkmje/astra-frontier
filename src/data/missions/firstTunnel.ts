@@ -104,7 +104,7 @@ const mission: MissionDef = {
     { id: 'r3', trigger: { type: 'afterObjective', objectiveId: 'capA', delay: 2 }, who: '관제', text: '윗굴 입구 확보. 굴이 열렸습니다. 입구 고리로 병력을 보내면 능선 너머로 나옵니다.', tone: 'good' },
     { id: 'r4', trigger: { type: 'afterObjective', objectiveId: 'capA', delay: 12 }, who: '하나', text: '진지 남쪽 땅 밑에서 뭔가 올라와요! 미친 무리도 굴을 써요!', tone: 'warn' },
     { id: 'r5', trigger: { type: 'afterObjective', objectiveId: 'capB', delay: 2 }, who: '관제', text: '아랫굴도 열렸습니다. 능선 너머 뿌리 마디 셋을 부수십시오.', tone: 'warn' },
-    { id: 'r6', trigger: { type: 'afterObjective', objectiveId: 'capB', delay: 30 }, who: '모르간', text: '이 뿌리… 일곱째 닻 그 틈에서 본 거랑 같은 색이야.' },
+    { id: 'r6', trigger: { type: 'afterObjective', objectiveId: 'capB', delay: 30 }, who: '모르간', text: '이 뿌리… 일곱째 닻 그 틈에서 본 거랑 같은 색이에요.' },
     { id: 'r7', trigger: { type: 'afterObjective', objectiveId: 'capB', delay: 75 }, who: '셀린', text: '뿌리가 심층족 아이들 발목을 감고 있어요. 감긴 아이들은 상처가 금방 아물어요. 그게 더 무서워요.' },
     { id: 'r8', trigger: { type: 'afterObjective', objectiveId: 'capB', delay: 130 }, who: '벡스', text: '굴로 쑥 들어갔다 쑥 나오니까 속이 울렁거려요. 벌레들은 이걸 매일 한다고요?' },
     { id: 'r9', trigger: { type: 'afterObjective', objectiveId: 'capB', delay: 100 }, who: '에코', text: '뿌리에 감긴 아이들 넋이 말해. 배고프대. 자기 배가 아니라, 뿌리가.' },

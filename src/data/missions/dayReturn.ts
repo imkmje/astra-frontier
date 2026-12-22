@@ -112,7 +112,7 @@ const mission: MissionDef = {
       groups: [{ unitId: 'en_coldHusk', count: 4, spawnInterval: 1.3 }, { unitId: 'en_coldMote', count: 14, spawnInterval: 0.3 }] },
   ],
   radioScript: [
-    { id: 'r1', trigger: { type: 'time', at: 4 }, who: '이레 선장', text: '문은 우리가 붙든다. 412명 전원 나와 있다. 앞만 봐라.' },
+    { id: 'r1', trigger: { type: 'time', at: 4 }, who: '이레', text: '문은 우리가 붙들겠소. 412명 전원 나와 있소. 앞만 보시오.' },
     { id: 'r2', trigger: { type: 'time', at: 28 }, who: '룩', text: '문 둘레가 볼만합니다. 파수대 옆에 심층족, 그 옆에 서리족, 그 옆에 본국 병사입니다. 다들 같은 자세로 서 있군요.' },
     { id: 'r3', trigger: { type: 'afterObjective', objectiveId: 'm1', delay: 3 }, who: '모르간', text: '첫째 탑 각도 좋습니다. 탑 둘레는 따뜻해요. 싸우려면 그 안에서 싸우세요.' },
     { id: 'r4', trigger: { type: 'afterObjective', objectiveId: 'm3', delay: 30 }, who: '벨로', text: '……손이다. 베지 마라. 막기만. 해라.' },
@@ -122,7 +122,7 @@ const mission: MissionDef = {
       { who: '관제', text: '통신 응답, 셋… 여덟… 스물… 마흔아홉. 전부입니다. 전부 왔습니다.' },
       { who: '우르샤', text: '…문은. 내가. 가운데. 잡는다. …해 봤다.' },
       { who: '선주', text: '「…손이 이렇게 많구나. …천 년 전에 물어볼 것을 그랬다. 같이 들어 달라고.」' },
-      { who: '이레 선장', text: '이제라도 물었으면 됐소. 이쪽은 우리가 들 테니, 그대들은 빛을 보낼 채비를 하시오.' },
+      { who: '이레', text: '이제라도 물었으면 됐소. 이쪽은 우리가 들 테니, 그대들은 빛을 보낼 채비를 하시오.' },
       { who: '하나', text: '시작할게요. …오늘은 부수러 가는 게 아니에요. 돌려주러 가는 거예요.' },
     ],
     outro: [
@@ -130,7 +130,7 @@ const mission: MissionDef = {
       { who: '벨로', text: '……고하노라. 해가. 돌아왔노라.' },
       { who: '카르 오르덴', text: '……나는 남겠다. ……지킬 것이 있어서가 아니다. ……볼 것이. 생겼다.' },
       { who: '선주', text: '「…이제 건너가라. 마지막 한 사람까지. 그때까지는 우리가 붙들고 있겠다.」' },
-      { who: '이레 선장', text: '마지막은 나요. …수고했소. 이제 내려놓으시오.' },
+      { who: '이레', text: '마지막은 나요. …수고했소. 이제 내려놓으시오.' },
       { who: '선주', text: '「…그래. …놓는다.」' },
       { who: '하나', text: '문이 꺼지기 직전에 두드리는 소리가 났어요. 둘, 쉬고, 둘. 처음 듣던 그 박자요. …이번엔 뜻을 알아요. 잘 가라는 인사예요.' },
       { who: '관제', text: '20장 작전 완료. 하늘문은 꺼졌습니다. 건너오지 못한 사람은… 없습니다.' },

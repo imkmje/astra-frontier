@@ -190,7 +190,7 @@ export const COMMANDER_PAIRS: CommanderPair[] = [
     trait: { name: '큰 발자국', description: '모든 병력 최대 체력 +3%, 받는 피해 -3%',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.03 }, { stat: 'damageTaken', op: 'mul', value: -0.03 }] } },
   { id: 'pr_oneMind', a: 'kecht', b: 'ursha', kind: '전우',
-    bond: '땅속 하나의 정신에서 갈라져 나온 가장 오래된 두 조각. 우르샤는 수천 해 동안 봉인을 붙잡고 있었고, 케흐트는 그동안 수없이 껍질을 벗으며 버텼다. 둘은 말없이도 서로가 얼마나 지쳤는지 안다.',
+    bond: '땅속 하나의 정신에서 갈라져 나온 가장 오래된 두 조각. 우르샤는 천 년 동안 봉인을 붙잡고 있었고, 케흐트는 그동안 수없이 껍질을 벗으며 버텼다. 둘은 말없이도 서로가 얼마나 지쳤는지 안다.',
     lines: ['우르샤. 손이 무거우면, 그 껍질은 벗어도 된다.', '…놓지 않는다. …그래도. …고맙다.'],
     trait: { name: '오래된 두 손', description: '모든 병력 최대 체력 +4%, 받는 피해 -3%',
       modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.04 }, { stat: 'damageTaken', op: 'mul', value: -0.03 }] } },

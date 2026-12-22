@@ -95,7 +95,7 @@ const mission: MissionDef = {
     { id: 'r4', trigger: { type: 'afterObjective', objectiveId: 'sac2', delay: 2 }, who: '모르간', text: '알집 밑에 뿌리가 굵은 밧줄처럼 깔려 있어요. 전부 어미 굴로 이어져요.' },
     { id: 'r5', trigger: { type: 'afterObjective', objectiveId: 'sac3', delay: 2 }, who: '관제', text: '알집 셋 모두 파괴. 굴 동쪽 끝에서 어미가 몸을 일으킵니다! 천장이 무너지기 시작합니다.', tone: 'warn' },
     { id: 'r6', trigger: { type: 'afterObjective', objectiveId: 'sac3', delay: 30 }, who: '크쉬르', text: '어미. 배고프다. 끝없이. …나도. 알았다. 그 배고픔.' },
-    { id: 'r7', trigger: { type: 'afterObjective', objectiveId: 'sac3', delay: 70 }, who: '로건', text: '뿌리 위에 오래 서 있으면 안 돼요! 다친 애들은 뿌리 밖으로 빼서 숨 돌리게 해 주세요.' },
+    { id: 'r7', trigger: { type: 'afterObjective', objectiveId: 'sac3', delay: 70 }, who: '로건', text: '뿌리 위에 오래 서 있으면 안 돼! 다친 애들은 뿌리 밖으로 빼서 숨 돌리게 해라.' },
     { id: 'r8', trigger: { type: 'afterObjective', objectiveId: 'sac3', delay: 110 }, who: '우르샤', text: '…아프… 다…' },
   ],
   dialogue: {

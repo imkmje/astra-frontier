@@ -116,7 +116,7 @@ const mission: MissionDef = {
     { id: 'r2', trigger: { type: 'time', at: 90 }, who: '셀린', text: '저건 굶주림 자체가 아니에요. 굶주림이 땅에 내린 뿌리예요. 심장만 끊으면 나머지는 시들어요.' },
     { id: 'r3', trigger: { type: 'afterObjective', objectiveId: 'rim', delay: 3 }, who: '하나', text: '가장자리 확보! 오드라 무리가 굴에서 올라와요. 크쉬르도, 우르샤도 오고 있대요!', tone: 'good' },
     { id: 'r4', trigger: { type: 'afterObjective', objectiveId: 'rim', delay: 120 }, who: '모르간', text: '버팀대 셋은 그대로 서 있어요. 우르샤가 잠깐 손을 놓아도 봉인은 안 흔들려요. 그러려고 세운 거니까.' },
-    { id: 'r5', trigger: { type: 'afterObjective', objectiveId: 'rim', delay: 240 }, who: '로건', text: '뿌리 위에 오래 있던 병력은 제가 보는 대로 뒤로 빼요. 끝까지 같이 가요.' },
+    { id: 'r5', trigger: { type: 'afterObjective', objectiveId: 'rim', delay: 240 }, who: '로건', text: '뿌리 위에 오래 있던 병력은 내가 보는 대로 뒤로 뺀다. 끝까지 같이 가자.' },
     { id: 'r6', trigger: { type: 'afterObjective', objectiveId: 'rim', delay: 380 }, who: '룩', text: '땅 밑까지 내려와서 심장이랑 싸우게 될 줄은 몰랐네요. 이력서에 쓸 줄 하나 늘었습니다.' },
     { id: 'r7', trigger: { type: 'afterObjective', objectiveId: 'rim', delay: 520 }, who: '오드라', text: '심장. 뛴다. 우리. 심장도. 뛴다. 더. 세게.' },
     { id: 'r8', trigger: { type: 'afterObjective', objectiveId: 'rim', delay: 620 }, who: '벡스', text: '저 심장 터지면 불꽃놀이 하는 거지? 남은 폭약 다 챙겨 왔어.' },

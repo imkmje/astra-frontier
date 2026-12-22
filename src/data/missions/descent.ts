@@ -108,7 +108,7 @@ const mission: MissionDef = {
     { id: 'r1', trigger: { type: 'time', at: 4 }, who: '관제', text: '굴 지도를 받았습니다. 바위 벽 셋, 굴 문 넷. 문 하나를 쥘 때마다 다음 구역 땅속 길이 열립니다.' },
     { id: 'r2', trigger: { type: 'time', at: 18 }, who: '벡스', text: '천장이 머리에 닿겠어요. 굴이 이렇게 좁으면 탱크는 어떻게 넣으라는 거예요.' },
     { id: 'r3', trigger: { type: 'afterObjective', objectiveId: 'c1', delay: 2 }, who: '오드라', text: '첫째 문. 열렸다. 아래로.' },
-    { id: 'r4', trigger: { type: 'afterObjective', objectiveId: 'c1', delay: 40 }, who: '로건', text: '벽 끝을 걸어서 돌면 뿌리밭을 지나야 해요. 다친 애들 생각하면 굴로 가는 게 나아요.' },
+    { id: 'r4', trigger: { type: 'afterObjective', objectiveId: 'c1', delay: 40 }, who: '로건', text: '벽 끝을 걸어서 돌면 뿌리밭을 지나야 한다. 다친 애들 생각하면 굴로 가는 게 나아.' },
     { id: 'r5', trigger: { type: 'afterObjective', objectiveId: 'c2', delay: 2 }, who: '관제', text: '둘째 굴 문 확보. 진지 뒤편에서 땅이 울립니다. 먹힌 굴로 무리가 돌아옵니다.', tone: 'warn' },
     { id: 'r6', trigger: { type: 'afterObjective', objectiveId: 'c2', delay: 45 }, who: '벡스', text: '들어갔다 나왔다, 또 들어갔다. 다음엔 굴 말고 계단 좀 놔 달라고 하세요.' },
     { id: 'r7', trigger: { type: 'afterObjective', objectiveId: 'c3', delay: 2 }, who: '셀린', text: '벽마다 긁힌 자국이 있어요. 아이들이 도망치면서 낸 자국이에요. 다 아래쪽, 둥지 쪽으로요.' },

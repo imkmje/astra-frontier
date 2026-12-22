@@ -13,7 +13,7 @@ const mission: MissionDef = {
   chapter: 15,
   enemyBoost: { hp: 0.3, damage: 0.15 },
   briefing:
-    '봉인 둘레 가장 깊은 곳. 우르샤가 수천 해 동안 봉인을 아래에서 붙잡아 온 자리다. 뿌리가 우르샤를 먹어 들어간다. 먼저 봉인 가장자리 굴방을 쥐어라. 그다음 우르샤의 촉수 셋을 지키는 동안 뿌리에 먹힌 큰 짐승 셋이 차례로 온다 — 셋 모두 쓰러뜨려라. 촉수 하나라도 끊기면 우르샤가 손을 놓친다. 촉수는 가까이 온 적을 스스로 내리치지만 오래 버티지는 못한다.',
+    '봉인 둘레 가장 깊은 곳. 우르샤가 천 년 동안 봉인을 아래에서 붙잡아 온 자리다. 뿌리가 우르샤를 먹어 들어간다. 먼저 봉인 가장자리 굴방을 쥐어라. 그다음 우르샤의 촉수 셋을 지키는 동안 뿌리에 먹힌 큰 짐승 셋이 차례로 온다 — 셋 모두 쓰러뜨려라. 촉수 하나라도 끊기면 우르샤가 손을 놓친다. 촉수는 가까이 온 적을 스스로 내리치지만 오래 버티지는 못한다.',
   order: 50,
   recommendedLevel: 20,
   startResources: { alloy: 560, ether: 210 },
@@ -121,8 +121,8 @@ const mission: MissionDef = {
     { id: 'r6', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 220 }, who: '모르간', text: '촉수 대신 붙잡을 버팀대를 짜는 중이에요. 기둥 셋. 시간만 좀 벌어 줘요.' },
     { id: 'r6b', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 265 }, who: '관제', text: '봉인 둘레가 흔들리자 마을 위 흰 빛이 밝아집니다. 하늘에서도 이쪽을 보고 있습니다.' },
     { id: 'r6c', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 280 }, who: '천인 관측자', text: '…봉인 아래에 손이 있었는가. 성소는 위만 보았다. 기록한다.' },
-    { id: 'r7', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 330 }, who: '룩', text: '수천 해 동안 혼자 저러고 있었다고요? …교대 근무라는 걸 가르쳐 드려야겠네요.' },
-    { id: 'r8', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 430 }, who: '로건', text: '우르샤의 촉수가 많이 상했어요. 끝나면 제가 봐도 될까요? 어떻게 감아야 할지는 모르겠지만.' },
+    { id: 'r7', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 330 }, who: '룩', text: '천 년 동안 혼자 저러고 있었다고요? …교대 근무라는 걸 가르쳐 드려야겠네요.' },
+    { id: 'r8', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 430 }, who: '로건', text: '우르샤의 촉수가 많이 상했군. 끝나면 내가 좀 봐도 될까? 어떻게 감아야 할지는 모르겠지만.' },
     { id: 'r9', trigger: { type: 'afterObjective', objectiveId: 'edge', delay: 520 }, who: '우르샤', text: '…혼자. …아니다.', tone: 'good' },
   ],
   dialogue: {
@@ -131,7 +131,7 @@ const mission: MissionDef = {
       { who: '오드라', text: '우르샤. 가장. 오래된. 놓지. 않았다. 한 번도.' },
       { who: '우르샤', text: '……' },
       { who: '셀린', text: '말할 힘도 없는 거예요. 뿌리가 촉수를 하나씩 먹어 올라가고 있어요.' },
-      { who: '모르간', text: '손을 대신 잡아 줄 순 없어도, 손이 기댈 기둥은 세울 수 있어. 공병대 준비해.' },
+      { who: '모르간', text: '손을 대신 잡아 줄 순 없어도, 손이 기댈 기둥은 세울 수 있어요. 공병대, 준비하세요.' },
     ],
     outro: [
       { who: '관제', text: '뿌리 짐승 셋 모두 격파. 촉수에 감긴 뿌리가 시들기 시작합니다.' },

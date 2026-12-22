@@ -23,7 +23,7 @@ import { dropSalvage, salvageValue } from './economy';
 import { commanderById, unitById } from '../data/registry';
 import { randRange } from './rng';
 import { onSideKill } from './sideOps';
-import { addShake, deathFx, emit, explosionFx, hitFx, sound } from './fx';
+import { BIG_HIT, hitSound, addShake, deathFx, emit, explosionFx, hitFx, sound } from './fx';
 import type { BattleState, Id, MapPointDef, MissionDef, ProjectileDef, ProjectileState, Side, UnitDef, UnitState, Vec2 } from './types';
 import { inCocoon } from './types';
 import { escortAbsorb } from './drones';
@@ -793,6 +793,9 @@ function cleave(s: BattleState, u: UnitState, target: UnitState | null, aimAt: V
       if (pj.knock) knockBack(s, ctx, e, u.pos, pj.knock);
     }
   }
+  // 5.57 맞는 소리는 휘두름 한 번에 하나 (여럿이 맞아도 노린 적, 없으면 처음 맞은 적의 재질로)
+  const felt = target && hit.includes(target) ? target : hit[0];
+  if (felt) hitSound(s, unitById.get(u.defId), pj.style, unitById.get(felt.defId), felt.pos, punch);
   if (sw) brawlLanded(s, ctx, u, sw, hit, dir, punch);
   if (pupil > 1) pupilUppercut(s, u, hit);
   // 5.37 만화경 (세실리아): 내 편 근접 공격도 곁의 다른 적에게 한 번 튄다
@@ -1065,6 +1068,9 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
     if (crack > 1 && aimed && aimed.hp > 0) damageUnit(s, ctx, aimed, p.damage * sm * (crack - 1), p.ownerUid, p.def.armorPierce ?? 0);
     if (drink) drainHeal(s, units.get(p.ownerUid), Math.max(0, ...drink.map(([u, hp]) => hp - Math.max(0, u.hp))) * p.lifesteal!);
     explosionFx(s, p.target, splash, color);
+    // 5.57 폭발음 위에, 노린 적이 실제로 맞았으면 그 몸이 울리는 소리
+    const struck = p.targetUid !== null ? units.get(p.targetUid) : undefined;
+    if (struck && struck.hurtAt === s.time) hitSound(s, unitById.get(units.get(p.ownerUid)?.defId ?? ''), p.def.style, unitById.get(struck.defId), struck.pos, p.damage);
     if (p.side === 'player' && s.loadout.mainCommanderId === 'ironclad') shellLanded(s, units.get(p.ownerUid), p.target); // 아이언클레드 「탄막 사격」 교리
     // 4.75 쇳물 탄: 떨어진 자리에 불 웅덩이
     if (p.def.pool) {
@@ -1103,7 +1109,8 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
     if (p.side === 'enemy' && t.side === 'player' && unitById.get(t.defId)?.rangedReflect) shieldReflect(s, ctx, t, owner, p.damage * shat);
     // (4.13) 흡혈: 깎은 체력(방어막 제외)만큼 쏜 유닛이 회복
     if (p.lifesteal) drainHeal(s, units.get(p.ownerUid), (before - Math.max(0, t.hp)) * p.lifesteal);
-    hitFx(s, t.pos, color, p.damage >= 40);
+    hitFx(s, t.pos, color, p.damage >= BIG_HIT);
+    hitSound(s, unitById.get(owner?.defId ?? ''), p.def.style, unitById.get(t.defId), t.pos, p.damage * shat);
     if (t.hp > 0) { hitStatus(s, t, p.def); if (p.chill) applyChill(s, t, p.chill); if (p.burn) applyBurn(s, t, p.burn); if (bo) borAfterHit(s, t, bo); }
     // 5.24 갈고리 (로코 증기 기중기): 맞은 적을 쏜 쪽으로 끌어온다
     if (t.hp > 0 && p.def.hook) hookPull(s, ctx, t, units.get(p.ownerUid)?.pos ?? p.from, p.def.hook);

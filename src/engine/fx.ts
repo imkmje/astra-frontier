@@ -1,6 +1,7 @@
 /** 연출용 파티클·흔들림. 시뮬레이션 상태에 쌓이므로 일시정지하면 함께 멈춘다 */
 import { rand } from './rng';
-import type { BattleState, ParticleKind, SoundKind, Vec2 } from './types';
+import { materialOf, weaponOf } from '../data/combatSound';
+import type { BattleState, ParticleKind, SoundKind, UnitDef, Vec2 } from './types';
 
 const MAX_PARTICLES = 700;
 
@@ -9,6 +10,14 @@ const MAX_SOUNDS = 48;
 export function sound(s: BattleState, kind: SoundKind, pos?: Vec2): void {
   if (s.sounds.length >= MAX_SOUNDS) s.sounds.shift();
   s.sounds.push(pos ? { kind, pos: { x: pos.x, y: pos.y } } : { kind });
+}
+
+/** 이보다 한 번에 많이 깎으면 묵직한 타격 */
+export const BIG_HIT = 40;
+/** 5.57 맞는 소리. 총격전에서 수십 개가 쏟아져도 경보·폭발을 밀어내지 않게, 줄이 반 넘게 차면 넣지 않는다 */
+export function hitSound(s: BattleState, by: UnitDef | undefined, style: UnitDef['projectile']['style'], to: UnitDef | undefined, pos: Vec2, damage: number): void {
+  if (!to || s.sounds.length >= MAX_SOUNDS / 2) return;
+  s.sounds.push({ kind: 'hit', pos: { x: pos.x, y: pos.y }, hit: { w: weaponOf(by, style), m: materialOf(to), big: damage >= BIG_HIT } });
 }
 
 export function emit(

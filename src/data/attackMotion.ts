@@ -1,0 +1,25 @@
+/**
+ * 5.57 공격 한 번에 걸리는 시간(초). 화면의 공격 동작(knightModel·units3d)과 맞는 소리(audio)가 같은 표를 본다.
+ * 그림 도구(three)를 쓰지 않는 자료 파일이라 소리·엔진 쪽에서도 가볍게 가져다 쓴다.
+ */
+/**
+ * 5.49 가까이서 싸우는 병력: 무기에 맞는 공격 동작이 있고(strike.ts), 서 있을 때 숨쉬기·떠다니는 일렁임은 병종 공용 것을 그대로 쓴다.
+ * 값은 공격 한 번에 걸리는 시간(초): 가벼운 갈퀴·칼은 짧게, 큰 망치·주먹은 길게
+ */
+export const CLOSE_UNITS: Record<string, number> = {
+  hlv_spear: 0.5, hlv_shield: 0.55, gd_infantry: 0.55, gd_giant: 0.85, lc_stoker: 0.6, cc_shield: 0.5, v07_jumpAssaulter: 0.45,
+  cha_thrall: 0.5, cha_wraith: 0.5, ech_reaper: 0.65, ech_shade: 0.45, oy_chain: 0.7, tn_string: 0.55,
+  vk_warden: 0.6, bor_lancer: 0.55, mag_crab: 0.5, mag_golem: 0.85, en_colossus: 0.95,
+  // 5.51 던지는 병력 · 치는 병력
+  hlv_javelin: 0.7, gd_slinger: 0.7, cha_bonecaster: 0.7, ign_tosser: 0.75, tr_slinger: 0.65, kt_thrower: 0.7, zrk_spiker: 0.65,
+  tr_shield: 0.6, tr_beast: 0.45, kt_crab: 0.5, kt_giant: 0.9, zrk_novice: 0.45, zrk_wrestler: 0.6, ru_pruner: 0.55,
+  jn_spear: 0.5, jn_shield: 0.6, jn_titan: 0.8, ug_hammer: 0.75, en_archon: 1.0, mr_warden: 0.6, ion_warden: 0.6, cha_ossuary: 0.8, en_grasp: 0.9, au_weight: 0.6, fx_apprentice: 0.6, fx_anvil: 0.65, ev_charger: 0.45, tn_timpani: 0.5,
+};
+/** 4.67 공격 한 번에 걸리는 시간(초): 빠른 칼날은 짧게, 돌 거인은 묵직하게 */
+export const ATTACK_DUR: Record<string, number> = { ...CLOSE_UNITS, cv_ember: 0.7, fp_orden: 0.7, en_coldMote: 0.45, en_coldHusk: 0.85, en_sunHand: 1.05, fp_echo: 0.6, en_lastKnight: 0.7, ion_hero: 0.36, hlv_hero: 0.48, tr_hero: 0.55, zrk_hero: 0.3, cha_hero: 0.62, lnx_suit: 0.42, vlo_knight: 0.5, urs_tentacle: 0.7, hg_tentacle: 0.7, cd_tentacle: 0.7,
+  // 엑스마키나: 창 찌르기 · 수호기 철퇴 내려치기 · 포격기 포신 들어 쏘기(묵직하게)
+  exm_hero: 0.42, exm_warden: 0.55, exm_cannon: 0.7,
+  // 5.14 브란 거신: 버킷을 감았다 내려찍으며 포를 쏜다 (무겁게)
+  brn_colossus: 0.62,
+  // 걸어 다니는 고목: 팔을 높이 감았다가 앞을 쓸어 내린다
+  ru_ancient: 0.8 };
