@@ -128,7 +128,7 @@ describe('카논 교리', () => {
     expect(Math.abs(marked.pos.y - c.pos.y)).toBeLessThan(60);
   });
 
-  it('즉결 심판: 손으로 쓸 수 없고 충전이 모이지 않는다. 증거 5겹 적에게 8초마다 하나씩(둘까지) 저절로 기입되어 6초 뒤 15%', () => {
+  it('즉결 심판: 손으로 쓸 수 없고 충전이 모이지 않는다. 증거 5겹 적에게 5초마다 하나씩(둘까지) 저절로 기입되어 6초 뒤 15%', () => {
     const { s, ctx, at } = setup('cn_docEvidence');
     expect(cnDoctrine(s)).toBe('auto');
     mine(s, at.x, at.y);
@@ -141,10 +141,10 @@ describe('카논 교리', () => {
     foes[3].evidence = { n: 4, at: s.time };
     run(s, ctx, 0.5);
     expect(foes.filter((f) => markOf(s, f)?.auto)).toHaveLength(1);
-    run(s, ctx, AUTO_GAP - 2);
-    for (const f of foes.slice(0, 3)) if (f.hp === f.stats.maxHp) addEvidence(s, f, 5); // 증거는 8초면 사라진다
-    run(s, ctx, 2);
-    // 첫 판결은 6초 만에 내려졌고, 8초 뒤 둘째가 기입된다 (한 번에 AUTO_MAX 개를 넘지 않는다)
+    run(s, ctx, AUTO_GAP);
+    // 첫 판결이 내려지기 전에 둘째가 기입된다 (한 번에 AUTO_MAX 개를 넘지 않는다)
+    expect(foes.filter((f) => markOf(s, f)?.auto)).toHaveLength(2);
+    run(s, ctx, 1.2);
     expect(foes.filter((f) => markOf(s, f)?.auto).length).toBeLessThanOrEqual(AUTO_MAX);
     expect(markOf(s, foes[3])).toBeUndefined();
     const hit = foes.filter((f) => f.hp < f.stats.maxHp);

@@ -178,10 +178,12 @@ export function releaseScales(s: BattleState, ctx: BattleCtx, who: MechanicOwner
   const p = pansOf(s, who);
   if (!m || !p) return { ok: false, reason: 'none' };
   if (auDocOf(s, who) === 'load') return { ok: false, reason: 'charge' }; // 「무게 싣기」: 접시를 비우지 않는다 (정산만)
-  const wantL = (pan ?? 'left') === 'left' && panFull(s, who, 'left');
+  let wantL = (pan ?? 'left') === 'left' && panFull(s, who, 'left');
   let wantR = (pan ?? 'right') === 'right' && panFull(s, who, 'right');
   if (!wantL && !wantR) return { ok: false, reason: 'charge' };
   if (wantR && !heaviestFoes(s, 1).length) { wantR = false; if (!wantL) return { ok: false, reason: 'noTarget' }; }
+  // 「빚 받아 내기」 교리: 되갚을 적이 하나도 없으면 왼쪽 접시를 헛되이 비우지 않는다
+  if (wantL && auDocOf(s, who) === 'debt' && !s.units.some((e) => e.side === 'enemy' && e.hp > 0 && s.auDebt?.[e.uid])) { wantL = false; if (!wantR) return { ok: false, reason: 'noTarget' }; }
   if (wantL) { releaseLeft(s, ctx, m, who, 1); p.left = 0; p.leftAt = s.time + m.rest; }
   if (wantR) { releaseRight(s, ctx, m, 1); p.right = 0; p.rightAt = s.time + m.rest; }
   afterRelease(s, who, p);

@@ -5,7 +5,7 @@ import { spawnUnit } from '../src/engine/spawn';
 import { keyedBuff } from '../src/engine/fear';
 import { damageUnit } from '../src/engine/combat';
 import { activeSanctum, mechanicOf, useMechanicAt } from '../src/engine/mechanics';
-import { FORT_TAKEN, MAIL_CAP, MARCH_DURATION, linDoctrine } from '../src/engine/linneaDoc';
+import { FORT_TAKEN, MAIL_CAP, MARCH_LONG, linDoctrine } from '../src/engine/linneaDoc';
 import { missions, commanderById } from '../src/data/registry';
 import type { BattleState, UnitState } from '../src/engine/types';
 
@@ -86,7 +86,7 @@ describe('린네아 교리', () => {
     expect(linDoctrine(s)).toBe('march');
     const base = mechanicOf(setup().s)!;
     const m = mechanicOf(s)!;
-    expect(m.type === 'frostSanctum' && m.duration).toBe(MARCH_DURATION);
+    expect(m.type === 'frostSanctum' && m.duration).toBeCloseTo(10 * MARCH_LONG, 5);
     expect(m.type === 'frostSanctum' && base.type === 'frostSanctum' && m.radius / base.radius).toBeCloseTo(1, 3);
     expect(m.type === 'frostSanctum' && m.allyModifiers.some((x) => x.stat === 'attackCooldown')).toBe(true);
     expect(m.type === 'frostSanctum' && m.freeze).toBe(0);

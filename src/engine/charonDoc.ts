@@ -94,9 +94,12 @@ export function pourSouls(s: BattleState, ctx: BattleCtx, who: HeroOwner, h: Uni
   const n = st?.souls ?? 0;
   if (!st || n < POUR_MIN) return 0;
   const foes = pourTargets(s, pos);
+  if (!foes.length) return 0; // 맞을 적이 없으면 넋을 버리지 않는다
   for (let i = 0; i < n && foes.length; i++) {
-    const e = foes[i % foes.length];
-    if (e.hp <= 0) continue;
+    // 아직 서 있는 적에게만 차례로 (쓰러진 적에게 탄환을 버리지 않는다)
+    const live = foes.filter((x) => x.hp > 0);
+    if (!live.length) break;
+    const e = live[i % live.length];
     damageUnit(s, ctx, e, POUR_DAMAGE, h.uid, 0);
     for (let k = 1; k <= 3; k++) emit(s, 'ember', { x: h.pos.x + (e.pos.x - h.pos.x) * k / 4, y: h.pos.y + (e.pos.y - h.pos.y) * k / 4 }, ASH, { life: 0.45, size: 3 });
     emit(s, 'spark', e.pos, '#e4dcff', { count: 4, speed: 110, life: 0.3, size: 2.4 });

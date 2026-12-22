@@ -5,7 +5,7 @@ import { spawnUnit } from '../src/engine/spawn';
 import { keyedBuff } from '../src/engine/fear';
 import { activeBlizzard, mechanicOf, useMechanicAt } from '../src/engine/mechanics';
 import { applyChill } from '../src/engine/combat';
-import {
+import { borStormMove,
   BREAK_MUL, DUG_KEY, FREEZE_EVERY, FREEZE_TIME, MARCH_DUR, TRENCH_ARMOR, TRENCH_RANGE, TRENCH_WAIT, UNSTUCK_KEY, UNSTUCK_SLOW,
   borAfterHit, borBreakMul, borDoctrine,
 } from '../src/engine/boreaDoc';
@@ -144,9 +144,29 @@ describe('보레아 교리', () => {
     me.pos.y += 200;
     run(s, ctx, 3);
     expect(Math.hypot(b.x - me.pos.x, b.y - me.pos.y)).toBeLessThan(20);
-    const e = foe(s, b.x, b.y);
-    run(s, ctx, 9);
+    // 맞붙은 적이 있으면 내 병력 위가 아니라 적 위를 덮는다
+    const e = foe(s, me.pos.x + 260, me.pos.y);
+    run(s, ctx, 4);
+    expect(Math.hypot(b.x - e.pos.x, b.y - e.pos.y)).toBeLessThan(30);
+    expect(e.slowFactor).toBeLessThan(1);
+    expect(b.from).toBeDefined();
+    expect(b.until - b.from!).toBeCloseTo(15, 3);
+    run(s, ctx, 5);
     expect(activeBlizzard(s)).toBeNull();
     expect(frozenNow(s, e)).toBe(false);
+  });
+});
+
+describe('눈보라 행군: 적이 모인 곳을 고른다', () => {
+  it('홀로 튀어나온 적보다 여덟이 뭉친 곳에 머문다', () => {
+    const e = { x: 1000, y: 900 };
+    const u = (side: string, x: number, y: number) => ({ hp: 100, side, controller: side === 'player' ? 'player' : 'enemyAI', pos: { x, y }, stats: { moveSpeed: 60 } });
+    const s = { time: 10, loadout: { mainCommanderId: 'borea', doctrineId: 'bor_docAvalanche' }, particles: [], units: [
+      ...[0, 1, 2, 3].map((i) => u('player', 760, 860 + i * 30)),
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => u('enemy', 990 + (i % 3) * 20, 860 + i * 12)),
+      u('enemy', 850, 1040),
+    ] } as never;
+    for (let i = 0; i < 150; i++) borStormMove(s, 'player', e, 1 / 30);
+    expect(Math.hypot(e.x - 1008, e.y - 902)).toBeLessThan(40);
   });
 });

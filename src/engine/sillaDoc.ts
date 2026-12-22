@@ -104,7 +104,7 @@ export function hookOnFire(s: BattleState, by: UnitState, t: UnitState | null): 
   if (t.stats.moveSpeed > 0 && n > 0) {
     const f = 1 - HOOK_SLOW * n;
     const cur = s.time < t.slowUntil ? t.slowFactor : 1;
-    if (cur >= f) { t.slowFactor = f; t.slowUntil = Math.max(t.slowUntil, s.time + 1); }
+    if (cur >= f) { t.slowFactor = f; t.slowUntil = Math.max(t.slowUntil, s.time + HOOK_SEC); }
   }
 }
 

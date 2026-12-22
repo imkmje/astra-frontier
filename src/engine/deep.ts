@@ -16,7 +16,7 @@ import { blockedAt, navOf } from './nav';
 import { mechanicOf, mstate } from './mechanics';
 import { tunnelPos, tunnelTime } from './tunnel';
 import { onEmerge, onMouthDug, surpriseStrike, travelMul } from './odraDoc';
-import { burrowAfter, onMark } from './kshirDoc';
+import { burrowAfter, onMark, pounceStrike } from './kshirDoc';
 export { DIG_SEC, tunnelPos, tunnelTime } from './tunnel';
 import type { BattleState, CommanderMechanic, MechanicOwner, UnitState, Vec2 } from './types';
 
@@ -98,8 +98,9 @@ export function updateBurrow(s: BattleState, ctx: BattleCtx): void {
 /** 쏘는 순간 (combat.fire·cleave): 숨어 있었으면 첫 공격 배율·기절을 돌려주고 드러난다 */
 export function ambushStrike(s: BattleState, u: UnitState): { mul: number; stun: number } | null {
   u.firedAt = s.time;
-  if (!u.burrowed) return surpriseStrike(s, u); // 오드라 「굴 기습」 교리: 땅속에서 막 나왔으면 매복 일격
+  if (!u.burrowed) return pounceStrike(s, u) ?? surpriseStrike(s, u); // 오드라 「굴 기습」 교리: 땅속에서 막 나왔으면 매복 일격
   const r = { mul: 1 + (u.stats.burrow ?? 0) + (u.ambush?.bonus ?? 0), stun: u.ambush?.stun ?? 0 };
+  u.kshPounce = undefined;
   unburrowUnit(s, u);
   u.exposedUntil = s.time + BURROW_EXPOSE;
   emit(s, 'debris', u.pos, DEEP_COLOR, { count: 8, speed: 140, life: 0.5, size: 3 });

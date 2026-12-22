@@ -49,6 +49,8 @@ const SENTRY_MODS: StatModifier[] = [
 
 /* ── 겹울림 ── */
 export const CHORUS_LIFE = 7;
+/** 숙련이 없을 때 분신이 서 있는 시간 */
+const BASE_LIFE = 15;
 export const CHORUS_MOVE = 0.25;
 
 /* ── 마지막 메아리 ── */
@@ -58,7 +60,7 @@ export const LAST_RECHARGE = 2;
 
 /** 분신 지속 시간 (남는 메아리는 rieAfterClone 이 수명을 지운다) */
 export function rieCloneLife(s: BattleState, who: MechanicOwner, base: number): number {
-  return rieDocOf(s, who) === 'chorus' ? CHORUS_LIFE : base;
+  return rieDocOf(s, who) === 'chorus' ? CHORUS_LIFE * (base / BASE_LIFE) : base; // 숙련으로 늘어난 몫도 살린다
 }
 
 /** 분신 수정자 */
@@ -108,7 +110,7 @@ export function rieLastEcho(s: BattleState, u: UnitState): void {
   if (!def || def.lifetime !== undefined || m?.type !== 'echoClone') return;
   const c = spawnUnit(s, u.defId, 'player', 'player', { x: u.pos.x, y: u.pos.y }, u.order.type === 'idle' ? { type: 'idle' } : { ...u.order });
   if (!c) return;
-  c.echo = true; c.expireAt = s.time + LAST_LIFE;
+  c.echo = true; c.expireAt = s.time + LAST_LIFE * (m.duration / BASE_LIFE);
   c.facing = c.turretAngle = u.facing;
   c.buffs.push({ key: LAST_KEY, until: PERMANENT, modifiers: m.modifiers });
   refreshUnitStats(c, def, s.modifiers.player, s.time);

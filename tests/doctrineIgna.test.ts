@@ -84,7 +84,7 @@ describe('이그나 교리', () => {
     // 쏜 뒤 다음 공격까지 1.3배
     let seen = 0;
     for (let i = 0; i < 90 && !seen; i++) { applyBurn(s, e, 5); step(s, ctx); if (e.cooldown > e.stats.attackCooldown * 1.05) seen = e.cooldown; }
-    expect(seen).toBeCloseTo(e.stats.attackCooldown * (1 + SMOTHER_ATK * 5), 1);
+    expect(seen).toBeCloseTo(e.stats.attackCooldown * (1 / (1 - SMOTHER_ATK * 5)), 1);
     // 5겹으로 쓰러져도 곁으로 옮지 않는다
     const a = foe(s, at.x + 700, at.y, { hp: 50 });
     const b = foe(s, at.x + 730, at.y);

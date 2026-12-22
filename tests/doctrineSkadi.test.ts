@@ -5,7 +5,7 @@ import { spawnUnit } from '../src/engine/spawn';
 import { keyedBuff } from '../src/engine/fear';
 import { damageUnit } from '../src/engine/combat';
 import { activeHunt, mechanicOf, useMechanicAt } from '../src/engine/mechanics';
-import { DRIVE_CHARGE, DRIVE_SPEED, SLED_RECHARGE, TRAP_DURATION, skaDoctrine } from '../src/engine/skadiDoc';
+import { DRIVE_CHARGE, DRIVE_SPEED, SLED_SLOW, TRAP_LONG, skaDoctrine } from '../src/engine/skadiDoc';
 import { missions, commanderById } from '../src/data/registry';
 import type { BattleState, UnitState } from '../src/engine/types';
 
@@ -67,7 +67,7 @@ describe('스카디 교리', () => {
     expect(me.stats.shatter ?? 0).toBe(0);
     const sp = me.stats.moveSpeed, cd = me.stats.attackCooldown;
     const m = mechanicOf(s)!;
-    expect(m.type === 'iceHunt' && m.duration).toBe(TRAP_DURATION);
+    expect(m.type === 'iceHunt' && m.duration).toBeCloseTo(9 * TRAP_LONG, 5);
     const e = foe(s, at.x + 100, at.y);
     s.mechanic.charge = 1;
     expect(useMechanicAt(s, ctx, at).ok).toBe(true);
@@ -115,7 +115,7 @@ describe('스카디 교리', () => {
     const { s, ctx, at } = setup('ska_docHowl');
     expect(skaDoctrine(s)).toBe('sled');
     const m = mechanicOf(s)!;
-    expect(m.type === 'iceHunt' && m.recharge).toBe(SLED_RECHARGE);
+    expect(m.type === 'iceHunt' && m.recharge).toBeCloseTo(22 * SLED_SLOW, 5);
     const sled = spawnUnit(s, 'ska_sled', 'player', 'player', { ...at }, { type: 'move', pos: { x: at.x + 400, y: at.y } })!;
     run(s, ctx, 2);
     expect(s.skaTrail!.length).toBeGreaterThan(2);

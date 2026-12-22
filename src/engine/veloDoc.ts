@@ -51,17 +51,20 @@ export const HUNT_MUL = 1.5;
 export const HUNT_FOCUS = 300;
 export const HUNT_HEAL = 0.15;
 
+/** 숙련으로 줄어든 대기 비율 (기본 대기 45초). 교리가 정한 대기에도 곱한다 */
+export const restMul = (m: DuelMech): number => m.cooldown / 45;
+
 /** 버튼이 보일 이름 · 켜져 있는 시간 · 대기 (UI) */
 export function duelLabel(s: BattleState, m: DuelMech): { title: string; dur: number; cd: number } {
   const d = vloDoctrine(s);
-  if (d === 'guard') return { title: '도발', dur: GUARD_SEC, cd: GUARD_CD };
-  if (d === 'chain') return { title: '연속 결투', dur: CHAIN_DUR, cd: CHAIN_REST };
+  if (d === 'guard') return { title: '도발', dur: GUARD_SEC, cd: GUARD_CD * restMul(m) };
+  if (d === 'chain') return { title: '연속 결투', dur: CHAIN_DUR, cd: CHAIN_REST * restMul(m) };
   if (d === 'hunt') return { title: '사냥 선포', dur: HUNT_DUR, cd: m.cooldown };
   return { title: '결투 선포', dur: m.duration, cd: m.cooldown };
 }
 
 /** 방패 서약: 곁의 적을 모두 도발한다. 도발한 적 수 (0 이면 쓰지 않음) */
-export function guardShout(s: BattleState, hero: UnitState, st: MechanicState): number {
+export function guardShout(s: BattleState, hero: UnitState, st: MechanicState, m: DuelMech): number {
   let n = 0;
   for (const e of s.units) {
     if (e.side === hero.side || e.hp <= 0 || dist2(e.pos, hero.pos) > GUARD_R * GUARD_R) continue;
@@ -71,7 +74,7 @@ export function guardShout(s: BattleState, hero: UnitState, st: MechanicState): 
     n++;
   }
   if (!n) return 0;
-  st.duelReadyAt = s.time + GUARD_CD;
+  st.duelReadyAt = s.time + GUARD_CD * restMul(m);
   st.uses = (st.uses ?? 0) + 1;
   hero.buffs = hero.buffs.filter((b) => b.key !== GUARD_KEY);
   hero.buffs.push({ key: GUARD_KEY, until: s.time + GUARD_SEC, modifiers: [{ stat: 'damageTaken', op: 'mul', value: -GUARD_REDUCE }] });
@@ -91,7 +94,7 @@ export function startHunt(s: BattleState, st: MechanicState, hero: UnitState, fo
   st.duel = { heroUid: hero.uid, targetUid: foe.uid, center: { ...foe.pos }, until, hunt: true };
   st.duelReadyAt = s.time + m.cooldown;
   st.uses = (st.uses ?? 0) + 1;
-  foe.duel = { partner: -1, until, partnerMul: 1, otherMul: HUNT_MUL };
+  foe.duel = { partner: -1, until, partnerMul: 1, otherMul: HUNT_MUL * (m.partnerMul / 2) };
   emit(s, 'ring', foe.pos, COLOR, { life: 0.7, size: foe.radius * 6 });
   emit(s, 'spark', foe.pos, COLOR, { count: 14, speed: 160, life: 0.5, size: 3, drag: 2 });
   sound(s, 'duel', foe.pos);

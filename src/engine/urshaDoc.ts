@@ -81,6 +81,7 @@ function hop(s: BattleState, ctx: BattleCtx, t: UnitState, taken: Set<number>): 
   t.emergedAt = s.time;
   bindUnit(s, foe, ROAM_BIND);
   t.targetUid = foe.uid;
+  t.ursHeld = foe.uid;
   t.ursHops = (t.ursHops ?? 0) + 1;
   taken.add(foe.uid);
   emit(s, 'debris', to, DEEP_COLOR, { count: 12, speed: 150, life: 0.6, size: 3.2 });
@@ -110,9 +111,14 @@ export function updateUrshaDoc(s: BattleState, ctx: BattleCtx, dt: number): void
   const tents = s.units.filter((u) => u.defId === 'urs_tentacle' && u.controller === 'player' && u.hp > 0);
   if (!tents.length) return;
   const taken = new Set<number>();
-  for (const t of tents) if (t.targetUid !== null) { const f = s.units.find((x) => x.uid === t.targetUid); if (f && bound(s, f)) taken.add(f.uid); }
+  // 감은 적은 따로 적어 둔다 (노리는 적은 싸우다 바뀌어, 풀린 적 곁에서 다시 솟곤 했다)
   for (const t of tents) {
-    const foe = t.targetUid !== null ? s.units.find((x) => x.uid === t.targetUid) : undefined;
+    if (t.ursHeld === undefined && t.targetUid !== null) t.ursHeld = t.targetUid;
+    const f = t.ursHeld !== undefined ? s.units.find((x) => x.uid === t.ursHeld) : undefined;
+    if (f && bound(s, f)) taken.add(f.uid);
+  }
+  for (const t of tents) {
+    const foe = t.ursHeld !== undefined ? s.units.find((x) => x.uid === t.ursHeld) : undefined;
     if (foe && bound(s, foe)) { t.ursHopAt = undefined; continue; }
     if (t.ursHopAt === undefined) { t.ursHopAt = s.time + ROAM_WAIT; continue; }
     if (s.time < t.ursHopAt) continue;

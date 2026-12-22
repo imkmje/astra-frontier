@@ -357,7 +357,7 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
         <b style={{ fontSize: 18, flex: 1 }}>{title}</b>
         <button className="cbtn" style={{ minWidth: 48, minHeight: 48, padding: 0 }} onClick={onClose} aria-label="설명 닫기"><Icon name="close" size={18} /></button>
       </div>
-      <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55 }}>{body}</p>
+      <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, whiteSpace: 'pre-line' }}>{body}</p>
       {facts.length > 0 && target.kind === 'income' && (
         <div style={{ display: 'grid', gap: 2, padding: '8px 10px', background: 'var(--bg)' }}>
           {facts.map(([k, v]) => (

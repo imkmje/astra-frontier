@@ -14,7 +14,7 @@
 import { unitById } from '../data/registry';
 import { type BattleCtx, damageArea, damageUnit, dist2 } from './combat';
 import { emit, sound } from './fx';
-import { mechanicOf, mstate } from './mechanics';
+import { PERMANENT, mechanicOf, mstate } from './mechanics';
 import { refreshUnitStats, resolveGlobal } from './stats';
 import { ARMY_COST, applyArmy, armyTier, fxDocLoss, fxDocOf, raiseArmy } from './fornaxDoc';
 import type { ActiveEffectState, BattleState, CommanderMechanic, Effect, MechanicOwner, StatModifier, UltRun, UltSpecial, UnitState, Vec2 } from './types';
@@ -186,7 +186,7 @@ export function tierMods(m: ForgeMech, n: number): StatModifier[] {
 function applyTier(s: BattleState, m: ForgeMech, u: UnitState, n: number): void {
   u.forgeEff = n;
   u.buffs = u.buffs.filter((b) => b.key !== BUFF_KEY);
-  if (n > 0) u.buffs.push({ key: BUFF_KEY, until: Infinity, modifiers: tierMods(m, n) });
+  if (n > 0) u.buffs.push({ key: BUFF_KEY, until: PERMANENT, modifiers: tierMods(m, n) });
   const def = unitById.get(u.defId);
   if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
 }

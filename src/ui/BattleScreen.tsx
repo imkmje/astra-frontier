@@ -1,4 +1,5 @@
 /** 전투 화면: 캔버스 + 상단 HUD + 왼쪽 지휘 패드·미니맵 + 오른쪽 생산 독. 엔진 루프를 소유한다 */
+import { doctrineText } from './doctrineText';
 import { loadTapAttack } from './movePrefs';
 import { outroWithCommander } from '../data/lore/commanderLines';
 import { MARKED_NAME, markedEnemyMods, markedWaveMods } from '../data/marked';
@@ -550,6 +551,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : !wasMechanic ? (heroDefOf(s) && aimingSlot !== null && heroBoundSlot(s, aimingSlot)
               ? '주력 스킬은 사령관 곁(노란 원 안)에서만 쓸 수 있습니다'
               : aimingSlot !== null && s.skills[aimingSlot]?.skillId === 'fx_share' ? '2단계 이상 벼린 내 병력을 바로 눌러야 합니다' : '그 지점에는 사용할 수 없습니다')
+            : mech?.type === 'rewind' && s.loadout.doctrineId === 'orr_docRewind' ? '되돌릴 다친 병력이 있는 곳을 골라야 합니다 (쓰러진 병력은 되살리지 못합니다)'
+            : mech?.type === 'forge' && s.loadout.doctrineId === 'fx_docFurnace' ? '내 병력을 바로 눌러야 하고, 군 전체를 벼릴 별 조각이 있어야 합니다 (1단계 30, 2단계 60, …)'
             : mech?.type === 'orbitalShip' ? (shipPickOf(s) === 'barrage' ? '동력이 모자랍니다. 막대가 더 차면 다시 부르세요'
               : `${SHIP_LABEL[shipPickOf(s)]}은 아군 병력이나 아군 지점 근처(빛 원 안)에만 내릴 수 있습니다`)
             : mech?.type === 'tempo' ? '악장은 위쪽 띠의 단추로 고릅니다. 충전이 다 차야 바꿀 수 있습니다'
@@ -643,7 +646,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
         <div className="cut" style={{ ...S.aimBar, flexDirection: 'column', alignItems: 'stretch', gap: 6, padding: '8px 8px 8px 14px', whiteSpace: 'normal' }}>
           <span style={{ minWidth: 0 }}>
             <b style={{ color: 'var(--accent)' }}>악장 바꾸기 · 지금 {MOVEMENT_LABEL[movementOf(s, 'player')]}</b>
-            <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>몰아칠 때는 알레그로, 버틸 때는 아다지오. 포르티시모는 막대가 다 차야 울립니다</span>
+            <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>{s.loadout.doctrineId === 'tn_docAccent' ? '알레그로로 고정됩니다(점점 빠르게 교리). 포르티시모만 울릴 수 있습니다'
+              : s.loadout.doctrineId === 'tn_docForte' ? '몰아칠 때는 알레그로, 버틸 때는 아다지오. 포르티시모는 적을 쓰러뜨려 채우면 저절로 울립니다' : '몰아칠 때는 알레그로, 버틸 때는 아다지오. 포르티시모는 막대가 다 차야 울립니다'}</span>
           </span>
           <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'stretch' }}>
             {(['allegro', 'adagio', 'fortissimo'] as const).map((k) => {
@@ -701,14 +705,15 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
           <span style={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>
             <b style={{ color: 'var(--accent)' }}>{mech.name}</b>
             <span style={{ color: 'var(--ink-dim)', marginLeft: 10 }}>
-              {mech.type === 'dropBeacon' ? '강하 부대가 떨어질 곳을 누르세요 (아군 근처만)'
+              {doctrineText(s)?.aim ? doctrineText(s)!.aim
+                : mech.type === 'dropBeacon' ? '강하 부대가 떨어질 곳을 누르세요 (아군 근처만)'
                 : mech.type === 'biomass' ? '변이시킬 생체 병력이 모인 곳을 누르세요'
                 : mech.type === 'phaseGate' ? '전선 관문을 세울 곳을 누르세요 (아군 근처만). 기지 앞 관문과 이어집니다'
                 : mech.type === 'reassemble' ? '다시 세울 잔해가 모인 곳을 누르세요 (주황 표시)'
                 : mech.type === 'solarLens' ? '빛을 비출 곳을 누르세요 (아군 근처만). 원 안의 내 병력이 강해집니다'
                 : mech.type === 'magnet' ? '자석을 내릴 곳을 누르세요. 노란 테의 쇳덩이로 고철 포탑·벽을 세우고, 둘레의 적 중장갑을 끌어옵니다'
                 : mech.type === 'eclipse' ? '어둠을 드리울 곳을 누르세요 (아군 근처만). 안의 적은 사거리가 짧아지고 내 병력은 숨습니다'
-                : mech.type === 'blizzard' ? '눈보라를 부를 곳을 누르세요 (아군 근처만). 안의 적은 느려지고, 끝날 때 남은 적은 얼어붙습니다'
+                : mech.type === 'blizzard' ? `눈보라를 부를 곳을 누르세요 (아군 근처만). 안의 적은 느려지고, ${s.loadout.doctrineId === 'bor_docAvalanche' ? '내 병력을 따라다니며 맞붙은 적을 덮습니다' : s.loadout.doctrineId === 'bor_docWinter' ? '공격도 굼떠집니다' : '끝날 때 남은 적은 얼어붙습니다'}`
                 : mech.type === 'frostSanctum' ? '성소를 세울 곳을 누르세요 (아군 근처만). 안의 내 병력은 덜 다치고 회복합니다'
                 : mech.type === 'tideSpring' ? '샘을 터뜨릴 곳을 누르세요 (아군 근처만). 안의 내 병력은 빨라지고, 적은 물보라에 밀려납니다'
                 : mech.type === 'furnace' ? '용광로를 세울 곳을 누르세요 (아군 근처만). 둘레 내 병력은 화상을 더 쌓고, 적은 열기에 달아오릅니다'
@@ -731,7 +736,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'railway' ? (s.mechanic.railFrom
                   ? `선로가 끝날 곳을 누르세요 (${Math.round(mech.maxLength)}까지, 더 멀면 잘림). 무장 열차가 그 사이를 오갑니다`
                   : '선로가 시작될 곳을 누르세요 (내 병력 곁만). 끌어서 두 점을 한 번에 고를 수도 있습니다')
-                : mech.type === 'forge' ? (fxDoctrine(s) === 'army' ? `누르면 군 전체가 한 단계 벼려집니다 (별 조각 ${Math.floor(shardsOf(s))})` : `벼릴 내 병력을 누르세요 (별 조각 ${Math.floor(shardsOf(s))}). ${fxDoctrine(s) === 'last' ? '바로 벼려집니다' : '2초 동안 벼려집니다'}`)
+                : mech.type === 'forge' ? (fxDoctrine(s) === 'army' ? `내 병력 가운데 아무나 누르면 군 전체가 한 단계 벼려집니다 (별 조각 ${Math.floor(shardsOf(s))})` : `벼릴 내 병력을 누르세요 (별 조각 ${Math.floor(shardsOf(s))}). ${fxDoctrine(s) === 'last' ? '바로 벼려집니다' : '2초 동안 벼려집니다'}`)
                 : mech.type === 'shed' ? `허물을 벗길 곳을 누르세요 (남은 탈피 ${shedCharges(s)}, 지도 위 허물 ${liveHusks(s).length}). 빛 원 안의 체력 절반 아래 내 병력이 체력 ${Math.round(mech.healTo * 100)}%로 일어서고, 그 자리에 적을 끄는 허물이 남습니다`
                 : mech.type === 'mirror' ? `거울판을 세울 곳을 누르세요 (내 병력 곁, 남은 ${mirrorCharges(s)}). 적 궁수·포병 쪽 아군 바로 앞이 좋습니다`
                 : mech.type === 'garden' ? `씨앗을 심을 곳을 누르세요 (내 병력 곁만, 남은 씨앗 ${seedCharges(s)}, 식물 ${plantsOf(s, 'player', false).length}/${mech.maxPlants}). 아군 전열 바로 뒤에 심으면 싹이 아물게 하고, 덤불이 적을 붙잡고, 나무가 열매를 던집니다`

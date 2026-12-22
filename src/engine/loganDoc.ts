@@ -152,6 +152,7 @@ export function forwardDeploy(s: BattleState, unitId: Id, home?: Vec2): boolean 
   const u = spawnUnit(s, unitId, 'player', 'player', pos);
   if (!u) return false;
   u.post = { ...pos };
+  if (s.rally) u.order = { type: 'attackMove', pos: { x: s.rally.x + randRange(s, -30, 30), y: s.rally.y + randRange(s, -30, 30) } }; // 집결지가 있으면 그리로
   emit(s, 'ring', pos, LG_COLOR, { life: 0.55, size: 46 });
   emit(s, 'flash', pos, '#e6ecff', { life: 0.15, size: 40 });
   emit(s, 'spark', pos, '#c9d6ff', { count: 8, speed: 90, life: 0.4, size: 2 });

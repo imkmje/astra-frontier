@@ -4,7 +4,7 @@ import { createBattle, step } from '../src/engine/simulation';
 import { spawnUnit } from '../src/engine/spawn';
 import { toggleSiege } from '../src/engine/mechanics';
 import { keyedBuff } from '../src/engine/fear';
-import { BAR_R, DASH_KEY, FIRST_KEY, SPOT_R, SPOT_REACH, icDoctrine } from '../src/engine/ironcladDoc';
+import { BAR_R, DASH_KEY, SPOT_R, SPOT_REACH, icDoctrine } from '../src/engine/ironcladDoc';
 import { missions, unitById } from '../src/data/registry';
 import type { BattleState, UnitState } from '../src/engine/types';
 
@@ -78,7 +78,7 @@ describe('아이언클레드 교리', () => {
     toggleSiege(s, [w.uid]);
     run(s, ctx, siegeDef.siege!.deployTime * 0.3);
     expect(w.siegeState).toBe('sieged');
-    expect(w.buffs.some((b) => b.key === FIRST_KEY)).toBe(true);
+    expect(w.icFirst).toBe(true); // 첫 탄은 쏠 때까지 남아 있다
     expect(w.stats.attackRange).toBeCloseTo(r0 * 1.2, 0);
     toggleSiege(s, [w.uid]);
     run(s, ctx, siegeDef.siege!.deployTime * 0.3);

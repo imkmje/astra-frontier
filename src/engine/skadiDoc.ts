@@ -1,13 +1,13 @@
 /**
  * 스카디 교리 (플레이어 주력만). 기본 패시브 「파쇄」는 수정자뿐이라 교리를 끼우면 저절로 꺼진다.
  * 셋 다 빙판 사냥터(mechanics.updateHunt)를 다르게 쓴다.
- * - 덫 사냥 (ska_docPack): 얼음판이 TRAP_DURATION 초 남고, 처음 밟은 적은 TRAP_FREEZE 초 얼어붙는다 (얼음판 하나에 한 번).
+ * - 덫 사냥 (ska_docPack): 얼음판이 TRAP_LONG 배 오래 남고, 처음 밟은 적은 TRAP_FREEZE 초 얼어붙는다 (얼음판 하나에 한 번).
  *   얼음판이 깔려 있는 동안에도 충전이 찬다.
  *   그 대신 얼음판 위 내 병력은 빨라지지 않는다 (공격 속도만).
  * - 몰이 사냥 (ska_docSplinter): 스카디 병력이 적을 쓰러뜨리면 곁(DRIVE_R)의 스카디 병력이 DRIVE_SEC 초 빨라지고,
  *   빙판 사냥터 충전이 DRIVE_CHARGE 초 앞당겨진다.
  * - 썰매 길 (ska_docHowl): 빙판 질주차가 달린 자리에 작은 얼음판(TRAIL_R)이 TRAIL_LIFE 초 남는다 (빙판 사냥터와 같은 규칙).
- *   그 대신 빙판 사냥터 충전이 SLED_RECHARGE 초로 느려진다.
+ *   그 대신 빙판 사냥터 충전이 SLED_SLOW 배로 느려진다.
  */
 import { emit } from './fx';
 import { keyedBuff } from './fear';
@@ -25,7 +25,8 @@ export const SKA_UNITS = new Set(['ska_hunter', 'ska_sled', 'ska_lance', 'ska_wo
 const ICE = '#e6f6ff';
 
 /* ── 덫 사냥 ── */
-export const TRAP_DURATION = 14;
+/** 얼음판이 남는 시간 배율 (9초 → 14초). 숙련으로 늘어난 시간에도 곱해진다 */
+export const TRAP_LONG = 14 / 9;
 export const TRAP_FREEZE = 2;
 export const TRAP_BOSS = 0.6;
 
@@ -42,7 +43,8 @@ export const TRAIL_R = 60;
 export const TRAIL_LIFE = 5;
 export const TRAIL_EVERY = 0.5;
 export const TRAIL_MAX = 72;
-export const SLED_RECHARGE = 30;
+/** 충전 배율 (22초 → 30초) */
+export const SLED_SLOW = 30 / 22;
 
 /** 교리에 맞춰 고친 빙판 사냥터 (같은 원본·같은 교리면 같은 사본) */
 const cache = new WeakMap<object, Map<SkaDoc, CommanderMechanic>>();
@@ -55,8 +57,8 @@ export function skaMechanic(s: BattleState, who: MechanicOwner, m: CommanderMech
   let v = by.get(doc);
   if (!v) {
     v = doc === 'trap'
-      ? { ...m, duration: TRAP_DURATION, allyModifiers: m.allyModifiers.filter((x) => x.stat !== 'moveSpeed') }
-      : { ...m, recharge: SLED_RECHARGE };
+      ? { ...m, duration: m.duration * TRAP_LONG, allyModifiers: m.allyModifiers.filter((x) => x.stat !== 'moveSpeed') }
+      : { ...m, recharge: m.recharge * SLED_SLOW };
     by.set(doc, v);
   }
   return v;

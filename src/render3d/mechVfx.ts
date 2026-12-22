@@ -169,7 +169,7 @@ function read(s: BattleState, who: ReturnType<typeof mechanicOwners>[number], ki
   const ms = mstate(s, who), m = mechanicOf(s, who);
   if (!m) return null;
   switch (kind) {
-    case 'blizzard': { const e = ms.blizzard; return m.type === 'blizzard' && e ? { x: e.x, y: e.y, R: m.radius, until: e.until, dur: m.duration } : null; }
+    case 'blizzard': { const e = ms.blizzard; return m.type === 'blizzard' && e ? { x: e.x, y: e.y, R: m.radius, until: e.until, dur: e.from !== undefined ? e.until - e.from : m.duration } : null; }
     case 'hunt': { const e = ms.hunt; return m.type === 'iceHunt' && e ? { x: e.x, y: e.y, R: m.radius, until: e.until, dur: m.duration } : null; }
     case 'sanctum': { const e = ms.sanctum; return m.type === 'frostSanctum' && e ? { x: e.x, y: e.y, R: m.radius, until: e.until, dur: m.duration } : null; }
     case 'duel': { const e = ms.duel; return m.type === 'duel' && e && !e.hunt ? { // 벨로 「사냥 선포」 낙인은 결투장을 세우지 않는다

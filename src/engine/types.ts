@@ -1634,7 +1634,7 @@ export interface MechanicState {
   /** 4.49 궁극기 일식 (지도 전체, 고유 장치 일식과 따로 겹친다) */
   ultEclipse?: { x: number; y: number; until: number; r: number; dur: number } | null;
   /** 눈보라 자리와 끝나는 시각 (4.8) */
-  blizzard?: { x: number; y: number; until: number } | null;
+  blizzard?: { x: number; y: number; until: number; /** (5.55.1) 부른 때. 교리로 오래 가도 처음부터 보이게 */ from?: number } | null;
   /** 빙판 사냥터 자리와 끝나는 시각 (4.9) */
   hunt?: { x: number; y: number; until: number } | null;
   /** 4.49 궁극기 얼음판 (지도 전체) */
@@ -2137,6 +2137,12 @@ export interface UnitState {
   /** 우르샤 「떠도는 촉수」 교리: (촉수) 다음에 옮겨 갈 수 있는 때 · 옮겨 간 횟수 */
   ursHopAt?: number;
   ursHops?: number;
+  /** 우르샤 「떠도는 촉수」 교리: 이 촉수가 감은 적 */
+  ursHeld?: number;
+  /** 크쉬르 「연이은 사냥」 교리: 이 시각까지의 다음 공격은 매복 일격 */
+  kshPounce?: number;
+  /** 아이언클레드 「급속 전개」 교리: 펴고 나서 아직 쏘지 않았다 (첫 탄 두 배) */
+  icFirst?: boolean;
   /** 우르샤 「끌어당기는 손」 교리: (적) 다시 끌려올 수 있는 때 */
   ursPullAt?: number;
   /** 5.6 혈흔 추적 표식: until 까지 느려지고(slow) 숨지 못한다. 크쉬르 병력은 이 적에게 빨리 달려들고(haste) 더 세게 친다(damage) */

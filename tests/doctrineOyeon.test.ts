@@ -5,7 +5,7 @@ import { spawnUnit } from '../src/engine/spawn';
 import { useMechanicAt } from '../src/engine/mechanics';
 import { isFeared, isShaken, keyedBuff } from '../src/engine/fear';
 import { liveBells, readyBells, ringBell } from '../src/engine/bell';
-import { FREEZE, WALK_GAP, WALK_RADIUS, WALK_REST, WATCH_FEAR, WATCH_MAX, WATCH_REST, oyDoctrine } from '../src/engine/oyeonDoc';
+import { FREEZE, WALK_AREA, WALK_GAP, WALK_REST, WATCH_FEAR, WATCH_MAX, WATCH_REST, oyDoctrine } from '../src/engine/oyeonDoc';
 import { missions } from '../src/data/registry';
 import type { BattleState, UnitState } from '../src/engine/types';
 
@@ -96,7 +96,7 @@ describe('오연 교리', () => {
     k.order = { type: 'idle' };
     run(s, ctx, 8);
     expect(Math.hypot(b.pos.x - k.pos.x, b.pos.y - k.pos.y)).toBeLessThan(WALK_GAP + 20);
-    const e = foe(s, b.pos.x + WALK_RADIUS - 20, b.pos.y);
+    const e = foe(s, b.pos.x + 160 * WALK_AREA - 20, b.pos.y);
     expect(ringBell(s, b.uid)).toBe(true);
     expect(isFeared(s, e)).toBe(true);
     expect(liveBells(s)[0].readyAt - s.time).toBeCloseTo(WALK_REST, 1);

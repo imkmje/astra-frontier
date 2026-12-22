@@ -11,6 +11,7 @@ import { changelog } from '../../src/data/changelog';
 import { CODEX } from '../../src/data/lore/codex';
 import { COMMANDER_STORIES } from '../../src/data/lore/commanderStories';
 import HISTORY from './history/manifest.json';
+import { chapterPlot, missionStory, story } from './story';
 import type { SkillDef, UnitDef, RelicKind } from '../../src/engine/types';
 import { pairsWith } from '../../src/data/pairs';
 import { RELICS } from '../../src/engine/relics';
@@ -122,12 +123,13 @@ export function extract() {
       units: enemyUnits.filter((u) => factionOf[u.id] === f.id).map((u) => ({ ...unit(u), boss: u.tags.includes('boss') })),
     })),
     chapters: Object.entries(CHAPTERS).map(([n, ch]) => ({
-      n: Number(n), name: ch.name, blurb: ch.blurb,
+      n: Number(n), name: ch.name, blurb: ch.blurb, plot: chapterPlot(Number(n)),
       missions: missions.filter((m) => chapterOf(m) === Number(n)).map((m) => ({
         id: m.id, name: m.name, briefing: m.briefing, lv: m.recommendedLevel,
-        objectives: m.objectives.map((o) => o.label), time: m.timeLimit ?? null,
+        objectives: m.objectives.map((o) => o.label), time: m.timeLimit ?? null, story: missionStory(m),
       })),
     })),
+    story: story(),
     others: missions.filter((m) => !CHAPTERS[chapterOf(m)]).map((m) => ({
       id: m.id, name: m.name, briefing: m.briefing, lv: m.recommendedLevel, objectives: m.objectives.map((o) => o.label),
       endless: m.mode === 'endless',

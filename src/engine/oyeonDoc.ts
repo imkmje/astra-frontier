@@ -6,8 +6,8 @@
  * - 얼어붙는 종 (oy_docShroud): 종소리를 들은 적이 달아나지 않고 FREEZE 초 그 자리에 얼어붙는다(움직이지도 쏘지도 못함).
  *   곧바로 겁먹음(받는 피해 +)이 걸린다. 보스·경로 적은 그대로 느려지기만 한다.
  * - 상여 행렬 (oy_docKnell): 종이 하나만 서지만, 세운 뒤에는 오연의 병력 무리(맞붙은 무리가 있으면 그쪽)를 따라 걸어간다(초속 WALK_SPEED).
- *   종소리가 둘레 WALK_RADIUS 까지 닿고 종마다 WALK_REST 초 쉰다. 종 체력도 WATCH_HP 배.
- *   종 곁(WALK_RADIUS)의 오연 병력은 받는 피해가 WALK_GUARD 준다.
+ *   종소리가 둘레 WALK_AREA 배로 닿고 종마다 WALK_REST 초 쉰다. 종 체력도 WATCH_HP 배.
+ *   종 곁(종소리가 닿는 둘레)의 오연 병력은 받는 피해가 WALK_GUARD 준다.
  */
 import { unitById } from '../data/registry';
 import type { BattleCtx } from './combat';
@@ -50,13 +50,14 @@ export const FREEZE = 2;
 
 /* ── 상여 행렬 ── */
 export const WALK_SPEED = 55;
-export const WALK_RADIUS = 200;
+/** 종소리·행렬이 닿는 둘레 배율 (160 → 200) */
+export const WALK_AREA = 1.25;
 export const WALK_REST = 14;
 /** 무리 가운데에서 이만큼 떨어지면 따라간다 */
 export const WALK_GAP = 50;
 /** 적이 이만큼 안에 있는 병력을 「맞붙은 무리」로 본다 */
 export const WALK_FRONT = 260;
-/** 걸어가는 종 곁(WALK_RADIUS)의 오연 병력은 받는 피해가 이만큼 준다 (상여를 따르는 행렬) */
+/** 걸어가는 종 곁(종소리가 닿는 둘레)의 오연 병력은 받는 피해가 이만큼 준다 (상여를 따르는 행렬) */
 export const WALK_GUARD = 0.15;
 export const WALK_GUARD_KEY = 'oyProcession';
 
@@ -64,7 +65,7 @@ export const WALK_GUARD_KEY = 'oyProcession';
 export function oyBellMech(s: BattleState, who: MechanicOwner, m: BellMech): BellMech {
   const d = oyDocOf(s, who);
   if (d === 'watch') return { ...m, maxBells: WATCH_MAX, fear: WATCH_FEAR, ringCooldown: WATCH_REST };
-  if (d === 'walk') return { ...m, maxBells: 1, radius: WALK_RADIUS, ringCooldown: WALK_REST };
+  if (d === 'walk') return { ...m, maxBells: 1, radius: m.radius * WALK_AREA, ringCooldown: WALK_REST };
   return m;
 }
 
@@ -122,11 +123,11 @@ export function updateOyDoc(
   for (const b of bells) {
     if (tick) {
       // 0.25초마다: 종 곁의 행렬을 지킨다
-      const r2 = WALK_RADIUS * WALK_RADIUS;
+      const r2 = radius * radius;
       for (const u of army) {
         if ((u.pos.x - b.unit.pos.x) ** 2 + (u.pos.y - b.unit.pos.y) ** 2 <= r2) keyedBuff(s, u, WALK_GUARD_KEY, 0.6, [{ stat: 'damageTaken', op: 'mul', value: -WALK_GUARD }]);
       }
-      if (Math.floor(s.time / 2) !== Math.floor((s.time - dt) / 2)) emit(s, 'ring', b.unit.pos, '#c8b27a', { life: 1.2, size: WALK_RADIUS * 2 });
+      if (Math.floor(s.time / 2) !== Math.floor((s.time - dt) / 2)) emit(s, 'ring', b.unit.pos, '#c8b27a', { life: 1.2, size: radius * 2 });
     }
     const u = b.unit;
     const dx = cx - u.pos.x, dy = cy - u.pos.y;

@@ -69,7 +69,7 @@ export const isRoamScout = (u: UnitState, who: MechanicOwner) => u.defId === ROA
 export const HOARD_N = 6;
 export const HOARD_WAIT = 8;
 export const HOARD_PER = 0.05;
-export const HOARD_CAP = 0.4;
+export const HOARD_CAP = 0.3;
 
 /** 함께 나온 수에 따라 잃는 최대 체력 비율 */
 export const hoardLoss = (n: number): number => Math.min(HOARD_CAP, HOARD_PER * n);

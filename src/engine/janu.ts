@@ -13,7 +13,7 @@ import { unitById } from '../data/registry';
 import { type BattleCtx, damageUnit, dist2 } from './combat';
 import { keyedBuff } from './fear';
 import { emit, sound } from './fx';
-import { mechanicOf, mstate } from './mechanics';
+import { PERMANENT, mechanicOf, mstate } from './mechanics';
 import { spawnUnit } from './spawn';
 import { refreshUnitStats, resolveGlobal, resolveUnitStats } from './stats';
 import { dashMove, jnBurstAdd, jnDocOf, jnRestMul, turned, turnWanted, twinStrike } from './januDoc';
@@ -77,7 +77,7 @@ function applyForm(s: BattleState, u: UnitState): void {
   const had = u.buffs.some((b) => b.key === FORM_KEY);
   if (!taken && !had) return;
   u.buffs = u.buffs.filter((b) => b.key !== FORM_KEY);
-  if (taken) u.buffs.push({ key: FORM_KEY, until: Infinity, modifiers: [{ stat: 'damageTaken', op: 'mul', value: -taken }] });
+  if (taken) u.buffs.push({ key: FORM_KEY, until: PERMANENT, modifiers: [{ stat: 'damageTaken', op: 'mul', value: -taken }] });
   refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
 }
 

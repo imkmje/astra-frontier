@@ -5,7 +5,7 @@
  * - 얼려 부수기 (bor_docWinter): 보레아의 병력이 냉기가 가득 찬(30% 느려진) 적을 맞히면 그 적이 FREEZE_TIME 초 얼어붙는다
  *   (같은 적은 FREEZE_EVERY 초에 한 번, 보스·시설 제외). 얼어붙은 적을 보레아의 병력이 직접 맞히면 얼음이 깨지며 피해 × BREAK_MUL
  *   (얼음은 풀린다). 그 대신 눈보라가 끝날 때 얼어붙음이 없다.
- * - 눈보라 행군 (bor_docAvalanche): 눈보라가 내 병력 무리를 따라 움직이고(초당 MARCH_SPEED) MARCH_DUR 배 오래 간다.
+ * - 눈보라 행군 (bor_docAvalanche): 눈보라가 내 병력 무리를 따라 움직이며 맞붙은 적 무리를 덮고(초당 MARCH_SPEED) MARCH_DUR 배 오래 간다.
  *   그 대신 반지름이 작고(수정자 mechArea) 끝날 때 얼어붙음이 없다.
  */
 import { unitById } from '../data/registry';
@@ -47,8 +47,10 @@ const CHILL_FULL = 0.7 + 1e-6;
 export const MARCH_SPEED = 80;
 export const MARCH_DUR = 1.5;
 export const MARCH_FOLLOW = 450;
-/** 무리 가운데에서 가장 가까운 적 쪽으로 이만큼(비율) 앞당긴다 */
-const MARCH_LEAD = 0.4;
+/** 내 병력에서 이 거리 안의 적을 덮으러 간다 */
+export const MARCH_SEEK = 350;
+/** 가장 가까운 적 둘레 이만큼을 한 무리로 본다 */
+const MARCH_CLUSTER = 140;
 
 /** 눈보라 지속(초) */
 export const borStormDuration = (s: BattleState, who: MechanicOwner, base: number): number => (who === 'player' && borDoctrine(s) === 'march' ? base * MARCH_DUR : base);
@@ -58,26 +60,43 @@ export function borStormFreeze(s: BattleState, who: MechanicOwner, base: number)
   return d === 'shatter' || d === 'march' ? 0 : base;
 }
 
-/** 눈보라 행군: 눈보라가 곁(MARCH_FOLLOW)의 내 병력 무리 가운데(가장 가까운 적 쪽으로 조금 앞)로 움직인다 (매 틱) */
+/**
+ * 눈보라 행군: 눈보라가 내 병력 무리의 앞에 선다 (매 틱).
+ * 무리 가까이(MARCH_SEEK)에 적이 있으면 그 가운데 가장 많이 모인 적 위로, 없으면 무리 가운데로 간다.
+ * 5.56.0: 예전에는 늘 무리 가운데 근처로 돌아와, 적 위에 불러도 적을 놓치고 내 병력 위로 물러났다.
+ */
 export function borStormMove(s: BattleState, who: MechanicOwner, e: { x: number; y: number }, dt: number): void {
   if (who !== 'player' || borDoctrine(s) !== 'march') return;
   let n = 0, sx = 0, sy = 0;
+  const pack: UnitState[] = [];
   const R2 = MARCH_FOLLOW * MARCH_FOLLOW;
   for (const u of s.units) {
     if (u.hp <= 0 || u.controller !== 'player' || u.riftHeld || u.stats.moveSpeed <= 0) continue;
     const dx = u.pos.x - e.x, dy = u.pos.y - e.y;
     if (dx * dx + dy * dy > R2) continue;
-    n++; sx += u.pos.x; sy += u.pos.y;
+    n++; sx += u.pos.x; sy += u.pos.y; pack.push(u);
   }
   if (!n) return;
   let tx = sx / n, ty = sy / n;
-  let best: UnitState | null = null, bd = 400 * 400;
+  // 무리 가까이의 적 가운데, 곁에 적이 가장 많이 모인 자리. 눈보라와 내 병력에서 멀수록 덜 고른다 (홀로 튀어나온 적을 쫓지 않게)
+  const foes: Array<{ u: UnitState; near: number }> = [];
   for (const f of s.units) {
     if (f.hp <= 0 || f.side !== 'enemy' || f.riftHeld) continue;
-    const d = (f.pos.x - tx) ** 2 + (f.pos.y - ty) ** 2;
-    if (d < bd) { bd = d; best = f; }
+    let near = MARCH_SEEK * MARCH_SEEK;
+    for (const u of pack) near = Math.min(near, (f.pos.x - u.pos.x) ** 2 + (f.pos.y - u.pos.y) ** 2);
+    if (near < MARCH_SEEK * MARCH_SEEK) foes.push({ u: f, near: Math.sqrt(near) / MARCH_SEEK });
   }
-  if (best) { tx += (best.pos.x - tx) * MARCH_LEAD; ty += (best.pos.y - ty) * MARCH_LEAD; }
+  let top = -Infinity;
+  for (const f of foes) {
+    let m = 0, ex = 0, ey = 0;
+    for (const g of foes) {
+      if ((g.u.pos.x - f.u.pos.x) ** 2 + (g.u.pos.y - f.u.pos.y) ** 2 > MARCH_CLUSTER * MARCH_CLUSTER) continue;
+      m++; ex += g.u.pos.x; ey += g.u.pos.y;
+    }
+    ex /= m; ey /= m;
+    const score = Math.min(m, 10) - 3 * f.near - 2 * Math.hypot(ex - e.x, ey - e.y) / MARCH_SEEK;
+    if (score > top) { top = score; tx = ex; ty = ey; }
+  }
   const dx = tx - e.x, dy = ty - e.y, d = Math.hypot(dx, dy);
   if (d < 1) return;
   const k = Math.min(d, MARCH_SPEED * dt) / d;

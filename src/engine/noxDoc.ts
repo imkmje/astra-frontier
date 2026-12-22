@@ -12,6 +12,7 @@
 import { unitById } from '../data/registry';
 import { type BattleCtx, damageUnit, dist2 } from './combat';
 import { emit, sound } from './fx';
+import { PERMANENT } from './mechanics';
 import { refreshUnitStats } from './stats';
 import type { BattleState, MechanicOwner, MechanicState, UnitState, Vec2 } from './types';
 
@@ -78,7 +79,7 @@ export function castEclipse(s: BattleState, who: MechanicOwner, pos: Vec2, baseR
   const d = noxDocOf(s, who);
   const r = noxRadius(s, who, baseR);
   if (d === 'night') { tally(s, 'night'); return { x: pos.x, y: pos.y, until: s.time + NIGHT_LONG, from: s.time, r }; }
-  if (d === 'dawn') { tally(s, 'dawn'); return { x: pos.x, y: pos.y, until: s.time + DAWN_DUR, from: s.time, r }; }
+  if (d === 'dawn') { tally(s, 'dawn'); return { x: pos.x, y: pos.y, until: s.time + DAWN_DUR * (duration / 14), from: s.time, r }; }
   if (d === 'hunt') {
     const foe = huntPick(s, pos, r + HUNT_PICK);
     if (foe) {
@@ -91,11 +92,17 @@ export function castEclipse(s: BattleState, who: MechanicOwner, pos: Vec2, baseR
   return { x: pos.x, y: pos.y, until: s.time + duration };
 }
 
-/** 그늘 사냥: 매 틱 어둠이 따라가는 적에게 붙는다 (그 적이 쓰러지면 그 자리에 남는다) */
+/** 그늘 사냥: 매 틱 어둠이 따라가는 적에게 붙는다 (그 적이 쓰러지면 곁의 다음 적에게 옮겨 붙는다) */
 export function followEclipse(s: BattleState, e: NonNullable<MechanicState['eclipse']>): void {
   if (e.follow === undefined) return;
-  const foe = s.units.find((u) => u.uid === e.follow && u.hp > 0);
-  if (!foe) { e.follow = undefined; return; }
+  let foe = s.units.find((u) => u.uid === e.follow && u.hp > 0);
+  if (!foe) {
+    // 따라가던 적이 쓰러졌다: 곁의 가장 센 적에게 옮겨 붙는다. 없으면 그 자리에 남아 다음 적을 기다린다
+    foe = huntPick(s, e, (e.r ?? 0) + HUNT_PICK);
+    if (!foe) return;
+    e.follow = foe.uid;
+    emit(s, 'ring', foe.pos, COLOR, { life: 0.6, size: foe.radius * 5 });
+  }
   e.x = foe.pos.x; e.y = foe.pos.y;
 }
 
@@ -107,7 +114,7 @@ export function huntMark(s: BattleState, e: { x: number; y: number; r?: number }
     const inside = !!e && dist2(u.pos, e) <= r2;
     const has = u.buffs.some((b) => b.key === HUNT_KEY);
     if (inside === has) continue;
-    if (inside) u.buffs.push({ key: HUNT_KEY, until: Number.POSITIVE_INFINITY, modifiers: [{ stat: 'damageTaken', op: 'mul', value: HUNT_TAKEN }] });
+    if (inside) u.buffs.push({ key: HUNT_KEY, until: PERMANENT, modifiers: [{ stat: 'damageTaken', op: 'mul', value: HUNT_TAKEN }] });
     else u.buffs = u.buffs.filter((b) => b.key !== HUNT_KEY);
     const def = unitById.get(u.defId);
     if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);

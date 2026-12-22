@@ -51,6 +51,19 @@ export function burrowAfter(s: BattleState, u: UnitState): { still: number; fire
 }
 
 /* ── 연이은 사냥 ── */
+/** 쓰러뜨린 뒤 이 초 안의 다음 공격은 (움직여 드러났어도) 매복 일격 */
+export const POUNCE_SEC = 6;
+/** deep.ambushStrike: 드러난 채 치는 공격이 아직 덮침인가 (한 번 쓰고 지운다) */
+export function pounceStrike(s: BattleState, u: UnitState): { mul: number; stun: number } | null {
+  if (u.kshPounce === undefined) return null;
+  const ok = s.time <= u.kshPounce;
+  u.kshPounce = undefined;
+  if (!ok) return null;
+  emit(s, 'debris', u.pos, AMBUSH_COLOR, { count: 6, speed: 120, life: 0.45, size: 2.6 });
+  emit(s, 'ring', u.pos, AMBUSH_COLOR, { life: 0.35, size: u.radius * 3 });
+  return { mul: 1 + (u.stats.burrow ?? 0), stun: 0 };
+}
+
 /** combat.onUnitKilled: 크쉬르 병력이 적을 쓰러뜨리면 곧바로 다시 숨는다 */
 export function chainKill(s: BattleState, victim: UnitState): void {
   if (kshDoctrine(s) !== 'chain' || victim.lastAttacker === null) return;
@@ -60,6 +73,7 @@ export function chainKill(s: BattleState, victim: UnitState): void {
   k.firedAt = s.time - BURROW_AFTER;
   k.stillFor = Math.max(k.stillFor, BURROW_AFTER);
   burrowUnit(s, k);
+  k.kshPounce = s.time + POUNCE_SEC; // 다음 적에게 다가가느라 드러나도 한동안은 매복 일격
   emit(s, 'ring', k.pos, AMBUSH_COLOR, { life: 0.4, size: k.radius * 2.4 });
 }
 

@@ -71,6 +71,8 @@ import type { TimelineSample, Difficulty, UnitOrder,  BattleState, Controller, I
   UnitState, Vec2, WaveDef, WaveForecast,
 } from './types';
 import { findSpottedEnemy } from './ironcladDoc';
+import { PREY_CALL } from './teresDoc';
+import { MOBILE_ID } from './morganDoc';
 
 export const STEP = 1 / 30;
 const STAT_REFRESH = 0.5;
@@ -908,13 +910,13 @@ export function armyCap(s: BattleState): number {
   const cap = ARMY_CAP - (heroDefOf(s) ? HERO_ARMY_PENALTY : 0);
   return arcDoctrine(s) === 'queen' ? Math.round(cap * QUEEN_CAP) : cap; // 아르케 「여왕 개체」 교리
 }
-/** 상한에 드는 내 병력: 영웅(사령관 유닛)·분신·시간 정해진 소환물은 빼고 센다 */
+/** 상한에 드는 내 병력: 영웅(사령관 유닛)·분신·시간 정해진 소환물, 교리로 나온 짐승 굴의 사냥짐승·자주 포대는 빼고 센다 */
 export function armyCount(s: BattleState): number {
   const hero = s.heroes?.player?.uid ?? null;
   const queen = arcDoctrine(s) === 'queen'; // 아르케 「여왕 개체」: 생산한 산란충 떼(수명 있음)도 상한에 든다
   let n = 0;
   for (const u of s.units) {
-    if (u.controller !== 'player' || u.hp <= 0 || u.echo || u.expireAt !== undefined || u.uid === hero) continue;
+    if (u.controller !== 'player' || u.hp <= 0 || u.echo || u.expireAt !== undefined || u.uid === hero || u.trDen !== undefined || u.defId === MOBILE_ID) continue;
     if (unitById.get(u.defId)?.lifetime && !(queen && u.parentUid === undefined && s.buildable.includes(u.defId))) continue;
     n++;
   }
@@ -1132,7 +1134,9 @@ function updateUnitAI(s: BattleState, ctx: BattleCtx, u: UnitState, units: Map<n
       const mobile = u.siegeState === 'mobile' && u.controller !== 'defense' && u.stats.moveSpeed > 0;
       if (!u.post || dist2(u.pos, u.post) > (u.stats.attackRange + POST_LEASH + 300) ** 2) u.post = { x: u.pos.x, y: u.pos.y }; // 순간이동 등으로 멀어지면 새 자리
       const post = u.post;
-      const leash2 = (u.stats.attackRange + POST_LEASH) ** 2;
+      // 테레스 「사냥감 몰이」 교리: 사냥감에게는 초소에서 더 멀리까지 달려든다
+      const hunting = u.targetUid !== null && u.targetUid === s.mechanic.trPrey && u.controller === 'player';
+      const leash2 = (u.stats.attackRange + (hunting ? PREY_CALL + 40 : POST_LEASH)) ** 2;
       acquire(s, ctx, u, u.stats.attackRange + 30, true);
       if (mobile) {
         // 사거리 밖에서 맞고 있으면 (포격 등) 가만히 당하지 않고 쏜 적에게 간다

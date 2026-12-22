@@ -147,7 +147,12 @@ export function clapOnKill(s: BattleState, dead: UnitState): void {
 
 /** 매 틱 (updateTempo): 다 차면 저절로 울린다 */
 export function clapAuto(s: BattleState, who: MechanicOwner): void {
-  if (!fortissimoReady(s, who) || !playFortissimo(s, who).ok) return;
+  if (!fortissimoReady(s, who)) return;
+  // 곁에 맞을 적이 있을 때만 울린다 (빈 들판에서 저절로 울려 버리지 않게)
+  const r = tempoMech(s, who)?.fortissimo.radius ?? 0;
+  const mine = tonicaUnits(s, who);
+  if (!s.units.some((e) => e.side === 'enemy' && e.hp > 0 && !e.riftHeld && mine.some((u) => dist2(u.pos, e.pos) <= (r + e.radius) ** 2))) return;
+  if (!playFortissimo(s, who).ok) return;
   for (const u of tonicaUnits(s, who).slice(0, 10)) emit(s, 'spark', u.pos, NOTE_GOLD, { count: 5, speed: 90, life: 0.7, size: 2.4, dir: -Math.PI / 2, spread: 1.2 });
   tally(s, 'clap');
 }

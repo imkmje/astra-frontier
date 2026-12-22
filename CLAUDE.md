@@ -28,3 +28,4 @@
 ## 게임 위키 (아티팩트)
 - 위키는 게임 데이터에서 자동으로 만든다: `node scripts/wiki/build.mjs` → `wiki-out/` (index.html·data.json·portraits). 화면 틀은 `scripts/wiki/page.html`, 뽑는 내용은 `scripts/wiki/extract.ts`.
 - 아티팩트 slug: `cdcab7c0-1d91-4ec4-b9e2-88881ffb08ce`. 버전을 배포할 때마다 다시 만들고 `publish_files`(slug·base_version, 바뀐 파일)로 올린다. 새 초상화가 생기면 portraits/ 도 함께 올린다.
+- 이야기 문서의 글은 `scripts/wiki/story/` 에 있다. 새 장이 생기면 줄거리(PLOT)·작전 글과 인용(MISSIONS)·인물·연표·복선도 함께 쓴다. 게임에 있는 내용만 쓰고 지어내지 않는다. 장 글이 빠지거나 인용이 실제 대사와 다르면 위키 만들기가 멈춘다. 앞뒤가 안 맞는 설정은 고치지 말고 사용자에게 보고한다.

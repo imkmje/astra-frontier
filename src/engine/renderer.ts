@@ -1136,7 +1136,7 @@ function drawBlizzard(ctx: CanvasRenderingContext2D, s: BattleState, ms: Mechani
   const c = commanderById.get(cid);
   const m = c && grownMechanic(s, c, cid);
   const R = m?.type === 'blizzard' ? m.radius : 200;
-  const dur = m?.type === 'blizzard' ? m.duration : 10;
+  const dur = e.from !== undefined ? e.until - e.from : m?.type === 'blizzard' ? m.duration : 10;
   const left = e.until - s.time;
   const k = Math.min(1, (s.time - (e.until - dur)) / 0.5);
   const g = ctx.createRadialGradient(e.x, e.y, R * 0.1, e.x, e.y, R);

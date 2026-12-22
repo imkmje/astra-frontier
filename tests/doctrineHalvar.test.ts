@@ -5,7 +5,7 @@ import { spawnUnit } from '../src/engine/spawn';
 import { damageUnit } from '../src/engine/combat';
 import { heroUnit } from '../src/engine/hero';
 import { mechanicOf, useMechanicAt } from '../src/engine/mechanics';
-import { BRACE_RANGE, BRACE_SLOW, BRACE_TAKEN, CALL_COUNT, CALL_KILLS, CHAIN_MAX, CHAIN_RECHARGE, hlvDoctrine } from '../src/engine/halvarDoc';
+import { BRACE_RANGE, BRACE_SLOW, BRACE_TAKEN, CALL_COUNT, CALL_KILLS, CHAIN_MAX, CHAIN_SLOW, hlvDoctrine } from '../src/engine/halvarDoc';
 import { commanderById, missions } from '../src/data/registry';
 import type { BattleState } from '../src/engine/types';
 
@@ -77,7 +77,7 @@ describe('케일 교리', () => {
     const { s, ctx, h } = battle('hlv_docHunt');
     expect(hlvDoctrine(s)).toBe('chain');
     const m = mechanicOf(s)!;
-    expect(m.type === 'phaseDash' && m.recharge).toBe(CHAIN_RECHARGE);
+    expect(m.type === 'phaseDash' && m.recharge).toBeCloseTo(15 * CHAIN_SLOW, 5);
     expect(m.type === 'phaseDash' && m.guard).toBeUndefined();
     const dash = (kill: boolean) => {
       const at = { ...h.pos };

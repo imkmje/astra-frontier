@@ -24,6 +24,7 @@
  *  로코        : 선로 깔기 — 충전 막대 · 선로 남은 시간, 다 차면 두 점을 골라 선로를 깔고 무장 열차를 달리게 함
  *  볼코바      : 집결 — 충전 막대 · 드론 수, 다 차면 아군 곁 한 곳을 골라 드론을 모아 구조체로. 모여 있는 동안은 남은 시간
  */
+import { doctrineNote } from './doctrineText';
 import type { CSSProperties } from 'react';
 import { commanderById, unitById } from '../data/registry';
 import { HoldButton } from './HoldButton';
@@ -50,7 +51,8 @@ import { pansOf, releaseScales } from '../engine/aurea';
 import type { BattleCtx } from '../engine/combat';
 import { exitLocked, trapStatus } from '../engine/rift';
 import { corrodedFoes, releaseChain, totalCorrode } from '../engine/corrode';
-import { edgeCount, netOn, releaseNet } from '../engine/nerve';
+import { NERVE_REACH, edgeCount, netOn, releaseNet } from '../engine/nerve';
+import { paceOf } from '../engine/tonicaDoc';
 import { droneCount, swarmUnit } from '../engine/drones';
 import { trackOf, trainOf } from '../engine/railway';
 import { verdictCharges } from '../engine/verdict';
@@ -382,17 +384,18 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     const e = activeHunt(s);
     title = '빙판 사냥터';
     fill = e ? (e.until - s.time) / m.duration : s.mechanic.charge;
+    const trap = s.loadout.doctrineId === 'ska_docPack'; // 「덫 사냥」 교리: 깔려 있는 동안에도 충전이 찬다
     ready = !e && s.mechanic.charge >= 1;
-    sub = e ? `사냥 ${Math.ceil(e.until - s.time)}초` : ready ? '펼칠 수 있음' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
+    sub = e ? `사냥 ${Math.ceil(e.until - s.time)}초${trap ? ` · 충전 ${Math.floor(s.mechanic.charge * 100)}%` : ''}` : ready ? '펼칠 수 있음' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
     onClick = () => {
-      if (e) { onToast('사냥터가 이미 펼쳐져 있습니다. 끝나면 다시 충전됩니다'); return; }
+      if (e) { onToast(trap ? '얼음판이 이미 깔려 있습니다. 끝나면 다시 깔 수 있습니다' : '사냥터가 이미 펼쳐져 있습니다. 끝나면 다시 충전됩니다'); return; }
       if (!ready) { onToast('빙판 사냥터 충전 중입니다'); return; }
       onAim();
     };
   } else if (m.type === 'blizzard') {
     const e = activeBlizzard(s);
     title = '눈보라';
-    fill = e ? (e.until - s.time) / m.duration : s.mechanic.charge;
+    fill = e ? (e.until - s.time) / (e.from !== undefined ? e.until - e.from : m.duration) : s.mechanic.charge;
     ready = !e && s.mechanic.charge >= 1;
     sub = e ? `눈보라 ${Math.ceil(e.until - s.time)}초` : ready ? '부를 수 있음' : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
     onClick = () => {
@@ -541,12 +544,15 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     // 5.31 카논 판결 기입: 판결 칸(모아 둔 수) + 다음 판결까지의 충전 막대
     const n = verdictCharges(s, 'player');
     const live = s.verdicts?.filter((v) => v.who === 'player').length ?? 0;
-    pips = { n, max: m.maxCharges };
+    const selfWrit = s.loadout.doctrineId === 'cn_docEvidence'; // 「즉결 심판」 교리: 손으로 쓰지 않는다
+    if (!selfWrit) pips = { n, max: m.maxCharges };
     ready = n >= 1;
     fill = n >= m.maxCharges ? 1 : s.mechanic.charge;
     const tail = live ? ` · 기입 ${live}` : '';
     sub = n >= m.maxCharges ? `판결 ${n}/${m.maxCharges}${tail}` : `판결 ${n}/${m.maxCharges} · ${Math.floor(s.mechanic.charge * 100)}%${tail}`;
+    if (selfWrit) { fill = Math.min(1, live / 2); sub = live ? `저절로 기입 ${live}` : '증거 5겹이면 기입'; }
     onClick = () => {
+      if (selfWrit) { onToast('즉결 심판 교리: 증거가 5겹 쌓인 적에게 판결이 저절로 기입됩니다'); return; }
       if (!ready) { onToast(`판결을 모으는 중입니다 (다음 판결 ${Math.floor(s.mechanic.charge * 100)}%)`); return; }
       onAim();
     };
@@ -623,7 +629,7 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     const u = autoForgeTarget(s, 'player');
     const cost = u ? forgeCostOf(s, 'player', m, u) : m.costPer;
     shardTag = `${Math.floor(n)}`;
-    ready = n + 1e-9 >= m.costPer && !!u;
+    ready = n + 1e-9 >= cost && !!u;
     fill = Math.min(1, n / Math.max(1, cost));
     title = `별 조각 ${Math.floor(n)}`;
     const army = fxDoctrine(s) === 'army'; // 포르낙스 「두루 벼리기」 교리: 군 단계
@@ -631,7 +637,7 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     sub = u ? `다음 ${cost} · ${army ? '군 ' : ''}${nextTier}단계` : '벼릴 병력 없음';
     onClick = () => {
       if (!u) { onToast('벼릴 내 병력이 없습니다'); return; }
-      if (n + 1e-9 < m.costPer) { onToast(`별 조각이 모자랍니다 (${Math.floor(n)}/${m.costPer}). 내 병력 곁에서 적이 쓰러지면 조각이 생깁니다`); return; }
+      if (n + 1e-9 < cost) { onToast(`별 조각이 모자랍니다 (${Math.floor(n)}/${cost}). 내 병력 곁에서 적이 쓰러지면 조각이 생깁니다`); return; }
       onAim();
     };
     onHold = () => {
@@ -646,11 +652,13 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
     const ffLeft = s.mechanic.tempoFfLeft ?? 0;
     beats = { at: beatInBar(s.time), all: !!requiemOf(s, 'player') };
     fill = s.mechanic.charge;
-    ready = s.mechanic.charge >= 1 || ff;
+    const pace = s.loadout.doctrineId === 'tn_docAccent'; // 「점점 빠르게」 교리: 악장을 바꿀 수 없다
+    ready = (s.mechanic.charge >= 1 && !pace) || ff;
     title = MOVEMENT_LABEL[mv];
     const ffText = ffLeft > 0 ? '포르티시모 울리는 중' : ff ? '포르티시모 준비' : `포르티시모 ${Math.floor((s.mechanic.tempoFf ?? 0) * 100)}%`;
-    sub = `${s.mechanic.charge >= 1 ? '바꾸기 가능' : `${Math.floor(s.mechanic.charge * 100)}%`} · ${ffText}${roundArmed(s) ? ' · 돌림노래' : ''}`;
+    sub = `${pace ? `${paceOf(s)}겹` : s.mechanic.charge >= 1 ? '바꾸기 가능' : `${Math.floor(s.mechanic.charge * 100)}%`} · ${ffText}${roundArmed(s) ? ' · 돌림노래' : ''}`;
     onClick = () => {
+      if (!ready && pace) { onToast(`알레그로로 고정됩니다(점점 빠르게 교리). 포르티시모 ${Math.floor((s.mechanic.tempoFf ?? 0) * 100)}%`); return; }
       if (!ready) { onToast(`악장 바꾸기 충전 중입니다 (${Math.floor(s.mechanic.charge * 100)}%). 포르티시모 ${Math.floor((s.mechanic.tempoFf ?? 0) * 100)}%`); return; }
       onAim();
     };
@@ -666,7 +674,7 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
       const r = releaseNet(s);
       if (r.ok) { onToast(`번개 그물! 신경 실 ${r.edges}가닥이 ${m.duration}초 동안 번개로 탑니다`); return; }
       if (r.reason === 'charge') onToast(live ? '번개 그물이 타고 있습니다' : `번개 그물 충전 중입니다 (${Math.floor(s.mechanic.charge * 100)}%)`);
-      else onToast('이어진 신경 실이 없습니다. 내 병력을 서로 160 안에 모아 두세요');
+      else onToast(`이어진 신경 실이 없습니다. 내 병력을 서로 ${NERVE_REACH + (s.loadout.doctrineId === 'sl_docPulse' ? 60 : 0)} 안에 모아 두세요`);
     };
   } else if (m.type === 'scales') {
     // 5.15 아우레아 천칭: 두 접시를 따로 보이고, 가득 찬 접시를 누르면 비운다 (둘 다 찼으면 둘 다)
@@ -681,11 +689,11 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
       if (!ctx) return;
       const res = releaseScales(s, ctx);
       if (res.ok) {
-        const parts = [res.left ? `왼쪽: 아군 회복 ${Math.round(m.heal * 100)}% · 보호막` : '', res.right ? `오른쪽: 가장 무거운 적 ${m.targets}기에 빛` : ''].filter(Boolean);
+        const parts = [res.left ? (s.loadout.doctrineId === 'au_docMercy' ? '왼쪽: 나를 친 적에게 빛으로 되갚음' : `왼쪽: 아군 회복 ${Math.round(m.heal * 100)}% · 보호막`) : '', res.right ? `오른쪽: 가장 무거운 적 ${m.targets}기에 빛` : ''].filter(Boolean);
         onToast(`천칭을 비웠습니다. ${parts.join(' / ')}`);
         return;
       }
-      if (res.reason === 'noTarget') onToast('오른쪽 접시를 비울 적이 없습니다');
+      if (res.reason === 'noTarget') onToast(fullL ? '아직 되갚을 적이 없습니다. 나를 친 적이 살아 있을 때 비우세요' : '오른쪽 접시를 비울 적이 없습니다');
       else onToast(`접시가 아직 차지 않았습니다 (왼쪽 ${Math.floor(l * 100)}% · 오른쪽 ${Math.floor(r * 100)}%). 받은 피해는 왼쪽, 준 피해는 오른쪽에 쌓입니다`);
     };
   } else if (m.type === 'reassemble') {
@@ -817,5 +825,5 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'dropBeacon' ? '버튼을 누른 뒤 지도에서 강하 지점을 고르기 (충전 없음)'
     : m.type === 'orbitalShip' ? `버튼을 누르면 화면 위쪽에 ${SHIP_ACTIONS.map((k) => `${SHIP_LABEL[k]}(${m[k].cost})`).join('·')}이 나옵니다. 하나를 고른 뒤 지도를 누르면, 표시된 자리에 잠시 뒤 내려옵니다. 포격은 어디든, 보급·방어막은 아군 곁에만`
     : '아래 막대가 다 차면 버튼을 누른 뒤 지도에서 쓸 곳을 고르기';
-  return { kind: 'mechanic', title: `${c?.name ?? ''}의 고유 장치 · ${m.name}`, body: m.description, how, ...(auto !== undefined ? { auto } : {}) };
+  return { kind: 'mechanic', title: `${c?.name ?? ''}의 고유 장치 · ${m.name}`, body: [m.description, doctrineNote(s)].filter(Boolean).join('\n\n'), how, ...(auto !== undefined ? { auto } : {}) };
 }

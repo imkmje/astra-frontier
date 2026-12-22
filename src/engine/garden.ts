@@ -91,7 +91,8 @@ const ageOf = (s: BattleState, u: UnitState): number => s.time - (u.ruPlant?.bor
 /** 0 싹 · 1 덤불 · 2 나무 */
 export function stageOf(s: BattleState, u: UnitState, m: GardenMech = ruleOf(s, u.ruPlant?.who ?? 'player')): number {
   const a = ageOf(s, u);
-  return a < m.sproutTime ? 0 : a < m.sproutTime + m.bushTime ? 1 : 2;
+  // 「산울타리」 교리는 나무 단계가 없다: 거름으로 더 살아도 끝까지 덤불
+  return a < m.sproutTime ? 0 : a < m.sproutTime + m.bushTime || m.treeTime <= 0 ? 1 : 2;
 }
 /** 시들 때까지 남은 초 */
 export function lifeLeft(s: BattleState, u: UnitState, m: GardenMech = ruleOf(s, u.ruPlant?.who ?? 'player')): number {

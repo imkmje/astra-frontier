@@ -28,6 +28,7 @@ import { startDroneStorm, stormVolley } from './drones';
 import { PEARL, PEARL_GOLD, startSync } from './nerve';
 import { matchesFilter, refreshUnitStats } from './stats';
 import { inUltOf, ULT_BOSS_MUL } from './ultPower';
+import { ionSkillBy } from './ionDoc';
 import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, UnitState, Vec2 } from './types';
 
 export function startEffect(
@@ -109,7 +110,7 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
     }
     case 'damageArea': {
       if (fx.elapsed < (e.delay ?? 0)) return;
-      damageArea(s, ctx, fx.side, fx.pos, e.radius, e.damage * fx.scale, e.siegeMultiplier ?? 1, null, 0, fx.ult ? ULT_BOSS_MUL : 1);
+      damageArea(s, ctx, fx.side, fx.pos, e.radius, e.damage * fx.scale, e.siegeMultiplier ?? 1, fx.fromUid ?? ionSkillBy(s, fx), 0, fx.ult ? ULT_BOSS_MUL : 1);
       if (e.burn) burnArea(s, fx.side, fx.pos, e.radius, e.burn);
       explosionFx(s, fx.pos, e.radius, e.burn ? BURN_COLOR : color);
       s.flash = Math.max(s.flash, 0.25);
@@ -124,6 +125,8 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
         const shell = startEffect(s, { kind: 'damageArea', radius: e.shellRadius, damage: e.damagePerShell, delay: 0.6 },
           fx.side, { x: fx.pos.x + Math.cos(a) * r, y: fx.pos.y + Math.sin(a) * r }, 0, fx.scale, fx.ult ? fx.sourceSkillId : undefined);
         if (fx.ult) { shell.ult = true; shell.owner = fx.owner; }
+        const by = ionSkillBy(s, fx);
+        if (by !== null) shell.fromUid = by;
         fx.ticks++;
       }
       if (fx.ticks >= e.shells) fx.done = true;
@@ -171,7 +174,7 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
       for (const u of s.units) {
         if (u.side === fx.side || u.hp <= 0) continue;
         if (distToSegment(u.pos, fx.pos.x, fx.pos.y, ex, ey) <= half + u.radius) {
-          damageUnit(s, ctx, u, e.damagePerSecond * fx.scale * dt * bossK(fx, u));
+          damageUnit(s, ctx, u, e.damagePerSecond * fx.scale * dt * bossK(fx, u), ionSkillBy(s, fx));
           if (e.burn && u.hp > 0 && !(fx.burned ??= []).includes(u.uid)) { fx.burned.push(u.uid); applyBurn(s, u, e.burn); }
           if (e.push && u.hp > 0 && !(fx.pushed ??= []).includes(u.uid)) { fx.pushed.push(u.uid); knockBack(s, ctx, u, { x: u.pos.x - Math.cos(fx.dir) * 10, y: u.pos.y - Math.sin(fx.dir) * 10 }, e.push); }
         }

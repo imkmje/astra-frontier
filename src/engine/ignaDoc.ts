@@ -47,7 +47,7 @@ export const burnPops = (s: BattleState, u: UnitState): boolean => !(u.side === 
 /** 열기 장막: 불타는 적이 쏜 뒤 다음 공격까지 늘어나는 배율 (combat.fire) */
 export function smotherCooldownMul(s: BattleState, u: UnitState, stacks: number): number {
   if (stacks <= 0 || u.side !== 'enemy' || ignDoctrine(s) !== 'smother') return 1;
-  return 1 + SMOTHER_ATK * stacks;
+  return 1 / (1 - SMOTHER_ATK * stacks); // 공격 속도가 그만큼 준다 (5겹이면 -30%)
 }
 
 /** 쇠 녹이기: 녹은 장갑 (combat.damageUnit 에서 장갑에서 뺀다) · 받는 피해 배율 */

@@ -6,6 +6,7 @@ import { unitById } from '../data/registry';
 import { mechanicOf } from '../engine/mechanics';
 import type { BattleState } from '../engine/types';
 import { josa } from '../engine/josa';
+import { doctrineText } from './doctrineText';
 
 export interface MechanicHint {
   /** 단계 이름 (바뀌면 카드를 다시 보여 준다) */
@@ -28,8 +29,15 @@ export function resetMechanicTried(): void {
   try { localStorage.removeItem(KEY); } catch { /* 무시 */ }
 }
 
-/** null = 안내할 것 없음 (장치가 없거나 이미 써 봤다) */
+/** null = 안내할 것 없음 (장치가 없거나 이미 써 봤다). 장치 규칙을 바꾸는 교리를 끼웠으면 그 교리에 맞춘 말로 바꾼다 */
 export function mechanicHint(s: BattleState): MechanicHint | null {
+  const h = baseHint(s);
+  const t = h && doctrineText(s);
+  const text = t && (h.now ? t.hint : t.wait ?? t.hint);
+  return h && text ? { ...h, text } : h;
+}
+
+function baseHint(s: BattleState): MechanicHint | null {
   const m = mechanicOf(s);
   if (!m || (s.mechanic.uses ?? 0) > 0) return null;
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
@@ -181,7 +189,7 @@ export function mechanicHint(s: BattleState): MechanicHint | null {
         : { key: 'hunt-charge', now: false, title: '스카디의 고유 장치: 빙판 사냥터', text: '[빙판 사냥터] 막대가 다 차면 싸우는 곳에 얼음판을 깔 수 있어요. 스카디의 병력은 느려지거나 얼어붙은 적에게 피해를 더 줍니다(파쇄).' };
     case 'blizzard':
       return s.mechanic.charge >= 1
-        ? { key: 'blizzard-ready', now: true, title: '눈보라 준비 완료', text: '깜빡이는 [눈보라]를 누른 뒤, 적이 몰려오는 곳(내 병력 곁)을 누르세요. 안의 적은 크게 느려지고 공격도 굼떠집니다. 눈보라가 끝날 때 아직 안에 남은 적은 잠깐 얼어붙습니다.' }
+        ? { key: 'blizzard-ready', now: true, title: '눈보라 준비 완료', text: '깜빡이는 [눈보라]를 누른 뒤, 적이 몰려오는 곳(내 병력 곁)을 누르세요. 안의 적은 크게 느려지고 공격도 굼떠집니다. ' + (s.loadout.doctrineId === 'bor_docAvalanche' ? '눈보라가 내 병력을 따라다니며 맞붙은 적을 덮습니다.' : s.loadout.doctrineId === 'bor_docWinter' ? '냉기가 가득 찬 적은 보레아의 병력이 때리면 얼어붙습니다.' : '눈보라가 끝날 때 아직 안에 남은 적은 잠깐 얼어붙습니다.') }
         : { key: 'blizzard-charge', now: false, title: '보레아의 고유 장치: 눈보라', text: '[눈보라] 아래 막대가 다 차면 싸우는 곳에 눈보라를 부를 수 있어요. 서리족 병력에게 맞은 적은 잠깐씩 느려집니다. 다 차면 다시 알려 드릴게요.' };
     case 'rewind':
       return s.mechanic.charge >= 1

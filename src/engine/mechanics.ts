@@ -99,8 +99,8 @@ import { grtDocOf, grtRechargeMul, mineWrecks, riseWrecks } from './gritDoc';
 import { pickRail, railStartValid, trackOf, updateRailway } from './railway';
 import { ferryProduced } from './locoDoc';
 import { gateSkipUnit, leapArmy, pickWarden, veilGateTick, vlDocOf, vlExitBuff, vlRechargeMul } from './veilDoc';
-import { POUR_RECHARGE, chaDocOf, guardAura, pourReady, pourSouls } from './charonDoc';
-import { ccRechargeMul } from './ceciliaDoc';
+import { POUR_RADIUS, POUR_RECHARGE, chaDocOf, guardAura, pourReady, pourSouls } from './charonDoc';
+import { WALL_GUARD, ccDocOf, ccRechargeMul } from './ceciliaDoc';
 import { oyBellMech, updateOyDoc } from './oyeonDoc';
 import { echOnRaise, echRaiseMech, updateBombs, updateGather } from './echoDoc';
 import { rieAfterClone, rieCloneLife, rieCloneMods, rieDocOf, rieRechargeMul } from './rienDoc';
@@ -141,7 +141,7 @@ import { TRAIL_R, dropTrail, skaDoctrine, trapStep } from './skadiDoc';
 import { docMechanic } from './docMechanic';
 import { dashChain } from './halvarDoc';
 import { fortMove, fortOn, marchSanctum, sanctumAlwaysCharges } from './linneaDoc';
-import { CHAIN_DUR, CHAIN_HEAL, CHAIN_REST, HUNT_PICK as VLO_HUNT_PICK, guardShout, huntTick, startHunt, vloDocOf } from './veloDoc';
+import { CHAIN_DUR, CHAIN_HEAL, CHAIN_REST, HUNT_PICK as VLO_HUNT_PICK, guardShout, huntTick, restMul, startHunt, vloDocOf } from './veloDoc';
 import { burnLens, lensAimRadius, lensBuffs, lensMovable, lensMoved, lensRechargeMul, lensTick } from './heliaDoc';
 import { castEclipse, dawnBurst, followEclipse, huntMark, noxAlwaysCharge, noxDocOf, noxRadius, noxRechargeMul } from './noxDoc';
 
@@ -190,14 +190,14 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'eclipse') return noxRadius(s, who, m.radius); // 녹스 교리는 반지름이 다르다
   if (m?.type === 'blizzard') return m.radius;
   if (m?.type === 'iceHunt') return m.radius;
-  if (m?.type === 'magnet') return m.radius;
+  if (m?.type === 'magnet') return magDocOf(s, who) === 'pull' ? Math.max(m.radius, m.pullRadius + PULL_MORE) : m.radius; // 「끌어모으기」 교리: 끌어오는 둘레를 그린다
   if (m?.type === 'hostTakeover') return m.radius;
   if (m?.type === 'frostSanctum') return m.radius;
   if (m?.type === 'tideSpring') return m.radius;
   if (m?.type === 'furnace') return m.radius;
   if (m?.type === 'phaseDash') return m.width;
   if (m?.type === 'descent') return m.radius;
-  if (m?.type === 'soulHarvest') return m.radius;
+  if (m?.type === 'soulHarvest') return chaDocOf(s, who) === 'pour' ? POUR_RADIUS : m.radius; // 카론 「넋 쏟기」 교리: 더 넓다
   if (m?.type === 'burrowNet') return m.radius;
   if (m?.type === 'wailingBell') return oyBellMech(s, who, m).radius; // 오연 「상여 행렬」 교리: 더 넓다
   if (m?.type === 'echoStake') return m.radius;
@@ -210,7 +210,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'forge') return FORGE_PICK;
   if (m?.type === 'avalanche') return m.startRadius;
   if (m?.type === 'shed') return m.radius;
-  if (m?.type === 'mirror') return m.guard;
+  if (m?.type === 'mirror') return ccDocOf(s, who) === 'wall' ? WALL_GUARD : m.guard; // 세실리아 「거울 성벽」 교리: 더 넓게 지킨다
   if (m?.type === 'garden') return m.healRadius;
   if (m?.type === 'fieldBuild') return 60;
   if (m?.type === 'orbitalShip') { const k = shipPickOf(s, who); return k === 'barrage' ? m.barrage.spread : m[k].radius; }
@@ -592,7 +592,7 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'blizzard') {
     if (st.charge < 1) return { ok: false, reason: 'charge' };
     if (!mechanicTargetValid(s, ctx, pos, who)) return { ok: false, reason: 'range' };
-    st.blizzard = { x: pos.x, y: pos.y, until: s.time + borStormDuration(s, who, m.duration) }; // 보레아 「눈보라 행군」 교리: 오래 간다
+    st.blizzard = { x: pos.x, y: pos.y, from: s.time, until: s.time + borStormDuration(s, who, m.duration) }; // 보레아 「눈보라 행군」 교리: 오래 간다
     st.charge = 0;
     emit(s, 'ring', pos, BLIZZARD_COLOR, { life: 0.9, size: m.radius * 2.2 });
     emit(s, 'smoke', pos, '#dff4ff', { count: 16, speed: 110, life: 1.4, size: 22, drag: 1 });
@@ -1081,7 +1081,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'echoClone') recharge(m.recharge * rieRechargeMul(s, who)); // 리엔 「마지막 메아리」 교리: 더 오래
     if (m.type === 'spawnNest') { recharge(m.recharge); updateNests(s, m, who, dt); }
     if (m.type === 'rewind') { recharge(m.recharge * orrRechargeMul(s, who)); recordHistory(s, m, who, dt); if (who === 'player') orrDocTick(s, dt); } // 오르 교리 (orrDoc)
-    if (m.type === 'raiseDead') { if (!updateGather(s, who)) updateRaise(s, echRaiseMech(s, who, m), who); updateBombs(s, ctx, who); } // 에코 교리 (echoDoc.ts)
+    if (m.type === 'raiseDead') { if (!updateGather(s, who, m)) updateRaise(s, echRaiseMech(s, who, m), who); updateBombs(s, ctx, who); } // 에코 교리 (echoDoc.ts)
     if (m.type === 'magnet') {
       recharge(m.recharge * magRechargeMul(s, who)); // 마그나 「끌어모으기」 교리: 충전이 빠르다
       if (st.scrap?.length && st.scrap[0].at + m.scrapLife < s.time) st.scrap = st.scrap.filter((p) => p.at + m.scrapLife >= s.time);
@@ -1548,7 +1548,7 @@ const BLZ_FOE = 'blizzardE';
 type BlizzardMech = Extract<CommanderMechanic, { type: 'blizzard' }>;
 
 /** 지금 몰아치는 눈보라 (없거나 끝났으면 null) */
-export function activeBlizzard(s: BattleState, who: MechanicOwner = 'player'): { x: number; y: number; until: number } | null {
+export function activeBlizzard(s: BattleState, who: MechanicOwner = 'player'): { x: number; y: number; until: number; from?: number } | null {
   const e = mstate(s, who).blizzard;
   return e && e.until > s.time ? e : null;
 }
@@ -1678,7 +1678,8 @@ export function rewindTargets(s: BattleState, pos: Vec2, m: RewindMech, who: Mec
     const inside = dist2({ x, y }, pos) <= r2 || (!!u && dist2(u.pos, pos) <= r2);
     if (!inside) return false;
     // 살아 있으면 되돌릴 게 있어야(그때보다 다쳤거나 자리를 옮겼다) 대상
-    return !u || u.hp < hp - 1 || u.shield < sh - 1 || dist2(u.pos, { x, y }) > 400;
+    if (!u) return orrDocOf(s, who) !== 'shatter'; // 「깨진 시간」 교리는 쓰러진 병력을 되살리지 못하니 대상이 아니다
+    return u.hp < hp - 1 || u.shield < sh - 1 || dist2(u.pos, { x, y }) > 400;
   });
 }
 
@@ -2169,12 +2170,12 @@ export function useDuel(s: BattleState, who: MechanicOwner = 'player'): Mechanic
   if (st.duel || s.time < (st.duelReadyAt ?? 0)) return { ok: false, reason: 'charge' };
   // 벨로 교리 (veloDoc.ts): 방패 서약은 도발, 사냥 선포는 낙인, 연속 결투는 짧은 결투
   const doc = vloDocOf(s, who);
-  if (doc === 'guard') return guardShout(s, hero, st) ? { ok: true } : { ok: false, reason: 'noTarget' };
+  if (doc === 'guard') return guardShout(s, hero, st, m) ? { ok: true } : { ok: false, reason: 'noTarget' };
   const foe = duelPick(s, hero, doc === 'hunt' ? { pickRadius: VLO_HUNT_PICK } : m);
   if (!foe) return { ok: false, reason: 'noTarget' };
   if (doc === 'hunt') { startHunt(s, st, hero, foe, m); return { ok: true }; }
   openDuel(s, st, m, hero, foe, doc === 'chain' ? CHAIN_DUR : m.duration);
-  if (doc === 'chain') st.duelReadyAt = s.time + CHAIN_DUR + CHAIN_REST;
+  if (doc === 'chain') st.duelReadyAt = s.time + CHAIN_DUR + CHAIN_REST * restMul(m);
   return { ok: true };
 }
 
@@ -2228,7 +2229,7 @@ function updateDuel(s: BattleState, m: DuelMech, who: MechanicOwner): void {
     st.duelWins = (st.duelWins ?? 0) + 1;
     hero.hp = Math.min(hero.stats.maxHp, hero.hp + hero.stats.maxHp * CHAIN_HEAL);
     const next = duelPick(s, hero, m);
-    if (next) { openDuel(s, st, m, hero, next, CHAIN_DUR); st.duelReadyAt = s.time + CHAIN_DUR + CHAIN_REST; (s.docTally ??= {}).chain = (s.docTally.chain ?? 0) + 1; }
+    if (next) { openDuel(s, st, m, hero, next, CHAIN_DUR); st.duelReadyAt = s.time + CHAIN_DUR + CHAIN_REST * restMul(m); (s.docTally ??= {}).chain = (s.docTally.chain ?? 0) + 1; }
     return;
   }
   if (!foe) {

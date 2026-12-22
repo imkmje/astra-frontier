@@ -152,7 +152,9 @@ function huntTarget(s: BattleState, units: Map<number, UnitState>): UnitState | 
   const r2 = HUNT_RANGE * HUNT_RANGE;
   const near = (t: UnitState) => mine.some((u) => dist2(u.pos, t.pos) <= r2);
   const cur = s.droneHunt !== undefined ? units.get(s.droneHunt) : undefined;
-  if (cur && cur.hp > 0 && !cur.riftHeld && near(cur)) return cur;
+  // 지금 표적을 이어 친다. 다만 보스가 아니면, 누군가 보스를 노리기 시작했을 때 보스로 갈아탄다
+  const bossSeen = !!cur && !bossOf(cur) && mine.some((u) => { const t = u.targetUid !== null ? units.get(u.targetUid) : undefined; return !!t && t.hp > 0 && t.side !== u.side && bossOf(t); });
+  if (cur && cur.hp > 0 && !cur.riftHeld && near(cur) && !bossSeen) return cur;
   let best: UnitState | null = null, bestBoss = false;
   for (const u of mine) {
     if (u.targetUid === null) continue;

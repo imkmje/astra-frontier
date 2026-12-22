@@ -119,7 +119,9 @@ export function twinStrike(s: BattleState, ctx: BattleCtx, u: UnitState, dt: num
   const t = s.units.find((e) => e.uid === u.targetUid);
   if (!t || t.hp <= 0 || t.side === u.side || t.riftHeld) return;
   const w = hiddenWeapon(s, u, def);
-  if ((t.pos.x - u.pos.x) ** 2 + (t.pos.y - u.pos.y) ** 2 > (w.range + t.radius) ** 2) return;
+  // 앞에 선 몸이 닿는 적이면 숨은 몸도 친다 (숨은 창병이 앞에 선 사수의 표적에 닿지 않아 한 번도 못 치던 문제)
+  const reach = Math.max(w.range, u.stats.attackRange) + u.radius;
+  if ((t.pos.x - u.pos.x) ** 2 + (t.pos.y - u.pos.y) ** 2 > (reach + t.radius) ** 2) return;
   u.jnStrikeCd = w.cd;
   hit(t, w.dmg * TWIN_STRIKE);
   const col = def.phasePair?.layer === 'light' ? CYAN : MAGENTA;

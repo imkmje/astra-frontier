@@ -154,6 +154,7 @@ function autoVerdicts(s: BattleState, m: VerdictMech, who: MechanicOwner): void 
       who, start: s.time, until: s.time + AUTO_SEC, vuln: m.vuln, pct: AUTO_PCT, bossPct: AUTO_BOSS, auto: true, // 증거는 기입하는 데 쓰였으니 몫이 없다
       reach: m.transferRadius,
     });
+    u.evidence = undefined; // 증거를 다 써서 쓴 판결
     live++;
     st.autoVerdictNext = s.time + AUTO_GAP; // 다음 즉결은 잠시 뒤 (한 번에 하나씩)
     cnTally(s, 'auto');
@@ -321,7 +322,7 @@ export function readVerdict(s: BattleState, sp: Extract<UltSpecial, { kind: 'ver
   for (const u of s.units) {
     if (u.side !== 'enemy' || u.hp <= 0 || u.riftHeld || isStructure(u)) continue;
     if (dist2(u.pos, pos) > (sp.radius + u.radius) ** 2) continue;
-    inscribe(s, u, { who, start: s.time, until: s.time + sp.duration, vuln: sp.vuln, pct: sp.pct, bossPct: sp.bossPct, execute: sp.execute, ult: true, reach: ULT_REACH });
+    inscribe(s, u, { who, start: s.time, until: s.time + sp.duration, vuln: sp.vuln, pct: sp.pct, bossPct: sp.bossPct, execute: sp.execute, ult: true, reach: ULT_REACH, ...(cnDocOf(s, who) === 'hold' ? { hold: true } : {}) });
     n++;
   }
   s.verdictReading = { x: pos.x, y: pos.y, r: sp.radius, at: s.time, until: s.time + sp.duration };

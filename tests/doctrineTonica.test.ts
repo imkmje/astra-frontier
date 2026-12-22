@@ -118,6 +118,9 @@ describe('토니카 교리', () => {
     damageUnit(s, ctx, foe(s, at.x + 100, at.y, 50), 1e6, null, 99);
     expect(fortissimoReady(s) || (mstate(s).tempoFfLeft ?? 0) > 0).toBe(true);
     step(s, ctx);
+    expect(mstate(s).tempoFfLeft ?? 0).toBe(0); // 곁에 적이 없으면 울려 버리지 않는다
+    foe(s, at.x + 100, at.y, 1e7);
+    step(s, ctx);
     expect(mstate(s).tempoFfLeft).toBeGreaterThanOrEqual(CLAP_BEATS - 1);
   });
 });

@@ -66,7 +66,7 @@ export function accomplices(s: BattleState, u: UnitState): UnitState[] {
 export const AUTO_STACKS = 5;
 export const AUTO_MAX = 2;
 /** 저절로 쓰는 판결 사이 간격(초) */
-export const AUTO_GAP = 8;
+export const AUTO_GAP = 5;
 export const AUTO_SEC = 6;
 export const AUTO_PCT = 0.15;
 export const AUTO_BOSS = 0.07;

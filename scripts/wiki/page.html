@@ -60,6 +60,13 @@ p{margin:8px 0;max-width:72ch}
 .info td{padding:7px 10px;border-top:1px solid var(--line)}
 @media(max-width:700px){.info{float:none;margin:0 auto 18px}}
 blockquote{margin:12px 0;padding:12px 16px;border-left:5px solid var(--c,var(--acc));background:var(--soft);border-radius:0 8px 8px 0;max-width:72ch}
+.say{display:grid;grid-template-columns:minmax(4.5em,auto) 1fr;gap:4px 14px;padding:8px 14px}.say b{color:var(--mute)}
+.src{color:var(--mute);font-size:14px;margin-top:-4px}
+.spoilnote{color:var(--mute);font-size:15px}
+details.ops,details.spoil{border:1px solid var(--line);border-radius:8px;padding:0 14px;margin:12px 0;max-width:80ch}
+details.ops summary,details.spoil summary{cursor:pointer;padding:12px 0;font-weight:700}
+details.spoil h4{margin:14px 0 2px;font-size:16px}
+.chnav{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.chnav a{padding:8px 0}
 .scroll{overflow-x:auto;margin:10px 0}
 table.t{border-collapse:collapse;font-size:15px;min-width:100%}
 .t th,.t td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
@@ -250,20 +257,65 @@ function factionDoc(f){
   d.h2('유닛',unitTable(f.units,true));
   return page({title:f.name,info,cats:[['세계관','world'],['적 세력','world']],d});
 }
+const paras=(a)=>a.map(t=>`<p>${esc(t)}</p>`).join('');
+const chName=(n)=>D.chapters.find(c=>c.n===n)?.name??n+'장';
+const chLink=(n)=>n?link('ch-'+n,n+'장'):'';
+const says=(q)=>`<blockquote class="say"><b>${esc(q.who)}</b><span>${esc(q.text)}</span></blockquote>`;
+const person=(id)=>D.story.people.find(p=>p.id===id);
+const peopleOf=(n)=>D.story.people.filter(p=>p.arc.some(a=>a[0]===n)||p.talks.some(t=>t[0]===n&&t[1]>=3));
+const endingBox=(p)=>p.ending?`<details class="spoil"><summary>${esc(p.name)} 결말 펼치기 (끝까지 본 뒤에 여세요)</summary>${p.ending.cards.map(e=>`<h4>${esc(e.title)}</h4>${paras(e.text.split('\n\n'))}`).join('')}${p.ending.last?says(p.ending.last):''}</details>`:'';
+const spoilNote='<p class="spoilnote">끝까지의 내용이 들어 있습니다. 직접 겪고 싶다면 아직 하지 않은 장은 건너뛰세요.</p>';
 function storyDoc(){
-  const d=Doc();
-  for(const c of D.chapters) d.h2(c.name,`<p>${esc(c.blurb)}. ${link('ch-'+c.n,'장 문서 보기')}</p><ul>${c.missions.map(m=>`<li><b>${esc(m.name)}</b> <small>(권장 ${m.lv}레벨)</small></li>`).join('')}</ul>`);
-  if(D.others.length) d.h2('그 밖의 작전',D.others.map(m=>box(m.name,m.briefing,m.endless?'무한 공세':'')).join(''));
-  return page({title:'이야기',cats:[['이야기','story']],d});
+  const d=Doc(), S=D.story;
+  const lead=paras(S.summary)+`<p>더 읽을 문서: ${link('people','등장인물')}, ${link('timeline','연표와 복선')}, ${link('archive','기록 보관소')}</p>`;
+  for(const p of S.phases){
+    d.h2(p.name,`<p>${esc(p.note)}</p>`);
+    for(const n of p.chapters){const c=D.chapters.find(x=>x.n===n);if(!c)continue;
+      d.h3(c.name,`<p>${esc(c.plot?.[0]??c.blurb)}</p><p>${link('ch-'+n,'줄거리와 작전 '+c.missions.length+'개 모두 보기')}</p>`);}
+    if(p.ending)d.h3(`페이즈 ${p.id} 결말`,endingBox(p));
+  }
+  const inP=new Set(S.phases.flatMap(p=>p.chapters));
+  const side=D.chapters.filter(c=>!inP.has(c.n)&&c.missions.length);
+  if(side.length||D.others.length) d.h2('본편 밖의 작전',`<ul>${side.map(c=>`<li>${link('ch-'+c.n,c.name)}: ${esc(c.blurb)}</li>`).join('')}</ul>`+D.others.map(m=>box(m.name,m.briefing,m.endless?'무한 공세':'')).join(''));
+  return page({title:'이야기',cats:[['이야기','story']],lead:spoilNote+lead,d});
 }
 function chapterDoc(c){
-  const d=Doc();
-  d.h2('개요',`<p>${esc(c.blurb)}.</p>`);
+  const d=Doc(), seq=D.story.phases.flatMap(p=>p.chapters), i=seq.indexOf(c.n), ph=D.story.phases.find(p=>p.chapters.includes(c.n));
+  const nav=i<0?'':`<p class="chnav">${i>0?link('ch-'+seq[i-1],'이전: '+chName(seq[i-1])):'<span></span>'}${i<seq.length-1?link('ch-'+seq[i+1],'다음: '+chName(seq[i+1])):''}</p>`;
+  d.h2(c.plot?'줄거리':'개요',c.plot?paras(c.plot):`<p>${esc(c.blurb)}.</p>`);
+  const who=c.plot?peopleOf(c.n):[];
+  if(who.length) d.h2('이 장의 인물',`<ul>${who.map(p=>{const a=p.arc.filter(x=>x[0]===c.n).map(x=>x[1]).join(' ');return `<li><b>${link('p-'+p.id,p.name)}</b>${a?': '+esc(a):` (${esc(p.role)})`}</li>`}).join('')}</ul>`);
   const fs=D.factions.filter(f=>f.chapter===c.n);
   if(fs.length) d.h2('새로 나오는 적',`<p>${fs.map(f=>link('f-'+f.id,f.name)).join(', ')}</p>`);
   d.h2('작전');
-  for(const m of c.missions) d.h3(m.name,`<blockquote>${esc(m.briefing)}</blockquote><p><b>권장 레벨</b> ${m.lv}${m.time?` · <b>제한 시간</b> ${sec(m.time)}`:''}</p><ol>${m.objectives.map(o=>`<li>${esc(o)}</li>`).join('')}</ol>`);
-  return page({title:c.name,cats:[['이야기','story']],d});
+  for(const m of c.missions) d.h3(m.name,(m.story?`<p>${esc(m.story.what)}</p>${m.story.quotes.map(says).join('')}`:'')
+    +`<details class="ops"${m.story?'':' open'}><summary>작전 설명과 목표</summary><p>${esc(m.briefing)}</p><p><b>권장 레벨</b> ${m.lv}${m.time?`, <b>제한 시간</b> ${sec(m.time)}`:''}</p><ol>${m.objectives.map(o=>`<li>${esc(o)}</li>`).join('')}</ol></details>`);
+  const th=D.story.threads.filter(t=>t[1]===c.n||t[3]===c.n);
+  if(th.length) d.h2('복선',threadTable(th,c.n));
+  if(ph&&ph.chapters[ph.chapters.length-1]===c.n) d.h2(`페이즈 ${ph.id} 결말`,endingBox(ph));
+  return page({title:c.name,cats:[['이야기','story'],...(ph?[[ph.name,'story']]:[])],lead:c.plot?spoilNote+nav:nav,d})+(nav?`<div class="doc">${nav}</div>`:'');
+}
+const threadTable=(ts)=>`<div class="scroll"><table class="t th"><thead><tr><th>먼저 나온 것</th><th>나중에 밝혀진 것</th></tr></thead><tbody>${ts.map(t=>`<tr><td class="d">${chLink(t[1])} ${esc(t[0])}</td><td class="d">${chLink(t[3])} ${esc(t[2])}</td></tr>`).join('')}</tbody></table></div>`;
+function timelineDoc(){
+  const d=Doc();
+  d.h2('연표',`<div class="scroll"><table class="t"><thead><tr><th>때</th><th>일</th></tr></thead><tbody>${D.story.timeline.map(t=>`<tr><td style="white-space:nowrap">${esc(t[0])}</td><td class="d">${esc(t[1])} (${chLink(t[2])})</td></tr>`).join('')}</tbody></table></div>`);
+  d.h2('복선',`<p>앞에서 스치듯 나온 말이 뒤에서 어떻게 풀리는지 모았다.</p>${threadTable(D.story.threads)}`);
+  return page({title:'연표와 복선',cats:[['이야기','story']],lead:spoilNote,d});
+}
+function peopleDoc(){
+  const d=Doc();
+  d.h2('목록',D.story.people.map(p=>`<div class="box"><b>${link('p-'+p.id,p.name)}</b><small>${esc(p.role)}</small><p style="margin:4px 0 0">${esc(p.intro)}</p></div>`).join(''));
+  return page({title:'등장인물',cats:[['이야기','story']],lead:spoilNote,d});
+}
+function personDoc(p){
+  const d=Doc(), k=p.talks.reduce((n,t)=>n+t[1],0);
+  const pic=p.cmd?p.cmd:p.id==='cradle'?'cradle':'';
+  const info=pic?`<aside class="info"><div class="hd"><b>${esc(p.name)}</b>${esc(p.role)}</div><img src="${portrait(pic)}" alt="${esc(p.name)} 초상화"></aside>`:'';
+  d.h2('소개',`<p>${esc(p.intro)}</p>${says(p.line)}<p class="src">${chLink(p.line.ch)} 「${esc(p.line.mission)}」</p>`);
+  d.h2('장마다 한 일',`<ul>${p.arc.map(a=>`<li>${link('ch-'+a[0],chName(a[0]))}: ${esc(a[1])}</li>`).join('')}</ul>`);
+  if(k) d.h2('말이 나오는 장',`<p>${p.talks.map(t=>`${chLink(t[0])} ${t[1]}마디`).join(', ')}</p>`);
+  if(p.cmd) d.h2('사령관 문서',`<p>직접 고를 수 있는 사령관이다. 병력과 스킬은 ${cmdLink(p.cmd)} 문서에 있다.</p>`);
+  return page({title:p.name,info,cats:[['이야기','story'],['등장인물','people']],lead:spoilNote,d});
 }
 function achDoc(){
   const d=Doc();
@@ -295,9 +347,9 @@ function route(){
   const h=decodeURIComponent(location.hash.slice(1))||'main';
   let html=null, title='포르타 아스트라 위키';
   const c=D.commanders.find(x=>'c-'+hid(x.id)===h), dp=D.deputies.find(x=>'d-'+hid(x.id)===h);
-  const o=D.origins.find(x=>'o-'+OID[x.id]===h), f=D.factions.find(x=>'f-'+x.id===h), ch=D.chapters.find(x=>'ch-'+x.n===h);
-  if(c)html=commanderDoc(c);else if(dp)html=deputyDoc(dp);else if(o)html=originDoc(o);else if(f)html=factionDoc(f);else if(ch)html=chapterDoc(ch);
-  else html=({commanders:commandersDoc,world:worldDoc,story:storyDoc,achievements:achDoc,changelog:logDoc,archive:archiveDoc,history:historyDoc}[h]??mainDoc)();
+  const o=D.origins.find(x=>'o-'+OID[x.id]===h), f=D.factions.find(x=>'f-'+x.id===h), ch=D.chapters.find(x=>'ch-'+x.n===h), pe=D.story.people.find(x=>'p-'+x.id===h);
+  if(c)html=commanderDoc(c);else if(dp)html=deputyDoc(dp);else if(o)html=originDoc(o);else if(f)html=factionDoc(f);else if(ch)html=chapterDoc(ch);else if(pe)html=personDoc(pe);
+  else html=({commanders:commandersDoc,world:worldDoc,story:storyDoc,achievements:achDoc,changelog:logDoc,archive:archiveDoc,history:historyDoc,people:peopleDoc,timeline:timelineDoc}[h]??mainDoc)();
   $('#hero').innerHTML=(h==='main'||!html)?`<div class="mosaic">${D.commanders.map(c=>`<a href="#c-${hid(c.id)}" title="${esc(c.name)}"><img src="${portrait(c.id)}" alt="${esc(c.name)}"><span>${esc(c.name)}</span></a>`).join('')}</div>`:'';
   $('#doc').innerHTML=html;
   const t=$('#doc h1');if(t)document.title=t.textContent+' - 아스트라 위키';
@@ -323,12 +375,13 @@ fetch('data.json').then(r=>r.json()).then(data=>{
   D=data;
   docs=[
     {t:'포르타 아스트라',h:'main',kind:'대문',k:''},{t:'사령관 목록',h:'commanders',kind:'목록',k:''},{t:'세계관',h:'world',kind:'문서',k:''},
-    {t:'이야기',h:'story',kind:'문서',k:''},{t:'도전 과제',h:'achievements',kind:'문서',k:D.achievements.map(a=>a.name).join(' ')},{t:'업데이트 기록',h:'changelog',kind:'문서',k:''},{t:'기록 보관소',h:'archive',kind:'문서',k:D.codex.map(e=>e.title).join(' ')},{t:'그때 그 전장',h:'history',kind:'문서',k:'역대 버전 화면 '+D.history.map(h=>h.version).join(' ')},
+    {t:'이야기',h:'story',kind:'문서',k:'줄거리 결말'},{t:'등장인물',h:'people',kind:'문서',k:''},{t:'연표와 복선',h:'timeline',kind:'문서',k:'연표 복선 떡밥'},{t:'도전 과제',h:'achievements',kind:'문서',k:D.achievements.map(a=>a.name).join(' ')},{t:'업데이트 기록',h:'changelog',kind:'문서',k:''},{t:'기록 보관소',h:'archive',kind:'문서',k:D.codex.map(e=>e.title).join(' ')},{t:'그때 그 전장',h:'history',kind:'문서',k:'역대 버전 화면 '+D.history.map(h=>h.version).join(' ')},
     ...D.commanders.map(c=>({t:c.name,h:'c-'+hid(c.id),kind:`사령관 · ${c.origin}`,k:[c.title,c.origin,c.ultimate?.name,c.mechanic?.name,...c.units.map(u=>u.name),...c.skills.map(s=>s.name)].join(' ')})),
     ...D.deputies.map(x=>({t:x.name,h:'d-'+hid(x.id),kind:'전속 부관',k:x.title})),
     ...D.origins.map(o=>({t:o.name,h:'o-'+OID[o.id],kind:'아군 세력',k:o.id})),
     ...D.factions.map(f=>({t:f.name,h:'f-'+f.id,kind:'적 세력',k:f.units.map(u=>u.name).join(' ')})),
-    ...D.chapters.map(c=>({t:c.name,h:'ch-'+c.n,kind:'이야기',k:c.missions.map(m=>m.name).join(' ')})),
+    ...D.story.people.map(p=>({t:p.name,h:'p-'+p.id,kind:'등장인물',k:p.role})),
+    ...D.chapters.map(c=>({t:c.name,h:'ch-'+c.n,kind:'이야기',k:c.missions.map(m=>m.name).join(' ')+' '+(c.plot??[]).join(' ')})),
   ];
   route();
 }).catch(()=>{$('#doc').innerHTML='<p>위키 자료(data.json)를 불러오지 못했습니다. 페이지를 새로 고쳐 보세요.</p>'});

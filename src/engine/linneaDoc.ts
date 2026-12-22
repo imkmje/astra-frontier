@@ -2,7 +2,7 @@
  * 린네아 교리 (플레이어 주력만). 기본 패시브 「서리 숨결」은 수정자뿐이라 교리를 끼우면 저절로 꺼진다.
  * - 얼음 요새 (lin_docBulwark): 얼음 성소가 닫히지 않는다. 한 번 세우면 그 자리에 계속 서 있고, 충전이 다시 차면 옮겨 세울 수 있다
  *   (옮길 때 옛 자리에 남은 적은 얼어붙는다). 그 대신 성소 효과가 약하다 (받는 피해 -FORT_TAKEN, 초당 FORT_REGEN 회복, 적 FORT_SLOW 로 느려짐).
- * - 행진 성소 (lin_docSpring): 얼음 성소가 MARCH_DURATION 초 동안 서고 안의 내 병력은 공격 속도 +MARCH_HASTE,
+ * - 행진 성소 (lin_docSpring): 얼음 성소가 MARCH_LONG 배 오래 동안 서고 안의 내 병력은 공격 속도 +MARCH_HASTE,
  *   성소가 서 있는 동안에도 충전이 찬다(닫힌 뒤 곧 다시 세울 수 있다), 곁의 내 병력 무리 한가운데를 따라 초당 MARCH_SPEED 로 걸어간다.
  *   그 대신 닫힐 때 안의 적을 얼리지 않는다.
  * - 서리 갑옷 (lin_docAurora): 초당 회복이 없다. 그 대신 체력이 가득 찬 내 병력에게 넘친 회복(성소·치유 드론·해빙의 숨결·얼음 성채)이
@@ -29,7 +29,8 @@ export const FORT_REGEN = 0.02;
 export const FORT_SLOW = 0.85;
 
 /* ── 행진 성소 ── */
-export const MARCH_DURATION = 14;
+/** 지속 배율 (10초 → 14초) */
+export const MARCH_LONG = 1.4;
 /** 행진 성소 안의 내 병력 공격 속도 */
 export const MARCH_HASTE = 0.15;
 export const MARCH_SPEED = 60;
@@ -56,7 +57,7 @@ export function linMechanic(s: BattleState, who: MechanicOwner, m: CommanderMech
   if (!v) {
     v = doc === 'fort'
       ? { ...m, duration: FORT_LIFE, slow: FORT_SLOW, allyModifiers: [{ stat: 'damageTaken', op: 'mul', value: -FORT_TAKEN }, { stat: 'regen', op: 'add', value: FORT_REGEN }] }
-      : { ...m, duration: MARCH_DURATION, freeze: 0, allyModifiers: [...m.allyModifiers, { stat: 'attackCooldown', op: 'mul', value: -MARCH_HASTE }] };
+      : { ...m, duration: m.duration * MARCH_LONG, freeze: 0, allyModifiers: [...m.allyModifiers, { stat: 'attackCooldown', op: 'mul', value: -MARCH_HASTE }] };
     by.set(doc, v);
   }
   return v;

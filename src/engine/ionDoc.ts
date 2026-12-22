@@ -124,6 +124,12 @@ export function ionInit(s: BattleState): void {
 export const ION_ETHER_SWAP = 0.75;
 export const ionEtherFree = (s: BattleState, unitId: string): boolean => (unitId === 'ion_needle' || unitId === 'ion_warden') && ionDoctrine(s) === 'cut';
 
+/** 이온의 스킬이 준 피해는 이온이 친 것으로 셈한다 (「베어 낸 조각」 교리만). 아니면 null */
+export function ionSkillBy(s: BattleState, fx: { side: string; sourceSkillId?: string }): number | null {
+  if (fx.side !== 'player' || !fx.sourceSkillId?.startsWith('ion_') || ionDoctrine(s) !== 'cut') return null;
+  return s.heroes?.player?.uid ?? null;
+}
+
 /** combat.onUnitKilled (적): 이온이 쓰러뜨렸으면 셈하고, CUT_EVERY 번마다 칼날 조각 하나 */
 export function ionCutKill(s: BattleState, victim: UnitState): void {
   if (ionDoctrine(s) !== 'cut') return;

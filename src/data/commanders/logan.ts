@@ -60,7 +60,7 @@ const commander: CommanderDef = {
       description: '철벽 진형 대신: 바위성채 비용 -15%, 이동 속도 +50%. 성채가 움직이는 동안(멈추고 5초까지) 둘레 220의 아군은 받는 피해 -20%, 공격 속도 +15%. 성채 주포는 진격하는 동안에만 충전되는 대신 1.25배 빨리 찹니다.',
       modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.5, filter: { unitIds: ['lgn_rockCitadel'] } }, { stat: 'unitCost', op: 'mul', value: -0.15, filter: { unitIds: ['lgn_rockCitadel'] } }] },
     { id: 'lg_docVanguard', name: '전진 거점', unlockLevel: 15,
-      description: '철벽 진형 대신: 바위성채가 기지에서 400 넘게 나가 있으면, 새로 나온 병력이 기지가 아니라 성채 곁에 내려섭니다(기지 둘레 350에 적이 있으면 기지에서 나옵니다). 그만큼 기지 곁에 남는 병력은 줄어듭니다.',
+      description: '철벽 진형 대신: 바위성채가 기지에서 400 넘게 나가 있으면, 새로 나온 병력이 기지가 아니라 성채 곁에 내려서고, 집결지가 있으면 그리로 갑니다(기지 둘레 350에 적이 있으면 기지에서 나옵니다). 그만큼 기지 곁에 남는 병력은 줄어듭니다.',
       modifiers: [] },
   ],
   units: [

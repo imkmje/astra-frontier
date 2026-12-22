@@ -50,7 +50,7 @@ import { blockedAt, navOf } from './nav';
 import { ULT_BOSS_PCT_CAP, ULT_BOSS_PCT_WINDOW, ULT_PCT_HIT_CAP, ULT_PCT_PER, ultContext, ultTuning } from './ultPower';
 import { recallCatch } from './valkyrieDoc';
 import { rearMul } from './seraphDoc';
-import { shellLanded, spotReach } from './ironcladDoc';
+import { shellLanded, spotReach, takeFirstShot } from './ironcladDoc';
 import { takeCarry } from './teresDoc';
 import { rieLastEcho } from './rienDoc';
 import { harvestSoul } from './echoDoc';
@@ -401,8 +401,9 @@ function leaveRemnant(s: BattleState, u: UnitState, def: UnitDef): void {
   }
   if (def.phases || def.spawner || def.tags.includes('structure') || def.stats.moveSpeed <= 0) return;
   for (const who of s.ally ? (['player', 'allyAI'] as const) : (['player'] as const)) {
-    const rm = ownerCommander(s, who)?.mechanic;
-    if (rm?.type !== 'raiseDead') continue;
+    const oc = ownerCommander(s, who);
+    if (oc?.mechanic?.type !== 'raiseDead') continue;
+    const rm = masteredMechanic(oc, s.mastery?.[who]) as Extract<typeof oc.mechanic, { type: 'raiseDead' }>; // 숙련 「부르는 소리」: 더 먼 넋도
     // 3.36.2 패시브: 그 사령관 병력 곁에서 쓰러진 적만 넋이 된다
     const r2 = rm.radius * rm.radius;
     if (!s.units.some((a) => a.controller === who && a.hp > 0 && dist2(a.pos, u.pos) <= r2)) continue;
@@ -680,7 +681,7 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
   // 5.32 강박 (토니카): 강박이 걸린 공격은 더 세고, 토니카 병력은 강박 공격 모양이 달라진다
   const acc = u.accent !== undefined ? takeAccent(u) : 1;
   const strong = acc !== 1;
-  const hitMul = (amb?.mul ?? 1) * acc;
+  const hitMul = (amb?.mul ?? 1) * acc * (u.icFirst ? takeFirstShot(u) : 1); // 아이언클레드 「급속 전개」: 펴고 난 첫 탄
   const tp = def.tempo;
   if (tp?.kind === 'drum') u.drumUntil = undefined;
   if (strong && tp?.kind === 'sweep' && pj.cleave) {
@@ -1052,11 +1053,17 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
     const mt = units.get(p.targetUid);
     if (mt?.mirror) { if (mt.hp > 0) { damageUnit(s, ctx, mt, p.damage, p.ownerUid); hitFx(s, mt.pos, '#e8eef8', false); } return; }
   }
-  if (p.side === 'player') ursPullHit(s, ctx, units, p); // 우르샤 「끌어당기는 손」 교리: 맞은 적이 친 쪽으로 끌려온다
   if (splash > 0) {
     // 5.37 거울판 곁에 떨어진 내 편 범위 탄은 더 세다
     const sm = s.mirrorOn && p.side === 'player' ? splashBoost(s, units.get(p.ownerUid), p.target) : 1;
+    // 흡혈 (범위 탄): 맞은 적 가운데 가장 많이 깎인 하나만큼 (여럿을 맞혀도 한 대 친 몫)
+    const drink = p.lifesteal && p.side === 'player' ? s.units.filter((u) => u.side !== p.side && u.hp > 0 && dist2(u.pos, p.target) <= (splash + u.radius) ** 2).map((u) => [u, u.hp] as const) : null;
+    // 보레아 「얼려 부수기」 교리: 범위 탄도 노린 적의 얼음은 깬다
+    const aimed = p.targetUid !== null ? units.get(p.targetUid) : undefined;
+    const crack = aimed && aimed.hp > 0 && p.side === 'player' && s.loadout.mainCommanderId === 'borea' && dist2(aimed.pos, p.target) <= (splash + aimed.radius) ** 2 ? borBreakMul(s, aimed, units.get(p.ownerUid)) : 1;
     damageArea(s, ctx, p.side, p.target, splash, p.damage * sm, p.siegeMultiplier, p.ownerUid, p.def.armorPierce ?? 0);
+    if (crack > 1 && aimed && aimed.hp > 0) damageUnit(s, ctx, aimed, p.damage * sm * (crack - 1), p.ownerUid, p.def.armorPierce ?? 0);
+    if (drink) drainHeal(s, units.get(p.ownerUid), Math.max(0, ...drink.map(([u, hp]) => hp - Math.max(0, u.hp))) * p.lifesteal!);
     explosionFx(s, p.target, splash, color);
     if (p.side === 'player' && s.loadout.mainCommanderId === 'ironclad') shellLanded(s, units.get(p.ownerUid), p.target); // 아이언클레드 「탄막 사격」 교리
     // 4.75 쇳물 탄: 떨어진 자리에 불 웅덩이
@@ -1069,6 +1076,7 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
       const bo = s.loadout.mainCommanderId === 'borea' && p.side === 'player' ? units.get(p.ownerUid) : undefined; // 보레아 「얼려 부수기」 교리
       for (const u of s.units) if (u.side !== p.side && u.hp > 0 && dist2(u.pos, p.target) <= r2) { hitStatus(s, u, p.def); if (p.chill) applyChill(s, u, p.chill); if (p.burn) applyBurn(s, u, p.burn); if (bo) borAfterHit(s, u, bo); }
     }
+    if (p.side === 'player') ursPullHit(s, ctx, units, p); // 우르샤 「끌어당기는 손」 교리: 맞은 뒤에 끌려온다 (먼저 끌면 탄이 빗나간다)
     return;
   }
   if (p.targetPointId) {
@@ -1101,6 +1109,8 @@ function impact(s: BattleState, ctx: BattleCtx, units: Map<number, UnitState>, p
     if (t.hp > 0 && p.def.hook) hookPull(s, ctx, t, units.get(p.ownerUid)?.pos ?? p.from, p.def.hook);
     // 5.31 봉인 서기 (카논): 맞은 적에게 증거
     if (t.hp > 0 && p.def.evidence && p.side !== t.side) addEvidence(s, t, p.def.evidence);
+    if (p.side === 'player') ursPullHit(s, ctx, units, p);
+    if (p.side === 'player' && s.loadout.mainCommanderId === 'ironclad') shellLanded(s, owner, p.target); // 레일건도 포연을 남긴다
   } else {
     emit(s, 'spark', p.target, '#8a96a3', { count: 2, speed: 80, life: 0.2, size: 1.5 });
   }

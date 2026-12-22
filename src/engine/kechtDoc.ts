@@ -40,10 +40,25 @@ function docState(s: BattleState): NonNullable<BattleState['ktDoc']> {
 /* ── 껍질 두르기 ── */
 export const SHELL_SEC = 12;
 
+const SHELL_KEY = 'ktShell';
+function refresh(s: BattleState, u: UnitState): void {
+  const def = unitById.get(u.defId);
+  if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
+}
+/** 두른 껍질을 거둔다: 껍질 몫으로 남은 보호막(left)과 올려 둔 상한을 함께 */
+function dropShell(s: BattleState, u: UnitState, left: number): void {
+  u.shield = Math.max(0, u.shield - left);
+  u.buffs = u.buffs.filter((b) => b.key !== SHELL_KEY);
+  refresh(s, u);
+}
+
 /** 벗은 허물을 몸에 두른다: amt 만큼 보호막 (SHELL_SEC 초) */
 export function wearShell(s: BattleState, u: UnitState, amt: number): void {
   const old = u.ktShell;
-  if (old) u.shield = Math.max(0, u.shield - Math.min(u.shield, old.amt));
+  if (old) dropShell(s, u, old.amt);
+  // 보호막 상한도 함께 올린다 (상한을 넘은 보호막은 스탯을 다시 셀 때 깎여 나간다)
+  u.buffs.push({ key: SHELL_KEY, until: s.time + SHELL_SEC + 1, modifiers: [{ stat: 'maxShield', op: 'add', value: amt }] });
+  refresh(s, u);
   u.shield += amt;
   u.ktShell = { until: s.time + SHELL_SEC, amt };
   docState(s).shells++;
@@ -60,6 +75,7 @@ export function updateShells(s: BattleState, cloud: (at: Vec2) => void): void {
     if (!sh) continue;
     if (u.hp <= 0) { u.ktShell = undefined; continue; }
     if (u.shield <= 0.5) {
+      dropShell(s, u, 0);
       u.ktShell = undefined;
       docState(s).broken++;
       cloud({ x: u.pos.x, y: u.pos.y });
@@ -70,7 +86,7 @@ export function updateShells(s: BattleState, cloud: (at: Vec2) => void): void {
     }
     sh.amt = Math.min(sh.amt, u.shield);
     if (s.time >= sh.until) {
-      u.shield = Math.max(0, u.shield - sh.amt);
+      dropShell(s, u, sh.amt);
       u.ktShell = undefined;
       emit(s, 'debris', u.pos, PALE, { count: 4, speed: 50, life: 0.5, size: 2.2 });
     }

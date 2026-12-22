@@ -74,11 +74,15 @@ export const CHARGE_MOVE = 0.3;
 export const BURST_R = 75;
 export const BURST_PCT = 0.25;
 
-/** updateRaise 가 쓰는 장치 수치 (교리에 따라 바꾼 사본) */
+/** 숙련이 없을 때의 장치 수치 (교리로 바꾼 값에 숙련으로 늘어난 몫을 그대로 얹으려고) */
+const BASE_LIFE = 20;
+const BASE_UNITS = 5;
+
+/** updateRaise 가 쓰는 장치 수치 (교리에 따라 바꾼 사본). 숙련 「오래 머무는 넋」·「더 많은 넋」 몫도 살린다 */
 export function echRaiseMech(s: BattleState, who: MechanicOwner, m: RaiseMech): RaiseMech {
   if (echDocOf(s, who) !== 'charge') return m;
   const mods: StatModifier[] = [{ stat: 'moveSpeed', op: 'mul', value: CHARGE_MOVE }];
-  return { ...m, riseDelay: CHARGE_DELAY, maxUnits: CHARGE_MAX, duration: CHARGE_LIFE, modifiers: mods };
+  return { ...m, riseDelay: CHARGE_DELAY, maxUnits: CHARGE_MAX + Math.max(0, m.maxUnits - BASE_UNITS), duration: CHARGE_LIFE * (m.duration / BASE_LIFE), modifiers: mods };
 }
 
 /** 일으킨 망령마다 (updateRaise): 돌격이면 터질 망령으로 적어 둔다 */
@@ -124,12 +128,14 @@ export function bigGhosts(s: BattleState, who: MechanicOwner = 'player'): UnitSt
 }
 
 /** updateRaise 대신 (넋 모으기): 넋이 GATHER_N 개 모이면 가장 강한 넋이 큰 망령으로 일어난다. 처리했으면 true */
-export function updateGather(s: BattleState, who: MechanicOwner): boolean {
+export function updateGather(s: BattleState, who: MechanicOwner, m?: RaiseMech): boolean {
   if (echDocOf(s, who) !== 'gather') return false;
+  const life = BIG_LIFE * ((m?.duration ?? BASE_LIFE) / BASE_LIFE);
+  const most = BIG_MAX + (m && m.maxUnits >= BASE_UNITS + 3 ? 1 : 0); // 숙련으로 망령 자리가 셋 이상 늘면 큰 망령도 하나 더
   const st = mstate(s, who);
   if (!st.remnants?.length) return true;
   if (st.remnants[0].at + GATHER_WAIT < s.time) st.remnants = st.remnants.filter((r) => r.at + GATHER_WAIT >= s.time);
-  while (st.remnants.length >= GATHER_N && bigGhosts(s, who).length < BIG_MAX) {
+  while (st.remnants.length >= GATHER_N && bigGhosts(s, who).length < most) {
     const group = st.remnants.slice(0, GATHER_N);
     st.remnants = st.remnants.slice(GATHER_N);
     const hpOf = (id: string) => unitById.get(id)?.stats.maxHp ?? 0;
@@ -142,7 +148,7 @@ export function updateGather(s: BattleState, who: MechanicOwner): boolean {
       emit(s, 'ember', r.pos, '#b9a6ff', { count: 2, speed: Math.max(30, Math.hypot(dx, dy) / 0.5), dir: Math.atan2(dy, dx), spread: 0.2, life: 0.5, size: 3, drag: 0.1 });
     }
     if (!c) continue;
-    c.echo = true; c.expireAt = s.time + BIG_LIFE;
+    c.echo = true; c.expireAt = s.time + life;
     c.buffs.push({ key: BIG_KEY, until: PERMANENT, modifiers: [{ stat: 'maxHp', op: 'mul', value: BIG_HP }, { stat: 'attackDamage', op: 'mul', value: BIG_ATK }] });
     const def = unitById.get(c.defId);
     if (def) refreshUnitStats(c, def, s.modifiers[who], s.time);

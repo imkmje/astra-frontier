@@ -13,6 +13,7 @@
 import { unitById } from '../data/registry';
 import { type BattleCtx, damageUnit, dist2 } from './combat';
 import { emit, sound } from './fx';
+import { PERMANENT } from './mechanics';
 import { refreshUnitStats } from './stats';
 import type { BattleState, MechanicOwner, MechanicState, StatModifier, UnitState } from './types';
 
@@ -127,7 +128,7 @@ export function applyArmy(s: BattleState, st: MechanicState, u: UnitState): void
   if ((u.forgeArmyEff ?? 0) === n || isStructure(u)) return;
   u.forgeArmyEff = n;
   u.buffs = u.buffs.filter((b) => b.key !== ARMY_KEY);
-  if (n > 0) u.buffs.push({ key: ARMY_KEY, until: Number.POSITIVE_INFINITY, modifiers: armyMods(n) });
+  if (n > 0) u.buffs.push({ key: ARMY_KEY, until: PERMANENT, modifiers: armyMods(n) });
   const def = unitById.get(u.defId);
   if (def) refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
 }

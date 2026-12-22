@@ -4,7 +4,7 @@
  *   울타리를 친 병력은 받는 피해 -BRACE_TAKEN, 사거리 +BRACE_RANGE. 곁(BRACE_R)으로 다가온 적은 BRACE_SLOW 로 느려진다.
  *   움직이면 풀린다.
  * - 연속 돌격 (hlv_docHunt): 빙창 돌격으로 적을 하나라도 쓰러뜨리면 충전이 곧바로 다시 찬다 (잇달아 CHAIN_MAX 번까지).
- *   그 대신 돌격 충전이 CHAIN_RECHARGE 초로 느려지고, 돌격 뒤 몸을 지키는 효과가 없다.
+ *   그 대신 돌격 충전이 CHAIN_SLOW 배로 느려지고, 돌격 뒤 몸을 지키는 효과가 없다.
  * - 마을의 부름 (hlv_docFrost): 창잡이를 공장에서 만들 수 없다. 그 대신 내 병력이 적을 CALL_KILLS 기 쓰러뜨릴 때마다
  *   창잡이 CALL_COUNT 기가 케일 곁(케일이 없으면 기지)으로 달려온다 (살아 있는 창잡이 CALL_CAP 기까지).
  */
@@ -39,7 +39,8 @@ const BRACE_MODS: StatModifier[] = [{ stat: 'damageTaken', op: 'mul', value: -BR
 
 /* ── 연속 돌격 ── */
 export const CHAIN_MAX = 3;
-export const CHAIN_RECHARGE = 20;
+/** 충전 배율 (15초 → 20초) */
+export const CHAIN_SLOW = 20 / 15;
 
 /* ── 마을의 부름 ── */
 export const CALL_KILLS = 6;
@@ -51,7 +52,7 @@ const cache = new WeakMap<object, CommanderMechanic>();
 export function hlvMechanic(s: BattleState, who: MechanicOwner, m: CommanderMechanic): CommanderMechanic {
   if (who !== 'player' || m.type !== 'phaseDash' || m.heroId !== HERO || hlvDoctrine(s) !== 'chain') return m;
   let v = cache.get(m);
-  if (!v) { v = { ...m, recharge: CHAIN_RECHARGE, guard: undefined }; cache.set(m, v); }
+  if (!v) { v = { ...m, recharge: m.recharge * CHAIN_SLOW, guard: undefined }; cache.set(m, v); }
   return v;
 }
 

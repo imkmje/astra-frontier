@@ -103,7 +103,7 @@ const commander: CommanderDef = {
       description: '집행의 서약 대신: 엑스마키나가 적을 쓰러뜨릴 때마다 강림 충전이 8%(정예 20%, 보스 40%) 찹니다. 쉬지 않고 내리꽂으세요. 그 대신 강림이 아군을 고치지 않고, 엑스마키나가 받는 피해가 15% 늘어납니다.',
       modifiers: [{ stat: 'damageTaken', op: 'mul', value: 0.15, filter: ME }] },
     { id: 'exm_docSanctum', name: '수행 드론', unlockLevel: 15,
-      description: '집행의 서약 대신: 강림할 때 엑스마키나 곁(450)의 계시 드론이 모두 함께 내려앉아 착지 둘레에 둘러서고, 저마다 둘레(60)에 피해 60을 줍니다. 계시 드론 최대 체력 +25%. 그 대신 강림 충전이 20% 느려집니다.',
+      description: '집행의 서약 대신: 강림할 때 엑스마키나 곁(450)의 계시 드론이 모두 함께 내려앉아 착지 둘레에 둘러서고, 저마다 둘레(60)에 피해 60을 줍니다. 계시 드론 최대 체력 +25%. 그 대신 강림 충전 속도가 20% 줄어듭니다(다 차기까지 40초 → 50초).',
       modifiers: [
         { stat: 'mechCharge', op: 'mul', value: -0.2 },
         { stat: 'maxHp', op: 'mul', value: 0.25, filter: { unitIds: ['exm_drone'] } },
