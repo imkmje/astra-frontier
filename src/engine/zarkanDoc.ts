@@ -124,7 +124,7 @@ export function furyBurst(s: BattleState, ctx: BattleCtx, hero: UnitState): void
   emit(s, 'spark', hero.pos, ZRK_COLOR, { count: 22, speed: 260, life: 0.55, size: 3, drag: 2 });
   emit(s, 'debris', hero.pos, '#7a5a4a', { count: 14, speed: 200, life: 0.7, size: 3.5 });
   s.shake = Math.min(1, s.shake + 0.35);
-  sound(s, 'boomBig', hero.pos);
+  sound(s, 'slam', hero.pos);
 }
 
 /** 폭주 중인가 (그림·시험) */

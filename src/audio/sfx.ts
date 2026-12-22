@@ -19,7 +19,8 @@
  * - 같은 소리가 한꺼번에 몰리면(총격전) 짧은 시간에 몇 번까지만 낸다.
  * - 전투 배경음(3.44): 녹음된 공개 곡(Vitalezzz, CC0) 여러 곡을 판마다 번갈아 튼다. 적이 많을수록 조금 커진다(intensity).
  */
-import type { DeathBody, HitSound, SoundEvent, SoundKind } from '../engine/types';
+import { feelOf } from '../data/combatSound';
+import type { DeathBody, HitFeel, HitSound, HitTone, SoundEvent, SoundKind } from '../engine/types';
 import { crowdGain, DUCK, GLOBAL, hasRoom, rankOf, type Rank } from './priority';
 
 export type UiSound = 'tap' | 'select' | 'open' | 'back' | 'confirm' | 'buy';
@@ -43,7 +44,7 @@ const LIMIT: Record<SoundKind, { max: number; window: number }> = {
   skill: { max: 1, window: 0.2 }, warn: { max: 1, window: 1.5 }, wave: { max: 1, window: 1.5 },
   ready: { max: 1, window: 0.15 }, captureWin: { max: 1, window: 1 }, captureLose: { max: 1, window: 1 },
   upgrade: { max: 1, window: 0.5 },
-  thrust: { max: 1, window: 0.3 }, suitShift: { max: 1, window: 0.4 },
+  thrust: { max: 1, window: 0.3 }, slam: { max: 2, window: 0.15 }, leap: { max: 2, window: 0.15 }, suitShift: { max: 1, window: 0.4 },
   slash: { max: 3, window: 0.12 }, duel: { max: 1, window: 0.8 },
   ult: { max: 1, window: 1.5 },
   hit: { max: 4, window: 0.08 },
@@ -124,6 +125,8 @@ const RECIPES: Record<SoundKind, Recipe> = {
   captureLose: (a, t, v) => { a.arp('triangle', [622, 523, 415], t, 0.12, 0.3, 0.14 * v); },
   upgrade: (a, t, v) => { a.arp('sine', [392, 523, 659, 784], t, 0.07, 0.2, 0.13 * v); },
   thrust: (a, t, v) => { a.hiss('lowpass', 900, 300, t, 0.7, 0.25 * v); },
+  slam: (a, t, v) => { a.hiss('lowpass', 1200, 160, t, 0.4, 0.5 * v); a.tone('sine', 100, 38, t, 0.3, 0.4 * v); },
+  leap: (a, t, v) => { a.hiss('bandpass', 400, 1100, t, 0.3, 0.16 * v, 1); },
   slash: (a, t, v) => { a.tone('sawtooth', 900, 200, t, 0.12, 0.05 * v); },
   duel: (a, t, v) => { a.tone('sine', 520, 500, t, 1.2, 0.25 * v); a.tone('sine', 1040, 1000, t, 0.8, 0.08 * v); },
   suitShift: (a, t, v) => { a.tone('square', 220, 330, t, 0.12, 0.06 * v); a.tone('sine', 90, 50, t + 0.2, 0.15, 0.3 * v); },
@@ -158,6 +161,10 @@ const SAMPLES: Partial<Record<SoundKind, { n: number; gain: number; rate?: numbe
   thrust: { n: 2, gain: 0.5 }, suitShift: { n: 2, gain: 0.45 },
   slash: { n: 2, gain: 0.4 }, duel: { n: 2, gain: 0.55 },
   // 5.58 던지기 · 불길 · 큰북 (휘두르기는 무기별로 갈라 playSwing 이 낸다)
+  // 5.77 메치기(흙과 돌) · 도약. 알림은 '삐' 음을 차례로 울리던 것을 한꺼번에 피는 화음으로 (scripts/audio/build_impacts.py)
+  slam: { n: 2, gain: 0.8 }, leap: { n: 2, gain: 0.4 },
+  skill: { n: 2, gain: 0.36 }, ult: { n: 1, gain: 0.62 }, warn: { n: 1, gain: 0.22 }, wave: { n: 1, gain: 0.3 }, ready: { n: 2, gain: 0.13 },
+  captureWin: { n: 1, gain: 0.3 }, captureLose: { n: 1, gain: 0.3 }, upgrade: { n: 1, gain: 0.32 },
   toss: { n: 3, gain: 0.22, rate: 0.9 }, flame: { n: 3, gain: 0.3 }, drum: { n: 2, gain: 0.6 },
   // 5.60 저격 · 대포 · 활 · 결정 탄 · 생물 탄
   shotSniper: { n: 3, gain: 0.34 }, shotCannon: { n: 3, gain: 0.5 }, shotBow: { n: 2, gain: 0.2 }, shotShard: { n: 3, gain: 0.13 }, shotSpit: { n: 3, gain: 0.24 },
@@ -173,7 +180,12 @@ const SAMPLES: Partial<Record<SoundKind, { n: number; gain: number; rate?: numbe
 const cap = (m: string) => m[0].toUpperCase() + m.slice(1);
 const HIT_FILES: Record<string, number> = {
   hitMetal: 4, hitMetalBig: 3, hitFlesh: 4, hitFleshBig: 3, hitCrystal: 4, hitCrystalBig: 2, hitStone: 4, hitStoneBig: 2, hitGhost: 3, hitGhostBig: 2,
-  layBlade: 3, layBlunt: 3,
+  layBlade: 3, layBlunt: 3,   // 5.77 부터 본편은 쓰지 않고 아레나 스킬만 쓴다
+  feelFist: 4, feelFistBig: 3, feelEdge: 3,
+  uiTap: 1, uiSelect: 1, uiOpen: 1, uiBack: 1, uiConfirm: 1, uiBuy: 1, jingleWin: 1, jingleLose: 1,
+  // 5.77 때리는 느낌 · 두꺼운 장갑판 · 튕기는 탄 · 세력 색
+  feelBullet: 4, feelDart: 3, feelShell: 3, feelBeam: 3, feelSlam: 3, feelVibro: 3, feelClaw: 3, hitPlate: 4, hitPlateBig: 3, ricochet: 3,
+  toneLight: 2, toneGlass: 2, toneBio: 2, toneScrap: 2, toneFrost: 2, toneVoid: 2, toneHalo: 2,
   // 5.58 휘두르는 바람: 가벼운 것 · 칼날 · 무거운 것
   swingLight: 3, swingBlade: 3, swingHeavy: 3,
   // 5.60 쓰러지는 몸
@@ -183,16 +195,32 @@ const HIT_FILES: Record<string, number> = {
 const MAT_GAIN: Record<HitSound['m'], number> = { metal: 0.3, flesh: 0.42, crystal: 0.24, stone: 0.36, ghost: 0.34 };
 /** 쓰러지는 소리 크기 (5.60). 짐승 소리는 자주 들으면 거슬리므로 낮춘다 */
 const DIE_GAIN: Record<DeathBody, number> = { human: 0.4, beast: 0.26, wood: 0.3, crystal: 0.22, stone: 0.34, ghost: 0.3 };
-/** 무기별: 재질 소리 크기 · 빠르기(높이) · 겹치는 층. 총알은 작고 가볍게 — 가장 자주 나므로 */
-const WEAPON: Record<HitSound['w'], { mat: number; rate: number; layer?: { file?: string; gain?: number; synth?: Recipe } }> = {
-  bullet: { mat: 0.55, rate: 1.18 },
-  shell: { mat: 0.8, rate: 0.85, layer: { synth: (a, t, v) => { a.tone('sine', 95, 40, t, 0.22, 0.3 * v); } } },
-  beam: { mat: 0.4, rate: 0.95, layer: { synth: (a, t, v) => { a.hiss('highpass', 4200, 2400, t, 0.16, 0.05 * v, 0.8); } } },
-  blade: { mat: 1, rate: 1.08, layer: { file: 'layBlade', gain: 0.32 } },
-  blunt: { mat: 1.1, rate: 0.9, layer: { file: 'layBlunt', gain: 0.95 } },
+/**
+ * 5.77 때리는 느낌별 소리. 5.57 은 재질 녹음(대장간 쇳소리)이 앞서고 무기가 뒤에 깔려, 총을 쏴도 망치 소리가 났다.
+ * 이제 무기 소리(file)가 앞서고 재질(mat)은 뒤에서 무엇이 맞았는지만 알린다. 칼(edge)과 주먹(fist)도 새 소리로 바꿨다.
+ * 새 소리는 scripts/audio/build_impacts.py 가 만든다.
+ */
+const FEEL: Record<HitFeel, { file: string; gain: number; mat: number; rate: number; tone: number }> = {
+  bullet: { file: 'feelBullet', gain: 0.2, mat: 0.26, rate: 1, tone: 0.5 },
+  dart: { file: 'feelDart', gain: 0.17, mat: 0.3, rate: 1, tone: 0.9 },
+  shell: { file: 'feelShell', gain: 0.34, mat: 0.45, rate: 0.9, tone: 0.8 },
+  beam: { file: 'feelBeam', gain: 0.2, mat: 0.22, rate: 0.95, tone: 0.9 },
+  burn: { file: 'flame', gain: 0.1, mat: 0.12, rate: 1, tone: 0 },
+  vibro: { file: 'feelVibro', gain: 0.5, mat: 0.6, rate: 1.05, tone: 1 },
+  edge: { file: 'feelEdge', gain: 0.42, mat: 0.45, rate: 1, tone: 0.7 },
+  claw: { file: 'feelClaw', gain: 0.4, mat: 0.6, rate: 1, tone: 1 },
+  slam: { file: 'feelSlam', gain: 0.62, mat: 0.8, rate: 0.9, tone: 1 },
+  fist: { file: 'feelFist', gain: 0.62, mat: 0.3, rate: 0.95, tone: 0.45 },
 };
+/** 세력 색의 크기. 맑게 울리는 것(유리·종)은 자주 나면 거슬리므로 작게 */
+const TONE_GAIN: Record<HitTone, number> = { light: 0.07, glass: 0.05, bio: 0.13, scrap: 0.08, frost: 0.06, void: 0.08, halo: 0.045 };
+/** 쇠·돌에 맞은 총알이 가끔 튕겨 나가는 소리 */
+const RICO = { chance: 0.12, gain: 0.05 };
 /** 같은 무기·재질이 이 초 안에 또 나면 버린다. 총알은 더 드물게 (연사가 겹쳐 지직거리지 않게) */
 const HIT_GAP: Record<HitSound['w'], number> = { bullet: 0.09, beam: 0.12, shell: 0.08, blade: 0.06, blunt: 0.06 };
+
+/** 5.77 메뉴 단추 크기 */
+const UI_GAIN: Record<UiSound, number> = { tap: 0.3, select: 0.3, open: 0.3, back: 0.3, confirm: 0.5, buy: 0.36 };
 
 const SFX_DIR = `${import.meta.env.BASE_URL}audio/sfx/`;
 
@@ -219,7 +247,7 @@ const SPACE: Partial<Record<SoundKind, { send: number; body?: Recipe }>> = {
   shotBow: { send: 0.1, body: (a, t, v) => { a.tone('triangle', 240, 170, t, 0.07, 0.16 * v); } },   // 시위가 튕기는 소리
   shotShard: { send: 0.28 }, shotSpit: { send: 0.1, body: (a, t, v) => { a.hiss('bandpass', 620, 240, t, 0.1, 0.12 * v, 1.2); } },
   toss: { send: 0.08 }, flame: { send: 0.18 }, drum: { send: 0.45, body: (a, t, v) => { a.tone('sine', 92, 44, t, 0.5, 0.4 * v); } },
-  slash: { send: 0.15 }, duel: { send: 0.5 }, ult: { send: 0.7 },
+  slam: { send: 0.35 }, leap: { send: 0.15 }, slash: { send: 0.15 }, duel: { send: 0.5 }, ult: { send: 0.7 },
 };
 
 /** 넓은 들판 울림: 1.8초 동안 잦아드는 잡음(좌우 따로)을 높은 소리부터 빨리 사라지게 깎는다 */
@@ -304,7 +332,7 @@ class Sfx {
     void this.loadSamples();
   }
 
-  /** 녹음 효과음을 받아 둔다 (123개, 모두 합쳐 약 860KB). 실패한 것은 합성음으로 남는다 */
+  /** 녹음 효과음을 받아 둔다 (198개, 모두 합쳐 약 1.3MB). 실패한 것은 합성음으로 남는다 */
   private async loadSamples(): Promise<void> {
     const ctx = this.ctx;
     if (!ctx) return;
@@ -327,15 +355,15 @@ class Sfx {
   /** 녹음 효과음으로 낼 수 있으면 내고 true */
   private playSample(kind: SoundKind, at: number, vol: number, out: AudioNode): boolean {
     const def = SAMPLES[kind];
-    return !!def && this.playFile(kind, at, def.gain * vol, def.rate ?? 1, out);
+    return !!def && this.playFile(kind, at, def.gain * vol, def.rate ?? 1, out, GLOBAL.has(kind) ? 0.01 : undefined);
   }
 
-  private playFile(name: string, at: number, gain: number, rate: number, out: AudioNode): boolean {
+  private playFile(name: string, at: number, gain: number, rate: number, out: AudioNode, vary = 0.07): boolean {
     const list = this.buffers.get(name);
     if (!list?.length || !this.ctx) return false;
     const src = this.ctx.createBufferSource();
     src.buffer = list[Math.floor(Math.random() * list.length)];
-    src.playbackRate.value = rate * (0.93 + Math.random() * 0.14);
+    src.playbackRate.value = rate * (1 - vary + Math.random() * vary * 2);
     const g = this.ctx.createGain();
     g.gain.value = gain;
     src.connect(g).connect(out);
@@ -440,19 +468,26 @@ class Sfx {
     this.route(pan, far, send, (kit, t, input) => play(kit, t, vol, (name, at, gain, rate) => { this.playFile(name, at, gain, rate, input); }), 0, lead);
   }
 
-  /** 5.57 맞는 소리 하나: 재질 녹음 + 무기 층 */
+  /** 맞는 소리 하나 (5.77): 때리는 느낌 + 맞은 재질 + 세력 색 */
   playHit(h: HitSound, vol = 1, pan = 0, far = 0, delay = 0, lead?: boolean): void {
     if (!this.kit || !this.ctx || this.prefs.muted) return;
-    const now = this.ctx.currentTime, key = `${h.w}${h.m}`, W = WEAPON[h.w];
+    const feel = h.feel ?? feelOf(undefined, h.w), F = FEEL[feel];
+    const now = this.ctx.currentTime, key = `${feel}${h.m}`;
     if (!lead && now - (this.hitAt.get(key) ?? -1) < HIT_GAP[h.w]) return;
     if (!this.take('hit', lead)) return;
     this.hitAt.set(key, now);
     this.route(pan, far, h.big ? 0.3 : 0.12, (kit, t, input) => {
-      const heavy = h.big && h.w !== 'bullet';
-      const mat = this.playFile(`hit${cap(h.m)}${heavy ? 'Big' : ''}`, t, vol * MAT_GAIN[h.m] * W.mat * (heavy ? 1.35 : 1), W.rate, input);
-      if (!mat) RECIPES.hit(kit, t, vol);
-      if (W.layer?.file) this.playFile(W.layer.file, t, vol * W.layer.gain! * (heavy ? 1.2 : 0.8), 1, input);
-      W.layer?.synth?.(kit, t, vol * (1 - far * 0.6));
+      const k = h.big ? 1.3 : 1, heavy = h.big && h.w !== 'bullet';
+      // 센 한 방은 조금 낮게: 저격과 연사가 같은 '퍽'으로 들리지 않게
+      // 센 주먹은 낮춰 트는 대신 따로 만든 묵직한 소리를 쓴다
+      const fistBig = feel === 'fist' && h.big;
+      const ok = this.playFile(fistBig ? 'feelFistBig' : F.file, t, vol * F.gain * k, h.big && !fistBig ? 0.86 : 1, input);
+      // 쇠는 대장간처럼 챙 울리지 않고 두꺼운 장갑판이 먹먹하게 받는다
+      const mat = h.m === 'metal' ? 'hitPlate' : `hit${cap(h.m)}`;
+      const got = this.playFile(`${mat}${heavy ? 'Big' : ''}`, t, vol * MAT_GAIN[h.m] * F.mat * k, F.rate, input);
+      if (!ok && !got) RECIPES.hit(kit, t, vol);
+      if (h.tone && F.tone && far < 0.7) this.playFile(`tone${cap(h.tone)}`, t + 0.006, vol * TONE_GAIN[h.tone] * F.tone * k, h.big ? 0.88 : 1, input);
+      if (feel === 'bullet' && (h.m === 'metal' || h.m === 'stone') && Math.random() < RICO.chance) this.playFile('ricochet', t + 0.012, vol * RICO.gain * k, 1, input);
     }, delay);
   }
 
@@ -483,7 +518,7 @@ class Sfx {
   }
 
   /**
-   * 4.2 메뉴 버튼 소리 (합성음, 파일 없음). 효과음 크기 설정을 따른다.
+   * 4.2 메뉴 버튼 소리. 5.77 부터 실제 단추·걸쇠 녹음을 쓰고, 아직 못 받았을 때만 아래 합성음을 낸다. 효과음 크기 설정을 따른다.
    * tap 보통 버튼 · select 고르기 · open 창/화면 열기 · back 돌아가기 · confirm 출격 · buy 연구·구매
    */
   ui(kind: UiSound): void {
@@ -493,6 +528,7 @@ class Sfx {
     if (now - this.lastUi < 0.045) return; // 한 번 누름에 두 번 나지 않게
     this.lastUi = now;
     const t = now + 0.005;
+    if (this.playFile(`ui${cap(kind)}`, t, UI_GAIN[kind], 1, a.out)) return;
     switch (kind) {
       // 4.4: 가벼운 '틱' 대신 손끝에 닿는 묵직한 몸통음(낮은 사인)을 깔고 위에 짧은 딸깍. 태블릿 스피커는 200Hz 아래가 거의 안 나므로 몸통음은 200~400Hz
       case 'tap': a.tone('sine', 360, 200, t, 0.07, 0.16); a.tone('triangle', 1100, 820, t, 0.03, 0.05); a.hiss('bandpass', 2400, 1600, t, 0.025, 0.04, 2); break;
@@ -509,6 +545,7 @@ class Sfx {
   jingle(win: boolean): void {
     if (!this.kit) return;
     const t = this.ctx!.currentTime + 0.05;
+    if (this.playFile(win ? 'jingleWin' : 'jingleLose', t, 0.5, 1, this.kit.out, 0)) return;
     if (win) {
       this.kit.arp('triangle', [523, 659, 784, 1047], t, 0.14, 0.35, 0.16);
       this.kit.tone('sine', 262, 262, t + 0.56, 1.2, 0.14, this.kit.out, 0.05);

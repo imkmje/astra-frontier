@@ -1,7 +1,7 @@
 /** 연출용 파티클·흔들림. 시뮬레이션 상태에 쌓이므로 일시정지하면 함께 멈춘다 */
 import { rand } from './rng';
 import { landDelay } from '../data/attackMotion';
-import { FLAME, isClose, isThrown, materialOf, shotOf, weaponOf, deathBodyOf } from '../data/combatSound';
+import { FLAME, feelOf, isClose, isThrown, materialOf, shotOf, toneOf, weaponOf, deathBodyOf } from '../data/combatSound';
 import { unitById } from '../data/registry';
 import type { BattleState, HitMaterial, ParticleKind, SoundKind, UnitDef, UnitState, Vec2 } from './types';
 
@@ -20,8 +20,10 @@ export const BIG_HIT = 40;
 export function hitSound(s: BattleState, by: UnitDef | undefined, style: UnitDef['projectile']['style'], to: UnitDef | HitMaterial | undefined, pos: Vec2, damage: number): void {
   const lead = isLead(by) || (typeof to !== 'string' && isLead(to));
   if (!to || s.sounds.length >= (lead ? MAX_SOUNDS : MAX_SOUNDS / 2)) return;
+  const w = weaponOf(by, style), tone = by && toneOf(by);
   s.sounds.push({
-    kind: 'hit', pos: { x: pos.x, y: pos.y }, hit: { w: weaponOf(by, style), m: typeof to === 'string' ? to : materialOf(to), big: damage >= BIG_HIT },
+    kind: 'hit', pos: { x: pos.x, y: pos.y },
+    hit: { w, m: typeof to === 'string' ? to : materialOf(to), big: damage >= BIG_HIT, feel: feelOf(by, w), ...(tone ? { tone } : {}) },
     ...(by && isClose(by) ? { delay: landDelay(by.id) } : {}), ...(lead ? { lead } : {}),
   });
 }

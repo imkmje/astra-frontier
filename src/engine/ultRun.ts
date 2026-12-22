@@ -214,7 +214,7 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
     runs.push({ kind: 'abyssShot', who, uid: h.uid, anchor: { ...h.pos }, dir: d, start: s.time, fire: s.time + sp.aim, next: s.time,
       width: sp.width * Math.max(1, s.areaMul?.[who] ?? 1), damage: sp.damage, bossMul: sp.bossMul });
     emit(s, 'ring', h.pos, ABYSS_COLOR, { life: 0.6, size: 110 });
-    sound(s, 'thrust', h.pos);
+    sound(s, 'leap', h.pos);
     return true;
   }
   if (sp.kind === 'meteorDive') {
@@ -776,7 +776,7 @@ export function holdDive(s: BattleState, who: MechanicOwner, rise: number): bool
   h.vel.x = 0; h.vel.y = 0; h.path = undefined; h.order = { type: 'idle' };
   emit(s, 'debris', h.pos, '#cfe2ff', { count: 12, speed: 160, life: 0.7, size: 3 });
   emit(s, 'ring', h.pos, METEOR_COLOR, { life: 0.5, size: 90 });
-  sound(s, 'thrust', h.pos);
+  sound(s, 'leap', h.pos);
   return true;
 }
 
