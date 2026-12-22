@@ -52,7 +52,7 @@ export class FieldWorks3D {
 
   constructor(private readonly mission: MissionDef, private readonly hf: Heightfield, decal: DecalUniforms, skin: THREE.Material, st: RockStyle, private readonly colors: { player: THREE.ColorRepresentation; enemy: THREE.ColorRepresentation }) {
     const t = mission.map.terrain;
-    if (t.chasms?.length) this.mist([...t.chasms, ...(t.gates ?? []).filter((g) => g.kind === 'bridge').map(gatePoly)]);
+    if (t.chasms?.length && !hf.airy) this.mist([...t.chasms, ...(t.gates ?? []).filter((g) => g.kind === 'bridge').map(gatePoly)]);
     for (const g of t.gates ?? []) if (g.kind === 'bridge') this.bridge(g, decal); else this.wall(g, skin, st);
     const at = new Map(mission.map.points.map((p) => [p.id, p]));
     for (const a of mission.map.points) if (a.relic === 'mirror') for (const id of a.links ?? []) { const b = at.get(id); if (b && !this.beams.some((q) => q.a === id && q.b === a.id)) this.beam(a, b); }

@@ -48,10 +48,14 @@ export class Heightfield {
   /** 5.44 골짜기로 꺼진 깊이(m). 골짜기가 없는 작전은 null */
   readonly pit: Float32Array | null;
 
+  /** 5.45 맵 바깥·골짜기 밑이 허공인 지형 */
+  readonly airy: boolean;
+
   /** rich: 5.42 꾸민 지형 — 언덕이 절벽처럼 가파르고 위가 평평하며, 거점 사이에 길이 난다 */
   constructor(mission: MissionDef, readonly rich = false) {
     const m = mission.map;
     const seed = m.terrain.contourSeed % 97;
+    this.airy = m.terrain.biome === 'corridor';
     this.w = m.width * S; this.d = m.height * S;
     this.nx = Math.ceil((this.w + MARGIN * 2) / CELL) + 1;
     this.nz = Math.ceil((this.d + MARGIN * 2) / CELL) + 1;
@@ -90,7 +94,10 @@ export class Heightfield {
       }
       // 맵 바깥 → 산
       const out = Math.max(-x, x - this.w, -z, z - this.d);
-      if (out > -12) {
+      if (this.airy) {
+        const k = smooth(1, 6, out + (fbm(x * 0.07, z * 0.07, 3) - 0.5) * 7);
+        if (k > 0) { h -= k * 34; rk = Math.max(rk, smooth(0, 0.3, k)); }
+      } else if (out > -12) {
         const k = smooth(-12, 40, out + (fbm(x * 0.04, z * 0.04, 3) - 0.5) * 18);
         h += k * (14 + fbm(x * 0.02 + 9, z * 0.02, 4) * 26);
         rk = Math.max(rk, smooth(0.2, 0.6, k));
@@ -118,7 +125,7 @@ export class Heightfield {
         let dd = 99;
         for (const poly of pits) dd = Math.min(dd, polyDist(x, z, poly));
         const k = dd > 4 ? 0 : smooth(0.9, -1.9, dd + (fbm(x * 0.13, z * 0.13 + 7, 2) - 0.5) * 1.2);
-        if (k > 0) { const deep = k * (9 + fbm(x * 0.07, z * 0.07, 2) * 2); this.pit[i] = deep; h -= deep; rk = Math.max(rk, k); b = Math.max(b, k * 0.55); this.trail[i] *= 1 - k; }
+        if (k > 0) { const deep = k * (this.airy ? 34 : 9 + fbm(x * 0.07, z * 0.07, 2) * 2); this.pit[i] = deep; h -= deep; rk = Math.max(rk, k); b = Math.max(b, k * 0.55); this.trail[i] *= 1 - k; }
       }
       this.h[i] = h; this.rock[i] = rk; this.burn[i] = b;
     }
@@ -224,6 +231,11 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
   const n = pos.count;
   // PlaneGeometry 정점 순서: 위(-z)에서 아래로 줄, 줄마다 왼쪽에서 오른쪽 → 격자와 같다
   for (let i = 0; i < n; i++) pos.setY(i, hf.h[i]);
+  if (hf.airy) { // 허공: 꺼진 칸은 그리지 않아 아래의 별이 보인다
+    const ix = geo.index!, keep: number[] = [];
+    for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2); if (Math.max(hf.h[a], hf.h[b], hf.h[c]) > -2.2) keep.push(a, b, c); }
+    geo.setIndex(keep);
+  }
   geo.computeVertexNormals();
   const nor = geo.attributes.normal as THREE.BufferAttribute;
   const splat = new Float32Array(n * 4);
@@ -292,12 +304,19 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       vec3 col = c0 * w.x + c1 * w.y + c2 * w.z + c3 * w.w;
       col *= mix(0.8, 1.12, macro);
       col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, 0.62) * vec3(0.98, 0.97, 1.0);
+      ${hf.airy ? `
+      // 5.45 빛이 흐르던 홈: 바깥(동쪽)에서 시작해 문 쪽(서쪽)으로 모이는 곧은 홈. 안쪽은 그을렸고 가장자리에만 마른 빛이 남았다
+      float gv = (vWorldXZ.y - ${(hf.d / 2).toFixed(1)}) / mix(0.42, 1.0, smoothstep(22.0, ${(hf.w * 0.62).toFixed(1)}, vWorldXZ.x)) / 23.0 + 0.5;
+      float gd = abs(fract(gv) - 0.5) * 23.0, gx = vWorldXZ.x * 0.62;
+      float groove = (1.0 - smoothstep(0.82, 0.96, gd)) * smoothstep(0.03, 0.12, abs(fract(gx * 0.12 + floor(gv) * 0.37) - 0.5)) * (1.0 - smoothstep(0.1, 0.4, vSplat.y));
+      float grooveRim = smoothstep(0.82, 0.94, gd) * (1.0 - smoothstep(1.05, 1.25, gd)) * (1.0 - smoothstep(0.1, 0.4, vSplat.y));` : ''}
       ${rich ? `
       // 5.42 가까이서도 또렷하게: 잘게 되풀이한 무늬로 명암을 세우고, 오목한 곳을 눌러 준다. 구름 그늘도 여기서
       float fine = dot(texture2D(tD1, vWorldXZ * 0.43).rgb, LUM) / texMean.y - 1.0;
       float relief = dot(vec4(dot(c0, LUM), dot(c1, LUM), dot(c2, LUM), dot(c3, LUM)), w) / dot(texMean, w) - 1.0;
       col = mix(col, col * trailTint, smoothstep(0.15, 0.7, vTrail)); // 다져진 길 색
       col *= clamp(1.0 + fine * 0.2 + relief * 0.25, 0.45, 1.7) * cloudShade(vWorldXZ);` : ''}
+      ${hf.airy ? 'col *= mix(1.0, 0.3, groove); col = mix(col, col * 1.5, grooveRim * 0.7);' : ''}
       diffuseColor.rgb *= col * groundTint;
       diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), diffuseColor.rgb, groundSat);
     `)
@@ -306,6 +325,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       // 용암 줄기: 넷째 재질 구역 안에서, 큰 무늬 밝기의 등고선을 따라 가는 가는 줄만 빛난다
       float lvN = texture2D(tD0, vWorldXZ * 0.0031 + 0.61).g + texture2D(tD0, vWorldXZ * 0.0009 - 0.2).g;
       float lvRidge = 1.0 - abs(fract(lvN * 3.0) - 0.5) * 2.0;
+      ${hf.airy ? 'totalEmissiveRadiance += vec3(1.0, 0.78, 0.42) * groove * smoothstep(0.5, 0.0, gd) * (0.10 + 0.14 * smoothstep(0.86, 1.0, sin(vWorldXZ.x * 0.09 + fieldTime * 0.7 + floor(gv) * 2.1)));' : ''}
       ${rich ? `
       // 5.43 갈라진 틈: 휘어진 두 물결이 만나는 가는 선. 길·바위에는 없고, 둘레 땅도 은은히 달아오른다
       vec2 lq = vWorldXZ * 0.055 + vec2(sin(vWorldXZ.y * 0.09), sin(vWorldXZ.x * 0.08 + 1.0)) * 0.7 + (hgt.xw - 0.3) * 0.35;

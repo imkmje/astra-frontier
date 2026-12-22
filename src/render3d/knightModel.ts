@@ -340,6 +340,7 @@ export { ATTACK_POSE, ATTACK_STEPS, IDLE_POSE, IDLE_STEPS } from './frontierMode
 export const KNIGHT_STRIDE: Record<string, number> = {
   // 영웅
   hlv_hero: 1.4, ion_hero: 5.4, zrk_hero: 1.6, cha_hero: 1.9, vlo_knight: 1.05, vlo_rider: 1.37,
+  en_warden: 2.4, // 17장 보스 세른
   // 사령관 병력
   vlo_squire: 1.05, vlo_archer: 1.05, lnx_exo: 0.76,
   zrk_novice: 1.1, zrk_spiker: 1.07, zrk_wrestler: 1.36, zrk_ironjaw: 1.31,

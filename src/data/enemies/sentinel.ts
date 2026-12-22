@@ -90,6 +90,31 @@ const units: UnitDef[] = [
         modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.25 }, { stat: 'moveSpeed', op: 'mul', value: 0.5 }] },
     ],
   },
+  {
+    // 5.45 17장: 하늘문 회랑의 문지기. 아르콘의 짝
+    id: 'en_warden',
+    name: '안쪽 문지기 「세른」',
+    description: '하늘문 회랑을 지키는 거대한 흑요석 문지기. 두 팔에 문짝을 방패처럼 들었습니다. 보호막이 아주 두껍고 멀리까지 빛을 쏘며, 싸우는 내내 파편 수호체를 불러냅니다. 체력 65% 아래에서 보호막이 더 빨리 차고, 30% 아래에서는 보호막을 버리고 공격이 빨라집니다.',
+    side: 'enemy',
+    tags: ['boss', 'mech', 'heavy', 'armored'],
+    cost: { alloy: 0, ether: 0 },
+    buildTime: 0,
+    unlockLevel: 1,
+    stats: {
+      maxHp: 20000, armor: 5, maxShield: 2400, shieldRegen: 18, moveSpeed: 20,
+      attackDamage: 100, attackCooldown: 2.1, attackRange: 280, sightRange: 380,
+    },
+    projectile: { style: 'beam', speed: 2000, color: '#8fb8ff' },
+    visual: { hull: 'hexagon', size: 40, color: '#1c2236', turret: { length: 24, width: 11 }, locomotion: 'legs' },
+    bounty: { ether: 100, alloy: 320 },
+    spawner: { unitId: 'en_shard', count: 3, interval: 14, maxAlive: 8 },
+    phases: [
+      { belowHp: 0.65, spawnerMul: 1.5, radio: '세른의 보호막이 더 빨리 차오릅니다! 화력을 끊지 말고 이어 붙이십시오.',
+        modifiers: [{ stat: 'shieldRegen', op: 'add', value: 12 }] },
+      { belowHp: 0.3, radio: '세른이 보호막을 내려놓았습니다! 공격이 빨라집니다. 지금 끝내십시오!',
+        modifiers: [{ stat: 'shieldRegen', op: 'add', value: -30 }, { stat: 'attackCooldown', op: 'mul', value: -0.3 }] },
+    ],
+  },
 ];
 
 export default units;

@@ -28,6 +28,8 @@ export interface BiomeDef {
   hdri?: string;
   /** 4.37 유닛만 밝히는 세기 (어두운 지도일수록 크게) */
   unitLift?: number;
+  /** 5.45 맵 바깥과 골짜기가 산·바닥이 아니라 별이 보이는 허공이다 */
+  airy?: boolean;
   /** 5.42 새 전장 꾸미기 (절벽·풀·나무·자원지). 있는 지형만 새 모습으로 그린다 */
   dress?: DressDef;
 }
@@ -87,6 +89,12 @@ export const BIOMES: Record<Biome, BiomeDef> = {
     rock: { cuts: 6, strata: 0, cracks: 1 }, rockTint: [0.62, 0.6, 0.64], cap: [0.1, 0.085, 0.08], capK: 0.7,
     bare: { color: 0x2a2220, count: 46 }, detile: true, soft: 0.3,
     trail: { tint: [0.44, 0.44, 0.47], slot: 2 }, motes: { color: 0xff8a3c, count: 240, size: 0.15, fall: -1.1, drift: 0.8 },
+  } },
+  // 하늘문 회랑 (5.45, 17장): 별 사이 허공에 뜬 닳은 돌길. 맵 바깥은 산이 아니라 별이 보이는 허공이다
+  corridor: { ...BASE, airy: true, unitLift: 0.4, hdri: 'kiara_9_dusk', tex: ['concrete_pavers_02', 'dark_rock', 'moon_dusted_01', 'floor_pavement'], fog: 0x1a2040, fogK: 0.8, sun: { color: 0xdfe6ff, k: 3.9, dir: [-120, 62, 60] }, hemi: { sky: 0x90a4e8, ground: 0x282c48, k: 0.5 }, exposure: 0.95, env: 0.32, sand: -0.1, rock: 0, burn: 0.1, tint: [0.84, 0.95, 1.3], flora: { count: 0, color: 0x9fb8ff }, crystals: 0, trees: 0, rockTint: [0.5, 0.55, 0.74], dress: {
+    rock: { cuts: 10, strata: 0.35, cracks: 0.6 }, rockTint: [0.62, 0.64, 0.82], cap: [0.15, 0.16, 0.22], capK: 0.55,
+    spires: { color: 0xffdf9a, glow: 0.35, count: 8, size: 1.3 }, soft: 0.25,
+    trail: { tint: [1.35, 1.3, 1.15], slot: 3 }, motes: { color: 0xcfdcff, count: 170, size: 0.13, fall: -0.2, drift: 0.5 },
   } },
   // 군체 둥지: 그을린 땅, 보랏빛 식물, 붉은 안개
   hive: { ...BASE, unitLift: 0.26, fog: 0x8a7480, fogK: 1.25, sun: { color: 0xffd0c0, k: 3.8, dir: [-120, 55, 70] }, burn: 0.35, tint: [0.96, 0.88, 0.9], flora: { count: 34, color: 0xb46cff }, trees: 1.4, dress: {

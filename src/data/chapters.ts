@@ -22,6 +22,7 @@ export const CHAPTERS: Record<number, { name: string; blurb: string }> = {
   14: { name: '14장 · 굴의 어미', blurb: '오드라를 따라 굴로 내려가, 아직 버티는 마지막 둥지를 지킨다' },
   15: { name: '15장 · 놓지 않는 손', blurb: '우르샤가 봉인을 붙잡은 채 먹혀 간다. 그 손을 대신 잡는다' },
   16: { name: '16장 · 선주의 방', blurb: '굴 맨 아래, 선주가 남긴 방. 뿌리의 심장과 마지막 기록' },
+  17: { name: '17장 · 두드리는 소리', blurb: '닫힌 하늘문 안쪽에서 누군가 두드린다. 문을 짧게 열고, 허공에 뜬 돌길로 건너간다' },
   [SPECIAL_CHAPTER]: { name: '특수 작전 · 호송과 돌파', blurb: '이야기 밖의 대형 작전. 수송대를 지키고, 전선을 밀어낸다' },
   [SIDE_CHAPTER]: { name: '외전 · 쉬는 날의 작전', blurb: '본편 밖의 짧은 이야기. 가볍게, 신나게, 조금은 엉뚱하게' },
 };
@@ -34,6 +35,7 @@ export const PHASES: PhaseDef[] = [
   { id: 2, saga: '하늘문 사가', name: '페이즈 2 · 귀환선', blurb: '본국 개척 연합이 도착한다. 문을 열려는 사람들과 맞선다', chapters: [8, 9, 10, 11, 12], unlockMission: 'beyondGate', lockedHint: '7장 「문 너머」를 끝내면 열립니다' },
   // 5.11 페이즈 3: 추천 레벨 13장 17~18 · 14장 18~19 · 15장 19~20 · 16장 20. 작전이 아직 없는 장은 장 선택 화면에 나오지 않는다
   { id: 3, saga: '하늘문 사가', name: '페이즈 3 · 땅 밑', blurb: '굶주림의 뿌리가 땅 밑에서 심층족을 먹어 들어간다. 굴로 내려가 뿌리의 심장을 끊는다', chapters: [13, 14, 15, 16], unlockMission: 'theFork', lockedHint: '12장 「갈림길」을 끝내면 열립니다' },
+  { id: 4, saga: '하늘문 사가', name: '페이즈 4 · 문 너머', blurb: '두드리는 소리를 따라 하늘문 안쪽으로 들어간다', chapters: [17, 18, 19, 20], unlockMission: 'rootHeart', lockedHint: '16장 「뿌리 심장」을 끝내면 열립니다' },
 ];
 /** 장이 속한 페이즈. 이야기 밖(특수 작전·연습)은 undefined */
 export const phaseOf = (ch: number) => PHASES.find((p) => p.chapters.includes(ch));

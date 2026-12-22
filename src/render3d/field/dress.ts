@@ -8,6 +8,7 @@ import type { MissionDef } from '../../engine/types';
 import { S, type Heightfield, pitPolys } from '../terrain3d';
 import { fieldRng, fieldTime, instanced, trs } from './shared';
 import { carveRock, rockSkin, type RockStyle } from './rocks';
+import { columnGeo, voidSky } from './voidSky';
 import { bareTreeGeo, capGeo, pineGeo, spireGeo, spireMat } from './growth';
 import { buildGrass, bushGeo, leafMat, placeLeaves, treeGeo, type GrassSpec } from './plants';
 
@@ -98,14 +99,15 @@ export class FieldDress {
         for (let j = 0; j < n; j++) {
           const t = (j + 0.5) / n, x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t;
           if (pits.some((q, k) => k !== self && inPolygon({ x: (x - nx) / S, y: (z - nz) / S }, q))) continue;
-          const top = hf.surfaceAt(x - nx * 2, z - nz * 2), back = 0.5 + r() * 0.5;
-          pick(cliffs).push(trs(x - nx * back, top - 9.6, z - nz * back, Math.atan2(nx, nz) + (r() - 0.5) * 0.4, 2.2 + r() * 0.8, 9.2 + r() * 0.6, 1.5 + r() * 0.5));
+          const top = hf.surfaceAt(x - nx * 2, z - nz * 2), back = 0.5 + r() * 0.5, tall = hf.airy ? 14.4 + r() * 5 : 9.2 + r() * 0.6;
+          pick(cliffs).push(trs(x - nx * back, top - (hf.airy ? tall - 0.1 : 9.6), z - nz * back, Math.atan2(nx, nz) + (r() - 0.5) * 0.4, 2.2 + r() * 0.8, tall, 1.5 + r() * 0.5));
           if (r() < 0.45) { const o = 1 + r() * 1.4, s = 0.3 + r() * 0.45; pick(rocks).push(trs(x - nx * o, hf.surfaceAt(x - nx * o, z - nz * o) - 0.1, z - nz * o, r() * 6.28, s)); }
         }
       }
     });
     // 2) 맵 바깥 산자락: 바위와 나무 (아래쪽은 화면을 가리지 않게 멀리)
-    const nOut = Math.round(90 * (0.5 + amount.rock * 0.5));
+    if (hf.airy) this.brink(w, d, r, pick, cliffs, rocks);
+    const nOut = hf.airy ? 0 : Math.round(90 * (0.5 + amount.rock * 0.5));
     for (let i = 0; i < nOut; i++) {
       const side = i % 4, t = r(), off = (side === 1 ? 9 : 4) + r() * 26;
       const x = side < 2 ? t * (w + 40) - 20 : side === 2 ? -off : w + off, z = side === 0 ? -off : side === 1 ? d + off : t * (d + 30) - 15;
@@ -196,6 +198,37 @@ export class FieldDress {
       G.add(field);
     }
     if (def.motes && amount.motes > 0) this.addMotes(Math.round(def.motes.count * amount.motes));
+  }
+
+  /** 5.45 허공 가장자리: 돌길 둘레를 깎아지른 벽으로 두르고, 부서져 나간 돌섬을 띄운다 */
+  private brink(w: number, d: number, r: () => number, pick: <T>(a: T[]) => T, cliffs: THREE.Matrix4[][], rocks: THREE.Matrix4[][]): void {
+    const { hf } = this;
+    for (const [ax, az, bx, bz, nx, nz] of [[0, 0, w, 0, 0, -1], [0, d, w, d, 0, 1], [0, 0, 0, d, -1, 0], [w, 0, w, d, 1, 0]]) {
+      const len = Math.hypot(bx - ax, bz - az), n = Math.round(len / 2.6);
+      for (let j = 0; j < n; j++) {
+        const t = (j + 0.5) / n; let x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+        for (let q = 0; q < 14 && hf.at(x + nx, z + nz) > -2.5; q++) { x += nx * 0.8; z += nz * 0.8; } // 실제 가장자리까지
+        const H = 10 + r() * 9, top = hf.at(x - nx * 3, z - nz * 3);
+        pick(cliffs).push(trs(x - nx * 0.8, top - H + 0.3 + r() * 0.5, z - nz * 0.8, Math.atan2(nx, nz) + (r() - 0.5) * 0.5, 2.6 + r() * 1.5, H, 1.8 + r(), 0.05));
+        if (r() < 0.3) { const o = 1.5 + r() * 2, s = 0.4 + r() * 0.7; pick(rocks).push(trs(x - nx * o, hf.at(x - nx * o, z - nz * o) - 0.1, z - nz * o, r() * 6.28, s)); }
+      }
+    }
+    // 길가의 기둥: 북쪽은 높게, 남쪽은 시야를 가리지 않게 밑동만
+    const cols: THREE.Matrix4[][] = [[], [], []], ok = (x: number, z: number) => hf.pitAt(x, z) < 0.05 && hf.at(x, z) > -1 && hf.rockAt(x, z) < 0.3;
+    for (let x = 7; x < w; x += 13) for (const z of [3.2, d - 3.2]) {
+      const k = z < 5 ? (r() < 0.45 ? 0 : 1) : 2, px = x + (r() - 0.5) * 2;
+      if (!ok(px, z) || !ok(px + 1.4, z) || !ok(px - 1.4, z) || r() < 0.12) continue;
+      cols[k].push(trs(px, hf.at(px, z) - 0.1, z, r() * 6.28, 1, 0.9 + r() * 0.25, 1, (r() - 0.5) * 0.06));
+      if (k === 1 && r() < 0.6) cols[2].push(trs(px + 2.4, hf.at(px + 2.4, z + 1.6) + 0.5, z + 1.6, r() * 6.28, 0.9, 1.3, 0.9, 1.5)); // 쓰러진 토막
+    }
+    const stone = new THREE.MeshStandardMaterial({ color: 0x8f93a8, roughness: 0.85, vertexColors: true });
+    cols.forEach((l, i) => l.length && this.group.add(instanced(columnGeo(i), stone, l)));
+    for (let i = 0; i < 46; i++) {
+      const side = i % 4, t = r(), off = 12 + r() * 46, x = side < 2 ? t * (w + 60) - 30 : side === 2 ? -off : w + off, z = side === 0 ? -off : side === 1 ? d + off : t * (d + 40) - 20;
+      const s = 1.6 + r() * r() * 7, y = (side === 1 ? -14 : -7) - r() * 16;
+      pick(rocks).push(trs(x, y, z, r() * 6.28, s, s * (0.5 + r() * 0.4), s * (0.7 + r() * 0.5), (r() - 0.5) * 0.4));
+    }
+    this.group.add(voidSky(w, d));
   }
 
   private stone(x: number, z: number, s: number, r: () => number): THREE.Matrix4 { return trs(x, this.hf.at(x, z) - 0.05, z, r() * 6.28, s, s * (0.6 + r() * 0.6), s * (0.7 + r() * 0.5)); }
