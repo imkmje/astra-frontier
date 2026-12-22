@@ -11,9 +11,10 @@ import { rand } from '../engine/rng';
 import { spawnUnit } from '../engine/spawn';
 import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, SoundKind, UnitState, Vec2 } from '../engine/types';
 import { HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type HeroKey } from './heroes';
-import { BASE_NAME, baseStage, ARENA_MISSION, CORE_POS, FOUNTAIN_R, MAP_H, MAP_W } from './map';
+import { gearOf, itemById, nextBuy, priceOf, SELL, SLOTS, type Gear, type Item } from './items';
+import { BASE_NAME, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, CORE_POS, FOUNTAIN_R, MAP_H, MAP_W } from './map';
 
-export type Kind = 'hero' | 'melee' | 'ranged' | 'siege' | 'tower' | 'core' | 'wraith';
+export type Kind = 'hero' | 'melee' | 'ranged' | 'siege' | 'tower' | 'core' | 'wraith' | 'beast';
 
 /** 병력 하나에 딸린 아레나 정보 (uid 로 찾는다) */
 export interface UnitInfo {
@@ -28,6 +29,10 @@ export interface UnitInfo {
   tier?: number; ramp?: number; rampUid?: number;
   /** 병사가 나아갈 줄 (길 가운데에서 비켜선 만큼) */
   lane?: number;
+  /** 괴수: 자리 번호와 화난 상대 */
+  camp?: number; rage?: number | null;
+  /** 공격해서 드러나 있는 때까지 */
+  shownUntil?: number;
 }
 
 export interface HeroSt {
@@ -39,7 +44,15 @@ export interface HeroSt {
   ai: boolean;
   uid: number | null;
   level: number; xp: number;
-  gold: number; atkBuy: number; defBuy: number;
+  gold: number;
+  /** 산 아이템과 그 능력 합 */
+  items: string[]; gear: Gear;
+  /** 괴수를 잡아 얻은 힘이 끝나는 때 */
+  buffs: Record<CampKind, number>;
+  /** 귀환이 끝나는 때 (0 = 하지 않는 중) */
+  recallAt: number;
+  /** 수호 방벽이 켜진 끝 · 다시 켜질 수 있는 때, 연사 구동기가 센 평타 */
+  wardUntil: number; wardAt: number; volley: number;
   kills: number; deaths: number; assists: number; cs: number;
   dealt: number; taken: number;
   respawnAt: number; respawnFor: number;
@@ -50,7 +63,7 @@ export interface HeroSt {
   /** 나를 때린 적 영웅 → 때린 시각 (도움 판정) */
   hurtBy: Map<number, number>;
   lastHurt: number; lastHit: number;
-  brain: { mode: 'lane' | 'retreat'; think: number; strafe: number; dodge: number; castAt: number };
+  brain: { mode: 'lane' | 'retreat'; think: number; strafe: number; dodge: number; castAt: number; shop: boolean; hunt: number | null };
 }
 
 /** 효과(원작 모양)에 딸린 아레나 정보 */
@@ -77,14 +90,35 @@ export interface ArenaState {
   nextWave: number; wave: number;
   firstBlood: boolean;
   winner: Side | null;
+  /** 그 편 눈에 보이는 상대편·괴수 uid (0.1초마다 다시 살핀다) */
+  vis: Record<Side, Set<number>>; visAt: number;
+  camps: Array<{ left: number; at: number }>;
+  level: Level;
 }
+
+/** 난이도: 적 컴퓨터에게만 듣는다. think 생각 간격 · wait 스킬 뒤 쉬는 시간 배수 · dodge 바닥 예고를 피할 확률(0~10) · miss 조준 어긋남(px) · dmg 내 영웅이 받는 피해 */
+export type Level = 'easy' | 'normal' | 'hard';
+export const LEVELS: Record<Level, { name: string; note: string; think: number; wait: number; dodge: number; miss: number; brave: number; income: number; dmg: number }> = {
+  easy: { name: '쉬움', note: '적이 늦게 움직이고 자주 빗맞힙니다', think: 0.42, wait: 2.4, dodge: 2, miss: 110, brave: 1.25, income: 0.75, dmg: 0.8 },
+  normal: { name: '보통', note: '우리 편과 같은 솜씨입니다', think: 0.2, wait: 1, dodge: 6, miss: 36, brave: 1, income: 1, dmg: 1 },
+  hard: { name: '어려움', note: '적이 빠르게 피하고 정확히 맞힙니다', think: 0.12, wait: 0.6, dodge: 9, miss: 10, brave: 0.95, income: 1.15, dmg: 1 },
+};
 
 export const FALLEN_KEEP = 20;
 /** 경험치를 나눠 갖는 거리 */
 export const XP_RANGE = 640;
 export const xpNeed = (level: number): number => 80 + 44 * level;
-export const BUY_MAX = 6;
-export const buyCost = (n: number): number => 250 + 90 * n;
+/** 귀환에 걸리는 시간 */
+export const RECALL = 5;
+/** 보는 거리 · 풀숲에 숨은 적을 알아채는 거리 */
+export const SIGHT: Partial<Record<Kind, number>> = { hero: 640, melee: 400, ranged: 400, siege: 400, wraith: 300, tower: 520, core: 620 };
+export const BUSH_NEAR = 95;
+/** 괴수: 모습은 원작, 수치와 보상은 아레나 것 */
+export const BEASTS: Record<CampKind, { def: string; name: string; n: number; hp: number; hpMin: number; atk: number; cd: number; range: number; body: number; armor: number; xp: number; gold: number; first: number; again: number; lasts: number; buff: string }> = {
+  shell: { def: 'en_carapace', name: '갑각 수호충', n: 1, hp: 980, hpMin: 70, atk: 44, cd: 1.2, range: 48, body: 20, armor: 20, xp: 85, gold: 85, first: 40, again: 75, lasts: 70, buff: '방어력 +22' },
+  acid: { def: 'en_spitter', name: '산성 포자충', n: 2, hp: 500, hpMin: 36, atk: 26, cd: 1.3, range: 120, body: 15, armor: 8, xp: 42, gold: 42, first: 40, again: 75, lasts: 70, buff: '공격력과 스킬 피해 +10%' },
+  giant: { def: 'cd_maw', name: '대턱 거수', n: 1, hp: 4300, hpMin: 330, atk: 118, cd: 1.5, range: 70, body: 34, armor: 34, xp: 130, gold: 130, first: 240, again: 180, lasts: 90, buff: '우리 편 모두 공격력과 스킬 피해 +12%, 새 병사 강화' },
+};
 
 export const other = (s: Side): Side => (s === 'player' ? 'enemy' : 'player');
 export const d2 = (a: Vec2, b: Vec2): number => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
@@ -102,10 +136,36 @@ export const heroOf = (a: ArenaState, u: UnitState): HeroSt | null => {
   const i = a.info.get(u.uid);
   return i?.kind === 'hero' && i.hero !== null ? a.heroes[i.hero] : null;
 };
-/** 그 편의 살아 있는 것 모두 (핵 포함) */
+/** 그 편의 살아 있는 것 모두 (핵 포함). 괴수는 어느 편도 아니다 */
 export function* living(a: ArenaState, side: Side): Generator<UnitState> {
-  for (const u of a.b.units) if (u.side === side && u.hp > 0) yield u;
+  for (const u of a.b.units) if (u.side === side && u.hp > 0 && a.info.get(u.uid)?.kind !== 'beast') yield u;
   if (a.cores[side].hp > 0) yield a.cores[side];
+}
+/** 그 편이 때릴 수 있는 것: 상대편과 괴수 */
+export function* preyOf(a: ArenaState, side: Side): Generator<UnitState> {
+  yield* living(a, other(side));
+  for (const u of a.b.units) if (u.hp > 0 && a.info.get(u.uid)?.kind === 'beast') yield u;
+}
+const solidKind = (k?: Kind) => k === 'tower' || k === 'core';
+/** 그 편 눈에 보이나. 건물은 늘 보인다 */
+export const seen = (a: ArenaState, side: Side, u: UnitState): boolean => {
+  const k = a.info.get(u.uid)?.kind;
+  return (u.side === side && k !== 'beast') || solidKind(k) || a.vis[side].has(u.uid);
+};
+export function look(a: ArenaState): void {
+  a.visAt = a.b.time + 0.1;
+  for (const side of ['player', 'enemy'] as const) {
+    const out = new Set<number>(), eyes = [...living(a, side)];
+    for (const t of preyOf(a, side)) {
+      const i = a.info.get(t.uid)!; if (solidKind(i.kind)) continue;
+      const bush = i.kind === 'beast' || (i.shownUntil ?? 0) > a.b.time ? -1 : bushAt(t.pos);
+      for (const e of eyes) {
+        const r = SIGHT[a.info.get(e.uid)!.kind] ?? 300, d = d2(e.pos, t.pos);
+        if (d < r * r && (bush < 0 || d < BUSH_NEAR ** 2 || bushAt(e.pos) === bush)) { out.add(t.uid); break; }
+      }
+    }
+    a.vis[side] = out;
+  }
 }
 export const towersOf = (a: ArenaState, side: Side): UnitState[] =>
   a.b.units.filter((u) => u.side === side && u.hp > 0 && a.info.get(u.uid)?.kind === 'tower');
@@ -124,10 +184,12 @@ export function guarded(a: ArenaState, u: UnitState): boolean {
 
 /* ───────────── 능력치 ───────────── */
 
-export const heroHp = (h: HeroSt): number => Math.round((h.def.hp + h.def.hpUp * (h.level - 1)) * (1 + 0.06 * h.defBuy));
-export const heroAtk = (h: HeroSt): number => (h.def.atk + h.def.atkUp * (h.level - 1)) * (1 + 0.07 * h.atkBuy);
-export const heroArmor = (h: HeroSt): number => h.def.armor + h.def.armorUp * (h.level - 1) + 5 * h.defBuy;
-export const skillMul = (h: HeroSt): number => (1 + 0.1 * (h.level - 1)) * (1 + 0.06 * h.atkBuy);
+/** 괴수에게서 얻은 공격 힘 */
+const rush = (h: HeroSt): number => 1 + (h.buffs.acid ? 0.1 : 0) + (h.buffs.giant ? 0.12 : 0);
+export const heroHp = (h: HeroSt): number => Math.round((h.def.hp + h.def.hpUp * (h.level - 1)) + h.gear.hp);
+export const heroAtk = (h: HeroSt): number => (h.def.atk + h.def.atkUp * (h.level - 1) + h.gear.atk) * rush(h);
+export const heroArmor = (h: HeroSt): number => h.def.armor + h.def.armorUp * (h.level - 1) + h.gear.armor + (h.buffs.shell ? 22 : 0);
+export const skillMul = (h: HeroSt): number => (1 + 0.1 * (h.level - 1)) * (1 + h.gear.power) * rush(h);
 export const skillOpen = (h: HeroSt, i: number): boolean => h.level >= UNLOCK[i];
 
 /** 레벨·강화가 바뀌면 몸의 수치를 다시 적는다. 늘어난 최대 체력만큼은 바로 찬다 */
@@ -136,7 +198,7 @@ export function refreshHero(a: ArenaState, h: HeroSt): void {
   if (u) {
     const max = heroHp(h);
     u.hp = Math.min(max, u.hp + Math.max(0, max - u.stats.maxHp));
-    u.stats = { ...u.stats, maxHp: max, attackDamage: heroAtk(h) };
+    u.stats = { ...u.stats, maxHp: max, attackDamage: heroAtk(h), moveSpeed: h.def.speed + h.gear.speed, attackCooldown: h.def.atkCd / (1 + h.gear.aspd) };
     const i = a.info.get(u.uid);
     if (i) i.armor = heroArmor(h);
   }
@@ -158,13 +220,30 @@ export function give(a: ArenaState, h: HeroSt, xp: number, gold: number): void {
   if (h.level >= MAX_LEVEL) h.xp = 0;
 }
 
-export function buy(a: ArenaState, h: HeroSt, what: 'atk' | 'def'): boolean {
-  const n = what === 'atk' ? h.atkBuy : h.defBuy;
-  if (n >= BUY_MAX || h.gold < buyCost(n) || a.winner) return false;
-  h.gold -= buyCost(n);
-  if (what === 'atk') h.atkBuy++; else h.defBuy++;
-  refreshHero(a, h);
+/** 살 수 있는 곳인가: 본진 샘이거나, 쓰러져 기다리는 동안 */
+export const canShop = (a: ArenaState, h: HeroSt): boolean => !a.winner && (h.uid === null || atFountain(a, h));
+/** 아이템을 산다. 가진 재료는 값에서 빼고 그 자리에 들어간다 */
+export function buy(a: ArenaState, h: HeroSt, item: Item): boolean {
+  if (!canShop(a, h)) return false;
+  const { cost, uses } = priceOf(h.items, item);
+  if (h.gold < cost || h.items.length - uses.length >= SLOTS || (item.from && h.items.includes(item.id))) return false;
+  h.gold -= cost;
+  for (const id of uses) h.items.splice(h.items.indexOf(id), 1);
+  h.items.push(item.id);
+  regear(a, h);
   return true;
+}
+export function sell(a: ArenaState, h: HeroSt, slot: number): boolean {
+  const it = itemById.get(h.items[slot] ?? '');
+  if (!it || !canShop(a, h)) return false;
+  h.items.splice(slot, 1); h.gold += Math.round(it.cost * SELL);
+  regear(a, h);
+  return true;
+}
+function regear(a: ArenaState, h: HeroSt): void { h.gear = gearOf(h.items); refreshHero(a, h); }
+/** 컴퓨터: 돈이 닿는 만큼 추천대로 산다 */
+export function autoBuy(a: ArenaState, h: HeroSt): void {
+  for (let k = 0; k < 8; k++) { const it = nextBuy(h.def.key, h.items, h.gold); if (!it || !buy(a, h, it)) return; }
 }
 
 export function say(a: ArenaState, text: string, side: Side | null): void {
@@ -176,10 +255,33 @@ function pop(a: ArenaState, pos: Vec2, text: string, tone: Popup['tone'], big = 
   a.popups.push({ pos: { x: pos.x + (rand(a.b) - 0.5) * 26, y: pos.y }, text, tone, at: a.b.time, big });
 }
 
-/** 3분이 지나면 건물이 갈수록 물러진다: 판이 끝없이 늘어지지 않게 (1분마다 +35%) */
-export const siegeTime = (t: number): number => 1 + 0.35 * Math.max(0, t / 60 - 3);
+/** 3분이 지나면 건물이 갈수록 물러진다: 판이 끝없이 늘어지지 않게 (1분마다 +50%) */
+export const siegeTime = (t: number): number => 1 + 0.5 * Math.max(0, t / 60 - 3);
 
 /* ───────────── 피해와 처치 ───────────── */
+
+/** 귀환을 시작한다. 싸우는 중이거나 이미 본진이면 못 한다 */
+export function recall(a: ArenaState, h: HeroSt): boolean {
+  const u = bodyOf(a, h);
+  if (!u || a.winner || h.recallAt || stunned(a, u) || inSky(a, u) || atFountain(a, h) || a.b.time - h.lastHurt < 1) return false;
+  h.recallAt = a.b.time + RECALL; h.attack = false;
+  return true;
+}
+/** 괴수의 힘과 귀환을 시간에 맞춰 챙긴다 */
+export function tend(a: ArenaState, h: HeroSt): void {
+  const now = a.b.time; let off = false;
+  for (const k of ['shell', 'acid', 'giant'] as const) if (h.buffs[k] && now >= h.buffs[k]) { h.buffs[k] = 0; off = true; }
+  if (off) refreshHero(a, h);
+  const u = bodyOf(a, h);
+  if (!h.recallAt) return;
+  if (!u || stunned(a, u) || h.attack || Math.hypot(h.move.x, h.move.y) > 0.08) { h.recallAt = 0; return; }
+  if (rand(a.b) < 0.25) emit(a.b, 'ember', u.pos, h.def.color, { count: 2, speed: 40, life: 0.7, size: 2.4 });
+  if (now < h.recallAt) return;
+  h.recallAt = 0;
+  emit(a.b, 'ring', u.pos, h.def.color, { life: 0.7, size: 70 });
+  const c = CORE_POS[h.side]; u.pos = { x: c.x + (h.side === 'player' ? 1 : -1) * 120, y: c.y + (h.id % 3 - 1) * 70 };
+  emit(a.b, 'ring', u.pos, h.def.color, { life: 0.8, size: 70 });
+}
 
 export interface HitFrom { hero: number | null; uid: number | null; basic?: boolean; pos?: Vec2 }
 
@@ -188,8 +290,11 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   if (t.hp <= 0 || !i || a.winner || guarded(a, t)) return 0;
   const src = from.hero !== null ? a.heroes[from.hero] : null;
   const who = i.kind === 'hero' && i.hero !== null ? a.heroes[i.hero] : null;
-  let dmg = raw * (100 / (100 + i.armor));
+  let dmg = raw * (100 / (100 + i.armor * (1 - (src?.gear.pen ?? 0))));
   if (who) {
+    if (b.time < who.wardUntil) dmg *= 0.6;
+    if (who.me && !who.ai && (src || from.uid !== null)) dmg *= LEVELS[a.level].dmg;
+    if (src && from.basic && src.items.includes('starblade') && t.hp < t.stats.maxHp * 0.4) dmg *= 1.25;
     if (b.time < who.spinUntil) dmg *= 0.75;
     if (b.time < who.brandUntil) dmg *= 0.8;
   }
@@ -208,7 +313,9 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   t.hitFlash = 0.12;
   t.hurtAt = b.time;
   if (who) {
-    who.lastHurt = b.time; who.taken += dmg;
+    who.lastHurt = b.time; who.taken += dmg; who.recallAt = 0;
+    if (t.hp > 0 && t.hp < t.stats.maxHp * 0.35 && b.time >= who.wardAt && who.items.includes('bulwark')) { who.wardUntil = b.time + 4; who.wardAt = b.time + 60; emit(b, 'ring', t.pos, '#8fd0ff', { life: 0.8, size: 60 }); }
+    if (src && from.basic && who.items.includes('thornmail')) { const s = bodyOf(a, src); if (s) hurt(a, s, dmg * 0.2, { hero: who.id, uid: t.uid }); }
     if (src) { who.hurtBy.set(src.id, b.time); if (src.uid !== null) a.aggro.set(src.uid, b.time); }
   }
   if (src) {
@@ -216,13 +323,14 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     if (who) src.lastHit = b.time;
     const sb = bodyOf(a, src);
     if (sb && i.kind !== 'tower' && i.kind !== 'core') {
-      const back = (b.time < src.brandUntil ? 0.3 : 0) + (from.basic || src.def.lifesteal ? src.def.lifesteal : 0);
+      const back = (b.time < src.brandUntil ? 0.3 : 0) + src.def.lifesteal + (from.basic ? src.gear.steal : 0);
       if (back > 0) sb.hp = Math.min(sb.stats.maxHp, sb.hp + dmg * back * (who ? 1 : 0.6));
     }
   }
   // 스킬로 병사를 쓸어 담을 때는 숫자를 띄우지 않는다 (한꺼번에 몰려 정작 영웅 피해가 안 보인다)
   if (src?.me && dmg >= 1 && (who || from.basic)) pop(a, t.pos, String(Math.round(dmg)), 'deal', dmg >= 90);
   else if (who?.me && dmg >= 1) pop(a, t.pos, String(Math.round(dmg)), 'take', dmg >= 90);
+  if (i.kind === 'beast' && from.uid !== null) i.rage ??= from.uid;
   if (i.kind === 'core') { const p = b.points[t.side === 'player' ? 'coreBlue' : 'coreRed']; p.hp = t.hp; p.hitFlash = 0.12; sound(b, 'baseHit', t.pos); }
   if (i.kind === 'core' || i.kind === 'tower') baseBreak(a, t, stage, i.kind === 'core');
   if (t.hp <= 0) fell(a, t, i, src, from);
@@ -243,6 +351,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   const b = a.b, foes = a.heroes.filter((h) => h.side !== t.side);
   deathFx(b, t.pos, t.radius, i.kind === 'hero' && i.hero !== null ? a.heroes[i.hero].def.color : '#c9c2b2', unitById.get(t.defId));
   if (i.kind === 'wraith') return;
+  if (i.kind === 'beast') { slain(a, t, i, src); return; }
   if (i.kind === 'melee' || i.kind === 'ranged' || i.kind === 'siege') {
     a.fallen.push({ pos: { ...t.pos }, at: b.time });
     const near = foes.filter((h) => { const u = bodyOf(a, h); return u && d2(u.pos, t.pos) < XP_RANGE * XP_RANGE; });
@@ -270,6 +379,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   v.deaths++; v.uid = null;
   v.respawnFor = 6 + v.level * 2.2 + Math.min(12, b.time / 60);
   v.respawnAt = b.time + v.respawnFor;
+  v.recallAt = v.wardUntil = 0; v.buffs = { shell: 0, acid: 0, giant: 0 };
   v.spinUntil = v.brandUntil = v.beamUntil = v.skyUntil = 0;
   // 막타가 병사·포탑이어도 방금 때린 적 영웅이 있으면 그 영웅의 처치로 친다
   const recent = [...v.hurtBy].filter(([, at]) => b.time - at < 8).sort((p, q) => q[1] - p[1]);
@@ -286,6 +396,22 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   } else say(a, `${tag(v)} 쓰러짐${from.uid !== null && a.info.get(from.uid)?.kind === 'tower' ? ' (포탑)' : ''}`, other(v.side));
   sound(b, v.side === 'enemy' ? 'captureWin' : 'captureLose');
 }
+/** 괴수를 잡았다: 잡은 영웅이 보상을, 거수는 온 편이 */
+function slain(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null): void {
+  const c = a.camps[i.camp ?? 0], kind = CAMPS[i.camp ?? 0].kind, B = BEASTS[kind];
+  if (--c.left <= 0) c.at = a.b.time + B.again;
+  if (!src) return;
+  const team = a.heroes.filter((h) => h.side === src.side);
+  if (kind === 'giant') { for (const h of team) give(a, h, i.xp, i.gold); say(a, `${src.side === 'player' ? '우리 편이' : '적이'} ${B.name}를 쓰러뜨렸습니다`, src.side); sound(a.b, src.side === 'player' ? 'captureWin' : 'captureLose'); explosionFx(a.b, t.pos, 140, '#c79bff'); }
+  else {
+    give(a, src, i.xp, i.gold);
+    // 곁에서 거든 우리 편도 경험치를 조금 얻는다
+    for (const h of team) { const u = h !== src && bodyOf(a, h); if (u && d2(u.pos, t.pos) < 400 ** 2) give(a, h, i.xp * 0.4, 0); }
+  }
+  if (src.me) pop(a, t.pos, `+${i.gold}`, 'gold', kind === 'giant');
+  if (c.left > 0) return;
+  for (const h of kind === 'giant' ? team : [src]) if (h.uid !== null) { h.buffs[kind] = a.b.time + B.lasts; refreshHero(a, h); }
+}
 export const tag = (h: HeroSt): string => (h.me ? `${h.def.name}(나)` : h.side === 'player' ? h.def.name : `적 ${h.def.name}`);
 
 export function slow(a: ArenaState, u: UnitState, by: number, sec: number): void {
@@ -298,7 +424,7 @@ export function slow(a: ArenaState, u: UnitState, by: number, sec: number): void
 
 function blast(a: ArenaState, side: Side, pos: Vec2, r: number, dmg: number, from: HitFrom, each?: (u: UnitState) => void): number {
   let n = 0;
-  for (const u of [...living(a, other(side))]) {
+  for (const u of [...preyOf(a, side)]) {
     if (d2(u.pos, pos) > (r + u.radius) ** 2) continue;
     hurt(a, u, dmg, from); n++;
     if (u.hp > 0) each?.(u);
@@ -318,12 +444,15 @@ const SHOT: Record<string, SoundKind> = {
 /** 휘두르거나 쏜다. 쏠 수 없으면 false */
 export function strike(a: ArenaState, u: UnitState, t: UnitState): boolean {
   const def = unitById.get(u.defId), b = a.b, i = a.info.get(u.uid);
-  if (!def || !i || u.cooldown > 0 || stunned(a, u) || inSky(a, u) || guarded(a, t) || !inReach(u, t)) return false;
+  if (!def || !i || u.cooldown > 0 || stunned(a, u) || inSky(a, u) || guarded(a, t) || (i.kind !== 'beast' && !seen(a, u.side, t)) || !inReach(u, t)) return false;
   const dir = Math.atan2(t.pos.y - u.pos.y, t.pos.x - u.pos.x);
   u.facing = u.turretAngle = dir;
   u.cooldown = u.stats.attackCooldown;
   u.recoil = 1; u.targetUid = t.uid;
+  i.shownUntil = b.time + 1.5;
   let dmg = u.stats.attackDamage;
+  const me = i.kind === 'hero' && i.hero !== null ? a.heroes[i.hero] : null;
+  if (me?.items.includes('repeater') && ++me.volley % 4 === 0) dmg += 70;
   if (i.kind === 'tower') {
     // 포탑: 같은 상대를 이어 때릴수록 아프다
     i.ramp = i.rampUid === t.uid ? Math.min(4, (i.ramp ?? 0) + 1) : 0; i.rampUid = t.uid;
@@ -359,7 +488,7 @@ export function updateSwings(a: ArenaState): void {
     const tip = { x: u.pos.x + Math.cos(u.facing) * u.stats.attackRange * 0.8, y: u.pos.y + Math.sin(u.facing) * u.stats.attackRange * 0.8 };
     // 벨로의 평타는 앞쪽 반원을 휩쓴다: 노린 적은 온전히, 곁의 적은 절반
     if (i.kind === 'hero') {
-      for (const e of [...living(a, other(u.side))]) {
+      for (const e of [...preyOf(a, u.side)]) {
         if (e === t) continue;
         const da = Math.atan2(e.pos.y - u.pos.y, e.pos.x - u.pos.x) - u.facing;
         if (d2(e.pos, u.pos) < (u.stats.attackRange + 24 + e.radius) ** 2 && Math.cos(da) > 0.3) hurt(a, e, w.dmg * 0.5, src);
@@ -392,7 +521,7 @@ export function updateShots(a: ArenaState, dt: number): void {
     const i = a.info.get(p.ownerUid), src: HitFrom = { hero: i?.hero ?? null, uid: p.ownerUid, basic: true };
     const splash = i?.splash ?? 0;
     if (t) { hurt(a, t, p.damage, src); hitSound(b, undefined, p.def.style, unitById.get(t.defId) ?? 'metal', t.pos, p.damage); }
-    if (splash > 0) for (const e of [...living(a, other(p.side))]) if (e !== t && d2(e.pos, p.pos) < (splash + e.radius) ** 2) hurt(a, e, p.damage * 0.5, src);
+    if (splash > 0) for (const e of [...preyOf(a, p.side)]) if (e !== t && d2(e.pos, p.pos) < (splash + e.radius) ** 2) hurt(a, e, p.damage * 0.5, src);
     hitFx(b, p.pos, p.def.color ?? '#ffe0a0', splash > 0);
     if (p.def.style === 'beam' || p.def.style === 'rail') { p.fade = 0.14; keep.push(p); }
   }
@@ -441,7 +570,8 @@ export function cast(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   const dir = Math.atan2(dy, dx), far = Math.min(len, sk.range);
   const p = { x: u.pos.x + Math.cos(dir) * far, y: u.pos.y + Math.sin(dir) * far };
   if (sk.aim !== 'self') u.facing = u.turretAngle = dir;
-  h.cds[i] = sk.cd;
+  h.cds[i] = sk.cd * (1 - h.gear.haste);
+  h.recallAt = 0; a.info.get(u.uid)!.shownUntil = b.time + 1.5;
   u.cast = { id: i === 3 ? 'ult' : sk.icon, at: b.time };
   if (i === 3) { sound(b, 'ult'); say(a, `${tag(h)}: ${sk.name}`, h.side); } else sound(b, 'skill', u.pos);
   switch (sk.id) {
@@ -529,7 +659,7 @@ export function updateFx(a: ArenaState, dt: number): void {
       const cx = Math.cos(e.dir), cy = Math.sin(e.dir), wave = !!k.wave;
       const tick = !wave && e.elapsed >= x.next;
       if (tick) x.next += 0.2;
-      if (wave || tick) for (const u of [...living(a, other(e.side))]) {
+      if (wave || tick) for (const u of [...preyOf(a, e.side)]) {
         const rx = u.pos.x - e.pos.x, ry = u.pos.y - e.pos.y, along = rx * cx + ry * cy, side = Math.abs(ry * cx - rx * cy);
         const lim = wave ? k.length * Math.min(1, e.elapsed / k.duration) : k.length;
         if (along < -u.radius || along > lim + u.radius || side > k.width / 2 + u.radius || (wave && x.hit.has(u.uid))) continue;
@@ -568,7 +698,7 @@ export function spawnHero(a: ArenaState, h: HeroSt): void {
 
 export const atFountain = (a: ArenaState, h: HeroSt): boolean => { const u = bodyOf(a, h); return !!u && d2(u.pos, CORE_POS[h.side]) < FOUNTAIN_R ** 2; };
 export const newHero = (id: number, key: HeroKey, side: Side, me: boolean, ai: boolean): HeroSt => ({
-  id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, gold: 0, atkBuy: 0, defBuy: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
+  id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, gold: 300, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
   respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0,
-  hurtBy: new Map(), lastHurt: -99, lastHit: -99, brain: { mode: 'lane', think: 0, strafe: 1, dodge: 0, castAt: 0 },
+  hurtBy: new Map(), lastHurt: -99, lastHit: -99, brain: { mode: 'lane', think: 0, strafe: 1, dodge: 0, castAt: 0, shop: false, hunt: null },
 });

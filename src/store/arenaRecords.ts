@@ -10,7 +10,7 @@ export const ARENA_LOG_MAX = 300;
 export function sanitizeArenaLog(v: unknown): ArenaLog[] {
   if (!Array.isArray(v)) return [];
   const ok = (l: any): l is ArenaLog => !!l && typeof l === 'object' && ['at', 'm', 'c'].every((k) => typeof l[k] === 'string' && l[k])
-    && typeof l.w === 'boolean' && ['t', 'k', 'd', 's', 'l'].every((k) => typeof l[k] === 'number' && Number.isFinite(l[k]) && l[k] >= 0);
+    && typeof l.w === 'boolean' && ['t', 'k', 'd', 's', 'l'].every((k) => typeof l[k] === 'number' && Number.isFinite(l[k]) && l[k] >= 0) && (l.g === undefined || ['easy', 'normal', 'hard'].includes(l.g));
   return mergeArenaLogs(v.filter(ok));
 }
 

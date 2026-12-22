@@ -4,31 +4,31 @@ import { updateParticles } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
 import type { Side, UnitState, Vec2 } from '../engine/types';
 import { HERO_KEYS, type HeroKey } from './heroes';
-import { ARENA_MISSION, BASE_NAME, CORE_POS, CORE_RADIUS, LANE_Y, MAP_H, MAP_W, TOWER_POS, dirOf } from './map';
+import { ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, LANE_Y, MAP_H, MAP_W, TOWER_POS, dirOf } from './map';
 import { pickTarget, think } from './ai';
 import {
-  FALLEN_KEEP, addUnit, atFountain, bodyOf, d2, dist, give, guarded, heroOf, inReach, inSky, kindOf, living, newHero, other, say, spawnHero, strike, stunned, unitOf, updateFx, updateShots, updateSwings,
-  type ArenaState, type Kind, type UnitInfo,
+  BEASTS, FALLEN_KEEP, LEVELS, addUnit, atFountain, look, seen, tend, autoBuy, bodyOf, d2, dist, give, guarded, heroOf, inReach, inSky, kindOf, living, newHero, other, say, spawnHero, strike, stunned, unitOf, updateFx, updateShots, updateSwings,
+  type ArenaState, type Level, type Kind, type UnitInfo,
 } from './rules';
 
 export { STEP };
 export const THEME = { player: '#3fb4ff', enemy: '#ff5a3c' };
-const WAVE_FIRST = 6;
-const WAVE_EVERY = 26;
+export const WAVE_FIRST = 6;
+export const WAVE_EVERY = 26;
 const SIDES: Side[] = ['player', 'enemy'];
 
 /** 병사: 모습은 원작 병력, 수치는 양쪽이 똑같다 */
-const TROOPS: Record<'melee' | 'ranged' | 'siege', { def: Record<Side, string>; hp: number; atk: number; cd: number; range: number; speed: number; body: number; armor: number; xp: number; gold: number; splash: number }> = {
+export const TROOPS: Record<'melee' | 'ranged' | 'siege', { def: Record<Side, string>; hp: number; atk: number; cd: number; range: number; speed: number; body: number; armor: number; xp: number; gold: number; splash: number }> = {
   melee: { def: { player: 'lgn_bulwarkGuard', enemy: 'ug_shield' }, hp: 440, atk: 15, cd: 1, range: 46, speed: 84, body: 12, armor: 10, xp: 24, gold: 22, splash: 0 },
   ranged: { def: { player: 'v07_shockRifleman', enemy: 'ug_guard' }, hp: 290, atk: 21, cd: 1.1, range: 165, speed: 84, body: 10, armor: 0, xp: 20, gold: 18, splash: 0 },
   siege: { def: { player: 'icl_siegeWalker', enemy: 'ug_lancer' }, hp: 900, atk: 42, cd: 1.9, range: 215, speed: 78, body: 17, armor: 22, xp: 46, gold: 48, splash: 40 },
 };
 /** 포탑 모습: 멀리서도 편이 갈리게 서로 다른 것을 쓴다 */
 const TOWER_LOOK: Record<Side, string> = { player: 'df_turret', enemy: 'un_deckBattery' };
-const TOWER = { hp: 2100, atk: 125, cd: 0.95, range: 255, body: 26 };
-const CORE = { hp: 3800, atk: 120, cd: 1.1, range: 250 };
+export const TOWER = { hp: 2100, atk: 125, cd: 0.95, range: 255, body: 26 };
+export const CORE = { hp: 3800, atk: 120, cd: 1.1, range: 250 };
 
-export interface ArenaSetup { hero: HeroKey; seed?: number; /** 시험용: 내 영웅도 컴퓨터가 움직인다 */ auto?: boolean }
+export interface ArenaSetup { hero: HeroKey; seed?: number; /** 시험용: 내 영웅도 컴퓨터가 움직인다 */ auto?: boolean; level?: Level; /** 모의전용: 양쪽 구성을 따로 정한다 */ teams?: Record<Side, HeroKey[]> }
 
 export function createArena(setup: ArenaSetup): ArenaState {
   const { state: b, ctx } = createBattle({ mission: ARENA_MISSION, loadout: { mainCommanderId: setup.hero, deputyId: '' }, theme: THEME, seed: setup.seed } as Parameters<typeof createBattle>[0]);
@@ -36,10 +36,11 @@ export function createArena(setup: ArenaSetup): ArenaState {
   b.units = []; b.skills = []; b.radio = []; b.sounds = []; b.buildable = [];
   b.modifiers = { player: [], allyAI: [], enemyAI: [], defense: [] };
   b.ult = undefined;
-  const a = { b, ctx, heroes: [], info: new Map(), fx: new Map(), swings: [], aggro: new Map(), fallen: [], popups: [], feed: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null } as unknown as ArenaState;
+  const a = { b, ctx, heroes: [], info: new Map(), fx: new Map(), swings: [], aggro: new Map(), fallen: [], popups: [], feed: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
   const rest = HERO_KEYS.filter((k) => k !== setup.hero);
-  a.heroes = [setup.hero, ...rest].map((k, i) => newHero(i, k, 'player', i === 0, i > 0 || !!setup.auto))
-    .concat([setup.hero, ...rest].map((k, i) => newHero(i + 3, k, 'enemy', false, true)));
+  const team = (s: Side) => setup.teams?.[s] ?? [setup.hero, ...rest];
+  a.heroes = team('player').map((k, i) => newHero(i, k, 'player', i === 0, i > 0 || !!setup.auto))
+    .concat(team('enemy').map((k, i) => newHero(i + 3, k, 'enemy', false, true)));
   const cores = {} as ArenaState['cores'];
   for (const side of SIDES) {
     const ctl = side === 'player' ? 'defense' as const : 'enemyAI' as const;
@@ -55,6 +56,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   }
   a.cores = cores;
   for (const h of a.heroes) spawnHero(a, h);
+  look(a);
   say(a, `${BASE_NAME.enemy}을 무너뜨리면 승리합니다`, null);
   return a;
 }
@@ -66,12 +68,13 @@ function spawnWave(a: ArenaState): void {
   for (const side of SIDES) {
     // 적 포탑을 무너뜨린 쪽은 병사가 25%씩 세진다: 앞선 쪽이 판을 끝낼 수 있게
     const edge = 1 + 0.25 * (2 - towersLeft(a, other(side)));
+    const might = a.heroes.some((h) => h.side === side && h.buffs.giant) ? 1.35 : 1; // 거수의 힘
     list.forEach((k, i) => {
       const t = TROOPS[k], col = k === 'melee' ? 0 : k === 'ranged' ? 1 : 2, row = k === 'siege' ? 0 : (i % 3) - 1;
       const lane = row * 46;
       const info: UnitInfo = { kind: k, hero: null, armor: t.armor, xp: t.xp, gold: t.gold, splash: t.splash, lane };
       addUnit(a, t.def[side], side, side === 'player' ? 'allyAI' : 'enemyAI', { x: CORE_POS[side].x + dirOf(side) * (150 - col * 46), y: LANE_Y + lane }, info,
-        { hp: t.hp * grow * edge, atk: t.atk * grow * edge, cd: t.cd, range: t.range, speed: t.speed, body: t.body });
+        { hp: t.hp * grow * edge * might, atk: t.atk * grow * edge * might, cd: t.cd, range: t.range, speed: t.speed, body: t.body });
     });
   }
 }
@@ -121,6 +124,7 @@ function heroStep(a: ArenaState, u: UnitState, dt: number): void {
   if (!h) return;
   u.vel.x = u.vel.y = 0;
   if (stunned(a, u) || inSky(a, u) || a.winner) return;
+  if (h.recallAt) { u.turretAngle = u.facing; return; }
   let mx = h.move.x, my = h.move.y;
   const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
   const still = l < 0.08;
@@ -142,20 +146,55 @@ function heroStep(a: ArenaState, u: UnitState, dt: number): void {
   if (!hitting) u.turretAngle = u.facing;
 }
 
+/** 괴수가 나올 때가 되면 자리에 세운다 */
+function camps(a: ArenaState): void {
+  a.camps.forEach((c, n) => {
+    if (c.left > 0 || a.b.time < c.at) return;
+    const { kind, pos } = CAMPS[n], B = BEASTS[kind], min = a.b.time / 60;
+    c.left = B.n;
+    for (let k = 0; k < B.n; k++) {
+      const u = addUnit(a, B.def, 'enemy', 'enemyAI', { x: pos.x + (k - (B.n - 1) / 2) * 56, y: pos.y }, { kind: 'beast', hero: null, armor: B.armor, xp: B.xp, gold: B.gold, splash: 0, camp: n, rage: null },
+        { hp: B.hp + B.hpMin * min, atk: B.atk * (1 + 0.05 * min), cd: B.cd, range: B.range, speed: 110, body: B.body });
+      u.facing = u.turretAngle = Math.PI / 2;
+    }
+    if (kind === 'giant') say(a, `${B.name}가 나타났습니다`, null);
+  });
+}
+/** 괴수: 맞기 전에는 가만있고, 자리에서 멀어지면 돌아가 회복한다 */
+function beastStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
+  u.vel.x = u.vel.y = 0;
+  if (stunned(a, u) || a.winner) return;
+  const home = CAMPS[i.camp!].pos, off = dist(u.pos, home), sp = speedOf(a, u);
+  let t = unitOf(a, i.rage ?? null);
+  if (t && (off > 230 || dist(t.pos, home) > 380 || inSky(a, t))) t = null;
+  // 때리던 상대가 달아나면 곁의 다른 영웅에게
+  if (!t && i.rage != null) for (const h of a.heroes) { const e = bodyOf(a, h); if (e && off < 230 && dist(e.pos, u.pos) < 170 && !inSky(a, e)) { t = e; break; } }
+  i.rage = t?.uid ?? null;
+  if (t) {
+    for (const e of a.b.units) { const j = a.info.get(e.uid); if (j?.kind === 'beast' && j.camp === i.camp) j.rage ??= t.uid; }
+    if (inReach(u, t)) { strike(a, u, t); u.turretAngle = u.facing = turn(u.facing, Math.atan2(t.pos.y - u.pos.y, t.pos.x - u.pos.x), 10 * dt); return; }
+    const d = dist(t.pos, u.pos); walk(u, (t.pos.x - u.pos.x) / d * sp, (t.pos.y - u.pos.y) / d * sp, dt);
+  } else {
+    u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * 0.12 * dt);
+    if (off > 40) walk(u, (home.x - u.pos.x) / off * sp * 1.4, (home.y - u.pos.y) / off * sp * 1.4, dt);
+  }
+  if (u.vel.x || u.vel.y) u.turretAngle = u.facing = turn(u.facing, Math.atan2(u.vel.y, u.vel.x), 10 * dt);
+}
+
 function troopStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
   const b = a.b, dir = dirOf(u.side);
   u.vel.x = u.vel.y = 0;
   if (stunned(a, u) || a.winner) return;
   let t = unitOf(a, u.targetUid);
   const see = Math.max(230, u.stats.attackRange + 60);
-  if (t && (guarded(a, t) || dist(t.pos, u.pos) > see + 90 + t.radius)) t = null;
+  if (t && (guarded(a, t) || !seen(a, u.side, t) || dist(t.pos, u.pos) > see + 90 + t.radius)) t = null;
   if (!t || b.time >= u.retargetAt) {
     u.retargetAt = b.time + 0.5;
     // 가까운 병사 → 영웅 → 건물. 붙잡고 있던 상대가 닿는 거리면 그대로
     if (!t || !inReach(u, t)) {
       let best: UnitState | null = null, score = Infinity;
       for (const e of living(a, other(u.side))) {
-        if (guarded(a, e)) continue;
+        if (guarded(a, e) || !seen(a, u.side, e)) continue;
         const d = dist(e.pos, u.pos) - e.radius; if (d > see) continue;
         const k = kindOf(a, e), s = d + (k === 'hero' ? 90 : solid(k) ? 60 : 0);
         if (s < score) { score = s; best = e; }
@@ -179,17 +218,17 @@ function troopStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
 function towerStep(a: ArenaState, u: UnitState): void {
   if (a.winner) return;
   const b = a.b, now = unitOf(a, u.targetUid);
-  let t = now && inReach(u, now) && !guarded(a, now) ? now : null;
+  let t = now && inReach(u, now) && !guarded(a, now) && seen(a, u.side, now) ? now : null;
   let bully: UnitState | null = null;
   for (const e of living(a, other(u.side))) {
-    if (!inReach(u, e) || kindOf(a, e) !== 'hero' || guarded(a, e)) continue;
+    if (!inReach(u, e) || kindOf(a, e) !== 'hero' || guarded(a, e) || !seen(a, u.side, e)) continue;
     if (b.time - (a.aggro.get(e.uid) ?? -99) < 1.2) { bully = e; break; }
   }
   if (bully && (!t || kindOf(a, t) !== 'hero')) t = bully;
   if (!t) {
     let score = Infinity;
     for (const e of living(a, other(u.side))) {
-      if (!inReach(u, e) || guarded(a, e)) continue;
+      if (!inReach(u, e) || guarded(a, e) || !seen(a, u.side, e)) continue;
       const s = dist(e.pos, u.pos) + (kindOf(a, e) === 'hero' ? 1000 : 0);
       if (s < score) { score = s; t = e; }
     }
@@ -206,15 +245,19 @@ export function stepArena(a: ArenaState, dt = STEP): void {
   b.shake = Math.max(0, b.shake - dt * 2.2); b.flash = Math.max(0, b.flash - dt * 2.5);
   updateParticles(b, dt);
   if (!a.winner) {
+    if (b.time >= a.visAt) look(a);
+    camps(a);
     if (b.time >= a.nextWave) { spawnWave(a); a.nextWave += WAVE_EVERY; }
     for (const h of a.heroes) {
       for (let i = 0; i < 4; i++) h.cds[i] = Math.max(0, h.cds[i] - dt);
       const u = bodyOf(a, h);
-      give(a, h, 0, 1.6 * dt);
+      give(a, h, 0, 1.6 * dt * (h.side === 'enemy' ? LEVELS[a.level].income : 1));
+      if (h.ai && !u) autoBuy(a, h);
       if (!u) { if (h.uid === null && b.time >= h.respawnAt) spawnHero(a, h); continue; }
-      const heal = atFountain(a, h) ? 0.13 : b.time - h.lastHurt > 6 ? 0.008 : 0.002;
+      const heal = atFountain(a, h) ? 0.13 : b.time - h.lastHurt > 6 ? 0.008 + h.gear.regen : 0.002;
       u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * heal * dt);
       if (h.ai) think(a, h);
+      tend(a, h);
     }
   }
   for (const u of [...b.units]) {
@@ -226,6 +269,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
     if (u.expireAt !== undefined && b.time >= u.expireAt) { u.hp = 0; continue; }
     if (i.kind === 'hero') heroStep(a, u, dt);
     else if (i.kind === 'tower') towerStep(a, u);
+    else if (i.kind === 'beast') beastStep(a, u, i, dt);
     else troopStep(a, u, i, dt);
   }
   for (const side of SIDES) { const c = a.cores[side]; c.cooldown = Math.max(0, c.cooldown - dt); if (c.hp > 0) towerStep(a, c); const p = b.points[side === 'player' ? 'coreBlue' : 'coreRed']; p.hitFlash = Math.max(0, p.hitFlash - dt); }

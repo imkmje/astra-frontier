@@ -1,8 +1,10 @@
 /** 외전 「포르타 아스트라: 아레나」 규칙 시험 */
 import { describe, expect, it } from 'vitest';
 import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK } from '../src/arena/heroes';
-import { TOWER_POS, baseStage } from '../src/arena/map';
-import { bodyOf, buy, buyCost, cast, give, guarded, hurt, kindOf, towersOf, unitOf, xpNeed, type ArenaState } from '../src/arena/rules';
+import { BUILD, ITEMS, itemById, nextBuy, priceOf } from '../src/arena/items';
+import { ARENA_CHANGELOG } from '../src/arena/version';
+import { ARENA_MISSION, BUSHES, CAMPS, CORE_POS, TOWER_POS, baseStage } from '../src/arena/map';
+import { bodyOf, buy, cast, give, guarded, hurt, look, recall, RECALL, seen, sell, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState } from '../src/arena/rules';
 import { createArena, stepArena, towersLeft } from '../src/arena/sim';
 import { unitById } from '../src/data/registry';
 import { existsSync } from 'node:fs';
@@ -86,11 +88,72 @@ describe('아레나', () => {
     run(a, 11); expect(a.b.units.some((u) => kindOf(a, u) === 'wraith')).toBe(false);
   });
 
-  it('골드로 강화하고, 모자라면 살 수 없다', () => {
+  it('아이템은 본진이나 쓰러져 있을 때만 사고, 가진 재료만큼 싸진다', () => {
     const a = createArena({ hero: 'velo', seed: 5 }); idle(a);
-    const h = a.heroes[0]; h.gold = buyCost(0) - 1; expect(buy(a, h, 'atk')).toBe(false);
-    h.gold = buyCost(0); const atk = bodyOf(a, h)!.stats.attackDamage; expect(buy(a, h, 'atk')).toBe(true);
-    expect(h.gold).toBe(0); expect(bodyOf(a, h)!.stats.attackDamage).toBeGreaterThan(atk);
+    const h = a.heroes[0], u = bodyOf(a, h)!, edge = itemById.get('edge')!, saw = itemById.get('bloodsaw')!;
+    h.gold = edge.cost - 1; expect(buy(a, h, edge)).toBe(false);
+    h.gold = edge.cost; const atk = u.stats.attackDamage; expect(buy(a, h, edge)).toBe(true);
+    expect(h.gold).toBe(0); expect(u.stats.attackDamage).toBeCloseTo(atk + 12);
+    expect(priceOf(h.items, saw)).toEqual({ cost: saw.cost - edge.cost, uses: ['edge'] });
+    h.gold = 5000; u.pos = { x: 1200, y: 500 }; expect(buy(a, h, saw)).toBe(false);
+    u.pos = { ...CORE_POS.player, x: CORE_POS.player.x + 100 }; expect(buy(a, h, saw)).toBe(true);
+    expect(h.items).toEqual(['bloodsaw']); expect(buy(a, h, saw)).toBe(false);
+    const max = u.stats.maxHp; expect(sell(a, h, 0)).toBe(true); expect(u.stats.maxHp).toBe(max - 180); expect(h.items).toEqual([]);
+    u.pos = { x: 1200, y: 500 }; hurt(a, u, 99999, from(3, null)); expect(buy(a, h, edge)).toBe(true);
+  });
+
+  it('추천대로 사면 여섯 칸이 완성품으로 차고, 그림이 모두 있다', () => {
+    for (const i of ITEMS) { expect(existsSync(`src/assets/icons/${i.icon}.webp`), i.icon).toBe(true); for (const f of i.from ?? []) expect(itemById.has(f)).toBe(true); }
+    for (const k of HERO_KEYS) {
+      const a = createArena({ hero: k, seed: 5 }); idle(a); const h = a.heroes[0];
+      for (let n = 0; n < 60; n++) { h.gold += 400; const it = nextBuy(k, h.items, h.gold); if (!it) break; buy(a, h, it); }
+      expect([...h.items].sort()).toEqual([...BUILD[k]].sort());
+    }
+  });
+
+  it('풀숲에 든 적은 곁에 가거나 같은 풀숲에 들거나 공격해야 보인다', () => {
+    const a = createArena({ hero: 'velo', seed: 21 }); idle(a);
+    const me = bodyOf(a, a.heroes[0])!, foe = bodyOf(a, a.heroes[3])!, b = BUSHES.find((x) => x.x === 1350 && x.y > 500)!;
+    foe.pos = { x: b.x, y: b.y }; me.pos = { x: b.x - 250, y: b.y - 60 }; look(a);
+    expect(seen(a, 'player', foe)).toBe(false); expect(seen(a, 'enemy', me)).toBe(true);
+    me.pos = { x: b.x - 100, y: b.y }; look(a); expect(seen(a, 'player', foe)).toBe(true); // 같은 풀숲
+    me.pos = { x: b.x - 250, y: b.y - 60 }; a.info.get(foe.uid)!.shownUntil = a.b.time + 1; look(a); expect(seen(a, 'player', foe)).toBe(true);
+    foe.pos = { x: 2300, y: 500 }; look(a); expect(seen(a, 'player', foe)).toBe(false); // 너무 멀다
+    expect(seen(a, 'player', a.cores.enemy)).toBe(true);
+  });
+
+  it('괴수는 때가 되면 나오고, 잡으면 보상과 힘을 주고, 병사·포탑은 건드리지 않는다', () => {
+    const a = createArena({ hero: 'velo', seed: 22 }); idle(a);
+    run(a, BEASTS.shell.first + 0.5);
+    const beasts = a.b.units.filter((u) => kindOf(a, u) === 'beast');
+    expect(beasts.length).toBe(6); expect(a.b.units.filter((u) => u.side === 'enemy' && kindOf(a, u) === 'hero').length).toBe(3);
+    const h = a.heroes[0], me = bodyOf(a, h)!, shell = beasts.find((u) => a.info.get(u.uid)!.camp === 0)!;
+    me.pos = { x: shell.pos.x - 60, y: shell.pos.y }; const armor = a.info.get(me.uid)!.armor, gold = h.gold;
+    hurt(a, shell, 10, from(0, me.uid)); run(a, 2); expect(me.hp).toBeLessThan(me.stats.maxHp); // 반격한다
+    hurt(a, shell, 99999, from(0, me.uid)); stepArena(a);
+    expect(h.gold).toBeGreaterThan(gold + 80); expect(a.info.get(me.uid)!.armor).toBeGreaterThanOrEqual(armor + 22);
+    me.pos = { x: 1350, y: 500 }; // 가만있으면 닿는 괴수를 또 치므로 비켜 선다
+    run(a, BEASTS.shell.lasts + 1); expect(h.buffs.shell).toBe(0);
+    run(a, BEASTS.shell.again); expect(a.camps[0].left).toBe(1);
+  });
+
+  it('귀환은 가만히 있어야 되고, 맞거나 걸으면 끊긴다', () => {
+    const a = createArena({ hero: 'velo', seed: 23 }); idle(a);
+    const h = a.heroes[0], me = bodyOf(a, h)!; me.pos = { x: 1100, y: 420 };
+    expect(recall(a, h)).toBe(true); run(a, 1); h.move = { x: 1, y: 0 }; stepArena(a); expect(h.recallAt).toBe(0);
+    h.move = { x: 0, y: 0 }; recall(a, h); run(a, 1); hurt(a, me, 5, from(3, null)); expect(h.recallAt).toBe(0); expect(recall(a, h)).toBe(false);
+    run(a, 1.2); expect(recall(a, h)).toBe(true); run(a, RECALL + 0.2);
+    expect(Math.abs(me.pos.x - CORE_POS.player.x)).toBeLessThan(200);
+  });
+
+  it('풀숲과 괴수 자리는 양쪽이 거울처럼 같다', () => {
+    const W = ARENA_MISSION.map.width, has = (l: Array<{ x: number; y: number }>, p: { x: number; y: number }) => l.some((q) => q.x === W - p.x && q.y === p.y);
+    expect(BUSHES.every((b) => has(BUSHES, b))).toBe(true); expect(CAMPS.every((c) => has(CAMPS.map((x) => x.pos), c.pos))).toBe(true);
+  });
+
+  it('아레나 판 번호는 새것이 앞이고 거꾸로 가지 않는다', () => {
+    const n = ARENA_CHANGELOG.map((v) => v.version.split('.').map(Number)).map(([x, y, z]) => x * 1e6 + y * 1e3 + z);
+    expect(n).toEqual([...n].sort((x, y) => y - x)); expect(new Set(n).size).toBe(n.length);
   });
 
   it('포탑은 우리 영웅을 때린 적 영웅을 먼저 노리고, 하늘에 뜬 레녹스는 다치지 않는다', () => {

@@ -1773,6 +1773,8 @@ export interface ArenaLog {
   at: string; m: Id; c: Id; w: boolean;
   /** 걸린 시간(초) · 처치 · 쓰러짐 · 도움 · 레벨 */
   t: number; k: number; d: number; s: number; l: number;
+  /** 난이도 (0.2.0 부터. 없으면 보통) */
+  g?: 'easy' | 'normal' | 'hard';
 }
 
 /** 플레이 한 판 기록 (3.18). 저장 크기를 줄이려 짧은 이름을 쓴다 */

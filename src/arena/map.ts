@@ -33,6 +33,21 @@ const HALF: Vec2[][] = [
   [{ x: 760, y: 785 }, { x: 900, y: 810 }, { x: 1080, y: 790 }, { x: 1110, y: 735 }, { x: 960, y: 700 }, { x: 790, y: 715 }],
 ];
 
+/** 풀숲 (타원). 안에 들면 곁의 적에게만 보인다 */
+export interface Bush { x: number; y: number; rx: number; ry: number }
+const HALF_BUSH: Bush[] = [{ x: 860, y: 356, rx: 92, ry: 36 }, { x: 860, y: 644, rx: 92, ry: 36 }];
+export const BUSHES: Bush[] = [...HALF_BUSH, { x: MAP_W / 2, y: 300, rx: 120, ry: 44 }, { x: MAP_W / 2, y: 700, rx: 120, ry: 44 }, ...HALF_BUSH.map((b) => ({ ...b, x: MAP_W - b.x }))];
+export const bushAt = (p: Vec2): number => BUSHES.findIndex((b) => ((p.x - b.x) / b.rx) ** 2 + ((p.y - b.y) / b.ry) ** 2 <= 1);
+
+/** 괴수 자리. first 처음 나오는 때, again 잡힌 뒤 다시 나오기까지 (초) */
+export type CampKind = 'shell' | 'acid' | 'giant';
+export interface CampDef { kind: CampKind; pos: Vec2; side: Side | null }
+export const CAMPS: CampDef[] = [
+  { kind: 'shell', pos: { x: 935, y: 116 }, side: 'player' }, { kind: 'acid', pos: { x: 935, y: 884 }, side: 'player' },
+  { kind: 'shell', pos: { x: MAP_W - 935, y: 116 }, side: 'enemy' }, { kind: 'acid', pos: { x: MAP_W - 935, y: 884 }, side: 'enemy' },
+  { kind: 'giant', pos: { x: MAP_W / 2, y: 130 }, side: null },
+];
+
 export const ARENA_MISSION: MissionDef = {
   id: 'arena_horizonRoad',
   name: '호라이즌 로드',

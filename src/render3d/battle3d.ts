@@ -1253,6 +1253,10 @@ export class Battle3D {
   }
 
   /** 밖에서 만든 건물을 땅에 맞춰 세운다 (외전 아레나의 본진) */
+  /** 죽지 않았지만 지금은 그리지 않는 병력 (외전 아레나의 시야). 사라질 때 폭발을 띄우지 않는다 */
+  hidden = new Set<number>();
+  /** 지도 1px 이 장면에서 차지하는 길이 */
+  readonly unit = S;
   stand(o: THREE.Object3D, x: number, y: number): void { o.position.set(x * S, this.hf.at(x * S, y * S), y * S); this.scene.add(o); }
   /** 장면 좌표에 연기·불꽃·불티 하나 */
   puff(kind: 'smoke' | 'fire' | 'spark', x: number, y: number, z: number, k: number): void {
@@ -1368,7 +1372,7 @@ export class Battle3D {
       this.muzzlePrev.set(u.uid, u.muzzleFlash);
     }
     for (const [uid, d] of this.alive) {
-      if (next.has(uid)) continue;
+      if (next.has(uid) || this.hidden.has(uid)) continue;
       this.muzzlePrev.delete(uid);
       const X = d.x * S, Z = d.y * S;
       this.tmpA.set(X, this.hf.at(X, Z) + (d.air ? 6 : 0), Z);

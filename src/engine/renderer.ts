@@ -1721,7 +1721,7 @@ function drawRally(ctx: CanvasRenderingContext2D, p: Vec2, t: number): void {
  * 선 굵기는 2D 와 같게 보이도록 화면 배율(zoom) 기준으로 잡는다.
  */
 /** 3D 바닥 층의 팀 받침 모양 (화면 방향 시안에서 바꾼다) */
-export const groundRingStyle = { fill: 0.04, stroke: 0.26, width: 1.8, player: '' as string, enemy: '' as string, /** 비우면 AI 아군 기본색 (외전 아레나만 바꾼다) */ ally: '' as string };
+export const groundRingStyle = { fill: 0.04, stroke: 0.26, width: 1.8, player: '' as string, enemy: '' as string, /** 비우면 AI 아군 기본색 (외전 아레나만 바꾼다) */ ally: '' as string, /** 어느 편도 아닌 병력의 고리 색 (외전 아레나의 괴수) */ tint: null as ((u: UnitState) => string | null) | null };
 
 /** 5.4.1 분신 고리·남은 시간 막대 색 (은백색) */
 const ECHO_RING = '#ffcf5a';
@@ -1760,7 +1760,7 @@ export function renderGroundLayer(
     const isSel = sel.has(u.uid);
     const own = u.controller === 'player' || u.controller === 'defense';
     const ally = !own && u.side !== 'enemy';
-    const c = isSel ? SELECT_COLOR : u.side === 'enemy' ? F.enemy : own ? F.player : F.ally;
+    const c = isSel ? SELECT_COLOR : RS.tint?.(u) ?? (u.side === 'enemy' ? F.enemy : own ? F.player : F.ally);
     const rr = u.radius + 4;
     ctx.strokeStyle = c; ctx.fillStyle = c;
     ctx.globalAlpha = isSel ? Math.max(0.16, RS.fill) : RS.fill; ctx.beginPath(); ctx.arc(u.pos.x, u.pos.y, rr, 0, TAU); ctx.fill();

@@ -1,0 +1,94 @@
+/** 아레나 위키 한 장. 숫자는 모두 src/arena 에서 읽는다 (글로 적은 규칙은 rules.ts·sim.ts 와 같아야 한다) */
+import { HERO_KEYS, HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type ArenaSkill } from '../../src/arena/heroes';
+import { BUILD, ITEMS, SELL, SLOTS, TRAIT_TEXT, itemById, statText, type Item } from '../../src/arena/items';
+import { ARENA_MISSION, BASE_BREAKS, BASE_NAME, BUSHES, CAMPS, CORE_POS, MAP_H, MAP_W, TOWER_POS } from '../../src/arena/map';
+import { BEASTS, LEVELS, RECALL, XP_RANGE, xpNeed } from '../../src/arena/rules';
+import { CORE, TOWER, TROOPS, WAVE_EVERY, WAVE_FIRST } from '../../src/arena/sim';
+import { ARENA_CHANGELOG, ARENA_VERSION } from '../../src/arena/version';
+
+const e = (s: string | number) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const LV = [1, 5, MAX_LEVEL], n = (v: number) => String(+v.toFixed(2)), at = (b: number, up: number, l: number) => Math.round(b + up * (l - 1));
+const AIM = { self: '제자리', point: '땅 한 곳', dir: '한 방향' }, icon = (i: string) => `<img class="ic" src="icons/${i}.webp" alt="" width="56" height="56" loading="lazy">`;
+const table = (head: string[], rows: Array<Array<string | number>>) => `<div class="scroll"><table class="stack"><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td${i ? '' : ' class="k"'}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+
+/** 전장 그림: 실제 좌표 그대로. 왼쪽은 동틀 녘, 오른쪽은 해 질 녘 */
+function mapArt(): string {
+  const side = (k: 'player' | 'enemy', c: string) => `<g fill="${c}"><path d="M${CORE_POS[k].x} ${CORE_POS[k].y - 92}l70 48v92l-70 48l-70-48v-92z"/>${TOWER_POS[k].map((t) => `<path d="M${t.x} ${t.y - 58}l34 92h-68z"/>`).join('')}</g>
+<g class="lb"><text x="${CORE_POS[k].x}" y="${CORE_POS[k].y + 136}">${BASE_NAME[k]}</text>${TOWER_POS[k].map((t, i) => `<text x="${t.x}" y="${t.y + 78}">${i ? '안쪽' : '바깥'} 포탑</text>`).join('')}</g>`;
+  return `<svg class="map" viewBox="0 0 ${MAP_W} ${MAP_H}" role="img" aria-label="호라이즌 로드 전장 지도. 왼쪽 끝에 데이브레이크, 오른쪽 끝에 나이트폴이 있고 길 하나가 둘을 잇는다">
+<defs><linearGradient id="sky"><stop offset="0" stop-color="#ffc56b"/><stop offset=".3" stop-color="#6fa58f"/><stop offset=".5" stop-color="#3f7568"/><stop offset=".72" stop-color="#5a3f63"/><stop offset="1" stop-color="#b7322c"/></linearGradient></defs>
+<rect width="${MAP_W}" height="${MAP_H}" fill="url(#sky)"/><path d="M250 500C600 470 900 530 1350 500S2100 470 2450 500" fill="none" stroke="#f3dfb0" stroke-opacity=".55" stroke-width="74" stroke-linecap="round"/>
+<g fill="#1d2a2a" fill-opacity=".62">${(ARENA_MISSION.map.terrain.blockers ?? []).map((p) => `<polygon points="${p.map((v) => `${v.x},${v.y}`).join(' ')}"/>`).join('')}</g>
+<g fill="#b9d873" fill-opacity=".85">${BUSHES.map((b) => `<ellipse cx="${b.x}" cy="${b.y}" rx="${b.rx}" ry="${b.ry}"/>`).join('')}</g><g class="lb dk">${BUSHES.map((b) => `<text x="${b.x}" y="${b.y + 12}">풀숲</text>`).join('')}</g>
+${side('player', '#eaf6ff')}${side('enemy', '#ffd9c9')}
+${CAMPS.map((c) => `<circle cx="${c.pos.x}" cy="${c.pos.y}" r="${c.kind === 'giant' ? 40 : 24}" fill="#ffe08a" stroke="#1d2a2a" stroke-width="8"/>`).join('')}
+<g class="lb">${CAMPS.map((c) => c.kind === 'giant' ? `<text x="${c.pos.x}" y="${c.pos.y + 84}">${BEASTS.giant.name}</text>` : `<text x="${c.pos.x + (c.side === 'player' ? -38 : 38)}" y="${c.pos.y + 12}" style="text-anchor:${c.side === 'player' ? 'end' : 'start'}">${BEASTS[c.kind].name}</text>`).join('')}</g></svg>`;
+}
+
+const total = (s: ArenaSkill, l: number) => Math.round(s.dmg * (1 + 0.1 * (l - 1)));
+const skill = (s: ArenaSkill, i: number) => `<li>${icon(s.icon)}<div><h4>${e(s.name)}${i === 3 ? ' <small>궁극기</small>' : ''}</h4><p>${e(s.desc)}</p>
+<dl><div><dt>열리는 레벨</dt><dd>${UNLOCK[i]}</dd></div><div><dt>쓰는 법</dt><dd>${AIM[s.aim]}</dd></div><div><dt>대기</dt><dd>${s.cd}초</dd></div>${s.aim === 'self' ? '' : `<div><dt>거리</dt><dd>${s.range}</dd></div>`}<div><dt>${s.aim === 'dir' ? '폭' : '반지름'}</dt><dd>${s.size}</dd></div>
+${s.dmg ? `<div><dt>피해 (레벨 ${LV.join(' / ')})</dt><dd>${LV.map((l) => total(s, l)).join(' / ')}${s.hits ? `, 최대 ${s.hits}번` : ''}</dd></div>` : ''}</dl></div></li>`;
+const hero = (h: ArenaHero, portrait: string) => `<article class="hero" id="hero-${h.key}" style="--h:${h.color}"><figure><img src="portraits/${portrait}.webp" alt="${e(h.name)} 초상" loading="lazy"></figure><div class="ab"><h3>${e(h.name)} <small>${e(h.role)}</small></h3><p>${e(h.blurb)}</p>
+${table(['능력', ...LV.map((l) => `레벨 ${l}`)], [['체력', ...LV.map((l) => at(h.hp, h.hpUp, l))], ['공격력', ...LV.map((l) => at(h.atk, h.atkUp, l))], ['방어력', ...LV.map((l) => at(h.armor, h.armorUp, l))]]).replace(' class="stack"', '')}
+<p class="sub">이동 속도 ${h.speed}, 평타 거리 ${h.range}, 평타 간격 ${n(h.atkCd)}초${h.lifesteal ? `, 준 피해의 ${Math.round(h.lifesteal * 100)}% 회복` : ''}${h.splash ? `, 평타가 둘레 ${h.splash}까지 번짐` : ''}</p>
+<h4>추천 아이템 순서</h4><ol class="build">${BUILD[h.key].map((i) => `<li>${icon(itemById.get(i)!.icon)}<span>${e(itemById.get(i)!.name)}</span></li>`).join('')}</ol></div><ul class="skills">${h.skills.map(skill).join('')}</ul></article>`;
+const item = (i: Item) => `<li id="item-${i.id}">${icon(i.icon)}<div><h4>${e(i.name)} <b>${i.cost}</b></h4><p>${e(statText(i.stats))}</p>${i.trait ? `<p class="tr">${e(TRAIT_TEXT[i.trait])}</p>` : ''}${i.from ? `<p class="sub">재료: ${i.from.map((f) => e(itemById.get(f)!.name)).join(' + ')}</p>` : ''}</div></li>`;
+
+export function render() {
+  const heroes = HERO_KEYS.map((k) => HEROES[k]), face = (h: ArenaHero) => h.key;
+  const html = `<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>포르타 아스트라: 아레나 위키</title>
+<meta name="claude:search" content="태블릿 3대3 대전 게임(AOS) 「포르타 아스트라: 아레나」의 위키. 맵 지도, 영웅 능력치와 스킬 피해, 아이템 값과 조합, 괴수와 보상, 레벨·골드·귀환 규칙, 난이도, 업데이트 기록을 한 장에서 읽는다. 게임 공략, 영웅 도감, 아이템 표.">
+<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffdf8,#161218);--ink:light-dark(#241a22,#f1e9e4);--mute:light-dark(#6d5f69,#b3a4ac);--line:light-dark(#e6dcd6,#392f3b);--soft:light-dark(#faeed8,#241c27);--dusk:light-dark(#a92b27,#ff8a6b);--band:#33203a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.w{max-width:1200px;margin:auto;padding:0 max(16px,3vw)}
+header{background:var(--band);color:#fff6e8}header .w{padding-block:26px 22px;display:grid;gap:6px}
+h1,h2{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0}h1{font-size:clamp(32px,5vw,50px)}h2{font-size:34px;margin:56px 0 14px}
+header p{margin:0;max-width:60ch;color:#e9d7d3}.map{display:block;width:100%;height:auto}
+.lb text{font:600 34px "Noto Sans KR",sans-serif;text-anchor:middle;fill:#fff;paint-order:stroke;stroke:#1d1520;stroke-width:9px;stroke-linejoin:round}.lb.dk text{fill:#203015;stroke:none;font-size:28px}
+nav{background:var(--band);position:sticky;top:0;z-index:2}nav .w{display:flex;gap:4px;overflow-x:auto}nav a{flex:none;color:#fff6e8;text-decoration:none;font-weight:600;padding:12px;min-height:44px}nav a:hover{text-decoration:underline}
+a{color:var(--dusk)}a:focus-visible{outline:3px solid #ffb347;outline-offset:-3px}
+h3{font-size:22px;margin:26px 0 8px;line-height:1.25}h4{font-size:17px;margin:0;line-height:1.35}small{color:var(--mute);font-weight:400;font-size:15px}p{margin:6px 0;max-width:68ch}.sub{color:var(--mute);font-size:15px}
+ul,ol{list-style:none;margin:0;padding:0}.ic{width:56px;height:56px;border-radius:8px;display:block;background:#17131a;flex:none}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:8px 12px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mute);font-weight:600}.k{font-weight:600}
+.win{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px 32px;margin-top:28px}.win b{display:block;font-size:19px;line-height:1.35}
+.hero{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px 32px;padding:28px 0;border-top:1px solid var(--line)}.hero:first-of-type{border:0;padding-top:8px}
+figure{margin:0}figure img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;border-radius:10px;border-bottom:8px solid var(--h)}.ab h3{font-size:30px;margin:0 0 4px;font-weight:800}.ab h4{margin:14px 0 8px}
+.build{display:flex;flex-wrap:wrap;gap:12px}.build li{width:76px;text-align:center;font-size:13px;line-height:1.3}.build .ic{margin:0 auto 4px}
+.skills{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:22px 32px}.skills li,.items li{display:flex;gap:14px}.skills p{margin:3px 0 6px}
+dl{margin:0;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;font-variant-numeric:tabular-nums}dl div{display:flex;gap:6px}dt{color:var(--mute)}dd{margin:0;font-weight:600}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:20px 28px;margin:10px 0 26px}.items p{margin:2px 0}.items h4 b{color:var(--dusk);margin-left:6px}.tr{font-weight:600}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:8px 40px}.two li{padding:9px 0;border-bottom:1px solid var(--line)}
+.soft{background:var(--soft);margin-top:56px;padding:1px 0 44px}.log li{padding:4px 0;max-width:80ch}.log b{color:var(--dusk);margin-right:6px}
+footer{background:var(--band);color:#e9d7d3;padding:22px 0;font-size:14px}footer a{color:#ffc56b}
+@media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}figure img{aspect-ratio:1;object-position:50% 20%}.lb text{font-size:52px;stroke-width:12px}.lb.dk{display:none}h2{font-size:28px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--mute)}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])'))c.dataset.l=c.closest('table').rows[0].cells[c.cellIndex]?.textContent||''}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header><div class="w"><h1>포르타 아스트라: 아레나 위키</h1><p>「포르타 아스트라」의 사령관들이 3대3으로 겨루는 외전입니다. 정사와는 이어지지 않습니다. 아래 숫자는 모두 ${ARENA_VERSION} 판의 것입니다.</p></div></header>
+<nav aria-label="차례"><div class="w"><a href="#map">맵</a><a href="#heroes">영웅</a><a href="#items">아이템</a><a href="#beasts">괴수</a><a href="#troops">병사와 건물</a><a href="#rules">규칙</a><a href="#levels">난이도</a><a href="#log">업데이트 기록</a></div></nav>
+${mapArt()}
+<main><div class="w">
+<div class="win"><div><b>이기는 법</b>바깥 포탑, 안쪽 포탑을 차례로 부수고 적의 본진 ${BASE_NAME.enemy}을 무너뜨립니다.</div><div><b>강해지는 법</b>병사·괴수·적 영웅을 잡아 레벨을 올리고, 골드로 아이템을 삽니다.</div><div><b>숨는 법</b>풀숲에 들어가면 바로 곁이나 같은 풀숲의 적에게만 보입니다. 공격하면 잠깐 드러납니다.</div></div>
+<h2 id="map">맵 「${ARENA_MISSION.name}」</h2><p>${e(ARENA_MISSION.briefing)}입니다. 왼쪽이 우리 본진 ${BASE_NAME.player}, 오른쪽이 적의 본진 ${BASE_NAME.enemy}입니다. 좌우가 거울처럼 같습니다.</p>
+<p>본진과 포탑은 남은 체력이 ${BASE_BREAKS.map((b) => `${b * 100}%`).join(', ')} 아래로 떨어질 때마다 모습이 한 단계씩 무너집니다. 본진은 외벽, 탑, 핵 순서로 드러납니다.</p>
+<h2 id="heroes">영웅</h2><p>지금 ${heroes.length}명: ${heroes.map((h) => `<a href="#hero-${h.key}">${e(h.name)}</a>`).join(', ')}. 이름과 모습은 본편과 같고, 수치는 대결에 맞춰 새로 정했습니다. 스킬 피해는 아이템 없이 방어력을 빼기 전 값이며, 레벨마다 10%씩 늘어납니다.</p>
+${heroes.map((h) => hero(h, face(h))).join('')}
+<h2 id="items">아이템</h2><p>가방은 ${SLOTS}칸입니다. 본진에 있을 때와 쓰러져 기다릴 때 살 수 있고, 재료를 가지고 있으면 완성품 값에서 그만큼 빠집니다. 팔면 값의 ${SELL * 100}%를 돌려받습니다. 같은 완성품은 하나만, 이동 속도는 가장 빠른 장화 하나만 듣습니다.</p>
+<h3>재료</h3><ul class="items">${ITEMS.filter((i) => !i.from).map(item).join('')}</ul><h3>완성품</h3><ul class="items">${ITEMS.filter((i) => i.from).map(item).join('')}</ul>
+<h2 id="beasts">괴수</h2>${table(['괴수', '잡으면', '이어지는 시간', '처음 나오는 때', '다시 나오기까지', '골드·경험치', '체력'], (Object.keys(BEASTS) as Array<keyof typeof BEASTS>).map((k) => { const b = BEASTS[k]; return [`${b.name}${b.n > 1 ? ` ${b.n}마리` : ''}`, b.buff, `${b.lasts}초`, `${b.first}초`, `${b.again}초`, `${b.gold}·${b.xp}${b.n > 1 ? '씩' : k === 'giant' ? ' (우리 편 모두)' : ''}`, `${b.hp}, 1분마다 +${b.hpMin}`]; }))}
+<p class="sub">먼저 건드리지 않으면 덤비지 않습니다. 힘은 마지막 일격을 넣은 영웅이 얻고, 거수의 힘은 살아 있는 우리 편 모두가 얻습니다. 쓰러지면 힘도 사라집니다.</p>
+<h2 id="troops">병사와 건물</h2>${table(['이름', '체력', '공격력', '공격 간격', '거리', '방어력', '골드·경험치'], [...([['방패병', TROOPS.melee], ['소총병', TROOPS.ranged], ['공성병', TROOPS.siege]] as const).map(([k, t]) => [k, t.hp, t.atk, `${t.cd}초`, t.range, t.armor, `${t.gold}·${t.xp}`]), ['바깥 포탑', TOWER.hp, TOWER.atk, `${TOWER.cd}초`, TOWER.range, 40, '130·60'], ['안쪽 포탑', Math.round(TOWER.hp * 1.15), TOWER.atk, `${TOWER.cd}초`, TOWER.range, 40, '130·60'], ['본진', CORE.hp, CORE.atk, `${CORE.cd}초`, CORE.range, 40, '없음']])}
+<p class="sub">병사는 시작 ${WAVE_FIRST}초 뒤 처음 나오고 ${WAVE_EVERY}초마다 다시 나옵니다. 포탑 보상은 부순 편 영웅 모두가 받습니다.</p>
+</div>
+<div class="soft"><div class="w"><h2 id="rules">규칙</h2><div class="two"><ul><li><b>레벨</b>은 ${MAX_LEVEL}까지입니다. 레벨 1에서 2로는 경험치 ${xpNeed(1)}, 9에서 10으로는 ${xpNeed(9)}이 듭니다.</li><li><b>골드</b>는 가만히 있어도 10초에 16씩 들어옵니다.</li><li><b>병사 경험치</b>는 ${XP_RANGE} 안에 있는 우리 편이 나눠 갖습니다. 골드는 마지막 일격을 넣은 영웅이 다 받고, 곁에 있던 영웅은 35%를 받습니다.</li><li><b>영웅 처치</b>는 190골드가 바탕이고, 나보다 레벨이 높은 적이면 더, 낮으면 덜 받습니다. 거든 영웅은 절반을 받고, 첫 처치에는 80이 더 붙습니다.</li><li><b>쓰러지면</b> 6초에 레벨마다 2.2초와 지난 시간 1분마다 1초(최대 12초)를 더해 기다립니다.</li></ul>
+<ul><li><b>귀환</b>은 ${RECALL}초 동안 가만히 있어야 합니다. 움직이거나 공격하거나 맞으면 끊깁니다.</li><li><b>본진</b>에서는 1초에 체력 13%를 되찾습니다. 밖에서는 6초 동안 맞지 않으면 1초에 0.8%씩 찹니다.</li><li><b>포탑</b>은 같은 영웅을 이어 때릴수록 아파져 최대 2.4배까지 오릅니다. 병사를 앞세우세요.</li><li><b>3분이 지나면</b> 건물이 받는 피해가 1분마다 50%씩 늘어 판이 끝없이 늘어지지 않습니다.</li><li><b>방어력</b> 100이면 받는 피해가 절반입니다. 50이면 3분의 2가 됩니다.</li></ul></div>
+<h2 id="levels">난이도</h2><p>적 컴퓨터에게만 듣습니다. 우리 편 컴퓨터는 늘 보통입니다.</p>${table(['난이도', '설명', '생각하는 간격', '바닥 예고를 피할 확률', '적에게 저절로 들어오는 골드', '내가 받는 피해'], Object.values(LEVELS).map((l) => [l.name, l.note, `${l.think}초`, `${l.dodge * 10}%`, `${Math.round(l.income * 100)}%`, `${l.dmg * 100}%`]))}
+</div></div>
+<div class="w log"><h2 id="log">업데이트 기록</h2>${ARENA_CHANGELOG.map((v) => `<h3>${v.version} ${e(v.title)} <small>${v.date}</small></h3><ul>${v.changes.map((c) => `<li><b>${c.category}</b>${e(c.text)}</li>`).join('')}</ul>`).join('')}<p>&nbsp;</p></div></main>
+<footer><div class="w">게임하기: <a href="https://imkmje.github.io/astra-frontier/arena.html">imkmje.github.io/astra-frontier/arena.html</a></div></footer></body></html>`;
+  return { html, portraits: heroes.map(face), icons: [...new Set([...heroes.flatMap((h) => h.skills.map((s) => s.icon)), ...ITEMS.map((i) => i.icon)])], note: `아레나 위키 ${ARENA_VERSION}: 영웅 ${heroes.length}, 아이템 ${ITEMS.length}` };
+}

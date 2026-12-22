@@ -1,0 +1,26 @@
+// 아레나 모의전: node scripts/arena-balance.mjs [판 수=24] [mirror|mix] [easy|normal|hard]
+// 컴퓨터끼리 붙여 진영·영웅별 승률과 판 길이를 본다. mix 는 양쪽 구성을 무작위로 뽑는다. 일꾼 넷이 나눠 돌린다.
+import { createServer } from 'vite';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+
+const file = fileURLToPath(import.meta.url), root = resolve(file, '../..');
+const [n = '24', mode = 'mirror', level = 'normal', worker] = process.argv.slice(2);
+if (worker === undefined) {
+  const W = 4, out = (await Promise.all(Array.from({ length: W }, (_, i) => new Promise((ok) => { let s = ''; const p = spawn('node', [file, n, mode, level, String(i)]); p.stdout.on('data', (d) => { s += d; }); p.stderr.pipe(process.stderr); p.on('close', () => ok(s)); })))).join('');
+  const R = out.split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l)), t = R.map((r) => r.t).sort((a, b) => a - b), by = new Map();
+  console.log(`${R.length}판, 아군 ${R.filter((r) => r.w === 'player').length}승, 길이(초) ${t[0]} / ${t[t.length >> 1]} / ${t[t.length - 1]}`);
+  for (const r of R) for (const h of r.h) { const e = by.get(h.k) ?? { n: 0, w: 0, K: 0, D: 0, A: 0, d: 0, l: 0 }; e.n++; e.w += h.s === r.w; for (const k of 'KDAdl') e[k] += h[k]; by.set(h.k, e); }
+  for (const [k, e] of [...by].sort((a, b) => b[1].w / b[1].n - a[1].w / a[1].n)) console.log(`${k.padEnd(10)} ${String(e.n).padStart(3)}회 승률 ${(e.w / e.n * 100).toFixed(0)}% 처치 ${(e.K / e.n).toFixed(1)} 쓰러짐 ${(e.D / e.n).toFixed(1)} 도움 ${(e.A / e.n).toFixed(1)} 피해 ${Math.round(e.d / e.n)}`);
+} else {
+  const v = await createServer({ root, logLevel: 'silent', cacheDir: `/tmp/arena-balance-${worker}`, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true } });
+  const { createArena, stepArena } = await v.ssrLoadModule('/src/arena/sim.ts'), { HERO_KEYS } = await v.ssrLoadModule('/src/arena/heroes.ts');
+  for (let i = +worker; i < +n; i += 4) {
+    let seed = 7919 * (i + 1); const r = () => (seed = seed * 48271 % 2147483647) / 2147483647, three = () => [...HERO_KEYS].map((k) => [r(), k]).sort((a, b) => a[0] - b[0]).slice(0, 3).map((x) => x[1]);
+    const p = three(), a = createArena({ hero: p[0], seed: 1000 + i * 77, auto: true, level, teams: { player: p, enemy: mode === 'mix' ? three() : p } });
+    while (!a.winner && a.b.time < 1800) stepArena(a);
+    process.stdout.write(`${JSON.stringify({ w: a.winner, t: Math.round(a.b.time), h: a.heroes.map((h) => ({ k: h.def.key, s: h.side, K: h.kills, D: h.deaths, A: h.assists, l: h.level, d: h.dealt })) })}\n`);
+  }
+  await v.close(); process.exit(0);
+}

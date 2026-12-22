@@ -7,13 +7,14 @@ import type { Camera, RenderOverlay, UnitState, Vec2, Viewport } from '../engine
 import type { Battle3D } from '../render3d/battle3d';
 import { loadGfx } from '../store/gfx';
 import { Citadel } from './citadel';
-import { ARENA_MISSION, BASE_BREAKS, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
+import { Grass } from './grass';
+import { ARENA_MISSION, BASE_BREAKS, BUSHES, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
 import { STEP, THEME, stepArena } from './sim';
-import { bodyOf, canCast, cast, dist, guarded, heroOf, inSky, kindOf, living, stunned, unitOf, type ArenaState } from './rules';
+import { bodyOf, canCast, cast, dist, guarded, heroOf, inSky, kindOf, preyOf, RECALL, recall, seen, stunned, unitOf, type ArenaState } from './rules';
 
 /** 화면 가로에 담을 전장 폭(지도 px). 너무 좁으면 적이 안 보이고 너무 넓으면 손가락보다 작다 */
 const VIEW_W = 1060;
-const BLUE = '#58b7ff', RED = '#ff6a4d', MINE = '#7be08a';
+const WILD = '#e6c15a', BLUE = '#58b7ff', RED = '#ff6a4d', MINE = '#7be08a';
 
 export interface AimInput { slot: number; x: number; y: number; cancel: boolean }
 
@@ -35,6 +36,7 @@ export class ArenaView {
   private subs = new Set<() => void>();
   /** 본진과 포탑 모형. uid 로 찾고, 무너진 뒤에도 잔해로 남는다 */
   private works: Array<{ uid: number; model: Citadel; max: number }> = [];
+  private grass: Grass[] = [];
   private hud = 0;
   private endAt = -1;
 
@@ -52,7 +54,9 @@ export class ArenaView {
       const model = new Citadel(u.side, kindOf(this.a, u) === 'core' ? 'base' : 'tower');
       this.works.push({ uid: u.uid, model, max: u.stats.maxHp }); b3.stand(model.root, u.pos.x, u.pos.y);
     }
+    for (const g of BUSHES) { const m = new Grass(g, b3.unit); this.grass.push(m); b3.stand(m.root, g.x, g.y); }
     groundRingStyle.ally = BLUE;
+    groundRingStyle.tint = (u) => (this.a.info.get(u.uid)?.kind === 'beast' ? WILD : null);
     Object.assign(b3.canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', pointerEvents: 'none' });
     this.canvas.parentElement!.insertBefore(b3.canvas, this.canvas);
     this.resize();
@@ -62,6 +66,7 @@ export class ArenaView {
     for (const [id, side, ctl] of [
       ['lgn_bulwarkGuard', 'player', 'allyAI'], ['v07_shockRifleman', 'player', 'allyAI'], ['icl_siegeWalker', 'player', 'allyAI'], ['cha_wraith', 'player', 'allyAI'],
       ['ug_shield', 'enemy', 'enemyAI'], ['ug_guard', 'enemy', 'enemyAI'], ['ug_lancer', 'enemy', 'enemyAI'], ['cha_wraith', 'enemy', 'enemyAI'],
+      ['en_carapace', 'enemy', 'enemyAI'], ['en_spitter', 'enemy', 'enemyAI'], ['cd_maw', 'enemy', 'enemyAI'],
     ] as const) spawnUnit(warm, id, side, ctl, { x: 600, y: 500 });
     try { await b3.prewarm(warm, this.cam, this.vp, this.overlay, THEME); } catch (e) { console.warn('[아레나] 예열 실패', e); }
     if (!alive()) return;
@@ -76,7 +81,7 @@ export class ArenaView {
     this.raf = requestAnimationFrame(frame);
   }
 
-  stop(): void { cancelAnimationFrame(this.raf); for (const w of this.works) w.model.dispose(); this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
+  stop(): void { cancelAnimationFrame(this.raf); for (const w of this.works) w.model.dispose(); for (const g of this.grass) g.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }
 
   resize(): void {
@@ -98,6 +103,7 @@ export class ArenaView {
     this.cam = clampCamera({ x: this.cam.x + (to.x + (me && !this.a.winner ? 50 : 0) - this.cam.x) * k, y: this.cam.y + (to.y - this.cam.y) * k, zoom }, MAP_W, MAP_H, this.vp, this.b3d?.maxZoom ?? 2.4, this.mag);
   }
 
+  goHome(): boolean { return recall(this.a, this.a.heroes[0]); }
   pressAttack(on: boolean): void { this.attackHeld = on; if (on) this.attackUntil = this.a.b.time + 0.35; }
 
   /** 짧게 누르면 알아서 노린다: 닿는 적 영웅 → 가까운 적 → 보는 쪽 */
@@ -106,8 +112,8 @@ export class ArenaView {
     if (!u) return false;
     const s = h.def.skills[i];
     let best: UnitState | null = null, score = Infinity;
-    if (s.aim !== 'self') for (const e of living(this.a, 'enemy')) {
-      if (guarded(this.a, e)) continue;
+    if (s.aim !== 'self') for (const e of preyOf(this.a, 'player')) {
+      if (guarded(this.a, e) || !seen(this.a, 'player', e)) continue;
       const d = dist(e.pos, u.pos); if (d > s.range + (s.aim === 'point' ? s.size * 0.6 : 0)) continue;
       const k = d + (heroOf(this.a, e) ? 0 : 1000); if (k < score) { score = k; best = e; }
     }
@@ -139,8 +145,9 @@ export class ArenaView {
     this.shook = b.shake; b.shake *= 0.35;
     if (!this.paused) this.moveWorks(dt);
     try {
-      // 포탑은 따로 세운 모형이 대신하므로 병력 그림에서는 뺀다
-      const all = b.units; b.units = all.filter((u) => kindOf(a, u) !== 'tower');
+      // 포탑은 따로 세운 모형이 대신하므로 병력 그림에서는 뺀다. 우리 편이 못 보는 적도 그리지 않는다
+      const all = b.units, hid = this.b3d?.hidden; hid?.clear();
+      b.units = all.filter((u) => { if (kindOf(a, u) === 'tower') return false; if (seen(a, 'player', u)) return true; hid?.add(u.uid); return false; });
       try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); } finally { b.units = all; }
       this.draw();
       this.fails = 0;
@@ -155,6 +162,8 @@ export class ArenaView {
 
   private moveWorks(dt: number): void {
     const b3 = this.b3d; if (!b3) return;
+    const me = bodyOf(this.a, this.a.heroes[0]), at = me ? bushAt(me.pos) : -1;
+    this.grass.forEach((g, i) => g.update(this.real, i === at, dt));
     for (const w of this.works) {
       const c = w.model, u = unitOf(this.a, w.uid), o = c.root.position;
       if (u && u.hitFlash > 0.1) c.hit();
@@ -197,9 +206,12 @@ export class ArenaView {
       if (hot) { const p = this.at(t.pos, 5), q = this.at(mine.pos, 2); if (p && q) { g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.strokeStyle = 'rgba(255,80,60,0.6)'; g.lineWidth = 2; g.stroke(); } }
     }
     this.drawAim(mine);
+    // 내가 노리는 적: 발밑 고리
+    const mark = mine && unitOf(a, mine.targetUid);
+    if (mine && mark && mark.side !== mine.side && seen(a, 'player', mark) && dist(mark.pos, mine.pos) < mine.stats.attackRange + mark.radius + 200 && this.circle(mark.pos, mark.radius + 9)) { g.strokeStyle = '#ffe08a'; g.lineWidth = 2.5; g.stroke(); }
 
     // 체력 막대: 병사 → 건물 → 영웅 순으로 (영웅이 맨 위)
-    const list = [...a.b.units, a.cores.player, a.cores.enemy].filter((u) => u.hp > 0);
+    const list = [...a.b.units, a.cores.player, a.cores.enemy].filter((u) => u.hp > 0 && seen(a, 'player', u));
     const rank = (u: UnitState) => { const k = kindOf(a, u); return k === 'hero' ? 2 : k === 'tower' || k === 'core' ? 1 : 0; };
     list.sort((p, q) => rank(p) - rank(q) || p.pos.y - q.pos.y);
     for (const u of list) this.bar(u, W, H);
@@ -216,6 +228,8 @@ export class ArenaView {
       g.strokeText(p.text, x, y); g.fillText(p.text, x, y);
     }
     g.globalAlpha = 1;
+    // 귀환: 발밑에 차오르는 고리
+    if (mine && me.recallAt) { const s = this.at(mine.pos), k = 1 - (me.recallAt - a.b.time) / RECALL; if (s) { g.beginPath(); g.ellipse(s.x, s.y, 46, 26, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); g.strokeStyle = '#9adfff'; g.lineWidth = 5; g.stroke(); } }
   }
 
   private drawAim(u: UnitState | null): void {
@@ -236,7 +250,7 @@ export class ArenaView {
     const g = this.top, a = this.a, k = kindOf(a, u), h = heroOf(a, u);
     const foot = this.at(u.pos); if (!foot || foot.x < -90 || foot.x > W + 90 || foot.y < -60 || foot.y > H + 160) return;
     const mid = this.b3d!.anchorOf(u), topY = foot.y - (foot.y - mid.y) * 2;
-    const r = Math.max(0, u.hp / u.stats.maxHp), color = h?.me ? MINE : u.side === 'player' ? BLUE : RED;
+    const r = Math.max(0, u.hp / u.stats.maxHp), color = k === 'beast' ? WILD : h?.me ? MINE : u.side === 'player' ? BLUE : RED;
     if (k === 'hero' && h) {
       const w = 92, x = foot.x - w / 2, y = Math.max(8, topY - 20), sky = inSky(a, u);
       g.globalAlpha = sky ? 0.5 : 1;
@@ -248,7 +262,7 @@ export class ArenaView {
       for (let v = 300; v < u.stats.maxHp; v += 300) g.fillRect(x + w * v / u.stats.maxHp, y, 1, 7);
       g.font = "700 13px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = '#fff';
       g.fillText(String(h.level), x - 11, y + 6);
-      const word = stunned(a, u) ? '묶임' : a.b.time < u.slowUntil ? '느려짐' : '';
+      const word = stunned(a, u) ? '묶임' : a.b.time < u.slowUntil ? '느려짐' : h.recallAt ? '귀환 중' : h.side === 'player' && bushAt(u.pos) >= 0 && !a.vis.enemy.has(u.uid) ? '숨음' : '';
       g.font = "600 13px 'Pretendard Variable', Pretendard, sans-serif"; g.lineWidth = 3; g.strokeStyle = 'rgba(10,12,14,0.85)';
       const name = word ? `${h.def.name} · ${word}` : h.def.name;
       g.fillStyle = word ? '#ffd15c' : '#f3eee0'; g.strokeText(name, foot.x - 9, y - 12); g.fillText(name, foot.x - 9, y - 12);
@@ -268,7 +282,7 @@ export class ArenaView {
       if (lock && !(core && u.side === 'player')) { const ty = core ? y + 22 : y - 12; g.font = "600 12px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = '#d6d0c0'; g.strokeStyle = 'rgba(10,12,14,0.85)'; g.lineWidth = 3; const t = u.side === 'enemy' ? '앞 포탑부터 부수세요' : '앞 포탑이 지키는 중'; g.strokeText(t, foot.x, ty); g.fillText(t, foot.x, ty); }
       return;
     }
-    const w = k === 'siege' ? 44 : 32;
+    const w = k === 'beast' ? (u.radius > 30 ? 130 : 56) : k === 'siege' ? 44 : 32;
     g.fillStyle = 'rgba(10,12,14,0.75)'; g.fillRect(foot.x - w / 2 - 1, topY - 7, w + 2, 6);
     g.fillStyle = color; g.fillRect(foot.x - w / 2, topY - 6, w * r, 4);
   }
