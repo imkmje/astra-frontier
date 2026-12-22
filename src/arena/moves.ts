@@ -19,6 +19,8 @@ export type Run =
   | { kind: 'descent'; hero: number; uid: number; land: number; to: Vec2; dmg: number; size: number; vis?: undefined }
   | { kind: 'genesis'; hero: number; uid: number; until: number; next: number; round: number; dmg: number; size: number; vis: Of<'genesis'> }
   | { kind: 'heart'; hero: number; uid: number; at: number; target: number | null; dmg: number; size: number; vis: Of<'heartbeat'> }
+  | { kind: 'kaleido'; hero: number; uid: number; until: number; next: number; dmg: number; size: number; vis?: Of<'kaleidoscope'> }
+  | { kind: 'requiem'; hero: number; uid: number; until: number; next: number; dmg: number; size: number; vis: Of<'requiem'> }
   | { kind: 'rampage'; hero: number; uid: number; until: number; next: number; dmg: number; size: number; radius: number; vis?: undefined };
 
 const inMap = (p: Vec2): boolean => { const nav = navOf(ARENA_MISSION); return p.x > 40 && p.y > 40 && p.x < MAP_W - 40 && p.y < MAP_H - 40 && !(nav && blockedAt(nav, p)); };
@@ -39,6 +41,21 @@ export function push(a: ArenaState, u: UnitState, at: Vec2, by: number): void {
   const l = dist(u.pos, at) || 1, dx = (u.pos.x - at.x) / l, dy = (u.pos.y - at.y) / l, from = { ...u.pos };
   for (let k = by; k > 4; k -= 10) { const p = { x: u.pos.x + dx * k, y: u.pos.y + dy * k }; if (inMap(p)) { u.pos = p; u.leapFrom = from; u.leapAt = a.b.time; return; } }
 }
+/** 자리로 끌어온다 (괴수와 건물은 꿈쩍하지 않는다). 겹치지 않게 조금 떨어뜨린다 */
+export function drag(a: ArenaState, u: UnitState, to: Vec2): void {
+  if (solid(a, u) || guarded(a, u) || kindOf(a, u) === 'beast') return;
+  const l = dist(u.pos, to); if (l < 34) return;
+  const from = { ...u.pos };
+  for (let k = 28; k < l; k += 12) { const p = { x: to.x + (u.pos.x - to.x) * k / l, y: to.y + (u.pos.y - to.y) * k / l }; if (inMap(p)) { u.pos = p; u.leapFrom = from; u.leapAt = a.b.time; return; } }
+}
+type Mirror = NonNullable<ArenaState['b']['mirrorFx']>[number]['kind'];
+/** 원작 세실리아의 거울 연출을 그 자리에 부른다 */
+export function mirrorFx(b: ArenaState['b'], p: Vec2, q: Vec2, kind: Mirror, r = 40): void { (b.mirrorFx ??= []).push({ ax: p.x, ay: p.y, bx: q.x, by: q.y, at: b.time, kind, r }); }
+type Tempo = NonNullable<ArenaState['b']['tempoFx']>[number]['kind'];
+const tempoFx = (b: ArenaState['b'], p: Vec2, kind: Tempo, r: number): void => { (b.tempoFx ??= []).push({ x: p.x, y: p.y, at: b.time, kind, r }); };
+const prop = (a: ArenaState, kind: 'tentacle' | 'pod' | 'laser', pos: Vec2, after: number, stay: number, size: number, color: string): void => { a.props.push({ kind, pos: { ...pos }, at: a.b.time + after, until: a.b.time + after + stay, size, seed: rand(a.b), color }); };
+/** 곁의 우리 영웅들 (자신도) */
+const friends = (a: ArenaState, u: UnitState, r: number): Array<[HeroSt, UnitState]> => a.heroes.flatMap((h): Array<[HeroSt, UnitState]> => { const v = h.side === u.side ? unitOf(a, h.uid) : null; return v && v.hp > 0 && dist(v.pos, u.pos) <= r ? [[h, v]] : []; });
 const trail = (a: ArenaState, p: Vec2, q: Vec2, color: string, n = 8): void => { for (let k = 0; k <= n; k++) emit(a.b, 'ember', { x: p.x + (q.x - p.x) * k / n, y: p.y + (q.y - p.y) * k / n }, color, { count: 1, speed: 20, life: 0.4, size: 3 }); };
 const ahead = (u: UnitState, dir: number, far: number): Vec2 => ({ x: u.pos.x + Math.cos(dir) * far, y: u.pos.y + Math.sin(dir) * far });
 
@@ -47,7 +64,7 @@ function pillarsAt(a: ArenaState, u: UnitState, size: number): UnitState[] {
   const rank = (t: UnitState) => (kindOf(a, t) === 'hero' ? 0 : 1e6) + dist(t.pos, u.pos);
   return [...preyOf(a, u.side)].filter((t) => !solid(a, t) && !guarded(a, t) && dist(t.pos, u.pos) < size + t.radius).sort((x, y) => rank(x) - rank(y)).slice(0, 4);
 }
-const mend = (a: ArenaState, u: UnitState, by: number, color: string): void => { u.hp = Math.min(u.stats.maxHp, u.hp + by); emit(a.b, 'ember', u.pos, color, { count: 5, speed: 40, life: 0.8, size: 2.8 }); };
+export const mend = (a: ArenaState, u: UnitState, by: number, color: string): void => { u.hp = Math.min(u.stats.maxHp, u.hp + by); emit(a.b, 'ember', u.pos, color, { count: 5, speed: 40, life: 0.8, size: 2.8 }); };
 
 /** 스킬을 쓴다. p 는 닿는 거리 안으로 당겨 둔 자리, D 는 레벨·아이템까지 셈한 피해 */
 export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, p: Vec2, dir: number, D: number): void {
@@ -193,6 +210,82 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
       u.radius *= 1.45; boost(a, h, 'rampage', 7, { taken: 0.3, speed: 0.2 });
       emit(b, 'ring', u.pos, '#ff9a3c', { life: 0.8, size: 160 }); emit(b, 'debris', u.pos, '#6b5a44', { count: 14, speed: 180, life: 0.9, size: 4 });
       break;
+    /* 스카디 */
+    case 'icevolley': startFx(a, h, u, { kind: 'beam', width: sk.size, length: sk.range, damagePerSecond: D, duration: 0.3, wave: true }, u.pos, dir, sk.icon, { dmg: D, slow: 0.35, slowFor: 1.8 });
+      for (let k = -2; k <= 2; k++) trail(a, u.pos, ahead(u, dir + k * 0.045, sk.range), '#dff6ff', 12);
+      break;
+    case 'chase': {
+      const start = { ...u.pos }, to = leap(a, u, p); trail(a, start, to, '#dff6ff', 12); emit(b, 'ring', start, col, { life: 0.4, size: 60 });
+      boost(a, h, 'chase', 3, { speed: 0.25, aspd: 0.3 });
+      break;
+    }
+    case 'shards': startFx(a, h, u, { kind: 'bombardment', shells: 10, interval: 0.12, spread: sk.size, shellRadius: 56, damagePerShell: D }, p, dir, sk.icon, { dmg: D, slow: 0.3, slowFor: 1.2 }); break;
+    case 'hunt':
+      boost(a, h, 'hunt', 8, { atk: 0.3, speed: 0.2 });
+      for (const q of a.heroes) { const v = q.side !== h.side ? unitOf(a, q.uid) : null; if (!v || v.hp <= 0) continue; a.info.get(v.uid)!.shownUntil = now + 8; slow(a, v, 0.3, 2); emit(b, 'ring', v.pos, '#bfeaff', { life: 0.9, size: 90 }); }
+      emit(b, 'ring', u.pos, col, { life: 1, size: 300 }); emit(b, 'flash', u.pos, '#eaf8ff', { life: 0.3, size: 120 }); emit(b, 'debris', u.pos, '#dff6ff', { count: 20, speed: 240, life: 0.9, size: 3 });
+      break;
+    /* 세실리아 */
+    case 'flare': startFx(a, h, u, { kind: 'beam', width: sk.size, length: sk.range, damagePerSecond: D, duration: 0.25, wave: true }, u.pos, dir, sk.icon, { dmg: D }); mirrorFx(b, u.pos, ahead(u, dir, sk.range), 'reflect'); mirrorFx(b, u.pos, ahead(u, dir, sk.range), 'bounce'); break;
+    case 'glare': startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.3 }, u.pos, dir, sk.icon, { dmg: D, stun: 1.1 }); mirrorFx(b, u.pos, u.pos, 'glare', sk.size); break;
+    case 'polish': boost(a, h, 'polish', 4, { taken: 0.3, thorns: 0.35 }); mirrorFx(b, u.pos, u.pos, 'polish', 70); mirrorFx(b, u.pos, u.pos, 'charge', 50); break;
+    case 'kaleido': {
+      // 하늘 무늬는 화면 가운데에 뜨므로 내 영웅일 때만 부른다
+      const until = now + 6, vis: Of<'kaleidoscope'> | undefined = h.me ? { kind: 'kaleidoscope', who, start: now, until, range: sk.size, mul: 1 } : undefined;
+      if (vis) (b.ultRuns ??= []).push(vis);
+      a.runs.push({ kind: 'kaleido', hero: h.id, uid: u.uid, until, next: now + 0.4, dmg: D, size: sk.size, vis }); mirrorFx(b, u.pos, u.pos, 'flare', sk.size);
+      boost(a, h, 'kaleido', 6, { taken: 0.15 });
+      break;
+    }
+    /* 토니카 */
+    case 'round':
+      startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.35 }, p, dir, sk.icon, { dmg: D }); startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 1.15 }, p, dir, sk.icon, { dmg: D });
+      tempoFx(b, p, 'round', sk.size); tempoFx(b, p, 'ff', sk.size);
+      break;
+    case 'crescendo':
+      for (const [o, v] of friends(a, u, sk.size)) { boost(a, o, 'crescendo', 5, { speed: 0.15, aspd: 0.15, atk: 0.06 }); tempoFx(b, v.pos, 'note', 45); }
+      tempoFx(b, u.pos, 'round', sk.size); tempoFx(b, u.pos, 'drum', 50); emit(b, 'ember', u.pos, col, { count: 14, speed: 90, life: 0.9, size: 3 });
+      break;
+    case 'rest': startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.4 }, p, dir, sk.icon, { dmg: D, stun: 1.1 }); tempoFx(b, p, 'hush', sk.size); break;
+    case 'requiem': {
+      const until = now + 5.3, vis: Of<'requiem'> = { kind: 'requiem', who, start: now, until, beat: 0, damage: 0, bossMul: 1, noteRadius: 0, noteShield: 0, shieldCap: 0, notes: [], lastAt: now };
+      (b.ultRuns ??= []).push(vis); a.runs.push({ kind: 'requiem', hero: h.id, uid: u.uid, until, next: now + 0.5, dmg: D, size: sk.size, vis });
+      break;
+    }
+    /* 우르샤 */
+    case 'bog': startFx(a, h, u, { kind: 'zone', radius: sk.size, duration: 4, tickInterval: 0.5, damagePerTick: D, slow: 0.3 }, p, dir, sk.icon, { dmg: D, slow: 0.3, slowFor: 0.7 }); break;
+    case 'drag':
+      startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.45 }, p, dir, sk.icon, { dmg: D, pull: true, stun: 0.5 });
+      for (let k = 0; k < 5; k++) { const w = k * 1.257 + dir; prop(a, 'tentacle', { x: p.x + Math.cos(w) * sk.size * 0.72, y: p.y + Math.sin(w) * sk.size * 0.72 }, k * 0.04, 1.5, 0.8, col); }
+      break;
+    case 'coil':
+      startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.35 }, u.pos, dir, sk.icon, { dmg: D, stun: 0.8, mend: 60 + 9 * h.level });
+      for (let k = 0; k < 6; k++) { const w = k * 1.047 + dir; prop(a, 'tentacle', { x: u.pos.x + Math.cos(w) * sk.size * 0.62, y: u.pos.y + Math.sin(w) * sk.size * 0.62 }, k * 0.03, 1.2, 0.62, col); }
+      break;
+    case 'grasp':
+      startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.6 }, p, dir, sk.icon, { dmg: D, stun: 1 });
+      startFx(a, h, u, { kind: 'zone', radius: sk.size, duration: 4.2, tickInterval: 0.6, damagePerTick: D, slow: 0.4 }, p, dir, 'ult_ursha', { dmg: D, slow: 0.4, slowFor: 0.8 });
+      for (let k = 0; k < 7; k++) { const w = k * 1.047 + dir, r = k ? sk.size * 0.68 : 0; prop(a, 'tentacle', { x: p.x + Math.cos(w) * r, y: p.y + Math.sin(w) * r }, 0.25 + k * 0.06, 4.1, k ? 1.25 : 1.7, col); }
+      b.shake = Math.max(b.shake, 0.3);
+      break;
+    /* 발키리 */
+    case 'grenade':
+      for (let k = 0; k < 3; k++) { const w = dir + k * 2.094 + 0.6, q = { x: p.x + Math.cos(w) * 38, y: p.y + Math.sin(w) * 38 }; startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.45 + k * 0.16 }, q, dir, sk.icon, { dmg: D, slow: 0.3, slowFor: 1.2 }); trail(a, u.pos, q, col, 6); }
+      break;
+    case 'orbital': startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.9 }, p, dir, sk.icon, { dmg: D }); prop(a, 'laser', p, 0, 1.35, sk.size, col); break;
+    case 'podraid': {
+      const to = inMap(p) ? p : { ...u.pos }, land = now + 1.05;
+      u.invulnUntil = land + 0.05; u.diveFrom = { ...u.pos }; u.diveTo = { ...to }; u.diveAt = now; u.diveLand = land; u.diveH = DESCENT_HEIGHT * 0.5;
+      a.runs.push({ kind: 'descent', hero: h.id, uid: u.uid, land, to, dmg: D, size: sk.size }); prop(a, 'pod', to, 0.5, 2.2, 1.15, col);
+      emit(b, 'ring', to, col, { life: 1, size: sk.size * 2 }); emit(b, 'smoke', u.pos, '#8a8f94', { count: 8, speed: 80, life: 0.9, size: 12 }); sound(b, 'thrust', u.pos);
+      break;
+    }
+    case 'company':
+      for (let k = 0; k < 8; k++) {
+        const w = k * 2.399 + dir, r = sk.size * Math.sqrt(k / 8), q = { x: p.x + Math.cos(w) * r, y: p.y + Math.sin(w) * r }, at = 0.55 + k * 0.2;
+        startFx(a, h, u, { kind: 'damageArea', radius: 78, damage: D, delay: at }, q, dir, sk.icon, { dmg: D, slow: 0.25, slowFor: 0.8 }); prop(a, 'pod', q, at - 0.55, 2.4, 1, col);
+      }
+      break;
   }
 }
 
@@ -232,7 +325,7 @@ export function updateRuns(a: ArenaState): void {
       if (now < r.land) return true;
       u.pos = { ...r.to }; u.recoil = 1; u.invulnUntil = undefined; u.diveH = undefined;
       blast(a, u.side, r.to, r.size, r.dmg, from, (t) => { push(a, t, r.to, 40); stun(a, t, 0.6); });
-      emit(b, 'flash', r.to, '#fff6df', { life: 0.4, size: r.size * 2 }); emit(b, 'ring', r.to, '#ffd77a', { life: 0.8, size: r.size * 2.2 }); emit(b, 'debris', r.to, '#e8dcc0', { count: 18, speed: 240, life: 0.9, size: 3.5 });
+      const pod = h.def.key === 'valkyrie07'; emit(b, 'flash', r.to, pod ? '#d8f6ff' : '#fff6df', { life: 0.4, size: r.size * 2 }); emit(b, 'ring', r.to, pod ? h.def.color : '#ffd77a', { life: 0.8, size: r.size * 2.2 }); emit(b, 'debris', r.to, pod ? '#7a6a58' : '#e8dcc0', { count: 18, speed: 240, life: 0.9, size: 3.5 });
       sound(b, 'boomBig', r.to); b.shake = Math.max(b.shake, 0.35);
       return end();
     }
@@ -247,6 +340,25 @@ export function updateRuns(a: ArenaState): void {
       for (const q of pts) { blast(a, u.side, q, 60, r.dmg, from); emit(b, 'flash', q, '#fff6df', { life: 0.2, size: 90 }); emit(b, 'spark', q, '#ffd77a', { count: 6, speed: 150, life: 0.35, size: 2.5 }); }
       r.vis.shot = { at: now, pts }; r.vis.aim = pillarsAt(a, u, r.size).map((t) => t.uid);
       if (pts.length) sound(b, 'shotRail', pts[0]);
+      return true;
+    }
+    if (r.kind === 'kaleido') {
+      if (now >= r.until) return end();
+      if (now < r.next) return true;
+      r.next += 0.5;
+      const rank = (t: UnitState) => (kindOf(a, t) === 'hero' ? 0 : 1e6) + dist(t.pos, u.pos), foes = [...preyOf(a, u.side)].filter((t) => !solid(a, t) && !guarded(a, t) && dist(t.pos, u.pos) < r.size + t.radius).sort((x, y) => rank(x) - rank(y)).slice(0, 5);
+      let last = { ...u.pos };
+      for (const t of foes) { mirrorFx(b, last, t.pos, last.x === u.pos.x && last.y === u.pos.y ? 'reflect' : 'kaleido'); last = { ...t.pos }; hurt(a, t, r.dmg, from); }
+      if (foes.length) sound(b, 'shotRail', foes[0].pos);
+      return true;
+    }
+    if (r.kind === 'requiem') {
+      if (now >= r.until) return end();
+      if (now < r.next) return true;
+      r.next += 0.75; r.vis.beat++; r.vis.lastAt = now;
+      for (const t of [...preyOf(a, u.side)]) if (!solid(a, t) && !guarded(a, t) && dist(t.pos, u.pos) < r.size + t.radius) { hurt(a, t, r.dmg, from); emit(b, 'spark', t.pos, '#8fdccf', { count: 4, speed: 110, life: 0.3, size: 2.2 }); }
+      for (const [, v] of friends(a, u, r.size)) { mend(a, v, v.stats.maxHp * 0.024, '#ffe6a0'); r.vis.notes.push({ x: v.pos.x, y: v.pos.y, at: now }); }
+      tempoFx(b, u.pos, 'round', r.size); tempoFx(b, u.pos, 'drum', 60); tempoFx(b, u.pos, 'ff', r.size * 0.6); sound(b, 'drum', u.pos);
       return true;
     }
     if (r.kind === 'heart') {

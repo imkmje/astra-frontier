@@ -1,0 +1,50 @@
+/** 세실리아: 거울 기사. 얼굴 대신 거울이 있는 흰 도자기 갑주, 베일과 가는 후광, 얼음처럼 맑은 날개깃, 키 큰 거울 방패 */
+import * as THREE from 'three';
+import { ball, blade, M, ring, soft, spike, sweep, turn } from './bits';
+import { ramp, type Forge } from './forge';
+import { Kit, gripOf, PI } from './kit';
+import type { Mats } from './velo';
+import type { Moves } from './actor';
+
+export function cecilia(f: Forge, m: Mats): void {
+  const white = m({ color: 0xf0ede6, kind: 'steel', metal: 0.1, rough: 0.22, freq: 30, bump: 0.4, coat: 1 }), gold = m({ color: 0xc99a4a, kind: 'steel', metal: 1, rough: 0.28, freq: 80, bump: 0.8 }), mirror = m({ color: 0xdfe5ee, kind: 'steel', metal: 1, rough: 0.05, freq: 20, bump: 0.12 }), dark = m({ color: 0x2b241f, kind: 'cloth', metal: 0.6, rough: 0.5, freq: 140 });
+  const halo = m({ color: 0x9fc4ff, kind: 'glow', glow: 2.8 }), gem = m({ color: 0xc6dcff, kind: 'stone', rough: 0.05, metal: 0.2, freq: 18, bump: 0.5, coat: 1, crack: { freq: 6, w: 0.03, color: 0x8fb8ff, glow: 1.5, spread: 0.6, dark: 0.92 } });
+  const T = { w: 0.009, h: 0.005, mat: gold }, P = { mat: white, trim: T }; f.suit(dark, dark); const K = new Kit(f), g = f.fig;
+  K.chest({ ...P, pec: 0.032, ridge: 0.012, th: 0.024, out: [[0, 0.5], [0.04, 0.56], [0.1, 0.6], [0.14, 0.57], [0.165, 0.47], [0.22, 0.37], [0.21, 0.28], [0.1, 0.22], [0, 0.17]], grooves: [{ line: [[0.03, 0.27], [0.12, 0.3], [0.19, 0.35]], w: 0.003, d: 0.006, mat: gold, both: true }] });
+  // 가슴의 둥근 거울
+  const b = K.at('spine_03', [0, 0.0, 0.198]); f.part(turn([[0.052, 0], [0.074, 0.006], [0.074, 0.02], [0.056, 0.026], [0.05, 0.014]], 36).rotateX(PI / 2), gold, 'spine_03', b); f.part(turn([[0, 0.02], [0.03, 0.017], [0.052, 0.008]], 30).rotateX(PI / 2), mirror, 'spine_03', b); f.part(ring(0.036, 0.003, 36), halo, 'spine_03', [b[0], b[1], b[2] + 0.018]); for (let i = 0; i < 8; i++) f.part(ball(0.006), gold, 'spine_03', [b[0] + Math.sin(i * PI / 4) * 0.066, b[1] + Math.cos(i * PI / 4) * 0.066, b[2] + 0.024]);
+  K.lames(4, { ...P, trim: { ...T, w: 0.006 }, step: 0.042, h: 0.058, w: 0.17 }); K.spine(P); K.belt({ mat: gold, l: 0.04, h: 0.035 }); K.gorget(3, white, gold, 0.086, 0.05);
+  // 거울 얼굴과 이마띠, 후광
+  const H = g.at('Head'); K.egg({ mat: mirror, grow: 0.006, tall: 1.06, cell: 0.013 }); f.part(ring(0.118, 0.008, 44).rotateX(PI / 2 - 0.16).scale(0.93, 1, 1.12), gold, 'Head', [0, H.y + 0.172, H.z + 0.004]); f.part(ball(0.013, 0.018, 0.01, 12), halo, 'Head', [0, H.y + 0.152, H.z + 0.136]); f.part(ring(0.205, 0.0065, 72), halo, 'Head', [0, H.y + 0.2, -0.13]);
+  const vs = m({ color: 0xe9e6e0, kind: 'cloth', rough: 0.75, freq: 380, bump: 0.7 }), vx = f.shell([0, H.y - 0.09, H.z - 0.008], [0, H.y + 0.27, H.z - 0.008], 'Head', (t, l) => { const u = l / 0.36, c = Math.cos(t); return (0.125 + 0.03 * Math.max(0, -c) + 0.022 * (1 - u)) * Math.pow(Math.max(0, 1 - Math.pow(Math.max(0, u - 0.55) / 0.47, 2.2)), 0.5) + 0.004 * Math.sin(t * 13) * (1 - u); }, 0.115), Q = PI * 0.115;
+  f.plate({ on: vx, mat: vs, th: 0.006, gap: 0.006, cell: 0.016, crease: 1, trim: { w: 0.005, h: 0.002, mat: gold }, out: [[-Q, 0], [-0.13, 0], [-0.105, 0.12], [-0.1, 0.24], [-0.06, 0.29], [0, 0.302], [0.06, 0.29], [0.1, 0.24], [0.105, 0.12], [0.13, 0], [Q, 0], [Q, 0.352], [-Q, 0.352]] });
+  const k = f.mark();
+  // 날개: 등에서 부챗살로 뻗은 맑은 깃 다섯
+  for (let i = 0; i < 5; i++) { const a = 1.12 - i * 0.44, L = 0.72 - Math.abs(i - 1) * 0.1, q = blade([[0, 0.01, 0.01], [L * 0.2, 0.045, 0.013], [L * 0.6, 0.05, 0.01], [L, 0.001, 0.001]], 0.25), d = new THREE.Vector3(Math.cos(a), Math.sin(a), -0.5).normalize(), Y = new THREE.Vector3(0.35, 0, 1).addScaledVector(d, -new THREE.Vector3(0.35, 0, 1).dot(d)).normalize(), X = new THREE.Vector3().crossVectors(Y, d); q.applyMatrix4(new THREE.Matrix4().makeBasis(X, Y, d).setPosition(0.14 + 0.05 * Math.cos(a), 1.38 + 0.06 * Math.sin(a), -0.2)); f.part(q, gem, 'spine_03'); f.part(turn([[0.02, -0.015], [0.027, 0], [0.02, 0.03]], 10), gold, 'spine_03', M([0.14 + 0.05 * Math.cos(a), 1.38 + 0.06 * Math.sin(a), -0.2], [-0.5, 0, a - PI / 2])); }
+  K.shoulder(4, { ...P, size: 1.2, puff: 0.06, step: 0.05 }); K.upperArm({ ...P, trim: { ...T, w: 0.006 } }); K.elbow({ mat: gold, r: 0.05 }); K.forearm({ ...P, flare: 0.034 }); K.hand({ mat: white, knuckle: gold, k: 0.92 });
+  K.tasset({ ...P, at: [0.02, -0.08, -0.18], n: 3, len: 0.3, w: 0.058 }); K.cuisse(P); K.knee({ ...P, mat: gold, r: 0.054 }); K.greave({ ...P, flare: 0.02, grooves: [{ line: [[0.03, 0.1], [0.03, 0.34]], w: 0.003, d: 0.006, mat: gold, both: true }] }); K.boot({ mat: white, second: gold, sole: gold, k: 0.96 }); f.mirror(k);
+  // 왼팔의 거울 방패: 뾰족한 아치
+  const w = g.at('hand_l'), sh = (o: number, d: number): THREE.BufferGeometry => { const p = new THREE.Shape(); p.moveTo(0, 0.62 - o); p.bezierCurveTo(0.17 - o * 0.6, 0.5 - o, 0.25 - o, 0.33, 0.25 - o, 0.12); p.lineTo(0.22 - o, -0.3); p.bezierCurveTo(0.17 - o, -0.46 + o, 0.08, -0.54 + o, 0, -0.62 + o); p.bezierCurveTo(-0.08, -0.54 + o, -0.17 + o, -0.46 + o, -0.22 + o, -0.3); p.lineTo(-0.25 + o, 0.12); p.bezierCurveTo(-0.25 + o, 0.33, -0.17 + o * 0.6, 0.5 - o, 0, 0.62 - o); return new THREE.ExtrudeGeometry(p, { depth: d, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2, curveSegments: 14 }); };
+  // 팔을 옆으로 편 처음 자세에서 방패는 팔뚝 뒤(손등 쪽)에 붙는다
+  const SM = new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)).setPosition(w.x - 0.12, w.y + 0.075, w.z + 0.01), up = (z: number) => SM.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, z));
+  f.part(sh(0, 0.018), gold, 'lowerarm_l', up(0)); f.part(sh(0.03, 0.02), white, 'lowerarm_l', up(0.006)); f.part(sh(0.062, 0.02), mirror, 'lowerarm_l', up(0.014)); f.part(sweep([[0, 0.56, 0.05], [0, 0.1, 0.058], [0, -0.55, 0.05]], [[0.007, 0.006], [0.007, 0.006]], { seg: 6 }), gold, 'lowerarm_l', SM); f.part(ring(0.07, 0.008, 36), gold, 'lowerarm_l', up(0.05)); f.part(ball(0.03, 0.03, 0.014), halo, 'lowerarm_l', up(0.05));
+  // 오른손의 곧은 검
+  const h = gripOf(f); f.part(turn([[0.013, -0.1], [0.016, 0], [0.013, 0.09]], 12).rotateX(PI / 2), dark, 'hand_r', h); f.part(ball(0.024), gold, 'hand_r', [h[0], h[1], h[2] - 0.12]); f.part(sweep([[0.13, 0, 0.16], [0.06, 0, 0.115], [0, 0, 0.105], [-0.06, 0, 0.115], [-0.13, 0, 0.16]], [[0.008, 0.01], [0.014, 0.016], [0.02, 0.02], [0.014, 0.016], [0.008, 0.01]], { seg: 16, up: [0, 1, 0] }), gold, 'hand_r', h); f.part(blade([[0.11, 0.034, 0.012], [0.5, 0.03, 0.01], [0.86, 0.024, 0.008], [1, 0.001, 0.001]], 0.3), mirror, 'hand_r', h); f.part(sweep([[0, 0.012, 0.14], [0, 0.011, 0.5], [0, 0.007, 0.88]], [[0.005, 0.003], [0.004, 0.003], [0.001, 0.001]], { seg: 8 }), halo, 'hand_r', h); void soft; void spike;
+}
+const G: [number, number, number] = [-0.826, 1.418, -0.058];
+export const ceciliaMoves: Moves = {
+  idle: 'shieldIdle', calm: 'shieldIdle', run: 'jog', stride: 2.7, lean: 0.06, point: { idle: [0.8, 0.5, 0.35], run: [0.75, 0.6, 0.4] },
+  blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.35], b: [G[0], G[1], G[2] + 0.98], color: 0xbcd8ff }],
+  attacks: [
+    { keys: [[0, 'slashA', 0], [0.16, 'slashA', 0.2], [0.28, 'slashA', 0.36], [0.4, 'slashA', 0.43], [0.8, 'slashAr', 0.9]], hit: 0.16, trail: [[0.08, 0.32]] },
+    { keys: [[0, 'slashB', 0], [0.15, 'slashB', 0.18], [0.26, 'slashB', 0.32], [0.4, 'slashB', 0.5], [0.8, 'slashBr', 0.9]], hit: 0.15, trail: [[0.07, 0.3]] },
+  ],
+  casts: {
+    cc_flare: { keys: [[0, 'chop', 0], [0.16, 'throw', 0.3], [0.32, 'throw', 0.58], [0.6, 'throw', 0.7], [1, 'shieldIdle', 0]], point: (t) => [1, t < 0.2 ? 1.2 : 0.02, 0], trail: [[0.12, 0.36]], heat: () => 2.6 },
+    cc_glare: { whole: true, keys: [[0, 'hook', 0.05], [0.16, 'hook', 0.2], [0.32, 'hook', 0.36], [0.65, 'hook', 0.36], [1.05, 'shieldIdle', 0]], heat: () => 3, sway: (t) => ({ fwd: 0.2 * ramp(0.1, 0.3, t) * ramp(1, 0.7, t) }) },
+    cc_polish: { keys: [[0, 'kneel', 0.1], [0.3, 'kneel', 0.55], [0.85, 'kneel', 0.65], [1.2, 'shieldIdle', 0]], heat: () => 2.6 },
+    ult: { whole: true, keys: [[0, 'jumpUp', 0.4], [0.35, 'spellIdle', 0], [1.5, 'spellIdle', 1.1], [2, 'shieldIdle', 0]], point: () => [1, 1.35, 0], heat: () => 3.2, sway: (t) => ({ up: 0.3 * ramp(0, 0.4, t) * ramp(2, 1.5, t), pitch: -0.12 * ramp(0.1, 0.4, t) * ramp(1.9, 1.5, t) }) },
+  },
+  clothLooks: [{ color: 0xe6e2da, kind: 'cloth', rough: 0.72, freq: 360, bump: 0.9 }],
+  cloth: [{ bone: 'Head', look: 0, len: 0.62, rows: 8, flare: 1.5, stiff: 0.08, wind: 1, drop: [0, -1, -0.12], top: [[-0.12, 1.6, -0.04], [-0.08, 1.6, -0.105], [-0.028, 1.6, -0.14], [0.028, 1.6, -0.14], [0.08, 1.6, -0.105], [0.12, 1.6, -0.04]] }, { bone: 'pelvis', look: 0, len: 0.8, rows: 8, flare: 1.6, stiff: 0.12, wind: 0.9, drop: [0, -1, -0.1], top: [[-0.14, 0.97, -0.08], [-0.085, 0.975, -0.12], [-0.028, 0.975, -0.14], [0.028, 0.975, -0.14], [0.085, 0.975, -0.12], [0.14, 0.97, -0.08]] }],
+};

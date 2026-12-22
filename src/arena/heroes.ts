@@ -1,8 +1,9 @@
 /**
- * 아레나 영웅 (1단계: 벨로 · 레녹스 · 카론).
+ * 아레나 영웅.
+ * 원작의 영웅형 사령관 아홉과, 0.10.0 부터 지휘형 사령관(유닛이 없던 이들은 몸을 새로 만들었다: born).
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -35,8 +36,10 @@ export interface ArenaSkill {
 
 export interface ArenaHero {
   key: HeroKey;
-  /** 원작 사령관 id (초상화·색) */
+  /** 몸 (원작 병력 id. born 이 있으면 아레나가 새로 등록한 id) */
   unitId: string;
+  /** 원작에 제 몸이 없던 지휘형 사령관: 평타가 날아가는 모양 */
+  born?: { style: 'tracer' | 'bullet'; speed: number; trail?: number };
   name: string;
   role: string;
   cls: ClassKey;
@@ -111,7 +114,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   ion: {
     key: 'ion', unitId: 'ion_hero', name: '이온', role: '암살자', cls: 'hunter', color: '#7fe9ff',
     blurb: '공간의 틈으로 건너가 약한 적부터 벱니다. 손이 빠르고 아프지만 몸이 얇아, 치고 빠져야 합니다.',
-    melee: true, hp: 1000, hpUp: 108, atk: 61, atkUp: 6, armor: 30, armorUp: 3.7, speed: 138, range: 62, atkCd: 0.62, lifesteal: 0.13, splash: 0, body: 10,
+    melee: true, hp: 1050, hpUp: 108, atk: 61, atkUp: 6, armor: 30, armorUp: 3.7, speed: 138, range: 62, atkCd: 0.62, lifesteal: 0.13, splash: 0, body: 10,
     skills: [
       { id: 'slash', icon: 'ion_slash', name: '위상 베기', desc: '한 방향으로 공간째 그어 길 위의 적을 한꺼번에 벱니다.', aim: 'dir', range: 310, size: 80, cd: 7.5, dmg: 128 },
       { id: 'phase', use: 'dash', icon: 'mech_ion', name: '위상 돌진', desc: '고른 자리로 건너뛰며 지나온 길의 적을 베고 1.2초 동안 느리게 합니다. 2초 동안 받는 피해가 20% 줄어듭니다.', aim: 'point', range: 290, size: 70, cd: 10, dmg: 100 },
@@ -155,12 +158,67 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   bran: {
     key: 'bran', unitId: 'brn_colossus', name: '브란', role: '거신', cls: 'bulwark', color: '#e8b04a',
     blurb: '고철 거신에 올라탄 가장 단단한 영웅입니다. 느리지만 포탄이 넓게 터지고, 앞에 서서 길을 엽니다.',
-    melee: false, hp: 1300, hpUp: 150, atk: 92, atkUp: 7.8, armor: 41, armorUp: 4.6, speed: 118, range: 175, atkCd: 1.2, lifesteal: 0, splash: 46, body: 16,
+    melee: false, hp: 1380, hpUp: 150, atk: 98, atkUp: 7.8, armor: 41, armorUp: 4.6, speed: 118, range: 175, atkCd: 1.2, lifesteal: 0, splash: 46, body: 16,
     skills: [
       { id: 'stomp', use: 'close', icon: 'brn_stomp', name: '내려찍기', desc: '발을 굴러 둘레의 적을 0.7초 동안 묶습니다.', aim: 'self', range: 130, size: 130, cd: 10, dmg: 118 },
       { id: 'furnace', icon: 'brn_furnace', name: '용광로 분사', desc: '2초 동안 앞으로 쇳물을 뿜습니다. 뿜는 동안 걸음이 느려집니다.', aim: 'dir', range: 270, size: 76, cd: 9, dmg: 32, hits: 10 },
       { id: 'overdrive', use: 'buff', icon: 'brn_overdrive', name: '과부하 가동', desc: '7초 동안 공격력이 25%, 이동 속도가 10% 늘고 받는 피해가 20% 줄어듭니다.', aim: 'self', range: 0, size: 70, cd: 18, dmg: 0 },
       { id: 'rampage', use: 'mass', icon: 'mech_bran', name: '무쇠 어미 폭주', desc: '7초 동안 몸집이 커져 둘레의 적을 짓밟고 밀어냅니다. 받는 피해가 30% 줄고 걸음이 빨라집니다.', aim: 'self', range: 130, size: 130, cd: 75, dmg: 66, hits: 14 },
+    ],
+  },
+  skadi: {
+    key: 'skadi', unitId: 'ska_hero', born: { style: 'tracer', speed: 900, trail: 14 }, name: '스카디', role: '설원 사냥꾼', cls: 'hunter', color: '#bfeaff',
+    blurb: '얼음 석궁으로 발을 늦추고 쫓아가 끝냅니다. 「파쇄」: 느려지거나 묶인 적에게 주는 평타 피해가 15% 늘어납니다.',
+    melee: false, hp: 940, hpUp: 96, atk: 81, atkUp: 7.2, armor: 26, armorUp: 3.3, speed: 126, range: 205, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'icevolley', icon: 'ska_frostVolley', name: '결빙탄 일제 사격', desc: '한 줄로 결빙탄을 쏟아 지나가는 적을 모두 꿰뚫고 1.8초 동안 느리게 합니다.', aim: 'dir', range: 380, size: 95, cd: 8.5, dmg: 128 },
+      { id: 'chase', use: 'dash', icon: 'ska_chase', name: '추격 명령', desc: '고른 쪽으로 미끄러져 나가고, 3초 동안 걸음이 25%, 공격 속도가 30% 빨라집니다.', aim: 'point', range: 240, size: 60, cd: 12, dmg: 0 },
+      { id: 'shards', icon: 'ska_shardStorm', name: '얼음 파편 폭풍', desc: '넓은 자리에 얼음 파편 열 조각을 떨어뜨리고, 맞은 적을 느리게 합니다.', aim: 'point', range: 350, size: 120, cd: 13, dmg: 40, hits: 10 },
+      { id: 'hunt', use: 'buff', icon: 'ult_skadi', name: '대사냥', desc: '8초 동안 지도 위의 적 영웅이 모두 드러나고 처음 2초는 느려집니다. 그동안 스카디는 공격력이 30%, 걸음이 20% 늘고 평타가 적을 느리게 합니다.', aim: 'self', range: 0, size: 120, cd: 75, dmg: 0 },
+    ],
+  },
+  cecilia: {
+    key: 'cecilia', unitId: 'cc_hero', born: { style: 'tracer', speed: 0 }, name: '세실리아', role: '거울 기사', cls: 'bulwark', color: '#cfe6ff',
+    blurb: '거울 방패로 맞은 만큼 돌려주고, 곁의 우리 편을 지킵니다. 오래 버티며 싸움터 한가운데를 차지하는 영웅입니다.',
+    melee: true, hp: 1270, hpUp: 140, atk: 71, atkUp: 6.2, armor: 44, armorUp: 4.8, speed: 125, range: 70, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
+    skills: [
+      { id: 'flare', icon: 'cc_flare', name: '빛 모으기', desc: '모은 빛을 한 줄로 쏘아 지나가는 적을 모두 태웁니다.', aim: 'dir', range: 340, size: 90, cd: 8, dmg: 150 },
+      { id: 'glare', use: 'hold', icon: 'cc_glare', name: '눈부심', desc: '방패의 빛을 터뜨려 둘레의 적을 1.1초 동안 묶습니다.', aim: 'self', range: 150, size: 150, cd: 12, dmg: 100 },
+      { id: 'polish', use: 'buff', icon: 'cc_polish', name: '거울 닦기', desc: '4초 동안 받는 피해가 30% 줄고, 적 영웅에게 맞은 피해의 35%를 그대로 되돌립니다.', aim: 'self', range: 0, size: 90, cd: 16, dmg: 0 },
+      { id: 'kaleido', use: 'close', icon: 'ult_cecilia', name: '만화경', desc: '6초 동안 둘레의 적 사이로 빛이 튕겨 다닙니다. 한 번에 다섯까지, 영웅부터 때립니다.', aim: 'self', range: 260, size: 260, cd: 72, dmg: 58, hits: 12 },
+    ],
+  },
+  tonica: {
+    key: 'tonica', unitId: 'tn_hero', born: { style: 'tracer', speed: 700, trail: 14 }, name: '토니카', role: '합창 지휘자', cls: 'support', color: '#8fdccf',
+    blurb: '지휘봉으로 우리 편의 박자를 끌어올립니다. 「강박」: 네 번째 평타마다 피해가 45% 늘어납니다.',
+    melee: false, hp: 900, hpUp: 98, atk: 57, atkUp: 5.2, armor: 28, armorUp: 3.5, speed: 123, range: 195, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'round', icon: 'tn_round', name: '돌림노래', desc: '고른 자리에 음파를 울리고, 0.8초 뒤 같은 자리에서 한 번 더 울립니다.', aim: 'point', range: 340, size: 115, cd: 8, dmg: 78, hits: 2 },
+      { id: 'crescendo', use: 'buff', icon: 'tn_crescendo', name: '크레셴도', desc: '5초 동안 자신과 곁의 우리 영웅이 걸음 15%, 공격 속도 15%, 공격력 6%를 더 얻습니다.', aim: 'self', range: 320, size: 320, cd: 14, dmg: 0 },
+      { id: 'rest', use: 'hold', icon: 'tn_rest', name: '쉼표', desc: '고른 자리의 소리를 지워, 그 안의 적을 1.1초 동안 묶습니다.', aim: 'point', range: 320, size: 100, cd: 14, dmg: 70 },
+      { id: 'requiem', use: 'call', icon: 'ult_tonica', name: '레퀴엠', desc: '일곱 박 동안 둘레의 적을 때리고, 박마다 둘레의 우리 영웅을 최대 체력의 2.4%씩 고칩니다. 움직이며 지휘합니다.', aim: 'self', range: 380, size: 380, cd: 78, dmg: 36, hits: 7 },
+    ],
+  },
+  ursha: {
+    key: 'ursha', unitId: 'urs_hero', born: { style: 'bullet', speed: 760, trail: 8 }, name: '우르샤', role: '심연의 손', cls: 'controller', color: '#7cc4e8',
+    blurb: '한번 붙잡은 것은 놓지 않습니다. 평타에 맞은 적은 1초 동안 15% 느려지고, 적을 한데 끌어모아 늪에 가둡니다.',
+    melee: false, hp: 1025, hpUp: 116, atk: 61, atkUp: 5.5, armor: 34, armorUp: 3.9, speed: 118, range: 155, atkCd: 1.1, lifesteal: 0, splash: 0, body: 11,
+    skills: [
+      { id: 'bog', icon: 'urs_acidBog', name: '산성 늪', desc: '고른 자리를 4초 동안 산성 늪으로 만듭니다. 안에 선 적은 계속 다치고 느려집니다.', aim: 'point', range: 320, size: 115, cd: 10, dmg: 25, hits: 8 },
+      { id: 'drag', use: 'hold', icon: 'urs_drag', name: '끌어당기기', desc: '고른 자리에서 촉수가 솟아 둘레의 적을 가운데로 끌어모으고 0.5초 동안 묶습니다.', aim: 'point', range: 310, size: 140, cd: 14, dmg: 72 },
+      { id: 'coil', use: 'close', icon: 'urs_coil', name: '휘감기', desc: '둘레의 적을 휘감아 0.8초 동안 묶고 체력을 빨아들입니다. 영웅에게서 더 많이 되찾습니다.', aim: 'self', range: 130, size: 130, cd: 12, dmg: 105 },
+      { id: 'grasp', use: 'mass', icon: 'ult_ursha', name: '심연의 손아귀', desc: '큰 자리가 늪으로 꺼지며 거대한 촉수들이 솟아, 적을 1초 동안 묶은 뒤 4초 동안 짓누르고 40% 느리게 합니다.', aim: 'point', range: 380, size: 200, cd: 76, dmg: 40, hits: 8 },
+    ],
+  },
+  valkyrie07: {
+    key: 'valkyrie07', unitId: 'v07_hero', born: { style: 'bullet', speed: 1100, trail: 12 }, name: '발키리', role: '강하 사령관', cls: 'marksman', color: '#4fd1e8',
+    blurb: '펄스 소총으로 멀리서 쏘고, 궤도의 불을 불러 내립니다. 위험하면 강하 포드로 자리를 옮깁니다.',
+    melee: false, hp: 905, hpUp: 95, atk: 80, atkUp: 8, armor: 25, armorUp: 3.2, speed: 121, range: 228, atkCd: 1.05, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'grenade', icon: 'v07_pulseGrenadeField', name: '펄스 수류탄', desc: '고른 자리에 수류탄 셋을 던져 터뜨리고, 맞은 적을 1.2초 동안 느리게 합니다.', aim: 'point', range: 330, size: 60, cd: 9, dmg: 62, hits: 3 },
+      { id: 'orbital', use: 'poke', icon: 'v07_orbitalLaser', name: '궤도 레이저 사격', desc: '0.9초 뒤 고른 자리에 궤도에서 굵은 빛줄기가 내리꽂힙니다. 늦지만 아픕니다.', aim: 'point', range: 420, size: 85, cd: 12, dmg: 180 },
+      { id: 'podraid', use: 'dash', icon: 'v07_podRaid', name: '드랍포드 급습', desc: '강하 포드를 타고 고른 자리로 떨어집니다. 뜬 동안은 맞지 않고, 떨어진 자리의 적은 0.6초 동안 묶입니다.', aim: 'point', range: 330, size: 95, cd: 17, dmg: 100 },
+      { id: 'company', use: 'mass', icon: 'ult_valkyrie07', name: '전 중대 강하', desc: '넓은 자리에 빈 강하 포드 여덟이 연달아 떨어져 부딪힌 적을 다치게 합니다.', aim: 'point', range: 430, size: 150, cd: 76, dmg: 118, hits: 8 },
     ],
   },
 };

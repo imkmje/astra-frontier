@@ -13,6 +13,11 @@ import { teres, teresMoves } from './teres';
 import { zarkan, zarkanMoves } from './zarkan';
 import { exma, exmaMoves } from './exma';
 import { bran, branMoves } from './bran';
+import { skadi, skadiMoves } from './skadi';
+import { cecilia, ceciliaMoves } from './cecilia';
+import { tonica, tonicaMoves } from './tonica';
+import { ursha, urshaMoves } from './ursha';
+import { valkyrie, valkyrieMoves } from './valkyrie';
 import { SOLDIERS } from './soldiers';
 import { velo, veloMoves, type Mats } from './velo';
 
@@ -27,6 +32,11 @@ export const DESIGNS: Record<string, Design> = {
   zrk_hero: { frame: { bones: { upperarm: [1, 1.32], lowerarm: [1, 1.35], spine_03: [1.03, 1.12], thigh: [1, 1.16], calf: [1, 1.14] }, hand: 'fist' }, build: zarkan, moves: zarkanMoves, tall: 9.8 },
   exm_hero: { frame: { sex: 'f', bones: { thigh: [1.1, 0.96], calf: [1.12, 0.96], upperarm: [1.06, 1], lowerarm: [1.04, 0.95] } }, build: exma, moves: exmaMoves, tall: 9.9 },
   brn_colossus: { frame: { bones: { clavicle: [1.35, 1.1], upperarm: [0.95, 1], lowerarm: [1.02, 1], thigh: [0.82, 1], calf: [0.86, 1], neck_01: [0.55, 1], Head: [1, 0.7] } }, build: bran, moves: branMoves, tall: 11.6 },
+  ska_hero: { frame: { sex: 'f', bones: { upperarm: [1.04, 1], lowerarm: [1.04, 1], thigh: [1.08, 1], calf: [1.1, 1] } }, build: skadi, moves: skadiMoves, tall: 9.3 },
+  cc_hero: { frame: { sex: 'f', bones: { thigh: [1.1, 0.98], calf: [1.12, 0.98], upperarm: [1.05, 1.02], lowerarm: [1.04, 1] } }, build: cecilia, moves: ceciliaMoves, tall: 9.9 },
+  tn_hero: { frame: { bones: { upperarm: [1.08, 0.86], lowerarm: [1.12, 0.84], hand: [1.05, 0.92], thigh: [1.1, 0.84], calf: [1.14, 0.84], neck_01: [1.25, 0.8] } }, build: tonica, moves: tonicaMoves, tall: 9.9 },
+  urs_hero: { frame: { bones: { upperarm: [1.1, 0.98], lowerarm: [1.16, 0.96], thigh: [1.06, 1], calf: [1.08, 0.98], neck_01: [1.2, 0.9] }, hand: 'open' }, build: ursha, moves: urshaMoves, tall: 10.2 },
+  v07_hero: { frame: { sex: 'f', bones: { upperarm: [1.06, 1.12], lowerarm: [1.05, 1.12], thigh: [1.07, 1.1], calf: [1.1, 1.12] } }, build: valkyrie, moves: valkyrieMoves, tall: 9.4 },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];

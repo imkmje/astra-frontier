@@ -258,6 +258,15 @@ describe('아레나', () => {
     expect(a.b.units.every((u) => Number.isFinite(u.pos.x) && Number.isFinite(u.hp))).toBe(true);
   }, 60000);
 
+  it('지휘형 사령관 다섯: 추격 표시, 되돌림, 북돋움과 고침, 끌어모으기, 강하가 뜻대로 된다', () => {
+    const duo = (me: HeroKey, mates: HeroKey[] = ['velo', 'lennox']) => { const a = createArena({ hero: me, seed: 9, teams: { player: [me, ...mates], enemy: ['halvar', 'bran', 'velo'] } }); run(a, 0.2); idle(a); a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core'].includes(kindOf(a, u)!)); a.heroes.forEach((h, i) => { give(a, h, 1e4, 0); const u = bodyOf(a, h)!; u.pos = { x: MAP_W / 2 + (i < 3 ? -60 * i : 110 + 50 * (i - 3)), y: 500 + (i % 3) * 30 }; }); const u = bodyOf(a, a.heroes[0])!; return { a, h: a.heroes[0], u, foes: a.heroes.slice(3).map((h) => bodyOf(a, h)!), mate: bodyOf(a, a.heroes[1])! }; };
+    const s = duo('skadi'); expect(cast(s.a, s.h, 3, s.u.pos)).toBe(true); for (const f of s.foes) { expect(s.a.info.get(f.uid)!.shownUntil).toBeGreaterThan(s.a.b.time + 6); expect(f.slowFactor).toBeLessThan(1); }
+    const c = duo('cecilia'); cast(c.a, c.h, 2, c.u.pos); const hp = c.foes[0].hp, took = hurt(c.a, c.u, 200, from(3, c.foes[0].uid)); expect(hp - c.foes[0].hp).toBeGreaterThan(0); expect(hp - c.foes[0].hp).toBeLessThan(took * 0.36);
+    const t = duo('tonica'); const sp = t.mate.stats.moveSpeed; cast(t.a, t.h, 1, t.u.pos); expect(t.mate.stats.moveSpeed).toBeGreaterThan(sp * 1.1); t.mate.hp = 300; cast(t.a, t.h, 3, t.u.pos); run(t.a, 5.5); expect(t.mate.hp).toBeGreaterThan(300 + t.mate.stats.maxHp * 0.12); expect(t.a.b.ultRuns?.length ?? 0).toBe(0);
+    const w = duo('ursha'), mid = { x: MAP_W / 2 + 160, y: 530 }; const far = Math.max(...w.foes.map((f) => Math.hypot(f.pos.x - mid.x, f.pos.y - mid.y))); cast(w.a, w.h, 1, mid); run(w.a, 0.8); for (const f of w.foes) expect(Math.hypot(f.pos.x - mid.x, f.pos.y - mid.y)).toBeLessThan(Math.max(50, far)); expect(w.a.props.length).toBe(5); run(w.a, 2); expect(w.a.props.length).toBe(0);
+    const v = duo('valkyrie07'), to = { x: v.u.pos.x + 200, y: 520 }; cast(v.a, v.h, 2, to); run(v.a, 0.5); expect(hurt(v.a, v.u, 100, from(3, v.foes[0].uid))).toBe(0); run(v.a, 0.9); expect(Math.abs(v.u.pos.x - to.x)).toBeLessThan(60); expect(v.foes.some((f) => f.hp < f.stats.maxHp)).toBe(true);
+  });
+
   it('균열 범람: 20분부터 맨 앞 건물이 타들어 가고, 건물을 더 남긴 쪽이 24분 안에 이긴다', () => {
     const a = createArena({ hero: 'velo', seed: 5, auto: true }), T = (s: 'player' | 'enemy') => a.b.units.filter((u) => u.side === s && u.hp > 0 && a.info.get(u.uid)?.kind === 'tower').sort((x, y) => a.info.get(x.uid)!.tier! - a.info.get(y.uid)!.tier!);
     const lost = T('enemy')[0]; lost.hp = 0; a.b.time = 1199; const burn = (s: number) => { for (let i = 0; i < s * 30 && !a.winner; i++) { a.b.time += 1 / 30; flood(a); } };
@@ -280,6 +289,7 @@ describe('아레나', () => {
   it('스킬 동작: 모든 자세가 이어지고, 끝나면 놓아 주며, 쓰러지는 자세가 있다', () => {
     for (const k of HERO_KEYS) {
       const id = HEROES[k].unitId, n = poseList(id).length;
+      if (HEROES[k].born) continue; // 새로 태어난 몸은 옛 모형이 없고 hero/ 의 동작만 쓴다 (arenaModels 시험)
       expect(KITS[id], id).toBeDefined();
       for (const [c, clip] of Object.entries(KITS[id].clips)) {
         const end = clip.keys[clip.keys.length - 1][0], u = { defId: id, cast: { id: c, at: 0 }, vel: { x: 0, y: 0 } } as never as Parameters<typeof pickMotion>[0];

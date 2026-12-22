@@ -15,7 +15,8 @@ import { CLASS_RULE } from './classes';
 import { HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type HeroKey } from './heroes';
 import { cue, type Cue } from './audio';
 import { gearOf, itemById, nextBuy, priceOf, SELL, SLOTS, type Gear, type Item } from './items';
-import { push, updateRuns, useMove, type Run } from './moves';
+import './born';
+import { drag, mend, mirrorFx, push, updateRuns, useMove, type Run } from './moves';
 import { BASE_NAME, TOWER_NAME, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, CORE_POS, FOUNTAIN_R, MAP_H, MAP_W } from './map';
 
 export type Kind = 'hero' | 'melee' | 'ranged' | 'siege' | 'tower' | 'core' | 'wraith' | 'beast';
@@ -76,9 +77,11 @@ export interface HeroSt {
   brain: { mode: 'lane' | 'retreat'; think: number; strafe: number; dodge: number; castAt: number; shop: boolean; hunt: number | null };
 }
 
-export interface Boost { id: string; until: number; taken?: number; atk?: number; aspd?: number; speed?: number; steal?: number }
+export interface Boost { id: string; until: number; taken?: number; atk?: number; aspd?: number; speed?: number; steal?: number; /** 적 영웅에게 맞은 만큼 되돌리는 몫 */ thorns?: number }
 /** 효과(원작 모양)에 딸린 아레나 정보 */
-interface FxInfo { hero: number; uid: number; dmg: number; slow?: number; slowFor?: number; stun?: number; /** 맞은 적이 드러나는 시간 */ show?: number; /** 맞은 적이 밀려나는 거리 */ push?: number; hit: Set<number>; next: number }
+interface FxInfo { hero: number; uid: number; dmg: number; slow?: number; slowFor?: number; stun?: number; /** 맞은 적이 드러나는 시간 */ show?: number; /** 맞은 적이 밀려나는 거리 */ push?: number; /** 맞은 적을 가운데로 끈다 */ pull?: boolean; /** 맞힌 적 하나마다 쓴 이가 되찾는 체력 (영웅이 아니면 1/4) */ mend?: number; hit: Set<number>; next: number }
+/** 솟는 촉수 · 떨어지는 강하 포드 · 궤도 광선. at 에 시작해 until 에 사라진다 */
+export interface Prop { kind: 'tentacle' | 'pod' | 'laser'; pos: Vec2; at: number; until: number; size: number; seed: number; color: string }
 interface Swing { at: number; uid: number; target: number; dmg: number }
 
 export interface Popup { pos: Vec2; text: string; tone: 'deal' | 'take' | 'gold' | 'heal'; at: number; big: boolean }
@@ -108,6 +111,8 @@ export interface ArenaState {
   cues: Cue[];
   /** 이어지는 궁극기 */
   runs: Run[];
+  /** 스킬이 잠깐 세우는 물건 (그림만: props.ts) */
+  props: Prop[];
   level: Level;
 }
 
@@ -225,7 +230,7 @@ export function classOn(a: ArenaState, h: HeroSt): boolean {
 
 /** 괴수에게서 얻은 공격 힘 */
 const rush = (h: HeroSt): number => 1 + (h.buffs.acid ? 0.1 : 0) + (h.buffs.giant ? 0.12 : 0);
-const plus = (h: HeroSt, k: 'taken' | 'atk' | 'aspd' | 'speed' | 'steal'): number => { let n = 0; for (const x of h.boosts) n += x[k] ?? 0; return n; };
+const plus = (h: HeroSt, k: 'taken' | 'atk' | 'aspd' | 'speed' | 'steal' | 'thorns'): number => { let n = 0; for (const x of h.boosts) n += x[k] ?? 0; return n; };
 /** 같은 이름의 힘은 겹치지 않고 다시 잡힌다 */
 export function boost(a: ArenaState, h: HeroSt, id: string, sec: number, v: Omit<Boost, 'id' | 'until'>): void {
   h.boosts = h.boosts.filter((x) => x.id !== id); h.boosts.push({ id, until: a.b.time + sec, ...v }); refreshHero(a, h);
@@ -342,7 +347,7 @@ export function tend(a: ArenaState, h: HeroSt): void {
   emit(a.b, 'ring', u.pos, h.def.color, { life: 0.8, size: 70 });
 }
 
-export interface HitFrom { hero: number | null; uid: number | null; basic?: boolean; pos?: Vec2; /** 균열 범람에 타는 피해: 줄거나 늘지 않는다 */ burn?: true }
+export interface HitFrom { hero: number | null; uid: number | null; basic?: boolean; pos?: Vec2; /** 되돌린 피해 (다시 되돌아오지 않는다) */ echo?: true; /** 균열 범람에 타는 피해: 줄거나 늘지 않는다 */ burn?: true }
 
 export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): number {
   const b = a.b, i = a.info.get(t.uid);
@@ -378,6 +383,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   if (who) {
     who.lastHurt = b.time; if (src || i.kind === 'hero' && from.uid !== null) who.rushUntil = 0; who.taken += dmg; who.recallAt = 0;
     if (t.hp > 0 && t.hp < t.stats.maxHp * 0.35 && b.time >= who.wardAt && who.items.includes('bulwark')) { who.wardUntil = b.time + 4; who.wardAt = b.time + 60; emit(b, 'ring', t.pos, '#8fd0ff', { life: 0.8, size: 60 }); }
+    if (src && !from.echo && dmg > 0) { const k = plus(who, 'thorns'), s = k > 0 ? bodyOf(a, src) : null; if (s) { hurt(a, s, dmg * k, { hero: who.id, uid: t.uid, echo: true }); mirrorFx(b, t.pos, s.pos, 'reflect'); } }
     if (src && from.basic && who.items.includes('thornmail')) { const s = bodyOf(a, src); if (s) hurt(a, s, dmg * 0.2, { hero: who.id, uid: t.uid }); }
     if (src) { who.hurtBy.set(src.id, b.time); if (src.uid !== null) a.aggro.set(src.uid, b.time); }
   }
@@ -531,6 +537,8 @@ export function strike(a: ArenaState, u: UnitState, t: UnitState): boolean {
   if (me?.items.includes('repeater') && ++me.volley % 4 === 0) dmg += 70;
   // 테레스: 같은 상대를 이어 맞힐수록 깊이 박힌다 (한 번에 8%, 40% 까지)
   if (me?.def.key === 'teres') { me.combo = me.comboUid === t.uid ? Math.min(5, me.combo + 1) : 0; me.comboUid = t.uid; dmg *= 1 + 0.08 * me.combo; }
+  if (me?.def.key === 'skadi' && (b.time < t.slowUntil && t.slowFactor < 1 || stunned(a, t))) dmg *= 1.15; // 파쇄
+  if (me?.def.key === 'tonica' && ++me.combo % 4 === 0) dmg *= 1.45; // 강박
   if (solidKind(i.kind)) {
     // 포탑·본진: 같은 상대를 이어 때릴수록 아프다
     i.ramp = i.rampUid === t.uid ? Math.min(4, (i.ramp ?? 0) + 1) : 0; i.rampUid = t.uid;
@@ -591,6 +599,13 @@ export function updateSwings(a: ArenaState): void {
   });
 }
 
+/** 평타가 발을 늦추는 영웅: 우르샤는 늘, 스카디는 대사냥 동안 */
+function chill(a: ArenaState, i: UnitInfo | undefined, t: UnitState): void {
+  const h = i?.kind === 'hero' && i.hero !== null ? a.heroes[i.hero] : null; if (!h || t.hp <= 0) return;
+  if (h.def.key === 'ursha') slow(a, t, 0.15, 1);
+  else if (h.def.key === 'skadi' && h.boosts.some((x) => x.id === 'hunt')) slow(a, t, 0.25, 1);
+}
+
 export function updateShots(a: ArenaState, dt: number): void {
   const b = a.b, keep: ProjectileState[] = [];
   for (const p of b.projectiles) {
@@ -608,7 +623,7 @@ export function updateShots(a: ArenaState, dt: number): void {
     p.pos = { ...p.target }; p.progress = 1; p.impacted = true;
     const i = a.info.get(p.ownerUid), src: HitFrom = { hero: i?.hero ?? null, uid: p.ownerUid, basic: true };
     const splash = i?.splash ?? 0;
-    if (t) { hurt(a, t, p.damage, src); hitSound(b, undefined, p.def.style, unitById.get(t.defId) ?? 'metal', t.pos, p.damage); }
+    if (t) { hurt(a, t, p.damage, src); chill(a, i, t); hitSound(b, undefined, p.def.style, unitById.get(t.defId) ?? 'metal', t.pos, p.damage); }
     if (splash > 0) for (const e of [...preyOf(a, p.side)]) if (e !== t && d2(e.pos, p.pos) < (splash + e.radius) ** 2) hurt(a, e, p.damage * 0.5, src);
     hitFx(b, p.pos, p.def.color ?? '#ffe0a0', splash > 0);
     if (p.def.style === 'beam' || p.def.style === 'rail') { p.fade = 0.14; keep.push(p); }
@@ -624,7 +639,7 @@ export function startFx(a: ArenaState, h: HeroSt, u: UnitState, effect: Effect, 
     ...(more.follow ? { fromUid: u.uid } : {}), ...(more.ult ? { ult: true as const, owner: 'player' as const } : {}),
   };
   a.b.effects.push(e);
-  a.fx.set(e.id, { hero: h.id, uid: u.uid, dmg: more.dmg ?? 0, slow: more.slow, slowFor: more.slowFor, stun: more.stun, show: more.show, push: more.push, hit: new Set(), next: 0 });
+  a.fx.set(e.id, { hero: h.id, uid: u.uid, dmg: more.dmg ?? 0, slow: more.slow, slowFor: more.slowFor, stun: more.stun, show: more.show, push: more.push, pull: more.pull, mend: more.mend, hit: new Set(), next: 0 });
   return e;
 }
 
@@ -755,6 +770,8 @@ export function cast(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
 }
 
 export function updateFx(a: ArenaState, dt: number): void {
+  if (a.props.length) a.props = a.props.filter((p) => a.b.time < p.until);
+  for (const k of ['mirrorFx', 'tempoFx'] as const) if (a.b[k]?.length) (a.b[k] as Array<{ at: number }>) = a.b[k]!.filter((f) => a.b.time - f.at < 1.5);
   updateRuns(a);
   const b = a.b;
   for (const e of [...b.effects]) {
@@ -762,7 +779,10 @@ export function updateFx(a: ArenaState, dt: number): void {
     if (!x) { e.done = true; continue; }
     e.elapsed += dt;
     const h = a.heroes[x.hero], from: HitFrom = { hero: x.hero, uid: x.uid };
-    const mark = (u: UnitState) => { if (x.push) push(a, u, e.pos, x.push); if (x.show) a.info.get(u.uid)!.shownUntil = b.time + x.show; if (x.stun) stun(a, u, x.stun); else if (x.slow) slow(a, u, x.slow, x.slowFor ?? 1); };
+    const mark = (u: UnitState) => {
+      if (x.pull) drag(a, u, e.pos);
+      if (x.mend) { const o = unitOf(a, x.uid); if (o) mend(a, o, kindOf(a, u) === 'hero' ? x.mend : x.mend / 4, h.def.color); }
+      if (x.push) push(a, u, e.pos, x.push); if (x.show) a.info.get(u.uid)!.shownUntil = b.time + x.show; if (x.stun) stun(a, u, x.stun); else if (x.slow) slow(a, u, x.slow, x.slowFor ?? 1); };
     if (e.fromUid !== undefined) { const o = unitOf(a, e.fromUid); if (o) { e.pos.x = o.pos.x; e.pos.y = o.pos.y; } else { e.done = true; continue; } }
     if (k.kind === 'damageArea') {
       if (e.elapsed < (k.delay ?? 0)) continue;
@@ -777,7 +797,7 @@ export function updateFx(a: ArenaState, dt: number): void {
       }
       if (e.ticks >= k.shells) e.done = true;
     } else if (k.kind === 'zone') {
-      while (e.elapsed >= (e.ticks + 1) * k.tickInterval && e.ticks * k.tickInterval < k.duration - 1e-6) { e.ticks++; blast(a, e.side, e.pos, k.radius, x.dmg, from); }
+      while (e.elapsed >= (e.ticks + 1) * k.tickInterval && e.ticks * k.tickInterval < k.duration - 1e-6) { e.ticks++; blast(a, e.side, e.pos, k.radius, x.dmg, from, x.slow ? mark : undefined); }
       if (e.elapsed >= k.duration) e.done = true;
     } else if (k.kind === 'beam') {
       const cx = Math.cos(e.dir), cy = Math.sin(e.dir), wave = !!k.wave;
