@@ -55,21 +55,18 @@ export function CommandDock({ state: s, onProduce, onInfo, onAutoAll }: Omit<Pro
             style={{ ...S.card, opacity: ok || picked ? 1 : 0.55 }} state={picked ? 'on' : undefined}
             onTap={() => onProduce(id)} onHold={() => onInfo(id)}
             ariaLabel={`${def.name} 생산, 자재 ${cost.alloy}${cost.ether ? `, 에테르 ${cost.ether}` : ''}${picked ? ', 자동 생산 중' : ''}. 길게 누르면 설명`}>
-            <UnitThumb id={id} shape={def.visual.hull} size={36} />
-            {/* 4.58: 이름만 가운데, 비용은 오른쪽 위 작은 숫자 */}
-            <span style={{ ...S.name, fontSize: def.name.length > 6 ? 11 : 13 }}>{def.name}</span>
-            <span className="tnum" style={S.cost}>
+            {/* 5.68: 그림이 카드를 채우고, 이름은 아래, 비용·보유 수·자동 표시는 오른쪽 위에 차례로 */}
+            <span className="uc-art"><UnitThumb id={id} shape={def.visual.hull} size={64} /></span>
+            <span className="uc-name" data-long={def.name.length > 7 || undefined}>{def.name}</span>
+            <span className="uc-side tnum"><span>
               <span style={{ color: lackAlloy ? 'var(--threat)' : 'var(--alloy)' }}>{cost.alloy}</span>
               {cost.ether > 0 && <span style={{ color: lackEther ? 'var(--threat)' : 'var(--ether)', marginLeft: 3 }}>◆{cost.ether}</span>}
             </span>
+              {def.maxActive !== undefined && <span style={{ color: limited ? 'var(--threat)' : 'var(--ink-dim)' }}>{activeCount(s, id)}/{def.maxActive}</span>}
+              {picked && <span style={{ color: 'var(--accent)' }}>자동</span>}
+            </span>
             {queued > 0 && <span className="tnum" style={S.badge}>{queued}</span>}
-            {picked && <span style={S.autoTag}>자동</span>}
             {idx < 6 && <KeyHint action={`unit${idx + 1}` as KeyAction} style={{ bottom: 2, right: 'auto', left: 2 }} />}
-            {def.maxActive !== undefined && (
-              <span className="tnum" style={{ ...S.autoTag, right: 'auto', left: 26, color: limited ? 'var(--threat)' : 'var(--ink-dim)' }}>
-                {activeCount(s, id)}/{def.maxActive}
-              </span>
-            )}
           </HoldButton>
         );
       })}
@@ -136,12 +133,8 @@ export function ProductionQueue({ state: s, onCancel }: { state: BattleState; on
 const S = {
   // 3.31: 자리가 모자라면(사파리 글꼴이 넓은 경우 등) 화면 밖으로 밀리지 않고 카드가 줄어든다
   wrap: { position: 'relative', flex: '0 1 auto', minWidth: 0, display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'auto', marginLeft: 'auto' },
-  // 이름은 잘라 내지 않고 두 줄까지 (낱말 단위로 줄바꿈) — 1024 너비에서 '방벽 수…'로 잘리던 문제 (3.39.1)
-  name: { flex: 1, minWidth: 0, textAlign: 'left', paddingTop: 8, fontSize: 13, lineHeight: 1.1, wordBreak: 'keep-all', overflowWrap: 'anywhere', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' },
-  card: { flex: '0 1 auto', position: 'relative', display: 'flex', alignItems: 'center', gap: 4, minHeight: 52, height: 52, minWidth: 88, width: 'clamp(96px, 8.4vw, 112px)', padding: '0 6px 0 4px', overflow: 'hidden' },
-  autoAll: { position: 'relative', flex: 'none', display: 'grid', placeItems: 'center', gap: 1, minHeight: 52, minWidth: 48, width: 48, padding: '2px' },
-  autoTag: { position: 'absolute', bottom: 2, right: 4, fontSize: 10, fontWeight: 700, color: 'var(--accent)' },
-  cost: { position: 'absolute', top: 2, right: 4, fontSize: 11, fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap' },
+  card: { flex: '0 1 auto', position: 'relative', display: 'flex', alignItems: 'center', gap: 4, minHeight: 66, height: 66, minWidth: 84, width: 'clamp(96px, 8.6vw, 118px)', padding: 0, overflow: 'hidden' },
+  autoAll: { position: 'relative', flex: 'none', display: 'grid', placeItems: 'center', alignContent: 'center', gap: 3, minHeight: 52, minWidth: 48, width: 48, padding: '2px' },
   badge: { position: 'absolute', top: 3, left: 3, minWidth: 18, height: 18, borderRadius: 4, background: 'var(--accent)', color: '#111210', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' },
   queue: { height: 52, pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 3, padding: '0 3px 0 3px' },
   chip: { flex: 'none', position: 'relative', minWidth: 44, minHeight: 44, padding: 0, display: 'grid', placeItems: 'center', overflow: 'hidden' },

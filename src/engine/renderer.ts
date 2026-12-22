@@ -2106,6 +2106,8 @@ export function showsHpBar(u: Pick<UnitState, 'hp' | 'shield' | 'stats'>, select
   return hurt || (selected && !hideFull);
 }
 
+/** 전장 이름표 글꼴: 화면의 다른 글자와 같은 것 */
+const LABEL_FONT = "600 12.5px 'Pretendard Variable', Pretendard, sans-serif";
 export function renderScreenOverlay(
   ctx: CanvasRenderingContext2D, state: BattleState, mission: MissionDef, zoom: number, theme: RenderTheme, vp: Viewport, overlay: RenderOverlay,
   project: (x: number, y: number, h: number) => { x: number; y: number } | null,
@@ -2126,12 +2128,29 @@ export function renderScreenOverlay(
     const owner = p.kind === 'playerBase' ? 'player' : p.kind === 'core' || p.kind === 'spawn' ? 'enemy' : st?.owner ?? null;
     const sz = Math.max(16, Math.min(46, p.radius * 0.45));
     const y = sc.y + Math.min(p.radius, sz * 1.6) * zoom * 0.75 + 6;
-    const w = ctx.measureText(p.label).width / 2 + 4;
+    // 5.68 이름과 상태를 한 줄로: 아무도 차지하지 않은 곳은 이름 앞에 빈 고리만, 확보·점령 중일 때만 글로 알린다
+    const ps = wall ? null : pointStatus(p.kind, st), told = ps && ps.tone !== 'neutral' ? ps.text : '';
+    ctx.font = LABEL_FONT;
+    const nameW = ctx.measureText(p.label).width, toldW = told ? ctx.measureText(told).width + 8 : 0, dotW = ps ? 13 : 0;
+    const w = (nameW + toldW + dotW) / 2 + 7;
     if (underHud(overlay.hud, sc.x - w, y - 2, sc.x + w, y + 16)) continue; // 화면 정보 창 밑으로 파고들지 않게
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(18,16,10,0.85)';
-    ctx.strokeText(p.label, sc.x, y);
-    ctx.fillStyle = owner ? colors(owner === 'player' ? theme.player : theme.enemy).light : '#c9c3b3';
-    ctx.fillText(p.label, sc.x, y);
+    const tc = ps?.tone === 'player' ? theme.player : ps?.tone === 'enemy' ? theme.enemy : '#a39d8c';
+    // 병력이 이름표 자리에 서 있으면 흐리게 (싸움을 가리지 않게). 점령이 오가는 중이면 그대로
+    const calm = !told || told === '확보';
+    const hidden = calm && state.units.some((u) => { if (u.hp <= 0 || Math.abs(u.pos.x - p.pos.x) > 260 || Math.abs(u.pos.y - p.pos.y) > 260) return false; const q = project(u.pos.x, u.pos.y, 0); return !!q && q.x > sc.x - w - 8 && q.x < sc.x + w + 8 && q.y > y - 6 && q.y < y + 34; });
+    ctx.globalAlpha = hidden ? 0.3 : 0.86;
+    ctx.fillStyle = 'rgba(12,14,17,0.78)'; ctx.beginPath(); ctx.roundRect(sc.x - w, y - 3, w * 2, 20, 4); ctx.fill();
+    ctx.globalAlpha = hidden ? 0.45 : 1; ctx.textAlign = 'left';
+    let lx = sc.x - w + 7;
+    if (ps) {
+      ctx.beginPath(); ctx.arc(lx + 4, y + 7, 3.6, 0, Math.PI * 2);
+      if (told) { ctx.fillStyle = tc; ctx.fill(); } else { ctx.lineWidth = 1.5; ctx.strokeStyle = tc; ctx.stroke(); }
+      lx += dotW;
+    }
+    ctx.fillStyle = owner ? colors(owner === 'player' ? theme.player : theme.enemy).light : '#ddd8ca';
+    ctx.fillText(p.label, lx, y);
+    if (told) { ctx.fillStyle = colors(tc).light; ctx.fillText(told, lx + nameW + 8, y); }
+    ctx.textAlign = 'center'; ctx.globalAlpha = 1; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(18,16,10,0.85)';
     // 5.11 우리가 지키는 지점: 이름 아래 내구도 막대
     if (p.ally && p.hp && st && st.hp !== null) {
       const ratio = Math.max(0, st.hp / p.hp);
@@ -2141,18 +2160,6 @@ export function renderScreenOverlay(
       if (st.owner === 'enemy') bar(ctx, sc.x, y + 19, 72, 5, Math.max(0, (st.hp ?? 0) / p.hp), '#ffc860');
       else { const how = '병력을 고르고 누르면 부숨'; ctx.strokeText(how, sc.x, y + 17); ctx.fillStyle = '#ffe0a0'; ctx.fillText(how, sc.x, y + 17); }
       continue;
-    }
-    const ps = pointStatus(p.kind, st);
-    if (ps) {
-      // 상태 꼬리표: 색 띠 위에 글자 (확보·적 점령·점령 중 n%·미확보)
-      ctx.font = '700 13px sans-serif';
-      const tw = ctx.measureText(ps.text).width / 2 + 6, ty = y + 17;
-      const tc = ps.tone === 'player' ? theme.player : ps.tone === 'enemy' ? theme.enemy : '#8a8578';
-      ctx.globalAlpha = 0.85; ctx.fillStyle = 'rgba(14,16,19,0.8)'; ctx.fillRect(sc.x - tw, ty - 2, tw * 2, 18);
-      ctx.globalAlpha = 1; ctx.fillStyle = tc; ctx.fillRect(sc.x - tw, ty - 2, 3, 18);
-      ctx.fillStyle = ps.tone === 'neutral' ? '#d8d4c8' : colors(tc).light;
-      ctx.fillText(ps.text, sc.x + 1, ty);
-      ctx.font = '600 12px sans-serif';
     }
   }
   // 5.44 빛바람 예고: 피할 그늘마다 남은 초

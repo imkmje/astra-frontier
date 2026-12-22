@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.68.0',
+    date: '2026-12-22',
+    kind: 'minor',
+    title: '한눈에 보이는 전투 화면',
+    changes: [
+      { category: '변경', text: '병력 카드의 그림을 거의 두 배로 키우고 빛을 다시 맞춰, 어떤 병력인지 바로 알아볼 수 있습니다. 이름·비용·보유 수 글자도 커졌습니다.' },
+      { category: '변경', text: '전장 이름표를 한 줄로 줄였습니다. 아무도 차지하지 않은 곳은 빈 고리로만 표시하고, 점령 중이거나 주인이 있을 때만 글로 알려 줍니다.' },
+      { category: '변경', text: '병력이 이름표 자리에 서 있으면 이름표가 흐려져 싸움을 가리지 않습니다.' },
+    ],
+  },
+  {
     version: '5.67.0',
     date: '2026-12-22',
     kind: 'minor',

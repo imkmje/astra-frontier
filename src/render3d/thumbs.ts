@@ -13,7 +13,7 @@ export function subscribeThumbs(fn: () => void): () => void { subs.add(fn); retu
 let version = 0;
 export function thumbsVersion(): number { return version; }
 
-const SIZE = 160;
+const SIZE = 224;
 let busy: Promise<void> | null = null;
 
 /** build: id → 찍을 모델(원점 기준). 이미 찍은 id 는 건너뛴다 */
@@ -26,16 +26,16 @@ export function makeThumbs(ids: string[], build: (id: string) => THREE.Object3D 
       r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     } catch { return; }
     r.setPixelRatio(1); r.setSize(SIZE, SIZE, false);
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12;
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.setClearColor(0x000000, 0);
     const scene = new THREE.Scene();
     const pm = new THREE.PMREMGenerator(r);
     const env = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-    scene.environment = env; scene.environmentIntensity = 0.75;
-    const key = new THREE.DirectionalLight(0xfff2dd, 2.4); key.position.set(4, 7, 5); scene.add(key);
-    const rim = new THREE.DirectionalLight(0x9fc8ff, 1.4); rim.position.set(-5, 3, -4); scene.add(rim);
-    scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x2a2620, 0.8));
+    scene.environment = env; scene.environmentIntensity = 0.45;
+    const key = new THREE.DirectionalLight(0xfff2dd, 3.1); key.position.set(6, 6, 2); scene.add(key);
+    const rim = new THREE.DirectionalLight(0x9fc8ff, 3.2); rim.position.set(-5, 4, -5); scene.add(rim);
+    scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x15130f, 0.3));
     const cam = new THREE.PerspectiveCamera(28, 1, 0.05, 500);
     // 앞(+x)·왼쪽에서 비스듬히 내려다보는 각도 (전장에서 보는 느낌과 비슷하게)
     const dir = new THREE.Vector3(1, 0.78, 0.9).normalize();
@@ -47,7 +47,23 @@ export function makeThumbs(ids: string[], build: (id: string) => THREE.Object3D 
       m.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(m);
       const sph = box.getBoundingSphere(new THREE.Sphere());
-      const dist = (sph.radius / Math.sin(THREE.MathUtils.degToRad(cam.fov / 2))) * 0.74;
+      // 5.68 화면에 찍히는 넓이에 맞춰 꽉 채운다: 꼭짓점을 카메라 가로·세로로 재서 가운데와 거리를 정한다
+      const right = new THREE.Vector3(dir.z, 0, -dir.x).normalize(), up = new THREE.Vector3().crossVectors(dir, right).normalize();
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      const v = new THREE.Vector3();
+      m.traverse((o) => {
+        const pos = (o as THREE.Mesh).isMesh ? (o as THREE.Mesh).geometry.getAttribute('position') : null;
+        if (!pos) return;
+        const step = Math.max(1, Math.floor(pos.count / 3000));
+        for (let i = 0; i < pos.count; i += step) {
+          v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).sub(sph.center);
+          const x = v.dot(right), y = v.dot(up);
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+      });
+      if (x1 > x0) sph.center.addScaledVector(right, (x0 + x1) / 2).addScaledVector(up, (y0 + y1) / 2);
+      const half = x1 > x0 ? Math.max(x1 - x0, y1 - y0) / 2 : sph.radius;
+      const dist = (half / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2))) * 1.1 + half * 0.5;
       cam.position.copy(sph.center).addScaledVector(dir, dist);
       cam.near = dist / 50; cam.far = dist * 4; cam.updateProjectionMatrix();
       cam.lookAt(sph.center);
