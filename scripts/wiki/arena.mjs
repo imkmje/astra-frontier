@@ -12,6 +12,7 @@ try {
   const { html, portraits, icons, note } = render();
   for (const d of ['portraits', 'icons']) { rmSync(`${out}/${d}`, { recursive: true, force: true }); mkdirSync(`${out}/${d}`, { recursive: true }); }
   writeFileSync(`${out}/index.html`, html);
+  copyFileSync(`${root}/public/title/keyart.webp`, `${out}/keyart.webp`);
   for (const p of portraits) copyFileSync(`${root}/public/portraits/${p}.webp`, `${out}/portraits/${p}.webp`);
   for (const i of icons) copyFileSync(`${root}/src/assets/icons/${i}.webp`, `${out}/icons/${i}.webp`);
   console.log(`${note} → ${out}`);

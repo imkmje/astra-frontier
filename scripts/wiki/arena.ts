@@ -11,16 +11,15 @@ const LV = [1, 5, MAX_LEVEL], n = (v: number) => String(+v.toFixed(2)), at = (b:
 const AIM = { self: '제자리', point: '땅 한 곳', dir: '한 방향' }, icon = (i: string) => `<img class="ic" src="icons/${i}.webp" alt="" width="56" height="56" loading="lazy">`;
 const table = (head: string[], rows: Array<Array<string | number>>) => `<div class="scroll"><table class="stack"><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td${i ? '' : ' class="k"'}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
-/** 전장 그림: 실제 좌표 그대로. 왼쪽은 동틀 녘, 오른쪽은 해 질 녘 */
+/** 전장 그림: 실제 좌표 그대로. 파랑이 우리 편, 빨강이 적 */
 function mapArt(): string {
   const side = (k: 'player' | 'enemy', c: string) => `<g fill="${c}"><path d="M${CORE_POS[k].x} ${CORE_POS[k].y - 92}l70 48v92l-70 48l-70-48v-92z"/>${TOWER_POS[k].map((t) => `<path d="M${t.x} ${t.y - 58}l34 92h-68z"/>`).join('')}</g>
 <g class="lb"><text x="${CORE_POS[k].x}" y="${CORE_POS[k].y + 136}">${BASE_NAME[k]}</text>${TOWER_POS[k].map((t, i) => `<text x="${t.x}" y="${t.y + 78}">${i ? '안쪽' : '바깥'} 포탑</text>`).join('')}</g>`;
   return `<svg class="map" viewBox="0 0 ${MAP_W} ${MAP_H}" role="img" aria-label="호라이즌 로드 전장 지도. 왼쪽 끝에 데이브레이크, 오른쪽 끝에 나이트폴이 있고 길 하나가 둘을 잇는다">
-<defs><linearGradient id="sky"><stop offset="0" stop-color="#ffc56b"/><stop offset=".3" stop-color="#6fa58f"/><stop offset=".5" stop-color="#3f7568"/><stop offset=".72" stop-color="#5a3f63"/><stop offset="1" stop-color="#b7322c"/></linearGradient></defs>
-<rect width="${MAP_W}" height="${MAP_H}" fill="url(#sky)"/><path d="M250 500C600 470 900 530 1350 500S2100 470 2450 500" fill="none" stroke="#f3dfb0" stroke-opacity=".55" stroke-width="74" stroke-linecap="round"/>
-<g fill="#1d2a2a" fill-opacity=".62">${(ARENA_MISSION.map.terrain.blockers ?? []).map((p) => `<polygon points="${p.map((v) => `${v.x},${v.y}`).join(' ')}"/>`).join('')}</g>
-<g fill="#b9d873" fill-opacity=".85">${BUSHES.map((b) => `<ellipse cx="${b.x}" cy="${b.y}" rx="${b.rx}" ry="${b.ry}"/>`).join('')}</g><g class="lb dk">${BUSHES.map((b) => `<text x="${b.x}" y="${b.y + 12}">풀숲</text>`).join('')}</g>
-${side('player', '#eaf6ff')}${side('enemy', '#ffd9c9')}
+<rect width="${MAP_W}" height="${MAP_H}" fill="#4c5a43"/><path d="M250 500C600 470 900 530 1350 500S2100 470 2450 500" fill="none" stroke="#8d8062" stroke-width="74" stroke-linecap="round"/>
+<g fill="#2f3830">${(ARENA_MISSION.map.terrain.blockers ?? []).map((p) => `<polygon points="${p.map((v) => `${v.x},${v.y}`).join(' ')}"/>`).join('')}</g>
+<g fill="#86a35a">${BUSHES.map((b) => `<ellipse cx="${b.x}" cy="${b.y}" rx="${b.rx}" ry="${b.ry}"/>`).join('')}</g><g class="lb dk">${BUSHES.map((b) => `<text x="${b.x}" y="${b.y + 12}">풀숲</text>`).join('')}</g>
+${side('player', '#7cc0ff')}${side('enemy', '#ff7a5c')}
 ${CAMPS.map((c) => `<circle cx="${c.pos.x}" cy="${c.pos.y}" r="${c.kind === 'giant' ? 40 : 24}" fill="#ffe08a" stroke="#1d2a2a" stroke-width="8"/>`).join('')}
 <g class="lb">${CAMPS.map((c) => c.kind === 'giant' ? `<text x="${c.pos.x}" y="${c.pos.y + 84}">${BEASTS.giant.name}</text>` : `<text x="${c.pos.x + (c.side === 'player' ? -38 : 38)}" y="${c.pos.y + 12}" style="text-anchor:${c.side === 'player' ? 'end' : 'start'}">${BEASTS[c.kind].name}</text>`).join('')}</g></svg>`;
 }
@@ -42,14 +41,14 @@ export function render() {
 <meta name="claude:search" content="태블릿 3대3 대전 게임(AOS) 「포르타 아스트라: 아레나」의 위키. 맵 지도, 영웅 능력치와 스킬 피해, 아이템 값과 조합, 괴수와 보상, 레벨·골드·귀환 규칙, 난이도, 업데이트 기록을 한 장에서 읽는다. 게임 공략, 영웅 도감, 아이템 표.">
 <meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;600;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fffdf8,#161218);--ink:light-dark(#241a22,#f1e9e4);--mute:light-dark(#6d5f69,#b3a4ac);--line:light-dark(#e6dcd6,#392f3b);--soft:light-dark(#faeed8,#241c27);--dusk:light-dark(#a92b27,#ff8a6b);--band:#33203a}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10131f);--ink:light-dark(#171b2e,#e9ebf5);--mute:light-dark(#5d6379,#a4aac0);--line:light-dark(#dde0ea,#2b3047);--soft:light-dark(#fff0dc,#1a1f33);--dusk:light-dark(#a8501a,#ffb469);--band:#1b2140}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}html{scroll-padding-top:64px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
 .w{max-width:1200px;margin:auto;padding:0 max(16px,3vw)}
-header{background:var(--band);color:#fff6e8}header .w{padding-block:26px 22px;display:grid;gap:6px}
+header{background:#0d1226 url(keyart.webp) 70% 45%/cover;color:#fff6e8;height:min(56vw,620px);min-height:340px}header .w{padding-top:clamp(24px,5vw,64px);display:grid;gap:10px}header h1,header p{max-width:11em;text-shadow:0 2px 14px #0d1226}header p{max-width:30em}
 h1,h2{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.1;margin:0}h1{font-size:clamp(32px,5vw,50px)}h2{font-size:34px;margin:56px 0 14px}
-header p{margin:0;max-width:60ch;color:#e9d7d3}.map{display:block;width:100%;height:auto}
+header p{margin:0;color:#dfe3f2}.map{display:block;width:100%;height:auto;border-radius:10px;margin-top:16px}
 .lb text{font:600 34px "Noto Sans KR",sans-serif;text-anchor:middle;fill:#fff;paint-order:stroke;stroke:#1d1520;stroke-width:9px;stroke-linejoin:round}.lb.dk text{fill:#203015;stroke:none;font-size:28px}
 nav{background:var(--band);position:sticky;top:0;z-index:2}nav .w{display:flex;gap:4px;overflow-x:auto}nav a{flex:none;color:#fff6e8;text-decoration:none;font-weight:600;padding:12px;min-height:44px}nav a:hover{text-decoration:underline}
 a{color:var(--dusk)}a:focus-visible{outline:3px solid #ffb347;outline-offset:-3px}
@@ -65,15 +64,15 @@ dl{margin:0;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;font-variant
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(330px,100%),1fr));gap:20px 28px;margin:10px 0 26px}.items p{margin:2px 0}.items h4 b{color:var(--dusk);margin-left:6px}.tr{font-weight:600}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:8px 40px}.two li{padding:9px 0;border-bottom:1px solid var(--line)}
 .soft{background:var(--soft);margin-top:56px;padding:1px 0 44px}.log li{padding:4px 0;max-width:80ch}.log b{color:var(--dusk);margin-right:6px}
-footer{background:var(--band);color:#e9d7d3;padding:22px 0;font-size:14px}footer a{color:#ffc56b}
-@media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}figure img{aspect-ratio:1;object-position:50% 20%}.lb text{font-size:52px;stroke-width:12px}.lb.dk{display:none}h2{font-size:28px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--mute)}}
+footer{background:var(--band);color:#dfe3f2;padding:22px 0;font-size:14px}footer a{color:#ffc56b}
+@media(max-width:700px){header{background-position:78% 50%;height:420px}.hero{grid-template-columns:minmax(0,1fr)}figure img{aspect-ratio:1;object-position:50% 20%}.lb text{font-size:52px;stroke-width:12px}.lb.dk{display:none}h2{font-size:28px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--mute)}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])'))c.dataset.l=c.closest('table').rows[0].cells[c.cellIndex]?.textContent||''}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header><div class="w"><h1>포르타 아스트라: 아레나 위키</h1><p>「포르타 아스트라」의 사령관들이 3대3으로 겨루는 외전입니다. 정사와는 이어지지 않습니다. 아래 숫자는 모두 ${ARENA_VERSION} 판의 것입니다.</p></div></header>
 <nav aria-label="차례"><div class="w"><a href="#map">맵</a><a href="#heroes">영웅</a><a href="#items">아이템</a><a href="#beasts">괴수</a><a href="#troops">병사와 건물</a><a href="#rules">규칙</a><a href="#levels">난이도</a><a href="#log">업데이트 기록</a></div></nav>
-${mapArt()}
 <main><div class="w">
 <div class="win"><div><b>이기는 법</b>바깥 포탑, 안쪽 포탑을 차례로 부수고 적의 본진 ${BASE_NAME.enemy}을 무너뜨립니다.</div><div><b>강해지는 법</b>병사·괴수·적 영웅을 잡아 레벨을 올리고, 골드로 아이템을 삽니다.</div><div><b>숨는 법</b>풀숲에 들어가면 바로 곁이나 같은 풀숲의 적에게만 보입니다. 공격하면 잠깐 드러납니다.</div></div>
 <h2 id="map">맵 「${ARENA_MISSION.name}」</h2><p>${e(ARENA_MISSION.briefing)}입니다. 왼쪽이 우리 본진 ${BASE_NAME.player}, 오른쪽이 적의 본진 ${BASE_NAME.enemy}입니다. 좌우가 거울처럼 같습니다.</p>
+${mapArt()}
 <p>본진과 포탑은 남은 체력이 ${BASE_BREAKS.map((b) => `${b * 100}%`).join(', ')} 아래로 떨어질 때마다 모습이 한 단계씩 무너집니다. 본진은 외벽, 탑, 핵 순서로 드러납니다.</p>
 <h2 id="heroes">영웅</h2><p>지금 ${heroes.length}명: ${heroes.map((h) => `<a href="#hero-${h.key}">${e(h.name)}</a>`).join(', ')}. 이름과 모습은 본편과 같고, 수치는 대결에 맞춰 새로 정했습니다. 스킬 피해는 아이템 없이 방어력을 빼기 전 값이며, 레벨마다 10%씩 늘어납니다.</p>
 ${heroes.map((h) => hero(h, face(h))).join('')}
