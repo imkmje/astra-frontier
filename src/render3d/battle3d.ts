@@ -33,6 +33,8 @@ import { defenseListOf } from '../engine/defenses';
 import { LOOKS, currentLook, type LookDef } from './looks';
 import * as F from './frontierModels';
 import * as P from './props3d';
+import { FieldDress, type DressAmount } from './field/dress';
+import { buildAlloyNode, buildEtherNode, type NodeKit } from './field/nodes';
 import { bake } from './bake';
 import { BIOMES, type BiomeDef } from './biomes';
 import { loadMechs } from './mechKit';
@@ -132,6 +134,9 @@ const BeaconShader = {
   fragmentShader: 'uniform vec3 color; uniform float k; varying vec2 vUv; varying float vF; void main(){ float a = pow(1.0 - vUv.y, 2.2) * (0.35 + 0.65 * (1.0 - vF)) * k; gl_FragColor = vec4(color * a, a); }',
 };
 
+/** 5.42 화질별 전장 꾸미기 양 (낮음: 풀·알갱이 없음) */
+const DRESS_AMOUNT: Record<Quality3D, DressAmount> = { high: { grass: 1, rock: 1, motes: 1 }, normal: { grass: 0.55, rock: 1, motes: 0.6 }, low: { grass: 0, rock: 0.3, motes: 0 } };
+
 export class Battle3D {
   readonly canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer;
@@ -171,6 +176,9 @@ export class Battle3D {
   /** 화면 방향 (그래픽 개편 시안) */
   readonly L: LookDef;
   private ink: ShaderPass | null = null;
+  /** 5.42 새 전장 꾸미기 (지형 정보에 dress 가 있을 때만) */
+  private dress: FieldDress | null = null;
+  private nodes: Array<{ id: string; kit: NodeKit; up: number; light: THREE.PointLight | null }> = [];
   private towers: Array<{ id: string; glow: THREE.MeshStandardMaterial; spin: THREE.Object3D; light: THREE.PointLight | null }> = [];
   private beacons: Array<{ id: string; kind: string; mat: THREE.ShaderMaterial; base: THREE.Color }> = [];
   private Q: (typeof QUALITY)[Quality3D];
@@ -340,7 +348,9 @@ export class Battle3D {
 
   /** 자원(지형 재질·하늘 빛·바위 모델)을 불러와 장면을 만든다 */
   static async create(mission: MissionDef, quality: Quality3D): Promise<Battle3D> {
-    const hf = new Heightfield(mission);
+    const bio = BIOMES[mission.map.terrain.biome ?? 'dust'];
+    const rich = !!bio.dress && LOOKS[currentLook()].towers && !new URLSearchParams(location.search).has('oldfield'); // ?oldfield: 예전 모습과 비교
+    const hf = new Heightfield(mission, rich);
     const b = new Battle3D(mission, quality, hf);
     const pmrem = new THREE.PMREMGenerator(b.renderer);
     const gl = new GLTFLoader();
@@ -357,11 +367,16 @@ export class Battle3D {
     hdr.dispose(); pmrem.dispose();
     b.scene.add(buildTerrainMesh(hf, tex, b.decalU, { ...b.bio, tint: b.bio.tint.map((v, i) => v * b.L.groundBright * (b.bio.tex ? 1 : b.L.tint[i])) as [number, number, number] }, b.L.groundSat, b.L.bump, b.L.towers && !b.bio.tex ? 0.85 : 0));
     const from = b.scene.children.length;
-    b.scatterRocks(boulder, rock, deadTree);
+    if (rich) {
+      b.dress = new FieldDress(bio.dress!, mission, hf, tex.diff[1], DRESS_AMOUNT[quality]);
+    } else b.scatterRocks(boulder, rock, deadTree);
     b.placePoints();
     b.placeRails();
     b.mergeStatics(from);
     for (const c of b.cores) b.scene.add(c.root);
+    for (const n of b.nodes) b.scene.add(n.kit.wild, n.kit.rig);
+    if (b.dress) b.scene.add(b.dress.group);
+    if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __b3d: b });
     b.placeBeacons();
     if (b.L.towers) b.placeTowers();
     // 4.7: 그림자·재질 셰이더를 불러오기 화면이 떠 있는 동안 미리 준비한다.
@@ -595,6 +610,39 @@ export class Battle3D {
     this.towers.push({ id: p.id, glow, spin, light });
   }
 
+  /** 5.42 자원지: 자연물은 늘 보이고, 장비는 차지한 뒤에 솟는다 */
+  private placeNode(p: MapPointDef, x: number, y: number, z: number): void {
+    const st = this.bio.dress!.rock, seed = Math.round(p.pos.x + p.pos.y), ether = p.kind === 'etherNode';
+    const kit = (ether ? buildEtherNode : buildAlloyNode)(seed, st, this.dress!.skin);
+    const s = p.radius * S * (ether ? 0.86 : 0.92);
+    for (const g of [kit.wild, kit.rig]) { g.scale.setScalar(s); g.position.set(x, y - 0.05, z); g.rotation.y = ether ? p.pos.x * 0.01 : -0.35 + Math.sin(p.pos.x) * 0.4; }
+    kit.rig.visible = false;
+    let light: THREE.PointLight | null = null;
+    if (ether && this.Q.smallLights) { light = new THREE.PointLight(0xa070ff, 40, 20, 2); light.position.set(x, y + 3, z); this.scene.add(light); }
+    this.nodes.push({ id: p.id, kit, up: 0, light });
+  }
+
+  private updateNodes(state: BattleState, t: number, dt: number): void {
+    for (const n of this.nodes) {
+      const ps = state.points[n.id], own = ps?.owner ?? null, prog = Math.abs(ps?.captureProgress ?? 0);
+      // 차지하는 중에는 진행만큼 반쯤, 차지하면 끝까지 솟는다
+      const goal = own ? 1 : prog * 0.45;
+      if (this.frame < 3) n.up = goal; else n.up += Math.max(-dt * 0.9, Math.min(dt * 0.9, goal - n.up));
+      const { rig, glow, heart } = n.kit, H = rig.scale.x * 1.55;
+      rig.visible = n.up > 0.01;
+      const e = 1 - (1 - n.up) ** 2;
+      rig.position.y = n.kit.wild.position.y - H * (1 - e);
+      const c = glow.emissive;
+      const side = own ?? (prog < 0.02 ? null : (ps?.captureProgress ?? 0) > 0 ? 'player' : 'enemy');
+      c.set(side === 'player' ? this.L.player : side === 'enemy' ? this.L.enemy : '#d8dde2'); glow.color.copy(c);
+      glow.emissiveIntensity = own ? 2.4 : 1.2 + Math.sin(t * 7) * 0.6;
+      const run = own ? n.up : 0;
+      for (const q of n.kit.spin) { q.o.rotation.y += dt * q.k * run; if (q.bob) { q.o.userData.y0 ??= q.o.position.y; q.o.position.y = q.o.userData.y0 + Math.sin(t * 2.2) * q.bob * run; } }
+      if (heart) heart.emissiveIntensity = 0.85 + run * 0.5 + Math.sin(t * 1.7 + n.kit.wild.position.x) * 0.12;
+      if (n.light) n.light.intensity = 34 + run * 26;
+    }
+  }
+
   private updateTowers(state: BattleState, t: number, dt: number): void {
     for (const tw of this.towers) {
       const ps = state.points[tw.id];
@@ -817,6 +865,8 @@ export class Battle3D {
         const h = M.buildHive(); fit(h, p.radius, 26); h.position.set(x, y, z);
         const l = new THREE.PointLight(0xff6a20, 220, 60, 1.8); l.position.set(x, y + 8, z); this.scene.add(l);
         this.cores.push({ id: p.id, root: h, light: l, dead: false }); // 장면에는 합치기 뒤에 넣는다
+      } else if (this.dress && (p.kind === 'etherNode' || p.kind === 'alloyNode')) {
+        this.placeNode(p, x, y, z); // 장면에는 합치기 뒤에 넣는다
       } else if (p.kind === 'etherNode' && this.L.towers) {
         const c = P.buildEtherCluster(Math.round(p.pos.x + p.pos.y)); fit(c, p.radius, 5.5); c.position.set(x, y - 0.1, z); c.rotation.y = p.pos.x * 0.01; this.scene.add(c);
         if (this.Q.smallLights) { const l = new THREE.PointLight(0xa070ff, 40, 20, 2); l.position.set(x, y + 3, z); this.scene.add(l); }
@@ -886,8 +936,8 @@ export class Battle3D {
       if (this.frameDt > 1 / 42) { this.slowFor += dt; this.fastFor = 0; }
       else if (this.frameDt < 1 / 56) { this.fastFor += dt; this.slowFor = 0; }
       else { this.slowFor = 0; this.fastFor = 0; }
-      if (this.slowFor > 1.5 && this.scale > 0.6) { this.scale = Math.max(0.6, this.scale - 0.1); this.slowFor = 0; this.applyResolution(); }
-      else if (this.fastFor > 6 && this.scale < 1) { this.scale = Math.min(1, this.scale + 0.1); this.fastFor = 0; this.applyResolution(); }
+      if (this.slowFor > 1.5 && this.scale > 0.6) { this.scale = Math.max(0.6, this.scale - 0.1); this.slowFor = 0; this.applyResolution(); this.dress?.thin(this.scale > 0.85 ? 1 : this.scale > 0.65 ? 0.5 : 0); }
+      else if (this.fastFor > 6 && this.scale < 1) { this.scale = Math.min(1, this.scale + 0.1); this.fastFor = 0; this.applyResolution(); this.dress?.thin(this.scale > 0.85 ? 1 : this.scale > 0.65 ? 0.5 : 0); }
     }
     this.lastFrameAt = realTime;
   }
@@ -1028,6 +1078,8 @@ export class Battle3D {
     if (this.ink) { this.ink.uniforms.near.value = this.camera.near; this.ink.uniforms.far.value = this.camera.far; }
     if (this.beacons.length) this.updateBeacons(state, realTime);
     if (this.towers.length) this.updateTowers(state, realTime, dt);
+    if (this.nodes.length) this.updateNodes(state, realTime, dt);
+    this.dress?.update(realTime, this.sun.target.position, (vp.height * this.pixelRatio) / (2 * Math.tan((VFOV * Math.PI) / 360)));
     this.adapt(realTime);
     this.frame++;
     const t0 = performance.now();

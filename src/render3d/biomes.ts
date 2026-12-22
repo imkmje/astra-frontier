@@ -4,6 +4,7 @@
  * 3.38~3.39: 임무 지도 여덟 곳은 모두 고유 재질(tex)을 쓰고, 화면 색감의 주황 안개·햇빛을 덮어쓰지 않는다.
  */
 import type { Biome } from '../engine/types';
+import type { DressDef } from './field/dress';
 
 export interface BiomeDef {
   fog: number; fogK: number;
@@ -27,6 +28,8 @@ export interface BiomeDef {
   hdri?: string;
   /** 4.37 유닛만 밝히는 세기 (어두운 지도일수록 크게) */
   unitLift?: number;
+  /** 5.42 새 전장 꾸미기 (절벽·풀·나무·자원지). 있는 지형만 새 모습으로 그린다 */
+  dress?: DressDef;
 }
 
 const BASE: BiomeDef = {
@@ -42,7 +45,12 @@ export const BIOMES: Record<Biome, BiomeDef> = {
   // 마른 호수 바닥: 거북등처럼 갈라진 흰 소금기 진흙, 밝고 흐린 하늘 (포위망 사수)
   dust: { ...BASE, tex: ['mud_cracked_dry_03', 'rock_boulder_dry', 'aerial_sand', 'dry_mud_field_001'], fog: 0xc8c0b8, fogK: 0.85, sun: { color: 0xfff6ea, k: 4.2, dir: [-120, 66, 40] }, hemi: { sky: 0xc0cce0, ground: 0x807468, k: 0.36 }, exposure: 0.86, sand: 0.15, burn: 0.15, tint: [0.9, 0.89, 0.9], trees: 0.4, rockTint: [0.74, 0.72, 0.7] },
   // 초원: 누런 풀과 자갈길, 맑은 하늘 (열차/수송 궤도 방어)
-  steppe: { ...BASE, hdri: 'mpumalanga_veld', tex: ['rocky_terrain_02', 'rock_ground', 'aerial_grass_rock', 'gravel_road'], fog: 0xa8b8b0, sun: { color: 0xfff2d8, k: 4.5, dir: [-120, 70, 50] }, hemi: { sky: 0xb0d0e8, ground: 0x4a5038, k: 0.3 }, sand: 0.45, burn: 0.25, tint: [0.94, 1.04, 0.88], flora: { count: 0, color: 0xb46cff }, trees: 1.6, rockTint: [0.6, 0.6, 0.56] },
+  steppe: { ...BASE, hdri: 'mpumalanga_veld', tex: ['rocky_terrain_02', 'rock_ground', 'aerial_grass_rock', 'gravel_road'], fog: 0xa8b8b0, sun: { color: 0xfff2d8, k: 4.5, dir: [-120, 70, 50] }, hemi: { sky: 0xb0d0e8, ground: 0x4a5038, k: 0.3 }, sand: 0.45, burn: 0.25, tint: [1.3, 1.44, 1.12], flora: { count: 0, color: 0xb46cff }, trees: 1.6, rockTint: [0.6, 0.6, 0.56] , dress: {
+    rock: { cuts: 9, strata: 0.35, cracks: 0.5 }, rockTint: [1.4, 1.34, 1.24], cap: [0.13, 0.165, 0.045], capK: 0.7,
+    grass: { root: 0x48521e, tips: [0x76893a, 0x8d9a42, 0xaaa254, 0x648036], density: 2.1 },
+    leaves: { root: 0x25300f, tints: [0x5c6c34, 0x6f7840, 0x4e6034, 0x80804a], bushes: 0.12, trees: 90 },
+    motes: { color: 0xfff2c4, count: 150, size: 0.16, fall: 0.12, drift: 0.9 },
+  } },
   // 붉은 협곡: 붉은 흙과 밝은 사암 절벽, 낮고 뜨거운 해 (협곡 돌파)
   canyon: { ...BASE, tex: ['red_laterite_soil_stones', 'sandstone_cracks', 'red_dirt_mud_01', 'brown_mud_rocks_01'], fog: 0xb08a70, fogK: 1.05, sun: { color: 0xffd8b0, k: 4.6, dir: [-140, 48, 30] }, hemi: { sky: 0xc8b8b0, ground: 0x4a2c20, k: 0.28 }, rock: 0.22, sand: 0.15, burn: 0.15, tint: [1.05, 0.98, 0.94], trees: 0.5, rockTint: [0.78, 0.46, 0.32] },
   // 결정 평원: 잿빛 고운 먼지 벌판, 차가운 청보랏빛 공기, 결정 무리가 곳곳에 솟았다

@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { fbm } from '../mockup/terrain';
 import type { MissionDef, Vec2 } from '../engine/types';
+import { CLOUD_GLSL, fieldTime } from './field/shared';
 
 /** 월드 1px = 0.1m */
 export const S = 0.1;
@@ -41,18 +42,24 @@ export class Heightfield {
   readonly rock: Float32Array;
   /** 그을림(적 출현지·핵심 주변) */
   readonly burn: Float32Array;
+  /** 5.42 오가며 다져진 길 (0~1). 꾸민 지형에서만 채운다 */
+  readonly trail: Float32Array;
 
-  constructor(mission: MissionDef) {
+  /** rich: 5.42 꾸민 지형 — 언덕이 절벽처럼 가파르고 위가 평평하며, 거점 사이에 길이 난다 */
+  constructor(mission: MissionDef, readonly rich = false) {
     const m = mission.map;
     const seed = m.terrain.contourSeed % 97;
     this.w = m.width * S; this.d = m.height * S;
     this.nx = Math.ceil((this.w + MARGIN * 2) / CELL) + 1;
     this.nz = Math.ceil((this.d + MARGIN * 2) / CELL) + 1;
     const n = this.nx * this.nz;
-    this.h = new Float32Array(n); this.rock = new Float32Array(n); this.burn = new Float32Array(n);
+    this.h = new Float32Array(n); this.rock = new Float32Array(n); this.burn = new Float32Array(n); this.trail = new Float32Array(n);
     const polys = m.terrain.blockers.map((p) => p.map((v) => ({ x: v.x * S, y: v.y * S })));
     const flat = m.points.map((p) => ({ x: p.pos.x * S, z: p.pos.y * S, r: p.radius * S + (p.kind === 'playerBase' ? 10 : 5) }));
     const burns = m.points.filter((p) => p.kind === 'spawn' || p.kind === 'core').map((p) => ({ x: p.pos.x * S, z: p.pos.y * S, r: p.radius * S + 14 }));
+    // 자원지·기지 둘레의 다져진 마당 (방어선·경유점은 표시일 뿐이라 뺀다)
+    const yards = m.points.filter((p) => p.kind !== 'waypoint' && p.kind !== 'defenseLine').map((p) => ({ x: p.pos.x * S, z: p.pos.y * S, r: p.radius * S * (p.kind === 'playerBase' ? 1.05 : 0.62) }));
+    const roads = rich ? trailSegs(mission, polys) : [];
     for (let iz = 0; iz < this.nz; iz++) for (let ix = 0; ix < this.nx; ix++) {
       const x = this.x0 + ix * CELL, z = this.z0 + iz * CELL;
       let h = (fbm(x * 0.012 + seed, z * 0.012 - seed * 0.7) - 0.5) * 3.2;
@@ -62,6 +69,13 @@ export class Heightfield {
       for (const poly of polys) {
         const dd = polyDist(x, z, poly);
         if (dd > 14) continue;
+        if (rich) {
+          const e = dd + (fbm(x * 0.09 + 5, z * 0.09, 3) - 0.5) * 3;
+          const lift = smooth(-0.8, -4.6, e) * (5 + fbm(x * 0.02 - seed, z * 0.02 + seed, 2) * 3.4) + smooth(-5, -11, e) * 1.1;
+          h += lift;
+          rk = Math.max(rk, smooth(3, 0, e) * smooth(-6.2, -4.6, e)); // 위쪽 평평한 곳은 다시 풀밭
+          continue;
+        }
         const k = smooth(4, -7, dd + (fbm(x * 0.08 + 5, z * 0.08, 3) - 0.5) * 6);
         const top = 7 + fbm(x * 0.03 - seed, z * 0.03 + seed, 4) * 12;
         h = Math.max(h, h + k * top);
@@ -82,19 +96,52 @@ export class Heightfield {
       let b = 0;
       for (const p of burns) b = Math.max(b, smooth(p.r * 1.6, p.r * 0.5, Math.hypot(x - p.x, z - p.z) + (fbm(x * 0.05, z * 0.05, 3) - 0.5) * 12));
       const i = iz * this.nx + ix;
+      if (roads.length && rk < 0.5) {
+        let best = 99;
+        const wx = x + (fbm(x * 0.05 + 2, z * 0.05, 3) - 0.5) * 13, wz = z + (fbm(x * 0.05, z * 0.05 + 8, 3) - 0.5) * 13;
+        for (const [ax, az, bx, bz] of roads) {
+          const L = (bx - ax) ** 2 + (bz - az) ** 2 || 1, t = Math.max(0, Math.min(1, ((wx - ax) * (bx - ax) + (wz - az) * (bz - az)) / L));
+          best = Math.min(best, Math.hypot(wx - ax - (bx - ax) * t, wz - az - (bz - az) * t));
+        }
+        for (const p of yards) best = Math.min(best, Math.hypot(x - p.x, z - p.z) - p.r + (fbm(x * 0.12, z * 0.12, 2) - 0.5) * 5);
+        const k = smooth(3.6, 0.4, best + (fbm(x * 0.21, z * 0.21 + 3, 2) - 0.5) * 3.2);
+        this.trail[i] = k; h -= k * 0.12;
+      }
       this.h[i] = h; this.rock[i] = rk; this.burn[i] = b;
     }
   }
 
   /** 높이(m), 쌍선형 보간 */
-  at(x: number, z: number): number {
+  at(x: number, z: number): number { return this.lerp(this.h, x, z); }
+  trailAt(x: number, z: number): number { return this.lerp(this.trail, x, z); }
+  rockAt(x: number, z: number): number { return this.lerp(this.rock, x, z); }
+
+  private lerp(f: Float32Array, x: number, z: number): number {
     const fx = Math.max(0, Math.min(this.nx - 1.001, (x - this.x0) / CELL));
     const fz = Math.max(0, Math.min(this.nz - 1.001, (z - this.z0) / CELL));
     const ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz;
     const i = iz * this.nx + ix;
-    const a = this.h[i], b = this.h[i + 1], c = this.h[i + this.nx], d = this.h[i + this.nx + 1];
+    const a = f[i], b = f[i + 1], c = f[i + this.nx], d = f[i + this.nx + 1];
     return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
   }
+}
+
+/** 기지에서 출발해 가까운 거점끼리 잇는 길 (절벽을 지나는 길은 되도록 피한다) */
+function trailSegs(mission: MissionDef, polys: Vec2[][]): Array<[number, number, number, number]> {
+  const pts = mission.map.points.filter((p) => p.kind !== 'waypoint').map((p) => ({ x: p.pos.x * S, y: p.pos.y * S, base: p.kind === 'playerBase' }));
+  const cost = (a: Vec2, b: Vec2) => {
+    let hit = 0;
+    for (let i = 1; i < 12; i++) { const x = a.x + ((b.x - a.x) * i) / 12, y = a.y + ((b.y - a.y) * i) / 12; if (polys.some((p) => polyDist(x, y, p) < 2)) hit++; }
+    return Math.hypot(a.x - b.x, a.y - b.y) * (1 + hit * 0.6);
+  };
+  const from = pts.findIndex((p) => p.base), done = [pts[Math.max(0, from)]], rest = pts.filter((p) => p !== done[0]);
+  const out: Array<[number, number, number, number]> = [];
+  while (rest.length) {
+    let bi = 0, bj = 0, best = Infinity;
+    rest.forEach((p, i) => done.forEach((q, j) => { const c = cost(p, q); if (c < best) { best = c; bi = i; bj = j; } }));
+    const [p] = rest.splice(bi, 1); out.push([done[bj].x, done[bj].y, p.x, p.y]); done.push(p);
+  }
+  return out;
 }
 
 /**
@@ -152,11 +199,13 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
     let sand = smooth(0.55 - look.sand, 0.78 - look.sand * 0.6, fbm(x * 0.02 - 40, z * 0.02 + 9, 3)) * 0.9;
     rock = Math.min(1, rock); sand = Math.min(1, sand) * (1 - rock);
     const dirt = Math.max(0, 1 - rock - sand) + 0.05;
-    const burn = hf.burn[i] * 1.5 + look.burn * smooth(0.45, 0.7, fbm(x * 0.03 + 21, z * 0.03 - 13, 3)) * (1 - rock);
-    splat.set([dirt, rock, sand, burn], i * 4);
+    const tr = hf.trail[i] * (0.8 + 0.35 * nz); // 길: 넷째 재질(자갈길)이 풀·흙을 밀어낸다
+    const burn = tr * 1.5 + hf.burn[i] * 1.5 + look.burn * smooth(0.45, 0.7, fbm(x * 0.03 + 21, z * 0.03 - 13, 3)) * (1 - rock);
+    splat.set([dirt * (1 - tr * 0.8), rock, sand * (1 - tr * 0.8), burn], i * 4);
   }
   geo.setAttribute('splat', new THREE.BufferAttribute(splat, 4));
 
+  const rich = hf.rich;
   const mat = new THREE.MeshStandardMaterial({
     map: tex.diff[0], normalMap: tex.nor[0],
     normalScale: new THREE.Vector2(1.1 * bump, 1.1 * bump), roughness: 1, metalness: 0,
@@ -169,6 +218,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
     sh.uniforms.groundSat = { value: groundSat };
     sh.uniforms.rockRe = { value: rockRe };
     sh.uniforms.burnGlow = { value: new THREE.Vector3(...(look.glow ?? [0, 0, 0])) };
+    sh.uniforms.fieldTime = fieldTime;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 splat;\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSplat = splat;\nvWorldXZ = position.xz;');
@@ -191,13 +241,19 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       vec4 w = max(sw - mx, 0.0); w /= (w.x + w.y + w.z + w.w + 1e-4);
     `;
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform vec3 groundTint; uniform float groundSat; uniform float rockRe; uniform vec3 burnGlow;\n' + decl)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform vec3 groundTint; uniform float groundSat; uniform float rockRe; uniform vec3 burnGlow;\n' + (rich ? CLOUD_GLSL : '') + decl)
       .replace('#include <map_fragment>', weights + /* glsl */ `
       // 비탈 바위 질감을 사암색으로 다시 칠한다(개척 전선: 이끼 낀 회녹색 대신)
       c1 = mix(c1, vec3(dot(c1, vec3(0.3, 0.55, 0.15))) * vec3(1.45, 0.95, 0.66), rockRe);
       vec3 col = c0 * w.x + c1 * w.y + c2 * w.z + c3 * w.w;
       col *= mix(0.8, 1.12, macro);
       col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, 0.62) * vec3(0.98, 0.97, 1.0);
+      ${rich ? `
+      // 5.42 가까이서도 또렷하게: 잘게 되풀이한 무늬로 명암을 세우고, 오목한 곳을 눌러 준다. 구름 그늘도 여기서
+      float fine = dot(texture2D(tD1, vWorldXZ * 0.43).rgb, LUM) - 0.4;
+      float relief = dot(hgt, w) - 0.32;
+      col = mix(col, col * vec3(1.42, 1.34, 1.2), smoothstep(0.35, 0.9, w.w)); // 다져진 길은 마른 흙빛으로 밝게
+      col *= clamp(1.0 + fine * 0.9 + relief * 0.7, 0.45, 1.7) * cloudShade(vWorldXZ);` : ''}
       diffuseColor.rgb *= col * groundTint;
       diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), diffuseColor.rgb, groundSat);
     `)
@@ -229,6 +285,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       }
     `);
   };
+  mat.customProgramCacheKey = () => (rich ? 'groundRich' : 'ground');
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   return mesh;
