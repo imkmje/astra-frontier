@@ -6,7 +6,7 @@ import type { MissionDef, ObjectiveDef, UnitDef } from '../engine/types';
 
 const enemyFiles = import.meta.glob<{ default: UnitDef[] }>('../data/enemies/*.ts', { eager: true });
 const FACTION_NAME: Record<string, string> = {
-  hostiles: '잔해 군단', vanguard: '잔해 군단', hive: '결정 군체', sentinel: '파수대', hunger: '허기 무리',
+  hostiles: '잔해 군단', vanguard: '잔해 군단', hive: '결정 군체', sentinel: '파수대', hollow: '빈 갑옷', hunger: '허기 무리',
   cradle: '요람 수호기', agwi: '아귀', union: '개척 연합 본대', homeGuard: '본국 친위대',
   corruptedDeep: '미친 심층 무리', corruptedDeepCh15: '미친 심층 무리',
 };

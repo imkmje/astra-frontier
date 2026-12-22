@@ -27,7 +27,7 @@ export const CHAPTER_START: Record<string, LineKey> = {
   frostLanding: 'ch4_start', ashSky: 'ch5_start', cradleWake: 'ch6_start', truthConvoy: 'ch7_start',
   welcomeParade: 'ch8_start', dryVein: 'ch9_start', orbitalDrop: 'ch10_start', seventhAnchor: 'ch11_start', lastEvac: 'ch12_start',
   quakeNight: 'ch13_start', descent: 'ch14_start',
-  kshirHunger: 'ch15_start', deepestDoor: 'ch16_start', knockNight: 'ch17_start',
+  kshirHunger: 'ch15_start', deepestDoor: 'ch16_start', knockNight: 'ch17_start', darkMirrors: 'ch18_start',
 };
 /** 장 마지막 작전 → 줄 이름 */
 export const CHAPTER_END: Record<string, LineKey> = {
@@ -35,7 +35,7 @@ export const CHAPTER_END: Record<string, LineKey> = {
   abyssRise: 'ch4_end', skyGate: 'ch5_end', cradleHeart: 'ch6_end', beyondGate: 'ch7_end',
   firstSalvo: 'ch8_end', thirstTower: 'ch9_end', governorsKey: 'ch10_end', theRift: 'ch11_end', theFork: 'ch12_end',
   swallower: 'ch13_end', blackMother: 'ch14_end',
-  holdingHand: 'ch15_end', rootHeart: 'ch16_end', innerWarden: 'ch17_end',
+  holdingHand: 'ch15_end', rootHeart: 'ch16_end', innerWarden: 'ch17_end', deadSun: 'ch18_end',
 };
 
 const lineOf = (commanderId: string, key: LineKey | undefined, name: string): DialogueLine | null => {

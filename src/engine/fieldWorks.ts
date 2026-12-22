@@ -101,6 +101,7 @@ export function updateFieldWorks(s: BattleState, ctx: BattleCtx): void {
   syncField(s, ctx);
   if (ctx.mission.winds?.length) updateWinds(s, ctx, ctx.mission.winds);
   updateBeams(s, ctx);
+  if (ctx.mission.daylight) fwOf(s).lit = ctx.mission.map.points.filter((p) => p.relic === 'mirror' && s.points[p.id]?.owner === 'player').length;
 }
 
 const walks = (u: UnitState) => u.hp > 0 && !u.tunnelTo && u.stats.moveSpeed > 0 && !unitById.get(u.defId)?.tags.includes('air');
@@ -290,6 +291,7 @@ export function fieldNotes(m: MissionDef): Array<{ name: string; desc: string }>
   const g = m.map.terrain.gates ?? [], out: Array<{ name: string; desc: string }> = [];
   if (g.some((q) => q.kind === 'bridge')) out.push(FIELD_TEXT.bridge);
   if (m.map.points.some((p) => p.relic === 'mirror')) out.push(FIELD_TEXT.mirror);
+  if (m.daylight) out.push({ name: '도시의 빛', desc: `차지한 거울탑 하나마다 도시가 밝아지고, 모든 적이 받는 피해가 ${Math.round(m.daylight * 100)}%씩 늘어납니다. 탑을 빼앗기면 그만큼 다시 어두워집니다.` });
   if (g.some((q) => q.kind === 'wall')) out.push(FIELD_TEXT.wall);
   if (m.winds?.length) out.push(FIELD_TEXT.wind);
   return out;

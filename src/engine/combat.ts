@@ -137,6 +137,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.corrode) dmg *= corrodeMul(s, u);
   // 5.31 판결 기입 (카논): 판결이 기입된 적은 누구에게 맞든 더 아프게 맞는다
   if (s.verdicts) dmg *= verdictMul(s, u);
+  // 5.46 도시의 빛: 켠 거울탑만큼 적이 더 아프게 맞는다
+  if (s.fw?.lit && u.side === 'enemy') dmg *= 1 + (ctx.mission.daylight ?? 0) * s.fw.lit;
   // 5.32 크레셴도 (토니카): 박마다 쌓인 만큼 누구에게 맞든 더 아프게 맞는다
   if (u.crescendo) dmg *= crescendoMul(s, u);
   // 5.15 저울추 수호기 (아우레아): 곁의 다친 아군이 많을수록 덜 맞는다

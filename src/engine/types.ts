@@ -1132,9 +1132,11 @@ export interface FieldWorksState {
   next: Record<string, number>;
   winds: WindRun[];
   beamAt: number;
+  /** 5.46 우리가 켠 거울탑 수 (daylight 작전) */
+  lit?: number;
 }
 
-export type Biome = 'dust' | 'steppe' | 'canyon' | 'crystal' | 'hive' | 'shadow' | 'ash' | 'ice' | 'jungle' | 'volcano' | 'corridor';
+export type Biome = 'dust' | 'steppe' | 'canyon' | 'crystal' | 'hive' | 'shadow' | 'ash' | 'ice' | 'jungle' | 'volcano' | 'corridor' | 'suncity';
 
 export type MapPointKind = 'playerBase' | 'spawn' | 'relay' | 'etherNode' | 'alloyNode' | 'core' | 'defenseLine' | 'waypoint' | 'relic';
 /** 4.81 점령형 중립 시설: 고대 에테르 추출기 · 자동 포탑 제어소 · 궤도 레이더 */
@@ -1161,6 +1163,8 @@ export interface MapPointDef {
   garrison?: Array<{ unitId: Id; count: number }>;
   /** 4.81 kind 'relic' 일 때 시설 종류 */
   relic?: RelicKind;
+  /** 5.46 지점에 세우는 큰 조형물 (꺼진 해) */
+  prop?: 'deadSun';
   /** 5.44 거울탑: 빛길로 이어질 수 있는 탑들 (한쪽에만 적어도 된다) */
   links?: Id[];
   /** 지점 자체 방어포 (예: 아군 기지). 소유 진영의 적을 자동 사격 */
@@ -1364,6 +1368,8 @@ export interface MissionDef {
   ultChargeMul?: number;
   /** 5.44 빛바람 */
   winds?: WindDef[];
+  /** 5.46 켠 거울탑 하나마다 적이 받는 피해가 이만큼 는다 (0.05 = 5%). 화면도 그만큼 밝아진다 */
+  daylight?: number;
   /** 5.11 땅속 길 (engine/phase3Rules.ts) */
   tunnels?: TunnelDef[];
   /** 5.11 무너지는 굴 */

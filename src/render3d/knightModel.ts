@@ -21,7 +21,14 @@ const rb = (x: number, y: number, z: number, r = 0.012) => new RoundedBoxGeometr
 const slab = (pts: Array<[number, number]>, w: number, bev = 0.005) => new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([x, y]) => V2(x, y))), { depth: w, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 1 }).translate(0, 0, -w / 2);
 
 /** 흑철 장갑 · 빛바랜 청동 판 · 짙은 속 · 달군 주황 빛줄 */
-const KIT = () => kitOf(0x464a52, 0xa8884f, 0x5a5f68, 0xff9a3a, 0xff9a3a);
+const FORGE = () => kitOf(0x464a52, 0xa8884f, 0x5a5f68, 0xff9a3a, 0xff9a3a);
+let kitNow: () => Kit = FORGE, haloNow = 0xffa23a;
+const KIT = () => kitNow();
+/** 5.46 같은 틀을 다른 쇠와 빛으로 짓는다 (빈 갑옷·마지막 기사) */
+export function forgeWith<T>(kit: () => Kit, halo: number, build: () => T): T {
+  const was = kitNow, h = haloNow; kitNow = kit; haloNow = halo;
+  try { return build(); } finally { kitNow = was; haloNow = h; }
+}
 /** 칼날은 밝은 강철 (판자처럼 보이지 않게) */
 const BLADE = () => { const m = new THREE.MeshStandardMaterial({ color: 0xa9b0ba, roughness: 0.18, metalness: 0.95 }); m.userData.kit = true; return m; };
 const EMBER = 0xff9a3a;
@@ -65,7 +72,7 @@ function sunHelm(g: THREE.Object3D, at: THREE.Vector3, k: Kit): void {
   h.add(mesh(new THREE.SphereGeometry(1, 18, 14).scale(0.115, 0.14, 0.11), k.plate, 0.005, 0.1, 0));                 // 청동 돔
   h.add(mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.07, 10), k.armor, 0, 0.0, 0));                               // 목 가리개
   h.add(lit(new THREE.BoxGeometry(0.03, 0.018, 0.13), k.seam, 0.108, 0.1, 0));                           // 가로 눈틈 (불씨빛)
-  const halo = glowMat(0xffa23a, 2.8);
+  const halo = glowMat(haloNow, 2.8);
   const R = 0.25, cx = -0.08, cy = 0.13;
   const ring = lit(new THREE.TorusGeometry(R, 0.012, 6, 40, Math.PI * 1.6).rotateZ(-Math.PI / 2 + Math.PI * 0.2).rotateY(Math.PI / 2), halo, cx, cy, 0);
   h.add(ring);
@@ -316,21 +323,21 @@ export function veloRider(ph: number): THREE.Group {
 }
 
 /** 휘두르는 자세가 있는 모델 */
-export const SWING_UNITS = new Set(['vlo_squire', 'vlo_archer', 'vlo_rider']);
+export const SWING_UNITS = new Set(['vlo_squire', 'vlo_archer', 'vlo_rider', 'en_hollowGuard', 'en_hollowArcher', 'en_hollowRider']);
 /** 보병이지만 한 명만 크게 그리는 모델 (영웅) */
-export const SOLO_UNITS = new Set(['vlo_knight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'ion_shade', 'cha_hero', 'cha_thrall', 'cha_bonecaster', 'cha_wraith', 'exm_hero', 'v07_heavyDropper',
+export const SOLO_UNITS = new Set(['vlo_knight', 'en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'ion_shade', 'cha_hero', 'cha_thrall', 'cha_bonecaster', 'cha_wraith', 'exm_hero', 'v07_heavyDropper',
   // 그리다 설산 거인: 세 명 한 조가 아니라 한 명을 크게 (보병 키의 약 1.7배)
   'gd_giant']);
 /** 4.66 공격할 때 세 단계 자세를 보이는 영웅. 모델은 ph >= ATTACK_POSE 이면 (ph - ATTACK_POSE) 0·⅓·⅔ 단계 자세를 짓는다 */
-export const ATTACK_UNITS = new Set(['ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'exm_warden', 'exm_cannon', 'brn_colossus']);
+export const ATTACK_UNITS = new Set(['en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'exm_warden', 'exm_cannon', 'brn_colossus']);
 /** 4.67 공격 한 번에 걸리는 시간(초): 빠른 칼날은 짧게, 돌 거인은 묵직하게 */
-export const ATTACK_DUR: Record<string, number> = { ion_hero: 0.36, hlv_hero: 0.48, tr_hero: 0.55, zrk_hero: 0.3, cha_hero: 0.62, lnx_suit: 0.42, vlo_knight: 0.5, urs_tentacle: 0.7, hg_tentacle: 0.7, cd_tentacle: 0.7,
+export const ATTACK_DUR: Record<string, number> = { en_lastKnight: 0.7, ion_hero: 0.36, hlv_hero: 0.48, tr_hero: 0.55, zrk_hero: 0.3, cha_hero: 0.62, lnx_suit: 0.42, vlo_knight: 0.5, urs_tentacle: 0.7, hg_tentacle: 0.7, cd_tentacle: 0.7,
   // 엑스마키나: 창 찌르기 · 수호기 철퇴 내려치기 · 포격기 포신 들어 쏘기(묵직하게)
   exm_hero: 0.42, exm_warden: 0.55, exm_cannon: 0.7,
   // 5.14 브란 거신: 버킷을 감았다 내려찍으며 포를 쏜다 (무겁게)
   brn_colossus: 0.62 };
 /** 4.67 서 있을 때 숨쉬기 동작이 있는 영웅 (한 바퀴 IDLE_SEC 초) */
-export const IDLE_UNITS = new Set(['ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'brn_colossus']);
+export const IDLE_UNITS = new Set(['en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'brn_colossus']);
 export const IDLE_SEC = 2.4;
 export { ATTACK_POSE, ATTACK_STEPS, IDLE_POSE, IDLE_STEPS } from './frontierModels';
 /** 걸음 한 주기에 나아가는 거리 (모델 단위) */
@@ -341,6 +348,7 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   // 영웅
   hlv_hero: 1.4, ion_hero: 5.4, zrk_hero: 1.6, cha_hero: 1.9, vlo_knight: 1.05, vlo_rider: 1.37,
   en_warden: 2.4, // 17장 보스 세른
+  en_hollowGuard: 1.05, en_hollowArcher: 1.05, en_hollowRider: 1.37, en_lastKnight: 1.05, // 18장 빈 갑옷 (벨로 기사단과 같은 걸음)
   // 사령관 병력
   vlo_squire: 1.05, vlo_archer: 1.05, lnx_exo: 0.76,
   zrk_novice: 1.1, zrk_spiker: 1.07, zrk_wrestler: 1.36, zrk_ironjaw: 1.31,

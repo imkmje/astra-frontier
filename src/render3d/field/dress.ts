@@ -8,6 +8,7 @@ import type { MissionDef } from '../../engine/types';
 import { S, type Heightfield, pitPolys } from '../terrain3d';
 import { fieldRng, fieldTime, instanced, trs } from './shared';
 import { carveRock, rockSkin, type RockStyle } from './rocks';
+import { City } from './city';
 import { columnGeo, voidSky } from './voidSky';
 import { bareTreeGeo, capGeo, pineGeo, spireGeo, spireMat } from './growth';
 import { buildGrass, bushGeo, leafMat, placeLeaves, treeGeo, type GrassSpec } from './plants';
@@ -40,6 +41,8 @@ export interface DressAmount { grass: number; rock: number; motes: number }
 export class FieldDress {
   readonly group = new THREE.Group();
   readonly skin: THREE.MeshStandardMaterial;
+  /** 5.46 거울 도시 */
+  private city: City | null = null;
   private motes: THREE.Points | null = null;
   private grass: Array<{ im: THREE.InstancedMesh; n: number }> = [];
 
@@ -63,7 +66,8 @@ export class FieldDress {
     const free = (x: number, z: number, pad: number) => hf.pitAt(x, z) < 0.05 && m.points.every((p) => p.kind === 'waypoint' || p.kind === 'defenseLine' || Math.hypot(p.pos.x * S - x, p.pos.y * S - z) > p.radius * S + pad);
 
     // 1) 지나갈 수 없는 언덕: 둘레를 절벽 판으로 두르고, 발치에 떨어진 바위, 위에는 덤불
-    for (const poly of solidOf(mission)) {
+    if (hf.city) this.group.add((this.city = new City(mission, hf, this.skin)).group);
+    for (const poly of hf.city ? [] : solidOf(mission)) {
       const P = poly.map((v) => ({ x: v.x * S, z: v.y * S }));
       const cx = P.reduce((s, v) => s + v.x, 0) / P.length, cz = P.reduce((s, v) => s + v.z, 0) / P.length;
       for (let i = 0; i < P.length; i++) {
@@ -107,7 +111,7 @@ export class FieldDress {
     });
     // 2) 맵 바깥 산자락: 바위와 나무 (아래쪽은 화면을 가리지 않게 멀리)
     if (hf.airy) this.brink(w, d, r, pick, cliffs, rocks);
-    const nOut = hf.airy ? 0 : Math.round(90 * (0.5 + amount.rock * 0.5));
+    const nOut = hf.airy || hf.city ? 0 : Math.round(90 * (0.5 + amount.rock * 0.5));
     for (let i = 0; i < nOut; i++) {
       const side = i % 4, t = r(), off = (side === 1 ? 9 : 4) + r() * 26;
       const x = side < 2 ? t * (w + 40) - 20 : side === 2 ? -off : w + off, z = side === 0 ? -off : side === 1 ? d + off : t * (d + 30) - 15;
@@ -268,8 +272,9 @@ export class FieldDress {
   /** 기기가 버거워하면 풀을 솎는다 (1 = 모두, 0 = 없음). 놓인 차례가 뒤섞여 있어 고르게 성겨진다 */
   thin(k: number): void { for (const g of this.grass) { g.im.count = Math.floor(g.n * k); g.im.visible = g.im.count > 0; } }
 
-  update(time: number, focus: THREE.Vector3, pxPerUnit: number): void {
+  update(time: number, focus: THREE.Vector3, pxPerUnit: number, day = 0): void {
     fieldTime.value = time;
+    this.city?.update(time, day);
     if (this.motes) { const u = (this.motes.material as THREE.ShaderMaterial).uniforms; (u.eye.value as THREE.Vector3).copy(focus); u.px.value = pxPerUnit; }
   }
 }

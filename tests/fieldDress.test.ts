@@ -30,7 +30,15 @@ describe('5.42 새 전장', () => {
       }
       for (const p of m.map.terrain.blockers) {
         const cx = p.reduce((s, v) => s + v.x, 0) / p.length, cy = p.reduce((s, v) => s + v.y, 0) / p.length;
-        if (inside(cx, cy, p)) expect(hf.at(cx * S, cy * S)).toBeGreaterThan(3);
+        if (inside(cx, cy, p) && !hf.city) expect(hf.at(cx * S, cy * S)).toBeGreaterThan(3);
+      }
+      if (hf.city) { // 거울 도시는 언덕 대신 막힌 곳마다 집이 선다: 위에서 내려다본 높이로 잰다
+        const g = new FieldDress(BIOMES.suncity.dress!, m, hf, new THREE.Texture(), { grass: 0, rock: 0, motes: 0 }).group; g.updateMatrixWorld(true);
+        for (const p of m.map.terrain.blockers) {
+          const cx = p.reduce((s, v) => s + v.x, 0) / p.length, cy = p.reduce((s, v) => s + v.y, 0) / p.length; let top = -9;
+          for (const dx of [-25, 0, 25]) for (const dy of [-25, 0, 25]) if (inside(cx + dx, cy + dy, p)) top = Math.max(top, new THREE.Raycaster(new THREE.Vector3((cx + dx) * S, 60, (cy + dy) * S), new THREE.Vector3(0, -1, 0)).intersectObject(g, true)[0]?.point.y ?? -9);
+          expect(top).toBeGreaterThan(3);
+        }
       }
     });
 

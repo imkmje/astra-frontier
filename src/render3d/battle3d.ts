@@ -141,6 +141,7 @@ const BeaconShader = {
 /** 5.42 화질별 전장 꾸미기 양 (낮음: 풀·알갱이 없음) */
 const DRESS_AMOUNT: Record<Quality3D, DressAmount> = { high: { grass: 1, rock: 1, motes: 1 }, normal: { grass: 0.55, rock: 1, motes: 0.6 }, low: { grass: 0, rock: 0.3, motes: 0 } };
 
+const DAY_GOLD = new THREE.Color();
 export class Battle3D {
   readonly canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer;
@@ -149,6 +150,10 @@ export class Battle3D {
   private composer: EffectComposer;
   private grade: ShaderPass;
   private sun: THREE.DirectionalLight;
+  private hemi: THREE.HemisphereLight;
+  private sunK = 1;
+  /** 5.46 켠 거울탑 비율 (부드럽게 따라간다) */
+  private day = 0;
   private hf: Heightfield;
   private fx: FX;
   /** 5.24 볼코바 드론 (3D) */
@@ -257,7 +262,8 @@ export class Battle3D {
     const sz = Math.max(256, Q.shadow); this.sun.shadow.mapSize.set(sz, sz);
     this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.04;
     this.scene.add(this.sun, this.sun.target);
-    this.scene.add(new THREE.HemisphereLight(bio.hemi.sky, bio.hemi.ground, bio.hemi.k * L.hemi));
+    this.hemi = new THREE.HemisphereLight(bio.hemi.sky, bio.hemi.ground, bio.hemi.k * L.hemi);
+    this.scene.add(this.hemi); this.sunK = this.sun.intensity;
 
     this.decalCv.width = Q.decal[0]; this.decalCv.height = Q.decal[1];
     this.decalG = this.decalCv.getContext('2d')!;
@@ -652,6 +658,14 @@ export class Battle3D {
     let light: THREE.PointLight | null = null;
     if (ether && this.Q.smallLights) { light = new THREE.PointLight(0xa070ff, 40, 20, 2); light.position.set(x, y + 3, z); this.scene.add(light); }
     this.nodes.push({ id: p.id, kit, up: 0, light });
+  }
+
+  /** 5.46 거울탑을 켤수록 푸른 어둠이 금빛 낮으로 바뀐다 */
+  private updateDay(state: BattleState, dt: number): void {
+    const n = this.mission.map.points.filter((p) => p.relic === 'mirror').length, goal = n ? (state.fw?.lit ?? 0) / n : 1;
+    this.day += Math.max(-dt * 0.35, Math.min(dt * 0.35, goal - this.day));
+    const k = this.day; this.sun.intensity = this.sunK * (0.36 + 0.74 * k); this.sun.color.setHex(0x9db2e6).lerp(DAY_GOLD.setHex(this.bio.sun.color), Math.min(1, k * 1.4));
+    this.hemi.intensity = this.bio.hemi.k * this.L.hemi * (0.85 + 0.35 * k); this.fog.color.setHex(this.bio.fog).lerp(DAY_GOLD.setHex(0x8a7a5c), k * 0.75);
   }
 
   private updateNodes(state: BattleState, t: number, dt: number): void {
@@ -1120,7 +1134,8 @@ export class Battle3D {
     if (this.towers.length) this.updateTowers(state, realTime, dt);
     if (this.nodes.length) this.updateNodes(state, realTime, dt);
     this.works?.update(state, dt);
-    this.dress?.update(realTime, this.sun.target.position, (vp.height * this.pixelRatio) / (2 * Math.tan((VFOV * Math.PI) / 360)));
+    if (this.bio.city) this.updateDay(state, dt);
+    this.dress?.update(realTime, this.sun.target.position, (vp.height * this.pixelRatio) / (2 * Math.tan((VFOV * Math.PI) / 360)), this.day);
     this.adapt(realTime);
     this.frame++;
     const t0 = performance.now();
