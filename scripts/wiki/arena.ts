@@ -1,4 +1,5 @@
 /** 아레나 위키 한 장. 숫자는 모두 src/arena 에서 읽는다 (글로 적은 규칙은 rules.ts·sim.ts 와 같아야 한다) */
+import { CLASSES, CLASS_KEYS } from '../../src/arena/classes';
 import { HERO_KEYS, HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type ArenaSkill } from '../../src/arena/heroes';
 import { BUILD, ITEMS, SELL, SLOTS, TRAIT_TEXT, itemById, statText, type Item } from '../../src/arena/items';
 import { ARENA_MISSION, BASE_BREAKS, BASE_NAME, BUSHES, CAMPS, CORE_POS, MAP_H, MAP_W, TOWER_NAME, TOWER_POS } from '../../src/arena/map';
@@ -28,7 +29,7 @@ const total = (s: ArenaSkill, l: number): number => Math.round(s.dmg * (1 + 0.1 
 const skill = (s: ArenaSkill, i: number) => `<li>${icon(s.icon)}<div><h4>${e(s.name)}${i === 3 ? ' <small>궁극기</small>' : ''}</h4><p>${e(s.desc)}</p>
 <dl><div><dt>열리는 레벨</dt><dd>${UNLOCK[i]}</dd></div><div><dt>쓰는 법</dt><dd>${AIM[s.aim]}</dd></div><div><dt>대기</dt><dd>${s.cd}초</dd></div>${s.aim === 'self' ? '' : `<div><dt>거리</dt><dd>${s.range}</dd></div>`}<div><dt>${s.cone ? '벌어진 각도' : s.aim === 'dir' ? '폭' : '반지름'}</dt><dd>${s.cone ? `좌우 ${s.size}도` : s.size}</dd></div>
 ${s.dmg ? `<div><dt>피해 (레벨 ${LV.join(' / ')})</dt><dd>${LV.map((l) => total(s, l)).join(' / ')}${s.hits ? `, 최대 ${s.hits}번` : ''}</dd></div>` : ''}</dl></div></li>`;
-const hero = (h: ArenaHero, portrait: string) => `<article class="hero" id="hero-${h.key}" style="--h:${h.color}"><figure><img src="portraits/${portrait}.webp" alt="${e(h.name)} 초상" loading="lazy"></figure><div class="ab"><h3>${e(h.name)} <small>${e(h.role)}</small></h3><p>${e(h.blurb)}</p>
+const hero = (h: ArenaHero, portrait: string) => `<article class="hero" id="hero-${h.key}" style="--h:${h.color}"><figure><img src="portraits/${portrait}.webp" alt="${e(h.name)} 초상" loading="lazy"></figure><div class="ab"><h3>${e(h.name)} <small>${e(CLASSES[h.cls].name)}, ${e(h.role)}</small></h3><p>${e(h.blurb)}</p>
 ${table(['능력', ...LV.map((l) => `레벨 ${l}`)], [['체력', ...LV.map((l) => at(h.hp, h.hpUp, l))], ['공격력', ...LV.map((l) => at(h.atk, h.atkUp, l))], ['방어력', ...LV.map((l) => at(h.armor, h.armorUp, l))]]).replace(' class="stack"', '')}
 <p class="sub">이동 속도 ${h.speed}, 평타 거리 ${h.range}, 평타 간격 ${n(h.atkCd)}초${h.lifesteal ? `, 준 피해의 ${Math.round(h.lifesteal * 100)}% 회복` : ''}${h.splash ? `, 평타가 둘레 ${h.splash}까지 번짐` : ''}</p>
 <h4>추천 아이템 순서</h4><ol class="build">${BUILD[h.key].map((i) => `<li>${icon(itemById.get(i)!.icon)}<span>${e(itemById.get(i)!.name)}</span></li>`).join('')}</ol></div><ul class="skills">${h.skills.map(skill).join('')}</ul></article>`;
@@ -68,12 +69,13 @@ footer{background:var(--band);color:#dfe3f2;padding:22px 0;font-size:14px}footer
 @media(max-width:700px){header{background-position:78% 50%;height:420px}.hero{grid-template-columns:minmax(0,1fr)}figure img{aspect-ratio:1;object-position:50% 20%}.lb text{font-size:52px;stroke-width:12px}.lb.dk{display:none}h2{font-size:28px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 8em}.stack td::before{content:attr(data-l);float:left;width:7.5em;margin-left:-8em;color:var(--mute)}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])'))c.dataset.l=c.closest('table').rows[0].cells[c.cellIndex]?.textContent||''}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header><div class="w"><h1>포르타 아스트라: 아레나 위키</h1><p>「포르타 아스트라」의 사령관들이 3대3으로 겨루는 외전입니다. 정사와는 이어지지 않습니다. 아래 숫자는 모두 ${ARENA_VERSION} 판의 것입니다.</p></div></header>
-<nav aria-label="차례"><div class="w"><a href="#map">맵</a><a href="#heroes">영웅</a><a href="#items">아이템</a><a href="#beasts">괴수</a><a href="#troops">병사와 건물</a><a href="#rules">규칙</a><a href="#levels">난이도</a><a href="#log">업데이트 기록</a></div></nav>
+<nav aria-label="차례"><div class="w"><a href="#map">맵</a><a href="#classes">병과</a><a href="#heroes">영웅</a><a href="#items">아이템</a><a href="#beasts">괴수</a><a href="#troops">병사와 건물</a><a href="#rules">규칙</a><a href="#levels">난이도</a><a href="#log">업데이트 기록</a></div></nav>
 <main><div class="w">
 <div class="win"><div><b>이기는 법</b>바깥, 안쪽, 본진 포탑을 차례로 부수고 적의 본진 ${BASE_NAME.enemy}을 무너뜨립니다.</div><div><b>강해지는 법</b>병사·괴수·적 영웅을 잡아 레벨을 올리고, 골드로 아이템을 삽니다.</div><div><b>숨는 법</b>풀숲에 들어가면 바로 곁이나 같은 풀숲의 적에게만 보입니다. 공격하면 잠깐 드러납니다.</div></div>
 <h2 id="map">맵 「${ARENA_MISSION.name}」</h2><p>${e(ARENA_MISSION.briefing)}입니다. 왼쪽이 우리 본진 ${BASE_NAME.player}, 오른쪽이 적의 본진 ${BASE_NAME.enemy}입니다. 좌우가 거울처럼 같습니다.</p>
 ${mapArt()}
 <p>본진과 포탑은 남은 체력이 ${BASE_BREAKS.map((b) => `${b * 100}%`).join(', ')} 아래로 떨어질 때마다 모습이 한 단계씩 무너집니다. 본진은 외벽, 탑, 핵 순서로 드러납니다.</p>
+<h2 id="classes">병과</h2><p>영웅마다 싸움에서 맡는 몫이 있습니다. 병과의 힘은 배우지 않아도 처음부터 켜져 있습니다. 컴퓨터가 고르는 편은 되도록 세 영웅의 병과가 서로 다릅니다.</p>${table(['병과', '맡는 일', '고유한 힘', '영웅'], CLASS_KEYS.map((k) => { const c = CLASSES[k]; return [c.name, `${c.note}.`, `${c.trait}: ${c.desc}`, HERO_KEYS.filter((q) => HEROES[q].cls === k).map((q) => HEROES[q].name).join(', ')]; }))}
 <h2 id="heroes">영웅</h2><p>지금 ${heroes.length}명: ${heroes.map((h) => `<a href="#hero-${h.key}">${e(h.name)}</a>`).join(', ')}. 이름과 모습은 본편과 같고, 수치는 대결에 맞춰 새로 정했습니다. 스킬 피해는 아이템 없이 방어력을 빼기 전 값이며, 레벨마다 10%씩 늘어납니다.</p>
 ${heroes.map((h) => hero(h, face(h))).join('')}
 <h2 id="items">아이템</h2><p>가방은 ${SLOTS}칸입니다. 본진에 있을 때와 쓰러져 기다릴 때 살 수 있고, 재료를 가지고 있으면 완성품 값에서 그만큼 빠집니다. 팔면 값의 ${SELL * 100}%를 돌려받습니다. 같은 완성품은 하나만, 이동 속도는 가장 빠른 장화 하나만 듣습니다.</p>

@@ -10,6 +10,8 @@ import { blockedAt, navOf } from '../engine/nav';
 import { rand } from '../engine/rng';
 import { spawnUnit } from '../engine/spawn';
 import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, SoundKind, UnitState, Vec2 } from '../engine/types';
+import { STEP } from '../engine/simulation';
+import { CLASS_RULE } from './classes';
 import { HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type HeroKey } from './heroes';
 import { cue, type Cue } from './audio';
 import { gearOf, itemById, nextBuy, priceOf, SELL, SLOTS, type Gear, type Item } from './items';
@@ -195,6 +197,30 @@ export function guarded(a: ArenaState, u: UnitState): boolean {
   return false;
 }
 
+/* ───────────── 병과의 힘 ───────────── */
+
+/** 곁의 우리 영웅과 자신 */
+function nearby(a: ArenaState, h: HeroSt, u: UnitState, r: number): Array<[HeroSt, UnitState]> {
+  const out: Array<[HeroSt, UnitState]> = [];
+  for (const q of a.heroes) { if (q.side !== h.side) continue; const v = bodyOf(a, q); if (v && v.hp > 0 && d2(v.pos, u.pos) < r * r) out.push([q, v]); }
+  return out;
+}
+/** 다른 방벽 영웅이 곁에서 막아 주나 */
+export const guardOf = (a: ArenaState, h: HeroSt, u: UnitState): boolean => nearby(a, h, u, CLASS_RULE.bulwark.r).some(([q]) => q !== h && q.def.cls === 'bulwark');
+/** 한동안 적 영웅에게 맞지 않았나 */
+export const focused = (a: ArenaState, h: HeroSt): boolean => { for (const at of h.hurtBy.values()) if (a.b.time - at < CLASS_RULE.marksman.sec) return false; return true; };
+/** 지금 병과의 힘이 켜져 있나 (화면에 알린다) */
+export function classOn(a: ArenaState, h: HeroSt): boolean {
+  const u = bodyOf(a, h); if (!u) return false;
+  switch (h.def.cls) {
+    case 'vanguard': return h.boosts.some((x) => x.id === 'vanguard');
+    case 'bulwark': return nearby(a, h, u, CLASS_RULE.bulwark.r).length > 1;
+    case 'support': return nearby(a, h, u, CLASS_RULE.support.r).some(([, v]) => v.hp < v.stats.maxHp);
+    case 'marksman': return focused(a, h);
+    default: { for (const q of a.heroes) { if (q.side === h.side) continue; const v = bodyOf(a, q); if (v && d2(v.pos, u.pos) < 420 ** 2 && (h.def.cls === 'hunter' ? v.hp < v.stats.maxHp * CLASS_RULE.hunter.below : a.b.time < v.slowUntil && v.slowFactor < 1)) return true; } return false; }
+  }
+}
+
 /* ───────────── 능력치 ───────────── */
 
 /** 괴수에게서 얻은 공격 힘 */
@@ -293,6 +319,7 @@ export function tend(a: ArenaState, h: HeroSt): void {
   if (h.boosts.some((x) => now >= x.until)) { h.boosts = h.boosts.filter((x) => now < x.until); off = true; }
   if (off) refreshHero(a, h);
   const u = bodyOf(a, h);
+  if (u && h.def.cls === 'support') for (const [, v] of nearby(a, h, u, CLASS_RULE.support.r)) v.hp = Math.min(v.stats.maxHp, v.hp + v.stats.maxHp * CLASS_RULE.support.heal * STEP);
   if (!h.recallAt) return;
   if (!u || stunned(a, u) || h.attack || Math.hypot(h.move.x, h.move.y) > 0.08) { h.recallAt = 0; return; }
   if (rand(a.b) < 0.25) emit(a.b, 'ember', u.pos, h.def.color, { count: 2, speed: 40, life: 0.7, size: 2.4 });
@@ -317,8 +344,11 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     if (src && from.basic && src.items.includes('starblade') && t.hp < t.stats.maxHp * 0.4) dmg *= 1.25;
     if (b.time < who.spinUntil) dmg *= 0.75;
     if (b.time < who.brandUntil) dmg *= 0.8;
-    dmg *= 1 - Math.min(0.6, plus(who, 'taken'));
+    dmg *= 1 - Math.min(0.6, plus(who, 'taken') + (guardOf(a, who, t) ? CLASS_RULE.bulwark.taken : 0));
+    if (src?.def.cls === 'hunter' && t.hp < t.stats.maxHp * CLASS_RULE.hunter.below) dmg *= 1 + CLASS_RULE.hunter.dmg;
   }
+  if (src?.def.cls === 'marksman' && from.basic && focused(a, src)) dmg *= 1 + CLASS_RULE.marksman.dmg;
+  if (src?.def.cls === 'controller' && b.time < t.slowUntil && t.slowFactor < 1) dmg *= 1 + CLASS_RULE.controller.dmg;
   if (i.kind === 'tower' || i.kind === 'core') {
     // 병사 없이 혼자 건물을 치면 거의 안 들어간다 (몰래 부수기 막기)
     let escort = false;
@@ -341,7 +371,11 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   }
   if (src) {
     src.dealt += who ? dmg : 0;
-    if (who) src.lastHit = b.time;
+    if (who) {
+      src.lastHit = b.time;
+      const v = CLASS_RULE.vanguard, on = src.def.cls === 'vanguard' ? src.boosts.find((x) => x.id === 'vanguard') : null;
+      if (on) on.until = b.time + v.sec; else if (on === undefined) boost(a, src, 'vanguard', v.sec, { taken: v.taken, speed: v.speed });
+    }
     const sb = bodyOf(a, src);
     if (sb && i.kind !== 'tower' && i.kind !== 'core') {
       const back = (b.time < src.brandUntil ? 0.3 : 0) + src.def.lifesteal + plus(src, 'steal') + (from.basic ? src.gear.steal : 0);
@@ -414,7 +448,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
     if (!v.me) cue(a, killer.me ? (first ? 'first' : 'kill') : v.side === 'enemy' ? 'allyKill' : 'allyDown', undefined, killer.me);
     give(a, killer, 60 + 22 * v.level, worth + (first ? 80 : 0));
     if (killer.me) pop(a, t.pos, `+${worth + (first ? 80 : 0)}`, 'gold', true);
-    for (const [id] of recent) if (id !== killer.id) { a.heroes[id].assists++; give(a, a.heroes[id], 40 + 14 * v.level, worth * 0.5); }
+    for (const [id] of recent) if (id !== killer.id) { const s = a.heroes[id]; s.assists++; give(a, s, 40 + 14 * v.level, worth * 0.5 * (s.def.cls === 'support' ? 1 + CLASS_RULE.support.gold : 1)); }
     say(a, `${first ? '첫 처치! ' : ''}${tag(killer)} → ${tag(v)}`, killer.side);
   } else if (!v.me) cue(a, v.side === 'enemy' ? 'allyKill' : 'allyDown');
   if (!killer) say(a, `${tag(v)} 쓰러짐${from.uid !== null && a.info.get(from.uid)?.kind === 'tower' ? ' (포탑)' : ''}`, other(v.side));

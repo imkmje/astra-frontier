@@ -49,7 +49,8 @@ export function createArena(setup: ArenaSetup): ArenaState {
     for (let n = 0; ; n++) {
       const pool = HERO_KEYS.filter((k) => !first.includes(k)), out = [...first];
       while (out.length < 3) out.push(...pool.splice(Math.floor(rand(b) * pool.length), 1));
-      if (n > 20 || (out.some((k) => HEROES[k].hp >= 1050) && out.some((k) => !HEROES[k].melee))) return out;
+      const kinds = new Set(out.map((k) => HEROES[k].cls)).size; // 병과가 서로 달라야 손발이 맞는다
+      if (n > 60 || ((kinds === 3 || n > 40) && out.some((k) => HEROES[k].hp >= 1050) && out.some((k) => !HEROES[k].melee))) return out;
     }
   };
   const team = (s: Side) => setup.teams?.[s] ?? draw(s === 'player' ? [setup.hero] : []);

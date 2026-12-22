@@ -1,11 +1,12 @@
 /** 외전 「포르타 아스트라: 아레나」 규칙 시험 */
 import { SKILL_SOUND } from '../src/arena/audio';
 import { describe, expect, it } from 'vitest';
-import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK } from '../src/arena/heroes';
+import { CLASSES, CLASS_KEYS, CLASS_RULE } from '../src/arena/classes';
+import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type HeroKey } from '../src/arena/heroes';
 import { BUILD, ITEMS, itemById, nextBuy, priceOf } from '../src/arena/items';
 import { ARENA_CHANGELOG } from '../src/arena/version';
 import { ARENA_MISSION, BUSHES, CAMPS, CORE_POS, MAP_W, POSTS, TOWER_POS, baseStage } from '../src/arena/map';
-import { autoAim, bodyOf, buy, cast, give, guarded, hurt, look, recall, RECALL, seen, sell, stun, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState } from '../src/arena/rules';
+import { autoAim, bodyOf, buy, cast, classOn, give, guarded, hurt, look, recall, RECALL, seen, sell, stun, tend, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState } from '../src/arena/rules';
 import { KITS, gaitOf, pickDeath, pickMotion, poseList } from '../src/arena/motions';
 import { createArena, stepArena, towersLeft } from '../src/arena/sim';
 import { unitById } from '../src/data/registry';
@@ -318,5 +319,19 @@ describe('아레나', () => {
     go(0, 0.3); expect(Math.max(...go(top, 0.4))).toBeGreaterThan(0.07); go(top, 1.5);
     expect(Math.min(...go(0, 0.5))).toBeLessThan(-0.04); expect(Math.abs(go(0, 2).at(-1)!)).toBeLessThan(0.01);
     u.hp -= u.stats.maxHp * 0.1; expect(Math.min(...go(0, 0.4))).toBeLessThan(-0.05); expect(Math.abs(go(0, 2).at(-1)!)).toBeLessThan(0.01);
+  });
+  it('병과의 힘: 여섯 가지가 제때 켜지고 꺼진다', () => {
+    const near = (me: HeroKey, foe: HeroKey, mates: HeroKey[] = ['velo', 'velo']) => { const a = createArena({ hero: me, seed: 3, auto: true, teams: { player: [me, ...mates], enemy: [foe, 'lennox', 'lennox'] } }), h = a.heroes[0], e = a.heroes[3], u = bodyOf(a, h)!, t = bodyOf(a, e)!; for (const q of a.heroes) bodyOf(a, q)!.pos = { x: q.side === 'player' ? 300 : 3300, y: 200 }; u.pos = { x: 1800, y: 500 }; t.pos = { x: 1850, y: 500 }; return { a, h, e, u, t }; };
+    const hit = (s: ReturnType<typeof near>, basic = false) => { s.t.hp = Math.max(s.t.hp, 1); return hurt(s.a, s.t, 50, { hero: s.h.id, uid: s.u.uid, basic }); };
+    const v = near('velo', 'halvar'); expect(classOn(v.a, v.h)).toBe(false); const sp = v.u.stats.moveSpeed; hit(v); expect(classOn(v.a, v.h)).toBe(true); expect(v.u.stats.moveSpeed).toBeGreaterThan(sp); v.a.b.time += 3.1; tend(v.a, v.h); expect(classOn(v.a, v.h)).toBe(false); expect(v.u.stats.moveSpeed).toBeCloseTo(sp);
+    const g = near('ion', 'bran', ['velo', 'lennox']); const b = g.a.heroes[4], bu = bodyOf(g.a, b)!; const far = hurt(g.a, bu, 50, { hero: 0, uid: g.u.uid }); bu.pos = { ...g.t.pos }; expect(hurt(g.a, bu, 50, { hero: 0, uid: g.u.uid }) / far).toBeCloseTo(1 - CLASS_RULE.bulwark.taken);
+    const n = near('ion', 'velo'); const full = hit(n); n.t.hp = n.t.stats.maxHp * 0.3; expect(hit(n) / full).toBeCloseTo(1 + CLASS_RULE.hunter.dmg);
+    const m = near('lennox', 'ion'); const calm = hit(m, true); hurt(m.a, m.u, 10, { hero: m.e.id, uid: m.t.uid }); expect(calm / hit(m, true)).toBeCloseTo(1 + CLASS_RULE.marksman.dmg);
+    const c = near('charon', 'velo'); const free = hit(c); stun(c.a, c.t, 1); expect(hit(c) / free).toBeCloseTo(1 + CLASS_RULE.controller.dmg);
+    const s = near('exmachina', 'velo'); const mate = bodyOf(s.a, s.a.heroes[1])!; mate.pos = { ...s.u.pos }; mate.hp = 100; for (let i = 0; i < 30; i++) tend(s.a, s.h); expect(mate.hp - 100).toBeCloseTo(mate.stats.maxHp * CLASS_RULE.support.heal, 1);
+  });
+  it('병과: 모든 영웅에게 있고, 무작위 편은 되도록 병과가 겹치지 않는다', () => {
+    for (const k of HERO_KEYS) expect(CLASSES[HEROES[k].cls], k).toBeTruthy(); for (const c of CLASS_KEYS) expect(HERO_KEYS.some((k) => HEROES[k].cls === c), c).toBe(true);
+    for (let i = 0; i < 30; i++) { const a = createArena({ hero: HERO_KEYS[i % HERO_KEYS.length], seed: i }); for (const s of ['player', 'enemy']) expect(new Set(a.heroes.filter((h) => h.side === s).map((h) => h.def.cls)).size).toBe(3); }
   });
 });

@@ -3,11 +3,12 @@ import { useCallback, useEffect, useReducer, useRef, useState, type CSSPropertie
 import { sfx } from '../audio/sfx';
 import { canUse3D } from '../store/gfx';
 import { SkillIcon } from '../ui/SkillIcon';
-import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type HeroKey } from './heroes';
+import { CLASSES, CLASS_KEYS } from './classes';
+import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type ClassKey, type HeroKey } from './heroes';
 import { ARENA_MISSION, BUSHES, CAMPS, MAP_H, MAP_W } from './map';
 import { ITEMS, SLOTS, TRAIT_TEXT, itemById, nextBuy, priceOf, SELL, statText, type Item } from './items';
 import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
-import { BEASTS, LEVELS, atFountain, bodyOf, buy, canShop, inSky, kindOf, seen, sell, skillMul, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
+import { BEASTS, LEVELS, atFountain, bodyOf, buy, canShop, classOn, inSky, kindOf, seen, sell, skillMul, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
 import { createArena, towersLeft } from './sim';
 import { ArenaView, SIGHTS, savedSight, type Sight } from './view';
 import { arenaTally } from '../store/arenaRecords';
@@ -34,12 +35,16 @@ export function ArenaApp() {
     : <Pick hero={hero} setHero={setHero} level={level} setLevel={setLevel} onStart={() => { sfx.ui('confirm'); setPlaying(true); }} />;
 }
 
+/** 병과 문양 */
+const Mark = ({ k, size = 20 }: { k: ClassKey; size?: number }) => <svg className="ar-mark" viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" style={{ color: CLASSES[k].color }}><path d={CLASSES[k].glyph} /></svg>;
+
 /* ───────────── 영웅 고르기 ───────────── */
 
 function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setHero: (k: HeroKey) => void; level: Level; setLevel: (l: Level) => void; onStart: () => void }) {
   const h = HEROES[hero];
   const stage = useRef<Showcase | null>(null);
   const [logs, setLogs] = useState(readArenaLogs);
+  const [cls, setCls] = useState<ClassKey | null>(null);
   const [list, setList] = useState(false);
   const [news, setNews] = useState(false);
   const [snd, setSnd] = useState(false);
@@ -55,17 +60,22 @@ function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setH
         <p className="ar-map"><b>{ARENA_MISSION.name}</b> {ARENA_MISSION.briefing}</p>
       </header>
       <div className="ar-pick-body">
+        <div className="ar-roster">
+        <div className="ar-kinds" role="group" aria-label="병과로 골라 보기">{CLASS_KEYS.map((k) => <button key={k} aria-label={CLASSES[k].name} aria-pressed={cls === k} className={cls === k ? 'on' : ''} onClick={() => { sfx.ui('select'); setCls(cls === k ? null : k); }}><Mark k={k} /><span>{CLASSES[k].name}</span></button>)}</div>
         <div className="ar-cards" role="radiogroup" aria-label="영웅 고르기">
           {HERO_KEYS.map((k) => (
-            <button key={k} role="radio" aria-checked={k === hero} className={`ar-card${k === hero ? ' on' : ''}`} style={vars({ '--hero': HEROES[k].color })} onClick={() => { sfx.ui('select'); setHero(k); }}>
+            <button key={k} role="radio" aria-checked={k === hero} className={`ar-card${k === hero ? ' on' : ''}${cls && HEROES[k].cls !== cls ? ' off' : ''}`} style={vars({ '--hero': HEROES[k].color })} onClick={() => { sfx.ui('select'); setHero(k); }}>
               <img src={face(k)} alt="" draggable={false} />
-              <span><b>{HEROES[k].name}</b><em>{HEROES[k].role}</em></span>
+              <Mark k={HEROES[k].cls} />
+              <span><b>{HEROES[k].name}</b></span>
             </button>
           ))}
+        </div>
         </div>
         <Podium hero={hero} stage={stage} />
         <section className="ar-info" style={vars({ '--hero': h.color })}>
           <p>{h.blurb}</p>
+          <div className="ar-class"><Mark k={h.cls} size={30} /><span><b>{CLASSES[h.cls].trait}</b><small>{CLASSES[h.cls].name}의 고유한 힘. {CLASSES[h.cls].note}</small><span>{CLASSES[h.cls].desc}</span></span></div>
           <ul>
             {h.skills.map((s, i) => (
               <li key={s.id}><button aria-label={`${s.name} 시범 보기`} onClick={() => { sfx.ui('select'); stage.current?.play(i === 3 ? 'ult' : s.icon); }}>
@@ -117,7 +127,7 @@ function Podium({ hero, stage }: { hero: HeroKey; stage: { current: Showcase | n
     <div className="ar-podium" style={vars({ '--hero': h.color })}>
       {!up && <img src={face(hero)} alt="" draggable={false} />}
       <canvas ref={cv} aria-label={`${h.name} 입체 모습. 끌면 돌아갑니다`} onPointerDown={(e) => { x.current = e.clientX; e.currentTarget.setPointerCapture(e.pointerId); stage.current?.grab(true); }} onPointerMove={(e) => { if (x.current === null) return; stage.current?.drag(e.clientX - x.current); x.current = e.clientX; }} onPointerUp={end} onPointerCancel={end} />
-      <div><h2>{h.name}</h2><p>{h.role}</p></div>
+      <div><h2>{h.name}</h2><p>{CLASSES[h.cls].name}, {h.role}</p></div>
     </div>
   );
 }
@@ -384,7 +394,7 @@ function Me({ a, onShop, onHome }: { a: ArenaState; onShop: () => void; onHome: 
       {buffs.length > 0 && <ul className="ar-buffs">{buffs.map((k) => <li key={k} aria-label={BEASTS[k].buff}><SkillIcon id={BUFF[k].icon} size={30} /><span>{BUFF[k].word} {Math.ceil(h.buffs[k] - now)}</span></li>)}</ul>}
       <img src={face(h.def.key)} alt={h.def.name} draggable={false} />
       <div className="ar-bars">
-        <p><b>레벨 {h.level}</b><span>{h.kills} / {h.deaths} / {h.assists}</span></p>
+        <p><b>레벨 {h.level} <i className={classOn(a, h) ? 'ar-trait on' : 'ar-trait'} style={vars({ '--k': CLASSES[h.def.cls].color })}><Mark k={h.def.cls} size={15} />{CLASSES[h.def.cls].trait}</i></b><span>{h.kills} / {h.deaths} / {h.assists}</span></p>
         <div className="hp"><i style={{ width: `${hp / full * 100}%` }} /><span>{hp} / {u ? full : 0}</span></div>
         <div className="xp"><i style={{ width: max ? '100%' : `${h.xp / xpNeed(h.level) * 100}%` }} /></div>
         <div className="ar-bag">{Array.from({ length: SLOTS }, (_, k) => <span key={k}>{h.items[k] && <SkillIcon id={itemById.get(h.items[k])!.icon} size={ICON} />}</span>)}</div>

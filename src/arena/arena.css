@@ -17,7 +17,17 @@
 .ar-card.on img { filter: none; }
 .ar-card span { position: absolute; left: 0; right: 0; bottom: 0; padding: 32px 8px 8px; background: linear-gradient(transparent, rgba(8, 10, 12, 0.92)); display: flex; flex-direction: column; gap: 2px; }
 .ar-card b { font-size: 15px; }
-.ar-card em { display: none; }
+/* 병과 */
+.ar-mark { display: block; flex: none; } .ar-mark path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ar-card > .ar-mark { position: absolute; right: 6px; top: 6px; padding: 3px; border-radius: 6px; background: rgba(8, 10, 12, 0.72); box-sizing: content-box; }
+.ar-card.off { opacity: 0.28; }
+.ar-roster { display: flex; flex-direction: column; gap: 8px; min-width: 0; position: relative; z-index: 1; } .ar-roster .ar-cards { flex: 1; }
+.ar-kinds { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.ar-pick .ar-kinds button { display: grid; justify-items: center; gap: 2px; padding: 7px 0 6px; min-width: 0; border-radius: 6px; background: var(--panel); font-size: 12px; color: var(--ink-dim); }
+.ar-pick .ar-kinds button.on { background: var(--ink); color: #14161a; } .ar-kinds .on .ar-mark { color: #14161a !important; }
+.ar-class { display: grid; grid-template-columns: 52px 1fr; gap: 12px; align-items: center; } .ar-class > .ar-mark { justify-self: center; }
+.ar-class > span { display: grid; gap: 2px; font-size: 14px; line-height: 1.45; } .ar-class b { font-size: 16px; } .ar-class small { font-size: 13px; color: var(--ink-dim); }
+.ar-trait { display: inline-flex; align-items: center; vertical-align: -2px; gap: 3px; margin-left: 6px; font-style: normal; font-size: 12px; font-weight: 600; opacity: 0.4; transition: opacity 0.2s; } .ar-trait.on { opacity: 1; color: var(--k); }
 .ar-podium { position: relative; min-width: 0; min-height: 380px; }
 .ar-podium canvas, .ar-podium > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .ar-podium canvas { touch-action: none; cursor: grab; left: -24px; width: calc(100% + 48px); -webkit-mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent); }
@@ -183,7 +193,7 @@
   .ar-info > p { font-size: 14px; }
   .ar-info ul { gap: 8px; }
   .ar-info li small { font-size: 12px; }
-  .ar-info li span { font-size: 13px; }
+  .ar-info li span, .ar-class > span { font-size: 13px; } .ar-class small { display: none; }
   .ar-pick .ar-log { min-height: 44px; }
   .ar-pick .ar-log:disabled { display: none; }
 }
@@ -204,3 +214,4 @@
 .ar-vol { display: grid; grid-template-columns: 56px 1fr 34px; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; } .ar-vol b { text-align: right; font-variant-numeric: tabular-nums; }
 .ar-vol input { width: 100%; height: 44px; margin: 0; accent-color: var(--accent); }
 .ar-sight { display: grid; align-items: center; font-size: 15px; grid-template-columns: 56px repeat(3, 1fr); gap: 6px; } .ar-match .ar-sight button { min-height: 44px; border-radius: 6px; background: var(--panel-hi); font-size: 15px; font-weight: 600; } .ar-match .ar-sight button.on { background: var(--ink); color: var(--bg); }
+@media (max-width: 1100px) and (max-height: 800px) { .ar-info > p { line-height: 1.4; } .ar-info ul { gap: 5px; } }
