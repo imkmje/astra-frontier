@@ -4,7 +4,7 @@
  */
 import type { MissionDef, Side, Vec2 } from '../engine/types';
 
-export const MAP_W = 2700;
+export const MAP_W = 3900;
 export const MAP_H = 1000;
 export const LANE_Y = 500;
 /** 기지 핵 자리 */
@@ -16,11 +16,14 @@ export const BASE_NAME: Record<Side, string> = { player: '데이브레이크', e
 export const BASE_BREAKS = [0.7, 0.4, 0.15];
 /** 0 온전 · 1 외벽 · 2 탑 · 3 핵 드러남 · 4 함락 */
 export const baseStage = (hp: number, max: number): number => (hp <= 0 ? 4 : BASE_BREAKS.filter((k) => hp / max <= k).length);
-/** 포탑 자리: [바깥, 안쪽] */
-export const TOWER_POS: Record<Side, [Vec2, Vec2]> = {
-  player: [{ x: 1010, y: LANE_Y }, { x: 580, y: LANE_Y }],
-  enemy: [{ x: MAP_W - 1010, y: LANE_Y }, { x: MAP_W - 580, y: LANE_Y }],
-};
+/** 포탑 자리: [바깥, 안쪽, 본진 앞] */
+const HALF_TOWER = [1500, 1030, 565];
+export const TOWER_POS: Record<Side, Vec2[]> = { player: HALF_TOWER.map((x) => ({ x, y: LANE_Y })), enemy: HALF_TOWER.map((x) => ({ x: MAP_W - x, y: LANE_Y })) };
+export const TOWER_NAME = ['바깥 포탑', '안쪽 포탑', '본진 포탑'];
+/** 길가의 등불 기둥 (몸으로 뚫고 지나가지 못한다) */
+export const POSTS: Vec2[] = [800, 1265, 1720].flatMap((x) => [x, MAP_W - x]).flatMap((x) => [{ x, y: LANE_Y - 92 }, { x, y: LANE_Y + 92 }]);
+/** 옛 별문: 한복판 북쪽, 거수의 굴 뒤에 무너져 있다 (장식) */
+export const RUIN_GATE: Vec2 = { x: MAP_W / 2, y: 18 };
 /** 회복 샘: 기지 핵 둘레 */
 export const FOUNTAIN_R = 260;
 /** 앞으로 나아가는 방향 (+1 오른쪽) */
@@ -29,13 +32,16 @@ export const dirOf = (side: Side): 1 | -1 => (side === 'player' ? 1 : -1);
 /** 좌우가 같은 싸움터라 바위도 거울처럼 둔다 */
 const mirror = (poly: Vec2[]): Vec2[] => poly.map((v) => ({ x: MAP_W - v.x, y: v.y }));
 const HALF: Vec2[][] = [
-  [{ x: 760, y: 215 }, { x: 900, y: 190 }, { x: 1080, y: 210 }, { x: 1110, y: 265 }, { x: 960, y: 300 }, { x: 790, y: 285 }],
-  [{ x: 760, y: 785 }, { x: 900, y: 810 }, { x: 1080, y: 790 }, { x: 1110, y: 735 }, { x: 960, y: 700 }, { x: 790, y: 715 }],
+  [{ x: 1180, y: 215 }, { x: 1320, y: 190 }, { x: 1510, y: 210 }, { x: 1550, y: 265 }, { x: 1390, y: 300 }, { x: 1210, y: 285 }],
+  [{ x: 1180, y: 785 }, { x: 1320, y: 810 }, { x: 1510, y: 790 }, { x: 1550, y: 735 }, { x: 1390, y: 700 }, { x: 1210, y: 715 }],
+  // 본진과 안쪽 포탑 사이의 작은 바위
+  [{ x: 700, y: 190 }, { x: 800, y: 160 }, { x: 890, y: 195 }, { x: 860, y: 255 }, { x: 740, y: 260 }],
+  [{ x: 700, y: 810 }, { x: 800, y: 840 }, { x: 890, y: 805 }, { x: 860, y: 745 }, { x: 740, y: 740 }],
 ];
 
 /** 풀숲 (타원). 안에 들면 곁의 적에게만 보인다 */
 export interface Bush { x: number; y: number; rx: number; ry: number }
-const HALF_BUSH: Bush[] = [{ x: 860, y: 356, rx: 92, ry: 36 }, { x: 860, y: 644, rx: 92, ry: 36 }];
+const HALF_BUSH: Bush[] = [{ x: 1290, y: 352, rx: 92, ry: 36 }, { x: 1290, y: 648, rx: 92, ry: 36 }, { x: 1690, y: 215, rx: 84, ry: 40 }, { x: 1690, y: 785, rx: 84, ry: 40 }];
 export const BUSHES: Bush[] = [...HALF_BUSH, { x: MAP_W / 2, y: 300, rx: 120, ry: 44 }, { x: MAP_W / 2, y: 700, rx: 120, ry: 44 }, ...HALF_BUSH.map((b) => ({ ...b, x: MAP_W - b.x }))];
 export const bushAt = (p: Vec2): number => BUSHES.findIndex((b) => ((p.x - b.x) / b.rx) ** 2 + ((p.y - b.y) / b.ry) ** 2 <= 1);
 
@@ -43,8 +49,8 @@ export const bushAt = (p: Vec2): number => BUSHES.findIndex((b) => ((p.x - b.x) 
 export type CampKind = 'shell' | 'acid' | 'giant';
 export interface CampDef { kind: CampKind; pos: Vec2; side: Side | null }
 export const CAMPS: CampDef[] = [
-  { kind: 'shell', pos: { x: 935, y: 116 }, side: 'player' }, { kind: 'acid', pos: { x: 935, y: 884 }, side: 'player' },
-  { kind: 'shell', pos: { x: MAP_W - 935, y: 116 }, side: 'enemy' }, { kind: 'acid', pos: { x: MAP_W - 935, y: 884 }, side: 'enemy' },
+  { kind: 'shell', pos: { x: 1360, y: 112 }, side: 'player' }, { kind: 'acid', pos: { x: 1360, y: 888 }, side: 'player' },
+  { kind: 'shell', pos: { x: MAP_W - 1360, y: 112 }, side: 'enemy' }, { kind: 'acid', pos: { x: MAP_W - 1360, y: 888 }, side: 'enemy' },
   { kind: 'giant', pos: { x: MAP_W / 2, y: 130 }, side: null },
 ];
 

@@ -31,6 +31,8 @@ export interface MotionSet {
   poses(defId: string): Pose[] | undefined;
   /** 지금 스킬 동작 중이면 그 자세 */
   pick(u: UnitState, now: number): Pick | null;
+  /** 걷고 멈추고 도는 무게감: 몸 기울기 (앞으로 +, 옆) */
+  gait(u: UnitState, t: number, yaw: number, top: number): { pitch: number; roll: number };
   /** 쓰러지는 흐름: 0~1 → 자세. 없으면 원래 연출 */
   death(defId: string, p: number): { a: number; b: number; f: number } | null;
   deathSec: number; blendSec: number;

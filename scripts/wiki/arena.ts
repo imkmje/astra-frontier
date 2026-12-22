@@ -1,9 +1,9 @@
 /** 아레나 위키 한 장. 숫자는 모두 src/arena 에서 읽는다 (글로 적은 규칙은 rules.ts·sim.ts 와 같아야 한다) */
 import { HERO_KEYS, HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type ArenaSkill } from '../../src/arena/heroes';
 import { BUILD, ITEMS, SELL, SLOTS, TRAIT_TEXT, itemById, statText, type Item } from '../../src/arena/items';
-import { ARENA_MISSION, BASE_BREAKS, BASE_NAME, BUSHES, CAMPS, CORE_POS, MAP_H, MAP_W, TOWER_POS } from '../../src/arena/map';
+import { ARENA_MISSION, BASE_BREAKS, BASE_NAME, BUSHES, CAMPS, CORE_POS, MAP_H, MAP_W, TOWER_NAME, TOWER_POS } from '../../src/arena/map';
 import { BEASTS, LEVELS, RECALL, XP_RANGE, xpNeed } from '../../src/arena/rules';
-import { CORE, CORE_SPLASH, TOWER, TROOPS, WAVE_EVERY, WAVE_FIRST } from '../../src/arena/sim';
+import { CORE, CORE_SPLASH, RUSH, TOWERS, TROOPS, WAVE_EVERY, WAVE_FIRST } from '../../src/arena/sim';
 import { ARENA_CHANGELOG, ARENA_VERSION } from '../../src/arena/version';
 
 const e = (s: string | number) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
@@ -14,9 +14,9 @@ const table = (head: string[], rows: Array<Array<string | number>>) => `<div cla
 /** 전장 그림: 실제 좌표 그대로. 파랑이 우리 편, 빨강이 적 */
 function mapArt(): string {
   const side = (k: 'player' | 'enemy', c: string) => `<g fill="${c}"><path d="M${CORE_POS[k].x} ${CORE_POS[k].y - 92}l70 48v92l-70 48l-70-48v-92z"/>${TOWER_POS[k].map((t) => `<path d="M${t.x} ${t.y - 58}l34 92h-68z"/>`).join('')}</g>
-<g class="lb"><text x="${CORE_POS[k].x}" y="${CORE_POS[k].y + 136}">${BASE_NAME[k]}</text>${TOWER_POS[k].map((t, i) => `<text x="${t.x}" y="${t.y + 78}">${i ? '안쪽' : '바깥'} 포탑</text>`).join('')}</g>`;
+<g class="lb"><text x="${CORE_POS[k].x}" y="${CORE_POS[k].y + 136}">${BASE_NAME[k]}</text>${TOWER_POS[k].map((t, i) => `<text x="${t.x}" y="${t.y + 78}">${TOWER_NAME[i]}</text>`).join('')}</g>`;
   return `<svg class="map" viewBox="0 0 ${MAP_W} ${MAP_H}" role="img" aria-label="호라이즌 로드 전장 지도. 왼쪽 끝에 데이브레이크, 오른쪽 끝에 나이트폴이 있고 길 하나가 둘을 잇는다">
-<rect width="${MAP_W}" height="${MAP_H}" fill="#4c5a43"/><path d="M250 500C600 470 900 530 1350 500S2100 470 2450 500" fill="none" stroke="#8d8062" stroke-width="74" stroke-linecap="round"/>
+<rect width="${MAP_W}" height="${MAP_H}" fill="#4c5a43"/><path d="M250 500C900 470 1350 530 ${MAP_W / 2} 500S${MAP_W - 900} 470 ${MAP_W - 250} 500" fill="none" stroke="#8d8062" stroke-width="74" stroke-linecap="round"/>
 <g fill="#2f3830">${(ARENA_MISSION.map.terrain.blockers ?? []).map((p) => `<polygon points="${p.map((v) => `${v.x},${v.y}`).join(' ')}"/>`).join('')}</g>
 <g fill="#86a35a">${BUSHES.map((b) => `<ellipse cx="${b.x}" cy="${b.y}" rx="${b.rx}" ry="${b.ry}"/>`).join('')}</g><g class="lb dk">${BUSHES.map((b) => `<text x="${b.x}" y="${b.y + 12}">풀숲</text>`).join('')}</g>
 ${side('player', '#7cc0ff')}${side('enemy', '#ff7a5c')}
@@ -70,7 +70,7 @@ footer{background:var(--band);color:#dfe3f2;padding:22px 0;font-size:14px}footer
 <header><div class="w"><h1>포르타 아스트라: 아레나 위키</h1><p>「포르타 아스트라」의 사령관들이 3대3으로 겨루는 외전입니다. 정사와는 이어지지 않습니다. 아래 숫자는 모두 ${ARENA_VERSION} 판의 것입니다.</p></div></header>
 <nav aria-label="차례"><div class="w"><a href="#map">맵</a><a href="#heroes">영웅</a><a href="#items">아이템</a><a href="#beasts">괴수</a><a href="#troops">병사와 건물</a><a href="#rules">규칙</a><a href="#levels">난이도</a><a href="#log">업데이트 기록</a></div></nav>
 <main><div class="w">
-<div class="win"><div><b>이기는 법</b>바깥 포탑, 안쪽 포탑을 차례로 부수고 적의 본진 ${BASE_NAME.enemy}을 무너뜨립니다.</div><div><b>강해지는 법</b>병사·괴수·적 영웅을 잡아 레벨을 올리고, 골드로 아이템을 삽니다.</div><div><b>숨는 법</b>풀숲에 들어가면 바로 곁이나 같은 풀숲의 적에게만 보입니다. 공격하면 잠깐 드러납니다.</div></div>
+<div class="win"><div><b>이기는 법</b>바깥, 안쪽, 본진 포탑을 차례로 부수고 적의 본진 ${BASE_NAME.enemy}을 무너뜨립니다.</div><div><b>강해지는 법</b>병사·괴수·적 영웅을 잡아 레벨을 올리고, 골드로 아이템을 삽니다.</div><div><b>숨는 법</b>풀숲에 들어가면 바로 곁이나 같은 풀숲의 적에게만 보입니다. 공격하면 잠깐 드러납니다.</div></div>
 <h2 id="map">맵 「${ARENA_MISSION.name}」</h2><p>${e(ARENA_MISSION.briefing)}입니다. 왼쪽이 우리 본진 ${BASE_NAME.player}, 오른쪽이 적의 본진 ${BASE_NAME.enemy}입니다. 좌우가 거울처럼 같습니다.</p>
 ${mapArt()}
 <p>본진과 포탑은 남은 체력이 ${BASE_BREAKS.map((b) => `${b * 100}%`).join(', ')} 아래로 떨어질 때마다 모습이 한 단계씩 무너집니다. 본진은 외벽, 탑, 핵 순서로 드러납니다.</p>
@@ -80,11 +80,11 @@ ${heroes.map((h) => hero(h, face(h))).join('')}
 <h3>재료</h3><ul class="items">${ITEMS.filter((i) => !i.from).map(item).join('')}</ul><h3>완성품</h3><ul class="items">${ITEMS.filter((i) => i.from).map(item).join('')}</ul>
 <h2 id="beasts">괴수</h2>${table(['괴수', '잡으면', '이어지는 시간', '처음 나오는 때', '다시 나오기까지', '골드·경험치', '체력'], (Object.keys(BEASTS) as Array<keyof typeof BEASTS>).map((k) => { const b = BEASTS[k]; return [`${b.name}${b.n > 1 ? ` ${b.n}마리` : ''}`, b.buff, `${b.lasts}초`, `${b.first}초`, `${b.again}초`, `${b.gold}·${b.xp}${b.n > 1 ? '씩' : k === 'giant' ? ' (우리 편 모두)' : ''}`, `${b.hp}, 1분마다 +${b.hpMin}`]; }))}
 <p class="sub">먼저 건드리지 않으면 덤비지 않습니다. 힘은 마지막 일격을 넣은 영웅이 얻고, 거수의 힘은 살아 있는 우리 편 모두가 얻습니다. 쓰러지면 힘도 사라집니다.</p>
-<h2 id="troops">병사와 건물</h2>${table(['이름', '체력', '공격력', '공격 간격', '거리', '방어력', '골드·경험치'], [...([['방패병', TROOPS.melee], ['소총병', TROOPS.ranged], ['공성병', TROOPS.siege]] as const).map(([k, t]) => [k, t.hp, t.atk, `${t.cd}초`, t.range, t.armor, `${t.gold}·${t.xp}`]), ['바깥 포탑', TOWER.hp, TOWER.atk, `${TOWER.cd}초`, TOWER.range, 40, '130·60'], ['안쪽 포탑', Math.round(TOWER.hp * 1.15), TOWER.atk, `${TOWER.cd}초`, TOWER.range, 40, '130·60'], ['본진', CORE.hp, CORE.atk, `${CORE.cd}초`, CORE.range, 40, '없음']])}
+<h2 id="troops">병사와 건물</h2>${table(['이름', '체력', '공격력', '공격 간격', '거리', '방어력', '골드·경험치'], [...([['방패병', TROOPS.melee], ['소총병', TROOPS.ranged], ['공성병', TROOPS.siege]] as const).map(([k, t]) => [k, t.hp, t.atk, `${t.cd}초`, t.range, t.armor, `${t.gold}·${t.xp}`]), ...TOWERS.map((t, i) => [TOWER_NAME[i], t.hp, t.atk, `${t.cd}초`, t.range, 40, '130·60']), ['본진', CORE.hp, CORE.atk, `${CORE.cd}초`, CORE.range, 40, '없음']])}
 <p class="sub">병사는 시작 ${WAVE_FIRST}초 뒤 처음 나오고 ${WAVE_EVERY}초마다 다시 나옵니다. 포탑 보상은 부순 편 영웅 모두가 받습니다.</p>
 </div>
 <div class="soft"><div class="w"><h2 id="rules">규칙</h2><div class="two"><ul><li><b>레벨</b>은 ${MAX_LEVEL}까지입니다. 레벨 1에서 2로는 경험치 ${xpNeed(1)}, 9에서 10으로는 ${xpNeed(9)}이 듭니다.</li><li><b>골드</b>는 가만히 있어도 10초에 16씩 들어옵니다.</li><li><b>병사 경험치</b>는 ${XP_RANGE} 안에 있는 우리 편이 나눠 갖습니다. 골드는 마지막 일격을 넣은 영웅이 다 받고, 곁에 있던 영웅은 35%를 받습니다.</li><li><b>영웅 처치</b>는 190골드가 바탕이고, 나보다 레벨이 높은 적이면 더, 낮으면 덜 받습니다. 거든 영웅은 절반을 받고, 첫 처치에는 80이 더 붙습니다.</li><li><b>쓰러지면</b> 6초에 레벨마다 2.2초와 지난 시간 1분마다 1초(최대 12초)를 더해 기다립니다.</li></ul>
-<ul><li><b>귀환</b>은 ${RECALL}초 동안 가만히 있어야 합니다. 움직이거나 공격하거나 맞으면 끊깁니다.</li><li><b>본진</b>에서는 1초에 체력 13%를 되찾습니다. 밖에서는 6초 동안 맞지 않으면 1초에 0.8%씩 찹니다.</li><li><b>포탑</b>은 같은 영웅을 이어 때릴수록 아파져 최대 2.4배까지 오릅니다. 병사를 앞세우세요.</li><li><b>본진</b>도 싸웁니다. 포탑보다 멀리 닿는 불덩이가 터지며 반경 ${CORE_SPLASH} 안의 적까지 절반의 피해를 줍니다. 같은 영웅을 이어 때리면 최대 2배까지 아파집니다.</li><li><b>3분이 지나면</b> 건물이 받는 피해가 1분마다 50%씩 늘어 판이 끝없이 늘어지지 않습니다.</li><li><b>방어력</b> 100이면 받는 피해가 절반입니다. 50이면 3분의 2가 됩니다.</li></ul></div>
+<ul><li><b>귀환</b>은 ${RECALL}초 동안 가만히 있어야 합니다. 움직이거나 공격하거나 맞으면 끊깁니다.</li><li><b>본진</b>에서는 1초에 체력 13%를 되찾고, 나선 뒤 ${RUSH.sec}초 동안 ${Math.round((RUSH.k - 1) * 100)}% 빨리 달립니다. 밖에서는 6초 동안 맞지 않으면 1초에 0.8%씩 찹니다.</li><li><b>포탑</b>은 같은 영웅을 이어 때릴수록 아파져 최대 2.4배까지 오릅니다. 병사를 앞세우세요.</li><li><b>본진</b>도 싸웁니다. 포탑보다 멀리 닿는 불덩이가 터지며 반경 ${CORE_SPLASH} 안의 적까지 절반의 피해를 줍니다. 같은 영웅을 이어 때리면 최대 2배까지 아파집니다.</li><li><b>3분이 지나면</b> 건물이 받는 피해가 1분마다 50%씩 늘어 판이 끝없이 늘어지지 않습니다.</li><li><b>방어력</b> 100이면 받는 피해가 절반입니다. 50이면 3분의 2가 됩니다.</li></ul></div>
 <h2 id="levels">난이도</h2><p>적 컴퓨터에게만 듣습니다. 우리 편 컴퓨터는 늘 보통입니다.</p>${table(['난이도', '설명', '생각하는 간격', '바닥 예고를 피할 확률', '적에게 저절로 들어오는 골드', '내가 받는 피해'], Object.values(LEVELS).map((l) => [l.name, l.note, `${l.think}초`, `${l.dodge * 10}%`, `${Math.round(l.income * 100)}%`, `${l.dmg * 100}%`]))}
 </div></div>
 <div class="w log"><h2 id="log">업데이트 기록</h2>${ARENA_CHANGELOG.map((v) => `<h3>${v.version} ${e(v.title)} <small>${v.date}</small></h3><ul>${v.changes.map((c) => `<li><b>${c.category}</b>${e(c.text)}</li>`).join('')}</ul>`).join('')}<p>&nbsp;</p></div></main>

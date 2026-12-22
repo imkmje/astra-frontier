@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest';
 import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK } from '../src/arena/heroes';
 import { BUILD, ITEMS, itemById, nextBuy, priceOf } from '../src/arena/items';
 import { ARENA_CHANGELOG } from '../src/arena/version';
-import { ARENA_MISSION, BUSHES, CAMPS, CORE_POS, TOWER_POS, baseStage } from '../src/arena/map';
+import { ARENA_MISSION, BUSHES, CAMPS, CORE_POS, MAP_W, POSTS, TOWER_POS, baseStage } from '../src/arena/map';
 import { autoAim, bodyOf, buy, cast, give, guarded, hurt, look, recall, RECALL, seen, sell, stun, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState } from '../src/arena/rules';
-import { KITS, pickDeath, pickMotion, poseList } from '../src/arena/motions';
+import { KITS, gaitOf, pickDeath, pickMotion, poseList } from '../src/arena/motions';
 import { createArena, stepArena, towersLeft } from '../src/arena/sim';
 import { unitById } from '../src/data/registry';
 import { existsSync } from 'node:fs';
@@ -22,7 +22,7 @@ describe('아레나', () => {
     expect(a.heroes.map((h) => h.side)).toEqual(['player', 'player', 'player', 'enemy', 'enemy', 'enemy']);
     expect(a.heroes[0].def.key).toBe('lennox');
     expect(a.b.units.every((u) => ['hero', 'tower'].includes(kindOf(a, u)))).toBe(true);
-    expect([towersLeft(a, 'player'), towersLeft(a, 'enemy')]).toEqual([2, 2]);
+    expect([towersLeft(a, 'player'), towersLeft(a, 'enemy')]).toEqual([3, 3]);
   });
 
   it('영웅 몸과 스킬 그림이 원작에 있다', () => {
@@ -35,13 +35,14 @@ describe('아레나', () => {
 
   it('바깥 포탑이 남아 있으면 안쪽 포탑과 핵은 다치지 않는다', () => {
     const a = createArena({ hero: 'velo', seed: 2 }); idle(a);
-    const [outer, inner] = towersOf(a, 'enemy').sort((p, q) => p.pos.x - q.pos.x);
+    const [outer, inner, gate] = towersOf(a, 'enemy').sort((p, q) => p.pos.x - q.pos.x);
     expect(hurt(a, inner, 500, from(0, null))).toBe(0);
     expect(hurt(a, a.cores.enemy, 500, from(0, null))).toBe(0);
     outer.hp = 1; expect(hurt(a, outer, 500, from(0, null))).toBeGreaterThan(0);
     stepArena(a);
     expect(guarded(a, inner)).toBe(false); expect(guarded(a, a.cores.enemy)).toBe(true);
-    inner.hp = 1; hurt(a, inner, 500, from(0, null)); stepArena(a);
+    inner.hp = 1; hurt(a, inner, 500, from(0, null)); stepArena(a); expect(guarded(a, a.cores.enemy)).toBe(true);
+    gate.hp = 1; hurt(a, gate, 500, from(0, null)); stepArena(a);
     a.cores.enemy.hp = 1; hurt(a, a.cores.enemy, 500, from(0, null));
     expect(a.winner).toBe('player'); expect(a.b.outcome).toBe('victory');
   });
@@ -115,12 +116,12 @@ describe('아레나', () => {
 
   it('풀숲에 든 적은 곁에 가거나 같은 풀숲에 들거나 공격해야 보인다', () => {
     const a = createArena({ hero: 'velo', seed: 21 }); idle(a);
-    const me = bodyOf(a, a.heroes[0])!, foe = bodyOf(a, a.heroes[3])!, b = BUSHES.find((x) => x.x === 1350 && x.y > 500)!;
+    const me = bodyOf(a, a.heroes[0])!, foe = bodyOf(a, a.heroes[3])!, b = BUSHES.find((x) => x.x === MAP_W / 2 && x.y > 500)!;
     foe.pos = { x: b.x, y: b.y }; me.pos = { x: b.x - 250, y: b.y - 60 }; look(a);
     expect(seen(a, 'player', foe)).toBe(false); expect(seen(a, 'enemy', me)).toBe(true);
     me.pos = { x: b.x - 100, y: b.y }; look(a); expect(seen(a, 'player', foe)).toBe(true); // 같은 풀숲
     me.pos = { x: b.x - 250, y: b.y - 60 }; a.info.get(foe.uid)!.shownUntil = a.b.time + 1; look(a); expect(seen(a, 'player', foe)).toBe(true);
-    foe.pos = { x: 2300, y: 500 }; look(a); expect(seen(a, 'player', foe)).toBe(false); // 너무 멀다
+    foe.pos = { x: MAP_W - 400, y: 500 }; look(a); expect(seen(a, 'player', foe)).toBe(false); // 너무 멀다
     expect(seen(a, 'player', a.cores.enemy)).toBe(true);
   });
 
@@ -290,5 +291,32 @@ describe('아레나', () => {
       }
       expect(pickDeath(id, 0.5)).not.toBeNull();
     }
+  });
+
+  it('본진 포탑은 셋 가운데 마지막 차례이고 가장 튼튼하다. 본진을 나서면 잠시 빨리 달리다가 맞으면 멈춘다', () => {
+    const a = createArena({ hero: 'velo', seed: 31 }); idle(a);
+    const ts = towersOf(a, 'enemy').sort((x, y) => a.info.get(x.uid)!.tier! - a.info.get(y.uid)!.tier!);
+    expect(ts.map((t) => guarded(a, t))).toEqual([false, true, true]);
+    ts[0].hp = 0; expect([guarded(a, ts[1]), guarded(a, ts[2]), guarded(a, a.cores.enemy)]).toEqual([false, true, true]);
+    ts[1].hp = 0; ts[2].hp = 0; expect(guarded(a, a.cores.enemy)).toBe(false);
+    expect(ts[2].stats.maxHp).toBeGreaterThan(ts[1].stats.maxHp);
+    const h = a.heroes[0], me = bodyOf(a, h)!; run(a, 0.2); expect(h.rushUntil).toBeGreaterThan(a.b.time);
+    me.pos = { x: 900, y: 420 }; h.move = { x: 1, y: 0 }; run(a, 0.5); const fast = me.vel.x;
+    hurt(a, me, 10, from(3, a.heroes[3].uid)); run(a, 0.2); expect(fast / me.vel.x).toBeCloseTo(1.4, 1);
+  });
+
+  it('등불 기둥은 비켜 간다', () => {
+    const a = createArena({ hero: 'velo', seed: 32 }); idle(a);
+    const me = bodyOf(a, a.heroes[0])!, p = POSTS[0]; me.pos = { x: p.x - 40, y: p.y }; a.heroes[0].move = { x: 1, y: 0 };
+    let near = 99; for (let i = 0; i < 45; i++) { stepArena(a); near = Math.min(near, Math.hypot(me.pos.x - p.x, me.pos.y - p.y)); }
+    expect(near).toBeGreaterThan(8); expect(me.pos.x).toBeGreaterThan(p.x);
+  });
+
+  it('무게감: 출발하면 앞으로 쏠리고, 서면 뒤로 버티고, 맞으면 휘청였다가 제자리로 돌아온다', () => {
+    const a = createArena({ hero: 'velo', seed: 33 }); const u = structuredClone(bodyOf(a, a.heroes[0])!); u.uid = 987654;
+    const top = u.stats.moveSpeed; let t = 1; const go = (v: number, sec: number) => { const out: number[] = []; for (let i = 0; i < sec * 60; i++) { t += 1 / 60; u.pos.x += v / 60; out.push(gaitOf(u, t, 0, top).pitch); } return out; };
+    go(0, 0.3); expect(Math.max(...go(top, 0.4))).toBeGreaterThan(0.07); go(top, 1.5);
+    expect(Math.min(...go(0, 0.5))).toBeLessThan(-0.04); expect(Math.abs(go(0, 2).at(-1)!)).toBeLessThan(0.01);
+    u.hp -= u.stats.maxHp * 0.1; expect(Math.min(...go(0, 0.4))).toBeLessThan(-0.05); expect(Math.abs(go(0, 2).at(-1)!)).toBeLessThan(0.01);
   });
 });

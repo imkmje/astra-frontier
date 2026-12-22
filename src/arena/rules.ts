@@ -14,7 +14,7 @@ import { HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type HeroKey } from './heroe
 import { cue, type Cue } from './audio';
 import { gearOf, itemById, nextBuy, priceOf, SELL, SLOTS, type Gear, type Item } from './items';
 import { push, updateRuns, useMove, type Run } from './moves';
-import { BASE_NAME, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, CORE_POS, FOUNTAIN_R, MAP_H, MAP_W } from './map';
+import { BASE_NAME, TOWER_NAME, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, CORE_POS, FOUNTAIN_R, MAP_H, MAP_W } from './map';
 
 export type Kind = 'hero' | 'melee' | 'ranged' | 'siege' | 'tower' | 'core' | 'wraith' | 'beast';
 
@@ -69,6 +69,8 @@ export interface HeroSt {
   /** 나를 때린 적 영웅 → 때린 시각 (도움 판정) */
   hurtBy: Map<number, number>;
   lastHurt: number; lastHit: number;
+  /** 이때까지 본진 바람을 타고 빨리 달린다 */
+  rushUntil: number;
   brain: { mode: 'lane' | 'retreat'; think: number; strafe: number; dodge: number; castAt: number; shop: boolean; hunt: number | null };
 }
 
@@ -189,7 +191,7 @@ export function guarded(a: ArenaState, u: UnitState): boolean {
   const i = a.info.get(u.uid);
   if (!i) return false;
   if (i.kind === 'core') return towersOf(a, u.side).length > 0;
-  if (i.kind === 'tower' && i.tier === 1) return towersOf(a, u.side).some((t) => a.info.get(t.uid)?.tier === 0);
+  if (i.kind === 'tower') return towersOf(a, u.side).some((t) => (a.info.get(t.uid)?.tier ?? 0) < (i.tier ?? 0));
   return false;
 }
 
@@ -332,7 +334,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   t.hitFlash = 0.12;
   t.hurtAt = b.time;
   if (who) {
-    who.lastHurt = b.time; who.taken += dmg; who.recallAt = 0;
+    who.lastHurt = b.time; if (src || i.kind === 'hero' && from.uid !== null) who.rushUntil = 0; who.taken += dmg; who.recallAt = 0;
     if (t.hp > 0 && t.hp < t.stats.maxHp * 0.35 && b.time >= who.wardAt && who.items.includes('bulwark')) { who.wardUntil = b.time + 4; who.wardAt = b.time + 60; emit(b, 'ring', t.pos, '#8fd0ff', { life: 0.8, size: 60 }); }
     if (src && from.basic && who.items.includes('thornmail')) { const s = bodyOf(a, src); if (s) hurt(a, s, dmg * 0.2, { hero: who.id, uid: t.uid }); }
     if (src) { who.hurtBy.set(src.id, b.time); if (src.uid !== null) a.aggro.set(src.uid, b.time); }
@@ -383,7 +385,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   if (i.kind === 'tower') {
     explosionFx(b, t.pos, 130, '#ffb35a');
     for (const h of foes) give(a, h, 60, 130);
-    say(a, `${t.side === 'enemy' ? '적' : '아군'} ${i.tier === 0 ? '바깥' : '안쪽'} 포탑이 무너졌습니다`, other(t.side));
+    say(a, `${t.side === 'enemy' ? '적' : '아군'} ${TOWER_NAME[i.tier ?? 0]}이 무너졌습니다`, other(t.side));
     sound(b, t.side === 'enemy' ? 'captureWin' : 'captureLose');
     return;
   }
@@ -777,5 +779,5 @@ export const atFountain = (a: ArenaState, h: HeroSt): boolean => { const u = bod
 export const newHero = (id: number, key: HeroKey, side: Side, me: boolean, ai: boolean): HeroSt => ({
   id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, gold: 300, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
   respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0,
-  hurtBy: new Map(), lastHurt: -99, lastHit: -99, brain: { mode: 'lane', think: 0, strafe: 1, dodge: 0, castAt: 0, shop: false, hunt: null },
+  hurtBy: new Map(), lastHurt: -99, lastHit: -99, rushUntil: 0, brain: { mode: 'lane', think: 0, strafe: 1, dodge: 0, castAt: 0, shop: false, hunt: null },
 });

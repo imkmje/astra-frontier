@@ -49,7 +49,7 @@ function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setH
     <main className="ar-pick">
       <header>
         <h1>포르타 아스트라: 아레나 <button className="ar-ver" onClick={() => { sfx.ui('open'); setNews(true); }}>{ARENA_VERSION} 업데이트 기록</button><button className="ar-ver" onClick={() => { sfx.ui('open'); setSnd(true); }}>소리 조절</button></h1>
-        <p>3대3으로 길 하나를 두고 겨룹니다. 포탑 둘을 차례로 부수고 적의 본진 나이트폴을 무너뜨리면 이깁니다.</p>
+        <p>3대3으로 길 하나를 두고 겨룹니다. 포탑 셋을 차례로 부수고 적의 본진 나이트폴을 무너뜨리면 이깁니다.</p>
         <p className="ar-map"><b>{ARENA_MISSION.name}</b> {ARENA_MISSION.briefing}</p>
       </header>
       <div className="ar-pick-body">

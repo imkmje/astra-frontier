@@ -1211,6 +1211,12 @@ export class Battle3D {
   hidden = new Set<number>();
   /** 지도 1px 이 장면에서 차지하는 길이 */
   readonly unit = S;
+  /** 장면의 밝기·햇빛·하늘빛을 곱한다 (아레나가 한 번 부른다) */
+  mood(exposure: number, sun: number, sky: number, fog: number): void { this.renderer.toneMappingExposure *= exposure; this.sun.intensity *= sun; this.sunK = this.sun.intensity; this.hemi.intensity *= sky; this.fog.density *= fog; }
+  /** 땅의 높이 (장면 좌표) */
+  heightAt(x: number, z: number): number { return this.hf.at(x, z); }
+  /** 바닥 표시(고리·조준)를 땅 위에 깐 다른 물체에도 비추고 싶을 때 */
+  get decals(): DecalUniforms { return this.decalU; }
   stand(o: THREE.Object3D, x: number, y: number): void { o.position.set(x * S, this.hf.at(x * S, y * S), y * S); this.scene.add(o); }
   /** 장면 좌표에 연기·불꽃·불티 하나 */
   puff(kind: 'smoke' | 'fire' | 'spark', x: number, y: number, z: number, k: number): void {

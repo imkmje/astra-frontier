@@ -7,6 +7,7 @@ import type { Camera, RenderOverlay, UnitState, Vec2, Viewport } from '../engine
 import type { Battle3D } from '../render3d/battle3d';
 import { loadGfx } from '../store/gfx';
 import { Citadel } from './citadel';
+import { Scenery } from './scenery';
 import { Grass } from './grass';
 import { ARENA_MISSION, BASE_BREAKS, BUSHES, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
 import { armMotions } from './motions';
@@ -45,6 +46,7 @@ export class ArenaView {
   /** 본진과 포탑 모형. uid 로 찾고, 무너진 뒤에도 잔해로 남는다 */
   private works: Array<{ uid: number; model: Citadel; max: number; cd?: number }> = [];
   private grass: Grass[] = [];
+  private scene: Scenery | null = null;
   private hud = 0;
   private endAt = -1;
 
@@ -60,9 +62,11 @@ export class ArenaView {
     if (!alive()) { b3.dispose(); return; }
     this.b3d = b3;
     for (const u of [...this.a.b.units.filter((x) => kindOf(this.a, x) === 'tower'), this.a.cores.player, this.a.cores.enemy]) {
-      const model = new Citadel(u.side, kindOf(this.a, u) === 'core' ? 'base' : 'tower');
+      const model = new Citadel(u.side, kindOf(this.a, u) === 'core' ? 'base' : 'tower', this.a.info.get(u.uid)?.tier === 2);
       this.works.push({ uid: u.uid, model, max: u.stats.maxHp }); b3.stand(model.root, u.pos.x, u.pos.y);
     }
+    b3.mood(1.16, 1.12, 1.25, 0.6);
+    this.scene = new Scenery(b3); b3.stand(this.scene.root, 0, 0); this.scene.root.position.set(0, 0, 0);
     for (const g of BUSHES) { const m = new Grass(g, b3.unit); this.grass.push(m); b3.stand(m.root, g.x, g.y); }
     groundRingStyle.ally = BLUE;
     groundRingStyle.tint = (u) => (this.a.info.get(u.uid)?.kind === 'beast' ? WILD : null);
@@ -91,7 +95,7 @@ export class ArenaView {
     this.raf = requestAnimationFrame(frame);
   }
 
-  stop(): void { cancelAnimationFrame(this.raf); for (const w of this.works) w.model.dispose(); for (const g of this.grass) g.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
+  stop(): void { cancelAnimationFrame(this.raf); for (const w of this.works) w.model.dispose(); for (const g of this.grass) g.dispose(); this.scene?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }
 
   resize(): void {
@@ -209,7 +213,7 @@ export class ArenaView {
   private moveWorks(dt: number): void {
     const b3 = this.b3d; if (!b3) return;
     const me = bodyOf(this.a, this.a.heroes[0]), at = me ? bushAt(me.pos) : -1;
-    this.grass.forEach((g, i) => g.update(this.real, i === at, dt));
+    this.grass.forEach((g, i) => g.update(this.real, i === at, dt)); this.scene?.update(this.real);
     for (const w of this.works) {
       const c = w.model, u = unitOf(this.a, w.uid), o = c.root.position;
       if (u && u.hitFlash > 0.1) c.hit();

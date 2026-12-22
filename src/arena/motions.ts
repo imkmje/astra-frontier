@@ -184,7 +184,28 @@ export function pickDeath(id: string, p: number): { a: number; b: number; f: num
   return { a: POSE_FRAME + D[i][1], b: POSE_FRAME + D[i + 1][1], f: i < 1 ? ease(k) : k };
 }
 
+/* ───────────── 무게감: 출발하면 앞으로 쏠리고, 서면 뒤로 버텼다가 되돌아오고, 돌 때 안쪽으로 기울고, 맞으면 휘청인다 ───────────── */
+interface Gait { t: number; x: number; y: number; spd: number; slow: number; p: number; pv: number; r: number; rv: number; yaw: number; turn: number; hit: number; hp: number }
+const GAIT = new Map<number, Gait>();
+const clamp = (x: number, m: number) => Math.max(-m, Math.min(m, x));
+/** 용수철 하나: 목표로 당기고 살짝 넘쳤다 멈춘다 */
+export function gaitOf(u: UnitState, t: number, yaw: number, top: number): { pitch: number; roll: number } {
+  let g = GAIT.get(u.uid);
+  if (!g || t < g.t || t - g.t > 0.5) { if (GAIT.size > 400) GAIT.clear(); g = { t, x: u.pos.x, y: u.pos.y, spd: 0, slow: 0, p: 0, pv: 0, r: 0, rv: 0, yaw, turn: 0, hit: 0, hp: u.hp }; GAIT.set(u.uid, g); }
+  const dt = t - g.t; if (dt < 0.001) return { pitch: g.p, roll: g.r };
+  const v = Math.min(1.6, Math.hypot(u.pos.x - g.x, u.pos.y - g.y) / dt / Math.max(40, top)), jump = v >= 1.6;   // 순간이동·돌진은 걸음이 아니다
+  g.spd += ((jump ? 0 : v) - g.spd) * (1 - Math.exp(-dt * 22)); g.slow += (g.spd - g.slow) * (1 - Math.exp(-dt * 5));
+  const dy = Math.atan2(Math.sin(yaw - g.yaw), Math.cos(yaw - g.yaw)); g.turn += (dy / dt - g.turn) * (1 - Math.exp(-dt * 12));
+  const lost = (g.hp - u.hp) / Math.max(1, u.stats.maxHp);
+  if (lost > 0.012 && t - g.hit > 0.18) { const k = Math.min(1, 0.35 + lost * 5); g.hit = t; g.pv -= 2.4 * k; g.rv += (u.uid % 2 ? 1 : -1) * (Math.sin(t * 37) > 0 ? 1 : -1) * 1.5 * k; }
+  g.hp = u.hp; g.x = u.pos.x; g.y = u.pos.y; g.yaw = yaw; g.t = t;
+  const tp = clamp(0.05 * g.slow + 0.34 * (g.spd - g.slow), 0.2), tr = clamp(-g.turn * 0.035 * (0.25 + g.slow), 0.16);
+  for (let left = Math.min(dt, 0.1); left > 0; left -= 0.016) { const h = Math.min(0.016, left); g.pv += ((tp - g.p) * 190 - g.pv * 17) * h; g.p += g.pv * h; g.rv += ((tr - g.r) * 170 - g.rv * 16) * h; g.r += g.rv * h; }
+  g.p = clamp(g.p, 0.3); g.r = clamp(g.r, 0.25);
+  return { pitch: g.p, roll: g.r };
+}
+
 /** 아레나를 열 때 한 번 켠다 */
 export function armMotions(): void {
-  bodyMotion.set = { poses: (id) => LIST.get(id)?.poses, pick: pickMotion, death: pickDeath, deathSec: 2.1, blendSec: 0.2, build };
+  bodyMotion.set = { poses: (id) => LIST.get(id)?.poses, pick: pickMotion, gait: gaitOf, death: pickDeath, deathSec: 2.1, blendSec: 0.2, build };
 }

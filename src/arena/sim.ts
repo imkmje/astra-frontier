@@ -6,7 +6,7 @@ import type { Side, UnitState, Vec2 } from '../engine/types';
 import { cue } from './audio';
 import { rand } from '../engine/rng';
 import { HEROES, HERO_KEYS, type HeroKey } from './heroes';
-import { ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, LANE_Y, MAP_H, MAP_W, TOWER_POS, dirOf } from './map';
+import { ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, LANE_Y, MAP_H, MAP_W, POSTS, TOWER_NAME, TOWER_POS, dirOf } from './map';
 import { pickTarget, think } from './ai';
 import {
   BEASTS, FALLEN_KEEP, LEVELS, addUnit, atFountain, look, seen, tend, autoBuy, bodyOf, d2, dist, give, guarded, heroOf, inReach, inSky, kindOf, living, newHero, other, say, spawnHero, strike, stunned, unitOf, updateFx, updateShots, updateSwings,
@@ -27,7 +27,9 @@ export const TROOPS: Record<'melee' | 'ranged' | 'siege', { def: Record<Side, st
 };
 /** 포탑 모습: 멀리서도 편이 갈리게 서로 다른 것을 쓴다 */
 const TOWER_LOOK: Record<Side, string> = { player: 'df_turret', enemy: 'un_deckBattery' };
-export const TOWER = { hp: 2100, atk: 125, cd: 0.95, range: 255, body: 26 };
+const TOWER = { hp: 2100, atk: 125, cd: 0.95, range: 255, body: 26 };
+/** 바깥, 안쪽, 본진 앞 */
+export const TOWERS = [TOWER, { ...TOWER, hp: 2310, atk: 131 }, { ...TOWER, hp: 2730, atk: 150, range: 275, body: 32 }];
 /** 본진도 싸운다: 포탑보다 멀리, 터지는 불덩이로 */
 export const CORE = { hp: 3800, atk: 140, cd: 1.15, range: 330 };
 /** 불덩이가 터지는 넓이 */
@@ -57,7 +59,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   for (const side of SIDES) {
     const ctl = side === 'player' ? 'defense' as const : 'enemyAI' as const;
     TOWER_POS[side].forEach((p, tier) => {
-      const t = addUnit(a, TOWER_LOOK[side], side, ctl, p, { kind: 'tower', hero: null, armor: 40, xp: 0, gold: 0, splash: 0, tier, ramp: 0 }, { ...TOWER, hp: TOWER.hp * (tier ? 1.15 : 1), speed: 0 });
+      const t = addUnit(a, TOWER_LOOK[side], side, ctl, p, { kind: 'tower', hero: null, armor: 40, xp: 0, gold: 0, splash: 0, tier, ramp: 0 }, { ...TOWERS[tier], speed: 0 });
       t.facing = t.turretAngle = side === 'player' ? 0 : Math.PI;
     });
     const c = addUnit(a, 'df_turret', side, ctl, CORE_POS[side], { kind: 'core', hero: null, armor: 40, xp: 0, gold: 0, splash: CORE_SPLASH, ramp: 0 }, { ...CORE, speed: 0, body: CORE_RADIUS });
@@ -78,8 +80,8 @@ function spawnWave(a: ArenaState): void {
   const grow = 1 + 0.055 * (a.wave - 1) + (a.wave > 16 ? 0.12 * (a.wave - 16) : 0); // 오래 끌수록 병사가 세져 판이 끝난다
   const list: Array<'melee' | 'ranged' | 'siege'> = ['melee', 'melee', 'melee', 'ranged', 'ranged', 'ranged', ...(a.wave % (a.wave > 12 ? 1 : 3) === 0 ? ['siege' as const] : [])];
   for (const side of SIDES) {
-    // 적 포탑을 무너뜨린 쪽은 병사가 25%씩 세진다: 앞선 쪽이 판을 끝낼 수 있게
-    const edge = 1 + 0.25 * (2 - towersLeft(a, other(side)));
+    // 적 포탑을 무너뜨린 쪽은 병사가 20%씩 세진다: 앞선 쪽이 판을 끝낼 수 있게
+    const edge = 1 + 0.2 * (TOWER_NAME.length - towersLeft(a, other(side)));
     const might = a.heroes.some((h) => h.side === side && h.buffs.giant) ? 1.35 : 1; // 거수의 힘
     list.forEach((k, i) => {
       const t = TROOPS[k], col = k === 'melee' ? 0 : k === 'ranged' ? 1 : 2, row = k === 'siege' ? 0 : (i % 3) - 1;
@@ -105,7 +107,9 @@ function walk(u: UnitState, vx: number, vy: number, dt: number): void {
   u.vel.x = (nx - ox) / dt; u.vel.y = (ny - oy) / dt;
 }
 
-const speedOf = (a: ArenaState, u: UnitState): number => u.stats.moveSpeed * (a.b.time < u.slowUntil ? u.slowFactor : 1);
+/** 본진을 나선 뒤 이만큼(초) 동안 이만큼 빨리 달린다. 적에게 맞거나 때리면 풀린다 */
+export const RUSH = { sec: 9, k: 1.4 };
+const speedOf = (a: ArenaState, u: UnitState): number => { const h = heroOf(a, u); return u.stats.moveSpeed * (h && a.b.time < h.rushUntil ? RUSH.k : 1) * (a.b.time < u.slowUntil ? u.slowFactor : 1); };
 const turn = (from: number, to: number, max: number): number => { let d = to - from; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return from + Math.max(-max, Math.min(max, d)); };
 
 /** 겹친 몸을 밀어내고 건물을 비켜 간다 */
@@ -120,7 +124,7 @@ function separate(a: ArenaState): void {
     p.pos.x -= x * k * wp; p.pos.y -= y * k * wp; q.pos.x += x * k * wq; q.pos.y += y * k * wq;
   }
   const nav = navOf(ARENA_MISSION);
-  const blocks = [...a.b.units.filter((u) => u.hp > 0 && kindOf(a, u) === 'tower'), a.cores.player, a.cores.enemy].filter((c) => c.hp > 0);
+  const blocks = [...a.b.units.filter((u) => u.hp > 0 && kindOf(a, u) === 'tower'), a.cores.player, a.cores.enemy].filter((c) => c.hp > 0).map((c) => ({ pos: c.pos, radius: c.radius })).concat(POSTS.map((pos) => ({ pos, radius: 5 })));
   for (const u of us) for (const t of blocks) {
     const r = t.radius + u.radius + 4, l = dist(u.pos, t.pos);
     if (l >= r) continue;
@@ -268,6 +272,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
       give(a, h, 0, 1.6 * dt * (h.side === 'enemy' ? LEVELS[a.level].income : 1));
       if (h.ai && !u) autoBuy(a, h);
       if (!u) { if (h.uid === null && b.time >= h.respawnAt) spawnHero(a, h); continue; }
+      if (atFountain(a, h)) h.rushUntil = b.time + RUSH.sec; else if (b.time - h.lastHit < 0.2) h.rushUntil = 0;
       const heal = atFountain(a, h) ? 0.13 : b.time - h.lastHurt > 6 ? 0.008 + h.gear.regen : 0.002;
       u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * heal * dt);
       if (h.ai) think(a, h);

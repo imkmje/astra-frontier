@@ -1503,6 +1503,7 @@ export class UnitLayer {
         // 보병 한 기 = 세 명 한 조 (삼각 대형). 사람마다 걸음 박자가 조금씩 다르다
         const { variant, livery, sig } = this.look(u, def);
         const dr = this.deathRec(u, def, kind, pool, 3);
+        const gt = bodyMotion.set?.gait(u, t, tyaw, def.stats.moveSpeed);
         for (let i = 0; i < 3; i++) {
           const fa = this.frameOf(kind, u, def, t, i);
           const pool = this.animPool(kind, def, this.look(u, def), fa) ?? this.pool(kind, variant, livery, fa, sig);
@@ -1512,7 +1513,8 @@ export class UnitLayer {
           const x = X + Math.cos(a) * r * (i === 0 ? 1 : 0.9), z = Z - Math.sin(a) * r;
           _p.set(x, ground(x, z) - sinkY, z);
           _q.setFromAxisAngle(UP, tyaw);
-          if (fl) _q.multiply(_qt.setFromAxisAngle(FWD_AX, fl * (0.1 - i * 0.02)));
+          if (fl || gt) _q.multiply(_qt.setFromAxisAngle(FWD_AX, fl * (0.1 - i * 0.02) - (gt?.pitch ?? 0)));
+          if (gt) _q.multiply(_qt.setFromAxisAngle(SIDE_AX, gt.roll));
           _s.setScalar(sc);
           _m.compose(_p, _q, _s);
           pool.glow(pool.count, flash, tint);
@@ -1566,6 +1568,7 @@ export class UnitLayer {
       if (jp && !dv) pitch -= jp * 0.13 * -Math.cos(u.jolt!.dir + byaw);
       const sway = bodyMotion.set?.pick(u, now)?.sway;
       if (sway) { X += Math.cos(byaw) * sway.fwd; Z -= Math.sin(byaw) * sway.fwd; lift += sway.up; pitch += sway.pitch; }
+      if (bodyMotion.set && !dv && rm === 0 && def.stats.moveSpeed > 0) { const g = bodyMotion.set.gait(u, t, byaw, def.stats.moveSpeed); pitch += g.pitch; roll += g.roll; }
       const y = ground(X, Z) + tpl.base + bob + lift + hov + jy + ly - sinkY;
       if (pose?.cocoon) {
         // 고치: 몸 길이·폭·키를 넉넉히 덮는다
