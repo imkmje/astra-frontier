@@ -148,7 +148,7 @@ export function brawlLanded(s: BattleState, ctx: BattleCtx, u: UnitState, sw: Br
     }
     if (hit.length) {
       emit(s, 'ring', hit[0].pos, BRAWL_COLOR, { life: 0.4, size: 46 });
-      sound(s, 'boomSmall', u.pos);
+      sound(s, 'slam', u.pos);
     }
     if (zrkDocOf(s, who) === 'counter') counterTaunt(s, u, hit); // 자르칸 「맞받아치기」 교리
   }
@@ -227,7 +227,7 @@ export function useGrab(s: BattleState, who: MechanicOwner = 'player', aim?: Vec
     foe.slowFactor = 0; foe.slowUntil = Math.max(foe.slowUntil, s.time + m.slamStun);
     foe.cooldown = Math.max(foe.cooldown, m.slamStun);
     (st.throws ??= []).push({ uid: foe.uid, x: foe.pos.x, y: foe.pos.y, at: -1, slam: true });
-    sound(s, 'thrust', hero.pos);
+    sound(s, 'leap', hero.pos);
     return { ok: true, slam: true, uid: foe.uid };
   }
   const a = throwDir(s, hero, foe, m, aim);
@@ -237,7 +237,7 @@ export function useGrab(s: BattleState, who: MechanicOwner = 'player', aim?: Vec
   foe.cooldown = Math.max(foe.cooldown, fly);
   (st.throws ??= []).push({ uid: foe.uid, x: hero.pos.x + Math.cos(a) * m.throwDist, y: hero.pos.y + Math.sin(a) * m.throwDist, at: -1 });
   emit(s, 'spark', foe.pos, '#ffd0d4', { count: 10, speed: 140, life: 0.35, size: 2.6 });
-  sound(s, 'thrust', hero.pos);
+  sound(s, 'leap', hero.pos);
   return { ok: true, slam: false, uid: foe.uid };
 }
 
@@ -278,7 +278,7 @@ export function updateBrawl(s: BattleState, ctx: BattleCtx, m: BrawlMech, who: M
       emit(s, 'ring', foe.pos, BRAWL_COLOR, { life: 0.6, size: foe.radius * 4 });
       emit(s, 'debris', foe.pos, '#7a5a4a', { count: 16, speed: 200, life: 0.8, size: 4 });
       s.shake = Math.min(1, s.shake + (who === 'player' ? 0.35 : 0.15));
-      sound(s, 'boomBig', foe.pos);
+      sound(s, 'slam', foe.pos);
       return false;
     }
     if (t.at < 0) {
@@ -305,7 +305,7 @@ export function updateBrawl(s: BattleState, ctx: BattleCtx, m: BrawlMech, who: M
     emit(s, 'debris', c, '#7a5a4a', { count: 18, speed: 220, life: 0.9, size: 4 });
     emit(s, 'smoke', c, '#8a7468', { count: 6, speed: 90, life: 1.1, size: 16, drag: 1.5 });
     s.shake = Math.min(1, s.shake + (who === 'player' ? 0.35 : 0.15));
-    sound(s, 'boomBig', c);
+    sound(s, 'slam', c);
     return false;
   });
 }

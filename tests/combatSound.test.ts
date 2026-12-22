@@ -1,7 +1,8 @@
 /** 5.57 맞는 소리: 병종마다 재질·무기가 알맞은가, 소리 파일이 빠짐없이 있는가 */
 import { existsSync, readFileSync } from 'fs';
 import { describe, expect, it } from 'vitest';
-import { deathBodyOf, shotOf, isClose, isThrown, materialOf, weaponOf } from '../src/data/combatSound';
+import { jumpSound } from '../src/engine/hero';
+import { deathBodyOf, feelOf, shotOf, toneOf, isClose, isThrown, materialOf, weaponOf } from '../src/data/combatSound';
 import { landDelay } from '../src/data/attackMotion';
 import { missions, unitById } from '../src/data/registry';
 import { heavyMark, hitSound } from '../src/engine/fx';
@@ -40,14 +41,32 @@ describe('맞는 소리', () => {
       ['urs_tentacle', 'blunt'], ['icl_railTank', 'bullet'], ['mrg_battery', 'bullet'], ['df_mortar', 'shell'], ['hel_corona', 'beam'], ['ign_flamer', 'beam']] as const)
       expect(weaponOf(def(id), def(id).projectile.style), id).toBe(w);
     // 이름표에 적은 병종이 실제로 있는가 (이름이 바뀌면 여기서 걸린다)
-    const src = readFileSync('src/data/combatSound.ts', 'utf8');
+    const src = readFileSync('src/data/combatSound.ts', 'utf8').split('const OLD_ARMS')[0]; // 그 아래는 이름 앞머리 표라 따로 본다
     for (const [, id] of src.matchAll(/['\s{](\w+_\w+)(?:'|: ')/g)) if (!id.endsWith('_') && id !== 'df_phase') expect(unitById.has(id), id).toBe(true);
     // 사거리 80 넘게 떨어져 치는 병종을 근접으로 잘못 넣지 않았나 (몸집 큰 병종은 140 까지)
     for (const u of unitById.values()) if (isClose(u)) { expect(u.stats.attackRange, u.id).toBeLessThanOrEqual(150); expect(isThrown(u), u.id).toBe(false); }
   });
+  it('느낌 (5.77): 총·광선·기계는 옛 칼과 주먹 소리를 내지 않고, 기사와 맨손은 그대로 낸다', () => {
+    const feel = (id: string) => feelOf(def(id), weaponOf(def(id), def(id).projectile.style));
+    for (const [id, f] of [['v07_shockRifleman', 'bullet'], ['v07_orbitalSniper', 'bullet'], ['v07_jumpAssaulter', 'vibro'], ['v07_heavyDropper', 'bullet'],
+      ['vk_frame', 'bullet'], ['vk_warden', 'slam'], ['vk_beam', 'beam'], ['vk_swarm', 'beam'], ['ion_hero', 'vibro'], ['exm_hero', 'vibro'], ['en_colossus', 'slam'],
+      ['vlo_knight', 'edge'], ['vlo_squire', 'fist'], ['en_hollowGuard', 'edge'], ['zrk_hero', 'fist'], ['ksh_jaw', 'claw'], ['en_mite', 'claw'], ['sel_behemoth', 'fist'],
+      ['ign_flamer', 'burn'], ['mrg_flameTank', 'burn'], ['vlo_archer', 'dart'], ['hlv_javelin', 'dart'], ['odr_spitter', 'dart'], ['icl_siegeWalker', 'shell'], ['ev_rifle', 'bullet']] as const)
+      expect(feel(id), id).toBe(f);
+    // 주인이 이미 쓰러졌어도 어울리는 기본값을 낸다
+    expect(feelOf(undefined, 'blade')).toBe('vibro'); expect(feelOf(undefined, 'blunt')).toBe('slam'); expect(feelOf(undefined, 'bullet')).toBe('bullet');
+  });
+  it('세력 색 (5.77): 세력마다 정해진 울림이 붙고, 총과 기계의 군대에는 붙지 않는다', () => {
+    for (const [id, t] of [['hel_ray', 'light'], ['vel_lancer', 'glass'], ['arc_swarmling', 'bio'], ['ksh_jaw', 'bio'], ['grt_scrapper', 'scrap'], ['bor_rifle', 'frost'], ['ech_reaper', 'void'], ['exm_hero', 'halo'],
+      ['en_mite', 'glass'], ['en_spitter', 'bio'], ['v07_shockRifleman', undefined], ['vk_frame', undefined], ['un_rifle', undefined], ['en_archon', undefined]] as const) expect(toneOf(def(id)), id).toBe(t);
+    // 앞머리 표에 적은 이름이 실제로 있는가
+    const src = readFileSync('src/data/combatSound.ts', 'utf8'), ids = [...unitById.keys()];
+    const table = src.slice(src.indexOf('const OLD_ARMS'), src.indexOf('const has ='));
+    for (const [, p] of table.matchAll(/'(\w+_\w*)'/g)) expect(ids.some((id) => id.startsWith(p)), p).toBe(true);
+  });
   it('소리 파일이 모두 있다', () => {
     const src = readFileSync('src/audio/sfx.ts', 'utf8');
-    const files = [...src.matchAll(/\b((?:hit|lay)[A-Z]\w+): (\d)/g), ...src.matchAll(/\b(\w+): \{ n: (\d)/g)];
+    const files = [...src.matchAll(/\b((?:(?:hit|lay|feel|tone)[A-Z]\w+)|ricochet): (\d)/g), ...src.matchAll(/\b(\w+): \{ n: (\d)/g)];
     expect(files.length).toBeGreaterThan(20);
     for (const [, k, n] of files) for (let i = 0; i < +n; i++) expect(existsSync(`public/audio/sfx/${k}_${i}.mp3`), `${k}_${i}`).toBe(true);
   });
@@ -55,7 +74,7 @@ describe('맞는 소리', () => {
     const s = { sounds: [] } as unknown as BattleState;
     for (let i = 0; i < 200; i++) hitSound(s, def('icl_railTank'), 'rail', def('un_rifle'), { x: 0, y: 0 }, 130);
     expect(s.sounds.length).toBe(24);
-    expect(s.sounds[0].hit).toEqual({ w: 'bullet', m: 'flesh', big: true });
+    expect(s.sounds[0].hit).toEqual({ w: 'bullet', m: 'flesh', big: true, feel: 'bullet' });
   });
 
   const kinds = (l: SoundEvent[]) => new Set(l.map((e) => e.kind));
@@ -135,5 +154,17 @@ describe('소리 우선순위 (5.61)', () => {
   it('보스와 영웅의 공격·맞는 소리에는 앞세우는 표시가 붙는다', () => {
     const l = bout('vlo_knight'); expect(l.filter((e) => e.kind === 'swing' && e.lead).length).toBeGreaterThan(0); expect(l.filter((e) => e.kind === 'hit' && e.lead).length).toBeGreaterThan(0);
     expect(bout('vlo_squire').some((e) => e.kind === 'swing' && e.lead)).toBe(false);
+  });
+});
+
+describe('5.77 옛날 게임 같은 소리 걷어내기', () => {
+  it('소리 파일이 표에 적힌 수만큼 모두 있다', () => {
+    const src = readFileSync('src/audio/sfx.ts', 'utf8'), body = src.slice(src.indexOf('const SAMPLES'), src.indexOf('const MAT_GAIN'));
+    const list = [...body.matchAll(/(\w+): (?:\{ n: )?(\d+)(?=[,\s}])/g)].filter((m) => !['n', 'gain', 'rate'].includes(m[1]));
+    expect(list.length).toBeGreaterThan(70);
+    for (const [, k, n] of list) for (let i = 0; i < +n; i++) expect(existsSync(`public/audio/sfx/${k}_${i}.mp3`), `${k}_${i}`).toBe(true);
+  });
+  it('맨몸 영웅은 추진기 소리로 뛰지 않는다', () => {
+    expect(jumpSound('lnx_hero')).toBe('thrust'); expect(jumpSound('zrk_hero')).toBe('leap'); expect(jumpSound('tr_hero')).toBe('leap');
   });
 });

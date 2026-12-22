@@ -245,6 +245,8 @@ export function heroCastCheck(s: BattleState, pos: Vec2): 'ok' | 'hero' | 'range
 
 /** 사령관 유닛인가 (UI·렌더용) */
 const HERO_UNITS = new Set(commanders.flatMap((c) => (c.hero ? [c.hero.unit.id] : [])));
+/** 5.77 뛰는 소리: 강화복·기계만 추진기를 켜고, 맨몸이면 바람을 가른다 */
+export const jumpSound = (id: string): 'thrust' | 'leap' => { const t = unitById.get(id)?.tags; return t?.includes('mech') || id.startsWith('lnx') ? 'thrust' : 'leap'; };
 export const isHeroUnit = (u: { defId: string }) => HERO_UNITS.has(u.defId);
 /** 사령관 유닛 정의 (없으면 undefined) */
 export const heroUnitDef = (id: string) => (HERO_UNITS.has(id) ? unitById.get(id) : undefined);
@@ -273,7 +275,7 @@ export function heroLeap(s: BattleState, ctx: BattleCtx, pos: Vec2, who: HeroOwn
   u.order = { type: 'idle' };
   u.leapFrom = from;
   u.leapAt = s.time;
-  sound(s, 'thrust', from);
+  sound(s, jumpSound(u.defId), from);
   if (lxDocOf(s, who) === 'drop') queueDrop(s, u, to);
   return true;
 }
@@ -374,7 +376,7 @@ export function heroRecall(s: BattleState, ctx: BattleCtx, who: HeroOwner = 'pla
   h.order = { type: 'idle' }; h.targetUid = null;
   const color = commanderOf(s, who)?.themeColor ?? '#ffd166';
   emit(s, 'ring', h.pos, color, { life: HERO_RECALL_CHANNEL, size: h.radius * 5 });
-  sound(s, 'thrust', h.pos);
+  sound(s, jumpSound(h.defId), h.pos);
   return 'ok';
 }
 
@@ -407,7 +409,7 @@ function finishHeroRecall(s: BattleState, ctx: BattleCtx, who: HeroOwner): void 
   refreshUnitStats(h, def, s.modifiers[h.controller], s.time);
   emit(s, 'ring', h.pos, color, { life: 0.8, size: 130 });
   emit(s, 'flash', h.pos, color, { life: 0.35, size: h.radius * 4 });
-  sound(s, 'thrust', h.pos);
+  sound(s, jumpSound(h.defId), h.pos);
   if (lxDocOf(s, who) === 'drop') queueDrop(s, h, h.pos);
 }
 

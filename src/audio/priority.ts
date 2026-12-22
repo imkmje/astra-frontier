@@ -9,7 +9,7 @@ export type Rank = 0 | 1 | 2 | 3 | 4;
 
 /** 화면 전체에 들리는 알림음 (거리와 무관) */
 export const GLOBAL: ReadonlySet<SoundKind> = new Set<SoundKind>(['ult', 'skill', 'warn', 'wave', 'ready', 'captureWin', 'captureLose', 'upgrade', 'baseHit']);
-const BIG: ReadonlySet<SoundKind> = new Set<SoundKind>(['boomBig', 'deathBig', 'shotCannon', 'drum', 'duel', 'suitShift']);
+const BIG: ReadonlySet<SoundKind> = new Set<SoundKind>(['boomBig', 'slam', 'deathBig', 'shotCannon', 'drum', 'duel', 'suitShift']);
 const MINOR: ReadonlySet<SoundKind> = new Set<SoundKind>(['hit', 'swing', 'toss', 'flame', 'shotLight', 'shotBeam', 'shotBow', 'shotShard', 'shotSpit', 'deathSmall', 'slash']);
 
 export const rankOf = (e: Pick<SoundEvent, 'kind' | 'hit' | 'lead'>): Rank =>
