@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.76.1',
+    date: '2026-12-22',
+    kind: 'patch',
+    title: '전장을 가볍게',
+    changes: [
+      { category: '기술', text: '전장을 그리는 순서를 새로 짰습니다. 그늘, 빛 번짐, 색감을 따로따로 네 번 덧그리던 것을 한 번에 합쳐, 특히 ‘높음’ 화질이 가벼워집니다.' },
+      { category: '기술', text: '화면 밖에 있는 바위와 나무는 그리지 않습니다. 거점과 포탑의 작은 조명은 화면에 가까운 것만 켜지고, 화면을 옮기면 서서히 바뀝니다.' },
+      { category: '변경', text: '화면이 느려지면 선명도를 더 일찍, 필요한 만큼만 낮춰 초당 52장 안팎을 지키려 합니다. 낮춰도 빨라지지 않는 기기에서는 선명도를 되돌립니다.' },
+      { category: '변경', text: '병력과 바위가 땅에 닿는 곳의 그늘이 ‘보통’ 화질에서도 보입니다.' },
+    ],
+  },
+  {
     version: '5.76.0',
     date: '2026-12-22',
     kind: 'minor',

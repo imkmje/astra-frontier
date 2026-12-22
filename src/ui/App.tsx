@@ -803,7 +803,7 @@ function soundLoadout(lo: Loadout): Loadout {
 
           <h3 className="set-h">화면</h3>
           <div className="set-row">
-            <div><b>그래픽 품질</b><span>{{ high: '3D 화면을 가장 곱게 그리고, 맞닿은 곳에 그늘을 넣는다. 기기가 뜨거워지면 낮춘다.', normal: '화질과 속도의 균형. 권장.', saver: '그림자와 빛 효과를 줄이고 해상도를 낮춰 발열과 배터리를 아낀다.' }[gfx]} 이 기기에만, 다음 전투부터.</span></div>
+            <div><b>그래픽 품질</b><span>{{ high: '3D 화면을 가장 곱게 그린다. 기기가 뜨거워지면 낮춘다.', normal: '화질과 속도의 균형. 권장.', saver: '그림자와 빛 효과를 줄이고 해상도를 낮춰 발열과 배터리를 아낀다.' }[gfx]} 이 기기에만, 다음 전투부터.</span></div>
             <div className="seg" role="radiogroup" aria-label="그래픽 품질">
               {(['high', 'normal', 'saver'] as GfxQuality[]).map((q) => (
                 <button key={q} role="radio" aria-checked={gfx === q} onClick={() => { setGfx(q); saveGfx(q); }}>{GFX_LABEL[q]}</button>

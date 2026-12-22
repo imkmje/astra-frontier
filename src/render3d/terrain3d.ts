@@ -209,7 +209,7 @@ export async function loadTerrainTextures(base: string, repeatW: number, repeatD
   const ld = (f: string, srgb: boolean) => loader.loadAsync(`${base}tex/${f}`).then((t) => {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.repeat.set(repeatW, repeatD);
-    t.anisotropy = 8;
+    t.anisotropy = 2; // 5.76 바닥은 한 점에 열 번 넘게 사진을 읽는다. 내려다보는 각도에서는 2배로도 충분히 또렷하다
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     return t;
   });

@@ -2,6 +2,7 @@
  * 전장 꾸미기 (5.42.0): 지형 정보(biomes.ts 의 dress)를 받아 절벽·바위·풀·나무·떠다니는 먼지를 놓는다.
  */
 import * as THREE from 'three';
+import { InstanceCull } from './cull';
 import { fbm } from '../../mockup/terrain';
 import { inPolygon, solidOf } from '../../engine/fieldWorks';
 import type { MissionDef } from '../../engine/types';
@@ -46,6 +47,7 @@ export class FieldDress {
   /** 5.46 거울 도시 */
   private city: City | Hall | Plain | null = null;
   private motes: THREE.Points | null = null;
+  private readonly cull = new InstanceCull();
   private grass: Array<{ im: THREE.InstancedMesh; n: number }> = [];
 
   constructor(private readonly def: DressDef, mission: MissionDef, private readonly hf: Heightfield, private readonly photo: THREE.Texture, amount: DressAmount, private readonly photoMean?: number) {
@@ -187,6 +189,7 @@ export class FieldDress {
       const burnt = rockSkin(this.photo, [0.2, 0.16, 0.16], [0.02, 0.015, 0.015], 0.5, this.photoMean);
       G.add(instanced(carveRock(77, { cuts: 9, strata: 0, cracks: 0.6 }, 4, 'cliff'), burnt, gate), instanced(spireGeo(5), spireMat(0xff4a20, 1.5), ember, false));
     }
+    for (const o of G.children) { const im = o as THREE.InstancedMesh; if (im.isInstancedMesh) this.cull.add(im); } // 5.76 화면 밖 바위·나무는 그리지 않는다
     if (def.grass && amount.grass > 0) {
       const rails = this.railSegs(mission);
       const want = (x: number, z: number) => {
@@ -275,6 +278,9 @@ export class FieldDress {
 
   /** 기기가 버거워하면 풀을 솎는다 (1 = 모두, 0 = 없음). 놓인 차례가 뒤섞여 있어 고르게 성겨진다 */
   thin(k: number): void { for (const g of this.grass) { g.im.count = Math.floor(g.n * k); g.im.visible = g.im.count > 0; } }
+
+  /** 화면에 드는 바위·나무만 남긴다 */
+  see(cam: THREE.PerspectiveCamera): void { this.cull.update(cam); }
 
   update(time: number, focus: THREE.Vector3, pxPerUnit: number, day = 0): void {
     fieldTime.value = time;

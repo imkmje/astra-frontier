@@ -1,0 +1,57 @@
+/**
+ * 5.76 화면 밖 장식 빼기: 바위·절벽·나무는 지도 전체를 한 묶음으로 그리므로, 묶음이 조금만 보여도 전부 그렸다.
+ * 하나하나의 자리를 기억해 두고, 화면(과 그림자가 들어올 만한 둘레)에 드는 것만 추려 앞에서부터 채운다.
+ * 시점이 웬만큼 움직였을 때만 다시 추린다.
+ */
+import * as THREE from 'three';
+
+interface Batch { im: THREE.InstancedMesh; mats: Float32Array; tints: Float32Array | null; balls: Float32Array }
+/** 화면 밖이어도 그리는 둘레(m): 긴 그림자와, 다시 추리기 전까지 움직이는 거리를 덮는다 */
+export const CULL_PAD = 14;
+
+export class InstanceCull {
+  private batches: Batch[] = [];
+  private frustum = new THREE.Frustum();
+  private m = new THREE.Matrix4();
+  private at = new THREE.Vector3(Infinity, 0, 0);
+  private look = new THREE.Vector3();
+  private dir = new THREE.Vector3();
+  private aspect = 0;
+
+  add(im: THREE.InstancedMesh): void {
+    const n = im.count; if (!n) return;
+    if (!im.geometry.boundingSphere) im.geometry.computeBoundingSphere();
+    const s = im.geometry.boundingSphere!, c = new THREE.Vector3(), balls = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      im.getMatrixAt(i, this.m);
+      c.copy(s.center).applyMatrix4(this.m);
+      balls.set([c.x, c.y, c.z, s.radius * this.m.getMaxScaleOnAxis()], i * 4);
+    }
+    this.batches.push({ im, balls, mats: Float32Array.from(im.instanceMatrix.array.subarray(0, n * 16)), tints: im.instanceColor ? Float32Array.from(im.instanceColor.array.subarray(0, n * 3)) : null });
+  }
+
+  /** 시점이 바뀌었으면 다시 추린다. 추렸으면 true */
+  update(cam: THREE.PerspectiveCamera): boolean {
+    cam.getWorldDirection(this.dir);
+    if (cam.position.distanceToSquared(this.at) < 4 && this.dir.dot(this.look) > 0.9998 && cam.aspect === this.aspect) return false;
+    this.at.copy(cam.position); this.look.copy(this.dir); this.aspect = cam.aspect;
+    this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), cam.coordinateSystem);
+    const P = this.frustum.planes;
+    for (const b of this.batches) {
+      const out = b.im.instanceMatrix.array as Float32Array, tint = b.im.instanceColor?.array as Float32Array | undefined, B = b.balls;
+      let n = 0;
+      for (let i = 0, k = 0; k < B.length; i++, k += 4) {
+        let ok = true;
+        for (let p = 0; p < 6 && ok; p++) { const q = P[p].normal; ok = q.x * B[k] + q.y * B[k + 1] + q.z * B[k + 2] + P[p].constant >= -B[k + 3] - CULL_PAD; }
+        if (!ok) continue;
+        out.set(b.mats.subarray(i * 16, i * 16 + 16), n * 16);
+        if (b.tints && tint) tint.set(b.tints.subarray(i * 3, i * 3 + 3), n * 3);
+        n++;
+      }
+      b.im.count = n;
+      b.im.instanceMatrix.needsUpdate = true;
+      if (b.im.instanceColor) b.im.instanceColor.needsUpdate = true;
+    }
+    return true;
+  }
+}
