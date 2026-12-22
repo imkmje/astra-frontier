@@ -12,7 +12,7 @@
  * - 3.9: 사령관 고유 장치도 1초마다 판단해 쓴다(mechanicAI.planMechanic). 장치 상태는 ally.mechanic 에 따로 둔다.
  */
 import { aiHeroRecall, heroAim, heroLeap, heroUnit } from './hero';
-import { looseHolds } from './fieldWorks';
+import { darkMirrors, looseHolds } from './fieldWorks';
 import { bossRushInfo, chaseInfo } from './goals';
 import { skillById, unitById } from '../data/registry';
 import { scaleEffect } from './areaScale';
@@ -214,6 +214,8 @@ function goalOrders(s: BattleState, ctx: BattleCtx, mine: UnitState[]): boolean 
     const c = centroid(mine), at = looseHolds(s, ctx.mission).sort((a, b) => d2(a.pos, c) - d2(b.pos, c))[0];
     if (at) { moveAll(s, mine, at.pos); return true; }
   }
+  // 5.48 꺼진 거울탑이 있으면 가까운 것부터
+  if (ob.type === 'giveBack' && mine.length) { const c = centroid(mine), at = darkMirrors(s, ctx.mission).sort((a, b) => d2(a.pos, c) - d2(b.pos, c))[0]; if (at) { moveAll(s, mine, at.pos); return true; } }
   if (ob.type === 'escape') { moveAll(s, mine, ob.zone.pos); return true; }
   if (ob.type === 'chase') {
     const c = chaseInfo(s, ctx, ob);

@@ -34,6 +34,18 @@ function polyDist(px: number, py: number, poly: Vec2[]): number {
   return inside ? -best : best;
 }
 
+/** 5.48 갈라진 유리판: xy 판마다 다른 난수, z 가장 가까운 틈까지의 거리 */
+const PLATE_GLSL = `
+vec2 plateRnd(vec2 c) { return fract(sin(vec2(dot(c, vec2(127.1, 311.7)), dot(c, vec2(269.5, 183.3)))) * 43758.5453); }
+vec3 glassPlate(vec2 p) {
+  vec2 n = floor(p), f = p - n, mg = vec2(0.0), mr = vec2(0.0); float best = 9.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), r = g + plateRnd(n + g) - f; float d = dot(r, r); if (d < best) { best = d; mg = g; mr = r; } }
+  float e = 9.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = mg + vec2(float(i), float(j)), r = g + plateRnd(n + g) - f, q = r - mr; if (dot(q, q) > 0.0001) e = min(e, dot(0.5 * (mr + r), normalize(q))); }
+  return vec3(plateRnd(n + mg + 7.0), e);
+}
+`;
+
 export class Heightfield {
   readonly w: number; readonly d: number; // 맵 크기(m)
   readonly nx: number; readonly nz: number;
@@ -54,15 +66,17 @@ export class Heightfield {
   readonly city: boolean;
   /** 5.47 회랑 깊은 곳: 언덕 대신 비석과 벽이 서는 평평한 회당. 홈은 문(gx, gz)으로 모인다 */
   readonly hall: boolean;
+  /** 5.48 검은 유리 벌판: 언덕 대신 유리 기둥 다발이 서는 평평한 땅 */
+  readonly plain: boolean;
   readonly gx: number; readonly gz: number;
 
   /** rich: 5.42 꾸민 지형 — 언덕이 절벽처럼 가파르고 위가 평평하며, 거점 사이에 길이 난다 */
   constructor(mission: MissionDef, readonly rich = false) {
     const m = mission.map;
     const seed = m.terrain.contourSeed % 97;
-    this.airy = m.terrain.biome === 'corridor'; this.city = m.terrain.biome === 'suncity'; this.hall = m.terrain.biome === 'deepgate';
+    this.airy = m.terrain.biome === 'corridor'; this.city = m.terrain.biome === 'suncity'; this.hall = m.terrain.biome === 'deepgate'; this.plain = m.terrain.biome === 'glassplain';
     const door = m.points.find((p) => p.prop === 'gate'); this.gx = door ? door.pos.x * S : m.width * S + 24; this.gz = door ? door.pos.y * S - 3 : (m.height * S) / 2;
-    const level = this.city || this.hall;
+    const level = this.city || this.hall || this.plain;
     this.w = m.width * S; this.d = m.height * S;
     this.nx = Math.ceil((this.w + MARGIN * 2) / CELL) + 1;
     this.nz = Math.ceil((this.d + MARGIN * 2) / CELL) + 1;
@@ -304,7 +318,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       vec4 w = max(sw - mx, 0.0); w /= (w.x + w.y + w.z + w.w + 1e-4);
     `;
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vSplat; varying float vTrail; uniform vec4 texMean; uniform vec3 trailTint;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform vec3 groundTint; uniform float groundSat; uniform float rockRe; uniform vec3 burnGlow;\n' + (rich ? CLOUD_GLSL : '') + decl)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vSplat; varying float vTrail; uniform vec4 texMean; uniform vec3 trailTint;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform vec3 groundTint; uniform float groundSat; uniform float rockRe; uniform vec3 burnGlow;\n' + (rich ? CLOUD_GLSL : '') + (hf.plain ? PLATE_GLSL : '') + decl)
       .replace('#include <map_fragment>', weights + /* glsl */ `
       // 비탈 바위 질감을 사암색으로 다시 칠한다(개척 전선: 이끼 낀 회녹색 대신)
       c1 = mix(c1, vec3(dot(c1, vec3(0.3, 0.55, 0.15))) * vec3(1.45, 0.95, 0.66), rockRe);
@@ -325,6 +339,12 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       col = mix(col, col * trailTint, smoothstep(0.15, 0.7, vTrail)); // 다져진 길 색
       col *= clamp(1.0 + fine * 0.2 + relief * 0.25, 0.45, 1.7) * cloudShade(vWorldXZ);` : ''}
       ${hf.airy || hf.city || hf.hall ? 'col *= mix(1.0, 0.3, groove); col = mix(col, col * 1.5, grooveRim * 0.7);' : ''}
+      ${hf.plain ? `
+      // 5.48 녹아 굳은 유리: 큼직한 판으로 갈라졌고, 판마다 기울기와 매끄러움이 조금씩 다르다. 틈 몇 줄에만 불씨가 남았다
+      vec3 plate = glassPlate(vWorldXZ * 0.105 + vec2(sin(vWorldXZ.y * 0.21), sin(vWorldXZ.x * 0.19)) * 0.16);
+      float open = (1.0 - smoothstep(0.1, 0.5, vSplat.y)) * (1.0 - smoothstep(0.15, 0.7, vTrail) * 0.7);
+      float crack = (1.0 - smoothstep(0.012, 0.05, plate.z)) * open;
+      col *= mix(1.0, 0.62 + plate.x * 0.7, open); col = mix(col, col * 0.15, crack); col += col * (1.0 - smoothstep(0.05, 0.1, plate.z)) * (1.0 - crack) * open * 0.7;` : ''}
       diffuseColor.rgb *= col * groundTint;
       diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), diffuseColor.rgb, groundSat);
     `)
@@ -336,18 +356,20 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       ${hf.airy || hf.city || hf.hall ? 'totalEmissiveRadiance += vec3(1.0, 0.78, 0.42) * groove * smoothstep(0.5, 0.0, gd) * (0.10 + 0.14 * smoothstep(0.86, 1.0, sin(vWorldXZ.x * 0.09 + fieldTime * 0.7 + floor(gv) * 2.1)));' : ''}
       ${rich ? `
       // 5.43 갈라진 틈: 휘어진 두 물결이 만나는 가는 선. 길·바위에는 없고, 둘레 땅도 은은히 달아오른다
+      ${hf.plain ? 'float ember = smoothstep(0.62, 0.95, sin(vWorldXZ.x * 0.047 + 1.0) * 0.5 + sin(vWorldXZ.y * 0.061 + vWorldXZ.x * 0.02) * 0.5 + 0.5); totalEmissiveRadiance += burnGlow * open * ember * ((1.0 - smoothstep(0.0, 0.035, plate.z)) * (1.1 + 0.3 * sin(fieldTime * 0.8 + plate.x * 40.0)) + (1.0 - smoothstep(0.0, 0.3, plate.z)) * 0.12);' : ''}
       vec2 lq = vWorldXZ * 0.055 + vec2(sin(vWorldXZ.y * 0.09), sin(vWorldXZ.x * 0.08 + 1.0)) * 0.7 + (hgt.xw - 0.3) * 0.35;
       float lc = abs(sin(lq.x + sin(lq.y * 1.3) * 1.2) * 0.62 + sin(lq.y * 0.9 - lq.x * 0.5) * 0.5);
       float lm = smoothstep(0.0, 0.5, sin(vWorldXZ.x * 0.031 + 2.0) + sin(vWorldXZ.y * 0.043 + vWorldXZ.x * 0.012) + 0.35) * (1.0 - smoothstep(0.02, 0.25, vTrail)) * (1.0 - smoothstep(0.2, 0.6, vSplat.y));
-      totalEmissiveRadiance += burnGlow * lm * ((1.0 - smoothstep(0.012, 0.05, lc)) * (0.75 + 0.25 * sin(fieldTime * 0.8 + lq.x * 3.0)) + (1.0 - smoothstep(0.0, 0.3, lc)) * 0.055);` : `
+      totalEmissiveRadiance += ${hf.plain ? '0.0 * ' : ''}burnGlow * lm * ((1.0 - smoothstep(0.012, 0.05, lc)) * (0.75 + 0.25 * sin(fieldTime * 0.8 + lq.x * 3.0)) + (1.0 - smoothstep(0.0, 0.3, lc)) * 0.055);` : `
       totalEmissiveRadiance += burnGlow * smoothstep(0.35, 0.8, w.w) * smoothstep(0.9, 0.98, lvRidge);`}
     `)
       .replace('#include <roughnessmap_fragment>', /* glsl */ `
-      float roughnessFactor = dot(vec4(0.95, 0.82, 0.97, 0.9), w);
+      float roughnessFactor = dot(vec4(${hf.plain ? '0.3, 0.3, 0.3, 0.5' : '0.95, 0.82, 0.97, 0.9'}), w);
     `)
       .replace('#include <normal_fragment_maps>', /* glsl */ `
       vec3 mapN = (texture2D(tN0, tuv).xyz * (w.x + w.z + w.w) + texture2D(tN1, tuv).xyz * w.y) * 2.0 - 1.0;
       mapN.xy *= normalScale${rich && look.dress?.soft ? ` * ${(1 - look.dress.soft * 0.6).toFixed(2)}` : ''};
+      ${hf.plain ? 'mapN.xy = mapN.xy * 0.45 + (vec2(plate.x, plate.y) - 0.5) * 0.3 * open;' : ''}
       normal = normalize( tbn * mapN );
     `)
       // 바닥 표시: 색보정·톤 매핑이 끝난 뒤(화면 색 그대로) 덧칠한다
@@ -363,7 +385,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       }
     `);
   };
-  mat.customProgramCacheKey = () => (rich ? `groundRich${detile ? 'D' : ''}${look.dress?.soft ?? ''}` : 'ground');
+  mat.customProgramCacheKey = () => (rich ? `groundRich${detile ? 'D' : ''}${look.dress?.soft ?? ''}${hf.plain ? 'P' : ''}` : 'ground');
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   return mesh;

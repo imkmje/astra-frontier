@@ -56,6 +56,37 @@ function bearer(list: THREE.BufferGeometry[], at: THREE.Vector3, H: number, to: 
   }
 }
 
+/** 하늘문의 안쪽 면: 반쯤 땅에 묻힌 고리, 그것을 받친 선주들, 고리 안의 어두운 막 */
+export function skyGate(stone: THREE.Material, gold: THREE.Material): { group: THREE.Group; veil: THREE.ShaderMaterial } {
+  const g = new THREE.Group(), st: THREE.BufferGeometry[] = [], gl: THREE.BufferGeometry[] = [], R = 14, cy = 7.5;
+  for (let i = 0; i < 30; i++) { // 마디진 고리
+    const a = (i / 30) * Math.PI * 2, px = Math.cos(a) * R, py = Math.sin(a) * R + cy; if (py < -2) continue;
+    put(st, box(3.1, 2.75, 2.8).rotateZ(a), px, py, 0, i % 2 ? 1.1 : 0.85); put(st, box(0.7, 2.2, 3.3).rotateZ(a), px * 1.1, (py - cy) * 1.1 + cy, 0, 0.7);
+    put(gl, box(0.16, 2, 0.1).rotateZ(a), px * 0.94, (py - cy) * 0.94 + cy, 1.44); if (i % 3 === 0) put(gl, new THREE.TorusGeometry(0.62, 0.09, 5, 14), Math.cos(a) * R * 1.02, Math.sin(a) * R * 1.02 + cy, 1.46);
+  }
+  [[24, 1.4], [21, 1], [18, 0.6]].forEach(([W, h], i) => put(st, box(W * 2, 0.5, 5 + i * 1.6), 0, h - 1.05, 0.6 + i * 1.2, 0.7 + i * 0.12));
+  for (const s of [-1, 1]) {
+    const on = (deg: number, f = 1.12) => { const a = (deg * Math.PI) / 180; return V(s * Math.cos(a) * R * f, Math.sin(a) * R * f + cy, 0.8); };
+    bearer(st, V(s * 20.5, 0.2, 1.2), 14.5, [on(38), on(12)], -s * 0.5);
+    bearer(st, V(s * 26.5, 0, -0.6), 17.5, [on(56, 1.14), on(28, 1.2)], -s * 0.8);
+    bearer(st, V(s * 10.5, 0.2, 5.4), 7.2, [V(s * 12.2, 3.6, 2.2), V(s * 9.4, 4.3, 1.4)], s * 0.2); // 앞에서 밑동을 떠받친 이
+  }
+  const body = new THREE.Mesh(mergeGeometries(st)!, stone); body.castShadow = body.receiveShadow = true; g.add(body, new THREE.Mesh(mergeGeometries(gl)!, gold));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { t: { value: 0 }, k: { value: 0.5 } }, side: THREE.DoubleSide,
+    vertexShader: 'varying vec2 q; void main() { q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: /* glsl */ `varying vec2 q; uniform float t, k;
+      void main() { float r = length(q) / 12.6, a = atan(q.y, q.x);
+        float s = sin(a * 5.0 + r * 9.0 - t * 0.5) + sin(a * 3.0 - r * 14.0 + t * 0.35) * 0.7, crack = smoothstep(0.16, 0.0, abs(s)) * smoothstep(0.05, 0.5, r);
+        vec3 c = mix(vec3(0.02, 0.012, 0.02), vec3(0.09, 0.035, 0.025), 1.0 - r) + crack * mix(vec3(1.1, 0.34, 0.08), vec3(0.24, 0.2, 0.16), k) * (0.45 + 0.35 * sin(t * 1.3 + r * 4.0));
+        c += smoothstep(0.82, 1.0, r) * vec3(0.5, 0.4, 0.24) * k; gl_FragColor = vec4(c, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  const veil = new THREE.Mesh(new THREE.CircleGeometry(12.6, 48), mat); veil.position.set(0, cy, -0.4); g.add(veil); return { group: g, veil: mat };
+}
+
 export class Hall {
   readonly group = new THREE.Group();
   private readonly line = new THREE.MeshStandardMaterial({ color: 0x10141c, emissive: 0x8fb8ff, emissiveIntensity: 0.3, roughness: 0.5 });
@@ -97,38 +128,7 @@ export class Hall {
     }
     const ls: THREE.BufferGeometry[] = [], ll: THREE.BufferGeometry[] = []; put(ls, box(0.8, 0.3, 0.8), 0, 0.15, 0, 0.8); put(ls, new THREE.CylinderGeometry(0.16, 0.24, 1.1, 6), 0, 0.8, 0, 1); put(ls, new THREE.ConeGeometry(0.5, 0.32, 4), 0, 1.95, 0, 0.9); put(ll, box(0.42, 0.42, 0.42), 0, 1.56, 0);
     if (lamps.length) this.group.add(instanced(mergeGeometries(ls)!, stone, lamps), instanced(mergeGeometries(ll)!, this.gold, lamps, false));
-    if (gate) this.gate(gate.pos.x * S, hf.at(gate.pos.x * S, gate.pos.y * S), gate.pos.y * S - 3, stone);
-  }
-
-  /** 하늘문의 안쪽 면: 반쯤 땅에 묻힌 고리, 그것을 받친 선주들, 고리 안의 어두운 막 */
-  private gate(x: number, y: number, z: number, stone: THREE.Material): void {
-    const g = new THREE.Group(), st: THREE.BufferGeometry[] = [], gl: THREE.BufferGeometry[] = [], R = 14, cy = 7.5;
-    for (let i = 0; i < 30; i++) { // 마디진 고리
-      const a = (i / 30) * Math.PI * 2, px = Math.cos(a) * R, py = Math.sin(a) * R + cy; if (py < -2) continue;
-      put(st, box(3.1, 2.75, 2.8).rotateZ(a), px, py, 0, i % 2 ? 1.1 : 0.85); put(st, box(0.7, 2.2, 3.3).rotateZ(a), px * 1.1, (py - cy) * 1.1 + cy, 0, 0.7);
-      put(gl, box(0.16, 2, 0.1).rotateZ(a), px * 0.94, (py - cy) * 0.94 + cy, 1.44); if (i % 3 === 0) put(gl, new THREE.TorusGeometry(0.62, 0.09, 5, 14), Math.cos(a) * R * 1.02, Math.sin(a) * R * 1.02 + cy, 1.46);
-    }
-    [[24, 1.4], [21, 1], [18, 0.6]].forEach(([W, h], i) => put(st, box(W * 2, 0.5, 5 + i * 1.6), 0, h - 1.05, 0.6 + i * 1.2, 0.7 + i * 0.12));
-    for (const s of [-1, 1]) {
-      const on = (deg: number, f = 1.12) => { const a = (deg * Math.PI) / 180; return V(s * Math.cos(a) * R * f, Math.sin(a) * R * f + cy, 0.8); };
-      bearer(st, V(s * 20.5, 0.2, 1.2), 14.5, [on(38), on(12)], -s * 0.5);
-      bearer(st, V(s * 26.5, 0, -0.6), 17.5, [on(56, 1.14), on(28, 1.2)], -s * 0.8);
-      bearer(st, V(s * 10.5, 0.2, 5.4), 7.2, [V(s * 12.2, 3.6, 2.2), V(s * 9.4, 4.3, 1.4)], s * 0.2); // 앞에서 밑동을 떠받친 이
-    }
-    const body = new THREE.Mesh(mergeGeometries(st)!, stone); body.castShadow = body.receiveShadow = true; g.add(body, new THREE.Mesh(mergeGeometries(gl)!, this.gold));
-    this.veil = new THREE.ShaderMaterial({
-      uniforms: { t: { value: 0 }, k: { value: 0.5 } }, side: THREE.DoubleSide,
-      vertexShader: 'varying vec2 q; void main() { q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: /* glsl */ `varying vec2 q; uniform float t, k;
-        void main() { float r = length(q) / 12.6, a = atan(q.y, q.x);
-          float s = sin(a * 5.0 + r * 9.0 - t * 0.5) + sin(a * 3.0 - r * 14.0 + t * 0.35) * 0.7, crack = smoothstep(0.16, 0.0, abs(s)) * smoothstep(0.05, 0.5, r);
-          vec3 c = mix(vec3(0.02, 0.012, 0.02), vec3(0.09, 0.035, 0.025), 1.0 - r) + crack * mix(vec3(1.1, 0.34, 0.08), vec3(0.24, 0.2, 0.16), k) * (0.45 + 0.35 * sin(t * 1.3 + r * 4.0));
-          c += smoothstep(0.82, 1.0, r) * vec3(0.5, 0.4, 0.24) * k; gl_FragColor = vec4(c, 1.0);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }`,
-    });
-    const veil = new THREE.Mesh(new THREE.CircleGeometry(12.6, 48), this.veil); veil.position.set(0, cy, -0.4); g.add(veil); g.position.set(x, y, z); this.group.add(g);
+    if (gate) { const G = skyGate(stone, this.gold); this.veil = G.veil; G.group.position.set(gate.pos.x * S, hf.at(gate.pos.x * S, gate.pos.y * S), gate.pos.y * S - 3); this.group.add(G.group); }
   }
 
   update(time: number, k: number): void {

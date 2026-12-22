@@ -12,13 +12,13 @@
  *
  * 상태는 BattleState.fw 하나에 모은다. 위의 것이 하나도 없는 작전은 아무것도 하지 않는다.
  */
-import { unitById } from '../data/registry';
+import { commanders, unitById } from '../data/registry';
 import { type BattleCtx, damageUnit, dist2 } from './combat';
 import { keyedBuff } from './fear';
 import { emit, sound } from './fx';
 import { josa } from './josa';
 import { radio } from './radio';
-import type { BattleState, FieldGate, FieldWorksState, MapPointDef, MissionDef, StatModifier, StrainDef, UnitState, Vec2, WindDef, WindRun } from './types';
+import type { BattleState, ColdDef, FieldGate, FieldWorksState, GiveBackDef, MapPointDef, MissionDef, StatModifier, StrainDef, UnitState, Vec2, WindDef, WindRun } from './types';
 
 /** 빛길 절반 너비 · 초당 회복(최대 체력 비율) · 적 이동 속도 */
 export const BEAM_HALF = 60;
@@ -102,6 +102,8 @@ export function updateFieldWorks(s: BattleState, ctx: BattleCtx): void {
   if (ctx.mission.winds?.length) updateWinds(s, ctx, ctx.mission.winds);
   updateBeams(s, ctx);
   if (ctx.mission.strain) updateStrain(s, ctx, ctx.mission.strain);
+  if (ctx.mission.cold) updateCold(s, ctx, ctx.mission.cold);
+  if (ctx.mission.giveBack) updateGiveBack(s, ctx, ctx.mission.giveBack);
   if (ctx.mission.daylight) fwOf(s).lit = ctx.mission.map.points.filter((p) => p.relic === 'mirror' && s.points[p.id]?.owner === 'player').length;
 }
 
@@ -129,6 +131,62 @@ function updateStrain(s: BattleState, ctx: BattleCtx, d: StrainDef): void {
     radio(s, '작전 본부', '문이 버티는 힘이 얼마 남지 않았습니다. 빼앗긴 자리부터 되찾으십시오.', 'warn');
   } else if (fw.hold > HOLD_WARN + 20) fw.holdWarned = false;
   if (fw.hold <= 0 && s.outcome === 'running') { s.outcome = 'defeat'; s.endReason = '문을 붙들지 못했습니다. 빛나는 자리를 더 많이 지켜야 합니다.'; }
+}
+
+/* ── 5.48 추위와 온기 ── */
+export const COLD_TICK = 0.5;
+export const COLD_KEY = 'coldPlain';
+export const THAW_KEY = 'thaw';
+/** 추위: 이동 -15% · 공격 간격 +15% / 온기: 우리는 초당 1% 회복, 적은 장갑 -3 */
+export const COLD_MODS: StatModifier[] = [{ stat: 'moveSpeed', op: 'mul', value: -0.15 }, { stat: 'attackCooldown', op: 'mul', value: 0.15 }];
+export const WARM_HEAL = 0.01;
+const THAW_MODS: StatModifier[] = [{ stat: 'armor', op: 'add', value: -3 }];
+let frostIds: Set<string> | null = null;
+/** 서리족은 추위를 타지 않는다 */
+const frostborn = (id: string): boolean => (frostIds ??= new Set(commanders.filter((c) => c.origin === '서리').flatMap((c) => c.units.map((u) => u.id)))).has(id);
+
+/** 지금 온기가 닿는 자리들 */
+export function warmSpots(s: BattleState, m: MissionDef): Array<{ pos: Vec2; r: number }> {
+  const c = m.cold; if (!c) return [];
+  const out = m.map.points.flatMap((p) => {
+    const r = p.kind === 'playerBase' ? c.base : s.points[p.id]?.owner !== 'player' ? 0 : p.relic === 'hearth' ? c.fire : p.relic === 'mirror' ? c.mirror ?? 0 : 0;
+    return r ? [{ pos: p.pos, r }] : [];
+  });
+  const cv = s.convoy && !s.convoy.gone ? s.units.find((u) => u.uid === s.convoy!.uid && u.hp > 0) : undefined;
+  if (cv) out.push({ pos: cv.pos, r: c.carrier });
+  return out;
+}
+
+function updateCold(s: BattleState, ctx: BattleCtx, _c: ColdDef): void {
+  const fw = fwOf(s);
+  if (s.time < (fw.coldAt ?? 0)) return;
+  fw.coldAt = s.time + COLD_TICK;
+  if ((fw.given ?? 0) >= 50) return; // 해가 반쯤 깨어나면 추위가 물러난다
+  const warm = warmSpots(s, ctx.mission);
+  for (const u of s.units) {
+    if (u.hp <= 0 || u.tunnelTo || u.controller === 'defense') continue;
+    const near = warm.some((w) => dist2(w.pos, u.pos) <= (w.r + u.radius) ** 2);
+    if (u.side === 'enemy') { if (near && !unitById.get(u.defId)?.tags.includes('boss')) keyedBuff(s, u, THAW_KEY, COLD_TICK + 0.3, THAW_MODS); continue; }
+    if (near) { if (u.hp < u.stats.maxHp) u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * WARM_HEAL * COLD_TICK); } else if (!frostborn(u.defId)) keyedBuff(s, u, COLD_KEY, COLD_TICK + 0.3, COLD_MODS);
+  }
+}
+
+/* ── 5.48 빛 돌려주기 ── */
+/** 아직 켜지 못한 거울탑 */
+export const darkMirrors = (s: BattleState, m: MissionDef): MapPointDef[] => (m.giveBack?.pointIds ?? []).filter((id) => s.points[id]?.owner !== 'player').flatMap((id) => m.map.points.find((p) => p.id === id) ?? []);
+
+function updateGiveBack(s: BattleState, ctx: BattleCtx, d: GiveBackDef): void {
+  if (s.objectiveCompletedAt[d.after] === undefined || s.outcome !== 'running') return;
+  const fw = fwOf(s), n = d.pointIds.length, on = n - darkMirrors(s, ctx.mission).length;
+  const was = fw.given ?? 0;
+  fw.given = Math.min(100, was + TICK * (fw.calm ? (100 - d.calmAt) / d.calmSeconds : (d.calmAt / d.seconds) * (on / n)));
+  while ((fw.givenSaid ?? 0) < d.said.length && fw.given >= d.said[fw.givenSaid ?? 0].at) { const l = d.said[fw.givenSaid ?? 0]; fw.givenSaid = (fw.givenSaid ?? 0) + 1; radio(s, l.who, l.text, l.tone ?? 'info'); }
+  if (fw.calm || fw.given < d.calmAt) return;
+  // 싸움이 멎는다: 식은 해의 조각들이 빛이 되어 돌아간다. 죽은 것이 아니므로 처치로 세지 않는다
+  fw.calm = true;
+  for (const u of s.units) if (u.side === 'enemy' && u.hp > 0) { emit(s, 'spark', u.pos, '#ffd98a', { count: 8, speed: 60, life: 1.6, size: 3 }); emit(s, 'ring', u.pos, '#ffe6b0', { life: 1, size: u.radius * 3 }); }
+  s.units = s.units.filter((u) => u.side !== 'enemy'); s.projectiles = s.projectiles.filter((p) => p.side !== 'enemy');
+  sound(s, 'captureWin'); s.flash = Math.max(s.flash, 0.5);
 }
 
 const walks = (u: UnitState) => u.hp > 0 && !u.tunnelTo && u.stats.moveSpeed > 0 && !unitById.get(u.defId)?.tags.includes('air');
@@ -206,7 +264,8 @@ export function beamsOf(s: BattleState, ctx: Pick<BattleCtx, 'mission' | 'pointD
     if (!side) continue;
     for (const id of a.links ?? []) {
       const b = ctx.pointDefs.get(id);
-      if (b && s.points[id]?.owner === side && !out.some((x) => x.a === b && x.b === a)) out.push({ a, b, side });
+      // 5.48 문·해 같은 큰 조형물에는 이어진 탑을 켠 쪽의 빛이 그대로 닿는다
+      if (b && (b.prop ? side === 'player' : s.points[id]?.owner === side) && !out.some((x) => x.a === b && x.b === a)) out.push({ a, b, side });
     }
   }
   return out;
@@ -321,6 +380,8 @@ export function fieldNotes(m: MissionDef): Array<{ name: string; desc: string }>
   if (m.daylight) out.push({ name: '도시의 빛', desc: `차지한 거울탑 하나마다 도시가 밝아지고, 모든 적이 받는 피해가 ${Math.round(m.daylight * 100)}%씩 늘어납니다. 탑을 빼앗기면 그만큼 다시 어두워집니다.` });
   if (m.map.points.some((p) => p.relic === 'record')) out.push(FIELD_TEXT.record);
   if (m.strain) out.push({ name: '문 붙들기', desc: `문 둘레의 빛나는 자리를 ${m.strain.need}곳 이상 차지하고 있으면 문의 힘이 차오르고, 모자라면 빠집니다. 0이 되면 집니다.${m.strain.bossNeed ? ` 보스가 나와 있는 동안에는 ${m.strain.bossNeed}곳이 필요합니다.` : ''} 네 곳을 다 지키면 더 빨리 찹니다.` });
+  if (m.cold) out.push({ name: '추위와 온기', desc: `해가 꺼진 땅은 몹시 춥습니다. 온기(${m.convoy ? '불씨를 든 기사 · ' : ''}기지${m.map.points.some((p) => p.relic === 'hearth') ? ' · 지핀 화톳불' : ''}${m.cold.mirror ? ' · 켠 거울탑' : ''} 둘레) 안에서는 내 병력이 초당 1% 회복하고 적의 장갑이 3 낮아집니다. 온기 밖에서는 내 병력의 이동과 공격이 15% 느려집니다. 서리족 병력은 추위를 타지 않습니다.` });
+  if (m.giveBack) out.push({ name: '빛 돌려주기', desc: `거울탑을 이어 문의 빛을 해에게 돌려보냅니다. 켜 둔 탑이 많을수록 빨리 차고, 모두 빼앗기면 멈춥니다. 적을 다 쓰러뜨리지 않아도 빛을 다 돌려주면 이깁니다.` });
   if (g.some((q) => q.kind === 'wall')) out.push(FIELD_TEXT.wall);
   if (m.winds?.length) out.push(FIELD_TEXT.wind);
   return out;

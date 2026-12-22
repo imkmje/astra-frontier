@@ -61,7 +61,7 @@ import { spawnUnit } from '../engine/spawn';
 import { CHAPTERS } from '../data/chapters';
 import { type AbyssResult, type BattleSummary, type FrontierResult, ConfirmExit, ResultScreen } from './ResultModal';
 import { EndingScreen } from './EndingScreen';
-import { ENDING_MISSION, PHASE2_ENDING_MISSION, PHASE3_ENDING_MISSION } from '../data/lore/ending';
+import { ENDING_MISSION, PHASE2_ENDING_MISSION, PHASE3_ENDING_MISSION, PHASE4_ENDING_MISSION } from '../data/lore/ending';
 import { fmtTime, SkillBar, TopBar } from './TopBar';
 import { Minimap } from './Minimap';
 import { SkillIcon } from './SkillIcon';
@@ -956,12 +956,12 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       {result && <ResultScreen summary={result.summary} levelUps={result.levelUps} mastery={result.mastery} onRetry={expedition || abyss || frontier ? undefined : onRetry} onDone={onExit}
         abyss={result.abyss ? { ...result.abyss, onContinue: onAbyssContinue, onEnd: onAbyssEnd } : undefined}
         frontier={result.frontier ? { ...result.frontier, onBack: onFrontierBack } : undefined}
-        onEnding={!endless && (mission.id === ENDING_MISSION || mission.id === PHASE2_ENDING_MISSION || mission.id === PHASE3_ENDING_MISSION) && result.summary.outcome === 'victory' ? () => setEnding(true) : undefined} ctx={{
+        onEnding={!endless && (mission.id === ENDING_MISSION || mission.id === PHASE2_ENDING_MISSION || mission.id === PHASE3_ENDING_MISSION || mission.id === PHASE4_ENDING_MISSION) && result.summary.outcome === 'victory' ? () => setEnding(true) : undefined} ctx={{
         missionName: mission.name, kicker: endless ? '상시 작전' : abyss ? `심연 등반 ${abyss.floor}층` : frontier ? (frontier.nodeId === BOSS_ID ? '개척 지도 거점' : '개척 지도') : `${(CHAPTERS[mission.chapter ?? 1]?.name ?? '').replace(' · ', ' ')}, 작전 ${mission.order}`,
         commander: { id: loadout.mainCommanderId, name: commanderById.get(loadout.mainCommanderId)?.name ?? '', color: themeColor },
       }} />}
 
-      {ending && <EndingScreen commanderId={loadout.mainCommanderId} phase={mission.id === PHASE3_ENDING_MISSION ? 3 : mission.id === PHASE2_ENDING_MISSION ? 2 : 1} onClose={() => setEnding(false)} />}
+      {ending && <EndingScreen commanderId={loadout.mainCommanderId} phase={mission.id === PHASE4_ENDING_MISSION ? 4 : mission.id === PHASE3_ENDING_MISSION ? 3 : mission.id === PHASE2_ENDING_MISSION ? 2 : 1} onClose={() => setEnding(false)} />}
       <UltCutIn state={s} />
     </div>
   );

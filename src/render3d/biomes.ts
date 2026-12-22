@@ -34,6 +34,8 @@ export interface BiomeDef {
   city?: boolean;
   /** 5.47 선주의 기록 회당과 문. 깨운 기록·문의 힘만큼 밝아진다 */
   hall?: boolean;
+  /** 5.48 검은 유리 벌판. 돌려준 빛만큼 해가 뜬다 */
+  plain?: boolean;
   /** 5.42 새 전장 꾸미기 (절벽·풀·나무·자원지). 있는 지형만 새 모습으로 그린다 */
   dress?: DressDef;
 }
@@ -109,6 +111,11 @@ export const BIOMES: Record<Biome, BiomeDef> = {
   deepgate: { ...BASE, hall: true, unitLift: 0.46, hdri: 'kiara_9_dusk', tex: ['large_floor_tiles_02', 'dark_rock', 'moon_dusted_01', 'concrete_pavers_02'], fog: 0x161c34, fogK: 0.75, sun: { color: 0xe6e6f2, k: 3.5, dir: [-90, 70, 76] }, hemi: { sky: 0x9aa6cc, ground: 0x34303a, k: 0.42 }, exposure: 0.9, env: 0.26, sand: -0.1, rock: -0.2, burn: 0, tint: [0.72, 0.74, 0.86], flora: { count: 0, color: 0x9fb8ff }, crystals: 0, trees: 0, rockTint: [0.5, 0.55, 0.74], dress: {
     rock: { cuts: 9, strata: 0.3, cracks: 0.5 }, rockTint: [0.7, 0.74, 0.9], cap: [0.15, 0.16, 0.22], capK: 0.5, soft: 0.2,
     trail: { tint: [1.28, 1.24, 1.16], slot: 3 }, motes: { color: 0xffe6b8, count: 170, size: 0.12, fall: -0.18, drift: 0.4 },
+  } },
+  // 5.48 검은 유리 벌판: 모래가 녹아 굳은 땅. 차고 어두운 밤이다가, 빛을 돌려줄수록 동이 튼다 (battle3d 의 dawn)
+  glassplain: { ...BASE, plain: true, unitLift: 0.5, hdri: 'kiara_9_dusk', tex: ['mud_cracked_dry_riverbed_002', 'dark_rock', 'moon_dusted_01', 'dark_rock_02'], fog: 0x14141f, fogK: 0.75, sun: { color: 0xaebcf0, k: 3.4, dir: [-90, 66, 70] }, hemi: { sky: 0x7a86b8, ground: 0x2a2226, k: 0.46 }, exposure: 0.92, env: 0.36, sand: -0.05, rock: -0.2, burn: 0, tint: [0.42, 0.4, 0.48], flora: { count: 0, color: 0xffb070 }, crystals: 0, trees: 0, rockTint: [0.4, 0.38, 0.46], glow: [0.5, 0.14, 0.03], dress: {
+    rock: { cuts: 11, strata: 0, cracks: 0.6 }, rockTint: [0.42, 0.38, 0.4], cap: [0.08, 0.07, 0.09], capK: 0.5, soft: 0.2,
+    trail: { tint: [1.5, 1.4, 1.3], slot: 3 }, motes: { color: 0xffc890, count: 170, size: 0.12, fall: -0.25, drift: 0.5 },
   } },
   // 군체 둥지: 그을린 땅, 보랏빛 식물, 붉은 안개
   hive: { ...BASE, unitLift: 0.26, fog: 0x8a7480, fogK: 1.25, sun: { color: 0xffd0c0, k: 3.8, dir: [-120, 55, 70] }, burn: 0.35, tint: [0.96, 0.88, 0.9], flora: { count: 34, color: 0xb46cff }, trees: 1.4, dress: {

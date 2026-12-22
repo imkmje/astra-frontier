@@ -272,3 +272,16 @@ export function buildHandhold(): TowerKit {
   const light = K.part(root, { l: [new THREE.CylinderGeometry(0.07, 0.07, 1.5, 8).translate(0, 0.75, 0), new THREE.OctahedronGeometry(0.2).translate(0, 1.65, 0)] }); light.position.y = 0.25;
   return { root, glow: K.glow, pose(o, t, run) { hands.forEach((g) => { g.rotation.z = mix(-0.75, 0.3, o); }); light.scale.set(mix(0.4, 1 + Math.sin(t * 2.2) * 0.08 * run, o), mix(0.12, 1, o), mix(0.4, 1, o)); } };
 }
+
+/** 5.48 화톳불 자리: 돌 화덕을 둘러싼 세 갈래 쇠다리가 벌어지고, 차지하면 불꽃이 솟는다 */
+export function buildHearth(): TowerKit {
+  const K = new Kit(), root = new THREE.Group(), b = plinth(7, 1);
+  K.steel.color.setHex(0x5c5658); K.dark.color.setHex(0x2a262c); K.trim.color.setHex(0xa8743c);
+  b.s.push(...Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * 6.2832; return new THREE.BoxGeometry(0.3, 0.3 + (i % 3) * 0.05, 0.24).rotateY(-a).translate(Math.cos(a) * 0.62, 0.42, Math.sin(a) * 0.62); }));
+  b.d.push(new THREE.CylinderGeometry(0.5, 0.56, 0.24, 9).translate(0, 0.36, 0)); K.part(root, b);
+  const legs = [0, 1, 2].map((i) => { const hub = new THREE.Group(); hub.rotation.y = (i / 3) * 6.2832; root.add(hub); const g = K.part(hub, { s: [beam(V(0, 0, 0), V(-0.18, 1.25, 0), 0.09, 0.14), beam(V(-0.18, 1.2, 0), V(0.1, 1.7, 0), 0.07, 0.11)], y: [new THREE.OctahedronGeometry(0.1).translate(0.12, 1.78, 0)] }); g.position.set(0.86, 0.24, 0); return g; });
+  const flame = new THREE.MeshStandardMaterial({ color: 0xffa040, emissive: 0xff8a2a, emissiveIntensity: 2.6, roughness: 0.6 });
+  const fire = new THREE.Group(); fire.position.y = 0.46; root.add(fire);
+  const tongues = [0, 1, 2, 3, 4].map((i) => { const h = i ? 0.62 + (i % 2) * 0.24 : 1.25, o = new THREE.Mesh(new THREE.ConeGeometry(i ? 0.13 : 0.24, h, 6).translate(0, h / 2, 0), flame), a = i * 1.571; fire.add(o); if (i) o.position.set(Math.cos(a) * 0.24, 0, Math.sin(a) * 0.24); return o; });
+  return { root, glow: K.glow, pose(o, t, run) { flame.emissiveIntensity = 0.2 + o * 2.6; legs.forEach((g) => { g.rotation.z = mix(0.42, -0.08, o); }); fire.scale.set(mix(0.35, 1, o), mix(0.12, 1, o), mix(0.35, 1, o)); tongues.forEach((g, i) => { g.scale.y = 1 + Math.sin(t * (7 + i * 1.7) + i * 2) * 0.2 * run; g.rotation.set(Math.sin(t * 3.1 + i) * 0.1 * run, t * 0.7 * run + i, Math.cos(t * 2.7 + i * 1.3) * 0.1 * run); }); } };
+}

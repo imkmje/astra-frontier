@@ -5,7 +5,7 @@ import { missions } from '../src/data/registry';
 import { BIOMES } from '../src/render3d/biomes';
 import { Heightfield, S } from '../src/render3d/terrain3d';
 import { FieldDress } from '../src/render3d/field/dress';
-import { buildExtractor, buildRadar, buildRelay, buildTurretControl, buildMirror, buildBridgeControl, buildRecord, buildHandhold } from '../src/render3d/field/towers';
+import { buildExtractor, buildRadar, buildRelay, buildTurretControl, buildMirror, buildBridgeControl, buildRecord, buildHandhold, buildHearth } from '../src/render3d/field/towers';
 import { bareTreeGeo, capGeo, pineGeo, spireGeo } from '../src/render3d/field/growth';
 import { carveRock } from '../src/render3d/field/rocks';
 import { buildAlloyNode, buildEtherNode } from '../src/render3d/field/nodes';
@@ -30,13 +30,13 @@ describe('5.42 새 전장', () => {
       }
       for (const p of m.map.terrain.blockers) {
         const cx = p.reduce((s, v) => s + v.x, 0) / p.length, cy = p.reduce((s, v) => s + v.y, 0) / p.length;
-        if (inside(cx, cy, p) && !hf.city && !hf.hall) expect(hf.at(cx * S, cy * S)).toBeGreaterThan(3);
+        if (inside(cx, cy, p) && !hf.city && !hf.hall && !hf.plain) expect(hf.at(cx * S, cy * S)).toBeGreaterThan(3);
       }
-      if (hf.city || hf.hall) { // 거울 도시는 언덕 대신 막힌 곳마다 집이 선다: 위에서 내려다본 높이로 잰다
+      if (hf.city || hf.hall || hf.plain) { // 거울 도시는 언덕 대신 막힌 곳마다 집이 선다: 위에서 내려다본 높이로 잰다
         const g = new FieldDress(BIOMES[m.map.terrain.biome!].dress!, m, hf, new THREE.Texture(), { grass: 0, rock: 0, motes: 0 }).group; g.updateMatrixWorld(true);
         for (const p of m.map.terrain.blockers) {
           const cx = p.reduce((s, v) => s + v.x, 0) / p.length, cy = p.reduce((s, v) => s + v.y, 0) / p.length; let top = -9;
-          for (const dx of [-25, 0, 25]) for (let dy = -25; dy <= 25; dy += hf.hall ? 4 : 25) if (inside(cx + dx, cy + dy, p)) top = Math.max(top, new THREE.Raycaster(new THREE.Vector3((cx + dx) * S, 60, (cy + dy) * S), new THREE.Vector3(0, -1, 0)).intersectObject(g, true)[0]?.point.y ?? -9);
+          for (const dx of [-25, 0, 25]) for (let dy = -25; dy <= 25; dy += hf.hall ? 4 : hf.plain ? 6 : 25) if (inside(cx + dx, cy + dy, p)) top = Math.max(top, new THREE.Raycaster(new THREE.Vector3((cx + dx) * S, 60, (cy + dy) * S), new THREE.Vector3(0, -1, 0)).intersectObject(g, true)[0]?.point.y ?? -9);
           expect(top).toBeGreaterThan(3);
         }
       }
@@ -65,7 +65,7 @@ describe('5.42 새 전장', () => {
   }
 
   it('신호탑·점령 시설: 차지하면 솟고, 접힌 모습과 펼친 모습이 뚜렷이 다르며 터를 벗어나지 않는다', () => {
-    for (const f of [buildRelay, buildExtractor, buildTurretControl, buildRadar, () => buildMirror(1), buildBridgeControl, buildRecord, buildHandhold]) {
+    for (const f of [buildRelay, buildExtractor, buildTurretControl, buildRadar, () => buildMirror(1), buildBridgeControl, buildRecord, buildHandhold, buildHearth]) {
       const k = f(), box = (o: number) => { k.pose(o, 3, o); k.root.updateMatrixWorld(true); return new THREE.Box3().setFromObject(k.root); };
       const shut = box(0), open = box(1);
       for (const b of [shut, open]) {

@@ -29,6 +29,8 @@ export const RELICS: Record<RelicKind, RelicSpec> = {
     desc: '선주의 기록을 담은 돌. 처음 차지하면 선주의 메아리가 우리 편으로 나옵니다.' },
   handhold: { name: '붙드는 자리', short: '붙드는 자리', color: '#ffd9a0',
     desc: '문을 함께 붙드는 자리입니다. 많이 지킬수록 문이 버티는 힘이 차고, 모자라면 빠집니다.' },
+  hearth: { name: '화톳불 자리', short: '화톳불', color: '#ffb35a',
+    desc: '차지하면 해의 불씨를 옮겨 붙여 둘레를 덥힙니다. 온기 안에서는 내 병력이 회복하고 적의 장갑이 낮아집니다.' },
 };
 
 export const RELIC_BUFF_KEY = 'relicExtractor';
@@ -63,7 +65,7 @@ export function updateRelics(s: BattleState, ctx: BattleCtx): void {
   if (!list.length) return;
   if (!s.relicOwner) {
     s.relicOwner = {};
-    if (!list.every((p) => p.relic === 'handhold' || p.relic === 'record')) radio(s, '작전 본부', `전장에 중립 시설이 있습니다: ${[...new Set(list.map((p) => RELICS[p.relic].name))].join(', ')}. 병력을 세워 점령하면 힘을 빌릴 수 있고, 적이 차지하면 적이 그 힘을 씁니다.`, 'info');
+    if (!list.every((p) => ['handhold', 'record', 'hearth'].includes(p.relic))) radio(s, '작전 본부', `전장에 중립 시설이 있습니다: ${[...new Set(list.map((p) => RELICS[p.relic].name))].join(', ')}. 병력을 세워 점령하면 힘을 빌릴 수 있고, 적이 차지하면 적이 그 힘을 씁니다.`, 'info');
   }
   for (const p of list) {
     const owner = s.points[p.id]?.owner ?? null;
@@ -73,7 +75,7 @@ export function updateRelics(s: BattleState, ctx: BattleCtx): void {
       seen[p.id] = owner;
       const R = RELICS[p.relic];
       if (owner === 'player') radio(s, R.name, `확보했습니다. ${R.desc}`, 'good');
-      else if (owner === 'enemy') radio(s, R.name, p.relic === 'handhold' ? '적이 자리를 차지했습니다. 되찾아야 문의 무게를 다시 나눌 수 있습니다.' : p.relic === 'record' ? '적이 기록석을 덮으려 합니다. 되찾으십시오.' : p.relic === 'bridgeControl' ? '적에게 넘어갔습니다. 되찾으면 다리를 다시 이을 수 있습니다.' : `적에게 넘어갔습니다. 이제 적이 이 시설의 힘을 씁니다. 되찾으십시오.`, 'warn');
+      else if (owner === 'enemy') radio(s, R.name, p.relic === 'handhold' ? '적이 자리를 차지했습니다. 되찾아야 문의 무게를 다시 나눌 수 있습니다.' : p.relic === 'hearth' ? '화톳불이 꺼졌습니다. 되찾으면 다시 지필 수 있습니다.' : p.relic === 'record' ? '적이 기록석을 덮으려 합니다. 되찾으십시오.' : p.relic === 'bridgeControl' ? '적에게 넘어갔습니다. 되찾으면 다리를 다시 이을 수 있습니다.' : `적에게 넘어갔습니다. 이제 적이 이 시설의 힘을 씁니다. 되찾으십시오.`, 'warn');
       else if (was === 'player') radio(s, R.name, '빼앗기고 있습니다. 시설의 힘이 끊겼습니다.', 'warn');
     }
     if (!owner) continue;

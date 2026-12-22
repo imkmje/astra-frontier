@@ -1141,6 +1141,14 @@ export interface FieldWorksState {
   need?: number;
   /** 버티는 힘이 30 아래로 떨어진 경고를 했는가 */
   holdWarned?: boolean;
+  /** 5.48 다음에 추위를 살필 시각 (cold 작전) */
+  coldAt?: number;
+  /** 5.48 돌려준 빛 0~100 (giveBack 작전) */
+  given?: number;
+  /** 5.48 이미 한 말의 수 */
+  givenSaid?: number;
+  /** 5.48 싸움이 멎었는가: 적이 모두 물러나고 새 공세도 없다 */
+  calm?: boolean;
 }
 /**
  * 5.47 문 붙들기: 'handhold' 자리를 need 곳 이상 차지하고 있으면 문의 힘이 차고, 모자라면 모자란 곳마다 빠진다. 0 이 되면 진다.
@@ -1148,12 +1156,20 @@ export interface FieldWorksState {
  */
 export interface StrainDef { after: Id; need: number; bossNeed?: number; start: number; fall: number; rise: number }
 
-export type Biome = 'dust' | 'steppe' | 'canyon' | 'crystal' | 'hive' | 'shadow' | 'ash' | 'ice' | 'jungle' | 'volcano' | 'corridor' | 'suncity' | 'deepgate';
+/** 5.48 추위: 온기(기지·불씨지기·지핀 화톳불·켠 거울탑) 밖의 우리 병력은 느려진다. 숫자는 온기가 닿는 거리 */
+export interface ColdDef { base: number; carrier: number; fire: number; mirror?: number }
+/**
+ * 5.48 빛 돌려주기: after 목표를 이룬 뒤부터 pointIds 의 거울탑을 많이 켜 둘수록 빨리 찬다. 다 켜 두면 seconds 초에 calmAt 까지 찬다.
+ * calmAt(%)에 닿으면 싸움이 멎고, 남은 빛은 calmSeconds 초 동안 저절로 찬다. 100 이 되면 'giveBack' 목표 달성.
+ */
+export interface GiveBackDef { after: Id; pointIds: Id[]; seconds: number; calmAt: number; calmSeconds: number; said: Array<{ at: number; who: string; text: string; tone?: RadioLine['tone'] }> }
+
+export type Biome = 'dust' | 'steppe' | 'canyon' | 'crystal' | 'hive' | 'shadow' | 'ash' | 'ice' | 'jungle' | 'volcano' | 'corridor' | 'suncity' | 'deepgate' | 'glassplain';
 
 export type MapPointKind = 'playerBase' | 'spawn' | 'relay' | 'etherNode' | 'alloyNode' | 'core' | 'defenseLine' | 'waypoint' | 'relic';
 /** 4.81 점령형 중립 시설: 고대 에테르 추출기 · 자동 포탑 제어소 · 궤도 레이더 */
 /** 5.44 거울탑(links 로 이은 탑끼리 빛길) · 다리 장치 · 5.47 기록석(이야기와 지원군) · 붙드는 자리(strain) */
-export type RelicKind = 'extractor' | 'turretControl' | 'radar' | 'mirror' | 'bridgeControl' | 'record' | 'handhold';
+export type RelicKind = 'extractor' | 'turretControl' | 'radar' | 'mirror' | 'bridgeControl' | 'record' | 'handhold' | 'hearth';
 
 export interface MapPointDef {
   id: Id;
@@ -1209,6 +1225,8 @@ export type ObjectiveDef =
   | { id: Id; type: 'protect'; pointId: Id; label: string /* 실패 조건: 지점 파괴 */ }
   /** (4.14) 호송: 미션의 수송대(convoy)가 경로 끝에 닿으면 달성. 수송대가 부서지면 패배 */
   | { id: Id; type: 'escort'; label: string }
+  /** 5.48 빛 돌려주기: 돌려준 빛(giveBack)이 다 차면 달성 */
+  | { id: Id; type: 'giveBack'; pointId?: Id; label: string }
   /** 5.4 외전 열차 강도: 떨어진 보급 상자를 주워 모은 양이 amount 에 닿으면 달성 */
   | { id: Id; type: 'haul'; amount: number; label: string }
   /**
@@ -1353,7 +1371,8 @@ export interface MissionDef {
    * 가까이(halt) 적이 있으면 멈춰 서고, 곁에 내 병력이 없어도 기다린다 → 함께 가며 길을 열어 줘야 한다. 선택·명령할 수 없다.
    */
   convoy?: { unitId: Id; pathId: Id; speed: number; halt?: number;
-    /** 12장 피난: 목적지에 닿으면 수송대가 전장을 떠난다 (그 뒤로는 부서질 걱정이 없다) */ leaveOnArrive?: boolean };
+    /** 12장 피난: 목적지에 닿으면 수송대가 전장을 떠난다 (그 뒤로는 부서질 걱정이 없다) */ leaveOnArrive?: boolean;
+    /** 5.48 수송대가 아닌 것을 데려갈 때 쓰는 말 */ words?: { name: string; lost: string; arrived: string } };
   /** (4.13) 중간 보급: 정한 때(시각 또는 목표 달성 후 N초)에 자원을 한 번 받는다. 긴 작전용 */
   supplies?: Array<{ id: Id; trigger: WaveTrigger; alloy?: number; ether?: number; label: string }>;
   /**
@@ -1384,6 +1403,10 @@ export interface MissionDef {
   daylight?: number;
   /** 5.47 문 붙들기 */
   strain?: StrainDef;
+  /** 5.48 추위 */
+  cold?: ColdDef;
+  /** 5.48 빛 돌려주기 */
+  giveBack?: GiveBackDef;
   /** 5.11 땅속 길 (engine/phase3Rules.ts) */
   tunnels?: TunnelDef[];
   /** 5.11 무너지는 굴 */

@@ -18,7 +18,7 @@ for (const [path, mod] of Object.entries(enemyFiles)) {
 }
 
 const TYPE_LABEL: Partial<Record<ObjectiveDef['type'], string>> = {
-  holdOut: '버티기', protect: '방어', intercept: '요격', escort: '호송', escape: '철수', chase: '추격',
+  holdOut: '버티기', giveBack: '빛 돌려주기', protect: '방어', intercept: '요격', escort: '호송', escape: '철수', chase: '추격',
   bossRush: '보스 연전', haul: '수거', destroy: '파괴', capture: '점령',
 };
 

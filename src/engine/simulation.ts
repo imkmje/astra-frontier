@@ -574,6 +574,7 @@ const allWaves = (s: BattleState, ctx: BattleCtx): WaveDef[] =>
 const scheduleOf = (s: BattleState, w: WaveDef) => (w.allied ? waveSchedule(w) : waveSchedule(w, s.waveMods?.count ?? 1, !!s.marked));
 
 function updateWaves(s: BattleState, ctx: BattleCtx): void {
+  if (s.fw?.calm) return; // 5.48 싸움이 멎었다
   if (ctx.mission.endless) planEndless(s, ctx);
   for (const w of allWaves(s, ctx)) {
     if (w.allied) { updateAlliedWave(s, ctx, w); continue; }
@@ -692,7 +693,7 @@ function updateConvoy(s: BattleState, ctx: BattleCtx, dt: number): void {
   const u = s.units.find((x) => x.uid === s.convoy!.uid);
   if (!u || u.hp <= 0) {
     s.outcome = 'defeat';
-    s.endReason = '수송대가 파괴되었습니다';
+    s.endReason = ctx.mission.convoy?.words?.lost ?? '수송대가 파괴되었습니다';
     return;
   }
   if (s.convoy.arrived) { u.vel.x = 0; u.vel.y = 0; return; }
@@ -710,7 +711,7 @@ function updateConvoy(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (s.convoy.index + 1 < path.points.length) s.convoy.index++;
     else {
       s.convoy.arrived = true;
-      radio(s, '관제', '수송대가 목적지에 닿았습니다!', 'info');
+      radio(s, '관제', ctx.mission.convoy?.words?.arrived ?? '수송대가 목적지에 닿았습니다!', 'info');
       if (cv.leaveOnArrive) {
         // 12장 피난: 목적지 안으로 들어가 전장을 떠난다
         s.convoy.gone = true;

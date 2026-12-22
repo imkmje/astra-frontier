@@ -8,7 +8,7 @@
  * - 글로우/그라데이션은 스프라이트로 캐시하고 'lighter' 합성으로 겹친다. shadowBlur/filter 미사용.
  * - 색 문자열 파싱 결과와 레일 Path2D 도 캐시. 프레임 중 객체 할당을 최소화한다.
  */
-import { BEAM_HALF, WIND_SWEEP, beamsOf, shelterOutline, shelterShapes, windDir, windFront } from './fieldWorks';
+import { BEAM_HALF, WIND_SWEEP, beamsOf, shelterOutline, warmSpots, shelterShapes, windDir, windFront } from './fieldWorks';
 import { layerOfDef } from './janu';
 import { masteredMechanic } from '../data/mastery';
 import { scaleMechanic } from './areaScale';
@@ -1541,7 +1541,7 @@ function drawUnitDecals(ctx: CanvasRenderingContext2D, s: BattleState, sel: Read
       ctx.globalAlpha = 1;
       continue;
     }
-    if (u.controller === 'defense' && !u.husk && visible(u.pos.x, u.pos.y, 60)) {
+    if (u.controller === 'defense' && !u.husk && u.uid !== s.convoy?.uid && visible(u.pos.x, u.pos.y, 60)) {
       // 방어 시설 (케흐트 허물은 받침 없이 땅에 그대로 놓인다): 네모난 콘크리트 받침
       const r = u.radius + 6;
       ctx.globalAlpha = 0.9; ctx.fillStyle = '#33312b'; ctx.fillRect(u.pos.x - r, u.pos.y - r, r * 2, r * 2);
@@ -1742,7 +1742,7 @@ export function renderGroundLayer(
   ctx.setTransform(cw / rect.w, 0, 0, ch / rect.h, -rect.x * cw / rect.w, -rect.y * ch / rect.h);
 
   const mc = getCache(mission);
-  if (mission.map.paths.length > 0) drawRails(ctx, mc);
+  if (mission.map.paths.length > 0 && mission.map.terrain.biome !== 'glassplain') drawRails(ctx, mc);
   ctx.lineJoin = 'round';
   for (const p of mission.map.points) drawPoint(ctx, p, state.points[p.id], mission);
   drawObjectiveMarker(ctx, mission, state, realTime);
@@ -1817,6 +1817,13 @@ function drawFieldWorks(ctx: CanvasRenderingContext2D, mission: MissionDef, stat
   if (!state.fw) return;
   const m = mission.map;
   ctx.save();
+  // 5.48 온기가 닿는 자리: 금빛으로 번지는 땅과 가는 테두리
+  if (mission.cold && (state.fw.given ?? 0) < 50) for (const w of warmSpots(state, mission)) {
+    const g = ctx.createRadialGradient(w.pos.x, w.pos.y, w.r * 0.2, w.pos.x, w.pos.y, w.r);
+    g.addColorStop(0, 'rgba(255,170,80,0.26)'); g.addColorStop(0.75, 'rgba(255,150,60,0.13)'); g.addColorStop(1, 'rgba(255,140,50,0.02)');
+    ctx.globalAlpha = 0.9 + 0.1 * Math.sin(t * 1.6 + w.pos.x); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(w.pos.x, w.pos.y, w.r, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.5; ctx.strokeStyle = '#ffc27a'; ctx.lineWidth = px(1.8); ctx.setLineDash([14, 12]); ctx.beginPath(); ctx.arc(w.pos.x, w.pos.y, w.r, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+  }
   for (const b of beamsOf(state, { mission, pointDefs: pointsOf(mission) })) {
     const mine = b.side === 'player', rgb = mine ? '255,230,160' : '255,90,70', L = Math.hypot(b.b.pos.x - b.a.pos.x, b.b.pos.y - b.a.pos.y);
     ctx.save(); ctx.translate(b.a.pos.x, b.a.pos.y); ctx.rotate(Math.atan2(b.b.pos.y - b.a.pos.y, b.b.pos.x - b.a.pos.x));

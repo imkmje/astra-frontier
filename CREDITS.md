@@ -23,6 +23,7 @@
 | tex/mud_cracked_dry_03, rock_boulder_dry, aerial_sand, dry_mud_field_001, rocky_terrain_02, rock_ground, aerial_grass_rock, gravel_road, red_laterite_soil_stones, sandstone_cracks, red_dirt_mud_01, brown_mud_rocks_01, dark_rock, dark_rock_02, rocky_trail (마른 호수·초원·붉은 협곡·검은 바위 협곡 지형 재질, 1k 를 다시 압축) | Poly Haven | CC0 | https://polyhaven.com/textures |
 | tex/concrete_pavers_02, floor_pavement (하늘문 회랑·거울 도시 돌바닥, 1k 를 다시 압축) | Poly Haven | CC0 | https://polyhaven.com/textures |
 | tex/large_floor_tiles_02 (회랑 깊은 곳 돌바닥, 1k 를 다시 압축) | Poly Haven | CC0 | https://polyhaven.com/textures |
+| tex/mud_cracked_dry_riverbed_002 (검은 유리 벌판 바닥, 1k 를 다시 압축) | Poly Haven | CC0 | https://polyhaven.com/textures |
 | hdri/horn-koppe_snow, mossy_forest, kiara_9_dusk, industrial_sunset_02, kloofendal_misty_morning, mpumalanga_veld (지도별 하늘 빛, 1k) | Poly Haven | CC0 | https://polyhaven.com/hdris |
 | mechs/leela, mike, george (보행 기계 모델·동작, 'Animated Mech Pack' Flat Colors glTF) | Quaternius | CC0 | https://quaternius.com/packs/animatedmech.html |
 | humans/ual.bin (영웅 사람형 몸·동작: 'Universal Animation Library' 1·2 의 마네킹 몸을 줄이고 필요한 자세만 구움, scripts/models/bakeHumans.mjs) | Quaternius | CC0 | https://quaternius.com/packs/universalanimationlibrary.html |

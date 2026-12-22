@@ -87,6 +87,33 @@ function stubGeo(kind: number): THREE.BufferGeometry {
   return mergeGeometries(list)!;
 }
 
+/** 꺼진 해의 층계 제단: 거울 기둥이 둘러서고, 부러진 고리가 걸려 있다 */
+function altarGeo(stone: THREE.Material, glass: THREE.Material): THREE.Group {
+  const g = new THREE.Group(), parts: THREE.BufferGeometry[] = [];
+  [[11, 0.35], [9, 0.7], [7, 1.05]].forEach(([R, h], i) => put(parts, new THREE.CylinderGeometry(R, R + 0.3, 0.4, 40), 0, h - 0.15, 0, 0.8 + i * 0.12));
+  for (let i = 0; i < 10; i++) { // 해를 둘러선 거울 기둥 (남쪽은 비운다)
+    const a = (i / 10) * Math.PI * 2; if (Math.sin(a) > 0.75) continue;
+    const cx = Math.cos(a) * 9.6, cz = Math.sin(a) * 9.6, H = i % 3 === 1 ? 2.2 : 4.2;
+    put(parts, new THREE.CylinderGeometry(0.42, 0.55, H, 10), cx, H / 2 + 0.4, cz, 1); put(parts, box(1.3, 0.3, 1.3), cx, H + 0.5, cz, 1.15);
+  }
+  const base = new THREE.Mesh(mergeGeometries(parts)!, stone); base.castShadow = base.receiveShadow = true; g.add(base);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(6.1, 0.16, 8, 72, Math.PI * 1.55), glass); ring.rotation.set(Math.PI / 2 - 0.35, 0.25, 0.8); ring.position.y = 7.4; ring.castShadow = true; g.add(ring);
+  return g;
+}
+
+/** 꺼진 해: 식은 껍질 조각을 두른 불덩어리(반지름 4). 갈라진 틈으로만 불씨가 비친다. bits 는 깨어날 때 벗겨지는 껍질의 처음 자리 */
+export function sunOrb(core: THREE.Material, skin: THREE.Material): { orb: THREE.Group; shell: THREE.InstancedMesh; bits: THREE.Matrix4[] } {
+  const orb = new THREE.Group();
+  orb.add(new THREE.Mesh(new THREE.SphereGeometry(4.05, 32, 20), core));
+  const shell = skin.clone() as THREE.MeshStandardMaterial; shell.color = new THREE.Color(0x3a3230); shell.roughness = 0.95;
+  const r = fieldRng(9), piece = carveRock(12, { cuts: 9, strata: 0, cracks: 0.7 }, 3, 'boulder'), list: THREE.Matrix4[] = [], N = 70;
+  for (let i = 0; i < N; i++) { // 식은 껍질 조각을 구면에 고르게 붙인다
+    const v = 1 - ((i + 0.5) / N) * 2, a = i * 2.39996, q = Math.sqrt(1 - v * v), n = new THREE.Vector3(Math.cos(a) * q, v, Math.sin(a) * q), s = 0.92 + r() * 0.24;
+    list.push(new THREE.Matrix4().compose(n.clone().multiplyScalar(3.95), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n), new THREE.Vector3(s, 0.42, s)));
+  }
+  const im = instanced(piece, shell, list); orb.add(im); return { orb, shell: im, bits: list };
+}
+
 export class City {
   readonly group = new THREE.Group();
   private readonly glass = new THREE.MeshStandardMaterial({ color: 0xc9a45a, roughness: 0.16, metalness: 0.95, emissive: 0xffc25a, emissiveIntensity: 0, flatShading: true });
@@ -140,30 +167,7 @@ export class City {
       const far = i > 3, g = houseGeo(i % 4, far); this.group.add(instanced(g.stone, stone, l, !far));
       if (g.glass) this.group.add(instanced(g.glass, this.glass, l, !far)); if (g.lamp) this.group.add(instanced(g.lamp, this.lamp, l, false));
     });
-    for (const p of mission.map.points) if (p.prop === 'deadSun') this.sun(p.pos.x * S, hf.at(p.pos.x * S, p.pos.y * S), p.pos.y * S, stone, skin);
-  }
-
-  /** 꺼진 해: 층계 제단 위에 떠 있는 식은 덩어리. 갈라진 틈으로만 불씨가 비친다 */
-  private sun(x: number, y: number, z: number, stone: THREE.Material, skin: THREE.Material): void {
-    const g = new THREE.Group(), parts: THREE.BufferGeometry[] = [];
-    [[11, 0.35], [9, 0.7], [7, 1.05]].forEach(([R, h], i) => put(parts, new THREE.CylinderGeometry(R, R + 0.3, 0.4, 40), 0, h - 0.15, 0, 0.8 + i * 0.12));
-    for (let i = 0; i < 10; i++) { // 해를 둘러선 거울 기둥 (남쪽은 비운다)
-      const a = (i / 10) * Math.PI * 2; if (Math.sin(a) > 0.75) continue;
-      const cx = Math.cos(a) * 9.6, cz = Math.sin(a) * 9.6, H = i % 3 === 1 ? 2.2 : 4.2;
-      put(parts, new THREE.CylinderGeometry(0.42, 0.55, H, 10), cx, H / 2 + 0.4, cz, 1); put(parts, box(1.3, 0.3, 1.3), cx, H + 0.5, cz, 1.15);
-    }
-    const base = new THREE.Mesh(mergeGeometries(parts)!, stone); base.castShadow = base.receiveShadow = true; g.add(base);
-    const orb = new THREE.Group(); orb.position.y = 7.4;
-    orb.add(new THREE.Mesh(new THREE.SphereGeometry(4.05, 32, 20), this.core));
-    const shell = skin.clone() as THREE.MeshStandardMaterial; shell.color = new THREE.Color(0x3a3230); shell.roughness = 0.95;
-    const r = fieldRng(9), piece = carveRock(12, { cuts: 9, strata: 0, cracks: 0.7 }, 3, 'boulder'), list: THREE.Matrix4[] = [], N = 70;
-    for (let i = 0; i < N; i++) { // 식은 껍질 조각을 구면에 고르게 붙인다
-      const v = 1 - ((i + 0.5) / N) * 2, a = i * 2.39996, q = Math.sqrt(1 - v * v), n = new THREE.Vector3(Math.cos(a) * q, v, Math.sin(a) * q), s = 0.92 + r() * 0.24;
-      list.push(new THREE.Matrix4().compose(n.clone().multiplyScalar(3.95), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), n), new THREE.Vector3(s, 0.42, s)));
-    }
-    orb.add(instanced(piece, shell, list)); g.add(orb); this.suns.push(orb);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(6.1, 0.16, 8, 72, Math.PI * 1.55), this.glass); ring.rotation.set(Math.PI / 2 - 0.35, 0.25, 0.8); ring.position.y = 7.4; ring.castShadow = true; g.add(ring);
-    g.position.set(x, y, z); this.group.add(g);
+    for (const p of mission.map.points) if (p.prop === 'deadSun') { const g = new THREE.Group(); g.add(altarGeo(stone, this.glass)); const o = sunOrb(this.core, skin).orb; o.position.y = 7.4; g.add(o); this.suns.push(o); g.position.set(p.pos.x * S, hf.at(p.pos.x * S, p.pos.y * S), p.pos.y * S); this.group.add(g); }
   }
 
   /** k: 켠 거울탑 비율 0~1 */

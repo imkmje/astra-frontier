@@ -36,6 +36,14 @@ export function lastKnight(ph: number): THREE.Group {
   return g;
 }
 
+/** 5.48 불씨를 든 기사: 왼손 위에 해의 불씨가 떠 있다 */
+export function emberKnight(ph: number): THREE.Group {
+  const g = lastKnight(ph), hot = keep(glowMat(0xffc060, 3.4)), gold = keep(new THREE.MeshStandardMaterial({ color: 0xc89a4a, roughness: 0.35, metalness: 0.85, flatShading: true }));
+  const o = new THREE.Group(); o.position.set(0.1, 2.62, 0);
+  o.add(lit(new THREE.IcosahedronGeometry(0.2, 1), hot, 0, 0, 0), mesh(new THREE.TorusGeometry(0.34, 0.022, 6, 32).rotateX(1.2), gold, 0, 0, 0), mesh(new THREE.TorusGeometry(0.42, 0.016, 6, 32).rotateX(-0.9).rotateZ(0.5), gold, 0, 0, 0)); g.add(o);
+  return g;
+}
+
 /** 등불 수레: 여섯 바퀴 위에 거울 꽃잎이 감싼 커다란 등불 */
 export function lanternCart(): THREE.Group {
   const g = new THREE.Group();

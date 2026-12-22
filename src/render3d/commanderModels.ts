@@ -9,7 +9,7 @@ import { BATTERY_MODELS } from './batteryModels';
 import { AGWI_MODELS } from './agwiModels';
 import { wardenModel } from './wardenModel';
 import { coldHusk, coldMote, firstEcho, sunHand } from './coldsunModels';
-import { hollowArcher, hollowGuard, hollowRider, lanternCart, lastKnight } from './hollowModels';
+import { hollowArcher, hollowGuard, hollowRider, emberKnight, lanternCart, lastKnight } from './hollowModels';
 import { DEEP_MODELS } from './deepModels';
 import { FIELD_MODELS } from './fieldModels';
 import { lnxDrone, lnxExo, lnxLancer, lnxSuit } from './suitModel';
@@ -4325,7 +4325,7 @@ export const COMMANDER_MODELS: Record<string, Build> = {
   ...AGWI_MODELS,
   en_warden: wardenModel,
   en_hollowGuard: hollowGuard, en_hollowArcher: hollowArcher, en_hollowRider: hollowRider, en_lastKnight: lastKnight,
-  cv_lantern: () => lanternCart(),
+  cv_lantern: () => lanternCart(), cv_ember: emberKnight, fp_orden: lastKnight,
   en_coldMote: coldMote, en_coldHusk: coldHusk, en_sunHand: sunHand, fp_echo: firstEcho,
   ...DEEP_MODELS,
   ...FIELD_MODELS,

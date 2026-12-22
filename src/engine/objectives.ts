@@ -14,6 +14,7 @@ import { emit, sound } from './fx';
 import { bossRushInfo, chaseInfo, goalDone, heroRequired } from './goals';
 import { relicEtherPerSecond } from './relics';
 import { refreshUnitStats, resolveGlobal } from './stats';
+import { darkMirrors } from './fieldWorks';
 import type { BattleState, BattleUpgradeDef, BonusObjectiveDef, Id, ObjectiveDef, ResourceCost } from './types';
 
 const CAPTURABLE = new Set(['relay', 'etherNode', 'alloyNode', 'relic']);
@@ -85,6 +86,7 @@ function objectiveDone(s: BattleState, ob: ObjectiveDef): boolean {
     case 'intercept': return interceptCleared(s, ob);
     case 'protect': return false;
     case 'escort': return !!s.convoy?.arrived;
+    case 'giveBack': return (s.fw?.given ?? 0) >= 100;
     case 'haul': return (s.haul ?? 0) >= ob.amount;
     case 'escape': case 'chase': case 'bossRush': return goalDone(s, ob);
   }
@@ -155,6 +157,10 @@ function baseStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus | null {
       const left = Math.max(0, ob.duration - (s.time - s.objectiveStartedAt));
       return { ...base, progress: 1 - left / ob.duration, detail: `남은 ${Math.ceil(left)}초`, pointId: ob.pointId ?? null };
     }
+    case 'giveBack': {
+      const v = s.fw?.given ?? 0, dark = darkMirrors(s, ctx.mission), n = ctx.mission.giveBack?.pointIds.length ?? 1;
+      return { ...base, progress: v / 100, pin: true, warn: !s.fw?.calm && dark.length === n, pointId: dark[0]?.id ?? ob.pointId ?? null, detail: s.fw?.calm ? `돌려준 빛 ${Math.floor(v)}% · 해가 깨어나는 중` : `돌려준 빛 ${Math.floor(v)}% · 켠 거울탑 ${n - dark.length}/${n}` };
+    }
     case 'destroy': {
       const st = s.points[ob.pointId];
       const max = ctx.pointDefs.get(ob.pointId)?.hp ?? 1;
@@ -221,7 +227,7 @@ function baseStatus(s: BattleState, ctx: BattleCtx): ObjectiveStatus | null {
       const legs = path ? path.points.length - 1 : 1;
       const done = c?.arrived ? legs : Math.max(0, (c?.index ?? 1) - 1);
       const unit = c ? s.units.find((u) => u.uid === c.uid) : undefined;
-      const hp = unit ? `수송대 내구도 ${Math.round((unit.hp / unit.stats.maxHp) * 100)}%` : '';
+      const hp = unit ? `${ctx.mission.convoy?.words ? `${ctx.mission.convoy.words.name} 체력` : '수송대 내구도'} ${Math.round((unit.hp / unit.stats.maxHp) * 100)}%` : '';
       return { ...base, progress: done / legs, detail: c?.halted ? `적이 길을 막았다 · ${hp}` : c?.alone ? `호위를 기다리는 중 · ${hp}` : hp || null, pointId: path ? path.points[Math.min(path.points.length - 1, c?.index ?? 1)] : null };
     }
   }

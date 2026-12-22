@@ -37,7 +37,7 @@ import { LOOKS, currentLook, type LookDef } from './looks';
 import * as F from './frontierModels';
 import * as P from './props3d';
 import { FieldDress, type DressAmount } from './field/dress';
-import { buildExtractor, buildRadar, buildRelay, buildTurretControl, type TowerKit, buildBridgeControl, buildMirror, buildRecord, buildHandhold } from './field/towers';
+import { buildExtractor, buildRadar, buildRelay, buildTurretControl, type TowerKit, buildBridgeControl, buildMirror, buildRecord, buildHandhold, buildHearth } from './field/towers';
 import { buildAlloyNode, buildEtherNode, type NodeKit } from './field/nodes';
 import { bake } from './bake';
 import { BIOMES, type BiomeDef } from './biomes';
@@ -633,8 +633,8 @@ export class Battle3D {
   /** 5.43 신호탑·점령 시설: 접혀 있다가 차지하면 펼쳐진다 */
   private placeKit(p: MapPointDef): void {
     const x = p.pos.x * S, z = p.pos.y * S, y = this.hf.at(x, z), R = Math.max(4, p.radius * S * 0.5);
-    const kit = p.kind === 'relay' ? buildRelay() : p.relic === 'extractor' ? buildExtractor() : p.relic === 'turretControl' ? buildTurretControl() : p.relic === 'record' ? buildRecord() : p.relic === 'handhold' ? buildHandhold() : p.relic === 'mirror' ? buildMirror(this.mirrorFace(p)) : p.relic === 'bridgeControl' ? buildBridgeControl() : buildRadar();
-    kit.root.scale.setScalar(R * (p.kind === 'relay' ? 1.08 : 1)); kit.root.position.set(x, y - 0.1, z); kit.root.rotation.y = p.relic && ['mirror', 'bridgeControl', 'record', 'handhold'].includes(p.relic) ? 0 : p.pos.x * 0.013;
+    const kit = p.kind === 'relay' ? buildRelay() : p.relic === 'extractor' ? buildExtractor() : p.relic === 'turretControl' ? buildTurretControl() : p.relic === 'hearth' ? buildHearth() : p.relic === 'record' ? buildRecord() : p.relic === 'handhold' ? buildHandhold() : p.relic === 'mirror' ? buildMirror(this.mirrorFace(p)) : p.relic === 'bridgeControl' ? buildBridgeControl() : buildRadar();
+    kit.root.scale.setScalar(R * (p.kind === 'relay' ? 1.08 : 1)); kit.root.position.set(x, y - 0.1, z); kit.root.rotation.y = p.relic && ['mirror', 'bridgeControl', 'record', 'handhold', 'hearth'].includes(p.relic) ? 0 : p.pos.x * 0.013;
     this.scene.add(kit.root);
     let light: THREE.PointLight | null = null;
     if (this.Q.smallLights) { light = new THREE.PointLight(0xffffff, 30, R * 7, 1.6); light.position.set(x, y + R * 2.4, z); this.scene.add(light); }
@@ -674,6 +674,17 @@ export class Battle3D {
     const goal = this.mission.strain ? (state.fw?.hold !== undefined ? state.fw.hold / 100 : 0.25 + own('handhold') * 0.4) : own('record');
     this.day += Math.max(-dt * 0.3, Math.min(dt * 0.3, goal - this.day));
     this.sun.intensity = this.sunK * (0.62 + 0.5 * this.day); this.hemi.intensity = this.bio.hemi.k * this.L.hemi * (0.85 + 0.35 * this.day);
+  }
+
+  /** 5.48 돌려준 빛만큼 동이 튼다: 푸른 밤 → 붉은 새벽 → 금빛 아침 */
+  private updateDawn(state: BattleState, dt: number): void {
+    const goal = this.mission.giveBack ? (state.fw?.given ?? 0) / 100 : state.convoy?.arrived ? 0.14 : 0;
+    this.day += Math.max(-dt * 0.3, Math.min(dt * 0.3, goal - this.day));
+    const k = this.day, a = Math.min(1, k * 1.8), b = Math.max(0, (k - 0.5) * 2);
+    this.sun.intensity = this.sunK * (0.62 + 1.5 * k); this.sun.color.setHex(this.bio.sun.color).lerp(DAY_GOLD.setHex(0xff9a5a), a).lerp(DAY_GOLD.setHex(0xffe0a8), b);
+    this.hemi.intensity = this.bio.hemi.k * this.L.hemi * (0.8 + 1.5 * k); this.hemi.color.setHex(this.bio.hemi.sky).lerp(DAY_GOLD.setHex(0xffc4a0), k * 0.8);
+    this.fog.color.setHex(this.bio.fog).lerp(DAY_GOLD.setHex(0x8a4a3a), a * 0.75).lerp(DAY_GOLD.setHex(0xf0c494), b * 0.85);
+    this.renderer.toneMappingExposure = this.bio.exposure * this.L.exposure * (1 + 0.22 * b);
   }
 
   private updateNodes(state: BattleState, t: number, dt: number): void {
@@ -819,7 +830,7 @@ export class Battle3D {
   /** 5.4 열차 선로: 웨이브가 달리는 경로에 침목과 레일을 깐다 (정적 → 합쳐 그린다) */
   private placeRails(): void {
     const ids = new Set(this.mission.waves.flatMap((w) => (w.pathId ? [w.pathId] : [])));
-    if (!ids.size) return;
+    if (!ids.size || this.bio.plain) return;
     const wood = new THREE.MeshStandardMaterial({ color: 0x3e3127, roughness: 0.95 });
     const steel = new THREE.MeshStandardMaterial({ color: 0x9ba2a8, roughness: 0.32, metalness: 0.85 });
     const sleeper = new THREE.BoxGeometry(0.7, 0.2, 3.4);
@@ -1031,7 +1042,7 @@ export class Battle3D {
     this.camera.updateProjectionMatrix();
     this.camera.updateMatrixWorld();
     // 안개: 멀리 볼수록 옅게 (너무 뿌옇지 않게)
-    this.fog.density = 0.0024 * this.bio.fogK * this.L.fogK * Math.min(1.4, 170 / d);
+    this.fog.density = 0.0024 * this.bio.fogK * (this.bio.plain ? 1 + this.day * 0.6 : 1) * this.L.fogK * Math.min(1.4, 170 / d);
     this.fx.setFog(this.fog);
     // 해: 카메라가 보는 곳을 따라다닌다 → 그림자 해상도를 화면에만 쓴다
     const half = Math.ceil(W * 0.85 / 10) * 10;
@@ -1142,7 +1153,7 @@ export class Battle3D {
     if (this.towers.length) this.updateTowers(state, realTime, dt);
     if (this.nodes.length) this.updateNodes(state, realTime, dt);
     this.works?.update(state, dt);
-    if (this.bio.city) this.updateDay(state, dt); else if (this.bio.hall) this.updateHall(state, dt);
+    if (this.bio.city) this.updateDay(state, dt); else if (this.bio.hall) this.updateHall(state, dt); else if (this.bio.plain) this.updateDawn(state, dt);
     this.dress?.update(realTime, this.sun.target.position, (vp.height * this.pixelRatio) / (2 * Math.tan((VFOV * Math.PI) / 360)), this.day);
     this.adapt(realTime);
     this.frame++;

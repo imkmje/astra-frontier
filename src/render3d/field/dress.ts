@@ -9,6 +9,7 @@ import { S, type Heightfield, pitPolys } from '../terrain3d';
 import { fieldRng, fieldTime, instanced, trs } from './shared';
 import { carveRock, rockSkin, type RockStyle } from './rocks';
 import { City } from './city';
+import { Plain } from './plain';
 import { Hall } from './hall';
 import { columnGeo, voidSky } from './voidSky';
 import { bareTreeGeo, capGeo, pineGeo, spireGeo, spireMat } from './growth';
@@ -43,7 +44,7 @@ export class FieldDress {
   readonly group = new THREE.Group();
   readonly skin: THREE.MeshStandardMaterial;
   /** 5.46 거울 도시 */
-  private city: City | Hall | null = null;
+  private city: City | Hall | Plain | null = null;
   private motes: THREE.Points | null = null;
   private grass: Array<{ im: THREE.InstancedMesh; n: number }> = [];
 
@@ -69,7 +70,8 @@ export class FieldDress {
     // 1) 지나갈 수 없는 언덕: 둘레를 절벽 판으로 두르고, 발치에 떨어진 바위, 위에는 덤불
     if (hf.city) this.group.add((this.city = new City(mission, hf, this.skin)).group);
     if (hf.hall) this.group.add((this.city = new Hall(mission, hf)).group);
-    for (const poly of hf.city || hf.hall ? [] : solidOf(mission)) {
+    if (hf.plain) this.group.add((this.city = new Plain(mission, hf, this.skin)).group);
+    for (const poly of hf.city || hf.hall || hf.plain ? [] : solidOf(mission)) {
       const P = poly.map((v) => ({ x: v.x * S, z: v.y * S }));
       const cx = P.reduce((s, v) => s + v.x, 0) / P.length, cz = P.reduce((s, v) => s + v.z, 0) / P.length;
       for (let i = 0; i < P.length; i++) {
@@ -113,7 +115,7 @@ export class FieldDress {
     });
     // 2) 맵 바깥 산자락: 바위와 나무 (아래쪽은 화면을 가리지 않게 멀리)
     if (hf.airy) this.brink(w, d, r, pick, cliffs, rocks);
-    const nOut = hf.airy || hf.city || hf.hall ? 0 : Math.round(90 * (0.5 + amount.rock * 0.5));
+    const nOut = hf.airy || hf.city || hf.hall || hf.plain ? 0 : Math.round(90 * (0.5 + amount.rock * 0.5));
     for (let i = 0; i < nOut; i++) {
       const side = i % 4, t = r(), off = (side === 1 ? 9 : 4) + r() * 26;
       const x = side < 2 ? t * (w + 40) - 20 : side === 2 ? -off : w + off, z = side === 0 ? -off : side === 1 ? d + off : t * (d + 30) - 15;

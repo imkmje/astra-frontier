@@ -36,7 +36,7 @@ function deckMat(color: number, decal: DecalUniforms): THREE.MeshStandardMateria
 
 interface Bridge { id: string; up: number; slabs: Array<{ o: THREE.Group; k: number }>; lamp: THREE.MeshStandardMaterial; y: number }
 interface Wall { id: string; point: MapPointDef; fall: number; im: THREE.InstancedMesh; bits: Array<{ x: number; y: number; z: number; ry: number; s: [number, number, number]; tilt: number; side: number; d: number }>; ember: THREE.InstancedMesh; mat: THREE.MeshStandardMaterial }
-interface Beam3D { a: string; b: string; up: number; mesh: THREE.Mesh; mat: THREE.ShaderMaterial }
+interface Beam3D { a: string; b: string; /** 이어진 끝이 문·해 같은 조형물인가 */ prop: boolean; up: number; mesh: THREE.Mesh; mat: THREE.ShaderMaterial }
 
 /** 이 작전에 움직이는 전장이 하나라도 있는가 */
 export const hasWorks = (m: MissionDef): boolean =>
@@ -134,7 +134,7 @@ export class FieldWorks3D {
   }
 
   private beam(a: MapPointDef, b: MapPointDef): void {
-    const top = (p: MapPointDef) => new THREE.Vector3(p.pos.x * S, this.hf.at(p.pos.x * S, p.pos.y * S) + Math.max(4, p.radius * S * 0.5) * 1.86, p.pos.y * S);
+    const top = (p: MapPointDef) => new THREE.Vector3(p.pos.x * S, this.hf.at(p.pos.x * S, p.pos.y * S) + (p.prop === 'gate' ? 7.5 : p.prop ? p.radius * S * 0.4 : Math.max(4, p.radius * S * 0.5) * 1.86), p.pos.y * S - (p.prop === 'gate' ? 3 : 0));
     const A = top(a), B = top(b), len = A.distanceTo(B);
     const mat = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -153,7 +153,7 @@ export class FieldWorks3D {
     mesh.position.copy(A).add(B).multiplyScalar(0.5);
     mesh.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), B.clone().sub(A).normalize());
     mesh.renderOrder = cross.renderOrder = 5; mesh.visible = false;
-    this.group.add(mesh); this.beams.push({ a: a.id, b: b.id, up: 0, mesh, mat });
+    this.group.add(mesh); this.beams.push({ a: a.id, b: b.id, prop: !!b.prop, up: 0, mesh, mat });
   }
 
   /** 빛바람의 앞머리: 겹겹이 선 빛의 장막 */
@@ -201,7 +201,7 @@ export class FieldWorks3D {
       w.ember.visible = w.fall < 0.4;
     }
     for (const b of this.beams) {
-      const own = s.points[b.a]?.owner, on = !!own && s.points[b.b]?.owner === own;
+      const own = s.points[b.a]?.owner, on = !!own && (b.prop ? own === 'player' : s.points[b.b]?.owner === own);
       b.up = go(b.up, on ? 1 : 0, on ? 0.8 : 2.5); b.mesh.visible = b.up > 0.01;
       (b.mat.uniforms.up.value as number) = b.up * 1.05;
       if (on) (b.mat.uniforms.col.value as THREE.Color).set(own === 'player' ? this.colors.player : this.colors.enemy).lerp(new THREE.Color(1, 0.85, 0.5), 0.45);

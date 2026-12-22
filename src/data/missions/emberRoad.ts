@@ -1,0 +1,128 @@
+import type { MissionDef } from '../../engine/types';
+
+/**
+ * 20장 첫째 작전 (5.48): 불씨의 길. 카르 오르덴이 해의 불씨를 들고 검은 유리 벌판을 걸어간다(호송).
+ * 규칙: cold(추위와 온기, engine/fieldWorks.ts). 화톳불 자리(hearth)를 차지하면 불씨를 옮겨 붙여 둘레를 덥힌다.
+ * 이야기 기준: docs/story/phase4-ch17-20.md
+ */
+const mission: MissionDef = {
+  id: 'emberRoad',
+  name: '불씨의 길',
+  chapter: 20,
+  order: 62,
+  recommendedLevel: 20,
+  enemyBoost: { hp: 0.75, damage: 0.42 },
+  cold: { base: 420, carrier: 360, fire: 330 },
+  briefing:
+    '제단의 해가 사라졌다. 문을 놓고 물러난 뒤, 도시 밖 벌판으로 굴러가 엎드려 있다. 카르 오르덴이 해의 불씨를 들고 앞장선다. 벌판은 불이 저절로 꺼질 만큼 춥다. 불씨 곁과 지핀 화톳불 둘레만 따뜻하다. 온기 안에서 싸우고, 화톳불을 하나씩 지피며 길을 이어라. 오르덴은 곁에 내 병력이 있어야 걷고, 가까이 적이 있으면 멈춰 선다. 불씨가 꺼지면 작전 실패다.',
+  startResources: { alloy: 680, ether: 300 },
+  baseAlloyPerSecond: 10,
+  baseEtherPerSecond: 2.7,
+  map: {
+    width: 3300,
+    height: 1600,
+    terrain: {
+      contourSeed: 2061,
+      biome: 'glassplain',
+      blockers: [
+        [{ x: 690, y: 340 }, { x: 900, y: 300 }, { x: 960, y: 470 }, { x: 780, y: 540 }],
+        [{ x: 640, y: 1090 }, { x: 850, y: 1060 }, { x: 900, y: 1230 }, { x: 700, y: 1290 }],
+        [{ x: 1360, y: 600 }, { x: 1530, y: 560 }, { x: 1590, y: 700 }, { x: 1430, y: 760 }],
+        [{ x: 1480, y: 1150 }, { x: 1700, y: 1110 }, { x: 1740, y: 1260 }, { x: 1540, y: 1310 }],
+        [{ x: 2060, y: 520 }, { x: 2260, y: 470 }, { x: 2320, y: 620 }, { x: 2120, y: 680 }],
+        [{ x: 2230, y: 1110 }, { x: 2440, y: 1080 }, { x: 2470, y: 1240 }, { x: 2280, y: 1280 }],
+      ],
+    },
+    points: [
+      { id: 'playerBase', kind: 'playerBase', pos: { x: 250, y: 800 }, radius: 100, label: '성문 밖 진지', hp: 15000, turret: { damage: 92, cooldown: 0.8, range: 300 } },
+      { id: 'cvStart', kind: 'waypoint', pos: { x: 440, y: 810 }, radius: 40, label: '불씨를 든 기사' },
+      { id: 'fire1', kind: 'relic', relic: 'hearth', pos: { x: 1080, y: 860 }, radius: 72, label: '첫 화톳불', captureTime: 8,
+        garrison: [{ unitId: 'en_coldMote', count: 6 }, { unitId: 'en_coldHusk', count: 1 }] },
+      { id: 'cvW1', kind: 'waypoint', pos: { x: 1500, y: 930 }, radius: 40 },
+      { id: 'fire2', kind: 'relic', relic: 'hearth', pos: { x: 1880, y: 860 }, radius: 72, label: '벌판 한가운데 화톳불', captureTime: 10,
+        garrison: [{ unitId: 'en_coldHusk', count: 2 }, { unitId: 'en_voice', count: 2 }, { unitId: 'en_coldMote', count: 5 }] },
+      { id: 'cvW2', kind: 'waypoint', pos: { x: 2380, y: 860 }, radius: 40 },
+      { id: 'sun', kind: 'waypoint', prop: 'deadSun', pos: { x: 3000, y: 800 }, radius: 130, label: '엎드린 해' },
+      { id: 'sunSide', kind: 'waypoint', pos: { x: 2790, y: 850 }, radius: 60 },
+      { id: 'fireN', kind: 'relic', relic: 'hearth', pos: { x: 1240, y: 330 }, radius: 72, label: '북쪽 화톳불', captureTime: 9,
+        garrison: [{ unitId: 'en_grasp', count: 1 }, { unitId: 'en_coldMote', count: 5 }] },
+      { id: 'fireS', kind: 'relic', relic: 'hearth', pos: { x: 2000, y: 1330 }, radius: 72, label: '남쪽 화톳불', captureTime: 9,
+        garrison: [{ unitId: 'en_coldHusk', count: 1 }, { unitId: 'en_voice', count: 3 }] },
+      { id: 'alloyW', kind: 'alloyNode', pos: { x: 530, y: 270 }, radius: 60, label: '벌판 끝 광맥', captureTime: 6, alloyPerSecond: 2.8 },
+      { id: 'etherW', kind: 'etherNode', pos: { x: 520, y: 1360 }, radius: 60, label: '굳은 빛 웅덩이', captureTime: 6, etherPerSecond: 1.9 },
+      { id: 'etherC', kind: 'etherNode', pos: { x: 1770, y: 330 }, radius: 60, label: '갈라진 틈의 빛', captureTime: 9, etherPerSecond: 2.3 },
+      { id: 'alloyC', kind: 'alloyNode', pos: { x: 1250, y: 1360 }, radius: 60, label: '유리 밑 광맥', captureTime: 9, alloyPerSecond: 3.1 },
+      { id: 'spN', kind: 'spawn', pos: { x: 1620, y: 60 }, radius: 50, direction: 'north' },
+      { id: 'spS', kind: 'spawn', pos: { x: 1500, y: 1540 }, radius: 50, direction: 'south' },
+      { id: 'spNE', kind: 'spawn', pos: { x: 2650, y: 70 }, radius: 50, direction: 'northEast' },
+      { id: 'spSE', kind: 'spawn', pos: { x: 2750, y: 1530 }, radius: 50, direction: 'southEast' },
+    ],
+    paths: [{ id: 'road', points: ['cvStart', 'fire1', 'cvW1', 'fire2', 'cvW2', 'sunSide'] }],
+  },
+  convoy: { unitId: 'cv_ember', pathId: 'road', speed: 13, words: { name: '불씨를 든 기사', lost: '불씨가 꺼졌습니다', arrived: '불씨가 해 앞에 닿았습니다!' } },
+  objectives: [
+    { id: 'escort', type: 'escort', label: '불씨를 든 기사를 엎드린 해까지 데려가기' },
+    { id: 'offer', type: 'holdOut', duration: 120, pointId: 'sunSide', label: '불씨를 건네는 동안 곁을 지키기' },
+  ],
+  failConditions: [{ id: 'protectBase', type: 'protect', pointId: 'playerBase', label: '성문 밖 진지를 지켜라' }],
+  supplies: [
+    { id: 's1', trigger: { type: 'time', at: 90 }, alloy: 380, ether: 180, label: '도시 보급' },
+    { id: 's2', trigger: { type: 'time', at: 190 }, alloy: 450, ether: 200, label: '뒤따라온 보급' },
+    { id: 's3', trigger: { type: 'afterObjective', objectiveId: 'escort', delay: 3 }, alloy: 520, ether: 230, label: '벌판 보급' },
+  ],
+  waves: [
+    { id: 'e1', label: '온기를 쫓는 불똥', trigger: { type: 'time', at: 40 }, spawnPointId: 'spN', targetPointId: 'fire1', warningLead: 15,
+      groups: [{ unitId: 'en_coldMote', count: 17, spawnInterval: 0.3 }] },
+    { id: 'e2', label: '진지로 뻗은 손', trigger: { type: 'time', at: 85 }, spawnPointId: 'spS', targetPointId: 'playerBase', warningLead: 15,
+      groups: [{ unitId: 'en_grasp', count: 3, spawnInterval: 1.5 }, { unitId: 'en_coldMote', count: 12, spawnInterval: 0.3 }] },
+    { id: 'e3', label: '불씨를 노리는 껍데기', trigger: { type: 'time', at: 125 }, spawnPointId: 'spN', targetPointId: 'cvW1', warningLead: 15, tactic: 'flank',
+      groups: [{ unitId: 'en_coldHusk', count: 3, spawnInterval: 1.4 }, { unitId: 'en_coldMote', count: 12, spawnInterval: 0.3 }] },
+    { id: 'e4', label: '추위에 떠는 목소리', trigger: { type: 'time', at: 165 }, spawnPointId: 'spS', targetPointId: 'fire2', warningLead: 16,
+      groups: [{ unitId: 'en_voice', count: 6, spawnInterval: 0.8 }, { unitId: 'en_leech', count: 14, spawnInterval: 0.3 }] },
+    { id: 'e5', label: '길을 막은 껍데기 무리', trigger: { type: 'time', at: 205 }, spawnPointId: 'spNE', targetPointId: 'cvW2', warningLead: 16, tactic: 'muster',
+      groups: [{ unitId: 'en_coldHusk', count: 4, spawnInterval: 1.4 }, { unitId: 'en_coldMote', count: 12, spawnInterval: 0.3 }] },
+    { id: 'e6', label: '진지로 돌아온 무리', trigger: { type: 'time', at: 245 }, spawnPointId: 'spS', targetPointId: 'playerBase', warningLead: 18,
+      groups: [{ unitId: 'en_coldHusk', count: 3, spawnInterval: 1.4 }, { unitId: 'en_grasp', count: 3, spawnInterval: 1.4 }] },
+    { id: 'e7', label: '불씨 냄새를 맡은 손', trigger: { type: 'afterObjective', objectiveId: 'escort', delay: 10 }, spawnPointId: 'spSE', targetPointId: 'sunSide', warningLead: 10,
+      groups: [{ unitId: 'en_grasp', count: 4, spawnInterval: 1.4 }, { unitId: 'en_coldMote', count: 14, spawnInterval: 0.3 }] },
+    { id: 'e8', label: '해에서 떨어져 나온 껍데기', trigger: { type: 'afterObjective', objectiveId: 'escort', delay: 45 }, spawnPointId: 'spNE', targetPointId: 'sunSide', warningLead: 14,
+      groups: [{ unitId: 'en_coldHusk', count: 6, spawnInterval: 1.3 }, { unitId: 'en_voice', count: 4, spawnInterval: 0.8 }] },
+    { id: 'e9', label: '마지막 껍데기', trigger: { type: 'afterObjective', objectiveId: 'escort', delay: 80 }, spawnPointId: 'spSE', targetPointId: 'sunSide', warningLead: 14, tactic: 'muster',
+      groups: [{ unitId: 'en_coldHusk', count: 4, spawnInterval: 1.2 }, { unitId: 'en_coldMote', count: 12, spawnInterval: 0.25 }] },
+  ],
+  radioScript: [
+    { id: 'r1', trigger: { type: 'time', at: 4 }, who: '벡스', text: '바깥 온도, 재는 바늘이 바닥에 붙었어요. 불씨 곁이나 화톳불 둘레에서 싸우세요. 거기선 상처도 아물어요.' },
+    { id: 'r2', trigger: { type: 'time', at: 32 }, who: '카르 오르덴', text: '……화톳불 자리다. 옛적에, 해를 배웅하던 이들이 피웠다. ……불씨를 나누어 주겠다.' },
+    { id: 'r3', trigger: { type: 'time', at: 75 }, who: '룩', text: '발밑이 전부 유리입니다. 해가 뜨고 지던 자리라 모래가 녹아 굳은 겁니다. 이만큼 뜨거웠던 별이었습니다.' },
+    { id: 'r4', trigger: { type: 'time', at: 150 }, who: '아귀', text: '…그거. …내 거야. …돌려줘.', tone: 'warn' },
+    { id: 'r5', trigger: { type: 'time', at: 162 }, who: '하나', text: '맞아요. 네 거예요. 지금 가져다주는 길이에요. 조금만… 조금만 기다려요.' },
+    { id: 'r6', trigger: { type: 'afterObjective', objectiveId: 'escort', delay: 3 }, who: '카르 오르덴', text: '……왔다. ……늦었다. ……받아라.' },
+    { id: 'r7', trigger: { type: 'afterObjective', objectiveId: 'escort', delay: 26 }, who: '헬리아', text: '저 갈라진 틈이 불씨 쪽으로 기울었소. 무서워 말라 하시오. 우리가 켜 준 불이 아니오. 본디 저이의 불이오.' },
+    { id: 'r8', trigger: { type: 'afterObjective', objectiveId: 'escort', delay: 70 }, who: '아귀', text: '…따뜻해.' },
+  ],
+  dialogue: {
+    intro: [
+      { who: '하나', text: '물어봤어요. 빛을 돌려줘도 되느냐고요. …그러면 문이 꺼지고, 문이 된 분들도 꺼진다고요. 그것도 말했어요.' },
+      { who: '선주', text: '「…천 년 동안, 우리에게 무엇을 바라느냐고 물은 이는 없었다. …돌려주어라. 처음부터 우리 빛이 아니었다.」' },
+      { who: '우르샤', text: '…무섭지. 않나.' },
+      { who: '선주', text: '「무섭다. …그래도 무거운 것보다 낫다. 다만 하나. 모두 건너온 뒤에 놓겠다. 이번에는, 아무도 두고 가지 않는다.」' },
+      { who: '카르 오르덴', text: '……불씨는. 내가 든다. 해를 지키던 이가. 해에게 간다.' },
+      { who: '이레 선장', text: '다들 들었지. 저 해는 적이 아니다. 배곯고 떨다가 제 손을 어디 두는지도 모르는 거다. 막되, 미워하지는 마라.' },
+    ],
+    outro: [
+      { who: '관제', text: '해의 떨림이 줄었습니다. 불씨를… 품었습니다. 공격하지 않습니다.' },
+      { who: '벨로', text: '……작다. 불씨 하나로는. 모자라다.' },
+      { who: '모르간', text: '화로에 불씨만 넣는다고 방이 데워지진 않죠. 땔감이 있어야 해요. 문에 든 빛을 전부 실어 와야 합니다.' },
+      { who: '헬리아', text: '거울탑이오. 도시에서 탑을 이어 빛을 옮기지 않았소. 문에서 여기까지, 이 벌판에 탑을 세우면 되오.' },
+      { who: '이레 선장', text: '문을 붙든 채로 탑까지 지켜야 한다. 손이 모자라겠군. …통신 열어. 아는 이름은 전부 불러라.' },
+    ],
+  },
+  bonusObjectives: [
+    { id: 'bErFast', type: 'finishWithin', seconds: 780, label: '13분 안에 승리', reward: { commanderExp: 360, frontierData: 63 } },
+    { id: 'bErFires', type: 'holdPoints', pointIds: ['fire1', 'fire2', 'fireN', 'fireS'], label: '화톳불 네 곳을 한꺼번에 지피기', reward: { commanderExp: 340, frontierData: 59 } },
+    { id: 'bErKills', type: 'kills', count: 85, label: '적 85기 처치', reward: { commanderExp: 340, frontierData: 59 } },
+  ],
+  rewards: { commanderExp: 5600, frontierData: 880, firstClearBonus: { commanderExp: 3200, frontierData: 540 } },
+};
+
+export default mission;
