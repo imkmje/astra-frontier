@@ -13,7 +13,7 @@ type P3 = [number, number, number];
 /** 몸 전체 움직임: 앞으로(m) · 위로(m) · 제자리 돌기 · 앞으로 숙임 (키 1.83 기준) */
 export interface Sway { fwd?: number; up?: number; yaw?: number; pitch?: number }
 /** 동작 하나: [초, 동작 자료, 그 자료의 초] 를 이어 간다 */
-export interface Act { keys: Array<[number, string, number]>; /** 평타: 맞는 순간 */ hit?: number; /** 걸어도 온몸이 따른다 */ whole?: boolean; sway?: (t: number) => Sway; /** 칼 궤적을 남기는 때 */ trail?: P2[]; two?: number; /** 몸의 빛 세기 */ heat?: (t: number) => number; /** 되풀이해 이어 갈 고리 */ loop?: boolean }
+export interface Act { keys: Array<[number, string, number]>; /** 평타: 맞는 순간 */ hit?: number; /** 걸어도 온몸이 따른다 */ whole?: boolean; sway?: (t: number) => Sway; /** 칼 궤적을 남기는 때 */ trail?: P2[]; two?: number; /** 무기가 향할 곳 [세기, 위아래, 옆] (앞이 0) */ point?: (t: number) => P3; /** 몸의 빛 세기 */ heat?: (t: number) => number; /** 되풀이해 이어 갈 고리 */ loop?: boolean }
 type P2 = [number, number];
 export interface Moves {
   idle: string; calm?: string; run: string; /** 걸음 한 바퀴에 나아가는 거리(m) */ stride: number;
@@ -22,6 +22,7 @@ export interface Moves {
   grip?: { at: P3; k: number; dir?: P3 };
   /** 칼 궤적: 날의 밑과 끝 (처음 자세 좌표) */
   blade?: { bone: string; a: P3; b: P3; color: number }[];
+  /** 평소(서 있을 때 · 달릴 때) 무기가 향할 곳 */ point?: { idle: P3; run: P3 };
   hover?: number; death?: Act; lean?: number; cloth?: ClothSpec[]; clothLooks?: Look[];
 }
 const DEATH: Act = { keys: [[0, 'death', 0], [2.1, 'death', 2.4]] };
@@ -78,12 +79,12 @@ export class Actor {
     if (dead >= 0) { act = M.death ?? DEATH; at = dead; key = 'dead'; }
     else if (cast && M.casts[cast.id] && now - cast.at >= 0 && now - cast.at < end(M.casts[cast.id])) { act = M.casts[cast.id]; at = now - cast.at; key = `${cast.id}${cast.at}`; this.fight = t; if (u) this.rec = Math.max(this.rec, u.recoil); }
     else if (u && !o.stun) { const a = this.attack(u, now, t); if (a) { act = a.act; at = a.at; key = `a${M.attacks.indexOf(a.act)}`; } }
-    let sway: Sway = {}, two = M.grip?.k ?? 0, heat = 1, slash = false;
+    let point: P3 = M.point ? (M.point.idle.map((x, i) => x + (M.point!.run[i] - x) * go) as P3) : [0, 0, 0]; let sway: Sway = {}, two = M.grip?.k ?? 0, heat = 1, slash = false;
     if (act) {
       const E = end(act), fade = act === M.death || dead >= 0 ? 1 : 1 - S(E - 0.24, E, at); this.eval(act, at, this.tmp);
       // 걷는 중이면 다리는 걸음에 맡긴다
       this.legs += ((act.whole || dead >= 0 ? 0 : go) - this.legs) * (1 - Math.exp(-dt * 12)); const mask = this.low.map((w) => 1 - w * this.legs); if (this.legs > 0.5) mask[0] = 0; blend(st, this.tmp, fade, mask);
-      sway = act.sway?.(at) ?? {}; two = act.two ?? two; heat = act.heat?.(at) ?? 1; slash = !!act.trail?.some(([a, b]) => at >= a && at <= b);
+      sway = act.sway?.(at) ?? {}; if (act.two !== undefined) two += (act.two - two) * fade * S(0, 0.1, at + 0.02); if (act.point) { const q = act.point(at); point = [q[0] * fade + point[0] * (1 - fade), q[1], q[2]]; } else if (!M.point || at > 0.05) point = [point[0] * (1 - fade), point[1], point[2]]; heat = act.heat?.(at) ?? 1; slash = !!act.trail?.some(([a, b]) => at >= a && at <= b);
     } else this.legs = go;
     // 3) 동작이 바뀌면 바로 앞 자세에서 넘어온다
     if (key !== this.key) { if (this.key) { this.mixAt = t; this.mixSec = dead >= 0 ? 0.1 : key.startsWith('loco') ? 0.24 : 0.11; this.from.q.set(this.shown.q); this.from.p.copy(this.shown.p); } this.key = key; }
@@ -96,6 +97,8 @@ export class Actor {
     root.position.set(p.x + fx * (sway.fwd ?? 0) * k, p.y + ((sway.up ?? 0) + hov) * k, p.z + fz * (sway.fwd ?? 0) * k); root.scale.setScalar(k);
     root.quaternion.setFromAxisAngle(_a.set(0, 1, 0), yaw).multiply(_q.setFromAxisAngle(_a.set(1, 0, 0), dead >= 0 ? 0 : p.pitch + (sway.pitch ?? 0) + (M.lean ?? 0) * go)).multiply(_q.setFromAxisAngle(_a.set(0, 0, 1), dead >= 0 ? 0 : -p.roll));
     root.updateMatrixWorld(true);
+    if (dt > 0) { const e = 1 - Math.exp(-dt * 22); this.pt = this.pt.map((x, i) => x + (point[i] - x) * e) as P3; this.gk += (two - this.gk) * e; } two = this.gk;
+    if (this.pt[0] > 0.01 && dead < 0) this.level(this.pt, yaw);
     if (M.grip && two > 0.01 && dead < 0) this.hold(M.grip, two);
     // 5) 망토와 칼 궤적
     const V = doll.live; V.uTime.value = t; V.uFlash.value = o.flash ?? 0; V.uHeat.value += (heat * (dead >= 0 ? Math.max(0.05, 1 - dead) : 1) - V.uHeat.value) * (1 - Math.exp(-dt * 10));
@@ -109,6 +112,12 @@ export class Actor {
   /** 처음 자세의 자리를 지금 자리로 옮기는 행렬 */
   bindTo(n: string): THREE.Matrix4 { const i = this.suit.fig.id(n); return new THREE.Matrix4().multiplyMatrices(this.doll.bones[i].matrixWorld, this.suit.fig.inv[i]); }
 
+  private pt: P3 = [0, 0, 0]; private gk = 0;
+  /** 오른손목을 돌려 무기가 정한 쪽을 보게 한다 (창 찌르기) */
+  private level([w, up, side]: P3, yaw: number): void {
+    const h = this.doll.bones[this.suit.fig.id('hand_r')], now = _a.set(0, 0, 1).transformDirection(this.bindTo('hand_r')).clone(), a = yaw + side, c = Math.cos(up), goal = new THREE.Vector3(Math.sin(a) * c, Math.sin(up), Math.cos(a) * c);
+    const f = h.getWorldQuaternion(new THREE.Quaternion()), k = new THREE.Quaternion().setFromUnitVectors(now, goal), p = h.parent!.getWorldQuaternion(new THREE.Quaternion()).invert(); f.premultiply(new THREE.Quaternion().slerp(k, Math.min(1, w))); h.quaternion.copy(p.multiply(f)); h.updateMatrixWorld(true);
+  }
   /** 왼팔을 접어 왼손을 무기 자루에 붙인다 */
   private hold(g: NonNullable<Moves['grip']>, w: number): void {
     const { fig } = this.suit, B = this.doll.bones, up = B[fig.id('upperarm_l')], lo = B[fig.id('lowerarm_l')], ha = B[fig.id('hand_l')], m = this.bindTo('hand_r'), k = this.doll.root.scale.x;

@@ -5,11 +5,27 @@ import { paint, type Live, type Look } from './paint';
 import { figureOf, type Frame, type Rig } from './rig';
 import type { Suit } from './stage';
 import type { Moves } from './actor';
+import { lennox, lennoxMoves } from './lennox';
+import { charon, charonMoves } from './charon';
+import { halvar, halvarMoves } from './halvar';
+import { ion, ionMoves } from './ion';
+import { teres, teresMoves } from './teres';
+import { zarkan, zarkanMoves } from './zarkan';
+import { exma, exmaMoves } from './exma';
+import { bran, branMoves } from './bran';
 import { velo, veloMoves, type Mats } from './velo';
 
 export interface Design { frame: Frame; build: (f: Forge, m: Mats) => void; moves: Moves; /** 화면 속 키(m) */ tall: number }
 export const DESIGNS: Record<string, Design> = {
   vlo_knight: { frame: { bones: { upperarm: [1, 1.05], thigh: [1.06, 1.02], calf: [1.06, 1.02] } }, build: velo, moves: veloMoves, tall: 9.6 },
+  lnx_suit: { frame: { bones: { upperarm: [1.02, 1.12], lowerarm: [1.04, 1.12], thigh: [1.02, 1.08], calf: [1.06, 1.12] }, hand: 'open' }, build: lennox, moves: lennoxMoves, tall: 9.4 },
+  cha_hero: { frame: { bones: { upperarm: [1.12, 1.12], lowerarm: [1.16, 1.08], hand: [1.1, 1.1], thigh: [1.06, 1], calf: [1.08, 0.96], spine_02: [1.05, 1.06], spine_03: [1.04, 1.1] }, hand: 'open' }, build: charon, moves: charonMoves, tall: 10.8 },
+  hlv_hero: { frame: { bones: { upperarm: [1, 1.05], thigh: [1.05, 1.02], calf: [1.05, 1.02] } }, build: halvar, moves: halvarMoves, tall: 9.6 },
+  ion_hero: { frame: { bones: { upperarm: [1.04, 0.94], lowerarm: [1.08, 0.9], thigh: [1.08, 0.94], calf: [1.12, 0.9] } }, build: ion, moves: ionMoves, tall: 9.6 },
+  tr_hero: { frame: { bones: { upperarm: [1.02, 1.12], lowerarm: [1.02, 1.1], thigh: [0.98, 1.06], calf: [0.98, 1.05] } }, build: teres, moves: teresMoves, tall: 9.4 },
+  zrk_hero: { frame: { bones: { upperarm: [1, 1.32], lowerarm: [1, 1.35], spine_03: [1.03, 1.12], thigh: [1, 1.16], calf: [1, 1.14] }, hand: 'fist' }, build: zarkan, moves: zarkanMoves, tall: 9.8 },
+  exm_hero: { frame: { sex: 'f', bones: { thigh: [1.1, 0.96], calf: [1.12, 0.96], upperarm: [1.06, 1], lowerarm: [1.04, 0.95] } }, build: exma, moves: exmaMoves, tall: 9.9 },
+  brn_colossus: { frame: { bones: { clavicle: [1.35, 1.1], upperarm: [0.95, 1], lowerarm: [1.02, 1], thigh: [0.82, 1], calf: [0.86, 1], neck_01: [0.55, 1], Head: [1, 0.7] } }, build: bran, moves: branMoves, tall: 11.6 },
 };
 const made = new Map<string, Suit>();
 /** 한 벌을 짓는다 (한 번 지으면 나눠 쓴다) */

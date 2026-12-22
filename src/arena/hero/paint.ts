@@ -63,7 +63,7 @@ gHgt=hgt*far; diffuseColor.rgb*=mix(1.,tone,.35+.65*far); diffuseColor.rgb=mix(d
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 ${o.pulse ? `totalEmissiveRadiance*=1.+${f(o.pulse)}*sin(uTime*3.+vBind.y*9.);` : ''}${o.kind === 'glow' ? 'totalEmissiveRadiance*=uHeat;' : ''}
 ${C ? `{ float fl=.55+.65*vn(vBind*7.-vec3(0.,uTime*.9,0.)); totalEmissiveRadiance+=${v3(C.color)}*gVein*${f(C.glow)}*fl*uHeat; }` : 'totalEmissiveRadiance+=uRim*gVein*2.;'}
-${o.kind === 'void' ? `{ vec3 g=vBind*52.,c=floor(g); vec3 r=hh3(c); float d=length(fract(g)-.2-.6*r); float st=step(.86,hh(c+9.))*smoothstep(.2,.0,d); vec3 vd=normalize(vViewPosition); float neb=fbm(vBind*5.+vd*.6+vec3(0.,uTime*.06,0.)); totalEmissiveRadiance+=st*vec3(.75,1.,.98)*(1.2+sin(uTime*2.+r.x*40.))*1.6+vec3(.02,.3,.3)*pow(neb,3.)*3.2; }` : ''}
+${o.kind === 'void' ? `{ vec3 g=vBind*52.,c=floor(g); vec3 r=hh3(c); float d=length(fract(g)-.2-.6*r); float st=step(.86,hh(c+9.))*smoothstep(.2,.0,d); vec3 vd=normalize(vViewPosition); float neb=fbm(vBind*5.+vd*.6+vec3(0.,uTime*.06,0.)); totalEmissiveRadiance+=st*vec3(.75,1.,.98)*(1.2+sin(uTime*2.+r.x*40.))*1.6+vec3(.02,.3,.3)*pow(neb,3.)*.75; }` : ''}
 { float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.2); totalEmissiveRadiance+=uRim*fr*uRimK+vec3(1.,.95,.86)*uFlash*(.25+fr); }`);
   };
   m.customProgramCacheKey = () => JSON.stringify([o.kind, o.freq, o.bump, C, o.pulse]);
