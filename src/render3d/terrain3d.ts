@@ -7,6 +7,7 @@
  * 바닥 표시(선택 고리·조준 원·장판 등)는 화면 크기 캔버스를 지형 위에 덧칠한다(decal).
  */
 import * as THREE from 'three';
+import { SCAR_COLOR, SCAR_NORMAL } from './scars';
 import { fbm } from '../mockup/terrain';
 import { gatePoly, solidOf } from '../engine/fieldWorks';
 import type { MissionDef, Vec2 } from '../engine/types';
@@ -232,7 +233,9 @@ function meanLum(img: CanvasImageSource): number {
 }
 
 /** decalLinear=1: 후처리(OutputPass)가 톤 매핑하므로 화면 색을 선형 값으로 바꿔 넣는다 */
-export interface DecalUniforms { decalTex: { value: THREE.Texture | null }; decalRect: { value: THREE.Vector4 }; decalOn: { value: number }; decalLinear: { value: number } }
+export interface DecalUniforms { decalTex: { value: THREE.Texture | null }; decalRect: { value: THREE.Vector4 }; decalOn: { value: number }; decalLinear: { value: number };
+  /** 5.81 전투 흔적 지도 (절전 화질에는 없다): 없으면 셰이더에서 그 부분을 통째로 뺀다 */
+  scarTex?: { value: THREE.Texture }; scarRect?: { value: THREE.Vector4 }; scarStep?: { value: THREE.Vector2 } }
 
 /** 지형 메쉬. 재질 넷을 섞고, 그 위에 바닥 표시 캔버스를 덧칠한다 */
 export interface TerrainLook {
@@ -244,6 +247,7 @@ export interface TerrainLook {
 }
 
 export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: DecalUniforms, look: TerrainLook = { sand: 0, rock: 0, burn: 0, tint: [1, 1, 1] }, groundSat = 1, bump = 1, rockRe = 0): THREE.Mesh {
+  const scars = !!decal.scarTex;
   const W = (hf.nx - 1) * CELL, D = (hf.nz - 1) * CELL;
   const geo = new THREE.PlaneGeometry(W, D, hf.nx - 1, hf.nz - 1);
   geo.rotateX(-Math.PI / 2);
@@ -318,7 +322,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       vec4 w = max(sw - mx, 0.0); w /= (w.x + w.y + w.z + w.w + 1e-4);
     `;
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vSplat; varying float vTrail; uniform vec4 texMean; uniform vec3 trailTint;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform vec3 groundTint; uniform float groundSat; uniform float rockRe; uniform vec3 burnGlow;\n' + (rich ? CLOUD_GLSL : '') + (hf.plain ? PLATE_GLSL : '') + decl)
+      .replace('#include <common>', '#include <common>\n' + (scars ? 'uniform sampler2D scarTex; uniform vec4 scarRect; uniform vec2 scarStep;\n' : '') + 'varying vec4 vSplat; varying float vTrail; uniform vec4 texMean; uniform vec3 trailTint;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform vec3 groundTint; uniform float groundSat; uniform float rockRe; uniform vec3 burnGlow;\n' + (rich ? CLOUD_GLSL : '') + (hf.plain ? PLATE_GLSL : '') + decl)
       .replace('#include <map_fragment>', weights + /* glsl */ `
       // 비탈 바위 질감을 사암색으로 다시 칠한다(개척 전선: 이끼 낀 회녹색 대신)
       c1 = mix(c1, vec3(dot(c1, vec3(0.3, 0.55, 0.15))) * vec3(1.45, 0.95, 0.66), rockRe);
@@ -347,6 +351,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       col *= mix(1.0, 0.62 + plate.x * 0.7, open); col = mix(col, col * 0.15, crack); col += col * (1.0 - smoothstep(0.05, 0.1, plate.z)) * (1.0 - crack) * open * 0.7;` : ''}
       diffuseColor.rgb *= col * groundTint;
       diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), diffuseColor.rgb, groundSat);
+      ${scars ? SCAR_COLOR : ''}
     `)
       .replace('#include <emissivemap_fragment>', /* glsl */ `
       #include <emissivemap_fragment>
@@ -371,6 +376,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       mapN.xy *= normalScale${rich && look.dress?.soft ? ` * ${(1 - look.dress.soft * 0.6).toFixed(2)}` : ''};
       ${hf.plain ? 'mapN.xy = mapN.xy * 0.45 + (vec2(plate.x, plate.y) - 0.5) * 0.3 * open;' : ''}
       normal = normalize( tbn * mapN );
+      ${scars ? SCAR_NORMAL : ''}
     `)
       // 바닥 표시: 색보정·톤 매핑이 끝난 뒤(화면 색 그대로) 덧칠한다
       .replace('#include <dithering_fragment>', /* glsl */ `
@@ -385,7 +391,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       }
     `);
   };
-  mat.customProgramCacheKey = () => (rich ? `groundRich${detile ? 'D' : ''}${look.dress?.soft ?? ''}${hf.plain ? 'P' : ''}` : 'ground');
+  mat.customProgramCacheKey = () => (rich ? `groundRich${scars ? 'S' : ''}${detile ? 'D' : ''}${look.dress?.soft ?? ''}${hf.plain ? 'P' : ''}` : scars ? 'groundS' : 'ground');
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   return mesh;

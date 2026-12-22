@@ -16,6 +16,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { solidOf } from '../engine/fieldWorks';
 import { FieldWorks3D, hasWorks } from './field/works';
 import { rockSkin } from './field/rocks';
+import { ScarMap, stampOf } from './scars';
 import { buildTerrainMesh, Heightfield, loadTerrainTextures, S, type DecalUniforms } from './terrain3d';
 import { thumpOf } from './heavyHit';
 import { UnitLayer, diveOffset, unitLook } from './units3d';
@@ -140,6 +141,7 @@ export class Battle3D {
   private decalG: CanvasRenderingContext2D;
   private decalTex: THREE.CanvasTexture;
   private decalU: DecalUniforms;
+  private scars: ScarMap | null = null;
   private decalRect = { x: 0, y: 0, w: 1, h: 1 };
   // 포탄 선
   // 사격 줄기: 선분 하나 = 카메라를 향한 납작한 띠(사각형 하나)
@@ -242,6 +244,11 @@ export class Battle3D {
     this.decalTex = new THREE.CanvasTexture(this.decalCv);
     this.decalTex.generateMipmaps = false; this.decalTex.minFilter = THREE.LinearFilter;
     this.decalU = { decalTex: { value: this.decalTex }, decalRect: { value: new THREE.Vector4(0, 0, 1, 1) }, decalOn: { value: 1 }, decalLinear: { value: 1 } };
+    // 5.81 전투 흔적 (절전 화질은 뺀다)
+    if (quality !== 'low') {
+      const sc = this.scars = new ScarMap(mission.map.width * S, mission.map.height * S);
+      Object.assign(this.decalU, { scarTex: { value: sc.target.texture }, scarRect: { value: sc.rect }, scarStep: { value: new THREE.Vector2(1 / sc.target.width, 1 / sc.target.height) } });
+    }
 
     this.fx = new FX(this.ground, Q.smallLights ? 4 : 2); this.scene.add(this.fx.group); this.fx.setFog(this.fog);
     this.scene.add(this.vfx.group);
@@ -1198,6 +1205,7 @@ export class Battle3D {
     if (k === this.Q.every - 1 || this.frame < 3 || overlay.aim || overlay.dragBox) this.drawDecals(state, overlay, theme, realTime);
     if (this.Q.shadow > 0 && fresh) this.renderer.shadowMap.needsUpdate = true;
     const t2 = performance.now();
+    this.scars?.update(this.renderer, dt);
     this.pipe.render(realTime % 10);
     const t3 = performance.now();
     if (top) renderScreenOverlay(top, state, this.mission, cam.zoom, theme, vp, overlay, (x, y, h) => this.project(x, y, h), (u) => this.topOf(u));
@@ -1255,6 +1263,7 @@ export class Battle3D {
   /** 큰 폭발: 기존 불꽃·연기에 밝은 불덩이, 충격파 고리, (기계면) 잔해 불길을 더한다 */
   private boom(p: THREE.Vector3, size: number, wreck: boolean): void {
     this.fx.explosion(p, size);
+    this.scars?.add(stampOf(p.x, p.z, wreck ? size * 0.8 : size, p.y - this.hf.at(p.x, p.z)));
     if (!this.L.heavyFx) return;
     for (let i = 0; i < 6; i++) this.fx.glow.add({ x: p.x + (Math.random() - 0.5) * size, y: p.y + 1 + Math.random() * size, z: p.z + (Math.random() - 0.5) * size, vy: 2, drag: 2, life: 0.22 + Math.random() * 0.12, s0: 5 * size, s1: 8 * size, r: 1, g: 0.85, b: 0.55, a: 1.4 });
     const w = this.waves.reduce((a, b) => (b.t / b.dur > a.t / a.dur ? b : a));
@@ -1529,6 +1538,7 @@ export class Battle3D {
   }
 
   dispose(): void {
+    this.scars?.dispose();
     this.units.dispose();
     this.heroAura.dispose();
     this.genesis.dispose();
