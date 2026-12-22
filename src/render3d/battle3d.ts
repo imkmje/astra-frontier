@@ -11,6 +11,7 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { ContactShadePass } from './contactShade';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
@@ -68,10 +69,10 @@ export type Quality3D = 'high' | 'normal' | 'low';
  *  pr: 화면 해상도 상한(기기 배율과 비교해 작은 쪽) · msaa: 테두리 매끄럽게 · bloom: 빛 번짐 해상도 배율(0 = 끔)
  *  shadow: 그림자 지도 크기(0 = 끔) · every: 그림자·바닥 표시를 몇 장면마다 다시 그릴지 · decal: 바닥 표시 캔버스 크기
  */
-const QUALITY: Record<Quality3D, { pr: number; msaa: number; bloom: number; shadow: number; every: number; decal: [number, number]; smallLights: boolean; grade: boolean }> = {
-  high: { pr: 2, msaa: 4, bloom: 0.5, shadow: 2048, every: 1, decal: [1280, 960], smallLights: true, grade: true },
-  normal: { pr: 1.5, msaa: 2, bloom: 0.5, shadow: 1024, every: 2, decal: [1024, 768], smallLights: false, grade: true },
-  low: { pr: 0.8, msaa: 0, bloom: 0, shadow: 0, every: 2, decal: [768, 576], smallLights: false, grade: false },
+const QUALITY: Record<Quality3D, { pr: number; msaa: number; bloom: number; shadow: number; every: number; decal: [number, number]; smallLights: boolean; grade: boolean; shade: number }> = {
+  high: { pr: 2, msaa: 4, bloom: 0.5, shadow: 2048, every: 1, decal: [1280, 960], smallLights: true, grade: true, shade: 10 }, // shade: 맞닿은 곳 그늘을 잴 때 둘레를 살피는 횟수
+  normal: { pr: 1.5, msaa: 2, bloom: 0.5, shadow: 1024, every: 2, decal: [1024, 768], smallLights: false, grade: true, shade: 0 },
+  low: { pr: 0.8, msaa: 0, bloom: 0, shadow: 0, every: 2, decal: [768, 576], smallLights: false, grade: false, shade: 0 },
 };
 
 /** 색보정·주변부 어둡게·필름 낟알 (시안과 같은 값) */
@@ -149,6 +150,7 @@ export class Battle3D {
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(VFOV, 1, 2, 1600);
   private composer: EffectComposer;
+  private shade?: ContactShadePass;
   private grade: ShaderPass;
   private sun: THREE.DirectionalLight;
   private hemi: THREE.HemisphereLight;
@@ -338,9 +340,11 @@ export class Battle3D {
     }
 
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: L.ink > 0 ? 0 : Q.msaa });
-    if (L.ink > 0) rt.depthTexture = new THREE.DepthTexture(1, 1);
+    const q = new URLSearchParams(location.search), shade = L.ink > 0 ? 0 : q.get('shade') ? Number(q.get('shade')) : Q.shade; // ?shade=0: 그늘 없이 비교
+    if (L.ink > 0 || shade > 0) rt.depthTexture = new THREE.DepthTexture(1, 1);
     this.composer = new EffectComposer(this.renderer, rt);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
+    if (shade > 0) { this.shade = new ContactShadePass(this.camera, 4.2, 1, shade, q.has('shadeonly')); this.composer.addPass(this.shade); }
     if (L.ink > 0) {
       this.ink = new DepthShaderPass(InkShader);
       this.ink.uniforms.strength.value = L.ink; this.ink.uniforms.levels.value = L.posterize;
@@ -1010,7 +1014,7 @@ export class Battle3D {
       if (this.frameDt > 1 / 42) { this.slowFor += dt; this.fastFor = 0; }
       else if (this.frameDt < 1 / 56) { this.fastFor += dt; this.slowFor = 0; }
       else { this.slowFor = 0; this.fastFor = 0; }
-      if (this.slowFor > 1.5 && this.scale > 0.6) { this.scale = Math.max(0.6, this.scale - 0.1); this.slowFor = 0; this.applyResolution(); this.dress?.thin(this.scale > 0.85 ? 1 : this.scale > 0.65 ? 0.5 : 0); }
+      if (this.slowFor > 1.5 && this.scale > 0.6) { if (this.shade?.enabled && this.scale < 0.95) this.shade.enabled = false; else this.scale = Math.max(0.6, this.scale - 0.1); this.slowFor = 0; this.applyResolution(); this.dress?.thin(this.scale > 0.85 ? 1 : this.scale > 0.65 ? 0.5 : 0); }
       else if (this.fastFor > 6 && this.scale < 1) { this.scale = Math.min(1, this.scale + 0.1); this.fastFor = 0; this.applyResolution(); this.dress?.thin(this.scale > 0.85 ? 1 : this.scale > 0.65 ? 0.5 : 0); }
     }
     this.lastFrameAt = realTime;
@@ -1550,6 +1554,7 @@ export class Battle3D {
       if (Array.isArray(mat)) mat.forEach((x) => x.dispose()); else mat?.dispose();
     });
     this.decalTex.dispose();
+    this.shade?.dispose();
     this.composer.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();

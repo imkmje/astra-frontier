@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.72.0',
+    date: '2026-12-22',
+    kind: 'minor',
+    title: '땅을 딛다',
+    changes: [
+      { category: '신규', text: '병력과 건물, 바위가 땅에 닿는 곳과 틈새에 옅은 그늘이 집니다. 떠 있는 듯하던 병력이 땅을 딛고 선 것처럼 보입니다. 그래픽 품질 ‘높음’에서만 나옵니다.' },
+      { category: '기술', text: '‘높음’에서 화면이 계속 느리면 해상도를 더 낮추기 전에 이 그늘부터 끕니다.' },
+    ],
+  },
+  {
     version: '5.71.0',
     date: '2026-12-22',
     kind: 'minor',
