@@ -58,7 +58,7 @@ const commander: CommanderDef = {
     {
       id: 'urs_tendril',
       name: '촉수 유생',
-      description: '가는 촉수 여럿을 단 작은 생물. 휘감듯 때려 맞은 적을 1초 동안 25% 느리게 합니다.',
+      description: '다섯 갈래로 벌어지는 입과 긴 촉수 팔을 단 작은 생물. 휘감듯 때려 맞은 적을 1초 동안 25% 느리게 합니다.',
       side: 'player',
       tags: ['bio', 'light'],
       cost: { alloy: 50, ether: 0 },
@@ -73,7 +73,7 @@ const commander: CommanderDef = {
     {
       id: 'urs_inker',
       name: '묵액 사출충',
-      description: '짙은 먹물을 멀리 뿜는 생물. 맞은 자리 둘레의 적이 2초 동안 20% 느려집니다.',
+      description: '먹주머니에서 솟은 세 갈래 관으로 짙은 먹물을 멀리 뿜는 생물. 맞은 자리 둘레의 적이 2초 동안 20% 느려집니다.',
       side: 'player',
       tags: ['bio', 'light'],
       cost: { alloy: 85, ether: 0 },
@@ -88,7 +88,7 @@ const commander: CommanderDef = {
     {
       id: 'urs_bog',
       name: '늪 거수',
-      description: '진흙과 점액을 두른 거대한 짐승. 내리치는 자리 둘레(70)가 진창이 되어 적이 2초 동안 40% 느려집니다.',
+      description: '겹겹이 처진 외투막에 진흙과 점액을 두른 거대한 존재. 내리치는 자리 둘레(70)가 진창이 되어 적이 2초 동안 40% 느려집니다.',
       side: 'player',
       tags: ['bio', 'heavy', 'armored'],
       cost: { alloy: 190, ether: 20 },
@@ -103,7 +103,7 @@ const commander: CommanderDef = {
     {
       id: 'urs_eye',
       name: '심해 감시안',
-      description: '커다란 눈 하나가 떠다니는 생물. 싸우지 않지만 멀리 보고, 곁(220)의 우르샤 병력이 멀리서 붙잡을 수 있게 사거리 +15%. 한 번에 3기까지.',
+      description: '끊어진 고리에 싸여 떠다니는 검은 구슬. 세로로 갈라진 빛이 눈입니다. 싸우지 않지만 멀리 보고, 곁(220)의 우르샤 병력이 멀리서 붙잡을 수 있게 사거리 +15%. 한 번에 3기까지.',
       side: 'player',
       tags: ['bio', 'light'],
       cost: { alloy: 70, ether: 10 },

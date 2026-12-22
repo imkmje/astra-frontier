@@ -35,7 +35,9 @@ const HERO_FOOT: Record<string, number> = { en_juggernaut: 6.4, ug_bulwark: 5.2,
   // 테레스의 굴 사람들 (5.51 사람 모양으로 다시 지음): 역시 키로 맞춘다
   tr_slinger: 1.0, tr_shield: 1.35, tr_beast: 1.5, ksh_jaw: 2.05, cd_jaw: 2.05, sl_weaver: 4.5, en_siphon: 3.0, en_abyss: 6.3, en_festKing: 4.4, en_hiveMother: 6.3, en_brood: 4.3, sel_behemoth: 3.6, arc_mother: 3.7, en_carapace: 2.9, ves_queen: 3.4,
   // 미친 심층 우두머리: 「모태」와 같은 비율로 (발밑 원의 두 배를 넘지 않게)
-  cd_swallower: 3.3, cd_blackMother: 4.9, cd15_digger: 4.6, cd15_colossus: 4.9, cd15_maw: 5.3,
+  cd_swallower: 3.3, cd_blackMother: 4.9, cd15_digger: 4.6, cd15_colossus: 4.9, cd15_maw: 5.3, cd15_bog: 5.4,
+  // 5.69 우르샤: 키가 큰 몸이라 폭만으로 맞추면 다른 병력보다 훨씬 커진다
+  urs_bog: 3.7, cd_bog: 3.7, urs_eye: 2.1, cd_eye: 2.1,
   // 엑스마키나: 자르칸 영웅과 같은 몸집 기준 (날개판이 옆으로 넓어도 키로 맞춘다)
   exm_hero: 1.0,
   // 그리다 설산 거인: 혼자 크게, 키가 보병(사람 크기 ×1.25)의 약 1.7배 (크기 15 → 배율 약 1.5)

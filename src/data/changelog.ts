@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.69.0',
+    date: '2026-12-22',
+    kind: 'minor',
+    title: '심해에서 올라온 것들',
+    changes: [
+      { category: '변경', text: '우르샤의 병력 넷을 새로 지었습니다. 문어·오징어·아귀를 닮은 모양과 만화 같은 눈을 버리고, 심해의 외계 생물로 바꾸었습니다.' },
+      { category: '변경', text: '촉수 유생은 꽃부리처럼 벌어지는 입과 채찍 팔, 묵액 사출충은 세 갈래 관, 늪 거수는 두건 막과 말린 두 팔, 심해 감시안은 고리에 싸인 검은 구슬입니다.' },
+      { category: '변경', text: '촉수 유생·묵액 사출충·늪 거수가 때리거나 쏠 때 저마다의 공격 동작을 합니다. 같은 몸을 쓰는 미친 심층 무리도 함께 바뀝니다.' },
+    ],
+  },
+  {
     version: '5.68.0',
     date: '2026-12-22',
     kind: 'minor',

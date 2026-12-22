@@ -137,9 +137,9 @@ describe('어느 병력이 받나', () => {
         }
       }
       const has = (m: number, id: string) => expect(got.get(m) ?? [], `${m}:${id}`).toContain(id);
-      has(LIFE_HIVE, 'urs_tendril'); has(LIFE_HIVE, 'urs_bog'); has(LIFE_HIVE, 'urs_inker');
+      has(LIFE_HIVE, 'tr_slinger');
       // 5.62~5.66 외계 생물로 바뀐 병력은 꿈틀거리지 않고 걸음에 맞춰 출렁인다
-      for (const id of ['arc_swarmling', 'sel_broodling', 'ves_larva', 'en_mite', 'en_maw', 'en_hiveMother', 'ksh_jaw', 'sl_spinner', 'odr_worm', 'odr_digger']) has(LIFE_GAIT, id);
+      for (const id of ['arc_swarmling', 'sel_broodling', 'ves_larva', 'en_mite', 'en_maw', 'en_hiveMother', 'ksh_jaw', 'sl_spinner', 'odr_worm', 'odr_digger', 'urs_tendril', 'urs_bog', 'urs_inker']) has(LIFE_GAIT, id);
       has(LIFE_GHOST, 'ech_dirge'); has(LIFE_GHOST, 'oy_bearer'); has(LIFE_GHOST, 'en_siphon'); has(LIFE_GHOST, 'cd_eye');
       has(LIFE_CRYSTAL, 'orr_shard'); has(LIFE_CRYSTAL, 'ion_needle'); has(LIFE_CRYSTAL, 'orr_shardling'); has(LIFE_CRYSTAL, 'ion_shade');
       has(LIFE_GAIT, 'zrk_novice');
@@ -167,7 +167,7 @@ describe('그리기에 붙이기', () => {
         const scene = new THREE.Scene();
         const L = new UnitLayer(scene);
         const defs = (id: string) => unitById.get(id);
-        const u = unit(11, 'urs_tendril');
+        const u = unit(11, 'tr_slinger');
         const before = JSON.stringify(u);
         const out: number[] = [];
         for (let t = 0; t < 2; t += 0.1) {

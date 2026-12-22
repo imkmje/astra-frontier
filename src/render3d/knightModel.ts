@@ -330,7 +330,8 @@ export const BEAST_UNITS = new Set(['ksh_jaw', 'ksh_thrower', 'ksh_trapper', 'ks
   'en_mite', 'en_spitter', 'en_carapace', 'en_hiveMother', 'en_festKing', 'en_leech', 'en_maw', 'en_brood', 'en_abyss',
   'arc_swarmling', 'arc_spawnling', 'arc_hornbug', 'arc_carrier', 'arc_mother', 'sel_stalker', 'sel_spitter', 'sel_broodmother', 'sel_behemoth', 'sel_broodling',
   'ves_larva', 'ves_stinger', 'ves_host', 'ves_queen',
-  'odr_worm', 'cd_worm', 'cd_swallower', 'odr_spitter', 'cd_spitter', 'odr_digger', 'cd_digger', 'cd15_digger', 'cd15_colossus', 'odr_eggsac', 'cd_eggsac', 'cd_blackMother']);
+  'odr_worm', 'cd_worm', 'cd_swallower', 'odr_spitter', 'cd_spitter', 'odr_digger', 'cd_digger', 'cd15_digger', 'cd15_colossus', 'odr_eggsac', 'cd_eggsac', 'cd_blackMother',
+  'urs_tendril', 'urs_inker', 'urs_bog', 'cd_tendril', 'cd_inker', 'cd_bog', 'cd15_bog']);
 /** 휘두르는 자세가 있는 모델 */
 export const SWING_UNITS = new Set(['vlo_squire', 'vlo_archer', 'vlo_rider', 'en_hollowGuard', 'en_hollowArcher', 'en_hollowRider']);
 /** 보병이지만 한 명만 크게 그리는 모델 (영웅) */
@@ -370,7 +371,7 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   // 5.10 심층족 새 모양 (모델에서 잰 값)
   odr_worm: 1.0, odr_spitter: 1.0, odr_digger: 0.9375, odr_eggsac: 0.9375,
   ksh_jaw: 1.2, ksh_thrower: 0.7, ksh_trapper: 0.9375, ksh_maw: 0.9375,
-  urs_tendril: 0.53, urs_inker: 0.51, urs_bog: 1.29,
+  urs_tendril: 0.68, urs_inker: 0.6, urs_bog: 0.9,
   // 5.14 테레스 (모델에서 잰 값)
   // 5.52 차량: 바퀴 둘레의 1/3(2πr÷3), 무한궤도는 판 한 칸
   en_raider: 1.047, un_tanker: 1.089, un_howitzer: 0.42, ug_lancer: 0.42, en_escortCar: 0.67, en_cargoCar: 0.67, en_turretCar: 0.67, cv_hauler: 1.173, cv_evac: 0.88,
@@ -382,8 +383,8 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   // 5.11 오염된 심층족: 같은 몸에 뿌리만 덮었으니 원래 값을 그대로 쓴다
   cd_worm: 1.0, cd_spitter: 1.0, cd_digger: 0.9375, cd_eggsac: 0.9375,
   cd_jaw: 1.2, cd_thrower: 0.7, cd_trapper: 0.9375, cd_maw: 0.9375,
-  cd15_maw: 0.9375, cd15_bog: 1.29, cd15_digger: 0.9375, cd15_colossus: 0.9375,
-  cd_tendril: 0.53, cd_inker: 0.51, cd_bog: 1.29,
+  cd15_maw: 0.9375, cd15_bog: 0.9, cd15_digger: 0.9375, cd15_colossus: 0.9375,
+  cd_tendril: 0.68, cd_inker: 0.6, cd_bog: 0.9,
   cd_swallower: 1.0, cd_blackMother: 0.9375,
   // 5.26 사람 쪽 보행기 다시 지음: 딛는 걸음으로 바꿔 발이 미끄러지지 않게 (모델에서 잰 값)
   vk_proto: 1.67, icl_siegeWalker: 1.44, v07_heavyDropper: 0.79,
