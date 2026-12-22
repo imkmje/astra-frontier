@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.71.0',
+    date: '2026-12-22',
+    kind: 'minor',
+    title: '가지런한 화면',
+    changes: [
+      { category: '변경', text: '제각각이던 글자 크기 25가지를 12가지로, 모서리 둥글기를 세 단계로 맞춰 모든 화면이 한 벌처럼 보입니다.' },
+      { category: '변경', text: '12보다 작던 글자를 모두 키웠습니다. 자동 표시, 충전 안내, 연구 이름 같은 작은 글자가 더 잘 읽힙니다.' },
+      { category: '수정', text: '좁은 화면에서 생산 대기열이 고유 장치 단추를 덮던 문제를 고쳤습니다. 대기열은 이제 스킬 단추 위에 나옵니다.' },
+    ],
+  },
+  {
     version: '5.70.0',
     date: '2026-12-22',
     kind: 'minor',

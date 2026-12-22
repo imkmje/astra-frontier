@@ -52,7 +52,7 @@ export function ExpeditionCard({ save, missions, poolSize, commanderName, mainNa
         </ul>
         {ready && supplies && onSupplies && (
           <SupplyPicker noReward supplies={supplies} onSupplies={onSupplies} data={save.account.frontierData} mul={EXPEDITION_SUPPLY_MUL}
-            h3Style={{ margin: '4px 0 0', fontSize: 17 }}
+            h3Style={{ margin: '4px 0 0', fontSize: 16 }}
             title="원정 보급품" sub={`세 작전 내내, 값 ${EXPEDITION_SUPPLY_MUL}배, 환불 없음`} />
         )}
         <p className="ops-exp-who">{ready ? `${mainName}, ${difficultyOf(difficulty).label} 난이도로 시작한다. 사령관과 난이도는 이전 화면에서 바꾼다.` : `작전을 ${EXPEDITION_LEN - poolSize}개 더 깨면 열린다.`}</p>

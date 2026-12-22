@@ -666,7 +666,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                     if (!ok) setToast('지금은 고를 수 없습니다');
                   }}>
                   <span style={{ fontSize: 14, fontWeight: 700, color: cur === k ? 'var(--accent)' : undefined }}>{k === 'fortissimo' ? '포르티시모' : MOVEMENT_LABEL[k]}</span>
-                  <span className="tnum" style={{ fontSize: 11, color: 'var(--ink-dim)' }}>{note}</span>
+                  <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)' }}>{note}</span>
                 </button>
               );
             })}
@@ -693,7 +693,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                     boxShadow: on ? 'inset 0 0 0 2px var(--accent)' : undefined }}
                   onClick={() => { setShipPick(s, k); rerender(); }}>
                   <span style={{ fontSize: 14, fontWeight: 700, color: on ? 'var(--accent)' : undefined }}>{SHIP_LABEL[k]}</span>
-                  <span className="tnum" style={{ fontSize: 11, color: 'var(--ink-dim)' }}>동력 {cost}</span>
+                  <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)' }}>동력 {cost}</span>
                 </button>
               );
             })}
@@ -1035,7 +1035,7 @@ const S = {
   mainCol: { flex: '1 1 auto', minWidth: 0, display: 'grid', gap: 6, alignContent: 'end', justifyItems: 'stretch', pointerEvents: 'none' },
   row1: { display: 'flex', alignItems: 'stretch', gap: 6, minWidth: 0, pointerEvents: 'none' },
   actions: { flex: '0 1 auto', minWidth: 0, display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'none' },
-  skillSide: { flex: 'none', marginLeft: 'auto', display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'none' },
+  skillSide: { position: 'relative', flex: 'none', marginLeft: 'auto', display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'none' },
   row2: { display: 'flex', alignItems: 'stretch', gap: 6, minWidth: 0, pointerEvents: 'none' },
   ultWrap: { flex: 'none', display: 'grid', alignItems: 'end', pointerEvents: 'none' },
   toast: { maxWidth: '100%', textAlign: 'center', padding: '6px 16px', background: 'rgba(12,12,10,0.86)', boxShadow: 'inset 0 0 0 1px var(--threat)', fontSize: 15, lineHeight: 1.4, pointerEvents: 'none', whiteSpace: 'normal' },

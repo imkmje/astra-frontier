@@ -25,7 +25,7 @@ export function BuildButton({ state: s, open, aimingId, onToggle, onPick, onToas
       <button className="cbtn cut" aria-pressed={open || !!aimingId} aria-expanded={open} onClick={onToggle} style={S.btn} data-key="build"
         aria-label={`건설: 방어 시설 ${n}/${DEFENSE_LIMIT}`}>
         <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)' }}>건설</span>
-        <span className="tnum" style={{ fontSize: 11, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>
+        <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>
           시설 {n}/{DEFENSE_LIMIT}{building ? ` · 짓는 중 ${building}` : ''}
         </span>
         <KeyHint action="build" style={{ top: 2, left: 2, right: 'auto', bottom: 'auto', fontSize: 10, lineHeight: '13px', minWidth: 14 }} />

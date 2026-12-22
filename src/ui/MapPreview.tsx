@@ -54,7 +54,7 @@ export function MapPreview({ mission: m, accent }: { mission: MissionDef; accent
 
   return (
     <figure style={{ margin: 0, display: 'grid', gap: 6 }}>
-      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 4, background: lo }}
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 3, background: lo }}
         role="img" aria-label={`${m.name} 지도: ${points.filter((p) => KIND[p.kind]).map((p) => p.label ?? KIND[p.kind].label).join(', ')}`}>
         <defs>
           {/* 땅 굴곡: 잡음을 높이로 삼아 왼쪽 위에서 빛을 비춘다 */}
@@ -193,7 +193,7 @@ export function MapPreview({ mission: m, accent }: { mission: MissionDef; accent
       <figcaption style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px', fontSize: 13, color: 'var(--ink-dim)' }}>
         {Object.entries(KIND).filter(([kind]) => points.some((p) => p.kind === kind)).map(([kind, k]) => (
           <span key={kind} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-            <span style={{ width: 9, height: 9, borderRadius: 5, background: k.color }} />{k.label}
+            <span style={{ width: 9, height: 9, borderRadius: 6, background: k.color }} />{k.label}
           </span>
         ))}
         {order.size > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><span style={{ width: 16, borderTop: `2px dashed ${accent}` }} />진격 순서</span>}

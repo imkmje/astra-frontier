@@ -724,12 +724,12 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
           <img src={art} alt="" aria-hidden draggable={false} style={{ ...S.art, filter: ready ? undefined : 'grayscale(0.6) brightness(0.7)' }} />
           <span style={S.col}>
             <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{title}</span>
-            <span className="tnum" style={{ fontSize: 11, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
+            <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
           </span>
         </span>
       ) : (<>
         <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--accent)', whiteSpace: 'nowrap' }}>{title}</span>
-        <span className="tnum" style={{ fontSize: 11, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
+        <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{sub}</span>
       </>)}
       {fill !== null && <span className="hud-bar" style={{ ...S.bar, width: `${fill * 100}%` }} />}
       {pips && (
@@ -743,12 +743,12 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
       {shardTag !== null && (
         // 5.33 별 조각: 왼쪽 위 작은 금빛 별
         <span aria-hidden style={{ ...S.pips, gap: 2, alignItems: 'center' }}>
-          <span style={{ color: '#ffc85a', fontSize: 11, lineHeight: 1, textShadow: '0 0 5px #ff8a30' }}>★</span>
+          <span style={{ color: '#ffc85a', fontSize: 12, lineHeight: 1, textShadow: '0 0 5px #ff8a30' }}>★</span>
         </span>
       )}
       {layerTag && (
         // 5.34 지금 층: 빛(청록) · 그늘(자홍)
-        <span aria-hidden style={{ ...S.pips, top: 2, fontSize: 10, fontWeight: 800, lineHeight: 1, padding: '1px 4px', borderRadius: 3,
+        <span aria-hidden style={{ ...S.pips, top: 2, fontSize: 12, fontWeight: 800, lineHeight: 1, padding: '1px 4px', borderRadius: 3,
           color: '#0c0f16', background: layerTag === 'light' ? '#7fe9ff' : '#ff6ad5', boxShadow: `0 0 6px ${layerTag === 'light' ? '#7fe9ff' : '#ff6ad5'}` }}>
           {layerTag === 'light' ? '빛' : '그늘'}
         </span>
@@ -780,11 +780,11 @@ const S = {
   bar: { position: 'absolute', left: 0, bottom: 0, height: 3, background: 'var(--accent)' },
   row: { display: 'flex', alignItems: 'center', gap: 7 },
   col: { display: 'grid', gap: 1, justifyItems: 'start' },
-  art: { width: 34, height: 34, borderRadius: 7, objectFit: 'cover', flex: 'none', transition: 'filter 0.2s' },
+  art: { width: 34, height: 34, borderRadius: 6, objectFit: 'cover', flex: 'none', transition: 'filter 0.2s' },
   pips: { position: 'absolute', top: 4, left: 5, display: 'flex', gap: 4 },
   pip: { width: 7, height: 7, transform: 'rotate(45deg)', border: '1px solid #f2d27a' },
   beat: { borderRadius: '50%', alignSelf: 'center', transition: 'background 0.08s' },
-  autoTag: { position: 'absolute', top: 2, right: 3, fontSize: 10, fontWeight: 800, lineHeight: 1, padding: '2px 4px', color: '#14150f', background: 'var(--accent)' },
+  autoTag: { position: 'absolute', top: 2, right: 3, fontSize: 12, fontWeight: 800, lineHeight: 1, padding: '2px 4px', color: '#14150f', background: 'var(--accent)' },
 } satisfies Record<string, CSSProperties>;
 
 /** 길게 눌러 여는 설명 카드 내용 (3.36.2): 사령관 이름 · 장치 이름, 장치 설명, 쓰는 법 */

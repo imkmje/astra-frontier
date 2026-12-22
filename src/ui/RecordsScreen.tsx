@@ -274,7 +274,7 @@ const S = {
   dim: { color: 'var(--ink-dim)', fontSize: 13, fontWeight: 400 },
   swatches: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8 },
   swatch: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '6px 10px', fontSize: 14 },
-  dot: { width: 24, height: 24, borderRadius: 4, flex: 'none' },
+  dot: { width: 24, height: 24, borderRadius: 3, flex: 'none' },
   ach: { display: 'flex', alignItems: 'flex-start', gap: 10, padding: '6px 2px' },
   table: { borderCollapse: 'separate', borderSpacing: 3, fontSize: 13, minWidth: '100%' },
   th: { fontWeight: 600, color: 'var(--ink-dim)', padding: '4px 6px', textAlign: 'center', minWidth: 64, lineHeight: 1.25 },

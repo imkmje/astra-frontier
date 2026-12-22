@@ -137,7 +137,7 @@ const S = {
   statV: { margin: 0, fontSize: 16, fontWeight: 700 },
   flag: { display: 'grid', gap: 2, padding: '8px 12px', background: 'var(--panel)' },
   split: { display: 'grid', gridTemplateColumns: 'minmax(0, 1.1fr) minmax(0, 1fr)', gap: 18, alignItems: 'start' },
-  h3: { margin: '6px 0 0', paddingBottom: 6, fontSize: 17, borderBottom: '1px solid var(--line)' },
+  h3: { margin: '6px 0 0', paddingBottom: 6, fontSize: 16, borderBottom: '1px solid var(--line)' },
   p: { margin: 0, fontSize: 15, lineHeight: 1.6 },
   dim: { color: 'var(--ink-dim)', fontSize: 13, fontWeight: 400 },
   steps: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 10 },
@@ -148,5 +148,5 @@ const S = {
   pill: { fontSize: 12, padding: '2px 8px', borderRadius: 10, background: 'var(--panel-hi)', color: 'var(--ink-dim)', whiteSpace: 'nowrap' },
   rewards: { display: 'flex', flexWrap: 'wrap', gap: '8px 28px' },
   reward: { display: 'grid', gap: 0 },
-  big: { fontSize: 26, fontWeight: 800, color: 'var(--accent)' },
+  big: { fontSize: 24, fontWeight: 800, color: 'var(--accent)' },
 } satisfies Record<string, CSSProperties>;

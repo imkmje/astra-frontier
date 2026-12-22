@@ -150,7 +150,7 @@ export function ResultScreen({ summary, levelUps, mastery = [], ctx, onRetry, on
             <div style={R.lead}>
               <Portrait id={ctx.commander.id} color={ctx.commander.color} size={64} />
               <div style={{ display: 'grid', gap: 2 }}>
-                <b style={{ fontSize: 17, color: ctx.commander.color }}>{ctx.commander.name}</b>
+                <b style={{ fontSize: 16, color: ctx.commander.color }}>{ctx.commander.name}</b>
                 <span style={R.dim}>난이도 {diff.label}{diff.rewardMul !== 1 ? `, 보상 ${pct(diff.rewardMul)}` : ''}</span>
               </div>
             </div>
@@ -338,7 +338,7 @@ const S = {
   stat: { display: 'grid', gap: 2, padding: '10px 12px', background: 'var(--bg)' },
   bonus: { display: 'grid', gap: 4, padding: '10px 12px', background: 'var(--bg)' },
   row: { display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 6 },
-  btn: { minHeight: 60, minWidth: 140, fontSize: 17 },
+  btn: { minHeight: 60, minWidth: 140, fontSize: 16 },
 } satisfies Record<string, CSSProperties>;
 
 /** 결과 화면(3.47) — 작전 개요 화면과 같은 치수 */
@@ -350,12 +350,12 @@ const R = {
     background: 'linear-gradient(115deg, color-mix(in srgb, var(--g) 24%, var(--panel)) 0%, var(--panel) 60%)', boxShadow: 'inset 4px 0 0 var(--g)',
   },
   kicker: { fontSize: 13, color: 'var(--ink-dim)' },
-  title: { margin: 0, fontSize: 34, lineHeight: 1.1, fontWeight: 800, letterSpacing: '-0.01em' },
+  title: { margin: 0, fontSize: 32, lineHeight: 1.1, fontWeight: 800, letterSpacing: '-0.01em' },
   lead: { display: 'flex', alignItems: 'center', gap: 12, marginLeft: 'auto' },
   body: { display: 'grid', gap: 36, minHeight: 0 },
   col: { display: 'grid', alignContent: 'start', gap: 10, overflowY: 'auto', touchAction: 'pan-y', minHeight: 0 },
   panel: { display: 'grid', alignContent: 'start', gap: 10, padding: '14px 18px', background: 'var(--panel)' },
-  h3: { margin: '8px 0 0', paddingBottom: 6, fontSize: 17, borderBottom: '1px solid var(--line)' },
+  h3: { margin: '8px 0 0', paddingBottom: 6, fontSize: 16, borderBottom: '1px solid var(--line)' },
   p: { margin: 0, fontSize: 15, lineHeight: 1.5 },
   note: { margin: 0, fontSize: 14, lineHeight: 1.5, color: 'var(--ink-dim)' },
   dim: { color: 'var(--ink-dim)', fontSize: 13 },
@@ -370,6 +370,6 @@ const R = {
   pill: { fontSize: 12, padding: '2px 8px', borderRadius: 10, background: 'var(--panel-hi)', color: 'var(--ink-dim)', whiteSpace: 'nowrap' },
   flag: { display: 'grid', gap: 2, padding: '8px 12px', background: 'var(--bg)' },
   foot: { display: 'flex', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' },
-  retry: { minHeight: 64, minWidth: 200, fontSize: 17 },
-  done: { minHeight: 64, minWidth: 240, fontSize: 19, fontWeight: 700, background: 'var(--accent)', color: 'var(--accent-ink)', boxShadow: 'none' },
+  retry: { minHeight: 64, minWidth: 200, fontSize: 16 },
+  done: { minHeight: 64, minWidth: 240, fontSize: 20, fontWeight: 700, background: 'var(--accent)', color: 'var(--accent-ink)', boxShadow: 'none' },
 } satisfies Record<string, CSSProperties>;

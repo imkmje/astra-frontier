@@ -90,5 +90,5 @@ const S = {
   page: { minHeight: 0, overflowY: 'auto', touchAction: 'pan-y', background: 'var(--panel)', padding: 0 },
   kind: { fontSize: 13, color: 'var(--ink-dim)' },
   h2: { margin: '2px 0 0', fontSize: 30, lineHeight: 1.2 },
-  p: { margin: '0 0 14px', fontSize: 17, lineHeight: 1.8, color: '#ddd6c4', whiteSpace: 'pre-line', wordBreak: 'keep-all' },
+  p: { margin: '0 0 14px', fontSize: 16, lineHeight: 1.8, color: '#ddd6c4', whiteSpace: 'pre-line', wordBreak: 'keep-all' },
 } satisfies Record<string, CSSProperties>;

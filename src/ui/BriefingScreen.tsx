@@ -116,7 +116,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
             <div className="bf-mission">
               <FieldPhoto id={m.id} />
               <span style={S.statK}>{missionKicker(m)}</span>
-              <b style={{ fontSize: 19, lineHeight: 1.2 }}>{m.name}</b>
+              <b style={{ fontSize: 20, lineHeight: 1.2 }}>{m.name}</b>
               {!endless && <span className="tnum" style={S.dim}>성공하면 경험치 <b style={{ color: 'var(--ink)' }}>{mul(m.rewards.commanderExp)}</b>, 개척 데이터 <b style={{ color: 'var(--ink)' }}>{mul(m.rewards.frontierData)}</b></span>}
               {flags.map((f) => <span key={f.title} style={{ fontSize: 13, color: f.tone }}>{f.title}</span>)}
             </div>
@@ -131,7 +131,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
               const who = expRecipients(lo, commanders.map((c) => c.id));
               const label = { main: '주력', deputy: '부관', ally: '협동' } as const;
               return (
-                <p style={{ ...S.p, fontSize: 13.5 }} className="tnum" aria-label="경험치 받는 사령관">
+                <p style={{ ...S.p, fontSize: 14 }} className="tnum" aria-label="경험치 받는 사령관">
                   <span style={S.dim}>경험치 나눔 </span>
                   {who.map((r, i) => {
                     const c = commanders.find((x) => x.id === r.id)!;
@@ -144,7 +144,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                 </p>
               );
             })()}
-            {unlockAll && <p style={{ ...S.p, fontSize: 13.5, color: 'var(--threat)' }}>테스트 옵션(전체 해금)이 켜져 있어 이번 출격은 보상이 없습니다.</p>}
+            {unlockAll && <p style={{ ...S.p, fontSize: 14, color: 'var(--threat)' }}>테스트 옵션(전체 해금)이 켜져 있어 이번 출격은 보상이 없습니다.</p>}
           </div>
         </section>
 
@@ -311,7 +311,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                 <span aria-hidden style={{ fontSize: 18, color: marked.on ? '#ffb347' : 'var(--dim, #8a97a8)' }}>◆</span>
                 <span style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
                   <b style={{ color: marked.on ? '#ffb347' : 'var(--ink)' }}>{MARKED_NAME} {marked.on ? '켬' : '끔'}</b>
-                  <span style={{ fontSize: 12.5, opacity: 0.8 }}>{marked.on ? '공세가 커지고 정예가 따라옵니다. 보상 +' + Math.round((MARKED_REWARD_MUL - 1) * 100) + '%' : '20레벨 사령관의 어려운 전장이 꺼져 있습니다'}</span>
+                  <span style={{ fontSize: 13, opacity: 0.8 }}>{marked.on ? '공세가 커지고 정예가 따라옵니다. 보상 +' + Math.round((MARKED_REWARD_MUL - 1) * 100) + '%' : '20레벨 사령관의 어려운 전장이 꺼져 있습니다'}</span>
                 </span>
               </button>
             )}
@@ -323,7 +323,7 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                 <div aria-label="작전 변수">
                   <h3 style={{ ...S.h3, display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
                     작전 변수
-                    <span style={{ ...S.dim, fontWeight: 400, fontSize: 12.5 }}>
+                    <span style={{ ...S.dim, fontWeight: 400, fontSize: 13 }}>
                       {picked.length ? `${picked.length}/${MAX_PICKED_RULES}개, 이기면 보상 +${Math.round(rulesBonus(picked) * 100)}%` : `최대 ${MAX_PICKED_RULES}개. 2개면 덤 +${Math.round(RULE_COUNT_BONUS[2] * 100)}%, 3개면 덤 +${Math.round(RULE_COUNT_BONUS[3] * 100)}%`}
                     </span>
                     {picked.length > 0 && <button className="cbtn" onClick={rules.clear} style={{ marginLeft: 'auto', minHeight: 36, padding: '4px 12px', fontSize: 13 }}>모두 빼기</button>}
@@ -338,9 +338,9 @@ export function BriefingScreen({ mission: m, save, difficulty, unlockAll, onPick
                             border: `1px solid ${on ? '#ff8a5c' : 'rgba(255,255,255,0.18)'}`, background: on ? 'rgba(255,138,92,0.14)' : 'transparent', color: 'var(--ink)' }}>
                           <span style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
                             <b style={{ fontSize: 14, color: on ? '#ff8a5c' : 'var(--ink)', wordBreak: 'keep-all' }}>{on ? '✓ ' : ''}{r.name}</b>
-                            <span className="tnum" style={{ marginLeft: 'auto', fontSize: 12.5, color: '#ffc58a', whiteSpace: 'nowrap' }}>보상 +{Math.round(r.bonus * 100)}%</span>
+                            <span className="tnum" style={{ marginLeft: 'auto', fontSize: 13, color: '#ffc58a', whiteSpace: 'nowrap' }}>보상 +{Math.round(r.bonus * 100)}%</span>
                           </span>
-                          <span style={{ fontSize: 12.5, lineHeight: 1.4, color: 'var(--ink-dim)', fontWeight: 400, wordBreak: 'keep-all', whiteSpace: 'normal' }}>{r.description}</span>
+                          <span style={{ fontSize: 13, lineHeight: 1.4, color: 'var(--ink-dim)', fontWeight: 400, wordBreak: 'keep-all', whiteSpace: 'normal' }}>{r.description}</span>
                         </button>
                       );
                     })}
@@ -380,7 +380,7 @@ const S = {
   flag: { display: 'grid', gap: 2, padding: '8px 12px', background: 'var(--panel)' },
   panel: { display: 'grid', alignContent: 'start', gap: 10, padding: 0 },
   side: { display: 'grid', gridTemplateRows: 'minmax(0, 1fr) auto', gap: 12, minHeight: 0 },
-  h3: { margin: '10px 0 0', paddingBottom: 6, fontSize: 17, borderBottom: '1px solid var(--line)' },
+  h3: { margin: '10px 0 0', paddingBottom: 6, fontSize: 16, borderBottom: '1px solid var(--line)' },
   p: { margin: 0, fontSize: 15, lineHeight: 1.6 },
   note: { margin: 0, fontSize: 14, lineHeight: 1.55, color: 'var(--ink-dim)' },
   dim: { color: 'var(--ink-dim)', fontSize: 13, fontWeight: 400 },
@@ -392,7 +392,7 @@ const S = {
   pill: { fontSize: 12, padding: '2px 8px', borderRadius: 10, background: 'var(--panel-hi)', color: 'var(--ink-dim)', whiteSpace: 'nowrap' },
   rewards: { display: 'flex', flexWrap: 'wrap', gap: '8px 28px' },
   reward: { display: 'grid', gap: 0 },
-  big: { fontSize: 26, fontWeight: 800, color: 'var(--accent)' },
+  big: { fontSize: 24, fontWeight: 800, color: 'var(--accent)' },
   lead: { display: 'flex', gap: 14, alignItems: 'center' },
   groupHead: { fontSize: 13, color: 'var(--ink-dim)', paddingLeft: 2 },
   chips: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 8 },

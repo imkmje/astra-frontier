@@ -33,7 +33,7 @@ export function ChangelogModal({ lastSeenVersion, onClose }: Props) {
                     {KIND_LABEL[e.kind]}
                   </span>
                   <strong style={{ fontSize: 20 }}>v{e.version}</strong>
-                  <span style={{ fontSize: 17 }}>{e.title}</span>
+                  <span style={{ fontSize: 16 }}>{e.title}</span>
                   {isNew && <span style={S.newBadge}>새로</span>}
                   <span style={{ marginLeft: 'auto', color: '#8f897b' }}>{e.date}</span>
                 </div>

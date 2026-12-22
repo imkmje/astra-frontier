@@ -67,7 +67,7 @@ export function MasteryPanel({ save, c, onCommit }: Props) {
             <div key={k} className="cut" style={{ ...S.card, opacity: open ? 1 : 0.6 }}>
               <div style={{ display: 'grid', gap: 4, flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-                  <b style={{ fontSize: 17 }}>{t.name}</b>
+                  <b style={{ fontSize: 16 }}>{t.name}</b>
                   <span style={S.dim}>{t.gear ? `전용 장치 · ${c.mechanic?.name ?? ''}` : '병력·운용'}</span>
                 </div>
                 <div style={{ display: 'flex', gap: 3 }} aria-hidden>
@@ -92,8 +92,8 @@ export function MasteryPanel({ save, c, onCommit }: Props) {
 
         <div className="cut" style={{ ...S.card, display: 'grid', gap: 8, opacity: medal.open ? 1 : 0.6 }} aria-label="훈장 등급">
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
-            <b style={{ fontSize: 17 }}>훈장</b>
-            {medal.tier ? <b style={{ fontSize: 17, color: medal.tier.color }}>{medal.tier.name}</b> : <span style={S.dim}>아직 없음</span>}
+            <b style={{ fontSize: 16 }}>훈장</b>
+            {medal.tier ? <b style={{ fontSize: 16, color: medal.tier.color }}>{medal.tier.name}</b> : <span style={S.dim}>아직 없음</span>}
             <span className="tnum" style={{ ...S.dim, marginLeft: 'auto' }}>
               {!medal.open ? `숙련 점수 ${MASTERY_MAX_POINTS}점을 채우면 시작합니다`
                 : medal.next ? `${medal.next.name}까지 경험치 ${medal.toNext.toLocaleString()}` : '마지막 훈장까지 받았습니다'}

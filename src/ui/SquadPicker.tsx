@@ -89,7 +89,7 @@ export function SquadPicker({ save, mainId, onPick }: Props) {
 
 const S = {
   row: { display: 'flex', gap: 8, flexWrap: 'wrap' },
-  slot: { flex: '1 1 160px', display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '6px 12px 6px 6px', background: 'rgba(255,255,255,0.04)', color: '#ebe5d5', border: '1px solid rgba(214,224,232,0.22)', borderRadius: 4, font: 'inherit', textAlign: 'left' },
+  slot: { flex: '1 1 160px', display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '6px 12px 6px 6px', background: 'rgba(255,255,255,0.04)', color: '#ebe5d5', border: '1px solid rgba(214,224,232,0.22)', borderRadius: 3, font: 'inherit', textAlign: 'left' },
   txt: { display: 'grid', gap: 1, minWidth: 0 },
   lab: { fontSize: 12, color: '#a8a290' },
   name: { fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
@@ -99,11 +99,11 @@ const S = {
   sheet: { width: 'min(860px, 94vw)', maxHeight: '86vh', display: 'flex', flexDirection: 'column', background: '#15171a', border: '1px solid rgba(214,224,232,0.2)', borderRadius: 6, padding: '14px 16px 16px' },
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 8 },
   h3: { margin: 0, fontSize: 18, fontWeight: 800 },
-  close: { minHeight: 44, padding: '0 16px', background: 'transparent', color: '#ebe5d5', border: '1px solid rgba(214,224,232,0.3)', borderRadius: 2, font: 'inherit' },
+  close: { minHeight: 44, padding: '0 16px', background: 'transparent', color: '#ebe5d5', border: '1px solid rgba(214,224,232,0.3)', borderRadius: 3, font: 'inherit' },
   list: { overflowY: 'auto', display: 'grid', gap: 10, paddingRight: 4 },
   group: { display: 'grid', gap: 6 },
   glab: { fontSize: 13, color: '#a8a290', fontWeight: 700 },
   grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 6 },
-  card: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 56, padding: '6px 10px 6px 6px', background: 'transparent', color: '#ebe5d5', border: '1px solid rgba(214,224,232,0.18)', borderRadius: 4, font: 'inherit', textAlign: 'left', minWidth: 0 },
+  card: { display: 'flex', alignItems: 'center', gap: 10, minHeight: 56, padding: '6px 10px 6px 6px', background: 'transparent', color: '#ebe5d5', border: '1px solid rgba(214,224,232,0.18)', borderRadius: 3, font: 'inherit', textAlign: 'left', minWidth: 0 },
   wide: { minHeight: 48, padding: '6px 14px' },
 } satisfies Record<string, CSSProperties>;

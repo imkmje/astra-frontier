@@ -149,7 +149,7 @@ const S: Record<string, CSSProperties> = {
   // 페이즈 4 해돋이: 하늘 번짐 · 해 · 지평선. 글자가 읽히도록 가운데는 어둡게 눌러 둔다
   dawn: { position: 'absolute', inset: 0, transition: 'opacity 1.6s', background: 'radial-gradient(ellipse 90% 70% at 50% 104%, #ffb45a 0%, #c4562c 26%, #4a2440 55%, transparent 82%)' },
   sun: { position: 'absolute', left: '50%', bottom: 0, width: 'min(46vh, 46vw)', aspectRatio: '1', borderRadius: '50%', transition: 'transform 1.8s cubic-bezier(.2,.7,.2,1), opacity 1.6s', background: 'radial-gradient(circle, #fff6dc 0%, #ffd890 46%, #ff9a40 68%, rgba(255,140,50,0.25) 70%, transparent 72%)', boxShadow: '0 0 140px 50px rgba(255,150,60,0.35)' },
-  scrim: { background: 'rgba(8,7,12,0.74)', borderRadius: 14, padding: '14px 24px 16px', width: 'auto' },
+  scrim: { background: 'rgba(8,7,12,0.74)', borderRadius: 10, padding: '14px 24px 16px', width: 'auto' },
   ground: { position: 'absolute', left: 0, right: 0, bottom: 0, height: '15%', background: 'linear-gradient(#1a1016 0%, #0a080c 60%)', borderTop: '1px solid rgba(255,190,120,0.5)' },
   ring: { position: 'absolute', width: 'min(78vh, 78vw)', height: 'min(78vh, 78vw)', left: '50%', top: '46%', transform: 'translate(-50%, -50%)', pointerEvents: 'none', transition: 'opacity .8s' },
   page: { position: 'relative', display: 'grid', gap: 14, justifyItems: 'center', textAlign: 'center', maxWidth: 760, width: '100%' },

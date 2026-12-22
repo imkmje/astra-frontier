@@ -400,7 +400,7 @@ export function InfoCard({ target, skillIdAt, onToggleAuto, onClose }: {
 const S = {
   pad: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr)) minmax(0, 0.8fr)', gridAutoRows: '1fr', gridAutoFlow: 'row dense', gap: 2, height: '100%', width: 'clamp(244px, 21vw, 282px)', pointerEvents: 'auto' },
   padBtn: { minHeight: 44, minWidth: 0, padding: '0 2px', display: 'grid', justifyItems: 'center', alignContent: 'center', gap: 0, lineHeight: 1.15, fontSize: 14 },
-  sub: { fontSize: 11, color: 'var(--ink-dim)' },
+  sub: { fontSize: 12, color: 'var(--ink-dim)' },
   edge: {
     position: 'absolute', transform: 'translate(-50%, -50%)', display: 'flex', alignItems: 'center', gap: 4,
     minHeight: 44, minWidth: 0, padding: '0 10px', background: 'rgba(20,24,28,0.88)', zIndex: 3,

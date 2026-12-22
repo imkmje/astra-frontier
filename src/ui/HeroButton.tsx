@@ -53,7 +53,7 @@ export function HeroButton({ state: s, ctx, onFocus, onToast, onRecall }: Props)
       onHold={() => onToast(recallInfo, 5200)}
       style={{ ...S.recall, opacity: rc === 'ok' || rc === 'channel' ? 1 : 0.55 }} state={rc === 'ok' || rc === 'channel' ? undefined : 'aim'}>
       <span style={{ fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap' }}>귀환</span>
-      <span className="tnum" style={{ fontSize: 11, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{rc === 'channel' ? `집중 ${chLeft}초` : rc === 'cooldown' ? `${rcLeft}초` : rc === 'dead' ? '—' : '기지로'}</span>
+      <span className="tnum" style={{ fontSize: 12, color: 'var(--ink-dim)', whiteSpace: 'nowrap' }}>{rc === 'channel' ? `집중 ${chLeft}초` : rc === 'cooldown' ? `${rcLeft}초` : rc === 'dead' ? '—' : '기지로'}</span>
       {rc === 'cooldown' && <span className="hud-bar" style={{ ...S.bar, width: `${(1 - rcLeft / HERO_RECALL_CD) * 100}%`, background: 'var(--ink-dim)' }} />}
     </HoldButton>
   );

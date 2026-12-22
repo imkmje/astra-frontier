@@ -29,7 +29,7 @@ export function UpgradePanel({ state: s, onBuy, onCancel, onClose, onAuto }: Pro
   return (
     <div className="cut" style={S.panel} role="dialog" aria-label="전투 업그레이드">
       <div style={S.head}>
-        <b style={{ fontSize: 17 }}>전투 업그레이드</b>
+        <b style={{ fontSize: 16 }}>전투 업그레이드</b>
         <span style={{ fontSize: 13, color: 'var(--ink-dim)' }}>이번 전투에만 적용. 연구 중에 누르면 예약({MAX_UPGRADE_QUEUE}개까지, 비용 먼저 냄)</span>
         <button className="cbtn cut" aria-pressed={!!s.auto.upgrade} onClick={onAuto} aria-label={`자동 업그레이드 ${s.auto.upgrade ? '켜짐' : '꺼짐'}`}
           style={{ marginLeft: 'auto', minWidth: 96, padding: '0 12px', whiteSpace: 'nowrap', fontSize: 14, fontWeight: 700,

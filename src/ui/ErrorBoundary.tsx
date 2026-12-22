@@ -37,7 +37,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     if (!e) return this.props.children;
     return (
       <div style={{ height: '100%', display: 'grid', placeItems: 'center', padding: 24, background: '#0f100e', color: '#ebe5d5' }}>
-        <div style={{ width: 'min(600px, 92vw)', display: 'grid', gap: 14, padding: 24, background: '#1d1c17', borderRadius: 4, border: '1px solid #ff6b6b' }} role="alert">
+        <div style={{ width: 'min(600px, 92vw)', display: 'grid', gap: 14, padding: 24, background: '#1d1c17', borderRadius: 3, border: '1px solid #ff6b6b' }} role="alert">
           <b style={{ fontSize: 22 }}>화면에 문제가 생겼습니다</b>
           <p style={{ margin: 0, lineHeight: 1.55 }}>
             세이브는 안전합니다. 진행 중이던 전투가 있었다면 다시 열 때 [이어 하기]로 돌아갈 수 있습니다.
@@ -56,4 +56,4 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   }
 }
 
-const btn = { minHeight: 52, padding: '0 18px', fontSize: 16, background: '#272721', color: '#ebe5d5', border: '1px solid #3d3c34', borderRadius: 4, font: 'inherit' } as const;
+const btn = { minHeight: 52, padding: '0 18px', fontSize: 16, background: '#272721', color: '#ebe5d5', border: '1px solid #3d3c34', borderRadius: 3, font: 'inherit' } as const;

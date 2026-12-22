@@ -217,6 +217,6 @@ const S = {
   p: { margin: 0, fontSize: 14, lineHeight: 1.5, color: '#c9c2b0' },
   ol: { margin: 0, paddingLeft: 20, fontSize: 14, lineHeight: 1.5, color: '#c9c2b0', display: 'grid', gap: 4 },
   row: { display: 'flex', gap: 8, flexWrap: 'wrap' },
-  btn: { minHeight: 52, padding: '0 16px', fontSize: 16, background: 'transparent', color: '#ebe5d5', border: '1px solid rgba(214, 224, 232, 0.3)', borderRadius: 2, font: 'inherit' },
-  input: { width: '100%', minWidth: 0, boxSizing: 'border-box', minHeight: 52, padding: '0 12px', fontSize: 16, background: '#13120d', color: '#ebe5d5', border: '1px solid #3d3c34', borderRadius: 4, font: 'inherit', userSelect: 'text', WebkitUserSelect: 'text', touchAction: 'manipulation' },
+  btn: { minHeight: 52, padding: '0 16px', fontSize: 16, background: 'transparent', color: '#ebe5d5', border: '1px solid rgba(214, 224, 232, 0.3)', borderRadius: 3, font: 'inherit' },
+  input: { width: '100%', minWidth: 0, boxSizing: 'border-box', minHeight: 52, padding: '0 12px', fontSize: 16, background: '#13120d', color: '#ebe5d5', border: '1px solid #3d3c34', borderRadius: 3, font: 'inherit', userSelect: 'text', WebkitUserSelect: 'text', touchAction: 'manipulation' },
 } satisfies Record<string, CSSProperties>;

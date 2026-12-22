@@ -132,7 +132,7 @@ function ThreatDial({ forecast }: { forecast: WaveForecast[] }) {
       </svg>
       <div style={{ display: 'grid', lineHeight: 1.2, minWidth: 0, overflow: 'hidden' }}>
         <span style={{ ...S.small, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>다음 {next.label}</span>
-        <span style={{ fontSize: 17, fontWeight: 700, color: tone, whiteSpace: 'nowrap' }}>{dir?.label ?? '방향 미상'}에서</span>
+        <span style={{ fontSize: 16, fontWeight: 700, color: tone, whiteSpace: 'nowrap' }}>{dir?.label ?? '방향 미상'}에서</span>
         {after && <span style={{ ...S.small, whiteSpace: 'nowrap', display: 'flex', gap: 4, minWidth: 0 }}><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 }}>이어서 {after.direction ? DIR[after.direction]?.label : ''}</span><span className="tnum" style={{ flex: 'none' }}><Num>{fmtTime(after.secondsUntil)}</Num></span></span>}
       </div>
       <strong className="tnum tb-clock" style={{ marginLeft: 'auto', paddingLeft: 8, color: urgent ? 'var(--threat)' : 'var(--ink)' }}>
@@ -157,7 +157,7 @@ export function SkillBar(p: SkillProps & { ether: number }) {
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M20 12a8 8 0 1 1-2.3-5.6" /><path d="M20 4v4h-4" />{on && <path d="M9 12l2 2 4-4" />}
             </svg>
-            <span style={{ fontSize: 11, fontWeight: 700, lineHeight: 1.1, textAlign: 'center', wordBreak: 'keep-all' }}>{on ? (n === p.skills.length ? '자동' : `자동 ${n}`) : '자동 끔'}</span>
+            <span style={{ fontSize: 12, fontWeight: 700, lineHeight: 1.1, textAlign: 'center', wordBreak: 'keep-all' }}>{on ? (n === p.skills.length ? '자동' : `자동 ${n}`) : '자동 끔'}</span>
             <KeyHint action="autoSkill" style={{ top: 2, left: 2, right: 'auto', bottom: 'auto', fontSize: 10, lineHeight: '13px', minWidth: 14 }} />
           </button>
         );
@@ -215,8 +215,8 @@ const S = {
   cost: { position: 'absolute', top: 2, right: 4, fontSize: 12, fontWeight: 700, lineHeight: 1, textShadow: '0 1px 2px #000' },
   cdNum: { position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 18, color: '#fff', textShadow: '0 1px 3px #000' },
   sweep: { position: 'absolute', inset: 0 },
-  autoTag: { position: 'absolute', bottom: 2, right: 4, zIndex: 1, fontSize: 10, fontWeight: 700, color: 'var(--accent)' },
+  autoTag: { position: 'absolute', bottom: 2, right: 4, zIndex: 1, fontSize: 12, fontWeight: 700, color: 'var(--accent)' },
   speedGroup: { flex: 'none', display: 'flex', gap: 2, padding: 3, pointerEvents: 'auto' },
-  speedBtn: { position: 'relative', flex: 'none', width: 'clamp(46px, 4.6vw, 52px)', minWidth: 46, padding: 0, fontSize: 17, display: 'grid', placeItems: 'center' },
+  speedBtn: { position: 'relative', flex: 'none', width: 'clamp(46px, 4.6vw, 52px)', minWidth: 46, padding: 0, fontSize: 16, display: 'grid', placeItems: 'center' },
   exit: { flex: 'none', width: 'clamp(46px, 4.6vw, 52px)', minWidth: 46, padding: 0, fontSize: 18, pointerEvents: 'auto' },
 } satisfies Record<string, CSSProperties>;

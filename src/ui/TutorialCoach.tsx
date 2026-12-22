@@ -87,7 +87,7 @@ export function TutorialCoach({ loop, onClose }: { loop: GameLoop; onClose: () =
   return (
     <div className="cut" style={S.box} role="status" aria-live="polite">
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-        <b style={{ fontSize: 17, color: 'var(--accent)' }}>{step.title}</b>
+        <b style={{ fontSize: 16, color: 'var(--accent)' }}>{step.title}</b>
         <span className="tnum" style={{ marginLeft: 'auto', fontSize: 13, color: 'var(--ink-dim)' }}>{Math.min(i + 1, STEPS.length - 1)}/{STEPS.length - 1}</span>
       </div>
       <p style={S.p}>{step.text}</p>

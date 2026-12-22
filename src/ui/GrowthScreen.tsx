@@ -77,10 +77,10 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
             return (
               <section key={tier} style={{ display: 'grid', gap: 8 }}>
                 {tier === 2 && (
-                  <h3 style={{ margin: '14px 0 0', fontSize: 17 }}>지휘 궤도 <small style={{ color: 'var(--ink-dim)', fontWeight: 400, fontSize: 13 }}>영웅·궁극기·고유 장치·보상을 키우는 연구</small></h3>
+                  <h3 style={{ margin: '14px 0 0', fontSize: 16 }}>지휘 궤도 <small style={{ color: 'var(--ink-dim)', fontWeight: 400, fontSize: 13 }}>영웅·궁극기·고유 장치·보상을 키우는 연구</small></h3>
                 )}
                 {tier === 1 && (
-                  <h3 style={{ margin: '14px 0 0', fontSize: 17 }}>2단계 연구 {open
+                  <h3 style={{ margin: '14px 0 0', fontSize: 16 }}>2단계 연구 {open
                     ? <small style={{ color: 'var(--ink-dim)', fontWeight: 400, fontSize: 13 }}>더 비싸지만 더 깊이 들어가는 연구</small>
                     : <small style={{ color: 'var(--threat)', fontWeight: 400, fontSize: 13 }}>「{gateName}」을 이기면 열린다</small>}</h3>
                 )}
@@ -121,7 +121,7 @@ export function GrowthScreen({ save, initialCommanderId, onCommit, onBack }: Pro
             );
           })}
           <section style={{ display: 'grid', gap: 8 }}>
-            <h3 style={{ margin: '14px 0 0', fontSize: 17 }}>심화 연구 <small style={{ color: 'var(--ink-dim)', fontWeight: 400, fontSize: 13 }}>갈래를 끝까지 올리면 열린다. 단계에 끝이 없고, 올릴수록 값은 오르고 오르는 폭은 준다</small></h3>
+            <h3 style={{ margin: '14px 0 0', fontSize: 16 }}>심화 연구 <small style={{ color: 'var(--ink-dim)', fontWeight: 400, fontSize: 13 }}>갈래를 끝까지 올리면 열린다. 단계에 끝이 없고, 올릴수록 값은 오르고 오르는 폭은 준다</small></h3>
             <ul className="gr-list">
               {DEEP_RESEARCH.map((d) => {
                 const level = save.account.research[d.id] ?? 0;

@@ -51,7 +51,7 @@ export function UltButton({ state: s, aiming, onUse, onInfo, onToast }: Props) {
       {art
         // 5.0.1: 그림이 있으면 「궁극기」 글자 자리에 그림. 차는 동안은 흐리게
         ? <img src={art} alt="" aria-hidden draggable={false} style={{ ...S.art, filter: ready ? undefined : 'grayscale(0.7) brightness(0.6)' }} />
-        : <span style={{ fontSize: 11, fontWeight: 700, color: ready ? '#ffe7a8' : 'var(--ink-dim)', position: 'relative' }}>궁극기</span>}
+        : <span style={{ fontSize: 12, fontWeight: 700, color: ready ? '#ffe7a8' : 'var(--ink-dim)', position: 'relative' }}>궁극기</span>}
       <span style={{ fontSize: 12, fontWeight: 800, lineHeight: 1.1, color: ready ? '#ffd36b' : 'var(--ink)', position: 'relative', textAlign: 'center', wordBreak: 'keep-all', maxWidth: '72%' }}>{ult.name}</span>
       <span className="tnum" style={{ fontSize: 12, color: ready ? '#ffe7a8' : 'var(--ink-dim)', position: 'relative' }}>{ready ? '준비 완료' : `${Math.floor(st.charge * 100)}%`}</span>
     </HoldButton>
@@ -137,5 +137,5 @@ const S = {
   // 4.68 화면 가운데를 가리지 않게: 위쪽 띠로 작게, 화면 폭의 6할만
   cut: { position: 'absolute', inset: 0, pointerEvents: 'none', zIndex: 40, display: 'grid', alignItems: 'start', paddingTop: 'clamp(70px, 11vh, 110px)' },
   band: { display: 'flex', alignItems: 'center', gap: 16, padding: '8px 4vw', height: 112, width: 'min(720px, 62vw)' },
-  face: { borderRadius: 12, overflow: 'hidden', boxShadow: '0 0 0 2px var(--ult), 0 10px 30px rgba(0,0,0,0.6)' },
+  face: { borderRadius: 10, overflow: 'hidden', boxShadow: '0 0 0 2px var(--ult), 0 10px 30px rgba(0,0,0,0.6)' },
 } satisfies Record<string, CSSProperties>;

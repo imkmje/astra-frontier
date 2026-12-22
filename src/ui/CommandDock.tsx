@@ -34,7 +34,7 @@ export function CommandDock({ state: s, onProduce, onInfo, onAutoAll }: Omit<Pro
             <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <path d="M20 12a8 8 0 1 1-2.3-5.6" /><path d="M20 4v4h-4" />{on && <path d="M9 12l2 2 4-4" />}
             </svg>
-            <span style={{ fontSize: 11, fontWeight: 700, lineHeight: 1.1 }}>{on ? (n === s.buildable.length ? '자동' : `자동 ${n}`) : '자동 끔'}</span>
+            <span style={{ fontSize: 12, fontWeight: 700, lineHeight: 1.1 }}>{on ? (n === s.buildable.length ? '자동' : `자동 ${n}`) : '자동 끔'}</span>
             <KeyHint action="autoProduce" style={{ top: 2, left: 2, right: 'auto', bottom: 'auto', fontSize: 10, lineHeight: '13px', minWidth: 14 }} />
           </button>
         );
@@ -135,8 +135,9 @@ const S = {
   wrap: { position: 'relative', flex: '0 1 auto', minWidth: 0, display: 'flex', alignItems: 'stretch', gap: 6, pointerEvents: 'auto', marginLeft: 'auto' },
   card: { flex: '0 1 auto', position: 'relative', display: 'flex', alignItems: 'center', gap: 4, minHeight: 66, height: 66, minWidth: 84, width: 'clamp(96px, 8.6vw, 118px)', padding: 0, overflow: 'hidden' },
   autoAll: { position: 'relative', flex: 'none', display: 'grid', placeItems: 'center', alignContent: 'center', gap: 3, minHeight: 52, minWidth: 48, width: 48, padding: '2px' },
-  badge: { position: 'absolute', top: 3, left: 3, minWidth: 18, height: 18, borderRadius: 4, background: 'var(--accent)', color: '#111210', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' },
-  queue: { height: 52, pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 3, padding: '0 3px 0 3px' },
+  badge: { position: 'absolute', top: 3, left: 3, minWidth: 18, height: 18, borderRadius: 3, background: 'var(--accent)', color: '#111210', fontSize: 12, fontWeight: 700, display: 'grid', placeItems: 'center' },
+  // 5.71 스킬 줄 위 빈자리에 띄운다: 다섯 칸이 다 차도 고유 장치 단추를 덮지 않는다
+  queue: { position: 'absolute', right: 0, bottom: 'calc(100% + 6px)', height: 50, pointerEvents: 'auto', display: 'flex', alignItems: 'center', gap: 3, padding: '0 3px 0 3px' },
   chip: { flex: 'none', position: 'relative', minWidth: 44, minHeight: 44, padding: 0, display: 'grid', placeItems: 'center', overflow: 'hidden' },
   chipBar: { position: 'absolute', left: 0, bottom: 0, height: 3, background: 'var(--accent)' },
 } satisfies Record<string, CSSProperties>;
