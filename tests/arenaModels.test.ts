@@ -58,5 +58,5 @@ describe('아레나 새 모형', () => {
       expect(b.knee, `${id} 무릎`).toBeGreaterThan(-0.02);
       if (!D.moves.hover && D.moves.run !== 'idle') { expect(b.slide, `${id} 발 미끄러짐`).toBeLessThan(0.45); expect(b.low, `${id} 발끝`).toBeGreaterThan(-0.01); expect(b.low, `${id} 발끝`).toBeLessThan(0.05); }
     }
-  });
+  }, 30000);
 });

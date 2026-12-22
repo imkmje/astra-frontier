@@ -70,7 +70,8 @@ src/ui/          React 화면 (버튼·HUD). 캔버스 그리기는 engine/rende
 - `hero/` 새 모형과 동작 (0.8.0). `rig.ts` 뼈대와 동작 38가지(`public/assets3d/arena/rig.bin`), `forge.ts`·`bits.ts`·`kit.ts` 갑옷을 깎는 도구, `paint.ts` 재질, `cloth.ts` 망토, `actor.ts` 동작 잇기(달릴 때 발을 디딘 자리에 붙인다), `physique.ts` 체형(다 지은 몸을 뼈마다 늘이고 버릇 자세를 얹는다. 키·비율은 `index.ts` 의 `tall`·`shape`·`habit`), 영웅마다 파일 하나, `index.ts` 명단. `showcase.ts` 는 영웅 고르기 무대.
 - `hero/soldiers.ts` 병사 설계 → `scripts/models/bakeArenaTroops.mjs` 로 가볍게 줄여 `troops.bin` 에 굽는다 (**설계를 고치면 다시 구워야 한다**). `troops.ts` 가 동작을 표로 구워 같은 병사를 한 번에 그린다. `beasts.ts` 는 여섯 다리 괴수. `troupe.ts` 가 본편 그림 층의 `bodyMotion` 갈고리에 이들을 끼운다. 본편은 갈고리가 비어 있어 그대로다.
 - `classes.ts` 병과 여섯과 고유한 힘의 숫자·설명(0.9.0). 규칙은 `rules.ts` 의 `hurt`·`tend`·`classOn`.
-- `born.ts` 원작에 몸이 없던 지휘형 사령관(스카디·세실리아·토니카·우르샤·발키리)의 병력 정의. 아레나에서만 불러와 본편 목록에는 더해지지 않는다. `props.ts` 스킬이 잠깐 세우는 촉수·강하 포드·궤도 광선(그림만, 규칙은 `moves.ts` 의 `prop()`).
+- `born.ts` 원작에 몸이 없던 지휘형 사령관(스카디·세실리아·토니카·우르샤·발키리, 0.11.0 의 포르낙스·그리다·크쉬르·카논·오르)의 병력 정의. 아레나에서만 불러와 본편 목록에는 더해지지 않는다. `props.ts` 스킬이 잠깐 세우는 촉수·강하 포드·궤도 광선(그림만, 규칙은 `moves.ts` 의 `prop()`).
+- `hero/face.ts` 사람 얼굴. 자료 `faceData.ts` 는 `scripts/arena/face.py` 가 MakeHuman 기본 몸(hm08)과 모양 조절 자료(CC0 1.0, Data Collection AB·Joel Palmius·Jonas Hauquier, PyPI `anny` 0.6.2 묶음에서 꺼냄)를 섞어 만든다. 지금은 그리다만 쓴다. 나이·광대·턱은 그 파일의 `MIX` 에서 고친다.
 - `rules.ts` 의 `flood()` 균열 범람: 20분부터 양쪽 맨 앞 건물이 같은 빠르기로 타서 판이 24분 안에 끝난다.
 - `items.ts` 아이템 · `grass.ts` 풀숲 모형 · `version.ts` 아레나만의 판 번호와 업데이트 기록(본편 번호와 따로 센다).
 - 시야: `look()` 이 0.1초마다 편마다 보이는 상대 uid 를 `vis` 에 적는다. 노리기(`seen`)·컴퓨터 판단·그리기가 모두 이것을 본다. 괴수는 엔진에 중립 편이 없어 `side: 'enemy'` 로 두되 `kind: 'beast'` 로 가려낸다(`living` 은 빼고 `preyOf` 는 넣는다).

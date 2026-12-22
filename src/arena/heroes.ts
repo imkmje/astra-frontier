@@ -158,7 +158,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   bran: {
     key: 'bran', unitId: 'brn_colossus', name: '브란', role: '거신', cls: 'bulwark', color: '#e8b04a',
     blurb: '고철 거신에 올라탄 가장 단단한 영웅입니다. 느리지만 포탄이 넓게 터지고, 앞에 서서 길을 엽니다.',
-    melee: false, hp: 1380, hpUp: 150, atk: 98, atkUp: 7.8, armor: 41, armorUp: 4.6, speed: 118, range: 175, atkCd: 1.2, lifesteal: 0, splash: 46, body: 20,
+    melee: false, hp: 1450, hpUp: 150, atk: 98, atkUp: 7.8, armor: 44, armorUp: 4.6, speed: 118, range: 175, atkCd: 1.2, lifesteal: 0, splash: 46, body: 20,
     skills: [
       { id: 'stomp', use: 'close', icon: 'brn_stomp', name: '내려찍기', desc: '발을 굴러 둘레의 적을 0.7초 동안 묶습니다.', aim: 'self', range: 130, size: 130, cd: 10, dmg: 118 },
       { id: 'furnace', icon: 'brn_furnace', name: '용광로 분사', desc: '2초 동안 앞으로 쇳물을 뿜습니다. 뿜는 동안 걸음이 느려집니다.', aim: 'dir', range: 270, size: 76, cd: 9, dmg: 32, hits: 10 },

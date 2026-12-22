@@ -2,7 +2,7 @@
 import { ball, M, ring, soft, spike, sweep, turn } from './bits';
 import { ramp, type Forge } from './forge';
 import { Kit, gripOf, PI, tuft } from './kit';
-import { faceOf } from './face';
+import { faceOf, RIB } from './face';
 import { GRIDA_FACE } from './faceData';
 import type { Mats } from './velo';
 import type { Moves } from './actor';
@@ -10,7 +10,7 @@ import type { Moves } from './actor';
 type P3 = [number, number, number];
 export function grida(f: Forge, m: Mats): void {
   const plate = m({ color: 0xb9cadb, kind: 'steel', metal: 0.3, rough: 0.4, freq: 40, bump: 1.4 }), pale = m({ color: 0xd7e0e8, kind: 'stone', metal: 0.05, rough: 0.6, freq: 60, bump: 0.7 }), steel = m({ color: 0x5b6c7f, kind: 'steel', metal: 0.8, rough: 0.38, freq: 60 }), under = m({ color: 0x2a3644, kind: 'cloth', metal: 0.15, rough: 0.75, freq: 150 }), mantle = m({ color: 0xc6d3df, kind: 'cloth', rough: 0.9, freq: 300, bump: 1.2 });
-  const blue = m({ color: 0x4fa8ff, kind: 'glow', glow: 3, pulse: 0.15 }), skin = m({ color: 0xd9aa93, kind: 'stone', rough: 0.55, freq: 60, bump: 0.35 }), hair = m({ color: 0x7d3517, kind: 'steel', metal: 0.1, rough: 0.5, freq: 100, bump: 1.6 }), lock = m({ color: 0x64270f, kind: 'steel', metal: 0.1, rough: 0.55, freq: 100, bump: 1.6 }), eyeW = m({ color: 0xe8eaec, kind: 'steel', metal: 0, rough: 0.2, freq: 10, coat: 0.6 }), iris = m({ color: 0x3f6f96, kind: 'steel', metal: 0, rough: 0.1, freq: 10, coat: 1 }), pupil = m({ color: 0x0a0d12, kind: 'steel', metal: 0, rough: 0.1, freq: 10, coat: 1 });
+  const blue = m({ color: 0x4fa8ff, kind: 'glow', glow: 3, pulse: 0.15 }), skin = m({ color: 0xe6b9a2, kind: 'stone', rough: 0.6, freq: 60, bump: 0.14 }), hair = m({ color: 0x823617, kind: 'steel', metal: 0, rough: 0.62, freq: 140, bump: 0.7 }), lock = m({ color: 0x652710, kind: 'steel', metal: 0, rough: 0.66, freq: 140, bump: 0.7 }), eyeW = m({ color: 0xe8eaec, kind: 'steel', metal: 0, rough: 0.2, freq: 10, coat: 0.6 }), iris = m({ color: 0x3f6f96, kind: 'steel', metal: 0, rough: 0.1, freq: 10, coat: 1 }), pupil = m({ color: 0x0a0d12, kind: 'steel', metal: 0, rough: 0.1, freq: 10, coat: 1 });
   const ice = m({ color: 0xa9d8ff, kind: 'stone', rough: 0.08, metal: 0.2, freq: 22, bump: 0.7, coat: 1, crack: { freq: 7, w: 0.035, color: 0x6fc4ff, glow: 1.9, spread: 0.6, dark: 0.9 } }), leather = m({ color: 0x3a3f49, kind: 'hide', rough: 0.6, freq: 80 });
   const T = { w: 0.006, h: 0.003, mat: steel }, P = { mat: plate, trim: T }; f.suit(under, under, 0, (b) => b !== 'Head'); const K = new Kit(f), g = f.fig;
   // 가슴: Y 자로 갈라지는 푸른 빛줄
@@ -20,7 +20,9 @@ export function grida(f: Forge, m: Mats): void {
   // 얼굴: 풍상을 겪은 중년의 얼굴, 뒤로 빗어 넘긴 붉은 머리
   faceOf(f, GRIDA_FACE, { skin, hair, lock, white: eyeW, iris, pupil }, [0, H.y + 0.108, H.z + 0.088], 1.13, [0.012, -0.02, -0.175]);
   f.part(sweep([[0.02, H.y + 0.1, H.z - 0.155], [0.07, H.y + 0.03, H.z - 0.135], [0.105, H.y - 0.03, H.z - 0.06], [0.112, n.y + 0.03, 0.03]], [[0.035, 0.03], [0.033, 0.03], [0.032, 0.03], [0.032, 0.03]], { seg: 16 }), hair, 'Head');
-  for (let i = 0; i < 17; i++) { const t = i / 16, x = 0.115 + 0.034 * Math.sin(t * 2.6), y = n.y + 0.05 - t * 0.44, z = 0.085 + 0.145 * ramp(0, 0.22, t) + 0.015 * Math.sin(t * PI), r = 0.036 - 0.012 * t, w = i % 2 ? 1 : -1; f.part(ball(r * 0.8, r * 1.1, r * 0.74, 12), i % 2 ? hair : lock, 'spine_03', M([x + w * r * 0.38, y, z], [0, 0, w * 0.55])); }
+  // 세 갈래로 땋은 머리: 가닥 셋이 번갈아 앞으로 넘어온다
+  const braid = (t: number): P3 => [0.115 + 0.034 * Math.sin(t * 2.6), n.y + 0.06 - t * 0.45, 0.075 + 0.158 * ramp(0, 0.22, t) + 0.015 * Math.sin(t * PI)];
+  for (let q = 0; q < 3; q++) f.part(sweep(Array.from({ length: 41 }, (_, i): P3 => { const t = i / 40, c = braid(t), w = t * PI * 2 * 3.6 + q * PI * 2 / 3, r = 1.1 - 0.4 * t; return [c[0] + Math.sin(w) * 0.021 * r, c[1], c[2] + Math.sin(w * 2) * 0.0115 * r]; }), [[0.0205, 0.0165], [0.0215, 0.0175], [0.0185, 0.015], [0.013, 0.011]], { seg: 72, sec: RIB, twist: 5, up: [0, 0, 1] }), q === 1 ? lock : hair, 'spine_03');
   f.part(turn([[0.018, -0.014], [0.025, -0.008], [0.025, 0.008], [0.018, 0.014]], 14), steel, 'spine_03', [0.133, n.y - 0.41, 0.207]); f.part(tuft(70, (_i, r) => ({ p: [0.133 + (r() - 0.5) * 0.026, n.y - 0.415, 0.207 + (r() - 0.5) * 0.02], d: [(r() - 0.5) * 0.4, -1, 0.08], len: 0.075, r: 0.005 }), 5), hair, 'spine_03');
   // 어깨를 덮는 두건 망토: 목 뒤로 접힌 두꺼운 깃
   for (let i = 0; i < 4; i++) f.part(sweep([[0.15 - i * 0.01, n.y - 0.07 + i * 0.012, 0.125 - i * 0.012], [0.19 - i * 0.008, n.y - 0.005 + i * 0.014, -0.02 - i * 0.01], [0.09, n.y + 0.04 + i * 0.016, -0.15 - i * 0.016], [-0.09, n.y + 0.04 + i * 0.016, -0.15 - i * 0.016], [-0.19 + i * 0.008, n.y - 0.005 + i * 0.014, -0.02 - i * 0.01], [-0.15 + i * 0.01, n.y - 0.07 + i * 0.012, 0.125 - i * 0.012]], [[0.012, 0.018], [0.04, 0.026], [0.05, 0.034], [0.05, 0.034], [0.04, 0.026], [0.012, 0.018]], { seg: 28 }), i % 2 ? pale : mantle, 'spine_03');
