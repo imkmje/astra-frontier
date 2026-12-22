@@ -5,7 +5,6 @@ dist
 *.png
 .claude/worktrees/
 wiki-out/
-wiki-arena/
 scripts/sim/out/
 scripts/sim/tmp/
 scripts/sim/low-out/

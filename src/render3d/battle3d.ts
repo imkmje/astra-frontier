@@ -9,12 +9,9 @@ import * as THREE from 'three';
 import { UNIT_LIFT } from './unitLift';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { ContactShadePass } from './contactShade';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { FramePipe } from './framePipe';
+import { LampPool } from './lampPool';
+import { Pacer } from './pacer';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { solidOf } from '../engine/fieldWorks';
 import { FieldWorks3D, hasWorks } from './field/works';
@@ -69,31 +66,10 @@ export type Quality3D = 'high' | 'normal' | 'low';
  *  pr: 화면 해상도 상한(기기 배율과 비교해 작은 쪽) · msaa: 테두리 매끄럽게 · bloom: 빛 번짐 해상도 배율(0 = 끔)
  *  shadow: 그림자 지도 크기(0 = 끔) · every: 그림자·바닥 표시를 몇 장면마다 다시 그릴지 · decal: 바닥 표시 캔버스 크기
  */
-const QUALITY: Record<Quality3D, { pr: number; msaa: number; bloom: number; shadow: number; every: number; decal: [number, number]; smallLights: boolean; grade: boolean; shade: number }> = {
-  high: { pr: 2, msaa: 4, bloom: 0.5, shadow: 2048, every: 1, decal: [1280, 960], smallLights: true, grade: true, shade: 10 }, // shade: 맞닿은 곳 그늘을 잴 때 둘레를 살피는 횟수
-  normal: { pr: 1.5, msaa: 2, bloom: 0.5, shadow: 1024, every: 2, decal: [1024, 768], smallLights: false, grade: true, shade: 0 },
-  low: { pr: 0.8, msaa: 0, bloom: 0, shadow: 0, every: 2, decal: [768, 576], smallLights: false, grade: false, shade: 0 },
-};
-
-/** 색보정·주변부 어둡게·필름 낟알 (시안과 같은 값) */
-const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, amount: { value: 1 }, sat: { value: 0.86 }, contrast: { value: 1.08 }, lo: { value: new THREE.Vector3(0.93, 0.98, 1.04) }, hi: { value: new THREE.Vector3(1.05, 1, 0.92) } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-  fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse; uniform float time; uniform float amount; uniform float sat; uniform float contrast; uniform vec3 lo; uniform vec3 hi; varying vec2 vUv;
-    float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + time) * 43758.5453); }
-    void main(){
-      vec3 c = texture2D(tDiffuse, vUv).rgb;
-      float l = dot(c, vec3(0.299,0.587,0.114));
-      c = mix(vec3(l), c, sat);
-      c = mix(c * lo, c * hi, smoothstep(0.2,0.8,l));
-      // 가운데 기울기는 contrast 그대로, 아주 밝거나 어두운 곳은 부드럽게 눌러 하얗게·까맣게 날아가지 않게 한다
-      float k = sqrt(max(0.03, 3.0 * (contrast - 1.0)));
-      c = 0.5 + 0.5 * tanh((clamp(c, 0.0, 1.2) * 2.0 - 1.0) * k) / tanh(k);
-      vec2 d = vUv - 0.5; c *= 1.0 - dot(d,d) * 0.6 * amount;
-      c += (rnd(vUv * 731.0) - 0.5) * 0.012 * amount;
-      gl_FragColor = vec4(clamp(c,0.0,1.0), 1.0);
-    }`,
+const QUALITY: Record<Quality3D, { pr: number; msaa: number; bloom: number; shadow: number; every: number; decal: [number, number]; smallLights: boolean; lamps: number; grade: boolean; shade: number }> = {
+  high: { pr: 2, msaa: 2, bloom: 0.5, shadow: 2048, every: 2, decal: [1280, 960], smallLights: true, lamps: 4, grade: true, shade: 10 }, // shade: 맞닿은 곳 그늘을 잴 때 둘레를 살피는 횟수
+  normal: { pr: 1.5, msaa: 2, bloom: 0.5, shadow: 1024, every: 2, decal: [1024, 768], smallLights: false, lamps: 2, grade: true, shade: 6 },
+  low: { pr: 0.8, msaa: 0, bloom: 0, shadow: 0, every: 2, decal: [768, 576], smallLights: false, lamps: 1, grade: false, shade: 0 },
 };
 
 const colorCache = new Map<string, THREE.Color>();
@@ -108,7 +84,7 @@ const MAX_SEG = 800;
 /** 삽화 방향: 깊이 차이로 먹선을 긋고 밝기를 몇 단계로 묶는다 */
 const InkShader = {
   uniforms: { tDiffuse: { value: null }, tDepth: { value: null }, texel: { value: new THREE.Vector2(1, 1) }, near: { value: 1 }, far: { value: 100 }, strength: { value: 1 }, levels: { value: 6 } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse; uniform sampler2D tDepth; uniform vec2 texel; uniform float near; uniform float far; uniform float strength; uniform float levels; varying vec2 vUv;
     float lin(vec2 uv){ float d = texture2D(tDepth, uv).x; return near * far / (far - d * (far - near)); }
@@ -126,15 +102,6 @@ const InkShader = {
     }`,
 };
 
-/** 깊이 그림을 함께 넘겨주는 후처리 단계 */
-class DepthShaderPass extends ShaderPass {
-  render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget, dt: number, mask: boolean): void {
-    this.uniforms.tDepth.value = readBuffer.depthTexture;
-    this.uniforms.texel.value.set(1.6 / Math.max(1, readBuffer.width), 1.6 / Math.max(1, readBuffer.height));
-    super.render(renderer, writeBuffer, readBuffer, dt, mask);
-  }
-}
-
 /** 목표 지점 빛기둥: 위로 갈수록 옅어지는 원통 (더해지는 빛) */
 const BeaconShader = {
   uniforms: { color: { value: new THREE.Color(1, 1, 1) }, k: { value: 1 } },
@@ -145,15 +112,16 @@ const BeaconShader = {
 /** 5.42 화질별 전장 꾸미기 양 (낮음: 풀·알갱이 없음) */
 const DRESS_AMOUNT: Record<Quality3D, DressAmount> = { high: { grass: 1, rock: 1, motes: 1 }, normal: { grass: 0.55, rock: 1, motes: 0.6 }, low: { grass: 0, rock: 0.3, motes: 0 } };
 
+/** 5.76 이 기기에서 지난 전투가 끝날 때의 해상도 배율 (다음 전투는 여기서 시작한다) */
+const lastScale = new Map<Quality3D, number>();
+
 const DAY_GOLD = new THREE.Color();
 export class Battle3D {
   readonly canvas: HTMLCanvasElement;
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(VFOV, 1, 2, 1600);
-  private composer: EffectComposer;
-  private shade?: ContactShadePass;
-  private grade: ShaderPass;
+  private pipe: FramePipe;
   private sun: THREE.DirectionalLight;
   private hemi: THREE.HemisphereLight;
   private sunK = 1;
@@ -185,11 +153,11 @@ export class Battle3D {
   private shotsNext = new Map<number, { x: number; y: number; splash: number; style: string; color: string }>();
   private seenParticles = new WeakSet<object>();
   private hiveLights: THREE.PointLight[] = [];
+  private lamps: LampPool;
   /** (3.28) 적 핵심(둥지·전초 기지): 부서지면 무너진 잔해로 바꾼다. 그래서 고정 장식 합치기에서 뺀다 */
   private cores: Array<{ id: string; root: THREE.Object3D; light: THREE.PointLight; dead: boolean }> = [];
   /** 화면 방향 (그래픽 개편 시안) */
   readonly L: LookDef;
-  private ink: ShaderPass | null = null;
   /** 5.42 새 전장 꾸미기 (지형 정보에 dress 가 있을 때만) */
   private dress: FieldDress | null = null;
   private nodes: Array<{ id: string; kit: NodeKit; up: number; light: THREE.PointLight | null }> = [];
@@ -198,11 +166,8 @@ export class Battle3D {
   private Q: (typeof QUALITY)[Quality3D];
   private frame = 0;
   /** 자동 해상도 배율 (느려지면 0.6 까지 낮춘다) */
-  private scale = 1;
-  private slowFor = 0;
-  private fastFor = 0;
+  private pacer = new Pacer(1);
   private lastFrameAt = -1;
-  private frameDt = 1 / 60;
   // 강하 포드 (발키리 신호기·스킬 증원)
   private pods: THREE.InstancedMesh;
   private crateMesh: THREE.InstancedMesh | null = null;
@@ -263,6 +228,7 @@ export class Battle3D {
     this.scene.fog = this.fog; this.scene.background = fogColor;
 
     this.sun = new THREE.DirectionalLight(ownLook ? bio.sun.color : L.sunColor ?? bio.sun.color, bio.sun.k * L.sun);
+    this.lamps = new LampPool(Q.lamps); this.scene.add(this.lamps.group);
     this.sun.castShadow = Q.shadow > 0;
     const sz = Math.max(256, Q.shadow); this.sun.shadow.mapSize.set(sz, sz);
     this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.04;
@@ -341,32 +307,15 @@ export class Battle3D {
       this.scene.add(this.chunks);
     }
 
-    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: L.ink > 0 ? 0 : Q.msaa });
     const q = new URLSearchParams(location.search), shade = L.ink > 0 ? 0 : q.get('shade') ? Number(q.get('shade')) : Q.shade; // ?shade=0: 그늘 없이 비교
-    if (L.ink > 0 || shade > 0) rt.depthTexture = new THREE.DepthTexture(1, 1);
-    this.composer = new EffectComposer(this.renderer, rt);
-    this.composer.addPass(new RenderPass(this.scene, this.camera));
-    if (shade > 0) { this.shade = new ContactShadePass(this.camera, 4.2, 1, shade, q.has('shadeonly')); this.composer.addPass(this.shade); }
-    if (L.ink > 0) {
-      this.ink = new DepthShaderPass(InkShader);
-      this.ink.uniforms.strength.value = L.ink; this.ink.uniforms.levels.value = L.posterize;
-      this.composer.addPass(this.ink);
-    }
-    if (Q.bloom > 0) {
-      const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.42, 0.55, 0.92);
-      // 빛 번짐은 흐릿해도 티가 안 나므로 낮은 해상도로 계산한다
-      const set = bloom.setSize.bind(bloom);
-      bloom.setSize = (w: number, h: number) => set(Math.max(1, Math.round(w * Q.bloom)), Math.max(1, Math.round(h * Q.bloom)));
-      // 5.43 안전장치: 계산 불능 점 하나가 빛 번짐을 타고 온 화면으로 퍼지지 않게 밝은 곳을 고르기 전에 지운다
-      const hp = bloom.materialHighPassFilter;
-      hp.fragmentShader = hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', 'vec4 texel = texture2D( tDiffuse, vUv ); if (!(dot(texel.rgb, vec3(1.0)) < 1e4)) texel = vec4(0.0);');
-      this.composer.addPass(bloom);
-    }
-    this.composer.addPass(new OutputPass());
-    this.grade = new ShaderPass(GradeShader);
-    const gr = bio.grade, gu = this.grade.uniforms;
-    gu.sat.value = L.sat * gr.sat; gu.contrast.value = L.contrast * gr.con; gu.lo.value.fromArray(gr.lo); gu.hi.value.fromArray(gr.hi);
-    if (Q.grade || L !== LOOKS.base) this.composer.addPass(this.grade);
+    const ink = L.ink > 0 ? new THREE.ShaderMaterial({ uniforms: THREE.UniformsUtils.clone(InkShader.uniforms), vertexShader: InkShader.vertexShader, fragmentShader: InkShader.fragmentShader, depthTest: false, depthWrite: false, toneMapped: false }) : null;
+    if (ink) { ink.uniforms.strength.value = L.ink; ink.uniforms.levels.value = L.posterize; }
+    const gr = bio.grade;
+    this.pipe = new FramePipe(this.renderer, this.scene, this.camera, {
+      samples: ink ? 0 : Q.msaa, shadeTaps: shade, bloom: Q.bloom, ink, lean: q.get('lean') !== '0',
+      grade: Q.grade || L !== LOOKS.base ? { sat: L.sat * gr.sat, contrast: L.contrast * gr.con, lo: gr.lo, hi: gr.hi } : null,
+    });
+    this.pacer = new Pacer(lastScale.get(quality) ?? 1);
   }
 
   /** 자원(지형 재질·하늘 빛·바위 모델)을 불러와 장면을 만든다 */
@@ -445,7 +394,7 @@ export class Battle3D {
     try { await this.renderer.compileAsync(this.scene, this.camera); } catch { /* 첫 장면에서 준비됨 */ }
     frame(1.0);
     this.units.forget(uids);
-    this.lastT = -1;
+    this.lastT = -1; this.lastFrameAt = -1;
     return n;
   }
 
@@ -542,7 +491,7 @@ export class Battle3D {
     const geo = new THREE.CylinderGeometry(1, 1, 1, 28, 1, true).translate(0, 0.5, 0);
     const base: Record<string, number> = { relay: 0xf2f2f2, etherNode: 0xb48cff, alloyNode: 0xe8e4da, core: 0xff7a2f, relic: 0xffd36b };
     for (const p of this.mission.map.points) {
-      if ((!(p.kind in base) && !p.ally) || p.bare) continue;
+      if (!(p.kind in base) && !p.ally) continue;
       const x = p.pos.x * S, z = p.pos.y * S;
       const mat = new THREE.ShaderMaterial({ ...BeaconShader, uniforms: THREE.UniformsUtils.clone(BeaconShader.uniforms), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
       const m = new THREE.Mesh(geo, mat);
@@ -589,7 +538,7 @@ export class Battle3D {
       g.position.set(x, y - 0.1, z); g.rotation.y = p.pos.x * 0.013;
       this.scene.add(g);
       let light: THREE.PointLight | null = null;
-      if (this.Q.smallLights) { light = new THREE.PointLight(0xffffff, 40, R * 7, 1.6); light.position.set(x, y + 1.4 + R * 2.4, z); this.scene.add(light); }
+      if (this.Q.smallLights) { light = new THREE.PointLight(0xffffff, 40, R * 7, 1.6); light.position.set(x, y + 1.4 + R * 2.4, z); this.lamps.add(light); }
       this.towers.push({ id: p.id, glow, spin, up: 0, run: 0, clock: 0, light });
     }
   }
@@ -634,7 +583,7 @@ export class Battle3D {
     g.position.set(x, y - 0.1, z); g.rotation.y = p.pos.x * 0.011;
     this.scene.add(g);
     let light: THREE.PointLight | null = null;
-    if (this.Q.smallLights) { light = new THREE.PointLight(0xffffff, 30, R * 7, 1.6); light.position.set(x, y + R * 2.2, z); this.scene.add(light); }
+    if (this.Q.smallLights) { light = new THREE.PointLight(0xffffff, 30, R * 7, 1.6); light.position.set(x, y + R * 2.2, z); this.lamps.add(light); }
     this.towers.push({ id: p.id, glow, spin, up: 0, run: 0, clock: 0, light });
   }
 
@@ -645,7 +594,7 @@ export class Battle3D {
     kit.root.scale.setScalar(R * (p.kind === 'relay' ? 1.08 : 1)); kit.root.position.set(x, y - 0.1, z); kit.root.rotation.y = p.relic && ['mirror', 'bridgeControl', 'record', 'handhold', 'hearth'].includes(p.relic) ? 0 : p.pos.x * 0.013;
     this.scene.add(kit.root);
     let light: THREE.PointLight | null = null;
-    if (this.Q.smallLights) { light = new THREE.PointLight(0xffffff, 30, R * 7, 1.6); light.position.set(x, y + R * 2.4, z); this.scene.add(light); }
+    if (this.Q.smallLights) { light = new THREE.PointLight(0xffffff, 30, R * 7, 1.6); light.position.set(x, y + R * 2.4, z); this.lamps.add(light); }
     this.towers.push({ id: p.id, glow: kit.glow, spin: null, kit, up: 0, run: 0, clock: p.pos.y * 0.01, light });
   }
 
@@ -664,7 +613,7 @@ export class Battle3D {
     for (const g of [kit.wild, kit.rig]) { g.scale.setScalar(s); g.position.set(x, y - 0.05, z); g.rotation.y = ether ? p.pos.x * 0.01 : -0.35 + Math.sin(p.pos.x) * 0.4; }
     kit.rig.visible = false;
     let light: THREE.PointLight | null = null;
-    if (ether && this.Q.smallLights) { light = new THREE.PointLight(0xa070ff, 40, 20, 2); light.position.set(x, y + 3, z); this.scene.add(light); }
+    if (ether && this.Q.smallLights) { light = new THREE.PointLight(0xa070ff, 40, 20, 2); light.position.set(x, y + 3, z); this.lamps.add(light); }
     this.nodes.push({ id: p.id, kit, up: 0, light });
   }
 
@@ -940,18 +889,17 @@ export class Battle3D {
     const fit = (o: THREE.Object3D, r: number, span: number) => { o.scale.setScalar((r * S * 2) / span); };
     for (const p of this.mission.map.points) {
       const x = p.pos.x * S, z = p.pos.y * S, y = this.hf.at(x, z);
-      if (p.bare) continue;
       if (p.kind === 'playerBase') {
         const kit = this.L.towers ? F.buildBase() : M.buildBase(); fit(kit.root, p.radius, this.L.towers ? 40 : 36); kit.root.position.set(x, y, z); kit.root.rotation.y = 0.5; this.scene.add(kit.root);
       } else if (p.kind === 'core') {
         const h = M.buildHive(); fit(h, p.radius, 26); h.position.set(x, y, z);
-        const l = new THREE.PointLight(0xff6a20, 220, 60, 1.8); l.position.set(x, y + 8, z); this.scene.add(l);
+        const l = new THREE.PointLight(0xff6a20, 220, 60, 1.8); l.position.set(x, y + 8, z); this.lamps.add(l);
         this.cores.push({ id: p.id, root: h, light: l, dead: false }); // 장면에는 합치기 뒤에 넣는다
       } else if (this.dress && (p.kind === 'etherNode' || p.kind === 'alloyNode')) {
         this.placeNode(p, x, y, z); // 장면에는 합치기 뒤에 넣는다
       } else if (p.kind === 'etherNode' && this.L.towers) {
         const c = P.buildEtherCluster(Math.round(p.pos.x + p.pos.y)); fit(c, p.radius, 5.5); c.position.set(x, y - 0.1, z); c.rotation.y = p.pos.x * 0.01; this.scene.add(c);
-        if (this.Q.smallLights) { const l = new THREE.PointLight(0xa070ff, 40, 20, 2); l.position.set(x, y + 3, z); this.scene.add(l); }
+        if (this.Q.smallLights) { const l = new THREE.PointLight(0xa070ff, 40, 20, 2); l.position.set(x, y + 3, z); this.lamps.add(l); }
       } else if (p.kind === 'alloyNode' && this.L.towers) {
         const w = P.buildAlloyNode(Math.round(p.pos.x + p.pos.y)); fit(w, p.radius, 4.6); w.position.set(x, y - 0.05, z); w.rotation.y = p.pos.x * 0.01; this.scene.add(w);
       } else if (p.kind === 'etherNode') {
@@ -960,7 +908,7 @@ export class Battle3D {
           const cx = x + Math.cos(a) * p.radius * S * 0.35, cz = z + Math.sin(a) * p.radius * S * 0.35;
           c.position.set(cx, this.hf.at(cx, cz) - 0.2, cz); c.scale.setScalar(0.9 + i * 0.25); this.scene.add(c);
         }
-        if (this.Q.smallLights) { const l = new THREE.PointLight(0x7fd0e0, 30, 18, 2); l.position.set(x, y + 3, z); this.scene.add(l); }
+        if (this.Q.smallLights) { const l = new THREE.PointLight(0x7fd0e0, 30, 18, 2); l.position.set(x, y + 3, z); this.lamps.add(l); }
       } else if (p.kind === 'alloyNode') {
         const w = M.buildWreck(); w.position.set(x, y - 0.3, z); w.rotation.y = p.pos.x * 0.01; this.scene.add(w);
       } else if (p.kind === 'spawn' && !this.dress) {
@@ -993,7 +941,7 @@ export class Battle3D {
   get viewMag(): number { return this.L.camZoom; }
 
   /** 지금 실제로 쓰는 해상도 배율 */
-  get pixelRatio(): number { return Math.min(this.vp.dpr || 1, this.Q.pr) * this.scale; }
+  get pixelRatio(): number { return Math.min(this.vp.dpr || 1, this.Q.pr) * this.pacer.scale; }
 
   resize(width: number, height: number, dpr: number): void {
     this.vp = { width, height, dpr };
@@ -1005,27 +953,24 @@ export class Battle3D {
     const pr = this.pixelRatio;
     this.renderer.setPixelRatio(pr);
     this.renderer.setSize(width, height, false);
-    this.composer.setPixelRatio(pr);
-    this.composer.setSize(width, height);
+    this.pipe.setSize(Math.max(1, Math.floor(width * pr)), Math.max(1, Math.floor(height * pr)));
+    const s = this.pacer.scale;
+    if (this.pipe.shade) this.pipe.shade.enabled = s > 0.76; // 많이 느릴 때는 그늘부터 끈다
+    this.dress?.thin(s > 0.8 ? 1 : s > 0.65 ? 0.5 : 0);
     this.fx.viewH.value = height * pr;
   }
 
   /** 장면 간격을 보고 해상도를 자동으로 낮추거나 되돌린다 */
   private adapt(realTime: number): void {
-    if (this.lastFrameAt >= 0) {
-      const dt = Math.min(0.25, realTime - this.lastFrameAt);
-      this.frameDt += (dt - this.frameDt) * 0.05;
-      if (this.frameDt > 1 / 42) { this.slowFor += dt; this.fastFor = 0; }
-      else if (this.frameDt < 1 / 56) { this.fastFor += dt; this.slowFor = 0; }
-      else { this.slowFor = 0; this.fastFor = 0; }
-      if (this.slowFor > 1.5 && this.scale > 0.6) { if (this.shade?.enabled && this.scale < 0.95) this.shade.enabled = false; else this.scale = Math.max(0.6, this.scale - 0.1); this.slowFor = 0; this.applyResolution(); this.dress?.thin(this.scale > 0.85 ? 1 : this.scale > 0.65 ? 0.5 : 0); }
-      else if (this.fastFor > 6 && this.scale < 1) { this.scale = Math.min(1, this.scale + 0.1); this.fastFor = 0; this.applyResolution(); this.dress?.thin(this.scale > 0.85 ? 1 : this.scale > 0.65 ? 0.5 : 0); }
+    if (this.lastFrameAt >= 0 && realTime > this.lastFrameAt && this.pacer.tick(realTime - this.lastFrameAt)) {
+      lastScale.set(this.quality, this.pacer.scale);
+      this.applyResolution();
     }
     this.lastFrameAt = realTime;
   }
 
   /** 화면에 띄울 상태: 초당 장면 수 · 해상도 배율 */
-  get status(): { fps: number; scale: number; shaderErrors: number } { return { fps: 1 / Math.max(0.001, this.frameDt), scale: this.scale, shaderErrors: this.shaderErrors }; }
+  get status(): { fps: number; scale: number; shaderErrors: number } { return { fps: this.pacer.fps, scale: this.pacer.scale, shaderErrors: this.shaderErrors }; }
 
   /** 4.81 궁극기 순간 카메라가 살짝 다가갔다가 돌아온다 (0~1) */
   private ultPunch = 0;
@@ -1157,13 +1102,14 @@ export class Battle3D {
     const jy = amp > 0 ? (Math.sin(realTime * 67.9 + 2.1) + Math.sin(realTime * 53.3)) * 0.5 * amp : 0;
     this.updateUltPunch(state, realTime);
     this.placeCamera(cam, vp, jx, jy);
-    if (this.ink) { this.ink.uniforms.near.value = this.camera.near; this.ink.uniforms.far.value = this.camera.far; }
     if (this.beacons.length) this.updateBeacons(state, realTime);
     if (this.towers.length) this.updateTowers(state, realTime, dt);
     if (this.nodes.length) this.updateNodes(state, realTime, dt);
     this.works?.update(state, dt);
     if (this.bio.city) this.updateDay(state, dt); else if (this.bio.hall) this.updateHall(state, dt); else if (this.bio.plain) this.updateDawn(state, dt);
     this.dress?.update(realTime, this.sun.target.position, (vp.height * this.pixelRatio) / (2 * Math.tan((VFOV * Math.PI) / 360)), this.day);
+    this.dress?.see(this.camera);
+    this.lamps.update(this.sun.target.position, this.shadowHalf, dt);
     this.adapt(realTime);
     this.frame++;
     const t0 = performance.now();
@@ -1239,31 +1185,17 @@ export class Battle3D {
     this.updateHeavy(dt);
     this.fx.update(dt);
     const t1 = performance.now();
-    const fresh = this.frame % this.Q.every === 0;
-    if (fresh || overlay.aim || overlay.dragBox) this.drawDecals(state, overlay, theme, realTime);
+    // 그림자와 바닥 표시는 번갈아 새로 그린다 (한 장면에 일이 몰리지 않게)
+    const k = this.frame % this.Q.every, fresh = k === 0;
+    if (k === this.Q.every - 1 || this.frame < 3 || overlay.aim || overlay.dragBox) this.drawDecals(state, overlay, theme, realTime);
     if (this.Q.shadow > 0 && fresh) this.renderer.shadowMap.needsUpdate = true;
     const t2 = performance.now();
-    this.grade.uniforms.time.value = realTime % 10;
-    this.composer.render();
+    this.pipe.render(realTime % 10);
     const t3 = performance.now();
     if (top) renderScreenOverlay(top, state, this.mission, cam.zoom, theme, vp, overlay, (x, y, h) => this.project(x, y, h), (u) => this.topOf(u));
     const t4 = performance.now();
     const P = this.perf, a = 0.1;
     P.update += (t1 - t0 - P.update) * a; P.decal += (t2 - t1 - P.decal) * a; P.gl += (t3 - t2 - P.gl) * a; P.overlay += (t4 - t3 - P.overlay) * a;
-  }
-
-  /** 밖에서 만든 건물을 땅에 맞춰 세운다 (외전 아레나의 본진) */
-  /** 죽지 않았지만 지금은 그리지 않는 병력 (외전 아레나의 시야). 사라질 때 폭발을 띄우지 않는다 */
-  hidden = new Set<number>();
-  /** 지도 1px 이 장면에서 차지하는 길이 */
-  readonly unit = S;
-  stand(o: THREE.Object3D, x: number, y: number): void { o.position.set(x * S, this.hf.at(x * S, y * S), y * S); this.scene.add(o); }
-  /** 장면 좌표에 연기·불꽃·불티 하나 */
-  puff(kind: 'smoke' | 'fire' | 'spark', x: number, y: number, z: number, k: number): void {
-    const r = () => Math.random() - 0.5;
-    if (kind === 'smoke') this.fx.smoke.add({ x, y, z, vx: r() * 1.6, vy: 2.4 + Math.random() * 1.6, vz: r() * 1.6, drag: 0.5, rise: 0.6, life: 1.8 + Math.random(), s0: 1.6 * k, s1: 5.5 * k, r: 0.2, g: 0.18, b: 0.18, a: 0.6 });
-    else if (kind === 'fire') this.fx.glow.add({ x, y, z, vx: r(), vy: 3 + Math.random() * 2, vz: r(), drag: 1.2, life: 0.5 + Math.random() * 0.4, s0: 2.6 * k, s1: 0.8 * k, r: 1, g: 0.5, b: 0.16, a: 0.9 });
-    else this.fx.glow.add({ x, y, z, vx: r() * 16, vy: 3 + Math.random() * 7, vz: r() * 16, drag: 1.4, life: 0.7 + Math.random() * 0.5, s0: 0.8 * k, s1: 0.2, r: 1, g: 0.8, b: 0.45, a: 1.2 });
   }
 
   private topOf(u: UnitState): number {
@@ -1372,7 +1304,7 @@ export class Battle3D {
       this.muzzlePrev.set(u.uid, u.muzzleFlash);
     }
     for (const [uid, d] of this.alive) {
-      if (next.has(uid) || this.hidden.has(uid)) continue;
+      if (next.has(uid)) continue;
       this.muzzlePrev.delete(uid);
       const X = d.x * S, Z = d.y * S;
       this.tmpA.set(X, this.hf.at(X, Z) + (d.air ? 6 : 0), Z);
@@ -1572,8 +1504,7 @@ export class Battle3D {
       if (Array.isArray(mat)) mat.forEach((x) => x.dispose()); else mat?.dispose();
     });
     this.decalTex.dispose();
-    this.shade?.dispose();
-    this.composer.dispose();
+    this.pipe.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
   }

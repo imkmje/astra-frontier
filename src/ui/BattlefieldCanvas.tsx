@@ -68,15 +68,15 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
     return () => clearInterval(id);
   }, [loop]);
 
-  // 3D 가 이 기기에서 계속 버거우면(해상도를 최저로 내려도 초당 20장 미만이 10초) 한 번만 그래픽 '절전'을 권한다
+  // 3D 가 이 기기에서 계속 버거우면(해상도를 낮춰 봐도 초당 20장 미만이 18초) 한 번만 그래픽 '절전'을 권한다
   const [slowHint, setSlowHint] = useState(false);
   useEffect(() => {
     let slow = 0;
     const id = setInterval(() => {
       const v = loop.view3d as unknown as { status?: { scale: number; fps: number } } | null;
       if (!v?.status || loop.speed === 0 || document.hidden) return;
-      slow = v.status.scale <= 0.6 && v.status.fps < 20 ? slow + 1 : 0;
-      if (slow >= 10) {
+      slow = v.status.fps < 20 ? slow + 1 : 0;
+      if (slow >= 18) { // 해상도를 낮춰 보는 데 8초쯤 걸리므로 그 뒤까지 본다
         clearInterval(id);
         try { if (sessionStorage.getItem('astra-frontier.slowHint')) return; sessionStorage.setItem('astra-frontier.slowHint', '1'); } catch { /* 무시 */ }
         setSlowHint(true);

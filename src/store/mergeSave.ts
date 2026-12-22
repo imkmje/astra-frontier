@@ -13,7 +13,6 @@
  */
 import type { MissionRecord, ResearchNodeDef, SaveData } from '../engine/types';
 import { deepSpent } from '../data/deepResearch';
-import { mergeArenaLogs } from './arenaRecords';
 
 function researchSpent(research: Record<string, number>, nodes: ResearchNodeDef[]): number {
   let sum = 0;
@@ -89,9 +88,6 @@ export function mergeSaves(a: SaveData, b: SaveData, nodes: ResearchNodeDef[]): 
     ...(['frontierRuns', 'frontierConquests', 'frontierBest'] as const).reduce((o, k) => (ra[k] || rb[k] ? { ...o, [k]: Math.max(ra[k] ?? 0, rb[k] ?? 0) } : o), {}),
     ...(ra.abyssBestBy || rb.abyssBestBy ? { abyssBestBy: Object.fromEntries([...new Set([...Object.keys(ra.abyssBestBy ?? {}), ...Object.keys(rb.abyssBestBy ?? {})])].map((id) => [id, Math.max(ra.abyssBestBy?.[id] ?? 0, rb.abyssBestBy?.[id] ?? 0)])) } : {}),
   };
-  // 아레나 전적은 판마다 한 줄이라 양쪽을 모두 남긴다
-  const arena = mergeArenaLogs(ra.arena, rb.arena);
-  if (arena.length) Object.assign(records, { arena });
   const achievements: Record<string, string> = { ...b.achievements };
   for (const [id, at] of Object.entries(a.achievements)) if (!achievements[id] || at < achievements[id]) achievements[id] = at;
 

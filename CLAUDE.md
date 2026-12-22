@@ -29,9 +29,3 @@
 - 위키는 게임 데이터에서 자동으로 만든다: `node scripts/wiki/build.mjs` → `wiki-out/` (index.html·data.json·portraits). 화면 틀은 `scripts/wiki/page.html`, 뽑는 내용은 `scripts/wiki/extract.ts`.
 - 아티팩트 slug: `cdcab7c0-1d91-4ec4-b9e2-88881ffb08ce`. 버전을 배포할 때마다 다시 만들고 `publish_files`(slug·base_version, 바뀐 파일)로 올린다. 새 초상화가 생기면 portraits/ 도 함께 올린다.
 - 이야기 문서의 글은 `scripts/wiki/story/` 에 있다. 새 장이 생기면 줄거리(PLOT)·작전 글과 인용(MISSIONS)·인물·연표·복선도 함께 쓴다. 게임에 있는 내용만 쓰고 지어내지 않는다. 장 글이 빠지거나 인용이 실제 대사와 다르면 위키 만들기가 멈춘다. 앞뒤가 안 맞는 설정은 고치지 말고 사용자에게 보고한다.
-
-## 외전 「포르타 아스트라: 아레나」 (`src/arena/`, 주소 `arena.html`)
-- 정사와 무관한 외전. 판 번호와 업데이트 기록은 본편과 따로 `src/arena/version.ts` 에 적는다. 아레나만 바뀌면 본편 `package.json`·`changelog.ts` 는 올리지 않는다.
-- 원작에 있는 사령관만 영웅으로 넣는다. 소환을 영웅의 공통 개성으로 삼지 않는다.
-- 영웅·아이템·괴수 수치를 바꾸면 컴퓨터끼리 붙인 모의전(`scripts/arena-balance.mjs`)으로 승률과 판 길이를 본다.
-- 아레나 위키는 `node scripts/wiki/arena.mjs` → `wiki-arena/` 로 만들어 올린다. 아티팩트 slug: `f922c38e-9143-4678-acc0-d9ce4a303ece` (본편 위키와 별개). 판마다 다시 만든다.

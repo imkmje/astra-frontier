@@ -3,10 +3,10 @@
  * 화면의 깊이 그림만 보고 계산하므로 병력이 늘어도 비용이 같다.
  *  ① 절반 해상도에서 점마다 둘레를 살펴 얼마나 가려졌는지 잰다
  *  ② 거리가 비슷한 이웃끼리만 섞어 얼룩을 없앤다
- *  ③ 원래 화면에 곱한다 (빛나는 효과는 어두워지지 않게 덜 곱한다)
+ *  ③ 원래 화면에 곱하는 일은 마지막 합치기(framePipe.ts)에서 한 번에 한다
  */
 import * as THREE from 'three';
-import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js';
+import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 
@@ -51,36 +51,22 @@ const SMOOTH = /* glsl */ `
     gl_FragColor = vec4(s / w, c.y, 0.0, 1.0);
   }`;
 
-const APPLY = /* glsl */ `
-  uniform sampler2D tDiffuse; uniform sampler2D tAo; uniform float strength; uniform bool only; varying vec2 vUv;
-  void main(){
-    vec4 c = texture2D(tDiffuse, vUv);
-    float ao = texture2D(tAo, vUv).x;
-    float lum = dot(c.rgb, vec3(0.299, 0.587, 0.114));
-    float k = strength * (1.0 - smoothstep(0.8, 1.8, lum));
-    // 완전한 검정 대신 푸른 기가 도는 그늘
-    c.rgb *= mix(vec3(1.0), mix(vec3(0.10, 0.12, 0.18), vec3(1.0), ao), k);
-    gl_FragColor = only ? vec4(vec3(ao), 1.0) : c;
-  }`;
-
-export class ContactShadePass extends Pass {
+export class ContactShade {
+  enabled = true;
   private measure: THREE.ShaderMaterial;
   private smooth: THREE.ShaderMaterial;
-  private apply: THREE.ShaderMaterial;
   private quad = new FullScreenQuad();
   private a: THREE.WebGLRenderTarget;
   private b: THREE.WebGLRenderTarget;
 
   /** radius: 둘레를 살피는 거리(전장 단위), strength: 0~1 */
-  constructor(private camera: THREE.PerspectiveCamera, radius: number, strength: number, taps = 10, only = false) {
-    super();
+  constructor(private camera: THREE.PerspectiveCamera, radius: number, readonly strength: number, taps = 10) {
     const rt = () => new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
     this.a = rt(); this.b = rt();
     const mat = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>, defines = {}) =>
       new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, defines, depthTest: false, depthWrite: false, toneMapped: false });
     this.measure = mat(MEASURE, { tDepth: { value: null }, px: { value: new THREE.Vector2() }, tanHalf: { value: new THREE.Vector2() }, near: { value: 1 }, far: { value: 100 }, radius: { value: radius }, gain: { value: 12 }, full: { value: new THREE.Vector2(1, 1) } }, { TAPS: taps });
     this.smooth = mat(SMOOTH, { tAo: { value: this.a.texture }, px: { value: new THREE.Vector2() }, radius: { value: radius } });
-    this.apply = mat(APPLY, { tDiffuse: { value: null }, tAo: { value: this.b.texture }, strength: { value: strength }, only: { value: only } });
   }
 
   setSize(w: number, h: number): void {
@@ -90,18 +76,18 @@ export class ContactShadePass extends Pass {
     this.measure.uniforms.px.value.set(1 / hw, 1 / hh); this.smooth.uniforms.px.value.set(1 / hw, 1 / hh);
   }
 
-  private draw(renderer: THREE.WebGLRenderer, m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null): void {
+  private draw(renderer: THREE.WebGLRenderer, m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget): void {
     this.quad.material = m; renderer.setRenderTarget(to); this.quad.render(renderer);
   }
 
-  render(renderer: THREE.WebGLRenderer, writeBuffer: THREE.WebGLRenderTarget, readBuffer: THREE.WebGLRenderTarget): void {
+  /** 깊이 그림에서 그늘을 재어 절반 크기 그림으로 돌려준다 */
+  measureFrom(renderer: THREE.WebGLRenderer, depth: THREE.Texture): THREE.Texture {
     const u = this.measure.uniforms, t = Math.tan((this.camera.fov * Math.PI) / 360);
-    u.tDepth.value = readBuffer.depthTexture; u.near.value = this.camera.near; u.far.value = this.camera.far; u.tanHalf.value.set(t * this.camera.aspect, t);
+    u.tDepth.value = depth; u.near.value = this.camera.near; u.far.value = this.camera.far; u.tanHalf.value.set(t * this.camera.aspect, t);
     this.draw(renderer, this.measure, this.a);
     this.draw(renderer, this.smooth, this.b);
-    this.apply.uniforms.tDiffuse.value = readBuffer.texture;
-    this.draw(renderer, this.apply, this.renderToScreen ? null : writeBuffer);
+    return this.b.texture;
   }
 
-  dispose(): void { this.a.dispose(); this.b.dispose(); this.measure.dispose(); this.smooth.dispose(); this.apply.dispose(); this.quad.dispose(); }
+  dispose(): void { this.a.dispose(); this.b.dispose(); this.measure.dispose(); this.smooth.dispose(); this.quad.dispose(); }
 }

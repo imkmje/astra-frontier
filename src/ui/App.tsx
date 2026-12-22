@@ -21,6 +21,7 @@ import {
   levelFromExp, expRecipients, applyEndlessResult, applyMissionResult, type LoadResult, type MissionResultOutput,
   partialRewardRatio, pushRestorePoint, masteryFor, ascFor, listRestorePoints, readRestorePoint, spendFrontierData,
 } from '../store/saveManager';
+import { DEEP_RESEARCH } from '../data/deepResearch';
 import { EXPEDITION_SUPPLY_MUL, affordableSupplies, suppliesPrice, supplyRewardMul } from '../data/sortieSupplies';
 import type { BattleState, Difficulty, Loadout, MissionDef, SaveData } from '../engine/types';
 import { difficultyOf } from '../engine/difficulty';
@@ -54,7 +55,6 @@ function readPickedRules(): string[] {
 }
 function writePickedRules(ids: string[]) { try { localStorage.setItem(PICKED_RULES_KEY, JSON.stringify(ids)); } catch { /* 무시 */ } }
 const readWeeklyDone = () => { try { return localStorage.getItem(WEEKLY_KEY) ?? ''; } catch { return ''; } };
-import { saveCtx } from '../store/saveCtx';
 import { BackupCode, SyncPanel, useCloudSync } from './SyncPanel';
 import { SoundPanel } from './SoundPanel';
 import { SquadPicker } from './SquadPicker';
@@ -104,7 +104,15 @@ const activeUnitColor = (save: SaveData) => {
 };
 const chapterMissionIds: Record<number, string[]> = {};
 for (const m of missions) { const ch = chapterOf(m); if (ch > 0) (chapterMissionIds[ch] ??= []).push(m.id); }
-const ctx = saveCtx;
+const ctx = {
+  commanderIds,
+  researchNodeIds: [...researchNodes.map((r) => r.id), ...DEEP_RESEARCH.map((d) => d.id)],
+  extraDeputyIds: deputyOptions.map((d) => d.id).filter((id) => !commanderIds.includes(id)),
+  mainCommanderId: commanderIds[0] ?? '',
+  deputyId: deputyOptions.find((d) => d.id !== commanderIds[0])?.id ?? '',
+  maxLevel: progression.maxCommanderLevel,
+  expTable: progression.expToReachLevel,
+};
 
 export default function App() {
   const [initial] = useState<LoadResult>(() => loadSave(ctx));
@@ -803,7 +811,7 @@ function soundLoadout(lo: Loadout): Loadout {
 
           <h3 className="set-h">화면</h3>
           <div className="set-row">
-            <div><b>그래픽 품질</b><span>{{ high: '3D 화면을 가장 곱게 그리고, 맞닿은 곳에 그늘을 넣는다. 기기가 뜨거워지면 낮춘다.', normal: '화질과 속도의 균형. 권장.', saver: '그림자와 빛 효과를 줄이고 해상도를 낮춰 발열과 배터리를 아낀다.' }[gfx]} 이 기기에만, 다음 전투부터.</span></div>
+            <div><b>그래픽 품질</b><span>{{ high: '3D 화면을 가장 곱게 그린다. 기기가 뜨거워지면 낮춘다.', normal: '화질과 속도의 균형. 권장.', saver: '그림자와 빛 효과를 줄이고 해상도를 낮춰 발열과 배터리를 아낀다.' }[gfx]} 이 기기에만, 다음 전투부터.</span></div>
             <div className="seg" role="radiogroup" aria-label="그래픽 품질">
               {(['high', 'normal', 'saver'] as GfxQuality[]).map((q) => (
                 <button key={q} role="radio" aria-checked={gfx === q} onClick={() => { setGfx(q); saveGfx(q); }}>{GFX_LABEL[q]}</button>
