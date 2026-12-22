@@ -13,7 +13,7 @@ import { hideMat } from './beastKit';
 type V3 = THREE.Vector3;
 export interface AlienMats { shell: THREE.Material; rim: THREE.Material; flesh: THREE.Material; dark: THREE.Material; blade: THREE.Material; tip: THREE.Material; glow: THREE.Material }
 export const alienMats = (shell: number, rim: number, flesh: number, dark: number, blade: number, glow: number, k = 1.5): AlienMats => {
-  const bl = hideMat(blade, 0.35); return { shell: hideMat(shell, 0.3, 0.15), rim: hideMat(rim, 0.42, 0.1), flesh: hideMat(flesh, 0.55), dark: hideMat(dark, 0.62), blade: bl, tip: bl, glow: kitMat(glowMat(glow, k)) };
+  const bl = hideMat(blade, 0.35); bl.userData.noPanels = true; /* 뼈 칼날은 매끈하게 */ return { shell: hideMat(shell, 0.3, 0.15), rim: hideMat(rim, 0.42, 0.1), flesh: hideMat(flesh, 0.55), dark: hideMat(dark, 0.62), blade: bl, tip: bl, glow: kitMat(glowMat(glow, k)) };
 };
 const geo = (P: number[]) => { const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); G.computeVertexNormals(); return G; };
 const put = (P: number[], ...v: V3[]) => { for (const q of v) P.push(q.x, q.y, q.z); };

@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { applyPanels, projectUV, wantsPanels } from './panelDetail';
+import { dressSurface } from './surfaces';
 import { liftMaterial } from './unitLift';
 
 export interface BakedPart {
@@ -44,7 +44,7 @@ function normalize(g: THREE.BufferGeometry, m: THREE.Matrix4): THREE.BufferGeome
   return n;
 }
 
-function bakeBucket(items: Array<{ geo: THREE.BufferGeometry; mat: THREE.Material; m: THREE.Matrix4 }>, pivot: THREE.Vector3, cell = 0): BakedPart {
+function bakeBucket(items: Array<{ geo: THREE.BufferGeometry; mat: THREE.Material; m: THREE.Matrix4 }>, pivot: THREE.Vector3, size = 0): BakedPart {
   const byMat = new Map<THREE.Material, THREE.BufferGeometry[]>();
   for (const it of items) {
     const list = byMat.get(it.mat) ?? [];
@@ -56,8 +56,7 @@ function bakeBucket(items: Array<{ geo: THREE.BufferGeometry; mat: THREE.Materia
   for (const [mat, list] of byMat) {
     mats.push(mat);
     liftMaterial(mat); // 4.37 어두운 지도에서 유닛 밝히기
-    // 4.35 장갑 무늬
-    if (cell > 0 && panelsOn && wantsPanels(mat)) { applyPanels(mat); for (const g of list) projectUV(g, cell); }
+    if (size > 0 && panelsOn) dressSurface(mat, list, size); // 재료별 결 (4.35 장갑 무늬, 5.73 나머지)
     geos.push(list.length === 1 ? list[0] : mergeGeometries(list, false)!);
   }
   const geo = mergeGeometries(geos, true)!;
@@ -69,7 +68,7 @@ function bakeBucket(items: Array<{ geo: THREE.BufferGeometry; mat: THREE.Materia
  * root 를 굽는다. turret 이 주어지면 그 아래 부품은 따로 굽는다.
  * recolor 로 재질을 바꿔 끼울 수 있다 (적 표식 색 등). 같은 재질은 한 번만 바꾼다.
  */
-export function bake(root: THREE.Object3D, opts: { turret?: THREE.Object3D; muzzle?: THREE.Object3D; recolor?: (m: THREE.Material) => THREE.Material } = {}): BakedModel {
+export function bake(root: THREE.Object3D, opts: { turret?: THREE.Object3D; muzzle?: THREE.Object3D; recolor?: (m: THREE.Material) => THREE.Material; bare?: boolean } = {}): BakedModel {
   root.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.scale.set(1, 1, 1);
   root.updateMatrixWorld(true);
   const swap = new Map<THREE.Material, THREE.Material>();
@@ -103,8 +102,8 @@ export function bake(root: THREE.Object3D, opts: { turret?: THREE.Object3D; muzz
   if (box.isEmpty()) box.setFromObject(root);
   const size = box.getSize(new THREE.Vector3());
   const pivot = tur ? new THREE.Vector3().setFromMatrixPosition(tur.matrixWorld) : new THREE.Vector3();
-  // 그림 한 장이 기체 길이의 1/4 쯤 덮게 (큰 기체·작은 기체 모두 판 크기가 비슷해 보인다)
-  const cell = Math.max(size.x, size.y, size.z) / 4;
+  // 무늬 크기는 몸집에 맞춘다 (큰 기체·작은 기체 모두 결 크기가 비슷해 보인다). 바위·나무는 결을 입히지 않는다
+  const cell = opts.bare ? 0 : Math.max(size.x, size.y, size.z);
   let muzzle: THREE.Vector3 | undefined;
   if (opts.muzzle) {
     const w = new THREE.Vector3().setFromMatrixPosition(opts.muzzle.matrixWorld);

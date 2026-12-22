@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.73.0',
+    date: '2026-12-22',
+    kind: 'minor',
+    title: '살갗과 쇠',
+    changes: [
+      { category: '신규', text: '단색이던 병력 표면에 재료마다 다른 결이 생겼습니다. 외계 병력은 얼룩지고 물기 도는 살갗, 기갑은 판 이음선, 옷과 돛은 주름, 결정은 비스듬한 층이 보입니다. ‘절전’ 화질에서는 나오지 않습니다.' },
+    ],
+  },
+  {
     version: '5.72.0',
     date: '2026-12-22',
     kind: 'minor',

@@ -9,7 +9,7 @@ import { strikeOf, type Strike } from './strike';
 import { idlePhase } from './frontierModels';
 import { TAU, V, X, cut, hullX, joint, kitMat, lit, mesh, ngon, prism, seg, step, strut, tube } from './shapeKit';
 
-export const hideMat = (hex: number, rough = 0.8, metal = 0.05) => kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: metal, flatShading: true }));
+export const hideMat = (hex: number, rough = 0.8, metal = 0.05) => { const m = kitMat(new THREE.MeshStandardMaterial({ color: hex, roughness: rough, metalness: metal, flatShading: true })); m.userData.surface = 'hide'; return m; };
 
 export interface BeastMats { hide: THREE.Material; hide2: THREE.Material; claw: THREE.Material }
 export interface BeastSpec {

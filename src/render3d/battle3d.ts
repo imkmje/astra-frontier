@@ -454,8 +454,8 @@ export class Battle3D {
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     // 개척 전선: 실사 스캔 바위 대신 각진 사암 바위(기체와 같은 화풍)
     const kinds = this.L.towers
-      ? [bake(P.buildRockCluster(3, 0.75)), bake(new THREE.Mesh(P.rockGeo(8, 0.6), P.rockMat())), bake(tree)]
-      : [bake(boulder), bake(rock), bake(tree)];
+      ? [bake(P.buildRockCluster(3, 0.75), { bare: true }), bake(new THREE.Mesh(P.rockGeo(8, 0.6), P.rockMat()), { bare: true }), bake(tree, { bare: true })]
+      : [bake(boulder, { bare: true }), bake(rock, { bare: true }), bake(tree, { bare: true })];
     const lists: THREE.Matrix4[][] = [[], [], []];
     const put = (k: number, x: number, z: number, s: number, sink = 0.15) => {
       const mm = new THREE.Matrix4().compose(new THREE.Vector3(x, this.hf.at(x, z) - sink * s, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6.28), new THREE.Vector3(s, s, s));
