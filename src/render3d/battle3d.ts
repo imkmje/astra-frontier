@@ -77,17 +77,19 @@ const QUALITY: Record<Quality3D, { pr: number; msaa: number; bloom: number; shad
 
 /** 색보정·주변부 어둡게·필름 낟알 (시안과 같은 값) */
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, amount: { value: 1 }, sat: { value: 0.86 }, contrast: { value: 1.08 } },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, amount: { value: 1 }, sat: { value: 0.86 }, contrast: { value: 1.08 }, lo: { value: new THREE.Vector3(0.93, 0.98, 1.04) }, hi: { value: new THREE.Vector3(1.05, 1, 0.92) } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
   fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse; uniform float time; uniform float amount; uniform float sat; uniform float contrast; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float time; uniform float amount; uniform float sat; uniform float contrast; uniform vec3 lo; uniform vec3 hi; varying vec2 vUv;
     float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + time) * 43758.5453); }
     void main(){
       vec3 c = texture2D(tDiffuse, vUv).rgb;
       float l = dot(c, vec3(0.299,0.587,0.114));
       c = mix(vec3(l), c, sat);
-      c = mix(c * vec3(0.93,0.98,1.04), c * vec3(1.05,1.0,0.92), smoothstep(0.2,0.8,l));
-      c = (c - 0.5) * contrast + 0.5;
+      c = mix(c * lo, c * hi, smoothstep(0.2,0.8,l));
+      // 가운데 기울기는 contrast 그대로, 아주 밝거나 어두운 곳은 부드럽게 눌러 하얗게·까맣게 날아가지 않게 한다
+      float k = sqrt(max(0.03, 3.0 * (contrast - 1.0)));
+      c = 0.5 + 0.5 * tanh((clamp(c, 0.0, 1.2) * 2.0 - 1.0) * k) / tanh(k);
       vec2 d = vUv - 0.5; c *= 1.0 - dot(d,d) * 0.6 * amount;
       c += (rnd(vUv * 731.0) - 0.5) * 0.012 * amount;
       gl_FragColor = vec4(clamp(c,0.0,1.0), 1.0);
@@ -362,7 +364,8 @@ export class Battle3D {
     }
     this.composer.addPass(new OutputPass());
     this.grade = new ShaderPass(GradeShader);
-    this.grade.uniforms.sat.value = L.sat; this.grade.uniforms.contrast.value = L.contrast;
+    const gr = bio.grade, gu = this.grade.uniforms;
+    gu.sat.value = L.sat * gr.sat; gu.contrast.value = L.contrast * gr.con; gu.lo.value.fromArray(gr.lo); gu.hi.value.fromArray(gr.hi);
     if (Q.grade || L !== LOOKS.base) this.composer.addPass(this.grade);
   }
 

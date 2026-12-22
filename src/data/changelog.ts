@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.74.0',
+    date: '2026-12-22',
+    kind: 'minor',
+    title: '땅마다 다른 빛',
+    changes: [
+      { category: '변경', text: '지역마다 화면 색감이 달라졌습니다. 빙해는 푸른 그늘, 화산은 붉은 어둠, 밀림은 청록 그늘, 태양의 도시는 따뜻한 금빛입니다. 아주 밝은 빛이 하얗게 뭉개지던 것도 줄였습니다. ‘절전’ 화질에서는 적용되지 않습니다.' },
+    ],
+  },
+  {
     version: '5.73.0',
     date: '2026-12-22',
     kind: 'minor',
