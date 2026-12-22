@@ -187,3 +187,60 @@ export function buildRadar(): TowerKit {
     pose(o, t, run) { mast.position.y = mix(0.3, 0.72, o); tilt.rotation.z = mix(0, -0.95, o); yaw.rotation.y = t * 0.45 * run + 2.4; },
   };
 }
+
+/** 거울탑: 엎드린 큰 거울이 몸을 세워 이웃 탑을 마주 본다. face = 거울이 볼 방향(라디안) */
+export function buildMirror(face: number): TowerKit {
+  const K = new Kit(), root = new THREE.Group(), b = plinth(8, 1.05);
+  const stone = (R0: number, R1: number, h: number, y: number) => new THREE.CylinderGeometry(R0, R1, h, 8).translate(0, y, 0);
+  b.s.push(stone(0.5, 0.66, 0.5, 0.48));
+  for (let i = 0; i < 4; i++) { const a = ((i + 0.5) / 4) * 6.2832; b.d.push(beam(V(Math.cos(a) * 0.86, 0.12, Math.sin(a) * 0.86), V(Math.cos(a) * 0.34, 1.0, Math.sin(a) * 0.34), 0.13, 0.2)); }
+  K.part(root, b);
+  const yaw = new THREE.Group(); yaw.rotation.y = -face; root.add(yaw);
+  const stem = K.part(yaw, { d: [stone(0.26, 0.34, 0.9, 0)], y: [stone(0.31, 0.31, 0.08, 0.3)], l: [stone(0.3, 0.3, 0.04, 0.12)] });
+  // 거울을 끼운 두 팔과, 팔 사이에서 고개를 드는 거울. 앞은 +x
+  K.part(stem, { s: [-1, 1].flatMap((k) => [beam(V(0, 0.4, k * 0.2), V(0, 0.72, k * 0.86), 0.16, 0.13), beam(V(0, 0.7, k * 0.86), V(0, 1.2, k * 0.92), 0.13, 0.1)]), d: [-1, 1].map((k) => new THREE.CylinderGeometry(0.12, 0.12, 0.16, 8).rotateX(Math.PI / 2).translate(0, 1.16, k * 0.9)) });
+  const tilt = new THREE.Group(); tilt.position.y = 1.16; stem.add(tilt);
+  const R = 0.8, disc = (r: number, h: number, x: number) => new THREE.CylinderGeometry(r, r, h, 8).rotateY(Math.PI / 8).rotateZ(Math.PI / 2).translate(x, 0, 0);
+  K.part(tilt, {
+    d: [disc(R, 0.1, -0.05)], y: Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * 6.2832; return new THREE.BoxGeometry(0.16, 0.14, 0.2).translate(0, R * 0.98, 0).rotateX(a); }),
+    s: Array.from({ length: 8 }, (_, i) => { const a = ((i + 0.5) / 8) * 6.2832; return new THREE.BoxGeometry(0.14, 0.09, R * 0.74).translate(0, R * 0.93, 0).rotateX(a); }),
+  });
+  const glass = new THREE.MeshStandardMaterial({ color: 0xfff6de, metalness: 0.75, roughness: 0.16, envMapIntensity: 2, emissive: 0xffe2a0, emissiveIntensity: 0.1, flatShading: true });
+  // 유리는 살짝 오목한 여덟 조각: 조각마다 하늘을 달리 비춘다
+  const pane = new THREE.Mesh(flat(new THREE.ConeGeometry(R * 0.86, 0.09, 8, 1, true).rotateY(Math.PI / 8).rotateZ(Math.PI / 2).translate(0.04, 0, 0)), glass);
+  glass.side = THREE.DoubleSide; pane.castShadow = false; tilt.add(pane);
+  const heart = new THREE.Mesh(flat(new THREE.OctahedronGeometry(0.15).scale(0.7, 1, 1).translate(0.12, 0, 0)), K.glow); tilt.add(heart);
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(R * 1.12, 0.018, 5, 32).rotateY(Math.PI / 2), K.glow); tilt.add(halo);
+  return {
+    root, glow: K.glow,
+    pose(o, t, run) {
+      stem.position.y = mix(0.62, 0.98, o); tilt.rotation.z = mix(1.25, 0, o) + Math.sin(t * 0.8) * 0.03 * run;
+      halo.visible = o > 0.4; halo.scale.setScalar(mix(0.7, 1, o)); halo.rotation.x = t * 0.3; glass.emissiveIntensity = 0.1 + o * 0.45; heart.scale.setScalar(mix(0.6, 1.1 + Math.sin(t * 2) * 0.08, o));
+    },
+  };
+}
+
+/** 다리 장치: 누운 두 갈고리가 서면서 가운데 물레가 돈다 */
+export function buildBridgeControl(): TowerKit {
+  const K = new Kit(), root = new THREE.Group(), b = plinth(6, 1);
+  b.d.push(new THREE.BoxGeometry(1.1, 0.34, 0.62).translate(0, 0.42, 0));
+  b.s.push(...[-1, 1].map((k) => new THREE.BoxGeometry(0.62, 0.72, 0.14).translate(0, 0.86, k * 0.36)));
+  b.y.push(...[-1, 1].map((k) => new THREE.BoxGeometry(0.66, 0.08, 0.16).translate(0, 1.1, k * 0.36)));
+  K.part(root, b);
+  const wheel = new THREE.Group(); wheel.position.y = 1.06; root.add(wheel);
+  K.part(wheel, {
+    d: [new THREE.CylinderGeometry(0.16, 0.16, 1.0, 8).rotateX(Math.PI / 2)],
+    s: [-1, 1].flatMap((k) => [new THREE.TorusGeometry(0.46, 0.06, 5, 12).translate(0, 0, k * 0.5), ...[0, 1, 2].map((i) => new THREE.BoxGeometry(0.9, 0.07, 0.06).rotateZ((i / 3) * Math.PI).translate(0, 0, k * 0.5))]),
+    l: [-1, 1].map((k) => new THREE.CylinderGeometry(0.1, 0.1, 0.03, 8).rotateX(Math.PI / 2).translate(0, 0, k * 0.55)),
+  });
+  const arms = [0, 1].map((i) => {
+    const hub = new THREE.Group(); hub.rotation.y = i * Math.PI; root.add(hub);
+    const w = K.part(hub, {
+      s: [beam(V(0, 0, 0), V(0.12, 1.1, 0), 0.15, 0.24), beam(V(0.12, 1.06, 0), V(-0.24, 1.72, 0), 0.11, 0.18)],
+      d: [new THREE.CylinderGeometry(0.15, 0.15, 0.36, 8).rotateX(Math.PI / 2)], y: [new THREE.BoxGeometry(0.18, 0.1, 0.26).translate(0.07, 0.6, 0)],
+      l: [beam(V(0.13, 0.2, 0), V(0.19, 0.95, 0), 0.02, 0.07), new THREE.OctahedronGeometry(0.1).translate(-0.27, 1.8, 0)],
+    });
+    w.position.set(0.74, 0.34, 0); return w;
+  });
+  return { root, glow: K.glow, pose(o, t, run) { arms.forEach((a) => { a.rotation.z = mix(-0.55, -0.05, o); }); wheel.rotation.z = t * 0.8 * run + o * 2; } };
+}

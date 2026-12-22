@@ -8,6 +8,7 @@
  * - 글로우/그라데이션은 스프라이트로 캐시하고 'lighter' 합성으로 겹친다. shadowBlur/filter 미사용.
  * - 색 문자열 파싱 결과와 레일 Path2D 도 캐시. 프레임 중 객체 할당을 최소화한다.
  */
+import { BEAM_HALF, WIND_SWEEP, beamsOf, shelterOutline, shelterShapes, windDir, windFront } from './fieldWorks';
 import { layerOfDef } from './janu';
 import { masteredMechanic } from '../data/mastery';
 import { scaleMechanic } from './areaScale';
@@ -1749,6 +1750,7 @@ export function renderGroundLayer(
   drawBeaconAndDrops(ctx, state, realTime);
   for (const e of state.effects) if (!e.done) drawGroundEffect(ctx, e);
   drawPhase3(ctx, mission, state, realTime);
+  drawFieldWorks(ctx, mission, state, realTime);
 
   const sel = overlay.selected;
   for (const u of state.units) if (sel.has(u.uid)) drawPathHint(ctx, u);
@@ -1807,6 +1809,62 @@ function veinsOf(uid: number): Array<{ a: number; bend: number; len: number }> {
     if (veinCache.size > 200) veinCache.clear();
     veinCache.set(uid, v);
   }
+  return v;
+}
+
+/** 5.44 빛길(바닥의 폭) · 빛바람 예고(피할 그늘·바람 방향)와 지나는 앞머리 */
+function drawFieldWorks(ctx: CanvasRenderingContext2D, mission: MissionDef, state: BattleState, t: number): void {
+  if (!state.fw) return;
+  const m = mission.map;
+  ctx.save();
+  for (const b of beamsOf(state, { mission, pointDefs: pointsOf(mission) })) {
+    const mine = b.side === 'player', rgb = mine ? '255,230,160' : '255,90,70', L = Math.hypot(b.b.pos.x - b.a.pos.x, b.b.pos.y - b.a.pos.y);
+    ctx.save(); ctx.translate(b.a.pos.x, b.a.pos.y); ctx.rotate(Math.atan2(b.b.pos.y - b.a.pos.y, b.b.pos.x - b.a.pos.x));
+    const g = ctx.createLinearGradient(0, -BEAM_HALF, 0, BEAM_HALF);
+    g.addColorStop(0, `rgba(${rgb},0)`); g.addColorStop(0.18, `rgba(${rgb},0.22)`); g.addColorStop(0.5, `rgba(${rgb},0.42)`); g.addColorStop(0.82, `rgba(${rgb},0.22)`); g.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.globalAlpha = 0.85 + 0.15 * Math.sin(t * 2); ctx.fillStyle = g; ctx.fillRect(0, -BEAM_HALF, L, BEAM_HALF * 2);
+    ctx.globalAlpha = 0.65; ctx.strokeStyle = mine ? F.player : F.enemy; ctx.lineWidth = px(1.6);
+    ctx.setLineDash([22, 16]); ctx.lineDashOffset = -t * 40;
+    for (const y of [-BEAM_HALF, BEAM_HALF]) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(L, y); ctx.stroke(); }
+    ctx.restore();
+  }
+  for (const w of state.fw.winds) {
+    const d = windDir(w), k = Math.max(0, Math.min(1, (state.time - w.warnAt) / 0.8));
+    if (state.time < w.hitAt + WIND_SWEEP * 0.9) {
+      // 트인 땅은 금빛으로 물들고, 피할 그늘은 푸르게
+      ctx.globalAlpha = k * (0.035 + 0.02 * Math.sin(t * 5)); ctx.fillStyle = '#ffc24a'; ctx.fillRect(0, 0, m.width, m.height);
+      for (const shapes of shelterShapes(state, mission, d)) {
+        const path = new Path2D();
+        for (const q of shapes) { q.forEach((v, i) => (i ? path.lineTo(v.x, v.y) : path.moveTo(v.x, v.y))); path.closePath(); }
+        ctx.globalAlpha = k * 0.4; ctx.fillStyle = '#2a78a8'; ctx.fill(path);
+      }
+      ctx.globalAlpha = k * (0.75 + 0.2 * Math.sin(t * 5)); ctx.lineWidth = px(3); ctx.strokeStyle = '#9fe0ff'; ctx.lineCap = 'round';
+      ctx.beginPath(); for (const [a, b] of shelterOutline(state, mission, w)) { ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); } ctx.stroke();
+      // 바람이 부는 쪽으로 흐르는 화살 줄
+      ctx.strokeStyle = '#ffe2a0'; ctx.lineWidth = px(2.4);
+      const ang = Math.atan2(d.y, d.x), run = (t * 90) % 220;
+      for (let y = 110; y < m.height; y += 220) for (let x = 110; x < m.width; x += 220) {
+        const qx = x + d.x * (run - 110), qy = y + d.y * (run - 110);
+        if (!visible(qx, qy, 30)) continue;
+        ctx.save(); ctx.translate(qx, qy); ctx.rotate(ang); ctx.globalAlpha = k * 0.55 * Math.sin((run / 220) * Math.PI);
+        for (const o of [0, 16]) { ctx.beginPath(); ctx.moveTo(o - 12, -15); ctx.lineTo(o, 0); ctx.lineTo(o - 12, 15); ctx.stroke(); }
+        ctx.restore();
+      }
+    }
+    if (state.time >= w.hitAt) {
+      const f = windFront(w, mission, state.time), tail = 260;
+      const g = ctx.createLinearGradient(d.x * (f - tail), d.y * (f - tail), d.x * f, d.y * f);
+      g.addColorStop(0, 'rgba(255,214,120,0)'); g.addColorStop(0.8, 'rgba(255,226,150,0.45)'); g.addColorStop(1, 'rgba(255,248,220,0.85)');
+      ctx.globalAlpha = 1; ctx.fillStyle = g;
+      if (d.x) ctx.fillRect(Math.min(d.x * f, d.x * (f - tail)), 0, tail, m.height); else ctx.fillRect(0, Math.min(d.y * f, d.y * (f - tail)), m.width, tail);
+    }
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+const pointMaps = new WeakMap<MissionDef, Map<string, MapPointDef>>();
+function pointsOf(m: MissionDef): Map<string, MapPointDef> {
+  let v = pointMaps.get(m);
+  if (!v) pointMaps.set(m, v = new Map(m.map.points.map((p) => [p.id, p])));
   return v;
 }
 
@@ -2056,6 +2114,8 @@ export function renderScreenOverlay(
     const sc = project(p.pos.x, p.pos.y, 0);
     if (!sc || sc.x < -80 || sc.y < -40 || sc.x > vp.width + 80 || sc.y > vp.height + 40) continue;
     const st = state.points[p.id];
+    const wall = mission.map.terrain.gates?.some((g) => g.kind === 'wall' && g.pointId === p.id);
+    if (wall && (st?.hp ?? 0) <= 0) continue; // 무너진 벽은 이름을 거둔다
     const owner = p.kind === 'playerBase' ? 'player' : p.kind === 'core' || p.kind === 'spawn' ? 'enemy' : st?.owner ?? null;
     const sz = Math.max(16, Math.min(46, p.radius * 0.45));
     const y = sc.y + Math.min(p.radius, sz * 1.6) * zoom * 0.75 + 6;
@@ -2070,6 +2130,11 @@ export function renderScreenOverlay(
       const ratio = Math.max(0, st.hp / p.hp);
       bar(ctx, sc.x, y + 19, 64, 5, ratio, ratio > 0.5 ? '#7dffb0' : ratio > 0.25 ? '#ffd24d' : '#ff5a4a');
     }
+    if (wall && st && p.hp) {
+      if (st.owner === 'enemy') bar(ctx, sc.x, y + 19, 72, 5, Math.max(0, (st.hp ?? 0) / p.hp), '#ffc860');
+      else { const how = '병력을 고르고 누르면 부숨'; ctx.strokeText(how, sc.x, y + 17); ctx.fillStyle = '#ffe0a0'; ctx.fillText(how, sc.x, y + 17); }
+      continue;
+    }
     const ps = pointStatus(p.kind, st);
     if (ps) {
       // 상태 꼬리표: 색 띠 위에 글자 (확보·적 점령·점령 중 n%·미확보)
@@ -2081,6 +2146,19 @@ export function renderScreenOverlay(
       ctx.fillStyle = ps.tone === 'neutral' ? '#d8d4c8' : colors(tc).light;
       ctx.fillText(ps.text, sc.x + 1, ty);
       ctx.font = '600 12px sans-serif';
+    }
+  }
+  // 5.44 빛바람 예고: 피할 그늘마다 남은 초
+  for (const w of state.fw?.winds ?? []) {
+    const left = Math.ceil(w.hitAt - state.time);
+    if (left <= 0) continue;
+    for (const [far] of shelterShapes(state, mission, windDir(w))) {
+      const sc = project(far.reduce((a, v) => a + v.x / far.length, 0), far.reduce((a, v) => a + v.y / far.length, 0), 0), text = `피할 그늘 · ${left}초`;
+      if (!sc || sc.x < 0 || sc.y < 0 || sc.x > vp.width || sc.y > vp.height) continue;
+      ctx.font = '700 13px sans-serif';
+      const tw = ctx.measureText(text).width / 2 + 7;
+      if (underHud(overlay.hud, sc.x - tw, sc.y - 10, sc.x + tw, sc.y + 10)) continue;
+      ctx.fillStyle = 'rgba(10,30,46,0.88)'; ctx.fillRect(sc.x - tw, sc.y - 10, tw * 2, 20); ctx.fillStyle = '#c8ecff'; ctx.fillText(text, sc.x, sc.y - 7);
     }
   }
   const sel = overlay.selected;

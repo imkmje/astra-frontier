@@ -16,6 +16,7 @@ import { canUse3D, loadFpsMeter, loadGfx } from '../store/gfx';
 import { dist2 } from '../engine/combat';
 import { scaleTargeting } from '../engine/areaScale';
 import type { GameLoop } from '../engine/loop';
+import { markWall, wallAt } from '../engine/fieldWorks';
 import { castSkill, commandAttack, commandMove, heroBoundSlot } from '../engine/simulation';
 import { heroCastCheck, heroDefOf, heroUnit } from '../engine/hero';
 import { ULT_SLOT, castUlt, ultDefOf, ultRadius } from '../engine/ultimate';
@@ -467,7 +468,10 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         // 5.8.1 빈 땅 탭은 이동(적을 무시하고 감). [공격 이동]을 켠 뒤의 탭만 가는 길의 적과 싸운다
         // 5.11 기본 동작(설정)을 패드 버튼이 한 번 뒤집는다
         const toggled = cbRef.current.attackMoving;
-        const atk = tapIsAttack(loadTapAttack(), toggled);
+        // 5.44 부서지는 벽을 누르면 그 벽을 부수러 간다
+        const wall = wallAt(loop.state, loop.ctx, world);
+        if (wall) markWall(loop.state, loop.ctx, wall.id);
+        const atk = !!wall || tapIsAttack(loadTapAttack(), toggled);
         const held = commandMove(loop.state, sel, world, atk);
         if (toggled) cbRef.current.onAttackMoveDone?.();
         if (held > 0 && held >= [...sel].filter((id) => loop.state.units.some((x) => x.uid === id && x.hp > 0)).length) cbRef.current.onSiegeHeld?.();

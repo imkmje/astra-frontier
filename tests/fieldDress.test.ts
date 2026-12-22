@@ -5,7 +5,7 @@ import { missions } from '../src/data/registry';
 import { BIOMES } from '../src/render3d/biomes';
 import { Heightfield, S } from '../src/render3d/terrain3d';
 import { FieldDress } from '../src/render3d/field/dress';
-import { buildExtractor, buildRadar, buildRelay, buildTurretControl } from '../src/render3d/field/towers';
+import { buildExtractor, buildRadar, buildRelay, buildTurretControl, buildMirror, buildBridgeControl } from '../src/render3d/field/towers';
 import { bareTreeGeo, capGeo, pineGeo, spireGeo } from '../src/render3d/field/growth';
 import { carveRock } from '../src/render3d/field/rocks';
 import { buildAlloyNode, buildEtherNode } from '../src/render3d/field/nodes';
@@ -26,7 +26,7 @@ describe('5.42 새 전장', () => {
       expect(hf.h.every(Number.isFinite) && hf.trail.every((v) => v >= 0 && v <= 1)).toBe(true);
       for (let y = 160; y < m.map.height - 160; y += 40) for (let x = 160; x < m.map.width - 160; x += 40) {
         const near = m.map.terrain.blockers.some((p) => [0, 1, 2, 3, 4, 5, 6, 7].some((i) => inside(x + Math.cos(i * 0.785) * 40, y + Math.sin(i * 0.785) * 40, p)) || inside(x, y, p));
-        if (!near) expect(Math.abs(hf.at(x * S, y * S))).toBeLessThan(3.2);
+        if (!near) expect(Math.abs(hf.surfaceAt(x * S, y * S))).toBeLessThan(3.2); // 골짜기는 메운 높이로 본다
       }
       for (const p of m.map.terrain.blockers) {
         const cx = p.reduce((s, v) => s + v.x, 0) / p.length, cy = p.reduce((s, v) => s + v.y, 0) / p.length;
@@ -57,7 +57,7 @@ describe('5.42 새 전장', () => {
   }
 
   it('신호탑·점령 시설: 차지하면 솟고, 접힌 모습과 펼친 모습이 뚜렷이 다르며 터를 벗어나지 않는다', () => {
-    for (const f of [buildRelay, buildExtractor, buildTurretControl, buildRadar]) {
+    for (const f of [buildRelay, buildExtractor, buildTurretControl, buildRadar, () => buildMirror(1), buildBridgeControl]) {
       const k = f(), box = (o: number) => { k.pose(o, 3, o); k.root.updateMatrixWorld(true); return new THREE.Box3().setFromObject(k.root); };
       const shut = box(0), open = box(1);
       for (const b of [shut, open]) {
@@ -96,6 +96,15 @@ describe('5.42 새 전장', () => {
         expect(Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z)).toBeLessThan(1.15);
         expect(b.max.y).toBeLessThan(1.7);
       }
+    }
+  });
+
+  it('골짜기: 다리 밑까지 이어서 꺼지고, 양쪽 둑은 다리와 높이가 맞는다', () => {
+    for (const m of missions) for (const g of m.map.terrain.gates ?? []) {
+      if (g.kind !== 'bridge') continue;
+      const hf = new Heightfield(m, true), cx = (g.a.x + g.b.x) / 2 * S, cz = (g.a.y + g.b.y) / 2 * S;
+      for (let z = -20; z <= 20; z += 2) expect(hf.pitAt(cx, cz + z)).toBeGreaterThan(5);
+      for (const e of [g.a, g.b]) expect(Math.abs(hf.surfaceAt(e.x * S, e.y * S) - hf.surfaceAt(cx, cz))).toBeLessThan(0.3);
     }
   });
 });

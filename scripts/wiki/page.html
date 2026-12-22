@@ -166,6 +166,7 @@ function mainDoc(){
   d.h3('영웅형 사령관',`<p>${heroes}명은 사령관 본인이 강한 유닛으로 전장에 직접 나온다. 쓰러져도 패배가 아니고 잠시 뒤 기지에서 다시 나오며, 적을 잡을수록 전투 중 단계가 오른다. [귀환] 버튼으로 곧장 기지 앞으로 돌아올 수 있고, 돌아온 뒤 6초 동안 체력이 조금씩 찬다(재사용 50초).</p>`);
   d.h3('궁극기',`<p>사령관 12레벨에 풀린다. 사령관 ${ults}명이 저마다 다른 궁극기를 갖고 있으며, 쓰는 순간 전투가 잠깐 느려졌다가 원래 속도로 돌아온다.${d.note('4.53.0 업데이트 기록: 「내 궁극기가 나가는 순간 전투가 잠깐 느려졌다가 1초 안에 원래 속도로 돌아옵니다.」')}</p>`);
   if(D.relics) d.h3('중립 시설',`<p>일부 전장 한가운데에 주인 없는 옛 시설이 있다. 점령 지점처럼 곁에 머물러 빼앗으면 그쪽 편이 된다. 적도 빼앗을 수 있다.</p><div class="scroll"><table class="t"><thead><tr><th>시설</th><th>효과</th><th>나오는 작전</th></tr></thead><tbody>${D.relics.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td class="d">${esc(r.desc)}</td><td>${r.missions.map(esc).join(', ')}</td></tr>`).join('')}</tbody></table></div>`);
+  if(D.fields) d.h3('움직이는 전장',`<p>5.44.0에 들어온 전장 요소. 싸우는 동안 길이 이어지고 끊기거나, 피해야 할 바람이 분다.</p><div class="scroll"><table class="t"><thead><tr><th>요소</th><th>효과</th><th>나오는 작전</th></tr></thead><tbody>${D.fields.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td class="d">${esc(r.desc)}</td><td>${r.missions.map(esc).join(', ')}</td></tr>`).join('')}</tbody></table></div>`);
   d.h2('최근 업데이트',`<div class="log">${D.changelog.slice(0,3).map(logEntry).join('')}</div><p>${link('changelog','업데이트 기록 전체 보기')}</p>`);
   return page({title:'포르타 아스트라',cats:[['게임','main'],['실시간 전술','main']],info,d});
 }

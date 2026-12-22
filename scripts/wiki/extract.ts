@@ -14,6 +14,7 @@ import HISTORY from './history/manifest.json';
 import type { SkillDef, UnitDef, RelicKind } from '../../src/engine/types';
 import { pairsWith } from '../../src/data/pairs';
 import { RELICS } from '../../src/engine/relics';
+import { FIELD_TEXT, fieldNotes } from '../../src/engine/fieldWorks';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -109,6 +110,7 @@ export function extract() {
       kind, name: r.name, desc: r.desc,
       missions: missions.filter((m) => m.map.points.some((p) => p.relic === kind)).map((m) => m.name),
     })),
+    fields: Object.values(FIELD_TEXT).map((f) => ({ ...f, missions: missions.filter((m) => fieldNotes(m).some((n) => n.name === f.name)).map((m) => m.name) })),
     deputies: deputyOnly.map((d) => ({
       id: d.id, name: d.name, title: d.title, color: d.themeColor,
       passive: { name: d.passive.name, desc: d.passive.description }, skill: skill(d.skill), first: firstSeen(d.name),

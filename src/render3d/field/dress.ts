@@ -3,8 +3,9 @@
  */
 import * as THREE from 'three';
 import { fbm } from '../../mockup/terrain';
+import { inPolygon, solidOf } from '../../engine/fieldWorks';
 import type { MissionDef } from '../../engine/types';
-import { S, type Heightfield } from '../terrain3d';
+import { S, type Heightfield, pitPolys } from '../terrain3d';
 import { fieldRng, fieldTime, instanced, trs } from './shared';
 import { carveRock, rockSkin, type RockStyle } from './rocks';
 import { bareTreeGeo, capGeo, pineGeo, spireGeo, spireMat } from './growth';
@@ -58,10 +59,10 @@ export class FieldDress {
     const cap = (x: number, z: number, s: number) => pick(caps).push(trs(x, hf.at(x, z) - 0.08, z, r() * 6.28, s));
     const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)];
     const boulder = (x: number, z: number, s: number) => pick(rocks).push(trs(x, hf.at(x, z) - 0.12 * s, z, r() * 6.28, s, s * (0.75 + r() * 0.6), s, (r() - 0.5) * 0.3));
-    const free = (x: number, z: number, pad: number) => m.points.every((p) => p.kind === 'waypoint' || p.kind === 'defenseLine' || Math.hypot(p.pos.x * S - x, p.pos.y * S - z) > p.radius * S + pad);
+    const free = (x: number, z: number, pad: number) => hf.pitAt(x, z) < 0.05 && m.points.every((p) => p.kind === 'waypoint' || p.kind === 'defenseLine' || Math.hypot(p.pos.x * S - x, p.pos.y * S - z) > p.radius * S + pad);
 
     // 1) 지나갈 수 없는 언덕: 둘레를 절벽 판으로 두르고, 발치에 떨어진 바위, 위에는 덤불
-    for (const poly of m.terrain.blockers) {
+    for (const poly of solidOf(mission)) {
       const P = poly.map((v) => ({ x: v.x * S, z: v.y * S }));
       const cx = P.reduce((s, v) => s + v.x, 0) / P.length, cz = P.reduce((s, v) => s + v.z, 0) / P.length;
       for (let i = 0; i < P.length; i++) {
@@ -85,6 +86,24 @@ export class FieldDress {
         }
       }
     }
+    // 5.44 골짜기: 안쪽을 보는 절벽 판으로 벽을 두른다 (다리 밑을 가로지르는 변은 비운다)
+    const pits = pitPolys(mission);
+    pits.forEach((poly, self) => {
+      const P = poly.map((v) => ({ x: v.x * S, z: v.y * S })), cx = P.reduce((s, v) => s + v.x, 0) / P.length, cz = P.reduce((s, v) => s + v.z, 0) / P.length;
+      for (let i = 0; i < P.length; i++) {
+        const a = P[i], b = P[(i + 1) % P.length], len = Math.hypot(b.x - a.x, b.z - a.z);
+        let nx = (b.z - a.z) / len, nz = -(b.x - a.x) / len;
+        if ((a.x + b.x - cx * 2) * nx + (a.z + b.z - cz * 2) * nz > 0) { nx = -nx; nz = -nz; }
+        const n = Math.max(1, Math.round(len / 2));
+        for (let j = 0; j < n; j++) {
+          const t = (j + 0.5) / n, x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t;
+          if (pits.some((q, k) => k !== self && inPolygon({ x: (x - nx) / S, y: (z - nz) / S }, q))) continue;
+          const top = hf.surfaceAt(x - nx * 2, z - nz * 2), back = 0.5 + r() * 0.5;
+          pick(cliffs).push(trs(x - nx * back, top - 9.6, z - nz * back, Math.atan2(nx, nz) + (r() - 0.5) * 0.4, 2.2 + r() * 0.8, 9.2 + r() * 0.6, 1.5 + r() * 0.5));
+          if (r() < 0.45) { const o = 1 + r() * 1.4, s = 0.3 + r() * 0.45; pick(rocks).push(trs(x - nx * o, hf.surfaceAt(x - nx * o, z - nz * o) - 0.1, z - nz * o, r() * 6.28, s)); }
+        }
+      }
+    });
     // 2) 맵 바깥 산자락: 바위와 나무 (아래쪽은 화면을 가리지 않게 멀리)
     const nOut = Math.round(90 * (0.5 + amount.rock * 0.5));
     for (let i = 0; i < nOut; i++) {
@@ -161,7 +180,7 @@ export class FieldDress {
     if (def.grass && amount.grass > 0) {
       const rails = this.railSegs(mission);
       const want = (x: number, z: number) => {
-        if (hf.rockAt(x, z) > 0.35) return 0;
+        if (hf.rockAt(x, z) > 0.35 || hf.pitAt(x, z) > 0.05) return 0;
         const tr = hf.trailAt(x, z); if (tr > 0.45) return 0;
         for (const p of m.points) {
           if (p.kind === 'waypoint' || p.kind === 'defenseLine') continue;

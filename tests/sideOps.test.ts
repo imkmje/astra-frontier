@@ -24,7 +24,7 @@ const far = { x: 2000, y: 700 };
 describe('외전 (5.4)', () => {
   it('외전 작전은 오늘의 작전·무작위 전장 후보에 들지 않는다', () => {
     const side = missions.filter(isSideOp);
-    expect(side.map((m) => m.id).sort()).toEqual(['miteFest', 'trainHeist']);
+    expect(side.map((m) => m.id).sort()).toEqual(['mirrorTrial', 'miteFest', 'trainHeist']);
     expect(randomPool(missions, 99, () => 1, true).some(isSideOp)).toBe(false);
     for (const d of ['2026-01-01', '2026-05-05', '2026-12-14']) expect(isSideOp(dailyOperation(d, missions, 99)!.mission)).toBe(false);
   });

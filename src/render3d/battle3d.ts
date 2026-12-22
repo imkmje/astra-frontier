@@ -15,6 +15,9 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { solidOf } from '../engine/fieldWorks';
+import { FieldWorks3D, hasWorks } from './field/works';
+import { rockSkin } from './field/rocks';
 import { buildTerrainMesh, Heightfield, loadTerrainTextures, S, type DecalUniforms } from './terrain3d';
 import { UnitLayer, diveOffset, unitLook } from './units3d';
 import { HeroAuraLayer } from './heroAura';
@@ -34,7 +37,7 @@ import { LOOKS, currentLook, type LookDef } from './looks';
 import * as F from './frontierModels';
 import * as P from './props3d';
 import { FieldDress, type DressAmount } from './field/dress';
-import { buildExtractor, buildRadar, buildRelay, buildTurretControl, type TowerKit } from './field/towers';
+import { buildExtractor, buildRadar, buildRelay, buildTurretControl, type TowerKit, buildBridgeControl, buildMirror } from './field/towers';
 import { buildAlloyNode, buildEtherNode, type NodeKit } from './field/nodes';
 import { bake } from './bake';
 import { BIOMES, type BiomeDef } from './biomes';
@@ -213,7 +216,9 @@ export class Battle3D {
   private vp: Viewport = { width: 1, height: 1, dpr: 1 };
   private zoom = 1;
   private shadowHalf = 0;
-  private readonly ground = (x: number, z: number): number => this.hf.at(x, z);
+  /** 병력이 딛는 높이: 골짜기는 메운 것으로 본다 (다리 위·공중) */
+  private readonly ground = (x: number, z: number): number => this.hf.surfaceAt(x, z);
+  private works: FieldWorks3D | null = null;
   private readonly bio: BiomeDef;
   /** 한 프레임에 든 시간(ms, 이동 평균) — 성능 점검용 */
   readonly perf = { update: 0, decal: 0, gl: 0, overlay: 0 };
@@ -380,6 +385,11 @@ export class Battle3D {
     for (const n of b.nodes) b.scene.add(n.kit.wild, n.kit.rig);
     if (b.dress) b.scene.add(b.dress.group);
     if (new URLSearchParams(location.search).has('debug')) Object.assign(window, { __b3d: b });
+    if (hasWorks(mission)) {
+      const st = bio.dress?.rock ?? { cuts: 10, strata: 0.4, cracks: 0.5 };
+      b.works = new FieldWorks3D(mission, hf, b.decalU, b.dress?.skin ?? rockSkin(tex.diff[1], [1, 1, 1], [1, 1, 1], 0, tex.mean[1]), st, { player: b.L.player, enemy: b.L.enemy });
+      b.scene.add(b.works.group);
+    }
     b.placeBeacons();
     if (b.L.towers) b.placeTowers();
     // 4.7: 그림자·재질 셰이더를 불러오기 화면이 떠 있는 동안 미리 준비한다.
@@ -441,7 +451,7 @@ export class Battle3D {
       lists[k].push(mm);
     };
     // 장애물 테두리를 따라 큰 바위, 안쪽에 몇 개
-    for (const poly of m.terrain.blockers) {
+    for (const poly of solidOf(this.mission)) {
       for (let i = 0; i < poly.length; i++) {
         const a = poly[i], c = poly[(i + 1) % poly.length];
         const len = Math.hypot(c.x - a.x, c.y - a.y) * S;
@@ -617,12 +627,19 @@ export class Battle3D {
   /** 5.43 신호탑·점령 시설: 접혀 있다가 차지하면 펼쳐진다 */
   private placeKit(p: MapPointDef): void {
     const x = p.pos.x * S, z = p.pos.y * S, y = this.hf.at(x, z), R = Math.max(4, p.radius * S * 0.5);
-    const kit = p.kind === 'relay' ? buildRelay() : p.relic === 'extractor' ? buildExtractor() : p.relic === 'turretControl' ? buildTurretControl() : buildRadar();
-    kit.root.scale.setScalar(R * (p.kind === 'relay' ? 1.08 : 1)); kit.root.position.set(x, y - 0.1, z); kit.root.rotation.y = p.pos.x * 0.013;
+    const kit = p.kind === 'relay' ? buildRelay() : p.relic === 'extractor' ? buildExtractor() : p.relic === 'turretControl' ? buildTurretControl() : p.relic === 'mirror' ? buildMirror(this.mirrorFace(p)) : p.relic === 'bridgeControl' ? buildBridgeControl() : buildRadar();
+    kit.root.scale.setScalar(R * (p.kind === 'relay' ? 1.08 : 1)); kit.root.position.set(x, y - 0.1, z); kit.root.rotation.y = p.relic === 'mirror' || p.relic === 'bridgeControl' ? 0 : p.pos.x * 0.013;
     this.scene.add(kit.root);
     let light: THREE.PointLight | null = null;
     if (this.Q.smallLights) { light = new THREE.PointLight(0xffffff, 30, R * 7, 1.6); light.position.set(x, y + R * 2.4, z); this.scene.add(light); }
     this.towers.push({ id: p.id, glow: kit.glow, spin: null, kit, up: 0, run: 0, clock: p.pos.y * 0.01, light });
+  }
+
+  /** 거울이 볼 쪽: 이어진 탑들의 가운데 */
+  private mirrorFace(p: MapPointDef): number {
+    const other = this.mission.map.points.filter((q) => q.relic === 'mirror' && (p.links?.includes(q.id) || q.links?.includes(p.id)));
+    const x = other.reduce((s, q) => s + q.pos.x - p.pos.x, 0), y = other.reduce((s, q) => s + q.pos.y - p.pos.y, 0);
+    return other.length ? Math.atan2(y, x) : 0;
   }
 
   /** 5.42 자원지: 자연물은 늘 보이고, 장비는 차지한 뒤에 솟는다 */
@@ -1028,7 +1045,7 @@ export class Battle3D {
     for (let i = 0; i < 4; i++) {
       const t = (h - o.y) / (d.y || -1e-6);
       X = o.x + d.x * t; Z = o.z + d.z * t;
-      h = this.hf.at(X, Z);
+      h = this.hf.surfaceAt(X, Z);
     }
     return { x: X / S, y: Z / S };
   }
@@ -1102,6 +1119,7 @@ export class Battle3D {
     if (this.beacons.length) this.updateBeacons(state, realTime);
     if (this.towers.length) this.updateTowers(state, realTime, dt);
     if (this.nodes.length) this.updateNodes(state, realTime, dt);
+    this.works?.update(state, dt);
     this.dress?.update(realTime, this.sun.target.position, (vp.height * this.pixelRatio) / (2 * Math.tan((VFOV * Math.PI) / 360)));
     this.adapt(realTime);
     this.frame++;

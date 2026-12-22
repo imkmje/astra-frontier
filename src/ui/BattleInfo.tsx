@@ -6,6 +6,7 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import { commanderById, deputyById, unitById } from '../data/registry';
 import { ULT_UNLOCK, type BattleState, type CommanderDef, type Loadout, type MissionDef, type UnitDef, type UnitTag } from '../engine/types';
+import { fieldNotes } from '../engine/fieldWorks';
 import { ultPowerNote } from '../engine/ultPower';
 import { originName } from '../data/origins';
 import { Portrait } from './Portrait';
@@ -13,7 +14,7 @@ import { SkillIcon, paintedIcon } from './SkillIcon';
 import { Icon } from './Icon';
 import { abyssRelicById, floorScale, isBossFloor, rulesAt } from '../data/abyssClimb';
 
-type Tab = 'main' | 'deputy' | 'ally' | 'enemy' | 'abyss';
+type Tab = 'main' | 'deputy' | 'ally' | 'enemy' | 'abyss' | 'field';
 
 interface Props {
   state: BattleState;
@@ -36,11 +37,13 @@ export function BattleInfo({ state, mission, loadout, commanderLevel, allyLevel,
   const ally = loadout.allyId ? commanderById.get(loadout.allyId) : undefined;
   const dep = deputyById.get(loadout.deputyId);
   const [tab, setTab] = useState<Tab>(abyss ? 'abyss' : 'main');
+  const notes = fieldNotes(mission); // 5.44 다리·거울탑·벽·바람
   const tabs: Array<{ key: Tab; label: string }> = [
     ...(abyss ? [{ key: 'abyss' as Tab, label: `심연 ${abyss.floor}층` }] : []),
     { key: 'main', label: '내 사령관' },
     ...(dep ? [{ key: 'deputy' as Tab, label: '부관' }] : []),
     ...(ally ? [{ key: 'ally' as Tab, label: 'AI 아군' }] : []),
+    ...(notes.length ? [{ key: 'field' as Tab, label: '전장' }] : []),
     { key: 'enemy', label: '이번 작전의 적' },
   ];
 
@@ -67,6 +70,7 @@ export function BattleInfo({ state, mission, loadout, commanderLevel, allyLevel,
               <Row name={dep.passive.name} meta="부관 지원 능력" text={dep.passive.description} />
             </>
           )}
+          {tab === 'field' && notes.map((n) => <Row key={n.name} name={n.name} meta="이 전장의 특징" text={n.desc} />)}
           {tab === 'enemy' && <EnemyPage state={state} mission={mission} />}
           {tab === 'abyss' && abyss && <AbyssPage abyss={abyss} />}
         </div>

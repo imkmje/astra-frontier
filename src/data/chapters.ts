@@ -23,7 +23,7 @@ export const CHAPTERS: Record<number, { name: string; blurb: string }> = {
   15: { name: '15장 · 놓지 않는 손', blurb: '우르샤가 봉인을 붙잡은 채 먹혀 간다. 그 손을 대신 잡는다' },
   16: { name: '16장 · 선주의 방', blurb: '굴 맨 아래, 선주가 남긴 방. 뿌리의 심장과 마지막 기록' },
   [SPECIAL_CHAPTER]: { name: '특수 작전 · 호송과 돌파', blurb: '이야기 밖의 대형 작전. 수송대를 지키고, 전선을 밀어낸다' },
-  [SIDE_CHAPTER]: { name: '외전 · 쉬는 날의 작전', blurb: '정사와는 아무 상관 없는 이야기. 가볍게, 신나게, 조금은 엉뚱하게' },
+  [SIDE_CHAPTER]: { name: '외전 · 쉬는 날의 작전', blurb: '본편 밖의 짧은 이야기. 가볍게, 신나게, 조금은 엉뚱하게' },
 };
 export const chapterOf = (m: { chapter?: number; mode?: string }) => (m.mode === 'endless' ? 0 : m.chapter ?? 1);
 

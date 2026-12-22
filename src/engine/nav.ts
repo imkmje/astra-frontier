@@ -69,7 +69,7 @@ function build(m: MissionDef): Nav | null {
       }
     }
   }
-  return { cols, rows, blocked };
+  return { cols, rows, blocked, key: m.map.terrain.navKey };
 }
 
 /** (5.12) 무너진 구멍 가장자리에서 이만큼 더 막는다 (몸집 여유. 바위만큼 넓히면 구멍 둘레 싸움터가 너무 좁아진다) */
@@ -84,7 +84,7 @@ const holeCache = new WeakMap<MissionDef, { key: string; nav: Nav }>();
 export function navWithHoles(m: MissionDef, holes: ReadonlyArray<{ pos: Vec2; radius: number }>): Nav | null {
   const base = navOf(m);
   if (!holes.length) return base;
-  const key = holes.map((h) => `${Math.round(h.pos.x)},${Math.round(h.pos.y)},${Math.round(h.radius)}`).join(';');
+  const key = (base?.key ?? '') + holes.map((h) => `${Math.round(h.pos.x)},${Math.round(h.pos.y)},${Math.round(h.radius)}`).join(';');
   const hit = holeCache.get(m);
   if (hit && hit.key === key) return hit.nav;
   const cols = base?.cols ?? Math.ceil(m.map.width / NAV_CELL), rows = base?.rows ?? Math.ceil(m.map.height / NAV_CELL);

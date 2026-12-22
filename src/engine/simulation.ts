@@ -11,6 +11,7 @@ import { updateNerve } from './nerve';
 import { josa } from './josa';
 import { enemyCapped, updateSideOps } from './sideOps';
 import { updateRelics } from './relics';
+import { syncField, updateFieldWorks } from './fieldWorks';
 import { updateOrbital } from './orbital';
 import { updateHungerSeep, updateReinforcements } from './phase2Rules';
 import { arriveByTunnel, navNow, updatePhase3 } from './phase3Rules';
@@ -243,6 +244,7 @@ export function createBattle(setup: BattleSetup): { state: BattleState; ctx: Bat
     pointDefs: new Map(mission.map.points.map((p) => [p.id, p])),
     theme: setup.theme,
   };
+  syncField(state, ctx); // 5.44 골짜기와 닫힌 문도 처음부터 막힌 자리로 본다
 
   // 적 수비대: 지점 둘레에 고르게 배치, 제자리 방어
   for (const p of mission.map.points) {
@@ -1389,6 +1391,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
     }
   }
 
+  updateFieldWorks(s, ctx); // 5.44 다리·벽·빛바람·빛길 (작전에 없으면 아무것도 안 한다)
   updateAlloyIncome(s, ctx, dt);
   updateSalvage(s);
   updateFloatTexts(s, dt);

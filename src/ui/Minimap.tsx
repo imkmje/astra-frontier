@@ -7,6 +7,7 @@ import { useEffect, useRef, type PointerEvent } from 'react';
 import type { GameLoop } from '../engine/loop';
 import type { WaveForecast } from '../engine/types';
 import { unitById } from '../data/registry';
+import { beamsOf, gateOpen, gatePoly, solidOf } from '../engine/fieldWorks';
 import { ALLY_COLOR, GOAL_COLORS } from '../engine/renderer';
 
 const MAX_W = 200;
@@ -33,6 +34,15 @@ export function Minimap({ loop, forecast, objectivePointId }: { loop: GameLoop; 
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.fillStyle = '#121310';
     g.fillRect(0, 0, W, H);
+
+    // 5.44 움직이는 전장이 있는 작전: 바위·골짜기·다리·벽·빛길
+    if (m.terrain.gates || m.terrain.chasms) {
+      const fill = (poly: ReadonlyArray<{ x: number; y: number }>, col: string) => { g.fillStyle = col; g.beginPath(); for (const v of poly) g.lineTo(v.x * k, v.y * k); g.closePath(); g.fill(); };
+      for (const p of solidOf(loop.ctx.mission)) fill(p, '#3c352c');
+      for (const p of m.terrain.chasms ?? []) fill(p, '#23344e');
+      for (const q of m.terrain.gates ?? []) { const open = gateOpen(s, q.id); fill(gatePoly(q), q.kind === 'bridge' ? (open ? '#c8b68c' : '#23344e') : open ? '#121310' : '#a07a3c'); }
+    }
+    for (const b of beamsOf(s, loop.ctx)) { g.strokeStyle = b.side === 'player' ? '#ffe6a0' : '#ff5c5c'; g.lineWidth = 2; g.beginPath(); g.moveTo(b.a.pos.x * k, b.a.pos.y * k); g.lineTo(b.b.pos.x * k, b.b.pos.y * k); g.stroke(); }
 
     // 선로
     g.strokeStyle = '#4a4944'; g.lineWidth = 2;

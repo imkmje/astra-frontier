@@ -1104,15 +1104,42 @@ export interface TerrainDef {
   contourSeed: number;
   /** 통행 불가 지형(절벽/잔해) 다각형 */
   blockers: Vec2[][];
+  /** 5.44 깊은 골짜기: 걷는 병력은 못 지나가고 공중은 지나간다. 다리가 놓일 자리는 비워 두고 둘로 나눠 적는다 */
+  chasms?: Vec2[][];
+  /** 5.44 열리고 닫히는 자리: 장치로 잇는 다리 · 부수는 벽 (engine/fieldWorks.ts) */
+  gates?: FieldGate[];
+  /** (엔진이 채운다) 지금 막힌 것을 blockers 에 모은 사본에서, 원래 바위만 따로 둔 것 */
+  solid?: Vec2[][];
+  /** (엔진이 채운다) 길판을 가르는 표지 */
+  navKey?: string;
   /** 3D 전장의 땅·하늘 분위기 (2.5.0). 생략 시 'dust' */
   biome?: Biome;
+}
+
+/** 5.44 pointId: 다리 = 장치(시설 bridgeControl), 벽 = 부술 지점(waypoint + hp) */
+export type FieldGate =
+  | { id: Id; kind: 'bridge'; pointId: Id; a: Vec2; b: Vec2; width: number }
+  | { id: Id; kind: 'wall'; pointId: Id; poly: Vec2[] };
+
+/** 5.44 빛바람: warn 초 예고 뒤 from 쪽에서 전장을 훑는다. at·every 는 초(after 가 있으면 그 목표를 이룬 뒤부터), until 목표를 이루면 멎는다 */
+export interface WindDef { from: 'north' | 'east' | 'south' | 'west'; at: number; every?: number; warn: number; damage?: number; after?: Id; until?: Id }
+export interface WindRun { from: WindDef['from']; warnAt: number; hitAt: number; damage: number; last?: number }
+export interface FieldWorksState {
+  /** 열린 문 */
+  open: Record<Id, boolean>;
+  /** 걷히는 중인 다리 → 걷힐 시각 */
+  closing: Record<Id, number>;
+  next: Record<string, number>;
+  winds: WindRun[];
+  beamAt: number;
 }
 
 export type Biome = 'dust' | 'steppe' | 'canyon' | 'crystal' | 'hive' | 'shadow' | 'ash' | 'ice' | 'jungle' | 'volcano';
 
 export type MapPointKind = 'playerBase' | 'spawn' | 'relay' | 'etherNode' | 'alloyNode' | 'core' | 'defenseLine' | 'waypoint' | 'relic';
 /** 4.81 점령형 중립 시설: 고대 에테르 추출기 · 자동 포탑 제어소 · 궤도 레이더 */
-export type RelicKind = 'extractor' | 'turretControl' | 'radar';
+/** 5.44 거울탑(links 로 이은 탑끼리 빛길) · 다리 장치 */
+export type RelicKind = 'extractor' | 'turretControl' | 'radar' | 'mirror' | 'bridgeControl';
 
 export interface MapPointDef {
   id: Id;
@@ -1134,6 +1161,8 @@ export interface MapPointDef {
   garrison?: Array<{ unitId: Id; count: number }>;
   /** 4.81 kind 'relic' 일 때 시설 종류 */
   relic?: RelicKind;
+  /** 5.44 거울탑: 빛길로 이어질 수 있는 탑들 (한쪽에만 적어도 된다) */
+  links?: Id[];
   /** 지점 자체 방어포 (예: 아군 기지). 소유 진영의 적을 자동 사격 */
   turret?: { damage: number; cooldown: number; range: number };
   /** 5.11 우리가 지키는 지점 (waypoint + hp): 처음부터 우리 것이고, 적이 부수러 온다. failConditions 의 protect 로 묶는다 */
@@ -1333,6 +1362,8 @@ export interface MissionDef {
   enemyCap?: number;
   /** 5.4 외전: 궁극기 게이지가 이 배수로 찬다 */
   ultChargeMul?: number;
+  /** 5.44 빛바람 */
+  winds?: WindDef[];
   /** 5.11 땅속 길 (engine/phase3Rules.ts) */
   tunnels?: TunnelDef[];
   /** 5.11 무너지는 굴 */
@@ -2413,6 +2444,8 @@ export interface BattleState {
   seepFoe?: Side;
   /** 5.11 땅 밑 규칙 (땅속 길·무너지는 굴·뿌리 번짐). 화면도 이것을 읽는다 */
   p3?: Phase3State;
+  /** 5.44 움직이는 전장 (다리·벽·빛바람·빛길) */
+  fw?: FieldWorksState;
   /** 4.81 시설별 마지막으로 본 주인 (빼앗고 빼앗길 때 무전) */
   relicOwner?: Record<Id, Side | null>;
   /** (3.48) 작전 변수: 공세 규모·간격 배율 */

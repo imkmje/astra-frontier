@@ -7,6 +7,7 @@
  * - 아군 기지에서 목표 순서대로 진격로를 잇고 순서 번호를 붙인다.
  * 그림 파일 없이 SVG 필터로만 그린다 (한 번 그리고 끝나는 정지 화면이라 가볍다).
  */
+import { fieldNotes, gatePoly } from '../engine/fieldWorks';
 import type { Biome, MapPointDef, MissionDef } from '../engine/types';
 
 const KIND: Record<string, { color: string; label: string }> = {
@@ -123,6 +124,11 @@ export function MapPreview({ mission: m, accent }: { mission: MissionDef; accent
           );
         })}
 
+        {/* 5.44 골짜기 · 끊긴 다리 · 부술 수 있는 벽 · 거울탑 사이 빛길 */}
+        {terrain.chasms?.map((poly, i) => <polygon key={`c${i}`} points={poly.map((v) => `${v.x},${v.y}`).join(' ')} fill="#0b1220" stroke="#5f7da6" strokeOpacity={0.6} strokeWidth={s * 0.25} strokeLinejoin="round" />)}
+        {terrain.gates?.map((g) => <polygon key={g.id} points={gatePoly(g).map((v) => `${v.x},${v.y}`).join(' ')} fill={g.kind === 'bridge' ? '#0b1220' : '#a07a3c'} fillOpacity={0.85} stroke={g.kind === 'bridge' ? '#8fe0c8' : '#ffd58a'} strokeWidth={s * 0.28} strokeDasharray={`${s * 0.8} ${s * 0.5}`} />)}
+        {points.flatMap((p) => (p.links ?? []).map((to) => { const q = pt.get(to); return q && <line key={`${p.id}-${to}`} x1={p.pos.x} y1={p.pos.y} x2={q.pos.x} y2={q.pos.y} stroke="#ffe6a0" strokeOpacity={0.55} strokeWidth={s * 0.5} strokeDasharray={`${s * 0.3} ${s * 0.6}`} />; }))}
+
         {/* 길: 어두운 바탕 위 밝은 점선 */}
         {paths.map((p) => {
           const d = p.points.map((q) => pt.get(q)).filter(Boolean).map((q) => `${q!.pos.x},${q!.pos.y}`).join(' ');
@@ -190,6 +196,11 @@ export function MapPreview({ mission: m, accent }: { mission: MissionDef; accent
         ))}
         {order.size > 0 && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}><span style={{ width: 16, borderTop: `2px dashed ${accent}` }} />진격 순서</span>}
       </figcaption>
+      {fieldNotes(m).length > 0 && (
+        <dl style={{ margin: 0, display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '6px 12px', fontSize: 14, lineHeight: 1.5 }}>
+          {fieldNotes(m).map((n) => <div key={n.name} style={{ display: 'contents' }}><dt style={{ fontWeight: 700, color: 'var(--ink)' }}>{n.name}</dt><dd style={{ margin: 0, color: 'var(--ink-dim)' }}>{n.desc}</dd></div>)}
+        </dl>
+      )}
     </figure>
   );
 }

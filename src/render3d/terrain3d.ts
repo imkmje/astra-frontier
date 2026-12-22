@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { fbm } from '../mockup/terrain';
+import { gatePoly, solidOf } from '../engine/fieldWorks';
 import type { MissionDef, Vec2 } from '../engine/types';
 import { CLOUD_GLSL, fieldTime } from './field/shared';
 
@@ -44,6 +45,8 @@ export class Heightfield {
   readonly burn: Float32Array;
   /** 5.42 오가며 다져진 길 (0~1). 꾸민 지형에서만 채운다 */
   readonly trail: Float32Array;
+  /** 5.44 골짜기로 꺼진 깊이(m). 골짜기가 없는 작전은 null */
+  readonly pit: Float32Array | null;
 
   /** rich: 5.42 꾸민 지형 — 언덕이 절벽처럼 가파르고 위가 평평하며, 거점 사이에 길이 난다 */
   constructor(mission: MissionDef, readonly rich = false) {
@@ -54,12 +57,16 @@ export class Heightfield {
     this.nz = Math.ceil((this.d + MARGIN * 2) / CELL) + 1;
     const n = this.nx * this.nz;
     this.h = new Float32Array(n); this.rock = new Float32Array(n); this.burn = new Float32Array(n); this.trail = new Float32Array(n);
-    const polys = m.terrain.blockers.map((p) => p.map((v) => ({ x: v.x * S, y: v.y * S })));
+    const pits = pitPolys(mission).map((p) => p.map((v) => ({ x: v.x * S, y: v.y * S })));
+    this.pit = pits.length ? new Float32Array(n) : null;
+    const polys = solidOf(mission).map((p) => p.map((v) => ({ x: v.x * S, y: v.y * S })));
     const flat = m.points.map((p) => ({ x: p.pos.x * S, z: p.pos.y * S, r: p.radius * S + (p.kind === 'playerBase' ? 10 : 5) }));
+    // 5.44 다리 양 끝은 둑 높이가 같아야 한다
+    for (const g of m.terrain.gates ?? []) if (g.kind === 'bridge') flat.push({ x: (g.a.x + g.b.x) / 2 * S, z: (g.a.y + g.b.y) / 2 * S, r: Math.hypot(g.b.x - g.a.x, g.b.y - g.a.y, g.width) / 2 * S + 2 });
     const burns = m.points.filter((p) => p.kind === 'spawn' || p.kind === 'core').map((p) => ({ x: p.pos.x * S, z: p.pos.y * S, r: p.radius * S + 14 }));
     // 자원지·기지 둘레의 다져진 마당 (방어선·경유점은 표시일 뿐이라 뺀다)
     const yards = m.points.filter((p) => p.kind !== 'waypoint' && p.kind !== 'defenseLine').map((p) => ({ x: p.pos.x * S, z: p.pos.y * S, r: p.radius * S * (p.kind === 'playerBase' ? 1.05 : 0.62) }));
-    const roads = rich ? trailSegs(mission, polys) : [];
+    const roads = rich ? trailSegs(mission, [...polys, ...(m.terrain.chasms ?? []).map((p) => p.map((v) => ({ x: v.x * S, y: v.y * S })))]) : [];
     for (let iz = 0; iz < this.nz; iz++) for (let ix = 0; ix < this.nx; ix++) {
       const x = this.x0 + ix * CELL, z = this.z0 + iz * CELL;
       let h = (fbm(x * 0.012 + seed, z * 0.012 - seed * 0.7) - 0.5) * 3.2;
@@ -107,6 +114,12 @@ export class Heightfield {
         const k = smooth(3.6, 0.4, best + (fbm(x * 0.21, z * 0.21 + 3, 2) - 0.5) * 3.2);
         this.trail[i] = k; h -= k * 0.12;
       }
+      if (this.pit) {
+        let dd = 99;
+        for (const poly of pits) dd = Math.min(dd, polyDist(x, z, poly));
+        const k = dd > 4 ? 0 : smooth(0.9, -1.9, dd + (fbm(x * 0.13, z * 0.13 + 7, 2) - 0.5) * 1.2);
+        if (k > 0) { const deep = k * (9 + fbm(x * 0.07, z * 0.07, 2) * 2); this.pit[i] = deep; h -= deep; rk = Math.max(rk, k); b = Math.max(b, k * 0.55); this.trail[i] *= 1 - k; }
+      }
       this.h[i] = h; this.rock[i] = rk; this.burn[i] = b;
     }
   }
@@ -115,6 +128,9 @@ export class Heightfield {
   at(x: number, z: number): number { return this.lerp(this.h, x, z); }
   trailAt(x: number, z: number): number { return this.lerp(this.trail, x, z); }
   rockAt(x: number, z: number): number { return this.lerp(this.rock, x, z); }
+  pitAt(x: number, z: number): number { return this.pit ? this.lerp(this.pit, x, z) : 0; }
+  /** 골짜기를 메운 높이: 다리 위 병력·날아가는 병력·화면 누르기가 쓴다 */
+  surfaceAt(x: number, z: number): number { return this.at(x, z) + this.pitAt(x, z); }
 
   private lerp(f: Float32Array, x: number, z: number): number {
     const fx = Math.max(0, Math.min(this.nx - 1.001, (x - this.x0) / CELL));
@@ -124,6 +140,13 @@ export class Heightfield {
     const a = f[i], b = f[i + 1], c = f[i + this.nx], d = f[i + this.nx + 1];
     return (a * (1 - tx) + b * tx) * (1 - tz) + (c * (1 - tx) + d * tx) * tz;
   }
+}
+
+/** 꺼진 땅: 골짜기 + 다리 밑 (두 골짜기 사이가 솟지 않게 다리 밑은 옆으로 넉넉히 넓힌다) */
+export function pitPolys(m: MissionDef): Vec2[][] {
+  const t = m.map.terrain;
+  if (!t.chasms?.length) return [];
+  return [...t.chasms, ...(t.gates ?? []).flatMap((g) => (g.kind === 'bridge' ? [gatePoly({ ...g, width: g.width + 90 })] : []))];
 }
 
 /** 기지에서 출발해 가까운 거점끼리 잇는 길 (절벽을 지나는 길은 되도록 피한다) */

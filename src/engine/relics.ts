@@ -21,6 +21,10 @@ export const RELICS: Record<RelicKind, RelicSpec> = {
     desc: '시설이 포탑이 되어 둘레(300)의 상대를 0.6초마다 쏩니다(한 발 30).' },
   radar: { name: '궤도 레이더', short: '레이더', color: '#ffd36b',
     desc: '30초마다 상대가 가장 많이 모인 곳에 궤도 포격 4발(한 발 둘레 70, 피해 80)을 떨어뜨립니다.' },
+  mirror: { name: '거울탑', short: '거울탑', color: '#ffe6a0',
+    desc: '이어진 거울탑 둘을 한쪽이 모두 가지면 사이에 빛길이 놓입니다. 빛길 위에서 가진 쪽 병력은 초당 체력 2%를 회복하고, 상대는 30% 느려집니다(보스 제외).' },
+  bridgeControl: { name: '다리 장치', short: '다리 장치', color: '#8fe0c8',
+    desc: '아군이 차지하면 끊긴 다리가 이어집니다. 적이 빼앗으면 3초 뒤 다시 끊깁니다.' },
 };
 
 export const RELIC_BUFF_KEY = 'relicExtractor';
@@ -65,7 +69,7 @@ export function updateRelics(s: BattleState, ctx: BattleCtx): void {
       seen[p.id] = owner;
       const R = RELICS[p.relic];
       if (owner === 'player') radio(s, R.name, `확보했습니다. ${R.desc}`, 'good');
-      else if (owner === 'enemy') radio(s, R.name, `적에게 넘어갔습니다. 이제 적이 이 시설의 힘을 씁니다. 되찾으십시오.`, 'warn');
+      else if (owner === 'enemy') radio(s, R.name, p.relic === 'bridgeControl' ? '적에게 넘어갔습니다. 되찾으면 다리를 다시 이을 수 있습니다.' : `적에게 넘어갔습니다. 이제 적이 이 시설의 힘을 씁니다. 되찾으십시오.`, 'warn');
       else if (was === 'player') radio(s, R.name, '빼앗기고 있습니다. 시설의 힘이 끊겼습니다.', 'warn');
     }
     if (!owner) continue;
