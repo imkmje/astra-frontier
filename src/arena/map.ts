@@ -1,5 +1,5 @@
 /**
- * 포르타 아스트라: 아레나 — 전장(1단계: 길 하나).
+ * 포르타 아스트라: 아레나 — 전장(1단계: 길 하나). 맵이 늘면 이름은 맵마다 name 에 적는다.
  * 원작의 그림 층(Battle3D)이 읽는 작전 정의 모양을 그대로 빌려 쓴다. 원작 작전 목록에는 넣지 않는다.
  */
 import type { MissionDef, Side, Vec2 } from '../engine/types';
@@ -34,9 +34,9 @@ const HALF: Vec2[][] = [
 ];
 
 export const ARENA_MISSION: MissionDef = {
-  id: 'arena_lane',
-  name: '포르타 아스트라: 아레나',
-  briefing: '',
+  id: 'arena_horizonRoad',
+  name: '호라이즌 로드',
+  briefing: '동트는 데이브레이크와 해 지는 나이트폴을 잇는 외길',
   order: 0,
   recommendedLevel: 1,
   startResources: { alloy: 0, ether: 0 },

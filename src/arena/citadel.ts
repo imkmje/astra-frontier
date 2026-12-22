@@ -1,5 +1,5 @@
 /**
- * 본진 모형: 아군 「데이브레이크」, 적 「나이트폴」.
+ * 본진 모형(아군 「데이브레이크」, 적 「나이트폴」)과 그 둘을 닮은 포탑 모형.
  * 조각마다 "몇 단계에서 무너지는지"를 달아 두고, 체력이 줄면 그 조각이 실제로 쓰러진다.
  * 단계: 0 온전 · 1 외벽 무너짐 · 2 탑 꺾임 · 3 핵 드러남 · 4 잔해
  */
@@ -12,7 +12,7 @@ interface Piece { o: THREE.Object3D; at: number; t: number; v: THREE.Vector3; w:
 
 const TAU = Math.PI * 2;
 /** 단계별 꼭대기 높이 (체력 막대 자리) */
-const TOPS = [22, 22, 20, 14, 6];
+const TOPS = { base: [22, 22, 20, 14, 6], tower: [12.5, 12.5, 11, 8.5, 3] };
 
 export class Citadel {
   readonly root = new THREE.Group();
@@ -26,7 +26,7 @@ export class Citadel {
   private smokeAt = 0; private hot: THREE.Color; private base: THREE.Color; private flash = 0; private seed = 7;
   private stone: THREE.MeshStandardMaterial; private dark: THREE.MeshStandardMaterial; private trim: THREE.MeshStandardMaterial;
 
-  constructor(readonly side: Side) {
+  constructor(readonly side: Side, readonly kind: 'base' | 'tower' = 'base') {
     const blue = side === 'player', hue = blue ? 0x5cc4ff : 0xff5a26;
     this.base = new THREE.Color(hue); this.hot = new THREE.Color(blue ? 0xffd9a0 : 0xffc060);
     this.stone = new THREE.MeshStandardMaterial({ color: blue ? 0xb9c2c9 : 0x4a3a38, roughness: 0.62, metalness: 0.25, flatShading: true });
@@ -34,14 +34,14 @@ export class Citadel {
     this.trim = new THREE.MeshStandardMaterial({ color: blue ? 0xd2a554 : 0x8c3b22, roughness: 0.32, metalness: 0.85 });
     this.glow = new THREE.MeshStandardMaterial({ color: hue, emissive: hue, emissiveIntensity: 2.6, roughness: 0.4 });
     this.crack = new THREE.MeshStandardMaterial({ color: 0x20140e, emissive: 0xff6a20, emissiveIntensity: 2.4, roughness: 0.7 });
-    this.light = new THREE.PointLight(hue, 260, 60, 1.8);
+    this.light = new THREE.PointLight(hue, 260, 60, 1.8); this.light.visible = kind === 'base'; // 포탑 넷까지 등을 달면 태블릿에 무겁다
     this.root.add(this.light);
-    if (blue) this.dawn(); else this.dusk();
+    if (kind === 'tower') this.tower(blue); else if (blue) this.dawn(); else this.dusk();
     this.rubble();
     this.sync();
   }
 
-  get top(): number { return TOPS[this.stage]; }
+  get top(): number { return TOPS[this.kind][this.stage]; }
 
   private rnd(): number { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
   private mesh(g: THREE.BufferGeometry, m: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh {
@@ -118,11 +118,35 @@ export class Citadel {
     for (let i = 0; i < 5; i++) { const a = (i / 5) * TAU, c = this.mesh(new THREE.OctahedronGeometry(0.75), this.dark, Math.cos(a) * 5, 1.2, Math.sin(a) * 5); c.scale.y = 2.2; crown.add(c); }
     this.put(crown, 2); this.spin.push({ o: crown, k: 0.35 });
   }
+  /** 포탑: 본진을 줄여 놓은 망루. 아군은 흰 돌기둥 위 금빛 고리, 적은 검은 발톱이 쥔 불씨 */
+  private tower(blue: boolean): void {
+    const n = blue ? 8 : 6;
+    this.put(this.mesh(new THREE.CylinderGeometry(2.9, 3.2, 0.6, n), this.dark, 0, 0.3, 0), 5);
+    this.put(this.mesh(new THREE.CylinderGeometry(2.1, 2.5, 0.7, n), this.stone, 0, 0.95, 0), 5);
+    this.put(this.mesh(new THREE.TorusGeometry(2.92, 0.08, 6, n).rotateX(Math.PI / 2).rotateY(Math.PI / 2), this.glow, 0, 0.62, 0), 5);
+    this.put(this.mesh(new THREE.CylinderGeometry(0.85, 1.35, 3.4, n), this.stone, 0, 3, 0), 4);
+    this.put(this.mesh(new THREE.CylinderGeometry(0.93, 1, 0.25, n), this.glow, 0, 4.1, 0), 4);
+    const neck = new THREE.Group(); neck.position.y = 4.7;
+    neck.add(this.mesh(new THREE.CylinderGeometry(0.7, 0.85, 2.2, n), this.stone, 0, 1.1, 0), this.mesh(new THREE.CylinderGeometry(1.35, 0.7, 0.6, n), this.trim, 0, 2.4, 0));
+    this.put(neck, 3);
+    for (let i = 0; i < (blue ? 4 : 3); i++) {
+      const a = (i / (blue ? 4 : 3)) * TAU + (blue ? TAU / 8 : TAU / 12), g = new THREE.Group(), h = blue ? 6 : 10.4;
+      g.position.set(Math.cos(a) * 1.9, 0.6, Math.sin(a) * 1.9); g.rotation.y = -a;
+      g.add(this.mesh(this.fin(h, 1.1, blue ? 0.9 : 0.75, 0.5), blue ? this.stone : this.dark), this.mesh(this.fin(h * 0.85, 0.25, blue ? 0.85 : 0.7, 0.62), this.trim, -0.06, 0.2, 0));
+      this.put(g, blue ? [1, 2, 1, 3][i] : [1, 2, 3][i]);
+    }
+    this.sun(blue ? 0.95 : 1.15, 8.8);
+    const ring = new THREE.Group(); ring.position.y = 8.8;
+    if (blue) { ring.add(this.mesh(new THREE.TorusGeometry(1.7, 0.13, 6, 28), this.trim)); ring.rotation.x = 0.5; }
+    else for (let i = 0; i < 4; i++) { const a = (i / 4) * TAU, c = this.mesh(new THREE.OctahedronGeometry(0.32), this.dark, Math.cos(a) * 2, 0, Math.sin(a) * 2); c.scale.y = 2; ring.add(c); }
+    this.put(ring, 2); this.spin.push({ o: ring, k: blue ? 0.7 : -0.6 });
+  }
   private sun(r: number, y: number): void {
     this.orb = this.mesh(new THREE.IcosahedronGeometry(r, 3), this.glow.clone(), 0, y, 0); this.orb.castShadow = false; this.orbY = y; this.root.add(this.orb);
   }
   /** 무너진 뒤 바닥에 쌓이는 돌무더기와 달아오른 금 */
   private rubble(): void {
+    if (this.kind === 'tower') { this.litter(); return; }
     const n = [0, 9, 12, 12, 22];
     for (let s = 1; s <= 4; s++) {
       const g = new THREE.Group();
@@ -138,6 +162,20 @@ export class Citadel {
     }
   }
 
+  /** 포탑 잔해: 무너진 뒤에는 그 위를 지나다니므로 낮게 흩는다 */
+  private litter(): void {
+    for (let s = 1; s <= 4; s++) {
+      const g = new THREE.Group();
+      for (let i = 0; i < (s === 4 ? 12 : 4); i++) {
+        const a = this.rnd() * TAU, d = s === 4 ? this.rnd() * 3 : 2.7 + this.rnd() * 1.4, k = 0.28 + this.rnd() * 0.42;
+        const o = this.mesh(new THREE.DodecahedronGeometry(k, 0), i % 3 ? this.stone : this.dark, Math.cos(a) * d, k * 0.3 + (d < 2.2 ? 1.2 : d < 3 ? 0.6 : 0), Math.sin(a) * d);
+        o.rotation.set(this.rnd() * 6, this.rnd() * 6, 0); o.scale.y = 0.6; g.add(o);
+      }
+      for (let i = 0; i < 2 + s; i++) { const a = this.rnd() * TAU, c = this.mesh(new THREE.BoxGeometry(1.1, 0.06, 0.12), this.crack, Math.cos(a) * 1.55, 1.32, Math.sin(a) * 1.55); c.rotation.y = -a; c.castShadow = false; g.add(c); }
+      this.reveal(g, s);
+    }
+  }
+
   private sync(): void { for (const s of this.shown) s.o.visible = this.stage >= s.from && this.stage < s.to; }
 
   /** 맞았을 때 번쩍 */
@@ -145,6 +183,7 @@ export class Citadel {
 
   /** r: 남은 체력 비율의 단계, quick: 무너지는 움직임 없이 바로 그 모습으로 */
   update(stage: number, dt: number, time: number, puff: Puff | null): void {
+    const small = this.kind === 'tower' ? 0.45 : 1;
     if (stage > this.stage) {
       for (const p of this.pieces) if (p.at > this.stage && p.at <= stage) {
         const { x, z } = p.o.position, l = Math.hypot(x, z) || 1, out = l > 1 ? 1 : 0, a = this.rnd() * TAU;
@@ -152,9 +191,9 @@ export class Citadel {
         p.v.set(out ? x / l * (1.5 + this.rnd() * 2) : Math.cos(a) * 2.4, 0.5 + this.rnd(), out ? z / l * (1.5 + this.rnd() * 2) : Math.sin(a) * 2.4);
         p.w.set((this.rnd() - 0.5) * 1.6, (this.rnd() - 0.5) * 0.8, (this.rnd() - 0.5) * 1.6);
         this.spin = this.spin.filter((s) => s.o !== p.o);
-        if (puff) for (let i = 0; i < 5; i++) puff('smoke', x + (this.rnd() - 0.5) * 3, 1 + this.rnd() * 5, z + (this.rnd() - 0.5) * 3, 1.5);
+        if (puff) for (let i = 0; i < 5; i++) puff('smoke', x + (this.rnd() - 0.5) * 3, 1 + this.rnd() * 5, z + (this.rnd() - 0.5) * 3, 1.5 * small);
       }
-      if (puff) for (let i = 0; i < 14; i++) { const a = this.rnd() * TAU; puff(i % 2 ? 'fire' : 'spark', Math.cos(a) * 5, 2 + this.rnd() * 7, Math.sin(a) * 5, stage === 4 ? 2.4 : 1.4); }
+      if (puff) for (let i = 0; i < 14; i++) { const a = this.rnd() * TAU; puff(i % 2 ? 'fire' : 'spark', Math.cos(a) * 5 * small, 1 + this.rnd() * 7, Math.sin(a) * 5 * small, (stage === 4 ? 2.4 : 1.4) * small); }
       this.stage = stage; this.sync(); this.flash = 1.6;
       // 그을음: 단계가 갈수록 돌빛이 어두워진다
       this.stone.color.multiplyScalar(stage === 4 ? 0.45 : 0.84); this.dark.color.multiplyScalar(stage === 4 ? 0.5 : 0.9);
@@ -167,26 +206,26 @@ export class Citadel {
         if (p.t < 0.5) { p.t += dt; p.o.rotation.z += Math.sin(time * 60) * 0.006; continue; }
         p.t += dt; p.v.y -= 15 * dt;
         p.o.position.addScaledVector(p.v, dt); p.o.rotation.x += p.w.x * dt; p.o.rotation.y += p.w.y * dt; p.o.rotation.z += p.w.z * dt;
-        if (p.o.position.y < -0.6 || p.t > 3) { p.t = 100; if (puff) for (let i = 0; i < 3; i++) puff('smoke', p.o.position.x, 0.8, p.o.position.z, 1.8); }
+        if (p.o.position.y < -0.6 || p.t > 3) { p.t = 100; if (puff) for (let i = 0; i < 3; i++) puff('smoke', p.o.position.x, 0.8, p.o.position.z, 1.8 * small); }
       } else if (p.t < 106) { p.t += dt; p.o.position.y -= dt * 2.2; if (p.t >= 104) { p.t = 200; p.o.visible = false; } }
     }
     for (const s of this.spin) s.o.rotation.y += s.k * dt;
     // 해: 온전할 때는 고르게 숨 쉬고, 드러나면 가까이 내려와 가쁘게 뛴다
     this.flash = Math.max(0, this.flash - dt * 4);
     const m = this.orb.material as THREE.MeshStandardMaterial, bare = this.stage === 3;
-    const y = this.stage >= 3 ? (this.side === 'player' ? 9.6 : 6.6) : this.orbY;
+    const y = this.stage < 3 ? this.orbY : this.kind === 'tower' ? 5.8 : this.side === 'player' ? 9.6 : 6.6;
     this.orb.position.y += ((this.stage === 4 ? 1.2 : y + Math.sin(time * 1.3) * 0.18) - this.orb.position.y) * Math.min(1, dt * 2.6);
     const beat = bare ? 0.5 + 0.5 * Math.sin(time * 9) : 0.5 + 0.5 * Math.sin(time * 1.8);
-    this.orb.scale.setScalar(this.stage === 4 ? Math.max(0.001, this.orb.scale.x - dt * 1.2) : (bare && this.side === 'player' ? 1.25 : 1) + beat * (bare ? 0.12 : 0.03));
+    this.orb.scale.setScalar(this.stage === 4 ? Math.max(0.001, this.orb.scale.x - dt * 1.2) : (bare && this.side === 'player' && this.kind === 'base' ? 1.25 : 1) + beat * (bare ? 0.12 : 0.03));
     m.emissive.copy(this.base).lerp(this.hot, bare ? beat * 0.7 : 0.1); m.emissiveIntensity = (bare ? 2.4 + beat * 2.6 : 2.6) + this.flash * 2;
     this.light.position.y = this.orb.position.y; this.light.intensity = this.stage === 4 ? 0 : 200 + beat * (bare ? 260 : 50) + this.flash * 200;
     // 2단계부터 연기, 3단계부터 불길
     if (puff && this.stage > 0 && time > this.smokeAt) {
       this.smokeAt = time + [0, 0.42, 0.2, 0.12, 0.25][this.stage];
-      const a = this.rnd() * TAU, d = 3 + this.rnd() * 5;
-      puff('smoke', Math.cos(a) * d, 2, Math.sin(a) * d, 1.3);
-      if (this.stage >= 2 && this.rnd() < 0.8) puff('fire', Math.cos(a) * d, 1.8, Math.sin(a) * d, this.stage === 3 ? 1.5 : 1);
-      if (bare) puff('spark', 0, this.orb.position.y, 0, 1.2);
+      const a = this.rnd() * TAU, d = (3 + this.rnd() * 5) * small;
+      puff('smoke', Math.cos(a) * d, 2, Math.sin(a) * d, 1.3 * small);
+      if (this.stage >= 2 && this.rnd() < 0.8) puff('fire', Math.cos(a) * d, 1.8, Math.sin(a) * d, (this.stage === 3 ? 1.5 : 1) * small);
+      if (bare) puff('spark', 0, this.orb.position.y, 0, 1.2 * small);
     }
   }
   dispose(): void { this.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); }); }

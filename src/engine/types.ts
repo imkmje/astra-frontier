@@ -1763,6 +1763,16 @@ export interface SaveRecords {
   frontierRuns?: number;
   frontierConquests?: number;
   frontierBest?: number;
+  /** 외전 아레나 전적: 최근 판부터 최대 300판 */
+  arena?: ArenaLog[];
+}
+
+/** 외전 아레나 한 판 */
+export interface ArenaLog {
+  /** 끝난 시각 (ISO) · 맵 · 영웅 · 이겼나 */
+  at: string; m: Id; c: Id; w: boolean;
+  /** 걸린 시간(초) · 처치 · 쓰러짐 · 도움 · 레벨 */
+  t: number; k: number; d: number; s: number; l: number;
 }
 
 /** 플레이 한 판 기록 (3.18). 저장 크기를 줄이려 짧은 이름을 쓴다 */

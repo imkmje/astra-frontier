@@ -56,6 +56,14 @@ describe('아레나', () => {
     expect(seen).toEqual(['나이트폴 외벽이 무너졌습니다', '나이트폴 탑이 꺾였습니다', '나이트폴 핵이 드러났습니다']);
   });
 
+  it('포탑도 단계를 거쳐 무너지되, 알림은 완전히 무너질 때만 뜬다', () => {
+    const a = createArena({ hero: 'velo', seed: 9 }); idle(a);
+    const t = towersOf(a, 'enemy').find((u) => a.info.get(u.uid)?.tier === 0)!, seen = new Set<number>(), before = a.feed.length;
+    while (t.hp > 0) { hurt(a, t, 90, from(0, null)); seen.add(baseStage(t.hp, t.stats.maxHp)); if (t.hp > 0) expect(a.feed.length).toBe(before); }
+    expect([...seen]).toEqual([0, 1, 2, 3, 4]);
+    expect(a.feed[a.feed.length - 1].text).toBe('적 바깥 포탑이 무너졌습니다');
+  });
+
   it('쓰러진 영웅은 기다렸다가 기지에서 다시 나오고, 쓰러뜨린 쪽은 골드와 경험치를 얻는다', () => {
     const a = createArena({ hero: 'velo', seed: 3 }); idle(a);
     const foe = a.heroes[3], gold = a.heroes[0].gold;

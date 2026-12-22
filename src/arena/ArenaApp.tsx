@@ -3,10 +3,12 @@ import { sfx } from '../audio/sfx';
 import { canUse3D } from '../store/gfx';
 import { SkillIcon } from '../ui/SkillIcon';
 import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type HeroKey } from './heroes';
-import { MAP_H, MAP_W } from './map';
+import { ARENA_MISSION, MAP_H, MAP_W } from './map';
 import { BUY_MAX, bodyOf, buy, buyCost, inSky, kindOf, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt } from './rules';
 import { createArena, towersLeft } from './sim';
 import { ArenaView } from './view';
+import { arenaTally } from '../store/arenaRecords';
+import { logOf, readArenaLogs, recordArena, syncArena } from './record';
 
 const face = (k: string) => `./portraits/${k}.webp`;
 const vars = (o: Record<string, string>) => o as CSSProperties;
@@ -27,11 +29,17 @@ export function ArenaApp() {
 
 function Pick({ hero, setHero, onStart }: { hero: HeroKey; setHero: (k: HeroKey) => void; onStart: () => void }) {
   const h = HEROES[hero];
+  const [logs, setLogs] = useState(readArenaLogs);
+  const [list, setList] = useState(false);
+  // 다른 기기에서 한 판도 보이게 들어올 때 한 번 맞춘다
+  useEffect(() => { let on = true; void syncArena().then((r) => { if (on && r === 'ok') setLogs(readArenaLogs()); }); return () => { on = false; }; }, []);
+  const tally = arenaTally(logs), all = tally.get('')!, one = tally.get(hero);
   return (
     <main className="ar-pick">
       <header>
         <h1>포르타 아스트라: 아레나</h1>
         <p>3대3으로 길 하나를 두고 겨룹니다. 포탑 둘을 차례로 부수고 적의 본진 나이트폴을 무너뜨리면 이깁니다.</p>
+        <p className="ar-map"><b>{ARENA_MISSION.name}</b> {ARENA_MISSION.briefing}</p>
       </header>
       <div className="ar-pick-body">
         <div className="ar-cards" role="radiogroup" aria-label="영웅 고르기">
@@ -52,10 +60,21 @@ function Pick({ hero, setHero, onStart }: { hero: HeroKey; setHero: (k: HeroKey)
               </li>
             ))}
           </ul>
+          <button className="ar-log" disabled={!all.n} onClick={() => { sfx.ui('open'); setList(true); }}>{all.n ? `전적 ${all.n}판 ${all.w}승${one ? `, ${h.name} ${one.n}판 ${one.w}승` : ''}` : '아직 전적이 없습니다'}</button>
           <button className="ar-start" onClick={onStart}>{h.name}로 시작</button>
         </section>
       </div>
       <footer>왼쪽을 끌면 걷고, 오른쪽 큰 단추로 공격합니다. 스킬은 짧게 누르면 알아서 노리고, 누른 채 끌면 직접 조준합니다.</footer>
+      {list && (
+        <div className="ar-modal" onClick={() => setList(false)}><div className="ar-result" role="dialog" aria-label="전적" onClick={(e) => e.stopPropagation()}>
+          <h2>전적</h2>
+          <div className="ar-scroll"><table>
+            <thead><tr><th>영웅</th><th>결과</th><th>처치 / 쓰러짐 / 도움</th><th>레벨</th><th>시간</th><th>날짜</th></tr></thead>
+            <tbody>{logs.map((l) => <tr key={l.at + l.c}><td><img src={face(l.c)} alt="" /><span>{HEROES[l.c as HeroKey]?.name ?? l.c}</span></td><td className={l.w ? 'win' : 'lose'}>{l.w ? '승리' : '패배'}</td><td>{l.k} / {l.d} / {l.s}</td><td>{l.l}</td><td>{clock(l.t)}</td><td>{new Date(l.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}</td></tr>)}</tbody>
+          </table></div>
+          <div className="ar-row"><button className="ar-btn main" onClick={() => setList(false)}>닫기</button></div>
+        </div></div>
+      )}
     </main>
   );
 }
@@ -93,7 +112,7 @@ function Match({ hero, onAgain, onLeave }: { hero: HeroKey; onAgain: () => void;
   return (
     <div className="ar-match">
       <canvas ref={cv} className="ar-top" />
-      {stage === 'load' && <div className="ar-cover" style={vars({ '--hero': HEROES[hero].color })}><img src={face(hero)} alt="" /><div><h1>{HEROES[hero].name}</h1><p>전장을 불러오는 중입니다</p><i /></div></div>}
+      {stage === 'load' && <div className="ar-cover" style={vars({ '--hero': HEROES[hero].color })}><img src={face(hero)} alt="" /><div><h1>{HEROES[hero].name}</h1><p>{ARENA_MISSION.name} 불러오는 중</p><i /></div></div>}
       {(stage === 'nogl' || stage === 'fail') && (
         <div className="ar-cover plain"><div><h1>{stage === 'nogl' ? '이 기기에서는 입체 화면을 쓸 수 없습니다' : '전장을 그리다가 멈췄습니다'}</h1>
           <p>{stage === 'nogl' ? '사파리나 크롬을 최신 판으로 올린 뒤 다시 열어 주세요.' : '다시 시작하면 대개 풀립니다. 되풀이되면 어떤 상황이었는지 알려 주세요.'}</p>
@@ -304,14 +323,23 @@ function Menu({ onResume, onAgain, onLeave }: { onResume: () => void; onAgain: (
 
 function Result({ a, onAgain, onLeave }: { a: ArenaState; onAgain: () => void; onLeave: () => void }) {
   const win = a.winner === 'player';
+  const [saved, setSaved] = useState('');
+  const done = useRef(false);
+  useEffect(() => {
+    if (done.current || a.heroes[0].ai) return; // 컴퓨터가 대신 둔 시험판은 적지 않는다
+    done.current = true;
+    if (!recordArena(logOf(a))) { setSaved('전적을 저장하지 못했습니다.'); return; }
+    setSaved('전적을 저장했습니다.');
+    void syncArena().then((r) => { if (r === 'ok') setSaved('전적을 저장하고 다른 기기와 맞췄습니다.'); else if (r === 'error') setSaved('전적은 이 기기에 저장했습니다. 다른 기기와는 다음에 다시 맞춥니다.'); });
+  }, [a]);
   const row = (h: HeroSt) => <tr key={h.id} className={h.me ? 'me' : ''}><td><img src={face(h.def.key)} alt="" /><span>{h.def.name}{h.me ? ' (나)' : ''}</span></td><td>{h.level}</td><td>{h.kills} / {h.deaths} / {h.assists}</td><td>{h.cs}</td><td>{Math.round(h.dealt).toLocaleString()}</td><td>{Math.round(h.taken).toLocaleString()}</td></tr>;
   const head = (t: string) => <tr><th>{t}</th><th>레벨</th><th>처치 / 쓰러짐 / 도움</th><th>병사</th><th>영웅에게 준 피해</th><th>받은 피해</th></tr>;
   return (
     <div className="ar-modal"><div className="ar-result" role="dialog" aria-label="결과">
       <h2 className={win ? 'win' : 'lose'}>{win ? '승리' : '패배'}</h2>
-      <p>{win ? '나이트폴을 무너뜨렸습니다.' : '데이브레이크가 무너졌습니다.'} 걸린 시간 {clock(a.b.time)}</p>
+      <p>{win ? '나이트폴을 무너뜨렸습니다.' : '데이브레이크가 무너졌습니다.'} {ARENA_MISSION.name}, 걸린 시간 {clock(a.b.time)}</p>
       <table><thead>{head('아군')}</thead><tbody>{a.heroes.filter((h) => h.side === 'player').map(row)}</tbody><thead>{head('적군')}</thead><tbody className="them">{a.heroes.filter((h) => h.side === 'enemy').map(row)}</tbody></table>
-      <div className="ar-row"><button className="ar-btn main" onClick={onAgain}>같은 영웅으로 다시</button><button className="ar-btn" onClick={onLeave}>영웅 고르기</button></div>
+      <div className="ar-row"><span className="ar-saved" role="status">{saved}</span><button className="ar-btn main" onClick={onAgain}>같은 영웅으로 다시</button><button className="ar-btn" onClick={onLeave}>영웅 고르기</button></div>
     </div></div>
   );
 }

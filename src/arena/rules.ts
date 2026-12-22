@@ -203,7 +203,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     if (!from.basic && src) dmg *= 0.35; // 스킬은 건물에 약하다
   }
   dmg = Math.min(t.hp, dmg);
-  const stage = i.kind === 'core' ? baseStage(t.hp, t.stats.maxHp) : 0;
+  const stage = i.kind === 'core' || i.kind === 'tower' ? baseStage(t.hp, t.stats.maxHp) : 0;
   t.hp -= dmg;
   t.hitFlash = 0.12;
   t.hurtAt = b.time;
@@ -223,15 +223,17 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   // 스킬로 병사를 쓸어 담을 때는 숫자를 띄우지 않는다 (한꺼번에 몰려 정작 영웅 피해가 안 보인다)
   if (src?.me && dmg >= 1 && (who || from.basic)) pop(a, t.pos, String(Math.round(dmg)), 'deal', dmg >= 90);
   else if (who?.me && dmg >= 1) pop(a, t.pos, String(Math.round(dmg)), 'take', dmg >= 90);
-  if (i.kind === 'core') { const p = b.points[t.side === 'player' ? 'coreBlue' : 'coreRed']; p.hp = t.hp; p.hitFlash = 0.12; sound(b, 'baseHit', t.pos); baseBreak(a, t, stage); }
+  if (i.kind === 'core') { const p = b.points[t.side === 'player' ? 'coreBlue' : 'coreRed']; p.hp = t.hp; p.hitFlash = 0.12; sound(b, 'baseHit', t.pos); }
+  if (i.kind === 'core' || i.kind === 'tower') baseBreak(a, t, stage, i.kind === 'core');
   if (t.hp <= 0) fell(a, t, i, src, from);
   return dmg;
 }
 
-/** 본진이 한 단계 무너질 때: 알림과 흔들림 (모습은 citadel.ts 가 체력을 보고 바꾼다) */
-function baseBreak(a: ArenaState, t: UnitState, from: number): void {
+/** 본진·포탑이 한 단계 무너질 때 (모습은 citadel.ts 가 체력을 보고 바꾼다) */
+function baseBreak(a: ArenaState, t: UnitState, from: number, core: boolean): void {
   const to = baseStage(t.hp, t.stats.maxHp);
   if (to <= from || to > 3) return;
+  if (!core) { explosionFx(a.b, { x: t.pos.x, y: t.pos.y + 14 }, 60, '#ffb35a'); return; } // 포탑은 자주 무너지니 알림 글 없이
   say(a, `${BASE_NAME[t.side]} ${['외벽이 무너졌습니다', '탑이 꺾였습니다', '핵이 드러났습니다'][to - 1]}`, other(t.side));
   explosionFx(a.b, { x: t.pos.x + (to - 2) * 40, y: t.pos.y + 30 }, 120, '#ffb35a');
   a.b.shake = Math.max(a.b.shake, 0.5 + to * 0.15);

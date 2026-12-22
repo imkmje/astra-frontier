@@ -3,13 +3,13 @@ import { sfx } from '../audio/sfx';
 import { clampCamera } from '../engine/camera';
 import { groundRingStyle } from '../engine/renderer';
 import { spawnUnit } from '../engine/spawn';
-import type { Camera, RenderOverlay, Side, UnitState, Vec2, Viewport } from '../engine/types';
+import type { Camera, RenderOverlay, UnitState, Vec2, Viewport } from '../engine/types';
 import type { Battle3D } from '../render3d/battle3d';
 import { loadGfx } from '../store/gfx';
 import { Citadel } from './citadel';
-import { ARENA_MISSION, BASE_BREAKS, BASE_NAME, CORE_POS, MAP_H, MAP_W, baseStage } from './map';
+import { ARENA_MISSION, BASE_BREAKS, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
 import { STEP, THEME, stepArena } from './sim';
-import { bodyOf, canCast, cast, dist, guarded, heroOf, inSky, kindOf, living, stunned, type ArenaState } from './rules';
+import { bodyOf, canCast, cast, dist, guarded, heroOf, inSky, kindOf, living, stunned, unitOf, type ArenaState } from './rules';
 
 /** 화면 가로에 담을 전장 폭(지도 px). 너무 좁으면 적이 안 보이고 너무 넓으면 손가락보다 작다 */
 const VIEW_W = 1060;
@@ -33,7 +33,8 @@ export class ArenaView {
   private raf = 0; private last = 0; private acc = 0; private real = 0; private fails = 0; private shook = 0;
   private top: CanvasRenderingContext2D;
   private subs = new Set<() => void>();
-  private bases: Partial<Record<Side, Citadel>> = {};
+  /** 본진과 포탑 모형. uid 로 찾고, 무너진 뒤에도 잔해로 남는다 */
+  private works: Array<{ uid: number; model: Citadel; max: number }> = [];
   private hud = 0;
   private endAt = -1;
 
@@ -47,7 +48,10 @@ export class ArenaView {
     const b3 = await Battle3D.create(ARENA_MISSION, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal');
     if (!alive()) { b3.dispose(); return; }
     this.b3d = b3;
-    for (const side of ['player', 'enemy'] as const) { const c = new Citadel(side); this.bases[side] = c; b3.stand(c.root, CORE_POS[side].x, CORE_POS[side].y); }
+    for (const u of [...this.a.b.units.filter((x) => kindOf(this.a, x) === 'tower'), this.a.cores.player, this.a.cores.enemy]) {
+      const model = new Citadel(u.side, kindOf(this.a, u) === 'core' ? 'base' : 'tower');
+      this.works.push({ uid: u.uid, model, max: u.stats.maxHp }); b3.stand(model.root, u.pos.x, u.pos.y);
+    }
     groundRingStyle.ally = BLUE;
     Object.assign(b3.canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', pointerEvents: 'none' });
     this.canvas.parentElement!.insertBefore(b3.canvas, this.canvas);
@@ -72,7 +76,7 @@ export class ArenaView {
     this.raf = requestAnimationFrame(frame);
   }
 
-  stop(): void { cancelAnimationFrame(this.raf); for (const c of Object.values(this.bases)) c.dispose(); this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
+  stop(): void { cancelAnimationFrame(this.raf); for (const w of this.works) w.model.dispose(); this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }
 
   resize(): void {
@@ -133,9 +137,11 @@ export class ArenaView {
     if (b.sounds.length) { const ev = b.sounds; b.sounds = []; sfx.playEvents(ev, { x: this.cam.x, y: this.cam.y, halfWidth: this.vp.width / 2 / (this.cam.zoom * this.mag) }); }
     // 여럿이 한꺼번에 터뜨리는 판이라 원작보다 화면 흔들림을 줄인다
     this.shook = b.shake; b.shake *= 0.35;
-    if (!this.paused) this.moveBases(dt);
+    if (!this.paused) this.moveWorks(dt);
     try {
-      this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null);
+      // 포탑은 따로 세운 모형이 대신하므로 병력 그림에서는 뺀다
+      const all = b.units; b.units = all.filter((u) => kindOf(a, u) !== 'tower');
+      try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); } finally { b.units = all; }
       this.draw();
       this.fails = 0;
     } catch (e) {
@@ -147,12 +153,12 @@ export class ArenaView {
     if (this.hud >= 0.1) { this.hud = 0; for (const f of this.subs) f(); }
   }
 
-  private moveBases(dt: number): void {
-    for (const side of ['player', 'enemy'] as const) {
-      const c = this.bases[side], u = this.a.cores[side], b3 = this.b3d; if (!c || !b3) continue;
-      if (u.hitFlash > 0.1) c.hit();
-      const o = c.root.position;
-      c.update(baseStage(u.hp, u.stats.maxHp), dt, this.real, (kind, x, y, z, k) => b3.puff(kind, o.x + x, o.y + y, o.z + z, k));
+  private moveWorks(dt: number): void {
+    const b3 = this.b3d; if (!b3) return;
+    for (const w of this.works) {
+      const c = w.model, u = unitOf(this.a, w.uid), o = c.root.position;
+      if (u && u.hitFlash > 0.1) c.hit();
+      c.update(u ? baseStage(u.hp, w.max) : 4, dt, this.real, (kind, x, y, z, k) => b3.puff(kind, o.x + x, o.y + y, o.z + z, k));
     }
   }
 
@@ -251,11 +257,11 @@ export class ArenaView {
     }
     if (k === 'tower' || k === 'core') {
       const core = k === 'core', w = core ? 190 : 96, lock = guarded(a, u);
-      const y = core ? Math.max(40, (this.at(u.pos, this.bases[u.side]?.top ?? 8)?.y ?? topY) - 14) : topY - 16;
+      const y = Math.max(40, (this.at(u.pos, this.works.find((q) => q.uid === u.uid)?.model.top ?? 8)?.y ?? topY) - 14);
       g.fillStyle = 'rgba(10,12,14,0.85)'; g.beginPath(); g.roundRect(foot.x - w / 2 - 3, y - 3, w + 6, 14, 3); g.fill();
       g.fillStyle = lock ? '#8a8577' : color; g.fillRect(foot.x - w / 2, y, w * r, 8);
+      g.fillStyle = 'rgba(8,10,12,0.8)'; for (const v of BASE_BREAKS) g.fillRect(foot.x - w / 2 + w * v - 1, y, 2, 8); // 무너지는 단계 눈금
       if (core) {
-        g.fillStyle = 'rgba(8,10,12,0.8)'; for (const v of BASE_BREAKS) g.fillRect(foot.x - w / 2 + w * v - 1, y, 2, 8); // 무너지는 단계 눈금
         g.font = "700 18px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = u.side === 'player' ? '#cfe9ff' : '#ffd2c4'; g.strokeStyle = 'rgba(10,12,14,0.85)'; g.lineWidth = 4;
         g.strokeText(BASE_NAME[u.side], foot.x, y - 16); g.fillText(BASE_NAME[u.side], foot.x, y - 16);
       }
