@@ -2,8 +2,10 @@
 import * as THREE from 'three';
 import type { Figure } from './rig';
 import type { Live, Look } from './paint';
+import type { Moves } from './actor';
+import type { Habit } from './physique';
 
-export interface Suit { fig: Figure; geo: THREE.BufferGeometry; mats: (live: Live) => THREE.Material[]; tris: number; looks?: Look[] }
+export interface Suit { fig: Figure; geo: THREE.BufferGeometry; mats: (live: Live) => THREE.Material[]; tris: number; looks?: Look[]; /** 체형을 바꾼 몸: 옮겨 적은 동작 · 정수리 높이 · 굵기 · 버릇 */ moves?: Moves; top?: number; wide?: (bone: string) => number; habit?: Habit }
 export interface Doll { root: THREE.Group; mesh: THREE.SkinnedMesh; bones: THREE.Bone[]; live: Live }
 
 export function dollOf(s: Suit, live: Live): Doll {

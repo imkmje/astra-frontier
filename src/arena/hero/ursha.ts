@@ -35,7 +35,7 @@ export function ursha(f: Forge, m: Mats): void {
   K.tasset({ ...P, at: [0.03, -0.06, -0.16], n: 2, len: 0.27 }); f.plate({ on: K.thigh, ...P, th: 0.018, bone: 'thigh_l', out: jag([[0.06, 0.12], [0.09, 0.24], [0.05, 0.35], [-0.04, 0.37], [-0.12, 0.31], [-0.14, 0.18], [-0.05, 0.1]], 3) }); K.knee({ mat: edge, r: 0.055 }); K.greave({ ...P, flare: 0.02, grooves: [{ line: [[0.02, 0.1], [0.02, 0.33]], w: 0.003, d: 0.006, mat: spot, both: true }] }); K.boot({ mat: shell, second: edge, k: 1.05 }); const c = g.at('foot_l'); for (let i = -1; i <= 1; i++) f.part(spike([[c.x + i * 0.034, 0.035, 0.17], [c.x + i * 0.042, 0.035, 0.215], [c.x + i * 0.046, 0.012, 0.25]], 0.016, 0.8, 7), edge, 'ball_l'); f.mirror(k); void soft; void ramp;
 }
 export const urshaMoves: Moves = {
-  idle: 'zombieIdle', calm: 'spellIdle', run: 'stalk', stride: 2.05, lean: 0.1,
+  idle: 'zombieIdle', calm: 'spellIdle', run: 'stalk', stride: 1.45, lean: 0.1,
   attacks: [
     { keys: [[0, 'throw', 0.12], [0.2, 'throw', 0.38], [0.36, 'throw', 0.62], [0.85, 'throw', 1.3]], hit: 0.3 },
     { keys: [[0, 'scratch', 0.3], [0.18, 'scratch', 0.52], [0.36, 'scratch', 0.86], [0.85, 'scratch', 1.4]], hit: 0.28 },

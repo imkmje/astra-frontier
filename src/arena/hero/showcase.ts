@@ -18,7 +18,7 @@ export class Showcase {
   onReady: () => void = () => {};
   constructor(private cv: HTMLCanvasElement) {
     const re = this.re = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' }); re.toneMapping = THREE.ACESFilmicToneMapping; re.toneMappingExposure = 1.15; re.shadowMap.enabled = true; re.setPixelRatio(Math.min(2, devicePixelRatio));
-    const S = this.scene, key = new THREE.DirectionalLight(0xffe9cf, 3.1); key.position.set(2.2, 4.2, 3.4); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -1.8, right: 1.8, top: 2.6, bottom: -0.6, near: 0.5, far: 10 }); key.shadow.normalBias = 0.012; S.add(key, this.rimLight); this.rimLight.position.set(-2.6, 2.6, -3.2);
+    const S = this.scene, key = new THREE.DirectionalLight(0xffe9cf, 3.1); key.position.set(2.2, 4.2, 3.4); key.castShadow = true; key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -2.2, right: 2.2, top: 3.2, bottom: -0.6, near: 0.5, far: 10 }); key.shadow.normalBias = 0.012; S.add(key, this.rimLight); this.rimLight.position.set(-2.6, 2.6, -3.2);
     // 받침: 검은 돌과 새겨진 빛 고리
     const stone = new THREE.MeshStandardMaterial({ color: 0x23262c, roughness: 0.32, metalness: 0.5 }), top = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.1, 0.1, 72), stone); top.position.y = -0.05; top.receiveShadow = true; const low = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.28, 0.1, 72), stone); low.position.y = -0.155; low.receiveShadow = true; S.add(top, low);
     const ringOf = (a: number, b: number, y: number, o: number, arc = Math.PI * 2, from = 0) => { const m = new THREE.MeshBasicMaterial({ transparent: true, opacity: o, side: THREE.DoubleSide, toneMapped: false }); this.lit.push(m); const r = new THREE.Mesh(new THREE.RingGeometry(a, b, 72, 1, from, arc).rotateX(-Math.PI / 2), m); r.position.y = y; S.add(r); };
@@ -42,8 +42,9 @@ export class Showcase {
   private tick = (ms: number): void => {
     this.raf = requestAnimationFrame(this.tick); const dt = Math.min(0.05, this.last ? (ms - this.last) / 1000 : 0.016); this.last = ms; if (document.hidden) return; this.t += dt;
     if (!this.held) { this.turn += this.spin * dt; this.spin *= Math.exp(-dt * 3); if (!this.cast || this.t - this.cast.at > 3) this.turn += (0.42 + Math.sin(this.t * 0.35) * 0.5 - this.turn) * (1 - Math.exp(-dt * (Math.abs(this.spin) > 0.05 ? 0 : 0.5))); }
-    const D = 5.7 * Math.max(1, 0.74 / this.cam.aspect), lift = DESIGNS[this.want]?.moves.hover ?? 0; this.cam.position.set(0, 1.25 + lift * 0.5, D); this.cam.lookAt(0, 0.98 + lift * 0.5, 0);
-    if (this.actor) { const L = this.actor.doll.live; L.uMelt.value = Math.max(0, 1 - (this.t - this.fresh) * 2.2); this.actor.update(null, { x: 0, y: 0, z: 0, yaw: -Math.PI / 2 + this.turn, pitch: 0, roll: 0, tall: 1.83 }, this.t, this.t, { cast: this.cast }); }
+    // 키 차이가 그대로 보이게 세운다. 큰 영웅은 카메라가 조금만 물러나 여전히 커 보인다
+    const G = DESIGNS[this.want], size = (G?.tall ?? 10) / 10, far = 1 + Math.max(0, size - 1) * 1.05, D = 5.7 * far * Math.max(1, 0.74 / this.cam.aspect), lift = (G?.moves.hover ?? 0) * 0.5 + (far - 1) * 0.95; this.cam.position.set(0, 1.25 + lift, D); this.cam.lookAt(0, 0.98 + lift, 0);
+    if (this.actor) { const L = this.actor.doll.live; L.uMelt.value = Math.max(0, 1 - (this.t - this.fresh) * 2.2); this.actor.update(null, { x: 0, y: 0, z: 0, yaw: -Math.PI / 2 + this.turn, pitch: 0, roll: 0, tall: 1.83 * size }, this.t, this.t, { cast: this.cast }); }
     const p = this.dust.geometry.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) { let y = p.getY(i) + dt * (0.08 + (i % 7) * 0.02); if (y > 2.8) y = 0; p.setY(i, y); p.setX(i, p.getX(i) + Math.sin(this.t + i) * dt * 0.03); } p.needsUpdate = true;
     this.re.render(this.scene, this.cam);
   };

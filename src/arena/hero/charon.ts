@@ -35,7 +35,7 @@ export function charon(f: Forge, m: Mats): void {
   f.part(tuft(120, (_i, r) => { const a = r() * PI * 2, q = 0.16 + r() * 0.05; return { p: [Math.cos(a) * q * 1.12, 1.47 + r() * 0.03, Math.sin(a) * q * 0.72 - 0.03], d: [Math.cos(a), 0.35, Math.sin(a)], len: 0.05 + r() * 0.05, r: 0.006 }; }), root, 'spine_03'); void M;
 }
 export const charonMoves: Moves = {
-  idle: 'zombieIdle', calm: 'idle', run: 'stalk', stride: 1.9, lean: 0.12,
+  idle: 'zombieIdle', calm: 'idle', run: 'stalk', stride: 1.45, lean: 0.12,
   attacks: [
     { keys: [[0, 'throw', 0.12], [0.24, 'throw', 0.38], [0.4, 'throw', 0.62], [0.95, 'throw', 1.3]], hit: 0.34 },
     { keys: [[0, 'spellIn', 0], [0.3, 'spellShoot', 0], [0.42, 'spellShoot', 0.12], [0.95, 'spellShoot', 0.5]], hit: 0.3 },

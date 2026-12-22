@@ -36,7 +36,7 @@ export function bran(f: Forge, m: Mats): void {
   const E = g.at('lowerarm_r'), W = g.at('hand_r'); f.part(turn([[0, -0.03], [0.1, -0.01], [0.125, 0.05], [0.125, 0.2], [0.1, 0.24], [0, 0.25]], 10).rotateZ(PI / 2), rust, 'lowerarm_r', [E.x - 0.02, E.y, E.z]); box(0.2, 0.05, 0.13, yellow, 'lowerarm_r', [E.x - 0.13, E.y + 0.12, E.z], [0, 0, 0], 0.016); for (const z of [0.052, -0.052]) { f.part(turn([[0.046, 0], [0.046, 0.3], [0.058, 0.31], [0.058, 0.4], [0.036, 0.4], [0.034, 0.3]], 18).rotateZ(PI / 2), iron, 'lowerarm_r', [W.x + 0.05, W.y, W.z + z]); f.part(turn([[0, 0], [0.034, 0.002]], 14).rotateZ(PI / 2), fire, 'lowerarm_r', [W.x - 0.26, W.y, W.z + z]); for (const q of [0.08, 0.17]) f.part(ring(0.05, 0.009, 20, PI * 2, 6).rotateY(PI / 2), brass, 'lowerarm_r', [W.x + 0.05 - q, W.y, W.z + z]); } void K;
 }
 export const branMoves: Moves = {
-  idle: 'idle', run: 'walk', stride: 1.55, lean: 0.04,
+  idle: 'idle', run: 'walk', stride: 1.25, lean: 0.04,
   attacks: [{ keys: [[0, 'cross', 0.1], [0.2, 'cross', 0.32], [0.3, 'cross', 0.42], [0.46, 'cross', 0.34], [1, 'cross', 1]], hit: 0.24, sway: (t) => ({ fwd: -0.16 * Math.exp(-(((t - 0.32) / 0.09) ** 2)) }), heat: (t) => 1 + 2 * Math.exp(-(((t - 0.24) / 0.1) ** 2)) }],
   casts: {
     brn_stomp: { whole: true, keys: [[0, 'jumpUp', 0.45], [0.18, 'jumpAir', 0], [0.32, 'jumpLand', 0.1], [0.65, 'jumpLand', 0.26], [1.2, 'jumpLand', 1.1]], sway: (t) => ({ up: 0.6 * Math.sin(PI * Math.min(1, t / 0.32)) }), heat: () => 1.8 },

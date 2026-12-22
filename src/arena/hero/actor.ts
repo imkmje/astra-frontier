@@ -7,6 +7,7 @@ import type { UnitState } from '../../engine/types';
 import { Cloth, type Capsule, type ClothSpec } from './cloth';
 import { newLive, paint, type Look } from './paint';
 import { blend, newStance, sample, type Rig, type Stance } from './rig';
+import { habitOf } from './physique';
 import { dollOf, type Doll, type Suit } from './stage';
 
 type P3 = [number, number, number];
@@ -32,15 +33,22 @@ const UPPER = new Set(['spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', ..
 
 export interface Place { x: number; y: number; z: number; /** 화면의 방향 (앞 +x 기준) */ yaw: number; pitch: number; roll: number; tall: number }
 
+/** 동작 자료에서 잰 걸음 한 바퀴의 실제 보폭(m). 나아가는 거리가 이보다 짧으면 다리를 그만큼 덜 벌려 발이 땅에서 쓸리지 않게 한다 */
+const PACE: Record<string, number> = { walk: 1.41, stalk: 1.37, jog: 5.48, sprint: 6.06 };
+
 export class Actor {
   readonly doll: Doll; readonly group = new THREE.Group(); private cloth: Cloth[] = []; private trails: Trail[] = [];
   private st: Stance; private tmp: Stance; private tmp2: Stance; private from: Stance; /** 마지막으로 보인 자세 */ private shown: Stance; private mixAt = -9; private mixSec = 0.16; private key = '';
   private phase = Math.random(); private speed = 0; private last: { x: number; z: number; t: number } | null = null;
   private atkAt = -9; private atkN = 0; private rec = 0; private fight = -9; private low: Float32Array; private legs = 0; private hipH: number; private hipQ: THREE.Quaternion;
   private caps: Array<[string, string, number]> = [['pelvis', 'spine_03', 0.15], ['spine_03', 'neck_01', 0.17], ['thigh_l', 'calf_l', 0.11], ['thigh_r', 'calf_r', 0.11], ['calf_l', 'foot_l', 0.09], ['calf_r', 'foot_r', 0.09]];
+  private unit = 1.83; private habit: ReturnType<typeof habitOf> | null = null;
+  private leg = 1; private toes: THREE.Bone[];
   isDead = false; seen = -1; wind = new THREE.Vector3();
   constructor(private R: Rig, readonly suit: Suit, private M: Moves) {
-    const live = newLive(); this.doll = dollOf(suit, live); this.group.add(this.doll.root);
+    if (suit.moves) M = this.M = suit.moves; if (suit.top) this.unit = suit.top; if (suit.habit) this.habit = habitOf(suit.fig, suit.habit); if (suit.wide) this.caps = this.caps.map(([a, b, r]) => [a, b, r * suit.wide!(a)]);
+    this.leg = suit.fig.at('pelvis').y / 0.917;
+    const live = newLive(); this.doll = dollOf(suit, live); this.group.add(this.doll.root); this.toes = this.doll.bones.filter((b) => /^ball_/.test(b.name));
     [this.st, this.tmp, this.tmp2, this.from, this.shown] = [0, 0, 0, 0, 0].map(() => newStance(R));
     this.low = Float32Array.from(R.body.map((b) => (UPPER.has(suit.fig.names[b]) ? 0 : 1)));
     this.hipH = suit.fig.at('pelvis').y / 0.917; this.hipQ = suit.fig.restQ[0].clone().invert();
@@ -66,11 +74,11 @@ export class Actor {
 
   /** now: 규칙의 시각 · t: 화면 시각 · dead: 쓰러진 지 몇 초 (살아 있으면 -1) */
   update(u: UnitState | null, p: Place, now: number, t: number, o: { flash?: number; dead?: number; stun?: boolean; cast?: { id: string; at: number } | null } = {}): void {
-    const { M, R, st, doll } = this, L = this.last, dt = L ? Math.min(0.1, Math.max(0, t - L.t)) : 0, k = p.tall / 1.83, dead = o.dead ?? -1;
+    const { M, R, st, doll } = this, L = this.last, dt = L ? Math.min(0.1, Math.max(0, t - L.t)) : 0, k = p.tall / this.unit, dead = o.dead ?? -1;
     if (this.seen >= 0 && t - this.seen > 0.4) { for (const c of this.cloth) c.reset(); for (const r of this.trails) r.clear(); } this.seen = t; this.group.visible = true; this.isDead = dead >= 0;
     // 빠르기: 실제로 옮겨 간 거리에서
     const d = L ? Math.hypot(p.x - L.x, p.z - L.z) : 0, jump = d > 1.2 * k, sp = dt > 0 && !jump ? d / dt / k : this.speed; this.last = { x: p.x, z: p.z, t }; if (dt > 0) this.speed += (sp - this.speed) * (1 - Math.exp(-dt * 14));
-    const go = S(0.5, 3.2, this.speed), slow = o.stun ? 0.12 : 1; if (!jump) this.phase = (this.phase + d / (M.stride * k)) % 1;
+    const go = S(0.3, 1.4, this.speed), near = PACE[M.run] ? Math.min(1, M.stride / (this.leg * PACE[M.run])) : 1, slow = o.stun ? 0.12 : 1; if (!jump) this.phase = (this.phase + d / (M.stride * k)) % 1;
     // 1) 바탕: 서 있기와 달리기를 빠르기만큼 섞는다
     const calm = M.calm && t - this.fight > 3.5 ? M.calm : M.idle, idle = this.clip(calm), run = this.clip(M.run);
     sample(R, idle, t * slow, st); if (go > 0) { sample(R, run, this.phase * run.sec, this.tmp); blend(st, this.tmp, go); }
@@ -92,11 +100,15 @@ export class Actor {
     this.shown.q.set(st.q); this.shown.p.copy(st.p);
     // 4) 뼈에 옮긴다
     R.body.forEach((b, i) => doll.bones[b].quaternion.fromArray(st.q, i * 4));
+    this.habit?.(doll.bones, go, dead >= 0 ? Math.max(0, 1 - dead * 2) : 1);
     doll.bones[1].position.copy(st.p).multiplyScalar(this.hipH).applyQuaternion(this.hipQ);
     const root = doll.root, hov = M.hover ? (M.hover + Math.sin(t * 2.1) * 0.05) * (dead >= 0 ? 1 - S(0, 0.5, dead) : 1) : 0, yaw = p.yaw + Math.PI / 2 + (sway.yaw ?? 0), fx = Math.sin(p.yaw + Math.PI / 2), fz = Math.cos(p.yaw + Math.PI / 2);
     root.position.set(p.x + fx * (sway.fwd ?? 0) * k, p.y + ((sway.up ?? 0) + hov) * k, p.z + fz * (sway.fwd ?? 0) * k); root.scale.setScalar(k);
     root.quaternion.setFromAxisAngle(_a.set(0, 1, 0), yaw).multiply(_q.setFromAxisAngle(_a.set(1, 0, 0), dead >= 0 ? 0 : p.pitch + (sway.pitch ?? 0) + (M.lean ?? 0) * go)).multiply(_q.setFromAxisAngle(_a.set(0, 0, 1), dead >= 0 ? 0 : -p.roll));
     root.updateMatrixWorld(true);
+    if (dead < 0 && !hov && near < 1 && this.legs > 0.01) this.tread(fx, fz, 1 - (1 - near) * this.legs);
+    // 두 자세를 섞다 보면 발끝이 땅 밑으로 꺼진다: 그만큼 몸을 들어 올린다
+    if (dead < 0) { let low = 9; for (const b of this.toes) low = Math.min(low, (b.matrixWorld.elements[13] - root.position.y) / k); if (!hov && low < 0.012) { root.position.y += (0.012 - low) * k; root.updateMatrixWorld(true); } }
     if (dt > 0) { const e = 1 - Math.exp(-dt * 22); this.pt = this.pt.map((x, i) => x + (point[i] - x) * e) as P3; this.gk += (two - this.gk) * e; } two = this.gk;
     if (this.pt[0] > 0.01 && dead < 0) this.level(this.pt, yaw);
     if (M.grip && two > 0.01 && dead < 0) this.hold(M.grip, two);
@@ -117,6 +129,19 @@ export class Actor {
   private level([w, up, side]: P3, yaw: number): void {
     const h = this.doll.bones[this.suit.fig.id('hand_r')], now = _a.set(0, 0, 1).transformDirection(this.bindTo('hand_r')).clone(), a = yaw + side, c = Math.cos(up), goal = new THREE.Vector3(Math.sin(a) * c, Math.sin(up), Math.cos(a) * c);
     const f = h.getWorldQuaternion(new THREE.Quaternion()), k = new THREE.Quaternion().setFromUnitVectors(now, goal), p = h.parent!.getWorldQuaternion(new THREE.Quaternion()).invert(); f.premultiply(new THREE.Quaternion().slerp(k, Math.min(1, w))); h.quaternion.copy(p.multiply(f)); h.updateMatrixWorld(true);
+  }
+  /** 보폭 줄이기: 발이 놓일 앞뒤 자리를 몸 쪽으로 당기고 엉덩이와 무릎을 거기에 맞춰 굽힌다. 발바닥의 기울기는 그대로 */
+  private tread(fx: number, fz: number, near: number): void {
+    const { fig } = this.suit, B = this.doll.bones, at = this.doll.root.position, P = (b: THREE.Bone) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld);
+    for (const s of ['l', 'r']) {
+      const up = B[fig.id(`thigh_${s}`)], lo = B[fig.id(`calf_${s}`)], ft = B[fig.id(`foot_${s}`)], hip = P(up), kn = P(lo), an = P(ft), sole = ft.getWorldQuaternion(new THREE.Quaternion()), l1 = hip.distanceTo(kn), l2 = kn.distanceTo(an);
+      const ahead = ((an.x - at.x) * fx + (an.z - at.z) * fz) * (near - 1), goal = an.clone(); goal.x += fx * ahead; goal.z += fz * ahead;
+      const D = goal.clone().sub(hip), dist = Math.min(D.length(), (l1 + l2) * 0.998); D.normalize(); const c = Math.min(1, Math.max(-1, (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist)));
+      // 무릎은 원래 굽던 쪽으로, 다 펴져 있었으면 앞으로
+      const line = an.clone().sub(hip).normalize(), bend = kn.clone().sub(hip); bend.addScaledVector(line, -bend.dot(line)); bend.x += fx * l1 * 0.12; bend.z += fz * l1 * 0.12; bend.addScaledVector(D, -bend.dot(D)).normalize(); const k2 = hip.clone().addScaledVector(D, l1 * c).addScaledVector(bend, l1 * Math.sqrt(1 - c * c)), a2 = hip.clone().addScaledVector(D, dist);
+      aim(up, kn.clone().sub(hip), k2.clone().sub(hip)); up.updateMatrixWorld(true); aim(lo, P(ft).sub(k2), a2.sub(k2)); lo.updateMatrixWorld(true);
+      ft.quaternion.copy(lo.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(sole)); ft.updateMatrixWorld(true);
+    }
   }
   /** 왼팔을 접어 왼손을 무기 자루에 붙인다 */
   private hold(g: NonNullable<Moves['grip']>, w: number): void {
