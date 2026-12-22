@@ -387,6 +387,7 @@ export function mechFor(kind: ModelKind, variant: Variant, lv: Livery, sig0: str
 const MECH_HEIGHT: Record<'soldier' | 'walker', number> = { soldier: 1.7, walker: 8 };
 
 /** 4.39: 지금 짓는 모델에 붙일 사령관 문장 (없으면 null) */
+const HIDDEN = new THREE.MeshBasicMaterial({ visible: false });
 let emblemNext: { lv: Livery; backing: boolean } | null = null;
 const emblemsOn = !(typeof location !== 'undefined' && location.search.includes('noemblem'));
 /** 문장을 붙일 모델인가: 내 편·AI 아군의 사령관 병력, 보병·작은 벌레는 너무 작아 뺀다 */
@@ -1651,9 +1652,11 @@ export class UnitLayer {
     const { kind, variant, livery, sig } = this.kindOf(def);
     const tpl = this.pool(kind, variant, livery, -1, sig).tpl;
     const g = new THREE.Group();
-    g.add(new THREE.Mesh(tpl.model.hull.geo, tpl.model.hull.mats));
+    // 5.79 카드에서는 부대 문장 원판을 뺀다: 전장에서는 누구 부대인지 알려 주지만 카드에서는 병력을 가리기만 한다
+    const bare = (list: THREE.Material[]): THREE.Material[] => list.map((m) => (m.userData.emblem ? HIDDEN : m));
+    g.add(new THREE.Mesh(tpl.model.hull.geo, bare(tpl.model.hull.mats)));
     if (tpl.model.turret) {
-      const t = new THREE.Mesh(tpl.model.turret.geo, tpl.model.turret.mats);
+      const t = new THREE.Mesh(tpl.model.turret.geo, bare(tpl.model.turret.mats));
       t.position.copy(tpl.model.turret.pivot);
       g.add(t);
     }

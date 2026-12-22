@@ -266,7 +266,7 @@ let plate: THREE.MeshStandardMaterial | null = null;
 function plateMat(): THREE.MeshStandardMaterial {
   if (!plate) {
     plate = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.5, metalness: 0.4 });
-    plate.userData.kit = true; plate.userData.noPanels = true;
+    plate.userData.kit = true; plate.userData.noPanels = true; plate.userData.emblem = true;
   }
   return plate;
 }
@@ -275,7 +275,7 @@ function markMat(accent: number): THREE.MeshStandardMaterial {
   let m = marks.get(accent);
   if (!m) {
     m = new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 1.2, roughness: 0.4 });
-    m.userData.kit = true; m.userData.noPanels = true;
+    m.userData.kit = true; m.userData.emblem = true; m.userData.noPanels = true;
     marks.set(accent, m);
   }
   return m;
