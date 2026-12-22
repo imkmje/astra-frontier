@@ -5,6 +5,9 @@ import { missions } from '../src/data/registry';
 import { BIOMES } from '../src/render3d/biomes';
 import { Heightfield, S } from '../src/render3d/terrain3d';
 import { FieldDress } from '../src/render3d/field/dress';
+import { buildExtractor, buildRadar, buildRelay, buildTurretControl } from '../src/render3d/field/towers';
+import { bareTreeGeo, capGeo, pineGeo, spireGeo } from '../src/render3d/field/growth';
+import { carveRock } from '../src/render3d/field/rocks';
 import { buildAlloyNode, buildEtherNode } from '../src/render3d/field/nodes';
 
 const dressed = missions.filter((m) => BIOMES[m.map.terrain.biome ?? 'dust'].dress);
@@ -15,7 +18,7 @@ const inside = (x: number, y: number, p: Array<{ x: number; y: number }>) => {
 };
 
 describe('5.42 새 전장', () => {
-  it('꾸민 지형을 쓰는 작전이 있다', () => { expect(dressed.length).toBeGreaterThan(0); });
+  it('모든 작전이 꾸민 지형을 쓴다', () => { expect(dressed.length).toBe(missions.length); });
 
   for (const m of dressed) {
     it(`${m.name}: 절벽은 막힌 곳에만 솟고 다니는 땅은 평평하다`, () => {
@@ -40,6 +43,7 @@ describe('5.42 새 전장', () => {
       };
       expect(grass(0).out.length).toBe(0);
       const { d, out } = grass(0.1), M = new THREE.Matrix4();
+      if (!def.grass) { expect(out.length).toBe(0); return; } // 풀이 없는 지형 (눈밭·화산·재·결정)
       expect(out.length).toBeGreaterThan(0);
       const nodes = m.map.points.filter((p) => p.kind === 'etherNode' || p.kind === 'alloyNode' || p.kind === 'playerBase');
       for (const im of out) for (let i = 0; i < im.count; i++) {
@@ -51,6 +55,36 @@ describe('5.42 새 전장', () => {
       d.thin(1); expect(out.every((im) => im.visible)).toBe(true);
     });
   }
+
+  it('신호탑·점령 시설: 차지하면 솟고, 접힌 모습과 펼친 모습이 뚜렷이 다르며 터를 벗어나지 않는다', () => {
+    for (const f of [buildRelay, buildExtractor, buildTurretControl, buildRadar]) {
+      const k = f(), box = (o: number) => { k.pose(o, 3, o); k.root.updateMatrixWorld(true); return new THREE.Box3().setFromObject(k.root); };
+      const shut = box(0), open = box(1);
+      for (const b of [shut, open]) {
+        expect([...b.min.toArray(), ...b.max.toArray()].every(Number.isFinite)).toBe(true);
+        expect(b.min.y).toBeGreaterThan(-0.45); // 추출기 결정은 구덩이에 반쯤 묻혀 있다
+        expect(Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z)).toBeLessThan(2);
+      }
+      // 부품 하나 이상이 눈에 띄게 움직인다
+      const spots = (o: number) => { k.pose(o, 3, 0); k.root.updateMatrixWorld(true); const l: THREE.Vector3[] = []; k.root.traverse((m) => { if ((m as THREE.Mesh).isMesh) l.push(new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3())); }); return l; };
+      const A = spots(0), B = spots(1);
+      expect(Math.max(...A.map((v, i) => v.distanceTo(B[i])))).toBeGreaterThan(0.25);
+    }
+  });
+
+  it('바위·결정·나무·버섯: 방향값이 비어 있지 않다 (비면 화면이 하얗게 번진다)', () => {
+    const st = { cuts: 12, strata: 0.5, cracks: 1 }, gs: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 6; i++) {
+      gs.push(carveRock(i * 5 + 2, st, 4, 'cliff'), carveRock(i * 5 + 31, st, 3, 'boulder'), carveRock(i * 5 + 61, { cuts: 6, strata: 0, cracks: 0 }, 1, 'boulder'));
+      const c = capGeo(i), p = pineGeo(i); gs.push(spireGeo(i), bareTreeGeo(i), c.body, c.glow, p.trunk, p.crown);
+    }
+    for (const g of gs) {
+      const n = g.getAttribute('normal'), p = g.getAttribute('position');
+      let bad = 0;
+      for (let i = 0; i < n.count; i++) { const L = Math.hypot(n.getX(i), n.getY(i), n.getZ(i)); if (!(L > 0.2 && L < 1.6) || !Number.isFinite(p.getX(i) + p.getY(i) + p.getZ(i))) bad++; }
+      expect(bad).toBe(0);
+    }
+  });
 
   it('자원지 장비는 지점 원 안에 들어오고 모양 값이 온전하다', () => {
     const skin = new THREE.MeshStandardMaterial(), st = { cuts: 9, strata: 0.3, cracks: 0.5 };

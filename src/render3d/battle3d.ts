@@ -34,6 +34,7 @@ import { LOOKS, currentLook, type LookDef } from './looks';
 import * as F from './frontierModels';
 import * as P from './props3d';
 import { FieldDress, type DressAmount } from './field/dress';
+import { buildExtractor, buildRadar, buildRelay, buildTurretControl, type TowerKit } from './field/towers';
 import { buildAlloyNode, buildEtherNode, type NodeKit } from './field/nodes';
 import { bake } from './bake';
 import { BIOMES, type BiomeDef } from './biomes';
@@ -179,7 +180,7 @@ export class Battle3D {
   /** 5.42 새 전장 꾸미기 (지형 정보에 dress 가 있을 때만) */
   private dress: FieldDress | null = null;
   private nodes: Array<{ id: string; kit: NodeKit; up: number; light: THREE.PointLight | null }> = [];
-  private towers: Array<{ id: string; glow: THREE.MeshStandardMaterial; spin: THREE.Object3D; light: THREE.PointLight | null }> = [];
+  private towers: Array<{ id: string; glow: THREE.MeshStandardMaterial; spin: THREE.Object3D | null; kit?: TowerKit; up: number; run: number; clock: number; light: THREE.PointLight | null }> = [];
   private beacons: Array<{ id: string; kind: string; mat: THREE.ShaderMaterial; base: THREE.Color }> = [];
   private Q: (typeof QUALITY)[Quality3D];
   private frame = 0;
@@ -338,6 +339,9 @@ export class Battle3D {
       // 빛 번짐은 흐릿해도 티가 안 나므로 낮은 해상도로 계산한다
       const set = bloom.setSize.bind(bloom);
       bloom.setSize = (w: number, h: number) => set(Math.max(1, Math.round(w * Q.bloom)), Math.max(1, Math.round(h * Q.bloom)));
+      // 5.43 안전장치: 계산 불능 점 하나가 빛 번짐을 타고 온 화면으로 퍼지지 않게 밝은 곳을 고르기 전에 지운다
+      const hp = bloom.materialHighPassFilter;
+      hp.fragmentShader = hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', 'vec4 texel = texture2D( tDiffuse, vUv ); if (!(dot(texel.rgb, vec3(1.0)) < 1e4)) texel = vec4(0.0);');
       this.composer.addPass(bloom);
     }
     this.composer.addPass(new OutputPass());
@@ -356,10 +360,9 @@ export class Battle3D {
     const gl = new GLTFLoader();
     const loadModel = async (n: string) => (await gl.loadAsync(`${BASE}models/${n}/${n}.gltf`)).scene;
     const W = hf.w + 140, D = hf.d + 140;
-    const [hdr, tex, boulder, rock, deadTree] = await Promise.all([
+    const [hdr, tex] = await Promise.all([
       new HDRLoader().loadAsync(`${BASE}hdri/${b.bio.hdri ?? 'dry_cracked_lake'}_1k.hdr`),
       loadTerrainTextures(BASE, W / 9, D / 9, b.bio.tex),
-      loadModel('namaqualand_boulder_02'), loadModel('rock_09'), loadModel('dead_tree_trunk'),
       loadMechs(BASE), loadShips(BASE), loadTurrets(BASE), loadHumans(BASE),
     ]);
     hdr.mapping = THREE.EquirectangularReflectionMapping;
@@ -368,8 +371,8 @@ export class Battle3D {
     b.scene.add(buildTerrainMesh(hf, tex, b.decalU, { ...b.bio, tint: b.bio.tint.map((v, i) => v * b.L.groundBright * (b.bio.tex ? 1 : b.L.tint[i])) as [number, number, number] }, b.L.groundSat, b.L.bump, b.L.towers && !b.bio.tex ? 0.85 : 0));
     const from = b.scene.children.length;
     if (rich) {
-      b.dress = new FieldDress(bio.dress!, mission, hf, tex.diff[1], DRESS_AMOUNT[quality]);
-    } else b.scatterRocks(boulder, rock, deadTree);
+      b.dress = new FieldDress(bio.dress!, mission, hf, tex.diff[1], DRESS_AMOUNT[quality], tex.mean[1]);
+    } else b.scatterRocks(...await Promise.all([loadModel('namaqualand_boulder_02'), loadModel('rock_09'), loadModel('dead_tree_trunk')]));
     b.placePoints();
     b.placeRails();
     b.mergeStatics(from);
@@ -535,6 +538,7 @@ export class Battle3D {
     const steel = new THREE.MeshStandardMaterial({ color: 0x8b96a3, roughness: 0.42, metalness: 0.65 });
     const dark = new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.6, metalness: 0.5 });
     for (const p of this.mission.map.points) {
+      if (this.dress && (p.kind === 'relic' || p.kind === 'relay')) { this.placeKit(p); continue; }
       if (p.kind === 'relic') { this.placeRelic(p, steel, dark); continue; }
       if (p.kind !== 'relay') continue;
       const x = p.pos.x * S, z = p.pos.y * S, y = this.hf.at(x, z);
@@ -562,7 +566,7 @@ export class Battle3D {
       this.scene.add(g);
       let light: THREE.PointLight | null = null;
       if (this.Q.smallLights) { light = new THREE.PointLight(0xffffff, 40, R * 7, 1.6); light.position.set(x, y + 1.4 + R * 2.4, z); this.scene.add(light); }
-      this.towers.push({ id: p.id, glow, spin, light });
+      this.towers.push({ id: p.id, glow, spin, up: 0, run: 0, clock: 0, light });
     }
   }
 
@@ -607,7 +611,18 @@ export class Battle3D {
     this.scene.add(g);
     let light: THREE.PointLight | null = null;
     if (this.Q.smallLights) { light = new THREE.PointLight(0xffffff, 30, R * 7, 1.6); light.position.set(x, y + R * 2.2, z); this.scene.add(light); }
-    this.towers.push({ id: p.id, glow, spin, light });
+    this.towers.push({ id: p.id, glow, spin, up: 0, run: 0, clock: 0, light });
+  }
+
+  /** 5.43 신호탑·점령 시설: 접혀 있다가 차지하면 펼쳐진다 */
+  private placeKit(p: MapPointDef): void {
+    const x = p.pos.x * S, z = p.pos.y * S, y = this.hf.at(x, z), R = Math.max(4, p.radius * S * 0.5);
+    const kit = p.kind === 'relay' ? buildRelay() : p.relic === 'extractor' ? buildExtractor() : p.relic === 'turretControl' ? buildTurretControl() : buildRadar();
+    kit.root.scale.setScalar(R * (p.kind === 'relay' ? 1.08 : 1)); kit.root.position.set(x, y - 0.1, z); kit.root.rotation.y = p.pos.x * 0.013;
+    this.scene.add(kit.root);
+    let light: THREE.PointLight | null = null;
+    if (this.Q.smallLights) { light = new THREE.PointLight(0xffffff, 30, R * 7, 1.6); light.position.set(x, y + R * 2.4, z); this.scene.add(light); }
+    this.towers.push({ id: p.id, glow: kit.glow, spin: null, kit, up: 0, run: 0, clock: p.pos.y * 0.01, light });
   }
 
   /** 5.42 자원지: 자연물은 늘 보이고, 장비는 차지한 뒤에 솟는다 */
@@ -652,7 +667,15 @@ export class Battle3D {
       const prog = Math.abs(ps?.captureProgress ?? 0);
       const contested = prog > 0.02 && prog < 0.98;
       tw.glow.emissiveIntensity = (!ps?.owner ? 1.2 : 2.6) * (contested ? 0.7 + 0.5 * Math.sin(t * 7) : 1);
-      tw.spin.rotation.y += dt * (ps?.owner === 'player' || ps?.owner === 'enemy' ? 0.9 : 0.25);
+      if (tw.kit) {
+        const own = !!ps?.owner, goal = own ? 1 : prog * 0.5, first = this.frame < 3;
+        tw.up = first ? goal : tw.up + Math.max(-dt * 0.8, Math.min(dt * 0.8, goal - tw.up));
+        tw.run = first ? (own ? 1 : 0) : tw.run + Math.max(-dt, Math.min(dt, (own ? 1 : 0) - tw.run));
+        tw.clock += dt * (0.15 + tw.run * 0.85);
+        if (!own) tw.glow.emissiveIntensity *= 0.55;
+        tw.kit.pose(tw.up * tw.up * (3 - 2 * tw.up), tw.clock, tw.run);
+      }
+      if (tw.spin) tw.spin.rotation.y += dt * (ps?.owner === 'player' || ps?.owner === 'enemy' ? 0.9 : 0.25);
       if (tw.light) { tw.light.color.copy(c); tw.light.intensity = ps?.owner ? 60 : 15; }
     }
   }
@@ -881,7 +904,7 @@ export class Battle3D {
         if (this.Q.smallLights) { const l = new THREE.PointLight(0x7fd0e0, 30, 18, 2); l.position.set(x, y + 3, z); this.scene.add(l); }
       } else if (p.kind === 'alloyNode') {
         const w = M.buildWreck(); w.position.set(x, y - 0.3, z); w.rotation.y = p.pos.x * 0.01; this.scene.add(w);
-      } else if (p.kind === 'spawn') {
+      } else if (p.kind === 'spawn' && !this.dress) {
         for (let i = 0; i < 6; i++) {
           const a = i * 1.05 + 0.4, r = p.radius * S + 3 + (i % 3) * 3;
           const fx = x + Math.cos(a) * r, fz = z + Math.sin(a) * r;

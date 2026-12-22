@@ -82,7 +82,7 @@ export function buildGrass(spec: GrassSpec, w: number, d: number, at: (x: number
 }
 
 /** 잎 뭉치: 공 껍질 위에 작은 잎 판을 흩뿌린다. 빛은 공처럼 받아 덩어리로 보인다 */
-function leafBlob(r: () => number, cx: number, cy: number, cz: number, R: number, n: number, flat = 0.75): { pos: number[]; nor: number[]; h: number[] } {
+export function leafBlob(r: () => number, cx: number, cy: number, cz: number, R: number, n: number, flat = 0.75): { pos: number[]; nor: number[]; h: number[] } {
   const pos: number[] = [], nor: number[] = [], h: number[] = [];
   const nrm = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3(), p = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
@@ -99,7 +99,7 @@ function leafBlob(r: () => number, cx: number, cy: number, cz: number, R: number
   return { pos, nor, h };
 }
 
-function leafGeo(blobs: Array<{ pos: number[]; nor: number[]; h: number[] }>): THREE.BufferGeometry {
+export function leafGeo(blobs: Array<{ pos: number[]; nor: number[]; h: number[] }>): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(blobs.flatMap((b) => b.pos), 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(blobs.flatMap((b) => b.nor), 3));

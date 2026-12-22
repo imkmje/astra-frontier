@@ -55,7 +55,8 @@ export function carveRock(seed: number, st: RockStyle, detail: number, kind: 'bo
   const col = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i++) {
     const s = sum.get(key(i))!.clone().normalize();
-    v.fromBufferAttribute(nor, i).multiplyScalar(0.5).addScaledVector(s, 0.5).normalize();
+    v.fromBufferAttribute(nor, i).multiplyScalar(0.5).addScaledVector(s, 0.5);
+    if (v.lengthSq() < 1e-6) v.set(0, 1, 0); else v.normalize();
     nor.setXYZ(i, v.x, v.y, v.z);
     const y = pos.getY(i);
     const ao = (0.5 + 0.5 * Math.min(1, y * 2.6)) * (1 - 0.55 * cav[i]); // 땅에 닿는 곳·틈은 어둡게
@@ -68,10 +69,10 @@ export function carveRock(seed: number, st: RockStyle, detail: number, kind: 'bo
 }
 
 /** 지형의 바위 사진을 세 방향에서 입히는 재질. cap = 윗면에 앉는 이끼·눈·재 색 */
-export function rockSkin(photo: THREE.Texture, tint: [number, number, number], cap: [number, number, number], capK: number): THREE.MeshStandardMaterial {
+export function rockSkin(photo: THREE.Texture, tint: [number, number, number], cap: [number, number, number], capK: number, mean = 0.156): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, metalness: 0 });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { rockPhoto: { value: photo }, rockTint: { value: new THREE.Vector3(...tint) }, capTint: { value: new THREE.Vector3(...cap) }, capK: { value: capK }, fieldTime });
+    Object.assign(sh.uniforms, { rockPhoto: { value: photo }, rockTint: { value: new THREE.Vector3(...tint) }, rockGain: { value: 0.156 / Math.max(0.005, mean) }, capTint: { value: new THREE.Vector3(...cap) }, capK: { value: capK }, fieldTime });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn;')
       .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
@@ -81,11 +82,12 @@ export function rockSkin(photo: THREE.Texture, tint: [number, number, number], c
         #endif
         vWp = (fm * vec4(position, 1.0)).xyz; vWn = normalize(mat3(fm) * normal);`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn; uniform sampler2D rockPhoto; uniform vec3 rockTint; uniform vec3 capTint; uniform float capK;\n' + CLOUD_GLSL)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWp; varying vec3 vWn; uniform sampler2D rockPhoto; uniform vec3 rockTint; uniform float rockGain; uniform vec3 capTint; uniform float capK;\n' + CLOUD_GLSL)
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
-        vec3 wn = normalize(vWn);
+        vec3 wn = dot(vWn, vWn) > 1e-8 ? normalize(vWn) : vec3(0.0, 1.0, 0.0);
         vec3 bw = pow(abs(wn), vec3(4.0)); bw /= (bw.x + bw.y + bw.z);
         vec3 ph = texture2D(rockPhoto, vWp.zy * 0.075).rgb * bw.x + texture2D(rockPhoto, vWp.xz * 0.075).rgb * bw.y + texture2D(rockPhoto, vWp.xy * 0.075).rgb * bw.z;
+        ph *= rockGain; // 사진마다 다른 밝기를 고른다
         float lum = dot(ph, vec3(0.3, 0.55, 0.15));
         diffuseColor.rgb *= mix(vec3(0.36), mix(vec3(lum), ph, 0.5), 0.62) * rockTint;
         float capA = smoothstep(0.55, 0.85, wn.y + (lum - 0.18) * 0.9) * capK;
@@ -97,7 +99,12 @@ export function rockSkin(photo: THREE.Texture, tint: [number, number, number], c
         float dhx = dFdx(lum) * 0.05, dhy = dFdy(lum) * 0.05;
         vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
         float det = dot(dpx, r1);
-        normal = normalize(abs(det) * normal - sign(det) * (dhx * r1 + dhy * r2));`);
+        // 점보다 작은 돌에서는 기울기가 0 이 되어 방향을 구할 수 없다 → 원래 방향을 그대로 쓴다
+        vec3 bn = abs(det) * normal - sign(det) * (dhx * r1 + dhy * r2);
+        float bl = dot(bn, bn);
+        if (bl > 1e-18 && bl < 1e18) normal = bn * inversesqrt(bl);`)
+      // 어떤 경우에도 계산 불능 값이 빛 번짐으로 퍼지지 않게 한다
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\n        if (!(dot(gl_FragColor.rgb, vec3(1.0)) < 1e4)) gl_FragColor.rgb = diffuseColor.rgb * 0.3;');
   };
   m.customProgramCacheKey = () => 'fieldRock';
   return m;

@@ -1,0 +1,189 @@
+/**
+ * 거점 구조물 (5.43.0): 신호탑과 점령형 시설 셋(추출기·포탑 제어소·궤도 레이더).
+ * 주인이 없으면 접혀 잠들어 있고, 차지하면 펼쳐져 움직인다. 차지하는 중에는 진행만큼 펼쳐진다.
+ * 크기는 반지름 1 을 기준으로 만들고 부르는 쪽에서 맞춘다.
+ */
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { beam } from './shared';
+import { spireGeo } from './growth';
+
+export interface TowerKit {
+  root: THREE.Group;
+  /** 주인 색으로 빛나는 재질 */
+  glow: THREE.MeshStandardMaterial;
+  /** open 0(접힘)~1(펼침), t 시각, run = 차지되어 돌아가는 정도 */
+  pose(open: number, t: number, run: number): void;
+}
+
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+const flat = (g: THREE.BufferGeometry) => { const o = g.index ? g.toNonIndexed() : g; o.deleteAttribute('uv'); o.deleteAttribute('color'); return o; };
+
+class Kit {
+  readonly steel = new THREE.MeshStandardMaterial({ color: 0x929daa, roughness: 0.42, metalness: 0.6, flatShading: true });
+  readonly dark = new THREE.MeshStandardMaterial({ color: 0x3a4048, roughness: 0.6, metalness: 0.45, flatShading: true });
+  readonly trim = new THREE.MeshStandardMaterial({ color: 0xc98f1e, roughness: 0.5, metalness: 0.3, flatShading: true });
+  readonly glow = new THREE.MeshStandardMaterial({ color: 0xd8dde2, emissive: 0xd8dde2, emissiveIntensity: 1.2, roughness: 0.3 });
+  /** 재질마다 한 덩이로 합쳐 묶음을 만든다 */
+  part(parent: THREE.Object3D, p: { s?: THREE.BufferGeometry[]; d?: THREE.BufferGeometry[]; y?: THREE.BufferGeometry[]; l?: THREE.BufferGeometry[] }): THREE.Group {
+    const g = new THREE.Group();
+    for (const [gs, m] of [[p.s, this.steel], [p.d, this.dark], [p.y, this.trim], [p.l, this.glow]] as const) {
+      if (!gs?.length) continue;
+      const o = new THREE.Mesh(mergeGeometries(gs.map(flat), false)!, m); o.castShadow = m !== this.glow; o.receiveShadow = true; g.add(o);
+    }
+    parent.add(g);
+    return g;
+  }
+}
+
+/** 여섯 모 받침: 계단 둘, 모서리 버팀, 둘레 등 */
+function plinth(sides: number, R: number): { s: THREE.BufferGeometry[]; d: THREE.BufferGeometry[]; y: THREE.BufferGeometry[]; l: THREE.BufferGeometry[] } {
+  const s: THREE.BufferGeometry[] = [], d: THREE.BufferGeometry[] = [], y: THREE.BufferGeometry[] = [], l: THREE.BufferGeometry[] = [];
+  d.push(new THREE.CylinderGeometry(R, R * 1.1, 0.16, sides).translate(0, 0.06, 0));
+  s.push(new THREE.CylinderGeometry(R * 0.76, R * 0.84, 0.13, sides).translate(0, 0.2, 0));
+  for (let i = 0; i < sides; i++) {
+    const a = ((i + 0.5) / sides) * 6.2832, a0 = (i / sides) * 6.2832;
+    d.push(new THREE.BoxGeometry(0.2, 0.2, 0.13).translate(R * 1.02, 0.1, 0).rotateY(-a0 - Math.PI / 2 + Math.PI / 2));
+    y.push(new THREE.BoxGeometry(0.03, 0.05, 0.14).translate(R * 1.125, 0.17, 0).rotateY(-a0));
+    l.push(new THREE.BoxGeometry(0.035, 0.03, R * (sides === 6 ? 0.62 : 0.46)).translate(R * Math.cos(Math.PI / sides) * 0.97, 0.15, 0).rotateY(-a));
+  }
+  return { s, d, y, l };
+}
+
+/** 신호탑: 봉오리처럼 접힌 탑이 차지하면 위로 솟고, 버팀 날개와 신호 판 셋이 펼쳐진다 */
+export function buildRelay(): TowerKit {
+  const K = new Kit(), root = new THREE.Group();
+  const b = plinth(6, 1);
+  b.d.push(new THREE.CylinderGeometry(0.34, 0.46, 0.5, 6).translate(0, 0.5, 0));
+  for (let i = 0; i < 3; i++) { const a = (i / 3) * 6.2832; b.d.push(new THREE.BoxGeometry(0.34, 0.16, 0.2).translate(0.5, 0.32, 0).rotateY(-a)); }
+  K.part(root, b);
+  const mid = K.part(root, {
+    d: [new THREE.CylinderGeometry(0.2, 0.25, 1.1, 6).translate(0, 0.55, 0)],
+    s: [0, 1, 2].map((i) => new THREE.BoxGeometry(0.05, 1.05, 0.1).translate(0.235, 0.55, 0).rotateY((-(i + 0.5) / 3) * 6.2832)),
+    l: [0.32, 0.86].map((y) => new THREE.CylinderGeometry(0.236, 0.243, 0.06, 6).translate(0, y, 0)),
+  });
+  const top = K.part(mid, {
+    s: [new THREE.CylinderGeometry(0.12, 0.16, 0.95, 6).translate(0, 0.47, 0), new THREE.CylinderGeometry(0.24, 0.14, 0.16, 6).translate(0, 0.98, 0)],
+    d: [new THREE.CylinderGeometry(0.17, 0.17, 0.08, 6).translate(0, 0.3, 0)],
+  });
+  const wings = [0, 1, 2].map((i) => {
+    const hub = new THREE.Group(); hub.rotation.y = (-i / 3) * 6.2832; root.add(hub);
+    const w = K.part(hub, {
+      s: [beam(V(0, 0, 0), V(0.07, 0.8, 0), 0.1, 0.17), beam(V(0.07, 0.78, 0), V(-0.03, 1.42, 0), 0.075, 0.12)],
+      d: [new THREE.CylinderGeometry(0.1, 0.1, 0.24, 8).rotateX(Math.PI / 2)],
+      y: [new THREE.BoxGeometry(0.115, 0.1, 0.18).translate(0.06, 0.66, 0)],
+      l: [beam(V(0.095, 0.2, 0), V(0.125, 0.56, 0), 0.02, 0.05)],
+    });
+    w.position.set(0.62, 0.36, 0);
+    return w;
+  });
+  const head = new THREE.Group(); head.position.y = 1.02; top.add(head);
+  const petals = [0, 1, 2].map((i) => {
+    const hub = new THREE.Group(); hub.rotation.y = (-(i + 0.5) / 3) * 6.2832; head.add(hub);
+    const shape = new THREE.Shape(); shape.moveTo(-0.09, 0); shape.lineTo(-0.23, 0.42); shape.lineTo(0, 0.74); shape.lineTo(0.23, 0.42); shape.lineTo(0.09, 0);
+    const leaf = new THREE.ExtrudeGeometry(shape, { depth: 0.035, bevelEnabled: false }).rotateY(Math.PI / 2);
+    const w = K.part(hub, { s: [leaf], d: [beam(V(0.05, 0, 0), V(0.05, 0.6, 0), 0.04, 0.07)], l: [beam(V(-0.012, 0.1, 0), V(-0.012, 0.6, 0), 0.02, 0.045)] });
+    w.position.x = 0.15;
+    return w;
+  });
+  const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.17, 0), K.glow); head.add(orb);
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.016, 5, 30).rotateX(Math.PI / 2), K.glow); head.add(halo);
+  return {
+    root, glow: K.glow,
+    pose(o, t, run) {
+      mid.position.y = mix(0.12, 0.62, o); top.position.y = mix(0.12, 0.92, o);
+      wings.forEach((w) => { w.rotation.z = mix(0.3, -0.06, o); });
+      petals.forEach((p) => { p.rotation.z = mix(0.14, -0.98, o); });
+      head.rotation.y = t * 0.55 * run;
+      orb.position.y = mix(0.12, 0.42, o) + Math.sin(t * 2) * 0.04 * run; orb.rotation.y = t * 1.3; orb.scale.setScalar(mix(0.55, 1.15, o));
+      halo.position.y = orb.position.y; halo.scale.setScalar(Math.max(0.01, mix(0.2, 1, o))); halo.visible = o > 0.2;
+      halo.rotation.set(Math.sin(t * 0.9) * 0.3 * run, 0, Math.cos(t * 0.7) * 0.3 * run);
+    },
+  };
+}
+
+/** 추출기: 구덩이에 잠긴 결정을 네 집게가 들어 올린다 */
+export function buildExtractor(): TowerKit {
+  const K = new Kit(), root = new THREE.Group(), b = plinth(8, 1.05);
+  b.d.push(new THREE.TorusGeometry(0.5, 0.09, 6, 16).rotateX(Math.PI / 2).translate(0, 0.27, 0));
+  for (let i = 0; i < 4; i++) { const a = ((i + 0.5) / 4) * 6.2832; b.d.push(new THREE.BoxGeometry(0.3, 0.3, 0.3).translate(0.8, 0.34, 0).rotateY(-a)); }
+  K.part(root, b);
+  const arms = [0, 1, 2, 3].map((i) => {
+    const hub = new THREE.Group(); hub.rotation.y = (-(i + 0.5) / 4) * 6.2832; root.add(hub);
+    const w = K.part(hub, {
+      s: [beam(V(0, 0, 0), V(0.16, 0.85, 0), 0.12, 0.19), beam(V(0.16, 0.83, 0), V(-0.12, 1.5, 0), 0.085, 0.14)],
+      d: [new THREE.CylinderGeometry(0.12, 0.12, 0.28, 8).rotateX(Math.PI / 2), new THREE.CylinderGeometry(0.1, 0.1, 0.22, 8).rotateX(Math.PI / 2).translate(0.16, 0.84, 0)],
+      y: [new THREE.BoxGeometry(0.14, 0.09, 0.2).translate(0.03, 0.22, 0)],
+      l: [beam(V(0.16, 0.35, 0), V(0.205, 0.7, 0), 0.02, 0.06), new THREE.OctahedronGeometry(0.08).translate(-0.17, 1.55, 0)],
+    });
+    w.position.set(0.8, 0.46, 0);
+    return w;
+  });
+  const core = new THREE.Group(); root.add(core);
+  const crys = new THREE.Mesh(flat(new THREE.OctahedronGeometry(0.4, 0).scale(0.8, 1.7, 0.8)), K.glow); core.add(crys);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.02, 5, 32).rotateX(Math.PI / 2), K.glow); core.add(ring);
+  const bits = new THREE.Mesh(flat(spireGeo(9).scale(0.8, 0.45, 0.8)), K.glow); bits.position.y = 0.2; root.add(bits);
+  return {
+    root, glow: K.glow,
+    pose(o, t, run) {
+      arms.forEach((a) => { a.rotation.z = mix(0.42, -0.04, o); });
+      core.position.y = mix(0.3, 1.45, o) + Math.sin(t * 1.6) * 0.06 * run; crys.rotation.y = t * 0.5 * run;
+      ring.scale.setScalar(Math.max(0.01, o)); ring.visible = o > 0.15; ring.rotation.set(Math.sin(t) * 0.25, 0, Math.cos(t * 0.8) * 0.25);
+    },
+  };
+}
+
+/** 포탑 제어소: 숙인 쌍포가 고개를 들고 둘레를 훑는다 */
+export function buildTurretControl(): TowerKit {
+  const K = new Kit(), root = new THREE.Group(), b = plinth(8, 1.05);
+  b.s.push(new THREE.CylinderGeometry(0.52, 0.7, 0.62, 8).translate(0, 0.52, 0));
+  b.d.push(new THREE.CylinderGeometry(0.6, 0.56, 0.14, 8).translate(0, 0.88, 0));
+  for (let i = 0; i < 4; i++) { const a = ((i + 0.5) / 4) * 6.2832; b.d.push(new THREE.BoxGeometry(0.2, 0.55, 0.26).translate(0.68, 0.45, 0).rotateY(-a)); b.l.push(new THREE.BoxGeometry(0.02, 0.26, 0.08).translate(0.79, 0.48, 0).rotateY(-a)); }
+  K.part(root, b);
+  const yaw = new THREE.Group(); yaw.position.y = 0.96; root.add(yaw);
+  K.part(yaw, {
+    d: [new THREE.CylinderGeometry(0.42, 0.5, 0.2, 8).translate(0, 0.1, 0)],
+    s: [-1, 1].map((k) => new THREE.BoxGeometry(0.62, 0.52, 0.13).translate(-0.02, 0.42, k * 0.4)),
+    y: [-1, 1].map((k) => new THREE.BoxGeometry(0.2, 0.1, 0.14).translate(-0.18, 0.62, k * 0.4)),
+    l: [-1, 1].map((k) => new THREE.BoxGeometry(0.34, 0.035, 0.02).translate(0.04, 0.36, k * 0.475)),
+  });
+  const gun = new THREE.Group(); gun.position.y = 0.48; yaw.add(gun);
+  K.part(gun, { s: [new THREE.BoxGeometry(0.66, 0.36, 0.56).translate(0.02, 0, 0)], d: [new THREE.CylinderGeometry(0.14, 0.14, 0.72, 8).rotateX(Math.PI / 2), new THREE.BoxGeometry(0.24, 0.26, 0.42).translate(-0.38, 0.02, 0)], l: [new THREE.BoxGeometry(0.03, 0.09, 0.32).translate(0.36, 0.08, 0)] });
+  const tube = K.part(gun, {
+    s: [-1, 1].map((k) => new THREE.CylinderGeometry(0.06, 0.075, 0.95, 8).rotateZ(-Math.PI / 2).translate(0.7, -0.03, k * 0.15)),
+    d: [-1, 1].flatMap((k) => [new THREE.CylinderGeometry(0.09, 0.09, 0.2, 8).rotateZ(Math.PI / 2).translate(1.16, -0.03, k * 0.15), new THREE.CylinderGeometry(0.1, 0.1, 0.24, 8).rotateZ(Math.PI / 2).translate(0.45, -0.03, k * 0.15)]),
+    l: [-1, 1].map((k) => new THREE.CylinderGeometry(0.05, 0.05, 0.012, 8).rotateZ(Math.PI / 2).translate(1.267, -0.03, k * 0.15)),
+  });
+  return {
+    root, glow: K.glow,
+    pose(o, t, run) { yaw.position.y = mix(0.72, 0.97, o); gun.rotation.z = mix(-0.42, 0.24, o); tube.position.x = mix(-0.42, 0, o); yaw.rotation.y = Math.sin(t * 0.35) * 1.2 * run + 0.4; },
+  };
+}
+
+/** 궤도 레이더: 하늘을 보고 누운 접시가 일어나 돈다 */
+export function buildRadar(): TowerKit {
+  const K = new Kit(), root = new THREE.Group(), b = plinth(8, 1.05);
+  b.d.push(new THREE.CylinderGeometry(0.3, 0.48, 0.55, 8).translate(0, 0.5, 0), new THREE.BoxGeometry(0.42, 0.34, 0.5).translate(-0.72, 0.4, 0.28));
+  b.l.push(new THREE.BoxGeometry(0.02, 0.05, 0.34).translate(-0.94, 0.46, 0.28));
+  for (let i = 0; i < 3; i++) { const a = (i / 3) * 6.2832; b.s.push(beam(V(Math.cos(a) * 0.72, 0.24, Math.sin(a) * 0.72), V(Math.cos(a) * 0.26, 0.86, Math.sin(a) * 0.26), 0.07, 0.1)); }
+  K.part(root, b);
+  const mast = K.part(root, { s: [new THREE.CylinderGeometry(0.17, 0.2, 0.9, 8).translate(0, 0.4, 0)], l: [new THREE.CylinderGeometry(0.182, 0.186, 0.05, 8).translate(0, 0.5, 0)] });
+  const yaw = new THREE.Group(); yaw.position.y = 0.86; mast.add(yaw);
+  K.part(yaw, { d: [new THREE.CylinderGeometry(0.26, 0.26, 0.14, 8), ...[-1, 1].map((k) => new THREE.BoxGeometry(0.2, 0.42, 0.08).translate(0, 0.22, k * 0.24))] });
+  const tilt = new THREE.Group(); tilt.position.y = 0.36; yaw.add(tilt);
+  // 접시: 얕은 그릇 (안팎 두 겹)과 뒤쪽 뼈대. 앞은 +y
+  const R = 1.12, bowl = (y0: number) => Array.from({ length: 6 }, (_, i) => new THREE.Vector2((i / 5) * R, y0 + (i / 5) ** 2 * 0.34));
+  const inner = new THREE.LatheGeometry(bowl(0.12), 20), outer = new THREE.LatheGeometry([...bowl(0.07)].reverse(), 20);
+  const ribs = Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * 6.2832; return beam(V(Math.cos(a) * 0.12, 0.02, Math.sin(a) * 0.12), V(Math.cos(a) * R * 0.94, 0.33, Math.sin(a) * R * 0.94), 0.035, 0.05); });
+  const plate = K.part(tilt, {
+    s: [inner, outer], d: [...ribs, new THREE.CylinderGeometry(0.16, 0.2, 0.14, 8), new THREE.TorusGeometry(R, 0.028, 5, 24).rotateX(Math.PI / 2).translate(0, 0.44, 0)],
+    y: [0, 1, 2].map((i) => { const a = (i / 3) * 6.2832; return beam(V(Math.cos(a) * R * 0.8, 0.3, Math.sin(a) * R * 0.8), V(0, 0.98, 0), 0.03); }),
+    l: [new THREE.OctahedronGeometry(0.12).translate(0, 1.0, 0), new THREE.TorusGeometry(R * 0.62, 0.014, 4, 28).rotateX(Math.PI / 2).translate(0, 0.27, 0)],
+  });
+  plate.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.material === K.steel) { const s = K.steel.clone(); s.side = THREE.DoubleSide; m.material = s; } });
+  return {
+    root, glow: K.glow,
+    pose(o, t, run) { mast.position.y = mix(0.3, 0.72, o); tilt.rotation.z = mix(0, -0.95, o); yaw.rotation.y = t * 0.45 * run + 2.4; },
+  };
+}

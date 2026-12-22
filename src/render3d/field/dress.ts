@@ -7,6 +7,7 @@ import type { MissionDef } from '../../engine/types';
 import { S, type Heightfield } from '../terrain3d';
 import { fieldRng, fieldTime, instanced, trs } from './shared';
 import { carveRock, rockSkin, type RockStyle } from './rocks';
+import { bareTreeGeo, capGeo, pineGeo, spireGeo, spireMat } from './growth';
 import { buildGrass, bushGeo, leafMat, placeLeaves, treeGeo, type GrassSpec } from './plants';
 
 export interface DressDef {
@@ -14,7 +15,19 @@ export interface DressDef {
   rockTint: [number, number, number];
   cap: [number, number, number]; capK: number;
   grass?: GrassSpec;
-  leaves?: { root: number; tints: number[]; bushes: number; trees: number };
+  leaves?: { root: number; tints: number[]; bushes: number; trees: number; pine?: boolean; /** 들판의 덤불 무리 수 */ thicket?: number };
+  /** 잎이 진 나무: 색과 수 */
+  bare?: { color: number; count: number };
+  /** 솟은 결정 무리: 색·빛 세기·들판의 수·크기 */
+  spires?: { color: number; glow: number; count: number; size: number };
+  /** 빛나는 갓버섯: 갓 색·빛 색·들판의 수 */
+  caps?: { color: number; glow: number; count: number; size: number };
+  /** 거점 사이 길: 색 곱과 쓰는 재질 (2 = 셋째, 3 = 넷째) */
+  trail?: { tint: [number, number, number]; slot?: 2 | 3 };
+  /** 땅 사진의 얼룩이 바둑판처럼 되풀이되는 지형 */
+  detile?: boolean;
+  /** 땅 사진의 잔무늬를 누르는 정도 (0~1): 되풀이가 눈에 띄는 눈밭 */
+  soft?: number;
   /** 떠다니는 알갱이: 꽃가루·먼지·눈·재 */
   motes?: { color: number; count: number; size: number; fall: number; drift: number };
 }
@@ -28,8 +41,8 @@ export class FieldDress {
   private motes: THREE.Points | null = null;
   private grass: Array<{ im: THREE.InstancedMesh; n: number }> = [];
 
-  constructor(private readonly def: DressDef, mission: MissionDef, private readonly hf: Heightfield, photo: THREE.Texture, amount: DressAmount) {
-    this.skin = rockSkin(photo, def.rockTint, def.cap, def.capK);
+  constructor(private readonly def: DressDef, mission: MissionDef, private readonly hf: Heightfield, private readonly photo: THREE.Texture, amount: DressAmount, private readonly photoMean?: number) {
+    this.skin = rockSkin(photo, def.rockTint, def.cap, def.capK, photoMean);
     this.group.userData.noShadow = true; // 그림자 여부는 여기서 하나씩 정한다
     this.build(mission, amount);
   }
@@ -40,6 +53,9 @@ export class FieldDress {
     const w = hf.w, d = hf.d;
     const cliffs: THREE.Matrix4[][] = [[], [], []], rocks: THREE.Matrix4[][] = [[], [], []], stones: THREE.Matrix4[][] = [[], []];
     const bushes: THREE.Matrix4[][] = [[], []], trees: THREE.Matrix4[][] = [[], []];
+    const spires: THREE.Matrix4[][] = [[], [], []], caps: THREE.Matrix4[][] = [[], []], bare: THREE.Matrix4[][] = [[], []], gate: THREE.Matrix4[] = [], ember: THREE.Matrix4[] = [];
+    const spire = (x: number, z: number, s: number) => pick(spires).push(trs(x, hf.at(x, z) - 0.1, z, r() * 6.28, s, s * (0.8 + r() * 0.5), s, (r() - 0.5) * 0.25));
+    const cap = (x: number, z: number, s: number) => pick(caps).push(trs(x, hf.at(x, z) - 0.08, z, r() * 6.28, s));
     const pick = <T,>(a: T[]) => a[Math.floor(r() * a.length)];
     const boulder = (x: number, z: number, s: number) => pick(rocks).push(trs(x, hf.at(x, z) - 0.12 * s, z, r() * 6.28, s, s * (0.75 + r() * 0.6), s, (r() - 0.5) * 0.3));
     const free = (x: number, z: number, pad: number) => m.points.every((p) => p.kind === 'waypoint' || p.kind === 'defenseLine' || Math.hypot(p.pos.x * S - x, p.pos.y * S - z) > p.radius * S + pad);
@@ -57,10 +73,15 @@ export class FieldDress {
           const t = (j + 0.5 + (r() - 0.5) * 0.5) / n, x = a.x + (b.x - a.x) * t, z = a.z + (b.z - a.z) * t;
           const ix = x - nx * 6, iz = z - nz * 6, foot = hf.at(x + nx * 2, z + nz * 2), H = Math.max(2.5, hf.at(ix, iz) - foot);
           const back = 1.5 + (j % 2) * 1.5 + r() * 0.7, px = x - nx * back, pz = z - nz * back;
-          pick(cliffs).push(trs(px, foot - 0.5, pz, Math.atan2(nx, nz) + (r() - 0.5) * 0.5, 2.6 + r() * 1.3, H * ((j % 2 ? 0.95 : 0.66) + r() * 0.26) + 0.5, 2.3 + r() * 0.8, -0.05));
+          pick(cliffs).push(trs(px, foot - 0.5, pz, Math.atan2(nx, nz) + (r() - 0.5) * 0.5, 2.9 + r() * 1.7, H * ((j % 2 ? 0.95 : 0.6) + r() * 0.22) * (0.72 + 0.56 * fbm(x * 0.11 + 4, z * 0.11, 2)) + 0.5, 2.3 + r() * 1.1, -0.05));
           if (r() < 0.65) { const o = 1 + r() * 1.6; boulder(x + nx * o + (r() - 0.5) * 2, z + nz * o + (r() - 0.5) * 2, 0.6 + r() * 1.1); }
           for (let q = 0; q < 3; q++) { const o = 1 + r() * 4; pick(stones).push(this.stone(x + nx * o + (r() - 0.5) * 3, z + nz * o + (r() - 0.5) * 3, 0.14 + r() * 0.3, r)); }
-          if (def.leaves && r() < 0.5) { const o = 5 + r() * 4; const bx = x - nx * o, bz = z - nz * o; pick(bushes).push(trs(bx, hf.at(bx, bz) - 0.1, bz, r() * 6.28, 0.8 + r() * 0.9)); }
+          if (def.spires && r() < 0.3) { const o = r() < 0.5 ? 1.2 + r() * 2 : -(4 + r() * 4); spire(x + nx * o, z + nz * o, def.spires.size * (0.7 + r() * 0.9)); }
+          if (def.caps && r() < 0.35) { const o = 0.8 + r() * 2; cap(x + nx * o, z + nz * o, def.caps.size * (0.6 + r() * 0.8)); }
+          if (r() < (def.leaves?.bushes ? 0.12 : 0.4)) { const o = 6 + r() * 6; boulder(x - nx * o, z - nz * o, 0.7 + r() * 1.1); } // 언덕 위
+          if (def.leaves?.thicket && r() < 0.22) { const o = 5 + r() * 5; pick(trees).push(trs(x - nx * o, hf.at(x - nx * o, z - nz * o) - 0.2, z - nz * o, r() * 6.28, 0.55 + r() * 0.35)); }
+          if (def.bare && r() < 0.12) { const o = 5 + r() * 3; pick(bare).push(trs(x - nx * o, hf.at(x - nx * o, z - nz * o) - 0.1, z - nz * o, r() * 6.28, 0.5 + r() * 0.35)); }
+          if (def.leaves && def.leaves.bushes > 0 && r() < 0.5) { const o = 5 + r() * 4; const bx = x - nx * o, bz = z - nz * o; pick(bushes).push(trs(bx, hf.at(bx, bz) - 0.1, bz, r() * 6.28, 0.8 + r() * 0.9)); }
         }
       }
     }
@@ -77,7 +98,35 @@ export class FieldDress {
       const x = side < 2 ? t * (w + 50) - 25 : side === 2 ? -off : w + off, z = side === 0 ? -off : side === 1 ? d + off : t * (d + 30) - 15;
       if (fbm(x * 0.05 + 3, z * 0.05, 2) < 0.38) continue;
       pick(trees).push(trs(x, hf.at(x, z) - 0.2, z, r() * 6.28, 0.9 + r() * 0.8));
-      if (r() < 0.6) { const bx = x + (r() - 0.5) * 6, bz = z + (r() - 0.5) * 6; pick(bushes).push(trs(bx, hf.at(bx, bz) - 0.1, bz, r() * 6.28, 0.9 + r())); }
+      if (def.leaves.bushes > 0 && r() < 0.6) { const bx = x + (r() - 0.5) * 6, bz = z + (r() - 0.5) * 6; pick(bushes).push(trs(bx, hf.at(bx, bz) - 0.1, bz, r() * 6.28, 0.9 + r())); }
+    }
+    if (def.bare) for (let i = 0; i < def.bare.count; i++) {
+      const side = i % 4, t = r(), off = (side === 1 ? 16 : 4) + r() * r() * 30;
+      const x = side < 2 ? t * (w + 40) - 20 : side === 2 ? -off : w + off, z = side === 0 ? -off : side === 1 ? d + off : t * (d + 30) - 15;
+      pick(bare).push(trs(x, hf.at(x, z) - 0.2, z, r() * 6.28, 0.8 + r() * 0.7));
+    }
+    // 무리 지어 자라는 것: 한 곳에 큰 것 하나와 작은 것 두셋. 다니는 길은 비운다
+    const clump = (n: number, put: (x: number, z: number, s: number) => void, size: number) => {
+      for (let i = 0, tries = 0; i < n && tries < n * 12; tries++) {
+        const x = r() * w, z = r() * d;
+        if (!free(x, z, 6) || hf.trailAt(x, z) > 0.1) continue;
+        i++; put(x, z, size * (0.8 + r() * 0.6));
+        for (let j = 0, m2 = 1 + Math.floor(r() * 3); j < m2; j++) put(x + (r() - 0.5) * size * 2.6, z + (r() - 0.5) * size * 2.6, size * (0.3 + r() * 0.35));
+      }
+    };
+    if (def.spires) clump(def.spires.count, spire, def.spires.size);
+    if (def.leaves?.thicket) clump(def.leaves.thicket, (x, z, s) => pick(bushes).push(trs(x, hf.at(x, z) - 0.1, z, r() * 6.28, s)), 0.95);
+    if (def.caps) clump(def.caps.count, cap, def.caps.size);
+    // 적이 나오는 자리: 검게 탄 선돌이 바깥으로 벌어져 서고, 발치에 붉은 불씨가 박혀 있다
+    for (const p of m.points) {
+      if (p.kind !== 'spawn') continue;
+      const x = p.pos.x * S, z = p.pos.y * S, n = 6;
+      for (let i = 0; i < n; i++) {
+        const a = ((i + 0.3 * r()) / n) * 6.28, R = p.radius * S + 2.5 + r() * 2.5, gx = x + Math.cos(a) * R, gz = z + Math.sin(a) * R, s = 1 + r() * 0.9;
+        gate.push(trs(gx, hf.at(gx, gz) - 0.4, gz, Math.PI / 2 - a, s, 2.2 + r() * 2.6, s * 0.75, 0.16 + r() * 0.22));
+        for (let j = 0; j < 2; j++) { const q = a + (r() - 0.5) * 0.5, R2 = R + (r() - 0.3) * 2.4, s2 = 0.5 + r() * 0.5; gate.push(trs(x + Math.cos(q) * R2, hf.at(x + Math.cos(q) * R2, z + Math.sin(q) * R2) - 0.3, z + Math.sin(q) * R2, r() * 6.28, s2, 0.8 + r() * 1.3, s2, 0.3 * r())); }
+        for (let j = 0; j < 2; j++) { const ex = gx + (r() - 0.5) * 2.4, ez = gz + (r() - 0.5) * 2.4; ember.push(trs(ex, hf.at(ex, ez) - 0.08, ez, r() * 6.28, 0.6 + r() * 0.6)); }
+      }
     }
     // 3) 들판: 홀로 선 바위 조금, 무리 지은 잔돌
     for (let i = 0; i < Math.round((w * d) / 420); i++) {
@@ -90,13 +139,24 @@ export class FieldDress {
       if (def.leaves && k > 1 - def.leaves.bushes && hf.trailAt(x, z) < 0.15) pick(bushes).push(trs(x, hf.at(x, z) - 0.1, z, r() * 6.28, 0.45 + r() * 0.35));
     }
     const G = this.group, st = def.rock;
-    cliffs.forEach((l, i) => l.length && G.add(instanced(carveRock(i * 5 + 2, { ...st, cuts: st.cuts + 2 }, 5, 'cliff'), this.skin, l)));
-    rocks.forEach((l, i) => l.length && G.add(instanced(carveRock(i * 5 + 31, st, 4, 'boulder'), this.skin, l)));
+    cliffs.forEach((l, i) => l.length && G.add(instanced(carveRock(i * 5 + 2, { ...st, cuts: st.cuts + 2 }, 4, 'cliff'), this.skin, l)));
+    rocks.forEach((l, i) => l.length && G.add(instanced(carveRock(i * 5 + 31, st, 3, 'boulder'), this.skin, l)));
     stones.forEach((l, i) => l.length && G.add(instanced(carveRock(i * 5 + 61, { cuts: 6, strata: 0, cracks: 0 }, 1, 'boulder'), this.skin, l, false)));
     if (def.leaves) {
       const mat = leafMat(def.leaves.root), bark = new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 1 });
       bushes.forEach((l, i) => l.length && G.add(placeLeaves(bushGeo(i), mat, l, def.leaves!.tints, i + 3)));
-      trees.forEach((l, i) => { if (!l.length) return; const t = treeGeo(i); G.add(instanced(t.trunk, bark, l), placeLeaves(t.crown, mat, l, def.leaves!.tints, i + 9)); });
+      trees.forEach((l, i) => { if (!l.length) return; const t = def.leaves!.pine ? pineGeo(i) : treeGeo(i); G.add(instanced(t.trunk, bark, l), placeLeaves(t.crown, mat, l, def.leaves!.tints, i + 9)); });
+    }
+    if (def.bare) { const mat = new THREE.MeshStandardMaterial({ color: def.bare.color, vertexColors: true, roughness: 1 }); bare.forEach((l, i) => l.length && G.add(instanced(bareTreeGeo(i), mat, l))); }
+    if (def.spires) { const mat = spireMat(def.spires.color, def.spires.glow); spires.forEach((l, i) => l.length && G.add(instanced(spireGeo(i), mat, l))); }
+    if (def.caps) {
+      const body = new THREE.MeshStandardMaterial({ color: def.caps.color, vertexColors: true, roughness: 0.6 });
+      const lit = new THREE.MeshStandardMaterial({ color: def.caps.glow, emissive: def.caps.glow, emissiveIntensity: 1.1, roughness: 0.5, side: THREE.DoubleSide });
+      caps.forEach((l, i) => { if (!l.length) return; const c = capGeo(i); G.add(instanced(c.body, body, l), instanced(c.glow, lit, l, false)); });
+    }
+    if (gate.length) {
+      const burnt = rockSkin(this.photo, [0.2, 0.16, 0.16], [0.02, 0.015, 0.015], 0.5, this.photoMean);
+      G.add(instanced(carveRock(77, { cuts: 9, strata: 0, cracks: 0.6 }, 4, 'cliff'), burnt, gate), instanced(spireGeo(5), spireMat(0xff4a20, 1.5), ember, false));
     }
     if (def.grass && amount.grass > 0) {
       const rails = this.railSegs(mission);

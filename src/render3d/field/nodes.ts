@@ -57,7 +57,7 @@ export function buildEtherNode(seed: number, st: RockStyle, skin: THREE.Material
   heart.onBeforeCompile = (sh) => {
     // 속에서 배어 나오는 빛: 꼭짓점 색을 따라 위로 갈수록, 가장자리일수록 밝다
     sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', /* glsl */ `
-      float rimE = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0);
+      float rimE = pow(clamp(1.0 - abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 2.0);
       totalEmissiveRadiance *= vColor.rgb * vColor.rgb * 1.1 + rimE * vec3(0.55, 0.35, 0.8);`);
   };
   heart.customProgramCacheKey = () => 'fieldEther';

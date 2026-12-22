@@ -18,7 +18,8 @@ export function battleAssetUrls(m: MissionDef): string[] {
     `${BASE}hdri/${bio.hdri ?? 'dry_cracked_lake'}_1k.hdr`,
     ...tex.map((n) => `${BASE}tex/${n}_diff.jpg`),
     ...tex.slice(0, 2).map((n) => `${BASE}tex/${n}_nor.jpg`),
-    ...MODELS.flatMap((n) => [`${BASE}models/${n}/${n}.gltf`, `${BASE}models/${n}/${n}.bin`,
+    // 5.43 꾸민 지형은 바위를 직접 깎아 만들어 바위 모델을 받지 않는다
+    ...(bio.dress ? [] : MODELS).flatMap((n) => [`${BASE}models/${n}/${n}.gltf`, `${BASE}models/${n}/${n}.bin`,
       ...['diff', 'nor_gl', 'arm'].map((k) => `${BASE}models/${n}/textures/${n}_${k}_1k.jpg`)]),
     ...['leela', 'mike', 'george'].map((n) => `${BASE}mechs/${n}.glb`),
     ...['bob', 'striker', 'insurgent', 'executioner'].map((n) => `${BASE}ships/${n}.glb`),

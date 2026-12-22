@@ -148,7 +148,7 @@ function trailSegs(mission: MissionDef, polys: Vec2[][]): Array<[number, number,
  * 땅 재질: 색 4장 + 요철 2장(흙·바위). 2.9.2 이전엔 거칠기 4장·요철 4장까지 12장을 썼는데,
  * 바닥 표시·하늘빛·그림자를 더하면 16장 → 태블릿 그래픽 장치 한도(16)에 걸려 땅이 안 그려졌다.
  */
-export interface TerrainTextures { diff: THREE.Texture[]; nor: THREE.Texture[] }
+export interface TerrainTextures { diff: THREE.Texture[]; nor: THREE.Texture[]; mean: number[] }
 
 /** 기본 재질 넷: 흙·바위·모래·그을음 (앞의 둘만 요철 지도를 쓴다) */
 export const DEFAULT_GROUND: readonly [string, string, string, string] = ['dry_ground_rocks', 'aerial_rocks_02', 'gravelly_sand', 'burned_ground_01'];
@@ -166,7 +166,18 @@ export async function loadTerrainTextures(base: string, repeatW: number, repeatD
     Promise.all(names.map((n) => ld(`${n}_diff.jpg`, true))),
     Promise.all(names.slice(0, 2).map((n) => ld(`${n}_nor.jpg`, false))),
   ]);
-  return { diff, nor };
+  return { diff, nor, mean: diff.map((t) => meanLum(t.image as CanvasImageSource)) };
+}
+
+/** 사진 전체의 평균 밝기 (선형). 지형마다 다른 사진 밝기를 고르는 데 쓴다 */
+function meanLum(img: CanvasImageSource): number {
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 32;
+    const g = c.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingQuality = 'high'; g.drawImage(img, 0, 0, 32, 32);
+    const d = g.getImageData(0, 0, 32, 32).data, lin = (v: number) => ((v / 255 + 0.055) / 1.055) ** 2.4;
+    let s = 0; for (let i = 0; i < d.length; i += 4) s += lin(d[i]) * 0.3 + lin(d[i + 1]) * 0.55 + lin(d[i + 2]) * 0.15;
+    return Math.max(0.005, s / 1024);
+  } catch { return 0.15; }
 }
 
 /** decalLinear=1: 후처리(OutputPass)가 톤 매핑하므로 화면 색을 선형 값으로 바꿔 넣는다 */
@@ -177,6 +188,8 @@ export interface TerrainLook {
   sand: number; rock: number; burn: number; tint: [number, number, number];
   /** 네 번째 재질의 어두운 틈에서 나오는 빛 (화산 지대의 용암) */
   glow?: [number, number, number];
+  /** 5.43 꾸민 지형의 길 색·재질, 얼룩 고르기 */
+  dress?: { trail?: { tint: [number, number, number]; slot?: 2 | 3 }; detile?: boolean; soft?: number };
 }
 
 export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: DecalUniforms, look: TerrainLook = { sand: 0, rock: 0, burn: 0, tint: [1, 1, 1] }, groundSat = 1, bump = 1, rockRe = 0): THREE.Mesh {
@@ -200,12 +213,14 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
     rock = Math.min(1, rock); sand = Math.min(1, sand) * (1 - rock);
     const dirt = Math.max(0, 1 - rock - sand) + 0.05;
     const tr = hf.trail[i] * (0.8 + 0.35 * nz); // 길: 넷째 재질(자갈길)이 풀·흙을 밀어낸다
-    const burn = tr * 1.5 + hf.burn[i] * 1.5 + look.burn * smooth(0.45, 0.7, fbm(x * 0.03 + 21, z * 0.03 - 13, 3)) * (1 - rock);
-    splat.set([dirt * (1 - tr * 0.8), rock, sand * (1 - tr * 0.8), burn], i * 4);
+    const slot2 = look.dress?.trail?.slot === 2;
+    const burn = (slot2 ? 0 : tr * 1.5) + hf.burn[i] * 1.5 + look.burn * smooth(0.45, 0.7, fbm(x * 0.03 + 21, z * 0.03 - 13, 3)) * (1 - rock);
+    splat.set([dirt * (1 - tr * 0.8), rock, slot2 ? sand * (1 - tr) + tr * 1.5 : sand * (1 - tr * 0.8), burn], i * 4);
   }
   geo.setAttribute('splat', new THREE.BufferAttribute(splat, 4));
+  geo.setAttribute('trailA', new THREE.BufferAttribute(hf.trail, 1));
 
-  const rich = hf.rich;
+  const rich = hf.rich, detile = rich && !!look.dress?.detile;
   const mat = new THREE.MeshStandardMaterial({
     map: tex.diff[0], normalMap: tex.nor[0],
     normalScale: new THREE.Vector2(1.1 * bump, 1.1 * bump), roughness: 1, metalness: 0,
@@ -219,9 +234,11 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
     sh.uniforms.rockRe = { value: rockRe };
     sh.uniforms.burnGlow = { value: new THREE.Vector3(...(look.glow ?? [0, 0, 0])) };
     sh.uniforms.fieldTime = fieldTime;
+    sh.uniforms.texMean = { value: new THREE.Vector4(...tex.mean) };
+    sh.uniforms.trailTint = { value: new THREE.Vector3(...(look.dress?.trail?.tint ?? [1, 1, 1])) };
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 splat;\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSplat = splat;\nvWorldXZ = position.xz;');
+      .replace('#include <common>', '#include <common>\nattribute vec4 splat; attribute float trailA; varying float vTrail;\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSplat = splat; vTrail = trailA;\nvWorldXZ = position.xz;');
     const decl = [0, 1, 2, 3].map((i) => `uniform sampler2D tD${i};`).join('\n') + '\nuniform sampler2D tN0; uniform sampler2D tN1;';
     const weights = /* glsl */ `
       vec2 tuv = vMapUv;
@@ -235,13 +252,17 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       vec3 c2 = mix(texture2D(tD2, tuv).rgb, texture2D(tD2, tuv2).rgb, 1.0 - tileMix);
       vec3 c3 = texture2D(tD3, tuv).rgb * vec3(0.9, 0.86, 0.84);
       const vec3 LUM = vec3(0.3, 0.55, 0.15);
+      ${detile ? `// 사진 한 장 안의 큰 얼룩을 눌러, 되풀이될 때 바둑판으로 보이지 않게 한다
+      c0 *= mix(1.0, texMean.x / max(0.01, dot(textureLod(tD0, tuv, 6.5).rgb, LUM)), (1.0 - tileMix));
+      c3 *= texMean.w / max(0.01, dot(textureLod(tD3, tuv, 6.5).rgb, LUM));` : ''}
+      ${rich && look.dress?.soft ? `c0 = mix(c0, c0 * texMean.x / max(0.01, dot(c0, LUM)), ${look.dress.soft.toFixed(2)}); c3 = mix(c3, c3 * texMean.w / max(0.01, dot(c3, LUM)), ${look.dress.soft.toFixed(2)});` : ''}
       vec4 hgt = clamp(vec4(dot(c0, LUM), dot(c1, LUM), dot(c2, LUM), dot(c3, LUM)) * 1.6 - 0.2, 0.0, 1.0);
       vec4 sw = vSplat + hgt * 0.45;
       float mx = max(max(sw.x, sw.y), max(sw.z, sw.w)) - 0.28;
       vec4 w = max(sw - mx, 0.0); w /= (w.x + w.y + w.z + w.w + 1e-4);
     `;
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec4 vSplat;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform vec3 groundTint; uniform float groundSat; uniform float rockRe; uniform vec3 burnGlow;\n' + (rich ? CLOUD_GLSL : '') + decl)
+      .replace('#include <common>', '#include <common>\nvarying vec4 vSplat; varying float vTrail; uniform vec4 texMean; uniform vec3 trailTint;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform vec3 groundTint; uniform float groundSat; uniform float rockRe; uniform vec3 burnGlow;\n' + (rich ? CLOUD_GLSL : '') + decl)
       .replace('#include <map_fragment>', weights + /* glsl */ `
       // 비탈 바위 질감을 사암색으로 다시 칠한다(개척 전선: 이끼 낀 회녹색 대신)
       c1 = mix(c1, vec3(dot(c1, vec3(0.3, 0.55, 0.15))) * vec3(1.45, 0.95, 0.66), rockRe);
@@ -250,10 +271,10 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       col = mix(vec3(dot(col, vec3(0.3, 0.55, 0.15))), col, 0.62) * vec3(0.98, 0.97, 1.0);
       ${rich ? `
       // 5.42 가까이서도 또렷하게: 잘게 되풀이한 무늬로 명암을 세우고, 오목한 곳을 눌러 준다. 구름 그늘도 여기서
-      float fine = dot(texture2D(tD1, vWorldXZ * 0.43).rgb, LUM) - 0.4;
-      float relief = dot(hgt, w) - 0.32;
-      col = mix(col, col * vec3(1.42, 1.34, 1.2), smoothstep(0.35, 0.9, w.w)); // 다져진 길은 마른 흙빛으로 밝게
-      col *= clamp(1.0 + fine * 0.9 + relief * 0.7, 0.45, 1.7) * cloudShade(vWorldXZ);` : ''}
+      float fine = dot(texture2D(tD1, vWorldXZ * 0.43).rgb, LUM) / texMean.y - 1.0;
+      float relief = dot(vec4(dot(c0, LUM), dot(c1, LUM), dot(c2, LUM), dot(c3, LUM)), w) / dot(texMean, w) - 1.0;
+      col = mix(col, col * trailTint, smoothstep(0.15, 0.7, vTrail)); // 다져진 길 색
+      col *= clamp(1.0 + fine * 0.2 + relief * 0.25, 0.45, 1.7) * cloudShade(vWorldXZ);` : ''}
       diffuseColor.rgb *= col * groundTint;
       diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), diffuseColor.rgb, groundSat);
     `)
@@ -262,14 +283,20 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       // 용암 줄기: 넷째 재질 구역 안에서, 큰 무늬 밝기의 등고선을 따라 가는 가는 줄만 빛난다
       float lvN = texture2D(tD0, vWorldXZ * 0.0031 + 0.61).g + texture2D(tD0, vWorldXZ * 0.0009 - 0.2).g;
       float lvRidge = 1.0 - abs(fract(lvN * 3.0) - 0.5) * 2.0;
-      totalEmissiveRadiance += burnGlow * smoothstep(0.35, 0.8, w.w) * smoothstep(0.9, 0.98, lvRidge);
+      ${rich ? `
+      // 5.43 갈라진 틈: 휘어진 두 물결이 만나는 가는 선. 길·바위에는 없고, 둘레 땅도 은은히 달아오른다
+      vec2 lq = vWorldXZ * 0.055 + vec2(sin(vWorldXZ.y * 0.09), sin(vWorldXZ.x * 0.08 + 1.0)) * 0.7 + (hgt.xw - 0.3) * 0.35;
+      float lc = abs(sin(lq.x + sin(lq.y * 1.3) * 1.2) * 0.62 + sin(lq.y * 0.9 - lq.x * 0.5) * 0.5);
+      float lm = smoothstep(0.0, 0.5, sin(vWorldXZ.x * 0.031 + 2.0) + sin(vWorldXZ.y * 0.043 + vWorldXZ.x * 0.012) + 0.35) * (1.0 - smoothstep(0.02, 0.25, vTrail)) * (1.0 - smoothstep(0.2, 0.6, vSplat.y));
+      totalEmissiveRadiance += burnGlow * lm * ((1.0 - smoothstep(0.012, 0.05, lc)) * (0.75 + 0.25 * sin(fieldTime * 0.8 + lq.x * 3.0)) + (1.0 - smoothstep(0.0, 0.3, lc)) * 0.055);` : `
+      totalEmissiveRadiance += burnGlow * smoothstep(0.35, 0.8, w.w) * smoothstep(0.9, 0.98, lvRidge);`}
     `)
       .replace('#include <roughnessmap_fragment>', /* glsl */ `
       float roughnessFactor = dot(vec4(0.95, 0.82, 0.97, 0.9), w);
     `)
       .replace('#include <normal_fragment_maps>', /* glsl */ `
       vec3 mapN = (texture2D(tN0, tuv).xyz * (w.x + w.z + w.w) + texture2D(tN1, tuv).xyz * w.y) * 2.0 - 1.0;
-      mapN.xy *= normalScale;
+      mapN.xy *= normalScale${rich && look.dress?.soft ? ` * ${(1 - look.dress.soft * 0.6).toFixed(2)}` : ''};
       normal = normalize( tbn * mapN );
     `)
       // 바닥 표시: 색보정·톤 매핑이 끝난 뒤(화면 색 그대로) 덧칠한다
@@ -285,7 +312,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       }
     `);
   };
-  mat.customProgramCacheKey = () => (rich ? 'groundRich' : 'ground');
+  mat.customProgramCacheKey = () => (rich ? `groundRich${detile ? 'D' : ''}${look.dress?.soft ?? ''}` : 'ground');
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   return mesh;
