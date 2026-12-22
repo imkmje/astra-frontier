@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.76.0',
+    date: '2026-12-22',
+    kind: 'minor',
+    title: '외전 「아레나」 시험판',
+    changes: [
+      { category: '신규', text: '외전 「포르타 아스트라: 아레나」 시험판을 따로 열었습니다. 벨로·레녹스·카론 가운데 하나를 직접 움직여 3대3으로 겨루고, 포탑을 차례로 부순 뒤 적의 본진 「나이트폴」을 무너뜨리면 이깁니다. 양쪽 본진은 체력이 줄수록 외벽, 탑 순서로 무너지고 끝내 핵이 드러납니다. 게임 주소 끝에 arena.html 을 붙이면 들어갑니다. 본편 진행과는 이어지지 않습니다.' },
+      { category: '신규', text: '벨로의 궁극기 「항성 낙인」에 그림 아이콘이 생겼습니다.' },
+    ],
+  },
+  {
     version: '5.75.0',
     date: '2026-12-22',
     kind: 'minor',

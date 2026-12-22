@@ -56,3 +56,11 @@ src/ui/          React 화면 (버튼·HUD). 캔버스 그리기는 engine/rende
 6. `ui/CommandDock.tsx` — 생산 버튼(48px 이상), 생산 대기열.
 
 1단계 범위: 미션 1(중계탑 탈환)만, 기본 병종 2종 + 스킬 1개, 웨이브·점령·승패 판정까지.
+
+## 외전 「포르타 아스트라: 아레나」 (5.76, `src/arena/`)
+
+`arena.html` 로 따로 여는 3대3 길 하나짜리 대전. 정사와 무관하고 본편 저장도 건드리지 않는다.
+
+- 본편의 그림 층(`Battle3D`)·소리·병력 모습만 빌려 쓴다. 본편의 `step()` 은 부르지 않는다. `createBattle()` 로 빈 상태를 만들고, 아레나 규칙이 `state.units·projectiles·effects` 를 직접 채운다.
+- `heroes.ts` 영웅 수치 · `map.ts` 전장 · `rules.ts` 피해·보상·스킬 · `ai.ts` 컴퓨터 영웅의 판단 · `sim.ts` 한 걸음 · `citadel.ts` 본진 모형(체력 단계별로 무너짐) · `view.ts` 카메라와 덧그림 · `ArenaApp.tsx` 화면.
+- 주소에 `?auto` 를 붙이면 내 영웅도 컴퓨터가 움직인다(시험용).

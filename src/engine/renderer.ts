@@ -1721,7 +1721,7 @@ function drawRally(ctx: CanvasRenderingContext2D, p: Vec2, t: number): void {
  * 선 굵기는 2D 와 같게 보이도록 화면 배율(zoom) 기준으로 잡는다.
  */
 /** 3D 바닥 층의 팀 받침 모양 (화면 방향 시안에서 바꾼다) */
-export const groundRingStyle = { fill: 0.04, stroke: 0.26, width: 1.8, player: '' as string, enemy: '' as string };
+export const groundRingStyle = { fill: 0.04, stroke: 0.26, width: 1.8, player: '' as string, enemy: '' as string, /** 비우면 AI 아군 기본색 (외전 아레나만 바꾼다) */ ally: '' as string };
 
 /** 5.4.1 분신 고리·남은 시간 막대 색 (은백색) */
 const ECHO_RING = '#ffcf5a';
@@ -1737,7 +1737,7 @@ export function renderGroundLayer(
   groundMode = true;
   const RS = groundRingStyle;
   const pc = RS.player || theme.player;
-  F.zoom = zoom; F.dpr = 1; F.t = realTime; F.player = pc; F.ally = ALLY_COLOR; F.enemy = RS.enemy || theme.enemy;
+  F.zoom = zoom; F.dpr = 1; F.t = realTime; F.player = pc; F.ally = RS.ally || ALLY_COLOR; F.enemy = RS.enemy || theme.enemy;
   F.minX = rect.x; F.maxX = rect.x + rect.w; F.minY = rect.y; F.maxY = rect.y + rect.h;
   ctx.setTransform(cw / rect.w, 0, 0, ch / rect.h, -rect.x * cw / rect.w, -rect.y * ch / rect.h);
 
