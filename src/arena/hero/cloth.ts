@@ -1,0 +1,72 @@
+/** 천: 망토·치맛자락·깃발. 점들을 실로 이어 중력과 바람, 몸통에 부딪히게 하고, 그 사이를 곡면으로 메워 그린다 */
+import * as THREE from 'three';
+
+export interface ClothSpec {
+  /** 매다는 뼈와 맨 윗줄의 자리(처음 자세 좌표), 아래로 펼쳐질 방향과 길이 */
+  bone: string; top: Array<[number, number, number]>; drop: [number, number, number]; len: number; rows?: number;
+  /** 아래로 갈수록 퍼지는 배율 */
+  flare?: number; look: number;
+  /** 뻣뻣함 0~1 · 바람 타는 정도 */
+  stiff?: number; wind?: number;
+  /** 밑단 모양: 가로 0~1 → 길이 배율 (찢어진 자락) */
+  hem?: (u: number) => number;
+}
+const UPX = 3, _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
+export interface Capsule { a: THREE.Vector3; b: THREE.Vector3; r: number }
+
+export class Cloth {
+  mesh: THREE.Mesh; private C: number; private R: number; private p: Float32Array; private q: Float32Array; private rest: Float32Array; private hor: number[] = []; private ver: number[] = []; private fresh = true;
+  private W: number; private H: number; private cut: number[];
+  constructor(private s: ClothSpec, mat: THREE.Material) {
+    const C = this.C = s.top.length, R = this.R = s.rows ?? 8, n = C * R; this.p = new Float32Array(n * 3); this.q = new Float32Array(n * 3); this.rest = new Float32Array(n * 3);
+    const d = new THREE.Vector3(...s.drop).normalize(), mid = s.top.reduce((a, t) => a.add(_a.set(...t)), new THREE.Vector3()).multiplyScalar(1 / C);
+    this.cut = s.top.map((_, c) => s.hem?.(c / (C - 1)) ?? 1);
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const f = r / (R - 1); _a.set(...s.top[c]); const wide = 1 + ((s.flare ?? 1.3) - 1) * f; _b.copy(_a).sub(mid).multiplyScalar(wide).add(mid).addScaledVector(d, s.len * f * this.cut[c]); _b.toArray(this.rest, (r * C + c) * 3); }
+    const L = (a: number, b: number) => Math.hypot(this.rest[a * 3] - this.rest[b * 3], this.rest[a * 3 + 1] - this.rest[b * 3 + 1], this.rest[a * 3 + 2] - this.rest[b * 3 + 2]);
+    for (let r = 0; r < R; r++) for (let c = 0; c < C - 1; c++) this.hor.push(L(r * C + c, r * C + c + 1)); for (let r = 0; r < R - 1; r++) for (let c = 0; c < C; c++) this.ver.push(L(r * C + c, (r + 1) * C + c));
+    const W = this.W = (C - 1) * UPX + 1, H = this.H = (R - 1) * UPX + 1, g = new THREE.BufferGeometry(), N = W * H, col = new Float32Array(N * 3), bind = new Float32Array(N * 3), ix: number[] = [];
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const o = (j * W + i) * 3, f = 0.62 + 0.38 * Math.min(1, j / 5); col[o] = col[o + 1] = col[o + 2] = f; bind[o] = i / (W - 1) * s.top.length * 0.09; bind[o + 1] = -j / (H - 1) * s.len; bind[o + 2] = 0; if (i < W - 1 && j < H - 1) { const a = j * W + i; ix.push(a, a + W, a + 1, a + 1, a + W, a + W + 1); } }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('bindPos', new THREE.BufferAttribute(bind, 3)); g.setIndex(ix);
+    this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true;
+  }
+  reset(): void { this.fresh = true; }
+  /** m: 매단 뼈가 처음 자세에서 옮겨 간 행렬 (전체 좌표) · scale: 몸 크기 · wind: 바람 */
+  step(m: THREE.Matrix4, scale: number, dt: number, t: number, hit: Capsule[], wind: THREE.Vector3): void {
+    const { C, R, p, q, rest } = this, n = C * R;
+    _a.fromArray(rest, 0).applyMatrix4(m); if (!this.fresh && Math.hypot(_a.x - p[0], _a.y - p[1], _a.z - p[2]) > 2.2 * scale) this.fresh = true;
+    if (this.fresh) { for (let i = 0; i < n; i++) { _a.fromArray(rest, i * 3).applyMatrix4(m); _a.toArray(p, i * 3); _a.toArray(q, i * 3); } this.fresh = false; }
+    const sub = 2, h = Math.min(0.034, dt) / sub, g = -9.8 * scale * 1.5, st = this.s.stiff ?? 0.16, wk = (this.s.wind ?? 1) * scale;
+    for (let z = 0; z < sub; z++) {
+      for (let c = 0; c < C; c++) { _a.fromArray(rest, c * 3).applyMatrix4(m); for (let i = 0; i < 3; i++) { const o = c * 3 + i, v = _a.getComponent(i); p[o] += (v - p[o]) * (z + 1) / sub; q[o] = p[o]; } }
+      for (let i = C; i < n; i++) {
+        const o = i * 3, r = Math.floor(i / C), c = i % C, damp = Math.pow(0.025, h), gust = Math.sin(t * 3.1 + c * 0.7 - r * 0.8) * 0.6 + Math.sin(t * 7.3 + c * 1.9 - r * 1.3) * 0.3;
+        _b.fromArray(rest, o).applyMatrix4(m);
+        for (let k = 0; k < 3; k++) { const v = (p[o + k] - q[o + k]) * damp; q[o + k] = p[o + k]; p[o + k] += v + ((k === 1 ? g : 0) + wind.getComponent(k) * wk * (1.4 + gust)) * h * h + (_b.getComponent(k) - p[o + k]) * st * (1 - r / R) * h * 14; }
+      }
+      for (let it = 0; it < 5; it++) {
+        for (let r = 0; r < R - 1; r++) for (let c = 0; c < C; c++) this.pull(r * C + c, (r + 1) * C + c, this.ver[r * C + c] * scale, r === 0);
+        for (let r = 1; r < R; r++) for (let c = 0; c < C - 1; c++) this.pull(r * C + c, r * C + c + 1, this.hor[r * (C - 1) + c] * scale, false);
+        for (let i = C; i < n; i++) { const o = i * 3; for (const w of hit) { _a.fromArray(p, o); _c.subVectors(w.b, w.a); const u = Math.min(1, Math.max(0, _d.subVectors(_a, w.a).dot(_c) / (_c.lengthSq() || 1))); _d.copy(w.a).addScaledVector(_c, u); _a.sub(_d); const l = _a.length(); if (l < w.r && l > 1e-5) { _a.multiplyScalar(w.r / l).add(_d); _a.toArray(p, o); } } }
+      }
+    }
+    this.draw();
+  }
+  private pull(a: number, b: number, L: number, pin: boolean): void {
+    const p = this.p, i = a * 3, j = b * 3, x = p[j] - p[i], y = p[j + 1] - p[i + 1], z = p[j + 2] - p[i + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6, k = (d - L) / d; if (!pin && d < L * 0.86) return; // 구겨지는 것은 어느 만큼 놔둔다
+    const f = pin ? 0 : 0.5, e = pin ? 1 : 0.5; p[i] += x * k * f; p[i + 1] += y * k * f; p[i + 2] += z * k * f; p[j] -= x * k * e; p[j + 1] -= y * k * e; p[j + 2] -= z * k * e;
+  }
+  /** 성근 점 사이를 부드러운 곡면으로 */
+  private draw(): void {
+    const { C, R, W, H, p } = this, P = this.mesh.geometry.attributes.position as THREE.BufferAttribute, N = this.mesh.geometry.attributes.normal as THREE.BufferAttribute, A = P.array as Float32Array, B = N.array as Float32Array;
+    const w = CUB, row = ROW.length < C * 3 * H ? (ROW = new Float32Array(C * 3 * H)) : ROW, cl = (x: number, m: number) => (x < 0 ? 0 : x > m ? m : x);
+    for (let j = 0; j < H; j++) { const r = Math.min(R - 2, Math.floor(j / UPX)), f = w[j - r * UPX]; for (let c = 0; c < C; c++) for (let k = 0; k < 3; k++) { let v = 0; for (let e = 0; e < 4; e++) v += f[e] * p[(cl(r - 1 + e, R - 1) * C + c) * 3 + k]; row[(j * C + c) * 3 + k] = v; } }
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const c = Math.min(C - 2, Math.floor(i / UPX)), f = w[i - c * UPX]; for (let k = 0; k < 3; k++) { let v = 0; for (let e = 0; e < 4; e++) v += f[e] * row[(j * C + cl(c - 1 + e, C - 1)) * 3 + k]; A[(j * W + i) * 3 + k] = v; } }
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const l = (j * W + Math.max(0, i - 1)) * 3, r = (j * W + Math.min(W - 1, i + 1)) * 3, u = (Math.max(0, j - 1) * W + i) * 3, d = (Math.min(H - 1, j + 1) * W + i) * 3; _a.set(A[r] - A[l], A[r + 1] - A[l + 1], A[r + 2] - A[l + 2]); _b.set(A[d] - A[u], A[d + 1] - A[u + 1], A[d + 2] - A[u + 2]); _c.crossVectors(_b, _a).normalize(); _c.toArray(B, (j * W + i) * 3); }
+    P.needsUpdate = N.needsUpdate = true;
+  }
+  dispose(): void { this.mesh.geometry.dispose(); }
+}
+let ROW = new Float32Array(0);
+/** 0 · ⅓ · ⅔ · 1 자리의 곡선 무게 */
+const CUB = [0, 1 / 3, 2 / 3, 1].map((t) => [(-t + 2 * t * t - t * t * t) / 2, (2 - 5 * t * t + 3 * t * t * t) / 2, (t + 4 * t * t - 3 * t * t * t) / 2, (-t * t + t * t * t) / 2]);

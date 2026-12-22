@@ -1219,6 +1219,8 @@ export class Battle3D {
   hidden = new Set<number>();
   /** 지도 1px 이 장면에서 차지하는 길이 */
   readonly unit = S;
+  /** 아레나: 스스로 움직이는 영웅 모형을 세울 무대 */
+  get world(): THREE.Scene { return this.scene; }
   /** 장면의 밝기·햇빛·하늘빛을 곱한다 (아레나가 한 번 부른다) */
   mood(exposure: number, sun: number, sky: number, fog: number): void { this.renderer.toneMappingExposure *= exposure; this.sun.intensity *= sun; this.sunK = this.sun.intensity; this.hemi.intensity *= sky; this.fog.density *= fog; }
   /** 땅의 높이 (장면 좌표) */

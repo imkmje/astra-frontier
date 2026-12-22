@@ -1159,7 +1159,7 @@ export class UnitLayer {
    * 굽기는 한 화면에 몇 ms 씩만 나눠서 한다 (영웅은 자세가 20개 넘어 한 번에 구우면 화면이 멈칫한다).
    */
   private animPool(kind: ModelKind, def: UnitDef, l: { variant: Variant; livery: Livery; sig: string }, f: number): Pool | null {
-    if (!blendOn) return null;
+    if (!blendOn || bodyMotion.set?.owns?.(def.id)) return null;
     const key = `${kind}:${l.variant}:${l.livery.id}:${l.sig}`;
     const g = this.anims.get(key);
     if (g === undefined) {
@@ -1281,6 +1281,7 @@ export class UnitLayer {
   }
   private frameOf0(kind: ModelKind, u: UnitState, def: UnitDef, t: number, k = 0): number {
     this.nb = -2; this.nc = undefined;
+    if (bodyMotion.set?.owns?.(def.id)) return -1;
     const mv = bodyMotion.set?.pick(u, this.now);
     if (mv) { this.nb = mv.b; this.nf = mv.f; this.nc = mv.clip; return mv.a; }
     // 4.47 칼을 휘두르는 순간(근접 베기)은 걷든 서든 휘두르는 자세
@@ -1580,6 +1581,10 @@ export class UnitLayer {
         const half = tpl.model.footprint * sc * 0.5;
         this.siege.add(X, Z, ground(X, Z), yaw, half, Math.max(0.25, tpl.model.height * sc * 0.22), sk);
       }
+      if (bodyMotion.set?.owns?.(def.id)) { // 아레나의 새 영웅 모형이 대신 선다
+        bodyMotion.set.place!(u, { x: X, y: ground(X, Z) + lift - sinkY, z: Z, yaw: byaw + lyaw, pitch, roll }, now, t);
+        const dr = this.deathRec(u, def, kind, pool, 1); dr.floor = ground(X, Z); dr.m[0].makeTranslation(X, y, Z); continue;
+      }
       _p.set(X - Math.cos(byaw) * recoil, y - sk * tpl.model.height * sc * 0.08, Z + Math.sin(byaw) * recoil);
       _q.setFromAxisAngle(UP, byaw + lyaw + (sway?.yaw ?? 0));
       if (pitch || roll) { _qt.setFromAxisAngle(FWD_AX, -pitch); _q.multiply(_qt); _qt.setFromAxisAngle(SIDE_AX, roll); _q.multiply(_qt); }
@@ -1609,7 +1614,7 @@ export class UnitLayer {
       pool.count++;
     }
     // 4.79 쓰러지는 유닛
-    for (const dr of this.deaths.values()) if (dr.at >= 0 && dr.seen !== stamp) this.drawDeath(dr, t);
+    for (const [uid, dr] of this.deaths) if (dr.at >= 0 && dr.seen !== stamp) { if (bodyMotion.set?.owns?.(dr.id)) bodyMotion.set.fallen!(uid, t - dr.at, dr.floor, now, t); else this.drawDeath(dr, t); }
     for (const p of this.pools.values()) p.end();
     for (const p of this.animList) p.end();
     this.cocoons.end();
@@ -1725,6 +1730,7 @@ export class UnitLayer {
 
   /** 유닛 머리 위 높이(m) — 체력 막대 자리 */
   topOf(u: UnitState, def: UnitDef): number {
+    if (bodyMotion.set?.owns?.(def.id)) return bodyMotion.set.tallOf!(def.id) * 1.12;
     const { kind, variant, livery, sig } = this.kindOf(def);
     const tpl = this.pool(kind, variant, livery, -1, sig).tpl;
     return tpl.base + (kind === 'soldier' ? 2.4 * unitLook.scale : tpl.model.height * this.scaleOf(u, def, tpl, kind) + 0.6);

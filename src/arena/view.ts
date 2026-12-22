@@ -11,6 +11,8 @@ import { Scenery } from './scenery';
 import { Grass } from './grass';
 import { ARENA_MISSION, BASE_BREAKS, BUSHES, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
 import { armMotions } from './motions';
+import { loadRig } from './hero/rig';
+import { Troupe } from './hero/troupe';
 import { cue, playCues } from './audio';
 import { STEP, THEME, stepArena, towersLeft } from './sim';
 import { autoAim, bodyOf, canCast, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, stunned, unitOf, type ArenaState } from './rules';
@@ -47,6 +49,7 @@ export class ArenaView {
   private works: Array<{ uid: number; model: Citadel; max: number; cd?: number }> = [];
   private grass: Grass[] = [];
   private scene: Scenery | null = null;
+  private troupe: Troupe | null = null;
   private hud = 0;
   private endAt = -1;
 
@@ -57,7 +60,9 @@ export class ArenaView {
   async start(alive: () => boolean): Promise<void> {
     const gfx = loadGfx();
     const { Battle3D } = await import('../render3d/battle3d');
-    armMotions();
+    // 뼈대를 못 읽으면 예전 모형으로 그린다
+    try { const t = new Troupe(await loadRig(), gfx === 'saver' ? 0.62 : 1); t.stunned = (u) => stunned(this.a, u); t.tintOf = (u) => (u.side === 'player' ? 0x58b7ff : 0xff5a3c); await t.ready(this.a.heroes.map((h) => h.def.unitId)); this.troupe = t; } catch (e) { console.warn('[아레나] 새 영웅 모형을 못 읽음', e); }
+    armMotions(this.troupe?.hooks);
     const b3 = await Battle3D.create(ARENA_MISSION, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal');
     if (!alive()) { b3.dispose(); return; }
     this.b3d = b3;
@@ -65,6 +70,7 @@ export class ArenaView {
       const model = new Citadel(u.side, kindOf(this.a, u) === 'core' ? 'base' : 'tower', this.a.info.get(u.uid)?.tier === 2);
       this.works.push({ uid: u.uid, model, max: u.stats.maxHp }); b3.stand(model.root, u.pos.x, u.pos.y);
     }
+    this.troupe?.enter(b3.world, this.a.heroes.map((h) => bodyOf(this.a, h)).filter((u): u is UnitState => !!u));
     b3.mood(1.16, 1.12, 1.25, 0.6);
     this.scene = new Scenery(b3); b3.stand(this.scene.root, 0, 0); this.scene.root.position.set(0, 0, 0);
     for (const g of BUSHES) { const m = new Grass(g, b3.unit); this.grass.push(m); b3.stand(m.root, g.x, g.y); }
@@ -95,7 +101,7 @@ export class ArenaView {
     this.raf = requestAnimationFrame(frame);
   }
 
-  stop(): void { cancelAnimationFrame(this.raf); for (const w of this.works) w.model.dispose(); for (const g of this.grass) g.dispose(); this.scene?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
+  stop(): void { cancelAnimationFrame(this.raf); this.troupe?.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.grass) g.dispose(); this.scene?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }
 
   resize(): void {
@@ -198,7 +204,7 @@ export class ArenaView {
       // 포탑은 따로 세운 모형이 대신하므로 병력 그림에서는 뺀다. 우리 편이 못 보는 적도 그리지 않는다
       const all = b.units, hid = this.b3d?.hidden; hid?.clear();
       b.units = all.filter((u) => { if (kindOf(a, u) === 'tower') return false; if (seen(a, 'player', u)) return true; hid?.add(u.uid); return false; });
-      try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); } finally { b.units = all; }
+      try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); this.troupe?.sweep(this.real); } finally { b.units = all; }
       this.draw();
       this.fails = 0;
     } catch (e) {

@@ -206,6 +206,6 @@ export function gaitOf(u: UnitState, t: number, yaw: number, top: number): { pit
 }
 
 /** 아레나를 열 때 한 번 켠다 */
-export function armMotions(): void {
-  bodyMotion.set = { poses: (id) => LIST.get(id)?.poses, pick: pickMotion, gait: gaitOf, death: pickDeath, deathSec: 2.1, blendSec: 0.2, build };
+export function armMotions(more: Partial<NonNullable<typeof bodyMotion.set>> = {}): void {
+  bodyMotion.set = { poses: (id) => LIST.get(id)?.poses, pick: pickMotion, gait: gaitOf, death: pickDeath, deathSec: 2.1, blendSec: 0.2, build, ...more };
 }

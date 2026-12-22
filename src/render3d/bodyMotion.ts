@@ -37,6 +37,14 @@ export interface MotionSet {
   death(defId: string, p: number): { a: number; b: number; f: number } | null;
   deathSec: number; blendSec: number;
   build(defId: string): Build;
+  /** 스스로 움직이는 새 모형이 대신 그리는 병종인가 */
+  owns?(defId: string): boolean;
+  /** 그 모형의 화면 속 키(m) */
+  tallOf?(defId: string): number;
+  /** 그 모형을 이 자리에 세운다. y: 발밑 높이 */
+  place?(u: UnitState, at: { x: number; y: number; z: number; yaw: number; pitch: number; roll: number }, now: number, t: number): void;
+  /** 쓰러진 뒤 sec 초 (발밑 높이 floor) */
+  fallen?(uid: number, sec: number, floor: number, now: number, t: number): void;
 }
 export const POSE_FRAME = 400;
 export const bodyMotion: { set: MotionSet | null } = { set: null };
