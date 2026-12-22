@@ -45,6 +45,7 @@ import { loadHumans } from './humanKit';
 import { loadShips } from './shipKit';
 import { loadTurrets } from './turretKit';
 import { FX } from '../mockup/fx';
+import { CELL } from './puffs';
 import * as M from '../mockup/models';
 import { spawnUnit } from '../engine/spawn';
 import { prewarmList } from './prewarmList';
@@ -181,7 +182,7 @@ export class Battle3D {
   private gates: Array<{ g: THREE.Group; ring: THREE.Mesh; film: THREE.Mesh }> = [];
   // 묵직한 폭발: 땅에 퍼지는 충격파 고리, 잔해에 남는 불길
   private waves: Array<{ m: THREE.Mesh; t: number; dur: number; r: number }> = [];
-  private wrecks: Array<{ p: THREE.Vector3; left: number; k: number }> = [];
+  private wrecks: Array<{ p: THREE.Vector3; left: number; k: number; /** 불 없이 연기만 */ cold?: boolean }> = [];
   /** 파편 조각: 기체가 터지면 튀어 올랐다 땅에 튕기며 떨어진다 */
   private chunks: THREE.InstancedMesh | null = null;
   private chunkSt: Array<{ x: number; y: number; z: number; vx: number; vy: number; vz: number; rx: number; ry: number; s: number; life: number }> = [];
@@ -337,6 +338,7 @@ export class Battle3D {
     b.scene.environment = pmrem.fromEquirectangular(hdr).texture; b.scene.environmentIntensity = b.bio.env * b.L.env;
     hdr.dispose(); pmrem.dispose();
     b.scene.add(buildTerrainMesh(hf, tex, b.decalU, { ...b.bio, tint: b.bio.tint.map((v, i) => v * b.L.groundBright * (b.bio.tex ? 1 : b.L.tint[i])) as [number, number, number] }, b.L.groundSat, b.L.bump, b.L.towers && !b.bio.tex ? 0.85 : 0));
+    { const m = Math.min(0.62, Math.max(0.2, tex.mean[0] * 1.5)), t = b.bio.tint, top = Math.max(...t); b.fx.soil.setRGB(m * (t[0] / top), m * (t[1] / top) * 0.94, m * (t[2] / top) * 0.82); }
     const from = b.scene.children.length;
     if (rich) {
       b.dress = new FieldDress(bio.dress!, mission, hf, tex.diff[1], DRESS_AMOUNT[quality], tex.mean[1]);
@@ -1003,6 +1005,7 @@ export class Battle3D {
     const half = Math.ceil(W * 0.85 / 10) * 10;
     const sd = this.bio.sun.dir;
     this.sun.position.set(tx + sd[0], sd[1] + d * 0.1, tz + sd[2]);
+    this.fx.setSun(this.tmpA.set(sd[0], sd[1], sd[2]));
     this.sun.target.position.set(tx, 0, tz);
     if (half !== this.shadowHalf) {
       this.shadowHalf = half;
@@ -1208,8 +1211,8 @@ export class Battle3D {
   /** 장면 좌표에 연기·불꽃·불티 하나 */
   puff(kind: 'smoke' | 'fire' | 'spark', x: number, y: number, z: number, k: number): void {
     const r = () => Math.random() - 0.5;
-    if (kind === 'smoke') this.fx.smoke.add({ x, y, z, vx: r() * 1.6, vy: 2.4 + Math.random() * 1.6, vz: r() * 1.6, drag: 0.5, rise: 0.6, life: 1.8 + Math.random(), s0: 1.6 * k, s1: 5.5 * k, r: 0.2, g: 0.18, b: 0.18, a: 0.6 });
-    else if (kind === 'fire') this.fx.glow.add({ x, y, z, vx: r(), vy: 3 + Math.random() * 2, vz: r(), drag: 1.2, life: 0.5 + Math.random() * 0.4, s0: 2.6 * k, s1: 0.8 * k, r: 1, g: 0.5, b: 0.16, a: 0.9 });
+    if (kind === 'smoke') this.fx.smoke.add({ x, y, z, vx: r() * 1.6, vy: 2.4 + Math.random() * 1.6, vz: r() * 1.6, drag: 0.5, rise: 0.6, life: 1.8 + Math.random(), s0: 1.6 * k, s1: 5.5 * k, r: 0.2, g: 0.18, b: 0.18, a: 0.7, heat: 0.4 });
+    else if (kind === 'fire') this.fx.glow.add({ x, y, z, vx: r(), vy: 3 + Math.random() * 2, vz: r(), drag: 1.2, life: 0.5 + Math.random() * 0.4, cell: CELL.tongue + Math.floor(Math.random() * CELL.tongues), heat: 1, rot: r() * 0.6, spin: 0, s0: 2.4 * k, s1: 3.4 * k, r: 1, g: 0.44, b: 0.12, a: 0.95 });
     else this.fx.glow.add({ x, y, z, vx: r() * 16, vy: 3 + Math.random() * 7, vz: r() * 16, drag: 1.4, life: 0.7 + Math.random() * 0.5, s0: 0.8 * k, s1: 0.2, r: 1, g: 0.8, b: 0.45, a: 1.2 });
   }
 
@@ -1261,6 +1264,8 @@ export class Battle3D {
     }
     if (size > 1.1) this.kick = Math.min(1, this.kick + (size - 0.9) * 0.45);
     if (wreck) { this.wrecks.push({ p: p.clone().setY(this.hf.at(p.x, p.z) + 0.4), left: 3 + size * 2, k: Math.min(1.4, 0.5 + size * 0.5) }); if (this.wrecks.length > 14) this.wrecks.shift(); }
+    // 5.78 큰 포탄이 떨어진 자리에는 연기가 잠시 피어오른다
+    else if (size > 0.7) { this.wrecks.push({ p: p.clone(), left: 1.5 + size * 1.5, k: Math.min(1, size * 0.8), cold: true }); if (this.wrecks.length > 14) this.wrecks.shift(); }
   }
 
   private updateChunks(dt: number): void {
@@ -1297,7 +1302,8 @@ export class Battle3D {
     for (let i = this.wrecks.length - 1; i >= 0; i--) {
       const r = this.wrecks[i]; r.left -= dt;
       if (r.left <= 0) { this.wrecks.splice(i, 1); continue; }
-      this.fx.fire(r.p, dt, r.k * Math.min(1, r.left / 1.5));
+      const k = r.k * Math.min(1, r.left / 1.5);
+      if (r.cold) this.fx.smolder(r.p, dt, k); else this.fx.fire(r.p, dt, k);
     }
   }
 

@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.78.0',
+    date: '2026-12-22',
+    kind: 'minor',
+    title: '연기와 불',
+    changes: [
+      { category: '변경', text: '연기를 새로 그렸습니다. 둥근 얼룩 대신 뭉게뭉게한 덩어리로 피어오르고, 햇빛 받는 쪽은 밝고 반대쪽은 어둡습니다. 사라질 때는 가장자리부터 뜯겨 흩어집니다.' },
+      { category: '변경', text: '폭발은 불덩이에서 속이 붉은 검은 연기로, 다시 식은 연기로 이어집니다. 땅에서는 그 전장의 흙빛을 띤 먼지가 낮게 퍼지고, 큰 포탄이 떨어진 자리에는 연기가 잠시 남습니다.' },
+      { category: '변경', text: '불타는 잔해의 불길이 위로 핥아 오르는 불꽃 모양이 되고, 불티가 날립니다.' },
+      { category: '기술', text: '겹쳐 그리는 연기 장수를 줄여, 큰 폭발이 이어질 때 연기와 불을 그리는 부담이 이전의 약 57%로 낮아졌습니다.' },
+    ],
+  },
+  {
     version: '5.77.0',
     date: '2026-12-22',
     kind: 'minor',
