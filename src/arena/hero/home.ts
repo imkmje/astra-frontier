@@ -491,7 +491,7 @@ export const HOMES: Record<string, Home> = {
   /* 헬리아: 발밑에 해시계가 새겨지고 하늘에서 볕기둥이 내려온다. 커진 해살 고리 아래에서 발끝부터 빛이 되어 올라간다 (몸이 사라지는 것은 helia.ts 의 dawn) */
   hel_hero: {
     act: heliaHome,
-    body: (t) => ({ melt: S(4.75, 5, t) }),
+    body: (t) => ({ melt: S(4.7, 4.95, t) }),
     build: (g) => {
       const dial = kid(g, [0, Y * 1.5, 0]), pool = mesh(g, pond(0.72), fading(light(0xffa43a, 0.42)), [0, Y, 0]), hand = kid(dial), ticks = kid(dial); mesh(dial, flat(0.7, 0.688, 64), light(0xffb850, 0.9, 1.7)); mesh(dial, flat(0.52, 0.514, 64), light(0xffc870, 0.7, 1.5));
       for (let i = 0; i < 24; i++) { const L = i % 6 === 0 ? 0.2 : i % 2 ? 0.05 : 0.1; mesh(ticks, new THREE.CircleGeometry(L / 2, 3).rotateZ(PI / 2).scale(i % 6 === 0 ? 0.2 : 0.16, 1, 1).rotateX(-PI / 2).translate(0, 0, -0.72 - L / 2), light(0xffb347, 0.85, 1.7), [0, 0, 0], [0, i / 24 * PI * 2, 0]); }

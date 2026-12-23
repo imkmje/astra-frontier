@@ -404,10 +404,10 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   oyeon: {
     key: 'oyeon', unitId: 'oy_hero', born: { style: 'tracer', speed: 0 }, name: '오연', role: '종지기', cls: 'controller', color: '#c8b27a',
     blurb: '장례 종을 놓지 못한 넋. 종소리를 들은 적은 등을 돌려 달아납니다. 「종지기의 곡」: 공포에 질렸거나 겁먹은 적에게 주는 피해가 15% 늘어납니다. 공포가 풀린 적은 4초 동안 겁먹습니다.',
-    melee: false, hp: 1075, hpUp: 112, atk: 60, atkUp: 5.3, armor: 31, armorUp: 3.7, speed: 118, range: 170, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1140, hpUp: 120, atk: 63, atkUp: 5.7, armor: 32, armorUp: 3.8, speed: 118, range: 175, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
     skills: [
-      { id: 'dirge', use: 'hold', icon: 'oy_toll', name: '조종', desc: '0.35초 뒤 고른 자리에 조종(弔鐘)이 한 번 울려 피해를 주고, 적을 1초 동안 공포에 질리게 합니다. 공포에 질린 적은 공격도 스킬도 못 하고 소리에서 달아납니다.', aim: 'point', range: 320, size: 105, cd: 11, dmg: 92 },
-      { id: 'knell', use: 'plant', icon: 'mech_oyeon', name: '흐느끼는 종', desc: '고른 자리에 종을 하나 세웁니다. 1초 뒤 울려 둘레의 적에게 피해를 주고 1.2초 동안 공포에 질리게 합니다. 종은 10초 동안 남고, 한 번 울린 뒤에는 종 둘레에서 쓰거나 그 둘레를 겨눈 「조종」에 맞춰 곧바로 다시 울립니다. 같은 적은 2초에 한 번만 놀랍니다.', aim: 'point', range: 260, size: 120, cd: 16, dmg: 60 },
+      { id: 'dirge', use: 'hold', icon: 'oy_toll', name: '조종', desc: '0.35초 뒤 고른 자리에 조종(弔鐘)이 한 번 울려 피해를 주고, 적을 1초 동안 공포에 질리게 합니다. 공포에 질린 적은 공격도 스킬도 못 하고 소리에서 달아납니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 105 },
+      { id: 'knell', use: 'plant', icon: 'mech_oyeon', name: '흐느끼는 종', desc: '고른 자리에 종을 하나 세웁니다. 1초 뒤 울려 둘레의 적에게 피해를 주고 1.2초 동안 공포에 질리게 합니다. 종은 10초 동안 남고, 한 번 울린 뒤에는 종 둘레에서 쓰거나 그 둘레를 겨눈 「조종」에 맞춰 곧바로 다시 울립니다. 같은 적은 2초에 한 번만 놀랍니다.', aim: 'point', range: 260, size: 125, cd: 15, dmg: 80 },
       { id: 'farewell', use: 'aid', icon: 'oy_farewell', name: '마지막 배웅', desc: '남은 체력의 비율이 가장 낮은 곁의 우리 영웅(자신 포함)이 1.8초 동안 쓰러지지 않습니다. 끝나면 잃은 체력의 15%를 되찾습니다.', aim: 'self', range: 360, size: 360, cd: 20, dmg: 0 },
       { id: 'hundred', use: 'mass', icon: 'ult_oyeon', name: '백 번의 종소리', desc: '커다란 넋의 종이 떠올라 오연을 따라다니며 4초 동안 일곱 번 울립니다. 울릴 때마다 둘레의 적이 다치고, 첫 울림에는 1.4초 동안 공포에 질립니다. 한 번이라도 맞은 적은 마지막 울림 2초 뒤까지 받는 피해가 15% 늘어납니다.', aim: 'self', range: 330, size: 330, cd: 84, dmg: 45, hits: 7 },
     ],
@@ -417,18 +417,18 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     blurb: '궤도 거울로 항성 빛을 모읍니다. 싸울 자리를 먼저 정해 놓고 싸웁니다. 「광휘」: 6초 동안 맞지 않으면 최대 체력 10%만큼의 빛 보호막이 생깁니다. 깎인 보호막도 다시 6초 동안 맞지 않아야 찹니다.',
     melee: false, hp: 850, hpUp: 88, atk: 60, atkUp: 5.8, armor: 22, armorUp: 2.9, speed: 118, range: 215, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'sunray', icon: 'hel_flare', name: '태양 플레어', desc: '0.7초 뒤 고른 자리에 항성 빛이 내리꽂힙니다. 한가운데(반지름의 40%)에서 맞은 적은 1.35배로 다칩니다.', aim: 'point', range: 380, size: 100, cd: 7, dmg: 130 },
+      { id: 'sunray', icon: 'hel_flare', name: '태양 플레어', desc: '0.7초 뒤 고른 자리에 항성 빛이 내리꽂힙니다. 한가운데(반지름의 40%)에서 맞은 적은 1.35배로 다칩니다.', aim: 'point', range: 380, size: 100, cd: 7.5, dmg: 120 },
       { id: 'lens', use: 'plant', icon: 'mech_helia', name: '집광 렌즈', desc: '고른 자리를 7초 동안 비춥니다. 빛의 원 안에 선 우리 영웅은 공격력이 18% 늡니다. 헬리아가 안에 서 있으면 모든 스킬의 사거리도 15% 늘어납니다.', aim: 'point', range: 280, size: 150, cd: 14, dmg: 0 },
-      { id: 'focus', icon: 'hel_focus', name: '집광 광선', desc: '고른 방향으로 1.8초 동안 긴 광선을 쏩니다. 쏘는 동안 움직이거나 다른 스킬을 쓰지 못하고, 묶이거나 공포에 질리면 끊깁니다. 광선은 노린 적을 따라 천천히 돌며, 조이스틱을 밀면 그쪽으로 돕니다.', aim: 'dir', range: 480, size: 48, cd: 12, dmg: 34, hits: 9 },
+      { id: 'focus', icon: 'hel_focus', name: '집광 광선', desc: '고른 방향으로 1.8초 동안 긴 광선을 쏩니다. 쏘는 동안 움직이거나 다른 스킬을 쓰지 못하고, 묶이거나 공포에 질리면 끊깁니다. 광선은 노린 적을 따라 천천히 돌며, 조이스틱을 밀면 그쪽으로 돕니다.', aim: 'dir', range: 480, size: 48, cd: 12, dmg: 31, hits: 9 },
       { id: 'sun', use: 'mass', icon: 'ult_helia', name: '인공 태양', desc: '고른 곳 하늘에 작은 태양이 떠 4초 동안 아래를 불태우고, 끝날 때 크게 터져 불태우는 피해의 세 배를 한꺼번에 줍니다.', aim: 'point', range: 520, size: 200, cd: 82, dmg: 45, hits: 8 },
     ],
   },
   selin: {
     key: 'selin', unitId: 'sel_hero', born: { style: 'tracer', speed: 0 }, name: '셀린', role: '공생 학자', cls: 'vanguard', color: '#c58cff',
     blurb: '몸에 깃든 군체와 함께 싸우는 생물학자. 싸울수록 변이해 강해집니다. 「재생 조직」: 1초에 최대 체력의 0.6%씩 아뭅니다. 곁(280)에서 병사가 쓰러지면 생체량 1, 영웅이 쓰러지면 4를 얻고, 10이 차면 8초 동안 「변이」가 켜져 몸이 커지고 공격력이 15% 늡니다.',
-    melee: true, hp: 1160, hpUp: 122, atk: 73, atkUp: 6.6, armor: 33, armorUp: 3.8, speed: 125, range: 78, atkCd: 0.9, lifesteal: 0, splash: 0, body: 11,
+    melee: true, hp: 1240, hpUp: 130, atk: 78, atkUp: 7.1, armor: 35, armorUp: 4, speed: 125, range: 78, atkCd: 0.9, lifesteal: 0, splash: 0, body: 11,
     skills: [
-      { id: 'sporecloud', icon: 'sel_sporeCloud', name: '포자 구름', desc: '포자 꼬투리를 던집니다. 0.8초 뒤 떨어진 자리에 독성 포자가 4초 동안 퍼져, 안의 적은 거듭 다치고 25% 느려집니다.', aim: 'point', range: 300, size: 110, cd: 9, dmg: 28, hits: 8 },
+      { id: 'sporecloud', icon: 'sel_sporeCloud', name: '포자 구름', desc: '포자 꼬투리를 던집니다. 0.8초 뒤 떨어진 자리에 독성 포자가 4초 동안 퍼져, 안의 적은 거듭 다치고 25% 느려집니다.', aim: 'point', range: 300, size: 110, cd: 9, dmg: 32, hits: 8 },
       { id: 'swarmlings', use: 'plant', icon: 'sel_swarm', name: '군체 소집', desc: '고른 자리의 땅속에서 새끼 군체충 셋이 솟아올라 둘레의 적을 다치게 하고 8초 동안 함께 싸웁니다. 여섯 마리까지 부릴 수 있습니다.', aim: 'point', range: 260, size: 80, cd: 15, dmg: 55 },
       { id: 'frenzy', use: 'buff', icon: 'sel_frenzy', name: '광란', desc: '5초 동안 공격 속도가 35%, 이동 속도가 20% 빨라집니다. 「변이」나 「대변이」가 켜져 있으면 준 피해의 12%만큼 체력을 되찾습니다(병사와 괴수에게서는 그 60%).', aim: 'self', range: 200, size: 60, cd: 13, dmg: 0 },
       { id: 'mutate', use: 'close', icon: 'ult_selin', name: '대변이', desc: '1초 동안 고치에 싸여 움직이지 못하는 대신 받는 피해가 70% 줄고, 큰 몸으로 깨어나며 둘레에 포자를 터뜨려 피해를 줍니다. 깨어난 뒤 12초 동안 최대 체력이 30%, 공격력이 25% 늡니다.', aim: 'self', range: 200, size: 200, cd: 86, dmg: 160 },
