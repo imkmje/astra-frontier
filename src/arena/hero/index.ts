@@ -45,7 +45,7 @@ import { morgan, morganMoves, morganShape } from './morgan';
 import { arche, archeMoves, archeShape } from './arche';
 import { echo, echoMoves, echoShape } from './echo';
 import { evan, evanMoves, evanShape } from './evan';
-import { grit, gritMoves } from './grit';
+import { grit, gritMoves, gritShape } from './grit';
 import { marta, martaMoves, martaShape } from './marta';
 import { volkova, volkovaMoves, volkovaShape } from './volkova';
 import { veil, veilMoves, veilShape } from './veil';
@@ -199,7 +199,7 @@ export const DESIGNS: Record<string, Design> = {
     shape: evanShape, hands: { r: 0.02, l: 0.024 }, stand: { calm: 'idle' } },
   // 그리트: 어깨가 아주 넓고 목이 짧은 정비공. 주황색 고철 갑옷을 껴입고 큰 렌치를 두 손으로 쓴다
   agrt_hero: { frame: {}, build: grit, moves: gritMoves, tall: 10.2,
-    shape: { clavicle: [1.24, 1.16], neck_01: [0.8, 1.2], pelvis: [0.98, 1.16], spine_01: [0.95, 1.26], spine_02: [0.97, 1.28], spine_03: [0.98, 1.28, 1.2], upperarm: [0.98, 1.24], lowerarm: [0.98, 1.24], hand: [1.12, 1.18], thigh: [0.93, 1.18], calf: [0.94, 1.18], foot: [1.06, 1.14], Head: [1, 1.02] }, hands: { r: 0.024, l: 0.024 }, stand: { calm: 'idle' } },
+    shape: gritShape, hands: { r: 0.024, l: 0.024 }, stand: { calm: 'idle' } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];

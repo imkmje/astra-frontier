@@ -26,7 +26,7 @@ import { morganHome, sentryTurret } from './morgan';
 import { archeHome, cradle } from './arche';
 import { echoHome, soul } from './echo';
 import { crystal, evanHome } from './evan';
-import { gritHome } from './grit';
+import { gritHome, scrapGiant, scrapHeap } from './grit';
 import { bulkhead, martaHome } from './marta';
 import { volkovaHome } from './volkova';
 import { phaseGate, veilHome } from './veil';
@@ -658,7 +658,9 @@ export const HOMES: Record<string, Home> = {
   agrt_hero: {
     act: gritHome,
     body: (t) => ({ melt: S(4.45, 4.9, t) }),
-    build: () => () => {},
+    build: (g) => { // 둘레에 고철 더미가 떨어지고, 등 뒤에서 고철이 뭉쳐 거인으로 일어선다. 거인이 그를 덮으며 무너지면 자리가 빈다
+      const N = 6, H = Array.from({ length: N }, (_, i) => { const h = scrapHeap(0xff9a3c, 0.62), a = i / N * PI * 2 + 0.5; h.root.position.set(Math.sin(a) * 0.62, 0, Math.cos(a) * 0.62); h.root.rotation.y = i * 1.7; g.add(h.root); return h; }), big = scrapGiant(0xff9a3c, 0.42); big.root.position.set(0, 0, -0.42); g.add(big.root); g.addEventListener('removed', () => { for (const h of [...H, big]) h.dispose(); });
+      return (t, B) => { H.forEach((h, i) => h.update(t + i, S(0.4 + i * 0.16, 1.0 + i * 0.16, t), S(1.9 + i * 0.14, 2.6 + i * 0.14, t))); const u = S(1.7, 4.0, t); big.root.position.z = -0.42 + 0.34 * S(4.1, 4.6, t); big.update(t, u < 1 ? (t - 1.7) / 2.3 : 1, 0, 0, Math.max(0, (t - 4.4) / 0.95)); for (let i = 0; i < N; i++) if (B.hit(0.85 + i * 0.16)) B.puff('spark', [Math.sin(i / N * PI * 2 + 0.5) * 0.62, 0.06, Math.cos(i / N * PI * 2 + 0.5) * 0.62], 0.6); if (t > 2 && t < 3.9 && B.tick(6)) B.puff('spark', [(rnd(t * 31) - 0.5) * 0.7, 0.3 + 0.9 * rnd(t * 17), -0.4], 0.6); if (B.hit(4.65)) for (let i = 0; i < 6; i++) B.puff('smoke', [Math.cos(i * 1.05) * 0.4, 0.08, Math.sin(i * 1.05) * 0.4], 0.8); }; },
   },
 };
 
