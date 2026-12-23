@@ -12,6 +12,7 @@
  *                  자기력선은 바깥으로 흘렀다가 흩어지고, 쇳가루가 사방으로 튄다. (엔진 섬광은 시작할 때라 겹치지 않는다)
  * 공용 바닥 원(strikeShow)은 skillVfx 에서 끄고, 범위 테두리는 여기서 옅게 그린다.
  */
+import { drapeFlat } from '../drape';
 import * as THREE from 'three';
 import type { BattleState } from '../../engine/types';
 import { K, S, clamp01, easeOut, glowMat } from '../skillVfx';
@@ -59,7 +60,7 @@ class Slot {
     this.edge = new THREE.Mesh(sh.thin, glowMat(GOLD));
     this.inA = new THREE.Mesh(sh.thin, glowMat(NRED));
     this.inB = new THREE.Mesh(sh.thin, glowMat(SBLUE));
-    this.shock1 = new THREE.Mesh(sh.ring, glowMat(WHITE));
+    this.shock1 = new THREE.Mesh(sh.ring, glowMat(WHITE, sh.halo));
     this.shock2 = new THREE.Mesh(sh.thin, glowMat(GOLD));
     this.shockN = new THREE.Mesh(sh.thin, glowMat(NRED));
     this.shockS = new THREE.Mesh(sh.thin, glowMat(SBLUE));
@@ -251,7 +252,7 @@ export class MagnaUlt implements UltVfx {
     this.kick += 0.6;
   }
 
-  private newSlot(): Slot { const s = new Slot(); this.slots.push(s); this.group.add(s.root); return s; }
+  private newSlot(): Slot { const s = new Slot(); this.slots.push(s); drapeFlat(s.root); this.group.add(s.root); return s; }
   private part(): CParts {
     if (!this.parts) { this.parts = new CParts(new THREE.OctahedronGeometry(1, 0).scale(0.3, 1, 0.3), 260); this.group.add(this.parts.mesh); }
     return this.parts;

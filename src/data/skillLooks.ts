@@ -3,11 +3,12 @@
  *  · flame 불(이그나·브란 분사)   · water 물(마렌)          · ice 얼음(서리족)
  *  · rift 위상(공간 균열·시간)     · solar 항성(햇빛·흑점)   · echo 잔향(소리·넋)
  *  · spore 공생(포자·점액)         · scrap 고철(잡동사니·자기) · tech 기계(레이저·포격·전자)
+ *  · quake 땅(발을 구르거나 땅을 울린다: 하늘에서 떨어지는 것이 없다, 5.90)
  * 화면(3D 연출·바닥 그림)만 쓰고, 규칙은 바꾸지 않는다.
  */
 import { commanders } from './registry';
 
-export type SkillLook = 'flame' | 'water' | 'ice' | 'rift' | 'solar' | 'echo' | 'spore' | 'scrap' | 'tech';
+export type SkillLook = 'flame' | 'water' | 'ice' | 'rift' | 'solar' | 'echo' | 'spore' | 'scrap' | 'tech' | 'quake';
 
 const BY_COMMANDER: Record<string, SkillLook> = {
   valkyrie07: 'tech', ironclad: 'tech', logan: 'tech', seraph: 'tech', morgan: 'tech', lennox: 'tech', aster: 'tech', volkova: 'tech', marta: 'tech',
@@ -24,6 +25,7 @@ const BY_COMMANDER: Record<string, SkillLook> = {
 const BY_SKILL: Record<string, SkillLook> = {
   brn_furnace: 'flame', brn_deputyFurnace: 'flame',
   ast_repair: 'tech',
+  zrk_stomp: 'quake', zrk_deputyStomp: 'quake', odr_quake: 'quake', odr_deputyQuake: 'quake', brn_stomp: 'quake',
 };
 
 let prefix: Map<string, string> | null = null;

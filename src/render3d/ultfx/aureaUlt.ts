@@ -11,6 +11,7 @@
  *
  * 성능: 천칭은 쓰는 쪽(player/allyAI)마다 하나를 만들어 두고 돌려 쓴다. 빛줄기·칼날은 미리 만든 칸(24)을 돌려 쓴다.
  */
+import { drapeFlat } from '../drape';
 import * as THREE from 'three';
 import type { BattleState, UnitState } from '../../engine/types';
 import { SCALES_LIGHT } from '../../engine/aurea';
@@ -291,7 +292,7 @@ class Bolt {
     this.blade = new THREE.Mesh(G().vflat, new THREE.MeshBasicMaterial({ color: GOLD_DEEP, map: t.blade, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }));
     this.blade2 = new THREE.Mesh(G().vflat, glowMat(WHITE, t.blade));
     this.blade2.position.z = 0.05;
-    this.ring = new THREE.Mesh(sh.ring, glowMat(GOLD));
+    this.ring = new THREE.Mesh(sh.ring, glowMat(GOLD, sh.halo));
     this.ring2 = new THREE.Mesh(sh.thin, glowMat(GOLD));
     this.floor = new THREE.Mesh(sh.disc, glowMat(GOLD, sh.soft));
     onTop(this.ring, this.ring2, this.floor);
@@ -347,7 +348,7 @@ class Wave {
   private w1: THREE.Mesh; private w2: THREE.Mesh;
   constructor() {
     const sh = S();
-    this.w1 = new THREE.Mesh(sh.ring, glowMat(WHITE));
+    this.w1 = new THREE.Mesh(sh.ring, glowMat(WHITE, sh.halo));
     this.w2 = new THREE.Mesh(sh.thin, glowMat(GOLD));
     onTop(this.w1, this.w2);
     this.root.add(this.w1, this.w2);
@@ -426,7 +427,7 @@ export class AureaUlt implements UltVfx {
     for (const m of matsOf(this.group)) m.dispose();
   }
 
-  private newRig(): Scales { const r = new Scales(); this.rigs.push(r); this.group.add(r.root); return r; }
+  private newRig(): Scales { const r = new Scales(); this.rigs.push(r); drapeFlat(r.root); this.group.add(r.root); return r; }
   private part(): CParts {
     if (!this.parts) { this.parts = new CParts(G().mote, 220); this.group.add(this.parts.mesh); }
     return this.parts;
@@ -504,6 +505,6 @@ export class AureaUlt implements UltVfx {
     w.start(rig.x, rig.gy, rig.z);
     this.kick += n ? 0.55 : 0.2;
   }
-  private newBolt(): Bolt { const b = new Bolt(); this.bolts.push(b); this.group.add(b.root); return b; }
-  private newWave(): Wave { const w = new Wave(); this.waves.push(w); this.group.add(w.root); return w; }
+  private newBolt(): Bolt { const b = new Bolt(); this.bolts.push(b); drapeFlat(b.root); this.group.add(b.root); return b; }
+  private newWave(): Wave { const w = new Wave(); this.waves.push(w); drapeFlat(w.root); this.group.add(w.root); return w; }
 }

@@ -22,6 +22,7 @@ import { thumpOf } from './heavyHit';
 import { UnitLayer, diveOffset, unitLook } from './units3d';
 import { HeroAuraLayer } from './heroAura';
 import { makeThumbs } from './thumbs';
+import { drapeFlat, setDrapeGround } from './drape';
 import { DiveVfx, FireVfx, ShipVfx, SkillVfx, WaterVfx } from './skillVfx';
 import { MechVfx, PileVfx } from './mechVfx';
 import { EGG_HATCH } from '../engine/archeDoc';
@@ -46,6 +47,7 @@ import { loadHumans } from './humanKit';
 import { loadShips } from './shipKit';
 import { loadTurrets } from './turretKit';
 import { FX } from '../mockup/fx';
+import { ShockRing } from './shockRing';
 import { CELL } from './puffs';
 import * as M from '../mockup/models';
 import { spawnUnit } from '../engine/spawn';
@@ -186,7 +188,7 @@ export class Battle3D {
   /** 위상 관문 (3.5): 서 있는 고리 + 안쪽 물빛 막 */
   private gates: Array<{ g: THREE.Group; ring: THREE.Mesh; film: THREE.Mesh }> = [];
   // 묵직한 폭발: 땅에 퍼지는 충격파 고리, 잔해에 남는 불길
-  private waves: Array<{ m: THREE.Mesh; t: number; dur: number; r: number }> = [];
+  private waves: ShockRing[] = [];
   private wrecks: Array<{ p: THREE.Vector3; left: number; k: number; /** 불 없이 연기만 */ cold?: boolean }> = [];
   /** 파편 조각: 기체가 터지면 튀어 올랐다 땅에 튕기며 떨어진다 */
   private chunks: THREE.InstancedMesh | null = null;
@@ -207,7 +209,7 @@ export class Battle3D {
   private shaderErrors = 0;
 
   private constructor(readonly mission: MissionDef, readonly quality: Quality3D, hf: Heightfield) {
-    this.hf = hf;
+    this.hf = hf; setDrapeGround(hf);
     const Q = this.Q = QUALITY[quality];
     const bio = this.bio = BIOMES[mission.map.terrain.biome ?? 'dust'];
     UNIT_LIFT.value = bio.unitLift ?? 0.06;
@@ -308,11 +310,7 @@ export class Battle3D {
       m.visible = false; m.renderOrder = 5; this.scene.add(m); this.domes.push(m);
     }
     if (L.heavyFx) {
-      const ringGeo = new THREE.RingGeometry(0.72, 1, 40).rotateX(-Math.PI / 2);
-      for (let i = 0; i < 10; i++) {
-        const m = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffb070, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-        m.visible = false; m.renderOrder = 5; this.scene.add(m); this.waves.push({ m, t: 1, dur: 1, r: 1 });
-      }
+      for (let i = 0; i < 10; i++) { const w = new ShockRing(this.ground, this.fx.soil, this.fog); this.scene.add(w.mesh); this.waves.push(w); }
       const cg = new THREE.BoxGeometry(1, 0.45, 0.7);
       this.chunks = new THREE.InstancedMesh(cg, new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: 0.6, metalness: 0.5 }), 96);
       this.chunks.count = 0; this.chunks.castShadow = true; this.chunks.frustumCulled = false; this.chunks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -349,6 +347,7 @@ export class Battle3D {
     hdr.mapping = THREE.EquirectangularReflectionMapping;
     b.scene.environment = pmrem.fromEquirectangular(hdr).texture; b.scene.environmentIntensity = b.bio.env * b.L.env;
     hdr.dispose(); pmrem.dispose();
+    drapeFlat(b.scene);
     b.scene.add(buildTerrainMesh(hf, tex, b.decalU, { ...b.bio, tint: b.bio.tint.map((v, i) => v * b.L.groundBright * (b.bio.tex ? 1 : b.L.tint[i])) as [number, number, number] }, b.L.groundSat, b.L.bump, b.L.towers && !b.bio.tex ? 0.85 : 0));
     { const m = Math.min(0.62, Math.max(0.2, tex.mean[0] * 1.5)), t = b.bio.tint, top = Math.max(...t); b.fx.soil.setRGB(m * (t[0] / top), m * (t[1] / top) * 0.94, m * (t[2] / top) * 0.82); }
     const from = b.scene.children.length;
@@ -1283,9 +1282,7 @@ export class Battle3D {
     this.scars?.add(stampOf(p.x, p.z, wreck ? size * 0.8 : size, p.y - this.hf.at(p.x, p.z)));
     if (!this.L.heavyFx) return;
     for (let i = 0; i < 6; i++) this.fx.glow.add({ x: p.x + (Math.random() - 0.5) * size, y: p.y + 1 + Math.random() * size, z: p.z + (Math.random() - 0.5) * size, vy: 2, drag: 2, life: 0.22 + Math.random() * 0.12, s0: 5 * size, s1: 8 * size, r: 1, g: 0.85, b: 0.55, a: 1.4 });
-    const w = this.waves.reduce((a, b) => (b.t / b.dur > a.t / a.dur ? b : a));
-    w.t = 0; w.dur = 0.45 + size * 0.15; w.r = 5 + size * 7;
-    w.m.position.set(p.x, this.hf.at(p.x, p.z) + 0.25, p.z); w.m.visible = true;
+    this.waves.reduce((a, b) => (b.done > a.done ? b : a)).start(p.x, p.z, size);
     // 파편: 크기에 비례해 4~12 조각
     for (let i = 0, n = Math.round(4 + size * 4); i < n && this.chunks; i++) {
       if (this.chunkSt.length >= 96) this.chunkSt.shift();
@@ -1321,14 +1318,7 @@ export class Battle3D {
   private updateHeavy(dt: number): void {
     this.updateChunks(dt);
     this.kick = Math.max(0, this.kick - dt * 3);
-    for (const w of this.waves) {
-      if (!w.m.visible) continue;
-      w.t += dt; const u = w.t / w.dur;
-      if (u >= 1) { w.m.visible = false; continue; }
-      const e = 1 - (1 - u) ** 3;
-      w.m.scale.setScalar(0.4 + e * w.r);
-      (w.m.material as THREE.MeshBasicMaterial).opacity = (1 - u) ** 1.5 * 0.9;
-    }
+    for (const w of this.waves) w.update(dt);
     for (let i = this.wrecks.length - 1; i >= 0; i--) {
       const r = this.wrecks[i]; r.left -= dt;
       if (r.left <= 0) { this.wrecks.splice(i, 1); continue; }

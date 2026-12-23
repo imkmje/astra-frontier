@@ -7,6 +7,7 @@
  *  - 녹스 「일식」: 하늘에 뜬 검은 원반과 불꽃 테(코로나) · 아래로 내려앉는 어둠 기둥
  * 엔진 상태는 읽기만 한다 (mstate(s, who).blizzard · hunt · sanctum · duel · eclipse).
  */
+import { drapeFlat } from './drape';
 import * as THREE from 'three';
 import type { BattleState } from '../engine/types';
 import { mechanicOf, mechanicOwners, mstate } from '../engine/mechanics';
@@ -201,7 +202,7 @@ export class MechVfx {
         const key = `${who}:${kind}:${Math.round(e.until * 10)}`;
         seen.add(key);
         let v = this.live.get(key);
-        if (!v) { v = MAKERS[kind](e.x * K, e.y * K, e.R * K, ground); this.live.set(key, v); this.group.add(v.root); }
+        if (!v) { v = MAKERS[kind](e.x * K, e.y * K, e.R * K, ground); drapeFlat(v.root); this.live.set(key, v); this.group.add(v.root); }
         else if (kind === 'blizzard') { const x = e.x * K, z = e.y * K; if (v.root.position.x !== x || v.root.position.z !== z) v.root.position.set(x, ground(x, z), z); }
         else if (Math.abs(v.root.position.x - e.x * K) > 1e-3 || Math.abs(v.root.position.z - e.y * K) > 1e-3) v.root.position.set(e.x * K, ground(e.x * K, e.y * K), e.y * K);
         const left = e.until - t;
