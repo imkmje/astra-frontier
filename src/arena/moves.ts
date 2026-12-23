@@ -455,7 +455,7 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
     case 'refuge': refuge(a, h, u); break;
     case 'twoworlds': h.marchUntil = now + MARCH.sec; h.layerAt = now; refreshHero(a, h); for (const c of ['#7fe9ff', '#ff6ad5']) emit(b, 'ring', u.pos, c, { life: c === '#7fe9ff' ? 0.7 : 1, size: sk.size * 2 }); emit(b, 'flash', u.pos, '#ffffff', { life: 0.25, size: 110 }); break;
     /* 아이언클레드 */
-    case 'volley': { const d = D * (sieged(a, h) ? SIEGE.volley : 1); startFx(a, h, u, { kind: 'bombardment', shells: 1, interval: 0.1, spread: 0, shellRadius: sk.size, damagePerShell: d }, p, dir, sk.icon, { dmg: d }); u.muzzleFlash = 0.1; sound(b, 'shotHeavy', u.pos); break; }
+    case 'volley': { const d = D * (sieged(a, h) ? SIEGE.volley : 1); startFx(a, h, u, { kind: 'bombardment', shells: 1, interval: 0.1, spread: 0, shellRadius: sk.size, damagePerShell: d }, p, dir, sk.icon, { dmg: d, slow: 0.35, slowFor: 1.6 }); u.muzzleFlash = 0.1; sound(b, 'shotHeavy', u.pos); break; }
     case 'siege': setSiege(a, h, u, !sieged(a, h)); break;
     case 'repair': repair(a, h, u, sk.size, skillMul(h)); break;
     case 'barrage': startFx(a, h, u, { kind: 'bombardment', shells: 20, interval: 0.25, spread: sk.size, shellRadius: 75, damagePerShell: D }, p, dir, sk.icon, { dmg: D }); emit(b, 'ring', p, col, { life: 1.2, size: sk.size * 2 }); break;

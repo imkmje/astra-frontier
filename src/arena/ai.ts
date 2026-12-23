@@ -124,7 +124,7 @@ export function think(a: ArenaState, h: HeroSt): void {
   if (h.recallAt) { if (!near.length) return; h.recallAt = 0; }
 
   // 공성 모드: 물러나거나 적이 코앞에 붙거나 칠 것이 없으면 푼다
-  if (sieged(a, h) && canCast(a, h, 1)) { const far = u.stats.attackRange + 40; if (br.mode === 'retreat' || hp < 0.3 || near[0] && near[0].d < 110 || ![...living(a, foeSide)].some((e) => dist(e.pos, u.pos) < far + e.radius && !guarded(a, e)) && !(a.cores[foeSide].hp > 0 && dist(a.cores[foeSide].pos, u.pos) < far + a.cores[foeSide].radius)) cast(a, h, 1, u.pos); }
+  if (sieged(a, h) && canCast(a, h, 1)) { const far = u.stats.attackRange + 40; if (br.mode === 'retreat' || hp < 0.45 || near[0] && near[0].d < (hp < 0.7 ? 170 : 130) || near.filter((e) => e.d < 260).length > 1 || ![...living(a, foeSide)].some((e) => dist(e.pos, u.pos) < far + e.radius && !guarded(a, e)) && !(a.cores[foeSide].hp > 0 && dist(a.cores[foeSide].pos, u.pos) < far + a.cores[foeSide].radius)) cast(a, h, 1, u.pos); }
   // 미로: 뛰어든 자리가 위험하면 떠난 자리로 돌아간다
   if (h.fold && b.time > h.fold.at + FOLD.wait && canCast(a, h, 2) && (hp < 0.45 || danger > power * 1.3) && h.fold.x * dir < u.pos.x * dir) { cast(a, h, 2, u.pos); return; }
 
@@ -311,7 +311,7 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     else if (s.id === 'layer') { const want = fleeing || t.d > 150 ? true : t.d < 100 ? u.hp / u.stats.maxHp < 0.35 : h.shade; if (want === h.shade && !(t.d < s.size && thin < 0.2)) continue; }
     else if (s.id === 'refuge') { if (u.hp / u.stats.maxHp > 0.45 || t.d > 320 && b.time - h.lastHurt > 1) continue; }
     // 공성 모드: 적이 사거리 안팎에 있고 코앞에는 없을 때
-    else if (s.id === 'siege') { if (fleeing || sieged(a, h) || t.d < 150 || t.d > h.def.range * (1 + SIEGE.range) || u.hp / u.stats.maxHp < 0.4) continue; }
+    else if (s.id === 'siege') { if (fleeing || sieged(a, h) || t.d < 190 || t.d > h.def.range * (1 + SIEGE.range) || u.hp / u.stats.maxHp < 0.6) continue; }
     else if (s.id === 'foldway') { if (h.fold || fleeing || thin > 0.35 || t.d < 90 || u.hp / u.stats.maxHp < 0.45 || enemyTowerAt(a, h, t.u.pos, 0)) continue; }
     // 덫: 다가오는 적과 나 사이에. 쫓길 때는 발밑에
     else if (s.id === 'trap') { if (t.d > s.range + 160) continue; at = fleeing ? { ...u.pos } : toward(Math.min(0.75, s.range / Math.max(1, t.d))); }
