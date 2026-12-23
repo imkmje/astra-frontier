@@ -111,18 +111,18 @@ describe('아르케 교리', () => {
     expect(u.stats.attackCooldown).toBeCloseTo(cd, 5);
   });
 
-  it('여왕 개체: 병력 상한 30% 줄고, 생체 병력이 1.5배 크며 체력·공격력 +35%', () => {
+  it('여왕 개체: 병력 상한 30% 줄고, 생체 병력이 1.5배 크며 체력·공격력 +12%', () => {
     const { s, at } = setup('arc_docBloom');
     expect(arcDoctrine(s)).toBe('queen');
     expect(armyCap(s)).toBe(Math.round(ARMY_CAP * QUEEN_CAP));
     const d = unitById.get('arc_hornbug')!;
     const u = spawnUnit(s, 'arc_hornbug', 'player', 'player', at)!;
     expect(u.radius).toBeCloseTo(d.visual.size * QUEEN_SIZE, 5);
-    expect(u.stats.maxHp).toBeGreaterThan(d.stats.maxHp * 1.34);
+    expect(u.stats.maxHp).toBeGreaterThan(d.stats.maxHp * 1.11);
     const b = setup();
     const v = spawnUnit(b.s, 'arc_hornbug', 'player', 'player', at)!;
-    expect(u.stats.maxHp / v.stats.maxHp).toBeCloseTo(1.35, 2);
-    expect(u.stats.attackDamage / v.stats.attackDamage).toBeCloseTo(1.35, 2);
+    expect(u.stats.maxHp / v.stats.maxHp).toBeCloseTo(1.12, 2);
+    expect(u.stats.attackDamage / v.stats.attackDamage).toBeCloseTo(1.12, 2);
     // 생산한 산란충 떼도 상한에 든다 (기본은 세지 않는다)
     const n0 = armyCount(s);
     spawnUnit(s, 'arc_swarmling', 'player', 'player', at);

@@ -51,11 +51,11 @@ function ringSpot(ctx: BattleCtx, at: Vec2, i: number, r0: number): Vec2 {
 /* ── 후송 관문 ── */
 export const MEND_LOW = 0.25;
 export const MEND_REACH = 260;
-export const MEND_HEAL = 0.04;
+export const MEND_HEAL = 0.02;
 /** 관문 속에 한꺼번에 들어가 있을 수 있는 병력 수 */
-export const MEND_MAX = 4;
+export const MEND_MAX = 2;
 /** 한 병력이 다시 물러날 수 있을 때까지 (초) */
-export const MEND_CD = 30;
+export const MEND_CD = 50;
 export const MEND_DONE = 0.9;
 
 function hold(u: UnitState): void {

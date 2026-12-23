@@ -2053,8 +2053,6 @@ export interface UnitState {
   jnRefuge?: { until: number; regen: number };
   /** 야누 「번갈아 서기」 교리: 마지막으로 혼자 짝과 바꾼 때 · 「겹친 몸」 교리: 숨은 몸의 다음 공격까지 */
   jnTurnAt?: number;
-  /** 오르 「앞당긴 시간」 교리: 빌린 시간을 갚기 시작할 때 */
-  orrDebtAt?: number;
   /** 이온 「베어 낸 조각」 교리: 이온의 칼에서 떨어져 나온 칼날 조각 */
   ionCut?: boolean;
   jnStrikeCd?: number;

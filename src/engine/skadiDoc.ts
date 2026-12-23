@@ -7,7 +7,7 @@
  * - 몰이 사냥 (ska_docSplinter): 스카디 병력이 적을 쓰러뜨리면 곁(DRIVE_R)의 스카디 병력이 DRIVE_SEC 초 빨라지고,
  *   빙판 사냥터 충전이 DRIVE_CHARGE 초 앞당겨진다.
  * - 썰매 길 (ska_docHowl): 빙판 질주차가 달린 자리에 작은 얼음판(TRAIL_R)이 TRAIL_LIFE 초 남는다 (빙판 사냥터와 같은 규칙).
- *   그 대신 빙판 사냥터 충전이 SLED_SLOW 배로 느려진다.
+ *   그 대신 빙판 사냥터 충전이 SLED_SLOW 배로 느려지고, 파쇄는 절반(+15%, 수정자)만 남는다.
  */
 import { emit } from './fx';
 import { keyedBuff } from './fear';
@@ -40,11 +40,11 @@ const DRIVE_KEY = 'skaDrive';
 
 /* ── 썰매 길 ── */
 export const TRAIL_R = 60;
-export const TRAIL_LIFE = 5;
+export const TRAIL_LIFE = 9;
 export const TRAIL_EVERY = 0.5;
-export const TRAIL_MAX = 72;
-/** 충전 배율 (22초 → 30초) */
-export const SLED_SLOW = 30 / 22;
+export const TRAIL_MAX = 110;
+/** 충전 배율 (22초 → 26초) */
+export const SLED_SLOW = 26 / 22;
 
 /** 교리에 맞춰 고친 빙판 사냥터 (같은 원본·같은 교리면 같은 사본) */
 const cache = new WeakMap<object, Map<SkaDoc, CommanderMechanic>>();

@@ -60,7 +60,8 @@ export function MasteryPanel({ save, c, onCommit }: Props) {
         </div>
 
         {MASTERY_TRACKS.map((k) => {
-          const t = { name: tree[k].name, at: tree[k].describe, gear: !!tree[k].mechanic };
+          const t = { name: tree[k].name, at: tree[k].describe, gear: !!tree[k].mechanic, under: tree[k].underDoctrine };
+          const docNow = save.commanders[c.id]?.doctrine;
           const n = alloc[k];
           const canUp = free > 0 && n < MASTERY_MAX_PER_TRACK;
           return (
@@ -79,6 +80,11 @@ export function MasteryPanel({ save, c, onCommit }: Props) {
                   지금 <b style={{ color: 'var(--ink)' }}>{n ? t.at(n) : '없음'}</b>
                   {n < MASTERY_MAX_PER_TRACK ? <> · 1점 더 넣으면 {t.at(n + 1)}</> : ' · 최대'}
                 </span>
+                {t.under && (c.doctrines ?? []).filter((d) => t.under![d.id]).map((d) => (
+                  <span key={d.id} className="tnum" style={{ ...S.desc, color: d.id === docNow ? 'var(--ink)' : 'var(--ink-dim)' }}>
+                    {d.id === docNow ? '지금 끼운 ' : ''}「{d.name}」에서는 {t.under![d.id](Math.max(1, n))}{n ? '' : ' (1점일 때)'}
+                  </span>
+                ))}
               </div>
               <div style={{ display: 'flex', gap: 8 }}>
                 <button className="cbtn cut" style={S.step} disabled={n <= 0} aria-label={`${t.name} 1점 빼기`} onClick={() => change(k, -1)}>−</button>

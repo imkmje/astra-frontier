@@ -7,6 +7,7 @@
  *   몸 둘레 RAM_REACH 안의 적에게 RAM_DMG 피해, 선로 옆으로 RAM_PUSH 밀치고 RAM_STUN 초 넘어뜨린다(보스·시설은 피해만).
  *   같은 적은 RAM_AGAIN 초에 한 번만.
  * - 수송 열차 (lc_docExpress): 선로가 깔려 있으면 새로 뽑은 병력이 기지가 아니라 선로의 먼 끝(기지에서 먼 쪽)에서 내린다.
+ *   내린 병력은 FERRY_SEC 초 받는 피해 -FERRY_GUARD. 기지 둘레 FERRY_HOME_R 에 적이 FERRY_FOES 기 넘게 오면 기지에서 내린다. 증기 정비는 그대로 남는다(수정자).
  */
 import { unitById } from '../data/registry';
 import { type BattleCtx, damageUnit } from './combat';
@@ -124,8 +125,18 @@ export function railGuard(s: BattleState, who: MechanicOwner, u: UnitState, d2: 
 
 /* ── 수송 열차 ── */
 /** mechanics.tryDropProduced: 선로가 있으면 먼 끝에서 내린다. 내렸으면 true */
+/** 기지 둘레 이만큼 안에 적이 FERRY_FOES 기 이상이면 새 병력은 기지에서 내려 기지를 지킨다 */
+export const FERRY_HOME_R = 650;
+export const FERRY_FOES = 2;
+/** 내린 병력이 이만큼(초) 증기에 싸여 덜 다친다 */
+export const FERRY_SEC = 10;
+export const FERRY_GUARD = 0.3;
 export function ferryProduced(s: BattleState, unitId: Id, who: MechanicOwner, home: Vec2 | undefined, t: RailTrack | null): boolean {
   if (lcDocOf(s, who) !== 'ferry' || !t) return false;
+  if (home) {
+    let n = 0;
+    for (const e of s.units) if (e.side === 'enemy' && e.hp > 0 && (e.pos.x - home.x) ** 2 + (e.pos.y - home.y) ** 2 <= FERRY_HOME_R ** 2 && ++n >= FERRY_FOES) return false;
+  }
   const far = !home || (t.a.x - home.x) ** 2 + (t.a.y - home.y) ** 2 > (t.b.x - home.x) ** 2 + (t.b.y - home.y) ** 2 ? t.a : t.b;
   const near = far === t.a ? t.b : t.a;
   const len = Math.hypot(far.x - near.x, far.y - near.y) || 1;
@@ -134,6 +145,7 @@ export function ferryProduced(s: BattleState, unitId: Id, who: MechanicOwner, ho
   const at = { x: far.x + (near.x - far.x) * k + randRange(s, -25, 25), y: far.y + (near.y - far.y) * k + randRange(s, -25, 25) };
   const u = spawnUnit(s, unitId, 'player', who, at);
   if (!u) return false;
+  keyedBuff(s, u, 'lcFerry', FERRY_SEC, [{ stat: 'damageTaken', op: 'mul', value: -FERRY_GUARD }]);
   emit(s, 'smoke', at, '#e8e4dc', { count: 4, speed: 40, life: 1.1, size: 12, drag: 1.2 });
   emit(s, 'ring', at, '#ff9a3c', { life: 0.45, size: u.radius * 3 });
   if (who === 'player' && s.rally) u.order = { type: 'attackMove', pos: { x: s.rally.x + randRange(s, -30, 30), y: s.rally.y + randRange(s, -30, 30) } };

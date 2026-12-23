@@ -82,7 +82,7 @@ describe('오르 교리', () => {
     expect(s.mechanic.charge).toBeCloseTo(10 / (45 * LOOP_RECHARGE), 1);
   });
 
-  it('앞당긴 시간: 안의 병력이 6초 빨라졌다가 4초 느려진다. 되살리기 없음, 충전이 빠르다', () => {
+  it('앞당긴 시간: 안의 병력이 6초 빨라졌다가 제 속도로 돌아온다(느려지지 않는다). 되살리기 없음, 충전이 빠르다', () => {
     const { s, ctx, at } = setup('orr_docLattice');
     expect(orrDoctrine(s)).toBe('haste');
     const a = mine(s, 'orr_anchor', at.x, at.y);
@@ -98,8 +98,6 @@ describe('오르 교리', () => {
     expect(a.stats.attackCooldown).toBeCloseTo(cd0 / 1.5, 2);
     expect(alive(s, 'orr_snare').length).toBe(0);
     run(s, ctx, HASTE_LIFE);
-    expect(a.stats.attackCooldown).toBeCloseTo(cd0 * 1.25, 2);
-    run(s, ctx, 4.5);
     expect(a.stats.attackCooldown).toBeCloseTo(cd0, 2);
     s.mechanic.charge = 0;
     run(s, ctx, 10);

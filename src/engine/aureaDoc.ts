@@ -29,8 +29,8 @@ export const SHARE_R = 170;
 export const SHARE_PART = 0.3;
 export const SHARE_MIN = 0.4;
 /* 빚 받아 내기 */
-export const DEBT_MUL = 1.5;
-export const DEBT_EACH = 2.5;
+export const DEBT_MUL = 1.1;
+export const DEBT_EACH = 1.75;
 /** 빛줄기를 그리는 빚진 적 수 (나머지는 작은 불똥만) */
 export const DEBT_RAYS = 10;
 /* 무게 싣기 */

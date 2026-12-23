@@ -5,6 +5,7 @@
  *   테레스(영웅)는 말뚝 곁의 적을 노릴 때 사거리가 stakeReach 만큼 더 닿는다 (combat.reachTo).
  * - 작살 꿰기·땅울림 경보·뼈 산탄 효과 (effects.ts 가 부른다).
  */
+import { plainMech } from './docMastery';
 import { unitById } from '../data/registry';
 import { type BattleCtx, damageUnit, dist2, knockBack } from './combat';
 import { unburrowUnit } from './deep';
@@ -94,8 +95,8 @@ export function updateStakes(s: BattleState, m: StakeMech, who: MechanicOwner): 
     if (!near) continue;
     // 「말뚝 울타리」 교리: 더 아프게 맞지 않고 느려진다
     if (doc === 'fence') fenceSlow(s, e, STAKE_HOLD);
-    // 두 테레스(주력·AI 아군)의 말뚝이 겹치면 더 센 쪽 (「말뚝 울타리」·「짐승 굴」 교리는 더 아프게 맞지 않는다)
-    const vuln = doc === 'den' || doc === 'fence' ? 0 : m.vuln;
+    // 두 테레스(주력·AI 아군)의 말뚝이 겹치면 더 센 쪽 (「말뚝 울타리」·「짐승 굴」 교리는 숙련 「깊은 떨림」 몫만 더 아프게 맞는다)
+    const vuln = doc === 'den' || doc === 'fence' ? Math.max(0, m.vuln - (plainMech('teres', 'echoStake')?.vuln ?? m.vuln)) : m.vuln;
     e.stakeVuln = isStaked(s, e) ? Math.max(e.stakeVuln ?? 0, vuln) : vuln;
     e.stakedUntil = s.time + STAKE_HOLD;
     revealFoe(s, e, STAKE_HOLD + 0.1);

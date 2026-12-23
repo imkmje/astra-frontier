@@ -70,13 +70,13 @@ describe('베일 교리', () => {
     void e;
     const hp = u.hp;
     run(s, ctx, 2);
-    expect(u.hp).toBeGreaterThan(hp + u.stats.maxHp * 0.07);
+    expect(u.hp).toBeGreaterThan(hp + u.stats.maxHp * 0.035);
     expect(u.vlMend).toBe(true);
-    run(s, ctx, 16);
+    run(s, ctx, 35);
     expect(u.vlMend).toBeUndefined();
     expect(u.hp).toBeGreaterThanOrEqual(u.stats.maxHp * MEND_DONE - 1);
     expect(d(u.pos, at)).toBeLessThan(120);
-    // 한 병력은 30초에 한 번만 물러난다
+    // 한 병력은 50초에 한 번만 물러난다
     u.hp = u.stats.maxHp * 0.15;
     step(s, ctx);
     expect(u.vlMend).toBeUndefined();

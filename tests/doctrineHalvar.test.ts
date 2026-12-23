@@ -5,7 +5,7 @@ import { spawnUnit } from '../src/engine/spawn';
 import { damageUnit } from '../src/engine/combat';
 import { heroUnit } from '../src/engine/hero';
 import { mechanicOf, useMechanicAt } from '../src/engine/mechanics';
-import { BRACE_RANGE, BRACE_SLOW, BRACE_TAKEN, CALL_COUNT, CALL_KILLS, CHAIN_MAX, CHAIN_SLOW, hlvDoctrine } from '../src/engine/halvarDoc';
+import { BRACE_RANGE, BRACE_SLOW, BRACE_TAKEN, CALL_COUNT, CALL_EVERY, CALL_KILLS, CHAIN_MAX, CHAIN_SLOW, hlvDoctrine } from '../src/engine/halvarDoc';
 import { commanderById, missions } from '../src/data/registry';
 import type { BattleState } from '../src/engine/types';
 
@@ -101,7 +101,7 @@ describe('케일 교리', () => {
     expect(s.mechanic.charge).toBe(0);
   });
 
-  it('마을의 부름: 창잡이를 만들 수 없고, 내 병력이 6기 쓰러뜨릴 때마다 창잡이 2기가 케일 곁으로 온다', () => {
+  it('마을의 부름: 창잡이를 만들 수 없고, 내 병력이 정해진 수를 쓰러뜨릴 때마다 창잡이 2기가 케일 곁으로 온다', () => {
     const { s, ctx, h } = battle('hlv_docFrost');
     expect(hlvDoctrine(s)).toBe('call');
     expect(s.buildable).not.toContain('hlv_spear');
@@ -117,5 +117,9 @@ describe('케일 교리', () => {
     // 적끼리(내 병력이 아닌 것이) 쓰러뜨린 것은 세지 않는다
     for (let i = 0; i < CALL_KILLS; i++) damageUnit(s, ctx, foe(s, h.pos.x + 200, h.pos.y, 5), 999, null, 999);
     expect(spears()).toBe(n0 + CALL_COUNT);
+    // 쓰러뜨리지 못해도 시간이 지나면 하나씩 온다
+    const came = s.hlvCalled ?? 0;
+    run(s, ctx, CALL_EVERY * 2);
+    expect((s.hlvCalled ?? 0) - came).toBe(2);
   });
 });

@@ -2,8 +2,8 @@
  * 야누 교리 (플레이어 주력만, AI 아군 야누는 기본 패시브 「교대」).
  * 기본 패시브는 수정자(공격 속도 +6%)뿐이라 교리를 끼우면 저절로 꺼진다. 셋 다 쌍둥이가 일하는 방식을 바꾼다 (janu.ts 에서 부른다).
  * - 번갈아 서기 (jn_docBurst): 지친 몸(체력 TURN_BELOW 아래)은 숨은 몸이 넉넉하면(TURN_TWIN 이상) 혼자서 저절로 짝과 바뀐다
- *   (병력마다 TURN_GAP 초에 한 번, 파열은 그대로). 새로 나선 몸은 TURN_GUARD 초 덜 맞고, 그늘의 몸이면 STEP_BACK 물러선다.
- *   대신 층 바꾸기 버튼 충전이 TURN_RECHARGE 배 느리다.
+ *   (병력마다 TURN_GAP 초에 한 번, 저절로 바뀔 때는 파열 없음). 새로 나선 몸은 TURN_GUARD 초 덜 맞고, 그늘의 몸이면 STEP_BACK 물러선다.
+ *   대신 층 바꾸기 버튼 충전이 TURN_RECHARGE 배 느리고, 숨은 몸이 거의 쉬지 못한다(회복 DASH_REST 배, 5.83).
  * - 파열 돌격 (jn_docLight): 층을 바꿀 때 빛의 층(근접) 몸은 곁(LEAP_RANGE)의 가장 가까운 적 바로 앞으로 뛰어들어 터지고,
  *   그늘의 층(원거리) 몸은 적에게서 STEP_BACK 물러나 선다. 파열 피해 +DASH_BURST, 충전 DASH_RECHARGE 배.
  *   대신 숨은 몸은 거의 쉬지 못한다(회복 DASH_REST 배).
@@ -39,12 +39,12 @@ function tally(s: BattleState, key: string, n = 1): void {
 }
 
 /* ── 번갈아 서기 ── */
-export const TURN_BELOW = 0.4;
+export const TURN_BELOW = 0.25;
 export const TURN_TWIN = 0.7;
-export const TURN_GAP = 6;
+export const TURN_GAP = 12;
 export const TURN_RECHARGE = 1.25;
 export const TURN_GUARD = 3;
-export const TURN_GUARD_CUT = 0.3;
+export const TURN_GUARD_CUT = 0.15;
 
 /** 저절로 짝과 바꿀 때인가 (twinReady 는 부르는 쪽이 본다) */
 export function turnWanted(s: BattleState, u: UnitState): boolean {
@@ -147,7 +147,7 @@ export function twinShare(s: BattleState, u: UnitState, dmg: number): number {
 /** 숨은 몸 회복 배율 */
 export function jnRestMul(s: BattleState, who: MechanicOwner): number {
   const d = jnDocOf(s, who);
-  return d === 'twin' ? 0 : d === 'dash' ? DASH_REST : 1;
+  return d === 'twin' ? 0 : d === 'dash' || d === 'turn' ? DASH_REST : 1;
 }
 /** 층 바꾸기 충전 시간 배율 */
 export function jnRechargeMul(s: BattleState, who: MechanicOwner): number {

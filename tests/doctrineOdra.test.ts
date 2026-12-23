@@ -30,14 +30,14 @@ const wormHp = unitById.get('odr_worm')!.stats.maxHp;
 const baseWormHp = () => { const { s, at } = setup(); return spawnUnit(s, 'odr_worm', 'player', 'player', at, { type: 'idle' })!.stats.maxHp; };
 
 describe('오드라 교리', () => {
-  it('데이터: id·레벨은 그대로, 셋 다 굴의 품 대신이고 체력 +12% 가 없다', () => {
+  it('데이터: id·레벨은 그대로, 셋 다 굴의 품 대신이고 체력 +12% 가 없다 (굴 기습만 +9%)', () => {
     const c = commanderById.get('odra')!;
     expect(c.doctrines?.map((d) => d.id)).toEqual(['odr_docTunnel', 'odr_docShell', 'odr_docBrood']);
     expect(c.doctrines?.map((d) => d.name)).toEqual(['굴 둥지 교리', '굴 기습 교리', '굴 요새 교리']);
     expect(c.doctrines?.map((d) => d.unlockLevel)).toEqual([6, 10, 15]);
     for (const d of c.doctrines ?? []) {
       expect(d.description.startsWith('굴의 품 대신:'), d.id).toBe(true);
-      expect(d.modifiers.some((m) => m.stat === 'maxHp'), d.id).toBe(false);
+      expect(d.modifiers.find((m) => m.stat === 'maxHp')?.value ?? 0, d.id).toBe(d.id === 'odr_docShell' ? 0.09 : 0);
     }
   });
 
@@ -48,7 +48,7 @@ describe('오드라 교리', () => {
     expect(w.stats.maxHp).toBeGreaterThan(wormHp * 1.1);
     expect(dig(s, ctx, at)).toBe(true);
     w.hp = w.stats.maxHp * 0.5;
-    run(s, ctx, HATCH_SEC + 1);
+    run(s, ctx, 12);
     expect(w.hp).toBeGreaterThan(w.stats.maxHp * 0.6);
     expect(s.units.filter((u) => u.odrHatched).length).toBe(0);
     w.burrowed = false; w.emergedAt = s.time;
@@ -60,7 +60,7 @@ describe('오드라 교리', () => {
     expect(odrDoctrine(s)).toBeNull();
   });
 
-  it('굴 둥지: 입구마다 20초에 한 번 굴벌레가 깨고(모두 6마리까지), 체력 +12%·아묾은 없다', () => {
+  it('굴 둥지: 입구마다 때맞춰 굴벌레가 깨고(모두 정해진 수까지), 체력 +12%·아묾은 없다', () => {
     const { s, ctx, at } = setup('odr_docTunnel');
     expect(odrDoctrine(s)).toBe('nest');
     const w = spawnUnit(s, 'odr_worm', 'player', 'player', { x: at.x + 40, y: at.y }, { type: 'idle' })!;
@@ -73,7 +73,7 @@ describe('오드라 교리', () => {
     run(s, ctx, 2);
     expect(s.units.filter((u) => u.odrHatched && u.hp > 0).length).toBe(2);
     expect(w.hp).toBeCloseTo(w.stats.maxHp * 0.5, 0); // 아묾 없음
-    run(s, ctx, HATCH_SEC * 4);
+    run(s, ctx, (HATCH_SEC * HATCH_MAX) / 2);
     expect(s.units.filter((u) => u.odrHatched && u.hp > 0).length).toBe(HATCH_MAX);
     expect(s.units.filter((u) => u.defId === 'odr_worm' && u.hp > 0).length).toBe(HATCH_MAX + 1);
   });

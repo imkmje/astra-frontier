@@ -5,7 +5,7 @@ import { spawnUnit } from '../src/engine/spawn';
 import { mstate, tryDropProduced } from '../src/engine/mechanics';
 import { keyedBuff } from '../src/engine/fear';
 import { layTrack, trackOf, trainOf } from '../src/engine/railway';
-import { BAT_GUARD, BAT_RANGE, RAM_DMG, RAM_SPEED, lcDoctrine } from '../src/engine/locoDoc';
+import { BAT_GUARD, BAT_RANGE, FERRY_FOES, FERRY_GUARD, RAM_DMG, RAM_SPEED, lcDoctrine } from '../src/engine/locoDoc';
 import { missions, unitById } from '../src/data/registry';
 import type { BattleState, UnitState } from '../src/engine/types';
 
@@ -109,6 +109,13 @@ describe('로코 교리', () => {
     const u = s.units.filter((x) => x.defId === 'lc_stoker' && x.hp > 0);
     expect(u).toHaveLength(1);
     expect(Math.hypot(u[0].pos.x - (at.x + 600), u[0].pos.y - at.y)).toBeLessThan(90);
+    expect(u[0].stats.damageTaken).toBeCloseTo(1 - FERRY_GUARD, 2);
+    // 기지가 공격받으면 기지에서 내려 지킨다
+    for (let i = 0; i < FERRY_FOES; i++) {
+      expect(tryDropProduced(s, 'lc_stoker', 'player', base.pos)).toBe(true);
+      spawnUnit(s, 'en_infantry', 'enemy', 'enemyAI', { x: base.pos.x + 150, y: base.pos.y + i * 20 }, { type: 'idle' });
+    }
+    expect(tryDropProduced(s, 'lc_stoker', 'player', base.pos)).toBe(false);
     // 교리가 없으면 기지 앞 (평소대로)
     const b = setup();
     lay(b.s, b.ctx, b.at);
