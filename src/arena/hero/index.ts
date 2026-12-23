@@ -44,7 +44,7 @@ import { logan, loganMoves, loganShape } from './logan';
 import { morgan, morganMoves, morganShape } from './morgan';
 import { arche, archeMoves } from './arche';
 import { marta, martaMoves, martaShape } from './marta';
-import { volkova, volkovaMoves } from './volkova';
+import { volkova, volkovaMoves, volkovaShape } from './volkova';
 import { veil, veilMoves, veilShape } from './veil';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
@@ -184,7 +184,7 @@ export const DESIGNS: Record<string, Design> = {
     shape: martaShape, habit: { spread: 0.09, arms: 0.07 }, hands: { r: 0.0165, l: 0.018, k: 1.08 }, stand: { calm: 'idle', breath: 0.95, shift: 0.6 } },
   // 볼코바: 머리 오른쪽이 검은 금속인 연구원. 곧고 마른 몸 둘레를 작은 드론이 돈다
   vlk_hero: { frame: { sex: 'f' }, build: volkova, moves: volkovaMoves, tall: 10.2,
-    shape: { clavicle: [0.98, 0.96], neck_01: [1.12, 0.92], pelvis: [1, 0.94], spine_01: [1.04, 0.88], spine_02: [1.03, 0.91], spine_03: [1.01, 0.95], upperarm: [1.03, 0.94], lowerarm: [1.06, 0.93], thigh: [1.07, 0.95], calf: [1.1, 0.93], Head: [1, 0.95] }, hands: { r: 'rest', l: 'open' }, stand: { calm: 'idle' } },
+    shape: volkovaShape, habit: { spread: 0.03, arms: -0.02 }, hands: { r: 'rest', l: 'rest' }, stand: { calm: 'idle', breath: 0.75, shift: 0.45 } },
   // 아르케: 겹눈과 뿔볏을 지닌 군체의 어미. 긴 팔다리에 구부정한 몸
   arc_hero: { frame: { sex: 'f', hand: 'open' }, build: arche, moves: archeMoves, tall: 12,
     shape: { clavicle: [1.06, 1], neck_01: [1.2, 0.95], pelvis: [1, 0.94], spine_01: [1.04, 0.86], spine_02: [1.05, 0.92], spine_03: [1.04, 1.06, 1.06], upperarm: [1.12, 0.94], lowerarm: [1.24, 0.96], hand: [1.24, 1.02], thigh: [1.08, 1], calf: [1.12, 0.92], foot: [1.1, 1], Head: [1, 1] }, hands: { r: 'claw', l: 'claw' }, stand: { calm: 'idle' } },

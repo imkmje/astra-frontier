@@ -624,7 +624,8 @@ export const HOMES: Record<string, Home> = {
   vlk_hero: {
     act: volkovaHome,
     body: (t) => ({ melt: S(4.45, 4.9, t) }),
-    build: () => () => {},
+    // 드론 고리가 몸을 훑는 높이를 따라 푸른 빛테가 오르내리고, 땅에는 옅은 격자가 켜진다
+    build: (g) => { const pool = mesh(g, pond(0.8, 0.2), fading(light(0x2aa8ff, 0.5, 1.5)), [0, Y, 0]), marks = [0.42, 0.6].map((r, i) => mesh(g, flat(r + 0.006, r, 64), light(0x5fd8ff, 0.8, 1.6), [0, Y * (1.4 + i * 0.3), 0])), halo = mesh(g, ring(0.37, 0.004, 64).rotateX(PI / 2), light(0x7fe4ff, 0.9, 2)), col = mesh(g, beam(0.2, 0.36, 1.7), beamMat(0x3cb8ff, 0.5, 1.3)); return (t, B) => { const on = S(0.6, 1.4, t), end = S(4.8, 5.5, t), k = on * (1 - end); size(pool, k); marks.forEach((o, i) => { size(o, k); o.rotation.y = t * (i ? 0.6 : -0.9); }); const y = 0.55 + 0.38 * Math.sin((t - 1.2) * 1.7) * S(1.2, 2, t); halo.position.y = y; size(halo, S(1.0, 1.6, t) * (1 - S(4.6, 5.0, t))); size(col, S(3.9, 4.6, t) * (1 - S(4.9, 5.5, t)), S(3.8, 4.7, t)); if (t > 1.4 && t < 4.7 && B.tick(4)) { const a = rnd(t * 9) * 6.3; B.puff('spark', [Math.cos(a) * 0.36, y, Math.sin(a) * 0.36], 0.25); } }; },
   },
   /* 아르케 */
   arc_hero: {
