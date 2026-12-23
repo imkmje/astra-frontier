@@ -504,18 +504,18 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   marta: {
     key: 'marta', unitId: 'amta_hero', born: { style: 'tracer', speed: 0 }, name: '마르타', role: '격벽지기', cls: 'support', color: '#f0964a',
     blurb: '뜯겨 나온 이주선 문짝을 방패로 드는 쉰여덟 살의 정비장. 「내 뒤로」: 마르타의 등 뒤 200 안에 있는 다른 우리 영웅은 받는 피해가 12% 줄어듭니다.',
-    melee: true, hp: 1450, hpUp: 157, atk: 81, atkUp: 7.5, armor: 42, armorUp: 4.7, speed: 120, range: 78, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
+    melee: true, hp: 1520, hpUp: 165, atk: 90, atkUp: 8.4, armor: 43, armorUp: 4.8, speed: 121, range: 78, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
     skills: [
-      { id: 'doorbash', use: 'hold', icon: 'mta_bash', name: '문짝 후려치기', desc: '문짝을 앞으로 후려쳐 피해를 주고, 맞은 적을 85만큼 밀쳐 내며 0.6초 동안 기절시킵니다.', aim: 'dir', range: 150, size: 50, cone: true, cd: 9, dmg: 130 },
-      { id: 'closeup', use: 'buff', icon: 'mta_close', name: '붙어 서!', desc: '반경 240 안의 우리 영웅에게 4초 동안 보호막을 씌웁니다. 마르타에게서 90 안에 있는 적은 1초 동안 도발되어 스킬을 쓰지 못하고 마르타만 공격합니다.', aim: 'self', range: 240, size: 240, cd: 14, dmg: 0 },
-      { id: 'bulkhead', use: 'plant', icon: 'mech_marta', name: '격벽 내리기', desc: '고른 방향에 문짝을 박고 양옆으로 철벽을 펼쳐 6초 동안 버팁니다. 철벽은 적 영웅과 병사가 앞에서 쏜 평타를 막고, 닿은 적을 40% 느리게 합니다. 끝날 때 앞쪽 170 안의 적에게 피해를 주고 밀쳐 냅니다.', aim: 'dir', range: 170, size: 130, cd: 16, dmg: 150 },
-      { id: 'eleventh', use: 'mass', icon: 'ult_marta', name: '열하루째', desc: '5초 동안 마르타 둘레 280 안의 우리 영웅은 아무리 맞아도 체력이 1 아래로 내려가지 않습니다. 끝날 때 같은 넓이로 충격파가 퍼져 적에게 피해를 주고 밀쳐 냅니다.', aim: 'self', range: 280, size: 280, cd: 92, dmg: 200 },
+      { id: 'doorbash', use: 'hold', icon: 'mta_bash', name: '문짝 후려치기', desc: '문짝을 앞으로 후려쳐 피해를 주고, 맞은 적을 85만큼 밀쳐 내며 0.6초 동안 기절시킵니다.', aim: 'dir', range: 150, size: 50, cone: true, cd: 8, dmg: 155 },
+      { id: 'closeup', use: 'buff', icon: 'mta_close', name: '붙어 서!', desc: '반경 240 안의 우리 영웅에게 4초 동안 보호막을 씌웁니다. 마르타에게서 90 안에 있는 적은 1초 동안 도발되어 스킬을 쓰지 못하고 마르타만 공격합니다.', aim: 'self', range: 240, size: 240, cd: 13, dmg: 0 },
+      { id: 'bulkhead', use: 'plant', icon: 'mech_marta', name: '격벽 내리기', desc: '고른 방향에 문짝을 박고 양옆으로 철벽을 펼쳐 6초 동안 버팁니다. 철벽은 적 영웅과 병사가 앞에서 쏜 평타를 막고, 닿은 적을 40% 느리게 합니다. 끝날 때 앞쪽 170 안의 적에게 피해를 주고 밀쳐 냅니다.', aim: 'dir', range: 170, size: 130, cd: 16, dmg: 175 },
+      { id: 'eleventh', use: 'mass', icon: 'ult_marta', name: '열하루째', desc: '5초 동안 마르타 둘레 280 안의 우리 영웅은 아무리 맞아도 체력이 1 아래로 내려가지 않습니다. 끝날 때 같은 넓이로 충격파가 퍼져 적에게 피해를 주고 밀쳐 냅니다.', aim: 'self', range: 280, size: 280, cd: 90, dmg: 230 },
     ],
   },
   volkova: {
     key: 'volkova', unitId: 'vlk_hero', born: { style: 'tracer', speed: 900, trail: 16 }, name: '볼코바', role: '군집 의식 연구자', cls: 'marksman', color: '#5fe3ff',
     blurb: '작업 드론 떼와 신경이 이어진 연구원. 싸움터에 선 몸은 드론을 움직이는 중계기입니다. 「흩어진 몸」: 평타를 쏠 때마다 드론 두 기가 같은 적을 함께 쏘아 저마다 평타의 13%만큼 피해를 줍니다.',
-    melee: false, hp: 1120, hpUp: 119, atk: 77, atkUp: 7.6, armor: 30, armorUp: 3.3, speed: 118, range: 205, atkCd: 0.95, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1110, hpUp: 118, atk: 78, atkUp: 7.7, armor: 30, armorUp: 3.3, speed: 118, range: 205, atkCd: 0.95, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'overloadwave', icon: 'vk_overload', name: '과부하 파동', desc: '고른 자리에 드론의 전류를 한꺼번에 쏟아 피해를 주고, 맞은 적을 1.5초 동안 35% 느리게 합니다.', aim: 'point', range: 320, size: 95, cd: 9, dmg: 115 },
       { id: 'analyze', use: 'hold', icon: 'vk_analyze', name: '표적 분석', desc: '고른 자리 90 안에서 가장 가까운 적에게 피해를 주고 5초 동안 분석합니다. 영웅이 있으면 영웅부터 고릅니다. 분석한 적은 받는 피해가 15% 늘고, 숨거나 멀어져도 우리 편에게 보입니다.', aim: 'point', range: 360, size: 90, cd: 13, dmg: 40 },
@@ -526,7 +526,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   arche: {
     key: 'arche', unitId: 'arc_hero', born: { style: 'tracer', speed: 0 }, name: '아르케', role: '군체 모체', cls: 'vanguard', color: '#b8e05a',
     blurb: '군체의 어미 개체와 신경을 이은 지휘관. 둥지를 심어 자리를 넓힙니다. 「점막」: 둥지 둘레의 점막 위에서 아르케와 우리 영웅은 12% 빨리 걷고, 아르케는 1초마다 최대 체력의 1.2%를 되찾습니다.',
-    melee: true, hp: 1370, hpUp: 148, atk: 85, atkUp: 7.9, armor: 38, armorUp: 4.4, speed: 122, range: 80, atkCd: 1, lifesteal: 0, splash: 0, body: 12,
+    melee: true, hp: 1310, hpUp: 141, atk: 81, atkUp: 7.5, armor: 36, armorUp: 4.2, speed: 122, range: 80, atkCd: 1, lifesteal: 0, splash: 0, body: 12,
     skills: [
       { id: 'acidrain', icon: 'arc_acidRain', name: '산성 비', desc: '고른 자리에 산성 비를 다섯 번 뿌려 다치게 하고, 맞은 적의 방어력을 3초 동안 30% 깎습니다.', aim: 'point', range: 300, size: 105, cd: 9, dmg: 40, hits: 5 },
       { id: 'broodnest', use: 'plant', icon: 'mech_arche', name: '산란 둥지', desc: '고른 자리에 16초 동안 살아 있는 둥지를 심고 둘레를 점막으로 덮습니다. 둥지는 심자마자 새끼를 한 마리 낳고, 그 뒤로 4초마다 한 마리씩 더 낳습니다. 두 개까지 심을 수 있고, 하나를 더 심으면 먼저 심은 것이 시듭니다. 적이 둥지를 때려 부술 수 있습니다.', aim: 'point', range: 260, size: 130, cd: 13, dmg: 24 },

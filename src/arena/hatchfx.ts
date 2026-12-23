@@ -82,7 +82,7 @@ function acidMat(c: number, seed: number): THREE.ShaderMaterial {
     fragmentShader: `varying vec2 q; uniform float uT,uG,uA,uH,uS; uniform vec3 uC; ${NOISE}
 void main(){ float r=length(q); float n=ns(q*3.4+uS)*.62+ns(q*8.+uS)*.26+ns(q*17.-uS)*.12; float m=uG*1.12-r*.78-n*.42; if(m<0.) discard; float edge=smoothstep(.09,.0,m),in_=smoothstep(.0,.05,m);
  vec2 w=q+.05*vec2(sin(q.y*9.+uT*1.3),cos(q.x*8.-uT*1.1)); float b=cel(w*5.5+uS,uT*1.8),bs=cel(w*12.-uS,uT*2.6); float ring=smoothstep(.07,.0,abs(b-.33))*.8+smoothstep(.09,.0,abs(bs-.3))*.45,pop=smoothstep(.16,.0,b);
- vec3 c=uC*(.20+.34*ns(w*4.+uT*.3)); c+=uC*ring*.85+vec3(1.,1.,.72)*pop*.75; c=mix(c,vec3(.035,.05,.0),edge*.82); c+=uC*smoothstep(.03,.0,abs(m-.115))*.9; c+=uC*uH*(.18+.3*n); gl_FragColor=vec4(c,uA*in_*.92);${TAIL}` });
+ vec3 c=uC*(.20+.34*ns(w*4.+uT*.3)); c+=uC*ring*.85+vec3(1.,1.,.72)*pop*.75; c=mix(c,vec3(.035,.05,.0),edge*.82); c+=uC*smoothstep(.03,.0,abs(m-.115))*.9; c+=uC*uH*(.18+.3*n); gl_FragColor=vec4(c*.72,uA*in_*.92);${TAIL}` });
 }
 
 interface Show { draw(now: number, real: number, dt: number): void; dispose(): void; live: boolean }
@@ -148,7 +148,7 @@ export class HatchFx {
 
   /* ───────────── 볼코바의 탄 ───────────── */
   /** 볼코바와 드론의 평타는 푸른 탄줄기로 대신 그린다 (view 가 원래 탄을 감춘다) */
-  takes(p: ProjectileState): boolean { return !p.impacted && !!this.a && unitOf(this.a, p.ownerUid)?.defId === 'vlk_hero'; }
+  takes(p: ProjectileState): boolean { if (p.impacted || !this.a) return false; const u = unitOf(this.a, p.ownerUid); return !!u && heroOf(this.a, u)?.def.key === 'volkova'; }
   private tracer(p: ProjectileState): void {
     const U = this.st.unit, w = Math.atan2(p.target.y - p.pos.y, p.target.x - p.pos.x), x = p.pos.x * U, z = p.pos.y * U, y = this.y(p.pos.x, p.pos.y) + 6.4, small = p.def.trailLength === 7, L = Math.min(small ? 9 : 16, 2 + Math.hypot(p.pos.x - p.from.x, p.pos.y - p.from.y) * U), c = this.hue(p.side, CYAN), k = small ? 0.62 : 1;
     this.vivid(x - Math.cos(w) * L, y + 0.3, z - Math.sin(w) * L, x + Math.cos(w) * 1.6, y, z + Math.sin(w) * 1.6, 1.9 * k, c); this.G.glow.put(x, y, z, 1.9 * k, 1.9 * k, 1, LEAN, 0, 0, c);
