@@ -615,9 +615,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   rien: {
     key: 'rien', unitId: 'arie_hero', born: { style: 'tracer', speed: 900, trail: 18 }, name: '리엔', role: '잔향 공명 사령관', cls: 'hunter', color: '#b9a6ff',
     blurb: '무너진 옛 개척지의 신호를 쫓다 몸의 절반이 메아리가 된 공명 연구자. 「메아리」: 평타가 적에게 메아리를 한 겹씩 세 겹까지 남기고, 장막과 분신도 메아리를 쌓습니다. 세 겹이 쌓인 적을 평타로 때리면 0.35초 뒤 같은 타격이 한 번 더 울려 피해를 45% 더 줍니다. 5초 동안 새로 쌓이지 않으면 메아리가 사라집니다.',
-    melee: false, hp: 1100, hpUp: 117, atk: 78, atkUp: 7.6, armor: 30, armorUp: 3.3, speed: 126, range: 150, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1190, hpUp: 126, atk: 80, atkUp: 7.7, armor: 32, armorUp: 3.5, speed: 126, range: 160, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'echoburst', icon: 'rie_burst', name: '잔향 폭발', desc: '0.4초 뒤 고른 자리를 울려 안의 적을 다치게 합니다. 메아리가 쌓인 적은 한 겹마다 피해를 25% 더 입고, 그 메아리는 모두 사라집니다.', aim: 'point', range: 320, size: 105, cd: 9, dmg: 100 },
+      { id: 'echoburst', icon: 'rie_burst', name: '잔향 폭발', desc: '0.4초 뒤 고른 자리를 울려 안의 적을 다치게 합니다. 메아리가 쌓인 적은 한 겹마다 피해를 25% 더 입고, 그 메아리는 모두 사라집니다.', aim: 'point', range: 320, size: 105, cd: 9, dmg: 104 },
       { id: 'echoshroud', use: 'hold', icon: 'rie_hush', name: '메아리 장막', desc: '0.5초 뒤 고른 자리에 4초 동안 울림을 깝니다. 안의 적은 35% 느려지고 0.5초마다 피해를 입으며, 1초마다 메아리가 한 겹 쌓입니다.', aim: 'point', range: 300, size: 120, cd: 12, dmg: 19, hits: 8 },
       { id: 'echodouble', use: 'call', icon: 'mech_rien', name: '잔향 분신', desc: '서 있는 자리에 반투명한 분신을 8초 동안 남깁니다. 리엔이 평타로 맞힌 적이 분신에게서 280 안에 있으면 분신이 0.3초 뒤 따라 때려 피해의 40%를 주고 메아리를 한 겹 쌓습니다. 분신이 서 있는 동안 다시 쓰면 한 번 자리를 바꿉니다. 묶여 있거나 분신이 700보다 멀면 바꿀 수 없습니다.', aim: 'self', range: 280, size: 280, cd: 15, dmg: 0 },
       { id: 'thousandechoes', use: 'mass', icon: 'ult_rien', name: '천의 잔상', desc: '0.6초 뒤 분신 다섯이 둘레에서 일어나 6초 동안 리엔을 따라다닙니다. 1초마다 분신들이 한꺼번에 울려 안의 적을 다치게 하고 메아리를 한 겹 쌓습니다. 모두 여섯 번 울립니다.', aim: 'self', range: 260, size: 260, cd: 90, dmg: 46, hits: 6 },
