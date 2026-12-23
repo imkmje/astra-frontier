@@ -9,6 +9,7 @@ import { loadGfx } from '../store/gfx';
 import { Citadel } from './citadel';
 import { Props } from './props';
 import { Scenery } from './scenery';
+import { HomeFx } from './hero/home';
 import { FogOfWar } from './fog';
 import { Grass } from './grass';
 import { ARENA_MISSION, BASE_BREAKS, BUSHES, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
@@ -72,7 +73,7 @@ export class ArenaView {
     const gfx = loadGfx();
     const { Battle3D } = await import('../render3d/battle3d');
     // 뼈대를 못 읽으면 예전 모형으로 그린다
-    try { const [rig, troops] = await Promise.all([loadRig(), loadTroops()]), fine = gfx === 'high' ? 1 : gfx === 'saver' ? 0.4 : 0.65, t = new Troupe(rig, fine, [new Troops(rig, troops), new Den(fine)]); t.stunned = (u) => stunned(this.a, u); t.moodOf = (u) => { const h = heroOf(this.a, u); return !h ? { size: 1, heat: 1, sink: 0 } : { size: 1 + 0.022 * forgeOf(h), heat: 1 + 0.12 * forgeOf(h), sink: h.hideUntil > this.a.b.time ? 1 : 0 }; }; t.struckOf = (u) => { const s = this.a.info.get(u.uid)?.struck, e = s ? (this.a.b.time - s.at) / 0.3 : 1; return e < 1 ? s!.k * (1 - e) ** 1.6 : 0; }; t.frostOf = (u) => (this.a.b.time < u.slowUntil && u.slowFactor > 0 && u.slowFactor < 1 ? 0.36 : 0); t.tintOf = (u) => (u.side === 'player' ? 0x58b7ff : 0xff5a3c); await t.ready(this.a.heroes.map((h) => h.def.unitId)); this.troupe = t; } catch (e) { console.warn('[아레나] 새 영웅 모형을 못 읽음', e); }
+    try { const [rig, troops] = await Promise.all([loadRig(), loadTroops()]), fine = gfx === 'high' ? 1 : gfx === 'saver' ? 0.4 : 0.65, t = new Troupe(rig, fine, [new Troops(rig, troops), new Den(fine)]); t.stunned = (u) => stunned(this.a, u); t.moodOf = (u) => { const h = heroOf(this.a, u); return !h ? { size: 1, heat: 1, sink: 0 } : { size: 1 + 0.022 * forgeOf(h), heat: 1 + 0.12 * forgeOf(h), sink: h.hideUntil > this.a.b.time ? 1 : 0 }; }; t.struckOf = (u) => { const s = this.a.info.get(u.uid)?.struck, e = s ? (this.a.b.time - s.at) / 0.3 : 1; return e < 1 ? s!.k * (1 - e) ** 1.6 : 0; }; t.frostOf = (u) => (this.a.b.time < u.slowUntil && u.slowFactor > 0 && u.slowFactor < 1 ? 0.36 : 0); t.homes = new HomeFx((k, x, y, z, s) => this.b3d?.puff(k, x, y, z, s)); t.homeOf = (u) => { const h = heroOf(this.a, u); return h?.recallAt ? RECALL - (h.recallAt - this.a.b.time) : -1; }; t.tintOf = (u) => (u.side === 'player' ? 0x58b7ff : 0xff5a3c); await t.ready(this.a.heroes.map((h) => h.def.unitId)); this.troupe = t; } catch (e) { console.warn('[아레나] 새 영웅 모형을 못 읽음', e); }
     armMotions(this.troupe?.hooks);
     const b3 = await Battle3D.create(ARENA_MISSION, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal');
     if (!alive()) { b3.dispose(); return; }

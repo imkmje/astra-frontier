@@ -13,7 +13,10 @@ import { unitById } from '../src/data/registry';
 import { pickTarget } from '../src/arena/ai';
 import { sightAt, sightOf } from '../src/arena/fog';
 import { walkOf } from '../src/arena/pc';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { HOMES, HOME_SEC } from '../src/arena/hero/home';
+import { readRig } from '../src/arena/hero/rig';
 
 const run = (a: ArenaState, sec: number) => { const to = a.b.time + sec; while (a.b.time < to && !a.winner) stepArena(a); };
 /** 판단하지 않는 허수아비로 */
@@ -248,6 +251,29 @@ describe('아레나', () => {
     for (const e of [q, r]) expect(Math.hypot(e.pos.x - at.x, e.pos.y - at.y)).toBeLessThanOrEqual(R);
     p.pos = q.pos = r.pos = { x: 1800, y: 500 };
     expect(autoAim(a, h, 0).x).toBeGreaterThan(u.pos.x); // 등지고 있어도 적 쪽으로
+  });
+
+  it('자동 조준은 병사가 아무리 많아도 닿는 영웅을 먼저 노린다', () => {
+    const a = createArena({ hero: 'charon', seed: 41, teams: { player: ['charon', 'velo', 'lennox'], enemy: ['velo', 'lennox', 'halvar'] } }); idle(a);
+    const h = a.heroes[0], u = bodyOf(a, h)!, p = bodyOf(a, a.heroes[3])!; h.level = 10; u.pos = { x: 1300, y: 500 }; p.pos = { x: 1300, y: 250 }; p.vel = { x: 0, y: 0 };
+    while (!a.b.units.some((e) => e.side === 'enemy' && !a.heroes.some((q) => q.uid === e.uid))) stepArena(a);
+    u.pos = { x: 1300, y: 500 }; p.pos = { x: 1300, y: 250 }; p.vel = { x: 0, y: 0 };
+    const m = a.b.units.find((e) => e.side === 'enemy' && !a.heroes.some((q) => q.uid === e.uid))!, crowd = Array.from({ length: 14 }, (_, i) => ({ ...m, uid: 90000 + i, pos: { x: 1500 + (i % 4) * 8, y: 500 + i * 3 }, vel: { x: 0, y: 0 } }));
+    a.b.units = [u, p, ...crowd]; a.vis.player = new Set([p, ...crowd].map((e) => e.uid));
+    const R = h.def.skills[0].size, at = autoAim(a, h, 0); expect(Math.hypot(p.pos.x - at.x, p.pos.y - at.y)).toBeLessThanOrEqual(R);
+    p.pos = { x: 1300, y: 500 - h.def.skills[0].range - R * 3 }; const b = autoAim(a, h, 0); expect(b.x).toBeGreaterThan(1450); // 영웅이 닿지 않으면 병사 무리
+  });
+
+  it('영웅마다 제 귀환 모션이 있고, 5초가 되면 몸이 자리를 떠나 있다', () => {
+    const clips = (() => { const b = readFileSync('public/assets3d/arena/rig.bin'); return readRig(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer).clips; })(); expect(clips.size).toBeGreaterThan(10);
+    const ids = HERO_KEYS.map((k) => HEROES[k].unitId); expect(Object.keys(HOMES).sort()).toEqual([...new Set(ids)].sort()); expect(HOME_SEC).toBe(RECALL);
+    for (const id of ids) {
+      const H = HOMES[id]; for (const [, c] of H.act.keys) expect(clips.has(c), `${id} ${c}`).toBe(true); expect(H.act.keys[0][0]).toBe(0);
+      const e = H.body(HOME_SEC - 0.02); expect(Math.abs(e.up ?? 0) > 1 || (e.melt ?? 0) >= 1 || (e.size ?? 1) < 0.1, id).toBe(true);
+      const s = H.body(0); expect(Math.abs(s.up ?? 0) + Math.abs(s.fwd ?? 0) + (s.melt ?? 0), id).toBeLessThan(0.05);
+      const g = new THREE.Group(), step = H.build(g); for (let t = 0; t < HOME_SEC + 0.9; t += 1 / 30) { for (const v of Object.values(H.body(Math.min(t, HOME_SEC)))) expect(Number.isFinite(v), id).toBe(true); step(t, { hit: () => false, tick: () => false, puff: () => {} } as never); }
+      g.traverse((o) => { expect([...o.position.toArray(), ...o.scale.toArray()].every(Number.isFinite), id).toBe(true); if (o instanceof THREE.Mesh) for (const k of ['position', 'color']) { const A = (o.geometry as THREE.BufferGeometry).attributes[k]; if (A) expect(Array.from(A.array).every(Number.isFinite), `${id} ${k}`).toBe(true); } });
+    }
   });
 
   it('스킬마다 제 소리가 있고, 규칙이 알맞은 때에 소리를 적는다', () => {

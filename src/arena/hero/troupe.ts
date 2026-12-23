@@ -4,6 +4,7 @@ import type { UnitState } from '../../engine/types';
 import type { MotionSet } from '../../render3d/bodyMotion';
 import { Actor, type Place } from './actor';
 import { DESIGNS, suitOf } from './index';
+import { HOMES, HOME_SEC, HomeFx } from './home';
 import type { Rig } from './rig';
 import type { MotionSet as Hooks } from '../../render3d/bodyMotion';
 /** 영웅 말고 다른 무리(병사 떼, 괴수)를 맡는 쪽 */
@@ -21,10 +22,12 @@ export class Troupe {
   tintOf: (u: UnitState) => number = () => 0x58b7ff;
   /** 몸집 배율 · 빛나는 정도 · 땅속에 묻힌 정도 (0~1). 바뀌면 부드럽게 따라간다 */
   moodOf: (u: UnitState) => Mood = () => PLAIN;
+  /** 귀환을 시작한 지 몇 초 (하지 않으면 -1) 와 둘레의 물건 */
+  homeOf: (u: UnitState) => number = () => -1; homes: HomeFx | null = null; private home = new Map<number, { x: number; y: number; z: number; yaw: number; was: number; off?: [number, number, number]; cut?: number }>();
   constructor(private R: Rig, private fine: number, private herds: Herd[] = []) {}
   /** 나올 영웅의 모형을 미리 짓는다. 한 벌 지을 때마다 화면에 숨을 돌린다 */
   async ready(ids: string[]): Promise<void> { for (const id of new Set(ids)) if (DESIGNS[id]) { suitOf(this.R, id, this.fine); await new Promise((r) => setTimeout(r)); } }
-  enter(scene: THREE.Scene, units: UnitState[]): void { this.scene = scene; for (const h of this.herds) h.enter(scene); for (const u of units) this.of(u.uid, u.defId, u); }
+  enter(scene: THREE.Scene, units: UnitState[]): void { this.scene = scene; if (this.homes) scene.add(this.homes.root); for (const h of this.herds) h.enter(scene); for (const u of units) this.of(u.uid, u.defId, u); }
   private of(uid: number, id: string, u?: UnitState): { actor: Actor; at: Place; seen: number; mood?: Mood; last?: number } | null {
     let c = this.cast.get(uid); if (c || !DESIGNS[id] || !this.scene) return c ?? null;
     const actor = new Actor(this.R, suitOf(this.R, id, this.fine), DESIGNS[id].moves); if (u) actor.doll.live.uRim.value.set(this.tintOf(u)); actor.group.visible = false; this.scene.add(actor.group);
@@ -34,10 +37,16 @@ export class Troupe {
   readonly hooks: Partial<MotionSet> = {
     owns: (id) => id in DESIGNS || !!this.herd(id),
     tallOf: (id) => DESIGNS[id]?.tall ?? this.herd(id)!.hooks.tallOf!(id),
-    place: (u, at, now, t) => { if (!DESIGNS[u.defId]) { this.herd(u.defId)?.hooks.place!(u, at, now, t); return; } const c = this.of(u.uid, u.defId, u); if (!c) return; Object.assign(c.at, at); const m = this.moodOf(u), was = c.mood, e = was && c.last ? 1 - Math.exp(-Math.max(0, t - c.last) * 9) : 1, q = c.mood = was ? { size: was.size + (m.size - was.size) * e, heat: was.heat + (m.heat - was.heat) * e, sink: was.sink + (m.sink - was.sink) * e } : { ...m }; c.last = t; c.at.tall = DESIGNS[u.defId].tall * q.size; c.at.y = at.y - q.sink * c.at.tall * 0.86; const hit = this.struckOf(u), F = c.actor.doll.live.uFrost; F.value += (this.frostOf(u) - F.value) * e; c.actor.update(u, c.at, now, t, { heat: q.heat, flash: Math.max(Math.min(1, u.hitFlash / 0.12), hit * 1.9), jolt: hit, stun: this.stunned(u) }); },
+    place: (u, at, now, t) => { if (!DESIGNS[u.defId]) { this.herd(u.defId)?.hooks.place!(u, at, now, t); return; } const c = this.of(u.uid, u.defId, u); if (!c) return; Object.assign(c.at, at); const m = this.moodOf(u), was = c.mood, e = was && c.last ? 1 - Math.exp(-Math.max(0, t - c.last) * 9) : 1, q = c.mood = was ? { size: was.size + (m.size - was.size) * e, heat: was.heat + (m.heat - was.heat) * e, sink: was.sink + (m.sink - was.sink) * e } : { ...m }; c.last = t; c.at.tall = DESIGNS[u.defId].tall * q.size; c.at.y = at.y - q.sink * c.at.tall * 0.86; const back = this.homeOf(u), H = back >= 0 ? HOMES[u.defId] : undefined; let hb: ReturnType<typeof HOMES[string]['body']> = {};
+      // 귀환: 시작한 자리와 방향을 붙들고, 몸이 뜨고 가라앉고 사라지는 것을 얹는다
+      if (H && back < HOME_SEC) { let o = this.home.get(u.uid); if (!o) this.home.set(u.uid, o = { x: c.at.x, y: c.at.y, z: c.at.z, yaw: H.turn ?? c.at.yaw, was: c.at.yaw }); hb = H.body(back); this.homes?.show(u.uid, u.defId, o, c.at.tall, back, t); const T = c.at.tall, a = o.yaw + Math.PI / 2; c.at.x = o.x + Math.sin(a) * (hb.fwd ?? 0) * T; c.at.z = o.z + Math.cos(a) * (hb.fwd ?? 0) * T; c.at.y = o.y + (hb.up ?? 0) * T; const dy = o.yaw - o.was; c.at.yaw = o.was + Math.atan2(Math.sin(dy), Math.cos(dy)) * Math.min(1, back / 0.35) + (hb.spin ?? 0); c.at.pitch = hb.tip ?? 0; c.at.roll = 0; c.at.tall = T * (hb.size ?? 1); o.off = [c.at.x - o.x, c.at.y - o.y, c.at.z - o.z]; o.cut = undefined; }
+      else { // 끊기면 떠 있던 자리에서 재빨리 돌아온다. 마쳐서 본진으로 옮겨 갔으면 그대로 둔다
+        const o = this.home.get(u.uid); if (o) { o.cut ??= t; const left = 1 - (t - o.cut) / 0.2; if (left <= 0 || Math.hypot(at.x - o.x, at.z - o.z) > 3) this.home.delete(u.uid); else if (o.off) { c.at.x += o.off[0] * left; c.at.y += o.off[1] * left; c.at.z += o.off[2] * left; } } }
+      c.actor.doll.live.uMelt.value = hb.melt ?? 0;
+      const hit = this.struckOf(u), F = c.actor.doll.live.uFrost; F.value += (Math.max(hb.frost ?? 0, this.frostOf(u)) - F.value) * e; c.actor.update(u, c.at, now, t, { heat: q.heat, flash: Math.max(Math.min(1, u.hitFlash / 0.12), hit * 1.9, hb.flash ?? 0), home: H ? { act: H.act, at: back } : undefined, jolt: hit, stun: this.stunned(u) }); },
     fallen: (uid, sec, floor, now, t) => { const c = this.cast.get(uid); if (!c) { for (const h of this.herds) h.hooks.fallen!(uid, sec, floor, now, t); return; } c.seen = t; const sink = Math.max(0, sec - 1.6) / 0.5; c.actor.doll.live.uMelt.value = Math.min(1.1, sink * 1.1); c.actor.update(null, { ...c.at, y: c.at.y + (floor - c.at.y) * Math.min(1, sec / 0.3) }, now, t, { dead: sec }); },
   };
   /** 이번 화면에 그려지지 않은 배우는 감춘다 */
-  sweep(t: number): void { for (const h of this.herds) h.sweep(t); for (const c of this.cast.values()) { if (c.seen !== t) c.actor.group.visible = false; else if (c.actor.doll.live.uMelt.value && !c.actor.isDead) c.actor.doll.live.uMelt.value = 0; } }
-  dispose(): void { for (const h of this.herds) h.dispose(); for (const c of this.cast.values()) c.actor.dispose(); this.cast.clear(); }
+  sweep(t: number): void { this.homes?.update(t); for (const h of this.herds) h.sweep(t); for (const c of this.cast.values()) { if (c.seen !== t) c.actor.group.visible = false; else if (c.actor.doll.live.uMelt.value && !c.actor.isDead) c.actor.doll.live.uMelt.value = 0; } }
+  dispose(): void { for (const h of this.herds) h.dispose(); for (const c of this.cast.values()) c.actor.dispose(); this.cast.clear(); this.homes?.dispose(); }
 }

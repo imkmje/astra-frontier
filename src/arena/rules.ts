@@ -749,12 +749,12 @@ export function canCast(a: ArenaState, h: HeroSt, i: number): boolean {
 }
 
 /** 스킬을 쓴다. at 은 노린 땅 (self 는 무시) */
-/** 자동 조준: 가장 많이 맞는 자리나 방향을 고른다. 영웅은 병사 여섯 몫. 닿는 적이 없으면 가까운 적 쪽으로, 아무도 없으면 보는 쪽 */
+/** 자동 조준: 가장 많이 맞는 자리나 방향을 고른다. 닿는 영웅이 있으면 병사가 아무리 많아도 영웅이 맞는 자리부터. 닿는 적이 없으면 가까운 적 쪽으로, 아무도 없으면 보는 쪽 */
 export function autoAim(a: ArenaState, h: HeroSt, i: number): Vec2 {
   const u = bodyOf(a, h)!, s = h.def.skills[i], ahead = { x: u.pos.x + Math.cos(u.facing) * s.range * 0.8, y: u.pos.y + Math.sin(u.facing) * s.range * 0.8 };
   if (s.aim === 'self') return ahead;
   const foes = [...preyOf(a, h.side)].filter((e) => !guarded(a, e) && !inSky(a, e) && seen(a, h.side, e))
-    .map((e) => ({ x: e.pos.x + e.vel.x * 0.25, y: e.pos.y + e.vel.y * 0.25, r: e.radius, w: heroOf(a, e) ? 6 : kindOf(a, e) === 'beast' ? 0.9 : 1 }));
+    .map((e) => ({ x: e.pos.x + e.vel.x * 0.25, y: e.pos.y + e.vel.y * 0.25, r: e.radius, w: heroOf(a, e) ? 1000 : kindOf(a, e) === 'beast' ? 0.9 : 1 }));
   const far = (p: Vec2) => Math.hypot(p.x - u.pos.x, p.y - u.pos.y);
   const spots: Vec2[] = foes.map((f) => ({ x: f.x, y: f.y }));
   // 두 적의 가운데도 후보로 본다 (둘 다 자리 안에 들어올 때만)

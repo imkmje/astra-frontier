@@ -67,6 +67,7 @@ src/ui/          React 화면 (버튼·HUD). 캔버스 그리기는 engine/rende
 - `heroes.ts` 영웅 수치 · `map.ts` 전장 · `rules.ts` 피해·보상·스킬 · `ai.ts` 컴퓨터 영웅의 판단 · `sim.ts` 한 걸음 · `citadel.ts` 본진·포탑 모형(체력 단계별로 무너짐) · `view.ts` 카메라와 덧그림 · `ArenaApp.tsx` 화면.
 - `moves.ts` 0.3.0 부터 들어온 영웅의 스킬과 이어지는 궁극기(`ArenaState.runs`). 원작 궁극기 그림은 `b.ultRuns` 에 피해 0 으로 넣어 그대로 빌려 쓰고, 끝나면 여기서 뺀다. 컴퓨터가 스킬을 언제 쓰는지는 `heroes.ts` 의 `use` 가 정한다.
 - 맞은 티: `hurt()` 가 스킬에 맞은 때를 `UnitInfo.struck` 에 적으면(0.14초 뜸) 섬광·움찔함·소리가 거기서 나온다. 체력 칸의 잃은 몫은 화면(`view.ts` `loss`)이 따로 센다. 큰 알림은 `ArenaState.calls`, 쓰러진 까닭은 `HeroSt.woes` → `deathReport()`.
+- `hero/home.ts` 영웅별 귀환 모션. `HOMES[unitId]` 에 자세(`act`)·몸이 뜨고 사라지는 정도(`body`)·둘레의 물건(`build`)을 적는다. 새 영웅을 넣으면 여기도 꼭 채운다(시험이 막는다). 규칙(5초·끊김)은 `rules.ts` 에 있고 여기는 그림만 맡는다.
 - `fog.ts` 전장의 안개 그림. 보이는지는 `rules.ts` `look()` 이 정하고, 여기는 같은 `SIGHT` 로 땅의 밝기만 잰다. `framePipe.ts` 의 `veil()` 이 화면을 합칠 때 깊이로 점마다 땅을 찾아 어둡게 한다(본편은 켜지 않는다).
 - `audio.ts` 스킬·상황 소리. 규칙은 `cue()` 로 이름만 `ArenaState.cues` 에 적고 화면이 낸다. 새 스킬을 만들면 `SKILL_SOUND` 에도 한 줄 넣는다(시험이 빠진 것을 잡는다).
 - `motions.ts` 영웅의 스킬·죽음 자세와 흐름. 자세는 `render3d/bodyMotion.ts` 가 이미 구운 공격 자세를 휘어(무릎은 두 마디로 풀어 발을 땅에 붙인다) 만들고, 자세 사이마다 이음 자세를 저절로 하나씩 더 굽는다. `bodyMotion.set` 은 아레나를 열 때만 켜지므로 본편 병력 그림은 그대로다. 켜져 있으면 공격 자세의 궤적 빛은 떼어 모든 자세의 구조를 같게 한다.

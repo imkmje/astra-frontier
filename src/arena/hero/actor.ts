@@ -73,7 +73,7 @@ export class Actor {
   private clip(n: string) { const c = this.R.clips.get(n); if (!c) throw new Error(`동작 없음 ${n}`); return c; }
 
   /** now: 규칙의 시각 · t: 화면 시각 · dead: 쓰러진 지 몇 초 (살아 있으면 -1) */
-  update(u: UnitState | null, p: Place, now: number, t: number, o: { flash?: number; heat?: number; dead?: number; stun?: boolean; /** 스킬에 맞아 움찔하는 정도 0~1 */ jolt?: number; cast?: { id: string; at: number } | null } = {}): void {
+  update(u: UnitState | null, p: Place, now: number, t: number, o: { flash?: number; heat?: number; dead?: number; stun?: boolean; /** 스킬에 맞아 움찔하는 정도 0~1 */ jolt?: number; /** 귀환 자세와 시작한 지 몇 초 */ home?: { act: Act; at: number }; cast?: { id: string; at: number } | null } = {}): void {
     const { M, R, st, doll } = this, L = this.last, dt = L ? Math.min(0.1, Math.max(0, t - L.t)) : 0, k = p.tall / this.unit, dead = o.dead ?? -1;
     if (this.seen >= 0 && t - this.seen > 0.4) { for (const c of this.cloth) c.reset(); for (const r of this.trails) r.clear(); } this.seen = t; this.group.visible = true; this.isDead = dead >= 0;
     // 빠르기: 실제로 옮겨 간 거리에서
@@ -85,6 +85,7 @@ export class Actor {
     // 2) 위에 얹는 동작
     let act: Act | null = null, at = 0, key = `loco${calm}`; const cast = o.cast ?? u?.cast;
     if (dead >= 0) { act = M.death ?? DEATH; at = dead; key = 'dead'; }
+    else if (o.home) { act = o.home.act; at = o.home.at; key = 'home'; this.fight = t; }
     else if (cast && M.casts[cast.id] && now - cast.at >= 0 && now - cast.at < end(M.casts[cast.id])) { act = M.casts[cast.id]; at = now - cast.at; key = `${cast.id}${cast.at}`; this.fight = t; if (u) this.rec = Math.max(this.rec, u.recoil); }
     else if (u && !o.stun) { const a = this.attack(u, now, t); if (a) { act = a.act; at = a.at; key = `a${M.attacks.indexOf(a.act)}`; } }
     let point: P3 = M.point ? (M.point.idle.map((x, i) => x + (M.point!.run[i] - x) * go) as P3) : [0, 0, 0]; let sway: Sway = {}, two = M.grip?.k ?? 0, heat = 1, slash = false;
