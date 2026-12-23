@@ -474,11 +474,20 @@ export const HOMES: Record<string, Home> = {
     body: (t) => ({ melt: S(4.5, 5, t) }),
     build: () => () => {},
   },
-  /* 헬리아 */
+  /* 헬리아: 발밑에 해시계가 새겨지고 하늘에서 볕기둥이 내려온다. 커진 해살 고리 아래에서 발끝부터 빛이 되어 올라간다 (몸이 사라지는 것은 helia.ts 의 dawn) */
   hel_hero: {
     act: heliaHome,
-    body: (t) => ({ melt: S(4.5, 5, t) }),
-    build: () => () => {},
+    body: (t) => ({ melt: S(4.75, 5, t) }),
+    build: (g) => {
+      const dial = kid(g, [0, Y * 1.5, 0]), pool = mesh(g, pond(0.72), fading(light(0xffa43a, 0.42)), [0, Y, 0]), hand = kid(dial), ticks = kid(dial); mesh(dial, flat(0.7, 0.688, 64), light(0xffb850, 0.9, 1.7)); mesh(dial, flat(0.52, 0.514, 64), light(0xffc870, 0.7, 1.5));
+      for (let i = 0; i < 24; i++) { const L = i % 6 === 0 ? 0.2 : i % 2 ? 0.05 : 0.1; mesh(ticks, new THREE.CircleGeometry(L / 2, 3).rotateZ(PI / 2).scale(i % 6 === 0 ? 0.2 : 0.16, 1, 1).rotateX(-PI / 2).translate(0, 0, -0.72 - L / 2), light(0xffb347, 0.85, 1.7), [0, 0, 0], [0, i / 24 * PI * 2, 0]); }
+      mesh(hand, new THREE.PlaneGeometry(0.012, 0.5).rotateX(-PI / 2).translate(0, 0.002, -0.27), light(0xffe0a0, 0.9, 1.7));
+      const col = mesh(g, beam(0.3, 0.42, 4.5), beamMat(0xff8a34, 0.36)), core = mesh(g, beam(0.1, 0.16, 4.5), beamMat(0xffb878, 0.26)), band = mesh(g, flat(0.3, 0.27, 48), light(0xffc060, 0.8, 1.8)), wide = mesh(g, flat(0.4, 0.39, 48), light(0xffb040, 0.6, 1.5));
+      return (t, B) => { const on = S(0.2, 1.1, t), out = 1 - S(4.95, 5.6, t), down = S(1.5, 2.5, t), up = S(2.3, 4.7, t), k = down * out * (0.7 + 0.3 * up + 0.5 * bellAt(4.75, 0.14, t));
+        size(dial, on * out); ticks.rotation.y = 0.12 * t; hand.rotation.y = -0.6 - 5.4 * S(0.8, 4.6, t); size(pool, on * out * (1 + 0.35 * down)); size(col, k, 1); size(core, k * S(2.2, 3.4, t), 1); col.position.y = core.position.y = 4.2 * (1 - down) + 3 * S(4.95, 5.6, t);
+        const ring = S(2.25, 2.5, t) * (1 - S(4.6, 4.85, t)); size(band, ring * (1 + 0.05 * Math.sin(t * 9))); band.position.y = 1.22 * up + 0.02; size(wide, ring * (1 + 0.05 * Math.cos(t * 7))); wide.position.y = 1.22 * up - 0.05;
+        if (t > 2.3 && t < 4.7 && B.tick(7)) { const a = rnd(t * 9) * 6.3; B.puff('spark', [Math.cos(a) * 0.2, 1.1 * up, Math.sin(a) * 0.2], 0.3); } if (B.hit(4.75)) for (let i = 0; i < 5; i++) B.puff('spark', [0, 1.1, 0], 0.5); };
+    },
   },
   /* 셀린 */
   sel_hero: {
