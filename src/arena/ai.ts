@@ -402,7 +402,7 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     else if (s.id === 'fortress') { const n = hit.filter((f) => dist(f.u.pos, t.u.pos) < 260).length; if (t.d > s.range || n < (thin < 0.6 || fleeing || u.hp / u.stats.maxHp < 0.5 || pals(a, h, u, 420).length > 1 ? 1 : 2)) continue; at = toward(Math.min(0.8, s.range / Math.max(1, t.d))); }
     else if (s.id === 'cutrift') { if (t.d > s.range * 0.85) continue; }
     // 위상 관문: 약해진 적에게 건너가 평타가 닿는 자리에 선다. 돌아오는 것은 think 가 정한다
-    else if (s.id === 'phasegate') { if (gateOpen(a, h) || fleeing || thin > 0.4 || t.d < 130 || t.d > s.range + 110 || u.hp / u.stats.maxHp < 0.6 || enemyTowerAt(a, h, t.u.pos, 40) || near.filter((f) => dist(f.u.pos, t.u.pos) < 300).length > pals(a, h, u, 400).length) continue; at = toward(Math.max(0.2, (t.d - 120) / t.d)); }
+    else if (s.id === 'phasegate') { if (gateOpen(a, h) || fleeing || thin > 0.4 || t.d < 110 || t.d > s.range + 140 || u.hp / u.stats.maxHp < 0.5 || enemyTowerAt(a, h, t.u.pos, 40) || near.filter((f) => dist(f.u.pos, t.u.pos) < 300).length > pals(a, h, u, 450).length + (t.u.hp / t.u.stats.maxHp < 0.6 ? 1 : 0)) continue; at = toward(Math.max(0.2, (t.d - 120) / t.d)); }
     else if (s.id === 'bigfold') { const n = hit.filter((f) => dist(f.u.pos, t.u.pos) < s.size + 40).length; if (fleeing ? t.d > 260 : t.d > s.range || n < (thin < 0.6 || u.hp / u.stats.maxHp < 0.5 ? 1 : 2)) continue; if (fleeing) at = toward(0.8); }
     // 마르타: 붙은 적을 후려치고, 다친 곁의 편을 감싸고, 쏘는 적 앞에 벽을 세우고, 누가 쓰러지기 전에 버틴다
     else if (s.id === 'doorbash') { if (t.d > s.range * 0.85) continue; }
