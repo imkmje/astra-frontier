@@ -97,7 +97,7 @@ export const BIOMES: Record<Biome, BiomeDef> = {
   // 외계 밀림: 낙엽·이끼 바위·진흙, 습한 청록 안개, 빛나는 외계 식물이 빽빽하다
   jungle: JUNGLE,
   // 외전 아레나의 숲: 밀림에서 푸른 버섯을 덜어 낸다 (아군 병사의 파란색과 헷갈린다)
-  grove: { ...JUNGLE, dress: { ...JUNGLE.dress!, caps: { color: 0x6e5a44, glow: 0xe6d27a, count: 16, size: 1.3 } } },
+  grove: { ...JUNGLE, grade: { lo: [0.95, 0.99, 0.96], hi: [1.07, 1.03, 0.88], sat: 1.05, con: 1.03 }, dress: { ...JUNGLE.dress!, caps: { color: 0x6e5a44, glow: 0xe6d27a, count: 16, size: 1.3 } } },
   // 화산 지대: 그을린 검은 바위와 잿빛 땅, 틈마다 용암이 빛난다
   volcano: { ...BASE, grade: { lo: [0.98, 0.86, 0.92], hi: [1.14, 0.98, 0.8], sat: 1.05, con: 1.05 }, unitLift: 0.5, hdri: 'industrial_sunset_02', tex: ['burned_ground_01', 'gray_rocks', 'ground_grey', 'red_mud_stones'], glow: [3.2, 0.62, 0.06], fog: 0x5a4642, fogK: 1.3, sun: { color: 0xffc090, k: 3.4, dir: [-140, 44, 40] }, hemi: { sky: 0x907070, ground: 0x301810, k: 0.3 }, exposure: 0.92, env: 0.26, rock: 0.15, burn: 0.55, tint: [1.5, 1.42, 1.44], flora: { count: 0, color: 0xff7040 }, crystals: 0, trees: 1.2, rockTint: [0.27, 0.25, 0.26], dress: {
     rock: { cuts: 6, strata: 0, cracks: 1 }, rockTint: [0.62, 0.6, 0.64], cap: [0.1, 0.085, 0.08], capK: 0.7,
