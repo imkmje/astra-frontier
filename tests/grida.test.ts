@@ -54,8 +54,8 @@ describe('그리다 (5.35)', () => {
     const c = commanderById.get('grida')!;
     expect([c.name, c.title, c.origin]).toEqual(['그리다', '눈사태 장군', '서리']);
     expect(c.units.map((u) => u.id)).toEqual(['gd_infantry', 'gd_slinger', 'gd_giant']);
-    expect(c.units.map((u) => [u.stats.maxHp, u.stats.attackDamage])).toEqual([[300, 14], [220, 18], [1400, 45]]);
-    expect(c.units.map((u) => [u.cost.alloy, u.cost.ether ?? 0])).toEqual([[75, 0], [110, 15], [230, 50]]);
+    expect(c.units.map((u) => [u.stats.maxHp, u.stats.attackDamage])).toEqual([[410, 19], [250, 20], [2000, 64]]);
+    expect(c.units.map((u) => [u.cost.alloy, u.cost.ether ?? 0])).toEqual([[75, 0], [80, 10], [230, 50]]);
     expect(c.units.find((u) => u.id === 'gd_slinger')!.stats.attackRange).toBe(240);
     expect(c.units.find((u) => u.id === 'gd_giant')!.maxActive).toBe(3);
     const m = c.mechanic!;

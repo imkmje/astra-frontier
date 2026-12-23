@@ -51,9 +51,9 @@ describe('케흐트 (5.38)', () => {
     const c = commanderById.get('kecht')!;
     expect([c.name, c.title, c.origin]).toEqual(['케흐트', '허물 벗는 자', '심층']);
     expect(c.units.map((u) => u.id)).toEqual(['kt_crab', 'kt_thrower', 'kt_giant']);
-    expect(c.units.map((u) => [u.stats.maxHp, u.stats.attackDamage])).toEqual([[300, 14], [190, 17], [1500, 42]]);
+    expect(c.units.map((u) => [u.stats.maxHp, u.stats.attackDamage])).toEqual([[330, 14], [230, 24], [1500, 42]]);
     expect(c.units.map((u) => u.buildTime)).toEqual([3.5, 5, 8]);
-    expect(c.units.map((u) => [u.cost.alloy, u.cost.ether ?? 0])).toEqual([[80, 0], [100, 15], [240, 50]]);
+    expect(c.units.map((u) => [u.cost.alloy, u.cost.ether ?? 0])).toEqual([[80, 0], [80, 10], [240, 50]]);
     expect(c.units.find((u) => u.id === 'kt_crab')!.stats.armor).toBe(2);
     expect(c.units.find((u) => u.id === 'kt_thrower')!.stats.attackRange).toBe(240);
     expect(c.units.find((u) => u.id === 'kt_giant')!.maxActive).toBe(3);

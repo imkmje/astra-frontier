@@ -63,8 +63,8 @@ const commander: CommanderDef = {
       description: '왕성한 번식 대신: 둥지 점막이 다 넓어진 뒤에도 60초 동안 더 번져 1.5배(320 → 480)까지 넓어집니다. 점막 위 내 병력은 공격 속도 +15%.',
       modifiers: [] },
     { id: 'arc_docBloom', name: '여왕 개체', unlockLevel: 15,
-      description: '왕성한 번식 대신: 낳을 수 있는 병력이 30% 줄어듭니다. 병력 상한 60 → 42기(산란충 떼도 셉니다), 둥지마다 새끼 3 → 2마리. 그 대신 생체 병력이 1.5배 크게 태어나고 최대 체력·공격력이 35% 늘어납니다.',
-      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.35, filter: BIO }, { stat: 'attackDamage', op: 'mul', value: 0.35, filter: BIO }] },
+      description: '왕성한 번식 대신: 낳을 수 있는 병력이 30% 줄어듭니다. 병력 상한 60 → 42기(산란충 떼도 셉니다), 둥지마다 새끼 3 → 2마리. 그 대신 생체 병력이 1.5배 크게 태어나고 최대 체력·공격력이 12% 늘어납니다.',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.12, filter: BIO }, { stat: 'attackDamage', op: 'mul', value: 0.12, filter: BIO }] },
   ],
   units: [
     {

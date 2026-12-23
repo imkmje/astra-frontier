@@ -215,7 +215,7 @@ export function updateJanu(s: BattleState, _ctx: BattleCtx, m: ShiftMech, who: M
     if (!u.twin) { if (!initTwin(s, u)) continue; }
     // 야누 교리: 「번갈아 서기」 지친 몸이 혼자 짝과 바뀐다 · 「겹친 몸」 숨은 몸이 함께 친다
     if (doc && isPairUnit(u) && twinReady(u) && !u.riftHeld) {
-      if (doc === 'turn' && turnWanted(s, u) && swapUnit(s, _ctx, u, new Map(), who)) turned(s, _ctx, u);
+      if (doc === 'turn' && turnWanted(s, u) && swapUnit(s, _ctx, u, new Map(), who, false)) turned(s, _ctx, u);
       else if (doc === 'twin') twinStrike(s, _ctx, u, dt, (t, dmg) => damageUnit(s, _ctx, t, dmg, u.uid));
     }
     const tw = u.twin!;

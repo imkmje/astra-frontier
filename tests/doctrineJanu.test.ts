@@ -6,7 +6,7 @@ import { damageUnit } from '../src/engine/combat';
 import { mstate } from '../src/engine/mechanics';
 import { keyedBuff } from '../src/engine/fear';
 import { layerOf, useShift } from '../src/engine/janu';
-import { DASH_BURST, DASH_RECHARGE, TURN_GAP, TURN_RECHARGE, TWIN_SHARE, jnDoctrine } from '../src/engine/januDoc';
+import { DASH_BURST, DASH_RECHARGE, TURN_GAP, TURN_GUARD_CUT, TURN_RECHARGE, TWIN_SHARE, jnDoctrine } from '../src/engine/januDoc';
 import { missions } from '../src/data/registry';
 import type { BattleState, UnitState } from '../src/engine/types';
 
@@ -58,20 +58,20 @@ describe('야누 교리', () => {
     expect(jnDoctrine(setup('jn_docShade', 14).s)).toBeNull();
   });
 
-  it('번갈아 서기: 지친 몸이 혼자 짝과 바뀌고(그늘 몸은 물러서고 잠깐 덜 맞음, 6초에 한 번), 버튼 충전은 느리다', () => {
+  it('번갈아 서기: 지친 몸이 혼자 짝과 바뀌고(그늘 몸은 물러서고 잠깐 덜 맞음, 12초에 한 번), 버튼 충전은 느리다', () => {
     const { s, ctx, at } = setup('jn_docBurst');
     expect(jnDoctrine(s)).toBe('turn');
     const u = mine(s, ctx, at.x, at.y);
     const e = foe(s, at.x + 30, at.y);
-    u.hp = u.stats.maxHp * 0.3;
+    u.hp = u.stats.maxHp * 0.2;
     step(s, ctx);
     expect(layerOf(u)).toBe('shade');
-    expect(5000 - e.hp).toBeCloseTo(20, 0);
+    expect(e.hp).toBe(5000); // 저절로 바뀔 때는 파열이 없다 (5.83)
     expect(dist(u.pos, e.pos)).toBeGreaterThan(80);
-    expect(u.stats.damageTaken).toBeCloseTo(0.7, 2);
-    // 바뀐 몸도 곧 지쳐도 6초 안에는 다시 바뀌지 않는다 (숨은 몸은 30% 라 어차피 안 됨) → 숨은 몸을 채워 본다
+    expect(u.stats.damageTaken).toBeCloseTo(1 - TURN_GUARD_CUT, 2);
+    // 바뀐 몸도 곧 지쳐도 12초 안에는 다시 바뀌지 않는다 (숨은 몸은 20% 라 어차피 안 됨) → 숨은 몸을 채워 본다
     u.twin!.hp = u.twin!.maxHp;
-    u.hp = u.stats.maxHp * 0.3;
+    u.hp = u.stats.maxHp * 0.2;
     run(s, ctx, 1);
     expect(layerOf(u)).toBe('shade');
     run(s, ctx, TURN_GAP);
