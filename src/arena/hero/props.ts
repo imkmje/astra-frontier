@@ -74,3 +74,42 @@ export const tiny = (make: (up: (p: P3) => P3, k: number) => THREE.BufferGeometr
 export function tone(list: Array<[number, THREE.BufferGeometry, THREE.Matrix4?]>): THREE.BufferGeometry {
   const c = new THREE.Color(); return mergeGeometries(list.map(([k, g0, m]) => { const g = g0.index ? g0.toNonIndexed() : g0.clone(); for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a); if (m) g.applyMatrix4(m); const n = g.attributes.position.count, q = new Float32Array(n * 3); c.set(k); for (let i = 0; i < n; i++) c.toArray(q, i * 3); g.setAttribute('color', new THREE.BufferAttribute(q, 3)); return g; }))!;
 }
+/** tone 과 같되 조각이 지닌 점 색(그을음·닳은 데)을 곱하고, 무늬를 셈할 처음 자리도 적는다. paint 재질(흰 바탕) 하나로 그린다 */
+export function dye(list: Array<[number, THREE.BufferGeometry, THREE.Matrix4?]>): THREE.BufferGeometry {
+  const c = new THREE.Color(), out = mergeGeometries(list.map(([k, g0, m]) => { const g = g0.index ? g0.toNonIndexed() : g0.clone(); for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal' && a !== 'color') g.deleteAttribute(a); if (m) { g.applyMatrix4(m); if (m.determinant() < 0) { const P = g.attributes; for (const a of Object.values(P) as THREE.BufferAttribute[]) for (let i = 0; i < a.count; i += 3) { const p = [a.getX(i + 1), a.getY(i + 1), a.getZ(i + 1)]; a.setXYZ(i + 1, a.getX(i + 2), a.getY(i + 2), a.getZ(i + 2)); a.setXYZ(i + 2, p[0], p[1], p[2]); } } }
+    const n = g.attributes.position.count, old = g.attributes.color as THREE.BufferAttribute | undefined, q = new Float32Array(n * 3); c.set(k); for (let i = 0; i < n; i++) { q[i * 3] = c.r * (old ? old.getX(i) : 1); q[i * 3 + 1] = c.g * (old ? old.getY(i) : 1); q[i * 3 + 2] = c.b * (old ? old.getZ(i) : 1); } g.setAttribute('color', new THREE.BufferAttribute(q, 3)); return g; }))!;
+  out.setAttribute('bindPos', out.attributes.position.clone()); return out;
+}
+/** 자루를 쥔 손의 방향: 자루가 뻗을 쪽 d 와 손가락이 향할 쪽 f 에서 [손가락, 손바닥] 을 셈한다 (side 0 오른손 · 1 왼손) */
+export function clasp(d: P3, f: P3, side: 0 | 1 = 0): [P3, P3] {
+  const D = new THREE.Vector3(...d).normalize(), F = new THREE.Vector3(...f); F.addScaledVector(D, -F.dot(D)).normalize(); const N = side ? new THREE.Vector3().crossVectors(F, D) : new THREE.Vector3().crossVectors(D, F); return [F.toArray() as P3, N.toArray() as P3];
+}
+/** 디딘 발: 동작 위에 굽힘을 얹다 보면 뒷발이 땅에서 뜬다. 발 앞쪽을 땅에 붙이고, 다리가 모자라면 뒤꿈치를 든다 */
+export class Feet {
+  private legs: Array<{ up: THREE.Bone; lo: THREE.Bone; ft: THREE.Bone; ba: THREE.Bone; h: number; r: number; w: number }>; private w = 0;
+  constructor(private doll: Doll, fig: Suit['fig']) { this.legs = ['l', 'r'].map((s) => { const b = (n: string) => doll.bones[fig.id(`${n}_${s}`)], a = fig.at(`foot_${s}`), t = fig.at(`ball_${s}`); return { up: b('thigh'), lo: b('calf'), ft: b('foot'), ba: b('ball'), h: t.y, r: a.y - t.y, w: 1 }; }); }
+  /** on: 두 발을 땅에 붙이는 정도 0~1 (왼발 · 오른발을 따로 줄 수 있다) */
+  step(dt: number, on: number, l = 1, r = 1): void {
+    this.w += (on - this.w) * (1 - Math.exp(-dt * 16)); this.legs.forEach((L, i) => { L.w = this.w < 0.01 ? 0 : this.w * (i ? r : l); }); if (this.w < 0.01) return; const root = this.doll.root, k = root.scale.x; root.updateMatrixWorld(true);
+    const fw = new THREE.Vector3(0, 0, 1).applyQuaternion(root.quaternion); fw.y = 0; fw.normalize(); const P = (b: THREE.Bone) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld), q = new THREE.Quaternion(), pq = new THREE.Quaternion(), d = new THREE.Quaternion(), turn = (b: THREE.Bone, a: THREE.Vector3, c: THREE.Vector3) => { d.setFromUnitVectors(a.clone().normalize(), c.clone().normalize()); b.getWorldQuaternion(q); b.parent!.getWorldQuaternion(pq).invert(); b.quaternion.copy(pq.multiply(d).multiply(q)); b.updateMatrixWorld(true); };
+    this.legs.forEach((L, i) => {
+      const w = this.w * (i ? r : l); if (w < 0.01) return; const hip = P(L.up), kn = P(L.lo), an = P(L.ft), ba = P(L.ba), sole = L.ft.getWorldQuaternion(new THREE.Quaternion()), l1 = hip.distanceTo(kn), l2 = kn.distanceTo(an), F = ba.clone().sub(an), len = F.length(), flat = F.clone(); flat.y = 0; flat.normalize();
+      const goal = ba.clone(); goal.y += ((this.ground ?? root.position.y) + L.h * k - ba.y) * w; const a0 = Math.asin(Math.min(1, (L.r * k) / len)), now = Math.asin(Math.max(-1, Math.min(1, -F.y / len))); let a = Math.max(now, a0 * w + now * (1 - w)); const dir = new THREE.Vector3(), A = new THREE.Vector3(), max = (l1 + l2) * 0.996;
+      for (let j = 0; j < 14; j++) { dir.copy(flat).multiplyScalar(Math.cos(a)); dir.y = -Math.sin(a); A.copy(goal).addScaledVector(dir, -len); if (A.distanceTo(hip) <= max || a > 1.25) break; a += 0.08; }
+      const D = A.clone().sub(hip), dist = Math.min(D.length(), max); D.normalize(); const c = Math.min(1, Math.max(-1, (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist))), line = an.clone().sub(hip).normalize(), bend = kn.clone().sub(hip); bend.addScaledVector(line, -bend.dot(line)).addScaledVector(fw, l1 * 0.1); bend.addScaledVector(D, -bend.dot(D)).normalize();
+      const k2 = hip.clone().addScaledVector(D, l1 * c).addScaledVector(bend, l1 * Math.sqrt(1 - c * c)), a2 = hip.clone().addScaledVector(D, dist); turn(L.up, kn.sub(hip), k2.clone().sub(hip)); turn(L.lo, P(L.ft).sub(k2), a2.sub(k2)); d.setFromUnitVectors(F.normalize(), dir.normalize()); L.ft.quaternion.copy(L.lo.getWorldQuaternion(pq).invert().multiply(d).multiply(sole));
+      // 뒤꿈치를 든 만큼 발가락은 되꺾여 땅에 붙어 있다
+      if (a > a0 + 0.02) { const ax = new THREE.Vector3(0, 1, 0).cross(flat).normalize(); L.ft.updateMatrixWorld(true); L.ba.getWorldQuaternion(q).premultiply(d.setFromAxisAngle(ax, -(a - a0) * 0.85 * w)); L.ba.quaternion.copy(L.ft.getWorldQuaternion(pq).invert().multiply(q)); } L.ft.updateMatrixWorld(true);
+    });
+  }
+  /** 까치발: 발 앞쪽은 그 자리에 두고 뒤꿈치를 a 만큼 들어, 짐승처럼 발목이 뒤로 꺾인 다리로 만든다. drop 만큼 골반을 낮춰 무릎이 굽는다 */
+  tip(a: number, drop = 0): void {
+    if (a < 0.01) return; const root = this.doll.root; root.updateMatrixWorld(true); const P = (b: THREE.Bone) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld), fw = new THREE.Vector3(0, 0, 1).applyQuaternion(root.quaternion), q = new THREE.Quaternion(), pq = new THREE.Quaternion(), d = new THREE.Quaternion(), turn = (b: THREE.Bone, x: THREE.Vector3, y: THREE.Vector3) => { d.setFromUnitVectors(x.normalize(), y.normalize()); b.getWorldQuaternion(q); b.parent!.getWorldQuaternion(pq).invert(); b.quaternion.copy(pq.multiply(d).multiply(q)); b.updateMatrixWorld(true); };
+    const held = this.legs.map((L) => ({ an: P(L.ft), ba: P(L.ba), sole: L.ft.getWorldQuaternion(new THREE.Quaternion()), toe: L.ba.getWorldQuaternion(new THREE.Quaternion()) })), hips = this.legs[0].up.parent!; if (drop > 0) { const p = P(hips as THREE.Bone); p.y -= drop; hips.position.copy(hips.parent!.worldToLocal(p)); hips.updateMatrixWorld(true); }
+    for (const [i, L] of this.legs.entries()) { const hip = P(L.up), kn = P(L.lo), { ba, sole, toe } = held[i], an = P(L.ft), l1 = hip.distanceTo(kn), l2 = kn.distanceTo(an), max = (l1 + l2) * 0.996, F = ba.clone().sub(held[i].an), side = new THREE.Vector3(0, 1, 0).cross(new THREE.Vector3(F.x, 0, F.z)).normalize(); if (side.lengthSq() < 0.5) continue; const D0 = F.clone(); let e = a; ba.y += ((this.ground ?? root.position.y) + L.h * root.scale.x - ba.y) * Math.min(1, L.w); const A = new THREE.Vector3();
+      // 이미 뒤꿈치를 든 발은 덜 든다
+      e *= 1 - Math.min(1, Math.max(0, (-F.y / F.length() - 0.72) / 0.28)); { let n = 0; do { D0.copy(F).applyAxisAngle(side, e); A.copy(ba).sub(D0); } while (A.distanceTo(hip) > max && n++ < 8 && (e += 0.07)); } const D = A.clone().sub(hip), dist = Math.min(D.length(), max); D.normalize(); const c = Math.min(1, Math.max(-1, (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist))), line = an.clone().sub(hip).normalize(), bend = kn.clone().sub(hip); bend.addScaledVector(line, -bend.dot(line)).addScaledVector(fw, l1 * 0.15); bend.addScaledVector(D, -bend.dot(D)).normalize();
+      const k2 = hip.clone().addScaledVector(D, l1 * c).addScaledVector(bend, l1 * Math.sqrt(1 - c * c)), a2 = hip.clone().addScaledVector(D, dist); turn(L.up, kn.sub(hip), k2.clone().sub(hip)); turn(L.lo, P(L.ft).sub(k2), a2.sub(k2)); d.setFromAxisAngle(side, e); L.ft.quaternion.copy(L.lo.getWorldQuaternion(pq).invert().multiply(d).multiply(sole)); L.ft.updateMatrixWorld(true); L.ba.quaternion.copy(L.ft.getWorldQuaternion(pq).invert().multiply(toe)); L.ba.updateMatrixWorld(true); }
+  }
+  /** 땅 높이 (없으면 몸의 뿌리) */ ground?: number;
+}

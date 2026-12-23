@@ -23,6 +23,9 @@ import { boreaHome } from './borea';
 import { ignaHome } from './igna';
 import { aegisDome, loganHome } from './logan';
 import { morganHome, sentryTurret } from './morgan';
+import { archeHome, cradle } from './arche';
+import { bulkhead, martaHome } from './marta';
+import { volkovaHome } from './volkova';
 import { phaseGate, veilHome } from './veil';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
@@ -609,6 +612,27 @@ export const HOMES: Record<string, Home> = {
     body: (t) => ({ melt: S(4.45, 4.9, t) }),
     // 등 뒤에 위상 관문이 열리고, 그 속으로 스며든 뒤 틈으로 닫힌다
     build: (g) => { const G = phaseGate(0x9a80ff, 0.56); G.root.position.z = -0.3; g.add(G.root); return (t, B) => { G.update(t, S(0.5, 1.7, t) * (1 - S(4.75, 5.4, t)), S(4.1, 4.6, t) * (1 - S(4.7, 5.1, t))); if (t > 1.6 && t < 4.7 && B.tick(5)) { const q = rnd(t * 9) * 6.3; B.puff('spark', [Math.sin(q) * 0.36, 0.62 + Math.cos(q) * 0.55, -0.26], 0.3); } }; },
+  },
+  /* 마르타 */
+  amta_hero: {
+    act: martaHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    // 문짝으로 땅을 한 번 짚으면 등 뒤로 격벽이 펼쳐지고 등이 하나씩 켜진다. 몸이 떠나면 격벽도 땅으로 내려간다
+    build: (g) => { const W = bulkhead(0xf0964a, 0.4), pool = mesh(g, pond(0.95, 0.1), fading(light(0xff9a3c, 0.5, 1.5)), [0, Y, -0.1]); W.root.position.z = -0.42; g.add(W.root); return (t, B) => { const end = S(4.75, 5.5, t), sink = 1 - S(0.55, 1.0, t) * (1 - end); W.update(t, S(0.95, 2.1, t), 0, sink); size(pool, S(1.5, 2.6, t) * (1 - end)); if (B.hit(0.62)) for (let i = 0; i < 5; i++) B.puff('smoke', [0.2 + Math.sin(i - 2) * 0.16, 0.04, 0.16], 0.4); if (B.hit(0.9) || B.hit(5.0)) for (let i = 0; i < 6; i++) B.puff('smoke', [(i - 2.5) * 0.28, 0.05, -0.36], 0.45); }; },
+  },
+  /* 볼코바 */
+  vlk_hero: {
+    act: volkovaHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    // 드론 고리가 몸을 훑는 높이를 따라 푸른 빛테가 오르내리고, 땅에는 옅은 격자가 켜진다
+    build: (g) => { const pool = mesh(g, pond(0.8, 0.2), fading(light(0x2aa8ff, 0.5, 1.5)), [0, Y, 0]), marks = [0.42, 0.6].map((r, i) => mesh(g, flat(r + 0.006, r, 64), light(0x5fd8ff, 0.8, 1.6), [0, Y * (1.4 + i * 0.3), 0])), halo = mesh(g, ring(0.37, 0.004, 64).rotateX(PI / 2), light(0x7fe4ff, 0.9, 2)), col = mesh(g, beam(0.2, 0.36, 1.7), beamMat(0x3cb8ff, 0.5, 1.3)); return (t, B) => { const on = S(0.6, 1.4, t), end = S(4.8, 5.5, t), k = on * (1 - end); size(pool, k); marks.forEach((o, i) => { size(o, k); o.rotation.y = t * (i ? 0.6 : -0.9); }); const y = 0.55 + 0.38 * Math.sin((t - 1.2) * 1.7) * S(1.2, 2, t); halo.position.y = y; size(halo, S(1.0, 1.6, t) * (1 - S(4.6, 5.0, t))); size(col, S(3.9, 4.6, t) * (1 - S(4.9, 5.5, t)), S(3.8, 4.7, t)); if (t > 1.4 && t < 4.7 && B.tick(4)) { const a = rnd(t * 9) * 6.3; B.puff('spark', [Math.cos(a) * 0.36, y, Math.sin(a) * 0.36], 0.25); } }; },
+  },
+  /* 아르케 */
+  arc_hero: {
+    act: archeHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    // 땅에서 딱지 꽃잎이 돋아 봉오리처럼 몸을 감싸고, 그대로 땅속으로 꺼진다
+    build: (g) => { const C = cradle(0xb8e05a, 0.54); C.root.position.z = 0.1; g.add(C.root); return (t, B) => { if (B.hit(0.9)) for (let i = 0; i < 6; i++) B.puff('smoke', [Math.cos(i * 1.05) * 0.4, 0.05, Math.sin(i * 1.05) * 0.4], 0.5); if (B.hit(3.9)) B.puff('smoke', [0, 0.1, 0], 0.7); C.update(t, S(0.8, 1.9, t), S(2.2, 4.1, t), S(4.75, 5.6, t)); }; },
   },
 };
 
