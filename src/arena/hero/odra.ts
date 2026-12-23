@@ -212,7 +212,7 @@ export interface BurrowWorm { /** 장면에 넣을 물체. 앞은 +z, 땅이 y=0
 const SEGS = 7, WB = SEGS + 7; // 마디 일곱 + 머리 · 윗부리 · 아랫부리 · 왼팔 · 왼손 · 오른팔 · 오른손
 let WORM: { body: THREE.BufferGeometry; glow: THREE.BufferGeometry } | null = null, WORMS = 0;
 function wormGeo(): NonNullable<typeof WORM> {
-  if (WORM) return WORM; const body: THREE.BufferGeometry[] = [], glow: THREE.BufferGeometry[] = [], DK = 0x4a3828, CL = 0x6f5338, OC = 0x8a7046, FL = 0x6a4a36, HN = 0x2b221c, BN = 0xc2ae86;
+  if (WORM) return WORM; const body: THREE.BufferGeometry[] = [], glow: THREE.BufferGeometry[] = [], DK = 0x5c554e, CL = 0xa39888, OC = 0xd0be9c, FL = 0x8a6a56, HN = 0x2b221c, BN = 0xc2ae86;
   const put = (l: THREE.BufferGeometry[], g: THREE.BufferGeometry, bone: number, c: number, m?: THREE.Matrix4) => { const q = g.index ? g.toNonIndexed() : g; if (m) q.applyMatrix4(m); if (!q.attributes.normal) q.computeVertexNormals(); for (const a of Object.keys(q.attributes)) if (!['position', 'normal', 'color'].includes(a)) q.deleteAttribute(a); const n = q.attributes.position.count, C = new THREE.Color(c), A = new Float32Array(n * 3), I = new Uint16Array(n * 4), W = new Float32Array(n * 4), old = q.attributes.color; for (let i = 0; i < n; i++) { const w = old ? old.getX(i) : 1; A[i * 3] = C.r * w; A[i * 3 + 1] = C.g * w; A[i * 3 + 2] = C.b * w; I[i * 4] = bone; W[i * 4] = 1; } q.setAttribute('color', new THREE.BufferAttribute(A, 3)); q.setAttribute('skinIndex', new THREE.BufferAttribute(I, 4)); q.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4)); l.push(q); };
   const rad = (i: number) => [0.42, 0.6, 0.72, 0.78, 0.76, 0.7, 0.6][i];
   // 마디: 주름진 살통에 등과 옆을 덮은 돌판. 길은 +z 로 놓인다
