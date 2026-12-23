@@ -18,7 +18,7 @@ import { addUnit, blast, bodyOf, boost, d2, dist, guarded, heal, hurt, inSky, ki
 export const BEHIND = { r: 200, taken: 0.12 };
 /** 문짝 후려치기: 휘두르기가 닿는 때 · 밀쳐 내는 거리 · 기절 */
 export const BASH = { late: 0.38, push: 85, stun: 0.6 };
-export const CLOSE = { late: 0.3, sec: 4, hp: 150, near: 90, taunt: 1 };
+export const CLOSE = { late: 0.3, sec: 4, hp: 180, near: 90, taunt: 1 };
 /** 격벽: 마르타 앞 이만큼에 선다. half 는 스킬의 size 와 같다 */
 export const WALL = { late: 0.45, sec: 6, ahead: 48, thick: 16, slow: 0.4, slowFor: 0.4, push: 110 };
 export const HOLD = { late: 0.6, sec: 5, push: 90 };
