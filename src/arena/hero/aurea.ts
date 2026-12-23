@@ -228,7 +228,7 @@ gGold*=1.-.85*uBreak; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.7,.38,.08),gGo
 }
 
 /** 두 팔을 손의 자리에 맞춰 접는다. 어깨·팔꿈치·손목의 비틀림을 처음 자세에서 새로 셈해 늘 같은 자세가 나온다 */
-class Reach {
+export class Reach {
   private up: THREE.Bone; private lo: THREE.Bone; private ha: THREE.Bone; private cu: THREE.Quaternion; private cl: THREE.Quaternion; private ch: THREE.Quaternion;
   private static S = new THREE.Vector3(); private static E = new THREE.Vector3(); private static W = new THREE.Vector3(); private static D = new THREE.Vector3(); private static H = new THREE.Vector3(); private static X = new THREE.Vector3(); private static Y = new THREE.Vector3(); private static Z = new THREE.Vector3(); private static Zh = new THREE.Vector3(); private static m = new THREE.Matrix4(); private static q = new THREE.Quaternion(); private static p = new THREE.Quaternion(); private static R = new THREE.Quaternion();
   constructor(doll: Doll, fig: Suit['fig'], private s: 1 | -1) {

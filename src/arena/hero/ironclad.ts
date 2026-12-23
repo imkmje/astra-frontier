@@ -25,13 +25,13 @@ const LOOK = {
 } satisfies Record<string, Look>;
 type Key = keyof typeof LOOK;
 /** 모서리를 친 네모 단면 */
-const OCT: P2[] = [[1, 0.62], [0.68, 1], [-0.68, 1], [-1, 0.62], [-1, -0.62], [-0.68, -1], [0.68, -1], [1, -0.62]];
+export const OCT: P2[] = [[1, 0.62], [0.68, 1], [-0.68, 1], [-1, 0.62], [-1, -0.62], [-0.68, -1], [0.68, -1], [1, -0.62]];
 /** 위아래 너비가 다르고 끝을 비스듬히 깎은 쇳덩이 (세로 +y) */
-const slab = (w: P2, h: number, d: P2, bev = 0.84): THREE.BufferGeometry => { const z = (u: number, k = 1): P2 => [(w[0] + (w[1] - w[0]) * u) / 2 * k, (d[0] + (d[1] - d[0]) * u) / 2 * k], e = Math.min(0.16, 0.02 / h); return sweep([[0, -h / 2, 0], [0, -h / 2 + h * e, 0], [0, 0, 0], [0, h / 2 - h * e, 0], [0, h / 2, 0]], [z(0, bev), z(e), z(0.5), z(1 - e), z(1, bev)], { seg: 4, up: [0, 0, 1], sec: OCT, crease: 0.4 }); };
+export const slab = (w: P2, h: number, d: P2, bev = 0.84): THREE.BufferGeometry => { const z = (u: number, k = 1): P2 => [(w[0] + (w[1] - w[0]) * u) / 2 * k, (d[0] + (d[1] - d[0]) * u) / 2 * k], e = Math.min(0.16, 0.02 / h); return sweep([[0, -h / 2, 0], [0, -h / 2 + h * e, 0], [0, 0, 0], [0, h / 2 - h * e, 0], [0, h / 2, 0]], [z(0, bev), z(e), z(0.5), z(1 - e), z(1, bev)], { seg: 4, up: [0, 0, 1], sec: OCT, crease: 0.4 }); };
 
 /* ───────────── 얼굴 ───────────── */
 /** 그리다의 얼굴 자료를 베껴 쉰 줄의 사내로 고친다: 넓은 턱과 턱끝, 낮은 눈두덩, 곧고 굵은 코, 여윈 볼, 팔자 주름 */
-function manFace(): typeof GRIDA_FACE {
+export function manFace(): typeof GRIDA_FACE {
   const b = Uint8Array.from(atob(GRIDA_FACE.pos), (c) => c.charCodeAt(0)), P = new Int16Array(b.buffer), st = GRIDA_FACE.step, g = (x: number, y: number, z: number, cx: number, cy: number, cz: number, r: number) => Math.exp(-((x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2) / (r * r));
   for (let i = 0; i < P.length; i += 3) {
     let x = P[i] * st, y = P[i + 1] * st, z = P[i + 2] * st; const front = ramp(-0.03, 0, z), ax = ramp(0, 0.006, x);
@@ -45,7 +45,7 @@ function manFace(): typeof GRIDA_FACE {
   const lip = Uint8Array.from(atob(GRIDA_FACE.lip), (c) => c.charCodeAt(0) * 0.3); return { ...GRIDA_FACE, pos: str(b), lip: str(lip) };
 }
 /** 살갗에 세월을 칠한다: 이마와 미간의 주름, 눈밑 그늘, 볼의 붉은 기 */
-function weather(q: THREE.BufferGeometry, at: P3, k: number): void {
+export function weather(q: THREE.BufferGeometry, at: P3, k: number): void {
   const P = q.attributes.position, C = q.attributes.color, e = (a: number, b: number) => Math.exp(-(a * a) - b * b);
   for (let i = 0; i < P.count; i++) {
     const sx = P.getX(i) / k, x = Math.abs(sx), y = (P.getY(i) - at[1]) / k, z = (P.getZ(i) - at[2]) / k, front = ramp(-0.04, 0, z);
@@ -58,7 +58,7 @@ function weather(q: THREE.BufferGeometry, at: P3, k: number): void {
   }
 }
 /** 수염이 난 짙기 0~1: 구레나룻에서 턱선을 따라 콧수염까지 */
-const stubble = (sx: number, y: number, z: number): number => { const x = Math.abs(sx), e = (a: number, b: number) => Math.exp(-(a * a) - b * b), low = ramp(-0.041, -0.055, y - 0.55 * Math.max(0, x - 0.026)), side = ramp(0.052, 0.064, x) * ramp(0.03, 0.0, y) * ramp(-0.055, -0.04, z), lips = 1 - e(x / 0.025, (y + 0.0645) / 0.0072); return Math.min(1, Math.max(low * ramp(-0.07, -0.045, z), side)) * lips * ramp(-0.122, -0.106, y); };
+export const stubble = (sx: number, y: number, z: number): number => { const x = Math.abs(sx), e = (a: number, b: number) => Math.exp(-(a * a) - b * b), low = ramp(-0.041, -0.055, y - 0.55 * Math.max(0, x - 0.026)), side = ramp(0.052, 0.064, x) * ramp(0.03, 0.0, y) * ramp(-0.055, -0.04, z), lips = 1 - e(x / 0.025, (y + 0.0645) / 0.0072); return Math.min(1, Math.max(low * ramp(-0.07, -0.045, z), side)) * lips * ramp(-0.122, -0.106, y); };
 /** 턱수염: 살갗에서 수염 난 데만 떠내어 부풀린다. 턱끝과 구레나룻은 희다 */
 function beard(q: THREE.BufferGeometry, at: P3, k: number): THREE.BufferGeometry {
   return peel(q, at, k, (x, y, z) => stubble(x, y, z) - 0.12, (h, x, y) => { const wh = 0.8 * Math.exp(-((x / 0.022) ** 2) - ((y + 0.092) / 0.018) ** 2) + 0.35 * ramp(0.035, 0.055, Math.abs(x)); return { up: -0.001 + 0.0034 * ramp(0, 0.7, h), tone: 0.85 + 0.75 * wh, skin: ramp(0.75, 0.04, h) }; });
@@ -70,11 +70,11 @@ function buzz(q: THREE.BufferGeometry, at: P3, k: number): THREE.BufferGeometry 
   return peel(q, at, k, (x, y, z) => y - hairline(x, z) + 0.0012 * Math.sin(x * 900) * Math.sin(z * 700 + y * 500), (h, _x, y) => ({ up: -0.0012 + 0.0042 * ramp(-0.001, 0.022, h) + 0.0035 * ramp(0.05, 0.1, y), tone: 0.85 + 0.8 * (1 - ramp(0.03, 0.08, y)), skin: ramp(0.018, 0.0005, h) }));
 }
 /** 살갗에서 높이가 0보다 큰 데만 떠내어 털 재질로 얹는다. 가장자리는 살빛으로 스며든다 */
-function peel(q: THREE.BufferGeometry, at: P3, k: number, high: (x: number, y: number, z: number) => number, look: (h: number, x: number, y: number) => { up: number; tone: number; skin: number }): THREE.BufferGeometry {
+export function peel(q: THREE.BufferGeometry, at: P3, k: number, high: (x: number, y: number, z: number) => number, look: (h: number, x: number, y: number) => { up: number; tone: number; skin: number }, /** 살빛을 털 빛깔로 나눈 값 */ bare: P3 = [3.9, 2.3, 1.5]): THREE.BufferGeometry {
   const P = q.attributes.position, N = q.attributes.normal, pos: number[] = [], nor: number[] = [], col: number[] = [], xyz = (i: number): P3 => [P.getX(i) / k, (P.getY(i) - at[1]) / k, (P.getZ(i) - at[2]) / k];
   for (let i = 0; i < P.count; i += 3) { const h = [0, 1, 2].map((c) => high(...xyz(i + c))); if (Math.max(...h) < 0) continue;
     for (let c = 0; c < 3; c++) { const o = i + c, [x, y, z] = xyz(o), L = look(h[c], x, y), up = L.up * k; pos.push(P.getX(o) + N.getX(o) * up, P.getY(o) + N.getY(o) * up, P.getZ(o) + N.getZ(o) * up); nor.push(N.getX(o), N.getY(o), N.getZ(o));
-      const n = 0.88 + 0.16 * Math.sin(x * 520 + z * 300) * Math.sin(z * 610 - y * 450) + 0.08 * Math.sin(x * 90 + z * 70), a = L.tone * n, e = L.skin; col.push(a + (3.9 - a) * e, a + (2.3 - a) * e, a + (1.5 - a) * e); } }
+      const n = 0.88 + 0.16 * Math.sin(x * 520 + z * 300) * Math.sin(z * 610 - y * 450) + 0.08 * Math.sin(x * 90 + z * 70), a = L.tone * n, e = L.skin; col.push(a + (bare[0] - a) * e, a + (bare[1] - a) * e, a + (bare[2] - a) * e); } }
   const g = new THREE.BufferGeometry(); for (const [n, a] of [['position', pos], ['normal', nor], ['color', col]] as const) g.setAttribute(n, new THREE.Float32BufferAttribute(a, 3)); return g;
 }
 

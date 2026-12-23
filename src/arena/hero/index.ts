@@ -40,7 +40,7 @@ import { selin, selinMoves } from './selin';
 import { aurea, aureaMoves, aureaShape } from './aurea';
 import { borea, boreaMoves } from './borea';
 import { igna, ignaMoves } from './igna';
-import { logan, loganMoves } from './logan';
+import { logan, loganMoves, loganShape } from './logan';
 import { morgan, morganMoves } from './morgan';
 import { veil, veilMoves } from './veil';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
@@ -168,7 +168,8 @@ export const DESIGNS: Record<string, Design> = {
     shape: { clavicle: [1.1, 1.06], neck_01: [0.96, 1.04], pelvis: [1, 1.04], spine_01: [1, 1.04], spine_02: [1.01, 1.05], spine_03: [1.02, 1.1, 1.06], upperarm: [1.02, 1.06], lowerarm: [1.03, 1.08], hand: [1.04, 1.05], thigh: [1.03, 1.04], calf: [1.04, 1.04], foot: [1.03, 1.05], Head: [1, 0.97] }, habit: { hunch: 0.05, spread: 0.09, arms: 0.05 },
     hands: { r: 0.019, l: 'rest' }, stand: { calm: 'idle', shift: 1.1, breath: 1.1, pose: { spine_03: [0.02, 0.05, 0.02], Head: [0, -0.06, -0.04], upperarm_r: [-0.3, 0, 0.12], lowerarm_r: [-0.55, 0, 0.3] }, ready: { spine_02: [0.06, 0, 0], upperarm_r: [-0.3, 0, 0.08], lowerarm_r: [-0.65, 0, 0.3] } } },
   // 로건: 흰머리 노장. 두꺼운 회색 우주 갑옷에 대갈못 박은 큰 방패와 어깨 대포
-  lgn_hero: { frame: {}, build: logan, moves: loganMoves, tall: 11.6, shape: { clavicle: [1.16, 1.12] }, stand: { calm: 'idle' } },
+  lgn_hero: { frame: {}, build: logan, moves: loganMoves, tall: 11.5,
+    shape: loganShape, habit: { spread: 0.1, arms: 0.1 }, hands: { r: 'fist', l: 0.017, k: 1.12 }, stand: { calm: 'idle', breath: 0.8, shift: 0.5 } },
   // 모르간: 붉은 곱슬머리에 놋쇠 고글을 올린 공병. 대갈못 총과 연장 짐
   mrg_hero: { frame: { sex: 'f' }, build: morgan, moves: morganMoves, tall: 10.1, shape: { clavicle: [1.01, 1] }, stand: { calm: 'idle' } },
   // 베일: 얼굴 자리에 은하가 도는 거울, 접힌 별밤 망토를 두르고 떠다니는 측량사
