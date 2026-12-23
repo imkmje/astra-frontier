@@ -63,8 +63,10 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
   useEffect(() => {
     if (!loadFpsMeter()) return;
     const id = setInterval(() => {
-      const v = loop.view3d as unknown as { status?: { scale: number; shaderErrors: number } } | null;
-      setMeter(`초당 ${Math.round(loop.fps)}장 · 화면 신호 ${Math.round(loop.rafRate)}회 · 계산 ${loop.workMs.toFixed(1)}ms${v?.status ? ` · 3D 해상도 ${Math.round(v.status.scale * 100)}%${v.status.shaderErrors ? ` · 그리기 실패 ${v.status.shaderErrors}` : ''}` : ''}`);
+      const v = loop.view3d as unknown as { status?: { scale: number; shaderErrors: number }; perf?: { gl: number } } | null;
+      setMeter([`초당 ${Math.round(loop.fps)}장 (화면 신호 ${Math.round(loop.rafRate)}회)`,
+        v?.status ? `선명도 ${Math.round(v.status.scale * 100)}%${v.status.shaderErrors ? ` · 그리기 실패 ${v.status.shaderErrors}` : ''}` : '',
+        `계산 ${loop.workMs.toFixed(1)}ms${v?.perf ? ` (그리기 준비 ${v.perf.gl.toFixed(1)})` : ''}`].filter(Boolean).join('\n'));
     }, 500);
     return () => clearInterval(id);
   }, [loop]);
@@ -549,7 +551,7 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
         </div>
       )}
       {meter && (
-        <div style={{ position: 'absolute', right: 8, top: 92, padding: '2px 8px', borderRadius: 3, background: 'rgba(15,16,14,0.75)', color: '#ebe5d5', font: '600 12px Pretendard, sans-serif', pointerEvents: 'none', zIndex: 5 }}>{meter}</div>
+        <div style={{ position: 'absolute', right: 10, top: 192, whiteSpace: 'pre-line', textAlign: 'right', padding: '4px 8px', borderRadius: 3, background: 'rgba(15,16,14,0.75)', color: '#ebe5d5', font: '600 12px/1.45 Pretendard, sans-serif', pointerEvents: 'none', zIndex: 5 }}>{meter}</div>
       )}
     </>
   );

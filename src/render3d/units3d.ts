@@ -279,6 +279,7 @@ const CORRODE_TINT = [2.3, 1.35, 0.45] as const;
 function addRim(c: THREE.MeshStandardMaterial, color: THREE.Color, k: number): void {
   if (k <= 0) return;
   const rimColor = { value: color.clone() }, rimK = { value: k };
+  c.userData.rim = `${color.getHexString()}:${k}`; // 같은 테두리 빛끼리만 합친다
   c.onBeforeCompile = (sh) => {
     sh.uniforms.rimColor = rimColor; sh.uniforms.rimK = rimK;
     sh.fragmentShader = sh.fragmentShader
@@ -823,9 +824,9 @@ class Pool {
   }
   begin(): void { this.count = 0; }
   end(): void {
-    this.hull.count = this.count; this.hull.instanceMatrix.needsUpdate = true; this.hull.instanceColor!.needsUpdate = true;
-    if (this.turret) { this.turret.count = this.count; this.turret.instanceMatrix.needsUpdate = true; this.turret.instanceColor!.needsUpdate = true; }
-    if (this.mi && this.mw) { this.mi.needsUpdate = true; this.mw.needsUpdate = true; }
+    const n = this.count;
+    for (const m of [this.hull, this.turret]) if (m) { m.count = n; m.visible = n > 0; upload(m.instanceMatrix, n); upload(m.instanceColor!, n); }
+    if (this.mi && this.mw) { upload(this.mi, n); upload(this.mw, n); }
   }
   /** i 번째 인스턴스의 밝기 (1 = 평소, 맞으면 잠깐 밝게) */
   glow(i: number, k: number, tint?: readonly [number, number, number]): void {
@@ -915,12 +916,15 @@ class CocoonLayer {
     }
   }
   end(): void {
-    this.mesh.count = this.count;
-    this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor!.needsUpdate = true;
+    this.mesh.count = this.count; this.mesh.visible = this.count > 0;
+    upload(this.mesh.instanceMatrix, this.count); upload(this.mesh.instanceColor!, this.count);
   }
   dispose(): void { this.scene.remove(this.mesh); this.mesh.dispose(); this.geo.dispose(); this.mat.dispose(); }
 }
 
+import { upload } from './lean';
+import { fuseModel } from './fuse';
+const FUSE = !(typeof location !== 'undefined' && location.search.includes('nofuse'));
 import { SiegeLayer, siegeAmount, ease as siegeEase } from './siegeKit';
 import { MoundLayer, digState, placeMounds } from './digKit';
 const UP = new THREE.Vector3(0, 1, 0), _one = new THREE.Vector3(1, 1, 1), _m2 = new THREE.Matrix4();
@@ -1131,6 +1135,7 @@ export class UnitLayer {
       emblemNext = wantsEmblem(kind, variant, lv) && !(ps.startsWith('um:') && (SOLO_UNITS.has(ps.slice(3)) || NO_EMBLEM.has(ps.slice(3)))) ? { lv, backing: variant !== 'bio' } : null;
       try { tpl = buildTemplate(kind, variant, lv, f === SHOOT_FRAME ? SHOOT_POSE : f >= EXM_FRAME ? exmPh(f) : f >= DIVE_FRAME ? F.DIVE_POSE + (f - DIVE_FRAME) / F.DIVE_STEPS : f >= IDLE_FRAME ? IDLE_POSE + (f - IDLE_FRAME) / IDLE_STEPS : f >= ATTACK_FRAME ? ATTACK_POSE + (f - ATTACK_FRAME) / ATTACK_STEPS : f < 0 ? -1 : f / F.WALK_FRAMES, sig); } finally { emblemNext = null; }
       if (f >= 0) tpl.model.footprint = this.tplOf(kind, variant, lv, -1, sig).model.footprint;
+      if (FUSE) tpl.model = fuseModel(tpl.model); // 5.86 색·거칠기만 다른 재질을 한 번에 그린다
       this.tpls.set(key, tpl);
     }
     return tpl;
