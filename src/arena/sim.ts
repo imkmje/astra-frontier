@@ -8,6 +8,7 @@ import { rand } from '../engine/rng';
 import { HEROES, HERO_KEYS, type HeroKey } from './heroes';
 import { ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, LANE_Y, MAP_H, MAP_W, POSTS, TOWER_NAME, TOWER_POS, dirOf } from './map';
 import { pickTarget, think } from './ai';
+import { drillStep, isDummy, newDrill } from './practice';
 import {
   BEASTS, FALLEN_KEEP, LEVELS, flood, addUnit, atFountain, look, seen, tend, autoBuy, bodyOf, d2, dist, give, guarded, heroOf, inReach, inSky, kindOf, living, newHero, other, say, spawnHero, strike, stunned, unitOf, updateFx, updateShots, updateSwings,
   type ArenaState, type Level, type Kind, type UnitInfo,
@@ -35,7 +36,7 @@ export const CORE = { hp: 3800, atk: 140, cd: 1.15, range: 330 };
 /** 불덩이가 터지는 넓이 */
 export const CORE_SPLASH = 80;
 
-export interface ArenaSetup { hero: HeroKey; seed?: number; /** 시험용: 내 영웅도 컴퓨터가 움직인다 */ auto?: boolean; level?: Level; /** 모의전용: 양쪽 구성을 따로 정한다 */ teams?: Record<Side, HeroKey[]> }
+export interface ArenaSetup { hero: HeroKey; seed?: number; /** 시험용: 내 영웅도 컴퓨터가 움직인다 */ auto?: boolean; level?: Level; /** 모의전용: 양쪽 구성을 따로 정한다 */ teams?: Record<Side, HeroKey[]>; /** 연습 판 */ practice?: boolean }
 
 export function createArena(setup: ArenaSetup): ArenaState {
   const { state: b, ctx } = createBattle({ mission: ARENA_MISSION, loadout: { mainCommanderId: setup.hero, deputyId: '' }, theme: THEME, seed: setup.seed } as Parameters<typeof createBattle>[0]);
@@ -54,8 +55,9 @@ export function createArena(setup: ArenaSetup): ArenaState {
     }
   };
   const team = (s: Side) => setup.teams?.[s] ?? draw(s === 'player' ? [setup.hero] : []);
-  a.heroes = team('player').map((k, i) => newHero(i, k, 'player', i === 0, i > 0 || !!setup.auto))
-    .concat(team('enemy').map((k, i) => newHero(i + 3, k, 'enemy', false, true)));
+  a.heroes = team('player').map((k, i) => newHero(i, k, 'player', i === 0, (i > 0 && !setup.practice) || !!setup.auto))
+    .concat(team('enemy').map((k, i) => newHero(i + 3, k, 'enemy', false, !setup.practice)));
+  if (setup.practice) { a.drill = newDrill(); a.heroes[0].gold = 3000; }
   const cores = {} as ArenaState['cores'];
   for (const side of SIDES) {
     const ctl = side === 'player' ? 'defense' as const : 'enemyAI' as const;
@@ -71,8 +73,9 @@ export function createArena(setup: ArenaSetup): ArenaState {
   }
   a.cores = cores;
   for (const h of a.heroes) spawnHero(a, h);
+  if (a.drill) drillStep(a);
   look(a);
-  say(a, `${BASE_NAME.enemy}을 무너뜨리면 승리합니다`, null);
+  say(a, a.drill ? '허수아비를 상대로 마음껏 시험해 보세요' : `${BASE_NAME.enemy}을 무너뜨리면 승리합니다`, null);
   return a;
 }
 
@@ -140,7 +143,7 @@ function heroStep(a: ArenaState, u: UnitState, dt: number): void {
   const h = heroOf(a, u), b = a.b;
   if (!h) return;
   u.vel.x = u.vel.y = 0;
-  if (stunned(a, u) || inSky(a, u) || a.winner || b.time < h.holdUntil) return;
+  if (stunned(a, u) || inSky(a, u) || a.winner || b.time < h.holdUntil || isDummy(a, h)) return;
   if (h.recallAt) { u.turretAngle = u.facing; return; }
   let mx = h.move.x, my = h.move.y;
   const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
@@ -266,7 +269,8 @@ export function stepArena(a: ArenaState, dt = STEP): void {
   if (!a.winner) {
     if (b.time >= a.visAt) look(a);
     camps(a);
-    if (b.time >= a.nextWave) { spawnWave(a); a.nextWave += WAVE_EVERY; }
+    if (b.time >= a.nextWave && (!a.drill || a.drill.waves)) { spawnWave(a); a.nextWave += WAVE_EVERY; }
+    drillStep(a);
     for (const h of a.heroes) {
       for (let i = 0; i < 4; i++) h.cds[i] = Math.max(0, h.cds[i] - dt);
       const u = bodyOf(a, h);

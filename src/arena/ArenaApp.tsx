@@ -14,6 +14,7 @@ import { createArena, towersLeft } from './sim';
 import { ArenaView, SIGHTS, savedSight, type Sight } from './view';
 import { arenaTally } from '../store/arenaRecords';
 import { Showcase } from './hero/showcase';
+import { DrillPanel } from './DrillPanel';
 import { logOf, readArenaLogs, recordArena, syncArena } from './record';
 
 const face = (k: string) => `./portraits/${k}.webp`;
@@ -30,10 +31,10 @@ export function ArenaApp() {
   const setLevel = (v: Level) => { pickLevel(v); try { localStorage.setItem(LEVEL_KEY, v); } catch { /* 이번만 */ } };
   const [hero, setHero] = useState<HeroKey>('velo');
   const [round, setRound] = useState(0);
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState<false | 'real' | 'drill'>(false);
   return playing
-    ? <Match key={round} hero={hero} level={level} onAgain={() => setRound((n) => n + 1)} onLeave={() => setPlaying(false)} />
-    : <Pick hero={hero} setHero={setHero} level={level} setLevel={setLevel} onStart={() => { sfx.ui('confirm'); setPlaying(true); }} />;
+    ? <Match key={round} hero={hero} level={level} practice={playing === 'drill'} onAgain={() => setRound((n) => n + 1)} onLeave={() => setPlaying(false)} />
+    : <Pick hero={hero} setHero={setHero} level={level} setLevel={setLevel} onStart={(m) => { sfx.ui('confirm'); setPlaying(m); }} />;
 }
 
 /** 병과 문양 */
@@ -41,7 +42,7 @@ const Mark = ({ k, size = 20 }: { k: ClassKey; size?: number }) => <svg classNam
 
 /* ───────────── 영웅 고르기 ───────────── */
 
-function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setHero: (k: HeroKey) => void; level: Level; setLevel: (l: Level) => void; onStart: () => void }) {
+function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setHero: (k: HeroKey) => void; level: Level; setLevel: (l: Level) => void; onStart: (mode: 'real' | 'drill') => void }) {
   const h = HEROES[hero], pc = usePc();
   const stage = useRef<Showcase | null>(null);
   const [logs, setLogs] = useState(readArenaLogs);
@@ -87,7 +88,7 @@ function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setH
           </ul>
           <div className="ar-level" role="radiogroup" aria-label="난이도">{(Object.keys(LEVELS) as Level[]).map((l) => <button key={l} role="radio" aria-checked={l === level} className={l === level ? 'on' : ''} onClick={() => { sfx.ui('select'); setLevel(l); }}>{LEVELS[l].name}</button>)}<span>{LEVELS[level].note}</span></div>
           <button className="ar-log" disabled={!all.n} onClick={() => { sfx.ui('open'); setList(true); }}>{all.n ? `전적 ${all.n}판 ${all.w}승${one ? `, ${h.name} ${one.n}판 ${one.w}승` : ''}` : '아직 전적이 없습니다'}</button>
-          <button className="ar-start" onClick={onStart}>{josa(h.name, '으로/로')} 시작</button>
+          <div className="ar-go"><button className="ar-start" onClick={() => onStart('real')}>{josa(h.name, '으로/로')} 시작</button><button className="ar-train" onClick={() => onStart('drill')}>연습 판</button></div>
         </section>
       </div>
       <footer>{pc ? '오른쪽 클릭이나 화살표로 걷고, 왼쪽 클릭이나 스페이스로 공격합니다. 스킬은 Q, W, E, 궁극기는 R을 눌렀다 떼면 마우스 쪽으로 나갑니다. 귀환은 B, 상점은 P입니다.' : '왼쪽을 끌면 걷고, 오른쪽 큰 단추로 공격합니다. 스킬은 짧게 누르면 알아서 노리고, 누른 채 끌면 직접 조준합니다. 꾹 누르고 있으면 설명이 나옵니다.'}</footer>
@@ -135,7 +136,7 @@ function Podium({ hero, stage }: { hero: HeroKey; stage: { current: Showcase | n
 
 /* ───────────── 한 판 ───────────── */
 
-function Match({ hero, level, onAgain, onLeave }: { hero: HeroKey; level: Level; onAgain: () => void; onLeave: () => void }) {
+function Match({ hero, level, practice, onAgain, onLeave }: { hero: HeroKey; level: Level; practice: boolean; onAgain: () => void; onLeave: () => void }) {
   const cv = useRef<HTMLCanvasElement>(null);
   const [view, setView] = useState<ArenaView | null>(null);
   const [stage, setStage] = useState<'load' | 'play' | 'nogl' | 'fail'>('load');
@@ -146,7 +147,7 @@ function Match({ hero, level, onAgain, onLeave }: { hero: HeroKey; level: Level;
     if (!canUse3D()) { setStage('nogl'); return; }
     let live = true;
     const q = new URLSearchParams(location.search);
-    const v = new ArenaView(createArena({ hero, seed: Math.floor(Math.random() * 1e9), auto: q.has('auto'), level }), cv.current!);
+    const v = new ArenaView(createArena({ hero, seed: Math.floor(Math.random() * 1e9), auto: q.has('auto'), level, practice }), cv.current!);
     if (q.has('debug')) Object.assign(window, { __arena: v });
     v.onLost = () => setStage('fail');
     v.start(() => live).then(() => { if (live) { setView(v); setStage('play'); sfx.startMusic(); } })
@@ -157,7 +158,7 @@ function Match({ hero, level, onAgain, onLeave }: { hero: HeroKey; level: Level;
     const hide = () => { if (document.hidden && !v.a.winner) { v.paused = true; setMenu(true); } };
     document.addEventListener('visibilitychange', hide);
     return () => { live = false; off(); ro.disconnect(); document.removeEventListener('visibilitychange', hide); v.stop(); sfx.stopMusic(); };
-  }, [hero, level]);
+  }, [hero, level, practice]);
 
   const [shop, setShop] = useState(false);
   const pause = useCallback((on: boolean) => { if (view) view.paused = on; setMenu(on); sfx.ui(on ? 'open' : 'back'); }, [view]);
@@ -181,6 +182,7 @@ function Match({ hero, level, onAgain, onLeave }: { hero: HeroKey; level: Level;
           <Mini a={a} view={view} />
           <Allies a={a} />
           <Feed a={a} />
+          {a.drill && !shop && <DrillPanel a={a} onAgain={onAgain} />}
           <Low a={a} />
           <Me a={a} onShop={flip} onHome={home} />
           <Pad view={view} />

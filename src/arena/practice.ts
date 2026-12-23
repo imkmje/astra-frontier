@@ -1,0 +1,57 @@
+/** 연습 판: 허수아비를 세워 두고 스킬과 아이템을 마음껏 시험한다. 전적에는 남지 않는다 */
+import type { UnitState, Vec2 } from '../engine/types';
+import { MAX_LEVEL } from './heroes';
+import { bodyOf, give, xpNeed, type ArenaState, type HeroSt } from './rules';
+
+export interface Drill {
+  /** 스킬 대기 시간 없음 · 쓰러지지 않음 · 적이 맞서 싸움 · 우리 편도 싸움 · 병사가 나옴 */
+  free: boolean; tough: boolean; fight: boolean; mates: boolean; waves: boolean;
+  /** 이어진 싸움에서 적 영웅에게 준 피해. 3초 동안 안 때리면 다음에 새로 센다 */
+  sum: number; from: number; last: number; was: number;
+  /** 영웅 id → 이미 자리를 잡아 준 몸 */
+  placed: Map<number, number>;
+}
+export type DrillSwitch = 'free' | 'tough' | 'fight' | 'mates' | 'waves';
+/** 허수아비가 서는 자리 (두 바깥 포탑이 모두 닿지 않는 한복판)와 내가 서는 자리 */
+export const DUMMY_AT: Vec2[] = [{ x: 1985, y: 500 }, { x: 2065, y: 410 }, { x: 2065, y: 590 }];
+export const DRILL_AT: Vec2 = { x: 1800, y: 500 };
+const BACK = 2, REST = 3;
+
+export const newDrill = (): Drill => ({ free: false, tough: true, fight: false, mates: false, waves: false, sum: 0, from: 0, last: -99, was: 0, placed: new Map() });
+/** 가만히 서 있는 허수아비인가 */
+export const isDummy = (a: ArenaState, h: HeroSt): boolean => !!a.drill && !a.drill.fight && h.side === 'enemy';
+/** 이어진 싸움의 피해와 초당 피해 */
+export const drillRate = (d: Drill): { sum: number; rate: number } => ({ sum: Math.round(d.sum), rate: Math.round(d.sum / Math.max(1, d.last - d.from)) });
+
+const put = (u: UnitState, p: Vec2) => { u.pos.x = p.x; u.pos.y = p.y; u.vel.x = u.vel.y = 0; };
+const spotOf = (a: ArenaState, h: HeroSt): Vec2 => DUMMY_AT[a.heroes.filter((x) => x.side === 'enemy').indexOf(h)];
+
+export function flip(a: ArenaState, k: DrillSwitch): void {
+  const d = a.drill; if (!d) return;
+  d[k] = !d[k];
+  if (k === 'waves' && d.waves) a.nextWave = a.b.time + 1;
+  if (k === 'fight' || k === 'mates') for (const h of a.heroes) if (!h.me && h.side === (k === 'fight' ? 'enemy' : 'player')) { h.ai = d[k]; h.move = { x: 0, y: 0 }; h.attack = false; h.focus = null; h.recallAt = 0; }
+  if (k === 'fight' && !d.fight) for (const h of a.heroes) { const u = bodyOf(a, h); if (u && h.side === 'enemy') { put(u, spotOf(a, h)); u.hp = u.stats.maxHp; } }
+}
+export function levelUp(a: ArenaState, to: 'one' | 'max'): void {
+  const h = a.heroes[0]; if (!a.drill) return;
+  for (let n = 0; n < (to === 'max' ? MAX_LEVEL : 1) && h.level < MAX_LEVEL; n++) give(a, h, xpNeed(h.level) - h.xp, 0);
+}
+export const richer = (a: ArenaState): void => { if (a.drill) give(a, a.heroes[0], 0, 3000); };
+/** 허수아비 앞으로 */
+export function toDummies(a: ArenaState): void { const h = a.heroes[0], u = bodyOf(a, h); if (a.drill && u) { h.recallAt = 0; put(u, DRILL_AT); } }
+
+export function drillStep(a: ArenaState): void {
+  const d = a.drill, t = a.b.time, me = a.heroes[0]; if (!d) return;
+  if (d.free) me.cds = [0, 0, 0, 0];
+  for (const h of a.heroes) {
+    const u = bodyOf(a, h);
+    if (!u) { if (h.uid === null && (h.me || h.side === 'enemy')) h.respawnAt = Math.min(h.respawnAt, t + BACK); continue; }
+    if (d.placed.get(h.id) !== u.uid) { d.placed.set(h.id, u.uid); if (h.me) put(u, DRILL_AT); else if (h.side === 'enemy') { put(u, spotOf(a, h)); u.facing = u.turretAngle = Math.PI; } }
+    if (!isDummy(a, h) || t - h.lastHurt < REST) continue;
+    // 한동안 맞지 않은 허수아비는 제자리로 돌아가 체력을 채운다
+    u.hp = u.stats.maxHp; const p = spotOf(a, h); if (Math.hypot(u.pos.x - p.x, u.pos.y - p.y) > 6) put(u, p); u.facing = u.turretAngle = Math.PI;
+  }
+  if (me.dealt > d.was) { if (t - d.last > REST) { d.sum = 0; d.from = t; } d.sum += me.dealt - d.was; d.last = t; }
+  d.was = me.dealt;
+}

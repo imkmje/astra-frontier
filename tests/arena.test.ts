@@ -12,6 +12,7 @@ import { createArena, stepArena, towersLeft } from '../src/arena/sim';
 import { unitById } from '../src/data/registry';
 import { pickTarget } from '../src/arena/ai';
 import { sightAt, sightOf } from '../src/arena/fog';
+import { DRILL_AT, DUMMY_AT, drillRate, flip, levelUp, richer } from '../src/arena/practice';
 import { walkOf } from '../src/arena/pc';
 import { existsSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
@@ -21,6 +22,7 @@ import { readRig } from '../src/arena/hero/rig';
 const run = (a: ArenaState, sec: number) => { const to = a.b.time + sec; while (a.b.time < to && !a.winner) stepArena(a); };
 /** 판단하지 않는 허수아비로 */
 const idle = (a: ArenaState) => { for (const h of a.heroes) { h.ai = false; h.move = { x: 0, y: 0 }; h.attack = false; } a.nextWave = 1e9; };
+const dist2 = (p: { x: number; y: number }, q: { x: number; y: number }) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2;
 const from = (hero: number, uid: number | null) => ({ hero, uid });
 /** 나와 적 셋을 가운데에 가까이 세운 판 */
 const duo = (me: HeroKey, mates: HeroKey[] = ['velo', 'lennox']) => { const a = createArena({ hero: me, seed: 9, teams: { player: [me, ...mates], enemy: ['halvar', 'bran', 'velo'] } }); run(a, 0.2); idle(a); a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core'].includes(kindOf(a, u)!)); a.heroes.forEach((h, i) => { give(a, h, 1e4, 0); const u = bodyOf(a, h)!; u.pos = { x: MAP_W / 2 + (i < 3 ? -60 * i : 110 + 50 * (i - 3)), y: 500 + (i % 3) * 30 }; }); const u = bodyOf(a, a.heroes[0])!; return { a, h: a.heroes[0], u, foes: a.heroes.slice(3).map((h) => bodyOf(a, h)!), mate: bodyOf(a, a.heroes[1])! }; };
@@ -274,6 +276,18 @@ describe('아레나', () => {
       const g = new THREE.Group(), step = H.build(g); for (let t = 0; t < HOME_SEC + 0.9; t += 1 / 30) { for (const v of Object.values(H.body(Math.min(t, HOME_SEC)))) expect(Number.isFinite(v), id).toBe(true); step(t, { hit: () => false, tick: () => false, puff: () => {} } as never); }
       g.traverse((o) => { expect([...o.position.toArray(), ...o.scale.toArray()].every(Number.isFinite), id).toBe(true); if (o instanceof THREE.Mesh) for (const k of ['position', 'color']) { const A = (o.geometry as THREE.BufferGeometry).attributes[k]; if (A) expect(Array.from(A.array).every(Number.isFinite), `${id} ${k}`).toBe(true); } });
     }
+  });
+
+  it('연습 판: 허수아비는 가만히 서서 맞고 되살아나며, 도구가 제대로 듣고, 끝나지 않는다', () => {
+    const a = createArena({ hero: 'ion', seed: 5, practice: true }), h = a.heroes[0], foes = a.heroes.slice(3), d = a.drill!; run(a, 3);
+    const u = bodyOf(a, h)!, p = bodyOf(a, foes[0])!; expect(dist2(p.pos, DUMMY_AT[0])).toBeLessThan(400); expect(a.wave).toBe(0); expect(u.hp).toBe(u.stats.maxHp); expect(foes.every((f) => f.dealt === 0)).toBe(true);
+    levelUp(a, 'max'); expect(h.level).toBe(MAX_LEVEL); richer(a); expect(h.gold).toBeGreaterThan(5900); expect(buy(a, h, ITEMS[0])).toBe(true);
+    hurt(a, p, 300, from(0, u.uid)); run(a, 0.1); expect(drillRate(d).sum).toBeGreaterThan(50); run(a, 4); expect(p.hp).toBe(p.stats.maxHp);
+    hurt(a, p, 1e6, from(0, u.uid)); run(a, 2.5); expect(bodyOf(a, foes[0])).toBeTruthy(); expect(dist2(bodyOf(a, foes[0])!.pos, DUMMY_AT[0])).toBeLessThan(400);
+    hurt(a, bodyOf(a, h)!, 1e6, from(3, null)); expect(bodyOf(a, h)!.hp).toBeGreaterThan(0); flip(a, 'tough'); hurt(a, bodyOf(a, h)!, 1e6, from(3, null)); run(a, 2.5); expect(dist2(bodyOf(a, h)!.pos, DRILL_AT)).toBeLessThan(3000);
+    flip(a, 'free'); cast(a, h, 0, DUMMY_AT[0]); run(a, 0.1); expect(h.cds[0]).toBe(0);
+    flip(a, 'waves'); run(a, 2); expect(a.wave).toBe(1); flip(a, 'fight'); run(a, 6); expect(foes.some((f) => f.dealt > 0)).toBe(true); flip(a, 'fight'); expect(foes.every((f) => !f.ai)).toBe(true);
+    hurt(a, a.cores.enemy, 1e7, { ...from(0, u.uid), burn: true }); expect(a.winner).toBeNull(); expect(createArena({ hero: 'ion', seed: 5 }).drill).toBeUndefined();
   });
 
   it('스킬마다 제 소리가 있고, 규칙이 알맞은 때에 소리를 적는다', () => {

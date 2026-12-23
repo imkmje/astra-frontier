@@ -4,6 +4,7 @@
  * BattleState(병력·탄·효과·불티)에 결과를 적는다.
  */
 import { unitById } from '../data/registry';
+import type { Drill } from './practice';
 import type { BattleCtx } from '../engine/combat';
 import { attackSound, deathFx, emit, explosionFx, heavyMark, hitFx, hitSound, sound } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
@@ -133,6 +134,8 @@ export interface ArenaState {
   /** 스킬이 잠깐 세우는 물건 (그림만: props.ts) */
   props: Prop[];
   level: Level;
+  /** 연습 판의 설정 (보통 판에는 없다) */
+  drill?: Drill;
 }
 
 /** 난이도: 적 컴퓨터에게만 듣는다. think 생각 간격 · wait 스킬 뒤 쉬는 시간 배수 · dodge 바닥 예고를 피할 확률(0~10) · miss 조준 어긋남(px) · dmg 내 영웅이 받는 피해 */
@@ -296,7 +299,7 @@ export function give(a: ArenaState, h: HeroSt, xp: number, gold: number): void {
 }
 
 /** 살 수 있는 곳인가: 본진 샘이거나, 쓰러져 기다리는 동안 */
-export const canShop = (a: ArenaState, h: HeroSt): boolean => !a.winner && (h.uid === null || atFountain(a, h));
+export const canShop = (a: ArenaState, h: HeroSt): boolean => !a.winner && (h.uid === null || !!a.drill || atFountain(a, h));
 /** 아이템을 산다. 가진 재료는 값에서 빼고 그 자리에 들어간다 */
 export function buy(a: ArenaState, h: HeroSt, item: Item): boolean {
   if (!canShop(a, h)) return false;
@@ -415,6 +418,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   // 멈춘 시간 속의 적: 피해가 쌓이기만 한다
   if (i.still && b.time < i.still.until && !from.burn) { i.still.bank += dmg; if (from.hero !== null) i.still.from = { hero: from.hero, uid: from.uid }; t.hitFlash = 0.12; return 0; }
   dmg = Math.min(t.hp, dmg);
+  if (a.drill && (i.kind === 'core' || (who?.me && a.drill.tough))) dmg = Math.min(dmg, Math.max(0, t.hp - 1)); // 연습 판은 본진이 무너져 끝나지 않는다
   const stage = i.kind === 'core' || i.kind === 'tower' ? baseStage(t.hp, t.stats.maxHp) : 0;
   t.hp -= dmg;
   t.hitFlash = 0.12;
