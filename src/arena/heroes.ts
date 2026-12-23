@@ -182,8 +182,8 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     blurb: '거울 방패로 맞은 만큼 돌려주고, 곁의 우리 편을 지킵니다. 오래 버티며 싸움터 한가운데를 차지하는 영웅입니다.',
     melee: true, hp: 1270, hpUp: 140, atk: 76, atkUp: 6.2, armor: 44, armorUp: 4.8, speed: 125, range: 70, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
-      { id: 'flare', icon: 'cc_flare', name: '빛 모으기', desc: '모은 빛을 한 줄로 쏘아 지나가는 적을 모두 태웁니다.', aim: 'dir', range: 340, size: 90, cd: 8, dmg: 150 },
-      { id: 'glare', use: 'hold', icon: 'cc_glare', name: '눈부심', desc: '방패의 빛을 터뜨려 둘레의 적을 1.1초 동안 묶습니다.', aim: 'self', range: 150, size: 150, cd: 11, dmg: 110 },
+      { id: 'flare', icon: 'cc_flare', name: '빛 모으기', desc: '모은 빛을 한 줄로 쏘아 지나가는 적을 모두 태웁니다.', aim: 'dir', range: 340, size: 90, cd: 8, dmg: 165 },
+      { id: 'glare', use: 'hold', icon: 'cc_glare', name: '눈부심', desc: '방패의 빛을 터뜨려 둘레의 적을 1.1초 동안 묶습니다.', aim: 'self', range: 150, size: 150, cd: 10, dmg: 110 },
       { id: 'polish', use: 'buff', icon: 'cc_polish', name: '거울 닦기', desc: '4초 동안 받는 피해가 30% 줄고, 적 영웅에게 맞은 피해의 35%를 그대로 되돌립니다.', aim: 'self', range: 0, size: 90, cd: 16, dmg: 0 },
       { id: 'kaleido', use: 'close', icon: 'ult_cecilia', name: '만화경', desc: '6초 동안 둘레의 적 사이로 빛이 튕겨 다닙니다. 한 번에 다섯까지, 영웅부터 때립니다.', aim: 'self', range: 260, size: 260, cd: 72, dmg: 62, hits: 12 },
     ],
