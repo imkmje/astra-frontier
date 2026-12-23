@@ -18,10 +18,10 @@
 .ar-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; filter: saturate(0.5) brightness(0.62); transition: filter 0.2s; }
 .ar-card.on img { filter: none; }
 .ar-card span { position: absolute; left: 0; right: 0; bottom: 0; padding: 32px 8px 8px; background: linear-gradient(transparent, rgba(8, 10, 12, 0.92)); display: flex; flex-direction: column; gap: 2px; }
-.ar-card b { font-size: 15px; }
+.ar-card b { font-size: 15px; white-space: nowrap; letter-spacing: -0.02em; }
 /* 병과 */
 .ar-mark { display: block; flex: none; } .ar-mark path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.ar-card > .ar-mark { position: absolute; right: 6px; top: 6px; padding: 3px; border-radius: 6px; background: rgba(8, 10, 12, 0.72); box-sizing: content-box; }
+.ar-card > .ar-mark { position: absolute; right: 4px; top: 4px; width: 15px; height: 15px; padding: 2px; border-radius: 6px; background: rgba(8, 10, 12, 0.72); box-sizing: content-box; }
 .ar-roster { display: flex; flex-direction: column; gap: 8px; min-width: 0; position: relative; z-index: 1; } .ar-roster .ar-cards { flex: 1 1 0; }
 .ar-kinds { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
 .ar-pick .ar-kinds button { display: grid; justify-items: center; gap: 2px; padding: 7px 0 6px; min-width: 44px; min-height: 48px; border-radius: 6px; background: var(--panel); font-size: 13px; color: var(--ink-mid); }
