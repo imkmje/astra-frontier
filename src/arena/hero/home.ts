@@ -54,6 +54,14 @@ function cracks(n: number, r: number, seed: number, w = 0.05): THREE.BufferGeome
   const pos: number[] = []; for (let i = 0; i < n; i++) { let a = i / n * PI * 2 + rnd(i + seed) * 0.5, x = 0, z = 0; const L = r * (0.65 + 0.35 * rnd(i * 3 + seed)); for (let j = 0; j < 7; j++) { const d = L / 7, b = a + (rnd(i * 11 + j + seed) - 0.5) * 1.3, X = x + Math.cos(b) * d, Z = z + Math.sin(b) * d, p = w * (1 - j / 7), q = w * (1 - (j + 1) / 7), nx = -Math.sin(b), nz = Math.cos(b); pos.push(x + nx * p, 0, z + nz * p, X + nx * q, 0, Z + nz * q, x - nx * p, 0, z - nz * p, x - nx * p, 0, z - nz * p, X + nx * q, 0, Z + nz * q, X - nx * q, 0, Z - nz * q); x = X; z = Z; a = a * 0.7 + b * 0.3; } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return g;
 }
+/** 실라의 고치: 얇은 껍질과 그 위에 엇갈려 감긴 실. 세모를 아래에서 위로 늘어놓아, 그리는 범위만 바꾸면 감기고 풀린다 */
+function cocoon(): { shell: THREE.BufferGeometry; wool: THREE.BufferGeometry } {
+  const R = (y: number): number => 0.355 * Math.pow(Math.max(0, Math.sin(PI * Math.pow(Math.min(1, Math.max(0, (y + 0.05) / 1.17)), 0.78))), 0.47), at = (y: number, a: number, o = 0): P3 => { const r = R(y) + o; return [Math.sin(a) * r, y, Math.cos(a) * r * 1.13]; };
+  const sorted = (g: THREE.BufferGeometry, mess: number): THREE.BufferGeometry => { g.computeVertexNormals(); const q = g.index ? g.toNonIndexed() : g, P = q.attributes.position.array, N = q.attributes.normal.array, n = P.length / 9, key = Float32Array.from({ length: n }, (_, i) => P[i * 9 + 1] + P[i * 9 + 4] + P[i * 9 + 7] + mess * rnd(i)), ord = Array.from({ length: n }, (_, i) => i).sort((a, b) => key[a] - key[b]), p = new Float32Array(n * 9), m = new Float32Array(n * 9); ord.forEach((s, i) => { for (let c = 0; c < 9; c++) { p[i * 9 + c] = P[s * 9 + c]; m[i * 9 + c] = N[s * 9 + c]; } }); const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(p, 3)); o.setAttribute('normal', new THREE.BufferAttribute(m, 3)); return o; };
+  const pos: number[] = [], ix: number[] = [], H = 44, W = 40; for (let j = 0; j <= H; j++) for (let i = 0; i <= W; i++) { const y = 1.12 * j / H - 0.002; pos.push(...at(y, i / W * PI * 2, 0.006 * Math.sin(y * 70 + 3 * Math.sin(i / W * PI * 2)))); if (i < W && j < H) { const a = j * (W + 1) + i; ix.push(a, a + 1, a + W + 1, a + 1, a + W + 2, a + W + 1); } } const s = new THREE.BufferGeometry(); s.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); s.setIndex(ix);
+  const vp: number[] = [], vi: number[] = [], turns = 9; for (let n = 0; n < 7; n++) { const e = n % 2 ? -1 : 1, N = 260, w = 0.0045 + 0.003 * rnd(n), base = vp.length / 3; for (let i = 0; i <= N; i++) { const u = i / N, a = e * u * turns * PI * 2 + n * 2.1, y = Math.min(1.115, Math.max(0.004, 1.11 * u + 0.045 * Math.sin(a + n) * Math.sin(u * PI))); vp.push(...at(y - w, a, 0.006), ...at(y, a, 0.006 + w * 1.6), ...at(y + w, a, 0.006)); if (i < N) for (const c of [0, 1]) { const q = base + i * 3 + c; vi.push(q, q + 3, q + 1, q + 1, q + 3, q + 4); if (e < 0) { const l = vi.length; [vi[l - 5], vi[l - 4], vi[l - 2], vi[l - 1]] = [vi[l - 4], vi[l - 5], vi[l - 1], vi[l - 2]]; } } } }
+  const k = new THREE.BufferGeometry(); k.setAttribute('position', new THREE.Float32BufferAttribute(vp, 3)); k.setIndex(vi); return { shell: sorted(s, 0.16), wool: sorted(k, 0.02) };
+}
 const bellAt = (c: number, w: number, t: number): number => Math.exp(-(((t - c) / w) ** 2));
 const Y = 0.012;
 
@@ -410,11 +418,23 @@ export const HOMES: Record<string, Home> = {
       };
     },
   },
-  /* 실라 */
+  /* 실라: 발을 모아 서서 손끝과 앞다리로 제 몸 둘레에 실을 돌려 감는다. 고치가 땅에서 정수리까지 닫히면 안에서 금빛이 번지고, 고치는 아래부터 올올이 풀려 위로 흩어진다 */
   sl_hero: {
+    turn: -1.1,
     act: sillaHome,
-    body: (t) => ({ melt: S(4.5, 5, t) }),
-    build: () => () => {},
+    body: (t) => ({ size: 1 - 0.2 * S(2.6, 3.4, t), flash: 0.5 * S(3.5, 4.0, t), melt: S(3.8, 4.2, t) }),
+    build: (g) => {
+      const { shell, wool } = cocoon(), nest = kid(g, [0, 0, -0.09]), skin = solid(0xe6e0d2, 0.5, 0, { emissive: 0xffa02e, emissiveIntensity: 0, side: THREE.DoubleSide }), yarn = solid(0xf6f1e6, 0.4, 0, { emissive: 0xffc46a, emissiveIntensity: 0.12 });
+      const a = mesh(nest, shell, skin), b = mesh(nest, wool, yarn), nS = shell.attributes.position.count / 3, nW = wool.attributes.position.count / 3;
+      // 땅에 매인 거미줄 자리와 금빛 웅덩이, 풀려 오르는 실오라기
+      const net = kid(g, [0, Y, -0.09]), lm = light(0xffc060, 0.8, 1.7); for (let i = 0; i < 11; i++) { const q = i / 11 * PI * 2; mesh(net, new THREE.PlaneGeometry(0.009, 0.8).rotateX(-PI / 2).translate(0, 0, 0.4), lm, [0, 0, 0], [0, q, 0]); } for (const r of [0.2, 0.36, 0.53, 0.7]) mesh(net, new THREE.RingGeometry(r - 0.005, r + 0.004, 11, 1).rotateX(-PI / 2).rotateY(PI / 2), lm);
+      const pool = mesh(g, pond(0.8), fading(light(0xff9a30, 0.5)), [0, Y * 1.5, -0.09]), fly = Array.from({ length: 16 }, (_, i) => mesh(g, new THREE.CylinderGeometry(0.0035, 0.0012, 0.16 + 0.14 * rnd(i), 4).rotateZ(0.5 * (rnd(i + 3) - 0.5)), light(i % 3 ? 0xfff0cf : 0xffb040, 0.9, 1.8)));
+      return (t, B) => { const up = S(0.5, 3.75, t), off = S(4.35, 5.55, t), hot = S(3.5, 4.3, t), out = 1 - S(5.1, 5.7, t), run = (o: THREE.Mesh, n: number, u: number, v: number): void => { const from = Math.floor(n * v), to = Math.floor(n * u); o.geometry.setDrawRange(from * 3, Math.max(0, to - from) * 3); o.visible = to > from; };
+        run(b, nW, up, off); run(a, nS, S(0.95, 3.95, t), S(4.3, 5.4, t)); nest.scale.setScalar(1 - 0.05 * S(3.7, 4.2, t) + 0.02 * Math.sin(t * 9) * hot); nest.rotation.y = 0.5 * off; skin.emissiveIntensity = hot * (0.75 + 0.2 * Math.sin(t * 9)); yarn.emissiveIntensity = 0.12 + 0.8 * hot;
+        size(net, S(0.2, 1.1, t) * out, 1); size(pool, (0.4 * S(0.3, 1.2, t) + 0.7 * hot) * out);
+        fly.forEach((f, i) => { const u = (t - 4.35 - 0.7 * rnd(i + 7)) / 0.85, q = i * 2.4 + 2.5 * u, r = 0.34 + 0.12 * u; if (u <= 0 || u >= 1) { f.visible = false; return; } f.position.set(Math.cos(q) * r, 0.15 + 0.6 * rnd(i + 11) + 0.75 * u, Math.sin(q) * r - 0.09); size(f, Math.sin(u * PI)); });
+        if (t > 4.4 && t < 5.4 && B.tick(9)) B.puff('spark', [(rnd(t * 9) - 0.5) * 0.6, 0.15 + 0.85 * off, (rnd(t * 11) - 0.5) * 0.6], 0.35); };
+    },
   },
   /* 세라프 */
   srp_hero: {
