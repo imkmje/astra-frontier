@@ -2,9 +2,10 @@
 import type { UnitState, Vec2 } from '../engine/types';
 import { calm as soothe } from './dread';
 import { cleanse } from './elements';
+import { clearOutpost } from './outpost';
 import { MAX_LEVEL } from './heroes';
 import { CORE_POS } from './map';
-import { bodyOf, give, xpNeed, type ArenaState, type HeroSt } from './rules';
+import { bodyOf, give, heroOf, xpNeed, type ArenaState, type HeroSt } from './rules';
 
 export interface Drill {
   /** 스킬 대기 시간 없음 · 쓰러지지 않음 · 적이 맞서 싸움 · 우리 편도 싸움 · 병사가 나옴 */
@@ -28,8 +29,8 @@ export const isDummy = (a: ArenaState, h: HeroSt): boolean => !!a.drill && !a.dr
 /** 이어진 싸움의 피해와 초당 피해 */
 export const drillRate = (d: Drill): { sum: number; rate: number } => ({ sum: Math.round(d.sum), rate: Math.round(d.sum / Math.max(1, d.last - d.from)) });
 
-/** 공포·냉기·화상 따위를 모두 씻는다 */
-const calm = (a: ArenaState, u: UnitState): void => { soothe(a, u); cleanse(a, u); };
+/** 공포·냉기·화상 따위를 모두 씻고, 그 영웅이 세워 둔 방벽과 포탑도 거둔다 */
+const calm = (a: ArenaState, u: UnitState): void => { soothe(a, u); cleanse(a, u); const h = heroOf(a, u); if (h) clearOutpost(a, h); };
 const put = (u: UnitState, p: Vec2) => { u.pos.x = p.x; u.pos.y = p.y; u.vel.x = u.vel.y = 0; };
 const spotOf = (a: ArenaState, h: HeroSt): Vec2 => DUMMY_AT[a.heroes.filter((x) => x.side === 'enemy').indexOf(h)];
 

@@ -1,7 +1,7 @@
 /**
  * 아레나 영웅.
  * 원작의 영웅형 사령관 아홉과, 0.10.0 부터 지휘형 사령관(유닛이 없던 이들은 몸을 새로 만들었다: born).
- * 로코·녹스·루엔의 선로·어둠·정원 규칙은 ground.ts 에, 베스파·케흐트의 유충·빼앗은 병사·허물·독 가루 규칙은 brood.ts 에, 야누·아이언클레드·미로의 층·공성 모드·덫 규칙은 phase.ts 에, 실라·세라프·오드라의 실·드론·굴 규칙은 links.ts 에, 오연·헬리아·셀린의 공포·종·빛·변이 규칙은 dread.ts 에, 아우레아·보레아·이그나의 천칭·냉기·화상 규칙은 elements.ts 에 있다.
+ * 로코·녹스·루엔의 선로·어둠·정원 규칙은 ground.ts 에, 베스파·케흐트의 유충·빼앗은 병사·허물·독 가루 규칙은 brood.ts 에, 야누·아이언클레드·미로의 층·공성 모드·덫 규칙은 phase.ts 에, 실라·세라프·오드라의 실·드론·굴 규칙은 links.ts 에, 오연·헬리아·셀린의 공포·종·빛·변이 규칙은 dread.ts 에, 아우레아·보레아·이그나의 천칭·냉기·화상 규칙은 elements.ts 에, 로건·모르간·베일의 방벽·포탑·지뢰·관문·접힌 자리 규칙은 outpost.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
 export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil';
@@ -470,34 +470,34 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   logan: {
     key: 'logan', unitId: 'lgn_hero', born: { style: 'tracer', speed: 0 }, name: '로건', role: '수호 결전 사령관', cls: 'bulwark', color: '#8ea8ff',
     blurb: '큰 방패를 들고 맨 앞을 지키는 노장. 「철벽 진형」: 1.5초 동안 제자리에 서 있으면 자신과 반경 200 안의 우리 영웅이 받는 피해가 10% 줄어듭니다. 로건이 움직이면 풀립니다.',
-    melee: true, hp: 1290, hpUp: 138, atk: 66, atkUp: 6, armor: 40, armorUp: 4.4, speed: 114, range: 78, atkCd: 1.15, lifesteal: 0, splash: 0, body: 13,
+    melee: true, hp: 1475, hpUp: 160, atk: 80, atkUp: 7.5, armor: 42, armorUp: 4.7, speed: 117, range: 80, atkCd: 1.04, lifesteal: 0, splash: 0, body: 13,
     skills: [
-      { id: 'ironrain', icon: 'lgn_ironBarrage', name: '철갑탄 포격', desc: '어깨 대포로 고른 자리에 무거운 철갑탄 세 발을 차례로 떨어뜨립니다.', aim: 'point', range: 320, size: 80, cd: 9, dmg: 48, hits: 3 },
-      { id: 'guardwall', use: 'buff', icon: 'lgn_guardWall', name: '수호 방벽', desc: '제자리에 5초 동안 둥근 방벽을 세웁니다. 방벽은 적이 쏜 탄을 막고, 안에 있는 우리 영웅은 받는 피해가 15% 줄어듭니다.', aim: 'self', range: 150, size: 150, cd: 16, dmg: 0 },
-      { id: 'citadel', icon: 'mech_logan', name: '성채 주포', desc: '바위성채에 좌표를 보냅니다. 1.2초 뒤 고른 자리에 초대형 포탄 한 발이 떨어져 넓게 터집니다.', aim: 'point', range: 620, size: 120, cd: 14, dmg: 170 },
-      { id: 'laststand', use: 'mass', icon: 'ult_logan', name: '바위성채 최후 방어', desc: '둘레에 5초 동안 성벽을 세우고 안에 있던 적을 밖으로 밀어냅니다. 성벽은 적이 쏜 탄을 막고, 안에 있는 우리 영웅은 받는 피해가 35% 줄어듭니다.', aim: 'self', range: 220, size: 220, cd: 90, dmg: 90 },
+      { id: 'ironrain', icon: 'lgn_ironBarrage', name: '철갑탄 포격', desc: '어깨 대포로 고른 자리에 무거운 철갑탄 세 발을 차례로 떨어뜨립니다.', aim: 'point', range: 320, size: 85, cd: 8, dmg: 75, hits: 3 },
+      { id: 'guardwall', use: 'buff', icon: 'lgn_guardWall', name: '수호 방벽', desc: '제자리에 5초 동안 둥근 방벽을 세웁니다. 방벽은 적 영웅과 병사가 밖에서 쏜 평타를 막고, 안에 있는 우리 영웅은 받는 피해가 15% 줄어듭니다.', aim: 'self', range: 150, size: 150, cd: 14, dmg: 0 },
+      { id: 'citadel', icon: 'mech_logan', name: '성채 주포', desc: '바위성채에 좌표를 보냅니다. 1.2초 뒤 고른 자리에 초대형 포탄 한 발이 떨어져 넓게 터집니다.', aim: 'point', range: 620, size: 125, cd: 13, dmg: 215 },
+      { id: 'laststand', use: 'mass', icon: 'ult_logan', name: '바위성채 최후 방어', desc: '둘레에 5초 동안 성벽을 세웁니다. 안에 있던 적은 피해를 입고 밖으로 밀려납니다. 성벽은 적 영웅과 병사가 밖에서 쏜 평타를 막고, 안에 있는 우리 영웅은 받는 피해가 35% 줄어듭니다.', aim: 'self', range: 220, size: 220, cd: 82, dmg: 120 },
     ],
   },
   morgan: {
     key: 'morgan', unitId: 'mrg_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '모르간', role: '야전 공병 사령관', cls: 'controller', color: '#7ee08a',
-    blurb: '포탑과 지뢰로 싸움터에 진지를 짓는 공병 지휘관. 「야전 축성」: 곁에 있는 우리 포탑과 본진이 천천히 고쳐지고, 직접 세운 자동 포탑은 더 단단합니다.',
-    melee: false, hp: 980, hpUp: 105, atk: 58, atkUp: 5.4, armor: 29, armorUp: 3.5, speed: 118, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
+    blurb: '포탑과 지뢰로 싸움터에 진지를 짓는 공병 지휘관. 「야전 축성」: 반경 350 안의 우리 포탑과 본진이 3초 동안 공격받지 않으면 천천히 고쳐집니다. 직접 세운 자동 포탑은 받는 피해가 25% 줄어듭니다.',
+    melee: false, hp: 1150, hpUp: 125, atk: 67, atkUp: 6.3, armor: 33, armorUp: 3.9, speed: 120, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
-      { id: 'minefield', use: 'hold', icon: 'mrg_minefield', name: '지뢰밭', desc: '고른 자리에 14초 동안 지뢰 여섯 개를 깝니다. 밟은 적은 피해를 입고 1.5초 동안 40% 느려집니다.', aim: 'point', range: 300, size: 110, cd: 13, dmg: 70, hits: 6 },
-      { id: 'sentry', use: 'plant', icon: 'mrg_dropTurrets', name: '자동 포탑', desc: '고른 자리에 18초 동안 가까운 적을 쏘는 자동 포탑을 세웁니다. 두 개까지 세울 수 있고, 하나를 더 세우면 먼저 세운 것이 사라집니다.', aim: 'point', range: 260, size: 60, cd: 12, dmg: 22 },
-      { id: 'overclock', use: 'buff', icon: 'mrg_overclock', name: '진지 과부하', desc: '5초 동안 직접 세운 자동 포탑이 60% 빨리 쏘고, 둘레 우리 영웅의 공격 속도가 20% 빨라집니다.', aim: 'self', range: 300, size: 300, cd: 16, dmg: 0 },
-      { id: 'fortress', use: 'mass', icon: 'ult_morgan', name: '요새화', desc: '고른 자리에 10초 동안 자동 포탑 세 개와 작은 방벽, 지뢰밭이 한꺼번에 내려옵니다.', aim: 'point', range: 360, size: 170, cd: 90, dmg: 80, hits: 6 },
+      { id: 'minefield', use: 'hold', icon: 'mrg_minefield', name: '지뢰밭', desc: '고른 자리에 14초 동안 지뢰 여섯 개를 깝니다. 적에게는 가까이에서만 보입니다. 밟은 적은 피해를 입고 1.5초 동안 40% 느려집니다. 지뢰는 한 번 터지면 사라집니다.', aim: 'point', range: 300, size: 110, cd: 12, dmg: 80, hits: 6 },
+      { id: 'sentry', use: 'plant', icon: 'mrg_dropTurrets', name: '자동 포탑', desc: '고른 자리에 18초 동안 가까운 적을 쏘는 자동 포탑을 세웁니다. 두 개까지 세울 수 있고, 하나를 더 세우면 먼저 세운 것이 사라집니다.', aim: 'point', range: 260, size: 60, cd: 11, dmg: 33 },
+      { id: 'overclock', use: 'buff', icon: 'mrg_overclock', name: '진지 과부하', desc: '5초 동안 직접 세운 자동 포탑이 60% 빨리 쏩니다. 둘레에 있던 우리 영웅도 공격 속도가 20% 빨라집니다.', aim: 'self', range: 300, size: 300, cd: 16, dmg: 0 },
+      { id: 'fortress', use: 'mass', icon: 'ult_morgan', name: '요새화', desc: '고른 자리에 10초 동안 자동 포탑 세 개와 낮은 방벽, 지뢰 여섯 개가 한꺼번에 내려옵니다. 방벽을 넘는 적은 40% 느려집니다. 이 포탑은 두 개까지인 자동 포탑과 따로 셉니다.', aim: 'point', range: 360, size: 170, cd: 90, dmg: 80, hits: 6 },
     ],
   },
   veil: {
     key: 'veil', unitId: 'vel_hero', born: { style: 'tracer', speed: 900, trail: 16 }, name: '베일', role: '위상 도약 사령관', cls: 'hunter', color: '#7ff0ff',
     blurb: '공간을 접어 다니는 전 항로 측량사. 「위상 회피」: 7초마다 적 영웅의 다음 평타 한 번이 몸을 지나쳐 빗나갑니다.',
-    melee: false, hp: 900, hpUp: 95, atk: 68, atkUp: 6.6, armor: 25, armorUp: 3, speed: 124, range: 150, atkCd: 0.95, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1070, hpUp: 113, atk: 81, atkUp: 7.9, armor: 28, armorUp: 3, speed: 126, range: 165, atkCd: 0.93, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'foldspace', icon: 'vel_fold', name: '공간 접기', desc: '0.6초 뒤 고른 자리의 공간을 접었다 펴서 피해를 주고, 맞은 적을 가운데로 조금 끌어당깁니다.', aim: 'point', range: 320, size: 95, cd: 8, dmg: 110 },
-      { id: 'cutrift', use: 'line', icon: 'vel_rift', name: '균열 절단', desc: '고른 방향으로 공간을 길게 찢습니다. 2.5초 동안 균열 위의 적이 거듭 다칩니다.', aim: 'dir', range: 420, size: 45, cd: 12, dmg: 34, hits: 5 },
-      { id: 'phasegate', use: 'dash', icon: 'mech_veil', name: '위상 관문', desc: '고른 자리로 건너가고 떠난 자리에 5초 동안 관문을 남깁니다. 그 안에 다시 쓰면 관문으로 돌아옵니다.', aim: 'point', range: 300, size: 60, cd: 15, dmg: 0 },
-      { id: 'bigfold', use: 'mass', icon: 'ult_veil', name: '큰 접기', desc: '고른 자리의 공간을 5초 동안 접어 둡니다. 들어온 적은 피해를 입고 왔던 쪽으로 튕겨 나가 0.8초 동안 묶입니다. 같은 적은 2.5초에 한 번만 튕겨 냅니다.', aim: 'point', range: 420, size: 200, cd: 88, dmg: 120, hits: 2 },
+      { id: 'foldspace', icon: 'vel_fold', name: '공간 접기', desc: '0.6초 뒤 고른 자리의 공간을 접었다 펴서 피해를 주고, 맞은 적을 가운데로 조금 끌어당깁니다.', aim: 'point', range: 320, size: 95, cd: 8, dmg: 155 },
+      { id: 'cutrift', use: 'line', icon: 'vel_rift', name: '균열 절단', desc: '고른 방향으로 공간을 길게 찢습니다. 2.5초 동안 균열 위의 적이 0.5초마다 다칩니다.', aim: 'dir', range: 420, size: 45, cd: 12, dmg: 48, hits: 5 },
+      { id: 'phasegate', use: 'dash', icon: 'mech_veil', name: '위상 관문', desc: '고른 자리로 건너가고 떠난 자리에 5초 동안 관문을 남깁니다. 그 안에 다시 쓰면 관문으로 돌아오고 관문은 닫힙니다.', aim: 'point', range: 300, size: 60, cd: 15, dmg: 0 },
+      { id: 'bigfold', use: 'mass', icon: 'ult_veil', name: '큰 접기', desc: '고른 자리의 공간을 5초 동안 접어 둡니다. 안에 있거나 들어온 적은 피해를 입고 바깥으로 200만큼 튕겨 나가 0.8초 동안 묶입니다. 같은 적은 2.5초에 한 번만 튕겨 냅니다. 괴수와 건물은 피해만 입습니다.', aim: 'point', range: 420, size: 200, cd: 88, dmg: 160, hits: 2 },
     ],
   },
 };

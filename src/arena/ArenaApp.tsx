@@ -14,6 +14,7 @@ import { KEY_HELP, SKILL_KEYS, mouseAim, setMouseAim, usePc, usePcPlay } from '.
 import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
 import { FEAR, GRIEF, skillNow } from './dread';
 import { BURN, CHILL, LEVELER } from './elements';
+import { DOME, EVADE, FIRM, OVER, RING, gateOpen } from './outpost';
 import { cdOf, killsOf, deathReport, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, buy, buyNext, canShop, classOn, inSky, kindOf, planOf, seen, sell, skillMul, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
 import { sieged } from './phase';
 import { RULES, RULE_KEYS, type RuleKey } from './modes';
@@ -67,6 +68,10 @@ const WORDS: Array<[string, string]> = [
   [`화상 1~${BURN.max}`, `한 겹마다 1초에 이그나 공격력의 ${pct(BURN.atk)}만큼 탑니다. ${BURN.keep}초 동안 새로 쌓이지 않으면 꺼집니다.`],
   ['약점', `공평한 판에 맞았습니다. ${LEVELER.sec}초 동안 받는 피해가 ${pct(LEVELER.taken)} 늘어납니다.`],
   ['접시', '아우레아의 왼쪽 접시와 오른쪽 접시에 쌓인 무게입니다. 100이면 가득 찼습니다.'],
+  ['철벽 진형', `로건이 ${FIRM.sec}초 넘게 제자리에 서 있습니다. 반경 ${FIRM.r} 안의 우리 영웅이 받는 피해가 ${pct(FIRM.taken)} 줄어듭니다.`],
+  ['방벽 안', `로건의 방벽이나 성벽 안에 있습니다. 받는 피해가 방벽은 ${pct(DOME.taken)}, 성벽은 ${pct(RING.taken)} 줄고, 적 영웅과 병사가 밖에서 쏜 평타를 막습니다.`],
+  ['과부하', `모르간이 ${OVER.sec}초 동안 공격을 빠르게 했습니다. 공격 속도가 ${pct(OVER.aspd)} 빨라집니다.`],
+  ['위상 회피', `적 영웅의 다음 평타 한 번이 베일을 빗나갑니다. 빗나가면 ${EVADE}초 뒤에 다시 채워집니다.`],
   ['느려짐', '걷는 속도가 줄었습니다.'],
   ['귀환 중', `${RECALL}초 동안 가만히 서 있으면 본진으로 돌아갑니다. 움직이거나 공격하거나 맞으면 끊깁니다.`],
   ['숨음', '수풀 속에 있어 적에게 보이지 않습니다. 적이 같은 수풀에 들어오거나 바짝 다가오면 들키고, 공격하거나 스킬을 쓰면 잠깐 드러납니다.'],
@@ -416,7 +421,8 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
             {view.clock - view.readyAt[i] < 0.7 && open(i) && <u key={view.readyAt[i]} />}
             {i === 1 && sieged(a, h) && cd <= 0 && <strong>풀기</strong>}
             {i === 2 && h.fold && a.b.time < h.fold.until && <strong>돌아가기</strong>}
-            {open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 && cd <= 0 && !sieged(a, h) && !h.fold && <strong>새 스킬</strong>}
+            {i === 2 && gateOpen(a, h) && <strong>돌아가기 {Math.ceil(h.post.gate!.until - a.b.time)}</strong>}
+            {open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 && cd <= 0 && !sieged(a, h) && !h.fold && !h.post.gate && <strong>새 스킬</strong>}
             {open(i) && cd > 0 && <><i style={{ background: `conic-gradient(transparent ${(1 - Math.min(1, cd / cdOf(a, h, i))) * 360}deg, rgba(8,10,12,0.62) 0)` }} /><b>{cd > 1 ? Math.ceil(cd) : cd.toFixed(1)}</b></>}
             {!open(i) && <em>레벨 {UNLOCK[i]}</em>}
           </button>

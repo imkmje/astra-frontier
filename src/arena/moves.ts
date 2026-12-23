@@ -55,12 +55,12 @@ export function push(a: ArenaState, u: UnitState, at: Vec2, by: number): void {
   const l = dist(u.pos, at) || 1, dx = (u.pos.x - at.x) / l, dy = (u.pos.y - at.y) / l, from = { ...u.pos };
   for (let k = by; k > 4; k -= 10) { const p = { x: u.pos.x + dx * k, y: u.pos.y + dy * k }; if (inMap(p)) { u.pos = p; u.leapFrom = from; u.leapAt = a.b.time; return; } }
 }
-/** 자리로 끌어온다 (괴수와 건물은 꿈쩍하지 않는다). 겹치지 않게 조금 떨어뜨린다 */
-export function drag(a: ArenaState, u: UnitState, to: Vec2): void {
+/** 자리로 끌어온다 (괴수와 건물은 꿈쩍하지 않는다). 겹치지 않게 rest 만큼 떨어뜨린다 */
+export function drag(a: ArenaState, u: UnitState, to: Vec2, rest = 28): void {
   if (solid(a, u) || guarded(a, u) || kindOf(a, u) === 'beast') return;
-  const l = dist(u.pos, to); if (l < 34) return;
+  const l = dist(u.pos, to); if (l < rest + 6) return;
   const from = { ...u.pos };
-  for (let k = 28; k < l; k += 12) { const p = { x: to.x + (u.pos.x - to.x) * k / l, y: to.y + (u.pos.y - to.y) * k / l }; if (inMap(p)) { u.pos = p; u.leapFrom = from; u.leapAt = a.b.time; return; } }
+  for (let k = rest; k < l; k += 12) { const p = { x: to.x + (u.pos.x - to.x) * k / l, y: to.y + (u.pos.y - to.y) * k / l }; if (inMap(p)) { u.pos = p; u.leapFrom = from; u.leapAt = a.b.time; return; } }
 }
 type Mirror = NonNullable<ArenaState['b']['mirrorFx']>[number]['kind'];
 /** 원작 세실리아의 거울 연출을 그 자리에 부른다 */
