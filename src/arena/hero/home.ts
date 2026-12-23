@@ -54,6 +54,16 @@ function cracks(n: number, r: number, seed: number, w = 0.05): THREE.BufferGeome
   const pos: number[] = []; for (let i = 0; i < n; i++) { let a = i / n * PI * 2 + rnd(i + seed) * 0.5, x = 0, z = 0; const L = r * (0.65 + 0.35 * rnd(i * 3 + seed)); for (let j = 0; j < 7; j++) { const d = L / 7, b = a + (rnd(i * 11 + j + seed) - 0.5) * 1.3, X = x + Math.cos(b) * d, Z = z + Math.sin(b) * d, p = w * (1 - j / 7), q = w * (1 - (j + 1) / 7), nx = -Math.sin(b), nz = Math.cos(b); pos.push(x + nx * p, 0, z + nz * p, X + nx * q, 0, Z + nz * q, x - nx * p, 0, z - nz * p, x - nx * p, 0, z - nz * p, X + nx * q, 0, Z + nz * q, X - nx * q, 0, Z - nz * q); x = X; z = Z; a = a * 0.7 + b * 0.3; } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return g;
 }
+/** 실라의 고치: 얇은 껍질과 그 위에 엇갈려 감긴 실. 세모를 아래에서 위로 늘어놓아, 그리는 범위만 바꾸면 감기고 풀린다 */
+function cocoon(): { shell: THREE.BufferGeometry; wool: THREE.BufferGeometry } {
+  const R = (y: number): number => 0.355 * Math.pow(Math.max(0, Math.sin(PI * Math.pow(Math.min(1, Math.max(0, (y + 0.05) / 1.17)), 0.78))), 0.47), at = (y: number, a: number, o = 0): P3 => { const r = R(y) + o; return [Math.sin(a) * r, y, Math.cos(a) * r * 1.13]; };
+  const sorted = (g: THREE.BufferGeometry, mess: number): THREE.BufferGeometry => { g.computeVertexNormals(); const q = g.index ? g.toNonIndexed() : g, P = q.attributes.position.array, N = q.attributes.normal.array, n = P.length / 9, key = Float32Array.from({ length: n }, (_, i) => P[i * 9 + 1] + P[i * 9 + 4] + P[i * 9 + 7] + mess * rnd(i)), ord = Array.from({ length: n }, (_, i) => i).sort((a, b) => key[a] - key[b]), p = new Float32Array(n * 9), m = new Float32Array(n * 9); ord.forEach((s, i) => { for (let c = 0; c < 9; c++) { p[i * 9 + c] = P[s * 9 + c]; m[i * 9 + c] = N[s * 9 + c]; } }); const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(p, 3)); o.setAttribute('normal', new THREE.BufferAttribute(m, 3)); return o; };
+  const pos: number[] = [], ix: number[] = [], H = 44, W = 40; for (let j = 0; j <= H; j++) for (let i = 0; i <= W; i++) { const y = 1.12 * j / H - 0.002; pos.push(...at(y, i / W * PI * 2, 0.006 * Math.sin(y * 70 + 3 * Math.sin(i / W * PI * 2)))); if (i < W && j < H) { const a = j * (W + 1) + i; ix.push(a, a + 1, a + W + 1, a + 1, a + W + 2, a + W + 1); } } const s = new THREE.BufferGeometry(); s.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); s.setIndex(ix);
+  const vp: number[] = [], vi: number[] = [], turns = 9; for (let n = 0; n < 7; n++) { const e = n % 2 ? -1 : 1, N = 260, w = 0.0045 + 0.003 * rnd(n), base = vp.length / 3; for (let i = 0; i <= N; i++) { const u = i / N, a = e * u * turns * PI * 2 + n * 2.1, y = Math.min(1.115, Math.max(0.004, 1.11 * u + 0.045 * Math.sin(a + n) * Math.sin(u * PI))); vp.push(...at(y - w, a, 0.006), ...at(y, a, 0.006 + w * 1.6), ...at(y + w, a, 0.006)); if (i < N) for (const c of [0, 1]) { const q = base + i * 3 + c; vi.push(q, q + 3, q + 1, q + 1, q + 3, q + 4); if (e < 0) { const l = vi.length; [vi[l - 5], vi[l - 4], vi[l - 2], vi[l - 1]] = [vi[l - 4], vi[l - 5], vi[l - 1], vi[l - 2]]; } } } }
+  const k = new THREE.BufferGeometry(); k.setAttribute('position', new THREE.Float32BufferAttribute(vp, 3)); k.setIndex(vi); return { shell: sorted(s, 0.16), wool: sorted(k, 0.02) };
+}
+/** 솟는 흙판 한 장: 층층이 어긋난 각진 바위. 밑이 y=0 */
+function petalGeo(w: number, h: number, seed: number): THREE.BufferGeometry { const g = new THREE.CylinderGeometry(w * 0.3, w, h, 7, 6).scale(1, 1, 0.34).translate(0, h / 2, 0).toNonIndexed(), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), k = Math.round(y / h * 6) * 3.7 + Math.round(Math.atan2(z * 3, x) * 1.2) * 5.3 + seed * 9.1, u = y > 0.001 ? 1 : 0; P.setXYZ(i, x * (0.86 + 0.34 * rnd(k)), y + u * h * 0.09 * (rnd(k + 2) - 0.5), z * (0.7 + 0.8 * rnd(k + 5))); } g.computeVertexNormals(); return g; }
 const bellAt = (c: number, w: number, t: number): number => Math.exp(-(((t - c) / w) ** 2));
 const Y = 0.012;
 
@@ -410,23 +420,50 @@ export const HOMES: Record<string, Home> = {
       };
     },
   },
-  /* 실라 */
+  /* 실라: 발을 모아 서서 손끝과 앞다리로 제 몸 둘레에 실을 돌려 감는다. 고치가 땅에서 정수리까지 닫히면 안에서 금빛이 번지고, 고치는 아래부터 올올이 풀려 위로 흩어진다 */
   sl_hero: {
+    turn: -1.1,
     act: sillaHome,
-    body: (t) => ({ melt: S(4.5, 5, t) }),
-    build: () => () => {},
+    body: (t) => ({ size: 1 - 0.2 * S(2.6, 3.4, t), flash: 0.5 * S(3.5, 4.0, t), melt: S(3.8, 4.2, t) }),
+    build: (g) => {
+      const { shell, wool } = cocoon(), nest = kid(g, [0, 0, -0.09]), skin = solid(0xe6e0d2, 0.5, 0, { emissive: 0xffa02e, emissiveIntensity: 0, side: THREE.DoubleSide }), yarn = solid(0xf6f1e6, 0.4, 0, { emissive: 0xffc46a, emissiveIntensity: 0.12 });
+      const a = mesh(nest, shell, skin), b = mesh(nest, wool, yarn), nS = shell.attributes.position.count / 3, nW = wool.attributes.position.count / 3;
+      // 땅에 매인 거미줄 자리와 금빛 웅덩이, 풀려 오르는 실오라기
+      const net = kid(g, [0, Y, -0.09]), lm = light(0xffc060, 0.8, 1.7); for (let i = 0; i < 11; i++) { const q = i / 11 * PI * 2; mesh(net, new THREE.PlaneGeometry(0.009, 0.8).rotateX(-PI / 2).translate(0, 0, 0.4), lm, [0, 0, 0], [0, q, 0]); } for (const r of [0.2, 0.36, 0.53, 0.7]) mesh(net, new THREE.RingGeometry(r - 0.005, r + 0.004, 11, 1).rotateX(-PI / 2).rotateY(PI / 2), lm);
+      const pool = mesh(g, pond(0.8), fading(light(0xff9a30, 0.5)), [0, Y * 1.5, -0.09]), fly = Array.from({ length: 16 }, (_, i) => mesh(g, new THREE.CylinderGeometry(0.0035, 0.0012, 0.16 + 0.14 * rnd(i), 4).rotateZ(0.5 * (rnd(i + 3) - 0.5)), light(i % 3 ? 0xfff0cf : 0xffb040, 0.9, 1.8)));
+      return (t, B) => { const up = S(0.5, 3.75, t), off = S(4.35, 5.55, t), hot = S(3.5, 4.3, t), out = 1 - S(5.1, 5.7, t), run = (o: THREE.Mesh, n: number, u: number, v: number): void => { const from = Math.floor(n * v), to = Math.floor(n * u); o.geometry.setDrawRange(from * 3, Math.max(0, to - from) * 3); o.visible = to > from; };
+        run(b, nW, up, off); run(a, nS, S(0.95, 3.95, t), S(4.3, 5.4, t)); nest.scale.setScalar(1 - 0.05 * S(3.7, 4.2, t) + 0.02 * Math.sin(t * 9) * hot); nest.rotation.y = 0.5 * off; skin.emissiveIntensity = hot * (0.75 + 0.2 * Math.sin(t * 9)); yarn.emissiveIntensity = 0.12 + 0.8 * hot;
+        size(net, S(0.2, 1.1, t) * out, 1); size(pool, (0.4 * S(0.3, 1.2, t) + 0.7 * hot) * out);
+        fly.forEach((f, i) => { const u = (t - 4.35 - 0.7 * rnd(i + 7)) / 0.85, q = i * 2.4 + 2.5 * u, r = 0.34 + 0.12 * u; if (u <= 0 || u >= 1) { f.visible = false; return; } f.position.set(Math.cos(q) * r, 0.15 + 0.6 * rnd(i + 11) + 0.75 * u, Math.sin(q) * r - 0.09); size(f, Math.sin(u * PI)); });
+        if (t > 4.4 && t < 5.4 && B.tick(9)) B.puff('spark', [(rnd(t * 9) - 0.5) * 0.6, 0.15 + 0.85 * off, (rnd(t * 11) - 0.5) * 0.6], 0.35); };
+    },
   },
-  /* 세라프 */
+  /* 세라프: 경례하고 바이저를 내린 뒤, 날개를 펴고 추진기로 땅을 밀며 비스듬히 차올라 하늘로 사라진다. 떠난 자리에 바람 고리와 비행운이 남는다 */
   srp_hero: {
+    turn: -1.1,
     act: seraphHome,
-    body: (t) => ({ melt: S(4.5, 5, t) }),
-    build: () => () => {},
+    body: (t) => ({ up: 9.5 * Math.max(0, (t - 3.55) / 1.45) ** 2.3 + (t > 3 && t < 3.55 ? Math.sin(t * 62) * 0.003 : 0), tip: 0.32 * S(3.9, 4.7, t), spin: -0.9 * S(4, 5, t) }),
+    build: (g) => {
+      const pad = mesh(g, pond(0.55), fading(light(0xffa040, 0.55, 1.5)), [0, Y, -0.04]), wash = [0, 1, 2].map(() => mesh(g, flat(0.5, 0.455), light(0xffd9a0, 0.4), [0, Y * 1.5, 0])), trails = [-1, 1].map((e) => mesh(g, new THREE.CylinderGeometry(0.003, 0.008, 1, 6, 1, true).translate(0, 0.5, 0), light(0xffe2b8, 0.22, 1), [e * 0.42, 0.1, -0.12])), mark = mesh(g, flat(0.62, 0.6, 64), light(0xffd166, 0.5, 1.5), [0, Y, 0]), ticks = kid(g, [0, Y, 0]);
+      for (let i = 0; i < 4; i++) { const h = kid(ticks); h.rotation.y = i * PI / 2; mesh(h, new THREE.PlaneGeometry(0.05, 0.14).rotateX(-PI / 2), light(0xffd166, 0.6, 1.5), [0, 0, 0.7]); }
+      return (t, B) => { const on = S(2.4, 2.8, t) * 0.4 + S(3.2, 3.55, t) * 0.6, off = 1 - S(3.9, 4.7, t), up = 9.5 * Math.max(0, (Math.min(5, t) - 3.55) / 1.45) ** 2.3; size(pad, on * off * (1 + 0.06 * Math.sin(t * 60))); wash.forEach((w, i) => { const e = fr(t * 1.5 + i / 3); size(w, on * (0.5 + e * 1.9)); (w.material as THREE.MeshBasicMaterial).opacity = 0.4 * (1 - e) * off; });
+        const lock = S(1.4, 2, t) * (1 - S(4.6, 5.3, t)); size(mark, lock * (1 + 0.25 * (1 - S(1.4, 2.4, t)))); size(ticks, lock); ticks.rotation.y = 0.8 * (1 - S(1.4, 2.6, t)) + 0.15 * t; trails.forEach((q) => { q.scale.set(1, Math.max(0.001, up), 1); q.visible = t > 3.8 && t < 5.7; (q.material as THREE.MeshBasicMaterial).opacity = 0.22 * S(3.8, 4.1, t) * (1 - S(4.9, 5.6, t)); });
+        if (t > 2.5 && t < 4.2 && B.tick(t > 3.3 ? 20 : 7)) { const a = rnd(t * 5) * 6.3; B.puff('smoke', [Math.cos(a) * 0.45, 0.05, Math.sin(a) * 0.45], 0.5); } if (t > 3.6 && t < 5 && B.tick(16)) B.puff('fire', [0, up + 0.4, -0.12], 0.4); };
+    },
   },
-  /* 오드라 */
+  /* 오드라: 두 팔을 벌려 땅을 부르면 둘레의 흙판이 꽃잎이 오므라들듯 솟아 감싸고, 그 품에 안겨 땅속으로 가라앉는다. 닫힌 봉우리가 뒤따라 내려앉고 흙무더기만 남는다 */
   odr_hero: {
+    turn: -1.1,
     act: odraHome,
-    body: (t) => ({ melt: S(4.5, 5, t) }),
-    build: () => () => {},
+    body: (t) => ({ up: -1.2 * S(3.3, 4.75, t) ** 1.3 }),
+    build: (g) => {
+      const dirt = [0x3f2f22, 0x59432e, 0x6b5335].map((c) => solid(c, 0.92, 0, { flatShading: true })), pit = mesh(g, pond(0.66), fading(light(0xffa030, 0.6, 1.3)), [0, Y, 0]), cr = mesh(g, cracks(13, 1.1, 9, 0.03), light(0xffa52e, 0.85, 1.6), [0, Y * 2, 0]), rim = kid(g);
+      const petals = Array.from({ length: 18 }, (_, i) => { const r = i < 7 ? 0 : 1, n = r ? 11 : 7, a = (i - (r ? 7 : 0)) / n * PI * 2 + r * 0.3, h = kid(g, [Math.cos(a) * (r ? 0.6 : 0.46), 0, Math.sin(a) * (r ? 0.6 : 0.46)]); h.rotation.order = 'YXZ'; h.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); const w = r ? 0.17 : 0.2, tall = (r ? 0.62 : 0.98) * (0.86 + 0.28 * rnd(i)); mesh(h, petalGeo(w, tall, i), dirt[i % 3], [0, -0.04, 0], [0, 0, (rnd(i + 4) - 0.5) * 0.22]); return { h, r, d: 0.35 * rnd(i + 9) }; });
+      for (let i = 0; i < 20; i++) { const a = i / 20 * PI * 2; mesh(rim, chunk(0.05 + 0.055 * rnd(i), i + 3), dirt[i % 3], [Math.cos(a) * (0.7 + 0.12 * rnd(i + 5)), 0.01, Math.sin(a) * (0.7 + 0.12 * rnd(i + 5))], [rnd(i) * 3, a, 0]); }
+      return (t, B) => { const out = 1 - S(5.2, 5.85, t), on = S(0.6, 1.3, t); size(pit, on * (1 - S(4.2, 5, t))); size(cr, on * (1 - S(4.6, 5.4, t))); size(rim, S(0.8, 1.5, t) * out);
+        for (const { h, r, d } of petals) { const up = S(1.1 + d + (r ? 0 : 0.5), 2.5 + d, t), shut = S(2.4 + d, 3.6 + d * 0.6, t), down = S(3.7 + d, 5 + d * 0.5, t); h.visible = up > 0.01 && down < 0.995; h.scale.set(1, Math.max(0.001, up), 1); h.position.y = -1.15 * down; h.rotation.x = -0.42 * (1 - shut) + (r ? 0.5 : 0.4) * shut; }
+        for (const at of [0.8, 1.6, 3.5]) if (B.hit(at)) for (let i = 0; i < 7; i++) { const a = i * 0.9; B.puff('smoke', [Math.cos(a) * 0.6, 0.05, Math.sin(a) * 0.6], 0.55); } if (t > 3.6 && t < 5 && B.tick(12)) { const a = rnd(t * 5) * 6.3; B.puff('smoke', [Math.cos(a) * 0.5, 0.06, Math.sin(a) * 0.5], 0.6); } };
+    },
   },
 };
 
