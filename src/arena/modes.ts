@@ -1,0 +1,17 @@
+/** 특별 규칙 판. 규칙을 바꾸는 수는 모두 여기에 적고, rules.ts·sim.ts 는 읽기만 한다 */
+export type RuleKey = 'std' | 'blitz' | 'storm' | 'duel';
+export interface RuleSet {
+  name: string; /** 고르기 화면의 한 줄 */ note: string;
+  /** 배율: 골드 · 경험치 · 스킬 대기 · 궁극기 대기 · 다시 나오는 시간 · 건물이 받는 피해 */
+  gold: number; xp: number; cd: number; ult: number; back: number; raze: number;
+  /** 시작 레벨과 더 주는 골드 */ level: number; purse: number;
+  /** 우리 편이 이만큼 처치하면 이긴다 (0 이면 본진을 무너뜨려야 이긴다) */ kills: number;
+}
+const STD: RuleSet = { name: '정규전', note: '정해진 규칙 그대로 겨룹니다', gold: 1, xp: 1, cd: 1, ult: 1, back: 1, raze: 1, level: 1, purse: 0, kills: 0 };
+export const RULES: Record<RuleKey, RuleSet> = {
+  std: STD,
+  blitz: { ...STD, name: '번개전', note: '빨리 자라고 건물이 빨리 무너지는 짧은 판입니다', gold: 2, xp: 2, back: 0.6, raze: 3, level: 3, purse: 700 },
+  storm: { ...STD, name: '스킬 폭풍', note: '모든 스킬의 대기 시간이 절반입니다', cd: 0.5, ult: 0.5, level: 3, purse: 300 },
+  duel: { ...STD, name: '결투', note: '영웅 열다섯을 먼저 쓰러뜨린 편이 이깁니다', gold: 1.3, xp: 1.3, back: 0.6, raze: 0.5, level: 3, purse: 500, kills: 15 },
+};
+export const RULE_KEYS = Object.keys(RULES) as RuleKey[];

@@ -3,6 +3,7 @@
  * 원작의 step() 은 부르지 않는다. 다만 그림 층이 그대로 그릴 수 있게 원작과 같은 모양의
  * BattleState(병력·탄·효과·불티)에 결과를 적는다.
  */
+import { RULES, type RuleKey } from './modes';
 import { unitById } from '../data/registry';
 import type { Drill } from './practice';
 import type { BattleCtx } from '../engine/combat';
@@ -158,7 +159,7 @@ export interface ArenaState {
   calls: Call[];
   nextWave: number; wave: number;
   firstBlood: boolean;
-  winner: Side | null;
+  winner: Side | null; /** 이 판의 규칙 (modes.ts) */ rule: RuleKey;
   /** 그 편 눈에 보이는 상대편·괴수 uid (0.1초마다 다시 살핀다) */
   vis: Record<Side, Set<number>>; visAt: number;
   camps: Array<{ left: number; at: number }>;
@@ -344,9 +345,9 @@ export function refreshHero(a: ArenaState, h: HeroSt): void {
 }
 
 export function give(a: ArenaState, h: HeroSt, xp: number, gold: number): void {
-  h.gold += gold;
+  const R = RULES[a.rule]; h.gold += gold * R.gold;
   if (h.level >= MAX_LEVEL) return;
-  h.xp += xp;
+  h.xp += xp * R.xp;
   while (h.level < MAX_LEVEL && h.xp >= xpNeed(h.level)) {
     h.xp -= xpNeed(h.level);
     h.level++; h.levelAt = a.b.time;
@@ -480,7 +481,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     if (!escort) dmg *= 0.3;
     if (from.hero === null) dmg *= 1.7; // 병사는 건물을 잘 부순다
     if (src?.def.key === 'ironclad') dmg *= 1 + SIEGE.doctrine; // 공성 교리
-    dmg *= siegeTime(b.time);
+    dmg *= siegeTime(b.time) * RULES[a.rule].raze;
     if (!from.basic && src) dmg *= 0.35; // 스킬은 건물에 약하다
   }
   // 멈춘 시간 속의 적: 피해가 쌓이기만 한다
@@ -541,6 +542,8 @@ function baseBreak(a: ArenaState, t: UnitState, from: number, core: boolean): vo
   a.b.shake = Math.max(a.b.shake, 0.5 + to * 0.15);
 }
 
+/** 한 편의 처치 합 */
+export const killsOf = (a: ArenaState, side: Side): number => a.heroes.reduce((n, h) => n + (h.side === side ? h.kills : 0), 0);
 function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from: HitFrom): void {
   const b = a.b, foes = a.heroes.filter((h) => h.side !== t.side);
   deathFx(b, t.pos, t.radius, i.kind === 'hero' && i.hero !== null ? a.heroes[i.hero].def.color : '#c9c2b2', unitById.get(t.defId));
@@ -553,7 +556,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
     // 여럿이 나누면 한 사람 몫은 줄지만 합은 조금 는다
     const share = near.length ? i.xp * (1 + 0.25 * (near.length - 1)) / near.length : 0;
     for (const h of near) give(a, h, share, src === h ? i.gold : i.gold * 0.35);
-    if (src && src.side !== t.side) { temper(a, src, 1, t.pos); src.cs++; if (src.me) { pop(a, t.pos, `+${i.gold}`, 'gold'); cue(a, 'gold', undefined, true); } }
+    if (src && src.side !== t.side) { temper(a, src, 1, t.pos); src.cs++; if (src.me) { pop(a, t.pos, `+${Math.round(i.gold * RULES[a.rule].gold)}`, 'gold'); cue(a, 'gold', undefined, true); } }
     return;
   }
   if (i.kind === 'tower') {
@@ -572,7 +575,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   const v = i.hero !== null ? a.heroes[i.hero] : null;
   if (!v) return;
   v.deaths++; v.uid = null;
-  v.respawnFor = 6 + v.level * 2.2 + Math.min(12, b.time / 60);
+  v.respawnFor = (6 + v.level * 2.2 + Math.min(12, b.time / 60)) * RULES[a.rule].back;
   v.respawnAt = b.time + v.respawnFor;
   v.recallAt = v.wardUntil = 0; v.buffs = { shell: 0, acid: 0, giant: 0 };
   v.spinUntil = v.brandUntil = v.beamUntil = v.skyUntil = v.holdUntil = v.hideUntil = 0; v.boosts = []; v.past = []; v.nova = false; v.shade = false; v.marchUntil = v.mendUntil = v.siegeUntil = 0; v.fold = null;
@@ -590,12 +593,19 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
     if (killer.me) { const D = a.deeds; D.chain = b.time - D.lastKill <= 10 ? D.chain + 1 : 1; D.lastKill = b.time; if (first) D.got.add('first'); if (D.chain >= 2) D.got.add('double'); if (D.chain >= 3) D.got.add('triple'); }
     if (!v.me) cue(a, killer.me ? (first ? 'first' : 'kill') : v.side === 'enemy' ? 'allyKill' : 'allyDown', undefined, killer.me);
     give(a, killer, 60 + 22 * v.level, worth + (first ? 80 : 0));
-    if (killer.me) pop(a, t.pos, `+${worth + (first ? 80 : 0)}`, 'gold', true);
+    if (killer.me) pop(a, t.pos, `+${Math.round((worth + (first ? 80 : 0)) * RULES[a.rule].gold)}`, 'gold', true);
     for (const [id] of recent) if (id !== killer.id) { const s = a.heroes[id]; s.assists++; give(a, s, 40 + 14 * v.level, worth * 0.5 * (s.def.cls === 'support' ? 1 + CLASS_RULE.support.gold : 1)); }
     killer.streak = b.time - killer.streakAt < 10 ? killer.streak + 1 : 1; killer.streakAt = b.time;
     const wiped = a.heroes.every((q) => q.side === killer.side || q.uid === null);
     call(a, { kind: 'kill', hero: killer.id, other: v.id, text: first ? '첫 처치' : wiped && killer.streak > 1 ? '전원 처치' : killer.streak > 1 ? `${killer.streak}연속 처치` : '처치' });
   } else if (!v.me) cue(a, v.side === 'enemy' ? 'allyKill' : 'allyDown');
+  // 결투: 먼저 채운 편이 이기고 진 편의 본진은 스스로 무너진다
+  const goal = RULES[a.rule].kills;
+  if (goal && killer && !a.winner) {
+    const n = killsOf(a, killer.side), c = a.cores[v.side];
+    if (n >= goal) { c.hp = 0; fell(a, c, a.info.get(c.uid)!, killer, from); return; }
+    if (n === goal - 3) say(a, `${killer.side === 'player' ? '우리 편' : '적'}의 승리까지 처치 셋`, killer.side);
+  }
   if (!killer) say(a, `${tag(v)} 쓰러짐${from.uid !== null && a.info.get(from.uid)?.kind === 'tower' ? ' (포탑)' : ''}`, other(v.side));
 }
 const BLOOD = '#e0303c';
@@ -836,6 +846,8 @@ export function canCast(a: ArenaState, h: HeroSt, i: number): boolean {
 
 /** 스킬을 쓴다. at 은 노린 땅 (self 는 무시) */
 /** 자동 조준: 가장 많이 맞는 자리나 방향을 고른다. 닿는 영웅이 있으면 병사가 아무리 많아도 영웅이 맞는 자리부터. 닿는 적이 없으면 가까운 적 쪽으로, 아무도 없으면 보는 쪽 */
+/** 스킬을 쓴 뒤 기다리는 시간 (아이템과 판의 규칙까지) */
+export const cdOf = (a: ArenaState, h: HeroSt, i: number): number => h.def.skills[i].cd * (1 - h.gear.haste) * RULES[a.rule][i === 3 ? 'ult' : 'cd'];
 export function autoAim(a: ArenaState, h: HeroSt, i: number): Vec2 {
   const u = bodyOf(a, h)!, s = h.def.skills[i], ahead = { x: u.pos.x + Math.cos(u.facing) * s.range * 0.8, y: u.pos.y + Math.sin(u.facing) * s.range * 0.8 };
   if (s.aim === 'self') return ahead;
@@ -885,7 +897,7 @@ export function cast(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   const dir = Math.atan2(dy, dx), far = Math.min(len, sk.range);
   const p = { x: u.pos.x + Math.cos(dir) * far, y: u.pos.y + Math.sin(dir) * far };
   if (sk.aim !== 'self') u.facing = u.turretAngle = dir;
-  h.cds[i] = sk.cd * (1 - h.gear.haste);
+  h.cds[i] = cdOf(a, h, i);
   if (h.def.key === 'lennox') h.spareUntil = b.time + OWN.spare.sec;
   if (h.def.key === 'orr') for (let k = 0; k < 4; k++) if (k !== i) h.cds[k] = Math.max(0, h.cds[k] - OWN.spareTime); // 남는 시간
   if (h.items.includes('capacitor') && b.time >= h.sparkAt) { h.sparkUntil = b.time + GIFT.spark.sec; h.sparkAt = b.time + GIFT.spark.wait; }
@@ -1043,5 +1055,5 @@ export const atFountain = (a: ArenaState, h: HeroSt): boolean => { const u = bod
 export const newHero = (id: number, key: HeroKey, side: Side, me: boolean, ai: boolean): HeroSt => ({
   id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, gold: 300, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, sparkUntil: 0, sparkAt: 0, leadAt: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
   respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99, moltUntil: 0, spareUntil: 0, shade: false, marchUntil: 0, mendUntil: 0, siegeUntil: 0, layerAt: -9, fold: null, slipAt: 0,
-  hurtBy: new Map(), lastHurt: -99, lastHit: -99, rushUntil: 0, brain: { mode: 'lane', think: 0, strafe: 1, dodge: 0, castAt: 0, shop: false, hunt: null, road: id % 3 % 2, roadAt: 0 },
+  hurtBy: new Map(), lastHurt: -99, lastHit: -99, rushUntil: 0, brain: { mode: 'lane', think: 0, strafe: 1, dodge: 0, castAt: 0, shop: false, hunt: null, road: MAP.roads.length > 2 ? id % 3 : id % 3 % 2, roadAt: 0 },
 });

@@ -1,4 +1,5 @@
 /** 아레나 한 판: 만들기와 한 걸음(1/30초) */
+import { RULES, type RuleKey } from './modes';
 import { sieged } from './phase';
 import { createBattle, STEP } from '../engine/simulation';
 import { updateParticles } from '../engine/fx';
@@ -16,6 +17,7 @@ import {
   BEASTS, FALLEN_KEEP, LEVELS, flood, addUnit, atFountain, look, seen, tend, autoBuy, bodyOf, d2, dist, give, guarded, heroOf, inReach, inSky, kindOf, living, newHero, other, say, spawnHero, strike, stunned, unitOf, updateFx, updateShots, updateSwings,
   type ArenaState, type Level, type Kind, type UnitInfo,
   heal,
+  xpNeed,
 } from './rules';
 
 export { STEP };
@@ -42,7 +44,7 @@ export const CORE = { hp: 6200, atk: 140, cd: 1.15, range: 330 };
 /** 불덩이가 터지는 넓이 */
 export const CORE_SPLASH = 80;
 
-export interface ArenaSetup { hero: HeroKey; seed?: number; /** 시험용: 내 영웅도 컴퓨터가 움직인다 */ auto?: boolean; level?: Level; /** 모의전용: 양쪽 구성을 따로 정한다 */ teams?: Record<Side, HeroKey[]>; /** 연습 판 */ practice?: boolean; /** 전장. 연습 판은 늘 호라이즌 로드 */ map?: MapId }
+export interface ArenaSetup { hero: HeroKey; seed?: number; /** 시험용: 내 영웅도 컴퓨터가 움직인다 */ auto?: boolean; level?: Level; /** 모의전용: 양쪽 구성을 따로 정한다 */ teams?: Record<Side, HeroKey[]>; /** 연습 판 */ practice?: boolean; /** 특별 규칙 */ rule?: RuleKey; /** 전장. 연습 판은 늘 호라이즌 로드 */ map?: MapId }
 
 export function createArena(setup: ArenaSetup): ArenaState {
   enterMap(setup.practice ? 'horizon' : setup.map ?? 'horizon');
@@ -51,7 +53,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   b.units = []; b.skills = []; b.radio = []; b.sounds = []; b.buildable = [];
   b.modifiers = { player: [], allyAI: [], enemyAI: [], defense: [] };
   b.ult = undefined;
-  const a = { b, ctx, heroes: [], deeds: { got: new Set(), lastKill: -99, chain: 0, low: 1 }, info: new Map(), fx: new Map(), swings: [], runs: [], props: [], fields: [], dim: false, clouds: [], traps: [], husks: 0, thralls: 0, cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
+  const a = { b, ctx, rule: setup.practice ? 'std' : setup.rule ?? 'std', heroes: [], deeds: { got: new Set(), lastKill: -99, chain: 0, low: 1 }, info: new Map(), fx: new Map(), swings: [], runs: [], props: [], fields: [], dim: false, clouds: [], traps: [], husks: 0, thralls: 0, cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
   // 나머지 자리는 무작위. 앞에 설 영웅과 멀리서 싸울 영웅이 적어도 하나씩은 들게 한다
   const draw = (first: HeroKey[]): HeroKey[] => {
     for (let n = 0; ; n++) {
@@ -79,18 +81,19 @@ export function createArena(setup: ArenaSetup): ArenaState {
     pt.hp = c.hp;
   }
   a.cores = cores;
-  for (const h of a.heroes) spawnHero(a, h);
+  const R = RULES[a.rule];
+  for (const h of a.heroes) { spawnHero(a, h); h.gold += R.purse; while (h.level < R.level) give(a, h, xpNeed(h.level) / R.xp, 0); }
   if (a.drill) drillStep(a);
   look(a);
-  say(a, a.drill ? '허수아비를 상대로 마음껏 시험해 보세요' : `${BASE_NAME.enemy}을 무너뜨리면 승리합니다`, null);
+  say(a, a.drill ? '허수아비를 상대로 마음껏 시험해 보세요' : R.kills ? `먼저 영웅 ${R.kills}명을 쓰러뜨리면 승리합니다` : `${BASE_NAME.enemy}을 무너뜨리면 승리합니다`, null);
   return a;
 }
 
 function spawnWave(a: ArenaState): void {
   a.wave++;
   const grow = 1 + 0.055 * (a.wave - 1) + (a.wave > 16 ? 0.12 * (a.wave - 16) : 0); // 오래 끌수록 병사가 세져 판이 끝난다
-  const two = MAP.roads.length > 1; // 길이 둘이면 병사를 나누어 보낸다
-  const list: Array<'melee' | 'ranged' | 'siege'> = [...(two ? ['melee', 'melee', 'ranged', 'ranged'] as const : ['melee', 'melee', 'melee', 'ranged', 'ranged', 'ranged'] as const), ...(a.wave % (a.wave > 12 ? 1 : 3) === 0 ? ['siege' as const] : [])];
+  const n = MAP.roads.length, two = n > 1; // 길이 여럿이면 병사를 나누어 보낸다
+  const list: Array<'melee' | 'ranged' | 'siege'> = [...(n > 2 ? ['melee', 'melee', 'ranged'] as const : two ? ['melee', 'melee', 'ranged', 'ranged'] as const : ['melee', 'melee', 'melee', 'ranged', 'ranged', 'ranged'] as const), ...(a.wave % (a.wave > 12 ? 1 : 3) === 0 ? ['siege' as const] : [])];
   for (const side of SIDES) {
     // 적 포탑을 무너뜨린 쪽은 병사가 20%씩 세진다: 앞선 쪽이 판을 끝낼 수 있게
     const all = TOWER_POS[side].length, edge = 1 + 0.6 * (all - towersLeft(a, other(side))) / all;

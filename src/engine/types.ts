@@ -1794,6 +1794,8 @@ export interface ArenaLog {
   g?: 'easy' | 'normal' | 'hard';
   /** 판 안에서 해낸 일 (0.25.0 부터: src/arena/mastery.ts 의 Feat) */
   x?: string[];
+  /** 특별 규칙 (0.27.0 부터: src/arena/modes.ts. 없으면 정규전) */
+  r?: string;
 }
 
 /** 플레이 한 판 기록 (3.18). 저장 크기를 줄이려 짧은 이름을 쓴다 */

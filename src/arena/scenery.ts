@@ -16,7 +16,7 @@ export class Scenery {
   private seed = 23;
 
   constructor(private b3: Battle3D) {
-    MAP.roads.forEach((_, r) => this.road(r)); this.lamps(); this.ruins(); this.gate(); this.flowers(); if (MAP.id === 'sylvan') this.forest();
+    MAP.roads.forEach((_, r) => this.road(r)); this.lamps(); this.ruins(); this.gate(); if (MAP.id !== 'glacia') this.flowers(); if (MAP.id === 'sylvan') this.forest();
   }
   private rnd(): number { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
   private y(x: number, z: number): number { return this.b3.heightAt(x, z); }
@@ -25,7 +25,7 @@ export class Scenery {
   /** 길: 크고 작은 돌이 맞물린 포장. 가장자리는 닳아 풀 속으로 사라진다 */
   private road(r: number): void {
     // 둘째 길부터는 갈라지는 자리에서 시작한다 (본진 앞 길이 두 겹이 되지 않게)
-    const S = this.b3.unit, cut = r ? 48 : 9, x0 = CORE_POS.player.x * S + cut, x1 = CORE_POS.enemy.x * S - cut, half = 7.4, nx = Math.round((x1 - x0) / 1.2), nz = 12;
+    const S = this.b3.unit, cut = r !== (MAP.roads.length > 2 ? 1 : 0) ? 48 : 9, x0 = CORE_POS.player.x * S + cut, x1 = CORE_POS.enemy.x * S - cut, half = 7.4, nx = Math.round((x1 - x0) / 1.2), nz = 12;
     const pos: number[] = [], uv: number[] = [], side: number[] = [], idx: number[] = [];
     // 포탑 앞에서는 둥글게 넓어진다
     const wide = (x: number) => { let k = 1; for (const t of [...TOWER_POS.player, ...TOWER_POS.enemy]) if (t.road === undefined || t.road === r) k = Math.max(k, 1 + 0.55 * Math.exp(-(((x - t.x * S) / 6) ** 2))); return Math.max(k, 1 + 0.9 * Math.exp(-(((x - (x0 + x1) / 2) / 9) ** 2))); };
@@ -35,7 +35,7 @@ export class Scenery {
       if (i < nx && j < nz) { const a = i * (nz + 1) + j, b = a + nz + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('edge', new THREE.Float32BufferAttribute(side, 2)); g.setIndex(idx); g.computeVertexNormals();
-    const m = photoMat('road', { color: 0xb9b2a4, roughness: 0.92, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexColors: false }, 1.6), d = this.b3.decals;
+    const m = photoMat('road', { color: MAP.id === 'glacia' ? 0xc4d0dc : 0xb9b2a4, roughness: 0.92, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, vertexColors: false }, 1.6), d = this.b3.decals;
     m.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, d);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 edge; varying vec2 vEdge; varying vec2 vXZ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEdge = edge; vXZ = position.xz;');
@@ -47,7 +47,7 @@ export class Scenery {
         // 돌 윗면은 오래 남고 틈부터 흙에 묻힌다
         diffuseColor.a = smoothstep(0.0, 0.16, lum * 1.3 + 0.55 - e * e * 0.95 - (patch1 - 0.3) * 0.9 * e);
         diffuseColor.a *= smoothstep(1.0, 0.86, e);
-        diffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.02, 1.0, 0.95), diffuseColor.rgb * vec3(0.62, 0.72, 0.42), smoothstep(0.25, 0.5, patch2) * smoothstep(0.35, 0.95, e) * 0.8);
+        diffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.02, 1.0, 0.95), diffuseColor.rgb * ${MAP.id === 'glacia' ? 'vec3(1.5, 1.62, 1.8)' : 'vec3(0.62, 0.72, 0.42)'}, smoothstep(0.25, 0.5, patch2) * smoothstep(0.35, 0.95, e) * 0.8);
         diffuseColor.rgb *= 0.72 + patch2 * 0.8;`)
         .replace('#include <dithering_fragment>', `#include <dithering_fragment>
         if (decalOn > 0.5) { vec2 q = (vXZ - decalRect.xy) / decalRect.zw; if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) { vec4 dc = texture2D(decalTex, vec2(q.x, 1.0 - q.y)); vec3 k = decalLinear > 0.5 ? pow(dc.rgb, vec3(2.2)) * 1.6 : dc.rgb; gl_FragColor.rgb = mix(gl_FragColor.rgb, k, dc.a); } }`);
@@ -131,7 +131,7 @@ export class Scenery {
         vec3 col = mix(vec3(0.01, 0.02, 0.07), vec3(0.1, 0.38, 0.8), sw * sw2 * (0.25 + r * r)) + vec3(0.25, 0.6, 1.0) * pow(r, 7.0) * 0.8 + vec3(0.9, 0.95, 1.2) * star; gl_FragColor = vec4(col, 0.94 * smoothstep(1.0, 0.95, r)); }`,
     });
     const disc = new THREE.Mesh(new THREE.CircleGeometry(9.8, 48), this.portal); disc.position.y = R - 1.6; disc.renderOrder = 3; f.add(disc); this.junk.push(disc.geometry, this.portal);
-    if (MAP.id === 'sylvan') f.scale.setScalar(0.68); // 숲 한가운데라 크면 윗길을 가린다
+    if (MAP.id !== 'horizon') f.scale.setScalar(0.68); // 숲 한가운데라 크면 윗길을 가린다
     f.position.set(RUIN_GATE.x * S, this.y(RUIN_GATE.x * S, RUIN_GATE.y * S) - 0.2, RUIN_GATE.y * S - 1);
   }
 

@@ -6,12 +6,13 @@ import type { ArenaLog } from '../engine/types';
 import { CLASS_KEYS } from './classes';
 import { HEROES, HERO_KEYS, type ClassKey, type HeroKey } from './heroes';
 import { MAPS, MAP_IDS } from './map';
+import { RULES } from './modes';
 
 /* ───────────── 숙련도 ───────────── */
 
 const GRADE = { easy: 0.7, normal: 1, hard: 1.3 };
-/** 한 판에 얻는 숙련 점수 */
-export const pointsOf = (l: ArenaLog): number => Math.round((60 + (l.w ? 40 : 0) + Math.min(40, l.k * 3 + l.s * 2)) * GRADE[l.g ?? 'normal']);
+/** 한 판에 얻는 숙련 점수. 특별 규칙 판은 짧거나 쉬워서 7할만 준다 */
+export const pointsOf = (l: ArenaLog): number => Math.round((60 + (l.w ? 40 : 0) + Math.min(40, l.k * 3 + l.s * 2)) * GRADE[l.g ?? 'normal'] * (l.r ? 0.7 : 1));
 /** 그 단계에 드는 점수. 한 판에 80~130 점쯤 얻는다 */
 export const STEPS_AT = [0, 100, 260, 480, 780, 1180, 1700, 2350, 3150, 4100];
 export const TOP = STEPS_AT.length;
@@ -43,7 +44,7 @@ const feat = (k: Feat) => once((l) => !!l.x?.includes(k));
 const streak = (logs: ArenaLog[]): number => { let n = 0, top = 0; for (const l of [...logs].sort((a, b) => (a.at < b.at ? -1 : 1))) { n = l.w ? n + 1 : 0; top = Math.max(top, n); } return top; };
 const classWins = (logs: ArenaLog[]): number => new Set(wins(logs).map((l) => HEROES[l.c as HeroKey]?.cls).filter((c): c is ClassKey => !!c)).size;
 
-export const CHALLENGES: Challenge[] = [
+const LIST: Challenge[] = [
   { id: 'win1', name: '첫 승리', note: '한 판을 이깁니다.', goal: 1, have: (l) => wins(l).length },
   { id: 'win10', name: '손에 익은 전장', note: '열 판을 이깁니다.', goal: 10, have: (l) => wins(l).length },
   { id: 'win50', name: '나이트폴의 악몽', note: '쉰 판을 이깁니다.', goal: 50, have: (l) => wins(l).length },
@@ -51,7 +52,7 @@ export const CHALLENGES: Challenge[] = [
   { id: 'row7', name: '멈추지 않는다', note: '일곱 판을 이어서 이깁니다.', goal: 7, have: streak },
   { id: 'hard1', name: '어려움을 넘다', note: '어려움에서 이깁니다.', goal: 1, have: (l) => wins(l).filter((x) => x.g === 'hard').length },
   { id: 'hard10', name: '어려움이 익숙하다', note: '어려움에서 열 번 이깁니다.', goal: 10, have: (l) => wins(l).filter((x) => x.g === 'hard').length },
-  { id: 'maps', name: '모든 전장', note: '모든 전장에서 한 번씩 이깁니다.', goal: MAP_IDS.length, have: (l) => new Set(wins(l).map((x) => x.m).filter((m) => MAP_IDS.some((k) => MAPS[k].mission.id === m))).size },
+  { id: 'maps', name: '길을 가리지 않는다', note: '서로 다른 전장 둘에서 이깁니다.', goal: 2, have: (l) => new Set(wins(l).map((x) => x.m).filter((m) => MAP_IDS.some((k) => MAPS[k].mission.id === m))).size },
   { id: 'hero5', name: '여러 사령관', note: '서로 다른 영웅 다섯으로 이깁니다.', goal: 5, have: (l) => kinds(wins(l)) },
   { id: 'heroAll', name: '모두의 사령관', note: '모든 영웅으로 한 번씩 이깁니다.', goal: HERO_KEYS.length, have: (l) => kinds(wins(l)) },
   { id: 'classes', name: '병과를 가리지 않는다', note: '모든 병과로 한 번씩 이깁니다.', goal: CLASS_KEYS.length, have: classWins },
@@ -68,7 +69,12 @@ export const CHALLENGES: Challenge[] = [
   { id: 'full', name: '빈틈없는 가방', note: '가방 여섯 칸을 모두 완성품으로 채웁니다.', goal: 1, have: feat('full') },
   { id: 'step5', name: '정예 사령관', note: '한 영웅의 숙련도를 5단계로 올립니다.', goal: 5, have: (l) => Math.max(1, ...HERO_KEYS.map((k) => masteryOf(l, k).step)) },
   { id: 'step10', name: '전설이 된 이름', note: '한 영웅의 숙련도를 10단계로 올립니다.', goal: 10, have: (l) => Math.max(1, ...HERO_KEYS.map((k) => masteryOf(l, k).step)) },
+  { id: 'maps3', name: '모든 전장', note: '모든 전장에서 한 번씩 이깁니다.', goal: MAP_IDS.length, have: (l) => new Set(wins(l).map((x) => x.m).filter((m) => MAP_IDS.some((k) => MAPS[k].mission.id === m))).size },
+  { id: 'rules', name: '규칙이 바뀌어도', note: '번개전, 스킬 폭풍, 결투에서 한 번씩 이깁니다.', goal: 3, have: (l) => new Set(wins(l).map((x) => x.r).filter((r) => r && r !== 'std' && r in RULES)).size },
 ];
+/** 특별 규칙 판도 세는 과제. 나머지는 정규전만 센다: 규칙이 달라 처치나 시간이 쉬워질 수 있다 */
+const ANY = new Set(['rules', 'step5', 'step10']);
+export const CHALLENGES: Challenge[] = LIST.map((c) => (ANY.has(c.id) ? c : { ...c, have: (l) => c.have(l.filter((x) => !x.r)) }));
 export const doneIds = (logs: ArenaLog[]): Set<string> => new Set(CHALLENGES.filter((c) => c.have(logs) >= c.goal).map((c) => c.id));
 /** 이 판으로 새로 이룬 과제와 숙련도의 앞뒤 */
 export function gainOf(before: ArenaLog[], log: ArenaLog): { fresh: Challenge[]; from: Mastery; to: Mastery; got: number } {

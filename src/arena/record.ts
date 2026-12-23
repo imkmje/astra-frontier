@@ -13,7 +13,7 @@ export const readArenaLogs = (): ArenaLog[] => { const r = loadSave(saveCtx); re
 
 export function logOf(a: ArenaState, now = new Date()): ArenaLog {
   const h = a.heroes[0];
-  return { at: now.toISOString(), m: ARENA_MISSION.id, c: h.def.key, w: a.winner === 'player', t: Math.round(a.b.time), k: h.kills, d: h.deaths, s: h.assists, l: h.level, g: a.level, ...(a.deeds.got.size ? { x: [...a.deeds.got] } : {}) };
+  return { at: now.toISOString(), m: ARENA_MISSION.id, c: h.def.key, w: a.winner === 'player', t: Math.round(a.b.time), k: h.kills, d: h.deaths, s: h.assists, l: h.level, g: a.level, ...(a.rule !== 'std' ? { r: a.rule } : {}), ...(a.deeds.got.size ? { x: [...a.deeds.got] } : {}) };
 }
 
 /** 이 기기에 적는다. 저장 시각은 그대로 둔다: 아레나만 한 기기의 옛 편성·원정이 '더 최신'으로 뽑히면 안 된다 */

@@ -5,7 +5,7 @@
 import type { MissionDef, Side, Vec2 } from '../engine/types';
 
 /** 고를 수 있는 전장 */
-export type MapId = 'horizon' | 'sylvan';
+export type MapId = 'horizon' | 'sylvan' | 'glacia';
 export const MAP_W = 3900;
 export const CORE_RADIUS = 70;
 /** 본진 이름: 밝아 오는 새벽과 떨어지는 해 (외전에서만 쓰는 이름) */
@@ -49,7 +49,7 @@ const roadAt = (mid: number, off: number, x: number): number => {
   return mid + off * k * k * (3 - 2 * k);
 };
 
-function mission(id: string, name: string, briefing: string, h: number, mid: number, biome: 'steppe' | 'grove', rocks: Vec2[][], marks: Vec2[] = []): MissionDef {
+function mission(id: string, name: string, briefing: string, h: number, mid: number, biome: 'steppe' | 'grove' | 'ice', rocks: Vec2[][], marks: Vec2[] = []): MissionDef {
   return {
     id, name, briefing, order: 0, recommendedLevel: 1,
     startResources: { alloy: 0, ether: 0 }, baseAlloyPerSecond: 0,
@@ -142,7 +142,47 @@ const SYLVAN: ArenaMap = {
     [0, 1].flatMap((r) => [560, 700, 820, 940, 1060, 1180, 1370, 1560, 1750, 1950].flatMap((x) => (x === MAP_W / 2 ? [x] : [x, flip(x)])).filter((x) => r === 0 || Math.min(x, flip(x)) > 640).map((x) => ({ x, y: ry(r, x) })))),
 };
 
-export const MAPS: Record<MapId, ArenaMap> = { horizon: HORIZON, sylvan: SYLVAN };
+/* ───────────── 글라시아 델타: 눈밭에서 세 갈래로 갈라지는 길 ───────────── */
+
+const GM = 1000, GOFF = [-640, 0, 640];
+const gy = (r: number, x: number) => roadAt(GM, GOFF[r], x);
+const gUp = (poly: Vec2[]): Vec2[] => poly.map((v) => ({ x: v.x, y: 2 * GM - v.y }));
+/** 길마다 포탑이 둘뿐이라 혼자 지키는 길이 많다. 가운뎃길 포탑은 조금 뒤에 있다 */
+const delta = (side: 1 | -1): TowerDef[] => {
+  const X = (x: number) => (side > 0 ? x : flip(x));
+  return [...[0, 1, 2].flatMap((road) => (road === 1 ? [1420, 960] : [1520, 1130]).map((x, tier) => ({ x: X(x), y: gy(road, x), tier, road }))), { x: X(565), y: GM, tier: 2 }];
+};
+const FLOE: Vec2[][] = [
+  // 윗길과 가운뎃길 사이의 얼음 언덕 둘. 끊긴 곳으로 드나든다
+  [{ x: 1090, y: 700 }, { x: 1210, y: 665 }, { x: 1340, y: 690 }, { x: 1365, y: 755 }, { x: 1230, y: 790 }, { x: 1105, y: 770 }],
+  [{ x: 1610, y: 610 }, { x: 1700, y: 585 }, { x: 1790, y: 612 }, { x: 1800, y: 670 }, { x: 1700, y: 700 }, { x: 1615, y: 672 }],
+  // 길 바깥
+  [{ x: 1200, y: 150 }, { x: 1330, y: 125 }, { x: 1480, y: 150 }, { x: 1500, y: 200 }, { x: 1360, y: 222 }, { x: 1215, y: 208 }],
+];
+const GLACIA: ArenaMap = {
+  id: 'glacia', h: 2000, mid: GM, roads: GOFF, roadName: ['윗길', '가운뎃길', '아랫길'],
+  towers: { player: delta(1), enemy: delta(-1) },
+  posts: [1330, 1740].flatMap((x) => [x, flip(x)]).flatMap((x) => [0, 1, 2].flatMap((r) => [{ x, y: gy(r, x) - 92 }, { x, y: gy(r, x) + 92 }])),
+  gate: { x: MAP_W / 2, y: 632 },
+  bushes: [
+    ...both([
+      { x: 1330, y: 260, rx: 92, ry: 34 }, { x: 1330, y: 1740, rx: 92, ry: 34 },
+      { x: 1500, y: 860, rx: 96, ry: 36 }, { x: 1500, y: 1140, rx: 96, ry: 36 },
+      { x: 1690, y: 480, rx: 84, ry: 38 }, { x: 1690, y: 1520, rx: 84, ry: 38 },
+    ]),
+    { x: MAP_W / 2, y: 850, rx: 110, ry: 38 }, { x: MAP_W / 2, y: 1150, rx: 110, ry: 38 },
+  ],
+  camps: [
+    { kind: 'shell', pos: { x: 1470, y: 660 }, side: 'player' }, { kind: 'acid', pos: { x: 1470, y: 1340 }, side: 'player' },
+    { kind: 'shell', pos: { x: flip(1470), y: 660 }, side: 'enemy' }, { kind: 'acid', pos: { x: flip(1470), y: 1340 }, side: 'enemy' },
+    { kind: 'giant', pos: { x: MAP_W / 2, y: 1330 }, side: null },
+  ],
+  mission: mission('arena_glaciaDelta', '글라시아 델타', '눈밭 위로 길이 셋으로 갈라지는 넓은 싸움터', 2000, GM, 'ice',
+    [...FLOE, ...FLOE.map(gUp), [{ x: 1850, y: 606 }, { x: MAP_W / 2 + 4, y: 606 }, { x: MAP_W / 2 + 4, y: 650 }, { x: 1850, y: 650 }]],
+    [0, 1, 2].flatMap((r) => [560, 700, 820, 940, 1060, 1180, 1370, 1560, 1750, 1950].flatMap((x) => (x === MAP_W / 2 ? [x] : [x, flip(x)])).filter((x) => r === 1 || Math.min(x, flip(x)) > 640).map((x) => ({ x, y: gy(r, x) })))),
+};
+
+export const MAPS: Record<MapId, ArenaMap> = { horizon: HORIZON, sylvan: SYLVAN, glacia: GLACIA };
 export const MAP_IDS = Object.keys(MAPS) as MapId[];
 
 /* ───────────── 지금 싸우는 전장. 한 화면에 판은 하나뿐이라, 판을 만들 때 여기를 바꾸면 규칙과 그림이 모두 따라온다 ───────────── */
