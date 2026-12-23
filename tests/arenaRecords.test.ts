@@ -41,7 +41,7 @@ describe('아레나 전적', () => {
     const a = withArenaLogs(createDefaultSave(saveCtx), [log(1), log(2)]), b = withArenaLogs(createDefaultSave(saveCtx), [log(2), log(3, 'charon')]);
     const ab = mergeSaves(a, b, researchNodes).records.arena, ba = mergeSaves(b, a, researchNodes).records.arena;
     expect(ab).toHaveLength(3); expect(ab).toEqual(ba);
-    expect(mergeArenaLogs(Array.from({ length: 400 }, (_, i) => log(i)))).toHaveLength(ARENA_LOG_MAX);
+    expect(mergeArenaLogs(Array.from({ length: ARENA_LOG_MAX + 100 }, (_, i) => log(i)))).toHaveLength(ARENA_LOG_MAX);
   });
 
   it('세이브 코드로 옮겨도 남고, 깨진 줄은 버린다', () => {

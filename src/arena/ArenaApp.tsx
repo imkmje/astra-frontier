@@ -1,4 +1,7 @@
 import { josa } from '../engine/josa';
+import type { ArenaLog } from '../engine/types';
+import { Badge, Gain, Honors, MasteryBar } from './Honors';
+import { CHALLENGES, doneIds, masteryOf, type Mastery } from './mastery';
 import { useCallback, useEffect, useReducer, useRef, useState, type CSSProperties, type PointerEvent as PE } from 'react';
 import { sfx } from '../audio/sfx';
 import { canUse3D } from '../store/gfx';
@@ -139,12 +142,13 @@ function Pick({ hero, setHero, level, setLevel, map, setMap, onStart }: { map: M
             <button key={k} role="radio" aria-checked={k === hero} className={`ar-card${k === hero ? ' on' : ''}${cls && HEROES[k].cls !== cls ? ' off' : ''}`} style={vars({ '--hero': HEROES[k].color })} onClick={() => { sfx.ui('select'); setHero(k); }}>
               <img src={face(k)} alt="" draggable={false} />
               <Mark k={HEROES[k].cls} />
+              {tally.has(k) && <Badge m={masteryOf(logs, k)} />}
               <span><b>{HEROES[k].name}</b></span>
             </button>
           ))}
         </div>
         </div>
-        <Podium hero={hero} stage={stage} />
+        <Podium hero={hero} stage={stage} mastery={masteryOf(logs, hero)} />
         <section className="ar-info" style={vars({ '--hero': h.color })}>
           <div className="ar-info-scroll" key={hero}>
           <p>{h.blurb}</p>
@@ -160,21 +164,15 @@ function Pick({ hero, setHero, level, setLevel, map, setMap, onStart }: { map: M
           </div>
           <div className="ar-level ar-maps" role="radiogroup" aria-label="전장">{MAP_IDS.map((m) => <button key={m} role="radio" aria-checked={m === map} className={m === map ? 'on' : ''} onClick={() => { sfx.ui('select'); setMap(m); }}>{MAPS[m].mission.name}</button>)}</div>
           <div className="ar-level" role="radiogroup" aria-label="난이도">{(Object.keys(LEVELS) as Level[]).map((l) => <button key={l} role="radio" aria-checked={l === level} className={l === level ? 'on' : ''} onClick={() => { sfx.ui('select'); setLevel(l); }}>{LEVELS[l].name}</button>)}<span>{LEVELS[level].note}</span></div>
-          <button className="ar-log" disabled={!all.n} onClick={() => { sfx.ui('open'); setList(true); }}>{all.n ? `전적 ${all.n}판 ${all.w}승${one ? `, ${h.name} ${one.n}판 ${one.w}승` : ''}` : '아직 전적이 없습니다'}</button>
+          <button className="ar-log" onClick={() => { sfx.ui('open'); setList(true); }}>{all.n ? `전적 ${all.n}판 ${all.w}승${one ? `, ${h.name} ${one.n}판 ${one.w}승` : ''}` : '전적과 도전 과제'}<small>과제 {doneIds(logs).size}/{CHALLENGES.length}</small></button>
           <div className="ar-go"><button className="ar-start" onClick={() => onStart('real')}>{josa(h.name, '으로/로')} 시작</button><button className="ar-train" onClick={() => onStart('drill')}>연습 판</button></div>
         </section>
       </div>
       <footer>{pc ? `오른쪽 클릭이나 화살표로 걷고, 왼쪽 클릭이나 스페이스로 공격합니다. 스킬은 Q, W, E, 궁극기는 R입니다. ${aimNote(aim)} 귀환은 B, 상점은 P입니다.` : '왼쪽을 끌면 걷고, 오른쪽 큰 단추로 공격합니다. 스킬은 짧게 누르면 알아서 노리고, 누른 채 끌면 직접 조준합니다. 꾹 누르고 있으면 설명이 나옵니다.'}</footer>
-      {list && (
-        <div className="ar-modal" onClick={() => setList(false)}><div className="ar-result" role="dialog" aria-label="전적" onClick={(e) => e.stopPropagation()}>
-          <h2>전적</h2>
-          <div className="ar-scroll"><table>
+      {list && <Honors logs={logs} face={face} onClose={() => setList(false)} table={<table>
             <thead><tr><th>영웅</th><th>난이도</th><th>결과</th><th>처치 / 쓰러짐 / 도움</th><th>레벨</th><th>시간</th><th>날짜</th></tr></thead>
             <tbody>{logs.map((l) => <tr key={l.at + l.c}><td><div className="ar-who"><img src={face(l.c)} alt="" /><span>{HEROES[l.c as HeroKey]?.name ?? l.c}</span></div></td><td>{LEVELS[l.g ?? 'normal'].name}<small>{mapName(l.m)}</small></td><td className={l.w ? 'win' : 'lose'}>{l.w ? '승리' : '패배'}</td><td>{l.k} / {l.d} / {l.s}</td><td>{l.l}</td><td>{clock(l.t)}</td><td>{new Date(l.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}</td></tr>)}</tbody>
-          </table></div>
-          <div className="ar-row"><button className="ar-btn main" onClick={() => setList(false)}>닫기</button></div>
-        </div></div>
-      )}
+          </table>} />}
       {snd && (
         <div className="ar-modal" onClick={() => setSnd(false)}><div role="dialog" aria-label="설정" onClick={(e) => e.stopPropagation()}>
           <h2>설정</h2><Volume />
@@ -195,7 +193,7 @@ function Pick({ hero, setHero, level, setLevel, map, setMap, onStart }: { map: M
 }
 
 /** 가운데 입체 무대. 입체 화면을 못 쓰면 초상화를 보여 준다 */
-function Podium({ hero, stage }: { hero: HeroKey; stage: { current: Showcase | null } }) {
+function Podium({ hero, stage, mastery }: { mastery: Mastery; hero: HeroKey; stage: { current: Showcase | null } }) {
   const cv = useRef<HTMLCanvasElement>(null), [up, setUp] = useState(false), x = useRef<number | null>(null), h = HEROES[hero];
   useEffect(() => { if (!canUse3D() || !cv.current) return; let s: Showcase; try { s = new Showcase(cv.current); } catch { return; } s.onReady = () => setUp(true); stage.current = s; return () => { stage.current = null; s.dispose(); }; }, [stage]);
   useEffect(() => { stage.current?.show(h.unitId, h.color); }, [h, stage]);
@@ -204,7 +202,7 @@ function Podium({ hero, stage }: { hero: HeroKey; stage: { current: Showcase | n
     <div className="ar-podium" style={vars({ '--hero': h.color })}>
       {!up && <img src={face(hero)} alt="" draggable={false} />}
       <canvas ref={cv} aria-label={`${h.name} 입체 모습. 끌면 돌아갑니다`} onPointerDown={(e) => { x.current = e.clientX; e.currentTarget.setPointerCapture(e.pointerId); stage.current?.grab(true); }} onPointerMove={(e) => { if (x.current === null) return; stage.current?.drag(e.clientX - x.current); x.current = e.clientX; }} onPointerUp={end} onPointerCancel={end} />
-      <div><h2>{h.name}</h2><p>{CLASSES[h.cls].name}, {h.role}</p></div>
+      <div><h2>{h.name}</h2><p>{CLASSES[h.cls].name}, {h.role}</p>{mastery.points > 0 && <MasteryBar m={mastery} />}</div>
     </div>
   );
 }
@@ -656,13 +654,14 @@ function Menu({ pc, view, onResume, onAgain, onLeave }: { pc: boolean; view: Are
 
 function Result({ a, onAgain, onLeave }: { a: ArenaState; onAgain: () => void; onLeave: () => void }) {
   const win = a.winner === 'player';
-  const [saved, setSaved] = useState('');
+  const [saved, setSaved] = useState(''), [won, setWon] = useState<{ before: ArenaLog[]; log: ArenaLog } | null>(null);
   const done = useRef(false);
   useEffect(() => {
     if (done.current || a.heroes[0].ai || a.drill) return; // 컴퓨터가 대신 둔 시험판은 적지 않는다
     done.current = true;
-    if (!recordArena(logOf(a))) { setSaved('전적을 저장하지 못했습니다.'); return; }
-    setSaved('전적을 저장했습니다.');
+    const before = readArenaLogs(), log = logOf(a);
+    if (!recordArena(log)) { setSaved('전적을 저장하지 못했습니다.'); return; }
+    setSaved('전적을 저장했습니다.'); setWon({ before, log });
     void syncArena().then((r) => { if (r === 'ok') setSaved('전적을 저장하고 다른 기기와 맞췄습니다.'); else if (r === 'error') setSaved('전적은 이 기기에 저장했습니다. 다른 기기와는 다음에 다시 맞춥니다.'); });
   }, [a]);
   const row = (h: HeroSt) => <tr key={h.id} className={h.me ? 'me' : ''}><td><div className="ar-who"><img src={face(h.def.key)} alt="" /><span>{h.def.name}{h.me ? ' (나)' : ''}</span><span className="ar-bag">{h.items.map((x, k) => <span key={k}><SkillIcon id={itemById.get(x)!.icon} size={ICON} /></span>)}</span></div></td><td>{h.level}</td><td>{h.kills} / {h.deaths} / {h.assists}</td><td>{h.cs}</td><td>{Math.round(h.dealt).toLocaleString()}</td><td>{Math.round(h.taken).toLocaleString()}</td></tr>;
@@ -671,6 +670,7 @@ function Result({ a, onAgain, onLeave }: { a: ArenaState; onAgain: () => void; o
     <div className="ar-modal"><div className="ar-result" role="dialog" aria-label="결과">
       <h2 className={win ? 'win' : 'lose'}>{win ? '승리' : '패배'}</h2>
       <p>{win ? '나이트폴을 무너뜨렸습니다.' : '데이브레이크가 무너졌습니다.'} {ARENA_MISSION.name}, {LEVELS[a.level].name}, 걸린 시간 {clock(a.b.time)}</p>
+      {won && <Gain before={won.before} log={won.log} />}
       <table><thead>{head('아군')}</thead><tbody>{a.heroes.filter((h) => h.side === 'player').map(row)}</tbody><thead>{head('적군')}</thead><tbody className="them">{a.heroes.filter((h) => h.side === 'enemy').map(row)}</tbody></table>
       <div className="ar-row"><span className="ar-saved" role="status">{saved}</span><button className="ar-btn main" onClick={onAgain}>같은 영웅으로 다시</button><button className="ar-btn" onClick={onLeave}>영웅 고르기</button></div>
     </div></div>

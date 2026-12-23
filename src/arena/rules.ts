@@ -20,6 +20,7 @@ import './born';
 import { drag, forgeFx, mend, mirrorFx, push, sentence, updateRuns, useMove, verdictAt, type Run } from './moves';
 import { huskBroke, tickBrood, type Cloud } from './brood';
 import { DARK, SEASON, STILL, inDarkOf, pollenOn, shaded, tickGround, plantsOf, type Field } from './ground';
+import type { Feat } from './mastery';
 import type { Order } from './signals';
 import { BASE_NAME, MAP, towerName, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, CORE_POS, FOUNTAIN_R, MAP_H, MAP_W } from './map';
 
@@ -165,6 +166,8 @@ export interface ArenaState {
   level: Level;
   /** 연습 판의 설정 (보통 판에는 없다) */
   drill?: Drill;
+  /** 도전 과제로 적을 일: 이어 쓰러뜨리기와 본진이 가장 낮았던 체력 */
+  deeds: { got: Set<Feat>; lastKill: number; chain: number; low: number };
   /** 내가 우리 편에게 보낸 신호 (signals.ts) */
   order?: Order;
 }
@@ -362,7 +365,7 @@ export function sell(a: ArenaState, h: HeroSt, slot: number): boolean {
   regear(a, h);
   return true;
 }
-function regear(a: ArenaState, h: HeroSt): void { h.gear = gearOf(h.items); refreshHero(a, h); }
+function regear(a: ArenaState, h: HeroSt): void { if (h.me && h.items.length >= SLOTS && h.items.every((x) => itemById.get(x)?.from)) a.deeds.got.add('full'); h.gear = gearOf(h.items); refreshHero(a, h); }
 /** 컴퓨터: 돈이 닿는 만큼 추천대로 산다 */
 export function autoBuy(a: ArenaState, h: HeroSt): void {
   for (let k = 0; k < 8; k++) { const it = buyNext(a, h); if (!it || !buy(a, h, it)) return; }
@@ -506,6 +509,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   if (src?.me && dmg >= 1 && (who || from.basic)) pop(a, t.pos, String(Math.round(dmg)), 'deal', dmg >= 90, byArt ? src.def.color : undefined);
   else if (who?.me && dmg >= 1) pop(a, t.pos, String(Math.round(dmg)), 'take', dmg >= 90, byArt ? src!.def.color : undefined);
   if (i.kind === 'beast' && from.uid !== null) i.rage ??= from.uid;
+  if (i.kind === 'core' && t.side === 'player') a.deeds.low = Math.min(a.deeds.low, Math.max(0, t.hp) / t.stats.maxHp);
   if (i.kind === 'core') { const p = b.points[t.side === 'player' ? 'coreBlue' : 'coreRed']; p.hp = t.hp; p.hitFlash = 0.12; sound(b, 'baseHit', t.pos); }
   if (i.kind === 'core' || i.kind === 'tower') baseBreak(a, t, stage, i.kind === 'core');
   if (t.hp <= 0) fell(a, t, i, src, from);
@@ -545,7 +549,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
     return;
   }
   if (i.kind === 'core') {
-    a.winner = other(t.side);
+    a.winner = other(t.side); if (a.winner === 'player' && a.deeds.low < 0.3) a.deeds.got.add('brink');
     b.outcome = a.winner === 'player' ? 'victory' : 'defeat';
     explosionFx(b, t.pos, 240, '#ffb35a');
     return;
@@ -568,6 +572,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
     killer.kills++; temper(a, killer, 6, t.pos);
     if (t.blood && b.time < t.blood.until) for (const q of a.heroes) { const s = q.def.key === 'kshir' && q.side !== v.side ? bodyOf(a, q) : null; if (s) { mend(a, s, s.stats.maxHp * 0.15, BLOOD); burrow(a, q, s, 4); } }
     const first = !a.firstBlood; a.firstBlood = true;
+    if (killer.me) { const D = a.deeds; D.chain = b.time - D.lastKill <= 10 ? D.chain + 1 : 1; D.lastKill = b.time; if (first) D.got.add('first'); if (D.chain >= 2) D.got.add('double'); if (D.chain >= 3) D.got.add('triple'); }
     if (!v.me) cue(a, killer.me ? (first ? 'first' : 'kill') : v.side === 'enemy' ? 'allyKill' : 'allyDown', undefined, killer.me);
     give(a, killer, 60 + 22 * v.level, worth + (first ? 80 : 0));
     if (killer.me) pop(a, t.pos, `+${worth + (first ? 80 : 0)}`, 'gold', true);
@@ -618,6 +623,7 @@ function slain(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null): vo
   if (--c.left <= 0) c.at = a.b.time + B.again;
   if (!src) return;
   const team = a.heroes.filter((h) => h.side === src.side);
+  if (kind === 'giant' && src.side === 'player') { if (src.me) a.deeds.got.add('giant'); if (a.order?.kind === 'giant' && a.order.who.length && a.b.time < a.order.until + 5) a.deeds.got.add('called'); }
   if (kind === 'giant') { for (const h of team) give(a, h, i.xp, i.gold); say(a, `${src.side === 'player' ? '우리 편이' : '적이'} ${B.name}를 쓰러뜨렸습니다. ${B.lasts}초 동안 ${B.buff}`, src.side); cue(a, src.side === 'player' ? 'giantWin' : 'giantLose'); explosionFx(a.b, t.pos, 140, '#c79bff'); }
   else {
     give(a, src, i.xp, i.gold);
