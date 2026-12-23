@@ -12,6 +12,11 @@ const WALK: Record<string, [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0
 export const KEY_HELP: Array<[string, string]> = [['걷기', '오른쪽 클릭, 화살표'], ['공격', '왼쪽 클릭, 스페이스'], ['스킬 1, 2, 3', 'Q, W, E 또는 1, 2, 3'], ['궁극기', 'R 또는 4'], ['조준 취소', '오른쪽 클릭, Esc'], ['귀환', 'B'], ['상점', 'P'], ['잠시 멈춤', 'Esc']];
 
 /** 눌린 걷기 글쇠 → 방향 (길이 1). 마주 보는 두 글쇠는 서로 지운다 */
+/** 스킬을 마우스로 겨눌지: 끄면(기본) Q·W·E·R 이 언제나 알아서 적 영웅부터 노린다 */
+const AIM_KEY = 'astra-frontier.arena.mouseAim';
+export const mouseAim = (): boolean => { try { return localStorage.getItem(AIM_KEY) === '1'; } catch { return false; } };
+export const setMouseAim = (on: boolean): void => { try { localStorage.setItem(AIM_KEY, on ? '1' : '0'); } catch { /* 저장이 막힌 곳 */ } };
+
 export function walkOf(down: Iterable<string>): { x: number; y: number } {
   let x = 0, y = 0; for (const k of down) { const w = WALK[k]; if (w) { x += w[0]; y += w[1]; } }
   x = Math.sign(x); y = Math.sign(y); const l = Math.hypot(x, y) || 1; return { x: x / l, y: y / l };
@@ -50,7 +55,7 @@ export function usePcPlay(view: ArenaView | null, o: PcActs): void {
       if (shopOpen) return;
       if (e.code === 'Space') { view.prey = null; view.pressAttack(true); return; }
       const n = SLOT[e.code]; if (n === undefined) return;
-      if (!view.mouse) { view.quickCast(n); return; } // 마우스를 쓰지 않으면 알아서 노린다
+      if (!view.mouse || !mouseAim()) { view.quickCast(n); return; } // 마우스로 겨누기를 꺼 두었거나 마우스를 안 쓰면 알아서 노린다
       if (view.aimAt(n)) { held = e.code; heldAt = performance.now(); swept = 0; }
     };
     const off = (e: KeyboardEvent) => {

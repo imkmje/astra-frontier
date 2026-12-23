@@ -12,7 +12,7 @@ import { Scenery } from './scenery';
 import { HomeFx } from './hero/home';
 import { FogOfWar } from './fog';
 import { Grass } from './grass';
-import { ARENA_MISSION, BASE_BREAKS, BUSHES, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
+import { ARENA_MISSION, BASE_BREAKS, BUSHES, CAMPS, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
 import { armMotions } from './motions';
 import { loadRig } from './hero/rig';
 import { Den } from './hero/beasts';
@@ -20,7 +20,7 @@ import { loadTroops, Troops } from './hero/troops';
 import { Troupe } from './hero/troupe';
 import { cue, playCues } from './audio';
 import { STEP, THEME, stepArena, towersLeft } from './sim';
-import { autoAim, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, stunned, unitOf, type ArenaState } from './rules';
+import { autoAim, BEASTS, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, stunned, unitOf, type ArenaState } from './rules';
 
 /** 화면 가로에 담을 전장 폭(지도 px). 너무 좁으면 적이 안 보이고 너무 넓으면 손가락보다 작다. 멈춤 창에서 고른다 */
 export const SIGHTS = { near: { name: '가까이', w: 1060 }, mid: { name: '보통', w: 1430 }, far: { name: '멀리', w: 1700 } } as const;
@@ -566,6 +566,13 @@ export class ArenaView {
     const w = k === 'beast' ? (u.radius > 30 ? 130 : 56) : k === 'siege' ? 44 : 32;
     g.fillStyle = 'rgba(10,12,14,0.75)'; g.fillRect(foot.x - w / 2 - 1, topY - 7, w + 2, 6);
     this.fill(u, foot.x - w / 2, topY - 6, w, 4, r, color);
+    // 괴수: 이름과, 잡으면 무엇을 얻는지 (한 무리에 하나만 적는다)
+    const info = this.a.info.get(u.uid);
+    if (k === 'beast' && info?.camp !== undefined && !this.a.b.units.some((o) => o.hp > 0 && o.uid < u.uid && this.a.info.get(o.uid)?.camp === info.camp)) {
+      const B = BEASTS[CAMPS[info.camp].kind];
+      g.textAlign = 'center'; g.strokeStyle = 'rgba(10,12,14,0.85)'; g.lineWidth = 3;
+      for (const [t, y, f, c] of [[B.name, topY - 28, "600 14px 'Pretendard Variable', Pretendard, sans-serif", '#f1e3b4'], [`잡으면 ${B.lasts}초 동안 ${B.buff}`, topY - 12, "500 13px 'Pretendard Variable', Pretendard, sans-serif", '#d6d0c0']] as const) { g.font = f; g.strokeText(t, foot.x, y); g.fillStyle = c; g.fillText(t, foot.x, y); }
+    }
   }
 
   /** 조준 놓기: 거의 안 끌었으면 알아서, 끌었으면 그 자리로 */

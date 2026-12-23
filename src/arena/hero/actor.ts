@@ -14,7 +14,7 @@ type P3 = [number, number, number];
 /** 몸 전체 움직임: 앞으로(m) · 위로(m) · 제자리 돌기 · 앞으로 숙임 (키 1.83 기준) */
 export interface Sway { fwd?: number; up?: number; yaw?: number; pitch?: number }
 /** 동작 하나: [초, 동작 자료, 그 자료의 초] 를 이어 간다 */
-export interface Act { keys: Array<[number, string, number]>; /** 평타: 맞는 순간 */ hit?: number; /** 걸어도 온몸이 따른다 */ whole?: boolean; sway?: (t: number) => Sway; /** 칼 궤적을 남기는 때 */ trail?: P2[]; two?: number; /** 무기가 향할 곳 [세기, 위아래, 옆] (앞이 0) */ point?: (t: number) => P3; /** 몸의 빛 세기 */ heat?: (t: number) => number; /** 되풀이해 이어 갈 고리 */ loop?: boolean; /** 왼손 잡는 자리를 그때그때 옮긴다 (grip.at 에 더함: 시위 당기기) */ reach?: (t: number) => P3 }
+export interface Act { keys: Array<[number, string, number]>; /** 평타: 맞는 순간 */ hit?: number; /** 걸어도 온몸이 따른다 */ whole?: boolean; sway?: (t: number) => Sway; /** 칼 궤적을 남기는 때 */ trail?: P2[]; two?: number; /** 무기가 향할 곳 [세기, 위아래, 옆] (앞이 0) */ point?: (t: number) => P3; /** 몸의 빛 세기 */ heat?: (t: number) => number; /** 되풀이해 이어 갈 고리 */ loop?: boolean; /** 왼손 잡는 자리를 그때그때 옮긴다 (grip.at 에 더함: 시위 당기기) */ reach?: (t: number) => P3; /** 뼈에 덧얹는 굽힘: 뼈 이름 → [앞으로 숙임, 왼쪽으로 돎, 오른쪽으로 기욺] (몸 기준 라디안, 적은 차례대로) */ bend?: (t: number) => Record<string, P3> }
 type P2 = [number, number];
 export interface Moves {
   idle: string; calm?: string; run: string; /** 걸음 한 바퀴에 나아가는 거리(m) */ stride: number;
@@ -113,6 +113,7 @@ export class Actor {
     root.position.set(p.x + fx * ((sway.fwd ?? 0) - 0.16 * (o.jolt ?? 0)) * k, p.y + ((sway.up ?? 0) + hov) * k, p.z + fz * ((sway.fwd ?? 0) - 0.16 * (o.jolt ?? 0)) * k); root.scale.setScalar(k);
     root.quaternion.setFromAxisAngle(_a.set(0, 1, 0), yaw).multiply(_q.setFromAxisAngle(_a.set(1, 0, 0), dead >= 0 ? 0 : p.pitch - 0.3 * (o.jolt ?? 0) + (sway.pitch ?? 0) + (M.lean ?? 0) * (fly ? H.a : go) + (fly ? Math.sin(t * 0.9 + this.seed) * 0.022 : 0))).multiply(_q.setFromAxisAngle(_a.set(0, 0, 1), dead >= 0 ? 0 : -p.roll + (fly ? H.roll + Math.sin(t * 1.15 + this.seed * 2) * 0.02 : 0)));
     root.updateMatrixWorld(true);
+    if (act?.bend) this.bendBy(act.bend(at), act === M.death || dead >= 0 ? 1 : 1 - S(end(act) - 0.24, end(act), at));
     if (fly) { H.arm += ((act ? 0.25 : 1) - H.arm) * (1 - Math.exp(-dt * 8)); this.drift(fx, fz, t, go); }
     if (dead < 0 && !hov && near < 1 && this.legs > 0.01) this.tread(fx, fz, 1 - (1 - near) * this.legs);
     // 두 자세를 섞다 보면 발끝이 땅 밑으로 꺼진다: 그만큼 몸을 들어 올린다
@@ -145,6 +146,11 @@ export class Actor {
       turn(`upperarm_${c}`, (lag * 0.8 + H.b * 0.16 + Math.sin(ph * 0.8) * 0.03) * H.arm); turn(`lowerarm_${c}`, (lag * 0.5 + Math.sin(ph * 0.8 + 0.9) * 0.03) * H.arm);
       turn(`thigh_${c}`, lag * 0.9 + H.b * (k > 0 ? -0.2 : 0.1) + Math.sin(ph) * sw); turn(`calf_${c}`, lag * 0.5 + H.b * (k > 0 ? 0.42 : 0.16) + (Math.sin(ph + 0.9) * 0.5 + 0.5) * sw * 1.6); turn(`foot_${c}`, H.b * 0.3 + Math.sin(ph + 1.6) * sw);
     }
+  }
+  /** 동작 자료 위에 뼈마다 굽힘을 덧얹는다 (몸통 비틀기 · 고개 · 팔 들기) */
+  private bendBy(B: Record<string, P3>, w: number): void {
+    const R = this.doll.root.quaternion, Ri = _q2.copy(R).invert(), e = new THREE.Euler(), d = new THREE.Quaternion(), W = new THREE.Quaternion(), pq = new THREE.Quaternion();
+    for (const n in B) { const b = this.doll.bones[this.suit.fig.id(n)], r = B[n]; d.setFromEuler(e.set(r[0] * w, r[1] * w, r[2] * w, 'YXZ')).premultiply(R).multiply(Ri); b.getWorldQuaternion(W); b.parent!.getWorldQuaternion(pq).invert(); b.quaternion.copy(pq.multiply(d).multiply(W)); b.updateMatrixWorld(true); }
   }
   /** 오른손목을 돌려 무기가 정한 쪽을 보게 한다 (창 찌르기) */
   private level([w, up, side]: P3, yaw: number): void {

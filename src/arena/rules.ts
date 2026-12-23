@@ -565,7 +565,7 @@ function slain(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null): vo
   if (--c.left <= 0) c.at = a.b.time + B.again;
   if (!src) return;
   const team = a.heroes.filter((h) => h.side === src.side);
-  if (kind === 'giant') { for (const h of team) give(a, h, i.xp, i.gold); say(a, `${src.side === 'player' ? '우리 편이' : '적이'} ${B.name}를 쓰러뜨렸습니다`, src.side); cue(a, src.side === 'player' ? 'giantWin' : 'giantLose'); explosionFx(a.b, t.pos, 140, '#c79bff'); }
+  if (kind === 'giant') { for (const h of team) give(a, h, i.xp, i.gold); say(a, `${src.side === 'player' ? '우리 편이' : '적이'} ${B.name}를 쓰러뜨렸습니다. ${B.lasts}초 동안 ${B.buff}`, src.side); cue(a, src.side === 'player' ? 'giantWin' : 'giantLose'); explosionFx(a.b, t.pos, 140, '#c79bff'); }
   else {
     give(a, src, i.xp, i.gold);
     // 곁에서 거든 우리 편도 경험치를 조금 얻는다
@@ -573,6 +573,7 @@ function slain(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null): vo
   }
   if (src.me) pop(a, t.pos, `+${i.gold}`, 'gold', kind === 'giant');
   if (c.left > 0) return;
+  if (kind !== 'giant' && src.me) say(a, `${B.name}를 잡았습니다. ${B.lasts}초 동안 ${B.buff}`, src.side);
   for (const h of kind === 'giant' ? team : [src]) if (h.uid !== null) { h.buffs[kind] = a.b.time + B.lasts; refreshHero(a, h); }
 }
 export const tag = (h: HeroSt): string => (h.me ? `${h.def.name}(나)` : h.side === 'player' ? h.def.name : `적 ${h.def.name}`);
