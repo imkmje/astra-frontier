@@ -217,7 +217,7 @@ describe('아레나', () => {
       expect(cast(a, h, n, foe.pos), `${k} ${s.id}`).toBe(true); expect(cast(a, h, n, foe.pos)).toBe(false);
       run(a, 6);
       if (s.dmg) expect(foe.hp, `${k} ${s.id}`).toBeLessThan(8995);
-      run(a, 5);
+      run(a, s.id === 'mutate' ? 8 : 5); // 대변이는 고치까지 13초 이어진다
       expect(a.runs.length).toBe(0); expect(a.b.ultRuns?.length ?? 0).toBe(0); expect(inSky(a, me)).toBe(false); expect(h.boosts.length).toBe(0);
     }
   }, 20000);

@@ -6,7 +6,7 @@
 import { sfx, type Custom, type Listener } from '../audio/sfx';
 import type { Vec2 } from '../engine/types';
 
-export type CueId = 'gold' | 'kill' | 'first' | 'allyKill' | 'allyDown' | 'myDeath' | 'respawn' | 'recall' | 'recallDone' | 'aimed' | 'signal' | 'lowHp' | 'giant' | 'giantWin' | 'giantLose' | 'trap' | 'uppercut' | 'artHit' | 'artGraze' | 'artHurt' | 'artReady' | 'siege' | 'levelUp' | 'towerShot' | 'coreShot' | 'coreFall' | 'cutIn' | 'cutMate' | 'cutFoe';
+export type CueId = 'gold' | 'kill' | 'first' | 'allyKill' | 'allyDown' | 'myDeath' | 'respawn' | 'recall' | 'recallDone' | 'aimed' | 'signal' | 'lowHp' | 'giant' | 'giantWin' | 'giantLose' | 'trap' | 'bell' | 'uppercut' | 'artHit' | 'artGraze' | 'artHurt' | 'artReady' | 'siege' | 'levelUp' | 'towerShot' | 'coreShot' | 'coreFall' | 'cutIn' | 'cutMate' | 'cutFoe';
 export interface Cue { id: CueId | `s:${string}`; pos?: Vec2; /** 내 영웅의 소리: 더 또렷하게 */ mine?: boolean; /** 이만큼(초) 늦게 낸다 */ wait?: number }
 export function cue(a: { cues: Cue[] }, id: Cue['id'], pos?: Vec2, mine?: boolean): void { if (a.cues.length < 32) a.cues.push({ id, pos: pos && { ...pos }, mine }); }
 
@@ -164,10 +164,26 @@ export const SKILL_SOUND: Record<string, Def> = {
   tunnel: S((k, t, v, f) => { f('hitStone', t, 0.4 * v, 0.7); k.hiss('lowpass', 600, 200, t, 0.6, 0.32 * v); k.tone('sine', 64, 92, t + 0.1, 0.5, 0.24 * v); f('hitStone', t + 0.58, 0.5 * v, 0.85); }, 0.4),
   worms: S((k, t, v, f) => { for (let i = 0; i < 4; i++) { k.tone('sawtooth', 150 + i * 30, 90 + i * 20, t + i * 0.08, 0.16, 0.08 * v); f('hitStone', t + i * 0.08, 0.18 * v, 1.4); } k.hiss('bandpass', 800, 1600, t, 0.5, 0.13 * v, 1.6); }, 0.5),
   collapse: S((k, t, v, f) => { k.tone('sine', 58, 30, t, 1.6, 0.4 * v); k.hiss('lowpass', 260, 700, t, 0.7, 0.28 * v); f('hitStone', t + 0.68, 0.7 * v, 0.45); k.hiss('lowpass', 1100, 140, t + 0.68, 1.1, 0.4 * v); }, 0.8),
+  /* 오연: 금이 간 장례 종. 배음이 어긋나 흐느낀다 */
+  dirge: S((k, t, v, f) => { for (const [n, g, d] of [[147, 0.26, 2.2], [299, 0.13, 1.6], [352, 0.1, 1.3], [623, 0.05, 0.9]] as const) k.tone('sine', n, n * 0.985, t + 0.33, d, g * v); f('hitMetalBig', t + 0.33, 0.2 * v, 0.5); k.hiss('bandpass', 500, 900, t, 0.35, 0.1 * v, 1.4); }, 0.85),
+  knell: S((k, t, v, f) => { f('dieWood', t + 0.5, 0.35 * v, 0.7); f('hitStone', t + 0.6, 0.35 * v, 0.7); k.tone('sine', 220, 214, t + 0.6, 0.7, 0.08 * v); }, 0.5),
+  farewell: S((k, t, v) => { for (const [i, n] of [294, 349, 440, 587].entries()) k.tone('sine', n, n * 0.995, t + i * 0.13, 1.3, 0.09 * v, undefined, 0.12); k.hiss('lowpass', 900, 300, t, 1.2, 0.08 * v); }, 0.85),
+  hundred: S((k, t, v, f) => { k.tone('sine', 73, 69, t, 3.6, 0.32 * v, undefined, 0.4); k.tone('sine', 110, 104, t + 0.2, 3, 0.14 * v, undefined, 0.5); k.hiss('bandpass', 300, 1100, t, 0.6, 0.18 * v, 1.2); f('hitMetalBig', t + 0.45, 0.35 * v, 0.4); }, 0.9),
+  /* 헬리아: 유리 거울과 뜨거운 빛 */
+  sunray: S((k, t, v, f) => { k.tone('sine', 700, 1900, t, 0.65, 0.08 * v, undefined, 0.3); f('hitCrystal', t + 0.05, 0.16 * v, 1.5); k.hiss('bandpass', 5200, 900, t + 0.68, 0.45, 0.26 * v, 1); k.tone('sine', 180, 60, t + 0.68, 0.35, 0.36 * v); }, 0.5),
+  lens: S((k, t, v, f) => { f('hitCrystal', t, 0.25 * v, 1.2); k.tone('sine', 880, 1320, t + 0.1, 0.5, 0.09 * v); k.tone('sine', 1320, 1760, t + 0.3, 0.6, 0.06 * v); }, 0.6),
+  focus: S((k, t, v) => { k.tone('sawtooth', 220, 330, t + 0.15, 1.7, 0.06 * v, undefined, 0.1); k.tone('sine', 660, 990, t, 1.8, 0.08 * v, undefined, 0.2); k.hiss('bandpass', 2600, 4200, t + 0.15, 1.65, 0.13 * v, 1.4); }, 0.4),
+  sun: S((k, t, v, f) => { k.tone('sine', 98, 196, t, 3.9, 0.22 * v, undefined, 0.9); k.tone('triangle', 392, 587, t + 0.6, 2.8, 0.05 * v, undefined, 0.8); k.hiss('lowpass', 500, 2600, t + 0.4, 3.5, 0.16 * v); f('flame', t + 0.8, 0.4 * v, 0.7); }, 0.75),
+  /* 셀린: 젖은 껍질과 벌레 */
+  sporecloud: S((k, t, v, f) => { f('toss', t + 0.1, 0.35 * v, 0.9); f('hitFleshBig', t + 0.82, 0.24 * v, 1.2); k.hiss('bandpass', 900, 2200, t + 0.82, 1.1, 0.18 * v, 1.3); }, 0.45),
+  swarmlings: S((k, t, v, f) => { f('hitStone', t + 0.3, 0.35 * v, 0.9); for (let i = 0; i < 7; i++) k.tone('square', 1250 + (i % 3) * 210, 900, t + 0.35 + i * 0.05, 0.04, 0.035 * v); k.hiss('lowpass', 900, 300, t + 0.3, 0.4, 0.2 * v); }, 0.4),
+  frenzy: S((k, t, v, f) => { f('dieBeast', t, 0.3 * v, 1.3); k.tone('sawtooth', 150, 260, t, 0.3, 0.09 * v); k.hiss('bandpass', 1200, 2800, t + 0.05, 0.35, 0.13 * v, 1.5); }, 0.4),
+  mutate: S((k, t, v, f) => { k.tone('sine', 62, 98, t, 1, 0.36 * v, undefined, 0.2); for (let i = 0; i < 4; i++) k.tone('sine', 82, 50, t + i * 0.24, 0.14, 0.3 * v); k.hiss('lowpass', 400, 1500, t, 1, 0.16 * v); f('dieWood', t + 0.98, 0.45 * v, 0.6); f('hitFleshBig', t + 1, 0.55 * v, 0.6); f('dieBeast', t + 1.02, 0.6 * v, 0.7); }, 0.6),
 };
 
 export const CUE_SOUND: Record<CueId, Def> = {
   trap: S((k, t, v) => { k.tone('sine', 1760, 220, t, 0.28, 0.2 * v); k.tone('triangle', 330, 660, t + 0.16, 0.2, 0.14 * v); k.hiss('bandpass', 3600, 700, t, 0.25, 0.16 * v, 2); }, 0.3),
+  bell: S((k, t, v) => { for (const [n, g, d] of [[165, 0.2, 1.4], [335, 0.1, 1], [394, 0.08, 0.8]] as const) k.tone('sine', n, n * 0.985, t, d, g * v); }, 0.85, 0.3),
   gold: S((k, t, v) => { k.tone('sine', 1319, 1319, t, 0.07, 0.1 * v); k.tone('sine', 1976, 1976, t + 0.05, 0.16, 0.09 * v); }, 0.1, 0.06),
   kill: S((k, t, v, f) => { f('duel', t, 0.35 * v, 1.2); k.arp('triangle', [392, 587, 784, 1175], t, 0.07, 0.35, 0.15 * v); k.tone('sine', 98, 49, t, 0.5, 0.45 * v); }, 0.45, 0.3),
   first: S((k, t, v, f) => { f('duel', t, 0.4 * v, 1); k.arp('triangle', [392, 523, 659, 784, 1047], t, 0.08, 0.5, 0.15 * v); k.tone('sine', 131, 131, t + 0.4, 0.9, 0.3 * v); }, 0.6, 1),

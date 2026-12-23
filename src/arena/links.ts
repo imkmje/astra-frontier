@@ -14,7 +14,7 @@ import { ARENA_MISSION, CORE_POS, MAP_H, MAP_W } from './map';
 import { away } from './phase';
 import {
   addUnit, blast, bodyOf, boost, d2, dist, guarded, heal, hurt, kindOf, preyOf, seen, startFx,
-  type ArenaState, type HeroSt, type HitFrom,
+  type ArenaState, type HeroSt, type HitFrom, type UnitInfo,
 } from './rules';
 
 /** 신경 실: 이어지는 거리 · 한 가닥이 막아 주는 몫 · 한 영웅이 셈하는 가닥 수의 끝 */
@@ -55,12 +55,13 @@ export interface Web { id: number; side: Side; pos: Vec2; r: number; at: number;
 export interface Thread { hero: number; side: Side; p: Vec2; q: Vec2; hot: boolean; knot: boolean; /** 두 끝의 몸 (매듭 쪽은 없음) */ pu: UnitState; qu: UnitState | null }
 
 const SOIL = '#6e5546';
-const clear = (p: Vec2): boolean => { const nav = navOf(ARENA_MISSION); return p.x > 40 && p.y > 40 && p.x < MAP_W - 40 && p.y < MAP_H - 40 && !(nav && blockedAt(nav, p)); };
+/** 바위나 가장자리가 아닌 자리인가 */
+export const clearPath = (p: Vec2): boolean => { const nav = navOf(ARENA_MISSION); return p.x > 40 && p.y > 40 && p.x < MAP_W - 40 && p.y < MAP_H - 40 && !(nav && blockedAt(nav, p)); };
 /** 바위에 갇히지 않는 가장 가까운 자리 */
 export function openSpot(p: Vec2, from: Vec2): Vec2 {
   const c = { x: Math.max(44, Math.min(MAP_W - 44, p.x)), y: Math.max(44, Math.min(MAP_H - 44, p.y)) };
-  if (clear(c)) return c;
-  for (let r = 12; r <= 260; r += 12) for (let k = 0; k < 16; k++) { const w = k * Math.PI / 8, q = { x: c.x + Math.cos(w) * r, y: c.y + Math.sin(w) * r }; if (clear(q)) return q; }
+  if (clearPath(c)) return c;
+  for (let r = 12; r <= 260; r += 12) for (let k = 0; k < 16; k++) { const w = k * Math.PI / 8, q = { x: c.x + Math.cos(w) * r, y: c.y + Math.sin(w) * r }; if (clearPath(q)) return q; }
   return { ...from };
 }
 
@@ -130,7 +131,7 @@ export function wrap(a: ArenaState, h: HeroSt, u: UnitState, r: number, mul: num
   return out;
 }
 /** 지금 두른 고치 (없으면 null) */
-export const cocoonOf = (a: ArenaState, u: UnitState): { hp: number; max: number; at: number; until: number } | null => { const c = a.info.get(u.uid)?.cocoon; return c && c.hp > 0 && a.b.time < c.until ? c : null; };
+export const cocoonOf = (a: ArenaState, u: UnitState): NonNullable<UnitInfo['cocoon']> | null => { const c = a.info.get(u.uid)?.cocoon; return c && c.hp > 0 && a.b.time < c.until ? c : null; };
 /** 고치가 피해를 대신 받는다. 넘친 피해를 돌려준다 */
 export function soak(a: ArenaState, t: UnitState, dmg: number): number {
   const c = cocoonOf(a, t); if (!c) return dmg;

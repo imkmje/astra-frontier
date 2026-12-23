@@ -2,6 +2,7 @@
  * 0.3.0 부터 들어온 영웅의 스킬과, 여러 걸음에 걸쳐 이어지는 궁극기.
  * 그림은 원작 연출(state.ultRuns 를 읽는 층)을 그대로 쓰고, 피해와 규칙은 여기서 정한다.
  */
+import { helpless } from './dread';
 import { BEYOND, LAYER, MARCH, REWOUND, SIEGE, foldTo, layTrap, marching, refuge, repair, sendAway, sendBack, setSiege, sieged, swapLayer } from './phase';
 import { STEP } from '../engine/simulation';
 import { DESCENT_HEIGHT } from '../engine/exmachina';
@@ -15,7 +16,7 @@ import type { ArenaSkill } from './heroes';
 import { ARENA_MISSION, MAP_H, MAP_W } from './map';
 import { BROOD, detonate, feast, hatch, molt, seize, shed, sporeCloud, wall } from './brood';
 import { DARK, RAIL, SEASON, addField, compost, railUnder, ripen, sow } from './ground';
-import { PROOF, addUnit, blast, boost, burrow, refreshHero, skillMul, forgeOf, d2, dist, guarded, heal, hurt, kindOf, leap, living, preyOf, slow, startFx, stun, stunned, unitOf, type ArenaState, type HeroSt, type HitFrom } from './rules';
+import { PROOF, addUnit, blast, boost, burrow, refreshHero, skillMul, forgeOf, d2, dist, guarded, heal, hurt, kindOf, leap, living, preyOf, slow, startFx, stun, unitOf, type ArenaState, type HeroSt, type HitFrom } from './rules';
 
 type Of<K extends UltRun['kind']> = Extract<UltRun, { kind: K }>;
 export type Run =
@@ -650,7 +651,7 @@ export function updateRuns(a: ArenaState): void {
       return true;
     }
     // 겨누다가 묶이면 끊긴다
-    if (stunned(a, u)) { h.holdUntil = 0; return end(); }
+    if (helpless(a, u)) { h.holdUntil = 0; return end(); }
     if (now < r.fire) { u.facing = u.turretAngle = r.dir; return true; }
     const q = ahead(u, r.dir, MAP_W);
     line(a, u.side, u.pos, q, r.width / 2, r.dmg, from); u.muzzleFlash = 0.1; sound(b, 'shotRail', u.pos); b.shake = Math.max(b.shake, 0.45);
