@@ -2,6 +2,7 @@
 import { RULES, type RuleKey } from './modes';
 import { sieged } from './phase';
 import { AIR, airborne, rooted } from './links';
+import { feared, fleeDir, shelled } from './dread';
 import { createBattle, STEP } from '../engine/simulation';
 import { updateParticles } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
@@ -54,7 +55,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   b.units = []; b.skills = []; b.radio = []; b.sounds = []; b.buildable = [];
   b.modifiers = { player: [], allyAI: [], enemyAI: [], defense: [] };
   b.ult = undefined;
-  const a = { b, ctx, rule: setup.practice ? 'std' : setup.rule ?? 'std', heroes: [], deeds: { got: new Set(), lastKill: -99, chain: 0, low: 1 }, info: new Map(), fx: new Map(), swings: [], runs: [], props: [], fields: [], dim: false, clouds: [], traps: [], mouths: [], flights: [], webs: [], husks: 0, thralls: 0, cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
+  const a = { b, ctx, rule: setup.practice ? 'std' : setup.rule ?? 'std', heroes: [], deeds: { got: new Set(), lastKill: -99, chain: 0, low: 1 }, info: new Map(), fx: new Map(), swings: [], runs: [], props: [], fields: [], dim: false, clouds: [], traps: [], mouths: [], flights: [], webs: [], bells: [], glades: [], husks: 0, thralls: 0, cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
   // 나머지 자리는 무작위. 앞에 설 영웅과 멀리서 싸울 영웅이 적어도 하나씩은 들게 한다
   const draw = (first: HeroKey[]): HeroKey[] => {
     for (let n = 0; ; n++) {
@@ -151,10 +152,18 @@ function separate(a: ArenaState): void {
   }
 }
 
+/** 공포: 제 걸음으로 소리에서 달아난다 */
+function flee(a: ArenaState, u: UnitState, dt: number): void {
+  const w = fleeDir(a, u, dt), h = heroOf(a, u), sp = h && (sieged(a, h) || a.b.time < (u.leapAt ?? -9) + 0.4) ? 0 : speedOf(a, u);
+  walk(u, Math.cos(w) * sp, Math.sin(w) * sp, dt); if (h && sp > 0) h.movedAt = a.b.time;
+  u.turretAngle = u.facing = turn(u.facing, w, 12 * dt);
+}
+
 function heroStep(a: ArenaState, u: UnitState, dt: number): void {
   const h = heroOf(a, u), b = a.b;
   if (!h) return;
   u.vel.x = u.vel.y = 0;
+  if (feared(a, u) && !stunned(a, u) && !inSky(a, u) && !a.winner && !shelled(h)) { flee(a, u, dt); return; }
   if (stunned(a, u) || inSky(a, u) || a.winner || b.time < h.holdUntil || isDummy(a, h)) return;
   if (h.recallAt) { u.turretAngle = u.facing; return; }
   let mx = h.move.x, my = h.move.y;
@@ -221,6 +230,7 @@ function troopStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
   const b = a.b, dir = dirOf(u.side);
   u.vel.x = u.vel.y = 0;
   if (stunned(a, u) || a.winner) return;
+  if (feared(a, u)) { flee(a, u, dt); return; }
   let t = unitOf(a, u.targetUid);
   const see = Math.max(230, u.stats.attackRange + 60);
   if (t && (guarded(a, t) || !seen(a, u.side, t) || dist(t.pos, u.pos) > see + 90 + t.radius)) t = null;

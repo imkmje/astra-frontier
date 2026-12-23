@@ -23,6 +23,7 @@ import { huskBroke, tickBrood, type Cloud } from './brood';
 import { DARK, SEASON, STILL, inDarkOf, pollenOn, shaded, tickGround, plantsOf, type Field } from './ground';
 import { MARCH, SIEGE, SLIP, away, marching, phaseArmor, phaseAtk, rangeOf, shooting, tickPhase, type Trap } from './phase';
 import { AIR, airReady, clearLinks, root, rooted, soak, tickLinks, tunnelAim, useLink, wovenOf, type Drones, type Flight, type Mouth, type Trip, type Web, type Wire } from './links';
+import { FRENZY, GRIEF, MUTATE, clearDread, cowed, doomed, feared, feed, fear, helpless, mutated, newDread, PEAL, raying, shelled, skillNow, tickDread, useDread, vowed, FLESH, type Bell, type Dread, type Fear, type Glade } from './dread';
 import type { Feat } from './mastery';
 import type { Order } from './signals';
 import { BASE_NAME, MAP, towerName, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, CORE_POS, FOUNTAIN_R, MAP_H, MAP_W } from './map';
@@ -66,7 +67,9 @@ export interface UnitInfo {
   /** 다른 차원에 가 있는 끝 때 · 미로가 보냈다면 돌아올 때 받을 피해 (phase.ts) */
   awayUntil?: number; sent?: { hero: number; dmg: number };
   /** 실라: 두른 고치가 더 받아 낼 피해 · 거미줄에 묶인 끝 때 (links.ts) */
-  cocoon?: { hp: number; max: number; at: number; until: number }; rootUntil?: number;
+  cocoon?: { hp: number; max: number; at: number; until: number; /** 헬리아의 빛 보호막 */ halo?: true }; rootUntil?: number;
+  /** 공포에 질려 달아나는 중 · 겁먹은 끝 때 · 더 아프게 다치는 끝 때 · 쓰러지지 않는 때 (dread.ts) */
+  fear?: Fear; cowUntil?: number; doomUntil?: number; vow?: { at: number; until: number };
   /** 베스파가 빼앗은 병사: 사라지는 때와 빼앗은 영웅 */
   thrall?: { until: number; hero: number };
   /** 괴수: 허물에 이미 한 번 속았다 */
@@ -121,6 +124,8 @@ export interface HeroSt {
   fold: { x: number; y: number; at: number; until: number; cd: number } | null; slipAt: number;
   /** 실라: 실에 흐르는 번개 · 세라프: 곁을 도는 드론, 제공권 평타를 쓴 때 · 공중이나 땅속으로 옮겨 가는 중 (links.ts) */
   wire: Wire | null; drones: Drones | null; airAt: number; trip: Trip | null;
+  /** 오연의 울림 · 헬리아의 광선 · 셀린의 변이 (dread.ts) */
+  dread: Dread;
   /** 레녹스: 이때까지 첫 평타가 더 아프다 */
   spareUntil: number;
   /** 마지막으로 레벨이 오른 때, 이어서 쓰러뜨린 수와 그때 */
@@ -137,7 +142,7 @@ export interface HeroSt {
 
 export interface Boost { id: string; until: number; taken?: number; atk?: number; aspd?: number; speed?: number; steal?: number; /** 적 영웅에게 맞은 만큼 되돌리는 몫 */ thorns?: number }
 /** 효과(원작 모양)에 딸린 아레나 정보 */
-interface FxInfo { hero: number; uid: number; dmg: number; slow?: number; slowFor?: number; stun?: number; /** 맞은 적이 드러나는 시간 */ show?: number; /** 맞은 적이 밀려나는 거리 */ push?: number; /** 맞은 적을 가운데로 끈다 */ pull?: boolean; /** 맞힌 적 하나마다 쓴 이가 되찾는 체력 (영웅이 아니면 1/4) */ mend?: number; /** 맞은 적에게 적는 증거 */ proof?: number; /** 맞은 영웅이 더 잃는 최대 체력 몫 */ share?: number; /** 그 자리에 묶는 시간 */ root?: number; hit: Set<number>; next: number }
+interface FxInfo { hero: number; uid: number; dmg: number; slow?: number; slowFor?: number; stun?: number; /** 맞은 적이 드러나는 시간 */ show?: number; /** 맞은 적이 밀려나는 거리 */ push?: number; /** 맞은 적을 가운데로 끈다 */ pull?: boolean; /** 맞힌 적 하나마다 쓴 이가 되찾는 체력 (영웅이 아니면 1/4) */ mend?: number; /** 맞은 적에게 적는 증거 */ proof?: number; /** 맞은 영웅이 더 잃는 최대 체력 몫 */ share?: number; /** 그 자리에 묶는 시간 */ root?: number; /** 공포에 질리게 하는 시간 */ fear?: number; /** 한가운데(반지름의 k)에서 맞으면 mul 배 */ core?: { k: number; mul: number }; /** 때린 뒤에 할 일 */ land?: () => void; hit: Set<number>; next: number }
 /** 솟는 촉수 · 떨어지는 강하 포드 · 궤도 광선. at 에 시작해 until 에 사라진다 */
 export interface Prop { kind: 'tentacle' | 'pod' | 'laser' | 'mound' | 'clock'; /** 이 몸을 따라다닌다 */ uid?: number; pos: Vec2; at: number; until: number; size: number; seed: number; color: string }
 interface Swing { at: number; uid: number; target: number; dmg: number; /** 야누의 다른 몸이 한 번 더 때린다 (닿는 거리를 따지지 않는다) */ twin?: true }
@@ -182,6 +187,8 @@ export interface ArenaState {
   traps: Trap[];
   /** 오드라의 굴 입구 · 하늘을 지나는 비행기 · 땅의 거미줄 (links.ts) */
   mouths: Mouth[]; flights: Flight[]; webs: Web[];
+  /** 오연의 종 · 렌즈와 태양과 포자 구름이 놓인 자리 (dread.ts) */
+  bells: Bell[]; glades: Glade[];
   level: Level;
   /** 연습 판의 설정 (보통 판에는 없다) */
   drill?: Drill;
@@ -299,6 +306,8 @@ function nearby(a: ArenaState, h: HeroSt, u: UnitState, r: number): Array<[HeroS
 export const guardOf = (a: ArenaState, h: HeroSt, u: UnitState): boolean => nearby(a, h, u, CLASS_RULE.bulwark.r).some(([q]) => q !== h && q.def.cls === 'bulwark');
 /** 한동안 적 영웅에게 맞지 않았나 */
 export const focused = (a: ArenaState, h: HeroSt): boolean => { for (const at of h.hurtBy.values()) if (a.b.time - at < CLASS_RULE.marksman.sec) return false; return true; };
+/** 묶이거나 느려지거나 공포에 질렸나 */
+const held = (a: ArenaState, u: UnitState): boolean => a.b.time < u.slowUntil && u.slowFactor < 1 || feared(a, u);
 /** 지금 병과의 힘이 켜져 있나 (화면에 알린다) */
 export function classOn(a: ArenaState, h: HeroSt): boolean {
   const u = bodyOf(a, h); if (!u) return false;
@@ -307,7 +316,7 @@ export function classOn(a: ArenaState, h: HeroSt): boolean {
     case 'bulwark': return nearby(a, h, u, CLASS_RULE.bulwark.r).length > 1;
     case 'support': return nearby(a, h, u, CLASS_RULE.support.r).some(([, v]) => v.hp < v.stats.maxHp);
     case 'marksman': return focused(a, h);
-    default: { for (const q of a.heroes) { if (q.side === h.side) continue; const v = bodyOf(a, q); if (v && d2(v.pos, u.pos) < 420 ** 2 && (h.def.cls === 'hunter' ? v.hp < v.stats.maxHp * CLASS_RULE.hunter.below : a.b.time < v.slowUntil && v.slowFactor < 1)) return true; } return false; }
+    default: { for (const q of a.heroes) { if (q.side === h.side) continue; const v = bodyOf(a, q); if (v && d2(v.pos, u.pos) < 420 ** 2 && (h.def.cls === 'hunter' ? v.hp < v.stats.maxHp * CLASS_RULE.hunter.below : held(a, v))) return true; } return false; }
   }
 }
 
@@ -332,7 +341,7 @@ export const FORGE = { need: 6, max: 6, nova: 8, atk: 0.045, hp: 0.03 };
 export const forgeOf = (h: HeroSt): number => (h.nova ? FORGE.nova : h.forge);
 /** 능력치를 다시 적을 때의 시각 (층과 공성 모드가 켜져 있나) */
 let clock = 0;
-export const heroHp = (h: HeroSt): number => Math.round(((h.def.hp + h.def.hpUp * (h.level - 1)) + h.gear.hp) * (1 + FORGE.hp * forgeOf(h)));
+export const heroHp = (h: HeroSt): number => Math.round(((h.def.hp + h.def.hpUp * (h.level - 1)) + h.gear.hp) * (1 + FORGE.hp * forgeOf(h)) * (h.dread.form?.woke ? 1 + MUTATE.hp : 1));
 export const heroAtk = (h: HeroSt): number => (h.def.atk + h.def.atkUp * (h.level - 1) + h.gear.atk) * rush(h) * (1 + plus(h, 'atk') + FORGE.atk * forgeOf(h) + phaseAtk(h, clock));
 export const heroArmor = (h: HeroSt): number => h.def.armor + h.def.armorUp * (h.level - 1) + h.gear.armor + (h.buffs.shell ? 22 : 0) + phaseArmor(h, clock);
 export const skillMul = (h: HeroSt): number => (1 + 0.1 * (h.level - 1)) * (1 + h.gear.power) * rush(h);
@@ -429,7 +438,7 @@ export function flood(a: ArenaState): void {
 /** 귀환을 시작한다. 싸우는 중이거나 이미 본진이면 못 한다 */
 export function recall(a: ArenaState, h: HeroSt): boolean {
   const u = bodyOf(a, h);
-  if (!u || a.winner || h.recallAt || stunned(a, u) || inSky(a, u) || atFountain(a, h) || a.b.time - h.lastHurt < 1) return false;
+  if (!u || a.winner || h.recallAt || helpless(a, u) || inSky(a, u) || atFountain(a, h) || a.b.time - h.lastHurt < 1) return false;
   h.recallAt = a.b.time + RECALL; h.attack = false;
   if (h.me) cue(a, 'recall', u.pos, true);
   return true;
@@ -446,7 +455,7 @@ export function tend(a: ArenaState, h: HeroSt): void {
   if (u && h.items.includes('lifecross')) for (const [, v] of nearby(a, h, u, GIFT.mend.r)) { const i = a.info.get(v.uid)!; if (now >= (i.crossAt ?? 0)) { i.crossAt = now + 0.48; heal(a, v, v.stats.maxHp * GIFT.mend.heal * 0.5); } }
   if (u && h.items.includes('insignia') && now >= h.leadAt) { h.leadAt = now + 0.5; for (const [o] of nearby(a, h, u, GIFT.lead.r)) boost(a, o, 'insignia', 0.8, { atk: GIFT.lead.atk }); }
   if (!h.recallAt) return;
-  if (!u || stunned(a, u) || h.attack || Math.hypot(h.move.x, h.move.y) > 0.08) { h.recallAt = 0; return; }
+  if (!u || helpless(a, u) || h.attack || Math.hypot(h.move.x, h.move.y) > 0.08) { h.recallAt = 0; return; }
   if (rand(a.b) < 0.25) emit(a.b, 'ember', u.pos, h.def.color, { count: 2, speed: 40, life: 0.7, size: 2.4 });
   if (now < h.recallAt) return;
   h.recallAt = 0; if (h.me) cue(a, 'recallDone', undefined, true);
@@ -469,6 +478,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     if (who.me && !who.ai && (src || from.uid !== null)) dmg *= LEVELS[a.level].dmg;
     if (src && from.basic && src.items.includes('starblade') && t.hp < t.stats.maxHp * 0.4) dmg *= 1.25;
     if (src && !from.basic && !from.echo && who.items.includes('etherveil')) dmg *= 1 - GIFT.veil;
+    if (shelled(who)) dmg *= 1 - MUTATE.taken; // 대변이의 고치
     if (b.time < who.spinUntil) dmg *= 0.75;
     if (b.time < who.brandUntil) dmg *= 0.8;
     if (who.def.key === 'ruen' && b.time - who.movedAt >= STILL.sec) dmg *= 1 - STILL.taken; // 서두르지 않는 걸음
@@ -479,7 +489,9 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   if (src?.def.cls === 'marksman' && from.basic && focused(a, src)) dmg *= 1 + CLASS_RULE.marksman.dmg;
   if (src?.def.key === 'grida' && b.time < t.slowUntil && t.slowFactor < 1) dmg *= 1.08; // 얼음 깨기
   if (src?.def.key === 'kshir' && t.blood && b.time < t.blood.until) dmg *= 1.25;
-  if (src?.def.cls === 'controller' && b.time < t.slowUntil && t.slowFactor < 1) dmg *= 1 + CLASS_RULE.controller.dmg;
+  if (src?.def.cls === 'controller' && held(a, t)) dmg *= 1 + CLASS_RULE.controller.dmg;
+  if (src?.def.key === 'oyeon' && (feared(a, t) || cowed(a, t))) dmg *= 1 + GRIEF; // 종지기의 곡
+  if (!from.burn && doomed(a, t)) dmg *= 1 + PEAL.doom; // 백 번의 종소리
   if (!from.burn && i.kind !== 'tower' && i.kind !== 'core' && i.kind !== 'plant' && pollenOn(a, t)) dmg *= 1 + SEASON.taken; // 꽃가루 폭풍
   if (!from.burn && (i.kind === 'tower' || i.kind === 'core')) {
     // 병사 없이 혼자 건물을 치면 거의 안 들어간다 (몰래 부수기 막기)
@@ -495,6 +507,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   if (i.still && b.time < i.still.until && !from.burn) { i.still.bank += dmg; if (from.hero !== null) i.still.from = { hero: from.hero, uid: from.uid }; t.hitFlash = 0.12; return 0; }
   if (who) dmg = soak(a, t, dmg); // 고치가 먼저 받는다
   dmg = Math.min(t.hp, dmg);
+  if (vowed(a, t)) dmg = Math.min(dmg, Math.max(0, t.hp - 1)); // 마지막 배웅
   if (a.drill && (i.kind === 'core' || (who?.me && a.drill.tough))) dmg = Math.min(dmg, Math.max(0, t.hp - 1)); // 연습 판은 본진이 무너져 끝나지 않는다
   const stage = i.kind === 'core' || i.kind === 'tower' ? baseStage(t.hp, t.stats.maxHp) : 0;
   t.hp -= dmg;
@@ -505,7 +518,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     i.struck = { at: b.time, k: Math.min(1, 0.35 + dmg / t.stats.maxHp * 3), color: src.def.color };
     if (src.me) cue(a, who ? 'artHit' : 'artGraze', t.pos, true); else if (who?.me) cue(a, 'artHurt', undefined, true);
   }
-  if (who?.me && dmg >= 1) { who.woes.push({ at: b.time, dmg, who: from.hero, what: from.burn ? '균열' : src ? (from.basic ? '공격' : '스킬') : from.uid === null ? '균열' : unitOf(a, from.uid)?.defId === 'odr_worm' ? '굴벌레' : FOE[a.info.get(from.uid)?.kind ?? 'melee'] ?? '병사' }); while (who.woes[0].at < b.time - 10) who.woes.shift(); }
+  if (who?.me && dmg >= 1) { who.woes.push({ at: b.time, dmg, who: from.hero, what: from.burn ? '균열' : src ? (from.basic ? '공격' : '스킬') : from.uid === null ? '균열' : unitOf(a, from.uid)?.defId === 'odr_worm' ? '굴벌레' : unitOf(a, from.uid)?.defId === 'sel_brood' ? '군체충' : FOE[a.info.get(from.uid)?.kind ?? 'melee'] ?? '병사' }); while (who.woes[0].at < b.time - 10) who.woes.shift(); }
   if (who) {
     if (src && b.time < who.hideUntil) i.shownUntil = Math.max(i.shownUntil ?? 0, b.time + 1); // 맞으면 잠깐 들킨다
     who.lastHurt = b.time; if (src || i.kind === 'hero' && from.uid !== null) who.rushUntil = 0; who.taken += dmg; who.recallAt = 0;
@@ -525,7 +538,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     const sb = bodyOf(a, src);
     // 건물·식물·허물에서는 빨아들이지 못하고, 유충이 준 피해도 치지 않는다
     if (sb && i.kind !== 'tower' && i.kind !== 'core' && i.kind !== 'plant' && i.kind !== 'husk' && !(from.uid !== null && a.info.get(from.uid)?.kind === 'larva')) {
-      const back = (b.time < src.brandUntil ? 0.3 : 0) + src.def.lifesteal + plus(src, 'steal') + (from.basic ? src.gear.steal : 0);
+      const back = (b.time < src.brandUntil ? 0.3 : 0) + src.def.lifesteal + plus(src, 'steal') + (from.basic ? src.gear.steal : 0) + (mutated(a, src) && src.boosts.some((x) => x.id === 'frenzy') ? FRENZY.steal : 0);
       if (back > 0) heal(a, sb, dmg * back * (who ? 1 : 0.6));
     }
   }
@@ -559,7 +572,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   if (i.kind === 'wraith' || i.kind === 'plant' || i.kind === 'decor' || i.kind === 'larva' || i.thrall) return; // 빼앗긴 병사는 빼앗길 때 이미 셈했다
   if (i.kind === 'beast') { temper(a, src, 2, t.pos); slain(a, t, i, src); return; }
   if (i.kind === 'melee' || i.kind === 'ranged' || i.kind === 'siege') {
-    a.fallen.push({ pos: { ...t.pos }, at: b.time });
+    a.fallen.push({ pos: { ...t.pos }, at: b.time }); feed(a, t.side, t.pos, FLESH.troop);
     const near = foes.filter((h) => { const u = bodyOf(a, h); return u && d2(u.pos, t.pos) < XP_RANGE * XP_RANGE; });
     // 여럿이 나누면 한 사람 몫은 줄지만 합은 조금 는다
     const share = near.length ? i.xp * (1 + 0.25 * (near.length - 1)) / near.length : 0;
@@ -582,11 +595,11 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   }
   const v = i.hero !== null ? a.heroes[i.hero] : null;
   if (!v) return;
-  v.deaths++; v.uid = null;
+  v.deaths++; v.uid = null; feed(a, v.side, t.pos, FLESH.hero);
   v.respawnFor = (6 + v.level * 2.2 + Math.min(12, b.time / 60)) * RULES[a.rule].back;
   v.respawnAt = b.time + v.respawnFor;
   v.recallAt = v.wardUntil = 0; v.buffs = { shell: 0, acid: 0, giant: 0 };
-  v.spinUntil = v.brandUntil = v.beamUntil = v.skyUntil = v.holdUntil = v.hideUntil = 0; v.boosts = []; v.past = []; v.nova = false; v.shade = false; v.marchUntil = v.mendUntil = v.siegeUntil = 0; v.fold = null; clearLinks(v);
+  v.spinUntil = v.brandUntil = v.beamUntil = v.skyUntil = v.holdUntil = v.hideUntil = 0; v.boosts = []; v.past = []; v.nova = false; v.shade = false; v.marchUntil = v.mendUntil = v.siegeUntil = 0; v.fold = null; clearLinks(v); clearDread(v);
   if (v.forge) v.forge--;
   // 막타가 병사·포탑이어도 방금 때린 적 영웅이 있으면 그 영웅의 처치로 친다
   const recent = [...v.hurtBy].filter(([, at]) => b.time - at < 8).sort((p, q) => q[1] - p[1]);
@@ -685,11 +698,11 @@ export function stun(a: ArenaState, u: UnitState, sec: number): void {
   u.slowFactor = 0; u.slowUntil = a.b.time + sec;
 }
 
-export function blast(a: ArenaState, side: Side, pos: Vec2, r: number, dmg: number, from: HitFrom, each?: (u: UnitState) => void): number {
+export function blast(a: ArenaState, side: Side, pos: Vec2, r: number, dmg: number, from: HitFrom, each?: (u: UnitState) => void, scale?: (u: UnitState) => number): number {
   let n = 0;
   for (const u of [...preyOf(a, side)]) {
     if (d2(u.pos, pos) > (r + u.radius) ** 2) continue;
-    hurt(a, u, dmg, from); n++;
+    hurt(a, u, scale ? dmg * scale(u) : dmg, from); n++;
     if (u.hp > 0) each?.(u);
   }
   return n;
@@ -707,7 +720,7 @@ const SHOT: Record<string, SoundKind> = {
 /** 휘두르거나 쏜다. 쏠 수 없으면 false */
 export function strike(a: ArenaState, u: UnitState, t: UnitState): boolean {
   const def = unitById.get(u.defId), b = a.b, i = a.info.get(u.uid);
-  if (!def || !i || u.cooldown > 0 || stunned(a, u) || inSky(a, u) || away(a, u) || guarded(a, t) || (i.kind !== 'beast' && !seen(a, u.side, t)) || !inReach(u, t)) return false;
+  if (!def || !i || u.cooldown > 0 || helpless(a, u) || inSky(a, u) || away(a, u) || guarded(a, t) || (i.kind !== 'beast' && !seen(a, u.side, t)) || !inReach(u, t)) return false;
   const dir = Math.atan2(t.pos.y - u.pos.y, t.pos.x - u.pos.x);
   u.facing = u.turretAngle = dir;
   u.cooldown = u.stats.attackCooldown;
@@ -830,7 +843,7 @@ export function startFx(a: ArenaState, h: HeroSt, u: UnitState, effect: Effect, 
     ...(more.follow ? { fromUid: u.uid } : {}), ...(more.ult ? { ult: true as const, owner: 'player' as const } : {}),
   };
   a.b.effects.push(e);
-  a.fx.set(e.id, { hero: h.id, uid: u.uid, dmg: more.dmg ?? 0, slow: more.slow, slowFor: more.slowFor, stun: more.stun, show: more.show, push: more.push, pull: more.pull, mend: more.mend, proof: more.proof, share: more.share, root: more.root, hit: new Set(), next: 0 });
+  a.fx.set(e.id, { hero: h.id, uid: u.uid, dmg: more.dmg ?? 0, slow: more.slow, slowFor: more.slowFor, stun: more.stun, show: more.show, push: more.push, pull: more.pull, mend: more.mend, proof: more.proof, share: more.share, root: more.root, fear: more.fear, core: more.core, land: more.land, hit: new Set(), next: 0 });
   return e;
 }
 
@@ -850,7 +863,7 @@ export function leap(a: ArenaState, u: UnitState, to: Vec2): Vec2 {
 
 export function canCast(a: ArenaState, h: HeroSt, i: number): boolean {
   const u = bodyOf(a, h);
-  return !!u && !a.winner && skillOpen(h, i) && h.cds[i] <= 0 && !stunned(a, u) && !inSky(a, u) && !away(a, u) && !(h.def.skills[i].use === 'dash' && rooted(a, u));
+  return !!u && !a.winner && skillOpen(h, i) && h.cds[i] <= 0 && !helpless(a, u) && !raying(h) && !shelled(h) && !inSky(a, u) && !away(a, u) && !(h.def.skills[i].use === 'dash' && rooted(a, u));
 }
 
 /** 스킬을 쓴다. at 은 노린 땅 (self 는 무시) */
@@ -858,7 +871,7 @@ export function canCast(a: ArenaState, h: HeroSt, i: number): boolean {
 /** 스킬을 쓴 뒤 기다리는 시간 (아이템과 판의 규칙까지) */
 export const cdOf = (a: ArenaState, h: HeroSt, i: number): number => h.def.skills[i].cd * (1 - h.gear.haste) * RULES[a.rule][i === 3 ? 'ult' : 'cd'];
 export function autoAim(a: ArenaState, h: HeroSt, i: number): Vec2 {
-  const u = bodyOf(a, h)!, s = h.def.skills[i], ahead = { x: u.pos.x + Math.cos(u.facing) * s.range * 0.8, y: u.pos.y + Math.sin(u.facing) * s.range * 0.8 };
+  const u = bodyOf(a, h)!, s = skillNow(a, h, i), ahead = { x: u.pos.x + Math.cos(u.facing) * s.range * 0.8, y: u.pos.y + Math.sin(u.facing) * s.range * 0.8 };
   if (s.aim === 'self') return ahead;
   if (s.id === 'tunnel') { const m = tunnelAim(a, h, u, s.range); if (m) return m; }
   if (s.use === 'aid') {
@@ -900,7 +913,7 @@ export function autoAim(a: ArenaState, h: HeroSt, i: number): Vec2 {
 export function cast(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   const u = bodyOf(a, h);
   if (!u || !canCast(a, h, i)) return false;
-  const sk = h.def.skills[i], b = a.b, m = skillMul(h) * (sk.id !== 'burrow' && surface(a, h, u) ? 1.4 : 1), D = sk.dmg * m;
+  const sk = skillNow(a, h, i), b = a.b, m = skillMul(h) * (sk.id !== 'burrow' && surface(a, h, u) ? 1.4 : 1), D = sk.dmg * m;
   let dx = at.x - u.pos.x, dy = at.y - u.pos.y;
   let len = Math.hypot(dx, dy);
   if (len < 1) { dx = Math.cos(u.facing); dy = Math.sin(u.facing); len = 1; }
@@ -920,7 +933,7 @@ export function cast(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
     if (h.me || (mine && d2(mine.pos, u.pos) < 1100 ** 2 && seen(a, 'player', u))) call(a, { kind: 'ult', hero: h.id, text: sk.name }); else say(a, `${tag(h)}: ${sk.name}`, h.side);
   }
   switch (sk.id) {
-    default: if (!useLink(a, h, u, sk, p, at, dir, D, skillMul(h) / (1 + 0.1 * (h.level - 1)))) useMove(a, h, u, sk, p, dir, D); break;
+    default: if (!useDread(a, h, u, sk, p, dir, D) && !useLink(a, h, u, sk, p, at, dir, D, skillMul(h) / (1 + 0.1 * (h.level - 1)))) useMove(a, h, u, sk, p, dir, D); break;
     case 'leap': case 'dive': {
       const to = leap(a, u, p);
       startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.42 }, to, dir, sk.icon, { dmg: D, slow: 0.4, slowFor: 1 });
@@ -981,7 +994,7 @@ export function updateFx(a: ArenaState, dt: number): void {
   if (a.props.length) a.props = a.props.filter((p) => a.b.time < p.until);
   for (const p of a.props) { const u = p.uid !== undefined ? unitOf(a, p.uid) : null; if (u) p.pos = { ...u.pos }; else if (p.uid !== undefined) p.until = 0; }
   if (a.b.verdictReading && a.b.time > a.b.verdictReading.until + 1.2) a.b.verdictReading = undefined;
-  thaw(a); tickGround(a, dt); tickBrood(a, dt); tickPhase(a); tickLinks(a);
+  thaw(a); tickGround(a, dt); tickBrood(a, dt); tickPhase(a); tickLinks(a); tickDread(a);
   for (const k of ['mirrorFx', 'tempoFx', 'forgeFx', 'snowFx', 'verdictHits'] as const) if (a.b[k]?.length) (a.b[k] as Array<{ at: number }>) = a.b[k]!.filter((f) => a.b.time - f.at < 1.5);
   updateRuns(a);
   const b = a.b;
@@ -995,7 +1008,7 @@ export function updateFx(a: ArenaState, dt: number): void {
       if (x.proof) accuse(a, h, u, x.proof);
       if (x.share && kindOf(a, u) === 'hero') { verdictAt(b, u); hurt(a, u, u.stats.maxHp * x.share, { ...from, pure: true }); if (u.hp <= 0) return; }
       if (x.mend) { const o = unitOf(a, x.uid); if (o) mend(a, o, kindOf(a, u) === 'hero' ? x.mend : x.mend / 4, h.def.color); }
-      if (x.push) push(a, u, e.pos, x.push); if (x.show) a.info.get(u.uid)!.shownUntil = b.time + x.show; if (x.root) root(a, u, x.root); if (x.stun) stun(a, u, x.stun); else if (x.slow) slow(a, u, x.slow, x.slowFor ?? 1); };
+      if (x.push) push(a, u, e.pos, x.push); if (x.show) a.info.get(u.uid)!.shownUntil = b.time + x.show; if (x.root) root(a, u, x.root); if (x.fear) fear(a, u, x.fear, e.pos, unitOf(a, x.uid)?.pos); if (x.stun) stun(a, u, x.stun); else if (x.slow) slow(a, u, x.slow, x.slowFor ?? 1); };
     if (e.fromUid !== undefined) { const o = unitOf(a, e.fromUid); if (o) { e.pos.x = o.pos.x; e.pos.y = o.pos.y; } else { e.done = true; continue; } }
     if (k.kind === 'starHammer' || k.kind === 'quench') {
       if (e.elapsed < (k.kind === 'quench' ? k.duration : k.delay)) continue;
@@ -1006,8 +1019,9 @@ export function updateFx(a: ArenaState, dt: number): void {
       if (e.elapsed >= k.duration) e.done = true;
     } else if (k.kind === 'damageArea') {
       if (e.elapsed < (k.delay ?? 0)) continue;
-      blast(a, e.side, e.pos, k.radius, x.dmg, from, mark);
-      explosionFx(b, e.pos, k.radius, h.def.color);
+      const c = x.core; blast(a, e.side, e.pos, k.radius, x.dmg, from, mark, c && ((u) => (d2(u.pos, e.pos) <= (k.radius * c.k + u.radius) ** 2 ? c.mul : 1)));
+      if (x.fear) emit(b, 'ring', e.pos, h.def.color, { life: 0.6, size: k.radius * 2 }); else explosionFx(b, e.pos, k.radius, h.def.color);
+      x.land?.();
       e.done = true;
     } else if (k.kind === 'bombardment') {
       while (e.ticks < k.shells && e.elapsed >= e.ticks * k.interval) {
@@ -1064,6 +1078,6 @@ export function spawnHero(a: ArenaState, h: HeroSt): void {
 export const atFountain = (a: ArenaState, h: HeroSt): boolean => { const u = bodyOf(a, h); return !!u && d2(u.pos, CORE_POS[h.side]) < FOUNTAIN_R ** 2; };
 export const newHero = (id: number, key: HeroKey, side: Side, me: boolean, ai: boolean): HeroSt => ({
   id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, gold: 300, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, sparkUntil: 0, sparkAt: 0, leadAt: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
-  respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99, moltUntil: 0, spareUntil: 0, shade: false, marchUntil: 0, mendUntil: 0, siegeUntil: 0, layerAt: -9, fold: null, slipAt: 0, wire: null, drones: null, airAt: -99, trip: null,
+  respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99, moltUntil: 0, spareUntil: 0, shade: false, marchUntil: 0, mendUntil: 0, siegeUntil: 0, layerAt: -9, fold: null, slipAt: 0, wire: null, drones: null, airAt: -99, trip: null, dread: newDread(),
   hurtBy: new Map(), lastHurt: -99, lastHit: -99, rushUntil: 0, brain: { mode: 'lane', think: 0, strafe: 1, dodge: 0, castAt: 0, shop: false, hunt: null, road: MAP.roads.length > 2 ? id % 3 : id % 3 % 2, roadAt: 0 },
 });

@@ -8,6 +8,7 @@ import { rand } from '../engine/rng';
 import { plantsOf } from './ground';
 import { FOLD, SIEGE, away as gone, sieged } from './phase';
 import { HUSK, hostsAt, husksOf } from './brood';
+import { bellOf, feared, lensed, partingOf, skillNow } from './dread';
 import { hugged, shocked, wayHome } from './links';
 import type { UnitState, Vec2 } from '../engine/types';
 import { gatherAt, orderFor } from './signals';
@@ -92,7 +93,7 @@ export function think(a: ArenaState, h: HeroSt): void {
   if (rand(b) < 0.12) br.strafe = -br.strafe;
   h.attack = false; h.focus = null; h.move = { x: 0, y: 0 };
   if (atFountain(a, h)) { autoBuy(a, h); br.shop = false; }
-  if (stunned(a, u) || inSky(a, u) || b.time < h.holdUntil) return;
+  if (stunned(a, u) || feared(a, u) || inSky(a, u) || b.time < h.holdUntil) return;
 
   if (MAP.roads.length > 1 && b.time >= br.roadAt) { br.roadAt = b.time + 4 + rand(b) * 3; br.road = pickRoad(a, h); }
   const road = MAP.roads.length > 1 ? br.road : 0, mid = laneY(road, u.pos.x);
@@ -167,6 +168,17 @@ export function think(a: ArenaState, h: HeroSt): void {
         const s = off >= 0 ? 1 : -1; h.move = { x: -cy * s, y: cx * s }; return;
       }
     }
+  }
+
+  // 태양과 포자 구름, 헬리아의 광선도 비킨다
+  for (const g of a.glades) {
+    if (g.side === side || g.kind === 'lens' || d2(g.pos, u.pos) >= (g.r + u.radius) ** 2 || g.kind === 'mist' && h.def.melee && hp > 0.5 || (g.id * 7 + h.id * 13) % 10 >= K.dodge) continue;
+    const ang = dist(g.pos, u.pos) < 6 ? br.strafe * Math.PI / 2 : Math.atan2(u.pos.y - g.pos.y, u.pos.x - g.pos.x); h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
+  }
+  for (const f of foes) {
+    const r = f.h.dread.ray; if (!r || (f.h.id * 7 + h.id * 13 + Math.floor(r.at)) % 10 >= K.dodge) continue;
+    const cx = Math.cos(r.dir), cy = Math.sin(r.dir), rx = u.pos.x - f.u.pos.x, ry = u.pos.y - f.u.pos.y, al = rx * cx + ry * cy, off = ry * cx - rx * cy;
+    if (al > 0 && al < r.len + 20 && Math.abs(off) < r.w / 2 + u.radius + 30) { const s = off >= 0 ? 1 : -1; h.move = { x: -cy * s, y: cx * s }; return; }
   }
 
   /* 3. 적 포탑 아래에 홀로 있으면 나온다 */
@@ -262,7 +274,7 @@ function hunt(a: ArenaState, h: HeroSt, u: UnitState, near: number, pals: number
   h.attack = true; h.focus = best.uid;
   if (!inReach(u, best)) go(best.pos, 4);
   if (a.b.time >= br.castAt) for (const i of [2, 0, 1]) {
-    const s = h.def.skills[i]; if (idleUse(s) || !canCast(a, h, i) || (s.id === 'threads' ? !shocked(a, h, best, u.pos) : dist(best.pos, u.pos) > (s.aim === 'self' ? s.size : s.range))) continue;
+    const s = skillNow(a, h, i); if (idleUse(s) || s.id === 'lens' || s.id === 'mutate' || !canCast(a, h, i) || (s.id === 'threads' ? !shocked(a, h, best, u.pos) : dist(best.pos, u.pos) > (s.aim === 'self' ? s.size : s.range))) continue;
     if (cast(a, h, i, best.pos)) { br.castAt = a.b.time + 1.2; break; }
   }
   return true;
@@ -280,7 +292,7 @@ function lost(a: ArenaState, h: HeroSt, r: number): boolean {
   return a.heroes.some((o) => { const v = o.side === h.side ? bodyOf(a, o) : null; return !!v && dist(v.pos, me.pos) < r && v.hp < v.stats.maxHp * 0.6 && Math.max(0, ...o.past.map((p) => p.hp)) - v.hp > v.stats.maxHp * 0.22; });
 }
 /** 쓰고 나서 한참 뒤에 떨어지는 스킬: 그만큼 더 앞을 내다보고 겨눈다 (초) */
-const LATE: Record<string, number> = { meteor: 1.7, orbital: 0.9, descent: 1.05, sunflare: 0.3, collapse: 0.4 };
+const LATE: Record<string, number> = { meteor: 1.7, orbital: 0.9, descent: 1.05, sunflare: 0.3, collapse: 0.4, sunray: 0.25, sporecloud: 0.3 };
 /** 적을 맞히는 스킬이 아니라서 병사·괴수에게는 쓰지 않는 것 */
 const idleUse = (s: { use?: string }): boolean => s.use === 'dash' || s.use === 'hide' || s.use === 'aid' || s.use === 'path' || s.use === 'shade';
 /** 앞줄에 서는 영웅: 근접이거나, 멀리 쏘아도 몸이 아주 단단한 영웅(브란) */
@@ -294,7 +306,7 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
   const weak = [...near].sort((p, q) => p.u.hp - q.u.hp);
   for (const i of [3, 0, 1, 2]) {
     if (!canCast(a, h, i)) continue;
-    const s = h.def.skills[i];
+    const s = skillNow(a, h, i);
     const hit = s.use === 'buff' || s.use === 'aid' || s.use === 'hide' || s.use === 'path' || s.use === 'shade' || s.use === 'plant' ? near : near.filter((f) => f.d < Math.max(s.range, s.use === 'mass' ? 200 : 0) + (s.aim === 'point' && s.use !== 'kill' ? s.size * 0.5 : 0)); // 끝내기는 닿는 적이 있어야 제 힘이 난다
     if (!hit.length) continue;
     // 어려움: 궁극기를 멀쩡한 적 하나에게 낭비하지 않는다
@@ -319,6 +331,15 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     else if (s.id === 'collapse' && (enemyTowerAt(a, h, t.u.pos, 0) || u.hp / u.stats.maxHp < 0.35)) continue;
     // 지하 갱도: 곁에 굴 입구가 없으면 싸움터에 하나 뚫고 시작한다
     else if (s.id === 'tunnel' && !fleeing && !hugged(a, h, u) && t.d > 60 && t.d < s.range && u.hp / u.stats.maxHp > 0.5 && !enemyTowerAt(a, h, t.u.pos, 0)) at = { ...t.u.pos };
+    // 종은 적의 발밑에 세운다. 조종은 세워 둔 종이 닿으면 그 울림까지 함께 쓴다
+    else if (s.id === 'knell') { if (t.d > s.range + s.size * 0.6 || bellOf(a, h)) continue; at = fleeing ? toward(0.4) : toward(Math.min(1, s.range / Math.max(1, t.d))); }
+    // 마지막 배웅: 방금 맞았고 곧 쓰러질 우리 영웅이 있을 때만
+    else if (s.id === 'farewell') { const v = partingOf(a, h, u, s.range); if (v.hp / v.stats.maxHp > 0.32 || b.time - (v.hurtAt ?? -99) > 1.2 || !near.some((f) => dist(f.u.pos, v.pos) < 380)) continue; }
+    // 렌즈: 서서 싸울 자리, 제 발밑에서 적 쪽으로 조금
+    else if (s.id === 'lens') { if (fleeing || lensed(a, h) || t.d > 480 || near[0].d < 120) continue; at = toward(Math.min(0.4, 60 / Math.max(1, t.d))); }
+    else if (s.id === 'focus') { if (fleeing || near[0].d < 130 || t.d > s.range * 0.9) continue; at = { ...t.u.pos }; }
+    else if (s.id === 'sun') { if (hit.filter((f) => dist(f.u.pos, t.u.pos) < s.size).length < (thin < 0.6 ? 1 : 2)) continue; }
+    else if (s.id === 'swarmlings') { if (fleeing || t.d > s.range + s.size * 0.5) continue; at = toward(Math.min(1, s.range / Math.max(1, t.d))); }
     else if (s.id === 'drones') { if (fleeing || t.d > s.range) continue; }
     // 덫: 다가오는 적과 나 사이에. 쫓길 때는 발밑에
     else if (s.id === 'trap') { if (t.d > s.range + 160) continue; at = fleeing ? { ...u.pos } : toward(Math.min(0.75, s.range / Math.max(1, t.d))); }
@@ -370,8 +391,8 @@ function sweep(a: ArenaState, h: HeroSt, u: UnitState): void {
   if (b.time < br.castAt || rand(b) > 0.25) return;
   const mob = a.b.units.filter((m) => m.side !== h.side && m.hp > 0 && soldier(kindOf(a, m)) && seen(a, h.side, m));
   for (const i of [0, 1, 2]) {
-    const s = h.def.skills[i];
-    if (!canCast(a, h, i) || idleUse(s) || s.use === 'hold' || s.use === 'buff' || s.id === 'palm') continue; // 장풍은 병사 줄을 흩뜨릴 뿐이다
+    const s = skillNow(a, h, i);
+    if (!canCast(a, h, i) || s.id === 'lens' || s.id === 'knell' || idleUse(s) || s.use === 'hold' || s.use === 'buff' || s.id === 'palm') continue; // 장풍은 병사 줄을 흩뜨릴 뿐이다
     let best: UnitState | null = null, n = 2;
     if (s.id === 'threads') n = mob.filter((m) => shocked(a, h, m, u.pos)).length;
     else if (s.id === 'worms') n = mob.filter((m) => dist(m.pos, u.pos) < s.range).length - 1; // 벌레는 병사 줄과 맞붙을 때

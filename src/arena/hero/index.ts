@@ -34,6 +34,9 @@ import { miro, miroMoves } from './miro';
 import { silla, sillaMoves } from './silla';
 import { seraph, seraphMoves } from './seraph';
 import { odra, odraMoves } from './odra';
+import { oyeon, oyeonDroop, oyeonMoves } from './oyeon';
+import { helia, heliaMoves, heliaShape } from './helia';
+import { selin, selinMoves } from './selin';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
 import { velo, veloMoves, type Mats } from './velo';
@@ -134,6 +137,19 @@ export const DESIGNS: Record<string, Design> = {
   odr_hero: { frame: { sex: 'f', bones: { neck_01: [0.9, 1.2], upperarm: [1, 1.06], lowerarm: [1.12, 1.26], hand: [1.22, 1.22], thigh: [0.98, 1.0], calf: [0.98, 1.0], foot: [1.06, 1.04] } }, build: odra, moves: odraMoves, tall: 11.8,
     shape: { clavicle: [1.06, 1], neck_01: [0.9, 1.24], spine_01: [1.04, 0.9], spine_02: [1.04, 0.92], spine_03: [1.03, 0.97, 0.98], upperarm: [1.02, 1.0], lowerarm: [1.12, 1.3], hand: [1.26, 1.3], thigh: [1.05, 0.98], calf: [1.05, 1.0], foot: [1.08, 1.06], Head: [1.0, 1.0] }, habit: { hunch: 0.05, arms: 0.0, spread: -0.04 },
     hands: { l: 'claw', r: 'claw' }, stand: { calm: 'idle', shift: 0.8, breath: 1.2, pose: { Head: [-0.03, 0, 0], lowerarm_l: [-0.25, 0, 0], lowerarm_r: [-0.25, 0, 0] }, ready: { spine_02: [0.05, 0, 0], upperarm_l: [-0.12, 0, 0.03], upperarm_r: [-0.12, 0, -0.03], lowerarm_l: [-0.5, 0, 0], lowerarm_r: [-0.5, 0, 0] } } },
+  // 오연: 죽어서도 종을 놓지 못한 늙은 종지기의 넋. 헤진 베와 종 밧줄
+  oy_hero: { frame: { sex: 'f', hand: 'open', bones: { hand: [1.06, 0.92], lowerarm: [1.04, 0.92] } }, build: oyeon, moves: oyeonMoves, tall: 10.6,
+    shape: { clavicle: [0.98, 0.96], neck_01: [1.02, 0.94], pelvis: [1, 0.92], spine_01: [1.05, 0.9], spine_02: [1.04, 0.92], spine_03: [1.02, 0.95], upperarm: [1.05, 0.95], lowerarm: [1.1, 0.95], hand: [1.14, 0.94], thigh: [1, 0.55], calf: [1, 0.5], Head: [1, 0.98] }, habit: { hunch: 0.13, arms: 0.03 },
+    hands: { r: 'rest', l: 'rest' }, stand: { calm: 'idle', move: true, breath: 1.3, shift: 0, pose: oyeonDroop, ready: oyeonDroop } },
+  // 헬리아: 금빛 갑옷에 하얀 가면, 머리 뒤에 해살 고리를 두른 태양족
+  hel_hero: { frame: { sex: 'f', hand: 'open', bones: { thigh: [1.1, 0.95], calf: [1.13, 0.93], upperarm: [1.05, 0.94], lowerarm: [1.08, 0.92], neck_01: [1.2, 0.9] } }, build: helia, moves: heliaMoves, tall: 11.8,
+    shape: heliaShape, habit: { hunch: -0.05, arms: 0.05, spread: -0.075 }, hands: { r: 'open', l: 'open' },
+    // 등을 곧게 펴고 왼손을 허리 앞에 받쳐 든다. 싸울 때는 두 손을 들어 거울을 거느린다
+    stand: { calm: 'idle', move: true, breath: 0.9, shift: 0.8, pose: { upperarm_l: [-0.08, 0, 0], lowerarm_l: [-0.9, -0.5, 0], hand_l: [0.1, 0, -1.2], upperarm_r: [0.06, 0, -0.06], lowerarm_r: [-0.12, 0, 0] }, ready: { upperarm_l: [0.05, 0.5, 0.12], lowerarm_l: [0.1, 0.55, 0], hand_l: [0, 0, -0.9], upperarm_r: [-0.3, -0.1, -0.1], lowerarm_r: [-1.0, -0.05, 0], hand_r: [0, 0, 1.05] } } },
+  // 셀린: 보랏빛 핏줄이 도는 검은 갑피를 두른 생물학자
+  sel_hero: { frame: { sex: 'f', bones: { thigh: [1.04, 0.98], calf: [1.05, 0.97], lowerarm: [1.02, 0.98] } }, build: selin, moves: selinMoves, tall: 9.9,
+    shape: { clavicle: [1.03, 1], neck_01: [1.02, 0.98], pelvis: [1, 0.96], spine_01: [1.02, 0.92], spine_02: [1.02, 0.95], spine_03: [1.02, 1.02], upperarm: [1.02, 0.99], lowerarm: [1.04, 1], thigh: [1.06, 0.98], calf: [1.08, 0.95], Head: [1, 0.9] }, habit: { hunch: 0.06, arms: 0.09, spread: 0.03 },
+    hands: { r: 'claw', l: 'claw' }, stand: { calm: 'idle', breath: 1.1, ready: { spine_03: [0.08, 0, 0], Head: [-0.08, 0, 0], upperarm_r: [0.12, 0, -0.16], lowerarm_r: [-0.6, 0, 0], upperarm_l: [-0.15, 0, 0.16], lowerarm_l: [-0.6, 0, 0] } } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];

@@ -12,6 +12,7 @@ import { ARENA_MISSION, BUSHES, CAMPS, MAP, MAPS, MAP_H, MAP_IDS, MAP_W, laneY, 
 import { ITEMS, SLOTS, TRAIT_TEXT, itemById, priceOf, SELL, statText, type Item } from './items';
 import { KEY_HELP, SKILL_KEYS, mouseAim, setMouseAim, usePc, usePcPlay } from './pc';
 import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
+import { FEAR, GRIEF, skillNow } from './dread';
 import { cdOf, killsOf, deathReport, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, buy, buyNext, canShop, classOn, inSky, kindOf, planOf, seen, sell, skillMul, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
 import { sieged } from './phase';
 import { RULES, RULE_KEYS, type RuleKey } from './modes';
@@ -58,10 +59,13 @@ function AimSwitch({ on, set }: { on: boolean; set: (v: boolean) => void }) {
 /** 전장 이름표에 뜨는 글자의 뜻. 숫자는 규칙에서 가져온다 */
 const WORDS: Array<[string, string]> = [
   ['묶임', '잠깐 움직이지도, 공격하지도, 스킬을 쓰지도 못합니다.'],
+  ['공포', '소리에서 달아납니다. 뜻대로 움직이지도, 공격하지도, 스킬을 쓰지도 못합니다.'],
+  ['겁먹음', `공포에서 막 벗어났습니다. ${FEAR.cow}초 동안 오연에게 ${pct(GRIEF)} 더 다칩니다.`],
   ['느려짐', '걷는 속도가 줄었습니다.'],
   ['귀환 중', `${RECALL}초 동안 가만히 서 있으면 본진으로 돌아갑니다. 움직이거나 공격하거나 맞으면 끊깁니다.`],
   ['숨음', '수풀 속에 있어 적에게 보이지 않습니다. 적이 같은 수풀에 들어오거나 바짝 다가오면 들키고, 공격하거나 스킬을 쓰면 잠깐 드러납니다.'],
   ['매복', '크쉬르가 땅속에 숨은 상태입니다. 포탑이나 바짝 붙은 적에게만 보이고, 맞으면 잠깐 들킵니다.'],
+  ['변이', '셀린의 몸이 커지고 공격력이 늘어난 상태입니다. 「생체량」이 10까지 차거나 궁극기를 쓰면 켜집니다.'],
   ['증거 1~3', `카논이 적어 둔 증거의 장 수입니다. ${PROOF.keep}초 동안 새로 적히지 않으면 사라집니다.`],
   ['판결', `증거가 ${PROOF.full}장 찼습니다. ${PROOF.wait}초 뒤 최대 체력의 ${pct(PROOF.share)}를 잃습니다.`],
   [`벼림 1~${FORGE.max}`, `포르낙스가 별 조각을 모아 오른 단계입니다. 한 단계마다 공격력 ${pct(FORGE.atk)}와 최대 체력 ${pct(FORGE.hp)}를 얻습니다.`],
@@ -333,7 +337,7 @@ function Stick({ view }: { view: ArenaView }) {
 
 /** 꾹 누른 스킬의 설명. 피해는 지금 레벨과 아이템까지 셈한 값이다 */
 function Tip({ a, h, slot, touch }: { a: ArenaState; h: HeroSt; slot: number; touch: boolean }) {
-  const s = h.def.skills[slot], d = Math.round(s.dmg * skillMul(h)), cd = cdOf(a, h, slot);
+  const s = skillNow(a, h, slot), d = Math.round(s.dmg * skillMul(h)), cd = cdOf(a, h, slot);
   return (
     <div className="ar-tip" role="tooltip" style={vars({ '--hero': h.def.color })}>
       <h3>{s.name}{slot === 3 && <small>궁극기</small>}{!skillOpen(h, slot) && <small>레벨 {UNLOCK[slot]}에 열림</small>}</h3>
