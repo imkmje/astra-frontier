@@ -41,7 +41,7 @@ import { aurea, aureaMoves, aureaShape } from './aurea';
 import { borea, boreaMoves } from './borea';
 import { igna, ignaMoves } from './igna';
 import { logan, loganMoves, loganShape } from './logan';
-import { morgan, morganMoves } from './morgan';
+import { morgan, morganMoves, morganShape } from './morgan';
 import { veil, veilMoves } from './veil';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
@@ -171,7 +171,8 @@ export const DESIGNS: Record<string, Design> = {
   lgn_hero: { frame: {}, build: logan, moves: loganMoves, tall: 11.5,
     shape: loganShape, habit: { spread: 0.1, arms: 0.1 }, hands: { r: 'fist', l: 0.017, k: 1.12 }, stand: { calm: 'idle', breath: 0.8, shift: 0.5 } },
   // 모르간: 붉은 곱슬머리에 놋쇠 고글을 올린 공병. 대갈못 총과 연장 짐
-  mrg_hero: { frame: { sex: 'f' }, build: morgan, moves: morganMoves, tall: 10.1, shape: { clavicle: [1.01, 1] }, stand: { calm: 'idle' } },
+  mrg_hero: { frame: { sex: 'f' }, build: morgan, moves: morganMoves, tall: 10.1,
+    shape: morganShape, habit: { spread: 0.05, arms: 0.05 }, hands: { r: 0.018, l: 'rest' }, stand: { calm: 'idle', breath: 1.05, shift: 1.2, pose: { spine_03: [0, 0.05, 0.03], Head: [0, -0.05, -0.05] } } },
   // 베일: 얼굴 자리에 은하가 도는 거울, 접힌 별밤 망토를 두르고 떠다니는 측량사
   vel_hero: { frame: { hand: 'open' }, build: veil, moves: veilMoves, tall: 12.4, shape: { clavicle: [0.98, 0.94] }, stand: { calm: 'idle' } },
 };

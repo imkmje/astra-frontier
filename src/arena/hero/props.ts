@@ -70,3 +70,7 @@ export class Pace { v = 0; private was = new THREE.Vector3(); private first = tr
   step(root: THREE.Object3D, dt: number): number { const p = root.position; if (dt > 0) { const d = Math.hypot(p.x - this.was.x, p.z - this.was.z) / (root.scale.x || 1) / dt; if (!this.first && d < 14) this.v += (d - this.v) * (1 - Math.exp(-dt * 9)); this.first = false; this.was.copy(p); } return this.v; } }
 /** 아주 작은 조각은 크게 지어 줄인다. 모서리를 고르는 셈이 1cm 를 한 점으로 묶어, 그대로 지으면 면의 방향이 뭉개진다 */
 export const tiny = (make: (up: (p: P3) => P3, k: number) => THREE.BufferGeometry, k = 24): THREE.BufferGeometry => make((p) => [p[0] * k, p[1] * k, p[2] * k], k).scale(1 / k, 1 / k, 1 / k);
+/** 빛깔만 다른 조각을 한 덩이로 묶는다 (재질 하나, 점마다 색). 여럿 세우는 소품을 싸게 그릴 때 쓴다 */
+export function tone(list: Array<[number, THREE.BufferGeometry, THREE.Matrix4?]>): THREE.BufferGeometry {
+  const c = new THREE.Color(); return mergeGeometries(list.map(([k, g0, m]) => { const g = g0.index ? g0.toNonIndexed() : g0.clone(); for (const a of Object.keys(g.attributes)) if (a !== 'position' && a !== 'normal') g.deleteAttribute(a); if (m) g.applyMatrix4(m); const n = g.attributes.position.count, q = new Float32Array(n * 3); c.set(k); for (let i = 0; i < n; i++) c.toArray(q, i * 3); g.setAttribute('color', new THREE.BufferAttribute(q, 3)); return g; }))!;
+}
