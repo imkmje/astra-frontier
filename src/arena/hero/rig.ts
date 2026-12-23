@@ -84,6 +84,13 @@ export function figureOf(R: Rig, F: Frame): Figure {
   return { rig: R, names, parent: H.parent, restP, restQ: Q0, world, inv, at: (b) => V().setFromMatrixPosition(world[id(b)]), id, skin, hand: F.hand ?? 'fist' };
 }
 
+/** 손대지 않은 뼈대(남자 몸)에서 그 뼈의 처음 자리. 동작에 적어 둔 손 자리(자루·칼날)가 이 기준이다 */
+export function restAt(R: Rig, bone: string): THREE.Vector3 {
+  const H = R.head, p = V(), q = new THREE.Quaternion(); let i = H.bones.indexOf(bone); if (i < 0) throw new Error(`뼈 없음 ${bone}`);
+  for (; i >= 0; i = H.parent[i]) p.applyQuaternion(q.fromArray(H.restQ, i * 4)).add(V().fromArray(H.restP, i * 3));
+  return p;
+}
+
 /** 자세 한 장: 움직이는 뼈의 회전과 골반 자리(처음 자세에서 얼마나 옮겼나) */
 export interface Stance { q: Float32Array; p: THREE.Vector3 }
 export const newStance = (R: Rig): Stance => ({ q: new Float32Array(R.body.length * 4), p: V() });

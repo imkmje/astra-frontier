@@ -3,7 +3,9 @@ import { ball, M, ring, soft, spike, sweep, turn } from './bits';
 import { ramp, type Forge } from './forge';
 import { Kit, gripOf, PI, tuft } from './kit';
 import type { Mats } from './velo';
-import type { Moves } from './actor';
+import * as THREE from 'three';
+import type { Act, Moves } from './actor';
+import type { Doll, Suit } from './stage';
 
 export function skadi(f: Forge, m: Mats): void {
   const white = m({ color: 0xdfe6ec, kind: 'steel', metal: 0.25, rough: 0.42, freq: 46, bump: 1.1 }), steel = m({ color: 0x4a5663, kind: 'steel', metal: 0.75, rough: 0.4, freq: 60 }), under = m({ color: 0x1e2833, kind: 'cloth', metal: 0.2, rough: 0.75, freq: 150 }), navy = m({ color: 0x24374c, kind: 'cloth', rough: 0.95, freq: 320, bump: 1.2 });
@@ -39,21 +41,77 @@ export function skadi(f: Forge, m: Mats): void {
   // 석궁: 활은 얼음 날, 가운데 빛나는 화살
   const h = gripOf(f), at = (x: number, y: number, z: number): [number, number, number] => [h[0] + x, h[1] + y, h[2] + z];
   f.part(soft(0.05, 0.075, 0.62, 0.016), white, 'hand_r', at(0, 0.05, 0.12)); f.part(soft(0.056, 0.03, 0.5, 0.008), steel, 'hand_r', at(0, 0.03, 0.14)); f.part(soft(0.042, 0.11, 0.17, 0.018), steel, 'hand_r', M(at(0, 0.015, -0.24), [0.14, 0, 0])); f.part(soft(0.04, 0.11, 0.05, 0.012), steel, 'hand_r', M(at(0, -0.035, 0.22), [0.25, 0, 0])); f.part(turn([[0.018, 0], [0.024, 0.02], [0.024, 0.14], [0.018, 0.16]], 12).rotateX(PI / 2), steel, 'hand_r', at(0, 0.13, 0)); f.part(ball(0.015), blue, 'hand_r', at(0, 0.13, 0.16));
-  for (const s of [1, -1]) { f.part(sweep([[0, 0.055, 0.42], [s * 0.13, 0.06, 0.46], [s * 0.27, 0.065, 0.4], [s * 0.35, 0.07, 0.27]], [[0.03, 0.02], [0.026, 0.018], [0.018, 0.013], [0.008, 0.008]], { seg: 18, up: [0, 1, 0] }), white, 'hand_r', at(0, 0, 0)); f.part(spike([[s * 0.1, 0.06, 0.465], [s * 0.21, 0.066, 0.55], [s * 0.36, 0.07, 0.5], [s * 0.45, 0.07, 0.36]], 0.038, 0.34, 10), ice, 'hand_r', at(0, 0, 0)); f.part(sweep([[s * 0.345, 0.07, 0.275], [s * 0.17, 0.085, 0.16], [0, 0.092, 0.02]], [[0.0028, 0.0028], [0.0028, 0.0028]], { seg: 6 }), blue, 'hand_r', at(0, 0, 0)); }
-  f.part(turn([[0.006, 0], [0.006, 0.5]], 8).rotateX(PI / 2), blue, 'hand_r', at(0, 0.095, 0.02)); f.part(spike([[0, 0.095, 0.5], [0, 0.095, 0.58], [0, 0.095, 0.7]], 0.026, 0.5, 6), ice, 'hand_r', at(0, 0, 0));
+  for (const s of [1, -1]) { f.part(sweep([[0, 0.055, 0.42], [s * 0.13, 0.06, 0.46], [s * 0.27, 0.065, 0.4], [s * 0.35, 0.07, 0.27]], [[0.03, 0.02], [0.026, 0.018], [0.018, 0.013], [0.008, 0.008]], { seg: 18, up: [0, 1, 0] }), white, 'hand_r', at(0, 0, 0)); f.part(spike([[s * 0.1, 0.06, 0.465], [s * 0.21, 0.066, 0.55], [s * 0.36, 0.07, 0.5], [s * 0.45, 0.07, 0.36]], 0.038, 0.34, 10), ice, 'hand_r', at(0, 0, 0)); }
+  // 시위와 화살은 굽지 않고 따로 달아 움직인다 (bowGear)
+  BOW.h = h; BOW.inv = f.fig.inv[f.fig.id('hand_r')].clone();
 }
-const G: [number, number, number] = [-0.826, 1.418, -0.058], kick = (t: number, at = 0.16) => (t < at ? 0 : Math.exp(-(t - at) * 9) * Math.min(1, (t - at) / 0.03));
+type P3 = [number, number, number];
+const G: P3 = [-0.826, 1.418, -0.058], kick = (t: number, at = 0.16) => (t < at ? 0 : Math.exp(-(t - at) * 9) * Math.min(1, (t - at) / 0.03));
+const hump = (a: number, b: number, c: number, d: number, t: number) => ramp(a, b, t) * ramp(d, c, t);
+/** 무릎을 굽혀 낮춘다: 허벅지는 앞으로, 정강이는 뒤로, 발바닥은 땅에 */
+const squat = (a: number): Record<string, P3> => ({ thigh_l: [-a, 0, 0], thigh_r: [-a, 0, 0], calf_l: [2 * a, 0, 0], calf_r: [2 * a, 0, 0], foot_l: [-a, 0, 0], foot_r: [-a, 0, 0] });
+
+/* ───────────── 석궁의 시위와 화살: 쏘면 시위가 앞으로 튕겨 떨고 화살이 사라지며, 다시 당기면 걸리고 새 얼음 화살이 맺힌다 ───────────── */
+const BOW: { h: P3; inv?: THREE.Matrix4 } = { h: G };
+/** 동작마다: 쏘는 때들과 마지막에 시위를 다시 거는 구간 */
+const SHOTS = new Map<Act, { at: number[]; cock: [number, number] }>();
+const shots = (a: Act, at: number[], cock: [number, number]): Act => { SHOTS.set(a, { at, cock }); return a; };
+const UNIT = new THREE.CylinderGeometry(1, 1, 1, 6), TIP = new THREE.ConeGeometry(1, 1, 6), UP = new THREE.Vector3(0, 1, 0);
+function bowGear(doll: Doll, fig: Suit['fig']): (act: Act | null, at: number, dead: number, dt: number) => void {
+  const hand = doll.bones[fig.id('hand_r')], inv = BOW.inv ?? fig.inv[fig.id('hand_r')], L = (x: number, y: number, z: number) => new THREE.Vector3(BOW.h[0] + x, BOW.h[1] + y, BOW.h[2] + z).applyMatrix4(inv);
+  const tips = [L(0.345, 0.07, 0.275), L(-0.345, 0.07, 0.275)], rest = L(0, 0.084, 0.262), full = L(0, 0.094, 0.02), fwd = L(0, 0.094, 1.02).sub(full).normalize(), nock = new THREE.Vector3(), d = new THREE.Vector3();
+  const blue = new THREE.MeshBasicMaterial({ color: 0x8fd6ff }), ice = new THREE.MeshBasicMaterial({ color: 0xe4f6ff }), box = new THREE.Group(), str = [0, 1].map(() => new THREE.Mesh(UNIT, blue)), shaft = new THREE.Mesh(UNIT, blue), head = new THREE.Mesh(TIP, ice);
+  box.add(...str, shaft, head); hand.add(box); shaft.quaternion.setFromUnitVectors(UP, fwd); head.quaternion.copy(shaft.quaternion);
+  let c = 1, g = 1;
+  return (act, t, dead, dt) => {
+    const S = act && SHOTS.get(act); let goal = 1, grow = 1, wob = 0;
+    if (S) { const [a, b] = S.cock, n = S.at.length; let last = -1; for (let i = 0; i < n; i++) if (t >= S.at[i]) last = i;
+      if (last >= 0) { const r = S.at[last], nx = S.at[last + 1]; wob = Math.exp(-(t - r) * 15) * Math.cos((t - r) * 80) * 0.028;
+        // 연달아 쏠 때는 다음 발 직전에 저절로 걸린다
+        if (nx !== undefined) { goal = ramp(r + (nx - r) * 0.45, nx - 0.012, t); grow = goal; } else { goal = ramp(a, b, t); grow = ramp(b - 0.06, b + 0.12, t); } } }
+    // 놓을 때는 단번에, 걸 때는 부드럽게
+    c = goal < c ? goal : c + (goal - c) * (dt > 0 ? 1 - Math.exp(-dt * 30) : 1); g = grow < g ? grow : g + (grow - g) * (dt > 0 ? 1 - Math.exp(-dt * 18) : 1);
+    nock.copy(rest).lerp(full, c).addScaledVector(fwd, wob * (1 - c));
+    str.forEach((m, i) => { d.subVectors(nock, tips[i]); const len = d.length(); m.position.copy(tips[i]).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(UP, d.normalize()); m.scale.set(0.0032, len, 0.0032); });
+    const len = 0.5 * g; shaft.visible = head.visible = g > 0.03; shaft.position.copy(nock).addScaledVector(fwd, len / 2); shaft.scale.set(0.0062, len, 0.0062); head.position.copy(nock).addScaledVector(fwd, len + 0.09 * g); head.scale.set(0.024 * g, 0.18 * g, 0.012 * g);
+    box.visible = dead < 1.65;
+  };
+}
+
 export const skadiMoves: Moves = {
-  idle: 'idle', run: 'jog', stride: 2.9, lean: 0.12, grip: { at: [G[0], G[1] + 0.02, G[2] + 0.22], k: 0.96 }, point: { idle: [0.92, -0.16, 0.42], run: [0.92, 0.15, 0.68] },
-  // 왼손이 시위로 가 뒤로 당기고(몸이 뒤로 젖는다), 놓는 순간 손이 뒤로 튀고 활이 들린 뒤 다시 앞손잡이로 돌아온다
-  attacks: [{ keys: [[0, 'jab', 0.02], [0.3, 'jab', 0.07], [0.46, 'jab', 0.05], [1.15, 'jab', 0.03]], hit: 0.3, two: 0.98, reach: (t) => { const d = ramp(0, 0.11, t), pull = ramp(0.09, 0.27, t), snap = ramp(0.3, 0.34, t), back = ramp(0.5, 0.82, t), w = 1 - back; return [0.05 * snap * w, (0.05 * d + 0.03 * snap) * w, (-0.17 * d - 0.17 * pull - 0.1 * snap) * w]; },
-    point: (t) => [1, 0.02 + kick(t, 0.3) * 0.2, -0.1 * ramp(0.05, 0.27, t) * ramp(0.4, 0.3, t)], sway: (t) => ({ fwd: -0.05 * ramp(0.05, 0.27, t) * ramp(0.5, 0.3, t) - 0.1 * kick(t, 0.3), pitch: -0.05 * ramp(0.05, 0.27, t) * ramp(0.6, 0.3, t) - 0.07 * kick(t, 0.3), yaw: 0.16 * ramp(0.05, 0.27, t) * ramp(0.42, 0.3, t) }) }],
+  idle: 'idle', run: 'jog', stride: 2.9, lean: 0.12, grip: { at: [G[0], G[1] + 0.02, G[2] + 0.22], k: 0.96 }, point: { idle: [0.92, -0.16, 0.42], run: [0.92, 0.15, 0.68] }, gear: bowGear,
+  // 평타: 숨을 죽여 겨누고 → 쏜다(시위가 튕기고 어깨가 밀린다) → 석궁을 내려 왼손으로 시위를 당겨 걸고 → 새 화살이 맺히면 다시 앞손잡이로
+  attacks: [shots({ keys: [[0, 'jab', 0.02], [0.3, 'jab', 0.07], [0.46, 'jab', 0.05], [1.15, 'jab', 0.03]], hit: 0.3, two: 0.98,
+    reach: (t) => { const to = hump(0.4, 0.54, 0.84, 1, t), pull = ramp(0.56, 0.8, t); return [0, 0.07 * to, (0.03 - 0.23 * pull) * to]; },
+    point: (t) => [1, 0.02 + kick(t, 0.3) * 0.2 - 0.32 * hump(0.4, 0.56, 0.8, 1, t), 0.14 * hump(0.4, 0.56, 0.8, 1, t)],
+    bend: (t) => { const aim = hump(0.02, 0.2, 0.3, 0.34, t), k = kick(t, 0.3), re = hump(0.4, 0.56, 0.8, 1, t); return { spine_02: [0.05 * aim - 0.1 * k + 0.1 * re, -0.1 * re, 0], neck_01: [0.08 * aim - 0.12 * k + 0.22 * re, 0.12 * re, 0.1 * aim] }; },
+    sway: (t) => ({ fwd: 0.03 * hump(0.02, 0.2, 0.3, 0.32, t) - 0.1 * kick(t, 0.3), pitch: 0.03 * hump(0.02, 0.2, 0.3, 0.32, t) - 0.07 * kick(t, 0.3) }) }, [0.3], [0.56, 0.8])],
   casts: {
-    ska_frostVolley: { two: 0.98, keys: [[0, 'jab', 0.02], [0.18, 'jab', 0.06], [0.42, 'jab', 0.05], [0.95, 'jab', 0.02]], point: (t) => [1, 0.05 + kick(t, 0.2) * 0.2, 0.22 * Math.sin(PI * Math.min(1, t / 0.5) * 2)], heat: () => 2.2, sway: (t) => ({ fwd: -0.16 * kick(t, 0.2), pitch: -0.09 * kick(t, 0.2) }) },
-    ska_chase: { whole: true, two: 0.9, keys: [[0, 'swordDash', 0.1], [0.14, 'swordDash', 0.35], [0.34, 'swordDash', 0.6], [0.62, 'idle', 0]], point: () => [1, -0.3, 0.3], sway: (t) => ({ pitch: 0.32 * ramp(0, 0.1, t) * ramp(0.6, 0.35, t), up: -0.12 * ramp(0, 0.1, t) * ramp(0.6, 0.35, t) }) },
-    ska_shardStorm: { two: 0.96, keys: [[0, 'jab', 0.02], [0.2, 'jumpAir', 0.2], [0.55, 'jumpAir', 0.3], [1, 'idle', 0]], point: (t) => [1, 1.5 * ramp(0, 0.2, t) * ramp(1, 0.7, t) + kick(t, 0.26) * 0.2, 0], heat: () => 2.4, sway: (t) => ({ pitch: -0.18 * ramp(0, 0.2, t) * ramp(1, 0.7, t) }) },
-    ult: { whole: true, two: 0.2, keys: [[0, 'kneel', 0.2], [0.35, 'kneel', 0.8], [0.7, 'roar', 0.2], [1.2, 'roar', 0.5], [1.7, 'idle', 0]], point: (t) => [1, t < 0.5 ? -0.8 : 1.3, 0], heat: () => 3, sway: (t) => ({ pitch: -0.2 * ramp(0.6, 0.8, t) * ramp(1.6, 1.2, t) }) },
+    // 결빙탄 일제 사격: 무릎을 낮추고 석궁을 몸에 붙여 세 발을 잇달아 쏜다. 발마다 어깨가 밀리고 총구가 옆으로 훑는다. 다 쏘면 일어나며 시위를 건다
+    ska_frostVolley: shots({ two: 0.98, keys: [[0, 'jab', 0.02], [0.08, 'jab', 0.07], [0.5, 'jab', 0.05], [1.05, 'jab', 0.02]],
+      reach: (t) => { const to = hump(0.5, 0.62, 0.86, 1, t), pull = ramp(0.62, 0.84, t); return [0, 0.07 * to, (0.03 - 0.23 * pull) * to]; },
+      point: (t) => [1, 0.03 + (kick(t, 0.1) + kick(t, 0.2) + kick(t, 0.3)) * 0.12 - 0.3 * hump(0.5, 0.62, 0.86, 1, t), -0.2 + 0.4 * ramp(0.08, 0.34, t) - 0.2 * ramp(0.4, 0.6, t)], heat: (t) => 1.4 + 1.4 * hump(0, 0.1, 0.35, 0.7, t),
+      bend: (t) => { const low = hump(0, 0.09, 0.42, 0.75, t), k = kick(t, 0.1) + kick(t, 0.2) + kick(t, 0.3); return { ...squat(0.42 * low), spine_01: [0.16 * low, 0, 0], spine_02: [0.1 * low - 0.07 * k, 0.12 - 0.24 * ramp(0.08, 0.34, t) * low, 0], neck_01: [-0.2 * low - 0.06 * k, 0, 0.1 * low] }; },
+      sway: (t) => ({ up: -0.075 * hump(0, 0.09, 0.42, 0.75, t), fwd: -0.07 * (kick(t, 0.1) + kick(t, 0.2) + kick(t, 0.3)), pitch: -0.04 * (kick(t, 0.1) + kick(t, 0.2) + kick(t, 0.3)) }) }, [0.1, 0.2, 0.3], [0.62, 0.84]),
+    // 추격 명령: 몸을 낮게 접었다가 앞발을 길게 내디디며 미끄러져 나가고, 석궁은 앞을 겨눈 채 상체를 세우며 멈춘다
+    ska_chase: { whole: true, two: 0.9, keys: [[0, 'swordDash', 0.12], [0.1, 'swordDash', 0.3], [0.3, 'swordDash', 0.52], [0.46, 'swordDash', 0.66], [0.72, 'idle', 0]], point: () => [1, 0.05, 0.25],
+      bend: (t) => { const go = hump(0.04, 0.16, 0.36, 0.62, t); return { spine_02: [-0.2 * go, 0, 0], spine_03: [-0.2 * go, 0, 0], neck_01: [-0.45 * go, 0, 0] }; },
+      sway: (t) => ({ fwd: 0.12 * hump(0.05, 0.2, 0.4, 0.7, t), up: -0.03 * hump(0, 0.1, 0.36, 0.6, t) }) },
+    // 얼음 파편 폭풍: 뒷발에 무게를 싣고 몸을 젖혀 하늘을 겨눈 뒤 두 발을 쏘아 올린다. 반동에 주저앉듯 눌렸다가 석궁을 내린다
+    ska_shardStorm: shots({ two: 0.98, keys: [[0, 'jab', 0.02], [0.16, 'jab', 0.07], [0.6, 'jab', 0.05], [1.05, 'jab', 0.02]],
+      reach: (t) => { const to = hump(0.56, 0.68, 0.88, 1, t), pull = ramp(0.68, 0.86, t); return [0, 0.07 * to, (0.03 - 0.23 * pull) * to]; },
+      point: (t) => [1, 1.05 * hump(0, 0.15, 0.42, 0.6, t) + (kick(t, 0.16) + kick(t, 0.3)) * 0.14 - 0.3 * hump(0.56, 0.68, 0.86, 1, t), 0], heat: (t) => 1.4 + 1.4 * hump(0, 0.16, 0.4, 0.8, t),
+      bend: (t) => { const up = hump(0, 0.15, 0.42, 0.62, t), k = kick(t, 0.16) + kick(t, 0.3); return { ...squat(0.2 * up + 0.14 * k), spine_01: [-0.12 * up, 0, 0], spine_02: [-0.16 * up + 0.06 * k, 0, 0], spine_03: [-0.12 * up, 0, 0], neck_01: [-0.3 * up, 0, 0] }; },
+      sway: (t) => ({ up: -0.02 * hump(0, 0.15, 0.42, 0.62, t) - 0.03 * (kick(t, 0.16) + kick(t, 0.3)), fwd: -0.06 * hump(0, 0.15, 0.42, 0.62, t) - 0.04 * (kick(t, 0.16) + kick(t, 0.3)) }) }, [0.16, 0.3], [0.68, 0.86]),
+    // 대사냥: 한쪽 무릎을 꿇고 땅의 자취를 짚은 뒤, 일어나 가슴을 펴고 석궁을 치켜들어 사냥을 알린다
+    ult: { whole: true, two: 0.2, keys: [[0, 'kneel', 0.2], [0.35, 'kneel', 0.8], [0.72, 'idle', 0.2], [1.25, 'idle', 0.7], [1.7, 'idle', 1.1]], point: (t) => [1, t < 0.5 ? -0.8 : 1.3, 0], heat: () => 3,
+      bend: (t) => { const call = hump(0.55, 0.8, 1.25, 1.6, t); return { spine_02: [-0.14 * call, 0, 0], spine_03: [-0.14 * call, 0.1 * call, 0], neck_01: [-0.3 * call, 0, 0], upperarm_r: [-0.9 * call, 0, 0.2 * call], upperarm_l: [0.2 * call, 0, -0.5 * call] }; },
+      sway: (t) => ({ up: 0.03 * hump(0.6, 0.8, 0.9, 1.2, t) }) },
   },
+  // 쓰러짐: 가벼운 몸이 맞은 쪽 반대로 튕겨 날아가 등으로 떨어지고, 한 번 들썩인 뒤 석궁 든 팔이 툭 떨어진다
+  death: { keys: [[0, 'hit', 0.05], [0.1, 'knock', 0.04], [0.62, 'knock', 0.5], [1.2, 'knock', 0.83]],
+    bend: (t) => { const lie = ramp(0.55, 0.9, t), b = hump(0.6, 0.68, 0.72, 0.95, t); return { neck_01: [-0.25 * lie + 0.2 * b, 0.3 * lie, 0], upperarm_r: [0, 0, 0.25 * lie], calf_l: [0.5 * b, 0, 0] }; },
+    sway: (t) => ({ fwd: -0.42 * ramp(0.05, 0.62, t), up: 0.03 * hump(0.6, 0.68, 0.72, 0.9, t) }), heat: (t) => 0.1 + 0.9 * ramp(0.8, 0.2, t) },
   clothLooks: [{ color: 0x24374c, kind: 'cloth', rough: 0.95, freq: 300, bump: 1.1 }],
   cloth: [{ bone: 'spine_03', look: 0, len: 0.78, rows: 8, flare: 1.55, stiff: 0.1, wind: 0.9, drop: [0, -1, -0.12], hem: (u) => 0.86 + 0.14 * Math.abs(Math.sin(u * 8)), top: [[-0.17, 1.4, -0.12], [-0.1, 1.42, -0.165], [-0.034, 1.425, -0.18], [0.034, 1.425, -0.18], [0.1, 1.42, -0.165], [0.17, 1.4, -0.12]] }],
 };

@@ -1,10 +1,10 @@
 /** 브란: 고철로 꿰맞춘 거신. 가슴에 화덕을 안고 굴뚝으로 연기를 뿜는다. 오른팔은 쌍열 대포, 왼팔은 집게 */
 import * as THREE from 'three';
 import { ball, M, ring, soft, spike, sweep, turn } from './bits';
-import type { Forge } from './forge';
+import { ramp, type Forge } from './forge';
 import { Kit, PI } from './kit';
 import type { Mats } from './velo';
-import type { Moves } from './actor';
+import type { Act, Moves } from './actor';
 
 type P3 = [number, number, number];
 export function bran(f: Forge, m: Mats): void {
@@ -52,14 +52,33 @@ export function bran(f: Forge, m: Mats): void {
   // 오른팔: 쌍열 대포
   const E = g.at('lowerarm_r'), W = g.at('hand_r'); f.part(turn([[0, -0.03], [0.1, -0.01], [0.125, 0.05], [0.125, 0.2], [0.1, 0.24], [0, 0.25]], 10).rotateZ(PI / 2), rust, 'lowerarm_r', [E.x - 0.02, E.y, E.z]); box(0.2, 0.05, 0.13, yellow, 'lowerarm_r', [E.x - 0.13, E.y + 0.12, E.z], [0, 0, 0], 0.016); for (const z of [0.052, -0.052]) { f.part(turn([[0.046, 0], [0.046, 0.3], [0.058, 0.31], [0.058, 0.4], [0.036, 0.4], [0.034, 0.3]], 18).rotateZ(PI / 2), iron, 'lowerarm_r', [W.x + 0.05, W.y, W.z + z]); f.part(turn([[0, 0], [0.034, 0.002]], 14).rotateZ(PI / 2), fire, 'lowerarm_r', [W.x - 0.26, W.y, W.z + z]); for (const q of [0.08, 0.17]) f.part(ring(0.05, 0.009, 20, PI * 2, 6).rotateY(PI / 2), brass, 'lowerarm_r', [W.x + 0.05 - q, W.y, W.z + z]); } void K;
 }
+const hump = (a: number, b: number, c: number, d: number, t: number) => ramp(a, b, t) * ramp(d, c, t), shake = (t: number, f = 47) => Math.sin(t * f) * Math.sin(t * f * 0.37 + 1);
+// 무쇠 어미 폭주: 웅크려 압력을 올리고 → 대포를 치켜들며 몸을 젖혔다가 → 두 팔로 땅을 내리찍고 → 김을 빼며 천천히 선다
+const rampage: Act = { whole: true, keys: [[0, 'roar', 0.1], [0.34, 'roar', 0.5], [0.72, 'scratch', 0.5], [0.94, 'scratch', 0.52], [1.1, 'jumpLand', 0.14], [1.45, 'jumpLand', 0.3], [2, 'jumpLand', 1.1]],
+  bend: (t) => { const coil = hump(0, 0.3, 0.42, 0.7, t), rear = hump(0.45, 0.78, 0.94, 1.08, t), slam = hump(0.98, 1.1, 1.4, 1.9, t); return { spine_01: [0.16 * coil - 0.12 * rear + 0.1 * slam, 0, 0], spine_03: [0.14 * coil - 0.2 * rear + 0.14 * slam, 0, 0], neck_01: [0.2 * coil - 0.3 * rear, 0, 0], upperarm_l: [-1.1 * rear, 0, 0.3 * rear] }; },
+  sway: (t) => ({ up: 0.12 * hump(0.7, 0.95, 0.98, 1.1, t) - 0.05 * hump(1.06, 1.14, 1.2, 1.6, t) + shake(t) * 0.007 * ramp(0, 0.6, t) * ramp(1.05, 0.95, t), pitch: -0.1 * hump(0.5, 0.85, 0.95, 1.08, t) + 0.08 * hump(1.02, 1.12, 1.3, 1.8, t), fwd: -0.05 * hump(0.5, 0.85, 0.95, 1.08, t) }), heat: (t) => 1.6 + 2.2 * ramp(0, 0.9, t) * ramp(2, 1.3, t) };
 export const branMoves: Moves = {
-  idle: 'idle', run: 'walk', stride: 1.25, lean: 0.04,
+  idle: 'idle', run: 'walk', stride: 1.5, heft: 1, lean: 0.04,
+  // 걸음: 디디는 순간 굴뚝 달린 윗몸이 앞으로 꾸벅 실렸다가 한 박자 늦게 돌아오고, 무거운 팔은 거의 흔들리지 않는다
+  gait: (ph) => { const s = Math.sin(ph * PI * 4 + 0.9), k = Math.max(0, s) ** 2, sw = Math.sin(ph * PI * 2); return { up: -0.012 * k, bend: { spine_03: [0.05 * k, -0.05 * sw, 0], neck_01: [-0.04 * k, 0, 0], upperarm_r: [0.16 * sw, 0, 0], upperarm_l: [-0.16 * sw, 0, 0] } }; },
   attacks: [{ keys: [[0, 'cross', 0.1], [0.2, 'cross', 0.32], [0.3, 'cross', 0.42], [0.46, 'cross', 0.34], [1, 'cross', 1]], hit: 0.24, sway: (t) => ({ fwd: -0.16 * Math.exp(-(((t - 0.32) / 0.09) ** 2)) }), heat: (t) => 1 + 2 * Math.exp(-(((t - 0.24) / 0.1) ** 2)) }],
   casts: {
-    brn_stomp: { whole: true, keys: [[0, 'jumpUp', 0.45], [0.18, 'jumpAir', 0], [0.32, 'jumpLand', 0.1], [0.65, 'jumpLand', 0.26], [1.2, 'jumpLand', 1.1]], sway: (t) => ({ up: 0.6 * Math.sin(PI * Math.min(1, t / 0.32)) }), heat: () => 1.8 },
-    brn_furnace: { keys: [[0, 'roar', 0], [0.25, 'zombieIdle', 0.2], [1.9, 'zombieIdle', 1.3], [2.3, 'idle', 0]], sway: (t) => ({ pitch: -0.2 * Math.min(1, t * 5) * Math.max(0, Math.min(1, (2.2 - t) * 3)), up: Math.sin(t * 50) * 0.006 }), heat: () => 2.8 },
-    brn_overdrive: { whole: true, keys: [[0, 'roar', 0], [0.35, 'roar', 0.5], [0.62, 'scratch', 0.5], [1, 'scratch', 0.55], [1.5, 'zombieIdle', 0]], heat: () => 3 },
-    mech_bran: { whole: true, keys: [[0, 'roar', 0], [0.3, 'scratch', 0.5], [0.75, 'scratch', 0.55], [0.95, 'throw', 0.62], [1.25, 'throw', 0.75], [1.8, 'zombieIdle', 0]], heat: () => 3 },
-    ult: { whole: true, keys: [[0, 'roar', 0], [0.3, 'scratch', 0.5], [0.75, 'scratch', 0.55], [0.95, 'throw', 0.62], [1.25, 'throw', 0.75], [1.8, 'zombieIdle', 0]], heat: () => 3 },
+    // 내려찍기: 뛰지 않는다. 한 발을 높이 들어 몸을 뒤로 실었다가(예비) 온 무게로 내리밟고(0.3초) 주저앉은 채 버틴 뒤 천천히 일어난다
+    brn_stomp: { whole: true, keys: [[0, 'idle', 0], [0.24, 'idle', 0.2], [0.34, 'jumpLand', 0.14], [0.72, 'jumpLand', 0.3], [1.35, 'jumpLand', 1.1]],
+      bend: (t) => { const up = hump(0, 0.2, 0.25, 0.32, t), dn = hump(0.26, 0.33, 0.5, 1.1, t); return { spine_01: [-0.14 * up + 0.1 * dn, 0, -0.1 * up], spine_03: [-0.1 * up + 0.12 * dn, 0, -0.06 * up], neck_01: [0.12 * up - 0.1 * dn, 0, 0], thigh_r: [-1.15 * up, 0, 0.12 * up], calf_r: [1.25 * up, 0, 0], upperarm_r: [-0.5 * up, 0, 0.2 * up], upperarm_l: [-0.3 * up, 0, -0.25 * up] }; },
+      sway: (t) => ({ up: 0.07 * hump(0, 0.2, 0.25, 0.31, t) - 0.06 * hump(0.29, 0.34, 0.4, 0.8, t) + shake(t, 60) * 0.012 * hump(0.3, 0.33, 0.36, 0.6, t), pitch: -0.07 * hump(0, 0.2, 0.25, 0.32, t) + 0.09 * hump(0.28, 0.34, 0.5, 1, t) }), heat: (t) => 1.4 + 1.6 * hump(0.2, 0.32, 0.5, 1.2, t) },
+    // 용광로 분사: 숨을 들이켜듯 젖혔다가 가슴 화덕을 앞으로 내밀고 두 팔을 벌려 버틴다. 뿜는 내내 몸이 떨리고 끝나면 앞으로 축 풀린다
+    brn_furnace: { keys: [[0, 'idle', 0], [0.36, 'idle', 0.3], [1.9, 'idle', 1.8], [2.3, 'idle', 2.2]],
+      bend: (t) => { const back = hump(0, 0.16, 0.2, 0.32, t), on = hump(0.22, 0.38, 1.9, 2.15, t), end = hump(1.9, 2.02, 2.08, 2.3, t); return { spine_01: [-0.2 * back - 0.1 * on + 0.12 * end, 0, 0], spine_02: [-0.16 * back - 0.14 * on + 0.1 * end, 0, 0], spine_03: [-0.1 * back - 0.14 * on, 0, 0], neck_01: [0.2 * back + 0.3 * on, 0, 0], upperarm_r: [0.5 * on, 0, 0.42 * on], upperarm_l: [0.5 * on, 0, -0.42 * on], lowerarm_r: [-0.5 * on, 0, 0], lowerarm_l: [-0.5 * on, 0, 0] }; },
+      sway: (t) => ({ fwd: -0.05 * hump(0.22, 0.34, 1.9, 2.1, t), up: shake(t) * 0.009 * hump(0.25, 0.4, 1.85, 2, t) - 0.03 * hump(0.22, 0.36, 1.9, 2.1, t) }), heat: (t) => 1.4 + 1.8 * hump(0.1, 0.36, 1.9, 2.2, t) },
+    // 과부하 가동: 주저앉아 압력을 올리고(떨림) → 가슴을 펴며 대포를 치켜든다 → 무게를 실어 내려선다
+    brn_overdrive: { whole: true, keys: [[0, 'idle', 0], [0.36, 'jumpLand', 0.2], [0.5, 'jumpLand', 0.22], [0.72, 'scratch', 0.5], [1.05, 'scratch', 0.54], [1.6, 'idle', 0.4]],
+      bend: (t) => { const coil = hump(0, 0.34, 0.5, 0.66, t), open = hump(0.52, 0.74, 1.05, 1.4, t); return { spine_02: [0.14 * coil - 0.18 * open, 0, 0], spine_03: [0.1 * coil - 0.16 * open, 0, 0], neck_01: [0.2 * coil - 0.22 * open, 0, 0], upperarm_l: [-0.9 * open, 0, -0.5 * open], lowerarm_l: [-0.9 * open, 0, 0] }; },
+      sway: (t) => ({ up: shake(t) * 0.01 * hump(0.1, 0.4, 0.5, 0.62, t) + 0.05 * hump(0.5, 0.7, 0.8, 1.1, t) - 0.03 * hump(1.05, 1.2, 1.25, 1.5, t), pitch: -0.08 * hump(0.52, 0.74, 1.05, 1.4, t) }), heat: (t) => 1.4 + 2 * ramp(0, 0.6, t) * ramp(1.6, 1.1, t) },
+    mech_bran: rampage, ult: rampage,
   },
+  // 쓰러짐: 기계가 꺼진다. 한 번 덜컥 멈칫하고 → 화덕 불이 잦아들며 무릎이 꺾여 주저앉고 → 윗몸·고개·팔이 차례로 축 처져 고철 더미로 남는다
+  death: { keys: [[0, 'hit', 0.08], [0.16, 'hit', 0.2], [0.4, 'idle', 0], [0.75, 'kneel', 0.3], [1.15, 'kneel', 0.62], [2.1, 'kneel', 0.72]],
+    bend: (t) => { const jolt = hump(0, 0.08, 0.14, 0.4, t), sag = ramp(0.7, 1.35, t), head = ramp(0.95, 1.5, t), arm = ramp(0.5, 1.2, t), thud = hump(1.1, 1.18, 1.22, 1.5, t); return { spine_01: [-0.1 * jolt + 0.14 * sag + 0.04 * thud, 0, 0.05 * sag], spine_02: [0.2 * sag + 0.05 * thud, 0, 0.06 * sag], spine_03: [-0.08 * jolt + 0.22 * sag, 0.12 * sag, 0.06 * sag], neck_01: [-0.15 * jolt + 0.45 * head, 0, 0.12 * head], upperarm_r: [0.25 * arm, 0, -0.1 * arm], upperarm_l: [0.2 * arm, 0, 0.1 * arm] }; },
+    sway: (t) => ({ up: shake(t, 70) * 0.008 * hump(0, 0.05, 0.3, 0.7, t) - 0.035 * hump(1.08, 1.16, 1.2, 1.45, t), fwd: -0.06 * ramp(0, 0.2, t) }), heat: (t) => 0.1 + 1.6 * ramp(0.7, 0.1, t) + 0.8 * hump(0.25, 0.3, 0.32, 0.42, t) },
 };

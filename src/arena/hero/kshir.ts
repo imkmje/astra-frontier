@@ -40,18 +40,42 @@ export function kshir(f: Forge, m: Mats): void {
   // 다리: 마른 허벅지, 발톱 달린 발
   K.tasset({ ...P, at: [0.0, -0.1], n: 2, len: 0.2, w: 0.055 }); K.cuisse({ ...P, th: 0.018 }); K.knee({ ...P, mat: black, r: 0.05 }); const c = g.at('calf_l'), t = g.at('foot_l'); f.part(spike([[c.x, c.y + 0.01, 0.06], [c.x, c.y + 0.07, 0.1], [c.x, c.y + 0.14, 0.09]], 0.026, 0.6, 8), shell, 'calf_l'); K.greave({ ...P, flare: 0.012 }); f.part(spike([[t.x, 0.14, -0.05], [t.x, 0.15, -0.1], [t.x, 0.2, -0.15]], 0.022, 0.6, 8), black, 'calf_l'); K.boot({ mat: sinew, second: black, sole: black, k: 0.98 }); for (let i = -1; i <= 1; i++) f.part(spike([[t.x + i * 0.032, 0.035, 0.16], [t.x + i * 0.044, 0.045, 0.215], [t.x + i * 0.052, 0.008, 0.28]], 0.0185, 0.8, 9), claw, 'ball_l'); f.mirror(k); void soft; void ramp;
 }
+/** 종 모양 봉우리 (가운데 c · 너비 w) */
+const hump = (c: number, w: number, t: number) => Math.exp(-(((t - c) / w) ** 2));
 export const kshirMoves: Moves = {
   idle: 'zombieIdle', calm: 'zombieIdle', run: 'jog', stride: 2.9, lean: 0.24,
   attacks: [
-    { keys: [[0, 'scratch', 0.3], [0.13, 'scratch', 0.5], [0.28, 'scratch', 0.86], [0.7, 'scratch', 1.4]], hit: 0.22, sway: (t) => ({ fwd: 0.22 * Math.sin(PI * Math.min(1, t / 0.6)) }) },
-    { keys: [[0, 'hook', 0.02], [0.13, 'hook', 0.18], [0.27, 'hook', 0.38], [0.65, 'zombieIdle', 0]], hit: 0.2, sway: (t) => ({ fwd: 0.18 * Math.sin(PI * Math.min(1, t / 0.6)) }) },
+    // 덮치기: 땅에 붙듯 웅크렸다가 튀어 올라 두 발톱을 위에서 아래로 긁어내리고, 낮게 내려앉는다
+    { keys: [[0, 'crouchWalk', 0.25], [0.1, 'scratch', 0.44], [0.19, 'scratch', 0.58], [0.3, 'scratch', 0.84], [0.48, 'scratch', 0.95], [0.74, 'zombieIdle', 0]], hit: 0.22,
+      sway: (t) => ({ fwd: -0.07 * hump(0.04, 0.07, t) + 0.3 * ramp(0.08, 0.24, t) * ramp(0.72, 0.4, t), up: 0.1 * hump(0.16, 0.07, t), pitch: 0.2 * ramp(0.12, 0.26, t) * ramp(0.7, 0.42, t) }),
+      bend: (t) => { const low = ramp(0, 0.08, t) * ramp(0.2, 0.1, t), rake = ramp(0.14, 0.27, t) * ramp(0.7, 0.4, t); return { spine_01: [0.3 * low + 0.16 * rake, 0, 0], spine_03: [0.2 * low + 0.22 * rake, 0, 0], Head: [-0.45 * low - 0.4 * rake, 0, 0], upperarm_l: [-0.9 * hump(0.16, 0.07, t) + 0.3 * rake, 0, 0] }; } },
+    // 옆 할퀴기: 어깨를 뒤로 감았다가 허리를 틀어 낮게 가로로 긁는다
+    { keys: [[0, 'hook', 0.02], [0.13, 'hook', 0.18], [0.27, 'hook', 0.38], [0.65, 'zombieIdle', 0]], hit: 0.2,
+      sway: (t) => ({ fwd: 0.2 * ramp(0.08, 0.22, t) * ramp(0.62, 0.36, t), pitch: 0.14 * ramp(0.02, 0.2, t) * ramp(0.62, 0.36, t) }),
+      bend: (t) => { const wind = hump(0.07, 0.07, t), cut = ramp(0.14, 0.24, t) * ramp(0.62, 0.36, t); return { spine_01: [0.2 * (wind + cut), 0, 0], spine_03: [0.12 * cut, -0.4 * wind + 0.45 * cut, 0], Head: [-0.3 * (wind + cut), 0.3 * wind - 0.3 * cut, 0] }; } },
   ],
   casts: {
-    ksh_rend: { keys: [[0, 'chop', 0.05], [0.2, 'throw', 0.36], [0.38, 'throw', 0.64], [0.6, 'throw', 0.78], [1, 'zombieIdle', 0]], heat: () => 2, sway: (t) => ({ pitch: 0.24 * ramp(0.2, 0.36, t) * ramp(1, 0.65, t) }) },
-    mech_kshir: { whole: true, keys: [[0, 'kneel', 0.1], [0.22, 'kneel', 0.6], [0.5, 'kneel', 0.8], [0.8, 'zombieIdle', 0]], sway: (t) => ({ pitch: 0.34 * ramp(0, 0.2, t) * ramp(0.8, 0.55, t) }), heat: () => 1.6 },
-    ksh_lure: { keys: [[0, 'roar', 0], [0.26, 'roar', 0.3], [0.8, 'roar', 0.55], [1.2, 'zombieIdle', 0]], heat: () => 2.4, sway: (t) => ({ pitch: -0.24 * ramp(0.1, 0.3, t) * ramp(1.1, 0.75, t) }) },
-    ult: { whole: true, keys: [[0, 'kneel', 0.2], [0.28, 'kneel', 0.6], [0.5, 'roar', 0.3], [1.15, 'roar', 0.55], [1.7, 'zombieIdle', 0]], heat: () => 3, sway: (t) => ({ pitch: -0.26 * ramp(0.4, 0.6, t) * ramp(1.6, 1.15, t), up: 0.05 * Math.sin(t * 40) * ramp(0.5, 0.6, t) * ramp(1.2, 1, t) }) },
+    // 땅 가르기: 엎드리듯 두 발톱을 땅에 박고 버티다, 등을 펴며 한 팔을 하늘로 뜯어 올려 땅을 가른다
+    ksh_rend: { whole: true, keys: [[0, 'kneel', 0.12], [0.2, 'kneel', 0.5], [0.3, 'kneel', 0.56], [0.44, 'scratch', 0.5], [0.62, 'scratch', 0.56], [1.05, 'zombieIdle', 0]], heat: (t) => 1 + 1.4 * ramp(0.2, 0.44, t) * ramp(1, 0.6, t),
+      sway: (t) => ({ pitch: 0.2 * ramp(0, 0.2, t) * ramp(0.42, 0.3, t) - 0.12 * ramp(0.32, 0.46, t) * ramp(1, 0.62, t), fwd: 0.16 * ramp(0.3, 0.46, t) * ramp(1, 0.6, t) }),
+      bend: (t) => { const dig = ramp(0, 0.2, t) * ramp(0.42, 0.3, t), rip = ramp(0.3, 0.46, t) * ramp(1, 0.6, t); return { spine_03: [0.14 * dig - 0.22 * rip, 0.3 * rip, 0], Head: [-0.3 * dig - 0.2 * rip, 0, 0], upperarm_l: [0.4 * rip, 0, 0.5 * rip] }; } },
+    // 매복: 낮게 웅크렸다가 머리부터 땅으로 뛰어들어 파고든다
+    mech_kshir: { whole: true, keys: [[0, 'crouchWalk', 0.3], [0.16, 'crouchWalk', 0.42], [0.3, 'roll', 0.2], [0.5, 'roll', 0.42], [0.62, 'kneel', 0.7], [0.85, 'zombieIdle', 0]], heat: () => 1.6,
+      sway: (t) => ({ up: 0.16 * hump(0.27, 0.09, t), fwd: 0.2 * ramp(0.16, 0.4, t) * ramp(0.85, 0.6, t), pitch: 0.3 * ramp(0.24, 0.42, t) * ramp(0.82, 0.6, t) }),
+      bend: (t) => { const low = ramp(0, 0.14, t) * ramp(0.3, 0.18, t); return { spine_01: [0.3 * low, 0, 0], Head: [-0.4 * low, 0, 0] }; } },
+    // 미끼 울음: 숨을 들이켜며 움츠렸다가, 두 팔을 벌리고 목을 젖혀 온몸을 떨며 운다
+    ksh_lure: { keys: [[0, 'zombieIdle', 0], [0.22, 'crouchWalk', 0.3], [0.42, 'roar', 0.35], [0.95, 'roar', 0.8], [1.3, 'zombieIdle', 0]], heat: (t) => 1 + 1.6 * ramp(0.3, 0.45, t),
+      sway: (t) => ({ pitch: 0.16 * hump(0.2, 0.11, t) - 0.22 * ramp(0.3, 0.46, t) * ramp(1.25, 0.95, t), up: 0.012 * Math.sin(t * 60) * ramp(0.42, 0.5, t) * ramp(1, 0.9, t) }),
+      bend: (t) => { const in_ = hump(0.2, 0.11, t), cry = ramp(0.3, 0.46, t) * ramp(1.25, 0.95, t), q = Math.sin(t * 46) * 0.03 * cry; return { spine_01: [0.2 * in_ - 0.1 * cry, 0, 0], spine_03: [0.24 * in_ - 0.26 * cry + q, 0, 0], neck_01: [-0.3 * cry, 0, 0], Head: [0.2 * in_ - 0.45 * cry + q, 0, 0], upperarm_r: [0.25 * cry, 0, -0.7 * cry], upperarm_l: [0.25 * cry, 0, 0.7 * cry], lowerarm_r: [-0.5 * cry, 0, -0.2 * cry], lowerarm_l: [-0.5 * cry, 0, 0.2 * cry] }; } },
+    // 혈흔 추적: 땅에 코를 대듯 엎드려 좌우로 냄새를 훑다가, 몸을 세우며 한 발톱을 치켜들어 먹잇감 쪽으로 내리긋는다
+    ult: { whole: true, keys: [[0, 'crouchWalk', 0.3], [0.3, 'crouchWalk', 0.6], [0.7, 'crouchWalk', 1], [0.92, 'scratch', 0.5], [1.06, 'scratch', 0.54], [1.24, 'scratch', 0.84], [1.42, 'scratch', 0.95], [1.8, 'zombieIdle', 0]], heat: (t) => 1.4 + 1.8 * ramp(0.7, 1, t),
+      sway: (t) => ({ pitch: 0.24 * ramp(0, 0.25, t) * ramp(0.9, 0.7, t) - 0.14 * hump(0.98, 0.1, t) + 0.16 * ramp(1.08, 1.24, t) * ramp(1.75, 1.4, t), fwd: 0.14 * ramp(1.06, 1.24, t) * ramp(1.75, 1.4, t) }),
+      bend: (t) => { const sniff = ramp(0, 0.25, t) * ramp(0.9, 0.7, t), up = hump(0.98, 0.11, t), cut = ramp(1.08, 1.24, t) * ramp(1.75, 1.4, t); return { spine_01: [0.24 * sniff, 0, 0], spine_03: [0.2 * sniff - 0.2 * up + 0.2 * cut, 0.18 * sniff * Math.sin(t * 9), 0], neck_01: [0.1 * sniff, 0.3 * sniff * Math.sin(t * 9 + 0.5), 0], Head: [-0.3 * sniff - 0.3 * up - 0.3 * cut, 0.3 * sniff * Math.sin(t * 9 + 0.9), 0.1 * sniff * Math.sin(t * 18)] }; } },
   },
+  // 쓰러짐: 맞은 쪽으로 몸이 접히며 뒤로 튕겨 나가 등으로 떨어지고, 팔다리가 한두 번 움찔하다 늘어진다
+  death: { keys: [[0, 'hit', 0.08], [0.12, 'knock', 0.06], [0.9, 'knock', 0.83], [2.1, 'knock', 0.83]],
+    bend: (t) => { const a = hump(1.18, 0.07, t), b = hump(1.46, 0.08, t); return { calf_l: [0.35 * a, 0, 0], lowerarm_r: [-0.4 * a - 0.2 * b, 0, 0], calf_r: [0.25 * b, 0, 0], Head: [-0.2 * a, 0, 0.15 * b] }; } },
   clothLooks: [{ color: 0x3a0c28, kind: 'hide', rough: 0.4, freq: 60, bump: 1.6, coat: 0.5, crack: { freq: 7, w: 0.025, color: 0xd02a80, glow: 0.9, spread: 0.3, dark: 0.4 } }],
+
   cloth: [{ bone: 'pelvis', look: 0, len: 0.5, rows: 6, flare: 1.35, stiff: 0.2, wind: 0.5, drop: [0, -1, -0.14], hem: (u) => 0.55 + 0.45 * Math.abs(Math.sin(u * 7.8)), top: [[-0.14, 0.98, -0.06], [-0.085, 0.985, -0.115], [-0.028, 0.985, -0.135], [0.028, 0.985, -0.135], [0.085, 0.985, -0.115], [0.14, 0.98, -0.06]] }],
 };

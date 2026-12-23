@@ -77,7 +77,8 @@ export function velo(f: Forge, m: Mats): void {
   f.part(turn([[0, 0.014], [0.02, 0.014], [0.036, 0.006], [0.044, 0]], 28).rotateX(PI / 2), gold, 'pelvis', [0, 0.965, 0.142]); f.part(ball(0.017), white, 'pelvis', [0, 0.965, 0.152]);
 
   // 대검: 검은 날에 용암 금이 가고 날 끝이 달아 있다
-  const h: [number, number, number] = [-0.826, 1.418, -0.058];
+  // 자루는 손 안에: 팔 길이를 바꾼 몸에서도 손 자리를 따라간다
+  const hr = f.fig.at('hand_r'), h: [number, number, number] = [hr.x - 0.087, hr.y - 0.023, hr.z + 0.007];
   f.part(blade([[0.13, 0.058, 0.014], [0.2, 0.054, 0.013], [0.24, 0.066, 0.013], [0.5, 0.06, 0.012], [0.95, 0.053, 0.01], [1.2, 0.05, 0.009], [1.33, 0.026, 0.006], [1.39, 0.001, 0.001]]), iron, 'hand_r', h);
   for (const s of [1, -1]) f.part(sweep([[s * 0.064, 0, 0.25], [s * 0.06, 0, 0.5], [s * 0.052, 0, 0.95], [s * 0.049, 0, 1.2], [s * 0.02, 0, 1.345]], [[0.0035, 0.0045], [0.0035, 0.0045]], { seg: 24, up: [0, 1, 0] }), fire, 'hand_r', h);
   f.part(sweep([[-0.17, 0, 0.165], [-0.1, 0, 0.118], [0, 0, 0.105], [0.1, 0, 0.118], [0.17, 0, 0.165]], [[0.008, 0.014], [0.017, 0.018], [0.026, 0.024], [0.017, 0.018], [0.008, 0.014]], { seg: 28, up: [0, 1, 0] }), gold, 'hand_r', h);
@@ -96,11 +97,15 @@ export const veloMoves: Moves = {
     { keys: [[0, 'slashB', 0], [0.18, 'slashB', 0.17], [0.32, 'slashB', 0.3], [0.44, 'slashB', 0.5], [0.64, 'slashBr', 0.3], [1, 'slashBr', 0.95]], hit: 0.17, trail: [[0.07, 0.32]] },
     { keys: [[0, 'slashC', 0.32], [0.24, 'slashC', 0.6], [0.38, 'slashC', 0.8], [0.6, 'slashC', 1.1], [1, 'slashC', 1.7]], hit: 0.26, trail: [[0.17, 0.38]], two: 0.9 },
   ],
+  // 쓰러짐: 비틀하다 대검을 짚고 한쪽 무릎을 꿇은 채 고개를 떨군다
+  death: { keys: [[0, 'hit', 0.05], [0.24, 'kneel', 0.3], [0.8, 'kneel', 0.95], [2.1, 'kneel', 1.25]], bend: (t) => ({ spine_02: [0.3 * ramp(0.8, 1.5, t), 0, 0.1 * ramp(0.9, 1.6, t)], neck_01: [0.45 * ramp(0.9, 1.5, t), 0, 0.12 * ramp(1, 1.6, t)] }) },
   casts: {
     vlo_leap: { whole: true, two: 1, trail: [[0.3, 0.6]], heat: (t) => 1 + 2 * Math.exp(-(((t - 0.42) / 0.2) ** 2)), keys: [[0, 'jumpUp', 0.55], [0.14, 'slashC', 0.36], [0.33, 'slashC', 0.54], [0.45, 'slashC', 0.72], [0.8, 'slashC', 0.95], [1.3, 'slashC', 1.75]] },
     vlo_spin: { whole: true, two: 0, trail: [[0.12, 3.05]], heat: () => 1.7, keys: [[0, 'slashB', 0], [0.14, 'slashB', 0.2], [2.9, 'slashB', 0.23], [3.1, 'slashB', 0.4], [3.6, 'slashBr', 0.95]], sway: (t) => ({ yaw: Math.min(t, 3.02) * ramp(0, 0.3, t) * TURN * 1.7 }) },
     vlo_wave: { two: 0.8, trail: [[0.1, 0.36]], heat: (t) => 1 + 1.6 * ramp(0.4, 0.15, t), keys: [[0, 'slashA', 0.02], [0.13, 'slashA', 0.12], [0.27, 'slashA', 0.3], [0.5, 'slashA', 0.43], [0.95, 'slashAr', 0.9]], sway: (t) => ({ fwd: 0.35 * Math.sin(PI * Math.min(1, t / 0.9)) }) },
-    ult: { whole: true, two: 1, trail: [[0.3, 0.5]], heat: (t) => 1 + 3 * ramp(0.35, 0.5, t) * ramp(1.9, 1.3, t), keys: [[0, 'jumpUp', 0.5], [0.28, 'slashC', 0.5], [0.45, 'slashC', 0.72], [1.2, 'slashC', 0.95], [1.7, 'slashC', 1.75]], sway: (t) => ({ up: 0.55 * Math.sin(PI * Math.min(1, t / 0.42)) }) },
+    // 항성 낙인: 대검을 거꾸로 치켜들었다가 한쪽 무릎을 꿇으며 땅에 박고, 쇳물이 퍼지는 동안 눌러 버틴 뒤 일어선다
+    ult: { whole: true, two: 1, trail: [[0.28, 0.5]], heat: (t) => 1 + 3 * ramp(0.35, 0.5, t) * ramp(1.9, 1.3, t), keys: [[0, 'chop', 0], [0.3, 'chop', 0.14], [0.46, 'kneel', 0.62], [1.2, 'kneel', 0.8], [1.7, 'swordIdle', 0]], point: (t) => [ramp(0.12, 0.3, t) * ramp(1.6, 1.25, t), -1.4, 0], sway: (t) => ({ up: 0.1 * ramp(0, 0.28, t) * ramp(0.44, 0.32, t) }),
+      bend: (t) => ({ spine_02: [-0.22 * ramp(0, 0.28, t) * ramp(0.42, 0.3, t) + 0.3 * ramp(0.36, 0.5, t) * ramp(1.5, 1.15, t), 0, 0], neck_01: [0.25 * ramp(0.4, 0.55, t) * ramp(1.4, 1.1, t), 0, 0] }) },
   },
   clothLooks: [{ color: 0x6a1410, kind: 'cloth', rough: 0.85, freq: 150, bump: 1, crack: { freq: 7, w: 0.05, color: 0xff5a14, glow: 2.2, spread: 0.34, dark: 0.3 } }],
   cloth: [

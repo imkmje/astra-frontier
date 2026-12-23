@@ -1,5 +1,6 @@
 /** 외전 「포르타 아스트라: 아레나」 규칙 시험 */
-import { SKILL_SOUND } from '../src/arena/audio';
+import { CUE_SOUND, SKILL_SOUND } from '../src/arena/audio';
+import { BLASTS, FIN, Finale, RINGS, paceOf, ringOf, shakeOf, shardAt } from '../src/arena/finale';
 import { describe, expect, it } from 'vitest';
 import { CLASSES, CLASS_KEYS, CLASS_RULE } from '../src/arena/classes';
 import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type HeroKey } from '../src/arena/heroes';
@@ -468,5 +469,23 @@ describe('아레나', () => {
   it('병과: 모든 영웅에게 있고, 무작위 편은 되도록 병과가 겹치지 않는다', () => {
     for (const k of HERO_KEYS) expect(CLASSES[HEROES[k].cls], k).toBeTruthy(); for (const c of CLASS_KEYS) expect(HERO_KEYS.some((k) => HEROES[k].cls === c), c).toBe(true);
     for (let i = 0; i < 30; i++) { const a = createArena({ hero: HERO_KEYS[i % HERO_KEYS.length], seed: i }); for (const s of ['player', 'enemy']) expect(new Set(a.heroes.filter((h) => h.side === s).map((h) => h.def.cls)).size).toBe(3); }
+  });
+  it('끝나는 연출: 판을 망가뜨리지 않고 숫자가 깨지지 않는다', () => {
+    expect(paceOf(-1)).toBe(1); expect(paceOf(0)).toBe(0); expect(paceOf(FIN.stop + 0.01)).toBeGreaterThan(0); expect(paceOf(9)).toBeCloseTo(0.5); expect(shakeOf(-1)).toBe(0); expect(CUE_SOUND.coreFall).toBeTruthy();
+    for (let t = -0.5; t < 12; t += 0.037) {
+      expect(paceOf(t)).toBeGreaterThanOrEqual(0); expect(paceOf(t)).toBeLessThanOrEqual(1); expect(shakeOf(t)).toBeGreaterThanOrEqual(0); expect(shakeOf(t)).toBeLessThanOrEqual(0.75);
+      for (const at of RINGS) { const q = ringOf(t - at); expect(Number.isFinite(q.r) && Number.isFinite(q.a) && q.r >= 0 && q.r <= 1 && q.a >= 0 && q.a <= 1, `고리 ${t}`).toBe(true); }
+      for (let i = 0; i < 40; i++) { const p = shardAt(i, t); expect(Number.isFinite(p.x + p.y + p.z) && p.y >= 0, `파편 ${i} ${t}`).toBe(true); }
+    }
+    expect(BLASTS[0].at).toBe(0); expect(Math.max(...BLASTS.map((b) => b.at))).toBeLessThan(FIN.result);
+    // 그림을 세웠다 치워도 무대에 남지 않고, 판의 상태는 그대로다
+    for (const [win, lite] of [[true, false], [false, true]] as const) {
+      const a = createArena({ hero: 'velo', seed: 3 }), world = new THREE.Scene(); let puffs = 0; const before = JSON.stringify([a.b.time, a.winner, a.cores.enemy.hp, a.b.units.length]);
+      const f = new Finale({ world, unit: 0.1, heightAt: () => 0, puff: (_k, x, y, z, k) => { puffs++; expect(Number.isFinite(x + y + z + k)).toBe(true); } }, win, a.cores[win ? 'enemy' : 'player'].pos, lite, () => a.heroes.filter((h) => h.side === 'player').map((h) => bodyOf(a, h)!.pos));
+      for (let t = 0; t < 8; t += 1 / 30) f.update(t, 1 / 30);
+      world.updateMatrixWorld(true); world.traverse((o) => { expect(o.matrixWorld.elements.every(Number.isFinite), o.type).toBe(true); const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) expect(m.opacity >= 0 && m.opacity <= 1).toBe(true); });
+      expect(puffs).toBeGreaterThan(20); expect(world.children.length).toBe(2); f.dispose(); expect(world.children.length).toBe(0);
+      expect(JSON.stringify([a.b.time, a.winner, a.cores.enemy.hp, a.b.units.length])).toBe(before);
+    }
   });
 });

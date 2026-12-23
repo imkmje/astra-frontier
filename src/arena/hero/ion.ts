@@ -44,8 +44,12 @@ export const ionMoves: Moves = {
     { keys: [[0, 'hook', 0.02], [0.12, 'hook', 0.2], [0.24, 'hook', 0.36], [0.6, 'hookr', 0.55]], hit: 0.12, trail: [[0.05, 0.26]] },
     { keys: [[0, 'slashB', 0], [0.12, 'slashB', 0.18], [0.22, 'slashB', 0.32], [0.34, 'slashB', 0.5], [0.62, 'slashBr', 0.8]], hit: 0.11, trail: [[0.05, 0.24]] },
   ],
+  // 쓰러짐: 가벼운 몸이 맞은 힘에 반 바퀴 돌며 빠르게 쓰러진다
+  death: { keys: [[0, 'death', 0.2], [1.2, 'death', 2.4], [2.1, 'death', 2.4]], sway: (t) => ({ yaw: 3.4 * ramp(0, 0.7, t) }) },
   casts: {
-    ion_slash: { keys: [[0, 'slashB', 0.02], [0.1, 'slashB', 0.12], [0.2, 'slashB', 0.32], [0.42, 'slashB', 0.5], [0.8, 'slashBr', 0.9]], trail: [[0.08, 0.3]], sway: (t) => ({ fwd: 0.5 * Math.sin(PI * Math.min(1, t / 0.75)) }), heat: () => 2 },
+    // 위상 베기: 몸을 틀어 칼을 머리 위로 감았다가 한 발 내디디며 비스듬히 내리그어 공간을 가른다
+    ion_slash: { keys: [[0, 'chop', 0.02], [0.1, 'chop', 0.14], [0.2, 'chop', 0.34], [0.42, 'chop', 0.46], [0.8, 'swordIdle', 0]], trail: [[0.08, 0.32]], sway: (t) => ({ fwd: 0.5 * Math.sin(PI * Math.min(1, t / 0.75)), pitch: 0.14 * ramp(0.1, 0.22, t) * ramp(0.75, 0.42, t) }), heat: () => 2,
+      bend: (t) => ({ spine_02: [0, 0.35 * ramp(0, 0.1, t) * ramp(0.2, 0.1, t) - 0.3 * ramp(0.12, 0.22, t) * ramp(0.7, 0.4, t), 0], upperarm_l: [0.5 * ramp(0.1, 0.22, t) * ramp(0.7, 0.4, t), 0, 0.4 * ramp(0.1, 0.22, t) * ramp(0.7, 0.4, t)] }) },
     mech_ion: { whole: true, keys: [[0, 'swordDash', 0.25], [0.35, 'swordDash', 0.42], [0.5, 'swordDash', 0.62], [0.68, 'swordDash', 0.9], [1.05, 'swordDash', 1.5]], trail: [[0, 0.62]], heat: () => 2.6 },
     ion_mark: { keys: [[0, 'spellIn', 0.1], [0.2, 'spellShoot', 0], [0.34, 'kneel', 0.7], [0.7, 'kneel', 0.8], [1.1, 'swordIdle', 0]], heat: () => 2 },
     ult: { whole: true, keys: [[0, 'swordDash', 0.1], [0.2, 'swordDash', 0.45], [2.8, 'swordDash', 0.6], [3.0, 'jumpLand', 0.1], [3.3, 'jumpLand', 0.3], [3.75, 'jumpLand', 1.1]], sway: (t) => ({ yaw: t < 2.9 ? t * 15 : 0 }), trail: [[0.1, 3]], heat: () => 3 },

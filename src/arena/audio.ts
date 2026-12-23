@@ -6,7 +6,7 @@
 import { sfx, type Custom, type Listener } from '../audio/sfx';
 import type { Vec2 } from '../engine/types';
 
-export type CueId = 'gold' | 'kill' | 'first' | 'allyKill' | 'allyDown' | 'myDeath' | 'respawn' | 'recall' | 'recallDone' | 'aimed' | 'lowHp' | 'giant' | 'giantWin' | 'giantLose' | 'uppercut' | 'artHit' | 'artGraze' | 'artHurt' | 'artReady' | 'siege' | 'levelUp' | 'towerShot' | 'coreShot';
+export type CueId = 'gold' | 'kill' | 'first' | 'allyKill' | 'allyDown' | 'myDeath' | 'respawn' | 'recall' | 'recallDone' | 'aimed' | 'lowHp' | 'giant' | 'giantWin' | 'giantLose' | 'uppercut' | 'artHit' | 'artGraze' | 'artHurt' | 'artReady' | 'siege' | 'levelUp' | 'towerShot' | 'coreShot' | 'coreFall';
 export interface Cue { id: CueId | `s:${string}`; pos?: Vec2; /** 내 영웅의 소리: 더 또렷하게 */ mine?: boolean }
 export function cue(a: { cues: Cue[] }, id: Cue['id'], pos?: Vec2, mine?: boolean): void { if (a.cues.length < 32) a.cues.push({ id, pos: pos && { ...pos }, mine }); }
 
@@ -124,6 +124,8 @@ export const CUE_SOUND: Record<CueId, Def> = {
   aimed: S((k, t, v) => { k.tone('square', 740, 740, t, 0.09, 0.05 * v); k.tone('square', 740, 740, t + 0.14, 0.09, 0.05 * v); k.tone('sine', 370, 370, t, 0.26, 0.14 * v); }, 0.1, 3),
   towerShot: S((k, t, v, f) => { k.tone('sine', 420, 120, t, 0.2, 0.2 * v); k.hiss('bandpass', 1800, 500, t, 0.22, 0.14 * v, 1.2); f('toss', t, 0.25 * v, 0.9); }, 0.3, 0.15),
   coreShot: S((k, t, v, f) => { k.tone('sine', 190, 52, t, 0.45, 0.42 * v); k.hiss('lowpass', 2600, 300, t, 0.5, 0.24 * v); f('flame', t, 0.45 * v, 0.7); f('boomSmall', t, 0.3 * v, 0.75); }, 0.5, 0.2),
+  /* 본진이 무너진다: 큰 폭발 → 잇따르는 폭발(finale.ts BLASTS 와 같은 때) → 마지막 땅울림과 쏟아지는 돌 */
+  coreFall: S((k, t, v, f) => { f('boomBig', t, 0.95 * v, 0.7); f('hitStone', t + 0.02, 0.5 * v, 0.5); k.tone('sine', 92, 24, t, 1.6, 0.8 * v); k.hiss('lowpass', 2600, 120, t, 1.3, 0.4 * v); for (const [d, r] of [[0.3, 1.05], [0.55, 0.85], [0.85, 1.15], [1.15, 0.9]] as const) { f('boomSmall', t + d, 0.5 * v, r); k.tone('sine', 120, 40, t + d, 0.3, 0.3 * v); } f('boomBig', t + 1.5, 0.85 * v, 0.55); k.tone('sine', 60, 20, t + 1.5, 2.2, 0.8 * v); k.hiss('bandpass', 700, 160, t + 1.55, 1.8, 0.26 * v, 0.8); for (let i = 0; i < 5; i++) f('dieStone', t + 1.7 + i * 0.17, 0.26 * v, 0.6 + (i % 3) * 0.12); }, 0.75, 5),
   lowHp: S((k, t, v) => { k.tone('sine', 82, 42, t, 0.16, 0.5 * v); k.tone('sine', 76, 40, t + 0.17, 0.18, 0.36 * v); k.tone('triangle', 164, 90, t, 0.1, 0.1 * v); }, 0.1, 0.9),
   giant: S((k, t, v, f) => { f('dieBeast', t, 0.7 * v, 0.5); k.tone('sawtooth', 78, 52, t, 1.1, 0.12 * v, undefined, 0.15); f('drum', t, 0.6 * v, 0.7); }, 0.7, 2),
   giantWin: S((k, t, v, f) => { f('drum', t, 0.6 * v, 0.8); k.arp('triangle', [330, 440, 554, 659], t, 0.1, 0.5, 0.14 * v); }, 0.5, 1),

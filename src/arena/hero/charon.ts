@@ -48,10 +48,16 @@ export const charonMoves: Moves = {
     // 넋 가르기: 손날을 머리 위로 치켜들었다가 비스듬히 내리긋는다
     { keys: [[0, 'zombieIdle', 0.4], [0.24, 'chop', 0], [0.34, 'chop', 0.15], [0.5, 'chop', 0.3], [0.64, 'chop', 0.42], [1, 'zombieIdle', 0.8]], hit: 0.34, heat: (t) => 1 + 1.6 * ramp(0.1, 0.34, t) * ramp(0.8, 0.45, t), sway: (t) => ({ up: 0.05 * ramp(0, 0.22, t) * ramp(0.36, 0.26, t), pitch: -0.07 * ramp(0, 0.2, t) * ramp(0.34, 0.24, t) + 0.12 * ramp(0.26, 0.38, t) * ramp(0.95, 0.5, t), fwd: 0.1 * ramp(0.24, 0.38, t) * ramp(0.95, 0.55, t) }) },
   ],
+  // 쓰러짐: 두 팔을 벌려 하늘을 올려다보다 넋이 빠지듯 뒤로 무너진다
+  death: { keys: [[0, 'scratch', 0.4], [0.55, 'scratch', 0.56], [1.05, 'death', 1.1], [1.8, 'death', 2.4], [2.1, 'death', 2.4]] },
   casts: {
     cha_toll: { keys: [[0, 'chop', 0], [0.24, 'throw', 0.38], [0.38, 'throw', 0.62], [0.7, 'throw', 0.75], [1.15, 'zombieIdle', 0]], heat: (t) => 1 + 2 * ramp(0.1, 0.38, t) * ramp(1.1, 0.7, t) },
-    cha_chains: { keys: [[0, 'spellIn', 0.2], [0.16, 'spellShoot', 0.1], [0.36, 'hook', 0.05], [0.72, 'scratch', 0.5], [1.15, 'zombieIdle', 0]], heat: () => 1.8 },
-    cha_ashfall: { keys: [[0, 'scratch', 0.2], [0.3, 'scratch', 0.5], [0.85, 'scratch', 0.56], [1.25, 'zombieIdle', 0]], heat: () => 2, sway: (t) => ({ pitch: -0.25 * ramp(0.1, 0.35, t) * ramp(1.2, 0.85, t) }) },
+    // 넋 사슬: 손을 뻗어 사슬을 걸고, 움켜쥔 채 몸을 틀어 가슴께로 당겨 조인다
+    cha_chains: { keys: [[0, 'spellIn', 0.2], [0.16, 'spellShoot', 0.1], [0.36, 'spellShoot', 0.3], [0.56, 'hook', 0.05], [0.8, 'hook', 0.09], [1.15, 'zombieIdle', 0]], heat: () => 1.8, sway: (t) => ({ fwd: 0.12 * ramp(0, 0.2, t) * ramp(0.56, 0.36, t) - 0.14 * ramp(0.4, 0.58, t) * ramp(1.1, 0.8, t) }),
+      bend: (t) => ({ spine_02: [0.16 * ramp(0, 0.2, t) * ramp(0.5, 0.34, t) - 0.14 * ramp(0.4, 0.6, t), 0.32 * ramp(0.38, 0.6, t), 0], Head: [0, -0.2 * ramp(0.4, 0.6, t), 0] }) },
+    // 잿비: 두 팔을 하늘로 치켜올려 재를 부르고, 내리누르듯 떨어뜨린다
+    cha_ashfall: { keys: [[0, 'zombieIdle', 0.2], [0.3, 'roar', 0.1], [0.62, 'roar', 0.18], [0.85, 'roar', 0.5], [1.25, 'zombieIdle', 0]], heat: () => 2, sway: (t) => ({ up: 0.06 * ramp(0.05, 0.3, t) * ramp(0.8, 0.6, t), pitch: -0.14 * ramp(0.05, 0.3, t) * ramp(0.78, 0.6, t) }),
+      bend: (t) => { const up = ramp(0.02, 0.3, t) * ramp(0.86, 0.6, t); return { upperarm_l: [-2.3 * up, 0, 0.35 * up], upperarm_r: [-2.3 * up, 0, -0.35 * up], Head: [-0.3 * up, 0, 0] }; } },
     ult: { whole: true, heat: (t) => 1 + 3 * ramp(0.4, 1, t) * ramp(2.1, 1.7, t), keys: [[0, 'kneel', 0], [0.5, 'kneel', 0.75], [0.8, 'kneel', 1], [1.15, 'scratch', 0.5], [1.7, 'scratch', 0.56], [2.2, 'zombieIdle', 0]], sway: (t) => ({ up: 0.25 * ramp(0.9, 1.2, t) * ramp(2.1, 1.7, t), pitch: -0.25 * ramp(0.9, 1.2, t) * ramp(2.1, 1.7, t) }) },
   },
   clothLooks: [{ color: 0x3a3048, kind: 'cloth', rough: 0.95, freq: 120, bump: 1.4, crack: { freq: 6, w: 0.04, color: 0x8a4cff, glow: 1.6, spread: 0.4, dark: 0.3 } }],

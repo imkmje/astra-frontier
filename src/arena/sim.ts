@@ -32,7 +32,7 @@ const TOWER = { hp: 2100, atk: 125, cd: 0.95, range: 255, body: 26 };
 /** 바깥, 안쪽, 본진 앞 */
 export const TOWERS = [TOWER, { ...TOWER, hp: 2310, atk: 131 }, { ...TOWER, hp: 2730, atk: 150, range: 275, body: 32 }];
 /** 본진도 싸운다: 포탑보다 멀리, 터지는 불덩이로 */
-export const CORE = { hp: 3800, atk: 140, cd: 1.15, range: 330 };
+export const CORE = { hp: 6200, atk: 140, cd: 1.15, range: 330 };
 /** 불덩이가 터지는 넓이 */
 export const CORE_SPLASH = 80;
 

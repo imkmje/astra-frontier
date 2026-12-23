@@ -66,8 +66,8 @@ export const ARENA_MISSION: MissionDef = {
     width: MAP_W, height: MAP_H,
     terrain: { contourSeed: 77, biome: 'steppe', blockers: [...HALF, ...HALF.map(mirror)] },
     points: [
-      { id: 'coreBlue', kind: 'playerBase', pos: CORE_POS.player, radius: CORE_RADIUS, label: BASE_NAME.player, hp: 3800, bare: true },
-      { id: 'coreRed', kind: 'core', pos: CORE_POS.enemy, radius: CORE_RADIUS, label: BASE_NAME.enemy, hp: 3800, bare: true },
+      { id: 'coreBlue', kind: 'playerBase', pos: CORE_POS.player, radius: CORE_RADIUS, label: BASE_NAME.player, hp: 6200, bare: true },
+      { id: 'coreRed', kind: 'core', pos: CORE_POS.enemy, radius: CORE_RADIUS, label: BASE_NAME.enemy, hp: 6200, bare: true },
     ],
     paths: [],
   },

@@ -10,6 +10,7 @@ import { Citadel } from './citadel';
 import { Props } from './props';
 import { Scenery } from './scenery';
 import { HomeFx } from './hero/home';
+import { Finale, paceOf, shakeOf } from './finale';
 import { FogOfWar } from './fog';
 import { Grass } from './grass';
 import { ARENA_MISSION, BASE_BREAKS, BUSHES, CAMPS, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
@@ -69,6 +70,7 @@ export class ArenaView {
   /** 전장의 안개 */ readonly fog = new FogOfWar();
   private hud = 0;
   private endAt = -1;
+  /** 판이 끝날 때의 전장 연출 */ private fin: Finale | null = null;
 
   constructor(public a: ArenaState, private canvas: HTMLCanvasElement) {
     this.top = canvas.getContext('2d')!;
@@ -120,7 +122,7 @@ export class ArenaView {
     this.raf = requestAnimationFrame(frame);
   }
 
-  stop(): void { cancelAnimationFrame(this.raf); this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
+  stop(): void { cancelAnimationFrame(this.raf); this.fin?.dispose(); this.fin = null; this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }
 
   resize(): void {
@@ -263,11 +265,15 @@ export class ArenaView {
     this.real += dt;
     if (!this.paused) {
       if (!me.ai) { const s = this.steer(); me.move = s.move; me.attack = s.attack; } this.track();
-      this.acc += dt * (a.winner ? 0.5 : 1);
+      this.acc += dt * (a.winner ? paceOf(this.endedFor) : 1); // 본진이 무너지면 잠깐 멈췄다가 느리게
       let n = 0;
       while (this.acc >= STEP && n < 4) { this.keep(); stepArena(a); this.acc -= STEP; n++; }
       if (n === 4) this.acc = 0;
-      if (a.winner && this.endAt < 0) { this.endAt = this.real; sfx.stopMusic(); sfx.jingle(a.winner === 'player'); }
+      if (a.winner && this.endAt < 0) {
+        this.endAt = this.real; sfx.stopMusic(); sfx.jingle(a.winner === 'player'); cue(a, 'coreFall', undefined, true);
+        if (this.b3d) this.fin = new Finale(this.b3d, a.winner === 'player', a.cores[a.winner === 'player' ? 'enemy' : 'player'].pos, loadGfx() === 'saver', () => a.heroes.filter((h) => h.side === 'player').map((h) => bodyOf(a, h)?.pos).filter((p): p is Vec2 => !!p));
+      }
+      this.fin?.update(this.endedFor, dt);
       const back = this.glide(); this.follow(1 - Math.exp(-dt * 7), dt); back();
     }
     if (b.sounds.length) { const ev = b.sounds; b.sounds = []; sfx.playEvents(ev, { x: this.cam.x, y: this.cam.y, halfWidth: this.vp.width / 2 / (this.cam.zoom * this.mag) }); }
@@ -280,7 +286,7 @@ export class ArenaView {
     // 어느 편이든 안쪽 포탑이 무너지면 음악을 조금 당긴다
     sfx.setTempo(towersLeft(a, 'player') === 0 || towersLeft(a, 'enemy') === 0 ? 1.08 : 1);
     // 여럿이 한꺼번에 터뜨리는 판이라 원작보다 화면 흔들림을 줄인다
-    this.shook = b.shake; b.shake *= 0.35;
+    this.shook = b.shake; b.shake = b.shake * 0.35 + (this.fin ? shakeOf(this.endedFor) : 0);
     if (!this.paused) this.moveWorks(dt);
     this.fog.update(a, dt);
     const back = this.glide();

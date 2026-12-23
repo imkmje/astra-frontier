@@ -29,7 +29,7 @@ export function zarkan(f: Forge, m: Mats): void {
   K.tasset({ ...P, at: [-0.01, -0.12], n: 2, len: 0.2, w: 0.066 }); K.cuisse({ ...P, th: 0.022, gap: 0.01 }); K.knee({ mat: horn, r: 0.064 }); const c = g.at('calf_l'); f.part(spike([[c.x, c.y + 0.01, 0.08], [c.x, c.y + 0.05, 0.135], [c.x, c.y + 0.12, 0.145]], 0.034, 0.7, 10), horn, 'calf_l'); K.greave({ ...P, th: 0.024, flare: 0.03, grooves: [{ line: [[0, 0.09], [0, 0.34]], w: 0.005, d: 0.01, mat: red }] }); K.boot({ mat: shell, second: horn, sole: deep, k: 1.2 }); for (let i = -1; i <= 1; i++) f.part(spike([[c.x + i * 0.034, 0.035, 0.16], [c.x + i * 0.04, 0.042, 0.215], [c.x + i * 0.042, 0.014, 0.255]], 0.02, 0.9, 6), horn, 'ball_l'); f.mirror(k); void skin;
 }
 export const zarkanMoves: Moves = {
-  idle: 'jab', calm: 'idle', run: 'jog', stride: 3, lean: -0.02,
+  idle: 'jab', calm: 'idle', run: 'walk', stride: 2.3, heft: 1, lean: 0.03,
   blade: [{ bone: 'hand_r', a: [-0.84, 1.36, 0], b: [-0.93, 1.52, 0], color: 0xff3a24 }, { bone: 'hand_l', a: [0.84, 1.36, 0], b: [0.93, 1.52, 0], color: 0xff3a24 }],
   attacks: [
     { keys: [[0, 'jab', 0.02], [0.1, 'jab', 0.16], [0.2, 'jab', 0.3], [0.5, 'jab', 0.8]], hit: 0.11, trail: [[0.03, 0.22]] },
@@ -37,11 +37,17 @@ export const zarkanMoves: Moves = {
     { keys: [[0, 'jab', 0.02], [0.1, 'jab', 0.16], [0.2, 'jab', 0.3], [0.5, 'jab', 0.8]], hit: 0.11, trail: [[0.03, 0.22]] },
     { keys: [[0, 'hook', 0.04], [0.14, 'hook', 0.18], [0.28, 'hook', 0.36], [0.7, 'hookr', 0.55]], hit: 0.16, trail: [[0.04, 0.32]], sway: (t) => ({ up: 0.18 * Math.sin(PI * Math.min(1, Math.max(0, t - 0.08) / 0.4)) }), heat: () => 1.8 },
   ],
+  // 쓰러짐: 울부짖다 무릎이 꺾이고, 버티던 큰 몸이 앞으로 엎어진다
+  death: { keys: [[0, 'roar', 0.15], [0.35, 'kneel', 0.5], [0.85, 'kneel', 1], [1.4, 'swim', 0.3], [2.1, 'swim', 0.3]], sway: (t) => ({ up: -0.7 * ramp(0.9, 1.4, t), fwd: 0.3 * ramp(0.9, 1.4, t) }) },
   casts: {
-    zrk_palm: { keys: [[0, 'hook', 0.02], [0.14, 'hook', 0.12], [0.22, 'cross', 0.36], [0.5, 'cross', 0.44], [0.9, 'cross', 1]], trail: [[0.12, 0.3]], sway: (t) => ({ fwd: 0.4 * Math.sin(PI * Math.min(1, t / 0.85)) }), heat: () => 2 },
+    // 장풍: 허리를 틀어 두 손을 옆구리에 모았다가 온몸을 풀며 두 손바닥을 앞으로 내지른다
+    zrk_palm: { keys: [[0, 'hook', 0.02], [0.14, 'hook', 0.12], [0.22, 'cross', 0.36], [0.5, 'cross', 0.44], [0.9, 'cross', 1]], trail: [[0.12, 0.3]], sway: (t) => ({ fwd: 0.4 * Math.sin(PI * Math.min(1, t / 0.85)) }), heat: () => 2 ,
+      bend: (t) => { const w = ramp(0, 0.12, t) * ramp(0.24, 0.15, t), h = ramp(0.15, 0.24, t) * ramp(0.85, 0.5, t); return { spine_01: [0.12 * w + 0.1 * h, 0.4 * w - 0.2 * h, 0], upperarm_l: [-1.05 * h, 0, -0.25 * h], lowerarm_l: [-0.5 * h, 0, 0] }; } },
     zrk_stomp: { whole: true, keys: [[0, 'jumpUp', 0.55], [0.3, 'hook', 0.3], [0.44, 'throw', 0.35], [0.6, 'throw', 0.62], [0.8, 'throw', 0.75], [1.2, 'throw', 1.3]], sway: (t) => ({ yaw: PI * 2 * ramp(0.3, 0.56, t) }), heat: () => 1.7 },
     zrk_boil: { whole: true, keys: [[0, 'roar', 0], [0.24, 'roar', 0.5], [0.42, 'scratch', 0.44], [0.85, 'scratch', 0.5], [1.2, 'jab', 0]], sway: (t) => ({ pitch: -0.3 * ramp(0.28, 0.42, t) * ramp(1.15, 0.85, t), up: t > 0.3 && t < 0.9 ? Math.sin(t * 50) * 0.012 : 0 }), heat: (t) => 1 + 4 * ramp(0.2, 0.45, t) * ramp(1.3, 0.9, t) },
-    ult: { whole: true, keys: [[0, 'hook', 0], [0.3, 'hook', 0.09], [0.84, 'hook', 0.11], [0.94, 'cross', 0.38], [1.35, 'cross', 0.44], [1.8, 'cross', 1]], trail: [[0.84, 1.1]], sway: (t) => ({ up: t < 0.9 ? Math.sin(t * 46) * 0.012 * t : 0, fwd: t > 0.86 ? 0.7 * Math.sin(PI * Math.min(1, (t - 0.86) / 0.9)) : -0.2 * ramp(0, 0.3, t), pitch: 0.12 * ramp(0.86, 0.95, t) * ramp(1.8, 1.4, t) }), heat: (t) => 1 + 5 * ramp(0, 0.9, t) * ramp(1.8, 1.2, t) },
+    // 대맥동: 낮게 웅크려 주먹을 허리 뒤로 끝까지 당기고 떨다가, 허리를 풀며 온몸을 실어 꽂는다
+    ult: { whole: true, keys: [[0, 'hook', 0], [0.3, 'hook', 0.09], [0.84, 'hook', 0.11], [0.94, 'cross', 0.38], [1.35, 'cross', 0.44], [1.8, 'cross', 1]], trail: [[0.84, 1.1]], sway: (t) => ({ up: t < 0.9 ? Math.sin(t * 46) * 0.012 * t : 0, fwd: t > 0.86 ? 0.7 * Math.sin(PI * Math.min(1, (t - 0.86) / 0.9)) : -0.2 * ramp(0, 0.3, t), pitch: 0.12 * ramp(0.86, 0.95, t) * ramp(1.8, 1.4, t) }), heat: (t) => 1 + 5 * ramp(0, 0.9, t) * ramp(1.8, 1.2, t) ,
+      bend: (t) => { const c = ramp(0.05, 0.4, t) * ramp(0.95, 0.86, t), h = ramp(0.86, 0.96, t) * ramp(1.7, 1.3, t); return { spine_01: [0.2 * c + 0.16 * h, 0.45 * c - 0.38 * h, 0], Head: [-0.12 * c, -0.3 * c + 0.2 * h, 0] }; } },
   },
   clothLooks: [{ color: 0x2a0d10, kind: 'hide', rough: 0.8, freq: 50, bump: 1.6, crack: { freq: 6, w: 0.03, color: 0xff2414, glow: 1.6, spread: 0.3, dark: 0.4 } }],
   cloth: [{ bone: 'pelvis', look: 0, len: 0.62, rows: 7, flare: 1.4, stiff: 0.14, wind: 0.7, drop: [0, -1, -0.06], hem: (u) => 0.7 + 0.3 * Math.abs(Math.sin(u * 9.4)), top: [[-0.14, 0.95, -0.1], [-0.084, 0.955, -0.145], [-0.028, 0.955, -0.16], [0.028, 0.955, -0.16], [0.084, 0.955, -0.145], [0.14, 0.95, -0.1]] }, { bone: 'pelvis', look: 0, len: 0.46, rows: 5, flare: 1.1, stiff: 0.25, wind: 0.5, drop: [0, -1, 0.05], hem: (u) => 1 - 0.35 * Math.abs(u - 0.5) * 2, top: [[-0.07, 0.93, 0.13], [-0.023, 0.925, 0.145], [0.023, 0.925, 0.145], [0.07, 0.93, 0.13]] }],

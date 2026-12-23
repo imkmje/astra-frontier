@@ -32,16 +32,38 @@ export function exma(f: Forge, m: Mats): void {
   f.part(blade([[1, 0.018, 0.014], [1.08, 0.055, 0.016], [1.16, 0.05, 0.015], [1.45, 0.036, 0.01], [1.62, 0.001, 0.001]], 0.3), mirror, 'hand_r', h); for (const s of [1, -1]) { f.part(sweep([[s * 0.056, 0, 1.085], [s * 0.048, 0, 1.25], [s * 0.034, 0, 1.46], [0, 0, 1.625]], [[0.003, 0.005], [0.003, 0.004]], { seg: 14, up: [0, 1, 0] }), hot, 'hand_r', h); f.part(spike([[s * 0.012, 0, 0.98], [s * 0.085, 0, 1.0], [s * 0.125, 0, 1.09], [s * 0.1, 0, 1.18]], 0.014, 0.7, 12), gold, 'hand_r', h); } f.part(ball(0.022, 0.022, 0.03, 12), hot, 'hand_r', [h[0], h[1], h[2] + 1.02]); void ramp;
 }
 const G: [number, number, number] = [-0.826, 1.418, -0.058];
+type P3 = [number, number, number];
+const hump = (a: number, b: number, c: number, d: number, t: number) => ramp(a, b, t) * ramp(d, c, t);
+/** 제네시스의 박: 0.6초마다 빛기둥이 내린다 */
+const beat = (t: number) => { const u = ((t / 0.6) % 1 + 1) % 1; return t < 0.5 ? 0 : Math.exp(-u * 5) * Math.min(1, u / 0.06); };
+/** 날개(어깨뼈에 달렸다)만 움직이고 팔은 제자리에: up 치켜듦(+) · 처짐(-), fwd 앞으로 감쌈(+) · 뒤로 젖힘(-) */
+const wings = (up: number, fwd: number): Record<string, P3> => ({ clavicle_l: [0, -fwd, up], upperarm_l: [0, fwd, -up], clavicle_r: [0, fwd, -up], upperarm_r: [0, -fwd, up] });
 export const exmaMoves: Moves = {
   idle: 'swordIdle', calm: 'idle', run: 'idle', stride: 9, lean: 0.4, hover: 0.22, wing: 0.3, grip: { at: [G[0], G[1], G[2] + 0.38], k: 0.8 }, point: { idle: [0.95, 0.9, 0.3], run: [0.95, 0.12, 0.35] },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 1.02], b: [G[0], G[1], G[2] + 1.61], color: 0x7fc4ff }],
   attacks: thrust(1),
   casts: {
-    exm_verdict: { two: 0, keys: [[0, 'chop', 0], [0.2, 'throw', 0.36], [0.42, 'throw', 0.6], [0.65, 'throw', 0.7], [1.1, 'swordIdle', 0]], point: (t) => [1, t < 0.24 ? 1.45 : -0.2, 0], heat: () => 2.2 },
-    exm_sanctum: { whole: true, two: 0.7, keys: [[0, 'kneel', 0], [0.4, 'kneel', 0.65], [0.95, 'kneel', 0.85], [1.4, 'swordIdle', 0]], point: () => [1, 1.5, 0], heat: () => 2.4 },
-    mech_exmachina: { whole: true, two: 0.6, keys: [[0, 'jumpUp', 0.5], [0.3, 'jumpAir', 0], [0.5, 'jumpLand', 0.1], [0.85, 'jumpLand', 0.3], [1.35, 'jumpLand', 1.1]], point: (t) => [1, t < 0.3 ? 0.8 : -1.3, 0], trail: [[0.2, 0.6]], heat: () => 2.4, sway: (t) => ({ up: -0.2 * ramp(0.4, 0.5, t) * ramp(1.3, 1, t) }) },
-    ult: { whole: true, two: 0, keys: [[0, 'jumpUp', 0.5], [0.5, 'spellIdle', 0], [3.3, 'spellIdle', 2], [3.8, 'swordIdle', 0]], point: () => [1, 1.4, 0], heat: () => 3, sway: (t) => ({ up: 0.7 * ramp(0, 0.6, t) * ramp(3.8, 3.3, t), pitch: -0.18 * ramp(0.2, 0.7, t) * ramp(3.7, 3.2, t) }) },
+    // 판결: 창을 하늘로 치켜들며 날개를 펴고 몸을 젖혔다가(예비) 고른 자리를 창끝으로 내리가리킨다(0.4초쯤 빛의 칼이 떨어진다). 가리킨 채 버틴 뒤 거둔다
+    exm_verdict: { two: 0, keys: [[0, 'swordIdle', 0], [0.2, 'chop', 0.02], [0.3, 'chop', 0.08], [0.42, 'chop', 0.36], [0.74, 'chop', 0.42], [1.15, 'swordIdle', 0.6]], point: (t) => [1, t < 0.32 ? 1.45 : -0.3, 0], heat: (t) => 1.4 + 1.4 * hump(0.05, 0.3, 0.6, 1.1, t), trail: [[0.3, 0.46]],
+      bend: (t) => { const up = hump(0, 0.22, 0.3, 0.4, t), dn = hump(0.32, 0.42, 0.74, 1.05, t); return { spine_02: [-0.14 * up + 0.16 * dn, 0.2 * up - 0.16 * dn, 0], spine_03: [-0.12 * up + 0.12 * dn, 0.14 * up - 0.12 * dn, 0], neck_01: [-0.2 * up + 0.1 * dn, -0.3 * up + 0.2 * dn, 0], ...wings(0.5 * up - 0.3 * dn, 0.3 * dn), upperarm_l: [0.3 * up, 0, 0.35 * up - 0.3 * dn - (0.5 * up - 0.3 * dn)] }; },
+      sway: (t) => ({ up: 0.14 * hump(0, 0.26, 0.32, 0.5, t) - 0.05 * hump(0.36, 0.44, 0.5, 0.9, t), pitch: -0.1 * hump(0, 0.22, 0.3, 0.4, t) + 0.12 * hump(0.32, 0.42, 0.7, 1.05, t), fwd: 0.08 * hump(0.32, 0.42, 0.7, 1.05, t) }) },
+    // 성역: 내려앉아 창을 땅에 꽂고 고개를 숙이면 날개가 앞으로 감싸듯 모였다가, 빛이 퍼질 때 활짝 펴진다
+    exm_sanctum: { whole: true, two: 0.7, keys: [[0, 'swordIdle', 0], [0.36, 'kneel', 0.6], [0.95, 'kneel', 0.8], [1.45, 'swordIdle', 0.4]], point: () => [1, 1.5, 0], heat: (t) => 1.4 + 1.6 * hump(0.2, 0.45, 0.9, 1.4, t),
+      bend: (t) => { const fold = hump(0.05, 0.34, 0.42, 0.6, t), open = hump(0.42, 0.62, 0.95, 1.4, t); return { neck_01: [0.3 * fold - 0.22 * open, 0, 0], spine_03: [0.1 * fold - 0.14 * open, 0, 0], ...wings(-0.25 * fold + 0.5 * open, 0.7 * fold - 0.1 * open) }; },
+      sway: (t) => ({ up: -0.2 * hump(0, 0.3, 0.95, 1.4, t) + 0.04 * hump(0.42, 0.6, 0.7, 1, t) }) },
+    // 강림: 날개를 치켜 솟구쳤다가 창끝을 아래로 꽂으며 내리꽂히고, 날개를 접어 충격을 받은 뒤 천천히 편다
+    mech_exmachina: { whole: true, two: 0.6, keys: [[0, 'jumpUp', 0.5], [0.3, 'jumpAir', 0], [0.5, 'jumpLand', 0.1], [0.85, 'jumpLand', 0.3], [1.35, 'jumpLand', 1.1]], point: (t) => [1, t < 0.3 ? 0.8 : -1.3, 0], trail: [[0.2, 0.6]], heat: () => 2.4,
+      bend: (t) => { const rise = hump(0, 0.2, 0.3, 0.46, t), hit = hump(0.4, 0.52, 0.8, 1.3, t); return { neck_01: [-0.15 * rise + 0.2 * hit, 0, 0], ...wings(0.6 * rise - 0.35 * hit, -0.2 * rise + 0.45 * hit) }; },
+      sway: (t) => ({ up: -0.2 * ramp(0.4, 0.5, t) * ramp(1.3, 1, t) }) },
+    // 제네시스: 날개를 활짝 펴고 떠올라 창을 치켜든다. 빛기둥이 내릴 때마다(0.6초 간격) 날개를 치고 몸이 솟았다 가라앉는다
+    ult: { whole: true, two: 0, keys: [[0, 'jumpUp', 0.5], [0.5, 'spellIdle', 0], [3.3, 'spellIdle', 2], [3.8, 'swordIdle', 0]], point: () => [1, 1.4, 0], heat: (t) => 2.2 + 1.2 * beat(t),
+      bend: (t) => { const on = hump(0.1, 0.6, 3.3, 3.75, t), b = beat(t) * on; return { spine_02: [-0.12 * on - 0.05 * b, 0, 0], spine_03: [-0.12 * on - 0.05 * b, 0, 0], neck_01: [-0.25 * on, 0, 0], ...wings(0.45 * on + 0.3 * b, -0.15 * on + 0.2 * b), upperarm_l: [0, 0, -0.5 * on - (0.45 * on + 0.3 * b)], thigh_l: [-0.25 * on, 0, 0], calf_l: [0.5 * on, 0, 0], foot_r: [0.4 * on, 0, 0], foot_l: [0.4 * on, 0, 0] }; },
+      sway: (t) => ({ up: 0.7 * ramp(0, 0.6, t) * ramp(3.8, 3.3, t) + 0.07 * beat(t) * hump(0.4, 0.6, 3.3, 3.6, t), pitch: -0.14 * ramp(0.2, 0.7, t) * ramp(3.7, 3.2, t), yaw: 0.5 * ramp(0.5, 3.3, t) * ramp(3.8, 3.3, t) }) },
   },
+  // 쓰러짐: 빛이 꺼지며 떠 있던 몸이 내려앉아 무릎을 꿇고, 날개가 한 깃씩 힘을 잃고 처지고, 고개가 떨어진 뒤 옆으로 기운다
+  death: { keys: [[0, 'hit', 0.08], [0.2, 'hit', 0.25], [0.55, 'kneel', 0.3], [1, 'kneel', 0.62], [2.1, 'kneel', 0.72]],
+    bend: (t) => { const jolt = hump(0, 0.08, 0.15, 0.4, t), droop = ramp(0.3, 1.25, t), late = ramp(0.6, 1.5, t), bow = ramp(0.8, 1.4, t), tip = ramp(1.1, 1.7, t); return { spine_01: [0, 0, 0.14 * tip], spine_02: [-0.12 * jolt + 0.14 * bow, 0, 0.14 * tip], spine_03: [-0.1 * jolt + 0.14 * bow, -0.1 * tip, 0.1 * tip], neck_01: [-0.2 * jolt + 0.5 * bow, 0, 0.2 * tip], clavicle_l: [0, 0.25 * droop, -0.75 * droop], upperarm_l: [0, -0.25 * droop, 0.75 * droop], clavicle_r: [0, -0.2 * late, 0.7 * late], upperarm_r: [0.2 * bow, 0.2 * late, -0.7 * late + 0.15 * bow] }; },
+    sway: (t) => ({ up: -0.03 * hump(0.95, 1.05, 1.1, 1.4, t), fwd: -0.08 * ramp(0, 0.25, t) }), heat: (t) => 0.1 + 1.5 * ramp(0.9, 0.1, t) },
   clothLooks: [{ color: 0xe8e2d4, kind: 'cloth', rough: 0.7, freq: 150, bump: 0.9 }],
   cloth: [{ bone: 'pelvis', look: 0, len: 0.82, rows: 8, flare: 1.7, stiff: 0.1, wind: 1, drop: [0, -1, -0.12], top: [[-0.13, 0.98, -0.08], [-0.078, 0.985, -0.12], [-0.026, 0.985, -0.135], [0.026, 0.985, -0.135], [0.078, 0.985, -0.12], [0.13, 0.98, -0.08]] }, { bone: 'pelvis', look: 0, len: 0.6, rows: 6, flare: 1.1, stiff: 0.2, wind: 0.7, drop: [0, -1, 0.06], hem: (u) => 1 - 0.3 * Math.abs(u - 0.5) * 2, top: [[-0.055, 0.96, 0.14], [-0.018, 0.955, 0.152], [0.018, 0.955, 0.152], [0.055, 0.96, 0.14]] }],
 };

@@ -36,6 +36,8 @@ export function orr(f: Forge, m: Mats): void {
   for (const s of [1, -1]) f.part(sweep([[s * 0.02, 0, 0.965], [s * 0.052, 0, 1.03], [s * 0.034, 0, 1.13], [0, 0, 1.26]], [[0.007, 0.006], [0.009, 0.007], [0.006, 0.005], [0.002, 0.002]], { seg: 18, up: [0, 1, 0] }), brass, 'hand_r', p); f.part(spike([[0, 0, -0.74], [0, 0, -0.82], [0, 0, -0.9]], 0.016, 1, 6), brass, 'hand_r', p); f.part(ring(0.03, 0.005, 26).rotateX(PI / 2), brass, 'hand_r', [p[0], p[1], p[2] - 0.72]);
 }
 const G: P3 = [-0.826, 1.418, -0.058];
+/** 종 모양 봉우리 (가운데 c · 너비 w) */
+const hump = (c: number, w: number, t: number) => Math.exp(-(((t - c) / w) ** 2));
 export const orrMoves: Moves = {
   idle: 'spellIdle', calm: 'shieldIdle', run: 'shieldIdle', stride: 9, lean: 0.3, hover: 0.14, point: { idle: [0.85, 1.35, 0.1], run: [0.8, 1.0, 0.2] }, grip: { at: [G[0], G[1], G[2] + 0.3], k: 0.85 },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.85], b: [G[0], G[1], G[2] + 1.24], color: 0x6ff0e0 }],
@@ -45,11 +47,26 @@ export const orrMoves: Moves = {
     { keys: [[0, 'cross', 0.1], [0.1, 'cross', 0.14], [0.24, 'cross', 0.34], [0.44, 'cross', 0.5], [0.85, 'spellIdle', 0.2]], hit: 0.24, trail: [[0.12, 0.3]], point: (t) => [1, 0.7 - 0.7 * ramp(0.06, 0.24, t) + 0.3 * ramp(0.4, 0.8, t), 0], heat: (t) => 1 + 1.4 * ramp(0.12, 0.24, t) * ramp(0.6, 0.3, t), sway: (t) => ({ up: 0.05 * ramp(0, 0.12, t) * ramp(0.3, 0.18, t) - 0.025 * ramp(0.18, 0.28, t) * ramp(0.7, 0.36, t), pitch: -0.07 * ramp(0, 0.12, t) * ramp(0.26, 0.16, t) + 0.09 * ramp(0.16, 0.27, t) * ramp(0.75, 0.38, t), fwd: 0.07 * ramp(0.14, 0.27, t) * ramp(0.75, 0.4, t) }) },
   ],
   casts: {
-    orr_stasis: { keys: [[0, 'chop', 0], [0.2, 'throw', 0.38], [0.36, 'throw', 0.6], [0.7, 'throw', 0.7], [1.1, 'spellIdle', 0]], point: (t) => [1, t < 0.24 ? 1.2 : -0.3, 0], trail: [[0.12, 0.42]], heat: () => 2.2 },
-    orr_haste: { keys: [[0, 'spellIn', 0], [0.26, 'scratch', 0.42], [0.7, 'scratch', 0.54], [1.1, 'spellIdle', 0]], point: () => [0.3, 1.4, 0.2], heat: () => 2.4, sway: (t) => ({ up: 0.14 * ramp(0.1, 0.4, t) * ramp(1.1, 0.7, t), yaw: PI * 2 * ramp(0.05, 0.75, t) }) },
-    mech_orr: { whole: true, keys: [[0, 'kneel', 0.1], [0.24, 'kneel', 0.5], [0.5, 'spellShoot', 0.2], [0.9, 'spellIdle', 0]], point: () => [0.5, 1.2, 0], heat: () => 2.8, sway: (t) => ({ up: 0.16 * ramp(0.2, 0.45, t) * ramp(0.9, 0.6, t), yaw: -PI * 2 * ramp(0, 0.6, t) }) },
-    ult: { whole: true, keys: [[0, 'jumpUp', 0.5], [0.35, 'spellIdle', 0], [0.7, 'scratch', 0.45], [1.5, 'scratch', 0.54], [2.1, 'spellIdle', 0]], point: () => [0.3, 1.5, 0], heat: () => 3.2, sway: (t) => ({ up: 0.5 * ramp(0, 0.5, t) * ramp(2.1, 1.6, t), pitch: -0.14 * ramp(0.2, 0.6, t) * ramp(2, 1.6, t) }) },
+    // 정지장: 지팡이 끝으로 허공에 시계 판을 한 바퀴 그리고(점점 느려진다), 그 한가운데를 짚어 멈춰 세운다
+    orr_stasis: { two: 0.9, keys: [[0, 'spellIdle', 0.2], [0.2, 'aim', 0.1], [0.72, 'aim', 0.16], [0.84, 'shoot', 0.1], [1.0, 'shoot', 0.3], [1.3, 'spellIdle', 0.2]], point: (t) => { const a = PI * 2 * Math.sqrt(ramp(0.14, 0.72, t)), w = ramp(0.08, 0.2, t) * ramp(0.82, 0.7, t); return [1, 0.15 + 0.42 * Math.cos(a) * w, 0.42 * Math.sin(a) * w]; }, trail: [[0.14, 0.76]], heat: (t) => 1 + 1.5 * ramp(0.1, 0.3, t),
+      sway: (t) => ({ up: 0.05 * ramp(0.05, 0.3, t) * ramp(0.86, 0.74, t), fwd: 0.1 * ramp(0.74, 0.86, t) * ramp(1.25, 1, t), pitch: 0.08 * ramp(0.74, 0.86, t) * ramp(1.25, 1, t) }),
+      bend: (t) => { const a = PI * 2 * Math.sqrt(ramp(0.14, 0.72, t)), w = ramp(0.08, 0.2, t) * ramp(0.82, 0.7, t), set = ramp(0.74, 0.86, t) * ramp(1.25, 1, t); return { spine_02: [-0.06 * Math.cos(a) * w + 0.1 * set, 0.14 * Math.sin(a) * w, 0.08 * Math.sin(a) * w], Head: [-0.12 * Math.cos(a) * w + 0.1 * set, 0.14 * Math.sin(a) * w, 0] }; } },
+    // 시간 가속: 지팡이를 머리 위에 곧게 세우고 시곗바늘처럼 제자리에서 돈다. 느리게 시작해 점점 빨라지다 딱 멈춘다
+    orr_haste: { whole: true, two: 0.9, keys: [[0, 'spellIdle', 0.2], [0.3, 'roar', 0.4], [0.95, 'roar', 0.7], [1.25, 'spellIdle', 0.2]], point: (t) => [ramp(0, 0.25, t), 1.5, 0], heat: (t) => 1 + 1.6 * ramp(0.2, 0.9, t),
+      sway: (t) => ({ up: 0.16 * ramp(0.05, 0.4, t) * ramp(1.25, 0.95, t), yaw: PI * 2 * ramp(0.1, 0.92, t) ** 2.4 + 0.12 * hump(0.97, 0.05, t), pitch: -0.08 * ramp(0.1, 0.4, t) * ramp(1.2, 0.95, t) }),
+      bend: (t) => { const up = ramp(0.05, 0.35, t) * ramp(1.2, 0.95, t), spin = ramp(0.5, 0.9, t) * ramp(1, 0.93, t); return { spine_03: [-0.1 * up, 0.2 * spin, 0], Head: [-0.2 * up, 0.3 * spin, 0], upperarm_r: [-1.3 * up, 0, -0.1 * up], lowerarm_r: [-0.5 * up, 0, 0] }; } },
+    // 되감기: 가슴이 뒤로 낚아채이듯 젖혀지며 온 길을 거꾸로 끌려간다. 동작이 거꾸로 흐르고 군데군데 끊겨 튄다
+    mech_orr: { whole: true, two: 0.5, keys: [[0, 'spellShoot', 0.45], [0.2, 'spellShoot', 0.1], [0.26, 'spellShoot', 0.2], [0.5, 'spellIn', 0.1], [0.56, 'spellIn', 0.2], [0.75, 'spellIdle', 0.2], [1.0, 'spellIdle', 0.2]], point: () => [0.6, 1.1, 0.2], heat: () => 2.8,
+      sway: (t) => { const k = ramp(0.04, 0.7, t), st = 0.03 * (hump(0.23, 0.02, t) + hump(0.53, 0.02, t)); return { yaw: -PI * 2 * k, fwd: -0.26 * Math.sin(PI * ramp(0.02, 0.9, t)) + st, up: 0.14 * Math.sin(PI * ramp(0.05, 0.9, t)), pitch: -0.2 * ramp(0.02, 0.2, t) * ramp(0.9, 0.6, t) }; },
+      bend: (t) => { const pull = ramp(0.02, 0.2, t) * ramp(0.9, 0.6, t), j = hump(0.23, 0.025, t) + hump(0.53, 0.025, t); return { spine_03: [-0.22 * pull + 0.12 * j, 0, 0], Head: [0.3 * pull - 0.2 * j, 0, 0], upperarm_r: [-0.6 * pull, 0, 0], upperarm_l: [-0.5 * pull, 0, 0], thigh_l: [-0.25 * pull, 0, 0], thigh_r: [-0.15 * pull, 0, 0] }; } },
+    // 시간 정지: 떠오르며 지팡이를 머리 위로 치켜들고, 땅을 향해 곧게 내리꽂는 순간 온몸이 그대로 얼어붙는다. 한참 뒤에야 숨이 돌아온다
+    ult: { whole: true, two: 0.9, keys: [[0, 'spellIdle', 0.2], [0.45, 'roar', 0.4], [0.62, 'roar', 0.5], [0.76, 'shoot', 0.1], [1.7, 'shoot', 0.1], [2.2, 'spellIdle', 0.2]], point: (t) => [1, t < 0.66 ? 1.45 : -1.4, 0], trail: [[0.62, 0.8]], heat: (t) => 1.4 + 2 * ramp(0.2, 0.76, t) * ramp(2.2, 1.7, t),
+      sway: (t) => ({ up: 0.5 * ramp(0, 0.5, t) * ramp(0.8, 0.64, t) + 0.16 * ramp(0.64, 0.8, t) * ramp(2.2, 1.7, t), pitch: -0.14 * ramp(0.1, 0.5, t) * ramp(0.76, 0.64, t) + 0.14 * ramp(0.64, 0.78, t) * ramp(2.1, 1.7, t) }),
+      bend: (t) => { const up = ramp(0.08, 0.5, t) * ramp(0.76, 0.64, t), dn = ramp(0.64, 0.78, t) * ramp(2.1, 1.7, t); return { spine_03: [-0.14 * up + 0.16 * dn, 0, 0], Head: [-0.25 * up + 0.25 * dn, 0, 0], upperarm_r: [-1.5 * up - 0.3 * dn, 0, 0], lowerarm_r: [-0.4 * up, 0, 0] }; } },
   },
+  // 쓰러짐: 쓰러지다 말고 시간이 잠깐 되감겨 일어서려다, 다시 끊기듯 무너진다
+  death: { keys: [[0, 'death', 0], [0.5, 'death', 0.85], [0.56, 'death', 0.85], [0.8, 'death', 0.5], [0.86, 'death', 0.5], [1.7, 'death', 2.3], [2.1, 'death', 2.4]], bend: (t) => { const j = hump(0.53, 0.03, t) + hump(0.83, 0.03, t); return { Head: [0.2 * j, 0, 0.12 * j], spine_03: [0, 0.1 * j, 0] }; } },
   clothLooks: [{ color: 0x12232a, kind: 'cloth', rough: 0.78, freq: 260, bump: 1.3, crack: { freq: 12, w: 0.014, color: 0x4fd8d0, glow: 0.8, spread: 0.2, dark: 0.2 } }],
+
   cloth: [{ bone: 'pelvis', look: 0, len: 0.96, rows: 9, flare: 1.55, stiff: 0.1, wind: 1, pleat: [6, 0.026], drop: [0, -1, -0.1], top: [[-0.19, 1.0, 0.0], [-0.13, 1.0, -0.1], [-0.045, 1.0, -0.15], [0.045, 1.0, -0.15], [0.13, 1.0, -0.1], [0.19, 1.0, 0.0]] }, ...[-1, 1].map((s) => ({ bone: 'pelvis', look: 0, len: 0.9, rows: 8, flare: 1.3, stiff: 0.14, wind: 0.8, pleat: [3, 0.022] as [number, number], drop: [0.03 * s, -1, 0.06] as P3, top: ([[0.02 * s, 0.985, 0.17], [0.075 * s, 0.985, 0.16], [0.13 * s, 0.99, 0.125], [0.18 * s, 0.995, 0.05]] as P3[]).sort((a, b) => b[0] - a[0]).reverse() }))],
 };

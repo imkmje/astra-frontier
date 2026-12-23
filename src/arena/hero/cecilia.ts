@@ -25,8 +25,9 @@ export function cecilia(f: Forge, m: Mats): void {
   K.tasset({ ...P, at: [0.02, -0.08, -0.18], n: 3, len: 0.3, w: 0.058 }); K.cuisse(P); K.knee({ ...P, mat: gold, r: 0.054 }); K.greave({ ...P, flare: 0.02, grooves: [{ line: [[0.03, 0.1], [0.03, 0.34]], w: 0.003, d: 0.006, mat: gold, both: true }] }); K.boot({ mat: white, second: gold, sole: gold, k: 0.96 }); f.mirror(k);
   // 왼팔의 거울 방패: 뾰족한 아치
   const w = g.at('hand_l'), sh = (o: number, d: number): THREE.BufferGeometry => { const p = new THREE.Shape(); p.moveTo(0, 0.62 - o); p.bezierCurveTo(0.17 - o * 0.6, 0.5 - o, 0.25 - o, 0.33, 0.25 - o, 0.12); p.lineTo(0.22 - o, -0.3); p.bezierCurveTo(0.17 - o, -0.46 + o, 0.08, -0.54 + o, 0, -0.62 + o); p.bezierCurveTo(-0.08, -0.54 + o, -0.17 + o, -0.46 + o, -0.22 + o, -0.3); p.lineTo(-0.25 + o, 0.12); p.bezierCurveTo(-0.25 + o, 0.33, -0.17 + o * 0.6, 0.5 - o, 0, 0.62 - o); return new THREE.ExtrudeGeometry(p, { depth: d, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2, curveSegments: 14 }); };
-  // 팔을 옆으로 편 처음 자세에서 방패는 팔뚝 뒤(손등 쪽)에 붙는다
-  const SM = new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)).setPosition(w.x - 0.1, w.y + 0.048, w.z + 0.01), up = (z: number) => SM.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, z));
+  // 팔을 옆으로 편 처음 자세에서 방패는 팔뚝 뒤(손등 쪽)에 붙는다. 서 있을 때 얼굴과 몸을 다 가리지 않게 아래로 내리고 비스듬히 돌려 단다
+  const SHIELD = [-0.2, 0.22];
+  const SM = new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)).setPosition(w.x - 0.1, w.y + 0.048, w.z + 0.01).multiply(new THREE.Matrix4().makeRotationZ(SHIELD[1]).setPosition(0, SHIELD[0], 0)), up = (z: number) => SM.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, z));
   f.part(sh(0, 0.018), gold, 'lowerarm_l', up(0)); f.part(sh(0.03, 0.02), white, 'lowerarm_l', up(0.006)); f.part(sh(0.062, 0.02), mirror, 'lowerarm_l', up(0.014)); f.part(sweep([[0, 0.56, 0.05], [0, 0.1, 0.058], [0, -0.55, 0.05]], [[0.007, 0.006], [0.007, 0.006]], { seg: 6 }), gold, 'lowerarm_l', SM); f.part(ring(0.07, 0.008, 36), gold, 'lowerarm_l', up(0.05)); f.part(ball(0.03, 0.03, 0.014), halo, 'lowerarm_l', up(0.05));
   // 방패를 팔뚝에 묶는 띠 둘과 받침
   for (const d of [0.05, 0.2]) f.part(ring(0.05, 0.011, 20).rotateY(PI / 2).scale(1, 1.15, 1), dark, 'lowerarm_l', [w.x - d, w.y + 0.004, w.z + 0.004]); f.part(ball(0.11, 0.02, 0.075, 14), gold, 'lowerarm_l', [w.x - 0.125, w.y + 0.044, w.z + 0.006]);
@@ -34,6 +35,10 @@ export function cecilia(f: Forge, m: Mats): void {
   const h = gripOf(f); f.part(turn([[0.013, -0.1], [0.016, 0], [0.013, 0.09]], 12).rotateX(PI / 2), dark, 'hand_r', h); f.part(ball(0.024), gold, 'hand_r', [h[0], h[1], h[2] - 0.12]); f.part(sweep([[0.13, 0, 0.16], [0.06, 0, 0.115], [0, 0, 0.105], [-0.06, 0, 0.115], [-0.13, 0, 0.16]], [[0.008, 0.01], [0.014, 0.016], [0.02, 0.02], [0.014, 0.016], [0.008, 0.01]], { seg: 16, up: [0, 1, 0] }), gold, 'hand_r', h); f.part(blade([[0.11, 0.034, 0.012], [0.5, 0.03, 0.01], [0.86, 0.024, 0.008], [1, 0.001, 0.001]], 0.3), mirror, 'hand_r', h); f.part(sweep([[0, 0.012, 0.14], [0, 0.011, 0.5], [0, 0.007, 0.88]], [[0.005, 0.003], [0.004, 0.003], [0.001, 0.001]], { seg: 8 }), halo, 'hand_r', h); void soft; void spike;
 }
 const G: [number, number, number] = [-0.826, 1.418, -0.058];
+type P3 = [number, number, number];
+const hump = (a: number, b: number, c: number, d: number, t: number) => ramp(a, b, t) * ramp(d, c, t);
+/** 무릎을 굽혀 낮춘다 */
+const squat = (a: number): Record<string, P3> => ({ thigh_l: [-a, 0, 0], thigh_r: [-a, 0, 0], calf_l: [2 * a, 0, 0], calf_r: [2 * a, 0, 0], foot_l: [-a, 0, 0], foot_r: [-a, 0, 0] });
 export const ceciliaMoves: Moves = {
   idle: 'shieldIdle', calm: 'shieldIdle', run: 'jog', stride: 2.7, lean: 0.06, point: { idle: [0.85, 0.75, -0.5], run: [0.8, 0.5, -0.45] }, poise: 0.7,
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.35], b: [G[0], G[1], G[2] + 0.98], color: 0xbcd8ff }],
@@ -42,11 +47,26 @@ export const ceciliaMoves: Moves = {
     { keys: [[0, 'slashB', 0], [0.15, 'slashB', 0.18], [0.26, 'slashB', 0.32], [0.4, 'slashB', 0.5], [0.8, 'slashBr', 0.9]], hit: 0.15, trail: [[0.07, 0.3]] },
   ],
   casts: {
-    cc_flare: { keys: [[0, 'chop', 0], [0.16, 'throw', 0.3], [0.32, 'throw', 0.58], [0.6, 'throw', 0.7], [1, 'shieldIdle', 0]], point: (t) => [1, t < 0.2 ? 1.2 : 0.02, 0], trail: [[0.12, 0.36]], heat: () => 2.6 },
-    cc_glare: { whole: true, keys: [[0, 'hook', 0.05], [0.16, 'hook', 0.2], [0.32, 'hook', 0.36], [0.65, 'hook', 0.36], [1.05, 'shieldIdle', 0]], heat: () => 3, sway: (t) => ({ fwd: 0.2 * ramp(0.1, 0.3, t) * ramp(1, 0.7, t) }) },
-    cc_polish: { keys: [[0, 'kneel', 0.1], [0.3, 'kneel', 0.55], [0.85, 'kneel', 0.65], [1.2, 'shieldIdle', 0]], heat: () => 2.6 },
-    ult: { whole: true, keys: [[0, 'jumpUp', 0.4], [0.35, 'spellIdle', 0], [1.5, 'spellIdle', 1.1], [2, 'shieldIdle', 0]], point: () => [1, 1.35, 0], heat: () => 3.2, sway: (t) => ({ up: 0.3 * ramp(0, 0.4, t) * ramp(2, 1.5, t), pitch: -0.12 * ramp(0.1, 0.4, t) * ramp(1.9, 1.5, t) }) },
+    // 빛 모으기: 방패를 가슴 앞으로 당겨 빛을 모으자마자 온몸을 실어 앞으로 내지른다(거울에서 빛줄기가 나간다). 반동으로 밀렸다가 방패를 거둔다
+    cc_flare: { keys: [[0, 'jab', 0.08], [0.1, 'jab', 0.2], [0.2, 'jab', 0.3], [0.5, 'jab', 0.36], [0.7, 'jab', 0.62], [1, 'shieldIdle', 0]], heat: (t) => 1.6 + 1.6 * hump(0, 0.12, 0.4, 0.8, t),
+      bend: (t) => { const coil = hump(0, 0.08, 0.1, 0.18, t), out = hump(0.1, 0.2, 0.5, 0.8, t); return { spine_01: [0.1 * out, 0, 0], spine_02: [-0.06 * coil + 0.1 * out, 0.2 * coil - 0.3 * out, 0], spine_03: [0, 0.14 * coil - 0.2 * out, 0], neck_01: [-0.12 * out, 0.4 * out, 0], upperarm_r: [0.5 * out, 0, 0.3 * out] }; },
+      sway: (t) => ({ fwd: -0.05 * hump(0, 0.08, 0.1, 0.16, t) + 0.16 * hump(0.1, 0.2, 0.3, 0.5, t) - 0.07 * hump(0.24, 0.34, 0.5, 0.85, t), pitch: 0.07 * hump(0.1, 0.2, 0.4, 0.7, t), up: -0.02 * hump(0.1, 0.2, 0.5, 0.8, t) }) },
+    // 눈부심: 방패를 몸에 바짝 끌어안고 웅크렸다가(예비) 0.3초에 가슴을 펴며 방패와 칼을 양옆으로 활짝 젖혀 빛을 터뜨린다. 젖힌 채 잠깐 멈췄다 거둔다
+    cc_glare: { whole: true, keys: [[0, 'shieldHit', 0.05], [0.2, 'shieldHit', 0.25], [0.32, 'spellIdle', 0.2], [0.7, 'spellIdle', 0.6], [1.1, 'shieldIdle', 0]], trail: [[0.24, 0.4]], heat: (t) => 1.4 + 2 * hump(0.15, 0.3, 0.6, 1, t),
+      bend: (t) => { const coil = hump(0, 0.18, 0.22, 0.3, t), open = hump(0.22, 0.33, 0.68, 1.02, t); return { ...squat(0.3 * coil + 0.08 * open), spine_02: [0.2 * coil - 0.14 * open, 0.3 * coil, 0], spine_03: [0.14 * coil - 0.16 * open, 0.2 * coil, 0], neck_01: [0.2 * coil - 0.25 * open, 0, 0], upperarm_l: [0.3 * open, -0.7 * open, -0.5 * open], upperarm_r: [0.2 * open, 0.5 * open, 0.75 * open] }; },
+      sway: (t) => ({ up: -0.05 * hump(0, 0.18, 0.22, 0.3, t) + 0.05 * hump(0.24, 0.33, 0.4, 0.7, t), pitch: 0.08 * hump(0, 0.18, 0.22, 0.3, t) - 0.1 * hump(0.24, 0.33, 0.68, 1, t) }) },
+    // 거울 닦기: 한쪽 무릎을 낮추며 방패를 몸 앞에 세우고 그 뒤로 고개를 숙여 버틴다. 빛이 돌면 일어선다
+    cc_polish: { keys: [[0, 'shieldIdle', 0], [0.3, 'kneel', 0.42], [0.85, 'kneel', 0.5], [1.2, 'shieldIdle', 0.6]], heat: (t) => 1.4 + 1.4 * hump(0.1, 0.4, 0.8, 1.2, t),
+      bend: (t) => { const on = hump(0.05, 0.32, 0.85, 1.15, t); return { spine_02: [-0.2 * on, 0, 0], spine_03: [-0.2 * on, 0, 0], neck_01: [0.1 * on, 0, 0], upperarm_l: [-0.7 * on, -0.5 * on, 0], lowerarm_l: [-0.6 * on, 0, 0] }; } },
+    // 만화경: 뛰어오르듯 몸을 펴 방패를 하늘로 치켜들고, 빛이 튕겨 나가는 동안 그 자리에서 천천히 돈다
+    ult: { whole: true, keys: [[0, 'jumpUp', 0.4], [0.35, 'spellIdle', 0], [1.5, 'spellIdle', 1.1], [2, 'shieldIdle', 0]], point: () => [1, 1.35, 0], heat: () => 3.2,
+      bend: (t) => { const on = hump(0.2, 0.45, 1.5, 1.9, t); return { spine_03: [-0.12 * on, 0, 0], neck_01: [-0.25 * on, 0, 0] }; },
+      sway: (t) => ({ up: 0.3 * ramp(0, 0.4, t) * ramp(2, 1.5, t), pitch: -0.12 * ramp(0.1, 0.4, t) * ramp(1.9, 1.5, t), yaw: PI * 2 * ramp(0.3, 1.75, t) }) },
   },
+  // 쓰러짐: 방패에 기대 버티다 한쪽 무릎이 꺾이고, 칼 든 쪽으로 천천히 기울어 옆으로 눕는다. 방패가 몸 위에 덮인다
+  death: { keys: [[0, 'hit', 0.08], [0.18, 'hit', 0.25], [0.55, 'kneel', 0.32], [0.9, 'kneel', 0.52], [2.1, 'kneel', 0.56]],
+    bend: (t) => { const jolt = hump(0, 0.08, 0.15, 0.4, t), tip = ramp(0.85, 1.4, t) ** 2, lie = ramp(1.1, 1.5, t), b = hump(1.36, 1.42, 1.46, 1.7, t); return { pelvis: [0, 0, 1.3 * tip - 0.06 * b], spine_02: [-0.12 * jolt + 0.1 * lie, 0, 0.12 * lie], neck_01: [-0.2 * jolt, 0, 0.3 * lie], thigh_l: [0.5 * lie, 0, 0], upperarm_l: [0, 0, -0.3 * lie] }; },
+    sway: (t) => ({ up: -0.3 * ramp(0.85, 1.4, t) ** 2 + 0.02 * hump(1.36, 1.42, 1.46, 1.7, t), fwd: -0.08 * ramp(0, 0.25, t) }), heat: (t) => 0.1 + 1.2 * ramp(0.9, 0.2, t) },
   clothLooks: [{ color: 0xe6e2da, kind: 'cloth', rough: 0.72, freq: 360, bump: 0.9 }],
   cloth: [{ bone: 'Head', look: 0, len: 0.62, rows: 8, flare: 1.5, stiff: 0.08, wind: 1, drop: [0, -1, -0.12], top: [[-0.12, 1.6, -0.04], [-0.08, 1.6, -0.105], [-0.028, 1.6, -0.14], [0.028, 1.6, -0.14], [0.08, 1.6, -0.105], [0.12, 1.6, -0.04]] }, { bone: 'pelvis', look: 0, len: 0.8, rows: 8, flare: 1.6, stiff: 0.12, wind: 0.9, drop: [0, -1, -0.1], top: [[-0.14, 0.97, -0.08], [-0.085, 0.975, -0.12], [-0.028, 0.975, -0.14], [0.028, 0.975, -0.14], [0.085, 0.975, -0.12], [0.14, 0.97, -0.08]] }],
 };

@@ -54,6 +54,7 @@ export function tonica(f: Forge, m: Mats): void {
   const h = gripOf(f); f.part(turn([[0, -0.06], [0.014, -0.052], [0.017, -0.02], [0.01, 0.03], [0.007, 0.06]], 14).rotateX(PI / 2), wood, 'hand_r', h); f.part(turn([[0.007, 0.05], [0.0055, 0.4], [0.003, 0.72], [0, 0.73]], 8).rotateX(PI / 2), brass, 'hand_r', h); f.part(ball(0.017), str, 'hand_r', [h[0], h[1], h[2] + 0.74]); f.part(ring(0.012, 0.003, 16), brass, 'hand_r', [h[0], h[1], h[2] + 0.055]); void curve; void spike;
 }
 const G: [number, number, number] = [-0.826, 1.418, -0.058];
+const hump = (a: number, b: number, c: number, d: number, t: number) => ramp(a, b, t) * ramp(d, c, t);
 export const tonicaMoves: Moves = {
   idle: 'spellIdle', calm: 'shieldIdle', run: 'shieldIdle', stride: 9, lean: 0.3, hover: 0.16, point: { idle: [0.8, 0.5, 0.3], run: [0.75, 0.25, 0.5] },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.45], b: [G[0], G[1], G[2] + 0.76], color: 0x7dffdc }],
@@ -63,11 +64,22 @@ export const tonicaMoves: Moves = {
     { keys: [[0, 'cross', 0.1], [0.1, 'cross', 0.14], [0.24, 'cross', 0.34], [0.42, 'cross', 0.5], [0.8, 'spellIdle', 0.2]], hit: 0.24, trail: [[0.1, 0.36]], point: (t) => [1, 0.75 - 0.7 * ramp(0.08, 0.24, t) + 0.3 * ramp(0.3, 0.6, t), 0.85 - 1.5 * ramp(0.1, 0.34, t)], heat: (t) => 1 + 1.2 * ramp(0.12, 0.24, t) * ramp(0.6, 0.3, t), sway: (t) => ({ up: 0.05 * ramp(0, 0.12, t) * ramp(0.3, 0.18, t) - 0.025 * ramp(0.18, 0.28, t) * ramp(0.7, 0.36, t), pitch: -0.07 * ramp(0, 0.12, t) * ramp(0.26, 0.16, t) + 0.09 * ramp(0.16, 0.27, t) * ramp(0.75, 0.38, t), fwd: 0.07 * ramp(0.14, 0.27, t) * ramp(0.75, 0.4, t) }) },
   ],
   casts: {
-    tn_round: { keys: [[0, 'slashB', 0], [0.2, 'slashB', 0.3], [0.45, 'slashA', 0.2], [0.65, 'slashA', 0.4], [1.1, 'spellIdle', 0]], trail: [[0.05, 0.3], [0.42, 0.68]], heat: () => 2.4 },
+    // 돌림노래: 지휘봉을 높이 들었다가 첫 박을 내리긋고(0.35초에 첫 울림), 봉이 크게 돌아 올라가 같은 자리에 둘째 박을 더 깊이 내리긋는다(1.15초). 몸은 박마다 솟았다 가라앉는다
+    tn_round: { keys: [[0, 'spellIdle', 0], [0.14, 'chop', 0.04], [0.33, 'chop', 0.3], [0.62, 'chop', 0.6], [0.92, 'chop', 0.06], [1.13, 'chop', 0.3], [1.3, 'chop', 0.34], [1.6, 'spellIdle', 0.4]], trail: [[0.18, 0.4], [0.96, 1.2]],
+      point: (t) => [1, 1.2 - 1.5 * ramp(0.16, 0.34, t) + 1.5 * ramp(0.45, 0.85, t) - 1.6 * ramp(0.96, 1.14, t) + 0.5 * ramp(1.3, 1.55, t), 0.3 * hump(0.4, 0.62, 0.8, 0.96, t)], heat: (t) => 1.2 + 1.4 * hump(0.2, 0.33, 0.4, 0.7, t) + 1.8 * hump(1, 1.13, 1.2, 1.55, t),
+      bend: (t) => { const b1 = hump(0.2, 0.34, 0.4, 0.62, t), b2 = hump(0.98, 1.14, 1.25, 1.55, t), lift = hump(0, 0.14, 0.18, 0.3, t) + hump(0.55, 0.85, 0.94, 1.06, t); return { spine_02: [-0.08 * lift + 0.1 * b1 + 0.16 * b2, 0.12 * lift - 0.1 * b2, 0], neck_01: [-0.14 * lift + 0.12 * b1 + 0.18 * b2, 0, 0], upperarm_l: [0.3 * b2 - 0.3 * lift, 0, -0.4 * lift - 0.2 * b2] }; },
+      sway: (t) => ({ up: 0.06 * hump(0, 0.14, 0.2, 0.32, t) - 0.04 * hump(0.26, 0.34, 0.4, 0.6, t) + 0.1 * hump(0.55, 0.85, 0.96, 1.1, t) - 0.06 * hump(1.04, 1.14, 1.2, 1.5, t), pitch: 0.06 * hump(0.24, 0.34, 0.4, 0.6, t) + 0.1 * hump(1.02, 1.14, 1.25, 1.55, t) }) },
     tn_crescendo: { keys: [[0, 'spellIn', 0], [0.3, 'scratch', 0.4], [0.8, 'scratch', 0.54], [1.2, 'spellIdle', 0]], point: (t) => [0.6, 0.2 + 1.6 * ramp(0.1, 0.6, t), 0.3], trail: [[0.15, 0.7]], heat: (t) => 1 + 2.5 * ramp(0, 0.6, t) * ramp(1.2, 0.8, t), sway: (t) => ({ up: 0.18 * ramp(0.1, 0.5, t) * ramp(1.2, 0.8, t), pitch: -0.14 * ramp(0.1, 0.5, t) * ramp(1.2, 0.8, t) }) },
-    tn_rest: { keys: [[0, 'chop', 0], [0.16, 'throw', 0.5], [0.24, 'throw', 0.6], [0.8, 'throw', 0.62], [1.1, 'spellIdle', 0]], point: (t) => [1, t < 0.18 ? 1.1 : -0.1, 0], trail: [[0.06, 0.26]], heat: () => 2 },
+    // 쉼표: 봉을 가슴 앞으로 감아 들였다가(예비) 옆으로 단칼에 끊어 긋고 그대로 멈춘다. 소리가 꺼지듯 몸의 빛도 잦아들고 고개가 숙는다
+    tn_rest: { keys: [[0, 'spellIdle', 0], [0.2, 'shieldHit', 0.2], [0.38, 'shieldHit', 0.46], [0.85, 'shieldHit', 0.5], [1.15, 'spellIdle', 0.3]], trail: [[0.22, 0.42]], point: (t) => [1, 0.5 - 0.5 * ramp(0.2, 0.38, t), 0.9 * hump(0.02, 0.2, 0.22, 0.3, t) - 1.1 * hump(0.24, 0.38, 0.85, 1.1, t)], heat: (t) => 1 + 1.6 * hump(0.1, 0.24, 0.3, 0.4, t) - 0.7 * hump(0.36, 0.44, 0.85, 1.1, t),
+      bend: (t) => { const coil = hump(0, 0.18, 0.22, 0.32, t), cut = hump(0.24, 0.38, 0.85, 1.1, t); return { spine_02: [0, 0.3 * coil - 0.24 * cut, 0], spine_03: [0, 0.2 * coil - 0.18 * cut, 0], neck_01: [0.3 * cut, -0.3 * coil + 0.3 * cut, 0], upperarm_l: [0, 0, -0.5 * coil + 0.3 * cut], lowerarm_l: [-0.7 * coil, 0, 0] }; },
+      sway: (t) => ({ up: 0.07 * hump(0, 0.18, 0.24, 0.36, t) - 0.03 * hump(0.3, 0.38, 0.85, 1.1, t), fwd: 0.06 * hump(0.24, 0.38, 0.85, 1.1, t) }) },
     ult: { whole: true, keys: [[0, 'kneel', 0.2], [0.35, 'spellIdle', 0], [0.9, 'scratch', 0.45], [1.5, 'slashB', 0.3], [2.25, 'slashA', 0.36], [3, 'slashB', 0.34], [3.75, 'scratch', 0.5], [4.6, 'scratch', 0.56], [5.2, 'spellIdle', 0]], trail: [[0.6, 1], [1.25, 1.6], [2, 2.35], [2.75, 3.1], [3.5, 3.9]], heat: () => 3.4, sway: (t) => ({ up: 0.55 * ramp(0, 0.7, t) * ramp(5.1, 4.5, t), yaw: 0.35 * Math.sin(t * 4.19) * ramp(0.6, 1, t) * ramp(5, 4.5, t) }) },
   },
+  // 쓰러짐: 마지막 박을 치려 봉을 치켜든 채 굳었다가, 떠 있던 몸이 힘을 잃고 반 바퀴 돌며 뒤로 무너진다. 봉 든 팔이 맨 나중에 떨어진다
+  death: { keys: [[0, 'hit', 0.05], [0.22, 'chop', 0.04], [0.5, 'chop', 0.08], [0.85, 'death', 1.05], [1.3, 'death', 1.7], [2.1, 'death', 2.4]],
+    bend: (t) => { const hold = hump(0.1, 0.25, 0.5, 0.8, t), arm = hump(0.5, 0.8, 1.25, 1.6, t); return { neck_01: [-0.3 * hold, 0, 0.15 * hold], spine_03: [-0.12 * hold, 0, 0], upperarm_r: [-0.7 * arm, 0, 0.3 * arm] }; },
+    sway: (t) => ({ yaw: 2.6 * ramp(0.45, 1.3, t), up: 0.05 * hump(0.1, 0.25, 0.45, 0.6, t), fwd: -0.1 * ramp(0.5, 1.2, t) }), heat: (t) => 0.1 + 1.6 * ramp(0.8, 0.3, t) },
   clothLooks: [{ color: 0x22312c, kind: 'cloth', rough: 0.9, freq: 312, bump: 1.5, crack: { freq: 5, w: 0.02, color: 0x3fcfa8, glow: 1.1, spread: 0.3, dark: 0.3 } }],
   cloth: [-1, 1].map((s) => ({ bone: 'pelvis', look: 0, len: 0.86, rows: 9, flare: 1.35, stiff: 0.1, wind: 1, pleat: [2, 0.02] as [number, number], drop: [0.03 * s, -1, -0.12] as [number, number, number], hem: (u: number) => 0.62 + 0.38 * Math.abs(Math.sin(u * 8 + s * 0.7)), top: [[0.02 * s, 1.0, -0.15], [0.065 * s, 1.0, -0.14], [0.11 * s, 1.0, -0.115], [0.155 * s, 0.995, -0.07], [0.17 * s, 0.99, -0.01]].sort((p, q) => p[0] - q[0]) as Array<[number, number, number]> })),
 };

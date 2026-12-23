@@ -4,13 +4,20 @@
  */
 import * as THREE from 'three';
 import type { Moves } from './actor';
-import { figureOf, nextBone, type Figure, type Frame, type Rig } from './rig';
+import { figureOf, nextBone, restAt, type Figure, type Frame, type Rig } from './rig';
 
 type P3 = [number, number, number];
 /** 뼈마다 [길이, 너비, 두께] 배율 (지은 몸에 곱한다). _l·_r 를 빼고 적으면 양쪽 */
 export type Shape = NonNullable<Frame['bones']>;
 /** 버릇: 등 굽힘 · 다리 벌림 · 팔 벌림 (라디안) */
 export interface Habit { hunch?: number; spread?: number; arms?: number }
+/** 뼈 이름 → [앞으로 숙임, 왼쪽으로 돎, 오른쪽으로 기욺] (몸 기준 라디안, 적은 차례대로) */
+export type Bends = Record<string, P3>;
+/**
+ * 서 있는 자세: 동작 자료를 바꾸고(idle 전투 대기 · calm 평소) 그 위에 팔·몸 굽힘을 덧씌운다.
+ * pose: 평소 · ready: 전투 대기 · move: 움직일 때도 pose 를 지킨다 · breath: 숨 크기(1 이 보통, 기계는 작게) · shift: 체중 옮기기 크기
+ */
+export interface Stand { idle?: string; calm?: string; pose?: Bends; ready?: Bends; move?: boolean; breath?: number; shift?: number }
 export interface Body { fig: Figure; geo: THREE.BufferGeometry; moves: Moves; /** 정수리까지의 높이(m) */ top: number; /** 뼈의 굵기 배율 */ wide: (bone: string) => number }
 
 const bare = (n: string) => n.replace(/_[lr]$/, ''), FINGER = /index|middle|ring|pinky|thumb/;
@@ -34,7 +41,8 @@ export function reshape(R: Rig, frame: Frame, shape: Shape, a: Figure, geo: THRE
   }
   g.computeBoundingSphere();
   // 동작에 적힌 자리(왼손 잡을 곳·칼날·망토 끈)도 같은 뼈를 따라 옮긴다
-  const go = (v: P3, bone: string): P3 => new THREE.Vector3(...v).applyMatrix4(step[a.id(bone)]).toArray(), leg = b.at('pelvis').y / a.at('pelvis').y;
+  // 손에 든 것의 자리는 손대지 않은 뼈대 기준으로 적혀 있다: 팔 길이·몸집이 달라 손이 옮겨 간 만큼 먼저 옮긴다 (안 그러면 왼손이 자루를 놓친다)
+  const go = (v: P3, bone: string): P3 => { const p = new THREE.Vector3(...v); if (/^hand_/.test(bone)) p.add(a.at(bone)).sub(restAt(R, bone)); return p.applyMatrix4(step[a.id(bone)]).toArray(); }, leg = b.at('pelvis').y / a.at('pelvis').y;
   const moves: Moves = { ...M, stride: M.stride * leg, grip: M.grip && { ...M.grip, at: go(M.grip.at, 'hand_r') }, blade: M.blade?.map((d) => ({ ...d, a: go(d.a, d.bone), b: go(d.b, d.bone) })), cloth: M.cloth?.map((c) => ({ ...c, top: c.top.map((v) => go(v, c.bone)), len: c.len * leg })) };
   return { fig: b, geo: g, moves, top: topOf(b, pick(bones, 'Head')[1]), wide: (bone) => pick(shape, bone)[1] };
 }
@@ -49,4 +57,15 @@ export function habitOf(f: Figure, h: Habit): (bones: THREE.Bone[], go: number, 
     if (h.arms) put(`upperarm_${s}`, [0, 0, 1], h.arms * k);
   }
   return (bones, go, w) => { for (const [i, axis, a, leg] of list) bones[i].quaternion.premultiply(q.setFromAxisAngle(axis, a * w * (leg ? 1 - go : 1))); };
+}
+
+/** 숨쉬기와 체중 옮기기에 따른 윗몸의 잔움직임. b: 들숨 -1~1 · s: 실린 쪽 -1~1 (+ 왼발) */
+export function aliveOf(f: Figure): (bones: THREE.Bone[], b: number, s: number) => void {
+  const q = new THREE.Quaternion(), list: Array<[number, THREE.Vector3, number, number]> = [];
+  const put = (bone: string, axis: P3, breath: number, sway: number) => { const i = f.id(bone), par = f.parent[i]; list.push([i, new THREE.Vector3(...axis).transformDirection(f.inv[par]), breath, sway]); };
+  // 들숨: 가슴이 들리고 어깨가 오른다. 고개는 제자리에. 체중: 실린 쪽 골반이 오르고 어깨는 반대로 기운다
+  put('spine_01', [1, 0, 0], -0.006, 0); put('spine_02', [1, 0, 0], -0.014, 0); put('spine_03', [1, 0, 0], -0.016, 0); put('neck_01', [1, 0, 0], 0.02, 0); put('Head', [1, 0, 0], 0.014, 0);
+  put('spine_01', [0, 0, 1], 0, -0.03); put('spine_03', [0, 0, 1], 0, -0.022); put('neck_01', [0, 0, 1], 0, 0.03); put('Head', [0, 0, 1], 0, 0.018); put('spine_02', [0, 1, 0], 0, 0.02);
+  for (const [c, k] of [['l', 1], ['r', -1]] as const) { put(`clavicle_${c}`, [0, 0, 1], 0.03 * k, 0); put(`upperarm_${c}`, [0, 0, 1], -0.026 * k, 0.012); }
+  return (bones, b, s) => { for (const [i, axis, kb, ks] of list) bones[i].quaternion.premultiply(q.setFromAxisAngle(axis, kb * b + ks * s)); };
 }

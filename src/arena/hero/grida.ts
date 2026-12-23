@@ -35,19 +35,39 @@ export function grida(f: Forge, m: Mats): void {
   f.part(soft(0.085, 0.13, 0.11, 0.016, 3), steel, 'hand_r', [p[0], p[1], p[2] + Z]); f.part(turn([[0.04, 0], [0.075, 0.02], [0.085, 0.06], [0.08, 0.13], [0.05, 0.155], [0, 0.16]], 7, 0.3), ice, 'hand_r', M([p[0], p[1] - 0.05, p[2] + Z], [PI, 0, 0])); f.part(turn([[0.058, 0], [0.074, 0.01], [0.074, 0.03], [0.058, 0.04]], 7, 0.3), plate, 'hand_r', M([p[0], p[1] - 0.045, p[2] + Z], [PI, 0, 0])); f.part(spike([[0, 0.05, Z], [0, 0.15, Z + 0.005], [0, 0.25, Z - 0.04]], 0.044, 0.7, 8), plate, 'hand_r', p); f.part(spike([[0, 0, Z + 0.05], [0, 0, Z + 0.11], [0, 0, Z + 0.2]], 0.022, 1, 6), ice, 'hand_r', p); f.part(ring(0.036, 0.006, 26).rotateY(PI / 2), blue, 'hand_r', [p[0] + 0.044, p[1], p[2] + Z]); f.part(ring(0.036, 0.006, 26).rotateY(PI / 2), blue, 'hand_r', [p[0] - 0.044, p[1], p[2] + Z]);
 }
 const G: P3 = [-0.826, 1.418, -0.058];
+/** 종 모양 봉우리 (가운데 c · 너비 w) */
+const hump = (c: number, w: number, t: number) => Math.exp(-(((t - c) / w) ** 2));
 export const gridaMoves: Moves = {
-  idle: 'swordIdle', calm: 'idle', run: 'jog', stride: 2.85, lean: 0.1, poise: 0.66, grip: { at: [G[0], G[1], G[2] + 0.34], k: 0.85 }, point: { idle: [0.82, 0.55, 0.3], run: [0.85, 0.25, 0.42] },
+  idle: 'swordIdle', calm: 'idle', run: 'jog', stride: 2.35, lean: 0.1, poise: 0.66, grip: { at: [G[0], G[1], G[2] + 0.34], k: 0.85 }, point: { idle: [0.82, 0.55, 0.3], run: [0.85, 0.25, 0.42] },
+  // 걸음: 갑옷 무게로 디딜 때마다 내려앉고 어깨가 좌우로 실린다
+  gait: (ph) => { const s = Math.sin(ph * Math.PI * 2), d = 0.5 + 0.5 * Math.cos(ph * Math.PI * 4); return { up: -0.036 * d, bend: { spine_02: [0.04 * d, -0.08 * s, 0.05 * s], Head: [-0.03 * d, 0.05 * s, -0.04 * s] } }; },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.62], b: [G[0], G[1], G[2] + 0.95], color: 0x8fd0ff }],
   attacks: [
     { keys: [[0, 'chop', 0.05], [0.2, 'chop', 0.3], [0.33, 'chop', 0.5], [0.46, 'chop', 0.56], [1, 'swordIdle', 0]], hit: 0.3, two: 0.9, trail: [[0.17, 0.4]] },
     { keys: [[0, 'slashA', 0], [0.2, 'slashA', 0.19], [0.36, 'slashA', 0.36], [0.47, 'slashA', 0.43], [0.66, 'slashAr', 0.35], [1, 'slashAr', 0.95]], hit: 0.3, two: 0.75, trail: [[0.14, 0.42]] },
   ],
   casts: {
-    mech_grida: { whole: true, two: 0.3, keys: [[0, 'kneel', 0.1], [0.22, 'kneel', 0.45], [0.42, 'cross', 0.2], [0.58, 'cross', 0.44], [1.1, 'cross', 1]], point: (t) => [1, t < 0.3 ? -0.9 : 0.1, 0.2], trail: [[0.26, 0.6]], heat: () => 2, sway: (t) => ({ fwd: 0.22 * ramp(0.35, 0.55, t) * ramp(1.1, 0.8, t) }) },
-    gd_drift: { keys: [[0, 'spellIn', 0], [0.26, 'scratch', 0.42], [0.62, 'scratch', 0.54], [1.1, 'swordIdle', 0]], two: 0, point: () => [0.6, -0.6, 0.4], heat: () => 2 },
-    gd_flash: { whole: true, two: 0.95, keys: [[0, 'chop', 0], [0.16, 'chop', 0.28], [0.28, 'chop', 0.52], [0.7, 'chop', 0.58], [1.15, 'swordIdle', 0]], point: (t) => [t < 0.2 ? 0.4 : 0.6, t < 0.2 ? 1.3 : -1.3, 0], trail: [[0.12, 0.34]], heat: () => 2.6 },
-    ult: { whole: true, two: 0.6, keys: [[0, 'roar', 0], [0.4, 'roar', 0.5], [0.62, 'chop', 0.28], [0.8, 'chop', 0.54], [1.3, 'chop', 0.6], [1.9, 'swordIdle', 0]], point: (t) => [t < 0.68 ? 0.3 : 1, t < 0.68 ? 1.4 : -0.9, 0], trail: [[0.58, 0.86]], heat: () => 3, sway: (t) => ({ pitch: -0.14 * ramp(0, 0.3, t) * ramp(0.7, 0.55, t) }) },
+    // 눈사태: 몸을 낮춰 창대를 뒤로 끌어당겼다가, 한 발 크게 내디디며 온몸으로 앞을 밀어붙이고 그 자세로 버틴다
+    mech_grida: { whole: true, two: 0.92, keys: [[0, 'swordDash', 0.04], [0.3, 'swordDash', 0.24], [0.36, 'swordDash', 0.27], [0.52, 'swordDash', 0.48], [0.86, 'swordDash', 0.86], [1.3, 'swordIdle', 0]], point: (t) => [ramp(0.05, 0.3, t), -0.25 + 0.3 * ramp(0.36, 0.52, t), 0.25 * ramp(0.36, 0.3, t)], trail: [[0.36, 0.56]], heat: (t) => 1 + 1.4 * ramp(0.3, 0.5, t) * ramp(1.2, 0.8, t),
+      sway: (t) => ({ fwd: -0.08 * ramp(0.05, 0.3, t) * ramp(0.46, 0.36, t) + 0.2 * ramp(0.36, 0.52, t) * ramp(1.25, 0.86, t), pitch: 0.1 * ramp(0.36, 0.52, t) * ramp(1.2, 0.86, t) }),
+      bend: (t) => { const wind = ramp(0.04, 0.3, t) * ramp(0.48, 0.36, t), push = ramp(0.36, 0.52, t) * ramp(1.2, 0.86, t); return { spine_01: [0.1 * wind, 0, 0], spine_03: [0.08 * wind + 0.1 * push, -0.35 * wind + 0.22 * push, 0], Head: [-0.1 * push, 0.3 * wind - 0.16 * push, 0] }; } },
+    // 눈더미 쌓기: 창대를 땅에 곧게 세워 짚고, 빈 왼손을 낮게서 크게 쓸어 올려 눈을 불러 세운 뒤 주먹 쥐듯 끌어내린다
+    gd_drift: { two: 0, keys: [[0, 'swordIdle', 0], [0.3, 'spellIn', 0.3], [0.56, 'spellShoot', 0.12], [0.85, 'spellShoot', 0.36], [1.25, 'swordIdle', 0]], point: (t) => [ramp(0.02, 0.26, t), 1.5, 0], heat: (t) => 1 + 1.2 * ramp(0.3, 0.56, t),
+      sway: (t) => ({ pitch: 0.08 * hump(0.2, 0.12, t) - 0.08 * ramp(0.3, 0.56, t) * ramp(1.15, 0.85, t) }),
+      bend: (t) => { const dip = hump(0.2, 0.13, t), up = ramp(0.3, 0.58, t) * ramp(1.2, 0.86, t); return { spine_03: [0.14 * dip - 0.12 * up, -0.2 * dip + 0.16 * up, 0], Head: [0.12 * dip - 0.2 * up, 0, 0], upperarm_l: [0.3 * dip - 1.0 * up, 0, 0.3 * up], lowerarm_l: [-0.4 * up, 0, 0] }; } },
+    // 급속 동결: 창을 어깨 뒤로 감았다가 온몸으로 한 바퀴 크게 휘돌려 둘레를 쓸고, 창끝을 땅에 찍어 멈춘다
+    gd_flash: { whole: true, two: 0.9, keys: [[0, 'slashA', 0.02], [0.28, 'slashA', 0.14], [0.62, 'slashA', 0.36], [0.74, 'chop', 0.54], [1.0, 'chop', 0.6], [1.4, 'swordIdle', 0]], point: (t) => [t < 0.68 ? ramp(0.05, 0.25, t) : 0.8 * ramp(1.3, 1, t), t < 0.68 ? 0.05 : -1.2, 0], trail: [[0.26, 0.74]], heat: (t) => 1 + 1.8 * ramp(0.2, 0.5, t) * ramp(1.3, 0.9, t),
+      sway: (t) => ({ yaw: 0.5 * ramp(0.02, 0.28, t) - (0.5 + Math.PI * 2) * (ramp(0.28, 0.66, t) ** 1.2) , pitch: 0.14 * ramp(0.62, 0.76, t) * ramp(1.3, 1, t) }),
+      bend: (t) => { const wind = ramp(0.02, 0.28, t) * ramp(0.44, 0.3, t), dn = ramp(0.62, 0.76, t) * ramp(1.3, 1, t); return { spine_03: [0.16 * dn, 0.3 * wind, 0], Head: [0.1 * dn, -0.3 * wind, 0] }; } },
+    // 대눈사태: 창을 하늘로 치켜들어 호령하고(망토가 들린다), 반 박자 버틴 뒤 온몸을 던져 앞으로 내리그으며 깊게 밀고 나가 버틴다
+    ult: { whole: true, two: 0.9, keys: [[0, 'chop', 0], [0.5, 'chop', 0.3], [0.7, 'chop', 0.33], [0.84, 'chop', 0.54], [1.1, 'swordDash', 0.6], [1.5, 'swordDash', 0.86], [2.0, 'swordIdle', 0]], point: (t) => [t < 0.72 ? 0.6 * ramp(0.1, 0.45, t) : ramp(1.9, 1.5, t), t < 0.72 ? 1.45 : -0.7 + 0.7 * ramp(0.84, 1.1, t), 0], trail: [[0.68, 0.92]], heat: (t) => 1.4 + 1.8 * ramp(0.3, 0.84, t) * ramp(2, 1.5, t),
+      sway: (t) => ({ up: 0.04 * ramp(0.2, 0.5, t) * ramp(0.84, 0.7, t), pitch: -0.12 * ramp(0.12, 0.5, t) * ramp(0.84, 0.7, t) + 0.14 * ramp(0.7, 0.86, t) * ramp(1.9, 1.5, t), fwd: 0.24 * ramp(0.72, 1.1, t) * ramp(1.95, 1.5, t) }),
+      bend: (t) => { const up = ramp(0.1, 0.5, t) * ramp(0.84, 0.7, t), dn = ramp(0.7, 0.86, t) * ramp(1.9, 1.5, t); return { spine_01: [-0.1 * up + 0.08 * dn, 0, 0], spine_03: [-0.16 * up + 0.14 * dn, 0, 0], Head: [-0.26 * up - 0.12 * dn, 0, 0] }; } },
   },
+  // 쓰러짐: 휘청이며 무릎을 꿇고 두 손으로 버티다, 끝내 앞으로 엎어진다
+  death: { keys: [[0, 'hit', 0.1], [0.18, 'hit', 0.3], [0.8, 'kneel', 0.6], [1.25, 'kneel', 0.8], [2.1, 'kneel', 0.9]], sway: (t) => ({ fwd: -0.07 * hump(0.15, 0.1, t) + 0.08 * ramp(1.2, 1.75, t), up: -0.15 * ramp(1.2, 1.75, t) }),
+    bend: (t) => { const f = ramp(1.2, 1.78, t) ** 2, sag = ramp(0.6, 1.2, t); return { pelvis: [0.1 * f, 0, 1.3 * f], hand_r: [0, 0, -1.3 * f], spine_03: [0.1 * sag + 0.12 * f, 0, 0.2 * f], Head: [0.3 * sag, 0.4 * f, 0] }; } },
   clothLooks: [{ color: 0xc6d3df, kind: 'cloth', rough: 0.9, freq: 260, bump: 1.2 }],
+
   cloth: [{ bone: 'spine_03', look: 0, len: 1.08, rows: 9, flare: 1.75, stiff: 0.1, wind: 0.9, drop: [0, -1, -0.12], hem: (u) => 0.93 + 0.07 * Math.abs(Math.sin(u * 9)), top: [[-0.24, 1.44, -0.09], [-0.15, 1.47, -0.17], [-0.05, 1.48, -0.2], [0.05, 1.48, -0.2], [0.15, 1.47, -0.17], [0.24, 1.44, -0.09]] }, { bone: 'pelvis', look: 0, len: 0.5, rows: 6, flare: 1.1, stiff: 0.25, wind: 0.6, drop: [0, -1, 0.06], top: [[-0.065, 0.94, 0.135], [-0.022, 0.935, 0.147], [0.022, 0.935, 0.147], [0.065, 0.94, 0.135]] }],
 };

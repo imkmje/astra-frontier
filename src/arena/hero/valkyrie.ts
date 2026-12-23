@@ -34,13 +34,28 @@ export function valkyrie(f: Forge, m: Mats): void {
   f.part(soft(0.05, 0.16, 0.075, 0.014), dark, 'hand_r', M(at(0, -0.055, 0.17), [0.22, 0, 0])); f.part(soft(0.054, 0.04, 0.02, 0.004), cyan, 'hand_r', M(at(0, -0.075, 0.212), [0.22, 0, 0])); f.part(turn([[0.02, 0], [0.026, 0.015], [0.026, 0.15], [0.02, 0.165]], 14).rotateX(PI / 2), dark, 'hand_r', at(0, 0.158, 0.04)); f.part(ball(0.018, 0.018, 0.006), cyan, 'hand_r', at(0, 0.158, 0.205)); f.part(soft(0.02, 0.03, 0.06, 0.006), dark, 'hand_r', at(0, 0.132, 0.11)); f.part(soft(0.07, 0.012, 0.18, 0.003), orange, 'hand_r', at(0, 0.095, 0.06)); void ramp;
 }
 const G: [number, number, number] = [-0.826, 1.418, -0.058], kick = (t: number, at = 0.14) => (t < at ? 0 : Math.exp(-(t - at) * 10) * Math.min(1, (t - at) / 0.025));
+/** 종 모양 봉우리 (가운데 c · 너비 w) */
+const hump = (c: number, w: number, t: number) => Math.exp(-(((t - c) / w) ** 2));
 export const valkyrieMoves: Moves = {
   idle: 'idle', run: 'jog', stride: 2.7, lean: 0.1, grip: { at: [G[0], G[1] + 0.0, G[2] + 0.33], k: 0.97 }, point: { idle: [0.92, -0.2, 0.42], run: [0.92, 0.12, 0.7] },
   attacks: [{ keys: [[0, 'jab', 0.02], [0.12, 'jab', 0.06], [0.3, 'jab', 0.05], [0.7, 'jab', 0.02]], hit: 0.14, two: 0.98, point: (t) => [1, 0.02 + (kick(t) + kick(t, 0.21) + kick(t, 0.28)) * 0.08, 0], sway: (t) => ({ fwd: -0.05 * (kick(t) + kick(t, 0.21) + kick(t, 0.28)), pitch: -0.03 * (kick(t) + kick(t, 0.21) + kick(t, 0.28)) }) }],
   casts: {
-    v07_pulseGrenadeField: { two: 0.98, keys: [[0, 'jab', 0.02], [0.18, 'jab', 0.06], [0.45, 'jab', 0.05], [0.9, 'idle', 0]], point: (t) => [1, 0.55 * ramp(0, 0.15, t) * ramp(0.9, 0.5, t) + kick(t, 0.2) * 0.2, 0], sway: (t) => ({ fwd: -0.14 * kick(t, 0.2) }), heat: () => 2 },
-    v07_orbitalLaser: { two: 0, keys: [[0, 'spellIn', 0.1], [0.2, 'spellShoot', 0], [0.8, 'spellShoot', 0.25], [1.15, 'idle', 0]], point: () => [0.5, -0.9, 0.5], heat: () => 2.6 },
-    v07_podRaid: { whole: true, two: 0.8, keys: [[0, 'jumpUp', 0.5], [0.25, 'jumpAir', 0], [0.95, 'jumpAir', 0.4], [1.08, 'jumpLand', 0.12], [1.35, 'jumpLand', 0.35], [1.8, 'jumpLand', 1.1]], point: () => [1, -0.6, 0.3], heat: () => 2.4, sway: (t) => ({ up: -0.18 * ramp(1, 1.1, t) * ramp(1.7, 1.4, t) }) },
-    ult: { whole: true, two: 0, keys: [[0, 'kneel', 0.2], [0.3, 'kneel', 0.75], [0.75, 'spellShoot', 0], [1.6, 'spellShoot', 0.3], [2.1, 'idle', 0]], point: () => [0.5, -0.9, 0.5], heat: () => 3 },
+    // 펄스 수류탄: 무릎을 낮추고 총구를 치켜들어 세 발을 잇달아 쏘아 올린다. 쏠 때마다 어깨가 밀리고, 마지막 발 뒤에 총을 내리며 떨어지는 자리를 본다
+    v07_pulseGrenadeField: { two: 0.98, keys: [[0, 'jab', 0.02], [0.18, 'jab', 0.06], [0.6, 'jab', 0.05], [1.0, 'idle', 0]], point: (t) => [1, 0.6 * ramp(0, 0.16, t) * ramp(1, 0.62, t) + (kick(t, 0.2) + kick(t, 0.34) + kick(t, 0.48)) * 0.16, 0], heat: () => 2,
+      sway: (t) => { const k = kick(t, 0.2) + kick(t, 0.34) + kick(t, 0.48); return { fwd: -0.1 * k, pitch: 0.07 * hump(0.08, 0.07, t) - 0.07 * k, up: -0.02 * k }; },
+      bend: (t) => { const k = kick(t, 0.2) + kick(t, 0.34) + kick(t, 0.48), aim = ramp(0, 0.16, t) * ramp(0.95, 0.6, t); return { spine_01: [-0.06 * aim, 0, 0], spine_03: [-0.1 * aim - 0.1 * k, 0.08 * k, 0], Head: [-0.16 * aim + 0.2 * ramp(0.6, 0.8, t) * ramp(1, 0.9, t), 0, 0], clavicle_r: [0, 0.12 * k, 0] }; } },
+    // 궤도 레이저 사격: 총을 옆으로 내리고 왼팔을 하늘로 곧게 뻗어 신호를 올린 뒤, 고른 자리로 팔을 내리꽂아 가리킨 채 버틴다
+    v07_orbitalLaser: { two: 0, keys: [[0, 'idle', 0], [0.26, 'spellIn', 0.3], [0.52, 'spellIn', 0.5], [0.66, 'spellShoot', 0.1], [1.0, 'spellShoot', 0.3], [1.35, 'idle', 0]], point: () => [0.5, -0.9, 0.5], heat: (t) => 1 + 1.6 * ramp(0.1, 0.4, t),
+      sway: (t) => ({ pitch: -0.08 * ramp(0.08, 0.3, t) * ramp(0.64, 0.52, t) + 0.12 * ramp(0.54, 0.68, t) * ramp(1.3, 1, t), fwd: 0.08 * ramp(0.54, 0.68, t) * ramp(1.3, 1, t) }),
+      bend: (t) => { const up = ramp(0.06, 0.3, t) * ramp(0.66, 0.54, t), dn = ramp(0.54, 0.68, t) * ramp(1.3, 1, t); return { spine_03: [-0.1 * up + 0.12 * dn, -0.2 * dn, 0], Head: [-0.35 * up + 0.05 * dn, 0, 0], upperarm_l: [-1.35 * up - 0.1 * dn, 0, 0.1 * up], lowerarm_l: [-0.5 * up, 0, 0] }; } },
+    // 드랍포드 급습: 뛰어올라 포드에 실려 떨어지고, 닿는 순간 깊이 주저앉아 충격을 받아 낸 뒤 총을 겨누며 일어선다
+    v07_podRaid: { whole: true, two: 0.8, keys: [[0, 'jumpUp', 0.5], [0.25, 'jumpAir', 0], [0.95, 'jumpAir', 0.4], [1.08, 'jumpLand', 0.12], [1.35, 'jumpLand', 0.35], [1.8, 'jumpLand', 1.1]], point: () => [1, -0.6, 0.3], heat: () => 2.4, sway: (t) => ({ up: -0.18 * ramp(1, 1.1, t) * ramp(1.7, 1.4, t) }),
+      bend: (t) => { const air = ramp(0.2, 0.4, t) * ramp(1.06, 0.95, t), hit = ramp(1.02, 1.12, t) * ramp(1.65, 1.25, t); return { spine_01: [0.16 * hit, 0, 0], spine_03: [-0.08 * air + 0.22 * hit, 0, 0], Head: [0.2 * air + 0.25 * hit - 0.3 * hump(1.5, 0.12, t), 0, 0] }; } },
+    // 전 중대 강하: 한쪽 무릎을 꿇어 자리를 잡고, 일어서며 왼팔을 머리 위로 크게 두 번 돌려 강하를 부른 뒤 앞으로 내리쳐 떨어뜨린다
+    ult: { whole: true, two: 0, keys: [[0, 'kneel', 0.15], [0.3, 'kneel', 0.5], [0.5, 'kneel', 0.55], [0.85, 'roar', 0.4], [1.5, 'roar', 0.8], [1.68, 'spellShoot', 0.12], [2.0, 'spellShoot', 0.32], [2.4, 'idle', 0]], point: () => [0.5, -0.9, 0.5], heat: (t) => 1.6 + 1.6 * ramp(0.6, 1.5, t),
+      sway: (t) => ({ pitch: -0.1 * ramp(0.7, 0.95, t) * ramp(1.66, 1.52, t) + 0.14 * ramp(1.54, 1.7, t) * ramp(2.3, 2, t), fwd: 0.1 * ramp(1.54, 1.7, t) * ramp(2.3, 2, t) }),
+      bend: (t) => { const up = ramp(0.6, 0.92, t) * ramp(1.68, 1.54, t), a = (t - 0.9) * 19, dn = ramp(1.54, 1.7, t) * ramp(2.3, 2, t); return { spine_03: [-0.12 * up + 0.14 * dn, 0.1 * Math.sin(a) * up - 0.2 * dn, 0.06 * Math.cos(a) * up], Head: [-0.3 * up + 0.05 * dn, 0, 0], upperarm_l: [-1.9 * up + 0.3 * Math.cos(a) * up - 0.3 * dn, 0, (0.25 + 0.3 * Math.sin(a)) * up], lowerarm_l: [-0.3 * up + 0.3 * Math.cos(a) * up, 0, 0.3 * Math.sin(a) * up] }; } },
   },
+  // 쓰러짐: 가슴을 맞고 한 걸음 밀리며 버티려다 뒤로 넘어간다. 고개가 늦게 따라 떨어진다
+  death: { keys: [[0, 'hit', 0.08], [0.14, 'death', 0.3], [1.85, 'death', 2.4], [2.1, 'death', 2.4]], bend: (t) => ({ Head: [0.25 * hump(0.5, 0.2, t) - 0.2 * hump(1.0, 0.12, t), 0, 0], spine_03: [0.1 * hump(0.1, 0.08, t), 0, 0] }) },
 };
