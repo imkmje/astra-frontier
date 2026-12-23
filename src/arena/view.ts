@@ -9,6 +9,7 @@ import { loadGfx } from '../store/gfx';
 import { Citadel } from './citadel';
 import { Props } from './props';
 import { Scenery } from './scenery';
+import { FogOfWar } from './fog';
 import { Grass } from './grass';
 import { ARENA_MISSION, BASE_BREAKS, BUSHES, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
 import { armMotions } from './motions';
@@ -59,6 +60,7 @@ export class ArenaView {
   private scene: Scenery | null = null;
   private troupe: Troupe | null = null;
   private props: Props | null = null;
+  /** 전장의 안개 */ readonly fog = new FogOfWar();
   private hud = 0;
   private endAt = -1;
 
@@ -80,7 +82,7 @@ export class ArenaView {
       this.works.push({ uid: u.uid, model, max: u.stats.maxHp }); b3.stand(model.root, u.pos.x, u.pos.y);
     }
     this.troupe?.enter(b3.world, this.a.heroes.map((h) => bodyOf(this.a, h)).filter((u): u is UnitState => !!u));
-    b3.mood(1.16, 1.12, 1.25, 0.6); b3.capGlow(2.2, 0.36);
+    b3.mood(1.16, 1.12, 1.25, 0.6); b3.capGlow(2.2, 0.36); b3.veil(this.fog.tex, MAP_W, MAP_H);
     this.props = new Props(b3); this.scene = new Scenery(b3); b3.stand(this.scene.root, 0, 0); this.scene.root.position.set(0, 0, 0);
     for (const g of BUSHES) { const m = new Grass(g, b3.unit); this.grass.push(m); b3.stand(m.root, g.x, g.y); }
     groundRingStyle.ally = BLUE;
@@ -110,7 +112,7 @@ export class ArenaView {
     this.raf = requestAnimationFrame(frame);
   }
 
-  stop(): void { cancelAnimationFrame(this.raf); this.troupe?.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
+  stop(): void { cancelAnimationFrame(this.raf); this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }
 
   resize(): void {
@@ -272,6 +274,7 @@ export class ArenaView {
     // 여럿이 한꺼번에 터뜨리는 판이라 원작보다 화면 흔들림을 줄인다
     this.shook = b.shake; b.shake *= 0.35;
     if (!this.paused) this.moveWorks(dt);
+    this.fog.update(a, dt);
     const back = this.glide();
     try {
       // 포탑은 따로 세운 모형이 대신하므로 병력 그림에서는 뺀다. 우리 편이 못 보는 적도 그리지 않는다

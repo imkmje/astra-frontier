@@ -55,6 +55,9 @@ export interface GradeValues { sat: number; contrast: number; lo: [number, numbe
 /** 합치기: 그늘 → 번진 빛 → 밝기 맞춤 → 색보정·주변부 어둡게·필름 낟알 */
 const FINAL = /* glsl */ `
   uniform sampler2D tScene; uniform sampler2D tAo; uniform sampler2D tBloom; uniform float shade; uniform float bloom;
+  #ifdef VEIL
+    uniform sampler2D tVeil; uniform sampler2D tDepth; uniform mat4 unproj; uniform vec4 veilBox;
+  #endif
   uniform float time; uniform float sat; uniform float contrast; uniform vec3 lo; uniform vec3 hi; varying vec2 vUv;
   float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + time) * 43758.5453); }
   void main(){
@@ -67,6 +70,12 @@ const FINAL = /* glsl */ `
     #endif
     #ifdef BLOOM
       gl_FragColor.rgb += texture2D(tBloom, vUv).rgb * bloom;
+    #endif
+    #ifdef VEIL
+      // 점마다 깊이로 제 땅을 찾아, 우리 눈에 안 보이는 땅이면 푸르스름하게 어둡게 한다
+      vec4 wp = unproj * vec4(vec3(vUv, texture2D(tDepth, vUv).x) * 2.0 - 1.0, 1.0);
+      float sight = texture2D(tVeil, clamp((wp.xz / wp.w - veilBox.xy) / veilBox.zw, 0.0, 1.0)).x;
+      gl_FragColor.rgb = mix(mix(vec3(dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11))), gl_FragColor.rgb, 0.45) * vec3(0.25, 0.31, 0.42), gl_FragColor.rgb, smoothstep(0.0, 1.0, sight));
     #endif
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -124,6 +133,13 @@ export class FramePipe {
     });
   }
 
+  /** 전장의 안개 (아레나만 쓴다). tex 는 땅의 밝기, box 는 그 그림이 덮는 땅 (x, z, 너비, 길이). 첫 그림을 그리기 전에 부른다 */
+  veil(tex: THREE.Texture, box: THREE.Vector4): void {
+    if (!this.target.depthTexture) { this.target.depthTexture = new THREE.DepthTexture(1, 1); this.target.resolveDepthBuffer = true; }
+    Object.assign(this.final.uniforms, { tVeil: { value: tex }, tDepth: { value: this.target.depthTexture }, unproj: { value: new THREE.Matrix4() }, veilBox: { value: box } });
+    this.final.defines.VEIL = 1; this.final.needsUpdate = true;
+  }
+
   setSize(w: number, h: number): void {
     this.target.setSize(w, h); this.shade?.setSize(w, h); this.bloom?.setSize(w, h);
     if (this.ink) { this.ink.to.setSize(w, h); this.ink.mat.uniforms.texel.value.set(1.6 / Math.max(1, w), 1.6 / Math.max(1, h)); }
@@ -140,6 +156,7 @@ export class FramePipe {
     if (!!f.defines.SHADE !== shade) { if (shade) f.defines.SHADE = 1; else delete f.defines.SHADE; f.needsUpdate = true; }
     if (this.bloom) { u.tBloom.value = this.bloom.make(r, u.tScene.value); u.bloom.value = this.bloom.enabled ? 1 : 0; }
     u.time.value = time;
+    if (u.unproj) (u.unproj.value as THREE.Matrix4).multiplyMatrices(this.camera.matrixWorld, this.camera.projectionMatrixInverse);
     this.quad.material = f; r.setRenderTarget(null); this.quad.render(r);
   }
 

@@ -331,6 +331,7 @@ function Mini({ a, view }: { a: ArenaState; view: ArenaView }) {
     const x = (v: number) => v / MAP_W * W, y = (v: number) => v / MAP_H * H;
     g.fillStyle = 'rgba(214,208,192,0.13)'; g.fillRect(x(250), y(500) - 7, x(MAP_W - 500), 14);
     for (const q of BUSHES) { g.fillStyle = 'rgba(120,170,80,0.4)'; g.beginPath(); g.ellipse(x(q.x), y(q.y), x(q.rx), y(q.ry), 0, 0, 7); g.fill(); }
+    g.imageSmoothingEnabled = true; g.drawImage(view.fog.mini, 0, 0, W, H);
     CAMPS.forEach((q, i) => { if (a.camps[i].left <= 0) return; g.fillStyle = '#e6c15a'; g.beginPath(); g.arc(x(q.pos.x), y(q.pos.y), q.kind === 'giant' ? 4.5 : 2.8, 0, 7); g.fill(); });
     for (const c2 of [a.cores.player, a.cores.enemy]) { g.fillStyle = c2.side === 'player' ? '#58b7ff' : '#ff6a4d'; g.fillRect(x(c2.pos.x) - 6, y(c2.pos.y) - 6, 12, 12); }
     for (const u of a.b.units) {

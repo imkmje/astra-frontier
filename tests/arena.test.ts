@@ -11,6 +11,7 @@ import { KITS, gaitOf, pickDeath, pickMotion, poseList } from '../src/arena/moti
 import { createArena, stepArena, towersLeft } from '../src/arena/sim';
 import { unitById } from '../src/data/registry';
 import { pickTarget } from '../src/arena/ai';
+import { sightAt, sightOf } from '../src/arena/fog';
 import { walkOf } from '../src/arena/pc';
 import { existsSync } from 'node:fs';
 
@@ -33,6 +34,16 @@ describe('아레나', () => {
     const { a, h, u, foes: [p, q] } = duo('teres'), E = (w: typeof p) => a.info.get(w.uid)!.hero!; u.hp = u.stats.maxHp;
     hurt(a, u, 50, from(E(p), p.uid)); run(a, 11); hurt(a, u, 60, { ...from(E(p), p.uid), basic: true }); hurt(a, u, 99, from(E(q), q.uid)); hurt(a, u, 99999, from(E(q), q.uid));
     const r = deathReport(h); expect(r.map((x) => x.who)).toEqual([E(q), E(p)]); expect(r[0].dmg).toBeGreaterThan(r[1].dmg); expect(r[1].parts).toMatch(/^공격 \d+$/);
+  });
+  it('안개: 어둡게 그린 땅과 실제로 보이는 적이 서로 맞는다', () => {
+    const { a, u, foes: [p] } = duo('teres'); u.pos = { x: 1500, y: 620 };
+    for (let d = 100; d < 1100; d += 50) {
+      p.pos = { x: u.pos.x + d, y: 620 }; look(a); const v = sightAt(sightOf(a, 'player'), p.pos), see = seen(a, 'player', p);
+      if (v >= 0.75) expect(see, `${d}`).toBe(true); if (v <= 0.05) expect(see, `${d}`).toBe(false);
+    }
+    p.pos = { x: 3600, y: 500 }; const g = sightOf(a, 'player'); expect(sightAt(g, p.pos)).toBe(0); expect(sightAt(g, u.pos)).toBe(1);
+    // 아무도 없는 풀숲 속은 조금 어둡고, 들어가면 밝아진다
+    const b = BUSHES[0]; u.pos = { x: b.x + b.rx + 150, y: b.y }; expect(sightAt(sightOf(a, 'player'), b)).toBeLessThan(0.75); u.pos = { x: b.x, y: b.y }; expect(sightAt(sightOf(a, 'player'), b)).toBe(1);
   });
   it('글쇠 걷기: 비스듬히도 빠르기가 같고, 마주 보는 글쇠는 서로 지운다', () => {
     const d = walkOf(['ArrowUp', 'ArrowRight']); expect(Math.hypot(d.x, d.y)).toBeCloseTo(1); expect(d.x).toBeGreaterThan(0); expect(d.y).toBeLessThan(0);

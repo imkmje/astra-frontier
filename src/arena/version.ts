@@ -3,6 +3,14 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '0.14.0', date: '2026-12-23', title: '전장의 안개',
+    changes: [
+      { category: '신규', text: '우리 편 눈이 닿지 않는 땅은 푸르스름한 안개에 잠깁니다. 영웅과 병사가 나아가면 앞이 밝아지고, 물러나면 다시 어두워집니다. 적 포탑과 본진은 안개 속에서도 모습이 보입니다.' },
+      { category: '신규', text: '작은 지도에도 안개가 깔려, 지금 어디까지 보이는지 한눈에 알 수 있습니다.' },
+      { category: '변경', text: '아무도 들어가 있지 않은 풀숲 속은 조금 어둡습니다. 적이 숨어 있을 수 있다는 뜻입니다. 보이는 거리 자체는 전과 같습니다.' },
+    ],
+  },
+  {
     version: '0.13.0', date: '2026-12-23', title: '손에 잡히는 싸움',
     changes: [
       { category: '변경', text: '체력을 잃으면 잃은 만큼이 잠깐 밝게 남았다가 스르르 줄어듭니다. 크게 맞으면 체력 칸이 번쩍입니다.' },
