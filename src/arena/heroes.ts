@@ -1,7 +1,7 @@
 /**
  * 아레나 영웅.
  * 원작의 영웅형 사령관 아홉과, 0.10.0 부터 지휘형 사령관(유닛이 없던 이들은 몸을 새로 만들었다: born).
- * 로코·녹스·루엔의 선로·어둠·정원 규칙은 ground.ts 에, 베스파·케흐트의 유충·빼앗은 병사·허물·독 가루 규칙은 brood.ts 에, 야누·아이언클레드·미로의 층·공성 모드·덫 규칙은 phase.ts 에 있다.
+ * 로코·녹스·루엔의 선로·어둠·정원 규칙은 ground.ts 에, 베스파·케흐트의 유충·빼앗은 병사·허물·독 가루 규칙은 brood.ts 에, 야누·아이언클레드·미로의 층·공성 모드·덫 규칙은 phase.ts 에, 실라·세라프·오드라의 실·드론·굴 규칙은 links.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
 export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra';
@@ -370,35 +370,35 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
   silla: {
     key: 'silla', unitId: 'sl_hero', born: { style: 'tracer', speed: 0 }, name: '실라', role: '신경 직조자', cls: 'support', color: '#ffe2a0',
-    blurb: '거미의 몸으로 신경 실을 자아 우리 편을 잇습니다. 「신경 실」: 곁(280)의 우리 영웅과 실로 이어지고, 실 한 가닥마다 이어진 둘이 받는 피해가 5% 줄어듭니다.',
+    blurb: '거미의 몸으로 신경 실을 자아 우리 편을 잇습니다. 「신경 실」: 곁(280)의 우리 영웅과 실로 이어지고, 실 한 가닥마다 이어진 둘이 받는 피해가 5%씩 줄어듭니다.',
     melee: false, hp: 960, hpUp: 102, atk: 54, atkUp: 4.9, armor: 30, armorUp: 3.6, speed: 121, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 12,
     skills: [
-      { id: 'web', use: 'hold', icon: 'sl_webThrow', name: '거미줄 투척', desc: '고른 자리에 커다란 거미줄을 던집니다. 맞은 적은 1.2초 동안 그 자리에 묶입니다. 묶여도 공격은 할 수 있습니다.', aim: 'point', range: 340, size: 105, cd: 10, dmg: 85 },
-      { id: 'threads', use: 'close', icon: 'mech_silla', name: '번개 그물', desc: '제자리에 실 매듭을 두고, 5초 동안 이어진 모든 신경 실에 번개를 흘립니다. 실에 걸친 적은 이어서 다칩니다. 움직이면 실도 따라 움직입니다.', aim: 'self', range: 280, size: 280, cd: 13, dmg: 38, hits: 10 },
-      { id: 'cocoon', use: 'aid', icon: 'sl_cocoonWrap', name: '고치 감싸기', desc: '체력이 가장 낮은 곁의 우리 영웅과 자신을 실 고치로 감쌉니다. 3초 동안 피해를 대신 받는 보호막이 생깁니다.', aim: 'self', range: 380, size: 380, cd: 14, dmg: 0 },
-      { id: 'sync', use: 'call', icon: 'ult_silla', name: '전 군체 동기화', desc: '8초 동안 우리 영웅 모두가 거리와 상관없이 이어집니다. 받는 피해가 20% 줄고, 모든 실에 두 배로 센 번개가 흐릅니다.', aim: 'self', range: 600, size: 600, cd: 78, dmg: 76, hits: 16 },
+      { id: 'web', use: 'hold', icon: 'sl_webThrow', name: '거미줄 투척', desc: '고른 자리에 커다란 거미줄을 던집니다. 맞은 적은 1.2초 동안 묶여 걷거나 뛰어들지 못합니다. 묶여도 공격은 할 수 있습니다.', aim: 'point', range: 340, size: 105, cd: 10, dmg: 85 },
+      { id: 'threads', use: 'close', icon: 'mech_silla', name: '번개 그물', desc: '제자리에 실 매듭을 두고, 5초 동안 이어진 모든 신경 실에 번개를 흘립니다. 실에 걸친 적과 실라, 매듭 곁(90)의 적은 0.5초마다 다칩니다. 실은 실라를 따라 움직이고, 매듭과는 400 안에서 이어집니다.', aim: 'self', range: 280, size: 280, cd: 13, dmg: 32, hits: 10 },
+      { id: 'cocoon', use: 'aid', icon: 'sl_cocoonWrap', name: '고치 감싸기', desc: '곁의 우리 영웅 가운데 남은 체력의 비율이 가장 낮은 이와 자신을 실 고치로 감쌉니다. 고치는 3초 동안 피해를 대신 받습니다. 받아 내는 양은 80에 레벨마다 14를 더한 만큼이고, 스킬 위력이 오르면 함께 늘어납니다.', aim: 'self', range: 380, size: 380, cd: 14, dmg: 0 },
+      { id: 'sync', use: 'call', icon: 'ult_silla', name: '전 군체 동기화', desc: '8초 동안 우리 영웅 모두가 거리와 상관없이 이어집니다. 받는 피해가 모두 20% 줄고, 모든 실과 실라 곁(90)에 두 배로 센 번개가 흐릅니다.', aim: 'self', range: 600, size: 600, cd: 78, dmg: 64, hits: 16 },
     ],
   },
   seraph: {
     key: 'seraph', unitId: 'srp_hero', born: { style: 'bullet', speed: 760, trail: 10 }, name: '세라프', role: '공중 강습 사령관', cls: 'hunter', color: '#ffd166',
-    blurb: '비행 날개로 땅을 스치며 드론과 함께 덮칩니다. 가볍고 빠르지만 맞으면 약합니다. 「제공권」: 4초 동안 맞지 않으면 12% 빨라지고, 다음 평타의 피해가 40% 늘어납니다.',
-    melee: false, hp: 860, hpUp: 90, atk: 68, atkUp: 6.6, armor: 23, armorUp: 3, speed: 130, range: 190, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
+    blurb: '비행 날개로 땅을 스치며 드론과 함께 덮칩니다. 가볍고 빠르지만 맞으면 약합니다. 「제공권」: 4초 동안 맞지 않으면 12% 빨라지고, 다음 평타의 피해가 40% 늘어납니다. 센 평타는 쓰고 나서 4초 뒤에 다시 찹니다.',
+    melee: false, hp: 930, hpUp: 97, atk: 68, atkUp: 6.6, armor: 23, armorUp: 3, speed: 130, range: 190, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'strafe', icon: 'srp_strafingRun', name: '기총 소사', desc: '고른 방향으로 전투기 한 대가 스쳐 지나가며 긴 줄에 기총을 퍼붓습니다.', aim: 'dir', range: 460, size: 75, cd: 8, dmg: 110 },
-      { id: 'drones', use: 'buff', icon: 'srp_droneSwarm', name: '드론 편대 사출', desc: '말벌 드론 셋이 6초 동안 곁을 돌며 가까운 적을 쏩니다. 적 영웅을 먼저 노립니다.', aim: 'self', range: 240, size: 240, cd: 13, dmg: 16, hits: 12 },
-      { id: 'climb', use: 'dash', icon: 'srp_airSuperiority', name: '급상승', desc: '날아올라 고른 자리에 내립니다. 바위 언덕을 넘고, 떠 있는 동안 맞지 않습니다. 내린 뒤 3초 동안 공격 속도가 30% 빨라집니다.', aim: 'point', range: 320, size: 70, cd: 14, dmg: 60 },
-      { id: 'carrier', use: 'mass', icon: 'ult_seraph', name: '하늘정원 출격', desc: '공중 모함 「하늘정원」이 고른 방향으로 전장을 가로지르며 4초 동안 아래를 폭격합니다.', aim: 'dir', range: 720, size: 170, cd: 78, dmg: 70, hits: 7 },
+      { id: 'strafe', icon: 'srp_strafingRun', name: '기총 소사', desc: '잠시 뒤 전투기 한 대가 고른 방향으로 스쳐 지나가며 긴 줄에 기총을 퍼붓습니다.', aim: 'dir', range: 460, size: 75, cd: 8, dmg: 110 },
+      { id: 'drones', use: 'buff', icon: 'srp_droneSwarm', name: '드론 편대 사출', desc: '말벌 드론 셋이 6초 동안 곁을 돌며 0.5초마다 한 발씩 가까운 적을 쏩니다. 적 영웅을 먼저 노립니다.', aim: 'self', range: 240, size: 240, cd: 13, dmg: 16, hits: 12 },
+      { id: 'climb', use: 'dash', icon: 'srp_airSuperiority', name: '급상승', desc: '날아올라 고른 자리에 내리며 둘레의 적을 다치게 합니다. 바위 언덕을 넘고, 떠 있는 동안 맞지 않습니다. 내린 뒤 3초 동안 공격 속도가 30% 빨라집니다.', aim: 'point', range: 320, size: 70, cd: 14, dmg: 60 },
+      { id: 'carrier', use: 'mass', icon: 'ult_seraph', name: '하늘정원 출격', desc: '공중 모함 「하늘정원」이 고른 방향으로 전장을 가로지르며 4초 동안 폭탄을 일곱 번 떨어뜨립니다. 폭격은 앞으로 나아가므로 한자리에 선 적은 두세 번 맞습니다.', aim: 'dir', range: 720, size: 260, cd: 78, dmg: 100, hits: 3 },
     ],
   },
   odra: {
     key: 'odra', unitId: 'odr_hero', born: { style: 'tracer', speed: 0 }, name: '오드라', role: '굴의 어미', cls: 'bulwark', color: '#d8c25a',
     blurb: '굴 입구를 파 두고 땅속으로 옮겨 다닙니다. 느리지만 굴 곁에서 끈질깁니다. 「굴의 품」: 내 굴 입구 곁(170)에 있으면 1초에 최대 체력의 1.6%씩 아뭅니다.',
-    melee: true, hp: 1380, hpUp: 148, atk: 70, atkUp: 6.2, armor: 41, armorUp: 4.5, speed: 116, range: 76, atkCd: 1.1, lifesteal: 0, splash: 0, body: 12,
+    melee: true, hp: 1410, hpUp: 152, atk: 73, atkUp: 6.5, armor: 41, armorUp: 4.5, speed: 116, range: 76, atkCd: 1.1, lifesteal: 0, splash: 0, body: 12,
     skills: [
-      { id: 'quake', use: 'hold', icon: 'odr_quake', name: '땅울림', desc: '고른 자리의 땅을 울려 피해를 주고 0.8초 동안 어지럽힙니다.', aim: 'point', range: 280, size: 105, cd: 10, dmg: 95 },
-      { id: 'burrow', use: 'dash', icon: 'mech_odra', name: '지하 갱도', desc: '땅속으로 파고들어 고른 자리로 솟아오르며 둘레를 다치게 하고 굴 입구를 남깁니다. 땅속에서는 맞지 않습니다. 굴 입구는 셋까지이고, 입구 곁에서 쓰면 다른 입구까지 멀리 건너갈 수 있습니다.', aim: 'point', range: 260, size: 90, cd: 12, dmg: 75 },
-      { id: 'worms', use: 'plant', icon: 'odr_burrowMore', name: '굴 증식', desc: '내 굴 입구마다 굴벌레 두 마리가 기어 나와 9초 동안 싸웁니다. 굴 입구가 없으면 제자리에서 나옵니다. 여섯 마리까지 부릴 수 있습니다.', aim: 'self', range: 200, size: 60, cd: 15, dmg: 0 },
-      { id: 'collapse', use: 'mass', icon: 'ult_odra', name: '지반 붕락', desc: '고른 넓은 땅이 꺼지며 피해를 주고 1.3초 동안 어지럽힙니다. 오드라는 땅속으로 건너가 그 한가운데로 솟고, 12초 동안 큰 굴 입구가 남습니다.', aim: 'point', range: 420, size: 210, cd: 80, dmg: 230 },
+      { id: 'quake', use: 'hold', icon: 'odr_quake', name: '땅울림', desc: '고른 자리의 땅을 울려 피해를 주고 0.8초 동안 어지럽힙니다.', aim: 'point', range: 280, size: 105, cd: 10, dmg: 110 },
+      { id: 'tunnel', use: 'dash', icon: 'mech_odra', name: '지하 갱도', desc: '땅속으로 파고들어 고른 자리로 솟아오르며 둘레를 다치게 하고 굴 입구를 남깁니다. 땅속에서는 맞지 않습니다. 입구 곁(170)에서 다른 입구 쪽으로 끝까지 겨누면 아무리 멀어도 그 입구까지 건너갑니다. 입구는 셋까지이고 60초가 지나거나, 오드라가 없을 때 적 영웅이 1.5초 밟고 서 있으면 닫힙니다.', aim: 'point', range: 260, size: 90, cd: 12, dmg: 85 },
+      { id: 'worms', use: 'plant', icon: 'odr_burrowMore', name: '굴 증식', desc: '내 굴 입구마다 굴벌레 두 마리가 기어 나와 9초 동안 싸웁니다. 가까운 입구부터 나오고, 입구가 없으면 제자리에서 나옵니다. 여섯 마리까지 부릴 수 있습니다.', aim: 'self', range: 200, size: 60, cd: 15, dmg: 0 },
+      { id: 'collapse', use: 'mass', icon: 'ult_odra', name: '지반 붕락', desc: '0.7초 뒤 고른 넓은 땅이 꺼지며 피해를 주고 1.3초 동안 어지럽힙니다. 오드라는 땅속으로 건너가 그 한가운데로 솟습니다. 그 자리에 남은 큰 굴 입구는 12초 뒤에 닫히고, 입구 셋에 치지 않습니다.', aim: 'point', range: 420, size: 210, cd: 80, dmg: 250 },
     ],
   },
 };

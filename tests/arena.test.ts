@@ -588,7 +588,7 @@ describe('아레나', () => {
   });
 
   it('본진은 포탑보다 멀리 닿는 불덩이로 다가온 영웅과 곁의 적까지 때리고, 이어 맞을수록 아프다', () => {
-    const a = createArena({ hero: 'velo', seed: 3 }); idle(a);
+    const a = createArena({ hero: 'velo', seed: 3, teams: { player: ['velo', 'lennox', 'charon'], enemy: ['velo', 'lennox', 'charon'] } }); idle(a);
     for (const u of a.b.units) if (kindOf(a, u) === 'tower') u.hp = 0;
     const me = bodyOf(a, a.heroes[0])!, pal = bodyOf(a, a.heroes[1])!, c = a.cores.enemy;
     const hold = () => { me.pos = { x: c.pos.x - 390, y: c.pos.y }; pal.pos = { x: c.pos.x - 420, y: c.pos.y + 45 }; };

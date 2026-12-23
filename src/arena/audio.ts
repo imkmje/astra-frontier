@@ -149,6 +149,21 @@ export const SKILL_SOUND: Record<string, Def> = {
   shed: S((k, t, v, f) => { f('dieWood', t, 0.34 * v, 1.2); f('dieWood', t + 0.09, 0.26 * v, 0.9); k.hiss('highpass', 1800, 4200, t + 0.05, 0.35, 0.12 * v); k.tone('triangle', 196, 294, t + 0.1, 0.4, 0.1 * v, undefined, 0.1); }, 0.45),
   venom: S((k, t, v, f) => { f('dieWood', t + 0.3, 0.36 * v, 0.7); f('hitStone', t + 0.3, 0.3 * v, 0.9); k.hiss('bandpass', 2600, 900, t + 0.3, 1.1, 0.2 * v, 1.2); k.tone('sine', 130, 70, t + 0.3, 0.3, 0.24 * v); }, 0.45),
   molt: S((k, t, v, f) => { k.tone('sine', 73, 49, t, 1.6, 0.5 * v, undefined, 0.2); for (let i = 0; i < 6; i++) f('dieWood', t + 0.15 + i * 0.11, 0.2 * v, 0.6 + i * 0.07); f('boomSmall', t + 0.8, 0.5 * v, 0.7); k.hiss('bandpass', 3000, 800, t + 0.8, 1.4, 0.2 * v, 1); for (const [n, d] of [[196, 0.8], [247, 0.9], [294, 1.0]] as const) k.tone('triangle', n, n, t + d, 1.5, 0.07 * v, undefined, 0.3); }, 0.85),
+  /* 실라 */
+  web: S((k, t, v, f) => { f('toss', t, 0.35 * v, 1.3); k.hiss('bandpass', 2600, 900, t, 0.35, 0.16 * v, 1.6); k.tone('triangle', 520, 180, t + 0.33, 0.2, 0.14 * v); k.hiss('highpass', 4200, 2600, t + 0.33, 0.25, 0.12 * v); }, 0.4),
+  threads: S((k, t, v) => { for (let i = 0; i < 4; i++) k.tone('sine', 660 + i * 220, 640 + i * 214, t + i * 0.05, 0.5, 0.07 * v); k.hiss('highpass', 5200, 3000, t + 0.12, 0.5, 0.14 * v); k.tone('sawtooth', 110, 90, t + 0.12, 0.35, 0.09 * v); }, 0.5),
+  cocoon: S((k, t, v, f) => { k.hiss('bandpass', 1400, 3000, t, 0.4, 0.13 * v, 1.4); k.tone('sine', 392, 523, t, 0.45, 0.14 * v); k.tone('sine', 587, 784, t + 0.12, 0.5, 0.1 * v); f('hitCrystal', t + 0.25, 0.18 * v, 1.4); }, 0.5),
+  sync: S((k, t, v, f) => { for (let i = 0; i < 6; i++) k.tone('sine', 262 * 1.26 ** i, 262 * 1.26 ** i, t + i * 0.07, 1.1 - i * 0.07, 0.1 * v); k.hiss('highpass', 3000, 6000, t + 0.4, 0.8, 0.16 * v); k.tone('sine', 98, 65, t + 0.4, 0.9, 0.3 * v); f('hitCrystal', t + 0.42, 0.35 * v, 0.8); }, 0.8),
+  /* 세라프 */
+  strafe: S((k, t, v, f) => { k.hiss('bandpass', 500, 2400, t, 0.4, 0.22 * v, 1.2); k.hiss('bandpass', 2400, 300, t + 0.4, 0.6, 0.2 * v, 1.2); for (let i = 0; i < 6; i++) f('hitMetal', t + 0.3 + i * 0.07, 0.28 * v, 1.5 - i * 0.05); }, 0.4),
+  drones: S((k, t, v, f) => { for (let i = 0; i < 3; i++) { f('suitShift', t + i * 0.09, 0.25 * v, 1.5); k.tone('sawtooth', 190 + i * 24, 250 + i * 24, t + i * 0.09, 0.5, 0.06 * v); } k.hiss('bandpass', 1500, 2600, t, 0.5, 0.1 * v, 2); }, 0.5),
+  climb: S((k, t, v, f) => { k.hiss('bandpass', 400, 3200, t, 0.4, 0.26 * v, 1); k.tone('sawtooth', 130, 390, t, 0.35, 0.08 * v); k.hiss('lowpass', 1600, 300, t + 0.62, 0.3, 0.24 * v); f('hitMetalBig', t + 0.68, 0.25 * v, 1.2); }, 0.4),
+  carrier: S((k, t, v) => { k.tone('sawtooth', 58, 44, t, 3.6, 0.14 * v, undefined, 0.6); k.tone('sine', 87, 62, t, 3.4, 0.22 * v, undefined, 0.5); k.hiss('lowpass', 500, 240, t, 3.6, 0.2 * v); k.tone('triangle', 294, 440, t, 0.7, 0.12 * v); k.tone('triangle', 440, 587, t + 0.25, 0.8, 0.1 * v); }, 0.8),
+  /* 오드라 */
+  quake: S((k, t, v, f) => { f('hitStone', t + 0.38, 0.55 * v, 0.6); k.tone('sine', 72, 34, t, 0.8, 0.36 * v); k.hiss('lowpass', 420, 120, t + 0.1, 0.8, 0.3 * v); }, 0.5),
+  tunnel: S((k, t, v, f) => { f('hitStone', t, 0.4 * v, 0.7); k.hiss('lowpass', 600, 200, t, 0.6, 0.32 * v); k.tone('sine', 64, 92, t + 0.1, 0.5, 0.24 * v); f('hitStone', t + 0.58, 0.5 * v, 0.85); }, 0.4),
+  worms: S((k, t, v, f) => { for (let i = 0; i < 4; i++) { k.tone('sawtooth', 150 + i * 30, 90 + i * 20, t + i * 0.08, 0.16, 0.08 * v); f('hitStone', t + i * 0.08, 0.18 * v, 1.4); } k.hiss('bandpass', 800, 1600, t, 0.5, 0.13 * v, 1.6); }, 0.5),
+  collapse: S((k, t, v, f) => { k.tone('sine', 58, 30, t, 1.6, 0.4 * v); k.hiss('lowpass', 260, 700, t, 0.7, 0.28 * v); f('hitStone', t + 0.68, 0.7 * v, 0.45); k.hiss('lowpass', 1100, 140, t + 0.68, 1.1, 0.4 * v); }, 0.8),
 };
 
 export const CUE_SOUND: Record<CueId, Def> = {
