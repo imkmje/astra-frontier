@@ -50,7 +50,7 @@ export class Actor {
   private hv = { a: 0, av: 0, b: 0, bv: 0, roll: 0, rv: 0, yaw: 0, arm: 1 }; private seed = Math.random() * 6.28; private rc: P3 = [0, 0, 0];
   private gear?: (act: Act | null, at: number, dead: number, dt: number) => void;
   /** 규칙이 알려 주는 상태: 쓸 평타(없으면 돌아가며) · 자리를 박았나 · 그늘의 층인가 · 두 몸이 함께 싸우나. 부품(gear)은 doll.mood 에서 0~1 로 부드럽게 바뀌는 값을 읽는다 */
-  want: { hit?: number; post: number; shade: number; both: number } = { post: 0, shade: 0, both: 0 };
+  want: { hit?: number; post: number; shade: number; both: number; mutate: number } = { post: 0, shade: 0, both: 0, mutate: 0 };
   isDead = false; seen = -1; wind = new THREE.Vector3();
   constructor(private R: Rig, readonly suit: Suit, private M: Moves) {
     if (suit.moves) M = this.M = suit.moves; if (suit.top) this.unit = suit.top; if (suit.habit) this.habit = habitOf(suit.fig, suit.habit); if (suit.stand) this.alive = aliveOf(suit.fig); if (suit.wide) this.caps = this.caps.map(([a, b, r]) => [a, b, r * suit.wide!(a)]);
@@ -119,7 +119,7 @@ export class Actor {
     const root = doll.root, hov = M.hover || (M.rise && go > 0) ? ((M.hover ?? M.rise! * go) + Math.sin(t * 2.1 + (M.hover ? this.seed : 0)) * (M.hover ? 0.05 : 0.015 * go) + (M.hover ? Math.sin(t * 3.3 + this.seed) * 0.014 : 0)) * (dead >= 0 ? 1 - S(0, 0.5, dead) : 1) : 0, yaw = p.yaw + Math.PI / 2 + (sway.yaw ?? 0), fx = Math.sin(p.yaw + Math.PI / 2), fz = Math.cos(p.yaw + Math.PI / 2);
     root.position.set(p.x + fx * ((sway.fwd ?? 0) - 0.16 * (o.jolt ?? 0)) * k, p.y + ((sway.up ?? 0) + hov) * k, p.z + fz * ((sway.fwd ?? 0) - 0.16 * (o.jolt ?? 0)) * k); root.scale.setScalar(k);
     root.quaternion.setFromAxisAngle(_a.set(0, 1, 0), yaw).multiply(_q.setFromAxisAngle(_a.set(1, 0, 0), dead >= 0 ? 0 : p.pitch - 0.3 * (o.jolt ?? 0) + (sway.pitch ?? 0) + (M.lean ?? 0) * (fly ? H.a : go) + (fly ? Math.sin(t * 0.9 + this.seed) * 0.022 : 0))).multiply(_q.setFromAxisAngle(_a.set(0, 0, 1), dead >= 0 ? 0 : -p.roll + (fly ? H.roll + Math.sin(t * 1.15 + this.seed * 2) * 0.02 : 0)));
-    const Q = doll.mood, me = 1 - Math.exp(-dt * 7); for (const n of ['post', 'shade', 'both'] as const) Q[n] += ((dead >= 0 ? 0 : this.want[n]) - Q[n]) * me;
+    const Q = doll.mood, me = 1 - Math.exp(-dt * 7); for (const n of ['post', 'shade', 'both', 'mutate'] as const) Q[n] += ((dead >= 0 ? 0 : this.want[n]) - Q[n]) * me;
     if (M.post && Q.post > 0.005) root.position.y += M.post.up * Q.post * k;
     const gt = M.gait && go > 0.01 && dead < 0 ? M.gait(this.phase) : null; if (gt?.up) root.position.y += gt.up * go * k;
     root.updateMatrixWorld(true); if (gt?.bend) this.bendBy(gt.bend, go);
