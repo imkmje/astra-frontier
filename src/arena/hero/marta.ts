@@ -7,9 +7,9 @@ import * as THREE from 'three';
 import type { Act, Moves } from './actor';
 import { ball, M, ring, soft, sweep, turn } from './bits';
 import { ramp, type Axis, type Forge, type P2 } from './forge';
-import { slab, weather } from './ironclad';
+import { slab } from './ironclad';
 import { gripOf, Kit, PI } from './kit';
-import { bell, carve, hairline, headOf, hugOf, hump, itemsOf, lockGeo, mix, pelt, rnd, scalp, skullOf, spot, squat, stick, strap, womanly, type P3 } from './lady';
+import { bell, browsOf, carve, crease, hairline, headOf, hugOf, hump, itemsOf, lockGeo, mix, pelt, rnd, scalp, skullOf, smile, spot, squat, stick, strap, womanly, type Crease, type P3 } from './lady';
 import type { Prop } from './logan';
 import { paint, type Look } from './paint';
 import type { Shape } from './physique';
@@ -17,20 +17,36 @@ import { Arms, clasp, dye, Feet, flashOf, liveOf, once, Pace, tiny } from './pro
 import type { Doll, Suit } from './stage';
 import type { Mats } from './velo';
 
-/** 쉰여덟의 굳센 얼굴: 다부진 턱, 곧은 입, 낮은 눈썹뼈, 볼이 조금 꺼지고 팔자 주름이 앉았다 */
+/** 쉰여덟의 얼굴: 넓고 다부진 턱, 곧은 입, 무겁게 내려앉은 눈꺼풀, 처진 볼살. 눈썹 안쪽은 찌푸리지 않고 편안하다 */
 const face = () => carve((p, g, fr, lip) => {
-  womanly(0.35)(p, g, fr, lip * 0.2);
-  p.z += fr * (0.0022 * g(0.03, 0.02, 0.024, 0.006) - 0.0022 * g(0.048, -0.044, 0.013, 0.017) + 0.0016 * g(0.043, -0.024, 0.014, 0.01) + 0.0014 * g(0.03, -0.072, 0.014, 0.012) + 0.0016 * g(0, -0.026, 0.01, 0.018) - 0.001 * lip);
-  { const fx = 0.013, fy = -0.034, u = Math.min(1, Math.max(0, ((p.x - 0.017) * fx + (p.y + 0.038) * fy) / (fx * fx + fy * fy))); p.z -= 0.0018 * Math.exp(-((Math.hypot(p.x - 0.017 - fx * u, p.y + 0.038 - fy * u) / 0.004) ** 2)) * ramp(0, 0.012, p.z); }
-  p.y -= fr * (-0.0002 * g(0.034, 0.011, 0.018, 0.005) + 0.0026 * g(0.012, 0.027, 0.014, 0.008) - 0.0003 * g(0.024, -0.064, 0.009, 0.007)); p.x *= (1 - 0.03 * ramp(0.02, -0.03, p.y)) * (1 + 0.05 * ramp(-0.03, -0.075, p.y)) * ramp(-0.125, -0.1, p.y);
+  womanly(0.2)(p, g, fr, lip * 0.2); smile(0.42)(p, g, fr, lip);
+  p.z += fr * (0.001 * g(0.03, 0.02, 0.024, 0.006) - 0.0016 * g(0.05, -0.044, 0.013, 0.017) + 0.001 * g(0.043, -0.024, 0.014, 0.01) + 0.0026 * g(0.036, -0.074, 0.013, 0.013) + 0.0016 * g(0, -0.026, 0.01, 0.018) - 0.0012 * lip + 0.0013 * g(0.03, -0.0165, 0.013, 0.0045));
+  { const fx = 0.013, fy = -0.034, u = Math.min(1, Math.max(0, ((p.x - 0.017) * fx + (p.y + 0.038) * fy) / (fx * fx + fy * fy))); p.z -= 0.0021 * Math.exp(-((Math.hypot(p.x - 0.017 - fx * u, p.y + 0.038 - fy * u) / 0.0042) ** 2)) * ramp(0, 0.012, p.z); }
+  p.y -= fr * (0.0017 * g(0.027, 0.0072, 0.016, 0.0046) + 0.0004 * g(0.047, 0.01, 0.011, 0.008) - 0.0008 * g(0.0288, -0.0085, 0.013, 0.004) + 0.0004 * g(0.024, -0.064, 0.009, 0.007)); p.x *= (1 - 0.01 * ramp(0.02, -0.03, p.y)) * (1 + 0.115 * ramp(-0.03, -0.072, p.y)) * ramp(-0.125, -0.1, p.y);
 });
+/** 이마·미간·눈가·팔자·입가의 주름 */
+const LINES: Crease[] = [
+  { p: [[-0.036, 0.034], [-0.018, 0.0375], [0, 0.0365], [0.02, 0.038], [0.039, 0.0335]], w: 0.0015, d: 0.0009 }, { p: [[-0.03, 0.045], [-0.01, 0.0475], [0.012, 0.0465], [0.033, 0.0455]], w: 0.0015, d: 0.0008 }, { p: [[-0.02, 0.055], [0.004, 0.0565], [0.024, 0.0545]], w: 0.0014, d: 0.0005 },
+  { p: [[0.0058, 0.012], [0.007, 0.019], [0.0062, 0.026]], w: 0.0013, d: 0.0006, both: true }, { p: [[0.0145, -0.0135], [0.022, -0.0205], [0.033, -0.0225], [0.042, -0.019]], w: 0.0015, d: 0.0008, both: true },
+  { p: [[0.0505, 0.0015], [0.057, 0.0035], [0.064, 0.0085]], w: 0.0011, d: 0.0006, both: true }, { p: [[0.0505, -0.0015], [0.058, -0.0025], [0.065, -0.001]], w: 0.0011, d: 0.0007, both: true }, { p: [[0.0495, -0.0045], [0.056, -0.0085], [0.062, -0.01]], w: 0.0011, d: 0.0006, both: true },
+  { p: [[0.016, -0.036], [0.0225, -0.046], [0.0285, -0.058], [0.031, -0.07]], w: 0.0018, d: 0.0014, both: true }, { p: [[0.0265, -0.065], [0.0275, -0.074], [0.0265, -0.082]], w: 0.0016, d: 0.0005, both: true }, { p: [[0.04, -0.034], [0.0435, -0.046], [0.0435, -0.06]], w: 0.0018, d: 0.0005, both: true },
+  { p: [[0.006, -0.0545], [0.0068, -0.058]], w: 0.0009, d: 0.0005, both: true }, { p: [[-0.012, -0.079], [0, -0.0772], [0.012, -0.079]], w: 0.002, d: 0.0007 }];
 export const martaShape: Shape = { clavicle: [1.15, 1.1], neck_01: [0.94, 1.08], pelvis: [1, 1.15], spine_01: [0.98, 1.2], spine_02: [0.99, 1.17], spine_03: [1.0, 1.17, 1.12], upperarm: [0.98, 1.11], lowerarm: [1.0, 1.1], hand: [1.04, 1.08], thigh: [0.96, 1.14], calf: [0.96, 1.12], foot: [1.04, 1.08], Head: [1, 0.99] };
+
+/** 고르지 않은 살빛: 볼과 코의 붉은 기, 햇볕에 그은 자리, 검버섯, 눈밑 그늘, 오른뺨의 기름때 */
+function mottle(q: THREE.BufferGeometry, at: P3, k: number): void {
+  const A = q.attributes.position, C = q.attributes.color; for (let i = 0; i < A.count; i++) {
+    const x = A.getX(i) / k, y = (A.getY(i) - at[1]) / k, z = (A.getZ(i) - at[2]) / k, on = ramp(-0.06, -0.01, z), X = Math.abs(x), b = (cx: number, cy: number, u: number, v = u, o = x) => Math.exp(-(((o - cx) / u) ** 2) - ((y - cy) / v) ** 2) * on;
+    const n = 0.5 + 0.5 * Math.sin(x * 118 + 1.7 * Math.sin(y * 83)) * Math.sin(y * 131 + 1.3 * Math.sin(x * 77 + z * 60)), red = 0.6 * b(0.04, -0.03, 0.022, 0.017, X) + 0.55 * b(0, -0.03, 0.011, 0.012) + 0.3 * b(0, 0.02, 0.012) + 0.3 * b(0, -0.092, 0.016, 0.01), eye = 0.5 * b(0.03, 0.003, 0.02, 0.0085, X) + 0.34 * b(0.027, -0.0165, 0.015, 0.0055, X);
+    const age = 0.2 * (b(0.052, 0.018, 0.0035) + b(-0.056, -0.002, 0.004) + b(-0.047, -0.026, 0.003) + b(0.057, -0.022, 0.0045, 0.003) + b(0.028, 0.05, 0.0035) + b(-0.024, 0.058, 0.004, 0.003) + b(0.045, -0.043, 0.0028)), oil = 0.22 * b(-0.05, -0.05, 0.007, 0.013), lip = b(0, -0.063, 0.027, 0.0075), v = (0.93 + 0.12 * n) * (1 - eye * 0.42) * (1 - age - oil), yel = 0.035 * n * on;
+    C.setXYZ(i, Math.min(1.15, C.getX(i) * v * (1 + 0.05 * red)), C.getY(i) * v * (1 - 0.15 * red + 0.1 * lip) * (1 - eye * 0.12 + yel), C.getZ(i) * v * (1 - 0.2 * red + 0.08 * lip) * (1 - eye * 0.06 - yel)); }
+}
 
 /* ───────────── 몸 ───────────── */
 export function marta(f: Forge, m: Mats): void {
   const navy = m({ color: 0x283043, kind: 'cloth', rough: 0.95, freq: 170, bump: 1.5 }), dark = m({ color: 0x232937, kind: 'cloth', rough: 0.95, freq: 180, bump: 1.4 }), seam = m({ color: 0x4a5263, kind: 'cloth', rough: 0.95, freq: 220, bump: 1 }), web = m({ color: 0x605e41, kind: 'cloth', rough: 0.95, freq: 260, bump: 1.7 }), glove = m({ color: 0x5a4632, kind: 'hide', rough: 0.76, freq: 170, bump: 0.8 }), boot = m({ color: 0x2f2a25, kind: 'hide', rough: 0.66, freq: 120, bump: 0.9 }), sole = m({ color: 0x17181a, kind: 'hide', rough: 0.9, freq: 60, bump: 1 });
   const plate = m({ color: 0x5b5f62, kind: 'steel', metal: 0.6, rough: 0.42, freq: 30, bump: 2.6 }), bare = m({ color: 0xa9aaa6, kind: 'steel', metal: 0.7, rough: 0.36, freq: 40, bump: 1 }), iron = m({ color: 0x33363a, kind: 'steel', metal: 0.6, rough: 0.5, freq: 46, bump: 1.2 }), cyan = m({ color: 0x2fd8d0, kind: 'glow', glow: 1.7 }), amber = m({ color: 0xffa040, kind: 'glow', glow: 2.6 });
-  const skin = m({ color: 0xbd8c72, kind: 'stone', rough: 0.58, freq: 150, bump: 0.35 }), hair = m({ color: 0x7d7b75, kind: 'steel', metal: 0, rough: 0.66, freq: 160, bump: 0.8 }), lock = m({ color: 0x4c4a46, kind: 'steel', metal: 0, rough: 0.7, freq: 160, bump: 0.8 }), silver = m({ color: 0xa8a69f, kind: 'steel', metal: 0, rough: 0.6, freq: 160, bump: 0.8 }), brow = m({ color: 0x5f584f, kind: 'steel', metal: 0, rough: 0.8, freq: 120, bump: 0.6 }), white = m({ color: 0xd6d1c8, kind: 'steel', metal: 0, rough: 0.2, freq: 8, bump: 0.02, coat: 1 }), iris = m({ color: 0x7b9186, kind: 'steel', metal: 0, rough: 0.12, freq: 30, bump: 0.1, coat: 1 }), pupil = m({ color: 0x120f0c, kind: 'steel', metal: 0, rough: 0.2, freq: 10, bump: 0 });
+  const skin = m({ color: 0xbf8b70, kind: 'stone', rough: 0.58, freq: 150, bump: 0.35 }), hair = m({ color: 0x7d7b75, kind: 'steel', metal: 0, rough: 0.66, freq: 160, bump: 0.8 }), lock = m({ color: 0x4c4a46, kind: 'steel', metal: 0, rough: 0.7, freq: 160, bump: 0.8 }), silver = m({ color: 0xa8a69f, kind: 'steel', metal: 0, rough: 0.6, freq: 160, bump: 0.8 }), brow = m({ color: 0x716a60, kind: 'steel', metal: 0, rough: 0.8, freq: 120, bump: 0.6 }), white = m({ color: 0xd6d1c8, kind: 'steel', metal: 0, rough: 0.2, freq: 8, bump: 0.02, coat: 1 }), iris = m({ color: 0x7b9186, kind: 'steel', metal: 0, rough: 0.12, freq: 30, bump: 0.1, coat: 1 }), pupil = m({ color: 0x120f0c, kind: 'steel', metal: 0, rough: 0.2, freq: 10, bump: 0 });
   const hand = /hand|thumb|index|middle|ring|pinky/; f.suit(navy, navy, 0.004, (b, p) => !hand.test(b) && !/Head|foot|ball/.test(b) && (!/neck/.test(b) || p.y < 1.45)); f.suit(glove, glove, 0.0022, (b) => hand.test(b));
   const K = new Kit(f), g = f.fig, B = K.body, W = B.mean / 0.133, kk = K.k, n = g.at('neck_01'), H = g.at('Head'), F = (p: P2[]): P2[] => p.map(([a, b]) => [a * W, b * kk]);
   const stud = (x: THREE.Matrix4, bone: string, r = 0.0055, mat: THREE.Material = bare) => f.part(turn([[0, r * 0.75], [r * 0.7, r * 0.55], [r, 0.0005]], 7).rotateX(PI / 2), mat, bone, x);
@@ -69,25 +85,26 @@ export function marta(f: Forge, m: Mats): void {
   { const X = stick(B, -1.55, 0.02, 0.058); for (const [x, l, r] of [[-0.018, 0.17, 0.2], [0.02, 0.14, -0.1]] as const) { const Y = X.clone().multiply(M([x, -0.055, 0.004], [0, 0, r * 0.4])); f.part(slab([0.012, 0.016], l, [0.007, 0.007]), bare, 'pelvis', Y); f.part(ring(0.013, 0.0048, 14, PI * 1.6, 6), bare, 'pelvis', Y.clone().multiply(M([0, -l / 2 - 0.008, 0], [0, 0, -1.1]))); } f.part(soft(0.075, 0.03, 0.02, 0.006), glove, 'pelvis', X.clone().multiply(M([0, 0.006, 0.005]))); }
 
   // 얼굴: 바람에 그은 살갗, 주름, 기름때
-  const E: P3 = [0, H.y + 0.108, H.z + 0.088], EK = 1.14, at = (x: number, y: number, z: number): P3 => [E[0] + x * EK, E[1] + y * EK, E[2] + z * EK], S = skullOf(E, EK), hide = headOf(f, face(), { skin, hair, lock, brow, white, iris, pupil }, E, EK, { arch: -0.0026, rise: -0.0012, thin: 1.25, calm: 0.0028 }); weather(hide, E, EK); void hugOf;
-  { const A = hide.attributes.position, C = hide.attributes.color; for (let i = 0; i < A.count; i++) { const x = (A.getX(i) - E[0]) / EK, y = (A.getY(i) - E[1]) / EK, z = (A.getZ(i) - E[2]) / EK, on = ramp(-0.05, -0.01, z), b = (cx: number, cy: number, u: number, v: number) => Math.exp(-(((x - cx) / u) ** 2) - ((y - cy) / v) ** 2) * on, q = 1 - 0.3 * b(-0.05, -0.036, 0.007, 0.014) * (0.6 + 0.6 * rnd(i)) - 0.2 * b(0.036, 0.046, 0.012, 0.005) - 0.16 * b(0.052, -0.05, 0.006, 0.01), lipTone = Math.exp(-((x / 0.026) ** 2) - ((y + 0.063) / 0.008) ** 2) * on; const pale = 1 + 0.13 * (b(0.036, -0.032, 0.026, 0.022) + b(-0.036, -0.032, 0.026, 0.022)) + 0.1 * b(0, -0.032, 0.014, 0.014); C.setXYZ(i, C.getX(i) * q, C.getY(i) * q * pale * (1 + 0.08 * lipTone), C.getZ(i) * q * pale * (1 + 0.05 * lipTone)); } }
+  const E: P3 = [0, H.y + 0.108, H.z + 0.088], EK = 1.14, at = (x: number, y: number, z: number): P3 => [E[0] + x * EK, E[1] + y * EK, E[2] + z * EK], S = skullOf(E, EK), hide = headOf(f, face(), { skin, hair, lock, brow, white, iris, pupil }, E, EK, {}); itemsOf(f).splice(itemsOf(f).length - 30, 30); mottle(hide, E, EK); crease(hide, E, EK, LINES, 0.34);
+  // 눈썹: 숱이 많고 부드럽게 누운 잿빛 털. 거의 평평하고 바깥 끝이 살짝 처진다
+  browsOf(f, hugOf(hide), at, [brow, brow, hair, brow, lock], { n: 60, x0: 0.0115, x1: 0.0505, y: (u) => 0.0142 + 0.0052 * Math.sin(u * 2.35) - 0.0012 * u, thick: 0.0027, len: 0.0092, r: 0.0009, wild: 1.3 });
   // 짧은 머리: 정수리는 손으로 쓸어 넘긴 듯 뻗치고, 옆과 뒤는 겹겹이 누운 가닥이 귀 위와 목덜미까지 내려온다
-  f.part(scalp(S, 0.0012), lock, 'Head'); const mid = at(0, 0.02, -0.066), tuftOf = (p: P3[], w: number, i: number, o: { seg?: number; tip?: number; flat?: number } = {}) => { const q = p[1]; f.part(tiny((up, k) => lockGeo(p.map(up), w * k, { up: [q[0] - mid[0], q[1] - mid[1], q[2] - mid[2]], seg: 5, tip: 0.12, flat: 0.5, ...o })), i % 5 === 0 ? silver : i % 3 === 1 ? lock : hair, 'Head'); };
-  for (let i = 0; i < 330; i++) { // 정수리: 가마에서 앞과 옆으로 흘러 끝만 조금 뻗친다
+  f.part(scalp(S, 0.004), lock, 'Head'); const mid = at(0, 0.02, -0.066), tuftOf = (p: P3[], w: number, i: number, o: { seg?: number; tip?: number; flat?: number } = {}) => { const q = p[1]; f.part(tiny((up, k) => lockGeo(p.map(up), w * k, { up: [q[0] - mid[0], q[1] - mid[1], q[2] - mid[2]], seg: 5, tip: 0.12, flat: 0.5, ...o })), i % 5 === 0 ? silver : i % 3 === 1 ? lock : hair, 'Head'); };
+  for (let i = 0; i < 318; i++) { // 정수리: 가마에서 앞과 옆으로 흘러 끝만 조금 뻗친다
     const a = (rnd(i) - 0.5) * PI * 2, e = mix(0.56, 1.5, rnd(i + 200) ** 0.75), fr = Math.max(0, Math.cos(a)), a1 = a + (0.5 * fr + 0.12) * (rnd(i + 70) + 0.15) + 0.35 * (rnd(i + 75) - 0.5), up = 0.009 + 0.007 * rnd(i + 90) + 0.006 * fr, e1 = Math.min(1.5, e + (fr > 0.25 ? 0.14 : -0.26) * (0.6 + 0.8 * rnd(i + 50))), wild = rnd(i + 110) ** 3;
     tuftOf([S(a, e, 0.001), S(mix(a, a1, 0.3), mix(e, e1, 0.4), up * 0.75), S(mix(a, a1, 0.7), mix(e, e1, 0.85), up), S(a1, e1, up * (0.85 + 0.9 * wild))], 0.0036 * (0.7 + 0.6 * rnd(i + 130)), i, { tip: 0.16, flat: 0.55 }); }
   for (let i = 0; i < 64; i++) { // 이마 위로 세워 왼쪽으로 넘긴 앞머리
     const a = mix(-1.12, 1.12, (i + rnd(i)) / 64), e = hairline(a) - 0.02 + 0.09 * rnd(i + 9), h = 0.012 + 0.009 * rnd(i + 19), sw = 0.2 + 0.24 * rnd(i + 29), k = Math.cos(a); tuftOf([S(a, e, 0.0002), S(a + sw * 0.25, e + 0.06 * k, h * 0.8), S(a + sw * 0.65, e + 0.18 * k, h * 1.1), S(a + sw, e + (0.24 + 0.14 * rnd(i + 39)) * k, h * (0.8 + 0.5 * rnd(i + 59) ** 2))], 0.004 * (0.75 + 0.6 * rnd(i + 49)), i * 2 + 1, { seg: 6, tip: 0.14 }); }
-  for (let i = 0; i < 380; i++) { // 옆과 뒤: 귀 위와 목덜미로 겹겹이 눕는다
+  for (let i = 0; i < 350; i++) { // 옆과 뒤: 귀 위와 목덜미로 겹겹이 눕는다
     const s = i % 2 ? 1 : -1, a = s * mix(0.78, 3.12, rnd(i + 300)), A0 = Math.abs(a), lo = hairline(a) + (A0 > 2 ? -0.02 : 0.08), e = mix(lo, 1.0, rnd(i + 330)), L = 0.17 + 0.15 * rnd(i + 360), out = 0.0045 + 0.007 * rnd(i + 390), back = ramp(0.7, 1.3, A0), low = (x: number) => Math.max(x, hairline(a) - (A0 > 2 ? 0.2 : 0.1));
     tuftOf([S(a, e, 0.001), S(a + s * L * 0.35 * back, low(e - L * 0.3), out * 0.75), S(a + s * L * 0.7 * back, low(e - L * 0.7), out), S(a + s * L * 0.95 * back, low(e - L), out * (0.6 + 0.9 * rnd(i + 420)))], 0.0036 * (0.7 + 0.6 * rnd(i + 450)), i, { seg: 4, tip: 0.12 }); }
   for (const s of [1, -1]) for (let i = 0; i < 9; i++) { const z = -0.004 - i * 0.0028, y = 0.026 + 0.012 * rnd(i + (s > 0 ? 40 : 60)); tuftOf([at(s * 0.0715, y, z), at(s * 0.0755, y - 0.012, z - 0.001), at(s * 0.0755, y - 0.026, z - 0.002), at(s * 0.0725, y - 0.036 - 0.012 * rnd(i + 70), z - 0.003)], 0.0032, i, { tip: 0.08 }); } // 귀 앞
 
   // 팔: 두 겹으로 주름진 소매, 걷어 단추 채운 소맷부리, 두꺼운 가죽 장갑
   const mk = f.mark(), AL = K.arm.len, am = PI * K.arm.mean, fm = PI * K.fore.mean, FL = K.fore.len;
-  f.plate({ on: K.arm, mat: navy, th: 0.007, gap: 0.01, bone: 'upperarm_l', cell: 0.0165, crease: 3, bulge: (s, l) => 0.004 + 0.003 * Math.sin(PI * l / AL) + fold(s, l, 4) * ramp(0.04, 0.12, l), out: [[-am, 0.055], [am, 0.055], [am, AL - 0.012], [-am, AL - 0.012]] }); f.plate({ on: K.arm, mat: seam, th: 0.0025, gap: 0.0185, bone: 'upperarm_l', cell: 0.03, bulge: (s, l) => 0.004 + 0.003 * Math.sin(PI * l / AL) + fold(s, l, 4) * ramp(0.04, 0.12, l), out: [[-am, 0.064], [am, 0.064], [am, 0.069], [-am, 0.069]] });
-  K.elbow({ mat: navy, r: 0.054 });
-  f.plate({ on: K.fore, mat: navy, th: 0.007, gap: 0.01, bone: 'lowerarm_l', cell: 0.0165, crease: 3, bulge: (s, l) => 0.004 + 0.004 * ramp(0.03, 0.13, l) + fold(s, l, 5), out: [[-fm, 0.008], [fm, 0.008], [fm, FL - 0.075], [-fm, FL - 0.075]] });
+  f.plate({ on: K.arm, mat: navy, th: 0.007, gap: 0.0065, bone: 'upperarm_l', cell: 0.0165, crease: 3, bulge: (s, l) => 0.002 + 0.0015 * Math.sin(PI * l / AL) + 0.6 * fold(s, l, 4) * ramp(0.04, 0.12, l), out: [[-am, 0.055], [am, 0.055], [am, AL - 0.012], [-am, AL - 0.012]] }); f.plate({ on: K.arm, mat: seam, th: 0.0025, gap: 0.015, bone: 'upperarm_l', cell: 0.03, bulge: (s, l) => 0.002 + 0.0015 * Math.sin(PI * l / AL) + 0.6 * fold(s, l, 4) * ramp(0.04, 0.12, l), out: [[-am, 0.064], [am, 0.064], [am, 0.069], [-am, 0.069]] });
+  K.elbow({ mat: navy, r: 0.049 });
+  f.plate({ on: K.fore, mat: navy, th: 0.007, gap: 0.0065, bone: 'lowerarm_l', cell: 0.0165, crease: 3, bulge: (s, l) => 0.003 + 0.003 * ramp(0.03, 0.13, l) + 0.6 * fold(s, l, 5), out: [[-fm, 0.008], [fm, 0.008], [fm, FL - 0.075], [-fm, FL - 0.075]] });
   f.plate({ on: K.fore, mat: dark, th: 0.007, gap: 0.017, bone: 'lowerarm_l', cell: 0.022, trim: { w: 0.003, h: 0.001, mat: seam }, out: [[-fm, FL - 0.115], [fm, FL - 0.115], [fm, FL - 0.07], [-fm, FL - 0.07]] }); f.plate({ on: K.fore, mat: glove, th: 0.01, gap: 0.009, bone: 'lowerarm_l', cell: 0.022, bulge: (_s, l) => 0.009 * ramp(FL - 0.03, FL - 0.085, l), trim: { w: 0.005, h: 0.002, mat: boot }, out: [[-fm, FL - 0.08], [fm, FL - 0.08], [fm, FL - 0.006], [-fm, FL - 0.006]] });
   K.hand({ mat: glove, knuckle: boot, k: 1.06 });
   // 다리: 허벅지 주머니, 무릎 덧댐판, 쇠코 장화
