@@ -42,6 +42,9 @@ import { borea, boreaMoves } from './borea';
 import { igna, ignaMoves } from './igna';
 import { logan, loganMoves, loganShape } from './logan';
 import { morgan, morganMoves, morganShape } from './morgan';
+import { arche, archeMoves } from './arche';
+import { marta, martaMoves } from './marta';
+import { volkova, volkovaMoves } from './volkova';
 import { veil, veilMoves, veilShape } from './veil';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
@@ -176,6 +179,15 @@ export const DESIGNS: Record<string, Design> = {
   // 베일: 얼굴 자리에 은하가 도는 거울, 접힌 별밤 망토를 두르고 떠다니는 측량사
   vel_hero: { frame: { hand: 'open' }, build: veil, moves: veilMoves, tall: 11,
     shape: veilShape, habit: { arms: 0.04 }, hands: { r: 'rest', l: 'open' }, stand: { calm: 'idle', breath: 0.7, shift: 0 } },
+  // 마르타: 짧은 잿빛 머리의 정비장. 짙은 작업복에 뜯겨 나온 문짝을 왼팔에 걸고 다닌다
+  amta_hero: { frame: { sex: 'f' }, build: marta, moves: martaMoves, tall: 10.6,
+    shape: { clavicle: [1.1, 1.08], neck_01: [0.94, 1.1], pelvis: [1, 1.1], spine_01: [0.99, 1.12], spine_02: [1, 1.1], spine_03: [1.02, 1.12, 1.08], upperarm: [1, 1.1], lowerarm: [1.01, 1.12], hand: [1.05, 1.08], thigh: [1, 1.08], calf: [1, 1.08], foot: [1.04, 1.08], Head: [1, 0.98] }, hands: { r: 0.02, l: 0.02 }, stand: { calm: 'idle' } },
+  // 볼코바: 머리 오른쪽이 검은 금속인 연구원. 곧고 마른 몸 둘레를 작은 드론이 돈다
+  vlk_hero: { frame: { sex: 'f' }, build: volkova, moves: volkovaMoves, tall: 10.2,
+    shape: { clavicle: [0.98, 0.96], neck_01: [1.12, 0.92], pelvis: [1, 0.94], spine_01: [1.04, 0.88], spine_02: [1.03, 0.91], spine_03: [1.01, 0.95], upperarm: [1.03, 0.94], lowerarm: [1.06, 0.93], thigh: [1.07, 0.95], calf: [1.1, 0.93], Head: [1, 0.95] }, hands: { r: 'rest', l: 'open' }, stand: { calm: 'idle' } },
+  // 아르케: 겹눈과 뿔볏을 지닌 군체의 어미. 긴 팔다리에 구부정한 몸
+  arc_hero: { frame: { sex: 'f', hand: 'open' }, build: arche, moves: archeMoves, tall: 12,
+    shape: { clavicle: [1.06, 1], neck_01: [1.2, 0.95], pelvis: [1, 0.94], spine_01: [1.04, 0.86], spine_02: [1.05, 0.92], spine_03: [1.04, 1.06, 1.06], upperarm: [1.12, 0.94], lowerarm: [1.24, 0.96], hand: [1.24, 1.02], thigh: [1.08, 1], calf: [1.12, 0.92], foot: [1.1, 1], Head: [1, 1] }, hands: { r: 'claw', l: 'claw' }, stand: { calm: 'idle' } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];

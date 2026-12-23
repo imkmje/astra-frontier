@@ -23,6 +23,9 @@ import { boreaHome } from './borea';
 import { ignaHome } from './igna';
 import { aegisDome, loganHome } from './logan';
 import { morganHome, sentryTurret } from './morgan';
+import { archeHome } from './arche';
+import { martaHome } from './marta';
+import { volkovaHome } from './volkova';
 import { phaseGate, veilHome } from './veil';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
@@ -609,6 +612,24 @@ export const HOMES: Record<string, Home> = {
     body: (t) => ({ melt: S(4.45, 4.9, t) }),
     // 등 뒤에 위상 관문이 열리고, 그 속으로 스며든 뒤 틈으로 닫힌다
     build: (g) => { const G = phaseGate(0x9a80ff, 0.56); G.root.position.z = -0.3; g.add(G.root); return (t, B) => { G.update(t, S(0.5, 1.7, t) * (1 - S(4.75, 5.4, t)), S(4.1, 4.6, t) * (1 - S(4.7, 5.1, t))); if (t > 1.6 && t < 4.7 && B.tick(5)) { const q = rnd(t * 9) * 6.3; B.puff('spark', [Math.sin(q) * 0.36, 0.62 + Math.cos(q) * 0.55, -0.26], 0.3); } }; },
+  },
+  /* 마르타 */
+  amta_hero: {
+    act: martaHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    build: () => () => {},
+  },
+  /* 볼코바 */
+  vlk_hero: {
+    act: volkovaHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    build: () => () => {},
+  },
+  /* 아르케 */
+  arc_hero: {
+    act: archeHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    build: () => () => {},
   },
 };
 
