@@ -609,7 +609,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'shipsalvo', icon: 'ast_salvo', name: '함포 일제사', desc: '고른 자리를 함선에 알립니다. 0.8초 뒤부터 0.18초마다 포탄이 하나씩, 모두 다섯 발 떨어집니다. 포탄 하나는 반경 72 안의 적을 다치게 하며, 한가운데에 있으면 다섯 발을 모두 맞습니다.', aim: 'point', range: 360, size: 115, cd: 9, dmg: 48, hits: 5 },
       { id: 'shockshell', use: 'hold', icon: 'ast_concussion', name: '충격 포탄', desc: '고른 자리에 표적이 뜨고, 1초 뒤 묵직한 포탄 한 발이 떨어집니다. 맞은 적은 바깥으로 90만큼 밀려나고 0.8초 동안 묶입니다.', aim: 'point', range: 340, size: 120, cd: 13, dmg: 125 },
       { id: 'shipsupply', use: 'aid', icon: 'mech_aster', name: '함선 보급', desc: '고른 자리에 함선이 수리 드론 셋을 내려보냅니다. 드론은 5초 동안 맴돌며 안의 우리 영웅에게 1초마다 최대 체력의 3%를 되돌려 주고 받는 피해를 15% 줄입니다.', aim: 'point', range: 300, size: 130, cd: 17, dmg: 0 },
-      { id: 'twilightguns', use: 'mass', icon: 'ult_aster', name: '트와일라잇 포격', desc: '하늘에 트와일라잇이 나타납니다. 1.7초 뒤부터 6초 동안 고른 자리에 포탄 스물네 발을 퍼붓고, 두 발에 한 발은 안에 있는 적을 노립니다. 한 적은 여덟 번까지 맞습니다. 마지막에 주포가 자리 전체에 떨어져 260의 피해를 더 주고, 적을 바깥으로 밀쳐 1초 동안 묶습니다. 아스테르가 쓰러지면 포격이 멎습니다.', aim: 'point', range: 420, size: 210, cd: 96, dmg: 42, hits: 8 },
+      { id: 'twilightguns', use: 'mass', icon: 'ult_aster', name: '트와일라잇 포격', desc: '하늘에 트와일라잇이 나타납니다. 1.7초 뒤부터 6초 동안 고른 자리에 포탄 스물네 발을 퍼붓고, 두 발에 한 발은 안에 있는 적을 노립니다. 한 적은 여덟 번까지 맞습니다. 마지막에 주포가 자리 전체에 떨어져 레벨 1 기준 260의 피해를 더 주고, 적을 바깥으로 밀쳐 1초 동안 묶습니다. 아스테르가 쓰러지면 포격이 멎습니다.', aim: 'point', range: 420, size: 210, cd: 96, dmg: 42, hits: 8 },
     ],
   },
   rien: {

@@ -48,7 +48,7 @@ float hs(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fra
 float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+vec2(1,1)),f.x),f.y); }
 float tb(vec2 p){ return ns(p)*.55+ns(p*2.1+7.)*.29+ns(p*4.3+19.)*.16; }`;
 /** 뭉게구름 한 장: 잡음이 가장자리를 뜯고, 위쪽이 밝고 아래가 어둡다. 아래쪽은 깊이를 앞으로 당겨 땅에 반듯하게 잘리지 않게 한다. 판의 z 배율이 짙기다 (Crowd 의 sz) */
-function billow(): THREE.MeshBasicMaterial {
+export function billow(): THREE.MeshBasicMaterial {
   const m = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false });
   m.onBeforeCompile = (s) => {
     s.uniforms.uTime = FLAME_TIME;
@@ -74,7 +74,7 @@ ${kind === 0 ? ` vec2 w=vec2(cos(a+r*3.-uT*.7),sin(a+r*3.-uT*.7))*r; float f=tb(
 }` });
 }
 /** 갈라진 땅 (반지름 1). 틈으로 불빛이 새고 식는다. uH 불빛 · uA 짙기 · uG 뻗은 정도 */
-function rift(c: number, seed: number): THREE.ShaderMaterial {
+export function rift(c: number, seed: number): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uA: { value: 0 }, uG: { value: 0 }, uH: { value: 0 }, uS: { value: seed }, uC: { value: new THREE.Color(c) } },
     vertexShader: 'varying vec2 q; void main(){ q=uv*2.-1.; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: `varying vec2 q; uniform float uA,uG,uH,uS; uniform vec3 uC; ${NOISE}

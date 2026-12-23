@@ -346,6 +346,7 @@ export class ArenaView {
         if (k !== 'hero' && a.info.get(u.uid)?.sent) return false; // 저편으로 간 병사와 괴수. 영웅은 몸이 흩어지는 것으로 보인다
         if (seen(a, 'player', u)) return true; hid?.add(u.uid); return false; });
       const shots = b.projectiles; if (this.outpost && shots.length) b.projectiles = shots.filter((p) => !this.outpost!.takes(p) && !this.hatch?.takes(p)); // 베일의 유리 세모는 outpostfx, 볼코바의 탄줄기는 hatchfx 가 그린다
+      if (this.orbit && shots.length) b.projectiles = b.projectiles.filter((p) => !this.orbit!.takes(p)); // 아스테르와 리엔의 탄은 orbitfx 가 그린다
       const rails = b.rails; if (this.gfx) b.rails = undefined; // 선로는 groundfx 가 그리므로 원작 선로 그림은 끈다
       try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); this.troupe?.sweep(this.real); } finally { b.units = all; b.rails = rails; b.projectiles = shots; }
       this.draw();
