@@ -5,6 +5,7 @@ import { AIR, airborne, rooted } from './links';
 import { feared, fleeDir, shelled } from './dread';
 import { breathing } from './elements';
 import { sentryStep } from './outpost';
+import { CREEPING, creeping, damOf, nestStep, tauntOf } from './hatch';
 import { createBattle, STEP } from '../engine/simulation';
 import { updateParticles } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
@@ -57,7 +58,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   b.units = []; b.skills = []; b.radio = []; b.sounds = []; b.buildable = [];
   b.modifiers = { player: [], allyAI: [], enemyAI: [], defense: [] };
   b.ult = undefined;
-  const a = { b, ctx, rule: setup.practice ? 'std' : setup.rule ?? 'std', heroes: [], deeds: { got: new Set(), lastKill: -99, chain: 0, low: 1 }, info: new Map(), fx: new Map(), swings: [], runs: [], props: [], fields: [], dim: false, clouds: [], traps: [], mouths: [], flights: [], webs: [], bells: [], glades: [], elems: [], posts: [], husks: 0, thralls: 0, cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
+  const a = { b, ctx, rule: setup.practice ? 'std' : setup.rule ?? 'std', heroes: [], deeds: { got: new Set(), lastKill: -99, chain: 0, low: 1 }, info: new Map(), fx: new Map(), swings: [], runs: [], props: [], fields: [], dim: false, clouds: [], traps: [], mouths: [], flights: [], webs: [], bells: [], glades: [], elems: [], posts: [], hatch: [], nests: [], husks: 0, thralls: 0, cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
   // 나머지 자리는 무작위. 앞에 설 영웅과 멀리서 싸울 영웅이 적어도 하나씩은 들게 한다
   const draw = (first: HeroKey[]): HeroKey[] => {
     for (let n = 0; ; n++) {
@@ -128,7 +129,7 @@ function walk(u: UnitState, vx: number, vy: number, dt: number): void {
 
 /** 본진을 나선 뒤 이만큼(초) 동안 이만큼 빨리 달린다. 적에게 맞거나 때리면 풀린다 */
 export const RUSH = { sec: 9, k: 1.4 };
-const speedOf = (a: ArenaState, u: UnitState): number => { if (rooted(a, u)) return 0; const h = heroOf(a, u); return u.stats.moveSpeed * (h && a.b.time < h.rushUntil ? RUSH.k : 1) * (a.b.time < u.slowUntil ? u.slowFactor : 1) * railMul(a, u) * (h && airborne(a, h) ? 1 + AIR.speed : 1); };
+const speedOf = (a: ArenaState, u: UnitState): number => { if (rooted(a, u)) return 0; const h = heroOf(a, u); return u.stats.moveSpeed * (h && a.b.time < h.rushUntil ? RUSH.k : 1) * (a.b.time < u.slowUntil ? u.slowFactor : 1) * railMul(a, u) * (h && airborne(a, h) ? 1 + AIR.speed : 1) * (h && a.nests.length && creeping(a, u) ? 1 + CREEPING.speed : 1); };
 const turn = (from: number, to: number, max: number): number => { let d = to - from; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return from + Math.max(-max, Math.min(max, d)); };
 
 /** 겹친 몸을 밀어내고 건물을 비켜 간다 */
@@ -161,12 +162,20 @@ function flee(a: ArenaState, u: UnitState, dt: number): void {
   u.turretAngle = u.facing = turn(u.facing, w, 12 * dt);
 }
 
+/** 도발: 마르타에게 다가가 마르타만 친다 */
+function lured(a: ArenaState, u: UnitState, t: UnitState, dt: number): void {
+  const h = heroOf(a, u), w = Math.atan2(t.pos.y - u.pos.y, t.pos.x - u.pos.x); u.targetUid = t.uid; u.turretAngle = u.facing = turn(u.facing, w, 12 * dt);
+  if (inReach(u, t)) { strike(a, u, t); return; }
+  const sp = h && (sieged(a, h) || a.b.time < (u.leapAt ?? -9) + 0.4) ? 0 : speedOf(a, u); walk(u, Math.cos(w) * sp, Math.sin(w) * sp, dt); if (h && sp > 0) h.movedAt = a.b.time;
+}
+
 function heroStep(a: ArenaState, u: UnitState, dt: number): void {
   const h = heroOf(a, u), b = a.b;
   if (!h) return;
   u.vel.x = u.vel.y = 0;
   if (feared(a, u) && !stunned(a, u) && !inSky(a, u) && !a.winner && !shelled(h)) { flee(a, u, dt); return; }
-  if (stunned(a, u) || inSky(a, u) || a.winner || b.time < h.holdUntil || isDummy(a, h)) return;
+  if (stunned(a, u) || inSky(a, u) || a.winner || b.time < h.holdUntil || isDummy(a, h) && !tauntOf(a, u)) return;
+  const bait = tauntOf(a, u); if (bait && !shelled(h)) { lured(a, u, bait, dt); return; }
   if (h.recallAt) { u.turretAngle = u.facing; return; }
   let mx = h.move.x, my = h.move.y;
   const l = Math.hypot(mx, my); if (l > 1) { mx /= l; my /= l; }
@@ -233,6 +242,7 @@ function troopStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
   u.vel.x = u.vel.y = 0;
   if (stunned(a, u) || a.winner) return;
   if (feared(a, u)) { flee(a, u, dt); return; }
+  const bait = tauntOf(a, u); if (bait) { lured(a, u, bait, dt); return; }
   let t = unitOf(a, u.targetUid);
   const see = Math.max(230, u.stats.attackRange + 60);
   if (t && (guarded(a, t) || !seen(a, u.side, t) || dist(t.pos, u.pos) > see + 90 + t.radius)) t = null;
@@ -257,6 +267,8 @@ function troopStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
   if (t) {
     if (inReach(u, t)) { strike(a, u, t); u.turretAngle = u.facing = turn(u.facing, Math.atan2(t.pos.y - u.pos.y, t.pos.x - u.pos.x), 10 * dt); return; }
     const d = dist(t.pos, u.pos); walk(u, (t.pos.x - u.pos.x) / d * sp, (t.pos.y - u.pos.y) / d * sp, dt);
+  } else if (damOf(a, i)) { // 새끼와 모체는 칠 적이 없으면 아르케를 따라다닌다
+    const m = damOf(a, i)!, d = dist(m.pos, u.pos), k = d > 70 ? Math.min(1, (d - 50) / 60) : 0; walk(u, (m.pos.x - u.pos.x) / (d || 1) * sp * k, (m.pos.y - u.pos.y) / (d || 1) * sp * k, dt);
   } else {
     const y = laneY(i.road ?? 0, u.pos.x), gap = y + (i.lane ?? 0) - u.pos.y, vy = Math.max(-0.5, Math.min(0.5, gap / 60)), vx = Math.sqrt(1 - vy * vy);
     // 길이 휘는 만큼 돌려 걷는다
@@ -327,6 +339,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
     else if (i.kind === 'tower') towerStep(a, u);
     else if (i.kind === 'beast') beastStep(a, u, i, dt);
     else if (i.sentry) sentryStep(a, u, i);
+    else if (i.nest) nestStep(a, u, i);
     else if (i.kind === 'plant') plantStep(a, u, i);
     else if (i.kind === 'decor' || i.kind === 'husk') continue;
     else troopStep(a, u, i, dt);

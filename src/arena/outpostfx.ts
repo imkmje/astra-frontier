@@ -25,13 +25,13 @@ const STEEL = 0x7fb8ff, LEAF = 0x7ee08a, VOID = 0x9a80ff, CYAN = 0x8ff4ff, FOE =
 const DUST = 0xb9aea0, SOOT = 0x17110e, ASH = 0x4a423c;
 
 /** 돌 조각 */
-const rubble = () => { const g = new THREE.DodecahedronGeometry(1, 0), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const k = 0.75 + 0.4 * rnd(Math.round(P.getX(i) * 31 + P.getY(i) * 57 + P.getZ(i) * 91)); P.setXYZ(i, P.getX(i) * k, P.getY(i) * k * 0.8, P.getZ(i) * k); } g.computeVertexNormals(); return g; };
+export const rubble = () => { const g = new THREE.DodecahedronGeometry(1, 0), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const k = 0.75 + 0.4 * rnd(Math.round(P.getX(i) * 31 + P.getY(i) * 57 + P.getZ(i) * 91)); P.setXYZ(i, P.getX(i) * k, P.getY(i) * k * 0.8, P.getZ(i) * k); } g.computeVertexNormals(); return g; };
 /** 포탄: 앞 +z, 길이 1 */
 const round = () => { const g = new THREE.LatheGeometry([[0, -0.5], [0.13, -0.5], [0.15, -0.46], [0.15, -0.38], [0.135, -0.36], [0.15, -0.34], [0.155, 0.1], [0.13, 0.26], [0.08, 0.4], [0, 0.5]].map(([r, y]) => new THREE.Vector2(r, y)), 18).rotateX(PI / 2); return dye(g, (_x, _y, z) => (z < -0.34 ? [0.95, 0.66, 0.26, 1] : z > 0.24 ? [1, 0.42, 0.16, 1] : [0.34, 0.38, 0.46, 1])); };
 /** 유리 세모 한 장 (두께 있음) */
 const shard = () => { const h = 0.12, A = [0, 1], B = [-0.82, -0.62], C = [0.74, -0.72], z = (p: number[], d: number): [number, number, number] => [p[0], p[1], d], T: FoldTri[] = [{ p: [z(A, h), z(B, h), z(C, h)], e: [1.2, 1.2, 1.2] }, { p: [z(A, -h), z(C, -h), z(B, -h)], e: [1.2, 1.2, 1.2] }]; for (const [a, b] of [[A, B], [B, C], [C, A]]) T.push({ p: [z(a, h), z(a, -h), z(b, h)], e: [0, 0, 0] }, { p: [z(b, h), z(a, -h), z(b, -h)], e: [0, 0, 0] }); return voidGeo(T); };
 /** 조준 표시: 끊어진 겹고리와 안쪽을 가리키는 쐐기 넷 (반지름 1) */
-function reticle(): THREE.BufferGeometry {
+export function reticle(): THREE.BufferGeometry {
   const l: THREE.BufferGeometry[] = []; for (let i = 0; i < 4; i++) { l.push(new THREE.RingGeometry(0.93, 1, 20, 1, i * PI / 2 + 0.2, PI / 2 - 0.4), new THREE.RingGeometry(0.5, 0.53, 12, 1, i * PI / 2 + 0.95, 0.45)); const w = i * PI / 2, g = new THREE.BufferGeometry(), at = (r: number, s: number) => [Math.cos(w) * r - Math.sin(w) * s, Math.sin(w) * r + Math.cos(w) * s, 0]; g.setAttribute('position', new THREE.Float32BufferAttribute([...at(0.62, 0), ...at(1.08, -0.11), ...at(0.95, 0), ...at(0.62, 0), ...at(0.95, 0), ...at(1.08, 0.11)], 3)); l.push(g); }
   for (let i = 0; i < 24; i++) l.push(new THREE.RingGeometry(0.84, i % 6 ? 0.88 : 0.91, 1, 1, i * TAU / 24 - 0.012, 0.024));
   const flat = l.map((g) => { const n = g.index ? g.toNonIndexed() : g; n.deleteAttribute('uv'); n.deleteAttribute('normal'); return n; }), g = mergeGeometries(flat)!.rotateX(-PI / 2); for (const x of flat) x.dispose(); g.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 3).fill(1), 3)); return g;
@@ -103,9 +103,17 @@ void main(){ float f=1.-abs(dot(normalize(n),normalize(v))); vec3 c=deep(o.xy*1.
 
 /** 자동 포탑: 갈색 땅에 묻히지 않게 조금 키우고 살짝 밝힌다 */
 const turret = (c: number) => { const p = sentryTurret(c, M * 1.25), was = new Set<THREE.Material>(); p.root.traverse((o) => { const m = (o as THREE.Mesh).material; if (m instanceof THREE.MeshStandardMaterial && !was.has(m)) { was.add(m); m.color.setRGB(1.7, 1.8, 1.7); } }); return p; };
-interface Decal { root: THREE.Group; /** 층 하나의 짙기 · 크기 · 돌린 각 */ on: (i: number, op: number, scale?: number, turn?: number) => void; move: (p: Vec2) => void; dispose(): void }
+export interface Decal { root: THREE.Group; /** 층 하나의 짙기 · 크기 · 돌린 각 */ on: (i: number, op: number, scale?: number, turn?: number) => void; move: (p: Vec2) => void; dispose(): void }
 interface Show { draw(now: number, real: number): void; dispose(): void; live: boolean }
 interface Gun { p: ReturnType<typeof sentryTurret>; pad: THREE.Group; mats: THREE.Material[]; yaw: number; at: number; dead: number; pos: Vec2; seen: boolean; hot: number }
+
+/** 땅에 까는 그림 한 벌 (hatchfx 도 함께 쓴다) */
+export function layDecal(home: THREE.Object3D, st: FinaleStage, p: Vec2, r: number, up: number, layers: Array<[THREE.BufferGeometry, THREE.Material]>): Decal {
+  const root = new THREE.Group(), R = r * st.unit, H = st; let cx = p.x * H.unit, cz = p.y * H.unit; root.position.set(cx, 0, cz); home.add(root);
+  const own = layers.map(([g, m], i) => { m.polygonOffset = true; m.polygonOffsetUnits = -2500; const q = g.clone(), P = q.attributes.position as THREE.BufferAttribute; P.setUsage(THREE.DynamicDrawUsage); const o = new THREE.Mesh(q, m); o.renderOrder = 3 + i; o.frustumCulled = false; root.add(o); return { o, P, base: Float32Array.from(P.array), s: NaN, w: 0 }; });
+  const lay = (i: number, s: number, w: number) => { const L = own[i], A = L.P.array as Float32Array, B = L.base, c = Math.cos(w) * R * s, n = Math.sin(w) * R * s, y = up + i * 0.03; for (let k = 0; k < A.length; k += 3) { const x = B[k] * c - B[k + 2] * n, z = B[k] * n + B[k + 2] * c; A[k] = x; A[k + 1] = (H.heightAt(cx + x, cz + z) || 0) + y; A[k + 2] = z; } L.P.needsUpdate = true; L.s = s; L.w = w; };
+  return { root, move: (q) => { const x = q.x * H.unit, z = q.y * H.unit; if (Math.abs(x - cx) + Math.abs(z - cz) < 0.05) return; cx = x; cz = z; root.position.set(x, 0, z); for (const L of own) L.s = NaN; }, on: (i, op, scale = 1, turn = 0) => { const L = own[i]; (L.o.material as THREE.Material).opacity = op; L.o.visible = op > 0.004 && scale > 0.004; if (L.o.visible && !(Math.abs(L.s - scale) < 0.003 && Math.abs(L.w - turn) < 0.01)) lay(i, scale, turn); }, dispose() { root.removeFromParent(); for (const L of own) L.o.geometry.dispose(); for (const [, m] of layers) m.dispose(); } };
+}
 
 export class OutpostFx {
   private own: Array<{ dispose(): void }> = []; private root = new THREE.Group(); private kit: ReturnType<OutpostFx['build']> | null = null;
@@ -133,12 +141,7 @@ export class OutpostFx {
   }
   private paint(c: number): THREE.MeshBasicMaterial { return new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0, depthWrite: false, vertexColors: true, side: THREE.DoubleSide, fog: false }); }
   /** 땅에 까는 그림 한 벌: 층마다 모양과 재질. 점마다 땅의 높낮이를 따라 눕혀, 넓은 고리도 턱과 비탈에 묻히지 않는다 */
-  private decal(p: Vec2, r: number, up: number, layers: Array<[THREE.BufferGeometry, THREE.Material]>): Decal {
-    const root = new THREE.Group(), R = r * this.st.unit, H = this.st; let cx = p.x * H.unit, cz = p.y * H.unit; root.position.set(cx, 0, cz); this.root.add(root);
-    const own = layers.map(([g, m], i) => { m.polygonOffset = true; m.polygonOffsetUnits = -2500; const q = g.clone(), P = q.attributes.position as THREE.BufferAttribute; P.setUsage(THREE.DynamicDrawUsage); const o = new THREE.Mesh(q, m); o.renderOrder = 3 + i; o.frustumCulled = false; root.add(o); return { o, P, base: Float32Array.from(P.array), s: NaN, w: 0 }; });
-    const lay = (i: number, s: number, w: number) => { const L = own[i], A = L.P.array as Float32Array, B = L.base, c = Math.cos(w) * R * s, n = Math.sin(w) * R * s, y = up + i * 0.03; for (let k = 0; k < A.length; k += 3) { const x = B[k] * c - B[k + 2] * n, z = B[k] * n + B[k + 2] * c; A[k] = x; A[k + 1] = (H.heightAt(cx + x, cz + z) || 0) + y; A[k + 2] = z; } L.P.needsUpdate = true; L.s = s; L.w = w; };
-    return { root, move: (q) => { const x = q.x * H.unit, z = q.y * H.unit; if (Math.abs(x - cx) + Math.abs(z - cz) < 0.05) return; cx = x; cz = z; root.position.set(x, 0, z); for (const L of own) L.s = NaN; }, on: (i, op, scale = 1, turn = 0) => { const L = own[i]; (L.o.material as THREE.Material).opacity = op; L.o.visible = op > 0.004 && scale > 0.004; if (L.o.visible && !(Math.abs(L.s - scale) < 0.003 && Math.abs(L.w - turn) < 0.01)) lay(i, scale, turn); }, dispose() { root.removeFromParent(); for (const L of own) L.o.geometry.dispose(); for (const [, m] of layers) m.dispose(); } };
-  }
+  private decal(p: Vec2, r: number, up: number, layers: Array<[THREE.BufferGeometry, THREE.Material]>): Decal { return layDecal(this.root, this.st, p, r, up, layers); }
 
   /** 터짐: 흰 섬광 → 불덩이 → 솟는 검은 연기, 낮게 퍼지는 흙먼지와 튀는 돌, 불똥 */
   private boom(x: number, y: number, z: number, R: number, t: number, seed: number, big = 1): void {

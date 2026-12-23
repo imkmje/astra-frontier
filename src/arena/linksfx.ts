@@ -191,7 +191,7 @@ export class LinksFx {
     for (const s of this.shells.values()) s.live = false;
     const now = a.b.time, U = this.st.unit;
     for (const h of a.heroes) {
-      const u = bodyOf(a, h), c = u && cocoonOf(a, u); if (!u || !c || c.halo || c.gilt || !seen(a, 'player', u)) continue;
+      const u = bodyOf(a, h), c = u && cocoonOf(a, u); if (!u || !c || c.halo || c.gilt || c.rally || !seen(a, 'player', u)) continue;
       let s = this.shells.get(h.id); if (!s) { const mat = light(PEARL, 0, 1.5), m = new THREE.Mesh(this.G.shell, mat); m.renderOrder = 7; m.frustumCulled = false; this.root.add(m); this.shells.set(h.id, s = { m, mat, live: true }); } s.live = true;
       const k = S(0, 0.25, now - c.at), out = C01((c.until - now) / 0.3), r = Math.max(3, u.radius * U * 1.9), flash = u.hitFlash > 0 ? 0.35 : 0;
       s.m.position.set(u.pos.x * U, this.y(u.pos) + r * 1.6, u.pos.y * U); s.m.scale.set(r * (1.4 - 0.4 * k), r * 1.6 * k + 0.01, r * (1.4 - 0.4 * k)); s.m.rotation.y = real * 0.5; s.mat.opacity = (0.2 + 0.3 * c.hp / c.max + flash) * k * out;

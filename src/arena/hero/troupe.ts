@@ -20,6 +20,8 @@ export class Troupe {
   /** 스킬에 맞은 티: 번쩍임과 움찔함 0~1 · 느려진 몸의 서리 0~1 */
   struckOf: (u: UnitState) => number = () => 0; frostOf: (u: UnitState) => number = () => 0;
   tintOf: (u: UnitState) => number = () => 0x58b7ff;
+  /** 몸에 붙은 물건을 상태에 맞춘다 (마르타의 문짝, 볼코바의 드론) */
+  dressOf: (u: UnitState, root: THREE.Object3D) => void = () => {};
   /** 몸집 배율 · 빛나는 정도 · 땅속에 묻힌 정도 (0~1). 바뀌면 부드럽게 따라간다 */
   moodOf: (u: UnitState) => Mood = () => PLAIN;
   /** 귀환을 시작한 지 몇 초 (하지 않으면 -1) 와 둘레의 물건 */
@@ -37,7 +39,7 @@ export class Troupe {
   readonly hooks: Partial<MotionSet> = {
     owns: (id) => id in DESIGNS || !!this.herd(id),
     tallOf: (id) => DESIGNS[id]?.tall ?? this.herd(id)!.hooks.tallOf!(id),
-    place: (u, at, now, t) => { if (!DESIGNS[u.defId]) { this.herd(u.defId)?.hooks.place!(u, at, now, t); return; } const c = this.of(u.uid, u.defId, u); if (!c) return; Object.assign(c.at, at); const m = this.moodOf(u), was = c.mood, e = was && c.last ? 1 - Math.exp(-Math.max(0, t - c.last) * 9) : 1, q = c.mood = was ? { size: was.size + (m.size - was.size) * e, heat: was.heat + (m.heat - was.heat) * e, sink: was.sink + (m.sink - was.sink) * e } : { ...m }; c.last = t; c.at.tall = DESIGNS[u.defId].tall * q.size; c.at.y = at.y - q.sink * c.at.tall * 0.86; const back = this.homeOf(u), H = back >= 0 ? HOMES[u.defId] : undefined; let hb: ReturnType<typeof HOMES[string]['body']> = {};
+    place: (u, at, now, t) => { if (!DESIGNS[u.defId]) { this.herd(u.defId)?.hooks.place!(u, at, now, t); return; } const c = this.of(u.uid, u.defId, u); if (!c) return; Object.assign(c.at, at); this.dressOf(u, c.actor.doll.root); const m = this.moodOf(u), was = c.mood, e = was && c.last ? 1 - Math.exp(-Math.max(0, t - c.last) * 9) : 1, q = c.mood = was ? { size: was.size + (m.size - was.size) * e, heat: was.heat + (m.heat - was.heat) * e, sink: was.sink + (m.sink - was.sink) * e } : { ...m }; c.last = t; c.at.tall = DESIGNS[u.defId].tall * q.size; c.at.y = at.y - q.sink * c.at.tall * 0.86; const back = this.homeOf(u), H = back >= 0 ? HOMES[u.defId] : undefined; let hb: ReturnType<typeof HOMES[string]['body']> = {};
       // 귀환: 시작한 자리와 방향을 붙들고, 몸이 뜨고 가라앉고 사라지는 것을 얹는다
       if (H && back < HOME_SEC) { let o = this.home.get(u.uid); if (!o) this.home.set(u.uid, o = { x: c.at.x, y: c.at.y, z: c.at.z, yaw: H.turn ?? c.at.yaw, was: c.at.yaw }); hb = H.body(back); this.homes?.show(u.uid, u.defId, o, c.at.tall, back, t); const T = c.at.tall, a = o.yaw + Math.PI / 2; c.at.x = o.x + Math.sin(a) * (hb.fwd ?? 0) * T; c.at.z = o.z + Math.cos(a) * (hb.fwd ?? 0) * T; c.at.y = o.y + (hb.up ?? 0) * T; const dy = o.yaw - o.was; c.at.yaw = o.was + Math.atan2(Math.sin(dy), Math.cos(dy)) * Math.min(1, back / 0.35) + (hb.spin ?? 0); c.at.pitch = hb.tip ?? 0; c.at.roll = 0; c.at.tall = T * (hb.size ?? 1); o.off = [c.at.x - o.x, c.at.y - o.y, c.at.z - o.z]; o.cut = undefined; }
       else { // 끊기면 떠 있던 자리에서 재빨리 돌아온다. 마쳐서 본진으로 옮겨 갔으면 그대로 둔다

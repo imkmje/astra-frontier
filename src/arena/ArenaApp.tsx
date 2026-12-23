@@ -14,6 +14,7 @@ import { KEY_HELP, SKILL_KEYS, mouseAim, setMouseAim, usePc, usePcPlay } from '.
 import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
 import { FEAR, GRIEF, skillNow } from './dread';
 import { BURN, CHILL, LEVELER } from './elements';
+import { ACID, BEHIND, CLOSE, CREEPING, HIVE, HOLD, SCAN } from './hatch';
 import { DOME, EVADE, FIRM, OVER, RING, gateOpen } from './outpost';
 import { cdOf, killsOf, deathReport, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, buy, buyNext, canShop, classOn, inSky, kindOf, planOf, seen, sell, skillMul, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
 import { sieged } from './phase';
@@ -72,6 +73,13 @@ const WORDS: Array<[string, string]> = [
   ['방벽 안', `로건의 방벽이나 성벽 안에 있습니다. 받는 피해가 방벽은 ${pct(DOME.taken)}, 성벽은 ${pct(RING.taken)} 줄고, 적 영웅과 병사가 밖에서 쏜 평타를 막습니다.`],
   ['과부하', `모르간이 ${OVER.sec}초 동안 공격을 빠르게 했습니다. 공격 속도가 ${pct(OVER.aspd)} 빨라집니다.`],
   ['위상 회피', `적 영웅의 다음 평타 한 번이 베일을 빗나갑니다. 빗나가면 ${EVADE}초 뒤에 다시 채워집니다.`],
+  ['도발', `마르타에게 붙들렸습니다. ${CLOSE.taunt}초 동안 스킬을 쓰지 못하고 마르타에게 다가가 마르타만 공격합니다.`],
+  ['내 뒤로', `마르타의 등 뒤 ${BEHIND.r} 안에 있습니다. 받는 피해가 ${pct(BEHIND.taken)} 줄어듭니다.`],
+  ['버팀', `마르타의 「열하루째」 안에 있습니다. ${HOLD.sec}초 동안 아무리 맞아도 체력이 1 아래로 내려가지 않습니다.`],
+  ['분석됨', `볼코바에게 분석당했습니다. ${SCAN.sec}초 동안 받는 피해가 ${pct(SCAN.taken)} 늘고, 숨거나 멀어져도 적에게 보입니다.`],
+  ['부식', `아르케의 산성 비에 맞았습니다. ${ACID.sec}초 동안 방어력이 ${pct(ACID.armor)} 깎입니다.`],
+  ['점막', `아르케의 둥지 둘레에 퍼진 살아 있는 막입니다. 그 위에서 아르케와 우리 영웅은 ${pct(CREEPING.speed)} 빨리 걷고, 아르케는 체력을 되찾습니다.`],
+  ['군체 의식', `아르케와 새끼, 모체의 공격이 ${HIVE.sec}초 동안 ${pct(HIVE.aspd)} 빨라지고 받는 피해가 ${pct(HIVE.taken)} 줄어듭니다.`],
   ['느려짐', '걷는 속도가 줄었습니다.'],
   ['귀환 중', `${RECALL}초 동안 가만히 서 있으면 본진으로 돌아갑니다. 움직이거나 공격하거나 맞으면 끊깁니다.`],
   ['숨음', '수풀 속에 있어 적에게 보이지 않습니다. 적이 같은 수풀에 들어오거나 바짝 다가오면 들키고, 공격하거나 스킬을 쓰면 잠깐 드러납니다.'],

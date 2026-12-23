@@ -1,6 +1,7 @@
 /** 연습 판: 허수아비를 세워 두고 스킬과 아이템을 마음껏 시험한다. 전적에는 남지 않는다 */
 import type { UnitState, Vec2 } from '../engine/types';
 import { calm as soothe } from './dread';
+import { clearHatch, rinse } from './hatch';
 import { cleanse } from './elements';
 import { clearOutpost } from './outpost';
 import { MAX_LEVEL } from './heroes';
@@ -30,7 +31,7 @@ export const isDummy = (a: ArenaState, h: HeroSt): boolean => !!a.drill && !a.dr
 export const drillRate = (d: Drill): { sum: number; rate: number } => ({ sum: Math.round(d.sum), rate: Math.round(d.sum / Math.max(1, d.last - d.from)) });
 
 /** 공포·냉기·화상 따위를 모두 씻고, 그 영웅이 세워 둔 방벽과 포탑도 거둔다 */
-const calm = (a: ArenaState, u: UnitState): void => { soothe(a, u); cleanse(a, u); const h = heroOf(a, u); if (h) clearOutpost(a, h); };
+const calm = (a: ArenaState, u: UnitState): void => { soothe(a, u); cleanse(a, u); const h = heroOf(a, u); rinse(a, u); if (h) { clearOutpost(a, h); clearHatch(a, h); } };
 const put = (u: UnitState, p: Vec2) => { u.pos.x = p.x; u.pos.y = p.y; u.vel.x = u.vel.y = 0; };
 const spotOf = (a: ArenaState, h: HeroSt): Vec2 => DUMMY_AT[a.heroes.filter((x) => x.side === 'enemy').indexOf(h)];
 
