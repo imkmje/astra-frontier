@@ -42,7 +42,7 @@ import { borea, boreaMoves } from './borea';
 import { igna, ignaMoves } from './igna';
 import { logan, loganMoves, loganShape } from './logan';
 import { morgan, morganMoves, morganShape } from './morgan';
-import { veil, veilMoves } from './veil';
+import { veil, veilMoves, veilShape } from './veil';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
 import { velo, veloMoves, type Mats } from './velo';
@@ -174,7 +174,8 @@ export const DESIGNS: Record<string, Design> = {
   mrg_hero: { frame: { sex: 'f' }, build: morgan, moves: morganMoves, tall: 10.1,
     shape: morganShape, habit: { spread: 0.05, arms: 0.05 }, hands: { r: 0.018, l: 'rest' }, stand: { calm: 'idle', breath: 1.05, shift: 1.2, pose: { spine_03: [0, 0.05, 0.03], Head: [0, -0.05, -0.05] } } },
   // 베일: 얼굴 자리에 은하가 도는 거울, 접힌 별밤 망토를 두르고 떠다니는 측량사
-  vel_hero: { frame: { hand: 'open' }, build: veil, moves: veilMoves, tall: 12.4, shape: { clavicle: [0.98, 0.94] }, stand: { calm: 'idle' } },
+  vel_hero: { frame: { hand: 'open' }, build: veil, moves: veilMoves, tall: 11,
+    shape: veilShape, habit: { arms: 0.04 }, hands: { r: 'rest', l: 'open' }, stand: { calm: 'idle', breath: 0.7, shift: 0 } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];
