@@ -23,6 +23,7 @@ import { pickTarget } from '../src/arena/ai';
 import { sightAt, sightOf } from '../src/arena/fog';
 import { DRILL_AT, DUMMY_AT, drillRate, flip, levelUp, richer } from '../src/arena/practice';
 import { walkOf } from '../src/arena/pc';
+import { SIGNAL_CD, orderFor, signal } from '../src/arena/signals';
 import { existsSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { HOMES, HOME_SEC } from '../src/arena/hero/home';
@@ -872,5 +873,26 @@ describe('실반 크로스 (길 둘)', () => {
     const a = start(); run(a, 40); expect(new Set(a.heroes.filter((h) => h.side === 'enemy').map((h) => h.brain.road)).size).toBe(2);
     expect(MAP_H).toBe(1650); expect(towerName(0, 1)).toBe('아랫길 바깥 포탑');
     createArena({ hero: 'velo', seed: 1, map: 'sylvan', practice: true }); expect(MAP_H).toBe(1000); expect(ARENA_MISSION.name).toBe('호라이즌 로드'); expect(towerName(0, 0)).toBe('바깥 포탑');
+  });
+});
+
+describe('우리 편 신호', () => {
+  const start = (extra = {}) => { const a = createArena({ hero: 'velo', seed: 33, teams: { player: ['velo', 'lennox', 'bran'], enemy: ['halvar', 'ion', 'canon'] }, ...extra }); a.nextWave = 1e9; for (const h of a.heroes) if (h.side === 'enemy') h.ai = false; run(a, 1); return a; };
+  const put = (a: ArenaState, i: number, x: number, y: number) => { const u = bodyOf(a, a.heroes[i])!; u.pos.x = x; u.pos.y = y; return u; };
+  it('모이자: 멀리 있던 동료가 내 곁으로 온다', () => {
+    const a = start(); put(a, 0, 1700, 500); put(a, 1, 700, 500); put(a, 2, 700, 420); expect(signal(a, 'gather')).toBe(true); run(a, 7);
+    const me = bodyOf(a, a.heroes[0])!; for (const i of [1, 2]) expect(Math.hypot(bodyOf(a, a.heroes[i])!.pos.x - me.pos.x, bodyOf(a, a.heroes[i])!.pos.y - me.pos.y)).toBeLessThan(330);
+  });
+  it('물러나자: 앞에 나가 있던 동료가 우리 포탑 쪽으로 빠진다', () => {
+    const a = start(); put(a, 1, 2000, 500); const foe = put(a, 3, 2150, 500); foe.pos.x = 2150; signal(a, 'back'); run(a, 4); expect(bodyOf(a, a.heroes[1])!.pos.x).toBeLessThan(1750);
+  });
+  it('밀자: 두 길 전장에서 내가 있는 길로 온다', () => {
+    const a = start({ map: 'sylvan' }); put(a, 0, 1500, laneY(1, 1500)); signal(a, 'push'); run(a, 1); expect([a.heroes[1].brain.road, a.heroes[2].brain.road]).toEqual([1, 1]);
+  });
+  it('쉴 새 없이 보내지 못하고, 다친 동료는 빠지고, 거수가 없으면 알려 준다', () => {
+    const a = start(); const low = bodyOf(a, a.heroes[1])!; low.hp = low.stats.maxHp * 0.2;
+    expect(signal(a, 'push')).toBe(true); expect(a.order!.who).toEqual([2]); expect(signal(a, 'gather')).toBe(false);
+    run(a, SIGNAL_CD + 0.1); expect(signal(a, 'giant')).toBe(false); expect(a.feed.some((f) => f.text.includes('아직'))).toBe(true);
+    const c = CAMPS.findIndex((q) => q.kind === 'giant'); a.camps[c].at = 0; run(a, SIGNAL_CD + 0.1); low.hp = low.stats.maxHp; expect(signal(a, 'giant')).toBe(true); expect(a.heroes[2].brain.hunt).toBe(c); expect(orderFor(a, a.heroes[2])?.kind).toBe('giant');
   });
 });

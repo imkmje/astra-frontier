@@ -3,6 +3,15 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '0.23.0', date: '2026-12-23', title: '동료에게 신호',
+    changes: [
+      { category: '신규', text: '동료 초상 옆에 신호 단추가 생겼습니다. 모이자, 밀자, 물러나자, 거수 잡자를 보내면 컴퓨터 동료 둘이 잠시 따릅니다. 컴퓨터에서는 Z, X, C, V로 보냅니다.' },
+      { category: '신규', text: '신호를 따르는 동료는 머리 위에 무엇을 하는지 보입니다. 체력이 낮거나 쓰러진 동료는 따르지 못한다고 알려 줍니다.' },
+      { category: '변경', text: '컴퓨터 영웅이 서로 손발을 맞춥니다. 우리 편이 노리는 적을 함께 노리고, 홀로 나온 다친 적을 덮치러 갑니다. 쉬움의 적은 예전처럼 따로 움직입니다.' },
+      { category: '변경', text: '어려움의 적은 궁극기를 멀쩡한 영웅 하나에게 낭비하지 않습니다.' },
+    ],
+  },
+  {
     version: '0.22.0', date: '2026-12-23', title: '실반 크로스',
     changes: [
       { category: '신규', text: '두 번째 전장 「실반 크로스」가 열렸습니다. 본진 앞에서 윗길과 아랫길로 갈라지고, 두 길 사이에 숲이 있습니다. 영웅 고르기 화면에서 전장을 고릅니다.' },

@@ -6,7 +6,7 @@
 import { sfx, type Custom, type Listener } from '../audio/sfx';
 import type { Vec2 } from '../engine/types';
 
-export type CueId = 'gold' | 'kill' | 'first' | 'allyKill' | 'allyDown' | 'myDeath' | 'respawn' | 'recall' | 'recallDone' | 'aimed' | 'lowHp' | 'giant' | 'giantWin' | 'giantLose' | 'uppercut' | 'artHit' | 'artGraze' | 'artHurt' | 'artReady' | 'siege' | 'levelUp' | 'towerShot' | 'coreShot' | 'coreFall' | 'cutIn' | 'cutMate' | 'cutFoe';
+export type CueId = 'gold' | 'kill' | 'first' | 'allyKill' | 'allyDown' | 'myDeath' | 'respawn' | 'recall' | 'recallDone' | 'aimed' | 'signal' | 'lowHp' | 'giant' | 'giantWin' | 'giantLose' | 'uppercut' | 'artHit' | 'artGraze' | 'artHurt' | 'artReady' | 'siege' | 'levelUp' | 'towerShot' | 'coreShot' | 'coreFall' | 'cutIn' | 'cutMate' | 'cutFoe';
 export interface Cue { id: CueId | `s:${string}`; pos?: Vec2; /** 내 영웅의 소리: 더 또렷하게 */ mine?: boolean; /** 이만큼(초) 늦게 낸다 */ wait?: number }
 export function cue(a: { cues: Cue[] }, id: Cue['id'], pos?: Vec2, mine?: boolean): void { if (a.cues.length < 32) a.cues.push({ id, pos: pos && { ...pos }, mine }); }
 
@@ -146,6 +146,7 @@ export const CUE_SOUND: Record<CueId, Def> = {
   respawn: S((k, t, v) => { k.tone('sine', 131, 262, t, 0.6, 0.25 * v, undefined, 0.1); k.arp('sine', [392, 523, 784], t + 0.1, 0.1, 0.5, 0.12 * v); }, 0.6, 1),
   recall: S((k, t, v) => { k.tone('sine', 196, 392, t, 1.6, 0.16 * v, undefined, 0.4); k.tone('triangle', 294, 588, t, 1.6, 0.06 * v, undefined, 0.5); }, 0.6, 0.5),
   recallDone: S((k, t, v) => { k.hiss('bandpass', 500, 4000, t, 0.35, 0.16 * v, 1.2); k.arp('sine', [587, 880, 1175], t + 0.08, 0.06, 0.45, 0.11 * v); }, 0.6, 0.5),
+  signal: S((k, t, v) => { k.tone('triangle', 660, 660, t, 0.1, 0.16 * v); k.tone('triangle', 990, 990, t + 0.1, 0.18, 0.16 * v); }, 0.5),
   aimed: S((k, t, v) => { k.tone('square', 740, 740, t, 0.09, 0.05 * v); k.tone('square', 740, 740, t + 0.14, 0.09, 0.05 * v); k.tone('sine', 370, 370, t, 0.26, 0.14 * v); }, 0.1, 3),
   towerShot: S((k, t, v, f) => { k.tone('sine', 420, 120, t, 0.2, 0.2 * v); k.hiss('bandpass', 1800, 500, t, 0.22, 0.14 * v, 1.2); f('toss', t, 0.25 * v, 0.9); }, 0.3, 0.15),
   coreShot: S((k, t, v, f) => { k.tone('sine', 190, 52, t, 0.45, 0.42 * v); k.hiss('lowpass', 2600, 300, t, 0.5, 0.24 * v); f('flame', t, 0.45 * v, 0.7); f('boomSmall', t, 0.3 * v, 0.75); }, 0.5, 0.2),

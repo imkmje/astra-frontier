@@ -11,6 +11,7 @@ import { KEY_HELP, SKILL_KEYS, mouseAim, setMouseAim, usePc, usePcPlay } from '.
 import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
 import { deathReport, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, buy, canShop, classOn, inSky, kindOf, seen, sell, skillMul, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
 import { createArena, towersLeft } from './sim';
+import { SIGNALS, SIGNAL_CD, SIGNAL_KEYS, signal } from './signals';
 import { ArenaView, SIGHTS, savedSight, type Sight } from './view';
 import { arenaTally } from '../store/arenaRecords';
 import { Showcase } from './hero/showcase';
@@ -259,6 +260,7 @@ function Match({ hero, level, map, practice, onAgain, onLeave }: { map: MapId; h
           <TopBar a={a} onMenu={() => pause(true)} />
           <Mini a={a} view={view} />
           <Allies a={a} />
+          {!shop && !menu && !a.winner && (!a.drill || a.drill.mates) && <Signals a={a} pc={pc} />}
           {a.drill && !shop && <DrillPanel a={a} onAgain={onAgain} />}
           {guide && !shop && !menu && !a.winner && <GuideCard g={guide} pc={pc} onOff={() => setGuideNow(null)} />}
           <Low a={a} />
@@ -443,6 +445,8 @@ function Mini({ a, view }: { a: ArenaState; view: ArenaView }) {
       if (k === 'tower') { g.beginPath(); g.moveTo(x(u.pos.x), y(u.pos.y) - 7); g.lineTo(x(u.pos.x) + 6, y(u.pos.y) + 5); g.lineTo(x(u.pos.x) - 6, y(u.pos.y) + 5); g.fill(); }
       else if (k !== 'hero') g.fillRect(x(u.pos.x) - 1.2, y(u.pos.y) - 1.2, 2.4, 2.4);
     }
+    // 신호를 보낸 자리
+    if (a.order && a.b.time - a.order.at < 3 && a.order.until > a.order.at) { const w = (a.b.time * 1.4) % 1; g.beginPath(); g.arc(x(a.order.pos.x), y(a.order.pos.y), 4 + w * 12, 0, 7); g.lineWidth = 2; g.strokeStyle = `rgba(255,224,138,${1 - w})`; g.stroke(); }
     // 공격받는 우리 건물은 깜빡인다
     for (const u of [...a.b.units, a.cores.player]) { const k = kindOf(a, u); if (u.side !== 'player' || u.hp <= 0 || (k !== 'tower' && k !== 'core') || a.b.time - (u.hurtAt ?? -9) > 1.5) continue; const w = (a.b.time * 2.2) % 1; g.beginPath(); g.arc(x(u.pos.x), y(u.pos.y), 6 + w * 7, 0, 7); g.lineWidth = 2.5; g.strokeStyle = `rgba(255,96,70,${1 - w})`; g.stroke(); }
     for (const h of [...a.heroes].reverse()) {
@@ -462,6 +466,18 @@ function Allies({ a }: { a: ArenaState }) {
         return <li key={h.id} className={u ? '' : 'down'}><img src={face(h.def.key)} alt={h.def.name} draggable={false} /><b>{h.level}</b>{u ? <i><u style={{ width: `${u.hp / u.stats.maxHp * 100}%` }} /></i> : <em>{Math.max(0, left)}</em>}</li>;
       })}
     </ul>
+  );
+}
+
+/** 우리 편 신호: 초상 옆 단추를 누르면 네 가지가 펼쳐진다 */
+function Signals({ a, pc }: { a: ArenaState; pc: boolean }) {
+  const [open, setOpen] = useState(false), wait = a.order && a.b.time - a.order.at < SIGNAL_CD;
+  useEffect(() => { if (!open) return; const id = setTimeout(() => setOpen(false), 5000); return () => clearTimeout(id); }, [open]);
+  return (
+    <div className="ar-sign">
+      <button className={open ? 'on' : ''} aria-expanded={open} disabled={!!wait} onClick={() => { sfx.ui(open ? 'back' : 'open'); setOpen(!open); }}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 10v4h3l6 4V6L7 10zM16.5 9a4 4 0 010 6M19 6.5a8 8 0 010 11" /></svg>신호</button>
+      {open && <div role="group" aria-label="우리 편에게 보낼 신호">{SIGNAL_KEYS.map((k) => <button key={k} title={SIGNALS[k].note} onClick={() => { signal(a, k); setOpen(false); }}>{SIGNALS[k].name}{pc && <kbd>{SIGNALS[k].key}</kbd>}</button>)}</div>}
+    </div>
   );
 }
 
