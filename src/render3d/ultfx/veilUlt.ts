@@ -12,6 +12,7 @@
  *  · 끝       : 빛면이 가운데로 접히며 0.7초 만에 닫힌다.
  * 공용 바닥 원(zoneShow)은 skillVfx 에서 끄고, 범위 테두리는 여기서 옅게 그린다.
  */
+import { drapeFlat } from '../drape';
 import * as THREE from 'three';
 import type { BattleState } from '../../engine/types';
 import { K, S, clamp01, easeOut, glowMat } from '../skillVfx';
@@ -129,7 +130,7 @@ class Slot {
     this.wall2 = new THREE.Mesh(wallGeo(), wm.clone());
     (this.wall2.material as THREE.MeshBasicMaterial).color = LILAC.clone();
     this.edge = new THREE.Mesh(sh.thin, glowMat(LILAC));
-    this.pulse = new THREE.Mesh(sh.ring, glowMat(VIOLET));
+    this.pulse = new THREE.Mesh(sh.ring, glowMat(VIOLET, sh.halo));
     onTop(this.edge, this.pulse);
     for (const m of [this.wall, this.wall2]) m.renderOrder = 6;
     this.root.add(this.dark.mesh, this.glow.mesh, this.wall, this.wall2, this.edge, this.pulse);
@@ -359,7 +360,7 @@ export class VeilUlt implements UltVfx {
     const c = j % 3 ? VIOLET : WHITE; p.r = c.r * 1.3; p.gg = c.g * 1.3; p.b = c.b * 1.3;
   }
 
-  private newSlot(): Slot { const s = new Slot(); this.slots.push(s); this.group.add(s.root); return s; }
+  private newSlot(): Slot { const s = new Slot(); this.slots.push(s); drapeFlat(s.root); this.group.add(s.root); return s; }
   private part(): CParts {
     if (!this.parts) { this.parts = new CParts(new THREE.OctahedronGeometry(1, 0).scale(0.3, 1, 0.3), 220); this.group.add(this.parts.mesh); }
     return this.parts;

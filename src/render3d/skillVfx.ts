@@ -11,6 +11,7 @@
  *
  * 화면 좌표(픽셀) → 3D(m) 는 전장과 같이 0.1 배. 시간은 전투 시간(일시정지·배속을 따른다).
  */
+import { drapeFlat, flatGeo } from './drape';
 import * as THREE from 'three';
 import type { ActiveEffectState, BattleState } from '../engine/types';
 import { commanderById, skillById } from '../data/registry';
@@ -25,9 +26,9 @@ export type Ground = (x: number, z: number) => number;
 
 /* ───── 공용 도형·그림 ───── */
 let shared: {
-  col: THREE.CylinderGeometry; disc: THREE.CircleGeometry; ring: THREE.RingGeometry; thin: THREE.RingGeometry;
+  col: THREE.CylinderGeometry; disc: THREE.RingGeometry; ring: THREE.RingGeometry; thin: THREE.RingGeometry;
   plane: THREE.PlaneGeometry; dome: THREE.SphereGeometry; cone: THREE.ConeGeometry; ball: THREE.SphereGeometry;
-  fade: THREE.Texture | null; soft: THREE.Texture | null; hex: THREE.Texture | null;
+  fade: THREE.Texture | null; soft: THREE.Texture | null; hex: THREE.Texture | null; halo: THREE.Texture | null;
 } | null = null;
 export function S() {
   if (shared) return shared;
@@ -40,9 +41,9 @@ export function S() {
   };
   shared = {
     col: new THREE.CylinderGeometry(1, 1, 1, 28, 1, true).translate(0, 0.5, 0),
-    disc: new THREE.CircleGeometry(1, 48).rotateX(-Math.PI / 2),
-    ring: new THREE.RingGeometry(0.82, 1, 64).rotateX(-Math.PI / 2),
-    thin: new THREE.RingGeometry(0.95, 1, 64).rotateX(-Math.PI / 2),
+    disc: flatGeo(new THREE.RingGeometry(0, 1, 48, 8).rotateX(-Math.PI / 2)),
+    ring: flatGeo(new THREE.RingGeometry(0.5, 1, 64, 5).rotateX(-Math.PI / 2)),
+    thin: flatGeo(new THREE.RingGeometry(0.95, 1, 64).rotateX(-Math.PI / 2)),
     plane: new THREE.PlaneGeometry(1, 1),
     dome: new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
     cone: new THREE.ConeGeometry(1, 1, 32, 1, true).translate(0, -0.5, 0),
@@ -58,6 +59,13 @@ export function S() {
       const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
       gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.35)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    }),
+    // 5.90 고리: 바깥 가장자리는 또렷하고 안쪽으로 부드럽게 옅어진다 (납작한 띠로 보이지 않게)
+    halo: canvasTex(256, 256, (g) => {
+      const gr = g.createRadialGradient(128, 128, 64, 128, 128, 128);
+      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.12)'); gr.addColorStop(0.78, 'rgba(255,255,255,0.45)');
+      gr.addColorStop(0.92, 'rgba(255,255,255,1)'); gr.addColorStop(0.975, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
     }),
     // 방벽 육각 무늬
     hex: canvasTex(128, 128, (g) => {
@@ -128,7 +136,7 @@ export function strikeShow(e: ActiveEffectState, ground: Ground, plain = false):
   const edge = new THREE.Mesh(sh.thin, glowMat(col)); edge.scale.setScalar(R); root.add(edge);
   const column = new THREE.Mesh(sh.col, glowMat(col, sh.fade)); root.add(column);
   const core = new THREE.Mesh(sh.col, glowMat(new THREE.Color(1, 1, 1), sh.fade)); root.add(core);
-  const shock = new THREE.Mesh(sh.ring, glowMat(col)); root.add(shock);
+  const shock = new THREE.Mesh(sh.ring, glowMat(col, sh.halo)); root.add(shock);
   const flash = new THREE.Mesh(sh.col, glowMat(col.clone().lerp(new THREE.Color(1, 1, 1), 0.5), sh.fade)); root.add(flash);
   // 포격형: 비스듬히 떨어지는 포탄과 꼬리
   const shell = new THREE.Mesh(sh.ball, glowMat(col.clone().lerp(new THREE.Color(1, 1, 1), 0.4), null, THREE.FrontSide));
@@ -268,7 +276,7 @@ let crescentGeo: THREE.BufferGeometry | null = null;
 let crescentThin: THREE.BufferGeometry | null = null;
 /** 반지름 1 의 초승달 띠 (+x 쪽이 가운데, 바닥에 눕힘) */
 function crescent(thin = false): THREE.BufferGeometry {
-  if (thin) return (crescentThin ??= new THREE.RingGeometry(0.93, 1, 40, 1, -0.55, 1.1).rotateX(-Math.PI / 2));
+  if (thin) return (crescentThin ??= flatGeo(new THREE.RingGeometry(0.93, 1, 40, 1, -0.55, 1.1).rotateX(-Math.PI / 2)));
   return (crescentGeo ??= new THREE.RingGeometry(0.72, 1, 40, 1, -0.7, 1.4).rotateX(-Math.PI / 2));
 }
 
@@ -375,7 +383,7 @@ function zoneShow(e: ActiveEffectState, ground: Ground): Show {
 const FIRE = new THREE.Color(0xff7a2e), FIRE_HOT = new THREE.Color(0xffd24a), EMBER_DEEP = new THREE.Color(0xc23a10);
 let crackleTex: THREE.Texture | null | undefined;
 /** 가장자리로 갈수록 옅어지는 쇳물 갈라짐 무늬 */
-function crackle(): THREE.Texture | null {
+export function crackle(): THREE.Texture | null {
   if (crackleTex !== undefined) return crackleTex;
   if (typeof document === 'undefined') return (crackleTex = null);
   const c = document.createElement('canvas'); c.width = c.height = 128;
@@ -496,7 +504,7 @@ function barrierShow(e: ActiveEffectState, ground: Ground): Show {
   const root = new THREE.Group(); root.position.set(X, ground(X, Z), Z);
   const dome = new THREE.Mesh(sh.dome, glowMat(col, sh.hex)); root.add(dome);
   const skin = new THREE.Mesh(sh.dome, glowMat(col, null, THREE.BackSide)); root.add(skin);
-  const base = new THREE.Mesh(sh.ring, glowMat(col)); base.scale.setScalar(R); base.position.y = 0.06; root.add(base);
+  const base = new THREE.Mesh(sh.ring, glowMat(col, sh.halo)); base.scale.setScalar(R); base.position.y = 0.06; root.add(base);
   let lastHp = -1, hit = 0;
   return {
     root, tail: 0.4,
@@ -523,7 +531,7 @@ export function pulseShow(e: ActiveEffectState, ground: Ground, radius: number):
   const X = e.pos.x * K, Z = e.pos.y * K;
   const col = colorOf(e);
   const root = new THREE.Group(); root.position.set(X, ground(X, Z) + 0.08, Z);
-  const wave = new THREE.Mesh(sh.ring, glowMat(col)); root.add(wave);
+  const wave = new THREE.Mesh(sh.ring, glowMat(col, sh.halo)); root.add(wave);
   const rings = [0, 1, 2].map(() => { const r = new THREE.Mesh(sh.thin, glowMat(col)); root.add(r); return r; });
   const pillar = new THREE.Mesh(sh.col, glowMat(col, sh.fade)); root.add(pillar);
   let age = 0, last = -1;
@@ -633,7 +641,7 @@ export class SkillVfx {
         const show = this.make(e, ground);
         if (!show) continue;
         v = { show, after: 0, seen: true };
-        this.shows.set(e.id, v); this.group.add(show.root);
+        drapeFlat(show.root); this.shows.set(e.id, v); this.group.add(show.root);
       }
       v.seen = !e.done;
     }
@@ -708,9 +716,9 @@ class DiveMark {
     const sh = S();
     this.root.position.set(x, ground(x, z) + 0.06, z);
     // 눈밭에서도 보이게 고리 바깥에 어두운 테를 깐다 (덧칠이 아니라 보통 섞기)
-    this.dark = new THREE.Mesh(sh.ring, new THREE.MeshBasicMaterial({ color: 0x0a1626, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false }));
+    this.dark = new THREE.Mesh(sh.ring, new THREE.MeshBasicMaterial({ color: 0x0a1626, map: sh.halo, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false }));
     this.dark.scale.setScalar(R * 1.06);
-    this.edge = new THREE.Mesh(sh.ring, glowMat(ICE)); this.edge.scale.setScalar(R);
+    this.edge = new THREE.Mesh(sh.ring, glowMat(ICE, sh.halo)); this.edge.scale.setScalar(R);
     this.fill = new THREE.Mesh(sh.disc, glowMat(ICE, sh.soft)); this.fill.scale.setScalar(R);
     this.sweep = new THREE.Mesh(sh.thin, glowMat(ICE_WHITE));
     this.beam = new THREE.Mesh(sh.col, glowMat(ICE, sh.fade));
@@ -741,8 +749,8 @@ class DiveImpact {
   constructor(x: number, z: number, readonly R: number, ground: Ground) {
     const sh = S();
     this.root.position.set(x, ground(x, z) + 0.05, z);
-    this.shock = new THREE.Mesh(sh.ring, glowMat(ICE_WHITE));
-    this.shock2 = new THREE.Mesh(sh.ring, glowMat(ICE));
+    this.shock = new THREE.Mesh(sh.ring, glowMat(ICE_WHITE, sh.halo));
+    this.shock2 = new THREE.Mesh(sh.ring, glowMat(ICE, sh.halo));
     this.flash = new THREE.Mesh(sh.col, glowMat(ICE_WHITE, sh.fade));
     this.frost = new THREE.Mesh(sh.disc, new THREE.MeshBasicMaterial({ color: 0xdff2ff, map: sh.soft, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false }));
     this.frost.scale.setScalar(R * 1.05);
@@ -900,7 +908,7 @@ class Whirl {
     this.inner = new THREE.Mesh(funnel, glowMat(FOAM, tex2)); this.inner.scale.set(R * 0.6, R * 0.42, R * 0.6);
     this.pool = new THREE.Mesh(sh.disc, new THREE.MeshBasicMaterial({ color: DEEP, map: sh.soft, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false }));
     this.pool.scale.setScalar(R);
-    this.rim = new THREE.Mesh(sh.ring, glowMat(WATER)); this.rim.scale.setScalar(R);
+    this.rim = new THREE.Mesh(sh.ring, glowMat(WATER, sh.halo)); this.rim.scale.setScalar(R);
     this.root.add(this.pool, this.rim, this.outer, this.inner);
     onTop(this.pool, this.rim);
     for (let i = 0; i < 16; i++) {
@@ -945,8 +953,8 @@ class Geyser {
     this.root.position.set(x, ground(x, z) + 0.05, z);
     this.col = new THREE.Mesh(sh.col, glowMat(WATER, sh.fade));
     this.core = new THREE.Mesh(sh.col, glowMat(FOAM, sh.fade));
-    this.wave = new THREE.Mesh(sh.ring, glowMat(FOAM));
-    this.wave2 = new THREE.Mesh(sh.ring, glowMat(WATER));
+    this.wave = new THREE.Mesh(sh.ring, glowMat(FOAM, sh.halo));
+    this.wave2 = new THREE.Mesh(sh.ring, glowMat(WATER, sh.halo));
     this.root.add(this.wave, this.wave2, this.col, this.core);
     onTop(this.wave, this.wave2);
     for (let i = 0; i < 26; i++) {
@@ -988,7 +996,7 @@ class Fountain {
     const sh = S();
     this.root.position.set(x, ground(x, z) + 0.05, z);
     this.col = new THREE.Mesh(sh.col, glowMat(FOAM, sh.fade));
-    this.ring = new THREE.Mesh(sh.ring, glowMat(WATER));
+    this.ring = new THREE.Mesh(sh.ring, glowMat(WATER, sh.halo));
     this.root.add(this.col, this.ring);
     onTop(this.ring);
   }
@@ -1076,7 +1084,7 @@ class FireTwister {
     this.inner = new THREE.Mesh(funnel, glowMat(FIRE_HOT, tex2)); this.inner.scale.set(R * 0.5, R * 1.9, R * 0.5);
     this.core = new THREE.Mesh(sh.col, glowMat(FIRE_HOT, sh.fade)); this.core.scale.set(R * 0.16, R * 2.1, R * 0.16);
     this.base = new THREE.Mesh(sh.disc, glowMat(FIRE, sh.soft)); this.base.scale.setScalar(R);
-    this.scorch = new THREE.Mesh(sh.ring, glowMat(EMBER_DEEP)); this.scorch.scale.setScalar(R);
+    this.scorch = new THREE.Mesh(sh.ring, glowMat(EMBER_DEEP, sh.halo)); this.scorch.scale.setScalar(R);
     this.root.add(this.base, this.scorch, this.core, this.outer, this.inner);
     onTop(this.base, this.scorch);
     for (let i = 0; i < 22; i++) {
@@ -1143,7 +1151,7 @@ class Furnace {
     for (let i = -1; i <= 1; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.95, 0.08), iron); b.position.set(i * 0.32, 1.2, 1.78); grill.add(b); }
     this.heat = new THREE.Mesh(sh.disc, glowMat(EMBER_DEEP, sh.soft)); this.heat.scale.setScalar(R); this.heat.position.y = 0.06;
     this.rim = new THREE.Mesh(sh.thin, glowMat(FIRE)); this.rim.scale.setScalar(R); this.rim.position.y = 0.07;
-    this.pulse = new THREE.Mesh(sh.ring, glowMat(FIRE_HOT)); this.pulse.position.y = 0.08;
+    this.pulse = new THREE.Mesh(sh.ring, glowMat(FIRE_HOT, sh.halo)); this.pulse.position.y = 0.08;
     this.haze = new THREE.Mesh(sh.col, glowMat(FIRE, sh.fade)); this.haze.scale.set(2.3, 3.5, 2.3);
     onTop(this.heat, this.rim, this.pulse);
     this.root.add(this.heat, this.rim, this.pulse, body, band, band2, dome, stack, cap, mouth, top, grill, this.haze);
@@ -1186,7 +1194,7 @@ class FireBurst {
     const sh = S();
     this.root.position.set(x, ground(x, z) + 0.05, z);
     this.flash = new THREE.Mesh(sh.disc, glowMat(FIRE_HOT, sh.soft));
-    this.wave = new THREE.Mesh(sh.ring, glowMat(FIRE));
+    this.wave = new THREE.Mesh(sh.ring, glowMat(FIRE, sh.halo));
     this.col = new THREE.Mesh(sh.col, glowMat(FIRE, sh.fade));
     onTop(this.flash, this.wave);
     this.root.add(this.flash, this.wave, this.col);
@@ -1260,12 +1268,12 @@ class HeartCharge {
   constructor(readonly R: number) {
     const sh = S();
     this.glow = new THREE.Mesh(sh.disc, glowMat(HEART, sh.soft));
-    this.edge = new THREE.Mesh(sh.ring, glowMat(HEART));
+    this.edge = new THREE.Mesh(sh.ring, glowMat(HEART, sh.halo));
     for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(sh.thin, glowMat(HEART_HOT)); this.sweeps.push(m); }
     this.aura = new THREE.Mesh(sh.col, glowMat(HEART, sh.fade));
     this.core = new THREE.Mesh(sh.col, glowMat(HEART_HOT, sh.fade));
     this.mark = new THREE.Mesh(sh.disc, glowMat(HEART, sh.soft));
-    this.markEdge = new THREE.Mesh(sh.ring, glowMat(HEART));
+    this.markEdge = new THREE.Mesh(sh.ring, glowMat(HEART, sh.halo));
     onTop(this.glow, this.edge, ...this.sweeps, this.mark, this.markEdge);
     this.root.add(this.glow, this.edge, ...this.sweeps, this.aura, this.core, this.mark, this.markEdge);
   }
@@ -1323,7 +1331,7 @@ class HeartImpact {
       [HEART_HOT, 0, 0.45, 1.6, 1.3], [HEART, 0.05, 0.75, 2.4, 1.1], [HEART, 0.18, 1.0, 3.0, 0.8], [new THREE.Color(0xffa0aa), 0.32, 1.3, 3.6, 0.6],
     ];
     for (const [c, delay, dur, reach, op] of W) {
-      const m = new THREE.Mesh(sh.ring, glowMat(c)); onTop(m);
+      const m = new THREE.Mesh(sh.ring, glowMat(c, sh.halo)); onTop(m);
       this.root.add(m); this.waves.push({ m, delay, dur, reach, op });
     }
     this.rockMat = new THREE.MeshStandardMaterial({ color: 0x5a463c, emissive: 0x7a1018, emissiveIntensity: 0.6, roughness: 0.9, flatShading: true, transparent: true });
@@ -1476,9 +1484,9 @@ class CallMark {
   constructor(readonly x: number, readonly z: number, readonly R: number, readonly kind: keyof typeof SHIP_KIND_COL, readonly from: number, readonly at: number, ground: Ground) {
     const sh = S(), col = SHIP_KIND_COL[kind];
     this.root.position.set(x, ground(x, z) + 0.06, z);
-    this.dark = new THREE.Mesh(sh.ring, new THREE.MeshBasicMaterial({ color: 0x140c08, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false, fog: false }));
+    this.dark = new THREE.Mesh(sh.ring, new THREE.MeshBasicMaterial({ color: 0x140c08, map: sh.halo, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false, fog: false }));
     this.dark.scale.setScalar(R * 1.05);
-    this.edge = new THREE.Mesh(sh.ring, glowMat(col)); this.edge.scale.setScalar(R);
+    this.edge = new THREE.Mesh(sh.ring, glowMat(col, sh.halo)); this.edge.scale.setScalar(R);
     this.fill = new THREE.Mesh(sh.disc, glowMat(col, sh.soft)); this.fill.scale.setScalar(R);
     this.sweep = new THREE.Mesh(sh.thin, glowMat(col.clone().lerp(new THREE.Color(1, 1, 1), 0.5)));
     this.root.add(this.dark, this.fill, this.edge, this.sweep);

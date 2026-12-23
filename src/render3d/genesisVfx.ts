@@ -11,6 +11,7 @@
  * 성능: 모양은 공용 S() 와 이 파일의 몇 개만 쓰고, 빛기둥·예고·조각은 미리 만든 칸을 돌려 쓴다(새로 만들고 버리지 않는다).
  * 빛 조각은 InstancedMesh 하나(최대 PART_MAX 개)로 그린다. 장면을 닫을 때 battle3d.dispose 가 모두 버린다.
  */
+import { drapeFlat } from './drape';
 import * as THREE from 'three';
 import type { BattleState, UnitState } from '../engine/types';
 import { K, S, clamp01, easeOut, glowMat, type Ground } from './skillVfx';
@@ -269,7 +270,7 @@ class PillarHit {
     this.glow = new THREE.Mesh(sh.col, glowMat(GOLD, sh.fade));
     this.floor = new THREE.Mesh(sh.disc, glowMat(GOLD, sh.soft));
     this.rune = new THREE.Mesh(g.flat, glowMat(GOLD, t.rune));
-    this.shock = new THREE.Mesh(sh.ring, glowMat(WHITE));
+    this.shock = new THREE.Mesh(sh.ring, glowMat(WHITE, sh.halo));
     this.shock2 = new THREE.Mesh(sh.thin, glowMat(BLUE));
     this.bulb = new THREE.Mesh(sh.ball, glowMat(WHITE));
     onTop(this.floor, this.rune, this.shock, this.shock2);
@@ -323,8 +324,8 @@ class Finale {
     this.dome = new THREE.Mesh(sh.dome, glowMat(GOLD));
     this.domeHot = new THREE.Mesh(sh.dome, glowMat(WHITE));
     this.col = new THREE.Mesh(sh.col, glowMat(WHITE, sh.fade));
-    this.w1 = new THREE.Mesh(sh.ring, glowMat(WHITE));
-    this.w2 = new THREE.Mesh(sh.ring, glowMat(GOLD));
+    this.w1 = new THREE.Mesh(sh.ring, glowMat(WHITE, sh.halo));
+    this.w2 = new THREE.Mesh(sh.ring, glowMat(GOLD, sh.halo));
     this.floor = new THREE.Mesh(sh.disc, glowMat(GOLD, sh.soft));
     onTop(this.w1, this.w2, this.floor);
     this.root.add(this.floor, this.w1, this.w2, this.dome, this.domeHot, this.col);
@@ -427,7 +428,7 @@ export class GenesisVfx {
       let v = this.halos.get(key);
       if (!v) {
         v = { h: new Halo(), run: r, x: 0, y: 0, z: 0 };
-        this.halos.set(key, v); this.group.add(v.h.root);
+        this.halos.set(key, v); drapeFlat(v.h.root); this.group.add(v.h.root);
         if (hero) this.burst(hero.pos.x * K, ground(hero.pos.x * K, hero.pos.y * K) + 1.5, hero.pos.y * K, 18, 'up', heavy);
       }
       v.run = r;
@@ -489,7 +490,7 @@ export class GenesisVfx {
   }
 
   private newAim(): AimMark {
-    const m = new AimMark(); this.aims.push(m); this.group.add(m.root); return m;
+    const m = new AimMark(); this.aims.push(m); drapeFlat(m.root); this.group.add(m.root); return m;
   }
   private part(): Parts {
     if (!this.parts) { this.parts = new Parts(); this.group.add(this.parts.mesh); }
@@ -499,7 +500,7 @@ export class GenesisVfx {
     let p = this.pillars.find((q) => !q.live);
     if (!p) {
       if (this.pillars.length >= 24) p = this.pillars.reduce((a, b) => (a.age > b.age ? a : b));
-      else { p = new PillarHit(); this.pillars.push(p); this.group.add(p.root); }
+      else { p = new PillarHit(); this.pillars.push(p); drapeFlat(p.root); this.group.add(p.root); }
     }
     const y = ground(x, z) + 0.06;
     p.start(x, y, z, R);
@@ -527,7 +528,7 @@ export class GenesisVfx {
   private finale(s: BattleState, hero: UnitState, ground: Ground, heavy: boolean): void {
     const X = hero.pos.x * K, Z = hero.pos.y * K;
     const f = new Finale(X, ground(X, Z) + 0.06, Z);
-    this.finales.push(f); this.group.add(f.root);
+    this.finales.push(f); drapeFlat(f.root); this.group.add(f.root);
     this.kick += 0.6;
     // 회복된 아군마다 떠오르는 빛 알갱이 (많으면 고르게 골라 PART_MAX 를 넘지 않게)
     const allies = s.units.filter((u) => u.side === hero.side && u.hp > 0);

@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import type { ActiveEffectState } from '../engine/types';
 import type { SkillLook } from '../data/skillLooks';
-import { S, glowMat, clamp01, easeOut, colorOf, strikeShow, pulseShow, K, type Ground, type Show } from './skillVfx';
+import { S, crackle, glowMat, clamp01, easeOut, colorOf, strikeShow, pulseShow, K, type Ground, type Show } from './skillVfx';
 
 const WHITE = new THREE.Color(1, 1, 1);
 const FIRE_HOT = new THREE.Color(0xffd24a), EMBER = new THREE.Color(0xc23a10);
@@ -37,7 +37,7 @@ function floorPlane(col: THREE.Color, map: THREE.Texture | null): THREE.Mesh {
 }
 
 /* 공용 작은 도형 */
-let geo: { octa: THREE.OctahedronGeometry; tetra: THREE.TetrahedronGeometry; spike: THREE.ConeGeometry; box: THREE.BoxGeometry; arc: THREE.TorusGeometry; mine: THREE.CylinderGeometry } | null = null;
+let geo: { octa: THREE.OctahedronGeometry; tetra: THREE.TetrahedronGeometry; spike: THREE.ConeGeometry; box: THREE.BoxGeometry; arc: THREE.TorusGeometry; mine: THREE.CylinderGeometry; rock: THREE.DodecahedronGeometry } | null = null;
 function G() {
   return (geo ??= {
     octa: new THREE.OctahedronGeometry(1, 0),
@@ -46,6 +46,7 @@ function G() {
     box: new THREE.BoxGeometry(1, 1, 1),
     arc: new THREE.TorusGeometry(1, 0.035, 4, 28, Math.PI),
     mine: new THREE.CylinderGeometry(0.45, 0.55, 0.22, 8),
+    rock: new THREE.DodecahedronGeometry(1, 0),
   });
 }
 const iceMat = () => new THREE.MeshStandardMaterial({ color: 0xd6f2ff, emissive: 0x3d8fb8, emissiveIntensity: 0.7, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.9, flatShading: true, fog: false });
@@ -139,7 +140,7 @@ function waterBeam(e: ActiveEffectState, ground: Ground): Show {
   (outer.material as THREE.MeshBasicMaterial).blending = THREE.NormalBlending; // 밝은 바닥에서도 물줄기가 보이게
   const inner = new THREE.Mesh(tubeB, glowMat(col.clone().lerp(WHITE, 0.7))); inner.userData.ownGeo = true; root.add(inner);
   const wet = floorPlane(col.clone(), S().soft); root.add(wet);
-  const foam = new THREE.Mesh(S().ring, glowMat(col.clone().lerp(WHITE, 0.6))); foam.position.set(L, 0.1, 0); root.add(foam);
+  const foam = new THREE.Mesh(S().ring, glowMat(col.clone().lerp(WHITE, 0.6), S().halo)); foam.position.set(L, 0.1, 0); root.add(foam);
   const drops = sprites(30, col.clone().lerp(WHITE, 0.4), root, true);
   const spray = sprites(26, new THREE.Color(0xeaf8ff), root, true);
   const cA = tubeA.index?.count ?? 0, cB = tubeB.index?.count ?? 0;
@@ -258,7 +259,7 @@ function skyBeam(e: ActiveEffectState, ground: Ground, solar: boolean): Show {
   const column = new THREE.Mesh(S().col, glowMat(col.clone(), S().fade)); root.add(column);
   const core = new THREE.Mesh(S().col, glowMat(WHITE.clone(), S().fade)); root.add(core);
   const spot = new THREE.Sprite(spriteMat(col.clone().lerp(WHITE, 0.5))); root.add(spot);
-  const ring = new THREE.Mesh(S().ring, glowMat(col.clone())); root.add(ring);
+  const ring = new THREE.Mesh(S().ring, glowMat(col.clone(), S().halo)); root.add(ring);
   const motes = sprites(solar ? 22 : 12, col.clone().lerp(WHITE, 0.3), root);
   const up = new THREE.Vector3(0, 1, 0), dirV = new THREE.Vector3();
   const R = solar ? Math.max(1.6, W * 0.42) : Math.max(0.5, W * 0.14);
@@ -409,7 +410,7 @@ function solarStrike(R: number, col: THREE.Color): Extra {
     m.rotation.x = -Math.PI / 2; m.rotation.z = (i / 12) * Math.PI * 2;
     const pivot = new THREE.Group(); pivot.rotation.y = (i / 12) * Math.PI * 2; pivot.add(m); m.rotation.z = 0; root.add(pivot); rays.push(m);
   }
-  const corona = new THREE.Mesh(S().ring, glowMat(col.clone().lerp(WHITE, 0.5))); root.add(corona);
+  const corona = new THREE.Mesh(S().ring, glowMat(col.clone().lerp(WHITE, 0.5), S().halo)); root.add(corona);
   return {
     root, tail: 1.1,
     tick(pre, a, t) {
@@ -467,7 +468,7 @@ function riftStrike(R: number, col: THREE.Color): Extra {
 function echoStrike(R: number, col: THREE.Color): Extra {
   const root = new THREE.Group();
   const rings: THREE.Mesh[] = [];
-  for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(i === 0 ? S().ring : S().thin, glowMat(col.clone().lerp(WHITE, 0.25))); root.add(r); rings.push(r); }
+  for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(i === 0 ? S().ring : S().thin, glowMat(col.clone().lerp(WHITE, 0.25), i === 0 ? S().halo : null)); root.add(r); rings.push(r); }
   const wisps = sprites(12, col.clone().lerp(WHITE, 0.5), root);
   return {
     root, tail: 1.5,
@@ -562,6 +563,43 @@ function scrapStrike(R: number, col: THREE.Color): Extra {
   };
 }
 
+/** 5.90 발 구르기·땅울림: 바닥이 갈라지며 빛이 새고, 흙과 돌이 가운데서 바깥으로 차례로 솟는다 */
+function quakeStrike(R: number, col: THREE.Color): Extra {
+  const root = new THREE.Group();
+  const crack = new THREE.Mesh(S().disc, glowMat(col.clone().lerp(new THREE.Color(0xffc890), 0.35), crackle())); root.add(crack);
+  const mat = new THREE.MeshStandardMaterial({ color: 0x5c4e42, roughness: 0.95, metalness: 0, flatShading: true, transparent: true, opacity: 1, fog: false });
+  const rocks: THREE.Mesh[] = [];
+  for (let i = 0; i < 22; i++) {
+    const m = new THREE.Mesh(G().rock, mat), s = 0.16 + hash(i + 10) * 0.42;
+    m.scale.set(s, s * (0.6 + hash(i + 7) * 0.8), s * 0.9); m.castShadow = true; root.add(m); rocks.push(m);
+  }
+  const dust = sprites(14, new THREE.Color(0x8d7a66), root, true);
+  return {
+    root, tail: 1.5,
+    tick(pre, a) {
+      if (pre !== null) {
+        crack.scale.setScalar(R * (0.2 + 0.5 * pre)); op(crack, 0.5 * pre);
+        for (const m of rocks) m.visible = false; for (const s of dust) op(s, 0);
+        return;
+      }
+      crack.scale.setScalar(R * (0.7 + 0.3 * easeOut(clamp01(a / 0.18)))); op(crack, 0.95 * (1 - clamp01((a - 0.1) / 1.1)));
+      mat.opacity = 1 - clamp01((a - 1.0) / 0.4);
+      rocks.forEach((m, i) => {
+        const an = i * 2.4, d = Math.sqrt((i + 0.6) / rocks.length), wait = d * 0.16, k = clamp01((a - wait) / (0.5 + hash(i) * 0.3));
+        m.visible = a > wait && a < 1.42;
+        const r = R * d * (0.85 + 0.25 * k);
+        m.position.set(Math.cos(an) * r, 0.1 + (2.2 + hash(i + 5) * 3.2) * (1 - d * 0.45) * 4 * k * (1 - k), Math.sin(an) * r);
+        m.rotation.set(i + 6 * k, i * 2 + 4 * k, 0);
+      });
+      dust.forEach((s, i) => {
+        const an = i * 2.4 + 1, d = Math.sqrt((i + 0.6) / dust.length), k = clamp01((a - d * 0.16) / 1.1);
+        s.position.set(Math.cos(an) * R * d * (0.9 + 0.3 * k), 0.5 + 1.6 * easeOut(k), Math.sin(an) * R * d * (0.9 + 0.3 * k));
+        s.scale.setScalar(R * (0.22 + 0.3 * easeOut(k))); op(s, a > d * 0.16 ? 0.42 * (1 - k) : 0);
+      });
+    },
+  };
+}
+
 function flameStrike(R: number, col: THREE.Color): Extra {
   const root = new THREE.Group();
   const puffs = sprites(18, col.clone(), root, true);
@@ -621,6 +659,7 @@ export function lookStrike(e: ActiveEffectState, ground: Ground, look: SkillLook
     case 'echo': extra = echoStrike(R, col); break;
     case 'spore': extra = sporeStrike(R, col); break;
     case 'scrap': extra = scrapStrike(R, col); break;
+    case 'quake': extra = quakeStrike(R, col); break;
     case 'flame': extra = flameStrike(R, col); break;
     case 'water': extra = waterStrike(R, col); break;
     default: return null;

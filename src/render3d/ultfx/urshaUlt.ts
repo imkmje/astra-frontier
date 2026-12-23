@@ -11,6 +11,7 @@
  *  · 내내     : 늪에서 검푸른 거품이 드문드문 올라와 터진다. 끝나기 1.5초 전부터 늪이 말라 사라진다.
  * 공용 바닥 원(zoneShow)은 skillVfx 에서 끄고, 범위 테두리는 여기서 옅게 그린다.
  */
+import { drapeFlat } from '../drape';
 import * as THREE from 'three';
 import type { ActiveEffectState, BattleState, UnitState } from '../../engine/types';
 import { K, S, clamp01, easeOut, glowMat } from '../skillVfx';
@@ -99,7 +100,7 @@ class Slot {
     this.bog = new GroundDecal(t.bog, MIRE, false, 26, 4);
     this.crack = new GroundDecal(t.cracks, TEAL, true, 26, 5);
     this.edge = new THREE.Mesh(sh.thin, glowMat(PALE));
-    this.shock = new THREE.Mesh(sh.ring, glowMat(PALE));
+    this.shock = new THREE.Mesh(sh.ring, glowMat(PALE, sh.halo));
     onTop(this.edge, this.shock);
     this.root.add(this.bog.mesh, this.crack.mesh, this.edge, this.shock);
     this.root.visible = false;
@@ -317,8 +318,8 @@ export class UrshaUlt implements UltVfx {
     const c = j % 3 ? TEAL : PALE; p.r = c.r * 0.9; p.gg = c.g * 0.9; p.b = c.b * 0.9;
   }
 
-  private newSlot(): Slot { const s = new Slot(); this.slots.push(s); this.group.add(s.root); return s; }
-  private newBind(): Bind { const b = new Bind(); this.binds.push(b); this.group.add(b.root); return b; }
+  private newSlot(): Slot { const s = new Slot(); this.slots.push(s); drapeFlat(s.root); this.group.add(s.root); return s; }
+  private newBind(): Bind { const b = new Bind(); this.binds.push(b); drapeFlat(b.root); this.group.add(b.root); return b; }
   private part(): CParts {
     if (!this.parts) { this.parts = new CParts(new THREE.IcosahedronGeometry(1, 0), 160); this.group.add(this.parts.mesh); }
     return this.parts;

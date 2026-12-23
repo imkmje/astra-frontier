@@ -21,6 +21,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.90.0',
+    date: '2026-12-23',
+    kind: 'minor',
+    title: '땅을 따라 번지는 충격',
+    changes: [
+      { category: '변경', text: '폭발의 충격파가 땅의 높낮이를 따라 번집니다. 앞은 뜨겁게 빛나고 뒤로 흙먼지가 따라붙습니다.' },
+      { category: '수정', text: '스킬·고유 장치·궁극기의 바닥 고리가 비탈에 묻혀 한쪽이 끊겨 보이던 문제를 고쳤습니다. 이제 땅을 따라 온전한 원으로 놓입니다.' },
+      { category: '변경', text: '스킬 고리의 안쪽 가장자리가 부드럽게 옅어집니다.' },
+      { category: '변경', text: '발을 구르거나 땅을 울리는 스킬(자르칸 진각, 오드라 땅울림, 브란 내려찍기)은 하늘에서 떨어지는 것이 없어지고, 땅이 갈라지며 돌과 흙먼지가 솟습니다.' },
+      { category: '변경', text: '이그나의 초상화가 불러오기 화면과 궁극기 장면에서 화면 너비에 맞는 가로 그림으로 나옵니다.' },
+    ],
+  },
+  {
     version: '5.89.0',
     date: '2026-12-23',
     kind: 'minor',

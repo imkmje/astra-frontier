@@ -12,7 +12,8 @@ describe('4.75.1 스킬 연출 계열', () => {
   it('사령관 개념에 맞는 계열', () => {
     expect(lookOf('ign_breath')).toBe('flame');
     expect(lookOf('brn_furnace')).toBe('flame');
-    expect(lookOf('brn_stomp')).toBe('scrap');
+    expect(lookOf('brn_stomp')).toBe('quake');
+    expect(lookOf('odr_quake')).toBe('quake');
     expect(lookOf('mar_jet')).toBe('water');
     expect(lookOf('ska_shardStorm')).toBe('ice');
     expect(lookOf('vel_rift')).toBe('rift');

@@ -12,6 +12,7 @@
  * 선의 끝은 엔진 조준선 탄환(테레스가 쏜 rail, pos = 지도 끝)에서 읽는다. 못 찾으면 작전 지도 크기로 셈한다.
  * 성능: 겨누는 판은 쓰는 쪽마다 하나를 돌려 쓰고, 화살촉은 InstancedMesh 하나(최대 SPIKE_MAX), 조각은 CParts 하나.
  */
+import { drapeFlat } from '../drape';
 import * as THREE from 'three';
 import type { BattleState, Vec2 } from '../../engine/types';
 import { missionById } from '../../data/registry';
@@ -125,10 +126,10 @@ class Rig {
     this.along.add(this.gulf, this.crack, this.crackHot);
     this.col = new THREE.Mesh(sh.col, glowMat(DEEP, sh.fade));
     this.colCore = new THREE.Mesh(sh.col, glowMat(TEAL, sh.fade));
-    this.squeeze = new THREE.Mesh(sh.ring, glowMat(TEAL));
+    this.squeeze = new THREE.Mesh(sh.ring, glowMat(TEAL, sh.halo));
     this.beam = new THREE.Mesh(g.beam, glowMat(TEAL));
     this.beamCore = new THREE.Mesh(g.beam, glowMat(WHITE));
-    this.shock = new THREE.Mesh(sh.ring, glowMat(WHITE));
+    this.shock = new THREE.Mesh(sh.ring, glowMat(WHITE, sh.halo));
     this.shock2 = new THREE.Mesh(sh.thin, glowMat(TEAL));
     this.bulb = new THREE.Mesh(sh.ball, glowMat(WHITE));
     onTop(this.mawGlow, this.crack, this.crackHot, this.squeeze, this.shock, this.shock2, this.beam, this.beamCore);
@@ -336,7 +337,7 @@ export class TeresUlt implements UltVfx {
     for (const r of this.rigs) r.disposeOwn();
   }
 
-  private newRig(): Rig { const r = new Rig(); this.rigs.push(r); this.group.add(r.root); return r; }
+  private newRig(): Rig { const r = new Rig(); this.rigs.push(r); drapeFlat(r.root); this.group.add(r.root); return r; }
   private part(): CParts {
     if (!this.parts) { this.parts = new CParts(G().mote, 260); this.group.add(this.parts.mesh); }
     return this.parts;
