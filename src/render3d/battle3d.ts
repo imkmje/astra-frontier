@@ -374,9 +374,20 @@ export class Battle3D {
     if (b.L.towers) b.placeTowers();
     // 4.7: 그림자·재질 셰이더를 불러오기 화면이 떠 있는 동안 미리 준비한다.
     // (예전엔 첫 장면을 그리는 순간 한꺼번에 준비하느라 화면이 몇 초 멈췄다. 기기가 지원하면 병렬로 준비)
-    try { await b.renderer.compileAsync(b.scene, b.camera); } catch { /* 못 해도 첫 장면에서 준비됨 */ }
+    try { await b.ready(b.scene); } catch { /* 못 해도 첫 장면에서 준비됨 */ }
     return b;
   }
+
+  /**
+   * 셰이더를 미리 준비한다. 장면은 늘 그리기 장치(pipe)의 중간 그림에 그려지므로 그 그림을 건 채 준비해야 한다.
+   * 걸지 않으면 화면에 바로 그릴 때 쓰는 다른 셰이더가 만들어져, 쓰이지도 않으면서 첫 장면에서 또 만든다.
+   */
+  ready(o: THREE.Object3D): Promise<unknown> {
+    const r = this.renderer, was = r.getRenderTarget(); r.setRenderTarget(this.pipe.target);
+    try { return r.compileAsync(o, this.camera, this.scene); } finally { r.setRenderTarget(was); }
+  }
+  /** 이 재질이 쓰는 셰이더의 이름표 (ready 뒤에). 아레나가 셰이더를 붙들어 둘 때 쓴다 */
+  shaderOf(m: THREE.Material): string | undefined { return (this.renderer as unknown as { properties: { get(m: THREE.Material): { currentProgram?: { cacheKey: string } } } }).properties.get(m).currentProgram?.cacheKey; }
 
   /**
    * 5.3.1 예열: 이번 판에 나올 수 있는 병력(내 사령관·부관·AI 아군·작전의 적·방어 시설·소환물)을 한 마리씩
@@ -408,7 +419,7 @@ export class Battle3D {
     frame(0.6);
     while (this.units.bakeStep(40)) await idle();
     frame(0.8);
-    try { await this.renderer.compileAsync(this.scene, this.camera); } catch { /* 첫 장면에서 준비됨 */ }
+    try { await this.ready(this.scene); } catch { /* 첫 장면에서 준비됨 */ }
     frame(1.0);
     this.units.forget(uids);
     this.lastT = -1; this.lastFrameAt = -1;
@@ -1568,6 +1579,8 @@ export class Battle3D {
     this.pipe.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
+    // 여러 판이 나눠 쓰는 재질·그림이 이 그리기 장치를 계속 가리킨다. 장치에서 이 판으로 이어진 줄을 끊지 않으면 판마다 통째로 남는다 (약 100MB)
+    this.renderer.debug.onShaderError = null; this.scene.clear();
   }
 }
 

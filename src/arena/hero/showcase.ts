@@ -32,7 +32,7 @@ export class Showcase {
   private fit(): void { const w = this.cv.clientWidth, h = this.cv.clientHeight; if (!w || !h) return; this.re.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); }
   show(id: string, color: string): void {
     this.tint.set(color); for (const m of this.lit) m.color.set(color); this.rimLight.color.set(color).lerp(new THREE.Color(0xffffff), 0.35); if (id === this.want) return; this.want = id; this.cast = null; if (!this.rig) return;
-    if (this.actor) { this.actor.dispose(); this.actor = null; } this.actor = new Actor(this.rig, suitOf(this.rig, id), DESIGNS[id].moves); this.actor.doll.live.uRim.value.set(color); this.scene.add(this.actor.group); this.turn = 0.5; this.spin = 0; this.fresh = this.t; this.onReady();
+    if (this.actor) { this.actor.dispose(); this.actor.suit.geo.dispose(); /* 그래픽 장치에서 내린다 */ this.actor = null; } this.actor = new Actor(this.rig, suitOf(this.rig, id), DESIGNS[id].moves); this.actor.doll.live.uRim.value.set(color); this.scene.add(this.actor.group); this.turn = 0.5; this.spin = 0; this.fresh = this.t; this.onReady();
   }
   private fresh = 0;
   /** 스킬 시범 */

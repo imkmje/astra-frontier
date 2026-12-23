@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import type { UnitState } from '../../engine/types';
 import { Cloth, type Capsule, type ClothSpec } from './cloth';
+import { shadeOn, shareAll } from './lean';
 import { newLive, paint, type Look } from './paint';
 import { blend, newStance, sample, type Rig, type Stance } from './rig';
 import { aliveOf, habitOf } from './physique';
@@ -62,6 +63,7 @@ export class Actor {
     for (const c of M.cloth ?? []) { const k = new Cloth(c, paint(M.clothLooks![c.look], live)); this.cloth.push(k); this.group.add(k.mesh); }
     for (const b of M.blade ?? []) { const t = new Trail(b.color); this.trails.push(t); this.group.add(t.mesh); }
     if (M.gear) this.gear = M.gear(this.doll, suit.fig);
+    if (suit.shade) shadeOn(this.doll.mesh, suit.shade); shareAll(this.group); // 부품이 재질을 다 고친 뒤에
   }
   get height(): number { return 1.83; }
   /** 평타를 치는 순간을 규칙의 재사용 시간에서 거꾸로 셈해, 치기 전에 미리 무기를 든다 */

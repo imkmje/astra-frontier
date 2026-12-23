@@ -19,6 +19,8 @@ import { Grass } from './grass';
 import { MAP, ARENA_MISSION, BASE_BREAKS, BUSHES, CAMPS, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
 import { armMotions } from './motions';
 import { loadRig } from './hero/rig';
+import { SLIM } from './hero/lean';
+import { rehearse, type Act, type Pins } from './rehearse';
 import { Den } from './hero/beasts';
 import { loadTroops, Troops } from './hero/troops';
 import { Troupe, type Mood } from './hero/troupe';
@@ -94,6 +96,7 @@ export class ArenaView {
   private relic: RelicFx | null = null;
   private tide: TideFx | null = null;
   private orbit: OrbitFx | null = null;
+  /** 스킬 그림의 셰이더를 판이 끝날 때까지 붙들어 둔 것 (rehearse.ts) */ private pins: Pins | null = null;
   private grass: Grass[] = [];
   private scene: Scenery | null = null;
   private troupe: Troupe | null = null;
@@ -111,7 +114,7 @@ export class ArenaView {
     const gfx = loadGfx();
     const { Battle3D } = await import('../render3d/battle3d');
     // 뼈대를 못 읽으면 예전 모형으로 그린다
-    try { const [rig, troops] = await Promise.all([loadRig(), loadTroops()]), fine = gfx === 'high' ? 1 : gfx === 'saver' ? SAVER.fine : 0.65, t = new Troupe(rig, fine, [new Troops(rig, troops), new Den(fine), new Worms(), new Swarm(), new Pups(gfx === 'saver'), new Raised(gfx === 'saver')]); t.dressOf = (u, root) => { dress(this.a, u, root); haloOf(this.a, u, root); this.tide?.seat(this.a, u, root); }; t.stunned = (u) => stunned(this.a, u); t.moodOf = (u) => { const h = heroOf(this.a, u); return !h ? { size: 1, heat: 1, sink: 0 } : { size: 1 + 0.022 * forgeOf(h), heat: 1 + 0.12 * forgeOf(h), sink: h.hideUntil > this.a.b.time ? 1 : 0, ...this.phaseMood(u, h) }; }; t.struckOf = (u) => { const s = this.a.info.get(u.uid)?.struck, e = s ? (this.a.b.time - s.at) / 0.3 : 1; return e < 1 ? s!.k * (1 - e) ** 1.6 : 0; }; t.frostOf = (u) => (frozen(this.a, u) ? 0.85 : this.a.b.time < u.slowUntil && u.slowFactor > 0 && u.slowFactor < 1 ? 0.36 : 0); t.homes = new HomeFx((k, x, y, z, s) => this.b3d?.puff(k, x, y, z, s)); t.homeOf = (u) => { const h = heroOf(this.a, u); return h?.recallAt ? RECALL - (h.recallAt - this.a.b.time) : -1; }; t.tintOf = (u) => (u.side === 'player' ? 0x58b7ff : 0xff5a3c); await t.ready(this.a.heroes.map((h) => h.def.unitId)); this.troupe = t; } catch (e) { console.warn('[아레나] 새 영웅 모형을 못 읽음', e); }
+    try { const [rig, troops] = await Promise.all([loadRig(), loadTroops()]), fine = gfx === 'high' ? 1 : gfx === 'saver' ? SAVER.fine : 0.65, t = new Troupe(rig, fine, SLIM[gfx], [new Troops(rig, troops), new Den(fine), new Worms(), new Swarm(), new Pups(gfx === 'saver'), new Raised(gfx === 'saver')]); t.dressOf = (u, root) => { dress(this.a, u, root); haloOf(this.a, u, root); this.tide?.seat(this.a, u, root); }; t.stunned = (u) => stunned(this.a, u); t.moodOf = (u) => { const h = heroOf(this.a, u); return !h ? { size: 1, heat: 1, sink: 0 } : { size: 1 + 0.022 * forgeOf(h), heat: 1 + 0.12 * forgeOf(h), sink: h.hideUntil > this.a.b.time ? 1 : 0, ...this.phaseMood(u, h) }; }; t.struckOf = (u) => { const s = this.a.info.get(u.uid)?.struck, e = s ? (this.a.b.time - s.at) / 0.3 : 1; return e < 1 ? s!.k * (1 - e) ** 1.6 : 0; }; t.frostOf = (u) => (frozen(this.a, u) ? 0.85 : this.a.b.time < u.slowUntil && u.slowFactor > 0 && u.slowFactor < 1 ? 0.36 : 0); t.homes = new HomeFx((k, x, y, z, s) => this.b3d?.puff(k, x, y, z, s)); t.homeOf = (u) => { const h = heroOf(this.a, u); return h?.recallAt ? RECALL - (h.recallAt - this.a.b.time) : -1; }; t.tintOf = (u) => (u.side === 'player' ? 0x58b7ff : 0xff5a3c); await t.ready(this.a.heroes.map((h) => h.def.unitId)); this.troupe = t; } catch (e) { console.warn('[아레나] 새 영웅 모형을 못 읽음', e); }
     armMotions(this.troupe?.hooks);
     const b3 = await Battle3D.create(ARENA_MISSION, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal');
     if (!alive()) { b3.dispose(); return; }
@@ -147,6 +150,14 @@ export class ArenaView {
     try { await b3.prewarm(warm, this.cam, this.vp, this.overlay, THEME); } catch (e) { console.warn('[아레나] 예열 실패', e); }
     b3.settle();
     if (!alive()) return;
+    const lite = gfx === 'saver';
+    const pins = await rehearse(b3, this.a, (st) => { // 이 판에서 쓰는 것과 같은 묶음을 새로 만들어 가짜 무대에 세운다
+      const late = <T extends { update(a: ArenaState, real: number): void; dispose(): void }>(x: T): Act => ({ show: (a, real) => x.update(a, real), dispose: () => x.dispose() }), u = new UltFx(st, lite), g = new GroundFx(st, lite);
+      return [{ show: (a, _r, dt) => { u.take(a, dt, false); u.draw(a); }, dispose: () => u.dispose() }, { show: (a, real) => g.draw(a, real), dispose: () => g.dispose() },
+        late(new PhaseFx(st)), late(new LinksFx(st)), late(new DreadFx(st)), late(new ElementsFx(st, lite)), late(new OutpostFx(st, lite)), late(new HatchFx(st, lite)), late(new RelicFx(st, lite)), late(new TideFx(st, lite)), late(new OrbitFx(st, lite))];
+    }, alive);
+    if (!alive()) { pins.release(); return; }
+    this.pins = pins;
     this.last = performance.now();
     const frame = (now: number) => {
       this.raf = requestAnimationFrame(frame);
@@ -159,6 +170,7 @@ export class ArenaView {
   }
 
   stop(): void {
+    this.pins?.release(); this.pins = null;
     this.orbit?.dispose(); this.orbit = null;
     cancelAnimationFrame(this.raf); this.fin?.dispose(); this.fin = null; this.ufx?.dispose(); this.ufx = null; this.gfx?.dispose(); this.gfx = null; this.phase?.dispose(); this.phase = null; this.links?.dispose(); this.links = null; this.dread?.dispose(); this.dread = null; this.elements?.dispose(); this.elements = null; this.outpost?.dispose(); this.outpost = null; this.hatch?.dispose(); this.hatch = null; this.relic?.dispose(); this.relic = null; this.tide?.dispose(); this.tide = null; this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.garden.values()) g.p.dispose(); this.garden.clear(); disposeGarden(); this.brood?.dispose(); this.brood = null; for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }
