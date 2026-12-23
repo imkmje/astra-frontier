@@ -1,8 +1,10 @@
-/** 호라이즌 로드의 장식: 돌로 깐 옛길, 길가 등불, 무너진 기둥, 한복판의 옛 별문, 들꽃 */
+/** 전장의 장식: 돌로 깐 옛길, 길가 등불, 무너진 기둥, 한복판의 옛 별문, 들꽃 */
 import * as THREE from 'three';
-import { CORE_POS, LANE_Y, MAP_H, MAP_W, POSTS, RUIN_GATE, ARENA_MISSION, TOWER_POS } from './map';
+import { CORE_POS, MAP, MAP_H, MAP_W, POSTS, RUIN_GATE, ARENA_MISSION, TOWER_POS, laneY, roadOf } from './map';
 import { TAU, box, fuse, lathe, photoMat, rib } from './shapes';
 import type { Battle3D } from '../render3d/battle3d';
+import { leafMat, placeLeaves, treeGeo } from '../render3d/field/plants';
+import { instanced, trs } from '../render3d/field/shared';
 
 const BLUE = 0x6cc8ff, RED = 0xff6a34;
 
@@ -14,20 +16,21 @@ export class Scenery {
   private seed = 23;
 
   constructor(private b3: Battle3D) {
-    this.road(); this.lamps(); this.ruins(); this.gate(); this.flowers();
+    MAP.roads.forEach((_, r) => this.road(r)); this.lamps(); this.ruins(); this.gate(); this.flowers(); if (MAP.id === 'sylvan') this.forest();
   }
   private rnd(): number { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
   private y(x: number, z: number): number { return this.b3.heightAt(x, z); }
   private add(o: THREE.Object3D): void { this.root.add(o); }
 
   /** 길: 크고 작은 돌이 맞물린 포장. 가장자리는 닳아 풀 속으로 사라진다 */
-  private road(): void {
-    const S = this.b3.unit, x0 = CORE_POS.player.x * S + 9, x1 = CORE_POS.enemy.x * S - 9, zc = LANE_Y * S, half = 7.4, nx = Math.round((x1 - x0) / 1.2), nz = 12;
+  private road(r: number): void {
+    // 둘째 길부터는 갈라지는 자리에서 시작한다 (본진 앞 길이 두 겹이 되지 않게)
+    const S = this.b3.unit, cut = r ? 48 : 9, x0 = CORE_POS.player.x * S + cut, x1 = CORE_POS.enemy.x * S - cut, half = 7.4, nx = Math.round((x1 - x0) / 1.2), nz = 12;
     const pos: number[] = [], uv: number[] = [], side: number[] = [], idx: number[] = [];
     // 포탑 앞에서는 둥글게 넓어진다
-    const wide = (x: number) => { let k = 1; for (const t of [...TOWER_POS.player, ...TOWER_POS.enemy]) k = Math.max(k, 1 + 0.55 * Math.exp(-(((x - t.x * S) / 6) ** 2))); return Math.max(k, 1 + 0.9 * Math.exp(-(((x - (x0 + x1) / 2) / 9) ** 2))); };
+    const wide = (x: number) => { let k = 1; for (const t of [...TOWER_POS.player, ...TOWER_POS.enemy]) if (t.road === undefined || t.road === r) k = Math.max(k, 1 + 0.55 * Math.exp(-(((x - t.x * S) / 6) ** 2))); return Math.max(k, 1 + 0.9 * Math.exp(-(((x - (x0 + x1) / 2) / 9) ** 2))); };
     for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) {
-      const x = x0 + (x1 - x0) * i / nx, k = (j / nz) * 2 - 1, z = zc + k * half * wide(x) + Math.sin(x * 0.07) * 0.8;
+      const x = x0 + (x1 - x0) * i / nx, k = (j / nz) * 2 - 1, zc = laneY(r, x / S) * S, bend = (laneY(r, x / S + 10) - laneY(r, x / S - 10)) / 20, z = zc + k * half * wide(x) * Math.hypot(1, bend) + Math.sin(x * 0.07) * 0.8;
       pos.push(x, this.y(x, z) + 0.07, z); uv.push(x * 0.105, z * 0.105); side.push(k * wide(x), wide(x));
       if (i < nx && j < nz) { const a = i * (nz + 1) + j, b = a + nz + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
     }
@@ -67,7 +70,7 @@ export class Scenery {
       const at = POSTS.filter((p) => (p.x < MAP_W / 2) === left), one = fuse(g, 0.4, 0.3);
       for (const c of one.children as THREE.Mesh[]) {
         const im = new THREE.InstancedMesh(c.geometry, c.material, at.length), q = new THREE.Object3D(); im.castShadow = c.castShadow; im.receiveShadow = true;
-        at.forEach((p, i) => { q.position.set(p.x * S, this.y(p.x * S, p.y * S) - 0.05, p.y * S); q.rotation.y = p.y < LANE_Y ? -Math.PI / 2 : Math.PI / 2; q.updateMatrix(); im.setMatrixAt(i, q.matrix); });
+        at.forEach((p, i) => { q.position.set(p.x * S, this.y(p.x * S, p.y * S) - 0.05, p.y * S); q.rotation.y = p.y < laneY(roadOf(p), p.x) ? -Math.PI / 2 : Math.PI / 2; q.updateMatrix(); im.setMatrixAt(i, q.matrix); });
         im.computeBoundingSphere(); this.add(im); this.junk.push(c.geometry, im);
       }
     }
@@ -93,7 +96,7 @@ export class Scenery {
       put.push([0, cx - (big ? 75 : 12), cy, 0.3, 0.05, 1], [1, cx + (big ? 60 : 34), cy + 6, 1.1, -0.1, 1]);
       if (big) put.push([0, cx - 5, cy - 8, 0.8, -0.07, 0.92], [3, cx + 105, cy, 0, 0, 1]);
     }
-    for (let i = 0; i < 26; i++) { const top = i % 2 === 0, x = 120 + (i / 26) * (MAP_W - 240) + (this.rnd() - 0.5) * 90; if (top && Math.abs(x - RUIN_GATE.x) < 230) continue; put.push([[3, 2, 1, 3, 0][i % 5], x, top ? 8 - this.rnd() * 50 : MAP_H - 8 + this.rnd() * 40, this.rnd() * 6, (this.rnd() - 0.5) * 0.25, 0.9 + this.rnd() * 0.4]); }
+    for (let i = 0; i < 26; i++) { const top = i % 2 === 0, x = 120 + (i / 26) * (MAP_W - 240) + (this.rnd() - 0.5) * 90; if (top && RUIN_GATE.y < 60 && Math.abs(x - RUIN_GATE.x) < 230) continue; put.push([[3, 2, 1, 3, 0][i % 5], x, top ? 8 - this.rnd() * 50 : MAP_H - 8 + this.rnd() * 40, this.rnd() * 6, (this.rnd() - 0.5) * 0.25, 0.9 + this.rnd() * 0.4]); }
     kinds.forEach((g, k) => {
       const at = put.filter((p) => p[0] === k); if (!at.length) return;
       for (const c of fuse(g, 0.2, 0.35).children as THREE.Mesh[]) {
@@ -128,7 +131,22 @@ export class Scenery {
         vec3 col = mix(vec3(0.01, 0.02, 0.07), vec3(0.1, 0.38, 0.8), sw * sw2 * (0.25 + r * r)) + vec3(0.25, 0.6, 1.0) * pow(r, 7.0) * 0.8 + vec3(0.9, 0.95, 1.2) * star; gl_FragColor = vec4(col, 0.94 * smoothstep(1.0, 0.95, r)); }`,
     });
     const disc = new THREE.Mesh(new THREE.CircleGeometry(9.8, 48), this.portal); disc.position.y = R - 1.6; disc.renderOrder = 3; f.add(disc); this.junk.push(disc.geometry, this.portal);
+    if (MAP.id === 'sylvan') f.scale.setScalar(0.68); // 숲 한가운데라 크면 윗길을 가린다
     f.position.set(RUIN_GATE.x * S, this.y(RUIN_GATE.x * S, RUIN_GATE.y * S) - 0.2, RUIN_GATE.y * S - 1);
+  }
+
+  /** 숲의 나무: 바위 언덕 위와 전장 둘레에만 세운다. 다니는 땅에 세우면 잎이 영웅을 가린다 */
+  private forest(): void {
+    const S = this.b3.unit, kinds = 4, at: THREE.Matrix4[][] = Array.from({ length: kinds }, () => []);
+    const plant = (x: number, y: number, s: number) => at[Math.floor(this.rnd() * kinds)].push(trs(x * S, this.y(x * S, y * S) - 0.3, y * S, this.rnd() * TAU, s));
+    for (const p of ARENA_MISSION.map.terrain.blockers ?? []) {
+      const xs = p.map((v) => v.x), ys = p.map((v) => v.y), x0 = Math.min(...xs), x1 = Math.max(...xs), cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+      if (x1 > 1800 && x0 < MAP_W - 1800) continue; // 별문 자리
+      for (let x = x0 + 45; x < x1 - 30; x += 62) plant(x + (this.rnd() - 0.5) * 24, cy + (this.rnd() - 0.5) * 34, 1.25 + this.rnd() * 0.75);
+    }
+    for (let i = 0; i < 46; i++) { const top = i % 3 !== 0; plant(120 + (i / 46) * (MAP_W - 240) + (this.rnd() - 0.5) * 70, top ? 24 - this.rnd() * 90 : MAP_H + 30 + this.rnd() * 60, 1.2 + this.rnd()); }
+    const leaf = leafMat(0x142a16), bark = new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 1 }); this.junk.push(leaf, bark);
+    at.forEach((l, i) => { if (!l.length) return; const t = treeGeo(i + 3), a = instanced(t.trunk, bark, l), b = placeLeaves(t.crown, leaf, l, [0x3e6a34, 0x4a7a3a, 0x2e5a3a, 0x5a7a34], i + 5); this.add(a); this.add(b); this.junk.push(t.trunk, t.crown); });
   }
 
   /** 들꽃: 십자로 세운 꽃잎 송이를 한 번에 그린다 */
@@ -141,9 +159,9 @@ export class Scenery {
     const hue = [0xf4f0e4, 0xf2d45a, 0xb08ae0, 0xf0a0b0]; let n = 0, tries = 0;
     while (n < N && tries++ < 400) { // 무리 지어 핀다
       const cx = this.rnd() * MAP_W, cy = this.rnd() * MAP_H, k = hue[Math.floor(this.rnd() * hue.length)], w = 25 + this.rnd() * 55;
-      if (Math.abs(cy - LANE_Y) < 105) continue;
+      if (Math.abs(cy - laneY(roadOf({ x: cx, y: cy }), cx)) < 105) continue;
       for (let i = 0; i < 14 && n < N; i++) {
-        const a = this.rnd() * TAU, r = Math.sqrt(this.rnd()) * w, x = (cx + Math.cos(a) * r) * S, z = (cy + Math.sin(a) * r * 0.7) * S; if (Math.abs(z / S - LANE_Y) < 90) continue;
+        const a = this.rnd() * TAU, r = Math.sqrt(this.rnd()) * w, x = (cx + Math.cos(a) * r) * S, z = (cy + Math.sin(a) * r * 0.7) * S; if (Math.abs(z / S - laneY(roadOf({ x: x / S, y: z / S }), x / S)) < 90) continue;
         q.position.set(x, this.y(x, z) - 0.03, z); q.rotation.set((this.rnd() - 0.5) * 0.5, this.rnd() * TAU, 0); q.scale.setScalar(0.75 + this.rnd() * 0.6); q.updateMatrix(); im.setMatrixAt(n, q.matrix); im.setColorAt(n++, col.setHex(k).multiplyScalar(0.8 + this.rnd() * 0.3));
       }
     }

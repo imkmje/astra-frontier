@@ -10,12 +10,13 @@ import { HEROES, HERO_KEYS, MAX_LEVEL, OWN, UNLOCK, type HeroKey } from '../src/
 import { BUILD, ITEMS, itemById, nextBuy, priceOf } from '../src/arena/items';
 import { CORE, Guide, STEPS } from '../src/arena/guide';
 import { ARENA_CHANGELOG } from '../src/arena/version';
-import { ARENA_MISSION, BUSHES, CAMPS, CORE_POS, MAP_W, POSTS, TOWER_POS, baseStage } from '../src/arena/map';
+import { ARENA_MISSION, BUSHES, CAMPS, CORE_POS, MAPS, MAP_H, MAP_W, POSTS, TOWER_POS, baseStage, laneY, towerName } from '../src/arena/map';
 import { addUnit, stunned, strike, autoAim, bodyOf, deathReport, buy, cast, classOn, give, guarded, hurt, look, recall, RECALL, seen, sell, slow, stun, accuse, forgeOf, tend, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState, flood } from '../src/arena/rules';
 import { KITS, gaitOf, pickDeath, pickMotion, poseList } from '../src/arena/motions';
 import { createArena, stepArena, towersLeft } from '../src/arena/sim';
 import { DARK, FIELD_MAX, GARDEN, RAIL, SEASON, addField, plantsOf, railMul } from '../src/arena/ground';
 import type { UnitState } from '../src/engine/types';
+import { blockedAt, navOf } from '../src/engine/nav';
 import { BROOD, CLOUD, CLOUD_MAX, HUSK, addCloud, huskHp, husksOf, lureFor, venomOf } from '../src/arena/brood';
 import { unitById } from '../src/data/registry';
 import { pickTarget } from '../src/arena/ai';
@@ -840,5 +841,36 @@ describe('아레나', () => {
       world.traverse((o) => { if (o.parent && o.parent.parent === world) expect(o.visible).toBe(false); });
       expect(world.children.length).toBe(1); f.dispose(); expect(world.children.length).toBe(0); expect(before.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('실반 크로스 (길 둘)', () => {
+  const start = (extra = {}) => createArena({ hero: 'velo', seed: 21, auto: true, map: 'sylvan', ...extra });
+  it('좌우가 거울 같고, 건물·괴수·풀숲이 바위에 파묻히지 않는다', () => {
+    const m = MAPS.sylvan, X = (x: number) => MAP_W - x, has = (l: Array<{ x: number; y: number }>, p: { x: number; y: number }) => l.some((q) => Math.abs(q.x - X(p.x)) < 0.01 && Math.abs(q.y - p.y) < 0.01);
+    expect(m.towers.player.every((t) => has(m.towers.enemy, t))).toBe(true);
+    for (const l of [m.bushes, m.posts, m.camps.map((c) => c.pos)]) expect(l.every((p) => has(l, p))).toBe(true);
+    start(); const nav = navOf(ARENA_MISSION)!;
+    for (const p of [...m.towers.player, ...m.posts, ...m.bushes, ...m.camps.map((c) => c.pos)]) expect(blockedAt(nav, p), JSON.stringify(p)).toBe(false);
+    for (const r of [0, 1]) for (let x = 250; x < MAP_W - 250; x += 50) expect(blockedAt(nav, { x, y: laneY(r, x) })).toBe(false);
+  });
+  it('길마다 포탑이 순서대로 지켜지고, 한 길이 뚫리면 본진 포탑이 열린다', () => {
+    const a = start(), t = (tier: number, road?: number) => a.b.units.find((u) => { const i = a.info.get(u.uid)!; return u.side === 'enemy' && i.kind === 'tower' && i.tier === tier && i.road === road; })!;
+    expect([guarded(a, t(0, 0)), guarded(a, t(1, 0)), guarded(a, t(0, 1)), guarded(a, t(1, 1)), guarded(a, t(2))]).toEqual([false, true, false, true, true]);
+    t(0, 0).hp = 0; expect([guarded(a, t(1, 0)), guarded(a, t(1, 1)), guarded(a, t(2))]).toEqual([false, true, true]);
+    t(1, 0).hp = 0; expect([guarded(a, t(2)), guarded(a, a.cores.enemy)]).toEqual([false, true]);
+    t(2).hp = 0; expect(towersLeft(a, 'enemy')).toBe(2); expect(guarded(a, a.cores.enemy)).toBe(false); // 다른 길에 포탑이 남아 있어도 본진이 열린다
+  });
+  it('병사가 두 길로 나뉘어 제 길을 따라 걷는다', () => {
+    const a = start(); for (const h of a.heroes) h.ai = false; run(a, 32);
+    for (const r of [0, 1]) for (const side of ['player', 'enemy'] as const) {
+      const us = a.b.units.filter((u) => u.side === side && a.info.get(u.uid)!.kind === 'melee' && a.info.get(u.uid)!.road === r);
+      expect(us.length).toBeGreaterThanOrEqual(2); for (const u of us) expect(Math.abs(u.pos.y - laneY(r, u.pos.x))).toBeLessThan(110);
+    }
+  });
+  it('우리 편 컴퓨터는 서로 다른 길을 맡고, 판이 바뀌면 전장도 바뀐다', () => {
+    const a = start(); run(a, 40); expect(new Set(a.heroes.filter((h) => h.side === 'enemy').map((h) => h.brain.road)).size).toBe(2);
+    expect(MAP_H).toBe(1650); expect(towerName(0, 1)).toBe('아랫길 바깥 포탑');
+    createArena({ hero: 'velo', seed: 1, map: 'sylvan', practice: true }); expect(MAP_H).toBe(1000); expect(ARENA_MISSION.name).toBe('호라이즌 로드'); expect(towerName(0, 0)).toBe('바깥 포탑');
   });
 });

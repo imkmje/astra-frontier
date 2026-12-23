@@ -6,7 +6,7 @@ import type { Side, UnitState, Vec2 } from '../engine/types';
 import { cue } from './audio';
 import { rand } from '../engine/rng';
 import { HEROES, HERO_KEYS, type HeroKey } from './heroes';
-import { ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, LANE_Y, MAP_H, MAP_W, POSTS, TOWER_NAME, TOWER_POS, dirOf } from './map';
+import { ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, MAP, MAP_H, MAP_W, POSTS, TOWER_POS, dirOf, enterMap, laneY, type MapId } from './map';
 import { pickTarget, think } from './ai';
 import { drillStep, isDummy, newDrill } from './practice';
 import { plantStep, railMul } from './ground';
@@ -40,9 +40,10 @@ export const CORE = { hp: 6200, atk: 140, cd: 1.15, range: 330 };
 /** 불덩이가 터지는 넓이 */
 export const CORE_SPLASH = 80;
 
-export interface ArenaSetup { hero: HeroKey; seed?: number; /** 시험용: 내 영웅도 컴퓨터가 움직인다 */ auto?: boolean; level?: Level; /** 모의전용: 양쪽 구성을 따로 정한다 */ teams?: Record<Side, HeroKey[]>; /** 연습 판 */ practice?: boolean }
+export interface ArenaSetup { hero: HeroKey; seed?: number; /** 시험용: 내 영웅도 컴퓨터가 움직인다 */ auto?: boolean; level?: Level; /** 모의전용: 양쪽 구성을 따로 정한다 */ teams?: Record<Side, HeroKey[]>; /** 연습 판 */ practice?: boolean; /** 전장. 연습 판은 늘 호라이즌 로드 */ map?: MapId }
 
 export function createArena(setup: ArenaSetup): ArenaState {
+  enterMap(setup.practice ? 'horizon' : setup.map ?? 'horizon');
   const { state: b, ctx } = createBattle({ mission: ARENA_MISSION, loadout: { mainCommanderId: setup.hero, deputyId: '' }, theme: THEME, seed: setup.seed } as Parameters<typeof createBattle>[0]);
   // 원작이 깔아 둔 시작 병력·사령관 특성은 걷어 낸다 (아레나는 모두 같은 조건)
   b.units = []; b.skills = []; b.radio = []; b.sounds = []; b.buildable = [];
@@ -65,8 +66,8 @@ export function createArena(setup: ArenaSetup): ArenaState {
   const cores = {} as ArenaState['cores'];
   for (const side of SIDES) {
     const ctl = side === 'player' ? 'defense' as const : 'enemyAI' as const;
-    TOWER_POS[side].forEach((p, tier) => {
-      const t = addUnit(a, TOWER_LOOK[side], side, ctl, p, { kind: 'tower', hero: null, armor: 40, xp: 0, gold: 0, splash: 0, tier, ramp: 0 }, { ...TOWERS[tier], speed: 0 });
+    TOWER_POS[side].forEach(({ x, y, tier, road }) => {
+      const t = addUnit(a, TOWER_LOOK[side], side, ctl, { x, y }, { kind: 'tower', hero: null, armor: 40, xp: 0, gold: 0, splash: 0, tier, road, ramp: 0 }, { ...TOWERS[tier], speed: 0 });
       t.facing = t.turretAngle = side === 'player' ? 0 : Math.PI;
     });
     const c = addUnit(a, 'df_turret', side, ctl, CORE_POS[side], { kind: 'core', hero: null, armor: 40, xp: 0, gold: 0, splash: CORE_SPLASH, ramp: 0 }, { ...CORE, speed: 0, body: CORE_RADIUS });
@@ -86,18 +87,19 @@ export function createArena(setup: ArenaSetup): ArenaState {
 function spawnWave(a: ArenaState): void {
   a.wave++;
   const grow = 1 + 0.055 * (a.wave - 1) + (a.wave > 16 ? 0.12 * (a.wave - 16) : 0); // 오래 끌수록 병사가 세져 판이 끝난다
-  const list: Array<'melee' | 'ranged' | 'siege'> = ['melee', 'melee', 'melee', 'ranged', 'ranged', 'ranged', ...(a.wave % (a.wave > 12 ? 1 : 3) === 0 ? ['siege' as const] : [])];
+  const two = MAP.roads.length > 1; // 길이 둘이면 병사를 나누어 보낸다
+  const list: Array<'melee' | 'ranged' | 'siege'> = [...(two ? ['melee', 'melee', 'ranged', 'ranged'] as const : ['melee', 'melee', 'melee', 'ranged', 'ranged', 'ranged'] as const), ...(a.wave % (a.wave > 12 ? 1 : 3) === 0 ? ['siege' as const] : [])];
   for (const side of SIDES) {
     // 적 포탑을 무너뜨린 쪽은 병사가 20%씩 세진다: 앞선 쪽이 판을 끝낼 수 있게
-    const edge = 1 + 0.2 * (TOWER_NAME.length - towersLeft(a, other(side)));
+    const all = TOWER_POS[side].length, edge = 1 + 0.6 * (all - towersLeft(a, other(side))) / all;
     const might = a.heroes.some((h) => h.side === side && h.buffs.giant) ? 1.35 : 1; // 거수의 힘
-    list.forEach((k, i) => {
-      const t = TROOPS[k], col = k === 'melee' ? 0 : k === 'ranged' ? 1 : 2, row = k === 'siege' ? 0 : (i % 3) - 1;
+    MAP.roads.forEach((off, road) => list.forEach((k, i) => {
+      const t = TROOPS[k], col = k === 'melee' ? 0 : k === 'ranged' ? 1 : 2, row = k === 'siege' ? 0 : two ? (i % 2) - 0.5 : (i % 3) - 1;
       const lane = row * 46;
-      const info: UnitInfo = { kind: k, hero: null, armor: t.armor, xp: t.xp, gold: t.gold, splash: t.splash, lane };
-      addUnit(a, t.def[side], side, side === 'player' ? 'allyAI' : 'enemyAI', { x: CORE_POS[side].x + dirOf(side) * (150 - col * 46), y: LANE_Y + lane }, info,
+      const info: UnitInfo = { kind: k, hero: null, armor: t.armor, xp: t.xp, gold: t.gold, splash: t.splash, lane, road };
+      addUnit(a, t.def[side], side, side === 'player' ? 'allyAI' : 'enemyAI', { x: CORE_POS[side].x + dirOf(side) * (150 - col * 46), y: CORE_POS[side].y + Math.sign(off) * 70 + lane }, info,
         { hp: t.hp * grow * edge * might, atk: t.atk * grow * edge * might, cd: t.cd, range: t.range, speed: t.speed, body: t.body });
-    });
+    }));
   }
 }
 
@@ -237,8 +239,10 @@ function troopStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
     if (inReach(u, t)) { strike(a, u, t); u.turretAngle = u.facing = turn(u.facing, Math.atan2(t.pos.y - u.pos.y, t.pos.x - u.pos.x), 10 * dt); return; }
     const d = dist(t.pos, u.pos); walk(u, (t.pos.x - u.pos.x) / d * sp, (t.pos.y - u.pos.y) / d * sp, dt);
   } else {
-    const gap = LANE_Y + (i.lane ?? 0) - u.pos.y, vy = Math.max(-0.5, Math.min(0.5, gap / 60)), vx = Math.sqrt(1 - vy * vy);
-    walk(u, dir * vx * sp, vy * sp, dt);
+    const y = laneY(i.road ?? 0, u.pos.x), gap = y + (i.lane ?? 0) - u.pos.y, vy = Math.max(-0.5, Math.min(0.5, gap / 60)), vx = Math.sqrt(1 - vy * vy);
+    // 길이 휘는 만큼 돌려 걷는다
+    const bend = (laneY(i.road ?? 0, u.pos.x + dir * 40) - y) / 40, l = Math.hypot(1, bend);
+    walk(u, dir * (vx - vy * bend) / l * sp, (vy + vx * bend) / l * sp, dt);
   }
   if (u.vel.x || u.vel.y) u.turretAngle = u.facing = turn(u.facing, Math.atan2(u.vel.y, u.vel.x), 10 * dt);
 }

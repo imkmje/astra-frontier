@@ -20,7 +20,7 @@ import './born';
 import { drag, forgeFx, mend, mirrorFx, push, sentence, updateRuns, useMove, verdictAt, type Run } from './moves';
 import { huskBroke, tickBrood, type Cloud } from './brood';
 import { DARK, SEASON, STILL, inDarkOf, pollenOn, shaded, tickGround, plantsOf, type Field } from './ground';
-import { BASE_NAME, TOWER_NAME, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, CORE_POS, FOUNTAIN_R, MAP_H, MAP_W } from './map';
+import { BASE_NAME, MAP, towerName, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, CORE_POS, FOUNTAIN_R, MAP_H, MAP_W } from './map';
 
 /** larva 는 베스파의 유충, husk 는 케흐트의 허물(미끼: brood.ts) */
 /** plant 는 루엔의 식물(적이 부술 수 있는 설치물), decor 는 그림만 있는 것(폭주 기관차: 아무도 치지 못한다) */
@@ -39,6 +39,8 @@ export interface UnitInfo {
   tier?: number; ramp?: number; rampUid?: number;
   /** 병사가 나아갈 줄 (길 가운데에서 비켜선 만큼) */
   lane?: number;
+  /** 걷거나 지키는 길 번호 (본진 앞 포탑은 없음) */
+  road?: number;
   /** 괴수: 자리 번호와 화난 상대 */
   camp?: number; rage?: number | null;
   /** 공격해서 드러나 있는 때까지 */
@@ -111,7 +113,7 @@ export interface HeroSt {
   lastHurt: number; lastHit: number;
   /** 이때까지 본진 바람을 타고 빨리 달린다 */
   rushUntil: number;
-  brain: { mode: 'lane' | 'retreat'; think: number; strafe: number; dodge: number; castAt: number; shop: boolean; hunt: number | null };
+  brain: { mode: 'lane' | 'retreat'; think: number; strafe: number; dodge: number; castAt: number; shop: boolean; hunt: number | null; /** 맡은 길과 다시 고를 때 */ road: number; roadAt: number };
 }
 
 export interface Boost { id: string; until: number; taken?: number; atk?: number; aspd?: number; speed?: number; steal?: number; /** 적 영웅에게 맞은 만큼 되돌리는 몫 */ thorns?: number }
@@ -249,8 +251,12 @@ export function guarded(a: ArenaState, u: UnitState): boolean {
   if (inSky(a, u)) return true;
   const i = a.info.get(u.uid);
   if (!i) return false;
-  if (i.kind === 'core') return towersOf(a, u.side).length > 0;
-  if (i.kind === 'tower') return towersOf(a, u.side).some((t) => (a.info.get(t.uid)?.tier ?? 0) < (i.tier ?? 0));
+  if (i.kind === 'core') return towersOf(a, u.side).some((t) => a.info.get(t.uid)!.road === undefined); // 본진 포탑이 무너지면 열린다. 다른 길에 남은 포탑은 상관없다
+  if (i.kind === 'tower') {
+    const ts = towersOf(a, u.side).map((t) => a.info.get(t.uid)!);
+    // 길 위의 포탑은 같은 길의 앞 포탑이, 본진 앞 포탑은 어느 한 길이라도 뚫릴 때까지 지켜 준다
+    return i.road !== undefined ? ts.some((t) => t.road === i.road && t.tier! < i.tier!) : MAP.roads.every((_, r) => ts.some((t) => t.road === r));
+  }
   return false;
 }
 
@@ -518,7 +524,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   if (i.kind === 'tower') {
     explosionFx(b, t.pos, 130, '#ffb35a');
     for (const h of foes) give(a, h, 60, 130);
-    say(a, `${t.side === 'enemy' ? '적' : '아군'} ${TOWER_NAME[i.tier ?? 0]}이 무너졌습니다`, other(t.side));
+    say(a, `${t.side === 'enemy' ? '적' : '아군'} ${towerName(i.tier ?? 0, i.road)}이 무너졌습니다`, other(t.side));
     sound(b, t.side === 'enemy' ? 'captureWin' : 'captureLose');
     return;
   }
@@ -995,5 +1001,5 @@ export const atFountain = (a: ArenaState, h: HeroSt): boolean => { const u = bod
 export const newHero = (id: number, key: HeroKey, side: Side, me: boolean, ai: boolean): HeroSt => ({
   id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, gold: 300, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
   respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99, moltUntil: 0, spareUntil: 0,
-  hurtBy: new Map(), lastHurt: -99, lastHit: -99, rushUntil: 0, brain: { mode: 'lane', think: 0, strafe: 1, dodge: 0, castAt: 0, shop: false, hunt: null },
+  hurtBy: new Map(), lastHurt: -99, lastHit: -99, rushUntil: 0, brain: { mode: 'lane', think: 0, strafe: 1, dodge: 0, castAt: 0, shop: false, hunt: null, road: id % 3 % 2, roadAt: 0 },
 });

@@ -1,4 +1,5 @@
 // 아레나 모의전: node scripts/arena-balance.mjs [판 수=24] [mirror|mix] [easy|normal|hard] [시작 번호=0]
+// ARENA_MAP=sylvan 을 앞에 붙이면 실반 크로스에서 잰다.
 // 시작 번호를 달리하면 다른 판들로 다시 잰다. 영웅마다 120번쯤 나와야(400판) 오차가 ±9% 안으로 든다.
 // 컴퓨터끼리 붙여 진영·영웅별 승률과 판 길이를 본다. mix 는 양쪽 구성을 무작위로 뽑는다. 일꾼 넷이 나눠 돌린다.
 import { createServer } from 'vite';
@@ -19,7 +20,7 @@ if (worker === undefined) {
   const { createArena, stepArena } = await v.ssrLoadModule('/src/arena/sim.ts'), { HERO_KEYS } = await v.ssrLoadModule('/src/arena/heroes.ts');
   for (let i = +from + +worker; i < +from + +n; i += 4) {
     let seed = 7919 * (i + 1); const r = () => (seed = seed * 48271 % 2147483647) / 2147483647, three = () => [...HERO_KEYS].map((k) => [r(), k]).sort((a, b) => a[0] - b[0]).slice(0, 3).map((x) => x[1]);
-    const p = three(), a = createArena({ hero: p[0], seed: 1000 + i * 77, auto: true, level, teams: { player: p, enemy: mode === 'mix' ? three() : p } });
+    const p = three(), a = createArena({ hero: p[0], seed: 1000 + i * 77, auto: true, level, map: process.env.ARENA_MAP ?? 'horizon', teams: { player: p, enemy: mode === 'mix' ? three() : p } });
     while (!a.winner && a.b.time < 1800) stepArena(a);
     process.stdout.write(`${JSON.stringify({ w: a.winner, t: Math.round(a.b.time), h: a.heroes.map((h) => ({ k: h.def.key, s: h.side, K: h.kills, D: h.deaths, A: h.assists, l: h.level, d: h.dealt })) })}\n`);
   }

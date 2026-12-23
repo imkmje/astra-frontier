@@ -52,6 +52,15 @@ const BASE: BiomeDef = {
   flora: { count: 0, color: 0xb46cff }, crystals: 0, trees: 1,
 };
 
+/** 외계 밀림 */
+const JUNGLE: BiomeDef = { ...BASE, grade: { lo: [0.76, 0.98, 1.1], hi: [1.05, 1.03, 0.88], sat: 1, con: 1 }, unitLift: 0.2, hdri: 'mossy_forest', tex: ['forest_leaves_02', 'mossy_rock', 'brown_mud_leaves_01', 'leafy_grass'], fog: 0x6e8a78, fogK: 1.35, sun: { color: 0xfff2d0, k: 3.9, dir: [-110, 66, 50] }, hemi: { sky: 0xa8d8c0, ground: 0x2c3c28, k: 0.34 }, sand: 0.2, burn: 0.4, tint: [0.62, 0.82, 0.6], flora: { count: 90, color: 0x4dffc8 }, crystals: 0, trees: 2.6, rockTint: [0.46, 0.58, 0.42], dress: {
+    rock: { cuts: 9, strata: 0.2, cracks: 0.5 }, rockTint: [1.05, 1.15, 0.95], cap: [0.09, 0.14, 0.045], capK: 0.75,
+    grass: { root: 0x1e3a1c, tips: [0x4c7a34, 0x5e8a3a, 0x3e6c3c, 0x78984a], density: 2.3 },
+    leaves: { root: 0x142a16, tints: [0x3e6a34, 0x4a7a3a, 0x2e5a3a, 0x5a7a34], bushes: 0.42, trees: 130, thicket: 70 },
+    caps: { color: 0x4a6a78, glow: 0x3fe8b8, count: 40, size: 2.2 }, detile: true, soft: 0.35,
+    trail: { tint: [1.5, 1.35, 1.2], slot: 2 }, motes: { color: 0xa8ffd8, count: 170, size: 0.17, fall: -0.1, drift: 0.4 },
+  } };
+
 export const BIOMES: Record<Biome, BiomeDef> = {
   // 마른 호수 바닥: 거북등처럼 갈라진 흰 소금기 진흙, 밝고 흐린 하늘 (포위망 사수)
   dust: { ...BASE, grade: { lo: [0.95, 0.97, 1.04], hi: [1.07, 1, 0.93], sat: 0.98, con: 1 }, tex: ['mud_cracked_dry_03', 'rock_boulder_dry', 'aerial_sand', 'dry_mud_field_001'], fog: 0xc8c0b8, fogK: 0.85, sun: { color: 0xfff6ea, k: 4.2, dir: [-120, 66, 40] }, hemi: { sky: 0xc0cce0, ground: 0x807468, k: 0.36 }, exposure: 0.86, sand: 0.15, burn: 0.15, tint: [0.9, 0.89, 0.9], trees: 0.4, rockTint: [0.74, 0.72, 0.7], dress: {
@@ -86,13 +95,9 @@ export const BIOMES: Record<Biome, BiomeDef> = {
     soft: 0.8, trail: { tint: [0.6, 0.65, 0.72] }, motes: { color: 0xffffff, count: 420, size: 0.17, fall: 1.7, drift: 1.6 },
   } },
   // 외계 밀림: 낙엽·이끼 바위·진흙, 습한 청록 안개, 빛나는 외계 식물이 빽빽하다
-  jungle: { ...BASE, grade: { lo: [0.76, 0.98, 1.1], hi: [1.05, 1.03, 0.88], sat: 1, con: 1 }, unitLift: 0.2, hdri: 'mossy_forest', tex: ['forest_leaves_02', 'mossy_rock', 'brown_mud_leaves_01', 'leafy_grass'], fog: 0x6e8a78, fogK: 1.35, sun: { color: 0xfff2d0, k: 3.9, dir: [-110, 66, 50] }, hemi: { sky: 0xa8d8c0, ground: 0x2c3c28, k: 0.34 }, sand: 0.2, burn: 0.4, tint: [0.62, 0.82, 0.6], flora: { count: 90, color: 0x4dffc8 }, crystals: 0, trees: 2.6, rockTint: [0.46, 0.58, 0.42], dress: {
-    rock: { cuts: 9, strata: 0.2, cracks: 0.5 }, rockTint: [1.05, 1.15, 0.95], cap: [0.09, 0.14, 0.045], capK: 0.75,
-    grass: { root: 0x1e3a1c, tips: [0x4c7a34, 0x5e8a3a, 0x3e6c3c, 0x78984a], density: 2.3 },
-    leaves: { root: 0x142a16, tints: [0x3e6a34, 0x4a7a3a, 0x2e5a3a, 0x5a7a34], bushes: 0.42, trees: 130, thicket: 70 },
-    caps: { color: 0x4a6a78, glow: 0x3fe8b8, count: 40, size: 2.2 }, detile: true, soft: 0.35,
-    trail: { tint: [1.5, 1.35, 1.2], slot: 2 }, motes: { color: 0xa8ffd8, count: 170, size: 0.17, fall: -0.1, drift: 0.4 },
-  } },
+  jungle: JUNGLE,
+  // 외전 아레나의 숲: 밀림에서 푸른 버섯을 덜어 낸다 (아군 병사의 파란색과 헷갈린다)
+  grove: { ...JUNGLE, dress: { ...JUNGLE.dress!, caps: { color: 0x6e5a44, glow: 0xe6d27a, count: 16, size: 1.3 } } },
   // 화산 지대: 그을린 검은 바위와 잿빛 땅, 틈마다 용암이 빛난다
   volcano: { ...BASE, grade: { lo: [0.98, 0.86, 0.92], hi: [1.14, 0.98, 0.8], sat: 1.05, con: 1.05 }, unitLift: 0.5, hdri: 'industrial_sunset_02', tex: ['burned_ground_01', 'gray_rocks', 'ground_grey', 'red_mud_stones'], glow: [3.2, 0.62, 0.06], fog: 0x5a4642, fogK: 1.3, sun: { color: 0xffc090, k: 3.4, dir: [-140, 44, 40] }, hemi: { sky: 0x907070, ground: 0x301810, k: 0.3 }, exposure: 0.92, env: 0.26, rock: 0.15, burn: 0.55, tint: [1.5, 1.42, 1.44], flora: { count: 0, color: 0xff7040 }, crystals: 0, trees: 1.2, rockTint: [0.27, 0.25, 0.26], dress: {
     rock: { cuts: 6, strata: 0, cracks: 1 }, rockTint: [0.62, 0.6, 0.64], cap: [0.1, 0.085, 0.08], capK: 0.7,

@@ -4,17 +4,19 @@
  */
 import * as THREE from 'three';
 import type { Side, Vec2 } from '../engine/types';
-import { BUSHES, MAP_H, MAP_W, bushAt } from './map';
+import { MAP, MAP_H, MAP_W, bushAt, type ArenaMap } from './map';
 import { SIGHT, kindOf, living, type ArenaState } from './rules';
 
-const CELL = 25, NX = MAP_W / CELL, NY = MAP_H / CELL;
+const CELL = 25, NX = MAP_W / CELL;
+const rows = (): number => MAP_H / CELL;
 /** 칸마다 어느 풀숲인지 (-1 풀숲 아님) */
-const LEAF = Array.from({ length: NX * NY }, (_, i) => (BUSHES.length ? bushAt({ x: (i % NX + 0.5) * CELL, y: (Math.floor(i / NX) + 0.5) * CELL }) : -1));
+const leaves = new Map<ArenaMap, number[]>();
+const leafOf = (): number[] => { let l = leaves.get(MAP); if (!l) { l = Array.from({ length: NX * rows() }, (_, i) => bushAt({ x: (i % NX + 0.5) * CELL, y: (Math.floor(i / NX) + 0.5) * CELL })); leaves.set(MAP, l); } return l; };
 const EDGE = 90, BUSH_DIM = 0.7;
 
 /** 그 편이 보는 땅의 밝기. 가장자리는 부드럽게 흐려지고, 아무도 들어가 있지 않은 풀숲 속은 조금 어둡다 */
-export function sightOf(a: ArenaState, side: Side, out: Float32Array = new Float32Array(NX * NY)): Float32Array {
-  out.fill(0); const inside = new Set<number>();
+export function sightOf(a: ArenaState, side: Side, out: Float32Array = new Float32Array(NX * rows())): Float32Array {
+  const NY = rows(), LEAF = leafOf(); out.fill(0); const inside = new Set<number>();
   for (const e of living(a, side)) {
     const R = SIGHT[kindOf(a, e) ?? 'melee'] ?? 300, k = R + EDGE * 0.4, b = bushAt(e.pos); if (b >= 0) inside.add(b);
     const x0 = Math.max(0, Math.floor((e.pos.x - k) / CELL)), x1 = Math.min(NX - 1, Math.floor((e.pos.x + k) / CELL)), y0 = Math.max(0, Math.floor((e.pos.y - k) / CELL)), y1 = Math.min(NY - 1, Math.floor((e.pos.y + k) / CELL));
@@ -25,14 +27,15 @@ export function sightOf(a: ArenaState, side: Side, out: Float32Array = new Float
   for (let i = 0; i < out.length; i++) if (LEAF[i] >= 0 && !inside.has(LEAF[i])) out[i] *= BUSH_DIM;
   return out;
 }
-export const sightAt = (g: Float32Array, p: Vec2): number => g[Math.min(NY - 1, Math.max(0, Math.floor(p.y / CELL))) * NX + Math.min(NX - 1, Math.max(0, Math.floor(p.x / CELL)))];
+export const sightAt = (g: Float32Array, p: Vec2): number => g[Math.min(rows() - 1, Math.max(0, Math.floor(p.y / CELL))) * NX + Math.min(NX - 1, Math.max(0, Math.floor(p.x / CELL)))];
 
 export class FogOfWar {
-  private want = new Float32Array(NX * NY); private now = new Float32Array(NX * NY); private bytes = new Uint8Array(NX * NY); private at = -1; private fresh = true;
+  private want = new Float32Array(NX * rows()); private now = new Float32Array(NX * rows()); private bytes = new Uint8Array(NX * rows()); private at = -1; private fresh = true;
   readonly tex: THREE.DataTexture;
   /** 작은 지도에 덮을 그림 (칸 하나가 점 하나) */
   readonly mini = document.createElement('canvas'); private g: CanvasRenderingContext2D; private img: ImageData;
   constructor() {
+    const NY = rows();
     this.tex = new THREE.DataTexture(this.bytes, NX, NY, THREE.RedFormat); this.tex.minFilter = this.tex.magFilter = THREE.LinearFilter; this.tex.unpackAlignment = 1;
     this.mini.width = NX; this.mini.height = NY; this.g = this.mini.getContext('2d')!; this.img = this.g.createImageData(NX, NY);
   }

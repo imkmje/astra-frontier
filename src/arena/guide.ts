@@ -4,7 +4,7 @@
  */
 import { UNLOCK } from './heroes';
 import { nextBuy, priceOf } from './items';
-import { BASE_NAME, CAMPS, bushAt } from './map';
+import { BASE_NAME, CAMPS, bushAt, TOWER_POS } from './map';
 import { RECALL, atFountain, bodyOf, kindOf, living, type ArenaState } from './rules';
 import { towersLeft } from './sim';
 
@@ -49,7 +49,7 @@ export const STEPS: Step[] = [
     text: () => '괴수를 쓰러뜨리면 한동안 힘을 얻습니다. 얻은 힘은 내 정보 칸 위에 뜨고, 누르면 설명이 나옵니다.' },
   { id: 'ult', title: '궁극기 쓰기', spot: 'ult', when: (a) => a.heroes[0].level >= UNLOCK[3] && a.heroes[0].cds[3] <= 0, done: (a) => a.heroes[0].cds[3] > 0,
     text: (pc) => `궁극기가 열렸습니다. 여럿이 뒤엉킨 싸움에서 ${pc ? 'R을' : '맨 위 큰 단추를'} 누르세요. 다시 쓰려면 오래 기다려야 합니다.` },
-  { id: 'goal', title: '이기는 길', spot: 'map', when: (a) => towersLeft(a, 'enemy') < 3, sec: 10,
+  { id: 'goal', title: '이기는 길', spot: 'map', when: (a) => towersLeft(a, 'enemy') < TOWER_POS.enemy.length, sec: 10,
     text: () => `포탑이 무너졌습니다. 남은 포탑을 차례로 부수면 적의 본진 ${BASE_NAME.enemy}을 칠 수 있습니다. 작은 지도에서 남은 포탑을 확인하세요.` },
 ];
 /** 이것만 다 하면 안내가 끝난 것으로 친다 (나머지는 그런 일이 생길 때만 나온다) */

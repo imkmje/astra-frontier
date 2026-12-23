@@ -9,7 +9,7 @@ import { nextBuy } from './items';
 import { plantsOf } from './ground';
 import { HUSK, hostsAt, husksOf } from './brood';
 import type { UnitState, Vec2 } from '../engine/types';
-import { ARENA_MISSION, CAMPS, CORE_POS, LANE_Y, MAP_H, dirOf } from './map';
+import { ARENA_MISSION, CAMPS, CORE_POS, MAP, MAP_H, dirOf, laneY, roadOf } from './map';
 import {
   LEVELS, atFountain, autoBuy, bodyOf, canCast, preyOf, recall, seen, cast, d2, dist, guarded, heroOf, inReach, inSky, kindOf, living, other, stunned, towersOf, unitOf,
   type ArenaState, type HeroSt,
@@ -36,6 +36,34 @@ function shielded(a: ArenaState, h: HeroSt, t: UnitState): boolean {
   return n >= (gap > 0 ? 1 : 2) && t.targetUid !== h.uid;
 }
 
+/** 그 길을 지키는 건물인가 (본진 앞 포탑과 본진은 어느 길에나) */
+const onRoad = (a: ArenaState, t: UnitState, road: number): boolean => { const r = a.info.get(t.uid)?.road; return r === undefined || r === road; };
+/** 이 영웅이 서 있는 길. 숲이나 본진에 있으면 null */
+const standing = (a: ArenaState, h: HeroSt): number | null => { const u = bodyOf(a, h); if (!u) return null; const r = roadOf(u.pos); return Math.abs(laneY(r, u.pos.x) - u.pos.y) < 230 ? r : null; };
+
+/**
+ * 어느 길로 갈까: 우리 편이 없는 길을 채우고, 우리 건물이 맞는 길을 지키고, 앞이 뚫린 길을 민다.
+ * 12분이 지나면 흩어지지 않고 모여 민다.
+ */
+export function pickRoad(a: ArenaState, h: HeroSt): number {
+  const t = a.b.time, br = h.brain, foe = other(h.side), late = t > 720;
+  const hot = (u: UnitState) => t - (u.hurtAt ?? -99) < 4;
+  const base = [a.cores[h.side], ...towersOf(a, h.side).filter((x) => a.info.get(x.uid)?.road === undefined)].some(hot);
+  let best = br.road, top = -Infinity;
+  MAP.roads.forEach((_, r) => {
+    const mine = towersOf(a, h.side).filter((x) => a.info.get(x.uid)?.road === r), theirs = towersOf(a, foe).filter((x) => a.info.get(x.uid)?.road === r);
+    let s = r === br.road ? 25 : 0;
+    for (const m of a.heroes) if (m !== h && m.side === h.side && m.uid !== null && (m.ai ? m.brain.road : standing(a, m)) === r) s += late ? 12 : -45;
+    for (const f of a.heroes) { const u = f.side === foe ? bodyOf(a, f) : null; if (u && standing(a, f) === r && seen(a, h.side, u)) s += (u.pos.x * dirOf(h.side) < 1950 * dirOf(h.side)) ? 22 : 6; }
+    if (mine.some(hot)) s += 60;
+    if (base) s += 70 - mine.length * 30;
+    s += (2 - theirs.length) * 14 - mine.length * 4;
+    if (!theirs.length && !guarded(a, a.cores[foe])) s += 50; // 본진이 드러났으면 뚫린 길로 몰아친다
+    if (s > top) { top = s; best = r; }
+  });
+  return best;
+}
+
 export function think(a: ArenaState, h: HeroSt): void {
   const u = bodyOf(a, h), b = a.b, br = h.brain, K = skillOf(a, h);
   if (!u) return;
@@ -46,6 +74,9 @@ export function think(a: ArenaState, h: HeroSt): void {
   if (atFountain(a, h)) { autoBuy(a, h); br.shop = false; }
   if (stunned(a, u) || inSky(a, u) || b.time < h.holdUntil) return;
 
+  if (MAP.roads.length > 1 && b.time >= br.roadAt) { br.roadAt = b.time + 4 + rand(b) * 3; br.road = pickRoad(a, h); }
+  const road = MAP.roads.length > 1 ? br.road : 0, mid = laneY(road, u.pos.x);
+
   const side = h.side, dir = dirOf(side), foeSide = other(side), hp = u.hp / u.stats.maxHp;
   const home = CORE_POS[side];
   const go = (to: Vec2, stop = 12) => {
@@ -54,7 +85,7 @@ export function think(a: ArenaState, h: HeroSt): void {
     const l = dist(u.pos, p); h.move = l < stop ? { x: 0, y: 0 } : { x: (p.x - u.pos.x) / l, y: (p.y - u.pos.y) / l }; };
   const away = (p: Vec2, home = 0.6) => {
     let x = u.pos.x - p.x, y = u.pos.y - p.y; const l = Math.hypot(x, y) || 1;
-    x = x / l - dir * home; y = y / l + (LANE_Y - u.pos.y) / 600; const m = Math.hypot(x, y) || 1;
+    x = x / l - dir * home; y = y / l + (mid - u.pos.y) / 600; const m = Math.hypot(x, y) || 1;
     h.move = { x: x / m, y: y / m };
   };
 
@@ -84,7 +115,7 @@ export function think(a: ArenaState, h: HeroSt): void {
     if (chaser && chaser.d < 300) {
       // 쫓기면 뛰어서 벗어나거나 묶는다
       const esc = h.def.skills.findIndex((s, i) => (s.use === 'dash' || s.use === 'hide' || s.use === 'path' || s.id === 'shed') && canCast(a, h, i)); // 뛰거나, 숨거나, 달아날 길을 깐다
-      if (esc >= 0 && canCast(a, h, esc)) cast(a, h, esc, { x: u.pos.x - dir * 300, y: u.pos.y + (LANE_Y - u.pos.y) * 0.3 });
+      if (esc >= 0 && canCast(a, h, esc)) cast(a, h, esc, { x: u.pos.x - dir * 300, y: u.pos.y + (mid - u.pos.y) * 0.3 });
       else useSkills(a, h, u, near, true);
     }
     go({ x: home.x, y: home.y + (u.pos.x * dir > (home.x + dir * 500) * dir ? (h.id % 3 - 1) * 40 : 0) });
@@ -164,13 +195,13 @@ export function think(a: ArenaState, h: HeroSt): void {
   }
 
   /* 7. 줄 따라가기: 우리 병사 바로 뒤. 병사가 없으면 우리 포탑 앞에서 기다린다 */
-  const mine = towersOf(a, side).map((t) => t.pos.x * dir);
+  const mine = towersOf(a, side).filter((t) => onRoad(a, t, road)).map((t) => t.pos.x * dir);
   let front = (mine.length ? Math.max(...mine) : home.x * dir) + 90;
-  for (const m of a.b.units) if (m.side === side && soldier(kindOf(a, m))) front = Math.max(front, m.pos.x * dir - (vanguard(h) ? 30 : 110));
+  for (const m of a.b.units) if (m.side === side && soldier(kindOf(a, m)) && (a.info.get(m.uid)?.road ?? road) === road) front = Math.max(front, m.pos.x * dir - (vanguard(h) ? 30 : 110));
   let gx = front * dir;
   // 병사 없이 적 포탑 앞을 어슬렁거리지 않는다
-  for (const t of [...towersOf(a, foeSide), a.cores[foeSide]]) if (t.hp > 0 && !shielded(a, h, t)) { const lim = t.pos.x * dir - t.stats.attackRange - t.radius - 60; if (gx * dir > lim) gx = lim * dir; }
-  const goal = { x: gx, y: Math.max(120, Math.min(MAP_H - 120, LANE_Y + (h.id % 3 - 1) * 95)) };
+  for (const t of [...towersOf(a, foeSide), a.cores[foeSide]]) if (t.hp > 0 && onRoad(a, t, road) && !shielded(a, h, t)) { const lim = t.pos.x * dir - t.stats.attackRange - t.radius - 60; if (gx * dir > lim) gx = lim * dir; }
+  const goal = { x: gx, y: Math.max(120, Math.min(MAP_H - 120, laneY(road, gx) + (h.id % 3 - 1) * 95)) };
   // 갈 길이 멀면 선로를 깔고 달린다
   const rail = h.def.skills.findIndex((s) => s.use === 'path');
   if (rail >= 0 && dist(goal, u.pos) > 650 && b.time >= br.castAt && canCast(a, h, rail) && cast(a, h, rail, goal)) br.castAt = b.time + 1;
@@ -187,7 +218,8 @@ function hunt(a: ArenaState, h: HeroSt, u: UnitState, near: number, pals: number
   if (br.hunt === null && !near && hp > 0.7) {
     const mates = a.heroes.filter((x) => x.side === h.side && x.uid !== null), foes = a.heroes.filter((x) => x.side !== h.side && x.uid !== null);
     const lv = (l: HeroSt[]) => l.reduce((s, x) => s + x.level, 0);
-    if (up(4) && mates.length >= 2 && pals >= 1 && h.level >= 5 && (foes.length <= mates.length - 1 || lv(mates) >= lv(foes) + 3)) br.hunt = 4;
+    const giant = CAMPS.findIndex((c) => c.kind === 'giant');
+    if (up(giant) && mates.length >= 2 && pals >= 1 && h.level >= 5 && (foes.length <= mates.length - 1 || lv(mates) >= lv(foes) + 3)) br.hunt = giant;
     else if (h.id % 3 === 2) { const n = CAMPS.findIndex((c, k) => c.side === h.side && up(k) && dist(c.pos, u.pos) < 1000); if (n >= 0) br.hunt = n; }
   }
   if (br.hunt === null) return false;

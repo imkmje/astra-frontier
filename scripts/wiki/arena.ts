@@ -2,7 +2,7 @@
 import { CLASSES, CLASS_KEYS } from '../../src/arena/classes';
 import { HERO_KEYS, HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type ArenaSkill } from '../../src/arena/heroes';
 import { BUILD, ITEMS, SELL, SLOTS, TRAIT_TEXT, itemById, statText, type Item } from '../../src/arena/items';
-import { ARENA_MISSION, BASE_BREAKS, BASE_NAME, BUSHES, CAMPS, CORE_POS, MAP_H, MAP_W, TOWER_NAME, TOWER_POS } from '../../src/arena/map';
+import { ARENA_MISSION, BASE_BREAKS, BASE_NAME, BUSHES, CAMPS, CORE_POS, MAP, MAPS, RUIN_GATE, MAP_H, MAP_IDS, MAP_W, TOWER_NAME, TOWER_POS, enterMap, laneY, towerName, type MapId } from '../../src/arena/map';
 import { BEASTS, LEVELS, RECALL, XP_RANGE, xpNeed } from '../../src/arena/rules';
 import { CORE, CORE_SPLASH, RUSH, TOWERS, TROOPS, WAVE_EVERY, WAVE_FIRST } from '../../src/arena/sim';
 import { ARENA_CHANGELOG, ARENA_VERSION } from '../../src/arena/version';
@@ -15,14 +15,16 @@ const AIM = { self: '제자리', point: '땅 한 곳', dir: '한 방향' }, icon
 const table = (head: string[], rows: Array<Array<string | number>>) => `<div class="scroll"><table class="stack"><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c, i) => `<td${i ? '' : ' class="k"'}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 
 /** 전장 그림: 실제 좌표 그대로. 파랑이 우리 편, 빨강이 적 */
-function mapArt(): string {
+function mapArt(id: MapId): string {
+  enterMap(id);
+  const road = (r: number) => Array.from({ length: 69 }, (_, i) => `${i ? 'L' : 'M'}${250 + i * 50} ${Math.round(laneY(r, 250 + i * 50))}`).join('');
   const side = (k: 'player' | 'enemy', c: string) => `<g fill="${c}"><path d="M${CORE_POS[k].x} ${CORE_POS[k].y - 92}l70 48v92l-70 48l-70-48v-92z"/>${TOWER_POS[k].map((t) => `<path d="M${t.x} ${t.y - 58}l34 92h-68z"/>`).join('')}</g>
-<g class="lb"><text x="${CORE_POS[k].x}" y="${CORE_POS[k].y + 136}">${BASE_NAME[k]}</text>${TOWER_POS[k].map((t, i) => `<text x="${t.x}" y="${t.y + 78}">${TOWER_NAME[i]}</text>`).join('')}</g>`;
-  return `<svg class="map" viewBox="0 0 ${MAP_W} ${MAP_H}" role="img" aria-label="호라이즌 로드 전장 지도. 왼쪽 끝에 데이브레이크, 오른쪽 끝에 나이트폴이 있고 길 하나가 둘을 잇는다">
-<rect width="${MAP_W}" height="${MAP_H}" fill="#4c5a43"/><path d="M250 500C900 470 1350 530 ${MAP_W / 2} 500S${MAP_W - 900} 470 ${MAP_W - 250} 500" fill="none" stroke="#8d8062" stroke-width="74" stroke-linecap="round"/>
+<g class="lb"><text x="${CORE_POS[k].x}" y="${CORE_POS[k].y + 136}">${BASE_NAME[k]}</text>${TOWER_POS[k].map((t) => `<text x="${t.x}" y="${t.y + 78}">${towerName(t.tier, t.road)}</text>`).join('')}</g>`;
+  return `<svg class="map" viewBox="0 0 ${MAP_W} ${MAP_H}" role="img" aria-label="${e(MAP.mission.name)} 전장 지도. 왼쪽 끝에 데이브레이크, 오른쪽 끝에 나이트폴이 있고 길 ${MAP.roads.length > 1 ? '둘이' : '하나가'} 둘을 잇는다">
+<rect width="${MAP_W}" height="${MAP_H}" fill="#4c5a43"/>${MAP.roads.map((_, r) => `<path d="${road(r)}" fill="none" stroke="#8d8062" stroke-width="74" stroke-linecap="round"/>`).join('')}
 <g fill="#2f3830">${(ARENA_MISSION.map.terrain.blockers ?? []).map((p) => `<polygon points="${p.map((v) => `${v.x},${v.y}`).join(' ')}"/>`).join('')}</g>
 <g fill="#86a35a">${BUSHES.map((b) => `<ellipse cx="${b.x}" cy="${b.y}" rx="${b.rx}" ry="${b.ry}"/>`).join('')}</g><g class="lb dk">${BUSHES.map((b) => `<text x="${b.x}" y="${b.y + 12}">풀숲</text>`).join('')}</g>
-${side('player', '#7cc0ff')}${side('enemy', '#ff7a5c')}
+${RUIN_GATE.y > 60 ? `<g class="lb"><text x="${RUIN_GATE.x}" y="${RUIN_GATE.y - 44}">옛 별문</text></g>` : ''}${side('player', '#7cc0ff')}${side('enemy', '#ff7a5c')}
 ${CAMPS.map((c) => `<circle cx="${c.pos.x}" cy="${c.pos.y}" r="${c.kind === 'giant' ? 40 : 24}" fill="#ffe08a" stroke="#1d2a2a" stroke-width="8"/>`).join('')}
 <g class="lb">${CAMPS.map((c) => c.kind === 'giant' ? `<text x="${c.pos.x}" y="${c.pos.y + 84}">${BEASTS.giant.name}</text>` : `<text x="${c.pos.x + (c.side === 'player' ? -38 : 38)}" y="${c.pos.y + 12}" style="text-anchor:${c.side === 'player' ? 'end' : 'start'}">${BEASTS[c.kind].name}</text>`).join('')}</g></svg>`;
 }
@@ -74,8 +76,8 @@ footer{background:var(--band);color:#dfe3f2;padding:22px 0;font-size:14px}footer
 <nav aria-label="차례"><div class="w"><a href="#map">맵</a><a href="#classes">병과</a><a href="#heroes">영웅</a><a href="#items">아이템</a><a href="#beasts">괴수</a><a href="#troops">병사와 건물</a><a href="#rules">규칙</a><a href="#levels">난이도</a><a href="#log">업데이트 기록</a></div></nav>
 <main><div class="w">
 <div class="win"><div><b>이기는 법</b>바깥, 안쪽, 본진 포탑을 차례로 부수고 적의 본진 ${BASE_NAME.enemy}을 무너뜨립니다. 20분이 지나면 「균열 범람」으로 양쪽의 맨 앞 건물이 같은 빠르기로 타들어 갑니다.</div><div><b>강해지는 법</b>병사·괴수·적 영웅을 잡아 레벨을 올리고, 골드로 아이템을 삽니다.</div><div><b>숨는 법</b>풀숲에 들어가면 바로 곁이나 같은 풀숲의 적에게만 보입니다. 공격하면 잠깐 드러납니다.</div></div>
-<h2 id="map">맵 「${ARENA_MISSION.name}」</h2><p>${e(ARENA_MISSION.briefing)}입니다. 왼쪽이 우리 본진 ${BASE_NAME.player}, 오른쪽이 적의 본진 ${BASE_NAME.enemy}입니다. 좌우가 거울처럼 같습니다.</p>
-${mapArt()}
+<h2 id="map">맵</h2><p>전장은 ${MAP_IDS.length}곳이고 영웅 고르기 화면에서 고릅니다. 왼쪽이 우리 본진 ${BASE_NAME.player}, 오른쪽이 적의 본진 ${BASE_NAME.enemy}입니다. 좌우가 거울처럼 같습니다.</p>
+${MAP_IDS.map((k) => `<h3>${e(MAPS[k].mission.name)}</h3><p>${e(MAPS[k].mission.briefing)}입니다.${MAPS[k].roads.length > 1 ? ' 병사는 두 길로 나뉘어 나옵니다. 한 길의 포탑 둘을 모두 부수면 본진 포탑을 칠 수 있습니다.' : ''}</p>${mapArt(k)}`).join('\n')}
 <p>본진과 포탑은 남은 체력이 ${BASE_BREAKS.map((b) => `${b * 100}%`).join(', ')} 아래로 떨어질 때마다 모습이 한 단계씩 무너집니다. 본진은 외벽, 탑, 핵 순서로 드러납니다.</p>
 <h2 id="classes">병과</h2><p>영웅마다 싸움에서 맡는 몫이 있습니다. 병과의 힘은 배우지 않아도 처음부터 켜져 있습니다. 컴퓨터가 고르는 편은 되도록 세 영웅의 병과가 서로 다릅니다.</p>${table(['병과', '맡는 일', '고유한 힘', '영웅'], CLASS_KEYS.map((k) => { const c = CLASSES[k]; return [c.name, `${c.note}.`, `${c.trait}: ${c.desc}`, HERO_KEYS.filter((q) => HEROES[q].cls === k).map((q) => HEROES[q].name).join(', ')]; }))}
 <h2 id="heroes">영웅</h2><p>지금 ${heroes.length}명: ${heroes.map((h) => `<a href="#hero-${h.key}">${e(h.name)}</a>`).join(', ')}. 이름과 모습은 본편과 같고, 수치는 대결에 맞춰 새로 정했습니다. 스킬 피해는 아이템 없이 방어력을 빼기 전 값이며, 레벨마다 10%씩 늘어납니다.</p>

@@ -5,7 +5,7 @@ import { canUse3D } from '../store/gfx';
 import { SkillIcon } from '../ui/SkillIcon';
 import { CLASSES, CLASS_KEYS } from './classes';
 import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type ArenaHero, type ClassKey, type HeroKey } from './heroes';
-import { ARENA_MISSION, BUSHES, CAMPS, MAP_H, MAP_W } from './map';
+import { ARENA_MISSION, BUSHES, CAMPS, MAP, MAPS, MAP_H, MAP_IDS, MAP_W, laneY, type MapId } from './map';
 import { ITEMS, SLOTS, TRAIT_TEXT, itemById, nextBuy, priceOf, SELL, statText, type Item } from './items';
 import { KEY_HELP, SKILL_KEYS, mouseAim, setMouseAim, usePc, usePcPlay } from './pc';
 import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
@@ -83,19 +83,26 @@ function useHint<K extends string>() {
 }
 
 const LEVEL_KEY = 'astra-arena.level';
+const MAP_KEY = 'astra-arena.map';
+const savedMap = (): MapId => { try { return localStorage.getItem(MAP_KEY) === 'sylvan' ? 'sylvan' : 'horizon'; } catch { return 'horizon'; } };
+/** 전적에 적힌 작전 이름표 → 전장 이름 */
+const mapName = (id: string): string => MAP_IDS.map((k) => MAPS[k].mission).find((m) => m.id === id)?.name ?? '';
+const GOAL: Record<MapId, string> = { horizon: '포탑 셋을 차례로 부수고 적의 본진 나이트폴을 무너뜨리면 이깁니다.', sylvan: '두 길 가운데 하나를 뚫고, 본진 포탑과 적의 본진 나이트폴을 무너뜨리면 이깁니다.' };
 const savedLevel = (): Level => { try { const v = localStorage.getItem(LEVEL_KEY); return v === 'easy' || v === 'hard' ? v : 'normal'; } catch { return 'normal'; } };
 
 export function ArenaApp() {
   const [level, pickLevel] = useState<Level>(savedLevel);
   const setLevel = (v: Level) => { pickLevel(v); try { localStorage.setItem(LEVEL_KEY, v); } catch { /* 이번만 */ } };
+  const [map, pickMap] = useState<MapId>(savedMap);
+  const setMap = (v: MapId) => { pickMap(v); try { localStorage.setItem(MAP_KEY, v); } catch { /* 이번만 */ } };
   const [hero, setHero] = useState<HeroKey>('velo');
   const [round, setRound] = useState(0);
   const [playing, setPlaying] = useState<false | 'real' | 'drill'>(false);
   // 사파리는 터치 듣는 곳이 있어야 손가락으로 누른 단추에 눌림 모양(:active)을 보여 준다
   useEffect(() => { const f = () => {}; document.addEventListener('touchstart', f, { passive: true }); return () => document.removeEventListener('touchstart', f); }, []);
   return playing
-    ? <Match key={round} hero={hero} level={level} practice={playing === 'drill'} onAgain={() => setRound((n) => n + 1)} onLeave={() => setPlaying(false)} />
-    : <Pick hero={hero} setHero={setHero} level={level} setLevel={setLevel} onStart={(m) => { sfx.ui('confirm'); setPlaying(m); }} />;
+    ? <Match key={round} hero={hero} level={level} map={map} practice={playing === 'drill'} onAgain={() => setRound((n) => n + 1)} onLeave={() => setPlaying(false)} />
+    : <Pick hero={hero} setHero={setHero} level={level} setLevel={setLevel} map={map} setMap={setMap} onStart={(m) => { sfx.ui('confirm'); setPlaying(m); }} />;
 }
 
 /** 병과 문양 */
@@ -103,7 +110,7 @@ const Mark = ({ k, size = 20 }: { k: ClassKey; size?: number }) => <svg classNam
 
 /* ───────────── 영웅 고르기 ───────────── */
 
-function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setHero: (k: HeroKey) => void; level: Level; setLevel: (l: Level) => void; onStart: (mode: 'real' | 'drill') => void }) {
+function Pick({ hero, setHero, level, setLevel, map, setMap, onStart }: { map: MapId; setMap: (m: MapId) => void; hero: HeroKey; setHero: (k: HeroKey) => void; level: Level; setLevel: (l: Level) => void; onStart: (mode: 'real' | 'drill') => void }) {
   const h = HEROES[hero], pc = usePc();
   const stage = useRef<Showcase | null>(null);
   const [logs, setLogs] = useState(readArenaLogs);
@@ -120,8 +127,8 @@ function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setH
     <main className="ar-pick">
       <header>
         <h1>포르타 아스트라: 아레나 <button className="ar-ver" onClick={() => { sfx.ui('open'); setNews(true); }}>{ARENA_VERSION} 업데이트 기록</button><button className="ar-ver" onClick={() => { sfx.ui('open'); setSnd(true); }}>설정</button></h1>
-        <p>3대3으로 길 하나를 두고 겨룹니다. 포탑 셋을 차례로 부수고 적의 본진 나이트폴을 무너뜨리면 이깁니다.</p>
-        <p className="ar-map"><b>{ARENA_MISSION.name}</b> {ARENA_MISSION.briefing}</p>
+        <p>3대3으로 겨룹니다. {GOAL[map]}</p>
+        <p className="ar-map"><b>{MAPS[map].mission.name}</b> {MAPS[map].mission.briefing}</p>
       </header>
       <div className="ar-pick-body">
         <div className="ar-roster">
@@ -150,6 +157,7 @@ function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setH
             ))}
           </ul>
           </div>
+          <div className="ar-level ar-maps" role="radiogroup" aria-label="전장">{MAP_IDS.map((m) => <button key={m} role="radio" aria-checked={m === map} className={m === map ? 'on' : ''} onClick={() => { sfx.ui('select'); setMap(m); }}>{MAPS[m].mission.name}</button>)}</div>
           <div className="ar-level" role="radiogroup" aria-label="난이도">{(Object.keys(LEVELS) as Level[]).map((l) => <button key={l} role="radio" aria-checked={l === level} className={l === level ? 'on' : ''} onClick={() => { sfx.ui('select'); setLevel(l); }}>{LEVELS[l].name}</button>)}<span>{LEVELS[level].note}</span></div>
           <button className="ar-log" disabled={!all.n} onClick={() => { sfx.ui('open'); setList(true); }}>{all.n ? `전적 ${all.n}판 ${all.w}승${one ? `, ${h.name} ${one.n}판 ${one.w}승` : ''}` : '아직 전적이 없습니다'}</button>
           <div className="ar-go"><button className="ar-start" onClick={() => onStart('real')}>{josa(h.name, '으로/로')} 시작</button><button className="ar-train" onClick={() => onStart('drill')}>연습 판</button></div>
@@ -161,7 +169,7 @@ function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setH
           <h2>전적</h2>
           <div className="ar-scroll"><table>
             <thead><tr><th>영웅</th><th>난이도</th><th>결과</th><th>처치 / 쓰러짐 / 도움</th><th>레벨</th><th>시간</th><th>날짜</th></tr></thead>
-            <tbody>{logs.map((l) => <tr key={l.at + l.c}><td><div className="ar-who"><img src={face(l.c)} alt="" /><span>{HEROES[l.c as HeroKey]?.name ?? l.c}</span></div></td><td>{LEVELS[l.g ?? 'normal'].name}</td><td className={l.w ? 'win' : 'lose'}>{l.w ? '승리' : '패배'}</td><td>{l.k} / {l.d} / {l.s}</td><td>{l.l}</td><td>{clock(l.t)}</td><td>{new Date(l.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}</td></tr>)}</tbody>
+            <tbody>{logs.map((l) => <tr key={l.at + l.c}><td><div className="ar-who"><img src={face(l.c)} alt="" /><span>{HEROES[l.c as HeroKey]?.name ?? l.c}</span></div></td><td>{LEVELS[l.g ?? 'normal'].name}<small>{mapName(l.m)}</small></td><td className={l.w ? 'win' : 'lose'}>{l.w ? '승리' : '패배'}</td><td>{l.k} / {l.d} / {l.s}</td><td>{l.l}</td><td>{clock(l.t)}</td><td>{new Date(l.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}</td></tr>)}</tbody>
           </table></div>
           <div className="ar-row"><button className="ar-btn main" onClick={() => setList(false)}>닫기</button></div>
         </div></div>
@@ -202,7 +210,7 @@ function Podium({ hero, stage }: { hero: HeroKey; stage: { current: Showcase | n
 
 /* ───────────── 한 판 ───────────── */
 
-function Match({ hero, level, practice, onAgain, onLeave }: { hero: HeroKey; level: Level; practice: boolean; onAgain: () => void; onLeave: () => void }) {
+function Match({ hero, level, map, practice, onAgain, onLeave }: { map: MapId; hero: HeroKey; level: Level; practice: boolean; onAgain: () => void; onLeave: () => void }) {
   const cv = useRef<HTMLCanvasElement>(null);
   const [view, setView] = useState<ArenaView | null>(null);
   const [stage, setStage] = useState<'load' | 'play' | 'nogl' | 'fail'>('load');
@@ -215,7 +223,7 @@ function Match({ hero, level, practice, onAgain, onLeave }: { hero: HeroKey; lev
     if (!canUse3D()) { setStage('nogl'); return; }
     let live = true;
     const q = new URLSearchParams(location.search);
-    const v = new ArenaView(createArena({ hero, seed: Math.floor(Math.random() * 1e9), auto: q.has('auto'), level, practice }), cv.current!);
+    const v = new ArenaView(createArena({ hero, seed: Math.floor(Math.random() * 1e9), auto: q.has('auto'), level, practice, map }), cv.current!);
     if (q.has('debug')) Object.assign(window, { __arena: v });
     setTeam(v.a.heroes.map((h) => ({ k: h.def.key, foe: h.side !== 'player', me: h.me })));
     v.onLost = () => setStage('fail');
@@ -227,7 +235,7 @@ function Match({ hero, level, practice, onAgain, onLeave }: { hero: HeroKey; lev
     const hide = () => { if (document.hidden && !v.a.winner) { v.paused = true; setMenu(true); } };
     document.addEventListener('visibilitychange', hide);
     return () => { live = false; off(); ro.disconnect(); document.removeEventListener('visibilitychange', hide); v.stop(); sfx.stopMusic(); };
-  }, [hero, level, practice]);
+  }, [hero, level, practice, map]);
 
   const [shop, setShop] = useState(false);
   const pause = useCallback((on: boolean) => { if (view) view.paused = on; setMenu(on); sfx.ui(on ? 'open' : 'back'); }, [view]);
@@ -236,9 +244,9 @@ function Match({ hero, level, practice, onAgain, onLeave }: { hero: HeroKey; lev
   usePcPlay(view, { shop: flip, shopOpen: shop, pause, menu, home });
 
   return (
-    <div className={`ar-match${pc ? ' pc' : ''}${guide?.now?.spot && !shop && !menu ? ` g-${guide.now.spot}` : ''}`}>
+    <div className={`ar-match${pc ? ' pc' : ''}${guide?.now?.spot && !shop && !menu ? ` g-${guide.now.spot}` : ''}`} style={vars({ '--mini-h': `calc(var(--mini-w) * ${MAPS[practice ? 'horizon' : map].h / MAP_W})` })}>
       <canvas ref={cv} className="ar-top" />
-      {stage === 'load' && <Cover hero={hero} team={team} practice={practice} pc={pc} />}
+      {stage === 'load' && <Cover map={practice ? 'horizon' : map} hero={hero} team={team} practice={practice} pc={pc} />}
       {(stage === 'nogl' || stage === 'fail') && (
         <div className="ar-cover plain"><div><h1>{stage === 'nogl' ? '이 기기에서는 입체 화면을 쓸 수 없습니다' : '전장을 그리다가 멈췄습니다'}</h1>
           <p>{stage === 'nogl' ? '사파리나 크롬을 최신 판으로 올린 뒤 다시 열어 주세요.' : '다시 시작하면 대개 풀립니다. 되풀이되면 어떤 상황이었는지 알려 주세요.'}</p>
@@ -269,7 +277,7 @@ function Match({ hero, level, practice, onAgain, onLeave }: { hero: HeroKey; lev
 }
 
 /** 불러오는 동안: 이번 판의 여섯 영웅, 이기는 법, 조작 요령 */
-function Cover({ hero, team, practice, pc }: { hero: HeroKey; team: Array<{ k: HeroKey; foe: boolean; me: boolean }>; practice: boolean; pc: boolean }) {
+function Cover({ map, hero, team, practice, pc }: { map: MapId; hero: HeroKey; team: Array<{ k: HeroKey; foe: boolean; me: boolean }>; practice: boolean; pc: boolean }) {
   const tips = pc
     ? ['오른쪽 클릭이나 화살표로 걷고, 왼쪽 클릭이나 스페이스로 공격합니다.', `스킬은 Q, W, E, 궁극기는 R입니다. ${aimNote(mouseAim())}`, '귀환은 B, 상점은 P, 잠시 멈춤은 Esc입니다.']
     : ['화면 왼쪽을 끌면 걷고, 오른쪽 큰 단추로 공격합니다.', '스킬은 짧게 누르면 알아서 노리고, 누른 채 끌면 직접 겨눕니다.', '스킬이나 내 정보 칸의 병과 힘 이름을 꾹 누르면 설명이 나오고, 작은 지도를 누르면 그곳을 봅니다.'];
@@ -278,11 +286,11 @@ function Cover({ hero, team, practice, pc }: { hero: HeroKey; team: Array<{ k: H
     <div className="ar-cover" style={vars({ '--hero': HEROES[hero].color })}>
       <img src={face(hero)} alt="" />
       <section>
-        <p className="ar-goal">{practice ? '연습 판입니다. 허수아비를 상대로 스킬과 아이템을 마음껏 시험해 보세요.' : '포탑 셋을 차례로 부수고 적의 본진 나이트폴을 무너뜨리면 이깁니다.'}</p>
+        <p className="ar-goal">{practice ? '연습 판입니다. 허수아비를 상대로 스킬과 아이템을 마음껏 시험해 보세요.' : GOAL[map]}</p>
         {team.length > 0 && <ul className="ar-sides">{side(false)}{side(true)}</ul>}
         <ol>{tips.map((t) => <li key={t}>{t}</li>)}</ol>
       </section>
-      <div><h1>{HEROES[hero].name}</h1><p>{ARENA_MISSION.name} 불러오는 중</p><i /></div>
+      <div><h1>{HEROES[hero].name}</h1><p>{MAPS[map].mission.name} 불러오는 중</p><i /></div>
     </div>
   );
 }
@@ -417,13 +425,14 @@ function TopBar({ a, onMenu }: { a: ArenaState; onMenu: () => void }) {
 function Mini({ a, view }: { a: ArenaState; view: ArenaView }) {
   // 누르고 있는 동안 그 자리를 본다
   const look = (e: PE<HTMLCanvasElement>) => { const r = e.currentTarget.getBoundingClientRect(); view.glance = { x: (e.clientX - r.left) / r.width * MAP_W, y: (e.clientY - r.top) / r.height * MAP_H }; };
-  const ref = useRef<HTMLCanvasElement>(null), W = 210, H = 52; // 그리는 자리의 기준 크기. 실제 크기는 화면 너비를 따라 커진다 (arena.css --mini-w)
+  const ref = useRef<HTMLCanvasElement>(null), W = 210, H = W * MAP_H / MAP_W; // 그리는 자리의 기준 크기. 실제 크기는 화면 너비를 따라 커진다 (arena.css --mini-w)
   useEffect(() => {
     const c = ref.current, g = c?.getContext('2d'); if (!c || !g) return;
     const d = 2 * (c.clientWidth || W) / W, cw = Math.round(W * d), ch = Math.round(H * d); if (c.width !== cw) { c.width = cw; c.height = ch; }
     g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
     const x = (v: number) => v / MAP_W * W, y = (v: number) => v / MAP_H * H;
-    g.fillStyle = 'rgba(214,208,192,0.13)'; g.fillRect(x(250), y(500) - 7, x(MAP_W - 500), 14);
+    g.strokeStyle = 'rgba(214,208,192,0.16)'; g.lineWidth = 12; g.lineJoin = 'round'; g.beginPath();
+    MAP.roads.forEach((_, r) => { for (let q = 250; q <= MAP_W - 250; q += 50) { const v = y(laneY(r, q)); if (q === 250) g.moveTo(x(q), v); else g.lineTo(x(q), v); } }); g.stroke();
     for (const q of BUSHES) { g.fillStyle = 'rgba(120,170,80,0.4)'; g.beginPath(); g.ellipse(x(q.x), y(q.y), x(q.rx), y(q.ry), 0, 0, 7); g.fill(); }
     g.imageSmoothingEnabled = true; g.drawImage(view.fog.mini, 0, 0, W, H);
     CAMPS.forEach((q, i) => { if (a.camps[i].left <= 0) return; g.fillStyle = '#e6c15a'; g.beginPath(); g.arc(x(q.pos.x), y(q.pos.y), q.kind === 'giant' ? 4.5 : 2.8, 0, 7); g.fill(); });
