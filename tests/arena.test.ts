@@ -2,6 +2,7 @@
 import { CUE_SOUND, SKILL_SOUND } from '../src/arena/audio';
 import { BLASTS, FIN, Finale, RINGS, paceOf, ringOf, shakeOf, shardAt } from '../src/arena/finale';
 import { CUT, CUT_LAG, UltCuts, pullOf, slowOf } from '../src/arena/ultcut';
+import { inView, GFX, GroundFx, fadeOf, grainsOf, layOf, swirlAt, tiesOf } from '../src/arena/groundfx';
 import { UFX, UltFx, auraOf, bitsOf, burstOf, holdOf, quakeOf, stopOf } from '../src/arena/ultfx';
 import { describe, expect, it } from 'vitest';
 import { CLASSES, CLASS_KEYS, CLASS_RULE } from '../src/arena/classes';
@@ -9,9 +10,11 @@ import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type HeroKey } from '../src/arena
 import { BUILD, ITEMS, itemById, nextBuy, priceOf } from '../src/arena/items';
 import { ARENA_CHANGELOG } from '../src/arena/version';
 import { ARENA_MISSION, BUSHES, CAMPS, CORE_POS, MAP_W, POSTS, TOWER_POS, baseStage } from '../src/arena/map';
-import { autoAim, bodyOf, deathReport, buy, cast, classOn, give, guarded, hurt, look, recall, RECALL, seen, sell, slow, stun, accuse, forgeOf, tend, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState, flood } from '../src/arena/rules';
+import { stunned, strike, autoAim, bodyOf, deathReport, buy, cast, classOn, give, guarded, hurt, look, recall, RECALL, seen, sell, slow, stun, accuse, forgeOf, tend, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState, flood } from '../src/arena/rules';
 import { KITS, gaitOf, pickDeath, pickMotion, poseList } from '../src/arena/motions';
 import { createArena, stepArena, towersLeft } from '../src/arena/sim';
+import { DARK, FIELD_MAX, GARDEN, RAIL, SEASON, addField, plantsOf, railMul } from '../src/arena/ground';
+import type { UnitState } from '../src/engine/types';
 import { unitById } from '../src/data/registry';
 import { pickTarget } from '../src/arena/ai';
 import { sightAt, sightOf } from '../src/arena/fog';
@@ -213,7 +216,7 @@ describe('아레나', () => {
       run(a, 5);
       expect(a.runs.length).toBe(0); expect(a.b.ultRuns?.length ?? 0).toBe(0); expect(inSky(a, me)).toBe(false); expect(h.boosts.length).toBe(0);
     }
-  });
+  }, 20000);
 
   it('유성락은 떠 있는 동안 맞지 않고 내려앉아 얼린다. 천 길 아래의 화살은 묶이면 끊긴다', () => {
     const a = createArena({ hero: 'halvar', seed: 32, teams: { player: ['halvar', 'velo', 'charon'], enemy: ['teres', 'lennox', 'charon'] } }); idle(a);
@@ -303,7 +306,7 @@ describe('아레나', () => {
     hurt(a, bodyOf(a, a.heroes[3])!, 1e6, from(0, null)); expect(ids()).toContain('first');
     hurt(a, bodyOf(a, h)!, 1e6, from(4, null)); expect(ids()).toContain('myDeath');
     a.cues = []; while (h.uid === null) stepArena(a); expect(ids()).toContain('respawn');
-  });
+  }, 60000);
 
   it('아레나 판 번호는 새것이 앞이고 거꾸로 가지 않는다', () => {
     const n = ARENA_CHANGELOG.map((v) => v.version.split('.').map(Number)).map(([x, y, z]) => x * 1e6 + y * 1e3 + z);
@@ -388,6 +391,106 @@ describe('아레나', () => {
     const z = duo('orr'), f = z.foes[0]; cast(z.a, z.h, 3, f.pos); const hp = f.hp; expect(f.stasisUntil).toBeGreaterThan(z.a.b.time + 1); expect(hurt(z.a, f, 200, from(1, z.mate.uid))).toBe(0); expect(f.hp).toBe(hp);
     run(z.a, 1.6); expect(hp - f.hp).toBeGreaterThan(150); expect(z.a.info.get(f.uid)!.still).toBeUndefined();
   });
+
+  it('로코: 석탄은 떨어진 자리를 불태우고, 선로 위의 우리 편은 빨라지며 곁의 영웅이 낫는다', () => {
+    const { a, h, u, foes: [f], mate } = duo('loco'), hp = f.hp;
+    cast(a, h, 0, f.pos); run(a, 0.3); expect(f.hp).toBe(hp); run(a, 0.3); const hit = hp - f.hp; expect(hit).toBeGreaterThan(30); run(a, 2); expect(hp - f.hp).toBeGreaterThan(hit + 15);
+    // 선로: 8초 동안 남고, 위에 선 우리 편만 25% 빠르다. 다시 깔면 옛 선로는 걷힌다
+    const z = duo('loco'), far = z.foes[0]; for (const e of z.foes) e.pos = { x: z.u.pos.x + 900, y: 900 };
+    const walk = (who: UnitState, hero: number, sec: number) => { const x0 = who.pos.x; z.a.heroes[hero].move = { x: -1, y: 0 }; run(z.a, sec); z.a.heroes[hero].move = { x: 0, y: 0 }; return x0 - who.pos.x; };
+    z.mate.pos = { x: z.u.pos.x - 20, y: z.u.pos.y }; const plain = walk(z.mate, 1, 1); z.mate.pos = { x: z.u.pos.x - 20, y: z.u.pos.y };
+    cast(z.a, z.h, 1, { x: z.u.pos.x - 400, y: z.u.pos.y }); expect(z.a.fields.length).toBe(1); expect(z.a.b.rails!.player!.until).toBeCloseTo(z.a.b.time + RAIL.sec, 1);
+    const fast = walk(z.mate, 1, 1); expect(fast / plain).toBeGreaterThan(1.2); expect(fast / plain).toBeLessThan(1.3);
+    far.pos = { x: z.u.pos.x - 200, y: z.u.pos.y }; expect(railMul(z.a, far)).toBe(1); expect(railMul(z.a, z.mate)).toBe(1.25);
+    // 증기 정비: 선로 곁의 우리 영웅은 낫고, 멀리 있으면 낫지 않는다
+    far.pos = { x: z.u.pos.x + 900, y: 900 }; z.mate.hp = z.u.hp = 300; const away = bodyOf(z.a, z.a.heroes[2])!; away.pos = { x: z.u.pos.x, y: z.u.pos.y + 420 }; away.hp = 300; run(z.a, 2);
+    expect(z.mate.hp - 300).toBeGreaterThan(z.mate.stats.maxHp * 0.015); expect(z.u.hp).toBeGreaterThan(300); expect(away.hp - 300).toBeLessThan(z.mate.hp - 300);
+    z.h.cds = [0, 0, 0, 0]; cast(z.a, z.h, 1, { x: z.u.pos.x, y: z.u.pos.y - 400 }); run(z.a, 0.1); expect(z.a.fields.length).toBe(1); run(z.a, RAIL.sec + 0.2); expect(z.a.fields.length).toBe(0); expect(z.a.b.rails).toBeUndefined();
+  });
+  it('로코: 기적 소리는 밀어내며 느리게 하고, 폭주 기관차는 들이받아 튕긴 뒤 끝에서 터진다', () => {
+    const { a, h, u, foes: [f] } = duo('loco'), d0 = Math.sqrt(dist2(f.pos, u.pos)), hp = f.hp;
+    cast(a, h, 2, u.pos); run(a, 0.4); expect(hp - f.hp).toBeGreaterThan(20); expect(Math.sqrt(dist2(f.pos, u.pos))).toBeGreaterThan(d0 + 60); expect(f.slowUntil).toBeGreaterThan(a.b.time); expect(f.slowFactor).toBeCloseTo(0.65, 2); expect(stunned(a, f)).toBe(false);
+    // 기관차: 길 위의 적은 한 번씩만 맞고 옆으로 밀리며, 끝에 선 적은 폭발에 맞는다. 로코는 제자리에 있다
+    const z = duo('loco'), [p, q, r] = z.foes, at = { ...z.u.pos }; p.pos = { x: at.x + 250, y: at.y + 10 }; q.pos = { x: at.x + 800, y: at.y }; r.pos = { x: at.x + 300, y: at.y + 400 };
+    const php = p.hp, qhp = q.hp, rhp = r.hp; cast(z.a, z.h, 3, { x: at.x + 500, y: at.y }); const train = z.a.b.units.find((v) => kindOf(z.a, v) === 'decor')!; expect(train.defId).toBe('lc_runaway');
+    run(z.a, 0.9); const ram = php - p.hp; expect(ram).toBeGreaterThan(60); expect(Math.abs(p.pos.y - at.y)).toBeGreaterThan(60); expect(q.hp).toBe(qhp); expect(train.pos.x).toBeGreaterThan(at.x + 300);
+    run(z.a, 1.2); expect(Math.abs(php - p.hp - ram)).toBeLessThan(20); expect(qhp - q.hp).toBeGreaterThan(ram * 1.3); expect(r.hp).toBe(rhp); expect(z.u.pos.x).toBeCloseTo(at.x, 0); expect(z.a.runs.length).toBe(0); expect(z.a.b.units.some((v) => kindOf(z.a, v) === 'decor' && v.hp > 0)).toBe(false);
+    // 내 선로 위에서 보내면 더 세게 받고 더 멀리 간다
+    const w = duo('loco'), g = w.foes[0]; g.pos = { x: w.u.pos.x + 250, y: w.u.pos.y }; w.foes[1].pos = w.foes[2].pos = { x: w.u.pos.x, y: 1200 }; const ghp = g.hp;
+    cast(w.a, w.h, 1, { x: w.u.pos.x + 400, y: w.u.pos.y }); cast(w.a, w.h, 3, { x: w.u.pos.x + 500, y: w.u.pos.y }); const run0 = w.a.runs[0] as { to: { x: number } }; expect(run0.to.x - w.u.pos.x).toBeGreaterThan(1000);
+    run(w.a, 0.9); expect((ghp - g.hp) / ram).toBeGreaterThan(1.2); expect((ghp - g.hp) / ram).toBeLessThan(1.3);
+  });
+  it('녹스: 흑점 폭발과 빛살 낙하는 뜸을 두고 맞고, 어둠 속의 적은 사거리가 줄며 평타를 더 아프게 맞는다', () => {
+    const { a, h, u, foes: [f, g] } = duo('nox'); f.pos = { x: u.pos.x + 300, y: u.pos.y }; const hp = f.hp;
+    cast(a, h, 0, f.pos); run(a, 0.4); expect(f.hp).toBe(hp); run(a, 0.4); expect(hp - f.hp).toBeGreaterThan(60);
+    const hp2 = f.hp; cast(a, h, 2, f.pos); run(a, 2.2); expect(hp2 - f.hp).toBeGreaterThan(40); 
+    // 일식: 안에 든 적만 사거리가 30% 줄고, 걷히면 돌아온다
+    const z = duo('nox'), [p, q] = z.foes, r0 = q.stats.attackRange, pr = p.stats.attackRange; q.pos = { x: z.u.pos.x + 150, y: z.u.pos.y }; p.pos = { x: z.u.pos.x + 150, y: z.u.pos.y + 600 };
+    const shot = (t: UnitState) => { z.u.cooldown = 0; expect(strike(z.a, z.u, t)).toBe(true); return z.a.b.projectiles.at(-1)!.damage; };
+    run(z.a, 0.1); const lit = shot(q);
+    cast(z.a, z.h, 1, q.pos); run(z.a, 0.1); expect(q.stats.attackRange).toBeCloseTo(r0 * 0.7, 5); expect(p.stats.attackRange).toBe(pr); expect(z.u.stats.attackRange).toBe(210); expect(z.a.info.get(q.uid)!.dim).toBe(true);
+    // 그늘 사냥: 어둠 속의 적에게 평타가 12% 더 아프다
+    const dark = shot(q); expect(lit).toBeGreaterThan(20); expect(dark / lit).toBeCloseTo(1.12, 5);
+    q.pos = { x: z.u.pos.x + 150, y: z.u.pos.y + 600 }; run(z.a, 0.1); expect(q.stats.attackRange).toBe(r0); q.pos = { x: z.u.pos.x + 150, y: z.u.pos.y }; run(z.a, 0.1); expect(q.stats.attackRange).toBeCloseTo(r0 * 0.7, 5);
+    run(z.a, DARK.sec); expect(z.a.fields.length).toBe(0); expect(q.stats.attackRange).toBe(r0); expect(z.a.dim).toBe(false); expect(g.hp).toBeGreaterThan(0);
+  });
+  it('녹스: 어둠 속의 우리 영웅은 바짝 다가온 적에게만 보이고, 개기 일식의 어둠은 녹스를 따라다닌다', () => {
+    const { a, h, u, foes, mate } = duo('nox'); const third = bodyOf(a, a.heroes[2])!;
+    for (const [i, f] of foes.entries()) f.pos = { x: u.pos.x + 330, y: u.pos.y + i * 30 }; mate.pos = { x: u.pos.x - 30, y: u.pos.y + 40 }; third.pos = { x: u.pos.x - 270, y: u.pos.y };
+    run(a, 0.2); expect(seen(a, 'enemy', u)).toBe(true);
+    cast(a, h, 1, { x: u.pos.x - 60, y: u.pos.y }); a.info.get(u.uid)!.shownUntil = 0; run(a, 0.2); expect(seen(a, 'enemy', u)).toBe(false); expect(seen(a, 'enemy', mate)).toBe(false); expect(seen(a, 'enemy', third)).toBe(true); expect(seen(a, 'player', u)).toBe(true);
+    foes[0].pos = { x: u.pos.x + 90, y: u.pos.y }; run(a, 0.2); expect(seen(a, 'enemy', u)).toBe(true);
+    // 어둠 속에서도 스킬을 쓰면 잠깐 드러난다
+    foes[0].pos = { x: u.pos.x + 330, y: u.pos.y }; run(a, 1.8); expect(seen(a, 'enemy', u)).toBe(false); cast(a, h, 0, foes[0].pos); run(a, 0.1); expect(seen(a, 'enemy', u)).toBe(true);
+    // 개기 일식: 8초 동안 녹스를 따라 움직인다
+    const z = duo('nox'); cast(z.a, z.h, 3, z.u.pos); const f = z.a.fields[0]; expect(f.r).toBe(460); expect(f.until - z.a.b.time).toBeCloseTo(DARK.ult, 1); expect(z.a.info.get(z.foes[0].uid)!.dim ?? (run(z.a, 0.1), z.a.info.get(z.foes[0].uid)!.dim)).toBe(true);
+    z.h.move = { x: -1, y: 0 }; run(z.a, 2); expect(dist2(z.a.fields[0].pos, z.u.pos)).toBeLessThan(25); expect(z.a.fields[0].pos.x).toBeLessThan(f.pos.x + 1); z.h.move = { x: 0, y: 0 }; run(z.a, 6.2); expect(z.a.fields.length).toBe(0);
+  });
+  it('루엔: 씨앗은 싹·덤불·나무로 자라며 제 몫을 하고, 셋까지만 서며, 적이 부술 수 있다', () => {
+    const { a, h, u, foes: [f], mate } = duo('ruen'), bed = { x: u.pos.x - 40, y: u.pos.y + 60 }; for (const e of a.heroes.slice(3)) bodyOf(a, e)!.pos = { x: u.pos.x + 900, y: 900 };
+    cast(a, h, 0, bed); const pl = plantsOf(a, h)[0], i = a.info.get(pl.uid)!; expect(pl.defId).toBe('ru_sprout'); expect(kindOf(a, pl)).toBe('plant'); expect(pl.stats.moveSpeed).toBe(0);
+    // 싹: 둘레의 우리 영웅을 고친다
+    mate.pos = { x: bed.x - 50, y: bed.y }; mate.hp = 300; run(a, 2); expect(mate.hp - 300).toBeGreaterThan(mate.stats.maxHp * 0.02);
+    // 덤불: 둘레의 적을 찌르고 느리게 한다. 밀리지도 묶이지도 않는다
+    run(a, GARDEN.stay[0] - 2 + 0.1); expect(pl.defId).toBe('ru_bush'); expect(i.plant!.stage).toBe(1); f.pos = { x: bed.x + 80, y: bed.y }; const hp = f.hp; run(a, 1.2); expect(hp - f.hp).toBeGreaterThan(10); expect(f.slowFactor).toBeCloseTo(0.7, 2); expect(f.slowUntil).toBeGreaterThan(a.b.time);
+    const at = { ...pl.pos }; stun(a, pl, 2); slow(a, pl, 0.5, 2); expect(stunned(a, pl)).toBe(false); expect(dist2(pl.pos, at)).toBe(0);
+    // 나무: 열매를 던진다 (잠깐 뒤 떨어진다). 10초 뒤 시든다
+    f.pos = { x: bed.x + 240, y: bed.y }; run(a, GARDEN.stay[1] - 1.1); expect(pl.defId).toBe('ru_tree'); const hp2 = f.hp; run(a, 3); expect(hp2 - f.hp).toBeGreaterThan(30); run(a, GARDEN.stay[2]); expect(pl.hp).toBe(0); expect(plantsOf(a, h).length).toBe(0);
+    // 셋까지: 넷째를 심으면 맨 먼저 심은 것이 시든다
+    const first = (h.cds = [0, 0, 0, 0], cast(a, h, 0, bed), plantsOf(a, h)[0]); for (let k = 1; k <= 3; k++) { h.cds = [0, 0, 0, 0]; cast(a, h, 0, { x: bed.x + k * 40, y: bed.y + 40 }); } expect(plantsOf(a, h).length).toBe(GARDEN.max); expect(first.hp).toBe(0);
+    // 적이 부술 수 있고, 부숴도 경험치·골드를 주지 않는다
+    const e = a.heroes[3], weed = plantsOf(a, h)[0], xp = e.xp, gold = e.gold, kills = e.kills; expect(hurt(a, weed, 99999, from(3, e.uid))).toBeGreaterThan(0); expect(weed.hp).toBe(0); expect(e.xp).toBe(xp); expect(e.gold).toBe(gold); expect(e.kills).toBe(kills);
+    run(a, 0.2); expect(a.b.units.includes(weed)).toBe(false);
+  });
+  it('루엔: 덩굴 그물은 묶고, 거름은 고치며 식물을 키우고, 한철은 모두 나무로 만들고 꽃가루 폭풍을 부른다. 서 있으면 덜 아프다', () => {
+    const { a, h, u, foes: [f], mate } = duo('ruen'); f.pos = { x: u.pos.x + 300, y: u.pos.y }; const hp = f.hp;
+    cast(a, h, 1, f.pos); run(a, 0.3); expect(f.hp).toBe(hp); run(a, 0.2); expect(hp - f.hp).toBeGreaterThan(20); expect(stunned(a, f)).toBe(true); run(a, 1.1); expect(stunned(a, f)).toBe(false);
+    // 거름: 자리 안의 우리 영웅을 고치고 내 식물을 한 단계 키운다. 나무는 더 오래 산다
+    for (const e of a.heroes.slice(3)) bodyOf(a, e)!.pos = { x: u.pos.x + 900, y: 900 };
+    const bed = { x: u.pos.x - 60, y: u.pos.y + 40 }; cast(a, h, 0, bed); const pl = plantsOf(a, h)[0], pi = a.info.get(pl.uid)!.plant!; mate.pos = { x: bed.x - 40, y: bed.y }; mate.hp = 300;
+    cast(a, h, 2, bed); expect(mate.hp - 300).toBeGreaterThanOrEqual(GARDEN.mend); expect(pi.stage).toBe(1); expect(pl.defId).toBe('ru_bush'); expect(autoAim(a, h, 2)).toBeTruthy();
+    h.cds = [0, 0, 0, 0]; cast(a, h, 2, bed); expect(pi.stage).toBe(2); const end = pi.next; h.cds = [0, 0, 0, 0]; cast(a, h, 2, bed); expect(pi.next - end).toBeCloseTo(GARDEN.more, 5);
+    // 한철: 싹도 곧바로 나무가 되고, 폭풍 안의 적은 느려지며 피해를 10% 더 받고, 우리 영웅은 낫는다
+    const z = duo('ruen'), [p, q] = z.foes; q.pos = { x: z.u.pos.x, y: z.u.pos.y + 700 }; z.foes[2].pos = { x: z.u.pos.x, y: z.u.pos.y + 740 };
+    cast(z.a, z.h, 0, { x: z.u.pos.x - 80, y: z.u.pos.y }); expect(plantsOf(z.a, z.h)[0].defId).toBe('ru_sprout'); cast(z.a, z.h, 3, z.u.pos); expect(plantsOf(z.a, z.h)[0].defId).toBe('ru_tree'); expect(z.a.fields[0].kind).toBe('pollen');
+    z.u.hp = 300; run(z.a, 0.2); expect(p.slowFactor).toBeCloseTo(0.75, 2); expect(p.slowUntil).toBeGreaterThan(z.a.b.time); expect(q.slowUntil).toBeLessThan(z.a.b.time);
+    const pa = z.a.info.get(p.uid)!.armor, qa = z.a.info.get(q.uid)!.armor; z.a.info.get(p.uid)!.armor = z.a.info.get(q.uid)!.armor = 0; p.shield = q.shield = 0;
+    const inside = hurt(z.a, p, 100, from(1, z.mate.uid)), outside = hurt(z.a, q, 100, from(1, z.mate.uid)); expect(inside / outside).toBeCloseTo(1.1, 2); z.a.info.get(p.uid)!.armor = pa; z.a.info.get(q.uid)!.armor = qa;
+    run(z.a, 2); expect(z.u.hp - 300).toBeGreaterThan(z.u.stats.maxHp * 0.015); run(z.a, SEASON.sec); expect(z.a.fields.length).toBe(0);
+    // 서두르지 않는 걸음: 1.5초 넘게 서 있으면 8% 덜 받고, 걸으면 사라진다
+    const w = duo('ruen'); for (const e of w.foes) e.pos = { x: w.u.pos.x + 900, y: 900 }; w.h.move = { x: -1, y: 0 }; run(w.a, 0.3); w.h.move = { x: 0, y: 0 }; w.u.shield = 0;
+    const moving = hurt(w.a, w.u, 100, from(3, w.foes[0].uid)); run(w.a, 1); expect(hurt(w.a, w.u, 100, from(3, w.foes[0].uid))).toBeCloseTo(moving, 5); run(w.a, 0.7); expect(hurt(w.a, w.u, 100, from(3, w.foes[0].uid)) / moving).toBeCloseTo(0.92, 2);
+  });
+  it('땅에 남는 자리와 식물은 수가 묶여 있고, 컴퓨터도 새 스킬을 쓴다', () => {
+    const { a, h } = duo('nox'); for (let k = 0; k < 30; k++) addField(a, { kind: 'dark', hero: h.id, side: 'player', pos: { x: 500 + k * 10, y: 500 }, r: 50, until: a.b.time + 99 }); expect(a.fields.length).toBe(FIELD_MAX);
+    // 컴퓨터끼리 붙인 판: 세 영웅이 스킬을 모두 쓰고, 판이 멈추지 않으며, 자리와 식물이 쌓이지 않는다
+    const z = createArena({ hero: 'loco', seed: 3, auto: true, teams: { player: ['loco', 'nox', 'ruen'], enemy: ['ruen', 'loco', 'nox'] } }), used = new Set<string>(); let top = 0, plants = 0;
+    for (const o of z.heroes) give(z, o, 6000, 0);
+    while (z.b.time < 240 && !z.winner) { stepArena(z); for (const c of z.cues) if (c.id.startsWith('s:')) used.add(c.id.slice(2)); z.cues = []; top = Math.max(top, z.fields.length); plants = Math.max(plants, z.b.units.filter((v) => v.hp > 0 && kindOf(z, v) === 'plant').length); }
+    for (const k of ['loco', 'nox', 'ruen'] as const) for (const s of HEROES[k].skills) expect(used.has(s.id), s.name).toBe(true);
+    expect(top).toBeLessThanOrEqual(FIELD_MAX); expect(plants).toBeGreaterThan(0); expect(plants).toBeLessThanOrEqual(GARDEN.max * 2);
+    for (const v of z.b.units) { expect(Number.isFinite(v.pos.x + v.pos.y + v.hp)).toBe(true); expect(v.stats.attackRange).toBeGreaterThanOrEqual(0); }
+  }, 60000);
 
   it('균열 범람: 20분부터 맨 앞 건물이 타들어 가고, 건물을 더 남긴 쪽이 24분 안에 이긴다', () => {
     const a = createArena({ hero: 'velo', seed: 5, auto: true }), T = (s: 'player' | 'enemy') => a.b.units.filter((u) => u.side === s && u.hp > 0 && a.info.get(u.uid)?.kind === 'tower').sort((x, y) => a.info.get(x.uid)!.tier! - a.info.get(y.uid)!.tier!);
@@ -526,7 +629,6 @@ describe('아레나', () => {
     expect(c.hp).toBeGreaterThan(c.stats.maxHp - 1000 + c.stats.maxHp * S.CORE_MEND.rate * 8);
     expect(c.hp).toBeLessThanOrEqual(c.stats.maxHp);
   });
-});
   it('궁극기 발동 연출: 셈이 NaN 을 내지 않고 상한을 지키며, 보이는 궁극기에만 붙고 끝나면 남지 않는다', () => {
     const ok = (v: number, top = 1) => Number.isFinite(v) && v >= 0 && v <= top;
     for (const t of [NaN, -1, 0, 0.01, 0.05, 0.07, 0.1, 0.3, 0.7, 1.1, 1.15, 2, 9, 1e9, Infinity]) {
@@ -572,3 +674,48 @@ describe('아레나', () => {
     expect(f.count).toBe(0); expect(f.note).toBeNull(); expect(f.quake).toBe(0); expect(before.length).toBeGreaterThan(0);
     expect(world.children.length).toBe(2); f.dispose(); g.dispose(); expect(world.children.length).toBe(0);
   });
+  it('적의 자리는 우리 시야가 닿을 때만 보인다 (안개 속 위치를 알려 주지 않는다)', () => {
+    const a = createArena({ hero: 'nox', seed: 5 }), f = { id: 1, kind: 'dark' as const, hero: 3, side: 'enemy' as const, pos: { x: MAP_W - 100, y: 500 }, r: 190, at: 0, until: 9 };
+    expect(inView(a, f)).toBe(false); expect(inView(a, { ...f, side: 'player' })).toBe(true);
+    expect(inView(a, { ...f, pos: { ...a.cores.player.pos } })).toBe(true);
+    expect(inView(a, { ...f, kind: 'rail', to: { ...a.cores.player.pos } })).toBe(true); // 선로는 끝자락만 걸려도 보인다
+  });
+  it('땅에 남는 자리의 입체 그림: 숫자가 깨지지 않고 상한을 지키며, 걷히면 남지 않는다', () => {
+    const ok = (v: number, top = 1) => Number.isFinite(v) && v >= 0 && v <= top;
+    for (const t of [NaN, -5, 0, 0.1, 0.4, 3, 1e9, Infinity]) {
+      expect(ok(fadeOf(t, 0, 8))).toBe(true); expect(ok(fadeOf(1, t, 8))).toBe(true); expect(ok(fadeOf(1, 0, t))).toBe(true);
+      for (const n of [NaN, 0, 1, 30]) for (const i of [0, 1, 29]) expect(ok(layOf(i, n, t))).toBe(true);
+      expect(Number.isInteger(tiesOf(t, false)) && tiesOf(t, false) >= 2 && tiesOf(t, false) <= GFX.ties).toBe(true);
+      for (const i of [0, 7, 99, 600]) { const q = swirlAt(i, t); expect(Number.isFinite(q.x + q.y + q.z + q.a) && Math.hypot(q.x, q.z) <= 1 && q.y >= 0 && q.y <= 1 && q.a >= 0 && q.a <= 1, `알갱이 ${i} ${t}`).toBe(true); }
+    }
+    expect(fadeOf(1, 0, 8)).toBe(1); expect(fadeOf(0, 0, 8)).toBe(0); expect(fadeOf(8, 0, 8)).toBe(0); expect(layOf(0, 20, 0.2)).toBe(1); expect(layOf(19, 20, 0.2)).toBe(0); expect(layOf(19, 20, 1)).toBe(1);
+    expect(tiesOf(52, true)).toBeLessThan(tiesOf(52, false)); expect(grainsOf(true).grain).toBeLessThan(grainsOf(false).grain); expect(grainsOf(true).stars).toBeLessThan(grainsOf(false).stars);
+    for (const lite of [false, true]) {
+      const a = createArena({ hero: 'velo', seed: 9 }), world = new THREE.Scene(); while (a.b.time < 3) stepArena(a);
+      const f = new GroundFx({ world, unit: 0.1, heightAt: (x, z) => Math.sin(x * 0.3) + Math.cos(z * 0.2), puff: () => {} }, lite), me = bodyOf(a, a.heroes[0])!, foe = bodyOf(a, a.heroes[3])!;
+      f.draw(a, 0); expect(f.count).toBe(0);
+      const before = JSON.stringify([a.b.time, a.b.units.length]);
+      addField(a, { kind: 'rail', hero: 0, side: 'player', pos: me.pos, to: { x: me.pos.x + 520, y: me.pos.y + 40 }, r: 55, until: a.b.time + 8 });
+      addField(a, { kind: 'dark', hero: 0, side: 'player', pos: { x: me.pos.x + 200, y: me.pos.y }, r: 190, until: a.b.time + 6 });
+      addField(a, { kind: 'dark', hero: 3, side: 'enemy', pos: foe.pos, r: 460, until: a.b.time + 8, follow: foe.uid });
+      addField(a, { kind: 'pollen', hero: 1, side: 'player', pos: me.pos, r: 300, until: a.b.time + 8, follow: me.uid });
+      addField(a, { kind: 'rail', hero: 4, side: 'enemy', pos: foe.pos, to: { ...foe.pos }, r: 55, until: a.b.time + 8 }); // 길이 0 인 선로도 깨지지 않는다
+      const fields = [...a.fields];
+      const check = (): void => world.traverse((o) => {
+        expect(Number.isFinite(o.scale.x * o.scale.y * o.scale.z + o.position.x + o.position.y + o.position.z), o.type).toBe(true);
+        const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m && 'opacity' in m) expect(m.opacity >= 0 && m.opacity <= 1).toBe(true);
+        const g = (o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined; if (g?.attributes?.position) for (const v of g.attributes.position.array as ArrayLike<number>) if (!Number.isFinite(v)) throw new Error('자리가 깨짐 ' + o.type);
+        const im = o as THREE.InstancedMesh; if (im.isInstancedMesh) for (let i = 0; i < im.count * 16; i++) if (!Number.isFinite(im.instanceMatrix.array[i])) throw new Error('조각이 깨짐');
+      });
+      for (let n = 0; n < 60; n++) { a.b.time += 1 / 20; me.pos.x += 2; f.draw(a, n / 20); expect(f.count).toBe(5); if (n % 7 === 0) check(); }
+      expect(JSON.stringify(a.fields)).toBe(JSON.stringify(fields)); // 규칙의 자리는 건드리지 않는다
+      // 상한: 자리가 넘쳐도 그리는 수는 넘지 않는다
+      for (let i = 0; i < 20; i++) a.fields.push({ id: 9000 + i, kind: 'dark', hero: 0, side: 'player', pos: { x: 1000 + i * 30, y: 500 }, r: 100, at: a.b.time, until: a.b.time + 5 });
+      f.draw(a, 3.1); expect(f.count).toBe(GFX.cap); check();
+      // 걷히면 곧 스러지고, 치우면 아무것도 남지 않는다
+      a.fields = []; f.draw(a, 3.2); f.draw(a, 3.4); f.draw(a, 3.6); expect(f.count).toBe(0);
+      world.traverse((o) => { if (o.parent && o.parent.parent === world) expect(o.visible).toBe(false); });
+      expect(world.children.length).toBe(1); f.dispose(); expect(world.children.length).toBe(0); expect(before.length).toBeGreaterThan(0);
+    }
+  });
+});

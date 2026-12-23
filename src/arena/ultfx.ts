@@ -131,7 +131,7 @@ export class UltFx {
     const rm = keep(rimMat(new THREE.Color()), own); tints.push(rm.uniforms.tint.value as THREE.Color);
     const rim = new THREE.Mesh(G.rim, rm); rim.frustumCulled = false; rim.visible = false; rim.renderOrder = 8; up.add(rim);
     const n = bitsOf(this.lite).mote, pg = keep(new THREE.BufferGeometry(), own); pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-    const pm = keep(new THREE.PointsMaterial({ map: this.tex, size: 1.5, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), own); tints.push(pm.color);
+    const pm = keep(new THREE.PointsMaterial({ map: this.tex, size: 3.4, sizeAttenuation: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }), own); tints.push(pm.color);
     const motes = new THREE.Points(pg, pm); motes.frustumCulled = false; motes.visible = false; motes.renderOrder = 8; up.add(motes);
     ground.visible = body.visible = false; this.root.add(ground, body);
     return { ground, body, up, dark, glow, mark, waves, warn, warn2, col, core, rim, seal, halo, motes, tints, own, hero: -1, at: 0, hold: 0, foe: false, mine: false, tall: 3, live: false, far: 0 };

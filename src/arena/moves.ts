@@ -12,7 +12,8 @@ import { ballRadius, wallFront } from '../engine/avalanche';
 import type { Side, Snowball, UltRun, UnitState, Vec2, VerdictMark } from '../engine/types';
 import type { ArenaSkill } from './heroes';
 import { ARENA_MISSION, MAP_H, MAP_W } from './map';
-import { PROOF, blast, boost, burrow, refreshHero, forgeOf, d2, dist, guarded, hurt, kindOf, leap, living, preyOf, slow, startFx, stun, stunned, unitOf, type ArenaState, type HeroSt, type HitFrom } from './rules';
+import { DARK, RAIL, SEASON, addField, compost, railUnder, ripen, sow } from './ground';
+import { PROOF, addUnit, blast, boost, burrow, refreshHero, forgeOf, d2, dist, guarded, hurt, kindOf, leap, living, preyOf, slow, startFx, stun, stunned, unitOf, type ArenaState, type HeroSt, type HitFrom } from './rules';
 
 type Of<K extends UltRun['kind']> = Extract<UltRun, { kind: K }>;
 export type Run =
@@ -28,10 +29,12 @@ export type Run =
   | { kind: 'ball'; hero: number; uid: number; ball: Snowball; dmg: number; reach: number; vis?: undefined }
   | { kind: 'wall'; hero: number; uid: number; dmg: number; vis: Of<'avalancheWall'> }
   | { kind: 'verdict'; hero: number; uid: number; mark: VerdictMark; vis?: undefined }
+  | { kind: 'train'; hero: number; uid: number; from: Vec2; to: Vec2; start: number; until: number; dmg: number; blast: number; size: number; width: number; hit: number[]; next: number; vis?: undefined }
   | { kind: 'rampage'; hero: number; uid: number; until: number; next: number; dmg: number; size: number; radius: number; vis?: undefined };
 
 const inMap = (p: Vec2): boolean => { const nav = navOf(ARENA_MISSION); return p.x > 40 && p.y > 40 && p.x < MAP_W - 40 && p.y < MAP_H - 40 && !(nav && blockedAt(nav, p)); };
-const solid = (a: ArenaState, u: UnitState): boolean => { const k = kindOf(a, u); return k === 'tower' || k === 'core'; };
+/** 밀리지도 끌리지도 묶이지도 않는 것: 건물과 식물 */
+const solid = (a: ArenaState, u: UnitState): boolean => { const k = kindOf(a, u); return k === 'tower' || k === 'core' || k === 'plant'; };
 
 /** 두 점을 잇는 줄(반폭 w)에 닿는 적 모두에게 */
 function line(a: ArenaState, side: Side, p: Vec2, q: Vec2, w: number, dmg: number, from: HitFrom, each?: (u: UnitState) => void): void {
@@ -76,6 +79,9 @@ const prop = (a: ArenaState, kind: 'tentacle' | 'pod' | 'laser' | 'clock', pos: 
 const friends = (a: ArenaState, u: UnitState, r: number): Array<[HeroSt, UnitState]> => a.heroes.flatMap((h): Array<[HeroSt, UnitState]> => { const v = h.side === u.side ? unitOf(a, h.uid) : null; return v && v.hp > 0 && dist(v.pos, u.pos) <= r ? [[h, v]] : []; });
 const trail = (a: ArenaState, p: Vec2, q: Vec2, color: string, n = 8): void => { for (let k = 0; k <= n; k++) emit(a.b, 'ember', { x: p.x + (q.x - p.x) * k / n, y: p.y + (q.y - p.y) * k / n }, color, { count: 1, speed: 20, life: 0.4, size: 3 }); };
 const ahead = (u: UnitState, dir: number, far: number): Vec2 => ({ x: u.pos.x + Math.cos(dir) * far, y: u.pos.y + Math.sin(dir) * far });
+
+/** 석탄 불: 한 번(0.5초)이 떨어질 때 피해의 몇 배인가 · 기관차의 빠르기 · 옆으로 튕기는 거리 · 끝 폭발이 들이받기의 몇 배인가 */
+export const COAL_BURN = 0.2, TRAIN_SPEED = 500, TRAIN_PUSH = 85, TRAIN_BLAST = 1.7;
 
 /** 제네시스의 빛기둥이 내릴 적: 영웅 먼저, 그다음 가까운 순으로 넷 */
 function pillarsAt(a: ArenaState, u: UnitState, size: number): UnitState[] {
@@ -380,6 +386,60 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
       }
       prop(a, 'clock', p, 0, 3, sk.size, col); emit(b, 'ring', p, col, { life: 1, size: sk.size * 2 }); emit(b, 'flash', p, '#bffcf2', { life: 0.35, size: sk.size * 1.4 }); b.shake = Math.max(b.shake, 0.3);
       break;
+    /* 로코 */
+    case 'coal':
+      startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.45 }, p, dir, sk.icon, { dmg: D });
+      startFx(a, h, u, { kind: 'zone', radius: sk.size, duration: 4, tickInterval: 0.5, damagePerTick: D * COAL_BURN }, p, dir, sk.icon, { dmg: D * COAL_BURN });
+      trail(a, u.pos, p, '#ff9a3c', 8);
+      break;
+    case 'rail': {
+      // 선로는 바위도 건너지만 지도 밖으로는 나가지 않는다
+      const end = ahead(u, dir, sk.range), to = { x: Math.max(40, Math.min(MAP_W - 40, end.x)), y: Math.max(40, Math.min(MAP_H - 40, end.y)) };
+      addField(a, { kind: 'rail', hero: h.id, side: h.side, pos: u.pos, to, r: sk.size / 2, until: now + RAIL.sec }, true);
+      for (let k = 0; k <= 8; k++) emit(b, 'spark', { x: u.pos.x + (to.x - u.pos.x) * k / 8, y: u.pos.y + (to.y - u.pos.y) * k / 8 }, '#ffcf7a', { count: 3, speed: 90, life: 0.4, size: 2.2 });
+      sound(b, 'baseHit', u.pos);
+      break;
+    }
+    case 'whistle':
+      startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.25 }, u.pos, dir, sk.icon, { dmg: D, push: 90, slow: 0.35, slowFor: 1.5 });
+      for (let k = 0; k < 3; k++) emit(b, 'ring', u.pos, '#e8e4dc', { life: 0.4 + k * 0.14, size: sk.size * 2 * (1 - k * 0.22) });
+      emit(b, 'smoke', u.pos, '#e8e4dc', { count: 10, speed: 120, life: 0.9, size: 12 });
+      break;
+    case 'runaway': {
+      // 내 선로 위에서 보내면 더 멀리 달리고 더 세게 받는다
+      const on = !!railUnder(a, h, u.pos), far = sk.range * (on ? RAIL.far : 1), cx = Math.cos(dir), cy = Math.sin(dir), from = ahead(u, dir, u.radius + 20);
+      let len = far; while (len > 60) { const q = { x: from.x + cx * len, y: from.y + cy * len }; if (q.x > 40 && q.y > 40 && q.x < MAP_W - 40 && q.y < MAP_H - 40) break; len -= 20; }
+      const to = { x: from.x + cx * len, y: from.y + cy * len }, until = now + Math.max(0.5, len / TRAIN_SPEED);
+      const t = addUnit(a, 'lc_runaway', h.side, h.side === 'player' ? 'allyAI' : 'enemyAI', from, { kind: 'decor', hero: h.id, armor: 0, xp: 0, gold: 0, splash: 0 }, { hp: 5000, atk: 0, cd: 1, range: 0, speed: 0, body: 26 });
+      t.facing = t.turretAngle = dir; t.expireAt = until + 0.05;
+      a.runs.push({ kind: 'train', hero: h.id, uid: t.uid, from, to, start: now, until, dmg: D * (on ? RAIL.ram : 1), blast: D * TRAIN_BLAST, size: 170, width: sk.size, hit: [], next: now });
+      h.holdUntil = now + 0.5; sound(b, 'thrust', u.pos); b.shake = Math.max(b.shake, 0.25);
+      break;
+    }
+    /* 녹스 */
+    case 'sunflare': startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.6 }, p, dir, sk.icon, { dmg: D }); emit(b, 'ring', p, '#ffb04a', { life: 0.6, size: sk.size * 2 }); break;
+    case 'eclipse':
+      addField(a, { kind: 'dark', hero: h.id, side: h.side, pos: p, r: sk.size, until: now + DARK.sec }, true);
+      emit(b, 'ring', p, col, { life: 0.9, size: sk.size * 2 }); emit(b, 'smoke', p, '#1c1230', { count: 10, speed: 90, life: 1.2, size: 18 }); sound(b, 'drum', p);
+      break;
+    case 'lightrain': startFx(a, h, u, { kind: 'bombardment', shells: 8, interval: 0.13, spread: sk.size, shellRadius: 55, damagePerShell: D }, p, dir, sk.icon, { dmg: D, slow: 0.25, slowFor: 1 }); break;
+    case 'totality':
+      addField(a, { kind: 'dark', hero: h.id, side: h.side, pos: u.pos, r: sk.size, until: now + DARK.ult, follow: u.uid }, true);
+      emit(b, 'ring', u.pos, col, { life: 1.2, size: sk.size * 2 }); emit(b, 'flash', u.pos, '#ffb04a', { life: 0.3, size: 140 }); emit(b, 'smoke', u.pos, '#1c1230', { count: 16, speed: 160, life: 1.4, size: 22 }); b.shake = Math.max(b.shake, 0.2);
+      break;
+    /* 루엔 */
+    case 'seed': sow(a, h, p, D); break;
+    case 'vinenet':
+      startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.4 }, p, dir, sk.icon, { dmg: D, stun: 1 });
+      for (let k = 0; k < 6; k++) { const w = k * 1.047 + dir; emit(b, 'debris', { x: p.x + Math.cos(w) * sk.size * 0.6, y: p.y + Math.sin(w) * sk.size * 0.6 }, '#5f8f3c', { count: 4, speed: 110, life: 0.7, size: 3 }); }
+      emit(b, 'ring', p, col, { life: 0.6, size: sk.size * 2 });
+      break;
+    case 'compost': compost(a, h, p, sk.size); break;
+    case 'season':
+      ripen(a, h);
+      addField(a, { kind: 'pollen', hero: h.id, side: h.side, pos: u.pos, r: sk.size, until: now + SEASON.sec, follow: u.uid }, true);
+      emit(b, 'ring', u.pos, '#ffc24a', { life: 1.2, size: sk.size * 2 }); emit(b, 'flash', u.pos, '#fff0c0', { life: 0.35, size: 160 }); emit(b, 'ember', u.pos, '#ffc24a', { count: 26, speed: 170, life: 1.2, size: 3 });
+      break;
   }
 }
 
@@ -506,6 +566,25 @@ export function updateRuns(a: ArenaState): void {
       for (const o of [...preyOf(a, u.side)]) if (o !== t && d2(o.pos, c) < (r.size + o.radius) ** 2) { dealt += hurt(a, o, r.dmg * 0.45, from); if (o.hp > 0) push(a, o, c, 60); }
       if (dealt > 0) mend(a, u, dealt * 0.3, '#ff5a6a');
       explosionFx(b, c, r.size, '#ff4d5e'); emit(b, 'debris', c, '#6e5546', { count: 22, speed: 300, life: 1, size: 4 }); b.shake = Math.max(b.shake, 0.55);
+      return end();
+    }
+    if (r.kind === 'train') {
+      // 기관차가 지나온 길 위의 적을 한 번씩 들이받아 옆으로 튕기고, 끝에서 터진다 (로코가 쓰러져도 달린다)
+      const dx = r.to.x - r.from.x, dy = r.to.y - r.from.y, len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len, k = Math.min(1, (now - r.start) / (r.until - r.start));
+      const at = { x: r.from.x + dx * k, y: r.from.y + dy * k }, src: HitFrom = { hero: r.hero, uid: h.uid };
+      u.pos = at; u.facing = u.turretAngle = Math.atan2(uy, ux); u.vel.x = ux * TRAIN_SPEED; u.vel.y = uy * TRAIN_SPEED;
+      if (now >= r.next) { r.next = now + 0.08; emit(b, 'smoke', at, '#4d4842', { count: 2, speed: 40, life: 1.4, size: 16, drag: 1 }); emit(b, 'spark', at, '#ffcf7a', { count: 4, speed: 200, life: 0.35, size: 2 }); }
+      for (const t of [...preyOf(a, h.side)]) {
+        const px = t.pos.x - r.from.x, py = t.pos.y - r.from.y, along = px * ux + py * uy, off = px * -uy + py * ux;
+        if (r.hit.includes(t.uid) || along < -t.radius || along > len * k + 30 + t.radius || Math.abs(off) > r.width / 2 + t.radius) continue;
+        r.hit.push(t.uid); hurt(a, t, r.dmg, src); emit(b, 'spark', t.pos, '#ffcf7a', { count: 6, speed: 220, life: 0.3, size: 2.2 });
+        if (t.hp <= 0 || solid(a, t) || guarded(a, t) || kindOf(a, t) === 'beast') continue;
+        const sgn = off >= 0 ? 1 : -1;
+        for (const f of [1, 0.6, 0.3]) { const q = { x: t.pos.x - uy * sgn * TRAIN_PUSH * f + ux * 20, y: t.pos.y + ux * sgn * TRAIN_PUSH * f + uy * 20 }; if (inMap(q)) { t.leapFrom = { ...t.pos }; t.leapAt = now; t.pos = q; break; } }
+      }
+      if (k < 1) return true;
+      blast(a, h.side, r.to, r.size, r.blast, src, (t) => push(a, t, r.to, 40)); explosionFx(b, r.to, r.size, '#ff9a3c'); emit(b, 'debris', r.to, '#4d4842', { count: 20, speed: 280, life: 1, size: 4 }); sound(b, 'boomBig', r.to); b.shake = Math.max(b.shake, 0.5);
+      u.hp = 0;
       return end();
     }
     if (r.kind === 'rampage') {

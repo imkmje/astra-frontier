@@ -13,6 +13,7 @@ import { HomeFx } from './hero/home';
 import { Finale, paceOf, shakeOf } from './finale';
 import { CUT, CUT_LAG, UltCuts } from './ultcut';
 import { UltFx } from './ultfx';
+import { GroundFx } from './groundfx';
 import { FogOfWar } from './fog';
 import { Grass } from './grass';
 import { ARENA_MISSION, BASE_BREAKS, BUSHES, CAMPS, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
@@ -23,6 +24,8 @@ import { loadTroops, Troops } from './hero/troops';
 import { Troupe } from './hero/troupe';
 import { cue, playCues } from './audio';
 import { STEP, THEME, stepArena, towersLeft } from './sim';
+import { GARDEN, STILL, shaded } from './ground';
+import { Plant, disposeGarden, sway, type Stage } from './hero/garden';
 import { autoAim, BEASTS, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, stunned, unitOf, type ArenaState } from './rules';
 
 /** 화면 가로에 담을 전장 폭(지도 px). 너무 좁으면 적이 안 보이고 너무 넓으면 손가락보다 작다. 멈춤 창에서 고른다 */
@@ -65,9 +68,12 @@ export class ArenaView {
   private subs = new Set<() => void>();
   /** 궁극기 컷신 (ultcut.ts) */
   readonly cuts = new UltCuts();
-  /** 본진과 포탑 모형. uid 로 찾고, 무너진 뒤에도 잔해로 남는다 */
   /** 궁극기 발동 연출: 컷신과 따로 전장 위에 늘 나온다 (ultfx.ts) */ ufx: UltFx | null = null;
+  /** 땅에 남는 자리의 입체 그림: 선로·어둠·꽃가루 (groundfx.ts) */ private gfx: GroundFx | null = null;
+  /** 본진과 포탑 모형. uid 로 찾고, 무너진 뒤에도 잔해로 남는다 */
   private works: Array<{ uid: number; model: Citadel; max: number; cd?: number }> = [];
+  /** 루엔의 식물 모형 (병력 번호 → 모형과 지난 체력) */
+  private garden = new Map<number, { p: Plant; hp: number }>();
   private grass: Grass[] = [];
   private scene: Scenery | null = null;
   private troupe: Troupe | null = null;
@@ -91,7 +97,7 @@ export class ArenaView {
     if (!alive()) { b3.dispose(); return; }
     // 절약 화질: 그림자·번짐은 끈 채, 영웅이 뭉개지지 않을 만큼만 해상도 배율을 올린다 (이 판의 설정만 바꾼다)
     if (gfx === 'saver') { const q = b3 as unknown as { Q: { pr: number } }; q.Q = { ...q.Q, pr: SAVER.pr }; }
-    this.b3d = b3; this.ufx = new UltFx(b3, gfx === 'saver');
+    this.b3d = b3; this.ufx = new UltFx(b3, gfx === 'saver'); this.gfx = new GroundFx(b3, gfx === 'saver');
     for (const u of [...this.a.b.units.filter((x) => kindOf(this.a, x) === 'tower'), this.a.cores.player, this.a.cores.enemy]) {
       const model = new Citadel(u.side, kindOf(this.a, u) === 'core' ? 'base' : 'tower', this.a.info.get(u.uid)?.tier === 2);
       this.works.push({ uid: u.uid, model, max: u.stats.maxHp }); b3.stand(model.root, u.pos.x, u.pos.y);
@@ -113,6 +119,8 @@ export class ArenaView {
       ['ug_shield', 'enemy', 'enemyAI'], ['ug_guard', 'enemy', 'enemyAI'], ['ug_lancer', 'enemy', 'enemyAI'], ['cha_wraith', 'enemy', 'enemyAI'],
       ['en_carapace', 'enemy', 'enemyAI'], ['en_spitter', 'enemy', 'enemyAI'], ['cd_maw', 'enemy', 'enemyAI'],
     ] as const) spawnUnit(warm, id, side, ctl, { x: 600, y: 500 });
+    // 로코의 기관차는 그 영웅이 나온 판에서만 미리 그린다
+    for (const h of this.a.heroes) for (const id of h.def.key === 'loco' ? ['lc_runaway'] : []) spawnUnit(warm, id, h.side, h.side === 'player' ? 'allyAI' : 'enemyAI', { x: 600, y: 500 });
     try { await b3.prewarm(warm, this.cam, this.vp, this.overlay, THEME); } catch (e) { console.warn('[아레나] 예열 실패', e); }
     b3.settle();
     if (!alive()) return;
@@ -127,7 +135,7 @@ export class ArenaView {
     this.raf = requestAnimationFrame(frame);
   }
 
-  stop(): void { cancelAnimationFrame(this.raf); this.fin?.dispose(); this.fin = null; this.ufx?.dispose(); this.ufx = null; this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
+  stop(): void { cancelAnimationFrame(this.raf); this.fin?.dispose(); this.fin = null; this.ufx?.dispose(); this.ufx = null; this.gfx?.dispose(); this.gfx = null; this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.garden.values()) g.p.dispose(); this.garden.clear(); disposeGarden(); for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }
 
   resize(): void {
@@ -280,10 +288,10 @@ export class ArenaView {
         else { const c = this.cuts.side[this.cuts.side.length - 1]; if (c?.at === this.real) cue(a, c.kind === 'them' ? 'cutFoe' : 'cutMate', undefined, true); }
         for (const f of this.subs) f();
       }
+      if (this.ufx?.take(a, dt, this.cuts.slowAt === this.real)) for (const f of this.subs) f(); // 궁극기 발동 연출 (큰 컷신이 뜨면 멈칫은 뺀다)
       if (a.winner && this.endAt < 0) {
         this.endAt = this.real; sfx.stopMusic(); sfx.jingle(a.winner === 'player'); cue(a, 'coreFall', undefined, true);
         if (this.b3d) this.fin = new Finale(this.b3d, a.winner === 'player', a.cores[a.winner === 'player' ? 'enemy' : 'player'].pos, loadGfx() === 'saver', () => a.heroes.filter((h) => h.side === 'player').map((h) => bodyOf(a, h)?.pos).filter((p): p is Vec2 => !!p));
-      if (this.ufx?.take(a, dt, this.cuts.slowAt === this.real)) for (const f of this.subs) f(); // 궁극기 발동 연출 (큰 컷신이 뜨면 멈칫은 뺀다)
       }
       this.fin?.update(this.endedFor, dt);
       const back = this.glide(); this.follow(1 - Math.exp(-dt * 7), dt); back();
@@ -304,10 +312,12 @@ export class ArenaView {
     const back = this.glide();
     try {
       // 포탑은 따로 세운 모형이 대신하므로 병력 그림에서는 뺀다. 우리 편이 못 보는 적도 그리지 않는다
+      this.ufx?.draw(a); this.gfx?.draw(a, this.real);
       const all = b.units, hid = this.b3d?.hidden; hid?.clear();
-      b.units = all.filter((u) => { if (kindOf(a, u) === 'tower') return false; if (seen(a, 'player', u)) return true; hid?.add(u.uid); return false; });
-      try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); this.troupe?.sweep(this.real); } finally { b.units = all; }
-      this.ufx?.draw(a);
+      b.units = all.filter((u) => { const k = kindOf(a, u); if (k === 'tower' || k === 'plant') return false; // 식물도 따로 세운 모형이 대신한다
+        if (seen(a, 'player', u)) return true; hid?.add(u.uid); return false; });
+      const rails = b.rails; if (this.gfx) b.rails = undefined; // 선로는 groundfx 가 그리므로 원작 선로 그림은 끈다
+      try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); this.troupe?.sweep(this.real); } finally { b.units = all; b.rails = rails; }
       this.draw();
       this.fails = 0;
     } catch (e) {
@@ -323,6 +333,7 @@ export class ArenaView {
     const b3 = this.b3d; if (!b3) return;
     const me = bodyOf(this.a, this.a.heroes[0]), at = me ? bushAt(me.pos) : -1;
     this.grass.forEach((g, i) => g.update(this.real, i === at, dt)); this.scene?.update(this.real); this.props?.update(this.a.props, this.a.b.time, this.real);
+    this.tend();
     for (const w of this.works) {
       const c = w.model, u = unitOf(this.a, w.uid), o = c.root.position;
       if (u && u.hitFlash > 0.1) c.hit();
@@ -366,13 +377,13 @@ export class ArenaView {
       if (this.circle(t.pos, R)) { g.strokeStyle = hot ? 'rgba(255,70,50,0.95)' : 'rgba(255,120,90,0.45)'; g.lineWidth = hot ? 3 : 1.6; g.stroke(); if (hot) { g.fillStyle = 'rgba(255,60,40,0.07)'; g.fill(); } }
       if (hot) { const p = this.at(t.pos, 5), q = this.at(mine.pos, 2); if (p && q) { g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.strokeStyle = 'rgba(255,80,60,0.6)'; g.lineWidth = 2; g.stroke(); } }
     }
-    this.drawAim(mine);
+    this.grounds(); this.drawAim(mine);
     // 내가 노리는 적: 발밑 고리
     const mark = mine && unitOf(a, mine.targetUid);
     if (mine && mark && mark.side !== mine.side && seen(a, 'player', mark) && dist(mark.pos, mine.pos) < mine.stats.attackRange + mark.radius + 200 && this.circle(mark.pos, mark.radius + 9)) { g.strokeStyle = '#ffe08a'; g.lineWidth = 2.5; g.stroke(); }
 
     // 체력 막대: 병사 → 건물 → 영웅 → 내 영웅 순으로 (내 것이 맨 위)
-    const list = [...a.b.units, a.cores.player, a.cores.enemy].filter((u) => u.hp > 0 && seen(a, 'player', u));
+    const list = [...a.b.units, a.cores.player, a.cores.enemy].filter((u) => u.hp > 0 && kindOf(a, u) !== 'decor' && seen(a, 'player', u));
     const rank = (u: UnitState) => { const k = kindOf(a, u); return k === 'hero' ? (heroOf(a, u)?.me ? 3 : 2) : k === 'tower' || k === 'core' ? 1 : 0; };
     list.sort((p, q) => rank(p) - rank(q) || p.pos.y - q.pos.y);
     this.pillars(); this.binds(); this.bursts(); this.spread(list, W);
@@ -419,6 +430,52 @@ export class ArenaView {
     return o;
   }
 
+  /** 식물 모형을 판에 맞춘다: 심기면 돋고, 단계가 바뀌면 자라고, 맞으면 떨고, 꺾이면 쓰러진다. 못 보는 적의 식물은 감춘다 */
+  private tend(): void {
+    const a = this.a, b3 = this.b3d, now = a.b.time; if (!b3) return;
+    if (this.garden.size) sway(this.real);
+    for (const u of a.b.units) {
+      const i = a.info.get(u.uid); if (!i?.plant || u.hp <= 0) continue;
+      let g = this.garden.get(u.uid);
+      if (!g) { g = { p: new Plant(u.side === 'player', u.uid), hp: u.hp }; this.garden.set(u.uid, g); b3.stand(g.p.root, u.pos.x, u.pos.y); g.p.set(i.plant.stage as Stage, now, now - i.plant.next + GARDEN.stay[i.plant.stage] > 1); }
+      else g.p.set(i.plant.stage as Stage, now);
+      if (u.hp < g.hp - 0.5) g.p.hit(now, Math.min(1, 0.4 + (g.hp - u.hp) / u.stats.maxHp * 3));
+      g.hp = u.hp; g.p.root.visible = seen(a, 'player', u);
+    }
+    for (const [uid, g] of this.garden) {
+      const u = unitOf(a, uid); if (!u || u.hp <= 0) g.p.fall(now);
+      g.p.update(now); if (g.p.gone) { g.p.dispose(); this.garden.delete(uid); }
+    }
+  }
+  /** 땅에 남은 자리: 선로(걸음이 빨라지는 띠), 어둠, 꽃가루 폭풍. 끝날 무렵 옅어진다 */
+  private grounds(): void {
+    if (this.gfx) return; // 입체 그림이 대신한다 (못 세웠을 때만 평면으로 그린다)
+    const g = this.top, a = this.a, now = a.b.time;
+    for (const f of a.fields) {
+      const k = Math.min(1, (now - f.at) / 0.35, (f.until - now) / 0.6); if (k <= 0) continue;
+      const mine = f.side === 'player';
+      if (f.to) {
+        const l = dist(f.pos, f.to) || 1, nx = -(f.to.y - f.pos.y) / l * f.r, ny = (f.to.x - f.pos.x) / l * f.r;
+        if (!this.poly([{ x: f.pos.x + nx, y: f.pos.y + ny }, { x: f.to.x + nx, y: f.to.y + ny }, { x: f.to.x - nx, y: f.to.y - ny }, { x: f.pos.x - nx, y: f.pos.y - ny }])) continue;
+        g.globalAlpha = k; g.fillStyle = mine ? 'rgba(255,190,120,0.16)' : 'rgba(255,120,90,0.13)'; g.fill(); g.strokeStyle = mine ? 'rgba(255,200,140,0.6)' : 'rgba(255,130,100,0.55)'; g.lineWidth = 1.6; g.stroke();
+      } else if (f.kind === 'dark') {
+        if (!this.circle(f.pos, f.r)) continue;
+        g.globalAlpha = k; g.fillStyle = 'rgba(10,6,24,0.46)'; g.fill(); g.strokeStyle = mine ? 'rgba(190,160,255,0.9)' : 'rgba(255,150,110,0.9)'; g.lineWidth = 2.5; g.stroke();
+        if (this.circle(f.pos, f.r * 0.93)) { g.strokeStyle = 'rgba(255,176,74,0.35)'; g.lineWidth = 1.2; g.stroke(); } // 해를 가린 금빛 테
+      } else {
+        if (!this.circle(f.pos, f.r)) continue;
+        g.globalAlpha = k; g.fillStyle = mine ? 'rgba(255,194,74,0.10)' : 'rgba(255,150,90,0.10)'; g.fill(); g.strokeStyle = mine ? 'rgba(255,205,110,0.8)' : 'rgba(255,140,100,0.8)'; g.lineWidth = 2; g.setLineDash([10, 8]); g.lineDashOffset = -this.real * 30; g.stroke(); g.setLineDash([]);
+      }
+    }
+    g.globalAlpha = 1;
+  }
+  /** 식물 이름표: 단계 이름과, 다음 단계(나무는 시듦)까지 남은 시간 */
+  private plantTag(u: UnitState, x: number, y: number): void {
+    const g = this.top, p = this.a.info.get(u.uid)?.plant; if (!p) return;
+    const left = Math.max(0, p.next - this.a.b.time), t = `${GARDEN.names[p.stage]} ${left.toFixed(0)}초`;
+    g.font = "600 12px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,12,14,0.85)'; g.strokeText(t, x, y - 16); g.fillStyle = u.side === 'player' ? '#c9f0a8' : '#ffc9b8'; g.fillText(t, x, y - 16);
+  }
+
   /** 조준 표시 한 획: 옅게 채우고, 어두운 테두리 위에 굵은 선 */
   private ink(line: string, w = 3, fill = ''): void {
     const g = this.top; if (fill) { g.fillStyle = fill; g.fill(); }
@@ -438,7 +495,7 @@ export class ArenaView {
       const x = t.pos.x - u.pos.x, y = t.pos.y - u.pos.y, along = x * c + y * n, off = Math.abs(-x * n + y * c);
       return s.cone ? Math.hypot(x, y) <= r + t.radius && (Math.hypot(x, y) <= t.radius || Math.abs(Math.atan2(off, along)) <= half + Math.asin(Math.min(1, t.radius / Math.hypot(x, y)))) : along >= -t.radius && along <= r + t.radius && off <= k + t.radius;
     };
-    const hits = ok && s.use !== 'buff' && s.use !== 'call' ? A.b.units.filter((t) => t.side !== u.side && t.hp > 0 && seen(A, 'player', t) && !inSky(A, t) && inside(t)) : [];
+    const hits = ok && s.use !== 'buff' && s.use !== 'call' && s.use !== 'aid' && s.use !== 'path' ? A.b.units.filter((t) => t.side !== u.side && t.hp > 0 && seen(A, 'player', t) && !inSky(A, t) && inside(t)) : [];
     const line = !ok ? 'rgba(205,205,205,0.75)' : hits.length ? '#ff7a4d' : '#ffe9a8', fill = !ok ? 'rgba(160,160,160,0.14)' : hits.length ? 'rgba(255,110,60,0.26)' : 'rgba(255,214,120,0.18)';
     const fan = Array.from({ length: 9 }, (_, i) => w - half + half * i / 4).map((q) => ({ x: u.pos.x + Math.cos(q) * r, y: u.pos.y + Math.sin(q) * r }));
     const shape = s.aim !== 'dir' ? this.circle(to, s.size) : s.cone ? this.poly([{ ...u.pos }, ...fan])
@@ -508,7 +565,7 @@ export class ArenaView {
   /** 포탑·본진 체력 칸의 높이와, 딸린 글자까지 싼 네모 */
   private workBox(u: UnitState, foot: Vec2, topY: number): { y: number; box: Box } {
     const core = kindOf(this.a, u) === 'core', w = core ? 190 : 96, lock = guarded(this.a, u) && !(core && u.side === 'player');
-    const y = Math.max(40, (this.at(u.pos, this.works.find((q) => q.uid === u.uid)?.model.top ?? 8)?.y ?? topY) - 14), half = Math.max(w / 2 + 3, lock ? 64 : 0);
+    const y = Math.max(40, (this.at(u.pos, this.works.find((q) => q.uid === u.uid)?.model.top ?? this.garden.get(u.uid)?.p.top ?? 8)?.y ?? topY) - 14), half = Math.max(w / 2 + 3, lock ? 64 : 0);
     return { y, box: { x0: foot.x - half, x1: foot.x + half, y0: y - (core ? 27 : lock ? 20 : 3), y1: y + (core && lock ? 30 : 11) } };
   }
   /** 이름표가 밀려난 만큼 (dx·dy: 지금 그리는 자리, tx·ty: 가려는 자리) */
@@ -563,7 +620,7 @@ export class ArenaView {
       for (let v = 300; v < u.stats.maxHp; v += 300) g.fillRect(x + w * v / u.stats.maxHp, y, 1, 7);
       g.font = "700 13px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = '#fff';
       g.fillText(String(h.level), x - 11, y + 6);
-      const word = stunned(a, u) ? '묶임' : a.b.time < u.slowUntil && u.slowFactor < 1 ? '느려짐' : h.recallAt ? '귀환 중' : h.hideUntil > a.b.time ? '매복' : h.side === 'player' && bushAt(u.pos) >= 0 && !a.vis.enemy.has(u.uid) ? '숨음' : proofWord(a, u) || (h.forge || h.nova ? `벼림 ${forgeOf(h)}` : '');
+      const word = stunned(a, u) ? '묶임' : a.b.time < u.slowUntil && u.slowFactor < 1 ? '느려짐' : h.recallAt ? '귀환 중' : h.hideUntil > a.b.time ? '매복' : h.side === 'player' && (bushAt(u.pos) >= 0 || shaded(a, u)) && !a.vis.enemy.has(u.uid) ? '숨음' : a.info.get(u.uid)?.dim ? '어둠' : h.def.key === 'ruen' && a.b.time - h.movedAt >= STILL.sec ? '버팀' : proofWord(a, u) || (h.forge || h.nova ? `벼림 ${forgeOf(h)}` : '');
       g.font = "600 13px 'Pretendard Variable', Pretendard, sans-serif"; g.lineWidth = 3; g.strokeStyle = 'rgba(10,12,14,0.85)';
       const name = word ? `${h.def.name} · ${word}` : h.def.name;
       g.fillStyle = word ? '#ffd15c' : '#f3eee0'; g.strokeText(name, fx - 9, y - 12); g.fillText(name, fx - 9, y - 12);
@@ -583,6 +640,7 @@ export class ArenaView {
       return;
     }
     const w = k === 'beast' ? (u.radius > 30 ? 130 : 56) : k === 'siege' ? 44 : 32;
+    if (k === 'plant') this.plantTag(u, foot.x, topY);
     g.fillStyle = 'rgba(10,12,14,0.75)'; g.fillRect(foot.x - w / 2 - 1, topY - 7, w + 2, 6);
     this.fill(u, foot.x - w / 2, topY - 6, w, 4, r, color);
     // 괴수: 이름과, 잡으면 무엇을 얻는지 (한 무리에 하나만 적는다)

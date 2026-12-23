@@ -23,6 +23,9 @@ import { grida, gridaMoves } from './grida';
 import { kshir, kshirMoves } from './kshir';
 import { canon, canonMoves } from './canon';
 import { orr, orrMoves } from './orr';
+import { loco, locoMoves, locoShape } from './loco';
+import { ruen, ruenMoves } from './ruen';
+import { nox, noxMoves } from './nox';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
 import { velo, veloMoves, type Mats } from './velo';
@@ -76,6 +79,17 @@ export const DESIGNS: Record<string, Design> = {
     stand: { calm: 'idle', pose: { upperarm_l: [-0.1, 0, 0], lowerarm_l: [-0.85, 0, -0.95] }, ready: { upperarm_l: [0.8, 0, 0], lowerarm_l: [-0.75, 0, 0] } } },
   orr_hero: { frame: { bones: { upperarm: [1.06, 0.92], lowerarm: [1.08, 0.9], thigh: [1.06, 0.92], calf: [1.08, 0.9] } }, build: orr, moves: orrMoves, tall: 11.0,
     shape: { clavicle: [0.98, 0.92], pelvis: [1, 0.9], spine_01: [1.05, 0.8], spine_02: [1.05, 0.82], spine_03: [1.02, 0.9], neck_01: [1.25, 0.9], upperarm: [1.16, 0.86], lowerarm: [1.26, 0.84], hand: [1.1, 1], thigh: [1.14, 0.88], calf: [1.2, 0.84], Head: [1, 0.92] }, habit: { hunch: 0.05 } },
+  // 루엔(공생): 갑피가 덮인 어깨와 팔뚝이 굵은 다부진 사내. 지팡이를 세워 짚고 선다
+  ru_hero: { frame: { bones: { upperarm: [1, 1.08], lowerarm: [1.02, 1.1], thigh: [1.02, 1.04], calf: [1.02, 1.04] } }, build: ruen, moves: ruenMoves, tall: 11.3,
+    shape: { clavicle: [1.05, 1.02], neck_01: [1.04, 1.06], pelvis: [1, 1.0], spine_01: [1, 0.98], spine_02: [1.01, 1.03], spine_03: [1.02, 1.09, 1.05], upperarm: [1.02, 1.05], lowerarm: [1.06, 1.12], hand: [1.08, 1.1], thigh: [1.05, 1.02], calf: [1.07, 1.02], Head: [1, 0.93] }, habit: { hunch: 0.07, arms: 0.05, spread: 0.05 },
+    hands: { r: 0.02, l: 'rest' }, stand: { calm: 'idle', breath: 1.1 } },
+  lc_hero: { frame: { bones: { upperarm: [1, 1.14], lowerarm: [1.02, 1.16], hand: [1.06, 1.06], thigh: [0.94, 1.12], calf: [0.94, 1.12], neck_01: [0.85, 1.08], spine_02: [1, 1.08], spine_03: [1, 1.1] } }, build: loco, moves: locoMoves, tall: 10.6,
+    shape: locoShape, habit: { hunch: 0.08, spread: 0.1, arms: 0.1 }, hands: { r: 0.02 } },
+  // 녹스: 태양족의 그늘지기. 키가 크고 마른 몸에 곧은 등. 싸울 때는 왼 손바닥을 내밀어 검은 해를 얹는다
+  nox_hero: { frame: { bones: { upperarm: [1.04, 0.96], lowerarm: [1.06, 0.94], thigh: [1.08, 0.96], calf: [1.1, 0.96], neck_01: [1.2, 0.86] } }, build: nox, moves: noxMoves, tall: 11.6,
+    shape: { clavicle: [1.08, 1], neck_01: [1.22, 0.92], pelvis: [1, 0.94], spine_01: [1.06, 0.84], spine_02: [1.06, 0.9], spine_03: [1.04, 1.04], upperarm: [1.06, 0.94], lowerarm: [1.1, 0.92], thigh: [1.2, 0.92], calf: [1.24, 0.9], Head: [1, 0.86] }, habit: { hunch: -0.06, arms: 0.04 },
+    hands: { r: 'open', l: 'rest' },
+    stand: { calm: 'idle' } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];

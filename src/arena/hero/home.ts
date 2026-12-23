@@ -5,6 +5,9 @@
 import * as THREE from 'three';
 import type { Act } from './actor';
 import { ball, blade, chunk, ring, soft, spike, sweep, turn } from './bits';
+import { leafGeo } from './garden';
+import { locoHome } from './loco';
+import { noxHome } from './nox';
 
 type P3 = [number, number, number];
 export const HOME_SEC = 5; const TAIL = 0.9;
@@ -244,6 +247,53 @@ export const HOMES: Record<string, Home> = {
     build: (g) => {
       const jets = kid(g), cone = turn([[0.13, 0], [0.16, -0.12], [0.09, -0.45], [0, -0.95]], 16), f = [-0.17, 0.17].map((x) => [mesh(jets, cone, light(0xff7a22, 0.85, 2), [x, 0.08, -0.02]), mesh(jets, cone.clone().scale(0.5, 0.6, 0.5), light(0xffe2a0, 0.9, 2.4), [x, 0.08, -0.02])]).flat(), scorch = mesh(g, pond(0.75), fading(light(0xff6a1a, 0.5, 1.4)), [0, Y, 0]);
       return (t, B) => { const up = 7 * Math.max(0, (Math.min(5, t) - 3.8) / 1.2) ** 2.3, on = 0.35 * S(2.2, 2.8, t) + 0.65 * S(3.5, 3.9, t); jets.position.y = up; jets.visible = t < 5; f.forEach((q, i) => size(q, on * (1 + 0.12 * Math.sin(t * 60 + i)), on * (t < 3.8 ? 0.15 : 1.15 + 0.2 * Math.sin(t * 47 + i)), on)); size(scorch, on * (1 - S(4.2, 5.2, t))); if (t < 3.8 && B.tick(t > 2.2 ? 12 : 7)) { const e = rnd(t * 11) > 0.5 ? 1 : -1; B.puff('smoke', [e * 0.3, 0.75, -0.15], 0.6); } if (t > 2.2 && t < 4.6 && B.tick(16)) { const a = rnd(t * 5) * 6.3; B.puff('smoke', [Math.cos(a) * 0.55, 0.05, Math.sin(a) * 0.55], 0.9); } if (t > 2.4 && t < 5 && B.tick(20)) B.puff('fire', [(rnd(t * 7) - 0.5) * 0.4, t < 3.8 ? 1.12 : up - 0.1, -0.12], t < 3.8 ? 0.5 : 1.1); };
+    },
+  },
+  /* 로코: 발밑에 선로가 깔리고, 기적을 길게 두 번 울린 뒤 김을 뿜으며 선로를 타고 미끄러져 떠난다 */
+  lc_hero: {
+    act: hold([[0, 'idle', 0], [0.45, 'roar', 0.3], [1.05, 'roar', 0.7], [1.6, 'idle', 0.5], [2.1, 'roar', 0.3], [2.7, 'roar', 0.7], [3.3, 'shieldIdle', 0.3], [4.4, 'shieldIdle', 1.4]], locoHome),
+    body: (t) => ({ fwd: 3.2 * Math.max(0, (t - 3.85) / 1.15) ** 2.2, melt: S(4.45, 4.95, t), flash: 0.5 * S(4.3, 4.9, t) }),
+    build: (g) => {
+      const track = kid(g, [0, 0, -0.5]), iron = solid(0x3a3835, 0.5, 0.8), tie = solid(0x4a3524, 0.9), L = 4.1, mist = mesh(g, pond(0.9), fading(veil(0xe8e4dc, 0.55)), [0, Y * 2, 0]);
+      for (const x of [-0.2, 0.2]) { mesh(track, soft(0.045, 0.05, L, 0.012), iron, [x, 0.045, L / 2]); mesh(track, soft(0.075, 0.014, L, 0.005), iron, [x, 0.016, L / 2]); }
+      for (let i = 0; i < 14; i++) mesh(track, soft(0.62, 0.03, 0.1, 0.01), tie, [0, 0.012, 0.12 + i * 0.3], [0, (rnd(i) - 0.5) * 0.06, 0]);
+      return (t, B) => { const fwd = 3.2 * Math.max(0, (Math.min(5, t) - 3.85) / 1.15) ** 2.2, out = 1 - S(5, 5.6, t); size(track, out, out, S(0.15, 1.3, t) * (0.999 + 0.001 * out)); size(mist, (0.5 * S(3, 3.8, t) + 0.7 * S(3.8, 4.8, t)) * out, 1, (0.5 * S(3, 3.8, t) + 1.6 * S(3.8, 4.8, t)) * out); mist.position.z = fwd * 0.4;
+        for (const at of [0.5, 2.15]) if (B.hit(at)) for (let i = 0; i < 5; i++) B.puff('smoke', [0.1 + i * 0.03, 0.95 + i * 0.02, -0.14], 0.5);
+        if (B.hit(0.3)) for (const x of [-0.2, 0.2]) B.puff('spark', [x, 0.05, 0.2], 0.5);
+        if (t > 3.2 && t < 5 && B.tick(t > 3.85 ? 26 : 12)) B.puff('smoke', [(rnd(t * 9) - 0.5) * 0.5, 0.08 + rnd(t * 5) * 0.5, fwd - 0.15 - rnd(t * 3) * 0.3], 0.8 + 0.5 * S(3.8, 4.6, t));
+        if (t > 3.85 && t < 4.9 && B.tick(18)) for (const x of [-0.2, 0.2]) B.puff('spark', [x, 0.06, fwd + 0.1], 0.5); };
+    },
+  },
+  /* 녹스: 손 위의 검은 해를 머리 위로 올려 보내면, 그것이 부풀며 내려와 몸을 통째로 삼키고 한 점으로 오므라든다 */
+  nox_hero: {
+    act: noxHome,
+    body: (t) => ({ up: 0.05 * S(2.4, 4, t), melt: S(4.2, 4.75, t) }),
+    build: (g) => {
+      const pool = mesh(g, pond(0.95, 0.7), fading(veil(0x05030a, 0.85)), [0, Y, 0]), rim = mesh(g, flat(0.97, 0.945, 64), light(0xffa040, 0.8, 1.6), [0, Y * 1.5, 0]), rim2 = mesh(g, flat(0.85, 0.835, 64), light(0x9a70ff, 0.7, 1.5), [0, Y * 1.6, 0]);
+      const sun = kid(g, [0, 1.36, 0]), rays = kid(sun); mesh(sun, ball(1, 1, 1, 36), new THREE.MeshBasicMaterial({ color: 0x020204 })); const back = (m: THREE.MeshBasicMaterial) => { m.side = THREE.BackSide; return m; }; /* 뒷면만 그려야 검은 알 둘레로만 빛이 샌다 */ mesh(sun, ball(1.05, 1.05, 1.05, 36), back(light(0xffb060, 0.9, 2.2))); const haze = mesh(sun, ball(1.16, 1.16, 1.16, 28), back(light(0xff8a30, 0.1, 1.4)));
+      for (let i = 0; i < 44; i++) { const y = 1 - 2 * (i + 0.5) / 44, a = i * 2.399963, q = Math.sqrt(1 - y * y), L = 0.18 + 0.75 * rnd(i) ** 2, c = mesh(rays, new THREE.ConeGeometry(0.022, L, 4).translate(0, 0.98 + L / 2, 0), light(i % 4 ? 0xffa848 : 0xffe6c0, 0.6, 1.7)); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.cos(a) * q, y, Math.sin(a) * q)); }
+      return (t, B) => { const on = S(1.25, 1.75, t), down = S(2.3, 4.25, t), end = S(4.6, 5.05, t), out = 1 - S(5, 5.6, t), gr = S(0.3, 1.6, t) * out;
+        size(sun, (0.085 * on + 0.6 * down) * (1 - end)); sun.position.y = 1.36 - 0.8 * down; rays.rotation.set(t * 0.2, t * 0.35, 0); rays.scale.setScalar(1 + 0.05 * Math.sin(t * 7) + 0.5 * end); haze.scale.setScalar(1 + 0.03 * Math.sin(t * 3.1));
+        size(pool, gr * (1 - 0.5 * end)); size(rim, gr * (1 - 0.5 * end) * (1 + 0.015 * Math.sin(t * 4))); size(rim2, gr * (1 - 0.5 * end)); rim2.rotation.y = t * 0.3;
+        if (t > 2.3 && t < 4.6 && B.tick(5)) { const a = rnd(t * 7) * 6.3; B.puff('smoke', [Math.cos(a) * 0.7, 0.04, Math.sin(a) * 0.7], 0.3); } if (B.hit(5)) for (let i = 0; i < 6; i++) B.puff('spark', [0, 0.56, 0], 0.5); };
+    },
+  },
+  /* 루엔: 무릎을 꿇고 땅에 손을 얹으면 덩굴이 몸을 감아 오르고, 큰 꽃잎이 그를 감싸 봉오리로 닫힌 뒤 꽃가루를 남기고 땅으로 든다 */
+  ru_hero: {
+    act: hold([[0, 'idle', 0], [0.9, 'kneel', 0.5], [4.2, 'kneel', 0.62]], { point: () => [1, 1.5, 0] }),
+    body: (t) => ({ melt: S(3.95, 4.4, t), size: 1 - 0.12 * S(3.6, 4.4, t), flash: 0.35 * S(3.7, 4.3, t) }),
+    build: (g) => {
+      const moss = mesh(g, pond(1.0, 0.5), fading(veil(0x4f8a34, 0.7)), [0, Y, 0]), rim = mesh(g, flat(1.0, 0.965, 64), light(0xf5b83d, 0.75, 1.6), [0, Y * 1.5, 0]), glow = mesh(g, beam(0.4, 0.62, 1.2), beamMat(0xf5b83d, 0.4, 1.3));
+      const green = solid(0x4f9a3c, 0.7), vines = [0, 1, 2].map((i) => { const pts = Array.from({ length: 40 }, (_, k) => { const u = k / 39, a = i * 2.1 + u * 7.5 * (i === 1 ? -1 : 1), r = 0.36 - 0.14 * u + 0.03 * Math.sin(u * 9 + i); return new THREE.Vector3(Math.cos(a) * r, u * (0.85 + 0.08 * i), Math.sin(a) * r); }), geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 96, 0.017, 6); return { m: mesh(g, geo, green), n: geo.index!.count, pts }; });
+      const leaf = solid(0x8fd468, 0.6, 0, { side: THREE.DoubleSide }), sprigs = vines.flatMap((q, i) => [5, 11, 17, 23, 29, 35].map((k) => { const p = q.pts[k], o = mesh(g, leafGeo(0.13, 0.055, 0.3), leaf, [p.x, p.y, p.z], [-0.5, Math.atan2(p.x, p.z), 0]); o.userData.at = k / 39 + i * 0.01; return o; }));
+      const bud = kid(g), skin = solid(0x7cc455, 0.55, 0, { side: THREE.DoubleSide, emissive: 0x3a6a1e, emissiveIntensity: 0.35 }), inner = solid(0xf5b83d, 0.5, 0, { side: THREE.DoubleSide, emissive: 0xf59a20, emissiveIntensity: 0.5 }), pg = leafGeo(1.22, 0.5, -0.36, 1, 14), pg2 = leafGeo(0.95, 0.4, -0.4, 1, 14);
+      const petals = Array.from({ length: 11 }, (_, i) => { const in2 = i >= 6, a = in2 ? (i - 6) / 5 * PI * 2 + 0.3 : i / 6 * PI * 2, h = kid(bud); h.rotation.y = a; const o = mesh(h, in2 ? pg2 : pg, in2 ? inner : skin, [0, 0.01, in2 ? 0.24 : 0.36]); return { o, in2 }; });
+      return (t, B) => { const out = 1 - S(5, 5.5, t), sink = 1 - S(4.55, 5, t), up = S(0.7, 2.9, t), born = S(1.5, 2.5, t), shut = S(2.6, 4.1, t);
+        size(moss, S(0.5, 1.6, t) * out); size(rim, S(0.5, 1.6, t) * out * (1 + 0.012 * Math.sin(t * 4))); size(glow, shut * sink, (0.3 + 0.7 * shut) * sink);
+        vines.forEach((q, i) => { q.m.geometry.setDrawRange(0, Math.floor(q.n * Math.min(1, up * (1.08 - 0.06 * i)) / 3) * 3); size(q.m, sink, sink * sink); }); for (const o of sprigs) size(o, S(o.userData.at, o.userData.at + 0.12, up * 1.05) * sink);
+        petals.forEach(({ o, in2 }, i) => { const k = in2 ? S(0.15, 1, shut) : shut; o.rotation.x = -(0.12 + (in2 ? 1.32 : 1.4) * k) + 0.03 * Math.sin(t * 2.3 + i) * (1 - k); }); size(bud, 0.84 * born * sink * (1 + 0.03 * Math.sin(t * 5) * shut), 0.84 * born * sink * sink);
+        if (B.hit(0.9)) for (let i = 0; i < 4; i++) B.puff('smoke', [0.2 + rnd(i) * 0.2, 0.04, 0.25 + rnd(i + 3) * 0.2], 0.35);
+        if (t > 2.6 && t < 5 && B.tick(t > 4.4 ? 22 : 7)) { const a = rnd(t * 7) * 6.3, r = 0.2 + 0.5 * rnd(t * 3); B.puff('spark', [Math.cos(a) * r, 0.2 + rnd(t * 11) * (t > 4.4 ? 0.5 : 1.1), Math.sin(a) * r], 0.4); } };
     },
   },
 };

@@ -1,16 +1,18 @@
 /**
  * 아레나 영웅.
  * 원작의 영웅형 사령관 아홉과, 0.10.0 부터 지휘형 사령관(유닛이 없던 이들은 몸을 새로 만들었다: born).
+ * 로코·녹스·루엔의 선로·어둠·정원 규칙은 ground.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
  * 컴퓨터가 스킬을 쓰는 때: poke 닿으면 · hold 묶기(병사에게는 아낀다) · close 바로 곁 · dash 끝낼 수 있을 때 뛰어들고 쫓기면 달아난다
  * · mass 둘 넘게 모였거나 약해졌을 때 · line 멀리 있거나 약해졌을 때 · kill 한 방에 끝낼 만할 때 · call 곁에 있을 때 · buff 싸움이 붙을 때 · aid 다쳤을 때 · hide 몰래 다가가거나 달아날 때
+ * · path 다가가거나 달아나는 길 쪽으로 · shade 싸움터 위에 · plant 싸움터와 우리 편 사이에
  */
-export type Use = 'poke' | 'hold' | 'close' | 'dash' | 'mass' | 'line' | 'kill' | 'call' | 'buff' | 'aid' | 'hide';
+export type Use = 'poke' | 'hold' | 'close' | 'dash' | 'mass' | 'line' | 'kill' | 'call' | 'buff' | 'aid' | 'hide' | 'path' | 'shade' | 'plant';
 /** 조준 방식: self 제자리 · point 땅 한 곳 · dir 한 방향 */
 export type Aim = 'self' | 'point' | 'dir';
 
@@ -125,7 +127,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   teres: {
     key: 'teres', unitId: 'tr_hero', name: '테레스', role: '저격수', cls: 'marksman', color: '#8fe0cf',
     blurb: '뼈 작살을 누구보다 멀리 던집니다. 같은 적을 이어 맞힐수록 피해가 8%씩, 40%까지 늘어납니다.',
-    melee: false, hp: 915, hpUp: 95, atk: 90, atkUp: 8.7, armor: 24, armorUp: 3.2, speed: 122, range: 250, atkCd: 1.3, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 900, hpUp: 94, atk: 87, atkUp: 8.4, armor: 24, armorUp: 3.2, speed: 122, range: 250, atkCd: 1.3, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'harpoon', use: 'hold', icon: 'tr_harpoon', name: '작살 꿰기', desc: '밧줄 달린 작살로 처음 맞은 적을 앞까지 끌어당겨 0.7초 동안 묶습니다.', aim: 'dir', range: 380, size: 44, cd: 13, dmg: 100 },
       { id: 'scatter', icon: 'tr_scatter', name: '뼈 산탄', desc: '앞쪽 부채꼴로 뼈 조각을 흩뿌려 맞은 적을 밀어냅니다. 파고든 적을 떼어 낼 때 좋습니다.', aim: 'dir', range: 240, size: 35, cone: true, cd: 9, dmg: 118 },
@@ -158,7 +160,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   bran: {
     key: 'bran', unitId: 'brn_colossus', name: '브란', role: '거신', cls: 'bulwark', color: '#e8b04a',
     blurb: '고철 거신에 올라탄 가장 단단한 영웅입니다. 느리지만 포탄이 넓게 터지고, 앞에 서서 길을 엽니다.',
-    melee: false, hp: 1450, hpUp: 150, atk: 98, atkUp: 7.8, armor: 44, armorUp: 4.6, speed: 118, range: 175, atkCd: 1.2, lifesteal: 0, splash: 46, body: 20,
+    melee: false, hp: 1500, hpUp: 156, atk: 100, atkUp: 7.8, armor: 44, armorUp: 4.6, speed: 118, range: 175, atkCd: 1.2, lifesteal: 0, splash: 46, body: 20,
     skills: [
       { id: 'stomp', use: 'close', icon: 'brn_stomp', name: '내려찍기', desc: '발을 굴러 둘레의 적을 0.7초 동안 묶습니다.', aim: 'self', range: 130, size: 130, cd: 10, dmg: 118 },
       { id: 'furnace', icon: 'brn_furnace', name: '용광로 분사', desc: '2초 동안 앞으로 쇳물을 뿜습니다. 뿜는 동안 걸음이 느려집니다.', aim: 'dir', range: 270, size: 76, cd: 9, dmg: 32, hits: 10 },
@@ -274,6 +276,39 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'haste', use: 'buff', icon: 'orr_haste', name: '시간 가속', desc: '5초 동안 자신과 곁의 우리 영웅이 걸음 15%, 공격 속도 15%를 더 얻습니다.', aim: 'self', range: 320, size: 320, cd: 14, dmg: 0 },
       { id: 'rewind', use: 'aid', icon: 'mech_orr', name: '되감기', desc: '자신과 가장 다친 우리 영웅의 체력을 지난 4초 가운데 가장 많던 때로 되돌립니다 (최대 체력의 28%까지). 오르는 4초 전 자리로 돌아갑니다.', aim: 'self', range: 340, size: 340, cd: 23, dmg: 0 },
       { id: 'timestop', use: 'mass', icon: 'ult_orr', name: '시간 정지', desc: '고른 자리의 적을 멈춥니다. 영웅은 1.25초, 병사와 괴수는 3초입니다. 멈춘 동안 받은 피해는 쌓였다가 풀릴 때 20% 더 아프게 터집니다.', aim: 'point', range: 370, size: 190, cd: 78, dmg: 150 },
+    ],
+  },
+  loco: {
+    key: 'loco', unitId: 'lc_hero', born: { style: 'tracer', speed: 0 }, name: '로코', role: '궤도 기관사', cls: 'bulwark', color: '#b87333',
+    blurb: '석탄 삽을 든 늙은 기관사. 선로를 깔아 우리 편을 빨리 들이고 빼며, 기관차로 길을 엽니다. 「증기 정비」: 내 선로 곁의 우리 영웅과 자신은 초마다 최대 체력의 1%씩 낫습니다.',
+    melee: true, hp: 1370, hpUp: 148, atk: 79, atkUp: 7.2, armor: 46, armorUp: 4.7, speed: 119, range: 76, atkCd: 1.1, lifesteal: 0, splash: 0, body: 12,
+    skills: [
+      { id: 'coal', icon: 'lc_coal', name: '석탄 투척', desc: '고른 자리에 불붙은 석탄 한 삽을 던집니다. 맞은 자리는 4초 동안 불타 안에 선 적을 계속 태웁니다.', aim: 'point', range: 320, size: 105, cd: 8, dmg: 120 },
+      { id: 'rail', use: 'path', icon: 'mech_loco', name: '선로 깔기', desc: '발밑에서 고른 쪽으로 선로를 8초 동안 깝니다. 선로 위의 우리 편은 걸음이 25% 빨라집니다.', aim: 'dir', range: 520, size: 110, cd: 16, dmg: 0 },
+      { id: 'whistle', use: 'close', icon: 'lc_whistle', name: '기적 소리', desc: '귀를 찢는 기적을 울려 둘레의 적을 밀어내고 1.5초 동안 35% 느리게 합니다.', aim: 'self', range: 190, size: 190, cd: 12, dmg: 85 },
+      { id: 'runaway', use: 'mass', icon: 'ult_loco', name: '폭주 기관차', desc: '고른 쪽으로 기관차를 풀어 보냅니다. 길 위의 적을 들이받아 옆으로 튕기고, 끝에서 보일러가 터집니다. 내 선로 위에서 보내면 더 멀리 달리고 더 세게 받습니다.', aim: 'dir', range: 800, size: 90, cd: 72, dmg: 190 },
+    ],
+  },
+  nox: {
+    key: 'nox', unitId: 'nox_hero', born: { style: 'tracer', speed: 880, trail: 14 }, name: '녹스', role: '일식의 수호자', cls: 'marksman', color: '#8a5cf0',
+    blurb: '해를 가려 싸움터를 밤으로 만듭니다. 어둠 속의 적은 멀리 쏘지 못하고, 우리 영웅은 숨습니다. 「그늘 사냥」: 우리 어둠 속에 든 적에게 주는 평타 피해가 12% 늘어납니다.',
+    melee: false, hp: 1000, hpUp: 104, atk: 84, atkUp: 8.1, armor: 27, armorUp: 3.3, speed: 124, range: 210, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'sunflare', icon: 'nox_flare', name: '흑점 폭발', desc: '고른 자리에 가둬 둔 햇빛이 0.6초 뒤 터집니다.', aim: 'point', range: 350, size: 95, cd: 7.5, dmg: 155 },
+      { id: 'eclipse', use: 'shade', icon: 'mech_nox', name: '일식', desc: '고른 자리에 6초 동안 어둠을 드리웁니다. 안에 든 적은 사거리가 30% 줄고, 안에 든 우리 영웅은 바짝 다가온 적에게만 보입니다.', aim: 'point', range: 300, size: 190, cd: 18, dmg: 0 },
+      { id: 'lightrain', icon: 'nox_rain', name: '빛살 낙하', desc: '넓은 자리에 빛살 여덟 줄기를 떨어뜨리고, 맞은 적을 느리게 합니다.', aim: 'point', range: 340, size: 120, cd: 11, dmg: 48, hits: 8 },
+      { id: 'totality', use: 'shade', icon: 'ult_nox', name: '개기 일식', desc: '8초 동안 큰 어둠이 녹스를 따라다닙니다. 안에 든 적은 사거리가 30% 줄고, 안에 든 우리 영웅은 바짝 다가온 적에게만 보입니다.', aim: 'self', range: 460, size: 460, cd: 78, dmg: 0 },
+    ],
+  },
+  ruen: {
+    key: 'ruen', unitId: 'ru_hero', born: { style: 'bullet', speed: 700, trail: 8 }, name: '루엔', role: '정원사', cls: 'support', color: '#8fd468',
+    blurb: '싸움터에 정원을 가꿉니다. 싹은 우리 편을 아물게 하고, 덤불은 적의 발을 붙잡고, 나무는 열매를 던집니다. 「서두르지 않는 걸음」: 1.5초 넘게 제자리에 서 있으면 받는 피해가 8% 줄어듭니다.',
+    melee: false, hp: 1020, hpUp: 108, atk: 60, atkUp: 5.6, armor: 30, armorUp: 3.6, speed: 119, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'seed', use: 'plant', icon: 'mech_ruen', name: '씨앗 심기', desc: '고른 자리에 씨앗을 심습니다. 싹(4초)은 둘레의 우리 영웅을 고치고, 덤불(6초)은 둘레의 적을 찌르며 30% 느리게 하고, 나무(10초)는 2초마다 열매를 던집니다. 셋까지 심을 수 있고, 적이 부술 수 있습니다.', aim: 'point', range: 300, size: 150, cd: 9, dmg: 60 },
+      { id: 'vinenet', use: 'hold', icon: 'ru_vineNet', name: '덩굴 그물', desc: '고른 자리에서 덩굴이 솟아 적을 1초 동안 묶습니다.', aim: 'point', range: 320, size: 120, cd: 13, dmg: 90 },
+      { id: 'compost', use: 'aid', icon: 'ru_compost', name: '거름 주기', desc: '고른 자리의 우리 영웅을 고치고, 그 안의 내 식물을 곧바로 한 단계 키웁니다. 나무는 5초 더 삽니다.', aim: 'point', range: 300, size: 150, cd: 11, dmg: 0 },
+      { id: 'season', use: 'call', icon: 'ult_ruen', name: '한철', desc: '내 식물이 모두 곧바로 나무가 되고, 8초 동안 루엔 둘레에 꽃가루 폭풍이 붑니다. 안에 든 적은 25% 느려지고 피해를 10% 더 받으며, 우리 영웅은 초마다 최대 체력의 1%씩 낫습니다.', aim: 'self', range: 420, size: 420, cd: 78, dmg: 0 },
     ],
   },
 };

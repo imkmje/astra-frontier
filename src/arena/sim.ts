@@ -9,6 +9,7 @@ import { HEROES, HERO_KEYS, type HeroKey } from './heroes';
 import { ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, LANE_Y, MAP_H, MAP_W, POSTS, TOWER_NAME, TOWER_POS, dirOf } from './map';
 import { pickTarget, think } from './ai';
 import { drillStep, isDummy, newDrill } from './practice';
+import { plantStep, railMul } from './ground';
 import {
   BEASTS, FALLEN_KEEP, LEVELS, flood, addUnit, atFountain, look, seen, tend, autoBuy, bodyOf, d2, dist, give, guarded, heroOf, inReach, inSky, kindOf, living, newHero, other, say, spawnHero, strike, stunned, unitOf, updateFx, updateShots, updateSwings,
   type ArenaState, type Level, type Kind, type UnitInfo,
@@ -46,7 +47,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   b.units = []; b.skills = []; b.radio = []; b.sounds = []; b.buildable = [];
   b.modifiers = { player: [], allyAI: [], enemyAI: [], defense: [] };
   b.ult = undefined;
-  const a = { b, ctx, heroes: [], info: new Map(), fx: new Map(), swings: [], runs: [], props: [], cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
+  const a = { b, ctx, heroes: [], info: new Map(), fx: new Map(), swings: [], runs: [], props: [], fields: [], dim: false, cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
   // 나머지 자리는 무작위. 앞에 설 영웅과 멀리서 싸울 영웅이 적어도 하나씩은 들게 한다
   const draw = (first: HeroKey[]): HeroKey[] => {
     for (let n = 0; ; n++) {
@@ -115,12 +116,12 @@ function walk(u: UnitState, vx: number, vy: number, dt: number): void {
 
 /** 본진을 나선 뒤 이만큼(초) 동안 이만큼 빨리 달린다. 적에게 맞거나 때리면 풀린다 */
 export const RUSH = { sec: 9, k: 1.4 };
-const speedOf = (a: ArenaState, u: UnitState): number => { const h = heroOf(a, u); return u.stats.moveSpeed * (h && a.b.time < h.rushUntil ? RUSH.k : 1) * (a.b.time < u.slowUntil ? u.slowFactor : 1); };
+const speedOf = (a: ArenaState, u: UnitState): number => { const h = heroOf(a, u); return u.stats.moveSpeed * (h && a.b.time < h.rushUntil ? RUSH.k : 1) * (a.b.time < u.slowUntil ? u.slowFactor : 1) * railMul(a, u); };
 const turn = (from: number, to: number, max: number): number => { let d = to - from; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return from + Math.max(-max, Math.min(max, d)); };
 
 /** 겹친 몸을 밀어내고 건물을 비켜 간다 */
 function separate(a: ArenaState): void {
-  const us = a.b.units.filter((u) => u.hp > 0 && !inSky(a, u) && !solid(kindOf(a, u)));
+  const us = a.b.units.filter((u) => { const k = kindOf(a, u); return u.hp > 0 && !inSky(a, u) && !solid(k) && k !== 'plant' && k !== 'decor'; }); // 식물과 기관차는 밀리지도 막지도 않는다
   for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
     const p = us[i], q = us[j], r = (p.radius + q.radius) * 0.85, dd = d2(p.pos, q.pos);
     if (dd >= r * r) continue;
@@ -162,6 +163,7 @@ function heroStep(a: ArenaState, u: UnitState, dt: number): void {
   if (hitting && u.cooldown > u.stats.attackCooldown - 0.22) sp *= 0.35; // 휘두르는 순간엔 발이 느려진다
   if (b.time < (u.leapAt ?? -9) + 0.4) sp = 0;
   if (mx || my) {
+    if (sp > 0) h.movedAt = b.time;
     walk(u, mx * sp, my * sp, dt);
     if (b.time >= h.beamUntil && !(hitting && u.cooldown > u.stats.attackCooldown - 0.35)) u.facing = turn(u.facing, Math.atan2(my, mx), 14 * dt);
   }
@@ -218,7 +220,7 @@ function troopStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
       for (const e of living(a, other(u.side))) {
         if (guarded(a, e) || !seen(a, u.side, e)) continue;
         const d = dist(e.pos, u.pos) - e.radius; if (d > see) continue;
-        const k = kindOf(a, e), s = d + (k === 'hero' ? 90 : solid(k) ? 60 : 0);
+        const k = kindOf(a, e), s = d + (k === 'hero' ? 90 : solid(k) ? 60 : k === 'plant' ? 50 : 0);
         if (s < score) { score = s; best = e; }
       }
       t = best;
@@ -296,6 +298,8 @@ export function stepArena(a: ArenaState, dt = STEP): void {
     if (i.kind === 'hero') heroStep(a, u, dt);
     else if (i.kind === 'tower') towerStep(a, u);
     else if (i.kind === 'beast') beastStep(a, u, i, dt);
+    else if (i.kind === 'plant') plantStep(a, u, i);
+    else if (i.kind === 'decor') continue;
     else troopStep(a, u, i, dt);
   }
   for (const side of SIDES) { const c = a.cores[side]; c.cooldown = Math.max(0, c.cooldown - dt); if (c.hp > 0) towerStep(a, c); if (c.hp > 0 && c.hp < c.stats.maxHp && b.time - (c.hurtAt ?? -99) >= CORE_MEND.wait) c.hp = Math.min(c.stats.maxHp, c.hp + c.stats.maxHp * CORE_MEND.rate * dt); const p = b.points[side === 'player' ? 'coreBlue' : 'coreRed']; p.hitFlash = Math.max(0, p.hitFlash - dt); }
