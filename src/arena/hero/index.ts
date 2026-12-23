@@ -37,6 +37,9 @@ import { odra, odraMoves } from './odra';
 import { oyeon, oyeonDroop, oyeonMoves } from './oyeon';
 import { helia, heliaMoves, heliaShape } from './helia';
 import { selin, selinMoves } from './selin';
+import { aurea, aureaMoves } from './aurea';
+import { borea, boreaMoves } from './borea';
+import { igna, ignaMoves } from './igna';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
 import { velo, veloMoves, type Mats } from './velo';
@@ -150,6 +153,12 @@ export const DESIGNS: Record<string, Design> = {
   sel_hero: { frame: { sex: 'f', bones: { thigh: [1.04, 0.98], calf: [1.05, 0.97], lowerarm: [1.02, 0.98] } }, build: selin, moves: selinMoves, tall: 9.9,
     shape: { clavicle: [1.03, 1], neck_01: [1.02, 0.98], pelvis: [1, 0.96], spine_01: [1.02, 0.92], spine_02: [1.02, 0.95], spine_03: [1.02, 1.02], upperarm: [1.02, 0.99], lowerarm: [1.04, 1], thigh: [1.06, 0.98], calf: [1.08, 0.95], Head: [1, 0.9] }, habit: { hunch: 0.06, arms: 0.09, spread: 0.03 },
     hands: { r: 'claw', l: 'claw' }, stand: { calm: 'idle', breath: 1.1, ready: { spine_03: [0.08, 0, 0], Head: [-0.08, 0, 0], upperarm_r: [0.12, 0, -0.16], lowerarm_r: [-0.6, 0, 0], upperarm_l: [-0.15, 0, 0.16], lowerarm_l: [-0.6, 0, 0] } } },
+  // 아우레아: 금빛 실금이 간 하얀 도자기 두건과 갑옷, 얼굴 자리에 푸른 빛만 비치는 천인
+  aur_hero: { frame: { sex: 'f' }, build: aurea, moves: aureaMoves, tall: 12.6, shape: {}, stand: { calm: 'idle' } },
+  // 보레아: 서리 낀 은빛 갑옷에 모피 깃과 짙은 망토를 두른 지휘관
+  bor_hero: { frame: { sex: 'f' }, build: borea, moves: boreaMoves, tall: 10.7, shape: {}, stand: { calm: 'idle' } },
+  // 이그나: 가죽 앞치마와 대갈못 박은 어깨 갑옷, 큰 망치를 든 대장장이
+  ign_hero: { frame: { sex: 'f' }, build: igna, moves: ignaMoves, tall: 10.3, shape: {}, stand: { calm: 'idle' } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];

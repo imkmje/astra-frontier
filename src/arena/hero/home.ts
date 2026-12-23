@@ -18,6 +18,9 @@ import { odraHome } from './odra';
 import { oyeonHome } from './oyeon';
 import { heliaHome } from './helia';
 import { selinHome } from './selin';
+import { aureaHome } from './aurea';
+import { boreaHome } from './borea';
+import { ignaHome } from './igna';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
 
@@ -525,6 +528,24 @@ export const HOMES: Record<string, Home> = {
         spores.forEach((m, i) => { const e = fr(t * (0.26 + 0.14 * rnd(i)) + rnd(i + 9)), a = i * 2.4 + 2.6 * e, r = 0.24 + 0.95 * (1 - e) ** 1.3; m.position.set(Math.cos(a) * r, 0.05 + 1.1 * rnd(i + 3) * (0.35 + 0.65 * e) + 0.04 * Math.sin(t * 3 + i), Math.sin(a) * r); size(m, S(0.2, 1.3, t) * Math.sin(e * PI) * (1 - S(3.7, 4.5, t)) * 1.2); });
         if (B.hit(3.35)) for (let i = 0; i < 4; i++) B.puff('spark', [Math.cos(i * 1.57) * 0.4, 0.6, Math.sin(i * 1.57) * 0.4], 0.5); if (B.hit(3.8) || B.hit(4.75)) for (let i = 0; i < 7; i++) B.puff('smoke', [Math.cos(i * 0.9) * 0.5, 0.05, Math.sin(i * 0.9) * 0.5], 0.5); if (t > 3.8 && t < 4.8 && B.tick(12)) { const a = rnd(t * 5) * 6.3; B.puff('smoke', [Math.cos(a) * 0.45, 0.05, Math.sin(a) * 0.45], 0.45); } };
     },
+  },
+  /* 아우레아 */
+  aur_hero: {
+    act: aureaHome,
+    body: (t) => ({ melt: S(4.5, 5, t) }),
+    build: () => () => {},
+  },
+  /* 보레아 */
+  bor_hero: {
+    act: boreaHome,
+    body: (t) => ({ melt: S(4.5, 5, t) }),
+    build: () => () => {},
+  },
+  /* 이그나 */
+  ign_hero: {
+    act: ignaHome,
+    body: (t) => ({ melt: S(4.5, 5, t) }),
+    build: () => () => {},
   },
 };
 
