@@ -3,6 +3,7 @@
  * 하나하나의 자리를 기억해 두고, 화면(과 그림자가 들어올 만한 둘레)에 드는 것만 추려 앞에서부터 채운다.
  * 시점이 웬만큼 움직였을 때만 다시 추린다.
  */
+import { upload } from '../lean';
 import * as THREE from 'three';
 
 interface Batch { im: THREE.InstancedMesh; mats: Float32Array; tints: Float32Array | null; balls: Float32Array }
@@ -49,8 +50,8 @@ export class InstanceCull {
         n++;
       }
       b.im.count = n;
-      b.im.instanceMatrix.needsUpdate = true;
-      if (b.im.instanceColor) b.im.instanceColor.needsUpdate = true;
+      upload(b.im.instanceMatrix, n);
+      if (b.im.instanceColor) upload(b.im.instanceColor, n);
     }
     return true;
   }

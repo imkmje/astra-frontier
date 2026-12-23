@@ -51,6 +51,7 @@ import * as M from '../mockup/models';
 import { spawnUnit } from '../engine/spawn';
 import { prewarmList } from './prewarmList';
 import { motionUrlOff } from './motion';
+import { leanSetup, upload } from './lean';
 import { groundRingStyle, renderGroundLayer, renderScreenOverlay } from '../engine/renderer';
 import { commanders, unitById } from '../data/registry';
 import { DroneFlock } from './droneFlock';
@@ -213,6 +214,7 @@ export class Battle3D {
     // 5.14 움직임 1차(공격 동작·숨쉬기·움찔): 화질 '낮음'이나 ?nomotion 이면 끈다 (자세를 덜 구워 가볍게)
     unitLook.motion = quality !== 'low' && !motionUrlOff;
     Object.assign(groundRingStyle, { fill: L.ringFill, stroke: L.ringStroke, width: L.ringWidth, player: L.player, enemy: L.enemy });
+    leanSetup();
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.canvas = this.renderer.domElement;
     const prevErr = this.renderer.debug.onShaderError;
@@ -1543,10 +1545,10 @@ export class Battle3D {
       for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28; this.fx.smoke.add({ x: X, y: this.hf.at(X, Z) + 0.3, z: Z, vx: Math.cos(a) * 9, vy: 0.5, vz: Math.sin(a) * 9, drag: 2.2, life: 2.2, s0: 1.5, s1: 6, r: 0.55, g: 0.48, b: 0.38, a: 0.45 }); }
     }
     this.podsNow = this.podsSeen; this.podsSeen = now;
-    this.pods.count = c; this.pods.instanceMatrix.needsUpdate = true;
+    this.pods.count = c; upload(this.pods.instanceMatrix, c);
     this.segGeo.setDrawRange(0, this.nSeg * 6);
-    (this.segGeo.attributes.position as THREE.BufferAttribute).needsUpdate = true;
-    (this.segGeo.attributes.color as THREE.BufferAttribute).needsUpdate = true;
+    upload(this.segGeo.attributes.position as THREE.BufferAttribute, this.nSeg * 4);
+    upload(this.segGeo.attributes.color as THREE.BufferAttribute, this.nSeg * 4);
   }
 
   dispose(): void {
