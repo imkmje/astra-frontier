@@ -329,11 +329,11 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   kecht: {
     key: 'kecht', unitId: 'kt_hero', born: { style: 'tracer', speed: 0 }, name: '케흐트', role: '허물 벗는 자', cls: 'bulwark', color: '#c9893f',
     blurb: '빈 허물을 세워 대신 맞게 합니다. 적 병사와 괴수는 허물을 먼저 치고, 깨진 허물은 독 가루를 뿜습니다. 「새 살」: 초마다 최대 체력의 0.4%씩 스스로 낫습니다.',
-    melee: true, hp: 1460, hpUp: 157, atk: 78, atkUp: 7.2, armor: 43, armorUp: 4.6, speed: 119, range: 72, atkCd: 1.1, lifesteal: 0, splash: 0, body: 11,
+    melee: true, hp: 1430, hpUp: 153, atk: 75, atkUp: 6.9, armor: 43, armorUp: 4.6, speed: 119, range: 72, atkCd: 1.1, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'wall', use: 'plant', icon: 'kt_wall', name: '허물 벽', desc: '고른 자리에 허물 셋을 나란히 세웁니다. 6초 동안 서 있고, 깨지면 4초 동안 독 가루를 뿜습니다. 허물은 6개까지 둘 수 있습니다.', aim: 'point', range: 300, size: 110, cd: 11, dmg: 0 },
       { id: 'shed', use: 'aid', icon: 'mech_kecht', name: '탈피', desc: '낡은 껍질을 벗어 그 자리에 허물을 남기고 4초 동안 25% 빨라집니다. 체력이 절반 아래면 최대 체력의 18%를 되찾습니다.', aim: 'self', range: 0, size: 60, cd: 12, dmg: 0 },
-      { id: 'venom', use: 'close', icon: 'kt_venom', name: '독 껍질', desc: '서 있는 내 허물이 모두 터져 4초 동안 독 가루를 뿜습니다. 허물이 없으면 망토 한 조각을 떼어 제자리에서 터뜨립니다. 독 가루는 겹쳐도 한 겹만 듭니다.', aim: 'self', range: 110, size: 110, cd: 9, dmg: 34, hits: 8 },
+      { id: 'venom', use: 'close', icon: 'kt_venom', name: '독 껍질', desc: '서 있는 내 허물이 모두 터져 4초 동안 독 가루를 뿜습니다. 허물이 없으면 망토 한 조각을 떼어 제자리에서 터뜨립니다. 독 가루는 겹쳐도 한 겹만 듭니다.', aim: 'self', range: 110, size: 110, cd: 9, dmg: 32, hits: 8 },
       { id: 'molt', use: 'call', icon: 'ult_kecht', name: '대탈피', desc: '자신과 곁의 우리 영웅이 최대 체력의 18%를 되찾고 4초 동안 25% 빨라집니다. 앞쪽에 허물 다섯이 솟고, 10초 동안 독 가루가 2배로 아픕니다.', aim: 'self', range: 380, size: 380, cd: 72, dmg: 0 },
     ],
   },
