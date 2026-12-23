@@ -10,7 +10,7 @@ export type HandSpec = 'rest' | 'fist' | 'open' | 'claw' | number;
 /** 두 손의 모양. k: 무기에 견준 손 크기, grip: 왼손이 자루를 잡을 때의 반지름 */
 export interface Hands { r?: HandSpec; l?: HandSpec; k?: number; grip?: number }
 export interface Suit { fig: Figure; geo: THREE.BufferGeometry; mats: (live: Live) => THREE.Material[]; tris: number; looks?: Look[]; /** 체형을 바꾼 몸: 옮겨 적은 동작 · 정수리 높이 · 굵기 · 버릇 */ moves?: Moves; top?: number; wide?: (bone: string) => number; habit?: Habit; hands?: Hands; /** 서 있는 자세 (physique.ts) */ stand?: Stand }
-export interface Doll { root: THREE.Group; mesh: THREE.SkinnedMesh; bones: THREE.Bone[]; live: Live; /** 규칙의 상태 0~1: 자리를 박음 · 그늘의 층 · 두 몸이 함께 · 대변이한 몸 · 왼쪽과 오른쪽 접시에 쌓인 무게 (부품이 읽는다) */ mood: { post: number; shade: number; both: number; mutate: number; panL: number; panR: number }; /** 왼손이 자루를 쥔 정도 0~1 */ grasp?: (w: number) => void }
+export interface Doll { root: THREE.Group; mesh: THREE.SkinnedMesh; bones: THREE.Bone[]; live: Live; /** 규칙의 상태 0~1: 자리를 박음 · 그늘의 층 · 두 몸이 함께 · 대변이한 몸 · 왼쪽과 오른쪽 접시에 쌓인 무게 (부품이 읽는다) */ mood: { post: number; shade: number; both: number; mutate: number; panL: number; panR: number }; /** 왼손이 자루를 쥔 정도 0~1. 음수면 그만큼 손을 편다 */ grasp?: (w: number) => void }
 
 const D2R = Math.PI / 180, FING = ['index', 'middle', 'ring', 'pinky'] as const;
 type Curl = [number, number, number];
@@ -54,7 +54,7 @@ export function dollOf(s: Suit, live: Live): Doll {
   if (fig.rig.fingers.length) {
     const R = handOf(fig, 'r', hs.r ?? 0.017, k), L = handOf(fig, 'l', hs.l ?? 'rest', k), G = handOf(fig, 'l', hs.grip ?? (typeof hs.r === 'number' ? hs.r : 0.017), k);
     R.ids.forEach((i, n) => bones[i].quaternion.copy(R.q[n])); L.ids.forEach((i, n) => bones[i].quaternion.copy(L.q[n]));
-    let was = 0; grasp = (w) => { const f = w < 0.02 ? 0 : w > 0.98 ? 1 : w; if (f === was) return; was = f; L.ids.forEach((i, n) => bones[i].quaternion.copy(L.q[n]).slerp(G.q[n], f)); };
+    const O = handOf(fig, 'l', 'open', k); let was = 0; grasp = (w) => { const f = Math.abs(w) < 0.02 ? 0 : w > 0.98 ? 1 : w; if (f === was) return; was = f; L.ids.forEach((i, n) => bones[i].quaternion.copy(L.q[n]).slerp((f < 0 ? O : G).q[n], Math.abs(f))); };
   }
   const mesh = new THREE.SkinnedMesh(s.geo, s.mats(live)), root = new THREE.Group(); root.add(bones[0], mesh); root.updateMatrixWorld(true);
   // 묶는 틀을 함께 넘긴다: 넘기지 않으면 지금 자세(굽힌 손가락)가 처음 자세로 굳어 손가락이 펴진 채 남는다
