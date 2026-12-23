@@ -23,6 +23,7 @@ import { Den } from './hero/beasts';
 import { loadTroops, Troops } from './hero/troops';
 import { Troupe } from './hero/troupe';
 import { cue, playCues } from './audio';
+import { SIGNALS, orderFor } from './signals';
 import { STEP, THEME, stepArena, towersLeft } from './sim';
 import { GARDEN, STILL, shaded } from './ground';
 import { Plant, disposeGarden, sway, type Stage } from './hero/garden';
@@ -627,7 +628,7 @@ export class ArenaView {
       for (let v = 300; v < u.stats.maxHp; v += 300) g.fillRect(x + w * v / u.stats.maxHp, y, 1, 7);
       g.font = "700 13px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = '#fff';
       g.fillText(String(h.level), x - 11, y + 6);
-      const word = stunned(a, u) ? '묶임' : a.b.time < u.slowUntil && u.slowFactor < 1 ? '느려짐' : h.recallAt ? '귀환 중' : h.hideUntil > a.b.time ? '매복' : h.side === 'player' && (bushAt(u.pos) >= 0 || shaded(a, u)) && !a.vis.enemy.has(u.uid) ? '숨음' : a.info.get(u.uid)?.dim ? '어둠' : h.def.key === 'ruen' && a.b.time - h.movedAt >= STILL.sec ? '버팀' : proofWord(a, u) || (h.forge || h.nova ? `벼림 ${forgeOf(h)}` : '');
+      const word = stunned(a, u) ? '묶임' : a.b.time < u.slowUntil && u.slowFactor < 1 ? '느려짐' : h.recallAt ? '귀환 중' : h.side === 'player' && !h.me && orderFor(a, h) ? SIGNALS[a.order!.kind].word : h.hideUntil > a.b.time ? '매복' : h.side === 'player' && (bushAt(u.pos) >= 0 || shaded(a, u)) && !a.vis.enemy.has(u.uid) ? '숨음' : a.info.get(u.uid)?.dim ? '어둠' : h.def.key === 'ruen' && a.b.time - h.movedAt >= STILL.sec ? '버팀' : proofWord(a, u) || (h.forge || h.nova ? `벼림 ${forgeOf(h)}` : '');
       g.font = "600 13px 'Pretendard Variable', Pretendard, sans-serif"; g.lineWidth = 3; g.strokeStyle = 'rgba(10,12,14,0.85)';
       const name = word ? `${h.def.name} · ${word}` : h.def.name;
       g.fillStyle = word ? '#ffd15c' : '#f3eee0'; g.strokeText(name, fx - 9, y - 12); g.fillText(name, fx - 9, y - 12);

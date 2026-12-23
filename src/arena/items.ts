@@ -6,16 +6,27 @@ export interface Gear {
   /** 아래는 비율: 스킬 피해 · 대기시간 단축 · 공격 속도 · 흡혈 · 방어 무시 · 싸움 밖 초당 회복 */
   power: number; haste: number; aspd: number; steal: number; pen: number; regen: number;
 }
-export type Trait = 'exec' | 'volley' | 'thorns' | 'ward';
+export type Trait = 'exec' | 'volley' | 'thorns' | 'ward' | 'wound' | 'siege' | 'spark' | 'chill' | 'mend' | 'veil' | 'steady' | 'lead';
 export interface Item { id: string; name: string; icon: string; cost: number; from?: [string, string]; stats: Partial<Gear>; trait?: Trait }
 
 export const SLOTS = 6;
 export const SELL = 0.6;
+/** 새 고유 효과의 수치 (규칙과 설명이 함께 쓴다) */
+export const GIFT = { wound: { cut: 0.4, sec: 3 }, siege: 0.25, spark: { dmg: 40, up: 6, wait: 3, sec: 5 }, chill: { by: 0.2, sec: 1 }, mend: { r: 320, heal: 0.005 }, veil: 0.15, steady: 0.4, lead: { r: 340, atk: 0.06 } };
+const pc = (v: number): number => +(v * 100).toFixed(1);
 export const TRAIT_TEXT: Record<Trait, string> = {
   exec: '체력이 40% 아래인 영웅을 평타로 때리면 피해가 25% 늘어납니다.',
   volley: '네 번째 평타마다 피해 70을 더 줍니다.',
   thorns: '적 영웅의 평타를 맞으면 받은 피해의 20%를 돌려줍니다.',
   ward: '체력이 35% 아래로 떨어지면 4초 동안 받는 피해가 40% 줄어듭니다. 60초마다 한 번 일어납니다.',
+  wound: `내 공격과 스킬에 맞은 영웅은 ${GIFT.wound.sec}초 동안 체력 회복이 ${pc(GIFT.wound.cut)}% 줄어듭니다.`,
+  siege: `포탑과 본진을 평타로 때리면 피해가 ${pc(GIFT.siege)}% 늘어납니다.`,
+  spark: `스킬을 쓰면 ${GIFT.spark.sec}초 안의 다음 평타가 피해 ${GIFT.spark.dmg}(레벨마다 +${GIFT.spark.up})을 더 줍니다. ${GIFT.spark.wait}초마다 한 번 일어납니다.`,
+  chill: `스킬에 맞은 적이 ${GIFT.chill.sec}초 동안 ${pc(GIFT.chill.by)}% 느려집니다.`,
+  mend: `나와 곁의 우리 영웅이 초마다 최대 체력의 ${pc(GIFT.mend.heal)}%를 회복합니다. 여럿이 가져도 겹치지 않습니다.`,
+  veil: `적 영웅의 스킬에 받는 피해가 ${pc(GIFT.veil)}% 줄어듭니다.`,
+  steady: `느려지는 정도가 ${pc(GIFT.steady)}% 줄어듭니다.`,
+  lead: `나와 곁의 우리 영웅이 공격력 ${pc(GIFT.lead.atk)}%를 더 얻습니다. 여럿이 가져도 겹치지 않습니다.`,
 };
 
 export const ITEMS: Item[] = [
@@ -35,6 +46,14 @@ export const ITEMS: Item[] = [
   { id: 'titanheart', name: '거인의 심장', icon: 'rs_overclockCore', cost: 1300, from: ['heart', 'heart'], stats: { hp: 520, regen: 0.012 } },
   { id: 'bulwark', name: '수호 방벽', icon: 'ar_bulwark', cost: 1300, from: ['plate', 'heart'], stats: { armor: 26, hp: 240 }, trait: 'ward' },
   { id: 'gale', name: '질풍 장화', icon: 'bu_dropAcceleration', cost: 900, from: ['boots', 'coil'], stats: { speed: 24, aspd: 0.12 } },
+  { id: 'marchgear', name: '돌격 군장', icon: 'bu_infantryArmor', cost: 950, from: ['boots', 'plate'], stats: { speed: 22, armor: 20 }, trait: 'steady' },
+  { id: 'redoath', name: '핏빛 맹세', icon: 'ar_oath', cost: 1200, from: ['edge', 'plate'], stats: { atk: 24, armor: 18 }, trait: 'wound' },
+  { id: 'siegeshell', name: '공성 작약', icon: 'bu_siegeWarhead', cost: 1200, from: ['edge', 'coil'], stats: { atk: 26, aspd: 0.12 }, trait: 'siege' },
+  { id: 'capacitor', name: '방전 축전기', icon: 'rs3_ultCapacitor', cost: 1250, from: ['cell', 'coil'], stats: { power: 0.12, haste: 0.1, aspd: 0.12 }, trait: 'spark' },
+  { id: 'frostcore', name: '서리 핵', icon: 'bu_frostCore', cost: 1250, from: ['cell', 'heart'], stats: { power: 0.15, hp: 200 }, trait: 'chill' },
+  { id: 'lifecross', name: '생명 수정', icon: 'ar_vital', cost: 1150, from: ['cell', 'plate'], stats: { armor: 18, hp: 120, haste: 0.12 }, trait: 'mend' },
+  { id: 'etherveil', name: '에테르 장막', icon: 'ar_veil', cost: 1250, from: ['plate', 'heart'], stats: { armor: 16, hp: 280 }, trait: 'veil' },
+  { id: 'insignia', name: '지휘 휘장', icon: 'rs3_fieldReports', cost: 1150, from: ['heart', 'coil'], stats: { hp: 220, haste: 0.1 }, trait: 'lead' },
 ];
 export const itemById = new Map(ITEMS.map((i) => [i.id, i]));
 
@@ -62,35 +81,45 @@ export function priceOf(own: string[], item: Item): { cost: number; uses: string
 
 /** 추천 순서 (컴퓨터도 이대로 산다) */
 export const BUILD: Record<HeroKey, string[]> = {
-  velo: ['bloodsaw', 'gale', 'titanheart', 'starblade', 'bulwark', 'thornmail'],
-  lennox: ['amplifier', 'gale', 'hourglass', 'piercer', 'repeater', 'bulwark'],
-  charon: ['titanheart', 'gale', 'hourglass', 'amplifier', 'bulwark', 'thornmail'],
-  halvar: ['bloodsaw', 'gale', 'titanheart', 'hourglass', 'bulwark', 'thornmail'],
+  velo: ['bloodsaw', 'gale', 'titanheart', 'starblade', 'redoath', 'bulwark'],
+  lennox: ['amplifier', 'gale', 'capacitor', 'hourglass', 'piercer', 'bulwark'],
+  charon: ['titanheart', 'marchgear', 'frostcore', 'hourglass', 'amplifier', 'etherveil'],
+  halvar: ['bloodsaw', 'gale', 'titanheart', 'hourglass', 'redoath', 'bulwark'],
   ion: ['bloodsaw', 'gale', 'starblade', 'piercer', 'repeater', 'bulwark'],
   zarkan: ['bloodsaw', 'repeater', 'titanheart', 'gale', 'bulwark', 'hourglass'],
-  exmachina: ['titanheart', 'gale', 'hourglass', 'bulwark', 'amplifier', 'thornmail'],
-  bran: ['titanheart', 'gale', 'thornmail', 'bulwark', 'hourglass', 'amplifier'],
+  exmachina: ['titanheart', 'marchgear', 'lifecross', 'hourglass', 'bulwark', 'amplifier'],
+  bran: ['titanheart', 'marchgear', 'thornmail', 'insignia', 'bulwark', 'hourglass'],
   teres: ['starblade', 'gale', 'repeater', 'piercer', 'bloodsaw', 'bulwark'],
-  skadi: ['starblade', 'gale', 'repeater', 'piercer', 'bloodsaw', 'bulwark'],
-  cecilia: ['titanheart', 'gale', 'thornmail', 'bulwark', 'hourglass', 'amplifier'],
-  tonica: ['hourglass', 'gale', 'amplifier', 'titanheart', 'repeater', 'bulwark'],
-  ursha: ['titanheart', 'gale', 'hourglass', 'amplifier', 'bulwark', 'thornmail'],
-  valkyrie07: ['starblade', 'gale', 'piercer', 'repeater', 'amplifier', 'bulwark'],
+  skadi: ['starblade', 'gale', 'repeater', 'piercer', 'siegeshell', 'bloodsaw'],
+  cecilia: ['titanheart', 'marchgear', 'thornmail', 'etherveil', 'hourglass', 'bulwark'],
+  tonica: ['hourglass', 'gale', 'insignia', 'lifecross', 'amplifier', 'titanheart'],
+  ursha: ['titanheart', 'marchgear', 'hourglass', 'frostcore', 'bulwark', 'thornmail'],
+  valkyrie07: ['starblade', 'gale', 'piercer', 'repeater', 'siegeshell', 'bulwark'],
   fornax: ['bloodsaw', 'gale', 'titanheart', 'starblade', 'bulwark', 'thornmail'],
-  grida: ['titanheart', 'gale', 'thornmail', 'bulwark', 'hourglass', 'amplifier'],
+  grida: ['titanheart', 'marchgear', 'thornmail', 'frostcore', 'bulwark', 'hourglass'],
   kshir: ['bloodsaw', 'gale', 'starblade', 'piercer', 'repeater', 'bulwark'],
-  canon: ['amplifier', 'gale', 'hourglass', 'titanheart', 'piercer', 'bulwark'],
-  orr: ['hourglass', 'gale', 'amplifier', 'titanheart', 'repeater', 'bulwark'],
-  loco: ['titanheart', 'gale', 'thornmail', 'bulwark', 'hourglass', 'amplifier'],
-  nox: ['starblade', 'gale', 'repeater', 'piercer', 'amplifier', 'bulwark'],
-  ruen: ['hourglass', 'gale', 'amplifier', 'titanheart', 'repeater', 'bulwark'],
+  canon: ['amplifier', 'gale', 'frostcore', 'hourglass', 'capacitor', 'piercer'],
+  orr: ['hourglass', 'gale', 'lifecross', 'amplifier', 'insignia', 'titanheart'],
+  loco: ['titanheart', 'marchgear', 'thornmail', 'insignia', 'bulwark', 'hourglass'],
+  nox: ['starblade', 'gale', 'repeater', 'capacitor', 'piercer', 'amplifier'],
+  ruen: ['hourglass', 'gale', 'lifecross', 'amplifier', 'frostcore', 'titanheart'],
   vespa: ['bloodsaw', 'gale', 'starblade', 'piercer', 'repeater', 'bulwark'],
-  kecht: ['titanheart', 'gale', 'thornmail', 'bulwark', 'hourglass', 'amplifier'],
+  kecht: ['titanheart', 'marchgear', 'thornmail', 'etherveil', 'bulwark', 'hourglass'],
 };
+/** 상대에 맞춘 추천: 상대에 스스로 회복하는 영웅이 많으면 상처를, 스킬 위주가 많으면 장막을 앞당겨 넣는다. 판이 시작할 때의 영웅 구성만 보고 정하므로 도중에 바뀌지 않는다 */
+export function planFor(key: HeroKey, foes: Array<{ key: HeroKey; lifesteal: number; cls: string }>): { list: string[]; why: string | null } {
+  const base = BUILD[key], has = (k: HeroKey, id: string): boolean => BUILD[k].slice(0, 3).includes(id);
+  const leech = foes.filter((f) => f.lifesteal > 0 || f.cls === 'support' || has(f.key, 'bloodsaw')).length, mage = foes.filter((f) => has(f.key, 'amplifier') || has(f.key, 'hourglass') || has(f.key, 'frostcore')).length;
+  const strikes = base.includes('starblade') || base.includes('bloodsaw'), tough = base[0] === 'titanheart';
+  const put = (id: string, why: string) => ({ list: base.includes(id) ? [...base.slice(0, 2), id, ...base.slice(2).filter((x) => x !== id)] : [...base.slice(0, 3), id, ...base.slice(3, 5)], why });
+  if (strikes && leech >= 2) return put('redoath', '상대가 체력을 많이 회복합니다');
+  if (tough && mage >= 2) return put('etherveil', '상대가 스킬을 많이 씁니다');
+  return { list: base, why: null };
+}
 /** 다음에 살 것: 추천 완성품을 바로 살 수 있으면 그것, 아니면 모자란 재료. 다 갖췄으면 null */
-export function nextBuy(key: HeroKey, own: string[], gold: number): Item | null {
+export function nextBuy(key: HeroKey, own: string[], gold: number, plan: string[] = BUILD[key]): Item | null {
   const left = [...own];
-  for (const id of BUILD[key]) {
+  for (const id of plan) {
     const k = left.indexOf(id); if (k >= 0) { left.splice(k, 1); continue; }
     const it = itemById.get(id)!, { cost, uses } = priceOf(left, it);
     if (gold >= cost) return it;

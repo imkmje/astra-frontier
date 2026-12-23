@@ -4,12 +4,13 @@
  */
 import { useEffect, useState } from 'react';
 import type { ArenaView } from './view';
+import { SIGNALS, SIGNAL_KEYS, signal } from './signals';
 
 export const SKILL_KEYS = ['Q', 'W', 'E', 'R'];
 const SLOT: Record<string, number> = { KeyQ: 0, KeyW: 1, KeyE: 2, KeyR: 3, Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 };
 const WALK: Record<string, [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 /** 안내에 쓰는 글쇠 목록 */
-export const KEY_HELP: Array<[string, string]> = [['걷기', '오른쪽 클릭, 화살표'], ['공격', '왼쪽 클릭, 스페이스'], ['스킬 1, 2, 3', 'Q, W, E 또는 1, 2, 3'], ['궁극기', 'R 또는 4'], ['조준 취소', '오른쪽 클릭, Esc'], ['귀환', 'B'], ['상점', 'P'], ['잠시 멈춤', 'Esc']];
+export const KEY_HELP: Array<[string, string]> = [['걷기', '오른쪽 클릭, 화살표'], ['공격', '왼쪽 클릭, 스페이스'], ['스킬 1, 2, 3', 'Q, W, E 또는 1, 2, 3'], ['궁극기', 'R 또는 4'], ['조준 취소', '오른쪽 클릭, Esc'], ['귀환', 'B'], ['우리 편 신호', 'Z 모이자, X 밀자, C 물러나자, V 거수 잡자'], ['상점', 'P'], ['잠시 멈춤', 'Esc']];
 
 /** 눌린 걷기 글쇠 → 방향 (길이 1). 마주 보는 두 글쇠는 서로 지운다 */
 /** 스킬을 마우스로 겨눌지: 끄면(기본) Q·W·E·R 이 언제나 알아서 적 영웅부터 노린다 */
@@ -52,6 +53,7 @@ export function usePcPlay(view: ArenaView | null, o: PcActs): void {
       if (WALK[e.code]) { down.add(e.code); walk(); return; }
       if (e.code === 'KeyP') { shop(); return; }
       if (e.code === 'KeyB') { home(); return; }
+      const sign = SIGNAL_KEYS.find((k) => e.code === `Key${SIGNALS[k].key}`); if (sign) { signal(view.a, sign); return; }
       if (shopOpen) return;
       if (e.code === 'Space') { view.prey = null; view.pressAttack(true); return; }
       const n = SLOT[e.code]; if (n === undefined) return;

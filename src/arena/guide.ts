@@ -3,9 +3,9 @@
  * 해 보면 저절로 다음으로 넘어가고, 이미 해 본 것은 건너뛴다. 규칙에는 손대지 않는다.
  */
 import { UNLOCK } from './heroes';
-import { nextBuy, priceOf } from './items';
+import { priceOf } from './items';
 import { BASE_NAME, CAMPS, bushAt, TOWER_POS } from './map';
-import { RECALL, atFountain, bodyOf, kindOf, living, type ArenaState } from './rules';
+import { RECALL, atFountain, buyNext, bodyOf, kindOf, living, type ArenaState } from './rules';
 import { towersLeft } from './sim';
 
 const KEY = 'astra-frontier.arena.guide';
@@ -14,14 +14,14 @@ export const guideOn = (played: number): boolean => { try { const v = localStora
 export const setGuide = (on: boolean): void => { try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* 저장이 막힌 곳 */ } };
 
 /** 반짝일 자리 */
-export type Spot = 'stick' | 'attack' | 'skill' | 'ult' | 'home' | 'shop' | 'map';
+export type Spot = 'stick' | 'attack' | 'skill' | 'ult' | 'home' | 'shop' | 'map' | 'sign';
 export interface Step {
   id: string; title: string; text: (pc: boolean) => string; spot?: Spot;
   /** 이때가 되어야 보여 준다 */ when?: (a: ArenaState, g: Guide) => boolean;
   /** 해냈나. 없으면 읽을거리: sec 초 동안 보여 주고 넘어간다 */ done?: (a: ArenaState, g: Guide) => boolean;
   sec?: number;
 }
-const rich = (a: ArenaState): boolean => { const h = a.heroes[0], n = nextBuy(h.def.key, h.items, h.gold); return !!n && h.gold >= priceOf(h.items, n).cost; };
+const rich = (a: ArenaState): boolean => { const h = a.heroes[0], n = buyNext(a, h); return !!n && h.gold >= priceOf(h.items, n).cost; };
 const me = (a: ArenaState) => bodyOf(a, a.heroes[0]);
 const near = (a: ArenaState, p: { x: number; y: number }, r: number): boolean => { const u = me(a); return !!u && Math.hypot(u.pos.x - p.x, u.pos.y - p.y) < r; };
 const foeTower = (a: ArenaState, r: number): boolean => a.b.units.some((t) => t.side === 'enemy' && t.hp > 0 && kindOf(a, t) === 'tower' && near(a, t.pos, r));
@@ -47,6 +47,8 @@ export const STEPS: Step[] = [
     text: () => '수풀 안에 있으면 적에게 보이지 않습니다. 공격하거나 스킬을 쓰면 잠깐 드러납니다.' },
   { id: 'beast', title: '괴수 사냥', when: (a) => CAMPS.some((c, i) => a.camps[i].left > 0 && near(a, c.pos, 430)), sec: 9,
     text: () => '괴수를 쓰러뜨리면 한동안 힘을 얻습니다. 얻은 힘은 내 정보 칸 위에 뜨고, 누르면 설명이 나옵니다.' },
+  { id: 'sign', title: '동료에게 신호 보내기', spot: 'sign', when: (a) => a.b.time > 100 && !!me(a) && !a.drill, done: (a) => !!a.order,
+    text: (pc) => `왼쪽 위 신호를 누르면 동료 둘을 부르거나, 함께 밀거나, 물러나게 할 수 있습니다.${pc ? ' Z, X, C, V로도 보냅니다.' : ''}` },
   { id: 'ult', title: '궁극기 쓰기', spot: 'ult', when: (a) => a.heroes[0].level >= UNLOCK[3] && a.heroes[0].cds[3] <= 0, done: (a) => a.heroes[0].cds[3] > 0,
     text: (pc) => `궁극기가 열렸습니다. 여럿이 뒤엉킨 싸움에서 ${pc ? 'R을' : '맨 위 큰 단추를'} 누르세요. 다시 쓰려면 오래 기다려야 합니다.` },
   { id: 'goal', title: '이기는 길', spot: 'map', when: (a) => towersLeft(a, 'enemy') < TOWER_POS.enemy.length, sec: 10,

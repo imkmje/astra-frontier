@@ -7,11 +7,11 @@ import { UFX, UltFx, auraOf, bitsOf, burstOf, holdOf, quakeOf, stopOf } from '..
 import { describe, expect, it } from 'vitest';
 import { CLASSES, CLASS_KEYS, CLASS_RULE } from '../src/arena/classes';
 import { HEROES, HERO_KEYS, MAX_LEVEL, OWN, UNLOCK, type HeroKey } from '../src/arena/heroes';
-import { BUILD, ITEMS, itemById, nextBuy, priceOf } from '../src/arena/items';
+import { BUILD, ITEMS, itemById, nextBuy, planFor, priceOf } from '../src/arena/items';
 import { CORE, Guide, STEPS } from '../src/arena/guide';
 import { ARENA_CHANGELOG } from '../src/arena/version';
 import { ARENA_MISSION, BUSHES, CAMPS, CORE_POS, MAPS, MAP_H, MAP_W, POSTS, TOWER_POS, baseStage, laneY, towerName } from '../src/arena/map';
-import { addUnit, stunned, strike, autoAim, bodyOf, deathReport, buy, cast, classOn, give, guarded, hurt, look, recall, RECALL, seen, sell, slow, stun, accuse, forgeOf, tend, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState, flood } from '../src/arena/rules';
+import { addUnit, stunned, strike, autoAim, bodyOf, deathReport, buy, cast, classOn, give, guarded, heal, hurt, look, recall, RECALL, seen, sell, slow, stun, accuse, forgeOf, tend, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState, flood } from '../src/arena/rules';
 import { KITS, gaitOf, pickDeath, pickMotion, poseList } from '../src/arena/motions';
 import { createArena, stepArena, towersLeft } from '../src/arena/sim';
 import { DARK, FIELD_MAX, GARDEN, RAIL, SEASON, addField, plantsOf, railMul } from '../src/arena/ground';
@@ -23,6 +23,7 @@ import { pickTarget } from '../src/arena/ai';
 import { sightAt, sightOf } from '../src/arena/fog';
 import { DRILL_AT, DUMMY_AT, drillRate, flip, levelUp, richer } from '../src/arena/practice';
 import { walkOf } from '../src/arena/pc';
+import { SIGNAL_CD, orderFor, signal } from '../src/arena/signals';
 import { existsSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { HOMES, HOME_SEC } from '../src/arena/hero/home';
@@ -872,5 +873,53 @@ describe('실반 크로스 (길 둘)', () => {
     const a = start(); run(a, 40); expect(new Set(a.heroes.filter((h) => h.side === 'enemy').map((h) => h.brain.road)).size).toBe(2);
     expect(MAP_H).toBe(1650); expect(towerName(0, 1)).toBe('아랫길 바깥 포탑');
     createArena({ hero: 'velo', seed: 1, map: 'sylvan', practice: true }); expect(MAP_H).toBe(1000); expect(ARENA_MISSION.name).toBe('호라이즌 로드'); expect(towerName(0, 0)).toBe('바깥 포탑');
+  });
+});
+
+describe('우리 편 신호', () => {
+  const start = (extra = {}) => { const a = createArena({ hero: 'velo', seed: 33, teams: { player: ['velo', 'lennox', 'bran'], enemy: ['halvar', 'ion', 'canon'] }, ...extra }); a.nextWave = 1e9; for (const h of a.heroes) if (h.side === 'enemy') h.ai = false; run(a, 1); return a; };
+  const put = (a: ArenaState, i: number, x: number, y: number) => { const u = bodyOf(a, a.heroes[i])!; u.pos.x = x; u.pos.y = y; return u; };
+  it('모이자: 멀리 있던 동료가 내 곁으로 온다', () => {
+    const a = start(); put(a, 0, 1700, 500); put(a, 1, 700, 500); put(a, 2, 700, 420); expect(signal(a, 'gather')).toBe(true); run(a, 7);
+    const me = bodyOf(a, a.heroes[0])!; for (const i of [1, 2]) expect(Math.hypot(bodyOf(a, a.heroes[i])!.pos.x - me.pos.x, bodyOf(a, a.heroes[i])!.pos.y - me.pos.y)).toBeLessThan(330);
+  });
+  it('물러나자: 앞에 나가 있던 동료가 우리 포탑 쪽으로 빠진다', () => {
+    const a = start(); put(a, 1, 2000, 500); const foe = put(a, 3, 2150, 500); foe.pos.x = 2150; signal(a, 'back'); run(a, 4); expect(bodyOf(a, a.heroes[1])!.pos.x).toBeLessThan(1750);
+  });
+  it('밀자: 두 길 전장에서 내가 있는 길로 온다', () => {
+    const a = start({ map: 'sylvan' }); put(a, 0, 1500, laneY(1, 1500)); signal(a, 'push'); run(a, 1); expect([a.heroes[1].brain.road, a.heroes[2].brain.road]).toEqual([1, 1]);
+  });
+  it('쉴 새 없이 보내지 못하고, 다친 동료는 빠지고, 거수가 없으면 알려 준다', () => {
+    const a = start(); const low = bodyOf(a, a.heroes[1])!; low.hp = low.stats.maxHp * 0.2;
+    expect(signal(a, 'push')).toBe(true); expect(a.order!.who).toEqual([2]); expect(signal(a, 'gather')).toBe(false);
+    run(a, SIGNAL_CD + 0.1); expect(signal(a, 'giant')).toBe(false); expect(a.feed.some((f) => f.text.includes('아직'))).toBe(true);
+    const c = CAMPS.findIndex((q) => q.kind === 'giant'); a.camps[c].at = 0; run(a, SIGNAL_CD + 0.1); low.hp = low.stats.maxHp; expect(signal(a, 'giant')).toBe(true); expect(a.heroes[2].brain.hunt).toBe(c); expect(orderFor(a, a.heroes[2])?.kind).toBe('giant');
+  });
+});
+
+describe('아이템 2차', () => {
+  const duel = (mine: string[], theirs: string[] = []) => { const a = createArena({ hero: 'velo', seed: 41, teams: { player: ['velo', 'lennox', 'bran'], enemy: ['halvar', 'ion', 'canon'] } }); idle(a); for (const [k, ids] of [[0, mine], [3, theirs]] as const) { a.heroes[k].gold = 99999; for (const id of ids) buy(a, a.heroes[k], itemById.get(id)!); } const u = bodyOf(a, a.heroes[0])!, t = bodyOf(a, a.heroes[3])!; u.pos = { x: 1900, y: 500 }; t.pos = { x: 1960, y: 500 }; return { a, u, t, me: a.heroes[0], foe: a.heroes[3] }; };
+  it('핏빛 맹세에 맞으면 덜 회복한다', () => {
+    const { a, t } = duel(['redoath']); t.hp = 200; heal(a, t, 100); expect(t.hp).toBeCloseTo(300); hurt(a, t, 1, { hero: 0, uid: null, basic: true }); const h = t.hp; heal(a, t, 100); expect(t.hp - h).toBeCloseTo(60);
+  });
+  it('에테르 장막은 스킬 피해만 줄이고, 돌격 군장은 덜 느려지게 한다', () => {
+    const p = duel([], []), q = duel([], ['etherveil', 'marchgear']); q.a.info.get(q.t.uid)!.armor = p.a.info.get(p.t.uid)!.armor;
+    const art = { hero: 0, uid: null }, hit = { ...art, basic: true }; expect(hurt(q.a, q.t, 100, art)).toBeCloseTo(hurt(p.a, p.t, 100, art) * 0.85, 1); expect(hurt(q.a, q.t, 100, hit)).toBeCloseTo(hurt(p.a, p.t, 100, hit), 1);
+    slow(q.a, q.t, 0.5, 2); expect(q.t.slowFactor).toBeCloseTo(0.7);
+  });
+  it('서리 핵은 스킬에 맞은 적을 늦추고, 방전 축전기는 스킬 뒤 평타를 키운다', () => {
+    const { a, t, u, me } = duel(['frostcore', 'capacitor']); hurt(a, t, 10, { hero: 0, uid: null }); expect(t.slowFactor).toBeCloseTo(0.8);
+    me.cds = [0, 0, 0, 0]; expect(cast(a, me, 0, t.pos)).toBe(true); expect(me.sparkUntil).toBeGreaterThan(a.b.time); run(a, 0.8); u.cooldown = 0; u.pos = { x: t.pos.x - 60, y: 500 }; expect(strike(a, u, t)).toBe(true); expect(me.sparkUntil).toBe(0);
+  });
+  it('생명 수정과 지휘 휘장은 곁의 우리 편에게만 듣고 겹치지 않는다', () => {
+    const { a, u } = duel(['lifecross', 'insignia']); const pal = bodyOf(a, a.heroes[1])!, far = bodyOf(a, a.heroes[2])!; pal.pos = { x: u.pos.x - 80, y: 500 }; far.pos = { x: 400, y: 500 };
+    a.heroes[1].gold = 9999; buy(a, a.heroes[1], itemById.get('insignia')!); const before = pal.stats.attackDamage; tend(a, a.heroes[0]); tend(a, a.heroes[1]);
+    expect(a.heroes[1].boosts.filter((x) => x.id === 'insignia')).toHaveLength(1); expect(pal.stats.attackDamage).toBeCloseTo(before * 1.06, 1); expect(a.heroes[2].boosts.some((x) => x.id === 'insignia')).toBe(false);
+  });
+  it('상대를 보고 추천을 바꾸고, 새 완성품은 누군가의 추천에 들어 있다', () => {
+    const foe = (key: HeroKey) => ({ key, lifesteal: HEROES[key].lifesteal, cls: HEROES[key].cls });
+    expect(planFor('teres', [foe('velo'), foe('halvar'), foe('zarkan')]).list[3]).toBe('redoath'); expect(planFor('bran', [foe('canon'), foe('lennox'), foe('orr')]).list).toContain('etherveil'); expect(planFor('teres', [foe('bran'), foe('grida'), foe('loco')]).why).toBeNull();
+    for (const k of HERO_KEYS) for (const f of [['velo', 'halvar', 'zarkan'], ['canon', 'lennox', 'orr']] as HeroKey[][]) { const l = planFor(k, f.map(foe)).list; expect(new Set(l).size, k).toBe(6); }
+    const used = new Set(Object.values(BUILD).flat()); for (const i of ITEMS) if (i.from) expect(used.has(i.id), i.name).toBe(true);
   });
 });

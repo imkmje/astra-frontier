@@ -5,14 +5,15 @@
  */
 import { clearLine, findPath, navOf } from '../engine/nav';
 import { rand } from '../engine/rng';
-import { nextBuy } from './items';
 import { plantsOf } from './ground';
 import { HUSK, hostsAt, husksOf } from './brood';
 import type { UnitState, Vec2 } from '../engine/types';
+import { gatherAt, orderFor } from './signals';
 import { ARENA_MISSION, CAMPS, CORE_POS, MAP, MAP_H, dirOf, laneY, roadOf } from './map';
 import {
   LEVELS, atFountain, autoBuy, bodyOf, canCast, preyOf, recall, seen, cast, d2, dist, guarded, heroOf, inReach, inSky, kindOf, living, other, stunned, towersOf, unitOf,
   type ArenaState, type HeroSt,
+  buyNext,
 } from './rules';
 
 const skillOf = (a: ArenaState, h: HeroSt) => LEVELS[h.side === 'enemy' ? a.level : 'normal'];
@@ -56,12 +57,29 @@ export function pickRoad(a: ArenaState, h: HeroSt): number {
     for (const m of a.heroes) if (m !== h && m.side === h.side && m.uid !== null && (m.ai ? m.brain.road : standing(a, m)) === r) s += late ? 12 : -45;
     for (const f of a.heroes) { const u = f.side === foe ? bodyOf(a, f) : null; if (u && standing(a, f) === r && seen(a, h.side, u)) s += (u.pos.x * dirOf(h.side) < 1950 * dirOf(h.side)) ? 22 : 6; }
     if (mine.some(hot)) s += 60;
+    // 손발이 맞는 편은 그 길에 홀로 나온 다친 적을 덮치러 간다
+    const lone = a.heroes.filter((f) => f.side === foe && standing(a, f) === r).map((f) => bodyOf(a, f)!).filter((u) => seen(a, h.side, u));
+    if (lone.length === 1 && lone[0].hp < lone[0].stats.maxHp * 0.55) s += 40 * skillOf(a, h).team;
     if (base) s += 70 - mine.length * 30;
     s += (2 - theirs.length) * 14 - mine.length * 4;
     if (!theirs.length && !guarded(a, a.cores[foe])) s += 50; // 본진이 드러났으면 뚫린 길로 몰아친다
     if (s > top) { top = s; best = r; }
   });
   return best;
+}
+
+/** 신호에 따라 움직인다. 할 일을 했으면 true (싸움과 병사 잡기는 평소 판단에 맡긴다) */
+function obey(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ u: UnitState; d: number }>, go: (p: Vec2, stop?: number) => void): boolean {
+  const o = orderFor(a, h); if (!o) return false;
+  if (o.kind === 'back') {
+    // 가장 가까운 우리 포탑(없으면 본진) 뒤로. 쫓기면 뒤돌아 치지 않는다
+    const dir = dirOf(h.side), mine = towersOf(a, h.side).sort((p, q) => d2(p.pos, u.pos) - d2(q.pos, u.pos))[0]?.pos ?? CORE_POS[h.side], safe = { x: mine.x - dir * 110, y: mine.y + (h.id % 3 - 1) * 60 };
+    if ((u.pos.x - mine.x) * dir < -40 && !near.length) return false;
+    go(safe, 40); return true;
+  }
+  if (o.kind === 'gather') { const p = gatherAt(a, o); if (dist(p, u.pos) < 260 || near.some((f) => f.d < 260)) return false; go({ x: p.x - dirOf(h.side) * 60, y: p.y + (h.id % 2 ? 60 : -60) }, 40); return true; }
+  if (o.kind === 'push') { h.brain.road = o.road; h.brain.roadAt = o.until; }
+  return false;
 }
 
 export function think(a: ArenaState, h: HeroSt): void {
@@ -147,15 +165,21 @@ export function think(a: ArenaState, h: HeroSt): void {
   /* 3. 적 포탑 아래에 홀로 있으면 나온다 */
   if (tower && !(finish && hp > 0.55) && (!shielded(a, h, tower) || (tower.targetUid === h.uid && hp < 0.8))) { away(tower.pos, 1.2); return; }
 
+  /* 3-1. 내가 보낸 신호 */
+  if (obey(a, h, u, near, go)) return;
+  const pushing = orderFor(a, h)?.kind === 'push';
+
   /* 4. 싸움: 이길 만하고, 적 포탑 아래로 끌려가지 않을 때 */
   const okAt = (p: Vec2) => { const t = enemyTowerAt(a, h, p, -20); return !t || shielded(a, h, t); };
-  const prey = near.filter((f) => f.d < 430 && (okAt(f.u.pos) || (f === finish && hp > 0.6))).sort((p, q) => (p.u.hp + p.d * 1.6) - (q.u.hp + q.d * 1.6))[0];
-  const brave = power > danger * (vanguard(h) ? 0.82 : 0.78) * K.brave || !!finish;
+  // 손발이 맞을수록 우리 편이 이미 노리는 적을 함께 노린다
+  const want = (f: { h: HeroSt; u: UnitState; d: number }): number => f.u.hp + f.d * 1.6 - (pals.some((p) => p.d < 700 && p.h.focus === f.u.uid) ? 260 * K.team : 0);
+  const prey = near.filter((f) => f.d < 430 && (okAt(f.u.pos) || (f === finish && hp > 0.6))).sort((p, q) => want(p) - want(q))[0];
+  const brave = power > danger * (vanguard(h) ? 0.82 : 0.78) * K.brave / (pushing ? 1.25 : 1) || !!finish;
   if (prey) useSkills(a, h, u, near, false);
   if (prey && brave) {
     h.attack = true; h.focus = prey.u.uid;
-    const want = u.stats.attackRange + prey.u.radius + u.radius;
-    if (vanguard(h) || prey.d > want - 6) { if (prey.d > want * 0.8) go(prey.u.pos, 4); }
+    const reach = u.stats.attackRange + prey.u.radius + u.radius;
+    if (vanguard(h) || prey.d > reach - 6) { if (prey.d > reach * 0.8) go(prey.u.pos, 4); }
     else {
       // 멀리서 쏘는 영웅은 거리를 벌리며 옆걸음
       const close = near[0], keep = h.def.range > 200 ? 170 : vanguard(h) ? 0 : 110;
@@ -175,7 +199,7 @@ export function think(a: ArenaState, h: HeroSt): void {
   }
 
   /* 6-0. 살 것이 넉넉하고 둘레가 조용하면 돌아가 산다 */
-  if (!near.length && h.gold > 1300 + (h.id % 3) * 120 && h.items.length < 7 && nextBuy(h.def.key, h.items, h.gold)?.from) { br.mode = 'retreat'; br.shop = true; return; }
+  if (!near.length && h.gold > 1300 + (h.id % 3) * 120 && h.items.length < 7 && buyNext(a, h)?.from) { br.mode = 'retreat'; br.shop = true; return; }
   /* 6-1. 괴수 사냥 */
   if (hunt(a, h, u, near.length, pals.length, hp, go)) return;
 
@@ -214,7 +238,9 @@ export function think(a: ArenaState, h: HeroSt): void {
  */
 function hunt(a: ArenaState, h: HeroSt, u: UnitState, near: number, pals: number, hp: number, go: (p: Vec2, stop?: number) => void): boolean {
   const br = h.brain, up = (n: number) => a.camps[n].left > 0;
-  if (br.hunt !== null && (!up(br.hunt) || near > 0 || hp < 0.35)) br.hunt = null;
+  if (br.hunt !== null && (!up(br.hunt) || (near > 0 && !(CAMPS[br.hunt].kind === 'giant' && orderFor(a, h)?.kind === 'giant' && near < 2)) || hp < 0.35)) br.hunt = null;
+  const asked = orderFor(a, h)?.kind === 'giant';
+  if (br.hunt === null && asked && near < 2) br.hunt = CAMPS.findIndex((c) => c.kind === 'giant');
   if (br.hunt === null && !near && hp > 0.7) {
     const mates = a.heroes.filter((x) => x.side === h.side && x.uid !== null), foes = a.heroes.filter((x) => x.side !== h.side && x.uid !== null);
     const lv = (l: HeroSt[]) => l.reduce((s, x) => s + x.level, 0);
@@ -264,6 +290,8 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     const s = h.def.skills[i];
     const hit = s.use === 'buff' || s.use === 'aid' || s.use === 'hide' || s.use === 'path' || s.use === 'shade' || s.use === 'plant' ? near : near.filter((f) => f.d < Math.max(s.range, s.use === 'mass' ? 200 : 0) + (s.aim === 'point' && s.use !== 'kill' ? s.size * 0.5 : 0)); // 끝내기는 닿는 적이 있어야 제 힘이 난다
     if (!hit.length) continue;
+    // 어려움: 궁극기를 멀쩡한 적 하나에게 낭비하지 않는다
+    if (i === 3 && K.team > 0.8 && !fleeing && hit.length < 2 && s.aim !== 'self' && s.use === undefined && hit[0].u.hp > hit[0].u.stats.maxHp * 0.75) continue;
     const t = weak.find((f) => hit.includes(f)) ?? hit[0];
     const thin = t.u.hp / t.u.stats.maxHp;
     /** 적이 아닌 곳을 겨누는 스킬의 자리 */

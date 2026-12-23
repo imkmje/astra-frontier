@@ -7,7 +7,7 @@ import { emit, sound } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
 import type { Side, UnitState, Vec2 } from '../engine/types';
 import { ARENA_MISSION, MAP_H, MAP_W } from './map';
-import { addUnit, bodyOf, d2, dist, guarded, hurt, kindOf, living, other, preyOf, seen, slow, startFx, unitOf, type ArenaState, type HeroSt, type UnitInfo } from './rules';
+import { addUnit, bodyOf, d2, dist, guarded, heal, hurt, kindOf, living, other, preyOf, seen, slow, startFx, unitOf, type ArenaState, type HeroSt, type UnitInfo } from './rules';
 
 /** 줄(rail)은 pos→to 를 잇고 r 이 반폭, 나머지는 pos 가운데 r 이 반지름 */
 export interface Field { id: number; kind: 'rail' | 'dark' | 'pollen'; hero: number; side: Side; pos: Vec2; to?: Vec2; r: number; at: number; until: number; /** 이 몸을 따라다닌다 */ follow?: number }
@@ -79,8 +79,8 @@ export function tickGround(a: ArenaState, dt: number): void {
   for (const f of a.fields) {
     if (f.kind === 'dark') { dark = true; continue; }
     const mates = a.heroes.filter((h) => h.side === f.side).map((h) => bodyOf(a, h)).filter((u): u is UnitState => !!u);
-    if (f.kind === 'rail') { for (const u of mates) if (inField(f, u.pos, RAIL.near - f.r)) u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * RAIL.heal * dt); continue; }
-    for (const u of mates) if (inField(f, u.pos)) u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * SEASON.heal * dt);
+    if (f.kind === 'rail') { for (const u of mates) if (inField(f, u.pos, RAIL.near - f.r)) heal(a, u, u.stats.maxHp * RAIL.heal * dt); continue; }
+    for (const u of mates) if (inField(f, u.pos)) heal(a, u, u.stats.maxHp * SEASON.heal * dt);
     for (const t of preyOf(a, f.side)) { const k = kindOf(a, t); if (k !== 'tower' && k !== 'core' && k !== 'plant' && inField(f, t.pos)) slow(a, t, SEASON.slow, 0.3); }
     if (Math.floor(b.time * 6) !== Math.floor((b.time - dt) * 6)) { const w = b.time * 7.3 + f.id, r = f.r * (0.2 + 0.75 * ((b.time * 3.7) % 1)); emit(b, 'ember', { x: f.pos.x + Math.cos(w) * r, y: f.pos.y + Math.sin(w) * r }, AMBER, { count: 2, speed: 50, life: 1.1, size: 2.6 }); }
   }
@@ -140,8 +140,8 @@ export function plantStep(a: ArenaState, u: UnitState, i: UnitInfo): void {
   const st = stageOf(i), from = { hero: p.owner, uid: u.uid };
   if (now >= p.tick) {
     p.tick += 0.5; if (p.tick < now) p.tick = now + 0.5;
-    const heal = GARDEN.heal[st];
-    if (heal > 0) for (const h of a.heroes) { const v = h.side === u.side ? bodyOf(a, h) : null; if (v && v.hp < v.stats.maxHp && d2(v.pos, u.pos) < (GARDEN.r + v.radius) ** 2) { v.hp = Math.min(v.stats.maxHp, v.hp + v.stats.maxHp * heal * 0.5); if (Math.round(now * 2) % 2 === 0) emit(b, 'ember', v.pos, LEAF, { count: 2, speed: 30, life: 0.7, size: 2.4 }); } }
+    const rate = GARDEN.heal[st];
+    if (rate > 0) for (const h of a.heroes) { const v = h.side === u.side ? bodyOf(a, h) : null; if (v && v.hp < v.stats.maxHp && d2(v.pos, u.pos) < (GARDEN.r + v.radius) ** 2) { heal(a, v, v.stats.maxHp * rate * 0.5); if (Math.round(now * 2) % 2 === 0) emit(b, 'ember', v.pos, LEAF, { count: 2, speed: 30, life: 0.7, size: 2.4 }); } }
     if (st === 1) for (const t of [...preyOf(a, u.side)]) {
       const k = kindOf(a, t); if (k === 'tower' || k === 'core' || k === 'plant' || guarded(a, t) || d2(t.pos, u.pos) > (GARDEN.r + t.radius) ** 2) continue;
       if (k === 'beast' && a.info.get(t.uid)?.rage == null) continue; // 잠든 괴수는 건드리지 않는다
@@ -165,7 +165,7 @@ export function plantStep(a: ArenaState, u: UnitState, i: UnitInfo): void {
 /** 거름: 자리 안의 우리 영웅을 고치고 내 식물을 키운다. 고친 영웅 수와 키운 식물 수 */
 export function compost(a: ArenaState, h: HeroSt, at: Vec2, r: number): { healed: number; grown: number } {
   let healed = 0, grown = 0; const by = GARDEN.mend + GARDEN.mendUp * h.level;
-  for (const t of living(a, h.side)) if (kindOf(a, t) === 'hero' && d2(t.pos, at) <= (r + t.radius) ** 2) { t.hp = Math.min(t.stats.maxHp, t.hp + by); emit(a.b, 'ember', t.pos, LEAF, { count: 6, speed: 40, life: 0.8, size: 2.8 }); healed++; }
+  for (const t of living(a, h.side)) if (kindOf(a, t) === 'hero' && d2(t.pos, at) <= (r + t.radius) ** 2) { heal(a, t, by); emit(a.b, 'ember', t.pos, LEAF, { count: 6, speed: 40, life: 0.8, size: 2.8 }); healed++; }
   for (const u of plantsOf(a, h)) if (d2(u.pos, at) <= (r + u.radius) ** 2) { grow(a, u); grown++; }
   emit(a.b, 'ring', at, LEAF, { life: 0.7, size: r * 2 });
   return { healed, grown };

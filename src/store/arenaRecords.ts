@@ -4,13 +4,13 @@
  */
 import type { ArenaLog, SaveData } from '../engine/types';
 
-export const ARENA_LOG_MAX = 300;
+export const ARENA_LOG_MAX = 1000; // 숙련도와 도전 과제가 여기서 셈해지므로 넉넉히 둔다
 
 /** 모양이 맞는 줄만 남긴다 */
 export function sanitizeArenaLog(v: unknown): ArenaLog[] {
   if (!Array.isArray(v)) return [];
   const ok = (l: any): l is ArenaLog => !!l && typeof l === 'object' && ['at', 'm', 'c'].every((k) => typeof l[k] === 'string' && l[k])
-    && typeof l.w === 'boolean' && ['t', 'k', 'd', 's', 'l'].every((k) => typeof l[k] === 'number' && Number.isFinite(l[k]) && l[k] >= 0) && (l.g === undefined || ['easy', 'normal', 'hard'].includes(l.g));
+    && typeof l.w === 'boolean' && ['t', 'k', 'd', 's', 'l'].every((k) => typeof l[k] === 'number' && Number.isFinite(l[k]) && l[k] >= 0) && (l.g === undefined || ['easy', 'normal', 'hard'].includes(l.g)) && (l.x === undefined || (Array.isArray(l.x) && l.x.length <= 12 && l.x.every((k: unknown) => typeof k === 'string' && k.length <= 16)));
   return mergeArenaLogs(v.filter(ok));
 }
 
