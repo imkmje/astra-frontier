@@ -5,7 +5,6 @@
  */
 import { clearLine, findPath, navOf } from '../engine/nav';
 import { rand } from '../engine/rng';
-import { nextBuy } from './items';
 import { plantsOf } from './ground';
 import { HUSK, hostsAt, husksOf } from './brood';
 import type { UnitState, Vec2 } from '../engine/types';
@@ -14,6 +13,7 @@ import { ARENA_MISSION, CAMPS, CORE_POS, MAP, MAP_H, dirOf, laneY, roadOf } from
 import {
   LEVELS, atFountain, autoBuy, bodyOf, canCast, preyOf, recall, seen, cast, d2, dist, guarded, heroOf, inReach, inSky, kindOf, living, other, stunned, towersOf, unitOf,
   type ArenaState, type HeroSt,
+  buyNext,
 } from './rules';
 
 const skillOf = (a: ArenaState, h: HeroSt) => LEVELS[h.side === 'enemy' ? a.level : 'normal'];
@@ -199,7 +199,7 @@ export function think(a: ArenaState, h: HeroSt): void {
   }
 
   /* 6-0. 살 것이 넉넉하고 둘레가 조용하면 돌아가 산다 */
-  if (!near.length && h.gold > 1300 + (h.id % 3) * 120 && h.items.length < 7 && nextBuy(h.def.key, h.items, h.gold)?.from) { br.mode = 'retreat'; br.shop = true; return; }
+  if (!near.length && h.gold > 1300 + (h.id % 3) * 120 && h.items.length < 7 && buyNext(a, h)?.from) { br.mode = 'retreat'; br.shop = true; return; }
   /* 6-1. 괴수 사냥 */
   if (hunt(a, h, u, near.length, pals.length, hp, go)) return;
 

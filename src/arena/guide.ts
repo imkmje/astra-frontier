@@ -3,9 +3,9 @@
  * 해 보면 저절로 다음으로 넘어가고, 이미 해 본 것은 건너뛴다. 규칙에는 손대지 않는다.
  */
 import { UNLOCK } from './heroes';
-import { nextBuy, priceOf } from './items';
+import { priceOf } from './items';
 import { BASE_NAME, CAMPS, bushAt, TOWER_POS } from './map';
-import { RECALL, atFountain, bodyOf, kindOf, living, type ArenaState } from './rules';
+import { RECALL, atFountain, buyNext, bodyOf, kindOf, living, type ArenaState } from './rules';
 import { towersLeft } from './sim';
 
 const KEY = 'astra-frontier.arena.guide';
@@ -21,7 +21,7 @@ export interface Step {
   /** 해냈나. 없으면 읽을거리: sec 초 동안 보여 주고 넘어간다 */ done?: (a: ArenaState, g: Guide) => boolean;
   sec?: number;
 }
-const rich = (a: ArenaState): boolean => { const h = a.heroes[0], n = nextBuy(h.def.key, h.items, h.gold); return !!n && h.gold >= priceOf(h.items, n).cost; };
+const rich = (a: ArenaState): boolean => { const h = a.heroes[0], n = buyNext(a, h); return !!n && h.gold >= priceOf(h.items, n).cost; };
 const me = (a: ArenaState) => bodyOf(a, a.heroes[0]);
 const near = (a: ArenaState, p: { x: number; y: number }, r: number): boolean => { const u = me(a); return !!u && Math.hypot(u.pos.x - p.x, u.pos.y - p.y) < r; };
 const foeTower = (a: ArenaState, r: number): boolean => a.b.units.some((t) => t.side === 'enemy' && t.hp > 0 && kindOf(a, t) === 'tower' && near(a, t.pos, r));

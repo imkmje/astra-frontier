@@ -10,7 +10,7 @@ import { rand } from '../engine/rng';
 import type { Side, UnitState, Vec2 } from '../engine/types';
 import { HEROES } from './heroes';
 import { ARENA_MISSION, MAP_H, MAP_W } from './map';
-import { XP_RANGE, addUnit, bodyOf, boost, d2, give, guarded, hurt, kindOf, living, other, preyOf, skillMul, stun, type ArenaState, type HeroSt, type UnitInfo } from './rules';
+import { XP_RANGE, addUnit, bodyOf, boost, d2, give, guarded, heal, hurt, kindOf, living, other, preyOf, skillMul, stun, type ArenaState, type HeroSt, type UnitInfo } from './rules';
 
 /** 땅에 남는 구름. 포자는 구름마다 따로, 독 가루는 겹쳐도 한 겹만 든다 */
 export interface Cloud { id: number; kind: 'spore' | 'venom'; hero: number; side: Side; pos: Vec2; r: number; at: number; until: number; /** 한 번(0.5초)의 피해 */ dmg: number }
@@ -149,7 +149,7 @@ export function wall(a: ArenaState, h: HeroSt, at: Vec2, dir: number, half: numb
 }
 /** 허물을 벗는다: 낫고(always 가 아니면 체력이 절반 아래일 때만) 빨라진다 */
 function slough(a: ArenaState, o: HeroSt, v: UnitState, always: boolean): void {
-  if (always || v.hp < v.stats.maxHp * HUSK.low) v.hp = Math.min(v.stats.maxHp, v.hp + v.stats.maxHp * HUSK.heal);
+  if (always || v.hp < v.stats.maxHp * HUSK.low) heal(a, v, v.stats.maxHp * HUSK.heal);
   boost(a, o, 'shed', HUSK.haste, { speed: HUSK.speed });
   emit(a.b, 'ring', v.pos, DUST, { life: 0.5, size: 60 }); emit(a.b, 'ember', v.pos, DUST, { count: 8, speed: 60, life: 0.8, size: 2.6 });
 }
@@ -182,7 +182,7 @@ export function lureFor(a: ArenaState, u: UnitState, skip?: Set<number>): UnitSt
 /** 한 걸음: 새 살, 구름, 허물과 빼앗은 병사의 끝 */
 export function tickBrood(a: ArenaState, dt: number): void {
   const now = a.b.time;
-  for (const h of a.heroes) if (h.def.key === 'kecht') { const u = bodyOf(a, h); if (u && u.hp < u.stats.maxHp) u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * HUSK.regen * dt); }
+  for (const h of a.heroes) if (h.def.key === 'kecht') { const u = bodyOf(a, h); if (u && u.hp < u.stats.maxHp) heal(a, u, u.stats.maxHp * HUSK.regen * dt); }
   if (a.clouds.length) {
     a.clouds = a.clouds.filter((c) => now < c.until);
     if (Math.floor(now / CLOUD.every) !== Math.floor((now - dt) / CLOUD.every)) cloudTick(a);

@@ -14,7 +14,7 @@ import type { ArenaSkill } from './heroes';
 import { ARENA_MISSION, MAP_H, MAP_W } from './map';
 import { BROOD, detonate, feast, hatch, molt, seize, shed, sporeCloud, wall } from './brood';
 import { DARK, RAIL, SEASON, addField, compost, railUnder, ripen, sow } from './ground';
-import { PROOF, addUnit, blast, boost, burrow, refreshHero, forgeOf, d2, dist, guarded, hurt, kindOf, leap, living, preyOf, slow, startFx, stun, stunned, unitOf, type ArenaState, type HeroSt, type HitFrom } from './rules';
+import { PROOF, addUnit, blast, boost, burrow, refreshHero, forgeOf, d2, dist, guarded, heal, hurt, kindOf, leap, living, preyOf, slow, startFx, stun, stunned, unitOf, type ArenaState, type HeroSt, type HitFrom } from './rules';
 
 type Of<K extends UltRun['kind']> = Extract<UltRun, { kind: K }>;
 export type Run =
@@ -90,7 +90,7 @@ function pillarsAt(a: ArenaState, u: UnitState, size: number): UnitState[] {
   const rank = (t: UnitState) => (kindOf(a, t) === 'hero' ? 0 : 1e6) + dist(t.pos, u.pos);
   return [...preyOf(a, u.side)].filter((t) => !solid(a, t) && !guarded(a, t) && dist(t.pos, u.pos) < size + t.radius).sort((x, y) => rank(x) - rank(y)).slice(0, 4);
 }
-export const mend = (a: ArenaState, u: UnitState, by: number, color: string): void => { u.hp = Math.min(u.stats.maxHp, u.hp + by); emit(a.b, 'ember', u.pos, color, { count: 5, speed: 40, life: 0.8, size: 2.8 }); };
+export const mend = (a: ArenaState, u: UnitState, by: number, color: string): void => { heal(a, u, by); emit(a.b, 'ember', u.pos, color, { count: 5, speed: 40, life: 0.8, size: 2.8 }); };
 
 /** 스킬을 쓴다. p 는 닿는 거리 안으로 당겨 둔 자리, D 는 레벨·아이템까지 셈한 피해 */
 export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, p: Vec2, dir: number, D: number): void {

@@ -6,10 +6,10 @@ import { SkillIcon } from '../ui/SkillIcon';
 import { CLASSES, CLASS_KEYS } from './classes';
 import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type ArenaHero, type ClassKey, type HeroKey } from './heroes';
 import { ARENA_MISSION, BUSHES, CAMPS, MAP, MAPS, MAP_H, MAP_IDS, MAP_W, laneY, type MapId } from './map';
-import { ITEMS, SLOTS, TRAIT_TEXT, itemById, nextBuy, priceOf, SELL, statText, type Item } from './items';
+import { ITEMS, SLOTS, TRAIT_TEXT, itemById, priceOf, SELL, statText, type Item } from './items';
 import { KEY_HELP, SKILL_KEYS, mouseAim, setMouseAim, usePc, usePcPlay } from './pc';
 import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
-import { deathReport, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, buy, canShop, classOn, inSky, kindOf, seen, sell, skillMul, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
+import { deathReport, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, buy, buyNext, canShop, classOn, inSky, kindOf, planOf, seen, sell, skillMul, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
 import { createArena, towersLeft } from './sim';
 import { SIGNALS, SIGNAL_CD, SIGNAL_KEYS, signal } from './signals';
 import { ArenaView, SIGHTS, savedSight, type Sight } from './view';
@@ -492,7 +492,7 @@ function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onShop: () 
   const h = a.heroes[0], u = bodyOf(a, h), max = h.level >= MAX_LEVEL, now = a.b.time;
   const last = useRef(0); if (u) last.current = u.stats.maxHp; // 쓰러져 있는 동안에도 최대 체력은 보인다
   const hp = u ? Math.ceil(u.hp) : 0, full = u?.stats.maxHp ?? (last.current || 1);
-  const next = nextBuy(h.def.key, h.items, h.gold), rich = !!next && h.gold >= priceOf(h.items, next).cost && h.items.length - priceOf(h.items, next).uses.length < SLOTS, open = canShop(a, h);
+  const next = buyNext(a, h), rich = !!next && h.gold >= priceOf(h.items, next).cost && h.items.length - priceOf(h.items, next).uses.length < SLOTS, open = canShop(a, h);
   const buffs = (Object.keys(BUFF) as Array<keyof typeof BUFF>).filter((k) => h.buffs[k] > now);
   const [hint, hintOn] = useHint<'own' | keyof typeof BUFF>(), on = classOn(a, h), trait = CLASSES[h.def.cls].trait;
   const shown = hint && (hint.k === 'own' || buffs.includes(hint.k)) ? hint : null;
@@ -542,7 +542,7 @@ function Low({ a }: { a: ArenaState }) {
 
 /** 상점. 판은 멈추지 않는다. 본진 밖에서는 구경만 할 수 있다 */
 function Shop({ a, onClose }: { a: ArenaState; onClose: () => void }) {
-  const h = a.heroes[0], open = canShop(a, h), rec = nextBuy(h.def.key, h.items, h.gold);
+  const h = a.heroes[0], open = canShop(a, h), rec = buyNext(a, h), plan = planOf(a, h);
   const [pick, setPick] = useState<string | null>(null);
   const [mine, setMine] = useState<number | null>(null);
   const it: Item | null = mine !== null ? itemById.get(h.items[mine] ?? '') ?? null : itemById.get(pick ?? '') ?? rec ?? ITEMS[0];
@@ -573,6 +573,7 @@ function Shop({ a, onClose }: { a: ArenaState; onClose: () => void }) {
             ? <button className="ar-btn" disabled={!open} onClick={() => { if (sell(a, h, mine)) { sfx.ui('buy'); setMine(null); } }}>{Math.round(it.cost * SELL)} 골드에 팔기</button>
             : <><button className="ar-btn main" disabled={!!why} onClick={() => take(it)}>{cost} 골드에 사기</button>{why && <p className="dim">{why}</p>}</>}
         </>}
+        {plan.why && rec && <p className="dim">{plan.why}. 추천 순서를 상대에 맞췄습니다.</p>}
         <div className="ar-mybag"><h3>가방</h3><div className="ar-bag big">{Array.from({ length: SLOTS }, (_, k) => <button key={k} disabled={!h.items[k]} className={mine === k ? 'on' : ''} aria-label={h.items[k] ? itemById.get(h.items[k])!.name : '빈 칸'} onClick={() => setMine(k)}>{h.items[k] && <SkillIcon id={itemById.get(h.items[k])!.icon} size={ICON} />}</button>)}</div></div>
         <button className="ar-btn" disabled={!open || !rec || h.gold < recCost} onClick={() => take(rec)}>{rec ? `추천: ${rec.name} (${recCost})` : '추천 아이템을 다 갖췄습니다'}</button>
       </aside>

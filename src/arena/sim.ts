@@ -14,6 +14,7 @@ import { lureFor } from './brood';
 import {
   BEASTS, FALLEN_KEEP, LEVELS, flood, addUnit, atFountain, look, seen, tend, autoBuy, bodyOf, d2, dist, give, guarded, heroOf, inReach, inSky, kindOf, living, newHero, other, say, spawnHero, strike, stunned, unitOf, updateFx, updateShots, updateSwings,
   type ArenaState, type Level, type Kind, type UnitInfo,
+  heal,
 } from './rules';
 
 export { STEP };
@@ -204,7 +205,7 @@ function beastStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
     if (inReach(u, t)) { strike(a, u, t); u.turretAngle = u.facing = turn(u.facing, Math.atan2(t.pos.y - u.pos.y, t.pos.x - u.pos.x), 10 * dt); return; }
     const d = dist(t.pos, u.pos); walk(u, (t.pos.x - u.pos.x) / d * sp, (t.pos.y - u.pos.y) / d * sp, dt);
   } else {
-    u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * 0.12 * dt);
+    heal(a, u, u.stats.maxHp * 0.12 * dt);
     if (off > 40) walk(u, (home.x - u.pos.x) / off * sp * 1.4, (home.y - u.pos.y) / off * sp * 1.4, dt);
   }
   if (u.vel.x || u.vel.y) u.turretAngle = u.facing = turn(u.facing, Math.atan2(u.vel.y, u.vel.x), 10 * dt);
@@ -291,8 +292,8 @@ export function stepArena(a: ArenaState, dt = STEP): void {
       if (h.ai && !u) autoBuy(a, h);
       if (!u) { if (h.uid === null && b.time >= h.respawnAt) spawnHero(a, h); continue; }
       if (atFountain(a, h)) h.rushUntil = b.time + RUSH.sec; else if (b.time - h.lastHit < 0.2) h.rushUntil = 0;
-      const heal = atFountain(a, h) ? 0.13 : b.time - h.lastHurt > 6 ? 0.008 + h.gear.regen : 0.002;
-      u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * heal * dt);
+      const rate = atFountain(a, h) ? 0.13 : b.time - h.lastHurt > 6 ? 0.008 + h.gear.regen : 0.002;
+      heal(a, u, u.stats.maxHp * rate * dt);
       if (h.ai) think(a, h);
       tend(a, h);
     }
