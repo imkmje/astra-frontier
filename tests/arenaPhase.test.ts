@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { HEROES } from '../src/arena/heroes';
 import { CORE_POS } from '../src/arena/map';
 import { BEYOND, FOLD, LAYER, MARCH, REFUGE, SIEGE, SLIP, TRAP, away, marching, sieged } from '../src/arena/phase';
+import { marksOf, trapShown } from '../src/arena/phasefx';
 import { addUnit, bodyOf, canCast, cast, give, guarded, heroArmor, heroAtk, hurt, kindOf, strike, stunned, type ArenaState } from '../src/arena/rules';
 import { createArena, stepArena } from '../src/arena/sim';
 
@@ -79,6 +80,15 @@ describe('미로', () => {
   it('틈새 걸음은 8초마다 적 영웅의 피해 한 번을 흘린다', () => {
     const { a, h, u, foe } = duo('miro'); h.slipAt = 0; expect(hurt(a, u, 100, from(foe))).toBe(0); expect(hurt(a, u, 100, from(foe))).toBeGreaterThan(0); run(a, SLIP + 0.1); expect(hurt(a, u, 100, from(foe))).toBe(0);
   });
+});
+
+it('땅의 표시: 우리 덫은 늘, 적 덫은 곁에서만 희미하게 보이고, 돌아올 자리·공성 사거리·저편의 문이 때맞춰 나타났다 사라진다', () => {
+  const { a, h, u } = duo('miro'), keys = () => marksOf(a, 1).map((m) => m.key[0]).join('');
+  cast(a, h, 0, { x: u.pos.x + 200, y: u.pos.y }); run(a, 1); expect(keys()).toContain('t');
+  const t = a.traps[0]; t.side = 'enemy'; t.pos = { x: u.pos.x + 400, y: u.pos.y }; expect(trapShown(a, t)).toBe(0); expect(keys()).not.toContain('t'); t.pos = { x: u.pos.x + 60, y: u.pos.y }; expect(trapShown(a, t)).toBeGreaterThan(0.2); expect(trapShown(a, t)).toBeLessThan(0.6); a.traps = [];
+  cast(a, h, 2, { x: u.pos.x - 150, y: u.pos.y }); expect(keys()).toContain('f'); run(a, FOLD.sec + 0.1); expect(keys()).not.toContain('f');
+  const z = duo('ironclad'); cast(z.a, z.h, 1, z.u.pos); expect(marksOf(z.a, 1).find((m) => m.key[0] === 'r')!.r).toBeCloseTo(z.u.stats.attackRange); expect(marksOf(z.a, 1).every((m) => [m.r, m.glow, m.rim, m.fold, m.ring, m.box].every(Number.isFinite))).toBe(true);
+  const y = duo('miro'); cast(y.a, y.h, 3, y.v.pos); run(y.a, BEYOND.late + 0.1); expect(marksOf(y.a, 1).some((m) => m.key === `b${y.v.uid}`)).toBe(true); run(y.a, BEYOND.sec); expect(marksOf(y.a, 1).some((m) => m.key[0] === 'b')).toBe(false);
 });
 
 it('컴퓨터도 세 영웅의 스킬을 모두 쓰고, 공성 모드에 갇혀 있지 않는다', () => {

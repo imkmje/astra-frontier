@@ -25,6 +25,7 @@ export interface Moves {
   blade?: { bone: string; a: P3; b: P3; color: number }[];
   /** 평소(서 있을 때 · 달릴 때) 무기가 향할 곳 */ point?: { idle: P3; run: P3 };
   /** 몸에 딸려 따로 움직이는 부품(활시위 등): 한 번 달고, 화면마다 지금 동작 · 그 초 · 쓰러진 초를 받아 고친다 */ gear?: (doll: Doll, fig: Suit['fig']) => (act: Act | null, at: number, dead: number, dt: number) => void;
+  /** 자리를 박고 선 자세 (공성 모드): 다른 동작 위에 얹는 뼈 굽힘과 몸 높이(m) */ post?: { bend: Record<string, P3>; up: number };
   hover?: number; /** 떠 있을 때 어깨뼈에 단 날개를 젓는 크기(라디안) */ wing?: number; /** 걸을 때만 땅에서 뜨는 높이 (미끄러지듯 걷는다) */ rise?: number; /** 걸을 때도 윗몸은 선 자세를 지키는 정도 0~1 */ poise?: number; /** 걸음에 얹는 무게: 걸음 흐름(0~1) → 몸 높이(m)와 뼈 굽힘 */ gait?: (ph: number) => { up?: number; bend?: Record<string, P3> }; death?: Act; lean?: number; cloth?: ClothSpec[]; clothLooks?: Look[];
 }
 const DEATH: Act = { keys: [[0, 'death', 0], [2.1, 'death', 2.4]] };
@@ -48,6 +49,8 @@ export class Actor {
   /** 떠다니는 몸의 용수철: 몸 기울기 a · 늦게 따라오는 팔다리 b · 옆 기울기 */
   private hv = { a: 0, av: 0, b: 0, bv: 0, roll: 0, rv: 0, yaw: 0, arm: 1 }; private seed = Math.random() * 6.28; private rc: P3 = [0, 0, 0];
   private gear?: (act: Act | null, at: number, dead: number, dt: number) => void;
+  /** 규칙이 알려 주는 상태: 쓸 평타(없으면 돌아가며) · 자리를 박았나 · 그늘의 층인가 · 두 몸이 함께 싸우나. 부품(gear)은 doll.mood 에서 0~1 로 부드럽게 바뀌는 값을 읽는다 */
+  want: { hit?: number; post: number; shade: number; both: number } = { post: 0, shade: 0, both: 0 };
   isDead = false; seen = -1; wind = new THREE.Vector3();
   constructor(private R: Rig, readonly suit: Suit, private M: Moves) {
     if (suit.moves) M = this.M = suit.moves; if (suit.top) this.unit = suit.top; if (suit.habit) this.habit = habitOf(suit.fig, suit.habit); if (suit.stand) this.alive = aliveOf(suit.fig); if (suit.wide) this.caps = this.caps.map(([a, b, r]) => [a, b, r * suit.wide!(a)]);
@@ -63,7 +66,7 @@ export class Actor {
   get height(): number { return 1.83; }
   /** 평타를 치는 순간을 규칙의 재사용 시간에서 거꾸로 셈해, 치기 전에 미리 무기를 든다 */
   private attack(u: UnitState, now: number, t: number): { act: Act; at: number } | null {
-    const A = this.M.attacks; if (!A.length) return null;
+    const h = this.want.hit, A = h !== undefined && this.M.attacks[h] ? [this.M.attacks[h]] : this.M.attacks; if (!A.length) return null;
     if (u.recoil > this.rec + 0.2) { if (this.atkAt < t - 0.05) this.atkN++; this.atkAt = t; this.fight = t; } this.rec = u.recoil; void now;
     const cur = A[(this.atkN + A.length - 1) % A.length], since = t - this.atkAt, end = cur.keys[cur.keys.length - 1][0] - cur.hit!, next = A[this.atkN % A.length], left = u.cooldown;
     if (this.atkAt > 0 && since < end && !(left < next.hit! * 0.85 && since > end * 0.45 && u.targetUid !== null)) return { act: cur, at: cur.hit! + since };
@@ -116,11 +119,14 @@ export class Actor {
     const root = doll.root, hov = M.hover || (M.rise && go > 0) ? ((M.hover ?? M.rise! * go) + Math.sin(t * 2.1 + (M.hover ? this.seed : 0)) * (M.hover ? 0.05 : 0.015 * go) + (M.hover ? Math.sin(t * 3.3 + this.seed) * 0.014 : 0)) * (dead >= 0 ? 1 - S(0, 0.5, dead) : 1) : 0, yaw = p.yaw + Math.PI / 2 + (sway.yaw ?? 0), fx = Math.sin(p.yaw + Math.PI / 2), fz = Math.cos(p.yaw + Math.PI / 2);
     root.position.set(p.x + fx * ((sway.fwd ?? 0) - 0.16 * (o.jolt ?? 0)) * k, p.y + ((sway.up ?? 0) + hov) * k, p.z + fz * ((sway.fwd ?? 0) - 0.16 * (o.jolt ?? 0)) * k); root.scale.setScalar(k);
     root.quaternion.setFromAxisAngle(_a.set(0, 1, 0), yaw).multiply(_q.setFromAxisAngle(_a.set(1, 0, 0), dead >= 0 ? 0 : p.pitch - 0.3 * (o.jolt ?? 0) + (sway.pitch ?? 0) + (M.lean ?? 0) * (fly ? H.a : go) + (fly ? Math.sin(t * 0.9 + this.seed) * 0.022 : 0))).multiply(_q.setFromAxisAngle(_a.set(0, 0, 1), dead >= 0 ? 0 : -p.roll + (fly ? H.roll + Math.sin(t * 1.15 + this.seed * 2) * 0.02 : 0)));
+    const Q = doll.mood, me = 1 - Math.exp(-dt * 7); for (const n of ['post', 'shade', 'both'] as const) Q[n] += ((dead >= 0 ? 0 : this.want[n]) - Q[n]) * me;
+    if (M.post && Q.post > 0.005) root.position.y += M.post.up * Q.post * k;
     const gt = M.gait && go > 0.01 && dead < 0 ? M.gait(this.phase) : null; if (gt?.up) root.position.y += gt.up * go * k;
     root.updateMatrixWorld(true); if (gt?.bend) this.bendBy(gt.bend, go);
     // 서 있는 자세 고치기와 체중 옮기기 (발은 제자리에)
     if (SD) { if (SD.pose && this.sd.calm > 0.005) this.bendBy(SD.pose, this.sd.calm); if (SD.ready && this.sd.ready > 0.005) this.bendBy(SD.ready, this.sd.ready);
       if (Math.abs(lat) > 1e-4) { const sink = Math.abs(lat) * 0.3; doll.bones[1].position.add(_a.set(lat, -sink, 0).applyQuaternion(this.hipQ)); root.updateMatrixWorld(true); this.tread(fx, fz, 1, new THREE.Vector3(-lat, sink, 0).applyQuaternion(root.quaternion).multiplyScalar(k)); } }
+    if (M.post && Q.post > 0.005) this.bendBy(M.post.bend, Q.post);
     if (act?.bend) this.bendBy(act.bend(at), act === M.death || dead >= 0 ? 1 : 1 - S(end(act) - 0.24, end(act), at));
     if (fly) { H.arm += ((act ? 0.25 : 1) - H.arm) * (1 - Math.exp(-dt * 8)); this.drift(fx, fz, t, go); }
     const keep = M.heft && dead < 0 && !hov && this.legs > 0.01 ? this.heavy(M.heft * this.legs, dt) : null;

@@ -10,11 +10,11 @@ import type { MotionSet as Hooks } from '../../render3d/bodyMotion';
 /** 영웅 말고 다른 무리(병사 떼, 괴수)를 맡는 쪽 */
 export interface Herd { hooks: Partial<Hooks>; enter(scene: THREE.Scene): void; sweep(t: number): void; dispose(): void }
 
-export interface Mood { size: number; heat: number; sink: number }
+export interface Mood { size: number; heat: number; sink: number; /** 몸이 흩어진 정도 0~1 (다른 차원) */ gone?: number; /** 쓸 평타 번호 · 자리를 박았나 · 그늘의 층인가 · 두 몸이 함께 싸우나 (0 또는 1) */ hit?: number; post?: number; shade?: number; both?: number }
 const PLAIN: Mood = { size: 1, heat: 1, sink: 0 };
 
 export class Troupe {
-  private cast = new Map<number, { actor: Actor; at: Place; seen: number; mood?: Mood; last?: number }>(); private scene: THREE.Scene | null = null;
+  private cast = new Map<number, { actor: Actor; at: Place; seen: number; mood?: Mood; last?: number; gone?: number }>(); private scene: THREE.Scene | null = null;
   /** 이 유닛이 묶여 있나 */
   stunned: (u: UnitState) => boolean = () => false;
   /** 스킬에 맞은 티: 번쩍임과 움찔함 0~1 · 느려진 몸의 서리 0~1 */
@@ -28,7 +28,7 @@ export class Troupe {
   /** 나올 영웅의 모형을 미리 짓는다. 한 벌 지을 때마다 화면에 숨을 돌린다 */
   async ready(ids: string[]): Promise<void> { for (const id of new Set(ids)) if (DESIGNS[id]) { suitOf(this.R, id, this.fine); await new Promise((r) => setTimeout(r)); } }
   enter(scene: THREE.Scene, units: UnitState[]): void { this.scene = scene; if (this.homes) scene.add(this.homes.root); for (const h of this.herds) h.enter(scene); for (const u of units) this.of(u.uid, u.defId, u); }
-  private of(uid: number, id: string, u?: UnitState): { actor: Actor; at: Place; seen: number; mood?: Mood; last?: number } | null {
+  private of(uid: number, id: string, u?: UnitState): { actor: Actor; at: Place; seen: number; mood?: Mood; last?: number; gone?: number } | null {
     let c = this.cast.get(uid); if (c || !DESIGNS[id] || !this.scene) return c ?? null;
     const actor = new Actor(this.R, suitOf(this.R, id, this.fine), DESIGNS[id].moves); if (u) actor.doll.live.uRim.value.set(this.tintOf(u)); actor.group.visible = false; this.scene.add(actor.group);
     this.cast.set(uid, c = { actor, at: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, tall: DESIGNS[id].tall }, seen: -1 }); return c;
@@ -42,7 +42,8 @@ export class Troupe {
       if (H && back < HOME_SEC) { let o = this.home.get(u.uid); if (!o) this.home.set(u.uid, o = { x: c.at.x, y: c.at.y, z: c.at.z, yaw: H.turn ?? c.at.yaw, was: c.at.yaw }); hb = H.body(back); this.homes?.show(u.uid, u.defId, o, c.at.tall, back, t); const T = c.at.tall, a = o.yaw + Math.PI / 2; c.at.x = o.x + Math.sin(a) * (hb.fwd ?? 0) * T; c.at.z = o.z + Math.cos(a) * (hb.fwd ?? 0) * T; c.at.y = o.y + (hb.up ?? 0) * T; const dy = o.yaw - o.was; c.at.yaw = o.was + Math.atan2(Math.sin(dy), Math.cos(dy)) * Math.min(1, back / 0.35) + (hb.spin ?? 0); c.at.pitch = hb.tip ?? 0; c.at.roll = 0; c.at.tall = T * (hb.size ?? 1); o.off = [c.at.x - o.x, c.at.y - o.y, c.at.z - o.z]; o.cut = undefined; }
       else { // 끊기면 떠 있던 자리에서 재빨리 돌아온다. 마쳐서 본진으로 옮겨 갔으면 그대로 둔다
         const o = this.home.get(u.uid); if (o) { o.cut ??= t; const left = 1 - (t - o.cut) / 0.2; if (left <= 0 || Math.hypot(at.x - o.x, at.z - o.z) > 3) this.home.delete(u.uid); else if (o.off) { c.at.x += o.off[0] * left; c.at.y += o.off[1] * left; c.at.z += o.off[2] * left; } } }
-      c.actor.doll.live.uMelt.value = hb.melt ?? 0;
+      c.gone = (c.gone ?? 0) + ((m.gone ?? 0) - (c.gone ?? 0)) * e; if (c.gone < 0.01) c.gone = 0;
+      c.actor.want = { hit: m.hit, post: m.post ?? 0, shade: m.shade ?? 0, both: m.both ?? 0 }; c.actor.doll.live.uMelt.value = Math.max(hb.melt ?? 0, c.gone);
       const hit = this.struckOf(u), F = c.actor.doll.live.uFrost; F.value += (Math.max(hb.frost ?? 0, this.frostOf(u)) - F.value) * e; c.actor.update(u, c.at, now, t, { heat: q.heat, flash: Math.max(Math.min(1, u.hitFlash / 0.12), hit * 1.9, hb.flash ?? 0), home: H ? { act: H.act, at: back } : undefined, jolt: hit, stun: this.stunned(u) }); },
     fallen: (uid, sec, floor, now, t) => { const c = this.cast.get(uid); if (!c) { for (const h of this.herds) h.hooks.fallen!(uid, sec, floor, now, t); return; } c.seen = t; const sink = Math.max(0, sec - 1.6) / 0.5; c.actor.doll.live.uMelt.value = Math.min(1.1, sink * 1.1); c.actor.update(null, { ...c.at, y: c.at.y + (floor - c.at.y) * Math.min(1, sec / 0.3) }, now, t, { dead: sec }); },
   };
