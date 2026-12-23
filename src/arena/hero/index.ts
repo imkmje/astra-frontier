@@ -40,7 +40,7 @@ export const DESIGNS: Record<string, Design> = {
   hlv_hero: { frame: { bones: { upperarm: [1, 1.05], thigh: [1.05, 1.02], calf: [1.05, 1.02] } }, build: halvar, moves: halvarMoves, tall: 10.4,
     shape: { clavicle: [1.1, 1.08], neck_01: [0.92, 1.22], pelvis: [1, 1.08], spine_01: [1, 1.1], spine_02: [1, 1.12], spine_03: [1.02, 1.16, 1.14], upperarm: [1, 1.1], lowerarm: [1, 1.12], thigh: [1.04, 1.08], calf: [1.05, 1.12], foot: [1.05, 1.1], Head: [1, 0.92] }, habit: { spread: 0.08, arms: 0.07 } },
   ion_hero: { frame: { bones: { upperarm: [1.04, 0.94], lowerarm: [1.08, 0.9], thigh: [1.08, 0.94], calf: [1.12, 0.9] } }, build: ion, moves: ionMoves, tall: 10.2,
-    shape: { clavicle: [0.88, 0.86], pelvis: [1, 0.86], spine_01: [1.04, 0.76], spine_02: [1.04, 0.78], spine_03: [1, 0.82], neck_01: [1.25, 0.88], upperarm: [1.12, 0.82], lowerarm: [1.22, 0.8], hand: [1.1, 0.95], thigh: [1.12, 0.84], calf: [1.2, 0.8], Head: [1, 0.92] }, habit: { hunch: 0.05 } },
+    shape: { clavicle: [0.88, 0.86], pelvis: [1, 0.86], spine_01: [1.04, 0.76], spine_02: [1.04, 0.78], spine_03: [1, 0.82], neck_01: [1.25, 0.88], upperarm: [1.12, 0.82], lowerarm: [1.22, 0.8], hand: [1.1, 0.95], thigh: [1.12, 0.84], calf: [1.2, 0.8], Head: [1, 0.92] }, habit: { hunch: 0.05 } , hands: { l: 0.014 } },
   tr_hero: { frame: { bones: { upperarm: [1.02, 1.12], lowerarm: [1.02, 1.1], thigh: [0.98, 1.06], calf: [0.98, 1.05] } }, build: teres, moves: teresMoves, tall: 9.8,
     shape: { clavicle: [0.98, 0.95], neck_01: [1.35, 0.95], spine_01: [1, 0.86], spine_02: [1, 0.88], spine_03: [1, 0.96, 1.04], upperarm: [1.12, 0.9], lowerarm: [1.2, 0.92], hand: [1.14, 1.16], thigh: [1.04, 0.92], calf: [1.08, 0.9], Head: [1, 0.96] }, habit: { hunch: 0.2, arms: 0.06 } },
   zrk_hero: { frame: { bones: { upperarm: [1, 1.32], lowerarm: [1, 1.35], spine_03: [1.03, 1.12], thigh: [1, 1.16], calf: [1, 1.14] }, hand: 'fist' }, build: zarkan, moves: zarkanMoves, tall: 13.4,
@@ -71,6 +71,7 @@ export const DESIGNS: Record<string, Design> = {
     shape: { clavicle: [1.12, 0.98], pelvis: [1, 0.92], spine_01: [1.02, 0.82], spine_02: [1.02, 0.9], spine_03: [1.04, 1.1, 1.18], neck_01: [1.4, 0.98], upperarm: [1.2, 0.98], lowerarm: [1.32, 1], hand: [1.24, 1.24], thigh: [1.06, 0.98], calf: [1.08, 0.94], Head: [1, 0.98] }, habit: { hunch: 0.26, arms: 0.16, spread: 0.12 } , hands: { r: 'claw', l: 'claw' } },
   cn_hero: { frame: { bones: { upperarm: [1.04, 0.94], lowerarm: [1.06, 0.92], thigh: [1.08, 0.94], calf: [1.1, 0.94], neck_01: [1.3, 0.8] } }, build: canon, moves: canonMoves, tall: 12.4,
     shape: { clavicle: [1.06, 0.95], neck_01: [1.36, 0.86], pelvis: [1, 0.94], spine_01: [1.1, 0.8], spine_02: [1.08, 0.84], spine_03: [1.04, 0.95], upperarm: [1.1, 0.9], lowerarm: [1.14, 0.88], thigh: [1.26, 0.88], calf: [1.3, 0.86], Head: [1, 0.82] }, habit: { hunch: -0.08 } ,
+    hands: { r: 0.009 },
     // 기록관: 깃펜 든 오른손은 내리고 왼팔은 장부를 끼듯 허리 앞에 접는다. 전투 대기에는 왼팔을 반쯤 접어 든다
     stand: { calm: 'idle', pose: { upperarm_l: [-0.1, 0, 0], lowerarm_l: [-0.85, 0, -0.95] }, ready: { upperarm_l: [0.8, 0, 0], lowerarm_l: [-0.75, 0, 0] } } },
   orr_hero: { frame: { bones: { upperarm: [1.06, 0.92], lowerarm: [1.08, 0.9], thigh: [1.06, 0.92], calf: [1.08, 0.9] } }, build: orr, moves: orrMoves, tall: 11.0,

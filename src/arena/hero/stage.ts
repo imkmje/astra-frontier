@@ -39,7 +39,7 @@ function wrap(fig: Figure, r: number, k: number): Shape5 {
 }
 /** 한 손의 손가락 뼈 번호와 그 모양의 회전 */
 function handOf(fig: Figure, side: 'l' | 'r', spec: HandSpec, k: number): { ids: number[]; q: THREE.Quaternion[] } {
-  const S0 = typeof spec === 'number' ? wrap(fig, spec, k) : SHAPES[spec], DBG = (globalThis as { __T?: Shape5['t'] }).__T, S = DBG ? { ...S0, t: DBG } : S0, sg = side === 'l' ? -1 : 1, ids: number[] = [], q: THREE.Quaternion[] = [], e = new THREE.Euler();
+  const S = typeof spec === 'number' ? wrap(fig, spec, k) : SHAPES[spec], sg = side === 'l' ? -1 : 1, ids: number[] = [], q: THREE.Quaternion[] = [], e = new THREE.Euler();
   const put = (n: string, x: number, y = 0, z = 0) => { const i = fig.names.indexOf(`${n}_${side}`); if (i < 0) return; ids.push(i); q.push(fig.restQ[i].clone().multiply(new THREE.Quaternion().setFromEuler(e.set(x * D2R, y * D2R * sg, z * D2R * sg, 'ZYX')))); };
   FING.forEach((n, f) => { put(`${n}_01`, S.f[f][0], 0, S.spread * (f - 1.2)); put(`${n}_02`, S.f[f][1]); put(`${n}_03`, S.f[f][2]); });
   put('thumb_01', S.t[0], S.t[3] * 1.4, S.t[3]); put('thumb_02', S.t[1]); put('thumb_03', S.t[2]);
