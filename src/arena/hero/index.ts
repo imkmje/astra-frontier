@@ -43,12 +43,14 @@ import { igna, ignaMoves } from './igna';
 import { logan, loganMoves, loganShape } from './logan';
 import { morgan, morganMoves, morganShape } from './morgan';
 import { arche, archeMoves, archeShape } from './arche';
+import { aster, asterMoves, asterShape } from './aster';
 import { echo, echoMoves, echoShape } from './echo';
 import { evan, evanMoves, evanShape } from './evan';
 import { grit, gritMoves, gritShape } from './grit';
 import { linnea, linneaMoves, linneaShape } from './linnea';
 import { magna, magnaMoves, magnaShape } from './magna';
 import { maren, marenMoves, marenShape } from './maren';
+import { rien, rienMoves, rienShape } from './rien';
 import { marta, martaMoves, martaShape } from './marta';
 import { volkova, volkovaMoves, volkovaShape } from './volkova';
 import { veil, veilMoves, veilShape } from './veil';
@@ -212,6 +214,12 @@ export const DESIGNS: Record<string, Design> = {
   // 마그나: 작고 다부진 고물상. 어깨와 팔뚝이 굵다
   amag_hero: { frame: { sex: 'f' }, build: magna, moves: magnaMoves, tall: 9.5,
     shape: magnaShape, hands: { r: 0.02, l: 'rest' }, stand: { calm: 'idle' } },
+  // 아스테르: 얼굴 없는 뾰족 투구의 함장. 아주 크고 가늘다
+  aast_hero: { frame: {}, build: aster, moves: asterMoves, tall: 11,
+    shape: asterShape, hands: { r: 0.016, l: 'rest' }, stand: { calm: 'idle' } },
+  // 리엔: 몸의 절반이 메아리가 된 반투명한 몸. 가볍고 가늘다
+  arie_hero: { frame: { sex: 'f' }, build: rien, moves: rienMoves, tall: 9.4,
+    shape: rienShape, hands: { r: 'rest', l: 'rest' }, stand: { calm: 'idle' } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];

@@ -23,7 +23,7 @@ export interface Look {
 export interface Live { uTime: { value: number }; uFlash: { value: number }; uRim: { value: THREE.Color }; uRimK: { value: number }; uMelt: { value: number }; uHeat: { value: number }; uFrost: { value: number } }
 export const newLive = (): Live => ({ uTime: { value: 0 }, uFlash: { value: 0 }, uRim: { value: new THREE.Color(0x58b7ff) }, uRimK: { value: 0.16 }, uMelt: { value: 0 }, uHeat: { value: 1 }, uFrost: { value: 0 } });
 
-const NOISE = /* glsl */`
+export const NOISE = /* glsl */`
 float hh(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.x+p.y)*p.z); }
 vec3 hh3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
 float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);

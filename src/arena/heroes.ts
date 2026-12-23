@@ -6,7 +6,7 @@
  * 린네아·마렌·마그나의 얼음·물·자석 규칙은 tide.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna' | 'aster' | 'rien';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -599,6 +599,28 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'scrapdrop', icon: 'mag_drop', name: '고철 낙하', desc: '고철 덩어리 네 개를 고른 자리에 차례로 떨어뜨립니다. 마그나의 자기장 안에 떨어진 덩이는 피해를 30% 더 줍니다.', aim: 'point', range: 320, size: 105, cd: 9, dmg: 44, hits: 4 },
       { id: 'greatmagnet', use: 'hold', icon: 'mech_magna', name: '거대 자석', desc: '자석의 힘을 앞으로 뻗어 부채꼴 안의 적을 마그나 쪽으로 끌어당깁니다. 끌려온 적은 피해를 입고 0.5초 동안 기절합니다. 괴수와 건물은 끌려오지 않고 피해만 입습니다.', aim: 'dir', range: 280, size: 30, cone: true, cd: 14, dmg: 80 },
       { id: 'polarity', use: 'mass', icon: 'ult_magna', name: '역극성', desc: '고른 자리에 거대한 자석이 내려와 둘레의 적을 한가운데로 끌어모으고 1.5초 동안 묶습니다. 그 뒤 극이 뒤집혀 둘레의 적에게 큰 피해를 주고 바깥으로 튕겨 냅니다. 괴수와 건물은 피해만 입습니다.', aim: 'point', range: 340, size: 220, cd: 95, dmg: 210 },
+    ],
+  },
+  aster: {
+    key: 'aster', unitId: 'aast_hero', born: { style: 'tracer', speed: 1200, trail: 22 }, name: '아스테르', role: '궤도 함장', cls: 'marksman', color: '#ff7b54',
+    blurb: '궤도에 떠 있는 낡은 함선 「트와일라잇」의 함장. 이번만은 배에서 내려와 땅을 밟았습니다. 「궤도 관측」: 네 번째 평타마다 맞은 적의 자리에 함선의 작은 포탄이 떨어져 반경 70 안에 공격력의 60%만큼 피해를 더 줍니다.',
+    melee: false, hp: 900, hpUp: 94, atk: 62, atkUp: 5.9, armor: 26, armorUp: 3.1, speed: 114, range: 200, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
+    skills: [
+      { id: 'shipsalvo', icon: 'ast_salvo', name: '함포 일제사', desc: '고른 자리를 함선에 알립니다. 0.8초 뒤 포탄 다섯 발이 0.18초마다 하나씩 떨어집니다.', aim: 'point', range: 360, size: 115, cd: 9, dmg: 44, hits: 5 },
+      { id: 'shockshell', use: 'hold', icon: 'ast_concussion', name: '충격 포탄', desc: '1초 뒤 고른 자리에 묵직한 포탄 한 발이 떨어집니다. 맞은 적은 바깥으로 90만큼 밀려나고 0.8초 동안 묶입니다.', aim: 'point', range: 340, size: 120, cd: 13, dmg: 115 },
+      { id: 'shipsupply', use: 'aid', icon: 'mech_aster', name: '함선 보급', desc: '고른 자리에 함선이 수리 드론 셋을 내려보냅니다. 드론은 5초 동안 맴돌며 안의 우리 영웅에게 1초마다 최대 체력의 3%를 되돌려 주고 받는 피해를 15% 줄입니다.', aim: 'point', range: 300, size: 130, cd: 17, dmg: 0 },
+      { id: 'twilightguns', use: 'mass', icon: 'ult_aster', name: '트와일라잇 포격', desc: '하늘에 트와일라잇이 나타나 고른 자리에 6초 동안 포탄 스물네 발을 퍼붓습니다. 한 적은 여덟 번까지 맞습니다. 마지막에 주포가 한 번 떨어져 260의 피해를 더 주고 둘레의 적을 바깥으로 밀쳐 1초 동안 묶습니다.', aim: 'point', range: 420, size: 210, cd: 96, dmg: 38, hits: 8 },
+    ],
+  },
+  rien: {
+    key: 'rien', unitId: 'arie_hero', born: { style: 'tracer', speed: 900, trail: 18 }, name: '리엔', role: '잔향 공명 사령관', cls: 'hunter', color: '#b9a6ff',
+    blurb: '무너진 옛 개척지의 신호를 쫓다 몸의 절반이 메아리가 된 공명 연구자. 「메아리」: 평타와 스킬이 적에게 메아리를 한 겹씩 남깁니다. 세 겹이 쌓인 적을 평타로 때리면 0.35초 뒤 같은 타격이 한 번 더 울려 피해를 45% 더 줍니다. 5초 동안 맞지 않으면 메아리가 사라집니다.',
+    melee: false, hp: 930, hpUp: 98, atk: 64, atkUp: 6.1, armor: 27, armorUp: 3.2, speed: 126, range: 130, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'echoburst', icon: 'rie_burst', name: '잔향 폭발', desc: '고른 자리에 쌓인 메아리를 0.4초 뒤 한꺼번에 터뜨립니다. 맞은 적은 메아리 한 겹마다 피해를 25% 더 입고, 그 겹은 사라집니다.', aim: 'point', range: 320, size: 105, cd: 9, dmg: 95 },
+      { id: 'echoshroud', use: 'hold', icon: 'rie_hush', name: '메아리 장막', desc: '고른 자리에 4초 동안 울림을 깝니다. 안의 적은 35% 느려지고 0.5초마다 피해를 입으며, 1초마다 메아리가 한 겹 쌓입니다.', aim: 'point', range: 300, size: 120, cd: 12, dmg: 17, hits: 8 },
+      { id: 'echodouble', use: 'call', icon: 'mech_rien', name: '잔향 분신', desc: '그 자리에 반투명한 분신을 8초 동안 남깁니다. 분신은 리엔의 평타를 0.3초 뒤에 따라 하며 피해의 40%를 줍니다. 그동안 다시 쓰면 분신과 자리를 바꿉니다.', aim: 'self', range: 280, size: 280, cd: 15, dmg: 26 },
+      { id: 'thousandechoes', use: 'mass', icon: 'ult_rien', name: '천의 잔상', desc: '분신 다섯이 둘레에서 일어나 6초 동안 리엔과 함께 싸웁니다. 1초마다 분신들이 한꺼번에 울려 안의 적을 다치게 하고 메아리를 한 겹 쌓습니다.', aim: 'self', range: 260, size: 260, cd: 90, dmg: 42, hits: 6 },
     ],
   },
 };

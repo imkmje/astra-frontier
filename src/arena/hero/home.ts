@@ -30,6 +30,8 @@ import { gritHome, scrapGiant, scrapHeap } from './grit';
 import { linneaHome, sanctum } from './linnea';
 import { bigMagnet, magnaHome, scrapChunk } from './magna';
 import { geyser, marenHome, whirlpool } from './maren';
+import { asterHome, repairDrone, shaft, warship } from './aster';
+import { chime, double, rienHome } from './rien';
 import { bulkhead, martaHome } from './marta';
 import { volkovaHome } from './volkova';
 import { phaseGate, veilHome } from './veil';
@@ -688,6 +690,22 @@ export const HOMES: Record<string, Home> = {
     build: (g) => { // 하늘에서 거대 자석이 사슬에 매달려 내려와 그를 가운데 두고 선다. 고철이 끌려오고, 자석이 다시 올라갈 때 함께 끌려 올라간다
       const B0 = bigMagnet(0xffcf5a, 0.6), C = Array.from({ length: 4 }, (_, i) => { const c = scrapChunk(0xffcf5a, 0.4, i + 1), a = i * 1.57 + 0.8; c.root.position.set(Math.sin(a) * 1.05, 0, Math.cos(a) * 1.05); g.add(c.root); return c; }); B0.root.position.y = Y; g.add(B0.root); g.addEventListener('removed', () => { for (const c of [B0, ...C]) c.dispose(); });
       return (t, B) => { const q = S(2.0, 3.0, t); B0.update(t, Math.min(1, Math.max(0, (t - 0.9) / 0.9)), q, 0, S(3.95, 4.9, t)); C.forEach((c, i) => c.update(t, Math.min(1, Math.max(0, (t - 1.9 - i * 0.18) / 0.55)), S(3.8 + i * 0.1, 4.6 + i * 0.1, t))); if (B.hit(1.62)) for (let i = 0; i < 6; i++) B.puff('smoke', [Math.cos(i * 1.05) * 0.6, 0.06, Math.sin(i * 1.05) * 0.4], 0.7); for (let i = 0; i < 4; i++) if (B.hit(2.34 + i * 0.18)) B.puff('spark', [Math.sin(i * 1.57 + 0.8) * 1.05, 0.08, Math.cos(i * 1.57 + 0.8) * 1.05], 0.6); }; },
+  },
+  /* 아스테르 */
+  aast_hero: {
+    act: asterHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    build: (g) => { // 머리 위로 그의 전함이 미끄러져 들어와 멎고, 배 밑에서 빛기둥이 내려온다. 드론 둘이 곁을 지키다 함께 떠오르고, 배가 앞으로 빠져나간다
+      const W = warship(0xffb648, 0.25), D = [1, -1].map((s) => { const d = repairDrone(0xffb648, 0.55); d.root.position.set(s * 0.62, 0, 0.1); g.add(d.root); return d; }), col = shaft(0xffa030, 2.3), pool = mesh(g, pond(0.7, 0.1), fading(light(0xffa030, 0.35, 1.3)), [0, Y, 0]); W.root.position.set(0, 2.45, 0); g.add(W.root, col.o); g.addEventListener('removed', () => { for (const d of [W, col, ...D]) d.dispose(); });
+      return (t, B) => { const on = S(2.0, 2.7, t) * (1 - S(4.4, 4.85, t)); W.update(t, S(0.7, 2.1, t), 0, S(4.35, 4.95, t)); col.set(on); size(pool, S(1.9, 2.7, t) * (1 - S(4.4, 4.9, t))); D.forEach((d, i) => d.update(t + i * 1.7, S(1.2 + i * 0.25, 2.1 + i * 0.25, t), S(2.3, 2.8, t) * (1 - S(3.8, 4.2, t)), S(3.8, 4.8, t))); if (t > 2.6 && t < 4.6 && B.tick(6)) B.puff('spark', [(rnd(t * 91) - 0.5) * 0.4, 0.1 + 0.8 * rnd(t * 37), (rnd(t * 53) - 0.5) * 0.4], 0.45); }; },
+  },
+  /* 리엔 */
+  arie_hero: {
+    act: rienHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    build: (g) => { // 부르는 소리에 메아리 분신 넷이 둘레에서 하나씩 대답하며 나타나고, 물결이 겹치다가 넷이 가운데로 모여 함께 흩어진다
+      const N = 4, P = Array.from({ length: N }, () => { const d = double(0xb9a6ff, 0.5); g.add(d.root); return d; }), C = Array.from({ length: 2 }, () => { const c = chime(0xffa04a, 0.62); c.root.position.y = Y; g.add(c.root); return c; }), pool = mesh(g, pond(0.8, 0.1), fading(light(0x9a78ff, 0.4, 1.5)), [0, Y, 0]); g.addEventListener('removed', () => { for (const d of [...P, ...C]) d.dispose(); });
+      return (t) => { size(pool, S(0.5, 1.6, t) * (1 - S(4.4, 4.9, t))); P.forEach((d, i) => { const a = i / N * PI * 2 + PI / 4 + 0.25 * t, R = 0.72 - 0.66 * S(3.7, 4.6, t); d.root.position.set(Math.sin(a) * R, 0, Math.cos(a) * R); d.root.rotation.y = a + PI; d.update(t + i * 2.3, S(1.0 + i * 0.4, 1.7 + i * 0.4, t), S(4.3, 4.85, t), 0, 0, 0, S(2.6 + i * 0.1, 3.3 + i * 0.1, t)); }); C.forEach((c, i) => c.update(t, ((t - 0.8 - i * 0.7) % 1.4) / 1.4 * (t > 0.8 + i * 0.7 && t - ((t - 0.8 - i * 0.7) % 1.4) < 3.55 ? 1 : 0))); }; },
   },
 };
 
