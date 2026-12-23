@@ -3,6 +3,16 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '0.36.0', date: '2026-12-24', title: '영웅 고르기 화면 개편',
+    changes: [
+      { category: '변경', text: '영웅을 고르면 입체 모형 대신 큰 초상화가 바로 뜹니다. 모형을 기다릴 필요가 없습니다. 모형을 돌려 보고 스킬을 시범으로 보던 기능은 뺐습니다.' },
+      { category: '변경', text: '영웅을 고르는 동안 전투에 쓸 파일을 미리 받아 둡니다.' },
+      { category: '수정', text: '여러 판을 이어 하면 쓰는 메모리가 계속 늘던 문제를 고쳤습니다. 후반 전투에서 그리는 양과 스킬을 처음 쓸 때의 준비도 줄였습니다.' },
+      { category: '변경', text: '영웅 모형과 서 있는 자세를 다듬었습니다. 맞았을 때 가벼운 영웅은 크게, 무거운 영웅은 작게 밀립니다.' },
+      { category: '밸런스', text: '야누와 실라, 에반, 케흐트를 올리고 토니카를 조금 내렸습니다.' },
+    ],
+  },
+  {
     version: '0.35.0', date: '2026-12-24', title: '아스테르, 리엔',
     changes: [
       { category: '신규', text: '원거리 영웅 아스테르가 합류했습니다. 하늘에 떠 있는 함선에 포격과 보급을 부탁합니다. 궁극기를 쓰면 함선 트와일라잇이 나타나 6초 동안 포탄을 퍼붓고 마지막에 주포를 쏩니다.' },

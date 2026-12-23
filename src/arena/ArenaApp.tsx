@@ -27,7 +27,9 @@ import { createArena, towersLeft } from './sim';
 import { SIGNALS, SIGNAL_CD, SIGNAL_KEYS, signal } from './signals';
 import { ArenaView, SIGHTS, savedSight, type Sight } from './view';
 import { arenaTally } from '../store/arenaRecords';
-import { Showcase } from './hero/showcase';
+import { loadRig } from './hero/rig';
+import { loadTroops } from './hero/troops';
+import { FACE_X } from './faces';
 import { DrillPanel, Sure } from './DrillPanel';
 import { Finale } from './Finale';
 import { UltCut } from './UltCut';
@@ -160,7 +162,8 @@ const Mark = ({ k, size = 20 }: { k: ClassKey; size?: number }) => <svg classNam
 
 function Pick({ hero, setHero, level, setLevel, map, setMap, rule, setRule, onStart }: { map: MapId; setMap: (m: MapId) => void; rule: RuleKey; setRule: (r: RuleKey) => void; hero: HeroKey; setHero: (k: HeroKey) => void; level: Level; setLevel: (l: Level) => void; onStart: (mode: 'real' | 'drill') => void }) {
   const h = HEROES[hero], pc = usePc();
-  const stage = useRef<Showcase | null>(null);
+  // 고르는 동안 전투에 쓸 파일을 미리 받아 둔다 (그림이 먼저 뜨도록 잠깐 기다린다)
+  useEffect(() => { if (!canUse3D()) return; const t = setTimeout(() => { for (const f of [loadRig, loadTroops, () => import('../render3d/battle3d')]) f().catch(() => { /* 전투에 들어갈 때 다시 받는다 */ }); }, 1200); return () => clearTimeout(t); }, []);
   const [logs, setLogs] = useState(readArenaLogs);
   const [cls, setCls] = useState<ClassKey | null>(null);
   // 고른 영웅이 보이는 자리로 목록을 민다 (들어올 때와 병과를 바꿀 때)
@@ -196,17 +199,17 @@ function Pick({ hero, setHero, level, setLevel, map, setMap, rule, setRule, onSt
           ))}
         </div>
         </div>
-        <Podium hero={hero} stage={stage} mastery={masteryOf(logs, hero)} />
+        <Podium hero={hero} mastery={masteryOf(logs, hero)} />
         <section className="ar-info" style={vars({ '--hero': h.color })}>
           <div className="ar-info-scroll" key={hero}>
           <p>{h.blurb}</p>
           <div className="ar-class"><Mark k={h.cls} size={30} /><span><b>{CLASSES[h.cls].trait}</b><small>{CLASSES[h.cls].name}의 고유한 힘. {CLASSES[h.cls].note}</small><span>{CLASSES[h.cls].desc}</span></span></div>
           <ul>
             {h.skills.map((s, i) => (
-              <li key={s.id}><button aria-label={`${s.name} 시범 보기`} onClick={() => { sfx.ui('select'); stage.current?.play(i === 3 ? 'ult' : s.icon); }}>
+              <li key={s.id}><div>
                 <SkillIcon id={s.icon} size={ICON} />
                 <span className="ar-sk"><b>{s.name}</b><small>{i === 3 ? '궁극기, ' : ''}레벨 {UNLOCK[i]}부터, {AIM_WORD[s.aim]}, 대기 {s.cd}초</small><span>{s.desc}</span></span>
-              </button></li>
+              </div></li>
             ))}
           </ul>
           </div>
@@ -240,17 +243,13 @@ function Pick({ hero, setHero, level, setLevel, map, setMap, rule, setRule, onSt
   );
 }
 
-/** 가운데 입체 무대. 입체 화면을 못 쓰면 초상화를 보여 준다 */
-function Podium({ hero, stage, mastery }: { mastery: Mastery; hero: HeroKey; stage: { current: Showcase | null } }) {
-  const cv = useRef<HTMLCanvasElement>(null), [up, setUp] = useState(false), x = useRef<number | null>(null), h = HEROES[hero];
-  useEffect(() => { if (!canUse3D() || !cv.current) return; let s: Showcase; try { s = new Showcase(cv.current); } catch { return; } s.onReady = () => setUp(true); stage.current = s; return () => { stage.current = null; s.dispose(); }; }, [stage]);
-  useEffect(() => { stage.current?.show(h.unitId, h.color); }, [h, stage]);
-  const end = () => { x.current = null; stage.current?.grab(false); };
+/** 가운데 큰 초상화. 가로 그림에서 얼굴이 칸 한가운데 오게 민다 */
+function Podium({ hero, mastery }: { mastery: Mastery; hero: HeroKey }) {
+  const h = HEROES[hero], [up, setUp] = useState<HeroKey | null>(null);
   return (
-    <div className="ar-podium" style={vars({ '--hero': h.color })}>
-      {!up && <img src={face(hero)} alt="" draggable={false} />}
-      <canvas ref={cv} aria-label={`${h.name} 입체 모습. 끌면 돌아갑니다`} onPointerDown={(e) => { x.current = e.clientX; e.currentTarget.setPointerCapture(e.pointerId); stage.current?.grab(true); }} onPointerMove={(e) => { if (x.current === null) return; stage.current?.drag(e.clientX - x.current); x.current = e.clientX; }} onPointerUp={end} onPointerCancel={end} />
-      <div><h2>{h.name}</h2><p>{CLASSES[h.cls].name}, {h.role}</p>{mastery.points > 0 && <MasteryBar m={mastery} />}</div>
+    <div className="ar-podium" style={vars({ '--hero': h.color, '--x': `${-100 * FACE_X[hero]}%` })}>
+      <div className="ar-art"><img key={hero} className={up === hero ? 'up' : ''} src={`./portraits/wide/${hero}.webp`} alt={`${h.name} 초상화`} draggable={false} onLoad={() => setUp(hero)} onError={(e) => { const i = e.currentTarget; if (!i.src.includes('/wide/')) return; i.src = face(hero); i.style.transform = 'translateX(-50%)'; }} /></div>
+      <div className="ar-title"><h2>{h.name}</h2><p>{CLASSES[h.cls].name}, {h.role}</p>{mastery.points > 0 && <MasteryBar m={mastery} />}</div>
     </div>
   );
 }
