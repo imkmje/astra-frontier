@@ -43,6 +43,9 @@ import { igna, ignaMoves } from './igna';
 import { logan, loganMoves, loganShape } from './logan';
 import { morgan, morganMoves, morganShape } from './morgan';
 import { arche, archeMoves, archeShape } from './arche';
+import { echo, echoMoves, echoShape } from './echo';
+import { evan, evanMoves, evanShape } from './evan';
+import { grit, gritMoves, gritShape } from './grit';
 import { marta, martaMoves, martaShape } from './marta';
 import { volkova, volkovaMoves, volkovaShape } from './volkova';
 import { veil, veilMoves, veilShape } from './veil';
@@ -188,6 +191,15 @@ export const DESIGNS: Record<string, Design> = {
   // 아르케: 겹눈과 뿔볏을 지닌 군체의 어미. 긴 팔다리에 구부정한 몸
   arc_hero: { frame: { sex: 'f', hand: 'open' }, build: arche, moves: archeMoves, tall: 12,
     shape: archeShape, habit: { hunch: 0.28, spread: 0.06, arms: 0.05 }, hands: { r: 'claw', l: 'claw' }, stand: { calm: 'idle', breath: 1.3, shift: 0.8 } },
+  // 에코: 해진 두건을 쓴 망령. 얼굴은 텅 비었고 가슴 아래는 연기가 되어 떠다닌다
+  aech_hero: { frame: { hand: 'open' }, build: echo, moves: echoMoves, tall: 10.9,
+    shape: echoShape, hands: { r: 'claw', l: 'claw' }, stand: { calm: 'idle' } },
+  // 에반: 얼굴 오른쪽 반이 검은 갑각에 덮인 소대장. 날렵한 군인의 몸
+  aev_hero: { frame: {}, build: evan, moves: evanMoves, tall: 10.1,
+    shape: evanShape, hands: { r: 0.02, l: 0.024 }, stand: { calm: 'idle' } },
+  // 그리트: 어깨가 아주 넓고 목이 짧은 정비공. 주황색 고철 갑옷을 껴입고 큰 렌치를 두 손으로 쓴다
+  agrt_hero: { frame: {}, build: grit, moves: gritMoves, tall: 10.2,
+    shape: gritShape, hands: { r: 0.024, l: 0.024 }, stand: { calm: 'idle' } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];

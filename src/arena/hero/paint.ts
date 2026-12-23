@@ -12,6 +12,8 @@ export interface Look {
   freq?: number; bump?: number;
   /** 갈라진 틈: 촘촘함 · 굵기 · 빛 색 · 밝기 · 얼마나 넓게 퍼지나(0~1) */
   crack?: { freq: number; w: number; color: number; glow: number; spread?: number; dark?: number };
+  /** 벗겨진 칠: 드러난 바탕색 · 얼마나 벗겨졌나 0~1 · 1m 에 몇 번 */
+  chip?: { color: number; amt: number; freq: number };
   /** 스스로 내는 빛 */
   glow?: number; pulse?: number;
   /** 유약 광택 (0~1) */
@@ -44,7 +46,7 @@ const RELIEF: Record<Kind, string> = {
 };
 
 export function paint(o: Look, live: Live): THREE.MeshStandardMaterial {
-  const col = new THREE.Color(o.color), glow = o.glow ?? 0, C = o.crack;
+  const col = new THREE.Color(o.color), glow = o.glow ?? 0, C = o.crack, H = o.chip;
   const m = o.coat ? new THREE.MeshPhysicalMaterial({ clearcoat: o.coat, clearcoatRoughness: 0.25 }) : new THREE.MeshStandardMaterial();
   m.color.copy(o.kind === 'glow' ? new THREE.Color(0) : col); m.roughness = o.rough ?? 0.5; m.metalness = o.metal ?? 0; m.vertexColors = true; m.side = o.two === false ? THREE.FrontSide : THREE.DoubleSide;
   if (o.kind === 'glow') { m.emissive.copy(col); m.emissiveIntensity = glow || 2.4; } if (o.opacity !== undefined) { m.transparent = true; m.opacity = o.opacity; m.depthWrite = false; }
@@ -59,6 +61,7 @@ vec3 bumped(vec3 n,float h,float k){ vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vView
 { if(uMelt>0.){ float q=fbm(vBind*14.); if(q<uMelt*1.05-.1) discard; gVein+=smoothstep(uMelt+.06,uMelt-.02,q)*step(.01,uMelt)*1.5; } }
 float rgh=0.; { vec3 q=vBind*${f(o.freq ?? 60)}; float fw=length(fwidth(q)); float far=smoothstep(1.5,.45,fw); float hgt=0.,tone=1.; ${RELIEF[o.kind]}
 ${C ? `float cw=${f(C.w)}*(.35+1.3*fbm(vBind*${f(C.freq * 0.35)}+5.)); float cv=veins(vBind*${f(C.freq)}+(fbm(vBind*${f(C.freq * 1.7)})-.5)*.55); float on=smoothstep(${f(1 - (C.spread ?? 1))},${f(1.18 - (C.spread ?? 1))},fbm(vBind*${f(C.freq * 0.22)}+2.7)+.12); float ca=min(fwidth(cv)*.7,cw*2.); float vv=(1.-smoothstep(cw*.35-ca,cw+ca,cv))*on; hgt-=smoothstep(cw*2.6,0.,cv)*on*2.2; tone*=mix(1.,${f(C.dark ?? 0.25)},smoothstep(cw*2.2,cw*.4,cv)*on); gVein+=vv;` : ''}
+${H ? `vec3 hp=vBind*${f(H.freq)}; float hn=fbm(hp)*.72+vn(hp*vec3(5.,1.4,5.))*.28, ha=max(fwidth(hn)*1.3,.02), ho=smoothstep(${f(0.72 - H.amt * 0.44)}-ha,${f(0.72 - H.amt * 0.44)}+ha,hn), he=smoothstep(${f(0.655 - H.amt * 0.44)},${f(0.72 - H.amt * 0.44)},hn); diffuseColor.rgb=mix(diffuseColor.rgb*mix(1.,.62,he),${v3(H.color)}*mix(.5,1.,vColor.g)*(.6+.9*vn(hp*3.)),ho); hgt-=ho*.7; rgh+=ho*.22;` : ''}
 gHgt=hgt*far; diffuseColor.rgb*=mix(1.,tone,.35+.65*far); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.88,1.),uFrost*.75*smoothstep(.2,.7,fbm(vBind*9.)+.25)); }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+rgh+(1.-vColor.r)*.25,.06,1.);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${o.kind === 'glow' ? '' : `normal=bumped(normal,gHgt,${f((o.bump ?? 1) * 0.0022)});`}`)
@@ -68,6 +71,6 @@ ${C ? `{ float fl=.55+.65*vn(vBind*7.-vec3(0.,uTime*.9,0.)); totalEmissiveRadian
 ${o.kind === 'void' ? `{ vec3 g=vBind*52.,c=floor(g); vec3 r=hh3(c); float d=length(fract(g)-.2-.6*r); float st=step(.86,hh(c+9.))*smoothstep(.2,.0,d); vec3 vd=normalize(vViewPosition); float neb=fbm(vBind*5.+vd*.6+vec3(0.,uTime*.06,0.)); totalEmissiveRadiance+=st*vec3(.75,1.,.98)*(1.2+sin(uTime*2.+r.x*40.))*1.1+vec3(.02,.3,.3)*pow(neb,3.)*.16; }` : ''}
 { float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.2); totalEmissiveRadiance+=uRim*fr*uRimK+vec3(1.,.95,.86)*uFlash*(.25+fr); }`);
   };
-  m.customProgramCacheKey = () => JSON.stringify([o.kind, o.freq, o.bump, C, o.pulse]);
+  m.customProgramCacheKey = () => JSON.stringify([o.kind, o.freq, o.bump, C, o.pulse, H]);
   return m;
 }
