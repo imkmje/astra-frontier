@@ -18,6 +18,8 @@ import { DrillPanel, Sure } from './DrillPanel';
 import { Finale } from './Finale';
 import { UltCut } from './UltCut';
 import { setUltCut, ultCut } from './ultcut';
+import { Guide, guideOn, setGuide } from './guide';
+import { GuideCard } from './GuideCard';
 import { logOf, readArenaLogs, recordArena, syncArena } from './record';
 
 const face = (k: string) => `./portraits/${k}.webp`;
@@ -37,6 +39,10 @@ const aimNote = (on: boolean): string => on
 function CutSwitch() {
   const [on, set] = useState(ultCut);
   return <button role="switch" aria-checked={on} className="ar-switch" onClick={() => { sfx.ui('select'); setUltCut(!on); set(!on); }}><span><b>궁극기 컷신</b><small>{on ? '궁극기를 쓰면 초상과 이름이 화면을 가로지르고, 전장이 잠깐 느려집니다.' : '컷신과 느린 화면 없이 위쪽 알림으로만 보여 줍니다.'}</small></span><i /></button>;
+}
+function GuideSwitch({ played }: { played: number }) {
+  const [on, set] = useState(() => guideOn(played));
+  return <button role="switch" aria-checked={on} className="ar-switch" onClick={() => { sfx.ui('select'); setGuide(!on); set(!on); }}><span><b>첫판 안내</b><small>{on ? '판을 시작하면 할 일을 하나씩 짚어 줍니다. 다 해 보면 저절로 꺼집니다.' : '안내 없이 바로 시작합니다.'}</small></span><i /></button>;
 }
 function AimSwitch({ on, set }: { on: boolean; set: (v: boolean) => void }) {
   return <button role="switch" aria-checked={on} className="ar-switch" onClick={() => { sfx.ui('select'); setMouseAim(!on); set(!on); }}><span><b>스킬을 마우스로 겨누기</b><small>{on ? '짧게 톡 누르면 알아서 노리고, 누른 채 마우스로 겨눈 뒤 떼면 그 자리로 나갑니다.' : 'Q, W, E, R을 누르면 언제나 알아서 적 영웅부터 노립니다.'}</small></span><i /></button>;
@@ -163,7 +169,7 @@ function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setH
       {snd && (
         <div className="ar-modal" onClick={() => setSnd(false)}><div role="dialog" aria-label="설정" onClick={(e) => e.stopPropagation()}>
           <h2>설정</h2><Volume />
-          <CutSwitch />
+          <CutSwitch /><GuideSwitch played={all.n} />
           {pc && <AimSwitch on={aim} set={setAim} />}
           <div className="ar-row"><button className="ar-btn main" onClick={() => setSnd(false)}>닫기</button></div>
         </div></div>
@@ -203,6 +209,7 @@ function Match({ hero, level, practice, onAgain, onLeave }: { hero: HeroKey; lev
   const [menu, setMenu] = useState(false);
   const [team, setTeam] = useState<Array<{ k: HeroKey; foe: boolean; me: boolean }>>([]);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
+  const [guide, setGuideNow] = useState<Guide | null>(() => (!practice && guideOn(readArenaLogs().length) ? new Guide() : null)), tick = useRef(guide); tick.current = guide;
 
   useEffect(() => {
     if (!canUse3D()) { setStage('nogl'); return; }
@@ -214,7 +221,7 @@ function Match({ hero, level, practice, onAgain, onLeave }: { hero: HeroKey; lev
     v.onLost = () => setStage('fail');
     v.start(() => live).then(() => { if (live) { setView(v); setStage('play'); sfx.startMusic(); } })
       .catch((e) => { console.error('[아레나] 준비 실패', e); if (live) setStage('fail'); });
-    const off = v.subscribe(redraw);
+    const off = v.subscribe(() => { const g = tick.current; if (g && !v.a.winner) { const was = g.over; g.tick(v.a); if (g.over && !was) setGuide(false); } redraw(); });
     const ro = new ResizeObserver(() => v.resize());
     ro.observe(cv.current!);
     const hide = () => { if (document.hidden && !v.a.winner) { v.paused = true; setMenu(true); } };
@@ -229,7 +236,7 @@ function Match({ hero, level, practice, onAgain, onLeave }: { hero: HeroKey; lev
   usePcPlay(view, { shop: flip, shopOpen: shop, pause, menu, home });
 
   return (
-    <div className={`ar-match${pc ? ' pc' : ''}`}>
+    <div className={`ar-match${pc ? ' pc' : ''}${guide?.now?.spot && !shop && !menu ? ` g-${guide.now.spot}` : ''}`}>
       <canvas ref={cv} className="ar-top" />
       {stage === 'load' && <Cover hero={hero} team={team} practice={practice} pc={pc} />}
       {(stage === 'nogl' || stage === 'fail') && (
@@ -245,6 +252,7 @@ function Match({ hero, level, practice, onAgain, onLeave }: { hero: HeroKey; lev
           <Mini a={a} view={view} />
           <Allies a={a} />
           {a.drill && !shop && <DrillPanel a={a} onAgain={onAgain} />}
+          {guide && !shop && !menu && !a.winner && <GuideCard g={guide} pc={pc} onOff={() => setGuideNow(null)} />}
           <Low a={a} />
           <Me a={a} pc={pc} onShop={flip} onHome={home} />
           <Pad view={view} pc={pc} />

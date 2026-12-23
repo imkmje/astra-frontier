@@ -66,12 +66,14 @@ export interface ArenaHero {
 
 /** 스킬이 열리는 레벨 */
 export const UNLOCK = [1, 2, 3, 5] as const;
+/** 고유한 힘(패시브)의 수치. 레녹스 잔여 출력 · 엑스 마키나 함께 걷는 빛 · 세실리아 거울 갑주 · 발키리 교범 사격 · 오르 남는 시간 */
+export const OWN = { spare: { sec: 4, dmg: 0.35 }, walk: { near: 300, taken: 0.04 }, mirror: 0.06, manual: { far: 2 / 3, dmg: 0.1 }, spareTime: 0.6 };
 export const MAX_LEVEL = 10;
 
 export const HEROES: Record<HeroKey, ArenaHero> = {
   velo: {
     key: 'velo', unitId: 'vlo_knight', name: '벨로', role: '근접 전사', cls: 'vanguard', color: '#ffb347',
-    blurb: '달군 대검으로 앞쪽을 휩쓸고, 벤 만큼 체력을 되찾습니다. 파고들어 싸우는 영웅입니다.',
+    blurb: '달군 대검으로 앞쪽을 휩쓰는, 파고들어 싸우는 영웅입니다. 「쇳물의 갈증」: 준 피해의 12%만큼 체력을 되찾습니다.',
     melee: true, hp: 1050, hpUp: 117, atk: 71, atkUp: 6.5, armor: 34, armorUp: 4, speed: 128, range: 66, atkCd: 0.95, lifesteal: 0.12, splash: 0, body: 10,
     skills: [
       { id: 'leap', use: 'dash', icon: 'vlo_leap', name: '돌진 내려찍기', desc: '고른 자리로 뛰어들어 내려찍고, 맞은 적을 1초 동안 느리게 합니다.', aim: 'point', range: 260, size: 95, cd: 11, dmg: 119 },
@@ -82,7 +84,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
   lennox: {
     key: 'lennox', unitId: 'lnx_suit', name: '레녹스', role: '원거리 사수', cls: 'marksman', color: '#8ff5e8',
-    blurb: '강화복의 광선과 미사일로 멀리서 때립니다. 몸이 약해 거리를 두고 싸워야 합니다.',
+    blurb: '강화복의 광선과 미사일로 멀리서 때립니다. 몸이 약해 거리를 두고 싸워야 합니다. 「잔여 출력」: 스킬을 쓰고 4초 안에 쏘는 첫 평타는 피해가 35% 늘어납니다.',
     melee: false, hp: 880, hpUp: 94, atk: 71, atkUp: 7, armor: 25, armorUp: 3.3, speed: 128, range: 215, atkCd: 0.8, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'unibeam', icon: 'lnx_unibeam', name: '가슴 광선', desc: '한 방향으로 굵은 광선을 1.6초 동안 내뿜습니다. 쏘는 동안 걸음이 느려집니다.', aim: 'dir', range: 400, size: 58, cd: 9, dmg: 35, hits: 8 },
@@ -93,7 +95,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
   charon: {
     key: 'charon', unitId: 'cha_hero', name: '카론', role: '전선 제어', cls: 'controller', color: '#c4b8e8',
-    blurb: '넋의 거인. 단단한 몸으로 앞에 서서 적을 묶고, 쓰러진 병사의 넋을 다시 일으킵니다.',
+    blurb: '넋의 거인. 단단한 몸으로 앞에 서서 적을 묶고, 쓰러진 병사의 넋을 다시 일으킵니다. 「잿불 번짐」: 평타가 맞은 자리에서 번져 둘레의 적도 함께 다칩니다.',
     melee: false, hp: 1160, hpUp: 127, atk: 60, atkUp: 5.2, armor: 38, armorUp: 4, speed: 116, range: 165, atkCd: 1.15, lifesteal: 0, splash: 48, body: 12,
     skills: [
       { id: 'toll', icon: 'cha_toll', name: '조종 울림', desc: '고른 자리에 넋의 종소리를 내리꽂습니다.', aim: 'point', range: 320, size: 120, cd: 8, dmg: 138 },
@@ -104,7 +106,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
   halvar: {
     key: 'halvar', unitId: 'hlv_hero', name: '케일', role: '창 전사', cls: 'vanguard', color: '#7fb0ff',
-    blurb: '긴 얼음 창으로 칼보다 먼저 찌르고, 찔린 적을 느리게 합니다. 뛰어들어 여럿을 얼리는 앞줄 영웅입니다.',
+    blurb: '긴 얼음 창으로 칼보다 먼저 찌르고, 뛰어들어 여럿을 얼리는 앞줄 영웅입니다. 「서릿발 창끝」: 평타에 찔린 적은 1초 동안 20% 느려지고, 준 피해의 6%만큼 체력을 되찾습니다.',
     melee: true, hp: 1095, hpUp: 121, atk: 66, atkUp: 6, armor: 36, armorUp: 4, speed: 126, range: 84, atkCd: 0.95, lifesteal: 0.06, splash: 0, body: 10,
     skills: [
       { id: 'throw', icon: 'hlv_throw', name: '빙창 투척', desc: '얼음 창을 던져 길 위의 적을 모두 꿰뚫고, 1.5초 동안 느리게 합니다.', aim: 'dir', range: 400, size: 60, cd: 8, dmg: 122 },
@@ -115,7 +117,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
   ion: {
     key: 'ion', unitId: 'ion_hero', name: '이온', role: '암살자', cls: 'hunter', color: '#7fe9ff',
-    blurb: '공간의 틈으로 건너가 약한 적부터 벱니다. 손이 빠르고 아프지만 몸이 얇아, 치고 빠져야 합니다.',
+    blurb: '공간의 틈으로 건너가 약한 적부터 벱니다. 손이 빠르고 아프지만 몸이 얇아, 치고 빠져야 합니다. 「틈새 회수」: 준 피해의 13%만큼 체력을 되찾습니다.',
     melee: true, hp: 1050, hpUp: 108, atk: 61, atkUp: 6, armor: 30, armorUp: 3.7, speed: 138, range: 62, atkCd: 0.62, lifesteal: 0.13, splash: 0, body: 10,
     skills: [
       { id: 'slash', icon: 'ion_slash', name: '위상 베기', desc: '한 방향으로 공간째 그어 길 위의 적을 한꺼번에 벱니다.', aim: 'dir', range: 310, size: 80, cd: 7.5, dmg: 128 },
@@ -126,7 +128,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
   teres: {
     key: 'teres', unitId: 'tr_hero', name: '테레스', role: '저격수', cls: 'marksman', color: '#8fe0cf',
-    blurb: '뼈 작살을 누구보다 멀리 던집니다. 같은 적을 이어 맞힐수록 피해가 8%씩, 40%까지 늘어납니다.',
+    blurb: '뼈 작살을 누구보다 멀리 던집니다. 「숨소리 추적」: 같은 적을 평타로 이어 맞힐수록 평타 피해가 8%씩, 40%까지 늘어납니다.',
     melee: false, hp: 900, hpUp: 94, atk: 87, atkUp: 8.4, armor: 24, armorUp: 3.2, speed: 122, range: 250, atkCd: 1.3, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'harpoon', use: 'hold', icon: 'tr_harpoon', name: '작살 꿰기', desc: '밧줄 달린 작살로 처음 맞은 적을 앞까지 끌어당겨 0.7초 동안 묶습니다.', aim: 'dir', range: 380, size: 44, cd: 13, dmg: 100 },
@@ -137,7 +139,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
   zarkan: {
     key: 'zarkan', unitId: 'zrk_hero', name: '자르칸', role: '격투가', cls: 'vanguard', color: '#ff4d5e',
-    blurb: '맨주먹으로 바짝 붙어 싸웁니다. 네 번째 주먹마다 적을 올려쳐 잠깐 멈추고, 때린 만큼 버팁니다.',
+    blurb: '맨주먹으로 바짝 붙어 싸우고, 때린 만큼 버팁니다. 「넷째 주먹」: 네 번째 평타마다 적을 올려쳐 0.45초 동안 묶습니다. 준 피해의 10%만큼 체력을 되찾습니다.',
     melee: true, hp: 1180, hpUp: 134, atk: 63, atkUp: 6.6, armor: 35, armorUp: 4.1, speed: 134, range: 62, atkCd: 0.6, lifesteal: 0.1, splash: 0, body: 10,
     skills: [
       { id: 'palm', icon: 'zrk_palm', name: '장풍', desc: '넓은 바람을 내질러 길 위의 적을 맞히고 멀리 밀어냅니다.', aim: 'dir', range: 270, size: 110, cd: 8, dmg: 125 },
@@ -148,7 +150,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
   exmachina: {
     key: 'exmachina', unitId: 'exm_hero', name: '엑스마키나', role: '수호 전사', cls: 'support', color: '#ffd77a',
-    blurb: '하늘에서 내려와 적을 심판하고 곁의 우리 편을 고칩니다. 함께 뭉쳐 싸울수록 강합니다.',
+    blurb: '하늘에서 내려와 적을 심판하고 곁의 우리 편을 고칩니다. 「함께 걷는 빛」: 곁에 우리 영웅이 하나 있을 때마다 자신이 받는 피해가 4%씩 줄어듭니다.',
     melee: true, hp: 1090, hpUp: 120, atk: 67, atkUp: 6, armor: 35, armorUp: 4, speed: 124, range: 74, atkCd: 1, lifesteal: 0.04, splash: 0, body: 11,
     skills: [
       { id: 'verdict', use: 'hold', icon: 'exm_verdict', name: '판결', desc: '고른 자리에 빛의 칼을 떨어뜨려 맞은 적을 0.6초 동안 묶습니다.', aim: 'point', range: 370, size: 78, cd: 9, dmg: 115 },
@@ -159,8 +161,8 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
   bran: {
     key: 'bran', unitId: 'brn_colossus', name: '브란', role: '거신', cls: 'bulwark', color: '#e8b04a',
-    blurb: '고철 거신에 올라탄 가장 단단한 영웅입니다. 느리지만 포탄이 넓게 터지고, 앞에 서서 길을 엽니다.',
-    melee: false, hp: 1500, hpUp: 156, atk: 100, atkUp: 7.8, armor: 44, armorUp: 4.6, speed: 118, range: 175, atkCd: 1.2, lifesteal: 0, splash: 46, body: 20,
+    blurb: '고철 거신에 올라탄 가장 단단한 영웅입니다. 느리지만 앞에 서서 길을 엽니다. 「고철 포탄」: 평타 포탄이 터져 둘레의 적도 함께 다칩니다.',
+    melee: false, hp: 1590, hpUp: 164, atk: 105, atkUp: 8.2, armor: 44, armorUp: 4.6, speed: 118, range: 175, atkCd: 1.2, lifesteal: 0, splash: 46, body: 20,
     skills: [
       { id: 'stomp', use: 'close', icon: 'brn_stomp', name: '내려찍기', desc: '발을 굴러 둘레의 적을 0.7초 동안 묶습니다.', aim: 'self', range: 130, size: 130, cd: 10, dmg: 118 },
       { id: 'furnace', icon: 'brn_furnace', name: '용광로 분사', desc: '2초 동안 앞으로 쇳물을 뿜습니다. 뿜는 동안 걸음이 느려집니다.', aim: 'dir', range: 270, size: 76, cd: 9, dmg: 32, hits: 10 },
@@ -181,7 +183,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
   cecilia: {
     key: 'cecilia', unitId: 'cc_hero', born: { style: 'tracer', speed: 0 }, name: '세실리아', role: '거울 기사', cls: 'bulwark', color: '#cfe6ff',
-    blurb: '거울 방패로 맞은 만큼 돌려주고, 곁의 우리 편을 지킵니다. 오래 버티며 싸움터 한가운데를 차지하는 영웅입니다.',
+    blurb: '오래 버티며 싸움터 한가운데를 차지합니다. 「거울 갑주」: 적 영웅에게 맞은 피해의 6%를 늘 되돌립니다.',
     melee: true, hp: 1270, hpUp: 140, atk: 76, atkUp: 6.2, armor: 44, armorUp: 4.8, speed: 125, range: 70, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'flare', icon: 'cc_flare', name: '빛 모으기', desc: '모은 빛을 한 줄로 쏘아 지나가는 적을 모두 태웁니다.', aim: 'dir', range: 340, size: 90, cd: 8, dmg: 165 },
@@ -203,8 +205,8 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
   ursha: {
     key: 'ursha', unitId: 'urs_hero', born: { style: 'bullet', speed: 760, trail: 8 }, name: '우르샤', role: '심연의 손', cls: 'controller', color: '#7cc4e8',
-    blurb: '한번 붙잡은 것은 놓지 않습니다. 평타에 맞은 적은 1초 동안 15% 느려지고, 적을 한데 끌어모아 늪에 가둡니다.',
-    melee: false, hp: 1025, hpUp: 116, atk: 61, atkUp: 5.5, armor: 34, armorUp: 3.9, speed: 118, range: 155, atkCd: 1.1, lifesteal: 0, splash: 0, body: 11,
+    blurb: '적을 한데 끌어모아 늪에 가둡니다. 「놓지 않는 손」: 평타에 맞은 적은 1초 동안 15% 느려집니다.',
+    melee: false, hp: 990, hpUp: 112, atk: 59, atkUp: 5.3, armor: 34, armorUp: 3.9, speed: 118, range: 155, atkCd: 1.1, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'bog', icon: 'urs_acidBog', name: '산성 늪', desc: '고른 자리를 4초 동안 산성 늪으로 만듭니다. 안에 선 적은 계속 다치고 느려집니다.', aim: 'point', range: 320, size: 115, cd: 10, dmg: 25, hits: 8 },
       { id: 'drag', use: 'hold', icon: 'urs_drag', name: '끌어당기기', desc: '고른 자리에서 촉수가 솟아 둘레의 적을 가운데로 끌어모으고 0.5초 동안 묶습니다.', aim: 'point', range: 310, size: 140, cd: 14, dmg: 72 },
@@ -214,7 +216,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
   valkyrie07: {
     key: 'valkyrie07', unitId: 'v07_hero', born: { style: 'bullet', speed: 1100, trail: 12 }, name: '발키리', role: '강하 사령관', cls: 'marksman', color: '#4fd1e8',
-    blurb: '펄스 소총으로 멀리서 쏘고, 궤도의 불을 불러 내립니다. 위험하면 강하 포드로 자리를 옮깁니다.',
+    blurb: '펄스 소총으로 멀리서 쏘고, 궤도의 불을 불러 내립니다. 위험하면 강하 포드로 자리를 옮깁니다. 「교범 사격」: 멀리 있는 적(사거리의 3분의 2 밖)에게 쏜 평타는 피해가 10% 늘어납니다.',
     melee: false, hp: 905, hpUp: 95, atk: 80, atkUp: 8, armor: 25, armorUp: 3.2, speed: 121, range: 228, atkCd: 1.05, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'grenade', icon: 'v07_pulseGrenadeField', name: '펄스 수류탄', desc: '고른 자리에 수류탄 셋을 던져 터뜨리고, 맞은 적을 1.2초 동안 느리게 합니다.', aim: 'point', range: 330, size: 60, cd: 9, dmg: 62, hits: 3 },
@@ -269,7 +271,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
   orr: {
     key: 'orr', unitId: 'orr_hero', born: { style: 'tracer', speed: 760, trail: 14 }, name: '오르', role: '시간 직조자', cls: 'support', color: '#5fe0d0',
-    blurb: '시간을 늦추고, 당기고, 되감습니다. 다친 우리 편을 몇 초 전으로 돌려놓아 싸움을 다시 시작하게 합니다.',
+    blurb: '시간을 늦추고, 당기고, 되감습니다. 다친 우리 편을 몇 초 전으로 돌려놓습니다. 「남는 시간」: 스킬을 쓸 때마다 다른 스킬의 재사용 대기가 0.6초씩 줄어듭니다.',
     melee: false, hp: 910, hpUp: 98, atk: 50, atkUp: 4.8, armor: 26, armorUp: 3.4, speed: 121, range: 195, atkCd: 0.88, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'stasis', icon: 'orr_stasis', name: '정지장', desc: '고른 자리의 시간을 4초 동안 늦춥니다. 안에 든 적은 계속 다치고 40% 느려집니다.', aim: 'point', range: 330, size: 115, cd: 10, dmg: 24, hits: 8 },

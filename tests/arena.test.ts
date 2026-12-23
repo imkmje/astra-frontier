@@ -6,8 +6,9 @@ import { inView, GFX, GroundFx, fadeOf, grainsOf, layOf, swirlAt, tiesOf } from 
 import { UFX, UltFx, auraOf, bitsOf, burstOf, holdOf, quakeOf, stopOf } from '../src/arena/ultfx';
 import { describe, expect, it } from 'vitest';
 import { CLASSES, CLASS_KEYS, CLASS_RULE } from '../src/arena/classes';
-import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type HeroKey } from '../src/arena/heroes';
+import { HEROES, HERO_KEYS, MAX_LEVEL, OWN, UNLOCK, type HeroKey } from '../src/arena/heroes';
 import { BUILD, ITEMS, itemById, nextBuy, priceOf } from '../src/arena/items';
+import { CORE, Guide, STEPS } from '../src/arena/guide';
 import { ARENA_CHANGELOG } from '../src/arena/version';
 import { ARENA_MISSION, BUSHES, CAMPS, CORE_POS, MAP_W, POSTS, TOWER_POS, baseStage } from '../src/arena/map';
 import { addUnit, stunned, strike, autoAim, bodyOf, deathReport, buy, cast, classOn, give, guarded, hurt, look, recall, RECALL, seen, sell, slow, stun, accuse, forgeOf, tend, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState, flood } from '../src/arena/rules';
@@ -765,6 +766,37 @@ describe('아레나', () => {
     expect(inView(a, f)).toBe(false); expect(inView(a, { ...f, side: 'player' })).toBe(true);
     expect(inView(a, { ...f, pos: { ...a.cores.player.pos } })).toBe(true);
     expect(inView(a, { ...f, kind: 'rail', to: { ...a.cores.player.pos } })).toBe(true); // 선로는 끝자락만 걸려도 보인다
+  });
+  it('영웅마다 고유한 힘에 이름과 설명이 있고, 새로 생긴 힘이 제대로 듣는다', () => {
+    const names = HERO_KEYS.map((k) => HEROES[k].blurb.match(/「(.+?)」:\s*(.+)$/)?.[1] ?? k);
+    expect(names.filter((n) => n in HEROES)).toEqual([]); expect(new Set(names).size).toBe(names.length);
+    // 레녹스: 스킬 뒤 첫 평타만 세다
+    let d = duo('lennox'); const hit = (x: typeof d, far = 100) => { const t = x.foes[0]; t.pos = { x: x.u.pos.x + far, y: x.u.pos.y }; x.u.cooldown = 0; x.u.targetUid = t.uid; look(x.a); x.a.b.projectiles = []; strike(x.a, x.u, t); return x.a.b.projectiles[0]?.damage ?? 0; };
+    const plain = hit(d); cast(d.a, d.h, 0, d.foes[0].pos); expect(hit(d) / plain).toBeCloseTo(1 + OWN.spare.dmg, 5); expect(hit(d)).toBeCloseTo(plain, 5);
+    // 발키리: 멀리 쏠수록
+    d = duo('valkyrie07'); expect(hit(d, 200) / hit(d, 80)).toBeCloseTo(1 + OWN.manual.dmg, 5);
+    // 오르: 스킬을 쓰면 다른 스킬만 줄어든다
+    d = duo('orr'); d.h.cds = [0, 5, 0.2, 9]; cast(d.a, d.h, 0, d.foes[0].pos); expect(d.h.cds[1]).toBeCloseTo(5 - OWN.spareTime, 5); expect(d.h.cds[2]).toBe(0); expect(d.h.cds[0]).toBeGreaterThan(5);
+    // 엑스 마키나: 곁의 우리 영웅만큼 덜 맞는다
+    d = duo('exmachina'); const took = () => { d.u.hp = d.u.stats.maxHp; return hurt(d.a, d.u, 100, { hero: 3, uid: null }); };
+    d.mate.pos = { x: 100, y: 100 }; bodyOf(d.a, d.a.heroes[2])!.pos = { x: 100, y: 100 }; const alone = took(); d.mate.pos = { x: d.u.pos.x + 50, y: d.u.pos.y }; expect(took() / alone).toBeCloseTo(1 - OWN.walk.taken, 5);
+    // 세실리아: 늘 조금 되돌린다
+    d = duo('cecilia'); const foe = d.foes[1], was = foe.hp; hurt(d.a, d.u, 300, { hero: 4, uid: foe.uid, basic: true }); expect(foe.hp).toBeLessThan(was); expect(was - foe.hp).toBeLessThan(300 * 0.1);
+  });
+  it('첫판 안내: 할 일을 하나씩 보여 주고, 해내면 넘어가고, 이미 해 본 것은 건너뛴다', () => {
+    const a = createArena({ hero: 'velo', seed: 4 }), h = a.heroes[0], g = new Guide(); a.heroes.forEach((q) => { q.ai = false; }); h.gold = 400; run(a, 0.2);
+    const go = (sec = 0.1) => { run(a, sec); g.tick(a); }, u = () => bodyOf(a, h)!;
+    go(); expect(g.now?.id).toBe('buy'); // 가진 골드로 살 것이 있다
+    g.skip(); go(); expect(g.now?.id).toBe('walk');
+    for (let k = 0; k < 8; k++) { u().pos.x += 70; go(); } expect(g.cheer?.id).toBe('walk');
+    go(1.6); expect(g.did('walk')).toBe(true);
+    h.cs = 1; h.cds[0] = 3; go(); expect(g.did('fight') && g.did('skill')).toBe(true); // 안내보다 먼저 해 본 것
+    for (let k = 0; k < 4 && g.now?.id !== 'level'; k++) go(1.6); expect(g.now?.id).toBe('level');
+    give(a, h, 9999, 0); go(); go(1.6); h.cds[3] = 50; go(); expect(g.did('level')).toBe(true);
+    // 귀환해야 끝난다. 걸어서 본진에 들어간 것은 치지 않는다
+    expect(g.over).toBe(false); u().pos = { x: 900, y: 500 }; go(); h.recallAt = a.b.time + 9; g.tick(a); u().pos = { x: 300, y: 500 }; g.tick(a); expect(g.recalled).toBe(true); g.tick(a); for (let k = 0; k < 14 && !g.over; k++) go(1.6); expect(g.over).toBe(true);
+    for (const s of STEPS) for (const pc of [true, false]) expect(s.text(pc).length).toBeGreaterThan(20);
+    expect(CORE.every((k) => STEPS.some((s) => s.id === k))).toBe(true);
   });
   it('컷신에 가로 초상을 쓰는 영웅은 그림 파일이 실제로 있다', () => {
     const keys = [...readFileSync('src/arena/UltCut.tsx', 'utf8').match(/WIDE = new Set\(\[(.*?)\]\)/)![1].matchAll(/'(\w+)'/g)].map((m) => m[1]);

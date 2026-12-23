@@ -13,7 +13,7 @@ import { spawnUnit } from '../engine/spawn';
 import type { ActiveEffectState, BattleState, Controller, Effect, ProjectileState, Side, SoundKind, UnitState, Vec2 } from '../engine/types';
 import { STEP } from '../engine/simulation';
 import { CLASS_RULE } from './classes';
-import { HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type HeroKey } from './heroes';
+import { HEROES, MAX_LEVEL, OWN, UNLOCK, type ArenaHero, type HeroKey } from './heroes';
 import { cue, type Cue } from './audio';
 import { gearOf, itemById, nextBuy, priceOf, SELL, SLOTS, type Gear, type Item } from './items';
 import './born';
@@ -100,6 +100,8 @@ export interface HeroSt {
   movedAt: number;
   /** 케흐트: 이때까지 독 가루가 2배 */
   moltUntil: number;
+  /** 레녹스: 이때까지 첫 평타가 더 아프다 */
+  spareUntil: number;
   /** 마지막으로 레벨이 오른 때, 이어서 쓰러뜨린 수와 그때 */
   levelAt: number; streak: number; streakAt: number;
   /** 요즘 받은 피해 (쓰러졌을 때 까닭을 보여 준다. 내 영웅만 적는다) */
@@ -424,6 +426,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     if (b.time < who.spinUntil) dmg *= 0.75;
     if (b.time < who.brandUntil) dmg *= 0.8;
     if (who.def.key === 'ruen' && b.time - who.movedAt >= STILL.sec) dmg *= 1 - STILL.taken; // 서두르지 않는 걸음
+    if (who.def.key === 'exmachina') dmg *= 1 - OWN.walk.taken * a.heroes.filter((o) => { const v = o !== who && o.side === who.side ? bodyOf(a, o) : null; return v && d2(v.pos, t.pos) < OWN.walk.near ** 2; }).length; // 함께 걷는 빛
     dmg *= 1 - Math.min(0.6, plus(who, 'taken') + (guardOf(a, who, t) ? CLASS_RULE.bulwark.taken : 0));
     if (src?.def.cls === 'hunter' && t.hp < t.stats.maxHp * CLASS_RULE.hunter.below) dmg *= 1 + CLASS_RULE.hunter.dmg;
   }
@@ -459,7 +462,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     if (src && b.time < who.hideUntil) i.shownUntil = Math.max(i.shownUntil ?? 0, b.time + 1); // 맞으면 잠깐 들킨다
     who.lastHurt = b.time; if (src || i.kind === 'hero' && from.uid !== null) who.rushUntil = 0; who.taken += dmg; who.recallAt = 0;
     if (t.hp > 0 && t.hp < t.stats.maxHp * 0.35 && b.time >= who.wardAt && who.items.includes('bulwark')) { who.wardUntil = b.time + 4; who.wardAt = b.time + 60; emit(b, 'ring', t.pos, '#8fd0ff', { life: 0.8, size: 60 }); }
-    if (src && !from.echo && dmg > 0) { const k = plus(who, 'thorns'), s = k > 0 ? bodyOf(a, src) : null; if (s) { hurt(a, s, dmg * k, { hero: who.id, uid: t.uid, echo: true }); mirrorFx(b, t.pos, s.pos, 'reflect'); } }
+    if (src && !from.echo && dmg > 0) { const k = plus(who, 'thorns') + (who.def.key === 'cecilia' ? OWN.mirror : 0), s = k > 0 ? bodyOf(a, src) : null; if (s) { hurt(a, s, dmg * k, { hero: who.id, uid: t.uid, echo: true }); if (k > OWN.mirror) mirrorFx(b, t.pos, s.pos, 'reflect'); } }
     if (src && from.basic && who.items.includes('thornmail')) { const s = bodyOf(a, src); if (s) hurt(a, s, dmg * 0.2, { hero: who.id, uid: t.uid }); }
     if (src) { who.hurtBy.set(src.id, b.time); if (src.uid !== null) a.aggro.set(src.uid, b.time); }
   }
@@ -657,6 +660,8 @@ export function strike(a: ArenaState, u: UnitState, t: UnitState): boolean {
   if (me?.def.key === 'skadi' && (b.time < t.slowUntil && t.slowFactor < 1 || stunned(a, t))) dmg *= 1.15; // 파쇄
   if (me?.def.key === 'tonica' && ++me.combo % 4 === 0) dmg *= 1.45; // 강박
   if (me?.def.key === 'nox' && inDarkOf(a, me.side, t.pos)) dmg *= 1 + DARK.basic; // 그늘 사냥
+  if (me?.def.key === 'lennox' && b.time < me.spareUntil) { dmg *= 1 + OWN.spare.dmg; me.spareUntil = 0; } // 잔여 출력
+  if (me?.def.key === 'valkyrie07' && d2(u.pos, t.pos) > (u.stats.attackRange * OWN.manual.far) ** 2) dmg *= 1 + OWN.manual.dmg; // 교범 사격
   if (me && surface(a, me, u)) dmg *= 2; // 매복에서 솟구친 첫 평타
   if (solidKind(i.kind)) {
     // 포탑·본진: 같은 상대를 이어 때릴수록 아프다
@@ -834,6 +839,8 @@ export function cast(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   const p = { x: u.pos.x + Math.cos(dir) * far, y: u.pos.y + Math.sin(dir) * far };
   if (sk.aim !== 'self') u.facing = u.turretAngle = dir;
   h.cds[i] = sk.cd * (1 - h.gear.haste);
+  if (h.def.key === 'lennox') h.spareUntil = b.time + OWN.spare.sec;
+  if (h.def.key === 'orr') for (let k = 0; k < 4; k++) if (k !== i) h.cds[k] = Math.max(0, h.cds[k] - OWN.spareTime); // 남는 시간
   h.recallAt = 0; a.info.get(u.uid)!.shownUntil = b.time + 1.5;
   u.cast = { id: i === 3 ? 'ult' : sk.icon, at: b.time };
   cue(a, `s:${sk.id}`, u.pos, h.me);
@@ -987,6 +994,6 @@ export function spawnHero(a: ArenaState, h: HeroSt): void {
 export const atFountain = (a: ArenaState, h: HeroSt): boolean => { const u = bodyOf(a, h); return !!u && d2(u.pos, CORE_POS[h.side]) < FOUNTAIN_R ** 2; };
 export const newHero = (id: number, key: HeroKey, side: Side, me: boolean, ai: boolean): HeroSt => ({
   id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, gold: 300, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
-  respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99, moltUntil: 0,
+  respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99, moltUntil: 0, spareUntil: 0,
   hurtBy: new Map(), lastHurt: -99, lastHit: -99, rushUntil: 0, brain: { mode: 'lane', think: 0, strafe: 1, dodge: 0, castAt: 0, shop: false, hunt: null },
 });

@@ -337,3 +337,15 @@
 @media (prefers-reduced-motion: reduce) { .ar-btn:active, .ar-act button:active, .ar-card:active, .ar-tile:active, .ar-pad .ar-atk:active { transform: none !important; } }
 /* 한 번 더 눌러야 하는 단추 */
 .ar-btn.ar-btn.sure, .ar-match .ar-drill .ar-drill-again.sure { background: var(--threat); color: #fff; }
+
+/* 첫판 안내: 왼쪽 위 카드와, 눌러야 할 자리의 빛 */
+.ar-guide { position: absolute; top: calc(94px + var(--mini-h) + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); width: max(var(--mini-w), 250px); box-sizing: border-box; padding: 12px 14px; background: rgba(14, 16, 19, 0.88); border-radius: 10px; z-index: 5; pointer-events: none; animation: ar-guide 0.28s ease-out both; }
+.ar-guide h3 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; font-size: 18px; } .ar-guide h3 small { font-size: 13px; font-weight: 400; color: var(--ink-mid); font-variant-numeric: tabular-nums; }
+.ar-guide p { margin: 6px 0 4px; font-size: 15px; line-height: 1.5; word-break: keep-all; }
+.ar-guide.ok h3 { color: #8fe39b; }
+.ar-guide div { display: flex; gap: 16px; } .ar-match .ar-guide button { min-height: 44px; padding: 0 2px; font-size: 14px; color: var(--ink-mid); background: none; pointer-events: auto; }
+@keyframes ar-guide { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes ar-lead { 50% { box-shadow: 0 0 0 5px var(--accent), 0 0 26px 6px var(--accent); } }
+.g-stick .ar-ring:not(.on), .g-attack .ar-atk, .g-skill .ar-skill.ready:not(.s3), .g-ult .ar-skill.s3, .g-shop .ar-act button:first-child, .g-home .ar-act button:last-child, .g-map .ar-mini { animation: ar-lead 1.2s ease-in-out infinite; }
+.g-stick .ar-ring:not(.on) { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .ar-guide { animation: none; } .g-stick .ar-ring:not(.on), .g-attack .ar-atk, .g-skill .ar-skill.ready:not(.s3), .g-ult .ar-skill.s3, .g-shop .ar-act button:first-child, .g-home .ar-act button:last-child, .g-map .ar-mini { animation: none; outline: 4px solid var(--accent); } }
