@@ -42,7 +42,7 @@ import { borea, boreaMoves } from './borea';
 import { igna, ignaMoves } from './igna';
 import { logan, loganMoves, loganShape } from './logan';
 import { morgan, morganMoves, morganShape } from './morgan';
-import { arche, archeMoves } from './arche';
+import { arche, archeMoves, archeShape } from './arche';
 import { marta, martaMoves, martaShape } from './marta';
 import { volkova, volkovaMoves, volkovaShape } from './volkova';
 import { veil, veilMoves, veilShape } from './veil';
@@ -187,7 +187,7 @@ export const DESIGNS: Record<string, Design> = {
     shape: volkovaShape, habit: { spread: 0.03, arms: -0.02 }, hands: { r: 'rest', l: 'rest' }, stand: { calm: 'idle', breath: 0.75, shift: 0.45 } },
   // 아르케: 겹눈과 뿔볏을 지닌 군체의 어미. 긴 팔다리에 구부정한 몸
   arc_hero: { frame: { sex: 'f', hand: 'open' }, build: arche, moves: archeMoves, tall: 12,
-    shape: { clavicle: [1.06, 1], neck_01: [1.2, 0.95], pelvis: [1, 0.94], spine_01: [1.04, 0.86], spine_02: [1.05, 0.92], spine_03: [1.04, 1.06, 1.06], upperarm: [1.12, 0.94], lowerarm: [1.24, 0.96], hand: [1.24, 1.02], thigh: [1.08, 1], calf: [1.12, 0.92], foot: [1.1, 1], Head: [1, 1] }, hands: { r: 'claw', l: 'claw' }, stand: { calm: 'idle' } },
+    shape: archeShape, habit: { hunch: 0.28, spread: 0.06, arms: 0.05 }, hands: { r: 'claw', l: 'claw' }, stand: { calm: 'idle', breath: 1.3, shift: 0.8 } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];

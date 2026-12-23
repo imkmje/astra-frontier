@@ -102,5 +102,14 @@ export class Feet {
       if (a > a0 + 0.02) { const ax = new THREE.Vector3(0, 1, 0).cross(flat).normalize(); L.ft.updateMatrixWorld(true); L.ba.getWorldQuaternion(q).premultiply(d.setFromAxisAngle(ax, -(a - a0) * 0.85 * w)); L.ba.quaternion.copy(L.ft.getWorldQuaternion(pq).invert().multiply(q)); } L.ft.updateMatrixWorld(true);
     });
   }
+  /** 까치발: 발 앞쪽은 그 자리에 두고 뒤꿈치를 a 만큼 들어, 짐승처럼 발목이 뒤로 꺾인 다리로 만든다. drop 만큼 골반을 낮춰 무릎이 굽는다 */
+  tip(a: number, drop = 0): void {
+    if (a < 0.01) return; const root = this.doll.root; root.updateMatrixWorld(true); const P = (b: THREE.Bone) => new THREE.Vector3().setFromMatrixPosition(b.matrixWorld), fw = new THREE.Vector3(0, 0, 1).applyQuaternion(root.quaternion), q = new THREE.Quaternion(), pq = new THREE.Quaternion(), d = new THREE.Quaternion(), turn = (b: THREE.Bone, x: THREE.Vector3, y: THREE.Vector3) => { d.setFromUnitVectors(x.normalize(), y.normalize()); b.getWorldQuaternion(q); b.parent!.getWorldQuaternion(pq).invert(); b.quaternion.copy(pq.multiply(d).multiply(q)); b.updateMatrixWorld(true); };
+    const held = this.legs.map((L) => ({ an: P(L.ft), ba: P(L.ba), sole: L.ft.getWorldQuaternion(new THREE.Quaternion()), toe: L.ba.getWorldQuaternion(new THREE.Quaternion()) })), hips = this.legs[0].up.parent!; if (drop > 0) { const p = P(hips as THREE.Bone); p.y -= drop; hips.position.copy(hips.parent!.worldToLocal(p)); hips.updateMatrixWorld(true); }
+    for (const [i, L] of this.legs.entries()) { const hip = P(L.up), kn = P(L.lo), { ba, sole, toe } = held[i], an = P(L.ft), l1 = hip.distanceTo(kn), l2 = kn.distanceTo(an), max = (l1 + l2) * 0.996, F = ba.clone().sub(held[i].an), side = new THREE.Vector3(0, 1, 0).cross(new THREE.Vector3(F.x, 0, F.z)).normalize(); if (side.lengthSq() < 0.5) continue; const D0 = F.clone(); let e = a; const A = new THREE.Vector3();
+      // 이미 뒤꿈치를 든 발은 덜 든다
+      e *= 1 - Math.min(1, Math.max(0, (-F.y / F.length() - 0.72) / 0.28)); D0.applyAxisAngle(side, e); A.copy(ba).sub(D0); const D = A.clone().sub(hip), dist = Math.min(D.length(), max); D.normalize(); const c = Math.min(1, Math.max(-1, (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist))), line = an.clone().sub(hip).normalize(), bend = kn.clone().sub(hip); bend.addScaledVector(line, -bend.dot(line)).addScaledVector(fw, l1 * 0.15); bend.addScaledVector(D, -bend.dot(D)).normalize();
+      const k2 = hip.clone().addScaledVector(D, l1 * c).addScaledVector(bend, l1 * Math.sqrt(1 - c * c)), a2 = hip.clone().addScaledVector(D, dist); turn(L.up, kn.sub(hip), k2.clone().sub(hip)); turn(L.lo, P(L.ft).sub(k2), a2.sub(k2)); d.setFromAxisAngle(side, e); L.ft.quaternion.copy(L.lo.getWorldQuaternion(pq).invert().multiply(d).multiply(sole)); L.ft.updateMatrixWorld(true); L.ba.quaternion.copy(L.ft.getWorldQuaternion(pq).invert().multiply(toe)); L.ba.updateMatrixWorld(true); }
+  }
   /** 땅 높이 (없으면 몸의 뿌리) */ ground?: number;
 }

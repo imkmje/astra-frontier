@@ -23,7 +23,7 @@ import { boreaHome } from './borea';
 import { ignaHome } from './igna';
 import { aegisDome, loganHome } from './logan';
 import { morganHome, sentryTurret } from './morgan';
-import { archeHome } from './arche';
+import { archeHome, cradle } from './arche';
 import { bulkhead, martaHome } from './marta';
 import { volkovaHome } from './volkova';
 import { phaseGate, veilHome } from './veil';
@@ -631,7 +631,8 @@ export const HOMES: Record<string, Home> = {
   arc_hero: {
     act: archeHome,
     body: (t) => ({ melt: S(4.45, 4.9, t) }),
-    build: () => () => {},
+    // 땅에서 딱지 꽃잎이 돋아 봉오리처럼 몸을 감싸고, 그대로 땅속으로 꺼진다
+    build: (g) => { const C = cradle(0xb8e05a, 0.54); C.root.position.z = 0.1; g.add(C.root); return (t, B) => { if (B.hit(0.9)) for (let i = 0; i < 6; i++) B.puff('smoke', [Math.cos(i * 1.05) * 0.4, 0.05, Math.sin(i * 1.05) * 0.4], 0.5); if (B.hit(3.9)) B.puff('smoke', [0, 0.1, 0], 0.7); C.update(t, S(0.8, 1.9, t), S(2.2, 4.1, t), S(4.75, 5.6, t)); }; },
   },
 };
 
