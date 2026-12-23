@@ -57,19 +57,19 @@ export interface FinaleStage {
 }
 
 /** 더해지는 빛. 밝은 땅 위에서 하얗게 타지 않게 빛깔을 어둡고 진하게 잡는다 */
-const light = (c: number, op: number, k = 1): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).offsetHSL(0, 0.1, -0.1).multiplyScalar(k * 0.5), transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, vertexColors: true, fog: false });
+export const light = (c: number, op: number, k = 1): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).offsetHSL(0, 0.1, -0.1).multiplyScalar(k * 0.5), transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, vertexColors: true, fog: false });
 /** 꼭짓점마다 밝기를 정한다 (더해지는 빛에서는 어두운 곳이 곧 비치는 곳) */
-function shade(g: THREE.BufferGeometry, f: (x: number, y: number, z: number) => number): THREE.BufferGeometry {
+export function shade(g: THREE.BufferGeometry, f: (x: number, y: number, z: number) => number): THREE.BufferGeometry {
   const P = g.attributes.position, c = new Float32Array(P.count * 3);
   for (let i = 0; i < P.count; i++) { const v = Math.min(1, Math.max(0, f(P.getX(i), P.getY(i), P.getZ(i)))); c[i * 3] = c[i * 3 + 1] = c[i * 3 + 2] = v; }
   g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
 }
 /** 가장자리로 갈수록 옅어지는 둥근 바닥 빛 */
-const pond = (r: number): THREE.BufferGeometry => shade(new THREE.RingGeometry(0.001, r, 48, 8).rotateX(-PI / 2), (x, _y, z) => Math.pow(1 - S(0, 1, Math.hypot(x, z) / r), 1.4));
+export const pond = (r: number): THREE.BufferGeometry => shade(new THREE.RingGeometry(0.001, r, 48, 8).rotateX(-PI / 2), (x, _y, z) => Math.pow(1 - S(0, 1, Math.hypot(x, z) / r), 1.4));
 /** 안팎이 부드럽게 풀리는 고리 (반지름 1) */
-const hoop = (w: number): THREE.BufferGeometry => shade(new THREE.RingGeometry(1 - w, 1, 96, 6).rotateX(-PI / 2), (x, _y, z) => { const q = (Math.hypot(x, z) - (1 - w)) / w; return Math.pow(Math.max(0, Math.sin(Math.min(1, Math.max(0, q)) * PI)), 1.5) * (0.35 + 0.65 * q); });
+export const hoop = (w: number): THREE.BufferGeometry => shade(new THREE.RingGeometry(1 - w, 1, 96, 6).rotateX(-PI / 2), (x, _y, z) => { const q = (Math.hypot(x, z) - (1 - w)) / w; return Math.pow(Math.max(0, Math.sin(Math.min(1, Math.max(0, q)) * PI)), 1.5) * (0.35 + 0.65 * q); });
 /** 위로 갈수록 옅어지는 빛기둥: 여러 겹을 겹쳐 가운데가 밝다 */
-function beam(r: number, h: number, n: number): THREE.BufferGeometry {
+export function beam(r: number, h: number, n: number): THREE.BufferGeometry {
   const pos: number[] = [], col: number[] = [], ix: number[] = [];
   for (let s = 0; s < n; s++) {
     const q = 1 - 0.88 * s / Math.max(1, n - 1), g = new THREE.CylinderGeometry(r * q * 1.25, r * q, h, 28, 6, true).translate(0, h / 2, 0), P = g.attributes.position, at = pos.length / 3, w = 2.4 / n;
@@ -93,7 +93,7 @@ function cracks(n: number, r: number, w: number): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); return g;
 }
 /** 둥근 점 그림 (화면 없이도 만들 수 있게 숫자로 굽는다) */
-function dot(): THREE.DataTexture {
+export function dot(): THREE.DataTexture {
   const N = 32, d = new Uint8Array(N * N * 4);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const r = Math.hypot(x - N / 2 + 0.5, y - N / 2 + 0.5) / (N / 2), o = (y * N + x) * 4; d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = 255 * Math.pow(Math.max(0, 1 - r), 1.5); }
   const t = new THREE.DataTexture(d, N, N); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;

@@ -57,6 +57,13 @@
 .ulc-side small { font-size: 13px; font-weight: 600; color: var(--side); letter-spacing: 0.04em; }
 .ulc-side b { font-size: 20px; font-weight: 800; line-height: 1.25; color: #fff; text-shadow: 0 0 12px var(--hero), 0 1px 2px rgba(0, 0, 0, 0.9); }
 
+/* 컷신을 껐을 때: 화면 가장자리가 영웅 빛깔로 번쩍이고 궁극기 이름이 위쪽에 짧게 뜬다 */
+.ulc-rim { inset: 0; box-shadow: inset 0 0 90px 26px var(--hero), inset 0 0 22px 4px #fff; mix-blend-mode: screen; opacity: 0; animation: ulc-rim 0.25s ease-out both; }
+.ulc-note p { position: absolute; left: 50%; top: calc(132px + env(safe-area-inset-top)); display: grid; justify-items: center; gap: 2px; white-space: nowrap; transform: translateX(-50%); animation: ulc-note 0.8s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+.ulc-note small { font-size: 13px; font-weight: 700; letter-spacing: 0.2em; color: #f4efe2; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.8); }
+.ulc-note b { font-size: 30px; line-height: 1.2; font-weight: 900; letter-spacing: 0.06em; color: #fff; text-shadow: 0 0 22px var(--hero), 0 0 7px var(--hero), 0 2px 0 rgba(0, 0, 0, 0.7), 0 0 14px rgba(0, 0, 0, 0.8); }
+.ulc-note u { display: block; width: 100%; height: 3px; background: linear-gradient(to right, transparent, var(--hero) 25%, #fff 50%, var(--hero) 75%, transparent); box-shadow: 0 0 12px var(--hero); animation: ulc-rule 0.8s cubic-bezier(0.2, 0.9, 0.2, 1) both; transform-origin: 50% 50%; }
+
 @keyframes ulc-dim { 0% { opacity: 0; } 10% { opacity: 1; } 70% { opacity: 1; animation-timing-function: ease-in-out; } 100% { opacity: 0; } }
 @keyframes ulc-flash { 0% { opacity: 0.75; } 100% { opacity: 0; } }
 @keyframes ulc-band {
@@ -75,6 +82,8 @@
 @keyframes ulc-side { 0% { transform: translateX(-104%); } 14% { transform: translateX(0); } 80% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(-30%); opacity: 0; } }
 @keyframes ulc-side-r { 0% { transform: translateX(104%); } 14% { transform: translateX(0); } 80% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(30%); opacity: 0; } }
 @keyframes ulc-warn { from { opacity: 1; } to { opacity: 0.35; } }
+@keyframes ulc-rim { 0% { opacity: 0.85; } 100% { opacity: 0; } }
+@keyframes ulc-note { 0% { transform: translateX(-50%) scale(1.5); opacity: 0; } 14% { transform: translateX(-50%) scale(1); opacity: 1; } 78% { transform: translateX(-50%) scale(1.02); opacity: 1; animation-timing-function: ease-in; } 100% { transform: translateX(-50%) scale(1.06) translateY(-8px); opacity: 0; } }
 @keyframes ulc-fade { 0% { opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
 
 /* 움직임을 줄이는 설정: 밀려들지 않고 제자리에서 떴다 사라진다 */
@@ -82,4 +91,5 @@
   .ulc-band, .ulc-side, .ulc-side.them { animation-name: ulc-fade; animation-timing-function: linear; }
   .ulc-face, .ulc-face img, .ulc-text, .ulc-text u, .ulc-lines, .ulc-flash, .ulc-edge::after, .ulc-side.them::after { animation: none; }
   .ulc-flash, .ulc-edge::after { opacity: 0; }
+  .ulc-note p { animation-name: ulc-fade; animation-timing-function: linear; transform: translateX(-50%); } .ulc-note u, .ulc-rim { animation: none; }
 }

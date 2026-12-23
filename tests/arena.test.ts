@@ -2,6 +2,7 @@
 import { CUE_SOUND, SKILL_SOUND } from '../src/arena/audio';
 import { BLASTS, FIN, Finale, RINGS, paceOf, ringOf, shakeOf, shardAt } from '../src/arena/finale';
 import { CUT, CUT_LAG, UltCuts, pullOf, slowOf } from '../src/arena/ultcut';
+import { UFX, UltFx, auraOf, bitsOf, burstOf, holdOf, quakeOf, stopOf } from '../src/arena/ultfx';
 import { describe, expect, it } from 'vitest';
 import { CLASSES, CLASS_KEYS, CLASS_RULE } from '../src/arena/classes';
 import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type HeroKey } from '../src/arena/heroes';
@@ -526,3 +527,48 @@ describe('아레나', () => {
     expect(c.hp).toBeLessThanOrEqual(c.stats.maxHp);
   });
 });
+  it('궁극기 발동 연출: 셈이 NaN 을 내지 않고 상한을 지키며, 보이는 궁극기에만 붙고 끝나면 남지 않는다', () => {
+    const ok = (v: number, top = 1) => Number.isFinite(v) && v >= 0 && v <= top;
+    for (const t of [NaN, -1, 0, 0.01, 0.05, 0.07, 0.1, 0.3, 0.7, 1.1, 1.15, 2, 9, 1e9, Infinity]) {
+      const b = burstOf(t);
+      for (const v of [b.dark, b.glow, b.sigil.r, b.sigil.a, b.wave.r, b.wave.a, b.wave2.r, b.wave2.a, b.beam.h, b.beam.w, b.beam.a, b.rim, b.warn]) expect(ok(v), `터짐 ${t}`).toBe(true);
+      expect(ok(stopOf(t))).toBe(true); expect(ok(quakeOf(t, true), 0.32)).toBe(true); expect(ok(quakeOf(t, false, NaN), 0.15)).toBe(true); expect(ok(quakeOf(t, false, -50), 0.15)).toBe(true);
+      for (const h of [NaN, -1, 0, 3, UFX.hold]) expect(ok(auraOf(t, h)), `기운 ${t} ${h}`).toBe(true);
+    }
+    expect(stopOf(0.01)).toBe(0); expect(stopOf(UFX.ease)).toBe(1); expect(stopOf(-1)).toBe(1); expect(UFX.stop).toBeGreaterThanOrEqual(0.05); expect(UFX.stop).toBeLessThanOrEqual(0.08);
+    expect(quakeOf(0, true)).toBeGreaterThan(quakeOf(0, false, 0)); expect(quakeOf(0, false, 200)).toBeGreaterThan(quakeOf(0, false, 1200)); expect(quakeOf(0, false, 5000)).toBe(0);
+    expect(burstOf(0.1).dark).toBeGreaterThan(0.9); expect(burstOf(1.05).dark).toBe(0); expect(auraOf(2, 8)).toBe(1); expect(auraOf(2, 0)).toBe(0); expect(auraOf(9, 8)).toBe(0);
+    expect(bitsOf(true).spark).toBeLessThan(bitsOf(false).spark); expect(bitsOf(true).mote).toBeLessThan(bitsOf(false).mote);
+    // 지속 시간은 설명의 "N초 동안"에서 읽는다
+    expect(holdOf(HEROES.velo.skills[3].desc)).toBe(8); expect(holdOf(HEROES.lennox.skills[3].desc)).toBe(5); expect(holdOf('고른 자리에 내리꽂힙니다. 1초 동안 얼고')).toBe(0); expect(holdOf('99초 동안')).toBe(UFX.hold); expect(holdOf('')).toBe(0);
+    for (const k of HERO_KEYS) expect(ok(holdOf(HEROES[k].skills[3].desc), UFX.hold), k).toBe(true);
+    // 전장에 올리기: 내 것·우리 편·보이는 적에게 붙고, 안 보이는 적에게는 붙지 않는다
+    const a = createArena({ hero: 'velo', seed: 5 }), world = new THREE.Scene(); let puffs = 0;
+    while (a.b.time < 6) stepArena(a);
+    for (const h of a.heroes) { h.ai = false; h.move = { x: 0, y: 0 }; h.attack = false; give(a, h, 1e4, 0); h.cds = [0, 0, 0, 0]; }
+    a.heroes.forEach((h, i) => { const u = bodyOf(a, h)!; u.pos = { x: 1500 + (i < 3 ? 0 : 200), y: 420 + (i % 3) * 90 }; });
+    const far = bodyOf(a, a.heroes[5])!; far.pos = { x: 3300, y: 500 }; look(a);
+    const f = new UltFx({ world, unit: 0.1, heightAt: () => 0, puff: (_k, x, y, z, k) => { puffs++; expect(Number.isFinite(x + y + z + k)).toBe(true); } }, false);
+    expect(f.take(a, 1 / 60, false, false)).toBe(false); expect(f.count).toBe(0); expect(f.pace()).toBe(1);
+    const before = JSON.stringify([a.b.time, a.b.units.length, a.heroes.map((h) => h.cds)]);
+    expect(cast(a, a.heroes[0], 3, bodyOf(a, a.heroes[3])!.pos)).toBe(true);
+    expect(f.take(a, 1 / 60, false, false)).toBe(true); expect(f.note?.text).toBe(HEROES.velo.skills[3].name); expect(f.count).toBe(1); expect(f.pace()).toBe(0); expect(puffs).toBeGreaterThan(8);
+    f.draw(a); expect(f.quake).toBeGreaterThan(0.2); expect(f.quake).toBeLessThanOrEqual(0.4);
+    expect(f.take(a, 1 / 60, false, false)).toBe(false); expect(f.count).toBe(1); // 같은 시전을 두 번 세지 않는다
+    for (const i of [1, 3]) expect(cast(a, a.heroes[i], 3, bodyOf(a, a.heroes[0])!.pos), `시전 ${i}`).toBe(true);
+    expect(seen(a, 'player', far)).toBe(false); expect(cast(a, a.heroes[5], 3, { x: 3400, y: 500 })).toBe(true);
+    f.take(a, 1 / 60, false, false); f.draw(a); expect(f.count).toBe(3);
+    // 큰 컷신이 떴으면 멈칫을 빼고, 컷신을 켰으면 화면 글자를 뺀다
+    for (let i = 0; i < 40; i++) stepArena(a);
+    const g = new UltFx({ world, unit: 0.1, heightAt: () => 0, puff: () => {} }, true); a.heroes[0].cds[3] = 0; g.take(a, 1 / 60, true, true); expect(g.count).toBe(0); // 처음 본 묵은 시전은 넘긴다
+    expect(cast(a, a.heroes[0], 3, bodyOf(a, a.heroes[3])!.pos)).toBe(true); expect(g.take(a, 1 / 60, true, true)).toBe(false); expect(g.note).toBeNull(); expect(g.pace()).toBe(1); expect(g.count).toBe(1);
+    // 여럿이 연달아 써도 상한을 넘지 않고, 시간이 지나면 모두 꺼진다
+    for (let n = 0; n < 700; n++) {
+      if (n < 60 && n % 5 === 0) { const h = a.heroes[(n / 5) % 5]; h.cds[3] = 0; cast(a, h, 3, { x: 1600, y: 500 }); }
+      stepArena(a); if (f.take(a, 1 / 60, false, false) && !f.note) expect(n).toBeGreaterThan(40); f.draw(a);
+      expect(f.count).toBeLessThanOrEqual(UFX.cap); expect(Number.isFinite(f.quake) && f.quake >= 0 && f.quake <= 0.4).toBe(true);
+      world.traverse((o) => { expect(Number.isFinite(o.scale.x * o.scale.y * o.scale.z + o.position.x + o.position.y + o.position.z), o.type).toBe(true); const m = (o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined; if (m && 'opacity' in m) expect(m.opacity >= 0 && m.opacity <= 1).toBe(true); });
+    }
+    expect(f.count).toBe(0); expect(f.note).toBeNull(); expect(f.quake).toBe(0); expect(before.length).toBeGreaterThan(0);
+    expect(world.children.length).toBe(2); f.dispose(); g.dispose(); expect(world.children.length).toBe(0);
+  });

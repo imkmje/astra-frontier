@@ -3,6 +3,14 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '0.18.1', date: '2026-12-23', title: '궁극기 발동 연출',
+    changes: [
+      { category: '신규', text: '궁극기를 쓰는 영웅의 발밑에 큰 마법진이 펼쳐지고 빛기둥이 솟습니다. 컷신을 꺼도 나오고, 적의 궁극기는 붉은 고리로 알립니다. 이어지는 궁극기는 끝날 때까지 발밑 빛이 남습니다.' },
+      { category: '신규', text: '궁극기 컷신을 끄면 궁극기 이름이 화면 위쪽에 짧게 크게 뜹니다.' },
+      { category: '변경', text: '본진이 8초 동안 공격받지 않으면 체력이 조금씩 찹니다(초마다 최대 체력의 0.4%).' },
+    ],
+  },
+  {
     version: '0.18.0', date: '2026-12-23', title: '모션과 연출',
     changes: [
       { category: '신규', text: '궁극기 컷신이 생겼습니다. 내 궁극기는 영웅 초상과 궁극기 이름이 담긴 띠가 화면을 가로지르고 전장이 잠깐 느려집니다. 우리 편과 적의 궁극기는 화면 가장자리에 작은 띠로 스쳐 갑니다. 설정에서 끌 수 있습니다.' },

@@ -547,10 +547,10 @@ function Shop({ a, onClose }: { a: ArenaState; onClose: () => void }) {
   );
 }
 
-/** 화면 위쪽에 크게 띄우는 알림: 눈앞의 궁극기와 처치. 한 번에 둘까지. 궁극기 컷신을 켜 두면 궁극기는 컷신이 대신 알린다 */
+/** 화면 위쪽에 크게 띄우는 알림: 눈앞의 궁극기와 처치. 한 번에 둘까지. 궁극기 컷신을 켜 두면 궁극기는 컷신이, 꺼 두면 내 것은 큰 글자가 대신 알린다 */
 function Calls({ a }: { a: ArenaState }) {
   const F = ({ h }: { h: HeroSt }) => <img className={h.side === 'player' ? 'us' : 'them'} src={face(h.def.key)} alt={h.def.name} />;
-  return <div className="ar-calls" aria-live="polite">{(ultCut() ? a.calls.filter((c) => c.kind !== 'ult') : a.calls).slice(-2).map((c) => { const h = a.heroes[c.hero], o = c.other === undefined ? null : a.heroes[c.other]; return (
+  return <div className="ar-calls" aria-live="polite">{a.calls.filter((c) => c.kind !== 'ult' || (!ultCut() && !a.heroes[c.hero].me)).slice(-2).map((c) => { const h = a.heroes[c.hero], o = c.other === undefined ? null : a.heroes[c.other]; return (
     <div key={c.key} className={`${c.kind} ${h.side === 'player' ? 'us' : 'them'}`} style={vars({ '--hero': h.def.color })}><F h={h} /><p><small>{c.kind === 'ult' ? `${h.def.name} 궁극기` : `${h.def.name} → ${o!.def.name}`}</small><b>{c.text}</b></p>{o && <F h={o} />}</div>); })}</div>;
 }
 

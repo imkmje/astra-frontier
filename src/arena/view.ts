@@ -12,6 +12,7 @@ import { Scenery } from './scenery';
 import { HomeFx } from './hero/home';
 import { Finale, paceOf, shakeOf } from './finale';
 import { CUT, CUT_LAG, UltCuts } from './ultcut';
+import { UltFx } from './ultfx';
 import { FogOfWar } from './fog';
 import { Grass } from './grass';
 import { ARENA_MISSION, BASE_BREAKS, BUSHES, CAMPS, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
@@ -65,6 +66,7 @@ export class ArenaView {
   /** 궁극기 컷신 (ultcut.ts) */
   readonly cuts = new UltCuts();
   /** 본진과 포탑 모형. uid 로 찾고, 무너진 뒤에도 잔해로 남는다 */
+  /** 궁극기 발동 연출: 컷신과 따로 전장 위에 늘 나온다 (ultfx.ts) */ ufx: UltFx | null = null;
   private works: Array<{ uid: number; model: Citadel; max: number; cd?: number }> = [];
   private grass: Grass[] = [];
   private scene: Scenery | null = null;
@@ -89,7 +91,7 @@ export class ArenaView {
     if (!alive()) { b3.dispose(); return; }
     // 절약 화질: 그림자·번짐은 끈 채, 영웅이 뭉개지지 않을 만큼만 해상도 배율을 올린다 (이 판의 설정만 바꾼다)
     if (gfx === 'saver') { const q = b3 as unknown as { Q: { pr: number } }; q.Q = { ...q.Q, pr: SAVER.pr }; }
-    this.b3d = b3;
+    this.b3d = b3; this.ufx = new UltFx(b3, gfx === 'saver');
     for (const u of [...this.a.b.units.filter((x) => kindOf(this.a, x) === 'tower'), this.a.cores.player, this.a.cores.enemy]) {
       const model = new Citadel(u.side, kindOf(this.a, u) === 'core' ? 'base' : 'tower', this.a.info.get(u.uid)?.tier === 2);
       this.works.push({ uid: u.uid, model, max: u.stats.maxHp }); b3.stand(model.root, u.pos.x, u.pos.y);
@@ -125,7 +127,7 @@ export class ArenaView {
     this.raf = requestAnimationFrame(frame);
   }
 
-  stop(): void { cancelAnimationFrame(this.raf); this.fin?.dispose(); this.fin = null; this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
+  stop(): void { cancelAnimationFrame(this.raf); this.fin?.dispose(); this.fin = null; this.ufx?.dispose(); this.ufx = null; this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }
 
   resize(): void {
@@ -268,7 +270,7 @@ export class ArenaView {
     this.real += dt;
     if (!this.paused) {
       if (!me.ai) { const s = this.steer(); me.move = s.move; me.attack = s.attack; } this.track();
-      this.acc += dt * (a.winner ? paceOf(this.endedFor) : this.cuts.pace(this.real)); // 본진이 무너지면 잠깐 멈췄다가 느리게, 내 궁극기 컷신 동안에도 느리게
+      this.acc += dt * (a.winner ? paceOf(this.endedFor) : Math.min(this.cuts.pace(this.real), this.ufx?.pace() ?? 1)); // 본진이 무너지면 잠깐 멈췄다가 느리게, 내 궁극기 컷신 동안에도 느리게
       let n = 0;
       while (this.acc >= STEP && n < 4) { this.keep(); stepArena(a); this.acc -= STEP; n++; }
       if (n === 4) this.acc = 0;
@@ -281,6 +283,7 @@ export class ArenaView {
       if (a.winner && this.endAt < 0) {
         this.endAt = this.real; sfx.stopMusic(); sfx.jingle(a.winner === 'player'); cue(a, 'coreFall', undefined, true);
         if (this.b3d) this.fin = new Finale(this.b3d, a.winner === 'player', a.cores[a.winner === 'player' ? 'enemy' : 'player'].pos, loadGfx() === 'saver', () => a.heroes.filter((h) => h.side === 'player').map((h) => bodyOf(a, h)?.pos).filter((p): p is Vec2 => !!p));
+      if (this.ufx?.take(a, dt, this.cuts.slowAt === this.real)) for (const f of this.subs) f(); // 궁극기 발동 연출 (큰 컷신이 뜨면 멈칫은 뺀다)
       }
       this.fin?.update(this.endedFor, dt);
       const back = this.glide(); this.follow(1 - Math.exp(-dt * 7), dt); back();
@@ -295,7 +298,7 @@ export class ArenaView {
     // 어느 편이든 안쪽 포탑이 무너지면 음악을 조금 당긴다
     sfx.setTempo(towersLeft(a, 'player') === 0 || towersLeft(a, 'enemy') === 0 ? 1.08 : 1);
     // 여럿이 한꺼번에 터뜨리는 판이라 원작보다 화면 흔들림을 줄인다
-    this.shook = b.shake; b.shake = b.shake * 0.35 + (this.fin ? shakeOf(this.endedFor) : 0);
+    this.shook = b.shake; b.shake = b.shake * 0.35 + (this.fin ? shakeOf(this.endedFor) : 0) + (this.ufx?.quake ?? 0);
     if (!this.paused) this.moveWorks(dt);
     this.fog.update(a, dt);
     const back = this.glide();
@@ -304,6 +307,7 @@ export class ArenaView {
       const all = b.units, hid = this.b3d?.hidden; hid?.clear();
       b.units = all.filter((u) => { if (kindOf(a, u) === 'tower') return false; if (seen(a, 'player', u)) return true; hid?.add(u.uid); return false; });
       try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); this.troupe?.sweep(this.real); } finally { b.units = all; }
+      this.ufx?.draw(a);
       this.draw();
       this.fails = 0;
     } catch (e) {
