@@ -34,7 +34,7 @@ export const TRAP_BOSS = 0.6;
 export const DRIVE_R = 220;
 export const DRIVE_SEC = 4;
 export const DRIVE_SPEED = 0.25;
-export const DRIVE_HASTE = 0.15;
+export const DRIVE_HASTE = 0.2;
 export const DRIVE_CHARGE = 1.2;
 const DRIVE_KEY = 'skaDrive';
 

@@ -30,14 +30,14 @@ const foe = (s: BattleState, x: number, y: number, hp = 5000): UnitState => {
 };
 
 describe('스카디 교리', () => {
-  it('데이터: id·레벨은 그대로, 셋 다 파쇄 대신이다 (썰매 길만 파쇄 절반)', () => {
+  it('데이터: id·레벨은 그대로, 셋 다 파쇄 대신이고 파쇄가 절반 남는다', () => {
     const c = commanderById.get('skadi')!;
     expect(c.doctrines?.map((d) => d.id)).toEqual(['ska_docPack', 'ska_docSplinter', 'ska_docHowl']);
     expect(c.doctrines?.map((d) => d.name)).toEqual(['덫 사냥 교리', '몰이 사냥 교리', '썰매 길 교리']);
     expect(c.doctrines?.map((d) => d.unlockLevel)).toEqual([6, 10, 15]);
     for (const d of c.doctrines ?? []) {
       expect(d.description.startsWith('파쇄 대신:'), d.id).toBe(true);
-      expect(d.modifiers.map((m) => m.value), d.id).toEqual(d.id === 'ska_docHowl' ? [0.15] : []); // 썰매 길만 파쇄 절반
+      expect(d.modifiers.map((m) => m.value), d.id).toEqual([0.15]);
     }
   });
 
@@ -64,7 +64,7 @@ describe('스카디 교리', () => {
     const { s, ctx, at } = setup('ska_docPack');
     expect(skaDoctrine(s)).toBe('trap');
     const me = spawnUnit(s, 'ska_hunter', 'player', 'player', { ...at }, { type: 'idle' })!;
-    expect(me.stats.shatter ?? 0).toBe(0);
+    expect(me.stats.shatter ?? 0).toBeCloseTo(0.15, 5);
     const sp = me.stats.moveSpeed, cd = me.stats.attackCooldown;
     const m = mechanicOf(s)!;
     expect(m.type === 'iceHunt' && m.duration).toBeCloseTo(9 * TRAP_LONG, 5);
@@ -92,7 +92,7 @@ describe('스카디 교리', () => {
     const a = spawnUnit(s, 'ska_hunter', 'player', 'player', { ...at }, { type: 'idle' })!;
     const b = spawnUnit(s, 'ska_sled', 'player', 'player', { x: at.x + 60, y: at.y }, { type: 'idle' })!;
     const far = spawnUnit(s, 'ska_sled', 'player', 'player', { x: at.x - 600, y: at.y }, { type: 'idle' })!;
-    expect(a.stats.shatter ?? 0).toBe(0);
+    expect(a.stats.shatter ?? 0).toBeCloseTo(0.15, 5);
     const spA = a.stats.moveSpeed, spB = b.stats.moveSpeed, spF = far.stats.moveSpeed;
     s.mechanic.charge = 0.2;
     const e = foe(s, at.x + 100, at.y, 50);

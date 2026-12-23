@@ -7,7 +7,7 @@ import { planMechanic } from '../src/engine/mechanicAI';
 import { damageUnit } from '../src/engine/combat';
 import { heroUnit } from '../src/engine/hero';
 import { keyedBuff } from '../src/engine/fear';
-import { CHAIN_MAX, CUT_EVERY, CUT_LIFE, GUARD_CUT, GUARD_RECHARGE, ionDoctrine } from '../src/engine/ionDoc';
+import { CHAIN_MAX, CUT_AUTO, CUT_EVERY, CUT_LIFE, GUARD_CUT, GUARD_HASTE, GUARD_RECHARGE, ionDoctrine } from '../src/engine/ionDoc';
 import { missions } from '../src/data/registry';
 import type { BattleState, UnitState } from '../src/engine/types';
 
@@ -65,6 +65,7 @@ describe('이온 교리', () => {
     expect(planMechanic(s, ctx, 'player')).toBe(false);
     run(s, ctx, 0.5);
     expect(s.mechanic.charge).toBe(1); // 아직 아무도 다치지 않았다
+    const cd = ally.stats.attackCooldown;
     ally.hp = ally.stats.maxHp * 0.3;
     run(s, ctx, 0.5);
     expect(s.mechanic.charge).toBeLessThan(0.1);
@@ -72,12 +73,13 @@ describe('이온 교리', () => {
     expect(e.hp).toBeLessThan(2000);
     expect(e.slowUntil).toBeGreaterThan(s.time);
     expect(ally.stats.damageTaken).toBeCloseTo(1 - GUARD_CUT, 2);
+    expect(cd / ally.stats.attackCooldown).toBeCloseTo(1 + GUARD_HASTE, 2);
     mstate(s, 'player').charge = 0;
     run(s, ctx, 7);
     expect(s.mechanic.charge).toBeCloseTo(7 / (14 * GUARD_RECHARGE), 1);
   });
 
-  it('잇단 베기: 돌진으로 쓰러뜨리면 충전이 곧바로 다시 찬다(3번까지). 돌진 피해 70, 받는 피해 감소 없음', () => {
+  it('잇단 베기: 돌진으로 쓰러뜨리면 충전이 곧바로 다시 찬다(3번까지). 돌진 피해 90, 받는 피해 감소 없음', () => {
     const { s, ctx, h } = setup('ion_docEdge');
     expect(ionDoctrine(s)).toBe('chain');
     pin(s, h);
@@ -92,16 +94,16 @@ describe('이온 교리', () => {
     foe(s, h.pos.x + 150, h.pos.y, 10);
     expect(useMechanicAt(s, ctx, { x: h.pos.x + 250, y: h.pos.y }).ok).toBe(true);
     expect(s.mechanic.charge).toBe(0);
-    // 아무도 쓰러뜨리지 못하면 비고, 피해는 70
+    // 아무도 쓰러뜨리지 못하면 비고, 피해는 90
     const big = foe(s, h.pos.x + 150, h.pos.y, 1000);
     s.mechanic.charge = 1;
     expect(useMechanicAt(s, ctx, { x: h.pos.x + 250, y: h.pos.y }).ok).toBe(true);
-    expect(1000 - big.hp).toBeCloseTo(70, 0);
+    expect(1000 - big.hp).toBeCloseTo(90, 0);
     expect(s.mechanic.charge).toBe(0);
     damageUnit(s, ctx, big, 1, null);
   });
 
-  it('베어 낸 조각: 이온이 쓰러뜨릴 때마다 칼날 조각. 공장에서는 뽑을 수 없다', () => {
+  it('베어 낸 조각: 이온이 쓰러뜨릴 때마다, 못 쓰러뜨려도 시간마다 칼날 조각. 공장에서는 뽑을 수 없다', () => {
     const { s, ctx, h } = setup('ion_docLattice');
     expect(ionDoctrine(s)).toBe('cut');
     expect(s.buildable).not.toContain('ion_shard');
@@ -121,7 +123,12 @@ describe('이온 교리', () => {
     const e2 = foe(s, h.pos.x + 40, h.pos.y, 10);
     damageUnit(s, ctx, e2, 999, null);
     expect(shards().length).toBe(4 / CUT_EVERY);
-    run(s, ctx, CUT_LIFE + 1);
-    expect(shards().length).toBe(0);
+    // 쓰러뜨리지 못해도 CUT_AUTO 초마다 하나씩. 처음 것들은 CUT_LIFE 초 뒤 사라진다
+    const first = shards().map((u) => u.uid);
+    run(s, ctx, CUT_AUTO * 2);
+    expect(shards().length).toBe(4 / CUT_EVERY + 2);
+    run(s, ctx, CUT_LIFE + 1 - CUT_AUTO * 2);
+    expect(shards().some((u) => first.includes(u.uid))).toBe(false);
+    expect(shards().length).toBeLessThanOrEqual(Math.ceil(CUT_LIFE / CUT_AUTO));
   });
 });

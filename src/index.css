@@ -474,6 +474,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .bl-art > :not(img) { position: absolute; right: 8%; top: 50%; transform: translateY(-50%); }
 .bl-art.wide { width: 80%; }
 .bl-art.wide img { object-position: 62% 30%; }
+.bl-art.wide img[src*="/marta."] { object-position: 96% 30%; } /* 얼굴이 오른쪽에 치우친 그림 */
+.title-slide[src*="/marta."] { object-position: 92% 30%; }
 @keyframes bl-drift { from { transform: scale(1.06); } to { transform: scale(1); } }
 .bl-text { position: relative; grid-column: 1; grid-row: 1; align-self: end; display: grid; gap: 10px; max-width: 34em; padding-bottom: 28px; }
 .bl-kicker { font-size: 14px; color: var(--ink-dim); }
