@@ -458,7 +458,8 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
       if (!v || v.hp > v.stats.maxHp * 0.42 && !(near.filter((f) => dist(f.u.pos, v.pos) < s.size).length > 1 && v.hp < v.stats.maxHp * 0.7)) continue; at = { ...v.pos };
     }
     // 마렌: 물줄기는 닿는 거리 안에서만, 샘은 맞붙은 자리에, 소용돌이는 뭉친 적에게
-    else if (s.id === 'waterjet') { if (t.d > s.range * 0.82 || fleeing && t.d < 110) continue; at = lead(a, t.u, 0.45, K.miss); }
+    else if (s.id === 'bigwave' && !fleeing && near.length > 1 && near.length >= pals(a, h, u, 320).length) continue; // 물결을 타고 홀로 뛰어들지 않는다
+    else if (s.id === 'waterjet') { if (t.d > s.range * 0.82 || fleeing && t.d < 110 || t.d < 60 && near.length > 1) continue; at = lead(a, t.u, 0.45, K.miss); }
     else if (s.id === 'sprayspring') { if (t.d > s.range + s.size * 0.4) continue; at = fleeing ? toward(0.3) : toward(Math.min(1, s.range / Math.max(1, t.d), Math.max(0.6, (t.d - 50) / Math.max(1, t.d)))); }
     else if (s.id === 'torrent') { const n = hit.filter((f) => dist(f.u.pos, t.u.pos) < s.size + 20).length; if (t.d > s.range + WHIRL.core || n < (thin < 0.65 || fleeing || u.hp / u.stats.maxHp < 0.5 || pals(a, h, u, 420).length > 1 ? 1 : 2)) continue; if (fleeing) at = toward(0.8); }
     // 마그나: 자기장을 먼저 깔고 그 위에 고철을 떨어뜨린다. 자석은 떨어져 있는 적을 끌어올 때
