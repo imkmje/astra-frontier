@@ -8,6 +8,8 @@ import { APEX_TITLE, isApex } from '../data/levelsBeyond';
 import { medalOf } from '../data/medals';
 import { Icon } from './Icon';
 import { ScreenHeader } from './ScreenHeader';
+import { FieldPhoto } from './FieldPhoto';
+import { Portrait } from './Portrait';
 import { useState, type CSSProperties } from 'react';
 import { challengesOf, earnedTitle, COMMANDER_TITLE } from '../data/commanderChallenges';
 import { ACHIEVEMENTS } from '../data/achievements';
@@ -28,6 +30,7 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
   const got = save.achievements ?? {};
   const doneCount = ACHIEVEMENTS.filter((a) => got[a.id]).length;
   const current = save.settings.unitColor;
+  const lockedColor = (c: (typeof UNIT_COLORS)[number]) => !colorUnlocked(c, got, save.account.ownedColors);
   const pickColor = (id: string | undefined) => {
     const settings = { ...save.settings };
     if (id) settings.unitColor = id; else delete settings.unitColor;
@@ -53,23 +56,18 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
                 <span style={{ ...S.dot, background: 'conic-gradient(#4fd1e8, #f0a040, #9fe870, #c08bff, #ffd166, #4fd1e8)' }} />
                 <span>사령관 색</span>
               </button>
-              {UNIT_COLORS.map((c) => {
-                const locked = !colorUnlocked(c, got, save.account.ownedColors);
-                const need = ACHIEVEMENTS.find((a) => a.id === c.achievement);
+              {UNIT_COLORS.filter((c) => !lockedColor(c)).map((c) => {
                 const on = current === c.id;
                 return (
-                  <button key={c.id} className="cbtn cut" role="radio" aria-checked={on} disabled={locked} onClick={() => pickColor(c.id)}
-                    style={{ ...S.swatch, opacity: locked ? 0.5 : 1, boxShadow: on ? `inset 0 0 0 2px ${c.color}` : undefined }}>
-                    <span style={{ ...S.dot, background: locked ? 'transparent' : c.color, boxShadow: `inset 0 0 0 2px ${c.color}` }} />
-                    <span style={{ display: 'grid', textAlign: 'left' }}>
-                      <span>{c.name}</span>
-                      {locked && need && <span style={S.dim}>「{need.name}」 달성 시</span>}
-                      {locked && c.price !== undefined && <span style={S.dim}>성장 › 부대 색에서 구매</span>}
-                    </span>
+                  <button key={c.id} className="cbtn cut" role="radio" aria-checked={on} onClick={() => pickColor(c.id)}
+                    style={{ ...S.swatch, boxShadow: on ? `inset 0 0 0 2px ${c.color}` : undefined }}>
+                    <span style={{ ...S.dot, background: c.color }} />
+                    <span>{c.name}</span>
                   </button>
                 );
               })}
             </div>
+            <LockedColors list={UNIT_COLORS.filter(lockedColor)} />
 
             <h3 style={S.h3}>도전 과제</h3>
             <div style={{ display: 'grid', gap: 6 }}>
@@ -92,27 +90,53 @@ export function RecordsScreen({ save, onCommit, onBack }: Props) {
           <section className="cut" style={S.panel}>
             <h3 style={S.h3}>미션별 기록</h3>
             {[...new Set(missions.map(chapterOf))].map((ch) => (
-              <div key={ch} style={{ display: 'grid', gap: 4 }}>
+              <div key={ch} style={{ display: 'grid', gap: 6 }}>
                 <span style={{ ...S.dim, marginTop: 6 }}>{ch === 0 ? '연습' : CHAPTERS[ch]?.name.replace(' · ', ' ')}</span>
-                {missions.filter((m) => chapterOf(m) === ch).map((m) => {
-                  const rec = save.missions[m.id];
-                  return (
-                    <div key={m.id} style={S.row}>
-                      <span style={{ flex: 1 }}>{m.name}</span>
-                      <span className="tnum" style={S.dim}>
-                        {m.mode === 'endless'
-                          ? `최고 ${rec?.bestWaves ?? 0}웨이브`
-                          : rec?.clears ? `성공 ${rec.clears}회${rec.bestTimeSec ? `, 최단 ${fmtTime(rec.bestTimeSec)}` : ''}` : '아직 성공 못 함'}
-                      </span>
-                    </div>
-                  );
-                })}
+                <div className="rec-fields">
+                  {missions.filter((m) => chapterOf(m) === ch).map((m) => {
+                    const rec = save.missions[m.id], done = m.mode === 'endless' ? !!rec?.bestWaves : !!rec?.clears;
+                    return (
+                      <div key={m.id} className={`rec-field${done ? '' : ' yet'}`}>
+                        <FieldPhoto id={m.id} />
+                        <b>{m.name}</b>
+                        <span className="tnum">
+                          {m.mode === 'endless'
+                            ? `최고 ${rec?.bestWaves ?? 0}웨이브`
+                            : rec?.clears ? `성공 ${rec.clears}회${rec.bestTimeSec ? `, 최단 ${fmtTime(rec.bestTimeSec)}` : ''}` : '아직 성공 못 함'}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             ))}
             <CommanderChallenges save={save} />
             <ArenaSummary save={save} />
           </section>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** 5.89 아직 못 연 부대 색: 색칸만 모아 두고, 누르면 여는 방법을 한 줄로 알려 준다 */
+function LockedColors({ list }: { list: readonly (typeof UNIT_COLORS)[number][] }) {
+  const [open, setOpen] = useState<string | null>(null);
+  if (!list.length) return null;
+  const c = list.find((x) => x.id === open);
+  const need = c && ACHIEVEMENTS.find((a) => a.id === c.achievement);
+  return (
+    <div style={{ display: 'grid', gap: 4 }}>
+      <p style={{ ...S.dim, margin: 0, minHeight: 20 }} aria-live="polite">
+        {!c ? `아직 못 연 색 ${list.length}개. 누르면 여는 방법이 나온다.`
+          : <><b style={{ color: 'var(--ink)' }}>{c.name}</b> {need ? `「${need.name}」 달성 시: ${need.description}` : '성장 › 부대 색에서 구매'}</>}
+      </p>
+      <div className="rec-locked">
+        {list.map((x) => (
+          <button key={x.id} aria-label={`${x.name}, 잠김`} aria-pressed={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)}>
+            <span style={{ background: x.color }} />
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -152,6 +176,7 @@ function CommanderChallenges({ save }: { save: SaveData }) {
           <div key={c.id} style={{ display: 'grid' }}>
             <button aria-expanded={on} onClick={() => setOpen(on ? null : c.id)}
               style={{ ...S.row, alignItems: 'center', minHeight: 48, width: '100%', font: 'inherit', fontSize: 15, background: on ? 'rgba(214,224,232,.04)' : 'transparent', border: 0, borderBottom: '1px solid rgba(214,224,232,.07)', borderRadius: 0, textAlign: 'left', color: 'inherit', cursor: 'pointer' }}>
+              <Portrait id={c.id} color={c.themeColor} size={44} />
               <span style={{ flex: 1, display: 'grid' }}>
                 <b style={{ color: c.themeColor }}>{c.name}</b>
                 {(title || isApex(save.commanders[c.id]?.level ?? 1)) && (
@@ -207,14 +232,7 @@ const OUTCOME: Record<string, [string, string]> = { victory: ['승리', 'var(--g
 /** 내 플레이 기록 (3.18): 사령관 × 미션 승률 표, 어려웠던 곳, 최근 판 */
 function PlayHistory({ save }: { save: SaveData }) {
   const h = save.records?.history ?? [];
-  if (!h.length) {
-    return (
-      <section className="cut" style={S.panel}>
-        <h3 style={S.h3}>내 플레이 기록</h3>
-        <p style={{ ...S.dim, margin: 0 }}>아직 기록이 없습니다. 전투를 끝내면 판마다 여기에 쌓입니다.</p>
-      </section>
-    );
-  }
+  if (!h.length) return null; // 맨 위 문장이 이미 '아직 출격한 적이 없다'고 알린다
   const grid = summarizeHistory(h, (l) => `${l.c}|${l.m}`);
   const byMission = summarizeHistory(h, (l) => l.m);
   const cmdIds = commanders.filter((c) => h.some((l) => l.c === c.id)).map((c) => c.id);

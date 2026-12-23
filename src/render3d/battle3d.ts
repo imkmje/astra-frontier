@@ -63,6 +63,8 @@ const VFOV = 30;
 
 export type Quality3D = 'high' | 'normal' | 'low';
 
+/** 5.89 번질 빛의 밝기 상한: 폭발이 겹칠 때 화면이 하얗게 덮이지 않게 한다 */
+const GLOW_CAP = 1.7;
 /**
  * 품질 단계별 설정 (2.6.0 성능 작업)
  *  4.32: 보통도 레티나에서 해상도 1.5배 + 테두리 매끄럽게(전에는 1배라 병력이 도트처럼 깨져 보였다). 느려지면 자동 해상도가 낮춘다
@@ -325,6 +327,7 @@ export class Battle3D {
       samples: ink ? 0 : Q.msaa, shadeTaps: shade, bloom: Q.bloom, ink, lean: q.get('lean') !== '0',
       grade: Q.grade || L !== LOOKS.base ? { sat: L.sat * gr.sat, contrast: L.contrast * gr.con, lo: gr.lo, hi: gr.hi } : null,
     });
+    this.pipe.bloom?.ease(GLOW_CAP); this.fx.flashK = bio.flash ?? 1; this.fx.flashShare = true;
     this.pacer = new Pacer(lastScale.get(quality) ?? 1);
   }
 
@@ -1226,7 +1229,7 @@ export class Battle3D {
   /** 빛 번짐의 상한과 세기 (아레나) */
   /** 전장의 안개 (아레나만 쓴다): 가로 w · 세로 h 인 싸움터의 밝기 그림 */
   veil(tex: THREE.Texture, w: number, h: number): void { this.pipe.veil(tex, new THREE.Vector4(0, 0, w * S, h * S)); }
-  capGlow(max: number, strength: number): void { this.pipe.bloom?.cap(max, strength); }
+  capGlow(max: number, strength: number): void { this.pipe.bloom?.ease(0); this.pipe.bloom?.cap(max, strength); this.fx.flashK = 1; this.fx.flashShare = false; }
   /** 장면의 밝기·햇빛·하늘빛을 곱한다 (아레나가 한 번 부른다) */
   mood(exposure: number, sun: number, sky: number, fog: number): void { this.renderer.toneMappingExposure *= exposure; this.sun.intensity *= sun; this.sunK = this.sun.intensity; this.hemi.intensity *= sky; this.fog.density *= fog; }
   /** 땅의 높이 (장면 좌표) */

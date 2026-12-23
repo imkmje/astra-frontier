@@ -21,6 +21,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.89.0',
+    date: '2026-12-23',
+    kind: 'minor',
+    title: '폭발에 묻히지 않는 전장',
+    changes: [
+      { category: '변경', text: '폭발과 포구 불빛이 겹칠 때 화면이 하얗게 타던 것을 줄였습니다. 불덩이 모양이 또렷해지고, 터지는 순간에도 병력과 땅이 보입니다. 사막·얼음처럼 땅이 밝은 곳에서 차이가 큽니다.' },
+      { category: '변경', text: '사막 지형의 밝기를 조금 낮췄습니다.' },
+      { category: '변경', text: '기록 화면: 작전 기록에 전장 사진을 붙였습니다. 아직 이기지 못한 작전은 어두운 흑백으로 보입니다.' },
+      { category: '변경', text: '기록 화면: 아직 못 연 부대 색은 작은 색칸으로 모았습니다. 누르면 여는 방법이 나옵니다.' },
+      { category: '변경', text: '기록 화면: 사령관별 도전 과제에 초상을 붙이고, 겹치던 빈 안내문을 뺐습니다.' },
+    ],
+  },
+  {
     version: '5.88.0',
     date: '2026-12-23',
     kind: 'minor',
