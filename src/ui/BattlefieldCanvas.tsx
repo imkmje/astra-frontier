@@ -24,6 +24,7 @@ import { lineToEdge, rayInside } from '../engine/ultRun';
 import { mechanicOf } from '../engine/mechanics';
 import { clampTrack, layTrack, RAIL_MIN, railStartValid } from '../engine/railway';
 import { launchFrom, useAvalanche } from '../engine/avalanche';
+import { bulkAim } from '../engine/bulkhead';
 import { MECHANIC_SLOT, mechanicAimRadius, mechanicPlaceZones, mechanicTargetValid, useMechanicAt } from '../engine/mechanics';
 import { defenseAt, placeDefense, placementProblem } from '../engine/defenses';
 import { bellOwner, ringBell } from '../engine/bell';
@@ -253,6 +254,16 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
           };
           return;
         }
+        if (mm?.type === 'bulkhead') {
+          // 5.84 격벽 내리기: 벽이 설 자리를 가로선으로 (문짝 던지기 교리는 날아갈 길)
+          const a = bulkAim(loop.state, loop.ctx, mm, w);
+          loop.overlay.aim = {
+            pos: a.pos, dir: a.dir, targeting: { type: 'line', length: a.length, width: a.width },
+            color: loop.ctx.theme.player, valid: mechanicTargetValid(loop.state, loop.ctx, w),
+            zones: mechanicPlaceZones(loop.state, loop.ctx) ?? undefined, unionZones: true,
+          };
+          return;
+        }
         loop.overlay.aim = {
           pos: w, dir: 0, targeting: { type: 'point', previewRadius: mechanicAimRadius(loop.state) ?? 60 },
           color: loop.ctx.theme.player, valid: mechanicTargetValid(loop.state, loop.ctx, w),
@@ -420,7 +431,9 @@ export function BattlefieldCanvas({ loop, aimingSlot, onAimDone, onSelectionChan
           return;
         }
         if (aimRef.current === MECHANIC_SLOT) {
-          const r = useMechanicAt(loop.state, loop.ctx, aim.pos);
+          // 5.84 격벽: 보인 가로선의 가운데
+          const mid = aim.targeting.type === 'line' ? { x: aim.pos.x + Math.cos(aim.dir) * aim.targeting.length / 2, y: aim.pos.y + Math.sin(aim.dir) * aim.targeting.length / 2 } : aim.pos;
+          const r = useMechanicAt(loop.state, loop.ctx, mid);
           cbRef.current.onAimDone(r.ok ? 'cast' : 'fail');
           return;
         }

@@ -21,6 +21,7 @@ import { panFill } from './aurea';
 import { roundArmed } from './tempo';
 import { overlapSpot, partialSpot, refugeSpot } from './janu';
 import { burstWanted, splitWanted } from './avalanche';
+import { rescueTargets } from './bulkhead';
 import { burstWantedHusk, shedSpot, wallSpot } from './shed';
 import { flareWanted, mirrorSpot, polishWanted } from './mirror';
 import { fertilizeSpot, seedSpot, transplantSpot } from './garden';
@@ -115,6 +116,11 @@ function autoCast(s: BattleState, ctx: BattleCtx): void {
     if (sk.fromHero && hh && sk.effects.some((e) => e.kind === 'harpoon')) {
       // 5.14 작살 꿰기: 한 놈을 끌어온다 (planSkill 이 맡는다)
       plan = planSkill(sk, mine, foes, [hh.pos]);
+    } else if (hh && sk.effects.some((e) => e.kind === 'rescue')) {
+      // 5.84 업어 나르기 (마르타): 체력이 절반 아래인 아군이 둘 넘거나 하나가 곧 쓰러질 때
+      const e = sk.effects.find((x) => x.kind === 'rescue')!;
+      const list = e.kind === 'rescue' ? rescueTargets(s, hh, e.radius, e.count) : [];
+      plan = list.filter((u) => u.hp < u.stats.maxHp * 0.5).length >= 2 || list.some((u) => u.hp < u.stats.maxHp * 0.25) ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     } else if (sk.fromHero && hh && sk.targeting.type === 'line') {
       // 5.3 몸에서 뻗는 직선 기술(장풍·광선 등): 실제로 닿는 길이·폭 안의 적만 센다.
       // 전에는 시전 거리(420) 안 적 무리를 노려, 짧은 장풍(260)이 닿기도 전에 헛쓰였다

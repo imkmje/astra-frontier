@@ -336,7 +336,7 @@ export const BEAST_UNITS = new Set(['ksh_jaw', 'ksh_thrower', 'ksh_trapper', 'ks
 /** 휘두르는 자세가 있는 모델 */
 export const SWING_UNITS = new Set(['vlo_squire', 'vlo_archer', 'vlo_rider', 'en_hollowGuard', 'en_hollowArcher', 'en_hollowRider']);
 /** 보병이지만 한 명만 크게 그리는 모델 (영웅) */
-export const SOLO_UNITS = new Set(['cv_ember', 'fp_orden', 'en_coldMote', 'fp_echo', 'vlo_knight', 'en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'ion_shade', 'cha_hero', 'cha_thrall', 'cha_bonecaster', 'cha_wraith', 'exm_hero', 'v07_heavyDropper',
+export const SOLO_UNITS = new Set(['cv_ember', 'fp_orden', 'en_coldMote', 'fp_echo', 'vlo_knight', 'en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'mta_hero', 'ion_shade', 'cha_hero', 'cha_thrall', 'cha_bonecaster', 'cha_wraith', 'exm_hero', 'v07_heavyDropper',
   // 그리다 설산 거인: 세 명 한 조가 아니라 한 명을 크게 (보병 키의 약 1.7배)
   'gd_giant']);
 /** 4.66 공격할 때 세 단계 자세를 보이는 영웅. 모델은 ph >= ATTACK_POSE 이면 (ph - ATTACK_POSE) 0·⅓·⅔ 단계 자세를 짓는다 */
@@ -377,6 +377,7 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   // 5.52 차량: 바퀴 둘레의 1/3(2πr÷3), 무한궤도는 판 한 칸
   en_raider: 1.047, un_tanker: 1.089, un_howitzer: 0.42, ug_lancer: 0.42, en_escortCar: 0.67, en_cargoCar: 0.67, en_turretCar: 0.67, cv_hauler: 1.173, cv_evac: 0.88,
   ska_lance: 0.42, bor_mortar: 0.42, mrg_mobileBattery: 0.42, en_rammer: 0.42, mag_coil: 1.0, brn_mortar: 1.1, lc_signal: 0.97, ug_hammer: 0.42, ug_hawkeye: 0.42, un_bridgehead: 0.77, en_archon: 1.74, en_spear: 1.2, en_obelisk: 0.97, mrg_sapper: 1.1,
+  mta_hero: 1.16, mta_deckhand: 1.2, mta_welder: 1.03, mta_rivet: 1.06, mta_loader: 1.3,   // 5.84 마르타 (보폭 ÷ 딛는 비율)
   tr_hero: 1.35, tr_slinger: 1.2, tr_shield: 1.06, tr_beast: 1.32,
   kt_crab: 1.0, kt_thrower: 1.133, kt_giant: 1.212, kt_giant_l1: 1.212, kt_giant_l2: 1.212,   // 케흐트 사람 형태로 다시 지음 (딛는 걸음: 보폭 ÷ 딛는 비율)
   gd_giant: 1.27,   // 그리다 설산 거인 (혼자 크게 그린다 → 병종 공용 값 대신 모델 값)

@@ -19,6 +19,7 @@ export const CLOSE_UNITS: Record<string, number> = {
   // 5.51 던지는 병력 · 치는 병력
   hlv_javelin: 0.7, gd_slinger: 0.7, cha_bonecaster: 0.7, ign_tosser: 0.75, tr_slinger: 0.65, kt_thrower: 0.7, zrk_spiker: 0.65,
   tr_shield: 0.6, tr_beast: 0.45, kt_crab: 0.5, kt_giant: 0.9, zrk_novice: 0.45, zrk_wrestler: 0.6, ru_pruner: 0.55,
+  mta_hero: 0.55, mta_deckhand: 0.5, mta_loader: 0.8,
   jn_spear: 0.5, jn_shield: 0.6, jn_titan: 0.8, ug_hammer: 0.75, en_archon: 1.0, mr_warden: 0.6, ion_warden: 0.6, cha_ossuary: 0.8, en_grasp: 0.9, au_weight: 0.6, fx_apprentice: 0.6, fx_anvil: 0.65, ev_charger: 0.45, tn_timpani: 0.5,
   // 5.65 외계 생물로 다시 지은 크쉬르 병력 (미친 심층 무리도 같은 몸)
   ksh_jaw: 0.45, ksh_thrower: 0.65, ksh_trapper: 0.65, ksh_maw: 0.75, cd_jaw: 0.45, cd_thrower: 0.65, cd_trapper: 0.65, cd_maw: 0.75, cd15_maw: 0.75,

@@ -72,6 +72,7 @@ const SPECS: Spec[] = [
   { id: 'silla', mech: { name: '번개 그물', n: 8 }, sig: { kind: 'kills', n: 150 }, sigName: '그물에 걸린 백오십', title: '군체의 실' },
   { id: 'evan', mech: { name: '결정화 연쇄', n: 8 }, sig: { kind: 'kills', n: 150 }, sigName: '결정 숲', title: '마지막 소대장' },
   { id: 'miro', mech: { name: '틈 덫', n: 12 }, sig: { kind: 'kills', n: 150 }, sigName: '길 잃은 백오십', title: '미로의 주인' },
+  { id: 'marta', mech: { name: '격벽 내리기', n: 8 }, sig: { kind: 'fort', ratio: 0.9 }, sigName: '열하루의 문', title: '문을 지킨 사람' },
   { id: 'teres', mech: { name: '울림 말뚝', n: 10 }, sig: { kind: 'kills', n: 150 }, sigName: '천 길 아래까지', title: '눈먼 작살잡이' },
   { id: 'zarkan', mech: { name: '잡아 던지기', n: 8 }, sig: { kind: 'kills', n: 150 }, sigName: '맨주먹 백오십', title: '맨주먹의 투사' },
   { id: 'halvar', mech: { name: '빙창 돌격', n: 8 }, sig: { kind: 'kills', n: 150 }, sigName: '하늘에서 떨어진 창', title: '유성의 창' },

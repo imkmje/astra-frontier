@@ -41,7 +41,10 @@ function effectText(e: Effect): string {
     case 'ward': return `위태로운 아군 무적 ${e.seconds}초`;
     case 'harpoon': return `작살 피해 ${e.damage} · 끌어오기`;
     case 'tremor': return `감속 ${Math.round(e.slow * 100)}% · 숨은 적 드러냄`;
-    case 'cone': return `부채꼴 피해 ${e.damage}`;
+    case 'cone': return `부채꼴 피해 ${e.damage}${e.stun ? ` · 멈춤 ${e.stun}초` : ''}`;
+    case 'brace': return `보호막 ${e.shield} · ${e.duration}초`;
+    case 'rescue': return `다친 아군 ${e.count}기 구출 · 체력 +${Math.round(e.heal * 100)}%`;
+    case 'lure': return `적의 표적을 마르타로 ${e.seconds}초`;
     case 'equalize': return `체력 고르게 나눔${e.bonus ? ` · +${Math.round(e.bonus * 100)}%` : ''}`;
     case 'strip': return e.damageTaken > 0 ? `보호막·강화 걷기 · 받는 피해 +${Math.round(e.damageTaken * 100)}%` : '보호막·강화 걷기 · 보호막이 다시 차지 않음';
     case 'evidence': return `증거 ${e.stacks}겹`;

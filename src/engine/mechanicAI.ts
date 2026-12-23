@@ -37,6 +37,7 @@ import { shiftWanted, useShift } from './janu';
 import { planAvalanche } from './avalanche';
 import { planShed } from './shed';
 import { planMirror } from './mirror';
+import { planBulkhead } from './bulkhead';
 import { planGarden } from './garden';
 import { fortissimoReady, movementOf, playFortissimo, switchMovement, tonicaUnits, type Movement } from './tempo';
 import { astDoctrine } from './asterDoc';
@@ -415,6 +416,9 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     case 'avalanche':
       // (5.35) 눈사태: 모아 둔 눈덩이가 있으면 굴러갈 길에 적이 가장 많이 걸리는 쪽으로 (500 넘게 떨어진 무리를 우선). 가득 모였으면 덜 몰려도 굴린다
       return planAvalanche(s, ctx, who);
+    case 'bulkhead':
+      // (5.84) 격벽 내리기: 적이 셋 이상 몰려오면 마르타 앞에 벽을, 넉넉히 막았으면 밀고 나간다
+      return planBulkhead(s, ctx, who);
     case 'mirror':
       // (5.37) 거울판: 모아 둔 것이 있으면 적 원거리 병력이 가장 많은 쪽 아군 앞에 (가득 모였으면 덜 몰려도)
       return planMirror(s, ctx, who);

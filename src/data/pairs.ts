@@ -264,6 +264,16 @@ export const COMMANDER_PAIRS: CommanderPair[] = [
     lines: ['기관사님. 기적은 강박에. 부탁드린 지 오늘로 열한 번째입니다.', '기적은 기차가 울고 싶을 때 우는 거야. 박자는 무슨.'],
     trait: { name: '엇박', description: '모든 병력 이동 속도 +4%, 공격력 +3%',
       modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.04 }, { stat: 'attackDamage', op: 'mul', value: 0.03 }] } },
+  { id: 'pr_lastTwo', a: 'marta', b: 'logan', kind: '전우',
+    bond: '문을 막고 서는 사람과, 맨 마지막에 빠져나오는 사람. 둘이 함께 나가면 마지막 자리를 두고 꼭 한 번은 실랑이를 한다.',
+    lines: ['로건. 오늘은 내가 맨 뒤다. 넌 밥이나 챙겨 먹고 앞에 서.', '그 자리는 양보 못 한다. …같이 서지. 밥은 끝나고 먹고.'],
+    trait: { name: '맨 뒷자리 둘', description: '모든 병력 최대 체력 +4%, 받는 피해 -3%',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.04 }, { stat: 'damageTaken', op: 'mul', value: -0.03 }] } },
+  { id: 'pr_lastTrain', a: 'marta', b: 'loco', kind: '전우',
+    bond: '문을 여닫는 정비장과, 문이 닫혀야 출발하는 기관사. 둘 다 말이 짧은데 이상하게 이야기가 길어진다.',
+    lines: ['로코. 문 닫았다. 다 탔어. 내가 셌다.', '그럼 출발한다. 종점까지 빗장 풀지 마.'],
+    trait: { name: '다 태운 막차', description: '모든 병력 최대 체력 +3%, 이동 속도 +3%',
+      modifiers: [{ stat: 'maxHp', op: 'mul', value: 0.03 }, { stat: 'moveSpeed', op: 'mul', value: 0.03 }] } },
 ];
 
 /** 주력·부관 두 사람이 이루는 조합 (없으면 undefined) */

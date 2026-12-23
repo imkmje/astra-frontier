@@ -62,6 +62,7 @@ import { ballsOf, snowCharges } from '../engine/avalanche';
 import { liveHusks, shedCharges } from '../engine/shed';
 import { mirrorCharges, platesOf } from '../engine/mirror';
 import { plantsOf, seedCharges } from '../engine/garden';
+import { mtaDocOf, pushWall, wallOf } from '../engine/bulkhead';
 import { beatInBar, fortissimoReady, MOVEMENT_LABEL, movementOf, requiemOf, roundArmed } from '../engine/tempo';
 
 interface Props {
@@ -449,6 +450,27 @@ export function MechanicButton({ state: s, ctx, selected, aiming, onAim, onToggl
       if (!ready) { onToast(`${m.name} 충전 중입니다`); return; }
       onAim();
     };
+  } else if (m.type === 'bulkhead') {
+    // 5.84 마르타: 벽이 서 있으면 남은 시간과 막아 낸 피해, 다시 누르면 바로 밀고 나간다
+    const w = wallOf(s, 'player');
+    const bare = mtaDocOf(s, 'player') === 'bare';
+    if (w) {
+      fill = Math.max(0, (w.until - s.time) / Math.max(0.1, w.until - w.start));
+      ready = !w.push;
+      const hold = mtaDocOf(s, 'player') === 'hold';
+      title = w.push ? '밀고 나가는 중' : hold ? '벽 거두기' : '밀고 나가기';
+      sub = `막아 냄 ${Math.round(w.blocked)} · ${Math.max(0, Math.ceil(w.until - s.time))}초`;
+      onClick = () => { if (!w.push) pushWall(s); };
+    } else {
+      fill = s.mechanic.charge;
+      ready = s.mechanic.charge >= 1;
+      if (bare) title = '문짝 던지기';
+      sub = ready ? (bare ? '던질 수 있음' : '세울 수 있음') : `충전 ${Math.floor(s.mechanic.charge * 100)}%`;
+      onClick = () => {
+        if (!ready) { onToast(bare ? '문짝을 다시 집어 드는 중입니다' : '격벽 충전 중입니다'); return; }
+        onAim();
+      };
+    }
   } else if (m.type === 'echoStake') {
     // 5.14 테레스: 충전 막대 · 서 있는 말뚝 수
     const n = liveStakes(s).length;
@@ -806,6 +828,7 @@ export function mechanicInfo(s: BattleState, auto?: boolean): { kind: 'mechanic'
     : m.type === 'phaseDash' ? (m.chill ? `막대가 다 차면 버튼을 누른 뒤 ${c?.hero?.callName ?? ''} 곁(${m.maxDistance} 안)의 한 곳을 누르기. ${josa(c?.hero?.callName ?? '', '이/가')} 그곳까지 내달리며 길 위의 적을 꿰뚫고 얼립니다. 더 먼 곳을 누르면 걸어가다 닿는 거리에서 내달립니다` : `막대가 다 차면 버튼을 누른 뒤 이온 곁(${m.maxDistance} 안)의 한 곳을 누르기. 이온이 그곳으로 건너뛰며 길 위의 적을 벱니다. 더 먼 곳을 누르면 걸어가다 닿는 거리에서 건너뜁니다`)
     : m.type === 'descent' ? `막대가 다 차면 버튼을 누른 뒤 엑스마키나 곁(${m.maxDistance} 안)의 한 곳을 누르기. ${m.rise}초 동안 하늘로 솟았다가 그곳에 내리꽂혀 둘레(${m.radius})의 적을 멈추고 아군을 고칩니다`
     : m.type === 'soulHarvest' ? `막대가 다 차면 버튼을 누른 뒤 카론 곁(${m.castRange} 안)의 한 곳을 누르기. 그 둘레의 내 병력 가운데 약한 것부터 ${m.maxUnits}기를 바칩니다`
+    : m.type === 'bulkhead' ? `막대가 다 차면 버튼을 누른 뒤 마르타 곁(${m.maxDistance} 안)의 한 곳을 누르기. 마르타가 달려가 폭 ${Math.round(m.width)}의 벽을 ${m.hold}초 동안 세웁니다. 벽이 서 있는 동안 버튼을 다시 누르면 바로 벽째 밀고 나가 닿은 적에게 피해 ${Math.round(m.dmgMin)}~${Math.round(m.dmgMax)}를 줍니다(많이 막았을수록 큼). 다음 벽은 이 벽이 끝난 뒤부터 ${Math.round(m.recharge)}초 동안 충전합니다`
     : m.type === 'echoStake' ? `막대가 다 차면 버튼을 누른 뒤 아군 곁(${m.maxDistance} 안)을 눌러 말뚝을 박습니다(최대 ${m.maxStakes}개, 넘치면 가장 오래된 것이 무너짐). 말뚝 둘레(${m.radius})의 적은 받는 피해가 ${Math.round(m.vuln * 100)}% 늘고 숨지 못하며, 테레스는 그 적에게 더 멀리 닿습니다`
     : m.type === 'scales' ? `버튼 아래 막대 두 줄: 가운데에서 왼쪽으로 차는 것이 왼쪽 접시(내 병력이 받은 피해), 오른쪽으로 차는 것이 오른쪽 접시(내 편이 준 피해)입니다. 버튼의 '좌 ○% · 우 ○%'도 같은 뜻입니다. 접시가 가득 차면(${m.capacity}) 버튼을 눌러 비우기 (조준 없음, 둘 다 찼으면 둘 다). 비운 접시는 ${m.rest}초 동안 흐리게 보이며 쌓이지 않습니다`
     : m.type === 'lightningNet' ? `막대가 다 차면 버튼을 누르기 (조준 없음). ${m.duration}초 동안 지금 이어진 모든 신경 실이 번개가 되어, 실 위를 지나거나 실에 걸친 적이 초당 ${Math.round(m.dps)} 피해를 받습니다. 신경 실은 서로 160 안에 있는 내 병력끼리 저절로 이어지며(거대 직조충은 260), 실 한 가닥마다 받는 피해가 줄어듭니다(4가닥까지). 병력을 적이 지나갈 길목에 벌려 세우면 그물이 넓어집니다`
