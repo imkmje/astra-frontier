@@ -11,7 +11,7 @@ import { ramp, type Axis, type Forge, type P2 } from './forge';
 import { path } from './grit';
 import { OCT, slab } from './ironclad';
 import { Kit, PI } from './kit';
-import { browsOf, carve, comb, crease, hairline, headOf, hugOf, hump, itemsOf, lockGeo, mix, rnd, scalp, skullOf, smile, spot, squat, stick, strap, womanly, type Crease, type P3 } from './lady';
+import { browBase, browsOf, carve, comb, crease, hairline, headOf, hugOf, hump, itemsOf, lockGeo, mix, rnd, scalp, skullOf, smile, spot, squat, stick, strap, womanly, younger, type Crease, type P3 } from './lady';
 import type { Prop } from './logan';
 import { paint, type Look } from './paint';
 import type { Shape } from './physique';
@@ -22,14 +22,13 @@ import type { Mats } from './velo';
 const TAU = PI * 2, PLATE = 0xa2a9b1, PALE = 0x858e98;
 export const linneaShape: Shape = { clavicle: [1.1, 1.04], neck_01: [1.08, 1.0], pelvis: [1, 1.0], spine_01: [1.02, 1.0], spine_02: [1.02, 1.02], spine_03: [1.02, 1.06, 1.04], upperarm: [1.03, 1.04], lowerarm: [1.04, 1.04], hand: [1.04, 1.04], thigh: [1.05, 1.02], calf: [1.06, 1.02], foot: [1.02, 1.04], Head: [1, 0.96] };
 /** 마흔 줄의 엄한 얼굴: 높은 광대, 곧은 콧날, 다문 입, 조금 내려앉은 눈썹 안쪽 */
-const face = () => carve((p, g, fr, lip) => {
-  womanly(0.5)(p, g, fr, lip * 1.25); smile(0.36)(p, g, fr, lip);
-  p.z += fr * (0.0022 * g(0.043, -0.02, 0.014, 0.009) - 0.0004 * g(0.045, -0.047, 0.013, 0.016) + 0.0012 * g(0, -0.02, 0.008, 0.02) + 0.001 * g(0.034, -0.068, 0.009, 0.011) + 0.0008 * g(0.02, 0.018, 0.014, 0.005));
-  p.y -= fr * 0.0005 * g(0.026, 0.0072, 0.015, 0.0046); p.x *= 1 + 0.03 * ramp(-0.045, -0.08, p.y) * ramp(-0.125, -0.1, p.y);
+const face = () => carve((p, g, fr, lip, low) => {
+  womanly(0.3)(p, g, fr, lip * 1.6, low); smile(0.5)(p, g, fr, lip, low); younger(0.85)(p, g, fr, lip, low);
+  p.z += fr * (0.0018 * g(0.043, -0.02, 0.018, 0.011) + 0.0012 * g(0, -0.02, 0.008, 0.02) + 0.0016 * g(0.034, -0.068, 0.014, 0.014)); p.y += fr * lip * (low ? -0.0004 : 0.0016 * ramp(-0.061, -0.056, p.y));
+  p.x *= 1 + 0.05 * ramp(-0.045, -0.08, p.y) * ramp(-0.125, -0.1, p.y);
 });
 const LINES: Crease[] = [
-  { p: [[-0.03, 0.037], [-0.01, 0.0385], [0.012, 0.038], [0.031, 0.0365]], w: 0.0014, d: 0.0004 }, { p: [[0.0058, 0.012], [0.0068, 0.019], [0.006, 0.026]], w: 0.0012, d: 0.0004, both: true }, { p: [[0.0148, -0.0135], [0.0225, -0.0198], [0.033, -0.0215], [0.041, -0.0185]], w: 0.0016, d: 0.00025, both: true },
-  { p: [[0.0505, 0.0008], [0.058, 0.0012], [0.064, 0.0045]], w: 0.001, d: 0.0005, both: true }, { p: [[0.0495, -0.004], [0.056, -0.0075], [0.061, -0.0085]], w: 0.001, d: 0.0005, both: true }, { p: [[0.0165, -0.036], [0.021, -0.0425], [0.0245, -0.049]], w: 0.002, d: 0.0004, both: true },
+  { p: [[0.0058, 0.012], [0.0068, 0.019], [0.006, 0.026]], w: 0.0014, d: 0.00025, both: true },
   // 왼뺨의 흉터: 귀 앞에서 콧방울 쪽으로 비스듬히 두 갈래
   { p: [[0.062, -0.006], [0.056, -0.0125], [0.049, -0.018], [0.0435, -0.0215], [0.037, -0.03]], w: 0.0011, d: 0.0013 }, { p: [[0.0605, -0.0165], [0.054, -0.0205], [0.047, -0.0255]], w: 0.0009, d: 0.0009 }, { p: [[0.052, -0.0105], [0.0505, -0.023]], w: 0.0008, d: 0.0007 }];
 /** 바람에 튼 흰 살갗: 볼과 코의 붉은 기, 주근깨, 흉터 둘레의 붉은 살 */
@@ -88,14 +87,16 @@ export function linnea(f: Forge, m: Mats): void {
 
   /* ── 얼굴과 머리 ── */
   const E: P3 = [0, H.y + 0.108, H.z + 0.087], EK = 1.12, at = (x: number, y: number, z: number): P3 => [E[0] + x * EK, E[1] + y * EK, E[2] + z * EK], S = skullOf(E, EK), hd = headOf(f, face(), { skin, hair, lock, brow, white, iris, pupil }, E, EK, { arch: 0.0004, rise: -0.0016, thin: 0.62, calm: 0.0012 }); itemsOf(f).splice(itemsOf(f).length - 30, 30); wind(hd, E, EK); crease(hd, E, EK, LINES, 0.17);
-  browsOf(f, hugOf(hd), at, [brow, brow, lock, brow], { n: 66, x0: 0.0105, x1: 0.05, y: (u) => 0.0138 + 0.0066 * Math.sin(Math.min(1, u * 1.12) * 2.2) - 0.0016 * u, thick: 0.0017, len: 0.0084, r: 0.00062, wild: 0.3 });
+  const ARCH = (u: number) => 0.0138 + 0.0066 * Math.sin(Math.min(1, u * 1.12) * 2.2) - 0.0016 * u; browBase(f, hugOf(hd), at, brow, ARCH, 0.0021); browsOf(f, hugOf(hd), at, [brow, brow, lock, brow], { n: 40, x0: 0.0105, x1: 0.05, y: ARCH, thick: 0.0017, len: 0.0062, r: 0.00034, wild: 0.1, fan: 0.35 });
   f.part(scalp(S), lock, 'Head'); const knot: P3 = [0, -0.012, -0.178];
-  for (let i = 0; i < 160; i++) { // 이마에서 뒤로 느슨하게 빗어 넘긴 결. 가닥마다 굵기와 뜬 높이가 달라 매끈한 투구처럼 보이지 않는다
-    const tier = i < 74 ? 0 : i < 130 ? 1 : 2, m0 = [74, 56, 30][tier], j = i - [0, 74, 130][tier], a = mix(-1, 1, (j + 0.5) / m0) * [2.7, 1.8, 1.4][tier] + 0.16 * (rnd(i) - 0.5), e = hairline(a) + [-0.1, 0.0, 0.14][tier] + 0.07 * rnd(i + 40), r = [0.0036, 0.004, 0.0042][tier] * (0.55 + 0.9 * rnd(i + 9));
-    const p = comb(S, a, e, PI - Math.sign(a) * 0.2 * rnd(i + 5), -0.32 + 0.26 * rnd(i + 17), [0.0025, 0.005, 0.0072][tier] * (0.8 + 0.45 * rnd(i + 30)), 1.35, 8); for (let q = 2; q < 6; q++) p[q][0] += 0.0045 * Math.sin(q * 1.9 + i * 2.3); f.part(lockGeo(p, r, { seg: 9, tip: 0.3, up: [0, 1, 0.15] }), i % 4 === 1 ? lock : hair, 'Head'); }
+  for (let i = 0; i < 186; i++) { // 이마에서 뒤로 풍성하게 빗어 넘긴 결: 뿌리에서 도톰하게 솟아 물결치며 넘어간다. 겹마다 높이가 달라 매끈한 투구처럼 보이지 않는다
+    const tier = i < 86 ? 0 : i < 148 ? 1 : 2, m0 = [86, 62, 38][tier], j = i - [0, 86, 148][tier], a = mix(-1, 1, (j + 0.5) / m0) * [2.7, 1.7, 1.2][tier] + 0.14 * (rnd(i) - 0.5), e = hairline(a) + [-0.08, 0.02, 0.12][tier] + 0.05 * rnd(i + 40), r = [0.0044, 0.0048, 0.005][tier] * (0.65 + 0.7 * rnd(i + 9)), top = ramp(1.5, 0.5, Math.abs(a));
+    const p = comb(S, a, e, PI - Math.sign(a) * 0.2 * rnd(i + 5), -0.32 + 0.26 * rnd(i + 17), ([0.005, 0.0105, 0.0155][tier]) * (0.75 + 0.5 * rnd(i + 30)) * (0.6 + 0.6 * top), 1.35, 8, 0.0055), w = 0.0052 * (rnd(i + 77) > 0.5 ? 1 : -1); for (let q = 1; q < 7; q++) { p[q][0] += w * Math.sin(q * 1.25 + a * 2); p[q][1] += 0.0022 * Math.sin(q * 1.7 + a * 3 + tier); } f.part(lockGeo(p, r, { seg: 9, tip: 0.25, up: [0.5 * Math.sin(a), 0.75, 0.6], flat: 0.55 }), i % 4 === 1 ? lock : hair, 'Head'); }
   f.part(ball(0.032, 0.036, 0.026, 14), lock, 'Head', at(...knot)); for (let i = 0; i < 46; i++) { // 헐렁하게 틀어 감은 쪽머리: 가닥마다 기운 고리
     const a = rnd(i) * TAU, r = 0.037 + 0.006 * rnd(i + 60), o = (rnd(i + 20) - 0.5) * 1.5 * r, c = Math.cos(a), q = Math.sin(a); f.part(lockGeo(Array.from({ length: 6 }, (_, j): P3 => { const d = (j / 2.5 - 1) * r * 0.95, w = o * (1 - 0.45 * (d / r) ** 2); return at(c * d - q * w, knot[1] + (q * d + c * w) * 1.1, knot[2] - 0.75 * Math.sqrt(Math.max(0.0001, r * r - d * d * 0.98 - w * w * 0.8))); }), 0.0052 * (0.7 + 0.6 * rnd(i + 90)), { seg: 7, tip: 0.2, up: [0, 0, 1] }), i % 3 ? hair : lock, 'Head'); }
   for (let i = 0; i < 9; i++) { const a = (i - 4) * 0.16; f.part(lockGeo([at(Math.sin(a) * 0.028, knot[1] - 0.02, knot[2] - 0.01), at(Math.sin(a) * 0.05, knot[1] - 0.05, knot[2] - 0.006), at(Math.sin(a) * 0.06, knot[1] - 0.075 - 0.02 * rnd(i), knot[2] + 0.004)], 0.0042, { seg: 6 }), i % 2 ? hair : lock, 'Head'); }
+  // 관자놀이에서 귀 위를 덮고 쪽머리로 모이는 옆머리
+  for (const s of [1, -1]) for (let i = 0; i < 13; i++) { const t = (i + 0.5) / 13, r = rnd(i + 200); f.part(lockGeo([S(s * mix(0.92, 1.3, t), mix(0.3, 0.02, t), 0.003), S(s * mix(1.3, 1.6, t), mix(0.2, -0.1, t), 0.0055), S(s * mix(1.75, 1.95, t), mix(0.1, -0.2, t), 0.0065 + 0.002 * r), S(s * 2.4, mix(-0.04, -0.3, t), 0.007), S(s * 2.9, -0.22 - 0.1 * r, 0.012)], 0.0068 * (0.7 + 0.6 * r), { seg: 8, tip: 0.3, flat: 0.5 }), i % 4 === 1 ? lock : hair, 'Head'); }
   // 관자놀이에서 흘러내린 잔머리: 볼을 따라 턱까지
   for (const s of [1, -1]) for (let i = 0; i < 11; i++) { const a = i * 0.0036, low = -0.03 - 0.075 * rnd(i + (s > 0 ? 3 : 21)), w = 0.006 * (rnd(i + 11) - 0.4), out = 0.0035 * rnd(i + 31); f.part(lockGeo([at(s * (0.047 + a * 0.7), 0.06 - a * 0.7, 0.013 - a), at(s * (0.0715 + w * 0.4), 0.032 - a, 0.004 - a * 1.7), at(s * (0.0795 + w + out), -0.004, -0.001 - a * 1.5), at(s * (0.0785 + w + out), low * 0.55, 0.004 - a), at(s * (0.071 + w), low, 0.007 - a + 0.006 * rnd(i + 5))], (i < 3 ? 0.0036 : 0.0021) * (0.8 + 0.5 * rnd(i)), { seg: 11, tip: 0.04 }), i % 3 === 1 ? lock : hair, 'Head'); }
 

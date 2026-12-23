@@ -144,7 +144,13 @@ export class Actor {
       M.cloth!.forEach((c, i) => this.cloth[i].step(this.bindTo(c.bone), k, dt, t + i, caps, _e));
     }
     (M.blade ?? []).forEach((b, i) => { _m.copy(this.bindTo(b.bone)); this.trails[i].push(_a.set(...b.a).applyMatrix4(_m), _b.set(...b.b).applyMatrix4(_m), t, slash); });
-    this.gear?.(act, at, dead, dt);
+    this.gear?.(act, at, dead, dt); this.unshade(V.uMelt.value > 0.45);
+  }
+  /** 몸이 녹아 없어질 때 그림자도 거둔다. 그림자는 녹는 무늬를 모르므로 그대로 두면 빈 땅에 그림자만 남는다. 되돌아오면 끈 것만 다시 켠다 */
+  private dim: THREE.Object3D[] | null = null;
+  private unshade(off: boolean): void {
+    if (off) { const l = this.dim ??= []; this.group.traverse((o) => { if (o.castShadow) { o.castShadow = false; if (!l.includes(o)) l.push(o); } }); }
+    else if (this.dim) { for (const o of this.dim) o.castShadow = true; this.dim = null; }
   }
   private bone(n: string): THREE.Vector3 { return _d.setFromMatrixPosition(this.doll.bones[this.suit.fig.id(n)].matrixWorld); }
   /** 처음 자세의 자리를 지금 자리로 옮기는 행렬 */
