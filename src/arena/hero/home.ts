@@ -470,9 +470,23 @@ export const HOMES: Record<string, Home> = {
   },
   /* 오연 */
   oy_hero: {
+    // 앞에 뜬 종이 네 번 울린다. 소리 고리가 문처럼 커지고, 그 속으로 걸어 들어가며 베가 풀려 안개가 된다
+    turn: -1.25,
     act: oyeonHome,
-    body: (t) => ({ melt: S(4.5, 5, t) }),
-    build: () => () => {},
+    body: (t) => ({ fwd: 0.34 * S(1.4, 4.7, t), up: 0.07 * S(2.4, 4.8, t), melt: S(3.0, 4.75, t) }),
+    build: (g) => {
+      const pool = mesh(g, pond(0.85, 0.1), fading(veil(0xc9d6da, 0.4)), [0, Y, 0]), glow = mesh(g, pond(0.6), fading(light(0xd8d0a0, 0.22, 1.1)), [0, Y * 1.5, 0]);
+      const hoopG = ring(1, 0.018, 64, PI * 2, 6), flatG = flat(1, 0.93, 64), hoops = Array.from({ length: 8 }, (_, i) => mesh(g, hoopG, light(i % 2 ? 0x9fdcc8 : 0xefe3b0, 0.8, 1.7))), floor = Array.from({ length: 4 }, () => mesh(g, flatG, light(0xe8dcae, 0.6, 1.4), [0, Y * 2, 0.35]));
+      // 풀려나가는 베 띠: 몸을 감아 돌며 위로 흩어진다
+      const strips = Array.from({ length: 16 }, (_, i) => { const dir = i % 3 ? 1 : -1, pts = Array.from({ length: 9 }, (_, k): P3 => { const u = k / 8, a = dir * u * (1.5 + rnd(i)), r = 0.15 + 0.09 * u; return [Math.cos(a) * r, 0.3 * u * (0.5 + rnd(i + 3)) + 0.03 * Math.sin(u * 9 + i), Math.sin(a) * r]; }), h = kid(g); mesh(h, sweep(pts, [[0.001, 0.004], [0.0025, 0.016 + 0.012 * rnd(i + 6)], [0.002, 0.014], [0.001, 0.002]], { seg: 24, sec: [[1, 0], [0, 1], [-1, 0], [0, -1]], up: [0, 1, 0] }), veil(i % 2 ? 0xaeb3b1 : 0x8d9291, 0.9)); return h; });
+      const motes = Array.from({ length: 30 }, (_, i) => mesh(g, ball(0.008 + 0.009 * rnd(i), undefined, undefined, 6), light(i % 3 ? 0xc6dcd8 : 0xf0e4b4, 0.7, 1.5)));
+      return (t, B) => { const out = 1 - S(5, 5.7, t), gone = S(3.0, 4.75, t); size(pool, S(0.1, 1.4, t) * out * (1 + 0.05 * Math.sin(t * 2))); size(glow, S(0.8, 1.6, t) * out);
+        hoops.forEach((m, i) => { const at = 1 + Math.floor(i / 2) + (i % 2) * 0.16, u = (t - at) / 1.25, on = u > 0 && u < 1; m.visible = on; if (!on) return; const r = 0.1 + 0.68 * Math.sqrt(u); m.position.set(0, 0.62, 0.5 - 0.34 * u); m.scale.set(r, r, 1 + u); (m.material as THREE.MeshBasicMaterial).opacity = 0.85 * (1 - u) ** 1.4; });
+        floor.forEach((m, i) => { const u = (t - 1 - i) / 1.5, on = u > 0 && u < 1; m.visible = on; if (on) { m.scale.setScalar(0.15 + 1.05 * Math.sqrt(u)); (m.material as THREE.MeshBasicMaterial).opacity = 0.6 * (1 - u) ** 1.5; } });
+        strips.forEach((h, i) => { const u = (t - 2.8 - 1.5 * i / 16) / 1.5, on = u > 0 && u < 1; h.visible = on; if (!on) return; h.position.set(0, 0.1 + 0.75 * rnd(i + 8) + 0.75 * u ** 1.4, 0.3 * S(1.4, 4.7, t)); h.rotation.y = i * 2.4 + t * (1.2 + rnd(i)) * (i % 3 ? 1 : -1); const k = S(0, 0.25, u) * (1 - 0.6 * S(0.6, 1, u)), w = 1 + 1.1 * u; h.scale.set(k * w, k, k * w); ((h.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.9 * (1 - S(0.45, 1, u)); });
+        motes.forEach((m, i) => { const e = fr(t * (0.16 + 0.12 * rnd(i)) + rnd(i + 9)), a = i * 2.4 + t * 0.4, r = 0.12 + (0.4 + 0.3 * rnd(i + 4)) * (0.4 + 0.6 * e); m.position.set(Math.cos(a) * r, 0.05 + 1.3 * e, 0.15 + Math.sin(a) * r); size(m, (0.4 + 0.9 * gone) * S(0.6, 1.8, t) * Math.sin(e * PI) * out); });
+        for (const at of [1, 2, 3, 4]) if (B.hit(at)) for (let i = 0; i < 3; i++) B.puff('smoke', [Math.cos(i * 2.1 + at) * 0.45, 0.05, 0.3 + Math.sin(i * 2.1 + at) * 0.45], 0.3); if (t > 3.1 && t < 4.9 && B.tick(12)) { const a = rnd(t * 7) * 6.3; B.puff('smoke', [Math.cos(a) * 0.18, 0.15 + rnd(t * 11) * 0.85, 0.28 + Math.sin(a) * 0.18], 0.4); } };
+    },
   },
   /* 헬리아: 발밑에 해시계가 새겨지고 하늘에서 볕기둥이 내려온다. 커진 해살 고리 아래에서 발끝부터 빛이 되어 올라간다 (몸이 사라지는 것은 helia.ts 의 dawn) */
   hel_hero: {
@@ -491,9 +505,26 @@ export const HOMES: Record<string, Home> = {
   },
   /* 셀린 */
   sel_hero: {
+    // 홀씨가 모여들고 작은 벌레들이 기어와 둘러앉으면, 딱지날개 같은 고치가 닫혀 땅속으로 가라앉는다
+    turn: -1.2,
     act: selinHome,
-    body: (t) => ({ melt: S(4.5, 5, t) }),
-    build: () => () => {},
+    body: (t) => ({ up: -1.25 * S(3.75, 4.85, t) ** 1.5, flash: 0.25 * S(3.0, 3.5, t) * (1 - S(3.7, 4.2, t)) }),
+    build: (g) => {
+      const pool = mesh(g, pond(0.9, 0.35), fading(veil(0x241433, 0.85)), [0, Y, 0]), glow = mesh(g, pond(0.8), fading(light(0xa45cff, 0.6, 1.5)), [0, Y * 1.5, 0]), roots = mesh(g, cracks(15, 1.0, 33, 0.02), light(0xb673ff, 0.9, 1.9), [0, Y * 2, 0]), hub = kid(g);
+      const shell = [0x3c3560, 0x2f4660, 0x4a3564].map((c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.32, metalness: 0.35, iridescence: 1, iridescenceIOR: 1.7, iridescenceThicknessMinimum: 180, iridescenceThicknessMaximum: 420, side: THREE.DoubleSide })), seam = light(0xc68aff, 0.95, 2.1);
+      // 고치의 꽃잎: 아래에 붙은 굽은 껍질. 밖으로 누워 있다가 일어서며 서로 겹친다
+      const R = (u: number) => 0.36 * Math.sin(Math.min(1, 0.18 + u * 0.82) * PI) ** 0.6 + 0.004, leaf = (w: number): THREE.BufferGeometry => { const U = 10, N = 22, pos: number[] = [], ix: number[] = []; for (let i = 0; i <= U; i++) for (let j = 0; j <= N; j++) { const u = j / N, q = i / U * 2 - 1, a = q * w * Math.min(1, (1 - u) * 5 + 0.15), r = R(u) + 0.022 * (1 - q * q) + 0.006 * Math.sin(u * 46) * (1 - q * q); pos.push(Math.sin(a) * r, u * 1.18, Math.cos(a) * r); if (i < U && j < N) { const b = i * (N + 1) + j; ix.push(b, b + N + 1, b + 1, b + 1, b + N + 1, b + N + 2); } } const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); o.setIndex(ix); o.computeVertexNormals(); return o; };
+      const LG = leaf(0.52), VG = sweep(Array.from({ length: 12 }, (_, i): P3 => [0.012 * Math.sin(i * 1.7), i / 11 * 1.1, R(i / 11) + 0.026]), [[0.0035, 0.0035], [0.006, 0.005], [0.002, 0.002]], { seg: 26 }), leaves = Array.from({ length: 9 }, (_, i) => { const a = i / 9 * PI * 2, o = kid(hub), p = kid(o); o.rotation.y = a; o.scale.set(i % 2 ? 1 : 1.07, 1, i % 2 ? 1 : 1.07); mesh(p, LG, shell[i % 3]); mesh(p, VG, seam); return { p, d: 0.32 * rnd(i + 2) }; });
+      // 작은 벌레 여덟 마리
+      const hull = solid(0x3a3350, 0.4, 0.3), eye = light(0xc98cff, 1, 2.4), bugs = Array.from({ length: 8 }, (_, i) => { const o = kid(g); mesh(o, ball(0.036, 0.026, 0.05, 10), hull, [0, 0.042, -0.012]); mesh(o, ball(0.022, 0.018, 0.026, 8), hull, [0, 0.036, 0.045]); for (const s of [1, -1]) mesh(o, ball(0.005, 0.005, 0.005, 6), eye, [s * 0.012, 0.042, 0.066]); mesh(o, ball(0.009, 0.006, 0.03, 6), eye, [0, 0.066, -0.014]); const legs = [0, 1, 2, 3].map((k) => { const s = k % 2 ? -1 : 1, h = kid(o, [s * 0.024, 0.04, k < 2 ? 0.022 : -0.034]); mesh(h, sweep([[0, 0, 0], [s * 0.035, 0.028, 0], [s * 0.06, -0.038, 0]], [[0.006, 0.006], [0.005, 0.005], [0.0015, 0.0015]], { seg: 6 }), hull); return h; }); return { o, legs, a: i / 8 * PI * 2 + 0.3 * rnd(i), d: 0.8 * rnd(i + 5) }; });
+      const spores = Array.from({ length: 60 }, (_, i) => mesh(g, ball(0.006 + 0.009 * rnd(i), undefined, undefined, 6), light(i % 4 ? 0xb074ff : 0x7fe6c0, 0.9, 2)));
+      return (t, B) => { const out = 1 - S(5.1, 5.7, t), down = S(3.75, 4.85, t) ** 1.5; size(pool, S(0.1, 1.2, t) * out); size(glow, S(0.3, 1.6, t) * out * (1 + 0.04 * Math.sin(t * 5))); size(roots, S(0.2, 1.5, t) * out);
+        hub.position.y = -1.3 * down; hub.rotation.y = 0.5 * down; const beat = 1 + 0.018 * Math.sin(t * 9) * S(3.1, 3.5, t) * (1 - down); hub.scale.set(beat, 1, beat); hub.visible = down < 0.995;
+        for (const { p, d } of leaves) { const up = S(1.5 + d, 2.4 + d, t), shut = S(2.0 + d, 3.35 + d * 0.4, t); p.visible = up > 0.01; p.scale.set(up, Math.max(0.001, up), up); p.position.set(0, -0.06, 0.12 * (1 - shut)); p.rotation.x = 1.25 * (1 - shut); }
+        for (const { o, legs, a, d } of bugs) { const u = S(0.2 + d, 2.1 + d, t), r = 1.35 - 0.78 * u, dive = S(4.1 + d * 0.4, 4.8 + d * 0.3, t), b = a + 0.5 * (1 - u); o.position.set(Math.cos(b) * r, -0.12 * dive, Math.sin(b) * r); o.rotation.set(0.5 * dive, Math.atan2(-Math.cos(b), -Math.sin(b)), 0); size(o, S(0.1 + d, 0.5 + d, t) * (1 - S(0.7, 1, dive)) * 1.35); const go = Math.min(1, 6 * u * (1 - u) + 0.05); legs.forEach((l, k) => { const w = Math.sin(t * 22 + (k === 0 || k === 3 ? 0 : PI)); l.rotation.y = 0.5 * w * go; l.rotation.z = (k % 2 ? -1 : 1) * 0.3 * Math.max(0, Math.cos(t * 22 + (k === 0 || k === 3 ? 0 : PI))) * go; }); }
+        spores.forEach((m, i) => { const e = fr(t * (0.26 + 0.14 * rnd(i)) + rnd(i + 9)), a = i * 2.4 + 2.6 * e, r = 0.24 + 0.95 * (1 - e) ** 1.3; m.position.set(Math.cos(a) * r, 0.05 + 1.1 * rnd(i + 3) * (0.35 + 0.65 * e) + 0.04 * Math.sin(t * 3 + i), Math.sin(a) * r); size(m, S(0.2, 1.3, t) * Math.sin(e * PI) * (1 - S(3.7, 4.5, t)) * 1.2); });
+        if (B.hit(3.35)) for (let i = 0; i < 4; i++) B.puff('spark', [Math.cos(i * 1.57) * 0.4, 0.6, Math.sin(i * 1.57) * 0.4], 0.5); if (B.hit(3.8) || B.hit(4.75)) for (let i = 0; i < 7; i++) B.puff('smoke', [Math.cos(i * 0.9) * 0.5, 0.05, Math.sin(i * 0.9) * 0.5], 0.5); if (t > 3.8 && t < 4.8 && B.tick(12)) { const a = rnd(t * 5) * 6.3; B.puff('smoke', [Math.cos(a) * 0.45, 0.05, Math.sin(a) * 0.45], 0.45); } };
+    },
   },
 };
 
