@@ -21,6 +21,7 @@ import { startWorlds, stepWorlds } from './janu';
 import { startWall, stepWall } from './avalanche';
 import { startGreatShed, stepGreatShed } from './shed';
 import { startKaleido, stepKaleido } from './mirror';
+import { startEleventh, stepEleventh } from './bulkhead';
 import { startSeason, stepSeason } from './garden';
 import type { BattleState, ProjectileDef, MechanicOwner, UltRun, UltSpecial, UnitState, Vec2 } from './types';
 
@@ -50,6 +51,7 @@ const isBossOrFixed = (u: UnitState): boolean => {
 /** 시작. 처리했으면 true (그 밖의 special 은 mechanics.ts 의 ultSpecial 이 맡는다) */
 export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos: Vec2, dir: number, who: MechanicOwner, length = 0): boolean {
   const runs = (s.ultRuns ??= []);
+  if (sp.kind === 'eleventh') { const h = heroUnit(s, who); if (h) runs.push(startEleventh(s, sp, who, h)); return true; }
   if (sp.kind === 'genesis') { startGenesis(s, sp, who); return true; }
   if (sp.kind === 'lastScales') { startLastScales(s, sp, who); return true; }
   if (sp.kind === 'carrierPass') {
@@ -493,6 +495,7 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
   }
   if (r.kind === 'maelstrom') return stepMaelstrom(s, ctx, r);
   if (r.kind === 'firestorm') return stepFirestorm(s, ctx, r);
+  if (r.kind === 'eleventh') return stepEleventh(s, ctx, r);
   if (r.kind === 'genesis') return stepGenesis(s, ctx, r);
   if (r.kind === 'lastScales') return stepLastScales(s, ctx, r);
   if (r.kind === 'requiem') return stepRequiem(s, ctx, r);

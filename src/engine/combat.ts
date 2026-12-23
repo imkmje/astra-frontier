@@ -12,6 +12,7 @@ import { twinShare } from './januDoc';
 import { loopCatch, orrShatter } from './orrDoc';
 import { ionCutKill } from './ionDoc';
 import { kaleidoBounce, mirrorBoost, mirrorBounce, mirrorIntercept, mirrorStruck, shieldReflect, splashBoost } from './mirror';
+import { behindMul, eleventhCatch, wallBetween, wallBlocks, wallTook } from './bulkhead';
 import { crescendoMul, tempoOnLoss, drumReady, hushed, markDrum, markSweep, requiemOnKill, takeAccent, waveStrike } from './tempo';
 import { masteredMechanic } from '../data/mastery';
 import { heroAbsorbPulse, heroCreditKill, isHeroUnit } from './hero';
@@ -107,6 +108,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (u.invulnUntil !== undefined && s.time < u.invulnUntil) return;
   // 5.11 땅속 길을 지나는 중에는 닿지 않는다
   if (u.passage && u.tunnelTo) return;
+  // 5.84 격벽 (마르타): 벽 너머의 내 편에게는 닿지 않는다
+  if (s.walls && wallBlocks(s, u, raw, attackerUid)) return;
   u.hurtAt = s.time;
   // 자르칸 「맞받아치기」 교리: 자르칸이 맞으면 투지가 쌓인다
   if (u.defId === 'zrk_hero' && attackerUid !== null && attackerUid >= 0) zrkStruck(s, u, addFury);
@@ -142,6 +145,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
   if (s.fw?.lit && u.side === 'enemy') dmg *= 1 + (ctx.mission.daylight ?? 0) * s.fw.lit;
   // 5.32 크레셴도 (토니카): 박마다 쌓인 만큼 누구에게 맞든 더 아프게 맞는다
   if (u.crescendo) dmg *= crescendoMul(s, u);
+  // 5.84 내 뒤로 (마르타): 마르타 등 뒤의 내 편은 덜 맞는다
+  if (u.side === 'player' && s.heroes) dmg *= behindMul(s, u);
   // 5.15 저울추 수호기 (아우레아): 곁의 다친 아군이 많을수록 덜 맞는다
   if (u.weightGuard) dmg *= 1 - u.weightGuard;
   // 5.23 신경 실 (실라): 이어진 실 가닥마다 덜 맞는다
@@ -205,6 +210,8 @@ export function damageUnit(s: BattleState, ctx: BattleCtx, u: UnitState, raw: nu
     sound(s, 'duel', u.pos);
     return;
   }
+  // 5.84 열하루째 (마르타): 곁의 내 편은 체력이 1 아래로 내려가지 않는다
+  if (s.eleventhOn && eleventhCatch(s, u, dmg)) return;
   // 발키리 「궤도 회수」 교리: 강하 병력이 크게 다치면 쓰러지는 대신 궤도로 끌어올린다
   if (u.side === 'player' && s.loadout.doctrineId === 'vk_docOrbital' && recallCatch(s, u, dmg)) return;
   // 카론 「꺼지지 않는 넋」 교리: 넋을 태워 쓰러지지 않는다
@@ -704,6 +711,9 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
   // 5.37 거울판 (세실리아): 거울판 곁의 내 편을 노린 적 원거리 공격은 거울판으로 날아간다
   if (s.mirrorOn && target && u.side === 'enemy') { const mp = mirrorIntercept(s, u, target); if (mp) { target = mp; aimAt = mp.pos; } }
   const focus = focusMul(u, target, pj);
+  // 5.84 격벽 (마르타): 벽 너머를 노린 적의 탄은 벽에 맞고 끝난다
+  const wall = s.walls && target && u.side === 'enemy' ? wallBetween(s, u.pos, target.pos) : null;
+  if (wall) { wallTook(s, wall.wall, u.stats.attackDamage * hitMul * focus, wall.at); aimAt = wall.at; }
   const barrel = (def.visual.turret?.length ?? def.visual.size) + 2;
   const from = { x: u.pos.x + Math.cos(u.turretAngle) * barrel, y: u.pos.y + Math.sin(u.turretAngle) * barrel };
   const proj: ProjectileState = {
@@ -713,9 +723,9 @@ function fire(s: BattleState, u: UnitState, target: UnitState | null, aimAt: Vec
     from,
     pos: { ...from },
     target: { x: aimAt.x, y: aimAt.y },
-    targetUid: target?.uid ?? null,
+    targetUid: wall ? null : target?.uid ?? null,
     targetPointId: target ? null : u.targetPointId,
-    damage: u.stats.attackDamage * hitMul * focus,
+    damage: wall ? 0 : u.stats.attackDamage * hitMul * focus,
     siegeMultiplier: u.siegeMul,
     chill: u.stats.chill || undefined,
     shatter: u.stats.shatter || undefined,

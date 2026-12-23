@@ -23,6 +23,8 @@ import { januEffect } from './janu';
 import { snowEffect } from './avalanche';
 import { shedEffect } from './shed';
 import { mirrorEffect } from './mirror';
+import { brace, lure, rescue } from './bulkhead';
+import { heroUnit } from './hero';
 import { gardenEffect } from './garden';
 import { startDroneStorm, stormVolley } from './drones';
 import { PEARL, PEARL_GOLD, startSync } from './nerve';
@@ -433,6 +435,15 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
     case 'cone': {
       // 5.14 뼈 산탄 (테레스): 부채꼴로 흩뿌린다
       coneBlast(s, ctx, fx.pos, fx.dir, e, fx.scale, (u) => bossK(fx, u), fx.fromUid ?? null);
+      fx.done = true;
+      return;
+    }
+    case 'brace': case 'rescue': case 'lure': {
+      // 5.84 마르타: 붙어 서! · 업어 나르기 · 비상등 (모두 마르타 자리에서)
+      const h = heroUnit(s, fx.owner ?? 'player');
+      if (e.kind === 'brace') brace(s, h?.pos ?? fx.pos, e.radius, e.duration, e.shield * fx.scale);
+      else if (h && e.kind === 'rescue') rescue(s, ctx, h, e, fx.scale);
+      else if (h && e.kind === 'lure') lure(s, h, e.radius, e.seconds);
       fx.done = true;
       return;
     }

@@ -304,6 +304,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '빙글빙글 출구', describe: (n) => `출구로 나온 적이 어지러운 시간 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'riftTrap' ? { ...m, daze: m.daze * (1 + 0.04 * n) } : m) },
   },
+  marta: {
+    troops: { name: '넓은 문', describe: (n) => `격벽 폭 +${6 * n}`,
+      mechanic: (m, n) => (m.type === 'bulkhead' ? { ...m, width: m.width + 6 * n } : m) },
+    command: { name: '손에 익은 빗장', describe: (n) => `격벽 내리기 충전 -${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'bulkhead' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
+    signature: { name: '묵직한 어깨', describe: (n) => `밀고 나가는 피해 +${pct(0.03 * n)}`,
+      mechanic: (m, n) => (m.type === 'bulkhead' ? { ...m, dmgMin: m.dmgMin * (1 + 0.03 * n), dmgMax: m.dmgMax * (1 + 0.03 * n) } : m) },
+  },
   teres: {
     troops: { name: '먼 말뚝 울림', describe: (n) => `말뚝 둘레 +${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'echoStake' ? { ...m, radius: m.radius * (1 + 0.03 * n) } : m) },

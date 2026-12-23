@@ -9,6 +9,7 @@ import { plainMech } from './docMastery';
 import { unitById } from '../data/registry';
 import { type BattleCtx, damageUnit, dist2, knockBack } from './combat';
 import { unburrowUnit } from './deep';
+import { dazeUnit } from './rift';
 import { emit, sound } from './fx';
 import { mechanicOf, mstate } from './mechanics';
 import { spawnUnit } from './spawn';
@@ -183,7 +184,7 @@ export function tremorTick(s: BattleState, at: Vec2, radius: number, slow: numbe
 
 /** 뼈 산탄: 부채꼴 안 적 모두에게 피해, 조금 밀어낸다 (보스·시설 제외) */
 export function coneBlast(
-  s: BattleState, ctx: BattleCtx, from: Vec2, dir: number, e: { range: number; arc: number; damage: number; push?: number },
+  s: BattleState, ctx: BattleCtx, from: Vec2, dir: number, e: { range: number; arc: number; damage: number; push?: number; stun?: number },
   scale: number, bossK: (u: UnitState) => number, by: number | null,
 ): number {
   const half = (e.arc * Math.PI) / 180;
@@ -201,6 +202,7 @@ export function coneBlast(
     n++;
     damageUnit(s, ctx, u, e.damage * scale * bossK(u), by);
     if (u.hp > 0 && e.push) knockBack(s, ctx, u, from, e.push);
+    if (u.hp > 0 && e.stun && !isFixed(u)) dazeUnit(s, u, e.stun);
   }
   for (let i = -2; i <= 2; i++) {
     const a = dir + (i / 2) * half;

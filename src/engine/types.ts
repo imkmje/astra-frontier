@@ -490,7 +490,13 @@ export type Effect =
   /** 5.14 땅울림 경보 (테레스): duration 초 동안 반지름 안 적이 slow 만큼 느려지고 숨지 못한다 (잠복·은신·땅속 보스가 드러난다) */
   | { kind: 'tremor'; radius: number; duration: number; slow: number }
   /** 5.14 뼈 산탄 (테레스): 시작점에서 방향으로 부채꼴(반지름 range, 좌우 arc 도) 안 적에게 damage, push 만큼 밀어냄 (보스·시설 제외) */
-  | { kind: 'cone'; range: number; arc: number; damage: number; push?: number }
+  | { kind: 'cone'; range: number; arc: number; damage: number; push?: number; /** 5.84 맞은 적이 이 초만큼 멈춘다 (보스·시설 제외) */ stun?: number }
+  /** 5.84 붙어 서! (마르타): 마르타 곁(radius)의 내 병력이 duration 초 동안 보호막 shield 를 얻는다 */
+  | { kind: 'brace'; radius: number; duration: number; shield: number }
+  /** 5.84 업어 나르기 (마르타): radius 안 가장 크게 다친 내 병력 count 기를 마르타 곁으로 데려와 최대 체력의 heal 회복 */
+  | { kind: 'rescue'; radius: number; count: number; heal: number }
+  /** 5.84 비상등 (마르타): radius 안 적이 seconds 초 동안 마르타만 노린다 (보스 절반) */
+  | { kind: 'lure'; radius: number; seconds: number }
   /** 5.15 무게 옮기기 (아우레아): 반지름 안 내 병력의 체력 비율을 고르게 나눈 뒤, 저마다 최대 체력의 bonus 만큼 더 되찾는다 */
   | { kind: 'equalize'; radius: number; bonus: number }
   /** 5.31 증거 제출 (카논): 반지름 안 적에게 증거를 stacks 겹 쌓는다 (최대 5겹, 8초) */
@@ -677,6 +683,8 @@ export type UltRun =
   | { kind: 'greatShed'; who: 'player' | 'allyAI'; start: number; until: number; poisonMul: number; front: Vec2; dir: number }
   /** 5.37 만화경 (세실리아): start~until 동안 내 편 공격이 range 안의 다른 적에게 한 번 튀어 mul 피해 */
   | { kind: 'kaleidoscope'; who: 'player' | 'allyAI'; start: number; until: number; range: number; mul: number }
+  /** 5.84 열하루째 (마르타) */
+  | { kind: 'eleventh'; who: 'player' | 'allyAI'; uid: number; start: number; until: number; next: number; radius: number; damage: number; perAlly: number; maxAllies: number; bossMul: number; saved: number[] }
   | { kind: 'twoWorlds'; who: 'player' | 'allyAI'; start: number; until: number; damage: number; max: number;
       /** 나온 쌍둥이 uid · 그 짝 uid · 짝의 병종 · 짝의 최대 체력 */ out: Array<{ t: number; p: number; pDef: Id; pMax: number }>; ended?: boolean }
   /** 5.36 한철 (루엔): start~until 동안 지도 전체 꽃가루 폭풍. 적 이동 -slow, 받는 피해 +taken, 내 병력 초당 최대 체력 heal 회복 */
@@ -771,6 +779,9 @@ export type UltSpecial =
   | { kind: 'greatShed'; heal: number; husks: number; huskHp: number; life: number; poisonMul: number; poisonFor: number }
   /** 5.37 만화경 (세실리아): duration 초 동안 내 편(플레이어 쪽) 모든 공격이 range 안의 다른 적 하나에게 한 번 튀어 mul 피해. 시작할 때 내 거울판의 금이 모두 지워진다 */
   | { kind: 'kaleidoscope'; duration: number; range: number; mul: number }
+  /** 5.84 열하루째 (마르타): duration 초 동안 마르타 곁(radius)의 내 편은 체력이 1 아래로 내려가지 않는다.
+   *  끝날 때 충격파: damage + 버틴 아군 수(maxAllies 까지) × perAlly, 보스 × bossMul */
+  | { kind: 'eleventh'; duration: number; radius: number; damage: number; perAlly: number; maxAllies: number; bossMul: number }
   /** 5.36 한철 (루엔): 모든 내 식물이 곧바로 나무가 되고 나무 시간이 treeTime 초로 새로 찬다. duration 초 동안 지도 전체 꽃가루 폭풍
    *  (적 이동 속도 -slow, 받는 피해 +taken, 내 병력 초당 최대 체력 heal 회복) */
   | { kind: 'fullSeason'; duration: number; treeTime: number; slow: number; taken: number; heal: number };
@@ -978,6 +989,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   | { type: 'wailingBell'; bellId: Id; recharge: number; maxDistance: number; maxBells: number; radius: number; fear: number; ringCooldown: number }
   /** 5.14 울림 말뚝 (테레스): 충전(recharge)이 차면 아군 곁(maxDistance)에 말뚝(stakeId, 부술 수 있는 시설)을 박는다 (maxStakes 개, 넘치면 가장 오래된 말뚝이 무너진다).
    *  말뚝 둘레(radius)의 적은 받는 피해 + vuln, 숨지 못한다(땅속 보스도 솟는다). 영웅의 stakeReach 사거리 보너스도 이 둘레의 적에게만 */
+  /** 5.84 격벽 내리기 (마르타): 누른 곳에 폭 width 의 벽을 hold 초 세운다. 끝나거나 다시 누르면 push 만큼 밀고 나가 dmgMin~dmgMax 피해 · stun 초 멈춤 */
+  | { type: 'bulkhead'; recharge: number; maxDistance: number; width: number; hold: number; push: number; dmgMin: number; dmgMax: number; stun: number }
   | { type: 'echoStake'; stakeId: Id; recharge: number; maxDistance: number; maxStakes: number; radius: number; vuln: number }
   /** 5.16 틈 덫 (미로): 충전(recharge)이 차면 아군 곁(maxDistance)에 덫(trapId)을 놓는다 (maxTraps 개, 넘치면 가장 오래된 것이 닫힌다).
    *  덫(반지름 radius)을 밟은 적을 삼키고(덫마다 capacity 마리, 다 차면 reopen 초 닫힘), 삼킨 적은 출구(exitId)로 나와 daze 초 어지럽다.
@@ -1594,6 +1607,8 @@ export interface MechanicState {
   huskBroken?: number;
   /** 5.37 거울판 (세실리아): 모아 둔 거울판 · 세운 수 · 되돌린 공격 수 · 튕긴 공격 수 */
   mirrorCharges?: number;
+  /** 5.84 격벽 (마르타): 이번 판에 벽이 막아 낸 피해 */
+  wallBlocked?: number;
   mirrorsPlaced?: number;
   mirrorReflects?: number;
   mirrorBounces?: number;
@@ -2366,6 +2381,10 @@ export interface BattleState {
   ultFallen?: Array<{ defId: Id; hp: number }>;
   /** 4.51 진행 중인 궁극기 동작 (모함 통과·비행 포격·거신 폭주) */
   ultRuns?: UltRun[];
+  /** 5.84 격벽 (마르타): 서 있거나 밀고 나가는 벽 */
+  walls?: BulkWall[];
+  /** 5.84 열하루째가 켜져 있다 */
+  eleventhOn?: boolean;
   /** 5.15 천칭(아우레아)이 전장에 있다: 피해가 날 때 접시를 채운다 */
   scalesOn?: boolean;
   /** 5.21 잠식 탄을 쏘는 병력이 전장에 있다 (없으면 피해마다 공격자를 찾지 않는다) */
@@ -2885,4 +2904,26 @@ export interface MirrorPlate {
   /** 세실리아 「거울 파편」 교리: 이 때 저절로 깨지며 터진다 · 「빛 울타리」 교리: 다른 거울판과 빛줄기로 이어진다 */
   shardAt?: number;
   fence?: boolean;
+}
+
+/** 5.84 마르타의 격벽: pos 가운데 · dir 적 쪽 · half 폭 절반. push 가 있으면 밀고 나가는 중 */
+export interface BulkWall {
+  who: 'player' | 'allyAI';
+  /** 벽을 붙든 마르타 */
+  uid: number;
+  pos: Vec2;
+  dir: number;
+  half: number;
+  start: number;
+  until: number;
+  /** 막아 낸 피해 */
+  blocked: number;
+  hitAt?: number;
+  sparkAt?: number;
+  /** 굳게 닫힌 문 교리: 다음에 벽 뒤 아군을 돌볼 때 */
+  mendAt?: number;
+  push?: { at: number; moved: number; hit: number[] };
+  /** 떼어 낸 문짝 교리: 던진 문짝 (막지 않는다) */
+  thrown?: boolean;
+  shook?: boolean;
 }

@@ -357,7 +357,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     const sk = skillById.get(s.skills[slot].skillId);
     if (sk?.targeting.type === 'global') {
       // 전역 스킬은 조준 없이 즉시
-      castSkill(s, loop.ctx, slot, { x: 0, y: 0 }, 0);
+      const c = castSkill(s, loop.ctx, slot, { x: 0, y: 0 }, 0);
+      if (!c.ok && c.reason === 'range') setToast(sk.effects.some((e) => e.kind === 'rescue') ? '데려올 다친 아군이 없습니다 (체력 70% 아래만)' : '사용할 수 없습니다');
       rerender();
       return;
     }
@@ -578,6 +579,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : mech?.type === 'echoClone' ? '분신을 낼 내 병력이 있는 곳을 골라야 합니다'
             : mech?.type === 'burrowNet' ? '굴 입구는 내 병력 곁(빛 원 안)의 지나갈 수 있는 땅에만 팔 수 있습니다'
             : mech?.type === 'ambushMark' ? '매복 구역은 내 병력 곁(빛 원 안)에, 숨길 내 병력이 있는 곳을 골라야 합니다'
+            : mech?.type === 'bulkhead' ? '벽은 마르타 곁(빛 원 안)의 지나갈 수 있는 땅에만 세울 수 있습니다. 마르타가 살아 있어야 합니다'
             : mech?.type === 'echoStake' ? '울림 말뚝은 내 병력 곁(빛 원 안)의 지나갈 수 있는 땅에만 박을 수 있습니다'
             : mech?.type === 'riftTrap' ? '덫과 출구는 내 병력 곁(빛 원 안)의 지나갈 수 있는 땅에만 놓을 수 있습니다'
             : mech?.type === 'wailingBell' ? '흐느끼는 종은 내 병력 곁(빛 원 안)의 지나갈 수 있는 땅에만 세울 수 있습니다'
@@ -727,6 +729,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                 : mech.type === 'echoClone' ? '분신을 불러낼 내 병력이 모인 곳을 누르세요'
                 : mech.type === 'burrowNet' ? '굴 입구를 팔 곳을 누르세요 (내 병력 곁만). 입구가 둘 이상이면 병력이 땅속으로 오갑니다'
                 : mech.type === 'ambushMark' ? '매복할 구역을 누르세요 (내 병력 곁만). 안의 내 병력이 땅속에 숨어 첫 공격이 세집니다'
+                : mech.type === 'bulkhead' ? '벽을 세울 곳을 누르세요 (마르타 곁의 빛 원 안). 벽은 적 쪽을 보고 섭니다'
                 : mech.type === 'echoStake' ? `말뚝을 박을 곳을 누르세요 (내 병력 곁만, 최대 ${mech.maxStakes}개). 둘레의 적은 더 아프게 맞고 숨지 못합니다`
                 : mech.type === 'riftTrap' ? (s.mechanic.riftExitMode
                   ? `출구를 놓을 곳을 누르세요. 삼킨 적이 여기로 굴러 나와 ${mech.daze}초 어지럽습니다. 옮기면 ${mech.lock}초 잠깁니다`

@@ -82,7 +82,7 @@ import { spawnUnit } from './spawn';
 import { refreshUnitStats, resolveGlobal } from './stats';
 import { burnArea, startEffect } from './effects';
 import { blockedAt, navOf } from './nav';
-import { heroGuard, isHeroUnit } from './hero';
+import { heroGuard, isHeroUnit, heroUnit } from './hero';
 import { updateVkDoc, vkDoctrine, vkDropProduced, vkLanded } from './valkyrieDoc';
 import { FLEET_COMBAT, astDocOf, updateAstDoc } from './asterDoc';
 import { HEAT_COLOR, HEAT_SEC, STALL_SEC, VENT_HEAL, VENT_MIN, WING, WING_OD, heatK, landSuitDrops, lxDocOf, scaleMods, setWing, stallSuit } from './lennoxDoc';
@@ -115,6 +115,7 @@ import { GUARD_RADIUS, chargeAfterDash, guardPick, guardStrike, ionDashDamageMul
 import { hasteTargets, hasteZone, openLoop, orrDocOf, orrDocTick, orrRechargeMul } from './orrDoc';
 import { avalancheValid, updateAvalancheMech, updateSnowballs, useAvalanche } from './avalanche';
 import { shedValid, updateHusks, updateShedMech, useShed } from './shed';
+import { bulkRecharge, bulkValid, bulkWidth, updateBare, updateWalls, useBulkhead, wallOf } from './bulkhead';
 import { mirrorValid, updateMirrorMech, updateMirrors, useMirror } from './mirror';
 import { gardenValid, updateGarden, updateGardenMech, useSeed } from './garden';
 import { canPlaceFrame, fieldSite, placeFrame, updateFieldBuild } from './field';
@@ -202,6 +203,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'burrowNet') return m.radius;
   if (m?.type === 'wailingBell') return oyBellMech(s, who, m).radius; // 오연 「상여 행렬」 교리: 더 넓다
   if (m?.type === 'echoStake') return m.radius;
+  if (m?.type === 'bulkhead') return bulkWidth(s, m, who) / 2;
   if (m?.type === 'riftTrap') return mstate(s, who).riftExitMode ? 70 : m.radius;
   if (m?.type === 'ambushMark') return m.radius;
   if (m?.type === 'tentacle') return m.grabRadius;
@@ -251,6 +253,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'burrowNet') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'wailingBell') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'echoStake') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
+  if (m?.type === 'bulkhead') return bulkValid(s, ctx, m, pos, who);
   if (m?.type === 'riftTrap') return (st.riftExitMode || st.charge >= 1) && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
   if (m?.type === 'ambushMark') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && ambushTargets(s, pos, m.radius, who).length > 0;
   if (m?.type === 'tentacle') return st.charge >= 1 && nearFriendly(s, ctx, pos, m.maxDistance, who) && !blockedAtPos(ctx, pos);
@@ -280,6 +283,7 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
   if (m.type === 'titanCannon') return livingTitans(s, m.unitId, who).map((t) => ({ pos: t.pos, r: m.range }));
   if (m.type === 'railway' && mstate(s, who).railFrom) return null; // 5.24 시작점을 고른 뒤엔 끝점은 어디든
   if (m.type === 'phaseDash') { const h = suitHero(s, m, who); return h ? [{ pos: h.pos, r: m.maxDistance }] : []; }
+  if (m.type === 'bulkhead') { const h = heroUnit(s, who); return h ? [{ pos: h.pos, r: m.maxDistance }] : []; }
   if (m.type === 'descent') { const h = suitHero(s, m, who); return h ? [{ pos: h.pos, r: m.maxDistance }] : []; }
   if (m.type === 'soulHarvest') { const h = suitHero(s, m, who); return h ? [{ pos: h.pos, r: m.castRange }] : []; }
   if (m.type === 'orbitalShip') {
@@ -331,6 +335,8 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   if (m.type === 'shed') { const r = useShed(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   // 5.37 거울판 (세실리아): 누른 곳에 거울판 (모아 둔 것 하나)
   if (m.type === 'mirror') { const r = useMirror(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
+  // 5.84 격벽 내리기 (마르타): 벽을 세운다. 서 있으면 밀고 나간다
+  if (m.type === 'bulkhead') { const r = useBulkhead(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   // 5.36 씨앗 심기 (루엔): 누른 곳에 씨앗 (모아 둔 것 하나)
   if (m.type === 'garden') { const r = useSeed(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   // 5.32 박자 (토니카): 지도를 눌러 쓰지 않는다 (악장은 위쪽 띠에서 고른다)
@@ -1096,6 +1102,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     if (m.type === 'tentacle') recharge(m.recharge);
     if (m.type === 'wailingBell') { recharge(m.recharge); updateOyDoc(s, ctx, who, dt, liveBells(s, who), (uid) => ringBell(s, uid, who), oyBellMech(s, who, m).radius); } // 오연 교리 (oyeonDoc.ts)
     if (m.type === 'echoStake') { recharge(m.recharge); updateStakes(s, m, who); }
+    if (m.type === 'bulkhead') { if (!wallOf(s, who)) recharge(m.recharge * bulkRecharge(s, who)); updateBare(s, who); }
     if (m.type === 'scales') updateScales(s, m, who);
     if (m.type === 'crystalChain') { recharge(m.recharge); updateChain(s, who); }
     // 5.23 번개 그물 (실라): 켜져 있는 동안은 충전하지 않는다
@@ -1157,6 +1164,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
   if (s.selDoc === 'cocoon') updateRegenCocoons(s, dt);
   updateBanished(s, ctx); // 5.21 접힌 저편: 장치가 없어도 때가 되면 돌아온다
   if (s.husks?.length || s.poisonClouds?.length || s.ktDoc || s.units.some((u) => u.defId === 'kt_thrower' || u.defId === 'kt_giant')) updateHusks(s, ctx, dt); // 5.38 케흐트 허물 · 독 가루 · 투척수 · 거구 (장치가 없어도)
+  if (s.walls) updateWalls(s, ctx); // 5.84 마르타 격벽
   if (s.mirrorOn || s.kaleido || s.mirrorFx?.length) updateMirrors(s, ctx); // 5.37 세실리아 거울판 · 만화경 (장치가 없어도: 부관 스킬 거울판)
   updateSnowballs(s, ctx, dt); // 5.35 그리다 눈덩이 · 산악 보병 · 눈더미 (장치가 없어도: AI 아군·부관 스킬)
   updateGarden(s, ctx, dt); // 5.36 루엔 식물 · 고목 뿌리 (장치가 없어도: 부관 스킬·고목의 싹)
