@@ -415,7 +415,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   helia: {
     key: 'helia', unitId: 'hel_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '헬리아', role: '항성 집광자', cls: 'marksman', color: '#ffd75e',
     blurb: '궤도 거울로 항성 빛을 모읍니다. 싸울 자리를 먼저 정해 놓고 싸웁니다. 「광휘」: 6초 동안 맞지 않으면 최대 체력 10%만큼의 빛 보호막이 생깁니다. 깎인 보호막도 다시 6초 동안 맞지 않아야 찹니다.',
-    melee: false, hp: 850, hpUp: 88, atk: 60, atkUp: 5.8, armor: 22, armorUp: 2.9, speed: 118, range: 215, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 890, hpUp: 92, atk: 63, atkUp: 6, armor: 23, armorUp: 2.9, speed: 118, range: 215, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'sunray', icon: 'hel_flare', name: '태양 플레어', desc: '0.7초 뒤 고른 자리에 항성 빛이 내리꽂힙니다. 한가운데(반지름의 40%)에서 맞은 적은 1.35배로 다칩니다.', aim: 'point', range: 380, size: 100, cd: 7.5, dmg: 120 },
       { id: 'lens', use: 'plant', icon: 'mech_helia', name: '집광 렌즈', desc: '고른 자리를 7초 동안 비춥니다. 빛의 원 안에 선 우리 영웅은 공격력이 18% 늡니다. 헬리아가 안에 서 있으면 모든 스킬의 사거리도 15% 늘어납니다.', aim: 'point', range: 280, size: 150, cd: 14, dmg: 0 },
