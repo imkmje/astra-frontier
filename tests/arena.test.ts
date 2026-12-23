@@ -6,7 +6,7 @@ import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type HeroKey } from '../src/arena
 import { BUILD, ITEMS, itemById, nextBuy, priceOf } from '../src/arena/items';
 import { ARENA_CHANGELOG } from '../src/arena/version';
 import { ARENA_MISSION, BUSHES, CAMPS, CORE_POS, MAP_W, POSTS, TOWER_POS, baseStage } from '../src/arena/map';
-import { autoAim, bodyOf, buy, cast, classOn, give, guarded, hurt, look, recall, RECALL, seen, sell, slow, stun, accuse, forgeOf, tend, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState, flood } from '../src/arena/rules';
+import { autoAim, bodyOf, deathReport, buy, cast, classOn, give, guarded, hurt, look, recall, RECALL, seen, sell, slow, stun, accuse, forgeOf, tend, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState, flood } from '../src/arena/rules';
 import { KITS, gaitOf, pickDeath, pickMotion, poseList } from '../src/arena/motions';
 import { createArena, stepArena, towersLeft } from '../src/arena/sim';
 import { unitById } from '../src/data/registry';
@@ -22,6 +22,18 @@ const from = (hero: number, uid: number | null) => ({ hero, uid });
 const duo = (me: HeroKey, mates: HeroKey[] = ['velo', 'lennox']) => { const a = createArena({ hero: me, seed: 9, teams: { player: [me, ...mates], enemy: ['halvar', 'bran', 'velo'] } }); run(a, 0.2); idle(a); a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core'].includes(kindOf(a, u)!)); a.heroes.forEach((h, i) => { give(a, h, 1e4, 0); const u = bodyOf(a, h)!; u.pos = { x: MAP_W / 2 + (i < 3 ? -60 * i : 110 + 50 * (i - 3)), y: 500 + (i % 3) * 30 }; }); const u = bodyOf(a, a.heroes[0])!; return { a, h: a.heroes[0], u, foes: a.heroes.slice(3).map((h) => bodyOf(a, h)!), mate: bodyOf(a, a.heroes[1])! }; };
 
 describe('아레나', () => {
+  it('맞은 티: 스킬만 따로 표시하고, 이어진 피해는 뜸을 두며, 레벨과 처치를 크게 알린다', () => {
+    const { a, h, u, foes: [p, q] } = duo('teres'), i = a.info.get(p.uid)!; p.hp = p.stats.maxHp; a.cues = [];
+    hurt(a, p, 40, { ...from(0, u.uid), basic: true }); expect(i.struck).toBeUndefined(); expect(a.popups.at(-1)!.skill).toBeUndefined();
+    hurt(a, p, 40, from(0, u.uid)); expect(i.struck!.color).toBe(h.def.color); expect(a.popups.at(-1)!.skill).toBe(h.def.color); expect(a.cues.filter((c) => c.id === 'artHit').length).toBe(1);
+    const at = i.struck!.at; run(a, 0.05); hurt(a, p, 40, from(0, u.uid)); expect(i.struck!.at).toBe(at);
+    hurt(a, p, 99999, from(0, u.uid)); hurt(a, q, 99999, from(0, u.uid)); expect(a.calls.map((c) => c.text)).toEqual(['첫 처치', '2연속 처치']); run(a, 3); expect(a.calls.length).toBe(0);
+  });
+  it('쓰러진 까닭: 지난 10초 동안 받은 피해를 때린 이별로 많은 순서로 모은다', () => {
+    const { a, h, u, foes: [p, q] } = duo('teres'), E = (w: typeof p) => a.info.get(w.uid)!.hero!; u.hp = u.stats.maxHp;
+    hurt(a, u, 50, from(E(p), p.uid)); run(a, 11); hurt(a, u, 60, { ...from(E(p), p.uid), basic: true }); hurt(a, u, 99, from(E(q), q.uid)); hurt(a, u, 99999, from(E(q), q.uid));
+    const r = deathReport(h); expect(r.map((x) => x.who)).toEqual([E(q), E(p)]); expect(r[0].dmg).toBeGreaterThan(r[1].dmg); expect(r[1].parts).toMatch(/^공격 \d+$/);
+  });
   it('글쇠 걷기: 비스듬히도 빠르기가 같고, 마주 보는 글쇠는 서로 지운다', () => {
     const d = walkOf(['ArrowUp', 'ArrowRight']); expect(Math.hypot(d.x, d.y)).toBeCloseTo(1); expect(d.x).toBeGreaterThan(0); expect(d.y).toBeLessThan(0);
     expect(walkOf(['ArrowLeft', 'ArrowRight'])).toEqual({ x: 0, y: 0 }); expect(walkOf(['ArrowRight', 'KeyW'])).toEqual({ x: 1, y: 0 });

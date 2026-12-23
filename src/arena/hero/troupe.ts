@@ -16,6 +16,8 @@ export class Troupe {
   private cast = new Map<number, { actor: Actor; at: Place; seen: number; mood?: Mood; last?: number }>(); private scene: THREE.Scene | null = null;
   /** 이 유닛이 묶여 있나 */
   stunned: (u: UnitState) => boolean = () => false;
+  /** 스킬에 맞은 티: 번쩍임과 움찔함 0~1 · 느려진 몸의 서리 0~1 */
+  struckOf: (u: UnitState) => number = () => 0; frostOf: (u: UnitState) => number = () => 0;
   tintOf: (u: UnitState) => number = () => 0x58b7ff;
   /** 몸집 배율 · 빛나는 정도 · 땅속에 묻힌 정도 (0~1). 바뀌면 부드럽게 따라간다 */
   moodOf: (u: UnitState) => Mood = () => PLAIN;
@@ -32,7 +34,7 @@ export class Troupe {
   readonly hooks: Partial<MotionSet> = {
     owns: (id) => id in DESIGNS || !!this.herd(id),
     tallOf: (id) => DESIGNS[id]?.tall ?? this.herd(id)!.hooks.tallOf!(id),
-    place: (u, at, now, t) => { if (!DESIGNS[u.defId]) { this.herd(u.defId)?.hooks.place!(u, at, now, t); return; } const c = this.of(u.uid, u.defId, u); if (!c) return; Object.assign(c.at, at); const m = this.moodOf(u), was = c.mood, e = was && c.last ? 1 - Math.exp(-Math.max(0, t - c.last) * 9) : 1, q = c.mood = was ? { size: was.size + (m.size - was.size) * e, heat: was.heat + (m.heat - was.heat) * e, sink: was.sink + (m.sink - was.sink) * e } : { ...m }; c.last = t; c.at.tall = DESIGNS[u.defId].tall * q.size; c.at.y = at.y - q.sink * c.at.tall * 0.86; c.actor.update(u, c.at, now, t, { heat: q.heat, flash: Math.min(1, u.hitFlash / 0.12), stun: this.stunned(u) }); },
+    place: (u, at, now, t) => { if (!DESIGNS[u.defId]) { this.herd(u.defId)?.hooks.place!(u, at, now, t); return; } const c = this.of(u.uid, u.defId, u); if (!c) return; Object.assign(c.at, at); const m = this.moodOf(u), was = c.mood, e = was && c.last ? 1 - Math.exp(-Math.max(0, t - c.last) * 9) : 1, q = c.mood = was ? { size: was.size + (m.size - was.size) * e, heat: was.heat + (m.heat - was.heat) * e, sink: was.sink + (m.sink - was.sink) * e } : { ...m }; c.last = t; c.at.tall = DESIGNS[u.defId].tall * q.size; c.at.y = at.y - q.sink * c.at.tall * 0.86; const hit = this.struckOf(u), F = c.actor.doll.live.uFrost; F.value += (this.frostOf(u) - F.value) * e; c.actor.update(u, c.at, now, t, { heat: q.heat, flash: Math.max(Math.min(1, u.hitFlash / 0.12), hit * 1.9), jolt: hit, stun: this.stunned(u) }); },
     fallen: (uid, sec, floor, now, t) => { const c = this.cast.get(uid); if (!c) { for (const h of this.herds) h.hooks.fallen!(uid, sec, floor, now, t); return; } c.seen = t; const sink = Math.max(0, sec - 1.6) / 0.5; c.actor.doll.live.uMelt.value = Math.min(1.1, sink * 1.1); c.actor.update(null, { ...c.at, y: c.at.y + (floor - c.at.y) * Math.min(1, sec / 0.3) }, now, t, { dead: sec }); },
   };
   /** 이번 화면에 그려지지 않은 배우는 감춘다 */

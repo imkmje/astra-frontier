@@ -43,7 +43,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   b.units = []; b.skills = []; b.radio = []; b.sounds = []; b.buildable = [];
   b.modifiers = { player: [], allyAI: [], enemyAI: [], defense: [] };
   b.ult = undefined;
-  const a = { b, ctx, heroes: [], info: new Map(), fx: new Map(), swings: [], runs: [], props: [], cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
+  const a = { b, ctx, heroes: [], info: new Map(), fx: new Map(), swings: [], runs: [], props: [], cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
   // 나머지 자리는 무작위. 앞에 설 영웅과 멀리서 싸울 영웅이 적어도 하나씩은 들게 한다
   const draw = (first: HeroKey[]): HeroKey[] => {
     for (let n = 0; ; n++) {
@@ -299,6 +299,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
   if (b.units.some((u) => u.hp <= 0)) { for (const u of b.units) if (u.hp <= 0) a.aggro.delete(u.uid); b.units = b.units.filter((u) => u.hp > 0); }
   a.fallen = a.fallen.filter((f) => b.time - f.at < FALLEN_KEEP);
   a.popups = a.popups.filter((p) => b.time - p.at < 1);
+  a.calls = a.calls.filter((c) => b.time - c.at < 2.6);
   a.feed = a.feed.filter((f) => b.time - f.at < 6);
 }
 

@@ -45,7 +45,7 @@ export class ArenaView {
   stick: Vec2 = { x: 0, y: 0 };
   attackHeld = false;
   /** 마우스가 있는 화면 자리, 오른쪽 클릭으로 가는 곳, 오른쪽 클릭으로 고른 적 (컴퓨터 조작, pc.ts) */
-  mouse: Vec2 | null = null; walkTo: Vec2 | null = null; prey: number | null = null; private ping = { x: 0, y: 0, at: -9 };
+  mouse: Vec2 | null = null; walkTo: Vec2 | null = null; prey: number | null = null; /** 스킬이 다시 준비된 때 (단추 번쩍임) */ readyAt = [-9, -9, -9, -9]; private cdWas = [0, 0, 0, 0]; get clock(): number { return this.real; } private ping = { x: 0, y: 0, at: -9 };
   /** 짧게 눌러도 한 번은 치게 */
   private attackUntil = 0;
   onLost: (() => void) | null = null;
@@ -70,7 +70,7 @@ export class ArenaView {
     const gfx = loadGfx();
     const { Battle3D } = await import('../render3d/battle3d');
     // 뼈대를 못 읽으면 예전 모형으로 그린다
-    try { const [rig, troops] = await Promise.all([loadRig(), loadTroops()]), fine = gfx === 'high' ? 1 : gfx === 'saver' ? 0.4 : 0.65, t = new Troupe(rig, fine, [new Troops(rig, troops), new Den(fine)]); t.stunned = (u) => stunned(this.a, u); t.moodOf = (u) => { const h = heroOf(this.a, u); return !h ? { size: 1, heat: 1, sink: 0 } : { size: 1 + 0.022 * forgeOf(h), heat: 1 + 0.12 * forgeOf(h), sink: h.hideUntil > this.a.b.time ? 1 : 0 }; }; t.tintOf = (u) => (u.side === 'player' ? 0x58b7ff : 0xff5a3c); await t.ready(this.a.heroes.map((h) => h.def.unitId)); this.troupe = t; } catch (e) { console.warn('[아레나] 새 영웅 모형을 못 읽음', e); }
+    try { const [rig, troops] = await Promise.all([loadRig(), loadTroops()]), fine = gfx === 'high' ? 1 : gfx === 'saver' ? 0.4 : 0.65, t = new Troupe(rig, fine, [new Troops(rig, troops), new Den(fine)]); t.stunned = (u) => stunned(this.a, u); t.moodOf = (u) => { const h = heroOf(this.a, u); return !h ? { size: 1, heat: 1, sink: 0 } : { size: 1 + 0.022 * forgeOf(h), heat: 1 + 0.12 * forgeOf(h), sink: h.hideUntil > this.a.b.time ? 1 : 0 }; }; t.struckOf = (u) => { const s = this.a.info.get(u.uid)?.struck, e = s ? (this.a.b.time - s.at) / 0.3 : 1; return e < 1 ? s!.k * (1 - e) ** 1.6 : 0; }; t.frostOf = (u) => (this.a.b.time < u.slowUntil && u.slowFactor > 0 && u.slowFactor < 1 ? 0.36 : 0); t.tintOf = (u) => (u.side === 'player' ? 0x58b7ff : 0xff5a3c); await t.ready(this.a.heroes.map((h) => h.def.unitId)); this.troupe = t; } catch (e) { console.warn('[아레나] 새 영웅 모형을 못 읽음', e); }
     armMotions(this.troupe?.hooks);
     const b3 = await Battle3D.create(ARENA_MISSION, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal');
     if (!alive()) { b3.dispose(); return; }
@@ -122,6 +122,9 @@ export class ArenaView {
     this.b3d?.resize(r.width, r.height, dpr);
   }
 
+  /** 쓰러져 있는 동안 마우스로 끌어 옮긴 만큼 (싸움터 길이) */
+  private slide = { x: 0, y: 0 };
+  pull(dx: number, dy: number): void { const z = this.cam.zoom * this.mag; this.slide.x -= dx / z; this.slide.y -= dy / z / 0.75; }
   /** 작은 지도를 누르고 있으면 보는 자리 */
   glance: Vec2 | null = null;
   private get mag(): number { return this.b3d?.viewMag ?? 1; }
@@ -130,6 +133,7 @@ export class ArenaView {
     let to = me?.pos ?? { x: this.cam.x, y: this.cam.y };
     // 쓰러져 기다리는 동안에는 조이스틱으로 전장을 둘러본다
     if (!me && dt) to = { x: this.cam.x + this.stick.x * 950 * dt / k, y: this.cam.y + this.stick.y * 950 * dt / k };
+    if (!me && (this.slide.x || this.slide.y)) { to = { x: this.cam.x + this.slide.x / k, y: this.cam.y + this.slide.y / k }; } this.slide = { x: 0, y: 0 };
     if (this.glance) to = this.glance;
     // 끝난 뒤에는 무너진 핵을 비춘다
     if (this.a.winner) to = this.a.cores[this.a.winner === 'player' ? 'enemy' : 'player'].pos;
@@ -259,6 +263,9 @@ export class ArenaView {
     if (b.sounds.length) { const ev = b.sounds; b.sounds = []; sfx.playEvents(ev, { x: this.cam.x, y: this.cam.y, halfWidth: this.vp.width / 2 / (this.cam.zoom * this.mag) }); }
     const mine = bodyOf(a, me);
     if (!this.paused && mine && !a.winner && mine.hp < mine.stats.maxHp * 0.25 && b.time - me.lastHurt < 5) cue(a, 'lowHp', undefined, true);
+    // 다시 쓸 수 있게 된 스킬, 멀리서 공격받는 우리 건물을 소리로 알린다
+    me.cds.forEach((c, i) => { if (this.cdWas[i] > 0 && c <= 0 && mine) { this.readyAt[i] = this.real; cue(a, 'artReady', undefined, true); } this.cdWas[i] = c; });
+    if (!this.paused && [...b.units, a.cores.player].some((u) => u.side === 'player' && u.hp > 0 && u.hurtAt !== undefined && b.time - u.hurtAt < 0.2 && (kindOf(a, u) === 'tower' || kindOf(a, u) === 'core') && (!mine || dist(u.pos, mine.pos) > 800))) cue(a, 'siege', undefined, true);
     if (a.cues.length) { const c = a.cues; a.cues = []; playCues(c, { x: this.cam.x, y: this.cam.y, halfWidth: this.vp.width / 2 / (this.cam.zoom * this.mag) }, this.real); }
     // 어느 편이든 안쪽 포탑이 무너지면 음악을 조금 당긴다
     sfx.setTempo(towersLeft(a, 'player') === 0 || towersLeft(a, 'enemy') === 0 ? 1.08 : 1);
@@ -338,6 +345,7 @@ export class ArenaView {
     const list = [...a.b.units, a.cores.player, a.cores.enemy].filter((u) => u.hp > 0 && seen(a, 'player', u));
     const rank = (u: UnitState) => { const k = kindOf(a, u); return k === 'hero' ? 2 : k === 'tower' || k === 'core' ? 1 : 0; };
     list.sort((p, q) => rank(p) - rank(q) || p.pos.y - q.pos.y);
+    this.pillars(); this.binds(); this.bursts(); this.spread(list);
     for (const u of list) this.bar(u, W, H);
 
     g.textAlign = 'center';
@@ -345,10 +353,13 @@ export class ArenaView {
       const age = a.b.time - p.at, s = this.at(p.pos, 4);
       if (!s) continue;
       g.globalAlpha = Math.min(1, (1 - age) * 2.2);
-      g.font = `700 ${p.big ? 20 : 15}px 'Pretendard Variable', Pretendard, sans-serif`;
+      // 스킬 피해는 더 크게, 튀어나오듯이, 임자의 빛깔을 두르고 뜬다
+      const pop = p.skill ? 1 + 0.5 * Math.max(0, 1 - age / 0.14) : 1;
+      g.font = `${p.skill ? 800 : 700} ${(p.skill ? (p.big ? 30 : 22) : p.big ? 20 : 15) * pop}px 'Pretendard Variable', Pretendard, sans-serif`;
       g.lineWidth = 3.5; g.strokeStyle = 'rgba(10,12,14,0.8)';
       g.fillStyle = p.tone === 'deal' ? '#fff3d0' : p.tone === 'take' ? '#ff8a70' : p.tone === 'gold' ? '#ffd15c' : '#9df0a4';
       const y = s.y - 14 - age * 34, x = s.x + (p.tone === 'gold' ? 26 : 0);
+      if (p.skill) { g.lineWidth = 8; g.strokeStyle = p.skill; g.globalAlpha *= 0.55; g.strokeText(p.text, x, y); g.globalAlpha /= 0.55; g.lineWidth = 4; g.strokeStyle = 'rgba(10,12,14,0.9)'; }
       g.strokeText(p.text, x, y); g.fillText(p.text, x, y);
     }
     g.globalAlpha = 1;
@@ -377,17 +388,86 @@ export class ArenaView {
     }
   }
 
+  /* ───────────── 맞은 티 ───────────── */
+
+  /** 잃은 체력: 잠깐 밝게 남았다가 줄어든다. k 는 크게 맞은 번쩍임 0~1 */
+  private lost = new Map<number, { hp: number; v: number; from: number; at: number; big: number; k: number; t: number }>();
+  private loss(u: UnitState): { v: number; k: number; fresh: boolean } {
+    const now = this.real; let g = this.lost.get(u.uid); if (!g || now - g.t > 1) this.lost.set(u.uid, g = { hp: u.hp, v: u.hp, from: -9, at: -9, big: -9, k: 0, t: now });
+    const dt = Math.min(0.1, now - g.t), max = u.stats.maxHp, drop = (g.hp - u.hp) / max; g.t = now;
+    if (drop > 0.002) { if (now - g.at > 0.5) g.from = now; g.at = now; if (drop > 0.05) { g.big = now; g.k = Math.min(1, 0.45 + drop * 3); } } g.hp = u.hp;
+    // 이어서 맞는 동안은 한데 모아 보여 주되 1초를 넘기지 않는다
+    if (now > Math.min(g.at + 0.38, g.from + 1)) g.v += (u.hp - g.v) * (1 - Math.exp(-dt * 8)); g.v = Math.max(u.hp, g.v);
+    return { v: g.v / max, k: Math.max(0, 1 - (now - g.big) / 0.26) * g.k, fresh: now - g.at < 0.12 };
+  }
+  /** 체력 칸을 채운다: 남은 체력, 방금 잃은 몫, 번쩍임 */
+  private fill(u: UnitState, x: number, y: number, w: number, h: number, r: number, color: string): void {
+    const g = this.top, d = this.loss(u); g.fillStyle = color; g.fillRect(x, y, w * r, h);
+    if (d.v > r + 0.004) { g.fillStyle = d.fresh ? '#ffffff' : '#ffd9a0'; g.fillRect(x + w * r, y, w * (d.v - r), h); }
+    if (d.k > 0) { g.fillStyle = `rgba(255,255,255,${0.75 * d.k})`; g.fillRect(x, y, w * r, h); g.strokeStyle = `rgba(255,255,255,${d.k})`; g.lineWidth = 2.5; g.strokeRect(x - 2, y - 2, w + 4, h + 4); }
+  }
+  /** 스킬이 맞은 자리: 스킬 빛깔의 섬광과 튀는 살 */
+  private bursts(): void {
+    const g = this.top, a = this.a;
+    for (const u of a.b.units) {
+      const s = a.info.get(u.uid)?.struck; if (!s || !seen(a, 'player', u)) continue; const e = (a.b.time - s.at) / 0.34; if (e < 0 || e >= 1) continue;
+      const c = this.b3d!.anchorOf(u), hero = !!heroOf(a, u), R = (hero ? 46 : 24) * (0.55 + 0.6 * s.k) * Math.min(1.5, Math.max(0.7, this.vp.width / 1180)), o = 1 - (1 - e) ** 3, n = hero ? 9 : 5, seed = s.at * 7.3 + u.uid;
+      g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 1 - e;
+      const glow = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, R * (0.7 + o * 0.5)); glow.addColorStop(0, '#ffffff'); glow.addColorStop(0.28, s.color); glow.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalAlpha = (1 - e) ** 2 * 0.9; g.fillStyle = glow; g.beginPath(); g.arc(c.x, c.y, R * (0.7 + o * 0.5), 0, 7); g.fill();
+      g.globalAlpha = 1 - e; g.lineCap = 'round'; g.lineWidth = (hero ? 4 : 2.5) * (1 - e); g.strokeStyle = s.color;
+      for (let i = 0; i < n; i++) { const t = seed + i / n * Math.PI * 2 + Math.sin(seed * 3 + i * 5) * 0.3, L = R * (0.75 + 0.5 * Math.abs(Math.sin(i * 2.7 + seed))), q = L * o, p = q * 0.55; g.beginPath(); g.moveTo(c.x + Math.cos(t) * p, c.y + Math.sin(t) * p * 0.85); g.lineTo(c.x + Math.cos(t) * q * 1.25, c.y + Math.sin(t) * q * 1.05); g.stroke(); }
+      g.restore();
+    }
+  }
+  /** 묶인 적 발밑의 사슬 고리. 풀릴 때까지 줄어든다 */
+  private bound = new Map<number, { until: number; from: number }>();
+  private binds(): void {
+    const g = this.top, a = this.a, now = a.b.time;
+    for (const u of a.b.units) {
+      if (!heroOf(a, u) || !stunned(a, u) || !seen(a, 'player', u)) continue;
+      let b = this.bound.get(u.uid); if (!b || b.until < now) this.bound.set(u.uid, b = { until: u.slowUntil, from: now }); if (u.slowUntil > b.until + 0.02) { b.until = u.slowUntil; }
+      const k = Math.max(0, Math.min(1, (b.until - now) / Math.max(0.1, b.until - b.from))), R = u.radius + 20, n = 40, m = Math.max(1, Math.round(n * k));
+      const P = Array.from({ length: n + 1 }, (_, i) => this.at({ x: u.pos.x + Math.cos(i / n * Math.PI * 2 - Math.PI / 2) * R, y: u.pos.y + Math.sin(i / n * Math.PI * 2 - Math.PI / 2) * R }, 0.15)); if (P.some((p) => !p)) continue;
+      const path = (e: number) => { g.beginPath(); for (let i = 0; i <= e; i++) i ? g.lineTo(P[i]!.x, P[i]!.y) : g.moveTo(P[i]!.x, P[i]!.y); };
+      g.save(); path(n); g.strokeStyle = 'rgba(12,10,20,0.75)'; g.lineWidth = 8; g.stroke(); path(m); g.setLineDash([9, 5]); g.strokeStyle = '#ffd15c'; g.lineWidth = 5; g.stroke();
+      const c = this.b3d!.anchorOf(u); g.setLineDash([7, 4]); g.lineWidth = 3; g.strokeStyle = 'rgba(255,209,92,0.85)'; for (const i of [5, 15, 25, 35]) { g.beginPath(); g.moveTo(P[i]!.x, P[i]!.y); g.lineTo(c.x, c.y); g.stroke(); } g.restore();
+    }
+  }
+  /** 레벨이 오르면 발밑에서 빛기둥이 솟는다 */
+  private pillars(): void {
+    const g = this.top, a = this.a;
+    for (const h of a.heroes) {
+      const e = (a.b.time - h.levelAt) / 0.95, u = bodyOf(a, h); if (e < 0 || e >= 1 || !u || !seen(a, 'player', u)) continue;
+      const p = this.at(u.pos); if (!p) continue; const w = 30 * (1 - e * 0.6), top = p.y - 210 * Math.min(1, e * 4), fade = g.createLinearGradient(0, p.y, 0, top); fade.addColorStop(0, h.def.color); fade.addColorStop(1, 'rgba(0,0,0,0)');
+      g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = (1 - e) * 0.8; g.fillStyle = fade; g.fillRect(p.x - w, top, w * 2, p.y - top); g.globalAlpha = (1 - e) * 0.9; g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(p.x - w * 0.25, top + (p.y - top) * 0.3, w * 0.5, (p.y - top) * 0.7); g.restore();
+      if (h.me) { g.save(); g.globalAlpha = Math.min(1, (1 - e) * 2); g.font = "700 22px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(10,12,14,0.85)'; g.fillStyle = '#ffe9b0'; g.strokeText(`레벨 ${h.level}`, p.x, p.y + 26); g.fillText(`레벨 ${h.level}`, p.x, p.y + 26); g.restore(); }
+    }
+  }
+  /** 영웅끼리 붙으면 이름과 체력 칸이 포개지지 않게 뒤쪽 영웅의 것을 위로 올린다 */
+  private lift = new Map<number, number>();
+  private headY(u: UnitState): { x: number; y: number } | null { const f = this.at(u.pos); if (!f) return null; const m = this.b3d!.anchorOf(u); return { x: f.x, y: Math.max(8, f.y - (f.y - m.y) * 2 - 20) }; }
+  private spread(list: UnitState[]): void {
+    const put: Array<{ x: number; y: number }> = [];
+    for (const u of list.filter((q) => kindOf(this.a, q) === 'hero').sort((p, q) => q.pos.y - p.pos.y || p.uid - q.uid)) {
+      const p = this.headY(u); if (!p) continue; let y = p.y;
+      for (let n = 0; n < put.length; n++) for (const q of put) if (Math.abs(q.x - p.x) < 122 && Math.abs(q.y - y) < 36) y = q.y - 36;
+      // 위로 밀 자리가 없으면 그대로 둔다
+      if (y < 8) y = p.y; put.push({ x: p.x, y }); const was = this.lift.get(u.uid) ?? 0; this.lift.set(u.uid, was + (p.y - y - was) * 0.25);
+    }
+  }
+
   private bar(u: UnitState, W: number, H: number): void {
     const g = this.top, a = this.a, k = kindOf(a, u), h = heroOf(a, u);
     const foot = this.at(u.pos); if (!foot || foot.x < -90 || foot.x > W + 90 || foot.y < -60 || foot.y > H + 160) return;
     const mid = this.b3d!.anchorOf(u), topY = foot.y - (foot.y - mid.y) * 2;
     const r = Math.max(0, u.hp / u.stats.maxHp), color = k === 'beast' ? WILD : h?.me ? MINE : u.side === 'player' ? BLUE : RED;
     if (k === 'hero' && h) {
-      const w = 92, x = foot.x - w / 2, y = Math.max(8, topY - 20), sky = inSky(a, u);
+      const w = 92, x = foot.x - w / 2, y = Math.max(8, topY - 20) - (this.lift.get(u.uid) ?? 0), sky = inSky(a, u);
       g.globalAlpha = sky ? 0.5 : 1;
-      g.fillStyle = 'rgba(10,12,14,0.88)'; g.beginPath(); g.roundRect(x - 22, y - 3, w + 25, 17, 3); g.fill();
+      g.fillStyle = 'rgba(10,12,14,0.88)'; g.beginPath(); g.roundRect(x - 22, y - 3, w + 25, 18, 3); g.fill();
       if (h.me) { g.strokeStyle = '#ffe08a'; g.lineWidth = 1.5; g.stroke(); }
-      g.fillStyle = color; g.fillRect(x, y, w * r, 11);
+      this.fill(u, x, y, w, 12, r, color);
       // 체력 300마다 눈금
       g.fillStyle = 'rgba(8,10,12,0.65)';
       for (let v = 300; v < u.stats.maxHp; v += 300) g.fillRect(x + w * v / u.stats.maxHp, y, 1, 7);
@@ -404,7 +484,7 @@ export class ArenaView {
       const core = k === 'core', w = core ? 190 : 96, lock = guarded(a, u);
       const y = Math.max(40, (this.at(u.pos, this.works.find((q) => q.uid === u.uid)?.model.top ?? 8)?.y ?? topY) - 14);
       g.fillStyle = 'rgba(10,12,14,0.85)'; g.beginPath(); g.roundRect(foot.x - w / 2 - 3, y - 3, w + 6, 14, 3); g.fill();
-      g.fillStyle = lock ? '#8a8577' : color; g.fillRect(foot.x - w / 2, y, w * r, 8);
+      this.fill(u, foot.x - w / 2, y, w, 8, r, lock ? '#8a8577' : color);
       g.fillStyle = 'rgba(8,10,12,0.8)'; for (const v of BASE_BREAKS) g.fillRect(foot.x - w / 2 + w * v - 1, y, 2, 8); // 무너지는 단계 눈금
       if (core) {
         g.font = "700 18px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = u.side === 'player' ? '#cfe9ff' : '#ffd2c4'; g.strokeStyle = 'rgba(10,12,14,0.85)'; g.lineWidth = 4;
@@ -415,7 +495,7 @@ export class ArenaView {
     }
     const w = k === 'beast' ? (u.radius > 30 ? 130 : 56) : k === 'siege' ? 44 : 32;
     g.fillStyle = 'rgba(10,12,14,0.75)'; g.fillRect(foot.x - w / 2 - 1, topY - 7, w + 2, 6);
-    g.fillStyle = color; g.fillRect(foot.x - w / 2, topY - 6, w * r, 4);
+    this.fill(u, foot.x - w / 2, topY - 6, w, 4, r, color);
   }
 
   /** 조준 놓기: 거의 안 끌었으면 알아서, 끌었으면 그 자리로 */

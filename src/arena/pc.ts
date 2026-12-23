@@ -64,7 +64,8 @@ export function usePcPlay(view: ArenaView | null, o: PcActs): void {
       if (e.button === 2) { if (held) { drop(); return; } right = true; view.order(); }
       else if (e.button === 0 && !held) { view.strikeAt(); view.pressAttack(true); }
     };
-    const move = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; view.mouse = { x: e.clientX, y: e.clientY }; if (right && !(e.buttons & 2)) right = false; if (right) view.order(true); };
+    const move = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; view.mouse = { x: e.clientX, y: e.clientY }; if (right && !(e.buttons & 2)) right = false; if (right) view.order(true);
+      if ((e.buttons & 1) && !view.a.winner && view.a.heroes[0].uid === null && field(e)) view.pull(e.movementX, e.movementY); };
     const up = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; if (e.button === 2) right = false; if (e.button === 0) view.pressAttack(false); };
     // 손으로 만지면 마우스 자리는 잊는다
     const touch = (e: PointerEvent) => { if (e.pointerType !== 'mouse') { view.mouse = null; view.walkTo = null; view.prey = null; } };

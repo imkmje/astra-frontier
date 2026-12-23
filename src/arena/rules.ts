@@ -40,6 +40,8 @@ export interface UnitInfo {
   shownUntil?: number;
   /** 카논이 적은 증거 장 수와 마지막으로 적은 때 (판결을 기다리는 동안에는 늘지 않는다) */
   proof?: { n: number; at: number; due?: boolean };
+  /** 마지막으로 스킬에 맞은 때 · 세기(0~1) · 스킬 임자의 빛깔 (그림만) */
+  struck?: { at: number; k: number; color: string };
   /** 오르가 멈춘 시간: 그동안 받은 피해를 모아 두었다가 풀릴 때 한꺼번에 */
   still?: { until: number; bank: number; from: HitFrom };
 }
@@ -79,6 +81,10 @@ export interface HeroSt {
   hideUntil: number;
   /** 지난 4초의 자리와 체력 (되감기) */
   past: Array<{ at: number; x: number; y: number; hp: number }>;
+  /** 마지막으로 레벨이 오른 때, 이어서 쓰러뜨린 수와 그때 */
+  levelAt: number; streak: number; streakAt: number;
+  /** 요즘 받은 피해 (쓰러졌을 때 까닭을 보여 준다. 내 영웅만 적는다) */
+  woes: Array<{ at: number; dmg: number; who: number | null; what: string }>;
   /** 나를 때린 적 영웅 → 때린 시각 (도움 판정) */
   hurtBy: Map<number, number>;
   lastHurt: number; lastHit: number;
@@ -94,7 +100,9 @@ interface FxInfo { hero: number; uid: number; dmg: number; slow?: number; slowFo
 export interface Prop { kind: 'tentacle' | 'pod' | 'laser' | 'mound' | 'clock'; /** 이 몸을 따라다닌다 */ uid?: number; pos: Vec2; at: number; until: number; size: number; seed: number; color: string }
 interface Swing { at: number; uid: number; target: number; dmg: number }
 
-export interface Popup { pos: Vec2; text: string; tone: 'deal' | 'take' | 'gold' | 'heal'; at: number; big: boolean }
+export interface Popup { pos: Vec2; text: string; tone: 'deal' | 'take' | 'gold' | 'heal'; at: number; big: boolean; /** 스킬 피해: 임자의 빛깔 */ skill?: string }
+/** 화면 위에 크게 띄우는 알림: 궁극기와 처치 */
+export interface Call { kind: 'ult' | 'kill'; hero: number; at: number; key: number; other?: number; text: string }
 export interface Feed { at: number; text: string; side: Side | null; key: number }
 
 export interface ArenaState {
@@ -111,6 +119,7 @@ export interface ArenaState {
   fallen: Array<{ pos: Vec2; at: number }>;
   popups: Popup[];
   feed: Feed[];
+  calls: Call[];
   nextWave: number; wave: number;
   firstBlood: boolean;
   winner: Side | null;
@@ -277,11 +286,11 @@ export function give(a: ArenaState, h: HeroSt, xp: number, gold: number): void {
   h.xp += xp;
   while (h.level < MAX_LEVEL && h.xp >= xpNeed(h.level)) {
     h.xp -= xpNeed(h.level);
-    h.level++;
+    h.level++; h.levelAt = a.b.time;
     refreshHero(a, h);
     const u = bodyOf(a, h);
     if (u) { emit(a.b, 'ring', u.pos, h.def.color, { life: 0.7, size: 60 }); emit(a.b, 'ember', u.pos, h.def.color, { count: 10, speed: 90, life: 0.8, size: 2.6 }); }
-    if (h.me) sound(a.b, 'upgrade');
+    if (h.me) cue(a, 'levelUp', undefined, true);
   }
   if (h.level >= MAX_LEVEL) h.xp = 0;
 }
@@ -312,13 +321,21 @@ export function autoBuy(a: ArenaState, h: HeroSt): void {
   for (let k = 0; k < 8; k++) { const it = nextBuy(h.def.key, h.items, h.gold); if (!it || !buy(a, h, it)) return; }
 }
 
+const FOE: Partial<Record<Kind, string>> = { tower: '포탑', core: '본진', beast: '괴수', wraith: '망령' };
+function call(a: ArenaState, c: Omit<Call, 'at' | 'key'>): void { a.calls.push({ ...c, at: a.b.time, key: a.b.nextId++ }); if (a.calls.length > 4) a.calls.shift(); }
+/** 쓰러지기 앞 10초 동안 누가 무엇으로 얼마나 때렸나 (많은 순서) */
+export function deathReport(h: HeroSt): Array<{ who: number | null; name: string; dmg: number; parts: string }> {
+  const by = new Map<string, { who: number | null; dmg: number; what: Map<string, number> }>();
+  for (const w of h.woes) { const k = w.who === null ? w.what : `h${w.who}`, e = by.get(k) ?? { who: w.who, dmg: 0, what: new Map() }; e.dmg += w.dmg; e.what.set(w.what, (e.what.get(w.what) ?? 0) + w.dmg); by.set(k, e); }
+  return [...by].map(([k, e]) => ({ who: e.who, name: k, dmg: Math.round(e.dmg), parts: e.who === null ? '' : [...e.what].sort((p, q) => q[1] - p[1]).map(([n, d]) => `${n} ${Math.round(d)}`).join(', ') })).sort((p, q) => q.dmg - p.dmg);
+}
 export function say(a: ArenaState, text: string, side: Side | null): void {
   a.feed.push({ at: a.b.time, text, side, key: a.b.nextId++ });
   if (a.feed.length > 6) a.feed.shift();
 }
-function pop(a: ArenaState, pos: Vec2, text: string, tone: Popup['tone'], big = false): void {
+function pop(a: ArenaState, pos: Vec2, text: string, tone: Popup['tone'], big = false, skill?: string): void {
   if (a.popups.length > 40) a.popups.shift();
-  a.popups.push({ pos: { x: pos.x + (rand(a.b) - 0.5) * 26, y: pos.y }, text, tone, at: a.b.time, big });
+  a.popups.push({ pos: { x: pos.x + (rand(a.b) - 0.5) * 26, y: pos.y }, text, tone, at: a.b.time, big, skill });
 }
 
 /** 3분이 지나면 건물이 갈수록 물러진다: 판이 끝없이 늘어지지 않게 (1분마다 +50%) */
@@ -402,6 +419,12 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   t.hp -= dmg;
   t.hitFlash = 0.12;
   t.hurtAt = b.time;
+  const byArt = !!src && !from.basic && !from.echo && dmg >= 1;
+  if (byArt && b.time - (i.struck?.at ?? -9) > 0.14) {
+    i.struck = { at: b.time, k: Math.min(1, 0.35 + dmg / t.stats.maxHp * 3), color: src.def.color };
+    if (src.me) cue(a, who ? 'artHit' : 'artGraze', t.pos, true); else if (who?.me) cue(a, 'artHurt', undefined, true);
+  }
+  if (who?.me && dmg >= 1) { who.woes.push({ at: b.time, dmg, who: from.hero, what: from.burn ? '균열' : src ? (from.basic ? '공격' : '스킬') : from.uid === null ? '균열' : FOE[a.info.get(from.uid)?.kind ?? 'melee'] ?? '병사' }); while (who.woes[0].at < b.time - 10) who.woes.shift(); }
   if (who) {
     if (src && b.time < who.hideUntil) i.shownUntil = Math.max(i.shownUntil ?? 0, b.time + 1); // 맞으면 잠깐 들킨다
     who.lastHurt = b.time; if (src || i.kind === 'hero' && from.uid !== null) who.rushUntil = 0; who.taken += dmg; who.recallAt = 0;
@@ -424,8 +447,8 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     }
   }
   // 스킬로 병사를 쓸어 담을 때는 숫자를 띄우지 않는다 (한꺼번에 몰려 정작 영웅 피해가 안 보인다)
-  if (src?.me && dmg >= 1 && (who || from.basic)) pop(a, t.pos, String(Math.round(dmg)), 'deal', dmg >= 90);
-  else if (who?.me && dmg >= 1) pop(a, t.pos, String(Math.round(dmg)), 'take', dmg >= 90);
+  if (src?.me && dmg >= 1 && (who || from.basic)) pop(a, t.pos, String(Math.round(dmg)), 'deal', dmg >= 90, byArt ? src.def.color : undefined);
+  else if (who?.me && dmg >= 1) pop(a, t.pos, String(Math.round(dmg)), 'take', dmg >= 90, byArt ? src!.def.color : undefined);
   if (i.kind === 'beast' && from.uid !== null) i.rage ??= from.uid;
   if (i.kind === 'core') { const p = b.points[t.side === 'player' ? 'coreBlue' : 'coreRed']; p.hp = t.hp; p.hitFlash = 0.12; sound(b, 'baseHit', t.pos); }
   if (i.kind === 'core' || i.kind === 'tower') baseBreak(a, t, stage, i.kind === 'core');
@@ -492,7 +515,9 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
     give(a, killer, 60 + 22 * v.level, worth + (first ? 80 : 0));
     if (killer.me) pop(a, t.pos, `+${worth + (first ? 80 : 0)}`, 'gold', true);
     for (const [id] of recent) if (id !== killer.id) { const s = a.heroes[id]; s.assists++; give(a, s, 40 + 14 * v.level, worth * 0.5 * (s.def.cls === 'support' ? 1 + CLASS_RULE.support.gold : 1)); }
-    say(a, `${first ? '첫 처치! ' : ''}${tag(killer)} → ${tag(v)}`, killer.side);
+    killer.streak = b.time - killer.streakAt < 10 ? killer.streak + 1 : 1; killer.streakAt = b.time;
+    const wiped = a.heroes.every((q) => q.side === killer.side || q.uid === null);
+    call(a, { kind: 'kill', hero: killer.id, other: v.id, text: first ? '첫 처치' : wiped && killer.streak > 1 ? '전원 처치' : killer.streak > 1 ? `${killer.streak}연속 처치` : '처치' });
   } else if (!v.me) cue(a, v.side === 'enemy' ? 'allyKill' : 'allyDown');
   if (!killer) say(a, `${tag(v)} 쓰러짐${from.uid !== null && a.info.get(from.uid)?.kind === 'tower' ? ' (포탑)' : ''}`, other(v.side));
 }
@@ -516,7 +541,7 @@ export function surface(a: ArenaState, h: HeroSt, u: UnitState): boolean {
 function temper(a: ArenaState, h: HeroSt | null, n: number, at: Vec2): void {
   if (h?.def.key !== 'fornax' || h.forge >= FORGE.max) return;
   h.shards += n; forgeFx(a.b, at, 'shard', 20, n);
-  while (h.shards >= FORGE.need && h.forge < FORGE.max) { h.shards -= FORGE.need; h.forge++; refreshHero(a, h); const u = bodyOf(a, h); if (u) { forgeFx(a.b, u.pos, 'core', 40); emit(a.b, 'ember', u.pos, h.def.color, { count: 12, speed: 90, life: 0.8, size: 3 }); if (h.me) sound(a.b, 'upgrade'); } }
+  while (h.shards >= FORGE.need && h.forge < FORGE.max) { h.shards -= FORGE.need; h.forge++; refreshHero(a, h); const u = bodyOf(a, h); if (u) { forgeFx(a.b, u.pos, 'core', 40); emit(a.b, 'ember', u.pos, h.def.color, { count: 12, speed: 90, life: 0.8, size: 3 }); if (h.me) cue(a, 'levelUp', undefined, true); } }
   if (h.forge >= FORGE.max) h.shards = 0;
 }
 /** 카논: 증거를 적고, 네 장이 차면 판결을 기다리게 한다 */
@@ -771,7 +796,11 @@ export function cast(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   h.recallAt = 0; a.info.get(u.uid)!.shownUntil = b.time + 1.5;
   u.cast = { id: i === 3 ? 'ult' : sk.icon, at: b.time };
   cue(a, `s:${sk.id}`, u.pos, h.me);
-  if (i === 3) { say(a, `${tag(h)}: ${sk.name}`, h.side); }
+  if (i === 3) {
+    // 눈앞에서 터진 궁극기만 크게 알리고, 멀리서 쓴 것은 한 줄로 적는다
+    const mine = bodyOf(a, a.heroes[0]);
+    if (h.me || (mine && d2(mine.pos, u.pos) < 1100 ** 2 && seen(a, 'player', u))) call(a, { kind: 'ult', hero: h.id, text: sk.name }); else say(a, `${tag(h)}: ${sk.name}`, h.side);
+  }
   switch (sk.id) {
     default: useMove(a, h, u, sk, p, dir, D); break;
     case 'leap': case 'dive': {
@@ -907,7 +936,7 @@ export function spawnHero(a: ArenaState, h: HeroSt): void {
   const ctl: Controller = h.me ? 'player' : h.side === 'player' ? 'allyAI' : 'enemyAI';
   const u = addUnit(a, h.def.unitId, h.side, ctl, pos, { kind: 'hero', hero: h.id, armor: heroArmor(h), xp: 0, gold: 0, splash: h.def.splash },
     { hp: heroHp(h), atk: heroAtk(h), cd: h.def.atkCd, range: h.def.range, speed: h.def.speed, body: h.def.body });
-  h.uid = u.uid; h.respawnAt = 0; h.hurtBy.clear(); h.brain.mode = 'lane';
+  h.uid = u.uid; h.respawnAt = 0; h.hurtBy.clear(); h.woes = []; h.brain.mode = 'lane';
   if (h.me && a.b.time > 1) cue(a, 'respawn', undefined, true);
   if (h.me && a.b.heroes?.player) a.b.heroes.player.uid = u.uid;
   refreshHero(a, h);
@@ -917,6 +946,6 @@ export function spawnHero(a: ArenaState, h: HeroSt): void {
 export const atFountain = (a: ArenaState, h: HeroSt): boolean => { const u = bodyOf(a, h); return !!u && d2(u.pos, CORE_POS[h.side]) < FOUNTAIN_R ** 2; };
 export const newHero = (id: number, key: HeroKey, side: Side, me: boolean, ai: boolean): HeroSt => ({
   id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, gold: 300, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
-  respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, hideUntil: 0, past: [],
+  respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [],
   hurtBy: new Map(), lastHurt: -99, lastHit: -99, rushUntil: 0, brain: { mode: 'lane', think: 0, strafe: 1, dodge: 0, castAt: 0, shop: false, hunt: null },
 });

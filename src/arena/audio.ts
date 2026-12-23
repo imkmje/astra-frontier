@@ -6,7 +6,7 @@
 import { sfx, type Custom, type Listener } from '../audio/sfx';
 import type { Vec2 } from '../engine/types';
 
-export type CueId = 'gold' | 'kill' | 'first' | 'allyKill' | 'allyDown' | 'myDeath' | 'respawn' | 'recall' | 'recallDone' | 'aimed' | 'lowHp' | 'giant' | 'giantWin' | 'giantLose' | 'uppercut' | 'towerShot' | 'coreShot';
+export type CueId = 'gold' | 'kill' | 'first' | 'allyKill' | 'allyDown' | 'myDeath' | 'respawn' | 'recall' | 'recallDone' | 'aimed' | 'lowHp' | 'giant' | 'giantWin' | 'giantLose' | 'uppercut' | 'artHit' | 'artGraze' | 'artHurt' | 'artReady' | 'siege' | 'levelUp' | 'towerShot' | 'coreShot';
 export interface Cue { id: CueId | `s:${string}`; pos?: Vec2; /** 내 영웅의 소리: 더 또렷하게 */ mine?: boolean }
 export function cue(a: { cues: Cue[] }, id: Cue['id'], pos?: Vec2, mine?: boolean): void { if (a.cues.length < 32) a.cues.push({ id, pos: pos && { ...pos }, mine }); }
 
@@ -128,6 +128,13 @@ export const CUE_SOUND: Record<CueId, Def> = {
   giant: S((k, t, v, f) => { f('dieBeast', t, 0.7 * v, 0.5); k.tone('sawtooth', 78, 52, t, 1.1, 0.12 * v, undefined, 0.15); f('drum', t, 0.6 * v, 0.7); }, 0.7, 2),
   giantWin: S((k, t, v, f) => { f('drum', t, 0.6 * v, 0.8); k.arp('triangle', [330, 440, 554, 659], t, 0.1, 0.5, 0.14 * v); }, 0.5, 1),
   giantLose: S((k, t, v, f) => { f('drum', t, 0.6 * v, 0.7); k.arp('triangle', [440, 370, 294], t, 0.13, 0.45, 0.12 * v); }, 0.5, 1),
+  /* 스킬이 맞은 소리: 영웅에게는 묵직하게, 병사에게는 가볍게 */
+  artHit: S((k, t, v, f) => { f('hitFleshBig', t, 0.5 * v, 1.1); f('hitMetal', t, 0.3 * v, 1.25); k.tone('sine', 190, 62, t, 0.16, 0.42 * v); k.hiss('highpass', 2600, 5200, t, 0.09, 0.16 * v); }, 0.15, 0.09),
+  artGraze: S((k, t, v, f) => { f('hitMetal', t, 0.16 * v, 1.4); k.tone('sine', 230, 110, t, 0.08, 0.13 * v); }, 0.1, 0.12),
+  artHurt: S((k, t, v, f) => { f('hitFleshBig', t, 0.55 * v, 0.75); k.tone('sine', 120, 44, t, 0.22, 0.45 * v); k.hiss('lowpass', 1500, 240, t, 0.16, 0.2 * v); }, 0.12, 0.12),
+  artReady: S((k, t, v) => { k.tone('sine', 1175, 1175, t, 0.06, 0.05 * v); k.tone('sine', 1760, 1760, t + 0.05, 0.14, 0.05 * v); }, 0.15, 0.1),
+  siege: S((k, t, v) => { for (const d of [0, 0.22]) { k.tone('triangle', 622, 466, t + d, 0.18, 0.12 * v); k.tone('sine', 156, 117, t + d, 0.2, 0.2 * v); } }, 0.4, 14),
+  levelUp: S((k, t, v) => { k.arp('triangle', [440, 554, 659, 880], t, 0.06, 0.45, 0.12 * v); k.tone('sine', 220, 440, t, 0.5, 0.16 * v, undefined, 0.1); }, 0.5, 0.5),
   uppercut: S((k, t, v, f) => { f('layBlunt', t, 0.7 * v, 0.8); k.tone('sine', 120, 260, t, 0.16, 0.25 * v); }, 0.2, 0.2),
 };
 

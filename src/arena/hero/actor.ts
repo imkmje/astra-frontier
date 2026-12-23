@@ -73,7 +73,7 @@ export class Actor {
   private clip(n: string) { const c = this.R.clips.get(n); if (!c) throw new Error(`동작 없음 ${n}`); return c; }
 
   /** now: 규칙의 시각 · t: 화면 시각 · dead: 쓰러진 지 몇 초 (살아 있으면 -1) */
-  update(u: UnitState | null, p: Place, now: number, t: number, o: { flash?: number; heat?: number; dead?: number; stun?: boolean; cast?: { id: string; at: number } | null } = {}): void {
+  update(u: UnitState | null, p: Place, now: number, t: number, o: { flash?: number; heat?: number; dead?: number; stun?: boolean; /** 스킬에 맞아 움찔하는 정도 0~1 */ jolt?: number; cast?: { id: string; at: number } | null } = {}): void {
     const { M, R, st, doll } = this, L = this.last, dt = L ? Math.min(0.1, Math.max(0, t - L.t)) : 0, k = p.tall / this.unit, dead = o.dead ?? -1;
     if (this.seen >= 0 && t - this.seen > 0.4) { for (const c of this.cloth) c.reset(); for (const r of this.trails) r.clear(); } this.seen = t; this.group.visible = true; this.isDead = dead >= 0;
     // 빠르기: 실제로 옮겨 간 거리에서
@@ -103,8 +103,8 @@ export class Actor {
     this.habit?.(doll.bones, go, dead >= 0 ? Math.max(0, 1 - dead * 2) : 1);
     doll.bones[1].position.copy(st.p).multiplyScalar(this.hipH).applyQuaternion(this.hipQ);
     const root = doll.root, hov = M.hover || (M.rise && go > 0) ? ((M.hover ?? M.rise! * go) + Math.sin(t * 2.1) * (M.hover ? 0.05 : 0.015 * go)) * (dead >= 0 ? 1 - S(0, 0.5, dead) : 1) : 0, yaw = p.yaw + Math.PI / 2 + (sway.yaw ?? 0), fx = Math.sin(p.yaw + Math.PI / 2), fz = Math.cos(p.yaw + Math.PI / 2);
-    root.position.set(p.x + fx * (sway.fwd ?? 0) * k, p.y + ((sway.up ?? 0) + hov) * k, p.z + fz * (sway.fwd ?? 0) * k); root.scale.setScalar(k);
-    root.quaternion.setFromAxisAngle(_a.set(0, 1, 0), yaw).multiply(_q.setFromAxisAngle(_a.set(1, 0, 0), dead >= 0 ? 0 : p.pitch + (sway.pitch ?? 0) + (M.lean ?? 0) * go)).multiply(_q.setFromAxisAngle(_a.set(0, 0, 1), dead >= 0 ? 0 : -p.roll));
+    root.position.set(p.x + fx * ((sway.fwd ?? 0) - 0.16 * (o.jolt ?? 0)) * k, p.y + ((sway.up ?? 0) + hov) * k, p.z + fz * ((sway.fwd ?? 0) - 0.16 * (o.jolt ?? 0)) * k); root.scale.setScalar(k);
+    root.quaternion.setFromAxisAngle(_a.set(0, 1, 0), yaw).multiply(_q.setFromAxisAngle(_a.set(1, 0, 0), dead >= 0 ? 0 : p.pitch - 0.3 * (o.jolt ?? 0) + (sway.pitch ?? 0) + (M.lean ?? 0) * go)).multiply(_q.setFromAxisAngle(_a.set(0, 0, 1), dead >= 0 ? 0 : -p.roll));
     root.updateMatrixWorld(true);
     if (dead < 0 && !hov && near < 1 && this.legs > 0.01) this.tread(fx, fz, 1 - (1 - near) * this.legs);
     // 두 자세를 섞다 보면 발끝이 땅 밑으로 꺼진다: 그만큼 몸을 들어 올린다

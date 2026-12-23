@@ -9,7 +9,7 @@ import { ARENA_MISSION, BUSHES, CAMPS, MAP_H, MAP_W } from './map';
 import { ITEMS, SLOTS, TRAIT_TEXT, itemById, nextBuy, priceOf, SELL, statText, type Item } from './items';
 import { KEY_HELP, SKILL_KEYS, usePc, usePcPlay } from './pc';
 import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
-import { BEASTS, LEVELS, atFountain, bodyOf, buy, canShop, classOn, inSky, kindOf, seen, sell, skillMul, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
+import { deathReport, BEASTS, LEVELS, atFountain, bodyOf, buy, canShop, classOn, inSky, kindOf, seen, sell, skillMul, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
 import { createArena, towersLeft } from './sim';
 import { ArenaView, SIGHTS, savedSight, type Sight } from './view';
 import { arenaTally } from '../store/arenaRecords';
@@ -184,7 +184,8 @@ function Match({ hero, level, onAgain, onLeave }: { hero: HeroKey; level: Level;
           <Low a={a} />
           <Me a={a} onShop={flip} onHome={home} />
           <Pad view={view} />
-          <Dead h={a.heroes[0]} a={a} />
+          <Calls a={a} />
+          <Dead h={a.heroes[0]} a={a} pc={pc} />
           {shop && !menu && !a.winner && <Shop a={a} onClose={() => { sfx.ui('back'); setShop(false); }} />}
           {menu && !a.winner && <Menu pc={pc} view={view} onResume={() => pause(false)} onAgain={onAgain} onLeave={onLeave} />}
           {view.endedFor > 2.2 && <Result a={a} onAgain={onAgain} onLeave={onLeave} />}
@@ -283,12 +284,14 @@ function Pad({ view }: { view: ArenaView }) {
       {h.def.skills.map((s, i) => {
         const cd = h.cds[i], ready = open(i) && cd <= 0 && !off;
         return (
-          <button key={s.id} className={`ar-skill s${i}${ready ? ' ready' : ''}${aiming?.slot === i ? ' hold' : ''}`} aria-label={s.name}
+          <button key={s.id} className={`ar-skill s${i}${ready ? ' ready' : ''}${aiming?.slot === i ? ' hold' : ''}${open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 ? ' new' : ''}`} aria-label={s.name}
             onPointerDown={(e) => press(e, i, open(i) && cd <= 0.3 && !off)}
             onPointerEnter={(e) => { if (e.pointerType === 'mouse' && !e.buttons) setTip(i); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse' && !hold.current) setTip(null); }}
             onPointerMove={drag} onPointerUp={(e) => drop(e, true)} onPointerCancel={(e) => drop(e, false)}>
             <SkillIcon id={s.icon} size={ICON} />
             <kbd>{SKILL_KEYS[i]}</kbd>
+            {view.clock - view.readyAt[i] < 0.7 && open(i) && <u key={view.readyAt[i]} />}
+            {open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 && cd <= 0 && <strong>새 스킬</strong>}
             {open(i) && cd > 0 && <><i style={{ background: `conic-gradient(transparent ${(1 - cd / s.cd) * 360}deg, rgba(8,10,12,0.62) 0)` }} /><b>{cd > 1 ? Math.ceil(cd) : cd.toFixed(1)}</b></>}
             {!open(i) && <em>레벨 {UNLOCK[i]}</em>}
           </button>
@@ -336,6 +339,8 @@ function Mini({ a, view }: { a: ArenaState; view: ArenaView }) {
       if (k === 'tower') { g.beginPath(); g.moveTo(x(u.pos.x), y(u.pos.y) - 7); g.lineTo(x(u.pos.x) + 6, y(u.pos.y) + 5); g.lineTo(x(u.pos.x) - 6, y(u.pos.y) + 5); g.fill(); }
       else if (k !== 'hero') g.fillRect(x(u.pos.x) - 1.2, y(u.pos.y) - 1.2, 2.4, 2.4);
     }
+    // 공격받는 우리 건물은 깜빡인다
+    for (const u of [...a.b.units, a.cores.player]) { const k = kindOf(a, u); if (u.side !== 'player' || u.hp <= 0 || (k !== 'tower' && k !== 'core') || a.b.time - (u.hurtAt ?? -9) > 1.5) continue; const w = (a.b.time * 2.2) % 1; g.beginPath(); g.arc(x(u.pos.x), y(u.pos.y), 6 + w * 7, 0, 7); g.lineWidth = 2.5; g.strokeStyle = `rgba(255,96,70,${1 - w})`; g.stroke(); }
     for (const h of [...a.heroes].reverse()) {
       const u = bodyOf(a, h); if (!u || !seen(a, 'player', u)) continue;
       g.beginPath(); g.arc(x(u.pos.x), y(u.pos.y), h.me ? 5.5 : 4.5, 0, 7); g.fillStyle = h.me ? '#7be08a' : h.side === 'player' ? '#58b7ff' : '#ff6a4d'; g.fill();
@@ -374,7 +379,7 @@ function Me({ a, onShop, onHome }: { a: ArenaState; onShop: () => void; onHome: 
       <img src={face(h.def.key)} alt={h.def.name} draggable={false} />
       <div className="ar-bars">
         <p><b>레벨 {h.level} <i className={classOn(a, h) ? 'ar-trait on' : 'ar-trait'} style={vars({ '--k': CLASSES[h.def.cls].color })}><Mark k={h.def.cls} size={15} />{CLASSES[h.def.cls].trait}</i></b><span>{h.kills} / {h.deaths} / {h.assists}</span></p>
-        <div className="hp"><i style={{ width: `${hp / full * 100}%` }} /><span>{hp} / {u ? full : 0}</span></div>
+        <div className={now - (u?.hurtAt ?? -9) < 0.35 ? 'hp hit' : 'hp'}><s style={{ width: `${hp / full * 100}%` }} /><i style={{ width: `${hp / full * 100}%` }} /><span>{hp} / {u ? full : 0}</span></div>
         <div className="xp"><i style={{ width: max ? '100%' : `${h.xp / xpNeed(h.level) * 100}%` }} /></div>
         <div className="ar-bag">{Array.from({ length: SLOTS }, (_, k) => <span key={k}>{h.items[k] && <SkillIcon id={itemById.get(h.items[k])!.icon} size={ICON} />}</span>)}</div>
       </div>
@@ -432,9 +437,18 @@ function Shop({ a, onClose }: { a: ArenaState; onClose: () => void }) {
   );
 }
 
-function Dead({ h, a }: { h: HeroSt; a: ArenaState }) {
+/** 화면 위쪽에 크게 띄우는 알림: 눈앞의 궁극기와 처치. 한 번에 둘까지 */
+function Calls({ a }: { a: ArenaState }) {
+  const F = ({ h }: { h: HeroSt }) => <img className={h.side === 'player' ? 'us' : 'them'} src={face(h.def.key)} alt={h.def.name} />;
+  return <div className="ar-calls" aria-live="polite">{a.calls.slice(-2).map((c) => { const h = a.heroes[c.hero], o = c.other === undefined ? null : a.heroes[c.other]; return (
+    <div key={c.key} className={`${c.kind} ${h.side === 'player' ? 'us' : 'them'}`} style={vars({ '--hero': h.def.color })}><F h={h} /><p><small>{c.kind === 'ult' ? `${h.def.name} 궁극기` : `${h.def.name} → ${o!.def.name}`}</small><b>{c.text}</b></p>{o && <F h={o} />}</div>); })}</div>;
+}
+
+function Dead({ h, a, pc }: { h: HeroSt; a: ArenaState; pc: boolean }) {
   if (h.uid !== null || a.winner) return null;
-  return <div className="ar-dead"><b>{Math.max(0, Math.ceil(h.respawnAt - a.b.time))}</b><span>초 뒤 본진에서 다시 나옵니다. 왼쪽을 끌면 전장을 둘러봅니다</span></div>;
+  const list = deathReport(h).slice(0, 4), all = list.reduce((n, x) => n + x.dmg, 0) || 1;
+  return <div className="ar-dead"><p><b>{Math.max(0, Math.ceil(h.respawnAt - a.b.time))}</b><span>초 뒤 본진에서 다시 나옵니다. {pc ? '화살표나 마우스로 끌면' : '왼쪽을 끌면'} 전장을 둘러봅니다</span></p>
+    {list.length > 0 && <ul aria-label="쓰러지기 전 10초 동안 받은 피해">{list.map((x) => <li key={x.name}>{x.who === null ? <i /> : <img src={face(a.heroes[x.who].def.key)} alt="" />}<span>{x.who === null ? x.name : a.heroes[x.who].def.name}<small>{x.parts}</small></span><em><u style={{ width: `${x.dmg / all * 100}%` }} /></em><b>{x.dmg}</b></li>)}</ul>}</div>;
 }
 
 /** 효과음과 음악 크기, 모두 끄기 */
