@@ -248,7 +248,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   kshir: {
     key: 'kshir', unitId: 'ksh_hero', born: { style: 'tracer', speed: 0 }, name: '크쉬르', role: '겹턱의 사냥꾼', cls: 'hunter', color: '#e0303c',
     blurb: '땅속에 숨어 다가가 솟구쳐 뭅니다. 「피 냄새」: 준 피해의 일부를 체력으로 되찾습니다. 들키면 오래 버티지 못합니다.',
-    melee: true, hp: 1160, hpUp: 122, atk: 77, atkUp: 7, armor: 35, armorUp: 4.2, speed: 131, range: 66, atkCd: 0.82, lifesteal: 0.16, splash: 0, body: 10,
+    melee: true, hp: 1200, hpUp: 126, atk: 79, atkUp: 7.2, armor: 35, armorUp: 4.2, speed: 131, range: 66, atkCd: 0.82, lifesteal: 0.16, splash: 0, body: 10,
     skills: [
       { id: 'rend', icon: 'ksh_rend', name: '땅 가르기', desc: '발톱으로 땅을 갈라 한 줄에 선 적을 모두 할큅니다.', aim: 'dir', range: 300, size: 80, cd: 7.5, dmg: 140 },
       { id: 'burrow', use: 'hide', icon: 'mech_kshir', name: '매복', desc: '5초 동안 땅속에 숨어 25% 빨리 움직입니다. 포탑이나 바짝 붙은 적에게만 보이며, 나오는 첫 평타는 두 배, 스킬은 40% 더 아픕니다.', aim: 'self', range: 0, size: 60, cd: 13, dmg: 0 },

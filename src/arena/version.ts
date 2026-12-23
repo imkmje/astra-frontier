@@ -3,6 +3,15 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '0.20.0', date: '2026-12-23', title: '기생 군락과 빈 허물',
+    changes: [
+      { category: '신규', text: '새 영웅 베스파(사격): 준 피해만큼 체력을 되찾고, 유충을 풀며, 궁극기로 적 병사 셋을 12초 동안 우리 편으로 삼습니다.' },
+      { category: '신규', text: '새 영웅 케흐트(방벽): 빈 허물을 세우면 적 병사와 괴수가 허물부터 칩니다. 깨진 허물은 독 가루를 뿜습니다.' },
+      { category: '신규', text: '포자 구름과 독 가루가 땅에 남습니다. 적의 구름은 우리 편 시야가 닿을 때만 보입니다.' },
+      { category: '밸런스', text: '크쉬르의 공격과 체력을 조금 올렸습니다.' },
+    ],
+  },
+  {
     version: '0.19.1', date: '2026-12-23', title: '가로 초상',
     changes: [
       { category: '신규', text: '궁극기 컷신에 쓰는 가로 초상을 더 그렸습니다: 벨로, 테레스, 자르칸, 브란, 스카디, 로코, 녹스, 루엔.' },
