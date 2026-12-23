@@ -12,7 +12,8 @@
 .ar-pick .ar-map b { color: var(--accent); font-size: 18px; margin-right: 8px; }
 .ar-pick > header, .ar-pick > footer { flex: none; }
 .ar-pick-body { flex: 1; min-height: 440px; display: grid; grid-template-columns: minmax(276px, 0.74fr) 1.16fr minmax(320px, 1fr); grid-template-rows: minmax(0, 1fr); gap: 24px; }
-.ar-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; min-height: 380px; align-content: start; grid-auto-rows: minmax(0, 1fr); max-height: 720px; }
+.ar-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; min-height: 380px; align-content: start; grid-auto-rows: 60px; max-height: 720px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 28px; mask-image: linear-gradient(#000 calc(100% - 36px), transparent); -webkit-mask-image: linear-gradient(#000 calc(100% - 36px), transparent); }
+.ar-cards::-webkit-scrollbar { display: none; }
 .ar-pick .ar-card { position: relative; overflow: hidden; border-radius: 6px; padding: 0; background: var(--panel); text-align: left; }
 .ar-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; filter: saturate(0.5) brightness(0.62); transition: filter 0.2s; }
 .ar-card.on img { filter: none; }
@@ -21,8 +22,7 @@
 /* 병과 */
 .ar-mark { display: block; flex: none; } .ar-mark path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .ar-card > .ar-mark { position: absolute; right: 6px; top: 6px; padding: 3px; border-radius: 6px; background: rgba(8, 10, 12, 0.72); box-sizing: content-box; }
-.ar-card.off { opacity: 0.28; }
-.ar-roster { display: flex; flex-direction: column; gap: 8px; min-width: 0; position: relative; z-index: 1; } .ar-roster .ar-cards { flex: 1; }
+.ar-roster { display: flex; flex-direction: column; gap: 8px; min-width: 0; position: relative; z-index: 1; } .ar-roster .ar-cards { flex: 1 1 0; }
 .ar-kinds { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; }
 .ar-pick .ar-kinds button { display: grid; justify-items: center; gap: 2px; padding: 7px 0 6px; min-width: 44px; min-height: 48px; border-radius: 6px; background: var(--panel); font-size: 13px; color: var(--ink-mid); }
 .ar-pick .ar-kinds button.on { background: var(--ink); color: #14161a; } .ar-kinds .on .ar-mark { color: #14161a !important; }

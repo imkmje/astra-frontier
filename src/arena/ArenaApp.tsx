@@ -127,6 +127,9 @@ function Pick({ hero, setHero, level, setLevel, map, setMap, rule, setRule, onSt
   const stage = useRef<Showcase | null>(null);
   const [logs, setLogs] = useState(readArenaLogs);
   const [cls, setCls] = useState<ClassKey | null>(null);
+  // 고른 영웅이 보이는 자리로 목록을 민다 (들어올 때와 병과를 바꿀 때)
+  const roll = useRef<HTMLDivElement>(null);
+  useEffect(() => { const l = roll.current, c = l?.querySelector<HTMLElement>('.ar-card.on'); if (l) l.scrollTop = c ? c.offsetTop - l.clientHeight / 2 + c.offsetHeight / 2 : 0; }, [cls]);
   const [list, setList] = useState(false);
   const [news, setNews] = useState(false);
   const [setup, setSetup] = useState(false);
@@ -146,9 +149,9 @@ function Pick({ hero, setHero, level, setLevel, map, setMap, rule, setRule, onSt
       <div className="ar-pick-body">
         <div className="ar-roster">
         <div className="ar-kinds" role="group" aria-label="병과로 골라 보기">{CLASS_KEYS.map((k) => <button key={k} aria-label={CLASSES[k].name} aria-pressed={cls === k} className={cls === k ? 'on' : ''} onClick={() => { sfx.ui('select'); setCls(cls === k ? null : k); }}><Mark k={k} /><span>{CLASSES[k].name}</span></button>)}</div>
-        <div className="ar-cards" role="radiogroup" aria-label="영웅 고르기">
-          {HERO_KEYS.map((k) => (
-            <button key={k} role="radio" aria-checked={k === hero} className={`ar-card${k === hero ? ' on' : ''}${cls && HEROES[k].cls !== cls ? ' off' : ''}`} style={vars({ '--hero': HEROES[k].color })} onClick={() => { sfx.ui('select'); setHero(k); }}>
+        <div className="ar-cards" ref={roll} role="radiogroup" aria-label="영웅 고르기">
+          {HERO_KEYS.filter((k) => !cls || HEROES[k].cls === cls).map((k) => (
+            <button key={k} role="radio" aria-checked={k === hero} className={`ar-card${k === hero ? ' on' : ''}`} style={vars({ '--hero': HEROES[k].color })} onClick={() => { sfx.ui('select'); setHero(k); }}>
               <img src={face(k)} alt="" draggable={false} />
               <Mark k={HEROES[k].cls} />
               {tally.has(k) && <Badge m={masteryOf(logs, k)} />}
