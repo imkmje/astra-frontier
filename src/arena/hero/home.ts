@@ -12,6 +12,9 @@ import { kechtHome } from './kecht';
 import { januHome, seamOf, shellOf } from './janu';
 import { ironcladHome } from './ironclad';
 import { foldGrid, miroHome, voidGeo, voidPaper } from './miro';
+import { sillaHome } from './silla';
+import { seraphHome } from './seraph';
+import { odraHome } from './odra';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
 
@@ -406,6 +409,24 @@ export const HOMES: Record<string, Home> = {
         if (B.hit(0.5)) for (let i = 0; i < 4; i++) B.puff('spark', [rnd(i) * 0.4 - 0.2, 0.05, rnd(i + 4) * 0.4 - 0.2], 0.35); if (B.hit(3.42)) for (let i = 0; i < 8; i++) { const q = i / 8 * PI * 2; B.puff('spark', [Math.sin(q) * 0.5, 0.05 + 0.1 * (i % 3), Math.cos(q) * 0.5], 0.4); } if (B.hit(4.76)) for (let i = 0; i < 6; i++) B.puff('spark', [rnd(i) * 0.3 - 0.15, 0.6 + rnd(i + 2) * 0.2 - 0.1, rnd(i + 5) * 0.3 - 0.15], 0.45);
       };
     },
+  },
+  /* 실라 */
+  sl_hero: {
+    act: sillaHome,
+    body: (t) => ({ melt: S(4.5, 5, t) }),
+    build: () => () => {},
+  },
+  /* 세라프 */
+  srp_hero: {
+    act: seraphHome,
+    body: (t) => ({ melt: S(4.5, 5, t) }),
+    build: () => () => {},
+  },
+  /* 오드라 */
+  odr_hero: {
+    act: odraHome,
+    body: (t) => ({ melt: S(4.5, 5, t) }),
+    build: () => () => {},
   },
 };
 

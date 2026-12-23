@@ -31,6 +31,9 @@ import { kecht, kechtMoves } from './kecht';
 import { janu, januMoves } from './janu';
 import { ironclad, ironcladMoves } from './ironclad';
 import { miro, miroMoves } from './miro';
+import { silla, sillaMoves } from './silla';
+import { seraph, seraphMoves } from './seraph';
+import { odra, odraMoves } from './odra';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
 import { velo, veloMoves, type Mats } from './velo';
@@ -117,6 +120,12 @@ export const DESIGNS: Record<string, Design> = {
     shape: { clavicle: [0.96, 0.94], neck_01: [1.1, 0.94], pelvis: [1, 0.92], spine_01: [1.03, 0.84], spine_02: [1.03, 0.88], spine_03: [1.01, 0.94], upperarm: [1.04, 0.92], lowerarm: [1.08, 0.94], thigh: [1.1, 0.93], calf: [1.13, 0.92], Head: [1, 0.94] }, habit: { hunch: -0.05, arms: 0.05, spread: -0.06 },
     hands: { r: 'rest', l: 'rest' },
     stand: { calm: 'shieldIdle', breath: 1.1, shift: 1.3, pose: { spine_02: [0, 0, 0.04], spine_03: [0, 0.06, 0.03], Head: [0.03, 0, -0.15], upperarm_r: [-0.25, 0.1, -0.12], lowerarm_r: [-1.12, -0.1, 0], hand_r: [-0.35, 0, 0], upperarm_l: [0.72, 0.1, 0.05], lowerarm_l: [0, 0.3, 0] }, ready: { Head: [0, 0, -0.12], upperarm_l: [-0.12, 0, 0.04], lowerarm_l: [-0.6, 0, 0], upperarm_r: [-0.05, 0, -0.08], lowerarm_r: [-0.6, 0, 0] } } },
+  // 실라: 실을 뒤집어쓴 여인의 윗몸에 거미의 배와 여덟 다리
+  sl_hero: { frame: { sex: 'f' }, build: silla, moves: sillaMoves, tall: 11.4, shape: {}, stand: { calm: 'idle' } },
+  // 세라프: 조종사. 등에 비행 날개를 멘다
+  srp_hero: { frame: { sex: 'f' }, build: seraph, moves: seraphMoves, tall: 9.8, shape: {}, stand: { calm: 'idle' } },
+  // 오드라: 돌 껍질을 두른 늙은 굴의 어미
+  odr_hero: { frame: { sex: 'f' }, build: odra, moves: odraMoves, tall: 11.8, shape: {}, stand: { calm: 'idle' } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];
