@@ -9,7 +9,7 @@ import type { Habit, Stand } from './physique';
 export type HandSpec = 'rest' | 'fist' | 'open' | 'claw' | number;
 /** 두 손의 모양. k: 무기에 견준 손 크기, grip: 왼손이 자루를 잡을 때의 반지름 */
 export interface Hands { r?: HandSpec; l?: HandSpec; k?: number; grip?: number }
-export interface Suit { fig: Figure; geo: THREE.BufferGeometry; mats: (live: Live) => THREE.Material[]; tris: number; looks?: Look[]; /** 체형을 바꾼 몸: 옮겨 적은 동작 · 정수리 높이 · 굵기 · 버릇 */ moves?: Moves; top?: number; wide?: (bone: string) => number; habit?: Habit; hands?: Hands; /** 서 있는 자세 (physique.ts) */ stand?: Stand; /** 맞았을 때 밀리는 정도: 보통 1, 가벼우면 크고 무거우면 작다 (index.ts 가 몸집에서 셈한다) */ give?: number }
+export interface Suit { fig: Figure; geo: THREE.BufferGeometry; /** 그림자만 드리우는 성근 몸 (lean.ts). 없으면 몸이 스스로 드리운다 */ shade?: THREE.BufferGeometry; mats: (live: Live) => THREE.Material[]; tris: number; looks?: Look[]; /** 체형을 바꾼 몸: 옮겨 적은 동작 · 정수리 높이 · 굵기 · 버릇 */ moves?: Moves; top?: number; wide?: (bone: string) => number; habit?: Habit; hands?: Hands; /** 서 있는 자세 (physique.ts) */ stand?: Stand; /** 맞았을 때 밀리는 정도: 보통 1, 가벼우면 크고 무거우면 작다 (index.ts 가 몸집에서 셈한다) */ give?: number }
 export interface Doll { root: THREE.Group; mesh: THREE.SkinnedMesh; bones: THREE.Bone[]; live: Live; /** 규칙의 상태 0~1: 자리를 박음 · 그늘의 층 · 두 몸이 함께 · 대변이한 몸 · 왼쪽과 오른쪽 접시에 쌓인 무게 (부품이 읽는다) */ mood: { post: number; shade: number; both: number; mutate: number; panL: number; panR: number }; /** 왼손이 자루를 쥔 정도 0~1. 음수면 그만큼 손을 편다 */ grasp?: (w: number) => void }
 
 const D2R = Math.PI / 180, FING = ['index', 'middle', 'ring', 'pinky'] as const;

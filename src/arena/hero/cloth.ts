@@ -67,7 +67,7 @@ export class Cloth {
     const w = CUB, row = ROW.length < C * 3 * H ? (ROW = new Float32Array(C * 3 * H)) : ROW, cl = (x: number, m: number) => (x < 0 ? 0 : x > m ? m : x);
     for (let j = 0; j < H; j++) { const r = Math.min(R - 2, Math.floor(j / UPX)), f = w[j - r * UPX]; for (let c = 0; c < C; c++) for (let k = 0; k < 3; k++) { let v = 0; for (let e = 0; e < 4; e++) v += f[e] * p[(cl(r - 1 + e, R - 1) * C + c) * 3 + k]; row[(j * C + c) * 3 + k] = v; } }
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const c = Math.min(C - 2, Math.floor(i / UPX)), f = w[i - c * UPX]; for (let k = 0; k < 3; k++) { let v = 0; for (let e = 0; e < 4; e++) v += f[e] * row[(j * C + cl(c - 1 + e, C - 1)) * 3 + k]; A[(j * W + i) * 3 + k] = v; } }
-    const norm = (): void => { for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const l = (j * W + Math.max(0, i - 1)) * 3, r = (j * W + Math.min(W - 1, i + 1)) * 3, u = (Math.max(0, j - 1) * W + i) * 3, d = (Math.min(H - 1, j + 1) * W + i) * 3; _a.set(A[r] - A[l], A[r + 1] - A[l + 1], A[r + 2] - A[l + 2]); _b.set(A[d] - A[u], A[d + 1] - A[u + 1], A[d + 2] - A[u + 2]); _c.crossVectors(_b, _a).normalize(); _c.toArray(B, (j * W + i) * 3); } };
+    const norm = (): void => normals(A, B, W, H);
     norm();
     // 주름을 면의 수직 방향으로 밀어 넣고, 굴곡이 빛을 받도록 방향을 다시 잰다
     if (this.fold) { const F = this.fold, k = this.k; for (let i = 0, n = W * H; i < n; i++) { const o = i * 3, d = F[i] * k; A[o] += B[o] * d; A[o + 1] += B[o + 1] * d; A[o + 2] += B[o + 2] * d; } norm(); }
@@ -76,5 +76,14 @@ export class Cloth {
   dispose(): void { this.mesh.geometry.dispose(); }
 }
 let ROW = new Float32Array(0);
+/** 면의 방향. 장면마다 점마다 하는 셈이라 상자(Vector3)를 거치지 않고 숫자로만 한다 */
+export function normals(A: Float32Array, B: Float32Array, W: number, H: number): void {
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const l = (j * W + (i > 0 ? i - 1 : 0)) * 3, r = (j * W + (i < W - 1 ? i + 1 : i)) * 3, u = ((j > 0 ? j - 1 : 0) * W + i) * 3, d = ((j < H - 1 ? j + 1 : j) * W + i) * 3, o = (j * W + i) * 3;
+    const ax = A[r] - A[l], ay = A[r + 1] - A[l + 1], az = A[r + 2] - A[l + 2], bx = A[d] - A[u], by = A[d + 1] - A[u + 1], bz = A[d + 2] - A[u + 2];
+    const x = by * az - bz * ay, y = bz * ax - bx * az, z = bx * ay - by * ax, n = 1 / (Math.sqrt(x * x + y * y + z * z) || 1);
+    B[o] = x * n; B[o + 1] = y * n; B[o + 2] = z * n;
+  }
+}
 /** 점 사이를 UPX 칸으로 나눈 자리마다의 곡선 무게 */
 const CUB = Array.from({ length: UPX + 1 }, (_, i) => i / UPX).map((t) => [(-t + 2 * t * t - t * t * t) / 2, (2 - 5 * t * t + 3 * t * t * t) / 2, (t + 4 * t * t - 3 * t * t * t) / 2, (-t * t + t * t * t) / 2]);

@@ -227,20 +227,25 @@ export const DESIGNS: Record<string, Design> = {
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];
-const made = new Map<string, Suit>();
 /** 몸무게에서 셈한 밀림: 키와 몸통·허벅지 굵기, 걸음의 묵직함(heft)이 클수록 덜 밀린다 (0.28~1.55) */
 export function giveOf(D: Design): number {
   const thick = (s: Shape | undefined, n: string) => { const k = s?.[n]; return k ? k[1] * (k[2] ?? k[1]) : 1; }, girth = Math.sqrt(['spine_03', 'spine_01', 'thigh'].reduce((a, n) => a + thick(D.frame.bones, n) * thick(D.shape, n), 0) / 3);
   return Math.min(1.55, Math.max(0.28, 3 - 2 * (D.tall / 10.6 * girth * (D.frame.sex === 'f' ? 0.93 : 1) + 0.15 * (D.moves.heft ?? 0))));
 }
-/** 한 벌을 짓는다 (한 번 지으면 나눠 쓴다) */
-export function suitOf(R: Rig, id: string, fine = 1): Suit {
-  const key = `${id}|${fine}`, old = made.get(key); if (old) return old;
+const made = new Map<string, Suit>(), KEEP = 2;
+/** 가장 최근에 쓴 것 몇 벌만 남기고 버린다. 다 쌓아 두면 영웅 쉰의 몸이 수백 MB 가 되어 아이패드가 화면을 닫는다 */
+export function hold(shelf: Map<string, Suit>, key: string, s: Suit, max: number): Suit {
+  shelf.delete(key); shelf.set(key, s); for (const [k, o] of shelf) { if (shelf.size <= max) break; shelf.delete(k); o.geo.dispose(); o.shade?.dispose(); } return s;
+}
+/** 한 벌을 가져온다 (방금 본 몇 벌은 다시 짓지 않는다) */
+export function suitOf(R: Rig, id: string, fine = 1): Suit { const key = `${id}|${fine}`; return hold(made, key, made.get(key) ?? tailor(R, id, fine), KEEP); }
+/** 한 벌을 짓는다 */
+export function tailor(R: Rig, id: string, fine = 1): Suit {
   const D = designOf(id), fig = figureOf(R, D.frame), looks: Array<[THREE.Material, Look]> = [], f = new Forge(fig, fine);
   D.build(f, (l) => { const m = new THREE.MeshBasicMaterial(); looks.push([m, l]); return m; });
   const { geo, mats, tris } = f.done(), order = mats.map((m) => looks.find(([q]) => q === m)![1]);
   const B = D.shape ? reshape(R, D.frame, D.shape, fig, geo, D.moves) : null, T = D.stand ?? {}, M0 = B?.moves ?? D.moves;
   // 병사는 구운 동작을 쓰므로 서 있는 잔움직임을 얹지 않는다
   const hero = !!DESIGNS[id], hands: Hands | undefined = D.hands || hero ? { ...D.hands, k: D.frame.bones?.hand?.[1] ?? 1 } : undefined;
-  const s: Suit = { ...(B ?? { fig, geo }), moves: { ...M0, idle: T.idle ?? M0.idle, calm: T.calm ?? M0.calm, run: T.run ?? M0.run }, stand: hero ? T : undefined, give: hero ? giveOf(D) : undefined, hands, habit: D.habit, tris, looks: order, mats: (live: Live) => order.map((l) => paint(l, live)) }; made.set(key, s); return s;
+  return { ...(B ?? { fig, geo }), moves: { ...M0, idle: T.idle ?? M0.idle, calm: T.calm ?? M0.calm, run: T.run ?? M0.run }, stand: hero ? T : undefined, give: hero ? giveOf(D) : undefined, hands, habit: D.habit, tris, looks: order, mats: (live: Live) => order.map((l) => paint(l, live)) };
 }

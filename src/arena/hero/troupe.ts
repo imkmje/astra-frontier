@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import type { UnitState } from '../../engine/types';
 import type { MotionSet } from '../../render3d/bodyMotion';
 import { Actor, type Place } from './actor';
-import { DESIGNS, suitOf } from './index';
+import { DESIGNS, hold, tailor } from './index';
+import { hush, loadSimplifier, slim, type Simplifier } from './lean';
+import type { Suit } from './stage';
 import { HOMES, HOME_SEC, HomeFx } from './home';
 import type { Rig } from './rig';
 import type { MotionSet as Hooks } from '../../render3d/bodyMotion';
@@ -12,6 +14,9 @@ export interface Herd { hooks: Partial<Hooks>; enter(scene: THREE.Scene): void; 
 
 export interface Mood { size: number; heat: number; sink: number; /** 몸이 흩어진 정도 0~1 (다른 차원) */ gone?: number; /** 쓸 평타 번호 · 자리를 박았나 · 그늘의 층인가 · 두 몸이 함께 싸우나 · 대변이한 몸인가 (0 또는 1) */ hit?: number; post?: number; shade?: number; both?: number; mutate?: number; /** 아우레아의 천칭: 왼쪽·오른쪽 접시에 쌓인 무게 0~1 */ panL?: number; panR?: number }
 const PLAIN: Mood = { size: 1, heat: 1, sink: 0 };
+
+/** 전장용으로 줄인 몸. 한 판에 영웅은 여섯이다. 조금 넉넉히 남겨 같은 영웅으로 다시 할 때 빨리 연다 */
+const shelf = new Map<string, Suit>(), SHELF = 8;
 
 export class Troupe {
   private cast = new Map<number, { actor: Actor; at: Place; seen: number; mood?: Mood; last?: number; gone?: number }>(); private scene: THREE.Scene | null = null;
@@ -26,13 +31,16 @@ export class Troupe {
   moodOf: (u: UnitState) => Mood = () => PLAIN;
   /** 귀환을 시작한 지 몇 초 (하지 않으면 -1) 와 둘레의 물건 */
   homeOf: (u: UnitState) => number = () => -1; homes: HomeFx | null = null; private home = new Map<number, { x: number; y: number; z: number; yaw: number; was: number; off?: [number, number, number]; cut?: number }>();
-  constructor(private R: Rig, private fine: number, private herds: Herd[] = []) {}
+  /** fine: 판을 뜨는 촘촘함 · error: 화면에서 티가 안 나는 만큼 세모를 합칠 때 참는 어긋남(m) */
+  constructor(private R: Rig, private fine: number, private error: number, private herds: Herd[] = []) {}
+  private Z: Simplifier | null = null;
+  private suit(id: string): Suit { const key = `${id}|${this.fine}|${this.error}|${this.Z ? 1 : 0}`; let s = shelf.get(key); if (!s) { s = tailor(this.R, id, this.fine); if (this.Z) { const full = s; s = slim(full, this.Z, this.error); } } return hold(shelf, key, s, SHELF); }
   /** 나올 영웅의 모형을 미리 짓는다. 한 벌 지을 때마다 화면에 숨을 돌린다 */
-  async ready(ids: string[]): Promise<void> { for (const id of new Set(ids)) if (DESIGNS[id]) { suitOf(this.R, id, this.fine); await new Promise((r) => setTimeout(r)); } }
+  async ready(ids: string[]): Promise<void> { this.Z = await loadSimplifier(); for (const id of new Set(ids)) if (DESIGNS[id]) { this.suit(id); await new Promise((r) => setTimeout(r)); } }
   enter(scene: THREE.Scene, units: UnitState[]): void { this.scene = scene; if (this.homes) scene.add(this.homes.root); for (const h of this.herds) h.enter(scene); for (const u of units) this.of(u.uid, u.defId, u); }
   private of(uid: number, id: string, u?: UnitState): { actor: Actor; at: Place; seen: number; mood?: Mood; last?: number; gone?: number } | null {
     let c = this.cast.get(uid); if (c || !DESIGNS[id] || !this.scene) return c ?? null;
-    const actor = new Actor(this.R, suitOf(this.R, id, this.fine), DESIGNS[id].moves); if (u) actor.doll.live.uRim.value.set(this.tintOf(u)); actor.group.visible = false; this.scene.add(actor.group);
+    const actor = new Actor(this.R, this.suit(id), DESIGNS[id].moves); if (u) actor.doll.live.uRim.value.set(this.tintOf(u)); actor.group.visible = false; this.scene.add(actor.group);
     this.cast.set(uid, c = { actor, at: { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, tall: DESIGNS[id].tall }, seen: -1 }); return c;
   }
   private herd(id: string): Herd | undefined { return this.herds.find((h) => h.hooks.owns!(id)); }
@@ -51,5 +59,5 @@ export class Troupe {
   };
   /** 이번 화면에 그려지지 않은 배우는 감춘다 */
   sweep(t: number): void { this.homes?.update(t); for (const h of this.herds) h.sweep(t); for (const c of this.cast.values()) { if (c.seen !== t) c.actor.group.visible = false; else if (c.actor.doll.live.uMelt.value && !c.actor.isDead) c.actor.doll.live.uMelt.value = 0; } }
-  dispose(): void { for (const h of this.herds) h.dispose(); for (const c of this.cast.values()) c.actor.dispose(); this.cast.clear(); this.homes?.dispose(); }
+  dispose(): void { for (const h of this.herds) h.dispose(); for (const c of this.cast.values()) { c.actor.dispose(); c.actor.suit.geo.dispose(); c.actor.suit.shade?.dispose(); } hush.dispose(); this.cast.clear(); this.homes?.dispose(); }
 }
