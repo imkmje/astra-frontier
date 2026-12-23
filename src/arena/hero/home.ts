@@ -25,7 +25,7 @@ import { aegisDome, loganHome } from './logan';
 import { morganHome, sentryTurret } from './morgan';
 import { archeHome, cradle } from './arche';
 import { echoHome, soul } from './echo';
-import { evanHome } from './evan';
+import { crystal, evanHome } from './evan';
 import { gritHome } from './grit';
 import { bulkhead, martaHome } from './marta';
 import { volkovaHome } from './volkova';
@@ -648,7 +648,11 @@ export const HOMES: Record<string, Home> = {
   aev_hero: {
     act: evanHome,
     body: (t) => ({ melt: S(4.45, 4.9, t) }),
-    build: () => () => {},
+    build: (g) => { // 발밑에서 검은 결정이 하나씩 돋아 몸을 에워싸고, 마지막에 몸을 삼켰다가 산산이 깨져 자리가 빈다
+      const N = 7, C = Array.from({ length: N }, (_, i) => { const c = crystal(0xff7a22, 0.34 + 0.1 * rnd(i + 3)), a = i / N * PI * 2 + 0.45; c.root.position.set(Math.sin(a) * 0.4, 0, Math.cos(a) * 0.4); c.root.rotation.y = a * 2.3; g.add(c.root); return c; }), big = crystal(0xff7a22, 0.86); g.add(big.root);
+      const M0 = fading(light(0xff6a1a, 0, 1.5)), pool = mesh(g, pond(0.62), M0, [0, 0.012, 0]);
+      const end = () => { for (const c of [...C, big]) c.dispose(); }; g.addEventListener('removed', end);
+      return (t, B) => { C.forEach((c, i) => c.update(t + i, S(0.7 + i * 0.36, 1.6 + i * 0.36, t), S(4.5, 5.2, t))); big.update(t, S(3.3, 4.3, t), S(4.5, 5.2, t)); M0.opacity = 0.7 * S(0.5, 3.5, t) * (1 - S(4.6, 5.1, t)); size(pool, 0.6 + 0.5 * S(0.5, 4, t)); if (t > 0.8 && t < 4.4 && B.tick(5)) B.puff('spark', [(rnd(t * 91) - 0.5) * 0.8, 0.1 + 0.5 * rnd(t * 37), (rnd(t * 53) - 0.5) * 0.8], 0.5); if (B.hit(4.5)) for (let i = 0; i < 6; i++) B.puff(i % 2 ? 'spark' : 'smoke', [(rnd(i) - 0.5) * 0.4, 0.3 + 0.1 * i, (rnd(i + 9) - 0.5) * 0.4], 0.8); }; },
   },
   /* 그리트 */
   agrt_hero: {

@@ -44,7 +44,7 @@ import { logan, loganMoves, loganShape } from './logan';
 import { morgan, morganMoves, morganShape } from './morgan';
 import { arche, archeMoves, archeShape } from './arche';
 import { echo, echoMoves, echoShape } from './echo';
-import { evan, evanMoves } from './evan';
+import { evan, evanMoves, evanShape } from './evan';
 import { grit, gritMoves } from './grit';
 import { marta, martaMoves, martaShape } from './marta';
 import { volkova, volkovaMoves, volkovaShape } from './volkova';
@@ -196,7 +196,7 @@ export const DESIGNS: Record<string, Design> = {
     shape: echoShape, hands: { r: 'claw', l: 'claw' }, stand: { calm: 'idle' } },
   // 에반: 얼굴 오른쪽 반이 검은 갑각에 덮인 소대장. 날렵한 군인의 몸
   aev_hero: { frame: {}, build: evan, moves: evanMoves, tall: 10.1,
-    shape: { clavicle: [1.05, 1.0], neck_01: [1.0, 1.02], pelvis: [1, 0.98], spine_01: [1.01, 0.98], spine_02: [1.02, 1.0], spine_03: [1.02, 1.05, 1.02], upperarm: [1.01, 1.03], lowerarm: [1.02, 1.02], hand: [1.04, 1.02], thigh: [1.03, 1.0], calf: [1.05, 0.99], foot: [1.02, 1.03], Head: [1, 0.99] }, hands: { r: 0.02, l: 0.024 }, stand: { calm: 'idle' } },
+    shape: evanShape, hands: { r: 0.02, l: 0.024 }, stand: { calm: 'idle' } },
   // 그리트: 어깨가 아주 넓고 목이 짧은 정비공. 주황색 고철 갑옷을 껴입고 큰 렌치를 두 손으로 쓴다
   agrt_hero: { frame: {}, build: grit, moves: gritMoves, tall: 10.2,
     shape: { clavicle: [1.24, 1.16], neck_01: [0.8, 1.2], pelvis: [0.98, 1.16], spine_01: [0.95, 1.26], spine_02: [0.97, 1.28], spine_03: [0.98, 1.28, 1.2], upperarm: [0.98, 1.24], lowerarm: [0.98, 1.24], hand: [1.12, 1.18], thigh: [0.93, 1.18], calf: [0.94, 1.18], foot: [1.06, 1.14], Head: [1, 1.02] }, hands: { r: 0.024, l: 0.024 }, stand: { calm: 'idle' } },

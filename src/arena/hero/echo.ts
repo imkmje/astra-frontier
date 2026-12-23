@@ -24,11 +24,11 @@ export const echoShape: Shape = { clavicle: [1.02, 0.96], neck_01: [1.1, 0.92], 
 
 /* ───────────── 천 ───────────── */
 /** 매끈한 1차원·2차원 잡음 (올 풀린 가장자리) */
-const n1 = (x: number, s = 0): number => { const i = Math.floor(x), f = x - i, k = f * f * (3 - 2 * f); return mix(rnd(i * 1.7 + s), rnd((i + 1) * 1.7 + s), k); };
-const n2 = (x: number, y: number, s = 0): number => { const i = Math.floor(y), f = y - i, k = f * f * (3 - 2 * f); return mix(n1(x, s + i * 7.31), n1(x, s + (i + 1) * 7.31), k); };
-interface Drape { u: number; v: number; at: (u: number, v: number) => P3; /** 0 보다 큰 데만 남긴다 */ keep: (u: number, v: number) => number; weigh: (p: P3, u: number, v: number) => Array<[string, number]>; tone?: (u: number, v: number) => number; /** 안감까지의 두께 */ lining?: number }
+export const n1 = (x: number, s = 0): number => { const i = Math.floor(x), f = x - i, k = f * f * (3 - 2 * f); return mix(rnd(i * 1.7 + s), rnd((i + 1) * 1.7 + s), k); };
+export const n2 = (x: number, y: number, s = 0): number => { const i = Math.floor(y), f = y - i, k = f * f * (3 - 2 * f); return mix(n1(x, s + i * 7.31), n1(x, s + (i + 1) * 7.31), k); };
+export interface Drape { u: number; v: number; at: (u: number, v: number) => P3; /** 0 보다 큰 데만 남긴다 */ keep: (u: number, v: number) => number; weigh: (p: P3, u: number, v: number) => Array<[string, number]>; tone?: (u: number, v: number) => number; /** 안감까지의 두께 */ lining?: number }
 /** 늘어진 천 한 장: 격자를 짓고 가장자리를 찢어 뼈에 나눠 매단다. 안쪽에 어두운 안감을 댄다 */
-function drape(f: Forge, mat: THREE.Material, D: Drape, inner = mat): void {
+export function drape(f: Forge, mat: THREE.Material, D: Drape, inner = mat): void {
   const N = D.u + 1, G: Array<{ p: P3; k: number; u: number; v: number; n: THREE.Vector3; c: number }> = []; for (let j = 0; j <= D.v; j++) for (let i = 0; i <= D.u; i++) { const u = i / D.u, v = j / D.v; G.push({ p: D.at(u, v), k: D.keep(u, v), u, v, n: V(), c: D.tone?.(u, v) ?? 0.9 }); }
   const a = V(), b = V(), at = (i: number, j: number) => G[Math.min(D.v, Math.max(0, j)) * N + Math.min(D.u, Math.max(0, i))].p; for (let j = 0; j <= D.v; j++) for (let i = 0; i <= D.u; i++) { a.set(...at(i + 1, j)).sub(b.set(...at(i - 1, j))); const c = V(at(i, j + 1)).sub(b.set(...at(i, j - 1))); G[j * N + i].n.crossVectors(c, a).normalize(); }
   type Q = (typeof G)[number]; const lerp = (x: Q, y: Q): Q => { const t = x.k / (x.k - y.k); return { p: x.p.map((q, i) => mix(q, y.p[i], t)) as P3, k: 0, u: mix(x.u, y.u, t), v: mix(x.v, y.v, t), n: x.n.clone().lerp(y.n, t).normalize(), c: mix(x.c, y.c, t) }; }, out: Q[] = [];
