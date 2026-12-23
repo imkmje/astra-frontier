@@ -39,11 +39,13 @@ export const womanly = (k = 1): Carver => (p, g, fr, lip) => {
   p.x *= 1 - 0.04 * k * g(0, -0.034, 0.02, 0.011) * fr; // 콧방울
   p.y += fr * k * (0.0016 * g(0.0288, 0.0075, 0.015, 0.005) - 0.0006 * g(0.0288, -0.0085, 0.013, 0.004));
 };
+/** 입꼬리를 부드럽게 올린다. 자료의 입꼬리는 입술 가운데보다 낮아 그대로 두면 뚱해 보인다. 둘레 살을 넓게 함께 옮겨 주름이 지지 않는다 */
+export const smile = (k: number): Carver => (p, _g, fr) => { const w = fr * k * ramp(0.006, 0.021, p.x) * (1 - ramp(0.023, 0.05, p.x)) * bell(-0.0635, 0.016, p.y); p.y += 0.0052 * w; p.x += 0.0016 * w; p.z -= 0.0006 * w; };
 export interface Lady extends FaceLook { brow: Mat }
 /** 얼굴을 세우고 눈썹을 가늘고 높게 옮긴다. 머리카락은 빼고 맨머리로 둔다. 돌려주는 것은 살갗 조각 */
-export function headOf(f: Forge, D: typeof GRIDA_FACE, L: Lady, at: P3, k: number, o: { arch?: number; thin?: number; rise?: number } = {}): THREE.BufferGeometry {
+export function headOf(f: Forge, D: typeof GRIDA_FACE, L: Lady, at: P3, k: number, o: { arch?: number; thin?: number; rise?: number; /** 눈썹 안쪽 끝을 들어 인상을 푸는 높이 */ calm?: number } = {}): THREE.BufferGeometry {
   const I = itemsOf(f), n = I.length; faceOf(f, D, { ...L, lock: L.brow }, at, k, [0, 0, -0.17]);
-  for (let i = n + 9; i < n + 39; i++) { const A = I[i].geo.attributes.position; I[i].mat = L.brow; for (let j = 0; j < A.count; j++) { const x = Math.abs(A.getX(j) - at[0]) / k, y = (A.getY(j) - at[1]) / k, m = 0.0172 + 0.0058 * Math.sin(Math.min(1, Math.max(0, (x - 0.0125) / 0.036)) * 2.2) - 0.0035 * (x - 0.0125) / 0.036, up = (o.rise ?? 0.0016) + (o.arch ?? 0.002) * bell(0.036, 0.013, x) - 0.0006; A.setY(j, at[1] + (m + (y - m) * (o.thin ?? 0.72) + up) * k); A.setZ(j, A.getZ(j) - up * 0.12 * k); } }
+  for (let i = n + 9; i < n + 39; i++) { const A = I[i].geo.attributes.position; I[i].mat = L.brow; for (let j = 0; j < A.count; j++) { const x = Math.abs(A.getX(j) - at[0]) / k, y = (A.getY(j) - at[1]) / k, m = 0.0172 + 0.0058 * Math.sin(Math.min(1, Math.max(0, (x - 0.0125) / 0.036)) * 2.2) - 0.0035 * (x - 0.0125) / 0.036, up = (o.rise ?? 0.0016) + (o.arch ?? 0.002) * bell(0.036, 0.013, x) + (o.calm ?? 0) * bell(0.012, 0.014, x) - 0.0006; A.setY(j, at[1] + (m + (y - m) * (o.thin ?? 0.72) + up) * k); A.setZ(j, A.getZ(j) - up * 0.12 * k); } }
   I.splice(n + 39);
   // 두피에 덮여 보이지 않는 살갗은 던다
   { const q = I[n].geo, A = q.attributes.position, keep: number[] = [], up = (j: number) => { const x = A.getX(j) - at[0], y = (A.getY(j) - at[1]) / k - 0.02, z = (A.getZ(j) - at[2]) / k + 0.066; return Math.atan2(y, Math.hypot(x / k, z)) > hairline(Math.atan2(x / k, z)) + 0.3; }; for (let j = 0; j < A.count; j += 3) if (!(up(j) && up(j + 1) && up(j + 2))) keep.push(j, j + 1, j + 2);

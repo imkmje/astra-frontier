@@ -8,7 +8,7 @@ import type { Act, Moves } from './actor';
 import { ball, M, ring, sweep, turn } from './bits';
 import { ramp, type Axis, type Forge, type P2 } from './forge';
 import { gripOf, Kit, PI } from './kit';
-import { bell, carve, chevron, flake, hairline, headOf, hump, inlay, lockGeo, mix, pelt, rnd, comb, scalp, skullOf, squat, stick, womanly, type P3 } from './lady';
+import { bell, carve, chevron, flake, hairline, headOf, hump, inlay, lockGeo, mix, pelt, rnd, comb, scalp, skullOf, smile, squat, stick, womanly, type P3 } from './lady';
 import type { Look } from './paint';
 import type { Doll, Suit } from './stage';
 import type { Mats } from './velo';
@@ -18,8 +18,8 @@ const WOOL: Look = { color: 0x33466b, kind: 'cloth', rough: 0.96, freq: 260, bum
 
 /** 쉰 줄의 단정한 얼굴: 입가와 눈 밑이 조금 처지고 볼이 살짝 꺼졌다. 턱은 갸름하다 */
 const face = () => carve((p, g, fr, lip) => {
-  womanly(0.85)(p, g, fr, lip);
-  p.y += fr * 0.0012 * g(0.0245, -0.062, 0.008, 0.006); p.y -= fr * (0.0006 * g(0.036, 0.008, 0.01, 0.005)); p.z -= fr * (0.0014 * g(0.043, -0.05, 0.012, 0.014) + 0.0008 * g(0.027, -0.018, 0.008, 0.005)); p.z += fr * 0.0008 * g(0.034, -0.062, 0.008, 0.012);
+  womanly(0.85)(p, g, fr, lip); smile(0.6)(p, g, fr, lip);
+  p.y -= fr * (0.0003 * g(0.036, 0.008, 0.01, 0.005)); p.z -= fr * (0.0014 * g(0.043, -0.05, 0.012, 0.014) + 0.0008 * g(0.027, -0.018, 0.008, 0.005)); p.z += fr * 0.0008 * g(0.034, -0.062, 0.008, 0.012);
 });
 
 /** 봉화대의 치수 (손잡이에서 위로 m) */
@@ -28,7 +28,7 @@ const TOP = 0.93, FOOT = -0.875;
 const crystal = (r: number, h: number, base = 0.16): THREE.BufferGeometry => turn([[0, 0], [r * 0.72, h * base], [r, h * (base + 0.16)], [r * 0.86, h * 0.68], [0, h]], 6, 0.2);
 
 export function borea(f: Forge, m: Mats): void {
-  const under = m({ color: 0x3a465a, kind: 'cloth', metal: 0.1, rough: 0.8, freq: 170, bump: 1.1 }), plate = m({ color: 0xc9d4e0, kind: 'steel', metal: 0.42, rough: 0.4, freq: 42, bump: 1 }), dull = m({ color: 0x9fafc1, kind: 'steel', metal: 0.5, rough: 0.44, freq: 60, bump: 1 }), dark = m({ color: 0x4c5b70, kind: 'steel', metal: 0.6, rough: 0.42, freq: 60 }), etch = m({ color: 0x7389a5, kind: 'steel', metal: 0.4, rough: 0.5, freq: 60, bump: 0.4 });
+  const under = m({ color: 0x3a465a, kind: 'cloth', metal: 0.1, rough: 0.8, freq: 170, bump: 1.1 }), plate = m({ color: 0xa9b6c5, kind: 'steel', metal: 0.5, rough: 0.4, freq: 42, bump: 1 }), dull = m({ color: 0x8797ab, kind: 'steel', metal: 0.5, rough: 0.44, freq: 60, bump: 1 }), dark = m({ color: 0x4c5b70, kind: 'steel', metal: 0.6, rough: 0.42, freq: 60 }), etch = m({ color: 0x46597a, kind: 'steel', metal: 0.4, rough: 0.5, freq: 60, bump: 0.4 });
   const leather = m({ color: 0x424a59, kind: 'hide', rough: 0.65, freq: 80 }), fur = m({ color: 0xb4bcc8, kind: 'steel', metal: 0, rough: 1, freq: 40, bump: 0.3 }), furD = m({ color: 0x7f8593, kind: 'steel', metal: 0, rough: 1, freq: 40, bump: 0.3 }), glow = m({ color: 0x4fb8ff, kind: 'glow', glow: 2.6, pulse: 0.12 }), ice = m(ICE);
   const skin = m({ color: 0xecc5b4, kind: 'stone', rough: 0.55, freq: 40, bump: 0.1 }), hair = m({ color: 0xd3d9e2, kind: 'steel', metal: 0, rough: 0.55, freq: 120, bump: 1 }), lock = m({ color: 0xa6afbd, kind: 'steel', metal: 0, rough: 0.6, freq: 120, bump: 1 }), brow = m({ color: 0x8d8785, kind: 'steel', metal: 0, rough: 0.7, freq: 120, bump: 0.6 }), white = m({ color: 0xe6e8ea, kind: 'steel', metal: 0, rough: 0.2, freq: 8, bump: 0.02, coat: 1 }), iris = m({ color: 0x4b93cc, kind: 'steel', metal: 0, rough: 0.12, freq: 30, bump: 0.1, coat: 1 }), pupil = m({ color: 0x10141c, kind: 'steel', metal: 0, rough: 0.2, freq: 10, bump: 0 });
   f.suit(under, under, 0, (b, p) => b !== 'Head' && !/foot|ball/.test(b) && !(b.startsWith('calf') && p.y < 0.42) && !(b === 'spine_03' && p.y > 1.2 && p.y < 1.4 && Math.abs(p.x) < 0.09) && !(b.startsWith('lowerarm') && Math.abs(p.x) > 0.45 && Math.abs(p.x) < 0.6)); const K = new Kit(f), g = f.fig, B = K.body, W = B.mean / 0.133, kk = K.k, n = g.at('neck_01'), H = g.at('Head'), F = (p: P2[]): P2[] => p.map(([a, b]) => [a * W, b * kk]);
@@ -54,7 +54,7 @@ export function borea(f: Forge, m: Mats): void {
 
   // 얼굴과 머리: 뒤로 빗어 넘겨 목덜미에 낮게 틀어 묶은 은백 머리. 서리 앉은 잔머리가 뺨으로 흐른다
   const E: P3 = [0, H.y + 0.108, H.z + 0.088], EK = 1.13, at = (x: number, y: number, z: number): P3 => [E[0] + x * EK, E[1] + y * EK, E[2] + z * EK], S = skullOf(E, EK), knot: P3 = [0, -0.018, -0.182];
-  headOf(f, face(), { skin, hair, lock, brow, white, iris, pupil }, E, EK, { arch: 0.0008, rise: 0.001, thin: 0.9 }); f.part(scalp(S), lock, 'Head');
+  headOf(f, face(), { skin, hair, lock, brow, white, iris, pupil }, E, EK, { arch: 0.0008, rise: 0.0012, thin: 0.9, calm: 0.0014 }); f.part(scalp(S), lock, 'Head');
   for (let i = 0; i < 72; i++) { // 이마에서 뒤로 넘긴 결 세 겹: 위로 갈수록 굵고 물결친다
     const tier = i < 38 ? 0 : i < 60 ? 1 : 2, m0 = [38, 22, 12][tier], j = i - [0, 38, 60][tier], a = mix(-1, 1, (j + 0.5) / m0) * [2.75, 1.5, 0.95][tier] + 0.06 * (rnd(i) - 0.5), e = hairline(a) + [-0.03, 0.05, 0.16][tier] + 0.05 * rnd(i + 40), r = [0.0074, 0.0078, 0.0088][tier] * (0.85 + 0.35 * rnd(i + 9));
     const p = comb(S, a, e, PI - Math.sign(a) * 0.16 * rnd(i + 5), -0.3 + 0.24 * rnd(i + 17), [0.003, 0.0085, 0.013][tier] * (0.8 + 0.5 * rnd(i + 30)), 1.35); f.part(lockGeo(p, r, { seg: 8, tip: 0.45, up: [0, 1, 0.15] }), i % 3 === 1 ? lock : hair, 'Head'); }
