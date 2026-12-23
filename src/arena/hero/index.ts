@@ -43,7 +43,7 @@ import { igna, ignaMoves } from './igna';
 import { logan, loganMoves, loganShape } from './logan';
 import { morgan, morganMoves, morganShape } from './morgan';
 import { arche, archeMoves, archeShape } from './arche';
-import { echo, echoMoves } from './echo';
+import { echo, echoMoves, echoShape } from './echo';
 import { evan, evanMoves } from './evan';
 import { grit, gritMoves } from './grit';
 import { marta, martaMoves, martaShape } from './marta';
@@ -193,7 +193,7 @@ export const DESIGNS: Record<string, Design> = {
     shape: archeShape, habit: { hunch: 0.28, spread: 0.06, arms: 0.05 }, hands: { r: 'claw', l: 'claw' }, stand: { calm: 'idle', breath: 1.3, shift: 0.8 } },
   // 에코: 해진 두건을 쓴 망령. 얼굴은 텅 비었고 가슴 아래는 연기가 되어 떠다닌다
   aech_hero: { frame: { hand: 'open' }, build: echo, moves: echoMoves, tall: 10.9,
-    shape: { clavicle: [1.02, 0.96], neck_01: [1.1, 0.92], pelvis: [1, 0.86], spine_01: [1.06, 0.86], spine_02: [1.05, 0.92], spine_03: [1.02, 1.0, 1.0], upperarm: [1.1, 0.86], lowerarm: [1.2, 0.84], hand: [1.2, 0.92], thigh: [1.06, 0.9], calf: [1.1, 0.9], Head: [1, 0.98] }, hands: { r: 'claw', l: 'claw' }, stand: { calm: 'idle' } },
+    shape: echoShape, hands: { r: 'claw', l: 'claw' }, stand: { calm: 'idle' } },
   // 에반: 얼굴 오른쪽 반이 검은 갑각에 덮인 소대장. 날렵한 군인의 몸
   aev_hero: { frame: {}, build: evan, moves: evanMoves, tall: 10.1,
     shape: { clavicle: [1.05, 1.0], neck_01: [1.0, 1.02], pelvis: [1, 0.98], spine_01: [1.01, 0.98], spine_02: [1.02, 1.0], spine_03: [1.02, 1.05, 1.02], upperarm: [1.01, 1.03], lowerarm: [1.02, 1.02], hand: [1.04, 1.02], thigh: [1.03, 1.0], calf: [1.05, 0.99], foot: [1.02, 1.03], Head: [1, 0.99] }, hands: { r: 0.02, l: 0.024 }, stand: { calm: 'idle' } },

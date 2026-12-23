@@ -24,7 +24,7 @@ import { ignaHome } from './igna';
 import { aegisDome, loganHome } from './logan';
 import { morganHome, sentryTurret } from './morgan';
 import { archeHome, cradle } from './arche';
-import { echoHome } from './echo';
+import { echoHome, soul } from './echo';
 import { evanHome } from './evan';
 import { gritHome } from './grit';
 import { bulkhead, martaHome } from './marta';
@@ -641,7 +641,8 @@ export const HOMES: Record<string, Home> = {
   aech_hero: {
     act: echoHome,
     body: (t) => ({ melt: S(4.45, 4.9, t) }),
-    build: () => () => {},
+    // 땅에서 넋 여섯이 하나씩 떠올라 그의 둘레를 돌다가, 몸이 연기로 풀리면 함께 위로 빨려 올라간다
+    build: (g) => { const N = 6, pool = mesh(g, pond(0.8, 0.1), fading(light(0x2fc8b8, 0.45, 1.5)), [0, Y, 0]), P = Array.from({ length: N }, (_, i) => { const q = soul(0x8fe8d8, 0.52); g.add(q.root); void i; return q; }); return (t, B) => { const end = S(4.6, 5.4, t); size(pool, S(0.5, 1.6, t) * (1 - end)); P.forEach((q, i) => { const on = S(0.5 + i * 0.3, 1.3 + i * 0.3, t), a = i / N * PI * 2 + t * (0.5 + 0.5 * S(2.5, 4.6, t)) + 0.6 * S(3, 4.6, t) * t, R = 0.62 - 0.4 * S(3.9, 5.0, t); q.root.position.set(Math.sin(a) * R, -0.3 + 0.32 * on + 0.1 * Math.sin(t + i * 2) * on + 0.9 * S(4.3, 5.3, t), Math.cos(a) * R); q.update(t, on * (1 - end), i * 0.37, S(4.3, 5.0, t)); }); if (t > 0.6 && t < 4.6 && B.tick(3)) { const a = rnd(t * 7) * 6.3; B.puff('smoke', [Math.sin(a) * 0.3, 0.05, Math.cos(a) * 0.3], 0.3); } }; },
   },
   /* 에반 */
   aev_hero: {
