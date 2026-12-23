@@ -109,7 +109,7 @@ void main(){ vec3 n=normalize(cross(dFdx(vW),dFdy(vW))),v=normalize(-vW); float 
 }
 /** 허공용 그물: 모서리 거리를 aE 로 옮긴다 */
 export function voidGeo(tris: Tri[]): THREE.BufferGeometry { const g = paper(tris); g.setAttribute('aE', g.attributes.color); g.deleteAttribute('color'); return g; }
-export { grid as foldGrid };
+export { grid as foldGrid, paper as foldPaper, edgesOf as foldEdges, CREASE as FOLD_LINES }; export type FoldTri = Tri;
 
 /* ───────────── 몸 ───────────── */
 const FACE = { at: new THREE.Vector3() };

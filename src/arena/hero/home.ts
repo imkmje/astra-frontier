@@ -21,6 +21,9 @@ import { selinHome } from './selin';
 import { aureaHome } from './aurea';
 import { boreaHome } from './borea';
 import { ignaHome } from './igna';
+import { aegisDome, loganHome } from './logan';
+import { morganHome, sentryTurret } from './morgan';
+import { phaseGate, veilHome } from './veil';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
 
@@ -585,6 +588,27 @@ export const HOMES: Record<string, Home> = {
         for (const h of [0.5, 1.5]) if (B.hit(h)) for (let i = 0; i < 6; i++) B.puff(i % 2 ? 'spark' : 'fire', [0.1 * Math.cos(i), 0.06, 0.45 + 0.1 * Math.sin(i)], 0.5); if (t > 1.6 && t < 4.7 && B.tick(7)) { const q = rnd(t * 9) * 6.3; B.puff(rnd(t) > 0.6 ? 'fire' : 'spark', [Math.cos(q) * R, 0.1, Math.sin(q) * R], 0.4); } if (B.hit(4.8)) for (let i = 0; i < 6; i++) B.puff('smoke', [Math.cos(i * 1.05) * 0.35, 0.15, Math.sin(i * 1.05) * 0.35], 0.5);
       };
     },
+  },
+  /* 로건 */
+  lgn_hero: {
+    act: loganHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    // 방패를 짚고 선 자리 둘레로 이지스 보호막이 닫혔다가, 몸이 떠난 뒤 스러진다
+    build: (g) => { const D = aegisDome(0x7fb8ff, 0.66, 1.9); g.add(D.root); return (t, B) => { D.update(t, S(0.7, 1.9, t) * (1 - S(4.8, 5.5, t)), S(4.3, 4.6, t) * (1 - S(4.6, 5.0, t))); if (B.hit(0.62)) for (let i = 0; i < 5; i++) B.puff('smoke', [Math.sin(i - 2) * 0.22, 0.04, 0.24], 0.4); }; },
+  },
+  /* 모르간 */
+  mrg_hero: {
+    act: morganHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    // 손목 단추를 누르면 곁에 초병 포탑이 서서 자리를 지키다가 도로 접힌다
+    build: (g) => { const T = sentryTurret(0x7ee08a, 0.42); T.root.position.set(-0.44, 0, 0.1); g.add(T.root); return (t, B) => { T.update(t, S(0.9, 1.8, t) * (1 - S(4.6, 5.4, t)), 0.7 * Math.sin(t * 1.3) * S(1.8, 2.4, t)); size(T.root, 0.42 * S(0.6, 0.95, t) * (1 - S(5.2, 5.7, t))); if (B.hit(0.95)) for (let i = 0; i < 4; i++) B.puff('smoke', [-0.44 + 0.08 * Math.sin(i * 1.6), 0.04, 0.1 + 0.08 * Math.cos(i * 1.6)], 0.35); }; },
+  },
+  /* 베일 */
+  vel_hero: {
+    act: veilHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    // 등 뒤에 위상 관문이 열리고, 그 속으로 스며든 뒤 틈으로 닫힌다
+    build: (g) => { const G = phaseGate(0x9a80ff, 0.56); G.root.position.z = -0.3; g.add(G.root); return (t, B) => { G.update(t, S(0.5, 1.7, t) * (1 - S(4.75, 5.4, t)), S(4.1, 4.6, t) * (1 - S(4.7, 5.1, t))); if (t > 1.6 && t < 4.7 && B.tick(5)) { const q = rnd(t * 9) * 6.3; B.puff('spark', [Math.sin(q) * 0.36, 0.62 + Math.cos(q) * 0.55, -0.26], 0.3); } }; },
   },
 };
 

@@ -22,14 +22,14 @@ export const itemsOf = (f: Forge) => (f as unknown as { items: Array<{ geo: THRE
 /* ───────────── 얼굴 ───────────── */
 /** 자리를 고치는 손: p 는 얼굴 자료의 점(오른쪽 절반), g 는 종 모양 봉우리, fr 는 얼굴 앞쪽일수록 1, lip 은 입술일수록 1 */
 type Carver = (p: { x: number; y: number; z: number }, g: (cx: number, cy: number, u: number, v: number) => number, fr: number, lip: number) => void;
-export function carve(fn: Carver): typeof GRIDA_FACE {
-  const bin = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), b = bin(GRIDA_FACE.pos), L = bin(GRIDA_FACE.lip), P = new Int16Array(b.buffer), st = GRIDA_FACE.step, p = { x: 0, y: 0, z: 0 };
+export function carve(fn: Carver, base = GRIDA_FACE): typeof GRIDA_FACE {
+  const bin = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), b = bin(base.pos), L = bin(base.lip), P = new Int16Array(b.buffer), st = base.step, p = { x: 0, y: 0, z: 0 };
   for (let i = 0; i < P.length; i += 3) {
     const x = p.x = P[i] * st, y = p.y = P[i + 1] * st; p.z = P[i + 2] * st; const mid = Math.abs(P[i]) < 2;
     fn(p, (cx, cy, u, v) => Math.exp(-(((x - cx) / u) ** 2) - (((y - cy) / v) ** 2)), ramp(-0.05, 0, p.z), L[i / 3] / 255);
     P[i] = mid ? P[i] : Math.round(p.x / st); P[i + 1] = Math.round(p.y / st); P[i + 2] = Math.round(p.z / st);
   }
-  let out = ''; for (let i = 0; i < b.length; i += 4096) out += String.fromCharCode(...b.subarray(i, i + 4096)); return { ...GRIDA_FACE, pos: btoa(out) };
+  let out = ''; for (let i = 0; i < b.length; i += 4096) out += String.fromCharCode(...b.subarray(i, i + 4096)); return { ...base, pos: btoa(out) };
 }
 /** 두 얼굴에 함께 드는 손질: 턱과 턱끝을 갸름하게, 목은 가늘게, 광대는 부드럽게, 입술은 도톰하게, 눈은 조금 크게 */
 export const womanly = (k = 1): Carver => (p, g, fr, lip) => {
