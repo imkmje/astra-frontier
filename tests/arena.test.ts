@@ -289,7 +289,7 @@ describe('아레나', () => {
   });
 
   it('연습 판: 허수아비는 가만히 서서 맞고 되살아나며, 도구가 제대로 듣고, 끝나지 않는다', () => {
-    const a = createArena({ hero: 'ion', seed: 5, practice: true }), h = a.heroes[0], foes = a.heroes.slice(3), d = a.drill!; run(a, 3);
+    const a = createArena({ hero: 'ion', seed: 5, practice: true, teams: { player: ['ion', 'velo', 'lennox'], enemy: ['halvar', 'bran', 'teres'] } }), h = a.heroes[0], foes = a.heroes.slice(3), d = a.drill!; run(a, 3);
     const u = bodyOf(a, h)!, p = bodyOf(a, foes[0])!; expect(dist2(p.pos, DUMMY_AT[0])).toBeLessThan(400); expect(a.wave).toBe(0); expect(u.hp).toBe(u.stats.maxHp); expect(foes.every((f) => f.dealt === 0)).toBe(true);
     levelUp(a, 'max'); expect(h.level).toBe(MAX_LEVEL); richer(a); expect(h.gold).toBeGreaterThan(5900); expect(buy(a, h, ITEMS[0])).toBe(true);
     hurt(a, p, 300, from(0, u.uid)); run(a, 0.1); expect(drillRate(d).sum).toBeGreaterThan(50); run(a, 4); expect(p.hp).toBe(p.stats.maxHp);

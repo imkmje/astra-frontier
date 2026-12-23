@@ -10,13 +10,13 @@ import { drape, n2 } from './echo';
 import { cover, fold, Held, type Pose } from './evan';
 import { faceOf } from './face';
 import { ramp, sym, type Forge, type P2 } from './forge';
-import { manFace, OCT, peel, slab, stubble, weather } from './ironclad';
+import { bristles, manFace, OCT, slab, stubble, weather } from './ironclad';
 import { Kit, move, PI } from './kit';
-import { browsOf, carve, comb, crease, hugOf, hump, itemsOf, lockGeo, mix, rnd, skullOf, spot, squat, stick, strap, type P3 } from './lady';
+import { browsOf, carve, crease, hugOf, hump, itemsOf, mix, rnd, spot, squat, stick, strap, type P3 } from './lady';
 import type { Prop } from './logan';
 import { paint, type Live, type Look } from './paint';
 import type { Shape } from './physique';
-import { Arms, dye, Feet, kick, liveOf, once, Pace, tiny } from './props';
+import { Arms, dye, Feet, kick, liveOf, once, Pace } from './props';
 import type { Doll, Suit } from './stage';
 import type { Mats } from './velo';
 
@@ -46,17 +46,15 @@ export function grit(f: Forge, m: Mats): void {
   /* 얼굴 */
   const fk = 1.17, fa: P3 = [0, H.y + 0.114, H.z + 0.082], fi = f.mark(); faceOf(f, face(), { skin, hair, lock, white: eyeW, iris, pupil }, fa, fk, [0, -0.02, -0.165]);
   const it = itemsOf(f); it.splice(it.length - 85, 85); const Q = it[fi].geo, at = (x: number, y: number, z: number): P3 => [fa[0] + x * fk, fa[1] + y * fk, fa[2] + z * fk];
-  const cap = peel(Q, fa, fk, (x, y, z) => y - line(x, z) + 0.0016 * Math.sin(x * 900) * Math.sin(z * 700 + y * 500), (h, _x, y) => ({ up: -0.001 + 0.0042 * ramp(-0.001, 0.016, h), tone: mix(1.0, 0.72, ramp(0.01, 0.07, y)), skin: 0.12 * ramp(0.012, 0.0, h) ** 2 }), [4.6, 3.3, 2.5]);
-  f.part(peel(Q, fa, fk, (x, y, z) => stubble(x, y, z) - 0.08, (h, x, y) => { const wh = Math.exp(-((x / 0.026) ** 2) - ((y + 0.088) / 0.02) ** 2); return { up: -0.001 + 0.0046 * ramp(0, 0.7, h), tone: 0.68 + 0.55 * wh, skin: 0.05 + 0.95 * ramp(0.75, 0.03, h) }; }, [4.6, 3.1, 2.4]), fuzz, 'Head');
+  // 살갗에 비치는 털 자리: 껍데기를 씌우지 않고 살빛에 잿빛을 섞는다. 가장자리가 저절로 흐려진다. 보이는 털은 아래의 짧은 올이 맡는다
+  const crop = (x: number, y: number, z: number) => y - line(x, z) + 0.002 * (n2(x * 160 + 9, y * 160 + z * 90, 4) - 0.5);
   weather(Q, fa, fk); // 볼과 이마에 묻은 검댕
-  { const P = Q.attributes.position, C = Q.attributes.color; for (let i = 0; i < P.count; i++) { const x = P.getX(i) / fk, y = (P.getY(i) - fa[1]) / fk, z = (P.getZ(i) - fa[2]) / fk, d = Math.exp(-(((x - 0.045) / 0.02) ** 2) - ((y + 0.03) / 0.016) ** 2) * (z > -0.02 ? 1 : 0) + 0.6 * Math.exp(-(((x + 0.04) / 0.02) ** 2) - ((y + 0.045) / 0.014) ** 2), k = Math.min(0.55, d * (0.2 + 0.9 * n2(x * 130 + 20, y * 130 + z * 60, 4))); C.setXYZ(i, C.getX(i) * (1 - k), C.getY(i) * (1 - k), C.getZ(i) * (1 - k * 0.95)); } }
-  const hug = hugOf(Q); f.part(cap, hair, 'Head');
-  const Z = skullOf(fa, fk), Zc = at(0, 0.02, -0.066), off = (p: P3[]): P3 => { const q = p[p.length >> 1]; return [q[0] - Zc[0], q[1] - Zc[1], q[2] - Zc[2]]; }, wisp = (p: P3[], r: number, o: Parameters<typeof lockGeo>[2]) => tiny((up, k) => lockGeo(p.map(up), r * k, { up: off(p), ...o }));
+  { const P = Q.attributes.position, C = Q.attributes.color; for (let i = 0; i < P.count; i++) { const x = P.getX(i) / fk, y = (P.getY(i) - fa[1]) / fk, z = (P.getZ(i) - fa[2]) / fk, d = Math.exp(-(((x - 0.045) / 0.02) ** 2) - ((y + 0.03) / 0.016) ** 2) * (z > -0.02 ? 1 : 0) + 0.6 * Math.exp(-(((x + 0.04) / 0.02) ** 2) - ((y + 0.045) / 0.014) ** 2), k = Math.min(0.55, d * (0.2 + 0.9 * n2(x * 130 + 20, y * 130 + z * 60, 4))), fz = Math.max(0.68 * ramp(-0.003, 0.02, crop(x, y, z)), 0.6 * ramp(0, 0.75, stubble(x, y, z))) * (0.86 + 0.28 * n2(x * 240, y * 240 + z * 130, 6)); C.setXYZ(i, C.getX(i) * (1 - k) * (1 - fz), C.getY(i) * (1 - k) * (1 - fz * 0.9), C.getZ(i) * (1 - k * 0.95) * (1 - fz * 0.74)); } }
+  const hug = hugOf(Q);
   // 짧게 민 머리: 위는 앞으로 누웠고, 옆과 뒤는 더 짧고 희끗하다
-  for (let i = 0; i < 330; i++) { const a = (rnd(i) - 0.5) * 6.2, e = mix(0.62, 1.5, rnd(i + 200) ** 0.8), a1 = a * 0.94, e1 = e - 0.13 - 0.05 * rnd(i + 50); f.part(wisp(comb(Z, a, e, a1, e1, 0.004 + 0.004 * rnd(i + 90), 0.04, 3, 0.0055), 0.0023 * (0.7 + 0.6 * rnd(i + 110)), { seg: 2, tip: 0.25, flat: 0.6 }), rnd(i + 5) < 0.3 ? lock : hair, 'Head'); }
-  for (let i = 0; i < 260; i++) { const s = i % 2 ? 1 : -1, a = s * mix(1.12, 3.12, rnd(i + 500)), q = Math.abs(a), lo = q < 1.5 ? 0.36 : q < 1.95 ? 0.46 : -0.08, e = mix(lo, 0.85, rnd(i + 530)); f.part(wisp(comb(Z, a, e, a + s * 0.07, e - 0.1, 0.002 + 0.0016 * rnd(i + 560), 0.03, 3, 0.0045), 0.0025 * (0.8 + 0.4 * rnd(i + 590)), { seg: 2, tip: 0.3, flat: 0.5 }), rnd(i + 8) < 0.22 ? ash : rnd(i + 8) < 0.6 ? lock : hair, 'Head'); }
-  { const P = Q.attributes.position, N = Q.attributes.normal; let made = 0; for (let i = 0; made < 400 && i < 14000; i++) { const j = Math.floor(rnd(i + 0.37) * P.count), x = P.getX(j) / fk, y = (P.getY(j) - fa[1]) / fk, z = (P.getZ(j) - fa[2]) / fk, d = stubble(x, y, z), chin = Math.exp(-((x / 0.03) ** 2) - ((y + 0.088) / 0.024) ** 2) + Math.exp(-((x / 0.026) ** 2) - ((y + 0.05) / 0.007) ** 2); if (d < 0.32 || rnd(i + 0.71) > 0.42 + chin) continue; made++;
-      const o: P3 = [P.getX(j), P.getY(j), P.getZ(j)], n0: P3 = [N.getX(j), N.getY(j), N.getZ(j)], L = 0.0052 + 0.003 * chin, lean = (rnd(i + 5) - 0.5) * 0.6, q = (u: number, out: number): P3 => [o[0] + n0[0] * out + (x * 3 + lean) * u * 0.3, o[1] + n0[1] * out - u, o[2] + n0[2] * out]; f.part(wisp([q(0, 0.0002), q(L * 0.5, 0.0052), q(L, 0.0062)], 0.0011, { seg: 1, tip: 0.25, flat: 0.8 }), rnd(i + 9) < 0.34 + 0.4 * Math.min(1, chin) ? ash : rnd(i + 9) < 0.8 ? lock : hair, 'Head'); } }
+  const grey = (r: number, wh: number, z: number) => (rnd(r * 977 + z * 50) < wh ? 0.8 + 0.6 * r : 0.05 + 0.2 * r);
+  f.part(bristles(Q, fa, fk, 6400, (x, y, z) => ramp(-0.002, 0.016, crop(x, y, z)), (x, y, z, r) => { const top = ramp(0.05, 0.085, y); return { len: mix(0.0026, 0.0068, top) * (0.7 + 0.6 * r), lay: [x * 6, mix(-0.9, -0.05, top), mix(-0.5, 0.75, top)], w: 0.00125, c: grey(r, mix(0.52, 0.24, top), z) }; }, 3), ash, 'Head');
+  f.part(bristles(Q, fa, fk, 3900, (x, y, z) => stubble(x, y, z) ** 1.3 * (1 + 0.6 * Math.exp(-((x / 0.034) ** 2))), (x, y, z, r) => { const chin = Math.exp(-((x / 0.03) ** 2) - ((y + 0.088) / 0.026) ** 2) + 0.4 * Math.exp(-((x / 0.026) ** 2) - ((y + 0.05) / 0.007) ** 2); return { len: (0.0036 + 0.0036 * chin) * (0.7 + 0.6 * r), lay: [x * 5, -1.1, 0.1], w: 0.00125, c: grey(r, 0.3 + 0.38 * Math.min(1, chin), z) }; }, 8), ash, 'Head');
   { const from = itemsOf(f).length; browsOf(f, hug, at, [hair, lock], { n: 56, x0: 0.01, x1: 0.05, y: (u) => 0.0125 + 0.0062 * Math.sin(u * 2.2) - 0.003 * u, thick: 0.0032, len: 0.0098, r: 0.001 }); const l = itemsOf(f); for (let i = l.length - 1; i >= from; i--) { l[i].geo.computeBoundingBox(); if (l[i].geo.boundingBox!.max.x < 0) l.splice(i, 1); } }
   void SK; void crease; for (const P of [[[-0.03, 0.043], [-0.01, 0.041], [0.012, 0.042], [0.036, 0.045]], [[-0.026, 0.053], [0, 0.051], [0.03, 0.054]], [[0.05, 0.003], [0.057, 0.0045], [0.063, 0.0075]], [[0.049, -0.004], [0.056, -0.007], [0.062, -0.009]], [[0.019, -0.026], [0.027, -0.037], [0.031, -0.05]], [[0.016, -0.0125], [0.026, -0.0165], [0.036, -0.0145]]] as P2[][]) f.part(sweep(P.map(([x, y]) => hug(at(x, y, 0.034 - 5 * x * x), 0.0002)), [[0.0003, 0.0003], [0.0008, 0.0004], [0.0003, 0.0003]], { seg: 8, sec: OCT }), wrinkle, 'Head');
   // 이마의 붉은 생채기 둘: 긁힌 줄 여럿이 한 데 몰렸다
@@ -113,7 +111,7 @@ export function grit(f: Forge, m: Mats): void {
   const mk = f.mark(), AL = K.arm.len, FL = K.fore.len, TL = K.thigh.len, SL = K.shin.len, h = g.at('hand_l'), Um = -PI / 2 * K.arm.mean, Uf = -PI / 2 * K.fore.mean;
   cover(f, cloth, K.arm, K.fore, ['upperarm_l', 'lowerarm_l'], { l0: -0.005, l1: AL + FL - 0.03, u: 26, v: 44, top: 'clavicle_l', ease: (l, a) => 0.014 + 1.8 * fold(AL, AL + FL)(l, a), tone: (u, v) => 0.75 + 0.4 * n2(u * 16, v * 22, 5) }); cover(f, trou, K.thigh, K.shin, ['thigh_l', 'calf_l'], { l0: -0.02, l1: TL + SL * 0.72, u: 26, v: 46, ease: (l, a) => 0.015 + 1.9 * fold(TL, TL + SL * 0.72)(l, a) + 0.014 * ramp(TL + SL * 0.4, TL + SL * 0.6, l) - 0.014 * ramp(0.1, -0.02, l), tone: (u, v) => 0.7 + 0.45 * n2(u * 16, v * 26, 7) });
   // 어깨: 앞뒤로 둥글게 감싼 주황 판 셋. 땜 자국과 대갈못
-  K.shoulder(3, { mat: rust, trim: { w: 0.01, h: 0.004, mat: iron }, th: 0.015, gap: 0.026, size: 0.88, puff: 0.004, step: 0.062, cell: 0.024 });
+  K.shoulder(3, { mat: rust, trim: { w: 0.01, h: 0.004, mat: iron }, th: 0.015, gap: 0.026, size: 0.74, puff: 0, step: 0.052, cell: 0.024 });
   for (const [s, l] of [[-0.085, 0.03], [-0.03, 0.014], [0.03, 0.014], [0.085, 0.03]] as P2[]) rivet(stick(K.arm, (Um + s) / K.arm.mean, l, 0.055), 'upperarm_l');
   K.elbow({ mat: iron, trim: { w: 0, mat: rub }, r: 0.062 });
   f.plate({ on: K.fore, mat: rust, bone: 'lowerarm_l', th: 0.017, gap: 0.024, cell: 0.019, trim: T, bulge: (_s, l) => 0.014 * ramp(0.12, 0.04, l), out: move(sym([[0, 0.03], [0.07, 0.036], [0.115, 0.075], [0.105, FL - 0.09], [0.07, FL - 0.05], [0, FL - 0.045]]), Uf), grooves: [{ line: move([[-0.1, FL * 0.55], [0.1, FL * 0.48]], Uf), w: 0.003, d: 0.008 }] }); for (const l of [0.075, FL - 0.1]) { f.plate({ on: K.fore, mat: hide, bone: 'lowerarm_l', th: 0.006, gap: 0.027, bev: 0.0015, cell: 0.03, out: [[-PI * K.fore.mean, l - 0.012], [PI * K.fore.mean, l - 0.012], [PI * K.fore.mean, l + 0.012], [-PI * K.fore.mean, l + 0.012]] }); for (const s of [-0.65, 0.65]) rivet(stick(K.fore, -PI / 2 + s, l, 0.046), 'lowerarm_l'); }
