@@ -147,7 +147,7 @@ const commander: CommanderDef = {
     {
       id: 'ev_coverFire',
       name: '엄호 사격',
-      description: '"엄호해!" 잠식 소총병과 포자 화염병의 공격 속도가 8초 동안 30% 빨라집니다.',
+      description: '"엄호해!" 잠식 소총병과 포자 화염병의 공격 속도가 8초 동안 43% 빨라집니다.',
       cooldown: 45,
       etherCost: 30,
       unlockLevel: 4,

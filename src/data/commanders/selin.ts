@@ -60,7 +60,7 @@ const commander: CommanderDef = {
       description: '재생 조직 대신: 초당 1% 회복이 없는 대신, 생체량이 2배 빨리 쌓여 생체량 변이를 훨씬 자주 쓸 수 있습니다.',
       modifiers: [] },
     { id: 'sel_docSymbiosis', name: '포식 재생 교리', unlockLevel: 15,
-      description: '재생 조직 대신: 초당 1% 회복이 없습니다. 그 대신 적을 쓰러뜨린 생체 병력이 최대 체력의 45%를 되찾고, 3초 동안 이동 속도 +30%, 공격 속도 +15%.',
+      description: '재생 조직 대신: 초당 1% 회복이 없습니다. 그 대신 적을 쓰러뜨린 생체 병력이 최대 체력의 45%를 되찾고, 3초 동안 이동 속도 +30%, 공격 속도 +18%.',
       modifiers: [] },
   ],
   units: [
@@ -154,7 +154,7 @@ const commander: CommanderDef = {
     {
       id: 'sel_frenzy',
       name: '광란',
-      description: '모든 생체 병력의 공격 속도가 30%, 이동 속도가 25% 빨라집니다. 10초 지속.',
+      description: '모든 생체 병력의 공격 속도가 43%, 이동 속도가 25% 빨라집니다. 10초 지속.',
       cooldown: 85,
       etherCost: 45,
       unlockLevel: 4,

@@ -1,6 +1,6 @@
 import type { AuraDef, UnitDef } from '../engine/types';
 
-/** 5.36 루엔 식물 곁의 가지치기병: 공격 속도 +15% (여러 식물이 있어도 하나만) */
+/** 5.36 루엔 식물 곁의 가지치기병: 공격 속도 +18% (여러 식물이 있어도 하나만) */
 const RU_PRUNE: AuraDef = { id: 'ru_prune', radius: 200, modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.15, filter: { unitIds: ['ru_pruner'] } }] };
 
 /** 스킬로만 불러내는 병종 (생산 목록에 나오지 않는다, 1.1.0) */
@@ -541,7 +541,7 @@ export const summons: UnitDef[] = [
     visual: { hull: 'diamond', size: 12 },
     role: 'front',
   },
-  // 5.36 루엔 식물: 씨앗 심기로 심고, 시간에 따라 싹 → 덤불 → 나무로 병종이 바뀐다 (garden.ts). 곁(200)의 가지치기병은 공격 속도 +15%
+  // 5.36 루엔 식물: 씨앗 심기로 심고, 시간에 따라 싹 → 덤불 → 나무로 병종이 바뀐다 (garden.ts). 곁(200)의 가지치기병은 공격 속도 +18%
   {
     id: 'ru_sprout',
     name: '싹',

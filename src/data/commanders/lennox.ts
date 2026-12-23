@@ -199,7 +199,7 @@ const commander: CommanderDef = {
     passive: {
       id: 'lnx_deputyPatch',
       name: '원격 펌웨어 갱신',
-      description: '모든 아군 기계·드론 병력의 공격 속도 +7%.',
+      description: '모든 아군 기계·드론 병력의 공격 속도 +8%.',
       modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.07, filter: { tagsAny: ['mech', 'drone'] } }],
     },
     skill: {

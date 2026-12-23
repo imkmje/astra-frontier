@@ -254,7 +254,7 @@ const commander: CommanderDef = {
       { type: 'skillTweak', skillId: 'hlv_sweep', effectScale: 1.25, label: '서리 휩쓸기 피해 +25%' },
     ] },
     { level: 9, perks: [
-      { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.08, filter: ME }, label: '케일 공격 속도 +8%' },
+      { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.08, filter: ME }, label: '케일 공격 속도 +9%' },
       { type: 'skillTweak', skillId: 'hlv_hail', effectScale: 1.2, label: '고드름 비 피해 +20%' },
     ] },
     { level: 10, perks: [

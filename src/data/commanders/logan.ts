@@ -57,7 +57,7 @@ const commander: CommanderDef = {
       description: '철벽 진형 대신: 3초 멈춰 선 방벽 수호병은 제 둘레(60)에 작은 방벽(내구 300)을, 바위성채는 둘레 200에 큰 방벽(내구 1500)을 폅니다. 방벽은 적을 밀어내고 날아오는 탄을 막습니다. 움직이면 걷히고, 깨지면 20~25초 동안 다시 펴지 못하며, 방벽을 편 동안은 쏘지 못합니다(주포 충전은 그대로).',
       modifiers: [] },
     { id: 'lg_docCounter', name: '성채 진격', unlockLevel: 10,
-      description: '철벽 진형 대신: 바위성채 비용 -15%, 이동 속도 +50%. 성채가 움직이는 동안(멈추고 5초까지) 둘레 220의 아군은 받는 피해 -20%, 공격 속도 +15%. 성채 주포는 진격하는 동안에만 충전되는 대신 1.25배 빨리 찹니다.',
+      description: '철벽 진형 대신: 바위성채 비용 -15%, 이동 속도 +50%. 성채가 움직이는 동안(멈추고 5초까지) 둘레 220의 아군은 받는 피해 -20%, 공격 속도 +18%. 성채 주포는 진격하는 동안에만 충전되는 대신 1.25배 빨리 찹니다.',
       modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.5, filter: { unitIds: ['lgn_rockCitadel'] } }, { stat: 'unitCost', op: 'mul', value: -0.15, filter: { unitIds: ['lgn_rockCitadel'] } }] },
     { id: 'lg_docVanguard', name: '전진 거점', unlockLevel: 15,
       description: '철벽 진형 대신: 바위성채가 기지에서 400 넘게 나가 있으면, 새로 나온 병력이 기지가 아니라 성채 곁에 내려서고, 집결지가 있으면 그리로 갑니다(기지 둘레 350에 적이 있으면 기지에서 나옵니다). 그만큼 기지 곁에 남는 병력은 줄어듭니다.',
@@ -166,7 +166,7 @@ const commander: CommanderDef = {
     {
       id: 'lgn_titanOverdrive',
       name: '거대 병기 과출력',
-      description: '모든 중장갑 아군(바위성채·철갑 포격차 등)의 공격력을 30%, 공격 속도를 25% 높입니다. 12초 지속.',
+      description: '모든 중장갑 아군(바위성채·철갑 포격차 등)의 공격력을 30%, 공격 속도를 33% 높입니다. 12초 지속.',
       cooldown: 100,
       etherCost: 45,
       unlockLevel: 4,

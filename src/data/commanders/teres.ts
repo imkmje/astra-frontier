@@ -255,7 +255,7 @@ const commander: CommanderDef = {
       { type: 'skillTweak', skillId: 'tr_scatter', effectScale: 1.25, label: '뼈 산탄 피해 +25%' },
     ] },
     { level: 9, perks: [
-      { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.08, filter: ME }, label: '테레스 공격 속도 +8%' },
+      { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.08, filter: ME }, label: '테레스 공격 속도 +9%' },
       { type: 'skillTweak', skillId: 'tr_tremor', cooldownMul: 0.8, label: '땅울림 경보 재사용 -20%' },
     ] },
     { level: 10, perks: [

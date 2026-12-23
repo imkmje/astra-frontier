@@ -31,7 +31,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'v07_orbitalAssault',
     name: '강하 돌입',
-    description: '강하 부대는 투입 후 8초 동안 공격 속도가 25% 빨라지고 이동 속도가 30% 증가합니다.',
+    description: '강하 부대는 투입 후 8초 동안 공격 속도가 33% 빨라지고 이동 속도가 30% 증가합니다.',
     modifiers: [
       { stat: 'attackCooldown', op: 'mul', value: -0.25, filter: { tagsAny: ['dropTroop'] }, durationAfterSpawn: 8 },
       { stat: 'moveSpeed', op: 'mul', value: 0.3, filter: { tagsAny: ['dropTroop'] }, durationAfterSpawn: 8 },
@@ -43,7 +43,7 @@ const commander: CommanderDef = {
       description: '강하 돌입 대신: 드랍포드 병종(충격 소총병·궤도 저격수·중장 강하병)이 체력 30% 아래로 떨어질 만큼 맞으면 쓰러지지 않고 궤도로 끌어올려집니다. 10초 뒤 신호기(없으면 기지 앞)에 체력을 다 채워 다시 떨어집니다. 한 병사는 50초에 한 번만.',
       modifiers: [] },
     { id: 'vk_docVeteran', name: '일제 강하 교리', unlockLevel: 10,
-      description: '강하 돌입 대신: 생산한 드랍포드 병종이 하나씩 내리지 않고 궤도에 모입니다. 4기가 모이거나 첫 병력이 14초 기다리면 신호기(없으면 기지 앞)에 한꺼번에 떨어지고, 함께 떨어진 병력은 12초 동안 공격 속도 30%·이동 속도 30% 빨라집니다.',
+      description: '강하 돌입 대신: 생산한 드랍포드 병종이 하나씩 내리지 않고 궤도에 모입니다. 4기가 모이거나 첫 병력이 14초 기다리면 신호기(없으면 기지 앞)에 한꺼번에 떨어지고, 함께 떨어진 병력은 12초 동안 공격 속도 43%·이동 속도 30% 빨라집니다.',
       modifiers: [] },
     { id: 'vk_docSpear', name: '직격 강하 교리', unlockLevel: 15,
       description: '강하 돌입 대신: 신호기를 세워 두면, 생산한 드랍포드가 신호기 둘레(450)에서 적이 가장 많이 모인 곳 위로 떨어집니다(둘레에 적이 없으면 신호기에 내림). 착지할 때 둘레 90에 피해 110을 주고 0.7초 묶습니다(보스는 피해만). 그 대신 거칠게 내린 병력은 최대 체력의 25%를 잃은 채 싸우기 시작합니다.',
@@ -262,7 +262,7 @@ const commander: CommanderDef = {
     {
       level: 10,
       perks: [
-        { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.15, filter: { tagsAny: ['dropTroop'] } }, label: '[극의] 강하 부대 공격 속도 +15%' },
+        { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.15, filter: { tagsAny: ['dropTroop'] } }, label: '[극의] 강하 부대 공격 속도 +18%' },
         { type: 'skillTweak', skillId: 'v07_podRaid', effectScale: 1.5, label: '[극의] 드랍포드 급습 위력 및 병력 +50%' },
         { type: 'skillTweak', skillId: 'v07_orbitalLaser', cooldownMul: 0.75, label: '[극의] 궤도 레이저 사격 재사용 대기시간 -25%' },
       ],

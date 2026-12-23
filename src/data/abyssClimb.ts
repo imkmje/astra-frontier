@@ -53,7 +53,7 @@ export interface AbyssRelic {
 
 const P = { side: 'player' as const };
 export const ABYSS_RELICS: AbyssRelic[] = [
-  { id: 'ar_trigger', name: '가벼운 방아쇠', glyph: '↯', short: '공격 속도 +10%', text: '모든 병력의 공격 간격이 10% 짧아집니다.',
+  { id: 'ar_trigger', name: '가벼운 방아쇠', glyph: '↯', short: '공격 속도 +11%', text: '모든 병력의 공격 간격이 10% 짧아집니다.',
     mods: [{ stat: 'attackCooldown', op: 'mul', value: -0.1, filter: P }] },
   { id: 'ar_edge', name: '벼린 탄두', glyph: '▲', short: '공격력 +10%', text: '모든 병력의 공격력이 10% 오릅니다. 여러 번 고를 수 있습니다.', repeat: true,
     mods: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: P }] },

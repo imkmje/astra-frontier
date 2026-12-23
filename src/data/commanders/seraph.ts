@@ -30,7 +30,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'srp_airSupremacy',
     name: '제공권',
-    description: '공중 아군의 이동 속도가 10%, 공격 속도가 10% 빨라집니다.',
+    description: '공중 아군의 이동 속도가 10%, 공격 속도가 11% 빨라집니다.',
     modifiers: [
       { stat: 'moveSpeed', op: 'mul', value: 0.1, filter: { tagsAny: ['air'] } },
       { stat: 'attackCooldown', op: 'mul', value: -0.1, filter: { tagsAny: ['air'] } },

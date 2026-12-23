@@ -142,7 +142,7 @@ const commander: CommanderDef = {
     {
       id: 'ves_feast',
       name: '포식 광란',
-      description: '지정 구역(180) 안의 내 병력이 8초 동안 흡수 +25%, 공격 속도 +15%.',
+      description: '지정 구역(180) 안의 내 병력이 8초 동안 흡수 +25%, 공격 속도 +18%.',
       cooldown: 45,
       etherCost: 25,
       unlockLevel: 3,

@@ -255,7 +255,7 @@ const commander: CommanderDef = {
       { type: 'skillTweak', skillId: 'ion_mark', effectScale: 1.25, label: '공간 표식 피해 +25%' },
     ] },
     { level: 9, perks: [
-      { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.08, filter: ME }, label: '이온 공격 속도 +8%' },
+      { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.08, filter: ME }, label: '이온 공격 속도 +9%' },
       { type: 'skillTweak', skillId: 'ion_rain', effectScale: 1.2, label: '단면 파편 비 피해 +20%' },
     ] },
     { level: 10, perks: [

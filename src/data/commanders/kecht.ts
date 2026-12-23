@@ -218,7 +218,7 @@ const commander: CommanderDef = {
     ] },
     { level: 8, perks: [
       { type: 'skillTweak', skillId: 'kt_harden', cooldownMul: 0.8, label: '껍질 굳히기 재사용 -20%' },
-      { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.07, filter: { unitIds: ['kt_crab'] } }, label: '껍질 갑각병 공격 속도 +7%' },
+      { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.07, filter: { unitIds: ['kt_crab'] } }, label: '껍질 갑각병 공격 속도 +8%' },
     ] },
     { level: 9, perks: [
       { type: 'modifier', modifier: { stat: 'skillCooldown', op: 'mul', value: -0.1 }, label: '모든 스킬 재사용 -10%' },

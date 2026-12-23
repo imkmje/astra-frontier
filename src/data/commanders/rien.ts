@@ -42,7 +42,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'rie_afterimage',
     name: '잔상',
-    description: '리엔 병력의 공격 속도가 8% 빠릅니다.',
+    description: '리엔 병력의 공격 속도가 9% 빠릅니다.',
     modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.08, filter: MINE }],
   },
   doctrines: [
@@ -147,7 +147,7 @@ const commander: CommanderDef = {
     {
       id: 'rie_resonance',
       name: '공명',
-      description: '모든 아군의 공격 속도가 25% 빨라집니다. 10초 지속.',
+      description: '모든 아군의 공격 속도가 33% 빨라집니다. 10초 지속.',
       cooldown: 85,
       etherCost: 45,
       unlockLevel: 4,

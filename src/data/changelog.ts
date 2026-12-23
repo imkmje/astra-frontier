@@ -21,6 +21,16 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.88.0',
+    date: '2026-12-23',
+    kind: 'minor',
+    title: '공격 속도 숫자를 실제 값으로',
+    changes: [
+      { category: '수정', text: '공격 속도 설명 50여 곳의 숫자를 실제 값에 맞췄습니다. 공격 간격이 20% 줄면 같은 시간에 1.25번 때리므로 공격 속도 +25%가 맞는데, 그동안 +20%로 적힌 곳이 많았습니다. 병력의 세기는 그대로이고 글만 바뀝니다.' },
+      { category: '신규', text: '볼코바의 가로 초상화를 새로 그려 전투 불러오기 화면과 첫 화면에 넣었습니다.' },
+    ],
+  },
+  {
     version: '5.87.0',
     date: '2026-12-23',
     kind: 'minor',

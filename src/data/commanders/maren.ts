@@ -31,7 +31,7 @@ const commander: CommanderDef = {
   mechanic: {
     type: 'tideSpring',
     name: '물보라 샘',
-    description: '충전이 차면 아군 곁(400 안)에 반지름 190의 물보라 샘을 10초 동안 터뜨립니다. 안의 내 병력은 이동 +25%, 공격 속도 +20%. 안의 적은 25% 느려지고, 2.5초마다 물보라가 터져 피해 55를 받고 바깥으로 밀려납니다. 끝나야 다시 충전됩니다.',
+    description: '충전이 차면 아군 곁(400 안)에 반지름 190의 물보라 샘을 10초 동안 터뜨립니다. 안의 내 병력은 이동 +25%, 공격 속도 +25%. 안의 적은 25% 느려지고, 2.5초마다 물보라가 터져 피해 55를 받고 바깥으로 밀려납니다. 끝나야 다시 충전됩니다.',
     radius: 190,
     recharge: 20,
     duration: 10,
@@ -45,7 +45,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'mar_ripple',
     name: '물장구 박자',
-    description: '마렌의 병력이 이동 속도 +12%, 공격 속도 +8%. 신나게 몰아칩니다.',
+    description: '마렌의 병력이 이동 속도 +12%, 공격 속도 +9%. 신나게 몰아칩니다.',
     modifiers: [{ stat: 'moveSpeed', op: 'mul', value: 0.12, filter: MAR }, { stat: 'attackCooldown', op: 'mul', value: -0.08, filter: MAR }],
   },
   doctrines: [
@@ -57,7 +57,7 @@ const commander: CommanderDef = {
       description: '물장구 박자 대신: 물보라가 적을 바깥으로 밀어내지 않고 가운데로 끌어당기며(45), 피해가 40% 큽니다(77). 그 대신 샘 안의 내 병력이 빨라지지 않습니다. 적을 한데 모아 물기둥 포격으로 쓸어 내세요.',
       modifiers: [] },
     { id: 'mar_docDeep', name: '물길 교리', unlockLevel: 15,
-      description: '물장구 박자 대신: 마렌의 병력이 달려간 자리에 물길이 4초 남습니다. 물길 위의 마렌 병력은 이동 속도 +20%, 공격 속도 +12%, 물길에 들어선 적은 25% 느려집니다(하늘을 나는 적 제외). 그 대신 물보라 샘 충전이 절반 속도입니다. 멈추지 말고 휘저으며 싸우세요.',
+      description: '물장구 박자 대신: 마렌의 병력이 달려간 자리에 물길이 4초 남습니다. 물길 위의 마렌 병력은 이동 속도 +20%, 공격 속도 +14%, 물길에 들어선 적은 25% 느려집니다(하늘을 나는 적 제외). 그 대신 물보라 샘 충전이 절반 속도입니다. 멈추지 말고 휘저으며 싸우세요.',
       modifiers: [{ stat: 'mechCharge', op: 'mul', value: -0.5 }] },
   ],
   units: [

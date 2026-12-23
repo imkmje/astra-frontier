@@ -36,7 +36,7 @@ const commander: CommanderDef = {
   passive: {
     id: 'orr_timeSense',
     name: '어긋난 시간',
-    description: '오르의 병력은 공격 속도가 8% 빠릅니다.',
+    description: '오르의 병력은 공격 속도가 9% 빠릅니다.',
     modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.08, filter: ORR }],
   },
   doctrines: [
@@ -143,7 +143,7 @@ const commander: CommanderDef = {
     {
       id: 'orr_haste',
       name: '시간 가속',
-      description: '모든 내 병력의 시간이 빨라집니다: 공격 속도 +30%, 이동 속도 +20%. 8초 지속.',
+      description: '모든 내 병력의 시간이 빨라집니다: 공격 속도 +43%, 이동 속도 +20%. 8초 지속.',
       cooldown: 80,
       etherCost: 45,
       unlockLevel: 4,
