@@ -531,9 +531,19 @@ export const HOMES: Record<string, Home> = {
   },
   /* 아우레아 */
   aur_hero: {
+    // 고리가 머리 위로 떠올라 크게 눕고, 몸이 그 고리를 지나 오르며 지나간 만큼 빛이 된다 (고리와 몸이 사라지는 것은 aurea.ts 의 gate)
     act: aureaHome,
-    body: (t) => ({ melt: S(4.5, 5, t) }),
-    build: () => () => {},
+    body: (t) => ({ melt: S(4.85, 5, t) }),
+    build: (g) => {
+      // 발밑의 저울 눈금: 네 방향의 긴 눈금과 잔눈금, 두 겹의 테
+      const dial = kid(g), pool = mesh(g, pond(0.62), fading(light(0x5aa8ff, 0.4)), [0, Y, 0]); mesh(dial, flat(0.5, 0.488, 64), light(0xe8b45a, 0.85, 1.6), [0, Y * 1.5, 0]); mesh(dial, flat(0.38, 0.374, 64), light(0x7ab8ff, 0.7, 1.6), [0, Y * 1.5, 0]);
+      for (let i = 0; i < 32; i++) { const L = i % 8 === 0 ? 0.11 : i % 4 === 0 ? 0.065 : 0.03; mesh(dial, new THREE.PlaneGeometry(i % 8 === 0 ? 0.013 : 0.007, L).rotateX(-PI / 2).translate(0, Y * 1.5, -0.5 - L / 2), light(0xe8b45a, 0.85, 1.6), [0, 0, 0], [0, i / 32 * PI * 2, 0]); }
+      const col = mesh(g, beam(0.24, 0.26, 2.2), beamMat(0x4f9cff, 0.3)), core = mesh(g, beam(0.07, 0.1, 2.6), beamMat(0xbfe0ff, 0.3)), motes = Array.from({ length: 26 }, (_, i) => mesh(g, ball(0.006 + 0.006 * rnd(i), undefined, undefined, 6), light(i % 3 ? 0x9fd0ff : 0xffd68a, 0.95, 2)));
+      return (t, B) => { const on = S(0.3, 1.4, t), out = 1 - S(4.95, 5.6, t), y = 1.18 - 0.72 * S(1.9, 4.75, t), up = S(1.7, 2.6, t);
+        size(dial, on * out); dial.rotation.y = 0.35 * S(0.3, 4.6, t); size(pool, on * out * (1 + 0.25 * up)); size(col, up * out * (0.8 + 0.5 * bellAt(4.75, 0.16, t)), 1); size(core, up * out * (1 + 1.2 * bellAt(4.8, 0.14, t)), 1); col.position.y = core.position.y = y * 0.98;
+        motes.forEach((o, i) => { const u = fr(t * (0.32 + 0.2 * rnd(i + 7)) + rnd(i)), a = rnd(i + 3) * 6.28 + u * 1.6, r = 0.05 + 0.2 * rnd(i + 11); o.position.set(Math.cos(a) * r, y + u * 1.1, Math.sin(a) * r); size(o, up * out * Math.sin(u * PI)); });
+        if (B.hit(4.8)) for (let i = 0; i < 6; i++) B.puff('spark', [0, 0.5, 0], 0.5); };
+    },
   },
   /* 보레아 */
   bor_hero: {
