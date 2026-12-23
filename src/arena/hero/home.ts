@@ -30,6 +30,8 @@ import { gritHome, scrapGiant, scrapHeap } from './grit';
 import { linneaHome, sanctum } from './linnea';
 import { bigMagnet, magnaHome, scrapChunk } from './magna';
 import { geyser, marenHome, whirlpool } from './maren';
+import { asterHome } from './aster';
+import { rienHome } from './rien';
 import { bulkhead, martaHome } from './marta';
 import { volkovaHome } from './volkova';
 import { phaseGate, veilHome } from './veil';
@@ -688,6 +690,18 @@ export const HOMES: Record<string, Home> = {
     build: (g) => { // 하늘에서 거대 자석이 사슬에 매달려 내려와 그를 가운데 두고 선다. 고철이 끌려오고, 자석이 다시 올라갈 때 함께 끌려 올라간다
       const B0 = bigMagnet(0xffcf5a, 0.6), C = Array.from({ length: 4 }, (_, i) => { const c = scrapChunk(0xffcf5a, 0.4, i + 1), a = i * 1.57 + 0.8; c.root.position.set(Math.sin(a) * 1.05, 0, Math.cos(a) * 1.05); g.add(c.root); return c; }); B0.root.position.y = Y; g.add(B0.root); g.addEventListener('removed', () => { for (const c of [B0, ...C]) c.dispose(); });
       return (t, B) => { const q = S(2.0, 3.0, t); B0.update(t, Math.min(1, Math.max(0, (t - 0.9) / 0.9)), q, 0, S(3.95, 4.9, t)); C.forEach((c, i) => c.update(t, Math.min(1, Math.max(0, (t - 1.9 - i * 0.18) / 0.55)), S(3.8 + i * 0.1, 4.6 + i * 0.1, t))); if (B.hit(1.62)) for (let i = 0; i < 6; i++) B.puff('smoke', [Math.cos(i * 1.05) * 0.6, 0.06, Math.sin(i * 1.05) * 0.4], 0.7); for (let i = 0; i < 4; i++) if (B.hit(2.34 + i * 0.18)) B.puff('spark', [Math.sin(i * 1.57 + 0.8) * 1.05, 0.08, Math.cos(i * 1.57 + 0.8) * 1.05], 0.6); }; },
+  },
+  /* 아스테르 */
+  aast_hero: {
+    act: asterHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    build: (g) => { const pool = mesh(g, pond(0.8, 0.1), fading(light(0xff7b54, 0.45, 1.5)), [0, Y, 0]); return (t) => size(pool, S(0.5, 1.6, t) * (1 - S(4.4, 4.95, t))); },
+  },
+  /* 리엔 */
+  arie_hero: {
+    act: rienHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    build: (g) => { const pool = mesh(g, pond(0.8, 0.1), fading(light(0xb9a6ff, 0.45, 1.5)), [0, Y, 0]); return (t) => size(pool, S(0.5, 1.6, t) * (1 - S(4.4, 4.95, t))); },
   },
 };
 
