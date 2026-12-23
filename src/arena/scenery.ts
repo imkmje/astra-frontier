@@ -12,7 +12,7 @@ const BLUE = 0x6cc8ff, RED = 0xff6a34;
 const LOOK: Record<MapId, { road: number; cover: string; ruin: number; gate: number }> = {
   horizon: { road: 0xd8b498, cover: 'vec3(1.05, 0.66, 0.46)', ruin: 0xd0a88c, gate: 0xc8a890 },
   sylvan: { road: 0x8f9684, cover: 'vec3(0.4, 0.62, 0.3)', ruin: 0x7f9468, gate: 0x86986e },
-  glacia: { road: 0xaec6e0, cover: 'vec3(1.6, 1.85, 2.15)', ruin: 0xa8cdec, gate: 0xa4c8ec },
+  glacia: { road: 0xb4bec8, cover: 'vec3(1.7, 1.85, 2)', ruin: 0xb8d0e0, gate: 0xb4cce0 },
 };
 
 export class Scenery {
@@ -153,7 +153,7 @@ export class Scenery {
       if (x1 > 1800 && x0 < MAP_W - 1800) continue; // 별문 자리
       for (let x = x0 + 45; x < x1 - 30; x += 62) plant(x + (this.rnd() - 0.5) * 24, cy + (this.rnd() - 0.5) * 34, 1.6 + this.rnd() * 1.1);
     }
-    for (let i = 0; i < 46; i++) { const top = i % 3 !== 0; plant(120 + (i / 46) * (MAP_W - 240) + (this.rnd() - 0.5) * 70, top ? 24 - this.rnd() * 90 : MAP_H + 30 + this.rnd() * 60, 1.2 + this.rnd()); }
+    for (let i = 0; i < 92; i++) { const top = i % 3 !== 0; plant(120 + (i / 92) * (MAP_W - 240) + (this.rnd() - 0.5) * 70, top ? 24 - this.rnd() * 90 : MAP_H + 30 + this.rnd() * 60, 1.2 + this.rnd()); }
     const leaf = leafMat(0x0c2012), bark = new THREE.MeshStandardMaterial({ color: 0x4a3a2a, roughness: 1 }); this.junk.push(leaf, bark);
     at.forEach((l, i) => { if (!l.length) return; const t = treeGeo(i + 3), a = instanced(t.trunk, bark, l), b = placeLeaves(t.crown, leaf, l, [0x28563a, 0x34683a, 0x1e4a3a, 0x4a6c2c], i + 5); this.add(a); this.add(b); this.junk.push(t.trunk, t.crown); });
   }
@@ -198,7 +198,7 @@ export class Scenery {
     const leaf = leafMat(0x24424a), bark = new THREE.MeshStandardMaterial({ color: 0x3a342e, roughness: 1 }); this.junk.push(leaf, bark);
     for (const k of [0, 1]) { const l = pine.filter((_, i) => i % 2 === k), t = pineGeo(k); this.add(instanced(t.trunk, bark, l)); this.add(placeLeaves(t.crown, leaf, l, [0xb4c8d4, 0xd0dee8, 0x86a4b0], k + 5)); this.junk.push(t.trunk, t.crown); }
     // 못: 가장자리가 들쭉날쭉한 푸른 얼음판. 금이 희게 번져 있고 그 위로 걸어 다닌다
-    const m = new THREE.MeshStandardMaterial({ color: 0x3f86b8, roughness: 0.16, metalness: 0.1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); this.junk.push(m);
+    const m = new THREE.MeshStandardMaterial({ color: 0x3e8a94, roughness: 0.16, metalness: 0.1, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); this.junk.push(m);
     m.onBeforeCompile = (sh) => {
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float rim; varying float vRim; varying vec2 vXZ;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRim = rim; vXZ = position.xz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
@@ -206,7 +206,7 @@ export class Scenery {
         float crack(vec2 p) { vec2 n = floor(p), f = fract(p); float a = 9.0, b = 9.0; for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) { vec2 g = vec2(float(i), float(j)), o = h2(n + g); float d = length(g + o - f); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return b - a; }`)
         .replace('#include <map_fragment>', `#include <map_fragment>
         float cr = smoothstep(0.05, 0.0, crack(vXZ * 0.16)) + 0.5 * smoothstep(0.04, 0.0, crack(vXZ * 0.45 + 7.0));
-        diffuseColor.rgb = mix(mix(diffuseColor.rgb * 0.7, vec3(0.5, 0.78, 0.94), smoothstep(0.45, 1.0, vRim)), vec3(0.88, 0.96, 1.0), min(1.0, cr * 0.75)); diffuseColor.a = 0.92 * smoothstep(1.0, 0.86, vRim);`);
+        diffuseColor.rgb = mix(mix(diffuseColor.rgb * 0.7, vec3(0.62, 0.82, 0.86), smoothstep(0.45, 1.0, vRim)), vec3(0.88, 0.96, 1.0), min(1.0, cr * 0.75)); diffuseColor.a = 0.92 * smoothstep(1.0, 0.86, vRim);`);
     };
     for (const [px, py, rx, ry] of [[MAP_W / 2, 1330, 210, 105], [1290, 1420, 150, 62], [MAP_W - 1290, 1420, 150, 62], [880, 700, 130, 52], [MAP_W - 880, 700, 130, 52], [880, 1300, 130, 52], [MAP_W - 880, 1300, 130, 52]]) {
       const pos: number[] = [], rim: number[] = [], idx: number[] = [], R = 7, N = 48, ph = this.rnd() * 9;
