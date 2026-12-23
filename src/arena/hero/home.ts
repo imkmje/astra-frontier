@@ -8,6 +8,9 @@ import { ball, blade, chunk, ring, soft, spike, sweep, turn } from './bits';
 import { leafGeo } from './garden';
 import { locoHome } from './loco';
 import { noxHome } from './nox';
+import { kechtHome } from './kecht';
+import { standingHusk } from './husk';
+import { vesHome } from './vespa';
 
 type P3 = [number, number, number];
 export const HOME_SEC = 5; const TAIL = 0.9;
@@ -278,6 +281,28 @@ export const HOMES: Record<string, Home> = {
         if (t > 2.3 && t < 4.6 && B.tick(5)) { const a = rnd(t * 7) * 6.3; B.puff('smoke', [Math.cos(a) * 0.7, 0.04, Math.sin(a) * 0.7], 0.3); } if (B.hit(5)) for (let i = 0; i < 6; i++) B.puff('spark', [0, 0.56, 0], 0.5); };
     },
   },
+  /* 베스파: 발밑에서 분홍 신경 줄기와 포자가 올라와 고치로 감싸고, 닫힌 고치가 풀리며 유충 빛들이 위로 흩어진다 */
+  ves_hero: {
+    act: vesHome,
+    body: (t) => ({ up: 0.03 * S(2, 3.6, t), melt: S(4.0, 4.5, t), flash: 0.4 * S(3.6, 4.2, t) }),
+    build: (g) => {
+      const pool = mesh(g, pond(0.85, 0.45), fading(veil(0x3a0c24, 0.8)), [0, Y, 0]), glow = mesh(g, pond(0.8), fading(light(0xff4fa5, 0.55, 1.5)), [0, Y * 1.5, 0]), roots = mesh(g, cracks(13, 0.95, 21, 0.02), light(0xff5fb0, 0.9, 1.9), [0, Y * 2, 0]);
+      // 줄기: 땅 둘레에서 솟아 몸을 감아 돌며 머리 위에서 모인다
+      const R = (u: number) => 0.4 * Math.sin(Math.min(1, 0.2 + u * 0.8) * PI) ** 0.62 + 0.02, wine = solid(0x7a2342, 0.55, 0, { emissive: 0xff3d92, emissiveIntensity: 0.22 }), hot = light(0xff6fb8, 0.95, 2.2);
+      const stems = Array.from({ length: 14 }, (_, i) => { const thin = i % 2 === 1, dir = i % 4 < 2 ? 1 : -1, pts = Array.from({ length: 26 }, (_, k) => { const u = k / 25, a = i / 14 * PI * 2 + dir * u * (1.5 + 0.7 * rnd(i)) + 0.12 * Math.sin(u * 11 + i), r = R(u) * (thin ? 1.02 : 1); return new THREE.Vector3(Math.cos(a) * r, u * 1.2, Math.sin(a) * r); }), geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 60, thin ? 0.006 : 0.013, 6); return { m: mesh(g, geo, thin ? hot : wine), n: geo.index!.count, late: 0.12 * rnd(i + 5) }; });
+      // 고치의 막: 줄기를 따라 아래에서 위로 차오른다
+      const skinG = turn(Array.from({ length: 25 }, (_, i): [number, number] => [R(i / 24) * 0.97, i / 24 * 1.2]), 40, 3), n = skinG.index ? skinG.index.count : skinG.attributes.position.count, film = mesh(g, skinG, veil(0xa03262, 0.62)), inner = mesh(g, skinG.clone().scale(0.94, 0.99, 0.94), light(0xff4fa0, 0.22, 1.3)); void n;
+      const larva = ball(0.011, 0.011, 0.026, 8), lights = Array.from({ length: 54 }, (_, i) => mesh(g, larva, light(i % 3 ? 0xff7fbe : 0xffd2e4, 0.95, 2.4))), motes = Array.from({ length: 26 }, (_, i) => mesh(g, ball(0.009 + 0.008 * rnd(i), undefined, undefined, 6), light(0xff86c4, 0.75, 1.8)));
+      const at = (i: number, e: number, o: THREE.Vector3) => { const a = i * 2.399963 + e * (1.6 + rnd(i)) * (i % 2 ? 1 : -1), y0 = 0.08 + 1.05 * rnd(i + 3), r = R(y0 / 1.2) * (1 - 0.25 * e) + (0.25 + 0.5 * rnd(i + 11)) * e * e + 0.05 * Math.sin(e * 9 + i); return o.set(Math.cos(a) * r, y0 + (1.1 + 1.3 * rnd(i + 7)) * e ** 1.5, Math.sin(a) * r); }, q = new THREE.Vector3();
+      return (t, B) => { const out = 1 - S(5, 5.6, t), rise = S(0.4, 3.0, t), fill = S(1.5, 3.5, t), burst = S(4.3, 5.0, t), beat = 1 + 0.02 * Math.sin(t * 8) * S(3, 3.6, t) - 0.08 * S(3.7, 4.2, t);
+        size(pool, S(0.1, 1.2, t) * out); size(glow, S(0.2, 1.4, t) * out * (1 + 0.04 * Math.sin(t * 5))); size(roots, S(0.1, 1.0, t) * out);
+        for (const s of stems) { s.m.geometry.setDrawRange(0, Math.floor(s.n * Math.min(1, Math.max(0, rise * 1.13 - s.late)) / 3) * 3); size(s.m, beat * (1 - burst) + 0.0001, 1 - 0.75 * burst); }
+        for (const f of [film, inner]) { size(f, beat * (1 - 0.6 * burst), Math.max(0.001, fill) * (1 - 0.35 * burst)); f.visible = fill > 0.01 && burst < 0.99; } (film.material as THREE.MeshBasicMaterial).opacity = (0.3 + 0.55 * S(2.8, 4.0, t)) * (1 - burst); (inner.material as THREE.MeshBasicMaterial).opacity = (0.16 + 0.3 * S(3, 4.1, t)) * (1 - burst);
+        lights.forEach((m, i) => { const e = Math.min(1, Math.max(0, (t - 4.15 - 0.35 * rnd(i + 2)) / 1.25)), k = S(3.3, 4.0, t) * (1 - S(0.6, 1, e)); at(i, e, m.position); at(i, Math.min(1.1, e + 0.04), q); if (e > 0) m.lookAt(q.applyMatrix4(g.matrixWorld)); size(m, k * (1 + 0.25 * Math.sin(t * 13 + i)), k, k * (1 + 1.6 * Math.min(1, e * 4))); });
+        motes.forEach((m, i) => { const e = fr(t * (0.22 + 0.16 * rnd(i)) + rnd(i + 9)), a = i * 2.4 + t * 0.5, r = 0.3 + 0.45 * rnd(i + 4); m.position.set(Math.cos(a) * r, 0.03 + 1.25 * e, Math.sin(a) * r); size(m, S(0.5, 1.6, t) * Math.sin(e * PI) * out); });
+        if (B.hit(0.5)) for (let i = 0; i < 4; i++) B.puff('smoke', [rnd(i) - 0.5, 0.04, rnd(i + 4) - 0.5], 0.3); if (t > 4.2 && t < 5.2 && B.tick(14)) B.puff('spark', [(rnd(t * 9) - 0.5) * 0.5, 0.3 + rnd(t * 5) * 0.9, (rnd(t * 7) - 0.5) * 0.5], 0.4); };
+    },
+  },
   /* 루엔: 무릎을 꿇고 땅에 손을 얹으면 덩굴이 몸을 감아 오르고, 큰 꽃잎이 그를 감싸 봉오리로 닫힌 뒤 꽃가루를 남기고 땅으로 든다 */
   ru_hero: {
     act: hold([[0, 'idle', 0], [0.9, 'kneel', 0.5], [4.2, 'kneel', 0.62]], { point: () => [1, 1.5, 0] }),
@@ -294,6 +319,18 @@ export const HOMES: Record<string, Home> = {
         petals.forEach(({ o, in2 }, i) => { const k = in2 ? S(0.15, 1, shut) : shut; o.rotation.x = -(0.12 + (in2 ? 1.32 : 1.4) * k) + 0.03 * Math.sin(t * 2.3 + i) * (1 - k); }); size(bud, 0.84 * born * sink * (1 + 0.03 * Math.sin(t * 5) * shut), 0.84 * born * sink * sink);
         if (B.hit(0.9)) for (let i = 0; i < 4; i++) B.puff('smoke', [0.2 + rnd(i) * 0.2, 0.04, 0.25 + rnd(i + 3) * 0.2], 0.35);
         if (t > 2.6 && t < 5 && B.tick(t > 4.4 ? 22 : 7)) { const a = rnd(t * 7) * 6.3, r = 0.2 + 0.5 * rnd(t * 3); B.puff('spark', [Math.cos(a) * r, 0.2 + rnd(t * 11) * (t > 4.4 ? 0.5 : 1.1), Math.sin(a) * r], 0.4); } };
+    },
+  },
+  /* 케흐트: 등줄기로 금이 가고 연둣빛이 샌다. 새 몸은 발밑 땅 틈으로 빠져나가고, 선 채 남은 빈 허물이 위에서부터 바스러진다 */
+  kt_hero: {
+    turn: 2.2,
+    act: kechtHome,
+    body: (t) => ({ up: -1.15 * S(2.75, 3.75, t), melt: S(3.6, 3.8, t), size: 1 - 0.06 * S(2.4, 2.8, t) }),
+    build: (g) => {
+      const husk = standingHusk(), rift = mesh(g, cracks(9, 0.62, 13, 0.07), new THREE.MeshBasicMaterial({ color: 0x0c0a06, side: THREE.DoubleSide }), [0, Y * 1.6, 0]), vein = mesh(g, cracks(9, 0.66, 13, 0.03), light(0x74f02a, 0.95, 2), [0, Y * 2, 0]), pool = mesh(g, pond(0.6), fading(light(0x5fd020, 0.45)), [0, Y, 0]); g.add(husk.root);
+      return (t, B) => { const on = S(2.45, 2.8, t), fall = S(4.0, 5.35, t), out = 1 - S(5.1, 5.7, t), gap = S(1.6, 2.9, t) * (1 - S(3.8, 4.5, t));
+        size(husk.root, on * (1.0 + 0.02 * Math.sin(t * 3)), 0.5 * on + 0.5 * S(2.45, 2.7, t)); husk.set(t, 0.75 - 0.35 * S(3, 3.8, t), fall, 1.8 - 1.5 * S(3, 3.9, t)); husk.root.visible = on > 0.01 && t < 5.6; size(rift, gap); size(vein, gap * out); size(pool, S(0.8, 2.6, t) * (1 - S(3.4, 4.2, t)));
+        for (const at of [1.7, 2.4]) if (B.hit(at)) for (let i = 0; i < 3; i++) B.puff('smoke', [rnd(i) * 0.4 - 0.2, 0.05, rnd(i + 3) * 0.4 - 0.2], 0.35); if (t > 2.8 && t < 3.7 && B.tick(9)) B.puff('smoke', [(rnd(t * 7) - 0.5) * 0.6, 0.04, (rnd(t * 5) - 0.5) * 0.6], 0.4); if (t > 4.2 && t < 5.2 && B.tick(12)) B.puff('smoke', [(rnd(t * 9) - 0.5) * 0.5, 0.1 + 0.5 * rnd(t * 3), (rnd(t * 11) - 0.5) * 0.4], 0.35); };
     },
   },
 };

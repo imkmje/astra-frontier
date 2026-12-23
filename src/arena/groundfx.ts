@@ -94,7 +94,7 @@ function sunTex(rays: boolean): THREE.DataTexture {
 const TONE = { gold: 0xffb347, red: 0xff3a22, night: 0x0b0722, star: 0xb8a8ff, mist: 0x4a3a9a, amber: 0xffb52e, bed: 0x756a5c, flow: 0xffc070 } as const;
 
 /** 우리 눈에 드는 자리인가: 우리 것은 늘, 적의 것은 우리 편 누군가의 시야가 자리에 닿을 때만 (안개 속 적의 위치를 알려 주지 않게) */
-export function inView(a: ArenaState, f: Field): boolean {
+export function inView(a: ArenaState, f: Pick<Field, 'side' | 'pos' | 'to' | 'r'>): boolean {
   if (f.side === 'player') return true;
   const dx = f.to ? f.to.x - f.pos.x : 0, dy = f.to ? f.to.y - f.pos.y : 0, l2 = dx * dx + dy * dy;
   for (const u of living(a, 'player')) {

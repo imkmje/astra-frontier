@@ -1,10 +1,10 @@
 /**
  * 아레나 영웅.
  * 원작의 영웅형 사령관 아홉과, 0.10.0 부터 지휘형 사령관(유닛이 없던 이들은 몸을 새로 만들었다: born).
- * 로코·녹스·루엔의 선로·어둠·정원 규칙은 ground.ts 에 있다.
+ * 로코·녹스·루엔의 선로·어둠·정원 규칙은 ground.ts 에, 베스파·케흐트의 유충·빼앗은 병사·허물·독 가루 규칙은 brood.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -309,6 +309,28 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'vinenet', use: 'hold', icon: 'ru_vineNet', name: '덩굴 그물', desc: '고른 자리에서 덩굴이 솟아 적을 1초 동안 묶습니다.', aim: 'point', range: 320, size: 120, cd: 13, dmg: 90 },
       { id: 'compost', use: 'aid', icon: 'ru_compost', name: '거름 주기', desc: '고른 자리의 우리 영웅을 고치고, 그 안의 내 식물을 곧바로 한 단계 키웁니다. 나무는 5초 더 삽니다.', aim: 'point', range: 300, size: 150, cd: 11, dmg: 0 },
       { id: 'season', use: 'call', icon: 'ult_ruen', name: '한철', desc: '내 식물이 모두 곧바로 나무가 되고, 8초 동안 루엔 둘레에 꽃가루 폭풍이 붑니다. 안에 든 적은 25% 느려지고 피해를 10% 더 받으며, 우리 영웅은 초마다 최대 체력의 1%씩 낫습니다.', aim: 'self', range: 420, size: 420, cd: 78, dmg: 0 },
+    ],
+  },
+  vespa: {
+    key: 'vespa', unitId: 'ves_hero', born: { style: 'tracer', speed: 760, trail: 16 }, name: '베스파', role: '기생 군락의 여왕', cls: 'hunter', color: '#ff6fb5',
+    blurb: '붙어서 빨아먹으며 버팁니다. 포식 광란으로 우리 편에게도 흡혈을 나눠 주고, 적 병사를 빼앗아 제 편으로 삼습니다. 「기생 흡수」: 준 피해의 12%만큼 체력을 되찾습니다. 유충이 준 피해는 치지 않습니다.',
+    melee: false, hp: 920, hpUp: 96, atk: 62, atkUp: 5.8, armor: 26, armorUp: 3.3, speed: 130, range: 175, atkCd: 0.85, lifesteal: 0.12, splash: 0, body: 10,
+    skills: [
+      { id: 'spore', icon: 'ves_sporeBurst', name: '산란 포자', desc: '고른 자리에 포자가 터지고, 4초 동안 포자 구름이 남아 안에 선 적을 계속 다치게 합니다.', aim: 'point', range: 320, size: 110, cd: 9, dmg: 50 },
+      { id: 'feast', use: 'buff', icon: 'ves_feast', name: '포식 광란', desc: '5초 동안 자신과 곁의 우리 영웅이 준 피해의 12%를 더 되찾고, 공격이 15% 빨라집니다.', aim: 'self', range: 300, size: 300, cd: 15, dmg: 0 },
+      { id: 'brood', icon: 'ves_broodRain', name: '유충 투하', desc: '고른 자리에 알주머니가 떨어져 터지고, 기생 유충 3마리가 7초 동안 싸웁니다.', aim: 'point', range: 300, size: 100, cd: 16, dmg: 70 },
+      { id: 'takeover', use: 'mass', icon: 'ves_deputySpore', name: '군락 점령', desc: '고른 자리의 적 병사 가운데 단단한 것부터 3기가 12초 동안 우리 편이 됩니다. 그 자리의 적 영웅은 피해를 받고 1초 동안 묶입니다. 괴수와 건물은 빼앗지 못합니다.', aim: 'point', range: 380, size: 190, cd: 78, dmg: 190 },
+    ],
+  },
+  kecht: {
+    key: 'kecht', unitId: 'kt_hero', born: { style: 'tracer', speed: 0 }, name: '케흐트', role: '허물 벗는 자', cls: 'bulwark', color: '#c9893f',
+    blurb: '빈 허물을 세워 대신 맞게 합니다. 적 병사와 괴수는 허물을 먼저 치고, 깨진 허물은 독 가루를 뿜습니다. 「새 살」: 초마다 최대 체력의 0.4%씩 스스로 낫습니다.',
+    melee: true, hp: 1400, hpUp: 150, atk: 72, atkUp: 6.6, armor: 43, armorUp: 4.6, speed: 119, range: 72, atkCd: 1.1, lifesteal: 0, splash: 0, body: 11,
+    skills: [
+      { id: 'wall', use: 'plant', icon: 'kt_wall', name: '허물 벽', desc: '고른 자리에 허물 셋을 나란히 세웁니다. 6초 동안 서 있고, 깨지면 4초 동안 독 가루를 뿜습니다. 허물은 6개까지 둘 수 있습니다.', aim: 'point', range: 300, size: 110, cd: 11, dmg: 0 },
+      { id: 'shed', use: 'aid', icon: 'mech_kecht', name: '탈피', desc: '낡은 껍질을 벗어 그 자리에 허물을 남기고 4초 동안 25% 빨라집니다. 체력이 절반 아래면 최대 체력의 18%를 되찾습니다.', aim: 'self', range: 0, size: 60, cd: 12, dmg: 0 },
+      { id: 'venom', use: 'close', icon: 'kt_venom', name: '독 껍질', desc: '서 있는 내 허물이 모두 터져 4초 동안 독 가루를 뿜습니다. 허물이 없으면 망토 한 조각을 떼어 제자리에서 터뜨립니다. 독 가루는 겹쳐도 한 겹만 듭니다.', aim: 'self', range: 110, size: 110, cd: 9, dmg: 30, hits: 8 },
+      { id: 'molt', use: 'call', icon: 'ult_kecht', name: '대탈피', desc: '자신과 곁의 우리 영웅이 최대 체력의 18%를 되찾고 4초 동안 25% 빨라집니다. 앞쪽에 허물 다섯이 솟고, 10초 동안 독 가루가 2배로 아픕니다.', aim: 'self', range: 380, size: 380, cd: 72, dmg: 0 },
     ],
   },
 };

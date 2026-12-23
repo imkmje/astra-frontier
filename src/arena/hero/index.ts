@@ -26,6 +26,8 @@ import { orr, orrMoves } from './orr';
 import { loco, locoMoves, locoShape } from './loco';
 import { ruen, ruenMoves } from './ruen';
 import { nox, noxMoves } from './nox';
+import { vespa, vespaMoves } from './vespa';
+import { kecht, kechtMoves } from './kecht';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
 import { velo, veloMoves, type Mats } from './velo';
@@ -85,11 +87,19 @@ export const DESIGNS: Record<string, Design> = {
     hands: { r: 0.02, l: 'rest' }, stand: { calm: 'idle', breath: 1.1 } },
   lc_hero: { frame: { bones: { upperarm: [1, 1.14], lowerarm: [1.02, 1.16], hand: [1.06, 1.06], thigh: [0.94, 1.12], calf: [0.94, 1.12], neck_01: [0.85, 1.08], spine_02: [1, 1.08], spine_03: [1, 1.1] } }, build: loco, moves: locoMoves, tall: 10.6,
     shape: locoShape, habit: { hunch: 0.08, spread: 0.1, arms: 0.1 }, hands: { r: 0.02 } },
+  // 베스파: 기생 군락의 여왕. 마르고 곧은 몸. 싸울 때는 기생체가 감긴 오른 팔뚝을 앞으로 든다
+  ves_hero: { frame: { sex: 'f', bones: { thigh: [1.08, 0.97], calf: [1.1, 0.95], upperarm: [1.03, 0.97], lowerarm: [1.04, 0.95], neck_01: [1.08, 0.95] } }, build: vespa, moves: vespaMoves, tall: 9.8,
+    shape: { clavicle: [1, 0.97], neck_01: [1.06, 0.95], pelvis: [1, 0.96], spine_01: [1.03, 0.88], spine_02: [1.03, 0.92], spine_03: [1.02, 0.98], thigh: [1.08, 0.95], calf: [1.12, 0.94], Head: [1, 0.88] }, habit: { hunch: -0.05, arms: 0.05, spread: -0.07 },
+    hands: { r: 'claw', l: 'rest' }, stand: { calm: 'idle', ready: { upperarm_r: [-0.35, 0, -0.08], lowerarm_r: [-0.95, 0, 0.1], lowerarm_l: [-0.25, 0, 0] } } },
   // 녹스: 태양족의 그늘지기. 키가 크고 마른 몸에 곧은 등. 싸울 때는 왼 손바닥을 내밀어 검은 해를 얹는다
   nox_hero: { frame: { bones: { upperarm: [1.04, 0.96], lowerarm: [1.06, 0.94], thigh: [1.08, 0.96], calf: [1.1, 0.96], neck_01: [1.2, 0.86] } }, build: nox, moves: noxMoves, tall: 11.6,
     shape: { clavicle: [1.08, 1], neck_01: [1.22, 0.92], pelvis: [1, 0.94], spine_01: [1.06, 0.84], spine_02: [1.06, 0.9], spine_03: [1.04, 1.04], upperarm: [1.06, 0.94], lowerarm: [1.1, 0.92], thigh: [1.2, 0.92], calf: [1.24, 0.9], Head: [1, 0.86] }, habit: { hunch: -0.06, arms: 0.04 },
     hands: { r: 'open', l: 'rest' },
     stand: { calm: 'idle' } },
+  // 케흐트: 허물 벗는 자. 어깨가 넓고 구부정하며, 껍질이 덧자란 팔뚝이 굵고 길다. 싸울 때는 두 팔을 몸 앞에 반쯤 든다
+  kt_hero: { frame: { bones: { clavicle: [1.08, 1.05], upperarm: [1.04, 1.08], lowerarm: [1.06, 1.16], hand: [1.1, 1.1], thigh: [1.02, 1.02], calf: [1.04, 1], spine_03: [1, 1.06] }, hand: 'open' }, build: kecht, moves: kechtMoves, tall: 12.4,
+    shape: { clavicle: [1.16, 1.08], neck_01: [1.2, 1.02], pelvis: [1, 0.98], spine_01: [1.02, 0.92], spine_02: [1.03, 1], spine_03: [1.04, 1.14, 1.1], upperarm: [1.1, 1.06], lowerarm: [1.18, 1.16], hand: [1.18, 1.2], thigh: [1.1, 0.98], calf: [1.13, 0.97], Head: [1, 1.02] }, habit: { hunch: 0.24, arms: 0.13, spread: 0.08 },
+    hands: { r: 'rest', l: 'rest' }, stand: { calm: 'idle', breath: 1.2, ready: { spine_02: [0.06, 0, 0], upperarm_r: [-0.35, 0, -0.08], lowerarm_r: [-0.75, 0.2, 0] } } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];

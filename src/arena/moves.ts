@@ -12,6 +12,7 @@ import { ballRadius, wallFront } from '../engine/avalanche';
 import type { Side, Snowball, UltRun, UnitState, Vec2, VerdictMark } from '../engine/types';
 import type { ArenaSkill } from './heroes';
 import { ARENA_MISSION, MAP_H, MAP_W } from './map';
+import { BROOD, detonate, feast, hatch, molt, seize, shed, sporeCloud, wall } from './brood';
 import { DARK, RAIL, SEASON, addField, compost, railUnder, ripen, sow } from './ground';
 import { PROOF, addUnit, blast, boost, burrow, refreshHero, forgeOf, d2, dist, guarded, hurt, kindOf, leap, living, preyOf, slow, startFx, stun, stunned, unitOf, type ArenaState, type HeroSt, type HitFrom } from './rules';
 
@@ -29,12 +30,13 @@ export type Run =
   | { kind: 'ball'; hero: number; uid: number; ball: Snowball; dmg: number; reach: number; vis?: undefined }
   | { kind: 'wall'; hero: number; uid: number; dmg: number; vis: Of<'avalancheWall'> }
   | { kind: 'verdict'; hero: number; uid: number; mark: VerdictMark; vis?: undefined }
+  | { kind: 'later'; hero: number; uid: number; at: number; what: 'hatch' | 'seize' | 'wall' | 'venom' | 'molt'; pos: Vec2; dir: number; dmg: number; size: number; vis?: undefined }
   | { kind: 'train'; hero: number; uid: number; from: Vec2; to: Vec2; start: number; until: number; dmg: number; blast: number; size: number; width: number; hit: number[]; next: number; vis?: undefined }
   | { kind: 'rampage'; hero: number; uid: number; until: number; next: number; dmg: number; size: number; radius: number; vis?: undefined };
 
 const inMap = (p: Vec2): boolean => { const nav = navOf(ARENA_MISSION); return p.x > 40 && p.y > 40 && p.x < MAP_W - 40 && p.y < MAP_H - 40 && !(nav && blockedAt(nav, p)); };
-/** 밀리지도 끌리지도 묶이지도 않는 것: 건물과 식물 */
-const solid = (a: ArenaState, u: UnitState): boolean => { const k = kindOf(a, u); return k === 'tower' || k === 'core' || k === 'plant'; };
+/** 밀리지도 끌리지도 묶이지도 않는 것: 건물과 식물, 허물 */
+const solid = (a: ArenaState, u: UnitState): boolean => { const k = kindOf(a, u); return k === 'tower' || k === 'core' || k === 'plant' || k === 'husk'; };
 
 /** 두 점을 잇는 줄(반폭 w)에 닿는 적 모두에게 */
 function line(a: ArenaState, side: Side, p: Vec2, q: Vec2, w: number, dmg: number, from: HitFrom, each?: (u: UnitState) => void): void {
@@ -427,6 +429,26 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
       addField(a, { kind: 'dark', hero: h.id, side: h.side, pos: u.pos, r: sk.size, until: now + DARK.ult, follow: u.uid }, true);
       emit(b, 'ring', u.pos, col, { life: 1.2, size: sk.size * 2 }); emit(b, 'flash', u.pos, '#ffb04a', { life: 0.3, size: 140 }); emit(b, 'smoke', u.pos, '#1c1230', { count: 16, speed: 160, life: 1.4, size: 22 }); b.shake = Math.max(b.shake, 0.2);
       break;
+    /* 베스파 */
+    case 'spore':
+      startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.44 }, p, dir, sk.icon, { dmg: D });
+      a.runs.push({ kind: 'later', hero: h.id, uid: u.uid, at: now + 0.44, what: 'hatch', pos: { ...p }, dir, dmg: D, size: -sk.size }); // size 가 음수면 유충 없이 구름만
+      trail(a, u.pos, p, col, 8);
+      break;
+    case 'feast': feast(a, h, u, sk.size); emit(b, 'ring', u.pos, col, { life: 0.8, size: sk.size * 2 }); break;
+    case 'brood':
+      startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.5 }, p, dir, sk.icon, { dmg: D });
+      a.runs.push({ kind: 'later', hero: h.id, uid: u.uid, at: now + 0.5, what: 'hatch', pos: { ...p }, dir, dmg: D, size: sk.size });
+      break;
+    case 'takeover':
+      a.runs.push({ kind: 'later', hero: h.id, uid: u.uid, at: now + BROOD.at, what: 'seize', pos: { ...p }, dir, dmg: D, size: sk.size });
+      h.holdUntil = now + 0.5; emit(b, 'ring', p, col, { life: BROOD.at, size: sk.size * 2 }); for (let k = 0; k < 8; k++) { const w = k * 0.785; emit(b, 'ember', { x: p.x + Math.cos(w) * sk.size * 0.8, y: p.y + Math.sin(w) * sk.size * 0.8 }, col, { count: 3, speed: 40, life: BROOD.at, size: 2.6 }); }
+      break;
+    /* 케흐트 */
+    case 'wall': a.runs.push({ kind: 'later', hero: h.id, uid: u.uid, at: now + 0.4, what: 'wall', pos: { ...p }, dir, dmg: D, size: sk.size }); break;
+    case 'shed': shed(a, h, u); break;
+    case 'venom': a.runs.push({ kind: 'later', hero: h.id, uid: u.uid, at: now + 0.3, what: 'venom', pos: { ...u.pos }, dir, dmg: D, size: sk.size }); break;
+    case 'molt': a.runs.push({ kind: 'later', hero: h.id, uid: u.uid, at: now + 0.8, what: 'molt', pos: { ...u.pos }, dir, dmg: D, size: sk.size }); h.holdUntil = now + 0.5; break;
     /* 루엔 */
     case 'seed': sow(a, h, p, D); break;
     case 'vinenet':
@@ -566,6 +588,16 @@ export function updateRuns(a: ArenaState): void {
       for (const o of [...preyOf(a, u.side)]) if (o !== t && d2(o.pos, c) < (r.size + o.radius) ** 2) { dealt += hurt(a, o, r.dmg * 0.45, from); if (o.hp > 0) push(a, o, c, 60); }
       if (dealt > 0) mend(a, u, dealt * 0.3, '#ff5a6a');
       explosionFx(b, c, r.size, '#ff4d5e'); emit(b, 'debris', c, '#6e5546', { count: 22, speed: 300, life: 1, size: 4 }); b.shake = Math.max(b.shake, 0.55);
+      return end();
+    }
+    if (r.kind === 'later') {
+      // 동작에 맞춰 조금 늦게 나는 효과 (그 사이에 쓰러지면 나지 않는다)
+      if (now < r.at) return true;
+      if (r.what === 'hatch') { if (r.size > 0) hatch(a, h, r.pos); else sporeCloud(a, h, r.pos, -r.size, r.dmg); }
+      else if (r.what === 'seize') seize(a, h, r.pos, r.size, r.dmg);
+      else if (r.what === 'wall') wall(a, h, r.pos, r.dir, r.size);
+      else if (r.what === 'venom') detonate(a, h, u, r.size);
+      else molt(a, h, u, r.dir, r.size);
       return end();
     }
     if (r.kind === 'train') {

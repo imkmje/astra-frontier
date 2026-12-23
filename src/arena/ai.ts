@@ -7,6 +7,7 @@ import { clearLine, findPath, navOf } from '../engine/nav';
 import { rand } from '../engine/rng';
 import { nextBuy } from './items';
 import { plantsOf } from './ground';
+import { HUSK, hostsAt, husksOf } from './brood';
 import type { UnitState, Vec2 } from '../engine/types';
 import { ARENA_MISSION, CAMPS, CORE_POS, LANE_Y, MAP_H, dirOf } from './map';
 import {
@@ -15,7 +16,7 @@ import {
 } from './rules';
 
 const skillOf = (a: ArenaState, h: HeroSt) => LEVELS[h.side === 'enemy' ? a.level : 'normal'];
-const soldier = (k: string) => k === 'melee' || k === 'ranged' || k === 'siege' || k === 'wraith';
+const soldier = (k: string) => k === 'melee' || k === 'ranged' || k === 'siege' || k === 'wraith' || k === 'larva';
 
 /** 싸움 힘: 남은 체력과 레벨 */
 const might = (h: HeroSt, u: UnitState): number => (u.hp / 900) * (1 + 0.12 * h.level) * (h.cds[3] <= 0 && h.level >= 5 ? 1.25 : 1);
@@ -82,7 +83,7 @@ export function think(a: ArenaState, h: HeroSt): void {
     if (!chaser && !tower && dist(u.pos, home) > 700 && b.time - h.lastHurt > 2 && recall(a, h)) return;
     if (chaser && chaser.d < 300) {
       // 쫓기면 뛰어서 벗어나거나 묶는다
-      const esc = h.def.skills.findIndex((s, i) => (s.use === 'dash' || s.use === 'hide' || s.use === 'path') && canCast(a, h, i)); // 뛰거나, 숨거나, 달아날 길을 깐다
+      const esc = h.def.skills.findIndex((s, i) => (s.use === 'dash' || s.use === 'hide' || s.use === 'path' || s.id === 'shed') && canCast(a, h, i)); // 뛰거나, 숨거나, 달아날 길을 깐다
       if (esc >= 0 && canCast(a, h, esc)) cast(a, h, esc, { x: u.pos.x - dir * 300, y: u.pos.y + (LANE_Y - u.pos.y) * 0.3 });
       else useSkills(a, h, u, near, true);
     }
@@ -236,6 +237,14 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     /** 적이 아닌 곳을 겨누는 스킬의 자리 */
     let at: Vec2 | null = null;
     const toward = (k: number): Vec2 => ({ x: u.pos.x + (t.u.pos.x - u.pos.x) * k, y: u.pos.y + (t.u.pos.y - u.pos.y) * k });
+    // 베스파·케흐트의 스킬은 쓸 때가 남달라 따로 본다
+    if (s.id === 'takeover') { if (hostsAt(a, h.side, t.u.pos, s.size).length < 3 && hit.filter((f) => dist(f.u.pos, t.u.pos) < s.size).length < (t.u.hp / t.u.stats.maxHp < 0.5 ? 1 : 2)) continue; }
+    else if (s.id === 'shed') { if (u.hp / u.stats.maxHp > HUSK.low && !(fleeing && t.d < 260) && t.d > 150) continue; }
+    else if (s.id === 'venom') { const mine = husksOf(a, h); if (!(mine.length ? near.some((f) => mine.some((k) => dist(k.pos, f.u.pos) < HUSK.r + 20)) : t.d < s.size * 0.8)) continue; }
+    // 허물 벽: 닿으면 적의 발밑에 세워 독 껍질로 터뜨릴 자리를 만든다
+    else if (s.id === 'wall') { if (fleeing || t.d > s.range + s.size) continue; at = t.d <= s.range ? { ...t.u.pos } : toward(s.range / t.d); }
+    else if (s.id === 'molt') { const sick = a.heroes.filter((o) => { const v = o.side === h.side ? bodyOf(a, o) : null; return v && dist(v.pos, u.pos) < s.size && v.hp < v.stats.maxHp * 0.55; }).length; if (sick < 2 && u.hp / u.stats.maxHp > 0.4) continue; }
+    else
     switch (s.use) {
       // 선로: 붙으러 갈 때 적 쪽으로 (달아날 때는 물러남 판단이 본진 쪽으로 깐다)
       case 'path': if (fleeing || t.d < 230 || t.d > s.range + 200 || enemyTowerAt(a, h, t.u.pos, 0)) continue; at = toward(1); break;
@@ -300,9 +309,10 @@ export function pickTarget(a: ArenaState, h: HeroSt, u: UnitState, extra: number
   let best: UnitState | null = null, score = Infinity;
   for (const t of preyOf(a, h.side)) {
     if (guarded(a, t) || !seen(a, h.side, t)) continue;
+    const husk = kindOf(a, t) === 'husk'; if (husk && h.ai) continue; // 영웅은 허물에 속지 않는다 (사람은 다른 상대가 없을 때만 친다)
     const gap = dist(t.pos, u.pos) - t.radius - u.radius - u.stats.attackRange;
     if (gap > extra) continue;
-    const s = (heroOf(a, t) ? 0 : soldier(kindOf(a, t)) ? 1000 : kindOf(a, t) === 'beast' ? 1500 : 2000) + Math.max(0, gap) * 4 + (t.hp / t.stats.maxHp) * 120 - (h.attack && t.uid === u.targetUid ? 160 : 0); // 때리던 상대를 쉽게 놓지 않는다
+    const s = (heroOf(a, t) ? 0 : soldier(kindOf(a, t)) ? 1000 : kindOf(a, t) === 'beast' ? 1500 : husk ? 3000 : 2000) + Math.max(0, gap) * 4 + (t.hp / t.stats.maxHp) * 120 - (h.attack && t.uid === u.targetUid ? 160 : 0); // 때리던 상대를 쉽게 놓지 않는다
     if (s < score) { score = s; best = t; }
   }
   return best;

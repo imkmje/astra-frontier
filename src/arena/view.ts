@@ -26,6 +26,7 @@ import { cue, playCues } from './audio';
 import { STEP, THEME, stepArena, towersLeft } from './sim';
 import { GARDEN, STILL, shaded } from './ground';
 import { Plant, disposeGarden, sway, type Stage } from './hero/garden';
+import { BroodFx } from './broodfx';
 import { autoAim, BEASTS, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, stunned, unitOf, type ArenaState } from './rules';
 
 /** 화면 가로에 담을 전장 폭(지도 px). 너무 좁으면 적이 안 보이고 너무 넓으면 손가락보다 작다. 멈춤 창에서 고른다 */
@@ -74,6 +75,8 @@ export class ArenaView {
   private works: Array<{ uid: number; model: Citadel; max: number; cd?: number }> = [];
   /** 루엔의 식물 모형 (병력 번호 → 모형과 지난 체력) */
   private garden = new Map<number, { p: Plant; hp: number }>();
+  /** 허물·구름·빼앗긴 병사의 그림 */
+  private brood: BroodFx | null = null;
   private grass: Grass[] = [];
   private scene: Scenery | null = null;
   private troupe: Troupe | null = null;
@@ -97,7 +100,7 @@ export class ArenaView {
     if (!alive()) { b3.dispose(); return; }
     // 절약 화질: 그림자·번짐은 끈 채, 영웅이 뭉개지지 않을 만큼만 해상도 배율을 올린다 (이 판의 설정만 바꾼다)
     if (gfx === 'saver') { const q = b3 as unknown as { Q: { pr: number } }; q.Q = { ...q.Q, pr: SAVER.pr }; }
-    this.b3d = b3; this.ufx = new UltFx(b3, gfx === 'saver'); this.gfx = new GroundFx(b3, gfx === 'saver');
+    this.b3d = b3; this.ufx = new UltFx(b3, gfx === 'saver'); this.gfx = new GroundFx(b3, gfx === 'saver'); this.brood = new BroodFx(b3, this.a);
     for (const u of [...this.a.b.units.filter((x) => kindOf(this.a, x) === 'tower'), this.a.cores.player, this.a.cores.enemy]) {
       const model = new Citadel(u.side, kindOf(this.a, u) === 'core' ? 'base' : 'tower', this.a.info.get(u.uid)?.tier === 2);
       this.works.push({ uid: u.uid, model, max: u.stats.maxHp }); b3.stand(model.root, u.pos.x, u.pos.y);
@@ -119,8 +122,8 @@ export class ArenaView {
       ['ug_shield', 'enemy', 'enemyAI'], ['ug_guard', 'enemy', 'enemyAI'], ['ug_lancer', 'enemy', 'enemyAI'], ['cha_wraith', 'enemy', 'enemyAI'],
       ['en_carapace', 'enemy', 'enemyAI'], ['en_spitter', 'enemy', 'enemyAI'], ['cd_maw', 'enemy', 'enemyAI'],
     ] as const) spawnUnit(warm, id, side, ctl, { x: 600, y: 500 });
-    // 로코의 기관차는 그 영웅이 나온 판에서만 미리 그린다
-    for (const h of this.a.heroes) for (const id of h.def.key === 'loco' ? ['lc_runaway'] : []) spawnUnit(warm, id, h.side, h.side === 'player' ? 'allyAI' : 'enemyAI', { x: 600, y: 500 });
+    // 로코의 기관차와 베스파의 유충은 그 영웅이 나온 판에서만 미리 그린다
+    for (const h of this.a.heroes) for (const id of h.def.key === 'loco' ? ['lc_runaway'] : h.def.key === 'vespa' ? ['ves_larva'] : []) spawnUnit(warm, id, h.side, h.side === 'player' ? 'allyAI' : 'enemyAI', { x: 600, y: 500 });
     try { await b3.prewarm(warm, this.cam, this.vp, this.overlay, THEME); } catch (e) { console.warn('[아레나] 예열 실패', e); }
     b3.settle();
     if (!alive()) return;
@@ -135,7 +138,7 @@ export class ArenaView {
     this.raf = requestAnimationFrame(frame);
   }
 
-  stop(): void { cancelAnimationFrame(this.raf); this.fin?.dispose(); this.fin = null; this.ufx?.dispose(); this.ufx = null; this.gfx?.dispose(); this.gfx = null; this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.garden.values()) g.p.dispose(); this.garden.clear(); disposeGarden(); for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
+  stop(): void { cancelAnimationFrame(this.raf); this.fin?.dispose(); this.fin = null; this.ufx?.dispose(); this.ufx = null; this.gfx?.dispose(); this.gfx = null; this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.garden.values()) g.p.dispose(); this.garden.clear(); disposeGarden(); this.brood?.dispose(); this.brood = null; for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }
 
   resize(): void {
@@ -314,7 +317,7 @@ export class ArenaView {
       // 포탑은 따로 세운 모형이 대신하므로 병력 그림에서는 뺀다. 우리 편이 못 보는 적도 그리지 않는다
       this.ufx?.draw(a); this.gfx?.draw(a, this.real);
       const all = b.units, hid = this.b3d?.hidden; hid?.clear();
-      b.units = all.filter((u) => { const k = kindOf(a, u); if (k === 'tower' || k === 'plant') return false; // 식물도 따로 세운 모형이 대신한다
+      b.units = all.filter((u) => { const k = kindOf(a, u); if (k === 'tower' || k === 'plant' || k === 'husk') return false; // 식물과 허물도 따로 세운 모형이 대신한다
         if (seen(a, 'player', u)) return true; hid?.add(u.uid); return false; });
       const rails = b.rails; if (this.gfx) b.rails = undefined; // 선로는 groundfx 가 그리므로 원작 선로 그림은 끈다
       try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); this.troupe?.sweep(this.real); } finally { b.units = all; b.rails = rails; }
@@ -333,7 +336,7 @@ export class ArenaView {
     const b3 = this.b3d; if (!b3) return;
     const me = bodyOf(this.a, this.a.heroes[0]), at = me ? bushAt(me.pos) : -1;
     this.grass.forEach((g, i) => g.update(this.real, i === at, dt)); this.scene?.update(this.real); this.props?.update(this.a.props, this.a.b.time, this.real);
-    this.tend();
+    this.tend(); this.brood?.update(this.a, this.real);
     for (const w of this.works) {
       const c = w.model, u = unitOf(this.a, w.uid), o = c.root.position;
       if (u && u.hitFlash > 0.1) c.hit();
@@ -468,6 +471,10 @@ export class ArenaView {
       }
     }
     g.globalAlpha = 1;
+  }
+  /** 머리 위 작은 이름표 */
+  private tag(t: string, x: number, y: number, color: string): void {
+    const g = this.top; g.font = "600 12px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = 'rgba(10,12,14,0.85)'; g.strokeText(t, x, y - 16); g.fillStyle = color; g.fillText(t, x, y - 16);
   }
   /** 식물 이름표: 단계 이름과, 다음 단계(나무는 시듦)까지 남은 시간 */
   private plantTag(u: UnitState, x: number, y: number): void {
@@ -641,6 +648,7 @@ export class ArenaView {
     }
     const w = k === 'beast' ? (u.radius > 30 ? 130 : 56) : k === 'siege' ? 44 : 32;
     if (k === 'plant') this.plantTag(u, foot.x, topY);
+    else { const th = this.a.info.get(u.uid)?.thrall; if (th) this.tag(`숙주 ${Math.max(0, th.until - this.a.b.time).toFixed(0)}초`, foot.x, topY, '#ffb3dc'); }
     g.fillStyle = 'rgba(10,12,14,0.75)'; g.fillRect(foot.x - w / 2 - 1, topY - 7, w + 2, 6);
     this.fill(u, foot.x - w / 2, topY - 6, w, 4, r, color);
     // 괴수: 이름과, 잡으면 무엇을 얻는지 (한 무리에 하나만 적는다)

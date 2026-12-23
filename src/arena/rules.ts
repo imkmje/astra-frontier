@@ -18,11 +18,13 @@ import { cue, type Cue } from './audio';
 import { gearOf, itemById, nextBuy, priceOf, SELL, SLOTS, type Gear, type Item } from './items';
 import './born';
 import { drag, forgeFx, mend, mirrorFx, push, sentence, updateRuns, useMove, verdictAt, type Run } from './moves';
+import { huskBroke, tickBrood, type Cloud } from './brood';
 import { DARK, SEASON, STILL, inDarkOf, pollenOn, shaded, tickGround, plantsOf, type Field } from './ground';
 import { BASE_NAME, TOWER_NAME, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, CORE_POS, FOUNTAIN_R, MAP_H, MAP_W } from './map';
 
+/** larva 는 베스파의 유충, husk 는 케흐트의 허물(미끼: brood.ts) */
 /** plant 는 루엔의 식물(적이 부술 수 있는 설치물), decor 는 그림만 있는 것(폭주 기관차: 아무도 치지 못한다) */
-export type Kind = 'hero' | 'melee' | 'ranged' | 'siege' | 'tower' | 'core' | 'wraith' | 'beast' | 'plant' | 'decor';
+export type Kind = 'hero' | 'melee' | 'ranged' | 'siege' | 'tower' | 'core' | 'wraith' | 'beast' | 'plant' | 'decor' | 'larva' | 'husk';
 
 /** 병력 하나에 딸린 아레나 정보 (uid 로 찾는다) */
 export interface UnitInfo {
@@ -51,6 +53,12 @@ export interface UnitInfo {
   range0?: number; dim?: true;
   /** 루엔의 식물: 임자 · 단계(0 싹 1 덤불 2 나무) · 다음 단계로 가는 때 · 다음 효과 때 · 다음 열매 때 · 열매 피해 · 심을 때의 레벨 */
   plant?: { owner: number; stage: number; next: number; tick: number; fruit: number; dmg: number; lv: number };
+  /** 케흐트의 허물: 임자 · 바스러지는 때 · 깨질 때 독 가루 한 번의 피해 · 대탈피의 허물(상한 밖) · 끝난 모습(깨짐, 바스러짐) */
+  husk?: { owner: number; until: number; dmg: number; extra?: true; end?: 'smash' | 'fade' };
+  /** 베스파가 빼앗은 병사: 사라지는 때와 빼앗은 영웅 */
+  thrall?: { until: number; hero: number };
+  /** 괴수: 허물에 이미 한 번 속았다 */
+  fooled?: true;
 }
 
 export interface HeroSt {
@@ -90,6 +98,8 @@ export interface HeroSt {
   past: Array<{ at: number; x: number; y: number; hp: number }>;
   /** 마지막으로 걸은 때 (루엔: 서두르지 않는 걸음) */
   movedAt: number;
+  /** 케흐트: 이때까지 독 가루가 2배 */
+  moltUntil: number;
   /** 마지막으로 레벨이 오른 때, 이어서 쓰러뜨린 수와 그때 */
   levelAt: number; streak: number; streakAt: number;
   /** 요즘 받은 피해 (쓰러졌을 때 까닭을 보여 준다. 내 영웅만 적는다) */
@@ -143,6 +153,8 @@ export interface ArenaState {
   props: Prop[];
   /** 땅에 남는 자리: 선로·어둠·꽃가루 (ground.ts). dim: 어둠에 사거리가 줄어든 몸이 있나 */
   fields: Field[]; dim: boolean;
+  /** 포자 구름과 독 가루 (brood.ts). husks·thralls: 서 있는 허물과 빼앗긴 병사의 수 */
+  clouds: Cloud[]; husks: number; thralls: number;
   level: Level;
   /** 연습 판의 설정 (보통 판에는 없다) */
   drill?: Drill;
@@ -163,7 +175,7 @@ export const xpNeed = (level: number): number => 80 + 44 * level;
 /** 귀환에 걸리는 시간 */
 export const RECALL = 5;
 /** 보는 거리 · 풀숲에 숨은 적을 알아채는 거리 */
-export const SIGHT: Partial<Record<Kind, number>> = { hero: 640, melee: 400, ranged: 400, siege: 400, wraith: 300, tower: 520, core: 620, plant: 260 };
+export const SIGHT: Partial<Record<Kind, number>> = { hero: 640, melee: 400, ranged: 400, siege: 400, wraith: 300, tower: 520, core: 620, plant: 260, larva: 300, husk: 200 };
 export const BUSH_NEAR = 95;
 /** 땅속에 숨은 적을 알아채는 거리 */
 export const BURROW_NEAR = 110;
@@ -336,7 +348,7 @@ export function autoBuy(a: ArenaState, h: HeroSt): void {
   for (let k = 0; k < 8; k++) { const it = nextBuy(h.def.key, h.items, h.gold); if (!it || !buy(a, h, it)) return; }
 }
 
-const FOE: Partial<Record<Kind, string>> = { tower: '포탑', core: '본진', beast: '괴수', wraith: '망령' };
+const FOE: Partial<Record<Kind, string>> = { tower: '포탑', core: '본진', beast: '괴수', wraith: '망령', larva: '유충' };
 function call(a: ArenaState, c: Omit<Call, 'at' | 'key'>): void { a.calls.push({ ...c, at: a.b.time, key: a.b.nextId++ }); if (a.calls.length > 4) a.calls.shift(); }
 /** 쓰러지기 앞 10초 동안 누가 무엇으로 얼마나 때렸나 (많은 순서) */
 export function deathReport(h: HeroSt): Array<{ who: number | null; name: string; dmg: number; parts: string }> {
@@ -423,7 +435,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   if (!from.burn && (i.kind === 'tower' || i.kind === 'core')) {
     // 병사 없이 혼자 건물을 치면 거의 안 들어간다 (몰래 부수기 막기)
     let escort = false;
-    for (const u of living(a, other(t.side))) { const k = a.info.get(u.uid)?.kind; if (k !== 'hero' && k !== 'tower' && k !== 'core' && k !== 'plant' && d2(u.pos, t.pos) < 330 * 330) { escort = true; break; } }
+    for (const u of living(a, other(t.side))) { const k = a.info.get(u.uid)?.kind; if (k !== 'hero' && k !== 'tower' && k !== 'core' && k !== 'plant' && k !== 'husk' && d2(u.pos, t.pos) < 330 * 330) { escort = true; break; } }
     if (!escort) dmg *= 0.3;
     if (from.hero === null) dmg *= 1.7; // 병사는 건물을 잘 부순다
     dmg *= siegeTime(b.time);
@@ -459,7 +471,8 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
       if (on) on.until = b.time + v.sec; else if (on === undefined) boost(a, src, 'vanguard', v.sec, { taken: v.taken, speed: v.speed });
     }
     const sb = bodyOf(a, src);
-    if (sb && i.kind !== 'tower' && i.kind !== 'core' && i.kind !== 'plant') {
+    // 건물·식물·허물에서는 빨아들이지 못하고, 유충이 준 피해도 치지 않는다
+    if (sb && i.kind !== 'tower' && i.kind !== 'core' && i.kind !== 'plant' && i.kind !== 'husk' && !(from.uid !== null && a.info.get(from.uid)?.kind === 'larva')) {
       const back = (b.time < src.brandUntil ? 0.3 : 0) + src.def.lifesteal + plus(src, 'steal') + (from.basic ? src.gear.steal : 0);
       if (back > 0) sb.hp = Math.min(sb.stats.maxHp, sb.hp + dmg * back * (who ? 1 : 0.6));
     }
@@ -487,7 +500,8 @@ function baseBreak(a: ArenaState, t: UnitState, from: number, core: boolean): vo
 function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from: HitFrom): void {
   const b = a.b, foes = a.heroes.filter((h) => h.side !== t.side);
   deathFx(b, t.pos, t.radius, i.kind === 'hero' && i.hero !== null ? a.heroes[i.hero].def.color : '#c9c2b2', unitById.get(t.defId));
-  if (i.kind === 'wraith' || i.kind === 'plant' || i.kind === 'decor') return;
+  if (i.kind === 'husk') { huskBroke(a, t, i); return; }
+  if (i.kind === 'wraith' || i.kind === 'plant' || i.kind === 'decor' || i.kind === 'larva' || i.thrall) return; // 빼앗긴 병사는 빼앗길 때 이미 셈했다
   if (i.kind === 'beast') { temper(a, src, 2, t.pos); slain(a, t, i, src); return; }
   if (i.kind === 'melee' || i.kind === 'ranged' || i.kind === 'siege') {
     a.fallen.push({ pos: { ...t.pos }, at: b.time });
@@ -594,7 +608,7 @@ export const tag = (h: HeroSt): string => (h.me ? `${h.def.name}(나)` : h.side 
 
 export function slow(a: ArenaState, u: UnitState, by: number, sec: number): void {
   const k = kindOf(a, u);
-  if (k === 'tower' || k === 'core' || k === 'plant') return;
+  if (k === 'tower' || k === 'core' || k === 'plant' || k === 'husk') return;
   const f = 1 - by;
   if (a.b.time < u.slowUntil && u.slowFactor < f) return; // 더 센 묶임은 덮어쓰지 않는다
   u.slowFactor = f; u.slowUntil = a.b.time + sec;
@@ -602,7 +616,7 @@ export function slow(a: ArenaState, u: UnitState, by: number, sec: number): void
 
 export function stun(a: ArenaState, u: UnitState, sec: number): void {
   const k = kindOf(a, u);
-  if (k === 'tower' || k === 'core' || k === 'plant' || guarded(a, u)) return;
+  if (k === 'tower' || k === 'core' || k === 'plant' || k === 'husk' || guarded(a, u)) return;
   if (stunned(a, u) && u.slowUntil > a.b.time + sec) return;
   u.slowFactor = 0; u.slowUntil = a.b.time + sec;
 }
@@ -890,7 +904,7 @@ export function updateFx(a: ArenaState, dt: number): void {
   if (a.props.length) a.props = a.props.filter((p) => a.b.time < p.until);
   for (const p of a.props) { const u = p.uid !== undefined ? unitOf(a, p.uid) : null; if (u) p.pos = { ...u.pos }; else if (p.uid !== undefined) p.until = 0; }
   if (a.b.verdictReading && a.b.time > a.b.verdictReading.until + 1.2) a.b.verdictReading = undefined;
-  thaw(a); tickGround(a, dt);
+  thaw(a); tickGround(a, dt); tickBrood(a, dt);
   for (const k of ['mirrorFx', 'tempoFx', 'forgeFx', 'snowFx', 'verdictHits'] as const) if (a.b[k]?.length) (a.b[k] as Array<{ at: number }>) = a.b[k]!.filter((f) => a.b.time - f.at < 1.5);
   updateRuns(a);
   const b = a.b;
@@ -973,6 +987,6 @@ export function spawnHero(a: ArenaState, h: HeroSt): void {
 export const atFountain = (a: ArenaState, h: HeroSt): boolean => { const u = bodyOf(a, h); return !!u && d2(u.pos, CORE_POS[h.side]) < FOUNTAIN_R ** 2; };
 export const newHero = (id: number, key: HeroKey, side: Side, me: boolean, ai: boolean): HeroSt => ({
   id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, gold: 300, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
-  respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99,
+  respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99, moltUntil: 0,
   hurtBy: new Map(), lastHurt: -99, lastHit: -99, rushUntil: 0, brain: { mode: 'lane', think: 0, strafe: 1, dodge: 0, castAt: 0, shop: false, hunt: null },
 });

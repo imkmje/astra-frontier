@@ -10,6 +10,7 @@ import { ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, LANE_Y, MAP_H, 
 import { pickTarget, think } from './ai';
 import { drillStep, isDummy, newDrill } from './practice';
 import { plantStep, railMul } from './ground';
+import { lureFor } from './brood';
 import {
   BEASTS, FALLEN_KEEP, LEVELS, flood, addUnit, atFountain, look, seen, tend, autoBuy, bodyOf, d2, dist, give, guarded, heroOf, inReach, inSky, kindOf, living, newHero, other, say, spawnHero, strike, stunned, unitOf, updateFx, updateShots, updateSwings,
   type ArenaState, type Level, type Kind, type UnitInfo,
@@ -47,7 +48,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   b.units = []; b.skills = []; b.radio = []; b.sounds = []; b.buildable = [];
   b.modifiers = { player: [], allyAI: [], enemyAI: [], defense: [] };
   b.ult = undefined;
-  const a = { b, ctx, heroes: [], info: new Map(), fx: new Map(), swings: [], runs: [], props: [], fields: [], dim: false, cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
+  const a = { b, ctx, heroes: [], info: new Map(), fx: new Map(), swings: [], runs: [], props: [], fields: [], dim: false, clouds: [], husks: 0, thralls: 0, cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
   // 나머지 자리는 무작위. 앞에 설 영웅과 멀리서 싸울 영웅이 적어도 하나씩은 들게 한다
   const draw = (first: HeroKey[]): HeroKey[] => {
     for (let n = 0; ; n++) {
@@ -121,7 +122,7 @@ const turn = (from: number, to: number, max: number): number => { let d = to - f
 
 /** 겹친 몸을 밀어내고 건물을 비켜 간다 */
 function separate(a: ArenaState): void {
-  const us = a.b.units.filter((u) => { const k = kindOf(a, u); return u.hp > 0 && !inSky(a, u) && !solid(k) && k !== 'plant' && k !== 'decor'; }); // 식물과 기관차는 밀리지도 막지도 않는다
+  const us = a.b.units.filter((u) => { const k = kindOf(a, u); return u.hp > 0 && !inSky(a, u) && !solid(k) && k !== 'plant' && k !== 'decor' && k !== 'husk'; }); // 식물·기관차·허물은 밀리지도 막지도 않는다
   for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
     const p = us[i], q = us[j], r = (p.radius + q.radius) * 0.85, dd = d2(p.pos, q.pos);
     if (dd >= r * r) continue;
@@ -193,6 +194,8 @@ function beastStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
   if (t && (off > 230 || dist(t.pos, home) > 380 || inSky(a, t))) t = null;
   // 때리던 상대가 달아나면 곁의 다른 영웅에게
   if (!t && i.rage != null) for (const h of a.heroes) { const e = bodyOf(a, h); if (e && off < 230 && dist(e.pos, u.pos) < 170 && !inSky(a, e)) { t = e; break; } }
+  // 싸우는 중에 곁에 허물이 서면 그것부터 친다. 한 마리가 한 번만 속는다
+  if (t && !i.fooled && kindOf(a, t) !== 'husk') { const husk = lureFor(a, u); if (husk && dist(husk.pos, home) < 380) { t = husk; i.fooled = true; } }
   i.rage = t?.uid ?? null;
   if (t) {
     for (const e of a.b.units) { const j = a.info.get(e.uid); if (j?.kind === 'beast' && j.camp === i.camp) j.rage ??= t.uid; }
@@ -220,11 +223,13 @@ function troopStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
       for (const e of living(a, other(u.side))) {
         if (guarded(a, e) || !seen(a, u.side, e)) continue;
         const d = dist(e.pos, u.pos) - e.radius; if (d > see) continue;
-        const k = kindOf(a, e), s = d + (k === 'hero' ? 90 : solid(k) ? 60 : k === 'plant' ? 50 : 0);
+        const k = kindOf(a, e), s = d + (k === 'hero' ? 90 : solid(k) ? 60 : k === 'plant' ? 50 : 0); if (k === 'husk') continue; // 허물은 끄는 거리 안에서만 (아래)
         if (s < score) { score = s; best = e; }
       }
       t = best;
     }
+    // 곁에 적의 허물이 서 있으면 그것부터 친다 (미끼)
+    const husk = lureFor(a, u); if (husk) t = husk;
     u.targetUid = t?.uid ?? null;
   }
   const sp = speedOf(a, u);
@@ -242,7 +247,7 @@ function troopStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
 function towerStep(a: ArenaState, u: UnitState): void {
   if (a.winner) return;
   const b = a.b, now = unitOf(a, u.targetUid);
-  let t = now && inReach(u, now) && !guarded(a, now) && seen(a, u.side, now) ? now : null;
+  let t = now && now.side !== u.side && inReach(u, now) && !guarded(a, now) && seen(a, u.side, now) ? now : null;
   let bully: UnitState | null = null;
   for (const e of living(a, other(u.side))) {
     if (!inReach(u, e) || kindOf(a, e) !== 'hero' || guarded(a, e) || !seen(a, u.side, e)) continue;
@@ -252,7 +257,7 @@ function towerStep(a: ArenaState, u: UnitState): void {
   if (!t) {
     let score = Infinity;
     for (const e of living(a, other(u.side))) {
-      if (!inReach(u, e) || guarded(a, e) || !seen(a, u.side, e)) continue;
+      if (!inReach(u, e) || guarded(a, e) || !seen(a, u.side, e) || kindOf(a, e) === 'husk') continue; // 포탑과 본진은 허물에 속지 않는다
       const s = dist(e.pos, u.pos) + (kindOf(a, e) === 'hero' ? 1000 : 0);
       if (s < score) { score = s; t = e; }
     }
@@ -299,7 +304,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
     else if (i.kind === 'tower') towerStep(a, u);
     else if (i.kind === 'beast') beastStep(a, u, i, dt);
     else if (i.kind === 'plant') plantStep(a, u, i);
-    else if (i.kind === 'decor') continue;
+    else if (i.kind === 'decor' || i.kind === 'husk') continue;
     else troopStep(a, u, i, dt);
   }
   for (const side of SIDES) { const c = a.cores[side]; c.cooldown = Math.max(0, c.cooldown - dt); if (c.hp > 0) towerStep(a, c); if (c.hp > 0 && c.hp < c.stats.maxHp && b.time - (c.hurtAt ?? -99) >= CORE_MEND.wait) c.hp = Math.min(c.stats.maxHp, c.hp + c.stats.maxHp * CORE_MEND.rate * dt); const p = b.points[side === 'player' ? 'coreBlue' : 'coreRed']; p.hitFlash = Math.max(0, p.hitFlash - dt); }

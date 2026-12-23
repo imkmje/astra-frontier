@@ -10,11 +10,12 @@ import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type HeroKey } from '../src/arena
 import { BUILD, ITEMS, itemById, nextBuy, priceOf } from '../src/arena/items';
 import { ARENA_CHANGELOG } from '../src/arena/version';
 import { ARENA_MISSION, BUSHES, CAMPS, CORE_POS, MAP_W, POSTS, TOWER_POS, baseStage } from '../src/arena/map';
-import { stunned, strike, autoAim, bodyOf, deathReport, buy, cast, classOn, give, guarded, hurt, look, recall, RECALL, seen, sell, slow, stun, accuse, forgeOf, tend, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState, flood } from '../src/arena/rules';
+import { addUnit, stunned, strike, autoAim, bodyOf, deathReport, buy, cast, classOn, give, guarded, hurt, look, recall, RECALL, seen, sell, slow, stun, accuse, forgeOf, tend, inSky, BEASTS, kindOf, towersOf, unitOf, xpNeed, type ArenaState, flood } from '../src/arena/rules';
 import { KITS, gaitOf, pickDeath, pickMotion, poseList } from '../src/arena/motions';
 import { createArena, stepArena, towersLeft } from '../src/arena/sim';
 import { DARK, FIELD_MAX, GARDEN, RAIL, SEASON, addField, plantsOf, railMul } from '../src/arena/ground';
 import type { UnitState } from '../src/engine/types';
+import { BROOD, CLOUD, CLOUD_MAX, HUSK, addCloud, huskHp, husksOf, lureFor, venomOf } from '../src/arena/brood';
 import { unitById } from '../src/data/registry';
 import { pickTarget } from '../src/arena/ai';
 import { sightAt, sightOf } from '../src/arena/fog';
@@ -491,6 +492,91 @@ describe('아레나', () => {
     expect(top).toBeLessThanOrEqual(FIELD_MAX); expect(plants).toBeGreaterThan(0); expect(plants).toBeLessThanOrEqual(GARDEN.max * 2);
     for (const v of z.b.units) { expect(Number.isFinite(v.pos.x + v.pos.y + v.hp)).toBe(true); expect(v.stats.attackRange).toBeGreaterThanOrEqual(0); }
   }, 60000);
+
+  it('베스파: 포자는 터진 뒤 구름으로 남고, 포식 광란은 곁의 우리 영웅에게도 흡혈과 공격 속도를 준다. 유충 피해는 흡혈에 치지 않는다', () => {
+    const { a, h, u, foes: [f], mate } = duo('vespa'); f.pos = { x: u.pos.x + 300, y: u.pos.y }; const hp = f.hp;
+    cast(a, h, 0, f.pos); run(a, 0.3); expect(f.hp).toBe(hp); expect(a.clouds.length).toBe(0); run(a, 0.3); const hit = hp - f.hp; expect(hit).toBeGreaterThan(20); expect(a.clouds[0].kind).toBe('spore');
+    run(a, 2); expect(hp - f.hp).toBeGreaterThan(hit + 20); expect(f.slowUntil).toBeLessThan(a.b.time); run(a, CLOUD.sec); expect(a.clouds.length).toBe(0);
+    // 포식 광란: 닿는 우리 영웅만 받고, 5초 뒤 사라진다
+    const z = duo('vespa'), far = bodyOf(z.a, z.a.heroes[2])!; far.pos = { x: z.u.pos.x - 700, y: z.u.pos.y }; const cd0 = z.mate.stats.attackCooldown;
+    cast(z.a, z.h, 1, z.u.pos); expect(z.a.heroes[1].boosts.find((x) => x.id === 'feast')!.steal).toBe(BROOD.steal); expect(z.h.boosts.some((x) => x.id === 'feast')).toBe(true); expect(z.a.heroes[2].boosts.some((x) => x.id === 'feast')).toBe(false);
+    expect(z.mate.stats.attackCooldown).toBeLessThan(cd0); run(z.a, BROOD.feast + 0.2); expect(z.a.heroes[1].boosts.some((x) => x.id === 'feast')).toBe(false); expect(z.mate.stats.attackCooldown).toBeCloseTo(cd0, 5);
+    // 기생 흡수: 준 피해의 12%를 되찾는다. 유충이 준 피해는 치지 않는다
+    const w = duo('vespa'), g = w.foes[0]; for (const e of w.foes) e.pos = { x: w.u.pos.x + 400, y: w.u.pos.y }; w.u.hp = 300; w.a.info.get(g.uid)!.armor = 0; g.shield = 0;
+    const d = hurt(w.a, g, 100, from(0, w.u.uid)); expect(w.u.hp - 300).toBeCloseTo(d * 0.12, 3);
+    cast(w.a, w.h, 2, g.pos); run(w.a, 0.4); expect(w.a.b.units.filter((v) => kindOf(w.a, v) === 'larva').length).toBe(0); run(w.a, 0.2);
+    const brood = w.a.b.units.filter((v) => kindOf(w.a, v) === 'larva'); expect(brood.length).toBe(BROOD.n); expect(brood[0].side).toBe('player');
+    w.u.hp = 300; const dealt = w.h.dealt; hurt(w.a, g, 100, from(0, brood[0].uid)); expect(w.h.dealt).toBeGreaterThan(dealt); expect(w.u.hp).toBeLessThan(300.5);
+    const before = w.h.dealt; run(w.a, 3); expect(w.h.dealt).toBeGreaterThan(before + 20); run(w.a, BROOD.sec - 3); expect(w.a.b.units.some((v) => kindOf(w.a, v) === 'larva')).toBe(false);
+  });
+  it('베스파: 군락 점령은 단단한 병사 셋을 12초 동안 빼앗고, 골드와 경험치는 빼앗을 때 한 번만 준다. 적 영웅은 다치고 묶인다', () => {
+    const { a, h, u, foes: [f, g] } = duo('vespa'), at = { x: u.pos.x + 300, y: u.pos.y }; f.pos = { x: at.x + 60, y: at.y }; g.pos = { x: at.x, y: at.y + 700 }; a.heroes[1].level; 
+    const mk = (kind: 'melee' | 'siege', hp: number, k: number) => addUnit(a, kind === 'siege' ? 'ug_lancer' : 'ug_shield', 'enemy', 'enemyAI', { x: at.x - 40 + k * 25, y: at.y + 40 - k * 20 }, { kind, hero: null, armor: 0, xp: 30, gold: 20, splash: 0 }, { hp, atk: 20, cd: 1, range: 40, speed: 100, body: 10 });
+    const troops = [mk('melee', 300, 0), mk('melee', 300, 1), mk('siege', 800, 2), mk('melee', 500, 3)], beast = a.b.units.find((v) => kindOf(a, v) === 'beast'); run(a, 0.1);
+    const gold = h.gold, xp = h.xp + h.level * 1e6, cs = h.cs, fhp = f.hp, ghp = g.hp;
+    cast(a, h, 3, at); run(a, BROOD.at - 0.2); expect(troops.every((t) => t.side === 'enemy')).toBe(true); run(a, 0.3);
+    const mine = troops.filter((t) => t.side === 'player'); expect(mine.length).toBe(BROOD.take); expect(troops[0].side === 'enemy' || troops[1].side === 'enemy').toBe(true); expect(troops[2].side).toBe('player'); expect(troops[3].side).toBe('player');
+    expect(h.gold - gold).toBeGreaterThanOrEqual(60); expect(h.xp + h.level * 1e6).toBeGreaterThanOrEqual(xp); expect(h.cs - cs).toBe(3); expect(fhp - f.hp).toBeGreaterThan(100); expect(stunned(a, f)).toBe(true); expect(g.hp).toBeGreaterThanOrEqual(ghp - 1); expect(beast === undefined || beast.side !== 'player').toBe(true);
+    for (const t of mine) { expect(a.info.get(t.uid)!.thrall!.until).toBeCloseTo(a.b.time + BROOD.takeSec, 0); expect(seen(a, 'player', t)).toBe(true); expect(t.targetUid === null || unitOf(a, t.targetUid)?.side !== 'player').toBe(true); }
+    // 빼앗긴 병사를 옛 주인이 쓰러뜨려도 얻는 것이 없다
+    const e = a.heroes[3], eg = e.gold, ex = e.xp, ec = e.cs; hurt(a, mine[0], 99999, from(3, f.uid)); expect(mine[0].hp).toBe(0); expect(e.gold).toBe(eg); expect(e.xp).toBe(ex); expect(e.cs).toBe(ec);
+    // 우리 편으로 싸우고, 시간이 다하면 사라진다
+    run(a, 1.5); expect(stunned(a, f)).toBe(false); const left = mine.slice(1); expect(left.every((t) => t.hp > 0 && t.side === 'player')).toBe(true); const g2 = h.gold; run(a, BROOD.takeSec); expect(left.every((t) => t.hp <= 0)).toBe(true); expect(a.thralls).toBe(0); expect(h.gold - g2).toBeLessThan(40);
+  });
+  it('케흐트: 허물 벽은 셋이 서서 병사를 끌고, 깨지면 독 가루를 뿜으며, 여섯까지만 선다. 포탑과 영웅은 속지 않는다', () => {
+    const { a, h, u, foes: [f] } = duo('kecht'); for (const e of a.heroes.slice(3)) bodyOf(a, e)!.pos = { x: u.pos.x + 900, y: 900 };
+    const at = { x: u.pos.x + 200, y: u.pos.y }; cast(a, h, 0, at); run(a, 0.3); expect(husksOf(a, h).length).toBe(0); run(a, 0.2); const mine = husksOf(a, h); expect(mine.length).toBe(3); expect(kindOf(a, mine[0])).toBe('husk'); expect(mine[0].stats.maxHp).toBe(huskHp(h));
+    // 길을 막지 않고, 밀리거나 묶이지 않는다
+    const p0 = { ...mine[1].pos }; stun(a, mine[1], 2); expect(stunned(a, mine[1])).toBe(false); u.pos = { ...mine[1].pos }; run(a, 0.2); expect(dist2(mine[1].pos, p0)).toBe(0); expect(dist2(u.pos, p0)).toBeLessThan(4); u.pos = { x: at.x - 200, y: at.y };
+    // 병사는 곁의 허물부터 친다. 영웅(컴퓨터)과 포탑은 고르지 않는다
+    const foe = addUnit(a, 'ug_shield', 'enemy', 'enemyAI', { x: at.x + 90, y: at.y }, { kind: 'melee', hero: null, armor: 0, xp: 30, gold: 20, splash: 0 }, { hp: 400, atk: 30, cd: 0.6, range: 40, speed: 100, body: 10 });
+    u.pos = { x: at.x + 60, y: at.y + 50 }; run(a, 1.2); expect(kindOf(a, unitOf(a, foe.targetUid)!)).toBe('husk'); expect(mine.some((k) => k.hp < k.stats.maxHp)).toBe(true); expect(lureFor(a, foe)).toBeTruthy();
+    a.heroes[3].ai = true; f.pos = { x: at.x + 60, y: at.y - 20 }; u.pos = { x: at.x - 600, y: at.y }; look(a); expect(pickTarget(a, a.heroes[3], f, 300) === null || kindOf(a, pickTarget(a, a.heroes[3], f, 300)!) !== 'husk').toBe(true); a.heroes[3].ai = false; f.pos = { x: u.pos.x + 900, y: 900 };
+    // 깨지면 독 가루: 4초 동안 남고, 부순 쪽은 골드·경험치를 얻지 못한다
+    const e = a.heroes[3], eg = e.gold, ex = e.xp; hurt(a, mine[0], 99999, from(3, null)); expect(a.clouds.filter((c) => c.kind === 'venom').length).toBe(1); expect(e.gold).toBe(eg); expect(e.xp).toBe(ex); expect(a.info.get(mine[0].uid)!.husk!.end).toBe('smash');
+    const fh = foe.hp; foe.pos = { ...mine[0].pos }; run(a, 1.2); expect(foe.hp).toBeLessThan(fh);
+    // 시간이 다하면 독 없이 바스러진다
+    const n = a.clouds.length; run(a, HUSK.wall); expect(husksOf(a, h).length).toBe(0); expect(a.clouds.filter((c) => a.b.time < c.until).length).toBeLessThanOrEqual(n); expect(a.info.get(mine[2].uid)!.husk!.end).toBe('fade');
+    // 여섯까지: 일곱째부터는 가장 먼저 세운 것이 바스러진다
+    for (let k = 0; k < 3; k++) { h.cds = [0, 0, 0, 0]; cast(a, h, 0, { x: at.x - 300 + k * 30, y: at.y + 200 }); run(a, 0.5); } expect(husksOf(a, h).length).toBe(HUSK.max); expect(a.clouds.filter((c) => c.kind === 'venom' && a.b.time < c.until).length).toBe(0);
+  });
+  it('케흐트: 탈피는 허물을 남기고 빨라지며 다쳤을 때만 낫고, 독 껍질은 허물을 모두 터뜨리되 독은 한 겹만 든다. 새 살로 스스로 낫는다', () => {
+    const { a, h, u, foes: [f], mate } = duo('kecht'); for (const e of a.heroes.slice(3)) bodyOf(a, e)!.pos = { x: u.pos.x + 900, y: 900 };
+    // 새 살: 초마다 0.4%
+    run(a, 7); u.hp = 500; mate.hp = 500; run(a, 2); expect((u.hp - 500) / u.stats.maxHp - (mate.hp - 500) / mate.stats.maxHp).toBeCloseTo(HUSK.regen * 2, 3);
+    // 탈피: 체력이 절반 위면 낫지 않고, 아래면 18% 낫는다
+    u.hp = u.stats.maxHp * 0.9; const sp = u.stats.moveSpeed; cast(a, h, 1, u.pos); expect(u.hp).toBeLessThan(u.stats.maxHp * 0.91); expect(u.stats.moveSpeed).toBeCloseTo(sp * 1.25, 1); const k = husksOf(a, h)[0]; expect(k.stats.maxHp).toBe(Math.round(u.stats.maxHp * HUSK.shedHp)); expect(dist2(k.pos, u.pos)).toBe(0);
+    h.cds = [0, 0, 0, 0]; u.hp = u.stats.maxHp * 0.3; cast(a, h, 1, u.pos); expect(u.hp / u.stats.maxHp).toBeCloseTo(0.48, 2); run(a, HUSK.haste + 0.2); expect(u.stats.moveSpeed).toBeCloseTo(sp, 1);
+    // 독 껍질: 겹친 허물 둘이 터져도 독은 한 겹
+    f.pos = { x: u.pos.x + 30, y: u.pos.y }; a.info.get(f.uid)!.armor = 0; f.shield = 0; expect(husksOf(a, h).length).toBe(2); cast(a, h, 2, u.pos); run(a, 0.35); expect(husksOf(a, h).length).toBe(0); expect(a.clouds.filter((c) => c.kind === 'venom').length).toBe(2);
+    const one = hurt(a, f, venomOf(h), from(0, u.uid)); f.hp = f.stats.maxHp; const hp = f.hp; run(a, 0.5); const took = hp - f.hp; expect(one).toBeGreaterThan(5); expect(took).toBeGreaterThan(one * 0.8); expect(took).toBeLessThan(one * 1.3);
+    // 허물이 없으면 제자리에서 터진다
+    run(a, CLOUD.sec + 1); expect(a.clouds.length).toBe(0); h.cds = [0, 0, 0, 0]; cast(a, h, 2, u.pos); run(a, 0.35); expect(a.clouds.length).toBe(1); expect(dist2(a.clouds[0].pos, u.pos)).toBeLessThan(4);
+  });
+  it('케흐트: 대탈피는 곁의 우리 영웅을 고치고 허물 다섯을 상한 밖으로 세우며 독 가루를 2배로 만든다. 괴수는 허물에 한 번만 속는다', () => {
+    const { a, h, u, foes: [f], mate } = duo('kecht'); for (const e of a.heroes.slice(3)) bodyOf(a, e)!.pos = { x: u.pos.x + 900, y: 900 };
+    const far = bodyOf(a, a.heroes[2])!; far.pos = { x: u.pos.x - 700, y: u.pos.y }; 
+    for (let k = 0; k < 2; k++) { h.cds = [0, 0, 0, 0]; cast(a, h, 0, { x: u.pos.x - 200, y: u.pos.y + 150 + k * 40 }); run(a, 0.5); } expect(husksOf(a, h).length).toBe(6);
+    far.hp = 300; mate.hp = 300; u.hp = 300; cast(a, h, 3, { x: u.pos.x + 100, y: u.pos.y }); run(a, 0.7); expect(mate.hp).toBeLessThan(330); run(a, 0.2);
+    expect(mate.hp - 300).toBeGreaterThan(mate.stats.maxHp * 0.17); expect(u.hp - 300).toBeGreaterThan(u.stats.maxHp * 0.17); expect(far.hp).toBeLessThan(340); expect(a.heroes[1].boosts.some((x) => x.id === 'shed')).toBe(true);
+    expect(husksOf(a, h).length).toBe(6 + HUSK.ult); expect(h.moltUntil).toBeCloseTo(a.b.time + HUSK.moltSec, 0);
+    // 2배 독
+    f.pos = { x: u.pos.x + 30, y: u.pos.y }; a.info.get(f.uid)!.armor = 0; f.shield = 0; h.cds = [0, 0, 0, 0]; cast(a, h, 2, u.pos); run(a, 0.35); const one = hurt(a, f, venomOf(h), from(0, u.uid)); f.hp = f.stats.maxHp; const hp = f.hp; run(a, 0.5); expect((hp - f.hp) / one).toBeGreaterThan(1.7); expect((hp - f.hp) / one).toBeLessThan(2.3);
+    run(a, HUSK.moltSec + 1); expect(a.clouds.length).toBe(0); expect(husksOf(a, h).length).toBe(0);
+    // 괴수: 싸우는 중에 곁에 선 허물을 한 번만 친다
+    const z = duo('kecht'), beast = z.a.b.units.find((v) => kindOf(z.a, v) === 'beast');
+    if (beast) { const bi = z.a.info.get(beast.uid)!; z.u.pos = { x: beast.pos.x + 80, y: beast.pos.y }; z.u.hp = z.u.stats.maxHp; hurt(z.a, beast, 10, from(0, z.u.uid)); cast(z.a, z.h, 1, z.u.pos); const k1 = husksOf(z.a, z.h)[0]; run(z.a, 0.6); expect(bi.rage).toBe(k1.uid); expect(bi.fooled).toBe(true);
+      k1.hp = 0; run(z.a, 0.5); z.h.cds = [0, 0, 0, 0]; z.u.hp = z.u.stats.maxHp; cast(z.a, z.h, 1, z.u.pos); run(z.a, 0.6); expect(bi.rage === null || kindOf(z.a, unitOf(z.a, bi.rage)!) !== 'husk').toBe(true); }
+  });
+  it('구름과 허물은 수가 묶여 있고, 컴퓨터도 베스파·케흐트의 스킬을 모두 쓴다', () => {
+    const { a, h } = duo('kecht'); for (let k = 0; k < 40; k++) addCloud(a, { kind: 'venom', hero: h.id, side: 'player', pos: { x: 500 + k * 10, y: 500 }, r: 50, dmg: 1 }); expect(a.clouds.length).toBe(CLOUD_MAX);
+    const z = createArena({ hero: 'vespa', seed: 4, auto: true, teams: { player: ['vespa', 'kecht', 'velo'], enemy: ['kecht', 'vespa', 'halvar'] } }), used = new Set<string>(); let top = 0, husks = 0, took = 0;
+    for (const o of z.heroes) give(z, o, 6000, 0);
+    while (z.b.time < 300 && !z.winner) { stepArena(z); for (const c of z.cues) if (c.id.startsWith('s:')) used.add(c.id.slice(2)); z.cues = []; top = Math.max(top, z.clouds.length); husks = Math.max(husks, z.b.units.filter((v) => v.hp > 0 && kindOf(z, v) === 'husk').length); took = Math.max(took, z.thralls); }
+    for (const k of ['vespa', 'kecht'] as const) for (const s of HEROES[k].skills) expect(used.has(s.id), s.name).toBe(true);
+    expect(top).toBeLessThanOrEqual(CLOUD_MAX); expect(husks).toBeGreaterThan(0); expect(husks).toBeLessThanOrEqual((HUSK.max + HUSK.ult) * 2); expect(took).toBeLessThanOrEqual(BROOD.take * 2);
+    for (const v of z.b.units) expect(Number.isFinite(v.pos.x + v.pos.y + v.hp)).toBe(true);
+  }, 20000);
 
   it('균열 범람: 20분부터 맨 앞 건물이 타들어 가고, 건물을 더 남긴 쪽이 24분 안에 이긴다', () => {
     const a = createArena({ hero: 'velo', seed: 5, auto: true }), T = (s: 'player' | 'enemy') => a.b.units.filter((u) => u.side === s && u.hp > 0 && a.info.get(u.uid)?.kind === 'tower').sort((x, y) => a.info.get(x.uid)!.tier! - a.info.get(y.uid)!.tier!);

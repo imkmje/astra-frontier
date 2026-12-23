@@ -124,6 +124,16 @@ export const SKILL_SOUND: Record<string, Def> = {
   vinenet: S((k, t, v, f) => { for (let i = 0; i < 4; i++) f('dieWood', t + 0.3 + i * 0.05, 0.24 * v, 0.7 + i * 0.1); f('swingHeavy', t + 0.1, 0.4 * v, 0.7); k.tone('sine', 90, 150, t + 0.1, 0.35, 0.3 * v); k.hiss('bandpass', 400, 1500, t + 0.1, 0.4, 0.16 * v, 1.4); }, 0.45),
   compost: S((k, t, v) => { k.arp('sine', [330, 392, 494, 659], t, 0.08, 0.7, 0.12 * v); k.tone('triangle', 196, 196, t, 0.9, 0.08 * v, undefined, 0.1); k.hiss('lowpass', 700, 300, t, 0.5, 0.12 * v); }, 0.65),
   season: S((k, t, v, f) => { for (const [n, d] of [[196, 0], [247, 0.08], [294, 0.16], [392, 0.24], [494, 0.32], [587, 0.4]] as const) { k.tone('triangle', n, n, t + d, 2, 0.07 * v, undefined, 0.3); k.tone('sine', n * 2.005, n * 2, t + d, 1.8, 0.04 * v, undefined, 0.3); } k.hiss('bandpass', 900, 3600, t, 2.2, 0.1 * v, 0.8); f('dieWood', t + 0.2, 0.3 * v, 0.6); }, 0.85),
+  /* 베스파: 젖은 포자와 벌레 떼 */
+  spore: S((k, t, v, f) => { f('toss', t, 0.4 * v, 1.1); k.hiss('bandpass', 500, 1800, t + 0.44, 0.5, 0.24 * v, 1.2); k.tone('sine', 140, 60, t + 0.44, 0.3, 0.3 * v); k.hiss('lowpass', 900, 500, t + 0.6, 1.4, 0.1 * v); }, 0.45),
+  feast: S((k, t, v) => { for (let i = 0; i < 5; i++) k.tone('sawtooth', 180 + i * 34, 150 + i * 30, t + i * 0.06, 0.16, 0.06 * v); k.tone('sine', 98, 147, t, 0.8, 0.26 * v, undefined, 0.1); k.hiss('bandpass', 2200, 3600, t, 0.7, 0.07 * v, 3); }, 0.55),
+  brood: S((k, t, v, f) => { f('toss', t, 0.4 * v, 0.8); f('hitStone', t + 0.5, 0.3 * v, 0.7); k.hiss('bandpass', 700, 1500, t + 0.5, 0.3, 0.26 * v, 1.4); for (let i = 0; i < 6; i++) k.tone('square', 1500 + (i % 3) * 260, 1100, t + 0.6 + i * 0.07, 0.04, 0.035 * v); }, 0.45),
+  takeover: S((k, t, v, f) => { k.tone('sine', 82, 55, t, 1.8, 0.5 * v, undefined, 0.15); for (const [n, d] of [[233, 0.1], [277, 0.35], [349, 0.6]] as const) k.tone('sawtooth', n, n * 0.98, t + d, 1.2, 0.05 * v, undefined, 0.25); k.hiss('bandpass', 1800, 600, t + 0.2, 1.1, 0.14 * v, 2); f('drum', t + 0.9, 0.5 * v, 0.6); for (let i = 0; i < 8; i++) k.tone('square', 1700 + (i % 4) * 190, 1200, t + 0.95 + i * 0.05, 0.035, 0.03 * v); }, 0.85),
+  /* 케흐트: 마른 껍질이 갈라지고 가루가 날린다 */
+  wall: S((k, t, v, f) => { for (let i = 0; i < 3; i++) { f('hitStone', t + 0.4 + i * 0.07, 0.3 * v, 0.65 + i * 0.08); f('dieWood', t + 0.42 + i * 0.07, 0.2 * v, 0.8); } k.tone('sine', 95, 60, t + 0.4, 0.3, 0.3 * v); }, 0.45),
+  shed: S((k, t, v, f) => { f('dieWood', t, 0.34 * v, 1.2); f('dieWood', t + 0.09, 0.26 * v, 0.9); k.hiss('highpass', 1800, 4200, t + 0.05, 0.35, 0.12 * v); k.tone('triangle', 196, 294, t + 0.1, 0.4, 0.1 * v, undefined, 0.1); }, 0.45),
+  venom: S((k, t, v, f) => { f('dieWood', t + 0.3, 0.36 * v, 0.7); f('hitStone', t + 0.3, 0.3 * v, 0.9); k.hiss('bandpass', 2600, 900, t + 0.3, 1.1, 0.2 * v, 1.2); k.tone('sine', 130, 70, t + 0.3, 0.3, 0.24 * v); }, 0.45),
+  molt: S((k, t, v, f) => { k.tone('sine', 73, 49, t, 1.6, 0.5 * v, undefined, 0.2); for (let i = 0; i < 6; i++) f('dieWood', t + 0.15 + i * 0.11, 0.2 * v, 0.6 + i * 0.07); f('boomSmall', t + 0.8, 0.5 * v, 0.7); k.hiss('bandpass', 3000, 800, t + 0.8, 1.4, 0.2 * v, 1); for (const [n, d] of [[196, 0.8], [247, 0.9], [294, 1.0]] as const) k.tone('triangle', n, n, t + d, 1.5, 0.07 * v, undefined, 0.3); }, 0.85),
 };
 
 export const CUE_SOUND: Record<CueId, Def> = {

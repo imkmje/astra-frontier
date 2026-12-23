@@ -84,6 +84,8 @@ export const BUILD: Record<HeroKey, string[]> = {
   loco: ['titanheart', 'gale', 'thornmail', 'bulwark', 'hourglass', 'amplifier'],
   nox: ['starblade', 'gale', 'repeater', 'piercer', 'amplifier', 'bulwark'],
   ruen: ['hourglass', 'gale', 'amplifier', 'titanheart', 'repeater', 'bulwark'],
+  vespa: ['bloodsaw', 'gale', 'starblade', 'piercer', 'repeater', 'bulwark'],
+  kecht: ['titanheart', 'gale', 'thornmail', 'bulwark', 'hourglass', 'amplifier'],
 };
 /** 다음에 살 것: 추천 완성품을 바로 살 수 있으면 그것, 아니면 모자란 재료. 다 갖췄으면 null */
 export function nextBuy(key: HeroKey, own: string[], gold: number): Item | null {
