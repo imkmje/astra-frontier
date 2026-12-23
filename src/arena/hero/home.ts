@@ -9,9 +9,9 @@ import { leafGeo } from './garden';
 import { locoHome } from './loco';
 import { noxHome } from './nox';
 import { kechtHome } from './kecht';
-import { januHome } from './janu';
+import { januHome, seamOf, shellOf } from './janu';
 import { ironcladHome } from './ironclad';
-import { miroHome } from './miro';
+import { foldGrid, miroHome, voidGeo, voidPaper } from './miro';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
 
@@ -51,6 +51,7 @@ function cracks(n: number, r: number, seed: number, w = 0.05): THREE.BufferGeome
   const pos: number[] = []; for (let i = 0; i < n; i++) { let a = i / n * PI * 2 + rnd(i + seed) * 0.5, x = 0, z = 0; const L = r * (0.65 + 0.35 * rnd(i * 3 + seed)); for (let j = 0; j < 7; j++) { const d = L / 7, b = a + (rnd(i * 11 + j + seed) - 0.5) * 1.3, X = x + Math.cos(b) * d, Z = z + Math.sin(b) * d, p = w * (1 - j / 7), q = w * (1 - (j + 1) / 7), nx = -Math.sin(b), nz = Math.cos(b); pos.push(x + nx * p, 0, z + nz * p, X + nx * q, 0, Z + nz * q, x - nx * p, 0, z - nz * p, x - nx * p, 0, z - nz * p, X + nx * q, 0, Z + nz * q, X - nx * q, 0, Z - nz * q); x = X; z = Z; a = a * 0.7 + b * 0.3; } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); return g;
 }
+const bellAt = (c: number, w: number, t: number): number => Math.exp(-(((t - c) / w) ** 2));
 const Y = 0.012;
 
 export const HOMES: Record<string, Home> = {
@@ -336,23 +337,75 @@ export const HOMES: Record<string, Home> = {
         for (const at of [1.7, 2.4]) if (B.hit(at)) for (let i = 0; i < 3; i++) B.puff('smoke', [rnd(i) * 0.4 - 0.2, 0.05, rnd(i + 3) * 0.4 - 0.2], 0.35); if (t > 2.8 && t < 3.7 && B.tick(9)) B.puff('smoke', [(rnd(t * 7) - 0.5) * 0.6, 0.04, (rnd(t * 5) - 0.5) * 0.6], 0.4); if (t > 4.2 && t < 5.2 && B.tick(12)) B.puff('smoke', [(rnd(t * 9) - 0.5) * 0.5, 0.1 + 0.5 * rnd(t * 3), (rnd(t * 11) - 0.5) * 0.4], 0.35); };
     },
   },
-  /* 야누 */
+  /* 야누: 두 손을 벌리면 땅에서 그의 머리를 닮은 큰 결정 두 쪽이 솟는다. 하나는 이 세계의 돌, 하나는 저 세계의 자홍빛. 두 쪽이 그를 품고 닫히면 갈라진 틈의 빛만 남았다가 가늘어져 사라진다 */
   jn_hero: {
+    turn: -1.25,
     act: januHome,
-    body: (t) => ({ melt: S(4.5, 5, t) }),
-    build: () => () => {},
+    body: (t) => ({ up: 0.07 * S(1.2, 2.8, t), flash: 0.7 * S(3.0, 3.8, t), melt: S(3.75, 4.1, t) }),
+    build: (g) => {
+      const r = 0.47, h = 1.78, sink = 0.36, seam = seamOf(r, h), stone = solid(0x3f3a36, 0.62, 0.15, { flatShading: true, emissive: 0x0a4a70, emissiveIntensity: 0.25 }), far = solid(0xff4fc4, 0.25, 0.1, { flatShading: true, transparent: true, opacity: 0.62, emissive: 0xd81e98, emissiveIntensity: 0.55, depthWrite: true });
+      const halves = ([1, -1] as const).map((s) => { const o = kid(g), c = s > 0 ? 0x38c8ff : 0xff5cc8; mesh(o, shellOf(s, r, h), s > 0 ? stone : far); mesh(o, seam.edge.clone(), light(c, 1, 2.4)); const f = mesh(o, seam.face.clone(), fading(light(c, 0.55, 1.7))); for (const q of [0.74, 0.46]) mesh(o, seam.edge.clone().translate(0, -h * 0.58, 0).scale(q, q, q).translate(0, h * 0.58, 0), light(c, 0.7 * q, 1.8)); return { o, s, f }; });
+      const line = mesh(g, seam.edge, light(0xbfefff, 1, 2.6)), veilF = mesh(g, seam.face, fading(light(0x58d0ff, 0.8, 1.8)));
+      // 땅: 조금 어긋나 겹친 두 세계의 둥근 자리
+      const spots = ([[0x2fc0ff, 1], [0xff4fc4, -1]] as const).map(([c, s]) => { const o = kid(g, [0.1 * s, Y * (s > 0 ? 1 : 1.4), 0]); mesh(o, pond(0.82), fading(light(c, 0.5))); mesh(o, flat(0.8, 0.782, 72), light(c, 0.95, 1.8)); mesh(o, flat(0.6, 0.592, 64), light(c, 0.7, 1.5)); return o; }), rift = mesh(g, cracks(9, 0.9, 21, 0.03), light(0x9fe6ff, 0.9, 1.8), [0, Y * 2, 0]);
+      const chips = Array.from({ length: 10 }, (_, i) => { const s = i % 2 ? 1 : -1; return mesh(g, new THREE.OctahedronGeometry(0.03 + 0.02 * rnd(i)).scale(0.55, 1.5, 0.55), s > 0 ? solid(0x57514b, 0.6, 0.1, { flatShading: true }) : light(0xff4fc4, 0.9, 1.6)); });
+      return (t, B) => {
+        const up = S(0.7, 1.9, t), shut = S(2.75, 3.75, t) ** 1.5, thin = S(4.2, 4.65, t), end = S(4.75, 5.35, t), shake = 0.006 * Math.sin(t * 40) * S(3.7, 3.76, t) * S(4, 3.85, t);
+        halves.forEach(({ o, s, f }, i) => { const u = S(0.7 + 0.18 * i, 1.8 + 0.18 * i, t); o.visible = u > 0.001 && thin < 0.999; o.position.set(s * (0.6 * (1 - shut) + 0.004 + shake), -sink - (1 - u) * 1.6 + 0.02 * Math.sin(t * 2 + i * 2) * u * (1 - shut) + 0.025 * i * (1 - shut), 0); o.rotation.z = -s * 0.16 * (1 - shut) * u; o.scale.set(Math.max(0.001, 1 - thin), 1, 1); (f.material as THREE.MeshBasicMaterial).opacity = 0.25 + 0.45 * S(1.4, 3.4, t); });
+        const lit = S(3.5, 3.85, t) * (1 - end); for (const q of [line, veilF]) { q.visible = lit > 0.01; q.position.y = -sink + end * 0.5; q.scale.set(1 + thin, 1 - 0.6 * end, Math.max(0.001, (1 - thin * 0.55) * (1 - end))); } (line.material as THREE.MeshBasicMaterial).opacity = lit; (veilF.material as THREE.MeshBasicMaterial).opacity = 0.75 * thin * (1 - end);
+        spots.forEach((o, i) => { const s = i ? -1 : 1, z = S(0.1 + 0.15 * i, 1.1 + 0.15 * i, t) * (1 - S(4.7, 5.4, t)); size(o, z); o.position.x = 0.1 * s * (1 - shut) * (1 + 0.8 * up); o.rotation.y = t * 0.3 * s; }); size(rift, up * (1 - S(4.6, 5.2, t)));
+        chips.forEach((m, i) => { const a = i * 2.4 + t * (i % 2 ? 0.7 : -0.7), R = (0.95 - 0.35 * shut) * (0.75 + 0.3 * rnd(i + 3)), z = S(1 + 0.08 * i, 1.8 + 0.08 * i, t) * (1 - S(4.1, 4.5, t)); m.position.set(Math.cos(a) * R, (0.2 + 1.0 * rnd(i + 7)) * S(0.9, 2.4, t) + 0.03 * Math.sin(t * 2.5 + i), Math.sin(a) * R); m.rotation.y = t * 1.5 + i; size(m, z); });
+        if (B.hit(0.9) || B.hit(1.1)) for (let i = 0; i < 4; i++) B.puff('smoke', [(i % 2 ? 1 : -1) * (0.65 + 0.2 * rnd(i)), 0.05, rnd(i + 4) * 0.5 - 0.25], 0.4); if (B.hit(3.72)) for (let i = 0; i < 7; i++) B.puff('spark', [0.06 * (rnd(i) - 0.5), 0.2 + i * 0.16, 0.3], 0.5); if (t > 4.2 && t < 5.1 && B.tick(12)) B.puff('spark', [(rnd(t * 9) - 0.5) * 0.3, 0.2 + rnd(t * 5) * 1.1, (rnd(t * 7) - 0.5) * 0.4], 0.35);
+      };
+    },
   },
   /* 아이언클레드 */
+  /* 아이언클레드: 경례를 올린 채 서 있으면 여섯 장의 철벽이 땅을 밀고 솟아 안으로 닫히고, 벙커째 땅속으로 내려간다 */
   icl_hero: {
+    turn: -1.3,
     act: ironcladHome,
-    body: (t) => ({ melt: S(4.5, 5, t) }),
-    build: () => () => {},
+    body: (t) => ({ up: -1.5 * S(4.0, 4.95, t) ** 1.4 }),
+    build: (g) => {
+      const N = 6, sec: [number, number][] = [[1, 0.5], [0.94, 1], [-0.94, 1], [-1, 0.5], [-1, -0.5], [-0.94, -1], [0.94, -1], [1, -0.5]], R = 0.56, wide = (r: number) => r * Math.tan(PI / N) * 1.04, wall: [number, number][] = [[0, 0], [0.02, 0.36], [0.02, 0.74], [-0.1, 1.0], [-0.32, 1.2], [-0.5, 1.255]];
+      const plate = (a: number, b: number, off: number, th: number, k: number, k2 = k): THREE.BufferGeometry => { const seg = 14, pts: P3[] = [], sz: [number, number][] = [], at = (y: number): [number, number] => { for (let i = 1; i < wall.length; i++) if (y <= wall[i][1] || i === wall.length - 1) { const [x0, y0] = wall[i - 1], [x1, y1] = wall[i], u = (y - y0) / (y1 - y0); return [x0 + (x1 - x0) * u, y]; } return [0, y]; }; for (let i = 0; i <= seg; i++) { const u = i / seg, [x, y] = at(a + (b - a) * u); pts.push([0, y, x + off]); sz.push([Math.max(0.012, wide(R + x) * (k + (k2 - k) * u)), th]); } return sweep(pts, sz, { seg: 22, sec, up: [0, 0, 1], crease: 0.4 }).toNonIndexed(); };
+      const steel = solid(0x5f666d, 0.5, 0.75), dark = solid(0x24282d, 0.6, 0.6), orange = solid(0xc8701c, 0.6, 0.2), lamp = light(0xffa03c, 1, 3), hot = light(0xff8a2a, 0.9, 2);
+      const petals = Array.from({ length: N }, (_, i) => { const turnY = kid(g), o = kid(turnY, [0, 0, R]); turnY.rotation.y = (i + 0.5) / N * PI * 2; mesh(o, plate(0, 1.255, 0, 0.022, 1), dark); mesh(o, plate(0.08, 0.7, 0.026, 0.016, 0.8), steel); mesh(o, plate(0.8, 1.16, 0.024, 0.014, 0.76, 0.7), steel); mesh(o, plate(0.52, 0.6, 0.044, 0.01, 0.62), i % 2 ? orange : dark); mesh(o, plate(0.16, 0.2, 0.044, 0.01, 0.5), orange); mesh(o, soft(0.05, 0.035, 0.03, 0.008), lamp, [0, 0.9, 0.0]); for (const s of [1, -1]) mesh(o, turn([[0.028, 0], [0.028, 0.34], [0.016, 0.345], [0.016, 0.6]], 10, 0.5), dark, [s * 0.17, 0.04, -0.03]); return o; });
+      const pit = mesh(g, pond(0.9, 0.62), fading(veil(0x14100c, 0.85)), [0, Y, 0]), crack = mesh(g, cracks(12, 1.25, 17, 0.03), veil(0x1c1612, 0.85), [0, Y * 1.5, 0]), glow = mesh(g, pond(0.8), fading(light(0xffa03c, 0.4)), [0, Y * 2, 0]), warn = kid(g, [0, Y * 2.4, 0]); for (let i = 0; i < 12; i++) mesh(warn, new THREE.RingGeometry(0.78, 0.84, 6, 1, i / 12 * PI * 2, 0.3).rotateX(-PI / 2), hot);
+      const seal = mesh(g, ball(0.07, 0.05, 0.07, 12), lamp, [0, 1.26, 0]), beams = kid(g, [0, 1.27, 0]); for (const s of [0, PI]) mesh(beams, beam(0.02, 0.13, 0.75).rotateZ(PI / 2), beamMat(0xffa03c, 0.5), [0, 0, 0], [0, s, 0]);
+      return (t, B) => {
+        const rise = S(1.0, 1.75, t), shut = S(2.6, 3.35, t) ** 1.6, down = 1.5 * S(4.0, 4.95, t) ** 1.4, end = S(5.0, 5.7, t), jolt = S(3.33, 3.36, t) * Math.exp(-Math.max(0, t - 3.36) * 9);
+        petals.forEach((o, i) => { const u = S(0.95 + i * 0.05, 1.6 + i * 0.05, t); o.position.y = -1.45 * (1 - u) - down + 0.015 * jolt * Math.sin(t * 70 + i); o.rotation.x = 0.52 * (1 - shut) * (0.35 + 0.65 * u) - 0.02 * jolt; o.visible = t > 0.9 && t < 5.05; });
+        const open = S(0.6, 1.1, t) * (1 - end); size(pit, open); size(crack, open); size(warn, S(0.35, 0.7, t) * (1 - S(4.6, 5.1, t))); warn.rotation.y = t * 0.5; warn.visible = warn.visible && fr(t * 2.4) < 0.68; size(glow, S(0.5, 1, t) * (1 - end) * (0.8 + 0.2 * Math.sin(t * 9)));
+        const on = S(3.35, 3.45, t) * (1 - S(4.8, 5, t)); size(seal, on); size(beams, on); beams.rotation.y = t * 5; seal.position.y = 1.26 - down; beams.position.y = 1.27 - down;
+        if (B.hit(0.95)) for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; B.puff('smoke', [Math.sin(a) * 0.65, 0.04, Math.cos(a) * 0.65], 0.4); } if (rise > 0 && t < 1.75 && B.tick(16)) { const a = rnd(t * 7) * PI * 2; B.puff('spark', [Math.sin(a) * 0.6, 0.05, Math.cos(a) * 0.6], 0.35); }
+        if (B.hit(3.35)) for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; B.puff(i % 2 ? 'spark' : 'smoke', [Math.sin(a) * 0.4, i % 2 ? 1.1 : 0.05, Math.cos(a) * 0.4], 0.4); } if (t > 4 && t < 4.95 && B.tick(18)) { const a = rnd(t * 5) * PI * 2; B.puff('smoke', [Math.sin(a) * 0.7, 0.03, Math.cos(a) * 0.7], 0.45); }
+      };
+    },
   },
-  /* 미로 */
+  /* 미로: 손끝으로 발밑을 찍으면 별밤 종이가 네모로 펼쳐지고 네 귀가 꽃잎처럼 자란다. 네 자락이 일어서 그를 뿔 모양으로 접어 닫고, 뿔은 다시 납작하게 두 번 접혀 별 하나로 사라진다 */
   mr_hero: {
+    turn: -1.25,
     act: miroHome,
-    body: (t) => ({ melt: S(4.5, 5, t) }),
-    build: () => () => {},
+    body: (t) => ({ flash: 0.6 * S(2.9, 3.5, t), size: 1 - 0.35 * S(3.35, 3.95, t), melt: S(3.45, 3.95, t) }),
+    build: (g) => {
+      const a = 0.5, L = 1.36, lean = PI / 2 + Math.asin(a / L), base = kid(g, [0, Y * 2, 0]), cone = kid(base), dark = (): THREE.ShaderMaterial => voidPaper({ alpha: 0.72, w: 0.0055, stars: 24 });
+      // 자락 한 폭: 가운데와 양옆에 결이 잡힌 세모. 밑동에서 끝으로 다섯 단
+      const flap = voidGeo(foldGrid(Array.from({ length: 6 }, (_, r) => Array.from({ length: 5 }, (_, c): P3 => { const w = a * (1 - r / 5) + 0.004; return [(c / 2 - 1) * w, c === 2 ? 0.05 * (1 - r / 5) * Math.min(1, r) : 0, r / 5 * L]; })), { col: (c) => (c === 0 || c === 4 ? 1.2 : c === 2 ? 1 : 0.4), row: (r) => (r === 0 ? 1.1 : 0.35), diag: 0.25 }));
+      const floor = mesh(cone, voidGeo(foldGrid(Array.from({ length: 5 }, (_, r) => Array.from({ length: 5 }, (_, c): P3 => [(c / 2 - 1) * a, 0, (r / 2 - 1) * a])), { col: (c) => (c % 4 ? 0.35 : 1.1), row: (r) => (r % 4 ? 0.35 : 1.1), diag: 0.5 })), dark());
+      const flaps = Array.from({ length: 4 }, (_, i) => { const side = kid(cone), o = kid(side, [0, 0, a]); side.rotation.y = i * PI / 2; return { o, m: mesh(o, i ? flap.clone() : flap, dark()) }; });
+      // 땅의 미로: 군데군데 끊긴 동심원이 서로 엇갈려 돈다
+      const maze = [0.74, 0.92, 1.1, 1.28].map((r, i) => { const o = kid(g, [0, Y * 1.6, 0]), n = 2 + i % 2, m = light(0x35d6ea, 0.85 - 0.12 * i, 1.7); for (let k = 0; k < n; k++) { const from = k / n * PI * 2 + rnd(i * 5 + k), arc = PI * 2 / n * (0.62 + 0.2 * rnd(i + k * 3)); mesh(o, new THREE.RingGeometry(r - 0.007, r + 0.007, 40, 1, from, arc).rotateX(-PI / 2), m); if (i < 3) mesh(o, new THREE.PlaneGeometry(0.014, 0.18).rotateX(-PI / 2).translate(0, 0, r + 0.09).rotateY(from + PI / 2), m); } return o; });
+      const glow = mesh(g, pond(1.35), fading(light(0x1fb4d0, 0.28)), [0, Y, 0]), star = kid(g), ray = light(0x35d6ea, 0.95, 2); for (let i = 0; i < 4; i++) mesh(star, new THREE.CircleGeometry(1, 4).scale(i % 2 ? 0.34 : 0.05, i % 2 ? 0.05 : 0.34, 1), ray, [0, 0, 0], [0, i < 2 ? 0 : PI / 2, 0]);
+      return (t, B) => {
+        const open = S(0.45, 0.95, t), shut = S(3.3, 3.42, t), flatX = S(3.95, 4.3, t), flatY = S(4.38, 4.75, t), end = S(4.7, 5.4, t);
+        cone.visible = t > 0.45 && flatY < 0.995; cone.scale.set(open * (1 - 0.97 * flatX), Math.max(0.02, 1 - 0.97 * flatY), open * (1 - 0.35 * flatX)); cone.position.y = 0.62 * flatY; cone.rotation.y = PI / 4 * (1 - open) + 0.012 * Math.sin(t * 50) * bellAt(3.42, 0.08, t);
+        flaps.forEach(({ o, m }, i) => { const d = 0.09 * i, out = S(0.8 + d, 1.45 + d, t), up = S(1.75 + d, 3.32 + d * 0.3, t) ** 1.35; o.visible = out > 0.005; m.scale.set(1, 1, Math.max(0.01, out)); o.rotation.x = -(0.05 * Math.sin(t * 3 + i) * out * (1 - up) + 0.04 + (lean - 0.04) * up); const U = (m.material as THREE.ShaderMaterial).uniforms; U.uTime.value = t; U.uHot.value = 0.35 * shut + 0.6 * bellAt(3.42, 0.1, t) + 0.5 * flatX; });
+        const F = (floor.material as THREE.ShaderMaterial).uniforms; F.uTime.value = t; F.uHot.value = 0.8 * bellAt(0.5, 0.15, t);
+        maze.forEach((o, i) => { size(o, S(0.55 + 0.14 * i, 1.2 + 0.14 * i, t) * (1 - S(4.2 - 0.12 * i, 4.9 - 0.12 * i, t))); o.rotation.y = t * (i % 2 ? 0.4 : -0.3) + i; }); size(glow, open * (1 - end));
+        const s = 0.35 * bellAt(0.5, 0.1, t) + 0.9 * bellAt(4.78, 0.16, t); size(star, s); star.position.set(0, t < 2 ? 0.05 : 0.62, 0); star.rotation.y = t;
+        if (B.hit(0.5)) for (let i = 0; i < 4; i++) B.puff('spark', [rnd(i) * 0.4 - 0.2, 0.05, rnd(i + 4) * 0.4 - 0.2], 0.35); if (B.hit(3.42)) for (let i = 0; i < 8; i++) { const q = i / 8 * PI * 2; B.puff('spark', [Math.sin(q) * 0.5, 0.05 + 0.1 * (i % 3), Math.cos(q) * 0.5], 0.4); } if (B.hit(4.76)) for (let i = 0; i < 6; i++) B.puff('spark', [rnd(i) * 0.3 - 0.15, 0.6 + rnd(i + 2) * 0.2 - 0.1, rnd(i + 5) * 0.3 - 0.15], 0.45);
+      };
+    },
   },
 };
 

@@ -104,14 +104,19 @@ export const DESIGNS: Record<string, Design> = {
     shape: { clavicle: [1.16, 1.08], neck_01: [1.2, 1.02], pelvis: [1, 0.98], spine_01: [1.02, 0.92], spine_02: [1.03, 1], spine_03: [1.04, 1.14, 1.1], upperarm: [1.1, 1.06], lowerarm: [1.18, 1.16], hand: [1.18, 1.2], thigh: [1.1, 0.98], calf: [1.13, 0.97], Head: [1, 1.02] }, habit: { hunch: 0.24, arms: 0.13, spread: 0.08 },
     hands: { r: 'rest', l: 'rest' }, stand: { calm: 'idle', breath: 1.2, ready: { spine_02: [0.06, 0, 0], upperarm_r: [-0.35, 0, -0.08], lowerarm_r: [-0.75, 0.2, 0] } } },
   // 야누: 마르고 큰 몸에 결정 머리. 두 몸이 반쯤 겹쳐 서 있다
-  jn_hero: { frame: { bones: { thigh: [1.06, 0.98], calf: [1.08, 0.96] } }, build: janu, moves: januMoves, tall: 11.9,
-    shape: { clavicle: [1.06, 1], neck_01: [1.2, 0.92], spine_02: [1.04, 0.92], thigh: [1.12, 0.96], calf: [1.14, 0.95] }, stand: { calm: 'idle' } },
+  jn_hero: { frame: { hand: 'open', bones: { thigh: [1.06, 0.98], calf: [1.08, 0.96] } }, build: janu, moves: januMoves, tall: 11.9,
+    shape: { clavicle: [1.06, 1], neck_01: [1.2, 0.92], spine_02: [1.04, 0.92], thigh: [1.12, 0.96], calf: [1.14, 0.95] }, habit: { hunch: -0.04, arms: 0.05 },
+    hands: { r: 'open', l: 'open' },
+    // 싸울 때는 두 손바닥을 허리 앞에 들어 두 세계를 저울질하듯 선다
+    stand: { calm: 'idle', ready: { upperarm_l: [0.42, 0, -0.06], lowerarm_l: [0.05, 0, 0], upperarm_r: [-0.3, 0, -0.06], lowerarm_r: [-0.75, 0.15, 0] } } },
   // 아이언클레드: 떡 벌어진 노병. 두꺼운 공성 갑옷
   icl_hero: { frame: { bones: { upperarm: [1, 1.12], lowerarm: [1.02, 1.12], thigh: [0.98, 1.1], calf: [0.98, 1.1] } }, build: ironclad, moves: ironcladMoves, tall: 11.2,
-    shape: { clavicle: [1.12, 1.08], spine_02: [1, 1.08], spine_03: [1.02, 1.16, 1.1], upperarm: [1, 1.12], thigh: [1, 1.1], calf: [1.02, 1.08] }, stand: { calm: 'idle', breath: 0.8 } },
-  // 미로: 호리호리한 유리 몸. 천을 접은 머리
+    shape: { clavicle: [1.12, 1.08], spine_02: [1, 1.08], spine_03: [1.02, 1.16, 1.1], upperarm: [1, 1.12], thigh: [1, 1.1], calf: [1.02, 1.08] }, hands: { r: 'fist', l: 'rest' }, stand: { calm: 'idle', breath: 0.8 } },
+  // 미로: 호리호리한 유리 몸과 접힌 별밤 옷. 가볍게 짝다리를 짚고 고개를 갸웃한다. 평소에는 오른 손바닥 위에 유리 조각을 띄우고 왼손은 허리 뒤에 둔다
   mr_hero: { frame: { sex: 'f', bones: { thigh: [1.08, 0.94], calf: [1.1, 0.92], upperarm: [1.04, 0.94], lowerarm: [1.05, 0.92] } }, build: miro, moves: miroMoves, tall: 9.6,
-    shape: { clavicle: [0.96, 0.94], spine_01: [1.03, 0.84], spine_02: [1.03, 0.88], thigh: [1.1, 0.93], calf: [1.13, 0.92] }, stand: { calm: 'idle' } },
+    shape: { clavicle: [0.96, 0.94], neck_01: [1.1, 0.94], pelvis: [1, 0.92], spine_01: [1.03, 0.84], spine_02: [1.03, 0.88], spine_03: [1.01, 0.94], upperarm: [1.04, 0.92], lowerarm: [1.08, 0.94], thigh: [1.1, 0.93], calf: [1.13, 0.92], Head: [1, 0.94] }, habit: { hunch: -0.05, arms: 0.05, spread: -0.06 },
+    hands: { r: 'rest', l: 'rest' },
+    stand: { calm: 'shieldIdle', breath: 1.1, shift: 1.3, pose: { spine_02: [0, 0, 0.04], spine_03: [0, 0.06, 0.03], Head: [0.03, 0, -0.15], upperarm_r: [-0.25, 0.1, -0.12], lowerarm_r: [-1.12, -0.1, 0], hand_r: [-0.35, 0, 0], upperarm_l: [0.72, 0.1, 0.05], lowerarm_l: [0, 0.3, 0] }, ready: { Head: [0, 0, -0.12], upperarm_l: [-0.12, 0, 0.04], lowerarm_l: [-0.6, 0, 0], upperarm_r: [-0.05, 0, -0.08], lowerarm_r: [-0.6, 0, 0] } } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];
