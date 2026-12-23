@@ -4,8 +4,8 @@
  * - 시간 고리 (orr_docStill): 지대를 펴면 바로 되감지 않고 그 자리에 LOOP_LIFE 초 동안 시간 고리를 남긴다.
  *   고리 안에서 쓰러질 내 병력(소환물·시설 제외)은 쓰러지지 않고 LOOP_BACK 초 전 체력(최소 LOOP_MIN)으로 되돌아간다.
  *   병력마다 고리 하나에 한 번, 고리마다 LOOP_MAX 기까지. 충전 LOOP_RECHARGE 배.
- * - 앞당긴 시간 (orr_docLattice): 지대 안 내 병력의 시간을 앞당긴다. 공격 대기가 곧바로 풀리고 HASTE_LIFE 초 동안 공격 속도·이동 속도가 빨라진다.
- *   끝나면 빌린 시간을 갚느라 DEBT_LIFE 초 동안 공격이 느려진다. 되감기·되살리기는 없다. 충전 HASTE_RECHARGE 배.
+ * - 앞당긴 시간 (orr_docLattice): 지대 안 내 병력의 시간을 앞당긴다. 공격 대기가 곧바로 풀리고 HASTE_LIFE 초 동안 공격 속도·이동 속도가 빨라지고 덜 맞는다(HASTE_DODGE).
+ *   되감기·되살리기는 없다. 충전 HASTE_RECHARGE 배.
  * - 깨진 시간 (orr_docRewind): 쓰러진 오르 병력이 시간 파편으로 갈라진다(SHATTER). 분열체는 하나 더.
  *   대신 되감기 지대가 쓰러진 병력을 되살리지 못한다(살아 있는 병력만 되감는다).
  */
@@ -76,11 +76,11 @@ export function loopCatch(s: BattleState, u: UnitState, dmg: number): boolean {
 }
 
 /* ── 앞당긴 시간 ── */
-export const HASTE_LIFE = 6;
+export const HASTE_LIFE = 10;
 export const HASTE_SPEED = 0.5;
 export const HASTE_MOVE = 0.25;
-export const DEBT_LIFE = 4;
-export const DEBT_SLOW = 0.25;
+/** 앞당긴 몸은 칼끝보다 먼저 비켜선다: 받는 피해 감소 */
+export const HASTE_DODGE = 0.25;
 export const HASTE_RECHARGE = 30 / 45;
 
 /** 지대 안 내 병력 (앞당길 수 있는) */
@@ -94,8 +94,7 @@ export function hasteZone(s: BattleState, pos: Vec2, radius: number, who: Mechan
   const list = hasteTargets(s, pos, radius, who);
   for (const u of list) {
     u.cooldown = 0;
-    keyedBuff(s, u, 'orrHaste', HASTE_LIFE, [{ stat: 'attackCooldown', op: 'mul', value: -HASTE_SPEED / (1 + HASTE_SPEED) }, { stat: 'moveSpeed', op: 'mul', value: HASTE_MOVE }]);
-    u.orrDebtAt = s.time + HASTE_LIFE;
+    keyedBuff(s, u, 'orrHaste', HASTE_LIFE, [{ stat: 'attackCooldown', op: 'mul', value: -HASTE_SPEED / (1 + HASTE_SPEED) }, { stat: 'moveSpeed', op: 'mul', value: HASTE_MOVE }, { stat: 'damageTaken', op: 'mul', value: -HASTE_DODGE }]);
     emit(s, 'ember', u.pos, GOLD, { count: 3, speed: 60, life: 0.5, size: 2.4 });
   }
   emit(s, 'ring', pos, GOLD, { life: 0.8, size: radius * 2 });
@@ -126,7 +125,7 @@ export function orrShatter(s: BattleState, u: UnitState, who: 'player' | 'allyAI
 
 /* ── 공통 ── */
 
-/** 매 틱 (mechanics.updateMechanicsTick 'rewind'): 고리 그림 · 빚 갚기 */
+/** 매 틱 (mechanics.updateMechanicsTick 'rewind'): 고리 그림 */
 export function orrDocTick(s: BattleState, dt: number): void {
   if (s.orrLoops?.length) {
     s.orrLoops = s.orrLoops.filter((l) => l.until > s.time);
@@ -136,14 +135,6 @@ export function orrDocTick(s: BattleState, dt: number): void {
         emit(s, 'ring', { x: l.x, y: l.y }, COLOR, { life: 0.6, size: l.r * 0.6 });
       }
     }
-  }
-  if (orrDoctrine(s) !== 'haste') return;
-  for (const u of s.units) {
-    if (u.orrDebtAt === undefined || u.orrDebtAt > s.time) continue;
-    u.orrDebtAt = undefined;
-    if (u.hp <= 0) continue;
-    keyedBuff(s, u, 'orrDebt', DEBT_LIFE, [{ stat: 'attackCooldown', op: 'mul', value: DEBT_SLOW }]);
-    emit(s, 'smoke', u.pos, '#6a7a99', { count: 2, speed: 20, life: 0.8, size: u.radius, drag: 1 });
   }
 }
 

@@ -58,6 +58,8 @@ export interface MasteryTrackDef {
   name: string;
   /** n 점일 때의 효과 (한 줄) */
   describe: (n: number) => string;
+  /** 이 교리를 끼우면 달리 듣는 효과 (교리 id → 한 줄). 숙련 화면에 보인다 */
+  underDoctrine?: Record<Id, (n: number) => string>;
   /** 병력·전역 수정자로 주는 효과. mine = 그 사령관 병력만 고르는 필터 */
   modifiers?: (n: number, mine: UnitFilter) => StatModifier[];
   /** 전용 장치 수치를 바꾸는 효과 */
@@ -141,6 +143,11 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     command: { name: '빠른 코일', describe: (n) => `거대 자석 충전 -${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'magnet' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
     signature: { name: '고철 산', describe: (n) => `한 번에 세우는 포탑·벽 +${Math.floor(n / 3)}개 (3점마다)`,
+      underDoctrine: {
+        mag_docHaul: (n) => `세우는 수와 남겨 두는 수 +${Math.floor(n / 3)}개 (3점마다)`,
+        mag_docForge: (n) => `끌려온 적에게 주는 피해 +${pct(0.12 * Math.floor(n / 3))} (3점마다)`,
+        mag_docMagnet: (n) => `고철 거인이 버티는 시간 +${2 * Math.floor(n / 3)}초 (3점마다)`,
+      },
       mechanic: (m, n) => (m.type === 'magnet' ? { ...m, maxBuilds: m.maxBuilds + Math.floor(n / 3) } : m) },
   },
   nox: {
@@ -201,8 +208,10 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
   },
   canon: {
     troops: { name: '무거운 판결', describe: (n) => `판결이 깎는 체력 +${pct(0.03 * n)}`,
+      underDoctrine: { cn_docEvidence: (n) => `저절로 내려지는 판결이 깎는 체력 +${pct(0.03 * n)}` },
       mechanic: (m, n) => (m.type === 'verdict' ? { ...m, pct: m.pct * (1 + 0.03 * n), bossPct: m.bossPct * (1 + 0.03 * n) } : m) },
     command: { name: '빠른 기입', describe: (n) => `판결 기입 충전 -${pct(0.03 * n)}`,
+      underDoctrine: { cn_docEvidence: (n) => `저절로 내려지는 판결 사이 간격 -${pct(0.03 * n)}` },
       mechanic: (m, n) => (m.type === 'verdict' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
     signature: { name: '끈질긴 판결', describe: (n) => `판결이 옮겨 가는 거리 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'verdict' ? { ...m, transferRadius: m.transferRadius * (1 + 0.04 * n) } : m) },
@@ -301,6 +310,7 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     command: { name: '빠른 깎기', describe: (n) => `울림 말뚝 충전 -${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'echoStake' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
     signature: { name: '깊은 떨림', describe: (n) => `말뚝 곁 적이 받는 피해 +${pct(0.01 * n)}`,
+      // 말뚝의 기본 피해 늘림이 없는 교리에서도 이만큼은 그대로 듣는다 (engine/stake.ts)
       mechanic: (m, n) => (m.type === 'echoStake' ? { ...m, vuln: m.vuln + 0.01 * n } : m) },
   },
   ursha: {
@@ -357,6 +367,7 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     command: { name: '궤도 거울 정렬', describe: (n) => `렌즈 옮기기 충전 -${pct(0.03 * n)}`,
       mechanic: (m, n) => (m.type === 'solarLens' ? { ...m, recharge: m.recharge * (1 - 0.03 * n) } : m) },
     signature: { name: '광휘 증폭', describe: (n) => `렌즈 안 강화 효과 +${pct(0.05 * n)}`,
+      underDoctrine: { hel_docHalo: (n) => `원 안의 적을 태우는 피해 +${pct(0.05 * n)}` },
       mechanic: (m, n) => (m.type === 'solarLens' ? { ...m, modifiers: m.modifiers.map((x) => ({ ...x, value: x.value * (1 + 0.05 * n) })) } : m) },
   },
   rien: {
@@ -389,6 +400,10 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     command: { name: '결투 예법', describe: (n) => `결투 선포 대기 -${pct(0.02 * n)}`,
       mechanic: (m, n) => (m.type === 'duel' ? { ...m, cooldown: m.cooldown * (1 - 0.02 * n) } : m) },
     signature: { name: '일격의 무게', describe: (n) => `결투 상대에게 주는 피해 +${pct(0.03 * n)}`,
+      underDoctrine: {
+        vlo_docRetinue: (n) => `도발하는 동안 받는 피해 감소가 ${pct(0.25 * (1 + 0.03 * n))}로`,
+        vlo_docOrder: (n) => `낙인 찍힌 적이 받는 피해 +${pct(0.03 * n)}`,
+      },
       mechanic: (m, n) => (m.type === 'duel' ? { ...m, partnerMul: m.partnerMul * (1 + 0.03 * n) } : m) },
   },
   ion: {
@@ -413,6 +428,7 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     command: { name: '잦은 물보라', describe: (n) => `물보라 샘 충전 -${pct(0.03 * n)} · 물보라 간격 -${pct(0.02 * n)}`,
       mechanic: (m, n) => (m.type === 'tideSpring' ? { ...m, recharge: m.recharge * (1 - 0.03 * n), pulseEvery: m.pulseEvery * (1 - 0.02 * n) } : m) },
     signature: { name: '센 물살', describe: (n) => `물보라 피해 +${pct(0.05 * n)} · 미는 거리 +${pct(0.03 * n)}`,
+      underDoctrine: { mar_docCurrent: (n) => `물보라가 고치는 양 +${pct(0.05 * n)}` },
       mechanic: (m, n) => (m.type === 'tideSpring' ? { ...m, pulseDamage: m.pulseDamage * (1 + 0.05 * n), push: m.push * (1 + 0.03 * n) } : m) },
   },
   igna: {

@@ -16,6 +16,7 @@ import { keyedBuff } from './fear';
 import { emit, sound } from './fx';
 import { mechanicOf, mstate, nearFriendly } from './mechanics';
 import { resolveGlobal } from './stats';
+import { plainMech, ratio } from './docMastery';
 import { ACC_PART, AUTO_BOSS, AUTO_GAP, AUTO_MAX, AUTO_PCT, AUTO_SEC, AUTO_STACKS, HOLD_LESS, accomplices, cnDocOf, cnTally, holdMarked } from './canonDoc';
 import type { BattleState, CommanderMechanic, MechanicOwner, MechanicState, UltSpecial, UnitState, VerdictMark, Vec2 } from './types';
 
@@ -146,17 +147,19 @@ function autoVerdicts(s: BattleState, m: VerdictMech, who: MechanicOwner): void 
   if (s.time < (st.autoVerdictNext ?? 0)) return;
   let live = (s.verdicts ?? []).filter((x) => x.auto && x.who === who).length;
   if (live >= AUTO_MAX) return;
+  // 숙련 「무거운 판결」은 깎는 체력을, 「빠른 기입」은 판결 사이 간격을 바꾼다
+  const p = plainMech('canon', 'verdict'), heavy = ratio(m.pct, p?.pct), quick = ratio(m.recharge, p?.recharge);
   const ready = s.units.filter((u) => markable(s, u) && evidenceStacks(s, u) >= AUTO_STACKS - 1e-9)
     .sort((a, b) => b.stats.maxHp - a.stats.maxHp || a.uid - b.uid);
   for (const u of ready) {
     if (live >= AUTO_MAX) break;
     inscribe(s, u, {
-      who, start: s.time, until: s.time + AUTO_SEC, vuln: m.vuln, pct: AUTO_PCT, bossPct: AUTO_BOSS, auto: true, // 증거는 기입하는 데 쓰였으니 몫이 없다
+      who, start: s.time, until: s.time + AUTO_SEC, vuln: m.vuln, pct: AUTO_PCT * heavy, bossPct: AUTO_BOSS * heavy, auto: true, // 증거는 기입하는 데 쓰였으니 몫이 없다
       reach: m.transferRadius,
     });
     u.evidence = undefined; // 증거를 다 써서 쓴 판결
     live++;
-    st.autoVerdictNext = s.time + AUTO_GAP; // 다음 즉결은 잠시 뒤 (한 번에 하나씩)
+    st.autoVerdictNext = s.time + AUTO_GAP * quick; // 다음 즉결은 잠시 뒤 (한 번에 하나씩)
     cnTally(s, 'auto');
     break;
   }

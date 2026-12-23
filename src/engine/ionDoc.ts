@@ -4,7 +4,7 @@
  * 셋 다 위상 돌진(mechanics.phaseDash)과 이온의 칼이 하는 일을 바꾼다.
  * - 호위 검 (ion_docSwarm): 충전이 차 있고 이온 곁(돌진 거리 안)의 내 병력이 크게 다친 채(GUARD_BELOW) 적에게 붙들려 있으면,
  *   이온이 저절로 그 곁으로 건너가 둘레(GUARD_RADIUS)의 적을 베고 묶는다. 내려선 곳 둘레(GUARD_SHELTER)의 내 병력은
- *   GUARD_SEC 초 받는 피해 -GUARD_CUT. 봇은 직접 돌진하지 않는다. 대신 충전이 GUARD_RECHARGE 배 느리다.
+ *   GUARD_SEC 초 받는 피해 -GUARD_CUT. 봇은 직접 돌진하지 않는다. 충전은 GUARD_RECHARGE 배.
  * - 잇단 베기 (ion_docEdge): 돌진으로 지나온 길에서 적이 하나라도 쓰러지면 충전이 곧바로 다시 찬다(연달아 CHAIN_MAX 번까지).
  *   대신 돌진 뒤 받는 피해 감소가 없고, 돌진 피해가 CHAIN_DAMAGE 배.
  * - 베어 낸 조각 (ion_docLattice): 이온이 적을 CUT_EVERY 번 쓰러뜨릴 때마다 칼날 조각 하나가 떨어져 나와 CUT_LIFE 초 싸운다
@@ -38,13 +38,13 @@ const isBoss = (u: UnitState) => !!unitById.get(u.defId)?.tags.includes('boss');
 const isStructure = (u: UnitState) => !!unitById.get(u.defId)?.tags.includes('structure');
 
 /* ── 호위 검 ── */
-export const GUARD_BELOW = 0.4;
+export const GUARD_BELOW = 0.55;
 export const GUARD_FOE = 150;
 export const GUARD_RADIUS = 130;
 export const GUARD_SHELTER = 160;
 export const GUARD_SEC = 4;
-export const GUARD_CUT = 0.3;
-export const GUARD_RECHARGE = 20 / 14;
+export const GUARD_CUT = 0.4;
+export const GUARD_RECHARGE = 1;
 
 /** 지켜 줄 병력: 돌진 거리 안, 체력 GUARD_BELOW 아래, 곁(GUARD_FOE)에 적. 곁의 적이 가장 많은 것 */
 export function guardPick(s: BattleState, h: UnitState, reach: number): UnitState | null {
@@ -108,8 +108,8 @@ export function chargeAfterDash(s: BattleState, st: { ionChain?: number }, who: 
 }
 
 /* ── 베어 낸 조각 ── */
-export const CUT_EVERY = 2;
-export const CUT_LIFE = 30;
+export const CUT_EVERY = 1;
+export const CUT_LIFE = 40;
 export const CUT_MAX = 10;
 export const SHARD = 'ion_shard';
 
@@ -140,7 +140,7 @@ export function ionCutKill(s: BattleState, victim: UnitState): void {
   s.ionCuts = (s.ionCuts ?? 0) + 1;
   if (s.ionCuts % CUT_EVERY) return;
   if (s.units.filter((u) => u.ionCut && u.hp > 0).length >= CUT_MAX) return;
-  const a = Math.atan2(victim.pos.y - h.pos.y, victim.pos.x - h.pos.x) + Math.PI * 0.6 * (s.ionCuts % 4 < 2 ? 1 : -1);
+  const a = Math.atan2(victim.pos.y - h.pos.y, victim.pos.x - h.pos.x) + Math.PI * 0.6 * (s.ionCuts % 2 ? 1 : -1);
   const at = { x: h.pos.x + Math.cos(a) * (h.radius + 14), y: h.pos.y + Math.sin(a) * (h.radius + 14) };
   const c = spawnUnit(s, SHARD, 'player', 'player', at, { type: 'attackMove', pos: { ...victim.pos } });
   if (!c) return;

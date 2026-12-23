@@ -2,7 +2,7 @@
  * 미로 교리 (플레이어 주력만, AI 아군 미로는 기본 패시브 「틈새 걸음」).
  * 기본 패시브는 수정자뿐이라 교리를 끼우면 저절로 꺼진다. 셋 다 틈 덫이 삼킨 적을 다루는 방식을 바꾼다 (rift.updateRift).
  * - 돌려보내기 (mr_docLure): 삼킨 적을 출구가 아니라 덫에서 기지 반대쪽으로 BACK_DIST 떨어진 곳에 뱉는다.
- *   더 오래(BACK_DAZE 초) 어지럽다. 적이 내 사격장으로 오지 않는 대신 먼 길을 다시 걸어와야 한다.
+ *   더 오래(BACK_DAZE 초) 어지럽고, 나온 뒤 한동안 받는 피해 +BACK_REND. 적이 내 사격장으로 오지 않는 대신 먼 길을 다시 걸어와야 한다.
  * - 떠도는 덫 (mr_docMirror): 틈 정찰기마다 작은 틈을 싣고 다니며 ROAM_CD 초마다 가까운(ROAM_REACH) 적 하나를 삼켜 출구로 보낸다.
  *   대신 땅에 놓는 덫은 ROAM_TRAPS 개까지.
  * - 모아 뱉기 (mr_docLabyrinth): 삼킨 적을 곧바로 내보내지 않고 HOARD_N 마리가 모이거나 처음 삼킨 지 HOARD_WAIT 초가 지나면
@@ -32,6 +32,9 @@ export function mrTally(s: BattleState, key: string, n = 1): void {
 /* ── 돌려보내기 ── */
 export const BACK_DIST = 480;
 export const BACK_DAZE = 2.5;
+/** 뱉어 낸 적은 이만큼(초) 틈에 짓눌려 받는 피해가 는다 */
+export const BACK_REND_SEC = 15;
+export const BACK_REND = 0.5;
 
 /** 덫 자리에서 기지 반대쪽으로 BACK_DIST (막힌 곳이면 덜 간다) */
 export function backSpot(ctx: BattleCtx, from: Vec2, u: UnitState): Vec2 {

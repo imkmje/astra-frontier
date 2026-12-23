@@ -48,10 +48,10 @@ export const marPulseMul = (s: BattleState, who: MechanicOwner): number => (docO
 /** 샘 안의 내 병력이 빨라지는가 (소용돌이: 아니다) */
 export const marAllyBuff = (s: BattleState, who: MechanicOwner): boolean => docOf(s, who) !== 'whirl';
 
-/** 맑은 샘: 물보라가 터질 때 안의 내 병력 하나를 고친다 (mechanics.updateSpring) */
-export function marPulseAlly(s: BattleState, who: MechanicOwner, u: UnitState): void {
+/** 맑은 샘: 물보라가 터질 때 안의 내 병력 하나를 고친다 (mechanics.updateSpring). power = 숙련 「센 물살」로 세진 배율 */
+export function marPulseAlly(s: BattleState, who: MechanicOwner, u: UnitState, power = 1): void {
   if (docOf(s, who) !== 'clear' || u.hp <= 0 || u.hp >= u.stats.maxHp || tagsOf(u).includes('structure')) return;
-  u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * CLEAR_HEAL);
+  u.hp = Math.min(u.stats.maxHp, u.hp + u.stats.maxHp * CLEAR_HEAL * power);
   emit(s, 'spark', u.pos, '#c8fff0', { count: 3, speed: 40, life: 0.6, size: 2.4, dir: -Math.PI / 2, spread: 0.8 });
 }
 

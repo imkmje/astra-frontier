@@ -5,7 +5,7 @@ import { spawnUnit } from '../src/engine/spawn';
 import { keyedBuff } from '../src/engine/fear';
 import { damageUnit } from '../src/engine/combat';
 import { activeHunt, mechanicOf, useMechanicAt } from '../src/engine/mechanics';
-import { DRIVE_CHARGE, DRIVE_SPEED, SLED_SLOW, TRAP_LONG, skaDoctrine } from '../src/engine/skadiDoc';
+import { DRIVE_CHARGE, DRIVE_SPEED, SLED_SLOW, TRAIL_LIFE, TRAP_LONG, skaDoctrine } from '../src/engine/skadiDoc';
 import { missions, commanderById } from '../src/data/registry';
 import type { BattleState, UnitState } from '../src/engine/types';
 
@@ -30,14 +30,14 @@ const foe = (s: BattleState, x: number, y: number, hp = 5000): UnitState => {
 };
 
 describe('스카디 교리', () => {
-  it('데이터: id·레벨은 그대로, 셋 다 파쇄 대신이고 수정자가 없다', () => {
+  it('데이터: id·레벨은 그대로, 셋 다 파쇄 대신이다 (썰매 길만 파쇄 절반)', () => {
     const c = commanderById.get('skadi')!;
     expect(c.doctrines?.map((d) => d.id)).toEqual(['ska_docPack', 'ska_docSplinter', 'ska_docHowl']);
     expect(c.doctrines?.map((d) => d.name)).toEqual(['덫 사냥 교리', '몰이 사냥 교리', '썰매 길 교리']);
     expect(c.doctrines?.map((d) => d.unlockLevel)).toEqual([6, 10, 15]);
     for (const d of c.doctrines ?? []) {
       expect(d.description.startsWith('파쇄 대신:'), d.id).toBe(true);
-      expect(d.modifiers).toEqual([]);
+      expect(d.modifiers.map((m) => m.value), d.id).toEqual(d.id === 'ska_docHowl' ? [0.15] : []); // 썰매 길만 파쇄 절반
     }
   });
 
@@ -111,7 +111,7 @@ describe('스카디 교리', () => {
     expect(a.stats.moveSpeed).toBeCloseTo(spA, 1);
   });
 
-  it('썰매 길: 달리는 질주차가 얼음 길을 남기고, 그 위의 적은 느려지고 내 병력은 빨라진다. 충전은 30초', () => {
+  it('썰매 길: 달리는 질주차가 얼음 길을 남기고, 그 위의 적은 느려지고 내 병력은 빨라진다. 충전은 느리다', () => {
     const { s, ctx, at } = setup('ska_docHowl');
     expect(skaDoctrine(s)).toBe('sled');
     const m = mechanicOf(s)!;
@@ -128,7 +128,7 @@ describe('스카디 교리', () => {
     expect(me.stats.moveSpeed).toBeGreaterThan(sp * 1.3);
     void sled;
     // 길이 녹으면 풀린다
-    run(s, ctx, 6);
+    run(s, ctx, TRAIL_LIFE + 1);
     expect(me.stats.moveSpeed).toBeLessThan(sp * 1.05);
   });
 });

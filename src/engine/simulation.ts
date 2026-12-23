@@ -1404,7 +1404,7 @@ export function step(s: BattleState, ctx: BattleCtx): void {
   updateOdraDoc(s); // 오드라 「굴 둥지」 교리: 입구에서 굴벌레가 깬다
   updateUrshaDoc(s, ctx, dt); // 우르샤 교리: 진창 깔기·떠도는 촉수
   updateKshirDoc(s, dt); // 크쉬르 교리: 숨 고르기 아묾·사냥터 정리
-  updateHlvDoc(s, dt); // 케일 교리: 창 울타리·마을의 부름
+  updateHlvDoc(s, ctx, dt); // 케일 교리: 창 울타리·마을의 부름
   s.resources.ether += ((ctx.mission.baseEtherPerSecond ?? 0) * resolveGlobal('etherIncome', 1, s.modifiers.player)
     + nodeEtherPerSecond(s, ctx)) * dt;
   updateProduction(s, ctx);

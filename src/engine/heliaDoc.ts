@@ -107,14 +107,14 @@ export function marchTarget(s: BattleState, who: MechanicOwner): Vec2 | null {
   return { x: x / list.length, y: y / list.length };
 }
 
-/** 타오르는 초점: 0.25초마다 원 안의 적을 태운다 */
-export function burnLens(s: BattleState, ctx: BattleCtx, L: Vec2, R: number): void {
+/** 타오르는 초점: 0.25초마다 원 안의 적을 태운다. power = 숙련 「광휘 증폭」으로 세진 배율 */
+export function burnLens(s: BattleState, ctx: BattleCtx, L: Vec2, R: number, power = 1): void {
   const r2 = R * R;
   let n = 0;
   for (const e of [...s.units]) {
     if (e.side !== 'enemy' || e.hp <= 0 || e.riftHeld || dist2(e.pos, L) > r2) continue;
     const boss = unitById.get(e.defId)?.tags.includes('boss');
-    damageUnit(s, ctx, e, BURN_DPS * 0.25 * (boss ? 0.5 : 1), null, 99);
+    damageUnit(s, ctx, e, BURN_DPS * power * 0.25 * (boss ? 0.5 : 1), null, 99);
     if (n++ < 10 && Math.floor(s.time * 4) % 2 === 0) emit(s, 'ember', e.pos, '#ffcf5a', { count: 1, speed: 40, life: 0.5, size: 2.4, dir: -Math.PI / 2, spread: 0.6 });
   }
   if (n) tally(s, 'burnTicks');

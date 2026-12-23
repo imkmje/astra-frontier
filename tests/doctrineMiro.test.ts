@@ -5,7 +5,7 @@ import { spawnUnit } from '../src/engine/spawn';
 import { mstate, useMechanicAt } from '../src/engine/mechanics';
 import { keyedBuff } from '../src/engine/fear';
 import { exitPos, heldFoes, isDazed, liveTraps } from '../src/engine/rift';
-import { BACK_DIST, HOARD_N, HOARD_WAIT, ROAM_CD, ROAM_TRAPS, hoardLoss, mrDoctrine } from '../src/engine/miroDoc';
+import { BACK_DIST, BACK_REND, HOARD_N, HOARD_WAIT, ROAM_CD, ROAM_TRAPS, hoardLoss, mrDoctrine } from '../src/engine/miroDoc';
 import { missions } from '../src/data/registry';
 import type { BattleState, UnitState } from '../src/engine/types';
 
@@ -78,6 +78,7 @@ describe('미로 교리', () => {
     expect(d(e.pos, at)).toBeGreaterThan(BACK_DIST * 0.45);
     expect(d(e.pos, base.pos)).toBeGreaterThan(d(at, base.pos) + 100);
     expect(d(e.pos, exitPos(s, ctx))).toBeGreaterThan(300);
+    expect(e.stats.damageTaken).toBeCloseTo(1 + BACK_REND, 2); // 틈에 짓눌려 더 아프게 맞는다
     run(s, ctx, 2);
     expect(isDazed(s, e)).toBe(true);
   });

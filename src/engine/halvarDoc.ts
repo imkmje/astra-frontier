@@ -7,6 +7,7 @@
  *   그 대신 돌격 충전이 CHAIN_SLOW 배로 느려지고, 돌격 뒤 몸을 지키는 효과가 없다.
  * - 마을의 부름 (hlv_docFrost): 창잡이를 공장에서 만들 수 없다. 그 대신 내 병력이 적을 CALL_KILLS 기 쓰러뜨릴 때마다
  *   창잡이 CALL_COUNT 기가 케일 곁(케일이 없으면 기지)으로 달려온다 (살아 있는 창잡이 CALL_CAP 기까지).
+ *   쓰러뜨리지 못해도 CALL_EVERY 초마다 1기가 온다.
  */
 import { emit, sound } from './fx';
 import { unitById } from '../data/registry';
@@ -43,9 +44,11 @@ export const CHAIN_MAX = 3;
 export const CHAIN_SLOW = 20 / 15;
 
 /* ── 마을의 부름 ── */
-export const CALL_KILLS = 6;
-export const CALL_COUNT = 2;
-export const CALL_CAP = 14;
+export const CALL_KILLS = 5;
+export const CALL_COUNT = 3;
+export const CALL_CAP = 18;
+/** 적을 쓰러뜨리지 못해도 이만큼(초)마다 창잡이가 온다 */
+export const CALL_EVERY = 6;
 
 /** 연속 돌격: 돌격 충전이 느리고 돌격 뒤 몸을 지키지 않는 사본 */
 const cache = new WeakMap<object, CommanderMechanic>();
@@ -64,10 +67,11 @@ export function hlvInit(s: BattleState): void {
 }
 
 /** 한 틱 */
-export function updateHlvDoc(s: BattleState, dt: number): void {
+export function updateHlvDoc(s: BattleState, ctx: BattleCtx, dt: number): void {
   const doc = hlvDoctrine(s);
   if (doc === 'call') {
     if (s.auto.produceSet.includes(SPEAR)) s.auto.produceSet = s.auto.produceSet.filter((id) => id !== SPEAR);
+    if (Math.floor(s.time / CALL_EVERY) !== Math.floor((s.time - dt) / CALL_EVERY)) callSpears(s, ctx, 1);
     return;
   }
   if (doc !== 'brace') return;
@@ -130,8 +134,13 @@ export function callOnKill(s: BattleState, ctx: BattleCtx, dead: UnitState): voi
   s.hlvKills = (s.hlvKills ?? 0) + 1;
   if (s.hlvKills < CALL_KILLS) return;
   s.hlvKills -= CALL_KILLS;
+  callSpears(s, ctx, CALL_COUNT);
+}
+
+/** 창잡이 want 기가 케일 곁(없으면 기지)으로 달려온다 */
+function callSpears(s: BattleState, ctx: BattleCtx, want: number): void {
   const alive = s.units.filter((u) => u.hp > 0 && u.controller === 'player' && u.defId === SPEAR).length;
-  const n = Math.min(CALL_COUNT, CALL_CAP - alive);
+  const n = Math.min(want, CALL_CAP - alive);
   if (n <= 0) return;
   const hero = s.units.find((u) => u.defId === HERO && u.controller === 'player' && u.hp > 0);
   const base = ctx.mission.map.points.find((p) => p.kind === 'playerBase');

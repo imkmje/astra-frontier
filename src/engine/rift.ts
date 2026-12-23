@@ -19,7 +19,7 @@ import { mechanicOf, mstate } from './mechanics';
 import { blockedAt, navOf } from './nav';
 import { spawnUnit } from './spawn';
 import type { BattleState, CommanderMechanic, Effect, MechanicOwner, UnitState, Vec2 } from './types';
-import { BACK_DAZE, ROAM_CD, ROAM_TRAPS, backSpot, hoardLoss, hoardReady, isRoamScout, mrDocOf, mrTally, roamPick } from './miroDoc';
+import { BACK_DAZE, BACK_REND, BACK_REND_SEC, ROAM_CD, ROAM_TRAPS, backSpot, hoardLoss, hoardReady, isRoamScout, mrDocOf, mrTally, roamPick } from './miroDoc';
 
 export type RiftMech = Extract<CommanderMechanic, { type: 'riftTrap' }>;
 /** 위상 청록 · 틈 속 남빛 */
@@ -274,6 +274,7 @@ function sendBackHeld(s: BattleState, ctx: BattleCtx, held: UnitState[]): void {
     const to = backSpot(ctx, from, u);
     unhold(s, u, to);
     dazeUnit(s, u, BACK_DAZE);
+    addTakenBuff(s, u, 'mrBack', BACK_REND_SEC, BACK_REND);
     emit(s, 'flash', to, '#dffbff', { life: 0.15, size: u.radius * 3 });
     emit(s, 'ring', to, RIFT_DARK, { life: 0.6, size: u.radius * 3.4 });
     mrTally(s, 'sentBack');

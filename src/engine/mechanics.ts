@@ -71,6 +71,7 @@
  *   생체 유닛이 변이한다: 체력을 모두 채우고, 이 전투가 끝날 때까지 강해진다. 한 유닛은 한 번만 변이한다.
  */
 import { masteredMechanic } from '../data/mastery';
+import { plainMech, ratio } from './docMastery';
 import { scaleMechanic } from './areaScale';
 import { commanderById, unitById } from '../data/registry';
 import { type BattleCtx, applyBurn, damageArea, damageUnit, dist2, killUnit } from './combat';
@@ -104,7 +105,7 @@ import { WALL_GUARD, ccDocOf, ccRechargeMul } from './ceciliaDoc';
 import { oyBellMech, updateOyDoc } from './oyeonDoc';
 import { echOnRaise, echRaiseMech, updateBombs, updateGather } from './echoDoc';
 import { rieAfterClone, rieCloneLife, rieCloneMods, rieDocOf, rieRechargeMul } from './rienDoc';
-import { PULL_DIST, PULL_MORE, PULL_STUN, buildGolems, fortify, magDocOf, magRechargeMul, mergeBlocked, pullAllTargets, pullHurt } from './magnaDoc';
+import { PULL_DIST, PULL_MORE, PULL_STUN, buildGolems, fortify, magDocOf, magRechargeMul, scrapMountain, mergeBlocked, pullAllTargets, pullHurt } from './magnaDoc';
 import { markVerdict, updateVerdictMech, updateVerdicts, verdictTarget } from './verdict';
 import { updateRound, updateTempo } from './tempo';
 import { FORGE_PICK, forgeAt, forgeCostOf, forgeTargetAt, updateForge } from './forge';
@@ -1295,7 +1296,7 @@ function updateLens(s: BattleState, ctx: BattleCtx, m: LensMech, dt: number, who
   const L = st.lens;
   const r2 = R * R;
   const buffs = lensBuffs(s, who);
-  if (!buffs && L) burnLens(s, ctx, L, R); // 「타오르는 초점」: 원 안의 적을 태운다
+  if (!buffs && L) burnLens(s, ctx, L, R, ratio(m.modifiers[0]?.value ?? 1, plainMech('helia', 'solarLens')?.modifiers[0]?.value)); // 「타오르는 초점」: 원 안의 적을 태운다
   for (const u of s.units) {
     if (u.controller !== who || u.hp <= 0) continue;
     const inside = buffs && !!L && dist2(u.pos, L) <= r2;
@@ -1361,11 +1362,11 @@ function fireMagnet(s: BattleState, ctx: BattleCtx, m: MagnetMech, pos: Vec2, wh
   }
   // 2) 고철 포탑·벽: 가운데와 뒤쪽에 포탑, 적 쪽 앞줄에 벽
   //    마그나 교리: 끌어모으기는 아무것도, 거인 조립은 포탑·벽 대신 고철 거인을 세운다 (magnaDoc.ts)
-  const doc = magDocOf(s, who);
+  const doc = magDocOf(s, who), more = scrapMountain(m.maxBuilds);
   const n = doc === 'pull' || doc === 'golem' ? 0 : magnetBuilds(m, scrap);
   const foe = nearestFoe(s, pos);
   const face = foe ? Math.atan2(foe.pos.y - pos.y, foe.pos.x - pos.x) : 0;
-  let builds = doc === 'golem' ? buildGolems(s, pos, scrap, face, who, (p) => blockedAtPos(ctx, p)) : 0;
+  let builds = doc === 'golem' ? buildGolems(s, pos, scrap, face, who, (p) => blockedAtPos(ctx, p), more) : 0;
   for (let i = 0; i < n; i++) {
     const wall = i % 2 === 1;
     const k = Math.floor(i / 2);
@@ -1378,7 +1379,7 @@ function fireMagnet(s: BattleState, ctx: BattleCtx, m: MagnetMech, pos: Vec2, wh
     const u = spawnUnit(s, wall ? m.wallId : m.turretId, 'player', 'defense', at);
     if (!u) continue;
     u.facing = u.turretAngle = face;
-    if (doc === 'fort') fortify(s, u); // 「고철 요새」: 무너지지 않는다
+    if (doc === 'fort') fortify(s, u, more); // 「고철 요새」: 무너지지 않는다
     builds++;
     emit(s, 'smoke', at, '#5a4a3a', { count: 5, speed: 60, life: 1, size: u.radius, drag: 1 });
     emit(s, 'spark', at, MAGNET_COLOR, { count: 8, speed: 120, life: 0.5, size: 3, drag: 2 });
@@ -1400,7 +1401,7 @@ function fireMagnet(s: BattleState, ctx: BattleCtx, m: MagnetMech, pos: Vec2, wh
     emit(s, 'ring', u.pos, MAGNET_COLOR, { life: Math.min(1, stun), size: u.radius * 2.6 });
     pulled++;
   }
-  if (doc === 'pull') pullHurt(s, ctx, targets, scrap);
+  if (doc === 'pull') pullHurt(s, ctx, targets, scrap, more);
   emit(s, 'ring', pos, MAGNET_COLOR, { life: 0.9, size: pullR * 2 });
   emit(s, 'ring', pos, MAGNET_COLOR, { life: 0.6, size: m.radius * 2 });
   emit(s, 'flash', pos, '#fff2c0', { life: 0.2, size: m.radius });
@@ -1914,7 +1915,7 @@ function updateSpring(s: BattleState, ctx: BattleCtx, m: SpringMech, who: Mechan
       continue;
     }
     if (u.controller !== who) continue;
-    if (pulse && inside) marPulseAlly(s, who, u);
+    if (pulse && inside) marPulseAlly(s, who, u, ratio(m.pulseDamage, plainMech('maren', 'tideSpring')?.pulseDamage));
     const has = u.buffs.some((b) => b.key === SPRING_ALLY);
     if ((inside && allyBuff) === has) continue;
     if (inside && allyBuff) u.buffs.push({ key: SPRING_ALLY, until: PERMANENT, modifiers: m.allyModifiers });

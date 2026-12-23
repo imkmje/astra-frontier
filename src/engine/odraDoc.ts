@@ -3,7 +3,7 @@
  * 셋 다 굴의 품(체력 +12%·입구 곁 아묾 1%)을 내려놓고 굴 입구가 하는 일이 바뀐다.
  * - 굴 둥지 (odr_docTunnel): 내 굴 입구마다 HATCH_SEC 초에 한 번 굴벌레 1마리가 깨어 나온다 (깬 굴벌레는 모두 합쳐 HATCH_MAX 까지).
  * - 굴 기습 (odr_docShell): 땅속을 지나 나온 병력은 SURPRISE_SEC 초 안의 첫 공격이 매복 일격(+SURPRISE_BONUS, 기절 SURPRISE_STUN).
- *   굴을 건너는 시간이 TRAVEL_MUL 배.
+ *   굴을 건너는 시간이 TRAVEL_MUL 배. 체력 보너스는 일부(+9%, 수정자)만 남는다.
  * - 굴 요새 (odr_docBrood): 입구 곁 병력은 받는 피해 -FORT_GUARD, 초당 FORT_REGEN 아묾. 입구 체력 FORT_HP 배.
  *   입구가 적에게 부서지면 둘레(FALL_R) 땅이 꺼져 적에게 피해 FALL_DMG·기절 FALL_STUN.
  */
@@ -101,8 +101,8 @@ export function surpriseStrike(s: BattleState, u: UnitState): { mul: number; stu
 }
 
 /* ── 굴 둥지 ── */
-export const HATCH_SEC = 20;
-export const HATCH_MAX = 6;
+export const HATCH_SEC = 8;
+export const HATCH_MAX = 16;
 /** 매 틱: 입구마다 굴벌레가 깬다 */
 export function updateOdraDoc(s: BattleState): void {
   if (odrDoctrine(s) !== 'nest') return;

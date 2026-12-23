@@ -54,6 +54,9 @@ export const HUNT_HEAL = 0.15;
 /** 숙련으로 줄어든 대기 비율 (기본 대기 45초). 교리가 정한 대기에도 곱한다 */
 export const restMul = (m: DuelMech): number => m.cooldown / 45;
 
+/** 방패 서약: 숙련 「일격의 무게」(원래 결투 상대 피해 2배에서 세짐)만큼 피해를 더 막는다 */
+export const guardReduce = (m: DuelMech): number => Math.min(0.6, GUARD_REDUCE * (m.partnerMul / 2));
+
 /** 버튼이 보일 이름 · 켜져 있는 시간 · 대기 (UI) */
 export function duelLabel(s: BattleState, m: DuelMech): { title: string; dur: number; cd: number } {
   const d = vloDoctrine(s);
@@ -77,7 +80,7 @@ export function guardShout(s: BattleState, hero: UnitState, st: MechanicState, m
   st.duelReadyAt = s.time + GUARD_CD * restMul(m);
   st.uses = (st.uses ?? 0) + 1;
   hero.buffs = hero.buffs.filter((b) => b.key !== GUARD_KEY);
-  hero.buffs.push({ key: GUARD_KEY, until: s.time + GUARD_SEC, modifiers: [{ stat: 'damageTaken', op: 'mul', value: -GUARD_REDUCE }] });
+  hero.buffs.push({ key: GUARD_KEY, until: s.time + GUARD_SEC, modifiers: [{ stat: 'damageTaken', op: 'mul', value: -guardReduce(m) }] });
   const def = unitById.get(hero.defId);
   if (def) refreshUnitStats(hero, def, s.modifiers[hero.controller], s.time);
   emit(s, 'ring', hero.pos, COLOR, { life: 0.7, size: GUARD_R * 2 });

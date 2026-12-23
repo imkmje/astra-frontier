@@ -10,6 +10,7 @@
  */
 import { unitById } from '../data/registry';
 import { type BattleCtx, damageUnit } from './combat';
+import { plainMech } from './docMastery';
 import { emit } from './fx';
 import { spawnUnit } from './spawn';
 import type { BattleState, MechanicOwner, UnitState, Vec2 } from './types';
@@ -34,12 +35,14 @@ function tally(s: BattleState, key: string, n = 1): void {
 
 /* ── 고철 요새 ── */
 export const FORT_MAX = 6;
+/** 숙련 「고철 산」이 늘려 준 시설 수 (3점마다 1). 교리마다 다르게 쓴다 */
+export const scrapMountain = (maxBuilds: number): number => Math.max(0, maxBuilds - (plainMech('magna', 'magnet')?.maxBuilds ?? maxBuilds));
 
 /** fireMagnet 에서 세운 시설마다: 무너지지 않게 하고, 넘치면 가장 오래된 것을 무너뜨린다 */
-export function fortify(s: BattleState, u: UnitState): void {
+export function fortify(s: BattleState, u: UnitState, more = 0): void {
   u.noExpire = true;
   const forts = s.units.filter((x) => x.noExpire && x.hp > 0 && x.controller === u.controller).sort((a, b) => a.spawnedAt - b.spawnedAt || a.uid - b.uid);
-  for (let i = 0; i < forts.length - FORT_MAX; i++) {
+  for (let i = 0; i < forts.length - FORT_MAX - more; i++) {
     forts[i].hp = 0;
     emit(s, 'smoke', forts[i].pos, '#5a4a3a', { count: 5, speed: 50, life: 1.1, size: forts[i].radius, drag: 1 });
     emit(s, 'debris', forts[i].pos, '#8a7a62', { count: 5, speed: 90, life: 0.6, size: 2.5 });
@@ -67,13 +70,15 @@ export function pullAllTargets(s: BattleState, pos: Vec2, radius: number): UnitS
 }
 
 /** 끌려온 적에게 주는 피해 */
-export function pullDamage(scrap: number): number {
-  return PULL_BASE + Math.min(PULL_CAP, scrap * PULL_PER);
+/** 「고철 산」 한 단(3점)마다 끌어모으기 피해가 이만큼 는다 */
+export const PULL_MASTERY = 0.12;
+export function pullDamage(scrap: number, more = 0): number {
+  return (PULL_BASE + Math.min(PULL_CAP, scrap * PULL_PER)) * (1 + PULL_MASTERY * more);
 }
 
 /** fireMagnet 끝에서: 끌려온 적 피해 */
-export function pullHurt(s: BattleState, ctx: BattleCtx, pulled: UnitState[], scrap: number): void {
-  const dmg = pullDamage(scrap);
+export function pullHurt(s: BattleState, ctx: BattleCtx, pulled: UnitState[], scrap: number, more = 0): void {
+  const dmg = pullDamage(scrap, more);
   for (const u of pulled) {
     damageUnit(s, ctx, u, dmg, null, 3);
     emit(s, 'spark', u.pos, COLOR, { count: 3, speed: 80, life: 0.3, size: 2 });
@@ -89,6 +94,8 @@ export const GOLEM_MAX = 2;
 /** 자석 충전이 이만큼 느리다 */
 export const GOLEM_RECHARGE = 1.2;
 export const GOLEM_LIFE = 15;
+/** 「고철 산」 한 단(3점)마다 거인이 이만큼 더 버틴다 (초) */
+export const GOLEM_MASTERY = 2;
 /** 세운 거인의 처음 체력 (최대 체력 비율) */
 export const GOLEM_HP = 0.7;
 
@@ -97,7 +104,7 @@ export function golemCount(scrap: number): number {
 }
 
 /** fireMagnet 의 포탑·벽 대신: 고철 거인을 세운다 (blocked 는 막힌 땅인가) */
-export function buildGolems(s: BattleState, pos: Vec2, scrap: number, face: number, who: MechanicOwner, blocked: (p: Vec2) => boolean): number {
+export function buildGolems(s: BattleState, pos: Vec2, scrap: number, face: number, who: MechanicOwner, blocked: (p: Vec2) => boolean, more = 0): number {
   const n = golemCount(scrap);
   let built = 0;
   for (let i = 0; i < n; i++) {
@@ -107,7 +114,7 @@ export function buildGolems(s: BattleState, pos: Vec2, scrap: number, face: numb
     if (blocked(at)) continue;
     const g = spawnUnit(s, GOLEM_ID, 'player', who, at);
     if (!g) continue;
-    g.expireAt = s.time + GOLEM_LIFE;
+    g.expireAt = s.time + GOLEM_LIFE + GOLEM_MASTERY * more;
     g.hp = g.stats.maxHp * GOLEM_HP;
     g.facing = face;
     built++;

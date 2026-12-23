@@ -50,8 +50,8 @@ describe('로코 (5.24)', () => {
     expect(c.ultimate?.special?.kind).toBe('runawayTrain');
     expect(c.skills.map((k) => k.id)).toEqual(['lc_coal', 'lc_whistle', 'lc_brake']);
     expect(c.doctrines?.map((d) => d.unlockLevel)).toEqual([6, 10, 15]);
-    // 교리 개편: 교리를 끼우면 증기 정비가 꺼진다 (규칙은 engine/locoDoc.ts, 시험은 doctrineLoco.test.ts)
-    for (const d of c.doctrines ?? []) expect(d.modifiers.some((x) => x.stat === 'steamRepair'), d.id).toBe(false);
+    // 교리 개편: 교리를 끼우면 증기 정비가 꺼진다. 5.82부터 「수송 열차」만은 증기 정비를 그대로 둔다 (규칙은 engine/locoDoc.ts, 시험은 doctrineLoco.test.ts)
+    for (const d of c.doctrines ?? []) expect(d.modifiers.some((x) => x.stat === 'steamRepair'), d.id).toBe(d.id === 'lc_docExpress');
   });
 
   it('선로 깔기: 두 점을 차례로 고른다 (첫 점은 아군 곁), 충전을 다 쓴다', () => {
