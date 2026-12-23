@@ -28,6 +28,9 @@ import { ruen, ruenMoves } from './ruen';
 import { nox, noxMoves } from './nox';
 import { vespa, vespaMoves } from './vespa';
 import { kecht, kechtMoves } from './kecht';
+import { janu, januMoves } from './janu';
+import { ironclad, ironcladMoves } from './ironclad';
+import { miro, miroMoves } from './miro';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
 import { velo, veloMoves, type Mats } from './velo';
@@ -100,6 +103,15 @@ export const DESIGNS: Record<string, Design> = {
   kt_hero: { frame: { bones: { clavicle: [1.08, 1.05], upperarm: [1.04, 1.08], lowerarm: [1.06, 1.16], hand: [1.1, 1.1], thigh: [1.02, 1.02], calf: [1.04, 1], spine_03: [1, 1.06] }, hand: 'open' }, build: kecht, moves: kechtMoves, tall: 12.4,
     shape: { clavicle: [1.16, 1.08], neck_01: [1.2, 1.02], pelvis: [1, 0.98], spine_01: [1.02, 0.92], spine_02: [1.03, 1], spine_03: [1.04, 1.14, 1.1], upperarm: [1.1, 1.06], lowerarm: [1.18, 1.16], hand: [1.18, 1.2], thigh: [1.1, 0.98], calf: [1.13, 0.97], Head: [1, 1.02] }, habit: { hunch: 0.24, arms: 0.13, spread: 0.08 },
     hands: { r: 'rest', l: 'rest' }, stand: { calm: 'idle', breath: 1.2, ready: { spine_02: [0.06, 0, 0], upperarm_r: [-0.35, 0, -0.08], lowerarm_r: [-0.75, 0.2, 0] } } },
+  // 야누: 마르고 큰 몸에 결정 머리. 두 몸이 반쯤 겹쳐 서 있다
+  jn_hero: { frame: { bones: { thigh: [1.06, 0.98], calf: [1.08, 0.96] } }, build: janu, moves: januMoves, tall: 11.9,
+    shape: { clavicle: [1.06, 1], neck_01: [1.2, 0.92], spine_02: [1.04, 0.92], thigh: [1.12, 0.96], calf: [1.14, 0.95] }, stand: { calm: 'idle' } },
+  // 아이언클레드: 떡 벌어진 노병. 두꺼운 공성 갑옷
+  icl_hero: { frame: { bones: { upperarm: [1, 1.12], lowerarm: [1.02, 1.12], thigh: [0.98, 1.1], calf: [0.98, 1.1] } }, build: ironclad, moves: ironcladMoves, tall: 11.2,
+    shape: { clavicle: [1.12, 1.08], spine_02: [1, 1.08], spine_03: [1.02, 1.16, 1.1], upperarm: [1, 1.12], thigh: [1, 1.1], calf: [1.02, 1.08] }, stand: { calm: 'idle', breath: 0.8 } },
+  // 미로: 호리호리한 유리 몸. 천을 접은 머리
+  mr_hero: { frame: { sex: 'f', bones: { thigh: [1.08, 0.94], calf: [1.1, 0.92], upperarm: [1.04, 0.94], lowerarm: [1.05, 0.92] } }, build: miro, moves: miroMoves, tall: 9.6,
+    shape: { clavicle: [0.96, 0.94], spine_01: [1.03, 0.84], spine_02: [1.03, 0.88], thigh: [1.1, 0.93], calf: [1.13, 0.92] }, stand: { calm: 'idle' } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];
