@@ -51,10 +51,10 @@ function hang(p: P3, out: P3, tilt = 0, spin = 0, down: P3 = [0, -1, 0]): THREE.
   const z = V(out).normalize(), y = V(down).negate(); y.addScaledVector(z, -y.dot(z)).normalize(); const x = new THREE.Vector3().crossVectors(y, z);
   return new THREE.Matrix4().makeBasis(x, y, z).setPosition(...p).multiply(new THREE.Matrix4().makeRotationZ(spin)).multiply(new THREE.Matrix4().makeRotationX(-tilt));
 }
-const BARK: Look = { color: 0x43342a, kind: 'stone', rough: 0.8, freq: 90, bump: 2.2 };
-const CLAY: Look = { color: 0x574436, kind: 'stone', rough: 0.82, freq: 84, bump: 2.2 };
-const OCHRE: Look = { color: 0x705842, kind: 'stone', rough: 0.8, freq: 88, bump: 2.1 };
-const VEINED: Look = { color: 0x4b3b30, kind: 'stone', rough: 0.8, freq: 90, bump: 2.1 };
+const BARK: Look = { color: 0x4a4440, kind: 'stone', rough: 0.8, freq: 90, bump: 2.2 };
+const CLAY: Look = { color: 0x8c8378, kind: 'stone', rough: 0.82, freq: 84, bump: 2.2 };
+const OCHRE: Look = { color: 0xc8b89c, kind: 'stone', rough: 0.8, freq: 88, bump: 2.1 };
+const VEINED: Look = { color: 0x57504a, kind: 'stone', rough: 0.8, freq: 90, bump: 2.1, crack: { freq: 8, w: 0.026, color: 0xffb03a, glow: 1.7, spread: 0.3, dark: 0.3 } };
 
 /* ───────────── 얼굴 ───────────── */
 const FACE = { at: new THREE.Vector3(), k: 1 }, SKIN_ROUGH = 0.6473;
@@ -91,7 +91,7 @@ diffuseColor.rgb*=mix(vec3(.78,.74,.7),vec3(1.24,1.12,.96),smoothstep(.34,.66,b)
 
 /* ───────────── 몸 ───────────── */
 export function odra(f: Forge, m: Mats): void {
-  const skin = m({ color: 0x725844, kind: 'stone', rough: SKIN_ROUGH, freq: 190, bump: 1.1 }), flesh = m({ color: 0x69513f, kind: 'stone', rough: 0.72, freq: 120, bump: 1.7 }), under = m({ color: 0x241c17, kind: 'hide', rough: 0.92, freq: 70, bump: 2 }), root = m({ color: 0x4a3a2c, kind: 'hide', rough: 0.85, freq: 90, bump: 1.8 });
+  const skin = m({ color: 0x8a6d56, kind: 'stone', rough: SKIN_ROUGH, freq: 190, bump: 1.1 }), flesh = m({ color: 0x7f6550, kind: 'stone', rough: 0.72, freq: 120, bump: 1.7 }), under = m({ color: 0x241c17, kind: 'hide', rough: 0.92, freq: 70, bump: 2 }), root = m({ color: 0x4a3a2c, kind: 'hide', rough: 0.85, freq: 90, bump: 1.8 });
   const bark = m(BARK), clay = m(CLAY), pale = m(OCHRE), veined = m(VEINED), claw = m({ color: 0x241d19, kind: 'stone', rough: 0.4, freq: 40, bump: 1.2, coat: 0.25 }), tip = m({ color: 0x8d7a5e, kind: 'stone', rough: 0.5, freq: 40, bump: 1.2 });
   const eye = m({ color: 0x8a5a20, kind: 'glow', glow: 0.5 }), iris = m({ color: 0xffb52e, kind: 'glow', glow: 1.9, pulse: 0.12 }), pupil = m({ color: 0x1a0f06, kind: 'steel', metal: 0, rough: 0.5, freq: 20, bump: 0 });
   const robed = (b: string) => /pelvis|thigh|spine_01/.test(b); f.suit(flesh, flesh, 0, (b) => b !== 'Head' && !robed(b)); f.suit(under, under, 0, robed);
