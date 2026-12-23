@@ -382,11 +382,19 @@ export class ArenaView {
   /** 피해 숫자가 이름표(체력 칸·레벨·이름)를 덮지 않게 비킬 만큼. 떠오르는 길 전체를 놓고 옆이나 위로 가장 덜 움직이는 쪽을 고른다 */
   private aside = new WeakMap<object, { x: number; y: number }>();
   private dodge(key: object, x: number, y: number, hw: number, hh: number): { x: number; y: number } {
+    // 숫자가 떠오르는 길(위로 34px)까지 싼 네모가 이름표와 닿는지
+    const hit = (ox: number, oy: number) => this.boxes.some((q) => x + ox + hw > q.x0 && x + ox - hw < q.x1 && y + oy + hh > q.y0 && y + oy - 34 - hh < q.y1);
     let dx = 0, dy = 0;
-    for (let n = 0; n < 4; n++) {
-      const b = this.boxes.find((q) => x + dx + hw > q.x0 && x + dx - hw < q.x1 && y + dy + hh > q.y0 && y + dy - 34 - hh < q.y1); if (!b) break;
-      const L = b.x0 - hw - 2 - x, R = b.x1 + hw + 2 - x, U = b.y0 - hh - 2 - y, side = Math.abs(L) < Math.abs(R) ? L : R;
-      if (Math.abs(side) <= Math.abs(U) * 1.3 || y + U - 34 - hh < 6) dx = side; else dy = U;
+    if (hit(0, 0)) {
+      // 닿는 이름표마다 왼쪽·오른쪽·위로 비키는 자리를 내고, 아무 이름표도 안 덮는 것 가운데 가장 가까운 자리로 간다
+      let best = Infinity;
+      for (const q of this.boxes) {
+        if (Math.abs((q.x0 + q.x1) / 2 - x) > 260 || Math.abs((q.y0 + q.y1) / 2 - y) > 200) continue;
+        for (const [ox, oy] of [[q.x0 - hw - 3 - x, 0], [q.x1 + hw + 3 - x, 0], [0, q.y0 - hh - 3 - y], [q.x0 - hw - 3 - x, q.y0 - hh - 3 - y], [q.x1 + hw + 3 - x, q.y0 - hh - 3 - y]]) {
+          const c = Math.hypot(ox, oy * 1.3); if (c >= best || c > 170 || y + oy - 34 - hh < 6 || hit(ox, oy)) continue;
+          best = c; dx = ox; dy = oy;
+        }
+      }
     }
     let o = this.aside.get(key); if (!o) this.aside.set(key, o = { x: dx, y: dy }); o.x += (dx - o.x) * 0.2; o.y += (dy - o.y) * 0.2;
     return o;
@@ -489,7 +497,7 @@ export class ArenaView {
   /** 이번 장면에 놓인 이름표 네모들. 피해 숫자가 이것들을 피해 뜬다 */
   private boxes: Box[] = [];
   /**
-   * 영웅이 뭉치면 이름표가 포개지지 않게 자리를 나눈다. 내 영웅 것은 늘 제자리에 두고, 나머지는 위로 두 칸·옆으로 두 칸 안에서
+   * 영웅이 뭉치면 이름표가 포개지지 않게 자리를 나눈다. 내 영웅 것을 가장 먼저 놓아(포탑 이름표에 가릴 때만 비킨다) 제자리를 지키게 하고, 나머지는 위로 두 칸·옆으로 두 칸 안에서
    * 가장 덜 겹치고 덜 밀리는 자리를 고른다. 포탑·본진 이름표도 피한다. 밀려난 이름표는 주인 머리와 가는 선으로 잇는다.
    */
   private spread(list: UnitState[], W: number): void {
@@ -502,9 +510,9 @@ export class ArenaView {
       const s = this.slot.get(u.uid) ?? { dx: 0, dy: 0, tx: 0, ty: 0 }; this.slot.set(u.uid, s);
       const boxAt = (dx: number, dy: number): Box => ({ x0: p.x + dx - 69, x1: p.x + dx + 50, y0: p.y + dy - 21, y1: p.y + dy + 16 });
       let best = { c: Infinity, dx: 0, dy: 0 };
-      for (const [dx, dy] of h.me ? LABEL_SPOTS.slice(0, 1) : LABEL_SPOTS) {
+      for (const [dx, dy] of LABEL_SPOTS) {
         const r = boxAt(dx, dy); if ((dx || dy) && (r.y0 < 4 || r.x0 < 4 || r.x1 > W - 4)) continue;
-        let c = Math.hypot(dx, dy * 1.15) - (dx === s.tx && dy === s.ty ? 16 : 0); for (const q of put) { const o = over(r, q); if (o > 0) c += 45 + o / 3; }
+        let c = Math.hypot(dx, dy * 1.15) * (h.me ? 1.5 : 1) - (dx === s.tx && dy === s.ty ? 16 : 0); for (const q of put) { const o = over(r, q); if (o > 0) c += 45 + o / 3; }
         if (c < best.c) best = { c, dx, dy };
       }
       s.tx = best.dx; s.ty = best.dy; s.dx += (s.tx - s.dx) * 0.25; s.dy += (s.ty - s.dy) * 0.25; put.push(boxAt(s.tx, s.ty));

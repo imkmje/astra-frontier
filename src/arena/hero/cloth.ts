@@ -10,7 +10,7 @@ export interface ClothSpec {
   stiff?: number; wind?: number;
   /** 밑단 모양: 가로 0~1 → 길이 배율 (찢어진 자락) */
   hem?: (u: number) => number;
-  /** 세로 주름: [가로로 몇 골, 깊이(m)]. 안 적으면 폭에 맞춰 잡는다. 깊이 0 이면 민판 */
+  /** 세로 주름: [가로로 몇 골, 깊이(m)]. 안 적으면 폭에 맞춰 잡고 뻣뻣할수록 얕게. 깊이 0 이면 민판 */
   pleat?: [number, number];
 }
 const UPX = 4, _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -30,7 +30,7 @@ export class Cloth {
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage));
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const o = (j * W + i) * 3, f = 0.62 + 0.38 * Math.min(1, j / 5); col[o] = col[o + 1] = col[o + 2] = f; bind[o] = i / (W - 1) * s.top.length * 0.09; bind[o + 1] = -j / (H - 1) * s.len; bind[o + 2] = 0; if (i < W - 1 && j < H - 1) { const a = j * W + i; ix.push(a, a + W, a + 1, a + 1, a + W, a + W + 1); } }
     // 주름: 위는 매단 자리에 붙고 아래로 갈수록 깊어진다. 골마다 깊이와 너비를 조금씩 달리해 자로 그은 듯하지 않게
-    const wide = this.hor.slice(0, C - 1).reduce((a, b) => a + b, 0), [pn, pd] = s.pleat ?? [Math.max(2, Math.round(wide / 0.085)), Math.min(0.024, 0.008 + wide * 0.035)];
+    const wide = this.hor.slice(0, C - 1).reduce((a, b) => a + b, 0), [pn, pd] = s.pleat ?? [Math.max(2, Math.round(wide / 0.085)), Math.min(0.024, 0.008 + wide * 0.035) * Math.min(1, Math.max(0.4, 1.15 - 1.8 * (s.stiff ?? 0.16)))];
     if (pd > 0) { const F = this.fold = new Float32Array(N); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const u = i / (W - 1), v = j / (H - 1), x = u * pn * Math.PI * 2 + 0.25 * Math.sin(u * 9 + pn), grow = Math.min(1, v / 0.3); F[j * W + i] = pd * grow * grow * (3 - 2 * grow) * (0.7 + 0.3 * v) * (Math.sin(x + 0.9) + 0.28 * Math.sin(x * 2.3 + 1.7)) * (0.72 + 0.28 * Math.sin(u * 5.3 + 2)); } }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('bindPos', new THREE.BufferAttribute(bind, 3)); g.setIndex(ix);
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true;

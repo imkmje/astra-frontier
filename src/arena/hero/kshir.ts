@@ -1,4 +1,4 @@
-/** 크쉬르: 겹턱의 사냥꾼. 검붉게 번들거리는 껍질, 뒤로 길게 뻗은 볏 머리, 접힌 창백한 겹턱, 굽은 등과 땅에 닿을 듯한 긴 발톱 */
+/** 크쉬르: 겹턱의 사냥꾼. 검자줏빛으로 번들거리는 껍질 (자르칸의 붉은색과 갈리게), 뒤로 길게 뻗은 볏 머리, 접힌 창백한 겹턱, 굽은 등과 땅에 닿을 듯한 긴 발톱 */
 import { ball, M, soft, spike, sweep } from './bits';
 import { ramp, type Forge } from './forge';
 import { Kit, PI } from './kit';
@@ -7,8 +7,8 @@ import type { Moves } from './actor';
 
 type P3 = [number, number, number];
 export function kshir(f: Forge, m: Mats): void {
-  const shell = m({ color: 0x5c0d12, kind: 'steel', metal: 0.35, rough: 0.2, freq: 14, bump: 0.9, coat: 1 }), black = m({ color: 0x17090b, kind: 'steel', metal: 0.4, rough: 0.28, freq: 22, bump: 1, coat: 0.9 }), sinew = m({ color: 0x33100f, kind: 'hide', rough: 0.34, freq: 70, bump: 1.6, coat: 0.5 }), bone = m({ color: 0xc9b29c, kind: 'stone', rough: 0.42, freq: 90, bump: 1.1, coat: 0.3 }), claw = m({ color: 0x1b0d0c, kind: 'steel', metal: 0.5, rough: 0.16, freq: 30, bump: 0.6, coat: 1 });
-  const eye = m({ color: 0xff5a1e, kind: 'glow', glow: 4.5, pulse: 0.25 }), vein = m({ color: 0xe0303c, kind: 'glow', glow: 2, pulse: 0.4 });
+  const shell = m({ color: 0x5a0f3a, kind: 'steel', metal: 0.35, rough: 0.2, freq: 14, bump: 0.9, coat: 1 }), black = m({ color: 0x180a16, kind: 'steel', metal: 0.4, rough: 0.28, freq: 22, bump: 1, coat: 0.9 }), sinew = m({ color: 0x321028, kind: 'hide', rough: 0.34, freq: 70, bump: 1.6, coat: 0.5 }), bone = m({ color: 0xc9b29c, kind: 'stone', rough: 0.42, freq: 90, bump: 1.1, coat: 0.3 }), claw = m({ color: 0x1c0d18, kind: 'steel', metal: 0.5, rough: 0.16, freq: 30, bump: 0.6, coat: 1 });
+  const eye = m({ color: 0xff5a1e, kind: 'glow', glow: 4.5, pulse: 0.25 }), vein = m({ color: 0xf03c9a, kind: 'glow', glow: 2.4, pulse: 0.4 });
   const T = { w: 0.007, h: 0.004, mat: black }, P = { mat: shell, trim: T }; f.suit(sinew, sinew); const K = new Kit(f), g = f.fig;
   const cord = (path: P3[], r: number, b: string, mat = sinew) => f.part(sweep(path, [[r, r * 0.8], [r * 1.15, r * 0.95], [r * 0.7, r * 0.6]], { seg: 14 }), mat, b);
   // 가슴: 갈비처럼 겹친 껍질과 힘줄
@@ -52,6 +52,6 @@ export const kshirMoves: Moves = {
     ksh_lure: { keys: [[0, 'roar', 0], [0.26, 'roar', 0.3], [0.8, 'roar', 0.55], [1.2, 'zombieIdle', 0]], heat: () => 2.4, sway: (t) => ({ pitch: -0.24 * ramp(0.1, 0.3, t) * ramp(1.1, 0.75, t) }) },
     ult: { whole: true, keys: [[0, 'kneel', 0.2], [0.28, 'kneel', 0.6], [0.5, 'roar', 0.3], [1.15, 'roar', 0.55], [1.7, 'zombieIdle', 0]], heat: () => 3, sway: (t) => ({ pitch: -0.26 * ramp(0.4, 0.6, t) * ramp(1.6, 1.15, t), up: 0.05 * Math.sin(t * 40) * ramp(0.5, 0.6, t) * ramp(1.2, 1, t) }) },
   },
-  clothLooks: [{ color: 0x3a0c0e, kind: 'hide', rough: 0.4, freq: 60, bump: 1.6, coat: 0.5, crack: { freq: 7, w: 0.025, color: 0xc0202a, glow: 0.7, spread: 0.3, dark: 0.4 } }],
+  clothLooks: [{ color: 0x3a0c28, kind: 'hide', rough: 0.4, freq: 60, bump: 1.6, coat: 0.5, crack: { freq: 7, w: 0.025, color: 0xd02a80, glow: 0.9, spread: 0.3, dark: 0.4 } }],
   cloth: [{ bone: 'pelvis', look: 0, len: 0.5, rows: 6, flare: 1.35, stiff: 0.2, wind: 0.5, drop: [0, -1, -0.14], hem: (u) => 0.55 + 0.45 * Math.abs(Math.sin(u * 7.8)), top: [[-0.14, 0.98, -0.06], [-0.085, 0.985, -0.115], [-0.028, 0.985, -0.135], [0.028, 0.985, -0.135], [0.085, 0.985, -0.115], [0.14, 0.98, -0.06]] }],
 };

@@ -35,7 +35,7 @@ float veins(vec3 p){ vec3 i=floor(p),f=fract(p); float a=9.,b=9.; for(int z=-1;z
 /** 요철(높이) 을 재질별로 */
 const RELIEF: Record<Kind, string> = {
   steel: 'float big=fbf(q*.16,fw*.26); float sc=.5+(vn(vec3(q.x*9.,q.y*.35,q.z*9.))-.5)*smoothstep(.07,.025,fw); hgt=(fbf(q,fw*2.)-.5)*.6+(big-.5)*.8; tone=mix(.8,1.12,big)*mix(.93,1.05,sc); rgh+=(sc-.5)*.16+(big-.5)*.34;',
-  cloth: 'float w=sin(q.x*3.1+q.z*2.)*sin(q.y*3.1)*smoothstep(.34,.12,fw); float tw=sin(q.x*.8+q.y*.8+q.z*.5)*smoothstep(1.7,.6,fw); float d=fbf(q*.12,fw*.2); hgt=w*.5+tw*.14+(fbf(q*.4,fw*.8)-.5); tone=mix(.7,1.12,d)*(.94+w*.06);',
+  cloth: 'float w=sin(q.x*3.1+q.z*2.)*sin(q.y*3.1)*smoothstep(.34,.12,fw); float tw=sin(q.x*.8+q.y*.8+q.z*.5)*smoothstep(1.7,.6,fw); float d=fbf(q*.12,fw*.2); hgt=w*.5+tw*.07+(fbf(q*.4,fw*.8)-.5); tone=mix(.7,1.12,d)*(.94+w*.06);',
   hide: 'float vf=smoothstep(.55,.2,fw); float v=vf>0.?veins(q*.55):1.; float d=fbf(q*.1,fw*.16); hgt=smoothstep(0.,.28,v)*.8*smoothstep(.32,.1,fw)+(fbf(q,fw*2.)-.5)*.5; tone=mix(.62,1.12,d)*mix(1.,mix(.72,1.,smoothstep(0.,.2,v)),vf); rgh+=(d-.5)*.3;',
   stone: 'float d=fbf(q*.14,fw*.22); float s=fbf(q*1.3,fw*2.4); hgt=(fbf(q*.45,fw*.9)-.5)*1.7+(s-.5)*.9; tone=mix(.66,1.14,d)*mix(.8,1.1,s); rgh+=(s-.5)*.2;',
   scale: 'float vf=smoothstep(.6,.2,fw); float v=vf>0.?veins(q*vec3(.6,.42,.6)):1.; float d=fbf(q*.12,fw*.2); hgt=smoothstep(0.,.5,v)*1.6*smoothstep(.5,.16,fw)+(fbf(q*2.,fw*4.)-.5)*.25; tone=mix(.55,1.2,d)*mix(1.,mix(.45,1.05,smoothstep(0.,.22,v)),vf); rgh+=(.5-smoothstep(0.,.4,v))*.25*vf;',
