@@ -347,7 +347,7 @@ export const siegeTime = (t: number): number => 1 + 0.5 * Math.max(0, t / 60 - 3
 /** 균열 범람: 이때부터 양쪽의 맨 앞 건물이 같은 빠르기로 타들어 간다. 건물을 더 남긴 쪽이 이기고, 판은 24분 안에 끝난다 */
 export const FLOOD = { at: 1200, sec: 50 };
 export function flood(a: ArenaState): void {
-  const t = a.b.time; if (a.winner || t < FLOOD.at - 60) return;
+  const t = a.b.time; if (a.winner || a.drill || t < FLOOD.at - 60) return; // 연습 판은 오래 켜 두어도 균열이 넘치지 않는다
   const s = Math.floor(t); if (s === Math.floor(t - STEP)) return;
   if (s === FLOOD.at - 60) { say(a, '1분 뒤 균열이 넘칩니다', null); cue(a, 'giant'); }
   if (s === FLOOD.at) { say(a, '균열이 넘칩니다. 양쪽의 맨 앞 건물이 타들어 갑니다', null); cue(a, 'giant'); }

@@ -207,6 +207,8 @@ function lost(a: ArenaState, h: HeroSt, r: number): boolean {
   const me = bodyOf(a, h)!;
   return a.heroes.some((o) => { const v = o.side === h.side ? bodyOf(a, o) : null; return !!v && dist(v.pos, me.pos) < r && v.hp < v.stats.maxHp * 0.6 && Math.max(0, ...o.past.map((p) => p.hp)) - v.hp > v.stats.maxHp * 0.22; });
 }
+/** 쓰고 나서 한참 뒤에 떨어지는 스킬: 그만큼 더 앞을 내다보고 겨눈다 (초) */
+const LATE: Record<string, number> = { meteor: 1.7, orbital: 0.9, descent: 1.05 };
 /** 앞줄에 서는 영웅: 근접이거나, 멀리 쏘아도 몸이 아주 단단한 영웅(브란) */
 const vanguard = (h: HeroSt): boolean => h.def.melee || h.def.hp >= 1200;
 /** 적 영웅에게 스킬. 한 번 쓰면 잠깐 쉰다 */
@@ -219,7 +221,7 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
   for (const i of [3, 0, 1, 2]) {
     if (!canCast(a, h, i)) continue;
     const s = h.def.skills[i];
-    const hit = s.use === 'buff' || s.use === 'aid' || s.use === 'hide' ? near : near.filter((f) => f.d < Math.max(s.range, s.use === 'mass' ? 200 : 0) + (s.aim === 'point' ? s.size * 0.5 : 0));
+    const hit = s.use === 'buff' || s.use === 'aid' || s.use === 'hide' ? near : near.filter((f) => f.d < Math.max(s.range, s.use === 'mass' ? 200 : 0) + (s.aim === 'point' && s.use !== 'kill' ? s.size * 0.5 : 0)); // 끝내기는 닿는 적이 있어야 제 힘이 난다
     if (!hit.length) continue;
     const t = weak.find((f) => hit.includes(f)) ?? hit[0];
     const thin = t.u.hp / t.u.stats.maxHp;
@@ -229,7 +231,9 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
       case 'kill': if (thin > 0.65 || fleeing) continue; break;
       case 'call': if (t.d > 330) continue; break;
       case 'close': if (t.d > s.size * 0.85) continue; break;
-      case 'aid': if (s.id === 'rewind') { if (!lost(a, h, s.range)) continue; break; } if (u.hp / u.stats.maxHp > 0.6) continue; break;
+      case 'aid': if (s.id === 'rewind') { if (!lost(a, h, s.range)) continue; break; } if (u.hp / u.stats.maxHp > 0.6 && !a.heroes.some((o) => { const v = o.side === h.side && o !== h ? bodyOf(a, o) : null; return !!v && dist(v.pos, u.pos) < s.range && v.hp < v.stats.maxHp * 0.55; })) continue; break; // 곁의 다친 우리 편도 살핀다
+      // 밀어내는 바람: 붙어서 때리는 중에는 적을 떼어 놓지 않는다. 쫓길 때와 주먹이 닿지 않을 때만
+      case undefined: if (s.id === 'palm' && !fleeing && t.d < u.stats.attackRange + t.u.radius + 45) continue; break;
       case 'buff': if (fleeing || t.d > u.stats.attackRange + 90) continue; break;
       // 숨기: 아직 붙지 않았을 때 몰래 다가간다
       case 'hide': if (t.d < 130 || t.d > 460 || fleeing || u.hp / u.stats.maxHp < 0.5 || (thin > 0.8 && near.length > 1) || enemyTowerAt(a, h, t.u.pos, 0)) continue; break;
@@ -241,7 +245,7 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
         break;
       }
     }
-    if (cast(a, h, i, s.aim === 'self' ? u.pos : lead(a, t.u, 0.5, K.miss))) { done(); return; }
+    if (cast(a, h, i, s.aim === 'self' ? u.pos : lead(a, t.u, 0.5 + (LATE[s.id] ?? 0) * 1.5, K.miss))) { done(); return; }
   }
 }
 
@@ -252,7 +256,7 @@ function sweep(a: ArenaState, h: HeroSt, u: UnitState): void {
   const mob = a.b.units.filter((m) => m.side !== h.side && m.hp > 0 && soldier(kindOf(a, m)) && seen(a, h.side, m));
   for (const i of [0, 1, 2]) {
     const s = h.def.skills[i];
-    if (!canCast(a, h, i) || s.use === 'dash' || s.use === 'hold' || s.use === 'buff' || s.use === 'aid' || s.use === 'hide') continue;
+    if (!canCast(a, h, i) || s.use === 'dash' || s.use === 'hold' || s.use === 'buff' || s.use === 'aid' || s.use === 'hide' || s.id === 'palm') continue; // 장풍은 병사 줄을 흩뜨릴 뿐이다
     let best: UnitState | null = null, n = 2;
     if (s.aim === 'self') n = mob.filter((m) => dist(m.pos, u.pos) < s.size).length;
     else for (const c of mob) {

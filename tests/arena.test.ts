@@ -285,8 +285,10 @@ describe('아레나', () => {
     hurt(a, p, 300, from(0, u.uid)); run(a, 0.1); expect(drillRate(d).sum).toBeGreaterThan(50); run(a, 4); expect(p.hp).toBe(p.stats.maxHp);
     hurt(a, p, 1e6, from(0, u.uid)); run(a, 2.5); expect(bodyOf(a, foes[0])).toBeTruthy(); expect(dist2(bodyOf(a, foes[0])!.pos, DUMMY_AT[0])).toBeLessThan(400);
     hurt(a, bodyOf(a, h)!, 1e6, from(3, null)); expect(bodyOf(a, h)!.hp).toBeGreaterThan(0); flip(a, 'tough'); hurt(a, bodyOf(a, h)!, 1e6, from(3, null)); run(a, 2.5); expect(dist2(bodyOf(a, h)!.pos, DRILL_AT)).toBeLessThan(3000);
-    flip(a, 'free'); cast(a, h, 0, DUMMY_AT[0]); run(a, 0.1); expect(h.cds[0]).toBe(0);
+    flip(a, 'free'); cast(a, h, 0, DUMMY_AT[0]); run(a, 0.4); expect(h.cds[0]).toBe(0);
     flip(a, 'waves'); run(a, 2); expect(a.wave).toBe(1); flip(a, 'fight'); run(a, 6); expect(foes.some((f) => f.dealt > 0)).toBe(true); flip(a, 'fight'); expect(foes.every((f) => !f.ai)).toBe(true);
+    flip(a, 'mates'); run(a, 4); flip(a, 'mates'); expect(dist2(bodyOf(a, a.heroes[1])!.pos, CORE_POS.player)).toBeLessThan(200 ** 2);
+    a.b.time = 1260; run(a, 3); expect(towersLeft(a, 'player')).toBe(3); // 균열이 넘치지 않는다
     hurt(a, a.cores.enemy, 1e7, { ...from(0, u.uid), burn: true }); expect(a.winner).toBeNull(); expect(createArena({ hero: 'ion', seed: 5 }).drill).toBeUndefined();
   });
 

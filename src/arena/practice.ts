@@ -1,6 +1,7 @@
 /** 연습 판: 허수아비를 세워 두고 스킬과 아이템을 마음껏 시험한다. 전적에는 남지 않는다 */
 import type { UnitState, Vec2 } from '../engine/types';
 import { MAX_LEVEL } from './heroes';
+import { CORE_POS } from './map';
 import { bodyOf, give, xpNeed, type ArenaState, type HeroSt } from './rules';
 
 export interface Drill {
@@ -16,6 +17,8 @@ export type DrillSwitch = 'free' | 'tough' | 'fight' | 'mates' | 'waves';
 export const DUMMY_AT: Vec2[] = [{ x: 1985, y: 500 }, { x: 2065, y: 410 }, { x: 2065, y: 590 }];
 export const DRILL_AT: Vec2 = { x: 1800, y: 500 };
 const BACK = 2, REST = 3;
+/** '스킬 대기 없음'이어도 이만큼은 쉰다: 소환 스킬을 연달아 눌러 병력이 끝없이 불어나지 않게 */
+export const FREE_CD = 0.3;
 
 export const newDrill = (): Drill => ({ free: false, tough: true, fight: false, mates: false, waves: false, sum: 0, from: 0, last: -99, was: 0, placed: new Map() });
 /** 가만히 서 있는 허수아비인가 */
@@ -31,6 +34,8 @@ export function flip(a: ArenaState, k: DrillSwitch): void {
   d[k] = !d[k];
   if (k === 'waves' && d.waves) a.nextWave = a.b.time + 1;
   if (k === 'fight' || k === 'mates') for (const h of a.heroes) if (!h.me && h.side === (k === 'fight' ? 'enemy' : 'player')) { h.ai = d[k]; h.move = { x: 0, y: 0 }; h.attack = false; h.focus = null; h.recallAt = 0; }
+  // 끄면 우리 편은 본진으로, 적은 허수아비 자리로 돌아가 체력을 채운다
+  if (k === 'mates' && !d.mates) a.heroes.filter((h) => h.side === 'player').forEach((h, n) => { const u = bodyOf(a, h); if (u && !h.me) { put(u, { x: CORE_POS.player.x + 110, y: CORE_POS.player.y + (n - 1) * 90 }); u.hp = u.stats.maxHp; } });
   if (k === 'fight' && !d.fight) for (const h of a.heroes) { const u = bodyOf(a, h); if (u && h.side === 'enemy') { put(u, spotOf(a, h)); u.hp = u.stats.maxHp; } }
 }
 export function levelUp(a: ArenaState, to: 'one' | 'max'): void {
@@ -43,11 +48,11 @@ export function toDummies(a: ArenaState): void { const h = a.heroes[0], u = body
 
 export function drillStep(a: ArenaState): void {
   const d = a.drill, t = a.b.time, me = a.heroes[0]; if (!d) return;
-  if (d.free) me.cds = [0, 0, 0, 0];
+  if (d.free) me.cds = me.cds.map((c) => Math.min(c, FREE_CD)) as HeroSt['cds'];
   for (const h of a.heroes) {
     const u = bodyOf(a, h);
-    if (!u) { if (h.uid === null && (h.me || h.side === 'enemy')) h.respawnAt = Math.min(h.respawnAt, t + BACK); continue; }
-    if (d.placed.get(h.id) !== u.uid) { d.placed.set(h.id, u.uid); if (h.me) put(u, DRILL_AT); else if (h.side === 'enemy') { put(u, spotOf(a, h)); u.facing = u.turretAngle = Math.PI; } }
+    if (!u) { if (h.uid === null && (h.me || isDummy(a, h))) h.respawnAt = Math.min(h.respawnAt, t + BACK); continue; }
+    if (d.placed.get(h.id) !== u.uid) { d.placed.set(h.id, u.uid); if (h.me) put(u, DRILL_AT); else if (isDummy(a, h)) { put(u, spotOf(a, h)); u.facing = u.turretAngle = Math.PI; } }
     if (!isDummy(a, h) || t - h.lastHurt < REST) continue;
     // 한동안 맞지 않은 허수아비는 제자리로 돌아가 체력을 채운다
     u.hp = u.stats.maxHp; const p = spotOf(a, h); if (Math.hypot(u.pos.x - p.x, u.pos.y - p.y) > 6) put(u, p); u.facing = u.turretAngle = Math.PI;

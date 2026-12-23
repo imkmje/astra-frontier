@@ -450,7 +450,7 @@ function Calls({ a }: { a: ArenaState }) {
 function Dead({ h, a, pc }: { h: HeroSt; a: ArenaState; pc: boolean }) {
   if (h.uid !== null || a.winner) return null;
   const list = deathReport(h).slice(0, 4), all = list.reduce((n, x) => n + x.dmg, 0) || 1;
-  return <div className="ar-dead"><p><b>{Math.max(0, Math.ceil(h.respawnAt - a.b.time))}</b><span>초 뒤 본진에서 다시 나옵니다. {pc ? '화살표나 마우스로 끌면' : '왼쪽을 끌면'} 전장을 둘러봅니다</span></p>
+  return <div className="ar-dead"><p><b>{Math.max(0, Math.ceil(h.respawnAt - a.b.time))}</b><span>초 뒤 {a.drill ? '허수아비 앞에서' : '본진에서'} 다시 나옵니다. {pc ? '화살표나 마우스로 끌면' : '왼쪽을 끌면'} 전장을 둘러봅니다</span></p>
     {list.length > 0 && <ul aria-label="쓰러지기 전 10초 동안 받은 피해">{list.map((x) => <li key={x.name}>{x.who === null ? <i /> : <img src={face(a.heroes[x.who].def.key)} alt="" />}<span>{x.who === null ? x.name : a.heroes[x.who].def.name}<small>{x.parts}</small></span><em><u style={{ width: `${x.dmg / all * 100}%` }} /></em><b>{x.dmg}</b></li>)}</ul>}</div>;
 }
 
@@ -487,7 +487,7 @@ function Result({ a, onAgain, onLeave }: { a: ArenaState; onAgain: () => void; o
   const [saved, setSaved] = useState('');
   const done = useRef(false);
   useEffect(() => {
-    if (done.current || a.heroes[0].ai) return; // 컴퓨터가 대신 둔 시험판은 적지 않는다
+    if (done.current || a.heroes[0].ai || a.drill) return; // 컴퓨터가 대신 둔 시험판은 적지 않는다
     done.current = true;
     if (!recordArena(logOf(a))) { setSaved('전적을 저장하지 못했습니다.'); return; }
     setSaved('전적을 저장했습니다.');
