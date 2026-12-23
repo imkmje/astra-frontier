@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Side, Vec2 } from '../engine/types';
 import { BELLOWS, BURN, BLIZZARD, ICEAGE, ICEFALL, LASTSCALE, OIL, SMELTER, STORM, bared, burnOf, chillOf, frozen, rimed, type Elem } from './elements';
 import { beam, hoop, light, pond, type FinaleStage } from './finale';
+import { FLAME_TIME, flame } from './flamefx';
 import { inView } from './groundfx';
 import { greatScale, type GreatScale } from './hero/aurea';
 import { iceSpear } from './hero/borea';
@@ -25,14 +26,10 @@ const SKY = 14, SPEAR = 6.4, FORGE_K = 9.4, TALL = 34;
 function dye(g: THREE.BufferGeometry, f: (x: number, y: number, z: number) => readonly [number, number, number, number]): THREE.BufferGeometry {
   const P = g.attributes.position, c = new Float32Array(P.count * 4); for (let i = 0; i < P.count; i++) c.set(f(P.getX(i), P.getY(i), P.getZ(i)), i * 4); g.setAttribute('color', new THREE.BufferAttribute(c, 4)); return g;
 }
-const mix = (a: readonly number[], b: readonly number[], k: number): [number, number, number, number] => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k];
-/** 불의 빛깔: 속은 노랗고 희고, 밖은 주황에서 검붉게 풀린다 (q 0 속 → 1 밖) */
-const HOT = [1, 0.86, 0.36, 1] as const, MID = [1, 0.3, 0.025, 0.97] as const, RIM = [0.42, 0.035, 0.006, 0.75] as const, END = [0.08, 0.01, 0.004, 0] as const;
-const fire = (q: number) => (q < 0.4 ? mix(HOT, MID, S(0.04, 0.38, q)) : q < 0.75 ? mix(MID, RIM, (q - 0.4) / 0.35) : mix(RIM, END, C01((q - 0.75) / 0.25)));
-/** 불꽃 한 줄기: 밑이 둥글고 끝이 뾰족하다. 밑이 y=0, 키 1 */
-function tongue(): THREE.BufferGeometry { const g = new THREE.PlaneGeometry(1, 1, 8, 9).translate(0, 0.5, 0), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i), w = 0.95 * Math.pow(Math.sin(PI * Math.pow(C01(y * 0.98 + 0.02), 0.55)), 0.8) + 0.02; P.setX(i, P.getX(i) * w + 0.07 * Math.sin(y * 5)); } return dye(g, (x, y) => { const w = 0.5 * (0.95 * Math.pow(Math.sin(PI * Math.pow(C01(y * 0.98 + 0.02), 0.55)), 0.8) + 0.02), d = Math.abs(x - 0.07 * Math.sin(y * 5)) / Math.max(0.01, w); return fire(C01(Math.max(d * d, 0) * 0.85 + 0.55 * y * y + 0.35 * C01(1 - y * 7))); }); }
-/** 불덩이: 가운데가 가장 뜨겁다 (반지름 1) */
-const blob = () => dye(new THREE.RingGeometry(0.001, 1, 18, 5), (x, y) => fire(Math.hypot(x, y)));
+/** 불길 한 줄기의 판: 밑이 y=0, 키 1. 일렁이는 모양은 flamefx.ts 재질이 그린다 */
+const tongue = () => new THREE.PlaneGeometry(1.7, 1.25).translate(0, 0.56, 0);
+/** 불덩이의 판 (반지름 1 남짓) */
+const blob = () => new THREE.PlaneGeometry(2.6, 2.6);
 const soot = () => dye(new THREE.RingGeometry(0.001, 1, 16, 4), (x, y) => [1, 1, 1, 0.62 * (1 - S(0.15, 1, Math.hypot(x, y)))]);
 /** 눈발: x 로 길게 흐르는 줄 */
 const streak = () => dye(new THREE.PlaneGeometry(1, 1, 6, 2), (x, y) => [1, 1, 1, (1 - Math.abs(y) * 2) * S(0, 0.5, x + 0.5) * (1 - S(0.42, 0.5, x))]);
@@ -40,9 +37,9 @@ const streak = () => dye(new THREE.PlaneGeometry(1, 1, 6, 2), (x, y) => [1, 1, 1
 const crystal = () => { const g = mergeGeometries([new THREE.CylinderGeometry(0.17, 0.13, 0.62, 5).translate(0, 0.31, 0), new THREE.ConeGeometry(0.17, 0.4, 5).translate(0, 0.82, 0)])!.toNonIndexed(); g.computeVertexNormals(); return g; };
 /** 가장자리가 들쭉날쭉한 바닥 얼룩 (반지름 1). hard 까지 고르게 칠한다 */
 const stain = (seed: number, hard: number, rough: number) => { const g = new THREE.RingGeometry(0.001, 1, 56, 7).rotateX(-PI / 2), P = g.attributes.position, at = (w: number) => 1 - rough * (0.5 + 0.28 * Math.sin(w * 5 + seed) + 0.22 * Math.sin(w * 11 + seed * 2)); dye(g, (x, _y, z) => [1, 1, 1, 1 - S(hard, 1, Math.hypot(x, z))]); for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), k = at(Math.atan2(z, x)); P.setX(i, x * k); P.setZ(i, z * k); } return g; };
-/** 불기둥 한 겹: 밑이 좁고 위가 넓은 깔때기에 비스듬히 감긴 불띠. 돌리면 휘감아 오른다 (반지름 1, 키 1) */
-function funnel(low: number, arms: number, twist: number, hot: number): THREE.BufferGeometry {
-  const g = new THREE.CylinderGeometry(1, 1, 1, 36, 18, true).translate(0, 0.5, 0), P = g.attributes.position; dye(g, (x, y, z) => { const w = Math.atan2(z, x), b = 0.5 + 0.5 * Math.sin(w * arms - y * twist), c = fire(C01(hot + 0.75 * (1 - b) + 0.25 * y)); return [c[0], c[1], c[2], c[3] * (0.25 + 0.75 * b) * S(0, 0.04, y) * (1 - S(0.72, 1, y))]; });
+/** 불기둥 한 겹: 밑이 좁고 위가 넓은 깔때기 (반지름 1, 키 1). 감아 오르는 불길은 재질이 그린다 */
+function funnel(low: number): THREE.BufferGeometry {
+  const g = new THREE.CylinderGeometry(1, 1, 1, 36, 14, true).translate(0, 0.5, 0), P = g.attributes.position;
   for (let i = 0; i < P.count; i++) { const y = P.getY(i), r = low + (1 - low) * Math.pow(y, 1.25) + 0.05 * Math.sin(y * 9); P.setX(i, P.getX(i) * r); P.setZ(i, P.getZ(i) * r); } return g;
 }
 /** 빛의 판: 흰 도자기 판에 금테와 금줄 (반지름 1) */
@@ -76,8 +73,8 @@ export class ElementsFx {
     this.st.world.add(this.root);
     return {
       pond: k(pond(1)), hoop: k(hoop(0.14)), rim: k(hoop(0.04)), pole: k(beam(1, 1, 5)), frost: k(stain(2, 0.55, 0.12)), oil: k(stain(5, 0.9, 0.24)), scorch: k(stain(9, 0.2, 0.3)), salver: k(salver()), ball: k(new THREE.SphereGeometry(1, 20, 14)),
-      fun: [k(funnel(0.24, 3, 11, 0.5)), k(funnel(0.2, 4, 14, 0.3)), k(funnel(0.16, 2, 9, 0.02))], can: k(new THREE.CylinderGeometry(0.7, 0.8, 1.9, 9)),
-      smoke: many(soot(), flat(), 200, 8), fire: many(tongue(), flat(), 420, 10), blob: many(blob(), flat(), 220, 9), snow: many(streak(), flat(), 420, 9),
+      fun: [k(funnel(0.24)), k(funnel(0.2)), k(funnel(0.16))], can: k(new THREE.CylinderGeometry(0.7, 0.8, 1.9, 9)),
+      smoke: many(soot(), flat(), 200, 8), fire: many(tongue(), flame('lick'), 420, 10), blob: many(blob(), flame('ball'), 220, 9), snow: many(streak(), flat(), 420, 9),
       ice: many(crystal(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.18, metalness: 0.1, emissive: 0x24303c, emissiveIntensity: 1 }), 300, 5),
     };
   }
@@ -109,6 +106,7 @@ export class ElementsFx {
   }
 
   update(a: ArenaState, real: number): void {
+    FLAME_TIME.value = real % 600;
     for (const f of this.marks.values()) f.live = false; for (const o of this.props.values()) o.live = false;
     const K = this.kit, crowd = K ? [K.smoke, K.fire, K.blob, K.snow, K.ice] : null; if (crowd) for (const c of crowd) c.begin();
     this.scales(a, real); this.bodies(a, real); this.heroes(a, real);
@@ -265,7 +263,7 @@ export class ElementsFx {
   private storm(e: Elem, now: number, real: number, x: number, y: number, z: number, R: number, id: string, wait: number): void {
     const G = this.G, t = now - e.at, mine = e.side === 'player'; this.spot(`${id}s`, e.pos, e.r, e.side, EMBER, 0.95 * C01((e.until - now) / 0.4), 0.45);
     if (t < 0) { for (let i = 0; i < 24; i++) { const v = fr(real * 0.9 + rnd(i)), w = i * 2.4 + real * 3, d = R * (1 - v) * 0.95, s = (1.4 + 3 * wait) * (0.4 + v); G.fire.put(x + Math.cos(w) * d, y, z + Math.sin(w) * d, s * 0.6, s, 1, LEAN * 0.6); if (i % 3 === 0) G.smoke.put(x + Math.cos(w) * d, y + s, z + Math.sin(w) * d, s * 0.6, s * 0.6, 1, LEAN, 0, 0, 0x1a0e08); } return; }
-    const k = S(0, 0.3, t) * C01((e.until - now) / 0.45), H = TALL * k * (1 + 0.04 * Math.sin(real * 6)), f = this.mark(id, (put) => { put(G.scorch, this.paint(0x150804)); const dark = this.paint(0x3a1a10); put(G.fun[0], dark); put(G.fun[0], this.paint(mine ? 0xffffff : 0xffc8b8)); put(G.fun[1], this.paint(0xffffff)); put(G.fun[2], this.paint(0xfffbe0)); put(G.pole, light(0xffd070, 0, 1.8)); });
+    const k = S(0, 0.3, t) * C01((e.until - now) / 0.45), H = TALL * k * (1 + 0.04 * Math.sin(real * 6)), f = this.mark(id, (put) => { put(G.scorch, this.paint(0x150804)); put(G.fun[0], flame('twist', 0x3a1a10, 0.3)); put(G.fun[0], flame('twist', mine ? 0xffffff : 0xffc8b8)); put(G.fun[1], flame('twist', 0xffffff, 0.5)); put(G.fun[2], flame('twist', 0xfffbe0, 0.8)); put(G.pole, light(0xffd070, 0, 1.8)); });
     this.lay(f.root, e.pos, 0.2); const o = f.root.children, set = (i: number, r: number, h: number, sp: number, op: number) => { o[i].scale.set(r, Math.max(0.01, h), r); o[i].rotation.y = -real * sp; o[i].position.set(Math.sin(real * 2.1 + i) * R * 0.05, 0, Math.cos(real * 1.7 + i) * R * 0.05); f.mats[i].opacity = op * k; };
     o[0].scale.setScalar(R * 1.15); f.mats[0].opacity = 0.8 * k; set(1, R * 1.24, H * 1.06, 5, 0.95); set(2, R * 1.02, H, 7, 0.95); set(3, R * 0.74, H * 0.95, 9.5, 1); set(4, R * 0.42, H * 0.82, 12, 1); o[5].scale.set(R * 0.12, H * 0.8, R * 0.12); f.mats[5].opacity = 0.5 * k;
     const N = 60; for (let i = 0; i < N; i++) { const v = fr(real * (0.55 + 0.25 * rnd(i)) + rnd(i + 11)), rr = R * (0.24 + 0.84 * Math.pow(v, 1.25)), w = i * 2.4 - real * 7 - v * 5, s = (3.4 + 3 * rnd(i + 3)) * k * Math.sin(PI * C01(v * 0.9 + 0.08)), X = x + Math.cos(w) * rr, Z = z + Math.sin(w) * rr, Y = y + H * v * 0.95; if (i % 2) G.smoke.put(X * 1 + Math.cos(w) * 1.4, Y + 1.4, Z - 0.5, s * 1.2, s * 1.2, 1, LEAN, 0, 0, 0x140a07); if (i % 3 === 0) G.blob.put(X, Y, Z, s * 0.6, s * 0.6, 1, LEAN, 0, i); else G.fire.put(X, Y, Z, s * 0.7, s * 1.6, 1, LEAN * 0.6, 0, 0.9 * Math.sin(w), i % 2 ? 0xffb488 : 0xff8a5c); }

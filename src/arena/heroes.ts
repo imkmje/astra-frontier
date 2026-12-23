@@ -369,7 +369,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     ],
   },
   silla: {
-    key: 'silla', unitId: 'sl_hero', born: { style: 'tracer', speed: 0 }, name: '실라', role: '신경 직조자', cls: 'support', color: '#ffe2a0',
+    key: 'silla', unitId: 'sl_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '실라', role: '신경 직조자', cls: 'support', color: '#ffe2a0',
     blurb: '거미의 몸으로 신경 실을 자아 우리 편을 잇습니다. 「신경 실」: 곁(280)의 우리 영웅과 실로 이어지고, 실 한 가닥마다 이어진 둘이 받는 피해가 5%씩 줄어듭니다.',
     melee: false, hp: 960, hpUp: 102, atk: 54, atkUp: 4.9, armor: 30, armorUp: 3.6, speed: 121, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 12,
     skills: [
@@ -402,7 +402,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     ],
   },
   oyeon: {
-    key: 'oyeon', unitId: 'oy_hero', born: { style: 'tracer', speed: 0 }, name: '오연', role: '종지기', cls: 'controller', color: '#c8b27a',
+    key: 'oyeon', unitId: 'oy_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '오연', role: '종지기', cls: 'controller', color: '#c8b27a',
     blurb: '장례 종을 놓지 못한 넋. 종소리를 들은 적은 등을 돌려 달아납니다. 「종지기의 곡」: 공포에 질렸거나 겁먹은 적에게 주는 피해가 15% 늘어납니다. 공포가 풀린 적은 4초 동안 겁먹습니다.',
     melee: false, hp: 1140, hpUp: 120, atk: 63, atkUp: 5.7, armor: 32, armorUp: 3.8, speed: 118, range: 175, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
     skills: [
@@ -413,7 +413,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     ],
   },
   helia: {
-    key: 'helia', unitId: 'hel_hero', born: { style: 'tracer', speed: 0 }, name: '헬리아', role: '항성 집광자', cls: 'marksman', color: '#ffd75e',
+    key: 'helia', unitId: 'hel_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '헬리아', role: '항성 집광자', cls: 'marksman', color: '#ffd75e',
     blurb: '궤도 거울로 항성 빛을 모읍니다. 싸울 자리를 먼저 정해 놓고 싸웁니다. 「광휘」: 6초 동안 맞지 않으면 최대 체력 10%만큼의 빛 보호막이 생깁니다. 깎인 보호막도 다시 6초 동안 맞지 않아야 찹니다.',
     melee: false, hp: 850, hpUp: 88, atk: 60, atkUp: 5.8, armor: 22, armorUp: 2.9, speed: 118, range: 215, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
     skills: [
