@@ -183,9 +183,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     melee: true, hp: 1270, hpUp: 140, atk: 71, atkUp: 6.2, armor: 44, armorUp: 4.8, speed: 125, range: 70, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'flare', icon: 'cc_flare', name: '빛 모으기', desc: '모은 빛을 한 줄로 쏘아 지나가는 적을 모두 태웁니다.', aim: 'dir', range: 340, size: 90, cd: 8, dmg: 150 },
-      { id: 'glare', use: 'hold', icon: 'cc_glare', name: '눈부심', desc: '방패의 빛을 터뜨려 둘레의 적을 1.1초 동안 묶습니다.', aim: 'self', range: 150, size: 150, cd: 12, dmg: 100 },
+      { id: 'glare', use: 'hold', icon: 'cc_glare', name: '눈부심', desc: '방패의 빛을 터뜨려 둘레의 적을 1.1초 동안 묶습니다.', aim: 'self', range: 150, size: 150, cd: 11, dmg: 100 },
       { id: 'polish', use: 'buff', icon: 'cc_polish', name: '거울 닦기', desc: '4초 동안 받는 피해가 30% 줄고, 적 영웅에게 맞은 피해의 35%를 그대로 되돌립니다.', aim: 'self', range: 0, size: 90, cd: 16, dmg: 0 },
-      { id: 'kaleido', use: 'close', icon: 'ult_cecilia', name: '만화경', desc: '6초 동안 둘레의 적 사이로 빛이 튕겨 다닙니다. 한 번에 다섯까지, 영웅부터 때립니다.', aim: 'self', range: 260, size: 260, cd: 72, dmg: 58, hits: 12 },
+      { id: 'kaleido', use: 'close', icon: 'ult_cecilia', name: '만화경', desc: '6초 동안 둘레의 적 사이로 빛이 튕겨 다닙니다. 한 번에 다섯까지, 영웅부터 때립니다.', aim: 'self', range: 260, size: 260, cd: 72, dmg: 62, hits: 12 },
     ],
   },
   tonica: {
@@ -206,8 +206,8 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     skills: [
       { id: 'bog', icon: 'urs_acidBog', name: '산성 늪', desc: '고른 자리를 4초 동안 산성 늪으로 만듭니다. 안에 선 적은 계속 다치고 느려집니다.', aim: 'point', range: 320, size: 115, cd: 10, dmg: 25, hits: 8 },
       { id: 'drag', use: 'hold', icon: 'urs_drag', name: '끌어당기기', desc: '고른 자리에서 촉수가 솟아 둘레의 적을 가운데로 끌어모으고 0.5초 동안 묶습니다.', aim: 'point', range: 310, size: 140, cd: 14, dmg: 72 },
-      { id: 'coil', use: 'close', icon: 'urs_coil', name: '휘감기', desc: '둘레의 적을 휘감아 0.8초 동안 묶고 체력을 빨아들입니다. 영웅에게서 더 많이 되찾습니다.', aim: 'self', range: 130, size: 130, cd: 12, dmg: 105 },
-      { id: 'grasp', use: 'mass', icon: 'ult_ursha', name: '심연의 손아귀', desc: '큰 자리가 늪으로 꺼지며 거대한 촉수들이 솟아, 적을 1초 동안 묶은 뒤 4초 동안 짓누르고 40% 느리게 합니다.', aim: 'point', range: 380, size: 200, cd: 76, dmg: 40, hits: 8 },
+      { id: 'coil', use: 'close', icon: 'urs_coil', name: '휘감기', desc: '둘레의 적을 휘감아 0.8초 동안 묶고 체력을 빨아들입니다. 영웅에게서 더 많이 되찾습니다.', aim: 'self', range: 130, size: 130, cd: 13, dmg: 105 },
+      { id: 'grasp', use: 'mass', icon: 'ult_ursha', name: '심연의 손아귀', desc: '큰 자리가 늪으로 꺼지며 거대한 촉수들이 솟아, 적을 1초 동안 묶은 뒤 4초 동안 짓누르고 40% 느리게 합니다.', aim: 'point', range: 380, size: 200, cd: 76, dmg: 37, hits: 8 },
     ],
   },
   valkyrie07: {
@@ -251,7 +251,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'rend', icon: 'ksh_rend', name: '땅 가르기', desc: '발톱으로 땅을 갈라 한 줄에 선 적을 모두 할큅니다.', aim: 'dir', range: 300, size: 80, cd: 7.5, dmg: 140 },
       { id: 'burrow', use: 'hide', icon: 'mech_kshir', name: '매복', desc: '5초 동안 땅속에 숨어 25% 빨리 움직입니다. 포탑이나 바짝 붙은 적에게만 보이며, 나오는 첫 평타는 두 배, 스킬은 40% 더 아픕니다.', aim: 'self', range: 0, size: 60, cd: 13, dmg: 0 },
       { id: 'lure', use: 'hold', icon: 'ksh_lure', name: '미끼 울음', desc: '고른 자리에서 울음을 울려 둘레의 적을 가운데로 끌어모으고 0.4초 동안 묶습니다.', aim: 'point', range: 290, size: 130, cd: 13, dmg: 95 },
-      { id: 'bloodhunt', use: 'mass', icon: 'ult_kshir', name: '혈흔 추적', desc: '고른 자리의 적에게 8초 동안 피의 표식을 남깁니다. 그동안 크쉬르는 25% 빨라지고 표식 붙은 적을 25% 더 아프게 물며, 표식 붙은 영웅이 쓰러지면 체력을 되찾고 다시 숨습니다.', aim: 'point', range: 380, size: 190, cd: 72, dmg: 225 },
+      { id: 'bloodhunt', use: 'mass', icon: 'ult_kshir', name: '혈흔 추적', desc: '고른 자리의 적에게 8초 동안 피의 표식을 남깁니다. 그동안 크쉬르는 25% 빨라지고 표식 붙은 적을 25% 더 아프게 물며, 표식 붙은 영웅이 쓰러지면 체력을 되찾고 다시 숨습니다.', aim: 'point', range: 380, size: 190, cd: 66, dmg: 225 },
     ],
   },
   canon: {
