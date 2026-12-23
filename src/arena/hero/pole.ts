@@ -17,7 +17,7 @@ const PLAYS = new WeakMap<Act, Play>();
 export const play = (a: Act, s: Play): Act => { PLAYS.set(a, s); return a; };
 export interface Tick { act: Act | null; at: number; dead: number; dt: number; /** 달고 나서 흐른 초 */ T: number; /** 걷는 정도 0~1 · 빠르기(m/s) */ go: number; v: number; fx: Record<string, number> }
 export interface Pole {
-  right: Grab; left: Grab; /** 서 있을 때 · 걸을 때 (G 는 앞 단계의 자세를 담고 있다) */ stand: (G: Pose, T: number) => void; walk: (G: Pose, T: number, go: number) => void; /** 쓰러짐 */ fall: Act;
+  right: Grab; left: Grab; /** 서 있을 때 · 걸을 때 (G 는 앞 단계의 자세를 담고 있다) */ stand: (G: Pose, T: number) => void; walk: (G: Pose, T: number, go: number) => void; /** 스킬을 쓰지 않을 때 빈손이 쉬는 자리 */ rest?: (A: Arms, T: number, go: number) => void; /** 쓰러짐 */ fall: Act;
   /** 무기를 만들어 o 에 달고, 화면마다 부를 일을 돌려준다 */ build: (o: { held: THREE.Group; root: THREE.Group; live: Live; doll: Doll; fig: Suit['fig']; arms: Arms; bin: Array<{ dispose(): void }> }) => (t: Tick) => void;
 }
 export const poleGear = (P: Pole) => (doll: Doll, fig: Suit['fig']): Gear => {
@@ -25,7 +25,7 @@ export const poleGear = (P: Pole) => (doll: Doll, fig: Suit['fig']): Gear => {
   (doll.mesh.material as THREE.Material[])[0]?.addEventListener('dispose', () => { for (const b of bin) b.dispose(); });
   return (act, at, dead, dt) => {
     T += dt; const v = pace.step(doll.root, dt), go = ramp(0.2, 1.1, v), F = dead >= 0 ? PLAYS.get(P.fall) : act ? PLAYS.get(act) : undefined, t = dead >= 0 ? dead : at, sw = act?.sway?.(at), k = doll.root.scale.x; feet.ground = doll.root.position.y - (sw?.up ?? 0) * k; feet.step(dt, act && dead < 0 ? (1 - go) * (1 - Math.min(1, F?.fx?.(t).free ?? 0)) : 0); arms.begin();
-    const fx = F?.fx?.(t) ?? none; P.stand(G, T); if (go > 0) P.walk(G, T, go); F?.gun?.(t, G); calm += ((F ? 0 : 1) - calm) * (1 - Math.exp(-dt * 6)); held.step(dt, dead >= 0 ? 22 : 45 - 34 * calm); doll.grasp?.(ramp(0.25, 0.85, held.now.l) || -Math.min(1, fx.open ?? 0)); F?.hand?.(t, arms); arms.step(dt, 60);
+    const fx = F?.fx?.(t) ?? none; P.stand(G, T); if (go > 0) P.walk(G, T, go); F?.gun?.(t, G); if (dead < 0) P.rest?.(arms, T, go); calm += ((F ? 0 : 1) - calm) * (1 - Math.exp(-dt * 6)); held.step(dt, dead >= 0 ? 22 : 45 - 34 * calm); doll.grasp?.(ramp(0.25, 0.85, held.now.l) || -Math.min(1, fx.open ?? 0)); F?.hand?.(t, arms); arms.step(dt, 60);
     tick({ act, at, dead, dt, T, go, v, fx });
   };
 };

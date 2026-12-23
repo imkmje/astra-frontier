@@ -94,13 +94,13 @@ export function echo(f: Forge, m: Mats): void {
 }
 
 /* ───────────── 연기 ───────────── */
-const NOISE = /* glsl */`
+export const NOISE = /* glsl */`
 float h2(vec2 p){ vec3 q=fract(p.xyx*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float n2(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y); }
 float fb(vec2 p){ return n2(p)*.52+n2(p*2.05+3.1)*.27+n2(p*4.2+9.2)*.14+n2(p*8.5+1.7)*.07; }`;
-const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
+export const OUT = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
 /** 연기 뭉치: 늘 화면을 보는 네모마다 잡음을 한 번 더 비틀어 가는 결을 세운다. 자리마다 크기·짙기·씨앗·돎이 다르다 */
-function puffMat(melt: { value: number }): THREE.ShaderMaterial {
+export function puffMat(melt: { value: number }): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uT: { value: 0 }, uMelt: melt, uA: { value: new THREE.Color(0x0f4f50) }, uB: { value: new THREE.Color(0xa4f2e4) }, uK: { value: 1 } },
     vertexShader: 'attribute vec3 iP; attribute vec4 iK; varying vec2 q; varying vec3 k; void main(){ float c=cos(iK.w),s=sin(iK.w); q=position.xy; k=iK.yzx; vec4 e=modelViewMatrix*vec4(iP,1.); e.xy+=mat2(c,s,-s,c)*position.xy*iK.x*length(modelViewMatrix[0].xyz); gl_Position=projectionMatrix*e; }',
     fragmentShader: `varying vec2 q; varying vec3 k; uniform float uT,uMelt,uK; uniform vec3 uA,uB; ${NOISE}
@@ -127,7 +127,7 @@ function soulMat(melt: { value: number }, tint = TEAL): THREE.ShaderMaterial {
 void main(){ vec4 s=soulOf(q*vec2(1.,1.05),uT,k.y); float a=s.a*k.x*(1.-uMelt)*smoothstep(1.,.85,abs(q.x))*smoothstep(1.,.9,abs(q.y)); if(a<.004) discard; gl_FragColor=vec4(mix(uC*uC*uC*.75,mix(uC,vec3(1.),.6)*1.15,s.r),1.); ${OUT} gl_FragColor=vec4(gl_FragColor.rgb*a,a*.8); }` });
 }
 /** 네모 N 장을 자리·크기만 바꿔 한 번에 그린다 */
-class Cards {
+export class Cards {
   readonly mesh: THREE.Mesh; private g = new THREE.InstancedBufferGeometry(); private p: THREE.InstancedBufferAttribute; private k: THREE.InstancedBufferAttribute;
   constructor(readonly n: number, mat: THREE.Material, order = 5) { const q = new THREE.PlaneGeometry(2, 2); this.g.setIndex(q.index); this.g.setAttribute('position', q.attributes.position); this.p = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage); this.k = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); this.g.setAttribute('iP', this.p); this.g.setAttribute('iK', this.k); this.g.instanceCount = n; this.mesh = new THREE.Mesh(this.g, mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = order; }
   put(i: number, p: THREE.Vector3, size: number, a: number, seed: number, rot: number): void { this.p.setXYZ(i, p.x, p.y, p.z); this.k.setXYZW(i, size, a, seed, rot); }
