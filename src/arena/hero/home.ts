@@ -18,6 +18,9 @@ import { odraHome } from './odra';
 import { oyeonHome } from './oyeon';
 import { heliaHome } from './helia';
 import { selinHome } from './selin';
+import { aureaHome } from './aurea';
+import { boreaHome } from './borea';
+import { ignaHome } from './igna';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
 
@@ -524,6 +527,63 @@ export const HOMES: Record<string, Home> = {
         for (const { o, legs, a, d } of bugs) { const u = S(0.2 + d, 2.1 + d, t), r = 1.35 - 0.78 * u, dive = S(4.1 + d * 0.4, 4.8 + d * 0.3, t), b = a + 0.5 * (1 - u); o.position.set(Math.cos(b) * r, -0.12 * dive, Math.sin(b) * r); o.rotation.set(0.5 * dive, Math.atan2(-Math.cos(b), -Math.sin(b)), 0); size(o, S(0.1 + d, 0.5 + d, t) * (1 - S(0.7, 1, dive)) * 1.35); const go = Math.min(1, 6 * u * (1 - u) + 0.05); legs.forEach((l, k) => { const w = Math.sin(t * 22 + (k === 0 || k === 3 ? 0 : PI)); l.rotation.y = 0.5 * w * go; l.rotation.z = (k % 2 ? -1 : 1) * 0.3 * Math.max(0, Math.cos(t * 22 + (k === 0 || k === 3 ? 0 : PI))) * go; }); }
         spores.forEach((m, i) => { const e = fr(t * (0.26 + 0.14 * rnd(i)) + rnd(i + 9)), a = i * 2.4 + 2.6 * e, r = 0.24 + 0.95 * (1 - e) ** 1.3; m.position.set(Math.cos(a) * r, 0.05 + 1.1 * rnd(i + 3) * (0.35 + 0.65 * e) + 0.04 * Math.sin(t * 3 + i), Math.sin(a) * r); size(m, S(0.2, 1.3, t) * Math.sin(e * PI) * (1 - S(3.7, 4.5, t)) * 1.2); });
         if (B.hit(3.35)) for (let i = 0; i < 4; i++) B.puff('spark', [Math.cos(i * 1.57) * 0.4, 0.6, Math.sin(i * 1.57) * 0.4], 0.5); if (B.hit(3.8) || B.hit(4.75)) for (let i = 0; i < 7; i++) B.puff('smoke', [Math.cos(i * 0.9) * 0.5, 0.05, Math.sin(i * 0.9) * 0.5], 0.5); if (t > 3.8 && t < 4.8 && B.tick(12)) { const a = rnd(t * 5) * 6.3; B.puff('smoke', [Math.cos(a) * 0.45, 0.05, Math.sin(a) * 0.45], 0.45); } };
+    },
+  },
+  /* 아우레아 */
+  aur_hero: {
+    // 고리가 머리 위로 떠올라 크게 눕고, 몸이 그 고리를 지나 오르며 지나간 만큼 빛이 된다 (고리와 몸이 사라지는 것은 aurea.ts 의 gate)
+    act: aureaHome,
+    body: (t) => ({ melt: S(4.85, 5, t) }),
+    build: (g) => {
+      // 발밑의 저울 눈금: 네 방향의 긴 눈금과 잔눈금, 두 겹의 테
+      const dial = kid(g), pool = mesh(g, pond(0.62), fading(light(0x5aa8ff, 0.4)), [0, Y, 0]); mesh(dial, flat(0.5, 0.488, 64), light(0xe8b45a, 0.85, 1.6), [0, Y * 1.5, 0]); mesh(dial, flat(0.38, 0.374, 64), light(0x7ab8ff, 0.7, 1.6), [0, Y * 1.5, 0]);
+      for (let i = 0; i < 32; i++) { const L = i % 8 === 0 ? 0.11 : i % 4 === 0 ? 0.065 : 0.03; mesh(dial, new THREE.PlaneGeometry(i % 8 === 0 ? 0.013 : 0.007, L).rotateX(-PI / 2).translate(0, Y * 1.5, -0.5 - L / 2), light(0xe8b45a, 0.85, 1.6), [0, 0, 0], [0, i / 32 * PI * 2, 0]); }
+      const col = mesh(g, beam(0.24, 0.26, 2.2), beamMat(0x4f9cff, 0.3)), core = mesh(g, beam(0.07, 0.1, 2.6), beamMat(0xbfe0ff, 0.3)), motes = Array.from({ length: 26 }, (_, i) => mesh(g, ball(0.006 + 0.006 * rnd(i), undefined, undefined, 6), light(i % 3 ? 0x9fd0ff : 0xffd68a, 0.95, 2)));
+      return (t, B) => { const on = S(0.3, 1.4, t), out = 1 - S(4.95, 5.6, t), y = 1.18 - 0.72 * S(1.9, 4.75, t), up = S(1.7, 2.6, t);
+        size(dial, on * out); dial.rotation.y = 0.35 * S(0.3, 4.6, t); size(pool, on * out * (1 + 0.25 * up)); size(col, up * out * (0.8 + 0.5 * bellAt(4.75, 0.16, t)), 1); size(core, up * out * (1 + 1.2 * bellAt(4.8, 0.14, t)), 1); col.position.y = core.position.y = y * 0.98;
+        motes.forEach((o, i) => { const u = fr(t * (0.32 + 0.2 * rnd(i + 7)) + rnd(i)), a = rnd(i + 3) * 6.28 + u * 1.6, r = 0.05 + 0.2 * rnd(i + 11); o.position.set(Math.cos(a) * r, y + u * 1.1, Math.sin(a) * r); size(o, up * out * Math.sin(u * PI)); });
+        if (B.hit(4.8)) for (let i = 0; i < 6; i++) B.puff('spark', [0, 0.5, 0], 0.5); };
+    },
+  },
+  /* 보레아: 봉화대를 짚고 손을 들어 눈을 부른다. 땅에 서리가 번지고 눈 회오리가 좁혀들어 몸을 감싼 뒤, 흩어진 자리에 눈더미만 남는다 */
+  bor_hero: {
+    act: boreaHome,
+    body: (t) => ({ frost: S(2.6, 4.2, t), melt: S(4.45, 4.9, t) }),
+    build: (g) => {
+      const N = 420, rime = mesh(g, pond(1.15, 0.25), fading(veil(0xe6f4ff, 0.8)), [0, Y, 0]), vein = mesh(g, cracks(26, 1.1, 9, 0.011), veil(0xffffff, 0.6), [0, Y * 1.6, 0]), cold = mesh(g, pond(0.8), fading(light(0x4fb4ff, 0.22)), [0, Y * 2, 0]), heap = mesh(g, drift(0.2, 4).scale(1, 0.5, 1), solid(0xeef6ff, 0.95)), whirl = kid(g);
+      const snow = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), new THREE.MeshBasicMaterial({ color: 0xf4faff }), N), X = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), e = new THREE.Euler(); snow.frustumCulled = false; g.add(snow);
+      // 휘감는 눈보라 띠: 나선으로 오르며 두 끝이 옅어진다
+      const wisp = (seed: number): THREE.BufferGeometry => { const pos: number[] = [], col: number[] = [], ix: number[] = [], U = 46, V = 4; for (let i = 0; i <= U; i++) for (let j = 0; j <= V; j++) { const u = i / U, a = u * 5.4 + seed * 1.7, y = 1.25 * u * (0.8 + 0.3 * rnd(seed)) + (j / V - 0.5) * 0.05, r = 1 + 0.12 * Math.sin(u * 7 + seed) + (0.3 + 0.3 * Math.sin(u * PI)) * (j / V - 0.5); pos.push(Math.cos(a) * r, y, Math.sin(a) * r); col.push(1, 1, 1, Math.sin(u * PI) * Math.sin((j / V) * PI)); if (i < U && j < V) { const b = i * (V + 1) + j; ix.push(b, b + 1, b + V + 1, b + 1, b + V + 2, b + V + 1); } } const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); G.setIndex(ix); return G; };
+      const wind = Array.from({ length: 6 }, (_, i) => mesh(whirl, wisp(i + 1), fading(veil(i % 2 ? 0xf6fbff : 0xcfe8ff, 0.7)))), core = mesh(g, beam(0.34, 0.5, 1.5), fading(veil(0xf2f9ff, 0.5)));
+      return (t, B) => {
+        const on = S(0.5, 1.7, t), shut = S(1.6, 4.1, t), burst = S(4.8, 5.7, t), R = 1.05 - 0.68 * shut + 1.5 * burst, k = on * (1 - burst); size(rime, S(0.4, 2.4, t) * (1 - 0.3 * burst)); size(vein, S(0.5, 1.9, t) * (1 - S(5.2, 5.8, t))); size(cold, on * (1 - burst)); size(heap, S(3.4, 4.8, t) * (1 - S(5.4, 5.9, t)), S(3.6, 4.8, t));
+        wind.forEach((o, i) => { o.rotation.y = -t * (2.6 + 0.5 * (i % 3) + 1.6 * shut) - i; const r = R * (0.72 + 0.09 * i); o.scale.set(r, 0.7 + 0.4 * on, r); (o.material as THREE.MeshBasicMaterial).opacity = 0.62 * k * S(0.5 + i * 0.22, 1.5 + i * 0.22, t); o.visible = k > 0.01; });
+        core.visible = shut > 0.35 && burst < 0.99; (core.material as THREE.MeshBasicMaterial).opacity = 0.2 * S(3.2, 4.4, t) * (1 - burst); core.scale.set(1 + 1.4 * burst, 1, 1 + 1.4 * burst);
+        for (let i = 0; i < N; i++) { const v = fr(t * (0.22 + 0.2 * rnd(i)) + rnd(i + 500)), a = i * 2.4 - t * (2.8 + 1.4 * rnd(i + 40) + 1.8 * shut) - v * 2, r = R * (0.6 + 0.55 * rnd(i + 90)) * (0.8 + 0.35 * v); p.set(Math.cos(a) * r, 0.02 + v * 1.35, Math.sin(a) * r); e.set(a, i, t * 4); q.setFromEuler(e); const z = (0.005 + 0.011 * rnd(i + 7)) * k * Math.sin(v * PI) * (rnd(i + 11) < 0.35 + 0.65 * on ? 1 : 0); s.set(z * 1.5, z, z * 1.5); X.compose(p, q, s); snow.setMatrixAt(i, X); } snow.instanceMatrix.needsUpdate = true; snow.visible = k > 0.01;
+        if (t > 1 && t < 4.8 && B.tick(5)) { const a = rnd(t * 7) * 6.3; B.puff('smoke', [Math.cos(a) * R, 0.06, Math.sin(a) * R], 0.35); } if (B.hit(4.85)) for (let i = 0; i < 6; i++) B.puff('smoke', [Math.cos(i * 1.05) * 0.4, 0.15, Math.sin(i * 1.05) * 0.4], 0.5);
+      };
+    },
+  },
+  /* 이그나: 망치로 땅을 두 번 두드리면 대장간 불고리가 살아나 둘러선다. 달군 쇠테가 떠올라 몸을 훑고, 불똥과 함께 불길이 되어 떠난다 */
+  ign_hero: {
+    act: ignaHome,
+    body: (t) => ({ flash: 1.4 * S(3.5, 4.5, t), melt: S(4.45, 4.9, t) }),
+    build: (g) => {
+      const R = 0.72, brand = mesh(g, ring(R, 0.018, 64).rotateX(PI / 2), light(0xff6a14, 0.95, 2.2), [0, Y, 0]), brand2 = mesh(g, ring(R * 0.72, 0.008, 48).rotateX(PI / 2), light(0xffa040, 0.8, 1.8), [0, Y, 0]), pool = mesh(g, pond(1.05, 0.15), fading(light(0xff5a10, 0.55, 1.6)), [0, Y * 0.8, 0]), cr = mesh(g, cracks(10, 0.95, 21, 0.026), light(0xff7a20, 0.9, 2), [0, Y * 1.4, 0]), wave = mesh(g, flat(1, 0.93), light(0xffa040, 0.8, 1.8), [0, Y * 2, 0]);
+      // 불길 한 자락: 밑이 넓고 끝이 휘는 잎 모양 두 장을 엇걸었다. 위와 가장자리로 옅어진다
+      const lick = (seed: number): THREE.BufferGeometry => { const pos: number[] = [], col: number[] = [], ix: number[] = []; for (let q = 0; q < 2; q++) { const c = Math.cos(q * PI / 2), z = Math.sin(q * PI / 2), b = pos.length / 3; for (let i = 0; i <= 7; i++) for (let j = -1; j <= 1; j++) { const u = i / 7, w = 0.105 * Math.sin(PI * Math.min(1, 0.16 + 0.9 * u)) * (1 - u * 0.35), o = j * w + 0.05 * Math.sin(u * 3 + seed) * u; pos.push(o * c, u, o * z); col.push(1, 1 - 0.45 * u, 1 - 0.8 * u, j ? 0 : (1 - u) ** 0.8); if (i < 7 && j < 1) { const k = b + i * 3 + j + 1; ix.push(k, k + 1, k + 3, k + 1, k + 4, k + 3); } } } const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); G.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); G.setIndex(ix); return G; };
+      const flame = [0, 1, 2].map((i) => lick(i * 2.1)), hotM = fading(light(0xff8420, 0.95, 2)), fire = Array.from({ length: 30 }, (_, i) => { const a = i / 30 * PI * 2, o = mesh(g, flame[i % 3], hotM, [Math.cos(a) * R, 0, Math.sin(a) * R], [0, -a, 0]); return { o, a }; });
+      const hoopM = solid(0x4a4e54, 0.5, 0.5, { emissive: 0xff5a10, emissiveIntensity: 1.6 }), hoops = [0, 1, 2].map((i) => { const h = kid(g); mesh(h, ring(0.4 + 0.05 * i, 0.016, 48, PI * 2, 6).rotateX(PI / 2), hoopM); for (let k = 0; k < 10; k++) { const a = k / 10 * PI * 2; mesh(h, ball(0.016, undefined, undefined, 6), hoopM, [Math.cos(a) * (0.416 + 0.05 * i), 0, Math.sin(a) * (0.416 + 0.05 * i)]); } return h; }), col = mesh(g, beam(0.32, 0.5, 2.4), beamMat(0xff7420, 0.75, 1.6));
+      const N = 150, spark = new THREE.InstancedMesh(new THREE.OctahedronGeometry(1, 0), light(0xffa840, 1, 2.2), N), X = new THREE.Matrix4(); spark.frustumCulled = false; g.add(spark);
+      return (t, B) => {
+        const a = S(0.5, 0.8, t), b = S(1.5, 2.1, t), end = S(4.75, 5.6, t), k = a * (1 - end), high = 0.14 * a + 0.3 * b + 0.34 * S(3.6, 4.5, t); size(brand, (0.45 * a + 0.55 * b) * (1 + 0.12 * end), 1); size(brand2, (0.4 * a + 0.6 * b) * (1 - S(5.2, 5.8, t)), 1); size(pool, (0.5 * a + 0.5 * b) * (1 - end)); size(cr, (0.55 * a + 0.45 * b) * (1 - S(5.1, 5.8, t))); (brand.material as THREE.MeshBasicMaterial).opacity = 0.95 * (1 - S(5, 5.8, t));
+        const w = t < 1.5 ? (t - 0.5) / 0.55 : (t - 1.5) / 0.7; size(wave, w > 0 && w < 1 ? 0.2 + (t < 1.5 ? 0.7 : 1.1) * Math.sqrt(w) : 0); (wave.material as THREE.MeshBasicMaterial).opacity = 0.8 * (1 - Math.min(1, Math.max(0, w)));
+        fire.forEach(({ o, a: q }, i) => { const r = R * (0.45 * a + 0.55 * b) * (1 - 0.35 * S(3.7, 4.6, t)), h = high * (0.65 + 0.35 * Math.sin(t * (9 + 3 * rnd(i)) + i * 2.3) + 0.35 * rnd(i + 5)) * (1 - end); o.position.set(Math.cos(q + t * 0.35) * r, 0, Math.sin(q + t * 0.35) * r); o.rotation.y = -q - t * 0.35 + 0.4 * Math.sin(t * 5 + i); size(o, 0.55 + 0.9 * high, Math.max(0, h), 0.55 + 0.9 * high); });
+        hoops.forEach((h, i) => { const u = S(2.2 + i * 0.28, 3.3 + i * 0.28, t), y = 0.05 + u * (0.28 + 0.32 * i) + 0.02 * Math.sin(t * 3 + i * 2), sink = S(4.3, 4.8, t); h.position.y = y * (1 - 0.6 * sink); h.rotation.set(0.1 * Math.sin(t * 1.7 + i * 2), t * (i % 2 ? -1.6 : 1.4), 0.1 * Math.cos(t * 1.5 + i)); size(h, S(2.2 + i * 0.28, 2.6 + i * 0.28, t) * (1 - 0.75 * sink) * (1 - S(4.75, 4.95, t))); }); hoopM.emissiveIntensity = 1.3 + 0.5 * Math.sin(t * 8) + 2 * S(3.6, 4.5, t);
+        size(col, S(4.0, 4.7, t) * (1 - S(4.9, 5.5, t)), S(3.9, 4.8, t)); const rise = 0.35 * a + 0.65 * b;
+        for (let i = 0; i < N; i++) { const v = fr(t * (0.35 + 0.4 * rnd(i)) + rnd(i + 60)), q = i * 2.4 + 0.5 * Math.sin(t * 2 + i), r = R * rise * (0.75 + 0.45 * rnd(i + 20)) * (1 - 0.3 * v), z = 0.008 * (0.6 + 0.9 * rnd(i + 3)) * k * Math.sin(Math.min(1, v * 1.15) * PI); X.makeScale(z, z * 2.4, z).setPosition(Math.cos(q) * r, 0.03 + v * (0.5 + 0.9 * rise), Math.sin(q) * r); spark.setMatrixAt(i, X); } spark.instanceMatrix.needsUpdate = true; spark.visible = k > 0.01;
+        for (const h of [0.5, 1.5]) if (B.hit(h)) for (let i = 0; i < 6; i++) B.puff(i % 2 ? 'spark' : 'fire', [0.1 * Math.cos(i), 0.06, 0.45 + 0.1 * Math.sin(i)], 0.5); if (t > 1.6 && t < 4.7 && B.tick(7)) { const q = rnd(t * 9) * 6.3; B.puff(rnd(t) > 0.6 ? 'fire' : 'spark', [Math.cos(q) * R, 0.1, Math.sin(q) * R], 0.4); } if (B.hit(4.8)) for (let i = 0; i < 6; i++) B.puff('smoke', [Math.cos(i * 1.05) * 0.35, 0.15, Math.sin(i * 1.05) * 0.35], 0.5);
+      };
     },
   },
 };
