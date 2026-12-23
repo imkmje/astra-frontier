@@ -3,6 +3,13 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '0.19.1', date: '2026-12-23', title: '가로 초상',
+    changes: [
+      { category: '신규', text: '궁극기 컷신에 쓰는 가로 초상을 더 그렸습니다: 벨로, 테레스, 자르칸, 브란, 스카디, 로코, 녹스, 루엔.' },
+      { category: '수정', text: '0.19.0에서 위 영웅들의 컷신 초상이 나오지 않던 문제를 고쳤습니다.' },
+    ],
+  },
+  {
     version: '0.19.0', date: '2026-12-23', title: '기관사, 일식, 정원',
     changes: [
       { category: '신규', text: '새 영웅 로코(방벽): 석탄을 던지고, 우리 편이 빨라지는 선로를 깔고, 기관차를 몰아 적의 줄을 무너뜨립니다.' },

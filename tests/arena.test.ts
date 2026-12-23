@@ -766,6 +766,11 @@ describe('아레나', () => {
     expect(inView(a, { ...f, pos: { ...a.cores.player.pos } })).toBe(true);
     expect(inView(a, { ...f, kind: 'rail', to: { ...a.cores.player.pos } })).toBe(true); // 선로는 끝자락만 걸려도 보인다
   });
+  it('컷신에 가로 초상을 쓰는 영웅은 그림 파일이 실제로 있다', () => {
+    const keys = [...readFileSync('src/arena/UltCut.tsx', 'utf8').match(/WIDE = new Set\(\[(.*?)\]\)/)![1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+    expect(keys.length).toBeGreaterThan(10);
+    for (const k of keys) { expect(HEROES[k as HeroKey], k).toBeTruthy(); expect(existsSync(`public/portraits/wide/${k}.webp`), k).toBe(true); }
+  });
   it('땅에 남는 자리의 입체 그림: 숫자가 깨지지 않고 상한을 지키며, 걷히면 남지 않는다', () => {
     const ok = (v: number, top = 1) => Number.isFinite(v) && v >= 0 && v <= top;
     for (const t of [NaN, -5, 0, 0.1, 0.4, 3, 1e9, Infinity]) {
