@@ -141,7 +141,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'palm', icon: 'zrk_palm', name: '장풍', desc: '넓은 바람을 내질러 길 위의 적을 맞히고 멀리 밀어냅니다.', aim: 'dir', range: 270, size: 110, cd: 8, dmg: 125 },
       { id: 'grab', use: 'dash', icon: 'zrk_stomp', name: '잡아 던지기', desc: '고른 자리로 뛰어들어 가장 가까운 적을 붙잡고, 달려온 쪽으로 메어쳐 0.9초 동안 묶습니다.', aim: 'point', range: 260, size: 70, cd: 13, dmg: 120 },
       { id: 'boil', use: 'buff', icon: 'zrk_boil', name: '끓는 피', desc: '6초 동안 공격 속도가 40%, 흡혈이 12%, 이동 속도가 12% 늘어납니다.', aim: 'self', range: 0, size: 60, cd: 16, dmg: 0 },
-      { id: 'heart', use: 'kill', icon: 'ult_zarkan', name: '대맥동', desc: '0.9초 동안 기를 모아 한 적에게 온 힘을 꽂고 둘레까지 터뜨립니다. 모으는 동안 받는 피해가 절반이며, 준 피해의 30%를 회복합니다.', aim: 'point', range: 240, size: 170, cd: 65, dmg: 460 },
+      { id: 'heart', use: 'kill', icon: 'ult_zarkan', name: '대맥동', desc: '0.9초 동안 기를 모아 한 적에게 온 힘을 꽂고 둘레까지 터뜨립니다. 모으는 동안 받는 피해가 절반이며, 준 피해의 30%를 회복합니다.', aim: 'point', range: 240, size: 170, cd: 65, dmg: 440 },
     ],
   },
   exmachina: {
@@ -150,7 +150,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     melee: true, hp: 1090, hpUp: 120, atk: 67, atkUp: 6, armor: 35, armorUp: 4, speed: 124, range: 74, atkCd: 1, lifesteal: 0.04, splash: 0, body: 11,
     skills: [
       { id: 'verdict', use: 'hold', icon: 'exm_verdict', name: '판결', desc: '고른 자리에 빛의 칼을 떨어뜨려 맞은 적을 0.6초 동안 묶습니다.', aim: 'point', range: 370, size: 78, cd: 9, dmg: 115 },
-      { id: 'sanctum', use: 'aid', icon: 'exm_sanctum', name: '성역', desc: '둘레의 우리 편과 자신의 체력을 채우고, 5초 동안 영웅이 받는 피해를 20% 줄입니다.', aim: 'self', range: 200, size: 200, cd: 16, dmg: 0 },
+      { id: 'sanctum', use: 'aid', icon: 'exm_sanctum', name: '성역', desc: '둘레의 우리 편과 자신의 체력을 채우고, 5초 동안 영웅이 받는 피해를 20% 줄입니다.', aim: 'self', range: 200, size: 200, cd: 18, dmg: 0 },
       { id: 'descent', use: 'dash', icon: 'mech_exmachina', name: '강림', desc: '날아올라 고른 자리에 내려앉으며 둘레의 적을 밀어내고 0.6초 동안 묶습니다.', aim: 'point', range: 330, size: 110, cd: 15, dmg: 100 },
       { id: 'genesis', use: 'mass', icon: 'ult_exmachina', name: '제네시스', desc: '3.6초 동안 하늘에 떠서 둘레의 적에게 빛기둥을 다섯 차례 내립니다. 끝나면 둘레의 우리 영웅이 체력의 20%를 되찾습니다.', aim: 'self', range: 400, size: 400, cd: 75, dmg: 92, hits: 5 },
     ],
@@ -180,10 +180,10 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   cecilia: {
     key: 'cecilia', unitId: 'cc_hero', born: { style: 'tracer', speed: 0 }, name: '세실리아', role: '거울 기사', cls: 'bulwark', color: '#cfe6ff',
     blurb: '거울 방패로 맞은 만큼 돌려주고, 곁의 우리 편을 지킵니다. 오래 버티며 싸움터 한가운데를 차지하는 영웅입니다.',
-    melee: true, hp: 1270, hpUp: 140, atk: 71, atkUp: 6.2, armor: 44, armorUp: 4.8, speed: 125, range: 70, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
+    melee: true, hp: 1270, hpUp: 140, atk: 76, atkUp: 6.2, armor: 44, armorUp: 4.8, speed: 125, range: 70, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'flare', icon: 'cc_flare', name: '빛 모으기', desc: '모은 빛을 한 줄로 쏘아 지나가는 적을 모두 태웁니다.', aim: 'dir', range: 340, size: 90, cd: 8, dmg: 150 },
-      { id: 'glare', use: 'hold', icon: 'cc_glare', name: '눈부심', desc: '방패의 빛을 터뜨려 둘레의 적을 1.1초 동안 묶습니다.', aim: 'self', range: 150, size: 150, cd: 11, dmg: 100 },
+      { id: 'glare', use: 'hold', icon: 'cc_glare', name: '눈부심', desc: '방패의 빛을 터뜨려 둘레의 적을 1.1초 동안 묶습니다.', aim: 'self', range: 150, size: 150, cd: 11, dmg: 110 },
       { id: 'polish', use: 'buff', icon: 'cc_polish', name: '거울 닦기', desc: '4초 동안 받는 피해가 30% 줄고, 적 영웅에게 맞은 피해의 35%를 그대로 되돌립니다.', aim: 'self', range: 0, size: 90, cd: 16, dmg: 0 },
       { id: 'kaleido', use: 'close', icon: 'ult_cecilia', name: '만화경', desc: '6초 동안 둘레의 적 사이로 빛이 튕겨 다닙니다. 한 번에 다섯까지, 영웅부터 때립니다.', aim: 'self', range: 260, size: 260, cd: 72, dmg: 62, hits: 12 },
     ],
@@ -246,7 +246,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   kshir: {
     key: 'kshir', unitId: 'ksh_hero', born: { style: 'tracer', speed: 0 }, name: '크쉬르', role: '겹턱의 사냥꾼', cls: 'hunter', color: '#e0303c',
     blurb: '땅속에 숨어 다가가 솟구쳐 뭅니다. 「피 냄새」: 준 피해의 일부를 체력으로 되찾습니다. 들키면 오래 버티지 못합니다.',
-    melee: true, hp: 1110, hpUp: 122, atk: 77, atkUp: 7, armor: 33, armorUp: 4.2, speed: 131, range: 66, atkCd: 0.82, lifesteal: 0.16, splash: 0, body: 10,
+    melee: true, hp: 1160, hpUp: 122, atk: 77, atkUp: 7, armor: 35, armorUp: 4.2, speed: 131, range: 66, atkCd: 0.82, lifesteal: 0.16, splash: 0, body: 10,
     skills: [
       { id: 'rend', icon: 'ksh_rend', name: '땅 가르기', desc: '발톱으로 땅을 갈라 한 줄에 선 적을 모두 할큅니다.', aim: 'dir', range: 300, size: 80, cd: 7.5, dmg: 140 },
       { id: 'burrow', use: 'hide', icon: 'mech_kshir', name: '매복', desc: '5초 동안 땅속에 숨어 25% 빨리 움직입니다. 포탑이나 바짝 붙은 적에게만 보이며, 나오는 첫 평타는 두 배, 스킬은 40% 더 아픕니다.', aim: 'self', range: 0, size: 60, cd: 13, dmg: 0 },
