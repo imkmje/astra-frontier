@@ -34,6 +34,9 @@ import { miro, miroMoves } from './miro';
 import { silla, sillaMoves } from './silla';
 import { seraph, seraphMoves } from './seraph';
 import { odra, odraMoves } from './odra';
+import { oyeon, oyeonMoves } from './oyeon';
+import { helia, heliaMoves } from './helia';
+import { selin, selinMoves } from './selin';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
 import { velo, veloMoves, type Mats } from './velo';
@@ -134,6 +137,12 @@ export const DESIGNS: Record<string, Design> = {
   odr_hero: { frame: { sex: 'f', bones: { neck_01: [0.9, 1.2], upperarm: [1, 1.06], lowerarm: [1.12, 1.26], hand: [1.22, 1.22], thigh: [0.98, 1.0], calf: [0.98, 1.0], foot: [1.06, 1.04] } }, build: odra, moves: odraMoves, tall: 11.8,
     shape: { clavicle: [1.06, 1], neck_01: [0.9, 1.24], spine_01: [1.04, 0.9], spine_02: [1.04, 0.92], spine_03: [1.03, 0.97, 0.98], upperarm: [1.02, 1.0], lowerarm: [1.12, 1.3], hand: [1.26, 1.3], thigh: [1.05, 0.98], calf: [1.05, 1.0], foot: [1.08, 1.06], Head: [1.0, 1.0] }, habit: { hunch: 0.05, arms: 0.0, spread: -0.04 },
     hands: { l: 'claw', r: 'claw' }, stand: { calm: 'idle', shift: 0.8, breath: 1.2, pose: { Head: [-0.03, 0, 0], lowerarm_l: [-0.25, 0, 0], lowerarm_r: [-0.25, 0, 0] }, ready: { spine_02: [0.05, 0, 0], upperarm_l: [-0.12, 0, 0.03], upperarm_r: [-0.12, 0, -0.03], lowerarm_l: [-0.5, 0, 0], lowerarm_r: [-0.5, 0, 0] } } },
+  // 오연: 죽어서도 종을 놓지 못한 늙은 종지기의 넋. 헤진 베와 종 밧줄
+  oy_hero: { frame: { sex: 'f' }, build: oyeon, moves: oyeonMoves, tall: 10.6, shape: {}, stand: { calm: 'idle' } },
+  // 헬리아: 금빛 갑옷에 하얀 가면, 머리 뒤에 해살 고리를 두른 태양족
+  hel_hero: { frame: { sex: 'f' }, build: helia, moves: heliaMoves, tall: 11.8, shape: {}, stand: { calm: 'idle' } },
+  // 셀린: 보랏빛 핏줄이 도는 검은 갑피를 두른 생물학자
+  sel_hero: { frame: { sex: 'f' }, build: selin, moves: selinMoves, tall: 9.9, shape: {}, stand: { calm: 'idle' } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];

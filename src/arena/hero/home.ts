@@ -15,6 +15,9 @@ import { foldGrid, miroHome, voidGeo, voidPaper } from './miro';
 import { sillaHome } from './silla';
 import { seraphHome } from './seraph';
 import { odraHome } from './odra';
+import { oyeonHome } from './oyeon';
+import { heliaHome } from './helia';
+import { selinHome } from './selin';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
 
@@ -464,6 +467,24 @@ export const HOMES: Record<string, Home> = {
         for (const { h, r, d } of petals) { const up = S(1.1 + d + (r ? 0 : 0.5), 2.5 + d, t), shut = S(2.4 + d, 3.6 + d * 0.6, t), down = S(3.7 + d, 5 + d * 0.5, t); h.visible = up > 0.01 && down < 0.995; h.scale.set(1, Math.max(0.001, up), 1); h.position.y = -1.15 * down; h.rotation.x = -0.42 * (1 - shut) + (r ? 0.5 : 0.4) * shut; }
         for (const at of [0.8, 1.6, 3.5]) if (B.hit(at)) for (let i = 0; i < 7; i++) { const a = i * 0.9; B.puff('smoke', [Math.cos(a) * 0.6, 0.05, Math.sin(a) * 0.6], 0.55); } if (t > 3.6 && t < 5 && B.tick(12)) { const a = rnd(t * 5) * 6.3; B.puff('smoke', [Math.cos(a) * 0.5, 0.06, Math.sin(a) * 0.5], 0.6); } };
     },
+  },
+  /* 오연 */
+  oy_hero: {
+    act: oyeonHome,
+    body: (t) => ({ melt: S(4.5, 5, t) }),
+    build: () => () => {},
+  },
+  /* 헬리아 */
+  hel_hero: {
+    act: heliaHome,
+    body: (t) => ({ melt: S(4.5, 5, t) }),
+    build: () => () => {},
+  },
+  /* 셀린 */
+  sel_hero: {
+    act: selinHome,
+    body: (t) => ({ melt: S(4.5, 5, t) }),
+    build: () => () => {},
   },
 };
 

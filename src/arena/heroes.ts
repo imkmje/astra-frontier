@@ -4,7 +4,7 @@
  * 로코·녹스·루엔의 선로·어둠·정원 규칙은 ground.ts 에, 베스파·케흐트의 유충·빼앗은 병사·허물·독 가루 규칙은 brood.ts 에, 야누·아이언클레드·미로의 층·공성 모드·덫 규칙은 phase.ts 에, 실라·세라프·오드라의 실·드론·굴 규칙은 links.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -399,6 +399,39 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'tunnel', use: 'dash', icon: 'mech_odra', name: '지하 갱도', desc: '땅속으로 파고들어 고른 자리로 솟아오르며 둘레를 다치게 하고 굴 입구를 남깁니다. 땅속에서는 맞지 않습니다. 입구 곁(170)에서 다른 입구 쪽으로 끝까지 겨누면 아무리 멀어도 그 입구까지 건너갑니다. 입구는 셋까지이고 60초가 지나거나, 오드라가 없을 때 적 영웅이 1.5초 밟고 서 있으면 닫힙니다.', aim: 'point', range: 260, size: 90, cd: 12, dmg: 85 },
       { id: 'worms', use: 'plant', icon: 'odr_burrowMore', name: '굴 증식', desc: '내 굴 입구마다 굴벌레 두 마리가 기어 나와 9초 동안 싸웁니다. 가까운 입구부터 나오고, 입구가 없으면 제자리에서 나옵니다. 여섯 마리까지 부릴 수 있습니다.', aim: 'self', range: 200, size: 60, cd: 15, dmg: 0 },
       { id: 'collapse', use: 'mass', icon: 'ult_odra', name: '지반 붕락', desc: '0.7초 뒤 고른 넓은 땅이 꺼지며 피해를 주고 1.3초 동안 어지럽힙니다. 오드라는 땅속으로 건너가 그 한가운데로 솟습니다. 그 자리에 남은 큰 굴 입구는 12초 뒤에 닫히고, 입구 셋에 치지 않습니다.', aim: 'point', range: 420, size: 210, cd: 80, dmg: 250 },
+    ],
+  },
+  oyeon: {
+    key: 'oyeon', unitId: 'oy_hero', born: { style: 'tracer', speed: 0 }, name: '오연', role: '종지기', cls: 'controller', color: '#c8b27a',
+    blurb: '장례 종을 놓지 못한 넋. 종소리를 들은 적은 등을 돌려 달아납니다. 「종지기의 곡」: 공포에 질렸거나 겁먹은 적에게 주는 피해가 15% 늘어납니다. 공포가 풀린 적은 4초 동안 겁먹습니다.',
+    melee: false, hp: 1040, hpUp: 112, atk: 58, atkUp: 5.3, armor: 31, armorUp: 3.7, speed: 118, range: 170, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
+    skills: [
+      { id: 'toll', use: 'hold', icon: 'oy_toll', name: '조종', desc: '고른 자리에 조종(弔鐘)이 한 번 울려 피해를 주고, 적을 1초 동안 공포에 질리게 합니다. 공포에 질린 적은 공격하지 못하고 달아납니다.', aim: 'point', range: 320, size: 105, cd: 11, dmg: 85 },
+      { id: 'knell', use: 'plant', icon: 'mech_oyeon', name: '흐느끼는 종', desc: '고른 자리에 종을 세웁니다. 1초 뒤 울려 둘레의 적을 1.2초 동안 공포에 질리게 합니다. 종은 10초 동안 남고, 그 곁에서 「조종」을 쓰면 한 번 더 울립니다.', aim: 'point', range: 260, size: 120, cd: 16, dmg: 60 },
+      { id: 'farewell', use: 'aid', icon: 'oy_farewell', name: '마지막 배웅', desc: '체력이 가장 낮은 곁의 우리 영웅(자신 포함)이 1.8초 동안 쓰러지지 않습니다. 끝나면 잃은 체력의 15%를 되찾습니다.', aim: 'self', range: 360, size: 360, cd: 20, dmg: 0 },
+      { id: 'hundred', use: 'mass', icon: 'ult_oyeon', name: '백 번의 종소리', desc: '커다란 넋의 종이 떠올라 4초 동안 거듭 울립니다. 첫 울림에 둘레의 적이 1.4초 동안 공포에 질리고, 울릴 때마다 다치며 받는 피해가 15% 늘어납니다.', aim: 'self', range: 330, size: 330, cd: 84, dmg: 42, hits: 7 },
+    ],
+  },
+  helia: {
+    key: 'helia', unitId: 'hel_hero', born: { style: 'tracer', speed: 0 }, name: '헬리아', role: '항성 집광자', cls: 'marksman', color: '#ffd75e',
+    blurb: '궤도 거울로 항성 빛을 모읍니다. 싸울 자리를 먼저 정해 놓고 싸웁니다. 「광휘」: 6초 동안 맞지 않으면 최대 체력 10%만큼의 빛 보호막이 생깁니다.',
+    melee: false, hp: 850, hpUp: 88, atk: 60, atkUp: 5.8, armor: 22, armorUp: 2.9, speed: 118, range: 215, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'flare', icon: 'hel_flare', name: '태양 플레어', desc: '0.7초 뒤 고른 자리에 항성 빛이 내리꽂힙니다. 한가운데에서 맞은 적은 더 크게 다칩니다.', aim: 'point', range: 380, size: 100, cd: 7, dmg: 135 },
+      { id: 'lens', use: 'plant', icon: 'mech_helia', name: '집광 렌즈', desc: '고른 자리를 7초 동안 비춥니다. 빛의 원 안에 선 우리 영웅은 공격력이 18% 늘고, 헬리아의 스킬은 사거리가 15% 늘어납니다.', aim: 'point', range: 280, size: 150, cd: 14, dmg: 0 },
+      { id: 'focus', icon: 'hel_focus', name: '집광 광선', desc: '고른 방향으로 1.8초 동안 긴 광선을 쏩니다. 쏘는 동안 움직이지 못하고, 광선은 천천히 방향을 틉니다.', aim: 'dir', range: 480, size: 48, cd: 12, dmg: 34, hits: 9 },
+      { id: 'sun', use: 'mass', icon: 'ult_helia', name: '인공 태양', desc: '고른 곳 하늘에 작은 태양이 떠 4초 동안 아래를 불태우고, 끝날 때 크게 터집니다.', aim: 'point', range: 520, size: 200, cd: 82, dmg: 46, hits: 8 },
+    ],
+  },
+  selin: {
+    key: 'selin', unitId: 'sel_hero', born: { style: 'tracer', speed: 0 }, name: '셀린', role: '공생 학자', cls: 'vanguard', color: '#c58cff',
+    blurb: '몸에 깃든 군체와 함께 싸우는 생물학자. 싸울수록 변이해 강해집니다. 「재생 조직」: 1초에 최대 체력의 0.6%씩 아뭅니다. 적이 곁에서 쓰러지면 생체량이 쌓이고, 열이 차면 「변이」가 켜집니다.',
+    melee: true, hp: 1120, hpUp: 122, atk: 70, atkUp: 6.6, armor: 33, armorUp: 3.8, speed: 125, range: 78, atkCd: 0.9, lifesteal: 0, splash: 0, body: 11,
+    skills: [
+      { id: 'spore', icon: 'sel_sporeCloud', name: '포자 구름', desc: '고른 자리에 4초 동안 독성 포자를 퍼뜨립니다. 안의 적은 거듭 다치고 25% 느려집니다.', aim: 'point', range: 300, size: 110, cd: 9, dmg: 26, hits: 8 },
+      { id: 'brood', use: 'plant', icon: 'sel_swarm', name: '군체 소집', desc: '고른 자리의 땅속에서 새끼 군체충 셋이 솟아올라 8초 동안 함께 싸웁니다.', aim: 'point', range: 260, size: 80, cd: 15, dmg: 55 },
+      { id: 'frenzy', use: 'buff', icon: 'sel_frenzy', name: '광란', desc: '5초 동안 공격 속도가 35%, 이동 속도가 20% 빨라집니다. 「변이」가 켜져 있으면 준 피해의 12%만큼 체력을 되찾습니다.', aim: 'self', range: 200, size: 60, cd: 13, dmg: 0 },
+      { id: 'mutate', use: 'close', icon: 'ult_selin', name: '대변이', desc: '1초 동안 고치에 싸여 받는 피해를 70% 줄인 뒤 큰 몸으로 깨어납니다. 12초 동안 최대 체력이 30%, 공격력이 25% 늘고, 깨어날 때 둘레에 포자가 터집니다.', aim: 'self', range: 200, size: 200, cd: 86, dmg: 160 },
     ],
   },
 };
