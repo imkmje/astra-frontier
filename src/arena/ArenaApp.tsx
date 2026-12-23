@@ -16,6 +16,7 @@ import { FEAR, GRIEF, skillNow } from './dread';
 import { BURN, CHILL, LEVELER } from './elements';
 import { ACID, BEHIND, CLOSE, CREEPING, HIVE, HOLD, SCAN } from './hatch';
 import { DOME, EVADE, FIRM, OVER, RING, gateOpen } from './outpost';
+import { BLIGHT, SCRAP, SOUL } from './relic';
 import { cdOf, killsOf, deathReport, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, buy, buyNext, canShop, classOn, inSky, kindOf, planOf, seen, sell, skillMul, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
 import { sieged } from './phase';
 import { RULES, RULE_KEYS, type RuleKey } from './modes';
@@ -80,6 +81,9 @@ const WORDS: Array<[string, string]> = [
   ['부식', `아르케의 산성 비에 맞았습니다. ${ACID.sec}초 동안 방어력이 ${pct(ACID.armor)} 깎입니다.`],
   ['점막', `아르케의 둥지 둘레에 퍼진 살아 있는 막입니다. 그 위에서 아르케와 우리 영웅은 ${pct(CREEPING.speed)} 빨리 걷고, 아르케는 체력을 되찾습니다.`],
   ['군체 의식', `아르케와 새끼, 모체의 공격이 ${HIVE.sec}초 동안 ${pct(HIVE.aspd)} 빨라지고 받는 피해가 ${pct(HIVE.taken)} 줄어듭니다.`],
+  [`잠식 1~${BLIGHT.max}`, `에반에게 맞아 몸에 결정이 돋았습니다. ${BLIGHT.max}겹이면 받는 피해가 ${pct(BLIGHT.taken)} 늘어납니다. 에반에게 ${BLIGHT.sec}초 동안 다시 맞지 않으면 모두 사라집니다.`],
+  [`넋 1~${SOUL.max}`, `에코가 모은 넋의 수입니다. 하나마다 스킬 피해가 ${pct(SOUL.dmg)} 늘고, 「망령 일으키기」에 쓰면 줄어듭니다. 쓰러지면 모두 잃습니다.`],
+  [`고철 1~${SCRAP.max}`, `그리트가 땅에서 주운 고철을 덧댄 수입니다. 하나마다 방어력이 ${SCRAP.armor} 오르고, ${SCRAP.sec}초 동안 새로 줍지 않으면 모두 떨어져 나갑니다.`],
   ['느려짐', '걷는 속도가 줄었습니다.'],
   ['귀환 중', `${RECALL}초 동안 가만히 서 있으면 본진으로 돌아갑니다. 움직이거나 공격하거나 맞으면 끊깁니다.`],
   ['숨음', '수풀 속에 있어 적에게 보이지 않습니다. 적이 같은 수풀에 들어오거나 바짝 다가오면 들키고, 공격하거나 스킬을 쓰면 잠깐 드러납니다.'],
