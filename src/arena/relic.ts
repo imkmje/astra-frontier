@@ -18,7 +18,7 @@ export const SOUL = { r: 300, max: 10, dmg: 0.03, fly: 0.9, small: 1, hero: 3 };
 export const WAIL = { late: 0.5, every: 0.5, slow: 0.4 };
 /** 넋 부르기: 떠나는 때 · 빠르기 · 넋 사이의 간격 · 넋 하나의 반지름 */
 export const CALL = { late: 0.42, speed: 620, gap: 27, r: 20 };
-export const RAISE = { late: 0.62, cost: 3, max: 6, sec: 10, rise: 0.7, hp: 170, hpUp: 24, armor: 10, cd: 1, range: 34, speed: 146, body: 9 };
+export const RAISE = { late: 0.62, cost: 3, max: 4, sec: 10, rise: 0.7, hp: 115, hpUp: 15, armor: 10, cd: 1, range: 34, speed: 146, body: 9 };
 /** 망자의 행렬: 떠나는 때 · 나아가는 시간 · 맨 앞줄이 서는 자리 · 줄의 길이 · 다시 다치기까지 · 느려짐 */
 export const MARCHING = { late: 1, sec: 3, ahead: 40, length: 200, gap: 0.3, slow: 0.3, slowFor: 0.6, rows: 4, files: 3 };
 /** 잠식: 가득 찬 겹 · 가득 찼을 때 더 받는 피해 · 다시 맞지 않으면 사라지는 시간 */
