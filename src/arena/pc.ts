@@ -33,7 +33,8 @@ export function usePcPlay(view: ArenaView | null, o: PcActs): void {
   const { shop, shopOpen, pause, menu, home } = o;
   useEffect(() => {
     if (!view) return;
-    const down = new Set<string>(); let held = '', right = false;
+    const down = new Set<string>(); let held = '', right = false, heldAt = 0, swept = 0;
+    const TAP = 220; // 이보다 짧게 누르고 마우스를 안 움직였으면 '톡'
     const walk = () => { view.stick = walkOf(down); };
     const drop = () => { held = ''; view.aim = null; };
     // 상점을 보는 동안에도 걷기는 되지만, 스킬과 공격은 멈춘다
@@ -50,11 +51,12 @@ export function usePcPlay(view: ArenaView | null, o: PcActs): void {
       if (e.code === 'Space') { view.prey = null; view.pressAttack(true); return; }
       const n = SLOT[e.code]; if (n === undefined) return;
       if (!view.mouse) { view.quickCast(n); return; } // 마우스를 쓰지 않으면 알아서 노린다
-      if (view.aimAt(n)) held = e.code;
+      if (view.aimAt(n)) { held = e.code; heldAt = performance.now(); swept = 0; }
     };
     const off = (e: KeyboardEvent) => {
       if (e.code === 'Space') { view.pressAttack(false); return; }
-      if (held && e.code === held) { held = ''; view.release(); return; }
+      // 짧게 톡 누르면 알아서(영웅부터) 노리고, 누른 채 마우스로 겨누면 그 자리로 쏜다
+      if (held && e.code === held) { const tap = performance.now() - heldAt < TAP && swept < 12; held = ''; if (tap) { view.aim = null; view.quickCast(SLOT[e.code]); } else view.release(); return; }
       if (down.delete(e.code)) walk();
     };
     const field = (e: PointerEvent) => e.pointerType === 'mouse' && e.target instanceof Element && !e.target.closest('button, .ar-modal, .ar-mini, .ar-me, .ar-cover');
@@ -64,7 +66,7 @@ export function usePcPlay(view: ArenaView | null, o: PcActs): void {
       if (e.button === 2) { if (held) { drop(); return; } right = true; view.order(); }
       else if (e.button === 0 && !held) { view.strikeAt(); view.pressAttack(true); }
     };
-    const move = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; view.mouse = { x: e.clientX, y: e.clientY }; if (right && !(e.buttons & 2)) right = false; if (right) view.order(true);
+    const move = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; if (held) swept += Math.abs(e.movementX) + Math.abs(e.movementY); view.mouse = { x: e.clientX, y: e.clientY }; if (right && !(e.buttons & 2)) right = false; if (right) view.order(true);
       if ((e.buttons & 1) && !view.a.winner && view.a.heroes[0].uid === null && field(e)) view.pull(e.movementX, e.movementY); };
     const up = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; if (e.button === 2) right = false; if (e.button === 0) view.pressAttack(false); };
     // 손으로 만지면 마우스 자리는 잊는다
