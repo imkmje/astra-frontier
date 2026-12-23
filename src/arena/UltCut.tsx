@@ -9,7 +9,7 @@ import type { ArenaView } from './view';
 import './ultcut.css';
 
 /** 가로로 넓은 초상(public/portraits/wide)이 있는 영웅. 없으면 세로 초상을 쓴다 */
-const WIDE = new Set(['lennox', 'charon', 'halvar', 'ion', 'exmachina', 'cecilia', 'tonica', 'valkyrie07', 'fornax', 'grida', 'canon', 'velo', 'teres', 'zarkan', 'bran', 'skadi', 'ursha', 'kshir', 'orr', 'loco', 'nox', 'ruen', 'vespa', 'kecht', 'janu', 'ironclad', 'miro', 'silla', 'seraph', 'odra', 'oyeon', 'helia', 'selin', 'aurea', 'borea', 'igna', 'logan', 'morgan']);
+const WIDE = new Set(['lennox', 'charon', 'halvar', 'ion', 'exmachina', 'cecilia', 'tonica', 'valkyrie07', 'fornax', 'grida', 'canon', 'velo', 'teres', 'zarkan', 'bran', 'skadi', 'ursha', 'kshir', 'orr', 'loco', 'nox', 'ruen', 'vespa', 'kecht', 'janu', 'ironclad', 'miro', 'silla', 'seraph', 'odra', 'oyeon', 'helia', 'selin', 'aurea', 'borea', 'igna', 'logan', 'morgan', 'marta', 'volkova', 'arche']);
 const face = (k: string) => `./portraits/${k}.webp`, wide = (k: string) => `./portraits/wide/${k}.webp`;
 const vars = (v: Record<string, string | number>) => v as CSSProperties;
 const TAG = { mine: '궁극기', us: '우리 편 궁극기', them: '적 궁극기' } as const;

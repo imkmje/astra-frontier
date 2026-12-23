@@ -42,6 +42,9 @@ import { borea, boreaMoves } from './borea';
 import { igna, ignaMoves } from './igna';
 import { logan, loganMoves, loganShape } from './logan';
 import { morgan, morganMoves, morganShape } from './morgan';
+import { arche, archeMoves, archeShape } from './arche';
+import { marta, martaMoves, martaShape } from './marta';
+import { volkova, volkovaMoves, volkovaShape } from './volkova';
 import { veil, veilMoves, veilShape } from './veil';
 import { reshape, type Habit, type Shape, type Stand } from './physique';
 import { SOLDIERS } from './soldiers';
@@ -176,6 +179,15 @@ export const DESIGNS: Record<string, Design> = {
   // 베일: 얼굴 자리에 은하가 도는 거울, 접힌 별밤 망토를 두르고 떠다니는 측량사
   vel_hero: { frame: { hand: 'open' }, build: veil, moves: veilMoves, tall: 11,
     shape: veilShape, habit: { arms: 0.04 }, hands: { r: 'rest', l: 'open' }, stand: { calm: 'idle', breath: 0.7, shift: 0 } },
+  // 마르타: 짧은 잿빛 머리의 정비장. 짙은 작업복에 뜯겨 나온 문짝을 왼팔에 걸고 다닌다
+  amta_hero: { frame: { sex: 'f' }, build: marta, moves: martaMoves, tall: 10.6,
+    shape: martaShape, habit: { spread: 0.09, arms: 0.07 }, hands: { r: 0.0165, l: 0.018, k: 1.08 }, stand: { calm: 'idle', breath: 0.95, shift: 0.6 } },
+  // 볼코바: 머리 오른쪽이 검은 금속인 연구원. 곧고 마른 몸 둘레를 작은 드론이 돈다
+  vlk_hero: { frame: { sex: 'f' }, build: volkova, moves: volkovaMoves, tall: 10.2,
+    shape: volkovaShape, habit: { spread: 0.03, arms: -0.02 }, hands: { r: 'rest', l: 'rest' }, stand: { calm: 'idle', breath: 0.75, shift: 0.45 } },
+  // 아르케: 겹눈과 뿔볏을 지닌 군체의 어미. 긴 팔다리에 구부정한 몸
+  arc_hero: { frame: { sex: 'f', hand: 'open' }, build: arche, moves: archeMoves, tall: 12,
+    shape: archeShape, habit: { hunch: 0.28, spread: 0.06, arms: 0.05 }, hands: { r: 'claw', l: 'claw' }, stand: { calm: 'idle', breath: 1.3, shift: 0.8 } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];

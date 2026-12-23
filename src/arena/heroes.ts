@@ -4,7 +4,7 @@
  * 로코·녹스·루엔의 선로·어둠·정원 규칙은 ground.ts 에, 베스파·케흐트의 유충·빼앗은 병사·허물·독 가루 규칙은 brood.ts 에, 야누·아이언클레드·미로의 층·공성 모드·덫 규칙은 phase.ts 에, 실라·세라프·오드라의 실·드론·굴 규칙은 links.ts 에, 오연·헬리아·셀린의 공포·종·빛·변이 규칙은 dread.ts 에, 아우레아·보레아·이그나의 천칭·냉기·화상 규칙은 elements.ts 에, 로건·모르간·베일의 방벽·포탑·지뢰·관문·접힌 자리 규칙은 outpost.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -498,6 +498,39 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'cutrift', use: 'line', icon: 'vel_rift', name: '균열 절단', desc: '고른 방향으로 공간을 길게 찢습니다. 2.5초 동안 균열 위의 적이 0.5초마다 다칩니다.', aim: 'dir', range: 420, size: 45, cd: 12, dmg: 48, hits: 5 },
       { id: 'phasegate', use: 'dash', icon: 'mech_veil', name: '위상 관문', desc: '고른 자리로 건너가고 떠난 자리에 5초 동안 관문을 남깁니다. 그 안에 다시 쓰면 관문으로 돌아오고 관문은 닫힙니다.', aim: 'point', range: 300, size: 60, cd: 15, dmg: 0 },
       { id: 'bigfold', use: 'mass', icon: 'ult_veil', name: '큰 접기', desc: '고른 자리의 공간을 5초 동안 접어 둡니다. 안에 있거나 들어온 적은 피해를 입고 바깥으로 200만큼 튕겨 나가 0.8초 동안 묶입니다. 같은 적은 2.5초에 한 번만 튕겨 냅니다. 괴수와 건물은 피해만 입습니다.', aim: 'point', range: 420, size: 200, cd: 88, dmg: 160, hits: 2 },
+    ],
+  },
+  marta: {
+    key: 'marta', unitId: 'amta_hero', born: { style: 'tracer', speed: 0 }, name: '마르타', role: '격벽지기', cls: 'support', color: '#f0964a',
+    blurb: '뜯겨 나온 이주선 문짝을 방패로 드는 쉰여덟 살의 정비장. 「내 뒤로」: 마르타의 등 뒤 200 안에 있는 우리 영웅은 받는 피해가 12% 줄어듭니다.',
+    melee: true, hp: 1200, hpUp: 128, atk: 58, atkUp: 5.2, armor: 37, armorUp: 4.2, speed: 117, range: 76, atkCd: 1.1, lifesteal: 0, splash: 0, body: 12,
+    skills: [
+      { id: 'doorbash', use: 'hold', icon: 'mta_bash', name: '문짝 후려치기', desc: '문짝을 앞으로 후려쳐 피해를 주고, 맞은 적을 밀쳐 내며 0.6초 동안 기절시킵니다.', aim: 'dir', range: 150, size: 50, cone: true, cd: 10, dmg: 85 },
+      { id: 'closeup', use: 'buff', icon: 'mta_close', name: '붙어 서!', desc: '반경 240 안의 우리 영웅에게 4초 동안 보호막을 씌웁니다. 마르타와 바싹 붙은 적은 1초 동안 마르타만 공격합니다.', aim: 'self', range: 240, size: 240, cd: 14, dmg: 0 },
+      { id: 'bulkhead', use: 'plant', icon: 'mech_marta', name: '격벽 내리기', desc: '고른 방향에 문짝을 박고 양옆으로 철벽을 펼쳐 6초 동안 버팁니다. 철벽은 적이 쏜 탄을 막습니다. 끝날 때 앞으로 밀고 나가 닿은 적에게 피해를 주고 밀쳐 냅니다.', aim: 'dir', range: 170, size: 130, cd: 17, dmg: 100 },
+      { id: 'eleventh', use: 'mass', icon: 'ult_marta', name: '열하루째', desc: '5초 동안 반경 280 안의 우리 영웅은 아무리 맞아도 체력이 1 아래로 내려가지 않습니다. 끝날 때 충격파가 퍼져 둘레의 적에게 피해를 주고 밀쳐 냅니다.', aim: 'self', range: 280, size: 280, cd: 95, dmg: 150 },
+    ],
+  },
+  volkova: {
+    key: 'volkova', unitId: 'vlk_hero', born: { style: 'tracer', speed: 900, trail: 16 }, name: '볼코바', role: '군집 의식 연구자', cls: 'marksman', color: '#5fe3ff',
+    blurb: '작업 드론 떼와 신경이 이어진 연구원. 싸움터에 선 몸은 드론을 움직이는 중계기입니다. 「흩어진 몸」: 평타를 쏠 때마다 드론 두 기가 같은 적을 함께 쏘아 작은 피해를 더합니다.',
+    melee: false, hp: 880, hpUp: 91, atk: 62, atkUp: 6, armor: 24, armorUp: 3, speed: 118, range: 205, atkCd: 0.95, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'overloadwave', icon: 'vk_overload', name: '과부하 파동', desc: '고른 자리에 드론의 전류를 한꺼번에 쏟아 피해를 주고, 맞은 적을 1.5초 동안 35% 느리게 합니다.', aim: 'point', range: 320, size: 95, cd: 9, dmg: 115 },
+      { id: 'analyze', use: 'hold', icon: 'vk_analyze', name: '표적 분석', desc: '고른 자리에서 가장 가까운 적을 5초 동안 분석합니다. 분석한 적은 받는 피해가 15% 늘고 모습이 드러납니다.', aim: 'point', range: 360, size: 70, cd: 13, dmg: 40 },
+      { id: 'gather', use: 'plant', icon: 'mech_volkova', name: '집결', desc: '드론이 모두 고른 자리에 모여 8초 동안 가까운 적을 쏘는 구조체가 됩니다. 그동안 볼코바 곁에는 드론이 없습니다.', aim: 'point', range: 300, size: 90, cd: 18, dmg: 32, hits: 12 },
+      { id: 'swarmstorm', use: 'mass', icon: 'ult_volkova', name: '군집 폭풍', desc: '6초 동안 드론이 크게 불어나 볼코바 둘레의 모든 적을 저마다 쫓아가며 거듭 쏩니다.', aim: 'self', range: 320, size: 320, cd: 88, dmg: 30, hits: 12 },
+    ],
+  },
+  arche: {
+    key: 'arche', unitId: 'arc_hero', born: { style: 'tracer', speed: 0 }, name: '아르케', role: '군체 모체', cls: 'vanguard', color: '#b8e05a',
+    blurb: '군체의 어미 개체와 신경을 이은 지휘관. 둥지를 심어 자리를 넓힙니다. 「점막」: 둥지 둘레의 점막 위에서 아르케와 우리 영웅은 12% 빨리 걷고, 아르케는 체력을 조금씩 되찾습니다.',
+    melee: true, hp: 1180, hpUp: 126, atk: 73, atkUp: 6.7, armor: 33, armorUp: 3.9, speed: 122, range: 80, atkCd: 1, lifesteal: 0, splash: 0, body: 12,
+    skills: [
+      { id: 'acidrain', icon: 'arc_acidRain', name: '산성 비', desc: '고른 자리에 산성 비를 거듭 뿌려 다치게 하고, 맞은 적의 방어력을 3초 동안 깎습니다.', aim: 'point', range: 300, size: 105, cd: 9, dmg: 34, hits: 5 },
+      { id: 'broodnest', use: 'plant', icon: 'mech_arche', name: '산란 둥지', desc: '고른 자리에 16초 동안 살아 있는 둥지를 심고 둘레를 점막으로 덮습니다. 둥지는 4초마다 작은 새끼를 한 마리 낳습니다. 두 개까지 심을 수 있고, 하나를 더 심으면 먼저 심은 것이 시듭니다.', aim: 'point', range: 260, size: 130, cd: 13, dmg: 24 },
+      { id: 'hivemind', use: 'buff', icon: 'arc_hiveMind', name: '군체 의식', desc: '5초 동안 아르케와 새끼들의 공격이 30% 빨라지고 받는 피해가 15% 줄어듭니다.', aim: 'self', range: 300, size: 300, cd: 16, dmg: 0 },
+      { id: 'matriarch', use: 'mass', icon: 'ult_arche', name: '모체 강림', desc: '고른 자리에 거대한 둥지가 솟고 커다란 모체가 나와 12초 동안 함께 싸웁니다.', aim: 'point', range: 340, size: 190, cd: 92, dmg: 140 },
     ],
   },
 };

@@ -120,6 +120,9 @@ export const BUILD: Record<HeroKey, string[]> = {
   logan: ['titanheart', 'marchgear', 'redoath', 'hourglass', 'bulwark', 'thornmail'],
   morgan: ['hourglass', 'gale', 'amplifier', 'insignia', 'titanheart', 'lifecross'],
   veil: ['starblade', 'gale', 'amplifier', 'piercer', 'hourglass', 'bloodsaw'],
+  marta: ['titanheart', 'marchgear', 'lifecross', 'insignia', 'bulwark', 'hourglass'],
+  volkova: ['starblade', 'gale', 'repeater', 'piercer', 'bloodsaw', 'capacitor'],
+  arche: ['titanheart', 'bloodsaw', 'gale', 'thornmail', 'marchgear', 'bulwark'],
 };
 /** 상대에 맞춘 추천: 상대에 스스로 회복하는 영웅이 많으면 상처를, 스킬 위주가 많으면 장막을 앞당겨 넣는다. 판이 시작할 때의 영웅 구성만 보고 정하므로 도중에 바뀌지 않는다 */
 export function planFor(key: HeroKey, foes: Array<{ key: HeroKey; lifesteal: number; cls: string }>): { list: string[]; why: string | null } {
