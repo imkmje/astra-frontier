@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.91.0',
+    date: '2026-12-23',
+    kind: 'minor',
+    title: '스킬이 남기는 자국',
+    changes: [
+      { category: '신규', text: '스킬과 궁극기가 떨어진 땅에 자국이 남습니다. 불과 포격은 그을음을, 지진은 구덩이를, 얼음은 하얀 서리를 남기고, 땅을 훑는 광선은 지나간 길을 태웁니다. 자국은 100초에 걸쳐 옅어집니다' },
+      { category: '수정', text: '궁극기의 큰 번쩍임이 땅에 묻혀 아래쪽이 반듯하게 잘려 보이던 것을 고쳤습니다. 번쩍임도 조금 옅게 해서 병력이 가려지지 않습니다' },
+      { category: '변경', text: '그리트와 베일의 전장 불러오기 화면 초상화를 넓은 그림으로 바꿨습니다' },
+    ],
+  },
+  {
     version: '5.90.0',
     date: '2026-12-23',
     kind: 'minor',
