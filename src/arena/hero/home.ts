@@ -27,6 +27,9 @@ import { archeHome, cradle } from './arche';
 import { echoHome, soul } from './echo';
 import { crystal, evanHome } from './evan';
 import { gritHome, scrapGiant, scrapHeap } from './grit';
+import { linneaHome, sanctum } from './linnea';
+import { bigMagnet, magnaHome, scrapChunk } from './magna';
+import { geyser, marenHome, whirlpool } from './maren';
 import { bulkhead, martaHome } from './marta';
 import { volkovaHome } from './volkova';
 import { phaseGate, veilHome } from './veil';
@@ -661,6 +664,30 @@ export const HOMES: Record<string, Home> = {
     build: (g) => { // 둘레에 고철 더미가 떨어지고, 등 뒤에서 고철이 뭉쳐 거인으로 일어선다. 거인이 그를 덮으며 무너지면 자리가 빈다
       const N = 6, H = Array.from({ length: N }, (_, i) => { const h = scrapHeap(0xff9a3c, 0.62), a = i / N * PI * 2 + 0.5; h.root.position.set(Math.sin(a) * 0.62, 0, Math.cos(a) * 0.62); h.root.rotation.y = i * 1.7; g.add(h.root); return h; }), big = scrapGiant(0xff9a3c, 0.42); big.root.position.set(0, 0, -0.42); g.add(big.root); g.addEventListener('removed', () => { for (const h of [...H, big]) h.dispose(); });
       return (t, B) => { H.forEach((h, i) => h.update(t + i, S(0.4 + i * 0.16, 1.0 + i * 0.16, t), S(1.9 + i * 0.14, 2.6 + i * 0.14, t))); const u = S(1.7, 4.0, t); big.root.position.z = -0.42 + 0.34 * S(4.1, 4.6, t); big.update(t, u < 1 ? (t - 1.7) / 2.3 : 1, 0, 0, Math.max(0, (t - 4.4) / 0.95)); for (let i = 0; i < N; i++) if (B.hit(0.85 + i * 0.16)) B.puff('spark', [Math.sin(i / N * PI * 2 + 0.5) * 0.62, 0.06, Math.cos(i / N * PI * 2 + 0.5) * 0.62], 0.6); if (t > 2 && t < 3.9 && B.tick(6)) B.puff('spark', [(rnd(t * 31) - 0.5) * 0.7, 0.3 + 0.9 * rnd(t * 17), -0.4], 0.6); if (B.hit(4.65)) for (let i = 0; i < 6; i++) B.puff('smoke', [Math.cos(i * 1.05) * 0.4, 0.08, Math.sin(i * 1.05) * 0.4], 0.8); }; },
+  },
+  /* 린네아 */
+  alin_hero: {
+    act: linneaHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    build: (g) => { // 둘레에 얼음 기둥이 솟아 성소가 서고, 눈보라가 짙어지다 기둥이 가라앉으며 함께 사라진다
+      const T = sanctum(0x8ff0dc, 0.3), pool = mesh(g, pond(0.8, 0.1), fading(light(0x8ff0dc, 0.3, 1.5)), [0, Y, 0]); g.add(T.root); g.addEventListener('removed', () => T.dispose());
+      return (t, B) => { T.update(t, S(0.9, 2.2, t), S(4.3, 4.95, t)); size(pool, S(0.5, 1.6, t) * (1 - S(4.4, 4.95, t))); if (t > 2.2 && t < 4.6 && B.tick(7)) B.puff('smoke', [(rnd(t * 31) - 0.5) * 1.3, 0.1 + 0.9 * rnd(t * 17), (rnd(t * 23) - 0.5) * 1.3], 0.45); if (B.hit(4.6)) for (let i = 0; i < 6; i++) B.puff('smoke', [Math.cos(i * 1.05) * 0.35, 0.12 + 0.12 * i, Math.sin(i * 1.05) * 0.35], 0.8); }; },
+  },
+  /* 마렌 */
+  amar_hero: {
+    act: marenHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    build: (g) => { // 발밑에 소용돌이가 열리고, 경례를 마친 그가 뛰어들면 물기둥이 솟았다가 물이 닫힌다
+      const W = whirlpool(0x38c8ff, 0.27), J = geyser(0x38c8ff, 0.36); W.root.position.y = Y; g.add(W.root, J.root); g.addEventListener('removed', () => { W.dispose(); J.dispose(); });
+      return (t) => { W.update(t, S(1.8, 3.2, t) * (1 - S(4.6, 4.98, t))); J.update(t, t < 4.28 ? 0 : Math.min(1, (t - 4.28) / 0.7)); J.root.visible = t > 4.28 && t < 4.98; }; },
+  },
+  /* 마그나 */
+  amag_hero: {
+    act: magnaHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    build: (g) => { // 하늘에서 거대 자석이 사슬에 매달려 내려와 그를 가운데 두고 선다. 고철이 끌려오고, 자석이 다시 올라갈 때 함께 끌려 올라간다
+      const B0 = bigMagnet(0xffcf5a, 0.6), C = Array.from({ length: 4 }, (_, i) => { const c = scrapChunk(0xffcf5a, 0.4, i + 1), a = i * 1.57 + 0.8; c.root.position.set(Math.sin(a) * 1.05, 0, Math.cos(a) * 1.05); g.add(c.root); return c; }); B0.root.position.y = Y; g.add(B0.root); g.addEventListener('removed', () => { for (const c of [B0, ...C]) c.dispose(); });
+      return (t, B) => { const q = S(2.0, 3.0, t); B0.update(t, Math.min(1, Math.max(0, (t - 0.9) / 0.9)), q, 0, S(3.95, 4.9, t)); C.forEach((c, i) => c.update(t, Math.min(1, Math.max(0, (t - 1.9 - i * 0.18) / 0.55)), S(3.8 + i * 0.1, 4.6 + i * 0.1, t))); if (B.hit(1.62)) for (let i = 0; i < 6; i++) B.puff('smoke', [Math.cos(i * 1.05) * 0.6, 0.06, Math.sin(i * 1.05) * 0.4], 0.7); for (let i = 0; i < 4; i++) if (B.hit(2.34 + i * 0.18)) B.puff('spark', [Math.sin(i * 1.57 + 0.8) * 1.05, 0.08, Math.cos(i * 1.57 + 0.8) * 1.05], 0.6); }; },
   },
 };
 

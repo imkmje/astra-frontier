@@ -46,6 +46,9 @@ import { arche, archeMoves, archeShape } from './arche';
 import { echo, echoMoves, echoShape } from './echo';
 import { evan, evanMoves, evanShape } from './evan';
 import { grit, gritMoves, gritShape } from './grit';
+import { linnea, linneaMoves, linneaShape } from './linnea';
+import { magna, magnaMoves, magnaShape } from './magna';
+import { maren, marenMoves, marenShape } from './maren';
 import { marta, martaMoves, martaShape } from './marta';
 import { volkova, volkovaMoves, volkovaShape } from './volkova';
 import { veil, veilMoves, veilShape } from './veil';
@@ -200,6 +203,15 @@ export const DESIGNS: Record<string, Design> = {
   // 그리트: 어깨가 아주 넓고 목이 짧은 정비공. 주황색 고철 갑옷을 껴입고 큰 렌치를 두 손으로 쓴다
   agrt_hero: { frame: {}, build: grit, moves: gritMoves, tall: 10.2,
     shape: gritShape, hands: { r: 0.024, l: 0.024 }, stand: { calm: 'idle' } },
+  // 린네아: 성소를 지키는 흰 머리의 여인. 곧게 선 몸에 눈 앉은 두꺼운 갑옷
+  alin_hero: { frame: { sex: 'f' }, build: linnea, moves: linneaMoves, tall: 10,
+    shape: linneaShape, hands: { r: 0.018, l: 'rest' }, stand: { calm: 'idle' } },
+  // 마렌: 물속에서 자란 가벼운 몸. 팔다리가 길고 허리가 가늘다
+  amar_hero: { frame: { sex: 'f' }, build: maren, moves: marenMoves, tall: 9.3,
+    shape: marenShape, hands: { r: 0.018, l: 'rest' }, stand: { calm: 'idle' } },
+  // 마그나: 작고 다부진 고물상. 어깨와 팔뚝이 굵다
+  amag_hero: { frame: { sex: 'f' }, build: magna, moves: magnaMoves, tall: 9.5,
+    shape: magnaShape, hands: { r: 0.02, l: 'rest' }, stand: { calm: 'idle' } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];
