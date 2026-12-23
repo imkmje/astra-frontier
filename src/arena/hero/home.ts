@@ -21,6 +21,9 @@ import { selinHome } from './selin';
 import { aureaHome } from './aurea';
 import { boreaHome } from './borea';
 import { ignaHome } from './igna';
+import { loganHome } from './logan';
+import { morganHome } from './morgan';
+import { veilHome } from './veil';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
 
@@ -585,6 +588,24 @@ export const HOMES: Record<string, Home> = {
         for (const h of [0.5, 1.5]) if (B.hit(h)) for (let i = 0; i < 6; i++) B.puff(i % 2 ? 'spark' : 'fire', [0.1 * Math.cos(i), 0.06, 0.45 + 0.1 * Math.sin(i)], 0.5); if (t > 1.6 && t < 4.7 && B.tick(7)) { const q = rnd(t * 9) * 6.3; B.puff(rnd(t) > 0.6 ? 'fire' : 'spark', [Math.cos(q) * R, 0.1, Math.sin(q) * R], 0.4); } if (B.hit(4.8)) for (let i = 0; i < 6; i++) B.puff('smoke', [Math.cos(i * 1.05) * 0.35, 0.15, Math.sin(i * 1.05) * 0.35], 0.5);
       };
     },
+  },
+  /* 로건 */
+  lgn_hero: {
+    act: loganHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    build: () => () => {},
+  },
+  /* 모르간 */
+  mrg_hero: {
+    act: morganHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    build: () => () => {},
+  },
+  /* 베일 */
+  vel_hero: {
+    act: veilHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    build: () => () => {},
   },
 };
 
