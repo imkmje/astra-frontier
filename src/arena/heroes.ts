@@ -199,9 +199,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     blurb: '지휘봉으로 우리 편의 박자를 끌어올립니다. 「강박」: 네 번째 평타마다 피해가 45% 늘어납니다.',
     melee: false, hp: 900, hpUp: 98, atk: 57, atkUp: 5.2, armor: 28, armorUp: 3.5, speed: 123, range: 195, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'round', icon: 'tn_round', name: '돌림노래', desc: '고른 자리에 음파를 울리고, 0.8초 뒤 같은 자리에서 한 번 더 울립니다.', aim: 'point', range: 340, size: 115, cd: 8, dmg: 78, hits: 2 },
+      { id: 'round', icon: 'tn_round', name: '돌림노래', desc: '고른 자리에 음파를 울리고, 0.8초 뒤 같은 자리에서 한 번 더 울립니다.', aim: 'point', range: 340, size: 115, cd: 8, dmg: 74, hits: 2 },
       { id: 'crescendo', use: 'buff', icon: 'tn_crescendo', name: '크레셴도', desc: '5초 동안 자신과 곁의 우리 영웅이 걸음 15%, 공격 속도 15%, 공격력 6%를 더 얻습니다.', aim: 'self', range: 320, size: 320, cd: 14, dmg: 0 },
-      { id: 'rest', use: 'hold', icon: 'tn_rest', name: '쉼표', desc: '고른 자리의 소리를 지워, 그 안의 적을 1.1초 동안 묶습니다.', aim: 'point', range: 320, size: 100, cd: 14, dmg: 70 },
+      { id: 'rest', use: 'hold', icon: 'tn_rest', name: '쉼표', desc: '고른 자리의 소리를 지워, 그 안의 적을 1.1초 동안 묶습니다.', aim: 'point', range: 320, size: 100, cd: 14, dmg: 64 },
       { id: 'requiem', use: 'call', icon: 'ult_tonica', name: '레퀴엠', desc: '일곱 박 동안 둘레의 적을 때리고, 박마다 둘레의 우리 영웅을 최대 체력의 2.4%씩 고칩니다. 움직이며 지휘합니다.', aim: 'self', range: 380, size: 380, cd: 78, dmg: 36, hits: 7 },
     ],
   },
@@ -329,18 +329,18 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   kecht: {
     key: 'kecht', unitId: 'kt_hero', born: { style: 'tracer', speed: 0 }, name: '케흐트', role: '허물 벗는 자', cls: 'bulwark', color: '#c9893f',
     blurb: '빈 허물을 세워 대신 맞게 합니다. 적 병사와 괴수는 허물을 먼저 치고, 깨진 허물은 독 가루를 뿜습니다. 「새 살」: 초마다 최대 체력의 0.4%씩 스스로 낫습니다.',
-    melee: true, hp: 1400, hpUp: 150, atk: 72, atkUp: 6.6, armor: 43, armorUp: 4.6, speed: 119, range: 72, atkCd: 1.1, lifesteal: 0, splash: 0, body: 11,
+    melee: true, hp: 1460, hpUp: 157, atk: 78, atkUp: 7.2, armor: 43, armorUp: 4.6, speed: 119, range: 72, atkCd: 1.1, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'wall', use: 'plant', icon: 'kt_wall', name: '허물 벽', desc: '고른 자리에 허물 셋을 나란히 세웁니다. 6초 동안 서 있고, 깨지면 4초 동안 독 가루를 뿜습니다. 허물은 6개까지 둘 수 있습니다.', aim: 'point', range: 300, size: 110, cd: 11, dmg: 0 },
       { id: 'shed', use: 'aid', icon: 'mech_kecht', name: '탈피', desc: '낡은 껍질을 벗어 그 자리에 허물을 남기고 4초 동안 25% 빨라집니다. 체력이 절반 아래면 최대 체력의 18%를 되찾습니다.', aim: 'self', range: 0, size: 60, cd: 12, dmg: 0 },
-      { id: 'venom', use: 'close', icon: 'kt_venom', name: '독 껍질', desc: '서 있는 내 허물이 모두 터져 4초 동안 독 가루를 뿜습니다. 허물이 없으면 망토 한 조각을 떼어 제자리에서 터뜨립니다. 독 가루는 겹쳐도 한 겹만 듭니다.', aim: 'self', range: 110, size: 110, cd: 9, dmg: 30, hits: 8 },
+      { id: 'venom', use: 'close', icon: 'kt_venom', name: '독 껍질', desc: '서 있는 내 허물이 모두 터져 4초 동안 독 가루를 뿜습니다. 허물이 없으면 망토 한 조각을 떼어 제자리에서 터뜨립니다. 독 가루는 겹쳐도 한 겹만 듭니다.', aim: 'self', range: 110, size: 110, cd: 9, dmg: 34, hits: 8 },
       { id: 'molt', use: 'call', icon: 'ult_kecht', name: '대탈피', desc: '자신과 곁의 우리 영웅이 최대 체력의 18%를 되찾고 4초 동안 25% 빨라집니다. 앞쪽에 허물 다섯이 솟고, 10초 동안 독 가루가 2배로 아픕니다.', aim: 'self', range: 380, size: 380, cd: 72, dmg: 0 },
     ],
   },
   janu: {
     key: 'janu', unitId: 'jn_hero', born: { style: 'tracer', speed: 820, trail: 12 }, name: '야누', role: '평행 분대장', cls: 'vanguard', color: '#7fe9ff',
     blurb: '두 세계에 한 발씩 걸친 몸입니다. 빛의 층에서는 단단한 몸으로 붙어 싸우고, 그늘의 층에서는 멀리서 쏩니다. 「쉬는 반쪽」: 층을 바꿀 때마다 쉬던 몸이 나서며 잃은 체력의 10%를 되찾습니다.',
-    melee: false, hp: 1140, hpUp: 124, atk: 74, atkUp: 6.8, armor: 32, armorUp: 3.9, speed: 124, range: 78, atkCd: 0.95, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1230, hpUp: 134, atk: 81, atkUp: 7.4, armor: 32, armorUp: 3.9, speed: 124, range: 78, atkCd: 0.95, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'spear', icon: 'jn_overlap', name: '겹침', desc: '두 몸이 겹치며 앞으로 위상 창을 내지릅니다. 빛의 층이면 맞은 적이 1.2초 동안 35% 느려지고, 그늘의 층이면 피해가 25% 늘어납니다.', aim: 'dir', range: 300, size: 80, cd: 7.5, dmg: 115 },
       { id: 'layer', use: 'close', icon: 'mech_janu', name: '층 바꾸기', desc: '숨은 몸과 자리를 바꿉니다. 바꾸는 순간 둘레에 위상 파열이 일어납니다. 빛의 층은 공격력 +12%, 방어력 +16에 붙어서 싸우고, 그늘의 층은 사거리가 215로 늘어납니다.', aim: 'self', range: 120, size: 120, cd: 6, dmg: 70 },
@@ -373,12 +373,12 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   silla: {
     key: 'silla', unitId: 'sl_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '실라', role: '신경 직조자', cls: 'support', color: '#ffe2a0',
     blurb: '거미의 몸으로 신경 실을 자아 우리 편을 잇습니다. 「신경 실」: 곁(280)의 우리 영웅과 실로 이어지고, 실 한 가닥마다 이어진 둘이 받는 피해가 5%씩 줄어듭니다.',
-    melee: false, hp: 960, hpUp: 102, atk: 54, atkUp: 4.9, armor: 30, armorUp: 3.6, speed: 121, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 12,
+    melee: false, hp: 1020, hpUp: 109, atk: 57, atkUp: 5.2, armor: 30, armorUp: 3.6, speed: 121, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 12,
     skills: [
       { id: 'web', use: 'hold', icon: 'sl_webThrow', name: '거미줄 투척', desc: '고른 자리에 커다란 거미줄을 던집니다. 맞은 적은 1.2초 동안 묶여 걷거나 뛰어들지 못합니다. 묶여도 공격은 할 수 있습니다.', aim: 'point', range: 340, size: 105, cd: 10, dmg: 85 },
-      { id: 'threads', use: 'close', icon: 'mech_silla', name: '번개 그물', desc: '제자리에 실 매듭을 두고, 5초 동안 이어진 모든 신경 실에 번개를 흘립니다. 실에 걸친 적과 실라, 매듭 곁(90)의 적은 0.5초마다 다칩니다. 실은 실라를 따라 움직이고, 매듭과는 400 안에서 이어집니다.', aim: 'self', range: 280, size: 280, cd: 13, dmg: 32, hits: 10 },
+      { id: 'threads', use: 'close', icon: 'mech_silla', name: '번개 그물', desc: '제자리에 실 매듭을 두고, 5초 동안 이어진 모든 신경 실에 번개를 흘립니다. 실에 걸친 적과 실라, 매듭 곁(90)의 적은 0.5초마다 다칩니다. 실은 실라를 따라 움직이고, 매듭과는 400 안에서 이어집니다.', aim: 'self', range: 280, size: 280, cd: 13, dmg: 36, hits: 10 },
       { id: 'cocoon', use: 'aid', icon: 'sl_cocoonWrap', name: '고치 감싸기', desc: '곁의 우리 영웅 가운데 남은 체력의 비율이 가장 낮은 이와 자신을 실 고치로 감쌉니다. 고치는 3초 동안 피해를 대신 받습니다. 받아 내는 양은 80에 레벨마다 14를 더한 만큼이고, 스킬 위력이 오르면 함께 늘어납니다.', aim: 'self', range: 380, size: 380, cd: 14, dmg: 0 },
-      { id: 'sync', use: 'call', icon: 'ult_silla', name: '전 군체 동기화', desc: '8초 동안 우리 영웅 모두가 거리와 상관없이 이어집니다. 받는 피해가 모두 20% 줄고, 모든 실과 실라 곁(90)에 두 배로 센 번개가 흐릅니다.', aim: 'self', range: 600, size: 600, cd: 78, dmg: 64, hits: 16 },
+      { id: 'sync', use: 'call', icon: 'ult_silla', name: '전 군체 동기화', desc: '8초 동안 우리 영웅 모두가 거리와 상관없이 이어집니다. 받는 피해가 모두 20% 줄고, 모든 실과 실라 곁(90)에 두 배로 센 번개가 흐릅니다.', aim: 'self', range: 600, size: 600, cd: 78, dmg: 70, hits: 16 },
     ],
   },
   seraph: {
@@ -549,10 +549,10 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   evan: {
     key: 'evan', unitId: 'aev_hero', born: { style: 'tracer', speed: 980, trail: 14 }, name: '에반', role: '잠식된 소대장', cls: 'hunter', color: '#e0a040',
     blurb: '포자 폭풍에서 홀로 살아 돌아온 정찰 소대장. 「잠식」: 평타와 스킬이 적에게 잠식을 한 겹씩 쌓습니다. 열 겹까지 쌓이고, 열 겹인 적은 받는 피해가 12% 늘어납니다. 에반에게 6초 동안 다시 맞지 않으면 모두 사라집니다. 건물에는 쌓이지 않습니다.',
-    melee: false, hp: 1250, hpUp: 134, atk: 82, atkUp: 7.7, armor: 30, armorUp: 3.3, speed: 123, range: 165, atkCd: 0.8, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1310, hpUp: 140, atk: 86, atkUp: 8.1, armor: 30, armorUp: 3.3, speed: 123, range: 165, atkCd: 0.8, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'sporenade', icon: 'ev_sporeGrenade', name: '포자 수류탄', desc: '고른 자리에 포자 수류탄을 던집니다. 터지며 피해를 주고 잠식을 두 겹 쌓습니다. 포자가 4초 동안 남아 안의 적을 30% 느리게 하고 1초마다 잠식을 한 겹 쌓습니다.', aim: 'point', range: 300, size: 100, cd: 11, dmg: 95 },
-      { id: 'coverfire', icon: 'ev_coverFire', name: '엄호 사격', desc: '앞쪽 부채꼴로 1.2초 동안 여섯 발을 이어 쏩니다. 한 발은 적 하나를 맞히고 영웅을 먼저 노리며, 맞은 적에게 잠식을 한 겹 쌓습니다. 쏘는 동안 걸을 수 있습니다.', aim: 'dir', range: 270, size: 24, cone: true, cd: 9, dmg: 34, hits: 6 },
+      { id: 'coverfire', icon: 'ev_coverFire', name: '엄호 사격', desc: '앞쪽 부채꼴로 1.2초 동안 여섯 발을 이어 쏩니다. 한 발은 적 하나를 맞히고 영웅을 먼저 노리며, 맞은 적에게 잠식을 한 겹 쌓습니다. 쏘는 동안 걸을 수 있습니다.', aim: 'dir', range: 270, size: 24, cone: true, cd: 9, dmg: 36, hits: 6 },
       { id: 'crystalchain', use: 'kill', icon: 'mech_evan', name: '결정화 연쇄', desc: '반경 420 안에 있는 적의 잠식을 모두 결정으로 터뜨립니다. 한 겹마다 피해를 주고, 겹의 절반이 곁 120 안의 다른 적에게 번집니다.', aim: 'self', range: 420, size: 420, cd: 13, dmg: 20, hits: 10 },
       { id: 'sporestorm', use: 'mass', icon: 'ult_evan', name: '포자 폭풍의 기억', desc: '6초 동안 둘레에 그날의 포자 폭풍이 붑니다. 안의 적은 거듭 다치고 0.5초마다 잠식이 한 겹 쌓입니다. 잠식된 적이 폭풍 안에서 쓰러지면 그 겹이 곁 140 안의 적에게 모두 옮겨 갑니다.', aim: 'self', range: 260, size: 260, cd: 86, dmg: 30, hits: 12 },
     ],
