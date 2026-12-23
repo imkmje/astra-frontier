@@ -9,6 +9,9 @@ import { leafGeo } from './garden';
 import { locoHome } from './loco';
 import { noxHome } from './nox';
 import { kechtHome } from './kecht';
+import { januHome } from './janu';
+import { ironcladHome } from './ironclad';
+import { miroHome } from './miro';
 import { standingHusk } from './husk';
 import { vesHome } from './vespa';
 
@@ -332,6 +335,24 @@ export const HOMES: Record<string, Home> = {
         size(husk.root, on * (1.0 + 0.02 * Math.sin(t * 3)), 0.5 * on + 0.5 * S(2.45, 2.7, t)); husk.set(t, 0.75 - 0.35 * S(3, 3.8, t), fall, 1.8 - 1.5 * S(3, 3.9, t)); husk.root.visible = on > 0.01 && t < 5.6; size(rift, gap); size(vein, gap * out); size(pool, S(0.8, 2.6, t) * (1 - S(3.4, 4.2, t)));
         for (const at of [1.7, 2.4]) if (B.hit(at)) for (let i = 0; i < 3; i++) B.puff('smoke', [rnd(i) * 0.4 - 0.2, 0.05, rnd(i + 3) * 0.4 - 0.2], 0.35); if (t > 2.8 && t < 3.7 && B.tick(9)) B.puff('smoke', [(rnd(t * 7) - 0.5) * 0.6, 0.04, (rnd(t * 5) - 0.5) * 0.6], 0.4); if (t > 4.2 && t < 5.2 && B.tick(12)) B.puff('smoke', [(rnd(t * 9) - 0.5) * 0.5, 0.1 + 0.5 * rnd(t * 3), (rnd(t * 11) - 0.5) * 0.4], 0.35); };
     },
+  },
+  /* 야누 */
+  jn_hero: {
+    act: januHome,
+    body: (t) => ({ melt: S(4.5, 5, t) }),
+    build: () => () => {},
+  },
+  /* 아이언클레드 */
+  icl_hero: {
+    act: ironcladHome,
+    body: (t) => ({ melt: S(4.5, 5, t) }),
+    build: () => () => {},
+  },
+  /* 미로 */
+  mr_hero: {
+    act: miroHome,
+    body: (t) => ({ melt: S(4.5, 5, t) }),
+    build: () => () => {},
   },
 };
 

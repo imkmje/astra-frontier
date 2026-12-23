@@ -6,6 +6,7 @@
 import { clearLine, findPath, navOf } from '../engine/nav';
 import { rand } from '../engine/rng';
 import { plantsOf } from './ground';
+import { FOLD, SIEGE, away as gone, sieged } from './phase';
 import { HUSK, hostsAt, husksOf } from './brood';
 import type { UnitState, Vec2 } from '../engine/types';
 import { gatherAt, orderFor } from './signals';
@@ -109,7 +110,7 @@ export function think(a: ArenaState, h: HeroSt): void {
 
   const foes: Array<{ h: HeroSt; u: UnitState; d: number }> = [], pals: Array<{ h: HeroSt; u: UnitState; d: number }> = [];
   for (const x of a.heroes) {
-    const o = bodyOf(a, x); if (!o || x === h || inSky(a, o)) continue;
+    const o = bodyOf(a, x); if (!o || x === h || inSky(a, o) || gone(a, o)) continue;
     if (x.side !== side && !seen(a, side, o)) continue; // 안 보이는 적은 모른다
     (x.side === side ? pals : foes).push({ h: x, u: o, d: dist(o.pos, u.pos) });
   }
@@ -122,6 +123,11 @@ export function think(a: ArenaState, h: HeroSt): void {
   // 귀환하는 중: 적이 다가오지 않으면 기다린다
   if (h.recallAt) { if (!near.length) return; h.recallAt = 0; }
 
+  // 공성 모드: 물러나거나 적이 코앞에 붙거나 칠 것이 없으면 푼다
+  if (sieged(a, h) && canCast(a, h, 1)) { const far = u.stats.attackRange + 40; if (br.mode === 'retreat' || hp < 0.45 || near[0] && near[0].d < (hp < 0.7 ? 170 : 130) || near.filter((e) => e.d < 260).length > 1 || ![...living(a, foeSide)].some((e) => dist(e.pos, u.pos) < far + e.radius && !guarded(a, e)) && !(a.cores[foeSide].hp > 0 && dist(a.cores[foeSide].pos, u.pos) < far + a.cores[foeSide].radius)) cast(a, h, 1, u.pos); }
+  // 미로: 뛰어든 자리가 위험하면 떠난 자리로 돌아간다
+  if (h.fold && b.time > h.fold.at + FOLD.wait && canCast(a, h, 2) && (hp < 0.45 || danger > power * 1.3) && h.fold.x * dir < u.pos.x * dir) { cast(a, h, 2, u.pos); return; }
+
   /* 1. 물러남: 체력이 바닥이거나, 다쳤는데 수가 밀릴 때. 샘에서 거의 다 차야 다시 나간다 */
   const finish = near.find((f) => f.d < 260 && f.u.hp < 160 + 30 * h.level && hp > 0.2);
   if (br.mode === 'retreat') { if (hp > 0.88 && !br.shop) br.mode = 'lane'; }
@@ -132,7 +138,7 @@ export function think(a: ArenaState, h: HeroSt): void {
     if (!chaser && !tower && dist(u.pos, home) > 700 && b.time - h.lastHurt > 2 && recall(a, h)) return;
     if (chaser && chaser.d < 300) {
       // 쫓기면 뛰어서 벗어나거나 묶는다
-      const esc = h.def.skills.findIndex((s, i) => (s.use === 'dash' || s.use === 'hide' || s.use === 'path' || s.id === 'shed') && canCast(a, h, i)); // 뛰거나, 숨거나, 달아날 길을 깐다
+      const esc = h.def.skills.findIndex((s, i) => !(s.id === 'foldway' && h.fold && h.fold.x * dir > u.pos.x * dir) && (s.use === 'dash' || s.use === 'hide' || s.use === 'path' || s.id === 'shed') && canCast(a, h, i)); // 뛰거나, 숨거나, 달아날 길을 깐다
       if (esc >= 0 && canCast(a, h, esc)) cast(a, h, esc, { x: u.pos.x - dir * 300, y: u.pos.y + (mid - u.pos.y) * 0.3 });
       else useSkills(a, h, u, near, true);
     }
@@ -277,7 +283,7 @@ const LATE: Record<string, number> = { meteor: 1.7, orbital: 0.9, descent: 1.05,
 /** 적을 맞히는 스킬이 아니라서 병사·괴수에게는 쓰지 않는 것 */
 const idleUse = (s: { use?: string }): boolean => s.use === 'dash' || s.use === 'hide' || s.use === 'aid' || s.use === 'path' || s.use === 'shade';
 /** 앞줄에 서는 영웅: 근접이거나, 멀리 쏘아도 몸이 아주 단단한 영웅(브란) */
-const vanguard = (h: HeroSt): boolean => h.def.melee || h.def.hp >= 1200;
+const vanguard = (h: HeroSt): boolean => h.def.melee || h.def.hp >= 1200 || h.def.key === 'janu' && !h.shade;
 /** 적 영웅에게 스킬. 한 번 쓰면 잠깐 쉰다 */
 function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: HeroSt; u: UnitState; d: number }>, fleeing: boolean): void {
   const b = a.b, br = h.brain, K = skillOf(a, h);
@@ -301,6 +307,14 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     if (s.id === 'takeover') { if (hostsAt(a, h.side, t.u.pos, s.size).length < 3 && hit.filter((f) => dist(f.u.pos, t.u.pos) < s.size).length < (t.u.hp / t.u.stats.maxHp < 0.5 ? 1 : 2)) continue; }
     else if (s.id === 'shed') { if (u.hp / u.stats.maxHp > HUSK.low && !(fleeing && t.d < 260) && t.d > 150) continue; }
     else if (s.id === 'venom') { const mine = husksOf(a, h); if (!(mine.length ? near.some((f) => mine.some((k) => dist(k.pos, f.u.pos) < HUSK.r + 20)) : t.d < s.size * 0.8)) continue; }
+    // 야누: 붙었으면 빛의 층, 떨어졌거나 쫓기면 그늘의 층. 병사만 있을 때는 바꾸지 않는다
+    else if (s.id === 'layer') { const want = fleeing || t.d > 150 ? true : t.d < 100 ? u.hp / u.stats.maxHp < 0.35 : h.shade; if (want === h.shade && !(t.d < s.size && thin < 0.2)) continue; }
+    else if (s.id === 'refuge') { if (u.hp / u.stats.maxHp > 0.45 || t.d > 320 && b.time - h.lastHurt > 1) continue; }
+    // 공성 모드: 적이 사거리 안팎에 있고 코앞에는 없을 때
+    else if (s.id === 'siege') { if (fleeing || sieged(a, h) || t.d < 190 || t.d > h.def.range * (1 + SIEGE.range) || u.hp / u.stats.maxHp < 0.6) continue; }
+    else if (s.id === 'foldway') { if (h.fold || fleeing || thin > 0.35 || t.d < 90 || u.hp / u.stats.maxHp < 0.45 || enemyTowerAt(a, h, t.u.pos, 0)) continue; }
+    // 덫: 다가오는 적과 나 사이에. 쫓길 때는 발밑에
+    else if (s.id === 'trap') { if (t.d > s.range + 160) continue; at = fleeing ? { ...u.pos } : toward(Math.min(0.75, s.range / Math.max(1, t.d))); }
     // 허물 벽: 닿으면 적의 발밑에 세워 독 껍질로 터뜨릴 자리를 만든다
     else if (s.id === 'wall') { if (fleeing || t.d > s.range + s.size) continue; at = t.d <= s.range ? { ...t.u.pos } : toward(s.range / t.d); }
     else if (s.id === 'molt') { const sick = a.heroes.filter((o) => { const v = o.side === h.side ? bodyOf(a, o) : null; return v && dist(v.pos, u.pos) < s.size && v.hp < v.stats.maxHp * 0.55; }).length; if (sick < 2 && u.hp / u.stats.maxHp > 0.4) continue; }

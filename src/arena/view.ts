@@ -21,14 +21,16 @@ import { armMotions } from './motions';
 import { loadRig } from './hero/rig';
 import { Den } from './hero/beasts';
 import { loadTroops, Troops } from './hero/troops';
-import { Troupe } from './hero/troupe';
+import { Troupe, type Mood } from './hero/troupe';
 import { cue, playCues } from './audio';
 import { SIGNALS, orderFor } from './signals';
 import { STEP, THEME, stepArena, towersLeft } from './sim';
 import { GARDEN, STILL, shaded } from './ground';
 import { Plant, disposeGarden, sway, type Stage } from './hero/garden';
 import { BroodFx } from './broodfx';
-import { autoAim, BEASTS, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, stunned, unitOf, type ArenaState } from './rules';
+import { away, marching, sieged } from './phase';
+import { PhaseFx } from './phasefx';
+import { autoAim, BEASTS, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, stunned, unitOf, type ArenaState, type HeroSt } from './rules';
 
 /** 화면 가로에 담을 전장 폭(지도 px). 너무 좁으면 적이 안 보이고 너무 넓으면 손가락보다 작다. 멈춤 창에서 고른다 */
 export const SIGHTS = { near: { name: '가까이', w: 1060 }, mid: { name: '보통', w: 1430 }, far: { name: '멀리', w: 1700 } } as const;
@@ -77,7 +79,7 @@ export class ArenaView {
   /** 루엔의 식물 모형 (병력 번호 → 모형과 지난 체력) */
   private garden = new Map<number, { p: Plant; hp: number }>();
   /** 허물·구름·빼앗긴 병사의 그림 */
-  private brood: BroodFx | null = null;
+  private brood: BroodFx | null = null; private phase: PhaseFx | null = null;
   private grass: Grass[] = [];
   private scene: Scenery | null = null;
   private troupe: Troupe | null = null;
@@ -95,13 +97,13 @@ export class ArenaView {
     const gfx = loadGfx();
     const { Battle3D } = await import('../render3d/battle3d');
     // 뼈대를 못 읽으면 예전 모형으로 그린다
-    try { const [rig, troops] = await Promise.all([loadRig(), loadTroops()]), fine = gfx === 'high' ? 1 : gfx === 'saver' ? SAVER.fine : 0.65, t = new Troupe(rig, fine, [new Troops(rig, troops), new Den(fine)]); t.stunned = (u) => stunned(this.a, u); t.moodOf = (u) => { const h = heroOf(this.a, u); return !h ? { size: 1, heat: 1, sink: 0 } : { size: 1 + 0.022 * forgeOf(h), heat: 1 + 0.12 * forgeOf(h), sink: h.hideUntil > this.a.b.time ? 1 : 0 }; }; t.struckOf = (u) => { const s = this.a.info.get(u.uid)?.struck, e = s ? (this.a.b.time - s.at) / 0.3 : 1; return e < 1 ? s!.k * (1 - e) ** 1.6 : 0; }; t.frostOf = (u) => (this.a.b.time < u.slowUntil && u.slowFactor > 0 && u.slowFactor < 1 ? 0.36 : 0); t.homes = new HomeFx((k, x, y, z, s) => this.b3d?.puff(k, x, y, z, s)); t.homeOf = (u) => { const h = heroOf(this.a, u); return h?.recallAt ? RECALL - (h.recallAt - this.a.b.time) : -1; }; t.tintOf = (u) => (u.side === 'player' ? 0x58b7ff : 0xff5a3c); await t.ready(this.a.heroes.map((h) => h.def.unitId)); this.troupe = t; } catch (e) { console.warn('[아레나] 새 영웅 모형을 못 읽음', e); }
+    try { const [rig, troops] = await Promise.all([loadRig(), loadTroops()]), fine = gfx === 'high' ? 1 : gfx === 'saver' ? SAVER.fine : 0.65, t = new Troupe(rig, fine, [new Troops(rig, troops), new Den(fine)]); t.stunned = (u) => stunned(this.a, u); t.moodOf = (u) => { const h = heroOf(this.a, u); return !h ? { size: 1, heat: 1, sink: 0 } : { size: 1 + 0.022 * forgeOf(h), heat: 1 + 0.12 * forgeOf(h), sink: h.hideUntil > this.a.b.time ? 1 : 0, ...this.phaseMood(u, h) }; }; t.struckOf = (u) => { const s = this.a.info.get(u.uid)?.struck, e = s ? (this.a.b.time - s.at) / 0.3 : 1; return e < 1 ? s!.k * (1 - e) ** 1.6 : 0; }; t.frostOf = (u) => (this.a.b.time < u.slowUntil && u.slowFactor > 0 && u.slowFactor < 1 ? 0.36 : 0); t.homes = new HomeFx((k, x, y, z, s) => this.b3d?.puff(k, x, y, z, s)); t.homeOf = (u) => { const h = heroOf(this.a, u); return h?.recallAt ? RECALL - (h.recallAt - this.a.b.time) : -1; }; t.tintOf = (u) => (u.side === 'player' ? 0x58b7ff : 0xff5a3c); await t.ready(this.a.heroes.map((h) => h.def.unitId)); this.troupe = t; } catch (e) { console.warn('[아레나] 새 영웅 모형을 못 읽음', e); }
     armMotions(this.troupe?.hooks);
     const b3 = await Battle3D.create(ARENA_MISSION, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal');
     if (!alive()) { b3.dispose(); return; }
     // 절약 화질: 그림자·번짐은 끈 채, 영웅이 뭉개지지 않을 만큼만 해상도 배율을 올린다 (이 판의 설정만 바꾼다)
     if (gfx === 'saver') { const q = b3 as unknown as { Q: { pr: number } }; q.Q = { ...q.Q, pr: SAVER.pr }; }
-    this.b3d = b3; this.ufx = new UltFx(b3, gfx === 'saver'); this.gfx = new GroundFx(b3, gfx === 'saver'); this.brood = new BroodFx(b3, this.a);
+    this.b3d = b3; this.ufx = new UltFx(b3, gfx === 'saver'); this.gfx = new GroundFx(b3, gfx === 'saver'); this.brood = new BroodFx(b3, this.a); this.phase = new PhaseFx(b3);
     for (const u of [...this.a.b.units.filter((x) => kindOf(this.a, x) === 'tower'), this.a.cores.player, this.a.cores.enemy]) {
       const model = new Citadel(u.side, kindOf(this.a, u) === 'core' ? 'base' : 'tower', this.a.info.get(u.uid)?.tier === 2);
       this.works.push({ uid: u.uid, model, max: u.stats.maxHp }); b3.stand(model.root, u.pos.x, u.pos.y);
@@ -139,7 +141,7 @@ export class ArenaView {
     this.raf = requestAnimationFrame(frame);
   }
 
-  stop(): void { cancelAnimationFrame(this.raf); this.fin?.dispose(); this.fin = null; this.ufx?.dispose(); this.ufx = null; this.gfx?.dispose(); this.gfx = null; this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.garden.values()) g.p.dispose(); this.garden.clear(); disposeGarden(); this.brood?.dispose(); this.brood = null; for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
+  stop(): void { cancelAnimationFrame(this.raf); this.fin?.dispose(); this.fin = null; this.ufx?.dispose(); this.ufx = null; this.gfx?.dispose(); this.gfx = null; this.phase?.dispose(); this.phase = null; this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.garden.values()) g.p.dispose(); this.garden.clear(); disposeGarden(); this.brood?.dispose(); this.brood = null; for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }
 
   resize(): void {
@@ -319,6 +321,7 @@ export class ArenaView {
       this.ufx?.draw(a); this.gfx?.draw(a, this.real);
       const all = b.units, hid = this.b3d?.hidden; hid?.clear();
       b.units = all.filter((u) => { const k = kindOf(a, u); if (k === 'tower' || k === 'plant' || k === 'husk') return false; // 식물과 허물도 따로 세운 모형이 대신한다
+        if (k !== 'hero' && a.info.get(u.uid)?.sent) return false; // 저편으로 간 병사와 괴수. 영웅은 몸이 흩어지는 것으로 보인다
         if (seen(a, 'player', u)) return true; hid?.add(u.uid); return false; });
       const rails = b.rails; if (this.gfx) b.rails = undefined; // 선로는 groundfx 가 그리므로 원작 선로 그림은 끈다
       try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); this.troupe?.sweep(this.real); } finally { b.units = all; b.rails = rails; }
@@ -333,11 +336,17 @@ export class ArenaView {
     if (this.hud >= 0.1) { this.hud = 0; for (const f of this.subs) f(); }
   }
 
+  /** 야누의 층 · 아이언클레드의 공성 모드 · 미로가 다른 차원으로 보낸 몸 */
+  private phaseMood(u: UnitState, h: HeroSt): Partial<Mood> {
+    const a = this.a, gone = away(a, u) ? (a.info.get(u.uid)?.sent ? 1.05 : 0.5) : 0;
+    if (h.def.key === 'janu') return { gone, hit: h.shade ? 1 : 0, shade: h.shade ? 1 : 0, both: marching(a, h) ? 1 : 0 };
+    return { gone, post: sieged(a, h) ? 1 : 0 };
+  }
   private moveWorks(dt: number): void {
     const b3 = this.b3d; if (!b3) return;
     const me = bodyOf(this.a, this.a.heroes[0]), at = me ? bushAt(me.pos) : -1;
     this.grass.forEach((g, i) => g.update(this.real, i === at, dt)); this.scene?.update(this.real); this.props?.update(this.a.props, this.a.b.time, this.real);
-    this.tend(); this.brood?.update(this.a, this.real);
+    this.tend(); this.brood?.update(this.a, this.real); this.phase?.update(this.a, this.real);
     for (const w of this.works) {
       const c = w.model, u = unitOf(this.a, w.uid), o = c.root.position;
       if (u && u.hitFlash > 0.1) c.hit();
@@ -387,7 +396,7 @@ export class ArenaView {
     if (mine && mark && mark.side !== mine.side && seen(a, 'player', mark) && dist(mark.pos, mine.pos) < mine.stats.attackRange + mark.radius + 200 && this.circle(mark.pos, mark.radius + 9)) { g.strokeStyle = '#ffe08a'; g.lineWidth = 2.5; g.stroke(); }
 
     // 체력 막대: 병사 → 건물 → 영웅 → 내 영웅 순으로 (내 것이 맨 위)
-    const list = [...a.b.units, a.cores.player, a.cores.enemy].filter((u) => u.hp > 0 && kindOf(a, u) !== 'decor' && seen(a, 'player', u));
+    const list = [...a.b.units, a.cores.player, a.cores.enemy].filter((u) => u.hp > 0 && kindOf(a, u) !== 'decor' && !(a.info.get(u.uid)?.sent && !heroOf(a, u)) && seen(a, 'player', u));
     const rank = (u: UnitState) => { const k = kindOf(a, u); return k === 'hero' ? (heroOf(a, u)?.me ? 3 : 2) : k === 'tower' || k === 'core' ? 1 : 0; };
     list.sort((p, q) => rank(p) - rank(q) || p.pos.y - q.pos.y);
     this.pillars(); this.binds(); this.bursts(); this.spread(list, W);
@@ -628,7 +637,7 @@ export class ArenaView {
       for (let v = 300; v < u.stats.maxHp; v += 300) g.fillRect(x + w * v / u.stats.maxHp, y, 1, 7);
       g.font = "700 13px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = '#fff';
       g.fillText(String(h.level), x - 11, y + 6);
-      const word = stunned(a, u) ? '묶임' : a.b.time < u.slowUntil && u.slowFactor < 1 ? '느려짐' : h.recallAt ? '귀환 중' : h.side === 'player' && !h.me && orderFor(a, h) ? SIGNALS[a.order!.kind].word : h.hideUntil > a.b.time ? '매복' : h.side === 'player' && (bushAt(u.pos) >= 0 || shaded(a, u)) && !a.vis.enemy.has(u.uid) ? '숨음' : a.info.get(u.uid)?.dim ? '어둠' : h.def.key === 'ruen' && a.b.time - h.movedAt >= STILL.sec ? '버팀' : proofWord(a, u) || (h.forge || h.nova ? `벼림 ${forgeOf(h)}` : '');
+      const word = away(a, u) ? (a.info.get(u.uid)?.sent ? '저편' : '피신') : stunned(a, u) ? '묶임' : a.b.time < u.slowUntil && u.slowFactor < 1 ? '느려짐' : h.recallAt ? '귀환 중' : h.side === 'player' && !h.me && orderFor(a, h) ? SIGNALS[a.order!.kind].word : h.hideUntil > a.b.time ? '매복' : sieged(a, h) ? '공성 모드' : h.def.key === 'janu' ? (marching(a, h) ? '행군' : h.shade ? '그늘의 층' : '빛의 층') : h.side === 'player' && (bushAt(u.pos) >= 0 || shaded(a, u)) && !a.vis.enemy.has(u.uid) ? '숨음' : a.info.get(u.uid)?.dim ? '어둠' : h.def.key === 'ruen' && a.b.time - h.movedAt >= STILL.sec ? '버팀' : proofWord(a, u) || (h.forge || h.nova ? `벼림 ${forgeOf(h)}` : '');
       g.font = "600 13px 'Pretendard Variable', Pretendard, sans-serif"; g.lineWidth = 3; g.strokeStyle = 'rgba(10,12,14,0.85)';
       const name = word ? `${h.def.name} · ${word}` : h.def.name;
       g.fillStyle = word ? '#ffd15c' : '#f3eee0'; g.strokeText(name, fx - 9, y - 12); g.fillText(name, fx - 9, y - 12);

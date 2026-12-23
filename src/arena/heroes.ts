@@ -1,10 +1,10 @@
 /**
  * 아레나 영웅.
  * 원작의 영웅형 사령관 아홉과, 0.10.0 부터 지휘형 사령관(유닛이 없던 이들은 몸을 새로 만들었다: born).
- * 로코·녹스·루엔의 선로·어둠·정원 규칙은 ground.ts 에, 베스파·케흐트의 유충·빼앗은 병사·허물·독 가루 규칙은 brood.ts 에 있다.
+ * 로코·녹스·루엔의 선로·어둠·정원 규칙은 ground.ts 에, 베스파·케흐트의 유충·빼앗은 병사·허물·독 가루 규칙은 brood.ts 에, 야누·아이언클레드·미로의 층·공성 모드·덫 규칙은 phase.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -333,6 +333,39 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'shed', use: 'aid', icon: 'mech_kecht', name: '탈피', desc: '낡은 껍질을 벗어 그 자리에 허물을 남기고 4초 동안 25% 빨라집니다. 체력이 절반 아래면 최대 체력의 18%를 되찾습니다.', aim: 'self', range: 0, size: 60, cd: 12, dmg: 0 },
       { id: 'venom', use: 'close', icon: 'kt_venom', name: '독 껍질', desc: '서 있는 내 허물이 모두 터져 4초 동안 독 가루를 뿜습니다. 허물이 없으면 망토 한 조각을 떼어 제자리에서 터뜨립니다. 독 가루는 겹쳐도 한 겹만 듭니다.', aim: 'self', range: 110, size: 110, cd: 9, dmg: 30, hits: 8 },
       { id: 'molt', use: 'call', icon: 'ult_kecht', name: '대탈피', desc: '자신과 곁의 우리 영웅이 최대 체력의 18%를 되찾고 4초 동안 25% 빨라집니다. 앞쪽에 허물 다섯이 솟고, 10초 동안 독 가루가 2배로 아픕니다.', aim: 'self', range: 380, size: 380, cd: 72, dmg: 0 },
+    ],
+  },
+  janu: {
+    key: 'janu', unitId: 'jn_hero', born: { style: 'tracer', speed: 820, trail: 12 }, name: '야누', role: '평행 분대장', cls: 'vanguard', color: '#7fe9ff',
+    blurb: '두 세계에 한 발씩 걸친 몸입니다. 빛의 층에서는 단단한 몸으로 붙어 싸우고, 그늘의 층에서는 멀리서 쏩니다. 「쉬는 반쪽」: 층을 바꿀 때마다 쉬던 몸이 나서며 잃은 체력의 10%를 되찾습니다.',
+    melee: false, hp: 1140, hpUp: 124, atk: 74, atkUp: 6.8, armor: 32, armorUp: 3.9, speed: 124, range: 78, atkCd: 0.95, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'spear', icon: 'jn_overlap', name: '겹침', desc: '두 몸이 겹치며 앞으로 위상 창을 내지릅니다. 빛의 층이면 맞은 적이 1.2초 동안 35% 느려지고, 그늘의 층이면 피해가 25% 늘어납니다.', aim: 'dir', range: 300, size: 80, cd: 7.5, dmg: 115 },
+      { id: 'layer', use: 'close', icon: 'mech_janu', name: '층 바꾸기', desc: '숨은 몸과 자리를 바꿉니다. 바꾸는 순간 둘레에 위상 파열이 일어납니다. 빛의 층은 공격력 +12%, 방어력 +16에 붙어서 싸우고, 그늘의 층은 사거리가 215로 늘어납니다.', aim: 'self', range: 120, size: 120, cd: 6, dmg: 70 },
+      { id: 'refuge', use: 'aid', icon: 'jn_refuge', name: '피신', desc: '1.2초 동안 다른 층으로 사라져 맞지 않고, 최대 체력의 12%를 되찾습니다. 그동안 걸을 수 있지만 공격하지 못합니다.', aim: 'self', range: 0, size: 60, cd: 17, dmg: 0 },
+      { id: 'twoworlds', use: 'buff', icon: 'ult_janu', name: '두 세계의 행군', desc: '8초 동안 두 몸이 함께 싸웁니다. 두 층의 이로움을 모두 얻고 공격력이 15% 늘며, 평타마다 다른 몸이 한 번 더 때려 절반의 피해를 줍니다.', aim: 'self', range: 260, size: 260, cd: 76, dmg: 0 },
+    ],
+  },
+  ironclad: {
+    key: 'ironclad', unitId: 'icl_hero', born: { style: 'bullet', speed: 640, trail: 16 }, name: '아이언클레드', role: '공성 기갑 사령관', cls: 'marksman', color: '#f0a03c',
+    blurb: '자리를 잡고 멀리서 부숩니다. 걸음은 느리지만 공성 모드로 서면 사거리가 가장 깁니다. 평타는 맞은 곳 둘레로 번집니다. 「공성 교리」: 포탑과 본진에 주는 피해가 20% 늘어납니다.',
+    melee: false, hp: 1060, hpUp: 112, atk: 79, atkUp: 7.4, armor: 36, armorUp: 4, speed: 114, range: 212, atkCd: 1.2, lifesteal: 0, splash: 45, body: 11,
+    skills: [
+      { id: 'volley', icon: 'icl_siegeVolley', name: '일제 사격', desc: '고른 자리에 강화 포탄을 쏩니다. 잠깐 뒤 떨어져 넓게 터지고, 맞은 적은 느려집니다. 공성 모드에서는 피해가 25% 늘어납니다.', aim: 'point', range: 420, size: 95, cd: 8, dmg: 135 },
+      { id: 'siege', use: 'buff', icon: 'mech_ironclad', name: '공성 모드', desc: '그 자리에 몸을 고정합니다. 걷지 못하는 대신 사거리 +40%, 공격력 +18%, 방어력 +20을 얻습니다. 다시 누르면 풀리고, 10초가 지나면 저절로 풀립니다.', aim: 'self', range: 0, size: 60, cd: 2, dmg: 0 },
+      { id: 'repair', use: 'aid', icon: 'icl_emergencyRepair', name: '긴급 수리 장', desc: '자신과 곁의 우리 영웅을 고칩니다. 공성 모드는 풀리지 않습니다.', aim: 'self', range: 280, size: 280, cd: 16, dmg: 0 },
+      { id: 'barrage', use: 'mass', icon: 'ult_ironclad', name: '전 포열 동시 사격', desc: '멀리 고른 넓은 구역에 5초 동안 포탄 스무 발이 쏟아집니다.', aim: 'point', range: 640, size: 220, cd: 80, dmg: 95, hits: 6 },
+    ],
+  },
+  miro: {
+    key: 'miro', unitId: 'mr_hero', born: { style: 'tracer', speed: 900, trail: 10 }, name: '미로', role: '틈 장난꾼', cls: 'controller', color: '#4fd8f0',
+    blurb: '접힌 공간으로 적을 옮깁니다. 덫을 깔아 밟은 적을 끌어내고, 달아난 적을 왔던 자리로 되돌립니다. 「틈새 걸음」: 8초마다 적 영웅에게 받는 피해 한 번을 틈으로 흘려보냅니다.',
+    melee: false, hp: 900, hpUp: 95, atk: 58, atkUp: 5.4, armor: 25, armorUp: 3.2, speed: 124, range: 185, atkCd: 0.95, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'trap', use: 'plant', icon: 'mech_miro', name: '틈 덫', desc: '고른 자리에 덫을 놓습니다. 적에게는 바로 곁에서만 희미하게 보입니다. 밟은 적 영웅은 피해를 받고 미로의 본진 쪽으로 230만큼 굴러 나와 0.9초 동안 어지럽습니다. 셋까지 놓을 수 있고 45초 뒤 닫힙니다.', aim: 'point', range: 320, size: 55, cd: 9, dmg: 90 },
+      { id: 'rewound', use: 'hold', icon: 'mr_rewind', name: '되돌리기', desc: '고른 자리의 적 영웅을 2.5초 전에 있던 곳으로 되돌려 보내고 0.7초 동안 어지럽힙니다. 다른 적은 1초 동안 묶입니다.', aim: 'point', range: 340, size: 105, cd: 13, dmg: 85 },
+      { id: 'foldway', use: 'dash', icon: 'mr_fold', name: '접힌 길', desc: '고른 곳으로 곧바로 건너가며 내린 자리의 적을 다치게 합니다. 3초 안에 다시 누르면 떠난 자리로 돌아옵니다.', aim: 'point', range: 270, size: 80, cd: 15, dmg: 70 },
+      { id: 'beyond', use: 'mass', icon: 'ult_miro', name: '접힌 저편', desc: '고른 자리의 적을 2.2초 동안 다른 차원으로 보냅니다. 그동안 아무도 건드리지 못하고, 돌아온 적은 스킬 피해를 받고 0.8초 동안 어지럽습니다. 영웅은 최대 체력의 18%를 더 잃습니다.', aim: 'point', range: 380, size: 180, cd: 78, dmg: 150 },
     ],
   },
 };

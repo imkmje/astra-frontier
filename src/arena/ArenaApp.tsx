@@ -13,6 +13,7 @@ import { ITEMS, SLOTS, TRAIT_TEXT, itemById, priceOf, SELL, statText, type Item 
 import { KEY_HELP, SKILL_KEYS, mouseAim, setMouseAim, usePc, usePcPlay } from './pc';
 import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
 import { deathReport, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, buy, buyNext, canShop, classOn, inSky, kindOf, planOf, seen, sell, skillMul, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
+import { sieged } from './phase';
 import { createArena, towersLeft } from './sim';
 import { SIGNALS, SIGNAL_CD, SIGNAL_KEYS, signal } from './signals';
 import { ArenaView, SIGHTS, savedSight, type Sight } from './view';
@@ -392,7 +393,9 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
             <SkillIcon id={s.icon} size={ICON} />
             <kbd>{SKILL_KEYS[i]}</kbd>
             {view.clock - view.readyAt[i] < 0.7 && open(i) && <u key={view.readyAt[i]} />}
-            {open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 && cd <= 0 && <strong>새 스킬</strong>}
+            {i === 1 && sieged(a, h) && cd <= 0 && <strong>풀기</strong>}
+            {i === 2 && h.fold && a.b.time < h.fold.until && <strong>돌아가기</strong>}
+            {open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 && cd <= 0 && !sieged(a, h) && !h.fold && <strong>새 스킬</strong>}
             {open(i) && cd > 0 && <><i style={{ background: `conic-gradient(transparent ${(1 - cd / s.cd) * 360}deg, rgba(8,10,12,0.62) 0)` }} /><b>{cd > 1 ? Math.ceil(cd) : cd.toFixed(1)}</b></>}
             {!open(i) && <em>레벨 {UNLOCK[i]}</em>}
           </button>
