@@ -28,6 +28,7 @@ import { LEVELER, bared, basicHit, clearElements, newElem, refusal, rimeBite, ti
 import { SENTRY, clearOutpost, coverMul, evades, missed, newPost, shotStopped, tickOutpost, useOutpost, type HeroPost, type Post } from './outpost';
 import { HIVE, SCAN as ANALYSIS, ACID, BEHIND, behind, clearHatch, hummed, newHatch, pairUp, scanned, slam, taunted, tickHatch, upheld, useHatch, wallStops, type Hatch, type HeroHatch, type Nest } from './hatch';
 import { BLIGHT, chipped, clearRelic, newRelic, plateArmor, relicFell, ripe, soulPower, stomp, tainted, tickRelic, useRelic, type HeroRelic, type Relic, type Scrap } from './relic';
+import { clearTide, newTide, rampStops, splashed, surge, tickTide, tideFell, tideMul, TIDES, useTide, type HeroTide, type Tide } from './tide';
 import type { Feat } from './mastery';
 import type { Order } from './signals';
 import { BASE_NAME, MAP, towerName, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, CORE_POS, FOUNTAIN_R, MAP_H, MAP_W } from './map';
@@ -146,6 +147,8 @@ export interface HeroSt {
   hatch: HeroHatch;
   /** 에코의 넋 · 그리트의 덧댄 고철 (relic.ts) */
   relic: HeroRelic;
+  /** 마렌의 물살 · 마그나의 쇳조각 (tide.ts) */
+  tide: HeroTide;
   /** 레녹스: 이때까지 첫 평타가 더 아프다 */
   spareUntil: number;
   /** 마지막으로 레벨이 오른 때, 이어서 쓰러뜨린 수와 그때 */
@@ -217,6 +220,8 @@ export interface ArenaState {
   hatch: Hatch[]; nests: UnitState[];
   /** 에코·에반·그리트의 스킬이 남긴 것과 땅에 떨어진 고철 (relic.ts) */
   relics: Relic[]; scraps: Scrap[];
+  /** 린네아·마렌·마그나의 스킬이 남긴 것 (tide.ts) */
+  tides: Tide[];
   level: Level;
   /** 연습 판의 설정 (보통 판에는 없다) */
   drill?: Drill;
@@ -513,6 +518,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     if (b.time < who.brandUntil) dmg *= 0.8;
     if (who.def.key === 'ruen' && b.time - who.movedAt >= STILL.sec) dmg *= 1 - STILL.taken; // 서두르지 않는 걸음
     if (!from.burn) dmg *= coverMul(a, who, t); // 철벽 진형과 방벽
+    if (!from.burn) dmg *= tideMul(a, who, t); // 서리 숨결과 얼음 성소, 고물상 장부
     if (!from.burn && behind(a, who, t)) dmg *= 1 - BEHIND.taken; // 내 뒤로
     if (who.def.key === 'exmachina') dmg *= 1 - OWN.walk.taken * a.heroes.filter((o) => { const v = o !== who && o.side === who.side ? bodyOf(a, o) : null; return v && d2(v.pos, t.pos) < OWN.walk.near ** 2; }).length; // 함께 걷는 빛
     dmg *= 1 - Math.min(0.6, plus(who, 'taken') + wovenOf(a, who, t) + (guardOf(a, who, t) ? CLASS_RULE.bulwark.taken : 0));
@@ -607,6 +613,7 @@ function baseBreak(a: ArenaState, t: UnitState, from: number, core: boolean): vo
 export const killsOf = (a: ArenaState, side: Side): number => a.heroes.reduce((n, h) => n + (h.side === side ? h.kills : 0), 0);
 function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from: HitFrom): void {
   relicFell(a, t, i);
+  tideFell(a, t, i);
   const b = a.b, foes = a.heroes.filter((h) => h.side !== t.side);
   deathFx(b, t.pos, t.radius, i.kind === 'hero' && i.hero !== null ? a.heroes[i.hero].def.color : '#c9c2b2', unitById.get(t.defId));
   if (i.kind === 'husk') { huskBroke(a, t, i); return; }
@@ -641,6 +648,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   v.respawnAt = b.time + v.respawnFor;
   v.recallAt = v.wardUntil = 0; v.buffs = { shell: 0, acid: 0, giant: 0 };
   v.spinUntil = v.brandUntil = v.beamUntil = v.skyUntil = v.holdUntil = v.hideUntil = 0; v.boosts = []; v.past = []; v.nova = false; v.shade = false; v.marchUntil = v.mendUntil = v.siegeUntil = 0; v.fold = null; clearLinks(v); clearDread(v); clearElements(v); clearOutpost(a, v); clearHatch(a, v); clearRelic(a, v);
+  clearTide(a, v);
   if (v.forge) v.forge--;
   // 막타가 병사·포탑이어도 방금 때린 적 영웅이 있으면 그 영웅의 처치로 친다
   const recent = [...v.hurtBy].filter(([, at]) => b.time - at < 8).sort((p, q) => q[1] - p[1]);
@@ -779,6 +787,7 @@ export function strike(a: ArenaState, u: UnitState, t: UnitState): boolean {
   if (me?.def.key === 'nox' && inDarkOf(a, me.side, t.pos)) dmg *= 1 + DARK.basic; // 그늘 사냥
   if (me?.def.key === 'lennox' && b.time < me.spareUntil) { dmg *= 1 + OWN.spare.dmg; me.spareUntil = 0; } // 잔여 출력
   if (me?.def.key === 'valkyrie07' && d2(u.pos, t.pos) > (u.stats.attackRange * OWN.manual.far) ** 2) dmg *= 1 + OWN.manual.dmg; // 교범 사격
+  if (me) dmg *= surge(me, t); // 물장구 박자
   if (me && airReady(a, me)) { dmg *= 1 + AIR.hit; me.airAt = b.time; emit(b, 'flash', t.pos, me.def.color, { life: 0.15, size: 44 }); } // 제공권
   if (me && surface(a, me, u)) dmg *= 2; // 매복에서 솟구친 첫 평타
   if (solidKind(i.kind)) {
@@ -850,6 +859,7 @@ export function updateSwings(a: ArenaState): void {
 function chill(a: ArenaState, i: UnitInfo | undefined, t: UnitState): void {
   const h = i?.kind === 'hero' && i.hero !== null ? a.heroes[i.hero] : null; if (!h || t.hp <= 0) return;
   if (h.def.key === 'canon') accuse(a, h, t, 1); basicHit(a, h, t); tainted(a, h, t);
+  splashed(a, h, t);
   if (h.def.key === 'ursha') slow(a, t, 0.15, 1);
   else if (h.def.key === 'skadi' && h.boosts.some((x) => x.id === 'hunt')) slow(a, t, 0.25, 1);
 }
@@ -863,6 +873,7 @@ export function updateShots(a: ArenaState, dt: number): void {
     const left = Math.max(1, dist(p.pos, p.target)), go = p.def.speed * dt;
     p.trail.push({ ...p.pos }); if (p.trail.length > (p.def.trailLength ?? 8)) p.trail.shift();
     const step = p.progress < 1 && go < left ? { x: p.pos.x + (p.target.x - p.pos.x) * go / left, y: p.pos.y + (p.target.y - p.pos.y) * go / left } : p.target;
+    if (rampStops(a, p, step)) { if (p.def.style === 'beam' || p.def.style === 'rail') { p.fade = 0.14; keep.push(p); } continue; } // 얼음 성채에 막힌 탄
     if (shotStopped(a, p, step) || wallStops(a, p, step)) { if (p.def.style === 'beam' || p.def.style === 'rail') { p.fade = 0.14; keep.push(p); } continue; } // 방벽과 격벽에 막힌 탄
     if (p.progress < 1 && go < left) {
       p.pos.x += (p.target.x - p.pos.x) * go / left; p.pos.y += (p.target.y - p.pos.y) * go / left;
@@ -979,6 +990,7 @@ export function cast(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
     const mine = bodyOf(a, a.heroes[0]);
     if (h.me || (mine && d2(mine.pos, u.pos) < 1100 ** 2 && seen(a, 'player', u))) call(a, { kind: 'ult', hero: h.id, text: sk.name }); else say(a, `${tag(h)}: ${sk.name}`, h.side);
   }
+  if (TIDES.has(sk.id)) { useTide(a, h, u, sk, p, dir, D, m); return true; }
   switch (sk.id) {
     default: if (!useRelic(a, h, u, sk, p, dir, D, m) && !useHatch(a, h, u, sk, p, dir, D, m) && !useOutpost(a, h, u, sk, p, dir, D, m) && !useElements(a, h, u, sk, p, D) && !useDread(a, h, u, sk, p, dir, D) && !useLink(a, h, u, sk, p, at, dir, D, skillMul(h) / (1 + 0.1 * (h.level - 1)))) useMove(a, h, u, sk, p, dir, D); break;
     case 'leap': case 'dive': {
@@ -1042,6 +1054,7 @@ export function updateFx(a: ArenaState, dt: number): void {
   for (const p of a.props) { const u = p.uid !== undefined ? unitOf(a, p.uid) : null; if (u) p.pos = { ...u.pos }; else if (p.uid !== undefined) p.until = 0; }
   if (a.b.verdictReading && a.b.time > a.b.verdictReading.until + 1.2) a.b.verdictReading = undefined;
   thaw(a); tickGround(a, dt); tickBrood(a, dt); tickPhase(a); tickLinks(a); tickDread(a); tickElements(a); tickOutpost(a); tickHatch(a); tickRelic(a);
+  tickTide(a);
   for (const k of ['mirrorFx', 'tempoFx', 'forgeFx', 'snowFx', 'verdictHits'] as const) if (a.b[k]?.length) (a.b[k] as Array<{ at: number }>) = a.b[k]!.filter((f) => a.b.time - f.at < 1.5);
   updateRuns(a);
   const b = a.b;
@@ -1125,6 +1138,6 @@ export function spawnHero(a: ArenaState, h: HeroSt): void {
 export const atFountain = (a: ArenaState, h: HeroSt): boolean => { const u = bodyOf(a, h); return !!u && d2(u.pos, CORE_POS[h.side]) < FOUNTAIN_R ** 2; };
 export const newHero = (id: number, key: HeroKey, side: Side, me: boolean, ai: boolean): HeroSt => ({
   id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, gold: 300, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, sparkUntil: 0, sparkAt: 0, leadAt: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
-  respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99, moltUntil: 0, spareUntil: 0, shade: false, marchUntil: 0, mendUntil: 0, siegeUntil: 0, layerAt: -9, fold: null, slipAt: 0, wire: null, drones: null, airAt: -99, trip: null, dread: newDread(), elem: newElem(), post: newPost(), hatch: newHatch(), relic: newRelic(),
+  respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99, moltUntil: 0, spareUntil: 0, shade: false, marchUntil: 0, mendUntil: 0, siegeUntil: 0, layerAt: -9, fold: null, slipAt: 0, wire: null, drones: null, airAt: -99, trip: null, dread: newDread(), elem: newElem(), post: newPost(), hatch: newHatch(), tide: newTide(), relic: newRelic(),
   hurtBy: new Map(), lastHurt: -99, lastHit: -99, rushUntil: 0, brain: { mode: 'lane', think: 0, strafe: 1, dodge: 0, castAt: 0, shop: false, hunt: null, road: MAP.roads.length > 2 ? id % 3 : id % 3 % 2, roadAt: 0 },
 });

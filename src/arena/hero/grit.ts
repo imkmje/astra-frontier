@@ -146,10 +146,10 @@ const wrap = once(() => dye([-0.28, 0].map((z): [number, THREE.BufferGeometry] =
 /* ───────────── 동작 ───────────── */
 type Bend = ReturnType<NonNullable<Act['bend']>>;
 /** 집게의 길: [때, 오른손 자리, 머리 쪽, 물리는 쪽, 왼손, 오른손, 왼손이 밀린 거리] */
-type Key = [t: number, p: P3, d: P3, u: P3, l?: number, r?: number, slide?: number];
+export type Key = [t: number, p: P3, d: P3, u: P3, l?: number, r?: number, slide?: number];
 const at3 = (K: Key[], i: number, c: 1 | 2 | 3): P3 => { const q = K[Math.min(K.length - 1, Math.max(0, i))][c]; return c === 1 ? q : V(q).normalize().toArray() as P3; };
 /** 열쇠 자세를 부드럽게 잇는다 (에르미트). in·out 은 몸에 밴 자세에서 넘어오고 돌아가는 시간 */
-function path(t: number, G: Pose, K: Key[], a: number, b: number, c: number): void {
+export function path(t: number, G: Pose, K: Key[], a: number, b: number, c: number): void {
   const w = hump(0, a, b, c, t); if (w <= 0) return; let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++; const T0 = K[i][0], T1 = K[i + 1][0], h = T1 - T0, x = Math.min(1, Math.max(0, (t - T0) / h)), x2 = x * x, x3 = x2 * x, h00 = 2 * x3 - 3 * x2 + 1, h10 = x3 - 2 * x2 + x, h01 = 1 - h00, h11 = x3 - x2;
   const go = (k: 1 | 2 | 3): P3 => { const p0 = at3(K, i, k), p1 = at3(K, i + 1, k), pp = at3(K, i - 1, k), pn = at3(K, i + 2, k), t0 = K[Math.max(0, i - 1)][0], t3 = K[Math.min(K.length - 1, i + 2)][0]; return [0, 1, 2].map((j) => { const m0 = i > 0 ? (p1[j] - pp[j]) / (T1 - t0) : 0, m1 = i + 2 < K.length ? (pn[j] - p0[j]) / (t3 - T0) : 0; return h00 * p0[j] + h10 * h * m0 + h01 * p1[j] + h11 * h * m1; }) as P3; }, s = x2 * (3 - 2 * x), v = (j: 4 | 5 | 6, d: number) => mix(K[i][j] ?? d, K[i + 1][j] ?? d, s);
   G.to(go(1), go(2), w, go(3), v(4, 1), v(5, 1), v(6, 0));

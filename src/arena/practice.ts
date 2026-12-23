@@ -5,6 +5,7 @@ import { clearHatch, rinse } from './hatch';
 import { cleanse } from './elements';
 import { clearOutpost } from './outpost';
 import { clearRelic, unblight } from './relic';
+import { clearTide } from './tide';
 import { MAX_LEVEL } from './heroes';
 import { CORE_POS } from './map';
 import { bodyOf, give, heroOf, xpNeed, type ArenaState, type HeroSt } from './rules';
@@ -32,7 +33,7 @@ export const isDummy = (a: ArenaState, h: HeroSt): boolean => !!a.drill && !a.dr
 export const drillRate = (d: Drill): { sum: number; rate: number } => ({ sum: Math.round(d.sum), rate: Math.round(d.sum / Math.max(1, d.last - d.from)) });
 
 /** 공포·냉기·화상 따위를 모두 씻고, 그 영웅이 세워 둔 방벽과 포탑도 거둔다 */
-const calm = (a: ArenaState, u: UnitState): void => { soothe(a, u); cleanse(a, u); const h = heroOf(a, u); rinse(a, u); unblight(a, u); if (h) { clearOutpost(a, h); clearHatch(a, h); clearRelic(a, h); } };
+const calm = (a: ArenaState, u: UnitState): void => { soothe(a, u); cleanse(a, u); const h = heroOf(a, u); rinse(a, u); unblight(a, u); if (h) { clearOutpost(a, h); clearHatch(a, h); clearRelic(a, h); clearTide(a, h); } };
 const put = (u: UnitState, p: Vec2) => { u.pos.x = p.x; u.pos.y = p.y; u.vel.x = u.vel.y = 0; };
 const spotOf = (a: ArenaState, h: HeroSt): Vec2 => DUMMY_AT[a.heroes.filter((x) => x.side === 'enemy').indexOf(h)];
 

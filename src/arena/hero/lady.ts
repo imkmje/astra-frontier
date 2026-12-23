@@ -20,13 +20,17 @@ export const bell = (c: number, w: number, t: number): number => Math.exp(-(((t 
 export const itemsOf = (f: Forge) => (f as unknown as { items: Array<{ geo: THREE.BufferGeometry; mat: Mat }> }).items;
 
 /* ───────────── 얼굴 ───────────── */
-/** 자리를 고치는 손: p 는 얼굴 자료의 점(오른쪽 절반), g 는 종 모양 봉우리, fr 는 얼굴 앞쪽일수록 1, lip 은 입술일수록 1 */
-type Carver = (p: { x: number; y: number; z: number }, g: (cx: number, cy: number, u: number, v: number) => number, fr: number, lip: number) => void;
+/** 자리를 고치는 손: p 는 얼굴 자료의 점(오른쪽 절반), g 는 종 모양 봉우리, fr 는 얼굴 앞쪽일수록 1, lip 은 입술일수록 1, low 는 입술 사이 줄보다 아래면 1 */
+type Carver = (p: { x: number; y: number; z: number }, g: (cx: number, cy: number, u: number, v: number) => number, fr: number, lip: number, low?: number) => void;
 export function carve(fn: Carver, base = GRIDA_FACE): typeof GRIDA_FACE {
   const bin = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0)), b = bin(base.pos), L = bin(base.lip), P = new Int16Array(b.buffer), st = base.step, p = { x: 0, y: 0, z: 0 };
+  // 입술 사이에서는 위아래 점의 높이가 겹친다. 그물을 따라 윗입술과 아랫입술 가운데 어느 쪽에 더 가까운지로 가른다
+  const Q = new Uint16Array(bin(base.quad).buffer), step = new Int16Array(P.length / 3).fill(-1), low = new Uint8Array(P.length / 3), near = new Map<number, number[]>(); for (let i = 0; i < Q.length; i += 4) for (let e = 0; e < 4; e++) { const u = Q[i + e], v = Q[i + (e + 1) % 4]; (near.get(u) ?? near.set(u, []).get(u)!).push(v); (near.get(v) ?? near.set(v, []).get(v)!).push(u); }
+  let line: number[] = []; for (let i = 0; i < step.length; i++) { const y = P[i * 3 + 1] * st, z = P[i * 3 + 2] * st; if (z < 0.012) continue; if (y > -0.0592 || y < -0.0628) { step[i] = 0; low[i] = y < -0.061 ? 1 : 0; line.push(i); } }
+  while (line.length) { const next: number[] = []; for (const i of line) for (const j of near.get(i) ?? []) if (step[j] < 0) { step[j] = step[i] + 1; low[j] = low[i]; next.push(j); } line = next; }
   for (let i = 0; i < P.length; i += 3) {
     const x = p.x = P[i] * st, y = p.y = P[i + 1] * st; p.z = P[i + 2] * st; const mid = Math.abs(P[i]) < 2;
-    fn(p, (cx, cy, u, v) => Math.exp(-(((x - cx) / u) ** 2) - (((y - cy) / v) ** 2)), ramp(-0.05, 0, p.z), L[i / 3] / 255);
+    fn(p, (cx, cy, u, v) => Math.exp(-(((x - cx) / u) ** 2) - (((y - cy) / v) ** 2)), ramp(-0.05, 0, p.z), L[i / 3] / 255, low[i / 3]);
     P[i] = mid ? P[i] : Math.round(p.x / st); P[i + 1] = Math.round(p.y / st); P[i + 2] = Math.round(p.z / st);
   }
   let out = ''; for (let i = 0; i < b.length; i += 4096) out += String.fromCharCode(...b.subarray(i, i + 4096)); return { ...base, pos: btoa(out) };
@@ -41,6 +45,13 @@ export const womanly = (k = 1): Carver => (p, g, fr, lip) => {
 };
 /** 입꼬리를 부드럽게 올린다. 자료의 입꼬리는 입술 가운데보다 낮아 그대로 두면 뚱해 보인다. 둘레 살을 넓게 함께 옮겨 주름이 지지 않는다 */
 export const smile = (k: number): Carver => (p, _g, fr) => { const w = fr * k * ramp(0.006, 0.021, p.x) * (1 - ramp(0.023, 0.05, p.x)) * bell(-0.0635, 0.016, p.y); p.y += 0.0052 * w; p.x += 0.0016 * w; p.z -= 0.0006 * w; };
+/** 나이를 덜어 낸다: 꺼진 눈두덩과 볼을 채우고, 코를 짧고 작게, 눈을 크게, 뒤로 물러난 턱끝을 앞으로. 넓은 봉우리만 써서 주름이 지지 않는다 */
+export const younger = (k: number): Carver => (p, g, fr) => {
+  p.z += fr * k * (0.0034 * g(0.031, 0.0125, 0.016, 0.0065) - 0.0016 * g(0.02, 0.022, 0.026, 0.007) + 0.0034 * g(0.046, -0.046, 0.02, 0.02) + 0.0022 * g(0.028, -0.014, 0.016, 0.007) + 0.003 * g(0.028, -0.052, 0.011, 0.015) + 0.0014 * g(0.0145, -0.014, 0.008, 0.009) + 0.0036 * g(0.033, -0.076, 0.016, 0.014) + 0.0034 * g(0, -0.09, 0.02, 0.012) - 0.0012 * g(0, -0.03, 0.013, 0.012));
+  p.y += fr * k * (0.0026 * g(0, -0.034, 0.02, 0.013) + 0.0013 * g(0.0288, 0.0042, 0.014, 0.0042) - 0.0004 * g(0.0288, -0.006, 0.013, 0.004)); p.x *= 1 + k * (0.05 * g(0.05, -0.052, 0.03, 0.022) - 0.06 * g(0, -0.033, 0.018, 0.012) * fr);
+};
+/** 다문 입을 연다: 아랫입술과 그 아래 살을 내린다. 다른 손질보다 먼저 부른다 */
+export const parted = (k: number, half = 0.021): Carver => (p, _g, fr, _lip, low) => { const u = Math.abs(p.x) / half; if (u > 1 || p.z < 0.012) return; const w = k * (1 - u * u) ** 0.8 * fr; p.y += low ? -w * mix(0.82, 0.12, ramp(-0.07, -0.095, p.y)) : w * 0.18 * ramp(-0.05, -0.058, p.y); };
 export interface Lady extends FaceLook { brow: Mat }
 /** 얼굴을 세우고 눈썹을 가늘고 높게 옮긴다. 머리카락은 빼고 맨머리로 둔다. 돌려주는 것은 살갗 조각 */
 export function headOf(f: Forge, D: typeof GRIDA_FACE, L: Lady, at: P3, k: number, o: { arch?: number; thin?: number; rise?: number; /** 눈썹 안쪽 끝을 들어 인상을 푸는 높이 */ calm?: number } = {}): THREE.BufferGeometry {
@@ -93,10 +104,14 @@ export function crease(q: THREE.BufferGeometry, at: P3, k: number, list: Crease[
   names.forEach((n, j) => q.setAttribute(n, new THREE.BufferAttribute(new (A[j].array.constructor as Float32ArrayConstructor)(out[j]), size[j], A[j].normalized)));
   const P = q.attributes.position, N = q.attributes.normal, C = q.attributes.color, v = new THREE.Vector3(), e = 2e-4; for (let i = 0; i < P.count; i++) { if (P.getZ(i) - at[2] < -0.05 * k) continue; const x = P.getX(i) / k, y = (P.getY(i) - at[1]) / k, h = deep(x, y), gx = (deep(x + e, y) - deep(x - e, y)) / (2 * e), gy = (deep(x, y + e) - deep(x, y - e)) / (2 * e); if (!h && !gx && !gy) continue; v.fromBufferAttribute(N, i); v.x += gx; v.y += gy; v.normalize(); N.setXYZ(i, v.x, v.y, v.z); const c = 1 - dark * Math.min(1, h / 0.0009); C.setXYZ(i, C.getX(i) * (c * 0.7 + 0.3), C.getY(i) * c, C.getZ(i) * c); }
 }
+/** 눈썹 밑그림: 살갗에 눕힌 가는 띠. 털 사이로 맨살이 비쳐 엉성해 보이지 않게 한다 */
+export function browBase(f: Forge, hug: (p: P3, lift: number) => P3, at: (x: number, y: number, z: number) => P3, mat: Mat, y: (u: number) => number, w: number, x0 = 0.012, x1 = 0.05): void {
+  for (const s of [1, -1]) { const N = 22, pos: number[] = [], ix: number[] = []; for (let i = 0; i <= N; i++) { const u = i / N, h = w * ramp(-0.12, 0.16, u) * mix(1, 0.12, ramp(0.5, 1, u)); for (const e of [-1, 0, 1]) pos.push(...hug(at(s * mix(x0, x1, u), y(u) + e * h, 0.032 - 0.02 * u), e ? 0.0004 : 0.0011)); if (i < N) for (const j of [0, 1]) { const a = i * 3 + j; ix.push(...(s > 0 ? [a, a + 3, a + 1, a + 1, a + 3, a + 4] : [a, a + 1, a + 3, a + 1, a + 4, a + 3])); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix); g.computeVertexNormals(); f.part(g, mat, 'Head'); }
+}
 /** 살갗에 눕는 눈썹 털. y 는 눈썹 가운데 줄의 높이(안쪽 0 → 바깥 1), thick 은 위아래 너비의 반 */
-export function browsOf(f: Forge, hug: (p: P3, lift: number) => P3, at: (x: number, y: number, z: number) => P3, mats: Mat[], o: { n?: number; x0?: number; x1?: number; y: (u: number) => number; thick?: number; len?: number; r?: number; wild?: number }): void {
+export function browsOf(f: Forge, hug: (p: P3, lift: number) => P3, at: (x: number, y: number, z: number) => P3, mats: Mat[], o: { n?: number; x0?: number; x1?: number; y: (u: number) => number; thick?: number; len?: number; r?: number; wild?: number; /** 안쪽 털이 위로 서는 정도 */ fan?: number }): void {
   const n = o.n ?? 64, x0 = o.x0 ?? 0.011, x1 = o.x1 ?? 0.049, L = o.len ?? 0.0088, r = o.r ?? 0.00085;
-  for (const s of [1, -1]) for (let i = 0; i < n; i++) { const u = (i + rnd(i + 3)) / n, v = (rnd(i * 3 + (s > 0 ? 7 : 40)) * 2 - 1) * (o.thick ?? 0.0028) * (0.55 + 0.75 * ramp(0, 0.22, u)) * ramp(1.08, 0.62, u), x = mix(x0, x1 - L * 0.7, u), y = o.y(u) + v, w = (o.wild ?? 1) * (rnd(i + 90) - 0.5), up = mix(1.15, -0.1, ramp(0, 0.4, u)) - v * 120 * ramp(0.1, 0.5, u) + w * 0.5, l = L * (0.7 + 0.5 * rnd(i + 50)), dx = l / Math.hypot(1, up), dy = dx * up, z = 0.032 - 0.02 * u, q = (a: number, h: number) => hug(at(s * (x + dx * a), y + dy * a + (o.y(Math.min(1, u + a * l / (x1 - x0))) - o.y(u)) * 0.8, z), h);
+  for (const s of [1, -1]) for (let i = 0; i < n; i++) { const u = (i + rnd(i + 3)) / n, v = (rnd(i * 3 + (s > 0 ? 7 : 40)) * 2 - 1) * (o.thick ?? 0.0028) * (0.55 + 0.75 * ramp(0, 0.22, u)) * ramp(1.08, 0.62, u), x = mix(x0, x1 - L * 0.7, u), y = o.y(u) + v, w = (o.wild ?? 1) * (rnd(i + 90) - 0.5), up = mix(1.15 * (o.fan ?? 1), -0.1, ramp(0, 0.4, u)) - v * 120 * ramp(0.1, 0.5, u) + w * 0.5, l = L * (0.7 + 0.5 * rnd(i + 50)), dx = l / Math.hypot(1, up), dy = dx * up, z = 0.032 - 0.02 * u, q = (a: number, h: number) => hug(at(s * (x + dx * a), y + dy * a + (o.y(Math.min(1, u + a * l / (x1 - x0))) - o.y(u)) * 0.8, z), h);
     f.part(tiny24((b) => sweep([q(0, 0.0001), q(0.5, 0.0009 + 0.0005 * rnd(i + 20)), q(1, 0.0005)].map(b), [[r * 0.8 * 24, r * 0.6 * 24], [r * 24, r * 0.8 * 24], [r * 0.25 * 24, r * 0.25 * 24]], { seg: 3, sec: [[1, 0], [0, 1], [-1, 0], [0, -1]] })), mats[i % mats.length], 'Head'); }
 }
 const tiny24 = (make: (b: (p: P3) => P3) => THREE.BufferGeometry): THREE.BufferGeometry => make((p) => [p[0] * 24, p[1] * 24, p[2] * 24]).scale(1 / 24, 1 / 24, 1 / 24);
