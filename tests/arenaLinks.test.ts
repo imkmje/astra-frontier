@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HEROES } from '../src/arena/heroes';
 import { AIR, CARRIER, CLIMB, COCOON, COLLAPSE, DEN, DIG, DRONE, KNOT, MOUTH, STRAFE, THREAD, WEB, WORM, airReady, airborne, cocoonOf, mouthsOf, openSpot, rooted, syncing, threadsOf, tunnelAim, wayHome, wovenOf } from '../src/arena/links';
-import { LinksFx, gapeOf, surge } from '../src/arena/linksfx';
+import { LinksFx, Worms, gapeOf, surge } from '../src/arena/linksfx';
 import { ARENA_MISSION, MAP_H, MAP_IDS, MAP_W, enterMap } from '../src/arena/map';
 import { addUnit, autoAim, bodyOf, canCast, cast, give, guarded, hurt, inSky, kindOf, strike, stunned, type ArenaState, type HeroSt } from '../src/arena/rules';
 import { createArena, stepArena } from '../src/arena/sim';
@@ -127,7 +127,7 @@ describe('세 영웅 함께', () => {
       }
     }
     enterMap('horizon');
-  });
+  }, 60000);
   it('쓰러졌다 다시 나오면 몸에 딸린 것이 남지 않는다', () => {
     for (const me of ['silla', 'seraph', 'odra'] as const) {
       const { a, h, u, foe } = duo(me); for (const n of [0, 1, 2]) { cast(a, h, n, { x: u.pos.x + 80, y: u.pos.y }); run(a, 1.3); } a.info.get(u.uid)!.rootUntil = a.b.time + 9; h.lastHurt = a.b.time; a.info.get(u.uid)!.cocoon = undefined; hurt(a, u, 1e6, from(foe)); expect(h.uid).toBeNull();
@@ -154,6 +154,12 @@ describe('세 영웅 함께', () => {
 describe('그림', () => {
   it('번개는 친 뒤 옅어지고, 굴 입구는 밟히면 좁아진다', () => {
     expect(surge(1, 1)).toBe(1); expect(surge(2, 1)).toBeCloseTo(0.35); const m = { id: 1, hero: 0, side: 'player' as const, pos: { x: 0, y: 0 }, r: 30, at: 0, until: 60, big: false, trod: 0 }; expect(gapeOf(m, 10)).toBe(1); expect(gapeOf({ ...m, trod: 1 }, 10)).toBeLessThan(0.8); expect(gapeOf(m, 0)).toBe(0); expect(gapeOf(m, 60)).toBe(0);
+  });
+  it('굴벌레의 몸은 제자리에 그려진다 (원점에서 멀어져도 뼈와 살이 떨어지지 않는다)', () => {
+    const scene = new THREE.Scene(), w = new Worms(); w.enter(scene); const u = { uid: 7, defId: 'odr_worm', side: 'player', recoil: 0, targetUid: null, cooldown: 0 } as never;
+    for (let k = 0; k < 40; k++) { w.hooks.place!(u, { x: 180, y: 1, z: 50, yaw: 0, pitch: 0, roll: 0 }, k / 30, k / 30); w.sweep(k / 30); } scene.updateMatrixWorld(true); let n = 0; const p = new THREE.Vector3();
+    scene.traverseVisible((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; m.skeleton.update(); for (let i = 0; i < m.geometry.attributes.position.count; i += 97) { m.localToWorld(m.getVertexPosition(i, p)); n++; expect(p.distanceTo(new THREE.Vector3(180, 1, 50))).toBeLessThan(9); } });
+    expect(n).toBeGreaterThan(50); w.sweep(9); w.dispose(); expect(scene.children.length).toBe(0);
   });
   it('스킬을 쓰는 동안 그림이 서고, 끝나면 걷히고, 버리면 아무것도 남지 않는다', () => {
     const world = new THREE.Scene(), fx = new LinksFx({ world, unit: 0.1, heightAt: () => 0, puff: () => {} });

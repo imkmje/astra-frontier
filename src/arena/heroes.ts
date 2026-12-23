@@ -382,12 +382,12 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   seraph: {
     key: 'seraph', unitId: 'srp_hero', born: { style: 'bullet', speed: 760, trail: 10 }, name: '세라프', role: '공중 강습 사령관', cls: 'hunter', color: '#ffd166',
     blurb: '비행 날개로 땅을 스치며 드론과 함께 덮칩니다. 가볍고 빠르지만 맞으면 약합니다. 「제공권」: 4초 동안 맞지 않으면 12% 빨라지고, 다음 평타의 피해가 40% 늘어납니다. 센 평타는 쓰고 나서 4초 뒤에 다시 찹니다.',
-    melee: false, hp: 930, hpUp: 97, atk: 68, atkUp: 6.6, armor: 23, armorUp: 3, speed: 130, range: 190, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 980, hpUp: 103, atk: 70, atkUp: 6.8, armor: 26, armorUp: 3.3, speed: 130, range: 190, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'strafe', icon: 'srp_strafingRun', name: '기총 소사', desc: '잠시 뒤 전투기 한 대가 고른 방향으로 스쳐 지나가며 긴 줄에 기총을 퍼붓습니다.', aim: 'dir', range: 460, size: 75, cd: 8, dmg: 110 },
-      { id: 'drones', use: 'buff', icon: 'srp_droneSwarm', name: '드론 편대 사출', desc: '말벌 드론 셋이 6초 동안 곁을 돌며 0.5초마다 한 발씩 가까운 적을 쏩니다. 적 영웅을 먼저 노립니다.', aim: 'self', range: 240, size: 240, cd: 13, dmg: 16, hits: 12 },
+      { id: 'strafe', icon: 'srp_strafingRun', name: '기총 소사', desc: '잠시 뒤 전투기 한 대가 고른 방향으로 스쳐 지나가며 긴 줄에 기총을 퍼붓습니다.', aim: 'dir', range: 460, size: 75, cd: 8, dmg: 118 },
+      { id: 'drones', use: 'buff', icon: 'srp_droneSwarm', name: '드론 편대 사출', desc: '말벌 드론 셋이 6초 동안 곁을 돌며 0.5초마다 한 발씩 가까운 적을 쏩니다. 적 영웅을 먼저 노립니다.', aim: 'self', range: 240, size: 240, cd: 13, dmg: 19, hits: 12 },
       { id: 'climb', use: 'dash', icon: 'srp_airSuperiority', name: '급상승', desc: '날아올라 고른 자리에 내리며 둘레의 적을 다치게 합니다. 바위 언덕을 넘고, 떠 있는 동안 맞지 않습니다. 내린 뒤 3초 동안 공격 속도가 30% 빨라집니다.', aim: 'point', range: 320, size: 70, cd: 14, dmg: 60 },
-      { id: 'carrier', use: 'mass', icon: 'ult_seraph', name: '하늘정원 출격', desc: '공중 모함 「하늘정원」이 고른 방향으로 전장을 가로지르며 4초 동안 폭탄을 일곱 번 떨어뜨립니다. 폭격은 앞으로 나아가므로 한자리에 선 적은 두세 번 맞습니다.', aim: 'dir', range: 720, size: 260, cd: 78, dmg: 100, hits: 3 },
+      { id: 'carrier', use: 'mass', icon: 'ult_seraph', name: '하늘정원 출격', desc: '공중 모함 「하늘정원」이 고른 방향으로 전장을 가로지르며 4초 동안 폭탄을 일곱 번 떨어뜨립니다. 폭격은 앞으로 나아가므로 한자리에 선 적은 두세 번 맞습니다.', aim: 'dir', range: 720, size: 260, cd: 78, dmg: 110, hits: 3 },
     ],
   },
   odra: {

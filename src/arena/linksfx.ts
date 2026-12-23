@@ -17,7 +17,7 @@ const TAU = Math.PI * 2, C01 = (x: number) => Math.min(1, Math.max(0, x)), S = (
 const rnd = (i: number) => { const v = Math.sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
 const PEARL = 0xffe2a0, BOLT = 0xcfe6ff, FOE = 0xff8a66;
 /** 실이 떠 있는 높이 · 비행기와 모함이 나는 높이 (입체 단위) */
-const HIGH = 2.3, WORM_K = 0.8, DRONE_K = 0.95, PLANE_Y = 7.5, SHIP_Y = 15;
+const HIGH = 2.3, WORM_K = 1.1, DRONE_K = 1.5, PLANE_Y = 7.5, SHIP_Y = 15;
 
 /** 번개의 밝기 0~1: 번개가 친 바로 뒤에 가장 밝다 */
 export const surge = (now: number, at: number): number => 0.35 + 0.65 * C01(1 - (now - at) / 0.32);
