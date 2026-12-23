@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { SKILL_SOUND } from '../src/arena/audio';
+import { CLASS_RULE } from '../src/arena/classes';
 import { HEROES, HERO_KEYS } from '../src/arena/heroes';
 import { CITADEL_AT, GLACIER_AT, SANCTUM_AT, THAW_AT } from '../src/arena/hero/linnea';
 import { DROP_AT, FIELD_AT, FLIP_AT, GATHER_AT, HEAVE_AT, PULL_AT } from '../src/arena/hero/magna';
@@ -50,7 +51,7 @@ describe('몸짓과 규칙의 때', () => {
 describe('린네아', () => {
   it('서리 숨결: 가까운 우리 영웅이 되찾고 6% 덜 다친다', () => {
     const { a, h, u, mates, s, foe } = duo('linnea'); const [m, o] = mates; void h; void u; for (const t of [m, o]) t.hp = t.stats.maxHp * 0.5; const far = hurt(a, m, 50, from(foe)); m.pos = { x: s.x - 150, y: s.y }; expect(hurt(a, m, 50, from(foe)) / far).toBeCloseTo(1 - BREATH.taken, 4);
-    const x = m.hp; run(a, 1); expect((m.hp - x) / m.stats.maxHp).toBeGreaterThan(BREATH.heal * 0.8); m.hp = m.stats.maxHp * 0.5; const y = m.hp; run(a, 1); expect((m.hp - y) / m.stats.maxHp).toBeLessThan(BREATH.heal * 3);
+    const gain = () => { m.hp = m.stats.maxHp * 0.5; const y = m.hp; for (const o of a.heroes) o.movedAt = a.b.time; run(a, 1); return (m.hp - y) / m.stats.maxHp; }; run(a, 9); const by = gain(); m.pos = { x: s.x - 900, y: s.y }; expect(by - gain()).toBeCloseTo(BREATH.heal + CLASS_RULE.support.heal, 4);
   });
   it('해빙의 숨결: 고치고 느려짐을 풀며, 묶임은 풀지 않는다', () => {
     const { a, h, u, v, mates, s, big } = duo('linnea'), m = mates[0]; big(v); m.pos = { x: s.x + 40, y: s.y }; m.hp = m.stats.maxHp * 0.4; slow(a, m, 0.4, 5); stun(a, m, 2); const full = m.stats.maxHp; void u; cast(a, h, 0, m.pos); run(a, THAW.late - 0.06); expect(v.hp).toBe(9e5); const hp = m.hp; run(a, 0.12); near((m.hp - hp) / full, THAW.heal, 0.01 + THAW.heal * 0.2); expect(a.b.time < m.slowUntil && m.slowFactor > 0 && m.slowFactor < 1).toBe(false); expect(stunned(a, m)).toBe(true); expect(v.hp).toBeLessThan(9e5); const e = v.hp; run(a, 1); expect(v.hp).toBe(e);
