@@ -76,7 +76,7 @@ const commander: CommanderDef = {
     {
       id: 'ru_pruner',
       name: '가지치기병',
-      description: '키는 작지만 다부진 정원지기. 몸만 한 낫으로 앞의 적을 벱니다. 식물 곁(200)에서는 손에 익은 일이라 공격 속도가 15% 빨라집니다.',
+      description: '키는 작지만 다부진 정원지기. 몸만 한 낫으로 앞의 적을 벱니다. 식물 곁(200)에서는 손에 익은 일이라 공격 속도가 18% 빨라집니다.',
       side: 'player',
       tags: ['infantry', 'light', 'bio'],
       cost: { alloy: 75, ether: 0 },
@@ -221,7 +221,7 @@ const commander: CommanderDef = {
     ] },
     { level: 8, perks: [
       { type: 'skillTweak', skillId: 'ru_transplant', cooldownMul: 0.8, label: '옮겨 심기 재사용 -20%' },
-      { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.07, filter: { unitIds: ['ru_pruner'] } }, label: '가지치기병 공격 속도 +7%' },
+      { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.07, filter: { unitIds: ['ru_pruner'] } }, label: '가지치기병 공격 속도 +8%' },
     ] },
     { level: 9, perks: [
       { type: 'modifier', modifier: { stat: 'skillCooldown', op: 'mul', value: -0.1 }, label: '모든 스킬 재사용 -10%' },

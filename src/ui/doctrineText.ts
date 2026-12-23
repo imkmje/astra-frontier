@@ -166,5 +166,5 @@ export const doctrineText = (s: BattleState): DoctrineText | undefined => DOCTRI
 /** 정보 창에 덧붙일 말: 지금 끼운 교리가 장치·병력을 어떻게 바꾸는지 (교리 설명 그대로). 기본 패시브면 null */
 export function doctrineNote(s: BattleState): string | null {
   const d = commanderById.get(s.loadout.mainCommanderId)?.doctrines?.find((x) => x.id === s.loadout.doctrineId);
-  return d ? `지금 교리 「${d.name.replace(/ 교리$/, '')}」: ${d.description.replace(/^[^:]*대신: /, '')}` : null;
+  return d ? `지금 교리 「${d.name.replace(/ 교리$/, '')}」: ${d.description.replace(/^[^:]*(대신|그대로): /, '')}` : null;
 }

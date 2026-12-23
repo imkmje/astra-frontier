@@ -4,9 +4,9 @@
  * 셋 다 위상 돌진(mechanics.phaseDash)과 이온의 칼이 하는 일을 바꾼다.
  * - 호위 검 (ion_docSwarm): 충전이 차 있고 이온 곁(돌진 거리 안)의 내 병력이 크게 다친 채(GUARD_BELOW) 적에게 붙들려 있으면,
  *   이온이 저절로 그 곁으로 건너가 둘레(GUARD_RADIUS)의 적을 베고 묶는다. 내려선 곳 둘레(GUARD_SHELTER)의 내 병력은
- *   GUARD_SEC 초 받는 피해 -GUARD_CUT. 봇은 직접 돌진하지 않는다. 충전은 GUARD_RECHARGE 배.
+ *   GUARD_SEC 초 받는 피해 -GUARD_CUT, 공격 속도 +GUARD_HASTE. 봇은 직접 돌진하지 않는다. 충전은 GUARD_RECHARGE 배.
  * - 잇단 베기 (ion_docEdge): 돌진으로 지나온 길에서 적이 하나라도 쓰러지면 충전이 곧바로 다시 찬다(연달아 CHAIN_MAX 번까지).
- *   대신 돌진 뒤 받는 피해 감소가 없고, 돌진 피해가 CHAIN_DAMAGE 배.
+ *   대신 돌진 뒤 받는 피해 감소가 없다. (돌진 피해 CHAIN_DAMAGE 배)
  * - 베어 낸 조각 (ion_docLattice): 이온이 적을 CUT_EVERY 번 쓰러뜨릴 때마다 칼날 조각 하나가 떨어져 나와 CUT_LIFE 초 싸운다
  *   (동시에 CUT_MAX 기까지, 병력 상한에 들지 않음). 굴절 바늘·결 수호체는 에테르 값의 ION_ETHER_SWAP 을 자재로 대신 낸다.
  *   대신 칼날 조각을 공장에서 뽑을 수 없다.
@@ -15,7 +15,7 @@ import { unitById } from '../data/registry';
 import { keyedBuff } from './fear';
 import { emit, sound } from './fx';
 import { spawnUnit } from './spawn';
-import type { BattleState, MechanicOwner, UnitState } from './types';
+import type { BattleState, MechanicOwner, UnitState, Vec2 } from './types';
 
 export const DOC_GUARD = 'ion_docSwarm';
 export const DOC_CHAIN = 'ion_docEdge';
@@ -38,12 +38,14 @@ const isBoss = (u: UnitState) => !!unitById.get(u.defId)?.tags.includes('boss');
 const isStructure = (u: UnitState) => !!unitById.get(u.defId)?.tags.includes('structure');
 
 /* ── 호위 검 ── */
-export const GUARD_BELOW = 0.55;
+export const GUARD_BELOW = 0.7;
 export const GUARD_FOE = 150;
 export const GUARD_RADIUS = 130;
 export const GUARD_SHELTER = 160;
 export const GUARD_SEC = 4;
 export const GUARD_CUT = 0.4;
+/** 지켜 준 병력은 같은 동안 공격 속도도 오른다 (부하가 없는 보스전에서도 할 일이 있게) */
+export const GUARD_HASTE = 0.25;
 export const GUARD_RECHARGE = 1;
 
 /** 지켜 줄 병력: 돌진 거리 안, 체력 GUARD_BELOW 아래, 곁(GUARD_FOE)에 적. 곁의 적이 가장 많은 것 */
@@ -74,7 +76,7 @@ export function guardStrike(s: BattleState, h: UnitState, damage: number, stun: 
   for (const u of s.units) {
     if (u.controller !== h.controller || u.hp <= 0 || u.echo || isStructure(u)) continue;
     if ((u.pos.x - h.pos.x) ** 2 + (u.pos.y - h.pos.y) ** 2 > GUARD_SHELTER * GUARD_SHELTER) continue;
-    keyedBuff(s, u, 'ionShelter', GUARD_SEC, [{ stat: 'damageTaken', op: 'mul', value: -GUARD_CUT }]);
+    keyedBuff(s, u, 'ionShelter', GUARD_SEC, [{ stat: 'damageTaken', op: 'mul', value: -GUARD_CUT }, { stat: 'attackCooldown', op: 'mul', value: 1 / (1 + GUARD_HASTE) - 1 }]);
     n++;
   }
   emit(s, 'ring', h.pos, EDGE, { life: 0.5, size: GUARD_RADIUS * 2 });
@@ -85,7 +87,7 @@ export function guardStrike(s: BattleState, h: UnitState, damage: number, stun: 
 
 /* ── 잇단 베기 ── */
 export const CHAIN_MAX = 3;
-export const CHAIN_DAMAGE = 70 / 90;
+export const CHAIN_DAMAGE = 1;
 
 /** 돌진 피해 배율 */
 export const ionDashDamageMul = (s: BattleState, who: MechanicOwner): number => (ionDocOf(s, who) === 'chain' ? CHAIN_DAMAGE : 1);
@@ -111,6 +113,8 @@ export function chargeAfterDash(s: BattleState, st: { ionChain?: number }, who: 
 export const CUT_EVERY = 1;
 export const CUT_LIFE = 40;
 export const CUT_MAX = 10;
+/** 쓰러뜨리지 못해도 이만큼(초)마다 조각 하나 */
+export const CUT_AUTO = 8;
 export const SHARD = 'ion_shard';
 
 /** 전투를 열 때: 칼날 조각을 생산 목록에서 뺀다 */
@@ -139,10 +143,21 @@ export function ionCutKill(s: BattleState, victim: UnitState): void {
   if (!h) return;
   s.ionCuts = (s.ionCuts ?? 0) + 1;
   if (s.ionCuts % CUT_EVERY) return;
+  dropShard(s, h, victim.pos);
+}
+
+/** 매 틱: 쓰러뜨리지 못해도 CUT_AUTO 초마다 조각 하나가 떨어져 나온다 (전투 초반·보스전) */
+export function updateIonDoc(s: BattleState, dt: number): void {
+  if (ionDoctrine(s) !== 'cut' || Math.floor(s.time / CUT_AUTO) === Math.floor((s.time - dt) / CUT_AUTO)) return;
+  const h = s.units.find((u) => u.uid === s.heroes?.player?.uid && u.hp > 0);
+  if (h) dropShard(s, h, { x: h.pos.x + Math.cos(h.facing) * 60, y: h.pos.y + Math.sin(h.facing) * 60 });
+}
+
+function dropShard(s: BattleState, h: UnitState, toward: Vec2): void {
   if (s.units.filter((u) => u.ionCut && u.hp > 0).length >= CUT_MAX) return;
-  const a = Math.atan2(victim.pos.y - h.pos.y, victim.pos.x - h.pos.x) + Math.PI * 0.6 * (s.ionCuts % 2 ? 1 : -1);
+  const a = Math.atan2(toward.y - h.pos.y, toward.x - h.pos.x) + Math.PI * 0.6 * ((s.docTally?.cut ?? 0) % 2 ? -1 : 1);
   const at = { x: h.pos.x + Math.cos(a) * (h.radius + 14), y: h.pos.y + Math.sin(a) * (h.radius + 14) };
-  const c = spawnUnit(s, SHARD, 'player', 'player', at, { type: 'attackMove', pos: { ...victim.pos } });
+  const c = spawnUnit(s, SHARD, 'player', 'player', at, { type: 'attackMove', pos: { ...toward } });
   if (!c) return;
   c.ionCut = true;
   c.expireAt = s.time + CUT_LIFE;

@@ -16,8 +16,11 @@ class BloomOnly extends UnrealBloomPass {
     super(new THREE.Vector2(256, 256), 0.42, 0.55, 0.92);
     // 5.43 안전장치: 계산 불능 점 하나가 빛 번짐을 타고 온 화면으로 퍼지지 않게 밝은 곳을 고르기 전에 지운다
     const hp = this.materialHighPassFilter;
-    hp.fragmentShader = hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', 'vec4 texel = texture2D( tDiffuse, vUv ); if (!(dot(texel.rgb, vec3(1.0)) < 1e4)) texel = vec4(0.0);');
+    hp.fragmentShader = hp.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );', 'vec4 texel = texture2D( tDiffuse, vUv ); if (!(dot(texel.rgb, vec3(1.0)) < 1e4)) texel = vec4(0.0); if (cap > 0.0) { float peak = max(texel.r, max(texel.g, texel.b)); texel.rgb *= peak > cap * 0.5 ? cap * (1.0 - 0.5 * exp(1.0 - 2.0 * peak / cap)) / peak : 1.0; }').replace('uniform sampler2D tDiffuse;', 'uniform sampler2D tDiffuse; uniform float cap;');
+    hp.uniforms.cap = { value: 0 };
   }
+  /** 5.89 번질 빛의 상한 (본편). 상한의 절반부터 부드럽게 눌러, 폭발이 겹쳐도 화면 전체가 하얗게 덮이지 않는다 */
+  ease(max: number): void { this.materialHighPassFilter.uniforms.cap.value = max; }
   /** 번질 빛의 밝기에 상한을 둔다 (아레나만 쓴다): 폭발 하나가 화면을 하얗게 덮거나 번짐의 네모난 끝이 드러나지 않는다 */
   cap(max: number, strength: number): void {
     const hp = this.materialHighPassFilter; this.strength = strength;

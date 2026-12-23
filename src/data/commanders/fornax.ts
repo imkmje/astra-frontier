@@ -217,7 +217,7 @@ const commander: CommanderDef = {
     ] },
     { level: 8, perks: [
       { type: 'skillTweak', skillId: 'fx_share', cooldownMul: 0.8, label: '불씨 나누기 재사용 -20%' },
-      { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.07, filter: { unitIds: ['fx_apprentice'] } }, label: '견습 단조병 공격 속도 +7%' },
+      { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.07, filter: { unitIds: ['fx_apprentice'] } }, label: '견습 단조병 공격 속도 +8%' },
     ] },
     { level: 9, perks: [
       { type: 'modifier', modifier: { stat: 'skillCooldown', op: 'mul', value: -0.1 }, label: '모든 스킬 재사용 -10%' },

@@ -54,7 +54,7 @@ describe('오르 교리', () => {
     expect(orrDoctrine(setup('orr_docRewind', 14).s)).toBeNull();
   });
 
-  it('시간 고리: 바로 되감지 않고 10초 고리. 안에서 쓰러질 병력은 5초 전 체력으로 한 번 되돌아간다. 충전이 느리다', () => {
+  it('시간 고리: 바로 되감지 않고 10초 고리. 안에서 쓰러질 병력은 5초 전 체력으로 한 번 되돌아간다. 충전은 그대로', () => {
     const { s, ctx, at } = setup('orr_docStill');
     expect(orrDoctrine(s)).toBe('loop');
     const a = mine(s, 'orr_anchor', at.x, at.y);

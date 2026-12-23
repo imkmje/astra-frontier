@@ -85,7 +85,14 @@ export class FX {
   readonly soil = new THREE.Color(0.5, 0.45, 0.36);
   private tongue(): number { return CELL.tongue + Math.floor(Math.random() * CELL.tongues); }
 
+  /** 5.89 순간 조명의 세기 (밝은 땅에서는 낮춘다) */
+  flashK = 1;
+  /** 5.89 켜져 있는 순간 조명이 많을수록 새 조명을 줄인다: 여럿이 한꺼번에 터져도 땅이 하얗게 타지 않는다 */
+  flashShare = false;
+
   flash(p: THREE.Vector3, k: number, dur = 0.12, color = 0xffa860) {
+    k *= this.flashK;
+    if (this.flashShare) { let on = 0; for (const s of this.lights) if (s.t < s.dur) on += s.l.intensity * Math.exp(-s.l.position.distanceTo(p) / 25); k /= 1 + on / 60; }
     const s = this.lights.reduce((a, b) => (a.t / a.dur > b.t / b.dur || a.dur === 0 ? a : b));
     s.l.position.copy(p); s.l.color.setHex(color); s.t = 0; s.dur = dur; s.k = k;
   }

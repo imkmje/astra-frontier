@@ -5,7 +5,7 @@ import { spawnUnit } from '../src/engine/spawn';
 import { damageUnit } from '../src/engine/combat';
 import { heroUnit } from '../src/engine/hero';
 import { mechanicOf, useMechanicAt } from '../src/engine/mechanics';
-import { BRACE_RANGE, BRACE_SLOW, BRACE_TAKEN, CALL_COUNT, CALL_EVERY, CALL_KILLS, CHAIN_MAX, CHAIN_SLOW, hlvDoctrine } from '../src/engine/halvarDoc';
+import { BRACE_RANGE, BRACE_SLOW, BRACE_TAKEN, CALL_COUNT, CALL_EVERY, CALL_FIRST, CALL_KILLS, CHAIN_MAX, CHAIN_SLOW, hlvDoctrine } from '../src/engine/halvarDoc';
 import { commanderById, missions } from '../src/data/registry';
 import type { BattleState } from '../src/engine/types';
 
@@ -28,14 +28,15 @@ const foe = (s: BattleState, x: number, y: number, hp?: number) => {
 const run = (s: BattleState, ctx: Parameters<typeof step>[1], sec: number) => { const end = s.time + sec; while (s.time < end) step(s, ctx); };
 
 describe('케일 교리', () => {
-  it('데이터: id·레벨은 그대로, 셋 다 긴 창 대신이고 수정자가 없다', () => {
+  it('데이터: id·레벨은 그대로, 둘은 긴 창 대신이고 마을의 부름만 긴 창을 그대로 둔다', () => {
     const c = commanderById.get('halvar')!;
     expect(c.doctrines?.map((d) => d.id)).toEqual(['hlv_docWall', 'hlv_docHunt', 'hlv_docFrost']);
     expect(c.doctrines?.map((d) => d.name)).toEqual(['창 울타리 교리', '연속 돌격 교리', '마을의 부름 교리']);
     expect(c.doctrines?.map((d) => d.unlockLevel)).toEqual([6, 10, 15]);
     for (const d of c.doctrines ?? []) {
-      expect(d.description.startsWith('긴 창 대신:'), d.id).toBe(true);
-      expect(d.modifiers).toEqual([]);
+      const keep = d.id === 'hlv_docFrost';
+      expect(d.description.startsWith(keep ? '긴 창은 그대로:' : '긴 창 대신:'), d.id).toBe(true);
+      expect(d.modifiers, d.id).toEqual(keep ? c.passive.modifiers : []);
     }
   });
 
@@ -108,6 +109,7 @@ describe('케일 교리', () => {
     expect(s.auto.produceSet).not.toContain('hlv_spear');
     const spears = () => s.units.filter((u) => u.hp > 0 && u.defId === 'hlv_spear' && u.controller === 'player').length;
     const n0 = spears();
+    expect(s.hlvCalled ?? 0).toBeGreaterThanOrEqual(CALL_FIRST); // 전투를 열 때 함께 온 창잡이
     for (let i = 0; i < CALL_KILLS - 1; i++) damageUnit(s, ctx, foe(s, h.pos.x + 200, h.pos.y, 5), 999, h.uid, 999);
     expect(spears()).toBe(n0);
     damageUnit(s, ctx, foe(s, h.pos.x + 200, h.pos.y, 5), 999, h.uid, 999);

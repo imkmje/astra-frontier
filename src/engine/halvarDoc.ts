@@ -48,7 +48,9 @@ export const CALL_KILLS = 5;
 export const CALL_COUNT = 3;
 export const CALL_CAP = 18;
 /** 적을 쓰러뜨리지 못해도 이만큼(초)마다 창잡이가 온다 */
-export const CALL_EVERY = 6;
+export const CALL_EVERY = 5;
+/** 전투를 열 때 함께 온 창잡이 */
+export const CALL_FIRST = 4;
 
 /** 연속 돌격: 돌격 충전이 느리고 돌격 뒤 몸을 지키지 않는 사본 */
 const cache = new WeakMap<object, CommanderMechanic>();
@@ -71,6 +73,7 @@ export function updateHlvDoc(s: BattleState, ctx: BattleCtx, dt: number): void {
   const doc = hlvDoctrine(s);
   if (doc === 'call') {
     if (s.auto.produceSet.includes(SPEAR)) s.auto.produceSet = s.auto.produceSet.filter((id) => id !== SPEAR);
+    if (s.hlvKills === undefined) { s.hlvKills = 0; callSpears(s, ctx, CALL_FIRST); }
     if (Math.floor(s.time / CALL_EVERY) !== Math.floor((s.time - dt) / CALL_EVERY)) callSpears(s, ctx, 1);
     return;
   }

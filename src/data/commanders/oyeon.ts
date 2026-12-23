@@ -89,7 +89,7 @@ const commander: CommanderDef = {
     {
       id: 'oy_bearer',
       name: '장송 기수',
-      description: '낡은 만장을 든 망령. 곁(170 안)의 내 편 모두의 공격 속도를 20% 높입니다. 직접 공격은 약합니다.',
+      description: '낡은 만장을 든 망령. 곁(170 안)의 내 편 모두의 공격 속도를 25% 높입니다. 직접 공격은 약합니다.',
       side: 'player',
       tags: ['mech', 'support'],
       cost: { alloy: 130, ether: 20 },

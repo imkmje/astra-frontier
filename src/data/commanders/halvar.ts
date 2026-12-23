@@ -101,8 +101,8 @@ const commander: CommanderDef = {
       description: '긴 창 대신: 빙창 돌격으로 적을 하나라도 쓰러뜨리면 충전이 곧바로 다시 찹니다(잇달아 3번까지). 그 대신 돌격 충전이 15초 → 20초로 느려지고, 돌격 뒤 받는 피해가 줄지 않습니다. 약한 적 무리를 꿰뚫으며 내달리세요.',
       modifiers: [] },
     { id: 'hlv_docFrost', name: '마을의 부름 교리', unlockLevel: 15,
-      description: '긴 창 대신: 창잡이를 공장에서 만들 수 없습니다. 그 대신 내 병력이 적을 5기 쓰러뜨릴 때마다 창잡이 3기가, 쓰러뜨리지 못해도 6초마다 1기가 케일 곁으로 달려옵니다(케일이 쓰러져 있으면 기지로, 살아 있는 창잡이 18기까지). 싸울수록 마을 사람들이 모여듭니다.',
-      modifiers: [] },
+      description: '긴 창은 그대로: 창잡이를 공장에서 만들 수 없습니다. 그 대신 전투를 열 때 창잡이 4기가 함께 오고, 내 병력이 적을 5기 쓰러뜨릴 때마다 창잡이 3기가, 쓰러뜨리지 못해도 5초마다 1기가 케일 곁으로 달려옵니다(케일이 쓰러져 있으면 기지로, 살아 있는 창잡이 18기까지). 싸울수록 마을 사람들이 모여듭니다.',
+      modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: ME }, { stat: 'attackRange', op: 'mul', value: 0.1, filter: MINE }] },
   ],
   units: [
     {
@@ -254,7 +254,7 @@ const commander: CommanderDef = {
       { type: 'skillTweak', skillId: 'hlv_sweep', effectScale: 1.25, label: '서리 휩쓸기 피해 +25%' },
     ] },
     { level: 9, perks: [
-      { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.08, filter: ME }, label: '케일 공격 속도 +8%' },
+      { type: 'modifier', modifier: { stat: 'attackCooldown', op: 'mul', value: -0.08, filter: ME }, label: '케일 공격 속도 +9%' },
       { type: 'skillTweak', skillId: 'hlv_hail', effectScale: 1.2, label: '고드름 비 피해 +20%' },
     ] },
     { level: 10, perks: [

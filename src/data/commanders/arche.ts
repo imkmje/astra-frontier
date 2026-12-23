@@ -60,7 +60,7 @@ const commander: CommanderDef = {
       description: '왕성한 번식 대신: 쓰러진 생체 병력(새끼·소환물 제외)이 그 자리에 알을 남깁니다. 8초 뒤 새끼 산란충 2마리가 깨어납니다 (알은 한 번에 6개, 알에서 깬 새끼는 10마리까지).',
       modifiers: [] },
     { id: 'arc_docCarapace', name: '점막 전진', unlockLevel: 10,
-      description: '왕성한 번식 대신: 둥지 점막이 다 넓어진 뒤에도 60초 동안 더 번져 1.5배(320 → 480)까지 넓어집니다. 점막 위 내 병력은 공격 속도 +15%.',
+      description: '왕성한 번식 대신: 둥지 점막이 다 넓어진 뒤에도 60초 동안 더 번져 1.5배(320 → 480)까지 넓어집니다. 점막 위 내 병력은 공격 속도 +18%.',
       modifiers: [] },
     { id: 'arc_docBloom', name: '여왕 개체', unlockLevel: 15,
       description: '왕성한 번식 대신: 낳을 수 있는 병력이 30% 줄어듭니다. 병력 상한 60 → 42기(산란충 떼도 셉니다), 둥지마다 새끼 3 → 2마리. 그 대신 생체 병력이 1.5배 크게 태어나고 최대 체력·공격력이 12% 늘어납니다.',
@@ -161,7 +161,7 @@ const commander: CommanderDef = {
     {
       id: 'arc_hiveMind',
       name: '군체 의식',
-      description: '모든 생체 병력이 한 몸처럼 움직입니다: 공격 속도 +25%, 받는 피해 -15%. 10초 지속.',
+      description: '모든 생체 병력이 한 몸처럼 움직입니다: 공격 속도 +33%, 받는 피해 -15%. 10초 지속.',
       cooldown: 80,
       etherCost: 45,
       unlockLevel: 4,

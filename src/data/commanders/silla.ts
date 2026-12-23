@@ -133,7 +133,7 @@ const commander: CommanderDef = {
     {
       id: 'sl_spur',
       name: '신경 자극',
-      description: '신경 실로 짜릿한 신호를 흘려보냅니다. 지금 실로 이어진 내 병력의 공격 속도가 8초 동안 25% 빨라집니다.',
+      description: '신경 실로 짜릿한 신호를 흘려보냅니다. 지금 실로 이어진 내 병력의 공격 속도가 8초 동안 33% 빨라집니다.',
       cooldown: 45,
       etherCost: 30,
       unlockLevel: 3,

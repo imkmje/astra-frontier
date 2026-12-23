@@ -155,7 +155,7 @@ const commander: CommanderDef = {
     {
       id: 'ign_overheat',
       name: '열기 과급',
-      description: '지정 구역(200) 안의 내 병력이 8초 동안 공격 속도 +30%. 대신 그동안 1초마다 최대 체력의 1%가 닳습니다(쓰러지지는 않음).',
+      description: '지정 구역(200) 안의 내 병력이 8초 동안 공격 속도 +43%. 대신 그동안 1초마다 최대 체력의 1%가 닳습니다(쓰러지지는 않음).',
       cooldown: 40,
       etherCost: 35,
       unlockLevel: 4,

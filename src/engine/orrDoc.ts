@@ -43,8 +43,8 @@ const plain = (u: UnitState): boolean => {
 export const LOOP_LIFE = 10;
 export const LOOP_BACK = 5;
 export const LOOP_MIN = 0.3;
-export const LOOP_MAX = 6;
-export const LOOP_RECHARGE = 55 / 45;
+export const LOOP_MAX = 8;
+export const LOOP_RECHARGE = 1;
 
 /** 고리를 편다 */
 export function openLoop(s: BattleState, pos: Vec2, radius: number): void {
@@ -76,12 +76,12 @@ export function loopCatch(s: BattleState, u: UnitState, dmg: number): boolean {
 }
 
 /* ── 앞당긴 시간 ── */
-export const HASTE_LIFE = 10;
+export const HASTE_LIFE = 12;
 export const HASTE_SPEED = 0.5;
 export const HASTE_MOVE = 0.25;
 /** 앞당긴 몸은 칼끝보다 먼저 비켜선다: 받는 피해 감소 */
 export const HASTE_DODGE = 0.25;
-export const HASTE_RECHARGE = 30 / 45;
+export const HASTE_RECHARGE = 24 / 45;
 
 /** 지대 안 내 병력 (앞당길 수 있는) */
 export function hasteTargets(s: BattleState, pos: Vec2, radius: number, who: MechanicOwner): UnitState[] {
@@ -105,7 +105,7 @@ export function hasteZone(s: BattleState, pos: Vec2, radius: number, who: Mechan
 
 /* ── 깨진 시간 ── */
 /** 쓰러지면 더 갈라져 나오는 시간 파편 수 (분열체는 원래 2 에 더해) */
-export const SHATTER: Record<Id, number> = { orr_shard: 1, orr_snare: 1, orr_anchor: 2, orr_colossus: 4 };
+export const SHATTER: Record<Id, number> = { orr_shard: 1, orr_snare: 2, orr_anchor: 3, orr_colossus: 5 };
 export const SHARDLING = 'orr_shardling';
 
 /** combat.onUnitKilled: 쓰러진 오르 병력이 시간 파편으로 갈라진다 */
