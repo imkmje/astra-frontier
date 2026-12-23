@@ -46,7 +46,7 @@ const G: [number, number, number] = [-0.826, 1.418, -0.058], kick = (t: number, 
 export const skadiMoves: Moves = {
   idle: 'idle', run: 'jog', stride: 2.9, lean: 0.12, grip: { at: [G[0], G[1] + 0.02, G[2] + 0.22], k: 0.96 }, point: { idle: [0.92, -0.16, 0.42], run: [0.92, 0.15, 0.68] },
   // 왼손이 시위로 가 뒤로 당기고(몸이 뒤로 젖는다), 놓는 순간 손이 뒤로 튀고 활이 들린 뒤 다시 앞손잡이로 돌아온다
-  attacks: [{ keys: [[0, 'jab', 0.02], [0.3, 'jab', 0.07], [0.46, 'jab', 0.05], [0.95, 'jab', 0.02]], hit: 0.3, two: 0.98, reach: (t) => { const d = ramp(0, 0.11, t), pull = ramp(0.09, 0.27, t), snap = ramp(0.3, 0.34, t), back = ramp(0.5, 0.82, t), w = 1 - back; return [0.05 * snap * w, (0.05 * d + 0.03 * snap) * w, (-0.17 * d - 0.17 * pull - 0.1 * snap) * w]; },
+  attacks: [{ keys: [[0, 'jab', 0.02], [0.3, 'jab', 0.07], [0.46, 'jab', 0.05], [1.15, 'jab', 0.03]], hit: 0.3, two: 0.98, reach: (t) => { const d = ramp(0, 0.11, t), pull = ramp(0.09, 0.27, t), snap = ramp(0.3, 0.34, t), back = ramp(0.5, 0.82, t), w = 1 - back; return [0.05 * snap * w, (0.05 * d + 0.03 * snap) * w, (-0.17 * d - 0.17 * pull - 0.1 * snap) * w]; },
     point: (t) => [1, 0.02 + kick(t, 0.3) * 0.2, -0.1 * ramp(0.05, 0.27, t) * ramp(0.4, 0.3, t)], sway: (t) => ({ fwd: -0.05 * ramp(0.05, 0.27, t) * ramp(0.5, 0.3, t) - 0.1 * kick(t, 0.3), pitch: -0.05 * ramp(0.05, 0.27, t) * ramp(0.6, 0.3, t) - 0.07 * kick(t, 0.3), yaw: 0.16 * ramp(0.05, 0.27, t) * ramp(0.42, 0.3, t) }) }],
   casts: {
     ska_frostVolley: { two: 0.98, keys: [[0, 'jab', 0.02], [0.18, 'jab', 0.06], [0.42, 'jab', 0.05], [0.95, 'jab', 0.02]], point: (t) => [1, 0.05 + kick(t, 0.2) * 0.2, 0.22 * Math.sin(PI * Math.min(1, t / 0.5) * 2)], heat: () => 2.2, sway: (t) => ({ fwd: -0.16 * kick(t, 0.2), pitch: -0.09 * kick(t, 0.2) }) },

@@ -7,7 +7,7 @@ import type { Mats } from './velo';
 import type { Moves } from './actor';
 
 export function cecilia(f: Forge, m: Mats): void {
-  const white = m({ color: 0xf0ede6, kind: 'steel', metal: 0.1, rough: 0.22, freq: 30, bump: 0.4, coat: 1 }), gold = m({ color: 0xc99a4a, kind: 'steel', metal: 1, rough: 0.28, freq: 80, bump: 0.8 }), mirror = m({ color: 0xdfe5ee, kind: 'steel', metal: 1, rough: 0.05, freq: 20, bump: 0.12 }), dark = m({ color: 0x2b241f, kind: 'cloth', metal: 0.6, rough: 0.5, freq: 140 });
+  const white = m({ color: 0xf0ede6, kind: 'steel', metal: 0.1, rough: 0.22, freq: 30, bump: 0.4, coat: 1 }), /* 테는 푸른 은빛 (금테인 엑스마키나와 구분) */ gold = m({ color: 0xa9bcd6, kind: 'steel', metal: 1, rough: 0.2, freq: 80, bump: 0.6 }), mirror = m({ color: 0xdfe5ee, kind: 'steel', metal: 1, rough: 0.05, freq: 20, bump: 0.12 }), dark = m({ color: 0x2b241f, kind: 'cloth', metal: 0.6, rough: 0.5, freq: 140 });
   const halo = m({ color: 0x9fc4ff, kind: 'glow', glow: 2.8 }), gem = m({ color: 0xc6dcff, kind: 'stone', rough: 0.05, metal: 0.2, freq: 18, bump: 0.5, coat: 1, crack: { freq: 6, w: 0.03, color: 0x8fb8ff, glow: 1.5, spread: 0.6, dark: 0.92 } });
   const T = { w: 0.009, h: 0.005, mat: gold }, P = { mat: white, trim: T }; f.suit(dark, dark); const K = new Kit(f), g = f.fig;
   K.chest({ ...P, pec: 0.032, ridge: 0.012, th: 0.024, out: [[0, 0.5], [0.04, 0.56], [0.1, 0.6], [0.14, 0.57], [0.165, 0.47], [0.22, 0.37], [0.21, 0.28], [0.1, 0.22], [0, 0.17]], grooves: [{ line: [[0.03, 0.27], [0.12, 0.3], [0.19, 0.35]], w: 0.003, d: 0.006, mat: gold, both: true }] });

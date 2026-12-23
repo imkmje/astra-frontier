@@ -504,7 +504,7 @@ export class ArenaView {
       let best = { c: Infinity, dx: 0, dy: 0 };
       for (const [dx, dy] of h.me ? LABEL_SPOTS.slice(0, 1) : LABEL_SPOTS) {
         const r = boxAt(dx, dy); if ((dx || dy) && (r.y0 < 4 || r.x0 < 4 || r.x1 > W - 4)) continue;
-        let c = Math.hypot(dx, dy * 1.15) - (dx === s.tx && dy === s.ty ? 16 : 0); for (const q of put) c += over(r, q) / 9;
+        let c = Math.hypot(dx, dy * 1.15) - (dx === s.tx && dy === s.ty ? 16 : 0); for (const q of put) { const o = over(r, q); if (o > 0) c += 45 + o / 3; }
         if (c < best.c) best = { c, dx, dy };
       }
       s.tx = best.dx; s.ty = best.dy; s.dx += (s.tx - s.dx) * 0.25; s.dy += (s.ty - s.dy) * 0.25; put.push(boxAt(s.tx, s.ty));
