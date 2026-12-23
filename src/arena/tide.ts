@@ -15,7 +15,7 @@ import { push } from './moves';
 import { blast, bodyOf, boost, d2, dist, guarded, heal, hurt, inSky, kindOf, preyOf, slow, stun, unitOf, type ArenaState, type HeroSt, type HitFrom, type UnitInfo } from './rules';
 
 /** 서리 숨결: 닿는 거리 · 1초에 되찾는 최대 체력 · 덜 받는 피해 */
-export const BREATH = { r: 260, heal: 0.004, taken: 0.06 };
+export const BREATH = { r: 260, heal: 0.003, taken: 0.06 };
 export const THAW = { late: 0.42, heal: 0.09 };
 export const JAIL = { late: 0.45, sec: 1, slow: 0.35, slowFor: 2 };
 export const SANCTUM = { late: 0.6, sec: 6, taken: 0.15, heal: 0.015, slow: 0.2, freeze: 1 };
