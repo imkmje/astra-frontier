@@ -6,6 +6,7 @@ import { feared, fleeDir, shelled } from './dread';
 import { breathing } from './elements';
 import { sentryStep } from './outpost';
 import { CREEPING, creeping, damOf, nestStep, tauntOf } from './hatch';
+import { covering, lordOf, rising, rummage } from './relic';
 import { createBattle, STEP } from '../engine/simulation';
 import { updateParticles } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
@@ -58,7 +59,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   b.units = []; b.skills = []; b.radio = []; b.sounds = []; b.buildable = [];
   b.modifiers = { player: [], allyAI: [], enemyAI: [], defense: [] };
   b.ult = undefined;
-  const a = { b, ctx, rule: setup.practice ? 'std' : setup.rule ?? 'std', heroes: [], deeds: { got: new Set(), lastKill: -99, chain: 0, low: 1 }, info: new Map(), fx: new Map(), swings: [], runs: [], props: [], fields: [], dim: false, clouds: [], traps: [], mouths: [], flights: [], webs: [], bells: [], glades: [], elems: [], posts: [], hatch: [], nests: [], husks: 0, thralls: 0, cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
+  const a = { b, ctx, rule: setup.practice ? 'std' : setup.rule ?? 'std', heroes: [], deeds: { got: new Set(), lastKill: -99, chain: 0, low: 1 }, info: new Map(), fx: new Map(), swings: [], runs: [], props: [], fields: [], dim: false, clouds: [], traps: [], mouths: [], flights: [], webs: [], bells: [], glades: [], elems: [], posts: [], hatch: [], nests: [], relics: [], scraps: [], husks: 0, thralls: 0, cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
   // 나머지 자리는 무작위. 앞에 설 영웅과 멀리서 싸울 영웅이 적어도 하나씩은 들게 한다
   const draw = (first: HeroKey[]): HeroKey[] => {
     for (let n = 0; ; n++) {
@@ -184,7 +185,7 @@ function heroStep(a: ArenaState, u: UnitState, dt: number): void {
   const t = h.attack || (still && !h.ai && h.hideUntil <= a.b.time) ? pickTarget(a, h, u, h.attack && still ? 170 : 0) : null;
   let hitting = false;
   if (t) {
-    if (inReach(u, t)) { if (u.cooldown <= 0 && b.time >= h.beamUntil && !breathing(h)) strike(a, u, t); hitting = true; }
+    if (inReach(u, t)) { if (u.cooldown <= 0 && b.time >= h.beamUntil && !breathing(h) && !covering(a, h)) strike(a, u, t); hitting = true; }
     else if (h.attack && still) { const d = dist(t.pos, u.pos); mx = (t.pos.x - u.pos.x) / d; my = (t.pos.y - u.pos.y) / d; }
   }
   let sp = speedOf(a, u);
@@ -240,7 +241,7 @@ function beastStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
 function troopStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
   const b = a.b, dir = dirOf(u.side);
   u.vel.x = u.vel.y = 0;
-  if (stunned(a, u) || a.winner) return;
+  if (stunned(a, u) || a.winner || rising(a, i)) return;
   if (feared(a, u)) { flee(a, u, dt); return; }
   const bait = tauntOf(a, u); if (bait) { lured(a, u, bait, dt); return; }
   let t = unitOf(a, u.targetUid);
@@ -269,6 +270,8 @@ function troopStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
     const d = dist(t.pos, u.pos); walk(u, (t.pos.x - u.pos.x) / d * sp, (t.pos.y - u.pos.y) / d * sp, dt);
   } else if (damOf(a, i)) { // 새끼와 모체는 칠 적이 없으면 아르케를 따라다닌다
     const m = damOf(a, i)!, d = dist(m.pos, u.pos), k = d > 70 ? Math.min(1, (d - 50) / 60) : 0; walk(u, (m.pos.x - u.pos.x) / (d || 1) * sp * k, (m.pos.y - u.pos.y) / (d || 1) * sp * k, dt);
+  } else if (lordOf(a, i)) { // 망령과 고철 거인도 칠 적이 없으면 주인을 따라다닌다
+    const m = lordOf(a, i)!, d = dist(m.pos, u.pos), k = d > 80 ? Math.min(1, (d - 60) / 60) : 0; walk(u, (m.pos.x - u.pos.x) / (d || 1) * sp * k, (m.pos.y - u.pos.y) / (d || 1) * sp * k, dt);
   } else {
     const y = laneY(i.road ?? 0, u.pos.x), gap = y + (i.lane ?? 0) - u.pos.y, vy = Math.max(-0.5, Math.min(0.5, gap / 60)), vx = Math.sqrt(1 - vy * vy);
     // 길이 휘는 만큼 돌려 걷는다
@@ -325,6 +328,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
       const rate = atFountain(a, h) ? 0.13 : b.time - h.lastHurt > 6 ? 0.008 + h.gear.regen : 0.002;
       heal(a, u, u.stats.maxHp * rate * dt);
       if (h.ai) think(a, h);
+      if (h.ai) rummage(a, h, u);
       tend(a, h);
     }
   }

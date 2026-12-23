@@ -78,6 +78,16 @@ export function peel(q: THREE.BufferGeometry, at: P3, k: number, high: (x: numbe
   const g = new THREE.BufferGeometry(); for (const [n, a] of [['position', pos], ['normal', nor], ['color', col]] as const) g.setAttribute(n, new THREE.Float32BufferAttribute(a, 3)); return g;
 }
 
+const rnd = (i: number): number => { const z = Math.sin(i * 91.7 + 3.1) * 4375.5; return z - Math.floor(z); };
+/** 짧은 털: 살갗의 넓이에 고르게, 짙기 dens(0~1) 만큼 심은 가는 세모 하나씩. 방향은 살갗을 따르므로 뭉쳐 보이지 않는다. look: 길이 · 눕는 쪽 · 굵기 · 밝기 */
+export function bristles(q: THREE.BufferGeometry, at: P3, k: number, n: number, dens: (x: number, y: number, z: number) => number, look: (x: number, y: number, z: number, r: number) => { len: number; lay: P3; w: number; c: number }, seed = 1): THREE.BufferGeometry {
+  const P = q.attributes.position, N = q.attributes.normal, sum: number[] = [], id: number[] = [], pos: number[] = [], nor: number[] = [], col: number[] = [], A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), nn = new THREE.Vector3(), d = new THREE.Vector3(), x = new THREE.Vector3(); let total = 0;
+  for (let i = 0; i < P.count; i += 3) { A.fromBufferAttribute(P, i); B.fromBufferAttribute(P, i + 1); C.fromBufferAttribute(P, i + 2); d.copy(A).add(B).add(C).multiplyScalar(1 / 3); const w = Math.max(0, dens(d.x / k, (d.y - at[1]) / k, (d.z - at[2]) / k)); if (w <= 0) continue; total += w * B.sub(A).cross(C.sub(A)).length(); sum.push(total); id.push(i); }
+  for (let j = 0; j < n && total > 0; j++) { const t = rnd(j * 1.37 + seed) * total; let a = 0, b = sum.length - 1; while (a < b) { const m = (a + b) >> 1; if (sum[m] < t) a = m + 1; else b = m; } const i = id[a]; let u = rnd(j * 2.11 + seed + 5), v = rnd(j * 3.7 + seed + 9); if (u + v > 1) { u = 1 - u; v = 1 - v; } const mixv = (g: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, o: THREE.Vector3) => o.set(...([0, 1, 2].map((c) => g.getComponent(i, c) * (1 - u - v) + g.getComponent(i + 1, c) * u + g.getComponent(i + 2, c) * v) as P3));
+    mixv(P, A); mixv(N, nn).normalize(); const r = rnd(j + seed * 3.3), L = look(A.x / k, (A.y - at[1]) / k, (A.z - at[2]) / k, r); d.set(...L.lay).addScaledVector(nn, 0.75).add(x.set(rnd(j + 0.3) - 0.5, rnd(j + 0.6) - 0.5, rnd(j + 0.9) - 0.5).multiplyScalar(0.7)); const up = d.dot(nn); if (up < 0.25) d.addScaledVector(nn, 0.25 - up); d.normalize(); x.crossVectors(d, nn).normalize().multiplyScalar(L.w * k / 2); A.addScaledVector(nn, -0.0003); C.copy(A).addScaledVector(d, L.len * k); pos.push(A.x - x.x, A.y - x.y, A.z - x.z, A.x + x.x, A.y + x.y, A.z + x.z, C.x, C.y, C.z); for (let e = 0; e < 3; e++) { nor.push(nn.x, nn.y, nn.z); const c = L.c * (e < 2 ? 0.8 : 1.15); col.push(c, c, c); } }
+  const g = new THREE.BufferGeometry(); for (const [m, o] of [['position', pos], ['normal', nor], ['color', col]] as const) g.setAttribute(m, new THREE.Float32BufferAttribute(o, 3)); return g;
+}
+
 /* ───────────── 몸 ───────────── */
 export function ironclad(f: Forge, m: Mats): void {
   const steel = m(LOOK.steel), dark = m(LOOK.dark), orange = m(LOOK.orange), brass = m(LOOK.brass), cyan = m(LOOK.cyan), amber = m(LOOK.amber);

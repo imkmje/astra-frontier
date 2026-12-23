@@ -24,6 +24,9 @@ import { ignaHome } from './igna';
 import { aegisDome, loganHome } from './logan';
 import { morganHome, sentryTurret } from './morgan';
 import { archeHome, cradle } from './arche';
+import { echoHome, soul } from './echo';
+import { crystal, evanHome } from './evan';
+import { gritHome, scrapGiant, scrapHeap } from './grit';
 import { bulkhead, martaHome } from './marta';
 import { volkovaHome } from './volkova';
 import { phaseGate, veilHome } from './veil';
@@ -633,6 +636,31 @@ export const HOMES: Record<string, Home> = {
     body: (t) => ({ melt: S(4.45, 4.9, t) }),
     // 땅에서 딱지 꽃잎이 돋아 봉오리처럼 몸을 감싸고, 그대로 땅속으로 꺼진다
     build: (g) => { const C = cradle(0xb8e05a, 0.54); C.root.position.z = 0.1; g.add(C.root); return (t, B) => { if (B.hit(0.9)) for (let i = 0; i < 6; i++) B.puff('smoke', [Math.cos(i * 1.05) * 0.4, 0.05, Math.sin(i * 1.05) * 0.4], 0.5); if (B.hit(3.9)) B.puff('smoke', [0, 0.1, 0], 0.7); C.update(t, S(0.8, 1.9, t), S(2.2, 4.1, t), S(4.75, 5.6, t)); }; },
+  },
+  /* 에코 */
+  aech_hero: {
+    act: echoHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    // 땅에서 넋 여섯이 하나씩 떠올라 그의 둘레를 돌다가, 몸이 연기로 풀리면 함께 위로 빨려 올라간다
+    build: (g) => { const N = 6, pool = mesh(g, pond(0.8, 0.1), fading(light(0x2fc8b8, 0.45, 1.5)), [0, Y, 0]), P = Array.from({ length: N }, (_, i) => { const q = soul(0x8fe8d8, 0.52); g.add(q.root); void i; return q; }); return (t, B) => { const end = S(4.6, 5.4, t); size(pool, S(0.5, 1.6, t) * (1 - end)); P.forEach((q, i) => { const on = S(0.5 + i * 0.3, 1.3 + i * 0.3, t), a = i / N * PI * 2 + t * (0.5 + 0.5 * S(2.5, 4.6, t)) + 0.6 * S(3, 4.6, t) * t, R = 0.62 - 0.4 * S(3.9, 5.0, t); q.root.position.set(Math.sin(a) * R, -0.3 + 0.32 * on + 0.1 * Math.sin(t + i * 2) * on + 0.9 * S(4.3, 5.3, t), Math.cos(a) * R); q.update(t, on * (1 - end), i * 0.37, S(4.3, 5.0, t)); }); if (t > 0.6 && t < 4.6 && B.tick(3)) { const a = rnd(t * 7) * 6.3; B.puff('smoke', [Math.sin(a) * 0.3, 0.05, Math.cos(a) * 0.3], 0.3); } }; },
+  },
+  /* 에반 */
+  aev_hero: {
+    act: evanHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    build: (g) => { // 발밑에서 검은 결정이 하나씩 돋아 몸을 에워싸고, 마지막에 몸을 삼켰다가 산산이 깨져 자리가 빈다
+      const N = 7, C = Array.from({ length: N }, (_, i) => { const c = crystal(0xff7a22, 0.34 + 0.1 * rnd(i + 3)), a = i / N * PI * 2 + 0.45; c.root.position.set(Math.sin(a) * 0.4, 0, Math.cos(a) * 0.4); c.root.rotation.y = a * 2.3; g.add(c.root); return c; }), big = crystal(0xff7a22, 0.86); g.add(big.root);
+      const M0 = fading(light(0xff6a1a, 0, 1.5)), pool = mesh(g, pond(0.62), M0, [0, 0.012, 0]);
+      const end = () => { for (const c of [...C, big]) c.dispose(); }; g.addEventListener('removed', end);
+      return (t, B) => { C.forEach((c, i) => c.update(t + i, S(0.7 + i * 0.36, 1.6 + i * 0.36, t), S(4.5, 5.2, t))); big.update(t, S(3.3, 4.3, t), S(4.5, 5.2, t)); M0.opacity = 0.7 * S(0.5, 3.5, t) * (1 - S(4.6, 5.1, t)); size(pool, 0.6 + 0.5 * S(0.5, 4, t)); if (t > 0.8 && t < 4.4 && B.tick(5)) B.puff('spark', [(rnd(t * 91) - 0.5) * 0.8, 0.1 + 0.5 * rnd(t * 37), (rnd(t * 53) - 0.5) * 0.8], 0.5); if (B.hit(4.5)) for (let i = 0; i < 6; i++) B.puff(i % 2 ? 'spark' : 'smoke', [(rnd(i) - 0.5) * 0.4, 0.3 + 0.1 * i, (rnd(i + 9) - 0.5) * 0.4], 0.8); }; },
+  },
+  /* 그리트 */
+  agrt_hero: {
+    act: gritHome,
+    body: (t) => ({ melt: S(4.45, 4.9, t) }),
+    build: (g) => { // 둘레에 고철 더미가 떨어지고, 등 뒤에서 고철이 뭉쳐 거인으로 일어선다. 거인이 그를 덮으며 무너지면 자리가 빈다
+      const N = 6, H = Array.from({ length: N }, (_, i) => { const h = scrapHeap(0xff9a3c, 0.62), a = i / N * PI * 2 + 0.5; h.root.position.set(Math.sin(a) * 0.62, 0, Math.cos(a) * 0.62); h.root.rotation.y = i * 1.7; g.add(h.root); return h; }), big = scrapGiant(0xff9a3c, 0.42); big.root.position.set(0, 0, -0.42); g.add(big.root); g.addEventListener('removed', () => { for (const h of [...H, big]) h.dispose(); });
+      return (t, B) => { H.forEach((h, i) => h.update(t + i, S(0.4 + i * 0.16, 1.0 + i * 0.16, t), S(1.9 + i * 0.14, 2.6 + i * 0.14, t))); const u = S(1.7, 4.0, t); big.root.position.z = -0.42 + 0.34 * S(4.1, 4.6, t); big.update(t, u < 1 ? (t - 1.7) / 2.3 : 1, 0, 0, Math.max(0, (t - 4.4) / 0.95)); for (let i = 0; i < N; i++) if (B.hit(0.85 + i * 0.16)) B.puff('spark', [Math.sin(i / N * PI * 2 + 0.5) * 0.62, 0.06, Math.cos(i / N * PI * 2 + 0.5) * 0.62], 0.6); if (t > 2 && t < 3.9 && B.tick(6)) B.puff('spark', [(rnd(t * 31) - 0.5) * 0.7, 0.3 + 0.9 * rnd(t * 17), -0.4], 0.6); if (B.hit(4.65)) for (let i = 0; i < 6; i++) B.puff('smoke', [Math.cos(i * 1.05) * 0.4, 0.08, Math.sin(i * 1.05) * 0.4], 0.8); }; },
   },
 };
 
