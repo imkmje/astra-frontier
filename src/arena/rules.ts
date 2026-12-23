@@ -406,13 +406,13 @@ function pop(a: ArenaState, pos: Vec2, text: string, tone: Popup['tone'], big = 
 export const siegeTime = (t: number): number => 1 + 0.5 * Math.max(0, t / 60 - 3);
 
 /** 균열 범람: 이때부터 양쪽의 맨 앞 건물이 같은 빠르기로 타들어 간다. 건물을 더 남긴 쪽이 이기고, 판은 24분 안에 끝난다 */
-export const FLOOD = { at: 1200, sec: 50 };
+export const FLOOD = { at: RULES.std.flood, sec: 50 };
 export function flood(a: ArenaState): void {
-  const t = a.b.time; if (a.winner || a.drill || t < FLOOD.at - 60) return; // 연습 판은 오래 켜 두어도 균열이 넘치지 않는다
+  const t = a.b.time, at = RULES[a.rule].flood; if (a.winner || a.drill || t < at - 60) return; // 연습 판은 오래 켜 두어도 균열이 넘치지 않는다
   const s = Math.floor(t); if (s === Math.floor(t - STEP)) return;
-  if (s === FLOOD.at - 60) { say(a, '1분 뒤 균열이 넘칩니다', null); cue(a, 'giant'); }
-  if (s === FLOOD.at) { say(a, '균열이 넘칩니다. 양쪽의 맨 앞 건물이 타들어 갑니다', null); cue(a, 'giant'); }
-  if (s < FLOOD.at) return;
+  if (s === at - 60) { say(a, '1분 뒤 균열이 넘칩니다', null); cue(a, 'giant'); }
+  if (s === at) { say(a, '균열이 넘칩니다. 양쪽의 맨 앞 건물이 타들어 갑니다', null); cue(a, 'giant'); }
+  if (s < at) return;
   const front = (side: Side) => towersOf(a, side).sort((x, y) => (a.info.get(x.uid)?.tier ?? 0) - (a.info.get(y.uid)?.tier ?? 0))[0] ?? a.cores[side];
   for (const u of [front('player'), front('enemy')]) { hurt(a, u, u.stats.maxHp / FLOOD.sec, { hero: null, uid: null, burn: true }); emit(a.b, 'ember', u.pos, '#ff7a3a', { count: 8, speed: 90, life: 1, size: 3.4 }); emit(a.b, 'smoke', u.pos, '#2a2422', { count: 2, speed: 40, life: 1.4, size: 14 }); }
 }

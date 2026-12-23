@@ -16,7 +16,7 @@ import { UltFx } from './ultfx';
 import { GroundFx } from './groundfx';
 import { FogOfWar } from './fog';
 import { Grass } from './grass';
-import { ARENA_MISSION, BASE_BREAKS, BUSHES, CAMPS, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
+import { MAP, ARENA_MISSION, BASE_BREAKS, BUSHES, CAMPS, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
 import { armMotions } from './motions';
 import { loadRig } from './hero/rig';
 import { Den } from './hero/beasts';
@@ -111,7 +111,7 @@ export class ArenaView {
     this.troupe?.enter(b3.world, this.a.heroes.map((h) => bodyOf(this.a, h)).filter((u): u is UnitState => !!u));
     b3.mood(1.16, 1.12, 1.25, 0.6); b3.capGlow(2.2, 0.36); b3.veil(this.fog.tex, MAP_W, MAP_H);
     this.props = new Props(b3); this.scene = new Scenery(b3); b3.stand(this.scene.root, 0, 0); this.scene.root.position.set(0, 0, 0);
-    for (const g of BUSHES) { const m = new Grass(g, b3.unit); this.grass.push(m); b3.stand(m.root, g.x, g.y); }
+    for (const g of BUSHES) { const m = new Grass(g, b3.unit, MAP.id); this.grass.push(m); b3.stand(m.root, g.x, g.y); }
     groundRingStyle.ally = BLUE;
     groundRingStyle.tint = (u) => (this.a.info.get(u.uid)?.kind === 'beast' ? WILD : null);
     Object.assign(b3.canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', pointerEvents: 'none' });

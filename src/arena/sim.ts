@@ -92,7 +92,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
 function spawnWave(a: ArenaState): void {
   a.wave++;
   const grow = 1 + 0.055 * (a.wave - 1) + (a.wave > 16 ? 0.12 * (a.wave - 16) : 0); // 오래 끌수록 병사가 세져 판이 끝난다
-  const n = MAP.roads.length, two = n > 1; // 길이 여럿이면 병사를 나누어 보낸다
+  const horde = RULES[a.rule].horde, n = MAP.roads.length, two = n > 1; // 길이 여럿이면 병사를 나누어 보낸다
   const list: Array<'melee' | 'ranged' | 'siege'> = [...(n > 2 ? ['melee', 'melee', 'ranged'] as const : two ? ['melee', 'melee', 'ranged', 'ranged'] as const : ['melee', 'melee', 'melee', 'ranged', 'ranged', 'ranged'] as const), ...(a.wave % (a.wave > 12 ? 1 : 3) === 0 ? ['siege' as const] : [])];
   for (const side of SIDES) {
     // 적 포탑을 무너뜨린 쪽은 병사가 20%씩 세진다: 앞선 쪽이 판을 끝낼 수 있게
@@ -103,7 +103,7 @@ function spawnWave(a: ArenaState): void {
       const lane = row * 46;
       const info: UnitInfo = { kind: k, hero: null, armor: t.armor, xp: t.xp, gold: t.gold, splash: t.splash, lane, road };
       addUnit(a, t.def[side], side, side === 'player' ? 'allyAI' : 'enemyAI', { x: CORE_POS[side].x + dirOf(side) * (150 - col * 46), y: CORE_POS[side].y + Math.sign(off) * 70 + lane }, info,
-        { hp: t.hp * grow * edge * might, atk: t.atk * grow * edge * might, cd: t.cd, range: t.range, speed: t.speed, body: t.body });
+        { hp: t.hp * grow * edge * might * horde, atk: t.atk * grow * edge * might * horde, cd: t.cd, range: t.range, speed: t.speed, body: t.body });
     }));
   }
 }

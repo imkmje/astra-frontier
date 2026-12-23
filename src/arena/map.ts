@@ -30,6 +30,7 @@ export interface TowerDef extends Vec2 { tier: number; road?: number }
 
 export interface ArenaMap {
   id: MapId; h: number;
+  /** 작은 지도 그림에 쓰는 빛깔: 땅·길·바위·풀숲 */ hues: [string, string, string, string];
   /** 본진이 놓인 높이 */
   mid: number;
   /** 길마다 가운데에서 벌어진 높이. 길이 하나면 [0] */
@@ -49,7 +50,7 @@ const roadAt = (mid: number, off: number, x: number): number => {
   return mid + off * k * k * (3 - 2 * k);
 };
 
-function mission(id: string, name: string, briefing: string, h: number, mid: number, biome: 'steppe' | 'grove' | 'ice', rocks: Vec2[][], marks: Vec2[] = []): MissionDef {
+function mission(id: string, name: string, briefing: string, h: number, mid: number, biome: 'dusk' | 'grove' | 'floe', rocks: Vec2[][], marks: Vec2[] = []): MissionDef {
   return {
     id, name, briefing, order: 0, recommendedLevel: 1,
     startResources: { alloy: 0, ether: 0 }, baseAlloyPerSecond: 0,
@@ -74,7 +75,7 @@ function mission(id: string, name: string, briefing: string, h: number, mid: num
 
 const line = (xs: number[], y: number): Record<Side, TowerDef[]> => ({ player: xs.map((x, tier) => ({ x, y, tier, road: tier < 2 ? 0 : undefined })), enemy: xs.map((x, tier) => ({ x: flip(x), y, tier, road: tier < 2 ? 0 : undefined })) });
 const HORIZON: ArenaMap = {
-  id: 'horizon', h: 1000, mid: 500, roads: [0], roadName: ['길'],
+  id: 'horizon', hues: ['#7a4532', '#c79a72', '#4a2418', '#d3a85a'], h: 1000, mid: 500, roads: [0], roadName: ['길'],
   towers: line([1500, 1030, 565], 500),
   posts: [800, 1265, 1720].flatMap((x) => [x, flip(x)]).flatMap((x) => [{ x, y: 408 }, { x, y: 592 }]),
   gate: { x: MAP_W / 2, y: 18 },
@@ -88,7 +89,7 @@ const HORIZON: ArenaMap = {
     { kind: 'shell', pos: { x: flip(1360), y: 112 }, side: 'enemy' }, { kind: 'acid', pos: { x: flip(1360), y: 888 }, side: 'enemy' },
     { kind: 'giant', pos: { x: MAP_W / 2, y: 130 }, side: null },
   ],
-  mission: mission('arena_horizonRoad', '호라이즌 로드', '동트는 데이브레이크와 해 지는 나이트폴을 잇는 외길', 1000, 500, 'steppe', [
+  mission: mission('arena_horizonRoad', '호라이즌 로드', '노을 지는 붉은 협곡을 가로질러 두 본진을 잇는 외길', 1000, 500, 'dusk', [
     [{ x: 1180, y: 215 }, { x: 1320, y: 190 }, { x: 1510, y: 210 }, { x: 1550, y: 265 }, { x: 1390, y: 300 }, { x: 1210, y: 285 }],
     [{ x: 1180, y: 785 }, { x: 1320, y: 810 }, { x: 1510, y: 790 }, { x: 1550, y: 735 }, { x: 1390, y: 700 }, { x: 1210, y: 715 }],
     // 본진과 안쪽 포탑 사이의 작은 바위
@@ -120,7 +121,7 @@ const hill = (side: 1 | -1): TowerDef[] => {
   return [...[0, 1].flatMap((road) => [1500, 1080].map((x, tier) => ({ x: X(x), y: ry(road, x), tier, road }))), { x: X(575), y: SM, tier: 2 }];
 };
 const SYLVAN: ArenaMap = {
-  id: 'sylvan', h: 1650, mid: SM, roads: SOFF, roadName: ['윗길', '아랫길'],
+  id: 'sylvan', hues: ['#26382c', '#7b7a60', '#14241a', '#4f8a56'], h: 1650, mid: SM, roads: SOFF, roadName: ['윗길', '아랫길'],
   towers: { player: hill(1), enemy: hill(-1) },
   posts: [1290, 1720].flatMap((x) => [x, flip(x)]).flatMap((x) => [0, 1].flatMap((r) => [{ x, y: ry(r, x) - 92 }, { x, y: ry(r, x) + 92 }])),
   gate: { x: MAP_W / 2, y: 748 },
@@ -160,7 +161,7 @@ const FLOE: Vec2[][] = [
   [{ x: 1200, y: 150 }, { x: 1330, y: 125 }, { x: 1480, y: 150 }, { x: 1500, y: 200 }, { x: 1360, y: 222 }, { x: 1215, y: 208 }],
 ];
 const GLACIA: ArenaMap = {
-  id: 'glacia', h: 2000, mid: GM, roads: GOFF, roadName: ['윗길', '가운뎃길', '아랫길'],
+  id: 'glacia', hues: ['#7f9dbd', '#55687e', '#3b5470', '#d6ecfa'], h: 2000, mid: GM, roads: GOFF, roadName: ['윗길', '가운뎃길', '아랫길'],
   towers: { player: delta(1), enemy: delta(-1) },
   posts: [1330, 1740].flatMap((x) => [x, flip(x)]).flatMap((x) => [0, 1, 2].flatMap((r) => [{ x, y: gy(r, x) - 92 }, { x, y: gy(r, x) + 92 }])),
   gate: { x: MAP_W / 2, y: 632 },
@@ -177,7 +178,7 @@ const GLACIA: ArenaMap = {
     { kind: 'shell', pos: { x: flip(1470), y: 660 }, side: 'enemy' }, { kind: 'acid', pos: { x: flip(1470), y: 1340 }, side: 'enemy' },
     { kind: 'giant', pos: { x: MAP_W / 2, y: 1330 }, side: null },
   ],
-  mission: mission('arena_glaciaDelta', '글라시아 델타', '눈밭 위로 길이 셋으로 갈라지는 넓은 싸움터', 2000, GM, 'ice',
+  mission: mission('arena_glaciaDelta', '글라시아 델타', '얼어붙은 벌판에서 길이 셋으로 갈라지는 넓은 싸움터', 2000, GM, 'floe',
     [...FLOE, ...FLOE.map(gUp), [{ x: 1850, y: 606 }, { x: MAP_W / 2 + 4, y: 606 }, { x: MAP_W / 2 + 4, y: 650 }, { x: 1850, y: 650 }]],
     [0, 1, 2].flatMap((r) => [560, 700, 820, 940, 1060, 1180, 1370, 1560, 1750, 1950].flatMap((x) => (x === MAP_W / 2 ? [x] : [x, flip(x)])).filter((x) => r === 1 || Math.min(x, flip(x)) > 640).map((x) => ({ x, y: gy(r, x) })))),
 };

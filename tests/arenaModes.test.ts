@@ -6,6 +6,8 @@ import { logOf } from '../src/arena/record';
 import { bodyOf, cast, cdOf, give, guarded, heroOf, hurt, killsOf, kindOf, siegeTime, type ArenaState } from '../src/arena/rules';
 import { createArena, stepArena } from '../src/arena/sim';
 import { sanitizeArenaLog } from '../src/store/arenaRecords';
+import { existsSync } from 'node:fs';
+import { BIOMES } from '../src/render3d/biomes';
 import type { ArenaLog } from '../src/engine/types';
 import { blockedAt, navOf } from '../src/engine/nav';
 
@@ -50,5 +52,9 @@ describe('글라시아 델타', () => {
     const a = createArena({ hero: 'velo', seed: 2, map: 'glacia', auto: true }); run(a, 45); const troops = a.b.units.filter((u) => u.side === 'player' && a.info.get(u.uid)?.road !== undefined && kindOf(a, u) !== 'tower'); expect(new Set(troops.map((u) => a.info.get(u.uid)!.road)).size).toBe(3);
     expect(new Set(a.heroes.slice(0, 3).map((h) => h.brain.road)).size).toBeGreaterThan(1);
     const T = a.b.units.filter((u) => u.side === 'enemy' && kindOf(a, u) === 'tower'), last = T.find((u) => a.info.get(u.uid)!.tier === 2)!; expect(guarded(a, last)).toBe(true); for (const u of T) if (a.info.get(u.uid)!.road === 1) u.hp = 0; a.b.units = a.b.units.filter((u) => u.hp > 0); expect(guarded(a, last)).toBe(false);
+  });
+  it('전장마다 땅이 다르고, 땅 사진 파일이 모두 있다 (바닥과 바위는 요철 사진도)', () => {
+    const own = Object.values(MAPS).map((m) => m.mission.map.terrain.biome!); expect(new Set(own).size).toBe(own.length); expect(new Set(own.map((b) => BIOMES[b].tex![0])).size).toBe(own.length);
+    for (const b of own) BIOMES[b].tex!.forEach((t, i) => { for (const k of i < 2 ? ['diff', 'nor'] : ['diff']) expect(existsSync(`public/assets3d/tex/${t}_${k}.jpg`), `${b} ${t}_${k}`).toBe(true); });
   });
 });
