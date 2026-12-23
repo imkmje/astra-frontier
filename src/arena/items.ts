@@ -117,7 +117,7 @@ export const BUILD: Record<HeroKey, string[]> = {
   aurea: ['lifecross', 'hourglass', 'etherveil', 'titanheart', 'gale', 'amplifier'],
   borea: ['hourglass', 'amplifier', 'etherveil', 'titanheart', 'capacitor', 'gale'],
   igna: ['titanheart', 'bloodsaw', 'thornmail', 'starblade', 'gale', 'marchgear'],
-  logan: ['titanheart', 'marchgear', 'thornmail', 'bulwark', 'insignia', 'hourglass'],
+  logan: ['titanheart', 'marchgear', 'redoath', 'hourglass', 'bulwark', 'thornmail'],
   morgan: ['hourglass', 'gale', 'amplifier', 'insignia', 'titanheart', 'lifecross'],
   veil: ['starblade', 'gale', 'amplifier', 'piercer', 'hourglass', 'bloodsaw'],
 };

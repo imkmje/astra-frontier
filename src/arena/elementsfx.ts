@@ -23,20 +23,20 @@ const GOLD = 0xffdf94, ICE = 0xa9deff, FOE = 0xff8a66, EMBER = 0xffc861;
 const SKY = 14, SPEAR = 6.4, FORGE_K = 9.4, TALL = 34;
 
 /** 꼭짓점마다 색과 짙기를 정한다 (덮어 칠하는 재질용) */
-function dye(g: THREE.BufferGeometry, f: (x: number, y: number, z: number) => readonly [number, number, number, number]): THREE.BufferGeometry {
+export function dye(g: THREE.BufferGeometry, f: (x: number, y: number, z: number) => readonly [number, number, number, number]): THREE.BufferGeometry {
   const P = g.attributes.position, c = new Float32Array(P.count * 4); for (let i = 0; i < P.count; i++) c.set(f(P.getX(i), P.getY(i), P.getZ(i)), i * 4); g.setAttribute('color', new THREE.BufferAttribute(c, 4)); return g;
 }
 /** 불길 한 줄기의 판: 밑이 y=0, 키 1. 일렁이는 모양은 flamefx.ts 재질이 그린다 */
-const tongue = () => new THREE.PlaneGeometry(1.7, 1.25).translate(0, 0.56, 0);
+export const tongue = () => new THREE.PlaneGeometry(1.7, 1.25).translate(0, 0.56, 0);
 /** 불덩이의 판 (반지름 1 남짓) */
-const blob = () => new THREE.PlaneGeometry(2.6, 2.6);
-const soot = () => dye(new THREE.RingGeometry(0.001, 1, 16, 4), (x, y) => [1, 1, 1, 0.62 * (1 - S(0.15, 1, Math.hypot(x, y)))]);
+export const blob = () => new THREE.PlaneGeometry(2.6, 2.6);
+export const soot = () => dye(new THREE.RingGeometry(0.001, 1, 16, 4), (x, y) => [1, 1, 1, 0.62 * (1 - S(0.15, 1, Math.hypot(x, y)))]);
 /** 눈발: x 로 길게 흐르는 줄 */
-const streak = () => dye(new THREE.PlaneGeometry(1, 1, 6, 2), (x, y) => [1, 1, 1, (1 - Math.abs(y) * 2) * S(0, 0.5, x + 0.5) * (1 - S(0.42, 0.5, x))]);
+export const streak = () => dye(new THREE.PlaneGeometry(1, 1, 6, 2), (x, y) => [1, 1, 1, (1 - Math.abs(y) * 2) * S(0, 0.5, x + 0.5) * (1 - S(0.42, 0.5, x))]);
 /** 얼음 결정: 밑이 y=0, 키 1 */
 const crystal = () => { const g = mergeGeometries([new THREE.CylinderGeometry(0.17, 0.13, 0.62, 5).translate(0, 0.31, 0), new THREE.ConeGeometry(0.17, 0.4, 5).translate(0, 0.82, 0)])!.toNonIndexed(); g.computeVertexNormals(); return g; };
 /** 가장자리가 들쭉날쭉한 바닥 얼룩 (반지름 1). hard 까지 고르게 칠한다 */
-const stain = (seed: number, hard: number, rough: number) => { const g = new THREE.RingGeometry(0.001, 1, 56, 7).rotateX(-PI / 2), P = g.attributes.position, at = (w: number) => 1 - rough * (0.5 + 0.28 * Math.sin(w * 5 + seed) + 0.22 * Math.sin(w * 11 + seed * 2)); dye(g, (x, _y, z) => [1, 1, 1, 1 - S(hard, 1, Math.hypot(x, z))]); for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), k = at(Math.atan2(z, x)); P.setX(i, x * k); P.setZ(i, z * k); } return g; };
+export const stain = (seed: number, hard: number, rough: number) => { const g = new THREE.RingGeometry(0.001, 1, 56, 7).rotateX(-PI / 2), P = g.attributes.position, at = (w: number) => 1 - rough * (0.5 + 0.28 * Math.sin(w * 5 + seed) + 0.22 * Math.sin(w * 11 + seed * 2)); dye(g, (x, _y, z) => [1, 1, 1, 1 - S(hard, 1, Math.hypot(x, z))]); for (let i = 0; i < P.count; i++) { const x = P.getX(i), z = P.getZ(i), k = at(Math.atan2(z, x)); P.setX(i, x * k); P.setZ(i, z * k); } return g; };
 /** 불기둥 한 겹: 밑이 좁고 위가 넓은 깔때기 (반지름 1, 키 1). 감아 오르는 불길은 재질이 그린다 */
 function funnel(low: number): THREE.BufferGeometry {
   const g = new THREE.CylinderGeometry(1, 1, 1, 36, 14, true).translate(0, 0.5, 0), P = g.attributes.position;
@@ -49,7 +49,7 @@ function salver(): THREE.BufferGeometry {
 }
 
 /** 같은 모양을 한꺼번에 그리는 무리. 장면마다 begin → put → end */
-class Crowd {
+export class Crowd {
   readonly mesh: THREE.InstancedMesh; private n = 0; private m = new THREE.Matrix4(); private p = new THREE.Vector3(); private q = new THREE.Quaternion(); private s = new THREE.Vector3(); private e = new THREE.Euler(); private c = new THREE.Color();
   constructor(readonly geo: THREE.BufferGeometry, readonly mat: THREE.Material, private cap: number, order: number) { this.mesh = new THREE.InstancedMesh(geo, mat, cap); this.mesh.setColorAt(0, this.c.set(0xffffff)); this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.mesh.visible = false; }
   begin(): void { this.n = 0; }
@@ -60,7 +60,7 @@ class Crowd {
 interface Mark { root: THREE.Group; mats: THREE.Material[]; live: boolean }
 interface Prop { root: THREE.Group; dispose(): void; live: boolean }
 /** 화면을 바라보게 뒤로 젖힌 각도 */
-const LEAN = -0.55;
+export const LEAN = -0.55;
 
 export class ElementsFx {
   private own: Array<{ dispose(): void }> = []; private root = new THREE.Group(); private marks = new Map<string, Mark>(); private props = new Map<string, Prop & { tick(...k: number[]): void }>();

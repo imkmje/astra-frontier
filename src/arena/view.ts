@@ -36,6 +36,7 @@ import { mutated, skillNow } from './dread';
 import { DreadFx, Swarm, dreadWord } from './dreadfx';
 import { frozen, pansOf } from './elements';
 import { ElementsFx, elementsWord } from './elementsfx';
+import { OutpostFx, outpostWord } from './outpostfx';
 import { autoAim, BEASTS, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, stunned, unitOf, type ArenaState, type HeroSt } from './rules';
 
 /** 화면 가로에 담을 전장 폭(지도 px). 너무 좁으면 적이 안 보이고 너무 넓으면 손가락보다 작다. 멈춤 창에서 고른다 */
@@ -85,7 +86,7 @@ export class ArenaView {
   /** 루엔의 식물 모형 (병력 번호 → 모형과 지난 체력) */
   private garden = new Map<number, { p: Plant; hp: number }>();
   /** 허물·구름·빼앗긴 병사의 그림 */
-  private brood: BroodFx | null = null; private phase: PhaseFx | null = null; private links: LinksFx | null = null; private dread: DreadFx | null = null; private elements: ElementsFx | null = null;
+  private brood: BroodFx | null = null; private phase: PhaseFx | null = null; private links: LinksFx | null = null; private dread: DreadFx | null = null; private elements: ElementsFx | null = null; private outpost: OutpostFx | null = null;
   private grass: Grass[] = [];
   private scene: Scenery | null = null;
   private troupe: Troupe | null = null;
@@ -109,7 +110,7 @@ export class ArenaView {
     if (!alive()) { b3.dispose(); return; }
     // 절약 화질: 그림자·번짐은 끈 채, 영웅이 뭉개지지 않을 만큼만 해상도 배율을 올린다 (이 판의 설정만 바꾼다)
     if (gfx === 'saver') { const q = b3 as unknown as { Q: { pr: number } }; q.Q = { ...q.Q, pr: SAVER.pr }; }
-    this.b3d = b3; this.ufx = new UltFx(b3, gfx === 'saver'); this.gfx = new GroundFx(b3, gfx === 'saver'); this.brood = new BroodFx(b3, this.a); this.phase = new PhaseFx(b3); this.links = new LinksFx(b3); this.dread = new DreadFx(b3); this.elements = new ElementsFx(b3, gfx === 'saver');
+    this.b3d = b3; this.ufx = new UltFx(b3, gfx === 'saver'); this.gfx = new GroundFx(b3, gfx === 'saver'); this.brood = new BroodFx(b3, this.a); this.phase = new PhaseFx(b3); this.links = new LinksFx(b3); this.dread = new DreadFx(b3); this.elements = new ElementsFx(b3, gfx === 'saver'); this.outpost = new OutpostFx(b3, gfx === 'saver');
     for (const u of [...this.a.b.units.filter((x) => kindOf(this.a, x) === 'tower'), this.a.cores.player, this.a.cores.enemy]) {
       const model = new Citadel(u.side, kindOf(this.a, u) === 'core' ? 'base' : 'tower', this.a.info.get(u.uid)?.tier === 2);
       this.works.push({ uid: u.uid, model, max: u.stats.maxHp }); b3.stand(model.root, u.pos.x, u.pos.y);
@@ -147,7 +148,7 @@ export class ArenaView {
     this.raf = requestAnimationFrame(frame);
   }
 
-  stop(): void { cancelAnimationFrame(this.raf); this.fin?.dispose(); this.fin = null; this.ufx?.dispose(); this.ufx = null; this.gfx?.dispose(); this.gfx = null; this.phase?.dispose(); this.phase = null; this.links?.dispose(); this.links = null; this.dread?.dispose(); this.dread = null; this.elements?.dispose(); this.elements = null; this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.garden.values()) g.p.dispose(); this.garden.clear(); disposeGarden(); this.brood?.dispose(); this.brood = null; for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
+  stop(): void { cancelAnimationFrame(this.raf); this.fin?.dispose(); this.fin = null; this.ufx?.dispose(); this.ufx = null; this.gfx?.dispose(); this.gfx = null; this.phase?.dispose(); this.phase = null; this.links?.dispose(); this.links = null; this.dread?.dispose(); this.dread = null; this.elements?.dispose(); this.elements = null; this.outpost?.dispose(); this.outpost = null; this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.garden.values()) g.p.dispose(); this.garden.clear(); disposeGarden(); this.brood?.dispose(); this.brood = null; for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }
 
   resize(): void {
@@ -324,13 +325,14 @@ export class ArenaView {
     const back = this.glide();
     try {
       // 포탑은 따로 세운 모형이 대신하므로 병력 그림에서는 뺀다. 우리 편이 못 보는 적도 그리지 않는다
-      this.ufx?.draw(a); this.gfx?.draw(a, this.real); this.links?.update(a, this.real); this.dread?.update(a, this.real); this.elements?.update(a, this.real);
+      this.ufx?.draw(a); this.gfx?.draw(a, this.real); this.links?.update(a, this.real); this.dread?.update(a, this.real); this.elements?.update(a, this.real); this.outpost?.update(a, this.real);
       const all = b.units, hid = this.b3d?.hidden; hid?.clear();
       b.units = all.filter((u) => { const k = kindOf(a, u); if (k === 'tower' || k === 'plant' || k === 'husk') return false; // 식물과 허물도 따로 세운 모형이 대신한다
         if (k !== 'hero' && a.info.get(u.uid)?.sent) return false; // 저편으로 간 병사와 괴수. 영웅은 몸이 흩어지는 것으로 보인다
         if (seen(a, 'player', u)) return true; hid?.add(u.uid); return false; });
+      const shots = b.projectiles; if (this.outpost && shots.length) b.projectiles = shots.filter((p) => !this.outpost!.takes(p)); // 베일의 유리 세모는 outpostfx 가 그린다
       const rails = b.rails; if (this.gfx) b.rails = undefined; // 선로는 groundfx 가 그리므로 원작 선로 그림은 끈다
-      try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); this.troupe?.sweep(this.real); } finally { b.units = all; b.rails = rails; }
+      try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); this.troupe?.sweep(this.real); } finally { b.units = all; b.rails = rails; b.projectiles = shots; }
       this.draw();
       this.fails = 0;
     } catch (e) {
@@ -650,7 +652,7 @@ export class ArenaView {
       for (let v = 300; v < u.stats.maxHp; v += 300) g.fillRect(x + w * v / u.stats.maxHp, y, 1, 7);
       g.font = "700 13px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = '#fff';
       g.fillText(String(h.level), x - 11, y + 6);
-      const word = away(a, u) ? (a.info.get(u.uid)?.sent ? '저편' : '피신') : h.trip ? (h.trip.kind === 'dig' ? '땅속' : '공중') : frozen(a, u) ? '얼어붙음' : stunned(a, u) || rooted(a, u) ? '묶임' : dreadWord(a, u) || elementsWord(a, u) ? dreadWord(a, u) || elementsWord(a, u) : a.b.time < u.slowUntil && u.slowFactor < 1 ? '느려짐' : h.recallAt ? '귀환 중' : h.side === 'player' && !h.me && orderFor(a, h) ? SIGNALS[a.order!.kind].word : h.hideUntil > a.b.time ? '매복' : sieged(a, h) ? '공성 모드' : h.def.key === 'janu' ? (marching(a, h) ? '행군' : h.shade ? '그늘의 층' : '빛의 층') : h.side === 'player' && (bushAt(u.pos) >= 0 || shaded(a, u)) && !a.vis.enemy.has(u.uid) ? '숨음' : a.info.get(u.uid)?.dim ? '어둠' : h.def.key === 'ruen' && a.b.time - h.movedAt >= STILL.sec ? '버팀' : h.me && h.dread.bio > 0 ? `생체량 ${h.dread.bio}` : proofWord(a, u) || (h.forge || h.nova ? `벼림 ${forgeOf(h)}` : '');
+      const word = away(a, u) ? (a.info.get(u.uid)?.sent ? '저편' : '피신') : h.trip ? (h.trip.kind === 'dig' ? '땅속' : '공중') : frozen(a, u) ? '얼어붙음' : stunned(a, u) || rooted(a, u) ? '묶임' : dreadWord(a, u) || elementsWord(a, u) || outpostWord(a, u) ? dreadWord(a, u) || elementsWord(a, u) || outpostWord(a, u) : a.b.time < u.slowUntil && u.slowFactor < 1 ? '느려짐' : h.recallAt ? '귀환 중' : h.side === 'player' && !h.me && orderFor(a, h) ? SIGNALS[a.order!.kind].word : h.hideUntil > a.b.time ? '매복' : sieged(a, h) ? '공성 모드' : h.def.key === 'janu' ? (marching(a, h) ? '행군' : h.shade ? '그늘의 층' : '빛의 층') : h.side === 'player' && (bushAt(u.pos) >= 0 || shaded(a, u)) && !a.vis.enemy.has(u.uid) ? '숨음' : a.info.get(u.uid)?.dim ? '어둠' : h.def.key === 'ruen' && a.b.time - h.movedAt >= STILL.sec ? '버팀' : h.me && h.dread.bio > 0 ? `생체량 ${h.dread.bio}` : proofWord(a, u) || (h.forge || h.nova ? `벼림 ${forgeOf(h)}` : '');
       g.font = "600 13px 'Pretendard Variable', Pretendard, sans-serif"; g.lineWidth = 3; g.strokeStyle = 'rgba(10,12,14,0.85)';
       const name = word ? `${h.def.name} · ${word}` : h.def.name;
       g.fillStyle = word ? '#ffd15c' : '#f3eee0'; g.strokeText(name, fx - 9, y - 12); g.fillText(name, fx - 9, y - 12);
