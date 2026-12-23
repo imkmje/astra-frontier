@@ -38,14 +38,15 @@ export function teres(f: Forge, m: Mats): void {
 }
 const G: [number, number, number] = [-0.826, 1.418, -0.058];
 export const teresMoves: Moves = {
-  idle: 'swordIdle', calm: 'idle', run: 'jog', stride: 3, lean: 0.14, grip: { at: [G[0], G[1], G[2] + 0.4], k: 0.85 }, point: { idle: [0.85, 0.35, 0.36], run: [0.9, 0.1, 0.42] },
+  idle: 'swordIdle', calm: 'idle', run: 'jog', stride: 3, lean: 0.17, poise: 0.66, grip: { at: [G[0], G[1], G[2] + 0.4], k: 0.85 }, point: { idle: [0.85, 0.35, 0.36], run: [0.9, 0.1, 0.42] },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 1], b: [G[0], G[1], G[2] + 1.45], color: 0x8fe8d8 }],
   attacks: [
-    { keys: [[0, 'throw', 0.14], [0.2, 'throw', 0.36], [0.33, 'throw', 0.58], [0.5, 'throw', 0.7], [0.95, 'throw', 1.3]], hit: 0.28, two: 0, point: (t) => [t < 0.36 ? 1 : 0.4, 0.06, 0], trail: [[0.18, 0.36]] },
+    // 내리꽂기: 작살을 어깨 위로 들어 올렸다가 한 발 디디며 앞으로 찔러 넣고, 두 손으로 되잡는다
+    { keys: [[0, 'throw', 0.12], [0.2, 'throw', 0.3], [0.3, 'cross', 0.34], [0.42, 'cross', 0.44], [0.58, 'cross', 0.56], [0.95, 'cross', 1]], hit: 0.28, two: 0.15, point: (t) => [1, 0.34 * ramp(0.24, 0.08, t) - 0.1 * ramp(0.2, 0.3, t) * ramp(0.7, 0.42, t), 0], trail: [[0.2, 0.4]], sway: (t) => ({ fwd: -0.08 * ramp(0, 0.18, t) * ramp(0.3, 0.2, t) + 0.26 * ramp(0.2, 0.32, t) * ramp(0.92, 0.5, t), pitch: -0.06 * ramp(0, 0.18, t) * ramp(0.3, 0.2, t) + 0.12 * ramp(0.2, 0.32, t) * ramp(0.9, 0.48, t) }) },
     { ...thrust()[0], hit: 0.24 },
   ],
   casts: {
-    tr_harpoon: { two: 0, keys: [[0, 'throw', 0.2], [0.12, 'throw', 0.36], [0.22, 'throw', 0.6], [0.42, 'throw', 0.7], [0.6, 'hook', 0.05], [0.9, 'hook', 0.1], [1.25, 'hookr', 0.5]], point: (t) => [1, t < 0.45 ? 0 : 0.35, 0], sway: (t) => ({ fwd: 0.2 * ramp(0.1, 0.24, t) - 0.45 * ramp(0.42, 0.62, t) + 0.25 * ramp(0.9, 1.2, t) }), heat: () => 2 },
+    tr_harpoon: { two: 0, keys: [[0, 'throw', 0.16], [0.12, 'throw', 0.3], [0.22, 'cross', 0.36], [0.42, 'cross', 0.46], [0.6, 'hook', 0.05], [0.9, 'hook', 0.1], [1.25, 'hookr', 0.5]], point: (t) => [1, t < 0.45 ? 0 : 0.35, 0], sway: (t) => ({ fwd: 0.2 * ramp(0.1, 0.24, t) - 0.45 * ramp(0.42, 0.62, t) + 0.25 * ramp(0.9, 1.2, t) }), heat: () => 2 },
     tr_scatter: { two: 0.4, keys: [[0, 'slashB', 0], [0.08, 'slashB', 0.16], [0.18, 'slashB', 0.34], [0.38, 'slashB', 0.5], [0.8, 'slashBr', 0.9]], trail: [[0.04, 0.26]], sway: (t) => ({ fwd: -0.5 * Math.sin(PI * Math.min(1, t / 0.6)) }) },
     tr_tremor: { whole: true, two: 0.9, keys: [[0, 'jumpUp', 0.5], [0.22, 'throw', 0.36], [0.38, 'kneel', 0.7], [0.75, 'kneel', 0.8], [1.2, 'swordIdle', 0]], point: (t) => [1, t < 0.24 ? 0.9 : -1.35, 0], sway: (t) => ({ up: 0.35 * Math.sin(PI * Math.min(1, t / 0.36)) }), heat: () => 2.4 },
     ult: { whole: true, two: 0.9, keys: [[0, 'kneel', 0], [0.3, 'kneel', 0.7], [1.26, 'kneel', 0.9], [1.36, 'cross', 0.36], [1.7, 'cross', 0.44], [2.2, 'cross', 1]], point: () => [1, 0.04, 0], trail: [[1.24, 1.6]], sway: (t) => ({ fwd: t > 1.3 ? -0.4 * Math.sin(PI * Math.min(1, (t - 1.3) / 0.6)) : 0 }), heat: (t) => 1 + 3 * ramp(0.2, 1.3, t) * ramp(2, 1.5, t) },

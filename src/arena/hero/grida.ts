@@ -36,7 +36,7 @@ export function grida(f: Forge, m: Mats): void {
 }
 const G: P3 = [-0.826, 1.418, -0.058];
 export const gridaMoves: Moves = {
-  idle: 'swordIdle', calm: 'idle', run: 'jog', stride: 2.85, lean: 0.06, grip: { at: [G[0], G[1], G[2] + 0.34], k: 0.85 }, point: { idle: [0.82, 0.55, 0.3], run: [0.85, 0.25, 0.42] },
+  idle: 'swordIdle', calm: 'idle', run: 'jog', stride: 2.85, lean: 0.1, poise: 0.66, grip: { at: [G[0], G[1], G[2] + 0.34], k: 0.85 }, point: { idle: [0.82, 0.55, 0.3], run: [0.85, 0.25, 0.42] },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.62], b: [G[0], G[1], G[2] + 0.95], color: 0x8fd0ff }],
   attacks: [
     { keys: [[0, 'chop', 0.05], [0.2, 'chop', 0.3], [0.33, 'chop', 0.5], [0.46, 'chop', 0.56], [1, 'swordIdle', 0]], hit: 0.3, two: 0.9, trail: [[0.17, 0.4]] },

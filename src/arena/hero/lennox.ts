@@ -37,11 +37,14 @@ export function lennox(f: Forge, m: Mats): void {
   const cf = g.at('calf_l'); f.part(soft(0.07, 0.17, 0.07, 0.018), dark, 'calf_l', [cf.x, cf.y - 0.13, -0.105]); f.part(turn([[0, -0.2], [0.015, -0.1], [0.026, -0.02], [0, 0]], 12), jet, 'calf_l', [cf.x, cf.y - 0.215, -0.105]);
   K.boot({ mat: plate, second: dark, sole: dark, k: 1.12 }); f.part(turn([[0, -0.3], [0.024, -0.17], [0.04, -0.02], [0, 0]], 14), jet, 'foot_l', [cf.x, 0.0, 0.02]); f.part(ball(0.03, 0.01, 0.03, 12), core, 'foot_l', [cf.x, 0, 0.02]); f.mirror(k); void ramp;
 }
+/** 쏜 순간 튀었다가 잦아드는 반동 */
+const kick = (t: number, at: number) => (t < at ? 0 : Math.exp(-(t - at) * 8) * Math.min(1, (t - at) / 0.025));
 export const lennoxMoves: Moves = {
-  idle: 'spellIdle', calm: 'idle', run: 'idle', stride: 9, lean: 0.62, hover: 0.34,
+  idle: 'idle', calm: 'idle', run: 'idle', stride: 9, lean: 0.62, hover: 0.34,
   attacks: [
-    { keys: [[0, 'spellIn', 0.1], [0.12, 'spellShoot', 0], [0.2, 'spellShoot', 0.1], [0.6, 'spellShoot', 0.5]], hit: 0.13 },
-    { keys: [[0, 'cross', 0.05], [0.14, 'cross', 0.3], [0.32, 'cross', 0.42], [0.62, 'cross', 0.95]], hit: 0.14 },
+    // 팔을 들어 겨누고, 쏘면 팔이 접히며 어깨와 몸이 뒤로 밀렸다가 다시 겨눈 뒤 내린다
+    { keys: [[0, 'spellIn', 0.12], [0.2, 'spellShoot', 0.04], [0.29, 'spellIn', 0.36], [0.48, 'spellShoot', 0.3], [0.85, 'spellShoot', 0.5]], hit: 0.2, heat: (t) => 1 + 1.6 * kick(t, 0.2), sway: (t) => ({ fwd: -0.15 * kick(t, 0.2), pitch: -0.17 * kick(t, 0.2), yaw: -0.24 * kick(t, 0.2), up: 0.04 * kick(t, 0.2) }) },
+    { keys: [[0, 'cross', 0.05], [0.2, 'cross', 0.34], [0.3, 'cross', 0.22], [0.5, 'cross', 0.42], [0.85, 'cross', 0.95]], hit: 0.2, heat: (t) => 1 + 1.6 * kick(t, 0.2), sway: (t) => ({ fwd: -0.15 * kick(t, 0.2), pitch: -0.15 * kick(t, 0.2), yaw: 0.22 * kick(t, 0.2), up: 0.04 * kick(t, 0.2) }) },
   ],
   casts: {
     lnx_unibeam: { whole: true, heat: (t) => 1 + 2.4 * ramp(0, 0.2, t) * ramp(1.7, 1.5, t), keys: [[0, 'jab', 0], [0.18, 'roar', 0], [0.3, 'zombieIdle', 0.2], [1.5, 'zombieIdle', 1.1], [1.9, 'idle', 0]], sway: (t) => ({ pitch: -0.36 * ramp(0.1, 0.25, t) * ramp(1.8, 1.55, t), fwd: -0.2 * ramp(0.15, 0.5, t) * ramp(1.9, 1.5, t), up: Math.sin(t * 60) * 0.008 }) },

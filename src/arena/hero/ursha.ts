@@ -32,13 +32,15 @@ export function ursha(f: Forge, m: Mats): void {
   f.plate({ on: K.fore, ...P, th: 0.02, bone: 'lowerarm_l', out: jag(move([[0, 0.01], [0.075, 0.02], [0.12, 0.1], [0.09, 0.22], [0, 0.26], [-0.09, 0.22], [-0.12, 0.1], [-0.075, 0.02]], -PI / 2 * K.fore.mean), 1), grooves: [] }); K.elbow({ mat: edge, r: 0.05 }); K.hand({ mat: skin, k: 0.95 });
   // 손목에서 돋은 갈고리 촉수 셋
   const w = g.at('hand_l'); for (let i = 0; i < 3; i++) { const q = -0.8 + i * 0.8, y = Math.cos(q), z = Math.sin(q); arm([[w.x - 0.06, w.y + y * 0.035, w.z + z * 0.04], [w.x + 0.06, w.y + y * 0.075, w.z + z * 0.075], [w.x + 0.2, w.y + y * 0.085, w.z + z * 0.1], [w.x + 0.33, w.y + y * 0.03, w.z + z * 0.085], [w.x + 0.4, w.y - 0.045, w.z + z * 0.05]], 0.021, 'hand_l', 5); }
-  K.tasset({ ...P, at: [0.03, -0.06, -0.16], n: 2, len: 0.27 }); f.plate({ on: K.thigh, ...P, th: 0.018, bone: 'thigh_l', out: jag([[0.06, 0.12], [0.09, 0.24], [0.05, 0.35], [-0.04, 0.37], [-0.12, 0.31], [-0.14, 0.18], [-0.05, 0.1]], 3) }); K.knee({ mat: edge, r: 0.055 }); K.greave({ ...P, flare: 0.02, grooves: [{ line: [[0.02, 0.1], [0.02, 0.33]], w: 0.003, d: 0.006, mat: spot, both: true }] }); K.boot({ mat: shell, second: edge, k: 1.05 }); const c = g.at('foot_l'); for (let i = -1; i <= 1; i++) f.part(spike([[c.x + i * 0.034, 0.035, 0.17], [c.x + i * 0.042, 0.035, 0.215], [c.x + i * 0.046, 0.012, 0.25]], 0.016, 0.8, 7), edge, 'ball_l'); f.mirror(k); void soft; void ramp;
+  K.tasset({ ...P, at: [0.03, -0.06, -0.16], n: 2, len: 0.27 }); f.plate({ on: K.thigh, ...P, th: 0.018, bone: 'thigh_l', out: jag([[0.06, 0.12], [0.09, 0.24], [0.05, 0.35], [-0.04, 0.37], [-0.12, 0.31], [-0.14, 0.18], [-0.05, 0.1]], 3) }); K.knee({ mat: edge, r: 0.055 }); K.greave({ ...P, flare: 0.02, grooves: [{ line: [[0.02, 0.1], [0.02, 0.33]], w: 0.003, d: 0.006, mat: spot, both: true }] }); K.boot({ mat: shell, second: edge, k: 1.05 }); const c = g.at('foot_l'); for (let i = -1; i <= 1; i++) f.part(spike([[c.x + i * 0.034, 0.035, 0.17], [c.x + i * 0.042, 0.035, 0.215], [c.x + i * 0.046, 0.012, 0.25]], 0.016, 0.8, 7), edge, 'ball_l'); f.mirror(k); void soft;
 }
 export const urshaMoves: Moves = {
   idle: 'zombieIdle', calm: 'spellIdle', run: 'stalk', stride: 1.45, lean: 0.1,
   attacks: [
-    { keys: [[0, 'throw', 0.12], [0.2, 'throw', 0.38], [0.36, 'throw', 0.62], [0.85, 'throw', 1.3]], hit: 0.3 },
-    { keys: [[0, 'scratch', 0.3], [0.18, 'scratch', 0.52], [0.36, 'scratch', 0.86], [0.85, 'scratch', 1.4]], hit: 0.28 },
+    // 심연의 손: 손을 가슴께로 끌어모았다가 촉수 손을 앞으로 뻗어 움켜쥐고, 몸 쪽으로 끌어당기며 거둔다
+    { keys: [[0, 'zombieIdle', 0], [0.2, 'spellIn', 0.4], [0.3, 'spellShoot', 0.12], [0.44, 'spellShoot', 0.3], [0.6, 'spellShoot', 0.46], [0.95, 'zombieIdle', 0.2]], hit: 0.3, heat: (t) => 1 + 1.8 * ramp(0.08, 0.3, t) * ramp(0.8, 0.42, t), sway: (t) => ({ fwd: -0.07 * ramp(0, 0.18, t) * ramp(0.32, 0.22, t) + 0.17 * ramp(0.2, 0.34, t) * ramp(0.9, 0.46, t), pitch: -0.08 * ramp(0, 0.18, t) * ramp(0.3, 0.2, t) + 0.16 * ramp(0.2, 0.34, t) * ramp(0.9, 0.48, t), up: -0.04 * ramp(0.2, 0.34, t) * ramp(0.9, 0.5, t) }) },
+    // 촉수 채찍: 왼손을 몸 뒤로 감았다가 손목의 촉수를 앞으로 후려 뻗는다
+    { keys: [[0, 'zombieIdle', 0.3], [0.18, 'jab', 0.12], [0.28, 'jab', 0.3], [0.44, 'jab', 0.42], [0.9, 'zombieIdle', 0.7]], hit: 0.28, heat: (t) => 1 + 1.8 * ramp(0.06, 0.28, t) * ramp(0.75, 0.4, t), sway: (t) => ({ yaw: -0.2 * ramp(0, 0.17, t) * ramp(0.28, 0.19, t) + 0.14 * ramp(0.18, 0.3, t) * ramp(0.85, 0.44, t), fwd: 0.14 * ramp(0.18, 0.3, t) * ramp(0.85, 0.44, t), pitch: 0.1 * ramp(0.18, 0.3, t) * ramp(0.85, 0.44, t) }) },
   ],
   casts: {
     urs_acidBog: { keys: [[0, 'chop', 0], [0.22, 'throw', 0.38], [0.36, 'throw', 0.62], [0.65, 'throw', 0.78], [1.1, 'zombieIdle', 0]], heat: () => 2.2 },

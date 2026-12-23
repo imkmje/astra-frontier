@@ -35,11 +35,12 @@ export function orr(f: Forge, m: Mats): void {
 }
 const G: P3 = [-0.826, 1.418, -0.058];
 export const orrMoves: Moves = {
-  idle: 'spellIdle', calm: 'idle', run: 'idle', stride: 9, lean: 0.3, hover: 0.14, point: { idle: [0.35, 1.2, 0.2], run: [0.7, 0.7, 0.3] },
+  idle: 'spellIdle', calm: 'shieldIdle', run: 'shieldIdle', stride: 9, lean: 0.3, hover: 0.14, point: { idle: [0.85, 1.35, 0.1], run: [0.8, 1.0, 0.2] }, grip: { at: [G[0], G[1], G[2] + 0.34], k: 0 },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.85], b: [G[0], G[1], G[2] + 1.24], color: 0x6ff0e0 }],
+  // 평타: 두 손으로 지팡이를 어깨에 붙여 겨누고 쏜다(되튐) / 한 손으로 곧게 내질러 겨눈다
   attacks: [
-    { keys: [[0, 'throw', 0.2], [0.13, 'throw', 0.38], [0.26, 'throw', 0.58], [0.7, 'spellIdle', 0]], hit: 0.18, trail: [[0.05, 0.3]], point: (t) => [1, 0.9 - 0.9 * ramp(0.08, 0.24, t), 0.1] },
-    { keys: [[0, 'slashB', 0], [0.13, 'slashB', 0.2], [0.27, 'slashB', 0.42], [0.7, 'spellIdle', 0]], hit: 0.18, trail: [[0.05, 0.3]] },
+    { keys: [[0, 'aim', 0.05], [0.12, 'aim', 0.12], [0.22, 'shoot', 0.02], [0.34, 'shoot', 0.2], [0.5, 'shoot', 0.45], [0.85, 'spellIdle', 0.2]], hit: 0.22, two: 1, point: (t) => [1, 0.5 * ramp(0.14, 0, t) + 0.12 * ramp(0.2, 0.26, t) * ramp(0.5, 0.3, t), 0], heat: (t) => 1 + 1.4 * ramp(0.12, 0.22, t) * ramp(0.6, 0.3, t), sway: (t) => ({ up: 0.05 * ramp(0, 0.12, t) * ramp(0.3, 0.18, t) - 0.025 * ramp(0.18, 0.28, t) * ramp(0.7, 0.36, t), pitch: -0.07 * ramp(0, 0.12, t) * ramp(0.26, 0.16, t) + 0.09 * ramp(0.16, 0.27, t) * ramp(0.75, 0.38, t), fwd: 0.07 * ramp(0.14, 0.27, t) * ramp(0.75, 0.4, t) }) },
+    { keys: [[0, 'cross', 0.1], [0.1, 'cross', 0.14], [0.24, 'cross', 0.34], [0.44, 'cross', 0.5], [0.85, 'spellIdle', 0.2]], hit: 0.24, trail: [[0.12, 0.3]], point: (t) => [1, 0.7 - 0.7 * ramp(0.06, 0.24, t) + 0.3 * ramp(0.4, 0.8, t), 0], heat: (t) => 1 + 1.4 * ramp(0.12, 0.24, t) * ramp(0.6, 0.3, t), sway: (t) => ({ up: 0.05 * ramp(0, 0.12, t) * ramp(0.3, 0.18, t) - 0.025 * ramp(0.18, 0.28, t) * ramp(0.7, 0.36, t), pitch: -0.07 * ramp(0, 0.12, t) * ramp(0.26, 0.16, t) + 0.09 * ramp(0.16, 0.27, t) * ramp(0.75, 0.38, t), fwd: 0.07 * ramp(0.14, 0.27, t) * ramp(0.75, 0.4, t) }) },
   ],
   casts: {
     orr_stasis: { keys: [[0, 'chop', 0], [0.2, 'throw', 0.38], [0.36, 'throw', 0.6], [0.7, 'throw', 0.7], [1.1, 'spellIdle', 0]], point: (t) => [1, t < 0.24 ? 1.2 : -0.3, 0], trail: [[0.12, 0.42]], heat: () => 2.2 },

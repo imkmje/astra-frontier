@@ -30,6 +30,11 @@ export const savedSight = (): Sight => { try { const v = localStorage.getItem(SI
 /** 카논이 적은 증거와 다가오는 판결 */
 const proofWord = (a: ArenaState, u: UnitState): string => { const p = a.info.get(u.uid)?.proof; return !p ? '' : p.due ? '판결' : a.b.time - p.at < PROOF.keep ? `증거 ${p.n}` : ''; };
 const WILD = '#e6c15a', BLUE = '#58b7ff', RED = '#ff6a4d', MINE = '#7be08a';
+/** 절약 화질에서 쓰는 값. pr: 화면 점 하나에 그리는 점의 수(원작 '낮음'은 0.8 이라 영웅 얼굴·무기가 뭉개진다) · fine: 영웅 모형의 촘촘함 */
+const SAVER = { pr: 1, fine: 0.5 };
+interface Box { x0: number; y0: number; x1: number; y1: number }
+/** 이름표가 비켜 설 수 있는 자리 (제자리 → 위 → 옆 순). 위로 두 칸(76px), 옆으로 두 칸(124px)이 한계 */
+const LABEL_SPOTS: ReadonlyArray<readonly [number, number]> = [[0, 0], [0, -38], [62, 0], [-62, 0], [124, 0], [-124, 0], [62, -38], [-62, -38], [0, -76], [124, -38], [-124, -38], [62, -76], [-62, -76], [124, -76], [-124, -76]];
 
 /** exact: 마우스로 겨눈 자리 (가까워도 자동으로 노리지 않는다) */
 export interface AimInput { slot: number; x: number; y: number; cancel: boolean; exact?: boolean }
@@ -73,10 +78,12 @@ export class ArenaView {
     const gfx = loadGfx();
     const { Battle3D } = await import('../render3d/battle3d');
     // 뼈대를 못 읽으면 예전 모형으로 그린다
-    try { const [rig, troops] = await Promise.all([loadRig(), loadTroops()]), fine = gfx === 'high' ? 1 : gfx === 'saver' ? 0.4 : 0.65, t = new Troupe(rig, fine, [new Troops(rig, troops), new Den(fine)]); t.stunned = (u) => stunned(this.a, u); t.moodOf = (u) => { const h = heroOf(this.a, u); return !h ? { size: 1, heat: 1, sink: 0 } : { size: 1 + 0.022 * forgeOf(h), heat: 1 + 0.12 * forgeOf(h), sink: h.hideUntil > this.a.b.time ? 1 : 0 }; }; t.struckOf = (u) => { const s = this.a.info.get(u.uid)?.struck, e = s ? (this.a.b.time - s.at) / 0.3 : 1; return e < 1 ? s!.k * (1 - e) ** 1.6 : 0; }; t.frostOf = (u) => (this.a.b.time < u.slowUntil && u.slowFactor > 0 && u.slowFactor < 1 ? 0.36 : 0); t.homes = new HomeFx((k, x, y, z, s) => this.b3d?.puff(k, x, y, z, s)); t.homeOf = (u) => { const h = heroOf(this.a, u); return h?.recallAt ? RECALL - (h.recallAt - this.a.b.time) : -1; }; t.tintOf = (u) => (u.side === 'player' ? 0x58b7ff : 0xff5a3c); await t.ready(this.a.heroes.map((h) => h.def.unitId)); this.troupe = t; } catch (e) { console.warn('[아레나] 새 영웅 모형을 못 읽음', e); }
+    try { const [rig, troops] = await Promise.all([loadRig(), loadTroops()]), fine = gfx === 'high' ? 1 : gfx === 'saver' ? SAVER.fine : 0.65, t = new Troupe(rig, fine, [new Troops(rig, troops), new Den(fine)]); t.stunned = (u) => stunned(this.a, u); t.moodOf = (u) => { const h = heroOf(this.a, u); return !h ? { size: 1, heat: 1, sink: 0 } : { size: 1 + 0.022 * forgeOf(h), heat: 1 + 0.12 * forgeOf(h), sink: h.hideUntil > this.a.b.time ? 1 : 0 }; }; t.struckOf = (u) => { const s = this.a.info.get(u.uid)?.struck, e = s ? (this.a.b.time - s.at) / 0.3 : 1; return e < 1 ? s!.k * (1 - e) ** 1.6 : 0; }; t.frostOf = (u) => (this.a.b.time < u.slowUntil && u.slowFactor > 0 && u.slowFactor < 1 ? 0.36 : 0); t.homes = new HomeFx((k, x, y, z, s) => this.b3d?.puff(k, x, y, z, s)); t.homeOf = (u) => { const h = heroOf(this.a, u); return h?.recallAt ? RECALL - (h.recallAt - this.a.b.time) : -1; }; t.tintOf = (u) => (u.side === 'player' ? 0x58b7ff : 0xff5a3c); await t.ready(this.a.heroes.map((h) => h.def.unitId)); this.troupe = t; } catch (e) { console.warn('[아레나] 새 영웅 모형을 못 읽음', e); }
     armMotions(this.troupe?.hooks);
     const b3 = await Battle3D.create(ARENA_MISSION, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal');
     if (!alive()) { b3.dispose(); return; }
+    // 절약 화질: 그림자·번짐은 끈 채, 영웅이 뭉개지지 않을 만큼만 해상도 배율을 올린다 (이 판의 설정만 바꾼다)
+    if (gfx === 'saver') { const q = b3 as unknown as { Q: { pr: number } }; q.Q = { ...q.Q, pr: SAVER.pr }; }
     this.b3d = b3;
     for (const u of [...this.a.b.units.filter((x) => kindOf(this.a, x) === 'tower'), this.a.cores.player, this.a.cores.enemy]) {
       const model = new Citadel(u.side, kindOf(this.a, u) === 'core' ? 'base' : 'tower', this.a.info.get(u.uid)?.tier === 2);
@@ -345,11 +352,11 @@ export class ArenaView {
     const mark = mine && unitOf(a, mine.targetUid);
     if (mine && mark && mark.side !== mine.side && seen(a, 'player', mark) && dist(mark.pos, mine.pos) < mine.stats.attackRange + mark.radius + 200 && this.circle(mark.pos, mark.radius + 9)) { g.strokeStyle = '#ffe08a'; g.lineWidth = 2.5; g.stroke(); }
 
-    // 체력 막대: 병사 → 건물 → 영웅 순으로 (영웅이 맨 위)
+    // 체력 막대: 병사 → 건물 → 영웅 → 내 영웅 순으로 (내 것이 맨 위)
     const list = [...a.b.units, a.cores.player, a.cores.enemy].filter((u) => u.hp > 0 && seen(a, 'player', u));
-    const rank = (u: UnitState) => { const k = kindOf(a, u); return k === 'hero' ? 2 : k === 'tower' || k === 'core' ? 1 : 0; };
+    const rank = (u: UnitState) => { const k = kindOf(a, u); return k === 'hero' ? (heroOf(a, u)?.me ? 3 : 2) : k === 'tower' || k === 'core' ? 1 : 0; };
     list.sort((p, q) => rank(p) - rank(q) || p.pos.y - q.pos.y);
-    this.pillars(); this.binds(); this.bursts(); this.spread(list);
+    this.pillars(); this.binds(); this.bursts(); this.spread(list, W);
     for (const u of list) this.bar(u, W, H);
 
     g.textAlign = 'center';
@@ -362,7 +369,8 @@ export class ArenaView {
       g.font = `${p.skill ? 800 : 700} ${(p.skill ? (p.big ? 30 : 22) : p.big ? 20 : 15) * pop}px 'Pretendard Variable', Pretendard, sans-serif`;
       g.lineWidth = 3.5; g.strokeStyle = 'rgba(10,12,14,0.8)';
       g.fillStyle = p.tone === 'deal' ? '#fff3d0' : p.tone === 'take' ? '#ff8a70' : p.tone === 'gold' ? '#ffd15c' : '#9df0a4';
-      const y = s.y - 14 - age * 34, x = s.x + (p.tone === 'gold' ? 26 : 0);
+      const px = (p.skill ? (p.big ? 30 : 22) : p.big ? 20 : 15), half = g.measureText(p.text).width / 2 + 3, d = this.dodge(p, s.x + (p.tone === 'gold' ? 26 : 0), s.y - 14, half, px / 2 + 2);
+      const y = s.y - 14 - age * 34 + d.y, x = s.x + (p.tone === 'gold' ? 26 : 0) + d.x;
       if (p.skill) { g.lineWidth = 8; g.strokeStyle = p.skill; g.globalAlpha *= 0.55; g.strokeText(p.text, x, y); g.globalAlpha /= 0.55; g.lineWidth = 4; g.strokeStyle = 'rgba(10,12,14,0.9)'; }
       g.strokeText(p.text, x, y); g.fillText(p.text, x, y);
     }
@@ -371,25 +379,45 @@ export class ArenaView {
     if (mine && me.recallAt) { const s = this.at(mine.pos), k = 1 - (me.recallAt - a.b.time) / RECALL; if (s) { g.beginPath(); g.ellipse(s.x, s.y, 46, 26, 0, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * k); g.strokeStyle = '#9adfff'; g.lineWidth = 5; g.stroke(); } }
   }
 
+  /** 피해 숫자가 이름표(체력 칸·레벨·이름)를 덮지 않게 비킬 만큼. 떠오르는 길 전체를 놓고 옆이나 위로 가장 덜 움직이는 쪽을 고른다 */
+  private aside = new WeakMap<object, { x: number; y: number }>();
+  private dodge(key: object, x: number, y: number, hw: number, hh: number): { x: number; y: number } {
+    let dx = 0, dy = 0;
+    for (let n = 0; n < 4; n++) {
+      const b = this.boxes.find((q) => x + dx + hw > q.x0 && x + dx - hw < q.x1 && y + dy + hh > q.y0 && y + dy - 34 - hh < q.y1); if (!b) break;
+      const L = b.x0 - hw - 2 - x, R = b.x1 + hw + 2 - x, U = b.y0 - hh - 2 - y, side = Math.abs(L) < Math.abs(R) ? L : R;
+      if (Math.abs(side) <= Math.abs(U) * 1.3 || y + U - 34 - hh < 6) dx = side; else dy = U;
+    }
+    let o = this.aside.get(key); if (!o) this.aside.set(key, o = { x: dx, y: dy }); o.x += (dx - o.x) * 0.2; o.y += (dy - o.y) * 0.2;
+    return o;
+  }
+
+  /** 조준 표시 한 획: 옅게 채우고, 어두운 테두리 위에 굵은 선 */
+  private ink(line: string, w = 3, fill = ''): void {
+    const g = this.top; if (fill) { g.fillStyle = fill; g.fill(); }
+    g.strokeStyle = 'rgba(8,10,12,0.62)'; g.lineWidth = w + 3; g.stroke(); g.strokeStyle = line; g.lineWidth = w; g.stroke();
+  }
+
   private drawAim(u: UnitState | null): void {
     const age = (this.real - this.ping.at) / 0.45; if (age < 1 && this.circle(this.ping, 26 * (1 - age * 0.7))) { this.top.strokeStyle = `rgba(123,224,138,${1 - age})`; this.top.lineWidth = 3; this.top.stroke(); }
     const eye = this.prey !== null ? unitOf(this.a, this.prey) : null; if (eye && this.circle(eye.pos, eye.radius + 14)) { this.top.strokeStyle = 'rgba(255,106,77,0.9)'; this.top.lineWidth = 2.5; this.top.stroke(); }
     if (!this.aim || !u) return;
-    const g = this.top, h = this.a.heroes[0], s = h.def.skills[this.aim.slot], ok = canCast(this.a, h, this.aim.slot) && !this.aim.cancel;
-    const line = ok ? 'rgba(255,226,150,0.95)' : 'rgba(200,200,200,0.5)', fill = ok ? 'rgba(255,200,90,0.2)' : 'rgba(160,160,160,0.12)';
-    if (this.circle(u.pos, s.range)) { g.strokeStyle = 'rgba(235,229,213,0.35)'; g.lineWidth = 1.5; g.stroke(); }
-    if (s.aim === 'self') { if (this.circle(u.pos, s.size)) { g.fillStyle = fill; g.fill(); g.strokeStyle = line; g.lineWidth = 2.5; g.stroke(); } return; }
-    const to = this.aimPoint()!;
-    if (s.aim === 'point') { if (this.circle(to, s.size)) { g.fillStyle = fill; g.fill(); g.strokeStyle = line; g.lineWidth = 2.5; g.stroke(); } return; }
-    const w = Math.atan2(to.y - u.pos.y, to.x - u.pos.x), c = Math.cos(w), n = Math.sin(w), k = s.size / 2, r = s.range;
-    if (s.cone) {
-      const half = s.size * Math.PI / 180, fan = Array.from({ length: 9 }, (_, i) => w - half + half * i / 4).map((q) => ({ x: u.pos.x + Math.cos(q) * r, y: u.pos.y + Math.sin(q) * r }));
-      if (this.poly([{ ...u.pos }, ...fan])) { g.fillStyle = fill; g.fill(); g.strokeStyle = line; g.lineWidth = 2.5; g.stroke(); }
-      return;
-    }
-    if (this.poly([{ x: u.pos.x - n * k, y: u.pos.y + c * k }, { x: u.pos.x - n * k + c * r, y: u.pos.y + c * k + n * r }, { x: u.pos.x + n * k + c * r, y: u.pos.y - c * k + n * r }, { x: u.pos.x + n * k, y: u.pos.y - c * k }])) {
-      g.fillStyle = fill; g.fill(); g.strokeStyle = line; g.lineWidth = 2.5; g.stroke();
-    }
+    const A = this.a, h = A.heroes[0], s = h.def.skills[this.aim.slot], ok = canCast(A, h, this.aim.slot) && !this.aim.cancel;
+    if (this.circle(u.pos, s.range)) this.ink('rgba(240,234,218,0.8)', 2.5, 'rgba(255,255,255,0.045)');
+    const to = s.aim === 'self' ? u.pos : this.aimPoint()!, w = Math.atan2(to.y - u.pos.y, to.x - u.pos.x), c = Math.cos(w), n = Math.sin(w), k = s.size / 2, r = s.range, half = s.size * Math.PI / 180;
+    // 지금 겨눈 모양에 닿는 적
+    const inside = (t: UnitState): boolean => {
+      if (s.aim !== 'dir') return dist(t.pos, to) <= s.size + t.radius;
+      const x = t.pos.x - u.pos.x, y = t.pos.y - u.pos.y, along = x * c + y * n, off = Math.abs(-x * n + y * c);
+      return s.cone ? Math.hypot(x, y) <= r + t.radius && (Math.hypot(x, y) <= t.radius || Math.abs(Math.atan2(off, along)) <= half + Math.asin(Math.min(1, t.radius / Math.hypot(x, y)))) : along >= -t.radius && along <= r + t.radius && off <= k + t.radius;
+    };
+    const hits = ok && s.use !== 'buff' && s.use !== 'call' ? A.b.units.filter((t) => t.side !== u.side && t.hp > 0 && seen(A, 'player', t) && !inSky(A, t) && inside(t)) : [];
+    const line = !ok ? 'rgba(205,205,205,0.75)' : hits.length ? '#ff7a4d' : '#ffe9a8', fill = !ok ? 'rgba(160,160,160,0.14)' : hits.length ? 'rgba(255,110,60,0.26)' : 'rgba(255,214,120,0.18)';
+    const fan = Array.from({ length: 9 }, (_, i) => w - half + half * i / 4).map((q) => ({ x: u.pos.x + Math.cos(q) * r, y: u.pos.y + Math.sin(q) * r }));
+    const shape = s.aim !== 'dir' ? this.circle(to, s.size) : s.cone ? this.poly([{ ...u.pos }, ...fan])
+      : this.poly([{ x: u.pos.x - n * k, y: u.pos.y + c * k }, { x: u.pos.x - n * k + c * r, y: u.pos.y + c * k + n * r }, { x: u.pos.x + n * k + c * r, y: u.pos.y - c * k + n * r }, { x: u.pos.x + n * k, y: u.pos.y - c * k }]);
+    if (shape) this.ink(line, 3, fill);
+    for (const t of hits) if (heroOf(A, t) && this.circle(t.pos, t.radius + 12)) this.ink('#ffffff', 2.5);
   }
 
   /* ───────────── 맞은 티 ───────────── */
@@ -448,17 +476,48 @@ export class ArenaView {
       if (h.me) { g.save(); g.globalAlpha = Math.min(1, (1 - e) * 2); g.font = "700 22px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.lineWidth = 4; g.strokeStyle = 'rgba(10,12,14,0.85)'; g.fillStyle = '#ffe9b0'; g.strokeText(`레벨 ${h.level}`, p.x, p.y + 26); g.fillText(`레벨 ${h.level}`, p.x, p.y + 26); g.restore(); }
     }
   }
-  /** 영웅끼리 붙으면 이름과 체력 칸이 포개지지 않게 뒤쪽 영웅의 것을 위로 올린다 */
-  private lift = new Map<number, number>();
+  /** 영웅 머리 위 이름표가 놓일 본디 자리 */
   private headY(u: UnitState): { x: number; y: number } | null { const f = this.at(u.pos); if (!f) return null; const m = this.b3d!.anchorOf(u); return { x: f.x, y: Math.max(8, f.y - (f.y - m.y) * 2 - 20) }; }
-  private spread(list: UnitState[]): void {
-    const put: Array<{ x: number; y: number }> = [];
-    for (const u of list.filter((q) => kindOf(this.a, q) === 'hero').sort((p, q) => q.pos.y - p.pos.y || p.uid - q.uid)) {
-      const p = this.headY(u); if (!p) continue; let y = p.y;
-      for (let n = 0; n < put.length; n++) for (const q of put) if (Math.abs(q.x - p.x) < 122 && Math.abs(q.y - y) < 36) y = q.y - 36;
-      // 위로 밀 자리가 없으면 그대로 둔다
-      if (y < 8) y = p.y; put.push({ x: p.x, y }); const was = this.lift.get(u.uid) ?? 0; this.lift.set(u.uid, was + (p.y - y - was) * 0.25);
+  /** 포탑·본진 체력 칸의 높이와, 딸린 글자까지 싼 네모 */
+  private workBox(u: UnitState, foot: Vec2, topY: number): { y: number; box: Box } {
+    const core = kindOf(this.a, u) === 'core', w = core ? 190 : 96, lock = guarded(this.a, u) && !(core && u.side === 'player');
+    const y = Math.max(40, (this.at(u.pos, this.works.find((q) => q.uid === u.uid)?.model.top ?? 8)?.y ?? topY) - 14), half = Math.max(w / 2 + 3, lock ? 64 : 0);
+    return { y, box: { x0: foot.x - half, x1: foot.x + half, y0: y - (core ? 27 : lock ? 20 : 3), y1: y + (core && lock ? 30 : 11) } };
+  }
+  /** 이름표가 밀려난 만큼 (dx·dy: 지금 그리는 자리, tx·ty: 가려는 자리) */
+  private slot = new Map<number, { dx: number; dy: number; tx: number; ty: number }>();
+  /** 이번 장면에 놓인 이름표 네모들. 피해 숫자가 이것들을 피해 뜬다 */
+  private boxes: Box[] = [];
+  /**
+   * 영웅이 뭉치면 이름표가 포개지지 않게 자리를 나눈다. 내 영웅 것은 늘 제자리에 두고, 나머지는 위로 두 칸·옆으로 두 칸 안에서
+   * 가장 덜 겹치고 덜 밀리는 자리를 고른다. 포탑·본진 이름표도 피한다. 밀려난 이름표는 주인 머리와 가는 선으로 잇는다.
+   */
+  private spread(list: UnitState[], W: number): void {
+    const g = this.top, a = this.a, put: Box[] = [];
+    for (const u of list) { const k = kindOf(a, u); if (k !== 'tower' && k !== 'core') continue; const f = this.at(u.pos); if (!f || f.x < -120 || f.x > W + 120) continue; const m = this.b3d!.anchorOf(u); put.push(this.workBox(u, f, f.y - (f.y - m.y) * 2).box); }
+    const live = new Set<number>(), over = (p: Box, q: Box) => Math.max(0, Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0)) * Math.max(0, Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0));
+    const heroes = list.filter((q) => kindOf(a, q) === 'hero').sort((p, q) => +!!heroOf(a, q)?.me - +!!heroOf(a, p)?.me || q.pos.y - p.pos.y || p.uid - q.uid);
+    for (const u of heroes) {
+      const p = this.headY(u), h = heroOf(a, u); if (!p || !h) continue; live.add(u.uid);
+      const s = this.slot.get(u.uid) ?? { dx: 0, dy: 0, tx: 0, ty: 0 }; this.slot.set(u.uid, s);
+      const boxAt = (dx: number, dy: number): Box => ({ x0: p.x + dx - 69, x1: p.x + dx + 50, y0: p.y + dy - 21, y1: p.y + dy + 16 });
+      let best = { c: Infinity, dx: 0, dy: 0 };
+      for (const [dx, dy] of h.me ? LABEL_SPOTS.slice(0, 1) : LABEL_SPOTS) {
+        const r = boxAt(dx, dy); if ((dx || dy) && (r.y0 < 4 || r.x0 < 4 || r.x1 > W - 4)) continue;
+        let c = Math.hypot(dx, dy * 1.15) - (dx === s.tx && dy === s.ty ? 16 : 0); for (const q of put) c += over(r, q) / 9;
+        if (c < best.c) best = { c, dx, dy };
+      }
+      s.tx = best.dx; s.ty = best.dy; s.dx += (s.tx - s.dx) * 0.25; s.dy += (s.ty - s.dy) * 0.25; put.push(boxAt(s.tx, s.ty));
+      // 밀려났으면 주인 머리 위와 잇는다 (이름표들보다 먼저 그려 밑에 깔린다)
+      if (Math.hypot(s.dx, s.dy) > 12) {
+        const hx = p.x, hy = p.y + 22, lx = Math.max(p.x + s.dx - 56, Math.min(p.x + s.dx + 38, hx)), ly = p.y + s.dy + 15, color = u.side === 'player' ? BLUE : RED;
+        g.save(); g.globalAlpha = inSky(a, u) ? 0.5 : 1; g.lineCap = 'round';
+        for (const [c, w] of [['rgba(8,10,12,0.8)', 4.5], [color, 2]] as const) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(lx, ly); g.lineTo(hx, hy); g.stroke(); }
+        g.fillStyle = 'rgba(8,10,12,0.85)'; g.beginPath(); g.arc(hx, hy, 4.5, 0, 7); g.fill(); g.fillStyle = color; g.beginPath(); g.arc(hx, hy, 3, 0, 7); g.fill(); g.restore();
+      }
     }
+    for (const k of this.slot.keys()) if (!live.has(k)) this.slot.delete(k);
+    this.boxes = put;
   }
 
   private bar(u: UnitState, W: number, H: number): void {
@@ -467,7 +526,7 @@ export class ArenaView {
     const mid = this.b3d!.anchorOf(u), topY = foot.y - (foot.y - mid.y) * 2;
     const r = Math.max(0, u.hp / u.stats.maxHp), color = k === 'beast' ? WILD : h?.me ? MINE : u.side === 'player' ? BLUE : RED;
     if (k === 'hero' && h) {
-      const w = 92, x = foot.x - w / 2, y = Math.max(8, topY - 20) - (this.lift.get(u.uid) ?? 0), sky = inSky(a, u);
+      const o = this.slot.get(u.uid), fx = foot.x + (o?.dx ?? 0), w = 92, x = fx - w / 2, y = Math.max(8, Math.max(8, topY - 20) + (o?.dy ?? 0)), sky = inSky(a, u);
       g.globalAlpha = sky ? 0.5 : 1;
       g.fillStyle = 'rgba(10,12,14,0.88)'; g.beginPath(); g.roundRect(x - 22, y - 3, w + 25, 18, 3); g.fill();
       if (h.me) { g.strokeStyle = '#ffe08a'; g.lineWidth = 1.5; g.stroke(); }
@@ -477,16 +536,15 @@ export class ArenaView {
       for (let v = 300; v < u.stats.maxHp; v += 300) g.fillRect(x + w * v / u.stats.maxHp, y, 1, 7);
       g.font = "700 13px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = '#fff';
       g.fillText(String(h.level), x - 11, y + 6);
-      const word = stunned(a, u) ? '묶임' : a.b.time < u.slowUntil ? '느려짐' : h.recallAt ? '귀환 중' : h.hideUntil > a.b.time ? '매복' : h.side === 'player' && bushAt(u.pos) >= 0 && !a.vis.enemy.has(u.uid) ? '숨음' : proofWord(a, u) || (h.forge || h.nova ? `벼림 ${forgeOf(h)}` : '');
+      const word = stunned(a, u) ? '묶임' : a.b.time < u.slowUntil && u.slowFactor < 1 ? '느려짐' : h.recallAt ? '귀환 중' : h.hideUntil > a.b.time ? '매복' : h.side === 'player' && bushAt(u.pos) >= 0 && !a.vis.enemy.has(u.uid) ? '숨음' : proofWord(a, u) || (h.forge || h.nova ? `벼림 ${forgeOf(h)}` : '');
       g.font = "600 13px 'Pretendard Variable', Pretendard, sans-serif"; g.lineWidth = 3; g.strokeStyle = 'rgba(10,12,14,0.85)';
       const name = word ? `${h.def.name} · ${word}` : h.def.name;
-      g.fillStyle = word ? '#ffd15c' : '#f3eee0'; g.strokeText(name, foot.x - 9, y - 12); g.fillText(name, foot.x - 9, y - 12);
+      g.fillStyle = word ? '#ffd15c' : '#f3eee0'; g.strokeText(name, fx - 9, y - 12); g.fillText(name, fx - 9, y - 12);
       g.globalAlpha = 1;
       return;
     }
     if (k === 'tower' || k === 'core') {
-      const core = k === 'core', w = core ? 190 : 96, lock = guarded(a, u);
-      const y = Math.max(40, (this.at(u.pos, this.works.find((q) => q.uid === u.uid)?.model.top ?? 8)?.y ?? topY) - 14);
+      const core = k === 'core', w = core ? 190 : 96, lock = guarded(a, u), y = this.workBox(u, foot, topY).y;
       g.fillStyle = 'rgba(10,12,14,0.85)'; g.beginPath(); g.roundRect(foot.x - w / 2 - 3, y - 3, w + 6, 14, 3); g.fill();
       this.fill(u, foot.x - w / 2, y, w, 8, r, lock ? '#8a8577' : color);
       g.fillStyle = 'rgba(8,10,12,0.8)'; for (const v of BASE_BREAKS) g.fillRect(foot.x - w / 2 + w * v - 1, y, 2, 8); // 무너지는 단계 눈금

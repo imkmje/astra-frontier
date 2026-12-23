@@ -41,11 +41,12 @@ export function tonica(f: Forge, m: Mats): void {
 }
 const G: [number, number, number] = [-0.826, 1.418, -0.058];
 export const tonicaMoves: Moves = {
-  idle: 'spellIdle', calm: 'idle', run: 'idle', stride: 9, lean: 0.3, hover: 0.16, point: { idle: [0.75, 0.75, 0.4], run: [0.7, 0.4, 0.6] },
+  idle: 'spellIdle', calm: 'shieldIdle', run: 'shieldIdle', stride: 9, lean: 0.3, hover: 0.16, point: { idle: [0.8, 0.5, 0.3], run: [0.75, 0.25, 0.5] },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.45], b: [G[0], G[1], G[2] + 0.76], color: 0x7dffdc }],
+  // 평타: 내려긋는 첫 박(봉을 높이 들었다 내리친다)과 가로로 끊는 박(가슴께로 당겼다 앞으로 찔러 옆으로 흘린다). 몸은 세운 채 팔과 손목만 쓴다
   attacks: [
-    { keys: [[0, 'hook', 0.02], [0.14, 'hook', 0.2], [0.26, 'hook', 0.36], [0.7, 'spellIdle', 0.2]], hit: 0.18, trail: [[0.04, 0.3]], point: (t) => [1, 0.5 - 0.7 * ramp(0.05, 0.24, t), 0] },
-    { keys: [[0, 'throw', 0.2], [0.14, 'throw', 0.38], [0.28, 'throw', 0.58], [0.75, 'spellIdle', 0]], hit: 0.2, trail: [[0.05, 0.32]], point: (t) => [1, 0.9 - 1.1 * ramp(0.08, 0.26, t), 0.2] },
+    { keys: [[0, 'chop', 0], [0.1, 'chop', 0.03], [0.24, 'chop', 0.2], [0.42, 'chop', 0.32], [0.8, 'spellIdle', 0.2]], hit: 0.24, trail: [[0.1, 0.34]], point: (t) => [1, 1.25 - 1.5 * ramp(0.1, 0.26, t) + 0.35 * ramp(0.3, 0.6, t), 0.25 - 0.25 * ramp(0.1, 0.26, t)], heat: (t) => 1 + 1.2 * ramp(0.12, 0.24, t) * ramp(0.6, 0.3, t), sway: (t) => ({ up: 0.05 * ramp(0, 0.12, t) * ramp(0.3, 0.18, t) - 0.025 * ramp(0.18, 0.28, t) * ramp(0.7, 0.36, t), pitch: -0.07 * ramp(0, 0.12, t) * ramp(0.26, 0.16, t) + 0.09 * ramp(0.16, 0.27, t) * ramp(0.75, 0.38, t), fwd: 0.07 * ramp(0.14, 0.27, t) * ramp(0.75, 0.4, t) }) },
+    { keys: [[0, 'cross', 0.1], [0.1, 'cross', 0.14], [0.24, 'cross', 0.34], [0.42, 'cross', 0.5], [0.8, 'spellIdle', 0.2]], hit: 0.24, trail: [[0.1, 0.36]], point: (t) => [1, 0.75 - 0.7 * ramp(0.08, 0.24, t) + 0.3 * ramp(0.3, 0.6, t), 0.85 - 1.5 * ramp(0.1, 0.34, t)], heat: (t) => 1 + 1.2 * ramp(0.12, 0.24, t) * ramp(0.6, 0.3, t), sway: (t) => ({ up: 0.05 * ramp(0, 0.12, t) * ramp(0.3, 0.18, t) - 0.025 * ramp(0.18, 0.28, t) * ramp(0.7, 0.36, t), pitch: -0.07 * ramp(0, 0.12, t) * ramp(0.26, 0.16, t) + 0.09 * ramp(0.16, 0.27, t) * ramp(0.75, 0.38, t), fwd: 0.07 * ramp(0.14, 0.27, t) * ramp(0.75, 0.4, t) }) },
   ],
   casts: {
     tn_round: { keys: [[0, 'slashB', 0], [0.2, 'slashB', 0.3], [0.45, 'slashA', 0.2], [0.65, 'slashA', 0.4], [1.1, 'spellIdle', 0]], trail: [[0.05, 0.3], [0.42, 0.68]], heat: () => 2.4 },

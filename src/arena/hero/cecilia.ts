@@ -26,14 +26,16 @@ export function cecilia(f: Forge, m: Mats): void {
   // 왼팔의 거울 방패: 뾰족한 아치
   const w = g.at('hand_l'), sh = (o: number, d: number): THREE.BufferGeometry => { const p = new THREE.Shape(); p.moveTo(0, 0.62 - o); p.bezierCurveTo(0.17 - o * 0.6, 0.5 - o, 0.25 - o, 0.33, 0.25 - o, 0.12); p.lineTo(0.22 - o, -0.3); p.bezierCurveTo(0.17 - o, -0.46 + o, 0.08, -0.54 + o, 0, -0.62 + o); p.bezierCurveTo(-0.08, -0.54 + o, -0.17 + o, -0.46 + o, -0.22 + o, -0.3); p.lineTo(-0.25 + o, 0.12); p.bezierCurveTo(-0.25 + o, 0.33, -0.17 + o * 0.6, 0.5 - o, 0, 0.62 - o); return new THREE.ExtrudeGeometry(p, { depth: d, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2, curveSegments: 14 }); };
   // 팔을 옆으로 편 처음 자세에서 방패는 팔뚝 뒤(손등 쪽)에 붙는다
-  const SM = new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)).setPosition(w.x - 0.12, w.y + 0.075, w.z + 0.01), up = (z: number) => SM.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, z));
+  const SM = new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)).setPosition(w.x - 0.1, w.y + 0.048, w.z + 0.01), up = (z: number) => SM.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, z));
   f.part(sh(0, 0.018), gold, 'lowerarm_l', up(0)); f.part(sh(0.03, 0.02), white, 'lowerarm_l', up(0.006)); f.part(sh(0.062, 0.02), mirror, 'lowerarm_l', up(0.014)); f.part(sweep([[0, 0.56, 0.05], [0, 0.1, 0.058], [0, -0.55, 0.05]], [[0.007, 0.006], [0.007, 0.006]], { seg: 6 }), gold, 'lowerarm_l', SM); f.part(ring(0.07, 0.008, 36), gold, 'lowerarm_l', up(0.05)); f.part(ball(0.03, 0.03, 0.014), halo, 'lowerarm_l', up(0.05));
+  // 방패를 팔뚝에 묶는 띠 둘과 받침
+  for (const d of [0.05, 0.2]) f.part(ring(0.05, 0.011, 20).rotateY(PI / 2).scale(1, 1.15, 1), dark, 'lowerarm_l', [w.x - d, w.y + 0.004, w.z + 0.004]); f.part(ball(0.11, 0.02, 0.075, 14), gold, 'lowerarm_l', [w.x - 0.125, w.y + 0.044, w.z + 0.006]);
   // 오른손의 곧은 검
   const h = gripOf(f); f.part(turn([[0.013, -0.1], [0.016, 0], [0.013, 0.09]], 12).rotateX(PI / 2), dark, 'hand_r', h); f.part(ball(0.024), gold, 'hand_r', [h[0], h[1], h[2] - 0.12]); f.part(sweep([[0.13, 0, 0.16], [0.06, 0, 0.115], [0, 0, 0.105], [-0.06, 0, 0.115], [-0.13, 0, 0.16]], [[0.008, 0.01], [0.014, 0.016], [0.02, 0.02], [0.014, 0.016], [0.008, 0.01]], { seg: 16, up: [0, 1, 0] }), gold, 'hand_r', h); f.part(blade([[0.11, 0.034, 0.012], [0.5, 0.03, 0.01], [0.86, 0.024, 0.008], [1, 0.001, 0.001]], 0.3), mirror, 'hand_r', h); f.part(sweep([[0, 0.012, 0.14], [0, 0.011, 0.5], [0, 0.007, 0.88]], [[0.005, 0.003], [0.004, 0.003], [0.001, 0.001]], { seg: 8 }), halo, 'hand_r', h); void soft; void spike;
 }
 const G: [number, number, number] = [-0.826, 1.418, -0.058];
 export const ceciliaMoves: Moves = {
-  idle: 'shieldIdle', calm: 'shieldIdle', run: 'jog', stride: 2.7, lean: 0.06, point: { idle: [0.8, 0.5, 0.35], run: [0.75, 0.6, 0.4] },
+  idle: 'shieldIdle', calm: 'shieldIdle', run: 'jog', stride: 2.7, lean: 0.06, point: { idle: [0.85, 0.75, -0.5], run: [0.8, 0.5, -0.45] }, poise: 0.7,
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.35], b: [G[0], G[1], G[2] + 0.98], color: 0xbcd8ff }],
   attacks: [
     { keys: [[0, 'slashA', 0], [0.16, 'slashA', 0.2], [0.28, 'slashA', 0.36], [0.4, 'slashA', 0.43], [0.8, 'slashAr', 0.9]], hit: 0.16, trail: [[0.08, 0.32]] },

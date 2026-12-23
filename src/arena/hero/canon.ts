@@ -36,11 +36,12 @@ export function canon(f: Forge, m: Mats): void {
 }
 const G: P3 = [-0.826, 1.418, -0.058];
 export const canonMoves: Moves = {
-  idle: 'spellIdle', calm: 'idle', run: 'idle', stride: 9, lean: 0.32, hover: 0.2, point: { idle: [0.8, 0.35, 0.4], run: [0.7, 0.2, 0.6] },
+  idle: 'spellIdle', calm: 'shieldIdle', run: 'shieldIdle', stride: 9, lean: 0.32, hover: 0.2, point: { idle: [0.8, 0.5, 0.3], run: [0.75, 0.3, 0.5] },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.12], b: [G[0], G[1], G[2] + 0.34], color: 0xffe2a0 }],
+  // 평타: 깃펜을 가슴께로 당겼다 곧게 내질러 글줄을 쏜다 / 펜을 세워 든 채 왼손바닥으로 빛을 민다. 허리를 숙이지 않는다
   attacks: [
-    { keys: [[0, 'hook', 0.02], [0.16, 'hook', 0.2], [0.3, 'hook', 0.36], [0.8, 'spellIdle', 0.2]], hit: 0.2, trail: [[0.04, 0.34]], point: (t) => [1, 0.6 - 0.8 * ramp(0.05, 0.26, t), 0] },
-    { keys: [[0, 'throw', 0.2], [0.16, 'throw', 0.38], [0.3, 'throw', 0.58], [0.8, 'spellIdle', 0]], hit: 0.22, trail: [[0.05, 0.36]], point: (t) => [1, 0.9 - 1 * ramp(0.08, 0.28, t), 0.2] },
+    { keys: [[0, 'cross', 0.1], [0.1, 'cross', 0.14], [0.24, 'cross', 0.34], [0.44, 'cross', 0.5], [0.85, 'spellIdle', 0.2]], hit: 0.24, trail: [[0.1, 0.34]], point: (t) => [1, 0.9 - 0.85 * ramp(0.08, 0.24, t) + 0.3 * ramp(0.34, 0.7, t), 0.3 - 0.3 * ramp(0.08, 0.24, t)], heat: (t) => 1 + 1.3 * ramp(0.12, 0.24, t) * ramp(0.6, 0.3, t), sway: (t) => ({ up: 0.05 * ramp(0, 0.12, t) * ramp(0.3, 0.18, t) - 0.025 * ramp(0.18, 0.28, t) * ramp(0.7, 0.36, t), pitch: -0.07 * ramp(0, 0.12, t) * ramp(0.26, 0.16, t) + 0.09 * ramp(0.16, 0.27, t) * ramp(0.75, 0.38, t), fwd: 0.07 * ramp(0.14, 0.27, t) * ramp(0.75, 0.4, t) }) },
+    { keys: [[0, 'spellIn', 0.02], [0.1, 'spellIn', 0.12], [0.3, 'spellIn', 0.5], [0.5, 'spellShoot', 0.3], [0.9, 'spellIdle', 0.2]], hit: 0.3, point: (t) => [1, 0.5 + 0.8 * ramp(0.02, 0.2, t) - 0.3 * ramp(0.4, 0.8, t), 0.2], heat: (t) => 1 + 1.3 * ramp(0.12, 0.24, t) * ramp(0.6, 0.3, t), sway: (t) => ({ up: 0.05 * ramp(0, 0.12, t) * ramp(0.3, 0.18, t) - 0.025 * ramp(0.18, 0.28, t) * ramp(0.7, 0.36, t), pitch: -0.07 * ramp(0, 0.12, t) * ramp(0.26, 0.16, t) + 0.09 * ramp(0.16, 0.27, t) * ramp(0.75, 0.38, t), fwd: 0.07 * ramp(0.14, 0.27, t) * ramp(0.75, 0.4, t) }) },
   ],
   casts: {
     cn_evidence: { keys: [[0, 'chop', 0], [0.2, 'throw', 0.38], [0.36, 'throw', 0.6], [0.7, 'throw', 0.7], [1.15, 'spellIdle', 0]], point: (t) => [1, t < 0.22 ? 1.2 : -0.4, 0], trail: [[0.12, 0.42]], heat: () => 2.2 },

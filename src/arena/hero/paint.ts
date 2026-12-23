@@ -27,17 +27,19 @@ vec3 hh3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); ret
 float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
  return mix(mix(mix(hh(i),hh(i+vec3(1,0,0)),f.x),mix(hh(i+vec3(0,1,0)),hh(i+vec3(1,1,0)),f.x),f.y),mix(mix(hh(i+vec3(0,0,1)),hh(i+vec3(1,0,1)),f.x),mix(hh(i+vec3(0,1,1)),hh(i+vec3(1,1,1)),f.x),f.y),f.z); }
 float fbm(vec3 p){ return vn(p)*.5+vn(p*2.03+7.1)*.27+vn(p*4.1+3.3)*.15+vn(p*8.3)*.08; }
+/* 멀어지면 잔무늬부터 지우는 fbm. w: 화소 하나가 덮는 넓이(p 단위). 화소보다 잔 무늬는 얼룩(모아레)이 되므로 그리지 않는다 */
+float fbf(vec3 p,float w){ return .5+(vn(p)-.5)*.5*smoothstep(.7,.25,w)+(vn(p*2.03+7.1)-.5)*.27*smoothstep(.7,.25,w*2.03)+(vn(p*4.1+3.3)-.5)*.15*smoothstep(.7,.25,w*4.1)+(vn(p*8.3)-.5)*.08*smoothstep(.7,.25,w*8.3); }
 /* 틈: 이웃한 두 덩이까지의 거리 차 */
 float veins(vec3 p){ vec3 i=floor(p),f=fract(p); float a=9.,b=9.; for(int z=-1;z<=1;z++)for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ vec3 g=vec3(x,y,z),r=g+hh3(i+g)-f; float d=dot(r,r); if(d<a){b=a;a=d;}else if(d<b)b=d; } return sqrt(b)-sqrt(a); }`;
 
 /** 요철(높이) 을 재질별로 */
 const RELIEF: Record<Kind, string> = {
-  steel: 'float big=fbm(q*.16); float sc=vn(vec3(q.x*9.,q.y*.35,q.z*9.)); hgt=(fbm(q)-.5)*.6+(big-.5)*.8; tone=mix(.8,1.12,big)*mix(.93,1.05,sc); rgh+=(sc-.5)*.16+(big-.5)*.34;',
-  cloth: 'float w=sin(q.x*3.1+q.z*2.)*sin(q.y*3.1); float d=fbm(q*.12); hgt=w*.5+(fbm(q*.4)-.5); tone=mix(.7,1.12,d)*(.94+w*.06);',
-  hide: 'float v=veins(q*.55); float d=fbm(q*.1); hgt=smoothstep(0.,.28,v)*.8+(fbm(q)-.5)*.5; tone=mix(.62,1.12,d)*mix(.72,1.,smoothstep(0.,.2,v)); rgh+=(d-.5)*.3;',
-  stone: 'float d=fbm(q*.14); float s=fbm(q*1.3); hgt=(fbm(q*.45)-.5)*1.7+(s-.5)*.9; tone=mix(.66,1.14,d)*mix(.8,1.1,s); rgh+=(s-.5)*.2;',
-  scale: 'float v=veins(q*vec3(.6,.42,.6)); float d=fbm(q*.12); hgt=smoothstep(0.,.5,v)*1.6+(fbm(q*2.)-.5)*.25; tone=mix(.55,1.2,d)*mix(.45,1.05,smoothstep(0.,.22,v)); rgh+=(.5-smoothstep(0.,.4,v))*.25;',
-  void: 'float d=fbm(q*.1+uTime*.05); hgt=(fbm(q*.3)-.5)*1.2; tone=mix(.5,1.2,d);',
+  steel: 'float big=fbf(q*.16,fw*.26); float sc=.5+(vn(vec3(q.x*9.,q.y*.35,q.z*9.))-.5)*smoothstep(.07,.025,fw); hgt=(fbf(q,fw*2.)-.5)*.6+(big-.5)*.8; tone=mix(.8,1.12,big)*mix(.93,1.05,sc); rgh+=(sc-.5)*.16+(big-.5)*.34;',
+  cloth: 'float w=sin(q.x*3.1+q.z*2.)*sin(q.y*3.1)*smoothstep(.34,.12,fw); float tw=sin(q.x*.8+q.y*.8+q.z*.5)*smoothstep(1.7,.6,fw); float d=fbf(q*.12,fw*.2); hgt=w*.5+tw*.14+(fbf(q*.4,fw*.8)-.5); tone=mix(.7,1.12,d)*(.94+w*.06);',
+  hide: 'float vf=smoothstep(.55,.2,fw); float v=vf>0.?veins(q*.55):1.; float d=fbf(q*.1,fw*.16); hgt=smoothstep(0.,.28,v)*.8*vf+(fbf(q,fw*2.)-.5)*.5; tone=mix(.62,1.12,d)*mix(1.,mix(.72,1.,smoothstep(0.,.2,v)),vf); rgh+=(d-.5)*.3;',
+  stone: 'float d=fbf(q*.14,fw*.22); float s=fbf(q*1.3,fw*2.4); hgt=(fbf(q*.45,fw*.9)-.5)*1.7+(s-.5)*.9; tone=mix(.66,1.14,d)*mix(.8,1.1,s); rgh+=(s-.5)*.2;',
+  scale: 'float vf=smoothstep(.6,.2,fw); float v=vf>0.?veins(q*vec3(.6,.42,.6)):1.; float d=fbf(q*.12,fw*.2); hgt=smoothstep(0.,.5,v)*1.6*vf+(fbf(q*2.,fw*4.)-.5)*.25; tone=mix(.55,1.2,d)*mix(1.,mix(.45,1.05,smoothstep(0.,.22,v)),vf); rgh+=(.5-smoothstep(0.,.4,v))*.25*vf;',
+  void: 'float d=fbm(q*.1+uTime*.05); hgt=(fbf(q*.3,fw*.6)-.5)*1.2; tone=mix(.5,1.2,d);',
   glow: '',
 };
 
@@ -55,8 +57,8 @@ export function paint(o: Look, live: Live): THREE.MeshStandardMaterial {
 vec3 bumped(vec3 n,float h,float k){ vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition); vec3 r1=cross(dy,n),r2=cross(n,dx); float d=dot(dx,r1); vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(d)*n-k*g); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 { if(uMelt>0.){ float q=fbm(vBind*14.); if(q<uMelt*1.05-.1) discard; gVein+=smoothstep(uMelt+.06,uMelt-.02,q)*step(.01,uMelt)*1.5; } }
-float rgh=0.; { vec3 q=vBind*${f(o.freq ?? 60)}; float far=smoothstep(1.5,.45,length(fwidth(q))); float hgt=0.,tone=1.; ${RELIEF[o.kind]}
-${C ? `float cw=${f(C.w)}*(.35+1.3*fbm(vBind*${f(C.freq * 0.35)}+5.)); float cv=veins(vBind*${f(C.freq)}+(fbm(vBind*${f(C.freq * 1.7)})-.5)*.55); float on=smoothstep(${f(1 - (C.spread ?? 1))},${f(1.18 - (C.spread ?? 1))},fbm(vBind*${f(C.freq * 0.22)}+2.7)+.12); float vv=(1.-smoothstep(cw*.35,cw,cv))*on; hgt-=smoothstep(cw*2.6,0.,cv)*on*2.2; tone*=mix(1.,${f(C.dark ?? 0.25)},smoothstep(cw*2.2,cw*.4,cv)*on); gVein+=vv;` : ''}
+float rgh=0.; { vec3 q=vBind*${f(o.freq ?? 60)}; float fw=length(fwidth(q)); float far=smoothstep(1.5,.45,fw); float hgt=0.,tone=1.; ${RELIEF[o.kind]}
+${C ? `float cw=${f(C.w)}*(.35+1.3*fbm(vBind*${f(C.freq * 0.35)}+5.)); float cv=veins(vBind*${f(C.freq)}+(fbm(vBind*${f(C.freq * 1.7)})-.5)*.55); float on=smoothstep(${f(1 - (C.spread ?? 1))},${f(1.18 - (C.spread ?? 1))},fbm(vBind*${f(C.freq * 0.22)}+2.7)+.12); float ca=min(fwidth(cv)*.7,cw*2.); float vv=(1.-smoothstep(cw*.35-ca,cw+ca,cv))*on; hgt-=smoothstep(cw*2.6,0.,cv)*on*2.2; tone*=mix(1.,${f(C.dark ?? 0.25)},smoothstep(cw*2.2,cw*.4,cv)*on); gVein+=vv;` : ''}
 gHgt=hgt*far; diffuseColor.rgb*=mix(1.,tone,.35+.65*far); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.88,1.),uFrost*.75*smoothstep(.2,.7,fbm(vBind*9.)+.25)); }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+rgh+(1.-vColor.r)*.25,.06,1.);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${o.kind === 'glow' ? '' : `normal=bumped(normal,gHgt,${f((o.bump ?? 1) * 0.0022)});`}`)

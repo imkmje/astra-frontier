@@ -35,7 +35,7 @@ export const thrust = (sp = 1): Moves['attacks'] => [
   { keys: [[0, 'slashA', 0], [0.2 * sp, 'slashA', 0.19], [0.34 * sp, 'slashA', 0.36], [0.45 * sp, 'slashA', 0.43], [0.64 * sp, 'slashAr', 0.35], [1 * sp, 'slashAr', 0.95]], hit: 0.19 * sp, two: 0.7, trail: [[0.09 * sp, 0.36 * sp]] },
 ];
 export const halvarMoves: Moves = {
-  idle: 'swordIdle', calm: 'idle', run: 'jog', stride: 3.1, lean: 0.06, grip: { at: [G[0], G[1], G[2] + 0.42], k: 0.92 }, point: { idle: [0.9, 0.52, 0.34], run: [0.9, 0.18, 0.42] },
+  idle: 'swordIdle', calm: 'idle', run: 'jog', stride: 3.1, lean: 0.1, poise: 0.66, grip: { at: [G[0], G[1], G[2] + 0.42], k: 0.92 }, point: { idle: [0.9, 0.52, 0.34], run: [0.9, 0.18, 0.42] },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 1.05], b: [G[0], G[1], G[2] + 1.68], color: 0x6fc8ff }],
   attacks: thrust(),
   casts: {

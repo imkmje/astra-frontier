@@ -41,10 +41,12 @@ export function charon(f: Forge, m: Mats): void {
   f.part(tuft(120, (_i, r) => { const a = r() * PI * 2, q = 0.16 + r() * 0.05; return { p: [Math.cos(a) * q * 1.12, 1.47 + r() * 0.03, Math.sin(a) * q * 0.72 - 0.03], d: [Math.cos(a), 0.35, Math.sin(a)], len: 0.05 + r() * 0.05, r: 0.006 }; }), root, 'spine_03'); void M;
 }
 export const charonMoves: Moves = {
-  idle: 'idle', run: 'walk', stride: 3.1, lean: -0.09, rise: 0.1, poise: 0.8,
+  idle: 'zombieIdle', calm: 'zombieIdle', run: 'walk', stride: 3.1, lean: -0.09, rise: 0.1, poise: 0.8,
   attacks: [
-    { keys: [[0, 'throw', 0.12], [0.24, 'throw', 0.38], [0.4, 'throw', 0.62], [0.95, 'throw', 1.3]], hit: 0.34 },
-    { keys: [[0, 'spellIn', 0], [0.3, 'spellShoot', 0], [0.42, 'spellShoot', 0.12], [0.95, 'spellShoot', 0.5]], hit: 0.3 },
+    // 돌주먹: 주먹을 어깨로 당겨 몸을 틀었다가 몸무게를 실어 곧게 내지르고, 무겁게 팔을 떨군다
+    { keys: [[0, 'zombieIdle', 0.1], [0.2, 'cross', 0.2], [0.34, 'cross', 0.36], [0.54, 'cross', 0.52], [1, 'zombieIdle', 0.5]], hit: 0.34, heat: (t) => 1 + 1.6 * ramp(0.12, 0.34, t) * ramp(0.8, 0.45, t), sway: (t) => ({ yaw: 0.16 * ramp(0, 0.2, t) * ramp(0.34, 0.24, t) - 0.12 * ramp(0.24, 0.36, t) * ramp(0.95, 0.5, t), pitch: -0.06 * ramp(0, 0.2, t) * ramp(0.32, 0.22, t) + 0.13 * ramp(0.22, 0.36, t) * ramp(0.95, 0.5, t), fwd: -0.05 * ramp(0, 0.2, t) * ramp(0.32, 0.22, t) + 0.2 * ramp(0.22, 0.36, t) * ramp(0.98, 0.55, t) }) },
+    // 넋 가르기: 손날을 머리 위로 치켜들었다가 비스듬히 내리긋는다
+    { keys: [[0, 'zombieIdle', 0.4], [0.24, 'chop', 0], [0.34, 'chop', 0.15], [0.5, 'chop', 0.3], [0.64, 'chop', 0.42], [1, 'zombieIdle', 0.8]], hit: 0.34, heat: (t) => 1 + 1.6 * ramp(0.1, 0.34, t) * ramp(0.8, 0.45, t), sway: (t) => ({ up: 0.05 * ramp(0, 0.22, t) * ramp(0.36, 0.26, t), pitch: -0.07 * ramp(0, 0.2, t) * ramp(0.34, 0.24, t) + 0.12 * ramp(0.26, 0.38, t) * ramp(0.95, 0.5, t), fwd: 0.1 * ramp(0.24, 0.38, t) * ramp(0.95, 0.55, t) }) },
   ],
   casts: {
     cha_toll: { keys: [[0, 'chop', 0], [0.24, 'throw', 0.38], [0.38, 'throw', 0.62], [0.7, 'throw', 0.75], [1.15, 'zombieIdle', 0]], heat: (t) => 1 + 2 * ramp(0.1, 0.38, t) * ramp(1.1, 0.7, t) },
