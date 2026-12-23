@@ -2,6 +2,7 @@
  * 0.3.0 부터 들어온 영웅의 스킬과, 여러 걸음에 걸쳐 이어지는 궁극기.
  * 그림은 원작 연출(state.ultRuns 를 읽는 층)을 그대로 쓰고, 피해와 규칙은 여기서 정한다.
  */
+import { BEYOND, LAYER, MARCH, REWOUND, SIEGE, foldTo, layTrap, marching, refuge, repair, sendAway, sendBack, setSiege, sieged, swapLayer } from './phase';
 import { STEP } from '../engine/simulation';
 import { DESCENT_HEIGHT } from '../engine/exmachina';
 import { emit, explosionFx, sound } from '../engine/fx';
@@ -14,7 +15,7 @@ import type { ArenaSkill } from './heroes';
 import { ARENA_MISSION, MAP_H, MAP_W } from './map';
 import { BROOD, detonate, feast, hatch, molt, seize, shed, sporeCloud, wall } from './brood';
 import { DARK, RAIL, SEASON, addField, compost, railUnder, ripen, sow } from './ground';
-import { PROOF, addUnit, blast, boost, burrow, refreshHero, forgeOf, d2, dist, guarded, heal, hurt, kindOf, leap, living, preyOf, slow, startFx, stun, stunned, unitOf, type ArenaState, type HeroSt, type HitFrom } from './rules';
+import { PROOF, addUnit, blast, boost, burrow, refreshHero, skillMul, forgeOf, d2, dist, guarded, heal, hurt, kindOf, leap, living, preyOf, slow, startFx, stun, stunned, unitOf, type ArenaState, type HeroSt, type HitFrom } from './rules';
 
 type Of<K extends UltRun['kind']> = Extract<UltRun, { kind: K }>;
 export type Run =
@@ -30,7 +31,7 @@ export type Run =
   | { kind: 'ball'; hero: number; uid: number; ball: Snowball; dmg: number; reach: number; vis?: undefined }
   | { kind: 'wall'; hero: number; uid: number; dmg: number; vis: Of<'avalancheWall'> }
   | { kind: 'verdict'; hero: number; uid: number; mark: VerdictMark; vis?: undefined }
-  | { kind: 'later'; hero: number; uid: number; at: number; what: 'hatch' | 'seize' | 'wall' | 'venom' | 'molt'; pos: Vec2; dir: number; dmg: number; size: number; vis?: undefined }
+  | { kind: 'later'; hero: number; uid: number; at: number; what: 'hatch' | 'seize' | 'wall' | 'venom' | 'molt' | 'back' | 'beyond'; pos: Vec2; dir: number; dmg: number; size: number; vis?: undefined }
   | { kind: 'train'; hero: number; uid: number; from: Vec2; to: Vec2; start: number; until: number; dmg: number; blast: number; size: number; width: number; hit: number[]; next: number; vis?: undefined }
   | { kind: 'rampage'; hero: number; uid: number; until: number; next: number; dmg: number; size: number; radius: number; vis?: undefined };
 
@@ -444,6 +445,25 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
       a.runs.push({ kind: 'later', hero: h.id, uid: u.uid, at: now + BROOD.at, what: 'seize', pos: { ...p }, dir, dmg: D, size: sk.size });
       h.holdUntil = now + 0.5; emit(b, 'ring', p, col, { life: BROOD.at, size: sk.size * 2 }); for (let k = 0; k < 8; k++) { const w = k * 0.785; emit(b, 'ember', { x: p.x + Math.cos(w) * sk.size * 0.8, y: p.y + Math.sin(w) * sk.size * 0.8 }, col, { count: 3, speed: 40, life: BROOD.at, size: 2.6 }); }
       break;
+    /* 야누 */
+    case 'spear': {
+      const both = marching(a, h), light = !h.shade || both, dark = h.shade || both, d = D * (dark ? LAYER.spear : 1);
+      startFx(a, h, u, { kind: 'beam', width: sk.size, length: sk.range, damagePerSecond: d, duration: 0.25, wave: true }, u.pos, dir, sk.icon, { dmg: d, slow: light ? LAYER.slow : undefined, slowFor: LAYER.slowFor });
+      break;
+    }
+    case 'layer': swapLayer(a, h, u, sk.size, D); break;
+    case 'refuge': refuge(a, h, u); break;
+    case 'twoworlds': h.marchUntil = now + MARCH.sec; h.layerAt = now; refreshHero(a, h); for (const c of ['#7fe9ff', '#ff6ad5']) emit(b, 'ring', u.pos, c, { life: c === '#7fe9ff' ? 0.7 : 1, size: sk.size * 2 }); emit(b, 'flash', u.pos, '#ffffff', { life: 0.25, size: 110 }); break;
+    /* 아이언클레드 */
+    case 'volley': { const d = D * (sieged(a, h) ? SIEGE.volley : 1); startFx(a, h, u, { kind: 'bombardment', shells: 1, interval: 0.1, spread: 0, shellRadius: sk.size, damagePerShell: d }, p, dir, sk.icon, { dmg: d }); u.muzzleFlash = 0.1; sound(b, 'shotHeavy', u.pos); break; }
+    case 'siege': setSiege(a, h, u, !sieged(a, h)); break;
+    case 'repair': repair(a, h, u, sk.size, skillMul(h)); break;
+    case 'barrage': startFx(a, h, u, { kind: 'bombardment', shells: 20, interval: 0.25, spread: sk.size, shellRadius: 75, damagePerShell: D }, p, dir, sk.icon, { dmg: D }); emit(b, 'ring', p, col, { life: 1.2, size: sk.size * 2 }); break;
+    /* 미로 */
+    case 'trap': layTrap(a, h, p, sk.size, D); emit(b, 'ring', p, col, { life: 0.5, size: sk.size * 2 }); break;
+    case 'rewound': a.runs.push({ kind: 'later', hero: h.id, uid: u.uid, at: now + REWOUND.late, what: 'back', pos: { ...p }, dir, dmg: D, size: sk.size }); prop(a, 'clock', p, 0, 0.9, sk.size, col); break;
+    case 'foldway': foldTo(a, h, u, p, sk.size, D); break;
+    case 'beyond': a.runs.push({ kind: 'later', hero: h.id, uid: u.uid, at: now + BEYOND.late, what: 'beyond', pos: { ...p }, dir, dmg: D, size: sk.size }); h.holdUntil = now + 0.5; emit(b, 'ring', p, col, { life: BEYOND.late, size: sk.size * 2 }); break;
     /* 케흐트 */
     case 'wall': a.runs.push({ kind: 'later', hero: h.id, uid: u.uid, at: now + 0.4, what: 'wall', pos: { ...p }, dir, dmg: D, size: sk.size }); break;
     case 'shed': shed(a, h, u); break;
@@ -595,6 +615,8 @@ export function updateRuns(a: ArenaState): void {
       if (now < r.at) return true;
       if (r.what === 'hatch') { if (r.size > 0) hatch(a, h, r.pos); else sporeCloud(a, h, r.pos, -r.size, r.dmg); }
       else if (r.what === 'seize') seize(a, h, r.pos, r.size, r.dmg);
+      else if (r.what === 'back') sendBack(a, h, r.pos, r.size, r.dmg);
+      else if (r.what === 'beyond') { sendAway(a, h, r.pos, r.size, r.dmg); emit(b, 'flash', r.pos, h.def.color, { life: 0.35, size: r.size * 1.8 }); b.shake = Math.max(b.shake, 0.35); }
       else if (r.what === 'wall') wall(a, h, r.pos, r.dir, r.size);
       else if (r.what === 'venom') detonate(a, h, u, r.size);
       else molt(a, h, u, r.dir, r.size);

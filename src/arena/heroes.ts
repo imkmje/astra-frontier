@@ -1,7 +1,7 @@
 /**
  * 아레나 영웅.
  * 원작의 영웅형 사령관 아홉과, 0.10.0 부터 지휘형 사령관(유닛이 없던 이들은 몸을 새로 만들었다: born).
- * 로코·녹스·루엔의 선로·어둠·정원 규칙은 ground.ts 에, 베스파·케흐트의 유충·빼앗은 병사·허물·독 가루 규칙은 brood.ts 에 있다.
+ * 로코·녹스·루엔의 선로·어둠·정원 규칙은 ground.ts 에, 베스파·케흐트의 유충·빼앗은 병사·허물·독 가루 규칙은 brood.ts 에, 야누·아이언클레드·미로의 층·공성 모드·덫 규칙은 phase.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
 export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro';
@@ -343,7 +343,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'spear', icon: 'jn_overlap', name: '겹침', desc: '두 몸이 겹치며 앞으로 위상 창을 내지릅니다. 빛의 층이면 맞은 적이 1.2초 동안 35% 느려지고, 그늘의 층이면 피해가 25% 늘어납니다.', aim: 'dir', range: 300, size: 80, cd: 7.5, dmg: 115 },
       { id: 'layer', use: 'close', icon: 'mech_janu', name: '층 바꾸기', desc: '숨은 몸과 자리를 바꿉니다. 바꾸는 순간 둘레에 위상 파열이 일어납니다. 빛의 층은 공격력 +12%, 방어력 +16에 붙어서 싸우고, 그늘의 층은 사거리가 215로 늘어납니다.', aim: 'self', range: 120, size: 120, cd: 6, dmg: 70 },
       { id: 'refuge', use: 'aid', icon: 'jn_refuge', name: '피신', desc: '1.2초 동안 다른 층으로 사라져 맞지 않고, 최대 체력의 12%를 되찾습니다. 그동안 걸을 수 있지만 공격하지 못합니다.', aim: 'self', range: 0, size: 60, cd: 17, dmg: 0 },
-      { id: 'march', use: 'buff', icon: 'ult_janu', name: '두 세계의 행군', desc: '8초 동안 두 몸이 함께 싸웁니다. 두 층의 이로움을 모두 얻고 공격력이 15% 늘며, 평타마다 다른 몸이 한 번 더 때려 절반의 피해를 줍니다.', aim: 'self', range: 260, size: 260, cd: 76, dmg: 0 },
+      { id: 'twoworlds', use: 'buff', icon: 'ult_janu', name: '두 세계의 행군', desc: '8초 동안 두 몸이 함께 싸웁니다. 두 층의 이로움을 모두 얻고 공격력이 15% 늘며, 평타마다 다른 몸이 한 번 더 때려 절반의 피해를 줍니다.', aim: 'self', range: 260, size: 260, cd: 76, dmg: 0 },
     ],
   },
   ironclad: {
@@ -362,10 +362,10 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     blurb: '접힌 공간으로 적을 옮깁니다. 덫을 깔아 밟은 적을 끌어내고, 달아난 적을 왔던 자리로 되돌립니다. 「틈새 걸음」: 8초마다 적 영웅에게 받는 피해 한 번을 틈으로 흘려보냅니다.',
     melee: false, hp: 900, hpUp: 95, atk: 58, atkUp: 5.4, armor: 25, armorUp: 3.2, speed: 124, range: 185, atkCd: 0.95, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'trap', use: 'plant', icon: 'mech_miro', name: '틈 덫', desc: '고른 자리에 적에게 보이지 않는 덫을 놓습니다. 밟은 적 영웅은 피해를 받고 미로의 본진 쪽으로 230만큼 굴러 나와 0.9초 동안 어지럽습니다. 셋까지 놓을 수 있고 45초 뒤 닫힙니다.', aim: 'point', range: 320, size: 55, cd: 9, dmg: 90 },
+      { id: 'trap', use: 'plant', icon: 'mech_miro', name: '틈 덫', desc: '고른 자리에 덫을 놓습니다. 적에게는 바로 곁에서만 희미하게 보입니다. 밟은 적 영웅은 피해를 받고 미로의 본진 쪽으로 230만큼 굴러 나와 0.9초 동안 어지럽습니다. 셋까지 놓을 수 있고 45초 뒤 닫힙니다.', aim: 'point', range: 320, size: 55, cd: 9, dmg: 90 },
       { id: 'rewound', use: 'hold', icon: 'mr_rewind', name: '되돌리기', desc: '고른 자리의 적 영웅을 2.5초 전에 있던 곳으로 되돌려 보내고 0.7초 동안 어지럽힙니다. 다른 적은 1초 동안 묶입니다.', aim: 'point', range: 340, size: 105, cd: 13, dmg: 85 },
       { id: 'foldway', use: 'dash', icon: 'mr_fold', name: '접힌 길', desc: '고른 곳으로 곧바로 건너가며 내린 자리의 적을 다치게 합니다. 3초 안에 다시 누르면 떠난 자리로 돌아옵니다.', aim: 'point', range: 270, size: 80, cd: 15, dmg: 70 },
-      { id: 'beyond', use: 'mass', icon: 'ult_miro', name: '접힌 저편', desc: '고른 자리의 적을 2.2초 동안 다른 차원으로 보냅니다. 그동안 아무도 건드리지 못하고, 돌아온 적은 최대 체력의 18%와 스킬 피해를 받고 0.8초 동안 어지럽습니다.', aim: 'point', range: 380, size: 180, cd: 78, dmg: 150 },
+      { id: 'beyond', use: 'mass', icon: 'ult_miro', name: '접힌 저편', desc: '고른 자리의 적을 2.2초 동안 다른 차원으로 보냅니다. 그동안 아무도 건드리지 못하고, 돌아온 적은 스킬 피해를 받고 0.8초 동안 어지럽습니다. 영웅은 최대 체력의 18%를 더 잃습니다.', aim: 'point', range: 380, size: 180, cd: 78, dmg: 150 },
     ],
   },
 };
