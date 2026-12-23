@@ -129,7 +129,7 @@ export class Finale {
     for (let i = 0; i < BLASTS.length; i++) { const b = BLASTS[i], o = new THREE.Mesh(ball, keep(light(i % 2 ? C.core : C.ring, 0.8, 1.2))); o.position.set(Math.cos(b.a) * b.d, b.y, Math.sin(b.a) * b.d); o.visible = false; o.frustumCulled = false; this.root.add(o); this.flashes.push(o); }
     // 파편: 달아오른 돌 조각
     const n = lite ? 14 : 38;
-    this.shards = new THREE.InstancedMesh(keep(chunk(0.5, 3)), keep(new THREE.MeshStandardMaterial({ color: 0x2b2624, roughness: 0.85, emissive: win ? 0xff7a1c : 0xd02a12, emissiveIntensity: 0.32 })), n);
+    this.shards = new THREE.InstancedMesh(keep(chunk(0.5, 3)), keep(new THREE.MeshStandardMaterial({ color: 0x2b2624, roughness: 0.85, emissive: win ? 0x7a3208 : 0x5a1208, emissiveIntensity: 0.5 })), n);
     this.shards.frustumCulled = false; this.shards.castShadow = !lite; this.shards.count = 0; this.root.add(this.shards);
     // 하늘에서 내리는 것: 이기면 빛 조각, 지면 재
     const N = lite ? 70 : 220, P = new Float32Array(N * 3); this.seeds = new Float32Array(N); for (let i = 0; i < N; i++) this.seeds[i] = rnd(i * 7 + 2);
@@ -170,9 +170,9 @@ export class Finale {
     this.rings.forEach((o, i) => { const q = ringOf(t - RINGS[i]); o.scale.setScalar(Math.max(1e-3, (i === 1 ? 30 : 52) * q.r)); op(o, (i === 1 ? 0.6 : 0.9) * q.a); });
     // 파편
     const n = this.shards.instanceMatrix.count; let any = false;
-    for (let i = 0; i < n; i++) { const p = shardAt(i, t), s = p.live ? 1 + 1.9 * rnd(i + 60) : 0, spin = p.y > 0.01 ? t * (2 + 4 * rnd(i + 70)) : 3 * rnd(i + 70); any ||= p.live; this.m4.compose(this.v.set(p.x, p.y + 0.25 * s, p.z), this.q.setFromEuler(this.e.set(spin, spin * 0.7 + i, i)), this.sc.setScalar(Math.max(1e-4, s))); this.shards.setMatrixAt(i, this.m4); }
+    for (let i = 0; i < n; i++) { const p = shardAt(i, t), s = p.live ? 0.6 + 1.2 * rnd(i + 60) : 0, spin = p.y > 0.01 ? t * (2 + 4 * rnd(i + 70)) : 3 * rnd(i + 70); any ||= p.live; this.m4.compose(this.v.set(p.x, p.y + 0.25 * s, p.z), this.q.setFromEuler(this.e.set(spin, spin * 0.7 + i, i)), this.sc.setScalar(Math.max(1e-4, s))); this.shards.setMatrixAt(i, this.m4); }
     this.shards.count = any ? n : 0; this.shards.instanceMatrix.needsUpdate = true;
-    (this.shards.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.32 * (1 - 0.8 * S(1.5, 5, t));
+    (this.shards.material as THREE.MeshStandardMaterial).emissiveIntensity = 0.5 * (1 - 0.85 * S(1.5, 5, t));
     // 빛 조각·재: 넓게 흩어져 천천히 내린다
     const P = this.motes.geometry.attributes.position as THREE.BufferAttribute, fall = this.win ? 2.6 : 4.2, top = 46;
     for (let i = 0; i < P.count; i++) { const s = this.seeds[i], y = top * (1 - fr(s * 3.1 + t * fall * (0.6 + 0.8 * rnd(i + 3)) / top)), sway = Math.sin(t * (0.7 + s) + i) * (this.win ? 1.6 : 2.6); P.setXYZ(i, (rnd(i + 11) - 0.5) * 150 + sway, y, (rnd(i + 17) - 0.5) * 84 + Math.cos(t * 0.6 + i) * 1.2 + (this.win ? 0 : t * 0.8 * (rnd(i + 5) - 0.3))); }
@@ -180,7 +180,7 @@ export class Finale {
     // 살아 있는 우리 영웅 머리 위로 내리는 빛
     if (this.halos.length) {
       const at = this.heroes(), U = this.st.unit, on = S(0.7, 1.5, t);
-      this.halos.forEach((h, i) => { const p = at[i]; h.g.visible = !!p && on > 0.01; if (!p) return; const x = p.x * U, z = p.y * U, k = 0.85 + 0.15 * Math.sin(t * 2.4 + i * 2); h.g.position.set(x, this.st.heightAt(x, z), z); h.col.scale.set(on * k, 1, on * k); (h.col.material as THREE.MeshBasicMaterial).opacity = 0.7 * on; h.pad.scale.setScalar(Math.max(1e-3, on * (1 + 0.08 * Math.sin(t * 3 + i)))); (h.pad.material as THREE.MeshBasicMaterial).opacity = 0.7 * on * k; });
+      this.halos.forEach((h, i) => { const p = at[i]; h.g.visible = !!p && on > 0.01; if (!p) return; const x = p.x * U, z = p.y * U, k = 0.85 + 0.15 * Math.sin(t * 2.4 + i * 2); h.g.position.set(x, this.st.heightAt(x, z), z); h.col.scale.set(on * k, 1, on * k); (h.col.material as THREE.MeshBasicMaterial).opacity = 0.42 * on; h.pad.scale.setScalar(Math.max(1e-3, on * (1 + 0.08 * Math.sin(t * 3 + i)))); (h.pad.material as THREE.MeshBasicMaterial).opacity = 0.5 * on * k; });
     }
     this.was = t; void dt;
   }

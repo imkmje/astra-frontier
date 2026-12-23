@@ -17,7 +17,7 @@ export type Bends = Record<string, P3>;
  * 서 있는 자세: 동작 자료를 바꾸고(idle 전투 대기 · calm 평소) 그 위에 팔·몸 굽힘을 덧씌운다.
  * pose: 평소 · ready: 전투 대기 · move: 움직일 때도 pose 를 지킨다 · breath: 숨 크기(1 이 보통, 기계는 작게) · shift: 체중 옮기기 크기
  */
-export interface Stand { idle?: string; calm?: string; pose?: Bends; ready?: Bends; move?: boolean; breath?: number; shift?: number }
+export interface Stand { idle?: string; calm?: string; /** 움직일 때의 동작 자료 */ run?: string; pose?: Bends; ready?: Bends; move?: boolean; breath?: number; shift?: number }
 export interface Body { fig: Figure; geo: THREE.BufferGeometry; moves: Moves; /** 정수리까지의 높이(m) */ top: number; /** 뼈의 굵기 배율 */ wide: (bone: string) => number }
 
 const bare = (n: string) => n.replace(/_[lr]$/, ''), FINGER = /index|middle|ring|pinky|thumb/;
@@ -64,8 +64,8 @@ export function aliveOf(f: Figure): (bones: THREE.Bone[], b: number, s: number) 
   const q = new THREE.Quaternion(), list: Array<[number, THREE.Vector3, number, number]> = [];
   const put = (bone: string, axis: P3, breath: number, sway: number) => { const i = f.id(bone), par = f.parent[i]; list.push([i, new THREE.Vector3(...axis).transformDirection(f.inv[par]), breath, sway]); };
   // 들숨: 가슴이 들리고 어깨가 오른다. 고개는 제자리에. 체중: 실린 쪽 골반이 오르고 어깨는 반대로 기운다
-  put('spine_01', [1, 0, 0], -0.006, 0); put('spine_02', [1, 0, 0], -0.014, 0); put('spine_03', [1, 0, 0], -0.016, 0); put('neck_01', [1, 0, 0], 0.02, 0); put('Head', [1, 0, 0], 0.014, 0);
-  put('spine_01', [0, 0, 1], 0, -0.03); put('spine_03', [0, 0, 1], 0, -0.022); put('neck_01', [0, 0, 1], 0, 0.03); put('Head', [0, 0, 1], 0, 0.018); put('spine_02', [0, 1, 0], 0, 0.02);
+  put('spine_02', [1, 0, 0], -0.009, 0); put('spine_03', [1, 0, 0], -0.013, 0); put('neck_01', [1, 0, 0], 0.013, 0); put('Head', [1, 0, 0], 0.009, 0);
+  put('spine_01', [0, 0, 1], 0, -0.022); put('spine_03', [0, 0, 1], 0, -0.014); put('neck_01', [0, 0, 1], 0, 0.022); put('Head', [0, 0, 1], 0, 0.014); put('spine_02', [0, 1, 0], 0, 0.016);
   for (const [c, k] of [['l', 1], ['r', -1]] as const) { put(`clavicle_${c}`, [0, 0, 1], 0.03 * k, 0); put(`upperarm_${c}`, [0, 0, 1], -0.026 * k, 0.012); }
   return (bones, b, s) => { for (const [i, axis, kb, ks] of list) bones[i].quaternion.premultiply(q.setFromAxisAngle(axis, kb * b + ks * s)); };
 }

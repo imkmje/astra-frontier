@@ -130,7 +130,7 @@ export class Actor {
     if (dt > 0) { const e = 1 - Math.exp(-dt * 22); this.pt = this.pt.map((x, i) => x + (point[i] - x) * e) as P3; this.gk += (two - this.gk) * e; this.rc = this.rc.map((x, i) => x + (reach[i] - x) * e) as P3; } two = this.gk;
     if (this.pt[0] > 0.01 && dead < 0) this.level(this.pt, yaw);
     if (M.grip && two > 0.01 && dead < 0) this.hold(this.rc.some((x) => Math.abs(x) > 1e-4) ? { ...M.grip, at: M.grip.at.map((x, i) => x + this.rc[i]) as P3 } : M.grip, two);
-    doll.grasp?.(M.grip && dead < 0 ? two : 0);
+    doll.grasp?.(M.grip && dead < 0 ? S(0.05, 0.6, two) : 0);
     // 5) 망토와 칼 궤적
     const V = doll.live; V.uTime.value = t; V.uFlash.value = o.flash ?? 0; V.uHeat.value += (heat * (o.heat ?? 1) * (dead >= 0 ? Math.max(0.05, 1 - dead) : 1) - V.uHeat.value) * (1 - Math.exp(-dt * 10));
     if (this.cloth.length && dt > 0) {
@@ -150,7 +150,7 @@ export class Actor {
     const Z = this.sd, on = dead < 0 ? 1 : 0, mv = SD.move ? 1 : 1 - go, e = 1 - Math.exp(-dt * 6);
     Z.calm += ((busy || !calm ? 0 : on * mv) - Z.calm) * e; Z.ready += ((busy || calm ? 0 : on * mv) - Z.ready) * e; Z.shift += ((fly ? 0 : on * (1 - go)) - Z.shift) * (1 - Math.exp(-dt * 3)); Z.hot += ((t - this.fight < 5 ? 1 : 0) - Z.hot) * (1 - Math.exp(-dt * 1.5)); Z.ph += dt * (1.5 + 1.1 * Z.hot);
     const s = Math.tanh(2.6 * (Math.sin(t * 0.23 + this.seed) + 0.6 * Math.sin(t * 0.57 + this.seed * 1.7))) * Z.shift * (SD.shift ?? 1);
-    this.alive!(this.doll.bones, Math.sin(Z.ph) * (SD.breath ?? 1) * on * (1 + 0.5 * Z.hot), s); return 0.024 * s;
+    this.alive!(this.doll.bones, Math.sin(Z.ph) * (SD.breath ?? 1) * on * (1 + 0.5 * Z.hot), s); return 0.016 * s;
   }
   /** 떠 있는 몸의 팔다리: 몸이 기울 때 한 박자 늦게 따라오고, 나는 동안 느리게 엇갈려 흔들린다. 고개는 앞을 본다 */
   private drift(fx: number, fz: number, t: number, go: number): void {
@@ -202,6 +202,7 @@ export class Actor {
   }
   /** 왼팔을 접어 왼손을 무기 자루에 붙인다 */
   private hold(g: NonNullable<Moves['grip']>, w: number): void {
+    w = S(0.05, 0.6, w); // 반쯤만 붙이면 손이 자루 옆 허공에 뜬다: 잡을 때는 끝까지 붙인다
     const { fig } = this.suit, B = this.doll.bones, up = B[fig.id('upperarm_l')], lo = B[fig.id('lowerarm_l')], ha = B[fig.id('hand_l')], m = this.bindTo('hand_r'), k = this.doll.root.scale.x;
     const goal = v(g.at).applyMatrix4(m), dir = v(g.dir ?? [0, 0, 1]).transformDirection(m), sh = new THREE.Vector3().setFromMatrixPosition(up.matrixWorld), el = new THREE.Vector3().setFromMatrixPosition(lo.matrixWorld), wr = new THREE.Vector3().setFromMatrixPosition(ha.matrixWorld);
     const l1 = sh.distanceTo(el), l2 = el.distanceTo(wr), arm = _a.subVectors(goal, sh).normalize().clone(), out = arm.addScaledVector(dir, -arm.dot(dir)).normalize().clone(); const hw = k * (this.suit.wide?.('hand_l') ?? 1); goal.addScaledVector(out, -0.087 * hw).addScaledVector(_c.crossVectors(dir, out).normalize(), 0.023 * hw);
