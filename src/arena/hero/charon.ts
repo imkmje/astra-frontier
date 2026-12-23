@@ -1,5 +1,5 @@
 /** 카론: 갈라진 돌 살갗의 넋의 거인. 가슴의 세로 틈으로 넋이 새고, 등에서 갈비뼈가 뻗어 나왔다 */
-import { ball, M, spike, sweep } from './bits';
+import { ball, chunk, M, spike, sweep } from './bits';
 import { curve, ramp, type Forge, type P2 } from './forge';
 import { Kit, move, PI, tuft } from './kit';
 import type { Mats } from './velo';
@@ -11,6 +11,8 @@ export function charon(f: Forge, m: Mats): void {
   const bone = m({ color: 0xcfc2a0, kind: 'stone', rough: 0.62, freq: 70, bump: 0.9 }), vio = m({ color: 0xa06bff, kind: 'glow', glow: 3.4, pulse: 0.3 }), white = m({ color: 0xe9dcff, kind: 'glow', glow: 6, pulse: 0.2 }), root = m({ color: 0x4a4038, kind: 'hide', rough: 0.95, freq: 90, bump: 1.6 });
   f.suit(skin, skin, 0.004); const K = new Kit(f), g = f.fig, S = { mat: rock, th: 0.03, cell: 0.02 };
   const jag = (p: P2[], k: number): P2[] => p.map(([s, l], i) => [s + 0.012 * Math.sin(i * 5.1 + k), l + 0.012 * Math.sin(i * 3.7 + k * 2)]);
+  // 깎아 낸 듯 모난 겉면
+  const tri = (x: number): number => Math.abs(((x % 1) + 1) % 1 - 0.5) * 2, crag = (k: number) => (q: number, l: number): number => k * (0.55 * tri(q * 7 + l * 4) + 0.45 * tri(l * 9 - q * 5 + 0.3));
   // 가슴은 좌우로 쪼개졌고 그 사이로 넋이 흐른다
   for (const s of [1, -1]) f.plate({ on: K.body, ...S, bone: 'spine_03', gap: 0.012, out: jag([[0.022, 0.6], [0.12, 0.59], [0.16, 0.5], [0.225, 0.4], [0.235, 0.31], [0.16, 0.25], [0.05, 0.262], [0.018, 0.34], [0.03, 0.44], [0.014, 0.52]].map(([a, b]): P2 => [a * s, b]), s), bulge: (q, l) => 0.036 * Math.exp(-(((Math.abs(q) - 0.09) / 0.07) ** 2) - ((l - 0.46) / 0.09) ** 2) });
   for (let i = 0; i < 3; i++) for (const s of [1, -1]) f.plate({ on: K.body, ...S, th: 0.02, gap: 0.006, out: jag([[0.02, 0.24 - i * 0.07], [0.075, 0.245 - i * 0.07], [0.085, 0.19 - i * 0.07], [0.07, 0.175 - i * 0.068], [0.016, 0.178 - i * 0.07]].map(([a, b]): P2 => [a * s, b]), i * 3 + s), bulge: () => 0.006 });
@@ -27,15 +29,19 @@ export function charon(f: Forge, m: Mats): void {
   // 팔다리의 돌덩이
   K.shoulder(2, { ...S, size: 1.05, puff: 0.06, th: 0.032 }); const up = -PI / 2 * K.arm.mean, u2 = -PI / 2 * K.fore.mean;
   f.plate({ on: K.arm, ...S, th: 0.022, bone: 'upperarm_l', out: jag(move([[-0.09, 0.2], [0.08, 0.19], [0.1, 0.29], [0, 0.32], [-0.09, 0.3]], up), 3), bulge: () => 0.012 });
-  f.plate({ on: K.fore, ...S, th: 0.03, bone: 'lowerarm_l', out: jag(move([[-0.09, 0.02], [0.08, 0.01], [0.12, 0.1], [0.09, 0.24], [0, 0.27], [-0.1, 0.23], [-0.12, 0.1]], u2), 5), bulge: (_s, l) => 0.018 * ramp(0.24, 0.06, l) }); for (let i = 0; i < 3; i++) f.part(spike([[g.at('lowerarm_l').x + 0.03 + i * 0.07, 1.46, -0.11], [g.at('lowerarm_l').x + 0.01 + i * 0.07, 1.485, -0.17], [g.at('lowerarm_l').x - 0.03 + i * 0.07, 1.49, -0.22]], 0.018, 0.7, 6), bone, 'lowerarm_l');
-  K.hand({ mat: rock, k: 1.15 }); const hx = g.at('hand_l'); for (let i = 0; i < 4; i++) f.part(spike([[hx.x + 0.16, hx.y - 0.004, hx.z - 0.034 + i * 0.024], [hx.x + 0.2, hx.y - 0.002, hx.z - 0.036 + i * 0.025], [hx.x + 0.235, hx.y - 0.02, hx.z - 0.036 + i * 0.026]], 0.01, 1, 5), bone, ['pinky_03_l', 'ring_03_l', 'middle_03_l', 'index_03_l'][i]);
-  f.plate({ on: K.thigh, ...S, th: 0.028, bone: 'thigh_l', out: jag([[0.07, 0.06], [0.1, 0.2], [0.07, 0.33], [-0.02, 0.36], [-0.12, 0.31], [-0.16, 0.16], [-0.1, 0.03]], 2), bulge: () => 0.01 }); K.knee({ mat: rock, r: 0.06 });
-  K.greave({ ...S, th: 0.028, calf: true, flare: 0.02 }); K.boot({ mat: rock, k: 1.1 }); f.mirror(k);
+  // 아래팔: 위·앞·뒤 세 덩이가 어긋나게 맞물리고 틈으로 넋이 샌다
+  for (const [out, at, k] of [[[[-0.05, 0.0], [0.04, -0.012], [0.062, 0.07], [0.04, 0.15], [0.052, 0.225], [-0.02, 0.25], [-0.06, 0.2], [-0.045, 0.1]], 0, 0.034], [[[-0.04, 0.03], [0.03, 0.015], [0.055, 0.1], [0.04, 0.2], [-0.02, 0.24], [-0.045, 0.16]], 0.115, 0.024], [[[-0.03, 0.02], [0.04, 0.035], [0.045, 0.15], [0.02, 0.235], [-0.045, 0.21], [-0.055, 0.1]], -0.115, 0.028]] as Array<[P2[], number, number]>) f.plate({ on: K.fore, ...S, th: 0.026, bone: 'lowerarm_l', out: jag(move(out, u2 + at), at * 40 + 5), bulge: (q, l) => crag(k)(q, l) + 0.012 * ramp(0.2, 0.05, l) });
+  for (let i = 0; i < 3; i++) f.part(spike([[g.at('lowerarm_l').x + 0.03 + i * 0.07, 1.46, -0.11], [g.at('lowerarm_l').x + 0.01 + i * 0.07, 1.485, -0.17], [g.at('lowerarm_l').x - 0.03 + i * 0.07, 1.49, -0.22]], 0.018, 0.7, 6), bone, 'lowerarm_l');
+  K.hand({ mat: skin, k: 1.1 }); { const h = g.at('hand_l'); for (const [x, y, z, r] of [[0.035, 0.022, -0.018, 0.024], [0.05, 0.024, 0.026, 0.027], [0.085, 0.02, -0.008, 0.026], [0.1, 0.014, 0.034, 0.018], [0.004, 0.014, 0.01, 0.026]]) f.part(chunk(r, x * 90), rock, 'hand_l', [h.x + x, h.y + y, h.z + z]); } const hx = g.at('hand_l'); for (let i = 0; i < 4; i++) f.part(spike([[hx.x + 0.16, hx.y - 0.004, hx.z - 0.034 + i * 0.024], [hx.x + 0.2, hx.y - 0.002, hx.z - 0.036 + i * 0.025], [hx.x + 0.235, hx.y - 0.02, hx.z - 0.036 + i * 0.026]], 0.01, 1, 5), bone, ['pinky_03_l', 'ring_03_l', 'middle_03_l', 'index_03_l'][i]);
+  f.plate({ on: K.thigh, ...S, th: 0.028, bone: 'thigh_l', out: jag([[0.07, 0.06], [0.1, 0.2], [0.07, 0.33], [-0.02, 0.36], [-0.12, 0.31], [-0.16, 0.16], [-0.1, 0.03]], 2), bulge: () => 0.01 }); f.part(chunk(0.062, 3).rotateX(PI / 2), rock, 'calf_l', K.at('calf_l', [0.004, 0.01, 0.052]));
+  const sh = K.shin.len / 0.429, back = PI * K.shin.mean;
+  for (const [out, at, k] of [[[[-0.05, 0.05], [0.03, 0.04], [0.062, 0.13], [0.03, 0.25], [0.045, 0.36], [0.01, 0.425], [-0.055, 0.4], [-0.035, 0.27], [-0.065, 0.15]], 0, 0.028], [[[-0.03, 0.07], [0.045, 0.06], [0.05, 0.2], [0.035, 0.33], [0.045, 0.42], [-0.03, 0.415], [-0.05, 0.3], [-0.03, 0.18]], 0.12, 0.022], [[[-0.045, 0.06], [0.03, 0.075], [0.035, 0.2], [0.05, 0.3], [0.03, 0.42], [-0.045, 0.41], [-0.035, 0.28]], -0.12, 0.024], [[[-0.06, 0.05], [0.06, 0.06], [0.07, 0.2], [0.045, 0.34], [0.05, 0.42], [-0.045, 0.42], [-0.06, 0.25]], back, 0.03]] as Array<[P2[], number, number]>) f.plate({ on: K.shin, ...S, th: 0.026, bone: 'calf_l', out: jag(move(out.map(([a, b]): P2 => [a, b * sh]), at), at * 30 + 2), bulge: crag(k) });
+  K.boot({ mat: rock, second: skin, k: 1.12 }); f.mirror(k);
   // 어깨에 매달린 넋의 술
   f.part(tuft(120, (_i, r) => { const a = r() * PI * 2, q = 0.16 + r() * 0.05; return { p: [Math.cos(a) * q * 1.12, 1.47 + r() * 0.03, Math.sin(a) * q * 0.72 - 0.03], d: [Math.cos(a), 0.35, Math.sin(a)], len: 0.05 + r() * 0.05, r: 0.006 }; }), root, 'spine_03'); void M;
 }
 export const charonMoves: Moves = {
-  idle: 'zombieIdle', calm: 'idle', run: 'stalk', stride: 1.45, lean: 0.12,
+  idle: 'idle', run: 'walk', stride: 3.1, lean: -0.09, rise: 0.1, poise: 0.8,
   attacks: [
     { keys: [[0, 'throw', 0.12], [0.24, 'throw', 0.38], [0.4, 'throw', 0.62], [0.95, 'throw', 1.3]], hit: 0.34 },
     { keys: [[0, 'spellIn', 0], [0.3, 'spellShoot', 0], [0.42, 'spellShoot', 0.12], [0.95, 'spellShoot', 0.5]], hit: 0.3 },

@@ -56,7 +56,7 @@ describe('아레나 새 모형', () => {
       const a = run(new Actor(R, { fig, geo: g, mats, tris: 1 }, D.moves), 1.83, v), b = run(new Actor(R, { ...B, habit: D.habit, mats, tris: 1 }, D.moves), B.top, v); if (process.env.SHOW) console.log(id, v.toFixed(2), a.slide.toFixed(2), b.slide.toFixed(2), a.low.toFixed(3), b.low.toFixed(3), b.knee.toFixed(3));
       // 떠다니는 영웅(hover)은 걷지 않는다
       expect(b.knee, `${id} 무릎`).toBeGreaterThan(-0.02);
-      if (!D.moves.hover && D.moves.run !== 'idle') { expect(b.slide, `${id} 발 미끄러짐`).toBeLessThan(0.45); expect(b.low, `${id} 발끝`).toBeGreaterThan(-0.01); expect(b.low, `${id} 발끝`).toBeLessThan(0.05); }
+      if (!D.moves.hover && !D.moves.rise && D.moves.run !== 'idle') { expect(b.slide, `${id} 발 미끄러짐`).toBeLessThan(0.45); expect(b.low, `${id} 발끝`).toBeGreaterThan(-0.01); expect(b.low, `${id} 발끝`).toBeLessThan(0.05); }
     }
   }, 30000);
 });

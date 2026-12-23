@@ -23,8 +23,8 @@ const duo = (me: HeroKey, mates: HeroKey[] = ['velo', 'lennox']) => { const a = 
 
 describe('아레나', () => {
   it('글쇠 걷기: 비스듬히도 빠르기가 같고, 마주 보는 글쇠는 서로 지운다', () => {
-    const d = walkOf(['KeyW', 'KeyD']); expect(Math.hypot(d.x, d.y)).toBeCloseTo(1); expect(d.x).toBeGreaterThan(0); expect(d.y).toBeLessThan(0);
-    expect(walkOf(['KeyA', 'KeyD'])).toEqual({ x: 0, y: 0 }); expect(walkOf(['ArrowRight', 'KeyD'])).toEqual({ x: 1, y: 0 });
+    const d = walkOf(['ArrowUp', 'ArrowRight']); expect(Math.hypot(d.x, d.y)).toBeCloseTo(1); expect(d.x).toBeGreaterThan(0); expect(d.y).toBeLessThan(0);
+    expect(walkOf(['ArrowLeft', 'ArrowRight'])).toEqual({ x: 0, y: 0 }); expect(walkOf(['ArrowRight', 'KeyW'])).toEqual({ x: 1, y: 0 });
   });
   it('사람이 고른 적은 더 가까운 적이 있어도 그 적만 친다. 공격하지 않을 때는 따르지 않는다', () => {
     const { a, h, u, foes: [p, q] } = duo('teres');

@@ -90,7 +90,7 @@ function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setH
           <button className="ar-start" onClick={onStart}>{josa(h.name, '으로/로')} 시작</button>
         </section>
       </div>
-      <footer>{pc ? 'WASD나 오른쪽 클릭으로 걷고, 왼쪽 클릭이나 스페이스로 공격합니다. 스킬은 Q, E, R, F를 눌렀다 떼면 마우스 쪽으로 나갑니다. 귀환은 B, 상점은 P입니다.' : '왼쪽을 끌면 걷고, 오른쪽 큰 단추로 공격합니다. 스킬은 짧게 누르면 알아서 노리고, 누른 채 끌면 직접 조준합니다. 꾹 누르고 있으면 설명이 나옵니다.'}</footer>
+      <footer>{pc ? '오른쪽 클릭이나 화살표로 걷고, 왼쪽 클릭이나 스페이스로 공격합니다. 스킬은 Q, W, E, 궁극기는 R을 눌렀다 떼면 마우스 쪽으로 나갑니다. 귀환은 B, 상점은 P입니다.' : '왼쪽을 끌면 걷고, 오른쪽 큰 단추로 공격합니다. 스킬은 짧게 누르면 알아서 노리고, 누른 채 끌면 직접 조준합니다. 꾹 누르고 있으면 설명이 나옵니다.'}</footer>
       {list && (
         <div className="ar-modal" onClick={() => setList(false)}><div className="ar-result" role="dialog" aria-label="전적" onClick={(e) => e.stopPropagation()}>
           <h2>전적</h2>

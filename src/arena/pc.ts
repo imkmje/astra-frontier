@@ -1,15 +1,15 @@
 /**
  * 컴퓨터(키보드·마우스) 조작. 규칙은 건드리지 않고 화면(ArenaView)의 조이스틱·조준·공격 자리에 값을 넣는다.
- * WASD·화살표 걷기 / 오른쪽 클릭 그 자리로 가기(적이면 다가가 치기) / 왼쪽 클릭·스페이스 공격 / Q E R F 또는 1~4 스킬 / B 귀환 / P 상점 / Esc 메뉴
+ * 오른쪽 클릭 그 자리로 가기(적이면 다가가 치기)·화살표 걷기 / 왼쪽 클릭·스페이스 공격 / Q W E R 또는 1~4 스킬 / B 귀환 / P 상점 / Esc 메뉴
  */
 import { useEffect, useState } from 'react';
 import type { ArenaView } from './view';
 
-export const SKILL_KEYS = ['Q', 'E', 'R', 'F'];
-const SLOT: Record<string, number> = { KeyQ: 0, KeyE: 1, KeyR: 2, KeyF: 3, Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 };
-const WALK: Record<string, [number, number]> = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+export const SKILL_KEYS = ['Q', 'W', 'E', 'R'];
+const SLOT: Record<string, number> = { KeyQ: 0, KeyW: 1, KeyE: 2, KeyR: 3, Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3 };
+const WALK: Record<string, [number, number]> = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 /** 안내에 쓰는 글쇠 목록 */
-export const KEY_HELP: Array<[string, string]> = [['걷기', 'WASD, 화살표, 오른쪽 클릭'], ['공격', '왼쪽 클릭, 스페이스'], ['스킬 1, 2, 3', 'Q, E, R 또는 1, 2, 3'], ['궁극기', 'F 또는 4'], ['조준 취소', '오른쪽 클릭, Esc'], ['귀환', 'B'], ['상점', 'P'], ['잠시 멈춤', 'Esc']];
+export const KEY_HELP: Array<[string, string]> = [['걷기', '오른쪽 클릭, 화살표'], ['공격', '왼쪽 클릭, 스페이스'], ['스킬 1, 2, 3', 'Q, W, E 또는 1, 2, 3'], ['궁극기', 'R 또는 4'], ['조준 취소', '오른쪽 클릭, Esc'], ['귀환', 'B'], ['상점', 'P'], ['잠시 멈춤', 'Esc']];
 
 /** 눌린 걷기 글쇠 → 방향 (길이 1). 마주 보는 두 글쇠는 서로 지운다 */
 export function walkOf(down: Iterable<string>): { x: number; y: number } {

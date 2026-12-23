@@ -24,7 +24,7 @@ export interface Moves {
   /** 칼 궤적: 날의 밑과 끝 (처음 자세 좌표) */
   blade?: { bone: string; a: P3; b: P3; color: number }[];
   /** 평소(서 있을 때 · 달릴 때) 무기가 향할 곳 */ point?: { idle: P3; run: P3 };
-  hover?: number; death?: Act; lean?: number; cloth?: ClothSpec[]; clothLooks?: Look[];
+  hover?: number; /** 걸을 때만 땅에서 뜨는 높이 (미끄러지듯 걷는다) */ rise?: number; /** 걸을 때도 윗몸은 선 자세를 지키는 정도 0~1 */ poise?: number; death?: Act; lean?: number; cloth?: ClothSpec[]; clothLooks?: Look[];
 }
 const DEATH: Act = { keys: [[0, 'death', 0], [2.1, 'death', 2.4]] };
 const v = (p: P3) => new THREE.Vector3(...p), S = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -40,7 +40,7 @@ export class Actor {
   readonly doll: Doll; readonly group = new THREE.Group(); private cloth: Cloth[] = []; private trails: Trail[] = [];
   private st: Stance; private tmp: Stance; private tmp2: Stance; private from: Stance; /** 마지막으로 보인 자세 */ private shown: Stance; private mixAt = -9; private mixSec = 0.16; private key = '';
   private phase = Math.random(); private speed = 0; private last: { x: number; z: number; t: number } | null = null;
-  private atkAt = -9; private atkN = 0; private rec = 0; private fight = -9; private low: Float32Array; private legs = 0; private hipH: number; private hipQ: THREE.Quaternion;
+  private atkAt = -9; private atkN = 0; private rec = 0; private fight = -9; private low: Float32Array; private calmUp?: Float32Array; private legs = 0; private hipH: number; private hipQ: THREE.Quaternion;
   private caps: Array<[string, string, number]> = [['pelvis', 'spine_03', 0.15], ['spine_03', 'neck_01', 0.17], ['thigh_l', 'calf_l', 0.11], ['thigh_r', 'calf_r', 0.11], ['calf_l', 'foot_l', 0.09], ['calf_r', 'foot_r', 0.09]];
   private unit = 1.83; private habit: ReturnType<typeof habitOf> | null = null;
   private leg = 1; private toes: THREE.Bone[];
@@ -50,7 +50,7 @@ export class Actor {
     this.leg = suit.fig.at('pelvis').y / 0.917;
     const live = newLive(); this.doll = dollOf(suit, live); this.group.add(this.doll.root); this.toes = this.doll.bones.filter((b) => /^ball_/.test(b.name));
     [this.st, this.tmp, this.tmp2, this.from, this.shown] = [0, 0, 0, 0, 0].map(() => newStance(R));
-    this.low = Float32Array.from(R.body.map((b) => (UPPER.has(suit.fig.names[b]) ? 0 : 1)));
+    this.low = Float32Array.from(R.body.map((b) => (UPPER.has(suit.fig.names[b]) ? 0 : 1))); if (this.M.poise) this.calmUp = this.low.map((w) => 1 - (1 - w) * this.M.poise!);
     this.hipH = suit.fig.at('pelvis').y / 0.917; this.hipQ = suit.fig.restQ[0].clone().invert();
     for (const c of M.cloth ?? []) { const k = new Cloth(c, paint(M.clothLooks![c.look], live)); this.cloth.push(k); this.group.add(k.mesh); }
     for (const b of M.blade ?? []) { const t = new Trail(b.color); this.trails.push(t); this.group.add(t.mesh); }
@@ -81,7 +81,7 @@ export class Actor {
     const go = S(0.3, 1.4, this.speed), near = PACE[M.run] ? Math.min(1, M.stride / (this.leg * PACE[M.run])) : 1, slow = o.stun ? 0.12 : 1; if (!jump) this.phase = (this.phase + d / (M.stride * k)) % 1;
     // 1) 바탕: 서 있기와 달리기를 빠르기만큼 섞는다
     const calm = M.calm && t - this.fight > 3.5 ? M.calm : M.idle, idle = this.clip(calm), run = this.clip(M.run);
-    sample(R, idle, t * slow, st); if (go > 0) { sample(R, run, this.phase * run.sec, this.tmp); blend(st, this.tmp, go); }
+    sample(R, idle, t * slow, st); if (go > 0) { sample(R, run, this.phase * run.sec, this.tmp); blend(st, this.tmp, go, this.calmUp); }
     // 2) 위에 얹는 동작
     let act: Act | null = null, at = 0, key = `loco${calm}`; const cast = o.cast ?? u?.cast;
     if (dead >= 0) { act = M.death ?? DEATH; at = dead; key = 'dead'; }
@@ -102,7 +102,7 @@ export class Actor {
     R.body.forEach((b, i) => doll.bones[b].quaternion.fromArray(st.q, i * 4));
     this.habit?.(doll.bones, go, dead >= 0 ? Math.max(0, 1 - dead * 2) : 1);
     doll.bones[1].position.copy(st.p).multiplyScalar(this.hipH).applyQuaternion(this.hipQ);
-    const root = doll.root, hov = M.hover ? (M.hover + Math.sin(t * 2.1) * 0.05) * (dead >= 0 ? 1 - S(0, 0.5, dead) : 1) : 0, yaw = p.yaw + Math.PI / 2 + (sway.yaw ?? 0), fx = Math.sin(p.yaw + Math.PI / 2), fz = Math.cos(p.yaw + Math.PI / 2);
+    const root = doll.root, hov = M.hover || (M.rise && go > 0) ? ((M.hover ?? M.rise! * go) + Math.sin(t * 2.1) * (M.hover ? 0.05 : 0.015 * go)) * (dead >= 0 ? 1 - S(0, 0.5, dead) : 1) : 0, yaw = p.yaw + Math.PI / 2 + (sway.yaw ?? 0), fx = Math.sin(p.yaw + Math.PI / 2), fz = Math.cos(p.yaw + Math.PI / 2);
     root.position.set(p.x + fx * (sway.fwd ?? 0) * k, p.y + ((sway.up ?? 0) + hov) * k, p.z + fz * (sway.fwd ?? 0) * k); root.scale.setScalar(k);
     root.quaternion.setFromAxisAngle(_a.set(0, 1, 0), yaw).multiply(_q.setFromAxisAngle(_a.set(1, 0, 0), dead >= 0 ? 0 : p.pitch + (sway.pitch ?? 0) + (M.lean ?? 0) * go)).multiply(_q.setFromAxisAngle(_a.set(0, 0, 1), dead >= 0 ? 0 : -p.roll));
     root.updateMatrixWorld(true);

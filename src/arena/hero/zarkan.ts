@@ -26,7 +26,7 @@ export function zarkan(f: Forge, m: Mats): void {
   K.tasset({ ...P, at: [-0.01, -0.12], n: 2, len: 0.2, w: 0.066 }); K.cuisse({ ...P, th: 0.022, gap: 0.01 }); K.knee({ mat: horn, r: 0.064 }); const c = g.at('calf_l'); f.part(spike([[c.x, c.y + 0.01, 0.08], [c.x, c.y + 0.05, 0.135], [c.x, c.y + 0.12, 0.145]], 0.034, 0.7, 10), horn, 'calf_l'); K.greave({ ...P, th: 0.024, flare: 0.03, grooves: [{ line: [[0, 0.09], [0, 0.34]], w: 0.005, d: 0.01, mat: red }] }); K.boot({ mat: shell, second: horn, sole: deep, k: 1.2 }); for (let i = -1; i <= 1; i++) f.part(spike([[c.x + i * 0.034, 0.035, 0.16], [c.x + i * 0.04, 0.042, 0.215], [c.x + i * 0.042, 0.014, 0.255]], 0.02, 0.9, 6), horn, 'ball_l'); f.mirror(k); void skin;
 }
 export const zarkanMoves: Moves = {
-  idle: 'jab', calm: 'zombieIdle', run: 'jog', stride: 3, lean: 0.12,
+  idle: 'jab', calm: 'idle', run: 'jog', stride: 3, lean: -0.02,
   blade: [{ bone: 'hand_r', a: [-0.84, 1.36, 0], b: [-0.93, 1.52, 0], color: 0xff3a24 }, { bone: 'hand_l', a: [0.84, 1.36, 0], b: [0.93, 1.52, 0], color: 0xff3a24 }],
   attacks: [
     { keys: [[0, 'jab', 0.02], [0.1, 'jab', 0.16], [0.2, 'jab', 0.3], [0.5, 'jab', 0.8]], hit: 0.11, trail: [[0.03, 0.22]] },

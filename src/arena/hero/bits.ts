@@ -8,6 +8,12 @@ const v = (p: P3) => new THREE.Vector3(...p);
 export const M = (at: P3, rot: P3 = [0, 0, 0], k: number | P3 = 1): THREE.Matrix4 => new THREE.Matrix4().compose(v(at), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), Array.isArray(k) ? v(k) : new THREE.Vector3(k, k, k));
 export const soft = (w: number, h: number, d: number, r = 0.01, seg = 2): THREE.BufferGeometry => new RoundedBoxGeometry(w, h, d, seg, Math.min(r, w * 0.45, h * 0.45, d * 0.45));
 export const ball = (x: number, y = x, z = x, n = 18): THREE.BufferGeometry => new THREE.SphereGeometry(1, n, Math.round(n * 0.7)).scale(x, y, z);
+/** 모난 돌 조각 */
+export function chunk(r: number, seed = 1): THREE.BufferGeometry {
+  const g = new THREE.IcosahedronGeometry(1, 1), P = g.attributes.position as THREE.BufferAttribute, p = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) { p.fromBufferAttribute(P, i); const k = r * (0.86 + 0.2 * Math.sin(p.x * 3.1 + seed) * Math.sin(p.y * 2.7 + seed * 2.3) + 0.12 * Math.sin(p.z * 4.3 + seed * 1.7)); P.setXYZ(i, p.x * k * 1.15, p.y * k * 0.62, p.z * k); }
+  g.computeVertexNormals(); return g;
+}
 export const ring = (r: number, w: number, n = 40, arc = Math.PI * 2, sides = 8): THREE.BufferGeometry => new THREE.TorusGeometry(r, w, sides, n, arc);
 /** 옆모습 [반지름, 높이] 을 돌려 깎기 */
 export const turn = (p: Array<[number, number]>, n = 24, crease = 0.6): THREE.BufferGeometry => toCreasedNormals(new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), n), crease);

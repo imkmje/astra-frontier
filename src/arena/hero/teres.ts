@@ -38,7 +38,7 @@ export function teres(f: Forge, m: Mats): void {
 }
 const G: [number, number, number] = [-0.826, 1.418, -0.058];
 export const teresMoves: Moves = {
-  idle: 'swordIdle', calm: 'zombieIdle', run: 'jog', stride: 3, lean: 0.14, grip: { at: [G[0], G[1], G[2] + 0.4], k: 0.85 }, point: { idle: [0.85, 0.35, 0.36], run: [0.9, 0.1, 0.42] },
+  idle: 'swordIdle', calm: 'idle', run: 'jog', stride: 3, lean: 0.14, grip: { at: [G[0], G[1], G[2] + 0.4], k: 0.85 }, point: { idle: [0.85, 0.35, 0.36], run: [0.9, 0.1, 0.42] },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 1], b: [G[0], G[1], G[2] + 1.45], color: 0x8fe8d8 }],
   attacks: [
     { keys: [[0, 'throw', 0.14], [0.2, 'throw', 0.36], [0.33, 'throw', 0.58], [0.5, 'throw', 0.7], [0.95, 'throw', 1.3]], hit: 0.28, two: 0, point: (t) => [t < 0.36 ? 1 : 0.4, 0.06, 0], trail: [[0.18, 0.36]] },

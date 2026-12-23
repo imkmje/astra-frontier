@@ -25,7 +25,7 @@ export function ion(f: Forge, m: Mats): void {
 }
 const G: [number, number, number] = [-0.826, 1.418, -0.058];
 export const ionMoves: Moves = {
-  idle: 'swordIdle', calm: 'crouchWalk', run: 'sprint', stride: 3.5, lean: 0.12,
+  idle: 'swordIdle', calm: 'idle', run: 'sprint', stride: 3.5, lean: 0.12,
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.12], b: [G[0] + 0.18, G[1], G[2] + 0.92], color: 0x54f2e2 }, { bone: 'hand_l', a: [0.826, 1.418, -0.12], b: [0.74, 1.418, -0.57], color: 0x54f2e2 }],
   attacks: [
     { keys: [[0, 'slashA', 0], [0.13, 'slashA', 0.2], [0.23, 'slashA', 0.36], [0.34, 'slashA', 0.43], [0.62, 'slashAr', 0.8]], hit: 0.12, trail: [[0.06, 0.26]] },
