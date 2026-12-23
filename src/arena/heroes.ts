@@ -4,7 +4,7 @@
  * 로코·녹스·루엔의 선로·어둠·정원 규칙은 ground.ts 에, 베스파·케흐트의 유충·빼앗은 병사·허물·독 가루 규칙은 brood.ts 에, 야누·아이언클레드·미로의 층·공성 모드·덫 규칙은 phase.ts 에, 실라·세라프·오드라의 실·드론·굴 규칙은 links.ts 에, 오연·헬리아·셀린의 공포·종·빛·변이 규칙은 dread.ts 에, 아우레아·보레아·이그나의 천칭·냉기·화상 규칙은 elements.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
-export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche';
+export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit';
 /** 병과 (뜻과 고유한 힘은 classes.ts) */
 export type ClassKey = 'vanguard' | 'bulwark' | 'hunter' | 'marksman' | 'controller' | 'support';
 /**
@@ -531,6 +531,39 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
       { id: 'broodnest', use: 'plant', icon: 'mech_arche', name: '산란 둥지', desc: '고른 자리에 16초 동안 살아 있는 둥지를 심고 둘레를 점막으로 덮습니다. 둥지는 4초마다 작은 새끼를 한 마리 낳습니다. 두 개까지 심을 수 있고, 하나를 더 심으면 먼저 심은 것이 시듭니다.', aim: 'point', range: 260, size: 130, cd: 13, dmg: 24 },
       { id: 'hivemind', use: 'buff', icon: 'arc_hiveMind', name: '군체 의식', desc: '5초 동안 아르케와 새끼들의 공격이 30% 빨라지고 받는 피해가 15% 줄어듭니다.', aim: 'self', range: 300, size: 300, cd: 16, dmg: 0 },
       { id: 'matriarch', use: 'mass', icon: 'ult_arche', name: '모체 강림', desc: '고른 자리에 거대한 둥지가 솟고 커다란 모체가 나와 12초 동안 함께 싸웁니다.', aim: 'point', range: 340, size: 190, cd: 92, dmg: 140 },
+    ],
+  },
+  echo: {
+    key: 'echo', unitId: 'aech_hero', born: { style: 'tracer', speed: 760, trail: 18 }, name: '에코', role: '망령 소환사', cls: 'controller', color: '#9fe0d0',
+    blurb: '전장에 남은 마지막 메아리를 듣는 소환사. 「넋 거두기」: 반경 300 안에서 적이 쓰러지면 넋이 남아 에코에게 옵니다. 병사와 괴수는 하나, 영웅은 셋이며 열 개까지 모읍니다. 넋 하나마다 스킬 피해가 3% 늘어납니다.',
+    melee: false, hp: 930, hpUp: 99, atk: 55, atkUp: 5.1, armor: 27, armorUp: 3.3, speed: 118, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'wail', use: 'hold', icon: 'ech_wail', name: '통곡', desc: '고른 자리에 4초 동안 넋의 통곡이 울립니다. 안의 적은 40% 느려지고 0.5초마다 피해를 입습니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 22, hits: 8 },
+      { id: 'soulcall', icon: 'ech_call', name: '넋 부르기', desc: '떠도는 넋 셋을 고른 방향으로 나란히 날려 보냅니다. 넋은 지나가는 적을 모두 뚫고 갑니다. 한 적은 두 번까지 맞습니다.', aim: 'dir', range: 400, size: 80, cd: 8, dmg: 65, hits: 2 },
+      { id: 'raisedead', use: 'call', icon: 'mech_echo', name: '망령 일으키기', desc: '모은 넋을 셋까지 써서 넋 하나마다 망령을 하나씩 일으킵니다. 망령은 10초 동안 가까운 적을 공격합니다. 모은 넋이 없어도 하나는 일어납니다.', aim: 'self', range: 280, size: 280, cd: 16, dmg: 24 },
+      { id: 'procession', use: 'mass', icon: 'ult_echo', name: '망자의 행렬', desc: '이번 판에 쓰러진 적의 넋 열둘이 등 뒤에서 일어나 고른 방향으로 3초 동안 줄지어 나아갑니다. 스친 적은 거듭 다치고 30% 느려집니다.', aim: 'dir', range: 700, size: 150, cd: 88, dmg: 60, hits: 6 },
+    ],
+  },
+  evan: {
+    key: 'evan', unitId: 'aev_hero', born: { style: 'tracer', speed: 980, trail: 14 }, name: '에반', role: '잠식된 소대장', cls: 'hunter', color: '#e0a040',
+    blurb: '포자 폭풍에서 홀로 살아 돌아온 정찰 소대장. 「잠식」: 평타와 스킬이 적에게 잠식을 한 겹씩 쌓습니다. 열 겹까지 쌓이고, 열 겹인 적은 받는 피해가 12% 늘어납니다. 6초 동안 다시 맞지 않으면 모두 사라집니다.',
+    melee: false, hp: 960, hpUp: 102, atk: 67, atkUp: 6.4, armor: 27, armorUp: 3.3, speed: 123, range: 165, atkCd: 0.8, lifesteal: 0, splash: 0, body: 10,
+    skills: [
+      { id: 'sporenade', icon: 'ev_sporeGrenade', name: '포자 수류탄', desc: '고른 자리에 포자 수류탄을 던집니다. 터지며 피해를 주고 잠식을 두 겹 쌓습니다. 포자가 4초 동안 남아 안의 적을 30% 느리게 하고 1초마다 잠식을 한 겹 쌓습니다.', aim: 'point', range: 300, size: 100, cd: 11, dmg: 95 },
+      { id: 'coverfire', icon: 'ev_coverFire', name: '엄호 사격', desc: '앞쪽 부채꼴로 1.2초 동안 여섯 발을 이어 쏩니다. 한 발마다 잠식이 한 겹 쌓입니다. 쏘는 동안 걸을 수 있습니다.', aim: 'dir', range: 270, size: 24, cone: true, cd: 9, dmg: 30, hits: 6 },
+      { id: 'crystalchain', use: 'kill', icon: 'mech_evan', name: '결정화 연쇄', desc: '반경 420 안에 있는 적의 잠식을 모두 결정으로 터뜨립니다. 한 겹마다 피해를 주고, 겹의 절반이 곁 120 안의 다른 적에게 번집니다.', aim: 'self', range: 420, size: 420, cd: 13, dmg: 20, hits: 10 },
+      { id: 'sporestorm', use: 'mass', icon: 'ult_evan', name: '포자 폭풍의 기억', desc: '6초 동안 둘레에 그날의 포자 폭풍이 붑니다. 안의 적은 거듭 다치고 0.5초마다 잠식이 한 겹 쌓입니다. 잠식된 적이 쓰러지면 그 겹이 곁 140 안의 적에게 모두 옮겨 갑니다.', aim: 'self', range: 260, size: 260, cd: 86, dmg: 26, hits: 12 },
+    ],
+  },
+  grit: {
+    key: 'grit', unitId: 'agrt_hero', born: { style: 'tracer', speed: 0 }, name: '그리트', role: '고철 재조립 사령관', cls: 'bulwark', color: '#ffb347',
+    blurb: '개척지 폐기장에서 자란 정비공 출신 지휘관. 「고철 줍기」: 둘레에서 쓰러진 병사와 무너진 건물, 두들겨 맞은 제 갑옷에서 고철이 떨어집니다. 하나를 주울 때마다 체력을 2% 되찾고 방어력이 8초 동안 3 오릅니다. 다섯 겹까지 쌓입니다.',
+    melee: true, hp: 1270, hpUp: 136, atk: 68, atkUp: 6.1, armor: 38, armorUp: 4.2, speed: 115, range: 78, atkCd: 1.15, lifesteal: 0, splash: 0, body: 13,
+    skills: [
+      { id: 'junkfall', icon: 'grt_junkBarrage', name: '고철 포격', desc: '고철 덩어리 다섯 개를 고른 자리에 차례로 쏟아붓습니다. 떨어진 자리마다 주울 고철이 하나씩 남습니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 42, hits: 5 },
+      { id: 'scrapspin', use: 'close', icon: 'grt_scrapStorm', name: '고철 폭풍', desc: '큰 렌치를 두 바퀴 휘둘러 둘레의 적을 두 번 치고 밀쳐 냅니다. 맞은 적은 1초 동안 30% 느려집니다.', aim: 'self', range: 125, size: 125, cd: 11, dmg: 72, hits: 2 },
+      { id: 'reassemble', use: 'buff', icon: 'mech_grit', name: '재조립', desc: '반경 260 안의 고철을 끌어모아 몸에 덧댑니다. 5초 동안 보호막이 생기고, 모은 고철 하나마다 보호막이 15% 두꺼워집니다. 끝날 때 남은 판이 터져 둘레의 적이 다칩니다.', aim: 'self', range: 260, size: 130, cd: 15, dmg: 80 },
+      { id: 'scraptitan', use: 'mass', icon: 'ult_grit', name: '고철 거인', desc: '고른 자리에 굴착기를 이어 붙인 고철 거인을 세웁니다. 거인은 12초 동안 가까운 적을 내리찍어 둘레까지 다치게 하고, 일어설 때 닿은 적을 1초 동안 기절시킵니다.', aim: 'point', range: 300, size: 130, cd: 92, dmg: 130 },
     ],
   },
 };
