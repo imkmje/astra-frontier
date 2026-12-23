@@ -443,7 +443,7 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
             {i === 1 && sieged(a, h) && cd <= 0 && <strong>풀기</strong>}
             {i === 2 && h.fold && a.b.time < h.fold.until && <strong>돌아가기</strong>}
             {i === 2 && gateOpen(a, h) && <strong>돌아가기 {Math.ceil(h.post.gate!.until - a.b.time)}</strong>}
-            {i === 2 && canSwap(a, h) && <strong>자리 바꾸기 {Math.ceil(doubleOf(a, h)!.until - a.b.time)}</strong>}
+            {i === 2 && canSwap(a, h) && <strong>바꾸기 {Math.ceil(doubleOf(a, h)!.until - a.b.time)}</strong>}
             {open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 && cd <= 0 && !sieged(a, h) && !h.fold && !h.post.gate && !h.orbit.twin && <strong>새 스킬</strong>}
             {open(i) && cd > 0 && <><i style={{ background: `conic-gradient(transparent ${(1 - Math.min(1, cd / cdOf(a, h, i))) * 360}deg, rgba(8,10,12,0.62) 0)` }} /><b>{cd > 1 ? Math.ceil(cd) : cd.toFixed(1)}</b></>}
             {!open(i) && <em>레벨 {UNLOCK[i]}</em>}
