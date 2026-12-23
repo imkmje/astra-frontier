@@ -123,9 +123,13 @@ export const DESIGNS: Record<string, Design> = {
   // 실라: 실을 뒤집어쓴 여인의 윗몸에 거미의 배와 여덟 다리
   sl_hero: { frame: { sex: 'f' }, build: silla, moves: sillaMoves, tall: 11.4, shape: {}, stand: { calm: 'idle' } },
   // 세라프: 조종사. 등에 비행 날개를 멘다
-  srp_hero: { frame: { sex: 'f' }, build: seraph, moves: seraphMoves, tall: 9.8, shape: {}, stand: { calm: 'idle' } },
+  srp_hero: { frame: { sex: 'f', bones: { upperarm: [1.02, 1.04], lowerarm: [1.03, 1.02], thigh: [1.07, 1.03], calf: [1.1, 1.02] } }, build: seraph, moves: seraphMoves, tall: 9.8,
+    shape: { clavicle: [1.02, 1], neck_01: [1.12, 0.98], pelvis: [1, 0.96], spine_01: [1.02, 0.88], spine_02: [1.02, 0.94], spine_03: [1.01, 1.0], upperarm: [1.03, 0.98], lowerarm: [1.04, 0.98], thigh: [1.08, 0.97], calf: [1.11, 0.98], Head: [1, 0.97] }, habit: { hunch: -0.04, arms: 0.05, spread: -0.06 },
+    hands: { l: 'rest' }, stand: { calm: 'idle', shift: 1.3, pose: { spine_03: [0, 0.05, 0.02], Head: [0, -0.06, -0.05], upperarm_l: [0.28, 0, 0.3], lowerarm_l: [-0.5, 0, -1.05] }, ready: { upperarm_r: [-0.2, 0, -0.06], lowerarm_r: [-0.5, 0, 0], upperarm_l: [-0.1, 0, 0.1], lowerarm_l: [-0.45, 0, 0] } } },
   // 오드라: 돌 껍질을 두른 늙은 굴의 어미
-  odr_hero: { frame: { sex: 'f' }, build: odra, moves: odraMoves, tall: 11.8, shape: {}, stand: { calm: 'idle' } },
+  odr_hero: { frame: { sex: 'f', bones: { neck_01: [0.9, 1.2], upperarm: [1, 1.06], lowerarm: [1.12, 1.26], hand: [1.22, 1.22], thigh: [0.98, 1.0], calf: [0.98, 1.0], foot: [1.06, 1.04] } }, build: odra, moves: odraMoves, tall: 11.8,
+    shape: { clavicle: [1.06, 1], neck_01: [0.9, 1.24], spine_01: [1.04, 0.9], spine_02: [1.04, 0.92], spine_03: [1.03, 0.97, 0.98], upperarm: [1.02, 1.0], lowerarm: [1.12, 1.3], hand: [1.26, 1.3], thigh: [1.05, 0.98], calf: [1.05, 1.0], foot: [1.08, 1.06], Head: [1.0, 1.0] }, habit: { hunch: 0.05, arms: 0.0, spread: -0.04 },
+    hands: { l: 'claw', r: 'claw' }, stand: { calm: 'idle', shift: 0.8, breath: 1.2, pose: { Head: [-0.03, 0, 0], lowerarm_l: [-0.25, 0, 0], lowerarm_r: [-0.25, 0, 0] }, ready: { spine_02: [0.05, 0, 0], upperarm_l: [-0.12, 0, 0.03], upperarm_r: [-0.12, 0, -0.03], lowerarm_l: [-0.5, 0, 0], lowerarm_r: [-0.5, 0, 0] } } },
 };
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];
