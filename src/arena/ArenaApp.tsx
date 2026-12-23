@@ -18,6 +18,7 @@ import { ACID, BEHIND, CLOSE, CREEPING, HIVE, HOLD, SCAN } from './hatch';
 import { DOME, EVADE, FIRM, OVER, RING, gateOpen } from './outpost';
 import { BLIGHT, SCRAP, SOUL } from './relic';
 import { BEAT, LEDGER, SANCTUM } from './tide';
+import { DOUBLE, ECHO, SUPPLY, WATCH, canSwap, doubleOf } from './orbit';
 import { cdOf, killsOf, deathReport, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, buy, buyNext, canShop, classOn, inSky, kindOf, planOf, seen, sell, skillMul, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
 import { sieged } from './phase';
 import { RULES, RULE_KEYS, type RuleKey } from './modes';
@@ -88,6 +89,10 @@ const WORDS: Array<[string, string]> = [
   ['성소 안', `린네아의 얼음 성소 안에 있습니다. 우리 영웅은 받는 피해가 ${pct(SANCTUM.taken)} 줄고 1초마다 최대 체력의 ${pct(SANCTUM.heal)}를 되찾습니다.`],
   ['물살', `마렌의 다음 평타 한 번이 피해를 ${pct(BEAT.dmg)} 더 주고 적을 ${BEAT.push}만큼 밀어냅니다.`],
   [`쇳조각 1~${LEDGER.max}`, `마그나의 몸에 붙은 쇳조각의 수입니다. 하나마다 받는 피해가 ${pct(LEDGER.taken)} 줄어들고, 쓰러지면 모두 잃습니다.`],
+  [`메아리 1~${ECHO.max}`, `리엔에게 맞아 몸에 메아리가 남았습니다. ${ECHO.max}겹이 되면 리엔의 평타가 ${ECHO.late}초 뒤 한 번 더 울려 피해를 ${pct(ECHO.dmg)} 더 줍니다. ${ECHO.sec}초 동안 다시 쌓이지 않으면 모두 사라집니다.`],
+  ['분신', `리엔이 남긴 반투명한 몸입니다. 때릴 수 없고 길을 막지도 않습니다. ${DOUBLE.sec}초 동안 리엔의 평타를 따라 하며, 리엔이 한 번 자리를 바꿀 수 있습니다.`],
+  ['수리 드론', `아스테르의 함선이 내려보냅니다. 드론 밑의 우리 영웅은 1초마다 최대 체력의 ${pct(SUPPLY.heal)}를 되찾고 받는 피해가 ${pct(SUPPLY.taken)} 줄어듭니다.`],
+  ['궤도 관측', `아스테르의 평타가 ${WATCH.every}번 맞을 때마다 함선이 그 자리에 작은 포탄을 하나 떨어뜨립니다.`],
   ['느려짐', '걷는 속도가 줄었습니다.'],
   ['귀환 중', `${RECALL}초 동안 가만히 서 있으면 본진으로 돌아갑니다. 움직이거나 공격하거나 맞으면 끊깁니다.`],
   ['숨음', '수풀 속에 있어 적에게 보이지 않습니다. 적이 같은 수풀에 들어오거나 바짝 다가오면 들키고, 공격하거나 스킬을 쓰면 잠깐 드러납니다.'],
@@ -438,7 +443,8 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
             {i === 1 && sieged(a, h) && cd <= 0 && <strong>풀기</strong>}
             {i === 2 && h.fold && a.b.time < h.fold.until && <strong>돌아가기</strong>}
             {i === 2 && gateOpen(a, h) && <strong>돌아가기 {Math.ceil(h.post.gate!.until - a.b.time)}</strong>}
-            {open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 && cd <= 0 && !sieged(a, h) && !h.fold && !h.post.gate && <strong>새 스킬</strong>}
+            {i === 2 && canSwap(a, h) && <strong>자리 바꾸기 {Math.ceil(doubleOf(a, h)!.until - a.b.time)}</strong>}
+            {open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 && cd <= 0 && !sieged(a, h) && !h.fold && !h.post.gate && !h.orbit.twin && <strong>새 스킬</strong>}
             {open(i) && cd > 0 && <><i style={{ background: `conic-gradient(transparent ${(1 - Math.min(1, cd / cdOf(a, h, i))) * 360}deg, rgba(8,10,12,0.62) 0)` }} /><b>{cd > 1 ? Math.ceil(cd) : cd.toFixed(1)}</b></>}
             {!open(i) && <em>레벨 {UNLOCK[i]}</em>}
           </button>
