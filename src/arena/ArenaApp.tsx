@@ -17,6 +17,7 @@ import { BURN, CHILL, LEVELER } from './elements';
 import { ACID, BEHIND, CLOSE, CREEPING, HIVE, HOLD, SCAN } from './hatch';
 import { DOME, EVADE, FIRM, OVER, RING, gateOpen } from './outpost';
 import { BLIGHT, SCRAP, SOUL } from './relic';
+import { BEAT, LEDGER, SANCTUM } from './tide';
 import { cdOf, killsOf, deathReport, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, buy, buyNext, canShop, classOn, inSky, kindOf, planOf, seen, sell, skillMul, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
 import { sieged } from './phase';
 import { RULES, RULE_KEYS, type RuleKey } from './modes';
@@ -84,6 +85,9 @@ const WORDS: Array<[string, string]> = [
   [`잠식 1~${BLIGHT.max}`, `에반에게 맞아 몸에 결정이 돋았습니다. ${BLIGHT.max}겹이면 받는 피해가 ${pct(BLIGHT.taken)} 늘어납니다. 에반에게 ${BLIGHT.sec}초 동안 다시 맞지 않으면 모두 사라집니다.`],
   [`넋 1~${SOUL.max}`, `에코가 모은 넋의 수입니다. 하나마다 스킬 피해가 ${pct(SOUL.dmg)} 늘고, 「망령 일으키기」에 쓰면 줄어듭니다. 쓰러지면 모두 잃습니다.`],
   [`고철 1~${SCRAP.max}`, `그리트가 땅에서 주운 고철을 덧댄 수입니다. 하나마다 방어력이 ${SCRAP.armor} 오르고, ${SCRAP.sec}초 동안 새로 줍지 않으면 모두 떨어져 나갑니다.`],
+  ['성소 안', `린네아의 얼음 성소 안에 있습니다. 우리 영웅은 받는 피해가 ${pct(SANCTUM.taken)} 줄고 1초마다 최대 체력의 ${pct(SANCTUM.heal)}를 되찾습니다.`],
+  ['물살', `마렌의 다음 평타 한 번이 피해를 ${pct(BEAT.dmg)} 더 주고 적을 ${BEAT.push}만큼 밀어냅니다.`],
+  [`쇳조각 1~${LEDGER.max}`, `마그나의 몸에 붙은 쇳조각의 수입니다. 하나마다 받는 피해가 ${pct(LEDGER.taken)} 줄어들고, 쓰러지면 모두 잃습니다.`],
   ['느려짐', '걷는 속도가 줄었습니다.'],
   ['귀환 중', `${RECALL}초 동안 가만히 서 있으면 본진으로 돌아갑니다. 움직이거나 공격하거나 맞으면 끊깁니다.`],
   ['숨음', '수풀 속에 있어 적에게 보이지 않습니다. 적이 같은 수풀에 들어오거나 바짝 다가오면 들키고, 공격하거나 스킬을 쓰면 잠깐 드러납니다.'],

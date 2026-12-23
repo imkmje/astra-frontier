@@ -3,6 +3,7 @@
  * 원작의 영웅형 사령관 아홉과, 0.10.0 부터 지휘형 사령관(유닛이 없던 이들은 몸을 새로 만들었다: born).
  * 로코·녹스·루엔의 선로·어둠·정원 규칙은 ground.ts 에, 베스파·케흐트의 유충·빼앗은 병사·허물·독 가루 규칙은 brood.ts 에, 야누·아이언클레드·미로의 층·공성 모드·덫 규칙은 phase.ts 에, 실라·세라프·오드라의 실·드론·굴 규칙은 links.ts 에, 오연·헬리아·셀린의 공포·종·빛·변이 규칙은 dread.ts 에, 아우레아·보레아·이그나의 천칭·냉기·화상 규칙은 elements.ts 에, 로건·모르간·베일의 방벽·포탑·지뢰·관문·접힌 자리 규칙은 outpost.ts 에 있다.
  * 에코·에반·그리트의 넋과 망령·잠식·고철과 거인 규칙은 relic.ts 에 있다.
+ * 린네아·마렌·마그나의 얼음·물·자석 규칙은 tide.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
 export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna' | 'logan' | 'morgan' | 'veil' | 'marta' | 'volkova' | 'arche' | 'echo' | 'evan' | 'grit' | 'linnea' | 'maren' | 'magna';
@@ -570,34 +571,34 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   linnea: {
     key: 'linnea', unitId: 'alin_hero', born: { style: 'tracer', speed: 780, trail: 14 }, name: '린네아', role: '얼음 성소의 수호자', cls: 'support', color: '#8ff0dc',
     blurb: '빙하 깊은 곳의 성소를 지켜 온 서리족 수호자. 「서리 숨결」: 린네아와 반경 260 안의 우리 영웅은 1초마다 최대 체력의 0.6%를 되찾고 받는 피해가 6% 줄어듭니다.',
-    melee: false, hp: 990, hpUp: 106, atk: 53, atkUp: 4.9, armor: 31, armorUp: 3.6, speed: 116, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1160, hpUp: 124, atk: 66, atkUp: 6.1, armor: 33, armorUp: 3.8, speed: 118, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
-      { id: 'thawbreath', use: 'aid', icon: 'lin_thaw', name: '해빙의 숨결', desc: '고른 자리에 따뜻한 숨결을 불어 넣습니다. 안의 우리 영웅은 체력을 최대 체력의 14%만큼 되찾고 느려짐이 풀립니다. 안의 적은 피해를 입습니다.', aim: 'point', range: 300, size: 120, cd: 11, dmg: 60 },
-      { id: 'glacierjail', use: 'hold', icon: 'lin_glacier', name: '빙하 감옥', desc: '고른 자리에서 빙하가 솟구쳐 피해를 줍니다. 맞은 적은 1초 동안 묶이고, 풀린 뒤 2초 동안 35% 느려집니다.', aim: 'point', range: 330, size: 95, cd: 12, dmg: 105 },
+      { id: 'thawbreath', use: 'aid', icon: 'lin_thaw', name: '해빙의 숨결', desc: '고른 자리에 따뜻한 숨결을 불어 넣습니다. 안의 우리 영웅은 최대 체력의 14%를 되찾고 느려짐이 풀립니다. 안의 적은 피해를 입습니다.', aim: 'point', range: 300, size: 120, cd: 11, dmg: 60 },
+      { id: 'glacierjail', use: 'hold', icon: 'lin_glacier', name: '빙하 감옥', desc: '고른 자리에서 빙하가 솟구쳐 피해를 줍니다. 맞은 적은 1초 동안 얼어붙고, 풀린 뒤 2초 동안 35% 느려집니다.', aim: 'point', range: 330, size: 95, cd: 12, dmg: 105 },
       { id: 'icesanctum', use: 'plant', icon: 'mech_linnea', name: '얼음 성소', desc: '고른 자리에 6초 동안 얼음 성소를 세웁니다. 안의 우리 영웅은 받는 피해가 20% 줄고 1초마다 최대 체력의 2%를 되찾습니다. 안의 적은 20% 느려지고, 성소가 닫힐 때 안에 남은 적은 1초 동안 얼어붙습니다.', aim: 'point', range: 280, size: 150, cd: 18, dmg: 0 },
-      { id: 'icecitadel', use: 'mass', icon: 'ult_linnea', name: '얼음 성채', desc: '고른 자리에 얼음 성벽을 둥글게 세워 6초 동안 버팁니다. 솟을 때 닿은 적은 피해를 입고 밖으로 밀려나며, 안의 우리 영웅은 체력을 최대 체력의 20%만큼 되찾습니다. 성벽은 적이 쏜 탄을 막고 적을 들여보내지 않습니다.', aim: 'point', range: 320, size: 200, cd: 95, dmg: 150 },
+      { id: 'icecitadel', use: 'mass', icon: 'ult_linnea', name: '얼음 성채', desc: '고른 자리에 얼음 성벽을 둥글게 세워 6초 동안 버팁니다. 솟을 때 안에 있던 적은 피해를 입고 밖으로 밀려나며, 안의 우리 영웅은 최대 체력의 20%를 되찾습니다. 성벽은 적 영웅과 병사가 밖에서 쏜 평타를 막습니다. 적 영웅과 병사는 걸어서도 이동 스킬로도 들어올 수 없고, 우리 편은 자유롭게 드나듭니다.', aim: 'point', range: 320, size: 200, cd: 95, dmg: 150 },
     ],
   },
   maren: {
     key: 'maren', unitId: 'amar_hero', born: { style: 'tracer', speed: 860, trail: 16 }, name: '마렌', role: '빙해의 물길잡이', cls: 'hunter', color: '#38c8ff',
-    blurb: '얼음 밑 바다를 헤엄쳐 다니던 잠수 정찰대장. 「물장구 박자」: 스킬을 쓰면 3초 동안 걸음이 20% 빨라지고, 다음 평타가 물살을 일으켜 피해를 35% 더 주며 적을 40만큼 밀어냅니다.',
-    melee: false, hp: 940, hpUp: 99, atk: 65, atkUp: 6.2, armor: 27, armorUp: 3.2, speed: 127, range: 150, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
+    blurb: '얼음 밑 바다를 헤엄쳐 다니던 잠수 정찰대장. 「물장구 박자」: 스킬을 쓰면 3초 동안 걸음이 20% 빨라지고, 다음 평타 한 번이 물살을 일으켜 피해를 35% 더 주며 적을 40만큼 밀어냅니다.',
+    melee: false, hp: 1130, hpUp: 120, atk: 80, atkUp: 7.6, armor: 30, armorUp: 3.3, speed: 127, range: 150, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'waterjet', icon: 'mar_jet', name: '물대포', desc: '고른 방향으로 1초 동안 센 물줄기를 뿜습니다. 물줄기에 맞은 적은 거듭 다치고 조금씩 뒤로 밀려납니다.', aim: 'dir', range: 300, size: 60, cd: 9, dmg: 24, hits: 5 },
-      { id: 'bigwave', use: 'dash', icon: 'mar_wave', name: '큰 물결', desc: '물결을 타고 고른 방향으로 260만큼 나아갑니다. 물결에 닿은 적은 피해를 입고 함께 쓸려 갑니다.', aim: 'dir', range: 260, size: 80, cd: 12, dmg: 90 },
-      { id: 'sprayspring', use: 'plant', icon: 'mech_maren', name: '물보라 샘', desc: '고른 자리에 6초 동안 샘이 솟습니다. 안의 우리 영웅은 걸음과 공격이 20% 빨라집니다. 2초마다 물기둥이 솟아 안의 적을 다치게 하고 바깥으로 밀쳐 냅니다.', aim: 'point', range: 280, size: 130, cd: 15, dmg: 48, hits: 3 },
-      { id: 'torrent', use: 'mass', icon: 'ult_maren', name: '격류', desc: '고른 자리에 4초 동안 큰 소용돌이가 돕니다. 안의 적은 40% 느려지고 가운데로 끌려가며 거듭 다칩니다. 끝날 때 물기둥이 솟아 가운데의 적에게 140의 피해를 더 주고 바깥으로 튕겨 냅니다.', aim: 'point', range: 340, size: 200, cd: 88, dmg: 26, hits: 8 },
+      { id: 'waterjet', icon: 'mar_jet', name: '물대포', desc: '제자리에 서서 고른 방향으로 1초 동안 센 물줄기를 뿜습니다. 물줄기에 닿은 적은 거듭 다치고 조금씩 뒤로 밀려납니다. 묶이거나 다른 스킬을 쓰면 물줄기가 끊깁니다.', aim: 'dir', range: 300, size: 60, cd: 9, dmg: 24, hits: 5 },
+      { id: 'bigwave', use: 'dash', icon: 'mar_wave', name: '큰 물결', desc: '물결을 타고 고른 방향으로 260만큼 나아갑니다. 물결에 닿은 적은 피해를 입고 물결이 멎을 때까지 함께 쓸려 갑니다. 바위에 닿으면 물결도 멎습니다.', aim: 'dir', range: 260, size: 80, cd: 12, dmg: 90 },
+      { id: 'sprayspring', use: 'plant', icon: 'mech_maren', name: '물보라 샘', desc: '고른 자리에 6초 동안 샘이 솟습니다. 안의 우리 영웅은 걸음과 공격이 20% 빨라집니다. 샘이 솟는 순간부터 2초마다 세 번 물기둥이 솟아 안의 적을 다치게 하고 바깥으로 밀쳐 냅니다.', aim: 'point', range: 280, size: 130, cd: 15, dmg: 48, hits: 3 },
+      { id: 'torrent', use: 'mass', icon: 'ult_maren', name: '격류', desc: '고른 자리에 4초 동안 큰 소용돌이가 돕니다. 안의 적은 40% 느려지고 가운데로 끌려가며 거듭 다칩니다. 끝날 때 물기둥이 솟아 가운데 90 안의 적에게 큰 피해를 더 주고 바깥으로 튕겨 냅니다.', aim: 'point', range: 340, size: 200, cd: 88, dmg: 26, hits: 8 },
     ],
   },
   magna: {
     key: 'magna', unitId: 'amag_hero', born: { style: 'tracer', speed: 0 }, name: '마그나', role: '거대 자석의 고물상', cls: 'controller', color: '#ffcf5a',
-    blurb: '커다란 말굽자석을 끌고 다니는 유랑단 고물상들의 우두머리. 「고물상 장부」: 반경 300 안에서 적이 쓰러지면 쇳조각이 마그나 둘레에 붙어 돕니다. 병사와 괴수는 하나, 영웅은 셋이며 여섯 개까지 모입니다. 쇳조각 하나마다 받는 피해가 2% 줄어듭니다.',
-    melee: true, hp: 1120, hpUp: 120, atk: 66, atkUp: 6, armor: 35, armorUp: 4, speed: 116, range: 110, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
+    blurb: '커다란 말굽자석을 끌고 다니는 유랑단 고물상들의 우두머리. 「고물상 장부」: 반경 300 안에서 적이 쓰러지면 쇳조각이 마그나 둘레에 붙어 돕니다. 병사와 괴수는 하나, 영웅은 셋이며 여섯 개까지 모입니다. 쇳조각 하나마다 받는 피해가 2% 줄어듭니다. 쓰러지면 모두 잃습니다.',
+    melee: true, hp: 1310, hpUp: 140, atk: 80, atkUp: 7.3, armor: 37, armorUp: 4.1, speed: 118, range: 110, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
     skills: [
-      { id: 'magnetfield', use: 'hold', icon: 'mag_field', name: '자기장 덫', desc: '고른 자리에 4초 동안 자기장을 깝니다. 안의 적은 45% 느려지고 0.5초마다 피해를 입습니다. 처음 닿은 적은 0.6초 동안 묶입니다.', aim: 'point', range: 300, size: 110, cd: 12, dmg: 18, hits: 8 },
-      { id: 'scrapdrop', icon: 'mag_drop', name: '고철 낙하', desc: '고철 덩어리 네 개를 고른 자리에 차례로 떨어뜨립니다. 자기장 안에 떨어진 고철은 피해를 30% 더 줍니다.', aim: 'point', range: 320, size: 105, cd: 9, dmg: 44, hits: 4 },
-      { id: 'greatmagnet', use: 'hold', icon: 'mech_magna', name: '거대 자석', desc: '자석의 힘을 앞으로 뻗어 부채꼴 안의 적을 마그나 쪽으로 끌어당깁니다. 끌려온 적은 피해를 입고 0.5초 동안 기절합니다.', aim: 'dir', range: 280, size: 30, cone: true, cd: 14, dmg: 80 },
-      { id: 'polarity', use: 'mass', icon: 'ult_magna', name: '역극성', desc: '고른 자리에 거대한 자석이 내려와 둘레의 적을 한가운데로 끌어모으고 1.5초 동안 묶습니다. 그 뒤 극이 뒤집혀 모인 적에게 큰 피해를 주고 바깥으로 튕겨 냅니다.', aim: 'point', range: 340, size: 220, cd: 95, dmg: 210 },
+      { id: 'magnetfield', use: 'hold', icon: 'mag_field', name: '자기장 덫', desc: '고른 자리에 4초 동안 자기장을 깝니다. 안의 적은 45% 느려지고 0.5초마다 피해를 입습니다. 처음 닿은 영웅과 병사는 0.6초 동안 묶입니다.', aim: 'point', range: 300, size: 110, cd: 12, dmg: 18, hits: 8 },
+      { id: 'scrapdrop', icon: 'mag_drop', name: '고철 낙하', desc: '고철 덩어리 네 개를 고른 자리에 차례로 떨어뜨립니다. 마그나의 자기장 안에 떨어진 덩이는 피해를 30% 더 줍니다.', aim: 'point', range: 320, size: 105, cd: 9, dmg: 44, hits: 4 },
+      { id: 'greatmagnet', use: 'hold', icon: 'mech_magna', name: '거대 자석', desc: '자석의 힘을 앞으로 뻗어 부채꼴 안의 적을 마그나 쪽으로 끌어당깁니다. 끌려온 적은 피해를 입고 0.5초 동안 기절합니다. 괴수와 건물은 끌려오지 않고 피해만 입습니다.', aim: 'dir', range: 280, size: 30, cone: true, cd: 14, dmg: 80 },
+      { id: 'polarity', use: 'mass', icon: 'ult_magna', name: '역극성', desc: '고른 자리에 거대한 자석이 내려와 둘레의 적을 한가운데로 끌어모으고 1.5초 동안 묶습니다. 그 뒤 극이 뒤집혀 둘레의 적에게 큰 피해를 주고 바깥으로 튕겨 냅니다. 괴수와 건물은 피해만 입습니다.', aim: 'point', range: 340, size: 220, cd: 95, dmg: 210 },
     ],
   },
 };
