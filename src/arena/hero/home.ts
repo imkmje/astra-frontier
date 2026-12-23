@@ -24,7 +24,7 @@ import { ignaHome } from './igna';
 import { aegisDome, loganHome } from './logan';
 import { morganHome, sentryTurret } from './morgan';
 import { archeHome } from './arche';
-import { martaHome } from './marta';
+import { bulkhead, martaHome } from './marta';
 import { volkovaHome } from './volkova';
 import { phaseGate, veilHome } from './veil';
 import { standingHusk } from './husk';
@@ -617,7 +617,8 @@ export const HOMES: Record<string, Home> = {
   amta_hero: {
     act: martaHome,
     body: (t) => ({ melt: S(4.45, 4.9, t) }),
-    build: () => () => {},
+    // 문짝으로 땅을 한 번 짚으면 등 뒤로 격벽이 펼쳐지고 등이 하나씩 켜진다. 몸이 떠나면 격벽도 땅으로 내려간다
+    build: (g) => { const W = bulkhead(0xf0964a, 0.4), pool = mesh(g, pond(0.95, 0.1), fading(light(0xff9a3c, 0.5, 1.5)), [0, Y, -0.1]); W.root.position.z = -0.42; g.add(W.root); return (t, B) => { const end = S(4.75, 5.5, t), sink = 1 - S(0.55, 1.0, t) * (1 - end); W.update(t, S(0.95, 2.1, t), 0, sink); size(pool, S(1.5, 2.6, t) * (1 - end)); if (B.hit(0.62)) for (let i = 0; i < 5; i++) B.puff('smoke', [0.2 + Math.sin(i - 2) * 0.16, 0.04, 0.16], 0.4); if (B.hit(0.9) || B.hit(5.0)) for (let i = 0; i < 6; i++) B.puff('smoke', [(i - 2.5) * 0.28, 0.05, -0.36], 0.45); }; },
   },
   /* 볼코바 */
   vlk_hero: {
