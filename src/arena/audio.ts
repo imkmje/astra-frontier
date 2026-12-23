@@ -179,6 +179,21 @@ export const SKILL_SOUND: Record<string, Def> = {
   swarmlings: S((k, t, v, f) => { f('hitStone', t + 0.3, 0.35 * v, 0.9); for (let i = 0; i < 7; i++) k.tone('square', 1250 + (i % 3) * 210, 900, t + 0.35 + i * 0.05, 0.04, 0.035 * v); k.hiss('lowpass', 900, 300, t + 0.3, 0.4, 0.2 * v); }, 0.4),
   frenzy: S((k, t, v, f) => { f('dieBeast', t, 0.3 * v, 1.3); k.tone('sawtooth', 150, 260, t, 0.3, 0.09 * v); k.hiss('bandpass', 1200, 2800, t + 0.05, 0.35, 0.13 * v, 1.5); }, 0.4),
   mutate: S((k, t, v, f) => { k.tone('sine', 62, 98, t, 1, 0.36 * v, undefined, 0.2); for (let i = 0; i < 4; i++) k.tone('sine', 82, 50, t + i * 0.24, 0.14, 0.3 * v); k.hiss('lowpass', 400, 1500, t, 1, 0.16 * v); f('dieWood', t + 0.98, 0.45 * v, 0.6); f('hitFleshBig', t + 1, 0.55 * v, 0.6); f('dieBeast', t + 1.02, 0.6 * v, 0.7); }, 0.6),
+  /* 아우레아: 저울추와 유리 종. 때는 elements.ts 와 같다 */
+  level: S((k, t, v, f) => { k.arp('sine', [784, 1175], t + 0.05, 0.12, 0.4, 0.09 * v); f('hitCrystal', t + 0.45, 0.5 * v, 0.7); k.tone('sine', 147, 73, t + 0.45, 0.5, 0.32 * v); k.hiss('bandpass', 3200, 900, t + 0.45, 0.35, 0.12 * v, 1); }, 0.55),
+  shift: S((k, t, v) => { k.tone('sine', 392, 587, t + 0.15, 0.5, 0.13 * v, undefined, 0.1); k.tone('sine', 587, 392, t + 0.15, 0.5, 0.13 * v, undefined, 0.1); k.arp('sine', [587, 740, 880], t + 0.55, 0.08, 0.7, 0.1 * v); }, 0.65),
+  settle: S((k, t, v, f) => { k.tone('triangle', 1175, 1160, t, 0.25, 0.08 * v); k.hiss('bandpass', 1500, 5200, t + 0.3, 0.45, 0.13 * v, 1.4); f('hitCrystal', t + 0.4, 0.34 * v, 1.1); k.arp('sine', [659, 988, 1319], t + 0.42, 0.06, 0.6, 0.1 * v); }, 0.6),
+  lastscale: S((k, t, v, f) => { k.tone('sine', 98, 196, t, 3.9, 0.22 * v, undefined, 0.8); k.tone('sine', 294, 588, t + 0.4, 3.5, 0.07 * v, undefined, 1); k.arp('sine', [294, 440, 587, 880], t + 0.3, 0.22, 1.4, 0.09 * v); f('boomBig', t + 4, 0.55 * v, 0.9); f('hitCrystal', t + 4, 0.5 * v, 0.55); k.arp('sine', [1175, 1760], t + 4, 0.05, 1.2, 0.12 * v); }, 0.8),
+  /* 보레아: 얼음과 바람 */
+  icefall: S((k, t, v, f) => { k.hiss('highpass', 6000, 2200, t + 0.1, 0.4, 0.09 * v); f('hitCrystal', t + 0.5, 0.6 * v, 0.6); f('hitStone', t + 0.5, 0.4 * v, 1); k.tone('sine', 150, 52, t + 0.5, 0.35, 0.36 * v); k.arp('triangle', [2093, 1760, 2637], t + 0.55, 0.05, 0.2, 0.05 * v); }, 0.5),
+  blizzard: S((k, t, v, f) => { k.hiss('bandpass', 500, 1500, t + 0.3, 2.6, 0.24 * v, 1.6); k.hiss('bandpass', 1500, 600, t + 2.4, 2.8, 0.2 * v, 1.8); k.tone('sine', 82, 73, t + 0.4, 3.2, 0.14 * v, undefined, 0.5); f('hitCrystal', t + 5.4, 0.45 * v, 0.7); }, 0.5),
+  rime: S((k, t, v, f) => { f('hitCrystal', t + 0.05, 0.4 * v, 0.85); f('hitCrystal', t + 0.4, 0.45 * v, 0.6); k.hiss('highpass', 3000, 7000, t + 0.1, 0.8, 0.08 * v); k.tone('sine', 196, 294, t, 0.7, 0.14 * v, undefined, 0.1); }, 0.55),
+  iceage: S((k, t, v, f) => { k.tone('sine', 65, 41, t + 0.5, 1.6, 0.5 * v); f('boomBig', t + 0.55, 0.45 * v, 0.6); f('hitCrystal', t + 0.55, 0.6 * v, 0.45); k.hiss('bandpass', 400, 1800, t + 0.5, 2.8, 0.28 * v, 1.4); k.hiss('bandpass', 1800, 500, t + 2.8, 2.9, 0.24 * v, 1.5); for (let i = 0; i < 6; i++) f('hitCrystal', t + 5.5 + i * 0.05, 0.4 * v, 0.5 + i * 0.12); }, 0.7),
+  /* 이그나: 풀무와 쇠 */
+  bellows: S((k, t, v, f) => { f('flame', t + 0.08, 0.7 * v, 1); f('flame', t + 0.5, 0.55 * v, 0.85); k.hiss('lowpass', 700, 2200, t + 0.05, 1, 0.26 * v); k.tone('sine', 82, 65, t, 0.9, 0.18 * v); }, 0.3),
+  oil: S((k, t, v, f) => { f('toss', t + 0.36, 0.5 * v, 0.8); k.hiss('lowpass', 900, 200, t + 0.6, 0.5, 0.3 * v); k.tone('sine', 170, 70, t + 0.6, 0.22, 0.24 * v); }, 0.3),
+  smelter: S((k, t, v, f) => { f('hitMetalBig', t + 0.5, 0.6 * v, 0.7); f('hitStone', t + 0.5, 0.4 * v, 0.7); k.tone('sine', 90, 40, t + 0.5, 0.5, 0.42 * v); f('flame', t + 0.8, 0.5 * v, 0.75); }, 0.45),
+  firestorm: S((k, t, v, f) => { f('swingHeavy', t + 0.3, 0.5 * v, 0.7); f('swingHeavy', t + 0.75, 0.55 * v, 0.8); f('boomBig', t + 1.31, 0.7 * v, 0.75); f('flame', t + 1.35, 0.7 * v, 0.6); k.hiss('lowpass', 500, 1700, t + 1.3, 3, 0.3 * v); k.tone('sine', 55, 41, t + 1.31, 2, 0.5 * v); }, 0.6),
 };
 
 export const CUE_SOUND: Record<CueId, Def> = {

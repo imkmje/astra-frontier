@@ -3,6 +3,7 @@ import { RULES, type RuleKey } from './modes';
 import { sieged } from './phase';
 import { AIR, airborne, rooted } from './links';
 import { feared, fleeDir, shelled } from './dread';
+import { breathing } from './elements';
 import { createBattle, STEP } from '../engine/simulation';
 import { updateParticles } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
@@ -55,7 +56,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   b.units = []; b.skills = []; b.radio = []; b.sounds = []; b.buildable = [];
   b.modifiers = { player: [], allyAI: [], enemyAI: [], defense: [] };
   b.ult = undefined;
-  const a = { b, ctx, rule: setup.practice ? 'std' : setup.rule ?? 'std', heroes: [], deeds: { got: new Set(), lastKill: -99, chain: 0, low: 1 }, info: new Map(), fx: new Map(), swings: [], runs: [], props: [], fields: [], dim: false, clouds: [], traps: [], mouths: [], flights: [], webs: [], bells: [], glades: [], husks: 0, thralls: 0, cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
+  const a = { b, ctx, rule: setup.practice ? 'std' : setup.rule ?? 'std', heroes: [], deeds: { got: new Set(), lastKill: -99, chain: 0, low: 1 }, info: new Map(), fx: new Map(), swings: [], runs: [], props: [], fields: [], dim: false, clouds: [], traps: [], mouths: [], flights: [], webs: [], bells: [], glades: [], elems: [], husks: 0, thralls: 0, cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
   // 나머지 자리는 무작위. 앞에 설 영웅과 멀리서 싸울 영웅이 적어도 하나씩은 들게 한다
   const draw = (first: HeroKey[]): HeroKey[] => {
     for (let n = 0; ; n++) {
@@ -173,7 +174,7 @@ function heroStep(a: ArenaState, u: UnitState, dt: number): void {
   const t = h.attack || (still && !h.ai && h.hideUntil <= a.b.time) ? pickTarget(a, h, u, h.attack && still ? 170 : 0) : null;
   let hitting = false;
   if (t) {
-    if (inReach(u, t)) { if (u.cooldown <= 0 && b.time >= h.beamUntil) strike(a, u, t); hitting = true; }
+    if (inReach(u, t)) { if (u.cooldown <= 0 && b.time >= h.beamUntil && !breathing(h)) strike(a, u, t); hitting = true; }
     else if (h.attack && still) { const d = dist(t.pos, u.pos); mx = (t.pos.x - u.pos.x) / d; my = (t.pos.y - u.pos.y) / d; }
   }
   let sp = speedOf(a, u);

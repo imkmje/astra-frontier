@@ -24,6 +24,7 @@ import { DARK, SEASON, STILL, inDarkOf, pollenOn, shaded, tickGround, plantsOf, 
 import { MARCH, SIEGE, SLIP, away, marching, phaseArmor, phaseAtk, rangeOf, shooting, tickPhase, type Trap } from './phase';
 import { AIR, airReady, clearLinks, root, rooted, soak, tickLinks, tunnelAim, useLink, wovenOf, type Drones, type Flight, type Mouth, type Trip, type Web, type Wire } from './links';
 import { FRENZY, GRIEF, MUTATE, clearDread, cowed, doomed, feared, feed, fear, helpless, mutated, newDread, PEAL, raying, shelled, skillNow, tickDread, useDread, vowed, FLESH, type Bell, type Dread, type Fear, type Glade } from './dread';
+import { LEVELER, bared, basicHit, clearElements, newElem, refusal, rimeBite, tickElements, useElements, weigh, type Burn, type Chill, type Elem, type HeroElem } from './elements';
 import type { Feat } from './mastery';
 import type { Order } from './signals';
 import { BASE_NAME, MAP, towerName, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, CORE_POS, FOUNTAIN_R, MAP_H, MAP_W } from './map';
@@ -67,9 +68,11 @@ export interface UnitInfo {
   /** 다른 차원에 가 있는 끝 때 · 미로가 보냈다면 돌아올 때 받을 피해 (phase.ts) */
   awayUntil?: number; sent?: { hero: number; dmg: number };
   /** 실라: 두른 고치가 더 받아 낼 피해 · 거미줄에 묶인 끝 때 (links.ts) */
-  cocoon?: { hp: number; max: number; at: number; until: number; /** 헬리아의 빛 보호막 */ halo?: true }; rootUntil?: number;
+  cocoon?: { hp: number; max: number; at: number; until: number; /** 헬리아의 빛 보호막 */ halo?: true; /** 아우레아가 나눠 준 보호막 */ gilt?: true }; rootUntil?: number;
   /** 공포에 질려 달아나는 중 · 겁먹은 끝 때 · 더 아프게 다치는 끝 때 · 쓰러지지 않는 때 (dread.ts) */
   fear?: Fear; cowUntil?: number; doomUntil?: number; vow?: { at: number; until: number };
+  /** 냉기 · 얼어붙은 동안 · 화상 · 받는 피해가 늘어난 끝 때 · 서리 갑주 · 불길을 밟은 때 (elements.ts) */
+  chill?: Chill; ice?: { at: number; until: number }; burn?: Burn; bareUntil?: number; rime?: { at: number; until: number }; trodAt?: number;
   /** 베스파가 빼앗은 병사: 사라지는 때와 빼앗은 영웅 */
   thrall?: { until: number; hero: number };
   /** 괴수: 허물에 이미 한 번 속았다 */
@@ -126,6 +129,8 @@ export interface HeroSt {
   wire: Wire | null; drones: Drones | null; airAt: number; trip: Trip | null;
   /** 오연의 울림 · 헬리아의 광선 · 셀린의 변이 (dread.ts) */
   dread: Dread;
+  /** 아우레아의 천칭과 저울 · 이그나의 불길 (elements.ts) */
+  elem: HeroElem;
   /** 레녹스: 이때까지 첫 평타가 더 아프다 */
   spareUntil: number;
   /** 마지막으로 레벨이 오른 때, 이어서 쓰러뜨린 수와 그때 */
@@ -189,6 +194,8 @@ export interface ArenaState {
   mouths: Mouth[]; flights: Flight[]; webs: Web[];
   /** 오연의 종 · 렌즈와 태양과 포자 구름이 놓인 자리 (dread.ts) */
   bells: Bell[]; glades: Glade[];
+  /** 눈보라·기름·용광로·불기둥처럼 땅에 남거나 곧 떨어질 것 (elements.ts) */
+  elems: Elem[];
   level: Level;
   /** 연습 판의 설정 (보통 판에는 없다) */
   drill?: Drill;
@@ -464,7 +471,7 @@ export function tend(a: ArenaState, h: HeroSt): void {
   emit(a.b, 'ring', u.pos, h.def.color, { life: 0.8, size: 70 });
 }
 
-export interface HitFrom { hero: number | null; uid: number | null; basic?: boolean; pos?: Vec2; /** 되돌린 피해 (다시 되돌아오지 않는다) */ echo?: true; /** 균열 범람에 타는 피해: 줄거나 늘지 않는다 */ burn?: true; /** 판결과 되돌아온 시간: 방어력을 무시한다 */ pure?: true }
+export interface HitFrom { hero: number | null; uid: number | null; basic?: boolean; pos?: Vec2; /** 되돌린 피해 (다시 되돌아오지 않는다) */ echo?: true; /** 천칭이 쏟은 피해 (오른쪽 접시에 다시 쌓이지 않는다) */ poured?: true; /** 균열 범람에 타는 피해: 줄거나 늘지 않는다 */ burn?: true; /** 판결과 되돌아온 시간: 방어력을 무시한다 */ pure?: true; /** 화상에 타는 피해 */ sear?: true }
 
 export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): number {
   const b = a.b, i = a.info.get(t.uid);
@@ -492,6 +499,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   if (src?.def.cls === 'controller' && held(a, t)) dmg *= 1 + CLASS_RULE.controller.dmg;
   if (src?.def.key === 'oyeon' && (feared(a, t) || cowed(a, t))) dmg *= 1 + GRIEF; // 종지기의 곡
   if (!from.burn && doomed(a, t)) dmg *= 1 + PEAL.doom; // 백 번의 종소리
+  if (!from.burn && bared(a, t)) dmg *= 1 + LEVELER.taken; // 공평한 판
   if (!from.burn && i.kind !== 'tower' && i.kind !== 'core' && i.kind !== 'plant' && pollenOn(a, t)) dmg *= 1 + SEASON.taken; // 꽃가루 폭풍
   if (!from.burn && (i.kind === 'tower' || i.kind === 'core')) {
     // 병사 없이 혼자 건물을 치면 거의 안 들어간다 (몰래 부수기 막기)
@@ -518,8 +526,10 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     i.struck = { at: b.time, k: Math.min(1, 0.35 + dmg / t.stats.maxHp * 3), color: src.def.color };
     if (src.me) cue(a, who ? 'artHit' : 'artGraze', t.pos, true); else if (who?.me) cue(a, 'artHurt', undefined, true);
   }
-  if (who?.me && dmg >= 1) { who.woes.push({ at: b.time, dmg, who: from.hero, what: from.burn ? '균열' : src ? (from.basic ? '공격' : '스킬') : from.uid === null ? '균열' : unitOf(a, from.uid)?.defId === 'odr_worm' ? '굴벌레' : unitOf(a, from.uid)?.defId === 'sel_brood' ? '군체충' : FOE[a.info.get(from.uid)?.kind ?? 'melee'] ?? '병사' }); while (who.woes[0].at < b.time - 10) who.woes.shift(); }
+  if (who?.me && dmg >= 1) { who.woes.push({ at: b.time, dmg, who: from.hero, what: from.burn ? '균열' : from.sear ? '화상' : src ? (from.basic ? '공격' : '스킬') : from.uid === null ? '균열' : unitOf(a, from.uid)?.defId === 'odr_worm' ? '굴벌레' : unitOf(a, from.uid)?.defId === 'sel_brood' ? '군체충' : FOE[a.info.get(from.uid)?.kind ?? 'melee'] ?? '병사' }); while (who.woes[0].at < b.time - 10) who.woes.shift(); }
+  if (!from.burn) weigh(a, t, who, from.poured ? null : src, dmg);
   if (who) {
+    rimeBite(a, t, from);
     if (src && b.time < who.hideUntil) i.shownUntil = Math.max(i.shownUntil ?? 0, b.time + 1); // 맞으면 잠깐 들킨다
     who.lastHurt = b.time; if (src || i.kind === 'hero' && from.uid !== null) who.rushUntil = 0; who.taken += dmg; who.recallAt = 0;
     if (t.hp > 0 && t.hp < t.stats.maxHp * 0.35 && b.time >= who.wardAt && who.items.includes('bulwark')) { who.wardUntil = b.time + 4; who.wardAt = b.time + 60; emit(b, 'ring', t.pos, '#8fd0ff', { life: 0.8, size: 60 }); }
@@ -533,7 +543,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     if (who) {
       src.lastHit = b.time;
       const v = CLASS_RULE.vanguard, on = src.def.cls === 'vanguard' ? src.boosts.find((x) => x.id === 'vanguard') : null;
-      if (on) on.until = b.time + v.sec; else if (on === undefined) boost(a, src, 'vanguard', v.sec, { taken: v.taken, speed: v.speed });
+      if (from.sear) { /* 타는 동안의 피해로는 병과의 힘이 켜지지 않는다 */ } else if (on) on.until = b.time + v.sec; else if (on === undefined) boost(a, src, 'vanguard', v.sec, { taken: v.taken, speed: v.speed });
     }
     const sb = bodyOf(a, src);
     // 건물·식물·허물에서는 빨아들이지 못하고, 유충이 준 피해도 치지 않는다
@@ -599,7 +609,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
   v.respawnFor = (6 + v.level * 2.2 + Math.min(12, b.time / 60)) * RULES[a.rule].back;
   v.respawnAt = b.time + v.respawnFor;
   v.recallAt = v.wardUntil = 0; v.buffs = { shell: 0, acid: 0, giant: 0 };
-  v.spinUntil = v.brandUntil = v.beamUntil = v.skyUntil = v.holdUntil = v.hideUntil = 0; v.boosts = []; v.past = []; v.nova = false; v.shade = false; v.marchUntil = v.mendUntil = v.siegeUntil = 0; v.fold = null; clearLinks(v); clearDread(v);
+  v.spinUntil = v.brandUntil = v.beamUntil = v.skyUntil = v.holdUntil = v.hideUntil = 0; v.boosts = []; v.past = []; v.nova = false; v.shade = false; v.marchUntil = v.mendUntil = v.siegeUntil = 0; v.fold = null; clearLinks(v); clearDread(v); clearElements(v);
   if (v.forge) v.forge--;
   // 막타가 병사·포탑이어도 방금 때린 적 영웅이 있으면 그 영웅의 처치로 친다
   const recent = [...v.hurtBy].filter(([, at]) => b.time - at < 8).sort((p, q) => q[1] - p[1]);
@@ -788,11 +798,11 @@ export function updateSwings(a: ArenaState): void {
       for (const e of [...preyOf(a, u.side)]) {
         if (e === t) continue;
         const da = Math.atan2(e.pos.y - u.pos.y, e.pos.x - u.pos.x) - u.facing;
-        if (d2(e.pos, u.pos) < (u.stats.attackRange + 24 + e.radius) ** 2 && Math.cos(da) > 0.3) hurt(a, e, w.dmg * 0.5, src);
+        if (d2(e.pos, u.pos) < (u.stats.attackRange + 24 + e.radius) ** 2 && Math.cos(da) > 0.3) { hurt(a, e, w.dmg * 0.5, src); if (i.hero !== null && e.hp > 0) basicHit(a, a.heroes[i.hero], e); }
       }
     }
     if (t && d2(t.pos, u.pos) < (reach(u, t) + 40) ** 2) {
-      hurt(a, t, w.dmg, src);
+      hurt(a, t, w.dmg, src); if (i.kind === 'hero' && i.hero !== null && t.hp > 0) basicHit(a, a.heroes[i.hero], t);
       if (i.hero !== null && a.heroes[i.hero].def.key === 'halvar' && t.hp > 0) slow(a, t, 0.2, 1); // 케일의 창에 찔리면 느려진다
       if (i.hero !== null && a.heroes[i.hero].def.key === 'zarkan' && ++a.heroes[i.hero].combo % 4 === 0 && t.hp > 0) { stun(a, t, 0.45); cue(a, 'uppercut', t.pos, a.heroes[i.hero].me); emit(b, 'ring', t.pos, '#ff4d5e', { life: 0.35, size: 50 }); } // 자르칸의 네 번째 주먹은 올려친다
       hitSound(b, def, pj.style, unitById.get(t.defId) ?? 'metal', t.pos, w.dmg); heavyMark(b, u, t, u.pos, w.dmg);
@@ -805,7 +815,7 @@ export function updateSwings(a: ArenaState): void {
 /** 평타가 발을 늦추는 영웅: 우르샤는 늘, 스카디는 대사냥 동안 */
 function chill(a: ArenaState, i: UnitInfo | undefined, t: UnitState): void {
   const h = i?.kind === 'hero' && i.hero !== null ? a.heroes[i.hero] : null; if (!h || t.hp <= 0) return;
-  if (h.def.key === 'canon') accuse(a, h, t, 1);
+  if (h.def.key === 'canon') accuse(a, h, t, 1); basicHit(a, h, t);
   if (h.def.key === 'ursha') slow(a, t, 0.15, 1);
   else if (h.def.key === 'skadi' && h.boosts.some((x) => x.id === 'hunt')) slow(a, t, 0.25, 1);
 }
@@ -913,6 +923,7 @@ export function autoAim(a: ArenaState, h: HeroSt, i: number): Vec2 {
 export function cast(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   const u = bodyOf(a, h);
   if (!u || !canCast(a, h, i)) return false;
+  const no = refusal(a, h, u, h.def.skills[i]); if (no) { if (h.me) pop(a, u.pos, no, 'take'); return false; }
   const sk = skillNow(a, h, i), b = a.b, m = skillMul(h) * (sk.id !== 'burrow' && surface(a, h, u) ? 1.4 : 1), D = sk.dmg * m;
   let dx = at.x - u.pos.x, dy = at.y - u.pos.y;
   let len = Math.hypot(dx, dy);
@@ -933,7 +944,7 @@ export function cast(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
     if (h.me || (mine && d2(mine.pos, u.pos) < 1100 ** 2 && seen(a, 'player', u))) call(a, { kind: 'ult', hero: h.id, text: sk.name }); else say(a, `${tag(h)}: ${sk.name}`, h.side);
   }
   switch (sk.id) {
-    default: if (!useDread(a, h, u, sk, p, dir, D) && !useLink(a, h, u, sk, p, at, dir, D, skillMul(h) / (1 + 0.1 * (h.level - 1)))) useMove(a, h, u, sk, p, dir, D); break;
+    default: if (!useElements(a, h, u, sk, p, D) && !useDread(a, h, u, sk, p, dir, D) && !useLink(a, h, u, sk, p, at, dir, D, skillMul(h) / (1 + 0.1 * (h.level - 1)))) useMove(a, h, u, sk, p, dir, D); break;
     case 'leap': case 'dive': {
       const to = leap(a, u, p);
       startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.42 }, to, dir, sk.icon, { dmg: D, slow: 0.4, slowFor: 1 });
@@ -994,7 +1005,7 @@ export function updateFx(a: ArenaState, dt: number): void {
   if (a.props.length) a.props = a.props.filter((p) => a.b.time < p.until);
   for (const p of a.props) { const u = p.uid !== undefined ? unitOf(a, p.uid) : null; if (u) p.pos = { ...u.pos }; else if (p.uid !== undefined) p.until = 0; }
   if (a.b.verdictReading && a.b.time > a.b.verdictReading.until + 1.2) a.b.verdictReading = undefined;
-  thaw(a); tickGround(a, dt); tickBrood(a, dt); tickPhase(a); tickLinks(a); tickDread(a);
+  thaw(a); tickGround(a, dt); tickBrood(a, dt); tickPhase(a); tickLinks(a); tickDread(a); tickElements(a);
   for (const k of ['mirrorFx', 'tempoFx', 'forgeFx', 'snowFx', 'verdictHits'] as const) if (a.b[k]?.length) (a.b[k] as Array<{ at: number }>) = a.b[k]!.filter((f) => a.b.time - f.at < 1.5);
   updateRuns(a);
   const b = a.b;
@@ -1078,6 +1089,6 @@ export function spawnHero(a: ArenaState, h: HeroSt): void {
 export const atFountain = (a: ArenaState, h: HeroSt): boolean => { const u = bodyOf(a, h); return !!u && d2(u.pos, CORE_POS[h.side]) < FOUNTAIN_R ** 2; };
 export const newHero = (id: number, key: HeroKey, side: Side, me: boolean, ai: boolean): HeroSt => ({
   id, def: HEROES[key], side, me, ai, uid: null, level: 1, xp: 0, gold: 300, items: [], gear: gearOf([]), buffs: { shell: 0, acid: 0, giant: 0 }, recallAt: 0, wardUntil: 0, wardAt: 0, volley: 0, sparkUntil: 0, sparkAt: 0, leadAt: 0, kills: 0, deaths: 0, assists: 0, cs: 0, dealt: 0, taken: 0,
-  respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99, moltUntil: 0, spareUntil: 0, shade: false, marchUntil: 0, mendUntil: 0, siegeUntil: 0, layerAt: -9, fold: null, slipAt: 0, wire: null, drones: null, airAt: -99, trip: null, dread: newDread(),
+  respawnAt: 0, respawnFor: 0, cds: [0, 0, 0, 0], move: { x: 0, y: 0 }, attack: false, focus: null, spinUntil: 0, brandUntil: 0, beamUntil: 0, skyUntil: 0, boosts: [], holdUntil: 0, combo: 0, comboUid: 0, forge: 0, shards: 0, nova: false, levelAt: -9, streak: 0, streakAt: -99, woes: [], hideUntil: 0, past: [], movedAt: -99, moltUntil: 0, spareUntil: 0, shade: false, marchUntil: 0, mendUntil: 0, siegeUntil: 0, layerAt: -9, fold: null, slipAt: 0, wire: null, drones: null, airAt: -99, trip: null, dread: newDread(), elem: newElem(),
   hurtBy: new Map(), lastHurt: -99, lastHit: -99, rushUntil: 0, brain: { mode: 'lane', think: 0, strafe: 1, dodge: 0, castAt: 0, shop: false, hunt: null, road: MAP.roads.length > 2 ? id % 3 : id % 3 % 2, roadAt: 0 },
 });

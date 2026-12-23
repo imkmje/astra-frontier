@@ -1,7 +1,7 @@
 /**
  * 아레나 영웅.
  * 원작의 영웅형 사령관 아홉과, 0.10.0 부터 지휘형 사령관(유닛이 없던 이들은 몸을 새로 만들었다: born).
- * 로코·녹스·루엔의 선로·어둠·정원 규칙은 ground.ts 에, 베스파·케흐트의 유충·빼앗은 병사·허물·독 가루 규칙은 brood.ts 에, 야누·아이언클레드·미로의 층·공성 모드·덫 규칙은 phase.ts 에, 실라·세라프·오드라의 실·드론·굴 규칙은 links.ts 에, 오연·헬리아·셀린의 공포·종·빛·변이 규칙은 dread.ts 에 있다.
+ * 로코·녹스·루엔의 선로·어둠·정원 규칙은 ground.ts 에, 베스파·케흐트의 유충·빼앗은 병사·허물·독 가루 규칙은 brood.ts 에, 야누·아이언클레드·미로의 층·공성 모드·덫 규칙은 phase.ts 에, 실라·세라프·오드라의 실·드론·굴 규칙은 links.ts 에, 오연·헬리아·셀린의 공포·종·빛·변이 규칙은 dread.ts 에, 아우레아·보레아·이그나의 천칭·냉기·화상 규칙은 elements.ts 에 있다.
  * 이름·모습·스킬 그림은 원작 것을 그대로 쓰고, 수치는 3대3 대결에 맞춰 새로 정했다 (원작 수치와 다르다).
  */
 export type HeroKey = 'velo' | 'lennox' | 'charon' | 'halvar' | 'ion' | 'teres' | 'zarkan' | 'exmachina' | 'bran' | 'skadi' | 'cecilia' | 'tonica' | 'ursha' | 'valkyrie07' | 'fornax' | 'grida' | 'kshir' | 'canon' | 'orr' | 'loco' | 'nox' | 'ruen' | 'vespa' | 'kecht' | 'janu' | 'ironclad' | 'miro' | 'silla' | 'seraph' | 'odra' | 'oyeon' | 'helia' | 'selin' | 'aurea' | 'borea' | 'igna';
@@ -435,36 +435,36 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     ],
   },
   aurea: {
-    key: 'aurea', unitId: 'aur_hero', born: { style: 'tracer', speed: 0 }, name: '아우레아', role: '저울지기', cls: 'support', color: '#e8d9a8',
-    blurb: '천칭으로 싸움의 무게를 다는 천인. 「천칭」: 곁의 우리 영웅이 받은 피해는 왼쪽 접시에, 준 피해는 오른쪽 접시에 쌓입니다. 쌓인 무게는 「정산」으로 돌려줍니다.',
+    key: 'aurea', unitId: 'aur_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '아우레아', role: '저울지기', cls: 'support', color: '#e8d9a8',
+    blurb: '천칭으로 싸움의 무게를 다는 천인. 「천칭」: 곁(450)의 우리 영웅이 받은 피해는 왼쪽 접시에, 적 영웅에게 준 피해는 오른쪽 접시에 쌓입니다. 병사와 괴수에게 준 피해는 10%만 쌓입니다. 쌓인 무게는 정산 스킬로 돌려줍니다.',
     melee: false, hp: 980, hpUp: 104, atk: 55, atkUp: 5, armor: 28, armorUp: 3.4, speed: 118, range: 190, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
     skills: [
-      { id: 'level', icon: 'au_level', name: '공평한 판', desc: '고른 자리의 적에게 피해를 주고 보호막을 걷어 냅니다. 맞은 적은 4초 동안 받는 피해가 12% 늘어납니다.', aim: 'point', range: 340, size: 105, cd: 9, dmg: 95 },
-      { id: 'shift', use: 'aid', icon: 'au_shift', name: '무게 옮기기', desc: '둘레 우리 영웅의 체력 비율을 고르게 맞추고, 저마다 최대 체력의 7%를 더 되찾게 합니다. 멀쩡한 영웅의 체력이 많이 다친 영웅에게 건너갑니다.', aim: 'self', range: 300, size: 300, cd: 15, dmg: 0 },
-      { id: 'settle', use: 'buff', icon: 'au_settle', name: '정산', desc: '더 무거운 접시를 비웁니다. 왼쪽이면 쌓인 무게만큼 둘레의 우리 영웅에게 보호막을 나눠 주고, 오른쪽이면 둘레에서 체력이 가장 많은 적 영웅에게 빛을 내립니다.', aim: 'self', range: 320, size: 320, cd: 12, dmg: 120 },
-      { id: 'lastscale', use: 'mass', icon: 'ult_aurea', name: '최후의 저울', desc: '4초 동안 하늘에 큰 천칭이 펼쳐져 둘레의 우리 영웅이 받는 피해를 담습니다. 끝나는 순간 담은 피해를 빛으로 바꿔 둘레의 적에게 내립니다.', aim: 'self', range: 340, size: 340, cd: 86, dmg: 180 },
+      { id: 'level', icon: 'au_level', name: '공평한 판', desc: '고른 자리의 적에게 피해를 주고 보호막을 모두 걷어 냅니다. 맞은 적은 4초 동안 받는 피해가 12% 늘어납니다.', aim: 'point', range: 340, size: 105, cd: 9, dmg: 95 },
+      { id: 'shift', use: 'aid', icon: 'au_shift', name: '무게 옮기기', desc: '둘레 우리 영웅의 체력 비율을 고르게 맞추고, 저마다 최대 체력의 7%를 더 되찾게 합니다. 멀쩡한 영웅의 체력이 많이 다친 영웅에게 건너가지만 25% 아래로는 내려가지 않습니다. 두 접시에 쌓인 무게도 서로 바뀝니다.', aim: 'self', range: 300, size: 300, cd: 15, dmg: 0 },
+      { id: 'settle', use: 'buff', icon: 'au_settle', name: '정산', desc: '더 무거운 접시를 비웁니다. 왼쪽이면 둘레의 우리 영웅에게 5초 동안 보호막을 주고 쌓인 무게의 80%를 나눠 더합니다. 오른쪽이면 둘레에서 체력이 가장 많은 적 영웅에게 빛을 내리고 쌓인 무게의 35%를 피해에 더합니다. 빛을 맞을 적 영웅이 없으면 왼쪽을 비웁니다.', aim: 'self', range: 320, size: 320, cd: 12, dmg: 120 },
+      { id: 'lastscale', use: 'mass', icon: 'ult_aurea', name: '최후의 저울', desc: '4초 동안 하늘에 큰 천칭이 펼쳐져 둘레의 우리 영웅이 받는 피해를 담습니다. 끝나는 순간 둘레의 적에게 빛을 내리고, 담은 피해의 1.2배를 적 영웅들에게 나눠 더합니다. 더하는 피해는 레벨에 따라 300에서 1110까지입니다. 그동안 걸을 수 있습니다.', aim: 'self', range: 340, size: 340, cd: 86, dmg: 180 },
     ],
   },
   borea: {
-    key: 'borea', unitId: 'bor_hero', born: { style: 'tracer', speed: 0 }, name: '보레아', role: '혹한의 사령관', cls: 'controller', color: '#bfe8ff',
-    blurb: '얼음 행성의 겨울을 버텨 낸 지휘관. 눈보라로 싸움터를 가두고 발이 묶인 적을 얼립니다. 「냉기」: 평타와 스킬이 냉기를 쌓습니다. 한 겹마다 6%씩 느려지고, 다섯 겹이 되면 0.8초 동안 얼어붙습니다.',
-    melee: false, hp: 1020, hpUp: 110, atk: 60, atkUp: 5.5, armor: 31, armorUp: 3.7, speed: 116, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
+    key: 'borea', unitId: 'bor_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '보레아', role: '혹한의 사령관', cls: 'controller', color: '#bfe8ff',
+    blurb: '얼음 행성의 겨울을 버텨 낸 지휘관. 눈보라로 싸움터를 가두고 발이 묶인 적을 얼립니다. 「냉기」: 평타와 스킬이 냉기를 쌓습니다. 한 겹마다 6%씩 느려지고, 다섯 겹이 되면 0.8초 동안 얼어붙습니다. 냉기는 3초 동안 새로 쌓이지 않으면 사라집니다.',
+    melee: false, hp: 935, hpUp: 100, atk: 52, atkUp: 4.8, armor: 29, armorUp: 3.5, speed: 116, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
-      { id: 'icefall', icon: 'bor_iceShard', name: '빙창 낙하', desc: '0.5초 뒤 고른 자리에 얼음 창이 떨어져 피해를 주고 1.5초 동안 40% 느리게 합니다. 냉기가 두 겹 쌓입니다.', aim: 'point', range: 360, size: 90, cd: 8, dmg: 115 },
-      { id: 'blizzard', use: 'hold', icon: 'mech_borea', name: '눈보라', desc: '고른 자리에 5초 동안 눈보라가 몰아칩니다. 안의 적은 35% 느려지고 거듭 다치며, 눈보라가 끝날 때 안에 남아 있으면 1초 동안 얼어붙습니다.', aim: 'point', range: 320, size: 150, cd: 15, dmg: 20, hits: 10 },
-      { id: 'rime', use: 'buff', icon: 'bor_rime', name: '서리 갑주', desc: '둘레의 우리 영웅이 5초 동안 서리 갑주를 두릅니다. 받는 피해가 18% 줄고, 갑주를 가까이에서 친 적에게는 냉기가 한 겹 쌓입니다.', aim: 'self', range: 280, size: 280, cd: 16, dmg: 0 },
-      { id: 'iceage', use: 'mass', icon: 'ult_borea', name: '빙하기', desc: '고른 곳에 5초 동안 혹한이 몰아칩니다. 안의 적은 절반으로 느려지며 거듭 다치고, 끝날 때 아직 안에 있는 적은 1.8초 동안 얼어붙습니다.', aim: 'point', range: 480, size: 240, cd: 88, dmg: 38, hits: 10 },
+      { id: 'icefall', icon: 'bor_iceShard', name: '빙창 낙하', desc: '0.5초 뒤 고른 자리에 얼음 창이 떨어져 피해를 주고 1.5초 동안 40% 느리게 합니다. 냉기가 두 겹 쌓입니다.', aim: 'point', range: 360, size: 90, cd: 9, dmg: 92 },
+      { id: 'blizzard', use: 'hold', icon: 'mech_borea', name: '눈보라', desc: '고른 자리에 5초 동안 눈보라가 몰아칩니다. 안의 적은 35% 느려지고 거듭 다치며 1초마다 냉기가 한 겹 쌓입니다. 눈보라가 끝날 때 안에 남아 있으면 1초 동안 얼어붙습니다.', aim: 'point', range: 320, size: 145, cd: 17, dmg: 15, hits: 10 },
+      { id: 'rime', use: 'buff', icon: 'bor_rime', name: '서리 갑주', desc: '둘레의 우리 영웅이 5초 동안 서리 갑주를 두릅니다. 받는 피해가 18% 줄고, 갑주를 가까이에서 친 적에게는 냉기가 한 겹 쌓입니다.', aim: 'self', range: 280, size: 280, cd: 18, dmg: 0 },
+      { id: 'iceage', use: 'mass', icon: 'ult_borea', name: '빙하기', desc: '고른 곳에 5초 동안 혹한이 몰아칩니다. 안의 적은 절반으로 느려지고 거듭 다치며 1초마다 냉기가 한 겹 쌓입니다. 끝날 때 아직 안에 있는 적은 1.8초 동안 얼어붙습니다.', aim: 'point', range: 480, size: 230, cd: 95, dmg: 29, hits: 10 },
     ],
   },
   igna: {
     key: 'igna', unitId: 'ign_hero', born: { style: 'tracer', speed: 0 }, name: '이그나', role: '유랑단의 대장장이', cls: 'vanguard', color: '#ff8a3c',
-    blurb: '큰 망치와 용광로로 싸우는 대장장이. 「달군 쇠」: 평타와 스킬이 화상을 쌓습니다. 화상은 다섯 겹까지 쌓이고 겹마다 3초 동안 적을 태웁니다. 다섯 겹인 적을 망치로 치면 화상이 터져 둘레까지 다칩니다.',
-    melee: true, hp: 1150, hpUp: 124, atk: 74, atkUp: 6.8, armor: 35, armorUp: 4, speed: 121, range: 82, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
+    blurb: '큰 망치와 용광로로 싸우는 대장장이. 「달군 쇠」: 평타와 스킬이 화상을 쌓습니다. 화상은 다섯 겹까지 쌓이고 겹마다 3초 동안 적을 태웁니다. 다섯 겹인 적을 망치로 치면 화상이 터져 반경 90 안의 적이 공격력의 90%만큼 다칩니다.',
+    melee: true, hp: 1255, hpUp: 135, atk: 79, atkUp: 7.3, armor: 37, armorUp: 4.3, speed: 123, range: 82, atkCd: 1.05, lifesteal: 0, splash: 0, body: 12,
     skills: [
-      { id: 'bellows', use: 'close', icon: 'ign_breath', name: '불길 뿜기', desc: '앞으로 1초 동안 불길을 뿜어 거듭 다치게 하고 화상을 세 겹 쌓습니다. 뿜는 동안 걸을 수 있습니다.', aim: 'dir', range: 210, size: 60, cone: true, cd: 9, dmg: 32, hits: 5 },
-      { id: 'oil', use: 'hold', icon: 'ign_oil', name: '기름 웅덩이', desc: '고른 자리에 6초 동안 기름을 쏟아 적을 35% 느리게 합니다. 안의 적에게 불이 붙어 있으면 한꺼번에 타올라 피해를 주고 화상을 두 겹 더 쌓습니다.', aim: 'point', range: 280, size: 115, cd: 14, dmg: 130 },
-      { id: 'smelter', use: 'plant', icon: 'mech_igna', name: '이동 용광로', desc: '고른 자리에 8초 동안 용광로를 세웁니다. 곁의 우리 영웅은 공격력이 15% 늘고, 곁의 적은 1초마다 화상이 한 겹 쌓입니다. 끝날 때 터져 둘레에 피해를 줍니다.', aim: 'point', range: 220, size: 140, cd: 17, dmg: 110 },
-      { id: 'firestorm', use: 'mass', icon: 'ult_igna', name: '불기둥', desc: '고른 자리에서 불 회오리가 솟아 6초 동안 가장 가까운 적 영웅을 쫓아갑니다. 닿은 적은 거듭 다치고 화상이 쌓이며, 지나간 자리는 3초 동안 불탑니다.', aim: 'point', range: 360, size: 105, cd: 84, dmg: 34, hits: 24 },
+      { id: 'bellows', use: 'close', icon: 'ign_breath', name: '불길 뿜기', desc: '앞으로 1초 동안 불길을 뿜어 거듭 다치게 하고 화상을 세 겹 쌓습니다. 뿜는 동안 걸을 수 있습니다.', aim: 'dir', range: 210, size: 60, cone: true, cd: 9, dmg: 40, hits: 5 },
+      { id: 'oil', use: 'hold', icon: 'ign_oil', name: '기름 웅덩이', desc: '고른 자리에 6초 동안 기름을 쏟아 적을 35% 느리게 합니다. 안의 적에게 화상이 있으면 기름이 한 번 타올라, 안의 모든 적에게 피해를 주고 화상을 두 겹 쌓은 뒤 사라집니다.', aim: 'point', range: 280, size: 115, cd: 14, dmg: 130 },
+      { id: 'smelter', use: 'plant', icon: 'mech_igna', name: '이동 용광로', desc: '고른 자리에 8초 동안 용광로를 세웁니다. 곁의 우리 영웅은 공격력이 15% 늘고, 곁의 적은 1초마다 화상이 한 겹 쌓입니다. 끝날 때 터져 둘레에 피해를 줍니다. 하나만 세울 수 있습니다.', aim: 'point', range: 220, size: 140, cd: 17, dmg: 110 },
+      { id: 'firestorm', use: 'mass', icon: 'ult_igna', name: '불기둥', desc: '고른 자리에서 불 회오리가 솟아 6초 동안 가장 가까운 적 영웅을 쫓아갑니다. 걷는 영웅보다 느립니다. 닿은 적은 거듭 다치고 0.5초마다 화상이 한 겹 쌓입니다. 지나간 자리는 3초 동안 불타며, 밟은 적에게 1초마다 화상을 한 겹 쌓습니다.', aim: 'point', range: 360, size: 105, cd: 84, dmg: 34, hits: 24 },
     ],
   },
 };

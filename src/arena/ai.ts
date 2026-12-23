@@ -9,6 +9,7 @@ import { plantsOf } from './ground';
 import { FOLD, SIEGE, away as gone, sieged } from './phase';
 import { HUSK, hostsAt, husksOf } from './brood';
 import { bellOf, feared, lensed, partingOf, skillNow } from './dread';
+import { burnOf, heavier } from './elements';
 import { hugged, shocked, wayHome } from './links';
 import type { UnitState, Vec2 } from '../engine/types';
 import { gatherAt, orderFor } from './signals';
@@ -175,6 +176,12 @@ export function think(a: ArenaState, h: HeroSt): void {
     if (g.side === side || g.kind === 'lens' || d2(g.pos, u.pos) >= (g.r + u.radius) ** 2 || g.kind === 'mist' && h.def.melee && hp > 0.5 || (g.id * 7 + h.id * 13) % 10 >= K.dodge) continue;
     const ang = dist(g.pos, u.pos) < 6 ? br.strafe * Math.PI / 2 : Math.atan2(u.pos.y - g.pos.y, u.pos.x - g.pos.x); h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
   }
+  // 눈보라·기름·용광로·불기둥, 떨어질 얼음 창과 빛의 판
+  for (const e of a.elems) {
+    if (e.side === side || e.lit && e.kind !== 'storm' || e.kind === 'light' || e.kind === 'verdict' || e.kind === 'burst' || (e.kind === 'smelter' || e.kind === 'trail' || e.kind === 'oil') && h.def.melee && hp > 0.5 || (e.id * 7 + h.id * 13) % 10 >= K.dodge) continue;
+    if (d2(e.pos, u.pos) >= (e.r + u.radius + (e.kind === 'storm' ? 50 : 6)) ** 2) continue;
+    const ang = dist(e.pos, u.pos) < 6 ? br.strafe * Math.PI / 2 : Math.atan2(u.pos.y - e.pos.y, u.pos.x - e.pos.x); h.move = { x: Math.cos(ang), y: Math.sin(ang) }; useSkills(a, h, u, near, false); return;
+  }
   for (const f of foes) {
     const r = f.h.dread.ray; if (!r || (f.h.id * 7 + h.id * 13 + Math.floor(r.at)) % 10 >= K.dodge) continue;
     const cx = Math.cos(r.dir), cy = Math.sin(r.dir), rx = u.pos.x - f.u.pos.x, ry = u.pos.y - f.u.pos.y, al = rx * cx + ry * cy, off = ry * cx - rx * cy;
@@ -274,7 +281,7 @@ function hunt(a: ArenaState, h: HeroSt, u: UnitState, near: number, pals: number
   h.attack = true; h.focus = best.uid;
   if (!inReach(u, best)) go(best.pos, 4);
   if (a.b.time >= br.castAt) for (const i of [2, 0, 1]) {
-    const s = skillNow(a, h, i); if (idleUse(s) || s.id === 'lens' || s.id === 'mutate' || !canCast(a, h, i) || (s.id === 'threads' ? !shocked(a, h, best, u.pos) : dist(best.pos, u.pos) > (s.aim === 'self' ? s.size : s.range))) continue;
+    const s = skillNow(a, h, i); if (idleUse(s) || s.id === 'lens' || s.id === 'mutate' || s.id === 'settle' || s.id === 'rime' || !canCast(a, h, i) || (s.id === 'threads' ? !shocked(a, h, best, u.pos) : dist(best.pos, u.pos) > (s.aim === 'self' ? s.size : s.range))) continue;
     if (cast(a, h, i, best.pos)) { br.castAt = a.b.time + 1.2; break; }
   }
   return true;
@@ -291,8 +298,10 @@ function lost(a: ArenaState, h: HeroSt, r: number): boolean {
   const me = bodyOf(a, h)!;
   return a.heroes.some((o) => { const v = o.side === h.side ? bodyOf(a, o) : null; return !!v && dist(v.pos, me.pos) < r && v.hp < v.stats.maxHp * 0.6 && Math.max(0, ...o.past.map((p) => p.hp)) - v.hp > v.stats.maxHp * 0.22; });
 }
+/** 둘레의 우리 영웅 (자신 포함) */
+const pals = (a: ArenaState, h: HeroSt, u: UnitState, r: number): UnitState[] => a.heroes.map((o) => (o.side === h.side ? bodyOf(a, o) : null)).filter((v): v is UnitState => !!v && dist(v.pos, u.pos) < r);
 /** 쓰고 나서 한참 뒤에 떨어지는 스킬: 그만큼 더 앞을 내다보고 겨눈다 (초) */
-const LATE: Record<string, number> = { meteor: 1.7, orbital: 0.9, descent: 1.05, sunflare: 0.3, collapse: 0.4, sunray: 0.25, sporecloud: 0.3 };
+const LATE: Record<string, number> = { meteor: 1.7, orbital: 0.9, descent: 1.05, sunflare: 0.3, collapse: 0.4, sunray: 0.25, sporecloud: 0.3, blizzard: 0.1, iceage: 0.15, oil: 0.2, firestorm: 0.5 };
 /** 적을 맞히는 스킬이 아니라서 병사·괴수에게는 쓰지 않는 것 */
 const idleUse = (s: { use?: string }): boolean => s.use === 'dash' || s.use === 'hide' || s.use === 'aid' || s.use === 'path' || s.use === 'shade';
 /** 앞줄에 서는 영웅: 근접이거나, 멀리 쏘아도 몸이 아주 단단한 영웅(브란) */
@@ -340,6 +349,24 @@ function useSkills(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ h: Hero
     else if (s.id === 'focus') { if (fleeing || near[0].d < 130 || t.d > s.range * 0.9) continue; at = { ...t.u.pos }; }
     else if (s.id === 'sun') { if (hit.filter((f) => dist(f.u.pos, t.u.pos) < s.size).length < (thin < 0.6 ? 1 : 2)) continue; }
     else if (s.id === 'swarmlings') { if (fleeing || t.d > s.range + s.size * 0.5) continue; at = toward(Math.min(1, s.range / Math.max(1, t.d))); }
+    // 천칭: 접시가 꽤 찼을 때만 쏟는다. 빛으로 끝낼 수 있거나 우리 편이 위험하면 덜 차도 쓴다
+    else if (s.id === 'settle') {
+      const left = heavier(a, h, u, s.range); if (left === null) continue; const E = h.elem, pal = pals(a, h, u, s.range);
+      if (left ? !(E.panL > 0.6 || E.panL > 0.25 && pal.some((v) => v.hp < v.stats.maxHp * 0.45 && b.time - (v.hurtAt ?? -99) < 1.5)) : !(E.panR > 0.6 || t.d < s.range && thin < 0.3 && hit.length === 1)) continue;
+    }
+    // 무게 옮기기: 체력의 차이가 크거나 모두가 지쳤을 때. 나 혼자면 많이 다쳤을 때만
+    else if (s.id === 'shift') { const l = pals(a, h, u, s.range).map((v) => v.hp / v.stats.maxHp), lo = Math.min(...l), hi = Math.max(...l); if (!(hi - lo > 0.3 && lo < 0.55 || l.reduce((n, x) => n + x, 0) / l.length < 0.6)) continue; }
+    // 최후의 저울: 우리 편과 함께 맞붙었을 때
+    else if (s.id === 'lastscale') { const n = near.filter((f) => f.d < s.size * 0.95).length; if (n < (thin < 0.5 || u.hp / u.stats.maxHp < 0.5 || pals(a, h, u, s.size).length > 1 && b.time - h.lastHurt < 2 ? 1 : 2)) continue; }
+    // 서리 갑주: 싸움이 붙은 우리 영웅이 있을 때
+    else if (s.id === 'rime') { const l = pals(a, h, u, s.range); if (!l.some((v) => b.time - (v.hurtAt ?? -99) < 1.5 && near.some((f) => dist(f.u.pos, v.pos) < 300)) && !(t.d < 230 && l.length > 1)) continue; }
+    // 눈보라: 이미 느려졌거나 뭉친 적, 쫓아오는 적에게
+    else if (s.id === 'blizzard') { if (t.d > s.range + s.size * 0.4) continue; const slowed = b.time < t.u.slowUntil && t.u.slowFactor < 1; if (!fleeing && !slowed && hit.length < 2 && t.d > s.range * 0.75) continue; }
+    else if (s.id === 'iceage' || s.id === 'firestorm') { const n = hit.filter((f) => dist(f.u.pos, t.u.pos) < s.size + 60).length; if (t.d > s.range || n < (thin < 0.6 || fleeing || u.hp / u.stats.maxHp < 0.5 ? 1 : 2)) continue; }
+    else if (s.id === 'bellows') { if (t.d > s.range * 0.8) continue; at = { ...t.u.pos }; }
+    // 기름: 불붙은 적의 발밑에, 아니면 다가오는 적 앞에
+    else if (s.id === 'oil') { const hot = hit.find((f) => burnOf(a, f.u) > 0 && f.d < s.range); if (hot) at = lead(a, hot.u, 0.6, K.miss * 0.5); else if (t.d > s.range || !fleeing && t.d > 170) continue; else if (fleeing) at = toward(0.6); }
+    else if (s.id === 'smelter') { if (fleeing || t.d > 230) continue; at = toward(Math.min(0.75, s.range / Math.max(1, t.d))); }
     else if (s.id === 'drones') { if (fleeing || t.d > s.range) continue; }
     // 덫: 다가오는 적과 나 사이에. 쫓길 때는 발밑에
     else if (s.id === 'trap') { if (t.d > s.range + 160) continue; at = fleeing ? { ...u.pos } : toward(Math.min(0.75, s.range / Math.max(1, t.d))); }

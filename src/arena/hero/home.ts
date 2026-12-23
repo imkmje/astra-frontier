@@ -533,7 +533,7 @@ export const HOMES: Record<string, Home> = {
   aur_hero: {
     // 고리가 머리 위로 떠올라 크게 눕고, 몸이 그 고리를 지나 오르며 지나간 만큼 빛이 된다 (고리와 몸이 사라지는 것은 aurea.ts 의 gate)
     act: aureaHome,
-    body: (t) => ({ melt: S(4.85, 5, t) }),
+    body: (t) => ({ melt: S(4.82, 4.97, t) }),
     build: (g) => {
       // 발밑의 저울 눈금: 네 방향의 긴 눈금과 잔눈금, 두 겹의 테
       const dial = kid(g), pool = mesh(g, pond(0.62), fading(light(0x5aa8ff, 0.4)), [0, Y, 0]); mesh(dial, flat(0.5, 0.488, 64), light(0xe8b45a, 0.85, 1.6), [0, Y * 1.5, 0]); mesh(dial, flat(0.38, 0.374, 64), light(0x7ab8ff, 0.7, 1.6), [0, Y * 1.5, 0]);
