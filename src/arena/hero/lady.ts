@@ -114,6 +114,24 @@ export function browsOf(f: Forge, hug: (p: P3, lift: number) => P3, at: (x: numb
   for (const s of [1, -1]) for (let i = 0; i < n; i++) { const u = (i + rnd(i + 3)) / n, v = (rnd(i * 3 + (s > 0 ? 7 : 40)) * 2 - 1) * (o.thick ?? 0.0028) * (0.55 + 0.75 * ramp(0, 0.22, u)) * ramp(1.08, 0.62, u), x = mix(x0, x1 - L * 0.7, u), y = o.y(u) + v, w = (o.wild ?? 1) * (rnd(i + 90) - 0.5), up = mix(1.15 * (o.fan ?? 1), -0.1, ramp(0, 0.4, u)) - v * 120 * ramp(0.1, 0.5, u) + w * 0.5, l = L * (0.7 + 0.5 * rnd(i + 50)), dx = l / Math.hypot(1, up), dy = dx * up, z = 0.032 - 0.02 * u, q = (a: number, h: number) => hug(at(s * (x + dx * a), y + dy * a + (o.y(Math.min(1, u + a * l / (x1 - x0))) - o.y(u)) * 0.8, z), h);
     f.part(tiny24((b) => sweep([q(0, 0.0001), q(0.5, 0.0009 + 0.0005 * rnd(i + 20)), q(1, 0.0005)].map(b), [[r * 0.8 * 24, r * 0.6 * 24], [r * 24, r * 0.8 * 24], [r * 0.25 * 24, r * 0.25 * 24]], { seg: 3, sec: [[1, 0], [0, 1], [-1, 0], [0, -1]] })), mats[i % mats.length], 'Head'); }
 }
+/** 가는 눈썹: 납작하고 끝이 뾰족한 털을 살갗의 면에 정확히 얹는다. 살 속에 묻혀 깨져 보이거나 한 덩이로 뭉치지 않는다. y 는 가운데 줄의 높이(안쪽 0 → 바깥 1), thick 은 위아래 너비의 반, r 은 털 너비의 반 */
+export function fineBrows(f: Forge, skin: THREE.BufferGeometry, at: (x: number, y: number, z: number) => P3, k: number, mats: Mat[], o: { n?: number; x0?: number; x1?: number; y: (u: number) => number; thick?: number; len?: number; r?: number }): void {
+  const A = skin.attributes.position, T: number[] = [], n = o.n ?? 130, x0 = o.x0 ?? 0.0115, x1 = o.x1 ?? 0.05, L = o.len ?? 0.0072, r = o.r ?? 0.0004, [, y0, z0] = at(0, 0, 0);
+  for (let i = 0; i < A.count; i += 3) if ([0, 1, 2].some((c) => Math.abs(A.getY(i + c) - y0 - 0.018 * k) < 0.016 * k && A.getZ(i + c) > z0 - 0.02 * k)) for (const c of [0, 1, 2]) T.push(A.getX(i + c), A.getY(i + c), A.getZ(i + c));
+  // 앞에서 본 (x, y) 자리의 살갗: 그 자리를 덮는 면 가운데 가장 앞
+  const on = (x: number, y: number, h: number): P3 => { const [X, Y] = at(x, y, 0); let z = -9; for (let i = 0; i < T.length; i += 9) { const d = (T[i + 4] - T[i + 7]) * (T[i] - T[i + 6]) + (T[i + 6] - T[i + 3]) * (T[i + 1] - T[i + 7]); if (Math.abs(d) < 1e-12) continue; const u = ((T[i + 4] - T[i + 7]) * (X - T[i + 6]) + (T[i + 6] - T[i + 3]) * (Y - T[i + 7])) / d, v = ((T[i + 7] - T[i + 1]) * (X - T[i + 6]) + (T[i] - T[i + 6]) * (Y - T[i + 7])) / d; if (u >= 0 && v >= 0 && u + v <= 1) z = Math.max(z, u * T[i + 2] + v * T[i + 5] + (1 - u - v) * T[i + 8]); } return [X, Y, (z < -8 ? at(0, 0, 0.02)[2] : z) + h * k]; };
+  mats.forEach((mat, m) => { const pos: number[] = [], nor: number[] = [], ix: number[] = [];
+    for (const s of [1, -1]) for (let i = m; i < n; i += mats.length) {
+      const u = (i + rnd(i + 3)) / n, v = (rnd(i * 3 + (s > 0 ? 7 : 40)) * 2 - 1) * (0.5 + 0.5 * ramp(0, 0.2, u)) * ramp(1.15, 0.45, u), x = mix(x0, x1 - L * 0.55, u), y = o.y(u) + v * (o.thick ?? 0.0021), l = L * (0.75 + 0.4 * rnd(i + 50)) * mix(0.8, 1, ramp(0, 0.2, u)), up = mix(0.95, 0.12, ramp(0, 0.35, u)) - 0.4 * v * ramp(0.05, 0.4, u) + 0.16 * (rnd(i + 90) - 0.5), dx = l / Math.hypot(1, up), dy = dx * up, b = pos.length / 3;
+      for (const [t, w] of [[0, 0.75], [0.5, 1], [1, 0]]) { const cx = x + dx * t, cy = y + dy * t * (1 - 0.35 * t) + (o.y(Math.min(1, u + t * l / (x1 - x0))) - o.y(u)) * 0.85, e = r * w / l; for (const c of w ? [1, -1] : [0]) { pos.push(...on(s * (cx - dy * e * c), cy + dx * e * c, 0.00035 + 0.0005 * t * (1 - t) * 4)); const N = Math.hypot(cx * 9, 0.3, 1); nor.push(s * cx * 9 / N, 0.3 / N, 1 / N); } }
+      ix.push(...(s > 0 ? [b, b + 1, b + 2, b + 1, b + 3, b + 2, b + 2, b + 3, b + 4] : [b, b + 2, b + 1, b + 1, b + 2, b + 3, b + 2, b + 4, b + 3])); // 겉이 앞을 보게 감는다 (뒤집히면 테두리 빛이 맺힌다)
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(ix); f.part(g, mat, 'Head'); });
+}
+/** 뾰족한 코끝을 둥글게: 코끝을 조금 낮추고 물리며, 그 양옆 살을 채워 콧방울까지 부드럽게 잇는다 */
+export const softNose = (k: number): Carver => (p, g, fr) => {
+  p.z += fr * k * (0.0024 * g(0.0085, -0.0305, 0.0048, 0.0085) - 0.0024 * g(0, -0.029, 0.0062, 0.0085) - 0.0012 * g(0, -0.02, 0.009, 0.012)); p.y -= fr * k * 0.0026 * g(0, -0.032, 0.013, 0.0095); p.x *= 1 + 0.1 * k * fr * g(0.004, -0.031, 0.008, 0.008);
+};
 const tiny24 = (make: (b: (p: P3) => P3) => THREE.BufferGeometry): THREE.BufferGeometry => make((p) => [p[0] * 24, p[1] * 24, p[2] * 24]).scale(1 / 24, 1 / 24, 1 / 24);
 
 /* ───────────── 겉면에 붙이기 ───────────── */

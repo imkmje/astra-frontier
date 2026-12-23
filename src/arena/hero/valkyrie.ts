@@ -37,7 +37,7 @@ const G: [number, number, number] = [-0.826, 1.418, -0.058], kick = (t: number, 
 /** 종 모양 봉우리 (가운데 c · 너비 w) */
 const hump = (c: number, w: number, t: number) => Math.exp(-(((t - c) / w) ** 2));
 export const valkyrieMoves: Moves = {
-  idle: 'idle', run: 'jog', stride: 2.7, lean: 0.1, grip: { at: [G[0], G[1] + 0.0, G[2] + 0.33], k: 0.97 }, point: { idle: [0.92, -0.2, 0.42], run: [0.92, 0.12, 0.7] },
+  idle: 'idle', run: 'jog', stride: 2.7, lean: 0.1, grip: { at: [G[0], G[1] + 0.0, G[2] + 0.33], k: 0.97, palm: [-0.92, 0.38, 0] }, point: { idle: [0.92, -0.2, 0.42], run: [0.92, 0.12, 0.7] },
   attacks: [{ keys: [[0, 'jab', 0.02], [0.12, 'jab', 0.06], [0.3, 'jab', 0.05], [0.7, 'jab', 0.02]], hit: 0.14, two: 0.98, point: (t) => [1, 0.02 + (kick(t) + kick(t, 0.21) + kick(t, 0.28)) * 0.08, 0], sway: (t) => ({ fwd: -0.05 * (kick(t) + kick(t, 0.21) + kick(t, 0.28)), pitch: -0.03 * (kick(t) + kick(t, 0.21) + kick(t, 0.28)) }) }],
   casts: {
     // 펄스 수류탄: 무릎을 낮추고 총구를 치켜들어 세 발을 잇달아 쏘아 올린다. 쏠 때마다 어깨가 밀리고, 마지막 발 뒤에 총을 내리며 떨어지는 자리를 본다

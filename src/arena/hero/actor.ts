@@ -20,7 +20,7 @@ export interface Moves {
   idle: string; calm?: string; run: string; /** 걸음 한 바퀴에 나아가는 거리(m) */ stride: number; /** 묵직한 걸음 0~1: 디딘 발 쪽으로 몸이 실리고 디딜 때마다 눌렸다 올라온다. 보폭도 동작 자료보다 넓힐 수 있다 */ heft?: number;
   attacks: Act[]; casts: Record<string, Act>;
   /** 왼손이 잡을 자리 (처음 자세 좌표, 오른손 무기 위) 와 평소 잡는 세기 */
-  grip?: { at: P3; k: number; dir?: P3 };
+  grip?: { at: P3; k: number; dir?: P3; /** 손가락이 뻗는 쪽 (무기 기준). 정하지 않으면 어깨에서 오는 쪽. 총열을 밑에서 받쳐 쥘 때 [-1, 0, 0] */ palm?: P3 };
   /** 칼 궤적: 날의 밑과 끝 (처음 자세 좌표) */
   blade?: { bone: string; a: P3; b: P3; color: number }[];
   /** 평소(서 있을 때 · 달릴 때) 무기가 향할 곳 */ point?: { idle: P3; run: P3 };
@@ -86,7 +86,7 @@ export class Actor {
     if (this.seen >= 0 && t - this.seen > 0.4) { for (const c of this.cloth) c.reset(); for (const r of this.trails) r.clear(); } this.seen = t; this.group.visible = true; this.isDead = dead >= 0;
     // 빠르기: 실제로 옮겨 간 거리에서
     const d = L ? Math.hypot(p.x - L.x, p.z - L.z) : 0, jump = d > 1.2 * k, sp = dt > 0 && !jump ? d / dt / k : this.speed; this.last = { x: p.x, z: p.z, t }; if (dt > 0) this.speed += (sp - this.speed) * (1 - Math.exp(-dt * 14));
-    const go = S(0.3, 1.4, this.speed), near = PACE[M.run] ? Math.min(M.heft ? 1.45 : 1, M.stride / (this.leg * PACE[M.run])) : 1, slow = o.stun ? 0.12 : 1; if (!jump) this.phase = (this.phase + d / (M.stride * k)) % 1;
+    const jolt = o.jolt ?? 0, give = this.suit.give ?? 1, go = S(0.3, 1.4, this.speed), near = PACE[M.run] ? Math.min(M.heft ? 1.45 : 1, M.stride / (this.leg * PACE[M.run])) : 1, slow = o.stun ? 0.12 : 1; if (!jump) this.phase = (this.phase + d / (M.stride * k)) % 1;
     // 떠다니는 몸: 기울기가 용수철처럼 따라가 출발·멈춤에 넘쳤다 돌아오고, 돌 때는 안쪽으로 눕는다
     const H = this.hv, fly = !!M.hover && dead < 0;
     if (fly) { if (dt > 0 && !jump) { let dy = p.yaw - H.yaw; dy -= Math.round(dy / (Math.PI * 2)) * Math.PI * 2; const bank = Math.max(-0.28, Math.min(0.28, -dy / dt * 0.09)) * go, n = Math.ceil(dt / 0.017), h = dt / n;
@@ -117,8 +117,8 @@ export class Actor {
     doll.bones[1].position.copy(st.p).multiplyScalar(this.hipH).applyQuaternion(this.hipQ);
     const SD = this.suit.stand, lat = SD && this.alive ? this.life(SD, t, dt, go, !!act, calm !== M.idle || !M.calm, dead, !!M.hover) : 0;
     const root = doll.root, hov = M.hover || (M.rise && go > 0) ? ((M.hover ?? M.rise! * go) + Math.sin(t * 2.1 + (M.hover ? this.seed : 0)) * (M.hover ? 0.05 : 0.015 * go) + (M.hover ? Math.sin(t * 3.3 + this.seed) * 0.014 : 0)) * (dead >= 0 ? 1 - S(0, 0.5, dead) : 1) : 0, yaw = p.yaw + Math.PI / 2 + (sway.yaw ?? 0), fx = Math.sin(p.yaw + Math.PI / 2), fz = Math.cos(p.yaw + Math.PI / 2);
-    root.position.set(p.x + fx * ((sway.fwd ?? 0) - 0.16 * (o.jolt ?? 0)) * k, p.y + ((sway.up ?? 0) + hov) * k, p.z + fz * ((sway.fwd ?? 0) - 0.16 * (o.jolt ?? 0)) * k); root.scale.setScalar(k);
-    root.quaternion.setFromAxisAngle(_a.set(0, 1, 0), yaw).multiply(_q.setFromAxisAngle(_a.set(1, 0, 0), dead >= 0 ? 0 : p.pitch - 0.3 * (o.jolt ?? 0) + (sway.pitch ?? 0) + (M.lean ?? 0) * (fly ? H.a : go) + (fly ? Math.sin(t * 0.9 + this.seed) * 0.022 : 0))).multiply(_q.setFromAxisAngle(_a.set(0, 0, 1), dead >= 0 ? 0 : -p.roll + (fly ? H.roll + Math.sin(t * 1.15 + this.seed * 2) * 0.02 : 0)));
+    root.position.set(p.x + fx * ((sway.fwd ?? 0) - 0.16 * give * jolt) * k, p.y + ((sway.up ?? 0) + hov) * k, p.z + fz * ((sway.fwd ?? 0) - 0.16 * give * jolt) * k); root.scale.setScalar(k);
+    root.quaternion.setFromAxisAngle(_a.set(0, 1, 0), yaw).multiply(_q.setFromAxisAngle(_a.set(1, 0, 0), dead >= 0 ? 0 : p.pitch - 0.22 * give * jolt + (sway.pitch ?? 0) + (M.lean ?? 0) * (fly ? H.a : go) + (fly ? Math.sin(t * 0.9 + this.seed) * 0.022 : 0))).multiply(_q.setFromAxisAngle(_a.set(0, 0, 1), dead >= 0 ? 0 : -p.roll + (fly ? H.roll + Math.sin(t * 1.15 + this.seed * 2) * 0.02 : 0)));
     const Q = doll.mood, me = 1 - Math.exp(-dt * 7); for (const n of ['post', 'shade', 'both', 'mutate', 'panL', 'panR'] as const) Q[n] += ((dead >= 0 ? 0 : this.want[n] ?? 0) - Q[n]) * me;
     if (M.post && Q.post > 0.005) root.position.y += M.post.up * Q.post * k;
     const gt = M.gait && go > 0.01 && dead < 0 ? M.gait(this.phase) : null; if (gt?.up) root.position.y += gt.up * go * k;
@@ -128,6 +128,8 @@ export class Actor {
       if (Math.abs(lat) > 1e-4) { const sink = Math.abs(lat) * 0.3; doll.bones[1].position.add(_a.set(lat, -sink, 0).applyQuaternion(this.hipQ)); root.updateMatrixWorld(true); this.tread(fx, fz, 1, new THREE.Vector3(-lat, sink, 0).applyQuaternion(root.quaternion).multiplyScalar(k)); } }
     if (M.post && Q.post > 0.005) this.bendBy(M.post.bend, Q.post);
     if (act?.bend) this.bendBy(act.bend(at), act === M.death || dead >= 0 ? 1 : 1 - S(end(act) - 0.24, end(act), at));
+    // 움찔: 가벼운 몸은 허리가 젖혀지며 튕기고, 무거운 몸은 고개만 까딱한다
+    if (jolt > 0.01 && dead < 0) this.bendBy({ spine_02: [-0.2 * give * give, 0, 0.06 * give], Head: [0.1 + 0.12 * give, 0, -0.05 * give] }, jolt);
     if (fly) { H.arm += ((act ? 0.25 : 1) - H.arm) * (1 - Math.exp(-dt * 8)); this.drift(fx, fz, t, go); }
     const keep = M.heft && dead < 0 && !hov && this.legs > 0.01 ? this.heavy(M.heft * this.legs, dt) : null;
     if (dead < 0 && !hov && (near !== 1 || keep) && this.legs > 0.01) this.tread(fx, fz, 1 - (1 - near) * this.legs, keep, keep ? 0.055 * M.heft! * this.legs * k : 0);
@@ -217,7 +219,7 @@ export class Actor {
     w = S(0.05, 0.6, w); // 반쯤만 붙이면 손이 자루 옆 허공에 뜬다: 잡을 때는 끝까지 붙인다
     const { fig } = this.suit, B = this.doll.bones, up = B[fig.id('upperarm_l')], lo = B[fig.id('lowerarm_l')], ha = B[fig.id('hand_l')], m = this.bindTo('hand_r'), k = this.doll.root.scale.x;
     const goal = v(g.at).applyMatrix4(m), dir = v(g.dir ?? [0, 0, 1]).transformDirection(m), sh = new THREE.Vector3().setFromMatrixPosition(up.matrixWorld), el = new THREE.Vector3().setFromMatrixPosition(lo.matrixWorld), wr = new THREE.Vector3().setFromMatrixPosition(ha.matrixWorld);
-    const l1 = sh.distanceTo(el), l2 = el.distanceTo(wr), arm = _a.subVectors(goal, sh).normalize().clone(), out = arm.addScaledVector(dir, -arm.dot(dir)).normalize().clone(); const hw = k * (this.suit.wide?.('hand_l') ?? 1); goal.addScaledVector(out, -0.087 * hw).addScaledVector(_c.crossVectors(dir, out).normalize(), 0.023 * hw);
+    const l1 = sh.distanceTo(el), l2 = el.distanceTo(wr), arm = _a.subVectors(goal, sh).normalize().clone(), out = (g.palm ? v(g.palm).transformDirection(m) : arm); out.addScaledVector(dir, -out.dot(dir)).normalize(); const hw = k * (this.suit.wide?.('hand_l') ?? 1); goal.addScaledVector(out, -0.087 * hw).addScaledVector(_c.crossVectors(dir, out).normalize(), 0.023 * hw);
     wr.lerp(goal, w); const D = _a.subVectors(wr, sh), dist = Math.min(D.length(), (l1 + l2) * 0.995); D.normalize(); const c = Math.min(1, Math.max(-1, (l1 * l1 + dist * dist - l2 * l2) / (2 * l1 * dist)));
     _b.subVectors(el, sh).addScaledVector(D, -_b.dot(D)); if (_b.lengthSq() < 1e-6) _b.set(0, -1, 0); _b.normalize(); const e2 = sh.clone().addScaledVector(D, l1 * c).addScaledVector(_b, l1 * Math.sqrt(1 - c * c)), w2 = sh.clone().addScaledVector(D, dist);
     aim(up, el.clone().sub(sh), e2.clone().sub(sh)); up.updateMatrixWorld(true); _c.setFromMatrixPosition(ha.matrixWorld).sub(e2); aim(lo, _c, w2.clone().sub(e2)); lo.updateMatrixWorld(true);

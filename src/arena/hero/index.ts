@@ -82,7 +82,9 @@ export const DESIGNS: Record<string, Design> = {
     shape: { clavicle: [1.12, 1.08], pelvis: [1, 1.12], spine_01: [1, 1.14], spine_02: [1, 1.14], spine_03: [1.04, 1.2, 1.12], upperarm: [1.04, 1.16], lowerarm: [1.06, 1.18], thigh: [0.94, 1.18], calf: [0.92, 1.2], foot: [1.1, 1.15], Head: [1, 0.85] }, habit: { spread: 0.12, arms: 0.1 } ,
     stand: { breath: 0.4 } },
   ska_hero: { frame: { sex: 'f', bones: { upperarm: [1.04, 1], lowerarm: [1.04, 1], thigh: [1.08, 1], calf: [1.1, 1] } }, build: skadi, moves: skadiMoves, tall: 9.2,
-    shape: { clavicle: [0.94, 0.94], spine_01: [1, 0.86], spine_02: [1, 0.88], spine_03: [1, 0.92], upperarm: [1.02, 0.94], lowerarm: [1.04, 0.95], thigh: [1.1, 0.96], calf: [1.12, 0.96], Head: [1, 0.96] }, habit: { hunch: 0.14, spread: 0.05 } },
+    shape: { clavicle: [0.94, 0.94], spine_01: [1, 0.86], spine_02: [1, 0.88], spine_03: [1, 0.92], upperarm: [1.02, 0.94], lowerarm: [1.04, 0.95], thigh: [1.1, 0.96], calf: [1.12, 0.96], Head: [1, 0.96] }, habit: { hunch: 0.14, spread: 0.05 },
+    // 석궁을 허벅지에서 떼어 명치 앞에 비껴 든다 (왼손이 앞 손잡이에 닿게)
+    stand: { pose: { upperarm_r: [-0.35, 0, -0.1], lowerarm_r: [-0.85, 0, 0] }, ready: { upperarm_r: [-0.35, 0, -0.1], lowerarm_r: [-0.6, 0, 0] } } },
   cc_hero: { frame: { sex: 'f', bones: { thigh: [1.1, 0.98], calf: [1.12, 0.98], upperarm: [1.05, 1.02], lowerarm: [1.04, 1] } }, build: cecilia, moves: ceciliaMoves, tall: 11.7,
     shape: { clavicle: [1.06, 1], neck_01: [1.28, 0.9], pelvis: [1, 0.95], spine_01: [1.08, 0.82], spine_02: [1.06, 0.88], spine_03: [1.04, 1], upperarm: [1.08, 0.92], lowerarm: [1.12, 0.92], thigh: [1.22, 0.92], calf: [1.28, 0.9], Head: [1, 0.82] }, habit: { hunch: -0.08 } , hands: { l: 'fist' } },
   tn_hero: { frame: { bones: { upperarm: [1.08, 0.86], lowerarm: [1.12, 0.84], hand: [1.05, 0.92], thigh: [1.1, 0.84], calf: [1.14, 0.84], neck_01: [1.25, 0.8] } }, build: tonica, moves: tonicaMoves, tall: 12.0,
@@ -93,7 +95,9 @@ export const DESIGNS: Record<string, Design> = {
     shape: { clavicle: [1.04, 0.95], spine_01: [1.06, 0.82], spine_02: [1.06, 0.88], spine_03: [1.02, 1, 1.08], neck_01: [1.32, 0.98], upperarm: [1.18, 0.94], lowerarm: [1.28, 0.95], hand: [1.24, 1.24], thigh: [1.08, 0.94], calf: [1.1, 0.92], Head: [1, 0.94] }, habit: { hunch: 0.28, arms: 0.1, spread: 0.06 } , hands: { r: 'claw', l: 'claw' } ,
     stand: { calm: 'idle' } },
   v07_hero: { frame: { sex: 'f', bones: { upperarm: [1.06, 1.12], lowerarm: [1.05, 1.12], thigh: [1.07, 1.1], calf: [1.1, 1.12] } }, build: valkyrie, moves: valkyrieMoves, tall: 9.7,
-    shape: { clavicle: [1.02, 1.02], neck_01: [1.12, 1], pelvis: [1, 1], spine_01: [1, 0.96], spine_02: [1, 1], spine_03: [1, 1.06], upperarm: [1, 1.02], lowerarm: [1, 1.02], thigh: [1.08, 1], calf: [1.12, 1.02], Head: [1, 0.9] }, habit: { arms: 0.04, spread: 0.06 } },
+    shape: { clavicle: [1.02, 1.02], neck_01: [1.12, 1], pelvis: [1, 1], spine_01: [1, 0.96], spine_02: [1, 1], spine_03: [1, 1.06], upperarm: [1, 1.02], lowerarm: [1, 1.02], thigh: [1.08, 1], calf: [1.12, 1.02], Head: [1, 0.9] }, habit: { arms: 0.04, spread: 0.06 },
+    // 소총을 골반에서 떼어 배 앞에 비껴 든다 (왼손이 총열덮개를 밑에서 받치게)
+    stand: { pose: { upperarm_r: [-0.35, 0, -0.1], lowerarm_r: [-0.8, 0, 0] }, ready: { upperarm_r: [-0.35, 0, -0.1], lowerarm_r: [-0.55, 0, 0] } } },
   fnx_hero: { frame: { bones: { upperarm: [0.98, 1.2], lowerarm: [1, 1.22], hand: [1.1, 1.1], thigh: [0.86, 1.2], calf: [0.88, 1.2], neck_01: [0.7, 1.1], spine_02: [1, 1.12], spine_03: [1, 1.16] } }, build: fornax, moves: fornaxMoves, tall: 11.2,
     shape: { clavicle: [1.2, 1.1], neck_01: [1.15, 1.05], pelvis: [1, 1.18], spine_01: [1, 1.2], spine_02: [1.02, 1.24], spine_03: [1.04, 1.3], upperarm: [1.02, 1.16], lowerarm: [1.04, 1.2], hand: [1.1, 1.14], thigh: [1.04, 1.1], calf: [1.05, 1.12], foot: [1.05, 1.1], Head: [1, 0.96] }, habit: { hunch: -0.12, spread: 0.12, arms: 0.14 } },
   grd_hero: { frame: { sex: 'f', bones: { upperarm: [1, 1.12], lowerarm: [1.02, 1.12], thigh: [1, 1.1], calf: [1, 1.12], spine_03: [1, 1.05] } }, build: grida, moves: gridaMoves, tall: 10.4,
@@ -152,7 +156,7 @@ export const DESIGNS: Record<string, Design> = {
     hands: { l: 'rest' }, stand: { calm: 'idle', shift: 1.3, pose: { spine_03: [0, 0.05, 0.02], Head: [0, -0.06, -0.05], upperarm_l: [0.28, 0, 0.3], lowerarm_l: [-0.5, 0, -1.05] }, ready: { upperarm_r: [-0.2, 0, -0.06], lowerarm_r: [-0.5, 0, 0], upperarm_l: [-0.1, 0, 0.1], lowerarm_l: [-0.45, 0, 0] } } },
   // 오드라: 돌 껍질을 두른 늙은 굴의 어미
   odr_hero: { frame: { sex: 'f', bones: { neck_01: [0.9, 1.2], upperarm: [1, 1.06], lowerarm: [1.12, 1.26], hand: [1.22, 1.22], thigh: [0.98, 1.0], calf: [0.98, 1.0], foot: [1.06, 1.04] } }, build: odra, moves: odraMoves, tall: 11.8,
-    shape: { clavicle: [1.06, 1], neck_01: [0.9, 1.24], spine_01: [1.04, 0.9], spine_02: [1.04, 0.92], spine_03: [1.03, 0.97, 0.98], upperarm: [1.02, 1.0], lowerarm: [1.12, 1.3], hand: [1.26, 1.3], thigh: [1.05, 0.98], calf: [1.05, 1.0], foot: [1.08, 1.06], Head: [1.0, 1.0] }, habit: { hunch: 0.05, arms: 0.0, spread: -0.04 },
+    shape: { clavicle: [1.06, 1], neck_01: [1.08, 1.0], spine_01: [1.04, 0.9], spine_02: [1.04, 0.92], spine_03: [1.03, 0.97, 0.98], upperarm: [1.02, 1.0], lowerarm: [1.12, 1.3], hand: [1.26, 1.3], thigh: [1.05, 0.98], calf: [1.05, 1.0], foot: [1.08, 1.06], Head: [1.0, 1.0] }, habit: { hunch: 0.05, arms: 0.0, spread: -0.04 },
     hands: { l: 'claw', r: 'claw' }, stand: { calm: 'idle', shift: 0.8, breath: 1.2, pose: { Head: [-0.03, 0, 0], lowerarm_l: [-0.25, 0, 0], lowerarm_r: [-0.25, 0, 0] }, ready: { spine_02: [0.05, 0, 0], upperarm_l: [-0.12, 0, 0.03], upperarm_r: [-0.12, 0, -0.03], lowerarm_l: [-0.5, 0, 0], lowerarm_r: [-0.5, 0, 0] } } },
   // 오연: 죽어서도 종을 놓지 못한 늙은 종지기의 넋. 헤진 베와 종 밧줄
   oy_hero: { frame: { sex: 'f', hand: 'open', bones: { hand: [1.06, 0.92], lowerarm: [1.04, 0.92] } }, build: oyeon, moves: oyeonMoves, tall: 10.6,
@@ -224,6 +228,11 @@ export const DESIGNS: Record<string, Design> = {
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];
 const made = new Map<string, Suit>();
+/** 몸무게에서 셈한 밀림: 키와 몸통·허벅지 굵기, 걸음의 묵직함(heft)이 클수록 덜 밀린다 (0.28~1.55) */
+export function giveOf(D: Design): number {
+  const thick = (s: Shape | undefined, n: string) => { const k = s?.[n]; return k ? k[1] * (k[2] ?? k[1]) : 1; }, girth = Math.sqrt(['spine_03', 'spine_01', 'thigh'].reduce((a, n) => a + thick(D.frame.bones, n) * thick(D.shape, n), 0) / 3);
+  return Math.min(1.55, Math.max(0.28, 3 - 2 * (D.tall / 10.6 * girth * (D.frame.sex === 'f' ? 0.93 : 1) + 0.15 * (D.moves.heft ?? 0))));
+}
 /** 한 벌을 짓는다 (한 번 지으면 나눠 쓴다) */
 export function suitOf(R: Rig, id: string, fine = 1): Suit {
   const key = `${id}|${fine}`, old = made.get(key); if (old) return old;
@@ -233,5 +242,5 @@ export function suitOf(R: Rig, id: string, fine = 1): Suit {
   const B = D.shape ? reshape(R, D.frame, D.shape, fig, geo, D.moves) : null, T = D.stand ?? {}, M0 = B?.moves ?? D.moves;
   // 병사는 구운 동작을 쓰므로 서 있는 잔움직임을 얹지 않는다
   const hero = !!DESIGNS[id], hands: Hands | undefined = D.hands || hero ? { ...D.hands, k: D.frame.bones?.hand?.[1] ?? 1 } : undefined;
-  const s: Suit = { ...(B ?? { fig, geo }), moves: { ...M0, idle: T.idle ?? M0.idle, calm: T.calm ?? M0.calm, run: T.run ?? M0.run }, stand: hero ? T : undefined, hands, habit: D.habit, tris, looks: order, mats: (live: Live) => order.map((l) => paint(l, live)) }; made.set(key, s); return s;
+  const s: Suit = { ...(B ?? { fig, geo }), moves: { ...M0, idle: T.idle ?? M0.idle, calm: T.calm ?? M0.calm, run: T.run ?? M0.run }, stand: hero ? T : undefined, give: hero ? giveOf(D) : undefined, hands, habit: D.habit, tris, looks: order, mats: (live: Live) => order.map((l) => paint(l, live)) }; made.set(key, s); return s;
 }

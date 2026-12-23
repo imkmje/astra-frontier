@@ -11,7 +11,7 @@ import { ramp, type Axis, type Forge, type P2 } from './forge';
 import { path } from './grit';
 import { OCT } from './ironclad';
 import { Kit, PI } from './kit';
-import { browBase, browsOf, carve, chevron, comb, flake, headOf, hugOf, hump, inlay, itemsOf, lockGeo, mix, parted, pelt, rnd, scalp, skullOf, smile, spot, squat, stick, womanly, younger, type P3 } from './lady';
+import { carve, chevron, comb, fineBrows, flake, headOf, hugOf, hump, inlay, itemsOf, lockGeo, mix, parted, pelt, rnd, scalp, skullOf, smile, softNose, spot, squat, stick, womanly, younger, type P3 } from './lady';
 import type { Prop } from './logan';
 import { paint, type Look } from './paint';
 import type { Shape } from './physique';
@@ -23,7 +23,7 @@ const TAU = PI * 2;
 export const marenShape: Shape = { clavicle: [1.0, 0.94], neck_01: [1.08, 0.92], pelvis: [1, 0.96], spine_01: [1.03, 0.86], spine_02: [1.03, 0.88], spine_03: [1.0, 0.95, 0.98], upperarm: [1.03, 0.92], lowerarm: [1.06, 0.92], hand: [1.04, 0.96], thigh: [1.08, 0.97], calf: [1.1, 0.94], foot: [1.02, 0.98], Head: [1, 1.0] };
 /** 스물 몇의 웃는 얼굴: 동글게 솟은 볼, 올라간 입꼬리, 벌어진 입술 */
 const face = () => carve((p, g, fr, lip, low) => {
-  parted(0.0052, 0.0205)(p, g, fr, lip, low); womanly(0.35)(p, g, fr, lip * 0.7, low); smile(1.05)(p, g, fr, lip, low); younger(1)(p, g, fr, lip, low);
+  parted(0.0052, 0.0205)(p, g, fr, lip, low); womanly(0.35)(p, g, fr, lip * 0.7, low); smile(1.05)(p, g, fr, lip, low); younger(1)(p, g, fr, lip, low); softNose(1)(p, g, fr, lip, low);
   p.z += fr * (0.0022 * g(0.041, -0.03, 0.02, 0.014) + 0.0004 * g(0, -0.0675, 0.016, 0.004)); p.x *= 1 + 0.035 * g(0.05, -0.035, 0.03, 0.024) * fr;
 });
 /** 찬바람에 붉어진 볼과 코끝, 젖은 윤기는 재질이 맡는다 */
@@ -42,7 +42,7 @@ const WHITE = 0xcdd4dc, HAIR = 0x0f1014;
 /* ───────────── 몸 ───────────── */
 export function maren(f: Forge, m: Mats): void {
   const black = m({ color: 0x15181d, kind: 'hide', rough: 0.55, freq: 210, bump: 0.7 }), shell = m({ color: WHITE, kind: 'steel', metal: 0.02, rough: 0.4, freq: 46, bump: 0.25, coat: 0.4 }), pearl = m({ color: 0xc3ccd6, kind: 'steel', metal: 0.05, rough: 0.38, freq: 46, bump: 0.25, coat: 0.4 }), seam = m({ color: 0x8b96a3, kind: 'steel', metal: 0.15, rough: 0.5, freq: 60, bump: 0.4 }), under = m({ color: 0x0b0b0e, kind: 'cloth', rough: 0.9, freq: 160, bump: 0.8 }), glass = m({ color: 0x27313d, kind: 'steel', metal: 0.3, rough: 0.16, freq: 30, bump: 0.15, coat: 1 }), etch = m({ color: 0x9fb4c8, kind: 'steel', metal: 0.3, rough: 0.4, freq: 60, bump: 0.3 }), sole = m({ color: 0x1b1e24, kind: 'hide', rough: 0.9, freq: 70, bump: 1 }), fur = m({ color: 0xc9cdd3, kind: 'cloth', rough: 0.95, freq: 60, bump: 0.4 }), lamp = m({ color: 0x3f9dff, kind: 'glow', glow: 1.4, pulse: 0.08 });
-  const skin = m({ color: 0xe9b9a2, kind: 'stone', rough: 0.44, freq: 150, bump: 0.18, coat: 0.25 }), hair = m({ color: HAIR, kind: 'steel', metal: 0, rough: 0.5, freq: 150, bump: 0.6, coat: 0.12 }), lock = m({ color: 0x17161a, kind: 'steel', metal: 0, rough: 0.42, freq: 150, bump: 0.6, coat: 0.25 }), brow = m({ color: 0x241d1b, kind: 'steel', metal: 0, rough: 0.7, freq: 120, bump: 0.5 }), white = m({ color: 0xeceef0, kind: 'steel', metal: 0, rough: 0.2, freq: 8, bump: 0.02, coat: 1 }), iris = m({ color: 0x5e87a6, kind: 'steel', metal: 0, rough: 0.12, freq: 30, bump: 0.1, coat: 1 }), pupil = m({ color: 0x0d1015, kind: 'steel', metal: 0, rough: 0.2, freq: 10, bump: 0 }), dark = m({ color: 0x6a2b2b, kind: 'stone', rough: 0.6, freq: 20, bump: 0.1 });
+  const skin = m({ color: 0xe9b9a2, kind: 'stone', rough: 0.44, freq: 150, bump: 0.18, coat: 0.25 }), hair = m({ color: HAIR, kind: 'steel', metal: 0, rough: 0.5, freq: 150, bump: 0.6, coat: 0.12 }), lock = m({ color: 0x17161a, kind: 'steel', metal: 0, rough: 0.42, freq: 150, bump: 0.6, coat: 0.25 }), brow = m({ color: 0x2e2420, kind: 'steel', metal: 0, rough: 0.7, freq: 120, bump: 0.5 }), white = m({ color: 0xeceef0, kind: 'steel', metal: 0, rough: 0.2, freq: 8, bump: 0.02, coat: 1 }), iris = m({ color: 0x5e87a6, kind: 'steel', metal: 0, rough: 0.12, freq: 30, bump: 0.1, coat: 1 }), pupil = m({ color: 0x0d1015, kind: 'steel', metal: 0, rough: 0.2, freq: 10, bump: 0 }), dark = m({ color: 0x6a2b2b, kind: 'stone', rough: 0.6, freq: 20, bump: 0.1 });
   const legs = m({ color: 0x8d98a5, kind: 'hide', rough: 0.45, freq: 260, bump: 0.35, coat: 0.3 }); f.suit(legs, black, 0.0045, (b) => /pelvis|thigh|calf/.test(b));
   f.suit(black, black, 0.0045, (b, p) => !/Head|foot|ball|pelvis|thigh|calf/.test(b) && (!/neck/.test(b) || p.y < 1.47));
   const K = new Kit(f), g = f.fig, B = K.body, W = B.mean / 0.133, kk = K.k, n = g.at('neck_01'), H = g.at('Head'), F = (p: P2[]): P2[] => p.map(([a, b]) => [a * W, b * kk]), back = K.back / B.mean, SM = { w: 0.0035, h: 0.0014, mat: seam };
@@ -70,7 +70,7 @@ export function maren(f: Forge, m: Mats): void {
 
   /* ── 얼굴과 머리 ── */
   const E: P3 = [0, H.y + 0.108, H.z + 0.087], EK = 1.13, at = (x: number, y: number, z: number): P3 => [E[0] + x * EK, E[1] + y * EK, E[2] + z * EK], S = skullOf(E, EK), hd = headOf(f, face(), { skin, hair, lock, brow, white, iris, pupil }, E, EK, { arch: 0.0016, rise: 0.0016, thin: 0.72, calm: 0.001 }), hug = hugOf(hd); rosy(hd, E, EK);
-  itemsOf(f).splice(itemsOf(f).length - 30, 30); const ARCH = (u: number) => 0.0172 + 0.0056 * Math.sin(Math.min(1, u * 1.1) * 2.3) - 0.0014 * u; browBase(f, hug, at, brow, ARCH, 0.0024); browsOf(f, hug, at, [brow], { n: 34, x0: 0.0125, x1: 0.0505, y: ARCH, thick: 0.0015, len: 0.0058, r: 0.0003, wild: 0.06, fan: 0.3 });
+  itemsOf(f).splice(itemsOf(f).length - 30, 30); const ARCH = (u: number) => 0.0172 + 0.0056 * Math.sin(Math.min(1, u * 1.1) * 2.3) - 0.0014 * u; fineBrows(f, hd, at, EK, [brow], { n: 120, x0: 0.0125, x1: 0.0505, y: ARCH, thick: 0.0019 });
   { const q = grin(at); f.part(q.gap, dark, 'Head'); f.part(q.teeth, white, 'Head'); }
   // 젖은 머리: 한가운데 가르마에서 양옆 뒤로 붙어 내린다
   f.part(scalp(S), under, 'Head');

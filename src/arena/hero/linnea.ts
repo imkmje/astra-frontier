@@ -11,7 +11,7 @@ import { ramp, type Axis, type Forge, type P2 } from './forge';
 import { path } from './grit';
 import { OCT, slab } from './ironclad';
 import { Kit, PI } from './kit';
-import { browBase, browsOf, carve, comb, crease, hairline, headOf, hugOf, hump, itemsOf, lockGeo, mix, rnd, scalp, skullOf, smile, spot, squat, stick, strap, womanly, younger, type Crease, type P3 } from './lady';
+import { carve, comb, crease, fineBrows, hairline, headOf, hump, itemsOf, lockGeo, mix, rnd, scalp, skullOf, smile, softNose, spot, squat, stick, strap, womanly, younger, type Crease, type P3 } from './lady';
 import type { Prop } from './logan';
 import { paint, type Look } from './paint';
 import type { Shape } from './physique';
@@ -23,7 +23,7 @@ const TAU = PI * 2, PLATE = 0xa2a9b1, PALE = 0x858e98;
 export const linneaShape: Shape = { clavicle: [1.1, 1.04], neck_01: [1.08, 1.0], pelvis: [1, 1.0], spine_01: [1.02, 1.0], spine_02: [1.02, 1.02], spine_03: [1.02, 1.06, 1.04], upperarm: [1.03, 1.04], lowerarm: [1.04, 1.04], hand: [1.04, 1.04], thigh: [1.05, 1.02], calf: [1.06, 1.02], foot: [1.02, 1.04], Head: [1, 0.96] };
 /** 마흔 줄의 엄한 얼굴: 높은 광대, 곧은 콧날, 다문 입, 조금 내려앉은 눈썹 안쪽 */
 const face = () => carve((p, g, fr, lip, low) => {
-  womanly(0.3)(p, g, fr, lip * 1.6, low); smile(0.5)(p, g, fr, lip, low); younger(0.85)(p, g, fr, lip, low);
+  womanly(0.3)(p, g, fr, lip * 1.6, low); smile(0.5)(p, g, fr, lip, low); younger(0.85)(p, g, fr, lip, low); softNose(0.9)(p, g, fr, lip, low);
   p.z += fr * (0.0018 * g(0.043, -0.02, 0.018, 0.011) + 0.0012 * g(0, -0.02, 0.008, 0.02) + 0.0016 * g(0.034, -0.068, 0.014, 0.014)); p.y += fr * lip * (low ? -0.0004 : 0.0016 * ramp(-0.061, -0.056, p.y));
   p.x *= 1 + 0.05 * ramp(-0.045, -0.08, p.y) * ramp(-0.125, -0.1, p.y);
 });
@@ -42,7 +42,7 @@ function wind(q: THREE.BufferGeometry, at: P3, k: number): void {
 /* ───────────── 몸 ───────────── */
 export function linnea(f: Forge, m: Mats): void {
   const cloth = m({ color: 0x272c33, kind: 'cloth', rough: 0.93, freq: 200, bump: 1.4 }), rib = m({ color: 0x23272e, kind: 'cloth', rough: 0.9, freq: 240, bump: 1.2 }), chipOf = (amt: number) => ({ color: 0x5b626b, amt, freq: 64 }), plate = m({ color: PLATE, kind: 'steel', metal: 0.22, rough: 0.5, freq: 36, bump: 1.3, chip: chipOf(0.0) }), pale = m({ color: PALE, kind: 'steel', metal: 0.25, rough: 0.5, freq: 50, bump: 1.2, chip: chipOf(0.04) }), edge = m({ color: 0xc6cbd0, kind: 'steel', metal: 0.3, rough: 0.42, freq: 60, bump: 0.8 }), dark = m({ color: 0x33383f, kind: 'steel', metal: 0.55, rough: 0.48, freq: 60, bump: 1.2 }), hide = m({ color: 0x24282e, kind: 'hide', rough: 0.7, freq: 150, bump: 0.9 }), etch = m({ color: 0x3f4650, kind: 'steel', metal: 0.3, rough: 0.6, freq: 60, bump: 0.5 }), sole = m({ color: 0x1a1c20, kind: 'hide', rough: 0.9, freq: 60, bump: 1 }), lamp = m({ color: 0x3f9dff, kind: 'glow', glow: 1.5, pulse: 0.06 });
-  const skin = m({ color: 0xe2b7a2, kind: 'stone', rough: 0.56, freq: 150, bump: 0.28 }), hair = m({ color: 0xb4b7ba, kind: 'steel', metal: 0, rough: 0.55, freq: 160, bump: 0.8 }), lock = m({ color: 0x92959a, kind: 'steel', metal: 0, rough: 0.62, freq: 160, bump: 0.8 }), brow = m({ color: 0x4d453f, kind: 'steel', metal: 0, rough: 0.8, freq: 120, bump: 0.6 }), white = m({ color: 0xdfe0e2, kind: 'steel', metal: 0, rough: 0.2, freq: 8, bump: 0.02, coat: 1 }), iris = m({ color: 0x7c98ae, kind: 'steel', metal: 0, rough: 0.12, freq: 30, bump: 0.1, coat: 1 }), pupil = m({ color: 0x101318, kind: 'steel', metal: 0, rough: 0.2, freq: 10, bump: 0 });
+  const skin = m({ color: 0xe2b7a2, kind: 'stone', rough: 0.56, freq: 150, bump: 0.28 }), hair = m({ color: 0xb4b7ba, kind: 'steel', metal: 0, rough: 0.55, freq: 160, bump: 0.8 }), lock = m({ color: 0x92959a, kind: 'steel', metal: 0, rough: 0.62, freq: 160, bump: 0.8 }), brow = m({ color: 0x5c5048, kind: 'steel', metal: 0, rough: 0.8, freq: 120, bump: 0.6 }), white = m({ color: 0xdfe0e2, kind: 'steel', metal: 0, rough: 0.2, freq: 8, bump: 0.02, coat: 1 }), iris = m({ color: 0x7c98ae, kind: 'steel', metal: 0, rough: 0.12, freq: 30, bump: 0.1, coat: 1 }), pupil = m({ color: 0x101318, kind: 'steel', metal: 0, rough: 0.2, freq: 10, bump: 0 });
   f.suit(cloth, cloth, 0.004, (b, p) => !/Head|foot|ball/.test(b) && (!/neck/.test(b) || p.y < 1.46));
   const K = new Kit(f), g = f.fig, B = K.body, W = B.mean / 0.133, kk = K.k, n = g.at('neck_01'), H = g.at('Head'), F = (p: P2[]): P2[] => p.map(([a, b]) => [a * W, b * kk]), th = (a: number) => a * W / B.mean, TR = { w: 0.0045, h: 0.002, mat: edge }, flip = (s: number, p: P2[]) => F(s > 0 ? p : p.map(([a, b]): P2 => [-a, b]).reverse());
   const stud = (x: THREE.Matrix4, bone: string, r = 0.0048, mat: THREE.Material = dark) => f.part(turn([[0, r * 0.7], [r * 0.7, r * 0.55], [r, 0.0004]], 7).rotateX(PI / 2), mat, bone, x);
@@ -87,7 +87,7 @@ export function linnea(f: Forge, m: Mats): void {
 
   /* ── 얼굴과 머리 ── */
   const E: P3 = [0, H.y + 0.108, H.z + 0.087], EK = 1.12, at = (x: number, y: number, z: number): P3 => [E[0] + x * EK, E[1] + y * EK, E[2] + z * EK], S = skullOf(E, EK), hd = headOf(f, face(), { skin, hair, lock, brow, white, iris, pupil }, E, EK, { arch: 0.0004, rise: -0.0016, thin: 0.62, calm: 0.0012 }); itemsOf(f).splice(itemsOf(f).length - 30, 30); wind(hd, E, EK); crease(hd, E, EK, LINES, 0.17);
-  const ARCH = (u: number) => 0.0138 + 0.0066 * Math.sin(Math.min(1, u * 1.12) * 2.2) - 0.0016 * u; browBase(f, hugOf(hd), at, brow, ARCH, 0.0021); browsOf(f, hugOf(hd), at, [brow, brow, lock, brow], { n: 40, x0: 0.0105, x1: 0.05, y: ARCH, thick: 0.0017, len: 0.0062, r: 0.00034, wild: 0.1, fan: 0.35 });
+  const ARCH = (u: number) => 0.0138 + 0.0066 * Math.sin(Math.min(1, u * 1.12) * 2.2) - 0.0016 * u; fineBrows(f, hd, at, EK, [brow], { n: 120, x0: 0.0105, x1: 0.05, y: ARCH, thick: 0.0023 });
   f.part(scalp(S), lock, 'Head'); const knot: P3 = [0, -0.012, -0.178];
   for (let i = 0; i < 186; i++) { // 이마에서 뒤로 풍성하게 빗어 넘긴 결: 뿌리에서 도톰하게 솟아 물결치며 넘어간다. 겹마다 높이가 달라 매끈한 투구처럼 보이지 않는다
     const tier = i < 86 ? 0 : i < 148 ? 1 : 2, m0 = [86, 62, 38][tier], j = i - [0, 86, 148][tier], a = mix(-1, 1, (j + 0.5) / m0) * [2.7, 1.7, 1.2][tier] + 0.14 * (rnd(i) - 0.5), e = hairline(a) + [-0.08, 0.02, 0.12][tier] + 0.05 * rnd(i + 40), r = [0.0044, 0.0048, 0.005][tier] * (0.65 + 0.7 * rnd(i + 9)), top = ramp(1.5, 0.5, Math.abs(a));

@@ -45,8 +45,8 @@ export const teresMoves: Moves = {
     { keys: [[0, 'throw', 0.12], [0.2, 'throw', 0.3], [0.3, 'cross', 0.34], [0.42, 'cross', 0.44], [0.58, 'cross', 0.56], [0.95, 'cross', 1]], hit: 0.28, two: 0.15, point: (t) => [1, 0.34 * ramp(0.24, 0.08, t) - 0.1 * ramp(0.2, 0.3, t) * ramp(0.7, 0.42, t), 0], trail: [[0.2, 0.4]], sway: (t) => ({ fwd: -0.08 * ramp(0, 0.18, t) * ramp(0.3, 0.2, t) + 0.26 * ramp(0.2, 0.32, t) * ramp(0.92, 0.5, t), pitch: -0.06 * ramp(0, 0.18, t) * ramp(0.3, 0.2, t) + 0.12 * ramp(0.2, 0.32, t) * ramp(0.9, 0.48, t) }) },
     { ...thrust()[0], hit: 0.24 },
   ],
-  // 쓰러짐: 움찔하고 무릎부터 꺾여 주저앉았다가 뒤로 넘어간다
-  death: { keys: [[0, 'hit', 0], [0.2, 'kneel', 0.35], [0.7, 'kneel', 1], [1, 'kneel', 1.05], [1.55, 'death', 2], [2.1, 'death', 2.4]] },
+  // 쓰러짐: 움찔하고 무릎부터 꺾여 주저앉았다가, 일어서지 못하고 그대로 뒤로 넘어간다
+  death: { keys: [[0, 'hit', 0], [0.2, 'kneel', 0.35], [0.7, 'kneel', 0.8], [0.95, 'kneel', 0.84], [1.55, 'death', 2.1], [2.1, 'death', 2.4]] },
   casts: {
     tr_harpoon: { two: 0, keys: [[0, 'throw', 0.16], [0.12, 'throw', 0.3], [0.22, 'cross', 0.36], [0.42, 'cross', 0.46], [0.6, 'hook', 0.05], [0.9, 'hook', 0.1], [1.25, 'hookr', 0.5]], point: (t) => [1, t < 0.45 ? 0 : 0.35, 0], sway: (t) => ({ fwd: 0.2 * ramp(0.1, 0.24, t) - 0.45 * ramp(0.42, 0.62, t) + 0.25 * ramp(0.9, 1.2, t) }), heat: () => 2 },
     tr_scatter: { two: 0.4, keys: [[0, 'slashB', 0], [0.08, 'slashB', 0.16], [0.18, 'slashB', 0.34], [0.38, 'slashB', 0.5], [0.8, 'slashBr', 0.9]], trail: [[0.04, 0.26]], sway: (t) => ({ fwd: -0.5 * Math.sin(PI * Math.min(1, t / 0.6)) }) },

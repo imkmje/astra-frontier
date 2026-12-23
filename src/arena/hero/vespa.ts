@@ -45,8 +45,8 @@ function headOf(f: Forge, L: HeadLook, at: P3, k: number): void {
   const g2 = (x: number, y: number, cx: number, cy: number, u: number, v: number) => Math.exp(-(((Math.abs(x) - cx) / u) ** 2) - (((y - cy) / v) ** 2));
   // 갸름한 턱, 꺼진 볼, 솟은 광대, 도톰한 입술, 반쯤 내려앉은 눈꺼풀
   for (let i = 0; i < N; i++) { const o = i * 3, x = P[o], y = P[o + 1], z = P[o + 2], fr = ramp(-0.05, 0, z), jaw = ramp(-0.035, -0.085, y) * ramp(-0.09, -0.03, z);
-    let X = x * (1 - 0.06 * jaw - 0.17 * ramp(-0.008, -0.062, y) * ramp(-0.118, -0.1, y) * ramp(-0.1, -0.055, z)), Y = y + 0.002 * ramp(-0.07, -0.095, y) * ramp(-0.05, 0, z), Z = z + fr * (0.0022 * g2(x, y, 0.045, -0.018, 0.014, 0.009) - 0.0009 * g2(x, y, 0.043, -0.046, 0.013, 0.017) + 0.0004 * lipOf[i] - 0.001 * g2(x, y, 0, -0.03, 0.012, 0.012));
-    if (Math.abs(x) < 0.02) X *= 1 - 0.14 * g2(x, y, 0, -0.032, 0.03, 0.013) * ramp(0.02, 0.035, z);
+    let X = x * (1 - 0.06 * jaw - 0.115 * ramp(-0.008, -0.062, y) * ramp(-0.118, -0.1, y) * ramp(-0.1, -0.055, z)), Y = y + (0.0052 * ramp(-0.064, -0.09, y) + 0.0022 * ramp(-0.04, -0.056, y)) * ramp(-0.125, -0.098, y) * ramp(-0.05, 0, z), Z = z + fr * (0.0022 * g2(x, y, 0.045, -0.018, 0.014, 0.009) - 0.0009 * g2(x, y, 0.043, -0.046, 0.013, 0.017) + 0.0004 * lipOf[i] - 0.0034 * g2(x, y, 0, -0.029, 0.0064, 0.009) + 0.0016 * g2(x, y, 0.0085, -0.0305, 0.0048, 0.0085) - 0.0014 * g2(x, y, 0, -0.02, 0.009, 0.012));
+    if (Math.abs(x) < 0.02) X *= 1 - 0.05 * g2(x, y, 0, -0.032, 0.03, 0.013) * ramp(0.02, 0.035, z);
     Y += lipOf[i] * (-(y + 0.0605) * 0.2 + 0.0008 * ramp(0.008, 0.024, Math.abs(x))); // 입술은 얇게, 처진 입꼬리는 올린다
     const lid = Math.exp(-(((Math.abs(x) - ex) / 0.017) ** 2)) * ramp(0.0015, 0.0055, y) * ramp(0.02, 0.01, y) * fr; Y -= 0.0034 * lid;
     if (lid > 0.05) { const dx = Math.abs(X) - ex, dy = Y - ey, dz = Z - ez, r = Math.hypot(dx, dy, dz), m = er * 1.05; if (r < m && dz > 0) Z = ez + Math.sqrt(Math.max(0, m * m - dx * dx - dy * dy)); }

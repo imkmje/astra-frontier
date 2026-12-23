@@ -58,14 +58,14 @@ const VEINED: Look = { color: 0x57504a, kind: 'stone', rough: 0.8, freq: 90, bum
 
 /* ───────────── 얼굴 ───────────── */
 const FACE = { at: new THREE.Vector3(), k: 1 }, SKIN_ROUGH = 0.6473;
-/** 늙은 어미의 얼굴: 다듬은 얼굴 자료를 베껴 볼이 꺼지고 광대와 눈두덩이 서고, 볼살이 처지고, 입술이 얇고 입꼬리가 내려간 엄한 얼굴로 고친다 */
+/** 늙은 어미의 얼굴: 다듬은 얼굴 자료를 베껴 광대가 높이 서고 볼이 꺼진, 턱이 갸름하고 눈이 큰 마르고 엄한 여인의 얼굴로 고친다 */
 function elderFace(): typeof GRIDA_FACE {
   const b = Uint8Array.from(atob(GRIDA_FACE.pos), (c) => c.charCodeAt(0)), P = new Int16Array(b.buffer), st = GRIDA_FACE.step, g = (x: number, y: number, cx: number, cy: number, u: number, v: number) => Math.exp(-(((x - cx) / u) ** 2) - (((y - cy) / v) ** 2)), ex = GRIDA_FACE.eye[0];
   for (let i = 0; i < P.length; i += 3) {
-    let x = P[i] * st, y = P[i + 1] * st, z = P[i + 2] * st; const f = ramp(-0.05, 0, z), nose = g(x, y, 0, -0.03, 0.016, 0.017) * ramp(0.018, 0.034, z), jaw = ramp(-0.04, -0.085, y) * ramp(-0.13, -0.1, y) * ramp(-0.08, -0.02, z), jowl = g(x, y, 0.045, -0.08, 0.017, 0.015) * f, lip = g(x, y, 0.012, -0.0615, 0.018, 0.0085) * f;
+    let x = P[i] * st, y = P[i + 1] * st, z = P[i + 2] * st; const f = ramp(-0.05, 0, z), nose = g(x, y, 0, -0.03, 0.016, 0.017) * ramp(0.018, 0.034, z), jaw = ramp(-0.024, -0.082, y) * ramp(-0.128, -0.1, y) * ramp(-0.1, -0.03, z), jowl = g(x, y, 0.045, -0.08, 0.017, 0.015) * f, lip = g(x, y, 0.012, -0.0615, 0.018, 0.0085) * f;
     const u = Math.min(1, Math.max(0, ((x - 0.016) * 0.016 - (y + 0.036) * 0.038) / 0.0017)), fold = Math.exp(-((Math.hypot(x - 0.016 - 0.016 * u, y + 0.036 + 0.038 * u) / 0.0046) ** 2)) * ramp(0, 0.012, z);
-    x *= 1 + 0.18 * nose - 0.05 * jaw; x += 0.0034 * jowl; y -= 0.004 * jowl + 0.0024 * g(x, y, 0.024, -0.061, 0.009, 0.008) * f + 0.0022 * g(x, y, ex + 0.004, 0.012, 0.018, 0.008) * f + 0.003 * nose;
-    z += f * (0.0052 * g(x, y, 0.024, 0.021, 0.024, 0.008) + 0.0044 * g(x, y, 0.05, -0.021, 0.014, 0.01) - 0.0072 * g(x, y, 0.047, -0.049, 0.013, 0.017) - 0.0036 * fold - 0.0024 * lip + 0.0024 * jowl + 0.0016 * g(x, y, 0.03, -0.016, 0.013, 0.005) + 0.002 * g(x, y, 0, -0.088, 0.016, 0.01)) + 0.003 * nose;
+    x *= 1 - 0.03 * nose - 0.19 * jaw; x += 0.0006 * jowl; y -= 0.0014 * jowl + 0.0013 * g(x, y, 0.024, -0.061, 0.009, 0.008) * f - 0.002 * g(x, y, ex, 0.0065, 0.015, 0.005) * f + 0.0009 * g(x, y, ex, -0.0085, 0.013, 0.004) * f + 0.0018 * nose; y += 0.0028 * ramp(-0.062, -0.09, y) * ramp(-0.112, -0.096, y) * f;
+    z += f * (0.001 * g(x, y, 0.024, 0.021, 0.024, 0.008) - 0.0014 * g(x, y, 0.01, 0.02, 0.016, 0.008) + 0.0046 * g(x, y, 0.048, -0.022, 0.014, 0.01) - 0.0058 * g(x, y, 0.046, -0.05, 0.013, 0.016) - 0.002 * fold + 0.0006 * lip + 0.0004 * jowl + 0.0016 * g(x, y, 0.03, -0.016, 0.013, 0.005) - 0.0006 * g(x, y, 0, -0.088, 0.018, 0.01)) + 0.0012 * nose;
     P[i] = Math.round(x / st); P[i + 1] = Math.round(y / st); P[i + 2] = Math.round(z / st);
   }
   let out = ''; for (let i = 0; i < b.length; i += 4096) out += String.fromCharCode(...b.subarray(i, i + 4096)); return { ...GRIDA_FACE, pos: btoa(out) };
@@ -82,7 +82,7 @@ float wrinkle(vec3 q){ float a=abs(q.x),n=vn(q*64.)-.5,n2=vn(q*180.+4.)-.5,front
  h+=(crease(er*520.+n*2.6)-.62)*smoothstep(.02,.026,er)*smoothstep(.046,.032,er)*mix(.35,1.,smoothstep(.004,-.01,e.y))*front;
  float fan=atan(a,-(q.y+.018)),side=length(vec2(a-.012,(q.y+.0615)*.8)); h+=(crease(mix(fan*17.,side*380.,smoothstep(-.056,-.07,q.y))+n*3.6)-.62)*smoothstep(-.028,-.044,q.y)*smoothstep(-.11,-.085,q.y)*smoothstep(.006,.014,a)*smoothstep(.08,.05,a)*front;
  h+=(crease(a*520.+n*2.)-.62)*smoothstep(.007,.0,abs(q.y+.051))*smoothstep(.016,.007,a)*front*.6; h+=(crease(atan(q.x,q.z+.085)*16.+n*3.+q.y*12.)-.62)*smoothstep(-.1,-.125,q.y)*.55;
- h*=.25+.95*smoothstep(.34,.66,vn(q*40.+2.)); return h+n2*.34; }
+ h*=(.25+.95*smoothstep(.34,.66,vn(q*40.+2.)))*mix(1.,.55,front); return h+n2*.34; }
 void main() {`).replace('#include <roughnessmap_fragment>', `{ vec3 q=(vBind-uFaceAt)/uFaceK; float fade=smoothstep(.0024,.0008,length(fwidth(q))); float w=wrinkle(q); gHgt+=w*.6*fade; float b=fbm(q*22.+3.),c=fbm(q*54.+11.);
 diffuseColor.rgb*=mix(vec3(.78,.74,.7),vec3(1.24,1.12,.96),smoothstep(.34,.66,b))*mix(.74,1.18,smoothstep(.3,.7,c)); { float n1=vn(q*34.+vec3(vn(q*70.)*.8)),lay=smoothstep(.42,.62,vn(q*13.+5.)); float aa=max(.035,length(fwidth(q))*30.); float ck=(1.-smoothstep(0.,aa,abs(n1-.5)))*lay*fade; diffuseColor.rgb*=1.-.26*ck; gHgt-=ck*.12; } diffuseColor.rgb*=1.+min(0.,w+.05)*.6*fade; { float lp=exp(-pow(length(vec2(q.x*.42,q.y+.0615))/.0095,4.))*step(0.,q.z); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4,.45,.15)))*vec3(1.3,.84,.64),lp*.85); } diffuseColor.rgb*=1.-.75*exp(-pow((q.y+.0615+.05*max(0.,abs(q.x)-.012))/.0012,2.))*smoothstep(.03,.021,abs(q.x))*step(0.,q.z); }
 #include <roughnessmap_fragment>`);

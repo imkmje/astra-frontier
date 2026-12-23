@@ -79,7 +79,7 @@ function bowGear(doll: Doll, fig: Suit['fig']): (act: Act | null, at: number, de
 }
 
 export const skadiMoves: Moves = {
-  idle: 'idle', run: 'jog', stride: 2.9, lean: 0.12, grip: { at: [G[0], G[1] + 0.02, G[2] + 0.22], k: 0.96 }, point: { idle: [0.92, -0.16, 0.42], run: [0.92, 0.15, 0.68] }, gear: bowGear,
+  idle: 'idle', run: 'jog', stride: 2.9, lean: 0.12, grip: { at: [G[0], G[1] - 0.04, G[2] + 0.225], k: 0.96, dir: [0, 0.97, 0.25] }, point: { idle: [0.92, -0.16, 0.42], run: [0.92, 0.15, 0.68] }, gear: bowGear,
   // 평타: 숨을 죽여 겨누고 → 쏜다(시위가 튕기고 어깨가 밀린다) → 석궁을 내려 왼손으로 시위를 당겨 걸고 → 새 화살이 맺히면 다시 앞손잡이로
   attacks: [shots({ keys: [[0, 'jab', 0.02], [0.3, 'jab', 0.07], [0.46, 'jab', 0.05], [1.15, 'jab', 0.03]], hit: 0.3, two: 0.98,
     reach: (t) => { const to = hump(0.4, 0.54, 0.84, 1, t), pull = ramp(0.56, 0.8, t); return [0, 0.07 * to, (0.03 - 0.23 * pull) * to]; },
