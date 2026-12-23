@@ -20,7 +20,8 @@ if (worker === undefined) {
   const v = await createServer({ root, logLevel: 'silent', cacheDir: `/tmp/arena-balance-${worker}`, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true } });
   const { createArena, stepArena } = await v.ssrLoadModule('/src/arena/sim.ts'), { HERO_KEYS } = await v.ssrLoadModule('/src/arena/heroes.ts');
   for (let i = +from + +worker; i < +from + +n; i += 4) {
-    let seed = 7919 * (i + 1); const r = () => (seed = seed * 48271 % 2147483647) / 2147483647, three = () => [...HERO_KEYS].map((k) => [r(), k]).sort((a, b) => a[0] - b[0]).slice(0, 3).map((x) => x[1]);
+    // 이어진 번호끼리 비슷한 수가 나오지 않게 번호를 잘 섞는다 (전에는 한 영웅이 몇 배로 자주 뽑히고 같은 짝이 되풀이되었다)
+    let seed = Math.imul(i + 1, 0x9e3779b1) >>> 0; const r = () => { seed = (seed + 0x6d2b79f5) >>> 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, three = () => [...HERO_KEYS].map((k) => [r(), k]).sort((a, b) => a[0] - b[0]).slice(0, 3).map((x) => x[1]);
     const only = process.env.ARENA_ONLY?.split(','), p = three(); let foe = mode === 'mix' ? three() : p;
     if (only) { const rest = (l) => l.filter((k) => !only.includes(k)), k = only[(i >> 1) % only.length], full = (l) => [...rest(l), ...rest(three()), ...rest(three())].filter((x, n, q) => q.indexOf(x) === n); const q = full(p), f = full(foe); p.splice(0, 3, ...(i % 2 ? q.slice(0, 3) : [k, ...q.slice(0, 2)])); foe = i % 2 ? [k, ...f.slice(0, 2)] : f.slice(0, 3); }
     const a = createArena({ hero: p[0], seed: 1000 + i * 77, auto: true, level, map: process.env.ARENA_MAP ?? 'horizon', rule: process.env.ARENA_RULE ?? 'std', teams: { player: p, enemy: foe } });
