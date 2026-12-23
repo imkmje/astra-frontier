@@ -515,4 +515,14 @@ describe('아레나', () => {
       expect(JSON.stringify([a.b.time, a.winner, a.cores.enemy.hp, a.b.units.length])).toBe(before);
     }
   });
+  it('본진은 한동안 맞지 않으면 조금씩 고쳐지고, 맞는 동안에는 고쳐지지 않는다', async () => {
+    const S = await import('../src/arena/sim'); const a = S.createArena({ hero: 'velo', seed: 3 });
+    const c = a.cores.player; c.hp = c.stats.maxHp - 1000; c.hurtAt = a.b.time;
+    const go = (t: number) => { const end = a.b.time + t; while (a.b.time < end) S.stepArena(a); };
+    go(S.CORE_MEND.wait - 1);
+    expect(c.hp).toBe(c.stats.maxHp - 1000);
+    go(11);
+    expect(c.hp).toBeGreaterThan(c.stats.maxHp - 1000 + c.stats.maxHp * S.CORE_MEND.rate * 8);
+    expect(c.hp).toBeLessThanOrEqual(c.stats.maxHp);
+  });
 });

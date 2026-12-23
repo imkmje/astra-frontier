@@ -32,6 +32,8 @@ const TOWER = { hp: 2100, atk: 125, cd: 0.95, range: 255, body: 26 };
 /** 바깥, 안쪽, 본진 앞 */
 export const TOWERS = [TOWER, { ...TOWER, hp: 2310, atk: 131 }, { ...TOWER, hp: 2730, atk: 150, range: 275, body: 32 }];
 /** 본진도 싸운다: 포탑보다 멀리, 터지는 불덩이로 */
+/** 본진 수리: 이만큼(초) 맞지 않으면 초마다 최대 체력의 이 비율씩 찬다 */
+export const CORE_MEND = { wait: 8, rate: 0.004 };
 export const CORE = { hp: 6200, atk: 140, cd: 1.15, range: 330 };
 /** 불덩이가 터지는 넓이 */
 export const CORE_SPLASH = 80;
@@ -296,7 +298,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
     else if (i.kind === 'beast') beastStep(a, u, i, dt);
     else troopStep(a, u, i, dt);
   }
-  for (const side of SIDES) { const c = a.cores[side]; c.cooldown = Math.max(0, c.cooldown - dt); if (c.hp > 0) towerStep(a, c); const p = b.points[side === 'player' ? 'coreBlue' : 'coreRed']; p.hitFlash = Math.max(0, p.hitFlash - dt); }
+  for (const side of SIDES) { const c = a.cores[side]; c.cooldown = Math.max(0, c.cooldown - dt); if (c.hp > 0) towerStep(a, c); if (c.hp > 0 && c.hp < c.stats.maxHp && b.time - (c.hurtAt ?? -99) >= CORE_MEND.wait) c.hp = Math.min(c.stats.maxHp, c.hp + c.stats.maxHp * CORE_MEND.rate * dt); const p = b.points[side === 'player' ? 'coreBlue' : 'coreRed']; p.hitFlash = Math.max(0, p.hitFlash - dt); }
   separate(a);
   flood(a); updateSwings(a); updateShots(a, dt); updateFx(a, dt);
   if (b.ultRuns?.length) b.ultRuns = b.ultRuns.filter((r) => !('until' in r) || b.time < r.until + (r.kind === 'avalancheWall' ? 0.9 : 0)); // 눈 벽은 흩어지는 동안 더 보인다
