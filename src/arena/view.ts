@@ -18,7 +18,7 @@ import { loadTroops, Troops } from './hero/troops';
 import { Troupe } from './hero/troupe';
 import { cue, playCues } from './audio';
 import { STEP, THEME, stepArena, towersLeft } from './sim';
-import { autoAim, bodyOf, canCast, forgeOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, stunned, unitOf, type ArenaState } from './rules';
+import { autoAim, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, stunned, unitOf, type ArenaState } from './rules';
 
 /** 화면 가로에 담을 전장 폭(지도 px). 너무 좁으면 적이 안 보이고 너무 넓으면 손가락보다 작다. 멈춤 창에서 고른다 */
 export const SIGHTS = { near: { name: '가까이', w: 1060 }, mid: { name: '보통', w: 1430 }, far: { name: '멀리', w: 1700 } } as const;
@@ -29,7 +29,8 @@ export const savedSight = (): Sight => { try { const v = localStorage.getItem(SI
 const proofWord = (a: ArenaState, u: UnitState): string => { const p = a.info.get(u.uid)?.proof; return !p ? '' : p.due ? '판결' : a.b.time - p.at < PROOF.keep ? `증거 ${p.n}` : ''; };
 const WILD = '#e6c15a', BLUE = '#58b7ff', RED = '#ff6a4d', MINE = '#7be08a';
 
-export interface AimInput { slot: number; x: number; y: number; cancel: boolean }
+/** exact: 마우스로 겨눈 자리 (가까워도 자동으로 노리지 않는다) */
+export interface AimInput { slot: number; x: number; y: number; cancel: boolean; exact?: boolean }
 
 export class ArenaView {
   cam: Camera = { x: 300, y: MAP_H / 2, zoom: 0.8 };
@@ -43,6 +44,8 @@ export class ArenaView {
   /** 조이스틱·글쇠 (길이 0~1) */
   stick: Vec2 = { x: 0, y: 0 };
   attackHeld = false;
+  /** 마우스가 있는 화면 자리, 오른쪽 클릭으로 가는 곳, 오른쪽 클릭으로 고른 적 (컴퓨터 조작, pc.ts) */
+  mouse: Vec2 | null = null; walkTo: Vec2 | null = null; prey: number | null = null; private ping = { x: 0, y: 0, at: -9 };
   /** 짧게 눌러도 한 번은 치게 */
   private attackUntil = 0;
   onLost: (() => void) | null = null;
@@ -135,7 +138,7 @@ export class ArenaView {
     this.cam = clampCamera({ x: this.cam.x + (to.x + (me && !this.glance && !this.a.winner ? 50 : 0) - this.cam.x) * k, y: this.cam.y + (to.y - this.cam.y) * k, zoom }, MAP_W, MAP_H, this.vp, this.b3d?.maxZoom ?? 2.4, this.mag);
   }
 
-  goHome(): boolean { return recall(this.a, this.a.heroes[0]); }
+  goHome(): boolean { this.walkTo = null; this.prey = null; return recall(this.a, this.a.heroes[0]); }
   pressAttack(on: boolean): void { this.attackHeld = on; if (on) this.attackUntil = this.a.b.time + 0.35; }
 
   /** 짧게 누르면 알아서 적을 노린다 */
@@ -144,7 +147,64 @@ export class ArenaView {
     return !!bodyOf(this.a, h) && cast(this.a, h, i, autoAim(this.a, h, i));
   }
   /** 이만큼(약 24px)보다 덜 끌었으면 손이 살짝 밀린 것으로 보고 자동 조준한다 */
-  private loose(m: AimInput): boolean { return Math.hypot(m.x, m.y) < 0.28; }
+  private loose(m: AimInput): boolean { return !m.exact && Math.hypot(m.x, m.y) < 0.28; }
+  /** 화면 자리 → 싸움터 자리. 그리기 셈을 거꾸로 좁혀 간다 */
+  worldAt(s: Vec2): Vec2 | null {
+    const p = { x: this.cam.x, y: this.cam.y }, e = 20;
+    for (let i = 0; i < 10; i++) {
+      const c = this.at(p), x = this.at({ x: p.x + e, y: p.y }), y = this.at({ x: p.x, y: p.y + e }); if (!c || !x || !y) return null;
+      const a = (x.x - c.x) / e, b = (y.x - c.x) / e, d = (x.y - c.y) / e, f = (y.y - c.y) / e, det = a * f - b * d, dx = s.x - c.x, dy = s.y - c.y; if (Math.abs(det) < 1e-9) return null;
+      const lim = (v: number) => Math.max(-600, Math.min(600, v)); p.x += lim((dx * f - b * dy) / det); p.y += lim((a * dy - d * dx) / det);
+      if (Math.abs(dx) + Math.abs(dy) < 0.5) break;
+    }
+    return { x: Math.max(0, Math.min(MAP_W, p.x)), y: Math.max(0, Math.min(MAP_H, p.y)) };
+  }
+  /** 마우스 밑의 적 */
+  private under(): UnitState | null {
+    if (!this.mouse) return null;
+    let best: UnitState | null = null, near = 1;
+    for (const u of preyOf(this.a, 'player')) {
+      if (guarded(this.a, u) || !seen(this.a, 'player', u)) continue;
+      const s = this.at(u.pos, kindOf(this.a, u) === 'hero' ? 0.9 : 0.6); if (!s) continue;
+      const d = Math.hypot(s.x - this.mouse.x, (s.y - this.mouse.y) * 0.7) / (heroOf(this.a, u) ? 46 : 26 + u.radius * 0.5); if (d < near) { near = d; best = u; }
+    }
+    return best;
+  }
+  /** 오른쪽 클릭: 적이면 다가가 치고, 땅이면 그리로 걷는다. drag: 누른 채 끄는 중 */
+  order(drag = false): void {
+    if (!bodyOf(this.a, this.a.heroes[0]) || !this.mouse) return;
+    if (drag && this.prey !== null) return;
+    const t = drag ? null : this.under(); this.prey = t?.uid ?? null; this.walkTo = t ? null : this.worldAt(this.mouse);
+    if (this.walkTo && !drag) this.ping = { ...this.walkTo, at: this.real };
+  }
+  /** 왼쪽 클릭: 가리킨 적이 있으면 그 적을 친다 */
+  strikeAt(): void { this.walkTo = null; this.prey = this.under()?.uid ?? null; }
+  /** 글쇠로 스킬 겨누기 시작 */
+  aimAt(slot: number): boolean {
+    const h = this.a.heroes[0]; if (!canCast(this.a, h, slot)) return false;
+    this.aim = { slot, x: 0, y: 0, cancel: false, exact: true }; this.track(); return true;
+  }
+  private track(): void {
+    const m = this.aim, u = bodyOf(this.a, this.a.heroes[0]); if (!m?.exact || !u || !this.mouse) return;
+    const p = this.worldAt(this.mouse); if (!p) return;
+    const r = Math.max(1, this.a.heroes[0].def.skills[m.slot].range), dx = (p.x - u.pos.x) / r, dy = (p.y - u.pos.y) / r, l = Math.max(1, Math.hypot(dx, dy)); m.x = dx / l; m.y = dy / l;
+  }
+  /** 컴퓨터 조작을 조이스틱 값으로 바꾼다 */
+  private steer(): { move: Vec2; attack: boolean } {
+    const a = this.a, me = a.heroes[0], u = bodyOf(a, me), attack = this.attackHeld || a.b.time < this.attackUntil, move = { ...this.stick };
+    me.focus = null;
+    if (!u) { this.walkTo = null; this.prey = null; return { move, attack }; }
+    if (move.x || move.y) { this.walkTo = null; if (!attack) this.prey = null; }
+    if (this.prey !== null) {
+      const t = unitOf(a, this.prey); if (!t || guarded(a, t) || !seen(a, 'player', t)) { this.prey = null; return { move, attack }; }
+      if (inReach(u, t)) { me.focus = t.uid; return { move, attack: true }; }
+      if (move.x || move.y) return { move, attack };
+      const d = dist(t.pos, u.pos) || 1; return { move: { x: (t.pos.x - u.pos.x) / d, y: (t.pos.y - u.pos.y) / d }, attack: false };
+    }
+    if (this.walkTo) { const d = dist(this.walkTo, u.pos); if (d < 10) this.walkTo = null; else return { move: { x: (this.walkTo.x - u.pos.x) / d, y: (this.walkTo.y - u.pos.y) / d }, attack }; }
+    return { move, attack };
+  }
+
   /** 끌어서 놓으면 조준한 곳으로 */
   aimPoint(): Vec2 | null {
     const u = bodyOf(this.a, this.a.heroes[0]);
@@ -188,7 +248,7 @@ export class ArenaView {
     const a = this.a, b = a.b, me = a.heroes[0];
     this.real += dt;
     if (!this.paused) {
-      if (!me.ai) { me.move = { ...this.stick }; me.attack = this.attackHeld || b.time < this.attackUntil; }
+      if (!me.ai) { const s = this.steer(); me.move = s.move; me.attack = s.attack; } this.track();
       this.acc += dt * (a.winner ? 0.5 : 1);
       let n = 0;
       while (this.acc >= STEP && n < 4) { this.keep(); stepArena(a); this.acc -= STEP; n++; }
@@ -297,6 +357,8 @@ export class ArenaView {
   }
 
   private drawAim(u: UnitState | null): void {
+    const age = (this.real - this.ping.at) / 0.45; if (age < 1 && this.circle(this.ping, 26 * (1 - age * 0.7))) { this.top.strokeStyle = `rgba(123,224,138,${1 - age})`; this.top.lineWidth = 3; this.top.stroke(); }
+    const eye = this.prey !== null ? unitOf(this.a, this.prey) : null; if (eye && this.circle(eye.pos, eye.radius + 14)) { this.top.strokeStyle = 'rgba(255,106,77,0.9)'; this.top.lineWidth = 2.5; this.top.stroke(); }
     if (!this.aim || !u) return;
     const g = this.top, h = this.a.heroes[0], s = h.def.skills[this.aim.slot], ok = canCast(this.a, h, this.aim.slot) && !this.aim.cancel;
     const line = ok ? 'rgba(255,226,150,0.95)' : 'rgba(200,200,200,0.5)', fill = ok ? 'rgba(255,200,90,0.2)' : 'rgba(160,160,160,0.12)';

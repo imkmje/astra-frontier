@@ -10,6 +10,8 @@ import { autoAim, bodyOf, buy, cast, classOn, give, guarded, hurt, look, recall,
 import { KITS, gaitOf, pickDeath, pickMotion, poseList } from '../src/arena/motions';
 import { createArena, stepArena, towersLeft } from '../src/arena/sim';
 import { unitById } from '../src/data/registry';
+import { pickTarget } from '../src/arena/ai';
+import { walkOf } from '../src/arena/pc';
 import { existsSync } from 'node:fs';
 
 const run = (a: ArenaState, sec: number) => { const to = a.b.time + sec; while (a.b.time < to && !a.winner) stepArena(a); };
@@ -20,6 +22,17 @@ const from = (hero: number, uid: number | null) => ({ hero, uid });
 const duo = (me: HeroKey, mates: HeroKey[] = ['velo', 'lennox']) => { const a = createArena({ hero: me, seed: 9, teams: { player: [me, ...mates], enemy: ['halvar', 'bran', 'velo'] } }); run(a, 0.2); idle(a); a.b.units = a.b.units.filter((u) => ['hero', 'tower', 'core'].includes(kindOf(a, u)!)); a.heroes.forEach((h, i) => { give(a, h, 1e4, 0); const u = bodyOf(a, h)!; u.pos = { x: MAP_W / 2 + (i < 3 ? -60 * i : 110 + 50 * (i - 3)), y: 500 + (i % 3) * 30 }; }); const u = bodyOf(a, a.heroes[0])!; return { a, h: a.heroes[0], u, foes: a.heroes.slice(3).map((h) => bodyOf(a, h)!), mate: bodyOf(a, a.heroes[1])! }; };
 
 describe('아레나', () => {
+  it('글쇠 걷기: 비스듬히도 빠르기가 같고, 마주 보는 글쇠는 서로 지운다', () => {
+    const d = walkOf(['KeyW', 'KeyD']); expect(Math.hypot(d.x, d.y)).toBeCloseTo(1); expect(d.x).toBeGreaterThan(0); expect(d.y).toBeLessThan(0);
+    expect(walkOf(['KeyA', 'KeyD'])).toEqual({ x: 0, y: 0 }); expect(walkOf(['ArrowRight', 'KeyD'])).toEqual({ x: 1, y: 0 });
+  });
+  it('사람이 고른 적은 더 가까운 적이 있어도 그 적만 친다. 공격하지 않을 때는 따르지 않는다', () => {
+    const { a, h, u, foes: [p, q] } = duo('teres');
+    p.pos = { x: u.pos.x + 60, y: u.pos.y }; q.pos = { x: u.pos.x + 170, y: u.pos.y }; p.hp = p.stats.maxHp * 0.3; run(a, 0.1);
+    h.attack = true; h.focus = null; expect(pickTarget(a, h, u, 0)?.uid).toBe(p.uid);
+    h.focus = q.uid; expect(pickTarget(a, h, u, 0)?.uid).toBe(q.uid);
+    h.attack = false; expect(pickTarget(a, h, u, 0)?.uid).toBe(p.uid);
+  });
   it('3대3으로 시작하고, 원작 시작 병력은 섞이지 않는다', () => {
     const a = createArena({ hero: 'lennox', seed: 1 });
     expect(a.heroes.map((h) => h.side)).toEqual(['player', 'player', 'player', 'enemy', 'enemy', 'enemy']);

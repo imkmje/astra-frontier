@@ -267,7 +267,7 @@ function sweep(a: ArenaState, h: HeroSt, u: UnitState): void {
 /** 손을 대신해 고를 상대: 영웅 → 약한 병사 → 건물 (사람이 공격 단추를 누를 때) */
 export function pickTarget(a: ArenaState, h: HeroSt, u: UnitState, extra: number): UnitState | null {
   const f = unitOf(a, h.focus);
-  if (f && h.ai) return f;
+  if (f && (h.ai || (h.attack && !guarded(a, f) && seen(a, h.side, f)))) return f;
   let best: UnitState | null = null, score = Infinity;
   for (const t of preyOf(a, h.side)) {
     if (guarded(a, t) || !seen(a, h.side, t)) continue;

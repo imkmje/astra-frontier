@@ -62,6 +62,7 @@ src/ui/          React 화면 (버튼·HUD). 캔버스 그리기는 engine/rende
 `arena.html` 로 따로 여는 3대3 길 하나짜리 대전. 정사와 무관하고, 본편 저장에는 전적(`records.arena`, `store/arenaRecords.ts`·`arena/record.ts`)만 더한다.
 
 - 본편의 그림 층(`Battle3D`)·소리·병력 모습만 빌려 쓴다. 본편의 `step()` 은 부르지 않는다. `createBattle()` 로 빈 상태를 만들고, 아레나 규칙이 `state.units·projectiles·effects` 를 직접 채운다.
+- `pc.ts` 키보드·마우스 조작. 규칙에는 손대지 않고 `ArenaView` 의 `stick`·`aim`·`mouse`·`walkTo`·`prey` 를 채운다. 마우스를 쓰는 동안만 화면에 `.pc` 가 붙어 글쇠가 보인다
 - `heroes.ts` 영웅 수치 · `map.ts` 전장 · `rules.ts` 피해·보상·스킬 · `ai.ts` 컴퓨터 영웅의 판단 · `sim.ts` 한 걸음 · `citadel.ts` 본진·포탑 모형(체력 단계별로 무너짐) · `view.ts` 카메라와 덧그림 · `ArenaApp.tsx` 화면.
 - `moves.ts` 0.3.0 부터 들어온 영웅의 스킬과 이어지는 궁극기(`ArenaState.runs`). 원작 궁극기 그림은 `b.ultRuns` 에 피해 0 으로 넣어 그대로 빌려 쓰고, 끝나면 여기서 뺀다. 컴퓨터가 스킬을 언제 쓰는지는 `heroes.ts` 의 `use` 가 정한다.
 - `audio.ts` 스킬·상황 소리. 규칙은 `cue()` 로 이름만 `ArenaState.cues` 에 적고 화면이 낸다. 새 스킬을 만들면 `SKILL_SOUND` 에도 한 줄 넣는다(시험이 빠진 것을 잡는다).

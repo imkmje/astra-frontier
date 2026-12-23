@@ -3,6 +3,15 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '0.11.1', date: '2026-12-23', title: '키보드와 마우스',
+    changes: [
+      { category: '신규', text: '컴퓨터에서 키보드와 마우스로 편하게 할 수 있습니다. WASD나 오른쪽 클릭으로 걷고, 왼쪽 클릭이나 스페이스로 공격합니다.' },
+      { category: '신규', text: '스킬은 Q, E, R, 궁극기는 F입니다. 누르고 있으면 닿는 범위가 보이고, 떼면 마우스가 가리킨 곳으로 나갑니다. 숫자 1~4도 그대로 됩니다.' },
+      { category: '신규', text: '적을 오른쪽 클릭하면 다가가서 그 적만 칩니다. 귀환은 B, 상점은 P, 잠시 멈춤은 Esc입니다.' },
+      { category: '변경', text: '마우스를 쓰면 단추마다 글쇠가 표시되고, 스킬에 마우스를 올리면 설명이 나옵니다. 태블릿 화면과 조작은 그대로입니다.' },
+    ],
+  },
+  {
     version: '0.11.0', date: '2026-12-22', title: '별을 벼리는 자들',
     changes: [
       { category: '신규', text: '원작 사령관 다섯이 영웅으로 더 섭니다. 모두 몸을 새로 만들었고, 병사를 부르지 않고 직접 싸웁니다. 이제 고를 수 있는 영웅은 모두 열아홉입니다.' },

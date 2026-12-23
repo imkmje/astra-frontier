@@ -7,6 +7,7 @@ import { CLASSES, CLASS_KEYS } from './classes';
 import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type ClassKey, type HeroKey } from './heroes';
 import { ARENA_MISSION, BUSHES, CAMPS, MAP_H, MAP_W } from './map';
 import { ITEMS, SLOTS, TRAIT_TEXT, itemById, nextBuy, priceOf, SELL, statText, type Item } from './items';
+import { KEY_HELP, SKILL_KEYS, usePc, usePcPlay } from './pc';
 import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
 import { BEASTS, LEVELS, atFountain, bodyOf, buy, canShop, classOn, inSky, kindOf, seen, sell, skillMul, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
 import { createArena, towersLeft } from './sim';
@@ -41,7 +42,7 @@ const Mark = ({ k, size = 20 }: { k: ClassKey; size?: number }) => <svg classNam
 /* ───────────── 영웅 고르기 ───────────── */
 
 function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setHero: (k: HeroKey) => void; level: Level; setLevel: (l: Level) => void; onStart: () => void }) {
-  const h = HEROES[hero];
+  const h = HEROES[hero], pc = usePc();
   const stage = useRef<Showcase | null>(null);
   const [logs, setLogs] = useState(readArenaLogs);
   const [cls, setCls] = useState<ClassKey | null>(null);
@@ -89,7 +90,7 @@ function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setH
           <button className="ar-start" onClick={onStart}>{josa(h.name, '으로/로')} 시작</button>
         </section>
       </div>
-      <footer>왼쪽을 끌면 걷고, 오른쪽 큰 단추로 공격합니다. 스킬은 짧게 누르면 알아서 노리고, 누른 채 끌면 직접 조준합니다. 꾹 누르고 있으면 설명이 나옵니다.</footer>
+      <footer>{pc ? 'WASD나 오른쪽 클릭으로 걷고, 왼쪽 클릭이나 스페이스로 공격합니다. 스킬은 Q, E, R, F를 눌렀다 떼면 마우스 쪽으로 나갑니다. 귀환은 B, 상점은 P입니다.' : '왼쪽을 끌면 걷고, 오른쪽 큰 단추로 공격합니다. 스킬은 짧게 누르면 알아서 노리고, 누른 채 끌면 직접 조준합니다. 꾹 누르고 있으면 설명이 나옵니다.'}</footer>
       {list && (
         <div className="ar-modal" onClick={() => setList(false)}><div className="ar-result" role="dialog" aria-label="전적" onClick={(e) => e.stopPropagation()}>
           <h2>전적</h2>
@@ -159,12 +160,13 @@ function Match({ hero, level, onAgain, onLeave }: { hero: HeroKey; level: Level;
   }, [hero, level]);
 
   const [shop, setShop] = useState(false);
-  useKeys(view, menu, () => setShop((s) => !s));
   const pause = useCallback((on: boolean) => { if (view) view.paused = on; setMenu(on); sfx.ui(on ? 'open' : 'back'); }, [view]);
-  const a = view?.a;
+  const a = view?.a, pc = usePc();
+  const flip = useCallback(() => setShop((s) => { sfx.ui(s ? 'back' : 'open'); return !s; }), []), home = useCallback(() => { if (view?.goHome()) sfx.ui('confirm'); }, [view]);
+  usePcPlay(view, { shop: flip, shopOpen: shop, pause, menu, home });
 
   return (
-    <div className="ar-match">
+    <div className={`ar-match${pc ? ' pc' : ''}`}>
       <canvas ref={cv} className="ar-top" />
       {stage === 'load' && <div className="ar-cover" style={vars({ '--hero': HEROES[hero].color })}><img src={face(hero)} alt="" /><div><h1>{HEROES[hero].name}</h1><p>{ARENA_MISSION.name} 불러오는 중</p><i /></div></div>}
       {(stage === 'nogl' || stage === 'fail') && (
@@ -180,11 +182,11 @@ function Match({ hero, level, onAgain, onLeave }: { hero: HeroKey; level: Level;
           <Allies a={a} />
           <Feed a={a} />
           <Low a={a} />
-          <Me a={a} onShop={() => { sfx.ui('open'); setShop(true); }} onHome={() => { if (view.goHome()) sfx.ui('confirm'); }} />
+          <Me a={a} onShop={flip} onHome={home} />
           <Pad view={view} />
           <Dead h={a.heroes[0]} a={a} />
           {shop && !menu && !a.winner && <Shop a={a} onClose={() => { sfx.ui('back'); setShop(false); }} />}
-          {menu && !a.winner && <Menu view={view} onResume={() => pause(false)} onAgain={onAgain} onLeave={onLeave} />}
+          {menu && !a.winner && <Menu pc={pc} view={view} onResume={() => pause(false)} onAgain={onAgain} onLeave={onLeave} />}
           {view.endedFor > 2.2 && <Result a={a} onAgain={onAgain} onLeave={onLeave} />}
         </>
       )}
@@ -192,38 +194,13 @@ function Match({ hero, level, onAgain, onLeave }: { hero: HeroKey; level: Level;
   );
 }
 
-/** 글쇠 (컴퓨터에서 해 볼 때): WASD·화살표 걷기, 스페이스 공격, 1~4 스킬, B 귀환, P 상점 */
-function useKeys(view: ArenaView | null, menu: boolean, shop: () => void): void {
-  useEffect(() => {
-    if (!view) return;
-    const down = new Set<string>();
-    const move = () => {
-      const x = +(down.has('KeyD') || down.has('ArrowRight')) - +(down.has('KeyA') || down.has('ArrowLeft'));
-      const y = +(down.has('KeyS') || down.has('ArrowDown')) - +(down.has('KeyW') || down.has('ArrowUp'));
-      const l = Math.hypot(x, y) || 1; view.stick = { x: x / l, y: y / l };
-    };
-    const on = (e: KeyboardEvent) => {
-      if (menu || e.repeat) return;
-      if (e.code === 'Space') { e.preventDefault(); view.pressAttack(true); return; }
-      if (e.code === 'KeyB') { view.goHome(); return; }
-      if (e.code === 'KeyP') { shop(); return; }
-      const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(e.code);
-      if (n >= 0) { view.quickCast(n); return; }
-      down.add(e.code); move();
-    };
-    const off = (e: KeyboardEvent) => { if (e.code === 'Space') { view.pressAttack(false); return; } if (down.delete(e.code)) move(); };
-    const blur = () => { down.clear(); view.stick = { x: 0, y: 0 }; view.pressAttack(false); };
-    window.addEventListener('keydown', on); window.addEventListener('keyup', off); window.addEventListener('blur', blur);
-    return () => { window.removeEventListener('keydown', on); window.removeEventListener('keyup', off); window.removeEventListener('blur', blur); };
-  }, [view, menu]);
-}
-
 /** 왼손 조이스틱: 왼쪽 아무 데나 누른 자리가 중심이 된다 */
 function Stick({ view }: { view: ArenaView }) {
   const [s, setS] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
   const id = useRef<number | null>(null);
   const R = 62;
-  const start = (e: PE<HTMLDivElement>) => { if (id.current !== null) return; id.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); setS({ x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); };
+  const start = (e: PE<HTMLDivElement>) => { if (id.current !== null || e.pointerType === 'mouse') return; // 마우스는 pc.ts 가 맡는다
+    id.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); setS({ x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); };
   const move = (e: PE<HTMLDivElement>) => {
     if (e.pointerId !== id.current || !s) return;
     let { x, y } = s, dx = e.clientX - x, dy = e.clientY - y; const l = Math.hypot(dx, dy);
@@ -308,8 +285,10 @@ function Pad({ view }: { view: ArenaView }) {
         return (
           <button key={s.id} className={`ar-skill s${i}${ready ? ' ready' : ''}${aiming?.slot === i ? ' hold' : ''}`} aria-label={s.name}
             onPointerDown={(e) => press(e, i, open(i) && cd <= 0.3 && !off)}
+            onPointerEnter={(e) => { if (e.pointerType === 'mouse' && !e.buttons) setTip(i); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse' && !hold.current) setTip(null); }}
             onPointerMove={drag} onPointerUp={(e) => drop(e, true)} onPointerCancel={(e) => drop(e, false)}>
             <SkillIcon id={s.icon} size={ICON} />
+            <kbd>{SKILL_KEYS[i]}</kbd>
             {open(i) && cd > 0 && <><i style={{ background: `conic-gradient(transparent ${(1 - cd / s.cd) * 360}deg, rgba(8,10,12,0.62) 0)` }} /><b>{cd > 1 ? Math.ceil(cd) : cd.toFixed(1)}</b></>}
             {!open(i) && <em>레벨 {UNLOCK[i]}</em>}
           </button>
@@ -400,8 +379,8 @@ function Me({ a, onShop, onHome }: { a: ArenaState; onShop: () => void; onHome: 
         <div className="ar-bag">{Array.from({ length: SLOTS }, (_, k) => <span key={k}>{h.items[k] && <SkillIcon id={itemById.get(h.items[k])!.icon} size={ICON} />}</span>)}</div>
       </div>
       <div className="ar-act">
-        <button className={rich && open ? 'can' : ''} onClick={onShop}>상점<small>{Math.floor(h.gold)} 골드</small></button>
-        <button disabled={!u || atFountain(a, h)} onClick={onHome}>귀환<small>{h.recallAt ? `${Math.ceil(h.recallAt - now)}초` : rich && !open ? '살 것 있음' : '5초'}</small></button>
+        <button className={rich && open ? 'can' : ''} onClick={onShop}><span>상점 <kbd>P</kbd></span><small>{Math.floor(h.gold)} 골드</small></button>
+        <button disabled={!u || atFountain(a, h)} onClick={onHome}><span>귀환 <kbd>B</kbd></span><small>{h.recallAt ? `${Math.ceil(h.recallAt - now)}초` : rich && !open ? '살 것 있음' : '5초'}</small></button>
       </div>
     </div>
   );
@@ -468,7 +447,10 @@ function Volume() {
   return <>{bar('sfx', '효과음')}{bar('music', '음악')}<button className="ar-btn" onClick={() => put({ muted: !p.muted })}>소리 {p.muted ? '켜기' : '모두 끄기'}</button></>;
 }
 
-function Menu({ view, onResume, onAgain, onLeave }: { view: ArenaView; onResume: () => void; onAgain: () => void; onLeave: () => void }) {
+/** 컴퓨터 글쇠 안내 */
+const Keys = () => <dl className="ar-keys">{KEY_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k}</dd></div>)}</dl>;
+
+function Menu({ pc, view, onResume, onAgain, onLeave }: { pc: boolean; view: ArenaView; onResume: () => void; onAgain: () => void; onLeave: () => void }) {
   const [sight, setSight] = useState<Sight>(savedSight);
   return (
     <div className="ar-modal"><div role="dialog" aria-label="잠시 멈춤">
@@ -476,6 +458,7 @@ function Menu({ view, onResume, onAgain, onLeave }: { view: ArenaView; onResume:
       <button className="ar-btn main" onClick={onResume}>계속하기</button>
       <div className="ar-sight" role="radiogroup" aria-label="시야"><span>시야</span>{(Object.keys(SIGHTS) as Sight[]).map((s) => <button key={s} role="radio" aria-checked={s === sight} className={s === sight ? 'on' : ''} onClick={() => { sfx.ui('select'); setSight(s); view.setSight(s); }}>{SIGHTS[s].name}</button>)}</div>
       <Volume />
+      {pc && <Keys />}
       <button className="ar-btn" onClick={onAgain}>처음부터 다시</button>
       <button className="ar-btn" onClick={onLeave}>영웅 고르기로 나가기</button>
     </div></div>

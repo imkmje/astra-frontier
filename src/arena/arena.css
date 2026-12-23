@@ -215,3 +215,12 @@
 .ar-vol input { width: 100%; height: 44px; margin: 0; accent-color: var(--accent); }
 .ar-sight { display: grid; align-items: center; font-size: 15px; grid-template-columns: 56px repeat(3, 1fr); gap: 6px; } .ar-match .ar-sight button { min-height: 44px; border-radius: 6px; background: var(--panel-hi); font-size: 15px; font-weight: 600; } .ar-match .ar-sight button.on { background: var(--ink); color: var(--bg); }
 @media (max-width: 1100px) and (max-height: 800px) { .ar-info > p { line-height: 1.4; } .ar-info ul { gap: 5px; } }
+
+/* 컴퓨터 조작: 글쇠 표시 (마우스·키보드를 쓸 때만) */
+.ar-match kbd { display: none; font: 600 13px/20px inherit; font-family: inherit; }
+.ar-match.pc kbd { display: inline-block; min-width: 20px; padding: 0 4px; border-radius: 3px; background: rgba(14, 16, 19, 0.88); color: #fff; text-align: center; box-shadow: 0 0 0 1px rgba(235, 229, 213, 0.45); box-sizing: border-box; }
+.ar-match.pc .ar-skill kbd { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); z-index: 1; }
+.ar-match.pc .ar-ring { display: none; }
+.ar-keys { margin: 0; display: grid; gap: 4px; font-size: 14px; text-align: left; }
+.ar-keys div { display: flex; justify-content: space-between; gap: 10px; white-space: nowrap; } .ar-keys dt { color: var(--ink-dim); } .ar-keys dd { margin: 0; font-weight: 600; text-align: right; }
+@media (max-height: 700px) { .ar-modal > div:has(.ar-keys) { max-height: calc(100vh - 24px); overflow-y: auto; box-sizing: border-box; } }
