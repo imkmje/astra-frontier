@@ -36,9 +36,9 @@ export const SCRAP = { heal: 0.02, armor: 3, sec: 8, max: 5, pick: 46, keep: 14,
 /** 고철 포격: 던지기 시작하는 때 · 떨어지기까지 · 다음 덩이까지 · 덩이 하나의 반지름 */
 export const JUNK = { late: 0.45, fly: 0.45, every: 0.16, r: 64 };
 export const SPINNING = { at: [0.42, 0.86], slow: 0.3, slowFor: 1, push: 80 };
-export const REBUILD = { late: 0.5, sec: 5, hp: 170, each: 0.15 };
+export const REBUILD = { late: 0.5, sec: 5, hp: 195, each: 0.15 };
 /** 고철 거인: 부르는 때 · 다 일어서는 데 걸리는 시간 · 서 있는 시간 · 내리찍기가 닿는 때와 자리 · 한 번의 피해 몫 */
-export const TITAN = { late: 1, rise: 0.6, sec: 12, stun: 1, hp: 1050, hpUp: 150, armor: 36, cd: 1.6, range: 52, speed: 104, body: 24, late2: 0.45, reach: 58, r: 88, atk: 0.6 };
+export const TITAN = { late: 1, rise: 0.6, sec: 12, stun: 1, hp: 1200, hpUp: 150, armor: 36, cd: 1.6, range: 52, speed: 104, body: 24, late2: 0.45, reach: 58, r: 88, atk: 0.6 };
 /** 끝난 뒤 그림이 스러지는 동안만 남겨 두는 시간 */
 export const FADE = 1.6;
 
