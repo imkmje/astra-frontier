@@ -75,6 +75,10 @@ export function puffMaterial(additive: boolean, viewH: { value: number }): THREE
       void main(){
         vec4 mv = modelViewMatrix * vec4(position,1.0);
         gl_Position = projectionMatrix * mv;
+        ${additive ? `// 5.91 큰 번쩍임은 납작한 판이라 아래쪽이 땅에 묻혀 반듯하게 잘렸다: 깊이만 카메라 쪽으로 당겨 땅 위에 놓는다
+        float lift = min(max(psize - 3.0, 0.0) * 0.5, -mv.z * 0.6);
+        vec4 nz = projectionMatrix * vec4(mv.xy, mv.z + lift, 1.0);
+        gl_Position.z = nz.z / nz.w * gl_Position.w;` : ''}
         gl_PointSize = psize * viewH * projectionMatrix[1][1] / -mv.z * 0.5;
         vC = pcolor; vR = vec2(cos(prot), sin(prot)); vE = pext;
         vL = normalize((viewMatrix * vec4(sunDir, 0.0)).xyz);

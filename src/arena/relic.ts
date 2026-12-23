@@ -18,7 +18,7 @@ export const SOUL = { r: 300, max: 10, dmg: 0.03, fly: 0.9, small: 1, hero: 3 };
 export const WAIL = { late: 0.5, every: 0.5, slow: 0.4 };
 /** 넋 부르기: 떠나는 때 · 빠르기 · 넋 사이의 간격 · 넋 하나의 반지름 */
 export const CALL = { late: 0.42, speed: 620, gap: 27, r: 20 };
-export const RAISE = { late: 0.62, cost: 3, max: 6, sec: 10, rise: 0.7, hp: 170, hpUp: 24, armor: 10, cd: 1, range: 34, speed: 146, body: 9 };
+export const RAISE = { late: 0.62, cost: 3, max: 4, sec: 10, rise: 0.7, hp: 115, hpUp: 15, armor: 10, cd: 1, range: 34, speed: 146, body: 9 };
 /** 망자의 행렬: 떠나는 때 · 나아가는 시간 · 맨 앞줄이 서는 자리 · 줄의 길이 · 다시 다치기까지 · 느려짐 */
 export const MARCHING = { late: 1, sec: 3, ahead: 40, length: 200, gap: 0.3, slow: 0.3, slowFor: 0.6, rows: 4, files: 3 };
 /** 잠식: 가득 찬 겹 · 가득 찼을 때 더 받는 피해 · 다시 맞지 않으면 사라지는 시간 */
@@ -36,9 +36,9 @@ export const SCRAP = { heal: 0.02, armor: 3, sec: 8, max: 5, pick: 46, keep: 14,
 /** 고철 포격: 던지기 시작하는 때 · 떨어지기까지 · 다음 덩이까지 · 덩이 하나의 반지름 */
 export const JUNK = { late: 0.45, fly: 0.45, every: 0.16, r: 64 };
 export const SPINNING = { at: [0.42, 0.86], slow: 0.3, slowFor: 1, push: 80 };
-export const REBUILD = { late: 0.5, sec: 5, hp: 170, each: 0.15 };
+export const REBUILD = { late: 0.5, sec: 5, hp: 195, each: 0.15 };
 /** 고철 거인: 부르는 때 · 다 일어서는 데 걸리는 시간 · 서 있는 시간 · 내리찍기가 닿는 때와 자리 · 한 번의 피해 몫 */
-export const TITAN = { late: 1, rise: 0.6, sec: 12, stun: 1, hp: 1050, hpUp: 150, armor: 36, cd: 1.6, range: 52, speed: 104, body: 24, late2: 0.45, reach: 58, r: 88, atk: 0.6 };
+export const TITAN = { late: 1, rise: 0.6, sec: 12, stun: 1, hp: 1200, hpUp: 150, armor: 36, cd: 1.6, range: 52, speed: 104, body: 24, late2: 0.45, reach: 58, r: 88, atk: 0.6 };
 /** 끝난 뒤 그림이 스러지는 동안만 남겨 두는 시간 */
 export const FADE = 1.6;
 

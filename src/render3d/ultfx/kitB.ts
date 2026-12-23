@@ -45,6 +45,29 @@ function instMat(map: THREE.Texture | null, additive: boolean, decal = false): T
   });
 }
 
+/**
+ * 5.92 빛 점 재질 손질.
+ *  · 보통 섞기(구름·안개)는 장마다 투명도(instK)를 따로 준다. 예전에는 색을 곱해 옅게 하려다 구름이 까맣게 보였다.
+ *  · 카메라를 보는 큰 판은 아래쪽이 땅에 묻혀 반듯하게 잘렸다. 깊이만 카메라 쪽으로 당겨 땅 위에 놓는다 (puffs.ts 와 같은 방법).
+ *  · 바닥에 눕힌 큰 고리도 솟은 땅에 군데군데 묻혀 끊겼다. 크기에 견주어 조금만 당긴다 (병력 발치를 덮지 않게).
+ */
+function patchSprite(mat: THREE.MeshBasicMaterial, additive: boolean, flat: boolean): void {
+  mat.onBeforeCompile = (sh) => {
+    if (!additive) {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float instK; varying float vInstK;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n vInstK = instK;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vInstK;')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.a *= vInstK;');
+    }
+    sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+        float spr = max(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
+        float lift = min(${flat ? 'clamp((spr - 6.0) * 0.1, 0.0, 3.0)' : 'max(spr - 1.5, 0.0) * 0.5'}, -mvPosition.z * 0.6);
+        vec4 nz = projectionMatrix * vec4(mvPosition.xy, mvPosition.z + lift, 1.0);
+        gl_Position.z = nz.z / nz.w * gl_Position.w;`);
+  };
+  mat.customProgramCacheKey = () => `kitB-sprite-${additive ? 'a' : 'n'}-${flat ? 'f' : 'b'}`;
+}
+
 const _m = new THREE.Matrix4();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _v = new THREE.Vector3(), _s = new THREE.Vector3(), _n = new THREE.Vector3();
 const _c = new THREE.Color();
@@ -92,14 +115,19 @@ export class Sprites {
   readonly mesh: THREE.InstancedMesh;
   private n = 0;
   private camQ = new THREE.Quaternion();
+  /** 보통 섞기일 때 장마다 투명도 (더하기 섞기는 색 밝기로 옅어지므로 없다) */
+  private alpha: THREE.InstancedBufferAttribute | null = null;
   constructor(max: number, map: THREE.Texture | null, readonly flat = false, additive = true, order = 6, decal = false) {
     const geo = new THREE.PlaneGeometry(1, 1);
     if (flat) geo.rotateX(-Math.PI / 2);
-    this.mesh = new THREE.InstancedMesh(geo, instMat(map, additive, decal), max);
+    const mat = instMat(map, additive, decal);
+    patchSprite(mat, additive, flat);
+    if (!additive) { this.alpha = new THREE.InstancedBufferAttribute(new Float32Array(max).fill(1), 1); geo.setAttribute('instK', this.alpha); }
+    this.mesh = new THREE.InstancedMesh(geo, mat, max);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3);
     this.mesh.count = 0; this.mesh.frustumCulled = false; this.mesh.renderOrder = order;
   }
-  /** 보통 섞기(어두운 구름)는 투명도를 한 장에 하나만 줄 수 있다 */
+  /** 전체 투명도 (장마다의 투명도 k 에 곱해진다) */
   set opacity(v: number) { (this.mesh.material as THREE.MeshBasicMaterial).opacity = v; }
   begin(camera: THREE.Camera): void { this.n = 0; camera.getWorldQuaternion(this.camQ); }
   /** rot: 화면(또는 바닥)에서 도는 각 */
@@ -109,12 +137,14 @@ export class Sprites {
     else { _e.set(0, 0, rot); _q.setFromEuler(_e); _q.premultiply(this.camQ); }
     _m.compose(_p.set(x, y, z), _q, _sc.set(size, this.flat ? 1 : size * stretch, this.flat ? size * stretch : 1));
     this.mesh.setMatrixAt(this.n, _m);
-    this.mesh.setColorAt(this.n, _c.copy(col).multiplyScalar(k));
+    if (this.alpha) { this.alpha.setX(this.n, Math.min(1, k)); this.mesh.setColorAt(this.n, _c.copy(col).multiplyScalar(Math.max(1, k))); }
+    else this.mesh.setColorAt(this.n, _c.copy(col).multiplyScalar(k));
     this.n++;
   }
   end(): void {
     this.mesh.count = this.n;
     this.mesh.instanceMatrix.needsUpdate = true;
+    if (this.alpha) this.alpha.needsUpdate = true;
     if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
   dispose(): void { this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); this.mesh.dispose(); }

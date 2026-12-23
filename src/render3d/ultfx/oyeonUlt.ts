@@ -318,16 +318,19 @@ export class OyeonUlt implements UltVfx {
     this.v.set(0, 0.12, 0.5).unproject(cam).sub(this.cp).normalize();
     // 땅(카메라 아래 높이 기준) 위 BELL_H 높이에서 화면 그 자리에 오는 점
     let gx = this.cp.x, gz = this.cp.z, gy = 0;
+    let wx = gx, wz = gz;
     if (this.v.y < -0.05) {
       // 먼저 화면 그 점이 닿는 땅을 찾고, 그 땅 높이 + BELL_H 를 지나는 점으로 맞춘다
       const tg = (this.cp.y - 0) / -this.v.y;
       gx = this.cp.x + this.v.x * tg; gz = this.cp.z + this.v.z * tg;
-      gy = ctx.ground(gx, gz);
+      gy = ctx.ground(gx, gz); wx = gx; wz = gz;
       const tb = (this.cp.y - (gy + BELL_H)) / -this.v.y;
       if (tb > 4) { gx = this.cp.x + this.v.x * tb; gz = this.cp.z + this.v.z * tb; gy = ctx.ground(gx, gz); }
     }
     const b = this.bells.find((x) => !x.active) ?? this.newBell();
     b.start(who, at, gx, gy + BELL_H, gz, gy);
+    // 5.92 땅 물결은 종이 '있어 보이는' 자리(화면 그 점의 땅)에서 퍼진다. 종 바로 아래 땅은 화면 아래로 벗어나 물결이 엉뚱한 데서 올라왔다
+    b.gx = wx; b.gz = wz; b.gy = ctx.ground(wx, wz);
   }
   private newBell(): Bell { const b = new Bell(); this.bells.push(b); this.group.add(b.root); return b; }
 
@@ -344,7 +347,7 @@ export class OyeonUlt implements UltVfx {
     }
     const a = this.air.find((r) => !r.live) ?? this.newRing(this.air, true);
     // 종 입 높이 (종은 BELL_H 에 입이 있다)
-    a.start(b.gx, b.gy + BELL_H - 0.5, b.gz, first ? 34 : 22, first ? 1.1 : 0.8, power);
+    a.start(b.root.position.x, b.root.position.y - 9 - 0.5, b.root.position.z, first ? 34 : 22, first ? 1.1 : 0.8, power);
     this.kick += first ? 0.5 : 0.1;
     // 땅에서 피어오르는 넋 알갱이
     const P = this.part();

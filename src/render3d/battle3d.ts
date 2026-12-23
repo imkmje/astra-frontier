@@ -17,6 +17,7 @@ import { solidOf } from '../engine/fieldWorks';
 import { FieldWorks3D, hasWorks } from './field/works';
 import { rockSkin } from './field/rocks';
 import { ScarMap, stampOf } from './scars';
+import { SkillScars } from './skillScars';
 import { buildTerrainMesh, Heightfield, loadTerrainTextures, S, type DecalUniforms } from './terrain3d';
 import { thumpOf } from './heavyHit';
 import { UnitLayer, diveOffset, unitLook } from './units3d';
@@ -147,6 +148,7 @@ export class Battle3D {
   private decalTex: THREE.CanvasTexture;
   private decalU: DecalUniforms;
   private scars: ScarMap | null = null;
+  private skillScars: SkillScars | null = null;
   private decalRect = { x: 0, y: 0, w: 1, h: 1 };
   // 포탄 선
   // 사격 줄기: 선분 하나 = 카메라를 향한 납작한 띠(사각형 하나)
@@ -253,6 +255,8 @@ export class Battle3D {
     // 5.81 전투 흔적 (절전 화질은 뺀다)
     if (quality !== 'low') {
       const sc = this.scars = new ScarMap(mission.map.width * S, mission.map.height * S);
+      // 외전 아레나 지형은 스킬이 쉴 새 없이 나와 바닥이 금세 더러워지므로 뺀다
+      if (!['grove', 'dusk', 'floe'].includes(mission.map.terrain.biome ?? '')) this.skillScars = new SkillScars(S, (s) => sc.add(s));
       Object.assign(this.decalU, { scarTex: { value: sc.target.texture }, scarRect: { value: sc.rect }, scarStep: { value: new THREE.Vector2(1 / sc.target.width, 1 / sc.target.height) } });
     }
 
@@ -1209,6 +1213,7 @@ export class Battle3D {
     if (k === this.Q.every - 1 || this.frame < 3 || overlay.aim || overlay.dragBox) this.drawDecals(state, overlay, theme, realTime);
     if (this.Q.shadow > 0 && fresh) this.renderer.shadowMap.needsUpdate = true;
     const t2 = performance.now();
+    this.skillScars?.update(state);
     this.scars?.update(this.renderer, dt);
     this.pipe.render(realTime % 10);
     const t3 = performance.now();
@@ -1383,7 +1388,10 @@ export class Battle3D {
         case 'flash':
           this.tmpA.set(X, Y + 1.5, Z);
           this.fx.flash(this.tmpA, 40 + q.size * 0.6, Math.min(0.3, life), c.getHex());
-          this.fx.glow.add({ x: X, y: Y + 0.5, z: Z, life: Math.min(0.25, life), s0: Math.max(2, q.size * S * 2.5), s1: Math.max(3, q.size * S * 3.5), r: c.r, g: c.g, b: c.b, a: 1.3 });
+          { // 5.91 아주 큰 번쩍임(궁극기)은 크기를 묶고 옅게: 화면을 하얗게 덮어 병력이 안 보이던 것
+            const w = Math.min(44, q.size * S * 3.5);
+            this.fx.glow.add({ x: X, y: Y + 0.5, z: Z, life: Math.min(0.25, life), s0: Math.max(2, w * 0.7), s1: Math.max(3, w), r: c.r, g: c.g, b: c.b, a: 1.3 / Math.max(1, w / 18) });
+          }
           break;
       }
     }

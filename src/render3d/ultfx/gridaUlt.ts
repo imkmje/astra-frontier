@@ -23,6 +23,9 @@ const SNOW_HOT = new THREE.Color(1.6, 1.7, 1.8);
 const ICE = new THREE.Color(0xbfe8ff);
 const ICE_HOT = new THREE.Color(0.9, 1.5, 2.2);
 const FROST = new THREE.Color(0x9fd8ff);
+/** 눈 벽 아래쪽 그늘 */
+const SHADE = new THREE.Color(0x7f9cbf);
+const wallCol = new THREE.Color();
 const MAX_BALLS = 48;
 const SHOW = 0.9;
 /** 그림 공 반지름 / 엔진 반지름 */
@@ -170,23 +173,29 @@ export function makeGridaUlt(): UltVfx {
         if (fade <= 0) continue;
         const half = (w.width / 2) * S;
         const cx = (w.from.x + Math.cos(w.dir) * front) * S, cz = (w.from.y + Math.sin(w.dir) * front) * S;
-        const steps = ctx.heavy ? 16 : 10;
+        const steps = ctx.heavy ? 22 : 13;
         for (let i = 0; i <= steps; i++) {
           const off = (i / steps - 0.5) * 2 * half;
           const x = cx + nx * off, z = cz + nz * off, g = ctx.ground(x, z);
           const wob = Math.sin(t * 3 + i * 1.7);
-          // 벽 몸통 (여러 겹 눈 구름)
-          for (let h = 0; h < 3; h++) {
-            clouds.add(x - dx * h * 1.5, g + 1.5 + h * 2.2 + wob * 0.3, z - dz * h * 1.5, 6 + h * 1.5 + hash(i, h) * 2, SNOW, 0.9 * fade, t * 0.3 + i + h);
+          // 벽 몸통: 아래는 그늘진 푸른 눈, 위로 갈수록 밝다. 덩이마다 크기·자리를 흩어 고른 띠로 보이지 않게 한다
+          for (let h = 3; h >= 0; h--) {
+            const j1 = hash(i, h + 11) - 0.5, j2 = hash(h + 5, i) - 0.5;
+            const size = 4.2 + h * 0.9 + hash(i, h) * 3.2;
+            wallCol.copy(SHADE).lerp(SNOW, Math.min(1, 0.12 + h * 0.27 + hash(h, i + 3) * 0.2));
+            clouds.add(x - dx * (h * 1.1 + j2 * 2) + nx * j1 * 3, g + 0.9 + h * 1.35 + j2 + wob * 0.25, z - dz * (h * 1.1 + j2 * 2) + nz * j1 * 3,
+              size, wallCol, 0.8 * fade, t * 0.25 * (j1 > 0 ? 1 : -1) + i + h);
           }
-          // 앞쪽 눈가루 구름
-          clouds.add(x + dx * 3, g + 1 + hash(i, 9) * 1.5, z + dz * 3, 4 + wob, ICE, 0.6 * fade, -t * 0.5 + i);
+          // 앞쪽 눈가루: 옅고 크게 퍼진다
+          const j3 = hash(i, 21);
+          clouds.add(x + dx * (2 + j3 * 3), g + 0.8 + j3, z + dz * (2 + j3 * 3), 4.5 + j3 * 3 + wob * 0.4, SNOW, 0.28 * fade, -t * 0.4 + i);
           // 지나간 자리 서리 (뒤로 길게)
-          for (let j = 1; j <= 6; j++) {
-            const back = (front / 6) * j * S;
+          // 간격을 고정해야 멀리 가도 줄무늬로 갈라지지 않는다. 옆으로는 한 칸 걸러 놓고 크게 겹친다
+          if (i % 2 === 0) for (let j = 1; j <= 28; j++) {
+            const back = j * 4.2 + hash(i, j) * 1.6;
             if (back > front * S) break;
             const fxx = x - dx * back, fzz = z - dz * back;
-            frost.add(fxx, ctx.ground(fxx, fzz) + 0.07, fzz, 7, FROST, 0.4 * fade, i + j);
+            frost.add(fxx, ctx.ground(fxx, fzz) + 0.07, fzz, 8.5 + hash(j, i) * 3, FROST, 0.2 * fade * (1 - j / 36), i + j);
           }
           if (hash(Math.floor(t * 40), i) < (ctx.heavy ? 0.5 : 0.25)) {
             sparks.emit(x + dx * 2, g + 2 + hash(t, i) * 5, z + dz * 2, dx * (6 + hash(i, t) * 6), 2 + hash(t * 2, i) * 4, dz * (6 + hash(i, t) * 6), 0.9, 0.6, SNOW, 1, 4, 0.6, 0.3);
