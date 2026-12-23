@@ -658,7 +658,7 @@ export class SkillVfx {
     if (e.ult && (e.effect.kind === 'zone' || e.effect.kind === 'damageArea') && ULT_OWN_D.has(e.sourceSkillId ?? '')) return null;
     switch (e.effect.kind) {
       // 4.75.1 사령관 개념에 맞춘 계열 연출이 있으면 그것을, 없으면 공용 연출
-      case 'damageArea': return (e.ult ? null : lookStrike(e, ground, lookOf(e.sourceSkillId))) ?? strikeShow(e, ground);
+      case 'damageArea': return (e.ult || e.plain ? null : lookStrike(e, ground, lookOf(e.sourceSkillId))) ?? strikeShow(e, ground, e.plain);
       case 'beam': return e.effect.wave ? waveShow(e, ground) : e.fromUid !== undefined ? chestBeamShow(e, ground) : lookBeam(e, ground, lookOf(e.sourceSkillId)) ?? beamShow(e, ground);
       case 'zone': return e.effect.spin ? spinShow(e, ground) : e.effect.ignite ? oilShow(e, ground) : e.effect.burn ? firePoolShow(e, ground)
         : (e.ult ? null : lookZone(e, ground, lookOf(e.sourceSkillId))) ?? zoneShow(e, ground);
