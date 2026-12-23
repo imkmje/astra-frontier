@@ -13,6 +13,7 @@ import { ITEMS, SLOTS, TRAIT_TEXT, itemById, priceOf, SELL, statText, type Item 
 import { KEY_HELP, SKILL_KEYS, mouseAim, setMouseAim, usePc, usePcPlay } from './pc';
 import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
 import { FEAR, GRIEF, skillNow } from './dread';
+import { BURN, CHILL, LEVELER } from './elements';
 import { cdOf, killsOf, deathReport, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, buy, buyNext, canShop, classOn, inSky, kindOf, planOf, seen, sell, skillMul, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
 import { sieged } from './phase';
 import { RULES, RULE_KEYS, type RuleKey } from './modes';
@@ -61,6 +62,11 @@ const WORDS: Array<[string, string]> = [
   ['묶임', '잠깐 움직이지도, 공격하지도, 스킬을 쓰지도 못합니다.'],
   ['공포', '소리에서 달아납니다. 뜻대로 움직이지도, 공격하지도, 스킬을 쓰지도 못합니다.'],
   ['겁먹음', `공포에서 막 벗어났습니다. ${FEAR.cow}초 동안 오연에게 ${pct(GRIEF)} 더 다칩니다.`],
+  ['냉기 1~4', `한 겹마다 ${pct(CHILL.slow)} 느려집니다. ${CHILL.max}겹이 되면 ${CHILL.freeze}초 동안 얼어붙습니다. ${CHILL.keep}초 동안 새로 쌓이지 않으면 사라집니다.`],
+  ['얼어붙음', `얼음에 갇혀 움직이지도, 공격하지도, 스킬을 쓰지도 못합니다. 녹은 뒤 ${CHILL.rest}초 동안은 냉기가 쌓여도 다시 얼지 않습니다.`],
+  [`화상 1~${BURN.max}`, `한 겹마다 1초에 이그나 공격력의 ${pct(BURN.atk)}만큼 탑니다. ${BURN.keep}초 동안 새로 쌓이지 않으면 꺼집니다.`],
+  ['약점', `공평한 판에 맞았습니다. ${LEVELER.sec}초 동안 받는 피해가 ${pct(LEVELER.taken)} 늘어납니다.`],
+  ['접시', '아우레아의 왼쪽 접시와 오른쪽 접시에 쌓인 무게입니다. 100이면 가득 찼습니다.'],
   ['느려짐', '걷는 속도가 줄었습니다.'],
   ['귀환 중', `${RECALL}초 동안 가만히 서 있으면 본진으로 돌아갑니다. 움직이거나 공격하거나 맞으면 끊깁니다.`],
   ['숨음', '수풀 속에 있어 적에게 보이지 않습니다. 적이 같은 수풀에 들어오거나 바짝 다가오면 들키고, 공격하거나 스킬을 쓰면 잠깐 드러납니다.'],
