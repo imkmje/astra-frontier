@@ -6,8 +6,8 @@
 import { sfx, type Custom, type Listener } from '../audio/sfx';
 import type { Vec2 } from '../engine/types';
 
-export type CueId = 'gold' | 'kill' | 'first' | 'allyKill' | 'allyDown' | 'myDeath' | 'respawn' | 'recall' | 'recallDone' | 'aimed' | 'lowHp' | 'giant' | 'giantWin' | 'giantLose' | 'uppercut' | 'artHit' | 'artGraze' | 'artHurt' | 'artReady' | 'siege' | 'levelUp' | 'towerShot' | 'coreShot' | 'coreFall';
-export interface Cue { id: CueId | `s:${string}`; pos?: Vec2; /** 내 영웅의 소리: 더 또렷하게 */ mine?: boolean }
+export type CueId = 'gold' | 'kill' | 'first' | 'allyKill' | 'allyDown' | 'myDeath' | 'respawn' | 'recall' | 'recallDone' | 'aimed' | 'lowHp' | 'giant' | 'giantWin' | 'giantLose' | 'uppercut' | 'artHit' | 'artGraze' | 'artHurt' | 'artReady' | 'siege' | 'levelUp' | 'towerShot' | 'coreShot' | 'coreFall' | 'cutIn' | 'cutMate' | 'cutFoe';
+export interface Cue { id: CueId | `s:${string}`; pos?: Vec2; /** 내 영웅의 소리: 더 또렷하게 */ mine?: boolean; /** 이만큼(초) 늦게 낸다 */ wait?: number }
 export function cue(a: { cues: Cue[] }, id: Cue['id'], pos?: Vec2, mine?: boolean): void { if (a.cues.length < 32) a.cues.push({ id, pos: pos && { ...pos }, mine }); }
 
 interface Def { play: Custom; /** 잔향 0~1 */ send: number; /** 이 초 안에는 다시 내지 않는다 */ gap: number }
@@ -137,6 +137,10 @@ export const CUE_SOUND: Record<CueId, Def> = {
   artReady: S((k, t, v) => { k.tone('sine', 1175, 1175, t, 0.06, 0.05 * v); k.tone('sine', 1760, 1760, t + 0.05, 0.14, 0.05 * v); }, 0.15, 0.1),
   siege: S((k, t, v) => { for (const d of [0, 0.22]) { k.tone('triangle', 622, 466, t + d, 0.18, 0.12 * v); k.tone('sine', 156, 117, t + d, 0.2, 0.2 * v); } }, 0.4, 14),
   levelUp: S((k, t, v) => { k.arp('triangle', [440, 554, 659, 880], t, 0.06, 0.45, 0.12 * v); k.tone('sine', 220, 440, t, 0.5, 0.16 * v, undefined, 0.1); }, 0.5, 0.5),
+  /* 궁극기 컷신: 띠가 휙 들어오는 소리와 낮은 울림. 궁극기 소리와 겹치므로 작게 */
+  cutIn: S((k, t, v) => { k.hiss('bandpass', 500, 4200, t, 0.2, 0.1 * v, 1.2); k.hiss('highpass', 5200, 2600, t + 0.12, 0.16, 0.04 * v); k.tone('sine', 74, 46, t + 0.08, 0.7, 0.26 * v); k.tone('triangle', 148, 147, t + 0.1, 0.45, 0.04 * v); }, 0.35, 0.3),
+  cutMate: S((k, t, v) => { k.hiss('bandpass', 700, 3200, t, 0.16, 0.05 * v, 1.4); k.tone('sine', 196, 294, t + 0.04, 0.22, 0.05 * v); }, 0.2, 0.3),
+  cutFoe: S((k, t, v) => { k.hiss('bandpass', 900, 2600, t, 0.16, 0.06 * v, 1.4); k.tone('sine', 233, 220, t + 0.04, 0.3, 0.07 * v); k.tone('sine', 82, 62, t + 0.04, 0.4, 0.14 * v); }, 0.2, 0.3),
   uppercut: S((k, t, v, f) => { f('layBlunt', t, 0.7 * v, 0.8); k.tone('sine', 120, 260, t, 0.16, 0.25 * v); }, 0.2, 0.2),
 };
 
@@ -158,6 +162,7 @@ export function playCues(list: Cue[], at: Listener, now: number): void {
       pan = Math.max(-1, Math.min(1, dx / R)) * 0.7; far = Math.min(1, l / (R * 2));
     }
     last.set(key, now);
-    sfx.custom(d.play, vol, pan, far, d.send, !!c.mine || !skill);
+    const wait = c.wait;
+    sfx.custom(wait ? (k, t, v, f) => d.play(k, t + wait, v, f) : d.play, vol, pan, far, d.send, !!c.mine || !skill);
   }
 }

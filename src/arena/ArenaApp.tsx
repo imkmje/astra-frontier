@@ -16,6 +16,8 @@ import { arenaTally } from '../store/arenaRecords';
 import { Showcase } from './hero/showcase';
 import { DrillPanel, Sure } from './DrillPanel';
 import { Finale } from './Finale';
+import { UltCut } from './UltCut';
+import { setUltCut, ultCut } from './ultcut';
 import { logOf, readArenaLogs, recordArena, syncArena } from './record';
 
 const face = (k: string) => `./portraits/${k}.webp`;
@@ -32,6 +34,10 @@ const ownOf = (h: ArenaHero): { name: string; text: string; named: boolean } => 
 const aimNote = (on: boolean): string => on
   ? '스킬 글쇠를 짧게 톡 누르면 알아서 적 영웅부터 노리고, 누른 채 마우스로 겨눈 뒤 떼면 그 자리로 나갑니다.'
   : '스킬 글쇠를 누르면 알아서 적 영웅부터 노립니다. 설정에서 「마우스로 겨누기」를 켜면 누른 채 마우스로 겨눌 수 있습니다.';
+function CutSwitch() {
+  const [on, set] = useState(ultCut);
+  return <button role="switch" aria-checked={on} className="ar-switch" onClick={() => { sfx.ui('select'); setUltCut(!on); set(!on); }}><span><b>궁극기 컷신</b><small>{on ? '궁극기를 쓰면 초상과 이름이 화면을 가로지르고, 전장이 잠깐 느려집니다.' : '컷신과 느린 화면 없이 위쪽 알림으로만 보여 줍니다.'}</small></span><i /></button>;
+}
 function AimSwitch({ on, set }: { on: boolean; set: (v: boolean) => void }) {
   return <button role="switch" aria-checked={on} className="ar-switch" onClick={() => { sfx.ui('select'); setMouseAim(!on); set(!on); }}><span><b>스킬을 마우스로 겨누기</b><small>{on ? '짧게 톡 누르면 알아서 노리고, 누른 채 마우스로 겨눈 뒤 떼면 그 자리로 나갑니다.' : 'Q, W, E, R을 누르면 언제나 알아서 적 영웅부터 노립니다.'}</small></span><i /></button>;
 }
@@ -157,6 +163,7 @@ function Pick({ hero, setHero, level, setLevel, onStart }: { hero: HeroKey; setH
       {snd && (
         <div className="ar-modal" onClick={() => setSnd(false)}><div role="dialog" aria-label="설정" onClick={(e) => e.stopPropagation()}>
           <h2>설정</h2><Volume />
+          <CutSwitch />
           {pc && <AimSwitch on={aim} set={setAim} />}
           <div className="ar-row"><button className="ar-btn main" onClick={() => setSnd(false)}>닫기</button></div>
         </div></div>
@@ -232,6 +239,7 @@ function Match({ hero, level, practice, onAgain, onLeave }: { hero: HeroKey; lev
       )}
       {view && a && stage === 'play' && (
         <>
+          <UltCut view={view} />
           <Stick view={view} />
           <TopBar a={a} onMenu={() => pause(true)} />
           <Mini a={a} view={view} />
@@ -539,10 +547,10 @@ function Shop({ a, onClose }: { a: ArenaState; onClose: () => void }) {
   );
 }
 
-/** 화면 위쪽에 크게 띄우는 알림: 눈앞의 궁극기와 처치. 한 번에 둘까지 */
+/** 화면 위쪽에 크게 띄우는 알림: 눈앞의 궁극기와 처치. 한 번에 둘까지. 궁극기 컷신을 켜 두면 궁극기는 컷신이 대신 알린다 */
 function Calls({ a }: { a: ArenaState }) {
   const F = ({ h }: { h: HeroSt }) => <img className={h.side === 'player' ? 'us' : 'them'} src={face(h.def.key)} alt={h.def.name} />;
-  return <div className="ar-calls" aria-live="polite">{a.calls.slice(-2).map((c) => { const h = a.heroes[c.hero], o = c.other === undefined ? null : a.heroes[c.other]; return (
+  return <div className="ar-calls" aria-live="polite">{(ultCut() ? a.calls.filter((c) => c.kind !== 'ult') : a.calls).slice(-2).map((c) => { const h = a.heroes[c.hero], o = c.other === undefined ? null : a.heroes[c.other]; return (
     <div key={c.key} className={`${c.kind} ${h.side === 'player' ? 'us' : 'them'}`} style={vars({ '--hero': h.def.color })}><F h={h} /><p><small>{c.kind === 'ult' ? `${h.def.name} 궁극기` : `${h.def.name} → ${o!.def.name}`}</small><b>{c.text}</b></p>{o && <F h={o} />}</div>); })}</div>;
 }
 
@@ -585,6 +593,7 @@ function Menu({ pc, view, onResume, onAgain, onLeave }: { pc: boolean; view: Are
           <div>
             <div className="ar-sight" role="radiogroup" aria-label="시야"><span>시야</span>{(Object.keys(SIGHTS) as Sight[]).map((s) => <button key={s} role="radio" aria-checked={s === sight} className={s === sight ? 'on' : ''} onClick={() => { sfx.ui('select'); setSight(s); view.setSight(s); }}>{SIGHTS[s].name}</button>)}</div>
             <Volume />
+            <CutSwitch />
           </div>
           <div>
             {pc ? <><Keys /><AimSwitch on={aim} set={setAim} /></> : <Touches />}

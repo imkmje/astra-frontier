@@ -1,0 +1,37 @@
+/**
+ * 궁극기 컷신. 내 궁극기는 화면을 비스듬히 가로지르는 큰 띠(초상·궁극기 이름·영웅 빛깔의 속도선)로,
+ * 우리 편과 눈에 보이는 적의 궁극기는 한쪽을 스치는 작은 띠로 보인다. 무엇을 띄울지는 ultcut.ts 가 고른다.
+ */
+import { useEffect, type CSSProperties } from 'react';
+import type { Cut } from './ultcut';
+import type { ArenaView } from './view';
+import './ultcut.css';
+
+/** 가로로 넓은 초상(public/portraits/wide)이 있는 영웅. 없으면 세로 초상을 쓴다 */
+const WIDE = new Set(['lennox', 'charon', 'halvar', 'ion', 'exmachina', 'cecilia', 'tonica', 'valkyrie07', 'fornax', 'grida', 'canon']);
+const face = (k: string) => `./portraits/${k}.webp`, wide = (k: string) => `./portraits/wide/${k}.webp`;
+const vars = (v: Record<string, string | number>) => v as CSSProperties;
+const TAG = { mine: '궁극기', us: '우리 편 궁극기', them: '적 궁극기' } as const;
+
+export function UltCut({ view }: { view: ArenaView }) {
+  const a = view.a, { mine, side } = view.cuts, me = a.heroes[0];
+  // 띠가 뜨는 순간 그림이 늦지 않게 미리 받아 둔다
+  useEffect(() => { if (WIDE.has(me.def.key)) new Image().src = wide(me.def.key); }, [me]);
+  if (a.winner || (!mine && !side.length)) return null;
+  const small = (c: Cut) => { const h = a.heroes[c.hero]; return (
+    <div key={c.key} className={`ulc-side ${c.kind}${a.drill && c.kind === 'us' ? ' drill' : ''}`} style={vars({ '--hero': h.def.color, '--row': c.row })}>
+      <span className="ulc-pic"><img src={face(h.def.key)} alt="" draggable={false} /></span>
+      <p><small>{h.def.name} · {h.me ? '내 궁극기' : TAG[c.kind]}</small><b>{c.text}</b></p>
+    </div>); };
+  const big = (c: Cut) => { const h = a.heroes[c.hero], w = WIDE.has(h.def.key); return (
+    <div key={c.key} className={`ulc-mine${w ? ' wide' : ''}`}>
+      <i className="ulc-dim" /><i className="ulc-flash" />
+      <div className="ulc-band">
+        <i className="ulc-bg" /><i className="ulc-lines" />
+        <div className="ulc-face"><img src={w ? wide(h.def.key) : face(h.def.key)} alt="" draggable={false} /></div>
+        <i className="ulc-edge top" /><i className="ulc-edge bot" />
+        <p className="ulc-text"><small>{h.def.name}<em>{TAG.mine}</em></small><b>{c.text}</b><u /></p>
+      </div>
+    </div>); };
+  return <div className="ulc" role="status" style={vars({ '--hero': (mine ? a.heroes[mine.hero] : me).def.color })}>{mine && big(mine)}{side.map(small)}</div>;
+}

@@ -1,6 +1,7 @@
 /** 외전 「포르타 아스트라: 아레나」 규칙 시험 */
 import { CUE_SOUND, SKILL_SOUND } from '../src/arena/audio';
 import { BLASTS, FIN, Finale, RINGS, paceOf, ringOf, shakeOf, shardAt } from '../src/arena/finale';
+import { CUT, CUT_LAG, UltCuts, pullOf, slowOf } from '../src/arena/ultcut';
 import { describe, expect, it } from 'vitest';
 import { CLASSES, CLASS_KEYS, CLASS_RULE } from '../src/arena/classes';
 import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type HeroKey } from '../src/arena/heroes';
@@ -469,6 +470,32 @@ describe('아레나', () => {
   it('병과: 모든 영웅에게 있고, 무작위 편은 되도록 병과가 겹치지 않는다', () => {
     for (const k of HERO_KEYS) expect(CLASSES[HEROES[k].cls], k).toBeTruthy(); for (const c of CLASS_KEYS) expect(HERO_KEYS.some((k) => HEROES[k].cls === c), c).toBe(true);
     for (let i = 0; i < 30; i++) { const a = createArena({ hero: HERO_KEYS[i % HERO_KEYS.length], seed: i }); for (const s of ['player', 'enemy']) expect(new Set(a.heroes.filter((h) => h.side === s).map((h) => h.def.cls)).size).toBe(3); }
+  });
+  it('궁극기 컷신: 궁극기를 쓰면 사건이 남고, 안 보이는 적의 것은 걸러지며, 쌓이지 않는다', () => {
+    const { a, h, u, foes } = duo('zarkan'), cuts = new UltCuts(), ult = (i: number) => { const x = a.heroes[i]; x.cds[3] = 0; return cast(a, x, 3, i < 3 ? foes[0].pos : u.pos); };
+    look(a); expect(cuts.take(a, 0, true)).toBe(false); expect(cuts.pace(0)).toBe(1);
+    // 내 궁극기: 큰 컷신이 뜨고 화면이 느려진다
+    expect(ult(0)).toBe(true); expect(a.calls.filter((c) => c.kind === 'ult').map((c) => c.text)).toEqual([h.def.skills[3].name]);
+    expect(cuts.take(a, 10, true)).toBe(true); expect(cuts.mine).toMatchObject({ hero: 0, kind: 'mine', text: h.def.skills[3].name, at: 10 }); expect(cuts.slowAt).toBe(10);
+    expect(cuts.pace(10.3)).toBeCloseTo(CUT.slow); expect(cuts.pace(10 + CUT.mine)).toBe(1); expect(cuts.take(a, 10.1, true)).toBe(false); // 같은 사건을 두 번 띄우지 않는다
+    // 간격 안에 또 쓰면 큰 컷신도 느린 화면도 다시 시작하지 않고 작은 띠로 지나간다
+    run(a, 0.2); expect(ult(0)).toBe(true); cuts.take(a, 11.5, true); expect(cuts.mine).toBe(null); expect(cuts.slowAt).toBe(10); expect(cuts.side.map((c) => [c.kind, c.row])).toEqual([['us', 0]]);
+    // 우리 편과 눈에 보이는 적은 작은 띠, 안개 속의 적은 알리지 않는다
+    look(a); expect(seen(a, 'player', foes[0])).toBe(true); expect(ult(1)).toBe(true); expect(ult(3)).toBe(true); cuts.take(a, 11.6, true);
+    expect(cuts.side.map((c) => [c.kind, c.row, c.hero])).toEqual([['us', 0, 0], ['us', 1, 1], ['them', 0, 3]]);
+    foes[1].pos = { x: u.pos.x + 900, y: 180 }; look(a); expect(seen(a, 'player', foes[1])).toBe(false); expect(ult(4)).toBe(true); expect(a.calls.some((c) => c.hero === 4)).toBe(false);
+    cuts.take(a, 11.7, true); expect(cuts.side.some((c) => c.hero === 4)).toBe(false); expect(a.feed.some((f) => f.text.includes(a.heroes[4].def.skills[3].name))).toBe(true);
+    // 아무리 연달아 써도 줄은 편마다 둘, 판에 남는 알림은 넷까지고 시간이 지나면 비워진다
+    for (let n = 0; n < 12; n++) { ult(n % 3); ult(3); cuts.take(a, 11.8 + n * 0.01, true); expect(cuts.side.length).toBeLessThanOrEqual(4); expect(new Set(cuts.side.map((c) => c.kind + c.row)).size).toBe(cuts.side.length); }
+    for (let n = 0; n < 12; n++) ult(n % 3); expect(a.calls.length).toBeLessThanOrEqual(4);
+    expect(cuts.take(a, 11.9 + CUT.side + 0.01, true)).toBe(true); expect(cuts.side.every((c) => c.at > 11.9)).toBe(true); run(a, 3); expect(a.calls.filter((c) => c.kind === 'ult').length).toBe(0); cuts.take(a, 20, true); expect(cuts.side.length).toBe(0); expect(cuts.mine).toBe(null);
+    // 꺼 두면 띠도 느린 화면도 없고, 판이 끝난 뒤에도 내지 않는다
+    ult(0); expect(cuts.take(a, 30, false)).toBe(false); expect(cuts.mine).toBe(null); expect(cuts.pace(30.2)).toBe(1);
+    run(a, 0.1); ult(0); cuts.take(a, 40, true); expect(cuts.mine?.at).toBe(40); a.winner = 'player'; expect(cuts.take(a, 40.1, true)).toBe(true); expect(cuts.mine).toBe(null); ult(1); cuts.take(a, 40.2, true); expect(cuts.side.length).toBe(0);
+    // 빠르기·당김·소리
+    for (let t = -0.5; t < 3; t += 0.013) { expect(slowOf(t)).toBeGreaterThanOrEqual(CUT.slow - 1e-9); expect(slowOf(t)).toBeLessThanOrEqual(1); expect(pullOf(t)).toBeGreaterThanOrEqual(0); expect(pullOf(t)).toBeLessThanOrEqual(1); }
+    expect(slowOf(-1)).toBe(1); expect(pullOf(0)).toBe(0); expect(pullOf(5)).toBe(0); expect(CUT_LAG).toBeGreaterThan(0.3); expect(CUT_LAG).toBeLessThan(CUT.mine);
+    for (const k of ['cutIn', 'cutMate', 'cutFoe'] as const) expect(CUE_SOUND[k]).toBeTruthy();
   });
   it('끝나는 연출: 판을 망가뜨리지 않고 숫자가 깨지지 않는다', () => {
     expect(paceOf(-1)).toBe(1); expect(paceOf(0)).toBe(0); expect(paceOf(FIN.stop + 0.01)).toBeGreaterThan(0); expect(paceOf(9)).toBeCloseTo(0.5); expect(shakeOf(-1)).toBe(0); expect(CUE_SOUND.coreFall).toBeTruthy();

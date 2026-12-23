@@ -11,6 +11,7 @@ import { Props } from './props';
 import { Scenery } from './scenery';
 import { HomeFx } from './hero/home';
 import { Finale, paceOf, shakeOf } from './finale';
+import { CUT, CUT_LAG, UltCuts } from './ultcut';
 import { FogOfWar } from './fog';
 import { Grass } from './grass';
 import { ARENA_MISSION, BASE_BREAKS, BUSHES, CAMPS, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
@@ -61,6 +62,8 @@ export class ArenaView {
   private raf = 0; private last = 0; private acc = 0; private real = 0; private fails = 0; private shook = 0;
   private top: CanvasRenderingContext2D;
   private subs = new Set<() => void>();
+  /** 궁극기 컷신 (ultcut.ts) */
+  readonly cuts = new UltCuts();
   /** 본진과 포탑 모형. uid 로 찾고, 무너진 뒤에도 잔해로 남는다 */
   private works: Array<{ uid: number; model: Citadel; max: number; cd?: number }> = [];
   private grass: Grass[] = [];
@@ -150,7 +153,7 @@ export class ArenaView {
     // 끝난 뒤에는 무너진 핵을 비춘다
     if (this.a.winner) to = this.a.cores[this.a.winner === 'player' ? 'enemy' : 'player'].pos;
     this.span += (SIGHTS[this.sight].w - this.span) * k;
-    const zoom = Math.max(this.vp.width / this.span, this.vp.height / (this.span * 0.81)) / this.mag;
+    const zoom = Math.max(this.vp.width / this.span, this.vp.height / (this.span * 0.81)) / this.mag * (1 + CUT.zoom * this.cuts.pull(this.real));
     this.cam = clampCamera({ x: this.cam.x + (to.x + (me && !this.glance && !this.a.winner ? 50 : 0) - this.cam.x) * k, y: this.cam.y + (to.y - this.cam.y) * k, zoom }, MAP_W, MAP_H, this.vp, this.b3d?.maxZoom ?? 2.4, this.mag);
   }
 
@@ -265,10 +268,16 @@ export class ArenaView {
     this.real += dt;
     if (!this.paused) {
       if (!me.ai) { const s = this.steer(); me.move = s.move; me.attack = s.attack; } this.track();
-      this.acc += dt * (a.winner ? paceOf(this.endedFor) : 1); // 본진이 무너지면 잠깐 멈췄다가 느리게
+      this.acc += dt * (a.winner ? paceOf(this.endedFor) : this.cuts.pace(this.real)); // 본진이 무너지면 잠깐 멈췄다가 느리게, 내 궁극기 컷신 동안에도 느리게
       let n = 0;
       while (this.acc >= STEP && n < 4) { this.keep(); stepArena(a); this.acc -= STEP; n++; }
       if (n === 4) this.acc = 0;
+      // 궁극기 컷신: 새 띠는 곧바로 화면에 알리고, 큰 컷신이면 내 궁극기 소리를 느려진 만큼 늦춘다
+      if (this.cuts.take(a, this.real)) {
+        if (this.cuts.slowAt === this.real) { for (const c of a.cues) if (c.mine && c.id === `s:${me.def.skills[3].id}`) c.wait = CUT_LAG; cue(a, 'cutIn', undefined, true); }
+        else { const c = this.cuts.side[this.cuts.side.length - 1]; if (c?.at === this.real) cue(a, c.kind === 'them' ? 'cutFoe' : 'cutMate', undefined, true); }
+        for (const f of this.subs) f();
+      }
       if (a.winner && this.endAt < 0) {
         this.endAt = this.real; sfx.stopMusic(); sfx.jingle(a.winner === 'player'); cue(a, 'coreFall', undefined, true);
         if (this.b3d) this.fin = new Finale(this.b3d, a.winner === 'player', a.cores[a.winner === 'player' ? 'enemy' : 'player'].pos, loadGfx() === 'saver', () => a.heroes.filter((h) => h.side === 'player').map((h) => bodyOf(a, h)?.pos).filter((p): p is Vec2 => !!p));

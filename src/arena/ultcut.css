@@ -1,0 +1,85 @@
+/* 궁극기 컷신. 큰 띠(내 궁극기)는 화면을 비스듬히 가로지르고, 작은 띠(우리 편·적)는 한쪽을 스친다. 누르는 것을 막지 않는다 */
+.ulc { position: absolute; inset: 0; overflow: hidden; pointer-events: none; --hero: #ffd36b; }
+.ulc i { position: absolute; display: block; font-style: normal; }
+.ulc p { margin: 0; }
+
+/* 전장이 잠깐 어두워지고, 들어오는 순간 번쩍인다 */
+.ulc-dim { inset: 0; background: radial-gradient(ellipse 85% 75% at 50% 44%, rgba(6, 7, 10, 0.3), rgba(6, 7, 10, 0.7)); animation: ulc-dim 0.9s ease-out both; }
+.ulc-flash { inset: 0; background: linear-gradient(to bottom, transparent 20%, var(--hero) 44%, transparent 68%); mix-blend-mode: screen; opacity: 0; animation: ulc-flash 0.3s ease-out both; }
+
+/* 큰 띠 */
+.ulc-band { --h: clamp(176px, 27vh, 264px); position: absolute; left: -8%; right: -8%; top: 43%; height: var(--h); margin-top: calc(var(--h) / -2); transform: rotate(-5deg); animation: ulc-band 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+.ulc-bg { inset: 0; background: linear-gradient(to right, rgba(8, 9, 12, 0.97) 8%, rgba(8, 9, 12, 0.93) 50%, rgba(8, 9, 12, 0.8) 72%, rgba(8, 9, 12, 0.95)); box-shadow: 0 0 44px rgba(0, 0, 0, 0.6); }
+.ulc-bg::before { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, transparent 12%, var(--hero) 74%, transparent 98%); opacity: 0.3; }
+.ulc-bg::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 34% 130% at 72% 50%, var(--hero), transparent 70%); opacity: 0.42; mix-blend-mode: screen; }
+/* 속도선: 굵기와 빠르기가 다른 네 줄기가 왼쪽으로 흐른다 */
+.ulc-lines { inset: 0; mix-blend-mode: screen; opacity: 0.7; animation: ulc-lines 0.42s linear infinite;
+  background:
+    linear-gradient(to right, transparent, var(--hero) 45%, #fff 50%, var(--hero) 55%, transparent) 0 14% / 360px 2px repeat-x,
+    linear-gradient(to right, transparent 30%, var(--hero) 50%, transparent 70%) 0 31% / 540px 1px repeat-x,
+    linear-gradient(to right, transparent, var(--hero) 45%, #fff 50%, var(--hero) 55%, transparent) 0 69% / 300px 3px repeat-x,
+    linear-gradient(to right, transparent 30%, var(--hero) 50%, transparent 70%) 0 88% / 480px 1px repeat-x; }
+/* 위아래 빛줄기 */
+.ulc-edge { left: 0; right: 0; height: 3px; background: linear-gradient(to right, transparent, var(--hero) 18%, #fff 62%, var(--hero) 84%, transparent); box-shadow: 0 0 18px 2px var(--hero); }
+.ulc-edge.top { top: 0; } .ulc-edge.bot { bottom: 0; }
+.ulc-edge::after { content: ''; position: absolute; top: -1px; height: 5px; width: 22%; left: 0; background: linear-gradient(to right, transparent, #fff, transparent); animation: ulc-run 0.55s 0.05s ease-out both; }
+.ulc-edge.bot::after { animation-direction: reverse; }
+
+/* 초상: 비스듬히 잘린 창. 띠가 기운 만큼 그림은 되돌려 세운다 */
+.ulc-face { position: absolute; top: 0; bottom: 0; right: 15%; width: calc(var(--h) * 1.16); transform: skewX(-14deg); overflow: hidden; border-left: 3px solid var(--hero); border-right: 3px solid var(--hero); box-shadow: 0 0 26px rgba(0, 0, 0, 0.7); background: #0b0c0f; animation: ulc-face 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+.ulc-mine.wide .ulc-face { width: calc(var(--h) * 1.6); }
+.ulc-face img { position: absolute; left: -16%; top: -8%; width: 132%; height: 116%; object-fit: cover; object-position: 50% 8%; transform: skewX(14deg) rotate(5deg); animation: ulc-drift 0.9s linear both; }
+.ulc-mine.wide .ulc-face img { top: -14%; height: 128%; object-position: 78% 30%; }
+.ulc-face::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to right, rgba(8, 9, 12, 0.5), transparent 30%), linear-gradient(to top, var(--hero), transparent 45%); opacity: 0.55; mix-blend-mode: soft-light; }
+
+/* 글자 */
+.ulc-text { position: absolute; left: 14%; right: calc(15% + var(--h) * 1.16 + 28px); top: 50%; transform: translateY(-50%) skewX(-8deg); display: grid; justify-items: start; gap: 4px; animation: ulc-text 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+.ulc-mine.wide .ulc-text { right: calc(15% + var(--h) * 1.6 + 28px); }
+.ulc-text small { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; letter-spacing: 0.24em; color: #f4efe2; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9); white-space: nowrap; }
+.ulc-text small::before { content: ''; width: 34px; height: 3px; background: var(--hero); box-shadow: 0 0 10px var(--hero); }
+.ulc-text small em { font-style: normal; font-size: 13px; letter-spacing: 0.1em; padding: 1px 8px; border-radius: 3px; background: var(--hero); color: #0b0c0f; text-shadow: none; }
+.ulc-text b { font-size: 48px; line-height: 1.16; font-weight: 900; letter-spacing: 0.04em; color: #fff; white-space: nowrap; text-shadow: 0 0 26px var(--hero), 0 0 8px var(--hero), 0 3px 0 rgba(0, 0, 0, 0.6); }
+.ulc-text u { display: block; width: 100%; height: 4px; margin-top: 2px; background: linear-gradient(to right, var(--hero), #fff 40%, var(--hero) 70%, transparent); transform-origin: 0 50%; animation: ulc-rule 0.9s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+
+/* 작은 띠: 우리 편은 왼쪽(연습 판에서는 연습 도구 옆), 적은 오른쪽 위 */
+.ulc-side { position: absolute; top: calc(86px + var(--mini-h) + env(safe-area-inset-top) + var(--row) * 72px); left: 0; display: flex; align-items: center; gap: 14px; height: 62px; min-width: 232px; padding: 0 44px 0 calc(8px + env(safe-area-inset-left)); box-sizing: border-box; --side: #58b7ff;
+  background: linear-gradient(to right, rgba(10, 11, 14, 0.94) 55%, rgba(10, 11, 14, 0.82)); clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); animation: ulc-side 1s cubic-bezier(0.2, 0.9, 0.2, 1) both; }
+.ulc-side.drill { left: calc(12px + var(--mini-w) + env(safe-area-inset-left)); padding-left: 14px; }
+.ulc-side.them { --side: #ff4d3a; top: calc(74px + env(safe-area-inset-top) + var(--row) * 72px); left: auto; right: 0; flex-direction: row-reverse; text-align: right; padding: 0 calc(8px + env(safe-area-inset-right)) 0 44px; clip-path: polygon(22px 0, 100% 0, 100% 100%, 0 100%); animation-name: ulc-side-r;
+  background: linear-gradient(to left, rgba(34, 8, 8, 0.95) 55%, rgba(24, 8, 8, 0.84)); }
+.ulc-side::before { content: ''; position: absolute; inset: 0; border-top: 2px solid var(--side); border-bottom: 2px solid var(--side); }
+.ulc-side::after { content: ''; position: absolute; top: 0; bottom: 0; right: 7px; width: 4px; background: var(--side); transform: skewX(-19.5deg); box-shadow: 0 0 12px var(--side); }
+.ulc-side.them::after { right: auto; left: 7px; animation: ulc-warn 0.25s ease-in-out 4 alternate; }
+.ulc-side.them::before { box-shadow: inset 0 0 22px rgba(255, 60, 40, 0.45); }
+.ulc-pic { position: relative; flex: none; width: 64px; height: 50px; overflow: hidden; transform: skewX(-12deg); box-shadow: 0 0 0 2px var(--side); background: #0b0c0f; }
+.ulc-pic img { position: absolute; left: -12%; top: 0; width: 124%; height: 100%; object-fit: cover; object-position: 50% 14%; transform: skewX(12deg); }
+.ulc-side p { position: relative; display: grid; gap: 1px; white-space: nowrap; }
+.ulc-side small { font-size: 13px; font-weight: 600; color: var(--side); letter-spacing: 0.04em; }
+.ulc-side b { font-size: 20px; font-weight: 800; line-height: 1.25; color: #fff; text-shadow: 0 0 12px var(--hero), 0 1px 2px rgba(0, 0, 0, 0.9); }
+
+@keyframes ulc-dim { 0% { opacity: 0; } 10% { opacity: 1; } 70% { opacity: 1; animation-timing-function: ease-in-out; } 100% { opacity: 0; } }
+@keyframes ulc-flash { 0% { opacity: 0.75; } 100% { opacity: 0; } }
+@keyframes ulc-band {
+  0% { clip-path: inset(48% 100% 48% 0); transform: rotate(-5deg) translateX(-4%); }
+  11% { clip-path: inset(30% 0 30% 0); }
+  20% { clip-path: inset(0 0 0 0); transform: rotate(-5deg) translateX(0); }
+  80% { clip-path: inset(0 0 0 0); transform: rotate(-5deg) translateX(0.8%); opacity: 1; animation-timing-function: ease-in; }
+  100% { clip-path: inset(50% 0 50% 0); transform: rotate(-5deg) translateX(3%); opacity: 0; }
+}
+@keyframes ulc-lines { to { background-position: -360px 14%, -540px 31%, -300px 69%, -480px 88%; } }
+@keyframes ulc-run { 0% { left: -22%; opacity: 1; } 100% { left: 100%; opacity: 0; } }
+@keyframes ulc-face { 0% { transform: skewX(-14deg) translateX(90px); opacity: 0; } 22% { transform: skewX(-14deg) translateX(0); opacity: 1; } 100% { transform: skewX(-14deg) translateX(-10px); opacity: 1; } }
+@keyframes ulc-drift { 0% { transform: skewX(14deg) rotate(5deg) scale(1.08); } 100% { transform: skewX(14deg) rotate(5deg) scale(1); } }
+@keyframes ulc-text { 0% { transform: translateY(-50%) skewX(-8deg) translateX(-70px); opacity: 0; } 9% { opacity: 0; } 26% { transform: translateY(-50%) skewX(-8deg) translateX(0); opacity: 1; } 100% { transform: translateY(-50%) skewX(-8deg) translateX(12px); opacity: 1; } }
+@keyframes ulc-rule { 0%, 18% { transform: scaleX(0); } 44% { transform: scaleX(1); } 100% { transform: scaleX(1); } }
+@keyframes ulc-side { 0% { transform: translateX(-104%); } 14% { transform: translateX(0); } 80% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(-30%); opacity: 0; } }
+@keyframes ulc-side-r { 0% { transform: translateX(104%); } 14% { transform: translateX(0); } 80% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(30%); opacity: 0; } }
+@keyframes ulc-warn { from { opacity: 1; } to { opacity: 0.35; } }
+@keyframes ulc-fade { 0% { opacity: 0; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 움직임을 줄이는 설정: 밀려들지 않고 제자리에서 떴다 사라진다 */
+@media (prefers-reduced-motion: reduce) {
+  .ulc-band, .ulc-side, .ulc-side.them { animation-name: ulc-fade; animation-timing-function: linear; }
+  .ulc-face, .ulc-face img, .ulc-text, .ulc-text u, .ulc-lines, .ulc-flash, .ulc-edge::after, .ulc-side.them::after { animation: none; }
+  .ulc-flash, .ulc-edge::after { opacity: 0; }
+}
