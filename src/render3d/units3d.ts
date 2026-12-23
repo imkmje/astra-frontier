@@ -51,7 +51,7 @@ import { SIGNATURES, SOLDIER_SIGS } from './signatures';
 import { buildOriginModel } from './originModels';
 import type { KitId } from './originKits';
 import { kitFor } from './originKits';
-import { bake, type BakedModel, type BakedPart } from './bake';
+import { bake, type BakedModel, type BakedPart, skipTrailShadow } from './bake';
 import { buildMechPose, hasMech, SHOOT_POSE, type MechId } from './mechKit';
 import { LAND_AT } from '../data/attackMotion';
 import { HITCH_HOLD, hitchClock, JOLT_DUR, joltPush } from './heavyHit';
@@ -788,6 +788,7 @@ class Pool {
     m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3).fill(1), 3);
     m.instanceColor.setUsage(THREE.DynamicDrawUsage);
     m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; m.count = 0;
+    skipTrailShadow(m, p.mats);
     // InstancedMesh 는 영향값 칸을 스스로 만들지 않는다 (three 가 읽다가 멈춘다). 실제 섞기는 aMorphI·aMorphW 로 한다
     if (morph) { m.customDepthMaterial = morphDepthMat(); m.morphTargetInfluences = new Array(morph.morphAttributes.position?.length ?? 0).fill(0); }
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

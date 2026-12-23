@@ -5,40 +5,44 @@
  *  · 에코 「망자 부르기」  : 쓰러진 적의 넋이 불꽃 모양으로 떠서 흔들린다 (mechanic.remnants)
  *  · 마그나·브란          : 쇳덩이가 진짜 고철 조각으로 놓인다 (mechanic.scrap)
  *  · 세라프 「급유선」     : 급유선에서 곁의 비행 병력으로 빛줄기가 이어진다 (mechanic.tanker)
+ *  · 브란 「고철 집게」 뒤 : 보호막이 남은 동안 거신 둘레를 쇳장이 돈다 (buffs scrapPlate)
  *  · 레녹스 「과부하」     : 폭주 중에는 몸을 감는 기울어진 고리와 불티, 과열 중에는 김 (mechanic.overdrive)
  *  · 크쉬르 「매복」       : 땅속에 숨은 병력 자리에 붉은 눈빛 한 쌍 (unit.ambush)
  *  · 실라 「번개 그물」    : 실을 따라 빛 구슬이 흐르고 병력 위에 빛 매듭 (state.nerve)
  * 쓰는 순간에만 나오는 것
  *  · 오르 「되감기」 거꾸로 도는 시계 · 카론 「영혼 수확」 넋이 카론에게 · 마그나 「거대 자석」 자기력선
  *  · 아우레아 「천칭」 기울어지는 저울 · 할바르·이온 「돌진」 칼자국 · 미로 「틈 덫」 빨려 드는 소용돌이
+ *  · 그리트 「재조립」 쇳조각이 감아 오르며 다시 선다 · 토니카 「악장 바꾸기」 병력마다 울림 고리와 음
  *  · 브란 「고철 집게」 고철이 거신에게 · 자르칸 「던지기」 꼬리와 착지 고리
  *
  * 묶음 넷(빛 띠·빛 점·바닥 고리·고철)만 쓰므로 몇 개가 겹쳐도 그리는 횟수는 넷을 넘지 않는다.
  */
 import * as THREE from 'three';
 import type { BattleState, MechanicOwner, UnitState } from '../../engine/types';
-import { mechanicOf, mstate, MAGNET_COLOR, REWIND_COLOR } from '../../engine/mechanics';
+import { mechanicOf, mstate, MAGNET_COLOR, REWIND_COLOR, SCRAP_COLOR } from '../../engine/mechanics';
 import { RIFT_COLOR } from '../../engine/rift';
 import { BRAWL_COLOR } from '../../engine/brawl';
+import { movementOf } from '../../engine/tempo';
 import { K, clamp01, easeOut } from '../skillVfx';
 import { OWNERS, thinRing } from './fKit';
 import { Beams, Sprites, bandTex, disposeTex, hash, smooth, softDot } from './kitB';
 import type { UltVfx, VfxCtx } from './types';
 
 type P3 = { x: number; y: number; z: number };
-type Kind = 'rewind' | 'harvest' | 'magnet' | 'scales' | 'dash' | 'rift' | 'grab' | 'land';
+type Kind = 'rewind' | 'harvest' | 'magnet' | 'scales' | 'dash' | 'rift' | 'grab' | 'land' | 'raise' | 'tune';
 interface Burst { kind: Kind; at: number; dur: number; x: number; z: number; R: number; from?: P3[]; uid?: number; col?: THREE.Color; left?: boolean; right?: boolean; x2?: number; z2?: number }
 
 const C = (v: THREE.ColorRepresentation) => new THREE.Color(v);
 const SOUL = C(0xb9a6ff), PALE = C(0xf0eaff), GOLD = C(0xffd98a), HOT = C(0xff8a3c), FUEL = C(0x8fd8ff), SUIT = C(0x5fe8ff), STEAM = C(0xaab4bc);
 const EYE = C(0xff3a2a), PEARL = C(0xfff2cf), NRED = C(0xff4a3a), SBLUE = C(0x4a8cff), TIME = C(REWIND_COLOR), IRON = C(MAGNET_COLOR), RIFT = C(RIFT_COLOR), FURY = C(BRAWL_COLOR), WHITE = C(0xffffff);
-const METAL_MAX = 200, SOUL_MAX = 40, BURST_MAX = 14;
+const RUST = C(SCRAP_COLOR), NOTE = C(0xf0a830), CALM = C(0x18a89a), BOLT = C(0x0f8fc4), HEAT = C(0xe8641c);
+const METAL_MAX = 260, SOUL_MAX = 40, BURST_MAX = 14;
 /** 이 장치를 가진 쪽이 있을 때만 일한다 */
-const MINE = new Set(['raiseDead', 'magnet', 'scrapGrab', 'tanker', 'overdrive', 'ambushMark', 'lightningNet', 'rewind', 'soulHarvest', 'scales', 'phaseDash', 'riftTrap', 'brawl']);
+const MINE = new Set(['raiseDead', 'magnet', 'scrapGrab', 'tanker', 'overdrive', 'ambushMark', 'lightningNet', 'rewind', 'soulHarvest', 'scales', 'phaseDash', 'riftTrap', 'brawl', 'reassemble', 'tempo']);
 const dummy = new THREE.Object3D(), tint = new THREE.Color();
 
 /** 한 쪽의 지난번 모습 (무엇이 바뀌었는지 견준다) */
-interface Prev { charge: number; pos: Map<number, P3>; scrap: Array<{ pos: { x: number; y: number }; n: number }>; leftAt: number; rightAt: number; leapAt: number; grabAt: number; traps: Map<number, number>; throws: Map<number, number>; time: number }
+interface Prev { charge: number; pos: Map<number, P3>; scrap: Array<{ pos: { x: number; y: number }; n: number }>; wrecks: Array<{ pos: { x: number; y: number } }>; move: string; leftAt: number; rightAt: number; leapAt: number; grabAt: number; traps: Map<number, number>; throws: Map<number, number>; time: number }
 
 export class DeviceVfx implements UltVfx {
   readonly group = new THREE.Group();
@@ -47,6 +51,9 @@ export class DeviceVfx implements UltVfx {
   private beams = new Beams(520, this.tex.band);
   private dots = new Sprites(420, this.tex.dot);
   private rings = new Sprites(48, this.tex.ring, true);
+  /** 눈밭처럼 밝은 땅에서도 보이게 색을 덮는 고리·빛 (더하기 섞기는 흰 바닥에서 묻힌다) */
+  private solidRings = new Sprites(110, this.tex.ring, true, false);
+  private solidDots = new Sprites(80, this.tex.dot, false, false);
   private metal: THREE.InstancedMesh;
   private nMetal = 0;
   private bursts: Burst[] = [];
@@ -57,7 +64,7 @@ export class DeviceVfx implements UltVfx {
     this.metal = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.45, 0.7), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0.45 }), METAL_MAX);
     this.metal.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(METAL_MAX * 3), 3);
     this.metal.count = 0; this.metal.frustumCulled = false; this.metal.castShadow = true;
-    this.group.add(this.metal, this.rings.mesh, this.beams.mesh, this.dots.mesh);
+    this.group.add(this.metal, this.solidRings.mesh, this.solidDots.mesh, this.rings.mesh, this.beams.mesh, this.dots.mesh);
     this.group.visible = false;
   }
 
@@ -69,14 +76,14 @@ export class DeviceVfx implements UltVfx {
     }
     if (!any && !this.bursts.length) { this.group.visible = false; return; }
     this.g = ctx.ground; this.nMetal = 0;
-    this.beams.begin(ctx.camera); this.dots.begin(ctx.camera); this.rings.begin(ctx.camera);
+    this.beams.begin(ctx.camera); this.dots.begin(ctx.camera); this.rings.begin(ctx.camera); this.solidRings.begin(ctx.camera); this.solidDots.begin(ctx.camera);
     for (const who of OWNERS) this.owner(s, ctx, who, t);
     this.bursts = this.bursts.filter((b) => b.at - t < 1 && t - b.at < b.dur); // 착지처럼 조금 뒤에 시작하는 것은 기다린다
     for (const b of this.bursts) if (t >= b.at) this.burst(s, ctx, b, clamp01((t - b.at) / b.dur), t);
-    this.beams.end(); this.dots.end(); this.rings.end();
+    this.beams.end(); this.dots.end(); this.rings.end(); this.solidRings.end(); this.solidDots.end();
     this.metal.count = this.nMetal;
     this.metal.instanceMatrix.needsUpdate = true; this.metal.instanceColor!.needsUpdate = true;
-    this.group.visible = this.nMetal > 0 || this.beams.mesh.count > 0 || this.dots.mesh.count > 0 || this.rings.mesh.count > 0;
+    this.group.visible = this.nMetal > 0 || this.beams.mesh.count > 0 || this.dots.mesh.count > 0 || this.rings.mesh.count > 0 || this.solidRings.mesh.count > 0 || this.solidDots.mesh.count > 0;
   }
 
   /* ───── 한 쪽: 늘 보이는 것 + 방금 쓴 것 알아채기 ───── */
@@ -103,6 +110,25 @@ export class DeviceVfx implements UltVfx {
         if (!fresh && at > p.grabAt && hero) {
           const gone = p.scrap.filter((q) => !(ms.scrap ?? []).includes(q as never)).slice(0, 14).map((q) => this.at(q.pos.x, q.pos.y, 0.4));
           if (gone.length) this.push({ kind: 'grab', at: t, dur: 0.75, x: hero.pos.x * K, z: hero.pos.y * K, R: 1, from: gone, uid: hero.uid });
+        }
+        if (hero) this.plates(ctx, hero, t);
+        break;
+      }
+      case 'reassemble':
+        if (fired) {
+          // 새로 선 병력: 지난번에 없던 내 병력 가운데 사라진 잔해 자리에 있는 것
+          const from: P3[] = [];
+          for (const w of p.wrecks) if (!(ms.wrecks ?? []).includes(w as never) && from.length < 12) from.push(this.at(w.pos.x, w.pos.y, 0));
+          const c = this.ringAt(s, SCRAP_COLOR);
+          if (from.length && c) this.push({ kind: 'raise', at: t, dur: 1.5, x: c.x, z: c.z, R: m.radius * K, from });
+        }
+        break;
+      case 'tempo': {
+        const mv = movementOf(s, who);
+        if (!fresh && p.move && p.move !== mv) {
+          const from: P3[] = [];
+          for (const u of s.units) if (u.controller === who && u.hp > 0 && from.length < 12) from.push(this.at(u.pos.x, u.pos.y, 0));
+          if (from.length) this.push({ kind: 'tune', at: t, dur: 2.2, x: from[0].x, z: from[0].z, R: 6, from, col: mv === 'allegro' ? NOTE : CALM, left: mv === 'allegro' });
         }
         break;
       }
@@ -157,7 +183,7 @@ export class DeviceVfx implements UltVfx {
         break;
     }
     this.prev[who] = {
-      charge: ms.charge, pos: now, scrap: ms.scrap ?? [], leftAt: ms.scales?.leftAt ?? 0, rightAt: ms.scales?.rightAt ?? 0, leapAt: hero?.leapAt ?? -1,
+      charge: ms.charge, pos: now, scrap: ms.scrap ?? [], wrecks: ms.wrecks ?? [], move: m.type === 'tempo' ? movementOf(s, who) : '', leftAt: ms.scales?.leftAt ?? 0, rightAt: ms.scales?.rightAt ?? 0, leapAt: hero?.leapAt ?? -1,
       grabAt: ms.grabLast?.at ?? -1, traps: new Map((ms.traps ?? []).map((q) => [q.uid, q.n])), throws: new Map((ms.throws ?? []).filter((q) => q.at > 0).map((q) => [q.uid, q.at])), time: t,
     };
   }
@@ -224,17 +250,33 @@ export class DeviceVfx implements UltVfx {
     for (let i = 1; i <= 5; i++) { const w = f(i / 5); this.beams.add(q.x, q.y, q.z, w.x, w.y, w.z, 0.22, col, 0.5 * k); q = w; }
     for (let i = 0; i < 2; i++) { const w = f((t * 0.9 + i / 2 + hash(seed)) % 1); this.dots.add(w.x, w.y, w.z, 0.7, WHITE, 0.85 * k); }
   }
+  /** 고철 집게로 덧댄 쇳장: 보호막이 남은 동안 거신 둘레를 돈다 (남은 만큼 줄어든다) */
+  private plates(ctx: VfxCtx, h: UnitState, t: number): void {
+    const b = h.buffs.find((o) => o.key === 'scrapPlate'); if (!b || b.until <= t || (h.shield ?? 0) <= 0) return;
+    const full = Math.max(1, Number(b.modifiers?.[0]?.value ?? 1)), n = Math.max(3, Math.round(12 * clamp01((h.shield ?? 0) / full)));
+    const H = ctx.topOf(h), r = h.radius * K * 1.25 + 1.1, k = clamp01((b.until - t) / 0.8), y0 = this.g(h.pos.x * K, h.pos.y * K);
+    for (let i = 0; i < n; i++) {
+      const a = t * 0.9 + (i / n) * Math.PI * 2, y = y0 + H * (0.28 + 0.34 * ((i * 0.618) % 1)) + Math.sin(t * 2 + i) * 0.15;
+      this.bit(h.pos.x * K + Math.cos(a) * r, y, h.pos.y * K + Math.sin(a) * r, (1.15 + hash(i) * 0.5) * k, -a, i);
+    }
+    if (h.buffs.some((o) => o.key === 'scrapPower' && o.until > t)) this.solidRings.add(h.pos.x * K, y0 + 0.2, h.pos.y * K, r * 2.5, HEAT, 0.8 * k); // 공격력이 오른 동안
+  }
   private overdrive(ctx: VfxCtx, h: UnitState, od: { until: number; heatUntil: number } | undefined, t: number): void {
     if (!od) return;
     const H = ctx.topOf(h), q = this.at(h.pos.x, h.pos.y, 0), r = h.radius * K * 1.3 + 0.8, mid = Math.max(r, H - r * 1.5); // 떠 있어서 키가 아니라 몸집에 맞춘다
     if (t < od.until) {
       const k = clamp01((od.until - t) / 0.5);
+      // 몸 뒤에 번지는 열과 발밑의 두근거리는 고리: 폭주 중임이 멀리서도 보인다
+      const beat = 0.5 + 0.5 * Math.sin(t * 9), left = clamp01((od.until - t) / 12);
+      this.solidDots.add(q.x, q.y + mid, q.z, r * 4.4, HEAT, (0.38 + 0.14 * beat) * k);
+      this.solidRings.add(q.x, q.y + 0.2, q.z, r * (3.2 + 0.35 * beat), HEAT, 0.95 * k);
+      this.solidRings.add(q.x, q.y + 0.22, q.z, r * (1.2 + 1.8 * left), BOLT, 0.9 * k); // 남은 시간만큼 넓다
       for (let j = 0; j < 2; j++) { // 서로 반대로 도는 기울어진 고리 둘
         const tilt = j ? 0.5 : -0.5, spin = t * (j ? 3.4 : -2.6); let w: P3 | null = null;
         for (let i = 0; i <= 16; i++) {
           const a = spin + (i / 16) * Math.PI * 1.5, c = Math.cos(a) * r, d = Math.sin(a) * r;
           const v = { x: q.x + c, y: q.y + mid + d * tilt, z: q.z + d };
-          if (w) this.beams.add(w.x, w.y, w.z, v.x, v.y, v.z, 0.26, j ? HOT : SUIT, (0.25 + 0.75 * (i / 16)) * 0.9 * k);
+          if (w) this.beams.add(w.x, w.y, w.z, v.x, v.y, v.z, 0.4, j ? HOT : SUIT, (0.25 + 0.75 * (i / 16)) * 1.5 * k);
           w = v;
         }
       }
@@ -346,6 +388,27 @@ export class DeviceVfx implements UltVfx {
         (b.from ?? []).forEach((p, i) => { const v = smooth(clamp01((k - i * 0.015) / 0.8)); if (v >= 1) return; for (let j = 0; j < 2; j++) this.bit(p.x + (to.x - p.x) * v + j * 0.5, p.y + (to.y - p.y) * v + Math.sin(v * Math.PI) * 2.5, p.z + (to.z - p.z) * v, 0.8, t * 9 + i + j, i + j); });
         if (k > 0.6) { this.dots.add(to.x, to.y, to.z, 5, HOT, out * 1.6); this.rings.add(to.x, to.y, to.z, 9 * (k - 0.5), HOT, out * 2); }
         break;
+      case 'raise': { // 쇳조각이 감아 오르며 병력이 다시 선다
+        const v = easeOut(clamp01(k * 1.6));
+        this.solidRings.add(x, y + 0.25, z, R * 2 * easeOut(clamp01(k * 2)), RUST, out);
+        for (const [n, p] of (b.from ?? []).entries()) {
+          this.solidRings.add(p.x, p.y + 0.2, p.z, 2.4 + 3.4 * v, HEAT, out);
+          this.beams.add(p.x, p.y, p.z, p.x, p.y + 5.5 * v, p.z, 1.7 * out, HOT, 1.3 * out);
+          for (let i = 0; i < 9; i++) {
+            const c = i / 9, a = c * 6.28 + k * 9 + n, rr = 2.3 * (1 - k * 0.75), h = clamp01(k * 1.7 - c * 0.35);
+            if (h > 0 && k < 0.85) this.bit(p.x + Math.cos(a) * rr, p.y + 0.3 + h * 3.6, p.z + Math.sin(a) * rr, 0.75 * (1 - k * 0.6), a * 2, i);
+          }
+        }
+        break;
+      }
+      case 'tune': { // 악장: 병력마다 울림 고리. 알레그로는 빠르게 넷, 아다지오는 느리게 둘
+        const col = b.col ?? CALM, waves = b.left ? 4 : 2;
+        for (const p of b.from ?? []) {
+          for (let i = 0; i < waves; i++) { const v = clamp01(k * (b.left ? 2.2 : 1.45) - i * (b.left ? 0.3 : 0.4)); if (v <= 0 || v >= 1) continue; this.solidRings.add(p.x, p.y + 0.22, p.z, 2.5 + R * 1.4 * easeOut(v), col, Math.min(1, 1.7 * (1 - v))); this.solidRings.add(p.x, p.y + 0.24, p.z, (2.5 + R * 1.4 * easeOut(v)) * 0.94, col, Math.min(1, 1.7 * (1 - v))); }
+          for (let i = 0; i < 4; i++) { const v = clamp01(k * 1.35 - i * 0.12), a = i * 2.1 + p.x; if (v > 0 && v < 1) this.solidDots.add(p.x + Math.cos(a) * 1.1 + Math.sin(v * 7 + i) * 0.35, p.y + 1 + v * (b.left ? 5 : 3), p.z + Math.sin(a) * 1.1, 1.7, col, 1.4 * Math.sin(v * Math.PI)); }
+        }
+        break;
+      }
       case 'land': // 메다꽂힌 자리
         this.rings.add(x, y + 0.3, z, R * 2 * easeOut(k), FURY, out);
         for (let i = 0; i < 7; i++) { const a = i * 0.9, r = R * easeOut(k); this.beams.add(x + Math.cos(a) * r * 0.3, y + 0.35, z + Math.sin(a) * r * 0.3, x + Math.cos(a) * r, y + 0.35, z + Math.sin(a) * r, 0.4 * out, FURY, out); }
@@ -355,7 +418,7 @@ export class DeviceVfx implements UltVfx {
   }
 
   dispose(): void {
-    this.beams.dispose(); this.dots.dispose(); this.rings.dispose();
+    this.beams.dispose(); this.dots.dispose(); this.rings.dispose(); this.solidRings.dispose(); this.solidDots.dispose();
     this.metal.geometry.dispose(); (this.metal.material as THREE.Material).dispose(); this.metal.dispose();
     disposeTex(this.tex.band, this.tex.dot, this.tex.ring);
   }
