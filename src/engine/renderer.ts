@@ -697,7 +697,7 @@ function drawGroundEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): 
       // 4.75.1: 보라 한 색 대신 그 스킬의 색 (사령관마다 다르게)
       const sc = e.sourceSkillId && !e.ult ? skillById.get(e.sourceSkillId)?.fx?.color : undefined;
       const zc = uc ?? sc ?? (e.side === 'player' ? '#8fe3ff' : col);
-      ctx.fillStyle = zc; ctx.globalAlpha = 0.12 * a;
+      ctx.fillStyle = zc; ctx.globalAlpha = 0.12 * a * Math.min(1, 200 / fx.radius); // 5.95 넓은 지대는 옅게
       ctx.beginPath(); ctx.arc(x, y, fx.radius, 0, TAU); ctx.fill();
       ctx.globalAlpha = 0.7 * a; ctx.strokeStyle = zc; ctx.lineWidth = px(2);
       dashedCircle(ctx, x, y, fx.radius, 14, -F.t * 25);

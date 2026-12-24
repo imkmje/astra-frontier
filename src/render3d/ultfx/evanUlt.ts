@@ -12,13 +12,14 @@ import * as THREE from 'three';
 import type { BattleState } from '../../engine/types';
 import type { UltVfx, VfxCtx } from './types';
 import { S } from '../terrain3d';
+import { snowTex } from '../puffs';
 import { GroundDecal, Sprites, canvasTex, softDot, smooth, hash, lookPoint, disposeTex } from './kitB';
 
-const MURK = new THREE.Color(0x58602a);
+const MURK = new THREE.Color(0x868650);
 const SICK = new THREE.Color(0x9fd34a);
 const AMBER = new THREE.Color(0xffb347);
 const SAP = new THREE.Color(0xffd27a);
-const CLOUD_MAX = 64;
+const CLOUD_MAX = 48;
 const MOTE_MAX = 180;
 const BLISTER_MAX = 90;
 const BURST_MAX = 60;
@@ -31,16 +32,8 @@ const CLOSE = 1.8;
 export function makeEvanUlt(): UltVfx {
   const group = new THREE.Group();
   group.visible = false;
-  const cloudTex = canvasTex(256, (g, c) => {
-    // 뭉게구름 한 덩이: 겹친 둥근 빛 여러 개 (가장자리 흐릿)
-    for (let i = 0; i < 26; i++) {
-      const a = hash(i, 1) * Math.PI * 2, r = c * 0.42 * Math.sqrt(hash(i, 2));
-      const x = c + Math.cos(a) * r, y = c + Math.sin(a) * r * 0.8, R = c * (0.22 + hash(i, 3) * 0.3);
-      const gr = g.createRadialGradient(x, y, 0, x, y, R);
-      gr.addColorStop(0, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = gr; g.fillRect(0, 0, c * 2, c * 2);
-    }
-  });
+  // 5.95 볕과 그늘이 있는 뭉게구름 덩이 (예전에는 초점 나간 동그라미로 보였다)
+  const cloudTex = snowTex(1, [0.34, 0.36, 0.3], [1, 1, 0.9]);
   const dot = softDot();
   const blisterTex = canvasTex(128, (g, c) => {
     // 물집 덩이: 크고 작은 방울 몇 개 + 둘레 빛
@@ -127,21 +120,21 @@ export function makeEvanUlt(): UltVfx {
 
       // 구름: 네모 안에 흩어 두고 바람 따라 흘려 이어 붙인다. 여는 동안은 벽 바깥 구름은 아직 안 보인다
       clouds.begin(ctx.camera); inner.begin(ctx.camera);
-      const nc = lite ? 40 : CLOUD_MAX;
+      const nc = lite ? 32 : CLOUD_MAX;
       const wallR = age < 2.4 ? 5 + 75 * (1 - (1 - age / 2.4) ** 2) : 1e9;
-      clouds.opacity = 0.45 * fade;
+      clouds.opacity = 0.27 * fade;
       for (let i = 0; i < nc; i++) {
         const x = wrap(hash(i, 1) * BX + t * WIND_X * (0.8 + 0.4 * hash(i, 5)), fx, BX);
         const z = wrap(hash(i, 2) * BZ + t * WIND_Z, fz, BZ);
         if (Math.hypot(x - ox, z - oz) > wallR) continue;
         const size = (16 + hash(i, 3) * 18) * (0.6 + 0.4 * open) * (1 + close * 0.6);
         const y = ctx.ground(x, z) + 2.5 + hash(i, 4) * 3.5 + close * 3;
-        const rot = hash(i, 6) * 6.28 + t * 0.12 * (i % 2 ? 1 : -1);
+        const rot = (hash(i, 6) - 0.5) * 0.9 + 0.15 * Math.sin(t * 0.5 + i);
         clouds.add(x, y, z, size, MURK, 1, rot, 0.75);
         // 속에서 일렁이는 녹색 빛 (구름 셋 중 하나)
         if (i % 3 === 0) {
           const flick = 0.5 + 0.5 * Math.sin(t * 2.3 + i * 1.7);
-          inner.add(x, y + 0.5, z, size * 0.6, SICK, 0.5 * flick * fade * open, -rot);
+          inner.add(x, y + 0.5, z, size * 0.9, SICK, 0.09 * flick * fade * open, rot, 0.75);
         }
       }
       clouds.end(); inner.end();

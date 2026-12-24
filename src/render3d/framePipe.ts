@@ -53,7 +53,7 @@ class BloomOnly extends UnrealBloomPass {
   dispose(): void { super.dispose(); this.fs.dispose(); }
 }
 
-export interface GradeValues { sat: number; contrast: number; lo: [number, number, number]; hi: [number, number, number] }
+export interface GradeValues { /** 1: 밝고 차가운 색(얼음·물·푸른 빛)에는 밝은 곳 색조를 입히지 않는다 */ cool?: number; sat: number; contrast: number; lo: [number, number, number]; hi: [number, number, number] }
 
 /** 합치기: 그늘 → 번진 빛 → 밝기 맞춤 → 색보정·주변부 어둡게·필름 낟알 */
 const FINAL = /* glsl */ `
@@ -61,7 +61,7 @@ const FINAL = /* glsl */ `
   #ifdef VEIL
     uniform sampler2D tVeil; uniform sampler2D tDepth; uniform mat4 unproj; uniform vec4 veilBox;
   #endif
-  uniform float time; uniform float sat; uniform float contrast; uniform vec3 lo; uniform vec3 hi; varying vec2 vUv;
+  uniform float time; uniform float sat; uniform float contrast; uniform vec3 lo; uniform vec3 hi; uniform float cool; varying vec2 vUv;
   float rnd(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + time) * 43758.5453); }
   void main(){
     gl_FragColor = vec4(texture2D(tScene, vUv).rgb, 1.0);
@@ -86,7 +86,9 @@ const FINAL = /* glsl */ `
       vec3 c = gl_FragColor.rgb;
       float l = dot(c, vec3(0.299,0.587,0.114));
       c = mix(vec3(l), c, sat);
-      c = mix(c * lo, c * hi, smoothstep(0.2,0.8,l));
+      // 5.95 화산처럼 노을빛을 입히는 전장에서 얼음까지 모래색이 되지 않게 한다
+      vec3 h2 = mix(hi, vec3(dot(hi, vec3(0.299,0.587,0.114))), cool * smoothstep(-0.08, 0.04, c.b - c.r) * smoothstep(0.3, 0.55, l));
+      c = mix(c * lo, c * h2, smoothstep(0.2,0.8,l));
       // 가운데 기울기는 contrast 그대로, 아주 밝거나 어두운 곳은 부드럽게 눌러 하얗게·까맣게 날아가지 않게 한다
       float k = sqrt(max(0.03, 3.0 * (contrast - 1.0)));
       c = 0.5 + 0.5 * tanh((clamp(c, 0.0, 1.2) * 2.0 - 1.0) * k) / tanh(k);
@@ -130,7 +132,7 @@ export class FramePipe {
       defines: { ...(this.bloom ? { BLOOM: 1 } : {}), ...(g ? { GRADE: 1 } : {}) },
       uniforms: {
         tScene: { value: (this.ink?.to ?? this.target).texture }, tAo: { value: null }, tBloom: { value: null }, shade: { value: 1 }, bloom: { value: 1 }, time: { value: 0 },
-        sat: { value: g?.sat ?? 1 }, contrast: { value: g?.contrast ?? 1 }, lo: { value: new THREE.Vector3(...(g?.lo ?? [1, 1, 1])) }, hi: { value: new THREE.Vector3(...(g?.hi ?? [1, 1, 1])) },
+        sat: { value: g?.sat ?? 1 }, cool: { value: g?.cool ?? 0 }, contrast: { value: g?.contrast ?? 1 }, lo: { value: new THREE.Vector3(...(g?.lo ?? [1, 1, 1])) }, hi: { value: new THREE.Vector3(...(g?.hi ?? [1, 1, 1])) },
       },
       depthTest: false, depthWrite: false,
     });

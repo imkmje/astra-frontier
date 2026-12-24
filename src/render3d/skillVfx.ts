@@ -84,8 +84,25 @@ export function S() {
 }
 
 export function glowMat(color: THREE.Color, map?: THREE.Texture | null, side: THREE.Side = THREE.DoubleSide): THREE.MeshBasicMaterial {
-  return new THREE.MeshBasicMaterial({ color, map: map ?? null, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side, toneMapped: false, fog: false });
+  const m = new THREE.MeshBasicMaterial({ color, map: map ?? null, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side, toneMapped: false, fog: false });
+  if (map && map === shared?.fade) softPillar(m);
+  return m;
 }
+/** 5.95 빛기둥: 원통 옆면을 고르게 칠하면 유리컵처럼 보인다. 옆으로 돌아간 면일수록, 또 맨 밑동일수록 옅게 해 가운데가 밝은 빛줄기로 */
+function softPillar(m: THREE.MeshBasicMaterial): void {
+  m.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vPil;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vec3 pAx = normalize((modelViewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), pN = normalize(normalMatrix * normal), pV = normalize(-mvPosition.xyz);
+        pV = pV - pAx * dot(pV, pAx);
+        vPil = vec2(dot(pN, pV) / max(length(pV), 0.05), uv.y);`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vPil;')
+      .replace('#include <map_fragment>', '#include <map_fragment>\n float pF = min(abs(vPil.x), 1.0); diffuseColor.a *= pF * pF * smoothstep(0.0, 0.07, vPil.y);');
+  };
+  m.customProgramCacheKey = () => 'softPillar';
+}
+/** 5.95 바닥을 채우는 빛의 농도: 반지름 20m 까지는 그대로, 더 넓으면 넓은 만큼 옅게 (전장 전체가 한 색으로 덮이지 않게) */
+export const wideFade = (R: number): number => Math.min(1, 20 / Math.max(1, R));
 export const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 export const easeOut = (t: number) => 1 - (1 - t) ** 3;
 
@@ -366,7 +383,7 @@ function zoneShow(e: ActiveEffectState, ground: Ground): Show {
       const rise = easeOut(clamp01(el / 0.5));
       const fade = live ? clamp01(Math.min(1, (fx.duration - el) / 0.5 + 0.2)) : clamp01(1 - after / 0.5) * 0.2;
       wall.scale.set(R, 5 * rise, R); (wall.material as THREE.MeshBasicMaterial).opacity = 0.3 * fade;
-      (floor.material as THREE.MeshBasicMaterial).opacity = 0.22 * fade;
+      (floor.material as THREE.MeshBasicMaterial).opacity = 0.22 * fade * wideFade(R);
       motes.rotation.y = t * 0.5;
       for (const b of motes.children) {
         const k = b.userData.k as number;
@@ -1317,7 +1334,7 @@ class HeartImpact {
   constructor(x: number, z: number, readonly R: number, ground: Ground) {
     const sh = S();
     this.root.position.set(x, ground(x, z) + 0.05, z);
-    this.dome = new THREE.Mesh(sh.dome, glowMat(HEART_HOT));
+    this.dome = new THREE.Mesh(sh.dome, glowMat(HEART));
     this.column = new THREE.Mesh(sh.col, glowMat(HEART, sh.fade));
     this.colCore = new THREE.Mesh(sh.col, glowMat(HEART_HOT, sh.fade));
     this.scorch = new THREE.Mesh(sh.disc, new THREE.MeshBasicMaterial({ color: 0x1a0608, map: sh.soft, transparent: true, opacity: 0, depthWrite: false, toneMapped: false, fog: false }));
@@ -1328,7 +1345,7 @@ class HeartImpact {
     onTop(this.scorch, this.crack);
     this.root.add(this.scorch, this.crack, this.dome, this.column, this.colCore);
     const W: Array<[THREE.Color, number, number, number, number]> = [
-      [HEART_HOT, 0, 0.45, 1.6, 1.3], [HEART, 0.05, 0.75, 2.4, 1.1], [HEART, 0.18, 1.0, 3.0, 0.8], [new THREE.Color(0xffa0aa), 0.32, 1.3, 3.6, 0.6],
+      [HEART_HOT, 0, 0.45, 1.6, 0.8], [HEART, 0.05, 0.75, 2.4, 0.9], [HEART, 0.18, 1.0, 3.0, 0.8], [new THREE.Color(0xffa0aa), 0.32, 1.3, 3.6, 0.6],
     ];
     for (const [c, delay, dur, reach, op] of W) {
       const m = new THREE.Mesh(sh.ring, glowMat(c, sh.halo)); onTop(m);
@@ -1350,7 +1367,7 @@ class HeartImpact {
     if (a > 2.8) return false;
     const d = easeOut(clamp01(a / 0.3));
     this.dome.scale.set(R * (0.3 + 1.1 * d), R * (0.25 + 0.75 * d), R * (0.3 + 1.1 * d));
-    (this.dome.material as THREE.MeshBasicMaterial).opacity = 1.1 * clamp01(1 - a / 0.45);
+    (this.dome.material as THREE.MeshBasicMaterial).opacity = 0.32 * clamp01(1 - a / 0.45); // 5.95 예전 1.1 은 화면 절반을 하얗게 덮었다
     const up = easeOut(clamp01(a / 0.18)), fade = clamp01(1 - (a - 0.15) / 0.75);
     this.column.scale.set(R * 0.42 * (1 + 0.6 * (1 - fade)), 40 * up, R * 0.42 * (1 + 0.6 * (1 - fade)));
     (this.column.material as THREE.MeshBasicMaterial).opacity = 0.85 * fade;

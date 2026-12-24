@@ -63,13 +63,13 @@ export function puffAtlas(): THREE.DataTexture {
 }
 
 /** 5.94 눈덩이 그림: 뭉게구름 한 칸에 위쪽 볕과 아래쪽 푸른 그늘을 미리 칠한 것. 볕 방향이 정해져 있으니 돌려도 조금만 돌릴 것 */
-export function snowTex(k = 0): THREE.DataTexture {
+export function snowTex(k = 0, lo = [0.2, 0.34, 0.58], hi = [0.92, 0.96, 1]): THREE.DataTexture {
   const A = puffAtlas().image, src = A.data as Uint8Array, d = new Uint8Array(C * C * 4);
   for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) {
     const i = (y * A.width + x + k * C) * 4, o = (y * C + x) * 4;
     const nx = src[i] / 127.5 - 1, ny = src[i + 1] / 127.5 - 1, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
     const l = clamp(0.02 + ny * 0.75 - nx * 0.42 + nz * 0.5 + (src[i + 2] / 255 - 0.5) * 0.5 + (y / C - 0.5) * 0.5);
-    d[o] = (0.2 + 0.72 * l) * 255; d[o + 1] = (0.34 + 0.62 * l) * 255; d[o + 2] = (0.58 + 0.42 * l) * 255;
+    for (let q = 0; q < 3; q++) d[o + q] = (lo[q] + (hi[q] - lo[q]) * l) * 255;
     const a = clamp((src[i + 3] / 255 - 0.05) * 2); d[o + 3] = a * a * (3 - 2 * a) * 255;
   }
   const t = new THREE.DataTexture(d, C, C);
