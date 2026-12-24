@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.98.0',
+    date: '2026-12-24',
+    kind: 'minor',
+    title: '형체를 되찾다',
+    changes: [
+      { category: '변경', text: '케흐트의 허물이 빛나는 연기 기둥처럼 뭉쳐 보이던 것을 고쳤습니다. 이제 바랜 빈 껍질의 모양이 또렷합니다.' },
+      { category: '변경', text: '큰 폭발이 하얀 공으로 뭉쳐 주변을 가리던 것을 고쳤습니다. 울퉁불퉁한 불덩이로 터지고 빨리 걷힙니다.' },
+      { category: '신규', text: '마르타의 「붙어 서!」를 쓰면 비상등 두 줄기가 땅을 훑고, 보호막을 얻은 아군 발밑에 호박빛 고리가 켜집니다. 전에는 거의 표시가 없었습니다.' },
+      { category: '변경', text: '어두운 땅에서 장판의 빛을 줄였습니다. 베스파의 분홍 장판이 가장 많이 달라집니다.' },
+    ],
+  },
+  {
     version: '5.97.0',
     date: '2026-12-24',
     kind: 'minor',

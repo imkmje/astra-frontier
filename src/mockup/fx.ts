@@ -125,7 +125,8 @@ export class FX {
     this.flash(p.clone().setY(p.y + 2), 140 * size, 0.35);
     // 5.78 불덩이 → 속이 붉은 검은 연기 → 식으며 뜯겨 흩어지는 연기. 땅에서는 흙먼지가 낮게 퍼진다
     const add = (k: number, f: (a: number, u: number) => void): void => { for (let i = 0; i < k; i++) f(Math.random() * 6.28, Math.sqrt(Math.random())); };
-    add(9 * size, (a, u) => this.glow.add({ cell: Math.floor(Math.random() * CELL.puffs), heat: 1, x: p.x, y: p.y + 0.8, z: p.z, vx: Math.cos(a) * 7 * u * size, vy: 3 + Math.random() * 6 * size, vz: Math.sin(a) * 7 * u * size, drag: 3, life: 0.4 + Math.random() * 0.4, s0: 2.6 * size, s1: 6.4 * size, r: 1, g: 0.4 + Math.random() * 0.14, b: 0.1, a: 0.85 }));
+    // 5.98 아홉 장이 한 점에서 겹쳐 하얀 공이 되던 것: 처음부터 흩어 놓고, 하얗게 달아오르는 속은 몇 장만
+    add(9 * size, (a, u) => this.glow.add({ cell: Math.floor(Math.random() * CELL.puffs), heat: Math.random() ** 2, x: p.x + Math.cos(a) * 1.5 * u * size, y: p.y + 0.6 + Math.random() * 1.2 * size, z: p.z + Math.sin(a) * 1.5 * u * size, vx: Math.cos(a) * 7 * u * size, vy: 3 + Math.random() * 6 * size, vz: Math.sin(a) * 7 * u * size, drag: 3, life: 0.4 + Math.random() * 0.4, s0: 2.2 * size, s1: 5.4 * size, r: 1, g: 0.34 + Math.random() * 0.14, b: 0.06, a: 0.42 }));
     add(10 * size, (a, u) => { const v = 0.13 + Math.random() ** 2 * 0.2; this.smoke.add({ heat: 0.55 + Math.random() * 0.45, x: p.x, y: p.y + 0.8, z: p.z, vx: Math.cos(a) * 5 * u * size, vy: 3 + Math.random() * 7 * size, vz: Math.sin(a) * 5 * u * size, drag: 1.7, rise: 0.9, life: 2.4 + Math.random() * 2.4, s0: 2.2 * size, s1: (7.5 + Math.random() * 5) * size, r: v, g: v * 0.96, b: v * 0.93, a: 0.85 }); });
     add(5 * size, (a) => this.smoke.add({ x: p.x, y: p.y + 0.3, z: p.z, vx: Math.cos(a) * 11 * size, vy: 0.6, vz: Math.sin(a) * 11 * size, drag: 2.6, rise: 0.2, life: 1.6 + Math.random() * 1.2, s0: 1.8 * size, s1: 6.5 * size, r: this.soil.r, g: this.soil.g, b: this.soil.b, a: 0.55 }));
     for (let i = 0; i < 12 * size; i++) {
