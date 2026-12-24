@@ -1,13 +1,16 @@
 // 3.0 시안 — 효과: 연기·불·섬광·흙먼지(점 입자), 예광탄(선), 파편, 순간 조명
 import * as THREE from 'three';
 import { CELL, puffMaterial } from '../render3d/puffs';
+import { upload } from '../render3d/lean';
 
-interface P { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; s0: number; s1: number; r: number; g: number; b: number; a: number; rot: number; drag: number; rise: number; /** 그림 칸 (puffs.ts) */ cell: number; /** 뜨거움 0~1: 연기는 속에서 불빛이 비치다 식고, 빛은 불꽃으로 그린다 */ heat: number; spin: number }
+interface P { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; life: number; s0: number; s1: number; r: number; g: number; b: number; a: number; rot: number; drag: number; rise: number; /** 그림 칸 (puffs.ts) */ cell: number; /** 줄일 차례 0~1 */ turn?: number; /** 뜨거움 0~1: 연기는 속에서 불빛이 비치다 식고, 빛은 불꽃으로 그린다 */ heat: number; spin: number }
 
 /** 점 입자 묶음. additive=true 면 빛(불·섬광), false 면 연기·먼지 */
 class Particles {
   readonly points: THREE.Points;
   private list: P[] = [];
+  /** 넓은 조각을 이 몫만큼만 남긴다 (1 = 그대로). 줄어드는 조각은 스르르 작아진다 */
+  share = 1; private made = 0;
   private pos: Float32Array; private col: Float32Array; private size: Float32Array; private rot: Float32Array; private ext: Float32Array;
   private geo = new THREE.BufferGeometry();
   constructor(private max: number, private additive: boolean, viewH: { value: number }) {
@@ -25,7 +28,7 @@ class Particles {
   setFog(f: THREE.FogExp2) { const u = (this.points.material as THREE.ShaderMaterial).uniforms; u.fogColor.value.copy(f.color); u.fogDensity.value = f.density; }
   setSun(d: THREE.Vector3) { (this.points.material as THREE.ShaderMaterial).uniforms.sunDir.value.copy(d).normalize(); }
   /** 살아 있는 조각들이 칠하는 넓이의 합 (부담 점검용, 제곱미터) */
-  get area(): number { return this.list.reduce((n, p) => n + (p.s0 + (p.s1 - p.s0) * Math.sqrt(p.age / p.life)) ** 2, 0); }
+  get area(): number { let n = 0; for (const p of this.list) n += (p.s0 + (p.s1 - p.s0) * Math.sqrt(p.age / p.life)) ** 2; return n; }
   add(p: Partial<P> & { x: number; y: number; z: number }) {
     if (this.list.length >= this.max) this.list.shift();
     this.list.push({ vx: 0, vy: 0, vz: 0, age: 0, life: 1, s0: 1, s1: 2, r: 1, g: 1, b: 1, a: 1, rot: Math.random() * 6.28, drag: 0.6, rise: 0, heat: 0, spin: Math.random() * 0.5 - 0.25, cell: this.additive ? CELL.soft : Math.floor(Math.random() * CELL.puffs), ...p });
@@ -45,13 +48,13 @@ class Particles {
       this.pos[i * 3] = p.x; this.pos[i * 3 + 1] = p.y; this.pos[i * 3 + 2] = p.z;
       const fade = Math.min(1, t * 8) * (1 - t) ** 1.2;
       this.col[i * 4] = p.r; this.col[i * 4 + 1] = p.g; this.col[i * 4 + 2] = p.b; this.col[i * 4 + 3] = p.a * fade;
-      this.size[i] = p.s0 + (p.s1 - p.s0) * Math.sqrt(t); this.rot[i] = p.rot;
+      this.size[i] = p.s0 + (p.s1 - p.s0) * Math.sqrt(t); if (this.share < 1 && this.size[i] > 2.2) this.size[i] *= Math.min(1, Math.max(0, (this.share - (p.turn ??= (this.made++ * 0.7548776662) % 1) * 0.88) / 0.12)); this.rot[i] = p.rot;
       // 불꽃은 끝까지 밝다가 가장자리부터 꺼지고, 연기는 앞쪽 3분의 1 동안 식는다
       this.ext[i * 3] = p.cell; this.ext[i * 3 + 1] = t; this.ext[i * 3 + 2] = this.additive ? p.heat : p.heat * Math.max(0, 1 - t * 3);
       if (this.additive && p.heat > 0) this.col[i * 4 + 3] = p.a * Math.min(1, t * 10) * (1 - t * t);
     }
     this.geo.setDrawRange(0, w);
-    for (const k of ['position', 'pcolor', 'psize', 'prot', 'pext']) (this.geo.attributes[k] as THREE.BufferAttribute).needsUpdate = true;
+    for (const k of ['position', 'pcolor', 'psize', 'prot', 'pext']) upload(this.geo.attributes[k] as THREE.BufferAttribute, w);
   }
 }
 
