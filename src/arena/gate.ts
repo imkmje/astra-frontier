@@ -51,7 +51,7 @@ export const ZONE_R = 230;
 
 /** 관문마다 모두의 시작 레벨, 적이 갖춘 골드, 우리에게 더 주는 골드 */
 export const RAMP: Array<{ level: number; worth: number; purse: number; /** 적 영웅의 최대 체력과 주는 피해 */ hp: number; dmg: number }> = [
-  { level: 6, worth: 2600, purse: 2800, hp: 0.8, dmg: 0.81 },
+  { level: 6, worth: 2600, purse: 2800, hp: 0.78, dmg: 0.79 },
   { level: 7, worth: 4200, purse: 900, hp: 0.97, dmg: 0.96 },
   { level: 8, worth: 5800, purse: 900, hp: 1.05, dmg: 1.02 },
   { level: 9, worth: 7400, purse: 900, hp: 1.03, dmg: 1.01 },
@@ -59,14 +59,14 @@ export const RAMP: Array<{ level: number; worth: number; purse: number; /** 적 
 ];
 /** 조건마다 적의 세기를 고르는 값 */
 export const TUNE: Record<GateKind, { hp: number; dmg: number }> = {
-  hunt: { hp: 1, dmg: 1 }, siege: { hp: 1.05, dmg: 1.05 }, giant: { hp: 0.9, dmg: 0.9 }, hold: { hp: 1, dmg: 1 }, zone: { hp: 1.08, dmg: 1.05 }, chief: { hp: 1.05, dmg: 1.03 }, last: { hp: 2.65, dmg: 1.25 },
+  hunt: { hp: 1, dmg: 1 }, siege: { hp: 1.05, dmg: 1.05 }, giant: { hp: 0.9, dmg: 0.9 }, hold: { hp: 1, dmg: 1 }, zone: { hp: 1.08, dmg: 1.05 }, chief: { hp: 1.05, dmg: 1.03 }, last: { hp: 3, dmg: 1.42 },
 };
 /** 적장이 더 단단하고 센 정도 */
 export const CHIEF = { hp: 1.5, dmg: 1.12 };
 /** 본진 지키기: 적 병사가 오는 간격, 병사의 세기와 갈수록 느는 몫 */
-export const HOLD = { every: 12, horde: 0.88, grow: 0.035, /** 길이 셋이면 병사도 더 많이 오므로 */ three: 0.86 };
+export const HOLD = { every: 12, horde: 0.88, grow: 0.035, /** 길의 수마다: 한 번에 오는 병사가 여섯, 여덟, 아홉이라 한 명의 힘으로 맞춘다 */ roads: [1.36, 0.92, 0.79] };
 /** 포탑 무너뜨리기: 우리 병사의 세기. 길이 하나면 적이 모두 그 앞을 막으므로 더 세게 한다 */
-export const SIEGE_TROOPS = { one: 2.2, more: 1.2 };
+export const SIEGE_TROOPS = { one: 2.4, more: 1.2 };
 /** 거수 사냥: 처음과 다시 나오는 때 */
 export const GIANT = { first: 45, again: 40, hp: 1.7 };
 
@@ -96,7 +96,7 @@ export const kitOf = (a: ArenaState): Kit[] => a.heroes.filter((h) => h.side ===
 /** 다음 병사가 나오기까지 */
 export const waveGap = (a: ArenaState, std: number): number => (a.gate!.kind === 'hold' ? HOLD.every : std);
 /** 병사를 내보내는 편인가와 그 세기 */
-export const waveMul = (a: ArenaState, side: Side): number => { const g = a.gate!; return g.kind === 'last' ? 0 : g.kind === 'siege' ? (side === 'player' ? MAP.roads.length > 1 ? SIEGE_TROOPS.more : SIEGE_TROOPS.one : 1) : g.kind !== 'hold' ? 1 : side === 'player' ? 0 : HOLD.horde * (1 + HOLD.grow * a.wave) * (0.87 + 0.05 * g.n) * (MAP.roads.length > 2 ? HOLD.three : 1); };
+export const waveMul = (a: ArenaState, side: Side): number => { const g = a.gate!; return g.kind === 'last' ? 0 : g.kind === 'siege' ? (side === 'player' ? MAP.roads.length > 1 ? SIEGE_TROOPS.more : SIEGE_TROOPS.one : 1) : g.kind !== 'hold' ? 1 : side === 'player' ? 0 : HOLD.horde * (1 + HOLD.grow * a.wave) * (0.87 + 0.05 * g.n) * HOLD.roads[MAP.roads.length - 1]; };
 /** 다 함께 갈 길. 없으면 저마다 고른다 (ai.ts pickRoad) */
 export const gateRoad = (a: ArenaState, h: HeroSt): number | null => { const g = a.gate!; return g.kind === 'siege' && h.side === 'player' ? g.pick % MAP.roads.length : null; };
 
@@ -143,15 +143,27 @@ export const dauntless = (a: ArenaState, h: HeroSt): boolean => h.side === 'enem
 /** 먼저 노릴 까닭이 있는 적: 적장, 점령할 자리에 든 적 */
 export const prized = (a: ArenaState, f: HeroSt, u: UnitState): number => { const g = a.gate!; return f.id === g.chief ? 320 : g.pos && d2(u.pos, g.pos) < ZONE_R ** 2 ? 160 : 0; };
 
+/** 마지막 결전: 우리 편이 하나씩 걸어 들어가지 않게, 앞에 나간 동료가 없으면 뒤에서 살아 있는 동료를 기다렸다 함께 간다 */
+function rallied(a: ArenaState, h: HeroSt): boolean {
+  const me = bodyOf(a, h), pals = a.heroes.filter((o) => o !== h && o.side === h.side).map((o) => bodyOf(a, o)).filter((u): u is UnitState => !!u);
+  return !me || pals.some((u) => (u.pos.x - MAP_W / 2) * dirOf(h.side) > -480) || pals.length > 0 && pals.every((u) => dist(u.pos, me.pos) < 420);
+}
+/** 두 편이 맞붙는 길. 마지막 결전은 늘 한복판에 가까운 길이다 */
+const meet = (a: ArenaState): number => (a.gate!.kind === 'last' ? (MAP.roads.length - 1) >> 1 : a.gate!.pick % MAP.roads.length);
 /** 이 영웅이 있어야 할 자리. 없으면 평소처럼 줄을 따라간다 */
 function post(a: ArenaState, h: HeroSt): Vec2 | null {
   const g = a.gate!, dir = dirOf(h.side), k = h.id % 3 - 1;
   if (g.kind === 'zone') return { x: g.pos!.x - dir * 40, y: g.pos!.y + k * 85 };
-  if (g.kind === 'hunt' || g.kind === 'chief') return { x: MAP_W / 2 - dir * 90, y: laneY(g.pick % MAP.roads.length, MAP_W / 2) + k * 90 }; // 한 길에서 맞붙는다
-  if (g.kind === 'last') return { x: MAP_W / 2 - dir * 60, y: MAP.mid + k * 90 };
+  if (g.kind === 'hunt' || g.kind === 'chief') return { x: MAP_W / 2 - dir * 90, y: laneY(meet(a), MAP_W / 2) + k * 90 }; // 한 길에서 맞붙는다
+  if (g.kind === 'last') { const x = MAP_W / 2 - dir * (h.side === 'player' && !rallied(a, h) ? 760 : 60); return { x, y: laneY(meet(a), x) + k * 90 }; } // 길 한복판. 실반 크로스의 전장 가운데는 바위와 괴수 자리라 싸움이 갈라진다
   if (g.kind === 'giant') { const c = CAMPS.find((x) => x.kind === 'giant')!.pos; return { x: c.x - dir * 230, y: Math.max(110, Math.min(MAP_H - 110, c.y + 60 + k * 70)) }; }
   if (g.kind === 'hold' && h.side === 'player') { const t = towersOf(a, 'player')[0]; return t ? { x: t.pos.x + 60, y: t.pos.y + k * 130 } : { x: CORE_POS.player.x + 190, y: CORE_POS.player.y + k * 130 }; }
   return null;
+}
+/** 거리를 벌리거나 물러설 때 붙어 있을 높이. 저마다 고른 길로 흩어지지 않게, 함께 싸우는 길에 맞춘다 */
+export function gateMid(a: ArenaState, h: HeroSt, x: number): number | null {
+  const k = a.gate!.kind; if (k === 'hunt' || k === 'chief' || k === 'zone' || k === 'last') return laneY(meet(a), x);
+  const p = k === 'giant' ? post(a, h) : null; return p && Math.abs(p.x - x) < 700 ? p.y : null;
 }
 /** 싸울지 정하기 앞에: 맡은 자리에서 너무 멀어졌으면 돌아간다. 할 일을 했으면 true */
 export function gateLead(a: ArenaState, h: HeroSt, u: UnitState, near: Array<{ d: number }>, go: Go): boolean {

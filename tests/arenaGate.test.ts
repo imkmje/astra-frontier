@@ -93,6 +93,17 @@ describe('관문의 조건', () => {
     const g = gate('giant', { auto: true }); let near = 0; for (let i = 0; i < 100 && !g.winner; i++) { run(g, 1); const b = g.b.units.find((u) => g.info.get(u.uid)?.kind === 'beast' && u.stats.maxHp > 4000); if (b && g.heroes.some((h) => { const u = bodyOf(g, h); return h.side === 'player' && u && Math.hypot(u.pos.x - b.pos.x, u.pos.y - b.pos.y) < 500; })) near++; } expect(near).toBeGreaterThan(3);
     const h = gate('hold', { auto: true }); let far = 0, n = 0; for (let i = 0; i < 90; i++) { run(h, 1); for (const x of h.heroes) { const u = x.side === 'player' ? bodyOf(h, x) : null; if (u) { n++; if (u.pos.x > 2000) far++; } } } expect(far / n).toBeLessThan(0.1);
   }, 60000);
+  it('마지막 결전: 동료가 하나씩 걸어 들어가지 않는다. 멀리 있는 동료를 기다렸다가 다 모이면 함께 간다', () => {
+    for (const map of ['horizon', 'sylvan', 'glacia'] as const) {
+      const a = gate('last', { n: 5, map, auto: true }), at = (i: number) => bodyOf(a, a.heroes[i])!; for (const h of a.heroes) h.gold = 0; for (const i of [0, 2, 3, 4, 5]) a.heroes[i].ai = false;
+      at(1).hp = at(1).stats.maxHp; run(a, 14); expect(at(1).pos.x, map).toBeGreaterThan(900); expect(at(1).pos.x, map).toBeLessThan(1400); // 둘이 아직 본진에 있다
+      for (const i of [0, 2]) { at(i).pos = { x: at(1).pos.x - 60, y: at(1).pos.y + (i - 1) * 60 }; } run(a, 6); expect(at(1).pos.x, map).toBeGreaterThan(1450);
+    }
+  }, 60000);
+  it('본진 지키기: 한 번에 몰려오는 병사의 힘은 길이 몇이든 비슷하다', () => {
+    const all = (['horizon', 'sylvan', 'glacia'] as const).map((map) => { const a = still(gate('hold', { map })); while (!a.wave) stepArena(a); return a.b.units.filter((u) => u.side === 'enemy' && ['melee', 'ranged', 'siege'].includes(a.info.get(u.uid)!.kind)).reduce((n, u) => n + u.stats.maxHp, 0); });
+    expect(Math.max(...all) / Math.min(...all)).toBeLessThan(1.35);
+  });
 });
 
 describe('축복', () => {

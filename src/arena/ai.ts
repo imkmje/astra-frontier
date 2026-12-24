@@ -16,7 +16,7 @@ import { bellOf, feared, lensed, partingOf, skillNow } from './dread';
 import { burnOf, heavier } from './elements';
 import { coverOf, firm, gateOpen, riftGap, riftWide, sentriesOf } from './outpost';
 import { KNOT, cocoonOf, hugged, shocked, wayHome } from './links';
-import { dauntless, gateLead, gateRest, gateRoad, prized, together } from './gate';
+import { dauntless, gateLead, gateMid, gateRest, gateRoad, prized, together } from './gate';
 import type { UnitState, Vec2 } from '../engine/types';
 import { gatherAt, orderFor } from './signals';
 import { ARENA_MISSION, CAMPS, CORE_POS, MAP, MAP_H, dirOf, laneY, roadOf } from './map';
@@ -104,7 +104,7 @@ export function think(a: ArenaState, h: HeroSt): void {
   if (stunned(a, u) || feared(a, u) || taunted(a, u) || inSky(a, u) || b.time < h.holdUntil) return;
 
   if (MAP.roads.length > 1 && b.time >= br.roadAt) { br.roadAt = b.time + 4 + rand(b) * 3; br.road = pickRoad(a, h); }
-  const road = MAP.roads.length > 1 ? br.road : 0, mid = laneY(road, u.pos.x);
+  const road = MAP.roads.length > 1 ? br.road : 0, mid = a.gate ? gateMid(a, h, u.pos.x) ?? laneY(road, u.pos.x) : laneY(road, u.pos.x);
 
   const side = h.side, dir = dirOf(side), foeSide = other(side), hp = u.hp / u.stats.maxHp;
   const home = CORE_POS[side];
