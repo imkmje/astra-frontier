@@ -28,10 +28,10 @@ export function battleAssetUrls(m: MissionDef): string[] {
 }
 
 const done = new Set<string>();
-/** 한 번 받은 주소는 다시 받지 않는다. 실패해도 조용히 넘어간다(실제 전투에서 다시 받음). more: 함께 받을 것 (assets3d/ 아래 경로) */
-export function prefetchBattle(m: MissionDef, more: string[] = []): void {
+/** 한 번 받은 주소는 다시 받지 않는다. 실패해도 조용히 넘어간다(실제 전투에서 다시 받음). more: 함께 받을 것 (assets3d/ 아래 경로) · skip: 받지 않을 것 */
+export function prefetchBattle(m: MissionDef, more: string[] = [], skip?: RegExp): void {
   for (const u of [...battleAssetUrls(m), ...more.map((f) => BASE + f)]) {
-    if (done.has(u)) continue;
+    if (done.has(u) || skip?.test(u)) continue;
     done.add(u);
     fetch(u, { priority: 'low' } as RequestInit).catch(() => done.delete(u));
   }

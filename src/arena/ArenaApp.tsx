@@ -43,6 +43,8 @@ import { logOf, readArenaLogs, recordArena, syncArena } from './record';
 const fetchField = (early = false) => { if (early) void Promise.all([import('./hero/rig').then((m) => m.loadRig()), import('./hero/troops').then((m) => m.loadTroops()), import('../render3d/battle3d')]).catch(() => { /* 전투에 들어갈 때 다시 받는다 */ }); return import('./view'); };
 /** 작전에 딸린 것 말고 아레나가 더 쓰는 그림과 몸 자료 */
 const FIELD_FILES = ['humans/ual.bin', ...['brick', 'iron', 'marble', 'road'].flatMap((k) => [`arena/${k}_d.webp`, `arena/${k}_n.webp`])];
+/** 원작의 보행 기계·비행 기체 모델은 아레나에 서지 않으므로 받지 않는다 (Battle3D.create 의 old 와 짝) */
+const OLD_MODELS = /\/(mechs|ships)\//;
 const face = (k: string) => `./portraits/${k}.webp`;
 const vars = (o: Record<string, string>) => o as CSSProperties;
 const ICON = 86;
@@ -169,7 +171,7 @@ function Pick({ hero, setHero, level, setLevel, map, setMap, rule, setRule, onSt
   const h = HEROES[hero], pc = usePc();
   // 고르는 동안 전투에 쓸 파일을 미리 받아 둔다 (그림이 먼저 뜨도록 잠깐 기다린다)
   useEffect(() => { if (!canUse3D()) return; const t = setTimeout(() => { fetchField(true).catch(() => { /* 전투에 들어갈 때 다시 받는다 */ }); }, 400); return () => clearTimeout(t); }, []);
-  useEffect(() => { if (!canUse3D()) return; const t = setTimeout(() => prefetchBattle(MAPS[map].mission, FIELD_FILES), 1200); return () => clearTimeout(t); }, [map]);
+  useEffect(() => { if (!canUse3D()) return; const t = setTimeout(() => prefetchBattle(MAPS[map].mission, FIELD_FILES, OLD_MODELS), 1200); return () => clearTimeout(t); }, [map]);
   // 고른 영웅이 잠깐 그대로면 그 몸을 미리 짓는다. 화면 뒤의 일꾼이 하므로 목록을 넘겨도 버벅이지 않는다
   useEffect(() => { if (!canUse3D()) return; const t = setTimeout(() => { fetchField().then((m) => m.prepare(HEROES[hero].unitId)).catch(() => { /* 전투에 들어갈 때 짓는다 */ }); }, 900); return () => clearTimeout(t); }, [hero]);
   const [logs, setLogs] = useState(readArenaLogs);
@@ -256,7 +258,7 @@ function Podium({ hero, mastery }: { mastery: Mastery; hero: HeroKey }) {
   const h = HEROES[hero], [up, setUp] = useState<HeroKey | null>(null);
   return (
     <div className="ar-podium" style={vars({ '--hero': h.color, '--x': `${-100 * FACE_X[hero]}%` })}>
-      <div className="ar-art"><img key={hero} className={up === hero ? 'up' : ''} src={`./portraits/wide/${hero}.webp`} alt={`${h.name} 초상화`} draggable={false} onLoad={() => setUp(hero)} onError={(e) => { const i = e.currentTarget; if (!i.src.includes('/wide/')) return; i.src = face(hero); i.style.transform = 'translateX(-50%)'; }} /></div>
+      <div className="ar-art"><img key={hero} className={up === hero ? 'up' : ''} src={`./portraits/wide/${hero}.webp`} alt={`${h.name} 초상화`} draggable={false} {...{ fetchpriority: 'high' }} onLoad={() => setUp(hero)} onError={(e) => { const i = e.currentTarget; if (!i.src.includes('/wide/')) return; i.src = face(hero); i.style.transform = 'translateX(-50%)'; }} /></div>
       <div className="ar-title"><h2>{h.name}</h2><p>{CLASSES[h.cls].name}, {h.role}</p>{mastery.points > 0 && <MasteryBar m={mastery} />}</div>
     </div>
   );

@@ -339,8 +339,8 @@ export class Battle3D {
     this.pacer = new Pacer(lastScale.get(quality) ?? 1);
   }
 
-  /** 자원(지형 재질·하늘 빛·바위 모델)을 불러와 장면을 만든다. early: 셰이더를 여기서 준비하나. 만든 뒤에 조명을 더 다는 쪽(아레나)은 끈다: 조명 수가 바뀌면 여기서 만든 셰이더를 모두 버리고 다시 만든다 */
-  static async create(mission: MissionDef, quality: Quality3D, early = true): Promise<Battle3D> {
+  /** 자원(지형 재질·하늘 빛·바위 모델)을 불러와 장면을 만든다. early: 셰이더를 여기서 준비하나. 만든 뒤에 조명을 더 다는 쪽(아레나)은 끈다: 조명 수가 바뀌면 여기서 만든 셰이더를 모두 버리고 다시 만든다. old: 보행 기계·비행 기체 모델도 받나. 새 모형이 대신 서는 쪽(아레나)은 끄고, 필요해지면 loadOld 로 받는다 */
+  static async create(mission: MissionDef, quality: Quality3D, early = true, old = true): Promise<Battle3D> {
     const bio = BIOMES[mission.map.terrain.biome ?? 'dust'];
     const rich = !!bio.dress && LOOKS[currentLook()].towers && !new URLSearchParams(location.search).has('oldfield'); // ?oldfield: 예전 모습과 비교
     const hf = new Heightfield(mission, rich);
@@ -352,7 +352,7 @@ export class Battle3D {
     const [hdr, tex] = await Promise.all([
       new HDRLoader().loadAsync(`${BASE}hdri/${b.bio.hdri ?? 'dry_cracked_lake'}_1k.hdr`),
       loadTerrainTextures(BASE, W / 9, D / 9, b.bio.tex),
-      loadMechs(BASE), loadShips(BASE), loadTurrets(BASE), loadHumans(BASE),
+      loadTurrets(BASE), loadHumans(BASE), old || !b.L.towers ? Battle3D.loadOld() : null,
     ]);
     hdr.mapping = THREE.EquirectangularReflectionMapping;
     b.scene.environment = pmrem.fromEquirectangular(hdr).texture; b.scene.environmentIntensity = b.bio.env * b.L.env;
@@ -383,6 +383,9 @@ export class Battle3D {
     if (early) try { await b.ready(b.scene); } catch { /* 못 해도 첫 장면에서 준비됨 */ }
     return b;
   }
+
+  /** 원작 보행 기계·비행 기체 모델을 받는다 (이미 받았으면 곧바로 끝난다) */
+  static loadOld(): Promise<unknown> { return Promise.all([loadMechs(BASE), loadShips(BASE)]); }
 
   /**
    * 셰이더를 미리 준비한다. 장면은 늘 그리기 장치(pipe)의 중간 그림에 그려지므로 그 그림을 건 채 준비해야 한다.

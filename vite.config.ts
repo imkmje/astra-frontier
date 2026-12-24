@@ -18,7 +18,11 @@ export default defineConfig({
   ],
   base: './',
   // 3.0 시안 페이지(mockup.html)와 외전 「아레나」(arena.html)를 게임과 함께 배포한다
-  build: { rollupOptions: { input: { main: 'index.html', mockup: 'mockup.html', arena: 'arena.html' } } },
+  build: {
+    rollupOptions: { input: { main: 'index.html', mockup: 'mockup.html', arena: 'arena.html' } },
+    // 4KB 보다 작은 스킬 그림 130여 장이 글자로 바뀌어 첫 화면 코드에 통째로 박혔다 (압축해도 460KB). 큰 그림들처럼 쓸 때 파일로 받는다
+    assetsInlineLimit: (file) => (file.includes('/src/assets/icons/') ? false : undefined),
+  },
   // 아레나의 모형 짓는 일꾼(src/arena/hero/smith.worker.ts)은 안에서 코드를 나누어 받으므로 모듈 꼴이어야 한다
   worker: { format: 'es' },
   define: {

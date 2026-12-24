@@ -5,6 +5,7 @@ import type { MotionSet } from '../../render3d/bodyMotion';
 import { Actor, type Place } from './actor';
 import { beastsReady } from './beasts';
 import { uncrate } from './cargo';
+import { gaugeOf } from './gauge';
 import { DESIGNS, dress, hold, tailor } from './index';
 import { hush, loadSimplifier, slim, type Simplifier } from './lean';
 import type { Suit } from './stage';
@@ -72,7 +73,7 @@ export class Troupe {
   }
   private herd(id: string): Herd | undefined { return this.herds.find((h) => h.hooks.owns!(id)); }
   readonly hooks: Partial<MotionSet> = {
-    owns: (id) => id in DESIGNS || !!this.herd(id),
+    owns: (id) => id in DESIGNS || !!this.herd(id), gaugeOf,
     tallOf: (id) => DESIGNS[id]?.tall ?? this.herd(id)!.hooks.tallOf!(id),
     place: (u, at, now, t) => { if (!DESIGNS[u.defId]) { this.herd(u.defId)?.hooks.place!(u, at, now, t); return; } const c = this.of(u.uid, u.defId, u); if (!c) return; Object.assign(c.at, at); this.dressOf(u, c.actor.doll.root); const m = this.moodOf(u), was = c.mood, e = was && c.last ? 1 - Math.exp(-Math.max(0, t - c.last) * 9) : 1, q = c.mood = was ? { size: was.size + (m.size - was.size) * e, heat: was.heat + (m.heat - was.heat) * e, sink: was.sink + (m.sink - was.sink) * e } : { ...m }; c.last = t; c.at.tall = DESIGNS[u.defId].tall * q.size; c.at.y = at.y - q.sink * c.at.tall * 0.86; const back = this.homeOf(u), H = back >= 0 ? HOMES[u.defId] : undefined; let hb: ReturnType<typeof HOMES[string]['body']> = {};
       // 귀환: 시작한 자리와 방향을 붙들고, 몸이 뜨고 가라앉고 사라지는 것을 얹는다
