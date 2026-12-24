@@ -333,8 +333,8 @@ export class Battle3D {
     this.pacer = new Pacer(lastScale.get(quality) ?? 1);
   }
 
-  /** 자원(지형 재질·하늘 빛·바위 모델)을 불러와 장면을 만든다 */
-  static async create(mission: MissionDef, quality: Quality3D): Promise<Battle3D> {
+  /** 자원(지형 재질·하늘 빛·바위 모델)을 불러와 장면을 만든다. early: 셰이더를 여기서 준비하나. 만든 뒤에 조명을 더 다는 쪽(아레나)은 끈다: 조명 수가 바뀌면 여기서 만든 셰이더를 모두 버리고 다시 만든다 */
+  static async create(mission: MissionDef, quality: Quality3D, early = true): Promise<Battle3D> {
     const bio = BIOMES[mission.map.terrain.biome ?? 'dust'];
     const rich = !!bio.dress && LOOKS[currentLook()].towers && !new URLSearchParams(location.search).has('oldfield'); // ?oldfield: 예전 모습과 비교
     const hf = new Heightfield(mission, rich);
@@ -374,7 +374,7 @@ export class Battle3D {
     if (b.L.towers) b.placeTowers();
     // 4.7: 그림자·재질 셰이더를 불러오기 화면이 떠 있는 동안 미리 준비한다.
     // (예전엔 첫 장면을 그리는 순간 한꺼번에 준비하느라 화면이 몇 초 멈췄다. 기기가 지원하면 병렬로 준비)
-    try { await b.ready(b.scene); } catch { /* 못 해도 첫 장면에서 준비됨 */ }
+    if (early) try { await b.ready(b.scene); } catch { /* 못 해도 첫 장면에서 준비됨 */ }
     return b;
   }
 
@@ -406,7 +406,10 @@ export class Battle3D {
       try { spawnUnit(fake, w.id, w.side, w.ctl, at); } catch { /* 못 만들면 건너뛴다 */ }
     });
     const uids = fake.units.map((u) => u.uid);
-    const frame = (t: number) => this.render(fake, cam, vp, overlay, theme, t, null);
+    const frame = (t: number, draw = true) => this.render(fake, cam, vp, overlay, theme, t, null, draw);
+    // 0) 그리지 않고 세워만 둔 뒤 셰이더를 한꺼번에 준비한다. 바로 그리면 하나 만들고 기다리기를 되풀이한다
+    frame(0.05, false);
+    try { await this.ready(this.scene); } catch { /* 첫 장면에서 준비됨 */ }
     // 1) 서 있는 모습으로 한 번 그리면 병종마다 자세 굽기 줄이 선다 → 2) 모두 굽고 → 3) 움직임 묶음까지 그린다
     frame(0.1);
     const idle = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -1118,15 +1121,17 @@ export class Battle3D {
   /** 5.30.1 아르케 알 · 그리트 잔해 입체 모양 */
   private pile = new PileVfx(EGG_HATCH);
   private diveBusy = false;
+  /** 생산 단추가 없는 화면(아레나)은 끈다 */
+  thumbs = true;
   private queueThumbs(state: BattleState): void {
-    if (state.time < 0.5) return;
+    if (!this.thumbs || state.time < 0.5) return;
     const want = [...state.buildable, ...defenseListOf(state).map((d) => d.id)].filter((id) => !this.thumbAsked.has(id));
     if (!want.length) return;
     for (const id of want) this.thumbAsked.add(id);
     void makeThumbs(want, (id) => { const d = unitById.get(id); return d ? this.units.thumbModel(d) : null; });
   }
 
-  render(state: BattleState, cam: Camera, vp: Viewport, overlay: RenderOverlay, theme: RenderTheme, realTime: number, top: CanvasRenderingContext2D | null): void {
+  render(state: BattleState, cam: Camera, vp: Viewport, overlay: RenderOverlay, theme: RenderTheme, realTime: number, top: CanvasRenderingContext2D | null, draw = true): void {
     const dt = this.lastT < 0 ? 0.016 : Math.min(0.1, realTime - this.lastT);
     this.lastT = realTime;
     this.zoom = cam.zoom;
@@ -1218,6 +1223,7 @@ export class Battle3D {
     this.updateCores(state, realTime);
     this.updateHeavy(dt);
     this.fx.update(dt);
+    if (!draw) return;
     const t1 = performance.now();
     // 그림자와 바닥 표시는 번갈아 새로 그린다 (한 장면에 일이 몰리지 않게)
     const k = this.frame % this.Q.every, fresh = k === 0;

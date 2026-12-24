@@ -29,9 +29,19 @@ function anchors(s: Suit, to: Float32Array, stride: number, from: number): void 
 }
 /** 망토와 안감, 깃털과 방패처럼 등을 맞댄 두 겹은 사이가 1~2mm 라, 따로 줄이면 뒤의 겹이 앞으로 비어져 나와 얼룩진다. 그런 점은 움직이지 않게 묶는다. 머리칼 같은 가는 조각(thin)은 뺀다 */
 export function paired(P: Float32Array, N: ArrayLike<number>, weld: Uint32Array, thin: Uint8Array, near: number): Uint8Array {
-  const n = weld.length, lock = new Uint8Array(n), cells = new Map<number, number[]>(), key = (x: number, y: number, z: number) => (x + 2048) * 16777216 + (y + 2048) * 4096 + z + 2048, at = (i: number, c: number) => Math.floor(P[i * 3 + c] / near);
-  for (let i = 0; i < n; i++) { if (thin[i]) continue; const k = key(at(i, 0), at(i, 1), at(i, 2)), l = cells.get(k); if (l) l.push(i); else cells.set(k, [i]); }
-  for (let i = 0; i < n; i++) { if (lock[i] || thin[i]) continue; const x = at(i, 0), y = at(i, 1), z = at(i, 2); hunt: for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) for (const j of cells.get(key(x + a, y + b, z + c)) ?? []) if (N[i * 3] * N[j * 3] + N[i * 3 + 1] * N[j * 3 + 1] + N[i * 3 + 2] * N[j * 3 + 2] < -0.5 && Math.hypot(P[i * 3] - P[j * 3], P[i * 3 + 1] - P[j * 3 + 1], P[i * 3 + 2] - P[j * 3 + 2]) < near) { lock[i] = lock[j] = 1; break hunt; } }
+  const n = weld.length, lock = new Uint8Array(n), Q = new Int32Array(n * 3); for (let i = 0; i < n * 3; i++) Q[i] = Math.floor(P[i] / near);
+  // 칸마다 든 점을 번호 차례로 늘어놓는다 (칸 이름표 → 칸 번호 → 점들)
+  let size = 64; while (size < n * 2) size *= 2; const mask = size - 1, names = new Float64Array(size), slot = new Int32Array(size), own = new Int32Array(n).fill(-1);
+  const find = (x: number, y: number, z: number, make: number): number => { const k = (x + 2048) * 16777216 + (y + 2048) * 4096 + z + 2048; let h = Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791); h = (h ^ (h >>> 15)) & mask; while (slot[h]) { if (names[h] === k) return slot[h] - 1; h = (h + 1) & mask; } if (make < 0) return -1; names[h] = k; slot[h] = make + 1; return make; };
+  let m = 0; for (let i = 0; i < n; i++) if (!thin[i]) { own[i] = find(Q[i * 3], Q[i * 3 + 1], Q[i * 3 + 2], m); if (own[i] === m) m++; }
+  const from = new Int32Array(m + 1), list = new Int32Array(n); for (let i = 0; i < n; i++) if (own[i] >= 0) from[own[i] + 1]++; for (let i = 0; i < m; i++) from[i + 1] += from[i]; { const o = from.slice(); for (let i = 0; i < n; i++) if (own[i] >= 0) list[o[own[i]]++] = i; }
+  for (let i = 0; i < n; i++) {
+    if (lock[i] || thin[i]) continue; const x = Q[i * 3], y = Q[i * 3 + 1], z = Q[i * 3 + 2];
+    hunt: for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) {
+      const k = find(x + a, y + b, z + c, -1); if (k < 0) continue;
+      for (let o = from[k]; o < from[k + 1]; o++) { const j = list[o]; if (N[i * 3] * N[j * 3] + N[i * 3 + 1] * N[j * 3 + 1] + N[i * 3 + 2] * N[j * 3 + 2] < -0.5 && Math.hypot(P[i * 3] - P[j * 3], P[i * 3 + 1] - P[j * 3 + 1], P[i * 3 + 2] - P[j * 3 + 2]) < near) { lock[i] = lock[j] = 1; break hunt; } }
+    }
+  }
   const any = new Uint8Array(n); for (let i = 0; i < n; i++) if (lock[i]) any[weld[i]] = 1; for (let i = 0; i < n; i++) lock[i] = any[weld[i]]; return lock;
 }
 /** 이어진 조각마다의 크기(m)와, 머리칼·끈처럼 길이에 견주어 가는가 (점 번호 → 값) */

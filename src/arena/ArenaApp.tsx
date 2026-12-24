@@ -7,6 +7,7 @@ import { sfx } from '../audio/sfx';
 import { canUse3D } from '../store/gfx';
 import { SkillIcon } from '../ui/SkillIcon';
 import { CLASSES, CLASS_KEYS } from './classes';
+import { prefetchBattle } from '../render3d/prefetch';
 import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type ArenaHero, type ClassKey, type HeroKey } from './heroes';
 import { ARENA_MISSION, BUSHES, CAMPS, MAP, MAPS, MAP_H, MAP_IDS, MAP_W, laneY, type MapId } from './map';
 import { ITEMS, SLOTS, TRAIT_TEXT, itemById, priceOf, SELL, statText, type Item } from './items';
@@ -39,6 +40,8 @@ import { logOf, readArenaLogs, recordArena, syncArena } from './record';
 
 /** 전투 화면에 쓰는 코드(모형 포함)는 고르기 화면이 뜬 뒤에 따로 받는다. early: 전투에 쓸 파일도 함께 미리 받는다 */
 const fetchField = (early = false) => { if (early) void Promise.all([import('./hero/rig').then((m) => m.loadRig()), import('./hero/troops').then((m) => m.loadTroops()), import('../render3d/battle3d')]).catch(() => { /* 전투에 들어갈 때 다시 받는다 */ }); return import('./view'); };
+/** 작전에 딸린 것 말고 아레나가 더 쓰는 그림과 몸 자료 */
+const FIELD_FILES = ['humans/ual.bin', ...['brick', 'iron', 'marble', 'road'].flatMap((k) => [`arena/${k}_d.webp`, `arena/${k}_n.webp`])];
 const face = (k: string) => `./portraits/${k}.webp`;
 const vars = (o: Record<string, string>) => o as CSSProperties;
 const ICON = 86;
@@ -165,6 +168,9 @@ function Pick({ hero, setHero, level, setLevel, map, setMap, rule, setRule, onSt
   const h = HEROES[hero], pc = usePc();
   // 고르는 동안 전투에 쓸 파일을 미리 받아 둔다 (그림이 먼저 뜨도록 잠깐 기다린다)
   useEffect(() => { if (!canUse3D()) return; const t = setTimeout(() => { fetchField(true).catch(() => { /* 전투에 들어갈 때 다시 받는다 */ }); }, 400); return () => clearTimeout(t); }, []);
+  useEffect(() => { if (!canUse3D()) return; const t = setTimeout(() => prefetchBattle(MAPS[map].mission, FIELD_FILES), 1200); return () => clearTimeout(t); }, [map]);
+  // 고른 영웅이 잠깐 그대로면 그 몸을 미리 짓는다. 화면 뒤의 일꾼이 하므로 목록을 넘겨도 버벅이지 않는다
+  useEffect(() => { if (!canUse3D()) return; const t = setTimeout(() => { fetchField().then((m) => m.prepare(HEROES[hero].unitId)).catch(() => { /* 전투에 들어갈 때 짓는다 */ }); }, 900); return () => clearTimeout(t); }, [hero]);
   const [logs, setLogs] = useState(readArenaLogs);
   const [cls, setCls] = useState<ClassKey | null>(null);
   // 고른 영웅이 보이는 자리로 목록을 민다 (들어올 때와 병과를 바꿀 때)

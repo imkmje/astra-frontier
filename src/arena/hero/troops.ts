@@ -7,6 +7,7 @@ import type { UnitState } from '../../engine/types';
 import type { MotionSet } from '../../render3d/bodyMotion';
 import { Actor, type Place } from './actor';
 import { figureOf, type Rig } from './rig';
+import { order } from './smith';
 import { SOLDIERS } from './soldiers';
 
 type Ref = [string, number, number];
@@ -72,6 +73,12 @@ class Squad {
   dispose(): void { this.mesh.removeFromParent(); this.mesh.geometry.dispose(); (this.mesh.material as THREE.Material).dispose(); this.mesh.customDepthMaterial!.dispose(); this.mesh.dispose(); }
 }
 const reels = new Map<string, Reel>(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _s = new THREE.Vector3(), _m = new THREE.Matrix4(), X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1), ease = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
+
+/** 병사의 움직임 표를 일꾼에게 맡겨 둔다. 일꾼이 못 구우면 Troops 가 직접 굽는다 */
+export const reelsReady = (): Promise<unknown> => Promise.all(Object.keys(SOLDIERS).map(async (id) => {
+  if (reels.has(id)) return; const f = (await order({ kind: 'reel', id, fine: 1, error: 0 }))?.film; if (!f || reels.has(id)) return;
+  const { rows, ...r } = f, tex = new THREE.DataTexture(rows, r.bones * 3, r.frames, THREE.RGBAFormat, THREE.FloatType); tex.needsUpdate = true; reels.set(id, { ...r, tex });
+}));
 
 export class Troops {
   private squads = new Map<string, Squad>(); private men = new Map<number, Man>();

@@ -771,7 +771,8 @@ class Pool {
   /** 인스턴스마다 섞는 자세 4개: 번호(aMorphI)·비율(aMorphW) */
   private mi: THREE.InstancedBufferAttribute | null = null;
   private mw: THREE.InstancedBufferAttribute | null = null;
-  constructor(readonly tpl: Template, private scene: THREE.Object3D, private cap = 32, readonly anim: Anim | null = null) {
+  /** shown: 장면에 넣나. 크기만 재는 묶음(새 모형이 대신 서는 병종)은 넣지 않아, 그리지도 않을 재질의 셰이더를 만들지 않는다 */
+  constructor(readonly tpl: Template, private scene: THREE.Object3D, private cap = 32, readonly anim: Anim | null = null, private shown = true) {
     if (anim) this.morphAttrs(cap);
     this.hull = this.make(tpl.model.hull, cap, anim?.hull);
     this.turret = tpl.model.turret ? this.make(tpl.model.turret, cap, anim?.turret ?? undefined) : null;
@@ -792,9 +793,10 @@ class Pool {
     // InstancedMesh 는 영향값 칸을 스스로 만들지 않는다 (three 가 읽다가 멈춘다). 실제 섞기는 aMorphI·aMorphW 로 한다
     if (morph) { m.customDepthMaterial = morphDepthMat(); m.morphTargetInfluences = new Array(morph.morphAttributes.position?.length ?? 0).fill(0); }
     m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.scene.add(m);
+    if (this.shown) this.scene.add(m);
     return m;
   }
+  show(): void { if (this.shown) return; this.shown = true; for (const m of [this.hull, this.turret]) if (m) this.scene.add(m); }
   /** i 번째 인스턴스의 자세 섞기: 영향값 배열 w 에서 큰 것 넷까지 */
   blend(i: number, w: Float32Array): void {
     if (!this.mi || !this.mw) return;
@@ -1105,10 +1107,12 @@ export class UnitLayer {
   private now = 0;
 
   /** f: 걸음 자세 번호(-1 = 서 있음). 걸음 자세의 크기 기준은 서 있는 자세에 맞춘다(다리 흔들림에 몸집이 출렁이지 않게) */
-  private pool(kind: ModelKind, variant: Variant, lv: Livery, f = -1, sig = ''): Pool {
+  /** own: 새 모형이 대신 그리는 병종이 크기만 재려고 부른다 */
+  private pool(kind: ModelKind, variant: Variant, lv: Livery, f = -1, sig = '', own = false): Pool {
     const key = `${kind}:${variant}:${lv.id}:${f}:${sig}`;
     let p = this.pools.get(key);
-    if (!p) { p = new Pool(this.tplOf(kind, variant, lv, f, sig), this.scene, f < 0 ? 32 : 8); this.pools.set(key, p); }
+    if (!p) { p = new Pool(this.tplOf(kind, variant, lv, f, sig), this.scene, f < 0 ? 32 : 8, null, !own); this.pools.set(key, p); }
+    if (!own) p.show();
     return p;
   }
   private tpls = new Map<string, Template>();
@@ -1402,7 +1406,7 @@ export class UnitLayer {
       const l = this.look(u, def);
       const { kind, variant, livery, sig } = l;
       const f0 = this.frameOf(kind, u, def, t);
-      const pool = this.animPool(kind, def, l, f0) ?? this.pool(kind, variant, livery, f0, sig);
+      const pool = this.animPool(kind, def, l, f0) ?? this.pool(kind, variant, livery, f0, sig, bodyMotion.set?.owns?.(def.id));
       if (kind === 'soldier') {
         for (let i = 0; i < 3; i++) { const fi = this.frameOf(kind, u, def, t, i); const p = this.animPool(kind, def, l, fi) ?? this.pool(kind, variant, livery, fi, sig); counts.set(p, (counts.get(p) ?? 0) + 1); }
       } else counts.set(pool, (counts.get(pool) ?? 0) + 1);
@@ -1719,7 +1723,7 @@ export class UnitLayer {
   /** 포구 위치(m). 모델에 포구가 없으면 유닛 위쪽 */
   muzzleOf(u: UnitState, def: UnitDef, ground: (x: number, z: number) => number, out: THREE.Vector3): THREE.Vector3 {
     const { kind, variant, livery, sig } = this.kindOf(def);
-    const pool = this.pool(kind, variant, livery, -1, sig);
+    const pool = this.pool(kind, variant, livery, -1, sig, bodyMotion.set?.owns?.(def.id));
     const tpl = pool.tpl;
     const sc = this.scaleOf(u, def, tpl, kind);
     const X = u.pos.x * 0.1, Z = u.pos.y * 0.1;

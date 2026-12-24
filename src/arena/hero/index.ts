@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Forge } from './forge';
 import { paint, type Live, type Look } from './paint';
-import { figureOf, type Frame, type Rig } from './rig';
+import { figureOf, type Figure, type Frame, type Rig } from './rig';
 import type { Hands, Suit } from './stage';
 import type { Moves } from './actor';
 import { lennox, lennoxMoves } from './lennox';
@@ -243,7 +243,14 @@ export function suitOf(R: Rig, id: string, fine = 1): Suit { const key = `${id}|
 export function tailor(R: Rig, id: string, fine = 1): Suit {
   const D = designOf(id), fig = figureOf(R, D.frame), looks: Array<[THREE.Material, Look]> = [], f = new Forge(fig, fine);
   D.build(f, (l) => { const m = new THREE.MeshBasicMaterial(); looks.push([m, l]); return m; });
-  const { geo, mats, tris } = f.done(), order = mats.map((m) => looks.find(([q]) => q === m)![1]);
+  const { geo, mats, tris } = f.done(); return fit(R, D, id, fig, geo, mats.map((m) => looks.find(([q]) => q === m)![1]), tris);
+}
+/** 일꾼(smith.worker.ts)이 다 지어 보낸 몸에 뼈대와 동작을 붙인다. 모형을 짓지 않으므로 금방 끝난다 */
+export function dress(R: Rig, id: string, made: { geo: THREE.BufferGeometry; shade?: THREE.BufferGeometry; looks: Look[]; tris: number }): Suit {
+  const D = designOf(id), none = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'skinIndex', 'skinWeight']) none.setAttribute(k, new THREE.BufferAttribute(new Float32Array(0), 3));
+  return { ...fit(R, D, id, figureOf(R, D.frame), none, made.looks, made.tris), geo: made.geo, shade: made.shade };
+}
+function fit(R: Rig, D: Design, id: string, fig: Figure, geo: THREE.BufferGeometry, order: Look[], tris: number): Suit {
   const B = D.shape ? reshape(R, D.frame, D.shape, fig, geo, D.moves) : null, T = D.stand ?? {}, M0 = B?.moves ?? D.moves;
   // 병사는 구운 동작을 쓰므로 서 있는 잔움직임을 얹지 않는다
   const hero = !!DESIGNS[id], hands: Hands | undefined = D.hands || hero ? { ...D.hands, k: D.frame.bones?.hand?.[1] ?? 1 } : undefined;

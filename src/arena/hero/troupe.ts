@@ -3,11 +3,15 @@ import * as THREE from 'three';
 import type { UnitState } from '../../engine/types';
 import type { MotionSet } from '../../render3d/bodyMotion';
 import { Actor, type Place } from './actor';
-import { DESIGNS, hold, tailor } from './index';
+import { beastsReady } from './beasts';
+import { uncrate } from './cargo';
+import { DESIGNS, dress, hold, tailor } from './index';
 import { hush, loadSimplifier, slim, type Simplifier } from './lean';
 import type { Suit } from './stage';
 import { HOMES, HOME_SEC, HomeFx } from './home';
-import type { Rig } from './rig';
+import { loadRig, type Rig } from './rig';
+import { order } from './smith';
+import { reelsReady } from './troops';
 import type { MotionSet as Hooks } from '../../render3d/bodyMotion';
 /** 영웅 말고 다른 무리(병사 떼, 괴수)를 맡는 쪽 */
 export interface Herd { hooks: Partial<Hooks>; enter(scene: THREE.Scene): void; sweep(t: number): void; dispose(): void }
@@ -16,7 +20,25 @@ export interface Mood { size: number; heat: number; sink: number; /** 몸이 흩
 const PLAIN: Mood = { size: 1, heat: 1, sink: 0 };
 
 /** 전장용으로 줄인 몸. 한 판에 영웅은 여섯이다. 조금 넉넉히 남겨 같은 영웅으로 다시 할 때 빨리 연다 */
-const shelf = new Map<string, Suit>(), SHELF = 8;
+const shelf = new Map<string, Suit>(), SHELF = 8, keyOf = (id: string, fine: number, error: number) => `${id}|${fine}|${error}`;
+/** 고르는 동안 미리 지었지만 아직 전투에 나오지 않은 몸. 여러 영웅을 눌러 보아도 이만큼만 쥔다 */
+const early: string[] = [], EARLY = 2;
+
+/** 일꾼에게 맡겨 한 벌을 받는다. 일꾼이 못 지으면 false */
+async function forge(R: Rig, id: string, fine: number, error: number, first = false): Promise<boolean> {
+  const key = keyOf(id, fine, error); if (shelf.has(key)) return true;
+  const b = (await order({ kind: 'hero', id, fine, error }, first))?.body; if (!b) return shelf.has(key);
+  if (!shelf.has(key)) hold(shelf, key, dress(R, id, { geo: uncrate(b.geo), shade: b.shade && uncrate(b.shade), looks: b.looks, tris: b.tris }), SHELF); return true;
+}
+/** 고르기 화면에서 미리: 지금 고른 영웅을 먼저 짓고, 이어서 어느 판에나 나오는 병사와 괴수를 마련한다. 모두 일꾼이 하므로 화면은 멈추지 않는다 */
+export async function ahead(id: string, fine: number, error: number): Promise<void> {
+  const R = await loadRig(), key = keyOf(id, fine, error), body = DESIGNS[id] && !shelf.has(key) ? forge(R, id, fine, error, true) : null; void beastsReady(fine); void reelsReady();
+  if (!body || !await body || early.includes(key)) return;
+  early.push(key); while (early.length > EARLY) { const k = early.shift()!, s = shelf.get(k); if (s) { shelf.delete(k); s.geo.dispose(); s.shade?.dispose(); } }
+}
+
+/** 이 판의 영웅들을 일꾼에게 한꺼번에 맡긴다 (받는 것은 Troupe.ready) */
+export async function bespeak(ids: string[], fine: number, error: number): Promise<void> { const R = await loadRig(); await Promise.all(ids.map((id) => DESIGNS[id] && forge(R, id, fine, error))); }
 
 export class Troupe {
   private cast = new Map<number, { actor: Actor; at: Place; seen: number; mood?: Mood; last?: number; gone?: number }>(); private scene: THREE.Scene | null = null;
@@ -34,9 +56,14 @@ export class Troupe {
   /** fine: 판을 뜨는 촘촘함 · error: 화면에서 티가 안 나는 만큼 세모를 합칠 때 참는 어긋남(m) */
   constructor(private R: Rig, private fine: number, private error: number, private herds: Herd[] = []) {}
   private Z: Simplifier | null = null;
-  private suit(id: string): Suit { const key = `${id}|${this.fine}|${this.error}|${this.Z ? 1 : 0}`; let s = shelf.get(key); if (!s) { s = tailor(this.R, id, this.fine); if (this.Z) { const full = s; s = slim(full, this.Z, this.error); } } return hold(shelf, key, s, SHELF); }
-  /** 나올 영웅의 모형을 미리 짓는다. 한 벌 지을 때마다 화면에 숨을 돌린다 */
-  async ready(ids: string[]): Promise<void> { this.Z = await loadSimplifier(); for (const id of new Set(ids)) if (DESIGNS[id]) { this.suit(id); await new Promise((r) => setTimeout(r)); } }
+  private suit(id: string): Suit { const key = keyOf(id, this.fine, this.error); let s = shelf.get(key); if (!s) { s = tailor(this.R, id, this.fine); if (this.Z) { const full = s; s = slim(full, this.Z, this.error); } } return hold(shelf, key, s, SHELF); }
+  /** 나올 영웅의 모형을 미리 짓는다. 일꾼들이 나누어 짓고, 못 지은 것은 여기서 한 벌씩 짓는다 (지을 때마다 화면에 숨을 돌린다) */
+  async ready(ids: string[], alive: () => boolean): Promise<void> {
+    const all = [...new Set(ids)].filter((id) => DESIGNS[id]), keys = all.map((id) => keyOf(id, this.fine, this.error)); for (let i = early.length; i--;) if (keys.includes(early[i])) early.splice(i, 1);
+    for (const k of keys) { const s = shelf.get(k); if (s) hold(shelf, k, s, SHELF); } // 이번 판에 쓸 것을 뒤로 보내 먼저 버려지지 않게
+    const done = await Promise.all(all.map((id) => forge(this.R, id, this.fine, this.error))); if (done.every(Boolean)) return;
+    this.Z = await loadSimplifier(); for (const [i, id] of all.entries()) if (!done[i]) { if (!alive()) return; this.suit(id); await new Promise((r) => setTimeout(r)); }
+  }
   enter(scene: THREE.Scene, units: UnitState[]): void { this.scene = scene; if (this.homes) scene.add(this.homes.root); for (const h of this.herds) h.enter(scene); for (const u of units) this.of(u.uid, u.defId, u); }
   private of(uid: number, id: string, u?: UnitState): { actor: Actor; at: Place; seen: number; mood?: Mood; last?: number; gone?: number } | null {
     let c = this.cast.get(uid); if (c || !DESIGNS[id] || !this.scene) return c ?? null;

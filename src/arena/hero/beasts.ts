@@ -7,10 +7,12 @@ import type { UnitState } from '../../engine/types';
 import type { MotionSet } from '../../render3d/bodyMotion';
 import type { Place } from './actor';
 import { ball, M, ring, spike, sweep } from './bits';
+import { uncrate } from './cargo';
 import { Forge } from './forge';
 import { tuft } from './kit';
 import { newLive, paint, type Look } from './paint';
 import type { Figure } from './rig';
+import { order } from './smith';
 import { dollOf, type Doll, type Suit } from './stage';
 import type { Mats } from './velo';
 
@@ -72,10 +74,16 @@ const MAW: Beast = { k: 5.2, tall: 13, body: [0, 1.02, 0], head: [0, 1.04, 0.82]
 export const BEAST_LOOKS: Record<string, Beast> = { en_carapace: CARA, en_spitter: SPIT, cd_maw: MAW };
 
 const made = new Map<string, Suit>();
-export function beastSuit(id: string, fine = 1): Suit {
+/** keep: 지은 것을 간직하나 (일꾼은 지어서 넘기고 나면 쥐고 있지 않는다) */
+export function beastSuit(id: string, fine = 1, keep = true): Suit {
   const key = `${id}|${fine}`, old = made.get(key); if (old) return old; const B = BEAST_LOOKS[id], fig = skeleton(B), f = new Forge(fig, fine), looks: Array<[THREE.Material, Look]> = []; B.build(f, (l) => { const q = new THREE.MeshBasicMaterial(); looks.push([q, l]); return q; });
-  const { geo, mats, tris } = f.done(), order = mats.map((q) => looks.find(([a]) => a === q)![1]), s: Suit = { fig, geo, tris, mats: (live) => order.map((l) => paint(l, live)) }; made.set(key, s); return s;
+  const { geo, mats, tris } = f.done(), list = mats.map((q) => looks.find(([a]) => a === q)![1]), s: Suit = { fig, geo, tris, looks: list, mats: (live) => list.map((l) => paint(l, live)) }; if (keep) made.set(key, s); return s;
 }
+/** 괴수의 몸을 일꾼에게 맡겨 둔다. 일꾼이 못 지으면 전장에 세울 때 직접 짓는다 */
+export const beastsReady = (fine: number): Promise<unknown> => Promise.all(Object.keys(BEAST_LOOKS).map(async (id) => {
+  const key = `${id}|${fine}`; if (made.has(key)) return; const b = (await order({ kind: 'beast', id, fine, error: 0 }))?.body; if (!b || made.has(key)) return;
+  made.set(key, { fig: skeleton(BEAST_LOOKS[id]), geo: uncrate(b.geo), tris: b.tris, looks: b.looks, mats: (live) => b.looks.map((l) => paint(l, live)) });
+}));
 
 interface Foot { now: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; at: number; home: THREE.Vector3; hip: number; knee: number; l1: number; l2: number; d1: THREE.Vector3; d2: THREE.Vector3; side: number; group: number }
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _i = new THREE.Matrix4(), _x = new THREE.Vector3(1, 0, 0), _y = new THREE.Vector3(0, 1, 0), _z = new THREE.Vector3(0, 0, 1);

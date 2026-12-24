@@ -7,8 +7,9 @@
  * 길이는 모두 미터(키 1.83 기준), 앞은 +z, 위는 +y, 영웅의 왼쪽이 +x.
  */
 import * as THREE from 'three';
-import { mergeGeometries, mergeVertices, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { nextBone, type Figure } from './rig';
+import { weld } from './weld';
 
 export type P2 = [number, number];
 type P3 = [number, number, number];
@@ -173,7 +174,7 @@ export class Forge {
   /** 한 벌로 합친다: 재질마다 한 묶음 */
   done(): { geo: THREE.BufferGeometry; mats: THREE.Material[]; tris: number } {
     const by = new Map<THREE.Material, THREE.BufferGeometry[]>(); for (const { geo, mat } of this.items) { const l = by.get(mat); if (l) l.push(geo); else by.set(mat, [geo]); }
-    const mats = [...by.keys()], geo = mergeGeometries([...by.values()].map((l) => { const q = mergeGeometries(l)!; q.setAttribute('bindPos', q.attributes.position.clone()); return mergeVertices(q, 1e-4); }), true)!;
+    const mats = [...by.keys()], geo = mergeGeometries([...by.values()].map((l) => { const q = mergeGeometries(l)!; q.setAttribute('bindPos', q.attributes.position.clone()); return weld(q); }), true)!;
     this.items = []; geo.computeBoundingSphere(); return { geo, mats, tris: geo.index!.count / 3 };
   }
 }
