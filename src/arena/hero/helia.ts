@@ -142,10 +142,10 @@ function mirrorParts(fine = 1): Array<[THREE.BufferGeometry, number]> {
   for (let i = 0; i < 12; i++) l.push([ray(i / 12 * TAU, 0.97, i % 3 ? 0.1 : 0.24, 0.045), 0]); return l;
 }
 function shapes(): Shapes {
-  if (SHAPES) return SHAPES; const halo: Array<[THREE.BufferGeometry, number]> = [[ring(0.168, 0.0105, 56, TAU, 8), 5], [ring(0.206, 0.0075, 56, TAU, 8), 5], [ring(0.188, 0.0035, 56, TAU, 4), 4]], rays: Array<[THREE.BufferGeometry, number]> = [];
+  if (SHAPES) return SHAPES; const halo: Array<[THREE.BufferGeometry, number]> = [[ring(0.166, 0.0155, 56, TAU, 8), 5], [ring(0.208, 0.0125, 56, TAU, 8), 5], [ring(0.188, 0.0035, 56, TAU, 4), 4]], rays: Array<[THREE.BufferGeometry, number]> = [];
   for (let i = 0; i < 32; i++) halo.push([soft(0.005, 0.036, 0.006, 0.0015, 1).translate(0, 0.187, 0).rotateZ(-(i + 0.5) / 32 * TAU), i % 2 ? 1 : 0]);
   // 살의 길이: 위와 양옆이 가장 길고 아래로 갈수록 짧다. 사이사이는 들쭉날쭉. 멀리서도 뭉개지지 않게 수를 줄이고 굵게 한다
-  for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, big = i % 8 === 0 && i !== 16, low = ramp(-0.35, -0.95, Math.cos(a)); if (low > 0.85) continue; /* 목덜미 쪽은 비운다 */ const l = (big ? 0.205 : i % 4 === 0 ? 0.16 + 0.02 * rnd(i) : i % 2 ? 0.062 + 0.035 * rnd(i) : 0.112 + 0.035 * rnd(i)) * (1 - 0.6 * low); rays.push([ray(a + (big ? 0 : 0.03 * (rnd(i + 9) - 0.5)), 0.206, l, big ? 0.0185 : i % 2 ? 0.011 : 0.0145), 5]); }
+  for (let i = 0; i < 32; i++) { const a = i / 32 * TAU, big = i % 8 === 0 && i !== 16, low = ramp(-0.35, -0.95, Math.cos(a)); if (low > 0.85) continue; /* 목덜미 쪽은 비운다 */ const l = (big ? 0.205 : i % 4 === 0 ? 0.16 + 0.02 * rnd(i) : i % 2 ? 0.062 + 0.035 * rnd(i) : 0.112 + 0.035 * rnd(i)) * (1 - 0.6 * low); rays.push([ray(a + (big ? 0 : 0.03 * (rnd(i + 9) - 0.5)), 0.206, l, big ? 0.026 : i % 2 ? 0.0155 : 0.0205), 5]); }
   return (SHAPES = { halo: pack(halo, 6), rays: pack(rays, 6), mirror: pack(mirrorParts(), 5), glint: glintGeo(), cone: coneGeo(0.8, 2.1) });
 }
 

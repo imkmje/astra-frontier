@@ -100,7 +100,7 @@ export function dot(): THREE.DataTexture {
 }
 
 /** 빛깔: 이기면 따뜻한 금빛·새벽빛, 지면 차갑고 어두운 붉은빛 */
-const TONE = { win: { beam: 0xffb347, core: 0xffe2a8, ring: 0xffa838, crack: 0xff9a2a, pool: 0xff8a26, mote: 0xffc866 }, lose: { beam: 0xc81e16, core: 0xff5a3a, ring: 0xb8241a, crack: 0xe02a18, pool: 0x8a140e, mote: 0x55504c } } as const;
+const TONE = { win: { beam: 0xffb347, core: 0xffe2a8, ring: 0xffa838, crack: 0xff9a2a, pool: 0xff8a26, mote: 0xffc866 }, lose: { beam: 0xff2a1a, core: 0xff6a48, ring: 0xf02c1c, crack: 0xff3a20, pool: 0xd82014, mote: 0x55504c } } as const;
 
 export class Finale {
   private root = new THREE.Group();
@@ -122,8 +122,8 @@ export class Finale {
     const mesh = (to: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material, y = 0): THREE.Mesh => { const o = new THREE.Mesh(keep(g), keep(m)); o.position.y = y; o.frustumCulled = false; o.visible = false; to.add(o); return o; };
     this.pool = mesh(this.root, pond(34), light(C.pool, 0.5), 0.12);
     this.crack = mesh(this.root, cracks(lite ? 9 : 14, 26, 0.5), light(C.crack, 0.9, 1.7), 0.16);
-    this.col = mesh(this.root, beam(win ? 5.2 : 3.6, 80, lite ? 7 : 12), light(C.beam, 0.75, 1.5));
-    this.heart = mesh(this.root, beam(win ? 1.9 : 1.3, 80, lite ? 4 : 6), light(C.core, 0.7, 1.6));
+    this.col = mesh(this.root, beam(win ? 5.2 : 4.6, 80, lite ? 7 : 12), light(C.beam, 0.75, 1.5));
+    this.heart = mesh(this.root, beam(win ? 1.9 : 1.7, 80, lite ? 4 : 6), light(C.core, 0.7, 1.6));
     for (let i = 0; i < RINGS.length; i++) this.rings.push(mesh(this.root, hoop(0.22), light(i === 1 ? C.core : C.ring, 0.9, 1.5), 0.2 + i * 0.04));
     const ball = keep(shade(new THREE.SphereGeometry(1, 20, 14), () => 1));
     for (let i = 0; i < BLASTS.length; i++) { const b = BLASTS[i], o = new THREE.Mesh(ball, keep(light(i % 2 ? C.core : C.ring, 0.8, 1.2))); o.position.set(Math.cos(b.a) * b.d, b.y, Math.sin(b.a) * b.d); o.visible = false; o.frustumCulled = false; this.root.add(o); this.flashes.push(o); }
@@ -162,10 +162,10 @@ export class Finale {
     // 피어오르는 연기: 진 판은 더 짙고 오래
     if (t < 6 && Math.floor(t * (this.win ? 3 : 6) * (this.lite ? 0.5 : 1)) !== Math.floor(this.was * (this.win ? 3 : 6) * (this.lite ? 0.5 : 1))) { const a = Math.random() * TAU, d = Math.random() * 7; this.st.puff('smoke', this.at.x + Math.cos(a) * d, this.at.y + 2 + Math.random() * 5, this.at.z + Math.sin(a) * d, this.win ? 2 : 3.2); if (!this.win || t < 2.5) this.st.puff('fire', this.at.x + Math.cos(a) * d, this.at.y + 1.5, this.at.z + Math.sin(a) * d, 1.8); }
     // 빛기둥: 터지며 솟았다가 가늘게 남는다
-    const rise = S(0, 0.35, t), again = S(1.5, 1.65, t) * (1 - S(1.7, 2.6, t)), hold = this.win ? 0.42 + 0.06 * Math.sin(t * 2.3) : 0.2 + 0.05 * Math.sin(t * 5.1), w = rise * (1 - (1 - hold) * S(0.5, 1.4, t)) + again * 0.5;
+    const rise = S(0, 0.35, t), again = S(1.5, 1.65, t) * (1 - S(1.7, 2.6, t)), hold = this.win ? 0.42 + 0.06 * Math.sin(t * 2.3) : 0.4 + 0.07 * Math.sin(t * 5.1), w = rise * (1 - (1 - hold) * S(0.5, 1.4, t)) + again * 0.5;
     this.col.scale.set(Math.max(1e-3, 0.5 + 0.9 * w), Math.max(1e-3, rise), Math.max(1e-3, 0.5 + 0.9 * w)); op(this.col, 0.75 * Math.min(1, w + 0.15) * rise);
     this.heart.scale.set(Math.max(1e-3, 0.6 + w), Math.max(1e-3, rise), Math.max(1e-3, 0.6 + w)); op(this.heart, 0.7 * Math.min(1, w * 1.2) * rise); this.heart.rotation.y = t * 0.7;
-    op(this.pool, (this.win ? 0.5 : 0.42) * rise * (0.75 + 0.25 * Math.sin(t * (this.win ? 1.7 : 4.3)))); this.pool.scale.setScalar(0.35 + 0.65 * S(0, 0.9, t));
+    op(this.pool, (this.win ? 0.5 : 0.62) * rise * (0.75 + 0.25 * Math.sin(t * (this.win ? 1.7 : 4.3)))); this.pool.scale.setScalar(0.35 + 0.65 * S(0, 0.9, t));
     op(this.crack, 0.9 * S(0.02, 0.2, t) * (0.72 + 0.28 * Math.sin(t * 6.1)) * (1 - 0.55 * S(3, 7, t))); this.crack.scale.setScalar(0.3 + 0.7 * S(0, 0.5, t));
     this.rings.forEach((o, i) => { const q = ringOf(t - RINGS[i]); o.scale.setScalar(Math.max(1e-3, (i === 1 ? 30 : 52) * q.r)); op(o, (i === 1 ? 0.6 : 0.9) * q.a); });
     // 파편

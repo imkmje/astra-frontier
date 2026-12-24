@@ -3,16 +3,18 @@
  * 규칙은 phase.ts. 바닥의 부드러운 빛 위에 고리와 네모(접힌 틈)를 겹쳐 그리고, 남은 시간만큼 고리가 줄어든다.
  */
 import * as THREE from 'three';
-import type { Side, Vec2 } from '../engine/types';
+import type { ProjectileState, Side, UnitState, Vec2 } from '../engine/types';
 import { hoop, light, pond, type FinaleStage } from './finale';
 import { inView } from './groundfx';
 import { BEYOND, FOLD, SIEGE, TRAP, away, marching, sieged } from './phase';
-import { bodyOf, dist, seen, type ArenaState } from './rules';
+import { bodyOf, dist, heroOf, seen, unitOf, type ArenaState } from './rules';
 
 interface Mark { root: THREE.Group; glow: THREE.Mesh; rim: THREE.Mesh; fold: THREE.Mesh; mats: THREE.MeshBasicMaterial[]; live: boolean }
 /** 표시 하나의 모습: 자리 · 반지름(지도 px) · 빛깔 · 바닥빛 · 고리 · 네모의 세기 · 고리와 네모의 크기 배율 · 네모가 도는 각 */
 export interface Look { key: string; pos: Vec2; r: number; color: number; glow: number; rim: number; fold: number; ring: number; box: number; turn: number }
 const LIGHT = 0x7fe9ff, SHADE = 0xff6ad5, STEEL = 0xf0a03c, RIFT = 0x4fd8f0, FOE = 0xff7a66;
+/** 한 번에 그리는 포탄 조각 (한 발에 꼬리와 알 둘) */
+const SHELLS = 48, WHITE = new THREE.Color(0xffffff), TINT = new THREE.Color(), TO = new THREE.Vector3(), AT = new THREE.Vector3(), DUMMY = new THREE.Object3D();
 const C01 = (x: number) => Math.min(1, Math.max(0, x));
 
 /** 적의 덫은 내 영웅이 바로 곁에 있을 때만 희미하게 보인다 0~1 */
@@ -56,9 +58,43 @@ export function marksOf(a: ArenaState, real: number): Look[] {
 
 export class PhaseFx {
   private marks = new Map<string, Mark>(); private geo: { glow: THREE.BufferGeometry; rim: THREE.BufferGeometry; thin: THREE.BufferGeometry; fold: THREE.BufferGeometry } | null = null;
+  /** 영웅마다 무기 끝 (포구가 있으면 포구, 없으면 두 손) · 이번 장면에 그릴 탄 · 날아가는 탄이 떠난 자리 */
+  private guns = new Map<number, THREE.Object3D[]>(); private shots: ProjectileState[] = []; private left = new Map<number, THREE.Vector3>(); private shells: THREE.InstancedMesh | null = null; private a: ArenaState | null = null;
   constructor(private st: FinaleStage) {}
 
+  /** 몸이 서거나 바뀔 때 무기 끝을 찾아 둔다 */
+  seat(a: ArenaState, u: UnitState, root: THREE.Object3D): void {
+    if (!heroOf(a, u) || this.bodies.get(u.uid) === root) return; this.bodies.set(u.uid, root); const gun = root.userData.muzzle as THREE.Object3D | undefined, l = (gun ? [gun] : [root.getObjectByName('hand_r'), root.getObjectByName('hand_l')]).filter((o): o is THREE.Object3D => !!o); if (l.length) this.guns.set(u.uid, l); else this.guns.delete(u.uid);
+  }
+  private bodies = new Map<number, THREE.Object3D>();
+  /** 무기 끝의 지금 자리. 원작 그림은 병사 키(1.6)를 무기 높이로 알고 있어, 키가 열 남짓인 영웅은 무릎에서 번쩍인다 */
+  tipOf(uid: number, out: THREE.Vector3): THREE.Vector3 | null {
+    const g = this.guns.get(uid), root = this.bodies.get(uid); if (!g || !root) return null; let far = -1;
+    // 맨손으로 쏘는 영웅은 몸에서 더 멀리 내민 손이 쏘는 손이다
+    root.getWorldPosition(TO); for (const o of g) { o.updateWorldMatrix(true, false); AT.setFromMatrixPosition(o.matrixWorld); const d = Math.hypot(AT.x - TO.x, AT.z - TO.z); if (d > far) { far = d; out.copy(AT); } }
+    return out;
+  }
+  /** 제 포구에서 따로 번쩍이는 몸 */
+  armed(u: UnitState): boolean { return !!this.bodies.get(u.uid)?.userData.muzzle; }
+  /** 다른 그림이 맡지 않은 영웅의 탄을 가져온다 (view 가 정강이 높이로 나는 원래 탄에서 뺀다). 남은 탄을 돌려준다 */
+  take(list: ProjectileState[]): ProjectileState[] { this.shots = []; return list.filter((p) => { if (p.impacted || p.def.arc || !(p.def.style === 'bullet' || p.def.style === 'tracer') || !this.guns.has(p.ownerUid)) return true; this.shots.push(p); return false; }); }
+  /** 영웅의 탄: 무기 끝에서 상대의 가슴으로 곧게 난다. 제 빛깔의 꼬리에 밝은 알 */
+  private fire(a: ArenaState): void {
+    const list = this.shots, U = this.st.unit; for (const id of this.left.keys()) if (!list.some((p) => p.id === id)) this.left.delete(id);
+    if (!list.length) { if (this.shells) this.shells.visible = false; return; }
+    if (!this.shells) { const g = new THREE.ConeGeometry(0.5, 1, 6, 1).translate(0, 0.5, 0).rotateX(-Math.PI / 2); this.shells = new THREE.InstancedMesh(g, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.92, depthWrite: false, fog: false }), SHELLS); this.shells.frustumCulled = false; this.shells.renderOrder = 7; this.st.world.add(this.shells); }
+    const S = this.shells, D = DUMMY; let n = 0; S.visible = true;
+    for (const p of list) {
+      if (n + 2 > SHELLS) break; const foe = p.targetUid === null ? undefined : unitOf(a, p.targetUid), end = foe?.pos ?? p.target, tall = foe && heroOf(a, foe) ? 6.5 : 3.4;
+      let from = this.left.get(p.id); if (!from) { from = this.tipOf(p.ownerUid, new THREE.Vector3())!; this.left.set(p.id, from); }
+      TO.set(end.x * U, this.st.heightAt(end.x * U, end.y * U) + tall, end.y * U); AT.lerpVectors(from, TO, C01(p.progress)); const gone = AT.distanceTo(from), w = p.def.style === 'bullet' ? 0.8 : 0.55; D.position.copy(AT); D.lookAt(TO);
+      TINT.set(p.def.color ?? (p.side === 'player' ? '#ffb45a' : '#ff7a4a')); D.scale.set(w, w, Math.min(7, 1 + gone)); D.updateMatrix(); S.setMatrixAt(n, D.matrix); S.setColorAt(n++, TINT); D.translateZ(0.15); D.scale.set(w * 0.58, w * 0.58, Math.min(3, 0.6 + gone)); D.updateMatrix(); S.setMatrixAt(n, D.matrix); S.setColorAt(n++, TINT.lerp(WHITE, 0.78));
+    }
+    S.count = n; S.instanceMatrix.needsUpdate = true; if (S.instanceColor) S.instanceColor.needsUpdate = true;
+  }
+
   update(a: ArenaState, real: number): void {
+    if (this.a !== a) { this.a = a; this.left.clear(); } this.fire(a);
     for (const m of this.marks.values()) m.live = false;
     for (const l of marksOf(a, real)) {
       let m = this.marks.get(l.key); if (!m) this.marks.set(l.key, m = this.make(l.key[0] === 'r')); m.live = true;
@@ -75,7 +111,7 @@ export class PhaseFx {
     mats[2].vertexColors = false; this.st.world.add(root); return { root, glow, rim, fold, mats, live: true };
   }
   dispose(): void {
-    for (const m of this.marks.values()) { m.root.removeFromParent(); for (const q of m.mats) q.dispose(); } this.marks.clear();
+    for (const m of this.marks.values()) { m.root.removeFromParent(); for (const q of m.mats) q.dispose(); } this.marks.clear(); if (this.shells) { this.shells.removeFromParent(); this.shells.geometry.dispose(); (this.shells.material as THREE.Material).dispose(); this.shells.dispose(); this.shells = null; } this.guns.clear(); this.bodies.clear(); this.left.clear();
     if (this.geo) for (const g of Object.values(this.geo)) g.dispose(); this.geo = null;
   }
 }

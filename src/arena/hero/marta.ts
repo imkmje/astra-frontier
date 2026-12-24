@@ -287,7 +287,7 @@ export const martaHome: Act = play({ whole: true, keys: [[0, 'idle', 0], [7, 'id
 
 /* ───────────── 따로 서는 소품 ───────────── */
 /** 격벽 한 칸: 뿌리(x 0)에서 +x 로 너비 0.84. 물결진 철판, 테, 대갈못, 버팀대 */
-const PW = 0.84, wallBits = once(() => {
+const PW = 0.84, THICK = 2.1, wallBits = once(() => {
   const o: Dye[] = [], lit: Dye[] = [], c = PW / 2, h = 1.46;
   { const nx = 40, ny = 8, pos: number[] = [], col: number[] = [], ix: number[] = []; for (const s of [1, -1]) { const b0 = pos.length / 3; for (let i = 0; i <= nx; i++) for (let j = 0; j <= ny; j++) { const x = 0.05 + (PW - 0.1) * i / nx, y = 0.12 + (h - 0.22) * j / ny, w = Math.max(-1, Math.min(1, 2.1 * Math.sin((x - 0.05) / (PW - 0.1) * PI * 10))), z = s * 0.018 + 0.018 * w + 0.012 * Math.sin(x * 9 + y * 4) * Math.sin(y * 6); pos.push(x, y, z); const k = (0.72 + 0.28 * (w * s * 0.5 + 0.5)) * (0.86 + 0.14 * Math.sin(x * 31 + y * 17) * Math.sin(y * 23)) * (0.72 + 0.28 * ramp(0, 0.5, y)), r = 0.3 * ramp(0.45, 0.05, y); col.push(k * (1 + 0.1 * r), k * (1 - 0.4 * r), k * (1 - 0.7 * r)); if (i < nx && j < ny) { const a = b0 + i * (ny + 1) + j, d = a + ny + 1; if (s > 0) ix.push(a, d, a + 1, a + 1, d, d + 1); else ix.push(a, a + 1, d, a + 1, d + 1, d); } } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.computeVertexNormals(); o.push([0x6f7476, g]); }
   for (const y of [0.09, 0.78, h - 0.07]) { o.push([y > 1 ? PAINT : 0x565b5e, slab([PW - 0.03, PW - 0.03], 0.12, [0.1, 0.1], 0.97), M([c, y, 0])]); for (const s of [1, -1]) for (let i = 0; i < 5; i++) o.push([BARE, nail(0.017, 6), M([0.1 + i * (PW - 0.2) / 4, y, s * 0.05], [0, s > 0 ? 0 : PI, 0])]); }
@@ -295,7 +295,8 @@ const PW = 0.84, wallBits = once(() => {
   // 비스듬한 버팀대와 땅에 박힌 발톱, 위쪽 줄무늬와 경고등
   o.push([DARK, slab([0.05, 0.05], 1.04, [0.03, 0.03]), M([c, 0.44, -0.06], [0, 0, 0.75])], [DARK, slab([0.12, 0.05], 0.1, [0.3, 0.08]), M([c, 0.045, 0])], [DARK, sweep([[c, 0.74, -0.05], [c, 0.4, -0.16], [c, 0.03, -0.36]], [[0.03, 0.022], [0.03, 0.022], [0.045, 0.03]], { seg: 8 })]);
   for (let i = 0; i < 6; i++) { const x = 0.1 + i * 0.115, sh = new THREE.Shape([[x, -0.045], [x + 0.05, -0.045], [x + 0.085, 0.045], [x + 0.035, 0.045]].map(([a, b]) => new THREE.Vector2(a, b))); o.push([AMB, new THREE.ExtrudeGeometry(sh, { depth: 0.003, bevelEnabled: false }), M([0, h - 0.07, 0.0485])]); } o.push([DARK, slab([0.13, 0.11], 0.05, [0.08, 0.06]), M([c, h + 0.005, 0])]); lit.push([0xffffff, turn([[0, 0.05], [0.02, 0.046], [0.032, 0.03], [0.035, 0]], 12), M([c, h + 0.03, 0])], [0xffffff, soft(PW - 0.24, 0.014, 0.012, 0.004), M([c, 0.7, 0.054])]);
-  return { hull: dye(o), lit: dye(lit) };
+  // 옆에서 봐도 벽으로 읽히게 앞뒤로 두툼하게 늘린다
+  const out = { hull: dye(o), lit: dye(lit) }; for (const g of [out.hull, out.lit]) { g.scale(1, 1, THICK); g.computeBoundingSphere(); } return out;
 });
 /**
  * 격벽: 가운데 마르타의 문짝, 양옆으로 접혀 있던 철벽이 두 칸씩 펼쳐진다 (다 펴면 너비 약 4.2 m, 높이 1.5 m, 앞 +z).
@@ -303,7 +304,7 @@ const PW = 0.84, wallBits = once(() => {
  */
 export function bulkhead(tint: THREE.ColorRepresentation = 0xf0964a, scale = 1): Prop<[t: number, spread: number, hit?: number, sink?: number]> {
   const root = new THREE.Group(), inner = new THREE.Group(); root.scale.setScalar(scale); root.add(inner); const C = new THREE.Color(tint), live = liveOf(C), hull = paint(HULL, live), lamp = paint({ color: C.getHex(), kind: 'glow', glow: 3.2 }, live), D = doorBits(), P = wallBits(), put = (to2: THREE.Object3D, B: { hull: THREE.BufferGeometry; lit: THREE.BufferGeometry }) => { for (const [g, m] of [[B.hull, hull], [B.lit, lamp]] as const) { const o = new THREE.Mesh(g, m); o.castShadow = o.receiveShadow = m === hull; o.frustumCulled = false; to2.add(o); } };
-  const door = new THREE.Group(); door.scale.setScalar(1.2); door.position.set(0, HI * 1.2 + 0.02, 0.05); put(door, D); inner.add(door);
+  const door = new THREE.Group(); door.scale.set(1.2, 1.2, 2); door.position.set(0, HI * 1.2 + 0.02, 0.05); put(door, D); inner.add(door);
   const sides = [1, -1].map((s) => { const a = new THREE.Group(), b = new THREE.Group(); a.position.set(s * (HW * 1.2 - 0.03), 0, -0.02); a.rotation.y = s > 0 ? 0 : PI; b.position.x = PW; const A = new THREE.Group(), Bq = new THREE.Group(); /* 오른쪽은 반 바퀴 돌려 달고 칸마다 앞뒤를 되돌린다 */ if (s < 0) { A.scale.z = -1; Bq.scale.z = -1; } put(A, P); put(Bq, P); a.add(A, b); b.add(Bq); inner.add(a); return { s, a, b }; });
   return { root, update(t, spread, hit = 0, sink = 0) { const u = Math.min(1, Math.max(0, spread)), k = Math.min(1, Math.max(0, sink)); root.visible = u + (1 - k) > 0.001 && k < 1; const back = (a: number, b: number) => { const x = Math.min(1, Math.max(0, (u - a) / (b - a))); return 1 - (1 - x) ** 3 * Math.cos(x * 5); }, p1 = back(0, 0.62), p2 = back(0.34, 1);
     // 첫 칸은 문 뒤에서 젖혀 나오고, 둘째 칸은 그 끝에서 다시 펴진다. 다 펴지면 살짝 안쪽으로 굽은 벽이 된다

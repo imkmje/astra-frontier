@@ -174,7 +174,7 @@ function panParts(h: number, r: number, links: number, wire: number, fine = 1, s
 const pool = (n: number): THREE.BufferGeometry => turn([[0, 0.42], [0.34, 0.38], [0.66, 0.26], [0.88, 0.1], [0.96, 0]], n, 1.2);
 
 /** 저울의 크기 (m, 키 1.83 기준): 반길이 · 사슬 · 접시 */
-const BEAM = 0.5, HANG = 0.5, PAN = 0.138;
+const BEAM = 0.5, HANG = 0.5, PAN = 0.15;
 interface Shapes { halo: Array<THREE.BufferGeometry | null>; beam: Array<THREE.BufferGeometry | null>; pan: Array<THREE.BufferGeometry | null>; pool: THREE.BufferGeometry; glow: THREE.BufferGeometry; pour: THREE.BufferGeometry; hollow: THREE.BufferGeometry; weight: Array<THREE.BufferGeometry | null> }
 let SHAPES: Shapes | null = null;
 function shapes(): Shapes {
@@ -183,8 +183,8 @@ function shapes(): Shapes {
   for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, put = (g: THREE.BufferGeometry) => g.rotateZ(-a), big = i % 2 === 0; halo.push([put(ball(big ? 0.0165 : 0.0125, big ? 0.0165 : 0.0125, 0.013, 10).translate(0, 0.262, 0)), 0]); if (big) { halo.push([put(sweep([[0, 0.268, 0], [0, 0.29, 0], [0, 0.318, 0]], [[0.012, 0.008], [0.0095, 0.006], [0.001, 0.001]], { seg: 5, up: [0, 0, 1] })), 0]); halo.push([put(sweep([[0, 0.256, 0], [0, 0.226, 0], [0, 0.205, 0]], [[0.0085, 0.006], [0.006, 0.005], [0.001, 0.001]], { seg: 4, up: [0, 0, 1] })), 0]); } }
   // 얼굴이 있을 자리: 어둠 속에 푸른 빛이 고인 알. 앞 아래쪽이 가장 밝다
   const hollow = new THREE.SphereGeometry(1, 36, 28), P = hollow.attributes.position, C = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), d = Math.hypot(x / 0.62, (y + 0.45) / 0.62), w = z > 0 ? Math.max(0, 1 - d) ** 1.7 : 0, e = z > 0 ? Math.max(0, 1 - d * 0.6) ** 2.2 : 0; C[i * 3] = 0.002 + 0.006 * e + 0.36 * w; C[i * 3 + 1] = 0.004 + 0.04 * e + 0.62 * w; C[i * 3 + 2] = 0.009 + 0.12 * e + 0.8 * w; } hollow.setAttribute('color', new THREE.BufferAttribute(C, 3));
-  const beam = beamParts(0.035).map(([q, i]): [THREE.BufferGeometry, number] => [q.scale(BEAM, BEAM, BEAM), i]);
-  return (SHAPES = { halo: pack(halo, 3), beam: pack(beam, 3), pan: pack(panParts(HANG, PAN, 8, 0.0062), 3), pool: pool(28), glow: glowGeo(), pour: pourGeo(), hollow, weight: pack([[turn([[0, 0.05], [0.009, 0.047], [0.011, 0.038], [0.006, 0.031], [0.017, 0.026], [0.023, 0.01], [0.026, -0.022], [0.021, -0.028], [0, -0.028]], 16), 0]], 3) });
+  const beam = beamParts(0.05).map(([q, i]): [THREE.BufferGeometry, number] => [q.scale(BEAM, BEAM, BEAM), i]);
+  return (SHAPES = { halo: pack(halo, 3), beam: pack(beam, 3), pan: pack(panParts(HANG, PAN, 8, 0.0098), 3), pool: pool(28), glow: glowGeo(), pour: pourGeo(), hollow, weight: pack([[turn([[0, 0.05], [0.009, 0.047], [0.011, 0.038], [0.006, 0.031], [0.017, 0.026], [0.023, 0.01], [0.026, -0.022], [0.021, -0.028], [0, -0.028]], 16), 0]], 3) });
 }
 
 /* ───────────── 따로 움직이는 부품 ───────────── */

@@ -136,7 +136,7 @@ export function logan(f: Forge, m: Mats): void {
 
 /* ───────────── 방패와 대포 ───────────── */
 /** 방패의 반높이와 손잡이 자리 (방패 가운데 기준, 앞 +z) */
-const HI = 0.63, BAR: P3 = [-0.02, 0.33, -0.125];
+const HI = 0.56, BAR: P3 = [-0.02, 0.33, -0.125];
 /** 대포의 포이 자리 (지은 몸의 좌표) 와 포구까지의 거리 */
 const GUN: P3 = [-0.225, 1.65, -0.105], MUZZLE = 0.43;
 /** 모서리를 깎은 판을 앞뒤로 밀어낸 조각. o: 바깥선 (x, y) · d 두께 · b 빗면 */
@@ -191,12 +191,12 @@ function wallGear(doll: Doll, fig: Suit['fig']): (act: Act | null, at: number, d
   const gun = new THREE.Group(), tube = new THREE.Group(); gun.position.set((GUN[0] - BASE[0]) * shape[1], (GUN[1] - BASE[1]) * shape[0], (GUN[2] - BASE[2]) * shape[2]!).add(c0); dress(gun, gunBits(), S.get); dress(tube, tubeBits(), S.get); gun.add(tube); rig.add(gun);
   const muzzle = new THREE.Object3D(); muzzle.position.z = MUZZLE; tube.add(muzzle); root.userData.muzzle = muzzle; const fl = flashOf(); fl.o.position.z = MUZZLE + 0.05; tube.add(fl.o);
   (doll.mesh.material as THREE.Material[])[0]?.addEventListener('dispose', () => { S.dispose(); fl.dispose(); });
-  const now: Wall = { x: 0.3, y: 0, z: 0.34, yaw: 0.5, lean: 0.06, roll: 0 }, W: Wall = { ...now }, vel: Wall = { x: 0, y: 0, z: 0, yaw: 0, lean: 0, roll: 0 }, KEYS = ['x', 'y', 'z', 'yaw', 'lean', 'roll'] as const;
+  const now: Wall = { x: 0.5, y: 0, z: 0.24, yaw: 1.0, lean: 0.06, roll: 0 }, W: Wall = { ...now }, vel: Wall = { x: 0, y: 0, z: 0, yaw: 0, lean: 0, roll: 0 }, KEYS = ['x', 'y', 'z', 'yaw', 'lean', 'roll'] as const;
   let T = 0, fight = 9, el = 0.1, first = true, ph = 0, push = 0; const flat = new THREE.Quaternion(), inv = new THREE.Quaternion(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(), bar = V(), f = V(), n = V(), p = V(), g = V(), u = V(), X = V([1, 0, 0]);
   return (act, at, dead, dt) => {
     T += dt; const F = act ? PLAYS.get(act) : undefined, v = pace.step(root, dt), go = ramp(0.25, 1.2, v), h = Math.min(dt, 0.05); if (act && dead < 0) fight = 0; else fight += dt; const hot = 1 - ramp(2.6, 3.4, fight); ph += dt * v * 3.4;
-    /* 방패: 서 있으면 땅에 세워 두고, 걸을 때는 들어 옆에 붙인다. 싸울 때는 앞으로 당겨 든다 */
-    Object.assign(W, { x: 0.34, y: 0, z: 0.41, yaw: 0.55, lean: 0.07, roll: 0 } satisfies Wall); to(W, { x: 0.2, z: 0.4, yaw: 0.24, y: 0 }, hot * (1 - go)); to(W, { x: 0.31, y: 0.16 + 0.018 * Math.sin(ph * 2), z: 0.31 + 0.02 * Math.sin(ph), yaw: 0.72 - 0.25 * hot, lean: 0.1, roll: 0.025 * Math.sin(ph) }, go); F?.wall?.(at, W);
+    /* 방패: 서 있으면 땅에 세워 두고, 걸을 때는 들어 옆에 붙인다. 몸이 가리지 않게 왼쪽으로 비켜 세우고, 싸울 때만 앞으로 조금 당겨 든다 */
+    Object.assign(W, { x: 0.5, y: 0, z: 0.24, yaw: 1.0, lean: 0.07, roll: 0 } satisfies Wall); to(W, { x: 0.4, z: 0.34, yaw: 0.62, y: 0 }, hot * (1 - go)); to(W, { x: 0.46, y: 0.2 + 0.018 * Math.sin(ph * 2), z: 0.16 + 0.02 * Math.sin(ph), yaw: 1.12 - 0.25 * hot, lean: 0.1, roll: 0.025 * Math.sin(ph) }, go); F?.wall?.(at, W);
     if (h > 0) { const st = F?.wall ? 900 : 190, dm = 2 * Math.sqrt(st) * 0.86, m = 3; for (const k of KEYS) for (let i = 0; i < m; i++) { vel[k] += ((W[k] - now[k]) * st - vel[k] * dm) * h / m; now[k] += vel[k] * h / m; } if (now.y < 0) { now.y = 0; vel.y = Math.max(0, vel.y); } } if (first) { Object.assign(now, W); first = false; }
     // 고개와 가슴이 앞으로 쏠리면 방패도 그만큼 밀려난다 (몸이 방패를 뚫지 않게)
     // 땅 위의 틀: 몸이 앞뒤로 기울고 밀려도 방패는 선 자리에 있다

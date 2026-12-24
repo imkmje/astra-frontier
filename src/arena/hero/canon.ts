@@ -1,7 +1,7 @@
 /** 카논: 율법 서기관. 금빛 글줄이 새겨진 얼굴 없는 상아 가면, 흰 빛띠 후광, 높이 벌어진 깃, 등 뒤에 떠도는 두루마리, 별빛 깃펜 */
 import * as THREE from 'three';
 import { ball, M, ring, soft, spike, sweep, turn } from './bits';
-import { curve, ramp, type Forge } from './forge';
+import { ramp, type Forge } from './forge';
 import { Kit, gripOf, PI } from './kit';
 import type { Mats } from './velo';
 import type { Moves } from './actor';
@@ -30,16 +30,17 @@ export function canon(f: Forge, m: Mats): void {
   K.shoulder(2, { ...P, size: 1.16, puff: 0.05, step: 0.066, th: 0.018 }); f.part(sweep([[a.x - 0.04, a.y + 0.095, a.z + 0.07], [a.x + 0.08, a.y + 0.135, a.z + 0.02], [a.x + 0.17, a.y + 0.13, a.z - 0.05]], [[0.012, 0.007], [0.018, 0.009], [0.002, 0.002]], { seg: 14 }), gold, 'upperarm_l');
   K.elbow({ mat: gold, r: 0.048 }); f.plate({ on: K.fore, mat: ivory, th: 0.014, gap: 0.014, trim: T, bulge: (_s, l) => 0.03 * ramp(0.06, K.fore.len, l), out: [[-PI * K.fore.mean, 0.02], [PI * K.fore.mean, 0.02], [PI * K.fore.mean, K.fore.len - 0.03], [-PI * K.fore.mean, K.fore.len - 0.03]] }); K.hand({ mat: dark, knuckle: gold, k: 0.88 });
   K.tasset({ ...P, at: [0.02, -0.08, -0.18], n: 2, len: 0.3, w: 0.058 }); K.cuisse(P); K.knee({ ...P, mat: gold, r: 0.05 }); K.greave({ ...P, flare: 0.02, grooves: [{ line: [[0, 0.09], [0, 0.33]], w: 0.003, d: 0.006, mat: gold }] }); K.boot({ mat: ivory, second: gold, sole: gold, k: 0.95 }); f.mirror(k);
-  // 깃펜: 금촉과 긴 흰 깃
-  const p = gripOf(f); f.part(turn([[0.007, -0.24], [0.0095, -0.06], [0.0095, 0.12], [0.006, 0.18]], 10).rotateX(PI / 2), gold, 'hand_r', p); f.part(spike([[0, 0, 0.17], [0, 0, 0.23], [0, 0, 0.32]], 0.016, 0.5, 8), gold, 'hand_r', p); f.part(ball(0.0085, 0.0085, 0.012, 10), light, 'hand_r', [p[0], p[1], p[2] + 0.325]);
-  const quill = curve([[0, -0.08], [0.036, -0.17], [0.055, -0.3], [0.05, -0.44], [0.025, -0.56], [0, -0.62], [-0.018, -0.5], [-0.028, -0.32], [-0.022, -0.16]], 40), Q = new THREE.ExtrudeGeometry(new THREE.Shape(quill.map(([x, y]) => new THREE.Vector2(x, y))), { depth: 0.004, bevelEnabled: true, bevelSize: 0.002, bevelThickness: 0.002, bevelSegments: 1, steps: 1 }).rotateX(PI / 2); f.part(Q, ivory, 'hand_r', p); f.part(sweep([[0, -0.001, -0.06], [0.004, -0.001, -0.34], [0, -0.001, -0.6]], [[0.0045, 0.0055], [0.0015, 0.002]], { seg: 10 }), gold, 'hand_r', p);
+  // 깃펜: 촉 가까이를 쥐고 흰 깃이 손등 뒤로 길게 휘어 오른다. 깃은 가운데 대에서 비스듬히 뒤로 누운 결을 따라 군데군데 갈라지고, 옆에서도 앞에서도 넓은 면이 보이게 반쯤 돌려 단다
+  const p = gripOf(f), TW = -0.8, bow = (t: number): P3 => [0, 0.17 * t * t, -0.05 - 0.6 * t + 0.03 * t * t]; f.part(turn([[0.0055, -0.1], [0.0085, -0.05], [0.0085, 0.06], [0.0065, 0.08]], 10).rotateX(PI / 2), gold, 'hand_r', p); f.part(spike([[0, 0, 0.07], [0, 0, 0.125], [0, 0, 0.215]], 0.0135, 0.5, 8), gold, 'hand_r', p); f.part(ball(0.0085, 0.0085, 0.012, 10), light, 'hand_r', [p[0], p[1], p[2] + 0.22]);
+  const N = 26, vp: number[] = [], vc: number[] = [], vx: number[] = []; for (let i = 0; i <= N; i++) { const t = i / N, c = bow(t), W = Math.sin(PI * Math.min(1, 0.06 + 0.94 * t) ** 0.72) ** 0.8, cut = (k: number) => (i === k ? 0.52 : i === k + 1 ? 0.8 : 1); for (const [s, w] of [[-1, 0.05 * W * cut(9) * cut(17)], [0, 0], [1, 0.082 * W * cut(6) * cut(13) * cut(20)]]) { vp.push(s * w, c[1] + 0.28 * w, c[2] - 0.45 * w); const k = 1 - 0.16 * (i % 2) * Math.abs(s); vc.push(1.2 * k, 1.42 * k, 2.1 * k); /* 누런 종이 재질을 흰 깃 빛으로 끌어올린다 */ } if (i < N) for (const j of [0, 1]) { const a = i * 3 + j; vx.push(a, a + 3, a + 1, a + 1, a + 3, a + 4); } }
+  const Q = new THREE.BufferGeometry(); Q.setAttribute('position', new THREE.Float32BufferAttribute(vp, 3)); Q.setAttribute('color', new THREE.Float32BufferAttribute(vc, 3)); Q.setIndex(vx); Q.computeVertexNormals(); f.part(Q.rotateZ(TW), paper, 'hand_r', p); f.part(sweep([0, 0.35, 0.7, 0.97].map(bow), [[0.0055, 0.0055], [0.0015, 0.0015]], { seg: 10 }).rotateZ(TW), gold, 'hand_r', p);
 }
 const G: P3 = [-0.826, 1.418, -0.058];
 /** 종 모양 봉우리 (가운데 c · 너비 w) */
 const hump = (c: number, w: number, t: number) => Math.exp(-(((t - c) / w) ** 2));
 export const canonMoves: Moves = {
-  idle: 'spellIdle', calm: 'shieldIdle', run: 'shieldIdle', stride: 9, lean: 0.32, hover: 0.2, point: { idle: [0.8, 0.5, 0.3], run: [0.75, 0.3, 0.5] },
-  blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.12], b: [G[0], G[1], G[2] + 0.34], color: 0xffe2a0 }],
+  idle: 'spellIdle', calm: 'shieldIdle', run: 'shieldIdle', stride: 9, lean: 0.32, hover: 0.2, /* 촉은 앞 아래로, 깃은 뒤 위로 */ point: { idle: [0.9, -0.55, 0.3], run: [0.85, -0.45, 0.4] },
+  blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.04], b: [G[0], G[1], G[2] + 0.23], color: 0xffe2a0 }],
   // 평타: 깃펜을 가슴께로 당겼다 곧게 내질러 글줄을 쏜다 / 펜을 세워 든 채 왼손바닥으로 빛을 민다. 허리를 숙이지 않는다
   attacks: [
     { keys: [[0, 'cross', 0.1], [0.1, 'cross', 0.14], [0.24, 'cross', 0.34], [0.44, 'cross', 0.5], [0.85, 'spellIdle', 0.2]], hit: 0.24, trail: [[0.1, 0.34]], point: (t) => [1, 0.9 - 0.85 * ramp(0.08, 0.24, t) + 0.3 * ramp(0.34, 0.7, t), 0.3 - 0.3 * ramp(0.08, 0.24, t)], heat: (t) => 1 + 1.3 * ramp(0.12, 0.24, t) * ramp(0.6, 0.3, t), sway: (t) => ({ up: 0.05 * ramp(0, 0.12, t) * ramp(0.3, 0.18, t) - 0.025 * ramp(0.18, 0.28, t) * ramp(0.7, 0.36, t), pitch: -0.07 * ramp(0, 0.12, t) * ramp(0.26, 0.16, t) + 0.09 * ramp(0.16, 0.27, t) * ramp(0.75, 0.38, t), fwd: 0.07 * ramp(0.14, 0.27, t) * ramp(0.75, 0.4, t) }) },

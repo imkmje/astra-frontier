@@ -118,7 +118,7 @@ export function layDecal(home: THREE.Object3D, st: FinaleStage, p: Vec2, r: numb
 export class OutpostFx {
   private own: Array<{ dispose(): void }> = []; private root = new THREE.Group(); private kit: ReturnType<OutpostFx['build']> | null = null;
   private shows = new Map<number, Show>(); private guns = new Map<number, Gun>(); private gates = new Map<number, { p: ReturnType<typeof phaseGate>; open: number; ring: Decal; at: number }>(); private feet = new Map<number, { d: Decal; k: number }>();
-  private crowds: Crowd[] = []; private a!: ArenaState; private castle = 0; private last = 0;
+  private crowds: Crowd[] = []; private a!: ArenaState; private last = 0;
   constructor(private st: FinaleStage, private lite = false) { this.root.name = 'outpost'; }
 
   private build() {
@@ -214,14 +214,14 @@ export class OutpostFx {
   /** 무거운 것이 땅에 박힐 때의 흙먼지와 돌 */
   private quake(p: Post, t: number, k: number, n: number): void { if (t > 0.8) return; const G = this.G, U = this.st.unit, R = p.r * U, x = p.pos.x * U, z = p.pos.y * U, y = this.y(p.pos), v = t / 0.8; for (let i = 0; i < n * 2; i++) { const w = i * TAU / (n * 2), d = R * (0.2 + 0.85 * (1 - (1 - v) ** 3)), s = R * 0.17 * k * (0.7 + 0.6 * rnd(i)) * (1 - v * v); G.dust.put(x + Math.cos(w) * d, y + s * 0.6, z + Math.sin(w) * d, s, s * 0.8, 1, LEAN, 0, i, i % 2 ? DUST : 0x8b8178); } for (let i = 0; i < n; i++) { const w = i * 2.4, sp = R * (0.5 + 0.7 * rnd(i)), h = 14 * k * t * (1 + rnd(i + 3)) - 26 * t * t, s = 0.5 + 0.7 * rnd(i + 1); G.rock.put(x + Math.cos(w) * (R * 0.3 + sp * t), y + Math.max(0.2, h), z + Math.sin(w) * (R * 0.3 + sp * t), s * (1 - v), s * (1 - v), s * (1 - v), t * 8 + i, i, 0, i % 2 ? 0x5a4f49 : 0x9c8f84); } }
   private ring(p: Post): Show {
-    const G = this.G, U = this.st.unit, c = this.hue(p.side, STEEL), R = p.r * U, alone = this.castle === 0, W = alone ? citadelRing(c, M, R / M) : aegisDome(c, M, R / M); if (alone) this.castle = p.id; W.root.position.set(p.pos.x * U, this.y(p.pos), p.pos.y * U); this.root.add(W.root);
+    const G = this.G, U = this.st.unit, c = this.hue(p.side, STEEL), R = p.r * U, W = citadelRing(c, M, R / M); W.root.position.set(p.pos.x * U, this.y(p.pos), p.pos.y * U); this.root.add(W.root);
     let first = true; W.root.traverse((o) => { if ((o as THREE.Mesh).isMesh && o.castShadow) { if (!first) o.castShadow = false; first = false; } }); // 그림자는 벽의 몸만 드리운다
     const foot = this.decal(p.pos, p.r, 0.2, [[G.pond, light(c, 0, 1.3)], [G.plates, light(c, 0, 2.4)], [G.hoop, light(0xffffff, 0, 2.4)]]), veil = new THREE.Mesh(G.curtain, light(c, 0, 1.8)); veil.position.copy(W.root.position); veil.renderOrder = 6; veil.frustumCulled = false; this.root.add(veil);
     return { live: true, draw: (now, real) => {
-      const t = now - p.at, end = p.gone || p.until, k = S(0, 0.55, t) * (1 - S(end - 0.05, end + 0.6, now)), h = this.hitOf(p, now); (W.update as (a: number, b: number, c: number, d: number) => void)(real, C01(t / 0.55) * (1 - S(end - 0.05, end + 0.6, now)), Math.max(h.k * 0.8, 0.9 * (1 - S(0.45, 0.9, t)) * S(0.3, 0.45, t)), h.from);
+      const t = now - p.at, end = p.gone || p.until, k = S(0, 0.55, t) * (1 - S(end - 0.05, end + 0.6, now)), h = this.hitOf(p, now); W.update(real, C01(t / 0.55) * (1 - S(end - 0.05, end + 0.6, now)), Math.max(h.k * 0.8, 0.9 * (1 - S(0.45, 0.9, t)) * S(0.3, 0.45, t)));
       foot.on(0, 0.4 * k); foot.on(1, 0.75 * k, 0.72, real * 0.12); const e = C01(t / 0.55); foot.on(2, t < 0 ? 0 : (1 - e) ** 1.3, 0.15 + 1.3 * e); const f = S(0.1, 0.3, t) * (1 - S(0.6, 1.5, t)); veil.scale.set(R * 0.97, 9 + 13 * f, R * 0.97); (veil.material as THREE.Material).opacity = (0.26 + 0.3 * f + 0.3 * h.k) * k; veil.visible = k > 0.01; this.strikes(p, now, 5); if (t >= 0) this.quake(p, t, 1, 22);
       if (t < 0 && !p.gone) for (let i = 0; i < 16; i++) { const w = i * TAU / 16, v = C01((now - p.born) / RING.late); G.spark.put(p.pos.x * U + Math.cos(w) * R * v, this.y(p.pos) + 0.6, p.pos.y * U + Math.sin(w) * R * v, 5 * v, 0.7, 1, -PI / 2, 0, -w, p.side === 'player' ? 0xbcd6ff : 0xffb6a4); }
-    }, dispose: () => { W.dispose(); foot.dispose(); veil.removeFromParent(); (veil.material as THREE.Material).dispose(); if (alone) this.castle = 0; } };
+    }, dispose: () => { W.dispose(); foot.dispose(); veil.removeFromParent(); (veil.material as THREE.Material).dispose(); } };
   }
 
   /* ───────────── 모르간 ───────────── */

@@ -56,7 +56,7 @@ export function tonica(f: Forge, m: Mats): void {
 const G: [number, number, number] = [-0.826, 1.418, -0.058];
 const hump = (a: number, b: number, c: number, d: number, t: number) => ramp(a, b, t) * ramp(d, c, t);
 export const tonicaMoves: Moves = {
-  idle: 'spellIdle', calm: 'shieldIdle', run: 'shieldIdle', stride: 9, lean: 0.3, hover: 0.16, point: { idle: [0.8, 0.5, 0.3], run: [0.75, 0.25, 0.5] },
+  idle: 'spellIdle', calm: 'shieldIdle', run: 'shieldIdle', stride: 9, lean: 0.3, hover: 0.16, /* 미끄러지는 동안 오른다리가 홀로 뒤로 처지지 않게 두 다리를 모은다 */ gait: () => ({ bend: { thigh_r: [-0.44, 0, 0], calf_r: [0.12, 0, 0], thigh_l: [0.1, 0, 0] } }), point: { idle: [0.8, 0.5, 0.3], run: [0.75, 0.25, 0.5] },
   blade: [{ bone: 'hand_r', a: [G[0], G[1], G[2] + 0.45], b: [G[0], G[1], G[2] + 0.76], color: 0x7dffdc }],
   // 평타: 내려긋는 첫 박(봉을 높이 들었다 내리친다)과 가로로 끊는 박(가슴께로 당겼다 앞으로 찔러 옆으로 흘린다). 몸은 세운 채 팔과 손목만 쓴다
   attacks: [

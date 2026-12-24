@@ -1,4 +1,5 @@
 /** 아레나 화면: 원작 입체 그림 층(Battle3D)에 아레나 상태를 넘기고, 그 위에 체력 막대·조준선·피해 숫자를 덧그린다 */
+import type { Vector3 } from 'three';
 import { sfx } from '../audio/sfx';
 import { clampCamera } from '../engine/camera';
 import { groundRingStyle } from '../engine/renderer';
@@ -116,7 +117,7 @@ export class ArenaView {
     const fine = fineOf(gfx), ids = this.a.heroes.map((h) => h.def.unitId); bespeak(ids, fine, SLIM[gfx]).catch(() => { /* 아래에서 다시 짓는다 */ });
     const [rig, troops] = await Promise.all([loadRig(), loadTroops(), reelsReady(), beastsReady(fine)]); if (!alive()) return null;
     const t = new Troupe(rig, fine, SLIM[gfx], [new Troops(rig, troops), new Den(fine), new Worms(), new Swarm(), new Pups(gfx === 'saver'), new Raised(gfx === 'saver')]);
-    t.dressOf = (u, root) => { dress(this.a, u, root); haloOf(this.a, u, root); this.tide?.seat(this.a, u, root); }; t.stunned = (u) => stunned(this.a, u); t.moodOf = (u) => { const h = heroOf(this.a, u); return !h ? { size: 1, heat: 1, sink: 0 } : { size: 1 + 0.022 * forgeOf(h), heat: 1 + 0.12 * forgeOf(h), sink: h.hideUntil > this.a.b.time ? 1 : 0, ...this.phaseMood(u, h) }; }; t.struckOf = (u) => { const s = this.a.info.get(u.uid)?.struck, e = s ? (this.a.b.time - s.at) / 0.3 : 1; return e < 1 ? s!.k * (1 - e) ** 1.6 : 0; }; t.frostOf = (u) => (frozen(this.a, u) ? 0.85 : this.a.b.time < u.slowUntil && u.slowFactor > 0 && u.slowFactor < 1 ? 0.36 : 0); t.homes = new HomeFx((k, x, y, z, s) => this.b3d?.puff(k, x, y, z, s)); t.homeOf = (u) => { const h = heroOf(this.a, u); return h?.recallAt ? RECALL - (h.recallAt - this.a.b.time) : -1; }; t.tintOf = (u) => (u.side === 'player' ? 0x58b7ff : 0xff5a3c);
+    t.dressOf = (u, root) => { dress(this.a, u, root); haloOf(this.a, u, root); this.tide?.seat(this.a, u, root); this.phase?.seat(this.a, u, root); }; t.stunned = (u) => stunned(this.a, u); t.moodOf = (u) => { const h = heroOf(this.a, u); return !h ? { size: 1, heat: 1, sink: 0 } : { size: 1 + 0.022 * forgeOf(h), heat: 1 + 0.12 * forgeOf(h), sink: h.hideUntil > this.a.b.time ? 1 : 0, ...this.phaseMood(u, h) }; }; t.struckOf = (u) => { const s = this.a.info.get(u.uid)?.struck, e = s ? (this.a.b.time - s.at) / 0.3 : 1; return e < 1 ? s!.k * (1 - e) ** 1.6 : 0; }; t.frostOf = (u) => (frozen(this.a, u) ? 0.85 : this.a.b.time < u.slowUntil && u.slowFactor > 0 && u.slowFactor < 1 ? 0.36 : 0); t.homes = new HomeFx((k, x, y, z, s) => this.b3d?.puff(k, x, y, z, s)); t.homeOf = (u) => { const h = heroOf(this.a, u); return h?.recallAt ? RECALL - (h.recallAt - this.a.b.time) : -1; }; t.tintOf = (u) => (u.side === 'player' ? 0x58b7ff : 0xff5a3c);
     await t.ready(ids, alive); return t;
   }
 
@@ -133,6 +134,8 @@ export class ArenaView {
     // 절약 화질: 그림자·번짐은 끈 채, 영웅이 뭉개지지 않을 만큼만 해상도 배율을 올린다 (이 판의 설정만 바꾼다)
     if (gfx === 'saver') { const q = b3 as unknown as { Q: { pr: number } }; q.Q = { ...q.Q, pr: SAVER.pr }; }
     this.ufx = new UltFx(b3, gfx === 'saver'); this.gfx = new GroundFx(b3, gfx === 'saver'); this.brood = new BroodFx(b3, this.a); this.phase = new PhaseFx(b3); this.links = new LinksFx(b3); this.dread = new DreadFx(b3); this.elements = new ElementsFx(b3, gfx === 'saver'); this.outpost = new OutpostFx(b3, gfx === 'saver'); this.hatch = new HatchFx(b3, gfx === 'saver');
+    // 원작 그림이 영웅의 포구 섬광과 무기 끝 불꽃을 무릎 높이에 그리므로, 실제 무기 끝을 알려 준다
+    { const L = (b3 as unknown as { units: { muzzleOf: (u: UnitState, ...z: [unknown, unknown, Vector3]) => Vector3 } }).units, was = L.muzzleOf.bind(L); L.muzzleOf = (u, def, ground, out) => this.phase?.tipOf(u.uid, out) ?? was(u, def, ground, out); }
     this.relic = new RelicFx(b3, gfx === 'saver');
     this.tide = new TideFx(b3, gfx === 'saver');
     this.orbit = new OrbitFx(b3, gfx === 'saver');
@@ -372,8 +375,10 @@ export class ArenaView {
         if (seen(a, 'player', u)) return true; hid?.add(u.uid); return false; });
       const shots = b.projectiles; if (this.outpost && shots.length) b.projectiles = shots.filter((p) => !this.outpost!.takes(p) && !this.hatch?.takes(p)); // 베일의 유리 세모는 outpostfx, 볼코바의 탄줄기는 hatchfx 가 그린다
       if (this.orbit && shots.length) b.projectiles = b.projectiles.filter((p) => !this.orbit!.takes(p)); // 아스테르와 리엔의 탄은 orbitfx 가 그린다
+      if (this.phase) b.projectiles = this.phase.take(b.projectiles); // 나머지 영웅의 탄은 무기 끝에서 나가게 phasefx 가 그린다
+      const lit = this.phase ? b.units.filter((u) => u.muzzleFlash > 0 && this.phase!.armed(u)).map((u) => [u, u.muzzleFlash] as const) : []; for (const [u] of lit) u.muzzleFlash = 0; // 그 번쩍임은 제 포구에서 난다
       const rails = b.rails; if (this.gfx) b.rails = undefined; // 선로는 groundfx 가 그리므로 원작 선로 그림은 끈다
-      try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); this.troupe?.sweep(this.real); } finally { b.units = all; b.rails = rails; b.projectiles = shots; }
+      try { this.b3d?.render(b, this.cam, this.vp, this.overlay, THEME, this.real, null); this.troupe?.sweep(this.real); } finally { b.units = all; b.rails = rails; b.projectiles = shots; for (const [u, k] of lit) u.muzzleFlash = k; }
       this.draw();
       this.fails = 0;
     } catch (e) {

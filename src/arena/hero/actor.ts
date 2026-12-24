@@ -15,7 +15,7 @@ type P3 = [number, number, number];
 /** 몸 전체 움직임: 앞으로(m) · 위로(m) · 제자리 돌기 · 앞으로 숙임 (키 1.83 기준) */
 export interface Sway { fwd?: number; up?: number; yaw?: number; pitch?: number }
 /** 동작 하나: [초, 동작 자료, 그 자료의 초] 를 이어 간다 */
-export interface Act { keys: Array<[number, string, number]>; /** 평타: 맞는 순간 */ hit?: number; /** 걸어도 온몸이 따른다 */ whole?: boolean; sway?: (t: number) => Sway; /** 칼 궤적을 남기는 때 */ trail?: P2[]; two?: number; /** 무기가 향할 곳 [세기, 위아래, 옆] (앞이 0) */ point?: (t: number) => P3; /** 몸의 빛 세기 */ heat?: (t: number) => number; /** 되풀이해 이어 갈 고리 */ loop?: boolean; /** 왼손 잡는 자리를 그때그때 옮긴다 (grip.at 에 더함: 시위 당기기) */ reach?: (t: number) => P3; /** 뼈에 덧얹는 굽힘: 뼈 이름 → [앞으로 숙임, 왼쪽으로 돎, 오른쪽으로 기욺] (몸 기준 라디안, 적은 차례대로) */ bend?: (t: number) => Record<string, P3> }
+export interface Act { keys: Array<[number, string, number]>; /** 평타: 맞는 순간 */ hit?: number; /** 걸어도 온몸이 따른다 */ whole?: boolean; sway?: (t: number) => Sway; /** 칼 궤적을 남기는 때 */ trail?: P2[]; two?: number; /** 무기가 향할 곳 [세기, 위아래, 옆] (앞이 0) */ point?: (t: number) => P3; /** 몸의 빛 세기 */ heat?: (t: number) => number; /** 옷자락을 몸에 붙여 끌고 가는 정도 0~1 */ firm?: (t: number) => number; /** 되풀이해 이어 갈 고리 */ loop?: boolean; /** 왼손 잡는 자리를 그때그때 옮긴다 (grip.at 에 더함: 시위 당기기) */ reach?: (t: number) => P3; /** 뼈에 덧얹는 굽힘: 뼈 이름 → [앞으로 숙임, 왼쪽으로 돎, 오른쪽으로 기욺] (몸 기준 라디안, 적은 차례대로) */ bend?: (t: number) => Record<string, P3> }
 type P2 = [number, number];
 export interface Moves {
   idle: string; calm?: string; run: string; /** 걸음 한 바퀴에 나아가는 거리(m) */ stride: number; /** 묵직한 걸음 0~1: 디딘 발 쪽으로 몸이 실리고 디딜 때마다 눌렸다 올라온다. 보폭도 동작 자료보다 넓힐 수 있다 */ heft?: number;
@@ -102,12 +102,12 @@ export class Actor {
     else if (o.home) { act = o.home.act; at = o.home.at; key = 'home'; this.fight = t; }
     else if (cast && M.casts[cast.id] && now - cast.at >= 0 && now - cast.at < end(M.casts[cast.id])) { act = M.casts[cast.id]; at = now - cast.at; key = `${cast.id}${cast.at}`; this.fight = t; if (u) this.rec = Math.max(this.rec, u.recoil); }
     else if (u && !o.stun) { const a = this.attack(u, now, t); if (a) { act = a.act; at = a.at; key = `a${M.attacks.indexOf(a.act)}`; } }
-    let point: P3 = M.point ? (M.point.idle.map((x, i) => x + (M.point!.run[i] - x) * go) as P3) : [0, 0, 0]; let sway: Sway = {}, two = M.grip?.k ?? 0, heat = 1, slash = false, reach: P3 = [0, 0, 0];
+    let point: P3 = M.point ? (M.point.idle.map((x, i) => x + (M.point!.run[i] - x) * go) as P3) : [0, 0, 0]; let sway: Sway = {}, two = M.grip?.k ?? 0, heat = 1, firm = 0, slash = false, reach: P3 = [0, 0, 0];
     if (act) {
       const E = end(act), fade = act === M.death || dead >= 0 ? 1 : 1 - S(E - 0.24, E, at); this.eval(act, at, this.tmp);
       // 걷는 중이면 다리는 걸음에 맡긴다
       this.legs += ((act.whole || dead >= 0 ? 0 : go) - this.legs) * (1 - Math.exp(-dt * 12)); const mask = this.low.map((w) => 1 - w * this.legs); if (this.legs > 0.5) mask[0] = 0; blend(st, this.tmp, fade, mask);
-      sway = act.sway?.(at) ?? {}; if (act.two !== undefined) two += (act.two - two) * fade * S(0, 0.1, at + 0.02); if (act.point) { const q = act.point(at); point = [q[0] * fade + point[0] * (1 - fade), q[1], q[2]]; } else if (!M.point || at > 0.05) point = [point[0] * (1 - fade), point[1], point[2]]; heat = act.heat?.(at) ?? 1; slash = !!act.trail?.some(([a, b]) => at >= a && at <= b); if (act.reach) reach = act.reach(at).map((x) => x * fade) as P3;
+      sway = act.sway?.(at) ?? {}; if (act.two !== undefined) two += (act.two - two) * fade * S(0, 0.1, at + 0.02); if (act.point) { const q = act.point(at); point = [q[0] * fade + point[0] * (1 - fade), q[1], q[2]]; } else if (!M.point || at > 0.05) point = [point[0] * (1 - fade), point[1], point[2]]; heat = act.heat?.(at) ?? 1; firm = act.firm?.(at) ?? 0; slash = !!act.trail?.some(([a, b]) => at >= a && at <= b); if (act.reach) reach = act.reach(at).map((x) => x * fade) as P3;
     } else this.legs = go;
     // 3) 동작이 바뀌면 바로 앞 자세에서 넘어온다
     if (key !== this.key) { if (this.key) { this.mixAt = t; this.mixSec = dead >= 0 ? 0.1 : key.startsWith('loco') ? 0.24 : 0.11; this.from.q.set(this.shown.q); this.from.p.copy(this.shown.p); } this.key = key; }
@@ -145,7 +145,7 @@ export class Actor {
     const V = doll.live; V.uTime.value = t; V.uFlash.value = o.flash ?? 0; V.uHeat.value += (heat * (o.heat ?? 1) * (dead >= 0 ? Math.max(0.05, 1 - dead) : 1) - V.uHeat.value) * (1 - Math.exp(-dt * 10));
     if (this.cloth.length && dt > 0) {
       const caps: Capsule[] = this.caps.map(([a, b, r]) => ({ a: this.bone(a).clone(), b: this.bone(b).clone(), r: r * k })); _e.set(-fx * (0.6 + this.speed * 0.9) + this.wind.x, 0, -fz * (0.6 + this.speed * 0.9) + this.wind.z);
-      M.cloth!.forEach((c, i) => this.cloth[i].step(this.bindTo(c.bone), k, dt, t + i, caps, _e));
+      M.cloth!.forEach((c, i) => this.cloth[i].step(this.bindTo(c.bone), k, dt, t + i, caps, _e, firm));
     }
     (M.blade ?? []).forEach((b, i) => { _m.copy(this.bindTo(b.bone)); this.trails[i].push(_a.set(...b.a).applyMatrix4(_m), _b.set(...b.b).applyMatrix4(_m), t, slash); });
     this.gear?.(act, at, dead, dt); this.unshade(V.uMelt.value > 0.45);

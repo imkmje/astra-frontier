@@ -12,6 +12,8 @@ export interface ClothSpec {
   hem?: (u: number) => number;
   /** 세로 주름: [가로로 몇 골, 깊이(m)]. 안 적으면 폭에 맞춰 잡고 뻣뻣할수록 얕게. 깊이 0 이면 민판 */
   pleat?: [number, number];
+  /** 접히지 않으려는 힘 [세로, 가로] 0~1: 두 칸 건너 있는 점이 이 배율보다 가까워지지 않게 벌린다. 걸을 때 자락이 뭉치거나 끝이 말리는 옷에만 적는다 */
+  crisp?: [number, number];
 }
 const UPX = 4, _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 export interface Capsule { a: THREE.Vector3; b: THREE.Vector3; r: number }
@@ -36,8 +38,8 @@ export class Cloth {
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true;
   }
   reset(): void { this.fresh = true; }
-  /** m: 매단 뼈가 처음 자세에서 옮겨 간 행렬 (전체 좌표) · scale: 몸 크기 · wind: 바람 */
-  step(m: THREE.Matrix4, scale: number, dt: number, t: number, hit: Capsule[], wind: THREE.Vector3): void {
+  /** m: 매단 뼈가 처음 자세에서 옮겨 간 행렬 (전체 좌표) · scale: 몸 크기 · wind: 바람 · firm 0~1: 몸에 붙여 끌고 간다 (땅속으로 뛰어드는 것처럼 아주 빠를 때) */
+  step(m: THREE.Matrix4, scale: number, dt: number, t: number, hit: Capsule[], wind: THREE.Vector3, firm = 0): void {
     const { C, R, p, q, rest } = this, n = C * R; this.k = scale;
     _a.fromArray(rest, 0).applyMatrix4(m); if (!this.fresh && Math.hypot(_a.x - p[0], _a.y - p[1], _a.z - p[2]) > 2.2 * scale) this.fresh = true;
     if (this.fresh) { for (let i = 0; i < n; i++) { _a.fromArray(rest, i * 3).applyMatrix4(m); _a.toArray(p, i * 3); _a.toArray(q, i * 3); } this.fresh = false; }
@@ -47,11 +49,12 @@ export class Cloth {
       for (let i = C; i < n; i++) {
         const o = i * 3, r = Math.floor(i / C), c = i % C, damp = Math.pow(0.025, h), gust = Math.sin(t * 3.1 + c * 0.7 - r * 0.8) * 0.6 + Math.sin(t * 7.3 + c * 1.9 - r * 1.3) * 0.3;
         _b.fromArray(rest, o).applyMatrix4(m);
-        for (let k = 0; k < 3; k++) { const v = (p[o + k] - q[o + k]) * damp; q[o + k] = p[o + k]; p[o + k] += v + ((k === 1 ? g : 0) + wind.getComponent(k) * wk * (1.4 + gust)) * h * h + (_b.getComponent(k) - p[o + k]) * st * (1 - r / R) * h * 14; }
+        for (let k = 0; k < 3; k++) { const v = (p[o + k] - q[o + k]) * damp; q[o + k] = p[o + k]; p[o + k] += v + ((k === 1 ? g : 0) + wind.getComponent(k) * wk * (1.4 + gust)) * h * h + (_b.getComponent(k) - p[o + k]) * st * (1 - r / R) * h * 14; if (firm > 0) { const e = firm * 0.5, d = (_b.getComponent(k) - p[o + k]) * e; p[o + k] += d; q[o + k] += (p[o + k] - q[o + k]) * e; } }
       }
       for (let it = 0; it < 5; it++) {
         for (let r = 0; r < R - 1; r++) for (let c = 0; c < C; c++) this.pull(r * C + c, (r + 1) * C + c, this.ver[r * C + c] * scale, r === 0);
         for (let r = 1; r < R; r++) for (let c = 0; c < C - 1; c++) this.pull(r * C + c, r * C + c + 1, this.hor[r * (C - 1) + c] * scale, false);
+        if (this.s.crisp) this.press(this.s.crisp[0] * scale, this.s.crisp[1] * scale);
         for (let i = C; i < n; i++) { const o = i * 3; for (const w of hit) { _a.fromArray(p, o); _c.subVectors(w.b, w.a); const u = Math.min(1, Math.max(0, _d.subVectors(_a, w.a).dot(_c) / (_c.lengthSq() || 1))); _d.copy(w.a).addScaledVector(_c, u); _a.sub(_d); const l = _a.length(); if (l < w.r && l > 1e-5) { _a.multiplyScalar(w.r / l).add(_d); _a.toArray(p, o); } } }
       }
     }
@@ -60,6 +63,16 @@ export class Cloth {
   private pull(a: number, b: number, L: number, pin: boolean): void {
     const p = this.p, i = a * 3, j = b * 3, x = p[j] - p[i], y = p[j + 1] - p[i + 1], z = p[j + 2] - p[i + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6, k = (d - L) / d; if (!pin && d < L * 0.86) return; // 구겨지는 것은 어느 만큼 놔둔다
     const f = pin ? 0 : 0.5, e = pin ? 1 : 0.5; p[i] += x * k * f; p[i + 1] += y * k * f; p[i + 2] += z * k * f; p[j] -= x * k * e; p[j + 1] -= y * k * e; p[j + 2] -= z * k * e;
+  }
+  /** 두 칸 건너 있는 점끼리 밀어 벌려 자락을 편다 (세로와 가로) */
+  private press(v: number, w: number): void {
+    const { C, R, ver, hor } = this;
+    for (let r = 0; r < R - 2; r++) for (let c = 0; c < C; c++) this.spread(r * C + c, (r + 2) * C + c, (ver[r * C + c] + ver[(r + 1) * C + c]) * v, r === 0);
+    if (w > 0) for (let r = 1; r < R; r++) for (let c = 0; c < C - 2; c++) this.spread(r * C + c, r * C + c + 2, (hor[r * (C - 1) + c] + hor[r * (C - 1) + c + 1]) * w, false);
+  }
+  private spread(a: number, b: number, L: number, pin: boolean): void {
+    const p = this.p, i = a * 3, j = b * 3, x = p[j] - p[i], y = p[j + 1] - p[i + 1], z = p[j + 2] - p[i + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6; if (d >= L) return;
+    const k = (d - L) / d * 0.5, f = pin ? 0 : 0.5, e = pin ? 1 : 0.5; p[i] += x * k * f; p[i + 1] += y * k * f; p[i + 2] += z * k * f; p[j] -= x * k * e; p[j + 1] -= y * k * e; p[j + 2] -= z * k * e;
   }
   /** 성근 점 사이를 부드러운 곡면으로 */
   private draw(): void {
