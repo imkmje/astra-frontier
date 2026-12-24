@@ -82,7 +82,8 @@ export class ArenaView {
   private attackUntil = 0;
   onLost: (() => void) | null = null;
   private b3d: Battle3D | null = null;
-  private raf = 0; private last = 0; private acc = 0; private real = 0; private fails = 0; private shook = 0;
+  private raf = 0; private last = 0; private acc = 0; private real = 0; private fails = 0; private shook = 0; /** 그림 장치를 잃은 뒤 지난 시간 (-1 = 멀쩡하다) */ private dark = -1;
+  private dim = (e: Event): void => { this.dark = e.type === 'webglcontextlost' ? 0 : -1; };
   private top: CanvasRenderingContext2D;
   private subs = new Set<() => void>();
   /** 궁극기 컷신 (ultcut.ts) */
@@ -174,8 +175,12 @@ export class ArenaView {
     if (!alive()) { pins.release(); return; }
     this.pins = pins;
     this.last = performance.now();
+    // 태블릿이 그림 장치를 거두어 가면 전장이 새까매진다. 그동안 판을 멈추고 기다리다가, 5초가 지나도 돌아오지 않으면 알린다
+    // 판이 끝나면 꼭 뗀다: 공용 재질이 지난 판의 화면을 쥐고 있어, 안 떼면 판마다 수십 MB 가 쌓인다
+    b3.canvas.addEventListener('webglcontextlost', this.dim); b3.canvas.addEventListener('webglcontextrestored', this.dim);
     const frame = (now: number) => {
       this.raf = requestAnimationFrame(frame);
+      if (this.dark >= 0) { this.dark += Math.min(0.1, (now - this.last) / 1000); this.last = now; if (this.dark > 5) { cancelAnimationFrame(this.raf); this.onLost?.(); } return; }
       if (now - this.last < 1000 / 70) return;
       const dt = Math.min(0.1, (now - this.last) / 1000);
       this.last = now;
@@ -187,6 +192,7 @@ export class ArenaView {
   stop(): void {
     recallOrders();
     this.pins?.release(); this.pins = null;
+    this.b3d?.canvas.removeEventListener('webglcontextlost', this.dim); this.b3d?.canvas.removeEventListener('webglcontextrestored', this.dim);
     this.orbit?.dispose(); this.orbit = null;
     cancelAnimationFrame(this.raf); this.fin?.dispose(); this.fin = null; this.ufx?.dispose(); this.ufx = null; this.gfx?.dispose(); this.gfx = null; this.phase?.dispose(); this.phase = null; this.links?.dispose(); this.links = null; this.dread?.dispose(); this.dread = null; this.elements?.dispose(); this.elements = null; this.outpost?.dispose(); this.outpost = null; this.hatch?.dispose(); this.hatch = null; this.relic?.dispose(); this.relic = null; this.tide?.dispose(); this.tide = null; this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.garden.values()) g.p.dispose(); this.garden.clear(); disposeGarden(); this.brood?.dispose(); this.brood = null; for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }

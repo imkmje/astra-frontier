@@ -33,6 +33,7 @@ import { FACE_X } from './faces';
 import { DrillPanel, Sure } from './DrillPanel';
 import { Finale } from './Finale';
 import { UltCut } from './UltCut';
+import { useTwoHands } from './touch';
 import { setUltCut, ultCut } from './ultcut';
 import { Guide, guideOn, setGuide } from './guide';
 import { GuideCard } from './GuideCard';
@@ -264,7 +265,7 @@ function Podium({ hero, mastery }: { mastery: Mastery; hero: HeroKey }) {
 /* ───────────── 한 판 ───────────── */
 
 function Match({ hero, level, map, rule, practice, onAgain, onLeave }: { map: MapId; rule: RuleKey; hero: HeroKey; level: Level; practice: boolean; onAgain: () => void; onLeave: () => void }) {
-  const cv = useRef<HTMLCanvasElement>(null);
+  const cv = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null); useTwoHands(box);
   const [view, setView] = useState<ArenaView | null>(null);
   const [stage, setStage] = useState<'load' | 'play' | 'nogl' | 'fail'>('load');
   const [menu, setMenu] = useState(false);
@@ -303,7 +304,7 @@ function Match({ hero, level, map, rule, practice, onAgain, onLeave }: { map: Ma
   usePcPlay(view, { shop: flip, shopOpen: shop, pause, menu, home });
 
   return (
-    <div className={`ar-match${pc ? ' pc' : ''}${guide?.now?.spot && !shop && !menu ? ` g-${guide.now.spot}` : ''}`} style={vars({ '--mini-h': `calc(var(--mini-w) * ${MAPS[practice ? 'horizon' : map].h / MAP_W})` })}>
+    <div ref={box} className={`ar-match${pc ? ' pc' : ''}${guide?.now?.spot && !shop && !menu ? ` g-${guide.now.spot}` : ''}`} style={vars({ '--mini-h': `calc(var(--mini-w) * ${MAPS[practice ? 'horizon' : map].h / MAP_W})` })}>
       <canvas ref={cv} className="ar-top" />
       {stage === 'load' && <Cover rule={rule} map={practice ? 'horizon' : map} hero={hero} team={team} practice={practice} pc={pc} />}
       {(stage === 'nogl' || stage === 'fail') && (
@@ -462,9 +463,10 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
           </button>
         );
       })}
-      <button className="ar-atk" aria-label="공격" disabled={!u}
+      {/* disabled 를 쓰지 않는다: 누른 채 쓰러졌을 때 '손 뗌'을 놓칠 여지를 없앤다 (브라우저마다 꺼진 단추를 다르게 다룬다) */}
+      <button className="ar-atk" aria-label="공격" aria-disabled={!u}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); view.pressAttack(true); }}
-        onPointerUp={() => view.pressAttack(false)} onPointerCancel={() => view.pressAttack(false)}>
+        onPointerUp={() => view.pressAttack(false)} onPointerCancel={() => view.pressAttack(false)} onLostPointerCapture={() => view.pressAttack(false)}>
         <svg viewBox="0 0 48 48" width="46" height="46" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M10 10l20 20M38 10L18 30M10 10h6M10 10v6M38 10h-6M38 10v6M26 34l8-8M22 34l-8-8M32 32l6 6M16 32l-6 6" /></svg>
         <kbd>스페이스</kbd>
       </button>
