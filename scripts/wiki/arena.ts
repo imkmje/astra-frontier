@@ -3,6 +3,9 @@ import { CLASSES, CLASS_KEYS } from '../../src/arena/classes';
 import { HERO_KEYS, HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type ArenaSkill } from '../../src/arena/heroes';
 import { BUILD, ITEMS, SELL, SLOTS, TRAIT_TEXT, itemById, statText, type Item } from '../../src/arena/items';
 import { RULES, RULE_KEYS } from '../../src/arena/modes';
+import { BOONS, BOON_IDS, type BoonId } from '../../src/arena/boons';
+import { GATES, GATE_COUNT, RAMP, type GateKind } from '../../src/arena/gate';
+import { GATE_FALLS } from '../../src/arena/gates';
 import { ARENA_MISSION, BASE_BREAKS, BASE_NAME, BUSHES, CAMPS, CORE_POS, MAP, MAPS, RUIN_GATE, MAP_H, MAP_IDS, MAP_W, TOWER_NAME, TOWER_POS, enterMap, laneY, towerName, type MapId } from '../../src/arena/map';
 import { BEASTS, LEVELS, RECALL, XP_RANGE, xpNeed } from '../../src/arena/rules';
 import { CORE, CORE_SPLASH, RUSH, TOWERS, TROOPS, WAVE_EVERY, WAVE_FIRST } from '../../src/arena/sim';
@@ -96,6 +99,17 @@ const flat = (head: string[], rows: Array<Array<string | number>>) => table(head
 const item = (i: Item) => `<li id="item-${i.id}">${icon(i.icon)}<div><h4>${e(i.name)}<b>${i.cost}</b></h4><p>${e(statText(i.stats))}</p>${i.trait ? `<p class="tr">${e(TRAIT_TEXT[i.trait])}</p>` : ''}${i.from ? `<p class="from">${i.from.map((f) => `<span><img src="icons/${itemById.get(f)!.icon}.webp" alt="" width="24" height="24" loading="lazy">${e(itemById.get(f)!.name)}</span>`).join('')}</p>` : ''}</div></li>`;
 const rules = (t: string, l: string[]) => `<section><h3>${t}</h3><ul class="dots">${l.map((x) => `<li>${x}</li>`).join('')}</ul></section>`;
 
+const span = (t: number): string => [t >= 60 ? `${Math.floor(t / 60)}분` : '', t % 60 ? `${t % 60}초` : ''].filter(Boolean).join(' ');
+/** 축복이 나오는 영웅: 게임이 고르는 식(fit)을 그대로 물어본다 */
+const suits = (b: BoonId): string => { const all = HERO_KEYS.filter((k) => BOONS[b].fit(k, ['siege'])).length, free = HERO_KEYS.some((k) => BOONS[b].fit(k, [])); return `${all === HERO_KEYS.length ? '모든 영웅에게 나옵니다.' : `영웅 ${HERO_KEYS.length}명 가운데 어울리는 ${all}명에게만 나옵니다.`}${free ? '' : ` 「${GATES.siege.name}」가 남아 있을 때만 고를 수 있습니다.`}`; };
+const boon = (b: BoonId) => `<li>${icon(BOONS[b].icon)}<div><h4>${e(BOONS[b].name)}</h4><p>${e(BOONS[b].desc)}</p><p class="tr">${suits(b)}</p></div></li>`;
+const gates = () => `<section class="v" id="gates"><h2>관문 돌파</h2><p>짧은 관문 ${GATE_COUNT === 5 ? '다섯을' : `${GATE_COUNT}개를`} 이어서 깨는 방식입니다. 「판 고르기」에서 고릅니다. 관문마다 이기는 조건과 전장, 적이 다르고, 관문을 깰 때마다 축복을 하나씩 받습니다.</p>
+<div class="pair"><div>${rules('도전의 흐름', [`진 관문은 다시 할 수 있습니다. 모두 합쳐 ${GATE_FALLS === 2 ? '두' : GATE_FALLS} 번 지면 도전이 끝납니다.`, '산 아이템과 남은 골드는 다음 관문으로 가져갑니다. 지면 그 관문에 들어가기 전으로 돌아갑니다.', '관문 도중에 나가면 하던 데서 이어집니다. 관문을 포기하면 진 것으로 칩니다.', '「오늘의 관문」은 하루 동안 누가 몇 번을 해도 같은 관문이 나옵니다.'])}</div>
+<div>${rules('여느 판과 다른 점', [`골드는 ${RULES.gate.gold}배로 들어오고, 되살아나는 시간은 ${RULES.gate.back}배입니다. 건물이 받는 피해는 ${RULES.gate.raze}배입니다.`, '레벨은 관문마다 정해진 데서 다시 시작합니다.', `「${GATES.last.name}」에는 포탑도 병사도 없습니다. 「${GATES.hold.name}」에는 우리 병사가 나오지 않고, 서 있는 포탑은 우리 본진 포탑 하나뿐입니다.`, `대턱거수는 「${GATES.giant.name}」에서만 나옵니다.`])}</div></div>
+<h3 id="conditions">이기는 조건 ${Object.keys(GATES).length}가지</h3><p>마지막 관문은 늘 「${GATES.last.name}」입니다. 앞의 넷은 서로 다르고, 「${GATES.hunt.name}」와 「${GATES.chief.name}」는 둘 가운데 하나만 나옵니다.</p>${table(['조건', '이기는 법', '알아 둘 것', '주어진 시간'], (Object.keys(GATES) as GateKind[]).map((k) => { const g = GATES[k]; return [e(g.name), `${e(g.goal)}`, e(g.note), span(g.limit)]; }))}
+<h3 id="ramp">관문마다의 시작</h3><p>적 영웅이 갖춘 아이템도 뒤로 갈수록 좋아집니다.</p>${flat(['', '시작 레벨', '새로 받는 골드', '적이 갖춘 골드'], RAMP.map((r, i) => [`${i + 1}관문`, r.level, r.purse, r.worth]))}
+<h3 id="boons">축복 ${BOON_IDS.length}개</h3><p>관문을 깨면 셋이 나오고 하나를 고릅니다. 내 영웅에게만 붙고 남은 관문 내내 갑니다. 같은 축복은 다시 나오지 않습니다.</p><ul class="items">${BOON_IDS.map(boon).join('')}</ul></section>`;
+
 const CSS = `
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0f1219);--ink:light-dark(#1a1e2a,#e8eaf1);--mute:light-dark(#5c6375,#a2a8b8);--line:light-dark(#dfe2ea,#2a2f3d);--soft:light-dark(#f4f5f9,#181c26);--link:light-dark(#8c4210,#ffb765);--band:#151a2c}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -124,7 +138,7 @@ p{margin:0 0 10px;max-width:68ch}small{font-size:14px;font-weight:400}.sub{color
 .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 56px}
 details{border-bottom:1px solid var(--line)}summary{cursor:pointer;display:flex;gap:16px;align-items:baseline;padding:14px 0;font-weight:600;font-size:17px;list-style:none}summary::-webkit-details-marker{display:none}summary b{min-width:4.2em;font-variant-numeric:tabular-nums}summary small{margin-left:auto;color:var(--mute);white-space:nowrap}summary:hover span{text-decoration:underline}.log li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:16px;padding:6px 0;max-width:86ch}.log ul{padding:0 0 18px}.log li b{color:var(--mute);font-weight:600;font-size:14px;line-height:1.85}
 footer{background:var(--band);color:#d5d9e6;padding:24px 0;font-size:15px}footer a{color:#ffc56b}
-@media(max-width:760px){main.w{padding-block:28px 56px}nav .w{padding:0 4px;gap:0;justify-content:space-between}nav a{font-size:15px;padding:14px 6px 11px}h2{font-size:28px}.nums,.skills,.pair{grid-template-columns:minmax(0,1fr)}.cls>li{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.top img{aspect-ratio:1;object-position:50% 15%}.faces{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:16px 10px}.lb{display:none}.log li{gap:8px;grid-template-columns:3.4em minmax(0,1fr)}summary{gap:10px}
+@media(max-width:760px){main.w{padding-block:28px 56px}nav .w{padding:0 4px;gap:0;justify-content:space-between}nav a{font-size:15px;padding:14px 4px 11px}h2{font-size:28px}.nums,.skills,.pair{grid-template-columns:minmax(0,1fr)}.cls>li{grid-template-columns:minmax(0,1fr)}.top{grid-template-columns:minmax(0,1fr)}.top img{aspect-ratio:1;object-position:50% 15%}.faces{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:16px 10px}.lb{display:none}.log li{gap:8px;grid-template-columns:3.4em minmax(0,1fr)}summary{gap:10px}
 .dmg{grid-column:1/-1}.mini{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.mini a{width:auto}.mini img{width:100%;height:auto;aspect-ratio:1}
 .stack thead{display:none}.stack tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 14px;padding-block:16px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:0;font-weight:600}.stack td::before{content:attr(data-l);display:block;color:var(--mute);font-weight:400;font-size:13px;line-height:1.35}.stack .k{grid-column:1/-1;font-size:17px}.stack .k::before{display:none}.stack .long{grid-column:1/-1;font-weight:400}.stack .long::before{display:none}}`;
 /** 탭: 주소의 # 뒤를 보고 그 묶음만 보인다. 스크립트가 없으면 모두 이어 보인다 */
@@ -140,11 +154,11 @@ export function render() {
   const heroes = HERO_KEYS.map((k) => HEROES[k]);
   const html = `<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><title>포르타 아스트라: 아레나 위키</title>
-<meta name="claude:search" content="태블릿 3대3 대전 게임(AOS) 「포르타 아스트라: 아레나」의 위키. 탭을 눌러 영웅별 능력치와 스킬, 아이템 값과 조합, 전장 지도와 괴수, 규칙과 난이도, 숙련도와 도전 과제, 업데이트 기록을 찾아본다. 게임 공략, 영웅 도감, 아이템 표.">
+<meta name="claude:search" content="태블릿 3대3 대전 게임(AOS) 「포르타 아스트라: 아레나」의 위키. 탭을 눌러 영웅별 능력치와 스킬, 아이템 값과 조합, 전장 지도와 괴수, 규칙과 난이도, 관문 돌파의 조건과 축복, 숙련도와 도전 과제, 업데이트 기록을 찾아본다. 게임 공략, 영웅 도감, 아이템 표.">
 <meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;600;800&display=swap">
 <style>${CSS}</style></head><body>
 <header><div class="w"><h1>포르타 아스트라: 아레나 위키</h1><p>사령관들이 3대3으로 겨루는 외전입니다. 정사와는 이어지지 않습니다. 숫자는 모두 ${ARENA_VERSION} 판의 것입니다.</p></div></header>
-<nav aria-label="차례"><div class="w"><a href="#start">시작하기</a><a href="#heroes">영웅</a><a href="#items">아이템</a><a href="#maps">전장</a><a href="#rules">규칙</a><a href="#mastery">숙련도</a><a href="#log">업데이트</a></div></nav>
+<nav aria-label="차례"><div class="w"><a href="#start">시작하기</a><a href="#heroes">영웅</a><a href="#items">아이템</a><a href="#maps">전장</a><a href="#rules">규칙</a><a href="#gates">관문</a><a href="#mastery">숙련도</a><a href="#log">업데이트</a></div></nav>
 <main class="w">
 <section class="v" id="start"><h2>시작하기</h2><div class="how"><div><b>이기는 법</b><p>바깥, 안쪽, 본진 포탑을 차례로 부수고 적의 본진 ${BASE_NAME.enemy}을 무너뜨립니다.</p></div><div><b>강해지는 법</b><p>병사·괴수·적 영웅을 잡아 레벨을 올리고, 모은 골드로 아이템을 삽니다.</p></div><div><b>숨는 법</b><p>풀숲에 들어가면 바로 곁이나 같은 풀숲의 적에게만 보입니다. 공격하면 잠깐 드러납니다.</p></div></div>
 <h3>병과</h3><p>영웅마다 싸움에서 맡는 몫이 있고, 병과의 힘은 처음부터 켜져 있습니다.</p><ul class="cls">${CLASS_KEYS.map((k) => { const c = CLASSES[k]; return `<li><div><h4>${e(c.name)}</h4><p class="sub">${e(c.note)}.</p><p><b>${e(c.trait)}</b> ${e(c.desc)}</p></div><div class="mini">${heroes.filter((h) => h.cls === k).map((h) => face(h, '')).join('')}</div></li>`; }).join('')}</ul></section>
@@ -162,10 +176,11 @@ ${MAP_IDS.map((k) => `<h3>${e(MAPS[k].mission.name)}</h3><p>${e(MAPS[k].mission.
 <h3 id="modes">특별 규칙 판</h3><p>「판 고르기」에서 정합니다. 숙련 점수를 7할만 주고, 도전 과제는 「규칙이 바뀌어도」만 셉니다.</p>${table(['규칙', '내용', '시작', '골드', '경험치', '스킬 대기', '되살아나는 시간', '건물이 받는 피해'], RULE_KEYS.map((k) => { const r = RULES[k]; return [r.name, r.note, `레벨 ${r.level}`, `${r.gold}배`, `${r.xp}배`, `${r.cd}배`, `${r.back}배`, `${r.raze}배`]; }))}
 <h3 id="levels">난이도</h3><p>적 컴퓨터에게만 듣습니다. 우리 편 컴퓨터는 늘 보통입니다.</p>${table(['난이도', '설명', '생각하는 간격', '바닥 예고를 피할 확률', '적에게 저절로 들어오는 골드', '내가 받는 피해'], Object.values(LEVELS).map((l) => [l.name, l.note, `${l.think}초`, `${l.dodge * 10}%`, pc(l.income), pc(l.dmg)]))}
 <h3 id="signals">우리 편 신호</h3><p>동료 초상 옆 단추로 보냅니다. 한 번 보내면 ${SIGNAL_CD}초 뒤에 다시 보낼 수 있습니다. 체력이 낮은 동료는 따르지 않습니다.</p>${table(['신호', '글쇠', '하는 일', '이어지는 시간'], SIGNAL_KEYS.map((k) => { const s = SIGNALS[k]; return [s.name, s.key, `${s.note}.`, `${s.sec}초`]; }))}</section>
+${gates()}
 <section class="v" id="mastery"><h2>숙련도와 도전 과제</h2><p>판을 마치면 그 영웅의 숙련 점수가 오릅니다. 이기거나, 처치와 도움이 많거나, 난이도가 높으면 더 오릅니다. 힘은 세지지 않습니다.</p>${flat(['이름', '단계', '드는 점수'], TIERS.map((t) => [t.name, `${t.from}단계부터`, `${STEPS_AT[t.from - 1].toLocaleString()}`]))}
 <h3>도전 과제 ${CHALLENGES.length}개</h3>${flat(['이름', '이루는 법'], CHALLENGES.map((c) => [c.name, c.note]))}</section>
 <section class="v log" id="log"><h2>업데이트</h2>${ARENA_CHANGELOG.map((v, i) => `<details${i ? '' : ' open'}><summary><b>${v.version}</b><span>${e(v.title)}</span><small>${v.date}</small></summary><ul>${v.changes.map((c) => `<li><b>${c.category}</b><span>${e(c.text)}</span></li>`).join('')}</ul></details>`).join('')}</section>
 </main>
 <footer><div class="w">게임하기: <a href="https://imkmje.github.io/astra-frontier/arena.html">imkmje.github.io/astra-frontier/arena.html</a></div></footer><script>${JS}</script></body></html>`;
-  return { html, portraits: heroes.map((h) => h.key as string), icons: [...new Set([...heroes.flatMap((h) => h.skills.map((s) => s.icon)), ...ITEMS.map((i) => i.icon)])], note: `아레나 위키 ${ARENA_VERSION}: 영웅 ${heroes.length}, 아이템 ${ITEMS.length}` };
+  return { html, portraits: heroes.map((h) => h.key as string), icons: [...new Set([...heroes.flatMap((h) => h.skills.map((s) => s.icon)), ...ITEMS.map((i) => i.icon), ...BOON_IDS.map((b) => BOONS[b].icon)])], note: `아레나 위키 ${ARENA_VERSION}: 영웅 ${heroes.length}, 아이템 ${ITEMS.length}, 관문 조건 ${Object.keys(GATES).length}, 축복 ${BOON_IDS.length}` };
 }
