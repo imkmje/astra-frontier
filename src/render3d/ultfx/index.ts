@@ -8,7 +8,9 @@ import { LIST_E } from './listE';
 import { LIST_F } from './listF';
 import { LIST_G } from './listG';
 import { DeviceVfx } from './deviceVfx';
+import { makeBuffVfx } from './buffVfx';
+import { makeRingVfx } from './ringVfx';
 
 export function makeUltVfx(): UltVfx[] {
-  return [...LIST_A, ...LIST_B, ...LIST_C, ...LIST_D, ...LIST_E, ...LIST_F, ...LIST_G, () => new DeviceVfx()].map((mk) => mk());
+  return [...LIST_A, ...LIST_B, ...LIST_C, ...LIST_D, ...LIST_E, ...LIST_F, ...LIST_G, () => new DeviceVfx(), makeBuffVfx, makeRingVfx].map((mk) => mk());
 }

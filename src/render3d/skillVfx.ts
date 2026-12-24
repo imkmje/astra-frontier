@@ -564,11 +564,11 @@ export function pulseShow(e: ActiveEffectState, ground: Ground, radius: number):
       if (last < 0) last = t;
       age += Math.max(0, Math.min(0.1, t - last)); last = t;
       const k = clamp01(age / 1.1);
-      wave.scale.setScalar(R * easeOut(k)); (wave.material as THREE.MeshBasicMaterial).opacity = 0.8 * (1 - k);
+      wave.scale.setScalar(R * easeOut(k)); (wave.material as THREE.MeshBasicMaterial).opacity = 0.65 * (1 - k);
       rings.forEach((r, i) => {
         const q = clamp01((age - i * 0.15) / 1.0);
         r.scale.setScalar(R * (0.85 - 0.2 * q)); r.position.y = q * 6;
-        (r.material as THREE.MeshBasicMaterial).opacity = q > 0 ? 0.7 * Math.sin(q * Math.PI) : 0;
+        (r.material as THREE.MeshBasicMaterial).opacity = q > 0 ? 0.32 * Math.sin(q * Math.PI) : 0; // 5.99 세 겹이 겹치면 굵은 띠가 된다
       });
       pillar.scale.set(R * 0.5, 6, R * 0.5); (pillar.material as THREE.MeshBasicMaterial).opacity = 0.22 * (1 - k);
       void live; void after;
@@ -658,6 +658,11 @@ export class SkillVfx {
     const dt = this.lastT < 0 ? 0 : Math.max(0, Math.min(0.1, t - this.lastT));
     this.lastT = t;
     for (const v of this.shows.values()) v.seen = false;
+    for (const c of s.casts ?? []) {
+      if (this.shows.has(c.e.id)) continue;
+      const show = this.make(c.e, ground);
+      if (show) { drapeFlat(show.root); this.shows.set(c.e.id, { show, after: 0, seen: false }); this.group.add(show.root); }
+    }
     for (const e of s.effects) {
       let v = this.shows.get(e.id);
       if (!v) {
@@ -696,6 +701,11 @@ export class SkillVfx {
       case 'barrier': return barrierShow(e, ground);
       case 'buff': return e.effect.radius ? lookPulse(e, ground, e.effect.radius, lookOf(e.sourceSkillId)) : null;
       case 'heal': return e.effect.radius ? lookPulse(e, ground, e.effect.radius, lookOf(e.sourceSkillId)) : null;
+      // 5.99 방해·표식: 어디에 걸렸는지 한 번 퍼지는 고리로
+      case 'freeze': case 'mark': case 'strip': case 'fear': case 'shove': case 'web': case 'ward': case 'daze': case 'equalize': case 'sendBack': case 'tremor': {
+        const r = 'radius' in e.effect ? e.effect.radius : undefined;
+        return r && e.sourceSkillId && !e.ult ? lookPulse(e, ground, r, lookOf(e.sourceSkillId)) : null;
+      }
       default: return null;
     }
   }

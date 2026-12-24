@@ -1,4 +1,5 @@
 /** 전투 화면: 캔버스 + 상단 HUD + 왼쪽 지휘 패드·미니맵 + 오른쪽 생산 독. 엔진 루프를 소유한다 */
+import { castArmedNote } from '../engine/castReady';
 import { doctrineText } from './doctrineText';
 import { loadTapAttack } from './movePrefs';
 import { outroWithCommander } from '../data/lore/commanderLines';
@@ -359,6 +360,8 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
       // 전역 스킬은 조준 없이 즉시
       const c = castSkill(s, loop.ctx, slot, { x: 0, y: 0 }, 0);
       if (!c.ok && c.reason === 'range') setToast(sk.effects.some((e) => e.kind === 'rescue') ? '데려올 다친 아군이 없습니다 (체력 70% 아래만)' : '사용할 수 없습니다');
+      else if (!c.ok && c.why) setToast(c.why);
+      else if (c.ok) { const n = castArmedNote(sk); if (n) setToast(n); }
       rerender();
       return;
     }

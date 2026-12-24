@@ -3,6 +3,7 @@
  * - 고정 시간 간격(STEP)으로만 진행한다. 배속은 호출 횟수로 처리(GameLoop).
  * - React 와 무관한 순수 TS. UI 는 command* 함수로만 상태를 바꾼다.
  */
+import { castIdle } from './castReady';
 import { fleeStep, updateFear } from './fear';
 import { updateDrones } from './drones';
 import { updateBranDoc } from './branDoc';
@@ -460,7 +461,7 @@ export function commandAttack(s: BattleState, uids: Iterable<number>, targetUid:
 }
 
 /** hero: 사령관 유닛이 쓰러져 주력 스킬을 못 쓴다 · far: 사령관 유닛에서 너무 멀다 (4.28 영웅형) */
-export type CastResult = { ok: true } | { ok: false; reason: 'cooldown' | 'ether' | 'range' | 'unknown' | 'hero' | 'far' };
+export type CastResult = { ok: true } | { ok: false; reason: 'cooldown' | 'ether' | 'range' | 'unknown' | 'hero' | 'far' | 'idle'; /** 화면에 보여 줄 까닭 (idle) */ why?: string };
 
 /** 이 칸이 사령관 유닛 곁에서만 쓰는 스킬인가 (영웅형 주력의 조준 스킬) */
 export function heroBoundSlot(s: BattleState, slotIndex: number): boolean {
@@ -507,6 +508,9 @@ export function castSkill(s: BattleState, ctx: BattleCtx, slotIndex: number, pos
   if (carry?.kind === 'rescue') { const h = heroUnit(s); if (h && !rescueTargets(s, h, carry.radius, carry.count).length) return { ok: false, reason: 'range' }; }
   // 5.36 거름 주기·옮겨 심기·씨앗 한 줌 (루엔): 줄 식물·옮길 식물·심을 땅이 있어야 쓴다 (헛쓰지 않게)
   if (skill.effects.some((e) => (e.kind === 'ruFertilize' || e.kind === 'ruTransplant' || e.kind === 'ruSeed') && !gardenSkillOk(s, ctx, e.kind, at, 'player', e.kind === 'ruFertilize' ? e.pick * (s.areaMul?.player ?? 1) : undefined))) return { ok: false, reason: 'range' };
+  // 5.100 거울판·눈덩이처럼 있어야 할 것이 없어 아무 일도 없을 스킬은 쓰지 않는다
+  const idle = castIdle(s, skill);
+  if (idle) return { ok: false, reason: 'idle', why: idle };
   s.resources.ether -= skillEtherCost(s, slotIndex);
   slot.cooldownLeft = skill.cooldown * (slot.cooldownMul ?? 1) * resolveGlobal('skillCooldown', 1, s.modifiers.player);
   if (s.sortieFx) sortieOnSkill(s, slotIndex); // 출격 보급품 「연쇄 회로」
