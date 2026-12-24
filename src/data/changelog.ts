@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.96.0',
+    date: '2026-12-24',
+    kind: 'minor',
+    title: '얼어붙은 풀밭',
+    changes: [
+      { category: '신규', text: '풀과 덤불, 나뭇잎이 전투에 반응합니다. 얼음판과 눈보라 안에서는 하얗게 얼어 흔들림이 멎고, 걷히면 천천히 녹습니다.' },
+      { category: '신규', text: '포격과 불이 지나간 자리의 풀은 까맣게 타 주저앉았다가 흔적이 옅어지면 되살아납니다. (절전 화질 제외)' },
+      { category: '수정', text: '발키리의 중장 강하병이 제 크기의 세 배 가까이 크게 그려지던 문제를 고쳤습니다. 여러 대가 모여도 한 덩어리로 겹쳐 보이지 않습니다.' },
+    ],
+  },
+  {
     version: '5.95.0',
     date: '2026-12-24',
     kind: 'minor',

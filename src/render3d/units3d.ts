@@ -26,7 +26,7 @@ import { forgeScale, forgeStage } from '../engine/forge';
 const FLY_BASE: Record<string, number> = { en_wraith: 10, en_mender: 5, en_swarmDrone: 4.4, un_siphon: 5, un_gunship: 6.5 };
 /** 4.66 영웅 몸집 기준 (작을수록 화면에서 크다) */
 // mar_serpent: 몸이 길어 위에서 본 폭(=길이)으로 맞추면 작아 보인다 → 몸통 기준으로 잡아 사령관 대표 기갑답게 크게
-const HERO_FOOT: Record<string, number> = { en_juggernaut: 6.4, ug_bulwark: 5.2, un_governor: 4.9, en_crusher: 4.3, en_bulwark: 4.3, en_lancer: 3.5, en_artillery: 4.2, un_walker: 4, ot_walker: 4, en_colossus: 4.1, en_obelisk: 4.4, en_archon: 9, un_flagship: 11.5, un_thirst: 10.5, un_gateEngine: 9.5, un_drill: 4.6, brn_mortar: 2.7, ug_hammer: 6.2, ion_hero: 0.95, hlv_hero: 0.95, tr_hero: 0.95, mta_hero: 1.25, zrk_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6,
+const HERO_FOOT: Record<string, number> = { en_juggernaut: 6.4, ug_bulwark: 5.2, un_governor: 4.9, en_crusher: 4.3, en_bulwark: 4.3, en_lancer: 3.5, en_artillery: 4.2, un_walker: 4, ot_walker: 4, en_colossus: 4.1, en_obelisk: 4.4, en_archon: 9, un_flagship: 11.5, un_thirst: 10.5, un_gateEngine: 9.5, un_drill: 4.6, brn_mortar: 2.7, ug_hammer: 6.2, ion_hero: 0.95, hlv_hero: 0.95, tr_hero: 0.95, mta_hero: 1.25, zrk_hero: 0.95, cha_hero: 1.4, lnx_suit: 0.88, mar_serpent: 4.6, v07_heavyDropper: 2.1,
   // 4.78.1 자르칸 병력: 한 기가 사람 하나라 폭 기준으로 키우면 일반 보병의 두 배 키가 된다 → 키 2.8m 안팎으로
   zrk_novice: 1.13, zrk_spiker: 1.12, zrk_wrestler: 1.6,
   // 케흐트 병력: 두 다리로 선 사람 형태. 한 기가 한 사람이라 폭이 아니라 키로 맞춘다 (허물도 같은 크기)
