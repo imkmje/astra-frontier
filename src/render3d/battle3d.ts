@@ -17,6 +17,7 @@ import { solidOf } from '../engine/fieldWorks';
 import { FieldWorks3D, hasWorks } from './field/works';
 import { rockSkin } from './field/rocks';
 import { ScarMap, stampOf } from './scars';
+import { PlantCold } from './field/plantWeather';
 import { SkillScars } from './skillScars';
 import { buildTerrainMesh, Heightfield, loadTerrainTextures, S, type DecalUniforms } from './terrain3d';
 import { thumpOf } from './heavyHit';
@@ -148,6 +149,8 @@ export class Battle3D {
   private decalTex: THREE.CanvasTexture;
   private decalU: DecalUniforms;
   private scars: ScarMap | null = null;
+  /** 5.96 어는 풀 (외전 아레나는 쓰지 않는다) */
+  private plantCold: PlantCold | null = null;
   private skillScars: SkillScars | null = null;
   private decalRect = { x: 0, y: 0, w: 1, h: 1 };
   // 포탄 선
@@ -256,7 +259,10 @@ export class Battle3D {
     if (quality !== 'low') {
       const sc = this.scars = new ScarMap(mission.map.width * S, mission.map.height * S);
       // 외전 아레나 지형은 스킬이 쉴 새 없이 나와 바닥이 금세 더러워지므로 뺀다
-      if (!['grove', 'dusk', 'floe'].includes(mission.map.terrain.biome ?? '')) this.skillScars = new SkillScars(S, (s) => sc.add(s));
+      if (!['grove', 'dusk', 'floe'].includes(mission.map.terrain.biome ?? '')) {
+        this.skillScars = new SkillScars(S, (s) => sc.add(s));
+        this.plantCold = new PlantCold(sc.target.texture, sc.rect);
+      }
       Object.assign(this.decalU, { scarTex: { value: sc.target.texture }, scarRect: { value: sc.rect }, scarStep: { value: new THREE.Vector2(1 / sc.target.width, 1 / sc.target.height) } });
     }
 
@@ -1225,6 +1231,7 @@ export class Battle3D {
     if (this.Q.shadow > 0 && fresh) this.renderer.shadowMap.needsUpdate = true;
     const t2 = performance.now();
     this.skillScars?.update(state);
+    this.plantCold?.update(state, S, dt);
     this.scars?.update(this.renderer, dt);
     this.pipe.render(realTime % 10);
     const t3 = performance.now();
@@ -1566,7 +1573,7 @@ export class Battle3D {
   }
 
   dispose(): void {
-    this.scars?.dispose();
+    this.scars?.dispose(); this.plantCold?.dispose();
     this.units.dispose();
     this.heroAura.dispose();
     this.genesis.dispose();

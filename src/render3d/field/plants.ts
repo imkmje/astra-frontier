@@ -4,6 +4,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { PLANT_COLOR, PLANT_PARS, plantU } from './plantWeather';
 import { CLOUD_GLSL, fieldRng, fieldTime, trs } from './shared';
 
 /** 풀 한 포기: 뾰족한 잎 여러 장 (잎 하나 = 세모 둘) */
@@ -29,19 +30,22 @@ function tuftGeo(seed: number, blades: number): THREE.BufferGeometry {
 function plantMat(root: THREE.Color, grass: boolean): THREE.MeshLambertMaterial {
   const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { fieldTime, rootTint: { value: root } });
+    Object.assign(sh.uniforms, { fieldTime, rootTint: { value: root } }, plantU);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float bladeH; varying float vBh; varying vec2 vWxz; uniform float fieldTime;')
+      .replace('#include <common>', '#include <common>\nattribute float bladeH; varying float vBh; varying vec2 vWxz; uniform float fieldTime;' + PLANT_PARS)
       .replace('#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
         vec3 ip = instanceMatrix[3].xyz;
+        vWxz = (modelMatrix * vec4(ip, 1.0)).xz; vWx = plantWeather(vWxz);
+${grass ? 'transformed.y *= 1.0 - 0.62 * vWx.y; transformed.xz *= 1.0 + 0.25 * vWx.y;' : ''}
         float gust = sin(ip.x * 0.11 + ip.z * 0.07 + fieldTime * 1.3) * 0.5 + 0.5;
-        float sway = (sin(fieldTime * 2.1 + ip.x * 0.7 + ip.z * 0.5 + position.y * 1.5) * 0.35 + gust) * bladeH * bladeH * ${grass ? '0.17' : '0.05'};
+        float sway = (sin(fieldTime * 2.1 + ip.x * 0.7 + ip.z * 0.5 + position.y * 1.5) * 0.35 + gust) * bladeH * bladeH * ${grass ? '0.17' : '0.05'} * (1.0 - 0.92 * vWx.x);
         transformed.x += sway; transformed.z += sway * 0.4;
-        vBh = bladeH; vWxz = (modelMatrix * vec4(ip, 1.0)).xz;`);
+        vBh = bladeH;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vBh; varying vec2 vWxz; uniform vec3 rootTint;\n' + CLOUD_GLSL)
+      .replace('#include <common>', '#include <common>\nvarying float vBh; varying vec2 vWxz; varying vec2 vWx; uniform vec3 rootTint;\n' + CLOUD_GLSL)
       .replace('#include <color_fragment>', /* glsl */ `#include <color_fragment>
-        diffuseColor.rgb = mix(rootTint, diffuseColor.rgb, ${grass ? 'smoothstep(0.0, 0.8, vBh)' : '0.45 + 0.55 * vBh'}) * cloudShade(vWxz);`)
+        diffuseColor.rgb = mix(rootTint, diffuseColor.rgb, ${grass ? 'smoothstep(0.0, 0.8, vBh)' : '0.45 + 0.55 * vBh'});${PLANT_COLOR}
+        diffuseColor.rgb *= cloudShade(vWxz);`)
       // 잎 뒷면도 앞면과 같은 밝기로 (뒤집힌 면이 검게 보이지 않게)
       .replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
   };
