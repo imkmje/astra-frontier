@@ -18,7 +18,7 @@ export class Grass {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(K.leaf, 3));
     g.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4]); g.computeVertexNormals(); this.geo = g;
-    this.mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, side: THREE.DoubleSide, transparent: true });
+    this.mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, side: THREE.DoubleSide, transparent: true, forceSinglePass: true }); // 앞뒤를 두 번 나누어 그리면 장면마다 재질을 새로 맞춘다
     this.mat.onBeforeCompile = (sh) => {
       sh.uniforms.uSway = this.sway;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uSway;')

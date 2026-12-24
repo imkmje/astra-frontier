@@ -47,10 +47,13 @@ import { HatchFx, Pups, dress, hatchWord } from './hatchfx';
 import { Raised, RelicFx, haloOf, relicWord } from './relicfx';
 import { TideFx, tideWord } from './tidefx';
 import { OrbitFx, orbitWord } from './orbitfx';
+import { Keeper, crushReset, crushStep, ease, offscreen } from './brawl';
+import { Letterer, type Lettering } from './lettering';
 import { autoAim, BEASTS, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, stunned, unitOf, type ArenaState, type HeroSt } from './rules';
 
 /** 카논이 적은 증거와 다가오는 판결 */
 const proofWord = (a: ArenaState, u: UnitState): string => { const p = a.info.get(u.uid)?.proof; return !p ? '' : p.due ? '판결' : a.b.time - p.at < PROOF.keep ? `증거 ${p.n}` : ''; };
+const INK = 'rgba(10,12,14,0.8)', TONES = { deal: '#fff3d0', take: '#ff8a70', gold: '#ffd15c', heal: '#9df0a4' } as const;
 const WILD = '#e6c15a', BLUE = '#58b7ff', RED = '#ff6a4d', MINE = '#7be08a';
 /** 절약 화질에서 쓰는 값. pr: 화면 점 하나에 그리는 점의 수(원작 '낮음'은 0.8 이라 영웅 얼굴·무기가 뭉개진다) · fine: 영웅 모형의 촘촘함 */
 const SAVER = { pr: 1, fine: 0.5 };
@@ -102,6 +105,7 @@ export class ArenaView {
   private orbit: OrbitFx | null = null;
   /** 스킬 그림의 셰이더를 판이 끝날 때까지 붙들어 둔 것 (rehearse.ts) */ private pins: Pins | null = null;
   private grass: Grass[] = [];
+  /** 난전 덜기 (brawl.ts) */ private keeper = new Keeper(); private readonly letters = new Letterer();
   private scene: Scenery | null = null;
   private troupe: Troupe | null = null;
   private props: Props | null = null;
@@ -133,7 +137,7 @@ export class ArenaView {
     const drop = () => { void cast.then((t) => t?.dispose()); }, breath = () => new Promise<void>((r) => setTimeout(r));
     if (!alive()) { b3.dispose(); drop(); return; }
     // 일꾼들이 몸을 짓는 동안 화면은 전장과 그림 묶음을 세운다 (몸을 다 받고 나서 세우면 그만큼 놀며 기다린다). 숨을 돌리다가 나갔으면 stop 이 이미 치웠다
-    this.b3d = b3;
+    this.b3d = b3; ease(b3.world); crushReset();
     // 절약 화질: 그림자·번짐은 끈 채, 영웅이 뭉개지지 않을 만큼만 해상도 배율을 올린다 (이 판의 설정만 바꾼다)
     if (gfx === 'saver') { const q = b3 as unknown as { Q: { pr: number } }; q.Q = { ...q.Q, pr: SAVER.pr }; }
     this.ufx = new UltFx(b3, gfx === 'saver'); this.gfx = new GroundFx(b3, gfx === 'saver'); this.brood = new BroodFx(b3, this.a); this.phase = new PhaseFx(b3); this.links = new LinksFx(b3); this.dread = new DreadFx(b3); this.elements = new ElementsFx(b3, gfx === 'saver'); this.outpost = new OutpostFx(b3, gfx === 'saver'); this.hatch = new HatchFx(b3, gfx === 'saver');
@@ -382,6 +386,7 @@ export class ArenaView {
     // 여럿이 한꺼번에 터뜨리는 판이라 원작보다 화면 흔들림을 줄인다
     this.shook = b.shake; b.shake = b.shake * 0.35 + (this.fin ? shakeOf(this.endedFor) : 0) + (this.ufx?.quake ?? 0);
     if (!this.paused) this.moveWorks(dt);
+    if (this.b3d) { const { width: W, height: H } = this.vp, z = this.cam.zoom * this.mag / this.b3d.unit; this.b3d.puffShare = crushStep(W * H / (z * z), dt, this.b3d.puffArea); this.keeper.step(this.b3d.programs as unknown as Parameters<Keeper['step']>[0]); }
     this.fog.update(a, dt);
     const back = this.glide();
     try {
@@ -427,11 +432,13 @@ export class ArenaView {
     const me = bodyOf(this.a, this.a.heroes[0]), at = me ? bushAt(me.pos) : -1;
     this.grass.forEach((g, i) => g.update(this.real, i === at, dt)); this.scene?.update(this.real); this.props?.update(this.a.props, this.a.b.time, this.real);
     this.tend(); this.brood?.update(this.a, this.real); this.phase?.update(this.a, this.real);
+    const eye = b3.lens();
     for (const w of this.works) {
       const c = w.model, u = unitOf(this.a, w.uid), o = c.root.position;
       if (u && u.hitFlash > 0.1) c.hit();
       if (u && u.cooldown > (w.cd ?? 0) + 0.3) c.fire();
       w.cd = u?.cooldown;
+      c.away(offscreen(eye, o.x, o.y + c.top / 2, o.z, c.top * 1.8 + 16));
       c.update(u ? baseStage(u.hp, w.max) : 4, dt, this.real, (kind, x, y, z, k) => b3.puff(kind, o.x + x, o.y + y, o.z + z, k));
     }
   }
@@ -489,14 +496,10 @@ export class ArenaView {
       if (!s) continue;
       g.globalAlpha = Math.min(1, (1 - age) * 2.2);
       // 스킬 피해는 더 크게, 튀어나오듯이, 임자의 빛깔을 두르고 뜬다
-      const pop = p.skill ? 1 + 0.5 * Math.max(0, 1 - age / 0.14) : 1;
-      g.font = `${p.skill ? 800 : 700} ${(p.skill ? (p.big ? 30 : 22) : p.big ? 20 : 15) * pop}px 'Pretendard Variable', Pretendard, sans-serif`;
-      g.lineWidth = 3.5; g.strokeStyle = 'rgba(10,12,14,0.8)';
-      g.fillStyle = p.tone === 'deal' ? '#fff3d0' : p.tone === 'take' ? '#ff8a70' : p.tone === 'gold' ? '#ffd15c' : '#9df0a4';
-      const px = (p.skill ? (p.big ? 30 : 22) : p.big ? 20 : 15), half = g.measureText(p.text).width / 2 + 3, d = this.dodge(p, s.x + (p.tone === 'gold' ? 26 : 0), s.y - 14, half, px / 2 + 2);
-      const y = s.y - 14 - age * 34 + d.y, x = s.x + (p.tone === 'gold' ? 26 : 0) + d.x;
-      if (p.skill) { g.lineWidth = 8; g.strokeStyle = p.skill; g.globalAlpha *= 0.55; g.strokeText(p.text, x, y); g.globalAlpha /= 0.55; g.lineWidth = 4; g.strokeStyle = 'rgba(10,12,14,0.9)'; }
-      g.strokeText(p.text, x, y); g.fillText(p.text, x, y);
+      const pop = p.skill ? 1 + 0.5 * Math.max(0, 1 - age / 0.14) : 1, px = p.skill ? (p.big ? 30 : 22) : p.big ? 20 : 15, fill = TONES[p.tone as keyof typeof TONES] ?? TONES.heal;
+      const L: Lettering = { weight: p.skill ? 800 : 700, px, fill, rings: p.skill ? [[p.skill, 8, 0.55], ['rgba(10,12,14,0.9)', 4]] : [[INK, 3.5]] };
+      const half = this.letters.width(p.text, L, dpr) * pop / 2 + 3, d = this.dodge(p, s.x + (p.tone === 'gold' ? 26 : 0), s.y - 14, half, px / 2 + 2);
+      this.letters.put(g, p.text, L, dpr, s.x + (p.tone === 'gold' ? 26 : 0) + d.x, s.y - 14 - age * 34 + d.y, pop);
     }
     g.globalAlpha = 1;
     // 귀환: 발밑에 차오르는 고리
@@ -630,8 +633,8 @@ export class ArenaView {
       const glow = g.createRadialGradient(c.x, c.y, 0, c.x, c.y, R * (0.7 + o * 0.5)); glow.addColorStop(0, '#ffffff'); glow.addColorStop(0.28, s.color); glow.addColorStop(1, 'rgba(0,0,0,0)');
       g.globalAlpha = (1 - e) ** 2 * 0.9; g.fillStyle = glow; g.beginPath(); g.arc(c.x, c.y, R * (0.7 + o * 0.5), 0, 7); g.fill();
       g.globalAlpha = 1 - e; g.lineCap = 'round'; g.lineWidth = (hero ? 4 : 2.5) * (1 - e); g.strokeStyle = s.color;
-      for (let i = 0; i < n; i++) { const t = seed + i / n * Math.PI * 2 + Math.sin(seed * 3 + i * 5) * 0.3, L = R * (0.75 + 0.5 * Math.abs(Math.sin(i * 2.7 + seed))), q = L * o, p = q * 0.55; g.beginPath(); g.moveTo(c.x + Math.cos(t) * p, c.y + Math.sin(t) * p * 0.85); g.lineTo(c.x + Math.cos(t) * q * 1.25, c.y + Math.sin(t) * q * 1.05); g.stroke(); }
-      g.restore();
+      g.beginPath(); for (let i = 0; i < n; i++) { const t = seed + i / n * Math.PI * 2 + Math.sin(seed * 3 + i * 5) * 0.3, L = R * (0.75 + 0.5 * Math.abs(Math.sin(i * 2.7 + seed))), q = L * o, p = q * 0.55; g.moveTo(c.x + Math.cos(t) * p, c.y + Math.sin(t) * p * 0.85); g.lineTo(c.x + Math.cos(t) * q * 1.25, c.y + Math.sin(t) * q * 1.05); }
+      g.stroke(); g.restore();
     }
   }
   /** 묶인 적 발밑의 사슬 고리. 풀릴 때까지 줄어든다 */
@@ -721,11 +724,10 @@ export class ArenaView {
       g.font = "700 13px 'Pretendard Variable', Pretendard, sans-serif"; g.textAlign = 'center'; g.fillStyle = '#fff';
       g.fillText(String(h.level), x - 11, y + 6);
       const word = away(a, u) ? (a.info.get(u.uid)?.sent ? '저편' : '피신') : h.trip ? (h.trip.kind === 'dig' ? '땅속' : '공중') : frozen(a, u) ? '얼어붙음' : stunned(a, u) || rooted(a, u) ? '묶임' : dreadWord(a, u) || hatchWord(a, u) || elementsWord(a, u) || outpostWord(a, u) ? dreadWord(a, u) || hatchWord(a, u) || elementsWord(a, u) || outpostWord(a, u) : a.b.time < u.slowUntil && u.slowFactor < 1 ? '느려짐' : h.recallAt ? '귀환 중' : h.side === 'player' && !h.me && orderFor(a, h) ? SIGNALS[a.order!.kind].word : h.hideUntil > a.b.time ? '매복' : sieged(a, h) ? '공성 모드' : h.def.key === 'janu' ? (marching(a, h) ? '행군' : h.shade ? '그늘의 층' : '빛의 층') : h.side === 'player' && (bushAt(u.pos) >= 0 || shaded(a, u)) && !a.vis.enemy.has(u.uid) ? '숨음' : a.info.get(u.uid)?.dim ? '어둠' : h.def.key === 'ruen' && a.b.time - h.movedAt >= STILL.sec ? '버팀' : h.me && h.dread.bio > 0 ? `생체량 ${h.dread.bio}` : proofWord(a, u) || (h.forge || h.nova ? `벼림 ${forgeOf(h)}` : '');
-      g.font = "600 13px 'Pretendard Variable', Pretendard, sans-serif"; g.lineWidth = 3; g.strokeStyle = 'rgba(10,12,14,0.85)';
       const flow = tideWord(a, u), own = flow && relicWord(a, u) ? `${relicWord(a, u)} · ${flow}` : flow || relicWord(a, u), said = !own ? word : !word || word === '느려짐' ? own : `${word} · ${own}`; // 잠식·넋·고철의 겹은 묶임 같은 다른 글과 나란히 적는다
       const rang = orbitWord(a, u), told = !rang ? said : !said || said === '느려짐' ? rang : `${said} · ${rang}`; // 메아리
       const title = a.gate?.chief === h.id ? `적장 ${h.def.name}` : h.def.name, name = told ? `${title} · ${told}` : title;
-      g.fillStyle = told ? '#ffd15c' : '#f3eee0'; g.strokeText(name, fx - 9, y - 12); g.fillText(name, fx - 9, y - 12);
+      this.letters.put(g, name, { weight: 600, px: 13, fill: told ? '#ffd15c' : '#f3eee0', rings: [['rgba(10,12,14,0.85)', 3]] }, this.vp.dpr, fx - 9, y - 12);
       g.globalAlpha = 1;
       return;
     }

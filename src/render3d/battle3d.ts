@@ -1265,6 +1265,14 @@ export class Battle3D {
   mood(exposure: number, sun: number, sky: number, fog: number): void { this.renderer.toneMappingExposure *= exposure; this.sun.intensity *= sun; this.sunK = this.sun.intensity; this.hemi.intensity *= sky; this.fog.density *= fog; }
   /** 땅의 높이 (장면 좌표) */
   heightAt(x: number, z: number): number { return this.hf.at(x, z); }
+  /** 보이는 틀 (화면 밖 것을 가려낼 때) */
+  lens(): THREE.Frustum { this.camera.updateMatrixWorld(); return this.view.setFromProjectionMatrix(this.viewM.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse)); }
+  private readonly view = new THREE.Frustum(); private readonly viewM = new THREE.Matrix4();
+  /** 지금 살아 있는 셰이더들 */
+  get programs(): THREE.WebGLProgram[] | null { return this.renderer.info.programs; }
+  /** 연기·불꽃 조각이 덮는 넓이(m²)와, 심한 난전에서 남길 몫 (외전 아레나. 본편은 늘 1) */
+  get puffArea(): number { return this.fx.smoke.area + this.fx.glow.area; }
+  set puffShare(k: number) { this.fx.smoke.share = this.fx.glow.share = k; }
   /** 바닥 표시(고리·조준)를 땅 위에 깐 다른 물체에도 비추고 싶을 때 */
   get decals(): DecalUniforms { return this.decalU; }
   stand(o: THREE.Object3D, x: number, y: number): void { o.position.set(x * S, this.hf.at(x * S, y * S), y * S); this.scene.add(o); }

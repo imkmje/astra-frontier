@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import type { Act, Moves } from './actor';
 import { ball, M, soft, sweep } from './bits';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { meshNormals } from './cloth';
 import { ramp, type Forge, type P2 } from './forge';
 import { Kit, PI } from './kit';
 import { bell, hump, mix, pelt, rnd, type P3 } from './lady';
@@ -185,7 +186,7 @@ function smokeGear(doll: Doll, fig: Suit['fig']): (act: Act | null, at: number, 
     lag.forEach((l, i) => { const u = i / (SR - 1), st = mix(90, 22, u), dm = mix(13, 5.5, u); l.vx += ((-vel.x * 0.16 * u - l.x) * st - l.vx * dm) * h; l.vz += ((-vel.z * 0.2 * u - l.z) * st - l.vz * dm) * h; l.x += l.vx * h; l.z += l.vz * h; l.a -= dy * u; l.va += (-l.a * st - l.va * dm) * h; l.a = THREE.MathUtils.clamp(l.a + l.va * h, -1.6, 1.6); });
     // 자락
     for (let i = 0; i < STR; i++) for (let r = 0; r < SR; r++) for (let c = 0; c < SC; c++) { const o = (i * SR + r) * SC + c, u = r / (SR - 1), l = lag[r], fl = 1 + (0.5 * L.burst + 0.4 * L.lift) * u, sw = u * (0.035 * Math.sin(T * 1.6 + i * 1.7 - u * 3.4) + 0.018 * Math.sin(T * 2.9 + i * 2.3 - u * 5)); let x = bind[o * 3] * fl, y = bind[o * 3 + 1] + (0.1 * L.lift + 0.06 * L.burst) * u * u, z = bind[o * 3 + 2] * fl; const R = Math.hypot(x, z) || 1; x += x / R * sw - z / R * sw * 0.6; z += z / R * sw + x / R * sw * 0.6; const ca = Math.cos(l.a), sa = Math.sin(l.a); v.set(x * ca + z * sa, y, z * ca - x * sa).applyMatrix4(Ms); RP.setXYZ(o, v.x + l.x, v.y + 0.45 * Math.hypot(l.x, l.z) * u, v.z + l.z); }
-    RP.needsUpdate = true; rg.computeVertexNormals(); rags.visible = gone.value < 0.98;
+    RP.needsUpdate = true; if (rg.index && rg.attributes.normal) { meshNormals(RP.array, rg.attributes.normal.array as Float32Array, rg.index.array); rg.attributes.normal.needsUpdate = true; } else rg.computeVertexNormals(); rags.visible = gone.value < 0.98;
     /* 연기 뭉치: 허리 아래에서 피어 식으며 처지고, 스킬을 쓰면 두 손과 어깨에서도 솟는다 */
     arms.wrist(0, hr); arms.wrist(1, hl); pm.uniforms.uT.value = wm.uniforms.uT.value = sm.uniforms.uT.value = T; pm.uniforms.uMelt = { value: Math.max(melt, dead >= 0 ? ramp(0.9, 2.0, dead) : 0) }; const heat = Math.max(0, live.uHeat.value - 1); pm.uniforms.uK.value = 1 + 0.16 * heat; wm.uniforms.uK.value = 1 + 0.4 * heat;
     P.forEach((s, i) => { s.t += dt * (dead >= 0 ? 0.8 : 1); if (s.t > s.life || s.new) { const old = s.new; s.new = false; s.t = old ? s.life * rnd(i + 2) : 0; s.life = 1.05 + 0.9 * Math.random(); s.s = Math.random(); const a = Math.random() * TAU, kind = i % 8, r = Math.sqrt(Math.random()); s.size = 0.15 + 0.1 * Math.random(); s.a = 0.8; s.v.set((Math.random() - 0.5) * 0.16, -0.06 - 0.16 * Math.random(), (Math.random() - 0.5) * 0.16);
