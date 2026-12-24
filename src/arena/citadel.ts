@@ -307,6 +307,8 @@ export class Citadel {
   private kick = 0;
 
   /** r: 남은 체력 비율의 단계, quick: 무너지는 움직임 없이 바로 그 모습으로 */
+  /** 오래전에 이 단계가 된 모습으로: 부서진 조각이 다 가라앉을 때까지 연기 없이 넘긴다 */
+  age(stage: number): void { for (let i = 0; i < 480 && stage > 0; i++) this.update(stage, 1 / 30, i / 30, null); this.smokeAt = 0; }
   update(stage: number, dt: number, time: number, puff: Puff | null): void {
     const small = this.kind === 'tower' ? 0.45 * this.size : 1; wind.value = time;
     if (puff && this.size !== 1) { const f = puff, k = this.size; puff = (a, x, y, z, w) => f(a, x * k, y * k, z * k, w); }

@@ -185,7 +185,7 @@ export function useDread(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill,
     case 'focus': S.ray = { at: now, until: now + RAY.sec, next: now + RAY.every, n: 0, dir, dmg: D, len: sk.range, w: sk.size, foe: markOf(a, h, u, dir, sk.range, 0.9) }; h.holdUntil = now + RAY.sec; return true;
     case 'sun': glade('sun', 0, SUN.sec, SUN.every); return true;
     case 'sporecloud': glade('mist', SPORE.late, SPORE.sec, SPORE.every); return true;
-    case 'swarmlings': startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: SWARM.late }, p, dir, sk.icon, { dmg: D, land: () => brood(a, h, p) }).plain = true; return true;
+    case 'swarmlings': startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: SWARM.late }, p, dir, sk.icon, { dmg: D, land: 'brood' }).plain = true; return true;
     case 'frenzy': boost(a, h, 'frenzy', FRENZY.sec, { aspd: FRENZY.aspd, speed: FRENZY.speed }); emit(b, 'ring', u.pos, col, { life: 0.5, size: 80 }); emit(b, 'ember', u.pos, '#e6c8ff', { count: 10, speed: 90, life: 0.7, size: 2.8 }); return true;
     case 'mutate': S.form = { at: now, wake: now + MUTATE.shell, until: now + MUTATE.shell + MUTATE.sec, dmg: D, r: sk.size, woke: false }; h.holdUntil = now + MUTATE.shell; return true;
   }

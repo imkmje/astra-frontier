@@ -23,7 +23,7 @@ import { huskBroke, tickBrood, type Cloud } from './brood';
 import { DARK, SEASON, STILL, inDarkOf, pollenOn, shaded, tickGround, plantsOf, type Field } from './ground';
 import { MARCH, SIEGE, SLIP, away, marching, phaseArmor, phaseAtk, rangeOf, shooting, tickPhase, type Trap } from './phase';
 import { AIR, airReady, clearLinks, root, rooted, soak, tickLinks, tunnelAim, useLink, wovenOf, type Drones, type Flight, type Mouth, type Trip, type Web, type Wire } from './links';
-import { FRENZY, GRIEF, MUTATE, clearDread, cowed, doomed, feared, feed, fear, helpless, mutated, newDread, PEAL, raying, shelled, skillNow, tickDread, useDread, vowed, FLESH, type Bell, type Dread, type Fear, type Glade } from './dread';
+import { FRENZY, GRIEF, MUTATE, brood, clearDread, cowed, doomed, feared, feed, fear, helpless, mutated, newDread, PEAL, raying, shelled, skillNow, tickDread, useDread, vowed, FLESH, type Bell, type Dread, type Fear, type Glade } from './dread';
 import { LEVELER, bared, basicHit, clearElements, newElem, refusal, rimeBite, tickElements, useElements, weigh, type Burn, type Chill, type Elem, type HeroElem } from './elements';
 import { SENTRY, clearOutpost, coverMul, evades, missed, newPost, shotStopped, tickOutpost, useOutpost, type HeroPost, type Post } from './outpost';
 import { HIVE, SCAN as ANALYSIS, ACID, BEHIND, behind, clearHatch, hummed, newHatch, pairUp, scanned, slam, taunted, tickHatch, upheld, useHatch, wallStops, type Hatch, type HeroHatch, type Nest } from './hatch';
@@ -171,7 +171,7 @@ export interface HeroSt {
 
 export interface Boost { id: string; until: number; taken?: number; atk?: number; aspd?: number; speed?: number; steal?: number; /** 적 영웅에게 맞은 만큼 되돌리는 몫 */ thorns?: number }
 /** 효과(원작 모양)에 딸린 아레나 정보 */
-interface FxInfo { hero: number; uid: number; dmg: number; slow?: number; slowFor?: number; stun?: number; /** 맞은 적이 드러나는 시간 */ show?: number; /** 맞은 적이 밀려나는 거리 */ push?: number; /** 맞은 적을 가운데로 끈다 */ pull?: boolean; /** 맞힌 적 하나마다 쓴 이가 되찾는 체력 (영웅이 아니면 1/4) */ mend?: number; /** 맞은 적에게 적는 증거 */ proof?: number; /** 맞은 영웅이 더 잃는 최대 체력 몫 */ share?: number; /** 그 자리에 묶는 시간 */ root?: number; /** 공포에 질리게 하는 시간 */ fear?: number; /** 한가운데(반지름의 k)에서 맞으면 mul 배 */ core?: { k: number; mul: number }; /** 때린 뒤에 할 일 */ land?: () => void; hit: Set<number>; next: number }
+interface FxInfo { hero: number; uid: number; dmg: number; slow?: number; slowFor?: number; stun?: number; /** 맞은 적이 드러나는 시간 */ show?: number; /** 맞은 적이 밀려나는 거리 */ push?: number; /** 맞은 적을 가운데로 끈다 */ pull?: boolean; /** 맞힌 적 하나마다 쓴 이가 되찾는 체력 (영웅이 아니면 1/4) */ mend?: number; /** 맞은 적에게 적는 증거 */ proof?: number; /** 맞은 영웅이 더 잃는 최대 체력 몫 */ share?: number; /** 그 자리에 묶는 시간 */ root?: number; /** 공포에 질리게 하는 시간 */ fear?: number; /** 한가운데(반지름의 k)에서 맞으면 mul 배 */ core?: { k: number; mul: number }; /** 때린 뒤에 할 일의 이름. 판을 적어 둘 수 있게 함수를 담지 않는다 (snapshot.ts) */ land?: 'brood'; hit: Set<number>; next: number }
 /** 솟는 촉수 · 떨어지는 강하 포드 · 궤도 광선. at 에 시작해 until 에 사라진다 */
 export interface Prop { kind: 'tentacle' | 'pod' | 'laser' | 'mound' | 'clock'; /** 이 몸을 따라다닌다 */ uid?: number; pos: Vec2; at: number; until: number; size: number; seed: number; color: string }
 interface Swing { at: number; uid: number; target: number; dmg: number; /** 야누의 다른 몸이 한 번 더 때린다 (닿는 거리를 따지지 않는다) */ twin?: true }
@@ -1101,7 +1101,7 @@ export function updateFx(a: ArenaState, dt: number): void {
       if (e.elapsed < (k.delay ?? 0)) continue;
       const c = x.core; blast(a, e.side, e.pos, k.radius, x.dmg, from, mark, c && ((u) => (d2(u.pos, e.pos) <= (k.radius * c.k + u.radius) ** 2 ? c.mul : 1)));
       if (x.fear) emit(b, 'ring', e.pos, h.def.color, { life: 0.6, size: k.radius * 2 }); else explosionFx(b, e.pos, k.radius, h.def.color);
-      x.land?.();
+      if (x.land === 'brood') brood(a, h, e.pos);
       e.done = true;
     } else if (k.kind === 'bombardment') {
       while (e.ticks < k.shells && e.elapsed >= e.ticks * k.interval) {

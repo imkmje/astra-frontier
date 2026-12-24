@@ -17,7 +17,7 @@ import { UltFx } from './ultfx';
 import { GroundFx } from './groundfx';
 import { FogOfWar } from './fog';
 import { Grass } from './grass';
-import { MAP, ARENA_MISSION, BASE_BREAKS, BUSHES, CAMPS, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
+import { MAP, TOWER_POS, ARENA_MISSION, BASE_BREAKS, BUSHES, CAMPS, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
 import { armMotions } from './motions';
 import { loadRig } from './hero/rig';
 import { SIGHTS, SIGHT_KEY, savedSight, type Sight } from './sight';
@@ -145,6 +145,14 @@ export class ArenaView {
       const model = new Citadel(u.side, kindOf(this.a, u) === 'core' ? 'base' : 'tower', this.a.info.get(u.uid)?.tier === 2);
       this.works.push({ uid: u.uid, model, max: u.stats.maxHp }); b3.stand(model.root, u.pos.x, u.pos.y);
       await breath(); if (!alive()) { drop(); return; }
+    }
+    // 이어서 하는 판: 이미 무너진 포탑은 병력 목록에 없으므로 잔해로 세운다. 다친 건물도 지금 모습에서 시작한다
+    if (this.a.b.time > 0) {
+      for (const side of ['player', 'enemy'] as const) for (const t of TOWER_POS[side]) {
+        if (this.a.b.units.some((u) => u.side === side && kindOf(this.a, u) === 'tower' && dist(u.pos, t) < 1)) continue;
+        const model = new Citadel(side, 'tower', t.tier === 2); this.works.push({ uid: -1, model, max: 1 }); b3.stand(model.root, t.x, t.y); await breath(); if (!alive()) { drop(); return; }
+      }
+      for (const w of this.works) { const u = unitOf(this.a, w.uid) ?? [this.a.cores.player, this.a.cores.enemy].find((c) => c.uid === w.uid); w.cd = u?.cooldown; w.model.age(u ? baseStage(u.hp, w.max) : 4); }
     }
     b3.mood(1.16, 1.12, 1.25, 0.6); b3.capGlow(2.2, 0.36); b3.veil(this.fog.tex, MAP_W, MAP_H);
     this.props = new Props(b3); this.scene = new Scenery(b3); b3.stand(this.scene.root, 0, 0); this.scene.root.position.set(0, 0, 0);
