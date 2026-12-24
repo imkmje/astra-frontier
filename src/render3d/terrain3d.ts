@@ -233,7 +233,7 @@ function meanLum(img: CanvasImageSource): number {
 }
 
 /** decalLinear=1: 후처리(OutputPass)가 톤 매핑하므로 화면 색을 선형 값으로 바꿔 넣는다 */
-export interface DecalUniforms { decalTex: { value: THREE.Texture | null }; decalRect: { value: THREE.Vector4 }; decalOn: { value: number }; decalLinear: { value: number };
+export interface DecalUniforms { decalTex: { value: THREE.Texture | null }; decalRect: { value: THREE.Vector4 }; decalOn: { value: number }; decalLinear: { value: number }; /** 5.97 1: 바닥 표시를 눈에 보이는 밝기로 섞는다 */ decalSoft?: { value: number };
   /** 5.81 전투 흔적 지도 (절전 화질에는 없다): 없으면 셰이더에서 그 부분을 통째로 뺀다 */
   scarTex?: { value: THREE.Texture }; scarRect?: { value: THREE.Vector4 }; scarStep?: { value: THREE.Vector2 } }
 
@@ -340,7 +340,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
       vec4 w = max(sw - mx, 0.0); w /= (w.x + w.y + w.z + w.w + 1e-4);
     `;
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\n' + (scars ? 'uniform sampler2D scarTex; uniform vec4 scarRect; uniform vec2 scarStep;\n' : '') + 'varying vec4 vSplat; varying float vTrail; varying vec2 vBlot; uniform vec4 texMean; uniform vec3 trailTint;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform vec3 groundTint; uniform float groundSat; uniform float rockRe; uniform vec3 burnGlow;\n' + (rich ? CLOUD_GLSL : '') + (hf.plain ? PLATE_GLSL : '') + decl)
+      .replace('#include <common>', '#include <common>\n' + (scars ? 'uniform sampler2D scarTex; uniform vec4 scarRect; uniform vec2 scarStep;\n' : '') + 'varying vec4 vSplat; varying float vTrail; varying vec2 vBlot; uniform vec4 texMean; uniform vec3 trailTint;\nvarying vec2 vWorldXZ;\nuniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform float decalSoft; uniform vec3 groundTint; uniform float groundSat; uniform float rockRe; uniform vec3 burnGlow;\n' + (rich ? CLOUD_GLSL : '') + (hf.plain ? PLATE_GLSL : '') + decl)
       .replace('#include <map_fragment>', weights + /* glsl */ `
       // 비탈 바위 질감을 사암색으로 다시 칠한다(개척 전선: 이끼 낀 회녹색 대신)
       c1 = mix(c1, vec3(dot(c1, vec3(0.3, 0.55, 0.15))) * vec3(1.45, 0.95, 0.66), rockRe);
@@ -407,7 +407,8 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
         if (duv.x > 0.0 && duv.x < 1.0 && duv.y > 0.0 && duv.y < 1.0) {
           vec4 dc = texture2D(decalTex, vec2(duv.x, 1.0 - duv.y));
           vec3 dcol = decalLinear > 0.5 ? pow(dc.rgb, vec3(2.2)) * 1.6 : dc.rgb;
-          gl_FragColor.rgb = mix(gl_FragColor.rgb, dcol, dc.a);
+          // 5.97 decalSoft=1: 눈에 보이는 밝기로 섞는다 (선형 값으로 섞으면 어두운 땅에서 옅은 채움이 색종이처럼 진해진다)
+          gl_FragColor.rgb = decalSoft > 0.5 ? pow(mix(pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(0.4545)), pow(dcol, vec3(0.4545)), dc.a), vec3(2.2)) : mix(gl_FragColor.rgb, dcol, dc.a);
         }
       }
     `);

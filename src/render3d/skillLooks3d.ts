@@ -511,7 +511,7 @@ function sporeStrike(R: number, col: THREE.Color): Extra {
       puffs.forEach((s, i) => {
         const an = hash(i) * Math.PI * 2, r = R * (0.15 + 0.7 * hash(i + 2)) * easeOut(clamp01(a / 0.5));
         s.position.set(Math.cos(an) * r, 0.8 + hash(i + 4) * 1.4 + q * 1.2, Math.sin(an) * r);
-        s.scale.setScalar(R * (0.35 + 0.35 * hash(i + 6)) * (0.6 + 0.6 * q)); op(s, (1 - q) * 0.32);
+        s.scale.setScalar(R * (0.35 + 0.35 * hash(i + 6)) * (0.6 + 0.6 * q)); op(s, (1 - q) * 0.22);
       });
       motes.forEach((s, i) => {
         const an = hash(i + 30) * Math.PI * 2, sp = R * (0.4 + hash(i + 32) * 0.9);
@@ -696,7 +696,8 @@ function zoneFrame(e: ActiveEffectState, ground: Ground, build: (root: THREE.Gro
     tick(live, after, t) {
       const el = live ? live.elapsed : fx.duration + after;
       const fade = live ? clamp01(Math.min(el / 0.4, (fx.duration - el) / 0.5 + 0.2, 1)) : clamp01(1 - after / 0.6) * 0.2;
-      op(floor, floorK * fade); op(edge, 0.55 * fade);
+      // 5.98 더하는 빛이라 어두운 땅에서 유독 짙다: 범위는 땅에 칠한 색이 보여 주니 빛은 옅게
+      op(floor, floorK * 0.35 * fade); op(edge, 0.55 * fade);
       parts.tick(el, fade, t);
     },
   };
@@ -767,7 +768,7 @@ function sporeZone(root: THREE.Group, R: number, col: THREE.Color): ZoneParts {
       puffs.forEach((s, i) => {
         const a = hash(i) * Math.PI * 2 + t * 0.12 * (hash(i + 1) - 0.5), r = R * 0.75 * Math.sqrt(hash(i + 2)) * grow;
         s.position.set(Math.cos(a) * r, 0.9 + hash(i + 4) * 1.6 + Math.sin(t * 0.8 + i) * 0.3, Math.sin(a) * r);
-        s.scale.setScalar(R * (0.45 + 0.35 * hash(i + 6)) * grow); op(s, 0.32 * fade);
+        s.scale.setScalar(R * (0.3 + 0.35 * hash(i + 6)) * grow); op(s, 0.2 * fade);
       });
       motes.forEach((s, i) => {
         const q = (t * (0.25 + hash(i) * 0.2) + hash(i + 3)) % 1, a = hash(i + 5) * Math.PI * 2 + q * 2, r = R * 0.8 * hash(i + 7);

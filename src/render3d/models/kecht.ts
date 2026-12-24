@@ -172,12 +172,13 @@ function giantOf(layers: number) {
 const giant = giantOf(2);
 
 /* ─────────────── 허물 (빈 껍질) ─────────────── */
-/** 병력 모양 그대로 지은 뒤 재질만 반투명한 바랜 껍질로 바꾸고, 등을 세로로 가른 검은 틈을 더한다 */
+/** 5.98 깊이를 적어 맨 앞 겹만 비친다: 겹마다 비치게 두면 스무 겹이 쌓여 빛나는 연기 기둥처럼 보였다.
+ *  병력 모양 그대로 지은 뒤 재질만 살짝 비치는 바랜 껍질로 바꾸고, 등을 세로로 가른 검은 틈을 더한다 */
 function huskOf(build: (ph: number) => THREE.Group, backX: number, slitY: number, slitLen: number): (ph: number) => THREE.Group {
   return () => {
     const g = build(-1);
-    const skin = kitMat(new THREE.MeshStandardMaterial({ color: 0xdccf9e, roughness: 0.85, metalness: 0, transparent: true, opacity: 0.32, depthWrite: false, emissive: 0x9aa878, emissiveIntensity: 0.06 }));
-    const rim = kitMat(new THREE.MeshStandardMaterial({ color: 0xc8c2a8, roughness: 0.8, metalness: 0, transparent: true, opacity: 0.5, depthWrite: false }));
+    const skin = kitMat(new THREE.MeshStandardMaterial({ color: 0xa8a698, roughness: 0.95, metalness: 0, flatShading: true, transparent: true, opacity: 0.78 }));
+    const rim = kitMat(new THREE.MeshStandardMaterial({ color: 0x7c7b72, roughness: 0.95, metalness: 0, flatShading: true, transparent: true, opacity: 0.78 }));
     let i = 0;
     g.traverse((o) => {
       const me = o as THREE.Mesh;

@@ -130,8 +130,14 @@ export function fxColorOf(id: string | undefined): string | undefined {
   return skillById.get(id)?.fx?.color;
 }
 export function colorOf(e: ActiveEffectState): THREE.Color {
-  const c = fxColorOf(e.sourceSkillId);
-  if (c) return new THREE.Color(c);
+  const c = fxColorOf(e.sourceSkillId ?? e.drawId);
+  if (c) {
+    const out = new THREE.Color(c);
+    // 5.97 포격의 낱발: 기계·고철의 쇠 포탄은 회백색 상징색 대신 달아오른 주황으로
+    const look = e.sourceSkillId ? undefined : lookOf(e.drawId);
+    if ((look === 'tech' || look === 'scrap') && Math.max(out.r, out.g, out.b) < 3 * Math.min(out.r, out.g, out.b)) return new THREE.Color(0xffc070);
+    return out;
+  }
   return new THREE.Color(e.side === 'enemy' ? 0xff6a4a : 0xffc070);
 }
 

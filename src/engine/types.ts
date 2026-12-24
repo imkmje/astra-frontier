@@ -2307,6 +2307,8 @@ export interface ActiveEffectState {
   scale: number;
   done: boolean;
   sourceSkillId?: Id;
+  /** 5.97 그림 전용: 포격의 낱발이 어느 스킬에서 나왔는지 (색·땅 자국만 고른다. 규칙에는 쓰지 않는다) */
+  drawId?: Id;
   /** 그림에서 떨어지는 포탄·빛기둥 없이 바닥만 그린다 (땅에서 솟는 스킬) */
   plain?: true;
   /** 4.45 이 유닛 몸에서 나가는 효과: 유닛을 따라 움직이고, 화면에서는 가슴 높이에서 뻗는다 */

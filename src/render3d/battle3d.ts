@@ -254,7 +254,7 @@ export class Battle3D {
     this.decalG = this.decalCv.getContext('2d')!;
     this.decalTex = new THREE.CanvasTexture(this.decalCv);
     this.decalTex.generateMipmaps = false; this.decalTex.minFilter = THREE.LinearFilter;
-    this.decalU = { decalTex: { value: this.decalTex }, decalRect: { value: new THREE.Vector4(0, 0, 1, 1) }, decalOn: { value: 1 }, decalLinear: { value: 1 } };
+    this.decalU = { decalTex: { value: this.decalTex }, decalRect: { value: new THREE.Vector4(0, 0, 1, 1) }, decalOn: { value: 1 }, decalLinear: { value: 1 }, decalSoft: { value: ['grove', 'dusk', 'floe'].includes(mission.map.terrain.biome ?? '') ? 0 : 1 } };
     // 5.81 전투 흔적 (절전 화질은 뺀다)
     if (quality !== 'low') {
       const sc = this.scars = new ScarMap(mission.map.width * S, mission.map.height * S);
@@ -1311,8 +1311,8 @@ export class Battle3D {
     this.scars?.add(stampOf(p.x, p.z, wreck ? size * 0.8 : size, p.y - this.hf.at(p.x, p.z)));
     if (!this.L.heavyFx) return;
     // 5.94 둥근 빛 여섯 장을 겹치면 어두운 땅에서 하얀 공으로 뭉쳤다: 빛은 한 장만 옅게, 나머지는 울퉁불퉁한 불덩이 조각으로
-    this.fx.glow.add({ x: p.x, y: p.y + 1 + 0.5 * size, z: p.z, life: 0.2, s0: 6 * size, s1: 9 * size, r: 1, g: 0.62, b: 0.3, a: 0.7 });
-    for (let i = 0; i < 4; i++) this.fx.glow.add({ cell: Math.floor(Math.random() * 4), heat: 1, x: p.x + (Math.random() - 0.5) * 2.2 * size, y: p.y + 0.8 + Math.random() * 1.4 * size, z: p.z + (Math.random() - 0.5) * 2.2 * size, vy: 3, drag: 2, life: 0.26 + Math.random() * 0.16, s0: 2.6 * size, s1: 5.2 * size, r: 1, g: 0.55, b: 0.2, a: 0.9 });
+    this.fx.glow.add({ x: p.x, y: p.y + 1 + 0.5 * size, z: p.z, life: 0.16, s0: 5 * size, s1: 7 * size, r: 1, g: 0.55, b: 0.24, a: 0.4 });
+    for (let i = 0; i < 4; i++) this.fx.glow.add({ cell: Math.floor(Math.random() * 4), heat: 0.25, x: p.x + (Math.random() - 0.5) * 2.2 * size, y: p.y + 0.8 + Math.random() * 1.4 * size, z: p.z + (Math.random() - 0.5) * 2.2 * size, vy: 3, drag: 2, life: 0.26 + Math.random() * 0.16, s0: 2.6 * size, s1: 5.2 * size, r: 1, g: 0.55, b: 0.2, a: 0.42 });
     this.waves.reduce((a, b) => (b.done > a.done ? b : a)).start(p.x, p.z, size);
     // 파편: 크기에 비례해 4~12 조각
     for (let i = 0, n = Math.round(4 + size * 4); i < n && this.chunks; i++) {
@@ -1513,7 +1513,10 @@ export class Battle3D {
         case 'rail': {
           const L = d.linger ?? 0.14, W = d.beamWidth ?? 1;
           const a = p.impacted ? Math.max(0, Math.min(1, p.fade / L)) : Math.max(0, 1 - p.progress * 0.7);
-          seg(fx, fy, fz, x, this.hf.at(x, z) + 1.2, z, c, 3 * a * W, 3 * a * W, 0.35 + 0.25 * a);
+          // 5.97 가는 심지 + 옅은 겉빛. 쏜 쪽은 흐리고 맞는 쪽이 밝다 (전에는 처음부터 끝까지 굵은 흰 막대였다)
+          const ey = this.hf.at(x, z) + 1.2, b = a * Math.min(W, 1.6);
+          seg(fx, fy, fz, x, ey, z, c, 0.18 * b, 0.75 * b, (0.34 + 0.3 * a) * Math.max(1, W * 0.8));
+          seg(fx, fy, fz, x, ey, z, c, 0.7 * b, 2.8 * b, 0.13 + 0.1 * a * W);
           break;
         }
         case 'beam': {
