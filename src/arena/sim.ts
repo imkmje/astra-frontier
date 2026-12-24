@@ -14,12 +14,13 @@ import type { Side, UnitState, Vec2 } from '../engine/types';
 import { cue } from './audio';
 import { rand } from '../engine/rng';
 import { HEROES, HERO_KEYS, type HeroKey } from './heroes';
-import { ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, MAP, MAP_H, MAP_W, POSTS, TOWER_POS, dirOf, enterMap, laneY, type MapId } from './map';
+import { ARENA_MISSION, BASE_NAME, CAMPS, CORE_POS, CORE_RADIUS, MAP, MAP_H, MAP_W, POSTS, TOWER_POS, dirOf, drillMap, enterMap, laneY, type MapId } from './map';
 import { pickTarget, think } from './ai';
 import { drillStep, isDummy, newDrill } from './practice';
 import { plantStep, railMul } from './ground';
 import { lureFor } from './brood';
 import { tapeStep } from './tape';
+import { marchDir, newSkyway, skywayStep, syncSkyway } from './skyway';
 import {
   BEASTS, FALLEN_KEEP, LEVELS, flood, addUnit, atFountain, look, seen, tend, autoBuy, bodyOf, d2, dist, give, guarded, heroOf, inReach, inSky, kindOf, living, newHero, other, say, spawnHero, strike, stunned, unitOf, updateFx, updateShots, updateSwings,
   type ArenaState, type Level, type Kind, type UnitInfo,
@@ -51,10 +52,10 @@ export const CORE = { hp: 6200, atk: 140, cd: 1.15, range: 330 };
 /** 불덩이가 터지는 넓이 */
 export const CORE_SPLASH = 80;
 
-export interface ArenaSetup { hero: HeroKey; seed?: number; /** 시험용: 내 영웅도 컴퓨터가 움직인다 */ auto?: boolean; level?: Level; /** 모의전용: 양쪽 구성을 따로 정한다 */ teams?: Record<Side, HeroKey[]>; /** 연습 판 */ practice?: boolean; /** 특별 규칙 */ rule?: RuleKey; /** 전장. 연습 판은 늘 호라이즌 로드 */ map?: MapId }
+export interface ArenaSetup { hero: HeroKey; seed?: number; /** 시험용: 내 영웅도 컴퓨터가 움직인다 */ auto?: boolean; level?: Level; /** 모의전용: 양쪽 구성을 따로 정한다 */ teams?: Record<Side, HeroKey[]>; /** 연습 판 */ practice?: boolean; /** 특별 규칙 */ rule?: RuleKey; /** 전장. 연습 판이 열리는 곳은 drillMap */ map?: MapId }
 
 export function createArena(setup: ArenaSetup): ArenaState {
-  enterMap(setup.practice ? 'horizon' : setup.map ?? 'horizon');
+  enterMap(setup.practice ? drillMap(setup.map) : setup.map ?? 'horizon');
   const { state: b, ctx } = createBattle({ mission: ARENA_MISSION, loadout: { mainCommanderId: setup.hero, deputyId: '' }, theme: THEME, seed: setup.seed } as Parameters<typeof createBattle>[0]);
   // 원작이 깔아 둔 시작 병력·사령관 특성은 걷어 낸다 (아레나는 모두 같은 조건)
   b.units = []; b.skills = []; b.radio = []; b.sounds = []; b.buildable = [];
@@ -92,6 +93,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   a.cores = cores;
   const R = RULES[a.rule];
   for (const h of a.heroes) { spawnHero(a, h); h.gold += R.purse; while (h.level < R.level) give(a, h, xpNeed(h.level) / R.xp, 0); }
+  if (MAP.skyway) a.skyway = newSkyway(!!a.drill);
   if (a.drill) drillStep(a);
   look(a);
   say(a, a.drill ? '허수아비를 상대로 마음껏 시험해 보세요' : R.kills ? `먼저 영웅 ${R.kills}명을 쓰러뜨리면 승리합니다` : `${BASE_NAME.enemy}을 무너뜨리면 승리합니다`, null);
@@ -254,7 +256,7 @@ function troopStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
   if (feared(a, u)) { flee(a, u, dt); return; }
   const bait = tauntOf(a, u); if (bait) { lured(a, u, bait, dt); return; }
   let t = unitOf(a, u.targetUid);
-  const see = Math.max(230, u.stats.attackRange + 60);
+  const see = i.march?.via ? 120 : Math.max(230, u.stats.attackRange + 60);
   if (t && (guarded(a, t) || !seen(a, u.side, t) || dist(t.pos, u.pos) > see + 90 + t.radius)) t = null;
   if (!t || b.time >= u.retargetAt) {
     u.retargetAt = b.time + 0.5;
@@ -273,7 +275,7 @@ function troopStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
     const husk = lureFor(a, u); if (husk) t = husk;
     u.targetUid = t?.uid ?? null;
   }
-  const sp = speedOf(a, u);
+  const sp = speedOf(a, u); let to: Vec2 | null = null;
   if (t) {
     if (inReach(u, t)) { strike(a, u, t); u.turretAngle = u.facing = turn(u.facing, Math.atan2(t.pos.y - u.pos.y, t.pos.x - u.pos.x), 10 * dt); return; }
     const d = dist(t.pos, u.pos); walk(u, (t.pos.x - u.pos.x) / d * sp, (t.pos.y - u.pos.y) / d * sp, dt);
@@ -281,6 +283,8 @@ function troopStep(a: ArenaState, u: UnitState, i: UnitInfo, dt: number): void {
     const m = damOf(a, i)!, d = dist(m.pos, u.pos), k = d > 70 ? Math.min(1, (d - 50) / 60) : 0; walk(u, (m.pos.x - u.pos.x) / (d || 1) * sp * k, (m.pos.y - u.pos.y) / (d || 1) * sp * k, dt);
   } else if (lordOf(a, i)) { // 망령과 고철 거인도 칠 적이 없으면 주인을 따라다닌다
     const m = lordOf(a, i)!, d = dist(m.pos, u.pos), k = d > 80 ? Math.min(1, (d - 60) / 60) : 0; walk(u, (m.pos.x - u.pos.x) / (d || 1) * sp * k, (m.pos.y - u.pos.y) / (d || 1) * sp * k, dt);
+  } else if (a.skyway && !!(to = marchDir(a, u, i))) { // 별다리를 건너 적의 포탑 뒤로
+    walk(u, to.x * sp, to.y * sp, dt);
   } else {
     const y = laneY(i.road ?? 0, u.pos.x), gap = y + (i.lane ?? 0) - u.pos.y, vy = Math.max(-0.5, Math.min(0.5, gap / 60)), vx = Math.sqrt(1 - vy * vy);
     // 길이 휘는 만큼 돌려 걷는다
@@ -326,6 +330,7 @@ const inTurn = <T>(a: ArenaState, l: readonly T[]): T[] => (backward(a) ? [...l]
 
 export function stepArena(a: ArenaState, dt = STEP): void {
   const b = a.b;
+  syncSkyway(a);
   b.time += dt;
   b.shake = Math.max(0, b.shake - dt * 2.2); b.flash = Math.max(0, b.flash - dt * 2.5);
   updateParticles(b, dt);
@@ -366,6 +371,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
   }
   for (const side of inTurn(a, SIDES)) { const c = a.cores[side]; c.cooldown = Math.max(0, c.cooldown - dt); if (c.hp > 0) towerStep(a, c); if (c.hp > 0 && c.hp < c.stats.maxHp && b.time - (c.hurtAt ?? -99) >= CORE_MEND.wait) c.hp = Math.min(c.stats.maxHp, c.hp + c.stats.maxHp * CORE_MEND.rate * dt); const p = b.points[side === 'player' ? 'coreBlue' : 'coreRed']; p.hitFlash = Math.max(0, p.hitFlash - dt); }
   separate(a);
+  skywayStep(a, dt);
   flood(a); updateSwings(a); updateShots(a, dt); updateFx(a, dt);
   if (b.ultRuns?.length) b.ultRuns = b.ultRuns.filter((r) => !('until' in r) || b.time < r.until + (r.kind === 'avalancheWall' ? 0.9 : 0)); // 눈 벽은 흩어지는 동안 더 보인다
   if (b.units.some((u) => u.hp <= 0)) { for (const u of b.units) if (u.hp <= 0) a.aggro.delete(u.uid); b.units = b.units.filter((u) => u.hp > 0); }

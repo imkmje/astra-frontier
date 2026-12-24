@@ -28,15 +28,15 @@ describe('판 적기와 되살리기', () => {
     expect(w.ring.me).toBe(w.ring); expect(w.map.get(1)).toBe(w.list[0]); expect(w.ring.one).toBe(w.list[0]); expect(w.hero).toBe(HEROES.velo);
     expect(() => pack({ f: () => 1 })).toThrow(); expect(() => pack({ d: new Date() })).toThrow();
   });
-  it('영웅 모두, 전장 셋, 규칙 넷: 중간에 되살려 둔 판이 끊지 않은 판과 끝까지 똑같다', () => {
+  it('영웅 모두, 전장 모두, 규칙 넷: 중간에 되살려 둔 판이 끊지 않은 판과 끝까지 똑같다', () => {
     const met = new Set<string>(); let n = 7; const rnd = () => (n = Math.imul(n, 48271) >>> 1) / 2147483648;
     for (let g = 0; g * 6 < HERO_KEYS.length; g++) {
       const p = Array.from({ length: 6 }, (_, i) => HERO_KEYS[(g * 6 + i) % HERO_KEYS.length]); p.forEach((k) => met.add(k));
-      const a = createArena({ hero: p[0], seed: 40 + g, auto: true, map: MAP_IDS[g % 3], rule: RULE_KEYS[(g + 2) % 4], level: 'hard', teams: { player: p.slice(0, 3), enemy: p.slice(3) } });
+      const a = createArena({ hero: p[0], seed: 40 + g, auto: true, map: MAP_IDS[g % 4], rule: RULE_KEYS[(g + (g >> 2) + 2) % 4], level: 'hard', teams: { player: p.slice(0, 3), enemy: p.slice(3) } });
       for (const h of a.heroes) h.level = 9; // 궁극기까지 나오게
       run(a, 900 + Math.floor(rnd() * 1500)); const map = MAP.id, text = toText(a);
       run(a, 900); const want = all(a);
-      createArena({ hero: 'velo', seed: 1, map: MAP_IDS[(g + 1) % 3] }); // 다른 전장을 다녀와도
+      createArena({ hero: 'velo', seed: 1, map: MAP_IDS[(g + 1) % 4] }); // 다른 전장을 다녀와도
       const b = fromText(text); expect(MAP.id).toBe(map); expect(toText(b)).toBe(text); run(b, 900);
       expect(b.b.units.map((u) => [u.defId, u.pos.x, u.pos.y, u.hp])).toEqual(a.b.units.map((u) => [u.defId, u.pos.x, u.pos.y, u.hp])); expect(b.heroes.map((h) => [h.gold, h.kills])).toEqual(a.heroes.map((h) => [h.gold, h.kills]));
       expect(all(b) === want, p.join()).toBe(true);

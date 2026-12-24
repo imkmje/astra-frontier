@@ -33,6 +33,7 @@ import { ORBITS, clearOrbit, newOrbit, orbitMul, rung, swapNo, tickOrbit, useOrb
 import type { Feat } from './mastery';
 import type { Order } from './signals';
 import type { Tape } from './tape';
+import type { March, SkywaySt } from './skyway';
 import { BASE_NAME, MAP, towerName, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, CORE_POS, FOUNTAIN_R, MAP_H, MAP_W } from './map';
 
 /** larva 는 베스파의 유충, husk 는 케흐트의 허물(미끼: brood.ts) */
@@ -57,6 +58,7 @@ export interface UnitInfo {
   lane?: number;
   /** 걷거나 지키는 길 번호 (본진 앞 포탑은 없음) */
   road?: number;
+  /** 별다리를 건너가는 병사 (skyway.ts) */ march?: March;
   /** 괴수: 자리 번호와 화난 상대 */
   camp?: number; rage?: number | null;
   /** 공격해서 드러나 있는 때까지 */
@@ -231,6 +233,8 @@ export interface ArenaState {
   /** 아스테르·리엔의 스킬이 남긴 것 (orbit.ts) */
   orbits: Orbit[];
   level: Level;
+  /** 별다리: 스텔라 브리지에만 있다 (skyway.ts) */
+  skyway?: SkywaySt;
   /** 연습 판의 설정 (보통 판에는 없다) */
   drill?: Drill;
   /** 도전 과제로 적을 일: 이어 쓰러뜨리기와 본진이 가장 낮았던 체력 */

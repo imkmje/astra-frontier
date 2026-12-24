@@ -1,5 +1,5 @@
 // 아레나 모의전: node scripts/arena-balance.mjs [판 수=24] [mirror|mix] [easy|normal|hard] [시작 번호=0]
-// ARENA_MAP=sylvan·glacia 를 앞에 붙이면 그 전장에서, ARENA_RULE=blitz·storm·duel 을 붙이면 그 규칙으로 잰다.
+// ARENA_MAP=sylvan·glacia·stellar 를 앞에 붙이면 그 전장에서, ARENA_RULE=blitz·storm·duel 을 붙이면 그 규칙으로 잰다.
 // ARENA_ONLY=janu,miro 를 붙이면 그 영웅을 한 판에 하나씩, 진영을 번갈아 넣는다 (적은 판으로 새 영웅을 잴 때).
 // 시작 번호를 판 수보다 넓게 띄우면 다른 판들로 다시 잰다 (100에서 60판이면 다음은 160부터. 덜 띄우면 같은 판을 두 번 센다). 영웅마다 120번쯤 나와야(400판) 오차가 ±9% 안으로 든다.
 // 컴퓨터끼리 붙여 진영·영웅별 승률과 판 길이를 본다. mix 는 양쪽 구성을 무작위로 뽑는다. 일꾼 넷이 나눠 돌린다.

@@ -262,12 +262,12 @@ export class Battle3D {
     this.decalG = this.decalCv.getContext('2d')!;
     this.decalTex = new THREE.CanvasTexture(this.decalCv);
     this.decalTex.generateMipmaps = false; this.decalTex.minFilter = THREE.LinearFilter;
-    this.decalU = { decalTex: { value: this.decalTex }, decalRect: { value: new THREE.Vector4(0, 0, 1, 1) }, decalOn: { value: 1 }, decalLinear: { value: 1 }, decalSoft: { value: ['grove', 'dusk', 'floe'].includes(mission.map.terrain.biome ?? '') ? 0 : 1 } };
+    this.decalU = { decalTex: { value: this.decalTex }, decalRect: { value: new THREE.Vector4(0, 0, 1, 1) }, decalOn: { value: 1 }, decalLinear: { value: 1 }, decalSoft: { value: ['grove', 'dusk', 'floe', 'skyway'].includes(mission.map.terrain.biome ?? '') ? 0 : 1 } };
     // 5.81 전투 흔적 (절전 화질은 뺀다)
     if (quality !== 'low') {
       const sc = this.scars = new ScarMap(mission.map.width * S, mission.map.height * S);
       // 외전 아레나 지형은 스킬이 쉴 새 없이 나와 바닥이 금세 더러워지므로 뺀다
-      if (!['grove', 'dusk', 'floe'].includes(mission.map.terrain.biome ?? '')) {
+      if (!['grove', 'dusk', 'floe', 'skyway'].includes(mission.map.terrain.biome ?? '')) {
         this.skillScars = new SkillScars(S, (s) => sc.add(s));
         this.plantCold = new PlantCold(sc.target.texture, sc.rect);
       }
@@ -1291,7 +1291,7 @@ export class Battle3D {
   get world(): THREE.Scene { return this.scene; }
   /** 빛 번짐의 상한과 세기 (아레나) */
   /** 전장의 안개 (아레나만 쓴다): 가로 w · 세로 h 인 싸움터의 밝기 그림 */
-  veil(tex: THREE.Texture, w: number, h: number): void { this.pipe.veil(tex, new THREE.Vector4(0, 0, w * S, h * S)); }
+  veil(tex: THREE.Texture, w: number, h: number): void { this.pipe.veil(tex, new THREE.Vector4(0, 0, w * S, h * S), this.hf.over); }
   capGlow(max: number, strength: number): void { this.pipe.bloom?.ease(0); this.pipe.bloom?.cap(max, strength); this.fx.flashK = 1; this.fx.flashShare = false; }
   /** 장면의 밝기·햇빛·하늘빛을 곱한다 (아레나가 한 번 부른다) */
   mood(exposure: number, sun: number, sky: number, fog: number): void { this.renderer.toneMappingExposure *= exposure; this.sun.intensity *= sun; this.sunK = this.sun.intensity; this.hemi.intensity *= sky; this.fog.density *= fog; }

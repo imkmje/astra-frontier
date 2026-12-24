@@ -63,6 +63,8 @@ export class Heightfield {
 
   /** 5.45 맵 바깥·골짜기 밑이 허공인 지형 */
   readonly airy: boolean;
+  /** 외전 아레나의 허공: 다리가 골짜기 위에 놓이므로, 높이를 물으면 늘 메운 높이를 알려 준다 */
+  readonly over: boolean;
   /** 5.46 언덕·산 대신 집이 들어서는 평평한 도시 */
   readonly city: boolean;
   /** 5.47 회랑 깊은 곳: 언덕 대신 비석과 벽이 서는 평평한 회당. 홈은 문(gx, gz)으로 모인다 */
@@ -75,7 +77,7 @@ export class Heightfield {
   constructor(mission: MissionDef, readonly rich = false) {
     const m = mission.map;
     const seed = m.terrain.contourSeed % 97;
-    this.airy = m.terrain.biome === 'corridor'; this.city = m.terrain.biome === 'suncity'; this.hall = m.terrain.biome === 'deepgate'; this.plain = m.terrain.biome === 'glassplain';
+    this.over = m.terrain.biome === 'skyway'; this.airy = m.terrain.biome === 'corridor' || this.over; this.city = m.terrain.biome === 'suncity'; this.hall = m.terrain.biome === 'deepgate'; this.plain = m.terrain.biome === 'glassplain';
     const door = m.points.find((p) => p.prop === 'gate'); this.gx = door ? door.pos.x * S : m.width * S + 24; this.gz = door ? door.pos.y * S - 3 : (m.height * S) / 2;
     const level = this.city || this.hall || this.plain;
     this.w = m.width * S; this.d = m.height * S;
@@ -147,19 +149,19 @@ export class Heightfield {
         let dd = 99;
         for (const poly of pits) dd = Math.min(dd, polyDist(x, z, poly));
         const k = dd > 4 ? 0 : smooth(0.9, -1.9, dd + (fbm(x * 0.13, z * 0.13 + 7, 2) - 0.5) * 1.2);
-        if (k > 0) { const deep = k * (this.airy ? 34 : 9 + fbm(x * 0.07, z * 0.07, 2) * 2); this.pit[i] = deep; h -= deep; rk = Math.max(rk, k); b = Math.max(b, k * 0.55); this.trail[i] *= 1 - k; }
+        if (k > 0) { const deep = k * (this.airy ? 34 : 9 + fbm(x * 0.07, z * 0.07, 2) * 2); this.pit[i] = deep; h -= deep; rk = Math.max(rk, k); if (!this.over) b = Math.max(b, k * 0.55); this.trail[i] *= 1 - k; }
       }
       this.h[i] = h; this.rock[i] = rk; this.burn[i] = b;
     }
   }
 
   /** 높이(m), 쌍선형 보간 */
-  at(x: number, z: number): number { return this.lerp(this.h, x, z); }
+  at(x: number, z: number): number { return this.lerp(this.h, x, z) + (this.over ? this.pitAt(x, z) : 0); }
   trailAt(x: number, z: number): number { return this.lerp(this.trail, x, z); }
   rockAt(x: number, z: number): number { return this.lerp(this.rock, x, z); }
   pitAt(x: number, z: number): number { return this.pit ? this.lerp(this.pit, x, z) : 0; }
   /** 골짜기를 메운 높이: 다리 위 병력·날아가는 병력·화면 누르기가 쓴다 */
-  surfaceAt(x: number, z: number): number { return this.at(x, z) + this.pitAt(x, z); }
+  surfaceAt(x: number, z: number): number { return this.lerp(this.h, x, z) + this.pitAt(x, z); }
 
   private lerp(f: Float32Array, x: number, z: number): number {
     const fx = Math.max(0, Math.min(this.nx - 1.001, (x - this.x0) / CELL));
@@ -255,7 +257,7 @@ export function buildTerrainMesh(hf: Heightfield, tex: TerrainTextures, decal: D
   const pos = geo.attributes.position as THREE.BufferAttribute;
   const n = pos.count;
   // PlaneGeometry 정점 순서: 위(-z)에서 아래로 줄, 줄마다 왼쪽에서 오른쪽 → 격자와 같다
-  for (let i = 0; i < n; i++) pos.setY(i, hf.h[i]);
+  for (let i = 0; i < n; i++) pos.setY(i, hf.over && hf.pit?.[i] ? Math.max(hf.h[i], -4) : hf.h[i]); // 허공 다리: 꺼진 땅의 끝자락이 절벽 판 아래로 비어져 나오지 않게
   if (hf.airy) { // 허공: 꺼진 칸은 그리지 않아 아래의 별이 보인다
     const ix = geo.index!, keep: number[] = [];
     for (let i = 0; i < ix.count; i += 3) { const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2); if (Math.max(hf.h[a], hf.h[b], hf.h[c]) > -2.2) keep.push(a, b, c); }

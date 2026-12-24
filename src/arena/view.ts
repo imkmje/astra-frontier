@@ -45,6 +45,8 @@ import { OutpostFx, outpostWord } from './outpostfx';
 import { HatchFx, Pups, dress, hatchWord } from './hatchfx';
 import { Raised, RelicFx, haloOf, relicWord } from './relicfx';
 import { TideFx, tideWord } from './tidefx';
+import { SkywayFx } from './skywayfx';
+import { skywayWord } from './skywayui';
 import { OrbitFx, orbitWord } from './orbitfx';
 import { Keeper, crushReset, crushStep, ease, offscreen } from './brawl';
 import { Letterer, type Lettering } from './lettering';
@@ -102,6 +104,7 @@ export class ArenaView {
   private relic: RelicFx | null = null;
   private tide: TideFx | null = null;
   private orbit: OrbitFx | null = null;
+  private skyway: SkywayFx | null = null;
   /** 스킬 그림의 셰이더를 판이 끝날 때까지 붙들어 둔 것 (rehearse.ts) */ private pins: Pins | null = null;
   private grass: Grass[] = [];
   /** 난전 덜기 (brawl.ts) */ private keeper = new Keeper(); private readonly letters = new Letterer();
@@ -160,6 +163,7 @@ export class ArenaView {
     }
     b3.mood(1.16, 1.12, 1.25, 0.6); b3.capGlow(2.2, 0.36); b3.veil(this.fog.tex, MAP_W, MAP_H);
     this.props = new Props(b3); this.scene = new Scenery(b3); b3.stand(this.scene.root, 0, 0); this.scene.root.position.set(0, 0, 0);
+    if (this.a.skyway) { this.skyway = new SkywayFx(b3); this.skyway.update(this.a, 0); }
     for (const g of BUSHES) { const m = new Grass(g, b3.unit, MAP.id); this.grass.push(m); b3.stand(m.root, g.x, g.y); }
     groundRingStyle.ally = BLUE;
     groundRingStyle.tint = (u) => (this.a.info.get(u.uid)?.kind === 'beast' ? WILD : null);
@@ -212,6 +216,7 @@ export class ArenaView {
     this.pins?.release(); this.pins = null;
     this.b3d?.canvas.removeEventListener('webglcontextlost', this.dim); this.b3d?.canvas.removeEventListener('webglcontextrestored', this.dim);
     this.orbit?.dispose(); this.orbit = null;
+    this.skyway?.dispose(); this.skyway = null;
     cancelAnimationFrame(this.raf); this.fin?.dispose(); this.fin = null; this.ufx?.dispose(); this.ufx = null; this.gfx?.dispose(); this.gfx = null; this.phase?.dispose(); this.phase = null; this.links?.dispose(); this.links = null; this.dread?.dispose(); this.dread = null; this.elements?.dispose(); this.elements = null; this.outpost?.dispose(); this.outpost = null; this.hatch?.dispose(); this.hatch = null; this.relic?.dispose(); this.relic = null; this.tide?.dispose(); this.tide = null; this.troupe?.dispose(); this.fog.dispose(); for (const w of this.works) w.model.dispose(); for (const g of this.garden.values()) g.p.dispose(); this.garden.clear(); disposeGarden(); this.brood?.dispose(); this.brood = null; for (const g of this.grass) g.dispose(); this.scene?.dispose(); this.props?.dispose(); groundRingStyle.tint = null; this.b3d?.dispose(); this.b3d?.canvas.remove(); this.b3d = null; }
   subscribe(fn: () => void): () => void { this.subs.add(fn); return () => this.subs.delete(fn); }
 
@@ -394,6 +399,7 @@ export class ArenaView {
       this.relic?.update(a, this.real);
       this.tide?.update(a, this.real);
       this.orbit?.update(a, this.real);
+      this.skyway?.update(a, this.real);
       const all = b.units, hid = this.b3d?.hidden; hid?.clear();
       b.units = all.filter((u) => { const k = kindOf(a, u); if (k === 'tower' || k === 'plant' || k === 'husk') return false; // 식물과 허물도 따로 세운 모형이 대신한다
         if (k !== 'hero' && a.info.get(u.uid)?.sent) return false; // 저편으로 간 병사와 괴수. 영웅은 몸이 흩어지는 것으로 보인다
@@ -476,7 +482,7 @@ export class ArenaView {
       if (this.circle(t.pos, R)) { g.strokeStyle = hot ? 'rgba(255,70,50,0.95)' : 'rgba(255,120,90,0.45)'; g.lineWidth = hot ? 3 : 1.6; g.stroke(); if (hot) { g.fillStyle = 'rgba(255,60,40,0.07)'; g.fill(); } }
       if (hot) { const p = this.at(t.pos, 5), q = this.at(mine.pos, 2); if (p && q) { g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.strokeStyle = 'rgba(255,80,60,0.6)'; g.lineWidth = 2; g.stroke(); } }
     }
-    this.grounds(); this.drawAim(mine);
+    this.device(); this.grounds(); this.drawAim(mine);
     // 내가 노리는 적: 발밑 고리
     const mark = mine && unitOf(a, mine.targetUid);
     if (mine && mark && mark.side !== mine.side && seen(a, 'player', mark) && dist(mark.pos, mine.pos) < mine.stats.attackRange + mark.radius + 200 && this.circle(mark.pos, mark.radius + 9)) { g.strokeStyle = '#ffe08a'; g.lineWidth = 2.5; g.stroke(); }
@@ -563,6 +569,13 @@ export class ArenaView {
       }
     }
     g.globalAlpha = 1;
+  }
+  /** 별다리 장치의 글: 이름과 지금 할 일. 둘레에 선 영웅의 이름표와 겹치지 않게 아래쪽 허공 위에 쓴다 */
+  private device(): void {
+    const w = this.skyway && skywayWord(this.a), D = MAP.skyway; if (!w || !D) return;
+    const s = this.at({ x: D.at.x, y: D.at.y + D.r + 62 }, 0); if (!s || s.x < -120 || s.x > this.vp.width + 120 || s.y < -20 || s.y > this.vp.height + 40) return;
+    const rings = [['rgba(8,10,20,0.88)', 4]] as const;
+    this.letters.put(this.top, w.name, { weight: 700, px: 16, fill: w.color, rings }, this.vp.dpr, s.x, s.y - 18); this.letters.put(this.top, w.text, { weight: 600, px: 14, fill: '#f3eee0', rings }, this.vp.dpr, s.x, s.y);
   }
   /** 머리 위 작은 이름표 */
   private tag(t: string, x: number, y: number, color: string): void {

@@ -218,6 +218,7 @@ export class FieldDress {
       const len = Math.hypot(bx - ax, bz - az), n = Math.round(len / 2.6);
       for (let j = 0; j < n; j++) {
         const t = (j + 0.5) / n; let x = ax + (bx - ax) * t, z = az + (bz - az) * t;
+        if (hf.over && hf.pitAt(x, z) > 1) continue; // 떨어져 나간 자리에는 벽을 세우지 않는다
         for (let q = 0; q < 14 && hf.at(x + nx, z + nz) > -2.5; q++) { x += nx * 0.8; z += nz * 0.8; } // 실제 가장자리까지
         const H = 10 + r() * 9, top = hf.at(x - nx * 3, z - nz * 3);
         pick(cliffs).push(trs(x - nx * 0.8, top - H + 0.3 + r() * 0.5, z - nz * 0.8, Math.atan2(nx, nz) + (r() - 0.5) * 0.5, 2.6 + r() * 1.5, H, 1.8 + r(), 0.05));

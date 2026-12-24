@@ -637,7 +637,7 @@ function drawPoint(ctx: CanvasRenderingContext2D, p: MapPointDef, st: PointState
 /** 이보다 큰 고리(px)는 구역 표시로 보고 바닥층에 그린다 */
 export const RING_FLOOR = 110;
 /** 아레나 전장은 고리 없이 맞춰 둔 화면이라 그대로 둔다 */
-const NO_RING = new Set(['grove', 'dusk', 'floe']);
+const NO_RING = new Set(['grove', 'dusk', 'floe', 'skyway']);
 let ringsOn = true;
 export const ringsShown = (): boolean => ringsOn;
 

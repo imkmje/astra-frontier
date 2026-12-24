@@ -5,7 +5,7 @@
 import type { MissionDef, Side, Vec2 } from '../engine/types';
 
 /** 고를 수 있는 전장 */
-export type MapId = 'horizon' | 'sylvan' | 'glacia';
+export type MapId = 'horizon' | 'sylvan' | 'glacia' | 'stellar';
 export const MAP_W = 3900;
 export const CORE_RADIUS = 70;
 /** 본진 이름: 밝아 오는 새벽과 떨어지는 해 (외전에서만 쓰는 이름) */
@@ -36,7 +36,10 @@ export interface ArenaMap {
   /** 길마다 가운데에서 벌어진 높이. 길이 하나면 [0] */
   roads: number[]; roadName: string[];
   towers: Record<Side, TowerDef[]>; posts: Vec2[]; gate: Vec2; bushes: Bush[]; camps: CampDef[]; mission: MissionDef;
+  /** 별다리가 놓이는 전장만: 장치와 다리 자리 (규칙은 skyway.ts) */ skyway?: SkywayDef;
 }
+/** 별다리: 가운데 섬의 장치(at, 둘레 r), 양쪽 다리의 네모(half: 반폭), 다리가 놓이지 않은 때·왼쪽·오른쪽 다리가 놓인 때의 작전 (바위와 허공만 다르다) */
+export interface SkywayDef { at: Vec2; r: number; spans: Record<Side, { x0: number; x1: number }>; mid: number; half: number; voids: Vec2[][]; open: Record<Side, MissionDef> }
 
 const flip = (x: number) => MAP_W - x;
 /** 좌우가 같은 싸움터라 바위도 거울처럼 둔다 */
@@ -50,7 +53,7 @@ const roadAt = (mid: number, off: number, x: number): number => {
   return mid + off * k * k * (3 - 2 * k);
 };
 
-function mission(id: string, name: string, briefing: string, h: number, mid: number, biome: 'dusk' | 'grove' | 'floe', rocks: Vec2[][], marks: Vec2[] = []): MissionDef {
+function mission(id: string, name: string, briefing: string, h: number, mid: number, biome: 'dusk' | 'grove' | 'floe' | 'skyway', rocks: Vec2[][], marks: Vec2[] = []): MissionDef {
   return {
     id, name, briefing, order: 0, recommendedLevel: 1,
     startResources: { alloy: 0, ether: 0 }, baseAlloyPerSecond: 0,
@@ -183,7 +186,61 @@ const GLACIA: ArenaMap = {
     [0, 1, 2].flatMap((r) => [560, 700, 820, 940, 1060, 1180, 1370, 1560, 1750, 1950].flatMap((x) => (x === MAP_W / 2 ? [x] : [x, flip(x)])).filter((x) => r === 1 || Math.min(x, flip(x)) > 640).map((x) => ({ x, y: gy(r, x) })))),
 };
 
-export const MAPS: Record<MapId, ArenaMap> = { horizon: HORIZON, sylvan: SYLVAN, glacia: GLACIA };
+/* ───────────── 스텔라 브리지: 허공에 떠 있는 돌길. 본편 17장 「허공의 돌길」(하늘문 회랑)을 바탕으로 했다 ───────────── */
+
+const VM = 800, VOFF = [-400, 400];
+const vy = (r: number, x: number) => roadAt(VM, VOFF[r], x);
+const vUp = (poly: Vec2[]): Vec2[] => poly.map((v) => ({ x: v.x, y: 2 * VM - v.y }));
+const skyTowers = (side: 1 | -1): TowerDef[] => {
+  const X = (x: number) => (side > 0 ? x : flip(x));
+  return [...[0, 1].flatMap((road) => [1430, 1160].map((x, tier) => ({ x: X(x), y: vy(road, x), tier, road }))), { x: X(575), y: VM, tier: 2 }];
+};
+/** 다리가 놓이는 자리의 반폭과 양 끝 (왼쪽. 오른쪽은 거울) */
+const SPAN = { half: 75, x0: 1235, x1: 1705 };
+/** 걸어 들어갈 수 없는 허공. 왼쪽 위만 적고 나머지는 거울로 채운다 */
+const VOID: Vec2[][] = [
+  // 두 길 사이의 큰 허공 (다리 자리 위쪽)
+  [{ x: 1250, y: 590 }, { x: 1330, y: 562 }, { x: 1460, y: 552 }, { x: 1600, y: 560 }, { x: 1690, y: 590 }, { x: 1704, y: 660 }, { x: 1700, y: VM - SPAN.half }, { x: 1240, y: VM - SPAN.half }, { x: 1232, y: 660 }],
+  // 돌길이 떨어져 나간 가장자리
+  [{ x: 770, y: -30 }, { x: 1010, y: -30 }, { x: 985, y: 96 }, { x: 880, y: 124 }, { x: 800, y: 88 }],
+  [{ x: 1560, y: -30 }, { x: 1730, y: -30 }, { x: 1705, y: 62 }, { x: 1610, y: 78 }],
+];
+/** 섬과 길 사이 (좌우로 하나뿐이라 거울을 만들지 않는다) */
+const GULF: Vec2[] = [{ x: 1872, y: 556 }, { x: MAP_W / 2, y: 540 }, { x: flip(1872), y: 556 }, { x: flip(1850), y: 610 }, { x: MAP_W / 2, y: 650 }, { x: 1850, y: 610 }];
+const VOIDS: Vec2[][] = [...[...VOID, ...VOID.map(vUp)].flatMap((p) => [p, mirror(p)]), GULF, vUp(GULF)];
+/** 다리 밑의 허공. grow: 그림에서는 위아래 허공과 넉넉히 겹쳐야 이은 자리에 땅이 솟지 않는다 */
+const deck = (x0: number, x1: number, grow = 2): Vec2[] => [{ x: x0 + 5, y: VM - SPAN.half - grow }, { x: x1 - 5, y: VM - SPAN.half - grow }, { x: x1 - 5, y: VM + SPAN.half + grow }, { x: x0 + 5, y: VM + SPAN.half + grow }];
+const SPANS: Record<Side, { x0: number; x1: number }> = { player: { x0: SPAN.x0, x1: SPAN.x1 }, enemy: { x0: flip(SPAN.x1), x1: flip(SPAN.x0) } };
+const skyMission = (shut: Side[]): MissionDef => {
+  const rocks: Vec2[][] = [[{ x: 1170, y: 150 }, { x: 1300, y: 128 }, { x: 1440, y: 150 }, { x: 1462, y: 206 }, { x: 1330, y: 232 }, { x: 1185, y: 212 }]];
+  const m = mission('arena_stellarBridge', '스텔라 브리지', '별이 깔린 허공에 두 길이 떠 있고, 장치를 차지하면 별다리가 놓이는 싸움터', 1600, VM, 'skyway', [...rocks, ...rocks.map(vUp)],
+    [...[0, 1].flatMap((r) => [560, 700, 820, 940, 1060, 1180, 1370, 1560, 1750, 1950].flatMap((x) => (x === MAP_W / 2 ? [x] : [x, flip(x)])).filter((x) => r === 0 || Math.min(x, flip(x)) > 640).map((x) => ({ x, y: vy(r, x) }))),
+      ...[1140, 1790].flatMap((x) => [x, flip(x)]).map((x) => ({ x, y: VM })), { x: MAP_W / 2, y: VM }]);
+  const t = m.map.terrain, solid = t.blockers!;
+  return { ...m, map: { ...m.map, terrain: { ...t, solid, chasms: [...VOIDS, ...(['player', 'enemy'] as const).map((s) => deck(SPANS[s].x0, SPANS[s].x1, 62))], blockers: [...solid, ...VOIDS, ...shut.map((s) => deck(SPANS[s].x0, SPANS[s].x1))] } } };
+};
+const STELLAR: ArenaMap = {
+  id: 'stellar', hues: ['#141a3c', '#8d93bb', '#4e5688', '#8a7ad0'], h: 1600, mid: VM, roads: VOFF, roadName: ['윗길', '아랫길'],
+  towers: { player: skyTowers(1), enemy: skyTowers(-1) },
+  posts: [1290, 1740].flatMap((x) => [x, flip(x)]).flatMap((x) => [0, 1].flatMap((r) => [{ x, y: vy(r, x) - 92 }, { x, y: vy(r, x) + 92 }])),
+  gate: { x: MAP_W / 2, y: 18 },
+  bushes: [
+    ...both([
+      { x: 1290, y: 296, rx: 92, ry: 32 }, { x: 1290, y: 1304, rx: 92, ry: 32 }, { x: 1080, y: 660, rx: 84, ry: 38 }, { x: 1080, y: 940, rx: 84, ry: 38 },
+      { x: 1782, y: 690, rx: 60, ry: 36 }, { x: 1782, y: 910, rx: 60, ry: 36 },
+    ]),
+    { x: MAP_W / 2, y: 278, rx: 115, ry: 38 }, { x: MAP_W / 2, y: 1322, rx: 115, ry: 38 },
+  ],
+  camps: [
+    { kind: 'shell', pos: { x: 1520, y: 200 }, side: 'player' }, { kind: 'acid', pos: { x: 1520, y: 1400 }, side: 'player' },
+    { kind: 'shell', pos: { x: flip(1520), y: 200 }, side: 'enemy' }, { kind: 'acid', pos: { x: flip(1520), y: 1400 }, side: 'enemy' },
+    { kind: 'giant', pos: { x: MAP_W / 2, y: 140 }, side: null },
+  ],
+  mission: skyMission(['player', 'enemy']),
+  skyway: { at: { x: MAP_W / 2, y: VM }, r: 120, spans: SPANS, mid: VM, half: SPAN.half, voids: VOIDS, open: { player: skyMission(['enemy']), enemy: skyMission(['player']) } },
+};
+
+export const MAPS: Record<MapId, ArenaMap> = { horizon: HORIZON, sylvan: SYLVAN, glacia: GLACIA, stellar: STELLAR };
 export const MAP_IDS = Object.keys(MAPS) as MapId[];
 
 /* ───────────── 지금 싸우는 전장. 한 화면에 판은 하나뿐이라, 판을 만들 때 여기를 바꾸면 규칙과 그림이 모두 따라온다 ───────────── */
@@ -213,3 +270,7 @@ export const laneY = (road: number, x: number): number => roadAt(MAP.mid, MAP.ro
 export const roadOf = (p: Vec2): number => { let best = 0, d = Infinity; MAP.roads.forEach((_, r) => { const e = Math.abs(laneY(r, p.x) - p.y); if (e < d) { d = e; best = r; } }); return best; };
 /** 길 이름을 붙인 포탑 이름: 「윗길 바깥 포탑」 */
 export const towerName = (tier: number, road?: number): string => (road !== undefined && MAP.roads.length > 1 ? `${MAP.roadName[road]} ` : '') + TOWER_NAME[tier];
+/** 연습 판이 열리는 전장: 별다리를 시험해 볼 수 있는 스텔라 브리지만 그대로이고, 나머지는 호라이즌 로드 */
+export const drillMap = (id: MapId | undefined): MapId => (id === 'stellar' ? id : 'horizon');
+/** 별다리가 놓인 쪽에 맞춰 길판을 바꾼다 (null 이면 접혀 있다). 별다리가 없는 전장에서는 부르지 않는다 */
+export function openSkyway(end: Side | null): void { ARENA_MISSION = end ? MAP.skyway!.open[end] : MAP.mission; }

@@ -18,6 +18,7 @@ import { coverOf, firm, gateOpen, riftGap, riftWide, sentriesOf } from './outpos
 import { KNOT, cocoonOf, hugged, shocked, wayHome } from './links';
 import type { UnitState, Vec2 } from '../engine/types';
 import { gatherAt, orderFor } from './signals';
+import { skywayPlan } from './skyway';
 import { ARENA_MISSION, CAMPS, CORE_POS, MAP, MAP_H, dirOf, laneY, roadOf } from './map';
 import {
   LEVELS, atFountain, autoBuy, bodyOf, canCast, preyOf, recall, seen, cast, d2, dist, guarded, heroOf, inReach, inSky, kindOf, living, other, stunned, towersOf, unitOf,
@@ -279,6 +280,9 @@ export function think(a: ArenaState, h: HeroSt): void {
     return;
   }
 
+  /* 5-1. 별다리 (스텔라 브리지) */
+  if (a.skyway && skywayPlan(a, h, u, hp, danger > power * 1.25, go)) return;
+
   /* 6-0. 살 것이 넉넉하고 둘레가 조용하면 돌아가 산다 */
   if (!near.length && h.gold > 1300 + (h.id % 3) * 120 && h.items.length < 7 && buyNext(a, h)?.from) { br.mode = 'retreat'; br.shop = true; return; }
   /* 6-1. 괴수 사냥 */
@@ -302,7 +306,7 @@ export function think(a: ArenaState, h: HeroSt): void {
   /* 7. 줄 따라가기: 우리 병사 바로 뒤. 병사가 없으면 우리 포탑 앞에서 기다린다 */
   const mine = towersOf(a, side).filter((t) => onRoad(a, t, road)).map((t) => t.pos.x * dir);
   let front = (mine.length ? Math.max(...mine) : home.x * dir) + 90;
-  for (const m of a.b.units) if (m.side === side && soldier(kindOf(a, m)) && (a.info.get(m.uid)?.road ?? road) === road) front = Math.max(front, m.pos.x * dir - (vanguard(h) ? 30 : 110));
+  for (const m of a.b.units) if (m.side === side && soldier(kindOf(a, m)) && (a.info.get(m.uid)?.road ?? road) === road && !a.info.get(m.uid)?.march) front = Math.max(front, m.pos.x * dir - (vanguard(h) ? 30 : 110));
   let gx = front * dir;
   // 병사 없이 적 포탑 앞을 어슬렁거리지 않는다
   for (const t of [...towersOf(a, foeSide), a.cores[foeSide]]) if (t.hp > 0 && onRoad(a, t, road) && !shielded(a, h, t)) { const lim = t.pos.x * dir - t.stats.attackRange - t.radius - 60; if (gx * dir > lim) gx = lim * dir; }

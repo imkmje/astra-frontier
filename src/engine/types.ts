@@ -1179,7 +1179,7 @@ export interface ColdDef { base: number; carrier: number; fire: number; mirror?:
  */
 export interface GiveBackDef { after: Id; pointIds: Id[]; seconds: number; calmAt: number; calmSeconds: number; said: Array<{ at: number; who: string; text: string; tone?: RadioLine['tone'] }> }
 
-export type Biome = 'dust' | 'steppe' | 'canyon' | 'crystal' | 'hive' | 'shadow' | 'ash' | 'ice' | 'jungle' | 'grove' | 'dusk' | 'floe' | 'volcano' | 'corridor' | 'suncity' | 'deepgate' | 'glassplain';
+export type Biome = 'dust' | 'steppe' | 'canyon' | 'crystal' | 'hive' | 'shadow' | 'ash' | 'ice' | 'jungle' | 'grove' | 'dusk' | 'floe' | 'skyway' | 'volcano' | 'corridor' | 'suncity' | 'deepgate' | 'glassplain';
 
 export type MapPointKind = 'playerBase' | 'spawn' | 'relay' | 'etherNode' | 'alloyNode' | 'core' | 'defenseLine' | 'waypoint' | 'relic';
 /** 4.81 점령형 중립 시설: 고대 에테르 추출기 · 자동 포탑 제어소 · 궤도 레이더 */

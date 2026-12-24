@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { type MapId, CORE_POS, MAP, MAP_H, MAP_W, POSTS, RUIN_GATE, ARENA_MISSION, TOWER_POS, laneY, roadOf } from './map';
 import { TAU, box, fuse, lathe, photoMat, rib } from './shapes';
+import { solidOf } from '../engine/fieldWorks';
+import type { Vec2 } from '../engine/types';
 import type { Battle3D } from '../render3d/battle3d';
 import { bareTreeGeo, capGeo, pineGeo, spireGeo, spireMat } from '../render3d/field/growth';
 import { leafMat, placeLeaves, treeGeo } from '../render3d/field/plants';
@@ -13,6 +15,14 @@ const LOOK: Record<MapId, { road: number; cover: string; ruin: number; gate: num
   horizon: { road: 0xd8b498, cover: 'vec3(1.05, 0.66, 0.46)', ruin: 0xd0a88c, gate: 0xc8a890 },
   sylvan: { road: 0x8f9684, cover: 'vec3(0.4, 0.62, 0.3)', ruin: 0x7f9468, gate: 0x86986e },
   glacia: { road: 0xb4bec8, cover: 'vec3(1.7, 1.85, 2)', ruin: 0xb8d0e0, gate: 0xb4cce0 },
+  stellar: { road: 0xeadcc0, cover: 'vec3(0.62, 0.64, 0.86)', ruin: 0xb8b8cc, gate: 0xd0c8c0 },
+};
+
+/** 점이 다각형 안(또는 40 안쪽 둘레)에 드는가. 전장 밖으로 살짝 나간 점은 가장자리로 당겨 잰다 */
+const inPoly = (x: number, y: number, v: Vec2[]): boolean => {
+  const px = x, py = Math.min(MAP_H - 2, Math.max(2, y)); let on = false;
+  for (let i = 0, j = v.length - 1; i < v.length; j = i++) { if ((v[i].y > py) !== (v[j].y > py) && px < ((v[j].x - v[i].x) * (py - v[i].y)) / (v[j].y - v[i].y) + v[i].x) on = !on; }
+  return on || v.some((p) => Math.hypot(p.x - px, p.y - py) < 40);
 };
 
 export class Scenery {
@@ -24,7 +34,7 @@ export class Scenery {
   /** 빙원에서는 기둥 자리에 얼음 기둥을 세운다 */ private pillars: number[][] = [];
 
   constructor(private b3: Battle3D) {
-    MAP.roads.forEach((_, r) => this.road(r)); this.lamps(); this.ruins(); this.gate(); if (MAP.id === 'sylvan') { this.flowers(); this.forest(); this.shafts(); } else if (MAP.id === 'glacia') this.icefield(); else this.canyon();
+    MAP.roads.forEach((_, r) => this.road(r)); this.lamps(); this.ruins(); this.gate(); if (MAP.id === 'sylvan') { this.flowers(); this.forest(); this.shafts(); } else if (MAP.id === 'glacia') this.icefield(); else if (MAP.id === 'horizon') this.canyon();
   }
   private rnd(): number { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
   private y(x: number, z: number): number { return this.b3.heightAt(x, z); }
@@ -99,12 +109,13 @@ export class Scenery {
       const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const p = this.part(lathe([[0, -0.9], [0.6, -0.9], [0.6, 0.9], [0, 0.9]], 12), st, i * 2.1 - 2.1, 0.5, (i - 1) * 0.35); p.rotation.set(0, i * 0.25, Math.PI / 2); g.add(p); } g.add(this.part(box(1.6, 0.8, 1.2), st, 3.4, 0.35, 0.9)); kinds.push(g); }
     { const g = new THREE.Group(); for (let i = 0; i < 7; i++) { const k = 0.5 + this.rnd() * 0.8, p = this.part(box(k * 1.5, k * 0.8, k), st, (this.rnd() - 0.5) * 3.6, k * 0.3, (this.rnd() - 0.5) * 2.6); p.rotation.set(this.rnd() * 0.6, this.rnd() * 6, this.rnd() * 0.5); g.add(p); } kinds.push(g); }
     const put: Array<[number, number, number, number, number, number]> = []; // 종류, x, y, 돌림, 기움, 크기
-    for (const poly of ARENA_MISSION.map.terrain.blockers ?? []) {
+    for (const poly of solidOf(ARENA_MISSION)) {
       const cx = poly.reduce((s, v) => s + v.x, 0) / poly.length, cy = poly.reduce((s, v) => s + v.y, 0) / poly.length, big = poly.length > 5;
       put.push([0, cx - (big ? 75 : 12), cy, 0.3, 0.05, 1], [1, cx + (big ? 60 : 34), cy + 6, 1.1, -0.1, 1]);
       if (big) put.push([0, cx - 5, cy - 8, 0.8, -0.07, 0.92], [3, cx + 105, cy, 0, 0, 1]);
     }
     for (let i = 0; i < 26; i++) { const top = i % 2 === 0, x = 120 + (i / 26) * (MAP_W - 240) + (this.rnd() - 0.5) * 90; if (top && RUIN_GATE.y < 60 && Math.abs(x - RUIN_GATE.x) < 230) continue; put.push([[3, 2, 1, 3, 0][i % 5], x, top ? 8 - this.rnd() * 50 : MAP_H - 8 + this.rnd() * 40, this.rnd() * 6, (this.rnd() - 0.5) * 0.25, 0.9 + this.rnd() * 0.4]); }
+    if (MAP.skyway) for (let i = put.length; i--;) if (MAP.skyway.voids.some((v) => inPoly(put[i][1], put[i][2], v))) put.splice(i, 1); // 허공 위에는 세우지 않는다
     if (MAP.id === 'glacia') { this.pillars = put.splice(0).filter((p) => p[0] < 2 || p[0] === 3); }
     kinds.forEach((g, k) => {
       const at = put.filter((p) => p[0] === k); if (!at.length) return;
@@ -148,7 +159,7 @@ export class Scenery {
   private forest(): void {
     const S = this.b3.unit, kinds = 4, at: THREE.Matrix4[][] = Array.from({ length: kinds }, () => []);
     const plant = (x: number, y: number, s: number) => at[Math.floor(this.rnd() * kinds)].push(trs(x * S, this.y(x * S, y * S) - 0.3, y * S, this.rnd() * TAU, s));
-    for (const p of ARENA_MISSION.map.terrain.blockers ?? []) {
+    for (const p of solidOf(ARENA_MISSION)) {
       const xs = p.map((v) => v.x), ys = p.map((v) => v.y), x0 = Math.min(...xs), x1 = Math.max(...xs), cy = (Math.min(...ys) + Math.max(...ys)) / 2;
       if (x1 > 1800 && x0 < MAP_W - 1800) continue; // 별문 자리
       for (let x = x0 + 45; x < x1 - 30; x += 62) plant(x + (this.rnd() - 0.5) * 24, cy + (this.rnd() - 0.5) * 34, 1.6 + this.rnd() * 1.1);
@@ -164,7 +175,7 @@ export class Scenery {
   }
   /** 바위 언덕 위의 자리 */
   private crest(step: number, f: (x: number, y: number) => void): void {
-    for (const p of ARENA_MISSION.map.terrain.blockers ?? []) {
+    for (const p of solidOf(ARENA_MISSION)) {
       const xs = p.map((v) => v.x), ys = p.map((v) => v.y), x0 = Math.min(...xs), x1 = Math.max(...xs), cy = (Math.min(...ys) + Math.max(...ys)) / 2;
       for (let x = x0 + 40; x < x1 - 25; x += step) f(x + (this.rnd() - 0.5) * 24, cy + (this.rnd() - 0.5) * 34);
     }

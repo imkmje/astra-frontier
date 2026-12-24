@@ -2,6 +2,7 @@
  * 첫판 안내: 판을 멈추지 않고, 지금 할 일을 하나씩만 짚어 준다.
  * 해 보면 저절로 다음으로 넘어가고, 이미 해 본 것은 건너뛴다. 규칙에는 손대지 않는다.
  */
+import { SKYWAY } from './skyway';
 import { UNLOCK } from './heroes';
 import { priceOf } from './items';
 import { BASE_NAME, CAMPS, bushAt, TOWER_POS } from './map';
@@ -47,6 +48,8 @@ export const STEPS: Step[] = [
     text: () => '수풀 안에 있으면 적에게 보이지 않습니다. 공격하거나 스킬을 쓰면 잠깐 드러납니다.' },
   { id: 'beast', title: '괴수 사냥', when: (a) => CAMPS.some((c, i) => a.camps[i].left > 0 && near(a, c.pos, 430)), sec: 9,
     text: () => '괴수를 쓰러뜨리면 한동안 힘을 얻습니다. 얻은 힘은 내 정보 칸 위에 뜨고, 누르면 설명이 나옵니다.' },
+  { id: 'skyway', title: '별다리 놓기', spot: 'map', when: (a) => !!a.skyway && a.skyway.phase === 'awake' && !a.skyway.laid[0] && !!me(a), sec: 12,
+    text: () => `전장 한가운데 장치가 깨어났습니다. 적 영웅 없이 둘레에 ${SKYWAY.hold}초 서 있으면, 적의 포탑 뒤로 가는 다리가 놓이고 병사가 건너갑니다.` },
   { id: 'sign', title: '동료에게 신호 보내기', spot: 'sign', when: (a) => a.b.time > 100 && !!me(a) && !a.drill, done: (a) => !!a.order,
     text: (pc) => `왼쪽 위 신호를 누르면 동료 둘을 부르거나, 함께 밀거나, 물러나게 할 수 있습니다.${pc ? ' Z, X, C, V로도 보냅니다.' : ''}` },
   { id: 'ult', title: '궁극기 쓰기', spot: 'ult', when: (a) => a.heroes[0].level >= UNLOCK[3] && a.heroes[0].cds[3] <= 0, done: (a) => a.heroes[0].cds[3] > 0,
