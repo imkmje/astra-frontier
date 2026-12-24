@@ -25,10 +25,9 @@ import { RULES, RULE_KEYS, type RuleKey } from './modes';
 import { Setup } from './Setup';
 import { createArena, towersLeft } from './sim';
 import { SIGNALS, SIGNAL_CD, SIGNAL_KEYS, signal } from './signals';
-import { ArenaView, SIGHTS, savedSight, type Sight } from './view';
+import type { ArenaView } from './view';
+import { SIGHTS, savedSight, type Sight } from './sight';
 import { arenaTally } from '../store/arenaRecords';
-import { loadRig } from './hero/rig';
-import { loadTroops } from './hero/troops';
 import { FACE_X } from './faces';
 import { DrillPanel, Sure } from './DrillPanel';
 import { Finale } from './Finale';
@@ -38,6 +37,8 @@ import { Guide, guideOn, setGuide } from './guide';
 import { GuideCard } from './GuideCard';
 import { logOf, readArenaLogs, recordArena, syncArena } from './record';
 
+/** 전투 화면에 쓰는 코드(모형 포함)는 고르기 화면이 뜬 뒤에 따로 받는다. early: 전투에 쓸 파일도 함께 미리 받는다 */
+const fetchField = (early = false) => { if (early) void Promise.all([import('./hero/rig').then((m) => m.loadRig()), import('./hero/troops').then((m) => m.loadTroops()), import('../render3d/battle3d')]).catch(() => { /* 전투에 들어갈 때 다시 받는다 */ }); return import('./view'); };
 const face = (k: string) => `./portraits/${k}.webp`;
 const vars = (o: Record<string, string>) => o as CSSProperties;
 const ICON = 86;
@@ -163,7 +164,7 @@ const Mark = ({ k, size = 20 }: { k: ClassKey; size?: number }) => <svg classNam
 function Pick({ hero, setHero, level, setLevel, map, setMap, rule, setRule, onStart }: { map: MapId; setMap: (m: MapId) => void; rule: RuleKey; setRule: (r: RuleKey) => void; hero: HeroKey; setHero: (k: HeroKey) => void; level: Level; setLevel: (l: Level) => void; onStart: (mode: 'real' | 'drill') => void }) {
   const h = HEROES[hero], pc = usePc();
   // 고르는 동안 전투에 쓸 파일을 미리 받아 둔다 (그림이 먼저 뜨도록 잠깐 기다린다)
-  useEffect(() => { if (!canUse3D()) return; const t = setTimeout(() => { for (const f of [loadRig, loadTroops, () => import('../render3d/battle3d')]) f().catch(() => { /* 전투에 들어갈 때 다시 받는다 */ }); }, 1200); return () => clearTimeout(t); }, []);
+  useEffect(() => { if (!canUse3D()) return; const t = setTimeout(() => { fetchField(true).catch(() => { /* 전투에 들어갈 때 다시 받는다 */ }); }, 400); return () => clearTimeout(t); }, []);
   const [logs, setLogs] = useState(readArenaLogs);
   const [cls, setCls] = useState<ClassKey | null>(null);
   // 고른 영웅이 보이는 자리로 목록을 민다 (들어올 때와 병과를 바꿀 때)
@@ -269,18 +270,24 @@ function Match({ hero, level, map, rule, practice, onAgain, onLeave }: { map: Ma
     if (!canUse3D()) { setStage('nogl'); return; }
     let live = true;
     const q = new URLSearchParams(location.search);
-    const v = new ArenaView(createArena({ hero, seed: Math.floor(Math.random() * 1e9), auto: q.has('auto'), level, practice, map, rule }), cv.current!);
-    if (q.has('debug')) Object.assign(window, { __arena: v });
-    setTeam(v.a.heroes.map((h) => ({ k: h.def.key, foe: h.side !== 'player', me: h.me })));
-    v.onLost = () => setStage('fail');
-    v.start(() => live).then(() => { if (live) { setView(v); setStage('play'); sfx.startMusic(); } })
-      .catch((e) => { console.error('[아레나] 준비 실패', e); if (live) setStage('fail'); });
-    const off = v.subscribe(() => { const g = tick.current; if (g && !v.a.winner) { const was = g.over; g.tick(v.a); if (g.over && !was) setGuide(false); } redraw(); });
-    const ro = new ResizeObserver(() => v.resize());
-    ro.observe(cv.current!);
-    const hide = () => { if (document.hidden && !v.a.winner) { v.paused = true; setMenu(true); } };
-    document.addEventListener('visibilitychange', hide);
-    return () => { live = false; off(); ro.disconnect(); document.removeEventListener('visibilitychange', hide); v.stop(); sfx.stopMusic(); };
+    const field = createArena({ hero, seed: Math.floor(Math.random() * 1e9), auto: q.has('auto'), level, practice, map, rule });
+    setTeam(field.heroes.map((h) => ({ k: h.def.key, foe: h.side !== 'player', me: h.me })));
+    let undo = () => { /* 화면 코드를 받기 전에 나가면 치울 것이 없다 */ };
+    const fail = (e: unknown) => { console.error('[아레나] 준비 실패', e); if (live) setStage('fail'); };
+    fetchField().then(({ ArenaView }) => {
+      if (!live || !cv.current) return;
+      const v = new ArenaView(field, cv.current);
+      if (q.has('debug')) Object.assign(window, { __arena: v });
+      v.onLost = () => setStage('fail');
+      const off = v.subscribe(() => { const g = tick.current; if (g && !v.a.winner) { const was = g.over; g.tick(v.a); if (g.over && !was) setGuide(false); } redraw(); });
+      const ro = new ResizeObserver(() => v.resize());
+      ro.observe(cv.current);
+      const hide = () => { if (document.hidden && !v.a.winner) { v.paused = true; setMenu(true); } };
+      document.addEventListener('visibilitychange', hide);
+      undo = () => { off(); ro.disconnect(); document.removeEventListener('visibilitychange', hide); v.stop(); };
+      return v.start(() => live).then(() => { if (live) { setView(v); setStage('play'); sfx.startMusic(); } });
+    }).catch(fail);
+    return () => { live = false; undo(); sfx.stopMusic(); };
   }, [hero, level, practice, map, rule]);
 
   const [shop, setShop] = useState(false);

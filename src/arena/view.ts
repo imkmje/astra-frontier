@@ -19,6 +19,7 @@ import { Grass } from './grass';
 import { MAP, ARENA_MISSION, BASE_BREAKS, BUSHES, CAMPS, bushAt, BASE_NAME, MAP_H, MAP_W, baseStage } from './map';
 import { armMotions } from './motions';
 import { loadRig } from './hero/rig';
+import { SIGHTS, SIGHT_KEY, savedSight, type Sight } from './sight';
 import { SLIM } from './hero/lean';
 import { rehearse, type Act, type Pins } from './rehearse';
 import { Den } from './hero/beasts';
@@ -45,11 +46,6 @@ import { TideFx, tideWord } from './tidefx';
 import { OrbitFx, orbitWord } from './orbitfx';
 import { autoAim, BEASTS, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, stunned, unitOf, type ArenaState, type HeroSt } from './rules';
 
-/** 화면 가로에 담을 전장 폭(지도 px). 너무 좁으면 적이 안 보이고 너무 넓으면 손가락보다 작다. 멈춤 창에서 고른다 */
-export const SIGHTS = { near: { name: '가까이', w: 1060 }, mid: { name: '보통', w: 1430 }, far: { name: '멀리', w: 1700 } } as const;
-export type Sight = keyof typeof SIGHTS;
-const SIGHT_KEY = 'astra-arena.sight';
-export const savedSight = (): Sight => { try { const v = localStorage.getItem(SIGHT_KEY); return v === 'near' || v === 'far' ? v : 'mid'; } catch { return 'mid'; } };
 /** 카논이 적은 증거와 다가오는 판결 */
 const proofWord = (a: ArenaState, u: UnitState): string => { const p = a.info.get(u.uid)?.proof; return !p ? '' : p.due ? '판결' : a.b.time - p.at < PROOF.keep ? `증거 ${p.n}` : ''; };
 const WILD = '#e6c15a', BLUE = '#58b7ff', RED = '#ff6a4d', MINE = '#7be08a';
