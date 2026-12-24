@@ -1798,6 +1798,8 @@ export interface ArenaLog {
   r?: string;
   /** 판 돌아보기를 줄여 적은 글 (최근 판에만: src/arena/review.ts) */
   v?: string;
+  /** 관문 돌파(r 이 gate)의 한 줄: 깬 관문 수 · 오늘의 관문이면 그날 · 고른 축복 (src/arena/gates.ts) */
+  q?: { n: number; day?: string; b?: string[] };
 }
 
 /** 플레이 한 판 기록 (3.18). 저장 크기를 줄이려 짧은 이름을 쓴다 */

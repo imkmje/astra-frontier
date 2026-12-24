@@ -1,4 +1,5 @@
 /** 아레나 화면: 원작 입체 그림 층(Battle3D)에 아레나 상태를 넘기고, 그 위에 체력 막대·조준선·피해 숫자를 덧그린다 */
+import { ZONE_R } from './gate';
 import type { Vector3 } from 'three';
 import { sfx } from '../audio/sfx';
 import { clampCamera } from '../engine/camera';
@@ -243,7 +244,7 @@ export class ArenaView {
     if (!me && (this.slide.x || this.slide.y)) { to = { x: this.cam.x + this.slide.x / k, y: this.cam.y + this.slide.y / k }; } this.slide = { x: 0, y: 0 };
     if (this.glance) to = this.glance;
     // 끝난 뒤에는 무너진 핵을 비춘다
-    if (this.a.winner) to = this.a.cores[this.a.winner === 'player' ? 'enemy' : 'player'].pos;
+    if (this.a.winner && !this.a.gate) to = this.a.cores[this.a.winner === 'player' ? 'enemy' : 'player'].pos;
     this.span += (SIGHTS[this.sight].w - this.span) * k;
     const zoom = Math.max(this.vp.width / this.span, this.vp.height / (this.span * 0.81)) / this.mag * (1 + CUT.zoom * this.cuts.pull(this.real));
     this.cam = clampCamera({ x: this.cam.x + (to.x + (me && !this.glance && !this.a.winner ? 50 : 0) - this.cam.x) * k, y: this.cam.y + (to.y - this.cam.y) * k, zoom }, MAP_W, MAP_H, this.vp, this.b3d?.maxZoom ?? 2.4, this.mag);
@@ -372,8 +373,8 @@ export class ArenaView {
       }
       if (this.ufx?.take(a, dt, this.cuts.slowAt === this.real)) for (const f of this.subs) f(); // 궁극기 발동 연출 (큰 컷신이 뜨면 멈칫은 뺀다)
       if (a.winner && this.endAt < 0) {
-        this.endAt = this.real; sfx.stopMusic(); sfx.jingle(a.winner === 'player'); cue(a, 'coreFall', undefined, true);
-        if (this.b3d) this.fin = new Finale(this.b3d, a.winner === 'player', a.cores[a.winner === 'player' ? 'enemy' : 'player'].pos, loadGfx() === 'saver', () => a.heroes.filter((h) => h.side === 'player').map((h) => bodyOf(a, h)?.pos).filter((p): p is Vec2 => !!p));
+        this.endAt = this.real; sfx.stopMusic(); sfx.jingle(a.winner === 'player'); if (!a.gate) cue(a, 'coreFall', undefined, true); // 관문은 본진이 무너지지 않고 끝난다
+        if (this.b3d && !a.gate) this.fin = new Finale(this.b3d, a.winner === 'player', a.cores[a.winner === 'player' ? 'enemy' : 'player'].pos, loadGfx() === 'saver', () => a.heroes.filter((h) => h.side === 'player').map((h) => bodyOf(a, h)?.pos).filter((p): p is Vec2 => !!p));
       }
       this.fin?.update(this.endedFor, dt);
       const back = this.glide(); this.follow(1 - Math.exp(-dt * 7), dt); back();
@@ -485,6 +486,7 @@ export class ArenaView {
     this.device(); this.grounds(); this.drawAim(mine);
     // 내가 노리는 적: 발밑 고리
     const mark = mine && unitOf(a, mine.targetUid);
+    const zone = a.gate?.pos; if (zone && this.circle(zone, ZONE_R)) { const [c, f] = a.gate!.held === 'player' ? ['#58b7ff', 'rgba(88,183,255,0.14)'] : a.gate!.held === 'enemy' ? ['#ff6a4d', 'rgba(255,106,77,0.14)'] : ['#ffe08a', 'rgba(255,224,138,0.12)']; this.ink(c, 4, f); } // 관문: 차지할 자리
     if (mine && mark && mark.side !== mine.side && seen(a, 'player', mark) && dist(mark.pos, mine.pos) < mine.stats.attackRange + mark.radius + 200 && this.circle(mark.pos, mark.radius + 9)) { g.strokeStyle = '#ffe08a'; g.lineWidth = 2.5; g.stroke(); }
 
     // 체력 막대: 병사 → 건물 → 영웅 → 내 영웅 순으로 (내 것이 맨 위)
@@ -737,7 +739,7 @@ export class ArenaView {
       const word = away(a, u) ? (a.info.get(u.uid)?.sent ? '저편' : '피신') : h.trip ? (h.trip.kind === 'dig' ? '땅속' : '공중') : frozen(a, u) ? '얼어붙음' : stunned(a, u) || rooted(a, u) ? '묶임' : dreadWord(a, u) || hatchWord(a, u) || elementsWord(a, u) || outpostWord(a, u) ? dreadWord(a, u) || hatchWord(a, u) || elementsWord(a, u) || outpostWord(a, u) : a.b.time < u.slowUntil && u.slowFactor < 1 ? '느려짐' : h.recallAt ? '귀환 중' : h.side === 'player' && !h.me && orderFor(a, h) ? SIGNALS[a.order!.kind].word : h.hideUntil > a.b.time ? '매복' : sieged(a, h) ? '공성 모드' : h.def.key === 'janu' ? (marching(a, h) ? '행군' : h.shade ? '그늘의 층' : '빛의 층') : h.side === 'player' && (bushAt(u.pos) >= 0 || shaded(a, u)) && !a.vis.enemy.has(u.uid) ? '숨음' : a.info.get(u.uid)?.dim ? '어둠' : h.def.key === 'ruen' && a.b.time - h.movedAt >= STILL.sec ? '버팀' : h.me && h.dread.bio > 0 ? `생체량 ${h.dread.bio}` : proofWord(a, u) || (h.forge || h.nova ? `벼림 ${forgeOf(h)}` : '');
       const flow = tideWord(a, u), own = flow && relicWord(a, u) ? `${relicWord(a, u)} · ${flow}` : flow || relicWord(a, u), said = !own ? word : !word || word === '느려짐' ? own : `${word} · ${own}`; // 잠식·넋·고철의 겹은 묶임 같은 다른 글과 나란히 적는다
       const rang = orbitWord(a, u), told = !rang ? said : !said || said === '느려짐' ? rang : `${said} · ${rang}`; // 메아리
-      const name = told ? `${h.def.name} · ${told}` : h.def.name;
+      const title = a.gate?.chief === h.id ? `적장 ${h.def.name}` : h.def.name, name = told ? `${title} · ${told}` : title;
       this.letters.put(g, name, { weight: 600, px: 13, fill: told ? '#ffd15c' : '#f3eee0', rings: [['rgba(10,12,14,0.85)', 3]] }, this.vp.dpr, fx - 9, y - 12);
       g.globalAlpha = 1;
       return;

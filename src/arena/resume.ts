@@ -7,11 +7,13 @@
  *  - 승패가 갈리는 순간 전적을 적고 저장을 지운다. 결과 창을 기다리지 않는다
  *  - 판마다 번호가 있고, 끝난 판의 번호를 적어 두어 다시 적지 않는다
  *  - 같은 판을 두 창에서 이어 하면 나중에 연 창만 저장하고 전적을 적는다
+ * 관문 돌파의 관문은 칸을 따로 쓴다 (slot '.gate'): 보통 판과 서로 지우지 않는다. 승패는 gatekeep.ts 가 도전에 적는다
  */
 import type { ArenaLog } from '../engine/types';
 import type { HeroKey } from './heroes';
 import { MAP, type MapId } from './map';
 import type { RuleKey } from './modes';
+import { endGate } from './gatekeep';
 import { logOf, readArenaLogs, recordArena } from './record';
 import { killsOf, type ArenaState, type Level } from './rules';
 import { fromText, toText } from './snapshot';
@@ -38,21 +40,23 @@ const token = (): string => Math.random().toString(36).slice(2, 12);
 const sumOf = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 const doneList = (): string[] => { try { const l: unknown = JSON.parse(read(DONE) ?? '[]'); return Array.isArray(l) ? l.filter((x): x is string => typeof x === 'string') : []; } catch { return []; } };
 
-function parse(): { head: RunHead; body: string } | null {
-  const s = read(KEY); if (!s) return null;
+/** 저장하는 칸: 보통 판 · 관문 돌파의 관문 */
+export type Slot = '' | '.gate';
+function parse(slot: Slot): { head: RunHead; body: string } | null {
+  const s = read(KEY + slot); if (!s) return null;
   try {
     const cut = s.indexOf('\n'), head = JSON.parse(s.slice(0, cut)) as RunHead, body = s.slice(cut + 1);
     if (typeof head.v === 'string' && typeof head.id === 'string' && !doneList().includes(head.id) && body.length === head.len && sumOf(body) === head.sum) return { head, body };
   } catch { /* 깨진 저장 */ }
-  dropRun(); return null;
+  dropRun(slot); return null;
 }
-export function findRun(): Found { const r = parse(); return r && { head: r.head, old: r.head.v !== ARENA_VERSION }; }
-export function dropRun(): void { erase(KEY); erase(OWNER); }
+export function findRun(slot: Slot = ''): Found { const r = parse(slot); return r && { head: r.head, old: r.head.v !== ARENA_VERSION }; }
+export function dropRun(slot: Slot = ''): void { erase(KEY + slot); erase(OWNER + slot); }
 
 /** 적어 둔 판을 되살린다. 읽을 수 없으면 지우고 null */
-export function openRun(): { a: ArenaState; head: RunHead } | null {
-  const r = parse(); if (!r) return null;
-  try { if (r.head.v !== ARENA_VERSION) throw new Error('예전 판의 저장'); return { a: fromText(r.body), head: r.head }; } catch (e) { console.warn('[아레나] 하던 판을 되살리지 못함', e); dropRun(); return null; }
+export function openRun(slot: Slot = ''): { a: ArenaState; head: RunHead } | null {
+  const r = parse(slot); if (!r) return null;
+  try { if (r.head.v !== ARENA_VERSION) throw new Error('예전 판의 저장'); return { a: fromText(r.body), head: r.head }; } catch (e) { console.warn('[아레나] 하던 판을 되살리지 못함', e); dropRun(slot); return null; }
 }
 
 /** 끝난 판의 전적 적기 결과. again: 이미 적었거나 다른 창에서 이어 간 판이라 적지 않았다 */
@@ -60,9 +64,9 @@ export interface Settled { before: ArenaLog[]; log: ArenaLog; ok: boolean; again
 
 /** 판 하나를 맡아 때때로 적어 두고, 끝나면 전적을 한 번만 적는다. 연습 판에는 쓰지 않는다 */
 export class Keeper {
-  private readonly mine: string; private at: number; private end: Settled | null = null; private off = false;
+  private readonly mine: string; private at: number; private end: Settled | null = null; private off = false; private readonly slot: Slot;
   /** id: 이어서 하는 판의 번호 */
-  constructor(private a: ArenaState, private id = token()) { this.mine = `${id} ${token()}`; this.at = a.b.time; write(OWNER, this.mine); }
+  constructor(private a: ArenaState, private id = token()) { this.mine = `${id} ${token()}`; this.at = a.b.time; this.slot = a.gate ? '.gate' : ''; write(OWNER + this.slot, this.mine); }
 
   /** 화면이 숫자를 고칠 때마다 부른다 */
   watch(): void {
@@ -70,21 +74,23 @@ export class Keeper {
   }
   /** 지금 적는다. 한 걸음을 셈하는 도중이나 그리는 도중에 부르면 안 된다 */
   save(): boolean {
-    const a = this.a; if (this.off || a.winner || read(OWNER) !== this.mine) return false;
+    const a = this.a; if (this.off || a.winner || read(OWNER + this.slot) !== this.mine) return false;
     this.at = a.b.time;
     try {
       const body = toText(a), h = a.heroes[0];
       const head: RunHead = { v: ARENA_VERSION, id: this.id, len: body.length, sum: sumOf(body), hero: h.def.key, map: MAP.id, rule: a.rule, level: a.level, t: Math.round(a.b.time), score: [killsOf(a, 'player'), killsOf(a, 'enemy')], me: [h.kills, h.deaths, h.assists] };
       const s = `${JSON.stringify(head)}\n${body}`;
       // 자리가 모자라면 옛것을 지우고 한 번 더. 그래도 안 되면 옛 저장을 남기지 않는다 (남기면 지난 때로 되돌아간다)
-      if (write(KEY, s)) return true; erase(KEY); return write(KEY, s);
+      const at = KEY + this.slot; if (write(at, s)) return true; erase(at); return write(at, s);
     } catch (e) { console.warn('[아레나] 판을 적어 두지 못함', e); this.off = true; return false; }
   }
   /** 스스로 그만둔 판: 남기지 않는다 */
-  drop(): void { this.off = true; if (read(OWNER) === this.mine) dropRun(); }
+  drop(): void { this.off = true; if (read(OWNER + this.slot) === this.mine) dropRun(this.slot); }
   /** 승패가 갈렸다: 전적을 적고 저장을 지운다. 여러 번 불러도 한 번만 적는다 */
   settle(): Settled | null {
     const a = this.a; if (this.end || !a.winner) return this.end;
+    // 관문: 어느 창이든 먼저 갈린 승패를 도전에 적는다. 그 관문의 저장은 이제 쓸모가 없다 (다른 창에서 이어 하던 것도)
+    if (a.gate) { if (!this.off) { this.off = true; if (endGate(a)) dropRun(this.slot); } return null; }
     const own = read(OWNER), done = doneList(), again = done.includes(this.id) || (own !== null && own !== this.mine && own.startsWith(`${this.id} `));
     const before = readArenaLogs(), log = logOf(a), auto = a.heroes[0].ai; // 컴퓨터가 대신 둔 시험판은 적지 않는다
     if (!again) { write(DONE, JSON.stringify([this.id, ...done].slice(0, 12))); if (own === this.mine) dropRun(); }

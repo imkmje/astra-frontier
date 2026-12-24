@@ -147,6 +147,7 @@ function ArenaSummary({ save }: { save: SaveData }) {
   const logs = save.records?.arena ?? [];
   if (!logs.length) return null;
   const t = arenaTally(logs), all = t.get('')!;
+  if (!all.n) return null;
   return (
     <>
       <h3 style={S.h3}>외전 아레나 <small style={S.dim}>최근 {all.n}판, {all.w}승</small></h3>

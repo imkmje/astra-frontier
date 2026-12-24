@@ -30,6 +30,8 @@ import { HIVE, SCAN as ANALYSIS, ACID, BEHIND, behind, clearHatch, hummed, newHa
 import { BLIGHT, chipped, clearRelic, newRelic, plateArmor, relicFell, ripe, soulPower, stomp, tainted, tickRelic, useRelic, type HeroRelic, type Relic, type Scrap } from './relic';
 import { clearTide, newTide, rampStops, splashed, surge, tickTide, tideFell, tideMul, TIDES, useTide, type HeroTide, type Tide } from './tide';
 import { ORBITS, clearOrbit, newOrbit, orbitMul, rung, swapNo, tickOrbit, useOrbit, type EchoMark, type HeroOrbit, type Orbit } from './orbit';
+import { boonCast, boonEnds, boonHit, boonKill, boonMul, boonSave, boonStrike, boonTend, boonThorns } from './boons';
+import { GIANT, gateGiant, type GateSt } from './gate';
 import type { Feat } from './mastery';
 import type { Order } from './signals';
 import type { Tape } from './tape';
@@ -159,6 +161,8 @@ export interface HeroSt {
   orbit: HeroOrbit;
   /** 레녹스: 이때까지 첫 평타가 더 아프다 */
   spareUntil: number;
+  /** 관문 돌파의 적: 더 단단하고 센 정도 (gate.ts) */
+  edge?: { hp: number; dmg: number };
   /** 마지막으로 레벨이 오른 때, 이어서 쓰러뜨린 수와 그때 */
   levelAt: number; streak: number; streakAt: number;
   /** 요즘 받은 피해 (쓰러졌을 때 까닭을 보여 준다. 내 영웅만 적는다) */
@@ -233,6 +237,8 @@ export interface ArenaState {
   /** 아스테르·리엔의 스킬이 남긴 것 (orbit.ts) */
   orbits: Orbit[];
   level: Level;
+  /** 관문 돌파의 관문 (gate.ts). 다른 판에는 없다 */
+  gate?: GateSt;
   /** 별다리: 스텔라 브리지에만 있다 (skyway.ts) */
   skyway?: SkywaySt;
   /** 연습 판의 설정 (보통 판에는 없다) */
@@ -389,7 +395,7 @@ export const FORGE = { need: 6, max: 6, nova: 8, atk: 0.045, hp: 0.03 };
 export const forgeOf = (h: HeroSt): number => (h.nova ? FORGE.nova : h.forge);
 /** 능력치를 다시 적을 때의 시각 (층과 공성 모드가 켜져 있나) */
 let clock = 0;
-export const heroHp = (h: HeroSt): number => Math.round(((h.def.hp + h.def.hpUp * (h.level - 1)) + h.gear.hp) * (1 + FORGE.hp * forgeOf(h)) * (h.dread.form?.woke ? 1 + MUTATE.hp : 1));
+export const heroHp = (h: HeroSt): number => Math.round(((h.def.hp + h.def.hpUp * (h.level - 1)) + h.gear.hp) * (1 + FORGE.hp * forgeOf(h)) * (h.dread.form?.woke ? 1 + MUTATE.hp : 1) * (h.edge?.hp ?? 1));
 export const heroAtk = (h: HeroSt): number => (h.def.atk + h.def.atkUp * (h.level - 1) + h.gear.atk) * rush(h) * (1 + plus(h, 'atk') + FORGE.atk * forgeOf(h) + phaseAtk(h, clock));
 export const heroArmor = (h: HeroSt): number => h.def.armor + h.def.armorUp * (h.level - 1) + h.gear.armor + (h.buffs.shell ? 22 : 0) + phaseArmor(h, clock) + plateArmor(h);
 export const skillMul = (h: HeroSt): number => (1 + 0.1 * (h.level - 1)) * (1 + h.gear.power) * rush(h) * soulPower(h);
@@ -503,6 +509,7 @@ export function tend(a: ArenaState, h: HeroSt): void {
   if (u && h.def.cls === 'support') for (const [, v] of nearby(a, h, u, CLASS_RULE.support.r)) heal(a, v, v.stats.maxHp * CLASS_RULE.support.heal * STEP);
   if (u && h.items.includes('lifecross')) for (const [, v] of nearby(a, h, u, GIFT.mend.r)) { const i = a.info.get(v.uid)!; if (now >= (i.crossAt ?? 0)) { i.crossAt = now + 0.48; heal(a, v, v.stats.maxHp * GIFT.mend.heal * 0.5); } }
   if (u && h.items.includes('insignia') && now >= h.leadAt) { h.leadAt = now + 0.5; for (const [o] of nearby(a, h, u, GIFT.lead.r)) boost(a, o, 'insignia', 0.8, { atk: GIFT.lead.atk }); }
+  if (a.gate && u && h.id === 0) boonTend(a, h, u, a.info.get(u.uid)!);
   if (!h.recallAt) return;
   if (!u || helpless(a, u) || h.attack || Math.hypot(h.move.x, h.move.y) > 0.08) { h.recallAt = 0; return; }
   if (rand(a.b) < 0.25) emit(a.b, 'ember', u.pos, h.def.color, { count: 2, speed: 40, life: 0.7, size: 2.4 });
@@ -522,6 +529,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   const who = i.kind === 'hero' && i.hero !== null ? a.heroes[i.hero] : null;
   if (who?.def.key === 'miro' && src && !from.echo && b.time >= who.slipAt) { who.slipAt = b.time + SLIP; pop(a, t.pos, '흘림', 'heal'); emit(b, 'ring', t.pos, who.def.color, { life: 0.35, size: 50 }); return 0; } // 틈새 걸음
   if (who && evades(a, who, t, from)) { pop(a, t.pos, '빗나감', 'heal'); return 0; } // 위상 회피
+  if (a.gate && who && boonEnds(a, src, t, from)) { raw = t.stats.maxHp * 9; from = { ...from, pure: true }; pop(a, t.pos, '끝', 'deal', true); }
   let dmg = from.burn || from.pure ? raw : raw * (100 / (100 + i.armor * (b.time < (i.acidUntil ?? 0) ? 1 - ACID.armor : 1) * (1 - (src?.gear.pen ?? 0))));
   if (who) {
     if (b.time < who.wardUntil) dmg *= 0.6;
@@ -540,6 +548,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     dmg *= 1 - Math.min(0.6, plus(who, 'taken') + wovenOf(a, who, t) + (guardOf(a, who, t) ? CLASS_RULE.bulwark.taken : 0));
     if (src?.def.cls === 'hunter' && t.hp < t.stats.maxHp * CLASS_RULE.hunter.below) dmg *= 1 + CLASS_RULE.hunter.dmg;
   }
+  if (a.gate && !from.burn) dmg *= boonMul(a, src, who) * (src?.edge?.dmg ?? 1);
   if (i.sentry && !from.burn) dmg *= 1 - SENTRY.taken; // 야전 축성
   if (!from.burn && hummed(a, i)) dmg *= 1 - HIVE.taken; // 군체 의식
   if (!from.burn && scanned(a, t)) dmg *= 1 + ANALYSIS.taken; // 표적 분석
@@ -568,6 +577,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   dmg = Math.min(t.hp, dmg);
   if (vowed(a, t) || who && a.hatch.length && upheld(a, t)) dmg = Math.min(dmg, Math.max(0, t.hp - 1)); // 마지막 배웅, 열하루째
   if (a.drill && (i.kind === 'core' || (who?.me && a.drill.tough))) dmg = Math.min(dmg, Math.max(0, t.hp - 1)); // 연습 판은 본진이 무너져 끝나지 않는다
+  if (a.gate && who && dmg >= t.hp && boonSave(a, who, t)) return 0;
   const stage = i.kind === 'core' || i.kind === 'tower' ? baseStage(t.hp, t.stats.maxHp) : 0;
   t.hp -= dmg;
   t.hitFlash = 0.12;
@@ -585,7 +595,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
     if (src && b.time < who.hideUntil) i.shownUntil = Math.max(i.shownUntil ?? 0, b.time + 1); // 맞으면 잠깐 들킨다
     who.lastHurt = b.time; if (src || i.kind === 'hero' && from.uid !== null) who.rushUntil = 0; who.taken += dmg; who.recallAt = 0;
     if (t.hp > 0 && t.hp < t.stats.maxHp * 0.35 && b.time >= who.wardAt && who.items.includes('bulwark')) { who.wardUntil = b.time + 4; who.wardAt = b.time + 60; emit(b, 'ring', t.pos, '#8fd0ff', { life: 0.8, size: 60 }); }
-    if (src && !from.echo && dmg > 0) { const k = plus(who, 'thorns') + (who.def.key === 'cecilia' ? OWN.mirror : 0), s = k > 0 ? bodyOf(a, src) : null; if (s) { hurt(a, s, dmg * k, { hero: who.id, uid: t.uid, echo: true }); if (k > OWN.mirror) mirrorFx(b, t.pos, s.pos, 'reflect'); } }
+    if (src && !from.echo && dmg > 0) { const k = plus(who, 'thorns') + (who.def.key === 'cecilia' ? OWN.mirror : 0) + (a.gate ? boonThorns(a, who) : 0), s = k > 0 ? bodyOf(a, src) : null; if (s) { hurt(a, s, dmg * k, { hero: who.id, uid: t.uid, echo: true }); if (k > OWN.mirror) mirrorFx(b, t.pos, s.pos, 'reflect'); } }
     if (src && from.basic && who.items.includes('thornmail')) { const s = bodyOf(a, src); if (s) hurt(a, s, dmg * 0.2, { hero: who.id, uid: t.uid }); }
     if (src && t.hp > 0 && !from.echo) { if (src.items.includes('redoath')) i.woundUntil = b.time + GIFT.wound.sec; if (!from.basic && !from.burn && src.items.includes('frostcore')) slow(a, t, GIFT.chill.by, GIFT.chill.sec); }
     if (src) { who.hurtBy.set(src.id, b.time); if (src.uid !== null) a.aggro.set(src.uid, b.time); }
@@ -593,7 +603,7 @@ export function hurt(a: ArenaState, t: UnitState, raw: number, from: HitFrom): n
   if (src) {
     src.dealt += who ? dmg : 0;
     if (who) {
-      src.lastHit = b.time;
+      src.lastHit = b.time; if (a.gate) boonHit(a, src, t, from);
       const v = CLASS_RULE.vanguard, on = src.def.cls === 'vanguard' ? src.boosts.find((x) => x.id === 'vanguard') : null;
       if (from.sear) { /* 타는 동안의 피해로는 병과의 힘이 켜지지 않는다 */ } else if (on) on.until = b.time + v.sec; else if (on === undefined) boost(a, src, 'vanguard', v.sec, { taken: v.taken, speed: v.speed });
     }
@@ -683,6 +693,7 @@ function fell(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null, from
     if (killer.me) pop(a, t.pos, `+${Math.round((worth + (first ? 80 : 0)) * RULES[a.rule].gold)}`, 'gold', true);
     for (const [id] of recent) if (id !== killer.id) { const s = a.heroes[id]; s.assists++; give(a, s, 40 + 14 * v.level, worth * 0.5 * (s.def.cls === 'support' ? 1 + CLASS_RULE.support.gold : 1)); }
     killer.streak = b.time - killer.streakAt < 10 ? killer.streak + 1 : 1; killer.streakAt = b.time;
+    if (a.gate && (killer.id === 0 || recent.some(([id]) => id === 0)) && v.side === 'enemy') boonKill(a);
     const wiped = a.heroes.every((q) => q.side === killer.side || q.uid === null);
     call(a, { kind: 'kill', hero: killer.id, other: v.id, text: first ? '첫 처치' : wiped && killer.streak > 1 ? '전원 처치' : killer.streak > 1 ? `${killer.streak}연속 처치` : '처치' });
   } else if (!v.me) cue(a, v.side === 'enemy' ? 'allyKill' : 'allyDown');
@@ -732,10 +743,11 @@ function thaw(a: ArenaState): void {
 /** 괴수를 잡았다: 잡은 영웅이 보상을, 거수는 온 편이 */
 function slain(a: ArenaState, t: UnitState, i: UnitInfo, src: HeroSt | null): void {
   const c = a.camps[i.camp ?? 0], kind = CAMPS[i.camp ?? 0].kind, B = BEASTS[kind];
-  if (--c.left <= 0) c.at = a.b.time + B.again;
+  if (--c.left <= 0) c.at = a.b.time + (a.gate && kind === 'giant' ? GIANT.again : B.again);
   if (!src) return;
   const team = a.heroes.filter((h) => h.side === src.side);
   if (kind === 'giant' && src.side === 'player') { if (src.me) a.deeds.got.add('giant'); if (a.order?.kind === 'giant' && a.order.who.length && a.b.time < a.order.until + 5) a.deeds.got.add('called'); }
+  if (kind === 'giant' && a.gate) gateGiant(a, src.side);
   if (kind === 'giant') { for (const h of team) give(a, h, i.xp, i.gold); say(a, `${src.side === 'player' ? '우리 편이' : '적이'} ${B.name}를 쓰러뜨렸습니다. ${B.lasts}초 동안 ${B.buff}`, src.side); cue(a, src.side === 'player' ? 'giantWin' : 'giantLose'); explosionFx(a.b, t.pos, 140, '#c79bff'); }
   else {
     give(a, src, i.xp, i.gold);
@@ -810,6 +822,7 @@ export function strike(a: ArenaState, u: UnitState, t: UnitState): boolean {
   if (me) dmg *= surge(me, t); // 물장구 박자
   if (me && airReady(a, me)) { dmg *= 1 + AIR.hit; me.airAt = b.time; emit(b, 'flash', t.pos, me.def.color, { life: 0.15, size: 44 }); } // 제공권
   if (me && surface(a, me, u)) dmg *= 2; // 매복에서 솟구친 첫 평타
+  if (me && a.gate) boonStrike(a, me, u, t, dmg);
   if (solidKind(i.kind)) {
     // 포탑·본진: 같은 상대를 이어 때릴수록 아프다
     i.ramp = i.rampUid === t.uid ? Math.min(4, (i.ramp ?? 0) + 1) : 0; i.rampUid = t.uid;
@@ -1004,6 +1017,7 @@ export function cast(a: ArenaState, h: HeroSt, i: number, at: Vec2): boolean {
   if (h.def.key === 'lennox') h.spareUntil = b.time + OWN.spare.sec;
   if (h.def.key === 'orr') for (let k = 0; k < 4; k++) if (k !== i) h.cds[k] = Math.max(0, h.cds[k] - OWN.spareTime); // 남는 시간
   if (h.items.includes('capacitor') && b.time >= h.sparkAt) { h.sparkUntil = b.time + GIFT.spark.sec; h.sparkAt = b.time + GIFT.spark.wait; }
+  if (a.gate) boonCast(a, h, i);
   h.recallAt = 0; a.info.get(u.uid)!.shownUntil = b.time + 1.5;
   u.cast = { id: i === 3 ? 'ult' : sk.icon, at: b.time };
   cue(a, `s:${sk.id}`, u.pos, h.me);

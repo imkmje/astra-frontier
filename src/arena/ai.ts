@@ -16,6 +16,7 @@ import { bellOf, feared, lensed, partingOf, skillNow } from './dread';
 import { burnOf, heavier } from './elements';
 import { coverOf, firm, gateOpen, riftGap, riftWide, sentriesOf } from './outpost';
 import { KNOT, cocoonOf, hugged, shocked, wayHome } from './links';
+import { dauntless, gateLead, gateMid, gateRest, gateRoad, prized, together } from './gate';
 import type { UnitState, Vec2 } from '../engine/types';
 import { gatherAt, orderFor } from './signals';
 import { skywayPlan } from './skyway';
@@ -57,9 +58,10 @@ const standing = (a: ArenaState, h: HeroSt): number | null => { const u = bodyOf
  * 12분이 지나면 흩어지지 않고 모여 민다.
  */
 export function pickRoad(a: ArenaState, h: HeroSt): number {
-  const t = a.b.time, br = h.brain, foe = other(h.side), late = t > 720;
+  const t = a.b.time, br = h.brain, foe = other(h.side), late = t > 720 || !!a.gate && together(a);
   const hot = (u: UnitState) => t - (u.hurtAt ?? -99) < 4;
   const base = [a.cores[h.side], ...towersOf(a, h.side).filter((x) => a.info.get(x.uid)?.road === undefined)].some(hot);
+  const told = a.gate && gateRoad(a, h); if (typeof told === 'number') return told;
   let best = br.road, top = -Infinity;
   MAP.roads.forEach((_, r) => {
     const mine = towersOf(a, h.side).filter((x) => a.info.get(x.uid)?.road === r), theirs = towersOf(a, foe).filter((x) => a.info.get(x.uid)?.road === r);
@@ -103,7 +105,7 @@ export function think(a: ArenaState, h: HeroSt): void {
   if (stunned(a, u) || feared(a, u) || taunted(a, u) || inSky(a, u) || b.time < h.holdUntil) return;
 
   if (MAP.roads.length > 1 && b.time >= br.roadAt) { br.roadAt = b.time + 4 + rand(b) * 3; br.road = pickRoad(a, h); }
-  const road = MAP.roads.length > 1 ? br.road : 0, mid = laneY(road, u.pos.x);
+  const road = MAP.roads.length > 1 ? br.road : 0, mid = a.gate ? gateMid(a, h, u.pos.x) ?? laneY(road, u.pos.x) : laneY(road, u.pos.x);
 
   const side = h.side, dir = dirOf(side), foeSide = other(side), hp = u.hp / u.stats.maxHp;
   const home = CORE_POS[side];
@@ -151,7 +153,7 @@ export function think(a: ArenaState, h: HeroSt): void {
   /* 1. 물러남: 체력이 바닥이거나, 다쳤는데 수가 밀릴 때. 샘에서 거의 다 차야 다시 나간다 */
   const finish = near.find((f) => f.d < 260 && f.u.hp < 160 + 30 * h.level && hp > 0.2);
   if (br.mode === 'retreat') { if (hp > 0.88 && !br.shop) br.mode = 'lane'; }
-  else if (!finish && (hp < 0.24 || (hp < 0.4 && danger > power * 1.2))) br.mode = 'retreat';
+  else if (!finish && !(a.gate && dauntless(a, h)) && (hp < 0.24 || (hp < 0.4 && danger > power * 1.2))) br.mode = 'retreat';
   if (br.mode === 'retreat') {
     if (atFountain(a, h)) { go({ x: home.x + dir * 70, y: home.y + (h.id % 3 - 1) * 60 }, 20); return; }
     const chaser = near[0];
@@ -246,13 +248,14 @@ export function think(a: ArenaState, h: HeroSt): void {
   /* 3-1. 내가 보낸 신호 */
   if (obey(a, h, u, near, go)) return;
   const pushing = orderFor(a, h)?.kind === 'push';
+  if (a.gate && gateLead(a, h, u, near, go)) { useSkills(a, h, u, near, false); return; }
 
   /* 4. 싸움: 이길 만하고, 적 포탑 아래로 끌려가지 않을 때 */
   const okAt = (p: Vec2) => { const t = enemyTowerAt(a, h, p, -20); return !t || shielded(a, h, t); };
   // 손발이 맞을수록 우리 편이 이미 노리는 적을 함께 노린다
-  const want = (f: { h: HeroSt; u: UnitState; d: number }): number => f.u.hp + f.d * 1.6 - (pals.some((p) => p.d < 700 && p.h.focus === f.u.uid) ? 260 * K.team : 0);
+  const want = (f: { h: HeroSt; u: UnitState; d: number }): number => f.u.hp + f.d * 1.6 - (pals.some((p) => p.d < 700 && p.h.focus === f.u.uid) ? 260 * K.team : 0) - (a.gate ? prized(a, f.h, f.u) : 0);
   const prey = near.filter((f) => f.d < 430 && (okAt(f.u.pos) || (f === finish && hp > 0.6))).sort((p, q) => want(p) - want(q))[0];
-  const brave = power > danger * (vanguard(h) ? 0.82 : 0.78) * K.brave / (pushing ? 1.25 : 1) || !!finish;
+  const brave = power > danger * (vanguard(h) ? 0.82 : 0.78) * K.brave / (pushing ? 1.25 : 1) || !!finish || !!a.gate && dauntless(a, h);
   if (prey) useSkills(a, h, u, near, false);
   if (prey && brave) {
     h.attack = true; h.focus = prey.u.uid;
@@ -272,6 +275,9 @@ export function think(a: ArenaState, h: HeroSt): void {
   }
   if (prey && !brave && prey.d < 330) { away(prey.u.pos, 0.9); if (inReach(u, prey.u)) { h.attack = true; h.focus = prey.u.uid; } return; }
 
+  /* 4-1. 관문에서 맡은 자리 */
+  if (a.gate && gateRest(a, h, u, go)) return;
+
   /* 5. 건물 치기: 우리 병사가 앞에 있을 때만 */
   for (const t of [...towersOf(a, foeSide), a.cores[foeSide]]) {
     if (t.hp <= 0 || guarded(a, t) || dist(t.pos, u.pos) > 480 || !shielded(a, h, t)) continue;
@@ -284,7 +290,7 @@ export function think(a: ArenaState, h: HeroSt): void {
   if (a.skyway && skywayPlan(a, h, u, hp, danger > power * 1.25, go)) return;
 
   /* 6-0. 살 것이 넉넉하고 둘레가 조용하면 돌아가 산다 */
-  if (!near.length && h.gold > 1300 + (h.id % 3) * 120 && h.items.length < 7 && buyNext(a, h)?.from) { br.mode = 'retreat'; br.shop = true; return; }
+  if (!near.length && a.gate?.kind !== 'giant' && h.gold > 1300 + (h.id % 3) * 120 && h.items.length < 7 && buyNext(a, h)?.from) { br.mode = 'retreat'; br.shop = true; return; }
   /* 6-1. 괴수 사냥 */
   if (hunt(a, h, u, near.length, pals.length, hp, go)) return;
 
@@ -323,8 +329,8 @@ export function think(a: ArenaState, h: HeroSt): void {
  */
 function hunt(a: ArenaState, h: HeroSt, u: UnitState, near: number, pals: number, hp: number, go: (p: Vec2, stop?: number) => void): boolean {
   const br = h.brain, up = (n: number) => a.camps[n].left > 0;
-  if (br.hunt !== null && (!up(br.hunt) || (near > 0 && !(CAMPS[br.hunt].kind === 'giant' && orderFor(a, h)?.kind === 'giant' && near < 2)) || hp < 0.35)) br.hunt = null;
-  const asked = orderFor(a, h)?.kind === 'giant';
+  if (br.hunt !== null && (!up(br.hunt) || (near > 0 && !(CAMPS[br.hunt].kind === 'giant' && (orderFor(a, h)?.kind === 'giant' && near < 2 || a.gate?.kind === 'giant'))) || hp < 0.35)) br.hunt = null;
+  const asked = orderFor(a, h)?.kind === 'giant' || a.gate?.kind === 'giant';
   if (br.hunt === null && asked && near < 2) br.hunt = CAMPS.findIndex((c) => c.kind === 'giant');
   if (br.hunt === null && !near && hp > 0.7) {
     const mates = a.heroes.filter((x) => x.side === h.side && x.uid !== null), foes = a.heroes.filter((x) => x.side !== h.side && x.uid !== null);
