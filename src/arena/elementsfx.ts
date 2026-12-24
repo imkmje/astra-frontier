@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Side, Vec2 } from '../engine/types';
+import { upload } from '../render3d/lean';
+import { CRUSH, crush, shareOf } from './brawl';
 import { BELLOWS, BURN, BLIZZARD, ICEAGE, ICEFALL, LASTSCALE, OIL, SMELTER, STORM, bared, burnOf, chillOf, frozen, rimed, type Elem } from './elements';
 import { beam, hoop, light, pond, type FinaleStage } from './finale';
 import { FLAME_TIME, flame } from './flamefx';
@@ -50,11 +52,13 @@ function salver(): THREE.BufferGeometry {
 
 /** 같은 모양을 한꺼번에 그리는 무리. 장면마다 begin → put → end */
 export class Crowd {
+  private readonly soft: boolean; /** 배율 1 인 조각의 넓이 */ private readonly face: number;
   readonly mesh: THREE.InstancedMesh; private n = 0; private m = new THREE.Matrix4(); private p = new THREE.Vector3(); private q = new THREE.Quaternion(); private s = new THREE.Vector3(); private e = new THREE.Euler(); private c = new THREE.Color();
-  constructor(readonly geo: THREE.BufferGeometry, readonly mat: THREE.Material, private cap: number, order: number) { this.mesh = new THREE.InstancedMesh(geo, mat, cap); this.mesh.setColorAt(0, this.c.set(0xffffff)); this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.mesh.visible = false; }
+  constructor(readonly geo: THREE.BufferGeometry, readonly mat: THREE.Material, private cap: number, order: number) { const s = geo.boundingBox ?? (geo.computeBoundingBox(), geo.boundingBox!); this.soft = mat.transparent && !mat.depthWrite; this.face = (s.max.x - s.min.x) * (s.max.y - s.min.y) * 0.8; this.mesh = new THREE.InstancedMesh(geo, mat, cap); this.mesh.setColorAt(0, this.c.set(0xffffff)); this.mesh.frustumCulled = false; this.mesh.renderOrder = order; this.mesh.visible = false; }
+  /** 큰 연기와 불길: 심한 난전에서 몇 장씩 접는다 (brawl.ts). 묻힌 넓이는 여기서 잰다 */
   begin(): void { this.n = 0; }
-  put(x: number, y: number, z: number, sx: number, sy: number, sz = 1, rx = 0, ry = 0, rz = 0, color = 0xffffff): void { if (this.n >= this.cap || sx <= 0.001 || sy <= 0.001) return; this.m.compose(this.p.set(x, y, z), this.q.setFromEuler(this.e.set(rx, ry, rz)), this.s.set(sx, sy, sz)); this.mesh.setMatrixAt(this.n, this.m); this.mesh.setColorAt(this.n++, this.c.set(color)); }
-  end(): void { this.mesh.count = this.n; this.mesh.visible = this.n > 0; if (this.n) { this.mesh.instanceMatrix.needsUpdate = true; this.mesh.instanceColor!.needsUpdate = true; } }
+  put(x: number, y: number, z: number, sx: number, sy: number, sz = 1, rx = 0, ry = 0, rz = 0, color = 0xffffff): void { if (this.n >= this.cap || sx <= 0.001 || sy <= 0.001) return; if (this.soft) { const a = sx * sy * this.face; crush.area += a; if (crush.keep < 1 && a > CRUSH.big) { const k = Math.max(1e-3, shareOf(this.n, crush.keep)); sx *= k; sy *= k; } } this.m.compose(this.p.set(x, y, z), this.q.setFromEuler(this.e.set(rx, ry, rz)), this.s.set(sx, sy, sz)); this.mesh.setMatrixAt(this.n, this.m); this.mesh.setColorAt(this.n++, this.c.set(color)); }
+  end(): void { this.mesh.count = this.n; this.mesh.visible = this.n > 0; if (this.n) { upload(this.mesh.instanceMatrix, this.n); upload(this.mesh.instanceColor!, this.n); } }
   dispose(): void { this.mesh.removeFromParent(); this.mesh.dispose(); this.geo.dispose(); this.mat.dispose(); }
 }
 interface Mark { root: THREE.Group; mats: THREE.Material[]; live: boolean }

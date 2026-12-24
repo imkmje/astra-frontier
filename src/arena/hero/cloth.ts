@@ -98,5 +98,15 @@ export function normals(A: Float32Array, B: Float32Array, W: number, H: number):
     B[o] = x * n; B[o + 1] = y * n; B[o + 2] = z * n;
   }
 }
+/** three 의 computeVertexNormals 와 같은 답을 상자를 거치지 않고 낸다 (장면마다 모양이 바뀌는, 번호로 엮은 세모들) */
+export function meshNormals(A: ArrayLike<number>, B: Float32Array, ix: ArrayLike<number>): void {
+  B.fill(0);
+  for (let i = 0; i < ix.length; i += 3) {
+    const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3, ux = A[c] - A[b], uy = A[c + 1] - A[b + 1], uz = A[c + 2] - A[b + 2], vx = A[a] - A[b], vy = A[a + 1] - A[b + 1], vz = A[a + 2] - A[b + 2];
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+    B[a] += x; B[a + 1] += y; B[a + 2] += z; B[b] += x; B[b + 1] += y; B[b + 2] += z; B[c] += x; B[c + 1] += y; B[c + 2] += z;
+  }
+  for (let i = 0; i < B.length; i += 3) { const n = 1 / (Math.sqrt(B[i] * B[i] + B[i + 1] * B[i + 1] + B[i + 2] * B[i + 2]) || 1); B[i] *= n; B[i + 1] *= n; B[i + 2] *= n; }
+}
 /** 점 사이를 UPX 칸으로 나눈 자리마다의 곡선 무게 */
 const CUB = Array.from({ length: UPX + 1 }, (_, i) => i / UPX).map((t) => [(-t + 2 * t * t - t * t * t) / 2, (2 - 5 * t * t + 3 * t * t * t) / 2, (t + 4 * t * t - 3 * t * t * t) / 2, (-t * t + t * t * t) / 2]);

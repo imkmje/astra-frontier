@@ -4,6 +4,7 @@
  * 단계: 0 온전 · 1 외벽 무너짐 · 2 탑 꺾임 · 3 핵 드러남 · 4 잔해
  */
 import * as THREE from 'three';
+import { ease } from './brawl';
 import type { Side } from '../engine/types';
 import { TAU, box, fuse, lathe, photoMat, rib, windowShape } from './shapes';
 
@@ -25,6 +26,7 @@ export class Citadel {
   private pieces: Piece[] = [];
   /** 그 단계부터 나타나는 것 (잔해·드러난 속) */
   private shown: Array<{ o: THREE.Object3D; from: number; to: number }> = [];
+  /** 등을 뺀 몸 */ private body = new THREE.Group();
   private spin: Array<{ o: THREE.Object3D; k: number; z?: boolean }> = [];
   private orb!: THREE.Mesh; private orbY = 0; private light: THREE.PointLight;
   private glow: THREE.MeshStandardMaterial; private crack: THREE.MeshStandardMaterial;
@@ -51,12 +53,14 @@ export class Citadel {
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat hang = clamp(-uv.y, 0.0, 6.0); transformed += normal * sin(uWind * 2.2 - hang * 1.5 + position.x * 0.6) * 0.07 * hang;');
     };
     this.light = new THREE.PointLight(blue ? 0xbfe2ff : hue, 200, 60, 1.8); this.light.visible = kind === 'base'; // 포탑까지 등을 달면 태블릿에 무겁다
-    this.root.add(this.light);
+    this.root.add(this.light, this.body); ease(this.root);
     if (kind === 'tower') { if (blue) this.dawnTower(); else this.duskTower(); } else if (blue) this.dawn(); else this.dusk();
     this.rubble();
     this.sync();
   }
 
+  /** 화면 밖이면 그리지도, 자리를 셈하지도, 그림자를 드리우지도 않는다 (전장에 여럿 서 있어 그림자 그리기의 대부분을 차지했다). 등은 그대로 둔다: 켜진 등의 수가 바뀌면 모든 셰이더를 새로 만들어 화면이 멈춘다 */
+  away(off: boolean): void { this.body.visible = !off; }
   get top(): number { return TOPS[this.kind][this.stage] * this.size; }
 
   private rnd(): number { this.seed = (this.seed * 16807) % 2147483647; return this.seed / 2147483647; }
@@ -67,9 +71,9 @@ export class Citadel {
   private put(o: THREE.Object3D, at: number): THREE.Object3D {
     // 본진은 무늬를 크게, 포탑은 촘촘하게
     const raw = o; o = fuse(raw, this.kind === 'base' ? 0.15 : 0.24); raw.traverse((x) => (x as THREE.Mesh).geometry?.dispose());
-    this.root.add(o); if (at < 5) this.pieces.push({ o, at, t: -1, v: new THREE.Vector3(), w: new THREE.Vector3(), ground: 0.5 }); return o;
+    this.body.add(o); if (at < 5) this.pieces.push({ o, at, t: -1, v: new THREE.Vector3(), w: new THREE.Vector3(), ground: 0.5 }); return o;
   }
-  private reveal(o: THREE.Object3D, from: number, to = 9): void { this.root.add(o); this.shown.push({ o, from, to }); }
+  private reveal(o: THREE.Object3D, from: number, to = 9): void { this.body.add(o); this.shown.push({ o, from, to }); }
   private group(x = 0, y = 0, z = 0, ry = 0): THREE.Group { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; return g; }
   /** 바닥에 새긴 빛줄기 고리 */
   private inlay(r: number, y: number, n: number, w = 0.12): THREE.Mesh { return this.mesh(new THREE.RingGeometry(r - w, r + w, n).rotateX(-Math.PI / 2), this.glow, 0, y, 0); }
@@ -87,7 +91,7 @@ export class Citadel {
     // 문장: 아군은 해, 적은 마름모
     const e = new THREE.Mesh(this.side === 'player' ? new THREE.CircleGeometry(w * 0.2, 16) : new THREE.CircleGeometry(w * 0.26, 4), this.glow); e.position.set(0, -h * 0.42, 0.14); g.add(m, bar, e); return g;
   }
-  private hang(w: number, h: number, x: number, y: number, z: number, ry: number, at: number): void { const f = this.flag(w, h); f.position.set(x, y, z); f.rotation.y = ry; this.root.add(f); this.pieces.push({ o: f, at, t: -1, v: new THREE.Vector3(), w: new THREE.Vector3(), ground: 0.5 }); }
+  private hang(w: number, h: number, x: number, y: number, z: number, ry: number, at: number): void { const f = this.flag(w, h); f.position.set(x, y, z); f.rotation.y = ry; this.body.add(f); this.pieces.push({ o: f, at, t: -1, v: new THREE.Vector3(), w: new THREE.Vector3(), ground: 0.5 }); }
   /** 세로로 선 해무리: 바깥 고리와 길고 짧은 햇살 */
   private halo(r: number, y: number, rays: number, thick: number, at: number, k: number): void {
     const g = this.group(0, y, -0.4);
@@ -264,7 +268,7 @@ export class Citadel {
         float edge = pow(clamp(dot(normalize(vViewPosition), normalize(vNormal)), 0.0, 1.0), 0.7);
         totalEmissiveRadiance *= (0.35 + 1.5 * smoothstep(0.3, 0.75, gr)) * (0.45 + 0.75 * edge); totalEmissiveRadiance += vec3(1.0, 0.86, 0.6) * smoothstep(0.62, 0.86, gr) * edge * 1.1;`);
     };
-    this.orb = this.mesh(new THREE.IcosahedronGeometry(r, 5), m, 0, y, 0); this.orb.castShadow = false; this.orbY = y; this.root.add(this.orb);
+    this.orb = this.mesh(new THREE.IcosahedronGeometry(r, 5), m, 0, y, 0); this.orb.castShadow = false; this.orbY = y; this.body.add(this.orb);
   }
   /** 무너진 뒤 바닥에 쌓이는 돌무더기와 달아오른 금 */
   private rubble(): void {
