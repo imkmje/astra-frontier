@@ -197,7 +197,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   tonica: {
     key: 'tonica', unitId: 'tn_hero', born: { style: 'tracer', speed: 700, trail: 14 }, name: '토니카', role: '합창 지휘자', cls: 'support', color: '#8fdccf',
     blurb: '지휘봉으로 우리 편의 박자를 끌어올립니다. 「강박」: 네 번째 평타마다 피해가 45% 늘어납니다.',
-    melee: false, hp: 900, hpUp: 98, atk: 57, atkUp: 5.2, armor: 28, armorUp: 3.5, speed: 123, range: 195, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 880, hpUp: 96, atk: 55, atkUp: 5.0, armor: 28, armorUp: 3.5, speed: 123, range: 195, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'round', icon: 'tn_round', name: '돌림노래', desc: '고른 자리에 음파를 울리고, 0.8초 뒤 같은 자리에서 한 번 더 울립니다.', aim: 'point', range: 340, size: 115, cd: 8, dmg: 74, hits: 2 },
       { id: 'crescendo', use: 'buff', icon: 'tn_crescendo', name: '크레셴도', desc: '5초 동안 자신과 곁의 우리 영웅이 걸음 15%, 공격 속도 15%, 공격력 6%를 더 얻습니다.', aim: 'self', range: 320, size: 320, cd: 14, dmg: 0 },
@@ -285,7 +285,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   loco: {
     key: 'loco', unitId: 'lc_hero', born: { style: 'tracer', speed: 0 }, name: '로코', role: '궤도 기관사', cls: 'bulwark', color: '#b87333',
     blurb: '석탄 삽을 든 늙은 기관사. 선로를 깔아 우리 편을 빨리 들이고 빼며, 기관차로 길을 엽니다. 「증기 정비」: 내 선로 곁의 우리 영웅과 자신은 초마다 최대 체력의 1%씩 낫습니다.',
-    melee: true, hp: 1370, hpUp: 148, atk: 79, atkUp: 7.2, armor: 46, armorUp: 4.7, speed: 119, range: 76, atkCd: 1.1, lifesteal: 0, splash: 0, body: 12,
+    melee: true, hp: 1350, hpUp: 146, atk: 76, atkUp: 6.9, armor: 46, armorUp: 4.7, speed: 119, range: 76, atkCd: 1.1, lifesteal: 0, splash: 0, body: 12,
     skills: [
       { id: 'coal', icon: 'lc_coal', name: '석탄 투척', desc: '고른 자리에 불붙은 석탄 한 삽을 던집니다. 맞은 자리는 4초 동안 불타 안에 선 적을 계속 태웁니다.', aim: 'point', range: 320, size: 105, cd: 8, dmg: 120 },
       { id: 'rail', use: 'path', icon: 'mech_loco', name: '선로 깔기', desc: '발밑에서 고른 쪽으로 선로를 8초 동안 깝니다. 선로 위의 우리 편은 걸음이 25% 빨라집니다.', aim: 'dir', range: 520, size: 110, cd: 16, dmg: 0 },
@@ -362,7 +362,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   miro: {
     key: 'miro', unitId: 'mr_hero', born: { style: 'tracer', speed: 900, trail: 10 }, name: '미로', role: '틈 장난꾼', cls: 'controller', color: '#4fd8f0',
     blurb: '접힌 공간으로 적을 옮깁니다. 덫을 깔아 밟은 적을 끌어내고, 달아난 적을 왔던 자리로 되돌립니다. 「틈새 걸음」: 8초마다 적 영웅에게 받는 피해 한 번을 틈으로 흘려보냅니다.',
-    melee: false, hp: 900, hpUp: 95, atk: 58, atkUp: 5.4, armor: 25, armorUp: 3.2, speed: 124, range: 185, atkCd: 0.95, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 930, hpUp: 99, atk: 60, atkUp: 5.6, armor: 25, armorUp: 3.2, speed: 124, range: 185, atkCd: 0.95, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'trap', use: 'plant', icon: 'mech_miro', name: '틈 덫', desc: '고른 자리에 덫을 놓습니다. 적에게는 바로 곁에서만 희미하게 보입니다. 밟은 적 영웅은 피해를 받고 미로의 본진 쪽으로 230만큼 굴러 나와 0.9초 동안 어지럽습니다. 셋까지 놓을 수 있고 45초 뒤 닫힙니다.', aim: 'point', range: 320, size: 55, cd: 9, dmg: 90 },
       { id: 'rewound', use: 'hold', icon: 'mr_rewind', name: '되돌리기', desc: '고른 자리의 적 영웅을 2.5초 전에 있던 곳으로 되돌려 보내고 0.7초 동안 어지럽힙니다. 다른 적은 1초 동안 묶입니다.', aim: 'point', range: 340, size: 105, cd: 13, dmg: 85 },
@@ -373,7 +373,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   silla: {
     key: 'silla', unitId: 'sl_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '실라', role: '신경 직조자', cls: 'support', color: '#ffe2a0',
     blurb: '거미의 몸으로 신경 실을 자아 우리 편을 잇습니다. 「신경 실」: 곁(280)의 우리 영웅과 실로 이어지고, 실 한 가닥마다 이어진 둘이 받는 피해가 5%씩 줄어듭니다.',
-    melee: false, hp: 1020, hpUp: 109, atk: 57, atkUp: 5.2, armor: 30, armorUp: 3.6, speed: 121, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 12,
+    melee: false, hp: 1070, hpUp: 114, atk: 60, atkUp: 5.5, armor: 30, armorUp: 3.6, speed: 121, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 12,
     skills: [
       { id: 'web', use: 'hold', icon: 'sl_webThrow', name: '거미줄 투척', desc: '고른 자리에 커다란 거미줄을 던집니다. 맞은 적은 1.2초 동안 묶여 걷거나 뛰어들지 못합니다. 묶여도 공격은 할 수 있습니다.', aim: 'point', range: 340, size: 105, cd: 10, dmg: 85 },
       { id: 'threads', use: 'close', icon: 'mech_silla', name: '번개 그물', desc: '제자리에 실 매듭을 두고, 5초 동안 이어진 모든 신경 실에 번개를 흘립니다. 실에 걸친 적과 실라, 매듭 곁(90)의 적은 0.5초마다 다칩니다. 실은 실라를 따라 움직이고, 매듭과는 400 안에서 이어집니다.', aim: 'self', range: 280, size: 280, cd: 13, dmg: 36, hits: 10 },
@@ -406,7 +406,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   oyeon: {
     key: 'oyeon', unitId: 'oy_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '오연', role: '종지기', cls: 'controller', color: '#c8b27a',
     blurb: '장례 종을 놓지 못한 넋. 종소리를 들은 적은 등을 돌려 달아납니다. 「종지기의 곡」: 공포에 질렸거나 겁먹은 적에게 주는 피해가 15% 늘어납니다. 공포가 풀린 적은 4초 동안 겁먹습니다.',
-    melee: false, hp: 1140, hpUp: 120, atk: 63, atkUp: 5.7, armor: 32, armorUp: 3.8, speed: 118, range: 175, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1190, hpUp: 126, atk: 66, atkUp: 6, armor: 32, armorUp: 3.8, speed: 118, range: 175, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'dirge', use: 'hold', icon: 'oy_toll', name: '조종', desc: '0.35초 뒤 고른 자리에 조종(弔鐘)이 한 번 울려 피해를 주고, 적을 1초 동안 공포에 질리게 합니다. 공포에 질린 적은 공격도 스킬도 못 하고 소리에서 달아납니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 105 },
       { id: 'knell', use: 'plant', icon: 'mech_oyeon', name: '흐느끼는 종', desc: '고른 자리에 종을 하나 세웁니다. 1초 뒤 울려 둘레의 적에게 피해를 주고 1.2초 동안 공포에 질리게 합니다. 종은 10초 동안 남고, 한 번 울린 뒤에는 종 둘레에서 쓰거나 그 둘레를 겨눈 「조종」에 맞춰 곧바로 다시 울립니다. 같은 적은 2초에 한 번만 놀랍니다.', aim: 'point', range: 260, size: 125, cd: 15, dmg: 80 },
@@ -428,7 +428,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   selin: {
     key: 'selin', unitId: 'sel_hero', born: { style: 'tracer', speed: 0 }, name: '셀린', role: '공생 학자', cls: 'vanguard', color: '#c58cff',
     blurb: '몸에 깃든 군체와 함께 싸우는 생물학자. 싸울수록 변이해 강해집니다. 「재생 조직」: 1초에 최대 체력의 0.6%씩 아뭅니다. 곁(280)에서 병사가 쓰러지면 생체량 1, 영웅이 쓰러지면 4를 얻고, 10이 차면 8초 동안 「변이」가 켜져 몸이 커지고 공격력이 15% 늡니다.',
-    melee: true, hp: 1240, hpUp: 130, atk: 78, atkUp: 7.1, armor: 35, armorUp: 4, speed: 125, range: 78, atkCd: 0.9, lifesteal: 0, splash: 0, body: 11,
+    melee: true, hp: 1195, hpUp: 125, atk: 75, atkUp: 6.8, armor: 35, armorUp: 4, speed: 125, range: 78, atkCd: 0.9, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'sporecloud', icon: 'sel_sporeCloud', name: '포자 구름', desc: '포자 꼬투리를 던집니다. 0.8초 뒤 떨어진 자리에 독성 포자가 4초 동안 퍼져, 안의 적은 거듭 다치고 25% 느려집니다.', aim: 'point', range: 300, size: 110, cd: 9, dmg: 32, hits: 8 },
       { id: 'swarmlings', use: 'plant', icon: 'sel_swarm', name: '군체 소집', desc: '고른 자리의 땅속에서 새끼 군체충 셋이 솟아올라 둘레의 적을 다치게 하고 8초 동안 함께 싸웁니다. 여섯 마리까지 부릴 수 있습니다.', aim: 'point', range: 260, size: 80, cd: 15, dmg: 55 },
@@ -439,7 +439,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   aurea: {
     key: 'aurea', unitId: 'aur_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '아우레아', role: '저울지기', cls: 'support', color: '#e8d9a8',
     blurb: '천칭으로 싸움의 무게를 다는 천인. 「천칭」: 곁(450)의 우리 영웅이 받은 피해는 왼쪽 접시에, 적 영웅에게 준 피해는 오른쪽 접시에 쌓입니다. 병사와 괴수에게 준 피해는 10%만 쌓입니다. 쌓인 무게는 정산 스킬로 돌려줍니다.',
-    melee: false, hp: 980, hpUp: 104, atk: 55, atkUp: 5, armor: 28, armorUp: 3.4, speed: 118, range: 190, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1025, hpUp: 109, atk: 58, atkUp: 5.3, armor: 28, armorUp: 3.4, speed: 118, range: 190, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'level', icon: 'au_level', name: '공평한 판', desc: '고른 자리의 적에게 피해를 주고 보호막을 모두 걷어 냅니다. 맞은 적은 4초 동안 받는 피해가 12% 늘어납니다.', aim: 'point', range: 340, size: 105, cd: 9, dmg: 95 },
       { id: 'shift', use: 'aid', icon: 'au_shift', name: '무게 옮기기', desc: '둘레 우리 영웅의 체력 비율을 고르게 맞추고, 저마다 최대 체력의 7%를 더 되찾게 합니다. 멀쩡한 영웅의 체력이 많이 다친 영웅에게 건너가지만 25% 아래로는 내려가지 않습니다. 두 접시에 쌓인 무게도 서로 바뀝니다.', aim: 'self', range: 300, size: 300, cd: 15, dmg: 0 },
@@ -571,7 +571,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   linnea: {
     key: 'linnea', unitId: 'alin_hero', born: { style: 'tracer', speed: 780, trail: 14 }, name: '린네아', role: '얼음 성소의 수호자', cls: 'support', color: '#8ff0dc',
     blurb: '빙하 깊은 곳의 성소를 지켜 온 서리족 수호자. 「서리 숨결」: 린네아와 반경 260 안의 우리 영웅은 1초마다 최대 체력의 0.3%를 되찾고 받는 피해가 6% 줄어듭니다.',
-    melee: false, hp: 950, hpUp: 101, atk: 57, atkUp: 5.2, armor: 28, armorUp: 3.3, speed: 118, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 995, hpUp: 106, atk: 60, atkUp: 5.5, armor: 28, armorUp: 3.3, speed: 118, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'thawbreath', use: 'aid', icon: 'lin_thaw', name: '해빙의 숨결', desc: '고른 자리에 따뜻한 숨결을 불어 넣습니다. 안의 우리 영웅은 최대 체력의 9%를 되찾고 느려짐이 풀립니다. 안의 적은 피해를 입습니다.', aim: 'point', range: 300, size: 120, cd: 13, dmg: 60 },
       { id: 'glacierjail', use: 'hold', icon: 'lin_glacier', name: '빙하 감옥', desc: '고른 자리에서 빙하가 솟구쳐 피해를 줍니다. 맞은 적은 1초 동안 얼어붙고, 풀린 뒤 2초 동안 35% 느려집니다.', aim: 'point', range: 330, size: 95, cd: 14, dmg: 86 },
@@ -615,7 +615,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   rien: {
     key: 'rien', unitId: 'arie_hero', born: { style: 'tracer', speed: 900, trail: 18 }, name: '리엔', role: '잔향 공명 사령관', cls: 'hunter', color: '#b9a6ff',
     blurb: '무너진 옛 개척지의 신호를 쫓다 몸의 절반이 메아리가 된 공명 연구자. 「메아리」: 평타가 적에게 메아리를 한 겹씩 세 겹까지 남기고, 장막과 분신도 메아리를 쌓습니다. 세 겹이 쌓인 적을 평타로 때리면 0.35초 뒤 같은 타격이 한 번 더 울려 피해를 45% 더 줍니다. 5초 동안 새로 쌓이지 않으면 메아리가 사라집니다.',
-    melee: false, hp: 1190, hpUp: 126, atk: 80, atkUp: 7.7, armor: 32, armorUp: 3.5, speed: 126, range: 160, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1170, hpUp: 124, atk: 78, atkUp: 7.4, armor: 32, armorUp: 3.5, speed: 126, range: 160, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'echoburst', icon: 'rie_burst', name: '잔향 폭발', desc: '0.4초 뒤 고른 자리를 울려 안의 적을 다치게 합니다. 메아리가 쌓인 적은 한 겹마다 피해를 25% 더 입고, 그 메아리는 모두 사라집니다.', aim: 'point', range: 320, size: 105, cd: 9, dmg: 104 },
       { id: 'echoshroud', use: 'hold', icon: 'rie_hush', name: '메아리 장막', desc: '0.5초 뒤 고른 자리에 4초 동안 울림을 깝니다. 안의 적은 35% 느려지고 0.5초마다 피해를 입으며, 1초마다 메아리가 한 겹 쌓입니다.', aim: 'point', range: 300, size: 120, cd: 12, dmg: 19, hits: 8 },
