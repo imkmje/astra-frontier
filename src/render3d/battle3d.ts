@@ -327,7 +327,7 @@ export class Battle3D {
     const gr = bio.grade;
     this.pipe = new FramePipe(this.renderer, this.scene, this.camera, {
       samples: ink ? 0 : Q.msaa, shadeTaps: shade, bloom: Q.bloom, ink, lean: q.get('lean') !== '0',
-      grade: Q.grade || L !== LOOKS.base ? { sat: L.sat * gr.sat, contrast: L.contrast * gr.con, lo: gr.lo, hi: gr.hi } : null,
+      grade: Q.grade || L !== LOOKS.base ? { sat: L.sat * gr.sat, contrast: L.contrast * gr.con, lo: gr.lo, hi: gr.hi, cool: gr.cool ?? 0 } : null,
     });
     this.pipe.bloom?.ease(GLOW_CAP); this.fx.flashK = bio.flash ?? 1; this.fx.flashShare = true;
     this.pacer = new Pacer(lastScale.get(quality) ?? 1);

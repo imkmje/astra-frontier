@@ -294,21 +294,21 @@ class PillarHit {
     this.core.position.y = bottom; this.glow.position.y = bottom;
     this.core.scale.set(R * 0.16 * fat * (0.4 + 0.6 * hold), SKY - bottom + 2, R * 0.16 * fat * (0.4 + 0.6 * hold));
     this.glow.scale.set(R * 0.42 * fat * (1 + 0.3 * (1 - hold)), SKY - bottom + 2, R * 0.42 * fat * (1 + 0.3 * (1 - hold)));
-    op(this.core, 1.2 * hold); op(this.glow, 0.5 * hold);
+    op(this.core, 0.6 * hold); op(this.glow, 0.4 * hold);
     const hit = a >= 0.07;
     const h = a - 0.07;
     // 닿은 자리: 동그란 섬광, 바닥 빛, 룬 원이 번쩍였다 사라짐
     this.bulb.visible = hit;
     const b = clamp01(1 - h / 0.22);
     this.bulb.scale.set(R * (0.3 + 0.35 * (1 - b)), R * (0.18 + 0.2 * (1 - b)), R * (0.3 + 0.35 * (1 - b)));
-    op(this.bulb, 0.9 * b);
-    this.floor.scale.setScalar(R * 1.2); op(this.floor, hit ? 0.6 * clamp01(1 - h / 0.6) : 0);
+    op(this.bulb, 0.45 * b);
+    this.floor.scale.setScalar(R * 1.2); op(this.floor, hit ? 0.35 * clamp01(1 - h / 0.6) : 0);
     this.rune.scale.setScalar(R * (1 + 0.25 * easeOut(clamp01(h / 0.6))));
     op(this.rune, hit ? 1.1 * clamp01(1 - h / 0.65) : 0.9);
     // 충격파 두 겹
     const s1 = easeOut(clamp01(h / 0.4)), s2 = easeOut(clamp01((h - 0.06) / 0.7));
     this.shock.visible = hit; this.shock2.visible = h > 0.06;
-    this.shock.scale.setScalar(R * (0.25 + 1.5 * s1)); op(this.shock, 1.1 * (1 - s1));
+    this.shock.scale.setScalar(R * (0.25 + 1.5 * s1)); op(this.shock, 0.75 * (1 - s1));
     this.shock2.scale.setScalar(R * (0.2 + 2.3 * s2)); op(this.shock2, 0.9 * (1 - s2));
   }
 }
