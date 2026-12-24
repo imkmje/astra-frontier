@@ -30,6 +30,14 @@ export function setPanels(on: boolean): void { panelsOn = on; }
 
 const KEEP = ['position', 'normal', 'uv', 'color'] as const;
 
+/** 빛 자국이 든 묶음: 그림자를 그릴 때 빛 자국 부분만 건너뛴다 */
+export function skipTrailShadow(mesh: THREE.InstancedMesh, mats: THREE.Material[]): void {
+  if (!mats.some((m) => m.userData.trail)) return;
+  // 깊이 재질은 여러 병력이 함께 쓰므로 그리고 나서 되돌린다
+  mesh.onBeforeShadow = (_r, _o, _c, _sc, _g, depth, group) => { if (group && mats[(group as unknown as { materialIndex: number }).materialIndex]?.userData.trail) depth.depthWrite = depth.colorWrite = false; };
+  mesh.onAfterShadow = (_r, _o, _c, _sc, _g, depth) => { depth.depthWrite = depth.colorWrite = true; };
+}
+
 /** 합치기 전에 속성 모양을 맞춘다: 색인 없앰, position·normal·uv·color 만 */
 function normalize(g: THREE.BufferGeometry, m: THREE.Matrix4): THREE.BufferGeometry {
   const n = (g.index ? g.toNonIndexed() : g.clone()) as THREE.BufferGeometry;
@@ -78,6 +86,13 @@ export function bake(root: THREE.Object3D, opts: { turret?: THREE.Object3D; muzz
     if (!r) { r = opts.recolor(m); swap.set(m, r); }
     return r;
   };
+  // 5.93 칼·창이 지나간 빛 자국(userData.trail)은 빛이라 그림자가 없어야 한다. 따로 묶어 두고 그림자를 그릴 때 건너뛴다 (skipTrailShadow)
+  const trails = new Map<THREE.Material, THREE.Material>();
+  const trailMat = (m: THREE.Material) => {
+    let r = trails.get(m);
+    if (!r) { r = m.clone(); r.userData.trail = true; trails.set(m, r); }
+    return r;
+  };
   const tur = opts.turret;
   const turInv = tur ? new THREE.Matrix4().copy(tur.matrixWorld).invert() : null;
   const hullItems: Array<{ geo: THREE.BufferGeometry; mat: THREE.Material; m: THREE.Matrix4 }> = [];
@@ -85,10 +100,11 @@ export function bake(root: THREE.Object3D, opts: { turret?: THREE.Object3D; muzz
   root.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh || Array.isArray(mesh.material)) return;
+    const mat = mesh.userData.trail ? trailMat(matOf(mesh.material)) : matOf(mesh.material);
     let under = false;
     for (let p: THREE.Object3D | null = mesh; p; p = p.parent) if (p === tur) { under = true; break; }
-    if (under && turInv) turItems.push({ geo: mesh.geometry, mat: matOf(mesh.material), m: new THREE.Matrix4().multiplyMatrices(turInv, mesh.matrixWorld) });
-    else hullItems.push({ geo: mesh.geometry, mat: matOf(mesh.material), m: mesh.matrixWorld.clone() });
+    if (under && turInv) turItems.push({ geo: mesh.geometry, mat, m: new THREE.Matrix4().multiplyMatrices(turInv, mesh.matrixWorld) });
+    else hullItems.push({ geo: mesh.geometry, mat, m: mesh.matrixWorld.clone() });
   });
   // 3.26: 기원 장식(userData.decor)은 몸집 계산에서 뺀다 → 부품 때문에 기체가 작아지지 않는다
   const box = new THREE.Box3();

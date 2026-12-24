@@ -13,7 +13,7 @@ const MAPS = ['alphaMap', 'aoMap', 'displacementMap', 'emissiveMap', 'envMap', '
 /** 함께 묶일 수 있는 재질끼리 같은 열쇠. 묶지 못하면 null */
 export function fuseKey(m: THREE.Material): string | null {
   const s = m as Std;
-  if (s.type !== 'MeshStandardMaterial' || s.transparent || s.alphaTest > 0 || s.wireframe || s.opacity !== 1 || s.userData.emblem || MAPS.some((k) => s[k])) return null;
+  if (s.type !== 'MeshStandardMaterial' || s.transparent || s.alphaTest > 0 || s.wireframe || s.opacity !== 1 || s.userData.emblem || s.userData.trail || MAPS.some((k) => s[k])) return null;
   const rim = s.userData.rim as string | undefined;
   return [s.map?.uuid, s.bumpMap?.uuid, s.bumpMap ? s.bumpScale : 0, s.side, s.shadowSide, s.flatShading, s.depthWrite, s.depthTest, s.blending, s.toneMapped, s.fog, s.envMapIntensity,
     s.polygonOffset, s.polygonOffsetFactor, s.polygonOffsetUnits, rim, s.customProgramCacheKey()].join('|');

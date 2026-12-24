@@ -21,6 +21,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.93.0',
+    date: '2026-12-23',
+    kind: 'minor',
+    title: '고유 장치 연출 보강',
+    changes: [
+      { category: '변경', text: '브란의 「고철 집게」: 끌어온 고철이 쇳장이 되어 거신 둘레를 돕니다. 보호막이 깎이면 쇳장 수도 줄어 남은 양을 눈으로 알 수 있습니다.' },
+      { category: '변경', text: '그리트의 「재조립」: 쇳조각이 감아 오르며 병력이 다시 서고, 고른 구역에 큰 고리가 퍼집니다.' },
+      { category: '변경', text: '레녹스의 「과부하 폭주」: 몸에서 붉은 열이 번지고 발밑 고리가 두근거려, 폭주 중인지 멀리서도 보입니다.' },
+      { category: '변경', text: '토니카의 「악장 바꾸기」: 병력마다 울림 고리가 퍼집니다. 알레그로는 금빛으로 빠르게, 아다지오는 청록빛으로 느리게 울립니다.' },
+      { category: '수정', text: '벨로의 칼이 지나간 빛 자국이 땅에 회색 그림자를 드리우던 문제를 고쳤습니다.' },
+    ],
+  },
+  {
     version: '5.92.0',
     date: '2026-12-23',
     kind: 'minor',
