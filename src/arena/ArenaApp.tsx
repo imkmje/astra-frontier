@@ -37,6 +37,7 @@ import { useTwoHands } from './touch';
 import { setUltCut, ultCut } from './ultcut';
 import { Guide, guideOn, setGuide } from './guide';
 import { GuideCard } from './GuideCard';
+import { PastReview, ReviewView } from './ReviewView';
 import { logOf, readArenaLogs, recordArena, syncArena } from './record';
 
 /** 전투 화면에 쓰는 코드(모형 포함)는 고르기 화면이 뜬 뒤에 따로 받는다. early: 전투에 쓸 파일도 함께 미리 받는다 */
@@ -179,7 +180,7 @@ function Pick({ hero, setHero, level, setLevel, map, setMap, rule, setRule, onSt
   // 고른 영웅이 보이는 자리로 목록을 민다 (들어올 때와 병과를 바꿀 때)
   const roll = useRef<HTMLDivElement>(null);
   useEffect(() => { const l = roll.current, c = l?.querySelector<HTMLElement>('.ar-card.on'); if (l) l.scrollTop = c ? c.offsetTop - l.clientHeight / 2 + c.offsetHeight / 2 : 0; }, [cls]);
-  const [list, setList] = useState(false);
+  const [list, setList] = useState(false), [past, setPast] = useState<ArenaLog | null>(null);
   const [news, setNews] = useState(false);
   const [setup, setSetup] = useState(false);
   const [snd, setSnd] = useState(false);
@@ -230,9 +231,10 @@ function Pick({ hero, setHero, level, setLevel, map, setMap, rule, setRule, onSt
       </div>
       <footer>{pc ? `오른쪽 클릭이나 화살표로 걷고, 왼쪽 클릭이나 스페이스로 공격합니다. 스킬은 Q, W, E, 궁극기는 R입니다. ${aimNote(aim)} 귀환은 B, 상점은 P입니다.` : '왼쪽을 끌면 걷고, 오른쪽 큰 단추로 공격합니다. 스킬은 짧게 누르면 알아서 노리고, 누른 채 끌면 직접 조준합니다. 꾹 누르고 있으면 설명이 나옵니다.'}</footer>
       {list && <Honors logs={logs} face={face} onClose={() => setList(false)} table={<table>
-            <thead><tr><th>영웅</th><th>난이도</th><th>결과</th><th>처치 / 쓰러짐 / 도움</th><th>레벨</th><th>시간</th><th>날짜</th></tr></thead>
-            <tbody>{logs.map((l) => <tr key={l.at + l.c}><td><div className="ar-who"><img src={face(l.c)} alt="" /><span>{HEROES[l.c as HeroKey]?.name ?? l.c}</span></div></td><td>{LEVELS[l.g ?? 'normal'].name}<small>{mapName(l.m)}{l.r && l.r in RULES ? `, ${RULES[l.r as RuleKey].name}` : ''}</small></td><td className={l.w ? 'win' : 'lose'}>{l.w ? '승리' : '패배'}</td><td>{l.k} / {l.d} / {l.s}</td><td>{l.l}</td><td>{clock(l.t)}</td><td>{new Date(l.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}</td></tr>)}</tbody>
+            <thead><tr><th>영웅</th><th>난이도</th><th>결과</th><th>처치 / 쓰러짐 / 도움</th><th>레벨</th><th>시간</th><th>날짜</th><th aria-label="돌아보기" /></tr></thead>
+            <tbody>{logs.map((l) => <tr key={l.at + l.c}><td><div className="ar-who"><img src={face(l.c)} alt="" /><span>{HEROES[l.c as HeroKey]?.name ?? l.c}</span></div></td><td>{LEVELS[l.g ?? 'normal'].name}<small>{mapName(l.m)}{l.r && l.r in RULES ? `, ${RULES[l.r as RuleKey].name}` : ''}</small></td><td className={l.w ? 'win' : 'lose'}>{l.w ? '승리' : '패배'}</td><td>{l.k} / {l.d} / {l.s}</td><td>{l.l}</td><td>{clock(l.t)}</td><td>{new Date(l.at).toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}</td><td>{l.v && <button className="ar-see" onClick={() => { sfx.ui('open'); setPast(l); }}>돌아보기</button>}</td></tr>)}</tbody>
           </table>} />}
+      {past && <PastReview log={past} note={`${mapName(past.m)}, 걸린 시간 ${clock(past.t)}`} onClose={() => { sfx.ui('back'); setPast(null); }} />}
       {snd && (
         <div className="ar-modal" onClick={() => setSnd(false)}><div role="dialog" aria-label="설정" onClick={(e) => e.stopPropagation()}>
           <h2>설정</h2><Volume />
@@ -723,7 +725,7 @@ function Menu({ pc, view, onResume, onAgain, onLeave }: { pc: boolean; view: Are
 function Result({ a, onAgain, onLeave }: { a: ArenaState; onAgain: () => void; onLeave: () => void }) {
   const win = a.winner === 'player';
   const [saved, setSaved] = useState(''), [won, setWon] = useState<{ before: ArenaLog[]; log: ArenaLog } | null>(null);
-  const done = useRef(false);
+  const done = useRef(false), look = a.tape?.out, [tab, setTab] = useState<'look' | 'score'>(look ? 'look' : 'score');
   useEffect(() => {
     if (done.current || a.heroes[0].ai || a.drill) return; // 컴퓨터가 대신 둔 시험판은 적지 않는다
     done.current = true;
@@ -739,7 +741,8 @@ function Result({ a, onAgain, onLeave }: { a: ArenaState; onAgain: () => void; o
       <h2 className={win ? 'win' : 'lose'}>{win ? '승리' : '패배'}</h2>
       <p>{RULES[a.rule].kills && killsOf(a, a.winner!) >= RULES[a.rule].kills ? `${win ? '우리 편' : '적'}이 먼저 ${RULES[a.rule].kills}번 쓰러뜨렸습니다.` : win ? '나이트폴을 무너뜨렸습니다.' : '데이브레이크가 무너졌습니다.'} {ARENA_MISSION.name}, {a.rule !== 'std' ? `${RULES[a.rule].name}, ` : ''}{LEVELS[a.level].name}, 걸린 시간 {clock(a.b.time)}</p>
       {won && <Gain before={won.before} log={won.log} />}
-      <table><thead>{head('아군')}</thead><tbody>{a.heroes.filter((h) => h.side === 'player').map(row)}</tbody><thead>{head('적군')}</thead><tbody className="them">{a.heroes.filter((h) => h.side === 'enemy').map(row)}</tbody></table>
+      {look && <div className="ar-tabs rv-tabs" role="tablist">{([['look', '돌아보기'], ['score', '점수']] as const).map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { sfx.ui('select'); setTab(k); }}>{n}</button>)}</div>}
+      {look && tab === 'look' ? <ReviewView r={look} map={ARENA_MISSION.id} /> : <table><thead>{head('아군')}</thead><tbody>{a.heroes.filter((h) => h.side === 'player').map(row)}</tbody><thead>{head('적군')}</thead><tbody className="them">{a.heroes.filter((h) => h.side === 'enemy').map(row)}</tbody></table>}
       <div className="ar-row"><span className="ar-saved" role="status">{saved}</span><button className="ar-btn main" onClick={onAgain}>같은 영웅으로 다시</button><button className="ar-btn" onClick={onLeave}>영웅 고르기</button></div>
     </div></div>
   );

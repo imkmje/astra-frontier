@@ -1,20 +1,24 @@
 /** 한 판의 전적을 본편 세이브에 적고, 기기 연동을 켜 두었으면 다른 기기와 맞춘다 */
 import { researchNodes } from '../data/registry';
 import type { ArenaLog, SaveData } from '../engine/types';
-import { withArenaLogs } from '../store/arenaRecords';
+import { ARENA_REVIEW_MAX, withArenaLogs } from '../store/arenaRecords';
 import { loadSyncConfig, saveSyncConfig, syncOnce } from '../store/cloudSync';
 import { keepDeviceChoices, mergeSaves, sameProgress } from '../store/mergeSave';
 import { saveCtx } from '../store/saveCtx';
 import { loadSave, reconcileSave, writeSave } from '../store/saveManager';
 import { ARENA_MISSION } from './map';
+import { packReview } from './review';
 import type { ArenaState } from './rules';
 
 export const readArenaLogs = (): ArenaLog[] => { const r = loadSave(saveCtx); return r.save.records.arena ?? []; };
 
 export function logOf(a: ArenaState, now = new Date()): ArenaLog {
   const h = a.heroes[0];
-  return { at: now.toISOString(), m: ARENA_MISSION.id, c: h.def.key, w: a.winner === 'player', t: Math.round(a.b.time), k: h.kills, d: h.deaths, s: h.assists, l: h.level, g: a.level, ...(a.rule !== 'std' ? { r: a.rule } : {}), ...(a.deeds.got.size ? { x: [...a.deeds.got] } : {}) };
+  return { at: now.toISOString(), m: ARENA_MISSION.id, c: h.def.key, w: a.winner === 'player', t: Math.round(a.b.time), k: h.kills, d: h.deaths, s: h.assists, l: h.level, g: a.level, ...(a.rule !== 'std' ? { r: a.rule } : {}), ...(a.deeds.got.size ? { x: [...a.deeds.got] } : {}), ...reviewText(a) };
 }
+
+/** 돌아보기를 줄여 적은 글. 한도를 넘으면 적지 않는다 */
+const reviewText = (a: ArenaState): { v?: string } => { const v = a.tape?.out ? packReview(a.tape.out) : ''; return v && v.length <= ARENA_REVIEW_MAX ? { v } : {}; };
 
 /** 이 기기에 적는다. 저장 시각은 그대로 둔다: 아레나만 한 기기의 옛 편성·원정이 '더 최신'으로 뽑히면 안 된다 */
 export function recordArena(log: ArenaLog): boolean {

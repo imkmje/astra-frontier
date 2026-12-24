@@ -1796,6 +1796,8 @@ export interface ArenaLog {
   x?: string[];
   /** 특별 규칙 (0.27.0 부터: src/arena/modes.ts. 없으면 정규전) */
   r?: string;
+  /** 판 돌아보기를 줄여 적은 글 (최근 판에만: src/arena/review.ts) */
+  v?: string;
 }
 
 /** 플레이 한 판 기록 (3.18). 저장 크기를 줄이려 짧은 이름을 쓴다 */

@@ -1,0 +1,23 @@
+/* 판 돌아보기. 파랑 채움 = 우리 편이 앞섬, 붉은 빗금 = 적이 앞섬 (색을 몰라도 위아래와 무늬로 갈린다) */
+.rv { display: grid; gap: 8px; max-height: calc(100vh - 236px); overflow-y: auto; touch-action: pan-y; }
+.ar-result > .rv-tabs { position: absolute; grid-template-columns: 1fr 1fr; top: 22px; right: 24px; padding-left: 16px; background: var(--panel); } .ar-result > .rv-tabs button { min-width: 104px; }
+.ar-modal .ar-result:has(.rv, .rv-tabs) { position: relative; padding: 20px 24px; gap: 8px; }
+.ar-modal .ar-result:has(.rv-tabs) { display: flex; flex-direction: column; min-height: min(628px, calc(100vh - 68px)); } .ar-result:has(.rv-tabs) > .ar-row { margin-top: auto; } /* 탭을 바꿔도 창 크기가 그대로 */
+.ar-result .rv-gist { color: var(--ink); font-size: 16px; line-height: 1.5; word-break: keep-all; }
+.rv-flow { margin: 0; } .rv-flow > svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+.rv-flow text { fill: var(--ink-dim); font-size: 12px; font-variant-numeric: tabular-nums; } .rv-flow .rv-side { fill: var(--ink); font-size: 13px; font-weight: 600; }
+.rv-us { fill: var(--ally); opacity: 0.5; } .rv-foe { fill: var(--threat); } .rv-foe-bg { fill: var(--threat); opacity: 0.22; }
+.rv-line { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.rv-grid { stroke: var(--line); } .rv-zero { stroke: var(--line-strong); } .rv-at { stroke: var(--ink); stroke-width: 1.5; } .rv-stem { stroke: var(--line-strong); }
+.rv-band { fill: var(--ink); opacity: 0.09; }
+.rv-mark { fill: var(--ally); } .rv-mark.foe { fill: var(--threat); }
+.rv-no circle { fill: var(--accent); stroke: var(--panel); stroke-width: 2; } .rv-flow .rv-no text { fill: var(--accent-ink); font-size: 13px; font-weight: 700; }
+.rv-flow figcaption { display: flex; justify-content: space-between; gap: 16px; margin-top: 4px; font-size: 13px; color: var(--ink-dim); white-space: nowrap; }
+.rv-keys { display: flex; gap: 14px; } .rv-keys span { display: flex; align-items: center; gap: 5px; } .rv-keys path { fill: var(--ink-dim); } .rv-flow output { color: var(--ink-mid); font-variant-numeric: tabular-nums; }
+.rv-cols { display: grid; grid-template-columns: 1.7fr 1fr; gap: 24px; }
+.rv h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--ink-dim); }
+.rv ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; } .rv li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; }
+.rv li > i { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-style: normal; font-size: 13px; font-weight: 700; line-height: 22px; text-align: center; }
+.ar-result .rv li p, .ar-result .rv-tip { color: var(--ink); font-size: 15px; line-height: 1.45; word-break: keep-all; } .rv li b { margin-right: 4px; font-variant-numeric: tabular-nums; } .rv li small { font-size: 13px; color: var(--ink-dim); }
+.rv-tip + .rv-tip { margin-top: 8px; } .rv-tip b { display: block; font-size: 13px; color: var(--accent); }
+.ar-pick .ar-see { min-height: 44px; padding: 0 12px; border-radius: 6px; background: var(--panel-hi); font-size: 14px; font-weight: 600; white-space: nowrap; }

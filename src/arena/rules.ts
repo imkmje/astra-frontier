@@ -32,6 +32,7 @@ import { clearTide, newTide, rampStops, splashed, surge, tickTide, tideFell, tid
 import { ORBITS, clearOrbit, newOrbit, orbitMul, rung, swapNo, tickOrbit, useOrbit, type EchoMark, type HeroOrbit, type Orbit } from './orbit';
 import type { Feat } from './mastery';
 import type { Order } from './signals';
+import type { Tape } from './tape';
 import { BASE_NAME, MAP, towerName, CAMPS, baseStage, bushAt, type CampKind, ARENA_MISSION, CORE_POS, FOUNTAIN_R, MAP_H, MAP_W } from './map';
 
 /** larva 는 베스파의 유충, husk 는 케흐트의 허물(미끼: brood.ts) */
@@ -236,6 +237,8 @@ export interface ArenaState {
   deeds: { got: Set<Feat>; lastKill: number; chain: number; low: number };
   /** 내가 우리 편에게 보낸 신호 (signals.ts) */
   order?: Order;
+  /** 돌아보기에 쓰는 기록 (tape.ts). 판의 흐름에는 쓰지 않는다 */
+  tape?: Tape;
 }
 
 /** 난이도: 적 컴퓨터에게만 듣는다. think 생각 간격 · wait 스킬 뒤 쉬는 시간 배수 · dodge 바닥 예고를 피할 확률(0~10) · miss 조준 어긋남(px) · dmg 내 영웅이 받는 피해 */
