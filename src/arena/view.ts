@@ -127,10 +127,11 @@ export class ArenaView {
     // 몸을 짓는 일(일꾼)과 전장을 세우는 일(화면)을 함께 한다. 뼈대를 못 읽으면 예전 모형으로 그린다
     const cast = this.gather(gfx, alive).catch((e): null => { console.warn('[아레나] 새 영웅 모형을 못 읽음', e); return null; });
     armMotions();
-    const b3 = await Battle3D.create(ARENA_MISSION, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal', false); b3.thumbs = false;
-    if (!alive()) { b3.dispose(); void cast.then((t) => t?.dispose()); return; }
-    this.b3d = b3; const troupe = await cast; if (!alive()) { troupe?.dispose(); return; }
-    this.troupe = troupe; armMotions(this.troupe?.hooks); closeShop();
+    const b3 = await Battle3D.create(ARENA_MISSION, gfx === 'high' ? 'high' : gfx === 'saver' ? 'low' : 'normal', false, false); b3.thumbs = false;
+    const drop = () => { void cast.then((t) => t?.dispose()); }, breath = () => new Promise<void>((r) => setTimeout(r));
+    if (!alive()) { b3.dispose(); drop(); return; }
+    // 일꾼들이 몸을 짓는 동안 화면은 전장과 그림 묶음을 세운다 (몸을 다 받고 나서 세우면 그만큼 놀며 기다린다). 숨을 돌리다가 나갔으면 stop 이 이미 치웠다
+    this.b3d = b3;
     // 절약 화질: 그림자·번짐은 끈 채, 영웅이 뭉개지지 않을 만큼만 해상도 배율을 올린다 (이 판의 설정만 바꾼다)
     if (gfx === 'saver') { const q = b3 as unknown as { Q: { pr: number } }; q.Q = { ...q.Q, pr: SAVER.pr }; }
     this.ufx = new UltFx(b3, gfx === 'saver'); this.gfx = new GroundFx(b3, gfx === 'saver'); this.brood = new BroodFx(b3, this.a); this.phase = new PhaseFx(b3); this.links = new LinksFx(b3); this.dread = new DreadFx(b3); this.elements = new ElementsFx(b3, gfx === 'saver'); this.outpost = new OutpostFx(b3, gfx === 'saver'); this.hatch = new HatchFx(b3, gfx === 'saver');
@@ -142,8 +143,8 @@ export class ArenaView {
     for (const u of [...this.a.b.units.filter((x) => kindOf(this.a, x) === 'tower'), this.a.cores.player, this.a.cores.enemy]) {
       const model = new Citadel(u.side, kindOf(this.a, u) === 'core' ? 'base' : 'tower', this.a.info.get(u.uid)?.tier === 2);
       this.works.push({ uid: u.uid, model, max: u.stats.maxHp }); b3.stand(model.root, u.pos.x, u.pos.y);
+      await breath(); if (!alive()) { drop(); return; }
     }
-    this.troupe?.enter(b3.world, this.a.heroes.map((h) => bodyOf(this.a, h)).filter((u): u is UnitState => !!u));
     b3.mood(1.16, 1.12, 1.25, 0.6); b3.capGlow(2.2, 0.36); b3.veil(this.fog.tex, MAP_W, MAP_H);
     this.props = new Props(b3); this.scene = new Scenery(b3); b3.stand(this.scene.root, 0, 0); this.scene.root.position.set(0, 0, 0);
     for (const g of BUSHES) { const m = new Grass(g, b3.unit, MAP.id); this.grass.push(m); b3.stand(m.root, g.x, g.y); }
@@ -153,6 +154,11 @@ export class ArenaView {
     this.canvas.parentElement!.insertBefore(b3.canvas, this.canvas);
     this.resize();
     this.follow(1);
+    void b3.ready(b3.world).catch(() => { /* 예열 때 다시 한다 */ }); // 몸을 기다리는 동안 전장의 셰이더부터 준비시킨다
+    const troupe = await cast; if (!alive()) { troupe?.dispose(); return; }
+    if (!troupe) { await Battle3D.loadOld(); if (!alive()) return; } // 예전 모형으로 그릴 때만 받는다
+    this.troupe = troupe; armMotions(this.troupe?.hooks); closeShop();
+    this.troupe?.enter(b3.world, this.a.heroes.map((h) => bodyOf(this.a, h)).filter((u): u is UnitState => !!u));
     // 처음 나오는 병사·망령을 미리 그려 두어 첫 공세 때 멈칫하지 않게 한다
     const warm = structuredClone(this.a.b); warm.loadout = { ...warm.loadout, mainCommanderId: '', deputyId: '' }; // 원작의 사령관 병력은 아레나에 나오지 않으므로 굽지 않는다
     for (const [id, side, ctl] of [

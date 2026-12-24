@@ -26,6 +26,8 @@ export interface Build { foot?: number; knee: number; hip: number; side: number;
 /** 몸 전체를 움직이는 값: 앞으로 숙임 · 제자리 돌기 · 앞으로 나감(m) · 떠오름(m) */
 export interface Sway { pitch: number; yaw: number; fwd: number; up: number }
 export interface Pick { a: number; b: number; f: number; clip: number; sway: Sway | null }
+/** 원작 모형의 치수 (모델 단위): 너비 · 키 · 포탑이 도는 자리와 거기서 잰 포구 */
+export interface Gauge { wide: number; tall: number; pivot?: readonly [number, number, number]; muzzle?: readonly [number, number, number] }
 export interface MotionSet {
   /** 이 병종이 더 갖는 자세 */
   poses(defId: string): Pose[] | undefined;
@@ -41,6 +43,8 @@ export interface MotionSet {
   owns?(defId: string): boolean;
   /** 그 모형의 화면 속 키(m) */
   tallOf?(defId: string): number;
+  /** 그 병종의 원작 모형 치수. 적어 두면 치수만 재려고 원작 모형을 짓지 않는다 */
+  gaugeOf?(defId: string): Gauge | undefined;
   /** 그 모형을 이 자리에 세운다. y: 발밑 높이 */
   place?(u: UnitState, at: { x: number; y: number; z: number; yaw: number; pitch: number; roll: number }, now: number, t: number): void;
   /** 쓰러진 뒤 sec 초 (발밑 높이 floor) */

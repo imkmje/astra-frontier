@@ -64,7 +64,7 @@ import type { UnitDef, UnitState, Vec2 } from '../engine/types';
 import { morphOf, regenCocoonOf } from '../engine/types';
 import { addEmblem } from './emblems';
 import { CRACK_AT, morphPose, regenPose, type MorphPose } from '../engine/morph';
-import { bodyMotion, POSE_FRAME, poseModel } from './bodyMotion';
+import { bodyMotion, POSE_FRAME, poseModel, type Gauge } from './bodyMotion';
 import { EXM_CLIPS, EXM_FRAME, EXM_UNITS, attackVariant, castPick, exmFrames, exmPh, hoverPick } from './exmAnim';
 
 export type ModelKind = 'soldier' | 'tank' | 'apc' | 'walker' | 'artillery' | 'turret' | 'air' | 'drone' | 'mite' | 'crusher' | 'wraith';
@@ -368,6 +368,13 @@ function droneRoot(): THREE.Group {
 }
 
 interface Template { model: BakedModel; base: number /* 바닥에서 띄우는 높이 */ }
+
+/** 치수만 있고 형상은 빈 틀 (아레나의 새 모형이 대신 서는 병종) */
+const EMPTY = new THREE.BufferGeometry();
+function gaugeTemplate(g: Gauge): Template {
+  const part = (at: Gauge['pivot'] = [0, 0, 0]): BakedPart => ({ geo: EMPTY, mats: [HIDDEN], pivot: new THREE.Vector3(...at) });
+  return { model: { hull: part(), turret: g.pivot && part(g.pivot), muzzle: g.muzzle && new THREE.Vector3(...g.muzzle), footprint: g.wide, height: g.tall }, base: 0 };
+}
 
 /** 보행 기갑을 어느 보행 기계 모델로 그릴지 (사령관 도색별로 체격이 다르다) */
 
@@ -1107,8 +1114,10 @@ export class UnitLayer {
   private now = 0;
 
   /** f: 걸음 자세 번호(-1 = 서 있음). 걸음 자세의 크기 기준은 서 있는 자세에 맞춘다(다리 흔들림에 몸집이 출렁이지 않게) */
-  /** own: 새 모형이 대신 그리는 병종이 크기만 재려고 부른다 */
-  private pool(kind: ModelKind, variant: Variant, lv: Livery, f = -1, sig = '', own = false): Pool {
+  /** own: 새 모형이 대신 그리는 병종(id)이 크기만 재려고 부른다. 치수가 적혀 있으면 모형을 짓지 않는다 */
+  private pool(kind: ModelKind, variant: Variant, lv: Livery, f = -1, sig = '', own = false, id = ''): Pool {
+    const g = own && unitLook.frontier ? bodyMotion.set?.gaugeOf?.(id) : undefined;
+    if (g) { let q = this.pools.get(`gauge:${id}`); if (!q) { q = new Pool(gaugeTemplate(g), this.scene, 1, null, false); this.pools.set(`gauge:${id}`, q); } return q; }
     const key = `${kind}:${variant}:${lv.id}:${f}:${sig}`;
     let p = this.pools.get(key);
     if (!p) { p = new Pool(this.tplOf(kind, variant, lv, f, sig), this.scene, f < 0 ? 32 : 8, null, !own); this.pools.set(key, p); }
@@ -1406,7 +1415,7 @@ export class UnitLayer {
       const l = this.look(u, def);
       const { kind, variant, livery, sig } = l;
       const f0 = this.frameOf(kind, u, def, t);
-      const pool = this.animPool(kind, def, l, f0) ?? this.pool(kind, variant, livery, f0, sig, bodyMotion.set?.owns?.(def.id));
+      const pool = this.animPool(kind, def, l, f0) ?? this.pool(kind, variant, livery, f0, sig, bodyMotion.set?.owns?.(def.id), def.id);
       if (kind === 'soldier') {
         for (let i = 0; i < 3; i++) { const fi = this.frameOf(kind, u, def, t, i); const p = this.animPool(kind, def, l, fi) ?? this.pool(kind, variant, livery, fi, sig); counts.set(p, (counts.get(p) ?? 0) + 1); }
       } else counts.set(pool, (counts.get(pool) ?? 0) + 1);
@@ -1723,7 +1732,7 @@ export class UnitLayer {
   /** 포구 위치(m). 모델에 포구가 없으면 유닛 위쪽 */
   muzzleOf(u: UnitState, def: UnitDef, ground: (x: number, z: number) => number, out: THREE.Vector3): THREE.Vector3 {
     const { kind, variant, livery, sig } = this.kindOf(def);
-    const pool = this.pool(kind, variant, livery, -1, sig, bodyMotion.set?.owns?.(def.id));
+    const pool = this.pool(kind, variant, livery, -1, sig, bodyMotion.set?.owns?.(def.id), def.id);
     const tpl = pool.tpl;
     const sc = this.scaleOf(u, def, tpl, kind);
     const X = u.pos.x * 0.1, Z = u.pos.y * 0.1;
