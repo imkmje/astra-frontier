@@ -17,7 +17,7 @@ if (worker === undefined) {
   console.log(`도전 ${R.length}번, 다 깸 ${R.filter((r) => r.stage === 'clear').length}번 (${Math.round(R.filter((r) => r.stage === 'clear').length / R.length * 100)}%)`);
   for (let k = 1; k <= 5; k++) row(`관문 ${k}`, G.filter((g) => g.n === k));
   for (const k of [...new Set(G.map((g) => g.kind))]) row(k, G.filter((g) => g.kind === k));
-  for (const k of [...new Set(G.map((g) => g.kind))]) for (const m of ['horizon', 'sylvan', 'glacia']) row(`${k} ${m}`, G.filter((g) => g.kind === k && g.map === m));
+  for (const k of [...new Set(G.map((g) => g.kind))]) for (const m of ['horizon', 'sylvan', 'glacia', 'stellar']) row(`${k} ${m}`, G.filter((g) => g.kind === k && g.map === m));
   for (const k of [...new Set(G.map((g) => g.cls))]) row(k, G.filter((g) => g.cls === k));
 } else {
   const v = await createServer({ root, logLevel: 'silent', cacheDir: `/tmp/arena-gates-${process.pid}`, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom', optimizeDeps: { noDiscovery: true } });
