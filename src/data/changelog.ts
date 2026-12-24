@@ -21,6 +21,19 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.97.0',
+    date: '2026-12-24',
+    kind: 'minor',
+    title: '저마다의 색으로',
+    changes: [
+      { category: '변경', text: '포격 스킬의 포탄과 떨어질 자리 표시가 그 스킬의 색으로 나옵니다. 산성비는 연두, 우박은 흰색, 재의 비는 연보라입니다. 전에는 모두 파란 원에 주황 포탄이었습니다.' },
+      { category: '변경', text: '화산처럼 어두운 땅에서 장판이 색종이처럼 바닥을 덮던 것을 고쳤습니다. 이제 땅의 무늬가 비쳐 보입니다. 적의 공격 예고는 피하기 쉽도록 붉은색 그대로 둡니다.' },
+      { category: '변경', text: '주변 아군을 돕는 병력이 여럿 모이면 범위 원을 겹쳐 칠하지 않고, 합친 바깥 테두리만 보여 줍니다.' },
+      { category: '변경', text: '기지 포탑처럼 곧게 뻗는 광선이 굵은 흰 막대 대신 가는 빛줄기로 나갑니다.' },
+      { category: '신규', text: '우박이 떨어진 자리에는 그을음 대신 하얀 서리가 남습니다.' },
+    ],
+  },
+  {
     version: '5.96.0',
     date: '2026-12-24',
     kind: 'minor',

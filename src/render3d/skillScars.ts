@@ -79,7 +79,7 @@ export class SkillScars {
   }
 
   /** 계열을 모르는 효과(적의 포격 등)는 기계로 본다 */
-  private look(e: ActiveEffectState): SkillLook { return lookOf(e.sourceSkillId) ?? 'tech'; }
+  private look(e: ActiveEffectState): SkillLook { return lookOf(e.sourceSkillId ?? e.drawId) ?? 'tech'; }
 
   private strike(t: Track): void {
     t.struck = true;

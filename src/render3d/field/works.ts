@@ -24,11 +24,11 @@ function deckMat(color: number, decal: DecalUniforms): THREE.MeshStandardMateria
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear;${NOISE}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vW; uniform sampler2D decalTex; uniform vec4 decalRect; uniform float decalOn; uniform float decalLinear; uniform float decalSoft;${NOISE}`)
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.78 + 0.3 * n2(vW.xz * 1.7) + 0.16 * n2(vW.xz * 7.0);')
       .replace('#include <dithering_fragment>', `#include <dithering_fragment>
         if (decalOn > 0.5) { vec2 duv = (vW.xz - decalRect.xy) / decalRect.zw;
-          if (duv.x > 0.0 && duv.x < 1.0 && duv.y > 0.0 && duv.y < 1.0) { vec4 dc = texture2D(decalTex, vec2(duv.x, 1.0 - duv.y)); gl_FragColor.rgb = mix(gl_FragColor.rgb, decalLinear > 0.5 ? pow(dc.rgb, vec3(2.2)) * 1.6 : dc.rgb, dc.a); } }`);
+          if (duv.x > 0.0 && duv.x < 1.0 && duv.y > 0.0 && duv.y < 1.0) { vec4 dc = texture2D(decalTex, vec2(duv.x, 1.0 - duv.y)); vec3 dcol = decalLinear > 0.5 ? pow(dc.rgb, vec3(2.2)) * 1.6 : dc.rgb; gl_FragColor.rgb = decalSoft > 0.5 ? pow(mix(pow(max(gl_FragColor.rgb, vec3(0.0)), vec3(0.4545)), pow(dcol, vec3(0.4545)), dc.a), vec3(2.2)) : mix(gl_FragColor.rgb, dcol, dc.a); } }`);
   };
   m.customProgramCacheKey = () => 'bridgeDeck';
   return m;

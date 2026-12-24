@@ -8,6 +8,7 @@
  * - 글로우/그라데이션은 스프라이트로 캐시하고 'lighter' 합성으로 겹친다. shadowBlur/filter 미사용.
  * - 색 문자열 파싱 결과와 레일 Path2D 도 캐시. 프레임 중 객체 할당을 최소화한다.
  */
+import { outerArcs, type Ring } from './auraRings';
 import { BEAM_HALF, WIND_SWEEP, beamsOf, shelterOutline, warmSpots, shelterShapes, windDir, windFront } from './fieldWorks';
 import { layerOfDef } from './janu';
 import { masteredMechanic } from '../data/mastery';
@@ -670,7 +671,9 @@ function drawGroundEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): 
       const pulse = 0.6 + 0.4 * Math.sin(F.t * 12);
       // 5.27 궁극기의 지연 폭발은 그 궁극기 색으로, 옅게 (헬리아 태양 아래 파란 원이 깔리던 문제)
       const ultCol = e.ult && e.sourceSkillId ? commanderById.get(e.sourceSkillId.slice(4))?.ultimate?.fx?.color : undefined;
-      const dc = ultCol ?? col, k = ultCol ? 0.45 : 1;
+      // 5.97 우리 편 스킬의 예고 원은 그 스킬 색으로, 채움은 옅게 (모두 새파란 원판이던 것). 적의 예고는 피해야 하므로 붉고 진한 그대로 둔다
+      const own = !ultCol && e.side === 'player' ? skillById.get(e.sourceSkillId ?? e.drawId ?? '')?.fx?.color : undefined;
+      const dc = ultCol ?? own ?? col, k = ultCol || e.side === 'player' ? 0.45 : 1;
       if (e.ult && ULT_3D_FLOOR.has(e.sourceSkillId ?? '')) {
         // 끝 폭발 범위만 가는 선 하나로 알린다 (채움 없음)
         ctx.globalAlpha = 0.16 + 0.2 * t; ctx.strokeStyle = dc; ctx.lineWidth = px(1.2);
@@ -749,9 +752,10 @@ function drawGroundEffect(ctx: CanvasRenderingContext2D, e: ActiveEffectState): 
       break;
     }
     case 'bombardment': {
-      ctx.strokeStyle = col; ctx.globalAlpha = 0.55 + 0.25 * Math.sin(F.t * 8); ctx.lineWidth = px(2);
+      const bc = (e.side === 'player' && !e.ult && e.sourceSkillId ? skillById.get(e.sourceSkillId)?.fx?.color : undefined) ?? col;
+      ctx.strokeStyle = bc; ctx.globalAlpha = 0.55 + 0.25 * Math.sin(F.t * 8); ctx.lineWidth = px(2);
       dashedCircle(ctx, x, y, fx.spread, 16, -F.t * 30);
-      ctx.globalAlpha = 0.06; ctx.fillStyle = col;
+      ctx.globalAlpha = 0.06; ctx.fillStyle = bc;
       ctx.beginPath(); ctx.arc(x, y, fx.spread, 0, TAU); ctx.fill();
       ctx.globalAlpha = 1;
       break;
@@ -1523,6 +1527,7 @@ const RIFT_FLOOR = new Set(['mr_trap', 'mr_exit']);
 /** 유닛 아래 바닥 표시 */
 function drawUnitDecals(ctx: CanvasRenderingContext2D, s: BattleState, sel: ReadonlySet<number>): void {
   const showHolding = s.modifiers.player.some((m) => m.whenHolding);
+  const auras: Ring[] = [];
   for (const u of s.units) {
     if (RIFT_FLOOR.has(u.defId)) {
       // 5.16 미로의 덫·출구: 바닥에 그린 청록 틈 (닫힌 덫은 흐리게, 잠긴 출구는 점선)
@@ -1576,16 +1581,18 @@ function drawUnitDecals(ctx: CanvasRenderingContext2D, s: BattleState, sel: Read
       ctx.globalAlpha = 0.6; ctx.strokeStyle = F.player; ctx.lineWidth = px(1.2); ctx.stroke();
       ctx.restore(); ctx.globalAlpha = 1;
     }
-    // 오라 범위: 아주 옅게
+    // 오라 범위: 모아 두었다가 합친 모양으로 한 번에 그린다 (5.97)
     const aura = unitById.get(u.defId)?.aura;
-    if (aura) {
-      ctx.globalAlpha = 0.07; ctx.fillStyle = F.player;
-      ctx.beginPath(); ctx.arc(u.pos.x, u.pos.y, aura.radius, 0, TAU); ctx.fill();
-      ctx.globalAlpha = 0.25; ctx.strokeStyle = F.player; ctx.lineWidth = px(1);
-      ctx.beginPath(); ctx.arc(u.pos.x, u.pos.y, aura.radius, 0, TAU); ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
+    if (aura && u.hp > 0) auras.push({ x: u.pos.x, y: u.pos.y, r: aura.radius });
   }
+  if (!auras.length) return;
+  ctx.fillStyle = ctx.strokeStyle = F.player;
+  ctx.globalAlpha = 0.05; ctx.beginPath(); // 한 길로 묶어 칠하면 겹쳐도 진해지지 않는다
+  for (const c of auras) { ctx.moveTo(c.x + c.r, c.y); ctx.arc(c.x, c.y, c.r, 0, TAU); }
+  ctx.fill();
+  ctx.globalAlpha = 0.5; ctx.lineWidth = px(1.5); ctx.setLineDash([px(9), px(6)]); ctx.beginPath();
+  for (const c of outerArcs(auras)) { ctx.moveTo(c.x + Math.cos(c.a0) * c.r, c.y + Math.sin(c.a0) * c.r); ctx.arc(c.x, c.y, c.r, c.a0, c.a1); }
+  ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
 }
 
 function drawMarkers(ctx: CanvasRenderingContext2D, overlay: RenderOverlay): void {

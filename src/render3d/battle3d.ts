@@ -254,7 +254,7 @@ export class Battle3D {
     this.decalG = this.decalCv.getContext('2d')!;
     this.decalTex = new THREE.CanvasTexture(this.decalCv);
     this.decalTex.generateMipmaps = false; this.decalTex.minFilter = THREE.LinearFilter;
-    this.decalU = { decalTex: { value: this.decalTex }, decalRect: { value: new THREE.Vector4(0, 0, 1, 1) }, decalOn: { value: 1 }, decalLinear: { value: 1 } };
+    this.decalU = { decalTex: { value: this.decalTex }, decalRect: { value: new THREE.Vector4(0, 0, 1, 1) }, decalOn: { value: 1 }, decalLinear: { value: 1 }, decalSoft: { value: ['grove', 'dusk', 'floe'].includes(mission.map.terrain.biome ?? '') ? 0 : 1 } };
     // 5.81 전투 흔적 (절전 화질은 뺀다)
     if (quality !== 'low') {
       const sc = this.scars = new ScarMap(mission.map.width * S, mission.map.height * S);
@@ -1513,7 +1513,10 @@ export class Battle3D {
         case 'rail': {
           const L = d.linger ?? 0.14, W = d.beamWidth ?? 1;
           const a = p.impacted ? Math.max(0, Math.min(1, p.fade / L)) : Math.max(0, 1 - p.progress * 0.7);
-          seg(fx, fy, fz, x, this.hf.at(x, z) + 1.2, z, c, 3 * a * W, 3 * a * W, 0.35 + 0.25 * a);
+          // 5.97 가는 심지 + 옅은 겉빛. 쏜 쪽은 흐리고 맞는 쪽이 밝다 (전에는 처음부터 끝까지 굵은 흰 막대였다)
+          const ey = this.hf.at(x, z) + 1.2, b = a * Math.min(W, 1.6);
+          seg(fx, fy, fz, x, ey, z, c, 0.18 * b, 0.75 * b, (0.34 + 0.3 * a) * Math.max(1, W * 0.8));
+          seg(fx, fy, fz, x, ey, z, c, 0.7 * b, 2.8 * b, 0.13 + 0.1 * a * W);
           break;
         }
         case 'beam': {

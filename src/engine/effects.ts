@@ -127,6 +127,7 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
         const shell = startEffect(s, { kind: 'damageArea', radius: e.shellRadius, damage: e.damagePerShell, delay: 0.6 },
           fx.side, { x: fx.pos.x + Math.cos(a) * r, y: fx.pos.y + Math.sin(a) * r }, 0, fx.scale, fx.ult ? fx.sourceSkillId : undefined);
         if (fx.ult) { shell.ult = true; shell.owner = fx.owner; }
+        else if (fx.sourceSkillId) shell.drawId = fx.sourceSkillId;
         const by = ionSkillBy(s, fx);
         if (by !== null) shell.fromUid = by;
         fx.ticks++;
