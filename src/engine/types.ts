@@ -2134,7 +2134,7 @@ export interface UnitState {
   /** key 가 있으면 같은 key 버프는 하나만 유지(오라) */
   /** 5.2 보스가 받은 궁극기 비례 피해 합 (상한 계산용) */
   ultPct?: { since: number; sum: number };
-  buffs: Array<{ modifiers: StatModifier[]; until: number; key?: string; /** 걸린 시각 (변이 변태 연출용) */ since?: number; /** 4.45 걸려 있는 동안 평타 탄을 이것으로 바꾼다 (과부하 폭주) */ projectile?: ProjectileDef }>;
+  buffs: Array<{ modifiers: StatModifier[]; until: number; key?: string; /** 걸린 시각 (변이 변태 연출용) */ since?: number; /** 4.45 걸려 있는 동안 평타 탄을 이것으로 바꾼다 (과부하 폭주) */ projectile?: ProjectileDef; /** 5.99 어느 스킬이 걸었나 (그림에만 쓴다) */ from?: Id }>;
   /** (1.3) 보스 단계 (지난 단계 수) */
   phase?: number;
   /** (3.3) 바위를 돌아가는 길: 목표(gx,gy)와 남은 꺾이는 점들 */
@@ -2366,6 +2366,8 @@ export interface BattleState {
   /** 이번 프레임에 날 소리들. 화면 쪽(audio/sfx.ts)이 매 프레임 꺼내 가며 비운다 */
   sounds: SoundEvent[];
   effects: ActiveEffectState[];
+  /** 5.99 방금 끝난 강화·회복·방해 (그림에만 쓴다): 걸리는 즉시 effects 에서 빠져 화면이 읽을 틈이 없었다 */
+  casts?: Array<{ at: number; e: ActiveEffectState }>;
   points: Record<Id, PointState>;
   objectiveIndex: number;
   objectiveCompletedAt: Record<Id, number>;

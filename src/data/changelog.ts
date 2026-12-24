@@ -21,6 +21,18 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.99.0',
+    date: '2026-12-24',
+    kind: 'minor',
+    title: '보이는 효과',
+    changes: [
+      { category: '수정', text: '강화·회복 스킬을 써도 화면에 아무 변화가 없던 문제를 고쳤습니다. 효과는 걸리고 있었지만 그림이 나올 틈이 없었습니다. 이제 스킬 색의 고리가 퍼집니다.' },
+      { category: '신규', text: '강화를 받은 병력의 발밑에 그 스킬 색의 고리와 불티가 끝날 때까지 남습니다. 누가 강화됐고 언제 끝나는지 알 수 있습니다.' },
+      { category: '신규', text: '표식이 찍혀 더 아프게 맞는 적에게도 같은 방식의 표시가 붙습니다. 볼코바의 표적 분석, 엑스마키나의 계시의 눈, 오연의 상복 그림자가 해당합니다.' },
+      { category: '변경', text: '얼리기·끌어당기기·공포·어지럼 같은 방해 스킬도 걸린 자리에 고리가 퍼집니다.' },
+    ],
+  },
+  {
     version: '5.98.0',
     date: '2026-12-24',
     kind: 'minor',
