@@ -235,6 +235,7 @@
 .ar-btn.ar-btn { min-height: 50px; padding: 0 22px; border-radius: 6px; background: var(--panel-hi); font-size: 16px; font-weight: 600; }
 .ar-btn.ar-btn.main { background: var(--accent); color: var(--accent-ink); }
 .ar-row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
+.ar-cover.plain .ar-row { justify-content: flex-start; margin-top: 18px; }
 .ar-modal .ar-result { width: min(860px, calc(100vw - 48px)); }
 .ar-result h2 { font-size: 32px; margin: 0; } .ar-result .win { color: var(--accent); } .ar-result .lose { color: var(--threat); }
 .ar-result p { margin: 0; color: var(--ink-dim); font-size: 16px; }
