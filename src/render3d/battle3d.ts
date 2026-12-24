@@ -159,8 +159,8 @@ export class Battle3D {
   private segCol = new Float32Array(MAX_SEG * 12);
   private segGeo = new THREE.BufferGeometry();
   // 상태 변화 추적
-  private alive = new Map<number, { x: number; y: number; r: number; bio: boolean; air: boolean }>();
-  private aliveNext = new Map<number, { x: number; y: number; r: number; bio: boolean; air: boolean }>();
+  private alive = new Map<number, { x: number; y: number; r: number; bio: boolean; air: boolean; /** 보병: 쓰러져도 불타는 잔해가 남지 않는다 */ foot?: boolean }>();
+  private aliveNext = new Map<number, { x: number; y: number; r: number; bio: boolean; air: boolean; /** 보병: 쓰러져도 불타는 잔해가 남지 않는다 */ foot?: boolean }>();
   private muzzlePrev = new Map<number, number>();
   private shots = new Map<number, { x: number; y: number; splash: number; style: string; color: string }>();
   private shotsNext = new Map<number, { x: number; y: number; splash: number; style: string; color: string }>();
@@ -1324,6 +1324,11 @@ export class Battle3D {
       this.chunkSt.push({ x: p.x, y: p.y + 1, z: p.z, vx: Math.cos(a) * sp, vy: 7 + Math.random() * 9 * size, vz: Math.sin(a) * sp, rx: Math.random() * 6, ry: Math.random() * 6, s: (0.25 + Math.random() * 0.45) * Math.min(1.6, size), life: 2.2 + Math.random() * 1.2 });
     }
     if (size > 1.1) this.kick = Math.min(1, this.kick + (size - 0.9) * 0.45);
+    // 5.100 한곳에서 여럿이 쓰러지면 불길·연기가 겹쳐 싸움이 가려진다: 가까운 불은 둘까지, 오래된 것부터 서둘러 꺼진다
+    if (this.L.towers && (wreck || size > 0.7)) { // 아레나(towers 없음)는 그대로
+      let near = 0;
+      for (let i = this.wrecks.length - 1; i >= 0; i--) { const w = this.wrecks[i]; if ((w.p.x - p.x) ** 2 + (w.p.z - p.z) ** 2 < 100 && ++near >= 2) w.left = Math.min(w.left, 0.7); }
+    }
     if (wreck) { this.wrecks.push({ p: p.clone().setY(this.hf.at(p.x, p.z) + 0.4), left: 3 + size * 2, k: Math.min(1.4, 0.5 + size * 0.5) }); if (this.wrecks.length > 14) this.wrecks.shift(); }
     // 5.78 큰 포탄이 떨어진 자리에는 연기가 잠시 피어오른다
     else if (size > 0.7) { this.wrecks.push({ p: p.clone(), left: 1.5 + size * 1.5, k: Math.min(1, size * 0.8), cold: true }); if (this.wrecks.length > 14) this.wrecks.shift(); }
@@ -1367,7 +1372,7 @@ export class Battle3D {
       if (u.hp <= 0) continue;
       const def = unitById.get(u.defId);
       const air = !!def?.tags.includes('air');
-      next.set(u.uid, { x: u.pos.x, y: u.pos.y, r: u.radius, bio: !!def && (def.tags.includes('bio') || (u.side === 'enemy' && !def.tags.some((t) => t === 'mech' || t === 'vehicle' || t === 'drone' || t === 'infantry' || t === 'structure'))), air });
+      next.set(u.uid, { x: u.pos.x, y: u.pos.y, r: u.radius, bio: !!def && (def.tags.includes('bio') || (u.side === 'enemy' && !def.tags.some((t) => t === 'mech' || t === 'vehicle' || t === 'drone' || t === 'infantry' || t === 'structure'))), air, foot: this.L.towers && !!def?.tags.includes('infantry') });
       // 포구 섬광이 새로 켜졌을 때 한 번
       const prev = this.muzzlePrev.get(u.uid) ?? 0;
       if (u.muzzleFlash > prev + 0.01 && def) {
@@ -1391,7 +1396,7 @@ export class Battle3D {
           this.fx.smoke.add({ x: X, y: this.tmpA.y + 0.5, z: Z, vx: Math.cos(a) * 5 * size, vy: 2 + Math.random() * 4, vz: Math.sin(a) * 5 * size, drag: 3, life: 1 + Math.random(), s0: 1.2 * size, s1: 3.5 * size, r: 0.32, g: 0.2, b: 0.26, a: 0.8 });
         }
       } else {
-        this.boom(this.tmpA, size, !d.air);
+        this.boom(this.tmpA, size, !d.air && !d.foot);
       }
     }
     // 바꿔 끼우기 (할당 없이)

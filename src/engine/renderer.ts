@@ -634,6 +634,13 @@ function drawPoint(ctx: CanvasRenderingContext2D, p: MapPointDef, st: PointState
 /* ───────────────────────── 파티클 ───────────────────────── */
 
 
+/** 이보다 큰 고리(px)는 구역 표시로 보고 바닥층에 그린다 */
+export const RING_FLOOR = 110;
+/** 아레나 전장은 고리 없이 맞춰 둔 화면이라 그대로 둔다 */
+const NO_RING = new Set(['grove', 'dusk', 'floe']);
+let ringsOn = true;
+export const ringsShown = (): boolean => ringsOn;
+
 function drawParticleAdditive(ctx: CanvasRenderingContext2D, q: ParticleState, a: number): void {
   const x = q.pos.x, y = q.pos.y;
   switch (q.kind) {
@@ -648,6 +655,14 @@ function drawParticleAdditive(ctx: CanvasRenderingContext2D, q: ParticleState, a
     }
     case 'flash': {
       drawGlow(ctx, x, y, q.size * (0.7 + (1 - a) * 0.5), q.color, a * 0.9);
+      break;
+    }
+    // 5.100 되살림 (3.44 에서 실수로 지워졌다). 작은 것은 render3d/ultfx/ringVfx.ts 가 그린다
+    case 'ring': {
+      if (!ringsOn || q.size <= RING_FLOOR) break;
+      const p = 1 - a;
+      ctx.globalAlpha = a * 0.5 * Math.min(1, p * 8); ctx.strokeStyle = q.color; ctx.lineWidth = px(3) * (0.4 + a);
+      ctx.beginPath(); ctx.arc(x, y, Math.max(0.5, q.size * 0.5 * (0.3 + 0.7 * (1 - (1 - p) ** 3))), 0, TAU); ctx.stroke();
       break;
     }
     default: break;
@@ -1765,6 +1780,7 @@ export function renderGroundLayer(
   rect: { x: number; y: number; w: number; h: number }, cw: number, ch: number, zoom: number,
   overlay: RenderOverlay, theme: RenderTheme, realTime: number,
 ): void {
+  ringsOn = !NO_RING.has(mission.map.terrain.biome ?? '');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.setLineDash([]);
   ctx.clearRect(0, 0, cw, ch);
