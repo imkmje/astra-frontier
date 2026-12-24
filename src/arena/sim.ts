@@ -137,6 +137,13 @@ const turn = (from: number, to: number, max: number): number => { let d = to - f
 
 /** 겹친 몸을 밀어내고 건물을 비켜 간다 */
 function separate(a: ArenaState): void {
+  const nav = navOf(ARENA_MISSION);
+  // 밀려서 바위 속이나 싸움터 밖으로 들어가지는 않는다. 이미 바위에 걸린 몸은 빠져나오게 그대로 민다
+  const shut = (x: number, y: number) => x < 30 || y < 40 || x > MAP_W - 30 || y > MAP_H - 40 || !!(nav && blockedAt(nav, { x, y }));
+  const shove = (u: UnitState, dx: number, dy: number) => {
+    const { x, y } = u.pos;
+    if (!shut(x + dx, y + dy) || shut(x, y)) { u.pos.x = x + dx; u.pos.y = y + dy; } else if (!shut(x + dx, y)) u.pos.x = x + dx; else if (!shut(x, y + dy)) u.pos.y = y + dy;
+  };
   const us = inTurn(a, a.b.units).filter((u) => { const k = kindOf(a, u); return u.hp > 0 && !inSky(a, u) && !solid(k) && k !== 'plant' && k !== 'decor' && k !== 'husk'; }); // 식물·기관차·허물은 밀리지도 막지도 않는다
   for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
     const p = us[i], q = us[j], r = (p.radius + q.radius) * 0.85, dd = d2(p.pos, q.pos);
@@ -144,9 +151,8 @@ function separate(a: ArenaState): void {
     const l = Math.sqrt(dd) || 0.01, k = (r - l) * 0.25, x = dd < 1e-4 ? 0 : (q.pos.x - p.pos.x) / l, y = dd < 1e-4 ? 1 : (q.pos.y - p.pos.y) / l;
     // 영웅은 병사에게 덜 밀린다
     const hp = kindOf(a, p) === 'hero', hq = kindOf(a, q) === 'hero', wp = hp && !hq ? 0.3 : 1, wq = hq && !hp ? 0.3 : 1;
-    p.pos.x -= x * k * wp; p.pos.y -= y * k * wp; q.pos.x += x * k * wq; q.pos.y += y * k * wq;
+    shove(p, -x * k * wp, -y * k * wp); shove(q, x * k * wq, y * k * wq);
   }
-  const nav = navOf(ARENA_MISSION);
   const blocks = [...a.b.units.filter((u) => u.hp > 0 && kindOf(a, u) === 'tower'), a.cores.player, a.cores.enemy].filter((c) => c.hp > 0).map((c) => ({ pos: c.pos, radius: c.radius })).concat(POSTS.map((pos) => ({ pos, radius: 5 })));
   for (const u of us) for (const t of blocks) {
     const r = t.radius + u.radius + 4, l = dist(u.pos, t.pos);
@@ -154,7 +160,7 @@ function separate(a: ArenaState): void {
     // 바로 앞에서 막히면 옆으로 비켜 돌게 조금 비틀어 민다
     const side = u.pos.y >= t.pos.y ? 1 : -1, ang = Math.atan2(u.pos.y - t.pos.y, u.pos.x - t.pos.x);
     const p = { x: t.pos.x + Math.cos(ang) * r, y: t.pos.y + Math.sin(ang) * r + side * 1.4 };
-    if (!(nav && blockedAt(nav, p))) { u.pos.x = p.x; u.pos.y = p.y; }
+    if (!shut(p.x, p.y)) { u.pos.x = p.x; u.pos.y = p.y; }
   }
 }
 

@@ -39,7 +39,7 @@ export function usePcPlay(view: ArenaView | null, o: PcActs): void {
   const { shop, shopOpen, pause, menu, home } = o;
   useEffect(() => {
     if (!view) return;
-    const down = new Set<string>(); let held = '', right = false, heldAt = 0, swept = 0;
+    const down = new Set<string>(); let held = '', right = false, heldAt = 0, swept = 0, hit = false;
     const TAP = 220; // 이보다 짧게 누르고 마우스를 안 움직였으면 '톡'
     const walk = () => { view.stick = walkOf(down); };
     const drop = () => { held = ''; view.aim = null; };
@@ -55,13 +55,13 @@ export function usePcPlay(view: ArenaView | null, o: PcActs): void {
       if (e.code === 'KeyB') { home(); return; }
       const sign = SIGNAL_KEYS.find((k) => e.code === `Key${SIGNALS[k].key}`); if (sign) { signal(view.a, sign); return; }
       if (shopOpen) return;
-      if (e.code === 'Space') { view.prey = null; view.pressAttack(true); return; }
+      if (e.code === 'Space') { view.prey = null; hit = true; view.pressAttack(true); return; }
       const n = SLOT[e.code]; if (n === undefined) return;
       if (!view.mouse || !mouseAim()) { view.quickCast(n); return; } // 마우스로 겨누기를 꺼 두었거나 마우스를 안 쓰면 알아서 노린다
       if (view.aimAt(n)) { held = e.code; heldAt = performance.now(); swept = 0; }
     };
     const off = (e: KeyboardEvent) => {
-      if (e.code === 'Space') { view.pressAttack(false); return; }
+      if (e.code === 'Space') { hit = false; view.pressAttack(false); return; }
       // 짧게 톡 누르면 알아서(영웅부터) 노리고, 누른 채 마우스로 겨누면 그 자리로 쏜다
       if (held && e.code === held) { const tap = performance.now() - heldAt < TAP && swept < 12; held = ''; if (tap) { view.aim = null; view.quickCast(SLOT[e.code]); } else view.release(); return; }
       if (down.delete(e.code)) walk();
@@ -71,18 +71,20 @@ export function usePcPlay(view: ArenaView | null, o: PcActs): void {
       if (!field(e) || menu || shopOpen) return;
       view.mouse = { x: e.clientX, y: e.clientY };
       if (e.button === 2) { if (held) { drop(); return; } right = true; view.order(); }
-      else if (e.button === 0 && !held) { view.strikeAt(); view.pressAttack(true); }
+      else if (e.button === 0 && !held) { view.strikeAt(); hit = true; view.pressAttack(true); }
     };
     const move = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; if (held) swept += Math.abs(e.movementX) + Math.abs(e.movementY); view.mouse = { x: e.clientX, y: e.clientY }; if (right && !(e.buttons & 2)) right = false; if (right) view.order(true);
       if ((e.buttons & 1) && !view.a.winner && view.a.heroes[0].uid === null && field(e)) view.pull(e.movementX, e.movementY); };
-    const up = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; if (e.button === 2) right = false; if (e.button === 0) view.pressAttack(false); };
+    const up = (e: PointerEvent) => { if (e.pointerType !== 'mouse') return; if (e.button === 2) right = false; if (e.button === 0) { hit = false; view.pressAttack(false); } };
     // 손으로 만지면 마우스 자리는 잊는다
     const touch = (e: PointerEvent) => { if (e.pointerType !== 'mouse') { view.mouse = null; view.walkTo = null; view.prey = null; } };
-    const blur = () => { down.clear(); right = false; if (held) drop(); view.stick = { x: 0, y: 0 }; view.pressAttack(false); };
+    const blur = () => { down.clear(); right = false; hit = false; if (held) drop(); view.stick = { x: 0, y: 0 }; view.pressAttack(false); };
+    // 상점이나 멈춤 창을 여닫을 때는 글쇠와 마우스로 하던 것만 놓는다. 손가락으로 걷거나 치던 것은 손을 뗄 때까지 이어진다
+    const letGo = () => { if (down.size) { down.clear(); view.stick = { x: 0, y: 0 }; } right = false; if (held) drop(); if (hit) { hit = false; view.pressAttack(false); } };
     window.addEventListener('keydown', on); window.addEventListener('keyup', off); window.addEventListener('blur', blur);
     window.addEventListener('pointerdown', press); window.addEventListener('pointerdown', touch); window.addEventListener('pointermove', move); window.addEventListener('pointerup', up);
     return () => {
-      blur();
+      letGo();
       window.removeEventListener('keydown', on); window.removeEventListener('keyup', off); window.removeEventListener('blur', blur);
       window.removeEventListener('pointerdown', press); window.removeEventListener('pointerdown', touch); window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up);
     };

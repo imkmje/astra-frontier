@@ -234,8 +234,10 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
       emit(b, 'ring', u.pos, '#ff9a3c', { life: 0.7, size: 130 }); emit(b, 'smoke', u.pos, '#6b5a44', { count: 6, speed: 60, life: 1, size: 14 });
       break;
     case 'rampage':
-      a.runs.push({ kind: 'rampage', hero: h.id, uid: u.uid, until: now + 7, next: now + 0.2, dmg: D, size: sk.size, radius: u.radius });
-      u.radius *= 1.45; boost(a, h, 'rampage', 7, { taken: 0.3, speed: 0.2 });
+      // 폭주 중에 또 쓰면(연습 판) 하던 것을 이어받는다. 겹쳐 키우면 몸이 끝없이 커져 싸움터 밖으로 밀려난다
+      const old = a.runs.find((r): r is Extract<Run, { kind: 'rampage' }> => r.kind === 'rampage' && r.uid === u.uid), body = old?.radius ?? u.radius; if (old) a.runs = a.runs.filter((r) => r !== old);
+      a.runs.push({ kind: 'rampage', hero: h.id, uid: u.uid, until: now + 7, next: now + 0.2, dmg: D, size: sk.size, radius: body });
+      u.radius = body * 1.45; boost(a, h, 'rampage', 7, { taken: 0.3, speed: 0.2 });
       emit(b, 'ring', u.pos, '#ff9a3c', { life: 0.8, size: 160 }); emit(b, 'debris', u.pos, '#6b5a44', { count: 14, speed: 180, life: 0.9, size: 4 });
       break;
     /* 스카디 */

@@ -1,4 +1,4 @@
-/** 첫판 안내 카드: 왼쪽에 할 일 하나, 그 단추는 화면에서 숨 쉬듯 빛난다 (arena.css .g-*) */
+/** 첫판 안내 카드: 오른쪽 위에 할 일 하나, 그 단추는 화면에서 숨 쉬듯 빛난다 (arena.css .g-*) */
 import { useEffect, useRef } from 'react';
 import { sfx } from '../audio/sfx';
 import { CORE, setGuide, type Guide } from './guide';
