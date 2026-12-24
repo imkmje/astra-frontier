@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { swapWell, think } from '../src/arena/ai';
-import type { HeroKey } from '../src/arena/heroes';
+import { HEROES, HERO_KEYS, frontline, type HeroKey } from '../src/arena/heroes';
 import { cocoonOf } from '../src/arena/links';
 import { CAMPS, MAP_H, MAP_IDS, MAP_W, dirOf, type MapId } from '../src/arena/map';
 import { TROOP_SHOT, addUnit, bodyOf, flood, give, kindOf, strike, towersOf, type ArenaState } from '../src/arena/rules';
@@ -77,5 +77,12 @@ describe('컴퓨터의 야누와 실라', () => {
   it('실라는 실에 번개가 흐르는 동안 적에게 다가서고, 식으면 거리를 둔다', () => {
     const { a, h, u, v } = face('silla', 85); h.cds = [99, 99, 99, 99]; v.hp = v.stats.maxHp * 0.4; expect(kindOf(a, v)).toBe('hero'); think(a, h); expect(h.move.x).toBeLessThan(0);
     v.pos = { x: u.pos.x + 150, y: 500 }; h.wire = { knot: { x: u.pos.x, y: u.pos.y, at: a.b.time, until: a.b.time + 5, dmg: 1 }, sync: null, next: 1e9, at: 0 }; h.brain.think = 0; think(a, h); expect(h.move.x).toBeGreaterThan(0.9);
+  });
+});
+describe('앞줄에 서는 영웅', () => {
+  it('체력 수치가 아니라 이름으로 정한다: 지원가는 앞줄이 아니다', () => {
+    const line = HERO_KEYS.filter((k) => !HEROES[k].melee && frontline(k)).sort();
+    expect(line).toEqual(['bran', 'evan', 'janu', 'maren', 'oyeon']);
+    expect(HERO_KEYS.filter((k) => HEROES[k].cls === 'support' && !HEROES[k].melee).some(frontline)).toBe(false);
   });
 });

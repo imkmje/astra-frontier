@@ -625,3 +625,6 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   },
 };
 export const HERO_KEYS = Object.keys(HEROES) as HeroKey[];
+/** 앞에 서서 버티는 영웅인가. 컴퓨터의 싸움 방식이 갈리므로 체력 수치로 재지 않는다 (수치를 조금 다듬다가 움직임까지 바뀐다) */
+const HOLDS: ReadonlySet<HeroKey> = new Set<HeroKey>(['bran', 'janu', 'oyeon', 'evan', 'maren']);
+export const frontline = (k: HeroKey): boolean => HEROES[k].melee || HOLDS.has(k);

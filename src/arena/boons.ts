@@ -5,7 +5,7 @@
 import type { Side, UnitState } from '../engine/types';
 import { emit, sound } from '../engine/fx';
 import { cue } from './audio';
-import { HEROES, type HeroKey } from './heroes';
+import { HEROES, frontline, type HeroKey } from './heroes';
 import { BUILD } from './items';
 import { cocoonOf } from './links';
 import type { GateKind } from './gate';
@@ -31,7 +31,7 @@ const arts = (k: HeroKey): number => HEROES[k].skills.slice(0, 3).filter((s) => 
 /** 대기 시간이 줄면 이로운 보통 스킬의 수 */
 const longs = (k: HeroKey): number => HEROES[k].skills.slice(0, 3).filter((s) => s.cd >= 4).length;
 /** 앞에 서서 맞는 영웅 */
-const front = (k: HeroKey): boolean => HEROES[k].melee || HEROES[k].hp >= 1150;
+const front = frontline;
 
 export interface Boon { name: string; desc: string; icon: string; /** 이 영웅에게 쓸모가 있나 */ fit: (k: HeroKey, left: GateKind[]) => boolean }
 export const BOONS: Record<BoonId, Boon> = {

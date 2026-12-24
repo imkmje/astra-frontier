@@ -15,6 +15,7 @@ import { HUSK, hostsAt, husksOf } from './brood';
 import { bellOf, feared, lensed, partingOf, skillNow } from './dread';
 import { burnOf, heavier } from './elements';
 import { coverOf, firm, gateOpen, riftGap, riftWide, sentriesOf } from './outpost';
+import { frontline } from './heroes';
 import { KNOT, cocoonOf, hugged, shocked, wayHome } from './links';
 import { dauntless, gateLead, gateMid, gateRest, gateRoad, prized, together } from './gate';
 import type { UnitState, Vec2 } from '../engine/types';
@@ -373,7 +374,7 @@ Object.assign(LATE, { shipsalvo: 0.4, shockshell: 0.35, twilightguns: 0.3, echob
 /** 적을 맞히는 스킬이 아니라서 병사·괴수에게는 쓰지 않는 것 */
 const idleUse = (s: { use?: string }): boolean => s.use === 'dash' || s.use === 'hide' || s.use === 'aid' || s.use === 'path' || s.use === 'shade';
 /** 앞줄에 서는 영웅: 근접이거나, 멀리 쏘아도 몸이 아주 단단한 영웅(브란) */
-const vanguard = (h: HeroSt): boolean => h.def.melee || h.def.hp >= 1200 || h.def.key === 'janu' && !h.shade;
+const vanguard = (h: HeroSt): boolean => frontline(h.def.key);
 /** 실라: 실에 번개가 흐르고 있나 */
 const weaving = (a: ArenaState, h: HeroSt): boolean => !!h.wire && a.b.time < Math.max(h.wire.knot?.until ?? 0, h.wire.sync?.until ?? 0);
 /**
