@@ -21,6 +21,17 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.94.0',
+    date: '2026-12-24',
+    kind: 'minor',
+    title: '폭발과 눈사태',
+    changes: [
+      { category: '변경', text: '폭발 불덩이: 하얀 공처럼 뭉개지던 폭발 순간이 울퉁불퉁한 불덩이로 보입니다. 아래쪽이 반듯하게 잘리던 것도 없앴습니다.' },
+      { category: '변경', text: '그리다 「대눈사태」: 흐릿한 동그라미 대신 볕과 그늘이 있는 눈덩이가 겹겹이 밀려옵니다. 화산에서 누렇게 뜨던 색도 바로잡았습니다.' },
+      { category: '수정', text: '크쉬르 궁극기: 밀림에서 갈색으로 칙칙해 보이던 핏자국이 붉게 보입니다.' },
+    ],
+  },
+  {
     version: '5.93.0',
     date: '2026-12-23',
     kind: 'minor',

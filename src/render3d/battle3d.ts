@@ -1297,7 +1297,9 @@ export class Battle3D {
     this.fx.explosion(p, size);
     this.scars?.add(stampOf(p.x, p.z, wreck ? size * 0.8 : size, p.y - this.hf.at(p.x, p.z)));
     if (!this.L.heavyFx) return;
-    for (let i = 0; i < 6; i++) this.fx.glow.add({ x: p.x + (Math.random() - 0.5) * size, y: p.y + 1 + Math.random() * size, z: p.z + (Math.random() - 0.5) * size, vy: 2, drag: 2, life: 0.22 + Math.random() * 0.12, s0: 5 * size, s1: 8 * size, r: 1, g: 0.85, b: 0.55, a: 1.4 });
+    // 5.94 둥근 빛 여섯 장을 겹치면 어두운 땅에서 하얀 공으로 뭉쳤다: 빛은 한 장만 옅게, 나머지는 울퉁불퉁한 불덩이 조각으로
+    this.fx.glow.add({ x: p.x, y: p.y + 1 + 0.5 * size, z: p.z, life: 0.2, s0: 6 * size, s1: 9 * size, r: 1, g: 0.62, b: 0.3, a: 0.7 });
+    for (let i = 0; i < 4; i++) this.fx.glow.add({ cell: Math.floor(Math.random() * 4), heat: 1, x: p.x + (Math.random() - 0.5) * 2.2 * size, y: p.y + 0.8 + Math.random() * 1.4 * size, z: p.z + (Math.random() - 0.5) * 2.2 * size, vy: 3, drag: 2, life: 0.26 + Math.random() * 0.16, s0: 2.6 * size, s1: 5.2 * size, r: 1, g: 0.55, b: 0.2, a: 0.9 });
     this.waves.reduce((a, b) => (b.done > a.done ? b : a)).start(p.x, p.z, size);
     // 파편: 크기에 비례해 4~12 조각
     for (let i = 0, n = Math.round(4 + size * 4); i < n && this.chunks; i++) {

@@ -19,7 +19,7 @@ import { CastWatch, puffTex } from './fKit';
 
 const RED = new THREE.Color(0xe0303c);
 const RED_HOT = new THREE.Color(0xff7a6a);
-const MIST = new THREE.Color(0x6a0c14);
+const MIST = new THREE.Color(0xa81420);
 const DARK = new THREE.Color(0x3a0508);
 const P_RED = new THREE.Color(1.6, 0.12, 0.14);
 const CAST_MAX = 3;
@@ -78,7 +78,7 @@ export function makeKshirUlt(): UltVfx {
   const dot = softDot();
 
   const stains: GroundDecal[] = [];
-  for (let i = 0; i < CAST_MAX; i++) stains.push(new GroundDecal(stainTex, RED.clone().multiplyScalar(0.9), true, 24, 5));
+  for (let i = 0; i < CAST_MAX; i++) stains.push(new GroundDecal(stainTex, new THREE.Color(0xc8101c), false, 24, 5));
   const mist = new Sprites(CAST_MAX * PUFFS, puff, false, false, 6);
   const marks = new Sprites(MARK_MAX + SPLAT_MAX, markTex, true, true, 5, true);
   const drops = new Sprites(MARK_MAX * 2, dropTex, false, false, 8);
@@ -138,7 +138,7 @@ export function makeKshirUlt(): UltVfx {
           const r = c.R * (0.2 + 0.8 * Math.sqrt(hash(i, 22))) * spread;
           const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
           const sz = (c.R * 0.45 + hash(i, 23) * c.R * 0.3) * (0.4 + 0.6 * spread) * (1 - out * 0.85);
-          mist.add(x, ctx.ground(x, z) + 0.8 + hash(i, 24) * 1.5 + out * 2, z, sz, i % 3 ? MIST : DARK, 1, hash(i, 25) * 6.28 + age * 0.2, 0.55);
+          mist.add(x, ctx.ground(x, z) + 0.8 + hash(i, 24) * 1.5 + out * 2, z, sz, i % 5 ? MIST : DARK, 1, hash(i, 25) * 6.28 + age * 0.2, 0.55);
         }
       }
       // 표식
