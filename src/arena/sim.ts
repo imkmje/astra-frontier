@@ -137,7 +137,7 @@ const turn = (from: number, to: number, max: number): number => { let d = to - f
 
 /** 겹친 몸을 밀어내고 건물을 비켜 간다 */
 function separate(a: ArenaState): void {
-  const us = a.b.units.filter((u) => { const k = kindOf(a, u); return u.hp > 0 && !inSky(a, u) && !solid(k) && k !== 'plant' && k !== 'decor' && k !== 'husk'; }); // 식물·기관차·허물은 밀리지도 막지도 않는다
+  const us = inTurn(a, a.b.units).filter((u) => { const k = kindOf(a, u); return u.hp > 0 && !inSky(a, u) && !solid(k) && k !== 'plant' && k !== 'decor' && k !== 'husk'; }); // 식물·기관차·허물은 밀리지도 막지도 않는다
   for (let i = 0; i < us.length; i++) for (let j = i + 1; j < us.length; j++) {
     const p = us[i], q = us[j], r = (p.radius + q.radius) * 0.85, dd = d2(p.pos, q.pos);
     if (dd >= r * r) continue;
@@ -310,6 +310,13 @@ function towerStep(a: ArenaState, u: UnitState): void {
 
 /* ───────────── 한 걸음 ───────────── */
 
+/**
+ * 한 걸음 안에서 누가 먼저 움직이나. 늘 같은 차례로 돌리면 앞에 적힌 우리 편이 같은 때의 맞대결에서 조금씩 이긴다
+ * (먼저 친 쪽이 쓰러뜨리면 상대의 주먹은 헛나간다). 그래서 걸음의 절반은 차례를 거꾸로 한다.
+ */
+export const backward = (a: ArenaState): boolean => Math.imul(Math.round(a.b.time / STEP), 0x9e3779b1) < 0;
+const inTurn = <T>(a: ArenaState, l: readonly T[]): T[] => (backward(a) ? [...l].reverse() : [...l]);
+
 export function stepArena(a: ArenaState, dt = STEP): void {
   const b = a.b;
   b.time += dt;
@@ -320,7 +327,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
     camps(a);
     if (b.time >= a.nextWave && (!a.drill || a.drill.waves)) { spawnWave(a); a.nextWave += WAVE_EVERY; }
     drillStep(a);
-    for (const h of a.heroes) {
+    for (const h of inTurn(a, a.heroes)) {
       for (let i = 0; i < 4; i++) h.cds[i] = Math.max(0, h.cds[i] - dt);
       const u = bodyOf(a, h);
       give(a, h, 0, 1.6 * dt * (h.side === 'enemy' ? LEVELS[a.level].income : 1));
@@ -334,7 +341,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
       tend(a, h);
     }
   }
-  for (const u of [...b.units]) {
+  for (const u of inTurn(a, b.units)) {
     if (u.hp <= 0) continue;
     const i = a.info.get(u.uid);
     if (!i) continue;
@@ -350,7 +357,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
     else if (i.kind === 'decor' || i.kind === 'husk') continue;
     else troopStep(a, u, i, dt);
   }
-  for (const side of SIDES) { const c = a.cores[side]; c.cooldown = Math.max(0, c.cooldown - dt); if (c.hp > 0) towerStep(a, c); if (c.hp > 0 && c.hp < c.stats.maxHp && b.time - (c.hurtAt ?? -99) >= CORE_MEND.wait) c.hp = Math.min(c.stats.maxHp, c.hp + c.stats.maxHp * CORE_MEND.rate * dt); const p = b.points[side === 'player' ? 'coreBlue' : 'coreRed']; p.hitFlash = Math.max(0, p.hitFlash - dt); }
+  for (const side of inTurn(a, SIDES)) { const c = a.cores[side]; c.cooldown = Math.max(0, c.cooldown - dt); if (c.hp > 0) towerStep(a, c); if (c.hp > 0 && c.hp < c.stats.maxHp && b.time - (c.hurtAt ?? -99) >= CORE_MEND.wait) c.hp = Math.min(c.stats.maxHp, c.hp + c.stats.maxHp * CORE_MEND.rate * dt); const p = b.points[side === 'player' ? 'coreBlue' : 'coreRed']; p.hitFlash = Math.max(0, p.hitFlash - dt); }
   separate(a);
   flood(a); updateSwings(a); updateShots(a, dt); updateFx(a, dt);
   if (b.ultRuns?.length) b.ultRuns = b.ultRuns.filter((r) => !('until' in r) || b.time < r.until + (r.kind === 'avalancheWall' ? 0.9 : 0)); // 눈 벽은 흩어지는 동안 더 보인다

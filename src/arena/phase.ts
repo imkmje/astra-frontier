@@ -14,8 +14,8 @@ import {
   type ArenaState, type HeroSt,
 } from './rules';
 
-/** 야누: 빛의 층(공격력·방어력)과 그늘의 층(사거리). heal 은 층을 바꿀 때 되찾는, 잃은 체력의 몫 */
-export const LAYER = { atk: 0.12, armor: 16, range: 215, heal: 0.1, slow: 0.35, slowFor: 1.2, spear: 1.25 };
+/** 야누: 빛의 층(공격력·방어력)과 그늘의 층(사거리). heal 은 층을 바꿀 때 되찾는, 잃은 체력의 몫, burst 는 파열이 닿는 거리 */
+export const LAYER = { atk: 0.12, armor: 16, range: 215, burst: 120, heal: 0.1, slow: 0.35, slowFor: 1.2, spear: 1.25 };
 /** 두 세계의 행군: 남는 시간 · 공격력 · 다른 몸이 한 번 더 때리는 몫과 늦는 때 */
 export const MARCH = { sec: 8, atk: 0.15, twin: 0.5, late: 0.18 };
 export const REFUGE = { sec: 1.2, heal: 0.12 };
