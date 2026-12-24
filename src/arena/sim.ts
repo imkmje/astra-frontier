@@ -20,6 +20,8 @@ import { drillStep, isDummy, newDrill } from './practice';
 import { plantStep, railMul } from './ground';
 import { lureFor } from './brood';
 import { tapeStep } from './tape';
+import { boonBlasts, boonTroops } from './boons';
+import { GIANT, gateStep, openGate, stands, waveGap, waveMul, type GateStart } from './gate';
 import {
   BEASTS, FALLEN_KEEP, LEVELS, flood, addUnit, atFountain, look, seen, tend, autoBuy, bodyOf, d2, dist, give, guarded, heroOf, inReach, inSky, kindOf, living, newHero, other, say, spawnHero, strike, stunned, unitOf, updateFx, updateShots, updateSwings,
   type ArenaState, type Level, type Kind, type UnitInfo,
@@ -51,16 +53,16 @@ export const CORE = { hp: 6200, atk: 140, cd: 1.15, range: 330 };
 /** 불덩이가 터지는 넓이 */
 export const CORE_SPLASH = 80;
 
-export interface ArenaSetup { hero: HeroKey; seed?: number; /** 시험용: 내 영웅도 컴퓨터가 움직인다 */ auto?: boolean; level?: Level; /** 모의전용: 양쪽 구성을 따로 정한다 */ teams?: Record<Side, HeroKey[]>; /** 연습 판 */ practice?: boolean; /** 특별 규칙 */ rule?: RuleKey; /** 전장. 연습 판은 늘 호라이즌 로드 */ map?: MapId }
+export interface ArenaSetup { hero: HeroKey; seed?: number; /** 시험용: 내 영웅도 컴퓨터가 움직인다 */ auto?: boolean; level?: Level; /** 모의전용: 양쪽 구성을 따로 정한다 */ teams?: Record<Side, HeroKey[]>; /** 연습 판 */ practice?: boolean; /** 특별 규칙 */ rule?: RuleKey; /** 전장. 연습 판은 늘 호라이즌 로드 */ map?: MapId; /** 관문 돌파의 관문 하나. 전장과 규칙은 관문을 따른다 */ gate?: GateStart }
 
 export function createArena(setup: ArenaSetup): ArenaState {
-  enterMap(setup.practice ? 'horizon' : setup.map ?? 'horizon');
+  enterMap(setup.practice ? 'horizon' : setup.gate?.plan.map ?? setup.map ?? 'horizon');
   const { state: b, ctx } = createBattle({ mission: ARENA_MISSION, loadout: { mainCommanderId: setup.hero, deputyId: '' }, theme: THEME, seed: setup.seed } as Parameters<typeof createBattle>[0]);
   // 원작이 깔아 둔 시작 병력·사령관 특성은 걷어 낸다 (아레나는 모두 같은 조건)
   b.units = []; b.skills = []; b.radio = []; b.sounds = []; b.buildable = [];
   b.modifiers = { player: [], allyAI: [], enemyAI: [], defense: [] };
   b.ult = undefined;
-  const a = { b, ctx, rule: setup.practice ? 'std' : setup.rule ?? 'std', heroes: [], deeds: { got: new Set(), lastKill: -99, chain: 0, low: 1 }, info: new Map(), fx: new Map(), swings: [], runs: [], props: [], fields: [], dim: false, clouds: [], traps: [], mouths: [], flights: [], webs: [], bells: [], glades: [], elems: [], posts: [],
+  const a = { b, ctx, rule: setup.practice ? 'std' : setup.gate ? 'gate' : setup.rule ?? 'std', heroes: [], deeds: { got: new Set(), lastKill: -99, chain: 0, low: 1 }, info: new Map(), fx: new Map(), swings: [], runs: [], props: [], fields: [], dim: false, clouds: [], traps: [], mouths: [], flights: [], webs: [], bells: [], glades: [], elems: [], posts: [],
     orbits: [],
     hatch: [], nests: [], relics: [], scraps: [], tides: [], husks: 0, thralls: 0, cues: [], aggro: new Map(), fallen: [], popups: [], feed: [], calls: [], nextWave: WAVE_FIRST, wave: 0, firstBlood: false, winner: null, vis: { player: new Set(), enemy: new Set() }, visAt: 0, camps: CAMPS.map((c) => ({ left: 0, at: BEASTS[c.kind].first })), level: setup.level ?? 'normal' } as unknown as ArenaState;
   // 나머지 자리는 무작위. 앞에 설 영웅과 멀리서 싸울 영웅이 적어도 하나씩은 들게 한다
@@ -79,7 +81,9 @@ export function createArena(setup: ArenaSetup): ArenaState {
   const cores = {} as ArenaState['cores'];
   for (const side of SIDES) {
     const ctl = side === 'player' ? 'defense' as const : 'enemyAI' as const;
-    TOWER_POS[side].forEach(({ x, y, tier, road }) => {
+    TOWER_POS[side].forEach((spot) => {
+      if (setup.gate && !stands(setup.gate.plan.kind, side, spot)) return;
+      const { x, y, tier, road } = spot;
       const t = addUnit(a, TOWER_LOOK[side], side, ctl, { x, y }, { kind: 'tower', hero: null, armor: 40, xp: 0, gold: 0, splash: 0, tier, road, ramp: 0 }, { ...TOWERS[tier], speed: 0 });
       t.facing = t.turretAngle = side === 'player' ? 0 : Math.PI;
     });
@@ -93,6 +97,7 @@ export function createArena(setup: ArenaSetup): ArenaState {
   const R = RULES[a.rule];
   for (const h of a.heroes) { spawnHero(a, h); h.gold += R.purse; while (h.level < R.level) give(a, h, xpNeed(h.level) / R.xp, 0); }
   if (a.drill) drillStep(a);
+  if (setup.gate) { openGate(a, setup.gate); look(a); return a; }
   look(a);
   say(a, a.drill ? '허수아비를 상대로 마음껏 시험해 보세요' : R.kills ? `먼저 영웅 ${R.kills}명을 쓰러뜨리면 승리합니다` : `${BASE_NAME.enemy}을 무너뜨리면 승리합니다`, null);
   return a;
@@ -101,9 +106,10 @@ export function createArena(setup: ArenaSetup): ArenaState {
 function spawnWave(a: ArenaState): void {
   a.wave++;
   const grow = 1 + 0.055 * (a.wave - 1) + (a.wave > 16 ? 0.12 * (a.wave - 16) : 0); // 오래 끌수록 병사가 세져 판이 끝난다
-  const horde = RULES[a.rule].horde, n = MAP.roads.length, two = n > 1; // 길이 여럿이면 병사를 나누어 보낸다
+  const n = MAP.roads.length, two = n > 1; // 길이 여럿이면 병사를 나누어 보낸다
   const list: Array<'melee' | 'ranged' | 'siege'> = [...(n > 2 ? ['melee', 'melee', 'ranged'] as const : two ? ['melee', 'melee', 'ranged', 'ranged'] as const : ['melee', 'melee', 'melee', 'ranged', 'ranged', 'ranged'] as const), ...(a.wave % (a.wave > 12 ? 1 : 3) === 0 ? ['siege' as const] : [])];
   for (const side of SIDES) {
+    const horde = RULES[a.rule].horde * (a.gate ? waveMul(a, side) * boonTroops(a, side) : 1); if (!horde) continue;
     // 적 포탑을 무너뜨린 쪽은 병사가 20%씩 세진다: 앞선 쪽이 판을 끝낼 수 있게
     const all = TOWER_POS[side].length, edge = 1 + 0.6 * (all - towersLeft(a, other(side))) / all;
     const might = a.heroes.some((h) => h.side === side && h.buffs.giant) ? 1.35 : 1; // 거수의 힘
@@ -215,10 +221,10 @@ function camps(a: ArenaState): void {
   a.camps.forEach((c, n) => {
     if (c.left > 0 || a.b.time < c.at) return;
     const { kind, pos } = CAMPS[n], B = BEASTS[kind], min = a.b.time / 60;
-    c.left = B.n;
+    c.left = B.n; const tough = a.gate && kind === 'giant' ? GIANT.hp : 1;
     for (let k = 0; k < B.n; k++) {
       const u = addUnit(a, B.def, 'enemy', 'enemyAI', { x: pos.x + (k - (B.n - 1) / 2) * 56, y: pos.y }, { kind: 'beast', hero: null, armor: B.armor, xp: B.xp, gold: B.gold, splash: 0, camp: n, rage: null },
-        { hp: B.hp + B.hpMin * min, atk: B.atk * (1 + 0.05 * min), cd: B.cd, range: B.range, speed: 110, body: B.body });
+        { hp: (B.hp + B.hpMin * min) * tough, atk: B.atk * (1 + 0.05 * min), cd: B.cd, range: B.range, speed: 110, body: B.body });
       u.facing = u.turretAngle = Math.PI / 2;
     }
     if (kind === 'giant') { say(a, `${B.name}가 나타났습니다`, null); cue(a, 'giant'); }
@@ -332,8 +338,9 @@ export function stepArena(a: ArenaState, dt = STEP): void {
   if (!a.winner) {
     if (b.time >= a.visAt) look(a);
     camps(a);
-    if (b.time >= a.nextWave && (!a.drill || a.drill.waves)) { spawnWave(a); a.nextWave += WAVE_EVERY; }
+    if (b.time >= a.nextWave && (!a.drill || a.drill.waves)) { spawnWave(a); a.nextWave += a.gate ? waveGap(a, WAVE_EVERY) : WAVE_EVERY; }
     drillStep(a);
+    if (a.gate) { gateStep(a, dt); boonBlasts(a, dt); }
     for (const h of inTurn(a, a.heroes)) {
       for (let i = 0; i < 4; i++) h.cds[i] = Math.max(0, h.cds[i] - dt);
       const u = bodyOf(a, h);

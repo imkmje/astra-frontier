@@ -44,7 +44,7 @@ const newTape = (a: ArenaState): Tape => ({
 
 /** 한 걸음이 끝날 때마다 부른다 */
 export function tapeStep(a: ArenaState, dt: number): void {
-  if (a.drill || a.tape?.out !== undefined) return;
+  if (a.drill || a.gate || a.tape?.out !== undefined) return;
   const T = (a.tape ??= newTape(a)), t = a.b.time, me = a.heroes[0], body = bodyOf(a, me);
   if (body) {
     if (body.cast && body.cast.at !== T.castAt) { T.castAt = body.cast.at; const i = body.cast.id === 'ult' ? 3 : [0, 1, 2].findIndex((k) => me.def.skills[k].icon === body.cast!.id); if (i >= 0) T.casts[i]++; }
