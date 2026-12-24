@@ -20,6 +20,8 @@ export function fuseKey(m: THREE.Material): string | null {
 }
 
 const shared = new Map<string, Std>();
+/** 판이 끝나면 부른다. 나눠 쓰는 재질이 지난 판의 그리기 장치를 붙들어 판마다 장치 하나가 통째로 남던 것을 놓는다. 다음 판에서는 그대로 다시 쓴다 */
+export function letGoFused(): void { for (const m of shared.values()) m.dispose(); }
 function fusedMat(key: string, src: Std): Std {
   let m = shared.get(key);
   if (m) return m;

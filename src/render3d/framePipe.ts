@@ -150,6 +150,9 @@ export class FramePipe {
     if (this.ink) { this.ink.to.setSize(w, h); this.ink.mat.uniforms.texel.value.set(1.6 / Math.max(1, w), 1.6 / Math.max(1, h)); }
   }
 
+  /** 예열 중: 전장의 모든 물체를 그리되 화면 한 점만 칠한다. 셰이더 준비와 그림 올리기는 그대로 끝나고 칠하는 시간만 준다 */
+  dab(on: boolean): void { this.target.scissorTest = on; if (on) this.target.scissor.set(this.target.width >> 1, this.target.height >> 1, 1, 1); else this.target.scissor.set(0, 0, this.target.width, this.target.height); }
+
   render(time: number): void {
     const r = this.renderer, f = this.final, u = f.uniforms, shade = !!this.shade?.enabled;
     r.setRenderTarget(this.target); r.render(this.scene, this.camera);
