@@ -471,7 +471,8 @@ export function flood(a: ArenaState): void {
   if (s === at) { say(a, '균열이 넘칩니다. 양쪽의 맨 앞 건물이 타들어 갑니다', null); cue(a, 'giant'); }
   if (s < at) return;
   const front = (side: Side) => towersOf(a, side).sort((x, y) => (a.info.get(x.uid)?.tier ?? 0) - (a.info.get(y.uid)?.tier ?? 0))[0] ?? a.cores[side];
-  for (const u of [front('player'), front('enemy')]) { hurt(a, u, u.stats.maxHp / FLOOD.sec, { hero: null, uid: null, burn: true }); emit(a.b, 'ember', u.pos, '#ff7a3a', { count: 8, speed: 90, life: 1, size: 3.4 }); emit(a.b, 'smoke', u.pos, '#2a2422', { count: 2, speed: 40, life: 1.4, size: 14 }); }
+  // 두 본진이 같은 때에 다 타면 덜 남은 쪽이 먼저 무너진다
+  for (const u of [front('player'), front('enemy')].sort((x, y) => x.hp / x.stats.maxHp - y.hp / y.stats.maxHp)) { hurt(a, u, u.stats.maxHp / FLOOD.sec, { hero: null, uid: null, burn: true }); emit(a.b, 'ember', u.pos, '#ff7a3a', { count: 8, speed: 90, life: 1, size: 3.4 }); emit(a.b, 'smoke', u.pos, '#2a2422', { count: 2, speed: 40, life: 1.4, size: 14 }); }
 }
 
 /* ───────────── 피해와 처치 ───────────── */
@@ -775,6 +776,9 @@ const SHOT: Record<string, SoundKind> = {
   bullet: 'shotLight', tracer: 'shotLight', shell: 'shotHeavy', grenade: 'shotHeavy', rail: 'shotRail', beam: 'shotBeam', missile: 'shotMissile',
 };
 
+/** 병사의 탄 빠르기: 모습은 편마다 달라도 탄은 똑같이 난다 (원작 수치대로면 적 병사의 탄이 거의 두 배 빨리 닿는다) */
+export const TROOP_SHOT = 700;
+const isTroop = (k: Kind): boolean => k === 'melee' || k === 'ranged' || k === 'siege';
 /** 휘두르거나 쏜다. 쏠 수 없으면 false */
 export function strike(a: ArenaState, u: UnitState, t: UnitState): boolean {
   const def = unitById.get(u.defId), b = a.b, i = a.info.get(u.uid);
@@ -816,7 +820,7 @@ export function strike(a: ArenaState, u: UnitState, t: UnitState): boolean {
   const barrel = u.radius + 4, from = { x: u.pos.x + Math.cos(dir) * barrel, y: u.pos.y + Math.sin(dir) * barrel };
   const p: ProjectileState = {
     id: b.nextId++, ownerUid: u.uid, side: u.side, from, pos: { ...from }, target: { ...t.pos }, targetUid: t.uid, targetPointId: null,
-    damage: dmg, siegeMultiplier: 1, def: { ...def.projectile, speed: Math.max(560, def.projectile.speed) }, progress: def.projectile.style === 'beam' ? 1 : 0, trail: [], impacted: false, fade: 0,
+    damage: dmg, siegeMultiplier: 1, def: { ...def.projectile, speed: isTroop(i.kind) ? TROOP_SHOT : Math.max(560, def.projectile.speed) }, progress: def.projectile.style === 'beam' ? 1 : 0, trail: [], impacted: false, fade: 0,
   };
   if (solidKind(i.kind)) {
     // 건물은 꼭대기의 해에서 불덩이를 떨어뜨린다 (높이·크기는 citadel.ts 모형에 맞춘다)
