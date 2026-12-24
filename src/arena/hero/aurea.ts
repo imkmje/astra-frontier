@@ -217,7 +217,7 @@ function glaze(mat: THREE.Material, u: Glaze, porc: boolean, hem?: P2): void {
       .replace('#include <opaque_fragment>', 'outgoingLight=mix(outgoingLight,vec3(.75,1.15,1.7),gLit);\n#include <opaque_fragment>')
       .replace('#include <color_fragment>', '#include <color_fragment>\nif(uGate<900.){ float gh=vHigh+(fbm(vBind*vec3(15.,6.,15.))-.5)*1.1; if(gh>uGate) discard; gLit=smoothstep(uGate-1.5,uGate,gh)*.9; }');
     if (!porc) return;
-    s.fragmentShader = s.fragmentShader.replace('float cv=veins(', 'cw*=1.+uBreak*3.2; float cv=veins(').replace('float vv=(1.-smoothstep(cw*.35-ca,cw+ca,cv))*on;', '/* 금이 화소보다 가늘어지면 끊어 그리지 않고 옅게 편다 */ float aa=fwidth(cv)*1.3; float vv=(1.-smoothstep(max(0.,cw-aa*.5),cw+aa,cv))*on*clamp(cw*3.4/aa,0.,1.);')
+    s.fragmentShader = s.fragmentShader.replace('float cv=veins(', 'cw*=1.+uBreak*3.2; float cv=veins(').replace('vv=(1.-smoothstep(cw*.35-ca,cw+ca,cv))*on;', '/* 금이 화소보다 가늘어지면 끊어 그리지 않고 옅게 편다 */ float aa=fwidth(cv)*1.3; vv=(1.-smoothstep(max(0.,cw-aa*.5),cw+aa,cv))*on*clamp(cw*3.4/aa,0.,1.);')
       .replace('gHgt=hgt*far;', `float wc=vn(vBind*3.4+4.)*.7+vn(vBind*9.+1.)*.3; diffuseColor.rgb*=mix(vec3(1.03,.985,.925),vec3(.9,.965,1.05),smoothstep(.32,.68,wc));
 gGold=vv; float nr=1.-smoothstep(.03,.07,fw); if(nr>0.){ float w2=veins(vBind*23.+(fbm(vBind*17.)-.5)*.7); float o2=smoothstep(.5,.62,vn(vBind*5.5+9.)); float a2=fwidth(w2)*1.2; float hair=(1.-smoothstep(.012,.03+a2,w2))*o2*nr*clamp(.05/a2,0.,1.); gGold=max(gGold,hair*.75); }
 ${hem ? `{ float ex=min(vBind.x,${F(hem[0])}-vBind.x),ey=vBind.y+${F(hem[1])}; float e=min(ex,ey),aw=fwidth(e)+.0008; float g1=1.-smoothstep(.0105-aw,.0105+aw,e); float g2=(1.-smoothstep(.0022,.0022+aw*1.5,abs(e-.03)))*.9; gGold=max(gGold,max(g1,g2)); hgt+=g1*1.5; }` : ''}

@@ -55,11 +55,20 @@ import * as M from '../mockup/models';
 import { spawnUnit } from '../engine/spawn';
 import { prewarmList } from './prewarmList';
 import { motionUrlOff } from './motion';
+import { letGoFused } from './fuse';
 import { leanSetup, upload } from './lean';
 import { groundRingStyle, renderGroundLayer, renderScreenOverlay } from '../engine/renderer';
 import { commanders, unitById } from '../data/registry';
 import { DroneFlock } from './droneFlock';
 import type { BattleState, Camera, MapPointDef, MissionDef, RenderOverlay, RenderTheme, UnitState, Vec2, Viewport } from '../engine/types';
+
+leanSetup(); // 재질이 하나라도 만들어지기 전에. 예전에는 생성자 안에서 불러, 첫 판에서만 궁극기 연출의 재질이 두 번씩 그려지고 셰이더도 두 벌씩 만들어졌다
+/** 이 묶음에 지금 그릴 것이 하나라도 있나 */
+const drawn = (o: THREE.Object3D): boolean => {
+  if (!o.visible) return false;
+  const m = o as THREE.InstancedMesh;
+  return (!!m.material && (!m.isInstancedMesh || m.count > 0) && m.geometry?.drawRange.count !== 0) || o.children.some(drawn);
+};
 
 const BASE = import.meta.env.BASE_URL + 'assets3d/';
 /** 카메라 기울기(수직에서 잰 각, rad) — 시안과 같다 */
@@ -223,7 +232,6 @@ export class Battle3D {
     // 5.14 움직임 1차(공격 동작·숨쉬기·움찔): 화질 '낮음'이나 ?nomotion 이면 끈다 (자세를 덜 구워 가볍게)
     unitLook.motion = quality !== 'low' && !motionUrlOff;
     Object.assign(groundRingStyle, { fill: L.ringFill, stroke: L.ringStroke, width: L.ringWidth, player: L.player, enemy: L.enemy });
-    leanSetup();
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.canvas = this.renderer.domElement;
     const prevErr = this.renderer.debug.onShaderError;
@@ -419,20 +427,23 @@ export class Battle3D {
     // 0) 그리지 않고 세워만 둔 뒤 셰이더를 한꺼번에 준비한다. 바로 그리면 하나 만들고 기다리기를 되풀이한다
     frame(0.05, false);
     try { await this.ready(this.scene); } catch { /* 첫 장면에서 준비됨 */ }
-    // 1) 서 있는 모습으로 한 번 그리면 병종마다 자세 굽기 줄이 선다 → 2) 모두 굽고 → 3) 움직임 묶음까지 그린다
-    frame(0.1);
-    const idle = () => new Promise<void>((r) => setTimeout(r, 0));
-    while (this.units.bakeStep(40)) await idle();
-    frame(0.2);
-    // 걷기·쏘기 자세도 한 번씩 그리도록 상태를 바꿔 가며 그린다
-    for (const u of fake.units) { u.vel = { x: 30, y: 0 }; }
-    frame(0.4);
-    for (const u of fake.units) { u.vel = { x: 0, y: 0 }; u.recoil = 1; }
-    frame(0.6);
-    while (this.units.bakeStep(40)) await idle();
-    frame(0.8);
-    try { await this.ready(this.scene); } catch { /* 첫 장면에서 준비됨 */ }
-    frame(1.0);
+    this.pipe.dab(true);
+    try {
+      // 1) 서 있는 모습으로 한 번 그리면 병종마다 자세 굽기 줄이 선다 → 2) 모두 굽고 → 3) 움직임 묶음까지 그린다
+      frame(0.1);
+      const idle = () => new Promise<void>((r) => setTimeout(r, 0));
+      while (this.units.bakeStep(40)) await idle();
+      frame(0.2);
+      // 걷기·쏘기 자세도 한 번씩 그리도록 상태를 바꿔 가며 그린다
+      for (const u of fake.units) { u.vel = { x: 30, y: 0 }; }
+      frame(0.4);
+      for (const u of fake.units) { u.vel = { x: 0, y: 0 }; u.recoil = 1; }
+      frame(0.6);
+      while (this.units.bakeStep(40)) await idle();
+      frame(0.8);
+      try { await this.ready(this.scene); } catch { /* 첫 장면에서 준비됨 */ }
+      frame(1.0);
+    } finally { this.pipe.dab(false); }
     this.units.forget(uids);
     this.lastT = -1; this.lastFrameAt = -1;
     return n;
@@ -1129,6 +1140,25 @@ export class Battle3D {
   private mech = new MechVfx();
   /** 5.30.1 아르케 알 · 그리트 잔해 입체 모양 */
   private pile = new PileVfx(EGG_HATCH);
+  /** 장면에서 빼 둔 연출 묶음 (shelve). 쓰일 때 장면에 올린다 */
+  private shelf: THREE.Object3D[] = [];
+  /**
+   * 원작 사령관들의 궁극기 연출을 장면에서 빼 둔다 (외전 아레나). 한 판에 나오는 것은 여섯 영웅뿐인데 서른 가지 연출의 셰이더를 모두 준비하느라 오래 걸렸다.
+   * 그릴 것이 생기면 스스로 장면에 오르므로 빠지는 그림은 없다. 멈칫하지 않으려면 tryout 으로 미리 골라 unshelve 한다
+   */
+  shelve(): void { for (const v of [...this.ultVfx, this.pile]) { v.group.removeFromParent(); this.shelf.push(v.group); } }
+  /** 빼 둔 묶음을 장면에 올린다. pick: 묶음 번호. 없으면 모두 */
+  unshelve(pick?: ReadonlySet<number>): void { [...this.ultVfx, this.pile].forEach((v, i) => { const at = this.shelf.indexOf(v.group); if (at >= 0 && (!pick || pick.has(i))) { this.shelf.splice(at, 1); this.scene.add(v.group); } }); }
+  /** 똑같은 연출 묶음을 새로 만들어 가짜 판에 돌려 본다: 그릴 것이 생긴 묶음만 group 에 오르고 used 에 번호가 적힌다 */
+  tryout(group: THREE.Object3D): { used: Set<number>; show(state: BattleState, realTime: number): void; dispose(): void } {
+    const all = NO_VFX ? [] : [...makeUltVfx(), new PileVfx(EGG_HATCH)], common = new SkillVfx(), used = new Set<number>(), ctx = { ground: this.ground, camera: this.camera, realTime: 0, heavy: this.L.heavyFx, topOf: (u: UnitState) => this.topOf(u) };
+    group.add(common.group); // 스킬들이 함께 쓰는 연출. 늘 장면에 있지만 재질은 쓸 때마다 새로 만들므로 여기서 미리 본다
+    return {
+      used,
+      show: (state, realTime) => { ctx.realTime = realTime; common.update(state, this.ground, () => null); all.forEach((v, i) => { if (v instanceof PileVfx) v.update(state, this.ground); else v.update(state, ctx); if (!used.has(i) && drawn(v.group)) { used.add(i); group.add(v.group); } }); },
+      dispose: () => { common.group.traverse((o) => { const m = (o as THREE.Mesh).material; if (m) for (const x of Array.isArray(m) ? m : [m]) x.dispose(); }); for (const v of all) { if (!(v instanceof PileVfx)) v.dispose(); v.group.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose(); if (m.material) for (const x of Array.isArray(m.material) ? m.material : [m.material]) x.dispose(); }); } },
+    };
+  }
   private diveBusy = false;
   /** 생산 단추가 없는 화면(아레나)은 끈다 */
   thumbs = true;
@@ -1232,6 +1262,7 @@ export class Battle3D {
     this.updateCores(state, realTime);
     this.updateHeavy(dt);
     this.fx.update(dt);
+    if (this.shelf.length) for (const g of this.shelf.filter(drawn)) { this.shelf.splice(this.shelf.indexOf(g), 1); this.scene.add(g); }
     if (!draw) return;
     const t1 = performance.now();
     // 그림자와 바닥 표시는 번갈아 새로 그린다 (한 장면에 일이 몰리지 않게)
@@ -1590,12 +1621,14 @@ export class Battle3D {
     this.heroAura.dispose();
     this.genesis.dispose();
     for (const v of this.ultVfx) v.dispose();
+    this.unshelve(); // 빼 둔 것도 함께 버린다
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh;
       if (m.geometry) m.geometry.dispose();
       const mat = m.material as THREE.Material | THREE.Material[] | undefined;
       if (Array.isArray(mat)) mat.forEach((x) => x.dispose()); else mat?.dispose();
     });
+    letGoFused();
     this.decalTex.dispose();
     this.pipe.dispose();
     this.renderer.dispose();

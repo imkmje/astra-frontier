@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { hold, tailor } from '../src/arena/hero/index';
+import { Actor } from '../src/arena/hero/actor';
+import { DESIGNS, hold, tailor } from '../src/arena/hero/index';
 import { against, lift, loadSimplifier, paired, pieces, shadeOn, slim, SLIM } from '../src/arena/hero/lean';
 import { normals } from '../src/arena/hero/cloth';
-import { newLive, paint } from '../src/arena/hero/paint';
+import { newLive, paint, type Look } from '../src/arena/hero/paint';
 import { share } from '../src/arena/hero/lean';
 import { readRig } from '../src/arena/hero/rig';
 import type { Suit } from '../src/arena/hero/stage';
@@ -53,10 +54,21 @@ describe('아레나: 셰이더 나눠 쓰기', () => {
     expect(lift('float a=0.1250*x; vec3 b=vec3(1.0,.5,12.0000); float c=0.12;')).toEqual({ text: 'uniform float uLit[2];\nfloat a=uLit[0]*x; vec3 b=vec3(1.0,.5,uLit[1]); float c=0.12;', k: [0.125, 12] });
     expect(lift('float a=1.;').k).toEqual([]);
   });
-  it('빛깔·결만 다른 재질은 프로그램을 나눠 쓰고, 종류가 다르면 따로 쓴다', () => {
-    const L = newLive(), a = paint({ color: 0x334455, kind: 'cloth', freq: 40, bump: 1.1 }, L), b = paint({ color: 0xaa4422, kind: 'cloth', freq: 90, bump: 2.2 }, L), c = paint({ color: 0x334455, kind: 'steel' }, L), was = a.customProgramCacheKey() === b.customProgramCacheKey(); for (const m of [a, b, c]) share(m);
-    expect(was).toBe(false); expect(a.customProgramCacheKey()).toBe(b.customProgramCacheKey()); expect(a.customProgramCacheKey()).not.toBe(c.customProgramCacheKey());
+  it('쇠·천·돌·가죽·껍질은 금과 벗겨진 칠까지 프로그램 하나를 나눠 쓰고, 빛과 허공은 따로 쓴다', () => {
+    const L = newLive(), key = (o: Partial<Look>) => { const m = paint({ color: 0x334455, kind: 'cloth', ...o }, L); share(m); return m.customProgramCacheKey(); }, one = key({}), old = paint({ color: 0xaa4422, kind: 'steel' }, L);
+    expect(old.customProgramCacheKey()).not.toBe(one); // 나누기 전에는 재질마다 다르다
+    for (const kind of ['steel', 'cloth', 'stone', 'hide', 'scale'] as const) for (const o of [{}, { color: 0xaa4422, freq: 90, bump: 2.2 }, { crack: { freq: 9, w: 0.06, color: 0xff6622, glow: 2, spread: 0.7 } }, { chip: { color: 0xbbbbcc, amt: 0.6, freq: 7 } }]) expect(key({ kind, ...o }), kind).toBe(one);
+    expect(key({ kind: 'glow' })).not.toBe(one); expect(key({ kind: 'void' })).not.toBe(one);
   });
+  it('영웅마다 부품까지 달고 재질 글을 덧고칠 때, 찾는 자리가 모두 있다', () => {
+    const real = String.prototype.replace, missed: string[] = []; let tried = 0;
+    for (const id of Object.keys(DESIGNS)) {
+      const suit = tailor(R, id, 0.3);
+      String.prototype.replace = function (this: string, ...a: [never, never]) { if (this.length > 1000 && typeof a[0] === 'string') { tried++; if (!this.includes(a[0]) && !(a[0] as string).startsWith('vec3(')) missed.push(`${id}: ${a[0]}`); } return real.apply(this, a); } as typeof real;
+      try { new Actor(R, suit, DESIGNS[id].moves); } finally { String.prototype.replace = real; }
+    }
+    expect(missed).toEqual([]); expect(tried).toBeGreaterThan(1000); // 야누의 vec3( 색은 있는 재질에서만 바꾼다. 재질 글은 몸을 세울 때 share 가 한 번 만들어 본다
+  }, 2500 * Object.keys(DESIGNS).length);
 });
 
 describe('아레나: 쌓이지 않게', () => {

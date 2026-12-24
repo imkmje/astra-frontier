@@ -14,6 +14,7 @@ import { newLive, paint, type Look } from './paint';
 import type { Figure } from './rig';
 import { order } from './smith';
 import { dollOf, type Doll, type Suit } from './stage';
+import { shareAll } from './lean';
 import type { Mats } from './velo';
 
 type P3 = [number, number, number];
@@ -91,7 +92,7 @@ const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3
 export class Creature {
   readonly group = new THREE.Group(); readonly doll: Doll; private feet: Foot[] = []; private last: { x: number; z: number; t: number } | null = null; private speed = 0; private rec = 0; private turn = 0; private hitAt = -9; seen = -1; isDead = false;
   constructor(id: string, fine: number, private B = BEAST_LOOKS[id]) {
-    const s = beastSuit(id, fine), fig = s.fig; this.doll = dollOf(s, newLive()); this.group.add(this.doll.root);
+    const s = beastSuit(id, fine), fig = s.fig; this.doll = dollOf(s, newLive()); this.group.add(this.doll.root); shareAll(this.group);
     for (const e of [1, -1]) B.legs.forEach((L, i) => { const p = L.map(([x, y, z]) => new THREE.Vector3(x * e, y, z)), n = e > 0 ? 'l' : 'r'; this.feet.push({ now: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3(), at: -9, home: p[2], hip: fig.id(`hip${i}_${n}`), knee: fig.id(`shin${i}_${n}`), l1: p[0].distanceTo(p[1]), l2: p[1].distanceTo(p[2]), d1: p[1].clone().sub(p[0]).normalize(), d2: p[2].clone().sub(p[1]).normalize(), side: e, group: (i + (e > 0 ? 0 : 1)) % 2 }); });
   }
   update(u: UnitState | null, p: Place, t: number, o: { flash?: number; dead?: number } = {}): void {
