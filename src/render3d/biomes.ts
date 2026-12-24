@@ -126,6 +126,11 @@ export const BIOMES: Record<Biome, BiomeDef> = {
     spires: { color: 0xffdf9a, glow: 0.35, count: 8, size: 1.3 }, soft: 0.25,
     trail: { tint: [1.35, 1.3, 1.15], slot: 3 }, motes: { color: 0xcfdcff, count: 170, size: 0.13, fall: -0.2, drift: 0.5 },
   } },
+  // 외전 아레나의 허공 다리: 회랑의 돌길을 바탕으로, 바닥은 맑은 남빛 판석이고 홈의 금빛이 또렷하다
+  skyway: { ...BASE, grade: { cool: 1, lo: [0.9, 0.95, 1.14], hi: [1.06, 1.02, 0.96], sat: 1, con: 1.03 }, airy: true, unitLift: 0.42, hdri: 'kiara_9_dusk', tex: ['concrete_pavers_02', 'dark_rock', 'moon_dusted_01', 'floor_pavement'], fog: 0x161c3e, fogK: 0.7, sun: { color: 0xe4eaff, k: 4.1, dir: [-120, 62, 60] }, hemi: { sky: 0x98a8f0, ground: 0x2c2c50, k: 0.5 }, exposure: 0.95, env: 0.32, sand: -0.1, rock: 0, burn: 0.05, tint: [0.98, 1, 1.16], flora: { count: 0, color: 0x9fb8ff }, crystals: 0, trees: 0, rockTint: [0.5, 0.55, 0.78], dress: {
+    rock: { cuts: 10, strata: 0.35, cracks: 0.6 }, rockTint: [0.62, 0.65, 0.9], cap: [0.15, 0.16, 0.24], capK: 0.55, soft: 0.25,
+    trail: { tint: [1.4, 1.3, 1.1], slot: 3 }, motes: { color: 0xcfdcff, count: 200, size: 0.13, fall: -0.35, drift: 0.5 },
+  } },
   // 5.46 거울 도시 폐허: 해가 꺼진 금빛 도시. 처음엔 어둡고 푸르다가, 거울탑을 켤수록 금빛으로 밝아진다 (battle3d 의 day)
   suncity: { ...BASE, grade: { cool: 1, lo: [1.02, 0.97, 0.9], hi: [1.14, 1.03, 0.8], sat: 1.03, con: 1 }, city: true, unitLift: 0.42, hdri: 'kiara_9_dusk', tex: ['floor_pavement', 'sandstone_cracks', 'aerial_sand', 'concrete_pavers_02'], fog: 0x2a2c3c, fogK: 0.7, sun: { color: 0xffd592, k: 4.4, dir: [-120, 58, 56] }, hemi: { sky: 0x8a9cd0, ground: 0x4a3c28, k: 0.5 }, exposure: 0.95, env: 0.34, sand: 0.12, rock: -0.1, burn: 0.05, tint: [1.22, 1.06, 0.8], flora: { count: 0, color: 0xffd98a }, crystals: 0, trees: 0, rockTint: [0.72, 0.62, 0.44], dress: {
     rock: { cuts: 9, strata: 0.3, cracks: 0.5 }, rockTint: [1.3, 1.1, 0.78], cap: [0.3, 0.25, 0.16], capK: 0.5, soft: 0.2,

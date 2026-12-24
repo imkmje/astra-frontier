@@ -1,0 +1,58 @@
+/**
+ * 5.100 헛쓰지 않게: 지금 써도 아무 일도 없는 스킬은 쓰지 않는다 (에테르와 대기 시간이 그대로 남는다).
+ * 스킬의 모든 효과가 헛돌 때만 막는다. 하나라도 할 일이 있으면 쓴다.
+ */
+import { unitById } from '../data/registry';
+import { settleReady } from './aurea';
+import { ballsOf } from './avalanche';
+import { mstate } from './mechanics';
+import { platesOf } from './mirror';
+import { matchesFilter } from './stats';
+import type { BattleState, Effect, SkillDef } from './types';
+
+/** 이 효과가 지금 헛도는 까닭. 할 일이 있으면 null */
+function idleWhy(s: BattleState, e: Effect): string | null {
+  switch (e.kind) {
+    case 'mirrorFlare': case 'mirrorPolish':
+      return platesOf(s, 'player').length ? null : '세워 둔 거울판이 없습니다';
+    case 'snowBurst':
+      return ballsOf(s, 'player').some((b) => b.reach >= 0) ? null : '굴러가는 눈덩이가 없습니다';
+    case 'settle':
+      return settleReady(s, 'player', e.min) ? null : `천칭 접시가 덜 찼습니다 (${Math.round(e.min * 100)}% 부터)`;
+    case 'huskBurst':
+      return (s.husks ?? []).some((h) => h.who === 'player') ? null : '터뜨릴 허물이 없습니다';
+    case 'nerveSpur':
+      return s.units.some((u) => u.controller === 'player' && u.hp > 0 && u.nerveLinks) ? null : '신경 실로 이어진 병력이 없습니다';
+    case 'cocoonWrap':
+      return s.units.some((u) => u.controller === 'player' && u.hp > 0 && !unitById.get(u.defId)?.tags.includes('structure')) ? null : '감쌀 병력이 없습니다';
+    case 'mechCharge':
+      return mstate(s, 'player').charge < 1 ? null : '고유 장치가 이미 다 찼습니다';
+    case 'buff': {
+      if (e.radius !== undefined) return null; // 자리를 고르는 스킬은 막지 않는다
+      const any = s.units.some((u) => {
+        const def = u.side === 'player' && u.hp > 0 ? unitById.get(u.defId) : undefined;
+        return !!def && e.modifiers.some((m) => matchesFilter(def, m.filter));
+      });
+      return any ? null : '강화할 병력이 없습니다';
+    }
+    default: return null;
+  }
+}
+
+/** 이 스킬을 지금 쓰면 헛쓰는가. 까닭을 돌려준다 (쓸모가 있으면 null) */
+export function castIdle(s: BattleState, skill: SkillDef): string | null {
+  let first: string | null = null;
+  for (const e of skill.effects) {
+    const w = idleWhy(s, e);
+    if (!w) return null;
+    first ??= w;
+  }
+  return first;
+}
+
+/** 쓰는 순간에는 아무 일도 없고 다음 행동에 걸리는 스킬: 무엇을 기다리는지 알려 준다 */
+export function castArmedNote(skill: SkillDef): string | null {
+  if (skill.effects.some((e) => e.kind === 'snowSplit')) return '준비됨: 다음 눈사태가 여러 갈래로 갈라집니다';
+  if (skill.effects.some((e) => e.kind === 'round')) return '준비됨: 다음에 쓰는 스킬이 한 번 더 울립니다';
+  return null;
+}

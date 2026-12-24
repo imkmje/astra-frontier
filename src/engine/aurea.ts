@@ -205,6 +205,13 @@ function ctxCenter(s: BattleState, who: MechanicOwner): { x: number; y: number }
 }
 
 /** 5.15 정산: 더 찬 접시를 min 비율 이상이면 비운다. 효과 = 찬 비율 × ratio. 비운 접시 (없으면 null) */
+export function settleReady(s: BattleState, who: MechanicOwner, min: number): boolean {
+  const p = pansOf(s, who);
+  if (!scalesMech(s, who) || !p) return false;
+  const fl = p.left / p.cap, fr = p.right / p.cap;
+  return (fl >= fr || !heaviestFoes(s, 1).length ? fl : fr) >= min - 1e-9;
+}
+
 export function settleScales(s: BattleState, ctx: BattleCtx, who: MechanicOwner, ratio: number, min: number): Pan | null {
   const m = scalesMech(s, who);
   const p = pansOf(s, who);

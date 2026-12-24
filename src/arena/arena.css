@@ -379,7 +379,7 @@
 .ar-rules span { min-width: 0; display: grid; } .ar-rules b { font-size: 15px; font-weight: 600; white-space: nowrap; } .ar-rules small { font-size: 13px; color: var(--ink-dim); } .ar-rules u { text-decoration: none; font-size: 14px; font-weight: 600; color: var(--accent); white-space: nowrap; }
 .ar-modal > .ar-setup { width: min(820px, calc(100vw - 48px)); max-height: calc(100vh - 24px); box-sizing: border-box; grid-template-rows: auto minmax(0, 1fr) auto; }
 .ar-setup .ar-scroll { max-height: none; min-height: 0; } .ar-setup h3 { margin: 14px 0 8px; font-size: 16px; } .ar-setup h3:first-child { margin-top: 0; }
-.ar-opts { display: grid; gap: 8px; } .ar-opts.three { grid-template-columns: repeat(3, 1fr); } .ar-opts.two { grid-template-columns: repeat(2, 1fr); }
+.ar-opts { display: grid; gap: 8px; } .ar-opts.three { grid-template-columns: repeat(3, 1fr); } .ar-opts.four { grid-template-columns: repeat(4, 1fr); } .ar-opts.four button { padding: 10px 12px; } .ar-opts.two { grid-template-columns: repeat(2, 1fr); }
 .ar-opts button { min-height: 56px; padding: 10px 14px; border-radius: 6px; background: var(--bg); display: grid; gap: 3px; align-content: start; text-align: left; box-shadow: inset 0 0 0 1px transparent; }
 .ar-opts button[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--accent); } .ar-opts b { font-size: 16px; font-weight: 600; } .ar-opts small { font-size: 14px; line-height: 1.4; color: var(--ink-mid); word-break: keep-all; }
 .ar-opts svg { width: 100%; height: 96px; margin-bottom: 4px; border-radius: 3px; } .ar-setup-note { margin: 12px 0 0; font-size: 14px; color: var(--ink-mid); }

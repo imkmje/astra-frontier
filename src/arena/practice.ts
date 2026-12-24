@@ -8,7 +8,7 @@ import { clearRelic, unblight } from './relic';
 import { clearTide } from './tide';
 import { clearOrbit, unecho } from './orbit';
 import { MAX_LEVEL } from './heroes';
-import { CORE_POS } from './map';
+import { CORE_POS, MAP } from './map';
 import { bodyOf, give, heroOf, xpNeed, type ArenaState, type HeroSt } from './rules';
 
 export interface Drill {
@@ -23,6 +23,8 @@ export type DrillSwitch = 'free' | 'tough' | 'fight' | 'mates' | 'waves';
 /** 허수아비가 서는 자리 (두 바깥 포탑이 모두 닿지 않는 한복판)와 내가 서는 자리 */
 export const DUMMY_AT: Vec2[] = [{ x: 1985, y: 500 }, { x: 2065, y: 410 }, { x: 2065, y: 590 }];
 export const DRILL_AT: Vec2 = { x: 1800, y: 500 };
+/** 스텔라 브리지는 그 자리가 허공 곁이라 윗길로 올린다 */
+const here = (p: Vec2): Vec2 => (MAP.skyway ? { x: p.x, y: p.y - 100 } : p);
 const BACK = 2, REST = 3;
 /** '스킬 대기 없음'이어도 이만큼은 쉰다: 소환 스킬을 연달아 눌러 병력이 끝없이 불어나지 않게 */
 export const FREE_CD = 0.3;
@@ -38,7 +40,7 @@ const calm = (a: ArenaState, u: UnitState): void => {
   { const o = heroOf(a, u); if (o) clearOrbit(a, o); unecho(a, u); }
   soothe(a, u); cleanse(a, u); const h = heroOf(a, u); rinse(a, u); unblight(a, u); if (h) { clearOutpost(a, h); clearHatch(a, h); clearRelic(a, h); clearTide(a, h); } };
 const put = (u: UnitState, p: Vec2) => { u.pos.x = p.x; u.pos.y = p.y; u.vel.x = u.vel.y = 0; };
-const spotOf = (a: ArenaState, h: HeroSt): Vec2 => DUMMY_AT[a.heroes.filter((x) => x.side === 'enemy').indexOf(h)];
+const spotOf = (a: ArenaState, h: HeroSt): Vec2 => here(DUMMY_AT[a.heroes.filter((x) => x.side === 'enemy').indexOf(h)]);
 
 export function flip(a: ArenaState, k: DrillSwitch): void {
   const d = a.drill; if (!d) return;
@@ -55,7 +57,7 @@ export function levelUp(a: ArenaState, to: 'one' | 'max'): void {
 }
 export const richer = (a: ArenaState): void => { if (a.drill) give(a, a.heroes[0], 0, 3000); };
 /** 허수아비 앞으로 */
-export function toDummies(a: ArenaState): void { const h = a.heroes[0], u = bodyOf(a, h); if (a.drill && u) { h.recallAt = 0; calm(a, u); put(u, DRILL_AT); } }
+export function toDummies(a: ArenaState): void { const h = a.heroes[0], u = bodyOf(a, h); if (a.drill && u) { h.recallAt = 0; calm(a, u); put(u, here(DRILL_AT)); } }
 
 export function drillStep(a: ArenaState): void {
   const d = a.drill, t = a.b.time, me = a.heroes[0]; if (!d) return;
@@ -63,7 +65,7 @@ export function drillStep(a: ArenaState): void {
   for (const h of a.heroes) {
     const u = bodyOf(a, h);
     if (!u) { if (h.uid === null && (h.me || isDummy(a, h))) h.respawnAt = Math.min(h.respawnAt, t + BACK); continue; }
-    if (d.placed.get(h.id) !== u.uid) { d.placed.set(h.id, u.uid); if (h.me) put(u, DRILL_AT); else if (isDummy(a, h)) { put(u, spotOf(a, h)); u.facing = u.turretAngle = Math.PI; } }
+    if (d.placed.get(h.id) !== u.uid) { d.placed.set(h.id, u.uid); if (h.me) put(u, here(DRILL_AT)); else if (isDummy(a, h)) { put(u, spotOf(a, h)); u.facing = u.turretAngle = Math.PI; } }
     if (!isDummy(a, h) || t - h.lastHurt < REST) continue;
     // 한동안 맞지 않은 허수아비는 제자리로 돌아가 체력을 채운다
     u.hp = u.stats.maxHp; calm(a, u); const p = spotOf(a, h); if (Math.hypot(u.pos.x - p.x, u.pos.y - p.y) > 6) put(u, p); u.facing = u.turretAngle = Math.PI;

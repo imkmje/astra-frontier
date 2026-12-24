@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import type { Bush, MapId } from './map';
 
-/** 전장마다 다른 풀숲: 노을 협곡의 마른 갈대, 깊은 숲의 고사리, 빙원의 서리 갈대 */
+/** 전장마다 다른 풀숲: 노을 협곡의 마른 갈대, 깊은 숲의 고사리, 빙원의 서리 갈대, 허공 다리의 보랏빛 별풀 */
 const KIND: Record<MapId, { hue: number; vary: number; sat: number; lo: number; up: number; leaf: number[]; w: number; n: number; lean: number }> = {
   horizon: { hue: 0.095, vary: 0.035, sat: 0.55, lo: 0.3, up: 0.2, leaf: [-0.1, 0, 0, 0.1, 0, 0, -0.08, 1.7, 0.08, 0.08, 1.7, 0.08, 0, 2.9, 0.4], w: 1, n: 1.25, lean: 0.4 },
   sylvan: { hue: 0.36, vary: 0.07, sat: 0.42, lo: 0.12, up: 0.14, leaf: [-0.1, 0, 0, 0.1, 0, 0, -0.5, 1.25, 0.75, 0.5, 1.25, 0.75, 0, 1.75, 2.1], w: 1.15, n: 0.62, lean: 0.9 },
   glacia: { hue: 0.54, vary: 0.05, sat: 0.35, lo: 0.62, up: 0.25, leaf: [-0.13, 0, 0, 0.13, 0, 0, -0.09, 1.3, 0.05, 0.09, 1.3, 0.05, 0, 2.6, 0.2], w: 1.1, n: 1, lean: 0.55 },
+  stellar: { hue: 0.68, vary: 0.1, sat: 0.5, lo: 0.42, up: 0.28, leaf: [-0.05, 0, 0, 0.05, 0, 0, -0.2, 1.1, 0.1, 0.2, 1.1, 0.1, 0, 2.3, 0.7], w: 1.1, n: 0.95, lean: 0.7 },
 };
 
 export class Grass {

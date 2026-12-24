@@ -24,7 +24,7 @@ export function Setup({ way, setWay, map, setMap, rule, setRule, level, setLevel
         <div className="ar-opts three" role="radiogroup" aria-labelledby="su-way">{(Object.keys(WAYS) as Way[]).map((w) => <button key={w} role="radio" aria-checked={w === way} onClick={say(() => setWay(w))}><b>{WAYS[w].name}</b><small>{WAYS[w].note}</small></button>)}</div>
         {way !== 'one' && <GateAbout key={way} day={way === 'today'} />}
         {way === 'one' && <><h3 id="su-map">전장</h3>
-        <div className="ar-opts three" role="radiogroup" aria-labelledby="su-map">{MAP_IDS.map((m) => <button key={m} role="radio" aria-checked={m === map} onClick={say(() => setMap(m))}><Roads m={MAPS[m]} /><b>{MAPS[m].mission.name}</b><small>{MAPS[m].mission.briefing}</small></button>)}</div>
+        <div className="ar-opts four" role="radiogroup" aria-labelledby="su-map">{MAP_IDS.map((m) => <button key={m} role="radio" aria-checked={m === map} onClick={say(() => setMap(m))}><Roads m={MAPS[m]} /><b>{MAPS[m].mission.name}</b><small>{MAPS[m].mission.briefing}</small></button>)}</div>
         <h3 id="su-rule">규칙</h3>
         <div className="ar-opts two" role="radiogroup" aria-labelledby="su-rule">{RULE_KEYS.map((r) => <button key={r} role="radio" aria-checked={r === rule} onClick={say(() => setRule(r))}><b>{RULES[r].name}</b><small>{RULES[r].note}</small></button>)}</div></>}
         <h3 id="su-level">난이도</h3>

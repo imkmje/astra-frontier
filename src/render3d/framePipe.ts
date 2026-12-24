@@ -78,6 +78,9 @@ const FINAL = /* glsl */ `
       // 점마다 깊이로 제 땅을 찾아, 우리 눈에 안 보이는 땅이면 푸르스름하게 어둡게 한다
       vec4 wp = unproj * vec4(vec3(vUv, texture2D(tDepth, vUv).x) * 2.0 - 1.0, 1.0);
       float sight = texture2D(tVeil, clamp((wp.xz / wp.w - veilBox.xy) / veilBox.zw, 0.0, 1.0)).x;
+      #ifdef VEIL_OPEN
+        sight = mix(sight, 0.72, smoothstep(-6.0, -16.0, wp.y / wp.w)); // 땅 아래의 별 하늘에는 안개가 지지 않는다
+      #endif
       gl_FragColor.rgb = mix(mix(vec3(dot(gl_FragColor.rgb, vec3(0.3, 0.59, 0.11))), gl_FragColor.rgb, 0.45) * vec3(0.25, 0.31, 0.42), gl_FragColor.rgb, smoothstep(0.0, 1.0, sight));
     #endif
     #include <tonemapping_fragment>
@@ -139,16 +142,19 @@ export class FramePipe {
   }
 
   /** 전장의 안개 (아레나만 쓴다). tex 는 땅의 밝기, box 는 그 그림이 덮는 땅 (x, z, 너비, 길이). 첫 그림을 그리기 전에 부른다 */
-  veil(tex: THREE.Texture, box: THREE.Vector4): void {
+  veil(tex: THREE.Texture, box: THREE.Vector4, open = false): void {
     if (!this.target.depthTexture) { this.target.depthTexture = new THREE.DepthTexture(1, 1); this.target.resolveDepthBuffer = true; }
     Object.assign(this.final.uniforms, { tVeil: { value: tex }, tDepth: { value: this.target.depthTexture }, unproj: { value: new THREE.Matrix4() }, veilBox: { value: box } });
-    this.final.defines.VEIL = 1; this.final.needsUpdate = true;
+    this.final.defines.VEIL = 1; if (open) this.final.defines.VEIL_OPEN = 1; this.final.needsUpdate = true;
   }
 
   setSize(w: number, h: number): void {
     this.target.setSize(w, h); this.shade?.setSize(w, h); this.bloom?.setSize(w, h);
     if (this.ink) { this.ink.to.setSize(w, h); this.ink.mat.uniforms.texel.value.set(1.6 / Math.max(1, w), 1.6 / Math.max(1, h)); }
   }
+
+  /** 예열 중: 전장의 모든 물체를 그리되 화면 한 점만 칠한다. 셰이더 준비와 그림 올리기는 그대로 끝나고 칠하는 시간만 준다 */
+  dab(on: boolean): void { this.target.scissorTest = on; if (on) this.target.scissor.set(this.target.width >> 1, this.target.height >> 1, 1, 1); else this.target.scissor.set(0, 0, this.target.width, this.target.height); }
 
   render(time: number): void {
     const r = this.renderer, f = this.final, u = f.uniforms, shade = !!this.shade?.enabled;

@@ -9,7 +9,8 @@ import { SkillIcon } from '../ui/SkillIcon';
 import { CLASSES, CLASS_KEYS } from './classes';
 import { prefetchBattle } from '../render3d/prefetch';
 import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type ArenaHero, type ClassKey, type HeroKey } from './heroes';
-import { ARENA_MISSION, BUSHES, CAMPS, MAP, MAPS, MAP_H, MAP_IDS, MAP_W, laneY, type MapId } from './map';
+import { skywayMark, skywayMini } from './skywayui';
+import { ARENA_MISSION, BUSHES, CAMPS, MAP, MAPS, MAP_H, MAP_IDS, drillMap, MAP_W, laneY, type MapId } from './map';
 import { ITEMS, SLOTS, TRAIT_TEXT, itemById, priceOf, SELL, statText, type Item } from './items';
 import { KEY_HELP, SKILL_KEYS, mouseAim, setMouseAim, usePc, usePcPlay } from './pc';
 import { ARENA_CHANGELOG, ARENA_VERSION } from './version';
@@ -148,7 +149,7 @@ const RULE_KEY = 'astra-arena.rule';
 const savedRule = (): RuleKey => { try { const v = localStorage.getItem(RULE_KEY); return RULE_KEYS.find((k) => k === v) ?? 'std'; } catch { return 'std'; } };
 /** 전적에 적힌 작전 이름표 → 전장 이름 */
 const mapName = (id: string): string => MAP_IDS.map((k) => MAPS[k].mission).find((m) => m.id === id)?.name ?? '';
-const GOAL: Record<MapId, string> = { horizon: '포탑 셋을 차례로 부수고 적의 본진 나이트폴을 무너뜨리면 이깁니다.', sylvan: '두 길 가운데 하나를 뚫고, 본진 포탑과 적의 본진 나이트폴을 무너뜨리면 이깁니다.', glacia: '세 길 가운데 하나를 뚫고, 본진 포탑과 적의 본진 나이트폴을 무너뜨리면 이깁니다.' };
+const GOAL: Record<MapId, string> = { horizon: '포탑 셋을 차례로 부수고 적의 본진 나이트폴을 무너뜨리면 이깁니다.', sylvan: '두 길 가운데 하나를 뚫고, 본진 포탑과 적의 본진 나이트폴을 무너뜨리면 이깁니다.', glacia: '세 길 가운데 하나를 뚫고, 본진 포탑과 적의 본진 나이트폴을 무너뜨리면 이깁니다.', stellar: '두 길 가운데 하나를 뚫고 적의 본진 나이트폴을 무너뜨리면 이깁니다. 한가운데 장치를 차지하면 적의 포탑 뒤로 가는 별다리가 놓입니다.' };
 const goalOf = (map: MapId, rule: RuleKey): string => (RULES[rule].kills ? `적 영웅을 먼저 ${RULES[rule].kills}번 쓰러뜨리면 이깁니다. 본진을 무너뜨려도 이깁니다.` : GOAL[map]);
 const WAY_KEY = 'astra-arena.way';
 const savedWay = (): Way => { try { const v = localStorage.getItem(WAY_KEY); return v === 'gate' || v === 'today' ? v : 'one'; } catch { return 'one'; } };
@@ -340,9 +341,9 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
   usePcPlay(view, { shop: flip, shopOpen: shop, pause, menu, home });
 
   return (
-    <div ref={box} className={`ar-match${gate ? ' gated' : ''}${pc ? ' pc' : ''}${guide?.now?.spot && !shop && !menu ? ` g-${guide.now.spot}` : ''}`} style={vars({ '--mini-h': `calc(var(--mini-w) * ${MAPS[practice ? 'horizon' : map].h / MAP_W})` })}>
+    <div ref={box} className={`ar-match${gate ? ' gated' : ''}${pc ? ' pc' : ''}${guide?.now?.spot && !shop && !menu ? ` g-${guide.now.spot}` : ''}`} style={vars({ '--mini-h': `calc(var(--mini-w) * ${MAPS[practice ? drillMap(map) : map].h / MAP_W})` })}>
       <canvas ref={cv} className="ar-top" />
-      {stage === 'load' && <Cover gate={gate} rule={rule} map={practice ? 'horizon' : map} hero={hero} team={team} practice={practice} pc={pc} />}
+      {stage === 'load' && <Cover gate={gate} rule={rule} map={practice ? drillMap(map) : map} hero={hero} team={team} practice={practice} pc={pc} />}
       {(stage === 'nogl' || stage === 'fail') && (
         <div className="ar-cover plain"><div><h1>{stage === 'nogl' ? '이 기기에서는 입체 화면을 쓸 수 없습니다' : '전장을 그리다가 멈췄습니다'}</h1>
           <p>{stage === 'nogl' ? '사파리나 크롬을 최신 판으로 올린 뒤 다시 열어 주세요.' : '다시 열면 대개 풀립니다. 되풀이되면 어떤 상황이었는지 알려 주세요.'}</p>
@@ -537,8 +538,9 @@ function Mini({ a, view }: { a: ArenaState; view: ArenaView }) {
     const x = (v: number) => v / MAP_W * W, y = (v: number) => v / MAP_H * H;
     g.strokeStyle = 'rgba(214,208,192,0.16)'; g.lineWidth = 12; g.lineJoin = 'round'; g.beginPath();
     MAP.roads.forEach((_, r) => { for (let q = 250; q <= MAP_W - 250; q += 50) { const v = y(laneY(r, q)); if (q === 250) g.moveTo(x(q), v); else g.lineTo(x(q), v); } }); g.stroke();
+    skywayMini(g, a, W, H);
     for (const q of BUSHES) { g.fillStyle = 'rgba(120,170,80,0.4)'; g.beginPath(); g.ellipse(x(q.x), y(q.y), x(q.rx), y(q.ry), 0, 0, 7); g.fill(); }
-    g.imageSmoothingEnabled = true; g.drawImage(view.fog.mini, 0, 0, W, H);
+    g.imageSmoothingEnabled = true; g.drawImage(view.fog.mini, 0, 0, W, H); skywayMark(g, a, W, H);
     CAMPS.forEach((q, i) => { if (a.camps[i].left <= 0) return; g.fillStyle = '#e6c15a'; g.beginPath(); g.arc(x(q.pos.x), y(q.pos.y), q.kind === 'giant' ? 4.5 : 2.8, 0, 7); g.fill(); });
     for (const c2 of [a.cores.player, a.cores.enemy]) { g.fillStyle = c2.side === 'player' ? '#58b7ff' : '#ff6a4d'; g.fillRect(x(c2.pos.x) - 6, y(c2.pos.y) - 6, 12, 12); }
     for (const u of a.b.units) {

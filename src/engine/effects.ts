@@ -73,6 +73,11 @@ export function burnArea(s: BattleState, side: Side, pos: Vec2, radius: number, 
 
 const colorOf = (ctx: BattleCtx, side: Side) => (side === 'player' ? ctx.theme.player : ctx.theme.enemy);
 
+/** 끝난 강화·회복·방해를 그림이 읽어 갈 때까지 남겨 두는 시간 (초) */
+const CAST_KEEP = 0.5;
+/** 걸리는 즉시 끝나 화면에 남지 않던 효과들 */
+export const CAST_SHOWN: ReadonlySet<string> = new Set(['buff', 'heal', 'freeze', 'mark', 'strip', 'fear', 'shove', 'web', 'ward', 'daze', 'equalize', 'sendBack']);
+
 export function updateEffects(s: BattleState, ctx: BattleCtx, dt: number, controllerOfSide: (side: Side) => Controller): void {
   for (const fx of s.effects) {
     if (fx.done) continue;
@@ -80,7 +85,11 @@ export function updateEffects(s: BattleState, ctx: BattleCtx, dt: number, contro
     if (fx.ult) inUltOf(s, fx.owner, () => run(s, ctx, fx, dt, controllerOfSide));
     else run(s, ctx, fx, dt, controllerOfSide);
   }
-  if (s.effects.some((e) => e.done)) s.effects = s.effects.filter((e) => !e.done);
+  if (s.casts?.length) s.casts = s.casts.filter((c) => s.time - c.at < CAST_KEEP && s.time >= c.at);
+  if (s.effects.some((e) => e.done)) {
+    for (const e of s.effects) if (e.done && !e.ult && e.sourceSkillId && CAST_SHOWN.has(e.effect.kind)) (s.casts ??= []).push({ at: s.time, e });
+    s.effects = s.effects.filter((e) => !e.done);
+  }
 }
 
 function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, controllerOfSide: (side: Side) => Controller): void {
@@ -284,7 +293,7 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
           const def = unitById.get(t.defId);
           const have = t.buffs.find((b) => b.key === ANALYZE_KEY);
           if (have) have.until = Math.max(have.until, until);
-          else if (def) { t.buffs.push({ modifiers: mods, until, key: ANALYZE_KEY }); refreshUnitStats(t, def, s.modifiers[t.controller], s.time); }
+          else if (def) { t.buffs.push({ modifiers: mods, until, key: ANALYZE_KEY, ...(fx.sourceSkillId && !fx.ult ? { from: fx.sourceSkillId } : {}) }); refreshUnitStats(t, def, s.modifiers[t.controller], s.time); }
           emit(s, 'ring', t.pos, color, { life: 0.7, size: t.radius * 3 });
           emit(s, 'spark', t.pos, color, { count: 8, speed: 70, life: 0.5, size: 2.2 });
         }
@@ -298,7 +307,7 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
         if (!def) continue;
         const have = u.buffs.find((b) => b.key === 'skillMark');
         if (have) { have.until = Math.max(have.until, until); continue; }
-        u.buffs.push({ modifiers: mods, until, key: 'skillMark' });
+        u.buffs.push({ modifiers: mods, until, key: 'skillMark', ...(fx.sourceSkillId && !fx.ult ? { from: fx.sourceSkillId } : {}) });
         refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
         emit(s, 'ring', u.pos, color, { life: 0.5, size: u.radius * 2.4 });
       }
@@ -592,7 +601,7 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
         const def = unitById.get(u.defId);
         if (!def || !e.modifiers.some((m) => matchesFilter(def, m.filter))) continue;
         // 레벨 보상의 효과 배율(effectScale)은 버프 수치에도 곱한다 (예: 공격 속도 -30% → -39%)
-        u.buffs.push({ modifiers: fx.scale === 1 ? e.modifiers : e.modifiers.map((m) => ({ ...m, value: m.value * fx.scale })), until });
+        u.buffs.push({ modifiers: fx.scale === 1 ? e.modifiers : e.modifiers.map((m) => ({ ...m, value: m.value * fx.scale })), until, ...(fx.sourceSkillId && !fx.ult ? { from: fx.sourceSkillId } : {}) });
         refreshUnitStats(u, def, s.modifiers[u.controller], s.time);
         emit(s, 'ring', u.pos, color, { life: 0.4, size: u.radius * 2 });
       }

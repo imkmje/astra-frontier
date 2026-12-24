@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import type { Battle3D } from '../render3d/battle3d';
 import { M, ring, soft, spike, turn } from './hero/bits';
 import { newLive, paint, type Live } from './hero/paint';
+import { share } from './hero/lean';
 import type { Prop } from './rules';
 
 const S = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -44,7 +45,7 @@ export class Props {
     soil: paint({ color: 0x5a4536, kind: 'stone', rough: 0.96, freq: 1.4, bump: 1.4 }, this.live), brass: paint({ color: 0xc39a55, kind: 'steel', metal: 1, rough: 0.3, freq: 5, bump: 0.6 }, this.live), tide: paint({ color: 0x5fe0d0, kind: 'glow', glow: 1.9, opacity: 0.85, pulse: 0.25 }, this.live), field: new THREE.MeshBasicMaterial({ color: 0x1f8f86, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending }),
     hull: paint({ color: 0x7b8186, kind: 'steel', metal: 0.6, rough: 0.42, freq: 5, bump: 1.4 }, this.live), dark: paint({ color: 0x2b3036, kind: 'steel', metal: 0.6, rough: 0.5, freq: 6 }, this.live), band: paint({ color: 0xc46a2a, kind: 'steel', metal: 0.2, rough: 0.6, freq: 6 }, this.live), cyan: paint({ color: 0x4fd1e8, kind: 'glow', glow: 2.6 }, this.live), fire: paint({ color: 0xffa14a, kind: 'glow', glow: 2, opacity: 0.6, pulse: 0.4 }, this.live),
   };
-  constructor(private b3: Battle3D) { b3.stand(this.root, 0, 0); this.root.position.set(0, 0, 0); }
+  constructor(private b3: Battle3D) { for (const m of Object.values(this.mats)) share(m); b3.stand(this.root, 0, 0); this.root.position.set(0, 0, 0); }
 
   private make(kind: Prop['kind']): THREE.Object3D {
     const K = this.mats;

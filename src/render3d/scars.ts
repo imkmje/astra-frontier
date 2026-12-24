@@ -69,6 +69,9 @@ export class ScarMap {
 
   add(s: Stamp | null): void { if (s && this.queue.length < 200) this.queue.push(s); }
 
+  /** 예열: 전장 밖에 빈 도장을 찍고 한 번 지워, 첫 폭발 때 셰이더를 만드느라 멈칫하지 않게 한다. 아직 자국이 없을 때 부른다 */
+  warm(r: THREE.WebGLRenderer): void { if (this.born) return; this.add({ x: -1e5, z: -1e5, r: 1, soot: 0, pit: 0 }); this.left = 1; this.wait = LIFE * STEP; this.update(r, 0); this.left = this.wait = 0; }
+
   /** 새 도장을 찍고 옛 자국을 옅게 한다. 할 일이 없으면 아무것도 그리지 않는다 */
   update(r: THREE.WebGLRenderer, dt: number): void {
     this.wait += dt; this.left -= dt;
