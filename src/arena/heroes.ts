@@ -406,7 +406,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   oyeon: {
     key: 'oyeon', unitId: 'oy_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '오연', role: '종지기', cls: 'controller', color: '#c8b27a',
     blurb: '장례 종을 놓지 못한 넋. 종소리를 들은 적은 등을 돌려 달아납니다. 「종지기의 곡」: 공포에 질렸거나 겁먹은 적에게 주는 피해가 15% 늘어납니다. 공포가 풀린 적은 4초 동안 겁먹습니다.',
-    melee: false, hp: 1190, hpUp: 126, atk: 66, atkUp: 6, armor: 32, armorUp: 3.8, speed: 118, range: 175, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1225, hpUp: 130, atk: 69, atkUp: 6.2, armor: 32, armorUp: 3.8, speed: 118, range: 175, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'dirge', use: 'hold', icon: 'oy_toll', name: '조종', desc: '0.35초 뒤 고른 자리에 조종(弔鐘)이 한 번 울려 피해를 주고, 적을 1초 동안 공포에 질리게 합니다. 공포에 질린 적은 공격도 스킬도 못 하고 소리에서 달아납니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 105 },
       { id: 'knell', use: 'plant', icon: 'mech_oyeon', name: '흐느끼는 종', desc: '고른 자리에 종을 하나 세웁니다. 1초 뒤 울려 둘레의 적에게 피해를 주고 1.2초 동안 공포에 질리게 합니다. 종은 10초 동안 남고, 한 번 울린 뒤에는 종 둘레에서 쓰거나 그 둘레를 겨눈 「조종」에 맞춰 곧바로 다시 울립니다. 같은 적은 2초에 한 번만 놀랍니다.', aim: 'point', range: 260, size: 125, cd: 15, dmg: 80 },
