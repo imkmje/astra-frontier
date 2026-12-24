@@ -3,6 +3,8 @@ import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { ArenaLog } from '../engine/types';
 import { sfx } from '../audio/sfx';
 import { HEROES, HERO_KEYS } from './heroes';
+import { GateLogs } from './GateRoom';
+import { isGateLog } from '../store/arenaRecords';
 import { CHALLENGES, TOP, doneIds, gainOf, masteryOf, type Mastery } from './mastery';
 
 const vars = (v: Record<string, string | number>) => v as CSSProperties;
@@ -12,7 +14,7 @@ export const MasteryBar = ({ m, children }: { m: Mastery; children?: ReactNode }
   <div className="ar-mastery" style={vars({ '--tier': m.tier.color })}><Badge m={m} /><span><b>{m.tier.name}</b><small>{children ?? (m.step >= TOP ? '가장 높은 단계입니다' : `다음 단계까지 ${m.left}`)}</small><em role="img" aria-label={`${Math.round(m.fill * 100)}% 채움`}><i style={{ width: `${m.fill * 100}%` }} /></em></span></div>
 );
 
-const TABS = { logs: '전적', mastery: '숙련도', deeds: '도전 과제' } as const;
+const TABS = { logs: '전적', gates: '관문', mastery: '숙련도', deeds: '도전 과제' } as const;
 export function Honors({ logs, table, face, onClose }: { logs: ArenaLog[]; table: ReactNode; face: (k: string) => string; onClose: () => void }) {
   const [tab, setTab] = useState<keyof typeof TABS>('logs'), done = doneIds(logs);
   const heroes = HERO_KEYS.map((k) => ({ k, m: masteryOf(logs, k), n: logs.filter((l) => l.c === k).length })).sort((a, b) => b.m.points - a.m.points);
@@ -20,7 +22,8 @@ export function Honors({ logs, table, face, onClose }: { logs: ArenaLog[]; table
     <div className="ar-modal" onClick={onClose}><div className="ar-result ar-honors" role="dialog" aria-label="기록" onClick={(e) => e.stopPropagation()}>
       <div className="ar-tabs" role="tablist">{(Object.keys(TABS) as Array<keyof typeof TABS>).map((k) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { sfx.ui('select'); setTab(k); }}>{TABS[k]}{k === 'deeds' ? ` ${done.size}/${CHALLENGES.length}` : ''}</button>)}</div>
       <div className="ar-scroll">
-        {tab === 'logs' && (logs.length ? table : <p>아직 끝까지 치른 판이 없습니다. 한 판을 마치면 여기에 적힙니다.</p>)}
+        {tab === 'logs' && (logs.some((l) => !isGateLog(l)) ? table : <p>아직 끝까지 치른 판이 없습니다. 한 판을 마치면 여기에 적힙니다.</p>)}
+        {tab === 'gates' && <GateLogs />}
         {tab === 'mastery' && <><p>판을 마칠 때마다 그 영웅의 숙련도가 오릅니다. 이기거나, 처치와 도움이 많거나, 난이도가 높으면 더 오릅니다. 힘은 세지지 않습니다.</p><ul className="ar-ranks">{heroes.map(({ k, m, n }) => <li key={k} className={n ? '' : 'none'}><img src={face(k)} alt="" /><div><strong>{HEROES[k].name}</strong><MasteryBar m={m}>{n ? undefined : '아직 쓰지 않았습니다'}</MasteryBar></div></li>)}</ul></>}
         {tab === 'deeds' && <ul className="ar-deeds">{[...CHALLENGES].sort((a, b) => +done.has(b.id) - +done.has(a.id)).map((c) => { const ok = done.has(c.id), have = Math.min(c.goal, c.have(logs)); return <li key={c.id} className={ok ? 'ok' : ''}><span aria-hidden>{ok ? '✓' : ''}</span><div><strong>{c.name}</strong><small>{c.note}</small></div>{!ok && c.goal > 1 && <b>{have} / {c.goal}</b>}{ok && <b>이룸</b>}</li>; })}</ul>}
       </div>
