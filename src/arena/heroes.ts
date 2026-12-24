@@ -362,7 +362,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   miro: {
     key: 'miro', unitId: 'mr_hero', born: { style: 'tracer', speed: 900, trail: 10 }, name: '미로', role: '틈 장난꾼', cls: 'controller', color: '#4fd8f0',
     blurb: '접힌 공간으로 적을 옮깁니다. 덫을 깔아 밟은 적을 끌어내고, 달아난 적을 왔던 자리로 되돌립니다. 「틈새 걸음」: 8초마다 적 영웅에게 받는 피해 한 번을 틈으로 흘려보냅니다.',
-    melee: false, hp: 980, hpUp: 104, atk: 63, atkUp: 5.9, armor: 25, armorUp: 3.2, speed: 124, range: 185, atkCd: 0.95, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1020, hpUp: 108, atk: 66, atkUp: 6.1, armor: 25, armorUp: 3.2, speed: 124, range: 185, atkCd: 0.95, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'trap', use: 'plant', icon: 'mech_miro', name: '틈 덫', desc: '고른 자리에 덫을 놓습니다. 적에게는 바로 곁에서만 희미하게 보입니다. 밟은 적 영웅은 피해를 받고 미로의 본진 쪽으로 230만큼 굴러 나와 0.9초 동안 어지럽습니다. 셋까지 놓을 수 있고 45초 뒤 닫힙니다.', aim: 'point', range: 320, size: 55, cd: 9, dmg: 90 },
       { id: 'rewound', use: 'hold', icon: 'mr_rewind', name: '되돌리기', desc: '고른 자리의 적 영웅을 2.5초 전에 있던 곳으로 되돌려 보내고 0.7초 동안 어지럽힙니다. 다른 적은 1초 동안 묶입니다.', aim: 'point', range: 340, size: 105, cd: 13, dmg: 85 },
@@ -406,7 +406,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   oyeon: {
     key: 'oyeon', unitId: 'oy_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '오연', role: '종지기', cls: 'controller', color: '#c8b27a',
     blurb: '장례 종을 놓지 못한 넋. 종소리를 들은 적은 등을 돌려 달아납니다. 「종지기의 곡」: 공포에 질렸거나 겁먹은 적에게 주는 피해가 15% 늘어납니다. 공포가 풀린 적은 4초 동안 겁먹습니다.',
-    melee: false, hp: 1225, hpUp: 130, atk: 69, atkUp: 6.2, armor: 32, armorUp: 3.8, speed: 118, range: 175, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1270, hpUp: 135, atk: 71, atkUp: 6.4, armor: 32, armorUp: 3.8, speed: 118, range: 175, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'dirge', use: 'hold', icon: 'oy_toll', name: '조종', desc: '0.35초 뒤 고른 자리에 조종(弔鐘)이 한 번 울려 피해를 주고, 적을 1초 동안 공포에 질리게 합니다. 공포에 질린 적은 공격도 스킬도 못 하고 소리에서 달아납니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 105 },
       { id: 'knell', use: 'plant', icon: 'mech_oyeon', name: '흐느끼는 종', desc: '고른 자리에 종을 하나 세웁니다. 1초 뒤 울려 둘레의 적에게 피해를 주고 1.2초 동안 공포에 질리게 합니다. 종은 10초 동안 남고, 한 번 울린 뒤에는 종 둘레에서 쓰거나 그 둘레를 겨눈 「조종」에 맞춰 곧바로 다시 울립니다. 같은 적은 2초에 한 번만 놀랍니다.', aim: 'point', range: 260, size: 125, cd: 15, dmg: 80 },
@@ -439,7 +439,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   aurea: {
     key: 'aurea', unitId: 'aur_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '아우레아', role: '저울지기', cls: 'support', color: '#e8d9a8',
     blurb: '천칭으로 싸움의 무게를 다는 천인. 「천칭」: 곁(450)의 우리 영웅이 받은 피해는 왼쪽 접시에, 적 영웅에게 준 피해는 오른쪽 접시에 쌓입니다. 병사와 괴수에게 준 피해는 10%만 쌓입니다. 쌓인 무게는 정산 스킬로 돌려줍니다.',
-    melee: false, hp: 1055, hpUp: 112, atk: 60, atkUp: 5.5, armor: 28, armorUp: 3.4, speed: 118, range: 190, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1085, hpUp: 115, atk: 62, atkUp: 5.7, armor: 28, armorUp: 3.4, speed: 118, range: 190, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'level', icon: 'au_level', name: '공평한 판', desc: '고른 자리의 적에게 피해를 주고 보호막을 모두 걷어 냅니다. 맞은 적은 4초 동안 받는 피해가 12% 늘어납니다.', aim: 'point', range: 340, size: 105, cd: 9, dmg: 95 },
       { id: 'shift', use: 'aid', icon: 'au_shift', name: '무게 옮기기', desc: '둘레 우리 영웅의 체력 비율을 고르게 맞추고, 저마다 최대 체력의 7%를 더 되찾게 합니다. 멀쩡한 영웅의 체력이 많이 다친 영웅에게 건너가지만 25% 아래로는 내려가지 않습니다. 두 접시에 쌓인 무게도 서로 바뀝니다.', aim: 'self', range: 300, size: 300, cd: 15, dmg: 0 },
@@ -527,7 +527,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   arche: {
     key: 'arche', unitId: 'arc_hero', born: { style: 'tracer', speed: 0 }, name: '아르케', role: '군체 모체', cls: 'vanguard', color: '#b8e05a',
     blurb: '군체의 어미 개체와 신경을 이은 지휘관. 둥지를 심어 자리를 넓힙니다. 「점막」: 둥지 둘레의 점막 위에서 아르케와 우리 영웅은 12% 빨리 걷고, 아르케는 1초마다 최대 체력의 1.2%를 되찾습니다.',
-    melee: true, hp: 1170, hpUp: 126, atk: 73, atkUp: 6.7, armor: 36, armorUp: 4.2, speed: 122, range: 80, atkCd: 1, lifesteal: 0, splash: 0, body: 12,
+    melee: true, hp: 1135, hpUp: 122, atk: 71, atkUp: 6.5, armor: 36, armorUp: 4.2, speed: 122, range: 80, atkCd: 1, lifesteal: 0, splash: 0, body: 12,
     skills: [
       { id: 'acidrain', icon: 'arc_acidRain', name: '산성 비', desc: '고른 자리에 산성 비를 다섯 번 뿌려 다치게 하고, 맞은 적의 방어력을 3초 동안 30% 깎습니다.', aim: 'point', range: 300, size: 105, cd: 9, dmg: 40, hits: 5 },
       { id: 'broodnest', use: 'plant', icon: 'mech_arche', name: '산란 둥지', desc: '고른 자리에 16초 동안 살아 있는 둥지를 심고 둘레를 점막으로 덮습니다. 둥지는 심자마자 새끼를 한 마리 낳고, 그 뒤로 4초마다 한 마리씩 더 낳습니다. 두 개까지 심을 수 있고, 하나를 더 심으면 먼저 심은 것이 시듭니다. 적이 둥지를 때려 부술 수 있습니다.', aim: 'point', range: 260, size: 130, cd: 13, dmg: 24 },
@@ -560,7 +560,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   grit: {
     key: 'grit', unitId: 'agrt_hero', born: { style: 'tracer', speed: 0 }, name: '그리트', role: '고철 재조립 사령관', cls: 'bulwark', color: '#ffb347',
     blurb: '개척지 폐기장에서 자란 정비공 출신 지휘관. 「고철 줍기」: 둘레에서 쓰러진 병사와 무너진 건물, 두들겨 맞은 제 갑옷에서 고철이 떨어집니다. 하나를 주울 때마다 최대 체력의 2%를 되찾고 방어력이 8초 동안 3 오릅니다. 다섯 겹까지 쌓입니다.',
-    melee: true, hp: 1620, hpUp: 173, atk: 88, atkUp: 7.9, armor: 42, armorUp: 4.2, speed: 115, range: 78, atkCd: 1.15, lifesteal: 0, splash: 0, body: 13,
+    melee: true, hp: 1545, hpUp: 165, atk: 84, atkUp: 7.5, armor: 42, armorUp: 4.2, speed: 115, range: 78, atkCd: 1.15, lifesteal: 0, splash: 0, body: 13,
     skills: [
       { id: 'junkfall', icon: 'grt_junkBarrage', name: '고철 포격', desc: '고철 덩어리 다섯 개를 고른 자리에 차례로 쏟아붓습니다. 떨어진 자리마다 주울 고철이 하나씩 남습니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 48, hits: 5 },
       { id: 'scrapspin', use: 'close', icon: 'grt_scrapStorm', name: '고철 폭풍', desc: '큰 렌치를 두 바퀴 휘둘러 둘레의 적을 두 번 치고 밀쳐 냅니다. 맞은 적은 1초 동안 30% 느려집니다.', aim: 'self', range: 125, size: 125, cd: 11, dmg: 88, hits: 2 },
@@ -571,7 +571,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   linnea: {
     key: 'linnea', unitId: 'alin_hero', born: { style: 'tracer', speed: 780, trail: 14 }, name: '린네아', role: '얼음 성소의 수호자', cls: 'support', color: '#8ff0dc',
     blurb: '빙하 깊은 곳의 성소를 지켜 온 서리족 수호자. 「서리 숨결」: 린네아와 반경 260 안의 우리 영웅은 1초마다 최대 체력의 0.3%를 되찾고 받는 피해가 6% 줄어듭니다.',
-    melee: false, hp: 1095, hpUp: 117, atk: 67, atkUp: 6.1, armor: 28, armorUp: 3.3, speed: 118, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1120, hpUp: 120, atk: 69, atkUp: 6.3, armor: 28, armorUp: 3.3, speed: 118, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'thawbreath', use: 'aid', icon: 'lin_thaw', name: '해빙의 숨결', desc: '고른 자리에 따뜻한 숨결을 불어 넣습니다. 안의 우리 영웅은 최대 체력의 9%를 되찾고 느려짐이 풀립니다. 안의 적은 피해를 입습니다.', aim: 'point', range: 300, size: 120, cd: 13, dmg: 75 },
       { id: 'glacierjail', use: 'hold', icon: 'lin_glacier', name: '빙하 감옥', desc: '고른 자리에서 빙하가 솟구쳐 피해를 줍니다. 맞은 적은 1초 동안 얼어붙고, 풀린 뒤 2초 동안 35% 느려집니다.', aim: 'point', range: 330, size: 95, cd: 14, dmg: 105 },
