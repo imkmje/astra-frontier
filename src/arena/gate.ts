@@ -53,20 +53,20 @@ export const ZONE_R = 230;
 export const RAMP: Array<{ level: number; worth: number; purse: number; /** 적 영웅의 최대 체력과 주는 피해 */ hp: number; dmg: number }> = [
   { level: 6, worth: 2600, purse: 2800, hp: 0.8, dmg: 0.81 },
   { level: 7, worth: 4200, purse: 900, hp: 0.97, dmg: 0.96 },
-  { level: 8, worth: 5800, purse: 900, hp: 1.02, dmg: 1 },
+  { level: 8, worth: 5800, purse: 900, hp: 1.05, dmg: 1.02 },
   { level: 9, worth: 7400, purse: 900, hp: 1.03, dmg: 1.01 },
   { level: 10, worth: 8200, purse: 900, hp: 1, dmg: 1 },
 ];
 /** 조건마다 적의 세기를 고르는 값 */
 export const TUNE: Record<GateKind, { hp: number; dmg: number }> = {
-  hunt: { hp: 1, dmg: 1 }, siege: { hp: 1.05, dmg: 1.05 }, giant: { hp: 0.9, dmg: 0.9 }, hold: { hp: 1, dmg: 1 }, zone: { hp: 1.03, dmg: 1.02 }, chief: { hp: 1.05, dmg: 1.03 }, last: { hp: 2.65, dmg: 1.25 },
+  hunt: { hp: 1, dmg: 1 }, siege: { hp: 1.05, dmg: 1.05 }, giant: { hp: 0.9, dmg: 0.9 }, hold: { hp: 1, dmg: 1 }, zone: { hp: 1.08, dmg: 1.05 }, chief: { hp: 1.05, dmg: 1.03 }, last: { hp: 2.65, dmg: 1.25 },
 };
 /** 적장이 더 단단하고 센 정도 */
 export const CHIEF = { hp: 1.5, dmg: 1.12 };
 /** 본진 지키기: 적 병사가 오는 간격, 병사의 세기와 갈수록 느는 몫 */
 export const HOLD = { every: 12, horde: 0.88, grow: 0.035, /** 길이 셋이면 병사도 더 많이 오므로 */ three: 0.86 };
 /** 포탑 무너뜨리기: 우리 병사의 세기. 길이 하나면 적이 모두 그 앞을 막으므로 더 세게 한다 */
-export const SIEGE_TROOPS = { one: 1.8, more: 1.2 };
+export const SIEGE_TROOPS = { one: 2.2, more: 1.2 };
 /** 거수 사냥: 처음과 다시 나오는 때 */
 export const GIANT = { first: 45, again: 40, hp: 1.7 };
 

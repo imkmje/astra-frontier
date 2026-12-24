@@ -15,9 +15,9 @@ export type BoonId = 'twice' | 'chain' | 'frost' | 'quick' | 'execute' | 'burst'
 
 /** 숫자는 여기에만 둔다. 설명 글도 이 숫자에서 만든다 */
 export const BOON = {
-  twice: { sec: 5, k: 1 }, chain: { every: 3, n: 3, r: 270, k: 0.6 }, frost: { by: 0.25, sec: 1.2 }, quick: { cd: 0.6 }, execute: { below: 0.14 },
-  burst: { wait: 1.2, r: 130, dmg: 60, up: 16, again: 4 }, third: { every: 3, cut: 0.75 }, encore: {}, hunter: { cut: 0.5 }, feast: { heal: 0.35 },
-  vault: { sec: 3, taken: 0.35 }, revive: { hp: 0.5 }, shell: { calm: 5, k: 0.2, sec: 20 }, thorns: { k: 0.25 }, edge: { dealt: 0.25, taken: 0.12 },
+  twice: { sec: 5, k: 1 }, chain: { every: 3, n: 3, r: 270, k: 0.8 }, frost: { by: 0.25, sec: 1.2 }, quick: { cd: 0.6 }, execute: { below: 0.14 },
+  burst: { wait: 1.2, r: 130, dmg: 50, up: 14, again: 4 }, third: { every: 3, cut: 0.75 }, encore: {}, hunter: { cut: 0.5 }, feast: { heal: 0.35 },
+  vault: { sec: 3, taken: 0.35 }, revive: { hp: 0.5 }, shell: { calm: 5, k: 0.2, sec: 20 }, thorns: { k: 0.25 }, edge: { dealt: 0.25, taken: 0.08 },
   brink: { below: 0.4, aspd: 0.45, steal: 0.2 }, side: { r: 380, dealt: 0.12, taken: 0.1 }, march: { k: 0.5 },
 } as const;
 const B = BOON, pc = (n: number): string => `${Math.round(n * 100)}%`;
