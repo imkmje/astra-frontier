@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import type { Battle3D } from '../render3d/battle3d';
+import { Husk } from './hero/husk';
 import { openSpot } from './links';
 import { MAP, MAP_W, laneY } from './map';
 import { bodyOf, cast, type ArenaState } from './rules';
@@ -48,6 +49,8 @@ export class Pins {
 export async function rehearse(b3: Battle3D, a: ArenaState, troupe: (stage: Battle3D) => Act[], alive: () => boolean): Promise<Pins> {
   const pins = new Pins(), group = new THREE.Group(), set = { value: group }, olds = b3.tryout(group), stage = Object.create(b3, { world: set, scene: set, puff: { value: () => {} } }) as Battle3D, acts = troupe(stage), f = stageArena(a), t0 = performance.now(), wait: Array<Promise<unknown>> = []; let whole = true;
   const look = () => { const list = pins.fresh(group); if (!list.length) return; wait.push(b3.ready(group)); for (const m of list) { const key = b3.shaderOf(m); if (key) pins.hold(m, key); } };
+  // 케흐트의 허물은 규칙이 세우므로 가짜 판의 그림 묶음에 없다. 하나를 따로 세워 본다
+  if (a.heroes.some((h) => h.def.key === 'kecht')) { const k = new Husk(true); group.add(k.root); acts.push({ show: (_a, real) => k.update(real), dispose: () => k.dispose() }); }
   try {
     for (const slot of [3, 0, 1, 2]) for (const side of ['player', 'enemy'] as const) {
       if (!alive() || performance.now() - t0 > PATIENCE) { whole = false; break; }

@@ -19,6 +19,7 @@ import { pickTarget, think } from './ai';
 import { drillStep, isDummy, newDrill } from './practice';
 import { plantStep, railMul } from './ground';
 import { lureFor } from './brood';
+import { tapeStep } from './tape';
 import {
   BEASTS, FALLEN_KEEP, LEVELS, flood, addUnit, atFountain, look, seen, tend, autoBuy, bodyOf, d2, dist, give, guarded, heroOf, inReach, inSky, kindOf, living, newHero, other, say, spawnHero, strike, stunned, unitOf, updateFx, updateShots, updateSwings,
   type ArenaState, type Level, type Kind, type UnitInfo,
@@ -372,6 +373,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
   a.popups = a.popups.filter((p) => b.time - p.at < 1);
   a.calls = a.calls.filter((c) => b.time - c.at < 2.6);
   a.feed = a.feed.filter((f) => b.time - f.at < 6);
+  tapeStep(a, dt);
 }
 
 export const towersLeft = (a: ArenaState, side: Side): number => a.b.units.filter((u) => u.side === side && u.hp > 0 && kindOf(a, u) === 'tower').length;

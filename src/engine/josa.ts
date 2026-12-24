@@ -24,6 +24,7 @@ function finalOf(word: string): 0 | 1 | 2 {
 export function josa(word: string, pair: JosaPair): string {
   const f = finalOf(word);
   const [withF, noF] = pair.split('/');
+  if (pair === '와/과') return word + (f ? '과' : '와'); // 이 짝만 받침 없는 쪽이 앞에 적혀 있다
   if (pair === '으로/로') return word + (f === 1 ? '으로' : '로');
   return word + (f ? withF : noF);
 }
