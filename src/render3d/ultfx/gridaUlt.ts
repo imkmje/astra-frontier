@@ -15,7 +15,8 @@ import type { UltVfx, VfxCtx } from './types';
 import { S } from '../terrain3d';
 import { Sprites, softDot, hash, smooth, disposeTex } from './kitB';
 import { Clock, Sparks } from './sparks';
-import { thinRing, puffTex } from './fKit';
+import { thinRing } from './fKit';
+import { snowTex } from '../puffs';
 import { ballRadius, wallFront } from '../../engine/avalanche';
 
 const SNOW = new THREE.Color(0xf4f8ff);
@@ -24,7 +25,8 @@ const ICE = new THREE.Color(0xbfe8ff);
 const ICE_HOT = new THREE.Color(0.9, 1.5, 2.2);
 const FROST = new THREE.Color(0x9fd8ff);
 /** 눈 벽 아래쪽 그늘 */
-const SHADE = new THREE.Color(0x7f9cbf);
+const SHADE = new THREE.Color(0xb4c8e0);
+const WALL = new THREE.Color(0xe8f2ff);
 const wallCol = new THREE.Color();
 const MAX_BALLS = 48;
 const SHOW = 0.9;
@@ -38,7 +40,7 @@ export function makeGridaUlt(): UltVfx {
   group.visible = false;
   const ring = thinRing(0.08);
   const dot = softDot();
-  const puff = puffTex(3);
+  const puff = snowTex(1), puff2 = snowTex(2);
 
   // 눈덩이: 울퉁불퉁한 공 하나를 여러 개 찍는다
   const ballGeo = new THREE.IcosahedronGeometry(1, 2);
@@ -54,10 +56,11 @@ export function makeGridaUlt(): UltVfx {
 
   const rings = new Sprites(160, ring, true, true, 6);
   const frost = new Sprites(400, dot, true, true, 5);
-  const clouds = new Sprites(220, puff, false, false, 7);
+  const clouds = new Sprites(160, puff, false, false, 7);
+  const clouds2 = new Sprites(160, puff2, false, false, 7);
   const glows = new Sprites(80, dot, false, true, 8);
   const sparks = new Sparks(900, dot, true);
-  group.add(balls, frost.mesh, rings.mesh, clouds.mesh, glows.mesh, sparks.mesh);
+  group.add(balls, frost.mesh, rings.mesh, clouds.mesh, clouds2.mesh, glows.mesh, sparks.mesh);
 
   const clock = new Clock();
   const burst = new Set<string>();
@@ -82,7 +85,7 @@ export function makeGridaUlt(): UltVfx {
         return;
       }
       group.visible = true;
-      for (const sp of [rings, frost, clouds, glows]) sp.begin(ctx.camera);
+      for (const sp of [rings, frost, clouds, clouds2, glows]) sp.begin(ctx.camera);
 
       // ── 눈덩이 ──
       let n = 0;
@@ -153,7 +156,7 @@ export function makeGridaUlt(): UltVfx {
           const n = ctx.heavy ? 12 : 8;
           for (let i = 0; i < n; i++) {
             const a = (i / n) * Math.PI * 2 + e.id, bx = x + Math.cos(a) * R * 0.85, bz = z + Math.sin(a) * R * 0.85;
-            clouds.add(bx, ctx.ground(bx, bz) + 0.6, bz, R * 0.32, SNOW, 0.75 * fade, a);
+            clouds.add(bx, ctx.ground(bx, bz) + 0.6, bz, R * 0.4, SNOW, 0.9 * fade, Math.sin(a * 3) * 0.4);
           }
           frost.add(x, g + 0.1, z, R * 1.7, SNOW, 0.35 * fade);
         }
@@ -182,13 +185,13 @@ export function makeGridaUlt(): UltVfx {
           for (let h = 3; h >= 0; h--) {
             const j1 = hash(i, h + 11) - 0.5, j2 = hash(h + 5, i) - 0.5;
             const size = 4.2 + h * 0.9 + hash(i, h) * 3.2;
-            wallCol.copy(SHADE).lerp(SNOW, Math.min(1, 0.12 + h * 0.27 + hash(h, i + 3) * 0.2));
-            clouds.add(x - dx * (h * 1.1 + j2 * 2) + nx * j1 * 3, g + 0.9 + h * 1.35 + j2 + wob * 0.25, z - dz * (h * 1.1 + j2 * 2) + nz * j1 * 3,
-              size, wallCol, 0.8 * fade, t * 0.25 * (j1 > 0 ? 1 : -1) + i + h);
+            wallCol.copy(SHADE).lerp(WALL, Math.min(1, 0.12 + h * 0.27 + hash(h, i + 3) * 0.2));
+            ((i + h) % 2 ? clouds : clouds2).add(x - dx * (h * 1.1 + j2 * 2) + nx * j1 * 3, g + 0.9 + h * 1.35 + j2 + wob * 0.25, z - dz * (h * 1.1 + j2 * 2) + nz * j1 * 3,
+              size * 1.25, wallCol, 0.95 * fade, Math.sin(t * 2.2 + i * 2.3 + h) * 0.45);
           }
           // 앞쪽 눈가루: 옅고 크게 퍼진다
           const j3 = hash(i, 21);
-          clouds.add(x + dx * (2 + j3 * 3), g + 0.8 + j3, z + dz * (2 + j3 * 3), 4.5 + j3 * 3 + wob * 0.4, SNOW, 0.28 * fade, -t * 0.4 + i);
+          clouds.add(x + dx * (2 + j3 * 3), g + 0.8 + j3, z + dz * (2 + j3 * 3), 4.5 + j3 * 3 + wob * 0.4, WALL, 0.32 * fade, Math.sin(t * 1.7 + i) * 0.4);
           // 지나간 자리 서리 (뒤로 길게)
           // 간격을 고정해야 멀리 가도 줄무늬로 갈라지지 않는다. 옆으로는 한 칸 걸러 놓고 크게 겹친다
           if (i % 2 === 0) for (let j = 1; j <= 28; j++) {
@@ -206,14 +209,14 @@ export function makeGridaUlt(): UltVfx {
         else if (age < 6) vfx.kick = Math.max(vfx.kick, 0.08);
       }
 
-      for (const sp of [rings, frost, clouds, glows]) sp.end();
+      for (const sp of [rings, frost, clouds, clouds2, glows]) sp.end();
       sparks.tick(dt, ctx.camera);
     },
     dispose(): void {
-      for (const sp of [rings, frost, clouds, glows]) sp.dispose();
+      for (const sp of [rings, frost, clouds, clouds2, glows]) sp.dispose();
       sparks.dispose();
       ballGeo.dispose(); ballMat.dispose(); balls.dispose();
-      disposeTex(ring, dot, puff);
+      disposeTex(ring, dot, puff, puff2);
     },
   };
   return vfx;
