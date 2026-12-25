@@ -136,7 +136,9 @@ export function logan(f: Forge, m: Mats): void {
 
 /* ───────────── 방패와 대포 ───────────── */
 /** 방패의 반높이와 손잡이 자리 (방패 가운데 기준, 앞 +z) */
-const HI = 0.56, BAR: P3 = [-0.02, 0.33, -0.125];
+/** 지은 방패를 줄여 다는 배율 [너비, 높이]: 다리를 다 가리지 않을 만큼 */
+const CUT: P2 = [0.88, 0.84];
+const HI = 0.56, HALF = HI * CUT[1], BAR: P3 = [-0.02, 0.33, -0.125], GRIP: P3 = [BAR[0] * CUT[0], BAR[1] * CUT[1], BAR[2]];
 /** 대포의 포이 자리 (지은 몸의 좌표) 와 포구까지의 거리 */
 const GUN: P3 = [-0.225, 1.65, -0.105], MUZZLE = 0.43;
 /** 모서리를 깎은 판을 앞뒤로 밀어낸 조각. o: 바깥선 (x, y) · d 두께 · b 빗면 */
@@ -185,27 +187,27 @@ export const loganShape: Shape = { clavicle: [1.18, 1.12], neck_01: [1.0, 1.08],
 
 function wallGear(doll: Doll, fig: Suit['fig']): (act: Act | null, at: number, dead: number, dt: number) => void {
   const V = (p?: P3) => new THREE.Vector3(...(p ?? [0, 0, 0])), root = doll.root, S = shelf(LOOK, doll.live), arms = new Arms(doll, fig), pace = new Pace(), sp = fig.id('spine_03'), hd = fig.id('Head');
-  const shield = new THREE.Group(); dress(shield, shieldBits(), S.get); root.add(shield); root.userData.shield = shield;
+  const shield = new THREE.Group(); dress(shield, shieldBits(), S.get); shield.scale.set(CUT[0], CUT[1], 1); root.add(shield); root.userData.shield = shield;
   // 대포: 가슴뼈에 달린 포이 위에서 돈다
   const shape = loganShape.spine_03!, c0 = fig.at('spine_03'), rig = new THREE.Group(); rig.matrixAutoUpdate = false; rig.matrix.copy(fig.inv[sp]); doll.bones[sp].add(rig);
   const gun = new THREE.Group(), tube = new THREE.Group(); gun.position.set((GUN[0] - BASE[0]) * shape[1], (GUN[1] - BASE[1]) * shape[0], (GUN[2] - BASE[2]) * shape[2]!).add(c0); dress(gun, gunBits(), S.get); dress(tube, tubeBits(), S.get); gun.add(tube); rig.add(gun);
   const muzzle = new THREE.Object3D(); muzzle.position.z = MUZZLE; tube.add(muzzle); root.userData.muzzle = muzzle; const fl = flashOf(); fl.o.position.z = MUZZLE + 0.05; tube.add(fl.o);
   (doll.mesh.material as THREE.Material[])[0]?.addEventListener('dispose', () => { S.dispose(); fl.dispose(); });
-  const now: Wall = { x: 0.5, y: 0, z: 0.24, yaw: 1.0, lean: 0.06, roll: 0 }, W: Wall = { ...now }, vel: Wall = { x: 0, y: 0, z: 0, yaw: 0, lean: 0, roll: 0 }, KEYS = ['x', 'y', 'z', 'yaw', 'lean', 'roll'] as const;
+  const now: Wall = { x: 0.5, y: 0.36, z: 0.2, yaw: 1.12, lean: 0.06, roll: 0 }, W: Wall = { ...now }, vel: Wall = { x: 0, y: 0, z: 0, yaw: 0, lean: 0, roll: 0 }, KEYS = ['x', 'y', 'z', 'yaw', 'lean', 'roll'] as const;
   let T = 0, fight = 9, el = 0.1, first = true, ph = 0, push = 0; const flat = new THREE.Quaternion(), inv = new THREE.Quaternion(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(), bar = V(), f = V(), n = V(), p = V(), g = V(), u = V(), X = V([1, 0, 0]);
   return (act, at, dead, dt) => {
     T += dt; const F = act ? PLAYS.get(act) : undefined, v = pace.step(root, dt), go = ramp(0.25, 1.2, v), h = Math.min(dt, 0.05); if (act && dead < 0) fight = 0; else fight += dt; const hot = 1 - ramp(2.6, 3.4, fight); ph += dt * v * 3.4;
-    /* 방패: 서 있으면 땅에 세워 두고, 걸을 때는 들어 옆에 붙인다. 몸이 가리지 않게 왼쪽으로 비켜 세우고, 싸울 때만 앞으로 조금 당겨 든다 */
-    Object.assign(W, { x: 0.5, y: 0, z: 0.24, yaw: 1.0, lean: 0.07, roll: 0 } satisfies Wall); to(W, { x: 0.4, z: 0.34, yaw: 0.62, y: 0 }, hot * (1 - go)); to(W, { x: 0.46, y: 0.2 + 0.018 * Math.sin(ph * 2), z: 0.16 + 0.02 * Math.sin(ph), yaw: 1.12 - 0.25 * hot, lean: 0.1, roll: 0.025 * Math.sin(ph) }, go); F?.wall?.(at, W);
+    /* 방패: 서 있을 때도 걸을 때도 정강이가 드러나게 들어 왼쪽 옆에 붙인다. 싸울 때만 앞으로 조금 당겨 든다. 땅에 박는 것은 스킬뿐이다 */
+    Object.assign(W, { x: 0.5, y: 0.36, z: 0.2, yaw: 1.12, lean: 0.07, roll: 0 } satisfies Wall); to(W, { x: 0.42, z: 0.32, yaw: 0.72, y: 0.4 }, hot * (1 - go)); to(W, { x: 0.47, y: 0.4 + 0.018 * Math.sin(ph * 2), z: 0.16 + 0.02 * Math.sin(ph), yaw: 1.12 - 0.25 * hot, lean: 0.1, roll: 0.025 * Math.sin(ph) }, go); F?.wall?.(at, W);
     if (h > 0) { const st = F?.wall ? 900 : 190, dm = 2 * Math.sqrt(st) * 0.86, m = 3; for (const k of KEYS) for (let i = 0; i < m; i++) { vel[k] += ((W[k] - now[k]) * st - vel[k] * dm) * h / m; now[k] += vel[k] * h / m; } if (now.y < 0) { now.y = 0; vel.y = Math.max(0, vel.y); } } if (first) { Object.assign(now, W); first = false; }
     // 고개와 가슴이 앞으로 쏠리면 방패도 그만큼 밀려난다 (몸이 방패를 뚫지 않게)
     // 땅 위의 틀: 몸이 앞뒤로 기울고 밀려도 방패는 선 자리에 있다
     root.updateMatrixWorld(true); u.set(0, 0, 1).applyQuaternion(root.quaternion); flat.setFromAxisAngle(g.set(0, 1, 0), Math.atan2(u.x, u.z)); const sw = act?.sway?.(at); inv.copy(root.quaternion).invert();
-    { u.setFromMatrixPosition(doll.bones[hd].matrixWorld).sub(root.position); bar.set(0, 0, 1).applyQuaternion(flat); const hz = u.dot(bar) / root.scale.x + 0.11, top = now.y + HI * 2 + 0.03, hy = u.y / root.scale.x; u.setFromMatrixPosition(doll.bones[sp].matrixWorld).sub(root.position); const cz = u.dot(bar) / root.scale.x + 0.2, side = ramp(0.42, 0.2, Math.abs(now.x)) * Math.cos(now.yaw); push = Math.max(0, Math.max(cz + 0.13, hz + 0.09 * ramp(0.1, -0.05, hy - top)) - now.z) * side; }
-    p.set(now.x, now.y + HI + 0.03, now.z + push - (dead < 0 ? sw?.fwd ?? 0 : 0)).applyQuaternion(flat).applyQuaternion(inv); p.y -= sw?.up ?? 0; q.copy(inv).multiply(flat).multiply(q2.setFromEuler(e.set(-now.lean, now.yaw, now.roll, 'YXZ'))); p.addScaledVector(g.set(0, 1, 0).applyQuaternion(q), 0);
+    { u.setFromMatrixPosition(doll.bones[hd].matrixWorld).sub(root.position); bar.set(0, 0, 1).applyQuaternion(flat); const hz = u.dot(bar) / root.scale.x + 0.11, top = now.y + HALF * 2 + 0.03, hy = u.y / root.scale.x; u.setFromMatrixPosition(doll.bones[sp].matrixWorld).sub(root.position); const cz = u.dot(bar) / root.scale.x + 0.2, side = ramp(0.42, 0.2, Math.abs(now.x)) * Math.cos(now.yaw); push = Math.max(0, Math.max(cz + 0.13, hz + 0.09 * ramp(0.1, -0.05, hy - top)) - now.z) * side; }
+    p.set(now.x, now.y + HALF + 0.03, now.z + push - (dead < 0 ? sw?.fwd ?? 0 : 0)).applyQuaternion(flat).applyQuaternion(inv); p.y -= sw?.up ?? 0; q.copy(inv).multiply(flat).multiply(q2.setFromEuler(e.set(-now.lean, now.yaw, now.roll, 'YXZ'))); p.addScaledVector(g.set(0, 1, 0).applyQuaternion(q), 0);
     const drop = F?.drop?.(at) ?? 0; arms.begin();
     // 왼손: 방패 손잡이. 팔뚝은 방패 뒤를 가로지른다
-    bar.set(...BAR).applyQuaternion(q).add(p); f.set(-0.94, 0.16, 0.02).applyQuaternion(q); n.set(0, 0, -1).applyQuaternion(q); const hk = fig.at('hand_l').distanceTo(fig.at('middle_01_l')) / 0.0954 || 1; g.copy(bar).addScaledVector(f, -0.087 * hk).addScaledVector(n, -0.023 * hk); if (drop < 1) arms.put(1, g, f, n, 1 - drop);
+    bar.set(...GRIP).applyQuaternion(q).add(p); f.set(-0.94, 0.16, 0.02).applyQuaternion(q); n.set(0, 0, -1).applyQuaternion(q); const hk = fig.at('hand_l').distanceTo(fig.at('middle_01_l')) / 0.0954 || 1; g.copy(bar).addScaledVector(f, -0.087 * hk).addScaledVector(n, -0.023 * hk); if (drop < 1) arms.put(1, g, f, n, 1 - drop);
     F?.hand?.(at, arms); arms.step(dt, 60);
     // 팔이 닿지 않은 만큼 방패를 손으로 당겨 온다
     if (drop < 0.02) { arms.wrist(1, u).sub(g); if (u.length() > 0.004) p.add(u); }
@@ -225,12 +227,12 @@ const bash: Act = play({ keys: [[0, 'idle', 0.2], [1.08, 'idle', 1.1]], hit: BAS
   // 방패를 어깨에 붙여 당겼다가 왼발을 디디며 온몸으로 밀어 친다. 부딪힌 뒤 잠깐 눌러 버틴다
   sway: (t) => { const a = hump(0, 0.2, 0.24, 0.34, t), b = hump(0.23, BASH, 0.52, 1.02, t); return { fwd: -0.07 * a + 0.2 * b - 0.03 * bell(0.42, 0.04, t), up: -0.035 * b - 0.02 * a, pitch: -0.03 * a + 0.06 * b }; },
   bend: (t) => { const a = hump(0, 0.2, 0.24, 0.35, t), b = hump(0.22, BASH, 0.54, 1.02, t), l = hump(0.2, 0.32, 0.5, 1.0, t); return { ...squat(0.16 * a, 0.16 * a), thigh_l: [-0.16 * a - 0.5 * l, 0, 0], calf_l: [0.32 * a + 0.55 * l, 0, 0], foot_l: [-0.16 * a - 0.05 * l, 0, 0], thigh_r: [-0.16 * a + 0.26 * l, 0, 0], calf_r: [0.32 * a + 0.16 * l, 0, 0], foot_r: [-0.16 * a - 0.2 * l, 0, 0], spine_01: [0.05 * b, 0.1 * a - 0.1 * b, 0], spine_02: [0.06 * b, 0.16 * a - 0.18 * b, 0], spine_03: [0.05 * b, 0.18 * a - 0.24 * b, 0], Head: [-0.1 * b, -0.38 * a + 0.46 * b, 0], upperarm_r: [0.3 * b, 0, -0.2 * b], lowerarm_r: [-0.5 * b, 0, 0] } as Bend; } },
-  { wall: (t, s) => { to(s, { x: 0.27, y: 0.2, z: 0.24, yaw: 0.34, lean: 0.12 }, hump(0, 0.18, 0.24, 0.34, t)); to(s, { x: 0.09, y: 0.24, z: 0.86, yaw: -0.06, lean: -0.05 }, hump(0.22, BASH, 0.52, 1.02, t)); } });
+  { wall: (t, s) => { to(s, { x: 0.27, y: 0.36, z: 0.24, yaw: 0.34, lean: 0.12 }, hump(0, 0.18, 0.24, 0.34, t)); to(s, { x: 0.09, y: 0.4, z: 0.86, yaw: -0.06, lean: -0.05 }, hump(0.22, BASH, 0.52, 1.02, t)); } });
 const fist: Act = play({ keys: [[0, 'idle', 1.2], [1.1, 'idle', 2.1]], hit: FIST, heat: (t) => 1 + 1.4 * bell(FIST + 0.02, 0.1, t),
   // 방패를 옆으로 젖혀 길을 열고, 허리를 감았다 풀며 무거운 오른 주먹을 곧게 박는다
   sway: (t) => { const a = hump(0, 0.22, 0.26, 0.36, t), b = hump(0.25, FIST, 0.52, 1.04, t); return { fwd: -0.05 * a + 0.15 * b, up: -0.03 * a - 0.03 * b, pitch: 0.05 * b }; },
   bend: (t) => { const a = hump(0, 0.22, 0.26, 0.37, t), b = hump(0.24, FIST, 0.54, 1.04, t); return { ...squat(0.18 * a, 0.18 * a), thigh_l: [-0.18 * a - 0.34 * b, 0, 0], calf_l: [0.36 * a + 0.42 * b, 0, 0], foot_l: [-0.18 * a - 0.08 * b, 0, 0], thigh_r: [-0.18 * a + 0.24 * b, 0, 0], calf_r: [0.36 * a + 0.2 * b, 0, 0], foot_r: [-0.18 * a - 0.12 * b, 0, 0], spine_01: [0.04 * b, -0.14 * a + 0.14 * b, 0], spine_02: [0.06 * b, -0.22 * a + 0.2 * b, 0], spine_03: [0.05 * b, -0.26 * a + 0.24 * b, 0.05 * a], Head: [-0.08 * b, 0.56 * a - 0.5 * b, 0], clavicle_r: [0, 0.1 * b, 0] } as Bend; } },
-  { wall: (t, s) => to(s, { x: 0.4, y: 0.17, z: 0.26, yaw: 0.95, lean: 0.08 }, hump(0.02, 0.24, 0.6, 1.05, t)),
+  { wall: (t, s) => to(s, { x: 0.42, y: 0.38, z: 0.26, yaw: 0.95, lean: 0.08 }, hump(0.02, 0.24, 0.6, 1.05, t)),
     hand: (t, A) => { const a = hump(0, 0.2, 0.26, 0.36, t), b = hump(0.24, FIST, 0.54, 1.04, t); A.put(0, [-0.36, 1.16, -0.1], [0.1, 0.05, 1], [1, -0.1, 0], a); A.put(0, [-0.1, 1.26, 0.56], [0.12, -0.02, 1], [0.35, -1, 0], b); } });
 /** 철갑탄 포격: 방패를 땅에 박고 등을 낮춰 포신을 치켜든다. 0.36 · 0.66 · 0.96 초에 한 발씩, 쏠 때마다 온몸이 눌린다 */
 const SHOTS = [0.36, 0.66, 0.96], pump = (t: number) => SHOTS.reduce((n, s) => n + kick(t, s, 7), 0);
@@ -242,23 +244,23 @@ export const WALL_AT = 0.42;
 const guard: Act = play({ whole: true, keys: [[0, 'idle', 0], [1.4, 'idle', 1.2]], heat: (t) => 1 + 3 * hump(0.34, 0.46, 0.9, 1.35, t), sway: (t) => ({ up: 0.035 * hump(0.05, 0.26, 0.3, 0.4, t) + quake(t, WALL_AT), fwd: 0.03 * hump(0.3, 0.42, 0.95, 1.35, t) }),
   bend: (t) => { const a = hump(0, 0.24, 0.3, 0.42, t), b = hump(0.3, 0.43, 0.92, 1.36, t); return { ...squat(0.08 * a + 0.4 * b, 0.08 * a + 0.46 * b), spine_01: [-0.08 * a + 0.12 * b, 0, 0], spine_02: [-0.1 * a + 0.14 * b, 0, 0], spine_03: [-0.08 * a + 0.1 * b, 0, 0], Head: [-0.05 * a - 0.24 * b, 0, 0] } as Bend; } },
   { wall: (t, s) => { to(s, { x: 0.09, z: 0.46, yaw: 0, lean: 0.05 }, hump(0, 0.22, 1.0, 1.36, t)); to(s, { y: 0.42 }, hump(0.02, 0.25, 0.31, WALL_AT, t)); to(s, { y: 0 }, ramp(0.31, WALL_AT, t)); },
-    hand: (t, A) => { const b = hump(0.04, 0.24, 0.98, 1.34, t), y = 0.42 * hump(0.02, 0.25, 0.31, WALL_AT, t); A.put(0, [-0.09, 1.1 + y * 0.9, 0.23], [0.15, 1, 0.12], [0, -0.1, 1], b); } });
+    hand: (t, A) => { const b = hump(0.04, 0.24, 0.98, 1.34, t), y = 0.42 * hump(0.02, 0.25, 0.31, WALL_AT, t); A.put(0, [-0.09, 0.98 + y * 0.9, 0.23], [0.15, 1, 0.12], [0, -0.1, 1], b); } });
 /** 성채 주포: 옷깃의 교신기를 짚어 좌표를 부르고, 하늘을 가리킨 손을 0.62초에 표적으로 내리긋는다 */
 export const CALL_AT = 0.62;
 const call: Act = play({ keys: [[0, 'idle', 0], [1.5, 'idle', 1.4]], heat: (t) => 1 + 2 * hump(0.1, 0.3, 0.8, 1.4, t), sway: (t) => { const d = hump(0.5, 0.64, 1.0, 1.42, t); return { fwd: 0.05 * d, pitch: -0.04 * hump(0.26, 0.42, 0.5, 0.62, t) + 0.05 * d }; },
   bend: (t) => { const a = hump(0, 0.14, 0.24, 0.4, t), u = hump(0.24, 0.42, 0.5, 0.64, t), d = hump(0.5, 0.64, 1.02, 1.44, t); return { ...squat(0.14 * d, 0.16 * d), spine_02: [-0.08 * u + 0.06 * d, -0.1 * u + 0.1 * d, 0], spine_03: [-0.08 * u + 0.05 * d, -0.12 * u + 0.18 * d, 0.06 * u], Head: [0.1 * a - 0.3 * u - 0.05 * d, -0.2 * a + 0.12 * u - 0.16 * d, -0.1 * a], clavicle_r: [0, 0, -0.24 * u] } as Bend; } },
-  { wall: (t, s) => to(s, { y: 0, x: 0.32, z: 0.45, yaw: 0.42 }, hump(0, 0.2, 1.1, 1.45, t)), el: (t) => mix(0.06, 0.4, hump(0.25, 0.45, 1.0, 1.4, t)),
+  { wall: (t, s) => to(s, { y: 0.32, x: 0.4, z: 0.36, yaw: 0.72 }, hump(0, 0.2, 1.1, 1.45, t)), el: (t) => mix(0.06, 0.4, hump(0.25, 0.45, 1.0, 1.4, t)),
     hand: (t, A) => { const a = hump(0, 0.15, 0.25, 0.4, t), u = hump(0.25, 0.42, 0.5, 0.63, t), d = hump(0.5, 0.63, 1.04, 1.44, t); A.put(0, [-0.21, 1.43, 0.17], [0.55, 0.75, -0.15], [0.5, -0.1, -0.8], a); A.put(0, [-0.3, 1.98, 0.08], [0.06, 1, 0.1], [0.5, -0.1, 0.9], u); A.put(0, [-0.18, 1.36, 0.58], [0.1, -0.12, 1], [0.6, -0.8, 0], d); } });
 /** 바위성채 최후 방어: 두 손으로 방패를 머리 위까지 들어 올렸다가 0.62초에 무릎을 꿇으며 땅에 박는다. 그 자리에서 성벽이 솟는다 */
 export const STAND_AT = 0.62;
 const stand: Act = play({ whole: true, keys: [[0, 'idle', 0], [0.42, 'idle', 0.4], [0.7, 'kneel', 0.7], [1.6, 'kneel', 0.8], [2.2, 'idle', 0.9]], heat: (t) => 1.2 + 3 * hump(0.4, 0.66, 1.5, 2.15, t), sway: (t) => ({ up: 0.05 * hump(0.08, 0.36, 0.42, 0.56, t) + quake(t, STAND_AT, 0.012) }),
   bend: (t) => { const a = hump(0, 0.36, 0.44, 0.6, t), b = hump(0.44, 0.64, 1.5, 2.1, t); return { spine_01: [-0.12 * a - 0.12 * b, 0, 0], spine_02: [-0.16 * a - 0.14 * b, 0, 0], spine_03: [-0.14 * a - 0.12 * b, 0, 0], Head: [-0.3 * a + 0.1 * b, 0, 0], clavicle_l: [0, 0, 0.2 * a], clavicle_r: [0, 0, -0.2 * a] } as Bend; } },
   { wall: (t, s) => { to(s, { x: 0.05, z: 0.4, yaw: 0, lean: 0.1 }, hump(0, 0.3, 1.65, 2.15, t)); to(s, { y: 0.78, lean: 0.28 }, hump(0.02, 0.36, 0.45, STAND_AT, t)); to(s, { y: 0, lean: 0.04, z: 0.5 }, hump(0.45, STAND_AT, 1.65, 2.15, t)); },
-    hand: (t, A) => { const u = hump(0.02, 0.36, 0.45, STAND_AT, t), w = hump(0.04, 0.28, 1.6, 2.1, t), b = ramp(0.45, STAND_AT, t); A.put(0, [mix(-0.12, -0.13, b), mix(1.12, 0.92, b) + 0.72 * u, mix(0.2, 0.28, b)], [0.15, 1, 0.1], [0, -0.1, 1], w); }, el: () => 0.3 });
+    hand: (t, A) => { const u = hump(0.02, 0.36, 0.45, STAND_AT, t), w = hump(0.04, 0.28, 1.6, 2.1, t), b = ramp(0.45, STAND_AT, t); A.put(0, [mix(-0.12, -0.13, b), mix(1.0, 0.8, b) + 0.72 * u, mix(0.2, 0.28, b)], [0.15, 1, 0.1], [0, -0.1, 1], w); }, el: () => 0.3 });
 /** 쓰러짐: 주춤 물러나 방패를 땅에 박고 한쪽 무릎을 꿇는다. 버티던 고개가 방패에 닿고, 오른손이 땅으로 떨어진다. 방패는 끝까지 서 있다 */
 const fall: Act = play({ keys: [[0, 'hit', 0.06], [0.22, 'hit', 0.26], [0.85, 'kneel', 0.6], [1.5, 'kneel', 0.76], [2.4, 'kneel', 0.82]], heat: (t) => 1.1 - ramp(0.8, 2.2, t), sway: (t) => ({ fwd: -0.1 * hump(0, 0.16, 0.3, 0.8, t) }),
   bend: (t) => { const h = hump(0.55, 0.85, 1.0, 1.4, t), d = ramp(1.05, 1.9, t); return { spine_01: [-0.16 * h - 0.1 * d, 0, 0], spine_02: [-0.18 * h - 0.1 * d, 0.05 * d, 0], spine_03: [-0.18 * h - 0.06 * d, 0.06 * d, 0.05 * d], neck_01: [0.06 * d, 0, 0], Head: [-0.12 * h + 0.2 * d, 0.1 * d, 0.06 * d] } as Bend; } },
-  { wall: (t, s) => Object.assign(s, { x: 0.13, y: 0.1 * (1 - ramp(0.1, 0.34, t)), z: 0.44 + 0.13 * ramp(0.6, 1.3, t), yaw: 0.12, lean: 0.05 + 0.04 * ramp(1.05, 1.9, t), roll: 0 }), hand: (t, A) => { const g = hump(0.5, 0.8, 1.0, 1.5, t); A.put(0, [-0.12, 0.95, 0.24], [0.2, 1, 0.1], [0, -0.1, 1], g); } });
+  { wall: (t, s) => Object.assign(s, { x: 0.13, y: 0.1 * (1 - ramp(0.1, 0.34, t)), z: 0.44 + 0.13 * ramp(0.6, 1.3, t), yaw: 0.12, lean: 0.05 + 0.04 * ramp(1.05, 1.9, t), roll: 0 }), hand: (t, A) => { const g = hump(0.5, 0.8, 1.0, 1.5, t); A.put(0, [-0.12, 0.84, 0.24], [0.2, 1, 0.1], [0, -0.1, 1], g); } });
 
 export const loganMoves: Moves = {
   idle: 'idle', calm: 'idle', run: 'walk', stride: 1.9, heft: 1, lean: 0.04, gear: wallGear,
@@ -276,7 +278,7 @@ export const loganMoves: Moves = {
 /** 귀환 자세 (home.ts): 방패를 앞에 세우고 두 손을 그 위에 얹은 채 하늘을 올려다본다 */
 export const loganHome: Act = play({ whole: true, keys: [[0, 'idle', 0], [7, 'idle', 2.4]], heat: (t) => 1 + 1.6 * ramp(1, 3, t),
   bend: (t) => { const u = ramp(0.5, 1.2, t), l = ramp(1.6, 2.6, t); return { spine_02: [-0.03 * u, 0, 0], spine_03: [-0.04 * u, 0, 0], Head: [0.1 * u - 0.36 * l, 0, 0] } as Bend; } },
-  { wall: (t, s) => { to(s, { x: 0.07, z: 0.42, yaw: 0, lean: 0.03 }, ramp(0, 0.6, t)); to(s, { y: 0.24 }, hump(0.05, 0.4, 0.5, 0.72, t)); }, hand: (t, A) => A.put(0, [-0.1, 1.24, 0.24], [0.35, 0.35, 0.9], [0.1, -1, 0.3], ramp(0.7, 1.2, t)) });
+  { wall: (t, s) => { to(s, { x: 0.07, y: 0, z: 0.42, yaw: 0, lean: 0.03 }, ramp(0, 0.6, t)); to(s, { y: 0.24 }, hump(0.05, 0.4, 0.5, 0.72, t)); }, hand: (t, A) => A.put(0, [-0.1, 1.06, 0.24], [0.35, 0.35, 0.9], [0.1, -1, 0.3], ramp(0.7, 1.2, t)) });
 
 /* ───────────── 따로 서는 소품 ───────────── */
 /** 따로 서는 소품의 공통 틀. 땅이 y=0, 크기는 키 1.83 m 인 사람 기준의 m 이고 scale 을 곱한다 */

@@ -128,9 +128,9 @@ function coneGeo(r0: number, r1: number, layers = 5): THREE.BufferGeometry {
   const pos: number[] = [], col: number[] = [], ix: number[] = []; for (let s = 0; s < layers; s++) { const q = 1 - 0.8 * s / (layers - 1), n = pos.length / 3, N = 18, V = 4; for (let j = 0; j <= V; j++) for (let i = 0; i <= N; i++) { const v = j / V, a = i / N * TAU, r = (r0 + (r1 - r0) * v) * q; pos.push(Math.cos(a) * r, Math.sin(a) * r, v); col.push(1, 1, 1, (1 - v) ** 1.5 / layers); if (i < N && j < V) { const k = n + j * (N + 1) + i; ix.push(k, k + 1, k + N + 1, k + 1, k + N + 2, k + N + 1); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(ix); return g;
 }
-/** 해살 고리의 금: 스스로 조금 빛나, 멀리서 내려다봐도 고리와 살이 읽힌다 */
-const HALO: Look = { color: 0xf7b244, kind: 'steel', metal: 0.4, rough: 0.35, freq: 40, bump: 0.3 };
-const LOOKS = [GOLD, BRONZE, GLASS, SILVER, WARM, HALO];
+/** 해살 고리의 금: 스스로는 아주 조금만 빛난다. 빛이 세면 두 겹 고리와 살의 음영이 묻혀 하얀 덩어리가 된다 */
+const HALO: Look = { color: 0xe0922a, kind: 'steel', metal: 0.55, rough: 0.35, freq: 40, bump: 0.3 };
+const SUNNY = 0.16, LOOKS = [GOLD, BRONZE, GLASS, SILVER, WARM, HALO];
 interface Shapes { halo: Array<THREE.BufferGeometry | null>; rays: Array<THREE.BufferGeometry | null>; mirror: Array<THREE.BufferGeometry | null>; glint: THREE.BufferGeometry; cone: THREE.BufferGeometry }
 let SHAPES: Shapes | null = null;
 /** 거울 하나 (반지름 1, 앞 +z): 눈금 새긴 금테, 오목한 거울 면, 가운데 깎은 유리알. 뒤에는 청동 등판과 해 무늬 */
@@ -178,7 +178,7 @@ function mirrorGear(doll: Doll, fig: Suit['fig']): (act: Act | null, at: number,
   const glow = (c: number, op: number) => new THREE.MeshBasicMaterial({ color: c, vertexColors: true, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   // 몸과 옷자락의 재질에 '빛이 되어 사라짐'을 얹고, 옷 끝단에 금실을 두른다
   const dawn = { value: 0 }; for (const m of doll.mesh.material as THREE.Material[]) dawnOf(m, dawn, 0); const robes = (root.parent?.children ?? []).filter((o) => o !== root && !!(o as THREE.Mesh).geometry?.attributes.bindPos) as THREE.Mesh[]; for (const c of robes) { dawnOf(c.material as THREE.Material, dawn, 1.03); gild(c); soak(c.material as THREE.MeshStandardMaterial, 0.13); }
-  for (const m of doll.mesh.material as THREE.MeshStandardMaterial[]) if (m.color.getHex() === IVORY.color) soak(m, 0.16); const sunny = mats[5]; soak(sunny, 0.45);
+  for (const m of doll.mesh.material as THREE.MeshStandardMaterial[]) if (m.color.getHex() === IVORY.color) soak(m, 0.05); const sunny = mats[5]; soak(sunny, SUNNY);
   // 해살 고리: 머리뼈에 단다 (머리 크기만큼 줄여서)
   const hb = bone('Head'), seat = new THREE.Group(), halo = new THREE.Group(), rays = new THREE.Group(); seat.matrixAutoUpdate = false; seat.matrix.copy(fig.inv[fig.id('Head')]).multiply(new THREE.Matrix4().makeTranslation(fig.at('Head'))).multiply(new THREE.Matrix4().makeScale(HEAD_K, HEAD_K, HEAD_K)); halo.position.set(0, 0.155, -0.165); halo.rotation.x = -0.55; /* 뒤로 눕혀 위에서 보는 화면에 고리가 드러나게 한다 */ dress(halo, S.halo); dress(rays, S.rays); halo.add(rays); seat.add(halo); hb.add(seat);
   const auraM = glow(0xffa030, 0), aura = new THREE.Mesh(S.glint, auraM); aura.position.z = -0.01; aura.frustumCulled = false; aura.renderOrder = 5; halo.add(aura);
@@ -214,7 +214,7 @@ function mirrorGear(doll: Doll, fig: Suit['fig']): (act: Act | null, at: number,
     }
     // 겹렌즈를 꿰는 빛줄기: 가장 가까운 렌즈에서 가장 먼 렌즈까지
     const b = F?.beam?.(at) ?? 0; beam.visible = b > 0.01; if (beam.visible) { beam.position.set(0, A.chest.y + 0.09, A.chest.z + 0.2); beam.scale.set(0.02 + 0.012 * b, 0.02 + 0.012 * b, 1.02); beamM.opacity = b * (0.42 + 0.06 * Math.sin(A.T * 47)); }
-    sunny.emissiveIntensity = 0.45 * Math.min(1.5, live.uHeat.value); const e = 1 - Math.exp(-dt * 8); hs += ((F?.halo?.(at) ?? 1) + 0.1 * pop - hs) * e; halo.scale.setScalar(Math.max(0.001, hs)); halo.visible = hs > 0.02; spun += dt * (dead >= 0 ? 0 : 0.05 + (F?.whirl?.(at) ?? 0)); rays.rotation.z = 0.05 * Math.sin(spun * 2); au += (Math.max(0, hs - 1) - au) * e; auraM.opacity = Math.min(0.55, au * 0.8); aura.visible = auraM.opacity > 0.01; aura.scale.setScalar(0.42);
+    sunny.emissiveIntensity = SUNNY * Math.min(1.5, live.uHeat.value); const e = 1 - Math.exp(-dt * 8); hs += ((F?.halo?.(at) ?? 1) + 0.1 * pop - hs) * e; halo.scale.setScalar(Math.max(0.001, hs)); halo.visible = hs > 0.02; spun += dt * (dead >= 0 ? 0 : 0.05 + (F?.whirl?.(at) ?? 0)); rays.rotation.z = 0.05 * Math.sin(spun * 2); au += (Math.max(0, hs - 1) - au) * e; auraM.opacity = Math.min(0.28, au * 0.45); aura.visible = auraM.opacity > 0.01; aura.scale.setScalar(0.42);
     { const goal = dead >= 0 ? 0 : Math.max(F?.fist?.(at) ?? 0, F ? 0 : hump(SUN_HOLD - 0.25, SUN_HOLD - 0.05, SUN_HOLD + 0.15, SUN_HOLD + 0.5, sun)), old = fist; fist += (goal - fist) * (1 - Math.exp(-dt * 16)); if (fist > 0.01 || old > 0.01) for (const c of curl) c.b.quaternion.copy(c.q).multiply(q2.setFromAxisAngle(X, c.a * (fist > 0.01 ? fist : 0))); }
     dawn.value = F?.dawn?.(at) ?? 0; const shade = dawn.value < 0.5; if (doll.mesh.castShadow !== shade) { doll.mesh.castShadow = shade; for (const c of robes) c.castShadow = shade; } first = false;
   };

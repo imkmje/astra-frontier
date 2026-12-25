@@ -145,7 +145,7 @@ export class Actor {
     const V = doll.live; V.uTime.value = t; V.uFlash.value = o.flash ?? 0; V.uHeat.value += (heat * (o.heat ?? 1) * (dead >= 0 ? Math.max(0.05, 1 - dead) : 1) - V.uHeat.value) * (1 - Math.exp(-dt * 10));
     if (this.cloth.length && dt > 0) {
       const caps: Capsule[] = this.caps.map(([a, b, r]) => ({ a: this.bone(a).clone(), b: this.bone(b).clone(), r: r * k })); _e.set(-fx * (0.6 + this.speed * 0.9) + this.wind.x, 0, -fz * (0.6 + this.speed * 0.9) + this.wind.z);
-      M.cloth!.forEach((c, i) => this.cloth[i].step(this.bindTo(c.bone), k, dt, t + i, caps, _e, firm));
+      M.cloth!.forEach((c, i) => this.cloth[i].step(this.bindTo(c.bone), k, dt, t + i, caps, _e, firm, c.lap && this.bindTo(c.lap[0])));
     }
     (M.blade ?? []).forEach((b, i) => { _m.copy(this.bindTo(b.bone)); this.trails[i].push(_a.set(...b.a).applyMatrix4(_m), _b.set(...b.b).applyMatrix4(_m), t, slash); });
     this.gear?.(act, at, dead, dt); this.unshade(V.uMelt.value > 0.45);

@@ -22,6 +22,7 @@ import { MAP, TOWER_POS, ARENA_MISSION, BASE_BREAKS, BUSHES, CAMPS, bushAt, BASE
 import { armMotions } from './motions';
 import { loadRig } from './hero/rig';
 import { SIGHTS, SIGHT_KEY, savedSight, type Sight } from './sight';
+import { shy } from './shy';
 import { SLIM } from './hero/lean';
 import { rehearse, type Act, type Pins } from './rehearse';
 import { Den, beastsReady } from './hero/beasts';
@@ -686,6 +687,7 @@ export class ArenaView {
   private slot = new Map<number, { dx: number; dy: number; tx: number; ty: number }>();
   /** 이번 장면에 놓인 이름표 네모들. 피해 숫자가 이것들을 피해 뜬다 */
   private boxes: Box[] = [];
+  /** 첫판 안내 카드가 놓인 자리. 괴수 이름표가 이것을 피해 선다 (GuideCard.tsx 가 적는다) */ card: Box | null = null;
   /**
    * 영웅이 뭉치면 이름표가 포개지지 않게 자리를 나눈다. 내 영웅 것을 가장 먼저 놓아(포탑 이름표에 가릴 때만 비킨다) 제자리를 지키게 하고, 나머지는 위로 두 칸·옆으로 두 칸 안에서
    * 가장 덜 겹치고 덜 밀리는 자리를 고른다. 포탑·본진 이름표도 피한다. 밀려난 이름표는 주인 머리와 가는 선으로 잇는다.
@@ -759,14 +761,15 @@ export class ArenaView {
     const w = u.defId === 'grt_titan' ? 88 : k === 'beast' ? (u.radius > 30 ? 130 : 56) : k === 'siege' ? 44 : 32;
     if (k === 'plant') this.plantTag(u, foot.x, topY);
     else { const th = this.a.info.get(u.uid)?.thrall; if (th) this.tag(`숙주 ${Math.max(0, th.until - this.a.b.time).toFixed(0)}초`, foot.x, topY, '#ffb3dc'); }
-    g.fillStyle = 'rgba(10,12,14,0.75)'; g.fillRect(foot.x - w / 2 - 1, topY - 7, w + 2, 6);
-    this.fill(u, foot.x - w / 2, topY - 6, w, 4, r, color);
     // 괴수: 이름과, 잡으면 무엇을 얻는지 (한 무리에 하나만 적는다)
-    const info = this.a.info.get(u.uid);
-    if (k === 'beast' && info?.camp !== undefined && !this.a.b.units.some((o) => o.hp > 0 && o.uid < u.uid && this.a.info.get(o.uid)?.camp === info.camp)) {
-      const B = BEASTS[CAMPS[info.camp].kind];
+    const info = this.a.info.get(u.uid), named = k === 'beast' && info?.camp !== undefined && !this.a.b.units.some((o) => o.hp > 0 && o.uid < u.uid && this.a.info.get(o.uid)?.camp === info.camp) ? BEASTS[CAMPS[info.camp].kind] : null;
+    const LINE = "500 13px 'Pretendard Variable', Pretendard, sans-serif", gain = named ? `잡으면 ${named.lasts}초 동안 ${named.buff}` : ''; let bx = foot.x, by = topY;
+    if (k === 'beast' && this.card) { g.font = LINE; const half = Math.max(w / 2 + 1, named ? g.measureText(gain).width / 2 + 2 : 0), o = shy({ x0: bx - half, x1: bx + half, y0: by - (named ? 38 : 7), y1: by }, this.card, H * 0.6); bx += o.dx; by += o.dy; if (o.dy) bx = Math.min(bx, W - 8 - half); }
+    g.fillStyle = 'rgba(10,12,14,0.75)'; g.fillRect(bx - w / 2 - 1, by - 7, w + 2, 6);
+    this.fill(u, bx - w / 2, by - 6, w, 4, r, color);
+    if (named) {
       g.textAlign = 'center'; g.strokeStyle = 'rgba(10,12,14,0.85)'; g.lineWidth = 3;
-      for (const [t, y, f, c] of [[B.name, topY - 28, "600 14px 'Pretendard Variable', Pretendard, sans-serif", '#f1e3b4'], [`잡으면 ${B.lasts}초 동안 ${B.buff}`, topY - 12, "500 13px 'Pretendard Variable', Pretendard, sans-serif", '#d6d0c0']] as const) { g.font = f; g.strokeText(t, foot.x, y); g.fillStyle = c; g.fillText(t, foot.x, y); }
+      for (const [t, y, f, c] of [[named.name, by - 28, "600 14px 'Pretendard Variable', Pretendard, sans-serif", '#f1e3b4'], [gain, by - 12, LINE, '#d6d0c0']] as const) { g.font = f; g.strokeText(t, bx, y); g.fillStyle = c; g.fillText(t, bx, y); }
     }
   }
 

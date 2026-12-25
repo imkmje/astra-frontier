@@ -14,6 +14,8 @@ export interface ClothSpec {
   pleat?: [number, number];
   /** 접히지 않으려는 힘 [세로, 가로] 0~1: 두 칸 건너 있는 점이 이 배율보다 가까워지지 않게 벌린다. 걸을 때 자락이 뭉치거나 끝이 말리는 옷에만 적는다 */
   crisp?: [number, number];
+  /** 앞자락: 이 다리뼈를 따라 덮인다 [뼈, 세기 0~1]. 다리가 나아가도 자락이 옆으로 미끄러지지 않고 허벅지 위에 얹힌다. 무릎 아래로는 약해져 끝이 처진다 */
+  lap?: [string, number];
 }
 const UPX = 4, _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 export interface Capsule { a: THREE.Vector3; b: THREE.Vector3; r: number }
@@ -38,8 +40,8 @@ export class Cloth {
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true;
   }
   reset(): void { this.fresh = true; }
-  /** m: 매단 뼈가 처음 자세에서 옮겨 간 행렬 (전체 좌표) · scale: 몸 크기 · wind: 바람 · firm 0~1: 몸에 붙여 끌고 간다 (땅속으로 뛰어드는 것처럼 아주 빠를 때) */
-  step(m: THREE.Matrix4, scale: number, dt: number, t: number, hit: Capsule[], wind: THREE.Vector3, firm = 0): void {
+  /** lap: 앞자락이 따라갈 다리뼈의 행렬 · m: 매단 뼈가 처음 자세에서 옮겨 간 행렬 (전체 좌표) · scale: 몸 크기 · wind: 바람 · firm 0~1: 몸에 붙여 끌고 간다 (땅속으로 뛰어드는 것처럼 아주 빠를 때) */
+  step(m: THREE.Matrix4, scale: number, dt: number, t: number, hit: Capsule[], wind: THREE.Vector3, firm = 0, lap?: THREE.Matrix4): void {
     const { C, R, p, q, rest } = this, n = C * R; this.k = scale;
     _a.fromArray(rest, 0).applyMatrix4(m); if (!this.fresh && Math.hypot(_a.x - p[0], _a.y - p[1], _a.z - p[2]) > 2.2 * scale) this.fresh = true;
     if (this.fresh) { for (let i = 0; i < n; i++) { _a.fromArray(rest, i * 3).applyMatrix4(m); _a.toArray(p, i * 3); _a.toArray(q, i * 3); } this.fresh = false; }
@@ -48,7 +50,7 @@ export class Cloth {
       for (let c = 0; c < C; c++) { _a.fromArray(rest, c * 3).applyMatrix4(m); for (let i = 0; i < 3; i++) { const o = c * 3 + i, v = _a.getComponent(i); p[o] += (v - p[o]) * (z + 1) / sub; q[o] = p[o]; } }
       for (let i = C; i < n; i++) {
         const o = i * 3, r = Math.floor(i / C), c = i % C, damp = Math.pow(0.025, h), gust = Math.sin(t * 3.1 + c * 0.7 - r * 0.8) * 0.6 + Math.sin(t * 7.3 + c * 1.9 - r * 1.3) * 0.3;
-        _b.fromArray(rest, o).applyMatrix4(m);
+        _b.fromArray(rest, o).applyMatrix4(m); if (lap) _b.lerp(_c.fromArray(rest, o).applyMatrix4(lap), this.s.lap![1] * Math.min(1, r / (R - 1) / 0.4, 1.7 - 1.4 * r / (R - 1)));
         for (let k = 0; k < 3; k++) { const v = (p[o + k] - q[o + k]) * damp; q[o + k] = p[o + k]; p[o + k] += v + ((k === 1 ? g : 0) + wind.getComponent(k) * wk * (1.4 + gust)) * h * h + (_b.getComponent(k) - p[o + k]) * st * (1 - r / R) * h * 14; if (firm > 0) { const e = firm * 0.5, d = (_b.getComponent(k) - p[o + k]) * e; p[o + k] += d; q[o + k] += (p[o + k] - q[o + k]) * e; } }
       }
       for (let it = 0; it < 5; it++) {

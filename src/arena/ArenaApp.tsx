@@ -359,7 +359,7 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
           <Allies a={a} />
           {!shop && !menu && !a.winner && (!a.drill || a.drill.mates) && <Signals a={a} pc={pc} />}
           {a.drill && !shop && <DrillPanel a={a} onAgain={onAgain} />}
-          {guide && !shop && !menu && !a.winner && <GuideCard g={guide} pc={pc} onOff={() => setGuideNow(null)} />}
+          {guide && !shop && !menu && !a.winner && <GuideCard g={guide} pc={pc} view={view} onOff={() => setGuideNow(null)} />}
           <Low a={a} />
           <Me a={a} pc={pc} onShop={flip} onHome={home} />
           <Pad view={view} pc={pc} />
