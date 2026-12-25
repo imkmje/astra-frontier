@@ -6,6 +6,7 @@ import { unitById } from '../data/registry';
 import { mechanicOf } from '../engine/mechanics';
 import type { BattleState } from '../engine/types';
 import { josa } from '../engine/josa';
+import { deadeyeOpen } from '../engine/bounty';
 import { flockFill } from '../engine/flock';
 import { doctrineText } from './doctrineText';
 
@@ -120,6 +121,10 @@ function baseHint(s: BattleState): MechanicHint | null {
       return (s.mechanic.snowCharges ?? 0) >= 1
         ? { key: 'snow-ready', now: true, title: '눈사태 준비 완료', text: '깜빡이는 [눈사태]를 누른 뒤, 적이 몰려 있는 쪽을 누르세요. 그쪽에 가장 가까운 내 병력 앞에서 눈덩이가 굴러갑니다. 멀리 굴러갈수록 커지고, 작은 적은 말려 들어갔다가 얼어붙은 채 풀려납니다. 보스에게 부딪히면 멈추니, 보스 앞의 졸병 무리를 노리세요.' }
         : { key: 'snow-charge', now: false, title: '그리다의 고유 장치: 눈사태', text: '[눈사태] 버튼 왼쪽 위 칸이 모아 둔 눈덩이예요(25초마다 하나, 둘까지). 멀리 떨어진 적 무리를 향해 굴리면 가는 동안 커져서 더 세게 부딪힙니다. 설산 거인 곁을 지나가게 하면 거인이 걷어차 더 키워 줍니다.' };
+    case 'deadeye':
+      return deadeyeOpen(s) ? { key: 'ky-open', now: true, title: '한 발 더 쏠 수 있습니다', text: '쓰러뜨렸습니다! 5초 안에 다음 적을 누르세요' }
+        : s.mechanic.charge < 1 ? { key: 'ky-charge', now: false, title: '카야의 고유 장치: 정조준', text: '18초마다 큰 한 발을 쏩니다. 그 한 발로 쓰러뜨리면 여섯 발까지 이어집니다' }
+        : { key: 'ky-ready', now: true, title: '정조준해 보세요', text: '[정조준]을 누른 뒤 금빛 과녁이 뜬 적을 누르세요. 한 발에 쓰러지면 이어서 쏩니다' };
     case 'sporeFlock': {
       const n = flockFill(s);
       return n >= 0.999 ? { key: 'flk-full', now: true, title: '꽃가루가 가득 찼습니다', text: '[홀씨 떼]를 누른 뒤 다친 아군이 모인 곳을 누르세요. 모은 것이 한꺼번에 쏟아집니다' }

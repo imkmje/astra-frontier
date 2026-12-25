@@ -51,6 +51,9 @@ function effectText(e: Effect): string {
     case 'crescendo': return `박마다 받는 피해 +${Math.round(e.per * 100)}% (최대 +${Math.round(e.max * 100)}%) ${e.duration}초`;
     case 'hush': return `공격 못 함 ${e.seconds}초${e.bossMul < 1 ? ` (보스 ${Math.round(e.seconds * e.bossMul * 10) / 10}초)` : ''}`;
     case 'quench': return `내 병력 받는 피해 -${Math.round(e.reduce * 100)}% ${e.duration}초 · 끝날 때 피해 ${e.damage}`;
+    case 'lasso': return `피해 ${e.damage} · ${e.stun}초 묶기`;
+    case 'smokeRoll': return `${e.distance} 구르기 · 연막 ${e.duration}초`;
+    case 'longShot': return `피해 ${e.damage} · 쓰러뜨리면 자재 ${e.alloy}`;
     case 'podDrop': return `피해 ${e.damage} · 싹 초당 ${e.dps} · ${e.duration}초`;
     case 'tailwind': return `이동 +${Math.round(e.speed * 100)}% · 공격 속도 +${Math.round(e.haste * 100)}% · ${e.duration}초`;
     case 'sneeze': return `재채기 ${e.times}번 · 한 번에 ${e.stun}초 멈춤 · 피해 ${e.damage}`;

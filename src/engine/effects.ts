@@ -26,6 +26,7 @@ import { drillOrder, fieldKit, volleyFire } from './medal';
 import { leadLight, openSpring, staffFall } from './pilgrim';
 import { hotKettle, icicleFall, whiteNight } from './aurora';
 import { podDrop, sneezeDust, tailwind } from './flock';
+import { lassoThrow, longShot, smokeRoll } from './bounty';
 import { moveStars, skyFallTick, starShower } from './stars';
 import { armRound, crescendoTick, hushArea } from './tempo';
 import { hammerTick, quenchTick, shareFire } from './forge';
@@ -356,6 +357,15 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
     case 'quench': {
       // 5.33 담금질 (포르낙스): 구역 안 내 병력은 덜 맞고, 끝날 때 불길
       quenchTick(s, ctx, fx, e);
+      return;
+    }
+    case 'lasso': case 'smokeRoll': case 'longShot': {
+      // 5.112 올가미 · 연막 구르기 · 멀리서 한 발 (카야)
+      const who = fx.owner ?? 'player', h = heroUnit(s, who);
+      if (e.kind === 'lasso') lassoThrow(s, ctx, fx.pos, e, fx.scale, h?.pos ?? null);
+      else if (e.kind === 'longShot') longShot(s, ctx, fx.pos, e, fx.scale);
+      else if (h) smokeRoll(s, ctx, h, e, who);
+      fx.done = true;
       return;
     }
     case 'podDrop': case 'tailwind': case 'sneeze': {

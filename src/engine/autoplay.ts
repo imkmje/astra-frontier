@@ -103,7 +103,7 @@ export function autoUpgrade(s: BattleState): boolean {
 
 /* ───────────── 자동 스킬 ───────────── */
 
-const OFFENSIVE = new Set<Effect['kind']>(['podDrop', 'sneeze', 'icicleFall', 'whiteNight', 'staffFall', 'volleyFire', 'gravPress', 'gravPull', 'noonFlare', 'whisper', 'damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush', 'starHammer', 'diceThrow', 'skyFall', 'wager', 'snowDrift', 'snowLaunch', 'glare', 'ruSnare']);
+const OFFENSIVE = new Set<Effect['kind']>(['lasso', 'longShot', 'podDrop', 'sneeze', 'icicleFall', 'whiteNight', 'staffFall', 'volleyFire', 'gravPress', 'gravPull', 'noonFlare', 'whisper', 'damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush', 'starHammer', 'diceThrow', 'skyFall', 'wager', 'snowDrift', 'snowLaunch', 'glare', 'ruSnare']);
 
 function autoCast(s: BattleState, ctx: BattleCtx): void {
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
@@ -126,6 +126,10 @@ function autoCast(s: BattleState, ctx: BattleCtx): void {
       const e = sk.effects.find((x) => x.kind === 'rescue')!;
       const list = e.kind === 'rescue' ? rescueTargets(s, hh, e.radius, e.count) : [];
       plan = list.filter((u) => u.hp < u.stats.maxHp * 0.5).length >= 2 || list.some((u) => u.hp < u.stats.maxHp * 0.25) ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+    } else if (hh && sk.effects.some((e) => e.kind === 'smokeRoll')) {
+      // 5.112 연막 구르기 (카야): 적이 코앞까지 왔고 카야가 다쳤거나 둘 넘게 붙었을 때
+      const near = foes.filter((f) => d2(f.pos, hh.pos) <= (110 + f.radius) ** 2).length;
+      plan = near >= 2 || (near >= 1 && hh.hp < hh.stats.maxHp * 0.6) ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     } else if (sk.fromHero && hh && sk.targeting.type === 'line') {
       // 5.3 몸에서 뻗는 직선 기술(장풍·광선 등): 실제로 닿는 길이·폭 안의 적만 센다.
       // 전에는 시전 거리(420) 안 적 무리를 노려, 짧은 장풍(260)이 닿기도 전에 헛쓰였다

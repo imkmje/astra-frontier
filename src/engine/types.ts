@@ -531,6 +531,12 @@ export type Effect =
   | { kind: 'round'; delay: number; power: number }
   /** 5.33 담금질 (포르낙스): duration 초 동안 반지름 안 내 병력의 받는 피해 -reduce. 끝날 때 안의 적에게 damage */
   | { kind: 'quench'; radius: number; duration: number; reduce: number; damage: number }
+  /** 5.112 올가미 (카야): 안의 적을 pull 만큼 가운데로 당겨 stun 초 묶는다 */
+  | { kind: 'lasso'; radius: number; damage: number; pull: number; stun: number }
+  /** 5.112 연막 구르기 (카야): 가까운 적 반대로 distance 구르고, 있던 자리 연막 안의 적은 사거리 -range. 정조준 충전 +charge */
+  | { kind: 'smokeRoll'; distance: number; radius: number; duration: number; range: number; charge: number }
+  /** 5.112 멀리서 한 발 (부관 카야): 구역의 가장 튼튼한 적 하나. 쓰러뜨리면 자재 */
+  | { kind: 'longShot'; radius: number; damage: number; bossMul: number; alloy: number }
   /** 5.110 씨앗 소포 (누비): 떨어져 damage, 그 자리에 싹이 duration 초 (초당 dps, 느려짐 slow) */
   | { kind: 'podDrop'; radius: number; damage: number; duration: number; dps: number; slow: number }
   /** 5.110 순풍 (누비): 아군 이동 +speed · 공격 속도 +haste, 홀씨 떼는 두 배로 모은다 */
@@ -751,6 +757,8 @@ export type UltRun =
   | { kind: 'requiem'; who: 'player' | 'allyAI'; start: number; until: number; beat: number; damage: number; bossMul: number; noteRadius: number; noteShield: number; shieldCap: number;
       /** 그림 전용: 음표가 된 자리와 때 · 마지막으로 울린 때 */
       notes: Array<{ x: number; y: number; at: number }>; lastAt: number }
+  /** 5.112 정오의 여섯 발 (카야): fire 때부터 gap 초마다 한 발씩 picks 를 쏜다 */
+  | { kind: 'highNoon'; who: 'player' | 'allyAI'; uid: number; x: number; y: number; start: number; fire: number; until: number; next: number; n: number; shots: number; gap: number; reach: number; damage: number; missing: number; bossMul: number; slow: number; picks: number[] }
   /** 5.110 하늘 가득한 답장 (누비): 초당 dps 와 온 아군 회복 heal(최대 체력 비율), 끝나면 burst */
   | { kind: 'replySky'; who: 'player' | 'allyAI'; x: number; y: number; r: number; start: number; until: number; next: number; dps: number; heal: number; burst: number }
   /** 5.109 하늘이 내려앉는 밤 (이바르): 장막 여섯은 state.curtains 에 따로 있다 */
@@ -868,6 +876,8 @@ export type UltSpecial =
   /** 5.32 레퀴엠 (토니카): duration 초 동안 모든 박이 강박. 박마다 지도 위 적 모두에게 damage (보스 bossMul 배).
    *  그동안 쓰러진 적은 음표가 되어 곁(noteRadius)의 내 병력에 보호막 noteShield (병력마다 shieldCap 까지) */
   | { kind: 'requiem'; duration: number; damage: number; bossMul: number; noteRadius: number; noteShield: number; shieldCap: number }
+  /** 5.112 정오의 여섯 발 (카야): rise 초 뒤 reach 안의 가장 튼튼한 적부터 gap 초마다 한 발씩 shots 발 (damage + 잃은 체력 × missing) */
+  | { kind: 'highNoon'; shots: number; rise: number; gap: number; reach: number; damage: number; missing: number; bossMul: number; slow: number }
   /** 5.110 하늘 가득한 답장 (누비): 안의 적 초당 dps, 전장의 아군 초당 최대 체력의 heal 회복, 끝나면 burst + 꽃가루 가득 */
   | { kind: 'replySky'; radius: number; duration: number; dps: number; heal: number; burst: number }
   /** 5.109 하늘이 내려앉는 밤 (이바르): 반지름 radius 를 장막 여섯이 둘러싼다. 안의 적 초당 dps, 끝나면 burst + freeze 초 얼림. boost·guard 는 장막의 세기 */
@@ -1113,6 +1123,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 5.14 울림 말뚝 (테레스): 충전(recharge)이 차면 아군 곁(maxDistance)에 말뚝(stakeId, 부술 수 있는 시설)을 박는다 (maxStakes 개, 넘치면 가장 오래된 말뚝이 무너진다).
    *  말뚝 둘레(radius)의 적은 받는 피해 + vuln, 숨지 못한다(땅속 보스도 솟는다). 영웅의 stakeReach 사거리 보너스도 이 둘레의 적에게만 */
   /** 5.84 격벽 내리기 (마르타): 누른 곳에 폭 width 의 벽을 hold 초 세운다. 끝나거나 다시 누르면 push 만큼 밀고 나가 dmgMin~dmgMax 피해 · stun 초 멈춤 */
+  /** 5.112 정조준 (카야): 영웅 곁(maxDistance)의 적 하나를 aim 초 겨눠 damage + 잃은 체력 × missing (장갑 무시, 보스 bossMul). 쓰러뜨리면 window 초 안에 이어서 shots 발까지 */
+  | { type: 'deadeye'; recharge: number; maxDistance: number; pickRadius: number; aim: number; window: number; shots: number; damage: number; missing: number; bossMul: number; name: string; description: string }
   /** 5.110 홀씨 떼 (누비): 늘 떠 있는 떼 하나. 적 위에서 초당 dps 를 주며 capacity 까지 모으고, 아군 곁에서 초당 heal 을 푼다. 가득 찬 채로 불려 오면 최대 체력의 burstHeal 회복과 burstSec 초 공격력 +burstAttack */
   | { type: 'sporeFlock'; maxDistance: number; speed: number; radius: number; dps: number; slow: number; capacity: number; heal: number; burstHeal: number; burstAttack: number; burstSec: number; name: string; description: string }
   /** 5.109 오로라 드리우기 (이바르): 누른 곳에 길이 length 의 장막이 duration 초 선다. 지나는 내 편 공격 피해 +boost, 적 공격 피해 -guard. 건너는 적은 damage 피해를 받고 freeze 초 언다 */
@@ -1719,6 +1731,13 @@ export interface MechanicState {
   /** 5.31 판결 기입: 이 쪽이 내린 판결 수 · 판결 뒤 쓰러진 적 수 (도전 과제·결과 집계) */
   verdictsLanded?: number;
   verdictKills?: number;
+  /** 5.112 정조준 (카야): 남은 이어 쏘기 left · 이번에 잇달아 쓰러뜨린 수 streak · 이어 쏠 수 있는 끝 · 겨누는 중 */
+  deadeye?: { left: number; streak: number; openUntil: number; aim?: { uid: number; start: number; at: number } };
+  /** 쏜 수 · 쓰러뜨린 수 · 가장 길게 이은 수 · 받은 현상금 */
+  deadeyeShots?: number;
+  deadeyeKills?: number;
+  deadeyeBest?: number;
+  bounty?: number;
   /** 5.110 홀씨 떼 (누비): 떼를 보낸 수 · 가득 배달한 수 */
   flocksSent?: number;
   deliveries?: number;
@@ -2679,6 +2698,9 @@ export interface BattleState {
   verdictAuraAt?: number;
   /** 5.32 토니카 박자 그림 (짧게 남는다): 강박 공격·포르티시모·쉼표·음표 자리. 엔진 계산에는 쓰지 않는다 */
   tempoFx?: Array<{ x: number; y: number; at: number; kind: 'wave' | 'sweep' | 'drum' | 'ff' | 'hush' | 'note' | 'round'; r: number; dir?: number; len?: number }>;
+  /** 5.112 카야: 구른 자리의 연막 · 그림이 읽는 짧은 기록 (한 발·현상금·올가미·구르기·멀리서 온 한 발) */
+  smokes?: Array<{ x: number; y: number; r: number; at: number; until: number; range: number }>;
+  bountyFx?: Array<{ kind: 'shot' | 'pay' | 'lasso' | 'roll' | 'far'; at: number; x: number; y: number; x2?: number; y2?: number; r?: number; k?: number; uid?: number }>;
   /** 5.110 누비의 홀씨 떼 · 떨어지는 소포와 남긴 씨앗 · 싹 · 재채기하는 적 */
   flocks?: SporeFlock[];
   podSeeds?: Array<{ x: number; y: number; r: number; at: number; born: number; damage: number; sprout?: { duration: number; dps: number; slow: number } }>;

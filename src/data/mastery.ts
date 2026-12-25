@@ -198,6 +198,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '긴 종소리', describe: (n) => `종소리 공포 시간 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'wailingBell' ? { ...m, fear: m.fear * (1 + 0.04 * n) } : m) },
   },
+  kaya: {
+    troops: { name: '사냥패의 밥값', describe: (n) => `카야의 병력 공격력 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'attackDamage', op: 'mul', value: 0.015 * n, filter: { unitIds: ['ky_roper', 'ky_cover', 'ky_wheel', 'ky_wagon'] } }] },
+    command: { name: '빠른 장전', describe: (n) => `정조준 충전 시간 -${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'deadeye' ? { ...m, recharge: m.recharge * (1 - 0.02 * n) } : m) },
+    signature: { name: '묵직한 탄', describe: (n) => `정조준 피해 +${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'deadeye' ? { ...m, damage: m.damage * (1 + 0.02 * n) } : m) },
+  },
   nubi: {
     troops: { name: '질긴 우편복', describe: (n) => `누비의 병력 최대 체력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'maxHp', op: 'mul', value: 0.015 * n, filter: { unitIds: ['nb_porter', 'nb_blower', 'nb_wagon'] } }] },

@@ -64,6 +64,7 @@ import { gravCharges, heldOf } from '../engine/weight';
 import { medalCount } from '../engine/medal';
 import { wayCharges } from '../engine/pilgrim';
 import { auroraCharges } from '../engine/aurora';
+import { deadeyeOpen, deadeyeReady } from '../engine/bounty';
 import { maxStars, starCharges, starsOf } from '../engine/stars';
 import { plantsOf, seedCharges } from '../engine/garden';
 import { autoForge, autoForgeTarget, forgeCostOf, shardsOf } from '../engine/forge';
@@ -397,6 +398,9 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
     saveAuto(); rerender();
     setToast(on ? `모든 스킬${mech ? '과 고유 장치' : ''} 자동 사용 켬 (길게 눌러 하나씩 끌 수 있습니다)` : `스킬${mech ? '·고유 장치' : ''} 자동 사용 끔`, 2600);
   };
+  // 5.112 정조준: 쓰러뜨리면 조준이 저절로 이어지고, 더 쏠 수 없으면 조준을 거둔다
+  const shotOver = aimingSlot === MECHANIC_SLOT && mechanicOf(s)?.type === 'deadeye' && !s.mechanic.deadeye?.aim && !deadeyeReady(s);
+  useEffect(() => { if (shotOver) setAimingSlot((cur) => (cur === MECHANIC_SLOT ? null : cur)); }, [shotOver]);
   /** (4.26) 고유 장치 자동 사용 켜기/끄기 */
   const toggleAutoMechanic = () => {
     s.auto.mechanic = !s.auto.mechanic;
@@ -597,6 +601,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
             : mech?.type === 'tentacle' ? '심연 촉수는 내 병력 곁(빛 원 안)의 땅에만 솟게 할 수 있습니다'
             : mech?.type === 'railway' ? (s.mechanic.railFrom ? '선로가 너무 짧습니다. 시작점에서 조금 더 먼 곳을 고르세요' : `선로의 첫 점은 내 병력 곁(빛 원 안, ${mech.maxDistance} 안)의 지나갈 수 있는 땅이어야 합니다`)
             : mech?.type === 'shed' ? (shedCharges(s) < 1 ? '모아 둔 탈피가 없습니다. 탈피 칸이 차면 다시 쓰세요' : `빛 원(${Math.round(mech.radius)}) 안에 체력 절반 아래인 내 병력이 없습니다. 다친 병력이 모인 곳을 누르세요`)
+            : mech?.type === 'deadeye' ? (deadeyeReady(s) ? '겨눌 적을 바로 눌러야 합니다 (카야 곁의 빛 원 안). 카야가 살아 있어야 합니다' : '아직 정조준이 충전되지 않았습니다')
             : mech?.type === 'sporeFlock' ? '너무 멉니다. 내 병력이나 거점 가까운 곳을 누르세요'
             : mech?.type === 'aurora' ? (auroraCharges(s) < 1 ? '아직 오로라가 모이지 않았습니다' : '너무 멉니다. 내 병력이나 거점 가까운 곳을 누르세요')
             : mech?.type === 'pilgrimage' ? (wayCharges(s) < 1 ? '아직 이정표가 없습니다' : '걸어갈 무리가 없습니다. 내 병력에게서 조금 떨어진 땅을 누르세요')
@@ -761,6 +766,7 @@ export function BattleScreen({ mission, loadout, difficulty, defaultSpeed, comma
                   : '선로가 시작될 곳을 누르세요 (내 병력 곁만). 끌어서 두 점을 한 번에 고를 수도 있습니다')
                 : mech.type === 'forge' ? (fxDoctrine(s) === 'army' ? `내 병력 가운데 아무나 누르면 군 전체가 한 단계 벼려집니다 (별 조각 ${Math.floor(shardsOf(s))})` : `벼릴 내 병력을 누르세요 (별 조각 ${Math.floor(shardsOf(s))}). ${fxDoctrine(s) === 'last' ? '바로 벼려집니다' : '2초 동안 벼려집니다'}`)
                 : mech.type === 'shed' ? `허물을 벗길 곳을 누르세요 (남은 탈피 ${shedCharges(s)}, 지도 위 허물 ${liveHusks(s).length}). 빛 원 안의 체력 절반 아래 내 병력이 체력 ${Math.round(mech.healTo * 100)}%로 일어서고, 그 자리에 적을 끄는 허물이 남습니다`
+                : mech.type === 'deadeye' ? (s.mechanic.deadeye?.aim ? '겨누는 중…' : deadeyeOpen(s) ? `한 발 더! 다음 적을 누르세요 (남은 총알 ${s.mechanic.deadeye!.left}, ${Math.max(0, s.mechanic.deadeye!.openUntil - s.time).toFixed(1)}초)` : '쏠 적을 누르세요. 과녁 표시가 뜬 적은 한 발에 쓰러지고, 쓰러뜨리면 이어서 쏠 수 있습니다')
                 : mech.type === 'sporeFlock' ? '홀씨 떼를 보낼 곳을 누르세요. 적 위에서 꽃가루를 모으고, 아군에게 부르면 나눠 줍니다'
                 : mech.type === 'aurora' ? `내 병력과 적 사이를 누르세요. 장막이 저절로 적 쪽을 가로막고 섭니다 (오로라 ${auroraCharges(s)}개)`
                 : mech.type === 'pilgrimage' ? `걸어갈 곳을 누르세요. 가장 가까운 무리가 싸우지 않고 그곳까지 걸어갑니다 (이정표 ${wayCharges(s)}개)`
