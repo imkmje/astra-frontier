@@ -175,12 +175,13 @@ const commander: CommanderDef = {
     {
       id: 'brn_furnace',
       name: '용광로 분사',
-      description: '거신 앞쪽으로 녹은 쇳물을 길게 뿜습니다(4초). 거신 곁에서만 쓸 수 있습니다.',
+      description: '거신이 누른 쪽으로 녹은 쇳물을 길게 뿜습니다(4초). 걸으면서도 뿜습니다.',
       cooldown: 45,
       etherCost: 35,
       unlockLevel: 3,
-      targeting: { type: 'line', width: 70, length: 380 },
-      effects: [{ kind: 'beam', width: 70, length: 380, damagePerSecond: 70, duration: 4 }],
+      targeting: { type: 'line', width: 90, length: 400 },
+      fromHero: true, // 5.118 누른 자리가 아니라 거신 몸에서 나간다
+      effects: [{ kind: 'beam', width: 90, length: 400, damagePerSecond: 90, duration: 4 }],
       fx: { shake: 0.15, particles: 'sparks', color: '#ff8a3d' },
       glyph: '≋',
     },

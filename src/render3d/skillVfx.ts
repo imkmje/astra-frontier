@@ -426,6 +426,41 @@ function bladeGeo(): THREE.BufferGeometry {
   return blade3;
 }
 
+/** 빙창 투척: 긴 얼음 창이 땅을 스치듯 날아가 끝에 비스듬히 꽂히고, 지나간 길 양쪽으로 얼음 가시가 돋는다 */
+function spearShow(e: ActiveEffectState, ground: Ground): Show {
+  const fx = e.effect as Extract<ActiveEffectState['effect'], { kind: 'beam' }>;
+  const L = fx.length * K, W = fx.width * K, col = colorOf(e), X0 = e.pos.x * K, Z0 = e.pos.y * K, cs = Math.cos(e.dir), sn = Math.sin(e.dir);
+  const base = ground(X0, Z0), root = new THREE.Group(); root.position.set(X0, base, Z0); root.rotation.y = -e.dir;
+  const lie = (x: number, z: number): number => { const wx = X0 + cs * x - sn * z, wz = Z0 + sn * x + cs * z; return ground(wx, wz) - base; };
+  const ice = new THREE.MeshStandardMaterial({ color: 0xbfe6f7, emissive: col, emissiveIntensity: 0.5, roughness: 0.18, metalness: 0.1, flatShading: true, transparent: true });
+  const wood = new THREE.MeshStandardMaterial({ color: 0x3c4a5c, roughness: 0.6, metalness: 0.3, transparent: true });
+  // 창: 촉이 원점, 자루는 뒤(-x)로
+  const spear = new THREE.Group(), tip = new THREE.Mesh(new THREE.ConeGeometry(0.34, 2.2, 6).rotateZ(-Math.PI / 2).translate(-1.1, 0, 0), ice), pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 4.4, 7).rotateZ(Math.PI / 2).translate(-4.2, 0, 0), wood);
+  spear.add(tip, pole);
+  for (const k of [1, -1]) { const b = new THREE.Mesh(new THREE.ConeGeometry(0.16, 1, 5).rotateZ(-Math.PI / 2 + k * 0.7).translate(-2.1, k * 0.36, 0), ice); spear.add(b); }
+  spear.scale.set(1.9, 2.4, 2.4); root.add(spear); // 멀리서도 창으로 보이게 크게
+  const wake = new THREE.Mesh(S().plane, glowMat(col.clone(), S().soft)); wake.rotation.x = -Math.PI / 2; root.add(wake);
+  const N = 22, thorns = new THREE.InstancedMesh(new THREE.ConeGeometry(0.3, 1, 5).translate(0, 0.5, 0), ice, N); thorns.frustumCulled = false; thorns.castShadow = true; root.add(thorns);
+  root.traverse((o) => { if ((o as THREE.Mesh).isMesh && o !== wake) { o.userData.ownGeo = true; o.castShadow = true; } });
+  const m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), eu = new THREE.Euler(), s = new THREE.Vector3(), rnd = (i: number): number => { const v = Math.sin(i * 127.1 + 3.7) * 43758.5453; return v - Math.floor(v); };
+  const dur = Math.max(0.2, fx.duration), endY = lie(L, 0);
+  return {
+    root, tail: 1.3,
+    tick(live, after) {
+      const el = live ? live.elapsed : dur + after, k = clamp01(el / dur), x = 2 + (L - 2) * k, stuck = clamp01((el - dur) / 0.08), gone = clamp01((after - 0.85) / 0.45);
+      // 날아갈 때는 눕고, 끝에서 촉을 땅에 박는다
+      spear.position.set(x, (2.2 * (1 - k) + 1.3 * k) * (1 - stuck) + (endY - 0.7) * stuck + lie(x, 0) * (1 - stuck) - gone * 4, 0);
+      spear.rotation.set(0, 0, -0.06 - 0.5 * stuck + (stuck >= 1 ? Math.sin(after * 46) * 0.06 * Math.exp(-after * 6) : 0));
+      wake.scale.set(Math.max(0.01, x), W * 0.8, 1); wake.position.set(x / 2, 0.12, 0); (wake.material as THREE.MeshBasicMaterial).opacity = 0.4 * (live ? 1 : clamp01(1 - after / 0.6));
+      for (let i = 0; i < N; i++) {
+        const u = (i + 0.6) / N, tx = 2 + (L - 2.5) * u, side = i % 2 ? 1 : -1, tz = side * W * (0.14 + 0.26 * rnd(i)), up = clamp01((k - u) * 8) * (1 - gone), h = (1.6 + 1.7 * rnd(i + 9)) * up;
+        thorns.setMatrixAt(i, m.compose(p.set(tx, (up > 0 ? 0 : -50) + lie(tx, tz) - 0.05, tz), q.setFromEuler(eu.set(side * 0.35, rnd(i + 3) * 6, -0.45)), s.set(0.7 + up * 0.7, Math.max(0.01, h), 0.7 + up * 0.7)));
+      }
+      thorns.instanceMatrix.needsUpdate = true; ice.opacity = wood.opacity = 1 - gone * 0.7;
+    },
+  };
+}
+
 /** 열파 검기: 칼을 휘두른 자리에서 주황빛 초승달이 앞으로 뻗어 나가며 넓어지고 옅어진다 */
 function waveShow(e: ActiveEffectState, ground: Ground): Show {
   const fx = e.effect as Extract<ActiveEffectState['effect'], { kind: 'beam' }>;
@@ -823,7 +858,7 @@ export class SkillVfx {
       // 4.75.1 사령관 개념에 맞춘 계열 연출이 있으면 그것을, 없으면 공용 연출
       case 'damageArea': return (e.ult || e.plain ? null : lookStrike(e, ground, lookOf(e.sourceSkillId))) ?? strikeShow(e, ground, e.plain);
       case 'foldPath': return foldShow(e, ground);
-      case 'beam': return e.sourceSkillId === 'ksh_rend' ? rendShow(e, ground) : e.effect.wave ? waveShow(e, ground) : e.fromUid !== undefined ? chestBeamShow(e, ground) : lookBeam(e, ground, lookOf(e.sourceSkillId)) ?? beamShow(e, ground);
+      case 'beam': return e.sourceSkillId === 'ksh_rend' ? rendShow(e, ground) : e.effect.wave ? (e.sourceSkillId?.startsWith('hlv_') ? spearShow(e, ground) : waveShow(e, ground)) : e.fromUid !== undefined && !e.sourceSkillId?.startsWith('brn_') ? chestBeamShow(e, ground) : lookBeam(e, ground, lookOf(e.sourceSkillId)) ?? beamShow(e, ground);
       case 'zone': return e.effect.spin ? spinShow(e, ground) : e.effect.ignite ? oilShow(e, ground) : e.sourceSkillId === 'lc_coal' || e.sourceSkillId === 'lc_deputyCoal' ? coalZone(e, ground) : SPORE_CLOUD.has(e.sourceSkillId ?? '') ? sporeCloudZone(e, ground) : e.effect.burn ? firePoolShow(e, ground)
         : (e.ult ? null : lookZone(e, ground, lookOf(e.sourceSkillId))) ?? zoneShow(e, ground);
       case 'barrier': return barrierShow(e, ground);
