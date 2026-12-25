@@ -26,6 +26,7 @@ import { drillOrder, fieldKit, volleyFire } from './medal';
 import { leadLight, openSpring, staffFall } from './pilgrim';
 import { hotKettle, icicleFall, whiteNight } from './aurora';
 import { podDrop, sneezeDust, tailwind } from './flock';
+import { maskReady, maskToss, startWhirl } from './masks';
 import { lassoThrow, longShot, smokeRoll } from './bounty';
 import { moveStars, skyFallTick, starShower } from './stars';
 import { armRound, crescendoTick, hushArea } from './tempo';
@@ -357,6 +358,15 @@ function run(s: BattleState, ctx: BattleCtx, fx: ActiveEffectState, dt: number, 
     case 'quench': {
       // 5.33 담금질 (포르낙스): 구역 안 내 병력은 덜 맞고, 끝날 때 불길
       quenchTick(s, ctx, fx, e);
+      return;
+    }
+    case 'whirl': case 'maskToss': case 'maskReady': {
+      // 5.113 맴돌기 · 탈 던지기 · 추임새 (무영)
+      const who = fx.owner ?? 'player', h = heroUnit(s, who);
+      if (e.kind === 'maskToss') maskToss(s, ctx, fx.pos, e, fx.scale, who);
+      else if (e.kind === 'maskReady') maskReady(s, h, e, who);
+      else if (h) startWhirl(s, h, e, who, fx.scale);
+      fx.done = true;
       return;
     }
     case 'lasso': case 'smokeRoll': case 'longShot': {

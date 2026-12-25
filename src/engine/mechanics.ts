@@ -110,6 +110,7 @@ import { markVerdict, updateVerdictMech, updateVerdicts, verdictTarget } from '.
 import { layHand, pruneCardFx, updateHand } from './cards';
 import { pruneVentFx, updateVents, useVent, ventValid } from './vents';
 import { auroraValid, hangAurora, updateAuroraCharge, updateSky } from './aurora';
+import { changeMask, trimMaskFx, updateMasks } from './masks';
 import { deadeyeReach, deadeyeValid, trimBountyFx, updateDeadeye, updateSmokes, useDeadeye } from './bounty';
 import { flockValid, sendFlock, updateFlock, updateSpores } from './flock';
 import { startPilgrimage, updatePilgrimage, updateWays, wayValid } from './pilgrim';
@@ -337,6 +338,8 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   const cue = () => { if (mine) sound(s, 'ready'); };
   // 4.77 잡아 던지기: 화면 버튼은 조준 없이 쓰지만, 곳을 주면 그쪽으로 던진다
   if (m.type === 'brawl') { const r = useGrab(s, who, pos); return r.ok ? { ok: true } : { ok: false, reason: r.reason }; }
+  // 5.113 탈 바꾸기: 조준 없이 바로 다음 탈로
+  if (m.type === 'maskDance') { const r = changeMask(s, ctx, who); if (!r.ok) return { ok: false, reason: r.reason }; used(); return { ok: true }; }
   // 5.7 고철 집게 · 공중 급유선: 조준 없이 바로 쓴다
   if (m.type === 'scrapGrab') return useScrapGrab(s, who);
   if (m.type === 'tanker') return useTanker(s, who);
@@ -1155,6 +1158,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     // 5.31 판결 기입 (카논): 다 찬 충전은 판결 하나로 (최대 maxCharges 개까지 모아 둔다)
     if (m.type === 'verdict') { if ((st.verdictCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateVerdictMech(s, m, who); }
     // 5.32 박자 (토니카): 악장 바꾸기 충전 · 포르티시모 막대 · 지나간 박마다 강박과 악장
+    if (m.type === 'maskDance') updateMasks(s, ctx, m, dt, who);
     if (m.type === 'deadeye') updateDeadeye(s, ctx, m, dt, who);
     if (m.type === 'sporeFlock') updateFlock(s, ctx, m, dt, who);
     if (m.type === 'aurora') { if ((st.auroraCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateAuroraCharge(s, m, dt, who); }
@@ -1234,6 +1238,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
   updateSpores(s, ctx, dt);
   updateSmokes(s);
   trimBountyFx(s);
+  trimMaskFx(s);
   if (s.roundQueue || s.tempoFx) updateRound(s); // 5.32 돌림노래 (장치가 없어도: 부관·다른 사령관 스킬도 다시 울린다)
   freeOrphans(s);
 }

@@ -198,6 +198,14 @@ export const MASTERY_TREES: Record<Id, MasteryTree> = {
     signature: { name: '긴 종소리', describe: (n) => `종소리 공포 시간 +${pct(0.04 * n)}`,
       mechanic: (m, n) => (m.type === 'wailingBell' ? { ...m, fear: m.fear * (1 + 0.04 * n) } : m) },
   },
+  muyoung: {
+    troops: { name: '놀이패의 손발', describe: (n) => `무영의 병력 공격력 +${pct(0.015 * n)}`,
+      modifiers: (n) => [{ stat: 'attackDamage', op: 'mul', value: 0.015 * n, filter: { unitIds: ['mu_sogo', 'mu_piper', 'mu_ribbon', 'mu_drum'] } }] },
+    command: { name: '익숙한 손', describe: (n) => `탈 바꾸기 충전 시간 -${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'maskDance' ? { ...m, recharge: m.recharge * (1 - 0.02 * n) } : m) },
+    signature: { name: '깊이 새긴 탈', describe: (n) => `탈의 기운 +${pct(0.02 * n)}`,
+      mechanic: (m, n) => (m.type === 'maskDance' ? { ...m, attack: m.attack * (1 + 0.02 * n), guard: m.guard * (1 + 0.02 * n), mend: m.mend * (1 + 0.02 * n) } : m) },
+  },
   kaya: {
     troops: { name: '사냥패의 밥값', describe: (n) => `카야의 병력 공격력 +${pct(0.015 * n)}`,
       modifiers: (n) => [{ stat: 'attackDamage', op: 'mul', value: 0.015 * n, filter: { unitIds: ['ky_roper', 'ky_cover', 'ky_wheel', 'ky_wagon'] } }] },

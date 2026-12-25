@@ -407,6 +407,23 @@ const ICONS: Record<string, ReactElement> = {
     <path d="M18 32V16M34 26V10M18 16l16-6" />
     <path d="M38 34a10 10 0 0 1-18 6" {...DASH} />
   </>),
+  // 5.113 무영: 맴돌기 · 탈 던지기 · 추임새 · 탈 바꾸기
+  mu_whirl: (<>
+    <circle cx="24" cy="24" r="6" {...F} />
+    <path d="M24 6a18 18 0 0 1 18 18M24 42A18 18 0 0 1 6 24M36 24a12 12 0 0 1-12 12M12 24a12 12 0 0 1 12-12" />
+  </>),
+  mu_toss: (<>
+    <path d="M14 14c8-4 16-4 24 0 0 14-4 22-12 26-8-4-12-12-12-26z" {...F} />
+    <path d="M14 14c8-4 16-4 24 0 0 14-4 22-12 26-8-4-12-12-12-26zM19 22l5 2M33 22l-5 2M21 31h10" />
+  </>),
+  mu_cheer: (<>
+    <circle cx="24" cy="26" r="11" {...F} />
+    <path d="M13 26a11 11 0 1 0 22 0 11 11 0 1 0-22 0M8 10l5 5M40 10l-5 5M24 5v6" />
+  </>),
+  mech_muyoung: (<>
+    <path d="M12 10c8-4 16-4 24 0 0 16-4 26-12 30-8-4-12-14-12-30z" {...F} />
+    <path d="M12 10c8-4 16-4 24 0 0 16-4 26-12 30-8-4-12-14-12-30zM17 20l5 2M31 20l-5 2M18 29c4 4 8 4 12 0" />
+  </>),
   // 5.112 카야: 올가미 · 연막 구르기 · 같이 잡자 · 정조준
   ky_lasso: (<>
     <ellipse cx="22" cy="30" rx="14" ry="8" {...F} />
@@ -1149,7 +1166,7 @@ const ALIAS: Record<string, string> = {
   ves_deputySpore: 'ves_sporeBurst', mta_deputyBrace: 'mech_marta', lin_deputyWard: 'lin_iceWard',
   lgn_deputyGuardWall: 'lgn_guardWall', srp_deputyStrafe: 'srp_strafingRun', mrg_deputyTurret: 'mrg_dropTurrets',
   sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage', brn_deputyStomp: 'brn_stomp', lnx_deputyStrike: 'lnx_dive', vlo_deputyWave: 'vlo_wave', ion_deputySlash: 'ion_slash', cha_deputyToll: 'cha_toll', hlv_deputyThrow: 'hlv_throw', mar_deputyJet: 'mar_jet', ign_deputyBreath: 'ign_breath', zrk_deputyStomp: 'zrk_stomp', odr_deputyQuake: 'odr_quake', ksh_deputyLure: 'ksh_lure', urs_deputyCoil: 'urs_coil', exm_deputyVerdict: 'exm_verdict',
-  ky_deputyShot: 'mech_kaya', nb_deputyPod: 'nb_pod', iv_deputyKettle: 'iv_kettle', wa_deputySpring: 'wa_spring', hg_deputyOrder: 'hg_order', nd_deputyPress: 'nd_press', md_deputyFlare: 'md_flare', lt_deputyWhisper: 'lt_whisper', vn_deputyBombs: 'vn_bombs', rl_deputyFall: 'rl_fall', rk_deputyDice: 'rk_dice', ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field', oy_deputyToll: 'oy_toll', tr_deputyTremor: 'tr_tremor', au_deputyShift: 'au_shift', mr_deputyDizzy: 'mr_dizzy', ev_deputyGrenade: 'ev_sporeGrenade', sl_deputyWeb: 'sl_webThrow', lc_deputyCoal: 'lc_coal', cn_deputyEvidence: 'cn_evidence', tn_deputyRest: 'tn_rest', fx_deputyHammer: 'fx_hammer', jn_deputyRefuge: 'jn_refuge', gd_deputyRoll: 'mech_grida', kt_deputyShed: 'mech_kecht', cc_deputyMirror: 'mech_cecilia', ru_deputySeed: 'mech_ruen', vk_deputyAnalyze: 'vk_analyze',
+  mu_deputyToss: 'mu_toss', ky_deputyShot: 'mech_kaya', nb_deputyPod: 'nb_pod', iv_deputyKettle: 'iv_kettle', wa_deputySpring: 'wa_spring', hg_deputyOrder: 'hg_order', nd_deputyPress: 'nd_press', md_deputyFlare: 'md_flare', lt_deputyWhisper: 'lt_whisper', vn_deputyBombs: 'vn_bombs', rl_deputyFall: 'rl_fall', rk_deputyDice: 'rk_dice', ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field', oy_deputyToll: 'oy_toll', tr_deputyTremor: 'tr_tremor', au_deputyShift: 'au_shift', mr_deputyDizzy: 'mr_dizzy', ev_deputyGrenade: 'ev_sporeGrenade', sl_deputyWeb: 'sl_webThrow', lc_deputyCoal: 'lc_coal', cn_deputyEvidence: 'cn_evidence', tn_deputyRest: 'tn_rest', fx_deputyHammer: 'fx_hammer', jn_deputyRefuge: 'jn_refuge', gd_deputyRoll: 'mech_grida', kt_deputyShed: 'mech_kecht', cc_deputyMirror: 'mech_cecilia', ru_deputySeed: 'mech_ruen', vk_deputyAnalyze: 'vk_analyze',
   // 아레나 영웅의 고유 패시브: 본편에 뜻이 같은 그림이 있으면 이어 쓴다 (없는 것은 pas_<영웅>.webp 로 새로 그린다)
   pas_aurea: 'mech_aurea', pas_canon: 'mech_canon', pas_tonica: 'mech_tonica', pas_fornax: 'mech_fornax', pas_selin: 'mech_selin', pas_kshir: 'ksh_bloodScent', pas_rien: 'rie_resonance', pas_oyeon: 'oy_mourning', pas_helia: 'hel_dawn', pas_linnea: 'lin_iceWard', pas_cecilia: 'bu_ccSilver', pas_arche: 'bu_thickCreep', pas_vespa: 'bu_parasiteVigor', pas_loco: 'bu_lcBoiler', pas_ironclad: 'bu_siegeWarhead', pas_ruen: 'bu_ruBark', pas_igna: 'bu_knightForge', pas_silla: 'bu_slSilk', pas_grit: 'rs2_salvage', pas_morgan: 'bu_rapidAssembly', pas_logan: 'bu_citadelPlating', pas_lennox: 'bu_suitReactor',
 };

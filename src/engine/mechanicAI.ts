@@ -41,6 +41,7 @@ import { planMedal } from './medal';
 import { planPilgrimage } from './pilgrim';
 import { planAurora } from './aurora';
 import { planFlock } from './flock';
+import { planMask } from './masks';
 import { planDeadeye } from './bounty';
 import { starSpot, useStar } from './stars';
 import { autoForgeTarget, forgeCostOf, forgeUnit } from './forge';
@@ -440,6 +441,8 @@ export function planMechanic(s: BattleState, ctx: BattleCtx, who: MechanicOwner)
     }
     // (5.103) 화구 트기: 다 찬 화구에 적이 걸리면 터뜨리고, 적이 몰려오는 길목에 새로 튼다
     case 'vents': return planVents(s, ctx, who);
+    // (5.113) 탈 바꾸기: 싸우는 동안 차는 대로 바꿔 쓴다
+    case 'maskDance': return planMask(s, ctx, who);
     // (5.112) 정조준: 한 발에 쓰러질 적 가운데 가장 튼튼한 적
     case 'deadeye': return planDeadeye(s, who);
     // (5.110) 홀씨 떼: 가득 차면 다친 아군에게, 아니면 적 무리 위로

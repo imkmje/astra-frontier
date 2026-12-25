@@ -121,6 +121,9 @@ function baseHint(s: BattleState): MechanicHint | null {
       return (s.mechanic.snowCharges ?? 0) >= 1
         ? { key: 'snow-ready', now: true, title: '눈사태 준비 완료', text: '깜빡이는 [눈사태]를 누른 뒤, 적이 몰려 있는 쪽을 누르세요. 그쪽에 가장 가까운 내 병력 앞에서 눈덩이가 굴러갑니다. 멀리 굴러갈수록 커지고, 작은 적은 말려 들어갔다가 얼어붙은 채 풀려납니다. 보스에게 부딪히면 멈추니, 보스 앞의 졸병 무리를 노리세요.' }
         : { key: 'snow-charge', now: false, title: '그리다의 고유 장치: 눈사태', text: '[눈사태] 버튼 왼쪽 위 칸이 모아 둔 눈덩이예요(25초마다 하나, 둘까지). 멀리 떨어진 적 무리를 향해 굴리면 가는 동안 커져서 더 세게 부딪힙니다. 설산 거인 곁을 지나가게 하면 거인이 걷어차 더 키워 줍니다.' };
+    case 'maskDance':
+      return s.mechanic.charge < 1 ? { key: 'mu-worn', now: false, title: '무영의 고유 장치: 탈 바꾸기', text: '무영 곁의 아군이 지금 쓴 탈의 기운을 받습니다. 붉은 탈은 공격, 검은 탈은 방어, 흰 탈은 회복입니다' }
+        : { key: 'mu-ready', now: true, title: '탈을 바꿔 보세요', text: '[탈 바꾸기]를 누르면 다음 탈이 둘레에 한 번 울립니다. 쉬지 않고 바꾸면 신명이 올라 무영이 빨라집니다' };
     case 'deadeye':
       return deadeyeOpen(s) ? { key: 'ky-open', now: true, title: '한 발 더 쏠 수 있습니다', text: '쓰러뜨렸습니다! 5초 안에 다음 적을 누르세요' }
         : s.mechanic.charge < 1 ? { key: 'ky-charge', now: false, title: '카야의 고유 장치: 정조준', text: '18초마다 큰 한 발을 쏩니다. 그 한 발로 쓰러뜨리면 여섯 발까지 이어집니다' }
