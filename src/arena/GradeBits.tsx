@@ -8,12 +8,12 @@ import type { ArenaState, HeroSt } from './rules';
 import './grade.css';
 
 const KEY = 'astra-frontier.arena.autoGrade', pct = (v: number): string => `${Math.round(v * 100)}%`;
-/** 강화를 알아서 고르게 두었나 (처음에는 알아서 고른다) */
-export const gradeAuto = (): boolean => { try { return localStorage.getItem(KEY) !== '0'; } catch { return true; } };
+/** 강화를 알아서 고르게 두었나 (처음에는 직접 고른다) */
+export const gradeAuto = (): boolean => { try { return localStorage.getItem(KEY) === '1'; } catch { return false; } };
 const saveAuto = (on: boolean): void => { try { localStorage.setItem(KEY, on ? '1' : '0'); } catch { /* 저장이 막힌 곳 */ } };
 
 /** 강화의 규칙을 글로 (영웅 고르기 화면) */
-export const GRADE_NOTE = `레벨 ${POINTS_AT.join(', ')}에 스킬을 하나씩 강화합니다. 처음에는 저절로 고르고, 설정에서 「스킬 강화 자동」을 끄면 직접 고릅니다. 한 번 강화할 때마다 피해와 회복, 보호막이 ${pct(UP.dmg)}, 묶는 시간과 이어지는 시간이 ${pct(UP.fx)} 늘고 대기 시간이 ${pct(UP.cd)} 줄어듭니다. 궁극기는 레벨 ${ULT_AT}에 저절로 2단계가 되어 피해가 ${pct(ULT_UP.dmg)} 늘고 대기 시간이 ${pct(ULT_UP.cd)} 줄어듭니다. 스킬 설명 글의 시간과 비율은 1단계 값입니다.`;
+export const GRADE_NOTE = `레벨 ${POINTS_AT.join(', ')}에 스킬을 하나씩 강화합니다. 점수가 생기면 스킬 곁의 + 단추로 고르고, 설정에서 「스킬 강화 자동」을 켜면 저절로 고릅니다. 한 번 강화할 때마다 피해와 회복, 보호막이 ${pct(UP.dmg)}, 묶는 시간과 이어지는 시간이 ${pct(UP.fx)} 늘고 대기 시간이 ${pct(UP.cd)} 줄어듭니다. 궁극기는 레벨 ${ULT_AT}에 저절로 2단계가 되어 피해가 ${pct(ULT_UP.dmg)} 늘고 대기 시간이 ${pct(ULT_UP.cd)} 줄어듭니다. 스킬 설명 글의 시간과 비율은 1단계 값입니다.`;
 
 /** 설정 「스킬 강화 자동」. 판을 하는 중이면 h 에도 곧바로 듣는다 */
 export function GradeSetting({ h }: { h?: HeroSt }) {
