@@ -1,0 +1,42 @@
+/** 스킬을 눌렀는데 뜻대로 안 될 때 그 까닭을 짧게 알린다. 규칙은 바꾸지 않고 보기만 한다 */
+import { feared, raying, shelled, skillNow } from './dread';
+import { frozen } from './elements';
+import { taunted } from './hatch';
+import type { Use } from './heroes';
+import { rooted } from './links';
+import { away } from './phase';
+import { bodyOf, dist, guarded, inSky, preyOf, seen, stunned, type ArenaState, type HeroSt } from './rules';
+
+/** 대기 시간이 이만큼(초) 남았을 때 누르면 흘려버리지 않고, 다 차는 순간 나간다 */
+export const SOON = 0.5;
+
+/** 몸 상태 때문에 지금 못 쓰는 까닭. 쓸 수 있으면 빈 글 (rules.ts canCast 와 같은 것을 본다. 레벨과 대기 시간은 단추에 이미 보인다) */
+export function castBlock(a: ArenaState, h: HeroSt, i: number): string {
+  const u = bodyOf(a, h); if (!u || a.winner) return '';
+  if (away(a, u)) return '다른 곳에 있어 쓸 수 없습니다';
+  if (inSky(a, u)) return '떠 있는 동안에는 쓸 수 없습니다';
+  if (frozen(a, u)) return '얼어붙어 쓸 수 없습니다';
+  if (stunned(a, u)) return '묶여 있어 쓸 수 없습니다';
+  if (feared(a, u)) return '겁에 질려 쓸 수 없습니다';
+  if (taunted(a, u)) return '도발당해 쓸 수 없습니다';
+  if (raying(h)) return '광선을 쏘는 동안에는 쓸 수 없습니다';
+  if (shelled(h)) return '고치 안에서는 쓸 수 없습니다';
+  if (h.def.skills[i].use === 'dash' && rooted(a, u)) return '발이 묶여 뛰어들 수 없습니다';
+  return '';
+}
+
+/** 적을 맞히려고 쓰는 스킬이 아닌 것: 달아날 때도, 미리 깔아 둘 때도 쓴다 */
+const FREE: ReadonlySet<Use> = new Set<Use>(['dash', 'call', 'buff', 'aid', 'hide', 'path', 'shade', 'plant']);
+/** 적을 맞히는 스킬인데 닿는 적이 하나도 없나 */
+export function castVoid(a: ArenaState, h: HeroSt, i: number): boolean {
+  const u = bodyOf(a, h), s = skillNow(a, h, i); if (!u || s.dmg <= 0 || (s.use && FREE.has(s.use))) return false;
+  const reach = s.aim === 'self' ? Math.max(s.range, s.size) : s.aim === 'point' ? s.range + s.size : s.range;
+  for (const t of preyOf(a, h.side)) if (!guarded(a, t) && seen(a, h.side, t) && dist(t.pos, u.pos) <= reach + t.radius) return false;
+  return true;
+}
+
+/** 내 영웅 위에 띄운다. 같은 글이 이미 떠 있으면 다시 띄우지 않는다 */
+export function tellMe(a: ArenaState, text: string): void {
+  const u = bodyOf(a, a.heroes[0]); if (!u || !text || a.popups.some((p) => p.text === text && a.b.time - p.at < 0.8)) return;
+  a.popups.push({ pos: { ...u.pos }, text, tone: 'note', at: a.b.time, big: true });
+}

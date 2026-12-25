@@ -1,0 +1,48 @@
+/** 스킬을 눌렀는데 안 나가는 까닭, 첫판 안내가 한 자리에 머물지 않는 것, 상점의 재료 설명 */
+import { describe, expect, it } from 'vitest';
+import { castBlock, castVoid, tellMe } from '../src/arena/castwhy';
+import { fear } from '../src/arena/dread';
+import { Guide } from '../src/arena/guide';
+import { HERO_KEYS } from '../src/arena/heroes';
+import { BUILD, itemById, nextBuy } from '../src/arena/items';
+import { bodyOf, canCast, stun } from '../src/arena/rules';
+import { nextGoal, partNote } from '../src/arena/shoptalk';
+import { createArena, stepArena } from '../src/arena/sim';
+
+const field = (hero: (typeof HERO_KEYS)[number] = 'velo') => { const a = createArena({ hero, seed: 7 }), h = a.heroes[0]; h.level = 10; h.cds = [0, 0, 0, 0]; return { a, h, u: bodyOf(a, h)! }; };
+
+describe('스킬이 안 나가는 까닭', () => {
+  it('쓸 수 있으면 까닭이 없고, 못 쓰면 반드시 까닭이 있다', () => {
+    for (const k of HERO_KEYS) {
+      const { a, h, u } = field(k); const same = (): void => { for (let i = 0; i < 4; i++) expect(castBlock(a, h, i) === '', `${k} ${i}`).toBe(canCast(a, h, i)); };
+      same(); a.info.get(u.uid)!.rootUntil = a.b.time + 1; same(); a.info.get(u.uid)!.rootUntil = 0;
+      u.skyUntil = a.b.time + 1; same(); u.skyUntil = undefined; a.info.get(u.uid)!.awayUntil = a.b.time + 1; same(); a.info.get(u.uid)!.awayUntil = 0;
+      stun(a, u, 1); same(); expect(castBlock(a, h, 0)).toBe('묶여 있어 쓸 수 없습니다');
+    }
+    const { a, h, u } = field(); fear(a, u, 1, { x: u.pos.x + 50, y: u.pos.y }); expect(canCast(a, h, 0)).toBe(false); expect(castBlock(a, h, 0)).toContain('겁에 질려');
+  });
+  it('맞히는 스킬만, 닿는 적이 없을 때 알린다', () => {
+    const { a, h, u } = field(), foe = bodyOf(a, a.heroes.find((x) => x.side === 'enemy')!)!;
+    expect(castVoid(a, h, 0)).toBe(false); // 뛰어드는 스킬은 달아날 때도 쓴다
+    expect(castVoid(a, h, 2)).toBe(true); u.pos = { x: 2000, y: 500 }; for (let n = 0; n < 12; n++) { foe.pos = { x: 2180, y: 500 }; stepArena(a); } expect(castVoid(a, h, 2)).toBe(false); expect(castVoid(a, h, 3)).toBe(false);
+    foe.pos = { x: 2000 + h.def.skills[2].range + 200, y: 500 }; expect(castVoid(a, h, 2)).toBe(true);
+  });
+  it('같은 글을 거듭 띄우지 않는다', () => { const { a } = field(); tellMe(a, '가'); tellMe(a, '가'); tellMe(a, ''); expect(a.popups.length).toBe(1); });
+});
+
+describe('첫판 안내', () => {
+  it('신호 안내는 안 해도 넘어가고, 오래 머문 안내는 다른 안내에 자리를 내준다', () => {
+    const { a, h } = field(), g = new Guide(); h.auto = true; for (const id of ['buy', 'walk', 'fight', 'skill', 'level', 'home']) (g as unknown as { past: Set<string> }).past.add(id);
+    h.cds[3] = 5; h.level = 4; a.b.time = 101; g.tick(a); expect(g.now?.id).toBe('sign');
+    a.b.time = 117; g.tick(a); expect(g.now).toBeNull(); expect(g.did('sign')).toBe(true); expect(g.cheer).toBeNull();
+    const k = new Guide(); (k as unknown as { past: Set<string> }).past.add('buy'); k.tick(a); expect(k.now?.id).toBe('walk'); a.b.time += 10; k.tick(a); expect(k.now?.id).toBe('walk');
+    a.b.time += 15; k.tick(a); expect(k.now?.id).not.toBe('walk'); expect(k.did('walk')).toBe(false);
+  });
+});
+
+describe('상점의 한 줄', () => {
+  it('추천 재료는 만들 완성품을 말한다', () => {
+    for (const k of HERO_KEYS) { const own: string[] = []; for (let n = 0; n < 4; n++) { const it = nextBuy(k, own, 0)!; expect(partNote(own, BUILD[k], it, true)).toContain(it.from ? '골드를 뺀' : nextGoal(own, BUILD[k])!.name); if (it.from) break; own.push(it.id); } }
+    const saw = itemById.get('bloodsaw')!; expect(partNote([], BUILD.velo, saw, false)).toContain('줄어듭니다'); expect(partNote([saw.from![0]], BUILD.velo, saw, false)).toContain(`${itemById.get(saw.from![0])!.cost} 골드`);
+  });
+});

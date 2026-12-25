@@ -9,6 +9,8 @@ export function shy(r: Rect, card: Rect | null, under: number, gap = 8): { dx: n
   const left = card.x0 - gap - r.x1, down = card.y1 + gap - r.y0;
   return r.y1 + down > under || -left <= down ? { dx: left, dy: 0 } : { dx: 0, dy: down };
 }
+/** 화면 위쪽 가운데 점수 칸이 차지하는 네모 (arena.css .ar-score, 관문 돌파는 gate.css 의 더 높은 칸). 영웅 이름표가 그 밑에 깔리지 않게 한다 */
+export const topBar = (W: number, gate = false): Rect => ({ x0: W / 2 - 170, y0: 0, x1: W / 2 + 170, y1: gate ? 88 : 58 });
 /** 오른쪽 아래 스킬 단추 묶음이 차지하는 크기 (arena.css .ar-pad) */
 const PAD = { w: 250, h: 300 };
 /**

@@ -23,7 +23,7 @@ import { MAP, TOWER_POS, ARENA_MISSION, BASE_BREAKS, BUSHES, CAMPS, bushAt, BASE
 import { armMotions } from './motions';
 import { loadRig } from './hero/rig';
 import { SIGHTS, SIGHT_KEY, savedSight, type Sight } from './sight';
-import { besides, inView, shy } from './shy';
+import { besides, inView, shy, topBar } from './shy';
 import { SLIM } from './hero/lean';
 import { rehearse, type Act, type Pins } from './rehearse';
 import { Den, beastsReady } from './hero/beasts';
@@ -49,15 +49,16 @@ import { HatchFx, Pups, dress, hatchWord } from './hatchfx';
 import { Raised, RelicFx, haloOf, relicWord } from './relicfx';
 import { TideFx, tideWord } from './tidefx';
 import { SkywayFx } from './skywayfx';
+import { SOON, castBlock, castVoid, tellMe } from './castwhy';
 import { skywayWord } from './skywayui';
 import { OrbitFx, orbitWord } from './orbitfx';
 import { Keeper, crushReset, crushStep, ease, offscreen } from './brawl';
 import { Letterer, type Lettering } from './lettering';
-import { autoAim, BEASTS, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, stunned, unitOf, type ArenaState, type HeroSt } from './rules';
+import { autoAim, BEASTS, bodyOf, canCast, forgeOf, inReach, preyOf, PROOF, cast, dist, guarded, heroOf, inSky, kindOf, RECALL, recall, seen, skillOpen, stunned, unitOf, type ArenaState, type HeroSt } from './rules';
 
 /** 카논이 적은 증거와 다가오는 판결 */
 const proofWord = (a: ArenaState, u: UnitState): string => { const p = a.info.get(u.uid)?.proof; return !p ? '' : p.due ? '판결' : a.b.time - p.at < PROOF.keep ? `증거 ${p.n}` : ''; };
-const INK = 'rgba(10,12,14,0.8)', TONES = { deal: '#fff3d0', take: '#ff8a70', gold: '#ffd15c', heal: '#9df0a4' } as const;
+const INK = 'rgba(10,12,14,0.8)', TONES = { deal: '#fff3d0', take: '#ff8a70', gold: '#ffd15c', heal: '#9df0a4', note: '#ffffff' } as const;
 const WILD = '#e6c15a', BLUE = '#58b7ff', RED = '#ff6a4d', MINE = '#7be08a';
 /** 절약 화질에서 쓰는 값. pr: 화면 점 하나에 그리는 점의 수(원작 '낮음'은 0.8 이라 영웅 얼굴·무기가 뭉개진다) · fine: 영웅 모형의 촘촘함 */
 const SAVER = { pr: 1, fine: 0.5 };
@@ -259,9 +260,22 @@ export class ArenaView {
 
   /** 짧게 누르면 알아서 적을 노린다 */
   quickCast(i: number): boolean {
-    const h = this.a.heroes[0];
-    return !!bodyOf(this.a, h) && cast(this.a, h, i, autoAim(this.a, h, i));
+    return this.fire({ slot: i, x: 0, y: 0, cancel: false });
   }
+  /** 대기 시간이 거의 다 찼을 때 누른 스킬. 다 차는 순간 나간다 */
+  private later: { m: AimInput; until: number } | null = null;
+  /** 스킬을 내보낸다. 못 쓰거나 닿는 적이 없으면 까닭을 내 영웅 위에 띄운다 */
+  private fire(m: AimInput): boolean {
+    const a = this.a, h = a.heroes[0], i = m.slot, u = bodyOf(a, h); this.later = null;
+    if (!u || !skillOpen(h, i)) return false;
+    if (h.cds[i] > 0) { if (h.cds[i] <= SOON) this.later = { m, until: a.b.time + h.cds[i] + 0.1 }; return false; }
+    if (this.tell(i)) return false;
+    if (!this.loose(m)) { const r = skillNow(a, h, i).range; return cast(a, h, i, { x: u.pos.x + m.x * r, y: u.pos.y + m.y * r }); }
+    const none = castVoid(a, h, i), ok = cast(a, h, i, autoAim(a, h, i)); if (ok && none) tellMe(a, '닿는 적이 없습니다'); return ok;
+  }
+  /** 몸이 묶여 있어 못 쓰면 까닭을 띄우고 true */
+  tell(i: number): boolean { const no = castBlock(this.a, this.a.heroes[0], i); tellMe(this.a, no); return !!no; }
+  private catchUp(): void { const l = this.later; if (!l) return; if (this.a.b.time > l.until) this.later = null; else if (this.a.heroes[0].cds[l.m.slot] <= 0) this.fire(l.m); }
   /** 이만큼(약 24px)보다 덜 끌었으면 손이 살짝 밀린 것으로 보고 자동 조준한다 */
   private loose(m: AimInput): boolean { return !m.exact && Math.hypot(m.x, m.y) < 0.28; }
   /** 화면 자리 → 싸움터 자리. 그리기 셈을 거꾸로 좁혀 간다 */
@@ -367,7 +381,7 @@ export class ArenaView {
       if (!me.ai) { const s = this.steer(); me.move = s.move; me.attack = s.attack; } this.track();
       this.acc += dt * (a.winner ? paceOf(this.endedFor) : Math.min(this.cuts.pace(this.real), this.ufx?.pace() ?? 1)); // 본진이 무너지면 잠깐 멈췄다가 느리게, 내 궁극기 컷신 동안에도 느리게
       let n = 0;
-      while (this.acc >= STEP && n < 4) { this.keep(); stepArena(a); this.acc -= STEP; n++; }
+      while (this.acc >= STEP && n < 4) { this.keep(); stepArena(a); this.catchUp(); this.acc -= STEP; n++; }
       if (n === 4) this.acc = 0;
       // 궁극기 컷신: 새 띠는 곧바로 화면에 알리고, 큰 컷신이면 내 궁극기 소리를 느려진 만큼 늦춘다
       if (this.cuts.take(a, this.real)) {
@@ -699,6 +713,7 @@ export class ArenaView {
   private spread(list: UnitState[], W: number, H: number): void {
     const g = this.top, a = this.a, put: Box[] = [];
     for (const u of list) { const k = kindOf(a, u); if (k !== 'tower' && k !== 'core') continue; const f = this.at(u.pos); if (!f || f.x < -120 || f.x > W + 120) continue; const m = this.b3d!.anchorOf(u); put.push(this.workBox(u, f, f.y - (f.y - m.y) * 2).box); }
+    const bar = topBar(W, !!a.gate); put.push(bar);
     if (this.card) put.push(this.card); // 첫판 안내 카드 밑으로도 들어가지 않는다. 이름표끼리 조금 겹치는 것보다 카드에 가리는 것이 더 나쁘다
     const live = new Set<number>(), over = (p: Box, q: Box) => Math.max(0, Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0)) * Math.max(0, Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0));
     const heroes = list.filter((q) => kindOf(a, q) === 'hero').sort((p, q) => +!!heroOf(a, q)?.me - +!!heroOf(a, p)?.me || q.pos.y - p.pos.y || p.uid - q.uid);
@@ -707,9 +722,9 @@ export class ArenaView {
       const s = this.slot.get(u.uid) ?? { dx: 0, dy: 0, tx: 0, ty: 0 }; this.slot.set(u.uid, s);
       const boxAt = (dx: number, dy: number): Box => ({ x0: p.x + dx - 69, x1: p.x + dx + 50, y0: p.y + dy - 21, y1: p.y + dy + 16 });
       let best = { c: Infinity, dx: 0, dy: 0 };
-      for (const [dx, dy] of [...LABEL_SPOTS, ...besides(boxAt(0, 0), this.card, H * 0.6)]) {
+      for (const [dx, dy] of [...LABEL_SPOTS, ...besides(boxAt(0, 0), this.card, H * 0.6), ...besides(boxAt(0, 0), bar, H * 0.6)]) {
         const r = boxAt(dx, dy); if ((dx || dy) && (r.y0 < 4 || r.x0 < 4 || r.x1 > W - 4)) continue;
-        let c = Math.hypot(dx, dy * 1.15) * (h.me ? 1.5 : 1) - (Math.hypot(dx - s.tx, dy - s.ty) < 24 ? 16 : 0); for (const q of put) { const o = over(r, q); if (o > 0) c += (q === this.card ? 400 : 45) + o / 3; }
+        let c = Math.hypot(dx, dy * 1.15) * (h.me ? 1.5 : 1) - (Math.hypot(dx - s.tx, dy - s.ty) < 24 ? 16 : 0); for (const q of put) { const o = over(r, q); if (o > 0) c += (q === this.card || q === bar ? 400 : 45) + o / 3; }
         if (c < best.c) best = { c, dx, dy };
       }
       s.tx = best.dx; s.ty = best.dy; s.dx += (s.tx - s.dx) * 0.25; s.dy += (s.ty - s.dy) * 0.25; put.push(boxAt(s.tx, s.ty));
@@ -779,7 +794,8 @@ export class ArenaView {
     this.fill(u, bx - w / 2, by - 6, w, 4, r, color);
     if (named) {
       g.textAlign = 'center'; g.strokeStyle = 'rgba(10,12,14,0.85)'; g.lineWidth = 3;
-      for (const [t, y, f, c] of [[named.name, by - 28, "600 14px 'Pretendard Variable', Pretendard, sans-serif", '#f1e3b4'], [gain, by - 12, LINE, '#d6d0c0']] as const) { g.font = f; g.strokeText(t, tx, y); g.fillStyle = c; g.fillText(t, tx, y); }
+      const free = (t: string, y: number) => { const q = g.measureText(t).width / 2; return !this.boxes.some((o) => o !== this.card && tx + q > o.x0 && tx - q < o.x1 && y + 8 > o.y0 && y - 8 < o.y1); }; // 영웅과 포탑의 이름표 밑에 깔리는 줄은 쓰지 않는다
+      for (const [t, y, f, c] of [[named.name, by - 28, "600 14px 'Pretendard Variable', Pretendard, sans-serif", '#f1e3b4'], [gain, by - 12, LINE, '#d6d0c0']] as const) { g.font = f; if (!free(t, y)) continue; g.strokeText(t, tx, y); g.fillStyle = c; g.fillText(t, tx, y); }
     }
     if (k === 'beast') g.restore();
   }
@@ -788,10 +804,6 @@ export class ArenaView {
   release(): void {
     const m = this.aim; this.aim = null;
     if (!m || m.cancel) return;
-    const h = this.a.heroes[0];
-    if (this.loose(m)) { this.quickCast(m.slot); return; }
-    const u = bodyOf(this.a, h); if (!u) return;
-    const r = skillNow(this.a, h, m.slot).range;
-    cast(this.a, h, m.slot, { x: u.pos.x + m.x * r, y: u.pos.y + m.y * r });
+    this.fire(m);
   }
 }

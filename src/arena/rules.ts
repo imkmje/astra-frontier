@@ -191,7 +191,7 @@ interface FxInfo { art?: number; hero: number; uid: number; dmg: number; slow?: 
 export interface Prop { kind: 'tentacle' | 'pod' | 'laser' | 'mound' | 'clock'; /** 이 몸을 따라다닌다 */ uid?: number; pos: Vec2; at: number; until: number; size: number; seed: number; color: string }
 interface Swing { at: number; uid: number; target: number; dmg: number; /** 야누의 다른 몸이 한 번 더 때린다 (닿는 거리를 따지지 않는다) */ twin?: true }
 
-export interface Popup { pos: Vec2; text: string; tone: 'deal' | 'take' | 'gold' | 'heal'; at: number; big: boolean; /** 스킬 피해: 임자의 빛깔 */ skill?: string }
+export interface Popup { pos: Vec2; text: string; tone: 'deal' | 'take' | 'gold' | 'heal' | /** 스킬이 안 나간 까닭 */ 'note'; at: number; big: boolean; /** 스킬 피해: 임자의 빛깔 */ skill?: string }
 /** 화면 위에 크게 띄우는 알림: 궁극기와 처치 */
 export interface Call { kind: 'ult' | 'kill'; hero: number; at: number; key: number; other?: number; text: string }
 export interface Feed { at: number; text: string; side: Side | null; key: number }

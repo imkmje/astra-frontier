@@ -311,8 +311,8 @@
 .ar-me .ar-lore p { display: block; margin: 6px 0 14px; font-size: 15px; white-space: normal; } .ar-me .ar-lore p:last-child { margin-bottom: 0; } .ar-me .ar-lore .ar-tip-end { margin: 0; font-size: 13px; }
 
 /* 잠시 멈춤: 설정과 조작 · 내 영웅 · 낱말 풀이 */
-.ar-modal > .ar-pause { width: min(820px, calc(100vw - 48px)); max-height: calc(100vh - 24px); box-sizing: border-box; overflow-y: auto; touch-action: pan-y; gap: 12px; }
-.ar-pause h2 { margin: 0; }
+.ar-modal > .ar-pause { width: min(820px, calc(100vw - 48px)); max-height: calc(100vh - 24px); box-sizing: border-box; gap: 12px; grid-template-rows: auto auto minmax(min(384px, 50vh), 1fr) auto; }
+.ar-pause h2 { margin: 0; } .ar-pause .ar-pane { min-height: 0; overflow-y: auto; touch-action: pan-y; } .ar-pause .ar-pane > * { flex-shrink: 0; } /* 가운데만 밀리고, 계속하기 단추는 늘 보인다 */
 .ar-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .ar-match .ar-tabs button { min-height: 44px; border-radius: 6px; background: var(--panel-hi); font-size: 15px; font-weight: 600; } .ar-match .ar-tabs button.on { background: var(--ink); color: var(--bg); }
 .ar-pane { min-height: 384px; display: flex; flex-direction: column; gap: 12px; }

@@ -289,7 +289,7 @@ class Sfx {
   /** 첫 터치에 부른다. 이후에는 아무 일도 안 함 */
   unlock(): void {
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      if (this.ctx.state !== 'running') void this.ctx.resume().catch(() => { /* 다음 터치에 다시 */ }); // 아이패드는 전화나 다른 앱에 끊기면 'suspended' 가 아닌 이름을 쓴다
       // 아이패드: 손이 닿은 순간에만 재생이 허락되므로, 멈춰 있던 메뉴 음악을 여기서 다시 건다
       if (this.wantMenu) this.menu?.resume();
       if (this.wantMusic) this.music?.resume();
@@ -556,6 +556,13 @@ class Sfx {
     }
   }
 
+  /** 화면이 가려진 동안(다른 앱이나 다른 창) 소리를 모두 멈추고, 돌아오면 잇는다. 아이패드가 막으면 다음에 손이 닿을 때 unlock 이 잇는다 */
+  rest(on: boolean): void {
+    if (!this.ctx) return;
+    if (!on) { this.unlock(); return; }
+    this.menu?.hold(); this.music?.hold(); void this.ctx.suspend().catch(() => { /* 이미 멈춤 */ });
+  }
+
   private wantMusic = false;
   startMusic(): void {
     this.wantMusic = true;
@@ -637,6 +644,8 @@ class Track {
   resume(): void {
     if (this.on && this.el.paused) this.el.play().catch(() => { /* 아직 허락 전: 다음 터치에 다시 */ });
   }
+  /** 잠깐 멈춘다. resume 이 잇는다 */
+  hold(): void { this.el.pause(); }
   /** dispose: 다시 쓰지 않는 곡이면 멈춘 뒤 파일 연결을 끊어 메모리를 돌려준다 */
   fadeOut(dispose = false): void {
     this.on = false;

@@ -20,7 +20,7 @@ export type Spot = 'stick' | 'attack' | 'skill' | 'ult' | 'home' | 'shop' | 'map
 export interface Step {
   id: string; title: string; text: (pc: boolean) => string; spot?: Spot;
   /** 이때가 되어야 보여 준다 */ when?: (a: ArenaState, g: Guide) => boolean;
-  /** 해냈나. 없으면 읽을거리: sec 초 동안 보여 주고 넘어간다 */ done?: (a: ArenaState, g: Guide) => boolean;
+  /** 해냈나. 없으면 읽을거리: sec 초 동안 보여 주고 넘어간다. done 과 sec 가 다 있으면 그동안 안 해도 넘어간다 */ done?: (a: ArenaState, g: Guide) => boolean;
   sec?: number;
 }
 const rich = (a: ArenaState): boolean => { const h = a.heroes[0], n = buyNext(a, h); return !!n && h.gold >= priceOf(h.items, n).cost; };
@@ -53,7 +53,7 @@ export const STEPS: Step[] = [
     text: () => '괴수를 쓰러뜨리면 한동안 힘을 얻습니다. 얻은 힘은 내 정보 칸 위에 뜨고, 누르면 설명이 나옵니다.' },
   { id: 'skyway', title: '별다리 놓기', spot: 'map', when: (a) => !!a.skyway && a.skyway.phase === 'awake' && !a.skyway.laid[0] && !!me(a), sec: 12,
     text: () => `전장 한가운데 장치가 깨어났습니다. 적 영웅 없이 둘레에 ${SKYWAY.hold}초 서 있으면, 적의 포탑 뒤로 가는 다리가 놓이고 병사가 건너갑니다.` },
-  { id: 'sign', title: '동료에게 신호 보내기', spot: 'sign', when: (a) => a.b.time > 100 && !!me(a) && !a.drill, done: (a) => !!a.order,
+  { id: 'sign', title: '동료에게 신호 보내기', spot: 'sign', when: (a) => a.b.time > 100 && !!me(a) && !a.drill, done: (a) => !!a.order, sec: 15,
     text: (pc) => `왼쪽 위 신호를 누르면 동료 둘을 부르거나, 함께 밀거나, 물러나게 할 수 있습니다.${pc ? ' Z, X, C, V로도 보냅니다.' : ''}` },
   { id: 'ult', title: '궁극기 쓰기', spot: 'ult', when: (a) => a.heroes[0].level >= UNLOCK[3] && a.heroes[0].cds[3] <= 0, done: (a) => a.heroes[0].cds[3] > 0,
     text: (pc) => `궁극기가 열렸습니다. 여럿이 뒤엉킨 싸움에서 ${pc ? 'R을' : '맨 위 큰 단추를'} 누르세요. 다시 쓰려면 오래 기다려야 합니다.` },
@@ -65,12 +65,14 @@ export const CORE = ['walk', 'fight', 'skill', 'level', 'home', 'ult'];
 
 /** 해낸 뒤 '잘했습니다'를 보여 주는 시간 */
 const CHEER = 1.4;
+/** 이만큼 지나도 안 하면, 기다리는 다른 안내에 자리를 내준다 · 물러난 안내가 다시 나올 때까지 */
+const PATIENT = 20, REST = 30;
 export class Guide {
   /** 지금까지 걸은 거리 */ walked = 0;
   /** 귀환으로 본진에 돌아온 적이 있다 */ recalled = false; private calling = false;
   now: Step | null = null;
   /** 방금 해낸 단계 (잠깐 보여 준다) */ cheer: Step | null = null;
-  private past = new Set<string>(); private at = 0; private cheerAt = -9; private spot: { x: number; y: number } | null = null;
+  private past = new Set<string>(); private rest = new Map<string, number>(); private at = 0; private cheerAt = -9; private spot: { x: number; y: number } | null = null;
   did(id: string): boolean { return this.past.has(id); }
   /** 꼭 해 볼 것을 다 했나 */
   get over(): boolean { return CORE.every((k) => this.past.has(k)); }
@@ -85,12 +87,14 @@ export class Guide {
     if (this.cheer) { if (t - this.cheerAt < CHEER) return; this.cheer = null; }
     const s = this.now;
     if (s) {
-      if (s.done ? s.done(a, this) : t - this.at >= (s.sec ?? 8)) { this.past.add(s.id); this.now = null; if (s.done) { this.cheer = s; this.cheerAt = t; return; } }
+      const ok = !!s.done?.(a, this);
+      if (ok || (!s.done || s.sec) && t - this.at >= (s.sec ?? 8)) { this.past.add(s.id); this.now = null; if (ok) { this.cheer = s; this.cheerAt = t; return; } }
       else if (s.done && s.when && t - this.at > 3 && !s.when(a, this)) this.now = null; // 때가 지나갔으면 거두고, 다시 때가 되면 보여 준다
-      else return;
+      else if (t - this.at < PATIENT) return;
+      else this.rest.set(s.id, t + REST);
     }
     for (const n of STEPS) {
-      if (this.past.has(n.id)) continue;
+      if (this.past.has(n.id) || (this.rest.get(n.id) ?? 0) > t) continue;
       if (n.done?.(a, this)) { this.past.add(n.id); continue; } // 안내보다 먼저 해 본 것
       if (n.when && !n.when(a, this)) continue;
       this.now = n; this.at = t; return;

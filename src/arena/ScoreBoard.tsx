@@ -26,7 +26,7 @@ export function ScoreBoard({ a, onClose }: { a: ArenaState; onClose: () => void 
   };
   const side = (us: boolean) => {
     const s = us ? 'player' : 'enemy';
-    return <tbody className={us ? 'us' : 'them'}><tr><th scope="col">{us ? '아군' : '적군'}{a.gate ? '' : `, 포탑 ${towersLeft(a, s)}`}</th><th scope="col">처치 / 쓰러짐 / 도움</th><th scope="col">병사</th><th scope="col">골드</th><th scope="col" className="it">{us ? '' : '아이템'}</th></tr>{a.heroes.filter((h) => h.side === s).map((h) => row(h, us))}</tbody>;
+    return <tbody className={us ? 'us' : 'them'}><tr><th scope="col">{us ? '아군' : '적군'}{a.gate ? '' : `, 남은 포탑 ${towersLeft(a, s)}`}</th><th scope="col">처치 / 쓰러짐 / 도움</th><th scope="col">병사</th><th scope="col">골드</th><th scope="col" className="it">{us ? '' : '아이템'}</th></tr>{a.heroes.filter((h) => h.side === s).map((h) => row(h, us))}</tbody>;
   };
   return <section className="sb" aria-label="점수판"><table>{side(true)}{side(false)}</table><button onClick={onClose}>닫기</button></section>;
 }

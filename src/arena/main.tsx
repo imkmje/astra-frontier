@@ -10,6 +10,7 @@ import { ArenaApp } from './ArenaApp';
 for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) document.addEventListener(ev, () => sfx.unlock(), { passive: true });
+document.addEventListener('visibilitychange', () => sfx.rest(document.hidden)); // 다른 앱으로 가면 음악도 멈춘다
 
 const portrait = document.createElement('div');
 portrait.className = 'portrait-warning';

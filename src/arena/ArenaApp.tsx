@@ -28,7 +28,7 @@ import { DOME, EVADE, FIRM, OVER, RING, gateOpen } from './outpost';
 import { BLIGHT, SCRAP, SOUL } from './relic';
 import { BEAT, LEDGER, SANCTUM } from './tide';
 import { DOUBLE, ECHO, SUPPLY, WATCH, canSwap, doubleOf } from './orbit';
-import { cdOf, killsOf, deathReport, heroHp, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, buy, buyNext, canShop, classOn, inSky, kindOf, planOf, seen, sell, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
+import { cdOf, killsOf, deathReport, heroHp, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, buy, buyNext, canShop, classOn, kindOf, planOf, seen, sell, skillOpen, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
 import { sieged } from './phase';
 import { GRADE_NOTE, GradeMarks, GradeSetting, GrowTable, Pips, gradeAuto } from './GradeBits';
 import { rankOf } from './grade';
@@ -45,6 +45,8 @@ import { DrillPanel, Sure } from './DrillPanel';
 import { Finale } from './Finale';
 import { UltCut } from './UltCut';
 import { useTwoHands } from './touch';
+import { SOON, castBlock } from './castwhy';
+import { partNote } from './shoptalk';
 import { setUltCut, ultCut } from './ultcut';
 import { Guide, guideOn, setGuide } from './guide';
 import { GuideCard } from './GuideCard';
@@ -134,6 +136,8 @@ const MAP_KEY = 'astra-arena.map';
 const savedMap = (): MapId => { try { const v = localStorage.getItem(MAP_KEY); return MAP_IDS.find((m) => m === v) ?? 'horizon'; } catch { return 'horizon'; } };
 const RULE_KEY = 'astra-arena.rule';
 const savedRule = (): RuleKey => { try { const v = localStorage.getItem(RULE_KEY); return RULE_KEYS.find((k) => k === v) ?? 'std'; } catch { return 'std'; } };
+const HERO_KEY = 'astra-arena.hero';
+const savedHero = (): HeroKey => { try { const v = localStorage.getItem(HERO_KEY); return HERO_KEYS.find((k) => k === v) ?? 'velo'; } catch { return 'velo'; } };
 const GOAL: Record<MapId, string> = { horizon: '포탑 셋을 차례로 부수고 적의 본진 나이트폴을 무너뜨리면 이깁니다.', sylvan: '두 길 가운데 하나를 뚫고, 본진 포탑과 적의 본진 나이트폴을 무너뜨리면 이깁니다.', glacia: '세 길 가운데 하나를 뚫고, 본진 포탑과 적의 본진 나이트폴을 무너뜨리면 이깁니다.', stellar: '두 길 가운데 하나를 뚫고 적의 본진 나이트폴을 무너뜨리면 이깁니다. 한가운데 장치를 차지하면 적의 포탑 뒤로 가는 별다리가 놓입니다.' };
 const goalOf = (map: MapId, rule: RuleKey): string => (RULES[rule].kills ? `적 영웅을 먼저 ${RULES[rule].kills}번 쓰러뜨리면 이깁니다. 본진을 무너뜨려도 이깁니다.` : GOAL[map]);
 const WAY_KEY = 'astra-arena.way';
@@ -153,7 +157,8 @@ export function ArenaApp() {
   const [way, pickWay] = useState<Way>(savedWay);
   const setWay = (v: Way) => { pickWay(v); try { localStorage.setItem(WAY_KEY, v); } catch { /* 이번만 */ } };
   const [room, setRoom] = useState(false); // 관문 사이 화면
-  const [hero, setHero] = useState<HeroKey>('velo');
+  const [hero, pickHero] = useState<HeroKey>(savedHero);
+  const setHero = (k: HeroKey) => { pickHero(k); try { localStorage.setItem(HERO_KEY, k); } catch { /* 이번만 */ } };
   const [round, setRound] = useState(0);
   const [game, setGame] = useState<Game | null>(null);
   // 사파리는 터치 듣는 곳이 있어야 손가락으로 누른 단추에 눌림 모양(:active)을 보여 준다
@@ -291,7 +296,7 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
   const cv = useRef<HTMLCanvasElement>(null), box = useRef<HTMLDivElement>(null); useTwoHands(box);
   const [view, setView] = useState<ArenaView | null>(null);
   const [stage, setStage] = useState<'load' | 'play' | 'nogl' | 'fail'>('load');
-  const [menu, setMenu] = useState(false);
+  const [menu, setMenu] = useState(false), [grip, letGo] = useReducer((n: number) => n + 1, 0); // grip: 쥐고 있던 손을 모두 놓은 횟수
   const keep = useRef<Keeper | null>(null), [from] = useState(run?.a.b.time);
   const [team, setTeam] = useState<Array<{ k: HeroKey; foe: boolean; me: boolean }>>([]);
   const [, redraw] = useReducer((n: number) => n + 1, 0);
@@ -314,7 +319,7 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
       const off = v.subscribe(() => { const g = tick.current; if (g && !v.a.winner) { const was = g.over; g.tick(v.a); if (g.over && !was) setGuide(false); } keep.current?.watch(v.fps); redraw(); });
       const ro = new ResizeObserver(() => v.resize());
       ro.observe(cv.current);
-      const hide = () => { if (document.hidden && !v.a.winner) { v.paused = true; setMenu(true); keep.current?.save(); } }, gone = () => { keep.current?.save(); };
+      const hide = () => { if (document.hidden) letGo(); /* 다른 앱으로 가면 '손 뗌'이 오지 않을 때가 있다 */ if (document.hidden && !v.a.winner) { v.paused = true; setMenu(true); keep.current?.save(); } }, gone = () => { keep.current?.save(); };
       document.addEventListener('visibilitychange', hide); window.addEventListener('pagehide', gone);
       undo = () => { off(); ro.disconnect(); document.removeEventListener('visibilitychange', hide); window.removeEventListener('pagehide', gone); v.stop(); };
       return v.start(() => live).then(() => { if (!live) return; if (!practice) keep.current = new Keeper(field, run?.id); if (run) { v.paused = true; setMenu(true); } setView(v); setStage('play'); sfx.startMusic(); }); // 이어서 하는 판은 멈춘 채로 열어 손을 준비할 틈을 준다
@@ -343,7 +348,7 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
       {view && a && stage === 'play' && (
         <>
           <UltCut view={view} />
-          <Stick view={view} />
+          <Stick key={`s${grip}`} view={view} />
           <TopBar a={a} onMenu={() => pause(true)} board={board} onBoard={flipBoard} />
           {a.gate && !a.winner && <GateBar a={a} tap={<BoardTap on={board} flip={flipBoard} mark />} />}
           <Show>{board && !shop && !menu && !a.winner && <ScoreBoard a={a} onClose={flipBoard} />}</Show>
@@ -351,10 +356,10 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
           <Allies a={a} />
           {!shop && !menu && !a.winner && (!a.drill || a.drill.mates) && <Signals a={a} pc={pc} />}
           {a.drill && !shop && <DrillPanel a={a} onAgain={onAgain} />}
-          {guide && !shop && !menu && !a.winner && <GuideCard g={guide} pc={pc} view={view} onOff={() => setGuideNow(null)} />}
+          {guide && !shop && !menu && !board && !a.winner && <GuideCard g={guide} pc={pc} view={view} onOff={() => setGuideNow(null)} />}
           <Low a={a} />
           <Me a={a} pc={pc} onShop={flip} onHome={home} />
-          <Pad view={view} pc={pc} />
+          <Pad key={`p${grip}`} view={view} pc={pc} />
           <div className="ar-notes"><Feed a={a} /><Calls a={a} /></div>
           <Dead h={a.heroes[0]} a={a} pc={pc} />
           <Show>{shop && !menu && !a.winner && <Shop a={a} onClose={() => { sfx.ui('back'); setShop(false); }} />}</Show>
@@ -393,7 +398,9 @@ function Stick({ view }: { view: ArenaView }) {
   const [s, setS] = useState<{ x: number; y: number; dx: number; dy: number } | null>(null);
   const id = useRef<number | null>(null);
   const R = 62;
-  const start = (e: PE<HTMLDivElement>) => { if (id.current !== null || e.pointerType === 'mouse') return; // 마우스는 pc.ts 가 맡는다
+  useEffect(() => () => { view.stick = { x: 0, y: 0 }; }, [view]);
+  // isPrimary: 화면에 다른 손가락이 없다. 그런데도 쥔 것으로 남아 있으면 '손 뗌'을 놓친 것이므로 새 손가락을 받는다
+  const start = (e: PE<HTMLDivElement>) => { if ((id.current !== null && !e.isPrimary) || e.pointerType === 'mouse') return; // 마우스는 pc.ts 가 맡는다
     id.current = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); setS({ x: e.clientX, y: e.clientY, dx: 0, dy: 0 }); };
   const move = (e: PE<HTMLDivElement>) => {
     if (e.pointerId !== id.current || !s) return;
@@ -437,11 +444,12 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
   const [bad, setBad] = useState(false);
   // 손가락 하나가 누르고 있는 스킬. ready 면 떼는 순간 나간다
   const hold = useRef<{ slot: number; id: number; x: number; y: number; ready: boolean; told: boolean; timer: number; t: number } | null>(null);
-  useEffect(() => () => { if (hold.current) clearTimeout(hold.current.timer); }, []);
+  useEffect(() => () => { if (hold.current) { clearTimeout(hold.current.timer); view.aim = null; } view.pressAttack(false); }, [view]);
   const open = (i: number) => skillOpen(h, i);
-  const off = !u || stunned(a, u) || inSky(a, u);
+  /** 지금 누르면 나가는가. 화면은 0.1초마다 그리므로 누르는 순간에 다시 본다 */
+  const usable = (i: number) => !!bodyOf(a, h) && open(i) && h.cds[i] <= SOON && !castBlock(a, h, i);
   const press = (e: PE<HTMLButtonElement>, slot: number, ready: boolean) => {
-    if (hold.current) return;
+    if (hold.current) { if (!e.isPrimary) return; clearTimeout(hold.current.timer); setTip(null); } // 앞의 '손 뗌'을 놓쳤으면 새로 쥔다
     e.currentTarget.setPointerCapture(e.pointerId);
     const p = { slot, id: e.pointerId, x: e.clientX, y: e.clientY, ready, told: false, timer: 0, t: e.timeStamp };
     // 움직이지 않고 꾹 누르면 설명을 띄운다. 이때 떼면 스킬은 나가지 않는다
@@ -467,7 +475,7 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
     clearTimeout(p.timer); hold.current = null;
     // 화면이 버벅여 설명이 늦게 뜬 경우: 실제로 짧게 눌렀으면 스킬을 쓴다
     if (p.told && e.timeStamp - p.t < 380) { p.told = false; if (view.aim) view.aim.cancel = false; }
-    if (keep && p.ready && !p.told) view.release(); else view.aim = null;
+    if (keep && p.ready && !p.told) view.release(); else { view.aim = null; if (keep && !p.ready && !p.told && open(p.slot) && h.cds[p.slot] <= SOON) view.tell(p.slot); } // 묶여 있을 때 눌렀으면 까닭을 띄운다
     setAiming(null); setTip(null); setBad(false);
   };
   return (
@@ -476,10 +484,10 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
       <PassiveSlot h={h.def} pc={pc} />
       {tip !== null && <Tip a={a} h={h} slot={tip} touch={!pc} />}
       {h.def.skills.map((s, i) => {
-        const cd = h.cds[i], ready = open(i) && cd <= 0 && !off;
+        const cd = h.cds[i], ready = usable(i) && cd <= 0;
         return (
           <button key={s.id} className={`ar-skill s${i}${ready ? ' ready' : ''}${aiming?.slot === i ? ' hold' : ''}${open(i) && h.level === UNLOCK[i] && h.level > 1 && a.b.time - h.levelAt < 4 ? ' new' : ''}`} aria-label={s.name}
-            onPointerDown={(e) => press(e, i, open(i) && cd <= 0.3 && !off)}
+            onPointerDown={(e) => press(e, i, usable(i))}
             onPointerEnter={(e) => { if (e.pointerType === 'mouse' && !e.buttons) setTip(i); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse' && !hold.current) setTip(null); }}
             onPointerMove={drag} onPointerUp={(e) => drop(e, true)} onPointerCancel={(e) => drop(e, false)}>
             <SkillIcon id={s.icon} size={ICON} />
@@ -513,9 +521,9 @@ function TopBar({ a, onMenu, board, onBoard }: { a: ArenaState; onMenu: () => vo
     <>
       {!a.gate && <div className="ar-score">
         <BoardTap on={board} flip={onBoard} />
-        <span className="us">아군 <b><Pop v={k('player')} up={0}>{k('player')}</Pop>{goal}</b><small>포탑 {towersLeft(a, 'player')}</small></span>
+        <span className="us">아군 <b><Pop v={k('player')} up={0}>{k('player')}</Pop>{goal}</b><small>남은 포탑 {towersLeft(a, 'player')}</small></span>
         <span className={board ? 'sb-mid on' : 'sb-mid'}><time>{clock(a.b.time)}</time><BoardHint /></span>
-        <span className="them"><small>포탑 {towersLeft(a, 'enemy')}</small><b><Pop v={k('enemy')} up={0}>{k('enemy')}</Pop>{goal}</b> 적군</span>
+        <span className="them"><small>남은 포탑 {towersLeft(a, 'enemy')}</small><b><Pop v={k('enemy')} up={0}>{k('enemy')}</Pop>{goal}</b> 적군</span>
       </div>}
       <button className="ar-menu" onClick={onMenu} aria-label="잠시 멈춤"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" /></svg><kbd>Esc</kbd></button>
     </>
@@ -673,6 +681,7 @@ function Shop({ a, onClose }: { a: ArenaState; onClose: () => void }) {
           <p>{statText(it.stats)}</p>
           {it.trait && <p className="trait">{TRAIT_TEXT[it.trait]}</p>}
           {it.from && <p className="dim">재료: {it.from.map((f) => itemById.get(f)!.name).join(' + ')}</p>}
+          {mine === null && <p className="dim">{partNote(h.items, plan.list, it, it === rec)}</p>}
           {mine !== null
             ? <button className="ar-btn" disabled={!open} onClick={() => { if (sell(a, h, mine)) { sfx.ui('buy'); setMine(null); } }}>{Math.round(it.cost * SELL)} 골드에 팔기</button>
             : <><button className="ar-btn main" disabled={!!why} onClick={() => take(it)}>{cost} 골드에 사기</button>{why && <p className="dim">{why}</p>}</>}
