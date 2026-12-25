@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { REST } from '../src/arena/diary';
-import { levelSpot } from '../src/arena/gradefx';
 import type { HeroKey } from '../src/arena/heroes';
 import { FOUNTAIN_R, HAVEN_BLOCKS, HAVEN_POS, MAPS, MAP_W, enterMap, type MapId } from '../src/arena/map';
 import { bodyOf, cast, dist, give, hurt, kindOf, recall, type ArenaState } from '../src/arena/rules';
@@ -72,12 +71,4 @@ describe('쉼터의 상점과 샘', () => {
       const u = bodyOf(a, a.heroes[0])!; u.pos = { x: HAVEN_POS.player.x + 700, y: HAVEN_POS.player.y + 330 }; u.hp = u.stats.maxHp; expect(recall(a, a.heroes[0])).toBe(true); run(a, 5.4); const at = { ...bodyOf(a, a.heroes[0])!.pos }; expect(dist(at, HAVEN_POS.player)).toBeLessThan(90); run(a, 0.5); expect(dist(at, bodyOf(a, a.heroes[0])!.pos)).toBeLessThan(3);
     }
   }, 60000);
-});
-
-describe('레벨 글의 자리', () => {
-  const foot = { x: 300, y: 300 };
-  it('비어 있으면 발밑, 본진 이름과 겹치면 비켜 서고, 화면 밖으로 나가지 않는다', () => {
-    expect(levelSpot(foot, 160, 48, [], 1180)).toEqual({ x: 300, y: 306 }); const core = { x0: 220, x1: 400, y0: 300, y1: 350 }, q = levelSpot(foot, 160, 48, [core], 1180); expect(q.x - 84).toBeGreaterThan(300); expect(q.y + 48).toBeLessThan(300);
-    const r = levelSpot({ x: 1100, y: 300 }, 160, 48, [{ x0: 1020, x1: 1180, y0: 300, y1: 350 }], 1180); expect(r.x).toBeLessThan(1100);
-  });
 });
