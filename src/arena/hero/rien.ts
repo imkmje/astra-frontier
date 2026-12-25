@@ -13,6 +13,7 @@ import { ramp, type Forge, type P2 } from './forge';
 import { Kit, PI } from './kit';
 import { bell, hump, mix, pelt, squat, type P3 } from './lady';
 import type { Prop } from './logan';
+import { four, track, type Weigh } from './mantle';
 import { NOISE } from './paint';
 import type { Shape } from './physique';
 import { Arms, Feet, once, Pace } from './props';
@@ -42,12 +43,6 @@ function soul(q: THREE.MeshStandardMaterial, U: Hum, ear: THREE.Vector3): void {
 }
 
 /* ───────────── 몸 ───────────── */
-/** 표의 줄 사이를 매끈하게 잇는다. 첫 칸이 자리 */
-function track(T: number[][], v: number): number[] { let i = 0; while (i < T.length - 2 && v > T[i + 1][0]) i++; const g = (j: number) => T[Math.min(T.length - 1, Math.max(0, j))], [a, b, c, d] = [g(i - 1), g(i), g(i + 1), g(i + 2)], h = c[0] - b[0], t = (v - b[0]) / h, t2 = t * t, t3 = t2 * t; return b.slice(1).map((_, k) => (2 * t3 - 3 * t2 + 1) * b[k + 1] + (t3 - 2 * t2 + t) * (c[k + 1] - a[k + 1]) / (c[0] - a[0] || 1) * h + (-2 * t3 + 3 * t2) * c[k + 1] + (t3 - t2) * (d[k + 1] - b[k + 1]) / (d[0] - b[0] || 1) * h); }
-type Weigh = Array<[string, number]>;
-/** 무거운 뼈 넷만 남기고 합을 1 로 맞춘다 */
-const four = (l: Weigh): Weigh => { const q = l.filter((x) => x[1] > 0.01).sort((a, b) => b[1] - a[1]).slice(0, 4), s = q.reduce((n, x) => n + x[1], 0); return q.map(([b, w]) => [b, w / s]); };
-
 /** 재킷의 단면: 자리(목에서 밑단까지) · 높이 · 옆 · 앞 · 뒤 반지름 · 가운데의 앞뒤 자리 · 옆이 뒤로 물러난 정도(어깨는 가슴보다 뒤에 있다) */
 const COAT = [[0, 1.53, 0.074, 0.066, 0.076, -0.012, 0], [0.05, 1.527, 0.112, 0.094, 0.108, -0.014, 0.012], [0.1, 1.518, 0.15, 0.116, 0.132, -0.016, 0.03], [0.15, 1.496, 0.183, 0.133, 0.147, -0.018, 0.042], [0.21, 1.45, 0.2, 0.147, 0.154, -0.02, 0.045], [0.3, 1.38, 0.199, 0.157, 0.156, -0.02, 0.034], [0.4, 1.3, 0.186, 0.16, 0.15, -0.02, 0.018], [0.53, 1.19, 0.172, 0.157, 0.133, -0.018, 0.006], [0.66, 1.08, 0.168, 0.152, 0.126, -0.018, 0], [0.8, 0.965, 0.189, 0.159, 0.148, -0.018, 0], [0.9, 0.88, 0.205, 0.168, 0.164, -0.016, 0], [1, 0.8, 0.214, 0.175, 0.172, -0.014, 0]];
 /** 천의 주름: 겨드랑이에서 비스듬히 당기고, 허리에서 가로로 접히고, 밑단에서 세로로 운다 */

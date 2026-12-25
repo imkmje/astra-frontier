@@ -16,6 +16,8 @@ export interface ClothSpec {
   crisp?: [number, number];
   /** 앞자락: 이 다리뼈를 따라 덮인다 [뼈, 세기 0~1]. 다리가 나아가도 자락이 옆으로 미끄러지지 않고 허벅지 위에 얹힌다. 무릎 아래로는 약해져 끝이 처진다 */
   lap?: [string, number];
+  /** 팔에도 부딪힌다: 팔의 굵기(m). 어깨에서 옆까지 넓게 두른 망토가 휘두르는 팔에 뚫리지 않게 */
+  arms?: number;
 }
 const UPX = 4, _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 export interface Capsule { a: THREE.Vector3; b: THREE.Vector3; r: number }
