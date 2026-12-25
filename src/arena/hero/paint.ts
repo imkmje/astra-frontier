@@ -1,11 +1,11 @@
 /**
  * 영웅 재질. 무늬를 그림이 아니라 '처음 자세의 자리'에서 셈하므로 가까이 봐도 뭉개지지 않고, 움직여도 몸에 붙어 있다.
- *  steel 긁힌 쇠 · cloth 짠 천 · hide 가죽 · stone 돌 · scale 껍질 · void 별하늘
+ *  steel 긁힌 쇠 · cloth 짠 천 · hide 가죽 · stone 돌 · scale 껍질 · void 별하늘 · sky 별빛이 흐르는 천(성운과 별, 위에서 아래로 흐르는 가는 번개)
  *  crack 갈라진 틈(안에서 빛이 흐른다), rim 편 색 테두리, flash 맞은 번쩍임, melt 흩어져 사라짐
  */
 import * as THREE from 'three';
 
-export type Kind = 'steel' | 'cloth' | 'hide' | 'stone' | 'scale' | 'void' | 'glow';
+export type Kind = 'steel' | 'cloth' | 'hide' | 'stone' | 'scale' | 'void' | 'sky' | 'glow';
 export interface Look {
   color: number; kind: Kind; rough?: number; metal?: number;
   /** 무늬 크기(1m 에 몇 번)와 요철 세기 */
@@ -16,6 +16,8 @@ export interface Look {
   chip?: { color: number; amt: number; freq: number };
   /** 스스로 내는 빛 */
   glow?: number; pulse?: number;
+  /** 별빛이 흐르는 천(sky)의 별 · 성운 · 번개의 세기 */
+  sky?: [number, number, number];
   /** 유약 광택 (0~1) */
   coat?: number; two?: boolean; opacity?: number;
 }
@@ -52,6 +54,12 @@ else if(knd<2.5){ float s=fbf(q*1.3,fw*2.4); hgt=(e-.5)*1.7+(s-.5)*.9; tone=mix(
 else if(knd<3.5){ hgt=smoothstep(0.,.28,v)*.8*smoothstep(.32,.1,fw)+(e-.5)*.5; tone=mix(.62,1.12,d)*mix(1.,mix(.72,1.,smoothstep(0.,.2,v)),vf); rgh+=(d-.5)*.3; }
 else { hgt=smoothstep(0.,.5,v)*1.6*smoothstep(.5,.16,fw)+(e-.5)*.25; tone=mix(.55,1.2,d)*mix(1.,mix(.45,1.05,smoothstep(0.,.22,v)),vf); rgh+=(.5-smoothstep(0.,.4,v))*.25*vf; }`; };
 const VOID = 'float d=fbm(q*.1+uTime*.05); hgt=(fbf(q*.3,fw*.6)-.5)*1.2; tone=mix(.5,1.2,d);';
+/** 별빛이 흐르는 천: 번개는 세로로 길게 늘인 무늬의 등고선이라 갈라진 돌이 아니라 물줄기처럼 보인다. 옷마다 다른 숫자는 셋(별·성운·번개의 세기) */
+const SKY = (o: Look): string => { const k = o.sky ?? [1, 1, 1]; return `{ vec3 b=vBind; float nb=fbm(b*3.4+vec3(1.7,uTime*.05,0.)),band=smoothstep(.48,.78,nb); float st=0.;
+ for(int i=0;i<2;i++){ float s=i==0?20.:47.; vec3 g=b*s+vec3(0.,uTime*(i==0?.10:.16),0.),c=floor(g),r=hh3(c+float(i)*17.); float d=length(g-c-.22-.56*r),w=max(length(fwidth(g))*.55,i==0?.075:.12); st+=step(i==0?.80:.70,hh(c+9.))*smoothstep(w,w*.25,d)*min(1.,(i==0?.13:.2)/w)*(.65+.35*sin(uTime*2.2+r.x*40.))*(.35+1.1*band)*(i==0?1.5:.8); }
+ vec3 sky=st*vec3(.72,1.,.96)*${(1.5 * k[0]).toFixed(4)}+mix(vec3(.004,.05,.058),vec3(.05,.27,.25),band)*band*band*${(0.55 * k[1]).toFixed(4)};
+ float bolt=${k[2].toFixed(4)}; if(bolt>0.){ vec3 p=vec3(b.x*4.6,b.y*.8+uTime*.03,b.z*4.6)+(vn(b*vec3(13.,8.,13.))-.5)*.34+(vn(b*vec3(41.,27.,41.))-.5)*.09; float ln=vn(p)*.66+vn(p*2.1+4.)*.34-.5,lw=max(fwidth(ln)*.8,.0035),on=smoothstep(.5,.62,vn(b*vec3(2.6,.8,2.6)+3.3)); sky+=vec3(.20,.95,.86)*bolt*uHeat*on*(smoothstep(lw*1.8,lw*.4,abs(ln))*min(1.,.010/lw)*(.5+1.3*smoothstep(.3,1.,sin(b.y*5.+uTime*2.4+b.x*7.)))+exp(-abs(ln)*42.)*.10); }
+ float ed=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6); totalEmissiveRadiance+=sky+mix(vec3(.05,.30,.30),uRim*.42,.6)*ed; }`; };
 const NO_CRACK: NonNullable<Look['crack']> = { freq: 1, w: 1, color: 0, glow: 0 }, NO_CHIP: NonNullable<Look['chip']> = { color: 0, amt: 0, freq: 1 };
 
 export function paint(o: Look, live: Live): THREE.MeshStandardMaterial {
@@ -68,7 +76,7 @@ export function paint(o: Look, live: Live): THREE.MeshStandardMaterial {
 vec3 bumped(vec3 n,float h,float k){ vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition); vec3 r1=cross(dy,n),r2=cross(n,dx); float d=dot(dx,r1); vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(d)*n-k*g); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 { if(uMelt>0.){ float q=fbm(vBind*14.); if(q<uMelt*1.05-.1) discard; gVein+=smoothstep(uMelt+.06,uMelt-.02,q)*step(.01,uMelt)*1.5; } }
-float rgh=0.; { vec3 q=vBind*${f(o.freq ?? 60)}; float fw=length(fwidth(q)); float far=smoothstep(1.5,.45,fw); float hgt=0.,tone=1.; ${solid ? `{ ${relief(SOLID.indexOf(o.kind))} }` : o.kind === 'void' ? VOID : ''}
+float rgh=0.; { vec3 q=vBind*${f(o.freq ?? 60)}; float fw=length(fwidth(q)); float far=smoothstep(1.5,.45,fw); float hgt=0.,tone=1.; ${solid ? `{ ${relief(SOLID.indexOf(o.kind))} }` : o.kind === 'void' || o.kind === 'sky' ? VOID : ''}
 ${C ? `float vv=0.; if(${on(o.crack)}>.5){ float cw=${f(C.w)}*(.35+1.3*fbm(vBind*${f(C.freq * 0.35)}+5.)); float cv=veins(vBind*${f(C.freq)}+(fbm(vBind*${f(C.freq * 1.7)})-.5)*.55); float on=smoothstep(${f(1 - (C.spread ?? 1))},${f(1.18 - (C.spread ?? 1))},fbm(vBind*${f(C.freq * 0.22)}+2.7)+.12); float ca=min(fwidth(cv)*.7,cw*2.); vv=(1.-smoothstep(cw*.35-ca,cw+ca,cv))*on; hgt-=smoothstep(cw*2.6,0.,cv)*on*2.2; tone*=mix(1.,${f(C.dark ?? 0.25)},smoothstep(cw*2.2,cw*.4,cv)*on); gVein+=vv; }` : ''}
 ${H ? `if(${on(o.chip)}>.5){ vec3 hp=vBind*${f(H.freq)}; float hn=fbm(hp)*.72+vn(hp*vec3(5.,1.4,5.))*.28, ha=max(fwidth(hn)*1.3,.02), ho=smoothstep(${f(0.72 - H.amt * 0.44)}-ha,${f(0.72 - H.amt * 0.44)}+ha,hn), he=smoothstep(${f(0.655 - H.amt * 0.44)},${f(0.72 - H.amt * 0.44)},hn); diffuseColor.rgb=mix(diffuseColor.rgb*mix(1.,.62,he),${v3(H.color)}*mix(.5,1.,vColor.g)*(.6+.9*vn(hp*3.)),ho); hgt-=ho*.7; rgh+=ho*.22; }` : ''}
 gHgt=hgt*far; diffuseColor.rgb*=mix(1.,tone,.35+.65*far); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.88,1.),uFrost*.75*smoothstep(.2,.7,fbm(vBind*9.)+.25)); }`)
@@ -78,8 +86,9 @@ gHgt=hgt*far; diffuseColor.rgb*=mix(1.,tone,.35+.65*far); diffuseColor.rgb=mix(d
 ${o.pulse || o.kind === 'glow' ? `totalEmissiveRadiance*=1.+${f(o.pulse ?? 0)}*sin(uTime*3.+vBind.y*9.);` : ''}${o.kind === 'glow' ? 'totalEmissiveRadiance*=uHeat;' : ''}
 ${C ? `if(${on(o.crack)}>.5){ float fl=.55+.65*vn(vBind*7.-vec3(0.,uTime*.9,0.)); totalEmissiveRadiance+=${v3(C.color)}*gVein*${f(C.glow)}*fl*uHeat; } else ` : ''}totalEmissiveRadiance+=uRim*gVein*2.;
 ${o.kind === 'void' ? `{ vec3 g=vBind*52.,c=floor(g); vec3 r=hh3(c); float d=length(fract(g)-.2-.6*r); float st=step(.86,hh(c+9.))*smoothstep(.2,.0,d); vec3 vd=normalize(vViewPosition); float neb=fbm(vBind*5.+vd*.6+vec3(0.,uTime*.06,0.)); totalEmissiveRadiance+=st*vec3(.75,1.,.98)*(1.2+sin(uTime*2.+r.x*40.))*1.1+vec3(.02,.3,.3)*pow(neb,3.)*.16; }` : ''}
+${o.kind === 'sky' ? SKY(o) : ''}
 { float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.2); totalEmissiveRadiance+=uRim*fr*uRimK+vec3(1.,.95,.86)*uFlash*(.25+fr); }`);
   };
-  m.customProgramCacheKey = () => JSON.stringify([o.kind, o.freq, o.bump, C, o.pulse, H]);
+  m.customProgramCacheKey = () => JSON.stringify([o.kind, o.freq, o.bump, C, o.pulse, H, o.sky]);
   return m;
 }

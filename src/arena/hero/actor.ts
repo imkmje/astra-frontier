@@ -34,6 +34,9 @@ const v = (p: P3) => new THREE.Vector3(...p), S = (a: number, b: number, x: numb
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _e = new THREE.Vector3(), _m = new THREE.Matrix4();
 const UPPER = new Set(['spine_01', 'spine_02', 'spine_03', 'neck_01', 'Head', ...['clavicle', 'upperarm', 'lowerarm', 'hand'].flatMap((n) => [`${n}_l`, `${n}_r`])]);
 
+const ARMS: P2S[] = [['upperarm_l', 'lowerarm_l'], ['lowerarm_l', 'hand_l'], ['upperarm_r', 'lowerarm_r'], ['lowerarm_r', 'hand_r']];
+type P2S = [string, string];
+
 export interface Place { x: number; y: number; z: number; /** 화면의 방향 (앞 +x 기준) */ yaw: number; pitch: number; roll: number; tall: number }
 
 /** 동작 자료에서 잰 걸음 한 바퀴의 실제 보폭(m). 나아가는 거리가 이보다 짧으면 다리를 그만큼 덜 벌려 발이 땅에서 쓸리지 않게 한다 */
@@ -145,7 +148,8 @@ export class Actor {
     const V = doll.live; V.uTime.value = t; V.uFlash.value = o.flash ?? 0; V.uHeat.value += (heat * (o.heat ?? 1) * (dead >= 0 ? Math.max(0.05, 1 - dead) : 1) - V.uHeat.value) * (1 - Math.exp(-dt * 10));
     if (this.cloth.length && dt > 0) {
       const caps: Capsule[] = this.caps.map(([a, b, r]) => ({ a: this.bone(a).clone(), b: this.bone(b).clone(), r: r * k })); _e.set(-fx * (0.6 + this.speed * 0.9) + this.wind.x, 0, -fz * (0.6 + this.speed * 0.9) + this.wind.z);
-      M.cloth!.forEach((c, i) => this.cloth[i].step(this.bindTo(c.bone), k, dt, t + i, caps, _e, firm, c.lap && this.bindTo(c.lap[0])));
+      const arms = M.cloth!.some((c) => c.arms) ? ARMS.map(([a, b]): Capsule => ({ a: this.bone(a).clone(), b: this.bone(b).clone(), r: k })) : [];
+      M.cloth!.forEach((c, i) => this.cloth[i].step(this.bindTo(c.bone), k, dt, t + i, c.arms ? [...caps, ...arms.map((q) => ({ ...q, r: q.r * c.arms! }))] : caps, _e, firm, c.lap && this.bindTo(c.lap[0])));
     }
     (M.blade ?? []).forEach((b, i) => { _m.copy(this.bindTo(b.bone)); this.trails[i].push(_a.set(...b.a).applyMatrix4(_m), _b.set(...b.b).applyMatrix4(_m), t, slash); });
     this.gear?.(act, at, dead, dt); this.unshade(V.uMelt.value > 0.45);
