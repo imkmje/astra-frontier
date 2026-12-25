@@ -230,7 +230,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   fornax: {
     key: 'fornax', unitId: 'fnx_hero', born: { style: 'tracer', speed: 0 }, name: '포르낙스', role: '별의 대장장이', cls: 'vanguard', color: '#ff9a3c',
     blurb: '큰 망치로 앞줄을 두드립니다. 「벼림」: 적을 쓰러뜨려 별 조각을 모으면 여섯 단계까지 몸이 커지고, 한 단계마다 공격력 4.5%와 최대 체력 3%를 얻습니다. 쓰러지면 한 단계 식습니다.',
-    melee: true, hp: 1195, hpUp: 139, atk: 75, atkUp: 6.9, armor: 41, armorUp: 4.8, speed: 126, range: 80, atkCd: 1, lifesteal: 0.06, splash: 0, body: 12,
+    melee: true, hp: 1230, hpUp: 143, atk: 77, atkUp: 7.1, armor: 41, armorUp: 4.8, speed: 126, range: 80, atkCd: 1, lifesteal: 0.06, splash: 0, body: 12,
     skills: [
       { id: 'starhammer', icon: 'fx_hammer', name: '별똥 망치', desc: '고른 자리에 달군 쇳덩이를 떨어뜨리고, 맞은 적을 1초 동안 느리게 합니다.', aim: 'point', range: 330, size: 115, cd: 8, dmg: 136 },
       { id: 'quench', use: 'close', icon: 'fx_quench', name: '담금질', desc: '3초 동안 받는 피해가 35% 줄고, 끝나는 순간 둘레로 뜨거운 김을 터뜨립니다.', aim: 'self', range: 140, size: 150, cd: 12, dmg: 145 },
@@ -263,7 +263,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   canon: {
     key: 'canon', unitId: 'cn_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '카논', role: '율법 서기관', cls: 'controller', color: '#f2d27a',
     blurb: '죄를 적어 두었다가 한꺼번에 묻습니다. 「판결 기입」: 평타와 스킬로 증거 네 장이 쌓인 영웅은 2.5초 뒤 최대 체력의 10%를 잃습니다.',
-    melee: false, hp: 985, hpUp: 108, atk: 59, atkUp: 5.5, armor: 27, armorUp: 3.5, speed: 119, range: 190, atkCd: 1.05, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 955, hpUp: 105, atk: 57, atkUp: 5.3, armor: 27, armorUp: 3.5, speed: 119, range: 190, atkCd: 1.05, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'evidence', icon: 'cn_evidence', name: '증거 제출', desc: '고른 자리를 빛으로 내려찍고, 맞은 적에게 증거 두 장을 적습니다.', aim: 'point', range: 340, size: 105, cd: 8, dmg: 134 },
       { id: 'objection', icon: 'cn_noTolerance', name: '묵인 불가', desc: '넓은 자리의 적을 2초 동안 느리게 하고 증거 한 장을 적습니다. 숨은 적도 5초 동안 드러납니다.', aim: 'point', range: 360, size: 150, cd: 12, dmg: 72 },
@@ -307,7 +307,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   ruen: {
     key: 'ruen', unitId: 'ru_hero', born: { style: 'bullet', speed: 700, trail: 8 }, name: '루엔', role: '정원사', cls: 'support', color: '#8fd468',
     blurb: '싸움터에 정원을 가꿉니다. 싹은 우리 편을 아물게 하고, 덤불은 적의 발을 붙잡고, 나무는 열매를 던집니다. 「서두르지 않는 걸음」: 1.5초 넘게 제자리에 서 있으면 받는 피해가 8% 줄어듭니다.',
-    melee: false, hp: 1020, hpUp: 108, atk: 60, atkUp: 5.6, armor: 30, armorUp: 3.6, speed: 119, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1050, hpUp: 111, atk: 62, atkUp: 5.8, armor: 30, armorUp: 3.6, speed: 119, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'seed', use: 'plant', icon: 'mech_ruen', name: '씨앗 심기', desc: '고른 자리에 씨앗을 심습니다. 싹(4초)은 둘레의 우리 영웅을 고치고, 덤불(6초)은 둘레의 적을 찌르며 30% 느리게 하고, 나무(10초)는 2초마다 열매를 던집니다. 셋까지 심을 수 있고, 적이 부술 수 있습니다.', aim: 'point', range: 300, size: 150, cd: 9, dmg: 60 },
       { id: 'vinenet', use: 'hold', icon: 'ru_vineNet', name: '덩굴 그물', desc: '고른 자리에서 덩굴이 솟아 적을 1초 동안 묶습니다.', aim: 'point', range: 320, size: 120, cd: 13, dmg: 90 },
@@ -373,7 +373,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   silla: {
     key: 'silla', unitId: 'sl_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '실라', role: '신경 직조자', cls: 'support', color: '#ffe2a0',
     blurb: '거미의 몸으로 신경 실을 자아 우리 편을 잇습니다. 「신경 실」: 곁(280)의 우리 영웅과 실로 이어지고, 실 한 가닥마다 이어진 둘이 받는 피해가 5%씩 줄어듭니다.',
-    melee: false, hp: 1300, hpUp: 139, atk: 74, atkUp: 6.8, armor: 30, armorUp: 3.6, speed: 121, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 12,
+    melee: false, hp: 1260, hpUp: 135, atk: 72, atkUp: 6.6, armor: 30, armorUp: 3.6, speed: 121, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 12,
     skills: [
       { id: 'web', use: 'hold', icon: 'sl_webThrow', name: '거미줄 투척', desc: '고른 자리에 커다란 거미줄을 던집니다. 맞은 적은 1.2초 동안 묶여 걷거나 뛰어들지 못합니다. 묶여도 공격은 할 수 있습니다.', aim: 'point', range: 340, size: 105, cd: 10, dmg: 85 },
       { id: 'threads', use: 'close', icon: 'mech_silla', name: '번개 그물', desc: '제자리에 실 매듭을 두고, 5초 동안 이어진 모든 신경 실에 번개를 흘립니다. 실에 걸친 적과 실라, 매듭 곁(90)의 적은 0.5초마다 다칩니다. 실은 실라를 따라 움직이고, 매듭과는 400 안에서 이어집니다.', aim: 'self', range: 280, size: 280, cd: 13, dmg: 41, hits: 10 },
@@ -384,7 +384,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   seraph: {
     key: 'seraph', unitId: 'srp_hero', born: { style: 'bullet', speed: 760, trail: 10 }, name: '세라프', role: '공중 강습 사령관', cls: 'hunter', color: '#ffd166',
     blurb: '비행 날개로 땅을 스치며 드론과 함께 덮칩니다. 가볍고 빠르지만 맞으면 약합니다. 「제공권」: 4초 동안 맞지 않으면 12% 빨라지고, 다음 평타의 피해가 40% 늘어납니다. 센 평타는 쓰고 나서 4초 뒤에 다시 찹니다.',
-    melee: false, hp: 1030, hpUp: 108, atk: 74, atkUp: 7.1, armor: 26, armorUp: 3.3, speed: 130, range: 190, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1010, hpUp: 106, atk: 73, atkUp: 7, armor: 26, armorUp: 3.3, speed: 130, range: 190, atkCd: 0.85, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'strafe', icon: 'srp_strafingRun', name: '기총 소사', desc: '잠시 뒤 전투기 한 대가 고른 방향으로 스쳐 지나가며 긴 줄에 기총을 퍼붓습니다.', aim: 'dir', range: 460, size: 75, cd: 8, dmg: 118 },
       { id: 'drones', use: 'buff', icon: 'srp_droneSwarm', name: '드론 편대 사출', desc: '말벌 드론 셋이 6초 동안 곁을 돌며 0.5초마다 한 발씩 가까운 적을 쏩니다. 적 영웅을 먼저 노립니다.', aim: 'self', range: 240, size: 240, cd: 13, dmg: 19, hits: 12 },
@@ -406,7 +406,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   oyeon: {
     key: 'oyeon', unitId: 'oy_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '오연', role: '종지기', cls: 'controller', color: '#c8b27a',
     blurb: '장례 종을 놓지 못한 넋. 종소리를 들은 적은 등을 돌려 달아납니다. 「종지기의 곡」: 공포에 질렸거나 겁먹은 적에게 주는 피해가 15% 늘어납니다. 공포가 풀린 적은 4초 동안 겁먹습니다.',
-    melee: false, hp: 1255, hpUp: 133, atk: 71, atkUp: 6.4, armor: 32, armorUp: 3.8, speed: 118, range: 175, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1205, hpUp: 128, atk: 68, atkUp: 6.1, armor: 32, armorUp: 3.8, speed: 118, range: 175, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'dirge', use: 'hold', icon: 'oy_toll', name: '조종', desc: '0.35초 뒤 고른 자리에 조종(弔鐘)이 한 번 울려 피해를 주고, 적을 1초 동안 공포에 질리게 합니다. 공포에 질린 적은 공격도 스킬도 못 하고 소리에서 달아납니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 122 },
       { id: 'knell', use: 'plant', icon: 'mech_oyeon', name: '흐느끼는 종', desc: '고른 자리에 종을 하나 세웁니다. 1초 뒤 울려 둘레의 적에게 피해를 주고 1.2초 동안 공포에 질리게 합니다. 종은 10초 동안 남고, 한 번 울린 뒤에는 종 둘레에서 쓰거나 그 둘레를 겨눈 「조종」에 맞춰 곧바로 다시 울립니다. 같은 적은 2초에 한 번만 놀랍니다.', aim: 'point', range: 260, size: 125, cd: 15, dmg: 94 },
@@ -428,7 +428,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   selin: {
     key: 'selin', unitId: 'sel_hero', born: { style: 'tracer', speed: 0 }, name: '셀린', role: '공생 학자', cls: 'vanguard', color: '#c58cff',
     blurb: '몸에 깃든 군체와 함께 싸우는 생물학자. 싸울수록 변이해 강해집니다. 「재생 조직」: 1초에 최대 체력의 0.6%씩 아뭅니다. 곁(280)에서 병사가 쓰러지면 생체량 1, 영웅이 쓰러지면 4를 얻고, 10이 차면 8초 동안 「변이」가 켜져 몸이 커지고 공격력이 15% 늡니다.',
-    melee: true, hp: 1110, hpUp: 115, atk: 70, atkUp: 6.3, armor: 35, armorUp: 4, speed: 125, range: 78, atkCd: 0.9, lifesteal: 0, splash: 0, body: 11,
+    melee: true, hp: 1155, hpUp: 120, atk: 73, atkUp: 6.6, armor: 35, armorUp: 4, speed: 125, range: 78, atkCd: 0.9, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'sporecloud', icon: 'sel_sporeCloud', name: '포자 구름', desc: '포자 꼬투리를 던집니다. 0.8초 뒤 떨어진 자리에 독성 포자가 4초 동안 퍼져, 안의 적은 거듭 다치고 25% 느려집니다.', aim: 'point', range: 300, size: 110, cd: 9, dmg: 32, hits: 8 },
       { id: 'swarmlings', use: 'plant', icon: 'sel_swarm', name: '군체 소집', desc: '고른 자리의 땅속에서 새끼 군체충 셋이 솟아올라 둘레의 적을 다치게 하고 8초 동안 함께 싸웁니다. 여섯 마리까지 부릴 수 있습니다.', aim: 'point', range: 260, size: 80, cd: 15, dmg: 55 },
@@ -450,7 +450,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   borea: {
     key: 'borea', unitId: 'bor_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '보레아', role: '혹한의 사령관', cls: 'controller', color: '#bfe8ff',
     blurb: '얼음 행성의 겨울을 버텨 낸 지휘관. 눈보라로 싸움터를 가두고 발이 묶인 적을 얼립니다. 「냉기」: 평타와 스킬이 냉기를 쌓습니다. 한 겹마다 6%씩 느려지고, 다섯 겹이 되면 0.8초 동안 얼어붙습니다. 냉기는 3초 동안 새로 쌓이지 않으면 사라집니다.',
-    melee: false, hp: 1060, hpUp: 114, atk: 59, atkUp: 5.5, armor: 29, armorUp: 3.5, speed: 116, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1040, hpUp: 112, atk: 58, atkUp: 5.4, armor: 29, armorUp: 3.5, speed: 116, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'icefall', icon: 'bor_iceShard', name: '빙창 낙하', desc: '0.5초 뒤 고른 자리에 얼음 창이 떨어져 피해를 주고 1.5초 동안 40% 느리게 합니다. 냉기가 두 겹 쌓입니다.', aim: 'point', range: 360, size: 90, cd: 9, dmg: 92 },
       { id: 'blizzard', use: 'hold', icon: 'mech_borea', name: '눈보라', desc: '고른 자리에 5초 동안 눈보라가 몰아칩니다. 안의 적은 35% 느려지고 거듭 다치며 1초마다 냉기가 한 겹 쌓입니다. 눈보라가 끝날 때 안에 남아 있으면 1초 동안 얼어붙습니다.', aim: 'point', range: 320, size: 145, cd: 17, dmg: 15, hits: 10 },
@@ -538,7 +538,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   echo: {
     key: 'echo', unitId: 'aech_hero', born: { style: 'tracer', speed: 760, trail: 18 }, name: '에코', role: '망령 소환사', cls: 'controller', color: '#9fe0d0',
     blurb: '전장에 남은 마지막 메아리를 듣는 소환사. 「넋 거두기」: 반경 300 안에서 적이 쓰러지면 넋이 남아 에코에게 옵니다. 병사와 괴수는 하나, 영웅은 셋이며 열 개까지 모읍니다. 넋 하나마다 스킬 피해가 3% 늘어납니다. 쓰러지면 모은 넋을 모두 잃습니다.',
-    melee: false, hp: 1050, hpUp: 112, atk: 61, atkUp: 5.5, armor: 28, armorUp: 3.5, speed: 118, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1070, hpUp: 114, atk: 62, atkUp: 5.6, armor: 28, armorUp: 3.5, speed: 118, range: 180, atkCd: 1, lifesteal: 0, splash: 0, body: 10,
     skills: [
       { id: 'wail', use: 'hold', icon: 'ech_wail', name: '통곡', desc: '고른 자리에 4초 동안 넋의 통곡이 울립니다. 안의 적은 40% 느려지고 0.5초마다 피해를 입습니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 20, hits: 8 },
       { id: 'soulcall', icon: 'ech_call', name: '넋 부르기', desc: '떠도는 넋 셋을 고른 방향으로 나란히 날려 보냅니다. 넋은 지나가는 적을 모두 뚫고 갑니다. 한 적은 두 번까지 맞습니다.', aim: 'dir', range: 400, size: 80, cd: 8, dmg: 61, hits: 2 },
