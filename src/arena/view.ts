@@ -510,13 +510,13 @@ export class ArenaView {
       if (d > R + 190) continue;
       const hot = t.targetUid === mine.uid;
       if (this.circle(t.pos, R)) { g.strokeStyle = hot ? 'rgba(255,70,50,0.95)' : 'rgba(255,120,90,0.45)'; g.lineWidth = hot ? 3 : 1.6; g.stroke(); if (hot) { g.fillStyle = 'rgba(255,60,40,0.07)'; g.fill(); } }
-      if (hot) { const p = this.at(t.pos, 5), q = this.at(mine.pos, 2); if (p && q) { g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); g.strokeStyle = 'rgba(255,80,60,0.6)'; g.lineWidth = 2; g.stroke(); } }
+      if (hot) { const p = this.at(t.pos, 5), q = this.at(mine.pos, 2); if (p && q) { g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(q.x, q.y); this.ink('rgba(255,84,62,0.95)', 3); } }
     }
     this.grounds(); this.warn(mine); this.drawAim(mine);
     // 내가 노리는 적: 발밑 고리
     const mark = mine && unitOf(a, mine.targetUid);
     const zone = a.gate?.pos; if (zone && this.circle(zone, ZONE_R)) { const [c, f] = a.gate!.held === 'player' ? ['#58b7ff', 'rgba(88,183,255,0.14)'] : a.gate!.held === 'enemy' ? ['#ff6a4d', 'rgba(255,106,77,0.14)'] : ['#ffe08a', 'rgba(255,224,138,0.12)']; this.ink(c, 4, f); } // 관문: 차지할 자리
-    if (mine && mark && mark.side !== mine.side && seen(a, 'player', mark) && dist(mark.pos, mine.pos) < mine.stats.attackRange + mark.radius + 200 && this.circle(mark.pos, mark.radius + 9)) { g.strokeStyle = '#ffe08a'; g.lineWidth = 2.5; g.stroke(); }
+    if (mine && mark && mark.side !== mine.side && seen(a, 'player', mark) && dist(mark.pos, mine.pos) < mine.stats.attackRange + mark.radius + 200 && this.circle(mark.pos, mark.radius + 9)) this.ink('#ffe08a', 3); // 모래땅·눈밭에서도 보이게 어두운 테를 두른다
 
     // 체력 막대: 병사 → 건물 → 영웅 → 내 영웅 순으로 (내 것이 맨 위)
     const list = [...a.b.units, a.cores.player, a.cores.enemy].filter((u) => u.hp > 0 && kindOf(a, u) !== 'decor' && !(a.info.get(u.uid)?.sent && !heroOf(a, u)) && seen(a, 'player', u));

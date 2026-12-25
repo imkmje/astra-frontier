@@ -5,6 +5,7 @@ import { sfx } from '../audio/sfx';
 import { SkillIcon } from '../ui/SkillIcon';
 import { bust, face } from './pics';
 import { BOONS, type BoonId } from './boons';
+import { useCalm } from './calm';
 import { DiaryCopy } from './DiaryCopy';
 import { lastDiary } from './diarytext';
 import { Sure } from './DrillPanel';
@@ -65,7 +66,7 @@ export function GateRoom({ onFight, onAgain, onLeave }: { onFight: (r: GateRun) 
   const [r] = useState(loadRun), [pick, setPick] = useState<BoonId | null>(null);
   useEffect(() => { sfx.startMenuMusic(); return () => sfx.stopMenuMusic(); }, []);
   useEffect(() => { if (!r) onLeave(); }, [r, onLeave]);
-  const [book, setBook] = useState(false);
+  const [book, setBook] = useState(false), calm = useCalm();
   if (!r) return null;
   const over = r.stage === 'over' || r.stage === 'clear', chances = Math.max(0, GATE_FALLS - r.falls), last = r.log[r.log.length - 1], n = r.stage === 'pick' ? r.n + 1 : r.n;
   const go = () => { let next = r; if (r.stage === 'pick') { if (!pick) return; next = choose(r, pick); saveRun(next); } sfx.ui('confirm'); onFight(next); };
@@ -93,7 +94,7 @@ export function GateRoom({ onFight, onAgain, onLeave }: { onFight: (r: GateRun) 
           <aside><h3>지닌 축복</h3><Boons list={r.boons} empty="아직 없습니다. 관문을 깨면 하나씩 늘어납니다." /></aside>
         </div>
       )}
-      <footer>{over
+      <footer className={r.log.length ? calm : ''}>{over
         ? <><button className="ar-btn rc-btn" onClick={() => { sfx.ui('open'); setBook(true); }}><LogMark size={20} />전적</button><button className="ar-btn" onClick={() => { sfx.ui('back'); saveRun(null); onLeave(); }}>영웅 고르기로</button><button className="ar-btn main" onClick={() => { sfx.ui('confirm'); onAgain(r); }}>{r.day ? '같은 관문에 다시 도전' : `${josa(HEROES[r.hero].name, '으로/로')} 새 도전`}</button></>
         : <><button className="ar-btn" onClick={() => { sfx.ui('back'); onLeave(); }}>나갔다가 나중에 이어하기</button><button className="ar-btn main" disabled={r.stage === 'pick' && !pick} onClick={go}>{r.stage === 'pick' ? (pick ? `이 축복을 받고 ${n}관문으로` : '축복을 먼저 고르세요') : `${n}관문 ${last && !last.w ? '다시 ' : ''}시작`}</button></>}</footer>
       <Show>{book && <Records onClose={() => setBook(false)} />}</Show>

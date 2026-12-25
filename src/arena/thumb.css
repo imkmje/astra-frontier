@@ -1,0 +1,19 @@
+/* 두 손으로 잡고 엄지로 누를 때의 자리. 자판·마우스(.pc) 배치는 건드리지 않는다 */
+
+/* 막 뜬 창의 단추: 싸우며 연타하던 손을 거를 때까지 받지 않는다 (calm.ts) */
+.calm button { pointer-events: none; }
+
+/* 멈춤 창과 결과 창: 가장 자주 누르는 단추를 오른손 엄지에 가까운 끝에 둔다 */
+.ar-match:not(.pc) .ar-modal .ar-row > .main { order: 1; }
+
+/* 상점: 오른쪽 아래에 붙이고, 사기와 닫기를 맨 아래 한 줄에 둔다 */
+.ar-match:not(.pc) .ar-modal.ar-shopbg { place-items: end; padding: 8px calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) 12px; }
+.ar-match:not(.pc) .ar-modal > .ar-shop { width: min(920px, 100%); max-height: calc(100vh - 20px - env(safe-area-inset-bottom)); }
+.ar-shop-wait { margin-left: auto; font-size: 15px; color: #ff9f8a; font-variant-numeric: tabular-nums; }
+.ar-buy { flex: none; display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+.ar-match .ar-buy .ar-btn { min-height: 56px; }
+
+/* 스킬 설명: 작은 화면에서는 단추 옆에 띄우면 화면 가운데의 내 영웅을 가린다. 오른쪽 위로 올린다 */
+@media (max-width: 1300px) {
+  .ar-match:not(.pc) .ar-pad .ar-tip { position: fixed; top: calc(70px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); bottom: auto; }
+}

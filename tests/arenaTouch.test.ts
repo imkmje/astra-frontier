@@ -2,6 +2,7 @@ import { sortWords } from '../src/arena/wordorder';
 /** 스킬을 눌렀는데 안 나가는 까닭, 첫판 안내가 한 자리에 머물지 않는 것, 상점의 재료 설명 */
 import { describe, expect, it } from 'vitest';
 import { SURE, castBlock, castVoid, overNix, sureCast, tellMe } from '../src/arena/castwhy';
+import { CALM, calmUntil } from '../src/arena/calm';
 import { fear } from '../src/arena/dread';
 import { Guide } from '../src/arena/guide';
 import { HERO_KEYS } from '../src/arena/heroes';
@@ -70,4 +71,10 @@ it('취소 칸은 스킬을 쥔 엄지에서 가깝고, 오른쪽의 적을 겨�
     expect(d).toBeLessThan(310); expect(overNix(box, cx, cy, d)).toBe(true);
     for (let g = -60; g <= 60; g += 10) for (const l of [40, 85, 100]) expect(overNix(box, x + Math.cos(g * Math.PI / 180) * l, y + Math.sin(g * Math.PI / 180) * l, l)).toBe(false);
   }
+});
+
+it('막 뜬 창은 연타하던 손이 멎을 때까지 기다리되, 끝없이 기다리지는 않는다', () => {
+  expect(calmUntil(0)).toBe(CALM.first); expect(calmUntil(300)).toBe(CALM.first);
+  expect(calmUntil(700)).toBe(700 + CALM.gap); // 아직 두드리고 있으면 미룬다
+  let t = 0, end = CALM.first; while (t < end && t < 9000) { end = calmUntil(t); t += 120; } expect(end).toBe(CALM.most); // 쉬지 않고 두드려도 끝은 있다
 });

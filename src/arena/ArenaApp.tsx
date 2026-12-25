@@ -54,6 +54,7 @@ import { setUltCut, ultCut } from './ultcut';
 import { Guide, guideOn, setGuide } from './guide';
 import { GuideCard } from './GuideCard';
 import { GfxSetting } from './GfxSetting';
+import { useCalm } from './calm';
 import { DiaryCopy } from './DiaryCopy';
 import { diaryText } from './diarytext';
 import { ReviewView } from './ReviewView';
@@ -377,7 +378,7 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
           {!pc && !shop && !menu && !a.winner && <Errand a={a} onShop={flip} onHome={home} />}
           <div className="ar-notes"><Feed a={a} /><Calls a={a} /></div>
           <Dead h={a.heroes[0]} a={a} pc={pc} />
-          <Show>{shop && !menu && !a.winner && <Shop a={a} onClose={() => { sfx.ui('back'); setShop(false); }} />}</Show>
+          <Show>{shop && !menu && !a.winner && <Shop a={a} pc={pc} onClose={() => { sfx.ui('back'); setShop(false); }} />}</Show>
           <Show>{menu && !a.winner && <Menu pc={pc} view={view} onBook={() => { sfx.ui('open'); setBook(true); }} back={a.b.time === from} onResume={() => pause(false)} onAgain={a.gate ? giveUp : again} onLeave={leave} />}</Show>
           {a.gate && a.winner && view.endedFor >= 0 && <GateEnd a={a} late={view.endedFor > 2.2} onDone={onGate} />}
           {!a.gate && a.winner && view.endedFor >= 0 && <Finale win={a.winner === 'player'} goal={goalMet(a)} />}
@@ -686,7 +687,7 @@ function Low({ a }: { a: ArenaState }) {
 }
 
 /** 상점. 판은 멈추지 않는다. 본진 밖에서는 구경만 할 수 있다 */
-function Shop({ a, onClose }: { a: ArenaState; onClose: () => void }) {
+function Shop({ a, pc, onClose }: { a: ArenaState; pc: boolean; onClose: () => void }) {
   const h = a.heroes[0], open = canShop(a, h), rec = buyNext(a, h), plan = planOf(a, h);
   const [pick, setPick] = useState<string | null>(null);
   const [mine, setMine] = useState<number | null>(null);
@@ -701,9 +702,12 @@ function Shop({ a, onClose }: { a: ArenaState; onClose: () => void }) {
     </button>
   );
   const recCost = rec ? priceOf(h.items, rec).cost : 0;
+  const deal = it && (mine !== null
+    ? <button className="ar-btn" disabled={!open} onClick={() => { if (sell(a, h, mine)) { sfx.ui('buy'); setMine(null); } }}>{Math.round(it.cost * SELL)} 골드에 팔기</button>
+    : <button className="ar-btn main" disabled={!!why} onClick={() => take(it)}>{cost} 골드에 사기</button>);
   return (
     <div className="ar-modal ar-shopbg" onClick={onClose}><div className="ar-shop" role="dialog" aria-label="상점" onClick={(e) => e.stopPropagation()}>
-      <header><h2>상점</h2><span className="gold"><Pop v={h.gold} up={24} down={24}>{Math.floor(h.gold)} 골드</Pop></span>{!open && <p className="ar-shop-note" role="note">본진 쉼터에 있거나 쓰러져 있을 때만 살 수 있습니다. 지금은 구경만 됩니다.</p>}<button className="ar-btn" onClick={onClose}>닫기</button></header>
+      <header><h2>상점</h2><span className="gold"><Pop v={h.gold} up={24} down={24}>{Math.floor(h.gold)} 골드</Pop></span>{!open && <p className="ar-shop-note" role="note">본진 쉼터에 있거나 쓰러져 있을 때만 살 수 있습니다. 지금은 구경만 됩니다.</p>}{pc ? <button className="ar-btn" onClick={onClose}>닫기</button> : h.uid === null && Number.isFinite(h.respawnAt) && <span className="ar-shop-wait">{Math.max(0, Math.ceil(h.respawnAt - a.b.time))}초 뒤 나옴</span>}</header>
       <div className="ar-goods">
         <h3>재료</h3><div>{ITEMS.filter((x) => !x.from).map(tile)}</div>
         <h3>완성품</h3><div>{ITEMS.filter((x) => x.from).map(tile)}</div>
@@ -715,13 +719,13 @@ function Shop({ a, onClose }: { a: ArenaState; onClose: () => void }) {
           {it.trait && <p className="trait">{TRAIT_TEXT[it.trait]}</p>}
           {it.from && <p className="dim">재료: {it.from.map((f) => itemById.get(f)!.name).join(' + ')}</p>}
           {mine === null && <p className="dim">{partNote(h.items, plan.list, it, it === rec)}</p>}
-          {mine !== null
-            ? <button className="ar-btn" disabled={!open} onClick={() => { if (sell(a, h, mine)) { sfx.ui('buy'); setMine(null); } }}>{Math.round(it.cost * SELL)} 골드에 팔기</button>
-            : <><button className="ar-btn main" disabled={!!why} onClick={() => take(it)}>{cost} 골드에 사기</button>{why && <p className="dim">{why}</p>}</>}
+          {pc && deal}{mine === null && why && <p className="dim">{why}</p>}
         </>}
         {plan.why && rec && <p className="dim">{plan.why}. 추천 순서를 상대에 맞췄습니다.</p>}
         <div className="ar-mybag"><h3>가방</h3><div className="ar-bag big">{Array.from({ length: SLOTS }, (_, k) => <button key={k} disabled={!h.items[k]} className={mine === k ? 'on' : ''} aria-label={h.items[k] ? itemById.get(h.items[k])!.name : '빈 칸'} onClick={() => setMine(k)}>{h.items[k] && <SkillIcon key={h.items[k]} id={itemById.get(h.items[k])!.icon} size={ICON} />}</button>)}</div></div>
-        <button className="ar-btn" disabled={!open || !rec || h.gold < recCost} onClick={() => take(rec)}>{rec ? `추천: ${rec.name} (${recCost})` : '추천 아이템을 다 갖췄습니다'}</button>
+        {/* 손으로 할 때는 고른 것이 추천과 같으면 아래 사기 단추 하나로 합친다. 사고 나면 다음 추천이 그 자리에 온다 */}
+        {(pc || !rec || it !== rec || mine !== null) && <button className="ar-btn" disabled={!open || !rec || h.gold < recCost} onClick={() => take(rec)}>{rec ? `추천: ${rec.name} (${recCost})` : '추천 아이템을 다 갖췄습니다'}</button>}
+        {!pc && <div className="ar-buy"><button className="ar-btn" onClick={onClose}>닫기</button>{deal}</div>}
       </aside>
     </div></div>
   );
@@ -806,7 +810,7 @@ function Menu({ pc, view, back, onBook, onResume, onAgain, onLeave }: { pc: bool
 function Result({ a, keeper, onBook, onAgain, onLeave }: { a: ArenaState; keeper: Keeper | null; onBook: () => void; onAgain: () => void; onLeave: () => void }) {
   const win = a.winner === 'player';
   const [saved, setSaved] = useState(''), [told, tell] = useState(''), [won, setWon] = useState<{ before: ArenaLog[]; log: ArenaLog } | null>(null);
-  const done = useRef(false), look = a.tape?.out, [tab, setTab] = useState<'look' | 'score'>(look ? 'look' : 'score');
+  const calm = useCalm(), done = useRef(false), look = a.tape?.out, [tab, setTab] = useState<'look' | 'score'>(look ? 'look' : 'score');
   useEffect(() => {
     if (done.current || a.heroes[0].ai || a.drill) return; // 컴퓨터가 대신 둔 시험판은 적지 않는다
     done.current = true;
@@ -825,7 +829,7 @@ function Result({ a, keeper, onBook, onAgain, onLeave }: { a: ArenaState; keeper
       {won && <Gain before={won.before} log={won.log} />}
       {look && <div className="ar-tabs rv-tabs" role="tablist">{([['look', '돌아보기'], ['score', '점수']] as const).map(([k, n]) => <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => { sfx.ui('select'); setTab(k); }}>{n}</button>)}</div>}
       {look && tab === 'look' ? <ReviewView r={look} map={ARENA_MISSION.id} /> : <table><thead>{head('아군')}</thead><tbody>{a.heroes.filter((h) => h.side === 'player').map(row)}</tbody><thead>{head('적군')}</thead><tbody className="them">{a.heroes.filter((h) => h.side === 'enemy').map(row)}</tbody></table>}
-      <div className="ar-row"><span className="ar-saved" role="status">{told || saved}</span>{a.diary && <DiaryCopy text={() => diaryText(a)} say={tell} />}<button className="ar-btn" onClick={onBook}><LogMark size={20} />전적</button><button className="ar-btn main" onClick={onAgain}>같은 영웅으로 다시</button><button className="ar-btn" onClick={onLeave}>영웅 고르기</button></div>
+      <div className={`ar-row ${calm}`}><span className="ar-saved" role="status">{told || saved}</span>{a.diary && <DiaryCopy text={() => diaryText(a)} say={tell} />}<button className="ar-btn" onClick={onBook}><LogMark size={20} />전적</button><button className="ar-btn main" onClick={onAgain}>같은 영웅으로 다시</button><button className="ar-btn" onClick={onLeave}>영웅 고르기</button></div>
     </div></div>
   );
 }
