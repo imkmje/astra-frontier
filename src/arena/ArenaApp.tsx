@@ -24,8 +24,11 @@ import { DOME, EVADE, FIRM, OVER, RING, gateOpen } from './outpost';
 import { BLIGHT, SCRAP, SOUL } from './relic';
 import { BEAT, LEDGER, SANCTUM } from './tide';
 import { DOUBLE, ECHO, SUPPLY, WATCH, canSwap, doubleOf } from './orbit';
-import { cdOf, killsOf, deathReport, heroHp, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, buy, buyNext, canShop, classOn, inSky, kindOf, planOf, seen, sell, skillMul, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
+import { cdOf, killsOf, deathReport, heroHp, BEASTS, FORGE, LEVELS, PROOF, RECALL, atFountain, bodyOf, buy, buyNext, canShop, classOn, inSky, kindOf, planOf, seen, sell, skillOpen, stunned, xpNeed, type ArenaState, type HeroSt, type Level } from './rules';
 import { sieged } from './phase';
+import { GRADE_NOTE, GradeMarks, GradeSetting, GrowTable, Pips, gradeAuto } from './GradeBits';
+import { rankOf } from './grade';
+import { growWords } from './gradeinfo';
 import { RULES, RULE_KEYS, type RuleKey } from './modes';
 import { Setup, WAYS, type Way } from './Setup';
 import { createArena, towersLeft } from './sim';
@@ -230,10 +233,11 @@ function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map, setMap
             {h.skills.map((s, i) => (
               <li key={s.id}><div>
                 <SkillIcon id={s.icon} size={ICON} />
-                <span className="ar-sk"><b>{s.name}</b><small>{i === 3 ? '궁극기, ' : ''}레벨 {UNLOCK[i]}부터, {AIM_WORD[s.aim]}, 대기 {s.cd}초</small><span>{s.desc}</span></span>
+                <span className="ar-sk"><b>{s.name}</b><small>{i === 3 ? '궁극기, ' : ''}레벨 {UNLOCK[i]}부터, {AIM_WORD[s.aim]}, 대기 {s.cd}초</small><span>{s.desc}</span><small>강화하면 느는 것: {growWords(h, i)}</small></span>
               </div></li>
             ))}
           </ul>
+          <p className="ar-grade-note">{GRADE_NOTE}</p>
           </div>
           <button className="ar-rules" onClick={() => { sfx.ui('open'); setSetup(true); }}>{gated ? <><span><b>{WAYS[way].name}</b><small>방식</small></span><span><b>관문 다섯</b><small>길이</small></span></> : <><span><b>{MAPS[map].mission.name}</b><small>전장</small></span><span><b>{RULES[rule].name}</b><small>규칙</small></span></>}<span><b>{LEVELS[level].name}</b><small>난이도</small></span><u>바꾸기</u></button>
           <button className="ar-log" onClick={() => { sfx.ui('open'); setList(true); }}>{all.n ? `전적 ${all.n}판 ${all.w}승${one ? `, ${h.name} ${one.n}판 ${one.w}승` : ''}` : '전적과 도전 과제'}<small>과제 {doneIds(logs).size}/{CHALLENGES.length}</small></button>
@@ -249,7 +253,7 @@ function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map, setMap
       {snd && (
         <div className="ar-modal" onClick={() => setSnd(false)}><div role="dialog" aria-label="설정" onClick={(e) => e.stopPropagation()}>
           <h2>설정</h2><Volume />
-          <CutSwitch /><GuideSwitch played={all.n} />
+          <GradeSetting /><CutSwitch /><GuideSwitch played={all.n} />
           {pc && <AimSwitch on={aim} set={setAim} />}
           <div className="ar-row"><button className="ar-btn main" onClick={() => setSnd(false)}>닫기</button></div>
         </div></div>
@@ -294,6 +298,7 @@ function Match({ hero, level, map, rule, practice, run, gate, onGate, onAgain, o
     let live = true;
     const q = new URLSearchParams(location.search);
     const field = run?.a ?? createArena({ hero, seed: Math.floor(Math.random() * 1e9), auto: q.has('auto'), level, practice, map, rule, ...(gate ? { seed: startOf(gate).plan.seed, gate: startOf(gate), teams: { player: [gate.hero, ...gate.mates], enemy: planNow(gate).foes } } : {}) });
+    field.heroes[0].auto = gradeAuto();
     setTeam(field.heroes.map((h) => ({ k: h.def.key, foe: h.side !== 'player', me: h.me })));
     let undo = () => { /* 화면 코드를 받기 전에 나가면 치울 것이 없다 */ };
     const fail = (e: unknown) => { console.error('[아레나] 준비 실패', e); if (live) setStage('fail'); };
@@ -402,16 +407,15 @@ function Stick({ view }: { view: ArenaView }) {
 
 /** 꾹 누른 스킬의 설명. 피해는 지금 레벨과 아이템까지 셈한 값이다 */
 function Tip({ a, h, slot, touch }: { a: ArenaState; h: HeroSt; slot: number; touch: boolean }) {
-  const s = skillNow(a, h, slot), d = Math.round(s.dmg * skillMul(h)), cd = cdOf(a, h, slot);
+  const s = skillNow(a, h, slot);
   return (
     <div className="ar-tip" role="tooltip" style={vars({ '--hero': h.def.color })}>
       <h3>{s.name}{slot === 3 && <small>궁극기</small>}{!skillOpen(h, slot) && <small>레벨 {UNLOCK[slot]}에 열림</small>}</h3>
       <p>{s.desc}</p>
+      <GrowTable a={a} h={h} i={slot} />
       <dl>
-        {d > 0 && <div><dt>피해</dt><dd>{d}{s.hits ? `, 최대 ${s.hits}번` : ''}</dd></div>}
         <div><dt>쓰는 법</dt><dd>{AIM_WORD[s.aim]}</dd></div>
         {s.aim !== 'self' && <div><dt>거리</dt><dd>{s.range}</dd></div>}
-        <div><dt>대기</dt><dd>{Number(cd.toFixed(1))}초</dd></div>
       </dl>
       {touch && <p className="ar-tip-end">손을 떼면 닫힙니다. 이때 스킬은 나가지 않습니다.</p>}
     </div>
@@ -472,7 +476,7 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
             onPointerEnter={(e) => { if (e.pointerType === 'mouse' && !e.buttons) setTip(i); }} onPointerLeave={(e) => { if (e.pointerType === 'mouse' && !hold.current) setTip(null); }}
             onPointerMove={drag} onPointerUp={(e) => drop(e, true)} onPointerCancel={(e) => drop(e, false)}>
             <SkillIcon id={s.icon} size={ICON} />
-            <kbd>{SKILL_KEYS[i]}</kbd>
+            <kbd>{SKILL_KEYS[i]}</kbd><Pips h={h} i={i} />
             {view.clock - view.readyAt[i] < 0.7 && open(i) && <u key={view.readyAt[i]} />}
             {i === 1 && sieged(a, h) && cd <= 0 && <strong>풀기</strong>}
             {i === 2 && h.fold && a.b.time < h.fold.until && <strong>돌아가기</strong>}
@@ -484,6 +488,7 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
           </button>
         );
       })}
+      <GradeMarks a={a} h={h} hide={!!aiming} pc={pc} />
       {/* disabled 를 쓰지 않는다: 누른 채 쓰러졌을 때 '손 뗌'을 놓칠 여지를 없앤다 (브라우저마다 꺼진 단추를 다르게 다룬다) */}
       <button className="ar-atk" aria-label="공격" aria-disabled={!u}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); view.pressAttack(true); }}
@@ -697,7 +702,7 @@ function Volume() {
 /** 컴퓨터 글쇠 안내 */
 const Keys = () => <dl className="ar-keys">{KEY_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k}</dd></div>)}</dl>;
 /** 손가락 조작 안내 */
-const TOUCH_HELP: Array<[string, string]> = [['걷기', '화면 왼쪽 끌기'], ['공격', '오른쪽 큰 단추'], ['스킬', '짧게 누르기, 끌어서 겨누기'], ['조준 취소', '위쪽 취소 칸으로 끌기'], ['스킬 설명', '스킬 꾹 누르기'], ['패시브 설명', '스킬 곁 네모 칸 누르기'], ['병과 힘 설명', '내 정보 칸의 힘 이름 누르기'], ['지도 보기', '작은 지도 누르기']];
+const TOUCH_HELP: Array<[string, string]> = [['걷기', '화면 왼쪽 끌기'], ['공격', '오른쪽 큰 단추'], ['스킬', '짧게 누르기, 끌어서 겨누기'], ['조준 취소', '위쪽 취소 칸으로 끌기'], ['스킬 설명', '스킬 꾹 누르기'], ['스킬 강화', '스킬 곁 강화 단추 누르기'], ['패시브 설명', '스킬 곁 네모 칸 누르기'], ['병과 힘 설명', '내 정보 칸의 힘 이름 누르기'], ['지도 보기', '작은 지도 누르기']];
 const Touches = () => <dl className="ar-keys">{TOUCH_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k}</dd></div>)}</dl>;
 
 const TABS = [['set', '설정과 조작'], ['hero', '내 영웅'], ['words', '낱말 풀이']] as const;
@@ -716,6 +721,7 @@ function Menu({ pc, view, back, onResume, onAgain, onLeave }: { pc: boolean; vie
           <div>
             <div className="ar-sight" role="radiogroup" aria-label="시야"><span>시야</span>{(Object.keys(SIGHTS) as Sight[]).map((s) => <button key={s} role="radio" aria-checked={s === sight} className={s === sight ? 'on' : ''} onClick={() => { sfx.ui('select'); setSight(s); view.setSight(s); }}>{SIGHTS[s].name}</button>)}</div>
             <Volume />
+            <GradeSetting h={h} />
             <CutSwitch />
           </div>
           <div>
@@ -728,7 +734,7 @@ function Menu({ pc, view, back, onResume, onAgain, onLeave }: { pc: boolean; vie
             <div className="ar-class"><Mark k={d.cls} size={30} /><span><b>{c.trait}</b><small>{c.name}의 고유한 힘. {c.note}</small><span>{c.desc}</span></span></div>
             <div className="ar-class"><PassiveIcon k={d.key} size={44} /><span><b>{own.name}</b><small>{d.name}의 고유 패시브</small><span>{own.text}</span></span></div>
           </div>
-          <ul className="ar-kit">{d.skills.map((s, i) => <li key={s.id}><SkillIcon id={s.icon} size={ICON} /><span className="ar-sk"><b>{s.name}<kbd>{SKILL_KEYS[i]}</kbd></b><small>{i === 3 ? '궁극기, ' : ''}레벨 {UNLOCK[i]}부터, {AIM_WORD[s.aim]}, 대기 {s.cd}초</small><span>{s.desc}</span></span></li>)}</ul>
+          <ul className="ar-kit">{d.skills.map((s, i) => <li key={s.id}><SkillIcon id={s.icon} size={ICON} /><span className="ar-sk"><b>{s.name}<kbd>{SKILL_KEYS[i]}</kbd></b><small>{i === 3 ? '궁극기, ' : ''}레벨 {UNLOCK[i]}부터, {AIM_WORD[s.aim]}, 대기 {s.cd}초{rankOf(h, i) ? `, 지금 ${rankOf(h, i)}단계` : ''}</small><span>{s.desc}</span></span></li>)}</ul>
         </>}
         {tab === 'words' && <>
           <h3>전장의 이름 옆에 뜨는 글자</h3>

@@ -5,6 +5,7 @@
  * 그림은 linksfx.ts.
  */
 import { art, by, enter } from './diary';
+import { flat, vigor } from './grade';
 import { emit, sound } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
 import { rand } from '../engine/rng';
@@ -124,7 +125,7 @@ function electrify(a: ArenaState, h: HeroSt): Wire { return (h.wire ??= { knot: 
 /** 고치: 남은 체력의 비율이 가장 낮은 곁의 우리 영웅과 자신 */
 export function wrap(a: ArenaState, h: HeroSt, u: UnitState, r: number, mul: number): UnitState[] {
   const mate = linked(a, h.side).filter((o) => o.h !== h && d2(o.u.pos, u.pos) <= r * r).sort((p, q) => p.u.hp / p.u.stats.maxHp - q.u.hp / q.u.stats.maxHp || d2(p.u.pos, u.pos) - d2(q.u.pos, u.pos))[0];
-  const out = mate ? [u, mate.u] : [u], hp = (COCOON.flat + COCOON.up * h.level) * mul;
+  const out = mate ? [u, mate.u] : [u], hp = flat(h, COCOON.flat + COCOON.up * h.level) * mul;
   for (const v of out) {
     a.info.get(v.uid)!.cocoon = { hp, max: hp, at: a.b.time, until: a.b.time + COCOON.sec };
     emit(a.b, 'ring', v.pos, h.def.color, { life: 0.5, size: 70 }); emit(a.b, 'ember', v.pos, '#fff4d8', { count: 8, speed: 50, life: 0.7, size: 2.4 });
@@ -144,7 +145,7 @@ export function soak(a: ArenaState, t: UnitState, dmg: number): number {
 export const rooted = (a: ArenaState, u: UnitState): boolean => a.b.time < (a.info.get(u.uid)?.rootUntil ?? 0);
 export function root(a: ArenaState, u: UnitState, sec: number): void {
   const k = kindOf(a, u), i = a.info.get(u.uid); if (!i || k === 'tower' || k === 'core' || k === 'plant' || k === 'husk' || guarded(a, u)) return;
-  i.rootUntil = Math.max(i.rootUntil ?? 0, a.b.time + sec);
+  i.rootUntil = Math.max(i.rootUntil ?? 0, a.b.time + sec * vigor());
 }
 
 /* ───────────── 세라프 ───────────── */
@@ -246,7 +247,7 @@ export function breed(a: ArenaState, h: HeroSt, u: UnitState): UnitState[] {
   for (const p of holes) for (let k = 0; k < WORM.n && alive + out.length < WORM.max; k++) {
     const w = rand(a.b) * Math.PI + k * Math.PI, at = openSpot({ x: p.x + Math.cos(w) * 32, y: p.y + Math.sin(w) * 32 }, p);
     const v = addUnit(a, 'odr_worm', h.side, h.side === 'player' ? 'allyAI' : 'enemyAI', at, { kind: 'larva', hero: h.id, armor: 5, xp: 0, gold: 0, splash: 0 },
-      { hp: WORM.hp + WORM.hpUp * h.level, atk: WORM.atk + WORM.atkUp * h.level, cd: 0.55, range: 90, speed: 150, body: 8 });
+      { hp: flat(h, WORM.hp + WORM.hpUp * h.level), atk: flat(h, WORM.atk + WORM.atkUp * h.level), cd: 0.55, range: 90, speed: 150, body: 8 });
     v.expireAt = a.b.time + WORM.sec; out.push(v);
     emit(a.b, 'debris', at, SOIL, { count: 8, speed: 130, life: 0.6, size: 3 });
   }
@@ -267,7 +268,7 @@ export function useLink(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
   switch (sk.id) {
     case 'web':
       startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: WEB.late }, p, dir, sk.icon, { dmg: D, root: WEB.root }).plain = true;
-      a.webs.push({ id: b.nextId++, side: h.side, pos: { ...p }, r: sk.size, at: now + WEB.late, until: now + WEB.late + WEB.root + 0.4 });
+      a.webs.push({ id: b.nextId++, side: h.side, pos: { ...p }, r: sk.size, at: now + WEB.late, until: now + WEB.late + WEB.root * vigor() + 0.4 });
       return true;
     case 'threads': electrify(a, h).knot = { x: u.pos.x, y: u.pos.y, at: now, until: now + KNOT.sec, dmg: D, art: art() }; emit(b, 'ring', u.pos, col, { life: 0.5, size: KNOT.near * 2 }); emit(b, 'flash', u.pos, '#fff4d0', { life: 0.2, size: 80 }); return true;
     case 'cocoon': wrap(a, h, u, sk.range, mul); return true;

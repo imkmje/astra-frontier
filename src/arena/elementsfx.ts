@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { Side, Vec2 } from '../engine/types';
 import { upload } from '../render3d/lean';
 import { CRUSH, crush, shareOf } from './brawl';
-import { BELLOWS, BURN, BLIZZARD, ICEAGE, ICEFALL, LASTSCALE, OIL, SMELTER, STORM, bared, burnOf, chillOf, frozen, rimed, type Elem } from './elements';
+import { BELLOWS, BURN, BLIZZARD, ICEAGE, ICEFALL, LASTSCALE, OIL, SMELTER, STORM, bared, burnOf, capOf, chillOf, frozen, rimed, type Elem } from './elements';
 import { beam, hoop, light, pond, type FinaleStage } from './finale';
 import { FLAME_TIME, flame } from './flamefx';
 import { inView } from './groundfx';
@@ -130,7 +130,7 @@ export class ElementsFx {
     for (const [id, o] of this.skies) {
       const h = a.heroes[id], u = bodyOf(a, h), s = h.elem.scale, e = now - o.at, out = now - o.end; if (u && out < 0) { o.x = u.pos.x; o.y = u.pos.y; } if (!s && out < -0.05 && !o.dead) o.dead = now;
       if (out > 1.4 || o.dead && now - o.dead > 0.4 || now < o.at) { o.g.dispose(); o.g.root.removeFromParent(); this.skies.delete(id); continue; }
-      if (s) o.load += (C01(0.12 + 0.88 * s.sum * LASTSCALE.back / (LASTSCALE.cap + LASTSCALE.up * (h.level - 1))) - o.load) * 0.12;
+      if (s) o.load += (C01(0.12 + 0.88 * s.sum * LASTSCALE.back / capOf(h, s.art)) - o.load) * 0.12;
       const p = { x: o.x, y: o.y }, rise = S(0.25, 0.95, e) * (1 - S(0.8, 1.35, out)) * (o.dead ? 1 - (now - o.dead) / 0.4 : 1), eye = !u || seen(a, 'player', u); this.lay(o.g.root, p, 0); o.g.root.position.z -= 3; o.g.update(real, eye ? rise : 0, o.load, C01((out + 0.12) / 0.95)); if (!eye) continue;
       this.spot(`sky${id}`, p, o.r, o.side, GOLD, 0.8 * rise, 0.12 * rise);
       // 담기는 빛이 땅에서 접시로 떠오른다

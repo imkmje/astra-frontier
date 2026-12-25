@@ -377,7 +377,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
     skills: [
       { id: 'web', use: 'hold', icon: 'sl_webThrow', name: '거미줄 투척', desc: '고른 자리에 커다란 거미줄을 던집니다. 맞은 적은 1.2초 동안 묶여 걷거나 뛰어들지 못합니다. 묶여도 공격은 할 수 있습니다.', aim: 'point', range: 340, size: 105, cd: 10, dmg: 85 },
       { id: 'threads', use: 'close', icon: 'mech_silla', name: '번개 그물', desc: '제자리에 실 매듭을 두고, 5초 동안 이어진 모든 신경 실에 번개를 흘립니다. 실에 걸친 적과 실라, 매듭 곁(90)의 적은 0.5초마다 다칩니다. 실은 실라를 따라 움직이고, 매듭과는 400 안에서 이어집니다.', aim: 'self', range: 280, size: 280, cd: 13, dmg: 41, hits: 10 },
-      { id: 'cocoon', use: 'aid', icon: 'sl_cocoonWrap', name: '고치 감싸기', desc: '곁의 우리 영웅 가운데 남은 체력의 비율이 가장 낮은 이와 자신을 실 고치로 감쌉니다. 고치는 3초 동안 피해를 대신 받습니다. 받아 내는 양은 80에 레벨마다 14를 더한 만큼이고, 스킬 위력이 오르면 함께 늘어납니다.', aim: 'self', range: 380, size: 380, cd: 14, dmg: 0 },
+      { id: 'cocoon', use: 'aid', icon: 'sl_cocoonWrap', name: '고치 감싸기', desc: '곁의 우리 영웅 가운데 남은 체력의 비율이 가장 낮은 이와 자신을 실 고치로 감쌉니다. 고치는 3초 동안 피해를 대신 받습니다. 받아 내는 양은 레벨과 스킬 단계, 스킬 위력이 오르면 함께 늘어납니다.', aim: 'self', range: 380, size: 380, cd: 14, dmg: 0 },
       { id: 'sync', use: 'call', icon: 'ult_silla', name: '전 군체 동기화', desc: '8초 동안 우리 영웅 모두가 거리와 상관없이 이어집니다. 받는 피해가 모두 20% 줄고, 모든 실과 실라 곁(90)에 두 배로 센 번개가 흐릅니다.', aim: 'self', range: 600, size: 600, cd: 78, dmg: 70, hits: 16 },
     ],
   },

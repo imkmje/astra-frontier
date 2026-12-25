@@ -5,6 +5,7 @@
  * 세우고 낳은 것은 그 영웅이 쓰러지거나 판이 끝나면 모두 사라진다. 부숴도 골드와 경험치는 없다.
  */
 import { art, by } from './diary';
+import { flat, vigor } from './grade';
 import { unitById } from '../data/roster';
 import { emit, sound } from '../engine/fx';
 import { STEP } from '../engine/simulation';
@@ -77,7 +78,7 @@ export const taunted = (a: ArenaState, u: UnitState): boolean => !!tauntOf(a, u)
 function taunt(a: ArenaState, m: UnitState, t: UnitState): void {
   const i = a.info.get(t.uid), k = kindOf(a, t); if (!i || rock(a, t) || guarded(a, t) || inSky(a, t) || asleep(a, t) || k === 'beast' && t.radius > 30) return;
   if (i.hero !== null && k === 'hero') { const h = a.heroes[i.hero]; if (shelled(h)) return; h.recallAt = 0; }
-  i.taunt = { by: m.uid, until: a.b.time + CLOSE.taunt }; t.targetUid = m.uid; if (k === 'beast') i.rage = m.uid;
+  i.taunt = { by: m.uid, until: a.b.time + CLOSE.taunt * vigor() }; t.targetUid = m.uid; if (k === 'beast') i.rage = m.uid;
 }
 /** 격벽에서 본 자리: [앞으로 나온 거리, 옆으로 벗어난 거리] */
 export const wallAt = (p: Hatch, q: Vec2): [number, number] => { const c = Math.cos(p.dir), s = Math.sin(p.dir), x = q.x - p.pos.x, y = q.y - p.pos.y; return [x * c + y * s, y * c - x * s]; };
@@ -140,12 +141,12 @@ const wither = (a: ArenaState, u: UnitState): void => { u.hp = 0; emit(a.b, 'smo
 const ctlOf = (side: Side) => (side === 'player' ? 'allyAI' as const : 'enemyAI' as const);
 export function plantNest(a: ArenaState, h: HeroSt, at: Vec2, r: number, dmg: number, giant: boolean): UnitState {
   if (!giant) { const mine = nestsOf(a, h).filter((u) => !a.info.get(u.uid)!.nest!.giant); for (let k = 0; k <= mine.length - NEST.max; k++) wither(a, mine[k]); }
-  const now = a.b.time, sec = giant ? MOTHER.sec : NEST.sec, hp = giant ? MOTHER.nestHp + MOTHER.nestUp * h.level : NEST.hp + NEST.hpUp * h.level;
+  const now = a.b.time, sec = giant ? MOTHER.sec : NEST.sec, hp = flat(h, giant ? MOTHER.nestHp + MOTHER.nestUp * h.level : NEST.hp + NEST.hpUp * h.level);
   const u = addUnit(a, 'arh_nest', h.side, h.side === 'player' ? 'defense' : 'enemyAI', at, { kind: 'plant', hero: h.id, armor: NEST.armor, xp: 0, gold: 0, splash: 0, nest: { owner: h.id, at: now, until: now + sec, r, giant, next: giant ? Infinity : now + 0.6, dmg, laid: -9 } }, { hp, atk: 0, cd: 9, range: 0, speed: 0, body: giant ? NEST.body * 1.9 : NEST.body });
   u.facing = u.turretAngle = h.side === 'player' ? 0 : Math.PI; a.nests.push(u); return u;
 }
 function pup(a: ArenaState, h: HeroSt, kind: 'brood' | 'matron', at: Vec2, nest: number, atk: number, sec: number): UnitState {
-  const B = kind === 'brood' ? BROOD : MOTHER, u = addUnit(a, kind === 'brood' ? 'arh_brood' : 'arh_matron', h.side, ctlOf(h.side), at, { kind: 'larva', hero: h.id, armor: B.armor, xp: 0, gold: 0, splash: 0, pup: { kind, nest } }, { hp: B.hp + B.hpUp * h.level, atk, cd: B.cd, range: B.range, speed: B.speed, body: B.body });
+  const B = kind === 'brood' ? BROOD : MOTHER, u = addUnit(a, kind === 'brood' ? 'arh_brood' : 'arh_matron', h.side, ctlOf(h.side), at, { kind: 'larva', hero: h.id, armor: B.armor, xp: 0, gold: 0, splash: 0, pup: { kind, nest } }, { hp: flat(h, B.hp + B.hpUp * h.level), atk, cd: B.cd, range: B.range, speed: B.speed, body: B.body });
   u.expireAt = a.b.time + sec; u.facing = u.turretAngle = h.side === 'player' ? 0 : Math.PI; u.cooldown = 0.5; return u;
 }
 /** 둥지의 한 걸음: 때가 되면 새끼를 낳고, 다 되면 시든다 */
@@ -171,14 +172,14 @@ export function useHatch(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill,
     case 'doorbash': put('bash', u.pos, sk.range, BASH.late, 0.02); return true;
     case 'closeup': put('close', u.pos, sk.size, CLOSE.late, 0.02, CLOSE.hp * mul); return true;
     case 'bulkhead': put('wall', { x: u.pos.x + Math.cos(dir) * WALL.ahead, y: u.pos.y + Math.sin(dir) * WALL.ahead }, sk.size, WALL.late, WALL.sec); return true;
-    case 'eleventh': put('hold', u.pos, sk.size, HOLD.late, HOLD.sec); return true;
+    case 'eleventh': put('hold', u.pos, sk.size, HOLD.late, HOLD.sec * vigor()); return true;
     case 'overloadwave': put('over', p, sk.size, OVERLOAD.late, 0.02); return true;
     case 'analyze': put('scan', p, sk.size, SCAN.late, 0.02); return true;
     case 'gather': put('swarm', p, sk.size, GATHER.late + GATHER.fly, GATHER.sec); return true;
     case 'swarmstorm': put('storm', u.pos, sk.size, STORM.late, STORM.sec); return true;
     case 'acidrain': put('acid', p, sk.size, ACID.late + ACID.fly, ACID.every * (sk.hits! - 1) + 0.02); return true;
     case 'broodnest': put('sow', openSpot(p, u.pos), sk.size, NEST.late + NEST.fly, 0.02); return true;
-    case 'hivemind': put('hum', u.pos, sk.size, HIVE.late, HIVE.sec); return true;
+    case 'hivemind': put('hum', u.pos, sk.size, HIVE.late, HIVE.sec * vigor()); return true;
     case 'matriarch': put('birth', openSpot(p, u.pos), sk.size, MOTHER.late, 0.02); return true;
   }
   return false;
@@ -221,7 +222,7 @@ export function tickHatch(a: ArenaState): void {
       case 'over': if (!p.n++) { blast(a, p.side, p.pos, p.r, p.dmg, from, (t) => { p.hits.push({ at: now, x: t.pos.x, y: t.pos.y }); slow(a, t, OVERLOAD.slow, OVERLOAD.sec); }); b.shake = Math.max(b.shake, 0.25); } break;
       case 'scan': if (!p.n++) {
         let best: UnitState | null = null, top = Infinity; for (const t of preyOf(a, p.side)) { const l = dist(t.pos, p.pos); if (rock(a, t) || guarded(a, t) || l > p.r + t.radius) continue; const q = l + (kindOf(a, t) === 'hero' ? 0 : 1000); if (q < top) { top = q; best = t; } }
-        if (best) { p.mark = best.uid; const i = a.info.get(best.uid)!; i.scan = { at: now, until: now + SCAN.sec, side: p.side }; hurt(a, best, p.dmg, from); a.visAt = Math.min(a.visAt, now); }
+        if (best) { p.mark = best.uid; const i = a.info.get(best.uid)!; i.scan = { at: now, until: now + SCAN.sec * vigor(), side: p.side }; hurt(a, best, p.dmg, from); a.visAt = Math.min(a.visAt, now); }
       } break;
       case 'swarm': {
         const N = h.def.skills[2].hits!; if (now >= p.until - 1e-6 || p.n >= N || !due(a, p.next)) break; const t = preyNear(a, p, h); p.mark = t?.uid ?? null; if (!t) break;

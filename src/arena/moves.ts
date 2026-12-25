@@ -4,6 +4,7 @@
  */
 import { art, enter } from './diary';
 import { helpless } from './dread';
+import { ease, power, vigor } from './grade';
 import { BEYOND, LAYER, MARCH, REWOUND, SIEGE, foldTo, layTrap, marching, refuge, repair, sendAway, sendBack, setSiege, sieged, swapLayer } from './phase';
 import { STEP } from '../engine/simulation';
 import { DESCENT_HEIGHT } from '../engine/exmachina';
@@ -17,7 +18,7 @@ import type { ArenaSkill } from './heroes';
 import { ARENA_MISSION, MAP_H, MAP_W } from './map';
 import { BROOD, detonate, feast, hatch, molt, seize, shed, sporeCloud, wall } from './brood';
 import { DARK, RAIL, SEASON, addField, compost, railUnder, ripen, sow } from './ground';
-import { PROOF, addUnit, blast, boost, burrow, refreshHero, skillMul, forgeOf, d2, dist, guarded, heal, hurt, kindOf, leap, living, preyOf, slow, startFx, stun, unitOf, type ArenaState, type HeroSt, type HitFrom } from './rules';
+import { PROOF, addUnit, blast, boost, burrow, refreshHero, gearMul, fill, forgeOf, d2, dist, guarded, heal, hurt, kindOf, leap, living, preyOf, slow, startFx, stun, unitOf, type ArenaState, type HeroSt, type HitFrom } from './rules';
 
 type Of<K extends UltRun['kind']> = Extract<UltRun, { kind: K }>;
 export type Run = { /** 어느 스킬에서 나왔나 (diary.ts) */ art?: number } & (
@@ -201,7 +202,7 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
     case 'sanctum':
       for (const t of living(a, u.side)) {
         if (solid(a, t) || dist(t.pos, u.pos) > sk.size + t.radius) continue;
-        mend(a, t, 90 + 14 * h.level, col);
+        mend(a, t, (90 + 14 * h.level) * ease(h), col);
         const o = a.info.get(t.uid), who = o?.kind === 'hero' && o.hero !== null ? a.heroes[o.hero] : null;
         if (who) boost(a, who, 'sanctum', 5, { taken: 0.2 });
       }
@@ -253,7 +254,7 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
     case 'shards': startFx(a, h, u, { kind: 'bombardment', shells: 10, interval: 0.12, spread: sk.size, shellRadius: 56, damagePerShell: D }, p, dir, sk.icon, { dmg: D, slow: 0.3, slowFor: 1.2 }); break;
     case 'hunt':
       boost(a, h, 'hunt', 8, { atk: 0.3, speed: 0.2 });
-      for (const q of a.heroes) { const v = q.side !== h.side ? unitOf(a, q.uid) : null; if (!v || v.hp <= 0) continue; a.info.get(v.uid)!.shownUntil = now + 8; slow(a, v, 0.3, 2); emit(b, 'ring', v.pos, '#bfeaff', { life: 0.9, size: 90 }); }
+      for (const q of a.heroes) { const v = q.side !== h.side ? unitOf(a, q.uid) : null; if (!v || v.hp <= 0) continue; a.info.get(v.uid)!.shownUntil = now + 8 * vigor(); slow(a, v, 0.3, 2); emit(b, 'ring', v.pos, '#bfeaff', { life: 0.9, size: 90 }); }
       emit(b, 'ring', u.pos, col, { life: 1, size: 300 }); emit(b, 'flash', u.pos, '#eaf8ff', { life: 0.3, size: 120 }); emit(b, 'debris', u.pos, '#dff6ff', { count: 20, speed: 240, life: 0.9, size: 3 });
       break;
     /* 세실리아 */
@@ -290,7 +291,7 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
       for (let k = 0; k < 5; k++) { const w = k * 1.257 + dir; prop(a, 'tentacle', { x: p.x + Math.cos(w) * sk.size * 0.72, y: p.y + Math.sin(w) * sk.size * 0.72 }, k * 0.04, 1.5, 0.8, col); }
       break;
     case 'coil':
-      startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.35 }, u.pos, dir, sk.icon, { dmg: D, stun: 0.8, mend: 60 + 9 * h.level });
+      startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.35 }, u.pos, dir, sk.icon, { dmg: D, stun: 0.8, mend: (60 + 9 * h.level) * ease(h) });
       for (let k = 0; k < 6; k++) { const w = k * 1.047 + dir; prop(a, 'tentacle', { x: u.pos.x + Math.cos(w) * sk.size * 0.62, y: u.pos.y + Math.sin(w) * sk.size * 0.62 }, k * 0.03, 1.2, 0.62, col); }
       break;
     case 'grasp':
@@ -357,7 +358,7 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
       break;
     case 'bloodhunt':
       b.ult = { ...b.ult, [who]: { ...b.ult?.[who], commanderId: 'kshir', lastAt: now } } as typeof b.ult; emit(b, 'ring', p, BLOOD_COLOR, { life: 0.9, size: sk.size * 2 });
-      blast(a, u.side, p, sk.size, D, from, (t) => { if (solid(a, t)) return; t.blood = { until: now + 8, slow: 0, haste: 0, damage: 0 }; a.info.get(t.uid)!.shownUntil = now + 8; slow(a, t, 0.3, 1.5); });
+      blast(a, u.side, p, sk.size, D, from, (t) => { if (solid(a, t)) return; t.blood = { until: now + 8 * vigor(), slow: 0, haste: 0, damage: 0 }; a.info.get(t.uid)!.shownUntil = now + 8 * vigor(); slow(a, t, 0.3, 1.5); });
       boost(a, h, 'bloodhunt', 8, { speed: 0.25, aspd: 0.15 }); sound(b, 'boomBig', p);
       break;
     /* 카논 */
@@ -379,8 +380,8 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
       emit(b, 'ring', u.pos, col, { life: 0.8, size: sk.size * 2 });
       break;
     case 'rewind': {
-      const hurtOf = ([o, v]: [HeroSt, UnitState]) => Math.min(v.stats.maxHp * 0.28, Math.max(0, ...o.past.map((q) => q.hp)) - v.hp), mates = friends(a, u, sk.size).filter(([o]) => o !== h).sort((x, y) => hurtOf(y) - hurtOf(x));
-      for (const [o, v] of [[h, u] as [HeroSt, UnitState], ...mates.slice(0, 1)]) { const by = hurtOf([o, v]); if (by > 0) mend(a, v, by, '#bffcf2'); prop(a, 'clock', v.pos, 0, 1.2, 46, col, v.uid); emit(b, 'flash', v.pos, '#bffcf2', { life: 0.3, size: 90 }); }
+      const hurtOf = ([o, v]: [HeroSt, UnitState]) => Math.min(v.stats.maxHp * 0.28 * power(), Math.max(0, ...o.past.map((q) => q.hp)) - v.hp), mates = friends(a, u, sk.size).filter(([o]) => o !== h).sort((x, y) => hurtOf(y) - hurtOf(x));
+      for (const [o, v] of [[h, u] as [HeroSt, UnitState], ...mates.slice(0, 1)]) { const by = hurtOf([o, v]); if (by > 0) { fill(a, v, by); emit(b, 'ember', v.pos, '#bffcf2', { count: 5, speed: 40, life: 0.8, size: 2.8 }); } prop(a, 'clock', v.pos, 0, 1.2, 46, col, v.uid); emit(b, 'flash', v.pos, '#bffcf2', { life: 0.3, size: 90 }); }
       const old = h.past[0]; if (old && inMap(old)) { trail(a, u.pos, old, col, 12); u.leapFrom = { ...u.pos }; u.leapAt = now; u.pos = { x: old.x, y: old.y }; }
       h.past = [];
       break;
@@ -388,8 +389,8 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
     case 'timestop':
       for (const t of [...preyOf(a, u.side)]) {
         if (solid(a, t) || guarded(a, t) || d2(t.pos, p) > (sk.size + t.radius) ** 2) continue;
-        const sec = kindOf(a, t) === 'hero' ? 1.25 : 3, i = a.info.get(t.uid)!, raw = D * (100 / (100 + i.armor));
-        stun(a, t, sec); t.stasisUntil = now + sec; i.still = { until: now + sec, bank: raw / 1.2, from, art: art() }; if (kindOf(a, t) === 'hero') prop(a, 'clock', t.pos, 0, sec, 40, col, t.uid);
+        const base = kindOf(a, t) === 'hero' ? 1.25 : 3, sec = base * vigor(), i = a.info.get(t.uid)!, raw = D * (100 / (100 + i.armor));
+        stun(a, t, base); t.stasisUntil = now + sec; i.still = { until: now + sec, bank: raw / 1.2, from, art: art() }; if (kindOf(a, t) === 'hero') prop(a, 'clock', t.pos, 0, sec, 40, col, t.uid);
       }
       prop(a, 'clock', p, 0, 3, sk.size, col); emit(b, 'ring', p, col, { life: 1, size: sk.size * 2 }); emit(b, 'flash', p, '#bffcf2', { life: 0.35, size: sk.size * 1.4 }); b.shake = Math.max(b.shake, 0.3);
       break;
@@ -402,7 +403,7 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
     case 'rail': {
       // 선로는 바위도 건너지만 지도 밖으로는 나가지 않는다
       const end = ahead(u, dir, sk.range), to = { x: Math.max(40, Math.min(MAP_W - 40, end.x)), y: Math.max(40, Math.min(MAP_H - 40, end.y)) };
-      addField(a, { kind: 'rail', hero: h.id, side: h.side, pos: u.pos, to, r: sk.size / 2, until: now + RAIL.sec }, true);
+      addField(a, { kind: 'rail', hero: h.id, side: h.side, pos: u.pos, to, r: sk.size / 2, until: now + RAIL.sec * vigor() }, true);
       for (let k = 0; k <= 8; k++) emit(b, 'spark', { x: u.pos.x + (to.x - u.pos.x) * k / 8, y: u.pos.y + (to.y - u.pos.y) * k / 8 }, '#ffcf7a', { count: 3, speed: 90, life: 0.4, size: 2.2 });
       sound(b, 'baseHit', u.pos);
       break;
@@ -426,12 +427,12 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
     /* 녹스 */
     case 'sunflare': startFx(a, h, u, { kind: 'damageArea', radius: sk.size, damage: D, delay: 0.6 }, p, dir, sk.icon, { dmg: D }); emit(b, 'ring', p, '#ffb04a', { life: 0.6, size: sk.size * 2 }); break;
     case 'eclipse':
-      addField(a, { kind: 'dark', hero: h.id, side: h.side, pos: p, r: sk.size, until: now + DARK.sec }, true);
+      addField(a, { kind: 'dark', hero: h.id, side: h.side, pos: p, r: sk.size, until: now + DARK.sec * vigor() }, true);
       emit(b, 'ring', p, col, { life: 0.9, size: sk.size * 2 }); emit(b, 'smoke', p, '#1c1230', { count: 10, speed: 90, life: 1.2, size: 18 }); sound(b, 'drum', p);
       break;
     case 'lightrain': startFx(a, h, u, { kind: 'bombardment', shells: 8, interval: 0.13, spread: sk.size, shellRadius: 55, damagePerShell: D }, p, dir, sk.icon, { dmg: D, slow: 0.25, slowFor: 1 }); break;
     case 'totality':
-      addField(a, { kind: 'dark', hero: h.id, side: h.side, pos: u.pos, r: sk.size, until: now + DARK.ult, follow: u.uid }, true);
+      addField(a, { kind: 'dark', hero: h.id, side: h.side, pos: u.pos, r: sk.size, until: now + DARK.ult * vigor(), follow: u.uid }, true);
       emit(b, 'ring', u.pos, col, { life: 1.2, size: sk.size * 2 }); emit(b, 'flash', u.pos, '#ffb04a', { life: 0.3, size: 140 }); emit(b, 'smoke', u.pos, '#1c1230', { count: 16, speed: 160, life: 1.4, size: 22 }); b.shake = Math.max(b.shake, 0.2);
       break;
     /* 베스파 */
@@ -457,11 +458,11 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
     }
     case 'layer': swapLayer(a, h, u, sk.size, D); break;
     case 'refuge': refuge(a, h, u); break;
-    case 'twoworlds': h.marchUntil = now + MARCH.sec; h.layerAt = now; refreshHero(a, h); for (const c of ['#7fe9ff', '#ff6ad5']) emit(b, 'ring', u.pos, c, { life: c === '#7fe9ff' ? 0.7 : 1, size: sk.size * 2 }); emit(b, 'flash', u.pos, '#ffffff', { life: 0.25, size: 110 }); break;
+    case 'twoworlds': h.marchUntil = now + MARCH.sec * vigor(); h.layerAt = now; refreshHero(a, h); for (const c of ['#7fe9ff', '#ff6ad5']) emit(b, 'ring', u.pos, c, { life: c === '#7fe9ff' ? 0.7 : 1, size: sk.size * 2 }); emit(b, 'flash', u.pos, '#ffffff', { life: 0.25, size: 110 }); break;
     /* 아이언클레드 */
     case 'volley': { const d = D * (sieged(a, h) ? SIEGE.volley : 1); startFx(a, h, u, { kind: 'bombardment', shells: 1, interval: 0.1, spread: 0, shellRadius: sk.size, damagePerShell: d }, p, dir, sk.icon, { dmg: d, slow: 0.35, slowFor: 1.6 }); u.muzzleFlash = 0.1; sound(b, 'shotHeavy', u.pos); break; }
     case 'siege': setSiege(a, h, u, !sieged(a, h)); break;
-    case 'repair': repair(a, h, u, sk.size, skillMul(h)); break;
+    case 'repair': repair(a, h, u, sk.size, gearMul(h)); break;
     case 'barrage': startFx(a, h, u, { kind: 'bombardment', shells: 20, interval: 0.25, spread: sk.size, shellRadius: 75, damagePerShell: D }, p, dir, sk.icon, { dmg: D }); emit(b, 'ring', p, col, { life: 1.2, size: sk.size * 2 }); break;
     /* 미로 */
     case 'trap': layTrap(a, h, p, sk.size, D); emit(b, 'ring', p, col, { life: 0.5, size: sk.size * 2 }); break;
@@ -483,7 +484,7 @@ export function useMove(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
     case 'compost': compost(a, h, p, sk.size); break;
     case 'season':
       ripen(a, h);
-      addField(a, { kind: 'pollen', hero: h.id, side: h.side, pos: u.pos, r: sk.size, until: now + SEASON.sec, follow: u.uid }, true);
+      addField(a, { kind: 'pollen', hero: h.id, side: h.side, pos: u.pos, r: sk.size, until: now + SEASON.sec * vigor(), follow: u.uid }, true);
       emit(b, 'ring', u.pos, '#ffc24a', { life: 1.2, size: sk.size * 2 }); emit(b, 'flash', u.pos, '#fff0c0', { life: 0.35, size: 160 }); emit(b, 'ember', u.pos, '#ffc24a', { count: 26, speed: 170, life: 1.2, size: 3 });
       break;
   }
@@ -611,7 +612,7 @@ export function updateRuns(a: ArenaState): void {
       u.recoil = 1;
       if (t && !guarded(a, t)) dealt += hurt(a, t, r.dmg, from);
       for (const o of [...preyOf(a, u.side)]) if (o !== t && d2(o.pos, c) < (r.size + o.radius) ** 2) { dealt += hurt(a, o, r.dmg * 0.45, from); if (o.hp > 0) push(a, o, c, 60); }
-      if (dealt > 0) mend(a, u, dealt * 0.3, '#ff5a6a');
+      if (dealt > 0) mend(a, u, dealt * 0.3 / power(), '#ff5a6a'); // 준 피해에 이미 단계가 들어 있다
       explosionFx(b, c, r.size, '#ff4d5e'); emit(b, 'debris', c, '#6e5546', { count: 22, speed: 300, life: 1, size: 4 }); b.shake = Math.max(b.shake, 0.55);
       return end();
     }

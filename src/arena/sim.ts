@@ -11,6 +11,7 @@ import { createBattle, STEP } from '../engine/simulation';
 import { updateParticles } from '../engine/fx';
 import { blockedAt, navOf } from '../engine/nav';
 import type { Side, UnitState, Vec2 } from '../engine/types';
+import { autoUpgrade } from './grade';
 import { cue } from './audio';
 import { rand } from '../engine/rng';
 import { HEROES, HERO_KEYS, type HeroKey } from './heroes';
@@ -352,6 +353,7 @@ export function stepArena(a: ArenaState, dt = STEP): void {
       for (let i = 0; i < 4; i++) h.cds[i] = Math.max(0, h.cds[i] - dt);
       const u = bodyOf(a, h);
       give(a, h, 0, PURSE.sec * dt * (h.side === 'enemy' ? LEVELS[a.level].income : 1));
+      if (!h.me || h.ai || h.auto) autoUpgrade(a, h);
       if (h.ai && !u) autoBuy(a, h);
       if (!u) { if (h.uid === null && b.time >= h.respawnAt) spawnHero(a, h); continue; }
       if (atFountain(a, h)) h.rushUntil = b.time + RUSH.sec; else if (b.time - h.lastHit < 0.2) h.rushUntil = 0;

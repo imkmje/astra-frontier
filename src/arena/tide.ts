@@ -5,6 +5,7 @@
  * 편 것은 그 영웅이 쓰러지거나 판이 끝나면 모두 사라진다 (gone 이 적히면 효과는 멎고, 그림만 잠깐 스러진다).
  */
 import { art, by } from './diary';
+import { vigor } from './grade';
 import { STEP } from '../engine/simulation';
 import { emit, sound } from '../engine/fx';
 import type { ProjectileState, Side, UnitState, Vec2 } from '../engine/types';
@@ -154,8 +155,8 @@ export function useTide(a: ArenaState, h: HeroSt, u: UnitState, sk: ArenaSkill, 
   if (h.def.key === 'maren') { for (const q of a.tides) if (q.hero === h.id && (q.kind === 'jet' || q.kind === 'wave') && !q.gone && now < q.until) stop(a, q, h); h.tide.surge = true; boost(a, h, 'beat', BEAT.sec, { speed: BEAT.speed }); }
   switch (sk.id) {
     case 'thawbreath': put('thaw', p, sk.size, THAW.late, 0.02); break;
-    case 'glacierjail': put('jail', p, sk.size, JAIL.late, JAIL.sec); break;
-    case 'icesanctum': put('sanctum', p, sk.size, SANCTUM.late, SANCTUM.sec); break;
+    case 'glacierjail': put('jail', p, sk.size, JAIL.late, JAIL.sec * vigor()); break;
+    case 'icesanctum': put('sanctum', p, sk.size, SANCTUM.late, SANCTUM.sec * vigor()); break;
     case 'icecitadel': put('rampart', p, sk.size, RAMPART.late, RAMPART.sec); break;
     case 'waterjet': put('jet', u.pos, sk.range, JET.late, JET.sec); h.holdUntil = now + JET.late + JET.sec; break;
     case 'bigwave': put('wave', u.pos, sk.size, WAVE.late, WAVE.sec); h.holdUntil = now + WAVE.late + WAVE.sec; break;
