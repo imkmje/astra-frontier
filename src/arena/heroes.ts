@@ -263,9 +263,9 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   canon: {
     key: 'canon', unitId: 'cn_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '카논', role: '율법 서기관', cls: 'controller', color: '#f2d27a',
     blurb: '죄를 적어 두었다가 한꺼번에 묻습니다. 「판결 기입」: 평타와 스킬로 증거 네 장이 쌓인 영웅은 2.5초 뒤 최대 체력의 10%를 잃습니다.',
-    melee: false, hp: 960, hpUp: 105, atk: 58, atkUp: 5.4, armor: 27, armorUp: 3.5, speed: 119, range: 190, atkCd: 1.05, lifesteal: 0, splash: 0, body: 10,
+    melee: false, hp: 1035, hpUp: 113, atk: 62, atkUp: 5.8, armor: 27, armorUp: 3.5, speed: 119, range: 190, atkCd: 1.05, lifesteal: 0, splash: 0, body: 10,
     skills: [
-      { id: 'evidence', icon: 'cn_evidence', name: '증거 제출', desc: '고른 자리를 빛으로 내려찍고, 맞은 적에게 증거 두 장을 적습니다.', aim: 'point', range: 340, size: 105, cd: 8, dmg: 122 },
+      { id: 'evidence', icon: 'cn_evidence', name: '증거 제출', desc: '고른 자리를 빛으로 내려찍고, 맞은 적에게 증거 두 장을 적습니다.', aim: 'point', range: 340, size: 105, cd: 8, dmg: 134 },
       { id: 'objection', icon: 'cn_noTolerance', name: '묵인 불가', desc: '넓은 자리의 적을 2초 동안 느리게 하고 증거 한 장을 적습니다. 숨은 적도 5초 동안 드러납니다.', aim: 'point', range: 360, size: 150, cd: 12, dmg: 72 },
       { id: 'sign', use: 'buff', icon: 'cn_sign', name: '서명', desc: '4초 동안 자신과 곁의 우리 영웅이 받는 피해가 18% 줄어듭니다.', aim: 'self', range: 300, size: 300, cd: 15, dmg: 0 },
       { id: 'reading', use: 'mass', icon: 'ult_canon', name: '판결문 낭독', desc: '고른 자리에 판결문을 펼쳐 적을 느리게 합니다. 1.6초 뒤 그 안에 남은 적은 피해를 받고, 영웅은 최대 체력의 10%를 더 잃습니다.', aim: 'point', range: 390, size: 210, cd: 76, dmg: 170 },
@@ -406,12 +406,12 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   oyeon: {
     key: 'oyeon', unitId: 'oy_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '오연', role: '종지기', cls: 'controller', color: '#c8b27a',
     blurb: '장례 종을 놓지 못한 넋. 종소리를 들은 적은 등을 돌려 달아납니다. 「종지기의 곡」: 공포에 질렸거나 겁먹은 적에게 주는 피해가 15% 늘어납니다. 공포가 풀린 적은 4초 동안 겁먹습니다.',
-    melee: false, hp: 1270, hpUp: 135, atk: 71, atkUp: 6.4, armor: 32, armorUp: 3.8, speed: 118, range: 175, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1390, hpUp: 147, atk: 79, atkUp: 7.1, armor: 32, armorUp: 3.8, speed: 118, range: 175, atkCd: 1.05, lifesteal: 0, splash: 0, body: 11,
     skills: [
-      { id: 'dirge', use: 'hold', icon: 'oy_toll', name: '조종', desc: '0.35초 뒤 고른 자리에 조종(弔鐘)이 한 번 울려 피해를 주고, 적을 1초 동안 공포에 질리게 합니다. 공포에 질린 적은 공격도 스킬도 못 하고 소리에서 달아납니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 105 },
-      { id: 'knell', use: 'plant', icon: 'mech_oyeon', name: '흐느끼는 종', desc: '고른 자리에 종을 하나 세웁니다. 1초 뒤 울려 둘레의 적에게 피해를 주고 1.2초 동안 공포에 질리게 합니다. 종은 10초 동안 남고, 한 번 울린 뒤에는 종 둘레에서 쓰거나 그 둘레를 겨눈 「조종」에 맞춰 곧바로 다시 울립니다. 같은 적은 2초에 한 번만 놀랍니다.', aim: 'point', range: 260, size: 125, cd: 15, dmg: 80 },
+      { id: 'dirge', use: 'hold', icon: 'oy_toll', name: '조종', desc: '0.35초 뒤 고른 자리에 조종(弔鐘)이 한 번 울려 피해를 주고, 적을 1초 동안 공포에 질리게 합니다. 공포에 질린 적은 공격도 스킬도 못 하고 소리에서 달아납니다.', aim: 'point', range: 320, size: 110, cd: 10, dmg: 122 },
+      { id: 'knell', use: 'plant', icon: 'mech_oyeon', name: '흐느끼는 종', desc: '고른 자리에 종을 하나 세웁니다. 1초 뒤 울려 둘레의 적에게 피해를 주고 1.2초 동안 공포에 질리게 합니다. 종은 10초 동안 남고, 한 번 울린 뒤에는 종 둘레에서 쓰거나 그 둘레를 겨눈 「조종」에 맞춰 곧바로 다시 울립니다. 같은 적은 2초에 한 번만 놀랍니다.', aim: 'point', range: 260, size: 125, cd: 15, dmg: 94 },
       { id: 'farewell', use: 'aid', icon: 'oy_farewell', name: '마지막 배웅', desc: '남은 체력의 비율이 가장 낮은 곁의 우리 영웅(자신 포함)이 1.8초 동안 쓰러지지 않습니다. 끝나면 잃은 체력의 15%를 되찾습니다.', aim: 'self', range: 360, size: 360, cd: 20, dmg: 0 },
-      { id: 'hundred', use: 'mass', icon: 'ult_oyeon', name: '백 번의 종소리', desc: '커다란 넋의 종이 떠올라 오연을 따라다니며 4초 동안 일곱 번 울립니다. 울릴 때마다 둘레의 적이 다치고, 첫 울림에는 1.4초 동안 공포에 질립니다. 한 번이라도 맞은 적은 마지막 울림 2초 뒤까지 받는 피해가 15% 늘어납니다.', aim: 'self', range: 330, size: 330, cd: 84, dmg: 45, hits: 7 },
+      { id: 'hundred', use: 'mass', icon: 'ult_oyeon', name: '백 번의 종소리', desc: '커다란 넋의 종이 떠올라 오연을 따라다니며 4초 동안 일곱 번 울립니다. 울릴 때마다 둘레의 적이 다치고, 첫 울림에는 1.4초 동안 공포에 질립니다. 한 번이라도 맞은 적은 마지막 울림 2초 뒤까지 받는 피해가 15% 늘어납니다.', aim: 'self', range: 330, size: 330, cd: 84, dmg: 52, hits: 7 },
     ],
   },
   helia: {
@@ -450,7 +450,7 @@ export const HEROES: Record<HeroKey, ArenaHero> = {
   borea: {
     key: 'borea', unitId: 'bor_hero', born: { style: 'tracer', speed: 820, trail: 14 }, name: '보레아', role: '혹한의 사령관', cls: 'controller', color: '#bfe8ff',
     blurb: '얼음 행성의 겨울을 버텨 낸 지휘관. 눈보라로 싸움터를 가두고 발이 묶인 적을 얼립니다. 「냉기」: 평타와 스킬이 냉기를 쌓습니다. 한 겹마다 6%씩 느려지고, 다섯 겹이 되면 0.8초 동안 얼어붙습니다. 냉기는 3초 동안 새로 쌓이지 않으면 사라집니다.',
-    melee: false, hp: 985, hpUp: 106, atk: 55, atkUp: 5.1, armor: 29, armorUp: 3.5, speed: 116, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
+    melee: false, hp: 1035, hpUp: 111, atk: 58, atkUp: 5.4, armor: 29, armorUp: 3.5, speed: 116, range: 185, atkCd: 1, lifesteal: 0, splash: 0, body: 11,
     skills: [
       { id: 'icefall', icon: 'bor_iceShard', name: '빙창 낙하', desc: '0.5초 뒤 고른 자리에 얼음 창이 떨어져 피해를 주고 1.5초 동안 40% 느리게 합니다. 냉기가 두 겹 쌓입니다.', aim: 'point', range: 360, size: 90, cd: 9, dmg: 92 },
       { id: 'blizzard', use: 'hold', icon: 'mech_borea', name: '눈보라', desc: '고른 자리에 5초 동안 눈보라가 몰아칩니다. 안의 적은 35% 느려지고 거듭 다치며 1초마다 냉기가 한 겹 쌓입니다. 눈보라가 끝날 때 안에 남아 있으면 1초 동안 얼어붙습니다.', aim: 'point', range: 320, size: 145, cd: 17, dmg: 15, hits: 10 },
