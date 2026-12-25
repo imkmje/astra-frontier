@@ -47,7 +47,7 @@ describe('아레나', () => {
     hurt(a, p, 99999, from(0, u.uid)); hurt(a, q, 99999, from(0, u.uid)); expect(a.calls.map((c) => c.text)).toEqual(['첫 처치', '2연속 처치']); run(a, 3); expect(a.calls.length).toBe(0);
   });
   it('쓰러진 까닭: 지난 10초 동안 받은 피해를 때린 이별로 많은 순서로 모은다', () => {
-    const { a, h, u, foes: [p, q] } = duo('teres'), E = (w: typeof p) => a.info.get(w.uid)!.hero!; u.hp = u.stats.maxHp;
+    const { a, h, u, foes: [p, q] } = duo('teres'), E = (w: typeof p) => a.info.get(w.uid)!.hero!; u.hp = u.stats.maxHp; for (const w of [p, q]) w.pos = { x: u.pos.x + 1200, y: u.pos.y };
     hurt(a, u, 50, from(E(p), p.uid)); run(a, 11); hurt(a, u, 60, { ...from(E(p), p.uid), basic: true }); hurt(a, u, 99, from(E(q), q.uid)); hurt(a, u, 99999, from(E(q), q.uid));
     const r = deathReport(h); expect(r.map((x) => x.who)).toEqual([E(q), E(p)]); expect(r[0].dmg).toBeGreaterThan(r[1].dmg); expect(r[1].parts).toMatch(/^공격 \d+$/);
   });
