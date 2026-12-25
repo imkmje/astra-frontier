@@ -709,6 +709,9 @@ export const HOMES: Record<string, Home> = {
   },
 };
 
+// 임시: 제 귀환 연출이 들어오기 전까지 빌려 쓴다
+for (const [id, from] of [['ky_hero', 'tr_hero'], ['mu_hero', 'grd_hero'], ['sg_hero', 'vlo_knight']]) HOMES[id] = HOMES[from];
+
 /** 귀환하는 영웅 둘레의 물건들. 끊기면 재빨리 오므라들고, 마치면 뒷모습이 잠깐 더 남는다 */
 export class HomeFx {
   readonly root = new THREE.Group(); private on = new Map<number, { g: THREE.Group; step: (t: number, b: Beat) => void; t: number; at: number; cut: number; live: boolean; seen: number }>();

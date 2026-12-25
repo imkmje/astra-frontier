@@ -225,6 +225,13 @@ export const DESIGNS: Record<string, Design> = {
   arie_hero: { frame: {}, build: rien, moves: rienMoves, tall: 9.4,
     shape: rienShape, hands: { r: 'rest', l: 'rest' }, stand: { calm: 'idle' } },
 };
+// 임시: 카야·무영·시구르의 제 모형이 들어오기 전까지 비슷한 무기를 든 영웅의 몸을 빌려 쓴다
+const lend = (id: string, from: string, casts: Record<string, string>, tall: number): void => {
+  const D = DESIGNS[from], C = D.moves.casts; DESIGNS[id] = { ...D, tall, shape: { ...D.shape, pelvis: [1.02, 1 + tall / 1000] }, moves: { ...D.moves, casts: Object.fromEntries(Object.entries(casts).map(([k, v]) => [k, C[v]])) } };
+};
+lend('ky_hero', 'tr_hero', { ky_lasso: 'tr_harpoon', ky_roll: 'tr_scatter', mech_kaya: 'ult', ult_kaya: 'ult', ult: 'ult' }, 9.7);
+lend('mu_hero', 'grd_hero', { mech_muyoung: 'mech_grida', mu_whirl: 'gd_flash', mu_toss: 'gd_flash', ult: 'ult' }, 10);
+lend('sg_hero', 'vlo_knight', { mech_sigur: 'vlo_leap', sg_chop: 'vlo_leap', sg_timber: 'vlo_wave', ult: 'ult' }, 11.6);
 /** 병사도 미리 보기와 굽기에서 같은 틀을 쓴다 */
 export const designOf = (id: string): Design => DESIGNS[id] ?? SOLDIERS[id];
 /** 몸무게에서 셈한 밀림: 키와 몸통·허벅지 굵기, 걸음의 묵직함(heft)이 클수록 덜 밀린다 (0.28~1.55) */
