@@ -8,7 +8,10 @@ import { canUse3D } from '../store/gfx';
 import { SkillIcon } from '../ui/SkillIcon';
 import { CLASSES, CLASS_KEYS } from './classes';
 import { prefetchBattle } from '../render3d/prefetch';
-import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type ArenaHero, type ClassKey, type HeroKey } from './heroes';
+import { HEROES, HERO_KEYS, MAX_LEVEL, UNLOCK, type ClassKey, type HeroKey } from './heroes';
+import { useHint } from './hint';
+import { passiveOf } from './passive';
+import { PassiveIcon, PassiveRow, PassiveSlot } from './PassiveBits';
 import { skywayMark, skywayMini } from './skywayui';
 import { ARENA_MISSION, BUSHES, CAMPS, MAP, MAPS, MAP_H, MAP_IDS, drillMap, MAP_W, laneY, type MapId } from './map';
 import { ITEMS, SLOTS, TRAIT_TEXT, itemById, priceOf, SELL, statText, type Item } from './items';
@@ -59,9 +62,6 @@ const ICON = 86;
 const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const AIM_WORD = { self: '제자리', point: '자리 고르기', dir: '방향 고르기' } as const;
 const pct = (n: number): string => `${Math.round(n * 1000) / 10}%`;
-
-/** 영웅 소개 글에 「이름」: 설명 꼴로 적힌 고유한 힘. 이름 붙은 힘이 없는 영웅은 소개 글을 그대로 보여 준다 */
-const ownOf = (h: ArenaHero): { name: string; text: string; named: boolean } => { const m = h.blurb.match(/「(.+?)」:\s*(.+)$/); return m ? { name: m[1], text: m[2], named: true } : { name: h.name, text: h.blurb, named: false }; };
 
 /** 컴퓨터 조작: 스킬 글쇠가 어떻게 나가는지 (설정 「마우스로 겨누기」에 따라 다르다) */
 const aimNote = (on: boolean): string => on
@@ -119,28 +119,6 @@ const WORDS: Array<[string, string]> = [
   ['판결', `증거가 ${PROOF.full}장 찼습니다. ${PROOF.wait}초 뒤 최대 체력의 ${pct(PROOF.share)}를 잃습니다.`],
   [`벼림 1~${FORGE.max}`, `포르낙스가 별 조각을 모아 오른 단계입니다. 한 단계마다 공격력 ${pct(FORGE.atk)}와 최대 체력 ${pct(FORGE.hp)}를 얻습니다.`],
 ];
-
-/** 설명 띄우기. 손가락: 누르고 있는 동안 보이고, 짧게 톡 누르면 다른 곳을 누를 때까지 남는다. 마우스: 올려 둔 동안 */
-function useHint<K extends string>() {
-  const [tip, setTip] = useState<{ k: K; pin: boolean } | null>(null);
-  const at = useRef(0);
-  useEffect(() => {
-    if (!tip?.pin) return;
-    const f = (e: PointerEvent) => { if (!(e.target instanceof Element && e.target.closest('[data-hint]'))) setTip(null); };
-    window.addEventListener('pointerdown', f, true); return () => window.removeEventListener('pointerdown', f, true);
-  }, [tip]);
-  const on = (k: K) => ({
-    'data-hint': k,
-    onPointerDown: (e: PE<HTMLButtonElement>) => { if (e.pointerType === 'mouse') return; e.currentTarget.setPointerCapture(e.pointerId); if (tip?.pin && tip.k === k) { at.current = -1; setTip(null); } else { at.current = e.timeStamp; setTip({ k, pin: false }); } },
-    onPointerUp: (e: PE<HTMLButtonElement>) => { if (e.pointerType === 'mouse' || at.current < 0) return; setTip(e.timeStamp - at.current < 400 ? { k, pin: true } : null); },
-    onPointerCancel: () => setTip(null),
-    onPointerEnter: (e: PE<HTMLButtonElement>) => { if (e.pointerType === 'mouse') setTip({ k, pin: false }); },
-    onPointerLeave: (e: PE<HTMLButtonElement>) => { if (e.pointerType === 'mouse') setTip(null); },
-    onFocus: (e: { currentTarget: HTMLElement }) => { if (e.currentTarget.matches(':focus-visible')) setTip({ k, pin: false }); },
-    onBlur: () => setTip((t) => (t?.pin ? t : null)),
-  });
-  return [tip, on] as const;
-}
 
 const LEVEL_KEY = 'astra-arena.level';
 const MAP_KEY = 'astra-arena.map';
@@ -243,9 +221,10 @@ function Pick({ way, setWay, onGate, hero, setHero, level, setLevel, map, setMap
         <Podium hero={hero} mastery={masteryOf(logs, hero)} />
         <section className="ar-info" style={vars({ '--hero': h.color })}>
           <div className="ar-info-scroll" key={hero}>
-          <p>{h.blurb}</p>
+          <p>{passiveOf(h).intro}</p>
           <div className="ar-class"><Mark k={h.cls} size={30} /><span><b>{CLASSES[h.cls].trait}</b><small>{CLASSES[h.cls].name}의 고유한 힘. {CLASSES[h.cls].note}</small><span>{CLASSES[h.cls].desc}</span></span></div>
           <ul>
+            <PassiveRow h={h} />
             {h.skills.map((s, i) => (
               <li key={s.id}><div>
                 <SkillIcon id={s.icon} size={ICON} />
@@ -481,6 +460,7 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
   return (
     <div className="ar-pad">
       <div className={`ar-cancel${aiming ? ' on' : ''}${bad ? ' hot' : ''}`} aria-hidden={!aiming}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>여기로 끌면 취소</div>
+      <PassiveSlot h={h.def} pc={pc} />
       {tip !== null && <Tip a={a} h={h} slot={tip} touch={!pc} />}
       {h.def.skills.map((s, i) => {
         const cd = h.cds[i], ready = open(i) && cd <= 0 && !off;
@@ -624,7 +604,7 @@ function Me({ a, pc, onShop, onHome }: { a: ArenaState; pc: boolean; onShop: () 
 
 /** 내 영웅이 늘 지닌 힘(병과의 힘과 영웅의 힘), 또는 괴수를 쓰러뜨려 얻은 힘의 설명. 글은 영웅 고르기 화면과 같다 */
 function Lore({ h, what, on, left, up, end }: { h: HeroSt; what: 'own' | keyof typeof BUFF; on: boolean; left: number; up: boolean; end: string }) {
-  const c = CLASSES[h.def.cls], own = ownOf(h.def);
+  const c = CLASSES[h.def.cls], own = passiveOf(h.def);
   return (
     <div className={`ar-tip ar-lore${up ? ' up' : ''}`} role="tooltip" style={vars({ '--hero': h.def.color, '--k': c.color })}>
       {what === 'own' ? <>
@@ -715,7 +695,7 @@ function Volume() {
 /** 컴퓨터 글쇠 안내 */
 const Keys = () => <dl className="ar-keys">{KEY_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k}</dd></div>)}</dl>;
 /** 손가락 조작 안내 */
-const TOUCH_HELP: Array<[string, string]> = [['걷기', '화면 왼쪽 끌기'], ['공격', '오른쪽 큰 단추'], ['스킬', '짧게 누르기, 끌어서 겨누기'], ['조준 취소', '위쪽 취소 칸으로 끌기'], ['스킬 설명', '스킬 꾹 누르기'], ['병과 힘 설명', '내 정보 칸의 힘 이름 누르기'], ['지도 보기', '작은 지도 누르기']];
+const TOUCH_HELP: Array<[string, string]> = [['걷기', '화면 왼쪽 끌기'], ['공격', '오른쪽 큰 단추'], ['스킬', '짧게 누르기, 끌어서 겨누기'], ['조준 취소', '위쪽 취소 칸으로 끌기'], ['스킬 설명', '스킬 꾹 누르기'], ['패시브 설명', '스킬 곁 네모 칸 누르기'], ['병과 힘 설명', '내 정보 칸의 힘 이름 누르기'], ['지도 보기', '작은 지도 누르기']];
 const Touches = () => <dl className="ar-keys">{TOUCH_HELP.map(([n, k]) => <div key={n}><dt>{n}</dt><dd>{k}</dd></div>)}</dl>;
 
 const TABS = [['set', '설정과 조작'], ['hero', '내 영웅'], ['words', '낱말 풀이']] as const;
@@ -724,7 +704,7 @@ function Menu({ pc, view, back, onResume, onAgain, onLeave }: { pc: boolean; vie
   const [sight, setSight] = useState<Sight>(savedSight);
   const [tab, setTab] = useState<(typeof TABS)[number][0]>('set');
   const [aim, setAim] = useState(mouseAim);
-  const h = view.a.heroes[0], d = h.def, c = CLASSES[d.cls], own = ownOf(d);
+  const h = view.a.heroes[0], d = h.def, c = CLASSES[d.cls], own = passiveOf(d);
   return (
     <div className="ar-modal"><div className="ar-pause" role="dialog" aria-label="잠시 멈춤" style={vars({ '--hero': d.color })}>
       <h2>{back ? `하던 판을 ${clock(view.a.b.time)}부터 이어 합니다` : '잠시 멈춤'}</h2>
@@ -744,7 +724,7 @@ function Menu({ pc, view, back, onResume, onAgain, onLeave }: { pc: boolean; vie
           {view.a.gate && view.a.gate.boons.length > 0 && <><h3>지닌 축복</h3><Boons list={view.a.gate.boons} /></>}
           <div className="ar-own">
             <div className="ar-class"><Mark k={d.cls} size={30} /><span><b>{c.trait}</b><small>{c.name}의 고유한 힘. {c.note}</small><span>{c.desc}</span></span></div>
-            <div className="ar-class"><img src={face(d.key)} alt="" draggable={false} /><span><b>{own.name}</b><small>{own.named ? `${d.name}의 고유한 힘` : '영웅 소개'}</small><span>{own.text}</span></span></div>
+            <div className="ar-class"><PassiveIcon k={d.key} size={44} /><span><b>{own.name}</b><small>{d.name}의 고유 패시브</small><span>{own.text}</span></span></div>
           </div>
           <ul className="ar-kit">{d.skills.map((s, i) => <li key={s.id}><SkillIcon id={s.icon} size={ICON} /><span className="ar-sk"><b>{s.name}<kbd>{SKILL_KEYS[i]}</kbd></b><small>{i === 3 ? '궁극기, ' : ''}레벨 {UNLOCK[i]}부터, {AIM_WORD[s.aim]}, 대기 {s.cd}초</small><span>{s.desc}</span></span></li>)}</ul>
         </>}

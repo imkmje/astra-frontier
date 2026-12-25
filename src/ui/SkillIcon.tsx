@@ -995,6 +995,8 @@ const ALIAS: Record<string, string> = {
   lgn_deputyGuardWall: 'lgn_guardWall', srp_deputyStrafe: 'srp_strafingRun', mrg_deputyTurret: 'mrg_dropTurrets',
   sel_deputySpore: 'sel_sporeCloud', vel_deputyFold: 'vel_fold', grt_deputyBarrage: 'grt_junkBarrage', brn_deputyStomp: 'brn_stomp', lnx_deputyStrike: 'lnx_dive', vlo_deputyWave: 'vlo_wave', ion_deputySlash: 'ion_slash', cha_deputyToll: 'cha_toll', hlv_deputyThrow: 'hlv_throw', mar_deputyJet: 'mar_jet', ign_deputyBreath: 'ign_breath', zrk_deputyStomp: 'zrk_stomp', odr_deputyQuake: 'odr_quake', ksh_deputyLure: 'ksh_lure', urs_deputyCoil: 'urs_coil', exm_deputyVerdict: 'exm_verdict',
   ast_deputySalvo: 'ast_salvo', hel_deputyFlare: 'hel_flare', rie_deputyBurst: 'rie_burst', arc_deputyBrood: 'arc_broodBurst', orr_deputyStasis: 'orr_stasis', nox_deputyFlare: 'nox_flare', ech_deputyWail: 'ech_wail', mag_deputyField: 'mag_field', oy_deputyToll: 'oy_toll', tr_deputyTremor: 'tr_tremor', au_deputyShift: 'au_shift', mr_deputyDizzy: 'mr_dizzy', ev_deputyGrenade: 'ev_sporeGrenade', sl_deputyWeb: 'sl_webThrow', lc_deputyCoal: 'lc_coal', cn_deputyEvidence: 'cn_evidence', tn_deputyRest: 'tn_rest', fx_deputyHammer: 'fx_hammer', jn_deputyRefuge: 'jn_refuge', gd_deputyRoll: 'mech_grida', kt_deputyShed: 'mech_kecht', cc_deputyMirror: 'mech_cecilia', ru_deputySeed: 'mech_ruen', vk_deputyAnalyze: 'vk_analyze',
+  // 아레나 영웅의 고유 패시브: 본편에 뜻이 같은 그림이 있으면 이어 쓴다 (없는 것은 pas_<영웅>.webp 로 새로 그린다)
+  pas_aurea: 'mech_aurea', pas_canon: 'mech_canon', pas_tonica: 'mech_tonica', pas_fornax: 'mech_fornax', pas_selin: 'mech_selin', pas_kshir: 'ksh_bloodScent', pas_rien: 'rie_resonance', pas_oyeon: 'oy_mourning', pas_helia: 'hel_dawn', pas_linnea: 'lin_iceWard', pas_cecilia: 'bu_ccSilver', pas_arche: 'bu_thickCreep', pas_vespa: 'bu_parasiteVigor', pas_loco: 'bu_lcBoiler', pas_ironclad: 'bu_siegeWarhead', pas_ruen: 'bu_ruBark', pas_igna: 'bu_knightForge', pas_silla: 'bu_slSilk', pas_grit: 'rs2_salvage', pas_morgan: 'bu_rapidAssembly', pas_logan: 'bu_citadelPlating', pas_lennox: 'bu_suitReactor',
 };
 const artOf = (id: string) => ICONS[id] ?? ICONS[ALIAS[id] ?? ''];
 
@@ -1002,6 +1004,9 @@ const artOf = (id: string) => ICONS[id] ?? ICONS[ALIAS[id] ?? ''];
 const PAINTED = import.meta.glob('../assets/icons/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 export const paintedIcon = (id: string): string | undefined =>
   PAINTED[`../assets/icons/${id}.webp`] ?? (ALIAS[id] ? PAINTED[`../assets/icons/${ALIAS[id]}.webp`] : undefined);
+
+/** 실제로 쓰이는 그림 파일의 이름 (확장자 없이). 그림을 파일째 옮기는 위키가 쓴다 */
+export const paintedName = (id: string): string | undefined => [id, ALIAS[id] ?? ''].find((n) => `../assets/icons/${n}.webp` in PAINTED);
 
 export const hasSkillIcon = (id: string) => !!artOf(id) || !!paintedIcon(id);
 

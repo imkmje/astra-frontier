@@ -393,3 +393,9 @@
 .ar-pick .ar-back .ar-btn { flex: none; white-space: nowrap; } .ar-pick .ar-back .ar-btn:not(.main) { background: var(--panel-hi); } .ar-pick .ar-back .ar-btn.main { background: var(--accent); }
 .ar-pick .ar-start.sure { background: var(--threat); color: #fff; }
 @media (max-width: 1100px) { .ar-back { gap: 14px; } .ar-back dl { gap: 16px; } .ar-back img { width: 48px; height: 48px; } }
+
+/* 고유 패시브: 스킬 묶음 위의 작은 네모 칸. 누르는 스킬과 헷갈리지 않게 작고 각지며 테가 없다. 눈에 보이는 칸은 38px, 손가락이 닿는 칸은 44px */
+.ar-pad .ar-pas { right: 88px; bottom: 246px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 6px; }
+.ar-pas img { border-radius: 6px !important; box-shadow: 0 0 0 1px rgba(14, 16, 19, 0.9); }
+.ar-pas:active img { filter: brightness(1.25); }
+.ar-pas-face { object-fit: cover; object-position: 50% 15%; border-radius: 6px; }

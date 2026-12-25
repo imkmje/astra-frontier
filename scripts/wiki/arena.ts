@@ -1,6 +1,8 @@
 /** 아레나 위키 한 장. 숫자는 모두 src/arena 에서 읽는다 (글로 적은 규칙은 rules.ts·sim.ts 와 같아야 한다) */
 import { CLASSES, CLASS_KEYS } from '../../src/arena/classes';
 import { HERO_KEYS, HEROES, MAX_LEVEL, UNLOCK, type ArenaHero, type ArenaSkill } from '../../src/arena/heroes';
+import { passiveIcon, passiveOf } from '../../src/arena/passive';
+import { paintedName } from '../../src/ui/SkillIcon';
 import { BUILD, ITEMS, SELL, SLOTS, TRAIT_TEXT, itemById, statText, type Item } from '../../src/arena/items';
 import { RULES, RULE_KEYS } from '../../src/arena/modes';
 import { BOONS, BOON_IDS, type BoonId } from '../../src/arena/boons';
@@ -87,10 +89,10 @@ const OWN: Partial<Record<string, [string, string[]]>> = {
   vespa: ['빼앗긴 병사와 유충', [`빼앗긴 병사는 ${BROOD.takeSec}초 동안 베스파 편으로 싸우다 사라집니다. 발밑이 분홍빛입니다.`, '골드와 경험치는 빼앗는 순간 한 번만 받고, 그 뒤에는 누가 쓰러뜨려도 아무것도 얻지 못합니다.', `유충은 ${BROOD.sec}초 동안 싸우고, 유충이 준 피해는 베스파의 흡혈에 치지 않습니다.`]],
 };
 const hero = (h: ArenaHero, i: number, all: ArenaHero[]) => {
-  const cut = h.blurb.indexOf('「'), c = CLASSES[h.cls], own = OWN[h.key], prev = all[(i + all.length - 1) % all.length], next = all[(i + 1) % all.length], [name, text] = cut > 0 ? h.blurb.slice(cut + 1).split(/」:?\s*/, 2) : ['', ''];
+  const { intro, name, text, named } = passiveOf(h), pic = paintedName(passiveIcon(h.key)), c = CLASSES[h.cls], own = OWN[h.key], prev = all[(i + all.length - 1) % all.length], next = all[(i + 1) % all.length];
   return `<article class="hero" id="hero-${h.key}"><div class="step"><a href="#heroes">영웅 모두 보기</a><span><a href="#hero-${prev.key}">이전: ${e(prev.name)}</a><a href="#hero-${next.key}">다음: ${e(next.name)}</a></span></div>
-<div class="top"><img src="portraits/${h.key}.webp" alt="${e(h.name)} 초상" loading="lazy" width="400" height="500"><div><h2>${e(h.name)}</h2><p class="sub">${e(c.name)}, ${e(h.role)}</p><p>${e(cut > 0 ? h.blurb.slice(0, cut).trim() : h.blurb)}</p>
-<dl class="own">${name ? `<div><dt>${e(name)}</dt><dd>${e(text)}</dd></div>` : ''}<div><dt>${e(c.trait)}</dt><dd>${e(c.desc)} <small>${e(c.name)} 병과 공통</small></dd></div></dl></div></div>
+<div class="top"><img src="portraits/${h.key}.webp" alt="${e(h.name)} 초상" loading="lazy" width="400" height="500"><div><h2>${e(h.name)}</h2><p class="sub">${e(c.name)}, ${e(h.role)}</p><p>${e(intro)}</p>
+<dl class="own">${named ? `<div${pic ? ' class="pas"' : ''}><dt>${pic ? icon(pic) : ''}${e(name)}</dt><dd>${e(text)}</dd></div>` : ''}<div><dt>${e(c.trait)}</dt><dd>${e(c.desc)} <small>${e(c.name)} 병과 공통</small></dd></div></dl></div></div>
 <div class="nums"><div><h3>능력치</h3>${flat(['', ...LV.map((l) => `레벨 ${l}`)], [['체력', ...LV.map((l) => at(h.hp, h.hpUp, l))], ['공격력', ...LV.map((l) => at(h.atk, h.atkUp, l))], ['방어력', ...LV.map((l) => at(h.armor, h.armorUp, l))]])}</div>
 <div><h3>움직임과 평타</h3>${flat([], [['이동 속도', h.speed], ['평타 거리', h.range], ['평타 간격', `${n(h.atkCd)}초`], ...(h.lifesteal ? [['흡혈', `준 피해의 ${pc(h.lifesteal)}`]] : []), ...(h.splash ? [['평타 번짐', `둘레 ${h.splash}`]] : [])])}</div></div>
 <h3>스킬</h3><ul class="skills">${h.skills.map(skill).join('')}</ul>
@@ -131,7 +133,7 @@ p{margin:0 0 10px;max-width:68ch}small{font-size:14px;font-weight:400}.sub{color
 .pick{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 20px}.pick button{font:600 15px/1 "Noto Sans KR",sans-serif;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:0 16px;cursor:pointer}.pick button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 16px}.face{color:var(--ink);text-decoration:none}.face img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:6px;margin-bottom:8px}.face b{display:block;font-size:17px;line-height:1.3}.face small{color:var(--mute)}.face:hover b{text-decoration:underline}
 .step{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 24px;margin-bottom:16px}.step a{display:inline-block;padding:10px 0}.step span{display:flex;gap:24px}
-.top{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:20px 36px;align-items:center}.top img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:6px}.top h2{font-size:40px;margin:0}.own{display:grid;gap:14px;margin:20px 0 0;max-width:62ch}.own dt{font-weight:800}.own dd{margin:0}.own small{color:var(--mute);margin-left:4px}
+.top{display:grid;grid-template-columns:minmax(0,280px) minmax(0,1fr);gap:20px 36px;align-items:center}.top img{width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:6px}.top h2{font-size:40px;margin:0}.own{display:grid;gap:14px;margin:20px 0 0;max-width:62ch}.own dt{font-weight:800}.own dd{margin:0}.own .pas{position:relative;min-height:48px;padding-left:64px}.top .pas .ic{position:absolute;left:0;top:3px;width:48px;height:48px;aspect-ratio:1}.own small{color:var(--mute);margin-left:4px}
 .nums{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 48px}
 .skills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 48px}.skills li,.items li{display:flex;gap:16px}.skills li>div,.items li>div{flex:1}.skills p{margin:4px 0 12px}.skills dl{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 16px;padding-top:12px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.skills dt{color:var(--mute);font-size:13px;line-height:1.3}.skills dd{margin:0;font-weight:600;font-size:15px}
 .build{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:16px 8px}.build a{display:grid;justify-items:start;gap:6px;color:var(--ink);text-decoration:none;font-size:14px;line-height:1.3}
@@ -184,5 +186,5 @@ ${gates()}
 <section class="v log" id="log"><h2>업데이트</h2>${ARENA_CHANGELOG.map((v, i) => `<details${i ? '' : ' open'}><summary><b>${v.version}</b><span>${e(v.title)}</span><small>${v.date}</small></summary><ul>${v.changes.map((c) => `<li><b>${c.category}</b><span>${e(c.text)}</span></li>`).join('')}</ul></details>`).join('')}</section>
 </main>
 <footer><div class="w">게임하기: <a href="https://imkmje.github.io/astra-frontier/arena.html">imkmje.github.io/astra-frontier/arena.html</a></div></footer><script>${JS}</script></body></html>`;
-  return { html, portraits: heroes.map((h) => h.key as string), icons: [...new Set([...heroes.flatMap((h) => h.skills.map((s) => s.icon)), ...ITEMS.map((i) => i.icon), ...BOON_IDS.map((b) => BOONS[b].icon)])], note: `아레나 위키 ${ARENA_VERSION}: 영웅 ${heroes.length}, 아이템 ${ITEMS.length}, 관문 조건 ${Object.keys(GATES).length}, 축복 ${BOON_IDS.length}` };
+  return { html, portraits: heroes.map((h) => h.key as string), icons: [...new Set([...heroes.flatMap((h) => h.skills.map((s) => s.icon)), ...heroes.flatMap((h) => paintedName(passiveIcon(h.key)) ?? []), ...ITEMS.map((i) => i.icon), ...BOON_IDS.map((b) => BOONS[b].icon)])], note: `아레나 위키 ${ARENA_VERSION}: 영웅 ${heroes.length}, 아이템 ${ITEMS.length}, 관문 조건 ${Object.keys(GATES).length}, 축복 ${BOON_IDS.length}` };
 }
