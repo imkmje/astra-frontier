@@ -27,7 +27,7 @@ export const kayaShape: Shape = { clavicle: [1.06, 0.98], neck_01: [1.02, 1.0], 
 
 /* ───────────── 몸 ───────────── */
 /** 판초: 어깨에서 허리까지 한 장. 밑단은 앞뒤가 뾰족하게 처진다 */
-const PON: MantleCut = { square: 0.82, apart: 0.42, rows: [[0, 1.522, 0.086, 0.088, 0.094, -0.012], [0.08, 1.516, 0.106, 0.108, 0.116, -0.016], [0.2, 1.512, 0.168, 0.152, 0.15, -0.024], [0.32, 1.478, 0.236, 0.192, 0.174, -0.033], [0.44, 1.4, 0.276, 0.226, 0.196, -0.04], [0.6, 1.272, 0.3, 0.246, 0.218, -0.044], [0.78, 1.13, 0.326, 0.252, 0.236, -0.044], [1, 0.93, 0.356, 0.262, 0.256, -0.042]], fold: (a, v) => (0.011 * (0.5 + 0.5 * Math.sin(a * 5 + 1.1 * Math.sin(a * 2 + 2))) ** 1.5 - 0.004 + 0.004 * Math.sin(a * 11 + v * 6)) * ramp(0.35, 1, v) };
+const PON: MantleCut = { square: 0.82, apart: 0.42, hang: 0.6, rows: [[0, 1.522, 0.086, 0.088, 0.094, -0.012], [0.08, 1.516, 0.106, 0.108, 0.116, -0.016], [0.2, 1.512, 0.168, 0.152, 0.15, -0.024], [0.32, 1.478, 0.236, 0.192, 0.174, -0.033], [0.44, 1.4, 0.28, 0.232, 0.202, -0.038], [0.6, 1.272, 0.292, 0.23, 0.21, -0.034], [0.78, 1.13, 0.294, 0.204, 0.2, -0.026], [1, 0.93, 0.294, 0.186, 0.192, -0.018]], fold: (a, v) => (0.019 * (0.5 + 0.5 * Math.sin(a * 6 + 1.1 * Math.sin(a * 2 + 2))) ** 2.2 - 0.004 + 0.004 * Math.sin(a * 11 + v * 6)) * ramp(0.35, 1, v) };
 /** 천의 결을 따라 잰 자리: 줄무늬는 앞뒤 가운데가 처진 산 모양으로 흐른다. 1 이 밑단 */
 const grain = (a: number, v: number): number => v + 0.3 * (1 - Math.abs(Math.cos(a)) ** 1.1) * v ** 0.8 - 0.012 * Math.sin(a * 7) * v;
 /** 붉은 줄이면 + , 모래빛 줄이면 − (천의 결 자리로 잰 거리) */
@@ -41,7 +41,7 @@ const face = () => carve((p, g, fr, lip) => {
 });
 
 export function kaya(f: Forge, m: Mats): void {
-  const wool = (color: number) => m({ color, kind: 'cloth', rough: 0.97, freq: 170, bump: 2.4 });
+  const wool = (color: number) => m({ color, kind: 'cloth', rough: 0.97, freq: 170, bump: 2.4, bent: true });
   const brick = wool(0x7e3520), sand = wool(0x9c8258), shirt = m({ color: 0x3b3c2c, kind: 'cloth', rough: 0.9, freq: 300, bump: 1.2 }), gauze = m({ color: 0xc4ad82, kind: 'cloth', rough: 0.96, freq: 210, bump: 2.2 }), olive = m({ color: 0x55583c, kind: 'cloth', rough: 0.95, freq: 220, bump: 1.6 });
   const trou = m({ color: 0x3f3027, kind: 'cloth', rough: 0.92, freq: 320, bump: 1.2 }), hide = m({ color: 0x5b3822, kind: 'hide', rough: 0.66, freq: 190, bump: 0.8, chip: { color: 0x7a5538, amt: 0.1, freq: 70 } }), dark = m({ color: 0x2b1d14, kind: 'hide', rough: 0.7, freq: 110, bump: 0.9 }), boot = m({ color: 0x3b2619, kind: 'hide', rough: 0.6, freq: 80, bump: 1.1 }), brass = m({ color: 0x9a7434, kind: 'steel', metal: 0.95, rough: 0.34, freq: 70, bump: 0.9, chip: { color: 0x4a3318, amt: 0.2, freq: 40 } }), slug = m({ color: 0xe0b45c, kind: 'steel', metal: 0.95, rough: 0.26, freq: 60, bump: 0.4 }), amber = m({ color: 0xffb040, kind: 'glow', glow: 2.1, pulse: 0.18 });
   const skin = m({ color: 0xa56c49, kind: 'stone', rough: 0.52, freq: 150, bump: 0.26 }), hair = m({ color: 0x211d1b, kind: 'steel', metal: 0, rough: 0.62, freq: 150, bump: 0.8 }), grey = m({ color: 0x77736e, kind: 'steel', metal: 0, rough: 0.6, freq: 150, bump: 0.7 }), white = m({ color: 0xddd6ca, kind: 'steel', metal: 0, rough: 0.2, freq: 10, coat: 0.6 }), iris = m({ color: 0x4a2f1c, kind: 'steel', metal: 0, rough: 0.1, freq: 10, coat: 1 }), pupil = m({ color: 0x0b0908, kind: 'steel', metal: 0, rough: 0.1, freq: 10, coat: 1 });
@@ -77,8 +77,9 @@ export function kaya(f: Forge, m: Mats): void {
   drape(f, gauze, { u: 12, v: 14, lining: 0.003, at: (u, v) => { const x = -0.034 + (u - 0.5) * mix(0.03, 0.06, v); return [x, n.y - 0.03 - v * 0.13, 0.166 + 0.05 * Math.sin(v * 1.6) + 0.006 * Math.sin(u * 9 + v * 3)]; }, keep: (u, v) => (v < 0.72 ? 1 : 0.32 - Math.abs(((u * 7) % 1) - 0.5) * 0.9 - (v - 0.72) * 0.5 * rnd(Math.floor(u * 7) + 3)), tone: (u, v) => 0.8 + 0.25 * n2(u * 9, v * 14, 2), weigh: () => [['spine_03', 1]] });
 
   /* ── 판초 한 장: 줄마다 정확히 갈라 두 빛깔로 짠다. 밑단은 올이 풀려 있다 ── */
+  const lining = m({ color: 0x6e2a10, kind: 'cloth', rough: 0.97, freq: 170, bump: 2.4, bent: true });
   const P = mantle(f, PON), hemAt = (a: number) => 0.965 - 0.17 * Math.sin(a) ** 2, tooth = (a: number) => 0.045 * (0.4 + 0.6 * rnd(Math.floor(a / TAU * 298 + 200))) , U = 104;
-  const lay = (mat: THREE.Material, s: number) => drape(f, mat, { u: U, v: 40, loop: true, lining: 0.007, at: (u, v) => P.at(u * TAU + PI, v), out: (u, v) => P.out(u * TAU + PI, v), weigh: (_p, u, v) => P.on(u * TAU + PI, v), tone: (u, v) => 0.78 + 0.26 * n2(u * 46, v * 26, 3) - 0.2 * bell(0, 0.05, v), keep: (u, v) => { const a = u * TAU + PI, q = grain(a, v), hem = hemAt(a) - v; return Math.min(s * red(q), hem) * 10; } }, dark);
+  const lay = (mat: THREE.Material, s: number) => drape(f, mat, { u: U, v: 40, loop: true, lining: 0.007, at: (u, v) => P.at(u * TAU + PI, v), out: (u, v) => P.out(u * TAU + PI, v), weigh: (_p, u, v) => P.on(u * TAU + PI, v), tone: (u, v) => 0.78 + 0.26 * n2(u * 46, v * 26, 3) - 0.2 * bell(0, 0.05, v), keep: (u, v) => { const a = u * TAU + PI, q = grain(a, v), hem = hemAt(a) - v; return Math.min(s * red(q), hem) * 10; } }, lining);
   lay(brick, 1); lay(sand, -1);
   { // 밑단의 술: 짧은 올이 밑단을 따라 늘어진다
     for (const [mat, c] of [[sand, 0], [brick, 1]] as const) { const pos: number[] = [], own: Array<[number, number]> = []; for (let i = 0; i < 300; i++) { if ((Math.floor(i / 7) % 3 === 0 ? 1 : 0) !== c) continue; const a = (i + 0.4 * rnd(i)) / 300 * TAU, w = 0.0055, HEM = hemAt(a), L = 0.02 + tooth(a), p0 = V(P.at(a - w, HEM - 0.012)), p1 = V(P.at(a + w, HEM - 0.012)), dn = V(P.at(a, HEM)).sub(V(P.at(a, HEM - 0.05))).normalize(), t = V(P.at(a + 0.014 * (rnd(i + 9) - 0.5), HEM)).addScaledVector(dn, L); pos.push(...p0.toArray(), ...t.toArray(), ...p1.toArray(), ...p0.toArray(), ...p1.toArray(), ...t.toArray()); for (let j = 0; j < 6; j++) own.push([a, HEM]); }
@@ -86,12 +87,12 @@ export function kaya(f: Forge, m: Mats): void {
 
   /* ── 탄띠: 오른어깨에서 왼허리로 판초를 누르며 지난다 ── */
   const BELT: Array<[number, number]> = [[-1.32, 0.27], [-0.82, 0.34], [-0.3, 0.47], [0.22, 0.6], [0.72, 0.7], [1.2, 0.74], [1.9, 0.73], [2.6, 0.62], [3.3, 0.48], [3.95, 0.34], [4.5, 0.27], [TAU - 1.32, 0.27]];
-  band(f, P, dark, BELT, -0.066, 0.011, 110); band(f, P, hide, BELT, -0.056, 0.0145, 110);
+  band(f, P, dark, BELT, -0.066, 0.02, 110); band(f, P, hide, BELT, -0.056, 0.0235, 110);
   { const go = (t: number): [number, number] => { const i = Math.min(4, Math.floor(t)), k = t - i; return [mix(BELT[i][0], BELT[i + 1][0], k), mix(BELT[i][1], BELT[i + 1][1], k)]; };
     const set = (geo: THREE.BufferGeometry, mat: THREE.Material, t: number, up: number, roll: number, tone = 1) => { const [a, v] = go(t), [a2, v2] = go(t + 0.05), c = V(P.at(a, v, up)), nn = V(P.out(a, v)).normalize(), d = V(P.at(a2, v2, up)).sub(c).normalize(), x = d.clone().cross(nn).normalize(), y = nn.clone().cross(x), q = (geo.index ? geo.toNonIndexed() : geo.clone()).applyMatrix4(new THREE.Matrix4().makeBasis(x, y, nn).setPosition(c).multiply(new THREE.Matrix4().makeRotationZ(roll))); q.deleteAttribute('uv'); if (!q.attributes.normal) q.computeVertexNormals(); q.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(q.attributes.position.count * 3).fill(tone), 3)); const w = P.on(a, v).map(([b, k]): [number, number] => [f.fig.id(b), k]); f['add'](q, mat, () => w); };
     // 가슴 앞의 총알 아홉과 그것을 끼운 가죽 고리
-    const shell = turn([[0, -0.027], [0.0088, -0.027], [0.0088, 0.012], [0.0068, 0.017], [0.0066, 0.021], [0.0042, 0.031], [0, 0.0355]], 10, 0.5).rotateZ(PI / 2); for (let i = 0; i < 9; i++) { const t = 1.12 + i * 0.33; set(shell, slug, t, 0.025, 0); set(soft(0.026, 0.025, 0.014, 0.004), dark, t, 0.0235, 0); }
-    set(slab([0.05, 0.05], 0.036, [0.01, 0.01]), brass, 0.62, 0.021, 0); set(soft(0.03, 0.02, 0.012, 0.003), dark, 0.62, 0.024, 0); }
+    const shell = turn([[0, -0.027], [0.0088, -0.027], [0.0088, 0.012], [0.0068, 0.017], [0.0066, 0.021], [0.0042, 0.031], [0, 0.0355]], 10, 0.5).rotateZ(PI / 2); for (let i = 0; i < 9; i++) { const t = 1.12 + i * 0.33; set(shell, slug, t, 0.034, 0); set(soft(0.026, 0.025, 0.014, 0.004), dark, t, 0.0325, 0); }
+    set(slab([0.05, 0.05], 0.036, [0.01, 0.01]), brass, 0.62, 0.03, 0); set(soft(0.03, 0.02, 0.012, 0.003), dark, 0.62, 0.033, 0); }
   // 오른어깨에서 등으로 넘어가는 두 번째 가죽 띠 (왼쪽 목 옆에서 겨드랑이로)
   band(f, P, hide, [[1.16, 0.62], [1.06, 0.42], [0.8, 0.25], [0.42, 0.13]], -0.05, 0.012, 34);
 

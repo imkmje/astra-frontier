@@ -20,6 +20,8 @@ export interface Look {
   sky?: [number, number, number];
   /** 유약 광택 (0~1) */
   coat?: number; two?: boolean; opacity?: number;
+  /** 팔을 들면 크게 일그러지는 천: 뼈를 따라 옮긴 결이 실제 면과 어긋난 데서는 면의 방향을 쓴다. 안 그러면 테두리 빛이 천을 가득 덮는다. 거친 모직이라 번들거림도 거의 없앤다 */
+  bent?: boolean;
 }
 /** 한 영웅의 모든 재질이 나눠 쓰는 값 */
 export interface Live { uTime: { value: number }; uFlash: { value: number }; uRim: { value: THREE.Color }; uRimK: { value: number }; uMelt: { value: number }; uHeat: { value: number }; uFrost: { value: number } }
@@ -81,14 +83,15 @@ ${C ? `float vv=0.; if(${on(o.crack)}>.5){ float cw=${f(C.w)}*(.35+1.3*fbm(vBind
 ${H ? `if(${on(o.chip)}>.5){ vec3 hp=vBind*${f(H.freq)}; float hn=fbm(hp)*.72+vn(hp*vec3(5.,1.4,5.))*.28, ha=max(fwidth(hn)*1.3,.02), ho=smoothstep(${f(0.72 - H.amt * 0.44)}-ha,${f(0.72 - H.amt * 0.44)}+ha,hn), he=smoothstep(${f(0.655 - H.amt * 0.44)},${f(0.72 - H.amt * 0.44)},hn); diffuseColor.rgb=mix(diffuseColor.rgb*mix(1.,.62,he),${v3(H.color)}*mix(.5,1.,vColor.g)*(.6+.9*vn(hp*3.)),ho); hgt-=ho*.7; rgh+=ho*.22; }` : ''}
 gHgt=hgt*far; diffuseColor.rgb*=mix(1.,tone,.35+.65*far); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.75,.88,1.),uFrost*.75*smoothstep(.2,.7,fbm(vBind*9.)+.25)); }`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+rgh+(1.-vColor.r)*.25,.06,1.);`)
-      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${o.kind === 'glow' ? '' : `normal=bumped(normal,gHgt,${f((o.bump ?? 1) * 0.0022)});`}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${o.bent ? '{ vec3 fc=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))); normal=normalize(mix(fc,normal,smoothstep(.55,.9,dot(fc,normal)))); }\n' : ''}${o.kind === 'glow' ? '' : `normal=bumped(normal,gHgt,${f((o.bump ?? 1) * 0.0022)});`}`)
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>\n${o.bent ? 'reflectedLight.directSpecular*=.12; reflectedLight.indirectSpecular*=.12;' : ''}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 ${o.pulse || o.kind === 'glow' ? `totalEmissiveRadiance*=1.+${f(o.pulse ?? 0)}*sin(uTime*3.+vBind.y*9.);` : ''}${o.kind === 'glow' ? 'totalEmissiveRadiance*=uHeat;' : ''}
 ${C ? `if(${on(o.crack)}>.5){ float fl=.55+.65*vn(vBind*7.-vec3(0.,uTime*.9,0.)); totalEmissiveRadiance+=${v3(C.color)}*gVein*${f(C.glow)}*fl*uHeat; } else ` : ''}totalEmissiveRadiance+=uRim*gVein*2.;
 ${o.kind === 'void' ? `{ vec3 g=vBind*52.,c=floor(g); vec3 r=hh3(c); float d=length(fract(g)-.2-.6*r); float st=step(.86,hh(c+9.))*smoothstep(.2,.0,d); vec3 vd=normalize(vViewPosition); float neb=fbm(vBind*5.+vd*.6+vec3(0.,uTime*.06,0.)); totalEmissiveRadiance+=st*vec3(.75,1.,.98)*(1.2+sin(uTime*2.+r.x*40.))*1.1+vec3(.02,.3,.3)*pow(neb,3.)*.16; }` : ''}
 ${o.kind === 'sky' ? SKY(o) : ''}
-{ float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.2); totalEmissiveRadiance+=uRim*fr*uRimK+vec3(1.,.95,.86)*uFlash*(.25+fr); }`);
+{ float fr=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),3.2); ${o.bent ? 'fr*=.3; totalEmissiveRadiance+=diffuseColor.rgb*vec3(.12,.1,.05);' : ''} totalEmissiveRadiance+=uRim*fr*uRimK+vec3(1.,.95,.86)*uFlash*(.25+fr); }`);
   };
-  m.customProgramCacheKey = () => JSON.stringify([o.kind, o.freq, o.bump, C, o.pulse, H, o.sky]);
+  m.customProgramCacheKey = () => JSON.stringify([o.kind, o.freq, o.bump, C, o.pulse, H, o.sky, o.bent]);
   return m;
 }

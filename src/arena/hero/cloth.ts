@@ -18,6 +18,8 @@ export interface ClothSpec {
   lap?: [string, number];
   /** 팔에도 부딪힌다: 팔의 굵기(m). 어깨에서 옆까지 넓게 두른 망토가 휘두르는 팔에 뚫리지 않게 */
   arms?: number;
+  /** 다리에 부딪히는 굵기의 배율: 통 넓은 바지 위에 덮이는 자락에 적는다 */
+  legs?: number;
 }
 const UPX = 4, _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 export interface Capsule { a: THREE.Vector3; b: THREE.Vector3; r: number }
