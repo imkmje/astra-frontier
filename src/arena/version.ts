@@ -3,6 +3,13 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.4.3', date: '2026-12-25', title: '이온과 그리다의 새 모습',
+    changes: [
+      { category: '변경', text: '이온을 초상에 맞춰 다시 만들었습니다. 뿔과 갑옷을 걷어 내고, 별빛이 흐르는 망토를 두른 그림자가 되었습니다. 얼굴에는 가로로 그은 청록빛 한 줄만 남습니다.' },
+      { category: '변경', text: '그리다를 초상에 맞춰 다시 만들었습니다. 지나치게 크던 목둘레 판을 없애고 어깨를 덮는 망토를 둘렀으며, 붉은 머리를 굵게 땋아 가슴 앞으로 내렸습니다.' },
+    ],
+  },
+  {
     version: '1.4.2', date: '2026-12-25', title: '리엔의 새 모습',
     changes: [
       { category: '변경', text: '리엔을 새 초상에 맞춰 처음부터 다시 만들었습니다. 얼굴 없는 보랏빛 머리 곁에 소리 고리가 번지고, 양털 깃을 댄 낡은 재킷을 입었습니다. 쓰러지면 몸이 흩어지고 재킷만 남습니다.' },
