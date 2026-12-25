@@ -103,7 +103,7 @@ export function autoUpgrade(s: BattleState): boolean {
 
 /* ───────────── 자동 스킬 ───────────── */
 
-const OFFENSIVE = new Set<Effect['kind']>(['lasso', 'longShot', 'podDrop', 'sneeze', 'icicleFall', 'whiteNight', 'staffFall', 'volleyFire', 'gravPress', 'gravPull', 'noonFlare', 'whisper', 'damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush', 'starHammer', 'diceThrow', 'skyFall', 'wager', 'snowDrift', 'snowLaunch', 'glare', 'ruSnare']);
+const OFFENSIVE = new Set<Effect['kind']>(['maskToss', 'lasso', 'longShot', 'podDrop', 'sneeze', 'icicleFall', 'whiteNight', 'staffFall', 'volleyFire', 'gravPress', 'gravPull', 'noonFlare', 'whisper', 'damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush', 'starHammer', 'diceThrow', 'skyFall', 'wager', 'snowDrift', 'snowLaunch', 'glare', 'ruSnare']);
 
 function autoCast(s: BattleState, ctx: BattleCtx): void {
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
@@ -126,6 +126,12 @@ function autoCast(s: BattleState, ctx: BattleCtx): void {
       const e = sk.effects.find((x) => x.kind === 'rescue')!;
       const list = e.kind === 'rescue' ? rescueTargets(s, hh, e.radius, e.count) : [];
       plan = list.filter((u) => u.hp < u.stats.maxHp * 0.5).length >= 2 || list.some((u) => u.hp < u.stats.maxHp * 0.25) ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+    } else if (sk.effects.some((e) => e.kind === 'whirl')) {
+      // 5.113 맴돌기 (무영): 둘레에 적이 둘 넘게 붙었을 때
+      plan = hh && foes.filter((f) => d2(f.pos, hh.pos) <= (130 + f.radius) ** 2).length >= 2 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+    } else if (sk.effects.some((e) => e.kind === 'maskReady')) {
+      // 5.113 추임새 (무영): 싸우는 중이고 탈 바꾸기가 아직 덜 찼을 때
+      plan = hh && s.mechanic.charge < 0.6 && foes.some((f) => d2(f.pos, hh.pos) <= 300 ** 2) ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     } else if (hh && sk.effects.some((e) => e.kind === 'smokeRoll')) {
       // 5.112 연막 구르기 (카야): 적이 코앞까지 왔고 카야가 다쳤거나 둘 넘게 붙었을 때
       const near = foes.filter((f) => d2(f.pos, hh.pos) <= (110 + f.radius) ** 2).length;

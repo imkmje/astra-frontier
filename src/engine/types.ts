@@ -531,6 +531,12 @@ export type Effect =
   | { kind: 'round'; delay: number; power: number }
   /** 5.33 담금질 (포르낙스): duration 초 동안 반지름 안 내 병력의 받는 피해 -reduce. 끝날 때 안의 적에게 damage */
   | { kind: 'quench'; radius: number; duration: number; reduce: number; damage: number }
+  /** 5.113 맴돌기 (무영): 영웅 둘레 radius 의 적에게 duration 초 동안 초당 dps */
+  | { kind: 'whirl'; duration: number; radius: number; dps: number }
+  /** 5.113 탈 던지기 (무영): 지금 쓴 탈에 따라 damage · stun · 아군 heal(최대 체력 비율). face 'all' 이면 셋 다 (부관) */
+  | { kind: 'maskToss'; radius: number; damage: number; stun: number; heal: number; face?: 'all' }
+  /** 5.113 추임새 (무영): 탈 바꾸기가 바로 차고 신명 +spirit */
+  | { kind: 'maskReady'; spirit: number }
   /** 5.112 올가미 (카야): 안의 적을 pull 만큼 가운데로 당겨 stun 초 묶는다 */
   | { kind: 'lasso'; radius: number; damage: number; pull: number; stun: number }
   /** 5.112 연막 구르기 (카야): 가까운 적 반대로 distance 구르고, 있던 자리 연막 안의 적은 사거리 -range. 정조준 충전 +charge */
@@ -757,6 +763,8 @@ export type UltRun =
   | { kind: 'requiem'; who: 'player' | 'allyAI'; start: number; until: number; beat: number; damage: number; bossMul: number; noteRadius: number; noteShield: number; shieldCap: number;
       /** 그림 전용: 음표가 된 자리와 때 · 마지막으로 울린 때 */
       notes: Array<{ x: number; y: number; at: number }>; lastAt: number }
+  /** 5.113 탈놀이 한마당 (무영): 무대(reach) 안에 세 탈의 기운을 모두 주고 every 초마다 탈이 차례로 터진다 */
+  | { kind: 'maskStage'; who: 'player' | 'allyAI'; uid: number; x: number; y: number; start: number; last: number; until: number; next: number; n: number; every: number; reach: number; power: number }
   /** 5.112 정오의 여섯 발 (카야): fire 때부터 gap 초마다 한 발씩 picks 를 쏜다 */
   | { kind: 'highNoon'; who: 'player' | 'allyAI'; uid: number; x: number; y: number; start: number; fire: number; until: number; next: number; n: number; shots: number; gap: number; reach: number; damage: number; missing: number; bossMul: number; slow: number; picks: number[] }
   /** 5.110 하늘 가득한 답장 (누비): 초당 dps 와 온 아군 회복 heal(최대 체력 비율), 끝나면 burst */
@@ -876,6 +884,8 @@ export type UltSpecial =
   /** 5.32 레퀴엠 (토니카): duration 초 동안 모든 박이 강박. 박마다 지도 위 적 모두에게 damage (보스 bossMul 배).
    *  그동안 쓰러진 적은 음표가 되어 곁(noteRadius)의 내 병력에 보호막 noteShield (병력마다 shieldCap 까지) */
   | { kind: 'requiem'; duration: number; damage: number; bossMul: number; noteRadius: number; noteShield: number; shieldCap: number }
+  /** 5.113 탈놀이 한마당 (무영): duration 초 동안 reach 안에 세 기운을 모두, every 초마다 붉은 탈·검은 탈·흰 탈이 차례로 power 배로 터진다 */
+  | { kind: 'maskStage'; duration: number; reach: number; every: number; power: number }
   /** 5.112 정오의 여섯 발 (카야): rise 초 뒤 reach 안의 가장 튼튼한 적부터 gap 초마다 한 발씩 shots 발 (damage + 잃은 체력 × missing) */
   | { kind: 'highNoon'; shots: number; rise: number; gap: number; reach: number; damage: number; missing: number; bossMul: number; slow: number }
   /** 5.110 하늘 가득한 답장 (누비): 안의 적 초당 dps, 전장의 아군 초당 최대 체력의 heal 회복, 끝나면 burst + 꽃가루 가득 */
@@ -1123,6 +1133,8 @@ export type CommanderMechanic = { name: string; description: string } & (
   /** 5.14 울림 말뚝 (테레스): 충전(recharge)이 차면 아군 곁(maxDistance)에 말뚝(stakeId, 부술 수 있는 시설)을 박는다 (maxStakes 개, 넘치면 가장 오래된 말뚝이 무너진다).
    *  말뚝 둘레(radius)의 적은 받는 피해 + vuln, 숨지 못한다(땅속 보스도 솟는다). 영웅의 stakeReach 사거리 보너스도 이 둘레의 적에게만 */
   /** 5.84 격벽 내리기 (마르타): 누른 곳에 폭 width 의 벽을 hold 초 세운다. 끝나거나 다시 누르면 push 만큼 밀고 나가 dmgMin~dmgMax 피해 · stun 초 멈춤 */
+  /** 5.113 탈 바꾸기 (무영): recharge 초마다 다음 탈로 (붉은→검은→흰). radius 안 아군에게 attack · guard · mend(초당), 바꾸는 순간 burstRadius 에 burst*. 신명은 maxSpirit 까지 haste 씩, spiritSec 초 안 바꾸면 식는다 */
+  | { type: 'maskDance'; recharge: number; radius: number; attack: number; guard: number; mend: number; burstRadius: number; burstDamage: number; burstStun: number; burstHeal: number; haste: number; maxSpirit: number; spiritSec: number; name: string; description: string }
   /** 5.112 정조준 (카야): 영웅 곁(maxDistance)의 적 하나를 aim 초 겨눠 damage + 잃은 체력 × missing (장갑 무시, 보스 bossMul). 쓰러뜨리면 window 초 안에 이어서 shots 발까지 */
   | { type: 'deadeye'; recharge: number; maxDistance: number; pickRadius: number; aim: number; window: number; shots: number; damage: number; missing: number; bossMul: number; name: string; description: string }
   /** 5.110 홀씨 떼 (누비): 늘 떠 있는 떼 하나. 적 위에서 초당 dps 를 주며 capacity 까지 모으고, 아군 곁에서 초당 heal 을 푼다. 가득 찬 채로 불려 오면 최대 체력의 burstHeal 회복과 burstSec 초 공격력 +burstAttack */
@@ -1731,6 +1743,10 @@ export interface MechanicState {
   /** 5.31 판결 기입: 이 쪽이 내린 판결 수 · 판결 뒤 쓰러진 적 수 (도전 과제·결과 집계) */
   verdictsLanded?: number;
   verdictKills?: number;
+  /** 5.113 탈 바꾸기 (무영): 지금 쓴 탈 face · 바로 전 탈 prev · 쓴 때 since · 신명 spirit 과 식는 때 cool · 바꾼 횟수 turns */
+  mask?: { face: 0 | 1 | 2; prev?: 0 | 1 | 2; since: number; spirit: number; cool: number; turns?: number };
+  /** 맴도는 중 */
+  whirl?: { start: number; until: number; next: number; radius: number; dps: number };
   /** 5.112 정조준 (카야): 남은 이어 쏘기 left · 이번에 잇달아 쓰러뜨린 수 streak · 이어 쏠 수 있는 끝 · 겨누는 중 */
   deadeye?: { left: number; streak: number; openUntil: number; aim?: { uid: number; start: number; at: number } };
   /** 쏜 수 · 쓰러뜨린 수 · 가장 길게 이은 수 · 받은 현상금 */
@@ -2698,6 +2714,8 @@ export interface BattleState {
   verdictAuraAt?: number;
   /** 5.32 토니카 박자 그림 (짧게 남는다): 강박 공격·포르티시모·쉼표·음표 자리. 엔진 계산에는 쓰지 않는다 */
   tempoFx?: Array<{ x: number; y: number; at: number; kind: 'wave' | 'sweep' | 'drum' | 'ff' | 'hush' | 'note' | 'round'; r: number; dir?: number; len?: number }>;
+  /** 5.113 무영: 그림이 읽는 짧은 기록 (탈이 터짐·탈 던지기·맴돌기·추임새) */
+  maskFx?: Array<{ kind: 'burst' | 'toss' | 'whirl' | 'cheer'; at: number; x: number; y: number; r: number; face: 0 | 1 | 2; x2?: number; y2?: number; k?: number; uid?: number }>;
   /** 5.112 카야: 구른 자리의 연막 · 그림이 읽는 짧은 기록 (한 발·현상금·올가미·구르기·멀리서 온 한 발) */
   smokes?: Array<{ x: number; y: number; r: number; at: number; until: number; range: number }>;
   bountyFx?: Array<{ kind: 'shot' | 'pay' | 'lasso' | 'roll' | 'far'; at: number; x: number; y: number; x2?: number; y2?: number; r?: number; k?: number; uid?: number }>;

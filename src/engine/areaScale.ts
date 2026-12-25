@@ -40,7 +40,7 @@ export function scaleEffect(e: Effect, k: number): Effect {
     case 'web': return { ...e, radius: e.radius * k };
     case 'crescendo': case 'hush': return { ...e, radius: e.radius * k };
     case 'diceThrow': return { ...e, radius: e.radius * k, spread: e.spread * k };
-    case 'lasso': case 'longShot': case 'podDrop': case 'tailwind': case 'sneeze': case 'icicleFall': case 'whiteNight': case 'hotKettle': case 'staffFall': case 'spring': case 'leadLight': case 'drillOrder': case 'volleyFire': case 'fieldKit': case 'gravPress': case 'gravPull': case 'gravLight': case 'noonFlare': case 'awning': case 'whisper': case 'sweetRest': case 'warmSteam': case 'skyFall': case 'starShower': case 'wager': case 'quench': case 'starHammer': case 'forgeShare': return { ...e, radius: e.radius * k };
+    case 'whirl': case 'maskToss': case 'lasso': case 'longShot': case 'podDrop': case 'tailwind': case 'sneeze': case 'icicleFall': case 'whiteNight': case 'hotKettle': case 'staffFall': case 'spring': case 'leadLight': case 'drillOrder': case 'volleyFire': case 'fieldKit': case 'gravPress': case 'gravPull': case 'gravLight': case 'noonFlare': case 'awning': case 'whisper': case 'sweetRest': case 'warmSteam': case 'skyFall': case 'starShower': case 'wager': case 'quench': case 'starHammer': case 'forgeShare': return { ...e, radius: e.radius * k };
     case 'layerSwap': case 'overlap': case 'refuge': return { ...e, radius: e.radius * k };
     case 'snowDrift': case 'snowBurst': case 'snowLaunch': return { ...e, radius: e.radius * k };
     case 'shedArea': return { ...e, radius: e.radius * k };
