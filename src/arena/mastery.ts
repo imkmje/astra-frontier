@@ -76,7 +76,7 @@ const LIST: Challenge[] = [
   { id: 'rules', name: '규칙이 바뀌어도', note: '번개전, 스킬 폭풍, 결투에서 한 번씩 이깁니다.', goal: 3, have: (l) => new Set(wins(l).map((x) => x.r).filter((r) => r && r !== 'std' && r !== 'gate' && r in RULES)).size },
   { id: 'gate', name: '관문을 넘어', note: '관문 돌파에서 관문 다섯을 모두 깹니다.', goal: 1, have: (l) => gateWins(l).length },
   { id: 'gateHeroes', name: '누가 가도 열린다', note: '관문 돌파를 서로 다른 영웅 다섯으로 모두 깹니다.', goal: 5, have: (l) => kinds(gateWins(l)) },
-  { id: 'gateDays', name: '날마다 새 관문', note: '「오늘의 관문」을 서로 다른 사흘에 끝까지 치릅니다.', goal: 3, have: (l) => new Set(l.filter((x) => x.r === 'gate').map((x) => x.q?.day).filter(Boolean)).size },
+  { id: 'gateDays', name: '날마다 새 관문', note: '「오늘의 관문」에 서로 다른 사흘에 도전합니다.', goal: 3, have: (l) => new Set(l.filter((x) => x.r === 'gate').map((x) => x.q?.day).filter(Boolean)).size },
 ];
 /** 특별 규칙 판도 세는 과제. 나머지는 정규전만 센다: 규칙이 달라 처치나 시간이 쉬워질 수 있다 */
 const ANY = new Set(['rules', 'step5', 'step10', 'gate', 'gateHeroes', 'gateDays']);

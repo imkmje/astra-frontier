@@ -3,6 +3,18 @@ import type { ChangelogEntry } from '../data/changelog';
 
 export const ARENA_CHANGELOG: Array<Omit<ChangelogEntry, 'kind'>> = [
   {
+    version: '1.4.6', date: '2026-12-25', title: '진 까닭',
+    changes: [
+      { category: '신규', text: '관문에서 지면 까닭과 모자란 만큼을 알려 줍니다. 끝난 화면과 다시 도전하는 방에서 볼 수 있습니다.' },
+      { category: '신규', text: '아레나 설정에서 화질을 높음, 보통, 절전 가운데 고를 수 있습니다. 본편과 함께 쓰는 값이고, 다음 판부터 바뀝니다.' },
+      { category: '변경', text: '관문 위쪽 띠에 대턱 거수와 쓰러진 적장이 언제 나오는지 적습니다.' },
+      { category: '수정', text: '마지막 결전에서 쓰러진 적이 점수판에 「Infinity초 뒤 나옴」으로 적히던 것을 고쳤습니다.' },
+      { category: '수정', text: '적이 대턱 거수를 쓰러뜨렸을 때 우리 편이 힘을 얻은 것처럼 적히던 글과, 결투가 처치 수로 끝났는데 본진이 무너졌다고 하던 글을 고쳤습니다.' },
+      { category: '변경', text: '번개전과 스킬 폭풍도 판을 불러오는 동안 규칙을 알려 줍니다.' },
+      { category: '변경', text: '전적에서 갈래를 바꾸면 늘 맨 위부터 보이고, 지난 도전은 50번씩 나누어 보입니다.' },
+    ],
+  },
+  {
     version: '1.4.5', date: '2026-12-25', title: '난전 읽기',
     changes: [
       { category: '변경', text: '영웅 여럿이 붙어도 이름표가 서로 부드럽게 비켜 섭니다. 내 영웅과 내가 노리는 적의 이름표가 먼저 제자리를 차지합니다.' },
