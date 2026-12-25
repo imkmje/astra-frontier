@@ -453,6 +453,8 @@ function Tip({ a, h, slot, touch }: { a: ArenaState; h: HeroSt; slot: number; to
 }
 
 /** 오른손: 공격 단추와 스킬 넷 */
+/** 꾹 누르면 설명이 뜨기까지(ms). 쓸 수 있는 스킬은 겨누며 잠깐 망설이는 사이에 설명으로 바뀌어 안 나가는 일이 없게 더 기다린다 */
+const TIP_WAIT = 400, TIP_READY = 650;
 function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
   const a = view.a, h = a.heroes[0], u = bodyOf(a, h);
   const [aiming, setAiming] = useState<{ slot: number; id: number; x: number; y: number } | null>(null);
@@ -469,7 +471,7 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
     e.currentTarget.setPointerCapture(e.pointerId);
     const p = { slot, id: e.pointerId, x: e.clientX, y: e.clientY, ready, told: false, timer: 0, t: e.timeStamp };
     // 움직이지 않고 꾹 누르면 설명을 띄운다. 이때 떼면 스킬은 나가지 않는다
-    p.timer = window.setTimeout(() => { p.told = true; setTip(slot); setAiming(null); view.aim = ready ? { slot, x: 0, y: 0, cancel: true } : null; }, 400);
+    p.timer = window.setTimeout(() => { p.told = true; setTip(slot); setAiming(null); view.aim = ready ? { slot, x: 0, y: 0, cancel: true } : null; }, ready ? TIP_READY : TIP_WAIT);
     hold.current = p;
     if (ready) { view.aim = { slot, x: 0, y: 0, cancel: false }; setAiming(p); }
   };
@@ -490,7 +492,7 @@ function Pad({ view, pc }: { view: ArenaView; pc: boolean }) {
     if (!p || e.pointerId !== p.id) return;
     clearTimeout(p.timer); hold.current = null;
     // 화면이 버벅여 설명이 늦게 뜬 경우: 실제로 짧게 눌렀으면 스킬을 쓴다
-    if (p.told && e.timeStamp - p.t < 380) { p.told = false; if (view.aim) view.aim.cancel = false; }
+    if (p.told && e.timeStamp - p.t < (p.ready ? TIP_READY : TIP_WAIT) - 20) { p.told = false; if (view.aim) view.aim.cancel = false; }
     if (keep && p.ready && !p.told) view.release(); else { view.aim = null; if (keep && !p.ready && !p.told && open(p.slot) && h.cds[p.slot] <= SOON) view.tell(p.slot); } // 묶여 있을 때 눌렀으면 까닭을 띄운다
     setAiming(null); setTip(null); setBad(false);
   };
