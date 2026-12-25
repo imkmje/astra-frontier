@@ -787,6 +787,7 @@ export class SkillVfx {
   }
 
   private make(e: ActiveEffectState, ground: Ground): Show | null {
+    if (e.sourceSkillId === 'ky_posse' && e.effect.kind === 'mark') return null; // 5.112 카야: 수배 전단은 ultfx/kayaUlt 가 그린다
     // 5.27 묶음 E: 이 궁극기들은 ultfx 의 전용 연출이 바닥(범위 테두리 포함)까지 그린다
     if (e.ult && e.sourceSkillId && ULT_OWN_FLOOR_E.has(e.sourceSkillId)) return null;
     // 5.27 묶음 D: 이 궁극기들은 ultfx 전용 연출(heliaUlt·boreaUlt·veloUlt)이 장판·폭발과 바닥 테두리까지 그린다

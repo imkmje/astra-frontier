@@ -336,13 +336,13 @@ export const BEAST_UNITS = new Set(['ksh_jaw', 'ksh_thrower', 'ksh_trapper', 'ks
 /** 휘두르는 자세가 있는 모델 */
 export const SWING_UNITS = new Set(['vlo_squire', 'vlo_archer', 'vlo_rider', 'en_hollowGuard', 'en_hollowArcher', 'en_hollowRider']);
 /** 보병이지만 한 명만 크게 그리는 모델 (영웅) */
-export const SOLO_UNITS = new Set(['cv_ember', 'fp_orden', 'en_coldMote', 'fp_echo', 'vlo_knight', 'en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'mta_hero', 'ion_shade', 'cha_hero', 'cha_thrall', 'cha_bonecaster', 'cha_wraith', 'exm_hero', 'v07_heavyDropper',
+export const SOLO_UNITS = new Set(['cv_ember', 'ky_hero', 'fp_orden', 'en_coldMote', 'fp_echo', 'vlo_knight', 'en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'mta_hero', 'ion_shade', 'cha_hero', 'cha_thrall', 'cha_bonecaster', 'cha_wraith', 'exm_hero', 'v07_heavyDropper',
   // 그리다 설산 거인: 세 명 한 조가 아니라 한 명을 크게 (보병 키의 약 1.7배)
   'gd_giant']);
 /** 4.66 공격할 때 세 단계 자세를 보이는 영웅. 모델은 ph >= ATTACK_POSE 이면 (ph - ATTACK_POSE) 0·⅓·⅔ 단계 자세를 짓는다 */
-export const ATTACK_UNITS = new Set([...Object.keys(CLOSE_UNITS), 'cv_ember', 'fp_orden', 'en_coldMote', 'en_coldHusk', 'en_sunHand', 'fp_echo', 'en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'exm_warden', 'exm_cannon', 'brn_colossus', 'ru_ancient']);
+export const ATTACK_UNITS = new Set([...Object.keys(CLOSE_UNITS), 'cv_ember', 'ky_hero', 'fp_orden', 'en_coldMote', 'en_coldHusk', 'en_sunHand', 'fp_echo', 'en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'exm_warden', 'exm_cannon', 'brn_colossus', 'ru_ancient']);
 /** 4.67 서 있을 때 숨쉬기 동작이 있는 영웅 (한 바퀴 IDLE_SEC 초) */
-export const IDLE_UNITS = new Set([...BEAST_UNITS, 'cv_ember', 'fp_orden', 'en_coldMote', 'en_coldHusk', 'en_sunHand', 'fp_echo', 'en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'brn_colossus', 'ru_ancient']);
+export const IDLE_UNITS = new Set([...BEAST_UNITS, 'cv_ember', 'ky_hero', 'fp_orden', 'en_coldMote', 'en_coldHusk', 'en_sunHand', 'fp_echo', 'en_lastKnight', 'ion_hero', 'hlv_hero', 'tr_hero', 'zrk_hero', 'cha_hero', 'lnx_suit', 'vlo_knight', 'urs_tentacle', 'hg_tentacle', 'cd_tentacle', 'exm_hero', 'brn_colossus', 'ru_ancient']);
 export const IDLE_SEC = 2.4;
 export { ATTACK_POSE, ATTACK_STEPS, IDLE_POSE, IDLE_STEPS } from './frontierModels';
 /** 걸음 한 주기에 나아가는 거리 (모델 단위) */
@@ -384,6 +384,7 @@ export const KNIGHT_STRIDE: Record<string, number> = {
   rl_orrery: 4.5, md_needle: 5, nd_spire: 5,   // 떠다니는 큰 병력: 눈으로 맞춘 값 (고리·돌조각이 1~2초에 한 바퀴)
   hg_recruit: 1.1, hg_drill: 1.048, hg_carrier: 0.67,   // 5.107 하겐 (보폭 ÷ 딛는 비율)
   rk_bouncer: 0.839, rk_dealer: 1.0, rk_slot: 0.77,   // 5.101 리코 (보폭 ÷ 딛는 비율)
+  ky_hero: 1.3, ky_roper: 1.033, ky_cover: 1.033, ky_wheel: 0.92, ky_wagon: 0.69,   // 5.112 카야 (보폭 ÷ 딛는 비율 · 바퀴는 둘레 몫)
   mta_hero: 1.16, mta_deckhand: 1.2, mta_welder: 1.03, mta_rivet: 1.06, mta_loader: 1.3,   // 5.84 마르타 (보폭 ÷ 딛는 비율)
   tr_hero: 1.35, tr_slinger: 1.2, tr_shield: 1.06, tr_beast: 1.32,
   kt_crab: 1.0, kt_thrower: 1.133, kt_giant: 1.212, kt_giant_l1: 1.212, kt_giant_l2: 1.212,   // 케흐트 사람 형태로 다시 지음 (딛는 걸음: 보폭 ÷ 딛는 비율)

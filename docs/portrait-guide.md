@@ -92,12 +92,12 @@
 - **문구:** `ghostly spectral being, half-transparent silhouette dissolving into mist, faint glowing eyes, muted violet and teal haze, blurred ruined hall in fog`
 
 ### 고철 (유랑단)
-- **기존:** 그리트·마그나·브란·리코 (+ 이그나 작업 중)
+- **기존:** 그리트·마그나·브란·리코·이그나·로코·카야
 - **누구:** 사람. **나이 든 얼굴**(30~50대), 땀·검댕·흉터. 거칠고 단단한 표정.
 - **옷:** 녹슨 판금을 덧댄 갑옷, 가죽·천 띠, 관·호스·공구. 주황·녹·노란 경고 줄무늬.
 - **고글:** 기존 셋은 모두 썼지만 표식은 아니다. 어울리면 쓰고, 아니면 빼도 된다.
 - **배경:** 정비창·고철 더미·용광로, **주황 불빛**과 불티.
-- **이미 쓴 머리:** 그리트=한쪽 눈 렌즈 고글·짧은 회색 머리 / 마그나=이마 위 고글·묶은 머리·노란 스카프 / 브란=이마 위 큰 고글·짙은 수염 / 리코(5.101)=챙 넓은 가죽 모자에 쇠 패를 꽂음·희끗한 가는 콧수염·목에 뼈 주사위 줄(Canva MAHeoRcaqx4)
+- **이미 쓴 머리:** 그리트=한쪽 눈 렌즈 고글·짧은 회색 머리 / 마그나=이마 위 고글·묶은 머리·노란 스카프 / 브란=이마 위 큰 고글·짙은 수염 / 리코(5.101)=챙 넓은 가죽 모자에 쇠 패를 꽂음·희끗한 가는 콧수염·목에 뼈 주사위 줄(Canva MAHeoRcaqx4) / 카야(5.112)=맨머리에 굵게 땋은 희끗한 긴 머리·한쪽 눈 황동 조준경·붉은 줄무늬 망토, 한낮의 붉은 협곡(Canva MAHeuL9iaJU)
 - **하지 말 것:** 깨끗한 새 장비, 미래식 매끈함.
 - **참고 그림:** `magna`
 - **문구:** `human scavenger, soot and sweat, goggles, patched rusty plate armor with leather straps and hoses, orange hazard paint, blurred scrapyard workshop with forge glow and sparks`

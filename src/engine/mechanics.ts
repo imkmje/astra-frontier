@@ -110,6 +110,7 @@ import { markVerdict, updateVerdictMech, updateVerdicts, verdictTarget } from '.
 import { layHand, pruneCardFx, updateHand } from './cards';
 import { pruneVentFx, updateVents, useVent, ventValid } from './vents';
 import { auroraValid, hangAurora, updateAuroraCharge, updateSky } from './aurora';
+import { deadeyeReach, deadeyeValid, trimBountyFx, updateDeadeye, updateSmokes, useDeadeye } from './bounty';
 import { flockValid, sendFlock, updateFlock, updateSpores } from './flock';
 import { startPilgrimage, updatePilgrimage, updateWays, wayValid } from './pilgrim';
 import { medalValid, updateMedals, updateRanks, useMedal } from './medal';
@@ -219,7 +220,7 @@ export function mechanicAimRadius(s: BattleState, who: MechanicOwner = 'player')
   if (m?.type === 'tentacle') return m.grabRadius;
   if (m?.type === 'droneSwarm') return 110;
   if (m?.type === 'railway') return 40;
-  if (m?.type === 'verdict') return m.pickRadius;
+  if (m?.type === 'verdict' || m?.type === 'deadeye') return m.pickRadius;
   if (m?.type === 'forge') return FORGE_PICK;
   if (m?.type === 'avalanche') return m.startRadius;
   if (m?.type === 'shed') return m.radius;
@@ -278,6 +279,7 @@ export function mechanicTargetValid(s: BattleState, ctx: BattleCtx, pos: Vec2, w
   if (m?.type === 'garden') return gardenValid(s, ctx, pos, who);
   if (m?.type === 'vents') return ventValid(s, ctx, pos, who);
   if (m?.type === 'lullaby') return songValid(s, ctx, pos, who);
+  if (m?.type === 'deadeye') return deadeyeValid(s, pos, who);
   if (m?.type === 'sporeFlock') return flockValid(s, ctx, pos, who);
   if (m?.type === 'aurora') return auroraValid(s, ctx, pos, who);
   if (m?.type === 'pilgrimage') return wayValid(s, ctx, pos, who);
@@ -305,6 +307,7 @@ export function mechanicPlaceZones(s: BattleState, ctx: BattleCtx, who: Mechanic
   if (m.type === 'titanCannon') return livingTitans(s, m.unitId, who).map((t) => ({ pos: t.pos, r: m.range }));
   if (m.type === 'railway' && mstate(s, who).railFrom) return null; // 5.24 시작점을 고른 뒤엔 끝점은 어디든
   if (m.type === 'phaseDash') { const h = suitHero(s, m, who); return h ? [{ pos: h.pos, r: m.maxDistance }] : []; }
+  if (m.type === 'deadeye') { const h = heroUnit(s, who); return h ? [{ pos: h.pos, r: deadeyeReach(s, m, who) }] : []; }
   if (m.type === 'bulkhead') { const h = heroUnit(s, who); return h ? [{ pos: h.pos, r: m.maxDistance }] : []; }
   if (m.type === 'descent') { const h = suitHero(s, m, who); return h ? [{ pos: h.pos, r: m.maxDistance }] : []; }
   if (m.type === 'soulHarvest') { const h = suitHero(s, m, who); return h ? [{ pos: h.pos, r: m.castRange }] : []; }
@@ -362,6 +365,11 @@ export function useMechanicAt(s: BattleState, ctx: BattleCtx, pos: Vec2, who: Me
   // 5.84 격벽 내리기 (마르타): 벽을 세운다. 서 있으면 밀고 나간다
   if (m.type === 'bulkhead') { const r = useBulkhead(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   // 5.36 씨앗 심기 (루엔): 누른 곳에 씨앗 (모아 둔 것 하나)
+  if (m.type === 'deadeye') {
+    // 겨누는 동안의 누름은 흘려보내고, 쏘고 나면 조준을 이어 간다
+    if (mstate(s, who).deadeye?.aim) return { ok: true, pending: true };
+    const r = useDeadeye(s, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true, pending: true };
+  }
   if (m.type === 'sporeFlock') { const r = sendFlock(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'aurora') { const r = hangAurora(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
   if (m.type === 'pilgrimage') { const r = startPilgrimage(s, ctx, pos, who); if (!r.ok) return { ok: false, reason: r.reason }; cue(); return { ok: true }; }
@@ -1147,6 +1155,7 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
     // 5.31 판결 기입 (카논): 다 찬 충전은 판결 하나로 (최대 maxCharges 개까지 모아 둔다)
     if (m.type === 'verdict') { if ((st.verdictCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateVerdictMech(s, m, who); }
     // 5.32 박자 (토니카): 악장 바꾸기 충전 · 포르티시모 막대 · 지나간 박마다 강박과 악장
+    if (m.type === 'deadeye') updateDeadeye(s, ctx, m, dt, who);
     if (m.type === 'sporeFlock') updateFlock(s, ctx, m, dt, who);
     if (m.type === 'aurora') { if ((st.auroraCharges ?? 0) < m.maxCharges) recharge(m.recharge); updateAuroraCharge(s, m, dt, who); }
     if (m.type === 'pilgrimage') { if ((st.wayCharges ?? 0) < m.maxCharges) recharge(m.recharge); updatePilgrimage(s, ctx, m, dt, who); }
@@ -1223,6 +1232,8 @@ function updateMechanicsTick(s: BattleState, ctx: BattleCtx, dt: number): void {
   updateWays(s, dt);
   updateSky(s, ctx, dt);
   updateSpores(s, ctx, dt);
+  updateSmokes(s);
+  trimBountyFx(s);
   if (s.roundQueue || s.tempoFx) updateRound(s); // 5.32 돌림노래 (장치가 없어도: 부관·다른 사령관 스킬도 다시 울린다)
   freeOrphans(s);
 }

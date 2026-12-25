@@ -1,0 +1,283 @@
+import type { CommanderDef, UnitFilter } from '../../engine/types';
+
+/**
+ * 카야 — 유랑단(고철)의 영웅형 사령관 (5.112). 칭호 「현상금 사냥꾼」.
+ * 정체성: 한 발에 한 놈. 멀리서 크게 겨누고, 쓰러뜨리면 바로 다음을 겨눈다.
+ *  - 평타는 느리고 센 장총. 직접 쓰러뜨린 적마다 자재가 들어온다 (현상금).
+ *  - 고유 장치 '정조준': 적 하나를 골라 한 발. 그 한 발로 쓰러뜨리면 여섯 발까지 이어 쏜다. 한 발에 쓰러질 큰 적에게는 표시가 뜬다.
+ *  - 궁극기 '정오의 여섯 발': 해가 머리 위에 서고, 가장 튼튼한 적 여섯에게 한 발씩.
+ * 규칙은 engine/bounty.ts. 병력은 카야와 함께 다니는 사냥패.
+ */
+const HERO = 'ky_hero';
+const IDS = ['ky_roper', 'ky_cover', 'ky_wheel', 'ky_wagon'];
+const MINE: UnitFilter = { unitIds: IDS };
+const ME: UnitFilter = { unitIds: [HERO] };
+const GOLD = '#ffc45c';
+const RUST = '#d8763c';
+
+const commander: CommanderDef = {
+  id: 'kaya',
+  name: '카야',
+  title: '현상금 사냥꾼',
+  origin: '고철',
+  description: '“움직이지 마. 빗나가면 둘 다 귀찮아져.” 유랑단의 수배 전단을 들고 다니는 마흔두 살의 명사수. 장전할 때는 늘 여섯을 세고, 쓴 총알값은 꼭 받아 냅니다. 멀리서 한 놈을 골라 쓰러뜨리고, 쓰러지기도 전에 다음 놈을 고릅니다.',
+  themeColor: RUST,
+  order: 61,
+  startingSquad: [{ unitId: 'ky_roper', count: 2 }, { unitId: 'ky_cover', count: 2 }],
+  hero: {
+    callName: '카야',
+    unit: {
+      id: HERO,
+      name: '현상금 사냥꾼 카야',
+      description: '제 키보다 긴 장총을 쏘는 명사수. 쏘는 간격은 길지만 한 발이 무겁고 멀리 닿습니다. 몸은 약하니 앞줄 뒤에 세우세요. 쓰러져도 잠시 뒤 기지에서 다시 나옵니다.',
+      side: 'player',
+      tags: ['infantry', 'light'],
+      cost: { alloy: 0, ether: 0 },
+      buildTime: 0,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 1180, armor: 2, moveSpeed: 72, attackDamage: 92, attackCooldown: 1.7, attackRange: 290, sightRange: 400 },
+      projectile: { style: 'tracer', speed: 2000, color: GOLD, trailLength: 22, armorPierce: 4 },
+      visual: { hull: 'triangle', size: 9, locomotion: 'foot' },
+      role: 'back',
+    },
+    respawnSec: 38,
+    castRange: 480,
+    rankKills: [5, 11, 20, 33, 50],
+    perRank: [{ stat: 'attackDamage', op: 'mul', value: 0.07 }, { stat: 'maxHp', op: 'mul', value: 0.05 }],
+    evolve: [
+      { atTier: 2, name: '길들인 총열', description: '사거리가 12% 늘고 공격 간격이 10% 짧아집니다.',
+        modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.12 }, { stat: 'attackCooldown', op: 'mul', value: -0.1 }] },
+      { atTier: 3, name: '이름난 사냥꾼', description: '공격력 +15%, 이동 속도 +12%.',
+        modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.15 }, { stat: 'moveSpeed', op: 'mul', value: 0.12 }] },
+    ],
+    lines: {
+      boss: {
+        default: '큰 건이네. 저건 내가 맡는다.',
+        en_bossTrain: '열차에 걸린 돈은 화물칸째로 받아야지.',
+        en_juggernaut: '저 덩치에 빗나가면 총 접어야지.',
+        en_hiveMother: '새끼까지 세면 몇 놈이야. 총알 더 가져와.',
+        en_archon: '빛난다고 값이 더 나가진 않아.',
+        en_abyss: '입 벌리고 있어라. 겨누기 편하게.',
+        en_cradle: '이런 걸 수배할 사람은 없지. 이번엔 그냥 쏜다.',
+        en_agwi: '전단이 천 년 묵었어. 그래도 받을 건 받는다.',
+      },
+      tier: ['손이 풀렸다.', '이제 눈 감고도 맞히겠는데.', '내 이름이 전단보다 먼저 도착했네.'],
+    },
+  },
+  ultimate: {
+    name: '정오의 여섯 발',
+    description: '해가 머리 위에 멈추고, 카야 둘레(620) 적의 움직임이 60% 느려집니다. 1.3초 뒤 카야가 그 안의 가장 튼튼한 적부터 여섯에게 한 발씩 쏩니다. 한 발은 피해 420에 잃은 체력의 40%를 더하고 장갑을 무시합니다(보스는 60%). 겨눈 적이 먼저 쓰러지면 다음 적을 쏘고, 적이 여섯보다 적으면 남은 적을 거듭 쏩니다. 그동안 카야는 다치지 않으며, 쓰러뜨린 적의 현상금은 두 배입니다. 카야가 살아 있어야 쓸 수 있습니다.',
+    targeting: { type: 'global' },
+    atHero: true,
+    effects: [],
+    special: { kind: 'highNoon', shots: 6, rise: 1.3, gap: 0.3, reach: 620, damage: 420, missing: 0.4, bossMul: 0.6, slow: 0.6 },
+    fx: { shake: 0.2, flash: false, particles: 'sparks', color: GOLD },
+  },
+  mechanic: {
+    type: 'deadeye',
+    name: '정조준',
+    description: '충전(18초)이 차면 카야 곁(620 안)의 적 하나를 누릅니다. 1초 동안 겨눈 뒤 피해 260에 잃은 체력의 35%를 더한 한 발을 쏩니다. 장갑을 무시하고, 카야의 공격력이 오르면 함께 세집니다. 그 한 발로 쓰러뜨리면 5초 안에 충전 없이 다음 적을 겨눌 수 있고, 여섯 발까지 이어집니다. 못 쓰러뜨리면 처음부터 다시 충전합니다. 겨누는 사이 다른 아군이 먼저 쓰러뜨리면 총알은 남습니다. 쏠 수 있을 때는 한 발에 쓰러질 큰 적 위에 금빛 과녁이 뜹니다. 보스에게는 피해가 60%입니다.',
+    recharge: 18,
+    maxDistance: 620,
+    pickRadius: 90,
+    aim: 1,
+    window: 5,
+    shots: 6,
+    damage: 260,
+    missing: 0.35,
+    bossMul: 0.6,
+  },
+  passive: {
+    id: 'ky_bounty',
+    name: '현상금',
+    description: '카야가 직접 쓰러뜨린 적마다 자재를 받습니다: 보통 4, 정예 20, 보스 120. 카야 공격력 +5%.',
+    modifiers: [{ stat: 'attackDamage', op: 'mul', value: 0.05, filter: ME }],
+  },
+  doctrines: [
+    { id: 'ky_docTwin', name: '짧은 총열 교리', unlockLevel: 6,
+      description: '현상금 대신: 장총의 총열을 짧은 것으로 갈아 끼웁니다. 카야의 사거리가 45% 짧아지는 대신 공격 간격 -45%, 이동 속도 +20%, 최대 체력 +25%. 정조준은 420 안에서만 할 수 있습니다. 앞에서 빠르게 싸우고 싶을 때 고르세요.',
+      modifiers: [{ stat: 'attackRange', op: 'mul', value: -0.45, filter: ME }, { stat: 'attackCooldown', op: 'mul', value: -0.45, filter: ME }, { stat: 'moveSpeed', op: 'mul', value: 0.2, filter: ME }, { stat: 'maxHp', op: 'mul', value: 0.25, filter: ME }] },
+    { id: 'ky_docLine', name: '꿰뚫는 탄 교리', unlockLevel: 10,
+      description: '현상금 대신: 정조준이 겨눈 적을 지나 620 끝까지 꿰뚫고 나가, 길(폭 60) 위의 적을 모두 맞힙니다. 그 대신 피해가 75%가 되고 이어 쏘기는 세 발까지입니다. 하나라도 쓰러뜨리면 이어집니다. 줄지어 오는 적이 많을 때 고르세요.',
+      modifiers: [] },
+    { id: 'ky_docBig', name: '큰 건만 교리', unlockLevel: 15,
+      description: '현상금 대신: 정조준이 한 발로 끝나지만 피해가 60% 늘고 보스에게도 줄지 않습니다. 맞고 버틴 적은 8초 동안 누구에게 맞든 피해를 20% 더 받습니다. 충전은 30% 빨라집니다. 보스와 정예를 노릴 때 고르세요.',
+      modifiers: [] },
+  ],
+  units: [
+    {
+      id: 'ky_roper',
+      name: '올가미꾼',
+      description: '밧줄로 적의 발을 묶는 사냥꾼. 맞은 적은 잠깐 느려집니다. 카야가 겨눌 시간을 벌어 줍니다.',
+      side: 'player',
+      tags: ['infantry', 'light'],
+      cost: { alloy: 60, ether: 0 },
+      buildTime: 4.5,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 300, armor: 2, moveSpeed: 68, attackDamage: 14, attackCooldown: 1, attackRange: 72, sightRange: 260 },
+      projectile: { style: 'tracer', speed: 0, color: '#d9b884', slow: { factor: 0.65, duration: 1.4 }, cleave: { radius: 74, arc: 24 } },
+      visual: { hull: 'circle', size: 8, locomotion: 'legs' },
+      role: 'front',
+    },
+    {
+      id: 'ky_cover',
+      name: '엄호 사수',
+      description: '카야에게 총을 배운 사수. 멀리서 한 발씩 또박또박 쏩니다.',
+      side: 'player',
+      tags: ['infantry', 'light'],
+      cost: { alloy: 75, ether: 5 },
+      buildTime: 5.5,
+      unlockLevel: 1,
+      deployMode: 'factory',
+      stats: { maxHp: 180, armor: 1, moveSpeed: 62, attackDamage: 34, attackCooldown: 1.35, attackRange: 235, sightRange: 300 },
+      projectile: { style: 'tracer', speed: 1300, color: GOLD, trailLength: 14, armorPierce: 2 },
+      visual: { hull: 'triangle', size: 8, locomotion: 'legs' },
+      role: 'back',
+    },
+    {
+      id: 'ky_wheel',
+      name: '외바퀴 추격수',
+      description: '커다란 바퀴 하나 안에 올라타 달리는 추격꾼. 아주 빠르고, 짧은 산탄으로 다친 적을 쫓습니다.',
+      side: 'player',
+      tags: ['vehicle', 'light'],
+      cost: { alloy: 125, ether: 20 },
+      buildTime: 7,
+      unlockLevel: 2,
+      deployMode: 'factory',
+      stats: { maxHp: 420, armor: 3, moveSpeed: 112, attackDamage: 30, attackCooldown: 0.85, attackRange: 125, sightRange: 320 },
+      projectile: { style: 'tracer', speed: 1100, color: '#ffd9a0', trailLength: 8, splashRadius: 22 },
+      visual: { hull: 'chevron', size: 11, locomotion: 'wheels' },
+      role: 'front',
+    },
+    {
+      id: 'ky_wagon',
+      name: '압송 수레',
+      description: '붙잡은 죄수를 싣고 다니던 쇠창살 수레. 두꺼운 앞판으로 막아서고 지붕의 회전 기관총이 쉬지 않고 쏩니다.',
+      side: 'player',
+      tags: ['vehicle', 'armored', 'heavy'],
+      cost: { alloy: 215, ether: 40 },
+      buildTime: 11,
+      unlockLevel: 3,
+      deployMode: 'factory',
+      stats: { maxHp: 1200, armor: 6, moveSpeed: 46, attackDamage: 17, attackCooldown: 0.32, attackRange: 185, sightRange: 290, frontGuard: 0.2 },
+      projectile: { style: 'tracer', speed: 1100, color: '#ffb45a', trailLength: 10 },
+      visual: { hull: 'square', size: 16, turret: { length: 12, width: 4 }, locomotion: 'wheels' },
+      role: 'front',
+    },
+  ],
+  skills: [
+    {
+      id: 'ky_lasso',
+      name: '올가미 던지기',
+      description: '지정한 곳(반지름 105)에 큰 올가미를 던집니다. 안의 적은 피해 60을 받고 가운데로 끌려와 1.6초 동안 묶입니다. 보스·시설은 피해만 받습니다.',
+      cooldown: 16,
+      etherCost: 20,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 105 },
+      effects: [{ kind: 'lasso', radius: 105, damage: 60, pull: 70, stun: 1.6 }],
+      fx: { shake: 0.05, particles: 'smoke', color: '#d9b884' },
+      glyph: '◌',
+    },
+    {
+      id: 'ky_roll',
+      name: '연막 구르기',
+      description: '카야가 가장 가까운 적의 반대쪽으로 170만큼 구릅니다. 구르는 동안에는 맞지 않습니다. 있던 자리에는 5초 동안 연막(반지름 130)이 남아 안의 적은 사거리가 40% 짧아집니다. 정조준 충전도 30% 찹니다.',
+      cooldown: 18,
+      etherCost: 15,
+      unlockLevel: 3,
+      targeting: { type: 'global' },
+      fromHero: true,
+      effects: [{ kind: 'smokeRoll', distance: 170, radius: 130, duration: 5, range: 0.4, charge: 0.3 }],
+      fx: { shake: 0, particles: 'smoke', color: '#b9ab98' },
+      glyph: '〰',
+    },
+    {
+      id: 'ky_posse',
+      name: '같이 잡자',
+      description: '카야가 가리킨 곳(반지름 150)에서 가장 튼튼한 적 하나가 8초 동안 피해를 25% 더 받습니다. 그동안 내 병력 모두의 공격 속도가 15% 빨라집니다.',
+      cooldown: 28,
+      etherCost: 30,
+      unlockLevel: 4,
+      targeting: { type: 'point', previewRadius: 150 },
+      effects: [{ kind: 'mark', radius: 150, duration: 8, damageTaken: 0.25, single: true }, { kind: 'buff', duration: 8, modifiers: [{ stat: 'attackCooldown', op: 'mul', value: -0.13 }] }],
+      fx: { shake: 0.05, particles: 'energy', color: GOLD },
+      glyph: '✦',
+    },
+  ],
+  deputy: {
+    passive: {
+      id: 'ky_deputyEye',
+      name: '먼 눈',
+      description: '모든 아군의 사거리 +4%.',
+      modifiers: [{ stat: 'attackRange', op: 'mul', value: 0.04 }],
+    },
+    skill: {
+      id: 'ky_deputyShot',
+      name: '멀리서 한 발',
+      description: '카야가 멀리서 한 발을 쏩니다. 지정한 곳(반지름 150)에서 가장 튼튼한 적 하나가 장갑을 무시하는 피해 340을 받습니다(보스는 절반). 쓰러뜨리면 자재 40을 받습니다.',
+      cooldown: 36,
+      etherCost: 25,
+      unlockLevel: 1,
+      targeting: { type: 'point', previewRadius: 150 },
+      effects: [{ kind: 'longShot', radius: 150, damage: 340, bossMul: 0.5, alloy: 40 }],
+      fx: { shake: 0.1, particles: 'sparks', color: GOLD },
+      glyph: '⌖',
+    },
+  },
+  battleUpgrades: [
+    {
+      id: 'bu_kyBarrel',
+      name: '손질한 장총',
+      description: '카야 공격력이 랭크마다 10%, 최대 체력이 8% 늘어납니다. (카야 전용)',
+      maxRank: 2,
+      costPerRank: [{ alloy: 150, ether: 25 }, { alloy: 250, ether: 40 }],
+      researchTime: 14,
+      modifiersPerRank: [{ stat: 'attackDamage', op: 'mul', value: 0.1, filter: ME }, { stat: 'maxHp', op: 'mul', value: 0.08, filter: ME }],
+      glyph: '⌖',
+    },
+  ],
+  levels: [
+    { level: 1, perks: [
+      { type: 'unlockUnit', unitId: 'ky_roper' }, { type: 'unlockUnit', unitId: 'ky_cover' }, { type: 'unlockSkill', skillId: 'ky_lasso' },
+    ] },
+    { level: 2, perks: [
+      { type: 'unlockUnit', unitId: 'ky_wheel' },
+      { type: 'modifier', modifier: { stat: 'startAlloy', op: 'add', value: 30 }, label: '시작 자재 +30' },
+    ] },
+    { level: 3, perks: [
+      { type: 'unlockUnit', unitId: 'ky_wagon' }, { type: 'unlockSkill', skillId: 'ky_roll' },
+    ] },
+    { level: 4, perks: [
+      { type: 'unlockSkill', skillId: 'ky_posse' },
+      { type: 'skillTweak', skillId: 'ky_lasso', effectScale: 1.2, label: '올가미 던지기 피해 +20%' },
+    ] },
+    { level: 5, perks: [
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.1, filter: ME }, label: '카야 최대 체력 +10%' },
+      { type: 'modifier', modifier: { stat: 'maxHp', op: 'mul', value: 0.08, filter: MINE }, label: '카야 병력 최대 체력 +8%' },
+    ] },
+    { level: 6, perks: [
+      { type: 'modifier', modifier: { stat: 'attackRange', op: 'mul', value: 0.08, filter: { unitIds: ['ky_cover'] } }, label: '엄호 사수 사거리 +8%' },
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.08, filter: ME }, label: '카야 공격력 +8%' },
+    ] },
+    { level: 7, perks: [
+      { type: 'skillTweak', skillId: 'ky_lasso', cooldownMul: 0.8, label: '올가미 던지기 재사용 -20%' },
+      { type: 'modifier', modifier: { stat: 'unitCost', op: 'mul', value: -0.08, filter: MINE }, label: '카야 병력 비용 -8%' },
+    ] },
+    { level: 8, perks: [
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.1, filter: { unitIds: ['ky_wagon', 'ky_wheel'] } }, label: '추격수·압송 수레 공격력 +10%' },
+      { type: 'skillTweak', skillId: 'ky_roll', cooldownMul: 0.8, label: '연막 구르기 재사용 -20%' },
+    ] },
+    { level: 9, perks: [
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.1, filter: { unitIds: ['ky_cover'] } }, label: '엄호 사수 공격력 +10%' },
+      { type: 'skillTweak', skillId: 'ky_posse', cooldownMul: 0.8, label: '같이 잡자 재사용 -20%' },
+    ] },
+    { level: 10, perks: [
+      { type: 'modifier', modifier: { stat: 'attackDamage', op: 'mul', value: 0.12, filter: ME }, label: '[극의] 카야 공격력 +12%' },
+      { type: 'skillTweak', skillId: 'ky_roll', cooldownMul: 0.75, label: '[극의] 연막 구르기 재사용 -25%' },
+    ] },
+  ],
+};
+
+export default commander;

@@ -14,6 +14,7 @@ import { ionCutKill } from './ionDoc';
 import { auroraMul } from './aurora';
 import { kaleidoBounce, mirrorBoost, mirrorBounce, mirrorIntercept, mirrorStruck, shieldReflect, splashBoost } from './mirror';
 import { fieldKill, nameCalled, standFast } from './medal';
+import { bountyOnKill } from './bounty';
 import { behindMul, eleventhCatch, wallBetween, wallBlocks, wallTook } from './bulkhead';
 import { slotSpin, wagerOnKill } from './cards';
 import { dreamBonus, dreamStruck } from './dreams';
@@ -290,7 +291,7 @@ export const BURN_POP_DAMAGE = 40;
 function onUnitKilled(s: BattleState, ctx: BattleCtx, u: UnitState): void {
   const def = unitById.get(u.defId);
   deathFx(s, u.pos, u.radius, unitColor(ctx, u), unitById.get(u.defId));
-  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (u.corrode) corrodeOnDeath(s, u); if (u.wager) wagerOnKill(s, u); if (s.selDoc === 'feast') feastOnKill(s, u); if (s.loadout.mainCommanderId === 'skadi') driveOnKill(s, u); if (s.loadout.mainCommanderId === 'halvar') callOnKill(s, ctx, u); if (s.verdicts || u.verdictAt !== undefined) verdictOnDeath(s, u); if (s.ultRuns?.length) requiemOnKill(s, u); if (s.loadout.doctrineId === 'tn_docForte') clapOnKill(s, u); if (s.forgeOn) forgeOnKill(s, u); ionCutKill(s, u); if (s.loadout.doctrineId === 'exm_docJudge') exmOnKill(s, u); if (s.loadout.doctrineId === 'hg_docField') fieldKill(s, u); } else if (u.rank) nameCalled(s, u);
+  if (u.side === 'enemy') { s.kills++; heroCreditKill(s, u); bountyOnKill(s, u); ultOnKill(s, u); onSideKill(s, ctx, u); if (u.blood) bloodKill(s, u); if (u.corrode) corrodeOnDeath(s, u); if (u.wager) wagerOnKill(s, u); if (s.selDoc === 'feast') feastOnKill(s, u); if (s.loadout.mainCommanderId === 'skadi') driveOnKill(s, u); if (s.loadout.mainCommanderId === 'halvar') callOnKill(s, ctx, u); if (s.verdicts || u.verdictAt !== undefined) verdictOnDeath(s, u); if (s.ultRuns?.length) requiemOnKill(s, u); if (s.loadout.doctrineId === 'tn_docForte') clapOnKill(s, u); if (s.forgeOn) forgeOnKill(s, u); ionCutKill(s, u); if (s.loadout.doctrineId === 'exm_docJudge') exmOnKill(s, u); if (s.loadout.doctrineId === 'hg_docField') fieldKill(s, u); } else if (u.rank) nameCalled(s, u);
   if (u.side !== 'enemy' && def?.tempo) tempoOnLoss(s, u);
   if (u.side === 'enemy' && s.loadout.mainCommanderId === 'kshir') chainKill(s, u); // 크쉬르 「연이은 사냥」 교리
   if (u.defId === 'odr_mouth') mouthFall(s, ctx, u); // 오드라 「굴 요새」 교리: 부서진 입구 둘레 땅이 꺼진다
