@@ -4,6 +4,7 @@
  *  crack 갈라진 틈(안에서 빛이 흐른다), rim 편 색 테두리, flash 맞은 번쩍임, melt 흩어져 사라짐
  */
 import * as THREE from 'three';
+import { inkOf } from './shade';
 
 export type Kind = 'steel' | 'cloth' | 'hide' | 'stone' | 'scale' | 'void' | 'sky' | 'glow';
 export interface Look {
@@ -65,13 +66,25 @@ const SKY = (o: Look): string => { const k = o.sky ?? [1, 1, 1]; return `{ vec3 
 const NO_CRACK: NonNullable<Look['crack']> = { freq: 1, w: 1, color: 0, glow: 0 }, NO_CHIP: NonNullable<Look['chip']> = { color: 0, amt: 0, freq: 1 };
 
 /** 그림자 지도는 두 장면에 한 번만 그린다. 그사이 걸어간 몸은 지도를 그린 때의 제 자리에서 그늘을 읽어야, 망토의 그늘이 장면마다 밀렸다 돌아오며 깜빡이지 않는다.
+ *  몸통만 되돌려서는 휘두르는 팔다리와 펄럭이는 천이 남는다. 그래서 뼈로 움직이는 몸은 그때의 뼈(uBoneWas)로, 따로 흔들리는 물건은 그때의 자리(uBack)로, 옷감은 점마다 적어 둔 그때의 자리(aInk, cloth.ts)로 되돌린다.
+ *  무엇으로 되돌릴지는 uInk 가 고른다 (shade.ts 의 BACK). 0 이면 그런 기록이 없는 것이라 몸이 옮겨 간 만큼(uLag)만 되돌린다.
  *  얇은 천은 안팎이 한 장이라, 해를 등진 쪽으로 적힌 면 방향은 해 쪽으로 돌려 놓고 읽는다 (제 그늘에 얼룩지지 않게) */
 const SHADE_AT = `#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
-{ vec3 toSun=-vec3(directionalShadowMatrix[0][0][2],directionalShadowMatrix[0][1][2],directionalShadowMatrix[0][2][2]); if(dot(transformNormalByInverseViewMatrix(transformedNormal,viewMatrix),toSun)<0.) transformedNormal=-transformedNormal; worldPosition.xyz-=uLag; }
+{ vec3 toSun=-vec3(directionalShadowMatrix[0][0][2],directionalShadowMatrix[0][1][2],directionalShadowMatrix[0][2][2]); if(dot(transformNormalByInverseViewMatrix(transformedNormal,viewMatrix),toSun)<0.) transformedNormal=-transformedNormal; }
+{ vec3 nowAt=worldPosition.xyz; worldPosition.xyz-=uLag;
+#ifdef USE_SKINNING
+if(uInk>2.5){ vec4 bp=bindMatrix*vec4(position,1.); worldPosition.xyz=((boneWas(skinIndex.x)*skinWeight.x+boneWas(skinIndex.y)*skinWeight.y+boneWas(skinIndex.z)*skinWeight.z+boneWas(skinIndex.w)*skinWeight.w)*bp).xyz; }
+#else
+if(uInk>1.5) worldPosition.xyz=(uBack*vec4(nowAt,1.)).xyz; else if(uInk>.5) worldPosition.xyz=aInk;
+#endif
 #include <shadowmap_vertex>
-worldPosition.xyz+=uLag;
+worldPosition.xyz=nowAt; }
 #else
 #include <shadowmap_vertex>
+#endif`;
+
+const BONE_WAS = `#ifdef USE_SKINNING
+uniform highp sampler2D uBoneWas; mat4 boneWas(float i){ int w=textureSize(uBoneWas,0).x,j=int(i)*4; ivec2 p=ivec2(j%w,j/w); return mat4(texelFetch(uBoneWas,p,0),texelFetch(uBoneWas,p+ivec2(1,0),0),texelFetch(uBoneWas,p+ivec2(2,0),0),texelFetch(uBoneWas,p+ivec2(3,0),0)); }
 #endif`;
 
 export function paint(o: Look, live: Live): THREE.MeshStandardMaterial {
@@ -81,8 +94,8 @@ export function paint(o: Look, live: Live): THREE.MeshStandardMaterial {
   if (o.kind === 'glow') { m.emissive.copy(col); m.emissiveIntensity = glow || 2.4; } if (o.opacity !== undefined) { m.transparent = true; m.opacity = o.opacity; m.depthWrite = false; }
   const f = (x: number) => x.toFixed(4), v3 = (c: number) => { const k = new THREE.Color(c); return `vec3(${f(k.r)},${f(k.g)},${f(k.b)})`; };
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, live);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 bindPos; varying vec3 vBind; uniform vec3 uLag;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind=bindPos;').replace('#include <shadowmap_vertex>', SHADE_AT);
+    Object.assign(s.uniforms, live); const ink = inkOf(m); s.uniforms.uInk = ink.how; s.uniforms.uBoneWas = ink.bones; s.uniforms.uBack = ink.back;
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 bindPos; varying vec3 vBind; uniform vec3 uLag; attribute vec3 aInk; uniform float uInk; uniform mat4 uBack;\n' + BONE_WAS).replace('#include <begin_vertex>', '#include <begin_vertex>\nvBind=bindPos;').replace('#include <shadowmap_vertex>', SHADE_AT);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>\nvarying vec3 vBind; uniform float uTime,uFlash,uRimK,uMelt,uHeat,uFrost; uniform vec3 uRim; float gHgt=0.,gVein=0.; ${NOISE}
 vec3 bumped(vec3 n,float h,float k){ vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition); vec3 r1=cross(dy,n),r2=cross(n,dx); float d=dot(dx,r1); vec3 g=sign(d)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(d)*n-k*g); }`)

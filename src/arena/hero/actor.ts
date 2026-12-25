@@ -9,6 +9,7 @@ import { shadeOn, shareAll } from './lean';
 import { newLive, paint, type Look } from './paint';
 import { blend, newStance, sample, type Rig, type Stance } from './rig';
 import { aliveOf, habitOf } from './physique';
+import { shadeLag } from './shade';
 import { dollOf, type Doll, type Suit } from './stage';
 
 type P3 = [number, number, number];
@@ -55,7 +56,7 @@ export class Actor {
   private gear?: (act: Act | null, at: number, dead: number, dt: number) => void;
   /** 규칙이 알려 주는 상태: 쓸 평타(없으면 돌아가며) · 자리를 박았나 · 그늘의 층인가 · 두 몸이 함께 싸우나. 부품(gear)은 doll.mood 에서 0~1 로 부드럽게 바뀌는 값을 읽는다 */
   want: { hit?: number; post: number; shade: number; both: number; mutate: number; panL?: number; panR?: number } = { post: 0, shade: 0, both: 0, mutate: 0 };
-  private inked = new THREE.Vector3();
+  private lag: (k: number) => void;
   isDead = false; seen = -1; wind = new THREE.Vector3();
   constructor(private R: Rig, readonly suit: Suit, private M: Moves) {
     if (suit.moves) M = this.M = suit.moves; if (suit.top) this.unit = suit.top; if (suit.habit) this.habit = habitOf(suit.fig, suit.habit); if (suit.stand) this.alive = aliveOf(suit.fig); if (suit.wide) this.caps = this.caps.map(([a, b, r]) => [a, b, r * suit.wide!(a)]);
@@ -68,8 +69,7 @@ export class Actor {
     for (const b of M.blade ?? []) { const t = new Trail(b.color); this.trails.push(t); this.group.add(t.mesh); }
     if (M.gear) this.gear = M.gear(this.doll, suit.fig);
     if (suit.shade) shadeOn(this.doll.mesh, suit.shade); shareAll(this.group); // 부품이 재질을 다 고친 뒤에
-    // 그림자 지도를 그리는 순간의 몸 자리를 적어 둔다 (paint.ts 의 uLag)
-    const cast = this.doll.root.getObjectByName('shade') ?? this.doll.mesh, was = cast.onBeforeShadow; cast.onBeforeShadow = (...q) => { was.apply(cast, q); this.inked.copy(this.doll.root.position); live.uLag.value.set(0, 0, 0); };
+    this.lag = shadeLag(this.doll, this.group);
   }
   get height(): number { return 1.83; }
   /** 평타를 치는 순간을 규칙의 재사용 시간에서 거꾸로 셈해, 치기 전에 미리 무기를 든다 */
@@ -156,7 +156,7 @@ export class Actor {
     }
     (M.blade ?? []).forEach((b, i) => { _m.copy(this.bindTo(b.bone)); this.trails[i].push(_a.set(...b.a).applyMatrix4(_m), _b.set(...b.b).applyMatrix4(_m), t, slash); });
     this.gear?.(act, at, dead, dt); this.unshade(V.uMelt.value > 0.45);
-    const lag = V.uLag.value.subVectors(root.position, this.inked); if (lag.length() > 0.5 * k) lag.set(0, 0, 0); // 순간 이동했거나 그림자를 끈 몸
+    this.lag(k);
   }
   /** 몸이 녹아 없어질 때 그림자도 거둔다. 그림자는 녹는 무늬를 모르므로 그대로 두면 빈 땅에 그림자만 남는다. 되돌아오면 끈 것만 다시 켠다 */
   private dim: THREE.Object3D[] | null = null;

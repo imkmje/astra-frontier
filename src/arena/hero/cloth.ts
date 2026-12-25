@@ -1,5 +1,6 @@
 /** 천: 망토·치맛자락·깃발. 점들을 실로 이어 중력과 바람, 몸통에 부딪히게 하고, 그 사이를 곡면으로 메워 그린다 */
 import * as THREE from 'three';
+import { BACK, inkOf } from './shade';
 
 export interface ClothSpec {
   /** 매다는 뼈와 맨 윗줄의 자리(처음 자세 좌표), 아래로 펼쳐질 방향과 길이 */
@@ -42,13 +43,17 @@ export class Cloth {
     if (pd > 0) { const F = this.fold = new Float32Array(N); for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const u = i / (W - 1), v = j / (H - 1), x = u * pn * Math.PI * 2 + 0.25 * Math.sin(u * 9 + pn), grow = Math.min(1, v / 0.3); F[j * W + i] = pd * grow * grow * (3 - 2 * grow) * (0.7 + 0.3 * v) * (Math.sin(x + 0.9) + 0.28 * Math.sin(x * 2.3 + 1.7)) * (0.72 + 0.28 * Math.sin(u * 5.3 + 2)); } }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('bindPos', new THREE.BufferAttribute(bind, 3)); g.setIndex(ix);
     this.mesh = new THREE.Mesh(g, mat); this.mesh.frustumCulled = false; this.mesh.castShadow = this.mesh.receiveShadow = true;
+    // 그림자 지도를 그린 때의 점 자리를 적어 둔다. 다음 장면에서는 거기서 그늘을 읽어, 펄럭이는 천에 제 그늘이 한 장면씩 얼룩지지 않는다 (paint.ts 의 SHADE_AT)
+    const ink = new THREE.BufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aInk', ink);
+    this.mesh.onBeforeShadow = () => { (ink.array as Float32Array).set(g.attributes.position.array as Float32Array); ink.needsUpdate = true; this.ink.value = BACK.NONE; this.age = 0; }; this.ink = inkOf(mat).how; // 한 재질을 두 자락이 나눠 쓰기도 한다
   }
+  /** 셰이더가 적어 둔 자리를 읽나 (BACK) · 적은 뒤로 몇 장면 */ private ink: { value: number }; private age = 9;
   reset(): void { this.fresh = true; }
   /** lap: 앞자락이 따라갈 다리뼈의 행렬 · m: 매단 뼈가 처음 자세에서 옮겨 간 행렬 (전체 좌표) · scale: 몸 크기 · wind: 바람 · firm 0~1: 몸에 붙여 끌고 간다 (땅속으로 뛰어드는 것처럼 아주 빠를 때) */
   step(m: THREE.Matrix4, scale: number, dt: number, t: number, hit: Capsule[], wind: THREE.Vector3, firm = 0, lap?: THREE.Matrix4): void {
     const { C, R, p, q, rest } = this, n = C * R; this.k = scale;
     _a.fromArray(rest, 0).applyMatrix4(m); if (!this.fresh && Math.hypot(_a.x - p[0], _a.y - p[1], _a.z - p[2]) > 2.2 * scale) this.fresh = true;
-    if (this.fresh) { for (let i = 0; i < n; i++) { _a.fromArray(rest, i * 3).applyMatrix4(m); _a.toArray(p, i * 3); _a.toArray(q, i * 3); } this.fresh = false; }
+    const jumped = this.fresh; if (jumped) { for (let i = 0; i < n; i++) { _a.fromArray(rest, i * 3).applyMatrix4(m); _a.toArray(p, i * 3); _a.toArray(q, i * 3); } this.fresh = false; }
     const sub = 2, h = Math.min(0.034, dt) / sub, g = -9.8 * scale * 1.5, st = this.s.stiff ?? 0.16, wk = (this.s.wind ?? 1) * scale;
     for (let z = 0; z < sub; z++) {
       for (let c = 0; c < C; c++) { _a.fromArray(rest, c * 3).applyMatrix4(m); for (let i = 0; i < 3; i++) { const o = c * 3 + i, v = _a.getComponent(i); p[o] += (v - p[o]) * (z + 1) / sub; q[o] = p[o]; } }
@@ -64,6 +69,7 @@ export class Cloth {
         for (let i = C; i < n; i++) { const o = i * 3; for (const w of hit) { _a.fromArray(p, o); _c.subVectors(w.b, w.a); const u = Math.min(1, Math.max(0, _d.subVectors(_a, w.a).dot(_c) / (_c.lengthSq() || 1))); _d.copy(w.a).addScaledVector(_c, u); _a.sub(_d); const l = _a.length(); if (l < w.r && l > 1e-5) { _a.multiplyScalar(w.r / l).add(_d); _a.toArray(p, o); } } }
       }
     }
+    this.ink.value = jumped || ++this.age > 3 ? BACK.NONE : BACK.CLOTH; // 순간 이동했거나 그림자를 끈 천은 제자리에서 읽는다
     this.draw();
   }
   private pull(a: number, b: number, L: number, pin: boolean): void {

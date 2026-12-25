@@ -13,6 +13,7 @@ import { tuft } from './kit';
 import { newLive, paint, type Look } from './paint';
 import type { Figure } from './rig';
 import { order } from './smith';
+import { shadeLag } from './shade';
 import { dollOf, type Doll, type Suit } from './stage';
 import { shareAll } from './lean';
 import type { Mats } from './velo';
@@ -90,9 +91,9 @@ interface Foot { now: THREE.Vector3; from: THREE.Vector3; to: THREE.Vector3; at:
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3(), _q = new THREE.Quaternion(), _i = new THREE.Matrix4(), _x = new THREE.Vector3(1, 0, 0), _y = new THREE.Vector3(0, 1, 0), _z = new THREE.Vector3(0, 0, 1);
 /** 살아 움직이는 괴수 한 마리 */
 export class Creature {
-  readonly group = new THREE.Group(); readonly doll: Doll; private feet: Foot[] = []; private last: { x: number; z: number; t: number } | null = null; private speed = 0; private rec = 0; private turn = 0; private hitAt = -9; seen = -1; isDead = false;
+  readonly group = new THREE.Group(); readonly doll: Doll; private lag: (k: number) => void; private feet: Foot[] = []; private last: { x: number; z: number; t: number } | null = null; private speed = 0; private rec = 0; private turn = 0; private hitAt = -9; seen = -1; isDead = false;
   constructor(id: string, fine: number, private B = BEAST_LOOKS[id]) {
-    const s = beastSuit(id, fine), fig = s.fig; this.doll = dollOf(s, newLive()); this.group.add(this.doll.root); shareAll(this.group);
+    const s = beastSuit(id, fine), fig = s.fig; this.doll = dollOf(s, newLive()); this.group.add(this.doll.root); shareAll(this.group); this.lag = shadeLag(this.doll, this.group);
     for (const e of [1, -1]) B.legs.forEach((L, i) => { const p = L.map(([x, y, z]) => new THREE.Vector3(x * e, y, z)), n = e > 0 ? 'l' : 'r'; this.feet.push({ now: new THREE.Vector3(), from: new THREE.Vector3(), to: new THREE.Vector3(), at: -9, home: p[2], hip: fig.id(`hip${i}_${n}`), knee: fig.id(`shin${i}_${n}`), l1: p[0].distanceTo(p[1]), l2: p[1].distanceTo(p[2]), d1: p[1].clone().sub(p[0]).normalize(), d2: p[2].clone().sub(p[1]).normalize(), side: e, group: (i + (e > 0 ? 0 : 1)) % 2 }); });
   }
   update(u: UnitState | null, p: Place, t: number, o: { flash?: number; dead?: number } = {}): void {
@@ -115,7 +116,7 @@ export class Creature {
       const goal = _b.copy(f.now); if (D > 0) { _c.copy(f.home).multiply(_d.set(0.62, 1, 0.7)).setY(0.12 + 0.3 * D * (f.group ? 1 : 0.5)).applyMatrix4(m); goal.lerp(_c, D); }
       this.bend(f, goal, k);
     }
-    const V = doll.live; V.uTime.value = t; V.uFlash.value = o.flash ?? 0; V.uHeat.value += ((dead >= 0 ? Math.max(0.03, 1 - dead * 1.6) : 1 + Math.max(0, -a) * 1.6) - V.uHeat.value) * (1 - Math.exp(-dt * 12));
+    this.lag(k); const V = doll.live; V.uTime.value = t; V.uFlash.value = o.flash ?? 0; V.uHeat.value += ((dead >= 0 ? Math.max(0.03, 1 - dead * 1.6) : 1 + Math.max(0, -a) * 1.6) - V.uHeat.value) * (1 - Math.exp(-dt * 12));
   }
   /** 두 마디를 접어 발끝을 자리에 놓는다. 무릎은 늘 위·바깥으로 */
   private bend(f: Foot, goal: THREE.Vector3, k: number): void {
