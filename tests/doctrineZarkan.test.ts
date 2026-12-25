@@ -130,7 +130,7 @@ describe('자르칸 교리', () => {
       if (e.hp < hp) hits.push(Math.round(hp - e.hp));
     }
     const small = Math.min(...hits), big = Math.max(...hits);
-    expect(big / small).toBeCloseTo(2, 1);
+    expect(Math.abs(big / small - 2)).toBeLessThan(0.1);   // 피해를 반올림한 값이라 조금 어긋난다
     expect(hits.filter((x) => x === big)).toHaveLength(2);
     expect(s.zkDoc?.pupil).toBe(2);
     // 멀리 있는 수련생은 세지 않는다

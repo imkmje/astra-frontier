@@ -56,7 +56,7 @@ const CLOSE = new Set(['v07_jumpAssaulter', 'ech_reaper', 'ech_shade', 'mag_crab
 /** 광선으로 적혀 있지만 불을 뿜는 병력 */
 export const FLAME = new Set(['mrg_flameTank']);
 /** 손으로 던지거나 무릿매로 날리는 병력 */
-const THROWN = new Set(['rk_dealer', 'hlv_javelin', 'gd_slinger', 'cha_bonecaster', 'ign_tosser', 'tr_slinger', 'kt_thrower', 'zrk_spiker', 'ksh_thrower', 'cd_thrower', 'sl_webber']);
+const THROWN = new Set(['rk_dealer', 'sg_sling', 'sg_logcart', 'hlv_javelin', 'gd_slinger', 'cha_bonecaster', 'ign_tosser', 'tr_slinger', 'kt_thrower', 'zrk_spiker', 'ksh_thrower', 'cd_thrower', 'sl_webber']);
 
 export const isClose = (def: UnitDef): boolean => (!!def.projectile.cleave && !def.projectile.cleave.flame) || CLOSE.has(def.id);
 export const isThrown = (def: UnitDef): boolean => THROWN.has(def.id);
@@ -100,14 +100,14 @@ export function weaponOf(def: UnitDef | undefined, style: UnitDef['projectile'][
 /* ───────────── 5.77 때리는 느낌 · 세력 색 ───────────── */
 
 /** 옛 방식의 칼과 주먹이 어울리는 쪽: 기사, 북방 전사, 망자, 거울 기사, 정원사 */
-const OLD_ARMS = ['vlo_', 'hlv_', 'gd_', 'cc_', 'cha_', 'ech_', 'oy_', 'tn_', 'ru_', 'mag_', 'zrk_', 'fp_orden', 'en_hollow', 'en_lastKnight', 'cv_ember'];
+const OLD_ARMS = ['vlo_', 'hlv_', 'sg_', 'gd_', 'cc_', 'cha_', 'ech_', 'oy_', 'tn_', 'ru_', 'mag_', 'zrk_', 'fp_orden', 'en_hollow', 'en_lastKnight', 'cv_ember'];
 /** 병종의 이름 앞머리로 정하는 세력 색. 개척 연합·강철(총과 기계)과 마렌·에반은 덧붙이지 않는다 */
 const TONES: ReadonlyArray<readonly [HitTone, readonly string[]]> = [
   ['light', ['md_', 'hel_', 'nox_', 'vlo_', 'ast_', 'fx_', 'df_solar', 'df_beacon']],
   ['glass', ['nd_', 'vel_', 'orr_', 'ion_', 'mr_', 'jn_', 'df_phase']],
   ['bio', ['nb_', 'sel_', 'arc_', 'ves_', 'zrk_', 'sl_', 'odr_', 'ksh_', 'urs_', 'tr_', 'kt_', 'cd_', 'cd15_', 'hg_tentacle', 'df_thorn', 'df_spore', 'df_burrow', 'df_acid']],
   ['scrap', ['ky_', 'grt_', 'mag_', 'brn_', 'ign_', 'lc_', 'rk_', 'df_scrap', 'df_junk']],
-  ['frost', ['bor_', 'iv_', 'ska_', 'lin_', 'hlv_', 'gd_', 'df_frost', 'df_hail', 'en_cold']],
+  ['frost', ['bor_', 'iv_', 'ska_', 'lin_', 'hlv_', 'sg_', 'gd_', 'df_frost', 'df_hail', 'en_cold']],
   ['void', ['rie_', 'lt_', 'mu_', 'ech_', 'cha_', 'oy_', 'tn_', 'df_resonator', 'df_echo', 'fp_echo', 'en_hollow', 'en_voice']],
   ['halo', ['exm_', 'au_', 'cn_', 'cc_', 'rl_', 'wa_', 'df_judgment', 'df_halo']],
 ];

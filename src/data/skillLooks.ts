@@ -17,7 +17,7 @@ const BY_COMMANDER: Record<string, SkillLook> = {
   grit: 'scrap', magna: 'scrap', bran: 'scrap', loco: 'scrap', riko: 'scrap', kaya: 'scrap', igna: 'flame',
   helia: 'solar', nox: 'solar', velo: 'solar', fornax: 'solar', meridia: 'solar',
   rien: 'echo', echo: 'echo', charon: 'echo', oyeon: 'echo', tonica: 'echo', lethe: 'echo', muyoung: 'echo', teres: 'spore',
-  borea: 'ice', ivar: 'ice', skadi: 'ice', linnea: 'ice', halvar: 'ice', grida: 'ice', zarkan: 'spore', maren: 'water',
+  borea: 'ice', ivar: 'ice', skadi: 'ice', linnea: 'ice', halvar: 'ice', sigur: 'ice', grida: 'ice', zarkan: 'spore', maren: 'water',
   odra: 'spore', kshir: 'spore', ursha: 'water', kecht: 'spore',
   exmachina: 'solar', aurea: 'solar', canon: 'solar', cecilia: 'solar', rael: 'solar', viator: 'solar',
   velken: 'flame',
@@ -26,6 +26,7 @@ const BY_COMMANDER: Record<string, SkillLook> = {
 const BY_SKILL: Record<string, SkillLook> = {
   brn_furnace: 'flame', brn_deputyFurnace: 'flame',
   ast_repair: 'tech',
+  lc_coal: 'flame', lc_deputyCoal: 'flame', brn_deputyStomp: 'flame', // 불붙은 석탄, 굴착 폭약
   zrk_stomp: 'quake', zrk_deputyStomp: 'quake', odr_quake: 'quake', odr_deputyQuake: 'quake', brn_stomp: 'quake',
 };
 

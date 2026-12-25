@@ -30,6 +30,7 @@ import { rescueTargets } from './bulkhead';
 import { burstWantedHusk, shedSpot, wallSpot } from './shed';
 import { flareWanted, mirrorSpot, polishWanted } from './mirror';
 import { fertilizeSpot, seedSpot, transplantSpot } from './garden';
+import { axesOf } from './axes';
 
 const AUTO_QUEUE = 2;
 const ETHER_RESERVE = 30;
@@ -103,7 +104,7 @@ export function autoUpgrade(s: BattleState): boolean {
 
 /* ───────────── 자동 스킬 ───────────── */
 
-const OFFENSIVE = new Set<Effect['kind']>(['maskToss', 'lasso', 'longShot', 'podDrop', 'sneeze', 'icicleFall', 'whiteNight', 'staffFall', 'volleyFire', 'gravPress', 'gravPull', 'noonFlare', 'whisper', 'damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush', 'starHammer', 'diceThrow', 'skyFall', 'wager', 'snowDrift', 'snowLaunch', 'glare', 'ruSnare']);
+const OFFENSIVE = new Set<Effect['kind']>(['treeFall', 'maskToss', 'lasso', 'longShot', 'podDrop', 'sneeze', 'icicleFall', 'whiteNight', 'staffFall', 'volleyFire', 'gravPress', 'gravPull', 'noonFlare', 'whisper', 'damageArea', 'bombardment', 'zone', 'beam', 'spawnUnits', 'siegeVolley', 'mark', 'fear', 'tremor', 'cone', 'harpoon', 'sendBack', 'daze', 'strip', 'web', 'crescendo', 'hush', 'starHammer', 'diceThrow', 'skyFall', 'wager', 'snowDrift', 'snowLaunch', 'glare', 'ruSnare']);
 
 function autoCast(s: BattleState, ctx: BattleCtx): void {
   const mine = s.units.filter((u) => u.controller === 'player' && u.hp > 0);
@@ -126,6 +127,14 @@ function autoCast(s: BattleState, ctx: BattleCtx): void {
       const e = sk.effects.find((x) => x.kind === 'rescue')!;
       const list = e.kind === 'rescue' ? rescueTargets(s, hh, e.radius, e.count) : [];
       plan = list.filter((u) => u.hp < u.stats.maxHp * 0.5).length >= 2 || list.some((u) => u.hp < u.stats.maxHp * 0.25) ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+    } else if (hh && sk.effects.some((e) => e.kind === 'chop')) {
+      // 5.114 장작 패기 (시구르): 도끼가 꽂혀 있으면 그 둘레, 아니면 코앞에 적이 있을 때
+      const e = sk.effects.find((x) => x.kind === 'chop')!, out = axesOf(s).filter((a) => a.phase === 'set');
+      const n = e.kind !== 'chop' ? 0 : foes.filter((f) => out.length ? out.some((a) => d2(f.pos, a) <= (e.radius + f.radius) ** 2) : d2(f.pos, hh.pos) <= (e.reach + 40 + f.radius) ** 2).reduce((v, f) => v + weight(f), 0);
+      plan = n >= (out.length ? 2 : 1) ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
+    } else if (sk.effects.some((e) => e.kind === 'axeRoar')) {
+      // 5.114 나무꾼의 호통 (시구르): 둘레에 적이 셋 넘게 붙었을 때
+      plan = hh && foes.filter((f) => d2(f.pos, hh.pos) <= (190 + f.radius) ** 2).length >= 3 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;
     } else if (sk.effects.some((e) => e.kind === 'whirl')) {
       // 5.113 맴돌기 (무영): 둘레에 적이 둘 넘게 붙었을 때
       plan = hh && foes.filter((f) => d2(f.pos, hh.pos) <= (130 + f.radius) ** 2).length >= 2 ? { pos: { x: 0, y: 0 }, dir: 0 } : null;

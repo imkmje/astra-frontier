@@ -24,6 +24,7 @@ import { startFalls, stepFalls } from './weight';
 import { startRollCall, stepRollCall } from './medal';
 import { startParade, stepParade } from './pilgrim';
 import { startLowSky, stepLowSky } from './aurora';
+import { startGreatTree, stepGreatTree } from './axes';
 import { startMaskStage, stepMaskStage } from './masks';
 import { startHighNoon, stepHighNoon } from './bounty';
 import { startReplySky, stepReplySky } from './flock';
@@ -77,6 +78,7 @@ export function startUltRun(s: BattleState, ctx: BattleCtx, sp: UltSpecial, pos:
     return true;
   }
   if (sp.kind === 'requiem') { startRequiem(s, sp, who); return true; }
+  if (sp.kind === 'greatTree') { startGreatTree(s, sp, pos, who); return true; }
   if (sp.kind === 'maskStage') { startMaskStage(s, sp, who); return true; }
   if (sp.kind === 'highNoon') { startHighNoon(s, sp, who); return true; }
   if (sp.kind === 'replySky') { startReplySky(s, sp, pos, who); return true; }
@@ -523,6 +525,7 @@ function step(s: BattleState, ctx: BattleCtx, r: UltRun): boolean {
   if (r.kind === 'genesis') return stepGenesis(s, ctx, r);
   if (r.kind === 'lastScales') return stepLastScales(s, ctx, r);
   if (r.kind === 'requiem') return stepRequiem(s, ctx, r);
+  if (r.kind === 'greatTree') return stepGreatTree(s, ctx, r);
   if (r.kind === 'maskStage') return stepMaskStage(s, ctx, r);
   if (r.kind === 'highNoon') return stepHighNoon(s, ctx, r);
   if (r.kind === 'replySky') return stepReplySky(s, ctx, r);

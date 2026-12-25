@@ -19,7 +19,7 @@ import { commanderById, skillById } from '../data/roster';
 import { mechanicOf, mstate, mechanicOwners } from '../engine/mechanics';
 import { DIVE_FALL_START, DIVE_RISE_END } from './units3d';
 import { lookOf } from '../data/skillLooks';
-import { lookBeam, lookStrike, lookZone, lookPulse, puddle, flameStrike, lieOf } from './skillLooks3d';
+import { lookBeam, lookStrike, lookZone, lookPulse, coalZone, puddle, flameStrike, lieOf } from './skillLooks3d';
 import { buildSupplyCraft, buildTwilight, type Twilight } from './twilightModel';
 
 export const K = 0.1;
@@ -797,7 +797,7 @@ export class SkillVfx {
       case 'damageArea': return (e.ult || e.plain ? null : lookStrike(e, ground, lookOf(e.sourceSkillId))) ?? strikeShow(e, ground, e.plain);
       case 'foldPath': return foldShow(e, ground);
       case 'beam': return e.effect.wave ? waveShow(e, ground) : e.fromUid !== undefined ? chestBeamShow(e, ground) : lookBeam(e, ground, lookOf(e.sourceSkillId)) ?? beamShow(e, ground);
-      case 'zone': return e.effect.spin ? spinShow(e, ground) : e.effect.ignite ? oilShow(e, ground) : e.effect.burn ? firePoolShow(e, ground)
+      case 'zone': return e.effect.spin ? spinShow(e, ground) : e.effect.ignite ? oilShow(e, ground) : e.sourceSkillId === 'lc_coal' || e.sourceSkillId === 'lc_deputyCoal' ? coalZone(e, ground) : e.effect.burn ? firePoolShow(e, ground)
         : (e.ult ? null : lookZone(e, ground, lookOf(e.sourceSkillId))) ?? zoneShow(e, ground);
       case 'barrier': return barrierShow(e, ground);
       case 'buff': return e.effect.radius ? lookPulse(e, ground, e.effect.radius, lookOf(e.sourceSkillId)) : null;

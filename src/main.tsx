@@ -25,6 +25,8 @@ document.addEventListener('touchend', (e) => {
 for (const ev of ['pointerdown', 'touchend', 'click', 'keydown']) {
   document.addEventListener(ev, () => sfx.unlock(), { passive: true });
 }
+// 다른 앱으로 가면 음악을 멈추고, 돌아오면 잇는다
+document.addEventListener('visibilitychange', () => sfx.rest(document.hidden));
 // 화면 키보드·주소창 변화로 페이지가 밀려 올라간 채 남는 것을 되돌린다
 window.visualViewport?.addEventListener('resize', () => window.scrollTo(0, 0));
 

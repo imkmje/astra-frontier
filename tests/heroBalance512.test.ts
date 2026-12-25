@@ -10,7 +10,7 @@ const hero = (id: string) => commanderById.get(id)!.hero!;
 
 describe('5.12 영웅 단계 완화', () => {
   it('영웅형 사령관은 열이고, 모두 단계 문턱이 다섯 칸으로 차례대로 커진다', () => {
-    expect(heroes.map((c) => c.id).sort()).toEqual(['bran', 'charon', 'exmachina', 'halvar', 'ion', 'kaya', 'lennox', 'marta', 'muyoung', 'teres', 'velo', 'zarkan']);
+    expect(heroes.map((c) => c.id).sort()).toEqual(['bran', 'charon', 'exmachina', 'halvar', 'ion', 'kaya', 'lennox', 'marta', 'muyoung', 'sigur', 'teres', 'velo', 'zarkan']);
     for (const c of heroes) {
       const k = c.hero!.rankKills;
       expect(k.length).toBe(5);
@@ -48,21 +48,21 @@ describe('5.12 영웅 단계 완화', () => {
 
 describe('5.12 영웅 세기 조정', () => {
   const st = (id: string) => hero(id).unit.stats;
-  it('브란 거신: 이동 속도 52 · 공격력 52 (느리고 약해 작전이 가장 오래 걸렸다)', () => {
+  it('브란 거신: 이동 속도 52 · 공격력 57 (5.115) (느리고 약해 작전이 가장 오래 걸렸다)', () => {
     expect(st('bran').moveSpeed).toBe(52);
-    expect(st('bran').attackDamage).toBe(52);
+    expect(st('bran').attackDamage).toBe(57);
   });
-  it('레녹스 강화복: 체력 1700 · 부활 36초 (어려움에서 자주 쓰러졌다)', () => {
-    expect(st('lennox').maxHp).toBe(1700);
+  it('레녹스 강화복: 체력 1990 (5.115) · 부활 36초 (어려움에서 자주 쓰러졌다)', () => {
+    expect(st('lennox').maxHp).toBe(1990);
     expect(hero('lennox').respawnSec).toBe(36);
   });
-  it('케일(할바르): 체력 1760 (5.19 1850→1760) · 부활 36초', () => {
-    expect(st('halvar').maxHp).toBe(1760);
+  it('케일(할바르): 체력 2180 (5.115) · 부활 36초', () => {
+    expect(st('halvar').maxHp).toBe(2180);
     expect(hero('halvar').respawnSec).toBe(36);
   });
-  it('엑스마키나: 체력 2000 · 공격력 40 (영웅 가운데 홀로 앞섰다)', () => {
-    expect(st('exmachina').maxHp).toBe(2000);
-    expect(st('exmachina').attackDamage).toBe(40);
+  it('엑스마키나: 체력 1510 · 공격력 30 (5.115) (영웅 가운데 홀로 앞섰다)', () => {
+    expect(st('exmachina').maxHp).toBe(1510);
+    expect(st('exmachina').attackDamage).toBe(30);
   });
   it('엑스마키나 부관: 「먼 판결」 피해 290, 「먼 후광」 최대 체력 +4% (부관으로 홀로 앞섰다)', () => {
     const dep = commanderById.get('exmachina')!.deputy;

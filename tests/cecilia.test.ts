@@ -60,7 +60,7 @@ describe('세실리아 (5.37)', () => {
     const c = commanderById.get('cecilia')!;
     expect([c.name, c.title, c.origin]).toEqual(['세실리아', '거울 기사', '천인']);
     expect(c.units.map((u) => u.id)).toEqual(['cc_shield', 'cc_archer', 'cc_statue']);
-    expect(c.units.map((u) => [u.stats.maxHp, u.stats.attackDamage])).toEqual([[280, 11], [160, 17], [1200, 30]]);
+    expect(c.units.map((u) => [u.stats.maxHp, u.stats.attackDamage])).toEqual([[350, 14], [205, 22], [1520, 37]]);
     expect(c.units.map((u) => [u.cost.alloy, u.cost.ether ?? 0])).toEqual([[80, 0], [105, 15], [250, 55]]);
     expect(c.units.map((u) => u.stats.attackRange)).toEqual([40, 280, 300]);
     expect(c.units.find((u) => u.id === 'cc_statue')!.maxActive).toBe(3);

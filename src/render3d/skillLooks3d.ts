@@ -1137,6 +1137,145 @@ function frostZone(root: THREE.Group, R: number, col: THREE.Color): ZoneParts {
   };
 }
 
+/** 5.115 로코의 석탄: 한 삽 가득 날아와 흩어진 덩이가 달아올라 타다가 식는다. 불꽃은 밝은 땅에서도 보이게 칠한 조각으로 그린다 */
+let coalFlame: THREE.BufferGeometry | null = null;
+export function coalZone(e: ActiveEffectState, ground: Ground): Show {
+  coalFlame ??= new THREE.LatheGeometry([[0, 0], [0.2, 0.1], [0.24, 0.26], [0.17, 0.52], [0.07, 0.8], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y)), 7);
+  const geo = coalFlame;
+  return zoneFrame(e, ground, (root, R) => {
+    const N = Math.max(20, Math.min(40, Math.round(R * 3))), F = Math.round(N * 0.5);
+    const lie = root.userData.lie as Lie | undefined;
+    const mat = new THREE.MeshStandardMaterial({ color: 0x1b1715, roughness: 0.95, flatShading: true, emissive: new THREE.Color(0xff4a10), emissiveIntensity: 0 });
+    const coal = new THREE.InstancedMesh(S().rock, mat, N); coal.castShadow = true; coal.frustumCulled = false; root.add(coal);
+    const fire = [0xf0600e, 0xffc64a].map((c) => { const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(1.5), transparent: true, opacity: 0.9, depthWrite: false }), F); m.frustumCulled = false; root.add(m); return m; });
+    const smoke = sprites(8, new THREE.Color(0x4a443f), root, true);
+    const spot = (i: number): [number, number, number] => { const a = i * 2.39996 + hash(i) * 0.7, r = R * 0.92 * Math.sqrt((i + 0.4) / N), x = Math.cos(a) * r, z = Math.sin(a) * r; return [x, lie?.(x, z) ?? 0, z]; };
+    const at = Array.from({ length: N }, (_, i) => spot(i));
+    const m4 = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Quaternion(), eu = new THREE.Euler(), sc = new THREE.Vector3();
+    return {
+      tick(el, fade, t) {
+        const live = clamp01(fade * 3);
+        for (let i = 0; i < N; i++) {
+          const k = clamp01((el - hash(i + 2) * 0.12) / 0.3), size = (0.24 + 0.24 * hash(i + 5)) * (0.4 + 0.6 * live), [x, y, z] = at[i];
+          p.set(x * k, y + size * 0.35 + Math.sin(k * Math.PI) * 2.6 + (1 - k) * 1.2, z * k);
+          m4.compose(p, q.setFromEuler(eu.set(hash(i) * 6 + (1 - k) * 9, hash(i + 7) * 6, (1 - k) * 7)), sc.set(size * 1.25, size, size * 1.05)); coal.setMatrixAt(i, m4);
+        }
+        coal.instanceMatrix.needsUpdate = true;
+        mat.emissiveIntensity = (0.07 + 0.03 * Math.sin(t * 6)) * live;
+        fire.forEach((m, j) => {
+          for (let i = 0; i < F; i++) {
+            const n = i * 2, [x, y, z] = at[n], up = clamp01((el - 0.3 - hash(n) * 0.25) / 0.25) * live;
+            const h = (1.5 + 1.1 * hash(n + 3)) * (0.75 + 0.25 * Math.sin(t * (11 + 5 * hash(n)) + n)) * up * (j ? 0.6 : 1), w = (j ? 1.5 : 2.6) * (0.8 + 0.3 * hash(n + 9)) * up;
+            p.set(x + (j ? 0.06 : 0), y + 0.1, z + (j ? 0.1 : 0));
+            m4.compose(p, q.setFromEuler(eu.set(Math.sin(t * 7 + n) * 0.16, t * 0.6 + n, Math.cos(t * 6 + n * 2) * 0.16)), sc.set(w, h * 1.35, w).addScalar(0.001)); m.setMatrixAt(i, m4);
+          }
+          m.instanceMatrix.needsUpdate = true;
+        });
+        smoke.forEach((s, i) => {
+          const u = (t * (0.3 + hash(i) * 0.15) + hash(i + 3)) % 1, [x, y, z] = at[(i * 5 + 1) % N];
+          s.position.set(x + u * 0.8, y + 1 + u * 3.6, z); s.scale.setScalar(0.8 + u * 1.7); op(s, Math.sin(u * Math.PI) * 0.26 * clamp01((el - 0.4) * 2) * live);
+        });
+      },
+    };
+  }, 0.1);
+}
+
+/** 5.115 로코의 기적: 가운데에서 바깥으로 차례차례 흰 증기가 세차게 뿜어 오르고, 소리 고리 셋이 퍼진다 */
+function whistlePulse(e: ActiveEffectState, ground: Ground, radius: number): Show {
+  const R = radius * K, X = e.pos.x * K, Z = e.pos.y * K, root = new THREE.Group(); root.position.set(X, ground(X, Z) + 0.06, Z);
+  const lie = lieOf(ground, X, Z), J = 14, P = 7, puffs = sprites(J * P, new THREE.Color(0xf4f6f8), root, true);
+  const rings = [0, 1, 2].map(() => { const m = new THREE.Mesh(S().thin, glowMat(new THREE.Color(0xfff0d0))); m.position.y = 0.05; root.add(m); return m; });
+  const spot = Array.from({ length: J }, (_, i) => { const a = i * 2.39996, k = Math.sqrt((i + 0.3) / J), x = Math.cos(a) * k * R * 0.88, z = Math.sin(a) * k * R * 0.88; return { x, z, k, y: lie(x, z) }; });
+  let age = 0, last = -1;
+  return {
+    root, tail: 2,
+    tick(live, after, t) {
+      void live; void after;
+      if (last < 0) last = t;
+      age += Math.max(0, Math.min(0.1, t - last)); last = t;
+      rings.forEach((m, i) => { const k = clamp01((age - i * 0.16) / 0.75); m.scale.setScalar(Math.max(0.01, R * easeOut(k))); op(m, k <= 0 ? 0 : 0.8 * (1 - k)); });
+      // 한 줄기는 일곱 덩이가 잇달아 솟는다: 밑은 가늘고 진하게, 위로 갈수록 퍼지며 옅어져 끊기지 않은 기둥으로 보인다
+      puffs.forEach((s, n) => {
+        const c = spot[Math.floor(n / P)], j = n % P, on = age - c.k * 0.3, u = (on / 0.55 + j / P) % 1, top = 5.5 + hash(Math.floor(n / P)) * 2;
+        const jet = clamp01(on / 0.12) * clamp01((1.35 - on) / 0.5), h = u * Math.min(1, on / 0.3);
+        s.position.set(c.x + (hash(n + 3) - 0.5) * u * 0.8 + u * u * 0.9, c.y + 0.3 + h * top, c.z + (hash(n + 5) - 0.5) * u * 0.8);
+        s.scale.set(0.7 + u * 2, 1.7 + u * 1.6, 1); op(s, 0.85 * jet * (1 - u) ** 0.7);
+      });
+    },
+  };
+}
+
+/**
+ * 5.115 우르샤의 촉수. drag: 가운데에서 바깥으로 땅을 훑어 뻗었다가 적을 감아 활처럼 휘며 끌고 들어온다.
+ * coil: 구역 곳곳에서 솟아 나사처럼 감아 죄고, 묶는 시간이 끝나면 땅속으로 빠진다. 매 틱 관의 점을 다시 놓는다.
+ */
+function tentaclePulse(e: ActiveEffectState, ground: Ground, radius: number): Show {
+  const R = radius * K, X = e.pos.x * K, Z = e.pos.y * K, lie = lieOf(ground, X, Z), coil = e.effect.kind === 'freeze';
+  const hold = coil ? (e.effect as { seconds?: number }).seconds ?? 2 : 0.75, end = coil ? 0.35 + hold + 0.45 : 1.5;
+  const root = new THREE.Group(); root.position.set(X, ground(X, Z) + 0.03, Z);
+  const T = coil ? 11 : 9, Q = 22, M = 7, V = T * (Q + 1) * M;
+  const pos = new Float32Array(V * 3), nor = new Float32Array(V * 3), colr = new Float32Array(V * 3), idx: number[] = [];
+  const dark = new THREE.Color(0x16294a), mid = new THREE.Color(0x2f5f94), pale = new THREE.Color(0xa9ecff), c = new THREE.Color();
+  for (let i = 0; i < T; i++) for (let j = 0; j <= Q; j++) for (let k = 0; k < M; k++) {
+    const v = (i * (Q + 1) + j) * M + k;
+    c.copy(dark).lerp(mid, j / Q); if (k === 0 && j % 2 === 0) c.lerp(pale, 0.85); else if (j > Q - 3) c.lerp(pale, 0.5);
+    c.toArray(colr, v * 3);
+    if (j < Q) { const a = v, b = v - k + ((k + 1) % M); idx.push(a, a + M, b, b, a + M, b + M); }
+  }
+  const g = new THREE.BufferGeometry(); g.setIndex(idx);
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(colr, 3));
+  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.1, side: THREE.DoubleSide }));
+  mesh.userData.ownGeo = true; mesh.castShadow = true; mesh.frustumCulled = false; root.add(mesh);
+  const edge = new THREE.Mesh(S().thin, glowMat(new THREE.Color(0x8fdcff))); edge.scale.setScalar(R); edge.position.y = 0.04; root.add(edge);
+  const seat = Array.from({ length: T }, (_, i) => {
+    const a = (i / T) * Math.PI * 2 + hash(i) * 0.4;
+    if (!coil) return { a, x: 0, z: 0 };
+    const b = i * 2.39996, r = R * 0.86 * Math.sqrt((i + 0.35) / T); return { a, x: Math.cos(b) * r, z: Math.sin(b) * r };
+  });
+  const P = Array.from({ length: Q + 1 }, () => new THREE.Vector3()), tan = new THREE.Vector3(), n1 = new THREE.Vector3(), n2 = new THREE.Vector3(), o = new THREE.Vector3(), side = new THREE.Vector3();
+  let age = 0, last = -1;
+  return {
+    root, tail: end + 0.1,
+    tick(live, after, t) {
+      void live; void after;
+      if (last < 0) last = t;
+      age += Math.max(0, Math.min(0.1, t - last)); last = t;
+      op(edge, 0.6 * clamp01(age / 0.15) * clamp01((end - age) / 0.4));
+      for (let i = 0; i < T; i++) {
+        const s = seat[i], at = age - hash(i + 4) * 0.1, ca = Math.cos(s.a), sa = Math.sin(s.a), sink = clamp01((age - end + 0.45) / 0.45);
+        let fat = coil ? 0.42 : 0.5;
+        if (coil) {
+          const up = easeOut(clamp01(at / 0.35)) * (1 - sink), squeeze = clamp01((at - 0.35) / 0.4), H = 4.2 + hash(i) * 1.4, girth = 1.5 - 0.55 * squeeze - 0.06 * Math.sin(t * 9 + i) * squeeze;
+          for (let j = 0; j <= Q; j++) {
+            const q = j / Q, w = s.a + q * Math.PI * 4.6 * (0.55 + 0.45 * squeeze), r = girth * (1 - 0.35 * q) + (1 - squeeze) * Math.sin(q * 5 + t * 5) * 0.25;
+            P[j].set(s.x + Math.cos(w) * r, lie(s.x, s.z) - 0.4 + q * H * up, s.z + Math.sin(w) * r);
+          }
+          fat *= Math.min(1, up * 2);
+        } else {
+          const out = easeOut(clamp01(at / 0.24)), back = clamp01((at - 0.26) / 0.62), L = R * (out - 0.78 * back * back * (3 - 2 * back)), arch = 0.7 + (1 - L / R) * R * 0.34;
+          for (let j = 0; j <= Q; j++) {
+            const q = j / Q, r = q * L, wave = Math.sin(q * 7 - t * 8 + i) * (0.25 + 0.5 * back) * q, x = ca * r - sa * wave, z = sa * r + ca * wave;
+            // 끝은 갈고리처럼 안쪽 아래로 말린다
+            P[j].set(x, lie(x, z) + 0.25 + Math.sin(Math.min(1, q * 1.08) * Math.PI) * arch * (1 - sink) - sink * 1.6, z);
+          }
+          fat *= clamp01(at / 0.08) * (1 - sink * 0.6);
+        }
+        for (let j = 0; j <= Q; j++) {
+          const q = j / Q, rad = fat * (1 - q) ** 0.75 + 0.04 * Math.min(1, fat * 5);
+          tan.subVectors(P[Math.min(Q, j + 1)], P[Math.max(0, j - 1)]); if (tan.lengthSq() < 1e-8) tan.set(0, 1, 0); tan.normalize();
+          side.set(-sa, 0, ca); n1.crossVectors(tan, side); if (n1.lengthSq() < 1e-4) n1.set(0, 1, 0); n1.normalize(); n2.crossVectors(tan, n1);
+          for (let k = 0; k < M; k++) {
+            const w = (k / M) * Math.PI * 2, v = ((i * (Q + 1) + j) * M + k) * 3;
+            o.copy(n1).multiplyScalar(Math.cos(w)).addScaledVector(n2, Math.sin(w)); o.toArray(nor, v);
+            pos[v] = P[j].x + o.x * rad; pos[v + 1] = P[j].y + o.y * rad; pos[v + 2] = P[j].z + o.z * rad;
+          }
+        }
+      }
+      g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true;
+    },
+  };
+}
+
 export function lookZone(e: ActiveEffectState, ground: Ground, look: SkillLook | undefined): Show | null {
   switch (look) {
     case 'tech': return e.sourceSkillId === 'mrg_minefield' ? zoneFrame(e, ground, (r, R) => mineZone(r, R), 0.08) : zoneFrame(e, ground, electricZone);
@@ -1154,6 +1293,8 @@ export function lookZone(e: ActiveEffectState, ground: Ground, look: SkillLook |
 /** 5.111 파동이 지나가는 자리마다 기원의 실물이 솟았다가, 이로운 스킬이면 떠오르며 사라지고 해로운 스킬이면 땅으로 가라앉는다 */
 export function lookPulse(e: ActiveEffectState, ground: Ground, radius: number, look: SkillLook | undefined): Show {
   if (!look) return pulseShow(e, ground, radius);
+  if (/^urs_(drag|coil|deputyCoil)$/.test(e.sourceSkillId ?? '')) return tentaclePulse(e, ground, radius);
+  if (e.sourceSkillId === 'lc_whistle') return whistlePulse(e, ground, radius);
   const R = radius * K, col = colorOf(e), X = e.pos.x * K, Z = e.pos.y * K, kind = e.effect.kind, good = kind === 'buff' || kind === 'heal' || kind === 'ward' || kind === 'equalize' || kind === 'forgeShare' || kind === 'layerSwap' || kind === 'refuge';
   const root = new THREE.Group(); root.position.set(X, ground(X, Z) + 0.06, Z); root.userData.lie = lieOf(ground, X, Z);
   const wave = new THREE.Mesh(S().ring, glowMat(col.clone(), S().halo)); root.add(wave);
