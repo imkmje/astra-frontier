@@ -21,6 +21,15 @@ export interface ChangelogEntry {
 
 export const changelog: ChangelogEntry[] = [
   {
+    version: '5.112.1',
+    date: '2026-12-25',
+    kind: 'patch',
+    title: '카야 병력 수정',
+    changes: [
+      { category: '수정', text: '카야의 외바퀴 추격수와 압송 수레에 붙는 부대 문장이 만들어지지 않아, 두 병력의 카드 그림과 전장 모습이 제대로 나오지 않던 문제를 고쳤습니다.' },
+    ],
+  },
+  {
     version: '5.112.0',
     date: '2026-12-25',
     kind: 'minor',
